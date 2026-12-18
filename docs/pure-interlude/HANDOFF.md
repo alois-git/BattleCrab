@@ -49,24 +49,19 @@ login crypto pinned to Mobius; datapack loaders in parallel.
 - `AllowedProtocolRevisions = 746` (dist/game/config/Server.ini + default in config/server.rs).
 
 ## In progress (state at hand-off, 2026-12-18)
-- Task #5 test suite. Library + all tests compile. First nextest: 3033 pass / 196 fail / 2 timeout.
-  Phase 2 (fix failures, brief `_work/test_fix_brief.md` PHASE 2) by 3 agents:
-  - B skills/combat/bosses/servitor/admin: DONE, 743/743 pass.
-  - C quests/world/config/integration (e2e now speaks 746 handshake): DONE, 488/488 pass.
-  - A items/social/clan/manor/skill-enchant/shortcuts/party_room: WAS STILL RUNNING at hand-off; its edits
-    are on disk. Next session: run
-    `cargo nextest run -p gameserver --no-fail-fast` and fix what is left (likely A's modules, e.g.
-    shortcuts_tests::skill_upgrade_updates_matching_shortcuts, social_tests::party_invite_accept_builds_party_and_windows,
-    items_tests enchant (remove Classic 2s anti-bot guard in game_loop/items/enchant.rs), party_room, manor,
-    skill_enchant_tests → #[ignore = "CT_0 port: skill enchanting"]).
-  - At one point e2e_create.rs:1089 had an i32/i16 compile error (seen_ids.push) — check it compiles.
-- Then: `cargo clippy -p gameserver --tests`, cargo fmt, COMMIT on `pure-interlude`
-  (trailer `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`), update this file.
+- Task #5 DONE: `cargo nextest run -p gameserver` → 3211 run, all pass (13 skipped/ignored: 8 skill-enchant
+  "CT_0 port", 3 quests "CT_0 port", 1 abnormal-visual "CT_0 datapack", 1 pre-existing). Last check not
+  re-run after the final commit: run `cargo clippy --workspace --tests` (5 warnings seen, unreviewed) and
+  `cargo nextest run --workspace` first thing.
 - Shared test helper cleanup (game_loop/tests/mod.rs): `char_info_object_id` should read 17..21 (local copies
-  exist in lobby_tests.rs/npc_tests.rs — drop them after); remove unused `sysmsg_int`, `add_shot_item`,
-  `etc_status_mask`; rename `is_static_object_info` → door info; zones_tests RelationChanged offsets Classic.
-- Fixed by me: user_info relation reads `siege_state` (was `siege_side`).
-- Datapack worktree agents (branch pure-interlude-datapack) were also still running; check its git log/status.
+  in lobby_tests.rs/npc_tests.rs); `friend_answer_body` writes a Classic leading byte (CT_0 reads one int);
+  remove unused `sysmsg_int`, `add_shot_item`, `etc_status_mask`; rename `is_static_object_info`;
+  zones_tests RelationChanged offsets are Classic.
+- data/enchant_data.rs support/random-range data is now dead (enchant follows CT_0 RequestEnchantItem).
+- community_board multisell tests use Classic list 600026 / item 13894 — move to a CT_0 list on dist swap.
+- NEXT BIG STEP: merge branch `pure-interlude-datapack` (worktree /home/alo/git/lineage2/BattleCrab-datapack,
+  had uncommitted work + agents at hand-off) into `pure-interlude`, boot the server on CT_0 dist, play-test
+  with a stock Interlude client. Then the backlog below.
 
 ## Notes from phase 2
 - `scripts/` quest ports are Classic throughout (rewards, drop rates, NpcString says, newbie rewards) —

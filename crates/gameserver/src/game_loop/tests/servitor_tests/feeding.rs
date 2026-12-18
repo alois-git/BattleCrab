@@ -49,6 +49,8 @@ fn the_feed_tick_floors_at_zero() {
         .unwrap()
         .fed = 4;
 
+    // CT_0 Pet.FeedTask: a starving pet leaves on a 30% roll — keep it.
+    world.force_roll(99);
     crate::game_loop::servitor::handle_feed_tick(&mut world, pet_oid);
     assert_eq!(
         fed(&world, pet_oid),
