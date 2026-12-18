@@ -67,6 +67,11 @@ login crypto pinned to Mobius; datapack loaders in parallel.
   basicProperty, 0.7 speed floor. Skill gap table (PARTY_PLEDGE_ALLY scope, ElementSeed, RunAway, ...) in
   that doc. Known: `.htm` quest pages still go out as ExNpcQuestHtmlMessage on that branch (fixed on
   pure-interlude — CT_0 uses NpcHtmlMessage), dist/game/config still BattleCrab's.
+- MERGE GUIDANCE: `git merge pure-interlude-datapack` from `pure-interlude`. Expect conflicts mostly in
+  test files (both branches edited game_loop/tests/** and crates/gameserver/tests/**). Rules: protocol/packet
+  code and packet-layout test expectations → keep the `pure-interlude` side (e.g. quest `.htm` pages must go
+  out as NpcHtmlMessage, NOT ExNpcQuestHtmlMessage); data loaders, dist/, migrations and datapack-value test
+  expectations → keep the `pure-interlude-datapack` side. Then run `cargo nextest run --workspace` and fix.
 - NEXT BIG STEP: merge branch `pure-interlude-datapack` (worktree /home/alo/git/lineage2/BattleCrab-datapack,
   had uncommitted work + agents at hand-off) into `pure-interlude`, boot the server on CT_0 dist, play-test
   with a stock Interlude client. Then the backlog below.
