@@ -77,8 +77,10 @@ async fn migrated() -> DatabaseConnection {
 
 /// Every `f64` column in every entity, checked against the schema the
 /// migrations build. `grandboss_data` is the one that was wrong; the other two
-/// float columns (`npc_respawns`, `mdt_history`) were always `double`, and this
-/// keeps a fourth from being added as `decimal`.
+/// float columns (`npc_respawns`, `mdt_history`) were always `double`, as are
+/// CT_0's `fishing_championship.fish_length` and
+/// `rainbowsprings_attacker_list.war_decrees_count`, and this keeps another
+/// from being added as `decimal`.
 #[tokio::test]
 async fn f64_columns_have_real_affinity() {
     let db = migrated().await;
@@ -114,8 +116,14 @@ async fn f64_columns_have_real_affinity() {
         }};
     }
 
-    let checked = check_all!(grandboss_data, npc_respawns, mdt_history);
-    assert_eq!(checked, 5, "expected 5 f64 columns across the three tables");
+    let checked = check_all!(
+        grandboss_data,
+        npc_respawns,
+        mdt_history,
+        fishing_championship,
+        rainbowsprings_attacker_list,
+    );
+    assert_eq!(checked, 7, "expected 7 f64 columns across the five tables");
 }
 
 /// The round trip that broke: a grand boss killed by players has `0.0` written
@@ -125,6 +133,12 @@ async fn a_dead_grand_boss_row_still_loads() {
     use models::entity::grandboss_data;
 
     let db = migrated().await;
+    // The migrations seed CT_0's grand bosses (Baium's integral 4068372 HP
+    // among them); start from an empty table so the rows below are the
+    // whole story.
+    db.execute_unprepared("DELETE FROM `grandboss_data`")
+        .await
+        .unwrap();
 
     // Queen Ant, alive and wounded to a fractional HP.
     grandboss_data::ActiveModel {

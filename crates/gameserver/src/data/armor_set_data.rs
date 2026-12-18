@@ -1,26 +1,25 @@
-//! Port of `data/xml/ArmorSetData` (`data/stats/armorsets/*.xml`) — the set
-//! bonuses a player gets for wearing matching armor pieces.
+//! Port of CT_0 Interlude's `data/xml/ArmorSetData` + `data/holders/ArmorSet`
+//! (`data/stats/armorsets/*.xml`) — the set bonuses a player gets for wearing
+//! matching armor pieces.
 //!
-//! A set is a list of `<requiredItems>` (the armor), an optional
-//! `<optionalItems>` list (the shield), a `<skills>` list whose entries carry
-//! their own `minimumPieces` / `minimumEnchant` / `optional` gates, and a
-//! `<stats>` block of flat `BaseStat` bonuses.
+//! CT_0 writes a set as one element per slot — `<chest>`, `<legs>`, `<head>`,
+//! `<gloves>`, `<feet>`, `<shield>` — plus `<skill>` (granted by the full
+//! set), `<shield_skill>` (full set **and** the set's shield),
+//! `<enchant6skill>` (full set with every listed piece at +6 or more) and flat
+//! base-stat bonuses `<str|con|dex|int|wit|men val>`. Java keys the set by its
+//! chest (`ArmorSet.containAll` = every listed slot holds its piece).
 //!
-//! ## Reachability, since it decides the scope below
+//! This port keeps the engine's per-skill gate model (it was ported from the
+//! Classic `ArmorSet`) and maps CT_0's set onto it exactly:
 //!
-//! 317 sets ship on this dist. **37** have every required piece obtainable
-//! (drop / buylist / multisell / recipe / quest grant), and those 37 are the
-//! ones this port has to be right about. Of them:
-//!
-//! - all **84** of their set skills are `operateType="P"` — **passive**, every
-//!   one. Java's `applySkills` has a whole active-skill branch (equip reuse
-//!   delay, `ARMOR_SET_EQUIP_ACTIVE_SKILL_REUSE`, the `SkillCoolTime` resend)
-//!   which no reachable set can reach. SKIP(census) — noted at the grant site.
-//! - **4** carry a `<stats>` block, and the swings are real: set 13 is STR +4 /
-//!   CON −1, set 19 INT +4 / WIT −1.
-//! - **0** come from `Visual_Sets.xml`. Visual sets key off an item's
-//!   `visualId`/appearance stone, which is a post-Interlude mechanic with no
-//!   items on this dist — SKIP(census), see [`ArmorSet::visual`].
+//! - the five armor slots → `required_items`, and `minimum_pieces` = their
+//!   count, so "pieces worn ≥ minimum" is CT_0's `containAll` (one id per slot
+//!   on CT_0's 51 sets, so a count cannot be met by two pieces of one slot);
+//! - `<shield>` → `optional_items`, `<shield_skill>` → an `optional` skill;
+//! - `<enchant6skill>` → `minimum_enchant = 6` over the required pieces,
+//!   which is CT_0's `isEnchanted6` (the shield never counts);
+//! - `<str…>` → [`ArmorSetStats`], applied on the full set as CT_0's
+//!   `BaseStatFinalizer` does.
 //!
 //! ## Why set skills ride the `SkillBook`
 //!
@@ -32,17 +31,16 @@
 //! any passive in the book into its stat modifiers, so a set's passives apply
 //! through the machinery that was already there.
 //!
-//! That filter is only unambiguous because **no armor-set skill is learnable**:
-//! of the 219 skill ids the sets grant and the 758 in every skill tree
-//! combined, the intersection is **empty**. Nothing the filter drops could have
-//! been earned. Re-check that before adding a set skill to a tree.
+//! That filter is only unambiguous because **no armor-set skill is
+//! learnable** — re-check that (against `stats/players/skillTrees`) before
+//! adding a set skill to a tree.
 
 use std::collections::{HashMap, HashSet};
 
 use quick_xml::Reader;
 use quick_xml::events::Event;
 
-use super::xml::{attr_f64, attr_i32, attr_str};
+use super::xml::{attr_f64, attr_i32};
 use tracing::info;
 
 pub const ARMOR_SET_DIR: &str = "data/stats/armorsets";
@@ -208,92 +206,82 @@ impl ArmorSetData {
     }
 }
 
-/// Which `<item>` list we are inside — the two are structurally identical, so
-/// the enclosing element is the only thing that tells them apart.
-#[derive(Clone, Copy, PartialEq)]
-enum ItemList {
-    None,
-    Required,
-    Optional,
-}
+/// A skill row whose `minimum_pieces` is the set's own, filled in once the
+/// set's last slot has been read.
+const PIECES_OF_THE_SET: i32 = -1;
 
 /// Parse one armorsets file. A file holds many `<set>` elements.
 fn parse(content: &str) -> Vec<ArmorSet> {
     let mut reader = Reader::from_str(content);
     let mut out = Vec::new();
     let mut cur: Option<ArmorSet> = None;
-    let mut list = ItemList::None;
     let mut buf = Vec::new();
     loop {
         match reader.read_event_into(&mut buf) {
-            Ok(Event::Start(e)) | Ok(Event::Empty(e)) => match e.name().as_ref() {
-                "set" => {
-                    let id = attr_i32(&e, "id").unwrap_or(-1);
+            Ok(Event::Start(e)) | Ok(Event::Empty(e)) => {
+                let name = e.name();
+                let name = name.as_ref();
+                if name == "set" {
                     cur = Some(ArmorSet {
-                        id,
-                        minimum_pieces: attr_i32(&e, "minimumPieces").unwrap_or(0),
-                        visual: attr_str(&e, "visual").as_deref() == Some("true"),
+                        id: attr_i32(&e, "id").unwrap_or(-1),
                         ..Default::default()
                     });
-                    list = ItemList::None;
+                    continue;
                 }
-                "requiredItems" => list = ItemList::Required,
-                "optionalItems" => list = ItemList::Optional,
-                "item" => {
-                    if let Some(set) = cur.as_mut()
-                        && let Some(id) = attr_i32(&e, "id")
-                    {
-                        // Java uses a `LinkedHashSet` and warns on a duplicate;
-                        // keep insertion order and drop repeats.
-                        let target = match list {
-                            ItemList::Required => Some(&mut set.required_items),
-                            ItemList::Optional => Some(&mut set.optional_items),
-                            ItemList::None => None,
-                        };
-                        if let Some(v) = target
-                            && !v.contains(&id)
+                let Some(set) = cur.as_mut() else {
+                    continue;
+                };
+                match name {
+                    "chest" | "legs" | "head" | "gloves" | "feet" => {
+                        if let Some(id) = attr_i32(&e, "id")
+                            && !set.required_items.contains(&id)
                         {
-                            v.push(id);
+                            set.required_items.push(id);
                         }
                     }
-                }
-                "skill" => {
-                    if let Some(set) = cur.as_mut()
-                        && let (Some(skill_id), Some(level)) =
+                    "shield" => {
+                        if let Some(id) = attr_i32(&e, "id")
+                            && !set.optional_items.contains(&id)
+                        {
+                            set.optional_items.push(id);
+                        }
+                    }
+                    "skill" | "shield_skill" | "enchant6skill" => {
+                        if let (Some(skill_id), Some(level)) =
                             (attr_i32(&e, "id"), attr_i32(&e, "level"))
-                    {
-                        set.skills.push(ArmorSetSkill {
-                            skill_id,
-                            level,
-                            minimum_pieces: attr_i32(&e, "minimumPieces")
-                                .unwrap_or(set.minimum_pieces),
-                            minimum_enchant: attr_i32(&e, "minimumEnchant").unwrap_or(0),
-                            optional: attr_str(&e, "optional").as_deref() == Some("true"),
-                        });
+                        {
+                            set.skills.push(ArmorSetSkill {
+                                skill_id,
+                                level,
+                                minimum_pieces: PIECES_OF_THE_SET,
+                                minimum_enchant: if name == "enchant6skill" { 6 } else { 0 },
+                                optional: name == "shield_skill",
+                            });
+                        }
                     }
-                }
-                "stat" => {
-                    if let Some(set) = cur.as_mut()
-                        && let (Some(ty), Some(val)) = (attr_str(&e, "type"), attr_f64(&e, "val"))
-                    {
-                        set.stats.set(&ty, val);
+                    "str" | "con" | "dex" | "int" | "wit" | "men" => {
+                        if let Some(val) = attr_f64(&e, "val") {
+                            set.stats.set(&name.to_ascii_uppercase(), val);
+                        }
                     }
+                    _ => {}
                 }
-                _ => {}
-            },
-            Ok(Event::End(e)) => match e.name().as_ref() {
-                "set" => {
-                    if let Some(set) = cur.take()
-                        && set.id >= 0
-                    {
-                        out.push(set);
+            }
+            Ok(Event::End(e)) if e.name().as_ref() == "set" => {
+                if let Some(mut set) = cur.take()
+                    && set.id >= 0
+                {
+                    // CT_0 `containAll`: every listed armor slot.
+                    set.minimum_pieces = set.required_items.len() as i32;
+                    for skill in &mut set.skills {
+                        if skill.minimum_pieces == PIECES_OF_THE_SET {
+                            skill.minimum_pieces = set.minimum_pieces;
+                        }
                     }
+                    out.push(set);
                 }
-                "requiredItems" | "optionalItems" => list = ItemList::None,
-                _ => {}
-            },
-            Ok(Event::Eof) => break,
-            Err(_) => break,
+            }
+            Ok(Event::Eof) | Err(_) => break,
             _ => {}
         }
         buf.clear();
@@ -305,42 +293,44 @@ fn parse(content: &str) -> Vec<ArmorSet> {
 mod tests {
     use super::*;
 
-    /// The two `<item>` lists are structurally identical — only the enclosing
-    /// element separates a required piece from the optional shield. Mixing them
-    /// up would make a shield count toward `minimumPieces`, which is exactly
-    /// the sort of silent off-by-one this port keeps finding.
+    /// CT_0's slot elements: armor slots are the required pieces, the
+    /// shield is the optional item, and each skill kind maps onto its gate.
     #[test]
-    fn required_and_optional_items_stay_apart() {
+    fn ct0_slots_and_skill_kinds_map_onto_the_gates() {
         let xml = r#"
         <list>
-          <set id="7" minimumPieces="3">
-            <requiredItems><item id="58" /><item id="59" /><item id="47" /></requiredItems>
-            <optionalItems><item id="628" /></optionalItems>
-            <skills>
-              <skill id="3006" level="1" minimumPieces="3" />
-              <skill id="3543" level="1" optional="true" />
-              <skill id="3612" level="1" minimumEnchant="6" />
-            </skills>
-            <stats><stat type="STR" val="4" /><stat type="CON" val="-1" /></stats>
+          <set id="3">
+            <chest id="58" /><legs id="59" /><head id="47" /><shield id="628" />
+            <skill id="3006" level="1" />
+            <skill id="3502" level="1" />
+            <shield_skill id="3543" level="1" />
+            <enchant6skill id="3611" level="1" />
+            <str val="4" /><con val="-1" />
           </set>
         </list>"#;
         let sets = parse(xml);
         assert_eq!(sets.len(), 1);
         let s = &sets[0];
         assert_eq!(s.required_items, vec![58, 59, 47]);
-        assert_eq!(s.optional_items, vec![628]);
+        assert_eq!(
+            s.optional_items,
+            vec![628],
+            "the shield never counts as a piece"
+        );
+        assert_eq!(s.minimum_pieces, 3, "the full set: every listed slot");
         assert!(!s.visual);
 
-        // `minimumPieces` on a skill falls back to the *set's* value, not 0 —
-        // a 0 default would make every skill apply with one piece worn.
-        let optional_skill = s.skills.iter().find(|k| k.skill_id == 3543).unwrap();
-        assert_eq!(optional_skill.minimum_pieces, 3, "inherits the set's value");
-        assert!(optional_skill.optional);
-        assert_eq!(optional_skill.minimum_enchant, 0);
+        let plain = s.skills.iter().find(|k| k.skill_id == 3502).unwrap();
+        assert_eq!((plain.minimum_pieces, plain.minimum_enchant), (3, 0));
+        assert!(!plain.optional);
 
-        let enchant_skill = s.skills.iter().find(|k| k.skill_id == 3612).unwrap();
-        assert_eq!(enchant_skill.minimum_enchant, 6);
-        assert!(!enchant_skill.optional);
+        let shield = s.skills.iter().find(|k| k.skill_id == 3543).unwrap();
+        assert_eq!(shield.minimum_pieces, 3);
+        assert!(shield.optional);
+
+        let enchant = s.skills.iter().find(|k| k.skill_id == 3611).unwrap();
+        assert_eq!((enchant.minimum_pieces, enchant.minimum_enchant), (3, 6));
+        assert!(!enchant.optional);
 
         assert_eq!(s.stats.str_, 4.0);
         assert_eq!(s.stats.con, -1.0);
@@ -352,21 +342,28 @@ mod tests {
     fn multiple_sets_in_one_file_do_not_bleed() {
         let xml = r#"
         <list>
-          <set id="1" minimumPieces="2">
-            <requiredItems><item id="10" /><item id="11" /></requiredItems>
-            <skills><skill id="100" level="1" /></skills>
-          </set>
-          <set id="2" minimumPieces="3" visual="true">
-            <requiredItems><item id="20" /></requiredItems>
-            <skills><skill id="200" level="2" /></skills>
-          </set>
+          <set id="1"><chest id="10" /><legs id="11" /><skill id="100" level="1" /></set>
+          <set id="2"><chest id="20" /><skill id="200" level="2" /></set>
         </list>"#;
         let sets = parse(xml);
         assert_eq!(sets.len(), 2);
         assert_eq!(sets[0].required_items, vec![10, 11]);
         assert!(sets[0].optional_items.is_empty());
         assert_eq!(sets[1].required_items, vec![20], "set 2 keeps only its own");
-        assert!(sets[1].visual);
-        assert_eq!(sets[1].skills[0].minimum_pieces, 3);
+        assert_eq!(sets[1].skills[0].minimum_pieces, 1);
+    }
+
+    /// CT_0 `ArmorSetData` on the shipped files: 51 `<set>`s (the reserved
+    /// slots in c_grade.xml are commented out), one chest each.
+    #[test]
+    fn ct0_armor_sets_load() {
+        let data = ArmorSetData::load_from(crate::data::DIST_GAME);
+        assert_eq!(data.len(), 51);
+        // d_grade.xml set 3: Mithril Breastplate / Gaiters / Helmet + Hoplon.
+        let s = data.get(3).expect("set 3");
+        assert_eq!(s.required_items, vec![58, 59, 47]);
+        assert_eq!(s.optional_items, vec![628]);
+        assert_eq!(data.sets_for_item(58), &[3]);
+        assert!(data.is_armor_set_skill(3611));
     }
 }

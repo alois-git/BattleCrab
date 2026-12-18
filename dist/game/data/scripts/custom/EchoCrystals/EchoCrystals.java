@@ -19,17 +19,17 @@ package custom.EchoCrystals;
 import java.util.HashMap;
 import java.util.Map;
 
-import org.l2jmobius.gameserver.model.actor.Npc;
-import org.l2jmobius.gameserver.model.actor.Player;
-import org.l2jmobius.gameserver.util.Util;
-
-import ai.AbstractNpcAI;
+import org.l2jmobius.commons.util.StringUtil;
+import org.l2jmobius.gameserver.entity.actor.Npc;
+import org.l2jmobius.gameserver.entity.actor.Player;
+import org.l2jmobius.gameserver.mechanics.script.Script;
 
 /**
- * Echo Crystals AI.
+ * This class handles the artificial intelligence for {@code EchoCrystals}.<br>
+ * It defines the behaviors and logic for these specific entities within the game world.
  * @author Plim
  */
-public class EchoCrystals extends AbstractNpcAI
+public class EchoCrystals extends Script
 {
 	private static final int[] NPCs =
 	{
@@ -79,6 +79,10 @@ public class EchoCrystals extends AbstractNpcAI
 		}
 	}
 	
+	/**
+	 * Initializes the {@code SCORES} map with data.<br>
+	 * Registers the starting NPCs and talk IDs for the script.
+	 */
 	private EchoCrystals()
 	{
 		// Initialize Map
@@ -97,44 +101,67 @@ public class EchoCrystals extends AbstractNpcAI
 		}
 	}
 	
+	/**
+	 * Handles specific events for the Echo Crystals script.<br>
+	 * It checks if a player has enough items and currency to receive a crystal.
+	 * @param event The numeric score identifier passed from the quest system.
+	 * @param npc The {@code Npc} entity triggering the event.
+	 * @param player The {@code Player} interacting with the NPC.
+	 * @return A string representing the path to the HTML message to display.
+	 */
 	@Override
 	public String onEvent(String event, Npc npc, Player player)
 	{
 		String htmltext = "";
-		if (Util.isDigit(event))
+		if (StringUtil.isNumeric(event))
 		{
 			final int score = Integer.parseInt(event);
-			if (SCORES.containsKey(score))
+			final ScoreData scoreEntry = SCORES.get(score);
+			if (scoreEntry != null)
 			{
-				final int crystal = SCORES.get(score).getCrystalId();
-				final String ok = SCORES.get(score).getOkMsg();
-				final String noadena = SCORES.get(score).getNoAdenaMsg();
-				final String noscore = SCORES.get(score).getNoScoreMsg();
+				final int crystal = scoreEntry.getCrystalId();
+				final String ok = scoreEntry.getOkMsg();
+				final String noadena = scoreEntry.getNoAdenaMsg();
+				final String noscore = scoreEntry.getNoScoreMsg();
+				final int npcId = npc.getId();
 				if (!hasQuestItems(player, score))
 				{
-					htmltext = npc.getId() + "-" + noscore + ".htm";
+					htmltext = npcId + "-" + noscore + ".htm";
 				}
 				else if (getQuestItemsCount(player, ADENA) < COST)
 				{
-					htmltext = npc.getId() + "-" + noadena + ".htm";
+					htmltext = npcId + "-" + noadena + ".htm";
 				}
 				else
 				{
 					takeItems(player, ADENA, COST);
 					giveItems(player, crystal, 1);
-					htmltext = npc.getId() + "-" + ok + ".htm";
+					htmltext = npcId + "-" + ok + ".htm";
 				}
 			}
 		}
+		
 		return htmltext;
 	}
 	
+	/**
+	 * Handles the interaction when a {@code Player} talks to an {@code Npc}.<br>
+	 * This method returns the name of the HTML file to display.
+	 * @param npc The {@code Npc} that is being spoken to.
+	 * @param player The {@code Player} who initiated the conversation.
+	 * @return A {@code String} representing the filename of the dialogue window.
+	 */
 	@Override
 	public String onTalk(Npc npc, Player player)
 	{
 		return "1.htm";
 	}
 	
+	/**
+	 * This is the main entry point for the {@code EchoCrystals} class.<br>
+	 * It initializes a new instance of the script.
+	 * @param args Command line arguments passed to the program.
+	 */
 	public static void main(String[] args)
 	{
 		new EchoCrystals();

@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<list xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../../xsd/spawns.xsd">
+	<spawn name="lyonn01_qm2014_03">
+		<territories>
+			<territory name="lyonn01_qm2014_03" minZ="-3100" maxZ="-2400">
+				<node x="9688" y="-92960" />
+				<node x="10460" y="-93268" />
+				<node x="11136" y="-90396" />
+				<node x="9608" y="-88708" />
+				<node x="9044" y="-89312" />
+			</territory>
+		</territories>
+		<npc id="20778" count="4" respawnTime="180sec" /> <!-- Ragna Orc Overlord -->
+		<npc id="20779" count="4" respawnTime="180sec" /> <!-- Ragna Orc Seer -->
+	</spawn>
+</list>

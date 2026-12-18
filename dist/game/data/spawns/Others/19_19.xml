@@ -1,0 +1,407 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<list xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../../xsd/spawns.xsd">
+	<spawn name="oren01_qm1919_01">
+		<territories>
+			<territory name="oren01_qm1919_01" minZ="-3904" maxZ="-3504">
+				<node x="-13224" y="40592" />
+				<node x="-11400" y="40768" />
+				<node x="-11996" y="41948" />
+				<node x="-13312" y="41696" />
+			</territory>
+		</territories>
+		<npc id="27079" count="1" respawnTime="180sec" /> <!-- Black Willow Lurker -->
+	</spawn>
+	<spawn name="oren01_qm1919_03">
+		<territories>
+			<territory name="oren01_qm1919_03" minZ="-3848" maxZ="-3448">
+				<node x="-16296" y="48176" />
+				<node x="-14976" y="48072" />
+				<node x="-14864" y="49388" />
+				<node x="-16248" y="49484" />
+			</territory>
+		</territories>
+		<npc id="27079" count="1" respawnTime="180sec" /> <!-- Black Willow Lurker -->
+	</spawn>
+	<spawn name="oren01_qm1919_04">
+		<territories>
+			<territory name="oren01_qm1919_04" minZ="-3880" maxZ="-3480">
+				<node x="-19320" y="43592" />
+				<node x="-17980" y="43320" />
+				<node x="-18084" y="44700" />
+				<node x="-19332" y="44768" />
+			</territory>
+		</territories>
+		<npc id="27079" count="1" respawnTime="180sec" /> <!-- Black Willow Lurker -->
+	</spawn>
+	<spawn name="oren01_qm1919_05">
+		<territories>
+			<territory name="oren01_qm1919_05" minZ="-3860" maxZ="-3460">
+				<node x="-20924" y="47988" />
+				<node x="-20108" y="47912" />
+				<node x="-19828" y="48644" />
+				<node x="-20384" y="49320" />
+				<node x="-21288" y="48860" />
+			</territory>
+		</territories>
+		<npc id="27079" count="1" respawnTime="180sec" /> <!-- Black Willow Lurker -->
+	</spawn>
+	<spawn name="oren01_qm1919_06">
+		<territories>
+			<territory name="oren01_qm1919_06" minZ="-3844" maxZ="-3444">
+				<node x="-25600" y="48832" />
+				<node x="-23988" y="49036" />
+				<node x="-24000" y="50368" />
+				<node x="-25744" y="50348" />
+			</territory>
+		</territories>
+		<npc id="27079" count="1" respawnTime="180sec" /> <!-- Black Willow Lurker -->
+	</spawn>
+	<spawn name="oren01_qm1919_07">
+		<territories>
+			<territory name="oren01_qm1919_07" minZ="-3844" maxZ="-3444">
+				<node x="-25976" y="54092" />
+				<node x="-24904" y="54284" />
+				<node x="-24824" y="55444" />
+				<node x="-25860" y="55584" />
+			</territory>
+		</territories>
+		<npc id="27079" count="1" respawnTime="180sec" /> <!-- Black Willow Lurker -->
+	</spawn>
+	<spawn name="oren01_qm1919_08">
+		<territories>
+			<territory name="oren01_qm1919_08" minZ="-3852" maxZ="-3452">
+				<node x="-21980" y="56384" />
+				<node x="-20652" y="56644" />
+				<node x="-21272" y="58064" />
+				<node x="-22292" y="57840" />
+			</territory>
+		</territories>
+		<npc id="27079" count="1" respawnTime="180sec" /> <!-- Black Willow Lurker -->
+	</spawn>
+	<spawn name="oren01_qm1919_09">
+		<territories>
+			<territory name="oren01_qm1919_09" minZ="-3868" maxZ="-3468">
+				<node x="-19752" y="52820" />
+				<node x="-18364" y="52744" />
+				<node x="-18036" y="54216" />
+				<node x="-19544" y="54244" />
+			</territory>
+		</territories>
+		<npc id="27079" count="1" respawnTime="180sec" /> <!-- Black Willow Lurker -->
+	</spawn>
+	<spawn name="oren01_qm1919_10">
+		<territories>
+			<territory name="oren01_qm1919_10" minZ="-3532" maxZ="-3332">
+				<node x="-3484" y="52655" />
+				<node x="-2732" y="52765" />
+				<node x="-2760" y="53268" />
+				<node x="-3484" y="53103" />
+			</territory>
+		</territories>
+		<npc id="27110" count="1" respawnTime="180sec" /> <!-- Shyslassys -->
+	</spawn>
+	<spawn name="oren01_qm1919_11">
+		<territories>
+			<territory name="oren01_qm1919_11" minZ="-3808" maxZ="-3608">
+				<node x="-12208" y="57184" />
+				<node x="-10604" y="56900" />
+				<node x="-8428" y="57860" />
+				<node x="-8736" y="58104" />
+				<node x="-11212" y="58436" />
+				<node x="-12388" y="58128" />
+			</territory>
+		</territories>
+		<npc id="27118" count="5" respawnTime="180sec" /> <!-- Black Willow -->
+	</spawn>
+	<spawn name="oren11_1919_01">
+		<territories>
+			<territory name="oren11_1919_01" minZ="-3771" maxZ="-2971">
+				<node x="-14351" y="32923" />
+				<node x="-9433" y="32932" />
+				<node x="-8882" y="36682" />
+				<node x="-12426" y="37272" />
+			</territory>
+		</territories>
+		<npc id="20015" count="4" respawnTime="16sec" /> <!-- Marsh Zombie -->
+		<npc id="20433" count="6" respawnTime="16sec" /> <!-- Festering Bat -->
+	</spawn>
+	<spawn name="oren11_1919_02">
+		<territories>
+			<territory name="oren11_1919_02" minZ="-3768" maxZ="-2768">
+				<node x="-18899" y="33037" />
+				<node x="-14915" y="32907" />
+				<node x="-15467" y="37314" />
+				<node x="-17031" y="38465" />
+				<node x="-20941" y="34652" />
+			</territory>
+		</territories>
+		<npc id="20015" count="9" respawnTime="16sec" /> <!-- Marsh Zombie -->
+		<npc id="20433" count="10" respawnTime="16sec" /> <!-- Festering Bat -->
+	</spawn>
+	<spawn name="oren11_1919_03">
+		<territories>
+			<territory name="oren11_1919_03" minZ="-3858" maxZ="-2858">
+				<node x="-23793" y="41123" />
+				<node x="-18815" y="36887" />
+				<node x="-17105" y="38675" />
+				<node x="-19942" y="42882" />
+				<node x="-24189" y="44025" />
+			</territory>
+		</territories>
+		<npc id="20015" count="8" respawnTime="16sec" /> <!-- Marsh Zombie -->
+		<npc id="20020" count="7" respawnTime="16sec" /> <!-- Marsh Zombie Lord -->
+		<npc id="20433" count="7" respawnTime="16sec" /> <!-- Festering Bat -->
+	</spawn>
+	<spawn name="oren11_1919_04">
+		<territories>
+			<territory name="oren11_1919_04" minZ="-3858" maxZ="-2858">
+				<node x="-29028" y="41536" />
+				<node x="-26274" y="38492" />
+				<node x="-23997" y="41121" />
+				<node x="-24360" y="44060" />
+				<node x="-29083" y="45507" />
+			</territory>
+		</territories>
+		<npc id="20020" count="10" respawnTime="16sec" /> <!-- Marsh Zombie Lord -->
+		<npc id="20433" count="9" respawnTime="16sec" /> <!-- Festering Bat -->
+	</spawn>
+	<spawn name="oren11_1919_05">
+		<territories>
+			<territory name="oren11_1919_05" minZ="-3858" maxZ="-3258">
+				<node x="-29947" y="49801" />
+				<node x="-28851" y="45794" />
+				<node x="-24392" y="44255" />
+				<node x="-25867" y="52746" />
+				<node x="-28741" y="52709" />
+			</territory>
+		</territories>
+		<npc id="20020" count="7" respawnTime="16sec" /> <!-- Marsh Zombie Lord -->
+		<npc id="20025" count="7" respawnTime="16sec" /> <!-- Lesser Dark Horror -->
+		<npc id="20379" count="6" respawnTime="16sec" /> <!-- Stone Soldier -->
+	</spawn>
+	<spawn name="oren11_1919_06">
+		<territories>
+			<territory name="oren11_1919_06" minZ="-3858" maxZ="-3258">
+				<node x="-28868" y="58165" />
+				<node x="-28594" y="53109" />
+				<node x="-25951" y="52889" />
+				<node x="-23109" y="61454" />
+				<node x="-26727" y="61484" />
+			</territory>
+		</territories>
+		<npc id="20025" count="10" respawnTime="16sec" /> <!-- Lesser Dark Horror -->
+		<npc id="20392" count="10" respawnTime="16sec" /> <!-- Redeye Bat -->
+	</spawn>
+	<spawn name="oren11_1919_07">
+		<territories>
+			<territory name="oren11_1919_07" minZ="-3858" maxZ="-3258">
+				<node x="-22824" y="61382" />
+				<node x="-24179" y="57505" />
+				<node x="-16659" y="53435" />
+				<node x="-15953" y="57051" />
+				<node x="-19035" y="60852" />
+			</territory>
+		</territories>
+		<npc id="20025" count="7" respawnTime="16sec" /> <!-- Lesser Dark Horror -->
+		<npc id="20105" count="9" respawnTime="16sec" /> <!-- Dark Horror -->
+		<npc id="20392" count="9" respawnTime="16sec" /> <!-- Redeye Bat -->
+	</spawn>
+	<spawn name="oren11_1919_08">
+		<territories>
+			<territory name="oren11_1919_08" minZ="-3858" maxZ="-3258">
+				<node x="-25780" y="52869" />
+				<node x="-25177" y="49751" />
+				<node x="-19390" y="49709" />
+				<node x="-16767" y="53337" />
+				<node x="-24219" y="57249" />
+			</territory>
+		</territories>
+		<npc id="20025" count="9" respawnTime="16sec" /> <!-- Lesser Dark Horror -->
+		<npc id="20105" count="6" respawnTime="16sec" /> <!-- Dark Horror -->
+		<npc id="20379" count="6" respawnTime="16sec" /> <!-- Stone Soldier -->
+		<npc id="20392" count="9" respawnTime="16sec" /> <!-- Redeye Bat -->
+	</spawn>
+	<spawn name="oren11_1919_09">
+		<territories>
+			<territory name="oren11_1919_09" minZ="-3858" maxZ="-2858">
+				<node x="-25159" y="49595" />
+				<node x="-24187" y="44190" />
+				<node x="-20100" y="43086" />
+				<node x="-19330" y="49517" />
+			</territory>
+		</territories>
+		<npc id="20020" count="6" respawnTime="16sec" /> <!-- Marsh Zombie Lord -->
+		<npc id="20025" count="3" respawnTime="16sec" /> <!-- Lesser Dark Horror -->
+		<npc id="20379" count="6" respawnTime="16sec" /> <!-- Stone Soldier -->
+		<npc id="20433" count="3" respawnTime="16sec" /> <!-- Festering Bat -->
+	</spawn>
+	<spawn name="oren11_1919_10">
+		<territories>
+			<territory name="oren11_1919_10" minZ="-3858" maxZ="-3258">
+				<node x="-19151" y="49353" />
+				<node x="-19835" y="43104" />
+				<node x="-17023" y="38730" />
+				<node x="-14574" y="46523" />
+			</territory>
+		</territories>
+		<npc id="20020" count="7" respawnTime="16sec" /> <!-- Marsh Zombie Lord -->
+		<npc id="20025" count="4" respawnTime="16sec" /> <!-- Lesser Dark Horror -->
+		<npc id="20379" count="7" respawnTime="16sec" /> <!-- Stone Soldier -->
+		<npc id="20433" count="4" respawnTime="16sec" /> <!-- Festering Bat -->
+	</spawn>
+	<spawn name="oren11_1919_11">
+		<territories>
+			<territory name="oren11_1919_11" minZ="-3858" maxZ="-3258">
+				<node x="-16650" y="53305" />
+				<node x="-19173" y="49650" />
+				<node x="-12703" y="45589" />
+				<node x="-9967" y="50037" />
+			</territory>
+		</territories>
+		<npc id="20025" count="8" respawnTime="16sec" /> <!-- Lesser Dark Horror -->
+		<npc id="20105" count="8" respawnTime="16sec" /> <!-- Dark Horror -->
+		<npc id="20392" count="9" respawnTime="16sec" /> <!-- Redeye Bat -->
+	</spawn>
+	<spawn name="oren11_1919_12">
+		<territories>
+			<territory name="oren11_1919_12" minZ="-3858" maxZ="-3258">
+				<node x="-15755" y="57027" />
+				<node x="-16559" y="53409" />
+				<node x="-9814" y="50129" />
+				<node x="-9000" y="51978" />
+			</territory>
+		</territories>
+		<npc id="20025" count="6" respawnTime="16sec" /> <!-- Lesser Dark Horror -->
+		<npc id="20379" count="7" respawnTime="16sec" /> <!-- Stone Soldier -->
+		<npc id="20392" count="7" respawnTime="16sec" /> <!-- Redeye Bat -->
+	</spawn>
+	<spawn name="oren11_1919_13">
+		<territories>
+			<territory name="oren11_1919_13" minZ="-3858" maxZ="-3258">
+				<node x="-15043" y="44369" />
+				<node x="-16874" y="38712" />
+				<node x="-8916" y="36846" />
+				<node x="-6260" y="39386" />
+			</territory>
+		</territories>
+		<npc id="20020" count="6" respawnTime="16sec" /> <!-- Marsh Zombie Lord -->
+		<npc id="20025" count="7" respawnTime="16sec" /> <!-- Lesser Dark Horror -->
+		<npc id="20433" count="7" respawnTime="16sec" /> <!-- Festering Bat -->
+	</spawn>
+	<spawn name="oren11_1919_14">
+		<territories>
+			<territory name="oren11_1919_14" minZ="-3858" maxZ="-3258">
+				<node x="-9231" y="50912" />
+				<node x="-13638" y="43733" />
+				<node x="-6052" y="39392" />
+				<node x="-5220" y="42851" />
+			</territory>
+		</territories>
+		<npc id="20020" count="8" respawnTime="16sec" /> <!-- Marsh Zombie Lord -->
+		<npc id="20379" count="7" respawnTime="16sec" /> <!-- Stone Soldier -->
+		<npc id="20392" count="7" respawnTime="16sec" /> <!-- Redeye Bat -->
+	</spawn>
+	<spawn name="oren11_1919_15s">
+		<territories>
+			<territory name="oren11_1919_15s" minZ="-3867" maxZ="-3267">
+				<node x="-11839" y="46071" />
+				<node x="-10758" y="42398" />
+				<node x="-7245" y="43670" />
+				<node x="-8822" y="47958" />
+			</territory>
+		</territories>
+		<npc id="20025" count="4" respawnTime="16sec" /> <!-- Lesser Dark Horror -->
+	</spawn>
+	<spawn name="oren11_1919_16s">
+		<territories>
+			<territory name="oren11_1919_16s" minZ="-3867" maxZ="-3267">
+				<node x="-14661" y="42184" />
+				<node x="-15285" y="39296" />
+				<node x="-10661" y="38864" />
+				<node x="-10764" y="41228" />
+			</territory>
+		</territories>
+		<npc id="20379" count="4" respawnTime="16sec" /> <!-- Stone Soldier -->
+	</spawn>
+	<spawn name="oren11_1919_17s">
+		<territories>
+			<territory name="oren11_1919_17s" minZ="-3867" maxZ="-3267">
+				<node x="-18074" y="47573" />
+				<node x="-19235" y="44659" />
+				<node x="-16772" y="42975" />
+				<node x="-15345" y="46608" />
+			</territory>
+		</territories>
+		<npc id="20025" count="2" respawnTime="16sec" /> <!-- Lesser Dark Horror -->
+		<npc id="20105" count="2" respawnTime="16sec" /> <!-- Dark Horror -->
+	</spawn>
+	<spawn name="oren11_1919_18s">
+		<territories>
+			<territory name="oren11_1919_18s" minZ="-3867" maxZ="-3267">
+				<node x="-15121" y="51729" />
+				<node x="-17455" y="49246" />
+				<node x="-14179" y="47442" />
+				<node x="-13284" y="49481" />
+			</territory>
+		</territories>
+		<npc id="20105" count="4" respawnTime="16sec" /> <!-- Dark Horror -->
+	</spawn>
+	<spawn name="oren11_1919_19s">
+		<territories>
+			<territory name="oren11_1919_19s" minZ="-3867" maxZ="-3267">
+				<node x="-21351" y="54983" />
+				<node x="-23686" y="52500" />
+				<node x="-20410" y="50696" />
+				<node x="-19515" y="52735" />
+			</territory>
+		</territories>
+		<npc id="20025" count="2" respawnTime="16sec" /> <!-- Lesser Dark Horror -->
+		<npc id="20105" count="3" respawnTime="16sec" /> <!-- Dark Horror -->
+	</spawn>
+	<spawn name="oren11_1919_20s">
+		<territories>
+			<territory name="oren11_1919_20s" minZ="-3867" maxZ="-3267">
+				<node x="-21849" y="49000" />
+				<node x="-24183" y="46517" />
+				<node x="-20907" y="44713" />
+				<node x="-20012" y="46753" />
+			</territory>
+		</territories>
+		<npc id="20025" count="2" respawnTime="16sec" /> <!-- Lesser Dark Horror -->
+		<npc id="20105" count="2" respawnTime="16sec" /> <!-- Dark Horror -->
+	</spawn>
+	<spawn name="oren24_1919_01">
+		<territories>
+			<territory name="oren24_1919_01" minZ="-3643" maxZ="-3043">
+				<node x="-32578" y="58756" />
+				<node x="-32590" y="52004" />
+				<node x="-30243" y="53180" />
+				<node x="-30174" y="58430" />
+			</territory>
+		</territories>
+		<npc id="20433" count="6" respawnTime="20sec" /> <!-- Festering Bat -->
+	</spawn>
+	<spawn name="oren24_1919_02">
+		<territories>
+			<territory name="oren24_1919_02" minZ="-3785" maxZ="-3185">
+				<node x="-32548" y="65176" />
+				<node x="-32593" y="58947" />
+				<node x="-30127" y="58575" />
+				<node x="-26428" y="65210" />
+			</territory>
+		</territories>
+		<npc id="20392" count="4" respawnTime="20sec" /> <!-- Redeye Bat -->
+		<npc id="20433" count="9" respawnTime="20sec" /> <!-- Festering Bat -->
+	</spawn>
+	<spawn name="oren24_1919_03s">
+		<territories>
+			<territory name="oren24_1919_03s" minZ="-3785" maxZ="-3185">
+				<node x="-32403" y="65053" />
+				<node x="-32297" y="61893" />
+				<node x="-29390" y="62517" />
+				<node x="-28263" y="65075" />
+			</territory>
+		</territories>
+		<npc id="20379" count="4" respawnTime="20sec" /> <!-- Stone Soldier -->
+	</spawn>
+</list>

@@ -542,6 +542,7 @@ fn far_retarget_after_target_cancel_walks_into_range() {
 /// Wind Strike (4 s cast, 1.2 s reuse — the reuse expires while the cast is
 /// still running, so the mid-cast second click must reach the queue slot).
 #[test]
+#[ignore = "pure-interlude: CT_0 Wind Strike reuse is 6000 ms > its 4000 ms cast, and no CT_0 player TARGET magic skill reuses faster than it casts; the queue flow stays covered by the synthetic-timing test above"]
 fn queued_far_retarget_with_real_datapack_timings() {
     use crate::game_loop;
     use model::components::combat::QueuedAction;

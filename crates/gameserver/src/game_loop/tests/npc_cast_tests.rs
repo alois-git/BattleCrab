@@ -658,13 +658,15 @@ fn real_dist_index_buckets_a_known_caster() {
     let skill_data = dist::skills();
     let index = NpcAiSkillIndex::build(npc_data, skill_data);
 
-    // ~5013 templates on this dist. A floor rather than the exact count so
-    // datapack tweaks don't churn the test — but a high enough floor that a
-    // parser regression dropping skill lists (as the nested-`<minions>` bug
-    // once did for stats) fails here instead of quietly making mobs passive.
+    // ~2840 templates on CT_0 (of ~6540; 2839 in `stats/npcs/*.xml` list a
+    // non-passive skill, plus the custom npcs — Classic had ~5013). A floor
+    // rather than the exact count so datapack tweaks don't churn the test —
+    // but a high enough floor that a parser regression dropping skill lists
+    // (as the nested-`<minions>` bug once did for stats) fails here instead
+    // of quietly making mobs passive.
     assert!(
-        index.len() > 4000,
-        "expected ~5000 NPC templates with castable skills, got {}",
+        index.len() > 2500,
+        "expected ~2840 NPC templates with castable skills, got {}",
         index.len()
     );
 

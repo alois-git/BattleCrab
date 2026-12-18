@@ -1,61 +1,67 @@
 /*
- * This file is part of the L2J Mobius project.
+ * Copyright (c) 2013 L2jMobius
  * 
- * This program is free software: you can redistribute it and/or modify
- * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation, either version 3 of the License, or
- * (at your option) any later version.
+ * Permission is hereby granted, free of charge, to any person obtaining a copy
+ * of this software and associated documentation files (the "Software"), to deal
+ * in the Software without restriction, including without limitation the rights
+ * to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+ * copies of the Software, and to permit persons to whom the Software is
+ * furnished to do so, subject to the following conditions:
  * 
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU
- * General Public License for more details.
+ * The above copyright notice and this permission notice shall be
+ * included in all copies or substantial portions of the Software.
  * 
- * You should have received a copy of the GNU General Public License
- * along with this program. If not, see <http://www.gnu.org/licenses/>.
+ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+ * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+ * FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+ * AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,
+ * WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
+ * IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
  */
 package custom.events.Elpies;
 
 import java.io.File;
-import java.util.concurrent.ScheduledFuture;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import org.w3c.dom.Document;
+import org.w3c.dom.Node;
 
-import org.l2jmobius.Config;
-import org.l2jmobius.commons.threads.ThreadPool;
 import org.l2jmobius.commons.time.SchedulingPattern;
+import org.l2jmobius.commons.time.TimeUtil;
 import org.l2jmobius.commons.util.IXmlReader;
-import org.l2jmobius.gameserver.data.SpawnTable;
-import org.l2jmobius.gameserver.model.Spawn;
-import org.l2jmobius.gameserver.model.StatSet;
-import org.l2jmobius.gameserver.model.actor.Npc;
-import org.l2jmobius.gameserver.model.actor.Player;
-import org.l2jmobius.gameserver.model.actor.instance.EventMonster;
-import org.l2jmobius.gameserver.model.quest.Event;
-import org.l2jmobius.gameserver.util.Broadcast;
+import org.l2jmobius.gameserver.config.GeneralConfig;
+import org.l2jmobius.gameserver.entity.World;
+import org.l2jmobius.gameserver.entity.actor.Npc;
+import org.l2jmobius.gameserver.entity.actor.Player;
+import org.l2jmobius.gameserver.entity.actor.instance.EventMonster;
+import org.l2jmobius.gameserver.mechanics.script.Event;
+import org.l2jmobius.gameserver.util.StatSet;
 
+/**
+ * This class handles the logic for the {@code Elpies} game event.<br>
+ * It manages the spawning and behavior of specific monsters during the event period.
+ */
 public class Elpies extends Event
 {
 	// NPC
 	private static final int ELPY = 900100;
-	// Amount of Elpies to spawn when the event starts
+	
+	// Amount of Elpies to spawn when the event starts.
 	private static final int ELPY_AMOUNT = 100;
+	
 	// Event duration in minutes
 	private static final int EVENT_DURATION_MINUTES = 2;
-	// @formatter:off
 	private static final int[][] DROPLIST_CONSUMABLES =
 	{
+		// @formatter:off
 		// itemId, chance, min amount, max amount
 		{  1540, 80, 10, 15 },	// Quick Healing Potion
 		{  1538, 60,  5, 10 },	// Blessed Scroll of Escape
 		{  3936, 40,  5, 10 },	// Blessed Scroll of Ressurection
 		{  6387, 25,  5, 10 },	// Blessed Scroll of Ressurection Pets
-		{ 22025, 15,  5, 10 },	// Powerful Healing Potion
 		{  6622, 10,  1, 1 },	// Giant's Codex
-		{ 20034,  5,  1, 1 },	// Revita Pop
-		{ 20004,  1,  1, 1 },	// Energy Ginseng
-		{ 20004,  0,  1, 1 }	// Energy Ginseng
 	};
 	
 	private static final int[][] DROPLIST_CRYSTALS =
@@ -65,13 +71,18 @@ public class Elpies extends Event
 		{ 1460, 40, 30,  60 },	// Crystal B-Grade
 		{ 1461, 20, 20,  30 },	// Crystal A-Grade
 		{ 1462,  0, 10,  20 }	// Crystal S-Grade
+		// @formatter:on
 	};
-	// @formatter:on
+	
 	// Non-final variables
 	private static boolean EVENT_ACTIVE = false;
-	private static int CURRENT_ELPY_COUNT = 0;
-	private ScheduledFuture<?> _eventTask = null;
+	private final Set<Npc> _elpies = ConcurrentHashMap.newKeySet(ELPY_AMOUNT);
 	
+	/**
+	 * Private constructor for the {@code Elpies} class.<br>
+	 * This constructor initializes the event by registering spawn and kill IDs.<br>
+	 * It also triggers the configuration loading process.
+	 */
 	private Elpies()
 	{
 		addSpawnId(ELPY);
@@ -80,6 +91,11 @@ public class Elpies extends Event
 		loadConfig();
 	}
 	
+	/**
+	 * Loads the configuration for this event from an XML file.<br>
+	 * It parses the data located in {@code data/scripts/custom/events/Elpies/config.xml}.<br>
+	 * This method initializes the event schedules and parameters.
+	 */
 	private void loadConfig()
 	{
 		new IXmlReader()
@@ -91,43 +107,84 @@ public class Elpies extends Event
 			}
 			
 			@Override
-			public void parseDocument(Document doc, File f)
+			public void parseDocument(Document document, File file)
 			{
 				final AtomicInteger count = new AtomicInteger(0);
-				forEach(doc, "event", eventNode -> forEach(eventNode, "schedule", reward ->
+				forEach(document, "event", eventNode ->
 				{
-					final StatSet attributes = new StatSet(parseAttributes(reward));
-					final String pattern = attributes.getString("pattern");
-					final SchedulingPattern schedulingPattern = new SchedulingPattern(pattern);
-					final StatSet params = new StatSet();
-					final String name = "Elpies";
-					params.set("Name", name);
-					params.set("SchedulingPattern", schedulingPattern);
-					getTimers().addTimer("Schedule" + count.incrementAndGet(), params, schedulingPattern.getDelayToNextFromNow(), null, null);
-					LOGGER.info("Event " + name + " scheduled at " + schedulingPattern.getNextAsFormattedDateString());
-				}));
+					final StatSet att = new StatSet(parseAttributes(eventNode));
+					final String name = att.getString("name");
+					for (Node node = document.getDocumentElement().getFirstChild(); node != null; node = node.getNextSibling())
+					{
+						switch (node.getNodeName())
+						{
+							case "schedule":
+							{
+								final StatSet attributes = new StatSet(parseAttributes(node));
+								final String pattern = attributes.getString("pattern");
+								final SchedulingPattern schedulingPattern = new SchedulingPattern(pattern);
+								final StatSet params = new StatSet();
+								params.set("Name", name);
+								params.set("SchedulingPattern", pattern);
+								final long delay = schedulingPattern.getDelayToNextFromNow();
+								startScriptTimer("Schedule" + count.incrementAndGet(), params, delay + 5000); // Added 5 seconds to prevent overlapping.
+								LOGGER.info("Event " + name + " scheduled at " + TimeUtil.getDateTimeString(System.currentTimeMillis() + delay));
+								break;
+							}
+						}
+					}
+				});
 			}
 		}.load();
 	}
 	
+	/**
+	 * Handles logic when a timer event is triggered.<br>
+	 * This method checks if the {@code event} string starts with {@code Schedule}.<br>
+	 * If it does, it starts the event and schedules the next occurrence.
+	 * @param event The name or type of the event to process.
+	 * @param params The configuration parameters for the event.
+	 * @param npc The {@code Npc} associated with this timer.
+	 * @param player The {@code Player} associated with this timer.
+	 */
 	@Override
 	public void onTimerEvent(String event, StatSet params, Npc npc, Player player)
 	{
 		if (event.startsWith("Schedule"))
 		{
 			eventStart(null);
-			final SchedulingPattern schedulingPattern = params.getObject("SchedulingPattern", SchedulingPattern.class);
-			getTimers().addTimer(event, params, schedulingPattern.getDelayToNextFromNow() + 1000, null, null);
-			LOGGER.info("Event " + params.getString("Name") + " scheduled at " + schedulingPattern.getNextAsFormattedDateString());
+			final SchedulingPattern schedulingPattern = new SchedulingPattern(params.getString("SchedulingPattern"));
+			final long delay = schedulingPattern.getDelayToNextFromNow();
+			startScriptTimer(event, params, delay + 5000); // Added 5 seconds to prevent overlapping.
+			LOGGER.info("Event " + params.getString("Name") + " scheduled at " + TimeUtil.getDateTimeString(System.currentTimeMillis() + delay));
+		}
+		else if (event.equals("EVENT_TIME_UP"))
+		{
+			World.broadcastToAllOnlinePlayers("Time is up!");
+			eventStop();
 		}
 	}
 	
+	/**
+	 * Checks if a {@code Player} is allowed to bypass the event.<br>
+	 * This method currently always returns {@code false}.
+	 * @param player The {@code Player} attempting to bypass the event.
+	 * @param bypass The unique identifier for the bypass action.
+	 * @return Always returns {@code false}.
+	 */
 	@Override
 	public boolean eventBypass(Player player, String bypass)
 	{
 		return false;
 	}
 	
+	/**
+	 * Starts the Elpy invasion event.<br>
+	 * Checks if the custom NPC table is enabled before spawning mobs.<br>
+	 * Broadcasts a message to all online players when the event begins.
+	 * @param eventMaker The {@code Player} who initiated the event.
+	 * @return {@code true} if the event started successfully, or {@code false} otherwise.
+	 */
 	@Override
 	public boolean eventStart(Player eventMaker)
 	{
@@ -136,37 +193,39 @@ public class Elpies extends Event
 			return false;
 		}
 		
-		// Check Custom Table - we use custom NPCs
-		if (!Config.CUSTOM_NPC_DATA)
+		// Check Custom Table - we use custom NPCs.
+		if (!GeneralConfig.CUSTOM_NPC_DATA)
 		{
-			LOGGER.info(getName() + ": Event can't be started because custom NPC table is disabled!");
-			eventMaker.sendMessage("Event " + getName() + " can't be started because custom NPC table is disabled!");
+			final String name = getName();
+			LOGGER.info(name + ": Event can't be started because custom NPC table is disabled!");
+			eventMaker.sendMessage("Event " + name + " can't be started because custom NPC table is disabled!");
 			return false;
 		}
 		
 		EVENT_ACTIVE = true;
 		
 		final EventLocation randomLoc = getRandomEntry(EventLocation.values());
-		CURRENT_ELPY_COUNT = 0;
 		final long despawnDelay = EVENT_DURATION_MINUTES * 60000;
 		for (int i = 0; i < ELPY_AMOUNT; i++)
 		{
-			addSpawn(ELPY, randomLoc.getRandomX(), randomLoc.getRandomY(), randomLoc.getZ(), 0, true, despawnDelay);
-			CURRENT_ELPY_COUNT++;
+			_elpies.add(addSpawn(ELPY, randomLoc.getRandomX(), randomLoc.getRandomY(), randomLoc.getZ(), 0, true, despawnDelay));
 		}
 		
-		Broadcast.toAllOnlinePlayers("*Squeak Squeak*");
-		Broadcast.toAllOnlinePlayers("Elpy invasion in " + randomLoc.getName());
-		Broadcast.toAllOnlinePlayers("Help us exterminate them!");
-		Broadcast.toAllOnlinePlayers("You have " + EVENT_DURATION_MINUTES + " minutes!");
-		_eventTask = ThreadPool.schedule(() ->
-		{
-			Broadcast.toAllOnlinePlayers("Time is up!");
-			eventStop();
-		}, despawnDelay);
+		World.broadcastToAllOnlinePlayers("*Squeak Squeak*");
+		World.broadcastToAllOnlinePlayers("Elpy invasion in " + randomLoc.getName());
+		World.broadcastToAllOnlinePlayers("Help us exterminate them!");
+		World.broadcastToAllOnlinePlayers("You have " + EVENT_DURATION_MINUTES + " minutes!");
+		startScriptTimer("EVENT_TIME_UP", despawnDelay);
 		return true;
 	}
 	
+	/**
+	 * Stops the current Elpies event.<br>
+	 * This method sets {@code EVENT_ACTIVE} to {@code false}.<br>
+	 * It cancels any active tasks and removes all spawned NPCs.<br>
+	 * A broadcast message is sent to all online players.
+	 * @return {@code true} if the event was successfully stopped, or {@code false} if it was not active.
+	 */
 	@Override
 	public boolean eventStop()
 	{
@@ -176,50 +235,56 @@ public class Elpies extends Event
 		}
 		
 		EVENT_ACTIVE = false;
-		if (_eventTask != null)
+		cancelScriptTimer("EVENT_TIME_UP");
+		
+		for (Npc npc : _elpies)
 		{
-			_eventTask.cancel(true);
-			_eventTask = null;
+			npc.deleteMe();
 		}
 		
-		for (Spawn spawn : SpawnTable.getInstance().getSpawns(ELPY))
-		{
-			final Npc npc = spawn.getLastSpawn();
-			if (npc != null)
-			{
-				npc.deleteMe();
-			}
-		}
+		_elpies.clear();
 		
-		Broadcast.toAllOnlinePlayers("*Squeak Squeak*");
-		Broadcast.toAllOnlinePlayers("Elpy Event finished!");
+		World.broadcastToAllOnlinePlayers("*Squeak Squeak*");
+		World.broadcastToAllOnlinePlayers("Elpy Event finished!");
 		return true;
 	}
 	
+	/**
+	 * This method is called when an {@code Npc} is killed during the event.<br>
+	 * It handles item drops and updates the remaining count of active enemies.<br>
+	 * If no more enemies remain, it broadcasts a message and stops the event.
+	 * @param npc The {@code Npc} that was just killed.
+	 * @param killer The {@code Player} who dealt the killing blow.
+	 * @param isSummon Indicates whether the killed entity was a summon.
+	 */
 	@Override
-	public String onKill(Npc npc, Player killer, boolean isSummon)
+	public void onKill(Npc npc, Player killer, boolean isSummon)
 	{
 		if (EVENT_ACTIVE)
 		{
+			_elpies.remove(npc);
+			
 			dropItem(npc, killer, DROPLIST_CONSUMABLES);
 			dropItem(npc, killer, DROPLIST_CRYSTALS);
-			CURRENT_ELPY_COUNT--;
-			
-			if (CURRENT_ELPY_COUNT <= 0)
+			if (_elpies.isEmpty())
 			{
-				Broadcast.toAllOnlinePlayers("All elpies have been killed!");
+				World.broadcastToAllOnlinePlayers("All elpies have been killed!");
 				eventStop();
 			}
 		}
-		return super.onKill(npc, killer, isSummon);
 	}
 	
+	/**
+	 * This method is called when an {@code Npc} spawns.<br>
+	 * It configures the {@code EventMonster} to drop items on the ground.<br>
+	 * It also prevents the monster from being hit by offensive skills.
+	 * @param npc The {@code Npc} instance that was just spawned.
+	 */
 	@Override
-	public String onSpawn(Npc npc)
+	public void onSpawn(Npc npc)
 	{
 		((EventMonster) npc).eventSetDropOnGround(true);
 		((EventMonster) npc).eventSetBlockOffensiveSkills(true);
-		return super.onSpawn(npc);
 	}
 	
 	private enum EventLocation
@@ -268,6 +333,14 @@ public class Elpies extends Event
 		}
 	}
 	
+	/**
+	 * Handles the logic for dropping items from a defeated mob.<br>
+	 * It selects one item from the {@code droplist} based on random chance.<br>
+	 * The method then calls {@code mob.dropItem} to give the reward to the player.
+	 * @param mob The {@code Npc} that was killed.
+	 * @param player The {@code Player} who received the loot.
+	 * @param droplist A 2D array containing item IDs, chances, and amount ranges.
+	 */
 	private void dropItem(Npc mob, Player player, int[][] droplist)
 	{
 		final int chance = getRandom(100);
@@ -281,6 +354,11 @@ public class Elpies extends Event
 		}
 	}
 	
+	/**
+	 * This is the entry point for the {@code Elpies} class.<br>
+	 * It initializes a new instance of the event.
+	 * @param args The command line arguments.
+	 */
 	public static void main(String[] args)
 	{
 		new Elpies();

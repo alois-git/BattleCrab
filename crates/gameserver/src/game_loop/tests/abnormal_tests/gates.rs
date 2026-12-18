@@ -170,6 +170,7 @@ fn the_shield_angle_flag_lets_a_shield_block_from_behind() {
 /// Asserted against the real dist and against a skill where the *new* tag is
 /// the only source, so the assertion can only pass because of the fold.
 #[test]
+#[ignore = "pure-interlude: no CT_0 skill declares irreplaceableBuff (CT_0 Skill.java spelling) — the Transform Grail Apostle family is Classic-only"]
 fn irreplacable_buffs_survive_death_like_stay_after_death_ones() {
     const TRANSFORM_GRAIL_APOSTLE: i32 = 541;
     let sd = dist::skills();

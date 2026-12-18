@@ -11,6 +11,13 @@ pub struct Model {
     pub owner_id: i32,
     #[sea_orm(column_name = "paidUntil")]
     pub paid_until: i64,
+    pub name: String,
+    pub lease: i32,
+    pub desc: String,
+    pub location: String,
+    #[sea_orm(column_name = "Grade")]
+    pub grade: i32,
+    pub paid: i32,
 }
 
 #[derive(Copy, Clone, Debug, EnumIter, DeriveRelation)]

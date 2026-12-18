@@ -28,8 +28,10 @@ pub(crate) fn quest_link(
     npc_oid: i32,
     command: &str,
 ) {
+    // CT_0 spells the verb `Script` (`ScriptLink.java`); Classic `Quest`.
     let rest = command
         .strip_prefix("Quest")
+        .or_else(|| command.strip_prefix("Script"))
         .map(|r| r.trim())
         .unwrap_or("");
     if rest.is_empty() {

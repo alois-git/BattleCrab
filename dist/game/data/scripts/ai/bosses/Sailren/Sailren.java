@@ -1,84 +1,171 @@
 /*
- * This file is part of the L2J Mobius project.
+ * Copyright (c) 2013 L2jMobius
  * 
- * This program is free software: you can redistribute it and/or modify
- * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation, either version 3 of the License, or
- * (at your option) any later version.
+ * Permission is hereby granted, free of charge, to any person obtaining a copy
+ * of this software and associated documentation files (the "Software"), to deal
+ * in the Software without restriction, including without limitation the rights
+ * to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+ * copies of the Software, and to permit persons to whom the Software is
+ * furnished to do so, subject to the following conditions:
  * 
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU
- * General Public License for more details.
+ * The above copyright notice and this permission notice shall be
+ * included in all copies or substantial portions of the Software.
  * 
- * You should have received a copy of the GNU General Public License
- * along with this program. If not, see <http://www.gnu.org/licenses/>.
+ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+ * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+ * FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+ * AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,
+ * WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
+ * IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
  */
 package ai.bosses.Sailren;
 
-import org.l2jmobius.gameserver.enums.TeleportWhereType;
-import org.l2jmobius.gameserver.instancemanager.GlobalVariablesManager;
-import org.l2jmobius.gameserver.instancemanager.ZoneManager;
-import org.l2jmobius.gameserver.model.actor.Creature;
-import org.l2jmobius.gameserver.model.actor.Npc;
-import org.l2jmobius.gameserver.model.actor.Player;
-import org.l2jmobius.gameserver.model.actor.instance.RaidBoss;
-import org.l2jmobius.gameserver.model.holders.SkillHolder;
-import org.l2jmobius.gameserver.model.zone.type.NoRestartZone;
+import java.util.logging.Logger;
+
+import org.l2jmobius.gameserver.entity.Location;
+import org.l2jmobius.gameserver.entity.actor.Creature;
+import org.l2jmobius.gameserver.entity.actor.Npc;
+import org.l2jmobius.gameserver.entity.actor.Player;
+import org.l2jmobius.gameserver.entity.actor.enums.player.TeleportWhereType;
+import org.l2jmobius.gameserver.entity.actor.instance.RaidBoss;
+import org.l2jmobius.gameserver.entity.groups.Party;
+import org.l2jmobius.gameserver.entity.zone.type.NoRestartZone;
+import org.l2jmobius.gameserver.managers.GlobalVariablesManager;
+import org.l2jmobius.gameserver.managers.ZoneManager;
+import org.l2jmobius.gameserver.mechanics.script.Script;
+import org.l2jmobius.gameserver.mechanics.skill.holders.SkillHolder;
 import org.l2jmobius.gameserver.network.serverpackets.SpecialCamera;
 
-import ai.AbstractNpcAI;
-
 /**
- * Sailren AI.
- * @author St3eT
+ * Handles the AI logic for the Sailren raid boss.<br>
+ * This class manages party entry requirements, staged dinosaur spawns, and cinematic sequences.<br>
+ * It also handles inactivity checks, instance timeouts, and respawn scheduling.
+ * @author BazookaRpm
  */
-public class Sailren extends AbstractNpcAI
+public class Sailren extends Script
 {
-	// NPCs
-	private static final int STATUE = 32109; // Shilen's Stone Statue
-	private static final int MOVIE_NPC = 32110; // Invisible NPC for movie
-	private static final int SAILREN = 29065; // Sailren
-	private static final int VELOCIRAPTOR = 22218; // Velociraptor
-	private static final int PTEROSAUR = 22199; // Pterosaur
-	private static final int TREX = 22217; // Tyrannosaurus
-	private static final int CUBIC = 32107; // Teleportation Cubic
-	// Item
-	private static final int GAZKH = 8784; // Gazkh
-	// Skill
-	private static final SkillHolder ANIMATION = new SkillHolder(5090, 1);
-	// Zone
-	private static final NoRestartZone zone = ZoneManager.getInstance().getZoneById(70049, NoRestartZone.class);
-	// Misc
-	private static final int RESPAWN = 1; // Respawn time (in hours)
-	private static final int MAX_TIME = 3200; // Max time for Sailren fight (in minutes)
-	private static Status STATUS = Status.ALIVE;
+	// Logging.
+	private static final Logger LOGGER = Logger.getLogger(Sailren.class.getName());
+	
+	// NPC identifiers.
+	private static final int STATUE_NPC_ID = 32109; // Shilen's Stone Statue.
+	private static final int MOVIE_NPC_ID = 32110; // Invisible NPC used for camera.
+	private static final int SAILREN_NPC_ID = 29065;
+	private static final int VELOCIRAPTOR_NPC_ID = 22218;
+	private static final int PTEROSAUR_NPC_ID = 22199;
+	private static final int TREX_NPC_ID = 22217;
+	private static final int TELEPORT_CUBE_NPC_ID = 32107;
+	
+	// Item identifiers.
+	private static final int GAZKH_ITEM_ID = 8784;
+	
+	// Skill holders.
+	private static final SkillHolder CINEMATIC_ANIMATION_SKILL = new SkillHolder(5090, 1);
+	
+	// Zone configuration.
+	private static final int SAILREN_ZONE_ID = 70049;
+	private static final NoRestartZone SAILREN_ZONE = ZoneManager.getInstance().getZoneById(SAILREN_ZONE_ID, NoRestartZone.class);
+	
+	// Location constants.
+	private static final Location LAIR_CENTER = new Location(27549, -6638, -2008);
+	
+	private static final Location VELOCIRAPTOR_BASE_LOCATION = new Location(27313, -6766, -1975);
+	private static final int VELOCIRAPTOR_SPAWN_RANDOM = 150;
+	
+	private static final Location PTEROSAUR_SPAWN_LOCATION = new Location(27313, -6766, -1975);
+	private static final Location TREX_SPAWN_LOCATION = new Location(27313, -6766, -1975);
+	
+	private static final Location TELEPORT_CUBE_SPAWN_LOCATION = new Location(27644, -6638, -2008);
+	
+	private static final int TELEPORT_STATUE_RADIUS = 1000;
+	
+	// Time and delay configuration.
+	private static final long RESPAWN_DELAY_MILLIS = 3600000L; // 1 hour respawn, retail-like.
+	private static final long MAX_FIGHT_DURATION_MILLIS = 3200L * 1000L; // ~53 minutes, retail-like.
+	private static final long INACTIVITY_LIMIT_MILLIS = 600000L; // 10 minutes without attacks.
+	private static final long INACTIVITY_CHECK_INTERVAL_MILLIS = 120000L; // 2 minutes.
+	private static final long INITIAL_VELOCIRAPTOR_DELAY_MILLIS = 60000L; // 1 minute after entry.
+	private static final long TREX_TO_SAILREN_DELAY_MILLIS = 180000L; // 3 minutes after T-Rex death.
+	private static final long TELEPORT_CUBE_LIFETIME_MILLIS = 300000L; // 5 minutes.
+	private static final long SAILREN_INTRO_INVUL_DELAY_MILLIS = 24600L;
+	private static final long CAMERA_STEP_ONE_DELAY_MILLIS = 4100L;
+	private static final long CAMERA_STEP_INTERVAL_MILLIS = 3000L;
+	private static final long CAMERA_STEP_FIVE_TO_SIX_DELAY_MILLIS = 7000L;
+	private static final long ANIMATION_INTERVAL_MILLIS = 2000L;
+	private static final long MOVIE_NPC_LIFETIME_MILLIS = 26000L; // Respetar valor original.
+	
+	// Event identifiers.
+	private static final String EVENT_ENTER = "ENTER";
+	private static final String EVENT_EXIT = "EXIT";
+	private static final String EVENT_SPAWN_VELOCIRAPTORS = "SPAWN_VELOCIRAPTORS";
+	private static final String EVENT_SPAWN_SAILREN = "SPAWN_SAILREN";
+	private static final String EVENT_ANIMATION = "ANIMATION";
+	private static final String EVENT_CAMERA_STEP_ONE = "CAMERA_1";
+	private static final String EVENT_CAMERA_STEP_TWO = "CAMERA_2";
+	private static final String EVENT_CAMERA_STEP_THREE = "CAMERA_3";
+	private static final String EVENT_CAMERA_STEP_FOUR = "CAMERA_4";
+	private static final String EVENT_CAMERA_STEP_FIVE = "CAMERA_5";
+	private static final String EVENT_CAMERA_STEP_SIX = "CAMERA_6";
+	private static final String EVENT_ATTACK = "ATTACK";
+	private static final String EVENT_CLEAR_STATUS = "CLEAR_STATUS";
+	private static final String EVENT_TIMEOUT = "TIME_OUT";
+	private static final String EVENT_CHECK_INACTIVITY = "CHECK_ATTACK";
+	
+	// Global variable key.
+	private static final String GLOBAL_VAR_RESPAWN_TIME = "SailrenRespawn";
+	
+	// Status flags.
+	private static final byte STATUS_ALIVE = 0;
+	private static final byte STATUS_IN_FIGHT = 1;
+	private static final byte STATUS_DEAD = 2;
+	
+	// Runtime state.
+	private static byte _raidStatus = STATUS_ALIVE;
 	private static int _killCount = 0;
-	private static long _lastAttack = 0;
+	private static long _lastAttackTime = 0;
 	
-	private enum Status
+	/**
+	 * Initializes the {@code Sailren} AI handler.<br>
+	 * This constructor sets up required NPCs and IDs for the raid.<br>
+	 * It also checks if the zone exists and determines the initial raid status.
+	 */
+	public Sailren()
 	{
-		ALIVE,
-		IN_FIGHT,
-		DEAD
-	}
-	
-	private Sailren()
-	{
-		addStartNpc(STATUE, CUBIC);
-		addTalkId(STATUE, CUBIC);
-		addFirstTalkId(STATUE);
-		addKillId(VELOCIRAPTOR, PTEROSAUR, TREX, SAILREN);
-		addAttackId(VELOCIRAPTOR, PTEROSAUR, TREX, SAILREN);
-		
-		final long remain = GlobalVariablesManager.getInstance().getLong("SailrenRespawn", 0) - System.currentTimeMillis();
-		if (remain > 0)
+		// Zone must exist; otherwise, disable AI cleanly.
+		if (SAILREN_ZONE == null)
 		{
-			STATUS = Status.DEAD;
-			startQuestTimer("CLEAR_STATUS", remain, null, null);
+			LOGGER.warning(Sailren.class.getSimpleName() + ": Sailren zone " + SAILREN_ZONE_ID + " not found. AI disabled.");
+			return;
+		}
+		
+		addStartNpc(STATUE_NPC_ID, TELEPORT_CUBE_NPC_ID);
+		addTalkId(STATUE_NPC_ID, TELEPORT_CUBE_NPC_ID);
+		addFirstTalkId(STATUE_NPC_ID);
+		addKillId(VELOCIRAPTOR_NPC_ID, PTEROSAUR_NPC_ID, TREX_NPC_ID, SAILREN_NPC_ID);
+		addAttackId(VELOCIRAPTOR_NPC_ID, PTEROSAUR_NPC_ID, TREX_NPC_ID, SAILREN_NPC_ID);
+		
+		final long storedRespawnTime = GlobalVariablesManager.getInstance().getLong(GLOBAL_VAR_RESPAWN_TIME, 0);
+		final long remainingDelay = storedRespawnTime - System.currentTimeMillis();
+		if (remainingDelay > 0)
+		{
+			_raidStatus = STATUS_DEAD;
+			startScriptTimer(EVENT_CLEAR_STATUS, remainingDelay);
+		}
+		else
+		{
+			_raidStatus = STATUS_ALIVE;
 		}
 	}
 	
+	/**
+	 * Processes specific game events for the Sailren raid.<br>
+	 * This method handles the dialogue bypasses, the raid entry and exit, and the timeout event.<br>
+	 * It returns a string to indicate if the event was handled or should be passed to the superclass.
+	 * @param event The name of the event being triggered.
+	 * @param npc The {@code Npc} entity involved in the event.
+	 * @param player The {@code Player} entity interacting with the raid.
+	 * @return A {@code String} representing the result of the event processing.
+	 */
 	@Override
 	public String onEvent(String event, Npc npc, Player player)
 	{
@@ -91,234 +178,433 @@ public class Sailren extends AbstractNpcAI
 			{
 				return event;
 			}
-			case "enter":
+			case EVENT_ENTER:
 			{
-				String htmltext = null;
-				if (!player.isInParty())
-				{
-					htmltext = "32109-01.html";
-				}
-				else if (STATUS == Status.DEAD)
-				{
-					htmltext = "32109-04.html";
-				}
-				else if (STATUS == Status.IN_FIGHT)
-				{
-					htmltext = "32109-05.html";
-				}
-				else if (!player.getParty().isLeader(player))
-				{
-					htmltext = "32109-03.html";
-				}
-				else if (!hasQuestItems(player, GAZKH))
-				{
-					htmltext = "32109-02.html";
-				}
-				else
-				{
-					takeItems(player, GAZKH, 1);
-					STATUS = Status.IN_FIGHT;
-					_lastAttack = System.currentTimeMillis();
-					for (Player member : player.getParty().getMembers())
-					{
-						if (member.isInsideRadius3D(npc, 1000))
-						{
-							member.teleToLocation(27549, -6638, -2008);
-						}
-					}
-					startQuestTimer("SPAWN_VELOCIRAPTOR", 60000, null, null);
-					startQuestTimer("TIME_OUT", MAX_TIME * 1000, null, null);
-					startQuestTimer("CHECK_ATTACK", 120000, null, null);
-				}
-				return htmltext;
+				return handleEnterEvent(npc, player);
 			}
-			case "teleportOut":
+			case EVENT_EXIT:
 			{
-				player.teleToLocation(TeleportWhereType.TOWN);
-				break;
-			}
-			case "SPAWN_VELOCIRAPTOR":
-			{
-				for (int i = 0; i < 3; i++)
+				if (player != null)
 				{
-					addSpawn(VELOCIRAPTOR, 27313 + getRandom(150), -6766 + getRandom(150), -1975, 0, false, 0);
+					player.teleToLocation(TeleportWhereType.TOWN);
 				}
 				break;
 			}
-			case "SPAWN_SAILREN":
+			case EVENT_TIMEOUT:
 			{
-				final RaidBoss sailren = (RaidBoss) addSpawn(SAILREN, 27549, -6638, -2008, 0, false, 0);
-				final Npc movieNpc = addSpawn(MOVIE_NPC, sailren.getX(), sailren.getY(), sailren.getZ() + 30, 0, false, 26000);
-				sailren.setInvul(true);
-				sailren.setImmobilized(true);
-				zone.broadcastPacket(new SpecialCamera(movieNpc, 60, 110, 30, 4000, 1500, 20000, 0, 65, 1, 0, 0));
-				startQuestTimer("ATTACK", 24600, sailren, null);
-				startQuestTimer("ANIMATION", 2000, movieNpc, null);
-				startQuestTimer("CAMERA_1", 4100, movieNpc, null);
+				handleTimeout();
 				break;
 			}
-			case "ANIMATION":
+		}
+		return null;
+	}
+	
+	/**
+	 * Processes the timer events for the Sailren raid.<br>
+	 * This method handles logic such as spawning enemies, cinematic camera movements, and timeout checks.
+	 * @param event The name of the timer event being triggered.
+	 * @param npc The {@code Npc} entity involved in the event.
+	 * @param player The {@code Player} entity involved in the event.
+	 */
+	@Override
+	public void onTimerEvent(String event, Npc npc, Player player)
+	{
+		switch (event)
+		{
+			case EVENT_SPAWN_VELOCIRAPTORS:
+			{
+				spawnVelociraptors();
+				break;
+			}
+			case EVENT_SPAWN_SAILREN:
+			{
+				spawnSailrenWithCinematic();
+				break;
+			}
+			case EVENT_ANIMATION:
 			{
 				if (npc != null)
 				{
 					npc.setTarget(npc);
-					npc.doCast(ANIMATION.getSkill());
-					startQuestTimer("ANIMATION", 2000, npc, null);
+					npc.doCast(CINEMATIC_ANIMATION_SKILL.getSkill());
+					startScriptTimer(EVENT_ANIMATION, ANIMATION_INTERVAL_MILLIS, npc);
 				}
 				break;
 			}
-			case "CAMERA_1":
+			case EVENT_CAMERA_STEP_ONE:
 			{
-				zone.broadcastPacket(new SpecialCamera(npc, 100, 180, 30, 3000, 1500, 20000, 0, 50, 1, 0, 0));
-				startQuestTimer("CAMERA_2", 3000, npc, null);
-				break;
-			}
-			case "CAMERA_2":
-			{
-				zone.broadcastPacket(new SpecialCamera(npc, 150, 270, 25, 3000, 1500, 20000, 0, 30, 1, 0, 0));
-				startQuestTimer("CAMERA_3", 3000, npc, null);
-				break;
-			}
-			case "CAMERA_3":
-			{
-				zone.broadcastPacket(new SpecialCamera(npc, 160, 360, 20, 3000, 1500, 20000, 10, 15, 1, 0, 0));
-				startQuestTimer("CAMERA_4", 3000, npc, null);
-				break;
-			}
-			case "CAMERA_4":
-			{
-				zone.broadcastPacket(new SpecialCamera(npc, 160, 450, 10, 3000, 1500, 20000, 0, 10, 1, 0, 0));
-				startQuestTimer("CAMERA_5", 3000, npc, null);
-				break;
-			}
-			case "CAMERA_5":
-			{
-				zone.broadcastPacket(new SpecialCamera(npc, 160, 560, 0, 3000, 1500, 20000, 0, 10, 1, 0, 0));
-				startQuestTimer("CAMERA_6", 7000, npc, null);
-				break;
-			}
-			case "CAMERA_6":
-			{
-				zone.broadcastPacket(new SpecialCamera(npc, 70, 560, 0, 500, 1500, 7000, -15, 20, 1, 0, 0));
-				break;
-			}
-			case "ATTACK":
-			{
-				npc.setInvul(false);
-				npc.setImmobilized(false);
-				break;
-			}
-			case "CLEAR_STATUS":
-			{
-				STATUS = Status.ALIVE;
-				break;
-			}
-			case "TIME_OUT":
-			{
-				if (STATUS == Status.IN_FIGHT)
+				if (npc != null)
 				{
-					STATUS = Status.ALIVE;
+					SAILREN_ZONE.broadcastPacket(new SpecialCamera(npc, 100, 180, 30, 3000, 1500, 20000, 0, 50, 1, 0, 0));
+					startScriptTimer(EVENT_CAMERA_STEP_TWO, CAMERA_STEP_INTERVAL_MILLIS, npc);
 				}
-				for (Creature creature : zone.getCharactersInside())
+				break;
+			}
+			case EVENT_CAMERA_STEP_TWO:
+			{
+				if (npc != null)
 				{
-					if (creature != null)
+					SAILREN_ZONE.broadcastPacket(new SpecialCamera(npc, 150, 270, 25, 3000, 1500, 20000, 0, 30, 1, 0, 0));
+					startScriptTimer(EVENT_CAMERA_STEP_THREE, CAMERA_STEP_INTERVAL_MILLIS, npc);
+				}
+				break;
+			}
+			case EVENT_CAMERA_STEP_THREE:
+			{
+				if (npc != null)
+				{
+					SAILREN_ZONE.broadcastPacket(new SpecialCamera(npc, 160, 360, 20, 3000, 1500, 20000, 10, 15, 1, 0, 0));
+					startScriptTimer(EVENT_CAMERA_STEP_FOUR, CAMERA_STEP_INTERVAL_MILLIS, npc);
+				}
+				break;
+			}
+			case EVENT_CAMERA_STEP_FOUR:
+			{
+				if (npc != null)
+				{
+					SAILREN_ZONE.broadcastPacket(new SpecialCamera(npc, 160, 450, 10, 3000, 1500, 20000, 0, 10, 1, 0, 0));
+					startScriptTimer(EVENT_CAMERA_STEP_FIVE, CAMERA_STEP_INTERVAL_MILLIS, npc);
+				}
+				break;
+			}
+			case EVENT_CAMERA_STEP_FIVE:
+			{
+				if (npc != null)
+				{
+					SAILREN_ZONE.broadcastPacket(new SpecialCamera(npc, 160, 560, 0, 3000, 1500, 20000, 0, 10, 1, 0, 0));
+					startScriptTimer(EVENT_CAMERA_STEP_SIX, CAMERA_STEP_FIVE_TO_SIX_DELAY_MILLIS, npc);
+				}
+				break;
+			}
+			case EVENT_CAMERA_STEP_SIX:
+			{
+				if (npc != null)
+				{
+					SAILREN_ZONE.broadcastPacket(new SpecialCamera(npc, 70, 560, 0, 500, 1500, 7000, -15, 20, 1, 0, 0));
+				}
+				break;
+			}
+			case EVENT_ATTACK:
+			{
+				if ((npc != null) && npc.isRaid())
+				{
+					npc.setInvul(false);
+					npc.setImmobilized(false);
+				}
+				break;
+			}
+			case EVENT_CLEAR_STATUS:
+			{
+				_raidStatus = STATUS_ALIVE;
+				_killCount = 0;
+				_lastAttackTime = 0;
+				break;
+			}
+			case EVENT_TIMEOUT:
+			{
+				handleTimeout();
+				break;
+			}
+			case EVENT_CHECK_INACTIVITY:
+			{
+				handleInactivityCheck();
+				break;
+			}
+		}
+	}
+	
+	/**
+	 * Processes the logic for a player or party attempting to enter the raid.<br>
+	 * It checks requirements like quest items and party leadership.<br>
+	 * If successful, it teleports the party and starts the raid timers.
+	 * @param npc The {@code Npc} instance representing the entry point.
+	 * @param player The {@code Player} attempting to enter the raid.
+	 * @return A {@code String} containing the HTML file name for the dialogue or result.
+	 */
+	private String handleEnterEvent(Npc npc, Player player)
+	{
+		String html = null;
+		final Party party = (player != null) ? player.getParty() : null;
+		
+		if (party == null)
+		{
+			html = "32109-01.html";
+		}
+		else if (_raidStatus == STATUS_DEAD)
+		{
+			html = "32109-04.html";
+		}
+		else if (_raidStatus == STATUS_IN_FIGHT)
+		{
+			html = "32109-05.html";
+		}
+		else if (!party.isLeader(player))
+		{
+			html = "32109-03.html";
+		}
+		else if (!hasQuestItems(player, GAZKH_ITEM_ID))
+		{
+			html = "32109-02.html";
+		}
+		else
+		{
+			// Valid entry: consume Gazkh and move the party inside.
+			takeItems(player, GAZKH_ITEM_ID, 1);
+			_raidStatus = STATUS_IN_FIGHT;
+			_killCount = 0;
+			_lastAttackTime = System.currentTimeMillis();
+			
+			for (Player member : party.getMembers())
+			{
+				if ((member != null) && member.isInsideRadius3D(npc, TELEPORT_STATUE_RADIUS))
+				{
+					member.teleToLocation(LAIR_CENTER);
+				}
+			}
+			
+			startScriptTimer(EVENT_SPAWN_VELOCIRAPTORS, INITIAL_VELOCIRAPTOR_DELAY_MILLIS);
+			startScriptTimer(EVENT_TIMEOUT, MAX_FIGHT_DURATION_MILLIS);
+			startScriptTimer(EVENT_CHECK_INACTIVITY, INACTIVITY_CHECK_INTERVAL_MILLIS);
+		}
+		
+		return html;
+	}
+	
+	/**
+	 * Spawns three {@code Velociraptor} NPCs at random locations.<br>
+	 * It calculates positions based on the {@code VELOCIRAPTOR_BASE_LOCATION}.
+	 */
+	private void spawnVelociraptors()
+	{
+		for (int index = 0; index < 3; index++)
+		{
+			final int spawnX = VELOCIRAPTOR_BASE_LOCATION.getX() + getRandom(VELOCIRAPTOR_SPAWN_RANDOM);
+			final int spawnY = VELOCIRAPTOR_BASE_LOCATION.getY() + getRandom(VELOCIRAPTOR_SPAWN_RANDOM);
+			addSpawn(VELOCIRAPTOR_NPC_ID, spawnX, spawnY, VELOCIRAPTOR_BASE_LOCATION.getZ(), 0, false, 0);
+		}
+	}
+	
+	/**
+	 * Spawns the Sailren raid boss and initiates the cinematic sequence.<br>
+	 * This method creates both the boss and a special cinematic NPC.<br>
+	 * It sets the boss to an invulnerable state before starting camera movements.<br>
+	 * It also triggers several quest timers to coordinate animations and effects.
+	 */
+	private void spawnSailrenWithCinematic()
+	{
+		final Npc sailrenNpc = addSpawn(SAILREN_NPC_ID, LAIR_CENTER, false, 0);
+		if (!(sailrenNpc instanceof RaidBoss))
+		{
+			LOGGER.warning(Sailren.class.getSimpleName() + ": Failed to spawn Sailren raid boss (ID: " + SAILREN_NPC_ID + ").");
+			return;
+		}
+		
+		final RaidBoss sailren = (RaidBoss) sailrenNpc;
+		final Npc movieNpc = addSpawn(MOVIE_NPC_ID, sailren.getX(), sailren.getY(), sailren.getZ() + 30, 0, false, MOVIE_NPC_LIFETIME_MILLIS);
+		if (movieNpc == null)
+		{
+			LOGGER.warning(Sailren.class.getSimpleName() + ": Failed to spawn Sailren cinematic NPC (ID: " + MOVIE_NPC_ID + ").");
+			return;
+		}
+		
+		sailren.setInvul(true);
+		sailren.setImmobilized(true);
+		
+		// Initial camera shot.
+		SAILREN_ZONE.broadcastPacket(new SpecialCamera(movieNpc, 60, 110, 30, 4000, 1500, 20000, 0, 65, 1, 0, 0));
+		
+		// Start cinematic sequence.
+		startScriptTimer(EVENT_ATTACK, SAILREN_INTRO_INVUL_DELAY_MILLIS, sailren);
+		startScriptTimer(EVENT_ANIMATION, ANIMATION_INTERVAL_MILLIS, movieNpc);
+		startScriptTimer(EVENT_CAMERA_STEP_ONE, CAMERA_STEP_ONE_DELAY_MILLIS, movieNpc);
+	}
+	
+	/**
+	 * Handles the logic for when a raid instance times out.<br>
+	 * It resets the {@code _raidStatus} to {@code STATUS_ALIVE}.<br>
+	 * All players in the {@code SAILREN_ZONE} are teleported to town.<br>
+	 * All NPCs in the zone are deleted.<br>
+	 * The {@code _killCount} and {@code _lastAttackTime} are reset to {@code 0}.
+	 */
+	private void handleTimeout()
+	{
+		if (_raidStatus == STATUS_IN_FIGHT)
+		{
+			_raidStatus = STATUS_ALIVE;
+		}
+		
+		if (SAILREN_ZONE != null)
+		{
+			for (Creature creature : SAILREN_ZONE.getCharactersInside())
+			{
+				if (creature == null)
+				{
+					continue;
+				}
+				
+				if (creature.isPlayer())
+				{
+					creature.teleToLocation(TeleportWhereType.TOWN);
+				}
+				else if (creature.isNpc())
+				{
+					creature.deleteMe();
+				}
+			}
+		}
+		
+		_killCount = 0;
+		_lastAttackTime = 0;
+	}
+	
+	/**
+	 * Checks if the players have been inactive for too long.<br>
+	 * This method runs only when the raid is in a fight status.<br>
+	 * It cancels timers and notifies of a timeout if the inactivity limit is exceeded.<br>
+	 * Otherwise, it restarts the inactivity check timer.
+	 */
+	private void handleInactivityCheck()
+	{
+		if (_raidStatus != STATUS_IN_FIGHT)
+		{
+			return;
+		}
+		
+		if ((SAILREN_ZONE == null) || SAILREN_ZONE.getPlayersInside().isEmpty())
+		{
+			// No players inside: no reschedule.
+			return;
+		}
+		
+		if ((_lastAttackTime + INACTIVITY_LIMIT_MILLIS) < System.currentTimeMillis())
+		{
+			cancelScriptTimer(EVENT_TIMEOUT);
+			cancelScriptTimer(EVENT_CHECK_INACTIVITY);
+			notifyEvent(EVENT_TIMEOUT, null, null);
+		}
+		else
+		{
+			startScriptTimer(EVENT_CHECK_INACTIVITY, INACTIVITY_CHECK_INTERVAL_MILLIS);
+		}
+	}
+	
+	/**
+	 * Handles the logic when an {@code Npc} is attacked.<br>
+	 * Updates the last attack timestamp if the {@code Player} is in the correct zone.
+	 * @param npc The {@code Npc} being attacked.
+	 * @param attacker The {@code Player} performing the attack.
+	 * @param damage The amount of damage dealt.
+	 * @param isSummon Whether the attack was performed by a summon.
+	 */
+	@Override
+	public void onAttack(Npc npc, Player attacker, int damage, boolean isSummon)
+	{
+		if ((attacker != null) && (SAILREN_ZONE != null) && SAILREN_ZONE.isCharacterInZone(attacker))
+		{
+			_lastAttackTime = System.currentTimeMillis();
+		}
+	}
+	
+	/**
+	 * Handles the logic when an {@code Npc} is killed by a {@code Player}.<br>
+	 * This method updates raid progress and spawns new entities based on the specific NPC ID.<br>
+	 * It manages kill counts, respawn timers, and quest status transitions.
+	 * @param npc The {@code Npc} that was defeated.
+	 * @param killer The {@code Player} who dealt the killing blow.
+	 * @param isSummon Indicates if the kill was performed by a summon.
+	 */
+	@Override
+	public void onKill(Npc npc, Player killer, boolean isSummon)
+	{
+		if ((killer == null) || (SAILREN_ZONE == null) || !SAILREN_ZONE.isCharacterInZone(killer))
+		{
+			return;
+		}
+		
+		switch (npc.getId())
+		{
+			case SAILREN_NPC_ID:
+			{
+				_raidStatus = STATUS_DEAD;
+				
+				addSpawn(TELEPORT_CUBE_NPC_ID, TELEPORT_CUBE_SPAWN_LOCATION, false, TELEPORT_CUBE_LIFETIME_MILLIS);
+				
+				final long respawnTime = System.currentTimeMillis() + RESPAWN_DELAY_MILLIS;
+				GlobalVariablesManager.getInstance().set(GLOBAL_VAR_RESPAWN_TIME, respawnTime);
+				
+				cancelScriptTimer(EVENT_CHECK_INACTIVITY);
+				cancelScriptTimer(EVENT_TIMEOUT);
+				
+				startScriptTimer(EVENT_CLEAR_STATUS, RESPAWN_DELAY_MILLIS);
+				startScriptTimer(EVENT_TIMEOUT, TELEPORT_CUBE_LIFETIME_MILLIS);
+				break;
+			}
+			case VELOCIRAPTOR_NPC_ID:
+			{
+				_killCount++;
+				if (_killCount == 3)
+				{
+					final Npc pterosaur = addSpawn(PTEROSAUR_NPC_ID, PTEROSAUR_SPAWN_LOCATION, false, 0);
+					if (pterosaur != null)
 					{
-						if (creature.isPlayer())
-						{
-							creature.teleToLocation(TeleportWhereType.TOWN);
-						}
-						else if (creature.isNpc())
-						{
-							creature.deleteMe();
-						}
+						addAttackDesire(pterosaur, killer);
 					}
+					_killCount = 0;
 				}
 				break;
 			}
-			case "CHECK_ATTACK":
+			case PTEROSAUR_NPC_ID:
 			{
-				if (!zone.getPlayersInside().isEmpty() && ((_lastAttack + 600000) < System.currentTimeMillis()))
+				final Npc trex = addSpawn(TREX_NPC_ID, TREX_SPAWN_LOCATION, false, 0);
+				if (trex != null)
 				{
-					cancelQuestTimer("TIME_OUT", null, null);
-					notifyEvent("TIME_OUT", null, null);
-				}
-				else
-				{
-					startQuestTimer("CHECK_ATTACK", 120000, null, null);
+					addAttackDesire(trex, killer);
 				}
 				break;
 			}
-		}
-		return super.onEvent(event, npc, player);
-	}
-	
-	@Override
-	public String onAttack(Npc npc, Player attacker, int damage, boolean isSummon)
-	{
-		if (zone.isCharacterInZone(attacker))
-		{
-			_lastAttack = System.currentTimeMillis();
-		}
-		return super.onAttack(npc, attacker, damage, isSummon);
-	}
-	
-	@Override
-	public String onKill(Npc npc, Player killer, boolean isSummon)
-	{
-		if (zone.isCharacterInZone(killer))
-		{
-			switch (npc.getId())
+			case TREX_NPC_ID:
 			{
-				case SAILREN:
-				{
-					STATUS = Status.DEAD;
-					addSpawn(CUBIC, 27644, -6638, -2008, 0, false, 300000);
-					final long respawnTime = RESPAWN * 3600000;
-					GlobalVariablesManager.getInstance().set("SailrenRespawn", System.currentTimeMillis() + respawnTime);
-					cancelQuestTimer("CHECK_ATTACK", null, null);
-					cancelQuestTimer("TIME_OUT", null, null);
-					startQuestTimer("CLEAR_STATUS", respawnTime, null, null);
-					startQuestTimer("TIME_OUT", 300000, null, null);
-					break;
-				}
-				case VELOCIRAPTOR:
-				{
-					_killCount++;
-					if (_killCount == 3)
-					{
-						final Npc pterosaur = addSpawn(PTEROSAUR, 27313, -6766, -1975, 0, false, 0);
-						addAttackPlayerDesire(pterosaur, killer);
-						_killCount = 0;
-					}
-					break;
-				}
-				case PTEROSAUR:
-				{
-					final Npc trex = addSpawn(TREX, 27313, -6766, -1975, 0, false, 0);
-					addAttackPlayerDesire(trex, killer);
-					break;
-				}
-				case TREX:
-				{
-					startQuestTimer("SPAWN_SAILREN", 180000, null, null);
-					break;
-				}
+				startScriptTimer(EVENT_SPAWN_SAILREN, TREX_TO_SAILREN_DELAY_MILLIS);
+				break;
 			}
 		}
-		return super.onKill(npc, killer, isSummon);
 	}
 	
+	/**
+	 * Unloads the {@code Sailren} script.<br>
+	 * If the boss is currently in a fight, it forces an instance cleanup by triggering a timeout event.
+	 * @param removeFromList Determines whether to remove this script from the active list.
+	 */
 	@Override
-	public boolean unload(boolean removeFromList)
+	public void unload(boolean removeFromList)
 	{
-		if (STATUS == Status.IN_FIGHT)
+		if (_raidStatus == STATUS_IN_FIGHT)
 		{
-			LOGGER.info(getClass().getSimpleName() + ": Script is being unloaded while Sailren is active, clearing zone.");
-			notifyEvent("TIME_OUT", null, null);
+			LOGGER.info(Sailren.class.getSimpleName() + ": Unloading script while Sailren is active. Forcing instance cleanup.");
+			notifyEvent(EVENT_TIMEOUT, null, null);
 		}
-		return super.unload(removeFromList);
+		
+		super.unload(removeFromList);
 	}
 	
+	/**
+	 * Determines the dialogue file to display when a {@code Player} talks to an {@code Npc} for the first time.<br>
+	 * It returns a string containing the unique ID of the {@code Npc} followed by the .html extension.
+	 * @param npc The {@code Npc} entity being interacted with.
+	 * @param player The {@code Player} initiating the conversation.
+	 * @return A string representing the path to the dialogue file.
+	 */
+	@Override
+	public String onFirstTalk(Npc npc, Player player)
+	{
+		return npc.getId() + ".html";
+	}
+	
+	/**
+	 * This is the entry point for the {@code Sailren} class.<br>
+	 * It initializes a new instance of the raid boss handler.
+	 * @param args The command line arguments passed to the application.
+	 */
 	public static void main(String[] args)
 	{
 		new Sailren();

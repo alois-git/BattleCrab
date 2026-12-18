@@ -1,18 +1,22 @@
 /*
- * This file is part of the L2J Mobius project.
+ * Copyright (c) 2013 L2jMobius
  * 
- * This program is free software: you can redistribute it and/or modify
- * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation, either version 3 of the License, or
- * (at your option) any later version.
+ * Permission is hereby granted, free of charge, to any person obtaining a copy
+ * of this software and associated documentation files (the "Software"), to deal
+ * in the Software without restriction, including without limitation the rights
+ * to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+ * copies of the Software, and to permit persons to whom the Software is
+ * furnished to do so, subject to the following conditions:
  * 
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU
- * General Public License for more details.
+ * The above copyright notice and this permission notice shall be
+ * included in all copies or substantial portions of the Software.
  * 
- * You should have received a copy of the GNU General Public License
- * along with this program. If not, see <http://www.gnu.org/licenses/>.
+ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+ * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+ * FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+ * AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,
+ * WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
+ * IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
  */
 package ai.others.CastleChamberlain;
 
@@ -23,32 +27,32 @@ import java.util.List;
 import java.util.Map;
 import java.util.StringTokenizer;
 
-import org.l2jmobius.Config;
-import org.l2jmobius.commons.util.CommonUtil;
+import org.l2jmobius.gameserver.config.FeatureConfig;
+import org.l2jmobius.gameserver.config.GeneralConfig;
 import org.l2jmobius.gameserver.data.sql.ClanTable;
 import org.l2jmobius.gameserver.data.xml.TeleporterData;
-import org.l2jmobius.gameserver.enums.CastleSide;
-import org.l2jmobius.gameserver.enums.PlayerCondOverride;
-import org.l2jmobius.gameserver.instancemanager.CastleManorManager;
-import org.l2jmobius.gameserver.instancemanager.FortManager;
-import org.l2jmobius.gameserver.model.actor.Npc;
-import org.l2jmobius.gameserver.model.actor.Player;
-import org.l2jmobius.gameserver.model.actor.instance.Door;
-import org.l2jmobius.gameserver.model.actor.instance.Merchant;
-import org.l2jmobius.gameserver.model.clan.Clan;
-import org.l2jmobius.gameserver.model.clan.ClanPrivilege;
-import org.l2jmobius.gameserver.model.events.EventType;
-import org.l2jmobius.gameserver.model.events.ListenerRegisterType;
-import org.l2jmobius.gameserver.model.events.annotations.Id;
-import org.l2jmobius.gameserver.model.events.annotations.RegisterEvent;
-import org.l2jmobius.gameserver.model.events.annotations.RegisterType;
-import org.l2jmobius.gameserver.model.events.impl.creature.npc.OnNpcManorBypass;
-import org.l2jmobius.gameserver.model.holders.SkillHolder;
-import org.l2jmobius.gameserver.model.itemcontainer.Inventory;
-import org.l2jmobius.gameserver.model.siege.Castle;
-import org.l2jmobius.gameserver.model.siege.Castle.CastleFunction;
-import org.l2jmobius.gameserver.model.siege.Fort;
-import org.l2jmobius.gameserver.model.teleporter.TeleportHolder;
+import org.l2jmobius.gameserver.entity.actor.Npc;
+import org.l2jmobius.gameserver.entity.actor.Player;
+import org.l2jmobius.gameserver.entity.actor.enums.player.TeleportType;
+import org.l2jmobius.gameserver.entity.actor.instance.Door;
+import org.l2jmobius.gameserver.entity.actor.instance.Merchant;
+import org.l2jmobius.gameserver.entity.clan.Clan;
+import org.l2jmobius.gameserver.entity.clan.ClanAccess;
+import org.l2jmobius.gameserver.entity.itemcontainer.Inventory;
+import org.l2jmobius.gameserver.entity.teleporter.TeleportHolder;
+import org.l2jmobius.gameserver.managers.CastleManorManager;
+import org.l2jmobius.gameserver.mechanics.events.EventType;
+import org.l2jmobius.gameserver.mechanics.events.ListenerRegisterType;
+import org.l2jmobius.gameserver.mechanics.events.annotations.Id;
+import org.l2jmobius.gameserver.mechanics.events.annotations.RegisterEvent;
+import org.l2jmobius.gameserver.mechanics.events.annotations.RegisterType;
+import org.l2jmobius.gameserver.mechanics.events.holders.actor.npc.OnNpcManorBypass;
+import org.l2jmobius.gameserver.mechanics.script.Script;
+import org.l2jmobius.gameserver.mechanics.sevensigns.SevenSigns;
+import org.l2jmobius.gameserver.mechanics.siege.Castle;
+import org.l2jmobius.gameserver.mechanics.siege.Castle.CastleFunction;
+import org.l2jmobius.gameserver.mechanics.siege.manor.SeedProduction;
+import org.l2jmobius.gameserver.mechanics.skill.holders.SkillHolder;
 import org.l2jmobius.gameserver.network.SystemMessageId;
 import org.l2jmobius.gameserver.network.serverpackets.ExShowCropInfo;
 import org.l2jmobius.gameserver.network.serverpackets.ExShowCropSetting;
@@ -56,39 +60,34 @@ import org.l2jmobius.gameserver.network.serverpackets.ExShowManorDefaultInfo;
 import org.l2jmobius.gameserver.network.serverpackets.ExShowSeedInfo;
 import org.l2jmobius.gameserver.network.serverpackets.ExShowSeedSetting;
 import org.l2jmobius.gameserver.network.serverpackets.NpcHtmlMessage;
-import org.l2jmobius.gameserver.util.Util;
-
-import ai.AbstractNpcAI;
+import org.l2jmobius.gameserver.util.FormatUtil;
 
 /**
- * Castle Chamberlain AI.
- * @author malyelfik
+ * Handles the artificial intelligence for the {@code CastleChamberlain} NPC.<br>
+ * This class defines the behaviors and logic for this specific entity within the game world.
+ * @author malyelfik, Mobius
  */
-public class CastleChamberlain extends AbstractNpcAI
+public class CastleChamberlain extends Script
 {
 	// NPCs
-	//@formatter:off
 	private static final int[] NPC =
 	{
-		// Chamberlain of Light / Chamberlain of Darkness
-		35100, 36653, // Gludio
-		35142, 36654, // Dion
-		35184, 36655, // Giran
-		35226, 36656, // Oren
-		35274, 36657, // Aden
-		35316, 36658, // Innadril
-		35363, 36659, // Goddard
-		35509, 36660, // Rune
-		35555, 36661, // Schuttgart
+		35100, // Sayres
+		35142, // Crosby
+		35184, // Saul
+		35226, // Brasseur
+		35274, // Logan
+		35316, // Neurath
+		35363, // Alfred
+		35509, // Frederick
+		35555, // August
 	};
-	//@formatter:on
+	
 	// Item
 	private static final int CROWN = 6841;
-	private static final int LORD_CLOAK_OF_LIGHT = 34925;
-	private static final int LORD_CLOAK_OF_DARK = 34926;
+	
 	// Fortress
 	private static final Map<Integer, List<Integer>> FORTRESS = new HashMap<>();
-	
 	static
 	{
 		FORTRESS.put(1, Arrays.asList(101, 102, 112, 113)); // Gludio Castle
@@ -135,6 +134,10 @@ public class CastleChamberlain extends AbstractNpcAI
 		new SkillHolder(4360, 1), // Death Whisper Lv.1
 	};
 	
+	/**
+	 * Private constructor for the {@code CastleChamberlain} class.<br>
+	 * This constructor initializes the NPC data and talk IDs.
+	 */
 	private CastleChamberlain()
 	{
 		addStartNpc(NPC);
@@ -142,6 +145,14 @@ public class CastleChamberlain extends AbstractNpcAI
 		addFirstTalkId(NPC);
 	}
 	
+	/**
+	 * Creates an {@code NpcHtmlMessage} for a specific NPC.<br>
+	 * This method retrieves the HTML content based on the provided file name.
+	 * @param player The {@code Player} who will receive the message.
+	 * @param npc The {@code Npc} that is sending the message.
+	 * @param htmlFile The name of the HTML file to load.
+	 * @return The generated {@code NpcHtmlMessage} packet.
+	 */
 	private NpcHtmlMessage getHtmlPacket(Player player, Npc npc, String htmlFile)
 	{
 		final NpcHtmlMessage packet = new NpcHtmlMessage(npc.getObjectId());
@@ -149,9 +160,20 @@ public class CastleChamberlain extends AbstractNpcAI
 		return packet;
 	}
 	
-	private final String funcConfirmHtml(Player player, Npc npc, Castle castle, int func, int level)
+	/**
+	 * Generates and sends an HTML confirmation message for castle functions.<br>
+	 * It checks if the {@code Player} is the owner and has management permissions.<br>
+	 * The specific HTML content depends on the function type and level.
+	 * @param player The {@code Player} interacting with the NPC.
+	 * @param npc The {@code Npc} being interacted with.
+	 * @param castle The {@code Castle} object associated with the action.
+	 * @param func The unique identifier for the castle function.
+	 * @param level The current level of the function.
+	 * @return Returns {@code null} if the packet is sent successfully, otherwise returns an HTML file path.
+	 */
+	private String funcConfirmHtml(Player player, Npc npc, Castle castle, int func, int level)
 	{
-		if (isOwner(player, npc) && player.hasClanPrivilege(ClanPrivilege.CS_SET_FUNCTIONS))
+		if (isOwner(player, npc) && player.hasAccess(ClanAccess.CASTLE_MANAGE_FUNCTIONS))
 		{
 			final NpcHtmlMessage html;
 			final String fstring = (func == Castle.FUNC_TELEPORT) ? "9" : "10";
@@ -160,7 +182,7 @@ public class CastleChamberlain extends AbstractNpcAI
 				html = getHtmlPacket(player, npc, "castleresetdeco.html");
 				html.replace("%AgitDecoSubmit%", Integer.toString(func));
 			}
-			else if ((castle.getCastleFunction(func) != null) && (castle.getCastleFunction(func).getLvl() == level))
+			else if ((castle.getFunction(func) != null) && (castle.getFunction(func).getLvl() == level))
 			{
 				html = getHtmlPacket(player, npc, "castledecoalreadyset.html");
 				html.replace("%AgitDecoEffect%", "<fstring p1=\"" + level + "\">" + fstring + "</fstring>");
@@ -172,15 +194,26 @@ public class CastleChamberlain extends AbstractNpcAI
 				html.replace("%AgitDecoEffect%", "<fstring p1=\"" + level + "\">" + fstring + "</fstring>");
 				html.replace("%AgitDecoSubmit%", func + " " + level);
 			}
+			
 			player.sendPacket(html);
 			return null;
 		}
+		
 		return "chamberlain-21.html";
 	}
 	
+	/**
+	 * Replaces specific placeholders in an {@code NpcHtmlMessage} based on a castle function.<br>
+	 * It updates values like depth, cost, expiration, and reset status.<br>
+	 * If the function is null, it uses default placeholder replacements.
+	 * @param castle The {@code Castle} object containing the siege data.
+	 * @param html The {@code NpcHtmlMessage} to be modified.
+	 * @param func The unique identifier for the {@code Castle.CastleFunction}.
+	 * @param str The string prefix used for the placeholders in the HTML content.
+	 */
 	private void funcReplace(Castle castle, NpcHtmlMessage html, int func, String str)
 	{
-		final CastleFunction function = castle.getCastleFunction(func);
+		final CastleFunction function = castle.getFunction(func);
 		if (function == null)
 		{
 			html.replace("%" + str + "Depth%", "<fstring>4</fstring>");
@@ -196,79 +229,102 @@ public class CastleChamberlain extends AbstractNpcAI
 			html.replace("%" + str + "Depth%", "<fstring p1=\"" + function.getLvl() + "\">" + fstring + "</fstring>");
 			html.replace("%" + str + "Cost%", "<fstring p1=\"" + function.getLease() + "\" p2=\"" + (function.getRate() / 86400000) + "\">6</fstring>");
 			html.replace("%" + str + "Expire%", "<fstring p1=\"" + calendar.get(Calendar.DATE) + "\" p2=\"" + (calendar.get(Calendar.MONTH) + 1) + "\" p3=\"" + calendar.get(Calendar.YEAR) + "\">5</fstring>");
-			html.replace("%" + str + "Reset%", "[<a action=\"bypass -h Quest CastleChamberlain " + str + " 0\">Deactivate</a>]");
+			html.replace("%" + str + "Reset%", "[<a action=\"bypass -h Script CastleChamberlain " + str + " 0\">Deactivate</a>]");
 		}
 	}
 	
-	private final int getFunctionFee(int func, int level)
+	/**
+	 * Calculates the cost for a specific castle function based on the level.<br>
+	 * It checks the {@code func} type and returns the corresponding fee from {@code FeatureConfig}.
+	 * @param func The unique identifier for the castle function.
+	 * @param level The level used to determine which fee tier to apply.
+	 * @return The calculated cost as an {@code int}.
+	 */
+	private int getFunctionFee(int func, int level)
 	{
 		int fee = 0;
 		switch (func)
 		{
 			case Castle.FUNC_RESTORE_EXP:
 			{
-				fee = (level == 45) ? Config.CS_EXPREG1_FEE : Config.CS_EXPREG2_FEE;
+				fee = (level == 45) ? FeatureConfig.CS_EXPREG1_FEE : FeatureConfig.CS_EXPREG2_FEE;
 				break;
 			}
 			case Castle.FUNC_RESTORE_HP:
 			{
-				fee = (level == 300) ? Config.CS_HPREG1_FEE : Config.CS_HPREG2_FEE;
+				fee = (level == 300) ? FeatureConfig.CS_HPREG1_FEE : FeatureConfig.CS_HPREG2_FEE;
 				break;
 			}
 			case Castle.FUNC_RESTORE_MP:
 			{
-				fee = (level == 40) ? Config.CS_MPREG1_FEE : Config.CS_MPREG2_FEE;
+				fee = (level == 40) ? FeatureConfig.CS_MPREG1_FEE : FeatureConfig.CS_MPREG2_FEE;
 				break;
 			}
 			case Castle.FUNC_SUPPORT:
 			{
-				fee = (level == 5) ? Config.CS_SUPPORT1_FEE : Config.CS_SUPPORT2_FEE;
+				fee = (level == 5) ? FeatureConfig.CS_SUPPORT1_FEE : FeatureConfig.CS_SUPPORT2_FEE;
 				break;
 			}
 			case Castle.FUNC_TELEPORT:
 			{
-				fee = (level == 1) ? Config.CS_TELE1_FEE : Config.CS_TELE2_FEE;
+				fee = (level == 1) ? FeatureConfig.CS_TELE1_FEE : FeatureConfig.CS_TELE2_FEE;
 				break;
 			}
 		}
+		
 		return fee;
 	}
 	
-	private final long getFunctionRatio(int func)
+	/**
+	 * Retrieves the fee ratio for a specific castle function.<br>
+	 * This method maps the {@code func} ID to its corresponding value from {@code FeatureConfig}.
+	 * @param func The unique identifier for the castle function.
+	 * @return The long value representing the fee ratio.
+	 */
+	private long getFunctionRatio(int func)
 	{
 		long ratio = 0;
 		switch (func)
 		{
 			case Castle.FUNC_RESTORE_EXP:
 			{
-				ratio = Config.CS_EXPREG_FEE_RATIO;
+				ratio = FeatureConfig.CS_EXPREG_FEE_RATIO;
 				break;
 			}
 			case Castle.FUNC_RESTORE_HP:
 			{
-				ratio = Config.CS_HPREG_FEE_RATIO;
+				ratio = FeatureConfig.CS_HPREG_FEE_RATIO;
 				break;
 			}
 			case Castle.FUNC_RESTORE_MP:
 			{
-				ratio = Config.CS_MPREG_FEE_RATIO;
+				ratio = FeatureConfig.CS_MPREG_FEE_RATIO;
 				break;
 			}
 			case Castle.FUNC_SUPPORT:
 			{
-				ratio = Config.CS_SUPPORT_FEE_RATIO;
+				ratio = FeatureConfig.CS_SUPPORT_FEE_RATIO;
 				break;
 			}
 			case Castle.FUNC_TELEPORT:
 			{
-				ratio = Config.CS_TELE_FEE_RATIO;
+				ratio = FeatureConfig.CS_TELE_FEE_RATIO;
 				break;
 			}
 		}
+		
 		return ratio;
 	}
 	
-	private final int getDoorUpgradePrice(int type, int level)
+	/**
+	 * Calculates the cost to upgrade a specific structure.<br>
+	 * This method retrieves prices from {@code FeatureConfig} based on the door type and level.<br>
+	 * It also applies multipliers based on the current seal owner.
+	 * @param type The category of the structure, such as outer door, inner door, or wall.
+	 * @param level The target level for the upgrade.
+	 * @return The price required for the upgrade as an {@code int}.
+	 */
+	private int getDoorUpgradePrice(int type, int level)
 	{
 		int price = 0;
 		switch (type)
@@ -279,17 +335,17 @@ public class CastleChamberlain extends AbstractNpcAI
 				{
 					case 2:
 					{
-						price = Config.OUTER_DOOR_UPGRADE_PRICE2;
+						price = FeatureConfig.OUTER_DOOR_UPGRADE_PRICE2;
 						break;
 					}
 					case 3:
 					{
-						price = Config.OUTER_DOOR_UPGRADE_PRICE3;
+						price = FeatureConfig.OUTER_DOOR_UPGRADE_PRICE3;
 						break;
 					}
 					case 5:
 					{
-						price = Config.OUTER_DOOR_UPGRADE_PRICE5;
+						price = FeatureConfig.OUTER_DOOR_UPGRADE_PRICE5;
 						break;
 					}
 				}
@@ -301,17 +357,17 @@ public class CastleChamberlain extends AbstractNpcAI
 				{
 					case 2:
 					{
-						price = Config.INNER_DOOR_UPGRADE_PRICE2;
+						price = FeatureConfig.INNER_DOOR_UPGRADE_PRICE2;
 						break;
 					}
 					case 3:
 					{
-						price = Config.INNER_DOOR_UPGRADE_PRICE3;
+						price = FeatureConfig.INNER_DOOR_UPGRADE_PRICE3;
 						break;
 					}
 					case 5:
 					{
-						price = Config.INNER_DOOR_UPGRADE_PRICE5;
+						price = FeatureConfig.INNER_DOOR_UPGRADE_PRICE5;
 						break;
 					}
 				}
@@ -323,83 +379,180 @@ public class CastleChamberlain extends AbstractNpcAI
 				{
 					case 2:
 					{
-						price = Config.WALL_UPGRADE_PRICE2;
+						price = FeatureConfig.WALL_UPGRADE_PRICE2;
 						break;
 					}
 					case 3:
 					{
-						price = Config.WALL_UPGRADE_PRICE3;
+						price = FeatureConfig.WALL_UPGRADE_PRICE3;
 						break;
 					}
 					case 5:
 					{
-						price = Config.WALL_UPGRADE_PRICE5;
+						price = FeatureConfig.WALL_UPGRADE_PRICE5;
 						break;
 					}
 				}
 				break;
 			}
 		}
+		
+		switch (SevenSigns.getInstance().getSealOwner(SevenSigns.SEAL_STRIFE))
+		{
+			case SevenSigns.CABAL_DUSK:
+			{
+				price *= 3;
+				break;
+			}
+			case SevenSigns.CABAL_DAWN:
+			{
+				price *= 0.8;
+				break;
+			}
+		}
+		
 		return price;
 	}
 	
-	private final int getTrapUpgradePrice(int level)
+	/**
+	 * Retrieves the name of the owner for a specific seal.<br>
+	 * This method currently returns a default value.
+	 * @param seal The unique identifier of the seal.
+	 * @return A {@code String} representing the owner's name.
+	 */
+	private String getSealOwner(int seal)
+	{
+		String result;
+		switch (SevenSigns.getInstance().getSealOwner(seal))
+		{
+			case SevenSigns.CABAL_DAWN:
+			{
+				result = "Dawn";
+				break;
+			}
+			case SevenSigns.CABAL_DUSK:
+			{
+				result = "Dusk";
+				break;
+			}
+			default:
+			{
+				result = "No Owner";
+				break;
+			}
+		}
+		
+		return result;
+	}
+	
+	/**
+	 * Retrieves the current tax limit based on the seal owner.<br>
+	 * This method checks the {@code SevenSigns} instance to determine the correct value.<br>
+	 * It returns different limits for {@code CABAL_DAWN}, {@code CABAL_DUSK}, or a default value.
+	 * @return the current tax limit as an {@code int}.
+	 */
+	private int getTaxLimit()
+	{
+		final int taxLimit;
+		switch (SevenSigns.getInstance().getSealOwner(SevenSigns.SEAL_STRIFE))
+		{
+			case SevenSigns.CABAL_DAWN:
+			{
+				taxLimit = 25;
+				break;
+			}
+			case SevenSigns.CABAL_DUSK:
+			{
+				taxLimit = 5;
+				break;
+			}
+			default:
+			{
+				taxLimit = 15;
+				break;
+			}
+		}
+		
+		return taxLimit;
+	}
+	
+	/**
+	 * Calculates the cost to upgrade a trap based on its level.<br>
+	 * This method retrieves values from {@code FeatureConfig}.
+	 * @param level The current level of the trap.
+	 * @return The price required for the upgrade as an {@code int}.
+	 */
+	private int getTrapUpgradePrice(int level)
 	{
 		int price = 0;
 		switch (level)
 		{
 			case 1:
 			{
-				price = Config.TRAP_UPGRADE_PRICE1;
+				price = FeatureConfig.TRAP_UPGRADE_PRICE1;
 				break;
 			}
 			case 2:
 			{
-				price = Config.TRAP_UPGRADE_PRICE2;
+				price = FeatureConfig.TRAP_UPGRADE_PRICE2;
 				break;
 			}
 			case 3:
 			{
-				price = Config.TRAP_UPGRADE_PRICE3;
+				price = FeatureConfig.TRAP_UPGRADE_PRICE3;
 				break;
 			}
 			case 4:
 			{
-				price = Config.TRAP_UPGRADE_PRICE4;
+				price = FeatureConfig.TRAP_UPGRADE_PRICE4;
 				break;
 			}
 		}
+		
+		switch (SevenSigns.getInstance().getSealOwner(SevenSigns.SEAL_STRIFE))
+		{
+			case SevenSigns.CABAL_DUSK:
+			{
+				price *= 3;
+				break;
+			}
+			case SevenSigns.CABAL_DAWN:
+			{
+				price *= 0.8;
+				break;
+			}
+		}
+		
 		return price;
 	}
 	
-	// private final boolean isDomainFortressInContractStatus(int castleId)
-	// {
-	// final int numFort = ((castleId == 1) || (castleId == 5)) ? 2 : 1;
-	// final List<Integer> fortList = FORTRESS.get(castleId);
-	// for (int i = 0; i < numFort; i++)
-	// {
-	// final Fort fortress = FortManager.getInstance().getFortById(fortList.get(i));
-	// if (fortress.getFortState() == 2)
-	// {
-	// return true;
-	// }
-	// }
-	// return false;
-	// }
-	
-	private final boolean isOwner(Player player, Npc npc)
+	/**
+	 * Checks if the {@code Player} has ownership rights over an {@code Npc}.<br>
+	 * This is true if the player is a GM or belongs to the clan that owns the castle.
+	 * @param player The {@code Player} to check.
+	 * @param npc The {@code Npc} associated with the castle.
+	 * @return {@code true} if the player is an owner, {@code false} otherwise.
+	 */
+	private boolean isOwner(Player player, Npc npc)
 	{
-		return player.canOverrideCond(PlayerCondOverride.CASTLE_CONDITIONS) || ((player.getClan() != null) && (player.getClanId() == npc.getCastle().getOwnerId()));
+		return player.isGM() || ((player.getClan() != null) && (player.getClanId() == npc.getCastle().getOwnerId()));
 	}
 	
+	/**
+	 * Handles various interactions and events for the Castle Chamberlain NPC.<br>
+	 * It processes commands like upgrading doors, managing traps, and viewing fort statuses.<br>
+	 * The method checks player permissions and clan ownership before executing actions.
+	 * @param event The specific action or HTML file requested by the player.
+	 * @param npc The {@code Npc} instance interacting with the player.
+	 * @param player The {@code Player} who triggered the event.
+	 * @return A string representing the HTML response or a default error message.
+	 */
 	@Override
 	public String onEvent(String event, Npc npc, Player player)
 	{
 		final Castle castle = npc.getCastle();
 		final StringTokenizer st = new StringTokenizer(event, " ");
 		String htmltext = null;
-		final boolean isMyLord = player.isClanLeader() && (player.getClan().getCastleId() == (npc.getCastle() != null ? npc.getCastle().getResidenceId() : -1));
-		
 		switch (st.nextToken())
 		{
 			case "chamberlain-01.html":
@@ -407,70 +560,23 @@ public class CastleChamberlain extends AbstractNpcAI
 			case "manor-help-02.html":
 			case "manor-help-03.html":
 			case "manor-help-04.html":
+			case "manor-help-05.html":
 			{
 				htmltext = event;
 				break;
 			}
-			case "fort_status":
-			{
-				if (isMyLord)
-				{
-					final StringBuilder sb = new StringBuilder();
-					final List<Integer> fort = FORTRESS.get(castle.getResidenceId());
-					for (int id : fort)
-					{
-						final Fort fortress = FortManager.getInstance().getFortById(id);
-						if (fortress == null)
-						{
-							continue;
-						}
-						final int fortId = fortress.getResidenceId();
-						final String fortType = (fortId < 112) ? "1300133" : "1300134";
-						final String fortStatus;
-						switch (fortress.getFortState())
-						{
-							case 1:
-							{
-								fortStatus = "1300122";
-								break;
-							}
-							case 2:
-							{
-								fortStatus = "1300124";
-								break;
-							}
-							default:
-							{
-								fortStatus = "1300123";
-								break;
-							}
-						}
-						sb.append("<fstring>1300" + fortId + "</fstring>");
-						sb.append(" (<fstring>" + fortType + "</fstring>)");
-						sb.append(" : <font color=\"00FFFF\"><fstring>" + fortStatus + "</fstring></font><br>");
-					}
-					final NpcHtmlMessage html = getHtmlPacket(player, npc, "chamberlain-28.html");
-					html.replace("%list%", sb.toString());
-					player.sendPacket(html);
-				}
-				else
-				{
-					htmltext = "chamberlain-21.html";
-				}
-				break;
-			}
 			case "siege_functions":
 			{
-				if (isOwner(player, npc) && player.hasClanPrivilege(ClanPrivilege.CS_SET_FUNCTIONS))
+				if (isOwner(player, npc) && player.hasAccess(ClanAccess.CASTLE_MANAGE_FUNCTIONS))
 				{
 					if (castle.getSiege().isInProgress())
 					{
 						htmltext = "chamberlain-08.html";
 					}
-					// else if (!isDomainFortressInContractStatus(castle.getResidenceId()))
-					// {
-					// htmltext = "chamberlain-27.html";
-					// }
+					else if (!SevenSigns.getInstance().isSealValidationPeriod())
+					{
+						htmltext = "chamberlain-26.html";
+					}
 					else
 					{
 						htmltext = "chamberlain-12.html";
@@ -484,7 +590,7 @@ public class CastleChamberlain extends AbstractNpcAI
 			}
 			case "manage_doors":
 			{
-				if (isOwner(player, npc) && player.hasClanPrivilege(ClanPrivilege.CS_SET_FUNCTIONS))
+				if (isOwner(player, npc) && player.hasAccess(ClanAccess.CASTLE_MANAGE_FUNCTIONS))
 				{
 					if (st.hasMoreTokens())
 					{
@@ -495,12 +601,13 @@ public class CastleChamberlain extends AbstractNpcAI
 						{
 							sb.append(" " + st.nextToken());
 						}
+						
 						html.replace("%doors%", sb.toString());
 						player.sendPacket(html);
 					}
 					else
 					{
-						htmltext = npc.getCastle().getName() + "-du.html";
+						htmltext = npc.getId() + "-du.html";
 					}
 				}
 				else
@@ -511,7 +618,7 @@ public class CastleChamberlain extends AbstractNpcAI
 			}
 			case "upgrade_doors":
 			{
-				if (isOwner(player, npc) && player.hasClanPrivilege(ClanPrivilege.CS_SET_FUNCTIONS))
+				if (isOwner(player, npc) && player.hasAccess(ClanAccess.CASTLE_MANAGE_FUNCTIONS))
 				{
 					final int type = Integer.parseInt(st.nextToken());
 					final int level = Integer.parseInt(st.nextToken());
@@ -528,7 +635,7 @@ public class CastleChamberlain extends AbstractNpcAI
 			}
 			case "upgrade_doors_confirm":
 			{
-				if (isOwner(player, npc) && player.hasClanPrivilege(ClanPrivilege.CS_SET_FUNCTIONS))
+				if (isOwner(player, npc) && player.hasAccess(ClanAccess.CASTLE_MANAGE_FUNCTIONS))
 				{
 					if (castle.getSiege().isInProgress())
 					{
@@ -538,6 +645,11 @@ public class CastleChamberlain extends AbstractNpcAI
 					{
 						final int type = Integer.parseInt(st.nextToken());
 						final int level = Integer.parseInt(st.nextToken());
+						if ((type < 1) || (type > 3) || ((level != 2) && (level != 3) && (level != 5)))
+						{
+							break;
+						}
+						
 						final int price = getDoorUpgradePrice(type, level);
 						final int[] doors = new int[2];
 						for (int i = 0; i <= st.countTokens(); i++)
@@ -562,6 +674,7 @@ public class CastleChamberlain extends AbstractNpcAI
 								{
 									castle.setDoorUpgrade(doorId, level, true);
 								}
+								
 								htmltext = "chamberlain-16.html";
 							}
 							else
@@ -579,7 +692,7 @@ public class CastleChamberlain extends AbstractNpcAI
 			}
 			case "manage_trap":
 			{
-				if (isOwner(player, npc) && player.hasClanPrivilege(ClanPrivilege.CS_SET_FUNCTIONS))
+				if (isOwner(player, npc) && player.hasAccess(ClanAccess.CASTLE_MANAGE_FUNCTIONS))
 				{
 					if (st.hasMoreTokens())
 					{
@@ -592,12 +705,13 @@ public class CastleChamberlain extends AbstractNpcAI
 						{
 							html = getHtmlPacket(player, npc, "chamberlain-17.html");
 						}
+						
 						html.replace("%trapIndex%", st.nextToken());
 						player.sendPacket(html);
 					}
 					else
 					{
-						htmltext = npc.getCastle().getName() + "-tu.html";
+						htmltext = npc.getId() + "-tu.html";
 					}
 				}
 				else
@@ -608,7 +722,7 @@ public class CastleChamberlain extends AbstractNpcAI
 			}
 			case "upgrade_trap":
 			{
-				if (isOwner(player, npc) && player.hasClanPrivilege(ClanPrivilege.CS_SET_FUNCTIONS))
+				if (isOwner(player, npc) && player.hasAccess(ClanAccess.CASTLE_MANAGE_FUNCTIONS))
 				{
 					final String trapIndex = st.nextToken();
 					final int level = Integer.parseInt(st.nextToken());
@@ -626,7 +740,7 @@ public class CastleChamberlain extends AbstractNpcAI
 			}
 			case "upgrade_trap_confirm":
 			{
-				if (isOwner(player, npc) && player.hasClanPrivilege(ClanPrivilege.CS_SET_FUNCTIONS))
+				if (isOwner(player, npc) && player.hasAccess(ClanAccess.CASTLE_MANAGE_FUNCTIONS))
 				{
 					if (castle.getSiege().isInProgress())
 					{
@@ -636,6 +750,11 @@ public class CastleChamberlain extends AbstractNpcAI
 					{
 						final int trapIndex = Integer.parseInt(st.nextToken());
 						final int level = Integer.parseInt(st.nextToken());
+						if ((level < 1) || (level > 4))
+						{
+							break;
+						}
+						
 						final int price = getTrapUpgradePrice(level);
 						final int currentLevel = castle.getTrapUpgradeLevel(trapIndex);
 						if (currentLevel >= level)
@@ -664,7 +783,7 @@ public class CastleChamberlain extends AbstractNpcAI
 			}
 			case "receive_report":
 			{
-				if (isMyLord)
+				if (npc.isMyLord(player))
 				{
 					if (castle.getSiege().isInProgress())
 					{
@@ -676,7 +795,94 @@ public class CastleChamberlain extends AbstractNpcAI
 						final NpcHtmlMessage html = getHtmlPacket(player, npc, "chamberlain-02.html");
 						html.replace("%clanleadername%", clan.getLeaderName());
 						html.replace("%clanname%", clan.getName());
-						html.replace("%castlename%", String.valueOf(1001000 + castle.getResidenceId()));
+						html.replace("%castlename%", castle.getName());
+						switch (SevenSigns.getInstance().getCurrentPeriod())
+						{
+							case SevenSigns.PERIOD_COMP_RECRUITING:
+							{
+								html.replace("%ss_event%", "Preparation");
+								break;
+							}
+							case SevenSigns.PERIOD_COMPETITION:
+							{
+								html.replace("%ss_event%", "Competition");
+								break;
+							}
+							case SevenSigns.PERIOD_SEAL_VALIDATION:
+							case SevenSigns.PERIOD_COMP_RESULTS:
+							{
+								html.replace("%ss_event%", "Seal Validation");
+								break;
+							}
+						}
+						
+						html.replace("%ss_avarice%", getSealOwner(1));
+						html.replace("%ss_gnosis%", getSealOwner(2));
+						html.replace("%ss_strife%", getSealOwner(3));
+						player.sendPacket(html);
+					}
+				}
+				else
+				{
+					htmltext = "chamberlain-21.html";
+				}
+				break;
+			}
+			case "manage_tax":
+			{
+				if (isOwner(player, npc) && player.hasAccess(ClanAccess.CASTLE_VAULT))
+				{
+					if (castle.getSiege().isInProgress())
+					{
+						htmltext = "chamberlain-08.html";
+					}
+					else
+					{
+						final NpcHtmlMessage html = getHtmlPacket(player, npc, "castlesettaxrate.html");
+						html.replace("%tax_rate%", Integer.toString(castle.getTaxPercent()));
+						html.replace("%next_tax_rate%", Integer.toString(castle.getNextTaxPercent()));
+						html.replace("%tax_limit%", Integer.toString(getTaxLimit()));
+						player.sendPacket(html);
+					}
+				}
+				else if (isOwner(player, npc))
+				{
+					final NpcHtmlMessage html = getHtmlPacket(player, npc, "chamberlain-03.html");
+					html.replace("%tax_rate%", Integer.toString(castle.getTaxPercent()));
+					html.replace("%next_tax_rate%", Integer.toString(castle.getNextTaxPercent()));
+					player.sendPacket(html);
+				}
+				else
+				{
+					htmltext = "chamberlain-21.html";
+				}
+				break;
+			}
+			case "set_tax":
+			{
+				if (isOwner(player, npc) && player.hasAccess(ClanAccess.CASTLE_VAULT))
+				{
+					if (castle.getSiege().isInProgress())
+					{
+						htmltext = "chamberlain-08.html";
+					}
+					else
+					{
+						final NpcHtmlMessage html;
+						final int tax = (st.hasMoreTokens()) ? Integer.parseInt(st.nextToken()) : 0;
+						final int taxLimit = getTaxLimit();
+						if (tax > taxLimit)
+						{
+							html = getHtmlPacket(player, npc, "castletoohightaxrate.html");
+							html.replace("%tax_limit%", Integer.toString(taxLimit));
+						}
+						else
+						{
+							castle.setNextTaxPercent(tax);
+							html = getHtmlPacket(player, npc, "castleaftersettaxrate.html");
+							html.replace("%next_tax_rate%", Integer.toString(tax));
+						}
+						
 						player.sendPacket(html);
 					}
 				}
@@ -688,38 +894,25 @@ public class CastleChamberlain extends AbstractNpcAI
 			}
 			case "manage_vault":
 			{
-				if (isOwner(player, npc) && player.hasClanPrivilege(ClanPrivilege.CS_TAXES))
+				if (isOwner(player, npc) && player.hasAccess(ClanAccess.CASTLE_VAULT))
 				{
+					long seedIncome = 0;
+					if (GeneralConfig.ALLOW_MANOR)
+					{
+						for (SeedProduction sp : CastleManorManager.getInstance().getSeedProduction(castle.getResidenceId(), false))
+						{
+							final long diff = sp.getStartAmount() - sp.getAmount();
+							if (diff != 0)
+							{
+								seedIncome += diff * sp.getPrice();
+							}
+						}
+					}
+					
 					final NpcHtmlMessage html = getHtmlPacket(player, npc, "castlemanagevault.html");
-					html.replace("%tax_income%", Util.formatAdena(castle.getTreasury()));
-					player.sendPacket(html);
-				}
-				else
-				{
-					htmltext = "chamberlain-21.html";
-				}
-				break;
-			}
-			case "manage_vault_deposit":
-			{
-				if (isOwner(player, npc) && player.hasClanPrivilege(ClanPrivilege.CS_TAXES))
-				{
-					final NpcHtmlMessage html = getHtmlPacket(player, npc, "castlemanagevault_deposit.html");
-					html.replace("%tax_income%", Util.formatAdena(castle.getTreasury()));
-					player.sendPacket(html);
-				}
-				else
-				{
-					htmltext = "chamberlain-21.html";
-				}
-				break;
-			}
-			case "manage_vault_withdraw":
-			{
-				if (isOwner(player, npc) && player.hasClanPrivilege(ClanPrivilege.CS_TAXES))
-				{
-					final NpcHtmlMessage html = getHtmlPacket(player, npc, "castlemanagevault_withdraw.html");
-					html.replace("%tax_income%", Util.formatAdena(castle.getTreasury()));
+					html.replace("%tax_income%", FormatUtil.formatAdena(castle.getTreasury()));
+					html.replace("%tax_income_reserved%", "0"); // TODO: Implement me!
+					html.replace("%seed_income%", FormatUtil.formatAdena(seedIncome));
 					player.sendPacket(html);
 				}
 				else
@@ -730,9 +923,9 @@ public class CastleChamberlain extends AbstractNpcAI
 			}
 			case "deposit":
 			{
-				if (isOwner(player, npc) && player.hasClanPrivilege(ClanPrivilege.CS_TAXES))
+				if (isOwner(player, npc) && player.hasAccess(ClanAccess.CASTLE_VAULT))
 				{
-					final long amount = (st.hasMoreTokens()) ? Long.parseLong(st.nextToken()) : 0;
+					final int amount = (st.hasMoreTokens()) ? Integer.parseInt(st.nextToken()) : 0;
 					if ((amount > 0) && (amount < Inventory.MAX_ADENA))
 					{
 						if (player.getAdena() >= amount)
@@ -745,6 +938,7 @@ public class CastleChamberlain extends AbstractNpcAI
 							player.sendPacket(SystemMessageId.YOU_DO_NOT_HAVE_ENOUGH_ADENA);
 						}
 					}
+					
 					htmltext = "chamberlain-01.html";
 				}
 				else
@@ -755,20 +949,19 @@ public class CastleChamberlain extends AbstractNpcAI
 			}
 			case "withdraw":
 			{
-				if (isOwner(player, npc) && player.hasClanPrivilege(ClanPrivilege.CS_TAXES))
+				if (isOwner(player, npc) && player.hasAccess(ClanAccess.CASTLE_VAULT))
 				{
-					final long amount = (st.hasMoreTokens()) ? Long.parseLong(st.nextToken()) : 0;
-					if (amount <= castle.getTreasury())
+					final int amount = (st.hasMoreTokens()) ? Integer.parseInt(st.nextToken()) : 0;
+					if ((amount > 0) && castle.addToTreasuryNoTax((-1) * amount))
 					{
-						castle.addToTreasuryNoTax((-1) * amount);
 						giveAdena(player, amount, false);
 						htmltext = "chamberlain-01.html";
 					}
 					else
 					{
 						final NpcHtmlMessage html = getHtmlPacket(player, npc, "castlenotenoughbalance.html");
-						html.replace("%tax_income%", Util.formatAdena(castle.getTreasury()));
-						html.replace("%withdraw_amount%", Util.formatAdena(amount));
+						html.replace("%tax_income%", FormatUtil.formatAdena(castle.getTreasury()));
+						html.replace("%withdraw_amount%", FormatUtil.formatAdena(amount));
 						player.sendPacket(html);
 					}
 				}
@@ -796,7 +989,7 @@ public class CastleChamberlain extends AbstractNpcAI
 			}
 			case "banish_foreigner_show":
 			{
-				if (!isOwner(player, npc) || !player.hasClanPrivilege(ClanPrivilege.CS_DISMISS))
+				if (!isOwner(player, npc) || !player.hasAccess(ClanAccess.CASTLE_BANISH))
 				{
 					htmltext = "chamberlain-21.html";
 				}
@@ -812,7 +1005,7 @@ public class CastleChamberlain extends AbstractNpcAI
 			}
 			case "banish_foreigner":
 			{
-				if (isOwner(player, npc) && player.hasClanPrivilege(ClanPrivilege.CS_DISMISS))
+				if (isOwner(player, npc) && player.hasAccess(ClanAccess.CASTLE_BANISH))
 				{
 					if (castle.getSiege().isInProgress())
 					{
@@ -832,7 +1025,7 @@ public class CastleChamberlain extends AbstractNpcAI
 			}
 			case "doors":
 			{
-				if (!isOwner(player, npc) || !player.hasClanPrivilege(ClanPrivilege.CS_OPEN_DOOR))
+				if (!isOwner(player, npc) || !player.hasAccess(ClanAccess.CASTLE_OPEN_DOOR))
 				{
 					htmltext = "chamberlain-21.html";
 				}
@@ -842,13 +1035,13 @@ public class CastleChamberlain extends AbstractNpcAI
 				}
 				else
 				{
-					htmltext = npc.getCastle().getName() + "-d.html";
+					htmltext = npc.getId() + "-d.html";
 				}
 				break;
 			}
 			case "operate_door":
 			{
-				if (!isOwner(player, npc) || !player.hasClanPrivilege(ClanPrivilege.CS_OPEN_DOOR))
+				if (!isOwner(player, npc) || !player.hasAccess(ClanAccess.CASTLE_OPEN_DOOR))
 				{
 					htmltext = "chamberlain-21.html";
 				}
@@ -863,18 +1056,19 @@ public class CastleChamberlain extends AbstractNpcAI
 					{
 						castle.openCloseDoor(player, Integer.parseInt(st.nextToken()), open);
 					}
+					
 					htmltext = (open ? "chamberlain-05.html" : "chamberlain-06.html");
 				}
 				break;
 			}
 			case "additional_functions":
 			{
-				htmltext = (isOwner(player, npc) && player.hasClanPrivilege(ClanPrivilege.CS_SET_FUNCTIONS)) ? "castletdecomanage.html" : "chamberlain-21.html";
+				htmltext = (isOwner(player, npc) && player.hasAccess(ClanAccess.CASTLE_MANAGE_FUNCTIONS)) ? "castletdecomanage.html" : "chamberlain-21.html";
 				break;
 			}
 			case "recovery":
 			{
-				if (isOwner(player, npc) && player.hasClanPrivilege(ClanPrivilege.CS_SET_FUNCTIONS))
+				if (isOwner(player, npc) && player.hasAccess(ClanAccess.CASTLE_MANAGE_FUNCTIONS))
 				{
 					final NpcHtmlMessage html = getHtmlPacket(player, npc, "castledeco-AR01.html");
 					funcReplace(castle, html, Castle.FUNC_RESTORE_HP, "HP");
@@ -890,7 +1084,7 @@ public class CastleChamberlain extends AbstractNpcAI
 			}
 			case "other":
 			{
-				if (isOwner(player, npc) && player.hasClanPrivilege(ClanPrivilege.CS_SET_FUNCTIONS))
+				if (isOwner(player, npc) && player.hasAccess(ClanAccess.CASTLE_MANAGE_FUNCTIONS))
 				{
 					final NpcHtmlMessage html = getHtmlPacket(player, npc, "castledeco-AE01.html");
 					funcReplace(castle, html, Castle.FUNC_TELEPORT, "TP");
@@ -935,7 +1129,7 @@ public class CastleChamberlain extends AbstractNpcAI
 			}
 			case "set_func":
 			{
-				if (isOwner(player, npc) && player.hasClanPrivilege(ClanPrivilege.CS_SET_FUNCTIONS))
+				if (isOwner(player, npc) && player.hasAccess(ClanAccess.CASTLE_MANAGE_FUNCTIONS))
 				{
 					final int func = Integer.parseInt(st.nextToken());
 					final int level = Integer.parseInt(st.nextToken());
@@ -943,7 +1137,7 @@ public class CastleChamberlain extends AbstractNpcAI
 					{
 						castle.updateFunctions(player, func, level, 0, 0, false);
 					}
-					else if (!castle.updateFunctions(player, func, level, getFunctionFee(func, level), getFunctionRatio(func), castle.getCastleFunction(func) == null))
+					else if (!castle.updateFunctions(player, func, level, getFunctionFee(func, level), getFunctionRatio(func), castle.getFunction(func) == null))
 					{
 						htmltext = "chamberlain-09.html";
 					}
@@ -956,11 +1150,11 @@ public class CastleChamberlain extends AbstractNpcAI
 			}
 			case "functions":
 			{
-				if (isOwner(player, npc) && player.hasClanPrivilege(ClanPrivilege.CS_USE_FUNCTIONS))
+				if (isOwner(player, npc) && player.hasAccess(ClanAccess.CASTLE_FUNCTIONS))
 				{
-					final CastleFunction hp = castle.getCastleFunction(Castle.FUNC_RESTORE_HP);
-					final CastleFunction mp = castle.getCastleFunction(Castle.FUNC_RESTORE_MP);
-					final CastleFunction xp = castle.getCastleFunction(Castle.FUNC_RESTORE_EXP);
+					final CastleFunction hp = castle.getFunction(Castle.FUNC_RESTORE_HP);
+					final CastleFunction mp = castle.getFunction(Castle.FUNC_RESTORE_MP);
+					final CastleFunction xp = castle.getFunction(Castle.FUNC_RESTORE_EXP);
 					final NpcHtmlMessage html = getHtmlPacket(player, npc, "castledecofunction.html");
 					html.replace("%HPDepth%", (hp == null) ? "0" : Integer.toString(hp.getLvl()));
 					html.replace("%MPDepth%", (mp == null) ? "0" : Integer.toString(mp.getLvl()));
@@ -975,43 +1169,38 @@ public class CastleChamberlain extends AbstractNpcAI
 			}
 			case "teleport":
 			{
-				if (!isOwner(player, npc) || !player.hasClanPrivilege(ClanPrivilege.CS_USE_FUNCTIONS))
+				if (!isOwner(player, npc) || !player.hasAccess(ClanAccess.CASTLE_FUNCTIONS))
 				{
 					htmltext = "chamberlain-21.html";
 				}
-				else if (castle.getCastleFunction(Castle.FUNC_TELEPORT) == null)
+				else if (castle.getFunction(Castle.FUNC_TELEPORT) == null)
 				{
 					htmltext = "castlefuncdisabled.html";
 				}
 				else
 				{
-					final String listName = "tel" + castle.getCastleFunction(Castle.FUNC_TELEPORT).getLvl();
-					final TeleportHolder holder = TeleporterData.getInstance().getHolder(npc.getId(), listName);
-					if (holder != null)
-					{
-						holder.showTeleportList(player, npc, "Quest CastleChamberlain goto");
-					}
+					htmltext = npc.getId() + "-t" + castle.getFunction(Castle.FUNC_TELEPORT).getLvl() + ".html";
 				}
 				break;
 			}
 			case "goto": // goto listId locId
 			{
-				if (isOwner(player, npc) && player.hasClanPrivilege(ClanPrivilege.CS_USE_FUNCTIONS) && (st.countTokens() >= 2))
+				if (isOwner(player, npc) && player.hasAccess(ClanAccess.CASTLE_FUNCTIONS))
 				{
-					final CastleFunction func = castle.getCastleFunction(Castle.FUNC_TELEPORT);
-					if (func == null)
+					final CastleFunction function = castle.getFunction(Castle.FUNC_TELEPORT);
+					if (function == null)
 					{
 						return "castlefuncdisabled.html";
 					}
 					
-					final String listId = st.nextToken();
-					final int funcLvl = (listId.length() >= 4) ? CommonUtil.parseInt(listId.substring(3), -1) : -1;
-					if (func.getLvl() == funcLvl)
+					final String listIndex = st.nextToken();
+					final int functionLevel = listIndex.length() == 2 ? Character.getNumericValue(listIndex.charAt(0)) : -1;
+					if (function.getLvl() == functionLevel)
 					{
-						final TeleportHolder holder = TeleporterData.getInstance().getHolder(npc.getId(), listId);
+						final TeleportHolder holder = TeleporterData.getInstance().getHolder(npc.getId(), TeleportType.OTHER.name());
 						if (holder != null)
 						{
-							holder.doTeleport(player, npc, CommonUtil.parseNextInt(st, -1));
+							holder.doTeleport(player, npc, Character.getNumericValue(listIndex.charAt(1)));
 						}
 					}
 				}
@@ -1023,15 +1212,15 @@ public class CastleChamberlain extends AbstractNpcAI
 			}
 			case "buffer":
 			{
-				if (isOwner(player, npc) && player.hasClanPrivilege(ClanPrivilege.CS_USE_FUNCTIONS))
+				if (isOwner(player, npc) && player.hasAccess(ClanAccess.CASTLE_FUNCTIONS))
 				{
-					if (castle.getCastleFunction(Castle.FUNC_SUPPORT) == null)
+					if (castle.getFunction(Castle.FUNC_SUPPORT) == null)
 					{
 						htmltext = "castlefuncdisabled.html";
 					}
 					else
 					{
-						final NpcHtmlMessage html = getHtmlPacket(player, npc, "castlebuff-0" + castle.getCastleFunction(Castle.FUNC_SUPPORT).getLvl() + ".html");
+						final NpcHtmlMessage html = getHtmlPacket(player, npc, "castlebuff-0" + castle.getFunction(Castle.FUNC_SUPPORT).getLvl() + ".html");
 						html.replace("%MPLeft%", Integer.toString((int) npc.getCurrentMp()));
 						player.sendPacket(html);
 					}
@@ -1044,9 +1233,9 @@ public class CastleChamberlain extends AbstractNpcAI
 			}
 			case "cast_buff":
 			{
-				if (isOwner(player, npc) && player.hasClanPrivilege(ClanPrivilege.CS_USE_FUNCTIONS))
+				if (isOwner(player, npc) && player.hasAccess(ClanAccess.CASTLE_FUNCTIONS))
 				{
-					if (castle.getCastleFunction(Castle.FUNC_SUPPORT) == null)
+					if (castle.getFunction(Castle.FUNC_SUPPORT) == null)
 					{
 						htmltext = "castlefuncdisabled.html";
 					}
@@ -1081,7 +1270,7 @@ public class CastleChamberlain extends AbstractNpcAI
 			}
 			case "list_siege_clans":
 			{
-				if (isOwner(player, npc) && player.hasClanPrivilege(ClanPrivilege.CS_MANAGE_SIEGE))
+				if (isOwner(player, npc) && player.hasAccess(ClanAccess.CASTLE_SIEGE))
 				{
 					castle.getSiege().listRegisterClan(player);
 				}
@@ -1091,11 +1280,24 @@ public class CastleChamberlain extends AbstractNpcAI
 				}
 				break;
 			}
+			
+			// case "list_territory_clans":
+			// {
+			// if (isOwner(player, npc) && player.hasClanPrivilege(ClanPrivilege.CS_MANAGE_SIEGE))
+			// {
+			// player.sendPacket(new ExShowDominionRegistry(castle.getResidenceId(), player));
+			// }
+			// else
+			// {
+			// htmltext = "chamberlain-21.html";
+			// }
+			// break;
+			// }
 			case "manor":
 			{
-				if (Config.ALLOW_MANOR)
+				if (GeneralConfig.ALLOW_MANOR)
 				{
-					htmltext = (isOwner(player, npc) && player.hasClanPrivilege(ClanPrivilege.CS_MANOR_ADMIN)) ? "manor.html" : "chamberlain-21.html";
+					htmltext = (isOwner(player, npc) && player.hasAccess(ClanAccess.CASTLE_MANOR)) ? "manor.html" : "chamberlain-21.html";
 				}
 				else
 				{
@@ -1105,7 +1307,7 @@ public class CastleChamberlain extends AbstractNpcAI
 			}
 			case "products":
 			{
-				if (isOwner(player, npc) && player.hasClanPrivilege(ClanPrivilege.CS_USE_FUNCTIONS))
+				if (isOwner(player, npc) && player.hasAccess(ClanAccess.CASTLE_FUNCTIONS))
 				{
 					final NpcHtmlMessage html = getHtmlPacket(player, npc, "chamberlain-22.html");
 					html.replace("%npcId%", Integer.toString(npc.getId()));
@@ -1119,7 +1321,7 @@ public class CastleChamberlain extends AbstractNpcAI
 			}
 			case "buy":
 			{
-				if (isOwner(player, npc) && player.hasClanPrivilege(ClanPrivilege.CS_USE_FUNCTIONS))
+				if (isOwner(player, npc) && player.hasAccess(ClanAccess.CASTLE_FUNCTIONS))
 				{
 					((Merchant) npc).showBuyWindow(player, Integer.parseInt(st.nextToken()));
 				}
@@ -1129,36 +1331,13 @@ public class CastleChamberlain extends AbstractNpcAI
 				}
 				break;
 			}
-			case "give_cloak":
-			{
-				if (castle.getSiege().isInProgress())
-				{
-					htmltext = "chamberlain-08.html";
-					break;
-				}
-				else if (isMyLord)
-				{
-					final int cloakId = npc.getCastle().getSide() == CastleSide.DARK ? LORD_CLOAK_OF_DARK : LORD_CLOAK_OF_LIGHT;
-					if (hasQuestItems(player, cloakId))
-					{
-						htmltext = "chamberlain-03.html";
-						break;
-					}
-					giveItems(player, cloakId, 1);
-				}
-				else
-				{
-					htmltext = "chamberlain-29.html";
-				}
-				break;
-			}
 			case "give_crown":
 			{
 				if (castle.getSiege().isInProgress())
 				{
 					htmltext = "chamberlain-08.html";
 				}
-				else if (isMyLord)
+				else if (npc.isMyLord(player))
 				{
 					if (hasQuestItems(player, CROWN))
 					{
@@ -1168,7 +1347,7 @@ public class CastleChamberlain extends AbstractNpcAI
 					{
 						final NpcHtmlMessage html = getHtmlPacket(player, npc, "chamberlain-25.html");
 						html.replace("%owner_name%", player.getName());
-						html.replace("%feud_name%", String.valueOf(1001000 + castle.getResidenceId()));
+						html.replace("%feud_name%", castle.getName());
 						player.sendPacket(html);
 						giveItems(player, CROWN, 1);
 					}
@@ -1179,10 +1358,101 @@ public class CastleChamberlain extends AbstractNpcAI
 				}
 				break;
 			}
+			case "manors_cert":
+			{
+				if (npc.isMyLord(player))
+				{
+					if (castle.getSiege().isInProgress())
+					{
+						htmltext = "chamberlain-08.html";
+					}
+					else
+					{
+						if ((SevenSigns.getInstance().getPlayerCabal(player.getObjectId()) == SevenSigns.CABAL_DAWN) && SevenSigns.getInstance().isCompetitionPeriod())
+						{
+							final int ticketCount = castle.getTicketBuyCount();
+							if (ticketCount < (FeatureConfig.SSQ_DAWN_TICKET_QUANTITY / FeatureConfig.SSQ_DAWN_TICKET_BUNDLE))
+							{
+								final NpcHtmlMessage html = getHtmlPacket(player, npc, "ssq_selldawnticket.html");
+								html.replace("%DawnTicketLeft%", String.valueOf(FeatureConfig.SSQ_DAWN_TICKET_QUANTITY - (ticketCount * FeatureConfig.SSQ_DAWN_TICKET_BUNDLE)));
+								html.replace("%DawnTicketBundle%", String.valueOf(FeatureConfig.SSQ_DAWN_TICKET_BUNDLE));
+								html.replace("%DawnTicketPrice%", String.valueOf(FeatureConfig.SSQ_DAWN_TICKET_PRICE * FeatureConfig.SSQ_DAWN_TICKET_BUNDLE));
+								player.sendPacket(html);
+							}
+							else
+							{
+								htmltext = "ssq_notenoughticket.html";
+							}
+						}
+						else
+						{
+							htmltext = "ssq_notdawnorevent.html";
+						}
+					}
+				}
+				else
+				{
+					htmltext = "chamberlain-21.html";
+				}
+				break;
+			}
+			case "manors_cert_confirm":
+			{
+				if (npc.isMyLord(player))
+				{
+					if (castle.getSiege().isInProgress())
+					{
+						htmltext = "chamberlain-08.html";
+					}
+					else
+					{
+						if ((SevenSigns.getInstance().getPlayerCabal(player.getObjectId()) == SevenSigns.CABAL_DAWN) && SevenSigns.getInstance().isCompetitionPeriod())
+						{
+							final int ticketCount = castle.getTicketBuyCount();
+							if (ticketCount < (FeatureConfig.SSQ_DAWN_TICKET_QUANTITY / FeatureConfig.SSQ_DAWN_TICKET_BUNDLE))
+							{
+								final int totalCost = FeatureConfig.SSQ_DAWN_TICKET_PRICE * FeatureConfig.SSQ_DAWN_TICKET_BUNDLE;
+								if (player.getAdena() >= totalCost)
+								{
+									takeItems(player, Inventory.ADENA_ID, totalCost);
+									giveItems(player, FeatureConfig.SSQ_MANORS_AGREEMENT_ID, FeatureConfig.SSQ_DAWN_TICKET_BUNDLE);
+									castle.setTicketBuyCount(ticketCount + 1);
+								}
+								else
+								{
+									htmltext = "chamberlain-09.html";
+								}
+							}
+							else
+							{
+								htmltext = "ssq_notenoughticket.html";
+							}
+						}
+						else
+						{
+							htmltext = "ssq_notdawnorevent.html";
+						}
+					}
+				}
+				else
+				{
+					htmltext = "chamberlain-21.html";
+				}
+				break;
+			}
 		}
+		
 		return htmltext;
 	}
 	
+	/**
+	 * Determines which HTML file to display when a player talks to the NPC for the first time.<br>
+	 * It checks if the {@code Player} is the owner of the {@code Npc}.<br>
+	 * Returns different files based on ownership status.
+	 * @param npc The {@code Npc} being interacted with.
+	 * @param player The {@code Player} initiating the conversation.
+	 * @return A {@code String} representing the name of the HTML file to display.
+	 */
 	@Override
 	public String onFirstTalk(Npc npc, Player player)
 	{
@@ -1190,14 +1460,21 @@ public class CastleChamberlain extends AbstractNpcAI
 	}
 	
 	// @formatter:off
+	/**
+	 * Handles the bypass events for the Manor system.<br>
+	 * This method checks if the player is the owner of the NPC.<br>
+	 * It processes different requests such as seed and crop information.<br>
+	 * It also handles manor settings while checking for maintenance status.
+	 * @param event The {@code OnNpcManorBypass} event containing request details.
+	 */
 	@RegisterEvent(EventType.ON_NPC_MANOR_BYPASS)
 	@RegisterType(ListenerRegisterType.NPC)
-	@Id({35100, 35142, 35184, 35226, 35274,	35316, 35363, 35509, 35555, 36653, 36654, 36655, 36656, 36657, 36658, 36659, 36660, 36661})
+	@Id({35100, 35142, 35184, 35226, 35274,	35316, 35363, 35509, 35555})
 	// @formatter:on
-	public void onNpcManorBypass(OnNpcManorBypass evt)
+	public void onNpcManorBypass(OnNpcManorBypass event)
 	{
-		final Player player = evt.getActiveChar();
-		final Npc npc = evt.getTarget();
+		final Player player = event.getPlayer();
+		final Npc npc = event.getTarget();
 		if (isOwner(player, npc))
 		{
 			final CastleManorManager manor = CastleManorManager.getInstance();
@@ -1207,52 +1484,60 @@ public class CastleChamberlain extends AbstractNpcAI
 				return;
 			}
 			
-			final int castleId = (evt.getManorId() == -1) ? npc.getCastle().getResidenceId() : evt.getManorId();
-			switch (evt.getRequest())
+			final int castleId = (event.getManorId() == -1) ? npc.getCastle().getResidenceId() : event.getManorId();
+			switch (event.getRequest())
 			{
-				case 3: // Seed info
+				case 3: // Seed info.
 				{
-					player.sendPacket(new ExShowSeedInfo(castleId, evt.isNextPeriod(), true));
+					player.sendPacket(new ExShowSeedInfo(castleId, event.isNextPeriod(), true));
 					break;
 				}
-				case 4: // Crop info
+				case 4: // Crop info.
 				{
-					player.sendPacket(new ExShowCropInfo(castleId, evt.isNextPeriod(), true));
+					player.sendPacket(new ExShowCropInfo(castleId, event.isNextPeriod(), true));
 					break;
 				}
-				case 5: // Basic info
+				case 5: // Basic info.
 				{
 					player.sendPacket(new ExShowManorDefaultInfo(true));
 					break;
 				}
-				case 7: // Seed settings
+				case 7: // Seed settings.
 				{
 					if (manor.isManorApproved())
 					{
-						player.sendPacket(SystemMessageId.A_MANOR_CANNOT_BE_SET_UP_BETWEEN_4_30_AM_AND_8_PM);
+						player.sendPacket(SystemMessageId.A_MANOR_CANNOT_BE_SET_UP_BETWEEN_6_A_M_AND_8_P_M);
 						return;
 					}
+					
 					player.sendPacket(new ExShowSeedSetting(castleId));
 					break;
 				}
-				case 8: // Crop settings
+				case 8: // Crop settings.
 				{
 					if (manor.isManorApproved())
 					{
-						player.sendPacket(SystemMessageId.A_MANOR_CANNOT_BE_SET_UP_BETWEEN_4_30_AM_AND_8_PM);
+						player.sendPacket(SystemMessageId.A_MANOR_CANNOT_BE_SET_UP_BETWEEN_6_A_M_AND_8_P_M);
 						return;
 					}
+					
 					player.sendPacket(new ExShowCropSetting(castleId));
 					break;
 				}
 				default:
 				{
-					LOGGER.warning(getClass().getSimpleName() + ": " + player + " send unknown request id " + evt.getRequest() + "!");
+					LOGGER.warning(getClass().getSimpleName() + ": " + player + " send unknown request id " + event.getRequest() + "!");
+					break;
 				}
 			}
 		}
 	}
 	
+	/**
+	 * This is the entry point for the {@code CastleChamberlain} class.<br>
+	 * It initializes a new instance of the class to start the program.
+	 * @param args The command line arguments passed to the application.
+	 */
 	public static void main(String[] args)
 	{
 		new CastleChamberlain();

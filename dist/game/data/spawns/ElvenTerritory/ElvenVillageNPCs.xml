@@ -1,0 +1,311 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<list xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../../xsd/spawns.xsd">
+	<spawn name="ElvenVillageNPCs">
+		<npc id="31359" x="44947" y="50556" z="-3056" heading="0" respawnTime="60sec" /> <!-- Jaradine -->
+		<npc id="31358" x="43936" y="51092" z="-2994" heading="0" respawnTime="60sec" /> <!-- Kasiel -->
+		<npc id="30219" x="47401" y="51764" z="-2992" heading="0" respawnTime="60sec" /> <!-- Guard Veltress -->
+		<npc id="30218" x="47595" y="51569" z="-2992" heading="16384" respawnTime="60sec" /> <!-- Guard Kendell -->
+		<npc id="30146" x="46926" y="51511" z="-2976" heading="43000" respawnTime="60sec" /> <!-- Gatekeeper Mirabel -->
+		<npc id="30991" x="46960" y="51506" z="-2976" heading="47000" respawnTime="60sec" /> <!-- Lottery Ticket Seller -->
+		<npc id="30414" x="43673" y="49683" z="-3048" heading="0" respawnTime="60sec" /> <!-- Rosella -->
+		<npc id="30151" x="47868" y="50167" z="-2983" heading="50000" respawnTime="60sec" /> <!-- Chad -->
+		<npc id="30152" x="47912" y="50170" z="-2983" heading="50000" respawnTime="60sec" /> <!-- Julia -->
+		<npc id="30153" x="47780" y="49568" z="-2984" heading="4096" respawnTime="60sec" /> <!-- Markius -->
+		<npc id="30147" x="44667" y="46896" z="-2982" heading="31000" respawnTime="60sec" /> <!-- Unoren -->
+		<npc id="30148" x="44683" y="46952" z="-2981" heading="28672" respawnTime="60sec" /> <!-- Ariel -->
+		<npc id="30363" x="44476" y="47153" z="-2984" heading="46000" respawnTime="60sec" /> <!-- Aios -->
+		<npc id="30223" x="42978" y="49115" z="-2992" heading="0" respawnTime="60sec" /> <!-- Arujien -->
+		<npc id="30149" x="42700" y="50057" z="-2984" heading="14500" respawnTime="60sec" /> <!-- Creamees -->
+		<npc id="30150" x="42766" y="50037" z="-2984" heading="11500" respawnTime="60sec" /> <!-- Herbiel -->
+		<npc id="31563" x="42672" y="50352" z="-2984" heading="63500" respawnTime="60sec" /> <!-- Perelin -->
+		<npc id="30216" x="45778" y="46534" z="-2992" heading="40960" respawnTime="60sec" /> <!-- Wheeler -->
+		<npc id="30217" x="45487" y="46511" z="-2992" heading="57344" respawnTime="60sec" /> <!-- Berros -->
+		<npc id="30370" x="46048" y="41200" z="-3504" heading="17000" respawnTime="60sec" /> <!-- Nerupa -->
+		<npc id="30400" x="46112" y="41200" z="-3504" heading="17000" respawnTime="60sec" /> <!-- Newbie Helper -->
+		<npc id="30220" x="42971" y="51372" z="-2992" heading="32768" respawnTime="60sec" /> <!-- Starden -->
+		<npc id="30221" x="42812" y="51138" z="-2992" heading="16384" respawnTime="60sec" /> <!-- Rayen -->
+		<npc id="31781" x="43136" y="51376" z="-2992" heading="59000" respawnTime="60sec" /> <!-- Adventure Guildsman -->
+		<npc id="30284" x="45727" y="51721" z="-2800" heading="49152" respawnTime="60sec" /> <!-- Alberius -->
+		<npc id="30285" x="44995" y="51706" z="-2800" heading="49352" respawnTime="60sec" /> <!-- Gartrandell -->
+		<npc id="30154" x="44692" y="52261" z="-2792" heading="0" respawnTime="60sec" /> <!-- Asterios -->
+		<npc id="30155" x="45725" y="52105" z="-2792" heading="16384" respawnTime="60sec" /> <!-- Ellenia -->
+		<npc id="30156" x="44823" y="52414" z="-2792" heading="49152" respawnTime="60sec" /> <!-- Cobendell -->
+		<npc id="30157" x="45000" y="52101" z="-2792" heading="16384" respawnTime="60sec" /> <!-- Greenis -->
+		<npc id="30158" x="45919" y="52414" z="-2792" heading="49152" respawnTime="60sec" /> <!-- Esrandell -->
+		<npc id="31414" x="45443" y="52041" z="-2792" heading="16384" respawnTime="60sec" /> <!-- Lynn -->
+		<npc id="30362" x="46475" y="50495" z="-3056" heading="61440" respawnTime="60sec" /> <!-- Andellia -->
+		<npc id="30222" x="45859" y="50827" z="-3056" heading="45056" respawnTime="60sec" /> <!-- Alshupes -->
+		<npc id="35230" x="43849" y="50558" z="-3056" heading="1448" respawnTime="60sec" /> <!-- Manor Manager -->
+		<npc id="31780" x="45443" y="48357" z="-3056" heading="50000" respawnTime="60sec" /> <!-- Adventure Guildsman -->
+		<npc id="30599" x="45475" y="48359" z="-3056" heading="49152" respawnTime="60sec" /> <!-- Newbie Guide -->
+		<npc id="30361" x="45610" y="49008" z="-3056" heading="53248" respawnTime="60sec" /> <!-- Rizraell -->
+		<npc id="31688" x="44652" y="50972" z="-3056" heading="49000" respawnTime="60sec" /> <!-- Grand Olympiad Manager -->
+		<npc id="31769" x="44602" y="50979" z="-3056" heading="49000" respawnTime="60sec" /> <!-- Monument of Heroes -->
+		<npc id="31031" x="46450" y="50822" z="-3056" heading="16384" respawnTime="5sec" /> <!-- Broadcasting Tower -->
+		<npc id="31852" x="49262" y="53607" z="-3216" heading="53248" respawnTime="60sec" /> <!-- Pixy Murika -->
+		<npc id="31853" x="50592" y="54896" z="-3352" heading="40960" respawnTime="60sec" /> <!-- Treant Bremec -->
+		<npc id="31851" x="57036" y="62656" z="-3360" heading="0" respawnTime="60sec" /> <!-- Treant -->
+		<npc id="30371" x="51210" y="82474" z="-3283" heading="6000" respawnTime="60sec" /> <!-- Thalia -->
+		<npc id="30423" x="28928" y="74248" z="-3776" heading="8192" respawnTime="60sec" /> <!-- Northwind -->
+		<npc id="30430" x="-1152" y="76125" z="-3576" heading="56616" respawnTime="60sec" /> <!-- Trionell -->
+		<npc id="30431" x="-1301" y="75883" z="-3568" heading="60908" respawnTime="60sec" /> <!-- Eriel -->
+		<npc id="31848" x="17963" y="41172" z="-3640" heading="0" respawnTime="60sec" /> <!-- Pixy -->
+		<npc id="31848" x="25564" y="55239" z="-3288" heading="0" respawnTime="60sec" /> <!-- Pixy -->
+		<npc id="31848" x="27635" y="40757" z="-3656" heading="0" respawnTime="60sec" /> <!-- Pixy -->
+		<npc id="31848" x="36370" y="52378" z="-3520" heading="47819" respawnTime="60sec" /> <!-- Pixy -->
+		<npc id="31848" x="44336" y="45127" z="-3704" heading="4676" respawnTime="60sec" /> <!-- Pixy -->
+		<npc id="31848" x="47891" y="45145" z="-3680" heading="28372" respawnTime="60sec" /> <!-- Pixy -->
+		<npc id="31848" x="48468" y="37228" z="-3568" heading="0" respawnTime="60sec" /> <!-- Pixy -->
+		<npc id="31848" x="52948" y="64124" z="-3472" heading="0" respawnTime="60sec" /> <!-- Pixy -->
+		<npc id="31848" x="53396" y="54646" z="-3480" heading="0" respawnTime="60sec" /> <!-- Pixy -->
+		<npc id="31851" x="15512" y="54272" z="-3720" heading="0" respawnTime="60sec" /> <!-- Treant -->
+		<npc id="31851" x="16192" y="46837" z="-3712" heading="0" respawnTime="60sec" /> <!-- Treant -->
+		<npc id="31851" x="24415" y="57802" z="-3416" heading="58088" respawnTime="60sec" /> <!-- Treant -->
+		<npc id="31851" x="24749" y="45334" z="-3536" heading="0" respawnTime="60sec" /> <!-- Treant -->
+		<npc id="31851" x="35592" y="57852" z="-3680" heading="0" respawnTime="60sec" /> <!-- Treant -->
+		<npc id="31851" x="42211" y="58300" z="-3664" heading="0" respawnTime="60sec" /> <!-- Treant -->
+		<npc id="31851" x="43496" y="38808" z="-3488" heading="0" respawnTime="60sec" /> <!-- Treant -->
+		<npc id="31851" x="50640" y="60470" z="-3440" heading="0" respawnTime="60sec" /> <!-- Treant -->
+		<npc id="31851" x="50944" y="38828" z="-3520" heading="0" respawnTime="60sec" /> <!-- Treant -->
+		<npc id="31851" x="56274" y="53431" z="-3592" heading="0" respawnTime="60sec" /> <!-- Treant -->
+	</spawn>
+	<spawn name="oren07_npc1920_103">
+		<territories>
+			<territory name="oren07_npc1920_103" minZ="-3776" maxZ="-2976">
+				<node x="-9152" y="66809" />
+				<node x="-526" y="65873" />
+				<node x="-1276" y="72459" />
+				<node x="-8148" y="70259" />
+			</territory>
+		</territories>
+		<npc id="31033" count="1" respawnTime="60sec" /> <!-- Sentinel -->
+	</spawn>
+	<spawn name="oren02_npc2019_g01">
+		<territories>
+			<territory name="oren02_npc2019_g01" minZ="-3946" maxZ="-2946">
+				<node x="24831" y="51119" />
+				<node x="32299" y="46406" />
+				<node x="32346" y="56829" />
+				<node x="19185" y="59132" />
+			</territory>
+		</territories>
+		<npc id="31033" count="1" respawnTime="60sec" /> <!-- Sentinel -->
+	</spawn>
+	<spawn name="oren02_npc2019_g02">
+		<territories>
+			<territory name="oren02_npc2019_g02" minZ="-3946" maxZ="-2946">
+				<node x="22800" y="58922" />
+				<node x="32357" y="57037" />
+				<node x="32277" y="65139" />
+				<node x="22134" y="65035" />
+			</territory>
+		</territories>
+		<npc id="31033" count="1" respawnTime="60sec" /> <!-- Sentinel -->
+	</spawn>
+	<spawn name="oren02_npc2019_g03">
+		<territories>
+			<territory name="oren02_npc2019_g03" minZ="-3946" maxZ="-2946">
+				<node x="16232" y="40600" />
+				<node x="30368" y="34241" />
+				<node x="28136" y="43588" />
+				<node x="17296" y="42893" />
+			</territory>
+		</territories>
+		<npc id="31033" count="1" respawnTime="60sec" /> <!-- Sentinel -->
+	</spawn>
+	<spawn name="oren02_npc2019_g04">
+		<territories>
+			<territory name="oren02_npc2019_g04" minZ="-3946" maxZ="-2946">
+				<node x="15742" y="40489" />
+				<node x="17744" y="43289" />
+				<node x="12916" y="55041" />
+				<node x="5241" y="53419" />
+				<node x="8942" y="47196" />
+			</territory>
+		</territories>
+		<npc id="31033" count="1" respawnTime="60sec" /> <!-- Sentinel -->
+	</spawn>
+	<spawn name="oren02_npc2019_g05">
+		<territories>
+			<territory name="oren02_npc2019_g05" minZ="-3946" maxZ="-2946">
+				<node x="18438" y="43185" />
+				<node x="24175" y="43622" />
+				<node x="25868" y="49718" />
+				<node x="18383" y="58647" />
+				<node x="12925" y="55695" />
+			</territory>
+		</territories>
+		<npc id="31033" count="1" respawnTime="60sec" /> <!-- Sentinel -->
+	</spawn>
+	<spawn name="oren02_npc2019_g06">
+		<territories>
+			<territory name="oren02_npc2019_g06" minZ="-3946" maxZ="-2946">
+				<node x="2906" y="53252" />
+				<node x="12463" y="55186" />
+				<node x="15021" y="65144" />
+				<node x="678" y="65126" />
+			</territory>
+		</territories>
+		<npc id="31033" count="1" respawnTime="60sec" /> <!-- Sentinel -->
+	</spawn>
+	<spawn name="oren02_npc2020_g01">
+		<territories>
+			<territory name="oren02_npc2020_g01" minZ="-3907" maxZ="-2707">
+				<node x="26320" y="79479" />
+				<node x="32386" y="74761" />
+				<node x="32099" y="89940" />
+				<node x="25782" y="92882" />
+			</territory>
+		</territories>
+		<npc id="31033" count="1" respawnTime="60sec" /> <!-- Sentinel -->
+	</spawn>
+	<spawn name="oren02_npc2020_g02">
+		<territories>
+			<territory name="oren02_npc2020_g02" minZ="-3907" maxZ="-2707">
+				<node x="18059" y="79325" />
+				<node x="25970" y="79486" />
+				<node x="25489" y="91655" />
+				<node x="18541" y="92291" />
+			</territory>
+		</territories>
+		<npc id="31033" count="1" respawnTime="60sec" /> <!-- Sentinel -->
+	</spawn>
+	<spawn name="oren02_npc2020_g03">
+		<territories>
+			<territory name="oren02_npc2020_g03" minZ="-3907" maxZ="-2707">
+				<node x="11061" y="85118" />
+				<node x="17758" y="83556" />
+				<node x="18077" y="93176" />
+				<node x="9236" y="92696" />
+			</territory>
+		</territories>
+		<npc id="31033" count="1" respawnTime="60sec" /> <!-- Sentinel -->
+	</spawn>
+	<spawn name="oren02_npc2020_g04">
+		<territories>
+			<territory name="oren02_npc2020_g04" minZ="-3907" maxZ="-2707">
+				<node x="3512" y="84134" />
+				<node x="10869" y="85069" />
+				<node x="8589" y="93641" />
+				<node x="3343" y="91984" />
+			</territory>
+		</territories>
+		<npc id="31033" count="1" respawnTime="60sec" /> <!-- Sentinel -->
+	</spawn>
+	<spawn name="oren02_npc2020_g05">
+		<territories>
+			<territory name="oren02_npc2020_g05" minZ="-3907" maxZ="-2707">
+				<node x="204" y="73155" />
+				<node x="4792" y="69393" />
+				<node x="7169" y="69544" />
+				<node x="6102" y="84109" />
+				<node x="3378" y="83972" />
+			</territory>
+		</territories>
+		<npc id="31033" count="1" respawnTime="60sec" /> <!-- Sentinel -->
+	</spawn>
+	<spawn name="oren02_npc2119_g01">
+		<territories>
+			<territory name="oren02_npc2119_g01" minZ="-3837" maxZ="-3037">
+				<node x="51678" y="36824" />
+				<node x="58929" y="40684" />
+				<node x="56541" y="47234" />
+				<node x="50297" y="48196" />
+				<node x="47771" y="44440" />
+			</territory>
+		</territories>
+		<npc id="31033" count="1" respawnTime="60sec" /> <!-- Sentinel -->
+	</spawn>
+	<spawn name="oren02_npc2119_g02">
+		<territories>
+			<territory name="oren02_npc2119_g02" minZ="-3837" maxZ="-3037">
+				<node x="54011" y="46467" />
+				<node x="57935" y="50701" />
+				<node x="53105" y="60787" />
+				<node x="49452" y="60980" />
+				<node x="47322" y="53828" />
+			</territory>
+		</territories>
+		<npc id="31033" count="1" respawnTime="60sec" /> <!-- Sentinel -->
+	</spawn>
+	<spawn name="oren02_npc2119_g03">
+		<territories>
+			<territory name="oren02_npc2119_g03" minZ="-3862" maxZ="-3062">
+				<node x="41590" y="52869" />
+				<node x="47229" y="57967" />
+				<node x="44309" y="65177" />
+				<node x="32954" y="65228" />
+				<node x="32966" y="54709" />
+			</territory>
+		</territories>
+		<npc id="31033" count="1" respawnTime="60sec" /> <!-- Sentinel -->
+	</spawn>
+	<spawn name="oren02_npc2119_g04">
+		<territories>
+			<territory name="oren02_npc2119_g04" minZ="-3862" maxZ="-3062">
+				<node x="34355" y="40951" />
+				<node x="40498" y="45895" />
+				<node x="40170" y="52756" />
+				<node x="33189" y="54367" />
+				<node x="32930" y="41100" />
+			</territory>
+		</territories>
+		<npc id="31033" count="1" respawnTime="60sec" /> <!-- Sentinel -->
+	</spawn>
+	<spawn name="oren02_npc2119_g05">
+		<territories>
+			<territory name="oren02_npc2119_g05" minZ="-3862" maxZ="-3062">
+				<node x="46475" y="33163" />
+				<node x="46654" y="33966" />
+				<node x="41107" y="43323" />
+				<node x="33064" y="40440" />
+				<node x="33141" y="33083" />
+			</territory>
+		</territories>
+		<npc id="31033" count="1" respawnTime="60sec" /> <!-- Sentinel -->
+	</spawn>
+	<spawn name="oren02_npc2120_g01">
+		<territories>
+			<territory name="oren02_npc2120_g01" minZ="-3830" maxZ="-2830">
+				<node x="46968" y="67420" />
+				<node x="56293" y="71007" />
+				<node x="57197" y="74981" />
+				<node x="41712" y="67386" />
+			</territory>
+		</territories>
+		<npc id="31033" count="1" respawnTime="60sec" /> <!-- Sentinel -->
+	</spawn>
+	<spawn name="oren02_npc2120_g02">
+		<territories>
+			<territory name="oren02_npc2120_g02" minZ="-3830" maxZ="-3130">
+				<node x="56883" y="78715" />
+				<node x="59196" y="79451" />
+				<node x="59556" y="92906" />
+				<node x="51064" y="92339" />
+			</territory>
+		</territories>
+		<npc id="31033" count="1" respawnTime="60sec" /> <!-- Sentinel -->
+	</spawn>
+	<spawn name="oren02_npc2120_g03">
+		<territories>
+			<territory name="oren02_npc2120_g03" minZ="-3857" maxZ="-3157">
+				<node x="33123" y="82418" />
+				<node x="39324" y="83590" />
+				<node x="45351" y="92922" />
+				<node x="33334" y="90321" />
+			</territory>
+		</territories>
+		<npc id="31033" count="1" respawnTime="60sec" /> <!-- Sentinel -->
+	</spawn>
+	<spawn name="oren02_npc2120_g04">
+		<territories>
+			<territory name="oren02_npc2120_g04" minZ="-3778" maxZ="-3078">
+				<node x="32976" y="67413" />
+				<node x="36579" y="67531" />
+				<node x="37720" y="82930" />
+				<node x="33259" y="81928" />
+			</territory>
+		</territories>
+		<npc id="31033" count="1" respawnTime="60sec" /> <!-- Sentinel -->
+	</spawn>
+</list>

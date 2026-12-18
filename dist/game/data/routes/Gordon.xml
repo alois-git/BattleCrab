@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<routes xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../xsd/RouteData.xsd">
+	<!-- Gordon -->
+	<route name="gordon" repeat="true" repeatStyle="cycle">
+		<target id="29095" spawnX="159410" spawnY="-53555" spawnZ="-3216" />
+		<point X="159410" Y="-53555" Z="-3216" delay="10" run="false" />
+		<point X="157804" Y="-53960" Z="-2976" delay="1" run="false" />
+		<point X="155888" Y="-53547" Z="-2872" delay="1" run="false" />
+		<point X="154526" Y="-52148" Z="-2976" delay="1" run="false" />
+		<point X="154496" Y="-50351" Z="-3008" delay="1" run="false" />
+		<point X="152006" Y="-48273" Z="-2720" delay="1" run="false" />
+		<point X="150937" Y="-46724" Z="-2528" delay="1" run="false" />
+		<point X="150851" Y="-44485" Z="-2672" delay="1" run="false" />
+		<point X="148630" Y="-43331" Z="-2312" delay="1" run="false" />
+		<point X="146857" Y="-43611" Z="-2296" delay="1" run="false" />
+		<point X="144911" Y="-43155" Z="-2296" delay="1" run="false" />
+		<point X="142935" Y="-44589" Z="-2392" delay="1" run="false" />
+		<point X="142442" Y="-45493" Z="-2392" delay="1" run="false" />
+		<point X="140656" Y="-46133" Z="-2392" delay="1" run="false" />
+		<point X="140049" Y="-47424" Z="-2208" delay="1" run="false" />
+		<point X="139816" Y="-49887" Z="-2480" delay="1" run="false" />
+		<point X="139143" Y="-50971" Z="-2648" delay="1" run="false" />
+		<point X="139863" Y="-52729" Z="-2872" delay="1" run="false" />
+		<point X="139073" Y="-54369" Z="-3224" delay="1" run="false" />
+		<point X="139718" Y="-55879" Z="-3288" delay="1" run="false" />
+		<point X="138092" Y="-57257" Z="-3504" delay="1" run="false" />
+		<point X="137066" Y="-55622" Z="-3456" delay="1" run="false" />
+		<point X="135247" Y="-54844" Z="-3416" delay="1" run="false" />
+		<point X="132925" Y="-53031" Z="-3616" delay="1" run="false" />
+		<point X="133092" Y="-51951" Z="-3704" delay="1" run="false" />
+		<point X="133981" Y="-51034" Z="-3568" delay="1" run="false" />
+		<point X="133938" Y="-49750" Z="-3528" delay="1" run="false" />
+		<point X="132424" Y="-47874" Z="-3576" delay="1" run="false" />
+		<point X="130942" Y="-44738" Z="-3456" delay="1" run="false" />
+		<point X="128288" Y="-43621" Z="-3440" delay="1" run="false" />
+		<point X="128333" Y="-37831" Z="-3480" delay="1" run="false" />
+		<point X="124844" Y="-39115" Z="-3896" delay="1" run="false" />
+		<point X="125843" Y="-40404" Z="-3744" delay="60" run="false" />
+		<point X="126793" Y="-42749" Z="-3632" delay="1" run="false" />
+		<point X="126556" Y="-47073" Z="-3624" delay="1" run="false" />
+		<point X="129240" Y="-50152" Z="-3456" delay="1" run="false" />
+		<point X="128984" Y="-53154" Z="-3624" delay="1" run="false" />
+		<point X="125234" Y="-56911" Z="-3616" delay="1" run="false" />
+		<point X="125215" Y="-58506" Z="-3712" delay="1" run="false" />
+		<point X="127480" Y="-59380" Z="-3696" delay="1" run="false" />
+		<point X="128239" Y="-60457" Z="-3672" delay="1" run="false" />
+		<point X="131928" Y="-60659" Z="-3144" delay="1" run="false" />
+		<point X="134602" Y="-62840" Z="-3312" delay="1" run="false" />
+		<point X="136664" Y="-62756" Z="-3232" delay="1" run="false" />
+		<point X="138514" Y="-61641" Z="-3048" delay="1" run="false" />
+		<point X="141235" Y="-61818" Z="-3120" delay="1" run="false" />
+		<point X="144195" Y="-64523" Z="-3392" delay="1" run="false" />
+		<point X="147401" Y="-64697" Z="-3440" delay="1" run="false" />
+		<point X="146608" Y="-68345" Z="-3680" delay="1" run="false" />
+		<point X="147472" Y="-64983" Z="-3438" delay="1" run="false" />
+		<point X="147629" Y="-61654" Z="-3496" delay="60" run="false" />
+		<point X="149743" Y="-61016" Z="-3576" delay="1" run="false" />
+		<point X="153154" Y="-58306" Z="-3480" delay="60" run="false" />
+		<point X="155894" Y="-56814" Z="-3152" delay="1" run="false" />
+		<point X="154400" Y="-54353" Z="-3040" delay="1" run="false" />
+		<point X="153562" Y="-52991" Z="-3152" delay="1" run="false" />
+		<point X="154717" Y="-51116" Z="-3008" delay="1" run="false" />
+		<point X="155877" Y="-53628" Z="-2872" delay="1" run="false" />
+		<point X="159783" Y="-54043" Z="-3168" delay="1" run="false" />
+	</route>
+</routes>

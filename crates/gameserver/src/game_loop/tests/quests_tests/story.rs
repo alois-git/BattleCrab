@@ -659,6 +659,7 @@ fn seed_formal_wear(world: &mut World, player: i32, cond: i32) {
 }
 
 #[test]
+#[ignore = "pure-interlude: CT_0 Q00037 has different pages (30842-0.htm, 31520-0..7.htm; the Classic script returns 30842-01..04, 31520-01...)"]
 fn quest_q00037_make_formal_wear() {
     const FORMAL_WEAR: i32 = 6408;
     const MYSTERIOUS_CLOTH: i32 = 7076;

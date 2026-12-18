@@ -45,7 +45,7 @@ impl QuestScript for DarkElfChange1 {
         "DarkElfChange1"
     }
     fn html_dir(&self) -> &'static str {
-        "village_master/DarkElfChange1"
+        "ai/others/VillageMaster/DarkElfChange1"
     }
     fn start_npcs(&self) -> &[i32] {
         &NPCS

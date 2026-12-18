@@ -831,6 +831,7 @@ async fn character_create_inserts_into_real_schema() {
         npc_data: crate::data::NpcData::empty(),
         cubic_data: crate::data::CubicData::empty(),
         fishing_data: crate::data::FishingData::empty(),
+        interlude_fishing: crate::data::interlude_fishing_data::InterludeFishingData::empty(),
         soul_crystal_data: crate::data::SoulCrystalData::empty(),
         pet_data: Default::default(),
         npc_ai_skills: Default::default(),
@@ -865,6 +866,9 @@ async fn character_create_inserts_into_real_schema() {
         armor_sets: crate::data::armor_set_data::ArmorSetData::empty(),
         enchant: crate::data::EnchantData::empty(),
         enchant_skill_groups: crate::data::EnchantSkillGroups::empty(),
+        enchant_skill_tree: crate::data::enchant_skill_tree_data::EnchantSkillTreeData::empty(),
+        augmentation: crate::data::augmentation_data::AugmentationData::empty(),
+        boats: crate::data::boat_data::BoatData::empty(),
         variations: crate::data::VariationData::empty(),
         options: crate::data::OptionData::empty(),
         admin: crate::data::AdminData::empty(),
@@ -2470,6 +2474,25 @@ fn ships(path: &str) -> bool {
     std::path::Path::new(path).exists()
 }
 
+/// Whether a quest page a script returns is *served*: it ships, or — for a
+/// Classic `.html` name — CT_0 ships its `.htm` twin, which is what
+/// `quests::render::load_quest_html` reads in its place.
+fn serves(path: &str) -> bool {
+    ships(path)
+        || path
+            .strip_suffix(".html")
+            .is_some_and(|s| ships(&format!("{s}.htm")))
+}
+
+/// Whether a CT_0 quest folder ships any `.html` page. CT_0 Interlude ships
+/// quest pages as `.htm` only, so the Classic `.htm`/`.html` window split
+/// the class-quest tests used to pin does not exist in this datapack.
+fn ships_any_html(dir: &str) -> bool {
+    std::fs::read_dir(dir)
+        .unwrap_or_else(|_| panic!("quest folder {dir}"))
+        .any(|e| e.unwrap().path().extension().is_some_and(|x| x == "html"))
+}
+
 /// The html of a quest page. CT_0 sends every page — quest or not — as a plain
 /// `NpcHtmlMessage`, so this is [`decode_npc_html`] under the quest-flavoured
 /// name the call sites use.
@@ -2614,9 +2637,17 @@ fn set_level(world: &mut World, object_id: i32, level: i32) {
 /// applies, with `%objectId%` resolved to `object_id`. Comparing against the
 /// raw file would fail on the comments and whitespace the cache removes, and
 /// asserting "non-empty" would happily accept the *wrong* page.
+///
+/// A Classic `.html` page name resolves to CT_0's `.htm` twin exactly as
+/// `quests::render::load_quest_html` does when serving it.
 fn dist_page(relative: &str, object_id: i32) -> String {
     let path = format!("{}{relative}", crate::data::DIST_GAME);
-    let raw = std::fs::read_to_string(&path).unwrap_or_else(|_| panic!("dist page {path}"));
+    let raw = std::fs::read_to_string(&path)
+        .or_else(|e| match path.strip_suffix(".html") {
+            Some(stem) => std::fs::read_to_string(format!("{stem}.htm")),
+            None => Err(e),
+        })
+        .unwrap_or_else(|_| panic!("dist page {path}"));
     crate::data::htm_cache::strip_htm(&raw).replace("%objectId%", &object_id.to_string())
 }
 

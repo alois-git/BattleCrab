@@ -14,34 +14,33 @@
 						</xs:sequence>
 					</xs:complexType>
 				</xs:element>
-				<xs:element name="item" minOccurs="0" maxOccurs="unbounded">
+				<xs:element name="item" minOccurs="1" maxOccurs="unbounded">
 					<xs:complexType>
 						<xs:sequence minOccurs="1" maxOccurs="1">
 							<xs:element name="ingredient" minOccurs="0" maxOccurs="unbounded">
 								<xs:complexType>
-									<xs:attribute name="id" type="xs:integer" use="required" />
 									<xs:attribute name="count" type="xs:positiveInteger" use="required" />
+									<xs:attribute name="id" type="xs:integer" use="required" />
 									<xs:attribute name="enchantmentLevel" type="xs:integer" />
 									<xs:attribute name="maintainIngredient" type="xs:boolean" />
+									<xs:attribute name="isTaxIngredient" type="xs:boolean" />
 								</xs:complexType>
 							</xs:element>
 							<xs:element name="production" minOccurs="1" maxOccurs="unbounded">
 								<xs:complexType>
+									<xs:attribute name="count" type="xs:positiveInteger" use="required" />
 									<xs:attribute name="id" type="xs:integer" use="required" />
 									<xs:attribute name="enchantmentLevel" type="xs:integer" />
-									<xs:attribute name="count" type="xs:positiveInteger" use="required" />
-									<xs:attribute name="chance" type="xs:double" use="optional" />
 								</xs:complexType>
 							</xs:element>
 						</xs:sequence>
 					</xs:complexType>
 				</xs:element>
 			</xs:sequence>
-			<xs:attribute name="isChanceMultisell" type="xs:boolean" use="optional" />
 			<xs:attribute name="applyTaxes" type="xs:boolean" />
 			<xs:attribute name="maintainEnchantment" type="xs:boolean" />
-			<xs:attribute name="ingredientMultiplier" type="xs:double" />
-			<xs:attribute name="productMultiplier" type="xs:double" />
+			<xs:attribute name="noAugmented" type="xs:boolean" />
+			<xs:attribute name="useRate" type="xs:token" />
 		</xs:complexType>
 	</xs:element>
 </xs:schema>

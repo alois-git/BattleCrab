@@ -16,34 +16,47 @@
  */
 package ai.others.TeleportWithCharm;
 
-import org.l2jmobius.gameserver.model.Location;
-import org.l2jmobius.gameserver.model.actor.Npc;
-import org.l2jmobius.gameserver.model.actor.Player;
-
-import ai.AbstractNpcAI;
+import org.l2jmobius.gameserver.entity.Location;
+import org.l2jmobius.gameserver.entity.actor.Npc;
+import org.l2jmobius.gameserver.entity.actor.Player;
+import org.l2jmobius.gameserver.mechanics.script.Script;
 
 /**
- * Charm teleport AI.<br>
+ * This class implements the {@code TeleportWithCharm} AI script.<br>
+ * It handles the logic for NPCs that perform a teleport action while using a charm.
  * @author Plim
  */
-public class TeleportWithCharm extends AbstractNpcAI
+public class TeleportWithCharm extends Script
 {
 	// NPCs
 	private static final int WHIRPY = 30540;
 	private static final int TAMIL = 30576;
+	
 	// Items
 	private static final int ORC_GATEKEEPER_CHARM = 1658;
 	private static final int DWARF_GATEKEEPER_TOKEN = 1659;
+	
 	// Locations
 	private static final Location ORC_TELEPORT = new Location(-80826, 149775, -3043);
 	private static final Location DWARF_TELEPORT = new Location(-80826, 149775, -3043);
 	
+	/**
+	 * Initializes the {@code TeleportWithCharm} script.<br>
+	 * Registers the required NPCs and talk IDs for this script.
+	 */
 	private TeleportWithCharm()
 	{
 		addStartNpc(WHIRPY, TAMIL);
 		addTalkId(WHIRPY, TAMIL);
 	}
 	
+	/**
+	 * Handles the interaction when a {@code Player} talks to an {@code Npc}.<br>
+	 * It checks for specific quest items and teleports the player if requirements are met.
+	 * @param npc The {@code Npc} that was interacted with.
+	 * @param player The {@code Player} who initiated the conversation.
+	 * @return A {@code String} representing the HTML file to display or a default response.
+	 */
 	@Override
 	public String onTalk(Npc npc, Player player)
 	{
@@ -76,9 +89,15 @@ public class TeleportWithCharm extends AbstractNpcAI
 				break;
 			}
 		}
+		
 		return super.onTalk(npc, player);
 	}
 	
+	/**
+	 * This is the main entry point for the {@code TeleportWithCharm} class.<br>
+	 * It initializes a new instance of the script to start the program.
+	 * @param args Command line arguments passed to the application.
+	 */
 	public static void main(String[] args)
 	{
 		new TeleportWithCharm();

@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="UTF-8"?>
+<?xml version="1.0" encoding="UTF-8"?>
 <list xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../../../xsd/optionsData.xsd">
 	<option id="14500" name="o_w_75_2u_31">
 		<!-- M. Def. + 10.56. -->
@@ -120,7 +120,7 @@
 				<amount>33.24</amount>
 				<mode>DIFF</mode>
 			</effect>
-			<effect name="PAtk">
+			<effect name="PhysicalAttack">
 				<amount>7.612</amount>
 				<mode>DIFF</mode>
 			</effect>
@@ -134,7 +134,7 @@
 				<amount>33.24</amount>
 				<mode>DIFF</mode>
 			</effect>
-			<effect name="MAtk">
+			<effect name="MagicalAttack">
 				<amount>8.888</amount>
 				<mode>DIFF</mode>
 			</effect>
@@ -158,12 +158,12 @@
 		<!-- Max HP + 33.24 -->
 		<!-- MP Recovery + 0.12. -->
 		<effects>
-			<effect name="MaxHp">
-				<amount>33.24</amount>
-				<mode>DIFF</mode>
-			</effect>
 			<effect name="MpRegen">
 				<amount>0.11715</amount>
+				<mode>DIFF</mode>
+			</effect>
+			<effect name="MaxHp">
+				<amount>33.24</amount>
 				<mode>DIFF</mode>
 			</effect>
 		</effects>
@@ -172,12 +172,12 @@
 		<!-- Max HP + 33.24 -->
 		<!-- CP Recovery + 0.18. -->
 		<effects>
-			<effect name="MaxHp">
-				<amount>33.24</amount>
-				<mode>DIFF</mode>
-			</effect>
 			<effect name="CpRegen">
 				<amount>0.18018</amount>
+				<mode>DIFF</mode>
+			</effect>
+			<effect name="MaxHp">
+				<amount>33.24</amount>
 				<mode>DIFF</mode>
 			</effect>
 		</effects>
@@ -186,12 +186,12 @@
 		<!-- Max HP + 33.24 -->
 		<!-- Evasion + 0.96. -->
 		<effects>
-			<effect name="MaxHp">
-				<amount>33.24</amount>
-				<mode>DIFF</mode>
-			</effect>
 			<effect name="PhysicalEvasion">
 				<amount>0.957361</amount>
+				<mode>DIFF</mode>
+			</effect>
+			<effect name="MaxHp">
+				<amount>33.24</amount>
 				<mode>DIFF</mode>
 			</effect>
 		</effects>
@@ -200,12 +200,12 @@
 		<!-- Max HP + 33.24 -->
 		<!-- Accuracy + 0.96. -->
 		<effects>
-			<effect name="MaxHp">
-				<amount>33.24</amount>
-				<mode>DIFF</mode>
-			</effect>
 			<effect name="Accuracy">
 				<amount>0.957361</amount>
+				<mode>DIFF</mode>
+			</effect>
+			<effect name="MaxHp">
+				<amount>33.24</amount>
 				<mode>DIFF</mode>
 			</effect>
 		</effects>
@@ -214,12 +214,12 @@
 		<!-- Max HP + 33.24 -->
 		<!-- Critical + 10.37. -->
 		<effects>
-			<effect name="MaxHp">
-				<amount>33.24</amount>
-				<mode>DIFF</mode>
-			</effect>
 			<effect name="CriticalRate">
 				<amount>10.366304908</amount>
+				<mode>DIFF</mode>
+			</effect>
+			<effect name="MaxHp">
+				<amount>33.24</amount>
 				<mode>DIFF</mode>
 			</effect>
 		</effects>
@@ -228,12 +228,12 @@
 		<!-- Max MP + 39.48. -->
 		<!-- Max CP + 45.99. -->
 		<effects>
-			<effect name="MaxMp">
-				<amount>39.48</amount>
-				<mode>DIFF</mode>
-			</effect>
 			<effect name="MaxCp">
 				<amount>45.9921</amount>
+				<mode>DIFF</mode>
+			</effect>
+			<effect name="MaxMp">
+				<amount>39.48</amount>
 				<mode>DIFF</mode>
 			</effect>
 		</effects>
@@ -246,7 +246,7 @@
 				<amount>39.48</amount>
 				<mode>DIFF</mode>
 			</effect>
-			<effect name="PAtk">
+			<effect name="PhysicalAttack">
 				<amount>7.612</amount>
 				<mode>DIFF</mode>
 			</effect>
@@ -260,7 +260,7 @@
 				<amount>39.48</amount>
 				<mode>DIFF</mode>
 			</effect>
-			<effect name="MAtk">
+			<effect name="MagicalAttack">
 				<amount>8.888</amount>
 				<mode>DIFF</mode>
 			</effect>
@@ -284,12 +284,12 @@
 		<!-- Max MP + 39.48. -->
 		<!-- MP Recovery + 0.12. -->
 		<effects>
-			<effect name="MaxMp">
-				<amount>39.48</amount>
-				<mode>DIFF</mode>
-			</effect>
 			<effect name="MpRegen">
 				<amount>0.11715</amount>
+				<mode>DIFF</mode>
+			</effect>
+			<effect name="MaxMp">
+				<amount>39.48</amount>
 				<mode>DIFF</mode>
 			</effect>
 		</effects>
@@ -298,12 +298,12 @@
 		<!-- Max MP + 39.48. -->
 		<!-- CP Recovery + 0.18. -->
 		<effects>
-			<effect name="MaxMp">
-				<amount>39.48</amount>
-				<mode>DIFF</mode>
-			</effect>
 			<effect name="CpRegen">
 				<amount>0.18018</amount>
+				<mode>DIFF</mode>
+			</effect>
+			<effect name="MaxMp">
+				<amount>39.48</amount>
 				<mode>DIFF</mode>
 			</effect>
 		</effects>
@@ -312,12 +312,12 @@
 		<!-- Max MP + 39.48. -->
 		<!-- Evasion + 0.96. -->
 		<effects>
-			<effect name="MaxMp">
-				<amount>39.48</amount>
-				<mode>DIFF</mode>
-			</effect>
 			<effect name="PhysicalEvasion">
 				<amount>0.957361</amount>
+				<mode>DIFF</mode>
+			</effect>
+			<effect name="MaxMp">
+				<amount>39.48</amount>
 				<mode>DIFF</mode>
 			</effect>
 		</effects>
@@ -326,12 +326,12 @@
 		<!-- Max MP + 39.48. -->
 		<!-- Accuracy + 0.96. -->
 		<effects>
-			<effect name="MaxMp">
-				<amount>39.48</amount>
-				<mode>DIFF</mode>
-			</effect>
 			<effect name="Accuracy">
 				<amount>0.957361</amount>
+				<mode>DIFF</mode>
+			</effect>
+			<effect name="MaxMp">
+				<amount>39.48</amount>
 				<mode>DIFF</mode>
 			</effect>
 		</effects>
@@ -340,12 +340,12 @@
 		<!-- Max MP + 39.48. -->
 		<!-- Critical + 10.37. -->
 		<effects>
-			<effect name="MaxMp">
-				<amount>39.48</amount>
-				<mode>DIFF</mode>
-			</effect>
 			<effect name="CriticalRate">
 				<amount>10.366304908</amount>
+				<mode>DIFF</mode>
+			</effect>
+			<effect name="MaxMp">
+				<amount>39.48</amount>
 				<mode>DIFF</mode>
 			</effect>
 		</effects>
@@ -358,7 +358,7 @@
 				<amount>50.1732</amount>
 				<mode>DIFF</mode>
 			</effect>
-			<effect name="PAtk">
+			<effect name="PhysicalAttack">
 				<amount>7.612</amount>
 				<mode>DIFF</mode>
 			</effect>
@@ -372,7 +372,7 @@
 				<amount>50.1732</amount>
 				<mode>DIFF</mode>
 			</effect>
-			<effect name="MAtk">
+			<effect name="MagicalAttack">
 				<amount>8.888</amount>
 				<mode>DIFF</mode>
 			</effect>
@@ -396,12 +396,12 @@
 		<!-- Max CP + 50.17. -->
 		<!-- MP Recovery + 0.12. -->
 		<effects>
-			<effect name="MaxCp">
-				<amount>50.1732</amount>
-				<mode>DIFF</mode>
-			</effect>
 			<effect name="MpRegen">
 				<amount>0.11715</amount>
+				<mode>DIFF</mode>
+			</effect>
+			<effect name="MaxCp">
+				<amount>50.1732</amount>
 				<mode>DIFF</mode>
 			</effect>
 		</effects>
@@ -410,12 +410,12 @@
 		<!-- Max CP + 50.17. -->
 		<!-- CP Recovery + 0.18. -->
 		<effects>
-			<effect name="MaxCp">
-				<amount>50.1732</amount>
-				<mode>DIFF</mode>
-			</effect>
 			<effect name="CpRegen">
 				<amount>0.18018</amount>
+				<mode>DIFF</mode>
+			</effect>
+			<effect name="MaxCp">
+				<amount>50.1732</amount>
 				<mode>DIFF</mode>
 			</effect>
 		</effects>
@@ -424,12 +424,12 @@
 		<!-- Max CP + 50.17. -->
 		<!-- Evasion + 0.96. -->
 		<effects>
-			<effect name="MaxCp">
-				<amount>50.1732</amount>
-				<mode>DIFF</mode>
-			</effect>
 			<effect name="PhysicalEvasion">
 				<amount>0.957361</amount>
+				<mode>DIFF</mode>
+			</effect>
+			<effect name="MaxCp">
+				<amount>50.1732</amount>
 				<mode>DIFF</mode>
 			</effect>
 		</effects>
@@ -438,12 +438,12 @@
 		<!-- Max CP + 50.17. -->
 		<!-- Accuracy + 0.96. -->
 		<effects>
-			<effect name="MaxCp">
-				<amount>50.1732</amount>
-				<mode>DIFF</mode>
-			</effect>
 			<effect name="Accuracy">
 				<amount>0.957361</amount>
+				<mode>DIFF</mode>
+			</effect>
+			<effect name="MaxCp">
+				<amount>50.1732</amount>
 				<mode>DIFF</mode>
 			</effect>
 		</effects>
@@ -452,12 +452,12 @@
 		<!-- Max CP + 50.17. -->
 		<!-- Critical + 10.37. -->
 		<effects>
-			<effect name="MaxCp">
-				<amount>50.1732</amount>
-				<mode>DIFF</mode>
-			</effect>
 			<effect name="CriticalRate">
 				<amount>10.366304908</amount>
+				<mode>DIFF</mode>
+			</effect>
+			<effect name="MaxCp">
+				<amount>50.1732</amount>
 				<mode>DIFF</mode>
 			</effect>
 		</effects>
@@ -466,11 +466,11 @@
 		<!-- P. Atk. + 8.3. -->
 		<!-- M. Atk. + 8.89. -->
 		<effects>
-			<effect name="PAtk">
+			<effect name="PhysicalAttack">
 				<amount>8.304</amount>
 				<mode>DIFF</mode>
 			</effect>
-			<effect name="MAtk">
+			<effect name="MagicalAttack">
 				<amount>8.888</amount>
 				<mode>DIFF</mode>
 			</effect>
@@ -480,7 +480,7 @@
 		<!-- P. Atk. + 8.3. -->
 		<!-- HP Recovery + 0.18. -->
 		<effects>
-			<effect name="PAtk">
+			<effect name="PhysicalAttack">
 				<amount>8.304</amount>
 				<mode>DIFF</mode>
 			</effect>
@@ -494,12 +494,12 @@
 		<!-- P. Atk. + 8.3. -->
 		<!-- MP Recovery + 0.12. -->
 		<effects>
-			<effect name="PAtk">
-				<amount>8.304</amount>
-				<mode>DIFF</mode>
-			</effect>
 			<effect name="MpRegen">
 				<amount>0.11715</amount>
+				<mode>DIFF</mode>
+			</effect>
+			<effect name="PhysicalAttack">
+				<amount>8.304</amount>
 				<mode>DIFF</mode>
 			</effect>
 		</effects>
@@ -508,12 +508,12 @@
 		<!-- P. Atk. + 8.3. -->
 		<!-- CP Recovery + 0.18. -->
 		<effects>
-			<effect name="PAtk">
-				<amount>8.304</amount>
-				<mode>DIFF</mode>
-			</effect>
 			<effect name="CpRegen">
 				<amount>0.18018</amount>
+				<mode>DIFF</mode>
+			</effect>
+			<effect name="PhysicalAttack">
+				<amount>8.304</amount>
 				<mode>DIFF</mode>
 			</effect>
 		</effects>
@@ -522,12 +522,12 @@
 		<!-- P. Atk. + 8.3. -->
 		<!-- Evasion + 0.96. -->
 		<effects>
-			<effect name="PAtk">
-				<amount>8.304</amount>
-				<mode>DIFF</mode>
-			</effect>
 			<effect name="PhysicalEvasion">
 				<amount>0.957361</amount>
+				<mode>DIFF</mode>
+			</effect>
+			<effect name="PhysicalAttack">
+				<amount>8.304</amount>
 				<mode>DIFF</mode>
 			</effect>
 		</effects>
@@ -536,12 +536,12 @@
 		<!-- P. Atk. + 8.3. -->
 		<!-- Accuracy + 0.96. -->
 		<effects>
-			<effect name="PAtk">
-				<amount>8.304</amount>
-				<mode>DIFF</mode>
-			</effect>
 			<effect name="Accuracy">
 				<amount>0.957361</amount>
+				<mode>DIFF</mode>
+			</effect>
+			<effect name="PhysicalAttack">
+				<amount>8.304</amount>
 				<mode>DIFF</mode>
 			</effect>
 		</effects>
@@ -550,12 +550,12 @@
 		<!-- P. Atk. + 8.3. -->
 		<!-- Critical + 10.37. -->
 		<effects>
-			<effect name="PAtk">
-				<amount>8.304</amount>
-				<mode>DIFF</mode>
-			</effect>
 			<effect name="CriticalRate">
 				<amount>10.366304908</amount>
+				<mode>DIFF</mode>
+			</effect>
+			<effect name="PhysicalAttack">
+				<amount>8.304</amount>
 				<mode>DIFF</mode>
 			</effect>
 		</effects>
@@ -564,7 +564,7 @@
 		<!-- M. Atk. + 9.7. -->
 		<!-- HP Recovery + 0.18. -->
 		<effects>
-			<effect name="MAtk">
+			<effect name="MagicalAttack">
 				<amount>9.696</amount>
 				<mode>DIFF</mode>
 			</effect>
@@ -578,12 +578,12 @@
 		<!-- M. Atk. + 9.7. -->
 		<!-- MP Recovery + 0.12. -->
 		<effects>
-			<effect name="MAtk">
-				<amount>9.696</amount>
-				<mode>DIFF</mode>
-			</effect>
 			<effect name="MpRegen">
 				<amount>0.11715</amount>
+				<mode>DIFF</mode>
+			</effect>
+			<effect name="MagicalAttack">
+				<amount>9.696</amount>
 				<mode>DIFF</mode>
 			</effect>
 		</effects>
@@ -592,12 +592,12 @@
 		<!-- M. Atk. + 9.7. -->
 		<!-- CP Recovery + 0.18. -->
 		<effects>
-			<effect name="MAtk">
-				<amount>9.696</amount>
-				<mode>DIFF</mode>
-			</effect>
 			<effect name="CpRegen">
 				<amount>0.18018</amount>
+				<mode>DIFF</mode>
+			</effect>
+			<effect name="MagicalAttack">
+				<amount>9.696</amount>
 				<mode>DIFF</mode>
 			</effect>
 		</effects>
@@ -606,12 +606,12 @@
 		<!-- M. Atk. + 9.7. -->
 		<!-- Evasion + 0.96. -->
 		<effects>
-			<effect name="MAtk">
-				<amount>9.696</amount>
-				<mode>DIFF</mode>
-			</effect>
 			<effect name="PhysicalEvasion">
 				<amount>0.957361</amount>
+				<mode>DIFF</mode>
+			</effect>
+			<effect name="MagicalAttack">
+				<amount>9.696</amount>
 				<mode>DIFF</mode>
 			</effect>
 		</effects>
@@ -620,12 +620,12 @@
 		<!-- M. Atk. + 9.7. -->
 		<!-- Accuracy + 0.96. -->
 		<effects>
-			<effect name="MAtk">
-				<amount>9.696</amount>
-				<mode>DIFF</mode>
-			</effect>
 			<effect name="Accuracy">
 				<amount>0.957361</amount>
+				<mode>DIFF</mode>
+			</effect>
+			<effect name="MagicalAttack">
+				<amount>9.696</amount>
 				<mode>DIFF</mode>
 			</effect>
 		</effects>
@@ -634,12 +634,12 @@
 		<!-- M. Atk. + 9.7. -->
 		<!-- Critical + 10.37. -->
 		<effects>
-			<effect name="MAtk">
-				<amount>9.696</amount>
-				<mode>DIFF</mode>
-			</effect>
 			<effect name="CriticalRate">
 				<amount>10.366304908</amount>
+				<mode>DIFF</mode>
+			</effect>
+			<effect name="MagicalAttack">
+				<amount>9.696</amount>
 				<mode>DIFF</mode>
 			</effect>
 		</effects>
@@ -648,12 +648,12 @@
 		<!-- HP Recovery + 0.2. -->
 		<!-- MP Recovery + 0.12. -->
 		<effects>
-			<effect name="HpRegen">
-				<amount>0.19656</amount>
-				<mode>DIFF</mode>
-			</effect>
 			<effect name="MpRegen">
 				<amount>0.11715</amount>
+				<mode>DIFF</mode>
+			</effect>
+			<effect name="HpRegen">
+				<amount>0.19656</amount>
 				<mode>DIFF</mode>
 			</effect>
 		</effects>
@@ -662,12 +662,12 @@
 		<!-- HP Recovery + 0.2. -->
 		<!-- CP Recovery + 0.18. -->
 		<effects>
-			<effect name="HpRegen">
-				<amount>0.19656</amount>
-				<mode>DIFF</mode>
-			</effect>
 			<effect name="CpRegen">
 				<amount>0.18018</amount>
+				<mode>DIFF</mode>
+			</effect>
+			<effect name="HpRegen">
+				<amount>0.19656</amount>
 				<mode>DIFF</mode>
 			</effect>
 		</effects>
@@ -676,12 +676,12 @@
 		<!-- HP Recovery + 0.2. -->
 		<!-- Evasion + 0.96. -->
 		<effects>
-			<effect name="HpRegen">
-				<amount>0.19656</amount>
-				<mode>DIFF</mode>
-			</effect>
 			<effect name="PhysicalEvasion">
 				<amount>0.957361</amount>
+				<mode>DIFF</mode>
+			</effect>
+			<effect name="HpRegen">
+				<amount>0.19656</amount>
 				<mode>DIFF</mode>
 			</effect>
 		</effects>
@@ -690,12 +690,12 @@
 		<!-- HP Recovery + 0.2. -->
 		<!-- Accuracy + 0.96. -->
 		<effects>
-			<effect name="HpRegen">
-				<amount>0.19656</amount>
-				<mode>DIFF</mode>
-			</effect>
 			<effect name="Accuracy">
 				<amount>0.957361</amount>
+				<mode>DIFF</mode>
+			</effect>
+			<effect name="HpRegen">
+				<amount>0.19656</amount>
 				<mode>DIFF</mode>
 			</effect>
 		</effects>
@@ -704,12 +704,12 @@
 		<!-- HP Recovery + 0.2. -->
 		<!-- Critical + 10.37. -->
 		<effects>
-			<effect name="HpRegen">
-				<amount>0.19656</amount>
-				<mode>DIFF</mode>
-			</effect>
 			<effect name="CriticalRate">
 				<amount>10.366304908</amount>
+				<mode>DIFF</mode>
+			</effect>
+			<effect name="HpRegen">
+				<amount>0.19656</amount>
 				<mode>DIFF</mode>
 			</effect>
 		</effects>
@@ -855,159 +855,159 @@
 		</effects>
 	</option>
 	<option id="14561" name="o_s_46_2s_1">
-		<!-- Active: Temporarily increases the size of your head. -->
-		<active_skill id="3203" level="1" /> <!-- Item Skill: Mystery Skill -->
+		<!-- Active: Temporarily increases the size of your hea\nd. -->
+		<active_skill id="3203" level="1" /> <!-- unknown skill -->
 	</option>
 	<option id="14562" name="o_s_46_2s_2">
 		<!-- Active: Temporarily increases lung capacity. -->
-		<active_skill id="3143" level="1" /> <!-- Item Skill: Eva's Kiss -->
+		<active_skill id="3143" level="1" /> <!-- unknown skill -->
 	</option>
 	<option id="14563" name="o_s_46_2s_3">
-		<!-- Active: Temporarily increases the height from which you can jump without sustaining damage. -->
-		<active_skill id="3144" level="1" /> <!-- Item Skill: Acrobatics -->
+		<!-- Active: Temporarily increases the height from whic\nh you can jump without sustaining damage. -->
+		<active_skill id="3144" level="1" /> <!-- unknown skill -->
 	</option>
 	<option id="14564" name="o_s_46_2s_4">
-		<!-- Active: Temporarily increases resistance to damage from falling. -->
-		<active_skill id="3145" level="1" /> <!-- Item Skill: Iron Body -->
+		<!-- Active: Temporarily increases resistance to damage\n from falling. -->
+		<active_skill id="3145" level="1" /> <!-- unknown skill -->
 	</option>
 	<option id="14565" name="o_s_46_2s_5">
 		<!-- Active: Ignites a firecracker. -->
-		<active_skill id="3156" level="1" /> <!-- Item Skill: Firecracker -->
+		<active_skill id="3156" level="1" /> <!-- unknown skill -->
 	</option>
 	<option id="14566" name="o_s_46_2s_6">
 		<!-- Active: Temporarily plays music. -->
-		<active_skill id="3206" level="1" /> <!-- Item Skill: Music -->
+		<active_skill id="3206" level="1" /> <!-- unknown skill -->
 	</option>
 	<option id="14567" name="o_s_46_2s_7">
 		<!-- Active: Ignites a large firecracker. -->
-		<active_skill id="3157" level="1" /> <!-- Item Skill: Large Firecracker -->
+		<active_skill id="3157" level="1" /> <!-- unknown skill -->
 	</option>
 	<option id="14568" name="o_s_46_2s_8">
-		<!-- Effect: During a physical attack, has a chance of decreasing the target's aggression for oneself. -->
-		<attack_skill id="3081" level="1" chance="1.0" /> <!-- Item Skill: Charm (Attack Active) -->
+		<!-- Effect: During a physical attack, has a chance of \ndecreasing the target's aggression for oneself. -->
+		<attack_skill id="3081" level="1" chance="1.0" /> <!-- unknown skill -->
 	</option>
 	<option id="14569" name="o_s_46_2s_9">
-		<!-- Effect: During a physical attack, has a chance of triggers the target's aggression. -->
-		<attack_skill id="3080" level="1" chance="1.0" /> <!-- Item Skill: Aggression -->
+		<!-- Effect: During a physical attack, has a chance of \ntriggers the target's aggression. -->
+		<attack_skill id="3080" level="1" chance="1.0" /> <!-- unknown skill -->
 	</option>
 	<option id="14570" name="o_s_46_2s_10">
-		<!-- Effect: During a physical attack, has a chance of decreasing the target's Speed. -->
-		<attack_skill id="3083" level="1" chance="1.0" /> <!-- Item Skill: Slow (Attack Active) -->
+		<!-- Effect: During a physical attack, has a chance of \ndecreasing the target's Speed. -->
+		<attack_skill id="3083" level="1" chance="1.0" /> <!-- unknown skill -->
 	</option>
 	<option id="14571" name="o_s_46_2s_11">
-		<!-- Effect: During a critical attack, has a chance of decreasing the target's aggression toward oneself. -->
-		<critical_skill id="3109" level="1" chance="5.0" /> <!-- Item Skill: Aggression Down -->
+		<!-- Effect: During a critical attack, has a chance of \ndecreasing the target's aggression toward oneself. -->
+		<critical_skill id="3109" level="1" chance="5.0" /> <!-- unknown skill -->
 	</option>
 	<option id="14572" name="o_s_46_2s_12">
-		<!-- Effect: During a critical attack, has a chance of triggers the target's aggression. -->
-		<critical_skill id="3108" level="1" chance="5.0" /> <!-- Item Skill: Aggression Up -->
+		<!-- Effect: During a critical attack, has a chance of \ntriggers the target's aggression. -->
+		<critical_skill id="3108" level="1" chance="5.0" /> <!-- unknown skill -->
 	</option>
 	<option id="14573" name="o_s_46_2s_13">
-		<!-- Effect: During a critical attack, has a chance of decreasing the target's Speed. -->
-		<critical_skill id="3111" level="1" chance="5.0" /> <!-- Item Skill: Slow (Critical) -->
+		<!-- Effect: During a critical attack, has a chance of \ndecreasing the target's Speed. -->
+		<critical_skill id="3111" level="1" chance="5.0" /> <!-- unknown skill -->
 	</option>
 	<option id="14574" name="o_s_46_2s_14">
-		<!-- Effect: During a magic attack, has a chance of decreasing the target's Speed. Effect 3. -->
-		<magic_skill id="3096" level="1" chance="2.0" /> <!-- Item Skill: Slow (Magic Active) -->
+		<!-- Effect: During a magic attack, has a chance of dec\nreasing the target's Speed. Effect 3. -->
+		<magic_skill id="3096" level="1" chance="2.0" /> <!-- unknown skill -->
 	</option>
 	<option id="14575" name="o_s_46_2s_15">
 		<!-- Passive: Increases lung capacity. -->
-		<passive_skill id="3252" level="1" /> <!-- Item Skill: Eva's Kiss -->
+		<passive_skill id="3252" level="1" /> <!-- unknown skill -->
 	</option>
 	<option id="14576" name="o_s_46_2s_16">
-		<!-- Passive: Increases the height from which you can jump without sustaining damage. -->
-		<passive_skill id="3253" level="1" /> <!-- Item Skill: Acrobatics -->
+		<!-- Passive: Increases the height from which you can j\nump without sustaining damage. -->
+		<passive_skill id="3253" level="1" /> <!-- unknown skill -->
 	</option>
 	<option id="14577" name="o_s_46_2s_17">
-		<!-- Passive: Increases resistance to damage from falling. -->
-		<passive_skill id="3254" level="1" /> <!-- Item Skill: Iron Body -->
+		<!-- Passive: Increases resistance to damage from falli\nng. -->
+		<passive_skill id="3254" level="1" /> <!-- unknown skill -->
 	</option>
 	<option id="14578" name="o_s_46_2r_1">
-		<!-- Active: Has a chance of decreasing the target's Atk. Spd. -->
-		<active_skill id="3188" level="1" /> <!-- Item Skill: Winter (Active) -->
+		<!-- Active: Has a chance of decreasing the target's At\nk. Spd. -->
+		<active_skill id="3188" level="1" /> <!-- unknown skill -->
 	</option>
 	<option id="14579" name="o_s_46_2r_2">
 		<!-- Active: Temporarily increases Evasion. -->
-		<active_skill id="3139" level="1" /> <!-- Item Skill: Agility -->
+		<active_skill id="3139" level="1" /> <!-- unknown skill -->
 	</option>
 	<option id="14580" name="o_s_46_2r_3">
-		<!-- Active: Has a chance of inflicting bleed on the target. -->
-		<active_skill id="3196" level="1" /> <!-- Item Skill: Bleed (Active) -->
+		<!-- Active: Has a chance of inflicting bleed on the ta\nrget. -->
+		<active_skill id="3196" level="1" /> <!-- unknown skill -->
 	</option>
 	<option id="14581" name="o_s_46_2r_4">
 		<!-- Active: Recovers CP. -->
-		<active_skill id="3130" level="1" /> <!-- Item Skill: Ritual -->
+		<active_skill id="3130" level="1" /> <!-- unknown skill -->
 	</option>
 	<option id="14582" name="o_s_46_2r_5">
 		<!-- Active: Inflicts damage by throwing a boulder. -->
-		<active_skill id="3169" level="1" /> <!-- Item Skill: Stone -->
+		<active_skill id="3169" level="1" /> <!-- unknown skill -->
 	</option>
 	<option id="14583" name="o_s_46_2r_6">
-		<!-- Active: Has a chance of inflicting fear on the target and causing him to flee. -->
-		<active_skill id="3194" level="1" /> <!-- Item Skill: Fear -->
+		<!-- Active: Has a chance of inflicting fear on the tar\nget and causing him to flee. -->
+		<active_skill id="3194" level="1" /> <!-- unknown skill -->
 	</option>
 	<option id="14584" name="o_s_46_2r_7">
 		<!-- Active: Condenses air to burst flames. -->
-		<active_skill id="3165" level="1" /> <!-- Item Skill: Prominence -->
+		<active_skill id="3165" level="1" /> <!-- unknown skill -->
 	</option>
 	<option id="14585" name="o_s_46_2r_8">
 		<!-- Active: Calms the enemy to lessen aggression. -->
-		<active_skill id="3151" level="1" /> <!-- Item Skill: Peace -->
+		<active_skill id="3151" level="1" /> <!-- unknown skill -->
 	</option>
 	<option id="14586" name="o_s_46_2r_9">
-		<!-- Active: Decreases the target's aggression for oneself. -->
-		<active_skill id="3150" level="1" /> <!-- Item Skill: Charm (Active) -->
+		<!-- Active: Decreases the target's aggression for ones\nelf. -->
+		<active_skill id="3150" level="1" /> <!-- unknown skill -->
 	</option>
 	<option id="14587" name="o_s_46_2r_10">
 		<!-- Active: Triggers the target's aggression. -->
-		<active_skill id="3149" level="1" /> <!-- Item Skill: Aggression -->
+		<active_skill id="3149" level="1" /> <!-- unknown skill -->
 	</option>
 	<option id="14588" name="o_s_46_2r_11">
 		<!-- Active: Temporarily increases Accuracy. -->
-		<active_skill id="3140" level="1" /> <!-- Item Skill: Guidance -->
+		<active_skill id="3140" level="1" /> <!-- unknown skill -->
 	</option>
 	<option id="14589" name="o_s_46_2r_12">
-		<!-- Active: During a magic attack, has a chance of inflicting hold on the target. The target cannot be affected by any additional hold attacks while the effect lasts. -->
-		<active_skill id="3190" level="1" /> <!-- Item Skill: Hold -->
+		<!-- Active: During a magic attack, has a chance of inf\nlicting hold on the target. The target cannot be a\nffected by any additional hold attacks while the e\nffect lasts. -->
+		<active_skill id="3190" level="1" /> <!-- unknown skill -->
 	</option>
 	<option id="14590" name="o_s_46_2r_13">
 		<!-- Active: Inflicts a holy attack. -->
-		<active_skill id="3170" level="1" /> <!-- Item Skill: Solar Flare -->
+		<active_skill id="3170" level="1" /> <!-- unknown skill -->
 	</option>
 	<option id="14591" name="o_s_46_2r_14">
-		<!-- Active: Temporarily increases the power of HP recovery magic. -->
-		<active_skill id="3138" level="1" /> <!-- Item Skill: Heal Empower -->
+		<!-- Active: Temporarily increases the power of HP reco\nvery magic. -->
+		<active_skill id="3138" level="1" /> <!-- unknown skill -->
 	</option>
 	<option id="14592" name="o_s_46_2r_15">
-		<!-- Active: Temporarily increases the effect of HP recovery magic. -->
-		<active_skill id="3126" level="1" /> <!-- Item Skill: Prayer -->
+		<!-- Active: Temporarily increases the effect of HP rec\novery magic. -->
+		<active_skill id="3126" level="1" /> <!-- unknown skill -->
 	</option>
 	<option id="14593" name="o_s_46_2r_16">
 		<!-- Active: Instantly recovers HP. -->
-		<active_skill id="3123" level="1" /> <!-- Item Skill: Heal -->
+		<active_skill id="3123" level="1" /> <!-- unknown skill -->
 	</option>
 	<option id="14594" name="o_s_46_2r_17">
 		<!-- Active: Temporarily increases M. Atk. -->
-		<active_skill id="3133" level="1" /> <!-- Item Skill: Empower -->
+		<active_skill id="3133" level="1" /> <!-- unknown skill -->
 	</option>
 	<option id="14595" name="o_s_46_2r_18">
 		<!-- Active: Temporarily increases Max CP. -->
-		<active_skill id="3131" level="1" /> <!-- Item Skill: Cheer -->
+		<active_skill id="3131" level="1" /> <!-- unknown skill -->
 	</option>
 	<option id="14596" name="o_s_46_2r_19">
-		<!-- Active: Temporarily increases Max HP and recovers the amount of increased HP. -->
-		<active_skill id="3125" level="1" /> <!-- Item Skill: Battle Roar -->
+		<!-- Active: Temporarily increases Max HP and recovers \nthe amount of increased HP. -->
+		<active_skill id="3125" level="1" /> <!-- unknown skill -->
 	</option>
 	<option id="14597" name="o_s_46_2r_20">
 		<!-- Active: Temporarily increases Max HP. -->
-		<active_skill id="3124" level="1" /> <!-- Item Skill: Blessed Body -->
+		<active_skill id="3124" level="1" /> <!-- unknown skill -->
 	</option>
 	<option id="14598" name="o_s_46_2r_21">
 		<!-- Active: Temporarily increases Max MP. -->
-		<active_skill id="3128" level="1" /> <!-- Item Skill: Blessed Soul -->
+		<active_skill id="3128" level="1" /> <!-- unknown skill -->
 	</option>
 	<option id="14599" name="o_s_46_2r_22">
 		<!-- Active: Temporarily increases M. Def. -->
-		<active_skill id="3136" level="1" /> <!-- Item Skill: Magic Barrier -->
+		<active_skill id="3136" level="1" /> <!-- unknown skill -->
 	</option>
 </list>

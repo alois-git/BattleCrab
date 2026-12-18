@@ -1,10 +1,273 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <list xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../../xsd/spawns.xsd">
+	<spawn name="aden24_2320_05">
+		<territories>
+			<territory name="aden24_2320_05" minZ="-2748" maxZ="-2148">
+				<node x="105272" y="79440" />
+				<node x="106072" y="79688" />
+				<node x="105180" y="82120" />
+				<node x="103592" y="82080" />
+				<node x="103664" y="80724" />
+			</territory>
+		</territories>
+		<npc id="20600" count="4" respawnTime="25sec" /> <!-- Karul Bugbear -->
+		<npc id="20601" count="3" respawnTime="25sec" /> <!-- Tamlin Orc -->
+		<npc id="20602" count="2" respawnTime="25sec" /> <!-- Tamlin Orc Archer -->
+	</spawn>
+	<spawn name="aden24_2320_06">
+		<territories>
+			<territory name="aden24_2320_06" minZ="-3284" maxZ="-2184">
+				<node x="103528" y="82200" />
+				<node x="106404" y="81860" />
+				<node x="109000" y="82548" />
+				<node x="109324" y="84768" />
+				<node x="104604" y="85136" />
+			</territory>
+		</territories>
+		<npc id="20600" count="5" respawnTime="25sec" /> <!-- Karul Bugbear -->
+		<npc id="20601" count="3" respawnTime="25sec" /> <!-- Tamlin Orc -->
+		<npc id="20602" count="3" respawnTime="25sec" /> <!-- Tamlin Orc Archer -->
+	</spawn>
+	<spawn name="aden24_2320_07">
+		<territories>
+			<territory name="aden24_2320_07" minZ="-2852" maxZ="-2552">
+				<node x="107936" y="79612" />
+				<node x="108904" y="79876" />
+				<node x="108948" y="82532" />
+				<node x="107584" y="82128" />
+			</territory>
+		</territories>
+		<npc id="20600" count="1" respawnTime="25sec" /> <!-- Karul Bugbear -->
+		<npc id="20601" count="2" respawnTime="25sec" /> <!-- Tamlin Orc -->
+		<npc id="20602" count="1" respawnTime="25sec" /> <!-- Tamlin Orc Archer -->
+	</spawn>
+	<spawn name="aden24_2320_08">
+		<territories>
+			<territory name="aden24_2320_08" minZ="-3204" maxZ="-2604">
+				<node x="105832" y="84928" />
+				<node x="107764" y="85728" />
+				<node x="108428" y="88084" />
+				<node x="105840" y="88480" />
+			</territory>
+		</territories>
+		<npc id="20600" count="5" respawnTime="25sec" /> <!-- Karul Bugbear -->
+		<npc id="20601" count="4" respawnTime="25sec" /> <!-- Tamlin Orc -->
+		<npc id="20602" count="3" respawnTime="25sec" /> <!-- Tamlin Orc Archer -->
+	</spawn>
+	<spawn name="aden24_2320_09">
+		<territories>
+			<territory name="aden24_2320_09" minZ="-3184" maxZ="-1884">
+				<node x="105772" y="88692" />
+				<node x="108368" y="88440" />
+				<node x="109656" y="88836" />
+				<node x="108780" y="92144" />
+				<node x="106332" y="93504" />
+			</territory>
+		</territories>
+		<npc id="20600" count="1" respawnTime="25sec" /> <!-- Karul Bugbear -->
+		<npc id="20601" count="1" respawnTime="25sec" /> <!-- Tamlin Orc -->
+		<npc id="20602" count="1" respawnTime="25sec" /> <!-- Tamlin Orc Archer -->
+	</spawn>
+	<spawn name="aden24_2320_10">
+		<territories>
+			<territory name="aden24_2320_10" minZ="-3236" maxZ="-1936">
+				<node x="111344" y="86352" />
+				<node x="114532" y="86832" />
+				<node x="115520" y="90968" />
+				<node x="112312" y="93284" />
+				<node x="108648" y="92500" />
+			</territory>
+		</territories>
+		<npc id="20603" count="5" respawnTime="25sec" /> <!-- Kronbe Spider -->
+		<npc id="20604" count="4" respawnTime="25sec" /> <!-- Lakin -->
+		<npc id="20605" count="4" respawnTime="25sec" /> <!-- Weird Drake -->
+	</spawn>
+	<spawn name="aden24_2320_11">
+		<territories>
+			<territory name="aden24_2320_11" minZ="-3912" maxZ="-2912">
+				<node x="116544" y="89184" />
+				<node x="117868" y="87400" />
+				<node x="119328" y="87824" />
+				<node x="120768" y="89796" />
+				<node x="119940" y="92480" />
+				<node x="118592" y="92184" />
+			</territory>
+		</territories>
+		<npc id="20603" count="4" respawnTime="25sec" /> <!-- Kronbe Spider -->
+		<npc id="20604" count="3" respawnTime="25sec" /> <!-- Lakin -->
+		<npc id="20605" count="3" respawnTime="25sec" /> <!-- Weird Drake -->
+	</spawn>
+	<spawn name="aden24_2320_12">
+		<territories>
+			<territory name="aden24_2320_12" minZ="-3076" maxZ="-2576">
+				<node x="117728" y="86028" />
+				<node x="122580" y="83444" />
+				<node x="122592" y="85196" />
+				<node x="120772" y="87964" />
+			</territory>
+		</territories>
+		<npc id="20603" count="3" respawnTime="25sec" /> <!-- Kronbe Spider -->
+		<npc id="20604" count="2" respawnTime="25sec" /> <!-- Lakin -->
+		<npc id="20605" count="5" respawnTime="25sec" /> <!-- Weird Drake -->
+	</spawn>
+	<spawn name="aden24_2320_13">
+		<territories>
+			<territory name="aden24_2320_13" minZ="-3292" maxZ="-2992">
+				<node x="120824" y="88228" />
+				<node x="124096" y="88588" />
+				<node x="124376" y="89076" />
+				<node x="123868" y="89680" />
+				<node x="120856" y="89780" />
+			</territory>
+		</territories>
+		<npc id="20604" count="1" respawnTime="25sec" /> <!-- Lakin -->
+		<npc id="20605" count="1" respawnTime="25sec" /> <!-- Weird Drake -->
+	</spawn>
+	<spawn name="aden24_2320_14">
+		<territories>
+			<territory name="aden24_2320_14" minZ="-2868" maxZ="-1868">
+				<node x="121700" y="92768" />
+				<node x="122608" y="95076" />
+				<node x="119576" y="95264" />
+				<node x="117708" y="94316" />
+			</territory>
+		</territories>
+		<npc id="20605" count="1" respawnTime="25sec" /> <!-- Weird Drake -->
+	</spawn>
+	<spawn name="aden24_2320_15">
+		<territories>
+			<territory name="aden24_2320_15" minZ="-2476" maxZ="-1876">
+				<node x="122900" y="91080" />
+				<node x="125344" y="90892" />
+				<node x="127092" y="92020" />
+				<node x="126276" y="94100" />
+				<node x="122700" y="94952" />
+				<node x="122152" y="93816" />
+			</territory>
+		</territories>
+		<npc id="20603" count="3" respawnTime="25sec" /> <!-- Kronbe Spider -->
+		<npc id="20604" count="4" respawnTime="25sec" /> <!-- Lakin -->
+		<npc id="20605" count="2" respawnTime="25sec" /> <!-- Weird Drake -->
+	</spawn>
+	<spawn name="aden24_2320_16">
+		<territories>
+			<territory name="aden24_2320_16" minZ="-2532" maxZ="-1532">
+				<node x="126120" y="88012" />
+				<node x="128504" y="90112" />
+				<node x="128888" y="91616" />
+				<node x="127140" y="91824" />
+				<node x="125568" y="90820" />
+			</territory>
+		</territories>
+		<npc id="20604" count="1" respawnTime="25sec" /> <!-- Lakin -->
+		<npc id="20605" count="3" respawnTime="25sec" /> <!-- Weird Drake -->
+	</spawn>
+	<spawn name="aden24_2320_17">
+		<territories>
+			<territory name="aden24_2320_17" minZ="-2912" maxZ="-1012">
+				<node x="123932" y="82624" />
+				<node x="129196" y="81564" />
+				<node x="128632" y="86248" />
+				<node x="125536" y="88072" />
+				<node x="123836" y="87164" />
+			</territory>
+		</territories>
+		<npc id="20600" count="4" respawnTime="25sec" /> <!-- Karul Bugbear -->
+		<npc id="20601" count="6" respawnTime="25sec" /> <!-- Tamlin Orc -->
+		<npc id="20602" count="2" respawnTime="25sec" /> <!-- Tamlin Orc Archer -->
+	</spawn>
+	<spawn name="aden24_2320_18">
+		<territories>
+			<territory name="aden24_2320_18" minZ="-2948" maxZ="-1348">
+				<node x="125552" y="78748" />
+				<node x="127676" y="79460" />
+				<node x="127160" y="82024" />
+				<node x="123924" y="82524" />
+			</territory>
+		</territories>
+		<npc id="20600" count="5" respawnTime="25sec" /> <!-- Karul Bugbear -->
+		<npc id="20601" count="2" respawnTime="25sec" /> <!-- Tamlin Orc -->
+		<npc id="20602" count="3" respawnTime="25sec" /> <!-- Tamlin Orc Archer -->
+	</spawn>
+	<spawn name="aden24_2320_19">
+		<territories>
+			<territory name="aden24_2320_19" minZ="-2468" maxZ="-1668">
+				<node x="126320" y="76732" />
+				<node x="128544" y="76924" />
+				<node x="126272" y="78936" />
+				<node x="125376" y="78656" />
+			</territory>
+		</territories>
+		<npc id="20601" count="3" respawnTime="25sec" /> <!-- Tamlin Orc -->
+		<npc id="20602" count="2" respawnTime="25sec" /> <!-- Tamlin Orc Archer -->
+	</spawn>
+	<spawn name="aden24_2320_23">
+		<territories>
+			<territory name="aden24_2320_23" minZ="-2896" maxZ="-2296">
+				<node x="123348" y="74692" />
+				<node x="124632" y="74844" />
+				<node x="124728" y="76272" />
+				<node x="123936" y="76668" />
+			</territory>
+		</territories>
+		<npc id="20600" count="1" respawnTime="25sec" /> <!-- Karul Bugbear -->
+		<npc id="20602" count="1" respawnTime="25sec" /> <!-- Tamlin Orc Archer -->
+	</spawn>
+	<spawn name="aden24_2320_24">
+		<territories>
+			<territory name="aden24_2320_24" minZ="-2804" maxZ="-2004">
+				<node x="122720" y="79396" />
+				<node x="123688" y="79348" />
+				<node x="123644" y="80176" />
+				<node x="122236" y="81412" />
+			</territory>
+		</territories>
+		<npc id="20600" count="1" respawnTime="25sec" /> <!-- Karul Bugbear -->
+		<npc id="20601" count="1" respawnTime="25sec" /> <!-- Tamlin Orc -->
+		<npc id="20602" count="1" respawnTime="25sec" /> <!-- Tamlin Orc Archer -->
+	</spawn>
 	<spawn name="23_20">
-		<group>
-			<npc id="32478" x="115656" y="76620" z="-2664" heading="58498" respawnTime="60sec" /> <!-- Dimensional Merchant -->
-			<npc id="30593" x="-89080" y="135512" z="-2880" heading="32767" respawnTime="60sec" /> <!-- Duda-Mara Totem Spirit -->
-			<npc id="30593" x="120152" y="75032" z="-2377" heading="31000" respawnTime="60sec" /> <!-- Duda-Mara Totem Spirit -->
-		</group>
+		<npc id="20600" x="105521" y="79430" z="-2246" heading="57567" respawnTime="25sec" /> <!-- Karul Bugbear -->
+		<npc id="20600" x="110612" y="89187" z="-2590" heading="56897" respawnTime="25sec" /> <!-- Karul Bugbear -->
+		<npc id="20600" x="122662" y="79584" z="-2193" heading="45796" respawnTime="25sec" /> <!-- Karul Bugbear -->
+		<npc id="20600" x="124079" y="76696" z="-2433" heading="16654" respawnTime="25sec" /> <!-- Karul Bugbear -->
+		<npc id="20600" x="124336" y="81564" z="-2912" heading="0" respawnTime="25sec" /> <!-- Karul Bugbear -->
+		<npc id="20600" x="124437" y="82454" z="-2912" heading="0" respawnTime="25sec" /> <!-- Karul Bugbear -->
+		<npc id="20600" x="126545" y="73495" z="-2809" heading="47600" respawnTime="25sec" /> <!-- Karul Bugbear -->
+		<npc id="20600" x="127376" y="81821" z="-1752" heading="51234" respawnTime="25sec" /> <!-- Karul Bugbear -->
+		<npc id="20600" x="127483" y="73878" z="-2494" heading="8499" respawnTime="25sec" /> <!-- Karul Bugbear -->
+		<npc id="20600" x="128927" y="76262" z="-1701" heading="56854" respawnTime="25sec" /> <!-- Karul Bugbear -->
+		<npc id="20601" x="109883" y="91447" z="-2490" heading="17754" respawnTime="25sec" /> <!-- Tamlin Orc -->
+		<npc id="20601" x="123857" y="82039" z="-2883" heading="47836" respawnTime="25sec" /> <!-- Tamlin Orc -->
+		<npc id="20601" x="126637" y="74840" z="-2540" heading="16353" respawnTime="25sec" /> <!-- Tamlin Orc -->
+		<npc id="20602" x="128605" y="81645" z="-1571" heading="64286" respawnTime="25sec" /> <!-- Tamlin Orc Archer -->
+		<npc id="20603" x="108006" y="89951" z="-2520" heading="35983" respawnTime="25sec" /> <!-- Kronbe Spider -->
+		<npc id="20603" x="108275" y="90758" z="-2555" heading="20766" respawnTime="25sec" /> <!-- Kronbe Spider -->
+		<npc id="20603" x="118686" y="86675" z="-2876" heading="0" respawnTime="25sec" /> <!-- Kronbe Spider -->
+		<npc id="20603" x="121018" y="87735" z="-2939" heading="63410" respawnTime="25sec" /> <!-- Kronbe Spider -->
+		<npc id="20603" x="123012" y="90892" z="-2476" heading="0" respawnTime="25sec" /> <!-- Kronbe Spider -->
+		<npc id="20603" x="126548" y="88012" z="-2532" heading="0" respawnTime="25sec" /> <!-- Kronbe Spider -->
+		<npc id="20603" x="126850" y="88190" z="-2532" heading="0" respawnTime="25sec" /> <!-- Kronbe Spider -->
+		<npc id="20604" x="109156" y="90028" z="-2615" heading="34862" respawnTime="25sec" /> <!-- Lakin -->
+		<npc id="20604" x="110240" y="87242" z="-3236" heading="0" respawnTime="25sec" /> <!-- Lakin -->
+		<npc id="20604" x="110341" y="87064" z="-3236" heading="0" respawnTime="25sec" /> <!-- Lakin -->
+		<npc id="20604" x="110620" y="87788" z="-2904" heading="33786" respawnTime="25sec" /> <!-- Lakin -->
+		<npc id="20604" x="119494" y="92991" z="-2829" heading="1180" respawnTime="25sec" /> <!-- Lakin -->
+		<npc id="20604" x="121041" y="91687" z="-3586" heading="31035" respawnTime="25sec" /> <!-- Lakin -->
+		<npc id="20604" x="121785" y="83721" z="-2697" heading="52841" respawnTime="25sec" /> <!-- Lakin -->
+		<npc id="20604" x="122357" y="81109" z="-2583" heading="54966" respawnTime="25sec" /> <!-- Lakin -->
+		<npc id="20604" x="123716" y="90714" z="-2476" heading="0" respawnTime="25sec" /> <!-- Lakin -->
+		<npc id="20604" x="126749" y="88012" z="-2532" heading="0" respawnTime="25sec" /> <!-- Lakin -->
+		<npc id="20605" x="106977" y="92672" z="-2128" heading="21759" respawnTime="25sec" /> <!-- Weird Drake -->
+		<npc id="20605" x="108232" y="89242" z="-2497" heading="19252" respawnTime="25sec" /> <!-- Weird Drake -->
+		<npc id="20605" x="109939" y="92974" z="-2240" heading="12996" respawnTime="25sec" /> <!-- Weird Drake -->
+		<npc id="20605" x="117148" y="92281" z="-2730" heading="37453" respawnTime="25sec" /> <!-- Weird Drake -->
+		<npc id="20605" x="122811" y="91248" z="-2476" heading="0" respawnTime="25sec" /> <!-- Weird Drake -->
+		<npc id="20631" x="130550" y="66013" z="-3723" heading="32673" respawnTime="23sec" /> <!-- Taik Orc Archer -->
+		<npc id="27185" x="113356" y="93848" z="-2072" heading="28672" respawnTime="60sec" /> <!-- Fairy Tree of Wind -->
+		<npc id="27186" x="117733" y="94108" z="-2068" heading="57344" respawnTime="60sec" /> <!-- Fairy Tree of Star -->
+		<npc id="27187" x="127714" y="90495" z="-2095" heading="0" respawnTime="60sec" /> <!-- Fairy Tree of Twilight -->
+		<npc id="27188" x="106671" y="93905" z="-2070" heading="49152" respawnTime="60sec" /> <!-- Fairy Tree of Abyss -->
+		<npc id="31659" x="124304" y="82128" z="-2795" heading="5000" respawnTime="60sec" /> <!-- Tablet of Vision -->
 	</spawn>
 </list>

@@ -200,7 +200,9 @@ impl QuestScript for ToIVortex {
         "ToIVortex"
     }
     fn html_dir(&self) -> &'static str {
-        "ai/others/ToIVortex"
+        // CT_0 Interlude: `ai/areas/TowerOfInsolence/ToIVortex/` (Classic
+        // kept it under `ai/others/`).
+        "ai/areas/TowerOfInsolence/ToIVortex"
     }
     fn start_npcs(&self) -> &[i32] {
         TOI_NPCS

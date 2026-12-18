@@ -379,9 +379,10 @@ fn real_dist_flags_raid_bosses_as_db_save() {
         .flat_map(|g| g.npcs.iter())
         .filter(|d| d.db_save)
         .count();
-    // 225 `dbSave="true"` lines on this dist, all in RaidbossSpawns.xml.
+    // CT_0's RaidbossSpawns.xml has 215 `dbSave="true"` lines, 26 of them
+    // inside comments: 189 live ones, and none in any other spawn file.
     assert_eq!(
-        db_save_count, 225,
-        "expected the dist's 225 dbSave raid-boss spawns"
+        db_save_count, 189,
+        "expected the dist's 189 dbSave raid-boss spawns"
     );
 }

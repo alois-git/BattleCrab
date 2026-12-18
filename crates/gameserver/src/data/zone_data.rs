@@ -305,6 +305,8 @@ impl ZoneData {
         for (file, kind) in [
             ("peace.xml", ZoneKind::Peace),
             ("water.xml", ZoneKind::Water),
+            // CT_0 splits 16 more `WaterZone`s into `custom_water.xml`.
+            ("custom_water.xml", ZoneKind::Water),
             ("fishing.xml", ZoneKind::Fishing),
             ("no_restart.xml", ZoneKind::NoRestart),
             // `no_landing.xml` is uniformly `NoLandingZone` — where a wyvern
@@ -314,6 +316,8 @@ impl ZoneData {
             // is correct. `underground_coliseum.xml` mixes zone types and needs
             // per-zone `type=` parsing before it can be loaded — deferred.
             ("pvp.xml", ZoneKind::Pvp),
+            // CT_0's event arenas — Java `ZoneManager` loads every file.
+            ("ctf_event_zone.xml", ZoneKind::Pvp),
             // `castle_siege.xml` is uniformly `SiegeZone`; each zone's `castleId`
             // stat ties it to its castle's siege.
             ("castle_siege.xml", ZoneKind::Siege),
@@ -321,16 +325,15 @@ impl ZoneData {
             // why the parser now reads each zone's own `type=` and skips the
             // kinds that aren't ported — the mapping below is only a fallback.
             ("effect.xml", ZoneKind::Effect),
-            ("cleft.xml", ZoneKind::Effect),
             ("devil_isle.xml", ZoneKind::Effect),
-            ("plains_of_the_lizardmen.xml", ZoneKind::Effect),
             ("zone.xml", ZoneKind::Effect),
-            ("underground_coliseum.xml", ZoneKind::Effect),
             // `ScriptZone` files. These carry no behaviour of their own — the
             // zones exist to be addressed by id from a script — but they must
             // be *loaded* or `by_id` finds nothing, which is how zone 12012
             // (Queen Ant's lair) was missing on the first run of this slice.
             ("custom_script.xml", ZoneKind::Script),
+            // CT_0's grand-boss lairs (`BossZone`, see `kind_from_type`).
+            ("custom_boss.xml", ZoneKind::Script),
             ("dummy.xml", ZoneKind::Script),
             ("damage.xml", ZoneKind::Damage),
             ("castle_trap.xml", ZoneKind::Damage),
@@ -372,7 +375,13 @@ impl ZoneData {
             ("elven_mother_tree.xml", ZoneKind::MotherTree),
             ("custom_no_store.xml", ZoneKind::NoStore),
             ("no_summon_friend.xml", ZoneKind::NoSummonFriend),
-            ("landing.xml", ZoneKind::Landing),
+            // CT_0 ships no `landing.xml`; the `LandingZone` kind stays for
+            // the test/synthetic hook. Not loaded either, because their kind
+            // is not ported (see `docs/PURE_INTERLUDE.md`): `custom_town.xml`
+            // (`TownZone`), `no_pvp.xml` (`NoPvPZone`), `olympiad_stadium.xml`,
+            // `clanhall_teleport.xml` (`ResidenceHallTeleportZone`), and the
+            // clan-hall siege files `clan_hall_hq.xml`/`clan_hall_siege.xml`,
+            // which belong to the absent clan-hall siege system.
         ] {
             let before = zones.len();
             parse_file(
@@ -643,6 +652,13 @@ fn kind_from_type(ty: &str) -> Option<ZoneKind> {
         // up **by id** from a script (`ZoneManager.getZoneById`). The grand-boss
         // scripts use it for `isInsideZone` and `movePlayersTo`; 133 ship here.
         "ScriptZone" => ZoneKind::Script,
+        // CT_0 files its grand-boss lairs (Queen Ant 12012, Valakas 12010,
+        // Zaken 12016, …) as `BossZone` in `custom_boss.xml` where Classic had
+        // `ScriptZone`s. The boss scripts only address them by id and ask
+        // `isInsideZone`, which is what a `Script` zone is here; the
+        // `BossZone` entry-permission/oust behaviour is not ported (recorded
+        // in `docs/PURE_INTERLUDE.md`).
+        "BossZone" => ZoneKind::Script,
         "ClanHallZone" => ZoneKind::ClanHall,
         "DerbyTrackZone" => ZoneKind::DerbyTrack,
         "JailZone" => ZoneKind::Jail,
@@ -899,47 +915,21 @@ mod tests {
     #[test]
     fn loads_real_dist_files() {
         let data = ZoneData::load_from(crate::data::DIST_GAME);
-        // 134 peace + 423 water + 47 no_restart + 12 pvp + 9 siege + 218 effect
-        // + 35 damage + 20 swamp.
-        //
-        // Was 605 before per-zone `type=` parsing landed. Effect zones account
-        // for 218 of the increase; the other 20 are Peace/NoRestart/Pvp zones
-        // that live in the *mixed* files (devil_isle, zone, underground_
-        // coliseum) which the filename→kind loader couldn't read at all — so
-        // they were silently missing from the world.
-        // 898 → 1030: the two `ScriptZone` files (custom_script 109, dummy 24)
-        // now load. They carry no behaviour — a script addresses them by id —
-        // but they must be present for `by_id` to find anything. The count is
-        // 1031 rather than 1032 because those files are filtered to script
-        // zones: `custom_script.xml`'s stray `SiegeZone` (GainakSiege) is
-        // deliberately left out (see the loader).
-        // 1031 → 1044: `fishing.xml`'s 13 `FishingZone`s (G32).
-        // 1044 → 1092: `clan_hall.xml`'s 48 `ClanHallZone`s (G24).
-        // 1092 → 1100: `zone.xml`'s 8 `DerbyTrackZone`s (G26.5).
-        // 1100 → 1103: `gm_room.xml`'s 3 `JailZone`s (G31).
-        // 1103 → 1112: `castle_teleport.xml`'s 9 `ResidenceTeleportZone`s —
-        // one owner-restart territory per castle, where the mass gatekeeper's
-        // `MASS_TELEPORT` ousts from (G22 `ai/others`).
-        // 1112 → 1234: `tax.xml`'s 122 `TaxZone`s — the trade territories whose
-        // purchases pay into `domainId`'s castle treasury.
-        // 1234 → 1253: `castle_hq.xml`'s 19 `HqZone`s — the patches of each
-        // battlefield where an attacker may plant its headquarters.
-        // 1253 → 1262: `castle_hall.xml`'s 9 `CastleZone`s — `ZoneId.CASTLE`,
-        // the exception to `moveToLocation`'s water branch.
-        // 1262 → 1269: `no_drop_item.xml`'s 7 `ConditionZone`s — where
-        // `RequestDropItem` refuses (`ZoneId.NO_ITEM_DROP`).
-        // 1269 → 1278: `no_landing.xml`'s 9 `NoLandingZone`s — the airspace a
-        // wyvern rider may not dismount over (G33).
-        // 1278 → 1398 with row 10's four kinds: `devil_isle.xml`'s healing pool
-        // (+1, the file was already loaded for its `EffectZone`s) and
-        // `elven_mother_tree.xml`'s 5 mother trees, `custom_no_store.xml`'s 18,
-        // `no_summon_friend.xml`'s 27 and `landing.xml`'s 69.
-        assert_eq!(data.zones.len(), 1398);
+        // CT_0 Interlude's data/zones, per file and `type=` (counted off the
+        // XML with comments stripped), restricted to the loaded files and the
+        // ported kinds: 102 peace + 440 water (424 + custom_water 16) + 43
+        // fishing + 39 no_restart + 7 no_landing + 8 arena (pvp 6 + ctf 2) +
+        // 9 siege + 153 effect (effect 136, devil_isle 3, zone 14) + 36 damage
+        // + 20 swamp + 40 script (custom_script 5, custom_boss 10 `BossZone`,
+        // dummy 24, zone 1) + 43 clan hall + 8 derby + 3 jail + 9 residence
+        // teleport + 121 tax + 19 hq + 9 castle + 7 condition + 6 mother tree
+        // + 28 no_store + 28 no_summon_friend = 1178.
+        assert_eq!(data.zones.len(), 1178);
         let count = |k: ZoneKind| data.zones.iter().filter(|z| z.kind == k).count();
         assert_eq!(count(ZoneKind::MotherTree), 6);
-        assert_eq!(count(ZoneKind::NoStore), 18);
-        assert_eq!(count(ZoneKind::NoSummonFriend), 27);
-        assert_eq!(count(ZoneKind::Landing), 69);
+        assert_eq!(count(ZoneKind::NoStore), 28);
+        assert_eq!(count(ZoneKind::NoSummonFriend), 28);
+        assert_eq!(count(ZoneKind::Landing), 0, "CT_0 ships no landing.xml");
         assert_eq!(count(ZoneKind::Condition), 7, "no_drop_item.xml");
         // Every zone in that file declares the flag, and nothing else does.
         assert!(
@@ -961,7 +951,7 @@ mod tests {
         // Gludio's courtyard is inside its `CastleZone`; open sea is not.
         assert!(data.in_castle_zone(-18000, 110000, -1800));
         assert!(!data.in_castle_zone(-280000, 180000, -4000));
-        assert_eq!(count(ZoneKind::Tax), 122, "tax.xml");
+        assert_eq!(count(ZoneKind::Tax), 121, "tax.xml");
         // Every tax zone names a castle (1..=9) through `domainId`.
         assert!(
             data.zones
@@ -985,23 +975,30 @@ mod tests {
         // zone; the jail-out location is not.
         assert!(data.in_jail_zone(-114356, -249645, -2984));
         assert!(!data.in_jail_zone(17836, 170178, -3507));
-        assert_eq!(count(ZoneKind::NoLanding), 9, "no_landing.xml");
+        assert_eq!(count(ZoneKind::NoLanding), 7, "no_landing.xml");
         // Inside the Valakas lair's no-landing airspace (its quad spans
         // x 196478..229126, y -130845..-96162, z >= -3753), and outside it.
         // A wyvern rider is refused a dismount at the first, allowed at the
         // second (`servitor`'s Ride action).
         assert!(data.in_no_landing_zone(210000, -115000, 0));
         assert!(!data.in_no_landing_zone(-14000, 123000, -3100));
-        assert_eq!(count(ZoneKind::ClanHall), 48, "clan_hall.xml");
-        assert_eq!(count(ZoneKind::Script), 133, "the two ScriptZone files");
-        assert_eq!(count(ZoneKind::Peace), 134);
-        assert_eq!(count(ZoneKind::Water), 423);
-        assert_eq!(count(ZoneKind::Fishing), 13, "fishing.xml");
-        assert_eq!(count(ZoneKind::NoRestart), 47);
-        assert_eq!(count(ZoneKind::Pvp), 12);
+        // The 6 `SiegableHallZone`s of clan_hall.xml are a kind not ported.
+        assert_eq!(count(ZoneKind::ClanHall), 43, "clan_hall.xml");
+        assert_eq!(count(ZoneKind::Script), 40, "script + boss zones");
+        // Queen Ant's lair is CT_0 `BossZone` 12012, addressable by id.
+        assert!(
+            data.zones
+                .iter()
+                .any(|z| z.id == 12012 && z.kind == ZoneKind::Script)
+        );
+        assert_eq!(count(ZoneKind::Peace), 102);
+        assert_eq!(count(ZoneKind::Water), 440);
+        assert_eq!(count(ZoneKind::Fishing), 43, "fishing.xml");
+        assert_eq!(count(ZoneKind::NoRestart), 39);
+        assert_eq!(count(ZoneKind::Pvp), 8);
         assert_eq!(count(ZoneKind::Siege), 9);
-        assert_eq!(count(ZoneKind::Effect), 218);
-        assert_eq!(count(ZoneKind::Damage), 35);
+        assert_eq!(count(ZoneKind::Effect), 153);
+        assert_eq!(count(ZoneKind::Damage), 36);
         assert_eq!(count(ZoneKind::Swamp), 20);
 
         // Talking Island town center sits in talking_island_town_peace_zone1
@@ -1082,10 +1079,12 @@ mod effect_zone_tests {
             "EFFECT ZONES={} with_skills={with_skills} npc_targeted={npc_only}",
             effects.len()
         );
-        assert_eq!(effects.len(), 218, "expected the dist's 218 EffectZones");
+        // CT_0: effect.xml 136 + devil_isle.xml 3 + zone.xml 14.
+        assert_eq!(effects.len(), 153, "expected CT_0's 153 EffectZones");
+        // CT_0: 26 `<stat name="targetClass" val="Npc"/>` effect zones.
         assert_eq!(
-            npc_only, 27,
-            "expected 27 targetClass=Npc zones (which cast on nobody)"
+            npc_only, 26,
+            "expected 26 targetClass=Npc zones (which cast on nobody)"
         );
 
         // Blazing Swamp: fire damage-over-time, 50% chance.

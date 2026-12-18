@@ -217,6 +217,7 @@ mod tests {
     use super::*;
 
     #[test]
+    #[ignore = "pure-interlude: Classic data/Fishing.xml does not exist in CT_0; CT_0 fishing tables load via interlude_fishing_data"]
     fn loads_the_real_dist_file() {
         let root = crate::data::DIST_GAME;
         let data = FishingData::load_from(root);

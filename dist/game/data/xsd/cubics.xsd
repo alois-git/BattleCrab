@@ -19,6 +19,12 @@
 					<xs:attribute type="xs:short" name="value" use="required" />
 				</xs:complexType>
 			</xs:element>
+			<xs:element name="healthPercent" minOccurs="0">
+				<xs:complexType>
+					<xs:attribute type="xs:byte" name="min" use="required" />
+					<xs:attribute type="xs:byte" name="max" use="required" />
+				</xs:complexType>
+			</xs:element>
 		</xs:sequence>
 	</xs:complexType>
 
@@ -69,8 +75,6 @@
 												<xs:attribute type="xs:short" name="id" use="required" />
 												<xs:attribute type="xs:byte" name="level" use="required" />
 												<xs:attribute type="xs:positiveInteger" name="triggerRate" />
-												<xs:attribute type="xs:positiveInteger" name="successRate" />
-												<xs:attribute type="xs:boolean" name="canUseOnStaticObjects" />
 												<xs:attribute name="target" use="optional">
 													<xs:simpleType>
 														<xs:restriction base="xs:token">
@@ -81,7 +85,7 @@
 													</xs:simpleType>
 												</xs:attribute>
 												<xs:attribute type="xs:boolean" name="targetDebuff" use="optional" />
-												<xs:attribute type="xs:positiveInteger" name="range" use="optional" />
+												<xs:attribute type="xs:boolean" name="priority" use="optional" />
 											</xs:complexType>
 										</xs:element>
 									</xs:sequence>
@@ -96,12 +100,22 @@
 						<xs:attribute type="xs:nonNegativeInteger" name="maxCount" use="required" />
 						<xs:attribute type="xs:byte" name="useUp" use="required" />
 						<xs:attribute type="xs:double" name="power" use="required" />
+						<xs:attribute name="selectionMode" use="optional">
+							<xs:simpleType>
+								<xs:restriction base="xs:token">
+									<xs:enumeration value="ORDERED" />
+									<xs:enumeration value="RANDOM" />
+									<xs:enumeration value="WEIGHTED" />
+								</xs:restriction>
+							</xs:simpleType>
+						</xs:attribute>
 						<xs:attribute name="targetType" use="required">
 							<xs:simpleType>
 								<xs:restriction base="xs:token">
 									<xs:enumeration value="BY_SKILL" />
 									<xs:enumeration value="TARGET" />
 									<xs:enumeration value="HEAL" />
+									<xs:enumeration value="MASTER" />
 								</xs:restriction>
 							</xs:simpleType>
 						</xs:attribute>

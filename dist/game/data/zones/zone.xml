@@ -22,12 +22,12 @@
 	<zone name="dion_monster_race4" type="DerbyTrackZone" shape="NPoly" minZ="-3612" maxZ="-3412"> <!-- [20_23] -->
 		<node X="12196" Y="182662" />
 		<node X="12447" Y="182663" />
-		<node X="12447" Y="182766" />
-		<node X="12197" Y="182766" />
+		<node X="12447" Y="182774" />
+		<node X="12197" Y="182774" />
 	</zone>
 	<zone name="dion_monster_race5" type="DerbyTrackZone" shape="NPoly" minZ="-3624" maxZ="-3424"> <!-- [20_23] -->
 		<node X="11706" Y="182774" />
-		<node X="13194" Y="182769" />
+		<node X="13194" Y="182774" />
 		<node X="13194" Y="183006" />
 		<node X="11701" Y="183017" />
 	</zone>
@@ -37,17 +37,17 @@
 		<node X="13194" Y="184265" />
 		<node X="11701" Y="184260" />
 	</zone>
-	<zone name="dion_monster_race7" type="DerbyTrackZone" shape="NPoly" minZ="-3620" maxZ="-3420"> <!-- [20_23] -->
-		<node X="11697" Y="183013" />
-		<node X="11945" Y="183019" />
-		<node X="11940" Y="184015" />
-		<node X="11697" Y="184015" />
+	<zone name="dion_monster_race7" type="DerbyTrackZone" shape="NPoly" minZ="-3660" maxZ="-3460"> <!-- [20_23] -->
+		<node X="11699" Y="182993" />
+		<node X="11949" Y="182990" />
+		<node X="11944" Y="184036" />
+		<node X="11697" Y="184032" />
 	</zone>
-	<zone name="dion_monster_race8" type="DerbyTrackZone" shape="NPoly" minZ="-3624" maxZ="-3424"> <!-- [20_23] -->
-		<node X="12945" Y="183013" />
-		<node X="13193" Y="183008" />
-		<node X="13193" Y="184009" />
-		<node X="12945" Y="184009" />
+	<zone name="dion_monster_race8" type="DerbyTrackZone" shape="NPoly" minZ="-3636" maxZ="-3436"> <!-- [20_23] -->
+		<node X="12945" Y="182992" />
+		<node X="13193" Y="182987" />
+		<node X="13193" Y="184019" />
+		<node X="12945" Y="184029" />
 	</zone>
 
 	<zone name="Seed of Annihilation 1" id="60006" type="EffectZone" shape="NPoly" minZ="-10700" maxZ="-10100">
@@ -152,5 +152,11 @@
 		<stat name="reuse" val="9000" />
 		<stat name="targetClass" val="Creature" />
 		<node X="71543" Y="-128820" />
+	</zone>
+	<zone name="Tiat Movie Broadcast" id="25253" type="ScriptZone" shape="NPoly" minZ="-12000" maxZ="-11000">
+		<node X="-251280" Y="211765" />
+		<node X="-250599" Y="211765" />
+		<node X="-250599" Y="211571" />
+		<node X="-251280" Y="211571" />
 	</zone>
 </list>

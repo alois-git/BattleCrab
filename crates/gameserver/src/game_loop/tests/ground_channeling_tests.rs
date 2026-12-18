@@ -75,9 +75,11 @@ fn volcano_parses_as_a_channeling_ground_cast() {
     let volcano = sd.get(1419, 1).expect("Volcano lvl 1");
     assert_eq!(volcano.operate_type, OperateType::Channeling);
     assert_eq!(volcano.target_type, TargetType::Ground);
-    assert_eq!(volcano.affect_scope, AffectScope::PointBlank);
+    // CT_0 Volcano (`stats/skills/01400-01499.xml`): `RANGE` around the ground
+    // point and `channelingStart` 2 s (Classic: `POINT_BLANK`, 1 s).
+    assert_eq!(volcano.affect_scope, AffectScope::Range);
     assert_eq!(volcano.channeling_tick_ms, 2000);
-    assert_eq!(volcano.channeling_start_ms, 1000);
+    assert_eq!(volcano.channeling_start_ms, 2000);
     assert_eq!(volcano.mp_per_channeling, 80);
     assert_eq!(volcano.item_consume_id, 8876);
     assert_eq!(volcano.item_consume_count, 1);

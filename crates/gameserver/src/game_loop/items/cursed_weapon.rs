@@ -342,6 +342,9 @@ fn drop_from_wielder(world: &mut World, idx: usize, victim_oid: i32, killer_oid:
     // landed: taking only the book entry leaves the wielder with the cursed CP
     // bar) and revert the transform.
     crate::game_loop::skills::remove_player_skill(world, victim_oid, skill_id);
+    for void in VOID_SKILLS {
+        crate::game_loop::skills::remove_player_skill(world, victim_oid, void);
+    }
     crate::game_loop::admin::transforms::remove_transform(world, victim_oid);
     crate::game_loop::admin::refresh_skill_list(world, victim_oid);
     if let Some(cid) = crate::game_loop::helpers::client_for_player(world, victim_oid) {
@@ -469,11 +472,16 @@ pub(crate) fn do_transform(world: &mut World, target: i32, item_id: i32) {
     crate::game_loop::admin::transforms::apply_transform(world, target, transform_id);
 }
 
+/// Void Burst / Void Flow (CT_0 `CommonSkill.VOID_BURST` / `VOID_FLOW`, level
+/// 1): CT_0 Interlude's `CursedWeapon.giveSkill` adds both as ordinary skills
+/// next to the weapon's own, and `removeSkill` takes all three away. (Classic
+/// granted them through the 301/302 transform templates, which CT_0 has no
+/// equivalent of.)
+pub(crate) const VOID_SKILLS: [i32; 2] = [3630, 3631];
+
 /// `CursedWeapon.giveSkill` — the weapon's own skill at Java's
-/// `1 + kills/stageKills` (clamped to the skill's max level), then a refreshed
-/// skill list. Java additionally adds Void Burst / Void Flow as *transform*
-/// skills; on this dist the 301/302 transform templates already list both
-/// (3630/3631), so [`do_transform`] grants them.
+/// `1 + kills/stageKills` (clamped to the skill's max level), plus
+/// [`VOID_SKILLS`], then a refreshed skill list.
 ///
 /// Written against `nb_kills` rather than `CursedWeapon::level()` on purpose:
 /// `level()` returns 0 until `is_activated` is set, and `activate` grants the
@@ -490,6 +498,13 @@ pub(crate) fn give_skill(world: &mut World, idx: usize, target: i32) {
         && let Some(book) = world.objects.get_component_mut::<SkillBook>(&target)
     {
         book.0.insert(skill_id, level);
+    }
+    for void in VOID_SKILLS {
+        if world.data.skill_data.get(void, 1).is_some()
+            && let Some(book) = world.objects.get_component_mut::<SkillBook>(&target)
+        {
+            book.0.insert(void, 1);
+        }
     }
     // Java's `addSkill` runs the skill's effects through the `EffectList` as it
     // is learned. Both cursed skills are passives whose pumps are most of what

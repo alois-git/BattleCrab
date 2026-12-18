@@ -1,0 +1,190 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<list xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../../xsd/spawns.xsd">
+	<spawn name="gludio01_qm1920_01">
+		<territories>
+			<territory name="gludio01_qm1920_01" minZ="-3596" maxZ="-3096">
+				<node x="-9276" y="72188" />
+				<node x="-8520" y="72308" />
+				<node x="-8312" y="72740" />
+				<node x="-9140" y="72780" />
+			</territory>
+		</territories>
+		<npc id="27031" count="2" respawnTime="180sec" /> <!-- Ol Mahum Sentry -->
+	</spawn>
+	<spawn name="oren13_1920_01">
+		<territories>
+			<territory name="oren13_1920_01" minZ="-3820" maxZ="-3520">
+				<node x="-3932" y="82476" />
+				<node x="-188" y="82880" />
+				<node x="-168" y="86340" />
+				<node x="-5228" y="86076" />
+			</territory>
+		</territories>
+		<npc id="20049" count="3" respawnTime="20sec" /> <!-- Lycanthrope -->
+		<npc id="20369" count="3" respawnTime="20sec" /> <!-- Moonstone Beast -->
+		<npc id="20393" count="3" respawnTime="20sec" /> <!-- Red Scavenger Spider -->
+	</spawn>
+	<spawn name="oren13_1920_01s">
+		<territories>
+			<territory name="oren13_1920_01s" minZ="-3756" maxZ="-3556">
+				<node x="-3244" y="84004" />
+				<node x="-1676" y="84380" />
+				<node x="-1676" y="86036" />
+				<node x="-3484" y="85428" />
+			</territory>
+		</territories>
+		<npc id="20049" count="1" respawnTime="20sec" /> <!-- Lycanthrope -->
+		<npc id="20393" count="1" respawnTime="20sec" /> <!-- Red Scavenger Spider -->
+	</spawn>
+	<spawn name="oren13_1920_02">
+		<territories>
+			<territory name="oren13_1920_02" minZ="-3752" maxZ="-3352">
+				<node x="-2132" y="77796" />
+				<node x="-272" y="79536" />
+				<node x="-180" y="82816" />
+				<node x="-3884" y="82456" />
+				<node x="-5664" y="81000" />
+				<node x="-5860" y="77764" />
+			</territory>
+		</territories>
+		<npc id="20049" count="3" respawnTime="20sec" /> <!-- Lycanthrope -->
+		<npc id="20369" count="3" respawnTime="20sec" /> <!-- Moonstone Beast -->
+		<npc id="20393" count="4" respawnTime="20sec" /> <!-- Red Scavenger Spider -->
+	</spawn>
+	<spawn name="oren13_1920_02s">
+		<territories>
+			<territory name="oren13_1920_02s" minZ="-3648" maxZ="-3348">
+				<node x="-4440" y="78488" />
+				<node x="-2956" y="78448" />
+				<node x="-2268" y="80356" />
+				<node x="-4376" y="80480" />
+			</territory>
+		</territories>
+		<npc id="20049" count="1" respawnTime="20sec" /> <!-- Lycanthrope -->
+		<npc id="20369" count="1" respawnTime="20sec" /> <!-- Moonstone Beast -->
+		<npc id="20393" count="1" respawnTime="20sec" /> <!-- Red Scavenger Spider -->
+	</spawn>
+	<spawn name="oren13_1920_03">
+		<territories>
+			<territory name="oren13_1920_03" minZ="-3672" maxZ="-3372">
+				<node x="-10216" y="76172" />
+				<node x="-5860" y="77764" />
+				<node x="-5708" y="80972" />
+				<node x="-8964" y="81736" />
+			</territory>
+		</territories>
+		<npc id="20043" count="3" respawnTime="20sec" /> <!-- Arachnid Tracker -->
+		<npc id="20049" count="3" respawnTime="20sec" /> <!-- Lycanthrope -->
+		<npc id="20369" count="3" respawnTime="20sec" /> <!-- Moonstone Beast -->
+	</spawn>
+	<spawn name="oren13_1920_03s">
+		<territories>
+			<territory name="oren13_1920_03s" minZ="-3524" maxZ="-3324">
+				<node x="-8540" y="78020" />
+				<node x="-6644" y="77944" />
+				<node x="-6520" y="79412" />
+				<node x="-7828" y="79704" />
+			</territory>
+		</territories>
+		<npc id="20043" count="1" respawnTime="20sec" /> <!-- Arachnid Tracker -->
+		<npc id="20049" count="1" respawnTime="20sec" /> <!-- Lycanthrope -->
+		<npc id="20369" count="1" respawnTime="20sec" /> <!-- Moonstone Beast -->
+	</spawn>
+	<spawn name="oren13_1920_04">
+		<territories>
+			<territory name="oren13_1920_04" minZ="-3756" maxZ="-3356">
+				<node x="-5712" y="80968" />
+				<node x="-3940" y="82424" />
+				<node x="-5236" y="86032" />
+				<node x="-9280" y="86152" />
+				<node x="-8956" y="81748" />
+			</territory>
+		</territories>
+		<npc id="20039" count="3" respawnTime="20sec" /> <!-- Scavenger Wererat -->
+		<npc id="20043" count="3" respawnTime="20sec" /> <!-- Arachnid Tracker -->
+		<npc id="20369" count="3" respawnTime="20sec" /> <!-- Moonstone Beast -->
+	</spawn>
+	<spawn name="oren13_1920_04s">
+		<territories>
+			<territory name="oren13_1920_04s" minZ="-3668" maxZ="-3468">
+				<node x="-7104" y="82560" />
+				<node x="-5500" y="82988" />
+				<node x="-5500" y="84556" />
+				<node x="-7348" y="84228" />
+			</territory>
+		</territories>
+		<npc id="20039" count="2" respawnTime="20sec" /> <!-- Scavenger Wererat -->
+		<npc id="20043" count="2" respawnTime="20sec" /> <!-- Arachnid Tracker -->
+		<npc id="20369" count="2" respawnTime="20sec" /> <!-- Moonstone Beast -->
+	</spawn>
+	<spawn name="oren13_1920_05">
+		<territories>
+			<territory name="oren13_1920_05" minZ="-3808" maxZ="-3408">
+				<node x="-19080" y="78044" />
+				<node x="-9864" y="81600" />
+				<node x="-10500" y="84652" />
+				<node x="-16232" y="85492" />
+				<node x="-20764" y="82224" />
+			</territory>
+		</territories>
+		<npc id="20043" count="5" respawnTime="20sec" /> <!-- Arachnid Tracker -->
+		<npc id="20369" count="6" respawnTime="20sec" /> <!-- Moonstone Beast -->
+		<npc id="20410" count="5" respawnTime="20sec" /> <!-- Scavenger Spider -->
+	</spawn>
+	<spawn name="oren13_1920_051s">
+		<territories>
+			<territory name="oren13_1920_051s" minZ="-3732" maxZ="-3432">
+				<node x="-14968" y="81524" />
+				<node x="-13348" y="82624" />
+				<node x="-14144" y="84616" />
+				<node x="-15684" y="83700" />
+			</territory>
+		</territories>
+		<npc id="20049" count="2" respawnTime="20sec" /> <!-- Lycanthrope -->
+		<npc id="20369" count="1" respawnTime="20sec" /> <!-- Moonstone Beast -->
+		<npc id="20410" count="1" respawnTime="20sec" /> <!-- Scavenger Spider -->
+	</spawn>
+	<spawn name="oren13_1920_052s">
+		<territories>
+			<territory name="oren13_1920_052s" minZ="-3724" maxZ="-3524">
+				<node x="-19324" y="80580" />
+				<node x="-17528" y="80964" />
+				<node x="-17864" y="82780" />
+				<node x="-19720" y="82940" />
+			</territory>
+		</territories>
+		<npc id="20039" count="3" respawnTime="20sec" /> <!-- Scavenger Wererat -->
+		<npc id="20043" count="3" respawnTime="20sec" /> <!-- Arachnid Tracker -->
+		<npc id="20410" count="3" respawnTime="20sec" /> <!-- Scavenger Spider -->
+	</spawn>
+	<spawn name="oren13_1920_06">
+		<territories>
+			<territory name="oren13_1920_06" minZ="-3700" maxZ="-3400">
+				<node x="-14516" y="73296" />
+				<node x="-11248" y="76408" />
+				<node x="-9876" y="81556" />
+				<node x="-19056" y="78000" />
+				<node x="-17364" y="75004" />
+			</territory>
+		</territories>
+		<npc id="20043" count="4" respawnTime="20sec" /> <!-- Arachnid Tracker -->
+		<npc id="20049" count="6" respawnTime="20sec" /> <!-- Lycanthrope -->
+		<npc id="20369" count="6" respawnTime="20sec" /> <!-- Moonstone Beast -->
+	</spawn>
+	<spawn name="oren13_1920_06s">
+		<territories>
+			<territory name="oren13_1920_06s" minZ="-3572" maxZ="-3272">
+				<node x="-16540" y="76232" />
+				<node x="-13900" y="75392" />
+				<node x="-12824" y="78128" />
+				<node x="-14788" y="78228" />
+			</territory>
+		</territories>
+		<npc id="20039" count="3" respawnTime="20sec" /> <!-- Scavenger Wererat -->
+		<npc id="20049" count="2" respawnTime="20sec" /> <!-- Lycanthrope -->
+		<npc id="20369" count="2" respawnTime="20sec" /> <!-- Moonstone Beast -->
+	</spawn>
+	<spawn name="19_20">
+		<npc id="30426" x="-9076" y="72969" z="-3448" heading="57344" respawnTime="60sec" /> <!-- Prias -->
+	</spawn>
+</list>

@@ -1,9 +1,10 @@
-//! Port of `data/xml/KarmaData` — `data/stats/chars/pcKarmaIncrease.xml`, the
-//! per-level divisor in `Formulas.calculateKarmaLost`.
+//! Port of CT_0's `data/xml/KarmaLossData` (Classic's `KarmaData`) —
+//! `data/stats/players/karmaLoss.xml` (`<modifier level= val=>`), the per-level
+//! divisor in `Formulas.calculateKarmaLost` (`getModifier(player.getLevel())`).
 //!
 //! One number per level, and it is what makes karma decay *slower* the higher a
-//! PK is: the level-1 divisor is 1.14 and the level-79 one is 190, so the same
-//! experience buys a level-79 character roughly a 170th of the redemption it
+//! PK is: the level-1 divisor is 0.77 and the level-80 one is 33, so the same
+//! experience buys a level-80 character roughly a 40th of the redemption it
 //! buys a beginner. Without this table the port had no karma decay at all — a
 //! PK could never work their reputation off by hunting, only by dying.
 
@@ -12,7 +13,7 @@ use quick_xml::events::Event;
 use std::collections::HashMap;
 use tracing::info;
 
-pub const KARMA_FILE: &str = "data/stats/chars/pcKarmaIncrease.xml";
+pub const KARMA_FILE: &str = "data/stats/players/karmaLoss.xml";
 
 #[derive(Clone, Default, serde::Serialize, serde::Deserialize)]
 pub struct KarmaData {
@@ -33,10 +34,10 @@ impl KarmaData {
         let mut by_level = HashMap::new();
         for event in xml::events(&content) {
             match event {
-                Event::Start(e) | Event::Empty(e) if e.name().as_ref() == "increase" => {
+                Event::Start(e) | Event::Empty(e) if e.name().as_ref() == "modifier" => {
                     let attr = |key: &str| xml::attr_str(&e, key);
                     let (Some(level), Some(val)) = (
-                        attr("lvl").and_then(|v| v.parse::<i32>().ok()),
+                        attr("level").and_then(|v| v.parse::<i32>().ok()),
                         attr("val").and_then(|v| v.parse::<f64>().ok()),
                     ) else {
                         continue;
@@ -50,22 +51,14 @@ impl KarmaData {
         Self { by_level }
     }
 
-    /// Java `KarmaData.getMultiplier(level)`.
+    /// Java `KarmaLossData.getModifier(level)`.
     ///
-    /// **Two deliberate departures, both at the top of the table.** Java stops
-    /// parsing at `lvl >= MaximumPlayerLevel` (80 here), so its map holds levels
-    /// 1–79 and `getMultiplier` — which unboxes a `Double` straight out of the
-    /// map — would throw for anything past that. It never does, because Java's
-    /// `ExperienceData` clamps the attainable cap to `MaximumPlayerLevel` and
-    /// stops a character one level short of it, at 79.
-    ///
-    /// This port does neither: it keeps every row the file ships (1–99), and its
-    /// own attainable cap is higher than Java's because `ExperienceData` reads
-    /// `maxLevel` raw and nothing reads `MaximumPlayerLevel` at all (recorded
-    /// in `docs/SCOPE.md`, "The level cap"). Answering from the row
-    /// the file actually declares is the only reading that keeps decay working
-    /// across that whole range; falling back to the highest row below covers a
-    /// level past the file's end.
+    /// CT_0 keeps a `double[PLAYER_MAXIMUM_LEVEL]` (81 here) pre-filled with
+    /// `1.0`, skips rows at `level >= PLAYER_MAXIMUM_LEVEL`, and answers a level
+    /// at or past the cap with the array's last slot (80). The shipped file
+    /// declares every level 1–80, so answering from the declared row — and,
+    /// past the file's end, from the highest row below — gives Java's value at
+    /// every level a character can hold.
     pub fn multiplier(&self, level: i32) -> Option<f64> {
         self.by_level.get(&level).copied().or_else(|| {
             self.by_level
@@ -101,18 +94,19 @@ mod tests {
         let d = dist::karma();
         assert_eq!(
             d.multiplier(1),
-            Some(1.13511094305),
-            "the level-1 divisor, verbatim from the file"
+            Some(0.772184315),
+            "the level-1 divisor, verbatim from CT_0's karmaLoss.xml"
         );
-        assert_eq!(d.multiplier(99), Some(284.804739660698), "and the last row");
+        assert_eq!(d.multiplier(80), Some(32.98828968), "and the last row");
 
         let (low, high) = (d.multiplier(20).unwrap(), d.multiplier(70).unwrap());
         assert!(
-            high > low * 10.0,
-            "the divisor grows by more than 10x over 50 levels ({low} → {high})"
+            high > low * 5.0,
+            "the divisor grows by more than 5x over 50 levels ({low} → {high})"
         );
 
         // Past the file's end, the top row stands in rather than vanishing.
-        assert_eq!(d.multiplier(150), d.multiplier(99));
+        // (Java: `getModifier(level >= 81)` → `_levelModifiers[80]`.)
+        assert_eq!(d.multiplier(150), d.multiplier(80));
     }
 }

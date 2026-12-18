@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <list xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../../xsd/spawns.xsd">
-	<spawn>
+	<spawn name="oren22_2219_p14">
 		<territories>
 			<territory name="oren22_2219_p14" minZ="-3812" maxZ="-2812">
 				<node x="77664" y="62308" />
@@ -11,7 +11,7 @@
 		</territories>
 		<npc id="20947" count="13" respawnTime="33sec" respawnRandom="15sec" /> <!-- Connabi -->
 	</spawn>
-	<spawn>
+	<spawn name="oren22_2219_p15">
 		<territories>
 			<territory name="oren22_2219_p15" minZ="-3784" maxZ="-3084">
 				<node x="83384" y="58832" />
@@ -23,7 +23,7 @@
 		</territories>
 		<npc id="20947" count="11" respawnTime="33sec" respawnRandom="15sec" /> <!-- Connabi -->
 	</spawn>
-	<spawn>
+	<spawn name="oren22_2219_15s">
 		<territories>
 			<territory name="oren22_2219_15s" minZ="-3792" maxZ="-3392">
 				<node x="84652" y="59960" />
@@ -34,7 +34,7 @@
 		</territories>
 		<npc id="20947" count="8" respawnTime="33sec" respawnRandom="15sec" /> <!-- Connabi -->
 	</spawn>
-	<spawn>
+	<spawn name="oren22_2219_p16">
 		<territories>
 			<territory name="oren22_2219_p16" minZ="-3760" maxZ="-3160">
 				<node x="89180" y="60160" />
@@ -46,7 +46,7 @@
 		<npc id="20947" count="8" respawnTime="33sec" respawnRandom="15sec" /> <!-- Connabi -->
 		<npc id="20953" count="5" respawnTime="33sec" respawnRandom="15sec" /> <!-- Pobby -->
 	</spawn>
-	<spawn>
+	<spawn name="oren22_2219_p17">
 		<territories>
 			<territory name="oren22_2219_p17" minZ="-3800" maxZ="-3400">
 				<node x="85536" y="52948" />
@@ -59,7 +59,7 @@
 		<npc id="20947" count="5" respawnTime="33sec" respawnRandom="15sec" /> <!-- Connabi -->
 		<npc id="20953" count="6" respawnTime="33sec" respawnRandom="15sec" /> <!-- Pobby -->
 	</spawn>
-	<spawn>
+	<spawn name="oren22_2219_p17s">
 		<territories>
 			<territory name="oren22_2219_p17s" minZ="-3792" maxZ="-3592">
 				<node x="86632" y="54428" />
@@ -71,7 +71,7 @@
 		<npc id="20947" count="3" respawnTime="33sec" respawnRandom="15sec" /> <!-- Connabi -->
 		<npc id="20953" count="5" respawnTime="33sec" respawnRandom="15sec" /> <!-- Pobby -->
 	</spawn>
-	<spawn>
+	<spawn name="oren22_2219_p18">
 		<territories>
 			<territory name="oren22_2219_p18" minZ="-3864" maxZ="-3364">
 				<node x="90600" y="51188" />
@@ -84,7 +84,7 @@
 		<npc id="20950" count="2" respawnTime="33sec" respawnRandom="15sec" /> <!-- Innersen -->
 		<npc id="20953" count="6" respawnTime="33sec" respawnRandom="15sec" /> <!-- Pobby -->
 	</spawn>
-	<spawn>
+	<spawn name="oren22_2219_p18s">
 		<territories>
 			<territory name="oren22_2219_p18s" minZ="-3816" maxZ="-3416">
 				<node x="91360" y="51936" />
@@ -96,7 +96,7 @@
 		<npc id="20950" count="2" respawnTime="33sec" respawnRandom="15sec" /> <!-- Innersen -->
 		<npc id="20953" count="3" respawnTime="33sec" respawnRandom="15sec" /> <!-- Pobby -->
 	</spawn>
-	<spawn>
+	<spawn name="oren22_2219_p19">
 		<territories>
 			<territory name="oren22_2219_p19" minZ="-3820" maxZ="-3620">
 				<node x="93176" y="46784" />
@@ -109,7 +109,7 @@
 		<npc id="20950" count="5" respawnTime="33sec" respawnRandom="15sec" /> <!-- Innersen -->
 		<npc id="20953" count="3" respawnTime="33sec" respawnRandom="15sec" /> <!-- Pobby -->
 	</spawn>
-	<spawn>
+	<spawn name="oren22_2219_p20">
 		<territories>
 			<territory name="oren22_2219_p20" minZ="-3828" maxZ="-3228">
 				<node x="93684" y="44148" />
@@ -121,7 +121,7 @@
 		<npc id="20950" count="2" respawnTime="33sec" respawnRandom="15sec" /> <!-- Innersen -->
 		<npc id="20953" count="1" respawnTime="33sec" respawnRandom="15sec" /> <!-- Pobby -->
 	</spawn>
-	<spawn>
+	<spawn name="oren22_2219_p21">
 		<territories>
 			<territory name="oren22_2219_p21" minZ="-3768" maxZ="-3368">
 				<node x="90500" y="43528" />
@@ -134,7 +134,7 @@
 		<npc id="20950" count="3" respawnTime="33sec" respawnRandom="15sec" /> <!-- Innersen -->
 		<npc id="20953" count="5" respawnTime="33sec" respawnRandom="15sec" /> <!-- Pobby -->
 	</spawn>
-	<spawn>
+	<spawn name="oren22_2219_p22">
 		<territories>
 			<territory name="oren22_2219_p22" minZ="-3664" maxZ="-3264">
 				<node x="92676" y="40392" />
@@ -147,7 +147,7 @@
 		<npc id="20950" count="2" respawnTime="33sec" respawnRandom="15sec" /> <!-- Innersen -->
 		<npc id="20953" count="5" respawnTime="33sec" respawnRandom="15sec" /> <!-- Pobby -->
 	</spawn>
-	<spawn>
+	<spawn name="oren22_2220_p01">
 		<territories>
 			<territory name="oren22_2220_p01" minZ="-3804" maxZ="-3204">
 				<node x="90464" y="65660" />
@@ -159,7 +159,7 @@
 		</territories>
 		<npc id="20947" count="8" respawnTime="33sec" respawnRandom="15sec" /> <!-- Connabi -->
 	</spawn>
-	<spawn>
+	<spawn name="oren22_2220_p02">
 		<territories>
 			<territory name="oren22_2220_p02" minZ="-3800" maxZ="-3500">
 				<node x="86480" y="65588" />
@@ -170,7 +170,7 @@
 		</territories>
 		<npc id="20947" count="6" respawnTime="33sec" respawnRandom="15sec" /> <!-- Connabi -->
 	</spawn>
-	<spawn>
+	<spawn name="oren22_2220_p03">
 		<territories>
 			<territory name="oren22_2220_p03" minZ="-3736" maxZ="-2936">
 				<node x="82432" y="65660" />
@@ -182,7 +182,7 @@
 		</territories>
 		<npc id="20947" count="8" respawnTime="33sec" respawnRandom="15sec" /> <!-- Connabi -->
 	</spawn>
-	<spawn>
+	<spawn name="oren22_2220_p04">
 		<territories>
 			<territory name="oren22_2220_p04" minZ="-3756" maxZ="-2656">
 				<node x="75980" y="65620" />

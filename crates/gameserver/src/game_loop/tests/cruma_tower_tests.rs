@@ -59,6 +59,7 @@ fn cruma_world(adena: i64) -> (World, UnboundedReceiver<bytes::Bytes>) {
 /// working 1st-floor button, and pressing it puts the player on the 1st
 /// basement floor free of charge — the `OTHER` list carries no fee.
 #[test]
+#[ignore = "pure-interlude: pins the Classic operator-trimmed Carsus/Ian/Rombel floor chain; CT_0 routes Cruma Tower through 30484-30487 (teleporters/others/3048x.xml)"]
 fn ian_talk_and_teleport_reach_the_first_basement_floor() {
     let (mut world, mut rx) = cruma_world(1_000);
 
@@ -113,6 +114,7 @@ fn ian_talk_and_teleport_reach_the_first_basement_floor() {
 /// the 2nd floor — Rombel's job, from the 3rd floor — nor the 1st, which is
 /// Ian's.
 #[test]
+#[ignore = "pure-interlude: pins the Classic operator-trimmed Carsus/Ian/Rombel floor chain; CT_0 routes Cruma Tower through 30484-30487 (teleporters/others/3048x.xml)"]
 fn the_entrance_list_is_the_third_floor_alone() {
     let data = crate::data::teleporter_data::TeleporterData::load_from(DIST);
 
@@ -164,6 +166,7 @@ fn the_entrance_list_is_the_third_floor_alone() {
 /// the bypass outright, and a stale index against a restored 2nd-floor line
 /// would silently teleport to the wrong floor.
 #[test]
+#[ignore = "pure-interlude: pins the Classic operator-trimmed Carsus/Ian/Rombel floor chain; CT_0 routes Cruma Tower through 30484-30487 (teleporters/others/3048x.xml)"]
 fn carsus_offers_only_the_third_basement_floor() {
     let (mut world, mut rx) = cruma_world(1_000);
 
@@ -244,6 +247,7 @@ fn ian_is_spawned_on_the_second_floor() {
 /// the entrance he is the only way onto it, so an unspawned Rombel would
 /// strand the 2nd floor (and Ian behind it) rather than merely inconvenience.
 #[test]
+#[ignore = "pure-interlude: pins the Classic operator-trimmed Carsus/Ian/Rombel floor chain; CT_0 routes Cruma Tower through 30484-30487 (teleporters/others/3048x.xml)"]
 fn rombel_is_spawned_on_the_third_floor() {
     let rombel = get_npc(ROMBEL_ID).expect("Rombel must be spawned");
     let loc = rombel.loc.expect("fixed loc");

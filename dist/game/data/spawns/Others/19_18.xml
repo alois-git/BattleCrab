@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<list xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../../xsd/spawns.xsd">
+	<spawn name="oren11_1918_01">
+		<territories>
+			<territory name="oren11_1918_01" minZ="-3779" maxZ="-3079">
+				<node x="-18281" y="32484" />
+				<node x="-15057" y="30476" />
+				<node x="-14175" y="31753" />
+				<node x="-14593" y="32486" />
+			</territory>
+		</territories>
+		<npc id="20015" count="3" respawnTime="16sec" /> <!-- Marsh Zombie -->
+		<npc id="20433" count="6" respawnTime="16sec" /> <!-- Festering Bat -->
+	</spawn>
+</list>

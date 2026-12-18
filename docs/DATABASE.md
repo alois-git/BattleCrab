@@ -125,6 +125,45 @@ instead, and applies the handful of overrides that the DDL cannot express:
 * `accounts` keys off SQLite's implicit `rowid`, because its `login` is nullable
   (a NULL login marks a dashboard master account).
 
+## CT_0 Interlude static data
+
+`m20261218_000001_ct0_interlude_schema` adds the tables and columns L2J Mobius
+CT_0 Interlude's installer (`dist/db_installer/sql/game/*.sql`) declares that
+the Classic baseline lacks: Seven Signs (`seven_signs`, `seven_signs_status`,
+`seven_signs_festival`), `dimensional_rift`, contestable clan halls
+(`siegable_clanhall`, `clanhall_siege_guards`, `clanhall_siege_attackers`,
+`siegable_hall_flagwar_attackers[_members]`, `rainbowsprings_attacker_list`),
+clan-hall `auction` / `clanhall_functions`, `random_spawn[_loc]`,
+`herb_droplist_groups`, `grandboss_list`, `character_raid_points`,
+`character_recommends`, `fishing_championship`, `item_augmentations`,
+`bbs_mail`; plus `castle.taxPercent` and the `clanhall` columns
+`name`/`lease`/`desc`/`location`/`Grade`/`paid`. All are `IF NOT EXISTS` /
+guarded, so a database built by the Classic baseline migrates cleanly.
+
+`m20261218_000002_ct0_interlude_seed` inserts CT_0's static rows, transcribed
+into `crates/migration/src/ct0_seed_data.rs` by
+`crates/migration/scripts/gen_ct0_seed.py <CT_0 dist/db_installer/sql/game>
+<out.rs>` (then `rustfmt --edition 2024`; regenerate, do not edit). Seeds never
+overwrite what a server wrote: keyed tables use `ON CONFLICT DO NOTHING`,
+`clanhall` updates only its static columns, keyless tables (`announcements`,
+`clanhall_siege_guards`) are seeded only when empty, and the castle garrison
+only when no `isHired = 0` row exists. Rows seeded: castle 9, clanhall 38,
+castle_siege_guards 3689, grandboss_data 9, announcements 2, forums 4,
+mdt_bets 8, siegable_clanhall 6, seven_signs_status 1, seven_signs_festival 10,
+dimensional_rift 56, clanhall_siege_guards 729, random_spawn 124,
+random_spawn_loc 151, herb_droplist_groups 101 (pinned by
+`crates/migration/tests/ct0_seed.rs`).
+
+The entities for the new tables were written in sea-orm-codegen's shape by
+hand-run generation (sea-orm-cli was not installed); `tools/normalize_entities.py`,
+cited above, is not in the repository.
+
+Known follow-ups: an upgraded Classic database keeps Classic's grand-boss row
+29068 and Classic boss positions, because boss state is never overwritten;
+`castle.taxPercent` is stored but not yet read by `load_castles`; differences in
+tables both installers have (e.g. `characters`, `character_shortcuts`) are not
+migrated.
+
 ## Backup and rollback
 
 Back the file up before every `up` — `deploy.sh` (untracked, per-operator) is

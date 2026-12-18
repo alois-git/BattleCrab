@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <list xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../../xsd/spawns.xsd">
-	<spawn>
+	<spawn name="godard28_2316_01">
 		<territories>
 			<territory name="godard28_2316_01" minZ="-4104" maxZ="-3604">
 				<node x="119096" y="-40316" />
@@ -14,7 +14,7 @@
 		<npc id="21352" count="8" respawnTime="109sec" respawnRandom="70sec" /> <!-- Grazing Antelope -->
 		<npc id="21369" count="2" respawnTime="103sec" respawnRandom="30sec" /> <!-- Varka's Commander -->
 	</spawn>
-	<spawn>
+	<spawn name="godard28_2316_02">
 		<territories>
 			<territory name="godard28_2316_02" minZ="-3744" maxZ="-2744">
 				<node x="118936" y="-38012" />
@@ -27,7 +27,7 @@
 		<npc id="21351" count="4" respawnTime="109sec" respawnRandom="70sec" /> <!-- Varka Silenos Footman -->
 		<npc id="21352" count="6" respawnTime="109sec" respawnRandom="70sec" /> <!-- Grazing Antelope -->
 	</spawn>
-	<spawn>
+	<spawn name="godard28_2316_03">
 		<territories>
 			<territory name="godard28_2316_03" minZ="-3992" maxZ="-3492">
 				<node x="124916" y="-38824" />
@@ -42,7 +42,7 @@
 		<npc id="21351" count="4" respawnTime="109sec" respawnRandom="70sec" /> <!-- Varka Silenos Footman -->
 		<npc id="21352" count="4" respawnTime="109sec" respawnRandom="70sec" /> <!-- Grazing Antelope -->
 	</spawn>
-	<spawn>
+	<spawn name="godard28_2316_04">
 		<territories>
 			<territory name="godard28_2316_04" minZ="-3756" maxZ="-3256">
 				<node x="126128" y="-39936" />
@@ -57,7 +57,7 @@
 		<npc id="21352" count="8" respawnTime="109sec" respawnRandom="70sec" /> <!-- Grazing Antelope -->
 		<npc id="21369" count="2" respawnTime="103sec" respawnRandom="30sec" /> <!-- Varka's Commander -->
 	</spawn>
-	<spawn>
+	<spawn name="godard28_2316_05">
 		<territories>
 			<territory name="godard28_2316_05" minZ="-3548" maxZ="-3048">
 				<node x="129676" y="-47220" />
@@ -71,7 +71,7 @@
 		<npc id="21351" count="4" respawnTime="109sec" respawnRandom="70sec" /> <!-- Varka Silenos Footman -->
 		<npc id="21352" count="4" respawnTime="109sec" respawnRandom="70sec" /> <!-- Grazing Antelope -->
 	</spawn>
-	<spawn>
+	<spawn name="godard28_2316_06">
 		<territories>
 			<territory name="godard28_2316_06" minZ="-3548" maxZ="-3048">
 				<node x="128304" y="-41748" />
@@ -84,7 +84,7 @@
 		<npc id="21351" count="4" respawnTime="109sec" respawnRandom="70sec" /> <!-- Varka Silenos Footman -->
 		<npc id="21352" count="6" respawnTime="109sec" respawnRandom="70sec" /> <!-- Grazing Antelope -->
 	</spawn>
-	<spawn>
+	<spawn name="godard28_2316_07">
 		<territories>
 			<territory name="godard28_2316_07" minZ="-3800" maxZ="-3300">
 				<node x="127724" y="-59140" />
@@ -101,7 +101,7 @@
 		<npc id="21356" count="6" respawnTime="109sec" respawnRandom="70sec" /> <!-- Grazing Nepenthes -->
 		<npc id="21369" count="2" respawnTime="103sec" respawnRandom="30sec" /> <!-- Varka's Commander -->
 	</spawn>
-	<spawn>
+	<spawn name="godard28_2316_08">
 		<territories>
 			<territory name="godard28_2316_08" minZ="-3664" maxZ="-3164">
 				<node x="122004" y="-62016" />
@@ -118,7 +118,7 @@
 		<npc id="21356" count="4" respawnTime="109sec" respawnRandom="70sec" /> <!-- Grazing Nepenthes -->
 		<npc id="21369" count="2" respawnTime="103sec" respawnRandom="30sec" /> <!-- Varka's Commander -->
 	</spawn>
-	<spawn>
+	<spawn name="godard28_2316_09">
 		<territories>
 			<territory name="godard28_2316_09" minZ="-3288" maxZ="-2788">
 				<node x="117804" y="-43304" />
@@ -133,7 +133,7 @@
 		<npc id="21355" count="2" respawnTime="109sec" respawnRandom="70sec" /> <!-- Varka Silenos Shaman -->
 		<npc id="21356" count="2" respawnTime="109sec" respawnRandom="70sec" /> <!-- Grazing Nepenthes -->
 	</spawn>
-	<spawn>
+	<spawn name="godard28_2316_10">
 		<territories>
 			<territory name="godard28_2316_10" minZ="-3304" maxZ="-2804">
 				<node x="119524" y="-42868" />
@@ -148,7 +148,7 @@
 		<npc id="21355" count="2" respawnTime="109sec" respawnRandom="70sec" /> <!-- Varka Silenos Shaman -->
 		<npc id="21356" count="2" respawnTime="109sec" respawnRandom="70sec" /> <!-- Grazing Nepenthes -->
 	</spawn>
-	<spawn>
+	<spawn name="godard28_2316_11">
 		<territories>
 			<territory name="godard28_2316_11" minZ="-3376" maxZ="-2876">
 				<node x="121020" y="-43672" />
@@ -163,7 +163,7 @@
 		<npc id="21355" count="2" respawnTime="109sec" respawnRandom="70sec" /> <!-- Varka Silenos Shaman -->
 		<npc id="21356" count="2" respawnTime="109sec" respawnRandom="70sec" /> <!-- Grazing Nepenthes -->
 	</spawn>
-	<spawn>
+	<spawn name="godard28_2316_12">
 		<territories>
 			<territory name="godard28_2316_12" minZ="-3568" maxZ="-3068">
 				<node x="122168" y="-42628" />
@@ -180,7 +180,7 @@
 		<npc id="21356" count="2" respawnTime="109sec" respawnRandom="70sec" /> <!-- Grazing Nepenthes -->
 		<npc id="21369" count="2" respawnTime="103sec" respawnRandom="30sec" /> <!-- Varka's Commander -->
 	</spawn>
-	<spawn>
+	<spawn name="godard28_2316_13">
 		<territories>
 			<territory name="godard28_2316_13" minZ="-3496" maxZ="-2996">
 				<node x="122884" y="-44060" />
@@ -196,7 +196,7 @@
 		<npc id="21355" count="2" respawnTime="109sec" respawnRandom="70sec" /> <!-- Varka Silenos Shaman -->
 		<npc id="21356" count="2" respawnTime="109sec" respawnRandom="70sec" /> <!-- Grazing Nepenthes -->
 	</spawn>
-	<spawn>
+	<spawn name="godard28_2316_14">
 		<territories>
 			<territory name="godard28_2316_14" minZ="-3328" maxZ="-2828">
 				<node x="122560" y="-45296" />
@@ -210,7 +210,7 @@
 		<npc id="21354" count="2" respawnTime="109sec" respawnRandom="70sec" /> <!-- Varka Silenos Hunter -->
 		<npc id="21356" count="2" respawnTime="109sec" respawnRandom="70sec" /> <!-- Grazing Nepenthes -->
 	</spawn>
-	<spawn>
+	<spawn name="godard28_2316_15">
 		<territories>
 			<territory name="godard28_2316_15" minZ="-3220" maxZ="-2720">
 				<node x="122108" y="-46064" />
@@ -224,7 +224,7 @@
 		<npc id="21358" count="2" respawnTime="109sec" respawnRandom="70sec" /> <!-- Varka Silenos Warrior -->
 		<npc id="21359" count="2" respawnTime="109sec" respawnRandom="70sec" /> <!-- Grazing Bandersnatch -->
 	</spawn>
-	<spawn>
+	<spawn name="godard28_2316_16">
 		<territories>
 			<territory name="godard28_2316_16" minZ="-2944" maxZ="-2444">
 				<node x="120748" y="-47848" />
@@ -241,7 +241,7 @@
 		<npc id="21360" count="4" respawnTime="109sec" respawnRandom="70sec" /> <!-- Varka Silenos Medium -->
 		<npc id="21371" count="2" respawnTime="103sec" respawnRandom="30sec" /> <!-- Varka's Head Magus -->
 	</spawn>
-	<spawn>
+	<spawn name="godard28_2316_17">
 		<territories>
 			<territory name="godard28_2316_17" minZ="-2924" maxZ="-2424">
 				<node x="118564" y="-46792" />
@@ -257,7 +257,7 @@
 		<npc id="21359" count="2" respawnTime="109sec" respawnRandom="70sec" /> <!-- Grazing Bandersnatch -->
 		<npc id="21360" count="2" respawnTime="109sec" respawnRandom="70sec" /> <!-- Varka Silenos Medium -->
 	</spawn>
-	<spawn>
+	<spawn name="godard28_2316_18">
 		<territories>
 			<territory name="godard28_2316_18" minZ="-2928" maxZ="-2428">
 				<node x="119120" y="-47492" />
@@ -273,7 +273,7 @@
 		<npc id="21359" count="2" respawnTime="109sec" respawnRandom="70sec" /> <!-- Grazing Bandersnatch -->
 		<npc id="21360" count="2" respawnTime="109sec" respawnRandom="70sec" /> <!-- Varka Silenos Medium -->
 	</spawn>
-	<spawn>
+	<spawn name="godard28_2316_19">
 		<territories>
 			<territory name="godard28_2316_19" minZ="-3800" maxZ="-3500">
 				<node x="116957" y="-41279" />
@@ -287,7 +287,7 @@
 		<npc id="21355" count="2" respawnTime="109sec" respawnRandom="70sec" /> <!-- Varka Silenos Shaman -->
 		<npc id="21356" count="2" respawnTime="109sec" respawnRandom="70sec" /> <!-- Grazing Nepenthes -->
 	</spawn>
-	<spawn>
+	<spawn name="godard28_2316_20">
 		<territories>
 			<territory name="godard28_2316_20" minZ="-3752" maxZ="-3452">
 				<node x="115776" y="-43896" />
@@ -301,7 +301,7 @@
 		<npc id="21355" count="2" respawnTime="109sec" respawnRandom="70sec" /> <!-- Varka Silenos Shaman -->
 		<npc id="21356" count="2" respawnTime="109sec" respawnRandom="70sec" /> <!-- Grazing Nepenthes -->
 	</spawn>
-	<spawn>
+	<spawn name="godard28_2316_21">
 		<territories>
 			<territory name="godard28_2316_21" minZ="-3808" maxZ="-3508">
 				<node x="117076" y="-46868" />
@@ -315,7 +315,7 @@
 		<npc id="21359" count="2" respawnTime="109sec" respawnRandom="70sec" /> <!-- Grazing Bandersnatch -->
 		<npc id="21360" count="2" respawnTime="109sec" respawnRandom="70sec" /> <!-- Varka Silenos Medium -->
 	</spawn>
-	<spawn>
+	<spawn name="godard28_2316_22">
 		<territories>
 			<territory name="godard28_2316_22" minZ="-3812" maxZ="-3512">
 				<node x="117172" y="-48520" />
@@ -329,7 +329,7 @@
 		<npc id="21359" count="2" respawnTime="109sec" respawnRandom="70sec" /> <!-- Grazing Bandersnatch -->
 		<npc id="21360" count="2" respawnTime="109sec" respawnRandom="70sec" /> <!-- Varka Silenos Medium -->
 	</spawn>
-	<spawn>
+	<spawn name="godard28_2316_23">
 		<territories>
 			<territory name="godard28_2316_23" minZ="-3796" maxZ="-3296">
 				<node x="117256" y="-50060" />
@@ -345,7 +345,7 @@
 		<npc id="21359" count="2" respawnTime="109sec" respawnRandom="70sec" /> <!-- Grazing Bandersnatch -->
 		<npc id="21360" count="4" respawnTime="109sec" respawnRandom="70sec" /> <!-- Varka Silenos Medium -->
 	</spawn>
-	<spawn>
+	<spawn name="godard28_2316_24">
 		<territories>
 			<territory name="godard28_2316_24" minZ="-3768" maxZ="-3268">
 				<node x="118352" y="-50656" />
@@ -361,7 +361,7 @@
 		<npc id="21359" count="4" respawnTime="109sec" respawnRandom="70sec" /> <!-- Grazing Bandersnatch -->
 		<npc id="21360" count="2" respawnTime="109sec" respawnRandom="70sec" /> <!-- Varka Silenos Medium -->
 	</spawn>
-	<spawn>
+	<spawn name="godard28_2316_25">
 		<territories>
 			<territory name="godard28_2316_25" minZ="-3520" maxZ="-3220">
 				<node x="120704" y="-50700" />
@@ -378,7 +378,7 @@
 		<npc id="21359" count="2" respawnTime="109sec" respawnRandom="70sec" /> <!-- Grazing Bandersnatch -->
 		<npc id="21360" count="2" respawnTime="109sec" respawnRandom="70sec" /> <!-- Varka Silenos Medium -->
 	</spawn>
-	<spawn>
+	<spawn name="godard28_2316_26">
 		<territories>
 			<territory name="godard28_2316_26" minZ="-3028" maxZ="-2728">
 				<node x="124104" y="-47884" />
@@ -392,7 +392,7 @@
 		<npc id="21359" count="2" respawnTime="109sec" respawnRandom="70sec" /> <!-- Grazing Bandersnatch -->
 		<npc id="21360" count="2" respawnTime="109sec" respawnRandom="70sec" /> <!-- Varka Silenos Medium -->
 	</spawn>
-	<spawn>
+	<spawn name="godard28_2316_27">
 		<territories>
 			<territory name="godard28_2316_27" minZ="-2652" maxZ="-2352">
 				<node x="122972" y="-50708" />
@@ -408,7 +408,7 @@
 		<npc id="21360" count="4" respawnTime="109sec" respawnRandom="70sec" /> <!-- Varka Silenos Medium -->
 		<npc id="21371" count="2" respawnTime="103sec" respawnRandom="30sec" /> <!-- Varka's Head Magus -->
 	</spawn>
-	<spawn>
+	<spawn name="godard28_2316_28">
 		<territories>
 			<territory name="godard28_2316_28" minZ="-2552" maxZ="-2252">
 				<node x="123552" y="-53628" />
@@ -426,7 +426,7 @@
 		<npc id="21360" count="2" respawnTime="109sec" respawnRandom="70sec" /> <!-- Varka Silenos Medium -->
 		<npc id="21371" count="2" respawnTime="103sec" respawnRandom="30sec" /> <!-- Varka's Head Magus -->
 	</spawn>
-	<spawn>
+	<spawn name="godard28_2316_29">
 		<territories>
 			<territory name="godard28_2316_29" minZ="-2544" maxZ="-2244">
 				<node x="120516" y="-53316" />
@@ -440,7 +440,7 @@
 		<npc id="21363" count="4" respawnTime="109sec" respawnRandom="70sec" /> <!-- Grazing Flava -->
 		<npc id="21364" count="2" respawnTime="109sec" respawnRandom="70sec" /> <!-- Varka Silenos Seer -->
 	</spawn>
-	<spawn>
+	<spawn name="godard28_2316_30">
 		<territories>
 			<territory name="godard28_2316_30" minZ="-2372" maxZ="-1872">
 				<node x="120772" y="-59060" />
@@ -457,7 +457,7 @@
 		<npc id="21364" count="4" respawnTime="109sec" respawnRandom="70sec" /> <!-- Varka Silenos Seer -->
 		<npc id="21371" count="2" respawnTime="103sec" respawnRandom="30sec" /> <!-- Varka's Head Magus -->
 	</spawn>
-	<spawn>
+	<spawn name="godard28_2316_31">
 		<territories>
 			<territory name="godard28_2316_31" minZ="-2568" maxZ="-2068">
 				<node x="117996" y="-57524" />
@@ -475,7 +475,7 @@
 		<npc id="21364" count="6" respawnTime="109sec" respawnRandom="70sec" /> <!-- Varka Silenos Seer -->
 		<npc id="21371" count="2" respawnTime="103sec" respawnRandom="30sec" /> <!-- Varka's Head Magus -->
 	</spawn>
-	<spawn>
+	<spawn name="godard28_2316_32">
 		<territories>
 			<territory name="godard28_2316_32" minZ="-2656" maxZ="-2156">
 				<node x="116124" y="-51164" />
@@ -489,7 +489,7 @@
 		<npc id="21363" count="4" respawnTime="109sec" respawnRandom="70sec" /> <!-- Grazing Flava -->
 		<npc id="21364" count="2" respawnTime="109sec" respawnRandom="70sec" /> <!-- Varka Silenos Seer -->
 	</spawn>
-	<spawn>
+	<spawn name="godard28_2316_33">
 		<territories>
 			<territory name="godard28_2316_33" minZ="-2684" maxZ="-2384">
 				<node x="114060" y="-50088" />
@@ -506,7 +506,7 @@
 		<npc id="21368" count="4" respawnTime="109sec" respawnRandom="70sec" /> <!-- Varka Silenos Great Seer -->
 		<npc id="21373" count="2" respawnTime="103sec" respawnRandom="30sec" /> <!-- Varka's Prophet -->
 	</spawn>
-	<spawn>
+	<spawn name="godard28_2316_34">
 		<territories>
 			<territory name="godard28_2316_34" minZ="-2856" maxZ="-2556">
 				<node x="114136" y="-46652" />
@@ -523,7 +523,7 @@
 		<npc id="21368" count="2" respawnTime="109sec" respawnRandom="70sec" /> <!-- Varka Silenos Great Seer -->
 		<npc id="21373" count="2" respawnTime="103sec" respawnRandom="30sec" /> <!-- Varka's Prophet -->
 	</spawn>
-	<spawn>
+	<spawn name="godard28_2316_35">
 		<territories>
 			<territory name="godard28_2316_35" minZ="-2832" maxZ="-2532">
 				<node x="113344" y="-43440" />
@@ -537,7 +537,7 @@
 		<npc id="21367" count="4" respawnTime="109sec" respawnRandom="70sec" /> <!-- Grazing Elder Antelope -->
 		<npc id="21368" count="2" respawnTime="109sec" respawnRandom="70sec" /> <!-- Varka Silenos Great Seer -->
 	</spawn>
-	<spawn>
+	<spawn name="godard28_2316_36">
 		<territories>
 			<territory name="godard28_2316_36" minZ="-2636" maxZ="-2136">
 				<node x="113832" y="-40736" />
@@ -553,7 +553,7 @@
 		<npc id="21367" count="4" respawnTime="109sec" respawnRandom="70sec" /> <!-- Grazing Elder Antelope -->
 		<npc id="21368" count="4" respawnTime="109sec" respawnRandom="70sec" /> <!-- Varka Silenos Great Seer -->
 	</spawn>
-	<spawn>
+	<spawn name="godard28_2316_37">
 		<territories>
 			<territory name="godard28_2316_37" minZ="-2844" maxZ="-2444">
 				<node x="111408" y="-44200" />
@@ -566,7 +566,7 @@
 		<npc id="21367" count="2" respawnTime="109sec" respawnRandom="70sec" /> <!-- Grazing Elder Antelope -->
 		<npc id="21368" count="2" respawnTime="109sec" respawnRandom="70sec" /> <!-- Varka Silenos Great Seer -->
 	</spawn>
-	<spawn>
+	<spawn name="godard28_2316_38">
 		<territories>
 			<territory name="godard28_2316_38" minZ="-2696" maxZ="-2296">
 				<node x="110468" y="-44320" />
@@ -580,7 +580,7 @@
 		<npc id="21367" count="2" respawnTime="109sec" respawnRandom="70sec" /> <!-- Grazing Elder Antelope -->
 		<npc id="21368" count="2" respawnTime="109sec" respawnRandom="70sec" /> <!-- Varka Silenos Great Seer -->
 	</spawn>
-	<spawn>
+	<spawn name="godard28_2316_39">
 		<territories>
 			<territory name="godard28_2316_39" minZ="-2616" maxZ="-2316">
 				<node x="110464" y="-43380" />
@@ -593,7 +593,7 @@
 		<npc id="21366" count="2" respawnTime="109sec" respawnRandom="70sec" /> <!-- Varka Silenos General -->
 		<npc id="21368" count="2" respawnTime="109sec" respawnRandom="70sec" /> <!-- Varka Silenos Great Seer -->
 	</spawn>
-	<spawn>
+	<spawn name="godard28_2316_44">
 		<territories>
 			<territory name="godard28_2316_44" minZ="-2744" maxZ="-2244">
 				<node x="114616" y="-56004" />
@@ -607,7 +607,7 @@
 		<npc id="21363" count="2" respawnTime="109sec" respawnRandom="70sec" /> <!-- Grazing Flava -->
 		<npc id="21364" count="2" respawnTime="109sec" respawnRandom="70sec" /> <!-- Varka Silenos Seer -->
 	</spawn>
-	<spawn>
+	<spawn name="godard28_2316_45">
 		<territories>
 			<territory name="godard28_2316_45" minZ="-2896" maxZ="-2396">
 				<node x="112288" y="-57184" />
@@ -622,7 +622,7 @@
 		<npc id="21368" count="2" respawnTime="109sec" respawnRandom="70sec" /> <!-- Varka Silenos Great Seer -->
 		<npc id="21373" count="2" respawnTime="103sec" respawnRandom="30sec" /> <!-- Varka's Prophet -->
 	</spawn>
-	<spawn>
+	<spawn name="godard28_2316_46">
 		<territories>
 			<territory name="godard28_2316_46" minZ="-2884" maxZ="-2584">
 				<node x="109892" y="-56348" />
@@ -639,7 +639,7 @@
 		<npc id="21368" count="6" respawnTime="109sec" respawnRandom="70sec" /> <!-- Varka Silenos Great Seer -->
 		<npc id="21373" count="2" respawnTime="103sec" respawnRandom="30sec" /> <!-- Varka's Prophet -->
 	</spawn>
-	<spawn>
+	<spawn name="godard28_2316_47">
 		<territories>
 			<territory name="godard28_2316_47" minZ="-2300" maxZ="-1800">
 				<node x="107008" y="-49228" />
@@ -657,7 +657,7 @@
 		<npc id="21368" count="4" respawnTime="109sec" respawnRandom="70sec" /> <!-- Varka Silenos Great Seer -->
 		<npc id="21373" count="2" respawnTime="103sec" respawnRandom="30sec" /> <!-- Varka's Prophet -->
 	</spawn>
-	<spawn>
+	<spawn name="godard28_2316_48">
 		<territories>
 			<territory name="godard28_2316_48" minZ="-2576" maxZ="-2076">
 				<node x="108932" y="-45768" />
@@ -671,7 +671,7 @@
 		<npc id="21367" count="2" respawnTime="109sec" respawnRandom="70sec" /> <!-- Grazing Elder Antelope -->
 		<npc id="21368" count="2" respawnTime="109sec" respawnRandom="70sec" /> <!-- Varka Silenos Great Seer -->
 	</spawn>
-	<spawn>
+	<spawn name="godard28_2316_55">
 		<territories>
 			<territory name="godard28_2316_55" minZ="-3348" maxZ="-2948">
 				<node x="114284" y="-36128" />
@@ -684,7 +684,7 @@
 		<npc id="21351" count="4" respawnTime="109sec" respawnRandom="70sec" /> <!-- Varka Silenos Footman -->
 		<npc id="21352" count="2" respawnTime="109sec" respawnRandom="70sec" /> <!-- Grazing Antelope -->
 	</spawn>
-	<spawn>
+	<spawn name="godard28_2316_56">
 		<territories>
 			<territory name="godard28_2316_56" minZ="-3408" maxZ="-3008">
 				<node x="113184" y="-37460" />
@@ -697,7 +697,7 @@
 		<npc id="21351" count="2" respawnTime="109sec" respawnRandom="70sec" /> <!-- Varka Silenos Footman -->
 		<npc id="21352" count="2" respawnTime="109sec" respawnRandom="70sec" /> <!-- Grazing Antelope -->
 	</spawn>
-	<spawn>
+	<spawn name="godard28_2316_57">
 		<territories>
 			<territory name="godard28_2316_57" minZ="-3464" maxZ="-3164">
 				<node x="111528" y="-39584" />
@@ -710,7 +710,7 @@
 		<npc id="21351" count="4" respawnTime="109sec" respawnRandom="70sec" /> <!-- Varka Silenos Footman -->
 		<npc id="21352" count="2" respawnTime="109sec" respawnRandom="70sec" /> <!-- Grazing Antelope -->
 	</spawn>
-	<spawn>
+	<spawn name="godard28_2316_58">
 		<territories>
 			<territory name="godard28_2316_58" minZ="-3492" maxZ="-3192">
 				<node x="111544" y="-42400" />

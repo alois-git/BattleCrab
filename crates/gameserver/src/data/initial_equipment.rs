@@ -1,5 +1,10 @@
-//! Port of `data/xml/InitialEquipmentData` — the starting gear a freshly
-//! created character of a given class receives (`data/stats/initialEquipment.xml`).
+//! Port of `data/xml/InitialEquipmentData` (CT_0 Interlude) — the starting gear
+//! a freshly created character of a given class receives
+//! (`data/stats/players/initialEquipment.xml`).
+//!
+//! CT_0 has a single table: there is no `initialEquipmentEvent.xml` and no
+//! `InitialEquipmentEvent` switch in its loader, so `Character.ini`'s key of
+//! that name (still parsed by `config::character`) selects nothing here.
 
 use std::collections::HashMap;
 
@@ -8,12 +13,7 @@ use crate::data::xml::{attr_i32, attr_str};
 use quick_xml::events::Event;
 use tracing::info;
 
-pub const INITIAL_EQUIPMENT_FILE: &str = "data/stats/initialEquipment.xml";
-/// `InitialEquipmentData.EVENT` — the alternative table
-/// `Config.INITIAL_EQUIPMENT_EVENT` selects. Byte-identical to the normal one
-/// on this dist, so the choice is currently invisible; an operator editing it
-/// is the reason to honour the key at all.
-pub const INITIAL_EQUIPMENT_EVENT_FILE: &str = "data/stats/initialEquipmentEvent.xml";
+pub const INITIAL_EQUIPMENT_FILE: &str = "data/stats/players/initialEquipment.xml";
 
 #[derive(Debug, Clone, Copy, serde::Serialize, serde::Deserialize)]
 pub struct InitialEquipmentItem {
@@ -32,18 +32,10 @@ impl InitialEquipmentData {
         Self::load_from("")
     }
 
+    /// `parseDatapackFile("data/stats/players/initialEquipment.xml")`.
     pub fn load_from(file_path: &str) -> Self {
-        Self::load_from_with(file_path, true)
-    }
-
-    /// `parseDatapackFile(Config.INITIAL_EQUIPMENT_EVENT ? EVENT : NORMAL)`.
-    pub fn load_from_with(file_path: &str, event: bool) -> Self {
         let mut by_class: HashMap<i32, Vec<InitialEquipmentItem>> = HashMap::new();
-        let table = if event {
-            INITIAL_EQUIPMENT_EVENT_FILE
-        } else {
-            INITIAL_EQUIPMENT_FILE
-        };
+        let table = INITIAL_EQUIPMENT_FILE;
         let full_path = format!("{file_path}{table}");
         if let Ok(content) = std::fs::read_to_string(&full_path) {
             let mut cur_class: Option<i32> = None;

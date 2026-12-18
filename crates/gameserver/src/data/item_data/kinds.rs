@@ -429,10 +429,12 @@ impl EtcItemType {
             Some("ARROW") => EtcItemType::Arrow,
             Some("BOLT") => EtcItemType::Bolt,
             Some("CASTLE_GUARD") => EtcItemType::CastleGuard,
-            Some("ENCHT_WP") => EtcItemType::EnchtWp,
-            Some("ENCHT_AM") => EtcItemType::EnchtAm,
-            Some("BLESS_ENCHT_WP") => EtcItemType::BlessEnchtWp,
-            Some("BLESS_ENCHT_AM") => EtcItemType::BlessEnchtAm,
+            // CT_0 Interlude's `EtcItemType` spells the four scroll kinds
+            // `SCRL_ENCHANT_*` / `BLESS_SCRL_ENCHANT_*`; Classic `ENCHT_*`.
+            Some("ENCHT_WP" | "SCRL_ENCHANT_WP") => EtcItemType::EnchtWp,
+            Some("ENCHT_AM" | "SCRL_ENCHANT_AM") => EtcItemType::EnchtAm,
+            Some("BLESS_ENCHT_WP" | "BLESS_SCRL_ENCHANT_WP") => EtcItemType::BlessEnchtWp,
+            Some("BLESS_ENCHT_AM" | "BLESS_SCRL_ENCHANT_AM") => EtcItemType::BlessEnchtAm,
             Some("BLESS_ENCHT_AM_DOWN") => EtcItemType::BlessEnchtAmDown,
             Some("GIANT_ENCHT_WP") => EtcItemType::GiantEnchtWp,
             Some("GIANT_ENCHT_AM") => EtcItemType::GiantEnchtAm,

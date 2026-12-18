@@ -39,65 +39,70 @@ fn count_stat(
 // fromLevel / toLevel
 // ---------------------------------------------------------------------------
 
-/// Frenzy 176 — the clearest case. Two extra `PAtk` and two extra
-/// `CriticalRate` effects are declared `fromLevel="6" toLevel="9"`, on top of
-/// the ungated ones every level has. Before this fix all four were live from
-/// level 1, silently over-buffing every low-level Frenzy.
+/// On CT_0 the clearest case is Special Ability: Anger 3600 (Frenzy 176 has
+/// only three levels and no gated effects there): its three PvP-damage
+/// `StatModify` effects are declared `fromLevel="7" toLevel="9"`
+/// (`stats/skills/03600-03699.xml`), on top of an ungated `maxHp` and a
+/// `fromLevel="1"` `pAtk` every level has. Before this fix all of them were
+/// live from level 1.
 #[test]
 fn frenzy_gains_its_extra_patk_effects_only_from_level_six() {
     let skills = super::dist::skills_owned();
-    let low_patk = count_stat(&skills, 176, 1, Stat::PhysicalAttack);
-    let low_crit = count_stat(&skills, 176, 1, Stat::CriticalRate);
-    assert!(
-        low_patk > 0,
-        "sanity: the ungated PAtk effects are still there at level 1"
-    );
-
-    for level in 1..=5 {
+    for level in 1..=9 {
         assert_eq!(
-            count_stat(&skills, 176, level, Stat::PhysicalAttack),
-            low_patk,
-            "level {level}: no extra PAtk"
-        );
-        assert_eq!(
-            count_stat(&skills, 176, level, Stat::CriticalRate),
-            low_crit,
-            "level {level}: no extra CriticalRate"
+            count_stat(&skills, 3600, level, Stat::PhysicalAttack),
+            1,
+            "sanity: level {level} keeps the always-on pAtk"
         );
     }
-    for level in 6..=9 {
-        assert_eq!(
-            count_stat(&skills, 176, level, Stat::PhysicalAttack),
-            low_patk + 2,
-            "level {level}: the two gated PAtk effects joined"
-        );
-        assert_eq!(
-            count_stat(&skills, 176, level, Stat::CriticalRate),
-            low_crit + 2,
-            "level {level}: the two gated CriticalRate effects joined"
-        );
+    for level in 1..=6 {
+        for stat in [
+            Stat::PvpPhysicalAttackDamage,
+            Stat::PvpPhysicalSkillDamage,
+            Stat::PvpMagicalSkillDamage,
+        ] {
+            assert_eq!(
+                count_stat(&skills, 3600, level, stat),
+                0,
+                "level {level}: no {stat:?} yet"
+            );
+        }
+    }
+    for level in 7..=9 {
+        for stat in [
+            Stat::PvpPhysicalAttackDamage,
+            Stat::PvpPhysicalSkillDamage,
+            Stat::PvpMagicalSkillDamage,
+        ] {
+            assert_eq!(
+                count_stat(&skills, 3600, level, stat),
+                1,
+                "level {level}: the gated {stat:?} joined"
+            );
+        }
     }
 }
 
 /// The boundaries are inclusive on both ends (`from <= level && to >= level`),
-/// which is where an off-by-one would hide.
+/// which is where an off-by-one would hide. (Special Ability: Anger 3600's
+/// `fromLevel="7" toLevel="9"` PvP effect, as above.)
 #[test]
 fn the_level_range_is_inclusive_at_both_ends() {
     let skills = super::dist::skills_owned();
-    let base = count_stat(&skills, 176, 1, Stat::PhysicalAttack);
+    let stat = Stat::PvpPhysicalAttackDamage;
     assert_eq!(
-        count_stat(&skills, 176, 5, Stat::PhysicalAttack),
-        base,
+        count_stat(&skills, 3600, 6, stat),
+        0,
         "one below the range: not yet"
     );
     assert_eq!(
-        count_stat(&skills, 176, 6, Stat::PhysicalAttack),
-        base + 2,
+        count_stat(&skills, 3600, 7, stat),
+        1,
         "the first level in range: included"
     );
     assert_eq!(
-        count_stat(&skills, 176, 9, Stat::PhysicalAttack),
-        base + 2,
+        count_stat(&skills, 3600, 9, stat),
+        1,
         "the last level in range: still included"
     );
 }
@@ -153,26 +158,18 @@ fn enchant_only_effects_never_apply_to_an_unenchanted_skill() {
     }
 }
 
-/// Guts 139's `Heal` is gated the same way, and Guts is a skill the port
-/// already exercises elsewhere (`ResistAbnormalByCategory`) — so its ungated
-/// effect must survive while the enchant-only one is dropped.
+/// An ungated effect survives while its enchant-only twin is dropped. On CT_0
+/// Guts 139 is a plain `pDef` passive, so the pair is pinned on Accuracy 256
+/// (`stats/skills/00200-00299.xml`): an ungated `StatModify accCombat +3`
+/// plus the same effect again under `fromSubLevel="101" toSubLevel="130"`.
 #[test]
 fn guts_keeps_its_ungated_effect_and_drops_the_enchant_only_one() {
     let skills = super::dist::skills_owned();
-    let guts = skills.get(139, 1).expect("Guts loads");
-    assert!(
-        guts.effects.iter().any(
-            |e| matches!(e, SkillEffect::StatModifier(m) if m.stat == Stat::ResistAbnormalDebuff)
-        ),
-        "the real debuff-resist effect survives: {:?}",
-        guts.effects
-    );
-    assert!(
-        !guts
-            .effects
-            .iter()
-            .any(|e| matches!(e, SkillEffect::Heal { .. })),
-        "the enchant-only Heal is gated out"
+    assert_eq!(
+        count_stat(&skills, 256, 1, Stat::AccuracyCombat),
+        1,
+        "the ungated accCombat survives, the enchant-route copy is gated out: {:?}",
+        skills.get(256, 1).map(|s| &s.effects)
     );
 }
 

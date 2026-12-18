@@ -1,17 +1,21 @@
-//! `Routes.xml` — port of `WalkingManager`'s loader.
+//! `data/routes/*.xml` — port of CT_0's `data/xml/RouteData` (Classic's
+//! `WalkingManager` loader read a single `Routes.xml`; CT_0 splits the same
+//! `<routes><route>` shape across one file per walker family and walks the
+//! directory, non-recursively).
 //!
-//! 13 routes on this dist, attached to 13 NPC ids and spawned from
-//! `TownNpcWalkers.xml`: Giran's porters and scribes pacing their circuits,
-//! the running boy, and Gordon (a raid boss on a 67-node patrol).
-//!
-//! Only two `repeatStyle`s occur here — `cycle` and `back`. `conveyor`
-//! (teleport to the first node) and `random` are parsed for shape but never
-//! selected by this datapack.
+//! CT_0 ships 13 routes for 20 NPC ids: the town walkers, the running boys
+//! Adolph/Edwin, the Ghost of von Hellmann's Page and Gordon (a raid boss on
+//! a long patrol). Only `cycle` and `back` occur as `repeatStyle`; `conveyor`
+//! and `random` are parsed for shape. The CT_0-only `<follower>` and
+//! `talkerNpcId` attributes are not read — no CT_0 route uses either.
 
 use crate::data::xml;
 use quick_xml::events::Event;
 use std::collections::HashMap;
 use tracing::info;
+
+/// CT_0 `RouteData.load` → `parseDatapackDirectory("data/routes", false)`.
+pub const ROUTES_DIR: &str = "data/routes";
 
 /// Java `WalkingManager.REPEAT_*`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
@@ -63,70 +67,14 @@ impl RouteData {
     }
 
     pub fn load_from(file_path: &str) -> Self {
-        let path = format!("{file_path}data/Routes.xml");
-        let Ok(content) = std::fs::read_to_string(&path) else {
-            return Self::default();
-        };
         let mut routes: Vec<WalkRoute> = Vec::new();
         let mut by_npc = HashMap::new();
-        let mut cur: Option<WalkRoute> = None;
-
-        for event in xml::events(&content) {
-            let e = match event {
-                Event::Start(e) | Event::Empty(e) => e,
-                Event::End(e) => {
-                    if e.name().as_ref() == "route"
-                        && let Some(r) = cur.take()
-                        && !r.nodes.is_empty()
-                    {
-                        routes.push(r);
-                    }
-                    continue;
-                }
-                _ => continue,
-            };
-            match e.name().as_ref() {
-                "route" => {
-                    let repeat = attr(&e, "repeat").as_deref() == Some("true");
-                    let repeat_style = match attr(&e, "repeatStyle").as_deref() {
-                        Some("back") => RepeatStyle::GoBack,
-                        Some("cycle") => RepeatStyle::GoFirst,
-                        Some("conveyor") => RepeatStyle::TeleportFirst,
-                        Some("random") => RepeatStyle::Random,
-                        _ => RepeatStyle::None,
-                    };
-                    cur = Some(WalkRoute {
-                        name: attr(&e, "name").unwrap_or_default(),
-                        repeat,
-                        repeat_style,
-                        nodes: Vec::new(),
-                    });
-                }
-                "target" => {
-                    if let Some(id) = attr(&e, "id").and_then(|v| v.parse().ok()) {
-                        // The route is pushed at `</route>`, so its index is
-                        // the current length.
-                        by_npc.insert(id, routes.len());
-                    }
-                }
-                "point" => {
-                    if let Some(r) = cur.as_mut() {
-                        r.nodes.push(WalkNode {
-                            x: attr_i(&e, "X"),
-                            y: attr_i(&e, "Y"),
-                            z: attr_i(&e, "Z"),
-                            delay: attr(&e, "delay").and_then(|v| v.parse().ok()).unwrap_or(0),
-                            run: attr(&e, "run").as_deref() == Some("true"),
-                            chat: attr(&e, "string").unwrap_or_default(),
-                        });
-                    }
-                }
-                _ => {}
+        // `parseDatapackDirectory("data/routes", false)`.
+        for path in xml::xml_files_in(format!("{file_path}{ROUTES_DIR}")) {
+            if let Ok(content) = std::fs::read_to_string(&path) {
+                parse_file(&content, &mut routes, &mut by_npc);
             }
         }
-
-        // Drop attachments whose route was discarded (empty node list).
-        by_npc.retain(|_, &mut idx| idx < routes.len());
         info!(
             "RouteData: Loaded {} walking routes for {} NPCs.",
             routes.len(),
@@ -164,6 +112,68 @@ fn attr(e: &quick_xml::events::BytesStart, key: &str) -> Option<String> {
 
 fn attr_i(e: &quick_xml::events::BytesStart, key: &str) -> i32 {
     attr(e, key).and_then(|v| v.parse().ok()).unwrap_or(0)
+}
+
+/// One `data/routes/*.xml` file into the running route list. `by_npc` indexes
+/// into `routes`, so it is shared across files.
+fn parse_file(content: &str, routes: &mut Vec<WalkRoute>, by_npc: &mut HashMap<i32, usize>) {
+    let mut cur: Option<WalkRoute> = None;
+    for event in xml::events(content) {
+        let e = match event {
+            Event::Start(e) | Event::Empty(e) => e,
+            Event::End(e) => {
+                if e.name().as_ref() == "route"
+                    && let Some(r) = cur.take()
+                    && !r.nodes.is_empty()
+                {
+                    routes.push(r);
+                }
+                continue;
+            }
+            _ => continue,
+        };
+        match e.name().as_ref() {
+            "route" => {
+                let repeat = attr(&e, "repeat").as_deref() == Some("true");
+                let repeat_style = match attr(&e, "repeatStyle").as_deref() {
+                    Some("back") => RepeatStyle::GoBack,
+                    Some("cycle") => RepeatStyle::GoFirst,
+                    Some("conveyor") => RepeatStyle::TeleportFirst,
+                    Some("random") => RepeatStyle::Random,
+                    _ => RepeatStyle::None,
+                };
+                cur = Some(WalkRoute {
+                    name: attr(&e, "name").unwrap_or_default(),
+                    repeat,
+                    repeat_style,
+                    nodes: Vec::new(),
+                });
+            }
+            "target" => {
+                if let Some(id) = attr(&e, "id").and_then(|v| v.parse().ok()) {
+                    // The route is pushed at `</route>`, so its index is
+                    // the current length.
+                    by_npc.insert(id, routes.len());
+                }
+            }
+            "point" => {
+                if let Some(r) = cur.as_mut() {
+                    r.nodes.push(WalkNode {
+                        x: attr_i(&e, "X"),
+                        y: attr_i(&e, "Y"),
+                        z: attr_i(&e, "Z"),
+                        delay: attr(&e, "delay").and_then(|v| v.parse().ok()).unwrap_or(0),
+                        run: attr(&e, "run").as_deref() == Some("true"),
+                        chat: attr(&e, "string").unwrap_or_default(),
+                    });
+                }
+            }
+            _ => {}
+        }
+    }
+
+    // Drop attachments whose route was discarded (empty node list).
+    by_npc.retain(|_, &mut idx| idx < routes.len());
 }
 
 #[cfg(test)]

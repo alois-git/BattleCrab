@@ -1,0 +1,620 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<list xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../../xsd/spawns.xsd">
+	<spawn name="aden10_2420_02">
+		<territories>
+			<territory name="aden10_2420_02" minZ="-3792" maxZ="-3392">
+				<node x="131180" y="65640" />
+				<node x="135812" y="65632" />
+				<node x="136428" y="67028" />
+				<node x="132616" y="68964" />
+				<node x="131164" y="68040" />
+			</territory>
+		</territories>
+		<npc id="20630" count="3" respawnTime="23sec" /> <!-- Taik Orc -->
+		<npc id="20631" count="3" respawnTime="23sec" /> <!-- Taik Orc Archer -->
+		<npc id="20632" count="3" respawnTime="23sec" /> <!-- Taik Orc Warrior -->
+	</spawn>
+	<spawn name="aden10_2420_03">
+		<territories>
+			<territory name="aden10_2420_03" minZ="-3732" maxZ="-3332">
+				<node x="132524" y="69020" />
+				<node x="136736" y="66912" />
+				<node x="137608" y="67744" />
+				<node x="137592" y="69460" />
+				<node x="136916" y="70500" />
+				<node x="134800" y="71124" />
+			</territory>
+		</territories>
+		<npc id="20631" count="2" respawnTime="23sec" /> <!-- Taik Orc Archer -->
+		<npc id="20632" count="2" respawnTime="23sec" /> <!-- Taik Orc Warrior -->
+		<npc id="20630" count="3" respawnTime="23sec" /> <!-- Taik Orc -->
+	</spawn>
+	<spawn name="aden10_2420_04">
+		<territories>
+			<territory name="aden10_2420_04" minZ="-3728" maxZ="-3028">
+				<node x="134684" y="72980" />
+				<node x="135976" y="71264" />
+				<node x="137284" y="71652" />
+				<node x="138824" y="73148" />
+				<node x="135704" y="75096" />
+				<node x="134800" y="74100" />
+			</territory>
+		</territories>
+		<npc id="20630" count="3" respawnTime="23sec" /> <!-- Taik Orc -->
+		<npc id="20631" count="2" respawnTime="23sec" /> <!-- Taik Orc Archer -->
+		<npc id="20632" count="3" respawnTime="23sec" /> <!-- Taik Orc Warrior -->
+	</spawn>
+	<spawn name="aden10_2420_05">
+		<territories>
+			<territory name="aden10_2420_05" minZ="-3732" maxZ="-2832">
+				<node x="138876" y="73236" />
+				<node x="141140" y="73288" />
+				<node x="141388" y="77764" />
+				<node x="135748" y="75136" />
+			</territory>
+		</territories>
+		<npc id="20630" count="3" respawnTime="23sec" /> <!-- Taik Orc -->
+		<npc id="20631" count="3" respawnTime="23sec" /> <!-- Taik Orc Archer -->
+		<npc id="20632" count="3" respawnTime="23sec" /> <!-- Taik Orc Warrior -->
+	</spawn>
+	<spawn name="aden10_2420_06">
+		<territories>
+			<territory name="aden10_2420_06" minZ="-3376" maxZ="-2776">
+				<node x="142284" y="73384" />
+				<node x="145200" y="72988" />
+				<node x="146580" y="73440" />
+				<node x="146800" y="75192" />
+				<node x="145444" y="76620" />
+				<node x="142876" y="75752" />
+			</territory>
+		</territories>
+		<npc id="20633" count="3" respawnTime="23sec" /> <!-- Taik Orc Shaman -->
+		<npc id="20635" count="3" respawnTime="23sec" /> <!-- Carinkain -->
+		<npc id="20634" count="3" respawnTime="23sec" /> <!-- Taik Orc Captain -->
+	</spawn>
+	<spawn name="aden10_2420_07">
+		<territories>
+			<territory name="aden10_2420_07" minZ="-3368" maxZ="-2768">
+				<node x="146860" y="75300" />
+				<node x="149624" y="77104" />
+				<node x="148824" y="78660" />
+				<node x="147968" y="78744" />
+				<node x="146348" y="78224" />
+				<node x="145388" y="76728" />
+			</territory>
+		</territories>
+		<npc id="20633" count="3" respawnTime="23sec" /> <!-- Taik Orc Shaman -->
+		<npc id="20635" count="2" respawnTime="23sec" /> <!-- Carinkain -->
+		<npc id="20634" count="2" respawnTime="23sec" /> <!-- Taik Orc Captain -->
+	</spawn>
+	<spawn name="aden10_2420_08">
+		<territories>
+			<territory name="aden10_2420_08" minZ="-3500" maxZ="-2900">
+				<node x="148856" y="72504" />
+				<node x="151304" y="72768" />
+				<node x="153356" y="74008" />
+				<node x="152272" y="76072" />
+				<node x="149644" y="77064" />
+				<node x="147816" y="75940" />
+				<node x="147696" y="73444" />
+			</territory>
+		</territories>
+		<npc id="20633" count="4" respawnTime="23sec" /> <!-- Taik Orc Shaman -->
+		<npc id="20634" count="4" respawnTime="23sec" /> <!-- Taik Orc Captain -->
+		<npc id="20635" count="4" respawnTime="23sec" /> <!-- Carinkain -->
+	</spawn>
+	<spawn name="aden10_2420_09">
+		<territories>
+			<territory name="aden10_2420_09" minZ="-3476" maxZ="-3076">
+				<node x="148884" y="73132" />
+				<node x="150632" y="73256" />
+				<node x="149204" y="75808" />
+				<node x="148352" y="74836" />
+			</territory>
+		</territories>
+		<npc id="20633" count="1" respawnTime="23sec" /> <!-- Taik Orc Shaman -->
+	</spawn>
+	<spawn name="aden10_2420_10">
+		<territories>
+			<territory name="aden10_2420_10" minZ="-3688" maxZ="-2488">
+				<node x="143848" y="77292" />
+				<node x="145268" y="77780" />
+				<node x="147004" y="79848" />
+				<node x="143720" y="82568" />
+				<node x="142920" y="80272" />
+			</territory>
+		</territories>
+		<npc id="20633" count="3" respawnTime="23sec" /> <!-- Taik Orc Shaman -->
+		<npc id="20634" count="3" respawnTime="23sec" /> <!-- Taik Orc Captain -->
+		<npc id="20635" count="3" respawnTime="23sec" /> <!-- Carinkain -->
+	</spawn>
+	<spawn name="aden10_2420_11">
+		<territories>
+			<territory name="aden10_2420_11" minZ="-3676" maxZ="-2976">
+				<node x="138016" y="76308" />
+				<node x="141384" y="77904" />
+				<node x="142176" y="78876" />
+				<node x="141464" y="80872" />
+				<node x="139012" y="82608" />
+			</territory>
+		</territories>
+		<npc id="20633" count="3" respawnTime="23sec" /> <!-- Taik Orc Shaman -->
+		<npc id="20634" count="3" respawnTime="23sec" /> <!-- Taik Orc Captain -->
+		<npc id="20635" count="4" respawnTime="23sec" /> <!-- Carinkain -->
+	</spawn>
+	<spawn name="aden10_2420_12">
+		<territories>
+			<territory name="aden10_2420_12" minZ="-3772" maxZ="-2872">
+				<node x="135728" y="75256" />
+				<node x="137864" y="76280" />
+				<node x="138208" y="78196" />
+				<node x="134868" y="78376" />
+				<node x="134888" y="76540" />
+			</territory>
+		</territories>
+		<npc id="20633" count="2" respawnTime="23sec" /> <!-- Taik Orc Shaman -->
+		<npc id="20634" count="3" respawnTime="23sec" /> <!-- Taik Orc Captain -->
+		<npc id="20635" count="2" respawnTime="23sec" /> <!-- Carinkain -->
+	</spawn>
+	<spawn name="aden10_2420_13">
+		<territories>
+			<territory name="aden10_2420_13" minZ="-3704" maxZ="-3004">
+				<node x="134928" y="81140" />
+				<node x="138768" y="81292" />
+				<node x="136904" y="84532" />
+				<node x="134152" y="85084" />
+			</territory>
+		</territories>
+		<npc id="20636" count="2" respawnTime="23sec" /> <!-- Forest of Mirrors Ghost -->
+		<npc id="20637" count="2" respawnTime="23sec" /> <!-- Forest of Mirrors Ghost -->
+		<npc id="20638" count="2" respawnTime="23sec" /> <!-- Forest of Mirrors Ghost -->
+		<npc id="20639" count="2" respawnTime="23sec" /> <!-- Mirror -->
+	</spawn>
+	<spawn name="aden10_2420_14">
+		<territories>
+			<territory name="aden10_2420_14" minZ="-3736" maxZ="-2736">
+				<node x="134432" y="85124" />
+				<node x="136600" y="84692" />
+				<node x="137856" y="86760" />
+				<node x="138068" y="88144" />
+				<node x="137356" y="89640" />
+				<node x="134300" y="89648" />
+				<node x="133340" y="88188" />
+				<node x="133500" y="85880" />
+			</territory>
+		</territories>
+		<npc id="20636" count="3" respawnTime="23sec" /> <!-- Forest of Mirrors Ghost -->
+		<npc id="20637" count="2" respawnTime="23sec" /> <!-- Forest of Mirrors Ghost -->
+		<npc id="20638" count="3" respawnTime="23sec" /> <!-- Forest of Mirrors Ghost -->
+		<npc id="20639" count="3" respawnTime="23sec" /> <!-- Mirror -->
+	</spawn>
+	<spawn name="aden10_2420_15">
+		<territories>
+			<territory name="aden10_2420_15" minZ="-3776" maxZ="-2976">
+				<node x="134320" y="89772" />
+				<node x="136936" y="89772" />
+				<node x="136720" y="91100" />
+				<node x="135868" y="92256" />
+				<node x="134452" y="91688" />
+			</territory>
+		</territories>
+		<npc id="20636" count="1" respawnTime="23sec" /> <!-- Forest of Mirrors Ghost -->
+		<npc id="20637" count="1" respawnTime="23sec" /> <!-- Forest of Mirrors Ghost -->
+		<npc id="20639" count="1" respawnTime="23sec" /> <!-- Mirror -->
+		<npc id="20638" count="1" respawnTime="23sec" /> <!-- Forest of Mirrors Ghost -->
+	</spawn>
+	<spawn name="aden10_2420_16">
+		<territories>
+			<territory name="aden10_2420_16" minZ="-3552" maxZ="-3152">
+				<node x="139988" y="83808" />
+				<node x="141000" y="85340" />
+				<node x="141120" y="87848" />
+				<node x="139152" y="87048" />
+				<node x="137972" y="85028" />
+				<node x="138720" y="84040" />
+			</territory>
+		</territories>
+		<npc id="20636" count="1" respawnTime="23sec" /> <!-- Forest of Mirrors Ghost -->
+		<npc id="20637" count="1" respawnTime="23sec" /> <!-- Forest of Mirrors Ghost -->
+		<npc id="20638" count="1" respawnTime="23sec" /> <!-- Forest of Mirrors Ghost -->
+		<npc id="20639" count="1" respawnTime="23sec" /> <!-- Mirror -->
+	</spawn>
+	<spawn name="aden10_2420_17">
+		<territories>
+			<territory name="aden10_2420_17" minZ="-3604" maxZ="-2804">
+				<node x="139200" y="87224" />
+				<node x="141048" y="87924" />
+				<node x="140608" y="89056" />
+				<node x="138908" y="90352" />
+			</territory>
+		</territories>
+		<npc id="20637" count="1" respawnTime="23sec" /> <!-- Forest of Mirrors Ghost -->
+		<npc id="20636" count="1" respawnTime="23sec" /> <!-- Forest of Mirrors Ghost -->
+		<npc id="20638" count="1" respawnTime="23sec" /> <!-- Forest of Mirrors Ghost -->
+		<npc id="20639" count="1" respawnTime="23sec" /> <!-- Mirror -->
+	</spawn>
+	<spawn name="aden10_2420_18">
+		<territories>
+			<territory name="aden10_2420_18" minZ="-3776" maxZ="-3076">
+				<node x="133416" y="94356" />
+				<node x="138476" y="92484" />
+				<node x="139632" y="94328" />
+				<node x="139308" y="95060" />
+				<node x="135808" y="95352" />
+			</territory>
+		</territories>
+		<npc id="20640" count="2" respawnTime="23sec" /> <!-- Harit Lizardman -->
+		<npc id="20641" count="2" respawnTime="23sec" /> <!-- Harit Lizardman Grunt -->
+		<npc id="20642" count="2" respawnTime="23sec" /> <!-- Harit Lizardman Archer -->
+	</spawn>
+	<spawn name="aden10_2420_19">
+		<territories>
+			<territory name="aden10_2420_19" minZ="-3796" maxZ="-3296">
+				<node x="143064" y="90636" />
+				<node x="144572" y="91940" />
+				<node x="142284" y="94788" />
+				<node x="139168" y="93604" />
+				<node x="139284" y="92716" />
+				<node x="142228" y="90564" />
+			</territory>
+		</territories>
+		<npc id="20640" count="3" respawnTime="23sec" /> <!-- Harit Lizardman -->
+		<npc id="20641" count="2" respawnTime="23sec" /> <!-- Harit Lizardman Grunt -->
+		<npc id="20642" count="3" respawnTime="23sec" /> <!-- Harit Lizardman Archer -->
+	</spawn>
+	<spawn name="aden10_2420_20">
+		<territories>
+			<territory name="aden10_2420_20" minZ="-3784" maxZ="-3284">
+				<node x="144588" y="91952" />
+				<node x="147292" y="93016" />
+				<node x="145564" y="94352" />
+				<node x="142216" y="94888" />
+			</territory>
+		</territories>
+		<npc id="20643" count="2" respawnTime="23sec" /> <!-- Harit Lizardman Warrior -->
+		<npc id="20644" count="1" respawnTime="23sec" /> <!-- Harit Lizardman Shaman -->
+		<npc id="20645" count="2" respawnTime="23sec" /> <!-- Harit Lizardman Matriarch -->
+	</spawn>
+	<spawn name="aden10_2420_21">
+		<territories>
+			<territory name="aden10_2420_21" minZ="-3764" maxZ="-3264">
+				<node x="151996" y="91236" />
+				<node x="154152" y="91024" />
+				<node x="154140" y="93108" />
+				<node x="151532" y="94388" />
+				<node x="148824" y="93192" />
+			</territory>
+		</territories>
+		<npc id="20643" count="2" respawnTime="23sec" /> <!-- Harit Lizardman Warrior -->
+		<npc id="20644" count="3" respawnTime="23sec" /> <!-- Harit Lizardman Shaman -->
+		<npc id="20645" count="2" respawnTime="23sec" /> <!-- Harit Lizardman Matriarch -->
+	</spawn>
+	<spawn name="aden10_2420_22">
+		<territories>
+			<territory name="aden10_2420_22" minZ="-3780" maxZ="-3080">
+				<node x="154212" y="91064" />
+				<node x="155000" y="89924" />
+				<node x="156672" y="91268" />
+				<node x="158168" y="92932" />
+				<node x="158756" y="94952" />
+				<node x="157716" y="95748" />
+				<node x="154200" y="93072" />
+			</territory>
+		</territories>
+		<npc id="20643" count="3" respawnTime="23sec" /> <!-- Harit Lizardman Warrior -->
+		<npc id="20644" count="3" respawnTime="23sec" /> <!-- Harit Lizardman Shaman -->
+		<npc id="20645" count="3" respawnTime="23sec" /> <!-- Harit Lizardman Matriarch -->
+	</spawn>
+	<spawn name="aden10_2420_23">
+		<territories>
+			<territory name="aden10_2420_23" minZ="-3716" maxZ="-3216">
+				<node x="156112" y="88676" />
+				<node x="157148" y="87864" />
+				<node x="158356" y="88160" />
+				<node x="160688" y="90256" />
+				<node x="158620" y="91604" />
+			</territory>
+		</territories>
+		<npc id="20643" count="2" respawnTime="23sec" /> <!-- Harit Lizardman Warrior -->
+		<npc id="20644" count="2" respawnTime="23sec" /> <!-- Harit Lizardman Shaman -->
+		<npc id="20645" count="1" respawnTime="23sec" /> <!-- Harit Lizardman Matriarch -->
+	</spawn>
+	<spawn name="aden10_2420_24">
+		<territories>
+			<territory name="aden10_2420_24" minZ="-3560" maxZ="-3060">
+				<node x="158648" y="91700" />
+				<node x="160608" y="90540" />
+				<node x="162024" y="91880" />
+				<node x="162124" y="93144" />
+				<node x="160616" y="94452" />
+				<node x="158752" y="94728" />
+				<node x="158196" y="92840" />
+			</territory>
+		</territories>
+		<npc id="20643" count="2" respawnTime="23sec" /> <!-- Harit Lizardman Warrior -->
+		<npc id="20644" count="2" respawnTime="23sec" /> <!-- Harit Lizardman Shaman -->
+		<npc id="20645" count="2" respawnTime="23sec" /> <!-- Harit Lizardman Matriarch -->
+	</spawn>
+	<spawn name="aden10_2420_25">
+		<territories>
+			<territory name="aden10_2420_25" minZ="-3692" maxZ="-2892">
+				<node x="147868" y="86372" />
+				<node x="149664" y="86524" />
+				<node x="150676" y="88644" />
+				<node x="148640" y="90356" />
+				<node x="146012" y="89740" />
+				<node x="145024" y="88768" />
+			</territory>
+		</territories>
+		<npc id="20641" count="3" respawnTime="23sec" /> <!-- Harit Lizardman Grunt -->
+		<npc id="20642" count="2" respawnTime="23sec" /> <!-- Harit Lizardman Archer -->
+		<npc id="20640" count="3" respawnTime="23sec" /> <!-- Harit Lizardman -->
+	</spawn>
+	<spawn name="aden10_2420_26">
+		<territories>
+			<territory name="aden10_2420_26" minZ="-3744" maxZ="-3344">
+				<node x="145676" y="82904" />
+				<node x="147412" y="81740" />
+				<node x="147364" y="85724" />
+				<node x="146408" y="87520" />
+				<node x="144828" y="88860" />
+				<node x="143980" y="87632" />
+				<node x="143864" y="85048" />
+			</territory>
+		</territories>
+		<npc id="20640" count="3" respawnTime="23sec" /> <!-- Harit Lizardman -->
+		<npc id="20641" count="3" respawnTime="23sec" /> <!-- Harit Lizardman Grunt -->
+		<npc id="20642" count="2" respawnTime="23sec" /> <!-- Harit Lizardman Archer -->
+	</spawn>
+	<spawn name="aden10_2420_27">
+		<territories>
+			<territory name="aden10_2420_27" minZ="-3624" maxZ="-3024">
+				<node x="147960" y="81672" />
+				<node x="152880" y="79876" />
+				<node x="152372" y="84300" />
+				<node x="149332" y="85080" />
+			</territory>
+		</territories>
+		<npc id="20640" count="4" respawnTime="23sec" /> <!-- Harit Lizardman -->
+		<npc id="20641" count="4" respawnTime="23sec" /> <!-- Harit Lizardman Grunt -->
+		<npc id="20642" count="3" respawnTime="23sec" /> <!-- Harit Lizardman Archer -->
+	</spawn>
+	<spawn name="aden10_2420_28">
+		<territories>
+			<territory name="aden10_2420_28" minZ="-3728" maxZ="-2928">
+				<node x="149880" y="85036" />
+				<node x="153236" y="84384" />
+				<node x="154168" y="86164" />
+				<node x="150788" y="88648" />
+				<node x="149688" y="86312" />
+			</territory>
+		</territories>
+		<npc id="20640" count="3" respawnTime="23sec" /> <!-- Harit Lizardman -->
+		<npc id="20641" count="3" respawnTime="23sec" /> <!-- Harit Lizardman Grunt -->
+		<npc id="20642" count="2" respawnTime="23sec" /> <!-- Harit Lizardman Archer -->
+	</spawn>
+	<spawn name="aden10_2420_29">
+		<territories>
+			<territory name="aden10_2420_29" minZ="-3248" maxZ="-2848">
+				<node x="153572" y="79544" />
+				<node x="156420" y="76616" />
+				<node x="159240" y="78748" />
+				<node x="154012" y="83452" />
+			</territory>
+		</territories>
+		<npc id="20644" count="5" respawnTime="23sec" /> <!-- Harit Lizardman Shaman -->
+		<npc id="20645" count="5" respawnTime="23sec" /> <!-- Harit Lizardman Matriarch -->
+		<npc id="20643" count="4" respawnTime="23sec" /> <!-- Harit Lizardman Warrior -->
+	</spawn>
+	<spawn name="aden10_2420_31">
+		<territories>
+			<territory name="aden10_2420_31" minZ="-2864" maxZ="-2464">
+				<node x="160456" y="83688" />
+				<node x="161740" y="83536" />
+				<node x="163504" y="86032" />
+				<node x="163536" y="87452" />
+				<node x="161856" y="85872" />
+			</territory>
+		</territories>
+		<npc id="20645" count="1" respawnTime="23sec" /> <!-- Harit Lizardman Matriarch -->
+		<npc id="20643" count="1" respawnTime="23sec" /> <!-- Harit Lizardman Warrior -->
+		<npc id="20644" count="1" respawnTime="23sec" /> <!-- Harit Lizardman Shaman -->
+	</spawn>
+	<spawn name="aden10_2420_32">
+		<territories>
+			<territory name="aden10_2420_32" minZ="-3180" maxZ="-2580">
+				<node x="156952" y="80944" />
+				<node x="159284" y="78828" />
+				<node x="161872" y="80340" />
+				<node x="161672" y="83184" />
+				<node x="160116" y="83416" />
+				<node x="158256" y="82588" />
+			</territory>
+		</territories>
+		<npc id="20643" count="3" respawnTime="23sec" /> <!-- Harit Lizardman Warrior -->
+		<npc id="20644" count="3" respawnTime="23sec" /> <!-- Harit Lizardman Shaman -->
+		<npc id="20645" count="3" respawnTime="23sec" /> <!-- Harit Lizardman Matriarch -->
+	</spawn>
+	<spawn name="aden10_2420_33">
+		<territories>
+			<territory name="aden10_2420_33" minZ="-2772" maxZ="-2372">
+				<node x="161940" y="80396" />
+				<node x="163616" y="79856" />
+				<node x="163568" y="85336" />
+				<node x="161760" y="82900" />
+			</territory>
+		</territories>
+		<npc id="20643" count="1" respawnTime="23sec" /> <!-- Harit Lizardman Warrior -->
+		<npc id="20644" count="1" respawnTime="23sec" /> <!-- Harit Lizardman Shaman -->
+		<npc id="20645" count="1" respawnTime="23sec" /> <!-- Harit Lizardman Matriarch -->
+	</spawn>
+	<spawn name="aden10_2420_34">
+		<territories>
+			<territory name="aden10_2420_34" minZ="-3316" maxZ="-2116">
+				<node x="159564" y="75468" />
+				<node x="163516" y="74276" />
+				<node x="163508" y="79704" />
+				<node x="161932" y="80260" />
+				<node x="159444" y="78752" />
+			</territory>
+		</territories>
+		<npc id="20643" count="4" respawnTime="23sec" /> <!-- Harit Lizardman Warrior -->
+		<npc id="20644" count="4" respawnTime="23sec" /> <!-- Harit Lizardman Shaman -->
+		<npc id="20645" count="4" respawnTime="23sec" /> <!-- Harit Lizardman Matriarch -->
+	</spawn>
+	<spawn name="aden10_2420_35">
+		<territories>
+			<territory name="aden10_2420_35" minZ="-3760" maxZ="-2960">
+				<node x="156952" y="74628" />
+				<node x="158556" y="75596" />
+				<node x="158316" y="77996" />
+				<node x="156360" y="76476" />
+			</territory>
+		</territories>
+		<npc id="20641" count="3" respawnTime="23sec" /> <!-- Harit Lizardman Grunt -->
+		<npc id="20640" count="3" respawnTime="23sec" /> <!-- Harit Lizardman -->
+		<npc id="20642" count="3" respawnTime="23sec" /> <!-- Harit Lizardman Archer -->
+	</spawn>
+	<spawn name="aden10_2420_36">
+		<territories>
+			<territory name="aden10_2420_36" minZ="-3740" maxZ="-3140">
+				<node x="159648" y="71724" />
+				<node x="162304" y="71420" />
+				<node x="162548" y="73944" />
+				<node x="158904" y="74872" />
+				<node x="157752" y="74288" />
+			</territory>
+		</territories>
+		<npc id="20640" count="3" respawnTime="23sec" /> <!-- Harit Lizardman -->
+		<npc id="20642" count="3" respawnTime="23sec" /> <!-- Harit Lizardman Archer -->
+		<npc id="20641" count="3" respawnTime="23sec" /> <!-- Harit Lizardman Grunt -->
+	</spawn>
+	<spawn name="aden10_2420_37">
+		<territories>
+			<territory name="aden10_2420_37" minZ="-3460" maxZ="-3060">
+				<node x="160252" y="68212" />
+				<node x="163588" y="67688" />
+				<node x="163568" y="69848" />
+				<node x="162220" y="71404" />
+				<node x="159760" y="71664" />
+				<node x="159564" y="69136" />
+			</territory>
+		</territories>
+		<npc id="20640" count="4" respawnTime="23sec" /> <!-- Harit Lizardman -->
+		<npc id="20641" count="4" respawnTime="23sec" /> <!-- Harit Lizardman Grunt -->
+		<npc id="20642" count="4" respawnTime="23sec" /> <!-- Harit Lizardman Archer -->
+	</spawn>
+	<spawn name="aden10_2420_38">
+		<territories>
+			<territory name="aden10_2420_38" minZ="-3796" maxZ="-3196">
+				<node x="156312" y="67804" />
+				<node x="159364" y="69144" />
+				<node x="159708" y="71588" />
+				<node x="156840" y="74448" />
+				<node x="154988" y="70332" />
+			</territory>
+		</territories>
+		<npc id="20637" count="1" respawnTime="23sec" /> <!-- Forest of Mirrors Ghost -->
+		<npc id="20636" count="2" respawnTime="23sec" /> <!-- Forest of Mirrors Ghost -->
+		<npc id="20638" count="2" respawnTime="23sec" /> <!-- Forest of Mirrors Ghost -->
+		<npc id="20639" count="1" respawnTime="23sec" /> <!-- Mirror -->
+	</spawn>
+	<spawn name="aden10_2420_39">
+		<territories>
+			<territory name="aden10_2420_39" minZ="-3804" maxZ="-3404">
+				<node x="159464" y="65644" />
+				<node x="163576" y="65636" />
+				<node x="163544" y="66348" />
+				<node x="161368" y="67532" />
+				<node x="159976" y="67616" />
+			</territory>
+		</territories>
+		<npc id="20640" count="2" respawnTime="23sec" /> <!-- Harit Lizardman -->
+		<npc id="20641" count="2" respawnTime="23sec" /> <!-- Harit Lizardman Grunt -->
+		<npc id="20642" count="1" respawnTime="23sec" /> <!-- Harit Lizardman Archer -->
+	</spawn>
+	<spawn name="aden10_2420_40">
+		<territories>
+			<territory name="aden10_2420_40" minZ="-3820" maxZ="-3320">
+				<node x="156128" y="65648" />
+				<node x="159360" y="65660" />
+				<node x="159932" y="67744" />
+				<node x="158760" y="68716" />
+				<node x="156328" y="67776" />
+			</territory>
+		</territories>
+		<npc id="20636" count="3" respawnTime="23sec" /> <!-- Forest of Mirrors Ghost -->
+		<npc id="20638" count="3" respawnTime="23sec" /> <!-- Forest of Mirrors Ghost -->
+		<npc id="20639" count="2" respawnTime="23sec" /> <!-- Mirror -->
+		<npc id="20637" count="2" respawnTime="23sec" /> <!-- Forest of Mirrors Ghost -->
+	</spawn>
+	<spawn name="aden10_2420_41">
+		<territories>
+			<territory name="aden10_2420_41" minZ="-3760" maxZ="-3260">
+				<node x="151800" y="65696" />
+				<node x="155944" y="65660" />
+				<node x="156140" y="67836" />
+				<node x="154896" y="70016" />
+				<node x="151736" y="69652" />
+			</territory>
+		</territories>
+		<npc id="20634" count="3" respawnTime="23sec" /> <!-- Taik Orc Captain -->
+		<npc id="20635" count="3" respawnTime="23sec" /> <!-- Carinkain -->
+		<npc id="20633" count="3" respawnTime="23sec" /> <!-- Taik Orc Shaman -->
+	</spawn>
+	<spawn name="aden10_2420_42">
+		<territories>
+			<territory name="aden10_2420_42" minZ="-3808" maxZ="-3308">
+				<node x="146004" y="65752" />
+				<node x="151588" y="65676" />
+				<node x="151608" y="69612" />
+				<node x="147612" y="70300" />
+			</territory>
+		</territories>
+		<npc id="20630" count="4" respawnTime="23sec" /> <!-- Taik Orc -->
+		<npc id="20631" count="3" respawnTime="23sec" /> <!-- Taik Orc Archer -->
+		<npc id="20632" count="3" respawnTime="23sec" /> <!-- Taik Orc Warrior -->
+	</spawn>
+	<spawn name="aden10_2420_43">
+		<territories>
+			<territory name="aden10_2420_43" minZ="-3812" maxZ="-3412">
+				<node x="143244" y="65740" />
+				<node x="145816" y="65728" />
+				<node x="147496" y="70304" />
+				<node x="142288" y="70272" />
+				<node x="141124" y="69472" />
+				<node x="141236" y="67504" />
+			</territory>
+		</territories>
+		<npc id="20631" count="2" respawnTime="23sec" /> <!-- Taik Orc Archer -->
+		<npc id="20632" count="1" respawnTime="23sec" /> <!-- Taik Orc Warrior -->
+		<npc id="20630" count="1" respawnTime="23sec" /> <!-- Taik Orc -->
+	</spawn>
+	<spawn name="aden10_2420_01m1">
+		<territories>
+			<territory name="aden10_2420_01" minZ="-3780" maxZ="-3380">
+				<node x="136548" y="65624" />
+				<node x="140412" y="65640" />
+				<node x="139048" y="67440" />
+				<node x="138004" y="67432" />
+				<node x="136692" y="66268" />
+			</territory>
+		</territories>
+		<npc id="20630" count="2" respawnTime="23sec" /> <!-- Taik Orc -->
+		<npc id="20631" count="1" respawnTime="23sec" /> <!-- Taik Orc Archer -->
+		<npc id="20632" count="1" respawnTime="23sec" /> <!-- Taik Orc Warrior -->
+	</spawn>
+	<spawn name="aden10_2420_30m1">
+		<territories>
+			<territory name="aden10_2420_30" minZ="-3056" maxZ="-2656">
+				<node x="153992" y="84368" />
+				<node x="156952" y="81048" />
+				<node x="158028" y="82280" />
+				<node x="155268" y="84292" />
+			</territory>
+		</territories>
+		<npc id="20643" count="1" respawnTime="23sec" /> <!-- Harit Lizardman Warrior -->
+		<npc id="20644" count="1" respawnTime="23sec" /> <!-- Harit Lizardman Shaman -->
+		<npc id="20645" count="1" respawnTime="23sec" /> <!-- Harit Lizardman Matriarch -->
+	</spawn>
+</list>

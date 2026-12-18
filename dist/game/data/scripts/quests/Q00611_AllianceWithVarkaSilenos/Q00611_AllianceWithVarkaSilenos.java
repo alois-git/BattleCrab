@@ -19,12 +19,12 @@ package quests.Q00611_AllianceWithVarkaSilenos;
 import java.util.HashMap;
 import java.util.Map;
 
-import org.l2jmobius.gameserver.enums.QuestSound;
-import org.l2jmobius.gameserver.model.actor.Npc;
-import org.l2jmobius.gameserver.model.actor.Player;
-import org.l2jmobius.gameserver.model.quest.Quest;
-import org.l2jmobius.gameserver.model.quest.QuestState;
-import org.l2jmobius.gameserver.model.quest.State;
+import org.l2jmobius.gameserver.entity.actor.Npc;
+import org.l2jmobius.gameserver.entity.actor.Player;
+import org.l2jmobius.gameserver.mechanics.script.Quest;
+import org.l2jmobius.gameserver.mechanics.script.QuestSound;
+import org.l2jmobius.gameserver.mechanics.script.QuestState;
+import org.l2jmobius.gameserver.mechanics.script.State;
 
 /**
  * Alliance with Varka Silenos (611)
@@ -80,6 +80,7 @@ public class Q00611_AllianceWithVarkaSilenos extends Quest
 	
 	// NPC
 	private static final int NARAN_ASHANUK = 31378;
+	
 	// Monsters
 	private static final Map<Integer, DropInfo> MOBS = new HashMap<>();
 	static
@@ -106,6 +107,7 @@ public class Q00611_AllianceWithVarkaSilenos extends Quest
 		MOBS.put(21348, new DropInfo(626, 3)); // Prophet's Guard
 		MOBS.put(21349, new DropInfo(626, 3)); // Prophet's Aide
 	}
+	
 	// Items
 	private static final int KETRA_BADGE_SOLDIER = 7226;
 	private static final int KETRA_BADGE_OFFICER = 7227;
@@ -128,6 +130,7 @@ public class Q00611_AllianceWithVarkaSilenos extends Quest
 		7224, // Mark of Varka's Alliance - Level 4
 		7225, // Mark of Varka's Alliance - Level 5
 	};
+	
 	// Misc
 	private static final int MIN_LEVEL = 74;
 	private static final int[] SOLDIER_BADGE_COUNT =
@@ -157,7 +160,7 @@ public class Q00611_AllianceWithVarkaSilenos extends Quest
 	
 	public Q00611_AllianceWithVarkaSilenos()
 	{
-		super(611);
+		super(611, "Alliance with Varka Silenos");
 		addStartNpc(NARAN_ASHANUK);
 		addTalkId(NARAN_ASHANUK);
 		addKillId(MOBS.keySet());
@@ -185,6 +188,7 @@ public class Q00611_AllianceWithVarkaSilenos extends Quest
 				break;
 			}
 		}
+		
 		return getQuestItemsCount(qs.getPlayer(), itemId) < count;
 	}
 	
@@ -212,6 +216,7 @@ public class Q00611_AllianceWithVarkaSilenos extends Quest
 				{
 					return "31378-03.htm";
 				}
+				
 				qs.setState(State.STARTED);
 				playSound(player, QuestSound.ITEMSOUND_QUEST_ACCEPT);
 				for (int i = 0; i < VARKA_MARKS.length; i++)
@@ -222,6 +227,7 @@ public class Q00611_AllianceWithVarkaSilenos extends Quest
 						return "31378-0" + (i + 5) + ".htm";
 					}
 				}
+				
 				qs.setCond(1);
 				break;
 			}
@@ -231,6 +237,7 @@ public class Q00611_AllianceWithVarkaSilenos extends Quest
 				{
 					return getNoQuestMsg(player);
 				}
+				
 				takeItems(player, KETRA_BADGE_SOLDIER, -1);
 				giveItems(player, VARKA_MARKS[0], 1);
 				qs.setCond(2, true);
@@ -242,6 +249,7 @@ public class Q00611_AllianceWithVarkaSilenos extends Quest
 				{
 					return getNoQuestMsg(player);
 				}
+				
 				takeItems(player, -1, KETRA_BADGE_SOLDIER, KETRA_BADGE_OFFICER, VARKA_MARKS[0]);
 				giveItems(player, VARKA_MARKS[1], 1);
 				qs.setCond(3, true);
@@ -253,6 +261,7 @@ public class Q00611_AllianceWithVarkaSilenos extends Quest
 				{
 					return getNoQuestMsg(player);
 				}
+				
 				takeItems(player, -1, KETRA_BADGE_SOLDIER, KETRA_BADGE_OFFICER, KETRA_BADGE_CAPTAIN, VARKA_MARKS[1]);
 				giveItems(player, VARKA_MARKS[2], 1);
 				qs.setCond(4, true);
@@ -264,6 +273,7 @@ public class Q00611_AllianceWithVarkaSilenos extends Quest
 				{
 					return getNoQuestMsg(player);
 				}
+				
 				takeItems(player, -1, KETRA_BADGE_SOLDIER, KETRA_BADGE_OFFICER, KETRA_BADGE_CAPTAIN, VALOR_FEATHER, VARKA_MARKS[2]);
 				giveItems(player, VARKA_MARKS[3], 1);
 				qs.setCond(5, true);
@@ -271,6 +281,11 @@ public class Q00611_AllianceWithVarkaSilenos extends Quest
 			}
 			case "31378-26.html":
 			{
+				if (!qs.isStarted())
+				{
+					break;
+				}
+				
 				takeItems(player, -1, VARKA_MARKS);
 				takeItems(player, -1, VALOR_FEATHER, WISDOM_FEATHER);
 				qs.exitQuest(true, true);
@@ -282,11 +297,12 @@ public class Q00611_AllianceWithVarkaSilenos extends Quest
 				break;
 			}
 		}
+		
 		return htmltext;
 	}
 	
 	@Override
-	public String onKill(Npc npc, Player killer, boolean isSummon)
+	public void onKill(Npc npc, Player killer, boolean isSummon)
 	{
 		final Player member = getRandomPartyMemberState(killer, State.STARTED);
 		if (member != null)
@@ -296,9 +312,9 @@ public class Q00611_AllianceWithVarkaSilenos extends Quest
 			if ((qs.getCond() >= info.getMinCond()) && (qs.getCond() < 6) && canGetItem(qs, info.getItemId()) && (getRandom(1000) < info.getChance()))
 			{
 				giveItems(member, info.getItemId(), 1);
+				playSound(member, QuestSound.ITEMSOUND_QUEST_ITEMGET);
 			}
 		}
-		return super.onKill(npc, killer, isSummon);
 	}
 	
 	@Override
@@ -343,6 +359,7 @@ public class Q00611_AllianceWithVarkaSilenos extends Quest
 						{
 							return "31378-22.html";
 						}
+						
 						qs.setCond(6, true);
 						takeItems(player, -1, KETRA_BADGE_SOLDIER, KETRA_BADGE_OFFICER, KETRA_BADGE_CAPTAIN, WISDOM_FEATHER, VARKA_MARKS[3]);
 						giveItems(player, VARKA_MARKS[4], 1);
@@ -361,6 +378,7 @@ public class Q00611_AllianceWithVarkaSilenos extends Quest
 				break;
 			}
 		}
+		
 		return htmltext;
 	}
 }

@@ -136,8 +136,8 @@ impl QuestScript for DwarfChange1 {
     }
     fn html_dir(&self) -> &'static str {
         match self.0 {
-            Branch::Blacksmith => "village_master/DwarfBlacksmithChange1",
-            Branch::Warehouse => "village_master/DwarfWarehouseChange1",
+            Branch::Blacksmith => "ai/others/VillageMaster/DwarfBlacksmithChange1",
+            Branch::Warehouse => "ai/others/VillageMaster/DwarfWarehouseChange1",
         }
     }
     fn start_npcs(&self) -> &[i32] {

@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <list xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../../xsd/spawns.xsd">
-	<spawn>
+	<spawn name="oren23_2018_01">
 		<territories>
 			<territory name="oren23_2018_01" minZ="-3841" maxZ="-3241">
 				<node x="28698" y="13261" />
@@ -13,7 +13,7 @@
 		<npc id="20003" count="5" respawnTime="15sec" /> <!-- Goblin -->
 		<npc id="20004" count="2" respawnTime="15sec" /> <!-- Imp -->
 	</spawn>
-	<spawn>
+	<spawn name="oren23_2018_02">
 		<territories>
 			<territory name="oren23_2018_02" minZ="-3841" maxZ="-3341">
 				<node x="28663" y="15962" />
@@ -26,7 +26,7 @@
 		<npc id="20004" count="3" respawnTime="15sec" /> <!-- Imp -->
 		<npc id="20005" count="4" respawnTime="15sec" /> <!-- Imp Elder -->
 	</spawn>
-	<spawn>
+	<spawn name="oren23_2018_03">
 		<territories>
 			<territory name="oren23_2018_03" minZ="-3841" maxZ="-3341">
 				<node x="25541" y="11582" />
@@ -39,7 +39,7 @@
 		<npc id="20529" count="6" respawnTime="15sec" /> <!-- Young Brown Keltir -->
 		<npc id="20536" count="4" respawnTime="15sec" /> <!-- Elder Brown Keltir -->
 	</spawn>
-	<spawn>
+	<spawn name="oren23_2018_04">
 		<territories>
 			<territory name="oren23_2018_04" minZ="-3841" maxZ="-3341">
 				<node x="25163" y="15686" />
@@ -54,7 +54,7 @@
 		<npc id="20456" count="2" respawnTime="15sec" /> <!-- Ashen Wolf -->
 		<npc id="20003" count="2" respawnTime="15sec" /> <!-- Goblin -->
 	</spawn>
-	<spawn>
+	<spawn name="oren23_2018_05">
 		<territories>
 			<territory name="oren23_2018_05" minZ="-3841" maxZ="-3341">
 				<node x="21023" y="12162" />
@@ -68,7 +68,7 @@
 		<npc id="20532" count="4" respawnTime="15sec" /> <!-- Brown Keltir -->
 		<npc id="20536" count="4" respawnTime="15sec" /> <!-- Elder Brown Keltir -->
 	</spawn>
-	<spawn>
+	<spawn name="oren23_2018_06">
 		<territories>
 			<territory name="oren23_2018_06" minZ="-3841" maxZ="-3241">
 				<node x="20851" y="17898" />
@@ -83,7 +83,7 @@
 		<npc id="20004" count="2" respawnTime="15sec" /> <!-- Imp -->
 		<npc id="20005" count="2" respawnTime="15sec" /> <!-- Imp Elder -->
 	</spawn>
-	<spawn>
+	<spawn name="oren23_2018_07">
 		<territories>
 			<territory name="oren23_2018_07" minZ="-3813" maxZ="-3313">
 				<node x="27578" y="4375" />
@@ -97,7 +97,7 @@
 		<npc id="20004" count="3" respawnTime="15sec" /> <!-- Imp -->
 		<npc id="20005" count="5" respawnTime="15sec" /> <!-- Imp Elder -->
 	</spawn>
-	<spawn>
+	<spawn name="oren23_2018_08">
 		<territories>
 			<territory name="oren23_2018_08" minZ="-3813" maxZ="-3313">
 				<node x="18955" y="8948" />
@@ -110,7 +110,7 @@
 		<npc id="20529" count="4" respawnTime="15sec" /> <!-- Young Brown Keltir -->
 		<npc id="20532" count="6" respawnTime="15sec" /> <!-- Brown Keltir -->
 	</spawn>
-	<spawn>
+	<spawn name="oren23_2018_09">
 		<territories>
 			<territory name="oren23_2018_09" minZ="-3813" maxZ="-3313">
 				<node x="21699" y="4773" />
@@ -124,7 +124,7 @@
 		<npc id="20004" count="4" respawnTime="15sec" /> <!-- Imp -->
 		<npc id="20005" count="4" respawnTime="15sec" /> <!-- Imp Elder -->
 	</spawn>
-	<spawn>
+	<spawn name="oren23_2018_10">
 		<territories>
 			<territory name="oren23_2018_10" minZ="-3785" maxZ="-3185">
 				<node x="18464" y="5925" />
@@ -139,7 +139,7 @@
 		<npc id="20004" count="3" respawnTime="15sec" /> <!-- Imp -->
 		<npc id="20005" count="2" respawnTime="15sec" /> <!-- Imp Elder -->
 	</spawn>
-	<spawn>
+	<spawn name="oren23_2018_14">
 		<territories>
 			<territory name="oren23_2018_14" minZ="-3743" maxZ="-3143">
 				<node x="250" y="21362" />
@@ -151,7 +151,7 @@
 		<npc id="20004" count="2" respawnTime="15sec" /> <!-- Imp -->
 		<npc id="20005" count="1" respawnTime="15sec" /> <!-- Imp Elder -->
 	</spawn>
-	<spawn>
+	<spawn name="oren23_2018_15s">
 		<territories>
 			<territory name="oren23_2018_15s" minZ="-3788" maxZ="-3288">
 				<node x="22575" y="8778" />
@@ -164,7 +164,7 @@
 		<npc id="20529" count="5" respawnTime="15sec" /> <!-- Young Brown Keltir -->
 		<npc id="20532" count="3" respawnTime="15sec" /> <!-- Brown Keltir -->
 	</spawn>
-	<spawn>
+	<spawn name="oren23_2018_16s">
 		<territories>
 			<territory name="oren23_2018_16s" minZ="-3788" maxZ="-3288">
 				<node x="23945" y="12538" />
@@ -176,7 +176,7 @@
 		<npc id="20529" count="5" respawnTime="15sec" /> <!-- Young Brown Keltir -->
 		<npc id="20532" count="3" respawnTime="15sec" /> <!-- Brown Keltir -->
 	</spawn>
-	<spawn>
+	<spawn name="oren07_1918_01">
 		<territories>
 			<territory name="oren07_1918_01" minZ="-3694" maxZ="-2794">
 				<node x="-11445" y="5486" />
@@ -189,7 +189,7 @@
 		<npc id="20007" count="6" respawnTime="20sec" /> <!-- Green Fungus -->
 		<npc id="20386" count="8" respawnTime="20sec" /> <!-- Balor Orc Fighter -->
 	</spawn>
-	<spawn>
+	<spawn name="oren07_1918_02">
 		<territories>
 			<territory name="oren07_1918_02" minZ="-3694" maxZ="-2994">
 				<node x="-15928" y="7151" />
@@ -201,7 +201,7 @@
 		<npc id="20328" count="5" respawnTime="20sec" /> <!-- Goblin Lookout -->
 		<npc id="20321" count="5" respawnTime="20sec" /> <!-- Goblin Thief -->
 	</spawn>
-	<spawn>
+	<spawn name="oren07_1918_03">
 		<territories>
 			<territory name="oren07_1918_03" minZ="-3843" maxZ="-3143">
 				<node x="-14618" y="10107" />
@@ -216,7 +216,7 @@
 		<npc id="20388" count="4" respawnTime="20sec" /> <!-- Balor Orc Lieutenant -->
 		<npc id="20387" count="4" respawnTime="20sec" /> <!-- Balor Orc Fighter Leader -->
 	</spawn>
-	<spawn>
+	<spawn name="oren07_1918_04">
 		<territories>
 			<territory name="oren07_1918_04" minZ="-3768" maxZ="-2768">
 				<node x="-16103" y="7286" />
@@ -230,7 +230,7 @@
 		<npc id="20388" count="6" respawnTime="20sec" /> <!-- Balor Orc Lieutenant -->
 		<npc id="20387" count="6" respawnTime="20sec" /> <!-- Balor Orc Fighter Leader -->
 	</spawn>
-	<spawn>
+	<spawn name="oren07_1918_05">
 		<territories>
 			<territory name="oren07_1918_05" minZ="-3828" maxZ="-2828">
 				<node x="-21225" y="11619" />
@@ -244,7 +244,7 @@
 		<npc id="20387" count="6" respawnTime="20sec" /> <!-- Balor Orc Fighter Leader -->
 		<npc id="20400" count="5" respawnTime="20sec" /> <!-- Blood Fungus -->
 	</spawn>
-	<spawn>
+	<spawn name="oren07_1918_06">
 		<territories>
 			<territory name="oren07_1918_06" minZ="-3832" maxZ="-3032">
 				<node x="-17913" y="13632" />
@@ -258,7 +258,7 @@
 		<npc id="20388" count="6" respawnTime="20sec" /> <!-- Balor Orc Lieutenant -->
 		<npc id="20400" count="5" respawnTime="20sec" /> <!-- Blood Fungus -->
 	</spawn>
-	<spawn>
+	<spawn name="oren07_1918_07">
 		<territories>
 			<territory name="oren07_1918_07" minZ="-3527" maxZ="-2327">
 				<node x="-9711" y="10815" />
@@ -270,7 +270,7 @@
 		<npc id="20328" count="7" respawnTime="20sec" /> <!-- Goblin Lookout -->
 		<npc id="20007" count="8" respawnTime="20sec" /> <!-- Green Fungus -->
 	</spawn>
-	<spawn>
+	<spawn name="oren07_1918_08">
 		<territories>
 			<territory name="oren07_1918_08" minZ="-3840" maxZ="-2840">
 				<node x="-11975" y="12971" />
@@ -283,7 +283,7 @@
 		<npc id="20328" count="6" respawnTime="20sec" /> <!-- Goblin Lookout -->
 		<npc id="20007" count="5" respawnTime="20sec" /> <!-- Green Fungus -->
 	</spawn>
-	<spawn>
+	<spawn name="oren07_1918_09">
 		<territories>
 			<territory name="oren07_1918_09" minZ="-3821" maxZ="-3121">
 				<node x="-14566" y="19301" />
@@ -297,7 +297,7 @@
 		<npc id="20007" count="9" respawnTime="20sec" /> <!-- Green Fungus -->
 		<npc id="20386" count="3" respawnTime="20sec" /> <!-- Balor Orc Fighter -->
 	</spawn>
-	<spawn>
+	<spawn name="oren07_1918_10">
 		<territories>
 			<territory name="oren07_1918_10" minZ="-3821" maxZ="-3121">
 				<node x="-20412" y="19477" />
@@ -312,7 +312,7 @@
 		<npc id="20386" count="7" respawnTime="20sec" /> <!-- Balor Orc Fighter -->
 		<npc id="20400" count="5" respawnTime="20sec" /> <!-- Blood Fungus -->
 	</spawn>
-	<spawn>
+	<spawn name="oren07_1918_11">
 		<territories>
 			<territory name="oren07_1918_11" minZ="-3786" maxZ="-2986">
 				<node x="-29227" y="18993" />
@@ -326,7 +326,7 @@
 		<npc id="20387" count="7" respawnTime="20sec" /> <!-- Balor Orc Fighter Leader -->
 		<npc id="20400" count="5" respawnTime="20sec" /> <!-- Blood Fungus -->
 	</spawn>
-	<spawn>
+	<spawn name="oren07_1918_12">
 		<territories>
 			<territory name="oren07_1918_12" minZ="-3761" maxZ="-2861">
 				<node x="-31993" y="32308" />
@@ -339,7 +339,7 @@
 		<npc id="20387" count="4" respawnTime="20sec" /> <!-- Balor Orc Fighter Leader -->
 		<npc id="20400" count="7" respawnTime="20sec" /> <!-- Blood Fungus -->
 	</spawn>
-	<spawn>
+	<spawn name="oren07_1918_17">
 		<territories>
 			<territory name="oren07_1918_17" minZ="-3772" maxZ="-3172">
 				<node x="-11503" y="24838" />
@@ -351,7 +351,7 @@
 		<npc id="20328" count="6" respawnTime="20sec" /> <!-- Goblin Lookout -->
 		<npc id="20007" count="7" respawnTime="20sec" /> <!-- Green Fungus -->
 	</spawn>
-	<spawn>
+	<spawn name="oren07_1918_13s">
 		<territories>
 			<territory name="oren07_1918_13s" minZ="-3874" maxZ="-3074">
 				<node x="-18353" y="25172" />
@@ -362,7 +362,7 @@
 		</territories>
 		<npc id="20321" count="5" respawnTime="20sec" /> <!-- Goblin Thief -->
 	</spawn>
-	<spawn>
+	<spawn name="oren07_1918_14s">
 		<territories>
 			<territory name="oren07_1918_14s" minZ="-3895" maxZ="-3095">
 				<node x="-22058" y="23659" />
@@ -373,7 +373,7 @@
 		</territories>
 		<npc id="20321" count="5" respawnTime="20sec" /> <!-- Goblin Thief -->
 	</spawn>
-	<spawn>
+	<spawn name="oren07_1918_15s">
 		<territories>
 			<territory name="oren07_1918_15s" minZ="-3837" maxZ="-3137">
 				<node x="-28280" y="20225" />
@@ -385,7 +385,7 @@
 		<npc id="20388" count="2" respawnTime="20sec" /> <!-- Balor Orc Lieutenant -->
 		<npc id="20387" count="3" respawnTime="20sec" /> <!-- Balor Orc Fighter Leader -->
 	</spawn>
-	<spawn>
+	<spawn name="oren07_1918_16s">
 		<territories>
 			<territory name="oren07_1918_16s" minZ="-3639" maxZ="-2939">
 				<node x="-30756" y="30293" />

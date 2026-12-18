@@ -1,15 +1,15 @@
-﻿<?xml version="1.0" encoding="UTF-8"?>
+<?xml version="1.0" encoding="UTF-8"?>
 <list xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../../../xsd/optionsData.xsd">
 	<option id="700" name="o_f_67_1g_63">
 		<!-- Max CP + 51.37. -->
 		<!-- Critical + 10.37. -->
 		<effects>
-			<effect name="MaxCp">
-				<amount>51.373</amount>
-				<mode>DIFF</mode>
-			</effect>
 			<effect name="CriticalRate">
 				<amount>10.374122724</amount>
+				<mode>DIFF</mode>
+			</effect>
+			<effect name="MaxCp">
+				<amount>51.373</amount>
 				<mode>DIFF</mode>
 			</effect>
 		</effects>
@@ -18,11 +18,11 @@
 		<!-- P. Atk. + 5.42. -->
 		<!-- M. Atk. + 6.35. -->
 		<effects>
-			<effect name="PAtk">
+			<effect name="PhysicalAttack">
 				<amount>5.42</amount>
 				<mode>DIFF</mode>
 			</effect>
-			<effect name="MAtk">
+			<effect name="MagicalAttack">
 				<amount>6.35</amount>
 				<mode>DIFF</mode>
 			</effect>
@@ -32,7 +32,7 @@
 		<!-- P. Atk. + 5.42. -->
 		<!-- HP Recovery + 0.18. -->
 		<effects>
-			<effect name="PAtk">
+			<effect name="PhysicalAttack">
 				<amount>5.42</amount>
 				<mode>DIFF</mode>
 			</effect>
@@ -46,12 +46,12 @@
 		<!-- P. Atk. + 5.42. -->
 		<!-- MP Recovery + 0.08. -->
 		<effects>
-			<effect name="PAtk">
-				<amount>5.42</amount>
-				<mode>DIFF</mode>
-			</effect>
 			<effect name="MpRegen">
 				<amount>0.081</amount>
+				<mode>DIFF</mode>
+			</effect>
+			<effect name="PhysicalAttack">
+				<amount>5.42</amount>
 				<mode>DIFF</mode>
 			</effect>
 		</effects>
@@ -60,12 +60,12 @@
 		<!-- P. Atk. + 5.42. -->
 		<!-- CP Recovery + 0.18. -->
 		<effects>
-			<effect name="PAtk">
-				<amount>5.42</amount>
-				<mode>DIFF</mode>
-			</effect>
 			<effect name="CpRegen">
 				<amount>0.1842</amount>
+				<mode>DIFF</mode>
+			</effect>
+			<effect name="PhysicalAttack">
+				<amount>5.42</amount>
 				<mode>DIFF</mode>
 			</effect>
 		</effects>
@@ -74,12 +74,12 @@
 		<!-- P. Atk. + 5.42. -->
 		<!-- Evasion + 0.96. -->
 		<effects>
-			<effect name="PAtk">
-				<amount>5.42</amount>
-				<mode>DIFF</mode>
-			</effect>
 			<effect name="PhysicalEvasion">
 				<amount>0.958083</amount>
+				<mode>DIFF</mode>
+			</effect>
+			<effect name="PhysicalAttack">
+				<amount>5.42</amount>
 				<mode>DIFF</mode>
 			</effect>
 		</effects>
@@ -88,12 +88,12 @@
 		<!-- P. Atk. + 5.42. -->
 		<!-- Accuracy + 0.96. -->
 		<effects>
-			<effect name="PAtk">
-				<amount>5.42</amount>
-				<mode>DIFF</mode>
-			</effect>
 			<effect name="Accuracy">
 				<amount>0.958083</amount>
+				<mode>DIFF</mode>
+			</effect>
+			<effect name="PhysicalAttack">
+				<amount>5.42</amount>
 				<mode>DIFF</mode>
 			</effect>
 		</effects>
@@ -102,12 +102,12 @@
 		<!-- P. Atk. + 5.42. -->
 		<!-- Critical + 10.37. -->
 		<effects>
-			<effect name="PAtk">
-				<amount>5.42</amount>
-				<mode>DIFF</mode>
-			</effect>
 			<effect name="CriticalRate">
 				<amount>10.374122724</amount>
+				<mode>DIFF</mode>
+			</effect>
+			<effect name="PhysicalAttack">
+				<amount>5.42</amount>
 				<mode>DIFF</mode>
 			</effect>
 		</effects>
@@ -116,7 +116,7 @@
 		<!-- M. Atk. + 6.35. -->
 		<!-- HP Recovery + 0.18. -->
 		<effects>
-			<effect name="MAtk">
+			<effect name="MagicalAttack">
 				<amount>6.35</amount>
 				<mode>DIFF</mode>
 			</effect>
@@ -130,12 +130,12 @@
 		<!-- M. Atk. + 6.35. -->
 		<!-- MP Recovery + 0.08. -->
 		<effects>
-			<effect name="MAtk">
-				<amount>6.35</amount>
-				<mode>DIFF</mode>
-			</effect>
 			<effect name="MpRegen">
 				<amount>0.081</amount>
+				<mode>DIFF</mode>
+			</effect>
+			<effect name="MagicalAttack">
+				<amount>6.35</amount>
 				<mode>DIFF</mode>
 			</effect>
 		</effects>
@@ -144,12 +144,12 @@
 		<!-- M. Atk. + 6.35. -->
 		<!-- CP Recovery + 0.18. -->
 		<effects>
-			<effect name="MAtk">
-				<amount>6.35</amount>
-				<mode>DIFF</mode>
-			</effect>
 			<effect name="CpRegen">
 				<amount>0.1842</amount>
+				<mode>DIFF</mode>
+			</effect>
+			<effect name="MagicalAttack">
+				<amount>6.35</amount>
 				<mode>DIFF</mode>
 			</effect>
 		</effects>
@@ -158,12 +158,12 @@
 		<!-- M. Atk. + 6.35. -->
 		<!-- Evasion + 0.96. -->
 		<effects>
-			<effect name="MAtk">
-				<amount>6.35</amount>
-				<mode>DIFF</mode>
-			</effect>
 			<effect name="PhysicalEvasion">
 				<amount>0.958083</amount>
+				<mode>DIFF</mode>
+			</effect>
+			<effect name="MagicalAttack">
+				<amount>6.35</amount>
 				<mode>DIFF</mode>
 			</effect>
 		</effects>
@@ -172,12 +172,12 @@
 		<!-- M. Atk. + 6.35. -->
 		<!-- Accuracy + 0.96. -->
 		<effects>
-			<effect name="MAtk">
-				<amount>6.35</amount>
-				<mode>DIFF</mode>
-			</effect>
 			<effect name="Accuracy">
 				<amount>0.958083</amount>
+				<mode>DIFF</mode>
+			</effect>
+			<effect name="MagicalAttack">
+				<amount>6.35</amount>
 				<mode>DIFF</mode>
 			</effect>
 		</effects>
@@ -186,12 +186,12 @@
 		<!-- M. Atk. + 6.35. -->
 		<!-- Critical + 10.37. -->
 		<effects>
-			<effect name="MAtk">
-				<amount>6.35</amount>
-				<mode>DIFF</mode>
-			</effect>
 			<effect name="CriticalRate">
 				<amount>10.374122724</amount>
+				<mode>DIFF</mode>
+			</effect>
+			<effect name="MagicalAttack">
+				<amount>6.35</amount>
 				<mode>DIFF</mode>
 			</effect>
 		</effects>
@@ -200,12 +200,12 @@
 		<!-- HP Recovery + 0.18. -->
 		<!-- MP Recovery + 0.08. -->
 		<effects>
-			<effect name="HpRegen">
-				<amount>0.1842</amount>
-				<mode>DIFF</mode>
-			</effect>
 			<effect name="MpRegen">
 				<amount>0.081</amount>
+				<mode>DIFF</mode>
+			</effect>
+			<effect name="HpRegen">
+				<amount>0.1842</amount>
 				<mode>DIFF</mode>
 			</effect>
 		</effects>
@@ -214,11 +214,11 @@
 		<!-- HP Recovery + 0.18. -->
 		<!-- CP Recovery + 0.18. -->
 		<effects>
-			<effect name="HpRegen">
+			<effect name="CpRegen">
 				<amount>0.1842</amount>
 				<mode>DIFF</mode>
 			</effect>
-			<effect name="CpRegen">
+			<effect name="HpRegen">
 				<amount>0.1842</amount>
 				<mode>DIFF</mode>
 			</effect>
@@ -228,12 +228,12 @@
 		<!-- HP Recovery + 0.18. -->
 		<!-- Evasion + 0.96. -->
 		<effects>
-			<effect name="HpRegen">
-				<amount>0.1842</amount>
-				<mode>DIFF</mode>
-			</effect>
 			<effect name="PhysicalEvasion">
 				<amount>0.958083</amount>
+				<mode>DIFF</mode>
+			</effect>
+			<effect name="HpRegen">
+				<amount>0.1842</amount>
 				<mode>DIFF</mode>
 			</effect>
 		</effects>
@@ -242,12 +242,12 @@
 		<!-- HP Recovery + 0.18. -->
 		<!-- Accuracy + 0.96. -->
 		<effects>
-			<effect name="HpRegen">
-				<amount>0.1842</amount>
-				<mode>DIFF</mode>
-			</effect>
 			<effect name="Accuracy">
 				<amount>0.958083</amount>
+				<mode>DIFF</mode>
+			</effect>
+			<effect name="HpRegen">
+				<amount>0.1842</amount>
 				<mode>DIFF</mode>
 			</effect>
 		</effects>
@@ -256,12 +256,12 @@
 		<!-- HP Recovery + 0.18. -->
 		<!-- Critical + 10.37. -->
 		<effects>
-			<effect name="HpRegen">
-				<amount>0.1842</amount>
-				<mode>DIFF</mode>
-			</effect>
 			<effect name="CriticalRate">
 				<amount>10.374122724</amount>
+				<mode>DIFF</mode>
+			</effect>
+			<effect name="HpRegen">
+				<amount>0.1842</amount>
 				<mode>DIFF</mode>
 			</effect>
 		</effects>
@@ -454,7 +454,7 @@
 	<option id="734" name="o_f_70_1g_6">
 		<!-- P. Atk. + 11.48. -->
 		<effects>
-			<effect name="PAtk">
+			<effect name="PhysicalAttack">
 				<amount>11.476</amount>
 				<mode>DIFF</mode>
 			</effect>
@@ -463,7 +463,7 @@
 	<option id="735" name="o_f_70_1g_7">
 		<!-- M. Atk. + 13.3. -->
 		<effects>
-			<effect name="MAtk">
+			<effect name="MagicalAttack">
 				<amount>13.3</amount>
 				<mode>DIFF</mode>
 			</effect>
@@ -587,7 +587,7 @@
 				<amount>9.85</amount>
 				<mode>DIFF</mode>
 			</effect>
-			<effect name="PAtk">
+			<effect name="PhysicalAttack">
 				<amount>5.436</amount>
 				<mode>DIFF</mode>
 			</effect>
@@ -601,7 +601,7 @@
 				<amount>9.85</amount>
 				<mode>DIFF</mode>
 			</effect>
-			<effect name="MAtk">
+			<effect name="MagicalAttack">
 				<amount>6.3</amount>
 				<mode>DIFF</mode>
 			</effect>
@@ -741,7 +741,7 @@
 				<amount>7.92</amount>
 				<mode>DIFF</mode>
 			</effect>
-			<effect name="PAtk">
+			<effect name="PhysicalAttack">
 				<amount>5.436</amount>
 				<mode>DIFF</mode>
 			</effect>
@@ -755,7 +755,7 @@
 				<amount>7.92</amount>
 				<mode>DIFF</mode>
 			</effect>
-			<effect name="MAtk">
+			<effect name="MagicalAttack">
 				<amount>6.3</amount>
 				<mode>DIFF</mode>
 			</effect>
@@ -881,7 +881,7 @@
 				<amount>39.89</amount>
 				<mode>DIFF</mode>
 			</effect>
-			<effect name="PAtk">
+			<effect name="PhysicalAttack">
 				<amount>5.436</amount>
 				<mode>DIFF</mode>
 			</effect>
@@ -895,7 +895,7 @@
 				<amount>39.89</amount>
 				<mode>DIFF</mode>
 			</effect>
-			<effect name="MAtk">
+			<effect name="MagicalAttack">
 				<amount>6.3</amount>
 				<mode>DIFF</mode>
 			</effect>
@@ -919,12 +919,12 @@
 		<!-- Max HP + 39.89 -->
 		<!-- MP Recovery + 0.07. -->
 		<effects>
-			<effect name="MaxHp">
-				<amount>39.89</amount>
-				<mode>DIFF</mode>
-			</effect>
 			<effect name="MpRegen">
 				<amount>0.0738</amount>
+				<mode>DIFF</mode>
+			</effect>
+			<effect name="MaxHp">
+				<amount>39.89</amount>
 				<mode>DIFF</mode>
 			</effect>
 		</effects>
@@ -933,12 +933,12 @@
 		<!-- Max HP + 39.89 -->
 		<!-- CP Recovery + 0.17. -->
 		<effects>
-			<effect name="MaxHp">
-				<amount>39.89</amount>
-				<mode>DIFF</mode>
-			</effect>
 			<effect name="CpRegen">
 				<amount>0.16902</amount>
+				<mode>DIFF</mode>
+			</effect>
+			<effect name="MaxHp">
+				<amount>39.89</amount>
 				<mode>DIFF</mode>
 			</effect>
 		</effects>
@@ -947,12 +947,12 @@
 		<!-- Max HP + 39.89 -->
 		<!-- Evasion + 0.91. -->
 		<effects>
-			<effect name="MaxHp">
-				<amount>39.89</amount>
-				<mode>DIFF</mode>
-			</effect>
 			<effect name="PhysicalEvasion">
 				<amount>0.910179</amount>
+				<mode>DIFF</mode>
+			</effect>
+			<effect name="MaxHp">
+				<amount>39.89</amount>
 				<mode>DIFF</mode>
 			</effect>
 		</effects>
@@ -961,12 +961,12 @@
 		<!-- Max HP + 39.89 -->
 		<!-- Accuracy + 0.91. -->
 		<effects>
-			<effect name="MaxHp">
-				<amount>39.89</amount>
-				<mode>DIFF</mode>
-			</effect>
 			<effect name="Accuracy">
 				<amount>0.910179</amount>
+				<mode>DIFF</mode>
+			</effect>
+			<effect name="MaxHp">
+				<amount>39.89</amount>
 				<mode>DIFF</mode>
 			</effect>
 		</effects>
@@ -975,12 +975,12 @@
 		<!-- Max HP + 39.89 -->
 		<!-- Critical + 9.86. -->
 		<effects>
-			<effect name="MaxHp">
-				<amount>39.89</amount>
-				<mode>DIFF</mode>
-			</effect>
 			<effect name="CriticalRate">
 				<amount>9.855418212</amount>
+				<mode>DIFF</mode>
+			</effect>
+			<effect name="MaxHp">
+				<amount>39.89</amount>
 				<mode>DIFF</mode>
 			</effect>
 		</effects>
@@ -989,12 +989,12 @@
 		<!-- Max MP + 12.95. -->
 		<!-- Max CP + 49.58. -->
 		<effects>
-			<effect name="MaxMp">
-				<amount>12.95</amount>
-				<mode>DIFF</mode>
-			</effect>
 			<effect name="MaxCp">
 				<amount>49.5783</amount>
+				<mode>DIFF</mode>
+			</effect>
+			<effect name="MaxMp">
+				<amount>12.95</amount>
 				<mode>DIFF</mode>
 			</effect>
 		</effects>
@@ -1007,7 +1007,7 @@
 				<amount>12.95</amount>
 				<mode>DIFF</mode>
 			</effect>
-			<effect name="PAtk">
+			<effect name="PhysicalAttack">
 				<amount>5.436</amount>
 				<mode>DIFF</mode>
 			</effect>
@@ -1021,7 +1021,7 @@
 				<amount>12.95</amount>
 				<mode>DIFF</mode>
 			</effect>
-			<effect name="MAtk">
+			<effect name="MagicalAttack">
 				<amount>6.3</amount>
 				<mode>DIFF</mode>
 			</effect>
@@ -1045,12 +1045,12 @@
 		<!-- Max MP + 12.95. -->
 		<!-- MP Recovery + 0.07. -->
 		<effects>
-			<effect name="MaxMp">
-				<amount>12.95</amount>
-				<mode>DIFF</mode>
-			</effect>
 			<effect name="MpRegen">
 				<amount>0.0738</amount>
+				<mode>DIFF</mode>
+			</effect>
+			<effect name="MaxMp">
+				<amount>12.95</amount>
 				<mode>DIFF</mode>
 			</effect>
 		</effects>
@@ -1059,12 +1059,12 @@
 		<!-- Max MP + 12.95. -->
 		<!-- CP Recovery + 0.17. -->
 		<effects>
-			<effect name="MaxMp">
-				<amount>12.95</amount>
-				<mode>DIFF</mode>
-			</effect>
 			<effect name="CpRegen">
 				<amount>0.16902</amount>
+				<mode>DIFF</mode>
+			</effect>
+			<effect name="MaxMp">
+				<amount>12.95</amount>
 				<mode>DIFF</mode>
 			</effect>
 		</effects>
@@ -1073,12 +1073,12 @@
 		<!-- Max MP + 12.95. -->
 		<!-- Evasion + 0.91. -->
 		<effects>
-			<effect name="MaxMp">
-				<amount>12.95</amount>
-				<mode>DIFF</mode>
-			</effect>
 			<effect name="PhysicalEvasion">
 				<amount>0.910179</amount>
+				<mode>DIFF</mode>
+			</effect>
+			<effect name="MaxMp">
+				<amount>12.95</amount>
 				<mode>DIFF</mode>
 			</effect>
 		</effects>
@@ -1087,12 +1087,12 @@
 		<!-- Max MP + 12.95. -->
 		<!-- Accuracy + 0.91. -->
 		<effects>
-			<effect name="MaxMp">
-				<amount>12.95</amount>
-				<mode>DIFF</mode>
-			</effect>
 			<effect name="Accuracy">
 				<amount>0.910179</amount>
+				<mode>DIFF</mode>
+			</effect>
+			<effect name="MaxMp">
+				<amount>12.95</amount>
 				<mode>DIFF</mode>
 			</effect>
 		</effects>
@@ -1101,12 +1101,12 @@
 		<!-- Max MP + 12.95. -->
 		<!-- Critical + 9.86. -->
 		<effects>
-			<effect name="MaxMp">
-				<amount>12.95</amount>
-				<mode>DIFF</mode>
-			</effect>
 			<effect name="CriticalRate">
 				<amount>9.855418212</amount>
+				<mode>DIFF</mode>
+			</effect>
+			<effect name="MaxMp">
+				<amount>12.95</amount>
 				<mode>DIFF</mode>
 			</effect>
 		</effects>
@@ -1119,7 +1119,7 @@
 				<amount>55.087</amount>
 				<mode>DIFF</mode>
 			</effect>
-			<effect name="PAtk">
+			<effect name="PhysicalAttack">
 				<amount>5.436</amount>
 				<mode>DIFF</mode>
 			</effect>
@@ -1133,7 +1133,7 @@
 				<amount>55.087</amount>
 				<mode>DIFF</mode>
 			</effect>
-			<effect name="MAtk">
+			<effect name="MagicalAttack">
 				<amount>6.3</amount>
 				<mode>DIFF</mode>
 			</effect>
@@ -1157,12 +1157,12 @@
 		<!-- Max CP + 55.09. -->
 		<!-- MP Recovery + 0.07. -->
 		<effects>
-			<effect name="MaxCp">
-				<amount>55.087</amount>
-				<mode>DIFF</mode>
-			</effect>
 			<effect name="MpRegen">
 				<amount>0.0738</amount>
+				<mode>DIFF</mode>
+			</effect>
+			<effect name="MaxCp">
+				<amount>55.087</amount>
 				<mode>DIFF</mode>
 			</effect>
 		</effects>
@@ -1171,12 +1171,12 @@
 		<!-- Max CP + 55.09. -->
 		<!-- CP Recovery + 0.17. -->
 		<effects>
-			<effect name="MaxCp">
-				<amount>55.087</amount>
-				<mode>DIFF</mode>
-			</effect>
 			<effect name="CpRegen">
 				<amount>0.16902</amount>
+				<mode>DIFF</mode>
+			</effect>
+			<effect name="MaxCp">
+				<amount>55.087</amount>
 				<mode>DIFF</mode>
 			</effect>
 		</effects>
@@ -1185,12 +1185,12 @@
 		<!-- Max CP + 55.09. -->
 		<!-- Evasion + 0.91. -->
 		<effects>
-			<effect name="MaxCp">
-				<amount>55.087</amount>
-				<mode>DIFF</mode>
-			</effect>
 			<effect name="PhysicalEvasion">
 				<amount>0.910179</amount>
+				<mode>DIFF</mode>
+			</effect>
+			<effect name="MaxCp">
+				<amount>55.087</amount>
 				<mode>DIFF</mode>
 			</effect>
 		</effects>
@@ -1199,12 +1199,12 @@
 		<!-- Max CP + 55.09. -->
 		<!-- Accuracy + 0.91. -->
 		<effects>
-			<effect name="MaxCp">
-				<amount>55.087</amount>
-				<mode>DIFF</mode>
-			</effect>
 			<effect name="Accuracy">
 				<amount>0.910179</amount>
+				<mode>DIFF</mode>
+			</effect>
+			<effect name="MaxCp">
+				<amount>55.087</amount>
 				<mode>DIFF</mode>
 			</effect>
 		</effects>
@@ -1213,12 +1213,12 @@
 		<!-- Max CP + 55.09. -->
 		<!-- Critical + 9.86. -->
 		<effects>
-			<effect name="MaxCp">
-				<amount>55.087</amount>
-				<mode>DIFF</mode>
-			</effect>
 			<effect name="CriticalRate">
 				<amount>9.855418212</amount>
+				<mode>DIFF</mode>
+			</effect>
+			<effect name="MaxCp">
+				<amount>55.087</amount>
 				<mode>DIFF</mode>
 			</effect>
 		</effects>
@@ -1227,11 +1227,11 @@
 		<!-- P. Atk. + 6.04. -->
 		<!-- M. Atk. + 6.3. -->
 		<effects>
-			<effect name="PAtk">
+			<effect name="PhysicalAttack">
 				<amount>6.04</amount>
 				<mode>DIFF</mode>
 			</effect>
-			<effect name="MAtk">
+			<effect name="MagicalAttack">
 				<amount>6.3</amount>
 				<mode>DIFF</mode>
 			</effect>
@@ -1241,7 +1241,7 @@
 		<!-- P. Atk. + 6.04. -->
 		<!-- HP Recovery + 0.17. -->
 		<effects>
-			<effect name="PAtk">
+			<effect name="PhysicalAttack">
 				<amount>6.04</amount>
 				<mode>DIFF</mode>
 			</effect>
@@ -1255,12 +1255,12 @@
 		<!-- P. Atk. + 6.04. -->
 		<!-- MP Recovery + 0.07. -->
 		<effects>
-			<effect name="PAtk">
-				<amount>6.04</amount>
-				<mode>DIFF</mode>
-			</effect>
 			<effect name="MpRegen">
 				<amount>0.0738</amount>
+				<mode>DIFF</mode>
+			</effect>
+			<effect name="PhysicalAttack">
+				<amount>6.04</amount>
 				<mode>DIFF</mode>
 			</effect>
 		</effects>
@@ -1269,12 +1269,12 @@
 		<!-- P. Atk. + 6.04. -->
 		<!-- CP Recovery + 0.17. -->
 		<effects>
-			<effect name="PAtk">
-				<amount>6.04</amount>
-				<mode>DIFF</mode>
-			</effect>
 			<effect name="CpRegen">
 				<amount>0.16902</amount>
+				<mode>DIFF</mode>
+			</effect>
+			<effect name="PhysicalAttack">
+				<amount>6.04</amount>
 				<mode>DIFF</mode>
 			</effect>
 		</effects>
@@ -1283,12 +1283,12 @@
 		<!-- P. Atk. + 6.04. -->
 		<!-- Evasion + 0.91. -->
 		<effects>
-			<effect name="PAtk">
-				<amount>6.04</amount>
-				<mode>DIFF</mode>
-			</effect>
 			<effect name="PhysicalEvasion">
 				<amount>0.910179</amount>
+				<mode>DIFF</mode>
+			</effect>
+			<effect name="PhysicalAttack">
+				<amount>6.04</amount>
 				<mode>DIFF</mode>
 			</effect>
 		</effects>
@@ -1297,12 +1297,12 @@
 		<!-- P. Atk. + 6.04. -->
 		<!-- Accuracy + 0.91. -->
 		<effects>
-			<effect name="PAtk">
-				<amount>6.04</amount>
-				<mode>DIFF</mode>
-			</effect>
 			<effect name="Accuracy">
 				<amount>0.910179</amount>
+				<mode>DIFF</mode>
+			</effect>
+			<effect name="PhysicalAttack">
+				<amount>6.04</amount>
 				<mode>DIFF</mode>
 			</effect>
 		</effects>
@@ -1311,12 +1311,12 @@
 		<!-- P. Atk. + 6.04. -->
 		<!-- Critical + 9.86. -->
 		<effects>
-			<effect name="PAtk">
-				<amount>6.04</amount>
-				<mode>DIFF</mode>
-			</effect>
 			<effect name="CriticalRate">
 				<amount>9.855418212</amount>
+				<mode>DIFF</mode>
+			</effect>
+			<effect name="PhysicalAttack">
+				<amount>6.04</amount>
 				<mode>DIFF</mode>
 			</effect>
 		</effects>
@@ -1325,7 +1325,7 @@
 		<!-- M. Atk. + 7. -->
 		<!-- HP Recovery + 0.17. -->
 		<effects>
-			<effect name="MAtk">
+			<effect name="MagicalAttack">
 				<amount>7.0</amount>
 				<mode>DIFF</mode>
 			</effect>

@@ -338,12 +338,13 @@ fn real_dist_stat_by_move_type_skills_parse() {
             .collect()
     };
 
-    // Vital Force 148 lvl 1: +1.9 HP *and* MP regen, while RUNNING.
+    // Vital Force 148 lvl 1: +1.9 HP and +0.9 MP regen while SITTING on CT_0
+    // (`stats/skills/00100-00199.xml`; Classic gave 1.9/1.9 while RUNNING).
     assert_eq!(
         qualified(148, 1),
         vec![
-            (Stat::RegenerateHpRate, MoveType::Running, 1.9),
-            (Stat::RegenerateMpRate, MoveType::Running, 1.9),
+            (Stat::RegenerateHpRate, MoveType::Sitting, 1.9),
+            (Stat::RegenerateMpRate, MoveType::Sitting, 0.9),
         ]
     );
     // Clear Mind 1297 lvl 1: MP regen, split across two *different* states.
@@ -359,23 +360,20 @@ fn real_dist_stat_by_move_type_skills_parse() {
         qualified(225, 1),
         vec![(Stat::EvasionRate, MoveType::Running, 4.0)]
     );
-    // Esprit 171 — the same shape as Vital Force but its own values (2.5/1.8,
-    // not 1.9/1.9), alongside a `DefenceTrait` that must survive the parse too.
+    // Esprit 171 — HP/MP regen while RUNNING, with its own values: 2.5/0.8 on
+    // CT_0 (`stats/skills/00100-00199.xml`; Classic 2.5/1.8 plus a
+    // `DefenceTrait`, which CT_0's Esprit does not carry).
     assert_eq!(
         qualified(171, 1),
         vec![
             (Stat::RegenerateHpRate, MoveType::Running, 2.5),
-            (Stat::RegenerateMpRate, MoveType::Running, 1.8),
+            (Stat::RegenerateMpRate, MoveType::Running, 0.8),
         ]
     );
-    assert!(
-        skills
-            .get(171, 1)
-            .unwrap()
-            .effects
-            .iter()
-            .any(|e| matches!(e, SkillEffect::DefenceTrait { .. })),
-        "Esprit keeps its DefenceTrait"
+    assert_eq!(
+        skills.get(171, 1).unwrap().effects.len(),
+        2,
+        "Esprit carries only its two move-type entries on CT_0"
     );
 }
 
@@ -396,19 +394,20 @@ fn vital_force_passive_folds_into_by_move_type() {
     let bare = Player::from_char(&world.data, &dummy_char(4201, "Bare"));
     assert_eq!(
         bare.stat_modifiers
-            .move_type_value(Stat::RegenerateHpRate, MoveType::Running),
+            .move_type_value(Stat::RegenerateHpRate, MoveType::Sitting),
         0.0
     );
 
     let mut chr = dummy_char(4202, "Vital");
     chr.skills = vec![(148, 1, 0)]; // Vital Force
     let bundle = Player::from_char(&world.data, &chr);
+    // CT_0 Vital Force is a SITTING bonus (`stats/skills/00100-00199.xml`).
     assert_eq!(
         bundle
             .stat_modifiers
-            .move_type_value(Stat::RegenerateHpRate, MoveType::Running),
+            .move_type_value(Stat::RegenerateHpRate, MoveType::Sitting),
         1.9,
-        "the passive's RUNNING entry folded in"
+        "the passive's SITTING entry folded in"
     );
     assert!(
         !bundle

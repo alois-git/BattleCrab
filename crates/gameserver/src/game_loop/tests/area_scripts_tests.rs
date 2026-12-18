@@ -582,6 +582,7 @@ fn ketra_buffer_charges_horns_for_buffs() {
 /// Kurfa's teleport menu is alliance-gated: level 4 gets the list, an
 /// outsider gets nothing.
 #[test]
+#[ignore = "pure-interlude: CT_0 KetraOrcSupport.java answers TELEPORT with TeleporterData list<allianceLevel> (Ketra.xml has list1/list2); the Classic script answers Teleport with 31376-04/05.html, which CT_0 does not ship"]
 fn ketra_teleporter_serves_only_level_four_allies() {
     let (mut world, _db, _l) = combat_test_world();
     const KURFA: i32 = 31376;

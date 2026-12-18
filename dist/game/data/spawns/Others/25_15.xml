@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<list xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../../xsd/spawns.xsd">
+	<spawn name="25_15">
+		<npc id="31453" x="178292" y="-85577" z="-7200" heading="16256" respawnTime="60sec" /> <!-- Nameless Spirit -->
+		<npc id="31454" x="169589" y="-91293" z="-2896" heading="16384" respawnTime="60sec" /> <!-- Ghost of Wigoth -->
+		<npc id="31538" x="181611" y="-75293" z="-2728" heading="-26000" respawnTime="60sec" /> <!-- Ghost of Adventurer -->
+		<npc id="31919" x="170279" y="-88244" z="-2896" heading="22024" respawnTime="60sec" /> <!-- Ghost Chamberlain of Elmoreden -->
+		<npc id="31925" x="182692" y="-85393" z="-7218" heading="32768" respawnTime="60sec" /> <!-- Baron's Hall Gatekeeper -->
+		<npc id="31926" x="184501" y="-85393" z="-7218" heading="32768" respawnTime="60sec" /> <!-- Viscount's Hall Gatekeeper -->
+		<npc id="31927" x="186298" y="-85393" z="-7218" heading="32768" respawnTime="60sec" /> <!-- Count's Hall Gatekeeper -->
+		<npc id="31928" x="188109" y="-85393" z="-7218" heading="32768" respawnTime="60sec" /> <!-- Marquis' Hall Gatekeeper -->
+		<npc id="31929" x="189922" y="-85393" z="-7218" heading="32768" respawnTime="60sec" /> <!-- Duke's Hall Gatekeeper -->
+		<npc id="31930" x="180989" y="-88793" z="-7218" heading="32768" respawnTime="60sec" /> <!-- Baron's Hall Gatekeeper -->
+		<npc id="31931" x="182779" y="-88793" z="-7218" heading="32768" respawnTime="60sec" /> <!-- Viscount's Hall Gatekeeper -->
+		<npc id="31932" x="184609" y="-88793" z="-7218" heading="32768" respawnTime="60sec" /> <!-- Count's Hall Gatekeeper -->
+		<npc id="31933" x="186412" y="-88793" z="-7218" heading="32768" respawnTime="60sec" /> <!-- Marquis' Hall Gatekeeper -->
+		<npc id="31934" x="188234" y="-88793" z="-7218" heading="32768" respawnTime="60sec" /> <!-- Duke's Hall Gatekeeper -->
+		<npc id="31935" x="173023" y="-85108" z="-7218" heading="49152" respawnTime="60sec" /> <!-- Baron's Hall Gatekeeper -->
+		<npc id="31936" x="173023" y="-83279" z="-7218" heading="49152" respawnTime="60sec" /> <!-- Viscount's Hall Gatekeeper -->
+		<npc id="31937" x="173023" y="-81480" z="-7218" heading="49152" respawnTime="60sec" /> <!-- Count's Hall Gatekeeper -->
+		<npc id="31938" x="173023" y="-79676" z="-7218" heading="49152" respawnTime="60sec" /> <!-- Marquis' Hall Gatekeeper -->
+		<npc id="31939" x="173023" y="-77856" z="-7218" heading="49152" respawnTime="60sec" /> <!-- Duke's Hall Gatekeeper -->
+		<npc id="31940" x="175413" y="-81271" z="-7218" heading="49152" respawnTime="60sec" /> <!-- Baron's Hall Gatekeeper -->
+		<npc id="31941" x="175413" y="-79478" z="-7218" heading="49152" respawnTime="60sec" /> <!-- Viscount's Hall Gatekeeper -->
+		<npc id="31942" x="175413" y="-77677" z="-7218" heading="49152" respawnTime="60sec" /> <!-- Count's Hall Gatekeeper -->
+		<npc id="31943" x="175413" y="-75859" z="-7218" heading="49152" respawnTime="60sec" /> <!-- Marquis' Hall Gatekeeper -->
+		<npc id="31944" x="175413" y="-74048" z="-7218" heading="49152" respawnTime="60sec" /> <!-- Duke's Hall Gatekeeper -->
+		<npc id="32011" x="181376" y="-81008" z="-2728" heading="16500" respawnTime="60sec" /> <!-- Imperial Tomb Guide -->
+	</spawn>
+	<spawn name="godard27_2515_0101">
+		<territories>
+			<territory name="godard27_2515_01" minZ="-2932" maxZ="-2132">
+				<node x="192418" y="-67289" />
+				<node x="192941" y="-67677" />
+				<node x="194198" y="-66931" />
+				<node x="194052" y="-65722" />
+			</territory>
+		</territories>
+		<group selection="random">
+			<npc id="21648" count="1" respawnTime="45sec" /> <!-- Grave Ant -->
+			<npc id="21649" count="1" respawnTime="45sec" /> <!-- Scavenger Ant -->
+			<npc id="21650" count="1" respawnTime="45sec" /> <!-- Shrine Knight -->
+			<npc id="21651" count="1" respawnTime="45sec" /> <!-- Shrine Guard -->
+		</group>
+	</spawn>
+	<spawn name="godard27_2515_0201">
+		<territories>
+			<territory name="godard27_2515_02" minZ="-2932" maxZ="-2132">
+				<node x="190804" y="-68339" />
+				<node x="191059" y="-68708" />
+				<node x="192696" y="-67589" />
+				<node x="192386" y="-67306" />
+			</territory>
+		</territories>
+		<group selection="random">
+			<npc id="21648" count="1" respawnTime="45sec" /> <!-- Grave Ant -->
+			<npc id="21650" count="1" respawnTime="45sec" /> <!-- Shrine Knight -->
+			<npc id="21651" count="1" respawnTime="45sec" /> <!-- Shrine Guard -->
+		</group>
+	</spawn>
+	<spawn name="godard27_2515_0301">
+		<territories>
+			<territory name="godard27_2515_03" minZ="-2932" maxZ="-2132">
+				<node x="189510" y="-68900" />
+				<node x="189339" y="-69998" />
+				<node x="191016" y="-68700" />
+				<node x="190768" y="-68341" />
+			</territory>
+		</territories>
+		<group selection="random">
+			<npc id="21648" count="1" respawnTime="45sec" /> <!-- Grave Ant -->
+			<npc id="21649" count="1" respawnTime="45sec" /> <!-- Scavenger Ant -->
+			<npc id="21651" count="1" respawnTime="45sec" /> <!-- Shrine Guard -->
+		</group>
+	</spawn>
+</list>

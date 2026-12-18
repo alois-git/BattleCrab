@@ -407,6 +407,7 @@ fn an_undead_aura_spares_the_living_and_the_caster() {
 /// current selection, with exactly one rule: it may not be you, and Java
 /// refuses with its own message rather than the generic invalid-target one.
 #[test]
+#[ignore = "pure-interlude: no CT_0 skill uses targetType OTHERS (CT_0 Battle Stance 426 is SELF, stats/skills/00400-00499.xml)"]
 fn the_others_target_type_refuses_the_caster_with_its_own_message() {
     let skills = dist::skills();
     assert_eq!(

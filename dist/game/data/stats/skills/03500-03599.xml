@@ -1,18 +1,20 @@
-﻿<?xml version="1.0" encoding="UTF-8"?>
+<?xml version="1.0" encoding="UTF-8"?>
 <list xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../../xsd/skills.xsd">
 	<skill id="3500" toLevel="1" name="Wooden Set">
 		<!-- Increases P. Def. and Max HP. -->
 		<icon>icon.armor_t06_u_i00</icon>
-		<magicLevel>1</magicLevel>
 		<operateType>P</operateType>
-		<magicCriticalRate>5</magicCriticalRate>
+		<targetType>SELF</targetType>
+		<magicLevel>1</magicLevel>
 		<effects>
-			<effect name="PhysicalDefence">
-				<amount>2.2</amount>
+			<effect name="StatModify">
+				<stat>pDef</stat>
+				<amount>2.2</amount> <!-- P. Def. +2.2% -->
 				<mode>PER</mode>
 			</effect>
-			<effect name="MaxHp">
-				<amount>41</amount>
+			<effect name="StatModify">
+				<stat>maxHp</stat>
+				<amount>41</amount> <!-- HP +41 -->
 				<mode>DIFF</mode>
 			</effect>
 		</effects>
@@ -20,22 +22,23 @@
 	<skill id="3501" toLevel="1" name="Devotion Set">
 		<!-- Increases Casting Spd. -->
 		<icon>icon.armor_t55_u_i00</icon>
-		<magicLevel>1</magicLevel>
 		<operateType>P</operateType>
-		<magicCriticalRate>5</magicCriticalRate>
+		<targetType>SELF</targetType>
+		<magicLevel>1</magicLevel>
 		<effects>
-			<effect name="MagicalAttackSpeed">
-				<amount>15</amount>
+			<effect name="StatModify">
+				<stat>mAtkSpd</stat>
+				<amount>15</amount> <!-- Casting Spd. +15% -->
 				<mode>PER</mode>
 			</effect>
 		</effects>
 	</skill>
-	<skill id="3502" toLevel="1" name="Mithril Breastplate Heavy Armor Set">
-		<!-- Increases Poison Resistance. -->
+	<skill id="3502" toLevel="1" name="Mithril Heavy Armor Set">
+		<!-- Increases resistance to poison attack. -->
 		<icon>icon.armor_t19_u_i00</icon>
-		<magicLevel>1</magicLevel>
 		<operateType>P</operateType>
-		<magicCriticalRate>5</magicCriticalRate>
+		<targetType>SELF</targetType>
+		<magicLevel>1</magicLevel>
 		<effects>
 			<effect name="DefenceTrait">
 				<POISON>20</POISON>
@@ -43,97 +46,105 @@
 		</effects>
 	</skill>
 	<skill id="3503" toLevel="1" name="Reinforced Leather Set">
-		<!-- Increases Max MP. -->
+		<!-- Increases Maximum MP. -->
 		<icon>icon.armor_t13_u_i00</icon>
-		<magicLevel>1</magicLevel>
 		<operateType>P</operateType>
-		<magicCriticalRate>5</magicCriticalRate>
+		<targetType>SELF</targetType>
+		<magicLevel>1</magicLevel>
 		<effects>
-			<effect name="MaxMp">
-				<amount>80</amount>
+			<effect name="StatModify">
+				<stat>maxMp</stat>
+				<amount>80</amount> <!-- MP +80 -->
 				<mode>DIFF</mode>
 			</effect>
 		</effects>
 	</skill>
-	<skill id="3504" toLevel="1" name="Tunic of Knowledge Set">
-		<!-- Decreases MP Recovery Bonus and increases M. Atk. -->
+	<skill id="3504" toLevel="1" name="Knowledge Set">
+		<!-- Decreases MP regeneration and increases M. Atk. -->
 		<icon>icon.armor_t41_u_i00</icon>
-		<magicLevel>1</magicLevel>
 		<operateType>P</operateType>
-		<magicCriticalRate>5</magicCriticalRate>
+		<targetType>SELF</targetType>
+		<magicLevel>1</magicLevel>
 		<effects>
-			<effect name="MAtk">
-				<amount>10.25</amount>
+			<effect name="StatModify">
+				<stat>mAtk</stat>
+				<amount>10.25</amount> <!-- M. Atk. +10.25% -->
 				<mode>PER</mode>
 			</effect>
-			<effect name="MpRegen">
-				<amount>-5</amount>
+			<effect name="StatModify">
+				<stat>regMp</stat>
+				<amount>-5</amount> <!-- MP Regeneration -5% -->
 				<mode>PER</mode>
 			</effect>
 		</effects>
 	</skill>
 	<skill id="3505" toLevel="1" name="Manticore Set">
-		<!-- Increases Max MP. -->
+		<!-- Increases Maximum MP. -->
 		<icon>icon.armor_t42_u_i00</icon>
-		<magicLevel>1</magicLevel>
 		<operateType>P</operateType>
-		<magicCriticalRate>5</magicCriticalRate>
+		<targetType>SELF</targetType>
+		<magicLevel>1</magicLevel>
 		<effects>
-			<effect name="MaxMp">
-				<amount>91.81</amount>
+			<effect name="StatModify">
+				<stat>maxMp</stat>
+				<amount>91.81</amount> <!-- MP +91.81 -->
 				<mode>DIFF</mode>
 			</effect>
 		</effects>
 	</skill>
-	<skill id="3506" toLevel="1" name="Brigandine Heavy Armor Set">
+	<skill id="3506" toLevel="1" name="Brigandine Set">
 		<!-- Increases P. Def. and Max HP. -->
 		<icon>icon.armor_t43_u_i00</icon>
-		<magicLevel>1</magicLevel>
 		<operateType>P</operateType>
-		<magicCriticalRate>5</magicCriticalRate>
+		<targetType>SELF</targetType>
+		<magicLevel>1</magicLevel>
 		<effects>
-			<effect name="PhysicalDefence">
-				<amount>5</amount>
+			<effect name="StatModify">
+				<stat>pDef</stat>
+				<amount>5</amount> <!-- P. Def. +5% -->
 				<mode>PER</mode>
 			</effect>
-			<effect name="MaxHp">
-				<amount>153</amount>
+			<effect name="StatModify">
+				<stat>maxHp</stat>
+				<amount>153</amount> <!-- HP +153 -->
 				<mode>DIFF</mode>
 			</effect>
 		</effects>
 	</skill>
-	<skill id="3507" toLevel="1" name="Mithril Tunic Robe Set">
+	<skill id="3507" toLevel="1" name="Elven Mithril Set">
 		<!-- Increases Speed. INT-1, WIT+1 -->
-		<icon>icon.armor_t51_u_i00</icon>
-		<magicLevel>1</magicLevel>
+		<icon>icon.armor_elven_tunic_i00</icon>
 		<operateType>P</operateType>
-		<magicCriticalRate>5</magicCriticalRate>
+		<targetType>SELF</targetType>
+		<magicLevel>1</magicLevel>
 		<effects>
-			<effect name="Speed">
-				<amount>7</amount>
+			<effect name="StatModify">
+				<stat>runSpd</stat>
+				<amount>7</amount> <!-- Speed +7 -->
 				<mode>DIFF</mode>
 			</effect>
 		</effects>
 	</skill>
-	<skill id="3508" toLevel="1" name="Reinforced Mithril Light Armor Set">
+	<skill id="3508" toLevel="1" name="Mithril Light Armor Set">
 		<!-- Increases Evasion. -->
 		<icon>icon.armor_t47_u_i00</icon>
-		<magicLevel>1</magicLevel>
 		<operateType>P</operateType>
-		<magicCriticalRate>5</magicCriticalRate>
+		<targetType>SELF</targetType>
+		<magicLevel>1</magicLevel>
 		<effects>
-			<effect name="PhysicalEvasion">
-				<amount>4</amount>
+			<effect name="StatModify">
+				<stat>rEvas</stat>
+				<amount>4</amount> <!-- Evasion +4 -->
 				<mode>DIFF</mode>
 			</effect>
 		</effects>
 	</skill>
-	<skill id="3509" toLevel="1" name="Chain Mail Heavy Armor Set">
-		<!-- Increases Dagger Resistance. -->
+	<skill id="3509" toLevel="1" name="Chain Mail Set">
+		<!-- Increases resistance to Dagger attacks. -->
 		<icon>icon.armor_t48_u_i00</icon>
-		<magicLevel>1</magicLevel>
 		<operateType>P</operateType>
-		<magicCriticalRate>5</magicCriticalRate>
+		<targetType>SELF</targetType>
+		<magicLevel>1</magicLevel>
 		<effects>
 			<effect name="DefenceTrait">
 				<DAGGER>6</DAGGER>
@@ -141,51 +152,56 @@
 			</effect>
 		</effects>
 	</skill>
-	<skill id="3510" toLevel="1" name="Karmian Tunic Robe Set">
+	<skill id="3510" toLevel="1" name="Karmian Set">
 		<!-- Increases P. Def. and Casting Spd. -->
 		<icon>icon.armor_t53_u_i00</icon>
-		<magicLevel>1</magicLevel>
 		<operateType>P</operateType>
-		<magicCriticalRate>5</magicCriticalRate>
+		<targetType>SELF</targetType>
+		<magicLevel>1</magicLevel>
 		<effects>
-			<effect name="PhysicalDefence">
-				<amount>5.26</amount>
+			<effect name="StatModify">
+				<stat>pDef</stat>
+				<amount>5.26</amount> <!-- P. Def. +5.26% -->
 				<mode>PER</mode>
 			</effect>
-			<effect name="MagicalAttackSpeed">
-				<amount>15</amount>
+			<effect name="StatModify">
+				<stat>mAtkSpd</stat>
+				<amount>15</amount> <!-- Casting Spd. +15% -->
 				<mode>PER</mode>
 			</effect>
 		</effects>
 	</skill>
-	<skill id="3511" toLevel="1" name="Plated Leather Light Armor Set">
+	<skill id="3511" toLevel="1" name="Plated Leather Set">
 		<!-- STR+4, CON-1 -->
 		<icon>icon.armor_t47_u_i00</icon>
-		<magicLevel>1</magicLevel>
 		<operateType>P</operateType>
-		<magicCriticalRate>5</magicCriticalRate>
+		<targetType>SELF</targetType>
+		<magicLevel>1</magicLevel>
 	</skill>
-	<skill id="3512" toLevel="1" name="Compound Heavy Armor Set">
+	<skill id="3512" toLevel="1" name="Composite Heavy Armor Set">
 		<!-- Increases your weight capacity. -->
 		<icon>icon.armor_t61_ul_i00</icon>
-		<magicLevel>1</magicLevel>
 		<operateType>P</operateType>
-		<magicCriticalRate>5</magicCriticalRate>
+		<targetType>SELF</targetType>
+		<magicLevel>1</magicLevel>
 		<effects>
-			<effect name="WeightPenalty">
-				<amount>5795</amount>
+			<effect name="StatModify">
+				<stat>weightPenalty</stat>
+				<amount>5795</amount> <!-- Point at which a weight penalty is applied +5795 -->
+				<mode>DIFF</mode>
 			</effect>
 		</effects>
 	</skill>
 	<skill id="3513" toLevel="1" name="Demon's Set">
-		<!-- Decreases Max HP. INT+4, WIT-1 -->
+		<!-- Reduces maximum HP. INT+4, WIT-1 -->
 		<icon>icon.armor_t54_u_i00</icon>
-		<magicLevel>1</magicLevel>
 		<operateType>P</operateType>
-		<magicCriticalRate>5</magicCriticalRate>
+		<targetType>SELF</targetType>
+		<magicLevel>1</magicLevel>
 		<effects>
-			<effect name="MaxHp">
-				<amount>-269.65</amount>
+			<effect name="StatModify">
+				<stat>maxHp</stat>
+				<amount>-269.65</amount> <!-- HP -269.65 -->
 				<mode>DIFF</mode>
 			</effect>
 		</effects>
@@ -193,12 +209,13 @@
 	<skill id="3514" toLevel="1" name="Theca Leather Light Armor Set">
 		<!-- Increases P. Def. -->
 		<icon>icon.armor_t63_u_i00</icon>
-		<magicLevel>1</magicLevel>
 		<operateType>P</operateType>
-		<magicCriticalRate>5</magicCriticalRate>
+		<targetType>SELF</targetType>
+		<magicLevel>1</magicLevel>
 		<effects>
-			<effect name="PhysicalDefence">
-				<amount>5.26</amount>
+			<effect name="StatModify">
+				<stat>pDef</stat>
+				<amount>5.26</amount> <!-- P. Def. +5.26% -->
 				<mode>PER</mode>
 			</effect>
 		</effects>
@@ -206,25 +223,27 @@
 	<skill id="3515" toLevel="1" name="Drake Leather Set">
 		<!-- Increases M. Def. -->
 		<icon>icon.armor_t21_ul_i00</icon>
-		<magicLevel>1</magicLevel>
 		<operateType>P</operateType>
-		<magicCriticalRate>5</magicCriticalRate>
+		<targetType>SELF</targetType>
+		<magicLevel>1</magicLevel>
 		<effects>
-			<effect name="MagicalDefence">
-				<amount>5.26</amount>
+			<effect name="StatModify">
+				<stat>mDef</stat>
+				<amount>5.26</amount> <!-- M. Def. +5.26% -->
 				<mode>PER</mode>
 			</effect>
 		</effects>
 	</skill>
-	<skill id="3516" toLevel="1" name="Full Plate Heavy Armor Set">
-		<!-- Increases Max HP. -->
+	<skill id="3516" toLevel="1" name="Full Plate Set">
+		<!-- Increases maximum HP. -->
 		<icon>icon.armor_t62_ul_i00</icon>
-		<magicLevel>1</magicLevel>
 		<operateType>P</operateType>
-		<magicCriticalRate>5</magicCriticalRate>
+		<targetType>SELF</targetType>
+		<magicLevel>1</magicLevel>
 		<effects>
-			<effect name="MaxHp">
-				<amount>269.65</amount>
+			<effect name="StatModify">
+				<stat>maxHp</stat>
+				<amount>269.65</amount> <!-- HP +269.65 -->
 				<mode>DIFF</mode>
 			</effect>
 		</effects>
@@ -232,16 +251,18 @@
 	<skill id="3517" toLevel="1" name="Divine Set">
 		<!-- Increases P. Def. and Max MP. INT-1, WIT+1 -->
 		<icon>icon.armor_t57_u_i00</icon>
-		<magicLevel>1</magicLevel>
 		<operateType>P</operateType>
-		<magicCriticalRate>5</magicCriticalRate>
+		<targetType>SELF</targetType>
+		<magicLevel>1</magicLevel>
 		<effects>
-			<effect name="PhysicalDefence">
-				<amount>5.26</amount>
+			<effect name="StatModify">
+				<stat>pDef</stat>
+				<amount>5.26</amount> <!-- P. Def. +5.26% -->
 				<mode>PER</mode>
 			</effect>
-			<effect name="MaxMp">
-				<amount>170.62</amount>
+			<effect name="StatModify">
+				<stat>maxMp</stat>
+				<amount>170.62</amount> <!-- MP +170.62 -->
 				<mode>DIFF</mode>
 			</effect>
 		</effects>
@@ -249,29 +270,32 @@
 	<skill id="3518" toLevel="1" name="Zubei's Heavy Armor Set">
 		<!-- Increases P. Def. and Max HP. -->
 		<icon>icon.armor_t64_u_i00</icon>
-		<magicLevel>1</magicLevel>
 		<operateType>P</operateType>
-		<magicCriticalRate>5</magicCriticalRate>
+		<targetType>SELF</targetType>
+		<magicLevel>1</magicLevel>
 		<effects>
-			<effect name="PhysicalDefence">
-				<amount>5.26</amount>
+			<effect name="StatModify">
+				<stat>pDef</stat>
+				<amount>5.26</amount> <!-- P. Def. +5.246 -->
 				<mode>PER</mode>
 			</effect>
-			<effect name="MaxHp">
-				<amount>294.49</amount>
+			<effect name="StatModify">
+				<stat>maxHp</stat>
+				<amount>294.49</amount> <!-- HP +294.49 -->
 				<mode>DIFF</mode>
 			</effect>
 		</effects>
 	</skill>
 	<skill id="3519" toLevel="1" name="Avadon Breastplate Heavy Armor Set">
-		<!-- Increases Max HP. -->
+		<!-- Increases maximum HP. -->
 		<icon>icon.armor_t66_u_i00</icon>
-		<magicLevel>1</magicLevel>
 		<operateType>P</operateType>
-		<magicCriticalRate>5</magicCriticalRate>
+		<targetType>SELF</targetType>
+		<magicLevel>1</magicLevel>
 		<effects>
-			<effect name="MaxHp">
-				<amount>294.49</amount>
+			<effect name="StatModify">
+				<stat>maxHp</stat>
+				<amount>294.49</amount> <!-- HP +294.49 -->
 				<mode>DIFF</mode>
 			</effect>
 		</effects>
@@ -279,45 +303,51 @@
 	<skill id="3520" toLevel="1" name="Zubei's Leather Shirt Light Armor Set">
 		<!-- Increases Evasion. -->
 		<icon>icon.armor_t65_u_i00</icon>
-		<magicLevel>1</magicLevel>
 		<operateType>P</operateType>
-		<magicCriticalRate>5</magicCriticalRate>
+		<targetType>SELF</targetType>
+		<magicLevel>1</magicLevel>
 		<effects>
-			<effect name="PhysicalEvasion">
-				<amount>4</amount>
+			<effect name="StatModify">
+				<stat>rEvas</stat>
+				<amount>4</amount> <!-- Evasion +4 -->
 				<mode>DIFF</mode>
 			</effect>
 		</effects>
 	</skill>
 	<skill id="3521" toLevel="1" name="Avadon Light Armor Set">
-		<!-- Increases M. Def. and weight limit. -->
+		<!-- Increases M. Def. and maximum weight limit. -->
 		<icon>icon.armor_t67_ul_i00</icon>
-		<magicLevel>1</magicLevel>
 		<operateType>P</operateType>
-		<magicCriticalRate>5</magicCriticalRate>
+		<targetType>SELF</targetType>
+		<magicLevel>1</magicLevel>
 		<effects>
-			<effect name="MagicalDefence">
-				<amount>5.25</amount>
+			<effect name="StatModify">
+				<stat>mDef</stat>
+				<amount>5.25</amount> <!-- M. Def. +5.25% -->
 				<mode>PER</mode>
 			</effect>
-			<effect name="WeightPenalty">
-				<amount>5795</amount>
+			<effect name="StatModify">
+				<stat>weightPenalty</stat>
+				<amount>5795</amount> <!-- Point at which a weight penalty is applied +5795 -->
+				<mode>DIFF</mode>
 			</effect>
 		</effects>
 	</skill>
 	<skill id="3522" toLevel="1" name="Tunic of Zubei Robe Set">
-		<!-- Decreases MP Recovery Bonus and increases M. Atk. -->
+		<!-- Decreases MP regeneration and increases M. Atk. -->
 		<icon>icon.armor_t56_u_i00</icon>
-		<magicLevel>1</magicLevel>
 		<operateType>P</operateType>
-		<magicCriticalRate>5</magicCriticalRate>
+		<targetType>SELF</targetType>
+		<magicLevel>1</magicLevel>
 		<effects>
-			<effect name="MAtk">
-				<amount>10.25</amount>
+			<effect name="StatModify">
+				<stat>mAtk</stat>
+				<amount>10.25</amount> <!-- M. Atk. +10.25% -->
 				<mode>PER</mode>
 			</effect>
-			<effect name="MpRegen">
-				<amount>-5</amount>
+			<effect name="StatModify">
+				<stat>regMp</stat>
+				<amount>-5</amount> <!-- MP Regeneration -5% -->
 				<mode>PER</mode>
 			</effect>
 		</effects>
@@ -325,33 +355,37 @@
 	<skill id="3523" toLevel="1" name="Avadon Robe Set">
 		<!-- Increases P. Def. and Casting Spd. -->
 		<icon>icon.armor_t59_ul_i00</icon>
-		<magicLevel>1</magicLevel>
 		<operateType>P</operateType>
-		<magicCriticalRate>5</magicCriticalRate>
+		<targetType>SELF</targetType>
+		<magicLevel>1</magicLevel>
 		<effects>
-			<effect name="PhysicalDefence">
-				<amount>5.26</amount>
+			<effect name="StatModify">
+				<stat>pDef</stat>
+				<amount>5.26</amount> <!-- P. Def. +5.26% -->
 				<mode>PER</mode>
 			</effect>
-			<effect name="MagicalAttackSpeed">
-				<amount>15</amount>
+			<effect name="StatModify">
+				<stat>mAtkSpd</stat>
+				<amount>15</amount> <!-- Casting Spd. +15% -->
 				<mode>PER</mode>
 			</effect>
 		</effects>
 	</skill>
 	<skill id="3524" toLevel="1" name="Blue Wolf Heavy Armor Set">
-		<!-- Increases Speed and HP Recovery Bonus. STR+3, CON-1, DEX-2 -->
+		<!-- Increases Speed and HP recovery rate. STR+3, CON-1, DEX-2 -->
 		<icon>icon.armor_t68_u_i00</icon>
-		<magicLevel>1</magicLevel>
 		<operateType>P</operateType>
-		<magicCriticalRate>5</magicCriticalRate>
+		<targetType>SELF</targetType>
+		<magicLevel>1</magicLevel>
 		<effects>
-			<effect name="Speed">
-				<amount>7</amount>
+			<effect name="StatModify">
+				<stat>runSpd</stat>
+				<amount>7</amount> <!-- Speed +7 -->
 				<mode>DIFF</mode>
 			</effect>
-			<effect name="HpRegen">
-				<amount>5.26</amount>
+			<effect name="StatModify">
+				<stat>regHp</stat>
+				<amount>5.26</amount> <!-- HP Regeneration +5.26% -->
 				<mode>PER</mode>
 			</effect>
 		</effects>
@@ -359,16 +393,18 @@
 	<skill id="3525" toLevel="1" name="Doom Heavy Armor Set">
 		<!-- Increases Max HP and lung capacity. STR-3, CON+3 -->
 		<icon>icon.armor_t71_ul_i00</icon>
-		<magicLevel>1</magicLevel>
 		<operateType>P</operateType>
-		<magicCriticalRate>5</magicCriticalRate>
+		<targetType>SELF</targetType>
+		<magicLevel>1</magicLevel>
 		<effects>
-			<effect name="Breath">
-				<amount>200</amount>
+			<effect name="StatModify">
+				<stat>maxHp</stat>
+				<amount>320</amount> <!-- HP +320 -->
 				<mode>DIFF</mode>
 			</effect>
-			<effect name="MaxHp">
-				<amount>320</amount>
+			<effect name="StatModify">
+				<stat>breath</stat>
+				<amount>200</amount> <!-- Breath Gauge increased +200 -->
 				<mode>DIFF</mode>
 			</effect>
 		</effects>
@@ -376,341 +412,382 @@
 	<skill id="3526" toLevel="1" name="Blue Wolf Light Armor Set">
 		<!-- Increases P. Def. and Casting Spd. INT-2, MEN+3, WIT-1 -->
 		<icon>icon.armor_t69_ul_i00</icon>
-		<magicLevel>1</magicLevel>
 		<operateType>P</operateType>
-		<magicCriticalRate>5</magicCriticalRate>
+		<targetType>SELF</targetType>
+		<magicLevel>1</magicLevel>
 		<effects>
-			<effect name="PhysicalDefence">
-				<amount>5.26</amount>
+			<effect name="StatModify">
+				<stat>pDef</stat>
+				<amount>5.26</amount> <!-- P. Def. +5.26% -->
 				<mode>PER</mode>
 			</effect>
-			<effect name="MagicalAttackSpeed">
-				<amount>15</amount>
+			<effect name="StatModify">
+				<stat>mAtkSpd</stat>
+				<amount>15</amount> <!-- Casting Spd. +15% -->
 				<mode>PER</mode>
 			</effect>
 		</effects>
 	</skill>
-	<skill id="3527" toLevel="1" name="Leather Armor of Doom Set">
-		<!-- Increases Poison Resistance and increases lung capacity, P. Atk., and MP Recovery Bonus. STR-1, CON-2, DEX+3 -->
+	<skill id="3527" toLevel="1" name="Doom Light Armor Set">
+		<!-- Increases lung capacity, P. Atk., MP recovery rate and resistance to poison attacks. STR-1, CON-2, DEX+3 -->
 		<icon>icon.armor_t72_ul_i00</icon>
-		<magicLevel>1</magicLevel>
 		<operateType>P</operateType>
-		<magicCriticalRate>5</magicCriticalRate>
+		<targetType>SELF</targetType>
+		<magicLevel>1</magicLevel>
 		<effects>
+			<effect name="StatModify">
+				<stat>breath</stat>
+				<amount>200</amount> <!-- Breath Gauge increased +200 -->
+				<mode>DIFF</mode>
+			</effect>
+			<effect name="StatModify">
+				<stat>pAtk</stat>
+				<amount>2.7</amount> <!-- P. Atk. +2.7% -->
+				<mode>PER</mode>
+			</effect>
+			<effect name="StatModify">
+				<stat>regMp</stat>
+				<amount>2.5</amount> <!-- MP Regeneration +2.5% -->
+				<mode>PER</mode>
+			</effect>
 			<effect name="DefenceTrait">
 				<POISON>20</POISON>
-			</effect>
-			<effect name="PAtk">
-				<amount>2.7</amount>
-				<mode>PER</mode>
-			</effect>
-			<effect name="MpRegen">
-				<amount>2.5</amount>
-				<mode>PER</mode>
-			</effect>
-			<effect name="Breath">
-				<amount>200</amount>
-				<mode>DIFF</mode>
 			</effect>
 		</effects>
 	</skill>
 	<skill id="3528" toLevel="1" name="Blue Wolf Robe Set">
-		<!-- Increases Max MP and MP Recovery Bonus. INT-2, MEN-1, WIT+3 -->
+		<!-- Increases Max MP and MP recovery rate. INT-2, MEN-1, WIT+3 -->
 		<icon>icon.armor_t70_u_i00</icon>
-		<magicLevel>1</magicLevel>
 		<operateType>P</operateType>
-		<magicCriticalRate>5</magicCriticalRate>
+		<targetType>SELF</targetType>
+		<magicLevel>1</magicLevel>
 		<effects>
-			<effect name="MaxMp">
-				<amount>206</amount>
+			<effect name="StatModify">
+				<stat>maxMp</stat>
+				<amount>206</amount> <!-- MP +206 -->
 				<mode>DIFF</mode>
 			</effect>
-			<effect name="MpRegen">
-				<amount>5.24</amount>
+			<effect name="StatModify">
+				<stat>regMp</stat>
+				<amount>5.26</amount> <!-- MP Regeneration +5.26% -->
 				<mode>PER</mode>
 			</effect>
 		</effects>
 	</skill>
 	<skill id="3529" toLevel="1" name="Doom Robe Set">
-		<!-- Increases Speed, Lung Capacity, and MP Recovery Bonus. INT+2, MEN+1, WIT-3 -->
+		<!-- Increases Speed, lung capacity and MP recovery rate. INT+2, MEN+1, WIT-3 -->
 		<icon>icon.armor_t73_u_i00</icon>
-		<magicLevel>1</magicLevel>
 		<operateType>P</operateType>
-		<magicCriticalRate>5</magicCriticalRate>
+		<targetType>SELF</targetType>
+		<magicLevel>1</magicLevel>
 		<effects>
-			<effect name="Speed">
-				<amount>7</amount>
+			<effect name="StatModify">
+				<stat>runSpd</stat>
+				<amount>7</amount> <!-- Speed + 7 -->
 				<mode>DIFF</mode>
 			</effect>
-			<effect name="MpRegen">
-				<amount>5.26</amount>
+			<effect name="StatModify">
+				<stat>breath</stat>
+				<amount>200</amount> <!-- Breath Gauge increased +200 -->
+				<mode>DIFF</mode>
+			</effect>
+			<effect name="StatModify">
+				<stat>regMp</stat>
+				<amount>5.26</amount> <!-- MP Regeneration +5.26% -->
 				<mode>PER</mode>
-			</effect>
-			<effect name="Breath">
-				<amount>200</amount>
-				<mode>DIFF</mode>
 			</effect>
 		</effects>
 	</skill>
 	<skill id="3530" toLevel="1" name="Dark Crystal Breastplate Heavy Armor Set">
-		<!-- Increases Paralysis Resistance and the effect of HP recovery magic to oneself. STR-2, CON+2 -->
+		<!-- Increases resistance to paralysis attacks and improves effectiveness of HP recovery magic. STR-2, CON+2 -->
 		<icon>icon.armor_t74_u_i00</icon>
-		<magicLevel>1</magicLevel>
 		<operateType>P</operateType>
-		<magicCriticalRate>5</magicCriticalRate>
+		<targetType>SELF</targetType>
+		<magicLevel>1</magicLevel>
 		<effects>
+			<effect name="StatModify">
+				<stat>healEffect</stat>
+				<amount>4</amount> <!-- Heal +4% -->
+				<mode>PER</mode>
+			</effect>
 			<effect name="DefenceTrait">
 				<PARALYZE>50</PARALYZE>
-			</effect>
-			<effect name="HealEffect">
-				<amount>4</amount>
-				<mode>PER</mode>
 			</effect>
 		</effects>
 	</skill>
 	<skill id="3531" toLevel="1" name="Tallum Heavy Armor Set">
-		<!-- Increases Poison/Bleed Resistance, Atk. Spd., and weight limit. STR+2, CON-2 -->
+		<!-- Increases resistance to poison/bleeding attacks. Atk. Spd. and maximum weight limit are also increased. STR+2, CON-2 -->
 		<icon>icon.armor_t77_ul_i00</icon>
-		<magicLevel>1</magicLevel>
 		<operateType>P</operateType>
-		<magicCriticalRate>5</magicCriticalRate>
+		<targetType>SELF</targetType>
+		<magicLevel>1</magicLevel>
 		<effects>
+			<effect name="StatModify">
+				<stat>pAtkSpd</stat>
+				<amount>8</amount> <!-- Atk. Spd. +8% -->
+				<mode>PER</mode>
+			</effect>
+			<effect name="StatModify">
+				<stat>weightPenalty</stat>
+				<amount>5759</amount> <!-- Point at which a weight penalty is applied +5759 -->
+				<mode>DIFF</mode>
+			</effect>
 			<effect name="DefenceTrait">
 				<POISON>80</POISON>
 				<BLEED>80</BLEED>
-			</effect>
-			<effect name="PhysicalAttackSpeed">
-				<amount>8</amount>
-				<mode>PER</mode>
-			</effect>
-			<effect name="WeightPenalty">
-				<amount>5759</amount>
 			</effect>
 		</effects>
 	</skill>
 	<skill id="3532" toLevel="1" name="Dark Crystal Light Armor Set">
-		<!-- Increases Paralysis Resistance, Atk. Spd., and P. Atk. STR+1, CON-1 -->
+		<!-- Increases resistance to paralysis attacks. Atk. Spd. and P. Atk. are also increased. STR+1, CON-1 -->
 		<icon>icon.armor_t75_u_i00</icon>
-		<magicLevel>1</magicLevel>
 		<operateType>P</operateType>
-		<magicCriticalRate>5</magicCriticalRate>
+		<targetType>SELF</targetType>
+		<magicLevel>1</magicLevel>
 		<effects>
+			<effect name="StatModify">
+				<stat>pAtkSpd</stat>
+				<amount>4</amount> <!-- Atk. Spd. +4% -->
+				<mode>PER</mode>
+			</effect>
+			<effect name="StatModify">
+				<stat>pAtk</stat>
+				<amount>4</amount> <!-- P. Atk. +4% -->
+				<mode>PER</mode>
+			</effect>
 			<effect name="DefenceTrait">
 				<PARALYZE>50</PARALYZE>
-			</effect>
-			<effect name="PAtk">
-				<amount>4</amount>
-				<mode>PER</mode>
-			</effect>
-			<effect name="PhysicalAttackSpeed">
-				<amount>4</amount>
-				<mode>PER</mode>
 			</effect>
 		</effects>
 	</skill>
 	<skill id="3533" toLevel="1" name="Tallum Light Armor Set">
-		<!-- Increases Poison/Bleed Resistance, MP Recovery Rate, and Max MP. MEN+2, WIT-2 -->
+		<!-- Increases resistance to poison/bleeding attacks. MP recovery rate and Max MP are also increased. MEN+2, WIT-2 -->
 		<icon>icon.armor_t78_ul_i00</icon>
-		<magicLevel>1</magicLevel>
 		<operateType>P</operateType>
-		<magicCriticalRate>5</magicCriticalRate>
+		<targetType>SELF</targetType>
+		<magicLevel>1</magicLevel>
 		<effects>
+			<effect name="StatModify">
+				<stat>regMp</stat>
+				<amount>8</amount> <!-- MP Regeneration +8% -->
+				<mode>PER</mode>
+			</effect>
+			<effect name="StatModify">
+				<stat>maxMp</stat>
+				<amount>222</amount> <!-- MP +222 -->
+				<mode>DIFF</mode>
+			</effect>
 			<effect name="DefenceTrait">
 				<POISON>80</POISON>
 				<BLEED>80</BLEED>
-			</effect>
-			<effect name="MaxMp">
-				<amount>222</amount>
-				<mode>DIFF</mode>
-			</effect>
-			<effect name="MpRegen">
-				<amount>8</amount>
-				<mode>PER</mode>
 			</effect>
 		</effects>
 	</skill>
 	<skill id="3534" toLevel="1" name="Tallum Robe Set">
-		<!-- Increases Poison/Bleed Resistance, Casting Spd., and M. Def. INT-2, WIT+2 -->
+		<!-- Increases resistance to poison/bleeding attacks. Casting Spd. and M. Def. are also increased. INT-2, WIT+2 -->
 		<icon>icon.armor_t79_u_i00</icon>
-		<magicLevel>1</magicLevel>
 		<operateType>P</operateType>
-		<magicCriticalRate>5</magicCriticalRate>
+		<targetType>SELF</targetType>
+		<magicLevel>1</magicLevel>
 		<effects>
+			<effect name="StatModify">
+				<stat>mAtkSpd</stat>
+				<amount>15</amount> <!-- Casting Spd. +15% -->
+				<mode>PER</mode>
+			</effect>
+			<effect name="StatModify">
+				<stat>mDef</stat>
+				<amount>8</amount> <!-- M. Def. +8% -->
+				<mode>PER</mode>
+			</effect>
 			<effect name="DefenceTrait">
 				<POISON>80</POISON>
 				<BLEED>80</BLEED>
 			</effect>
-			<effect name="MagicalDefence">
-				<amount>8</amount>
-				<mode>PER</mode>
-			</effect>
-			<effect name="MagicalAttackSpeed">
-				<amount>15</amount>
-				<mode>PER</mode>
-			</effect>
 		</effects>
 	</skill>
 	<skill id="3535" toLevel="1" name="Dark Crystal Robe Set">
-		<!-- Decreases magic cancel rate and increases Paralysis Resistance, P. Def., Casting Spd. and Speed. WIT+2, MEN-2 -->
+		<!-- Decreases magic cancel rate and increases resistance to paralysis attacks. P. Def., Casting Spd. and Speed are also increased. WIT+2, MEN-2 -->
 		<icon>icon.armor_t76_ul_i00</icon>
-		<magicLevel>1</magicLevel>
 		<operateType>P</operateType>
-		<magicCriticalRate>5</magicCriticalRate>
+		<targetType>SELF</targetType>
+		<magicLevel>1</magicLevel>
 		<effects>
+			<effect name="StatModify">
+				<stat>pDef</stat>
+				<amount>8</amount> <!-- P. Def. +8% -->
+				<mode>PER</mode>
+			</effect>
+			<effect name="StatModify">
+				<stat>mAtkSpd</stat>
+				<amount>15</amount> <!-- Casting Spd. +15% -->
+				<mode>PER</mode>
+			</effect>
+			<effect name="StatModify">
+				<stat>runSpd</stat>
+				<amount>7</amount> <!-- Speed +7 -->
+				<mode>DIFF</mode>
+			</effect>
+			<effect name="StatModify">
+				<stat>cancel</stat>
+				<amount>-50</amount> <!-- Small decrease in chance of spell interruption -->
+				<mode>DIFF</mode>
+			</effect>
 			<effect name="DefenceTrait">
 				<PARALYZE>50</PARALYZE>
 			</effect>
-			<effect name="Speed">
-				<amount>7</amount>
-				<mode>DIFF</mode>
-			</effect>
-			<effect name="PhysicalDefence">
-				<amount>8</amount>
-				<mode>PER</mode>
-			</effect>
-			<effect name="MagicalAttackSpeed">
-				<amount>15</amount>
-				<mode>PER</mode>
-			</effect>
-			<effect name="ReduceCancel">
-				<amount>-50</amount>
-				<mode>DIFF</mode>
-			</effect>
 		</effects>
 	</skill>
-	<skill id="3536" toLevel="1" name="Heavy Armor of Nightmare Set">
-		<!-- Increases P. Atk. and Sleep/Hold Resistance. CON+2, DEX-2 -->
+	<skill id="3536" toLevel="1" name="Nightmare Heavy Armor Set">
+		<!-- Increases P. Atk. and resistance to Sleep/Hold attack.. CON+2, DEX-2 -->
 		<icon>icon.armor_t80_ul_i00</icon>
-		<magicLevel>1</magicLevel>
 		<operateType>P</operateType>
-		<magicCriticalRate>5</magicCriticalRate>
+		<targetType>SELF</targetType>
+		<magicLevel>1</magicLevel>
 		<effects>
+			<effect name="StatModify">
+				<stat>pAtk</stat>
+				<amount>4</amount> <!-- P. Atk. +4% -->
+				<mode>PER</mode>
+			</effect>
 			<effect name="DefenceTrait">
 				<SLEEP>70</SLEEP>
 				<HOLD>70</HOLD>
 			</effect>
-			<effect name="PAtk">
-				<amount>4</amount>
-				<mode>PER</mode>
-			</effect>
 		</effects>
 	</skill>
-	<skill id="3537" toLevel="1" name="Majestic Plate Heavy Armor Set">
-		<!-- Increases resistance, attack/accuracy to Stun attack. STR+2. CON-2 -->
+	<skill id="3537" toLevel="1" name="Majestic Heavy Armor Set">
+		<!-- Increases resistance to shock attacks. P. Atk. and Accuracy are also increased. STR+2. CON-2 -->
 		<icon>icon.armor_t83_ul_i00</icon>
-		<magicLevel>1</magicLevel>
 		<operateType>P</operateType>
-		<magicCriticalRate>5</magicCriticalRate>
+		<targetType>SELF</targetType>
+		<magicLevel>1</magicLevel>
 		<effects>
-			<effect name="DefenceTrait">
-				<SHOCK>50</SHOCK>
-			</effect>
-			<effect name="PAtk">
-				<amount>4</amount>
+			<effect name="StatModify">
+				<stat>pAtk</stat>
+				<amount>4</amount> <!-- P. Atk. +4% -->
 				<mode>PER</mode>
 			</effect>
-			<effect name="Accuracy">
-				<amount>3.1</amount>
+			<effect name="StatModify">
+				<stat>accCombat</stat>
+				<amount>3.1</amount> <!-- Accuracy +3.1 -->
 				<mode>DIFF</mode>
 			</effect>
+			<effect name="DefenceTrait">
+				<SHOCK>50</SHOCK>
+			</effect>
 		</effects>
 	</skill>
-	<skill id="3538" toLevel="1" name="Light Armor of Nightmare Set">
-		<!-- Increases Sleep/Hold Resistance and restores HP by using some of the damage inflicted upon the enemy with a certain probability. DEX+1, CON-1 -->
+	<skill id="3538" toLevel="1" name="Nightmarish Leather Light Armor Set">
+		<!-- Increases resistance to Sleep/Hold attack and M. Def. Restores HP by using part of the damage inflicted upon the enemy, excluding damage caused by skill or remote attack. DEX+1, CON-1 -->
 		<icon>icon.armor_t81_ul_i00</icon>
-		<magicLevel>1</magicLevel>
 		<operateType>P</operateType>
-		<magicCriticalRate>5</magicCriticalRate>
+		<targetType>SELF</targetType>
+		<magicLevel>1</magicLevel>
 		<effects>
+			<effect name="StatModify">
+				<stat>mDef</stat>
+				<amount>4</amount> <!-- M. Def. +4% -->
+				<mode>PER</mode>
+			</effect>
+			<effect name="StatModify">
+				<stat>absorbDam</stat>
+				<amount>3</amount> <!-- Restores 3% of melee damage inflicted on the enemy to oneself -->
+				<mode>DIFF</mode>
+			</effect>
 			<effect name="DefenceTrait">
 				<SLEEP>70</SLEEP>
 				<HOLD>70</HOLD>
 			</effect>
-			<effect name="VampiricAttack">
-				<amount>3</amount>
-				<chance>30</chance>
-			</effect>
-			<effect name="MagicalDefence">
-				<amount>4</amount>
-				<mode>PER</mode>
-			</effect>
 		</effects>
 	</skill>
-	<skill id="3539" toLevel="1" name="Majestic Leather Light Armor Set">
-		<!-- Increases Stun Resistance, bow and crossbow attack/Maximum MP/weight limit. DEX+1, CON-1 -->
+	<skill id="3539" toLevel="1" name="Majestic Light Armor Set">
+		<!-- Increases resistance to shock attacks. P. Atk., Max MP and maximum weight limit are also increased. DEX+1, CON-1 -->
 		<icon>icon.armor_t84_ul_i00</icon>
-		<magicLevel>1</magicLevel>
 		<operateType>P</operateType>
-		<magicCriticalRate>5</magicCriticalRate>
+		<targetType>SELF</targetType>
+		<magicLevel>1</magicLevel>
 		<effects>
-			<effect name="DefenceTrait">
-				<SHOCK>50</SHOCK>
-			</effect>
-			<effect name="PAtk">
-				<amount>8</amount>
+			<effect name="StatModify" fromLevel="1" toLevel="1">
+				<stat>pAtk</stat>
+				<amount>
+					<value level="1">8</value>
+				</amount>
 				<mode>PER</mode>
 				<weaponType>
 					<item>BOW</item>
-					<item>CROSSBOW</item>
 				</weaponType>
 			</effect>
-			<effect name="MaxMp">
-				<amount>240</amount>
+			<effect name="StatModify">
+				<stat>maxMp</stat>
+				<amount>240</amount> <!-- MP +240 -->
 				<mode>DIFF</mode>
 			</effect>
-			<effect name="WeightPenalty">
-				<amount>5759</amount>
+			<effect name="StatModify">
+				<stat>weightPenalty</stat>
+				<amount>5759</amount> <!-- Point at which a weight penalty is applied +5759 -->
+				<mode>DIFF</mode>
+			</effect>
+			<effect name="DefenceTrait">
+				<SHOCK>50</SHOCK>
 			</effect>
 		</effects>
 	</skill>
-	<skill id="3540" toLevel="1" name="Robe of Nightmare Set">
-		<!-- Increases MP regeneration, M. Atk. and Sleep/Hold Resistance. INT+2, WIT-2 -->
+	<skill id="3540" toLevel="1" name="Nightmare Robe Set">
+		<!-- Increases MP regeneration, M. Atk. and resistance to sleep/hold attacks. INT+2, WIT-2 -->
 		<icon>icon.armor_t82_ul_i00</icon>
-		<magicLevel>1</magicLevel>
 		<operateType>P</operateType>
-		<magicCriticalRate>5</magicCriticalRate>
+		<targetType>SELF</targetType>
+		<magicLevel>1</magicLevel>
 		<effects>
+			<effect name="StatModify">
+				<stat>regMp</stat>
+				<amount>4</amount> <!-- MP Regeneration +4% -->
+				<mode>PER</mode>
+			</effect>
+			<effect name="StatModify">
+				<stat>mAtk</stat>
+				<amount>8</amount> <!-- M. Atk. +8% -->
+				<mode>PER</mode>
+			</effect>
 			<effect name="DefenceTrait">
 				<SLEEP>70</SLEEP>
 				<HOLD>70</HOLD>
-			</effect>
-			<effect name="MAtk">
-				<amount>8</amount>
-				<mode>PER</mode>
-			</effect>
-			<effect name="MpRegen">
-				<amount>4</amount>
-				<mode>PER</mode>
 			</effect>
 		</effects>
 	</skill>
 	<skill id="3541" toLevel="1" name="Majestic Robe Set">
-		<!-- Increases Stun Resistance, Maximum MP/Casting Spd./MP Recovery bonus. MEN+1, INT-1 -->
+		<!-- Increases resistance to shock attacks. Max MP, Casting Spd. and MP recovery rate are also increased. MEN+1, INT-1 -->
 		<icon>icon.armor_t85_ul_i00</icon>
-		<magicLevel>1</magicLevel>
 		<operateType>P</operateType>
-		<magicCriticalRate>5</magicCriticalRate>
+		<targetType>SELF</targetType>
+		<magicLevel>1</magicLevel>
 		<effects>
-			<effect name="DefenceTrait">
-				<SHOCK>50</SHOCK>
-			</effect>
-			<effect name="MagicalAttackSpeed">
-				<amount>15</amount>
-				<mode>PER</mode>
-			</effect>
-			<effect name="MaxMp">
-				<amount>240</amount>
+			<effect name="StatModify">
+				<stat>maxMp</stat>
+				<amount>240</amount> <!-- MP +240 -->
 				<mode>DIFF</mode>
 			</effect>
-			<effect name="MpRegen">
-				<amount>8</amount>
+			<effect name="StatModify">
+				<stat>mAtkSpd</stat>
+				<amount>15</amount> <!-- Casting Spd. +15% -->
 				<mode>PER</mode>
+			</effect>
+			<effect name="StatModify">
+				<stat>regMp</stat>
+				<amount>8</amount> <!-- MP Regeneration +8% -->
+				<mode>PER</mode>
+			</effect>
+			<effect name="DefenceTrait">
+				<SHOCK>50</SHOCK>
 			</effect>
 		</effects>
 	</skill>
 	<skill id="3542" toLevel="6" name="Special Ability: Critical Damage">
-		<!-- Increases Critical Damage. -->
+		<!-- Inflicts additional damage during critical attacks. -->
 		<icon>icon.skill0193</icon>
+		<operateType>P</operateType>
+		<targetType>SELF</targetType>
 		<magicLevel>
 			<value level="1">46</value>
 			<value level="2">49</value>
@@ -719,10 +796,9 @@
 			<value level="5">58</value>
 			<value level="6">61</value>
 		</magicLevel>
-		<operateType>P</operateType>
-		<magicCriticalRate>5</magicCriticalRate>
 		<effects>
-			<effect name="CriticalDamage">
+			<effect name="StatModify" fromLevel="1" toLevel="6">
+				<stat>critDmgAdd</stat>
 				<amount>
 					<value level="1">203.97</value>
 					<value level="2">226.51</value>
@@ -735,202 +811,194 @@
 			</effect>
 		</effects>
 	</skill>
-	<skill id="3543" toLevel="1" name="Equip Shield">
-		<!-- Increases Max HP. -->
+	<skill id="3543" toLevel="1" name="Equipped with Shield">
+		<!-- Increases maximum HP. -->
 		<icon>icon.skill0091</icon>
-		<magicLevel>1</magicLevel>
 		<operateType>P</operateType>
-		<magicCriticalRate>5</magicCriticalRate>
+		<targetType>SELF</targetType>
+		<magicLevel>1</magicLevel>
 		<effects>
-			<effect name="MaxHp">
+			<effect name="StatModify">
+				<stat>maxHp</stat>
 				<amount>126.13</amount>
 				<mode>DIFF</mode>
 			</effect>
 		</effects>
 	</skill>
-	<skill id="3544" toLevel="1" name="Equip Shield">
-		<!-- Increases Max HP. -->
+	<skill id="3544" toLevel="1" name="Equipped with Shield">
+		<!-- Increases maximum HP. -->
 		<icon>icon.skill0091</icon>
-		<magicLevel>1</magicLevel>
 		<operateType>P</operateType>
-		<magicCriticalRate>5</magicCriticalRate>
+		<targetType>SELF</targetType>
+		<magicLevel>1</magicLevel>
 		<effects>
-			<effect name="MaxHp">
+			<effect name="StatModify">
+				<stat>maxHp</stat>
 				<amount>20</amount>
 				<mode>DIFF</mode>
 			</effect>
 		</effects>
 	</skill>
-	<skill id="3545" toLevel="1" name="Equip Shield">
-		<!-- Increases Max HP. -->
+	<skill id="3545" toLevel="1" name="Equipped with Shield">
+		<!-- Increases maximum HP. -->
 		<icon>icon.skill0091</icon>
-		<magicLevel>1</magicLevel>
 		<operateType>P</operateType>
-		<magicCriticalRate>5</magicCriticalRate>
+		<targetType>SELF</targetType>
+		<magicLevel>1</magicLevel>
 		<effects>
-			<effect name="MaxHp">
+			<effect name="StatModify">
+				<stat>maxHp</stat>
 				<amount>198.21</amount>
 				<mode>DIFF</mode>
 			</effect>
 		</effects>
 	</skill>
-	<skill id="3546" toLevel="1" name="Equip Shield">
+	<skill id="3546" toLevel="1" name="Equipped with Shield">
 		<!-- Increases M. Def. -->
 		<icon>icon.skill0091</icon>
-		<magicLevel>1</magicLevel>
 		<operateType>P</operateType>
-		<magicCriticalRate>5</magicCriticalRate>
+		<targetType>SELF</targetType>
+		<magicLevel>1</magicLevel>
 		<effects>
-			<effect name="MagicalDefence">
+			<effect name="StatModify">
+				<stat>mDef</stat>
 				<amount>5.26</amount>
 				<mode>PER</mode>
 			</effect>
 		</effects>
 	</skill>
-	<skill id="3547" toLevel="1" name="Equip Shield">
-		<!-- Increases Shield Defense Rate. -->
+	<skill id="3547" toLevel="1" name="Equipped with Shield">
+		<!-- Increases shield defense rate. -->
 		<icon>icon.skill0091</icon>
-		<magicLevel>1</magicLevel>
 		<operateType>P</operateType>
-		<magicCriticalRate>5</magicCriticalRate>
+		<targetType>SELF</targetType>
+		<magicLevel>1</magicLevel>
 		<effects>
-			<effect name="ShieldDefenceRate">
+			<effect name="StatModify">
+				<stat>rShld</stat>
 				<amount>5.26</amount>
 				<mode>PER</mode>
 			</effect>
 		</effects>
 	</skill>
-	<skill id="3548" toLevel="1" name="Equip Shield">
-		<!-- Increases Shield Defense Rate. -->
+	<skill id="3548" toLevel="1" name="Equipped with Shield">
+		<!-- Increases shield defense rate. -->
 		<icon>icon.skill0091</icon>
-		<magicLevel>1</magicLevel>
 		<operateType>P</operateType>
-		<magicCriticalRate>5</magicCriticalRate>
+		<targetType>SELF</targetType>
+		<magicLevel>1</magicLevel>
 		<effects>
-			<effect name="ShieldDefenceRate">
+			<effect name="StatModify">
+				<stat>rShld</stat>
 				<amount>24</amount>
 				<mode>PER</mode>
 			</effect>
 		</effects>
 	</skill>
-	<skill id="3549" toLevel="1" name="Equip Shield">
-		<!-- Increases Shield Defense Rate. -->
+	<skill id="3549" toLevel="1" name="Equipped with Shield">
+		<!-- Increases shield defense rate. -->
 		<icon>icon.skill0091</icon>
-		<magicLevel>1</magicLevel>
 		<operateType>P</operateType>
-		<magicCriticalRate>5</magicCriticalRate>
+		<targetType>SELF</targetType>
+		<magicLevel>1</magicLevel>
 		<effects>
-			<effect name="ShieldDefenceRate">
+			<effect name="StatModify">
+				<stat>rShld</stat>
 				<amount>24</amount>
 				<mode>PER</mode>
 			</effect>
 		</effects>
 	</skill>
-	<skill id="3550" toLevel="1" name="Equip Shield">
-		<!-- Increases Shield Defense Rate. -->
+	<skill id="3550" toLevel="1" name="Equipped with Shield">
+		<!-- Increases shield defense rate. -->
 		<icon>icon.skill0091</icon>
-		<magicLevel>1</magicLevel>
 		<operateType>P</operateType>
-		<magicCriticalRate>5</magicCriticalRate>
+		<targetType>SELF</targetType>
+		<magicLevel>1</magicLevel>
 		<effects>
-			<effect name="ShieldDefenceRate">
+			<effect name="StatModify">
+				<stat>rShld</stat>
 				<amount>18</amount>
 				<mode>PER</mode>
 			</effect>
 		</effects>
 	</skill>
-	<skill id="3551" toLevel="1" name="Equip Shield">
-		<!-- Returns damage inflicted by enemy back upon him. -->
+	<skill id="3551" toLevel="1" name="Equipped with Shield">
+		<!-- Returns damage inflicted by enemy back upon him. Not applied to damage inflicted by a skill or remote attack. -->
 		<icon>icon.skill0091</icon>
-		<magicLevel>1</magicLevel>
 		<operateType>P</operateType>
-		<magicCriticalRate>5</magicCriticalRate>
+		<targetType>SELF</targetType>
+		<magicLevel>1</magicLevel>
 		<effects>
-			<effect name="DamageShield">
+			<effect name="StatModify">
+				<stat>reflectDam</stat>
 				<amount>5</amount>
+				<mode>DIFF</mode>
 			</effect>
 		</effects>
 	</skill>
-	<skill id="3552" toLevel="4" name="Special Ability: PvP Damage">
-		<!-- Inflicts additional damage during PvP. -->
+	<skill id="3552" toLevel="2" name="Special Ability: PvP Damage">
+		<!-- Level 1: Increases damage inflicted during PvP. -->
+		<!-- Level 2: Unleashes an attack that strikes multiple opponents, and inflicts additional damage during PvP. -->
 		<icon>icon.skill0297</icon>
-		<magicLevel>
-			<value level="1">64</value>
-			<value level="2">64</value>
-			<value level="3">72</value>
-			<value level="4">72</value>
-		</magicLevel>
 		<operateType>P</operateType>
-		<magicCriticalRate>5</magicCriticalRate>
+		<targetType>SELF</targetType>
+		<magicLevel>64</magicLevel>
 		<effects>
-			<effect name="HitNumber">
+			<effect name="StatModify" fromLevel="1" toLevel="2">
+				<stat>atkCountMax</stat>
 				<amount>
 					<value level="1">0</value>
 					<value level="2">4</value>
-					<value level="3">0</value>
-					<value level="4">4</value>
 				</amount>
 				<mode>DIFF</mode>
-				<weaponType>
-					<item>POLE</item>
-				</weaponType>
 			</effect>
-			<effect name="PvpPhysicalAttackDamageBonus">
-				<amount>
-					<value level="1">5</value>
-					<value level="2">5</value>
-					<value level="3">10</value>
-					<value level="4">10</value>
-				</amount>
+			<effect name="StatModify">
+				<stat>pvpPhysDmg</stat>
+				<amount>5</amount>
 				<mode>PER</mode>
 			</effect>
-			<effect name="PvpMagicalSkillDamageBonus">
-				<amount>
-					<value level="1">5</value>
-					<value level="2">5</value>
-					<value level="3">10</value>
-					<value level="4">10</value>
-				</amount>
+			<effect name="StatModify">
+				<stat>pvpPhysSkillsDmg</stat>
+				<amount>5</amount>
 				<mode>PER</mode>
 			</effect>
-			<effect name="PvpPhysicalSkillDamageBonus">
-				<amount>
-					<value level="1">5</value>
-					<value level="2">5</value>
-					<value level="3">10</value>
-					<value level="4">10</value>
-				</amount>
+			<effect name="StatModify">
+				<stat>pvpMagicalDmg</stat>
+				<amount>5</amount>
 				<mode>PER</mode>
 			</effect>
 		</effects>
 	</skill>
 	<skill id="3553" toLevel="1" name="Imperial Crusader Heavy Armor Set">
-		<!-- Increases Sleep/Hold Resistance, Max HP, and P. Def. STR+2, DEX-2 -->
+		<!-- Increases Max HP, P. Def and resistance to sleep/hold attacks. STR+2, DEX-2 -->
 		<icon>icon.armor_t88_u_i00</icon>
-		<magicLevel>75</magicLevel>
 		<operateType>P</operateType>
-		<magicCriticalRate>5</magicCriticalRate>
+		<targetType>SELF</targetType>
+		<magicLevel>75</magicLevel>
 		<effects>
+			<effect name="StatModify">
+				<stat>pDef</stat>
+				<amount>8</amount> <!-- P Def. +8% -->
+				<mode>PER</mode>
+			</effect>
+			<effect name="StatModify">
+				<stat>maxHp</stat>
+				<amount>445</amount> <!-- Maximum HP +445 -->
+				<mode>DIFF</mode>
+			</effect>
 			<effect name="DefenceTrait">
 				<SLEEP>70</SLEEP>
 				<HOLD>70</HOLD>
 			</effect>
-			<effect name="PhysicalDefence">
-				<amount>8</amount>
-				<mode>PER</mode>
-			</effect>
-			<effect name="MaxHp">
-				<amount>445</amount>
-				<mode>DIFF</mode>
-			</effect>
 		</effects>
 	</skill>
-	<skill id="3554" toLevel="1" name="Equip Shield">
-		<!-- Additionally increases Poison/Bleed Resistance. -->
+	<skill id="3554" toLevel="1" name="Equipped with Shield">
+		<!-- Additional resistance to Poison/Bleed. -->
 		<icon>icon.skill0091</icon>
-		<magicLevel>75</magicLevel>
 		<operateType>P</operateType>
-		<magicCriticalRate>5</magicCriticalRate>
+		<targetType>SELF</targetType>
+		<magicLevel>75</magicLevel>
 		<effects>
 			<effect name="DefenceTrait">
 				<POISON>80</POISON>
@@ -938,226 +1006,242 @@
 			</effect>
 		</effects>
 	</skill>
-	<skill id="3555" toLevel="1" name="Draconic Leather Armor Set">
-		<!-- Increases Max MP, Atk. Spd, P. Atk, and weight limit. DEX+1, STR+1, CON-2 -->
+	<skill id="3555" toLevel="1" name="Draconic Light Armor Set">
+		<!-- Increases Max MP, Atk. Spd, P. Atk, and maximum weight limit. DEX+1, STR+1, CON-2 -->
 		<icon>icon.armor_t89_ul_i00</icon>
-		<magicLevel>75</magicLevel>
 		<operateType>P</operateType>
-		<magicCriticalRate>5</magicCriticalRate>
+		<targetType>SELF</targetType>
+		<magicLevel>75</magicLevel>
 		<effects>
-			<effect name="PAtk">
-				<amount>4</amount>
+			<effect name="StatModify">
+				<stat>pAtkSpd</stat>
+				<amount>4</amount> <!-- Attack Speed +4% -->
 				<mode>PER</mode>
 			</effect>
-			<effect name="PhysicalAttackSpeed">
-				<amount>4</amount>
+			<effect name="StatModify">
+				<stat>pAtk</stat>
+				<amount>4</amount> <!-- P. Atk +4% -->
 				<mode>PER</mode>
 			</effect>
-			<effect name="MaxMp">
-				<amount>289</amount>
+			<effect name="StatModify">
+				<stat>maxMp</stat>
+				<amount>289</amount> <!-- Maximum MP +289 -->
 				<mode>DIFF</mode>
 			</effect>
-			<effect name="WeightPenalty">
-				<amount>5759</amount>
+			<effect name="StatModify">
+				<stat>weightPenalty</stat>
+				<amount>5759</amount> <!-- Point at which a weight penalty is applied +5759 -->
+				<mode>DIFF</mode>
 			</effect>
 		</effects>
 	</skill>
 	<skill id="3556" toLevel="1" name="Major Arcana Robe Set">
-		<!-- Decreases a chance of getting your magic canceled and increases Stun Resistance, M. Atk./Speed/Weight Limit. WIT+1, INT+1, MEN-2 -->
+		<!-- Decreases chance of magic casting being canceled. Increases resistance to shock attacks, M. Atk., Speed and maximum weight limit. WIT+1, INT+1, MEN-2 -->
 		<icon>icon.armor_t90_ul_i00</icon>
-		<magicLevel>75</magicLevel>
 		<operateType>P</operateType>
-		<magicCriticalRate>5</magicCriticalRate>
+		<targetType>SELF</targetType>
+		<magicLevel>75</magicLevel>
 		<effects>
+			<effect name="StatModify">
+				<stat>mAtk</stat>
+				<amount>17</amount> <!-- M. Atk +17% -->
+				<mode>PER</mode>
+			</effect>
+			<effect name="StatModify">
+				<stat>runSpd</stat>
+				<amount>7</amount> <!-- Movement Speed +7 -->
+				<mode>DIFF</mode>
+			</effect>
+			<effect name="StatModify">
+				<stat>cancel</stat>
+				<amount>-50</amount> <!-- Casting Cancel Probability -50% -->
+				<mode>DIFF</mode>
+			</effect>
+			<effect name="StatModify">
+				<stat>weightPenalty</stat>
+				<amount>5759</amount> <!-- Point at which a weight penalty is applied +5759 -->
+				<mode>DIFF</mode>
+			</effect>
 			<effect name="DefenceTrait">
 				<SHOCK>50</SHOCK>
 			</effect>
-			<effect name="MAtk">
-				<amount>17</amount>
-				<mode>PER</mode>
-			</effect>
-			<effect name="Speed">
-				<amount>7</amount>
-				<mode>DIFF</mode>
-			</effect>
-			<effect name="WeightPenalty">
-				<amount>5759</amount>
-			</effect>
-			<effect name="ReduceCancel">
-				<amount>-50</amount>
-				<mode>DIFF</mode>
-			</effect>
 		</effects>
 	</skill>
-	<skill id="3557" toLevel="1" name="Valakas' Necklace">
-		<!-- Increases Fire Resistance, Sleep Resistance, sleep attack bonus, Max HP/ P. Atk./ M. Atk. and magic damage Critical Rate. Decreases skill cooldown. Reflects some of the physical damage received back upon the enemy. -->
+	<skill id="3557" toLevel="1" name="Necklace of Valakas">
+		<!-- Increases resistance to fire/water attacks, Max HP, P. Atk., M. Atk. and damage magic critical attack rate. Decreases skill re-use time. Reflects some of the physical damage received back upon the enemy (does not include damage from skill or range attacks). -->
 		<icon>icon.accessory_necklace_of_valakas_i00</icon>
-		<magicLevel>75</magicLevel>
 		<operateType>P</operateType>
-		<magicCriticalRate>5</magicCriticalRate>
+		<targetType>SELF</targetType>
+		<magicLevel>75</magicLevel>
 		<effects>
-			<effect name="AttackTrait">
-				<SLEEP>40</SLEEP>
-			</effect>
-			<effect name="DefenceTrait">
-				<SLEEP>40</SLEEP>
-			</effect>
-			<effect name="PAtk">
-				<amount>4</amount>
-				<mode>PER</mode>
-			</effect>
-			<effect name="MAtk">
-				<amount>8</amount>
-				<mode>PER</mode>
-			</effect>
-			<effect name="DamageShield">
-				<amount>5</amount>
-			</effect>
-			<effect name="DefenceAttribute">
+			<effect name="StatModify">
+				<stat>fireRes</stat>
 				<amount>15</amount>
-				<attribute>FIRE</attribute>
-			</effect>
-			<effect name="MagicCriticalRate">
-				<amount>2</amount>
 				<mode>DIFF</mode>
 			</effect>
-			<effect name="MaxHp">
+			<effect name="StatModify">
+				<stat>maxHp</stat>
 				<amount>445</amount>
 				<mode>DIFF</mode>
 			</effect>
-			<effect name="Reuse">
-				<amount>-10</amount>
+			<effect name="StatModify">
+				<stat>pAtk</stat>
+				<amount>4</amount>
 				<mode>PER</mode>
-				<magicType>0</magicType>
 			</effect>
-			<effect name="Reuse">
-				<amount>-10</amount>
+			<effect name="StatModify">
+				<stat>mAtk</stat>
+				<amount>8</amount>
 				<mode>PER</mode>
-				<magicType>1</magicType>
 			</effect>
-			<effect name="Reuse">
+			<effect name="StatModify">
+				<stat>mCritRate</stat>
+				<amount>100</amount>
+				<mode>PER</mode>
+			</effect>
+			<effect name="StatModify">
+				<stat>pReuse</stat>
 				<amount>-10</amount>
 				<mode>PER</mode>
-				<magicType>22</magicType>
+			</effect>
+			<effect name="StatModify">
+				<stat>mReuse</stat>
+				<amount>-10</amount>
+				<mode>PER</mode>
+			</effect>
+			<effect name="StatModify">
+				<stat>reflectDam</stat>
+				<amount>5</amount>
+				<mode>DIFF</mode>
+			</effect>
+			<effect name="AttackTrait">
+				<SLEEP>40</SLEEP>
+			</effect>
+			<effect name="DefenceTrait">
+				<SLEEP>40</SLEEP>
 			</effect>
 		</effects>
 	</skill>
-	<skill id="3558" toLevel="1" name="Antharas' Earring">
-		<!-- Increases Earth Attack/Bleed/Stun/Mental Resistance, Bleed/Stun/Mental attack bonus, and the effect of HP Recovery magic and decreases MP consumption by skills. Restores HP by using some of the damage inflicted upon the enemy with a certain probability. -->
+	<skill id="3558" toLevel="1" name="Earring of Antharas">
+		<!-- Increases resistance to earth attacks and bleed/shock/mental attacks, and improves the effectiveness of HP recovery magic. Decreases skill MP consumption and restores HP by using some of the damage inflicted upon the enemy (does not include damage from skill or range attacks). -->
 		<icon>icon.accessory_earring_of_antaras_i00</icon>
-		<magicLevel>75</magicLevel>
 		<operateType>P</operateType>
-		<magicCriticalRate>5</magicCriticalRate>
+		<targetType>SELF</targetType>
+		<magicLevel>75</magicLevel>
 		<effects>
-			<effect name="AttackTrait">
-				<BLEED>40</BLEED>
-				<DERANGEMENT>30</DERANGEMENT>
-				<SHOCK>30</SHOCK>
+			<effect name="StatModify">
+				<stat>earthRes</stat>
+				<amount>15</amount>
+				<mode>DIFF</mode>
 			</effect>
-			<effect name="DefenceTrait">
-				<SHOCK>30</SHOCK>
-				<DERANGEMENT>30</DERANGEMENT>
-				<BLEED>40</BLEED>
-			</effect>
-			<effect name="VampiricAttack">
-				<amount>4</amount>
-				<chance>30</chance>
-			</effect>
-			<effect name="HealEffect">
+			<effect name="StatModify">
+				<stat>healEffect</stat>
 				<amount>10</amount>
 				<mode>PER</mode>
 			</effect>
-			<effect name="DefenceAttribute">
-				<amount>15</amount>
-				<attribute>EARTH</attribute>
-			</effect>
-			<effect name="MagicMpCost">
+			<effect name="StatModify">
+				<stat>magicalMpConsumeRate</stat>
 				<amount>-5</amount>
 				<mode>PER</mode>
-				<magicType>1</magicType>
 			</effect>
-			<effect name="MagicMpCost">
+			<effect name="StatModify">
+				<stat>physicalMpConsumeRate</stat>
 				<amount>-5</amount>
 				<mode>PER</mode>
-				<magicType>0</magicType>
+			</effect>
+			<effect name="StatModify">
+				<stat>absorbDam</stat>
+				<amount>4</amount> <!-- absorb 4% HP from damage inflicted on enemies -->
+				<mode>DIFF</mode>
+			</effect>
+			<effect name="AttackTrait">
+				<BLEED>40</BLEED>
+				<SHOCK>30</SHOCK>
+				<DERANGEMENT>30</DERANGEMENT>
+			</effect>
+			<effect name="DefenceTrait">
+				<BLEED>40</BLEED>
+				<SHOCK>30</SHOCK>
+				<DERANGEMENT>30</DERANGEMENT>
 			</effect>
 		</effects>
 	</skill>
-	<skill id="3559" toLevel="2" name="Zaken's Earring">
-		<!-- Increases Bleed/Stun/Mental Resistance, Bleed/Stun/Mental attack bonus, and the magic effect of HP Recovery received. Restores HP by using some of the damage inflicted upon the enemy with a certain probability. -->
+	<skill id="3559" toLevel="1" name="Earring of Zaken">
+		<!-- Increases resistance to bleed/shock/mental attacks, improves the effect of HP regeneration magic and restores HP by using some of the damage inflicted upon the enemy (does not include damage from skill or range attacks). -->
 		<icon>icon.accessory_earring_of_zaken_i00</icon>
-		<magicLevel>75</magicLevel>
 		<operateType>P</operateType>
-		<magicCriticalRate>5</magicCriticalRate>
+		<targetType>SELF</targetType>
+		<magicLevel>75</magicLevel>
 		<effects>
-			<effect name="AttackTrait">
-				<BLEED>30</BLEED>
-				<DERANGEMENT>
-					<value level="1">20</value>
-					<value level="2">30</value>
-				</DERANGEMENT>
-				<SHOCK>
-					<value level="1">20</value>
-					<value level="2">30</value>
-				</SHOCK>
-			</effect>
-			<effect name="DefenceTrait">
-				<SHOCK>
-					<value level="1">20</value>
-					<value level="2">30</value>
-				</SHOCK>
-				<DERANGEMENT>
-					<value level="1">20</value>
-					<value level="2">30</value>
-				</DERANGEMENT>
-				<BLEED>30</BLEED>
-			</effect>
-			<effect name="VampiricAttack">
-				<amount>4</amount>
-				<chance>30</chance>
-			</effect>
-			<effect name="HealEffect">
-				<amount>
-					<value level="1">10</value>
-					<value level="2">15</value>
-				</amount>
+			<effect name="StatModify">
+				<stat>healEffect</stat>
+				<amount>10</amount>
 				<mode>PER</mode>
 			</effect>
-			<effect name="DefenceAttribute">
-				<amount>
-					<value level="1">0</value>
-					<value level="2">15</value>
-				</amount>
-				<attribute>DARK</attribute>
+			<effect name="StatModify">
+				<stat>absorbDam</stat>
+				<amount>4</amount>
+				<mode>DIFF</mode>
+			</effect>
+			<effect name="AttackTrait">
+				<BLEED>30</BLEED>
+				<SHOCK>20</SHOCK>
+				<DERANGEMENT>20</DERANGEMENT>
+			</effect>
+			<effect name="DefenceTrait">
+				<BLEED>30</BLEED>
+				<SHOCK>20</SHOCK>
+				<DERANGEMENT>20</DERANGEMENT>
 			</effect>
 		</effects>
 	</skill>
-	<skill id="3560" toLevel="1" name="Orfen's Earring">
-		<!-- Increases healing from heal spells, Bleed Resistance, and gives a Bleed attack bonus. -->
+	<skill id="3560" toLevel="1" name="Earring of Orfen">
+		<!-- Increases healing from heal spells and resistance to Bleed attack. -->
 		<icon>icon.accessory_earring_of_orfen_i00</icon>
-		<magicLevel>75</magicLevel>
 		<operateType>P</operateType>
-		<magicCriticalRate>5</magicCriticalRate>
+		<targetType>SELF</targetType>
+		<magicLevel>75</magicLevel>
 		<effects>
-			<effect name="AttackTrait">
-				<BLEED>20</BLEED>
-			</effect>
-			<effect name="DefenceTrait">
-				<BLEED>20</BLEED>
-			</effect>
-			<effect name="HealEffect">
+			<effect name="StatModify">
+				<stat>healEffect</stat>
 				<amount>6</amount>
 				<mode>PER</mode>
 			</effect>
+			<effect name="AttackTrait">
+				<BLEED>20</BLEED>
+			</effect>
+			<effect name="DefenceTrait">
+				<BLEED>20</BLEED>
+			</effect>
 		</effects>
 	</skill>
-	<skill id="3561" toLevel="1" name="Baium's Ring">
-		<!-- Increases Poison/Hold Resistance, poison/hold attack bonus, Critical Damage, Accuracy, Atk. Spd., and Casting Spd. -->
+	<skill id="3561" toLevel="1" name="Ring of Baium">
+		<!-- Increases resistance to poison/hold attacks and critical attack damage. Also increases Accuracy, Atk. Spd. and Casting Spd. -->
 		<icon>icon.accessory_ring_of_baium_i00</icon>
-		<magicLevel>75</magicLevel>
 		<operateType>P</operateType>
-		<magicCriticalRate>5</magicCriticalRate>
+		<targetType>SELF</targetType>
+		<magicLevel>75</magicLevel>
 		<effects>
+			<effect name="StatModify">
+				<stat>accCombat</stat>
+				<amount>2</amount>
+				<mode>DIFF</mode>
+			</effect>
+			<effect name="StatModify">
+				<stat>critDmg</stat>
+				<amount>15</amount>
+				<mode>PER</mode>
+			</effect>
+			<effect name="StatModify">
+				<stat>pAtkSpd</stat>
+				<amount>4</amount>
+				<mode>PER</mode>
+			</effect>
+			<effect name="StatModify">
+				<stat>mAtkSpd</stat>
+				<amount>4</amount>
+				<mode>PER</mode>
+			</effect>
 			<effect name="AttackTrait">
 				<POISON>40</POISON>
 				<HOLD>30</HOLD>
@@ -1165,32 +1249,26 @@
 			<effect name="DefenceTrait">
 				<POISON>40</POISON>
 				<HOLD>30</HOLD>
-			</effect>
-			<effect name="Accuracy">
-				<amount>2</amount>
-				<mode>DIFF</mode>
-			</effect>
-			<effect name="PhysicalAttackSpeed">
-				<amount>4</amount>
-				<mode>PER</mode>
-			</effect>
-			<effect name="MagicalAttackSpeed">
-				<amount>4</amount>
-				<mode>PER</mode>
-			</effect>
-			<effect name="CriticalDamage">
-				<amount>15</amount>
-				<mode>PER</mode>
 			</effect>
 		</effects>
 	</skill>
-	<skill id="3562" toLevel="1" name="Queen Ant's Ring">
-		<!-- Increases Poison/Hold Resistance, poison/hold attack bonus, Critical Damage, and Accuracy. -->
+	<skill id="3562" toLevel="1" name="Ring of Ant Queen">
+		<!-- Increases resistance to poison/hold attacks and critical attack damage. Also increases Accuracy. -->
 		<icon>icon.accessory_ring_of_queen_ant_i00</icon>
-		<magicLevel>75</magicLevel>
 		<operateType>P</operateType>
-		<magicCriticalRate>5</magicCriticalRate>
+		<targetType>SELF</targetType>
+		<magicLevel>75</magicLevel>
 		<effects>
+			<effect name="StatModify">
+				<stat>accCombat</stat>
+				<amount>2</amount>
+				<mode>DIFF</mode>
+			</effect>
+			<effect name="StatModify">
+				<stat>critDmg</stat>
+				<amount>15</amount>
+				<mode>PER</mode>
+			</effect>
 			<effect name="AttackTrait">
 				<POISON>30</POISON>
 				<HOLD>20</HOLD>
@@ -1198,781 +1276,549 @@
 			<effect name="DefenceTrait">
 				<POISON>30</POISON>
 				<HOLD>20</HOLD>
-			</effect>
-			<effect name="Accuracy">
-				<amount>2</amount>
-				<mode>DIFF</mode>
-			</effect>
-			<effect name="CriticalDamage">
-				<amount>15</amount>
-				<mode>PER</mode>
 			</effect>
 		</effects>
 	</skill>
 	<skill id="3563" toLevel="1" name="Ring of Core">
-		<!-- Increases Accuracy, Poison Resistance, and Poison attack bonus. -->
+		<!-- Increases Accuracy, and resistance to Poison attack. -->
 		<icon>icon.accessory_ring_of_core_i00</icon>
-		<magicLevel>75</magicLevel>
 		<operateType>P</operateType>
-		<magicCriticalRate>5</magicCriticalRate>
+		<targetType>SELF</targetType>
+		<magicLevel>75</magicLevel>
 		<effects>
+			<effect name="StatModify">
+				<stat>accCombat</stat>
+				<amount>1</amount>
+				<mode>DIFF</mode>
+			</effect>
 			<effect name="AttackTrait">
 				<POISON>20</POISON>
 			</effect>
 			<effect name="DefenceTrait">
 				<POISON>20</POISON>
 			</effect>
-			<effect name="Accuracy">
-				<amount>1</amount>
-				<mode>DIFF</mode>
-			</effect>
 		</effects>
 	</skill>
-	<skill id="3564" toLevel="8" name="Special Ability: Haste">
-		<!-- Increases Atk. Spd. Inflicts additional damage during PvP. -->
+	<skill id="3564" toLevel="1" name="Special Ability: Haste">
+		<!-- Increases Atk.Speed and enhances damage to target during PvP. -->
 		<icon>icon.skill1086</icon>
-		<magicLevel>
-			<value level="1">75</value>
-			<value level="2">80</value>
-			<value level="3">84</value>
-			<value level="4">85</value>
-			<value level="5">90</value>
-			<value level="6">94</value>
-			<value level="7">97</value>
-			<value level="8">99</value>
-		</magicLevel>
 		<operateType>P</operateType>
-		<magicCriticalRate>5</magicCriticalRate>
+		<targetType>SELF</targetType>
+		<magicLevel>75</magicLevel>
 		<effects>
-			<effect name="PhysicalAttackSpeed">
-				<amount>
-					<value level="1">7</value>
-					<value level="2">10</value>
-					<value level="3">11</value>
-					<value level="4">11</value>
-					<value level="5">11</value>
-					<value level="6">11</value>
-					<value level="7">11</value>
-					<value level="8">11</value>
-				</amount>
+			<effect name="StatModify">
+				<stat>pAtkSpd</stat>
+				<amount>7</amount>
 				<mode>PER</mode>
 			</effect>
-			<effect name="PvpPhysicalAttackDamageBonus">
+			<effect name="StatModify">
+				<stat>pvpPhysDmg</stat>
 				<amount>5</amount>
 				<mode>PER</mode>
 			</effect>
-			<effect name="PvpMagicalSkillDamageBonus">
+			<effect name="StatModify">
+				<stat>pvpPhysSkillsDmg</stat>
 				<amount>5</amount>
 				<mode>PER</mode>
 			</effect>
-			<effect name="PvpPhysicalSkillDamageBonus">
+			<effect name="StatModify">
+				<stat>pvpMagicalDmg</stat>
 				<amount>5</amount>
 				<mode>PER</mode>
 			</effect>
 		</effects>
 	</skill>
-	<skill id="3565" toLevel="10" name="Special Ability: Focus">
-		<!-- Increases Critical Rate by 80.6. Inflicts additional damage by 5% during PvP. -->
-		<icon>
-			<value level="1">icon.ensoul_big_old</value>
-			<value level="2">icon.ensoul_big_old</value>
-			<value level="3">icon.ensoul_big_old</value>
-			<value level="4">icon.ensoul_big_old</value>
-			<value level="5">icon.ensoul_big_old</value>
-			<value level="6">icon.skill1077</value>
-			<value level="7">icon.skill1077</value>
-			<value level="8">icon.skill1077</value>
-			<value level="9">icon.skill1077</value>
-			<value level="10">icon.skill1077</value>
-		</icon>
-		<magicLevel>
-			<value level="1">75</value>
-			<value level="2">80</value>
-			<value level="3">84</value>
-			<value level="4">85</value>
-			<value level="5">86</value>
-			<value level="6">85</value>
-			<value level="7">90</value>
-			<value level="8">94</value>
-			<value level="9">97</value>
-			<value level="10">99</value>
-		</magicLevel>
+	<skill id="3565" toLevel="1" name="Special Ability: Focus">
+		<!-- Increases critical attack success rate and damage inflicted during PvP. -->
+		<icon>icon.skill1077</icon>
 		<operateType>P</operateType>
-		<magicCriticalRate>5</magicCriticalRate>
+		<targetType>SELF</targetType>
+		<magicLevel>75</magicLevel>
 		<effects>
-			<effect name="PvpPhysicalAttackDamageBonus">
-				<amount>5</amount>
-				<mode>PER</mode>
-			</effect>
-			<effect name="PvpMagicalSkillDamageBonus">
-				<amount>5</amount>
-				<mode>PER</mode>
-			</effect>
-			<effect name="PvpPhysicalSkillDamageBonus">
-				<amount>5</amount>
-				<mode>PER</mode>
-			</effect>
-			<effect name="CriticalRate">
-				<amount>
-					<value level="1">80.6</value>
-					<value level="2">107</value>
-					<value level="3">123.5</value>
-					<value level="4">129</value>
-					<value level="5">129</value>
-					<value level="6">129</value>
-					<value level="7">129</value>
-					<value level="8">129</value>
-					<value level="9">129</value>
-					<value level="10">129</value>
-				</amount>
+			<effect name="StatModify">
+				<stat>critRate</stat>
+				<amount>80.6</amount>
 				<mode>DIFF</mode>
 			</effect>
+			<effect name="StatModify">
+				<stat>pvpPhysDmg</stat>
+				<amount>5</amount>
+				<mode>PER</mode>
+			</effect>
+			<effect name="StatModify">
+				<stat>pvpPhysSkillsDmg</stat>
+				<amount>5</amount>
+				<mode>PER</mode>
+			</effect>
+			<effect name="StatModify">
+				<stat>pvpMagicalDmg</stat>
+				<amount>5</amount>
+				<mode>PER</mode>
+			</effect>
 		</effects>
 	</skill>
-	<skill id="3566" toLevel="10" name="Special Ability: Focus">
-		<!-- Increases Critical Rate by 84.3. Inflicts additional damage by 5% during PvP. -->
-		<icon>
-			<value level="1">icon.ensoul_big_old</value>
-			<value level="2">icon.ensoul_big_old</value>
-			<value level="3">icon.ensoul_big_old</value>
-			<value level="4">icon.ensoul_big_old</value>
-			<value level="5">icon.ensoul_big_old</value>
-			<value level="6">icon.skill1077</value>
-			<value level="7">icon.skill1077</value>
-			<value level="8">icon.skill1077</value>
-			<value level="9">icon.skill1077</value>
-			<value level="10">icon.skill1077</value>
-		</icon>
-		<magicLevel>
-			<value level="1">75</value>
-			<value level="2">80</value>
-			<value level="3">84</value>
-			<value level="4">85</value>
-			<value level="5">86</value>
-			<value level="6">85</value>
-			<value level="7">90</value>
-			<value level="8">94</value>
-			<value level="9">97</value>
-			<value level="10">99</value>
-		</magicLevel>
+	<skill id="3566" toLevel="1" name="Special Ability: Focus">
+		<!-- Increases critical attack success rate and damage inflicted during PvP. -->
+		<icon>icon.skill1077</icon>
 		<operateType>P</operateType>
-		<magicCriticalRate>5</magicCriticalRate>
+		<targetType>SELF</targetType>
+		<magicLevel>75</magicLevel>
 		<effects>
-			<effect name="PvpPhysicalAttackDamageBonus">
-				<amount>5</amount>
-				<mode>PER</mode>
-			</effect>
-			<effect name="PvpMagicalSkillDamageBonus">
-				<amount>5</amount>
-				<mode>PER</mode>
-			</effect>
-			<effect name="PvpPhysicalSkillDamageBonus">
-				<amount>5</amount>
-				<mode>PER</mode>
-			</effect>
-			<effect name="CriticalRate">
-				<amount>
-					<value level="1">84.3</value>
-					<value level="2">111.5</value>
-					<value level="3">133.3</value>
-					<value level="4">134.4</value>
-					<value level="5">134.4</value>
-					<value level="6">134.4</value>
-					<value level="7">134.4</value>
-					<value level="8">134.4</value>
-					<value level="9">134.4</value>
-					<value level="10">134.4</value>
-				</amount>
+			<effect name="StatModify">
+				<stat>critRate</stat>
+				<amount>84.3</amount>
 				<mode>DIFF</mode>
 			</effect>
+			<effect name="StatModify">
+				<stat>pvpPhysDmg</stat>
+				<amount>5</amount>
+				<mode>PER</mode>
+			</effect>
+			<effect name="StatModify">
+				<stat>pvpPhysSkillsDmg</stat>
+				<amount>5</amount>
+				<mode>PER</mode>
+			</effect>
+			<effect name="StatModify">
+				<stat>pvpMagicalDmg</stat>
+				<amount>5</amount>
+				<mode>PER</mode>
+			</effect>
 		</effects>
 	</skill>
-	<skill id="3567" toLevel="10" name="Special Ability: Focus">
-		<!-- Increases Critical Rate by 88.1. Inflicts additional damage by 5% during PvP. -->
-		<icon>
-			<value level="1">icon.ensoul_big_old</value>
-			<value level="2">icon.ensoul_big_old</value>
-			<value level="3">icon.ensoul_big_old</value>
-			<value level="4">icon.ensoul_big_old</value>
-			<value level="5">icon.ensoul_big_old</value>
-			<value level="6">icon.skill1077</value>
-			<value level="7">icon.skill1077</value>
-			<value level="8">icon.skill1077</value>
-			<value level="9">icon.skill1077</value>
-			<value level="10">icon.skill1077</value>
-		</icon>
-		<magicLevel>
-			<value level="1">75</value>
-			<value level="2">80</value>
-			<value level="3">84</value>
-			<value level="4">85</value>
-			<value level="5">86</value>
-			<value level="6">85</value>
-			<value level="7">90</value>
-			<value level="8">94</value>
-			<value level="9">97</value>
-			<value level="10">99</value>
-		</magicLevel>
+	<skill id="3567" toLevel="2" name="Special Ability: Focus">
+		<!-- Level 1: Increases critical attack success rate and damage inflicted during PvP. -->
+		<!-- Level 2: Increases critical attack success rate. Increases damage inflicted during PvP. -->
+		<icon>icon.skill1077</icon>
 		<operateType>P</operateType>
-		<magicCriticalRate>5</magicCriticalRate>
+		<targetType>SELF</targetType>
+		<magicLevel>75</magicLevel>
 		<effects>
-			<effect name="PvpPhysicalAttackDamageBonus">
-				<amount>5</amount>
-				<mode>PER</mode>
-			</effect>
-			<effect name="PvpMagicalSkillDamageBonus">
-				<amount>5</amount>
-				<mode>PER</mode>
-			</effect>
-			<effect name="PvpPhysicalSkillDamageBonus">
-				<amount>5</amount>
-				<mode>PER</mode>
-			</effect>
-			<effect name="CriticalRate">
-				<amount>
-					<value level="1">88.1</value>
-					<value level="2">116</value>
-					<value level="3">133.9</value>
-					<value level="4">139.9</value>
-					<value level="5">139.9</value>
-					<value level="6">139.9</value>
-					<value level="7">139.9</value>
-					<value level="8">139.9</value>
-					<value level="9">139.9</value>
-					<value level="10">139.9</value>
-				</amount>
+			<effect name="StatModify">
+				<stat>critRate</stat>
+				<amount>88.1</amount>
 				<mode>DIFF</mode>
 			</effect>
-		</effects>
-	</skill>
-	<skill id="3568" toLevel="2" name="Special Ability: HP Drain">
-		<!-- Restores HP by using some of the damage inflicted upon the enemy with a certain probability. Increases damage by 5% during PvP. -->
-		<icon>icon.ensoul_big_old</icon>
-		<operateType>P</operateType>
-		<magicCriticalRate>5</magicCriticalRate>
-		<magicLevel>
-			<value level="1">75</value>
-			<value level="2">84</value>
-		</magicLevel>
-		<effects>
-			<effect name="VampiricAttack">
-				<amount>
-					<value level="1">3</value>
-					<value level="2">4</value>
-				</amount>
-				<chance>30</chance>
-			</effect>
-			<effect name="PvpPhysicalAttackDamageBonus">
+			<effect name="StatModify">
+				<stat>pvpPhysDmg</stat>
 				<amount>5</amount>
 				<mode>PER</mode>
 			</effect>
-			<effect name="PvpMagicalSkillDamageBonus">
+			<effect name="StatModify">
+				<stat>pvpPhysSkillsDmg</stat>
 				<amount>5</amount>
 				<mode>PER</mode>
 			</effect>
-			<effect name="PvpPhysicalSkillDamageBonus">
+			<effect name="StatModify">
+				<stat>pvpMagicalDmg</stat>
 				<amount>5</amount>
 				<mode>PER</mode>
 			</effect>
 		</effects>
 	</skill>
-	<skill id="3569" toLevel="9" name="Special Ability: HP Regeneration">
-		<!-- Increases HP Recovery Bonus. Increases damage by 5% during PvP. -->
-		<icon>
-			<value level="1">icon.ensoul_big_old</value>
-			<value level="2">icon.ensoul_big_old</value>
-			<value level="3">icon.ensoul_big_old</value>
-			<value level="4">icon.ensoul_big_old</value>
-			<value level="5">icon.skill1044</value>
-			<value level="6">icon.skill1044</value>
-			<value level="7">icon.skill1044</value>
-			<value level="8">icon.skill1044</value>
-			<value level="9">icon.skill1044</value>
-		</icon>
-		<magicLevel>
-			<value level="1">75</value>
-			<value level="2">84</value>
-			<value level="3">84</value>
-			<value level="4">84</value>
-			<value level="5">84</value>
-			<value level="6">84</value>
-			<value level="7">84</value>
-			<value level="8">84</value>
-			<value level="9">84</value>
-		</magicLevel>
+	<skill id="3568" toLevel="1" name="Special Ability: HP Drain">
+		<!-- Partially restores HP using damage inflicted upon the enemy. Excludes damage from skill or range attack. Enhances damage to target during PvP. -->
+		<icon>icon.skill1268</icon>
 		<operateType>P</operateType>
-		<magicCriticalRate>5</magicCriticalRate>
+		<targetType>SELF</targetType>
+		<magicLevel>75</magicLevel>
 		<effects>
-			<effect name="HpRegen">
-				<amount>
-					<value level="1">2.04</value>
-					<value level="2">4.92</value>
-					<value level="3">5.15</value>
-					<value level="4">5.18</value>
-					<value level="5">5.18</value>
-					<value level="6">5.18</value>
-					<value level="7">5.18</value>
-					<value level="8">5.18</value>
-					<value level="9">5.18</value>
-				</amount>
+			<effect name="StatModify">
+				<stat>absorbDam</stat>
+				<amount>3</amount>
 				<mode>DIFF</mode>
 			</effect>
-			<effect name="PvpPhysicalAttackDamageBonus">
+			<effect name="StatModify">
+				<stat>pvpPhysDmg</stat>
 				<amount>5</amount>
 				<mode>PER</mode>
 			</effect>
-			<effect name="PvpMagicalSkillDamageBonus">
+			<effect name="StatModify">
+				<stat>pvpPhysSkillsDmg</stat>
 				<amount>5</amount>
 				<mode>PER</mode>
 			</effect>
-			<effect name="PvpPhysicalSkillDamageBonus">
+			<effect name="StatModify">
+				<stat>pvpMagicalDmg</stat>
+				<amount>5</amount>
+				<mode>PER</mode>
+			</effect>
+		</effects>
+	</skill>
+	<skill id="3569" toLevel="1" name="Special Ability: HP Regeneration">
+		<!-- Increases HP regeneration rate and enhances damage to target during PvP. -->
+		<icon>icon.skill1044</icon>
+		<operateType>P</operateType>
+		<targetType>SELF</targetType>
+		<magicLevel>75</magicLevel>
+		<effects>
+			<effect name="StatModify">
+				<stat>regHp</stat>
+				<amount>2.04</amount>
+				<mode>DIFF</mode>
+			</effect>
+			<effect name="StatModify">
+				<stat>pvpPhysDmg</stat>
+				<amount>5</amount>
+				<mode>PER</mode>
+			</effect>
+			<effect name="StatModify">
+				<stat>pvpPhysSkillsDmg</stat>
+				<amount>5</amount>
+				<mode>PER</mode>
+			</effect>
+			<effect name="StatModify">
+				<stat>pvpMagicalDmg</stat>
 				<amount>5</amount>
 				<mode>PER</mode>
 			</effect>
 		</effects>
 	</skill>
 	<skill id="3570" toLevel="1" name="Special Ability: Robust Health">
-		<!-- Increases Max HP, Max MP, Max CP. Increases damage by 5% during PvP. -->
-		<icon>icon.ensoul_big_old</icon>
-		<magicLevel>75</magicLevel>
+		<!-- Increases Max HP, Max MP, Max CP and enhances damage to target during PvP. -->
+		<icon>icon.skill1311</icon>
 		<operateType>P</operateType>
-		<magicCriticalRate>5</magicCriticalRate>
+		<targetType>SELF</targetType>
+		<magicLevel>75</magicLevel>
 		<effects>
-			<effect name="MaxCp">
-				<amount>30</amount>
+			<effect name="StatModify">
+				<stat>maxHp</stat>
+				<amount>15</amount>
 				<mode>PER</mode>
 			</effect>
-			<effect name="MaxMp">
+			<effect name="StatModify">
+				<stat>maxMp</stat>
 				<amount>20</amount>
 				<mode>PER</mode>
 			</effect>
-			<effect name="PvpPhysicalAttackDamageBonus">
+			<effect name="StatModify">
+				<stat>maxCp</stat>
+				<amount>30</amount>
+				<mode>PER</mode>
+			</effect>
+			<effect name="StatModify">
+				<stat>pvpPhysDmg</stat>
 				<amount>5</amount>
 				<mode>PER</mode>
 			</effect>
-			<effect name="PvpMagicalSkillDamageBonus">
+			<effect name="StatModify">
+				<stat>pvpPhysSkillsDmg</stat>
 				<amount>5</amount>
 				<mode>PER</mode>
 			</effect>
-			<effect name="PvpPhysicalSkillDamageBonus">
+			<effect name="StatModify">
+				<stat>pvpMagicalDmg</stat>
 				<amount>5</amount>
-				<mode>PER</mode>
-			</effect>
-			<effect name="MaxHp">
-				<amount>15</amount>
 				<mode>PER</mode>
 			</effect>
 		</effects>
 	</skill>
-	<skill id="3571" toLevel="2" name="Special Ability: Critical Stun">
-		<!-- Momentarily immobile due to the Stun effect. -->
+	<skill id="3571" toLevel="1" name="Special Ability: Crt. Stun">
+		<!-- Temporarily stuns and paralyzes target. -->
 		<icon>icon.skill0100</icon>
+		<operateType>A2</operateType>
+		<targetType>TARGET</targetType>
 		<abnormalLevel>1</abnormalLevel>
 		<abnormalTime>9</abnormalTime>
 		<abnormalType>STUN</abnormalType>
 		<abnormalVisualEffect>STUN</abnormalVisualEffect>
-		<activateRate>
-			<value level="1">27</value>
-			<value level="2">43</value>
-		</activateRate>
-		<basicProperty>PHYSICAL</basicProperty>
+		<activateRate>27</activateRate>
+		<basicProperty>CON</basicProperty>
 		<effectPoint>-100</effectPoint>
 		<isDebuff>true</isDebuff>
-		<lvlBonusRate>
-			<value level="1">10</value>
-			<value level="2">20</value>
-		</lvlBonusRate>
-		<magicLevel>
-			<value level="1">75</value>
-			<value level="2">84</value>
-		</magicLevel>
-		<operateType>A2</operateType>
-		<castRange>100</castRange>
-		<magicCriticalRate>5</magicCriticalRate>
-		<hitCancelTime>0</hitCancelTime>
+		<lvlBonusRate>1</lvlBonusRate>
+		<magicLevel>75</magicLevel>
 		<trait>SHOCK</trait>
-		<targetType>ENEMY_ONLY</targetType>
-		<affectScope>SINGLE</affectScope>
-		<affectObject>NOT_FRIEND</affectObject>
 		<effects>
-			<effect name="BlockActions">
-				<allowedSkills>10279;10517;10025;10776;11770;1904;11264;11093;13314;1912</allowedSkills>
-			</effect>
+			<effect name="Stun" />
 		</effects>
 	</skill>
-	<skill id="3572" toLevel="9" name="Special Ability: Critical Damage">
-		<!-- Increases Critical Damage. Inflicts additional damage during PvP. -->
+	<skill id="3572" toLevel="1" name="Special Ability: Crt. Damage">
+		<!-- Increases critical attack success rate and damage inflicted during PvP. -->
 		<icon>icon.skill0193</icon>
-		<magicLevel>
-			<value level="1">75</value>
-			<value level="2">84</value>
-			<value level="3">85</value>
-			<value level="4">86</value>
-			<value level="5">85</value>
-			<value level="6">90</value>
-			<value level="7">94</value>
-			<value level="8">97</value>
-			<value level="9">99</value>
-		</magicLevel>
 		<operateType>P</operateType>
-		<magicCriticalRate>5</magicCriticalRate>
+		<targetType>SELF</targetType>
+		<magicLevel>75</magicLevel>
 		<effects>
-			<effect name="CriticalDamage">
-				<amount>
-					<value level="1">265</value>
-					<value level="2">906</value>
-					<value level="3">999</value>
-					<value level="4">1059</value>
-					<value level="5">1059</value>
-					<value level="6">1059</value>
-					<value level="7">1059</value>
-					<value level="8">1059</value>
-					<value level="9">1059</value>
-				</amount>
+			<effect name="StatModify">
+				<stat>critDmgAdd</stat>
+				<amount>265</amount>
 				<mode>DIFF</mode>
 			</effect>
-			<effect name="PvpPhysicalAttackDamageBonus">
+			<effect name="StatModify">
+				<stat>pvpPhysDmg</stat>
 				<amount>5</amount>
 				<mode>PER</mode>
 			</effect>
-			<effect name="PvpMagicalSkillDamageBonus">
+			<effect name="StatModify">
+				<stat>pvpPhysSkillsDmg</stat>
 				<amount>5</amount>
 				<mode>PER</mode>
 			</effect>
-			<effect name="PvpPhysicalSkillDamageBonus">
+			<effect name="StatModify">
+				<stat>pvpMagicalDmg</stat>
 				<amount>5</amount>
 				<mode>PER</mode>
 			</effect>
 		</effects>
 	</skill>
-	<skill id="3573" toLevel="8" name="Special Ability: Guidance">
-		<!-- Increases Accuracy by 5.27. Inflicts additional damage by 5% during PvP. -->
-		<icon>
-			<value level="1">icon.ensoul_big_old</value>
-			<value level="2">icon.ensoul_big_old</value>
-			<value level="3">icon.ensoul_big_old</value>
-			<value level="4">icon.ensoul_big_old</value>
-			<value level="5">icon.ensoul_big_old</value>
-			<value level="6">icon.ensoul_big_old</value>
-			<value level="7">icon.ensoul_big_old</value>
-			<value level="8">icon.skill1240</value>
-		</icon>
-		<magicLevel>
-			<value level="1">75</value>
-			<value level="2">80</value>
-			<value level="3">84</value>
-			<value level="4">85</value>
-			<value level="5">90</value>
-			<value level="6">95</value>
-			<value level="7">97</value>
-			<value level="8">99</value>
-		</magicLevel>
+	<skill id="3573" toLevel="1" name="Special Ability: Guidance">
+		<!-- Increases Accuracy and enhances damage to target during PvP. -->
+		<icon>icon.skill1240</icon>
 		<operateType>P</operateType>
-		<magicCriticalRate>5</magicCriticalRate>
+		<targetType>SELF</targetType>
+		<magicLevel>75</magicLevel>
 		<effects>
-			<effect name="Accuracy">
-				<amount>
-					<value level="1">5.27</value>
-					<value level="2">5.32</value>
-					<value level="3">7.5</value>
-					<value level="4">7.5</value>
-					<value level="5">7.5</value>
-					<value level="6">7.5</value>
-					<value level="7">7.5</value>
-					<value level="8">7.5</value>
-				</amount>
+			<effect name="StatModify">
+				<stat>accCombat</stat>
+				<amount>5.27</amount>
 				<mode>DIFF</mode>
 			</effect>
-			<effect name="PvpPhysicalAttackDamageBonus">
+			<effect name="StatModify">
+				<stat>pvpPhysDmg</stat>
 				<amount>5</amount>
 				<mode>PER</mode>
 			</effect>
-			<effect name="PvpMagicalSkillDamageBonus">
+			<effect name="StatModify">
+				<stat>pvpPhysSkillsDmg</stat>
 				<amount>5</amount>
 				<mode>PER</mode>
 			</effect>
-			<effect name="PvpPhysicalSkillDamageBonus">
+			<effect name="StatModify">
+				<stat>pvpMagicalDmg</stat>
 				<amount>5</amount>
 				<mode>PER</mode>
 			</effect>
 		</effects>
 	</skill>
-	<skill id="3574" toLevel="3" name="Special Ability: Critical Slow">
+	<skill id="3574" toLevel="1" name="Special Ability: Crt. Slow">
 		<!-- Temporarily decreases Speed. Effect 3. -->
 		<icon>icon.skill1160</icon>
+		<operateType>A2</operateType>
+		<targetType>TARGET</targetType>
 		<abnormalLevel>3</abnormalLevel>
 		<abnormalTime>120</abnormalTime>
 		<abnormalType>SPEED_DOWN</abnormalType>
-		<activateRate>
-			<value level="1">16</value>
-			<value level="2">24</value>
-			<value level="3">33</value>
-		</activateRate>
-		<basicProperty>MAGIC</basicProperty>
+		<activateRate>16</activateRate>
+		<basicProperty>WIT</basicProperty>
 		<castRange>1000</castRange>
 		<effectPoint>-100</effectPoint>
 		<effectRange>1500</effectRange>
 		<isDebuff>true</isDebuff>
-		<lvlBonusRate>10</lvlBonusRate>
-		<magicLevel>
-			<value level="1">75</value>
-			<value level="2">84</value>
-			<value level="3">84</value>
-		</magicLevel>
-		<operateType>A2</operateType>
-		<magicCriticalRate>5</magicCriticalRate>
-		<hitCancelTime>0</hitCancelTime>
-		<targetType>ENEMY_ONLY</targetType>
-		<affectScope>SINGLE</affectScope>
-		<affectObject>NOT_FRIEND</affectObject>
+		<lvlBonusRate>1</lvlBonusRate>
+		<magicLevel>75</magicLevel>
 		<effects>
-			<effect name="Speed">
-				<amount>-30</amount>
+			<effect name="StatModify">
+				<stat>runSpd</stat>
+				<amount>-50</amount>
 				<mode>PER</mode>
 			</effect>
 		</effects>
 	</skill>
-	<skill id="3575" toLevel="9" name="Special Ability: Empower">
-		<!-- Increases M. Atk. Inflicts additional damage during PvP. -->
+	<skill id="3575" toLevel="1" name="Special Ability: Empower Option">
+		<!-- Increases M. Atk. Enhances damage to target during PvP. -->
 		<icon>icon.skill1059</icon>
-		<magicLevel>
-			<value level="1">75</value>
-			<value level="2">84</value>
-			<value level="3">85</value>
-			<value level="4">86</value>
-			<value level="5">86</value>
-			<value level="6">86</value>
-			<value level="7">86</value>
-			<value level="8">86</value>
-			<value level="9">86</value>
-		</magicLevel>
 		<operateType>P</operateType>
-		<magicCriticalRate>5</magicCriticalRate>
+		<targetType>SELF</targetType>
+		<magicLevel>75</magicLevel>
 		<effects>
-			<effect name="MAtk">
-				<amount>
-					<value level="1">60.09</value>
-					<value level="2">151.09</value>
-					<value level="3">166.54</value>
-					<value level="4">176.53</value>
-					<value level="5">176.53</value>
-					<value level="6">176.53</value>
-					<value level="7">176.53</value>
-					<value level="8">176.53</value>
-					<value level="9">176.53</value>
-				</amount>
+			<effect name="StatModify">
+				<stat>mAtk</stat>
+				<amount>60.09</amount>
 				<mode>DIFF</mode>
 			</effect>
-			<effect name="PvpPhysicalAttackDamageBonus">
+			<effect name="StatModify">
+				<stat>pvpPhysDmg</stat>
 				<amount>5</amount>
 				<mode>PER</mode>
 			</effect>
-			<effect name="PvpMagicalSkillDamageBonus">
+			<effect name="StatModify">
+				<stat>pvpPhysSkillsDmg</stat>
 				<amount>5</amount>
 				<mode>PER</mode>
 			</effect>
-			<effect name="PvpPhysicalSkillDamageBonus">
+			<effect name="StatModify">
+				<stat>pvpMagicalDmg</stat>
 				<amount>5</amount>
 				<mode>PER</mode>
 			</effect>
 		</effects>
 	</skill>
-	<skill id="3576" toLevel="9" name="Special Ability: MP Regeneration">
-		<!-- Increases MP Recovery Bonus. Increases damage by 5% during PvP. -->
-		<icon>
-			<value level="1">icon.ensoul_big_old</value>
-			<value level="2">icon.ensoul_big_old</value>
-			<value level="3">icon.ensoul_big_old</value>
-			<value level="4">icon.ensoul_big_old</value>
-			<value level="5">icon.ensoul_big_old</value>
-			<value level="6">icon.ensoul_big_old</value>
-			<value level="7">icon.ensoul_big_old</value>
-			<value level="8">icon.ensoul_big_old</value>
-			<value level="9">icon.skill1047</value>
-		</icon>
+	<skill id="3576" toLevel="1" name="Special Ability: MP Regeneration">
+		<!-- Increases MP regeneration rate and enhances damage to target during PvP. -->
+		<icon>icon.skill1047</icon>
 		<operateType>P</operateType>
-		<magicCriticalRate>5</magicCriticalRate>
-		<magicLevel>
-			<value level="1">75</value>
-			<value level="2">84</value>
-			<value level="3">85</value>
-			<value level="4">86</value>
-			<value level="5">86</value>
-			<value level="6">86</value>
-			<value level="7">86</value>
-			<value level="8">86</value>
-			<value level="9">86</value>
-		</magicLevel>
+		<targetType>SELF</targetType>
+		<magicLevel>75</magicLevel>
 		<effects>
-			<effect name="MpRegen">
-				<amount>
-					<value level="1">0.54</value>
-					<value level="2">1.95</value>
-					<value level="3">2.04</value>
-					<value level="4">2.05</value>
-					<value level="5">2.05</value>
-					<value level="6">2.05</value>
-					<value level="7">2.05</value>
-					<value level="8">2.05</value>
-					<value level="9">2.05</value>
-				</amount>
+			<effect name="StatModify">
+				<stat>regMp</stat>
+				<amount>0.54</amount>
 				<mode>DIFF</mode>
 			</effect>
-			<effect name="PvpPhysicalAttackDamageBonus">
+			<effect name="StatModify">
+				<stat>pvpPhysDmg</stat>
 				<amount>5</amount>
 				<mode>PER</mode>
 			</effect>
-			<effect name="PvpMagicalSkillDamageBonus">
+			<effect name="StatModify">
+				<stat>pvpPhysSkillsDmg</stat>
 				<amount>5</amount>
 				<mode>PER</mode>
 			</effect>
-			<effect name="PvpPhysicalSkillDamageBonus">
+			<effect name="StatModify">
+				<stat>pvpMagicalDmg</stat>
 				<amount>5</amount>
 				<mode>PER</mode>
 			</effect>
 		</effects>
 	</skill>
-	<skill id="3577" toLevel="3" name="Special Ability: Magic Hold">
-		<!-- Inflicted with hold and unable to move momentarily. -->
+	<skill id="3577" toLevel="1" name="Special Ability: Magic Hold">
+		<!-- Magically immobilizes target. -->
 		<icon>icon.skill1201</icon>
+		<operateType>A2</operateType>
+		<targetType>TARGET</targetType>
 		<abnormalLevel>1</abnormalLevel>
 		<abnormalTime>30</abnormalTime>
 		<abnormalType>ROOT_MAGICALLY</abnormalType>
 		<abnormalVisualEffect>ROOT</abnormalVisualEffect>
 		<activateRate>80</activateRate>
-		<basicProperty>MAGIC</basicProperty>
+		<basicProperty>WIT</basicProperty>
 		<castRange>1000</castRange>
 		<effectPoint>-100</effectPoint>
 		<effectRange>1500</effectRange>
 		<isDebuff>true</isDebuff>
 		<isMagic>1</isMagic> <!-- Magic Skill -->
-		<lvlBonusRate>10</lvlBonusRate>
-		<magicLevel>
-			<value level="1">75</value>
-			<value level="2">84</value>
-			<value level="3">85</value>
-		</magicLevel>
-		<operateType>A2</operateType>
-		<magicCriticalRate>5</magicCriticalRate>
-		<hitCancelTime>0</hitCancelTime>
+		<lvlBonusRate>2</lvlBonusRate>
+		<magicLevel>75</magicLevel>
 		<trait>HOLD</trait>
-		<targetType>ENEMY_ONLY</targetType>
-		<affectScope>SINGLE</affectScope>
 		<effects>
 			<effect name="Root" />
 		</effects>
 	</skill>
 	<skill id="3578" toLevel="1" name="Special Ability: Infinity Blade">
-		<!-- Decreases enemy's P. Def. during critical attacks. Also increases Max HP, Max MP, Max CP, shield defense capability. Inflicts additional damage during PvP. Reflects some of the damage received back to the enemy. -->
+		<!-- Decreases enemy's P. Def. during critical attacks. Also increases Max HP, Max MP, Max CP, shield defense capability and damage inflicted during PvP. Reflects some of the damage received back to the enemy (does not include damage from skill or range attacks). -->
 		<icon>icon.weapon_the_sword_of_hero_i00</icon>
-		<magicLevel>80</magicLevel>
 		<operateType>P</operateType>
-		<magicCriticalRate>5</magicCriticalRate>
+		<targetType>SELF</targetType>
+		<magicLevel>80</magicLevel>
 		<effects>
-			<effect name="DamageShield">
-				<amount>9</amount>
-			</effect>
-			<effect name="MaxCp">
-				<amount>50</amount>
+			<effect name="StatModify">
+				<stat>maxHp</stat>
+				<amount>25</amount>
 				<mode>PER</mode>
 			</effect>
-			<effect name="MaxMp">
+			<effect name="StatModify">
+				<stat>maxMp</stat>
 				<amount>30</amount>
 				<mode>PER</mode>
 			</effect>
-			<effect name="PvpPhysicalAttackDamageBonus">
-				<amount>10</amount>
+			<effect name="StatModify">
+				<stat>maxCp</stat>
+				<amount>50</amount>
 				<mode>PER</mode>
 			</effect>
-			<effect name="PvpMagicalSkillDamageBonus">
-				<amount>10</amount>
-				<mode>PER</mode>
-			</effect>
-			<effect name="PvpPhysicalSkillDamageBonus">
-				<amount>10</amount>
-				<mode>PER</mode>
-			</effect>
-			<effect name="ShieldDefence">
+			<effect name="StatModify">
+				<stat>sDef</stat>
 				<amount>33</amount>
 				<mode>PER</mode>
 			</effect>
-			<effect name="MaxHp">
-				<amount>25</amount>
+			<effect name="StatModify">
+				<stat>pvpPhysDmg</stat>
+				<amount>5</amount>
 				<mode>PER</mode>
+			</effect>
+			<effect name="StatModify">
+				<stat>pvpMagicalDmg</stat>
+				<amount>5</amount>
+				<mode>PER</mode>
+			</effect>
+			<effect name="StatModify">
+				<stat>pvpPhysSkillsDmg</stat>
+				<amount>5</amount>
+				<mode>PER</mode>
+			</effect>
+			<effect name="StatModify">
+				<stat>reflectDam</stat>
+				<amount>9</amount>
+				<mode>DIFF</mode>
 			</effect>
 		</effects>
 	</skill>
 	<skill id="3579" toLevel="1" name="Decrease P. Def.">
 		<!-- Temporarily decreases P. Def. Effect 3 -->
 		<icon>icon.skill0122</icon>
+		<operateType>A2</operateType>
+		<targetType>TARGET</targetType>
 		<abnormalLevel>3</abnormalLevel>
 		<abnormalTime>120</abnormalTime>
 		<abnormalType>PD_DOWN</abnormalType>
 		<activateRate>4</activateRate>
-		<basicProperty>MAGIC</basicProperty>
+		<basicProperty>MEN</basicProperty>
 		<isDebuff>true</isDebuff>
-		<lvlBonusRate>10</lvlBonusRate>
+		<lvlBonusRate>1</lvlBonusRate>
 		<magicLevel>80</magicLevel>
-		<operateType>A2</operateType>
-		<magicCriticalRate>5</magicCriticalRate>
-		<hitCancelTime>0</hitCancelTime>
-		<targetType>ENEMY_ONLY</targetType>
-		<affectScope>SINGLE</affectScope>
 		<effects>
-			<effect name="PhysicalDefence">
+			<effect name="StatModify">
+				<stat>pDef</stat>
 				<amount>-23</amount>
 				<mode>PER</mode>
 			</effect>
 		</effects>
 	</skill>
 	<skill id="3580" toLevel="1" name="Special Ability: Infinity Axe">
-		<!-- Dazzles the enemy to distraction during a critical attack. Also increases Max HP, Max MP, Max CP, shield defense capability. Inflicts additional damage during PvP. Reflects some of the damage received back to the enemy. -->
+		<!-- Dazzles the enemy to distraction during a critical attack. Also increases Max HP, Max MP, Max CP, shield defense capability and damage inflicted during PvP. Reflects some of the damage received back to the enemy (does not include damage from skill or range attacks). -->
 		<icon>icon.weapon_the_axe_of_hero_i00</icon>
-		<magicLevel>80</magicLevel>
 		<operateType>P</operateType>
-		<magicCriticalRate>5</magicCriticalRate>
+		<targetType>SELF</targetType>
+		<magicLevel>80</magicLevel>
 		<effects>
-			<effect name="DamageShield">
-				<amount>9</amount>
-			</effect>
-			<effect name="ShieldDefenceRate">
-				<amount>39</amount>
+			<effect name="StatModify">
+				<stat>maxHp</stat>
+				<amount>25</amount>
 				<mode>PER</mode>
 			</effect>
-			<effect name="MaxCp">
-				<amount>50</amount>
-				<mode>PER</mode>
-			</effect>
-			<effect name="MaxMp">
+			<effect name="StatModify">
+				<stat>maxMp</stat>
 				<amount>30</amount>
 				<mode>PER</mode>
 			</effect>
-			<effect name="PvpPhysicalAttackDamageBonus">
-				<amount>10</amount>
+			<effect name="StatModify">
+				<stat>maxCp</stat>
+				<amount>50</amount>
 				<mode>PER</mode>
 			</effect>
-			<effect name="PvpMagicalSkillDamageBonus">
-				<amount>10</amount>
+			<effect name="StatModify">
+				<stat>rShld</stat>
+				<amount>39</amount>
 				<mode>PER</mode>
 			</effect>
-			<effect name="PvpPhysicalSkillDamageBonus">
-				<amount>10</amount>
+			<effect name="StatModify">
+				<stat>pvpPhysDmg</stat>
+				<amount>5</amount>
 				<mode>PER</mode>
 			</effect>
-			<effect name="MaxHp">
-				<amount>25</amount>
+			<effect name="StatModify">
+				<stat>pvpMagicalDmg</stat>
+				<amount>5</amount>
 				<mode>PER</mode>
+			</effect>
+			<effect name="StatModify">
+				<stat>pvpPhysSkillsDmg</stat>
+				<amount>5</amount>
+				<mode>PER</mode>
+			</effect>
+			<effect name="StatModify">
+				<stat>reflectDam</stat>
+				<amount>9</amount>
+				<mode>DIFF</mode>
 			</effect>
 		</effects>
 	</skill>
 	<skill id="3581" toLevel="1" name="Discord">
-		<icon>icon.skill0000</icon>
-		<magicLevel>80</magicLevel>
 		<operateType>A1</operateType>
-		<magicCriticalRate>5</magicCriticalRate>
-		<hitCancelTime>0</hitCancelTime>
-		<targetType>ENEMY</targetType>
-		<affectScope>SINGLE</affectScope>
+		<targetType>TARGET</targetType>
+		<magicLevel>80</magicLevel>
 		<effects>
 			<!-- FIXME: this should be "Distrust" effect -->
 			<effect name="Confuse" abnormalTime="20">
@@ -1981,506 +1827,535 @@
 		</effects>
 	</skill>
 	<skill id="3582" toLevel="1" name="Special Ability: Infinity Cleaver">
-		<!-- Increases Critical Rate/damage, Max HP, and Max CP. Inflicts additional damage during PvP. Reflects debuff attack back on enemy. -->
+		<!-- Increases critical attack success rate/power, Max HP, Max CP and damage inflicted during PvP. Inflicts extra damage on critical attack. Reflects debuff attack back on enemy. -->
 		<icon>icon.weapon_the_two_handed_sword_of_hero_i00</icon>
-		<magicLevel>80</magicLevel>
 		<operateType>P</operateType>
-		<magicCriticalRate>5</magicCriticalRate>
+		<targetType>SELF</targetType>
+		<magicLevel>80</magicLevel>
 		<effects>
-			<effect name="MaxCp">
-				<amount>50</amount>
-				<mode>PER</mode>
-			</effect>
-			<effect name="CriticalDamage">
+			<effect name="StatModify">
+				<stat>critDmgAdd</stat>
 				<amount>504</amount>
 				<mode>DIFF</mode>
 			</effect>
-			<effect name="PvpPhysicalAttackDamageBonus">
-				<amount>10</amount>
-				<mode>PER</mode>
-			</effect>
-			<effect name="PvpMagicalSkillDamageBonus">
-				<amount>10</amount>
-				<mode>PER</mode>
-			</effect>
-			<effect name="PvpPhysicalSkillDamageBonus">
-				<amount>10</amount>
-				<mode>PER</mode>
-			</effect>
-			<effect name="CriticalRate">
-				<amount>78.7</amount>
-				<mode>DIFF</mode>
-			</effect>
-			<effect name="MaxHp">
+			<effect name="StatModify">
+				<stat>maxHp</stat>
 				<amount>25</amount>
 				<mode>PER</mode>
 			</effect>
-			<effect name="ReflectSkill">
+			<effect name="StatModify">
+				<stat>maxCp</stat>
+				<amount>50</amount>
+				<mode>PER</mode>
+			</effect>
+			<effect name="StatModify">
+				<stat>critRate</stat>
+				<amount>78.7</amount>
+				<mode>DIFF</mode>
+			</effect>
+			<effect name="StatModify">
+				<stat>pvpPhysDmg</stat>
+				<amount>5</amount>
+				<mode>PER</mode>
+			</effect>
+			<effect name="StatModify">
+				<stat>pvpMagicalDmg</stat>
+				<amount>5</amount>
+				<mode>PER</mode>
+			</effect>
+			<effect name="StatModify">
+				<stat>pvpPhysSkillsDmg</stat>
+				<amount>5</amount>
+				<mode>PER</mode>
+			</effect>
+			<effect name="StatModify">
+				<stat>reflectSkillPhysic</stat>
 				<amount>10</amount>
 				<mode>DIFF</mode>
 			</effect>
-			<effect name="ReflectSkill">
+			<effect name="StatModify">
+				<stat>reflectSkillMagic</stat>
 				<amount>10</amount>
 				<mode>DIFF</mode>
-				<type>MAGIC</type>
 			</effect>
 		</effects>
 	</skill>
 	<skill id="3583" toLevel="1" name="Special Ability: Infinity Crusher">
-		<!-- Inflicts Stun on the enemy for successful critical attack. Increases Maximum HP/CP, Atk. Spd. and damage during PvP while reflecting debuff inflicted to the enemy. -->
+		<!-- Throws enemy into a state of shock during a critical attack. Increases Max HP, Max CP, Atk. Spd. and damage inflicted during PvP. Reflects debuff attack back on enemy. -->
 		<icon>icon.weapon_the_hammer_of_hero_i00</icon>
-		<magicLevel>80</magicLevel>
 		<operateType>P</operateType>
-		<magicCriticalRate>5</magicCriticalRate>
+		<targetType>SELF</targetType>
+		<magicLevel>80</magicLevel>
 		<effects>
-			<effect name="PhysicalAttackSpeed">
-				<amount>7</amount>
-				<mode>PER</mode>
-			</effect>
-			<effect name="MaxCp">
-				<amount>50</amount>
-				<mode>PER</mode>
-			</effect>
-			<effect name="PvpPhysicalAttackDamageBonus">
-				<amount>10</amount>
-				<mode>PER</mode>
-			</effect>
-			<effect name="PvpMagicalSkillDamageBonus">
-				<amount>10</amount>
-				<mode>PER</mode>
-			</effect>
-			<effect name="PvpPhysicalSkillDamageBonus">
-				<amount>10</amount>
-				<mode>PER</mode>
-			</effect>
-			<effect name="MaxHp">
+			<effect name="StatModify">
+				<stat>maxHp</stat>
 				<amount>25</amount>
 				<mode>PER</mode>
 			</effect>
-			<effect name="ReflectSkill">
+			<effect name="StatModify">
+				<stat>maxCp</stat>
+				<amount>50</amount>
+				<mode>PER</mode>
+			</effect>
+			<effect name="StatModify">
+				<stat>pAtkSpd</stat>
+				<amount>7</amount>
+				<mode>PER</mode>
+			</effect>
+			<effect name="StatModify">
+				<stat>pvpPhysDmg</stat>
+				<amount>5</amount>
+				<mode>PER</mode>
+			</effect>
+			<effect name="StatModify">
+				<stat>pvpMagicalDmg</stat>
+				<amount>5</amount>
+				<mode>PER</mode>
+			</effect>
+			<effect name="StatModify">
+				<stat>pvpPhysSkillsDmg</stat>
+				<amount>5</amount>
+				<mode>PER</mode>
+			</effect>
+			<effect name="StatModify">
+				<stat>reflectSkillPhysic</stat>
 				<amount>10</amount>
 				<mode>DIFF</mode>
 			</effect>
-			<effect name="ReflectSkill">
+			<effect name="StatModify">
+				<stat>reflectSkillMagic</stat>
 				<amount>10</amount>
 				<mode>DIFF</mode>
-				<type>MAGIC</type>
 			</effect>
 		</effects>
 	</skill>
-	<skill id="3584" toLevel="1" name="Stun">
-		<!-- Momentarily immobile due to the Stun effect. -->
+	<skill id="3584" toLevel="1" name="Shock">
+		<!-- Instantly throws enemy into a state of shock, immobilizing them. -->
 		<icon>icon.skill0100</icon>
+		<operateType>A2</operateType>
+		<targetType>TARGET</targetType>
 		<abnormalLevel>1</abnormalLevel>
 		<abnormalTime>9</abnormalTime>
 		<abnormalType>STUN</abnormalType>
 		<abnormalVisualEffect>STUN</abnormalVisualEffect>
 		<activateRate>25</activateRate>
-		<basicProperty>PHYSICAL</basicProperty>
+		<basicProperty>CON</basicProperty>
 		<effectPoint>-100</effectPoint>
 		<isDebuff>true</isDebuff>
-		<lvlBonusRate>10</lvlBonusRate>
+		<lvlBonusRate>1</lvlBonusRate>
 		<magicLevel>80</magicLevel>
-		<operateType>A2</operateType>
-		<magicCriticalRate>5</magicCriticalRate>
-		<hitCancelTime>0</hitCancelTime>
 		<trait>SHOCK</trait>
-		<targetType>ENEMY_ONLY</targetType>
-		<affectScope>SINGLE</affectScope>
 		<effects>
-			<effect name="BlockActions">
-				<allowedSkills>10279;10517;10025;10776;11770;1904;11264;11093;13314;1912</allowedSkills>
-			</effect>
+			<effect name="Stun" />
 		</effects>
 	</skill>
-	<skill id="3585" toLevel="1" name="Special Ability: Infinity Wing">
-		<!-- Blocks enemy's ability to use physical skills during a critical attack. Increases Max HP, Max MP, Max CP, Critical Rate. Inflicts additional damage during PvP. Reflects debuff attack back on enemy. -->
+	<skill id="3585" toLevel="1" name="Infinity Wing">
+		<!-- Blocks enemy's ability to use physical skills during a critical attack. Increases Max HP, Max MP, Max CP, critical attack rate and damage inflicted during PvP. Reflects debuff attack back on enemy. -->
 		<icon>icon.weapon_the_dualsword_of_hero_i00</icon>
-		<magicLevel>80</magicLevel>
 		<operateType>P</operateType>
-		<magicCriticalRate>5</magicCriticalRate>
+		<targetType>SELF</targetType>
+		<magicLevel>80</magicLevel>
 		<effects>
-			<effect name="MaxCp">
-				<amount>50</amount>
-				<mode>PER</mode>
-			</effect>
-			<effect name="MaxMp">
-				<amount>30</amount>
-				<mode>PER</mode>
-			</effect>
-			<effect name="PvpPhysicalAttackDamageBonus">
-				<amount>10</amount>
-				<mode>PER</mode>
-			</effect>
-			<effect name="PvpMagicalSkillDamageBonus">
-				<amount>10</amount>
-				<mode>PER</mode>
-			</effect>
-			<effect name="PvpPhysicalSkillDamageBonus">
-				<amount>10</amount>
-				<mode>PER</mode>
-			</effect>
-			<effect name="CriticalRate">
-				<amount>78.7</amount>
-				<mode>DIFF</mode>
-			</effect>
-			<effect name="MaxHp">
+			<effect name="StatModify">
+				<stat>maxHp</stat>
 				<amount>25</amount>
 				<mode>PER</mode>
 			</effect>
-			<effect name="ReflectSkill">
+			<effect name="StatModify">
+				<stat>maxMp</stat>
+				<amount>30</amount>
+				<mode>PER</mode>
+			</effect>
+			<effect name="StatModify">
+				<stat>maxCp</stat>
+				<amount>50</amount>
+				<mode>PER</mode>
+			</effect>
+			<effect name="StatModify">
+				<stat>critRate</stat>
+				<amount>78.7</amount>
+				<mode>DIFF</mode>
+			</effect>
+			<effect name="StatModify">
+				<stat>pvpPhysDmg</stat>
+				<amount>5</amount>
+				<mode>PER</mode>
+			</effect>
+			<effect name="StatModify">
+				<stat>pvpMagicalDmg</stat>
+				<amount>5</amount>
+				<mode>PER</mode>
+			</effect>
+			<effect name="StatModify">
+				<stat>pvpPhysSkillsDmg</stat>
+				<amount>5</amount>
+				<mode>PER</mode>
+			</effect>
+			<effect name="StatModify">
+				<stat>reflectSkillPhysic</stat>
 				<amount>10</amount>
 				<mode>DIFF</mode>
 			</effect>
-			<effect name="ReflectSkill">
+			<effect name="StatModify">
+				<stat>reflectSkillMagic</stat>
 				<amount>10</amount>
 				<mode>DIFF</mode>
-				<type>MAGIC</type>
 			</effect>
 		</effects>
 	</skill>
-	<skill id="3586" toLevel="1" name="Restrain Physical Skills">
+	<skill id="3586" toLevel="1" name="Physical Skill Restraint">
 		<!-- Temporarily blocks opponent's ability to use physical skills. -->
 		<icon>icon.skill1064</icon>
+		<operateType>A2</operateType>
+		<targetType>TARGET</targetType>
 		<abnormalLevel>1</abnormalLevel>
 		<abnormalTime>60</abnormalTime>
 		<abnormalType>SILENCE_PHYSICAL</abnormalType>
 		<abnormalVisualEffect>SILENCE</abnormalVisualEffect>
 		<activateRate>10</activateRate>
-		<basicProperty>MAGIC</basicProperty>
+		<basicProperty>MEN</basicProperty>
 		<effectPoint>-100</effectPoint>
 		<isDebuff>true</isDebuff>
-		<lvlBonusRate>10</lvlBonusRate>
+		<lvlBonusRate>2</lvlBonusRate>
 		<magicLevel>80</magicLevel>
-		<operateType>A2</operateType>
-		<magicCriticalRate>5</magicCriticalRate>
-		<hitCancelTime>0</hitCancelTime>
 		<trait>DERANGEMENT</trait>
-		<targetType>ENEMY_ONLY</targetType>
-		<affectScope>SINGLE</affectScope>
 		<effects>
 			<effect name="PhysicalMute" />
 		</effects>
 	</skill>
 	<skill id="3587" toLevel="1" name="Special Ability: Infinity Fang">
-		<!-- Inflicts Stun on the enemy for successful critical attack. Increases Maximum HP/MP/CP, evasion and damage during PvP while reflecting debuff inflicted to the enemy. -->
+		<!-- Throws the enemy into a state of shock during a critical attack. Increases Max HP, Max MP, Max CP, Evasion and damage inflicted during PvP. Reflects debuff attack back on enemy. -->
 		<icon>icon.weapon_the_fist_of_hero_i00</icon>
-		<magicLevel>80</magicLevel>
 		<operateType>P</operateType>
-		<magicCriticalRate>5</magicCriticalRate>
+		<targetType>SELF</targetType>
+		<magicLevel>80</magicLevel>
 		<effects>
-			<effect name="PhysicalEvasion">
-				<amount>3.15</amount>
-				<mode>DIFF</mode>
-			</effect>
-			<effect name="MaxCp">
-				<amount>50</amount>
-				<mode>PER</mode>
-			</effect>
-			<effect name="MaxMp">
-				<amount>30</amount>
-				<mode>PER</mode>
-			</effect>
-			<effect name="PvpPhysicalAttackDamageBonus">
-				<amount>10</amount>
-				<mode>PER</mode>
-			</effect>
-			<effect name="PvpMagicalSkillDamageBonus">
-				<amount>10</amount>
-				<mode>PER</mode>
-			</effect>
-			<effect name="PvpPhysicalSkillDamageBonus">
-				<amount>10</amount>
-				<mode>PER</mode>
-			</effect>
-			<effect name="MaxHp">
+			<effect name="StatModify">
+				<stat>maxHp</stat>
 				<amount>25</amount>
 				<mode>PER</mode>
 			</effect>
-			<effect name="ReflectSkill">
+			<effect name="StatModify">
+				<stat>maxMp</stat>
+				<amount>30</amount>
+				<mode>PER</mode>
+			</effect>
+			<effect name="StatModify">
+				<stat>maxCp</stat>
+				<amount>50</amount>
+				<mode>PER</mode>
+			</effect>
+			<effect name="StatModify">
+				<stat>rEvas</stat>
+				<amount>3.15</amount>
+				<mode>DIFF</mode>
+			</effect>
+			<effect name="StatModify">
+				<stat>pvpPhysDmg</stat>
+				<amount>5</amount>
+				<mode>PER</mode>
+			</effect>
+			<effect name="StatModify">
+				<stat>pvpMagicalDmg</stat>
+				<amount>5</amount>
+				<mode>PER</mode>
+			</effect>
+			<effect name="StatModify">
+				<stat>pvpPhysSkillsDmg</stat>
+				<amount>5</amount>
+				<mode>PER</mode>
+			</effect>
+			<effect name="StatModify">
+				<stat>reflectSkillPhysic</stat>
 				<amount>10</amount>
 				<mode>DIFF</mode>
 			</effect>
-			<effect name="ReflectSkill">
+			<effect name="StatModify">
+				<stat>reflectSkillMagic</stat>
 				<amount>10</amount>
 				<mode>DIFF</mode>
-				<type>MAGIC</type>
 			</effect>
 		</effects>
 	</skill>
-	<skill id="3588" toLevel="1" name="Stun">
-		<!-- Momentarily immobile due to the Stun effect. -->
+	<skill id="3588" toLevel="1" name="Shock">
+		<!-- Instantly throws enemy into a state of shock, immobilizing them. -->
 		<icon>icon.skill0100</icon>
+		<operateType>A2</operateType>
+		<targetType>TARGET</targetType>
 		<abnormalLevel>1</abnormalLevel>
 		<abnormalTime>9</abnormalTime>
 		<abnormalType>STUN</abnormalType>
 		<abnormalVisualEffect>STUN</abnormalVisualEffect>
 		<activateRate>25</activateRate>
-		<basicProperty>PHYSICAL</basicProperty>
+		<basicProperty>CON</basicProperty>
 		<effectPoint>-100</effectPoint>
 		<isDebuff>true</isDebuff>
-		<lvlBonusRate>10</lvlBonusRate>
+		<lvlBonusRate>1</lvlBonusRate>
 		<magicLevel>80</magicLevel>
-		<operateType>A2</operateType>
-		<magicCriticalRate>5</magicCriticalRate>
-		<hitCancelTime>0</hitCancelTime>
 		<trait>SHOCK</trait>
-		<targetType>ENEMY_ONLY</targetType>
-		<affectScope>SINGLE</affectScope>
 		<effects>
-			<effect name="BlockActions">
-				<allowedSkills>10279;10517;10025;10776;11770;1904;11264;11093;13314;1912</allowedSkills>
-			</effect>
+			<effect name="Stun" />
 		</effects>
 	</skill>
 	<skill id="3589" toLevel="1" name="Special Ability: Infinity Stinger">
-		<!-- Blocks enemy's ability to use magic skills during a critical attack. Increases Max MP, Max CP, Atk. Spd., MP Recovery Rate, Critical Rate when attacking the enemy from behind. Inflicts additional damage during PvP. Restores HP by using some of the damage inflicted upon the enemy with a certain probability. -->
+		<!-- Blocks enemy's ability to use magic skills during a critical attack. Increases Max MP, Max CP, Atk. Spd., MP regeneration rate, critical attack rate when attacking the enemy from behind, and damage inflicted during PvP. Restores HP by using some of the damage inflicted upon the enemy (does not include damage from skill or range attacks). -->
 		<icon>icon.weapon_the_dagger_of_hero_i00</icon>
-		<magicLevel>80</magicLevel>
 		<operateType>P</operateType>
-		<magicCriticalRate>5</magicCriticalRate>
+		<targetType>SELF</targetType>
+		<magicLevel>80</magicLevel>
 		<effects>
-			<effect name="CriticalRatePositionBonus">
+			<effect name="CriticalRatePositionBonus" fromLevel="1" toLevel="1">
 				<amount>22</amount>
 				<position>BACK</position>
 			</effect>
-			<effect name="VampiricAttack">
-				<amount>2</amount>
-				<chance>30</chance>
-			</effect>
-			<effect name="PhysicalAttackSpeed">
-				<amount>3</amount>
-				<mode>PER</mode>
-			</effect>
-			<effect name="MaxCp">
-				<amount>50</amount>
-				<mode>PER</mode>
-			</effect>
-			<effect name="MaxMp">
+			<effect name="StatModify">
+				<stat>maxMp</stat>
 				<amount>30</amount>
 				<mode>PER</mode>
 			</effect>
-			<effect name="MpRegen">
+			<effect name="StatModify">
+				<stat>maxCp</stat>
+				<amount>50</amount>
+				<mode>PER</mode>
+			</effect>
+			<effect name="StatModify">
+				<stat>pAtkSpd</stat>
+				<amount>3</amount>
+				<mode>PER</mode>
+			</effect>
+			<effect name="StatModify">
+				<stat>regMp</stat>
 				<amount>0.51</amount>
 				<mode>DIFF</mode>
 			</effect>
-			<effect name="PvpPhysicalAttackDamageBonus">
-				<amount>20</amount>
+			<effect name="StatModify">
+				<stat>pvpPhysDmg</stat>
+				<amount>5</amount>
 				<mode>PER</mode>
 			</effect>
-			<effect name="PvpMagicalSkillDamageBonus">
-				<amount>20</amount>
+			<effect name="StatModify">
+				<stat>pvpMagicalDmg</stat>
+				<amount>5</amount>
 				<mode>PER</mode>
 			</effect>
-			<effect name="PvpPhysicalSkillDamageBonus">
-				<amount>20</amount>
+			<effect name="StatModify">
+				<stat>pvpPhysSkillsDmg</stat>
+				<amount>5</amount>
 				<mode>PER</mode>
+			</effect>
+			<effect name="StatModify">
+				<stat>absorbDam</stat>
+				<amount>2</amount>
+				<mode>DIFF</mode>
 			</effect>
 		</effects>
 	</skill>
-	<skill id="3590" toLevel="1" name="Restrain Magic Skills">
-		<!-- Magic skills are blocked momentarily. -->
+	<skill id="3590" toLevel="1" name="Silence">
+		<!-- Temporarily blocks the use of magic skills. -->
 		<icon>icon.skill1064</icon>
+		<operateType>A2</operateType>
+		<targetType>TARGET</targetType>
 		<abnormalLevel>1</abnormalLevel>
 		<abnormalTime>120</abnormalTime>
 		<abnormalType>SILENCE</abnormalType>
 		<abnormalVisualEffect>SILENCE</abnormalVisualEffect>
 		<activateRate>5</activateRate>
-		<basicProperty>MAGIC</basicProperty>
+		<basicProperty>MEN</basicProperty>
 		<effectPoint>-100</effectPoint>
 		<isDebuff>true</isDebuff>
-		<lvlBonusRate>10</lvlBonusRate>
+		<lvlBonusRate>1</lvlBonusRate>
 		<magicLevel>80</magicLevel>
-		<operateType>A2</operateType>
-		<magicCriticalRate>5</magicCriticalRate>
-		<hitCancelTime>0</hitCancelTime>
 		<trait>DERANGEMENT</trait>
-		<targetType>ENEMY_ONLY</targetType>
-		<affectScope>SINGLE</affectScope>
 		<effects>
 			<effect name="Mute" />
 		</effects>
 	</skill>
 	<skill id="3591" toLevel="1" name="Special Ability: Infinity Spear">
-		<!-- During a critical attack, this ability removes one or more of the enemy's buffs. It increases Max HP, Max CP, Atk. Spd., and Accuracy, and gives a bonus to damage inflicted on the enemy during PvP. It reflects debuffs targeted upon the character back upon the enemy. It enables the character to attack multiple enemies. -->
+		<!-- During a critical attack, this ability removes one or more of the enemy's buffs. It increases the character's Maximum HP, Maximum CP, Atk. Spd., and Accuracy, and gives a bonus to damage inflicted on an enemy during PvP. It reflects debuffs targeted upon the character back upon the enemy. It enables the character to attack multiple enemies. -->
 		<icon>icon.weapon_the_pole_of_hero_i00</icon>
-		<magicLevel>80</magicLevel>
 		<operateType>P</operateType>
-		<magicCriticalRate>5</magicCriticalRate>
+		<targetType>SELF</targetType>
+		<magicLevel>80</magicLevel>
 		<effects>
-			<effect name="Accuracy">
-				<amount>4.89</amount>
-				<mode>DIFF</mode>
-			</effect>
-			<effect name="PhysicalAttackSpeed">
-				<amount>7</amount>
-				<mode>PER</mode>
-			</effect>
-			<effect name="MaxCp">
-				<amount>50</amount>
-				<mode>PER</mode>
-			</effect>
-			<effect name="HitNumber">
-				<amount>8</amount>
-				<mode>DIFF</mode>
-				<weaponType>
-					<item>POLE</item>
-				</weaponType>
-			</effect>
-			<effect name="PvpPhysicalAttackDamageBonus">
-				<amount>10</amount>
-				<mode>PER</mode>
-			</effect>
-			<effect name="PvpMagicalSkillDamageBonus">
-				<amount>10</amount>
-				<mode>PER</mode>
-			</effect>
-			<effect name="PvpPhysicalSkillDamageBonus">
-				<amount>10</amount>
-				<mode>PER</mode>
-			</effect>
-			<effect name="MaxHp">
+			<effect name="StatModify">
+				<stat>maxHp</stat>
 				<amount>25</amount>
 				<mode>PER</mode>
 			</effect>
-			<effect name="ReflectSkill">
-				<amount>20</amount>
+			<effect name="StatModify">
+				<stat>maxCp</stat>
+				<amount>50</amount>
+				<mode>PER</mode>
+			</effect>
+			<effect name="StatModify">
+				<stat>pAtkSpd</stat>
+				<amount>7</amount>
+				<mode>PER</mode>
+			</effect>
+			<effect name="StatModify">
+				<stat>accCombat</stat>
+				<amount>4.89</amount>
 				<mode>DIFF</mode>
 			</effect>
-			<effect name="ReflectSkill">
-				<amount>20</amount>
+			<effect name="StatModify">
+				<stat>pvpPhysDmg</stat>
+				<amount>5</amount>
+				<mode>PER</mode>
+			</effect>
+			<effect name="StatModify">
+				<stat>pvpMagicalDmg</stat>
+				<amount>5</amount>
+				<mode>PER</mode>
+			</effect>
+			<effect name="StatModify">
+				<stat>pvpPhysSkillsDmg</stat>
+				<amount>5</amount>
+				<mode>PER</mode>
+			</effect>
+			<effect name="StatModify">
+				<stat>reflectSkillPhysic</stat>
+				<amount>10</amount>
 				<mode>DIFF</mode>
-				<type>MAGIC</type>
+			</effect>
+			<effect name="StatModify">
+				<stat>reflectSkillMagic</stat>
+				<amount>10</amount>
+				<mode>DIFF</mode>
+			</effect>
+			<effect name="StatModify">
+				<stat>atkCountMax</stat>
+				<amount>4</amount>
+				<mode>DIFF</mode>
 			</effect>
 		</effects>
 	</skill>
-	<skill id="3592" toLevel="1" name="Dispel">
-		<icon>icon.skill0000</icon>
-		<magicLevel>80</magicLevel>
+	<skill id="3592" toLevel="1" name="Dispell">
 		<operateType>A1</operateType>
-		<magicCriticalRate>5</magicCriticalRate>
-		<hitCancelTime>0</hitCancelTime>
-		<targetType>ENEMY</targetType>
-		<affectScope>SINGLE</affectScope>
+		<targetType>TARGET</targetType>
+		<magicLevel>80</magicLevel>
 		<effects>
-			<!-- NOTE: The Cancel effect have been reduced in H5, value unconfirmed -->
 			<effect name="DispelByCategory">
 				<slot>BUFF</slot>
-				<rate>5</rate>
-				<max>2</max>
+				<rate>10</rate>
+				<max>5</max>
 			</effect>
 		</effects>
 	</skill>
 	<skill id="3593" toLevel="1" name="Special Ability: Infinity Bow">
-		<!-- Decreases the enemy's Speed during a critical attack. Increases Max MP, Max CP, and damage inflicted during PvP. The skill cooldown is short. Has a chance to decrease MP Consumption. -->
+		<!-- Decreases enemy's Speed during a critical attack. Increases Max MP, Max CP and damage inflicted during PvP. The skill re-use time is shortened, and MP consumption is reduced. -->
 		<icon>icon.weapon_the_bow_of_hero_i00</icon>
-		<magicLevel>80</magicLevel>
 		<operateType>P</operateType>
-		<magicCriticalRate>5</magicCriticalRate>
+		<targetType>SELF</targetType>
+		<magicLevel>80</magicLevel>
 		<effects>
-			<effect name="MaxCp">
-				<amount>50</amount>
-				<mode>PER</mode>
-			</effect>
-			<effect name="MaxMp">
+			<effect name="StatModify">
+				<stat>maxMp</stat>
 				<amount>30</amount>
 				<mode>PER</mode>
 			</effect>
-			<effect name="PvpPhysicalAttackDamageBonus">
-				<amount>10</amount>
+			<effect name="StatModify">
+				<stat>maxCp</stat>
+				<amount>50</amount>
 				<mode>PER</mode>
 			</effect>
-			<effect name="PvpMagicalSkillDamageBonus">
-				<amount>10</amount>
+			<effect name="StatModify">
+				<stat>pvpPhysDmg</stat>
+				<amount>7</amount>
 				<mode>PER</mode>
 			</effect>
-			<effect name="PvpPhysicalSkillDamageBonus">
-				<amount>10</amount>
+			<effect name="StatModify">
+				<stat>pvpMagicalDmg</stat>
+				<amount>7</amount>
+				<mode>PER</mode>
+			</effect>
+			<effect name="StatModify">
+				<stat>pvpPhysSkillsDmg</stat>
+				<amount>7</amount>
 				<mode>PER</mode>
 			</effect>
 		</effects>
 	</skill>
-	<skill id="3594" toLevel="1" name="Decrease Speed">
-		<!-- Temporarily decreases Speed. Effect 3. -->
+	<skill id="3594" toLevel="1" name="Slow">
+		<!-- Temporarily reduces target's Speed. Effect 3. -->
 		<icon>icon.skill1160</icon>
+		<operateType>A2</operateType>
+		<targetType>TARGET</targetType>
 		<abnormalLevel>3</abnormalLevel>
 		<abnormalTime>120</abnormalTime>
 		<abnormalType>SPEED_DOWN</abnormalType>
 		<activateRate>7</activateRate>
-		<basicProperty>MAGIC</basicProperty>
+		<basicProperty>MEN</basicProperty>
 		<effectPoint>-100</effectPoint>
 		<isDebuff>true</isDebuff>
-		<lvlBonusRate>10</lvlBonusRate>
+		<lvlBonusRate>1</lvlBonusRate>
 		<magicLevel>80</magicLevel>
-		<operateType>A2</operateType>
-		<magicCriticalRate>5</magicCriticalRate>
-		<hitCancelTime>0</hitCancelTime>
-		<targetType>ENEMY_ONLY</targetType>
-		<affectScope>SINGLE</affectScope>
-		<affectObject>NOT_FRIEND</affectObject>
 		<effects>
-			<effect name="Speed">
+			<effect name="StatModify">
+				<stat>runSpd</stat>
 				<amount>-30</amount>
 				<mode>PER</mode>
 			</effect>
 		</effects>
 	</skill>
 	<skill id="3595" toLevel="1" name="Special Ability: Infinity Scepter">
-		<!-- Regenerates HP by 100% when using a good magic. Increases Max HP, Max CP, M. Atk., and Critical Rate of a magic damage. Inflicts additional damage during PvP. Decreases MP Consumption and cancel rate when casting a magic. -->
+		<!-- When using good magic, regenerates HP by 100%. Also increases Max HP, Max CP, M. Atk., damage magic critical attack rate and damage inflicted during PvP. When casting magic, reduces MP consumption and cancel rate. -->
 		<icon>icon.weapon_the_staff_of_hero_i00</icon>
-		<magicLevel>80</magicLevel>
 		<operateType>P</operateType>
-		<magicCriticalRate>5</magicCriticalRate>
+		<targetType>SELF</targetType>
+		<magicLevel>80</magicLevel>
 		<effects>
-			<effect name="MAtk">
-				<amount>29.67</amount>
-				<mode>DIFF</mode>
-			</effect>
-			<effect name="MaxCp">
-				<amount>50</amount>
-				<mode>PER</mode>
-			</effect>
-			<effect name="MaxMp">
+			<effect name="StatModify">
+				<stat>maxMp</stat>
 				<amount>30</amount>
 				<mode>PER</mode>
 			</effect>
-			<effect name="PvpPhysicalAttackDamageBonus">
-				<amount>10</amount>
+			<effect name="StatModify">
+				<stat>maxCp</stat>
+				<amount>50</amount>
 				<mode>PER</mode>
 			</effect>
-			<effect name="PvpMagicalSkillDamageBonus">
-				<amount>10</amount>
-				<mode>PER</mode>
+			<effect name="StatModify">
+				<stat>mAtk</stat>
+				<amount>29.67</amount>
+				<mode>DIFF</mode>
 			</effect>
-			<effect name="PvpPhysicalSkillDamageBonus">
-				<amount>10</amount>
-				<mode>PER</mode>
-			</effect>
-			<effect name="MagicCriticalRate">
+			<effect name="StatModify">
+				<stat>mCritRate</stat>
 				<amount>1</amount>
 				<mode>DIFF</mode>
 			</effect>
-			<effect name="ReduceCancel">
+			<effect name="StatModify">
+				<stat>pvpPhysDmg</stat>
+				<amount>5</amount>
+				<mode>PER</mode>
+			</effect>
+			<effect name="StatModify">
+				<stat>pvpMagicalDmg</stat>
+				<amount>5</amount>
+				<mode>PER</mode>
+			</effect>
+			<effect name="StatModify">
+				<stat>pvpPhysSkillsDmg</stat>
+				<amount>5</amount>
+				<mode>PER</mode>
+			</effect>
+			<effect name="StatModify">
+				<stat>magicalMpConsumeRate</stat>
+				<amount>-4</amount>
+				<mode>PER</mode>
+			</effect>
+			<effect name="StatModify">
+				<stat>cancel</stat>
 				<amount>-106</amount>
 				<mode>DIFF</mode>
 			</effect>
-			<effect name="MagicMpCost">
-				<amount>-4</amount>
-				<mode>PER</mode>
-				<magicType>1</magicType>
-			</effect>
 		</effects>
 	</skill>
-	<skill id="3596" toLevel="1" name="Full Recovery">
-		<icon>icon.skill0000</icon>
+	<skill id="3596" toLevel="1" name="Full Recover">
+		<operateType>A1</operateType>
+		<targetType>TARGET</targetType>
 		<effectPoint>100</effectPoint>
 		<magicLevel>80</magicLevel>
-		<operateType>A1</operateType>
-		<magicCriticalRate>5</magicCriticalRate>
-		<hitCancelTime>0</hitCancelTime>
-		<!-- TODO: Remove this condition when proper target type is done -->
-		<targetType>ENEMY_NOT</targetType>
-		<affectScope>SINGLE</affectScope>
 		<effects>
 			<effect name="HealPercent">
 				<power>100</power>
@@ -2488,52 +2363,54 @@
 		</effects>
 	</skill>
 	<skill id="3597" toLevel="1" name="Special Ability: Infinity Rod">
-		<!-- Regenerates HP by 100% when using a good magic. Increases Max MP, Max CP, Casting Spd, MP Recovery Rate, and damage inflicted during PvP. -->
+		<!-- When using good magic, regenerates HP by 100%. Also increases Max HP, Max CP, Casting Spd., MP regeneration rate and damage inflicted during PvP. -->
 		<icon>icon.weapon_the_mace_of_hero_i00</icon>
-		<magicLevel>80</magicLevel>
 		<operateType>P</operateType>
-		<magicCriticalRate>5</magicCriticalRate>
+		<targetType>SELF</targetType>
+		<magicLevel>80</magicLevel>
 		<effects>
-			<effect name="MagicalAttackSpeed">
-				<amount>15</amount>
-				<mode>PER</mode>
-			</effect>
-			<effect name="MaxCp">
-				<amount>50</amount>
-				<mode>PER</mode>
-			</effect>
-			<effect name="MaxMp">
+			<effect name="StatModify">
+				<stat>maxMp</stat>
 				<amount>30</amount>
 				<mode>PER</mode>
 			</effect>
-			<effect name="MpRegen">
+			<effect name="StatModify">
+				<stat>maxCp</stat>
+				<amount>50</amount>
+				<mode>PER</mode>
+			</effect>
+			<effect name="StatModify">
+				<stat>mAtkSpd</stat>
+				<amount>15</amount>
+				<mode>PER</mode>
+			</effect>
+			<effect name="StatModify">
+				<stat>regMp</stat>
 				<amount>0.51</amount>
 				<mode>DIFF</mode>
 			</effect>
-			<effect name="PvpPhysicalAttackDamageBonus">
-				<amount>10</amount>
+			<effect name="StatModify">
+				<stat>pvpPhysDmg</stat>
+				<amount>5</amount>
 				<mode>PER</mode>
 			</effect>
-			<effect name="PvpMagicalSkillDamageBonus">
-				<amount>10</amount>
+			<effect name="StatModify">
+				<stat>pvpMagicalDmg</stat>
+				<amount>5</amount>
 				<mode>PER</mode>
 			</effect>
-			<effect name="PvpPhysicalSkillDamageBonus">
-				<amount>10</amount>
+			<effect name="StatModify">
+				<stat>pvpPhysSkillsDmg</stat>
+				<amount>5</amount>
 				<mode>PER</mode>
 			</effect>
 		</effects>
 	</skill>
-	<skill id="3598" toLevel="1" name="Full Recovery">
-		<icon>icon.skill0000</icon>
+	<skill id="3598" toLevel="1" name="Full Recover">
+		<operateType>A1</operateType>
+		<targetType>TARGET</targetType>
 		<effectPoint>100</effectPoint>
 		<magicLevel>80</magicLevel>
-		<operateType>A1</operateType>
-		<magicCriticalRate>5</magicCriticalRate>
-		<hitCancelTime>0</hitCancelTime>
-		<!-- TODO: Remove this condition when proper target type is done -->
-		<targetType>ENEMY_NOT</targetType>
-		<affectScope>SINGLE</affectScope>
 		<effects>
 			<effect name="HealPercent">
 				<power>100</power>
@@ -2543,16 +2420,14 @@
 	<skill id="3599" toLevel="1" name="Polearm Multi-attack">
 		<!-- Enables the character to attack multiple opponents. -->
 		<icon>icon.skill0216</icon>
-		<magicLevel>1</magicLevel>
 		<operateType>P</operateType>
-		<magicCriticalRate>5</magicCriticalRate>
+		<targetType>SELF</targetType>
+		<magicLevel>1</magicLevel>
 		<effects>
-			<effect name="HitNumber">
+			<effect name="StatModify">
+				<stat>atkCountMax</stat>
 				<amount>4</amount>
 				<mode>DIFF</mode>
-				<weaponType>
-					<item>POLE</item>
-				</weaponType>
 			</effect>
 		</effects>
 	</skill>

@@ -16,23 +16,36 @@
  */
 package ai.others.Spawns;
 
-import org.l2jmobius.gameserver.model.Spawn;
-import org.l2jmobius.gameserver.model.StatSet;
-import org.l2jmobius.gameserver.model.actor.Npc;
-import org.l2jmobius.gameserver.model.spawns.SpawnGroup;
-import org.l2jmobius.gameserver.model.spawns.SpawnTemplate;
-
-import ai.AbstractNpcAI;
+import org.l2jmobius.gameserver.entity.actor.Npc;
+import org.l2jmobius.gameserver.entity.spawns.Spawn;
+import org.l2jmobius.gameserver.entity.spawns.SpawnGroup;
+import org.l2jmobius.gameserver.entity.spawns.SpawnTemplate;
+import org.l2jmobius.gameserver.mechanics.script.Script;
+import org.l2jmobius.gameserver.util.StatSet;
 
 /**
+ * This script prevents an {@code Npc} from performing any random activities.<br>
+ * It ensures that the entity remains stationary or follows its primary logic without interruptions.
  * @author UnAfraid
  */
-public class NoRandomActivity extends AbstractNpcAI
+public class NoRandomActivity extends Script
 {
+	/**
+	 * Private constructor for the {@code NoRandomActivity} class.<br>
+	 * This prevents other classes from creating new instances of this script.
+	 */
 	private NoRandomActivity()
 	{
 	}
 	
+	/**
+	 * This method handles the logic when an {@code Npc} is spawned.<br>
+	 * It configures random animations and walking based on the {@code SpawnTemplate}.<br>
+	 * The settings are applied to both the {@code Npc} and its associated {@code Spawn}.
+	 * @param template The {@code SpawnTemplate} containing the configuration parameters.
+	 * @param group The {@code SpawnGroup} that the NPC belongs to.
+	 * @param npc The {@code Npc} instance being spawned.
+	 */
 	@Override
 	public void onSpawnNpc(SpawnTemplate template, SpawnGroup group, Npc npc)
 	{
@@ -55,6 +68,11 @@ public class NoRandomActivity extends AbstractNpcAI
 		spawn.setRandomWalking(randomWalk);
 	}
 	
+	/**
+	 * This is the entry point for the {@code NoRandomActivity} class.<br>
+	 * It initializes a new instance of the script.
+	 * @param args Command line arguments passed to the program.
+	 */
 	public static void main(String[] args)
 	{
 		new NoRandomActivity();

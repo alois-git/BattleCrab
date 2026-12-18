@@ -385,7 +385,10 @@ fn real_dist_skills_parse_with_their_chances() {
     // Every one of these declares a real `<chance>` — **none** falls back to
     // the parser's default of 100, so the default is exercised by no shipped
     // skill on this dist.
-    for (id, chance) in [(1105, 20), (1163, 20), (1213, 60)] {
+    // CT_0 (`stats/skills/01100-01199.xml`, `01200-01299.xml`): Seal of Mirage
+    // 1213 is 20 (Classic 60), and Curse Discord 1163 is a `Distrust` skill on
+    // CT_0 — a recorded `pure-interlude` effect gap — not a Confuse one.
+    for (id, chance) in [(1105, 20), (1213, 20)] {
         let skill = skills
             .get(id, 1)
             .unwrap_or_else(|| panic!("skill {id} loads"));
@@ -395,9 +398,9 @@ fn real_dist_skills_parse_with_their_chances() {
         });
         assert_eq!(got, Some(chance), "skill {id} carries Confuse at {chance}%");
     }
-    // Madness and Curse Discord carry *only* Confuse — the reason both were
+    // Madness and Seal of Mirage carry *only* Confuse — the reason they were
     // dropped whole before this slice.
-    for id in [1105, 1163] {
+    for id in [1105, 1213] {
         assert_eq!(
             skills.get(id, 1).unwrap().effects.len(),
             1,
@@ -447,7 +450,9 @@ fn real_dist_skills_parse_with_their_chances() {
 #[test]
 fn confuse_skills_have_no_real_abnormal_time() {
     let skills = dist::skills();
-    for id in [1105, 1163, 1213] {
+    // Curse Discord 1163 is left out: on CT_0 it is a `Distrust` skill with a
+    // real `<abnormalTime>20</abnormalTime>` child (`stats/skills/01100-01199.xml`).
+    for id in [1105, 1213] {
         assert_eq!(
             skills.get(id, 1).unwrap().abnormal_time,
             0,

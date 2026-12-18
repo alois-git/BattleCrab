@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <list xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../../xsd/spawns.xsd">
-	<spawn>
+	<spawn name="innadril03_2223_07">
 		<territories>
 			<territory name="innadril03_2223_07" minZ="-3851" maxZ="-3251">
 				<node x="83979" y="175112" />
@@ -14,7 +14,7 @@
 		<npc id="20784" count="5" respawnTime="25sec" respawnRandom="10sec" /> <!-- Tasaba Lizardman -->
 		<npc id="21639" count="3" respawnTime="25sec" respawnRandom="10sec" /> <!-- Tasaba Lizardman -->
 	</spawn>
-	<spawn>
+	<spawn name="innadril03_2223_08">
 		<territories>
 			<territory name="innadril03_2223_08" minZ="-3826" maxZ="-3426">
 				<node x="86180" y="173791" />
@@ -28,7 +28,7 @@
 		<npc id="20784" count="1" respawnTime="25sec" respawnRandom="10sec" /> <!-- Tasaba Lizardman -->
 		<npc id="21639" count="1" respawnTime="25sec" respawnRandom="10sec" /> <!-- Tasaba Lizardman -->
 	</spawn>
-	<spawn>
+	<spawn name="innadril03_2223_09">
 		<territories>
 			<territory name="innadril03_2223_09" minZ="-3852" maxZ="-3352">
 				<node x="87008" y="171570" />
@@ -41,7 +41,7 @@
 		<npc id="21638" count="2" respawnTime="25sec" respawnRandom="10sec" /> <!-- Dread Wolf -->
 		<npc id="20784" count="1" respawnTime="25sec" respawnRandom="10sec" /> <!-- Tasaba Lizardman -->
 	</spawn>
-	<spawn>
+	<spawn name="innadril03_2223_10">
 		<territories>
 			<territory name="innadril03_2223_10" minZ="-3832" maxZ="-3232">
 				<node x="89117" y="169838" />
@@ -54,7 +54,7 @@
 		<npc id="21638" count="4" respawnTime="25sec" respawnRandom="10sec" /> <!-- Dread Wolf -->
 		<npc id="20784" count="1" respawnTime="25sec" respawnRandom="10sec" /> <!-- Tasaba Lizardman -->
 	</spawn>
-	<spawn>
+	<spawn name="innadril03_2223_11">
 		<territories>
 			<territory name="innadril03_2223_11" minZ="-3858" maxZ="-3358">
 				<node x="90427" y="170739" />
@@ -67,7 +67,7 @@
 		<npc id="20783" count="5" respawnTime="25sec" respawnRandom="10sec" /> <!-- Dread Wolf -->
 		<npc id="21638" count="8" respawnTime="25sec" respawnRandom="10sec" /> <!-- Dread Wolf -->
 	</spawn>
-	<spawn>
+	<spawn name="innadril03_2223_12">
 		<territories>
 			<territory name="innadril03_2223_12" minZ="-3858" maxZ="-3058">
 				<node x="89678" y="172591" />
@@ -81,7 +81,7 @@
 		<npc id="20784" count="1" respawnTime="25sec" respawnRandom="10sec" /> <!-- Tasaba Lizardman -->
 		<npc id="21639" count="2" respawnTime="25sec" respawnRandom="10sec" /> <!-- Tasaba Lizardman -->
 	</spawn>
-	<spawn>
+	<spawn name="innadril03_2223_13">
 		<territories>
 			<territory name="innadril03_2223_13" minZ="-3858" maxZ="-3058">
 				<node x="88559" y="174510" />
@@ -95,7 +95,7 @@
 		<npc id="20784" count="2" respawnTime="25sec" respawnRandom="10sec" /> <!-- Tasaba Lizardman -->
 		<npc id="21639" count="3" respawnTime="25sec" respawnRandom="10sec" /> <!-- Tasaba Lizardman -->
 	</spawn>
-	<spawn>
+	<spawn name="innadril03_2223_14">
 		<territories>
 			<territory name="innadril03_2223_14" minZ="-3858" maxZ="-3058">
 				<node x="88106" y="177491" />
@@ -109,7 +109,7 @@
 		<npc id="20784" count="4" respawnTime="25sec" respawnRandom="10sec" /> <!-- Tasaba Lizardman -->
 		<npc id="21639" count="5" respawnTime="25sec" respawnRandom="10sec" /> <!-- Tasaba Lizardman -->
 	</spawn>
-	<spawn>
+	<spawn name="innadril03_2223_06">
 		<territories>
 			<territory name="innadril03_2223_06" minZ="-3851" maxZ="-3151">
 				<node x="84135" y="177885" />
@@ -123,7 +123,7 @@
 		<npc id="20785" count="4" respawnTime="25sec" respawnRandom="10sec" /> <!-- Tasaba Lizardman Shaman -->
 		<npc id="21640" count="3" respawnTime="25sec" respawnRandom="10sec" /> <!-- Tasaba Lizardman Shaman -->
 	</spawn>
-	<spawn>
+	<spawn name="innadril03_2223_15">
 		<territories>
 			<territory name="innadril03_2223_15" minZ="-3858" maxZ="-3258">
 				<node x="86043" y="179582" />
@@ -137,7 +137,7 @@
 		<npc id="20785" count="4" respawnTime="25sec" respawnRandom="10sec" /> <!-- Tasaba Lizardman Shaman -->
 		<npc id="21640" count="5" respawnTime="25sec" respawnRandom="10sec" /> <!-- Tasaba Lizardman Shaman -->
 	</spawn>
-	<spawn>
+	<spawn name="innadril03_2223_32s">
 		<territories>
 			<territory name="innadril03_2223_32s" minZ="-3851" maxZ="-3351">
 				<node x="86835" y="180812" />
@@ -149,7 +149,7 @@
 		<npc id="21034" count="1" respawnTime="25sec" respawnRandom="10sec" /> <!-- Ogre -->
 		<npc id="21641" count="2" respawnTime="25sec" respawnRandom="10sec" /> <!-- Ogre -->
 	</spawn>
-	<spawn>
+	<spawn name="innadril03_2223_16">
 		<territories>
 			<territory name="innadril03_2223_16" minZ="-3858" maxZ="-3258">
 				<node x="88431" y="180662" />
@@ -164,7 +164,7 @@
 		<npc id="21034" count="4" respawnTime="25sec" respawnRandom="10sec" /> <!-- Ogre -->
 		<npc id="21641" count="3" respawnTime="25sec" respawnRandom="10sec" /> <!-- Ogre -->
 	</spawn>
-	<spawn>
+	<spawn name="innadril03_2223_01">
 		<territories>
 			<territory name="innadril03_2223_01" minZ="-3708" maxZ="-2608">
 				<node x="71898" y="182971" />
@@ -179,7 +179,7 @@
 		<npc id="20785" count="3" respawnTime="25sec" respawnRandom="10sec" /> <!-- Tasaba Lizardman Shaman -->
 		<npc id="21640" count="5" respawnTime="25sec" respawnRandom="10sec" /> <!-- Tasaba Lizardman Shaman -->
 	</spawn>
-	<spawn>
+	<spawn name="innadril03_2223_02">
 		<territories>
 			<territory name="innadril03_2223_02" minZ="-3825" maxZ="-2725">
 				<node x="72543" y="186381" />
@@ -194,7 +194,7 @@
 		<npc id="21034" count="5" respawnTime="25sec" respawnRandom="10sec" /> <!-- Ogre -->
 		<npc id="21641" count="5" respawnTime="25sec" respawnRandom="10sec" /> <!-- Ogre -->
 	</spawn>
-	<spawn>
+	<spawn name="innadril03_2223_03">
 		<territories>
 			<territory name="innadril03_2223_03" minZ="-3832" maxZ="-2632">
 				<node x="78188" y="187653" />
@@ -209,7 +209,7 @@
 		<npc id="21034" count="5" respawnTime="25sec" respawnRandom="10sec" /> <!-- Ogre -->
 		<npc id="21641" count="5" respawnTime="25sec" respawnRandom="10sec" /> <!-- Ogre -->
 	</spawn>
-	<spawn>
+	<spawn name="innadril03_2223_04">
 		<territories>
 			<territory name="innadril03_2223_04" minZ="-3827" maxZ="-2827">
 				<node x="74666" y="183235" />
@@ -224,7 +224,7 @@
 		<npc id="20785" count="6" respawnTime="25sec" respawnRandom="10sec" /> <!-- Tasaba Lizardman Shaman -->
 		<npc id="21640" count="5" respawnTime="25sec" respawnRandom="10sec" /> <!-- Tasaba Lizardman Shaman -->
 	</spawn>
-	<spawn>
+	<spawn name="innadril03_2223_30s">
 		<territories>
 			<territory name="innadril03_2223_30s" minZ="-3889" maxZ="-3289">
 				<node x="77251" y="184578" />
@@ -238,7 +238,7 @@
 		<npc id="20785" count="1" respawnTime="25sec" respawnRandom="10sec" /> <!-- Tasaba Lizardman Shaman -->
 		<npc id="21640" count="1" respawnTime="25sec" respawnRandom="10sec" /> <!-- Tasaba Lizardman Shaman -->
 	</spawn>
-	<spawn>
+	<spawn name="innadril03_2223_05">
 		<territories>
 			<territory name="innadril03_2223_05" minZ="-3851" maxZ="-3151">
 				<node x="78496" y="180900" />
@@ -253,7 +253,7 @@
 		<npc id="20785" count="2" respawnTime="25sec" respawnRandom="10sec" /> <!-- Tasaba Lizardman Shaman -->
 		<npc id="21640" count="2" respawnTime="25sec" respawnRandom="10sec" /> <!-- Tasaba Lizardman Shaman -->
 	</spawn>
-	<spawn>
+	<spawn name="innadril03_2223_31s">
 		<territories>
 			<territory name="innadril03_2223_31s" minZ="-3849" maxZ="-3449">
 				<node x="79724" y="182019" />
@@ -267,7 +267,7 @@
 		<npc id="20785" count="1" respawnTime="25sec" respawnRandom="10sec" /> <!-- Tasaba Lizardman Shaman -->
 		<npc id="21640" count="1" respawnTime="25sec" respawnRandom="10sec" /> <!-- Tasaba Lizardman Shaman -->
 	</spawn>
-	<spawn>
+	<spawn name="innadril03_2223_17">
 		<territories>
 			<territory name="innadril03_2223_17" minZ="-3858" maxZ="-3458">
 				<node x="83179" y="182702" />
@@ -281,7 +281,7 @@
 		<npc id="21034" count="6" respawnTime="25sec" respawnRandom="10sec" /> <!-- Ogre -->
 		<npc id="21641" count="6" respawnTime="25sec" respawnRandom="10sec" /> <!-- Ogre -->
 	</spawn>
-	<spawn>
+	<spawn name="innadril03_2223_24">
 		<territories>
 			<territory name="innadril03_2223_24" minZ="-3858" maxZ="-3358">
 				<node x="79864" y="185269" />
@@ -295,7 +295,7 @@
 		<npc id="21642" count="1" respawnTime="25sec" respawnRandom="10sec" /> <!-- Tasaba Lizardman Sniper -->
 		<npc id="21643" count="2" respawnTime="25sec" respawnRandom="10sec" /> <!-- Tasaba Lizardman Sniper -->
 	</spawn>
-	<spawn>
+	<spawn name="innadril03_2223_23">
 		<territories>
 			<territory name="innadril03_2223_23" minZ="-3858" maxZ="-3358">
 				<node x="83320" y="186841" />
@@ -309,7 +309,7 @@
 		<npc id="21642" count="5" respawnTime="25sec" respawnRandom="10sec" /> <!-- Tasaba Lizardman Sniper -->
 		<npc id="21643" count="5" respawnTime="25sec" respawnRandom="10sec" /> <!-- Tasaba Lizardman Sniper -->
 	</spawn>
-	<spawn>
+	<spawn name="innadril03_2223_33s">
 		<territories>
 			<territory name="innadril03_2223_33s" minZ="-3847" maxZ="-3447">
 				<node x="83594" y="188192" />
@@ -321,7 +321,7 @@
 		<npc id="21642" count="3" respawnTime="25sec" respawnRandom="10sec" /> <!-- Tasaba Lizardman Sniper -->
 		<npc id="21643" count="2" respawnTime="25sec" respawnRandom="10sec" /> <!-- Tasaba Lizardman Sniper -->
 	</spawn>
-	<spawn>
+	<spawn name="innadril03_2223_18">
 		<territories>
 			<territory name="innadril03_2223_18" minZ="-3858" maxZ="-3358">
 				<node x="85891" y="184137" />
@@ -336,7 +336,7 @@
 		<npc id="21642" count="7" respawnTime="25sec" respawnRandom="10sec" /> <!-- Tasaba Lizardman Sniper -->
 		<npc id="21643" count="3" respawnTime="25sec" respawnRandom="10sec" /> <!-- Tasaba Lizardman Sniper -->
 	</spawn>
-	<spawn>
+	<spawn name="innadril03_2223_25">
 		<territories>
 			<territory name="innadril03_2223_25" minZ="-3858" maxZ="-3358">
 				<node x="79410" y="189736" />
@@ -350,7 +350,7 @@
 		<npc id="21642" count="3" respawnTime="25sec" respawnRandom="10sec" /> <!-- Tasaba Lizardman Sniper -->
 		<npc id="21643" count="4" respawnTime="25sec" respawnRandom="10sec" /> <!-- Tasaba Lizardman Sniper -->
 	</spawn>
-	<spawn>
+	<spawn name="innadril03_2223_26">
 		<territories>
 			<territory name="innadril03_2223_26" minZ="-3898" maxZ="-3098">
 				<node x="79185" y="192228" />
@@ -366,7 +366,7 @@
 		<npc id="20786" count="3" respawnTime="25sec" respawnRandom="10sec" /> <!-- Lienrik -->
 		<npc id="21644" count="4" respawnTime="25sec" respawnRandom="10sec" /> <!-- Lienrik -->
 	</spawn>
-	<spawn>
+	<spawn name="innadril03_2223_27">
 		<territories>
 			<territory name="innadril03_2223_27" minZ="-3858" maxZ="-3058">
 				<node x="83357" y="191275" />
@@ -381,7 +381,7 @@
 		<npc id="20787" count="8" respawnTime="25sec" respawnRandom="10sec" /> <!-- Lienrik Lad -->
 		<npc id="21645" count="2" respawnTime="25sec" respawnRandom="10sec" /> <!-- Lienrik Lad -->
 	</spawn>
-	<spawn>
+	<spawn name="innadril03_2223_34s">
 		<territories>
 			<territory name="innadril03_2223_34s" minZ="-3829" maxZ="-3329">
 				<node x="83625" y="192278" />
@@ -393,7 +393,7 @@
 		<npc id="20787" count="2" respawnTime="25sec" respawnRandom="10sec" /> <!-- Lienrik Lad -->
 		<npc id="21645" count="1" respawnTime="25sec" respawnRandom="10sec" /> <!-- Lienrik Lad -->
 	</spawn>
-	<spawn>
+	<spawn name="innadril03_2223_19">
 		<territories>
 			<territory name="innadril03_2223_19" minZ="-3858" maxZ="-3358">
 				<node x="90722" y="183773" />
@@ -408,7 +408,7 @@
 		<npc id="20786" count="3" respawnTime="25sec" respawnRandom="10sec" /> <!-- Lienrik -->
 		<npc id="21644" count="6" respawnTime="25sec" respawnRandom="10sec" /> <!-- Lienrik -->
 	</spawn>
-	<spawn>
+	<spawn name="innadril03_2223_20">
 		<territories>
 			<territory name="innadril03_2223_20" minZ="-3858" maxZ="-3358">
 				<node x="93292" y="185483" />
@@ -423,7 +423,7 @@
 		<npc id="20787" count="1" respawnTime="25sec" respawnRandom="10sec" /> <!-- Lienrik Lad -->
 		<npc id="21645" count="2" respawnTime="25sec" respawnRandom="10sec" /> <!-- Lienrik Lad -->
 	</spawn>
-	<spawn>
+	<spawn name="innadril03_2223_21">
 		<territories>
 			<territory name="innadril03_2223_21" minZ="-3858" maxZ="-3358">
 				<node x="91193" y="187342" />
@@ -438,7 +438,7 @@
 		<npc id="20787" count="3" respawnTime="25sec" respawnRandom="10sec" /> <!-- Lienrik Lad -->
 		<npc id="21645" count="6" respawnTime="25sec" respawnRandom="10sec" /> <!-- Lienrik Lad -->
 	</spawn>
-	<spawn>
+	<spawn name="innadril03_2223_22">
 		<territories>
 			<territory name="innadril03_2223_22" minZ="-3858" maxZ="-3358">
 				<node x="88017" y="186993" />
@@ -453,7 +453,7 @@
 		<npc id="20787" count="9" respawnTime="25sec" respawnRandom="10sec" /> <!-- Lienrik Lad -->
 		<npc id="21645" count="4" respawnTime="25sec" respawnRandom="10sec" /> <!-- Lienrik Lad -->
 	</spawn>
-	<spawn>
+	<spawn name="innadril03_2223_35s">
 		<territories>
 			<territory name="innadril03_2223_35s" minZ="-3872" maxZ="-3372">
 				<node x="87399" y="188378" />
@@ -465,7 +465,7 @@
 		<npc id="20787" count="1" respawnTime="25sec" respawnRandom="10sec" /> <!-- Lienrik Lad -->
 		<npc id="21645" count="3" respawnTime="25sec" respawnRandom="10sec" /> <!-- Lienrik Lad -->
 	</spawn>
-	<spawn>
+	<spawn name="innadril03_2223_28">
 		<territories>
 			<territory name="innadril03_2223_28" minZ="-3858" maxZ="-3058">
 				<node x="86516" y="189603" />
@@ -479,7 +479,7 @@
 		<npc id="20787" count="3" respawnTime="25sec" respawnRandom="10sec" /> <!-- Lienrik Lad -->
 		<npc id="21645" count="9" respawnTime="25sec" respawnRandom="10sec" /> <!-- Lienrik Lad -->
 	</spawn>
-	<spawn>
+	<spawn name="innadril03_2223_29">
 		<territories>
 			<territory name="innadril03_2223_29" minZ="-3858" maxZ="-3058">
 				<node x="88240" y="191095" />
@@ -494,7 +494,7 @@
 		<npc id="20787" count="5" respawnTime="25sec" respawnRandom="10sec" /> <!-- Lienrik Lad -->
 		<npc id="21645" count="6" respawnTime="25sec" respawnRandom="10sec" /> <!-- Lienrik Lad -->
 	</spawn>
-	<spawn>
+	<spawn name="innadril03_2223_36s">
 		<territories>
 			<territory name="innadril03_2223_36s" minZ="-3872" maxZ="-3372">
 				<node x="89417" y="191734" />

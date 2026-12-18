@@ -159,7 +159,7 @@ fn clan_master_dialog_gates_on_leadership() {
 
     let page = |name: &str| {
         dist_page(
-            &format!("data/scripts/village_master/ClanMaster/{name}"),
+            &format!("data/scripts/ai/others/VillageMaster/ClanMaster/{name}"),
             NPC_OID,
         )
     };

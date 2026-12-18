@@ -480,6 +480,10 @@ mod tests {
     /// accuracy tier ladder). Values cross-checked against the Java Mobius
     /// finalizers for NPC 22109 (level 74 Male Spiked Stakato); without the fix
     /// each was the raw base (HP 2632, m.atk 697, p.def 512, atk-spd 253, …).
+    ///
+    /// On CT_0's `stats/npcs/22100-22199.xml` the Stakato has MEN 10 (Classic:
+    /// 20) and no 4409 / 4789 passives, which moves max MP, m.def and evasion;
+    /// the other figures are unchanged.
     /// Loads real datapack data, so it's a touch slower than the synthetic
     /// tests.
     #[test]
@@ -497,8 +501,8 @@ mod tests {
         );
         // HP: 4× (skill 4408) × (2632 base × 1.58 CON bonus).
         assert_eq!(max_hp as i32, 16635, "max HP");
-        // MP: 1× (skill 4409) × (1475 base × 1.22 MEN bonus).
-        assert_eq!(max_mp as i32, 1799, "max MP");
+        // MP: 1475 base × 1.11 (MEN 10, `stats/statBonus.xml`).
+        assert_eq!(max_mp as i32, 1637, "max MP");
         // p.atk: 773.8 base × 1.2 STR × 1.63 levelMod × 1.33 (skill 4410). The
         // live client can read higher when the pack applies Clan Might etc.
         assert_eq!(combat.p_atk as i32, 2013, "p.atk (unbuffed base)");
@@ -506,16 +510,16 @@ mod tests {
         assert_eq!(combat.m_atk as i32, 975, "m.atk (power finalizer)");
         // p.def: 314.7 base × 1.63 × 1.33 (4412) × 1.15 (4414 Heavy Armor Type).
         assert_eq!(combat.p_def as i32, 784, "p.def");
-        // m.def: 230.3 base × MEN × 1.63 × 1.09 (4789 NPC High Level).
-        assert_eq!(combat.m_def as i32, 499, "m.def");
+        // m.def: 230.3 base × 1.11 MEN × 1.63 levelMod.
+        assert_eq!(combat.m_def as i32, 416, "m.def");
         // atk-spd: 253 base × 1.1 DEX bonus.
         assert_eq!(combat.p_atk_spd, 278, "p.atk speed (DEX bonus)");
         // accuracy: sqrt(30)·5 + 74 + (74-69) high-level tier bonus.
         assert_eq!(combat.accuracy, 106, "accuracy (level tier ladder)");
         // evasion: [sqrt(30)·5 + 74 + (74-69)+2 NPC tier] − 10 (4414 Heavy Armor
-        // Type) + 3 (4789) = 101. Distinct tier ladder from accuracy.
+        // Type) = 98. Distinct tier ladder from accuracy.
         assert_eq!(
-            combat.evasion, 101,
+            combat.evasion, 98,
             "evasion (NPC tier + EvasionRate skills)"
         );
     }

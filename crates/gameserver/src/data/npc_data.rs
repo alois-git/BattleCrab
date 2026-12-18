@@ -182,9 +182,13 @@ pub struct NpcTemplate {
     pub random_animation: bool,
 
     // <ai>
-    /// Java `isAggressive` (default false). `aggroRange` alone is *not*
-    /// aggression — most passive mobs (even Rabbit 20002) carry
-    /// `aggroRange="450"`; it's only the scan radius when this flag is set.
+    /// Java `isAggressive`. CT_0 `NpcTemplate.set` defaults the template flag
+    /// to **true** (`set.getBoolean("isAggressive", true)`), but only
+    /// `Monster.isAggressive()` reads it — `Npc.isAggressive()` is `false` —
+    /// so the parse resolves an absent attribute to [`Self::is_monster`]:
+    /// a monster without `isAggressive` is aggressive, anything else is not.
+    /// `aggroRange` alone is *not* aggression — CT_0 passive mobs carry
+    /// `aggroRange="1000" isAggressive="false"`; it's only the scan radius.
     pub is_aggressive: bool,
     pub aggro_range: i32,
     pub clan_help_range: i32,
@@ -271,6 +275,8 @@ impl NpcTemplate {
                 | "GrandBoss"
                 | "RaidBoss"
                 | "FestivalMonster"
+                // CT_0 `RiftInvader extends Monster` (132 templates).
+                | "RiftInvader"
         )
     }
 
@@ -788,6 +794,9 @@ fn parse_file(path: &std::path::Path, out: &mut HashMap<i32, NpcTemplate>) {
                 t.title = attr_str(&e, "title").unwrap_or_default();
                 // NpcTemplate.set: randomWalk defaults to `!type.equals("Guard")`.
                 t.random_walk = t.type_name != "Guard";
+                // CT_0 `NpcTemplate`: `isAggressive` defaults to true, read only
+                // through `Monster.isAggressive()` (see the field docs).
+                t.is_aggressive = t.is_monster();
                 t.server_side_name = attr_bool(&e, "usingServerSideName").unwrap_or(false);
                 t.server_side_title = attr_bool(&e, "usingServerSideTitle").unwrap_or(false);
                 cur = Some(t);
@@ -1062,38 +1071,28 @@ mod tests {
     #[test]
     fn loads_real_dist_files() {
         let data = dist::npcs();
-        // Java startup: "NpcData: Loaded ~13k NPCs" — pin a floor, not the
-        // exact count, so datapack tweaks don't churn the test.
-        assert!(
-            data.len() > 10_000,
-            "expected >10k NPC templates, got {}",
-            data.len()
-        );
+        // CT_0 `NpcData` loads every `<npc>` under `stats/npcs` (and
+        // `stats/npcs/custom`): 6543 distinct templates on CT_0's datapack
+        // (7081 `<npc>` elements, less the 538 minion references inside
+        // `<parameters><minions>`).
+        assert_eq!(data.len(), 6543, "CT_0 NPC templates");
 
-        // Thomas D. Turkey (id 100) — the first template in 00100-00199.xml,
-        // hand-checked against the XML.
-        let t = data.get(100).expect("npc 100");
-        assert_eq!(t.name, "Thomas D. Turkey");
-        assert_eq!(t.level, 80);
-        assert_eq!(t.type_name, "Folk");
-        assert_eq!(t.base_hp_max, 3290.0);
+        // Lector (30001, CT_0 30000-30099.xml), hand-checked against the XML.
+        let t = data.get(30001).expect("npc 30001");
+        assert_eq!(t.name, "Lector");
+        assert_eq!(t.title, "Trader");
+        assert_eq!(t.level, 70);
+        assert_eq!(t.type_name, "Merchant");
+        assert_eq!(t.base_hp_max, 2444.46819);
         assert_eq!(t.base_p_atk_spd, 253);
-        assert_eq!(t.base_run_spd, 160.0);
-        assert_eq!(t.collision_radius, 25.0);
-        assert_eq!(t.collision_height, 35.0);
-        assert_eq!(t.aggro_range, 300);
+        assert_eq!(t.base_run_spd, 120.0);
+        assert_eq!(t.collision_radius, 10.0);
+        assert_eq!(t.collision_height, 24.0);
+        assert_eq!(t.aggro_range, 1000);
         assert!(!t.is_monster());
-
-        // Elemental <attribute><defence fire=…/> must not clobber base_p_def.
-        assert_eq!(t.base_p_def, 341.375);
-        assert_eq!(t.base_m_def, 249.80341);
-
-        // The only two escaped attributes on this dist (npc 1594). Reading
-        // them raw sent `&amp;` to the client over `NpcInfo`, and wrote it
-        // into the client's own name table via `l2r-tools sync-npc`.
-        let amp = data.get(1594).expect("npc 1594");
-        assert_eq!(amp.name, "Singer & Dancer Agathion");
-        assert_eq!(amp.title, "Singer & Dancer Agathion");
+        assert!(!t.is_aggressive, "Merchant, and isAggressive=false");
+        assert_eq!(t.base_p_def, 295.91597);
+        assert_eq!(t.base_m_def, 216.53847);
 
         // A real monster: Gremlin (id 20001).
         let g = data.get(20001).expect("npc 20001");
@@ -1101,42 +1100,38 @@ mod tests {
         assert!(g.is_attackable_class());
         // <attack random critical> feed the G9 combat formulas.
         assert_eq!(g.base_rnd_dam, 30);
-        assert_eq!(g.base_crit_rate, 4.75);
-
-        // Starting-village Gremlin (18342): has aggroRange 450 but no
-        // isAggressive flag — must stay passive (the aggroRange-implies-
-        // aggressive bug made newbie mobs hostile).
-        let sg = data.get(18342).expect("npc 18342");
-        assert_eq!(sg.aggro_range, 450);
-        assert!(!sg.is_aggressive);
-        // Gora Werewolf (20012) is the first mob with isAggressive="true".
+        assert_eq!(g.base_crit_rate, 4.0);
+        // CT_0 passive mobs spell it out: aggroRange 1000, isAggressive=false.
+        assert_eq!(g.aggro_range, 1000);
+        assert!(!g.is_aggressive);
+        // Gora Werewolf (20012) writes `<ai aggroRange clanHelpRange>` with no
+        // isAggressive: CT_0 `NpcTemplate` defaults the flag to true.
         assert!(data.get(20012).expect("npc 20012").is_aggressive);
+        // So does an `<ai>`-less non-monster stay passive (`Npc.isAggressive`).
+        assert!(!data.get(30141).expect("Folk 30141").is_aggressive);
 
-        // Goblin (20003): drop list + aggro range, hand-checked from the XML.
+        // Goblin (20003): CT_0 writes every death drop inside a `<group>` —
+        // 9 groups, the first being adena 30–42 at 70%.
         let goblin = data.get(20003).expect("npc 20003");
-        assert_eq!(goblin.aggro_range, 450);
         assert!(!goblin.is_aggressive);
-        assert_eq!(goblin.drop_list_death.len(), 9);
-        let adena = goblin
-            .drop_list_death
-            .iter()
-            .find(|d| d.item_id == 57)
-            .expect("adena line");
-        assert_eq!((adena.min, adena.max), (13, 30));
-        assert_eq!(adena.chance, 70.0);
-        assert!(goblin.drop_groups.is_empty());
+        assert!(goblin.drop_list_death.is_empty());
+        assert_eq!(goblin.drop_groups.len(), 9);
+        let first = &goblin.drop_groups[0];
+        assert_eq!(first.chance, 70.0);
+        let adena = first.items.iter().find(|d| d.item_id == 57).expect("adena");
+        assert_eq!((adena.min, adena.max, adena.chance), (30, 42, 100.0));
         // <spoil> lines land in `drop_list_spoil` (Goblin 20003: Magic Ring
-        // 76.92%, Charcoal 12.1%) — a separate list from the 9 death drops.
-        assert_eq!(goblin.drop_list_spoil.len(), 2);
+        // 34.3131%, Recipe: Broad Sword, Charcoal).
+        assert_eq!(goblin.drop_list_spoil.len(), 3);
         let magic_ring = goblin
             .drop_list_spoil
             .iter()
             .find(|d| d.item_id == 116)
             .expect("spoil Magic Ring");
-        assert_eq!(magic_ring.chance, 76.92);
+        assert_eq!(magic_ring.chance, 34.3131);
 
-        // <corpseTime> element text (npc 103, Holiday Santa); absent = None.
-        assert_eq!(data.get(103).unwrap().corpse_time, Some(3));
+        // <corpseTime> element text (pet Wolf 12077: 1200); absent = None.
+        assert_eq!(data.get(12077).unwrap().corpse_time, Some(1200));
         assert_eq!(g.corpse_time, None);
 
         // getTemplateByName (admin spawn "Id/Name" input): case-insensitive
@@ -1167,14 +1162,14 @@ mod tests {
             lvl1.windows(2).all(|w| w[0].id <= w[1].id),
             "monsters_of_level sorted by id"
         );
-        // Folk 100 (Thomas D. Turkey) is not a monster of any level.
-        assert!(!data.monsters_of_level(80).iter().any(|t| t.id == 100));
+        // Folk 30141 (Talloth) is not a monster of any level.
+        assert!(!data.monsters_of_level(70).iter().any(|t| t.id == 30141));
 
         // getAllNpcStartingWith (A–Z letter buttons): Folk type + name prefix.
         let t_folk = data.folk_starting_with("T");
         assert!(
-            t_folk.iter().any(|t| t.id == 100),
-            "Thomas D. Turkey should list under 'T'"
+            t_folk.iter().any(|t| t.id == 30141),
+            "Talloth should list under 'T'"
         );
         assert!(
             t_folk
@@ -1233,8 +1228,9 @@ mod tests {
     #[test]
     fn status_flags_parse() {
         let data = dist::npcs();
-        // Npc 101: <status attackable="false" canMove="false"/>.
-        let t = data.get(101).expect("npc 101");
+        // Life Control Tower 13003 (CT_0 13000-13099.xml):
+        // <status attackable="false" undying="true" canMove="false"/>.
+        let t = data.get(13003).expect("npc 13003");
         assert!(!t.attackable);
         assert!(!t.can_move);
     }
@@ -1243,26 +1239,30 @@ mod tests {
     /// still parse fully: the minion references are not templates, so they must
     /// not overwrite the parent's `cur` (which used to swallow the parent's
     /// whole body — stats *and* the `<dropLists>` that follow `<parameters>`).
-    /// Raid boss 3404 (Tracker Captain Sharuk) declares minions 3405/3406 then
-    /// a 15-line drop list.
+    /// Raid boss 25001 (Greyclaw Kutus, CT_0 25000-25099.xml) declares
+    /// minions 25002 x3 / 25003 x1 then a 4-group drop list.
     #[test]
     fn npc_with_nested_minions_keeps_its_body_and_drops() {
         let data = dist::npcs();
 
         let boss = data
-            .get(3404)
-            .expect("npc 3404 must load despite nested minions");
+            .get(25001)
+            .expect("npc 25001 must load despite nested minions");
         assert_eq!(boss.type_name, "RaidBoss");
         assert_eq!(boss.level, 23);
-        assert_eq!(boss.drop_list_death.len(), 15, "all 15 death drops parsed");
+        assert_eq!(boss.drop_groups.len(), 4, "all 4 death-drop groups parsed");
         assert!(
-            boss.drop_list_death.iter().any(|d| d.item_id == 955),
-            "D-grade enchant scroll drop"
+            boss.drop_groups
+                .iter()
+                .flat_map(|g| &g.items)
+                .any(|d| d.item_id == 6576),
+            "Blessed Scroll: Enchant Armor (D) drop"
         );
+        assert_eq!(boss.minions.len(), 2);
 
-        // The minion ref must not have created/corrupted 3405: its own later
+        // The minion ref must not have created/corrupted 25002: its own later
         // `<npc>` block is the real definition (a level-22 Monster).
-        let minion = data.get(3405).expect("npc 3405 real block");
+        let minion = data.get(25002).expect("npc 25002 real block");
         assert_eq!(minion.type_name, "Monster");
         assert_eq!(minion.level, 22);
     }
@@ -1279,15 +1279,14 @@ mod clan_tests {
         let leaders = data.all().filter(|t| !t.minions.is_empty()).count();
         let entries: usize = data.all().map(|t| t.minions.len()).sum();
         println!("MINION LEADERS={leaders} ENTRIES={entries}");
-        // 467 `<minions>` *blocks* exist in the XML but they sit on 460
-        // distinct NPCs — a handful declare many groups each (25100 has 28,
-        // 25200 has 29, 22602 has 15). The entry count is the check that
-        // matters: every one of the 962 `<npc>` rows is captured.
-        assert_eq!(leaders, 460, "expected the dist's 460 minion-leading NPCs");
-        assert_eq!(entries, 962, "expected the dist's 962 minion entries");
+        // CT_0: 296 `<minions>` blocks, one per leader, holding 538 `<npc>`
+        // rows (counted off stats/npcs with comments stripped). The entry
+        // count is the check that matters: every row is captured.
+        assert_eq!(leaders, 296, "expected CT_0's 296 minion-leading NPCs");
+        assert_eq!(entries, 538, "expected CT_0's 538 minion entries");
 
-        // Tracker Captain Sharuk 3404 declares 3402 x3 and 3403 x1.
-        let boss = data.get(3404).expect("3404 loads");
+        // Greyclaw Kutus 25001 declares 25002 x3 and 25003 x1.
+        let boss = data.get(25001).expect("25001 loads");
         assert!(!boss.minions.is_empty(), "3404 must carry its escort");
     }
 

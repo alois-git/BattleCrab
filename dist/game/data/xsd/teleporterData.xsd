@@ -23,11 +23,9 @@
 										<xs:element name="location" maxOccurs="unbounded" minOccurs="0">
 											<xs:complexType>
 												<xs:attribute type="xs:string" name="name" use="optional" />
-												<xs:attribute type="xs:int" name="npcStringId" use="optional" />
 												<xs:attribute type="xs:int" name="x" use="required" />
 												<xs:attribute type="xs:int" name="y" use="required" />
 												<xs:attribute type="xs:short" name="z" use="required" />
-												<xs:attribute type="xs:int" name="questZoneId" use="optional" />
 												<xs:attribute type="xs:int" name="feeId" use="optional" />
 												<xs:attribute type="xs:int" name="feeCount" use="optional" />
 												<xs:attribute name="castleId" use="optional">

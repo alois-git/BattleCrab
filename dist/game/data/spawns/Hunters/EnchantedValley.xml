@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <list xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../../xsd/spawns.xsd">
-	<spawn>
+	<spawn name="aden08_2319_01">
 		<territories>
 			<territory name="aden08_2319_01" minZ="-4624" maxZ="-4424">
 				<node x="106844" y="37864" />
@@ -14,7 +14,7 @@
 		<npc id="20589" count="1" respawnTime="80sec" respawnRandom="15sec" /> <!-- Fline -->
 		<npc id="20590" count="1" respawnTime="80sec" respawnRandom="15sec" /> <!-- Liele -->
 	</spawn>
-	<spawn>
+	<spawn name="aden08_2319_02">
 		<territories>
 			<territory name="aden08_2319_02" minZ="-4688" maxZ="-4438">
 				<node x="109340" y="38528" />
@@ -27,7 +27,7 @@
 		<npc id="20589" count="1" respawnTime="80sec" respawnRandom="15sec" /> <!-- Fline -->
 		<npc id="20590" count="1" respawnTime="80sec" respawnRandom="15sec" /> <!-- Liele -->
 	</spawn>
-	<spawn>
+	<spawn name="aden08_2319_03">
 		<territories>
 			<territory name="aden08_2319_03" minZ="-4688" maxZ="-4488">
 				<node x="109240" y="40968" />
@@ -42,7 +42,7 @@
 		<npc id="20590" count="2" respawnTime="80sec" respawnRandom="15sec" /> <!-- Liele -->
 		<npc id="20592" count="1" respawnTime="80sec" respawnRandom="15sec" /> <!-- Satyr -->
 	</spawn>
-	<spawn>
+	<spawn name="aden08_2319_04">
 		<territories>
 			<territory name="aden08_2319_04" minZ="-4680" maxZ="-4430">
 				<node x="106724" y="41112" />
@@ -54,7 +54,7 @@
 		<npc id="20589" count="1" respawnTime="80sec" respawnRandom="15sec" /> <!-- Fline -->
 		<npc id="20590" count="1" respawnTime="80sec" respawnRandom="15sec" /> <!-- Liele -->
 	</spawn>
-	<spawn>
+	<spawn name="aden08_2319_05">
 		<territories>
 			<territory name="aden08_2319_05" minZ="-4672" maxZ="-4422">
 				<node x="102868" y="42180" />
@@ -70,7 +70,7 @@
 		<npc id="20591" count="3" respawnTime="80sec" respawnRandom="15sec" /> <!-- Valley Treant -->
 		<npc id="20592" count="3" respawnTime="80sec" respawnRandom="15sec" /> <!-- Satyr -->
 	</spawn>
-	<spawn>
+	<spawn name="aden08_2319_06">
 		<territories>
 			<territory name="aden08_2319_06" minZ="-4636" maxZ="-4436">
 				<node x="103244" y="44320" />
@@ -84,7 +84,7 @@
 		<npc id="20590" count="1" respawnTime="80sec" respawnRandom="15sec" /> <!-- Liele -->
 		<npc id="20592" count="1" respawnTime="80sec" respawnRandom="15sec" /> <!-- Satyr -->
 	</spawn>
-	<spawn>
+	<spawn name="aden08_2319_07">
 		<territories>
 			<territory name="aden08_2319_07" minZ="-4644" maxZ="-4444">
 				<node x="105012" y="47188" />
@@ -99,7 +99,7 @@
 		<npc id="20590" count="1" respawnTime="80sec" respawnRandom="15sec" /> <!-- Liele -->
 		<npc id="20592" count="1" respawnTime="80sec" respawnRandom="15sec" /> <!-- Satyr -->
 	</spawn>
-	<spawn>
+	<spawn name="aden08_2319_08">
 		<territories>
 			<territory name="aden08_2319_08" minZ="-4556" maxZ="-4356">
 				<node x="105128" y="49680" />
@@ -112,7 +112,7 @@
 		<npc id="20592" count="1" respawnTime="80sec" respawnRandom="15sec" /> <!-- Satyr -->
 		<npc id="20591" count="1" respawnTime="80sec" respawnRandom="15sec" /> <!-- Valley Treant -->
 	</spawn>
-	<spawn>
+	<spawn name="aden08_2319_09">
 		<territories>
 			<territory name="aden08_2319_09" minZ="-4696" maxZ="-4496">
 				<node x="104880" y="52124" />
@@ -127,7 +127,7 @@
 		<npc id="20591" count="1" respawnTime="80sec" respawnRandom="15sec" /> <!-- Valley Treant -->
 		<npc id="20593" count="1" respawnTime="80sec" respawnRandom="15sec" /> <!-- Unicorn -->
 	</spawn>
-	<spawn>
+	<spawn name="aden08_2319_10">
 		<territories>
 			<territory name="aden08_2319_10" minZ="-4688" maxZ="-4488">
 				<node x="106264" y="53452" />
@@ -141,7 +141,7 @@
 		<npc id="20591" count="1" respawnTime="80sec" respawnRandom="15sec" /> <!-- Valley Treant -->
 		<npc id="20593" count="2" respawnTime="80sec" respawnRandom="15sec" /> <!-- Unicorn -->
 	</spawn>
-	<spawn>
+	<spawn name="aden08_2319_11">
 		<territories>
 			<territory name="aden08_2319_11" minZ="-4624" maxZ="-4124">
 				<node x="102752" y="57424" />
@@ -156,7 +156,7 @@
 		<npc id="20591" count="4" respawnTime="80sec" respawnRandom="15sec" /> <!-- Valley Treant -->
 		<npc id="20593" count="3" respawnTime="80sec" respawnRandom="15sec" /> <!-- Unicorn -->
 	</spawn>
-	<spawn>
+	<spawn name="aden08_2319_12">
 		<territories>
 			<territory name="aden08_2319_12" minZ="-4628" maxZ="-4428">
 				<node x="109464" y="60440" />
@@ -168,7 +168,7 @@
 		<npc id="20590" count="2" respawnTime="80sec" respawnRandom="15sec" /> <!-- Liele -->
 		<npc id="20592" count="1" respawnTime="80sec" respawnRandom="15sec" /> <!-- Satyr -->
 	</spawn>
-	<spawn>
+	<spawn name="aden08_2319_13">
 		<territories>
 			<territory name="aden08_2319_13" minZ="-4656" maxZ="-4196">
 				<node x="112824" y="62460" />
@@ -184,7 +184,7 @@
 		<npc id="20591" count="2" respawnTime="80sec" respawnRandom="15sec" /> <!-- Valley Treant -->
 		<npc id="20592" count="2" respawnTime="80sec" respawnRandom="15sec" /> <!-- Satyr -->
 	</spawn>
-	<spawn>
+	<spawn name="aden08_2319_14">
 		<territories>
 			<territory name="aden08_2319_14" minZ="-4628" maxZ="-4428">
 				<node x="106012" y="56144" />
@@ -197,7 +197,7 @@
 		<npc id="20592" count="1" respawnTime="80sec" respawnRandom="15sec" /> <!-- Satyr -->
 		<npc id="20593" count="1" respawnTime="80sec" respawnRandom="15sec" /> <!-- Unicorn -->
 	</spawn>
-	<spawn>
+	<spawn name="aden08_2319_15">
 		<territories>
 			<territory name="aden08_2319_15" minZ="-4616" maxZ="-4116">
 				<node x="109992" y="57248" />
@@ -210,7 +210,7 @@
 		<npc id="20592" count="2" respawnTime="80sec" respawnRandom="15sec" /> <!-- Satyr -->
 		<npc id="20593" count="1" respawnTime="80sec" respawnRandom="15sec" /> <!-- Unicorn -->
 	</spawn>
-	<spawn>
+	<spawn name="aden08_2319_16">
 		<territories>
 			<territory name="aden08_2319_16" minZ="-4620" maxZ="-4420">
 				<node x="113160" y="56676" />
@@ -222,7 +222,7 @@
 		<npc id="20592" count="1" respawnTime="80sec" respawnRandom="15sec" /> <!-- Satyr -->
 		<npc id="20593" count="1" respawnTime="80sec" respawnRandom="15sec" /> <!-- Unicorn -->
 	</spawn>
-	<spawn>
+	<spawn name="aden08_2319_17">
 		<territories>
 			<territory name="aden08_2319_17" minZ="-4804" maxZ="-4504">
 				<node x="108876" y="52376" />
@@ -235,7 +235,7 @@
 		<npc id="20594" count="1" respawnTime="80sec" respawnRandom="15sec" /> <!-- Forest Runner -->
 		<npc id="20595" count="2" respawnTime="80sec" respawnRandom="15sec" /> <!-- Fline Elder -->
 	</spawn>
-	<spawn>
+	<spawn name="aden08_2319_18">
 		<territories>
 			<territory name="aden08_2319_18" minZ="-4612" maxZ="-4312">
 				<node x="114652" y="53880" />
@@ -247,7 +247,7 @@
 		<npc id="20592" count="1" respawnTime="80sec" respawnRandom="15sec" /> <!-- Satyr -->
 		<npc id="20594" count="1" respawnTime="80sec" respawnRandom="15sec" /> <!-- Forest Runner -->
 	</spawn>
-	<spawn>
+	<spawn name="aden08_2319_19">
 		<territories>
 			<territory name="aden08_2319_19" minZ="-4696" maxZ="-4296">
 				<node x="114824" y="51168" />
@@ -259,7 +259,7 @@
 		<npc id="20592" count="1" respawnTime="80sec" respawnRandom="15sec" /> <!-- Satyr -->
 		<npc id="20594" count="1" respawnTime="80sec" respawnRandom="15sec" /> <!-- Forest Runner -->
 	</spawn>
-	<spawn>
+	<spawn name="aden08_2319_20">
 		<territories>
 			<territory name="aden08_2319_20" minZ="-4648" maxZ="-4148">
 				<node x="119776" y="48240" />
@@ -271,7 +271,7 @@
 		<npc id="20592" count="1" respawnTime="80sec" respawnRandom="15sec" /> <!-- Satyr -->
 		<npc id="20593" count="1" respawnTime="80sec" respawnRandom="15sec" /> <!-- Unicorn -->
 	</spawn>
-	<spawn>
+	<spawn name="aden08_2319_21">
 		<territories>
 			<territory name="aden08_2319_21" minZ="-4692" maxZ="-4242">
 				<node x="123096" y="47668" />
@@ -285,7 +285,7 @@
 		<npc id="20592" count="2" respawnTime="80sec" respawnRandom="15sec" /> <!-- Satyr -->
 		<npc id="20593" count="1" respawnTime="80sec" respawnRandom="15sec" /> <!-- Unicorn -->
 	</spawn>
-	<spawn>
+	<spawn name="aden08_2319_22">
 		<territories>
 			<territory name="aden08_2319_22" minZ="-4720" maxZ="-4520">
 				<node x="125616" y="47700" />
@@ -299,7 +299,7 @@
 		<npc id="20590" count="1" respawnTime="80sec" respawnRandom="15sec" /> <!-- Liele -->
 		<npc id="20592" count="1" respawnTime="80sec" respawnRandom="15sec" /> <!-- Satyr -->
 	</spawn>
-	<spawn>
+	<spawn name="aden08_2319_23">
 		<territories>
 			<territory name="aden08_2319_23" minZ="-4692" maxZ="-4492">
 				<node x="126976" y="50508" />
@@ -315,7 +315,7 @@
 		<npc id="20591" count="1" respawnTime="80sec" respawnRandom="15sec" /> <!-- Valley Treant -->
 		<npc id="20592" count="2" respawnTime="80sec" respawnRandom="15sec" /> <!-- Satyr -->
 	</spawn>
-	<spawn>
+	<spawn name="aden08_2319_24">
 		<territories>
 			<territory name="aden08_2319_24" minZ="-4700" maxZ="-4500">
 				<node x="124068" y="51552" />
@@ -331,7 +331,7 @@
 		<npc id="20591" count="3" respawnTime="80sec" respawnRandom="15sec" /> <!-- Valley Treant -->
 		<npc id="20592" count="2" respawnTime="80sec" respawnRandom="15sec" /> <!-- Satyr -->
 	</spawn>
-	<spawn>
+	<spawn name="aden08_2319_25">
 		<territories>
 			<territory name="aden08_2319_25" minZ="-4696" maxZ="-4496">
 				<node x="119504" y="52572" />
@@ -344,7 +344,7 @@
 		<npc id="20589" count="1" respawnTime="80sec" respawnRandom="15sec" /> <!-- Fline -->
 		<npc id="20590" count="1" respawnTime="80sec" respawnRandom="15sec" /> <!-- Liele -->
 	</spawn>
-	<spawn>
+	<spawn name="aden08_2319_26">
 		<territories>
 			<territory name="aden08_2319_26" minZ="-4704" maxZ="-4504">
 				<node x="117300" y="54968" />
@@ -358,7 +358,7 @@
 		<npc id="20590" count="1" respawnTime="80sec" respawnRandom="15sec" /> <!-- Liele -->
 		<npc id="20592" count="1" respawnTime="80sec" respawnRandom="15sec" /> <!-- Satyr -->
 	</spawn>
-	<spawn>
+	<spawn name="aden08_2319_27">
 		<territories>
 			<territory name="aden08_2319_27" minZ="-4620" maxZ="-4420">
 				<node x="117856" y="58232" />
@@ -370,7 +370,7 @@
 		<npc id="20589" count="1" respawnTime="80sec" respawnRandom="15sec" /> <!-- Fline -->
 		<npc id="20590" count="1" respawnTime="80sec" respawnRandom="15sec" /> <!-- Liele -->
 	</spawn>
-	<spawn>
+	<spawn name="aden08_2319_28">
 		<territories>
 			<territory name="aden08_2319_28" minZ="-4656" maxZ="-4456">
 				<node x="120064" y="54944" />
@@ -384,7 +384,7 @@
 		<npc id="20589" count="1" respawnTime="80sec" respawnRandom="15sec" /> <!-- Fline -->
 		<npc id="20590" count="1" respawnTime="80sec" respawnRandom="15sec" /> <!-- Liele -->
 	</spawn>
-	<spawn>
+	<spawn name="aden08_2319_29">
 		<territories>
 			<territory name="aden08_2319_29" minZ="-4624" maxZ="-4274">
 				<node x="123040" y="58176" />
@@ -396,7 +396,7 @@
 		<npc id="20589" count="1" respawnTime="80sec" respawnRandom="15sec" /> <!-- Fline -->
 		<npc id="20590" count="1" respawnTime="80sec" respawnRandom="15sec" /> <!-- Liele -->
 	</spawn>
-	<spawn>
+	<spawn name="aden08_2319_30">
 		<territories>
 			<territory name="aden08_2319_30" minZ="-4704" maxZ="-4404">
 				<node x="126560" y="43268" />
@@ -409,7 +409,7 @@
 		<npc id="20590" count="1" respawnTime="80sec" respawnRandom="15sec" /> <!-- Liele -->
 		<npc id="20592" count="1" respawnTime="80sec" respawnRandom="15sec" /> <!-- Satyr -->
 	</spawn>
-	<spawn>
+	<spawn name="aden08_2319_31">
 		<territories>
 			<territory name="aden08_2319_31" minZ="-4680" maxZ="-4280">
 				<node x="122676" y="38892" />
@@ -425,7 +425,7 @@
 		<npc id="20592" count="4" respawnTime="80sec" respawnRandom="15sec" /> <!-- Satyr -->
 		<npc id="20593" count="5" respawnTime="80sec" respawnRandom="15sec" /> <!-- Unicorn -->
 	</spawn>
-	<spawn>
+	<spawn name="aden08_2319_32">
 		<territories>
 			<territory name="aden08_2319_32" minZ="-4644" maxZ="-4294">
 				<node x="123892" y="41724" />
@@ -437,7 +437,7 @@
 		<npc id="20591" count="1" respawnTime="80sec" respawnRandom="15sec" /> <!-- Valley Treant -->
 		<npc id="20592" count="1" respawnTime="80sec" respawnRandom="15sec" /> <!-- Satyr -->
 	</spawn>
-	<spawn>
+	<spawn name="aden08_2319_33">
 		<territories>
 			<territory name="aden08_2319_33" minZ="-4624" maxZ="-4424">
 				<node x="120580" y="42336" />
@@ -449,7 +449,7 @@
 		<npc id="20591" count="2" respawnTime="80sec" respawnRandom="15sec" /> <!-- Valley Treant -->
 		<npc id="20592" count="1" respawnTime="80sec" respawnRandom="15sec" /> <!-- Satyr -->
 	</spawn>
-	<spawn>
+	<spawn name="aden08_2319_34">
 		<territories>
 			<territory name="aden08_2319_34" minZ="-4636" maxZ="-4436">
 				<node x="119380" y="40632" />
@@ -462,7 +462,7 @@
 		<npc id="20592" count="1" respawnTime="80sec" respawnRandom="15sec" /> <!-- Satyr -->
 		<npc id="20593" count="1" respawnTime="80sec" respawnRandom="15sec" /> <!-- Unicorn -->
 	</spawn>
-	<spawn>
+	<spawn name="aden08_2319_35">
 		<territories>
 			<territory name="aden08_2319_35" minZ="-4604" maxZ="-4404">
 				<node x="117332" y="40032" />
@@ -475,7 +475,7 @@
 		<npc id="20592" count="1" respawnTime="80sec" respawnRandom="15sec" /> <!-- Satyr -->
 		<npc id="20593" count="1" respawnTime="80sec" respawnRandom="15sec" /> <!-- Unicorn -->
 	</spawn>
-	<spawn>
+	<spawn name="aden08_2319_36">
 		<territories>
 			<territory name="aden08_2319_36" minZ="-4668" maxZ="-4468">
 				<node x="120048" y="37408" />
@@ -487,7 +487,7 @@
 		<npc id="20591" count="2" respawnTime="80sec" respawnRandom="15sec" /> <!-- Valley Treant -->
 		<npc id="20592" count="1" respawnTime="80sec" respawnRandom="15sec" /> <!-- Satyr -->
 	</spawn>
-	<spawn>
+	<spawn name="aden08_2319_37">
 		<territories>
 			<territory name="aden08_2319_37" minZ="-4612" maxZ="-4412">
 				<node x="115720" y="37568" />
@@ -499,7 +499,7 @@
 		<npc id="20590" count="1" respawnTime="80sec" respawnRandom="15sec" /> <!-- Liele -->
 		<npc id="20592" count="2" respawnTime="80sec" respawnRandom="15sec" /> <!-- Satyr -->
 	</spawn>
-	<spawn>
+	<spawn name="aden08_2319_38">
 		<territories>
 			<territory name="aden08_2319_38" minZ="-4660" maxZ="-4360">
 				<node x="114148" y="39944" />
@@ -511,7 +511,7 @@
 		<npc id="20590" count="2" respawnTime="80sec" respawnRandom="15sec" /> <!-- Liele -->
 		<npc id="20592" count="1" respawnTime="80sec" respawnRandom="15sec" /> <!-- Satyr -->
 	</spawn>
-	<spawn>
+	<spawn name="aden08_2319_39">
 		<territories>
 			<territory name="aden08_2319_39" minZ="-4716" maxZ="-4416">
 				<node x="110960" y="41836" />
@@ -523,7 +523,7 @@
 		<npc id="20589" count="1" respawnTime="80sec" respawnRandom="15sec" /> <!-- Fline -->
 		<npc id="20590" count="1" respawnTime="80sec" respawnRandom="15sec" /> <!-- Liele -->
 	</spawn>
-	<spawn>
+	<spawn name="aden08_2319_40">
 		<territories>
 			<territory name="aden08_2319_40" minZ="-4012" maxZ="-3212">
 				<node x="106072" y="39332" />
@@ -538,7 +538,7 @@
 		<npc id="20593" count="3" respawnTime="80sec" respawnRandom="15sec" /> <!-- Unicorn -->
 		<npc id="20594" count="2" respawnTime="80sec" respawnRandom="15sec" /> <!-- Forest Runner -->
 	</spawn>
-	<spawn>
+	<spawn name="aden08_2319_41">
 		<territories>
 			<territory name="aden08_2319_41" minZ="-3876" maxZ="-3276">
 				<node x="109848" y="38212" />
@@ -553,7 +553,7 @@
 		<npc id="20593" count="5" respawnTime="80sec" respawnRandom="15sec" /> <!-- Unicorn -->
 		<npc id="20594" count="5" respawnTime="80sec" respawnRandom="15sec" /> <!-- Forest Runner -->
 	</spawn>
-	<spawn>
+	<spawn name="aden08_2319_42">
 		<territories>
 			<territory name="aden08_2319_42" minZ="-3860" maxZ="-3410">
 				<node x="110516" y="39924" />
@@ -566,7 +566,7 @@
 		<npc id="20593" count="1" respawnTime="80sec" respawnRandom="15sec" /> <!-- Unicorn -->
 		<npc id="20594" count="1" respawnTime="80sec" respawnRandom="15sec" /> <!-- Forest Runner -->
 	</spawn>
-	<spawn>
+	<spawn name="aden08_2319_43">
 		<territories>
 			<territory name="aden08_2319_43" minZ="-3808" maxZ="-3358">
 				<node x="113280" y="35764" />
@@ -579,7 +579,7 @@
 		<npc id="20594" count="3" respawnTime="80sec" respawnRandom="15sec" /> <!-- Forest Runner -->
 		<npc id="20595" count="2" respawnTime="80sec" respawnRandom="15sec" /> <!-- Fline Elder -->
 	</spawn>
-	<spawn>
+	<spawn name="aden08_2319_44">
 		<territories>
 			<territory name="aden08_2319_44" minZ="-3820" maxZ="-3520">
 				<node x="118428" y="35980" />
@@ -590,7 +590,7 @@
 		<npc id="20594" count="1" respawnTime="80sec" respawnRandom="15sec" /> <!-- Forest Runner -->
 		<npc id="20595" count="1" respawnTime="80sec" respawnRandom="15sec" /> <!-- Fline Elder -->
 	</spawn>
-	<spawn>
+	<spawn name="aden08_2319_45">
 		<territories>
 			<territory name="aden08_2319_45" minZ="-3848" maxZ="-3548">
 				<node x="121448" y="36852" />
@@ -603,7 +603,7 @@
 		<npc id="20595" count="2" respawnTime="80sec" respawnRandom="15sec" /> <!-- Fline Elder -->
 		<npc id="20596" count="1" respawnTime="80sec" respawnRandom="15sec" /> <!-- Liele Elder -->
 	</spawn>
-	<spawn>
+	<spawn name="aden08_2319_46">
 		<territories>
 			<territory name="aden08_2319_46" minZ="-3888" maxZ="-3438">
 				<node x="104780" y="44372" />
@@ -620,7 +620,7 @@
 		<npc id="20598" count="6" respawnTime="80sec" respawnRandom="15sec" /> <!-- Satyr Elder -->
 		<npc id="20599" count="7" respawnTime="80sec" respawnRandom="15sec" /> <!-- Unicorn Elder -->
 	</spawn>
-	<spawn>
+	<spawn name="aden08_2319_48">
 		<territories>
 			<territory name="aden08_2319_48" minZ="-4264" maxZ="-3464">
 				<node x="111636" y="43004" />
@@ -634,7 +634,7 @@
 		<npc id="20595" count="3" respawnTime="80sec" respawnRandom="15sec" /> <!-- Fline Elder -->
 		<npc id="20596" count="2" respawnTime="80sec" respawnRandom="15sec" /> <!-- Liele Elder -->
 	</spawn>
-	<spawn>
+	<spawn name="aden08_2319_49">
 		<territories>
 			<territory name="aden08_2319_49" minZ="-4024" maxZ="-3424">
 				<node x="118216" y="37356" />
@@ -647,7 +647,7 @@
 		<npc id="20595" count="3" respawnTime="80sec" respawnRandom="15sec" /> <!-- Fline Elder -->
 		<npc id="20596" count="4" respawnTime="80sec" respawnRandom="15sec" /> <!-- Liele Elder -->
 	</spawn>
-	<spawn>
+	<spawn name="aden08_2319_50">
 		<territories>
 			<territory name="aden08_2319_50" minZ="-4132" maxZ="-3732">
 				<node x="121872" y="42036" />
@@ -660,7 +660,7 @@
 		<npc id="20595" count="1" respawnTime="80sec" respawnRandom="15sec" /> <!-- Fline Elder -->
 		<npc id="20596" count="2" respawnTime="80sec" respawnRandom="15sec" /> <!-- Liele Elder -->
 	</spawn>
-	<spawn>
+	<spawn name="aden08_2319_51">
 		<territories>
 			<territory name="aden08_2319_51" minZ="-4352" maxZ="-3352">
 				<node x="117148" y="43828" />
@@ -676,7 +676,7 @@
 		<npc id="20598" count="3" respawnTime="80sec" respawnRandom="15sec" /> <!-- Satyr Elder -->
 		<npc id="20599" count="3" respawnTime="80sec" respawnRandom="15sec" /> <!-- Unicorn Elder -->
 	</spawn>
-	<spawn>
+	<spawn name="aden08_2319_52">
 		<territories>
 			<territory name="aden08_2319_52" minZ="-3792" maxZ="-3192">
 				<node x="115588" y="45116" />
@@ -690,7 +690,7 @@
 		<npc id="20598" count="3" respawnTime="80sec" respawnRandom="15sec" /> <!-- Satyr Elder -->
 		<npc id="20599" count="3" respawnTime="80sec" respawnRandom="15sec" /> <!-- Unicorn Elder -->
 	</spawn>
-	<spawn>
+	<spawn name="aden08_2319_53">
 		<territories>
 			<territory name="aden08_2319_53" minZ="-4184" maxZ="-3384">
 				<node x="120984" y="44512" />
@@ -704,7 +704,7 @@
 		<npc id="20598" count="1" respawnTime="80sec" respawnRandom="15sec" /> <!-- Satyr Elder -->
 		<npc id="20599" count="2" respawnTime="80sec" respawnRandom="15sec" /> <!-- Unicorn Elder -->
 	</spawn>
-	<spawn>
+	<spawn name="aden08_2319_54">
 		<territories>
 			<territory name="aden08_2319_54" minZ="-3948" maxZ="-3348">
 				<node x="121744" y="45972" />
@@ -719,7 +719,7 @@
 		<npc id="20598" count="5" respawnTime="80sec" respawnRandom="15sec" /> <!-- Satyr Elder -->
 		<npc id="20599" count="4" respawnTime="80sec" respawnRandom="15sec" /> <!-- Unicorn Elder -->
 	</spawn>
-	<spawn>
+	<spawn name="aden08_2319_55">
 		<territories>
 			<territory name="aden08_2319_55" minZ="-3992" maxZ="-3592">
 				<node x="119660" y="47028" />
@@ -732,7 +732,7 @@
 		<npc id="20596" count="1" respawnTime="80sec" respawnRandom="15sec" /> <!-- Liele Elder -->
 		<npc id="20597" count="2" respawnTime="80sec" respawnRandom="15sec" /> <!-- Valley treant Elder -->
 	</spawn>
-	<spawn>
+	<spawn name="aden08_2319_56">
 		<territories>
 			<territory name="aden08_2319_56" minZ="-3996" maxZ="-3396">
 				<node x="102232" y="46368" />
@@ -747,7 +747,7 @@
 		<npc id="20595" count="4" respawnTime="80sec" respawnRandom="15sec" /> <!-- Fline Elder -->
 		<npc id="20596" count="5" respawnTime="80sec" respawnRandom="15sec" /> <!-- Liele Elder -->
 	</spawn>
-	<spawn>
+	<spawn name="aden08_2319_57">
 		<territories>
 			<territory name="aden08_2319_57" minZ="-3828" maxZ="-3428">
 				<node x="104172" y="55760" />
@@ -760,7 +760,7 @@
 		<npc id="20596" count="1" respawnTime="80sec" respawnRandom="15sec" /> <!-- Liele Elder -->
 		<npc id="20597" count="2" respawnTime="80sec" respawnRandom="15sec" /> <!-- Valley treant Elder -->
 	</spawn>
-	<spawn>
+	<spawn name="aden08_2319_58">
 		<territories>
 			<territory name="aden08_2319_58" minZ="-3820" maxZ="-3220">
 				<node x="106368" y="58684" />
@@ -773,7 +773,7 @@
 		<npc id="20596" count="2" respawnTime="80sec" respawnRandom="15sec" /> <!-- Liele Elder -->
 		<npc id="20597" count="3" respawnTime="80sec" respawnRandom="15sec" /> <!-- Valley treant Elder -->
 	</spawn>
-	<spawn>
+	<spawn name="aden08_2319_59">
 		<territories>
 			<territory name="aden08_2319_59" minZ="-4008" maxZ="-3408">
 				<node x="107800" y="54052" />
@@ -787,7 +787,7 @@
 		<npc id="20596" count="3" respawnTime="80sec" respawnRandom="15sec" /> <!-- Liele Elder -->
 		<npc id="20597" count="3" respawnTime="80sec" respawnRandom="15sec" /> <!-- Valley treant Elder -->
 	</spawn>
-	<spawn>
+	<spawn name="aden08_2319_60">
 		<territories>
 			<territory name="aden08_2319_60" minZ="-3784" maxZ="-3384">
 				<node x="110316" y="53048" />
@@ -802,7 +802,7 @@
 		<npc id="20596" count="4" respawnTime="80sec" respawnRandom="15sec" /> <!-- Liele Elder -->
 		<npc id="20597" count="4" respawnTime="80sec" respawnRandom="15sec" /> <!-- Valley treant Elder -->
 	</spawn>
-	<spawn>
+	<spawn name="aden08_2319_61">
 		<territories>
 			<territory name="aden08_2319_61" minZ="-3912" maxZ="-3512">
 				<node x="114080" y="51816" />
@@ -816,7 +816,7 @@
 		<npc id="20596" count="1" respawnTime="80sec" respawnRandom="15sec" /> <!-- Liele Elder -->
 		<npc id="20597" count="2" respawnTime="80sec" respawnRandom="15sec" /> <!-- Valley treant Elder -->
 	</spawn>
-	<spawn>
+	<spawn name="aden08_2319_62">
 		<territories>
 			<territory name="aden08_2319_62" minZ="-3936" maxZ="-3536">
 				<node x="112460" y="58752" />
@@ -829,7 +829,7 @@
 		<npc id="20596" count="1" respawnTime="80sec" respawnRandom="15sec" /> <!-- Liele Elder -->
 		<npc id="20597" count="2" respawnTime="80sec" respawnRandom="15sec" /> <!-- Valley treant Elder -->
 	</spawn>
-	<spawn>
+	<spawn name="aden08_2319_63">
 		<territories>
 			<territory name="aden08_2319_63" minZ="-3796" maxZ="-3396">
 				<node x="115456" y="54924" />
@@ -843,7 +843,7 @@
 		<npc id="20596" count="4" respawnTime="80sec" respawnRandom="15sec" /> <!-- Liele Elder -->
 		<npc id="20597" count="4" respawnTime="80sec" respawnRandom="15sec" /> <!-- Valley treant Elder -->
 	</spawn>
-	<spawn>
+	<spawn name="aden08_2319_64">
 		<territories>
 			<territory name="aden08_2319_64" minZ="-3980" maxZ="-3380">
 				<node x="120032" y="49520" />
@@ -857,7 +857,7 @@
 		<npc id="20596" count="3" respawnTime="80sec" respawnRandom="15sec" /> <!-- Liele Elder -->
 		<npc id="20597" count="3" respawnTime="80sec" respawnRandom="15sec" /> <!-- Valley treant Elder -->
 	</spawn>
-	<spawn>
+	<spawn name="aden08_2319_65">
 		<territories>
 			<territory name="aden08_2319_65" minZ="-3816" maxZ="-3416">
 				<node x="121768" y="50504" />
@@ -870,7 +870,7 @@
 		<npc id="20596" count="3" respawnTime="80sec" respawnRandom="15sec" /> <!-- Liele Elder -->
 		<npc id="20597" count="3" respawnTime="80sec" respawnRandom="15sec" /> <!-- Valley treant Elder -->
 	</spawn>
-	<spawn>
+	<spawn name="aden08_2319_66">
 		<territories>
 			<territory name="aden08_2319_66" minZ="-3900" maxZ="-3500">
 				<node x="118940" y="52720" />
@@ -883,7 +883,7 @@
 		<npc id="20593" count="2" respawnTime="80sec" respawnRandom="15sec" /> <!-- Unicorn -->
 		<npc id="20594" count="1" respawnTime="80sec" respawnRandom="15sec" /> <!-- Forest Runner -->
 	</spawn>
-	<spawn>
+	<spawn name="aden08_2319_67">
 		<territories>
 			<territory name="aden08_2319_67" minZ="-3940" maxZ="-3340">
 				<node x="121512" y="54900" />
@@ -896,7 +896,7 @@
 		<npc id="20593" count="3" respawnTime="80sec" respawnRandom="15sec" /> <!-- Unicorn -->
 		<npc id="20594" count="3" respawnTime="80sec" respawnRandom="15sec" /> <!-- Forest Runner -->
 	</spawn>
-	<spawn>
+	<spawn name="aden08_2319_68">
 		<territories>
 			<territory name="aden08_2319_68" minZ="-3812" maxZ="-3012">
 				<node x="124380" y="54688" />

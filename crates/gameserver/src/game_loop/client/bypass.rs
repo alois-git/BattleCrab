@@ -56,9 +56,14 @@ pub(crate) fn handle_request_bypass_to_server(world: &mut World, client_id: u32,
             npc_bypass(world, client_id, object_id, npc_object_id, npc_command);
         }
         send_action_failed(world, client_id);
-    } else if command == "Quest" || command.starts_with("Quest ") {
-        // Bare quest link (`bypass -h Quest <Name> [<event>]`) — the form
-        // the quest/script htmls use. Java recovers the NPC from the
+    } else if command == "Quest"
+        || command.starts_with("Quest ")
+        || command == "Script"
+        || command.starts_with("Script ")
+    {
+        // Bare quest link (`bypass -h Script <Name> [<event>]`) — the form
+        // the quest/script htmls use. CT_0's html spells the verb `Script`
+        // (`handlers/bypass/npc/ScriptLink.java`); Classic's `Quest` is kept. Java recovers the NPC from the
         // validateHtmlAction origin; we use the last folk NPC (set on every
         // NPC click) and re-check range like Java does after validation.
         let Some(&LastFolkNpc(npc_object_id)) =
@@ -143,34 +148,38 @@ pub(crate) fn handle_request_bypass_to_server(world: &mut World, client_id: u32,
     }
 }
 
-/// The `Link.java` whitelist: only these files may be served through the
+/// The `Link.java` whitelist (CT_0 Interlude's
+/// `handlers/bypass/npc/Link.java` `VALID_LINKS`): only these files may be served through the
 /// generic `Link <file>` bypass (everything else answers the empty-html
 /// window, like Java's null content).
 const VALID_LINKS: &[&str] = &[
-    "common/craft_01.htm",
-    "common/craft_02.htm",
-    "common/skill_enchant_help_01.htm",
-    "common/skill_enchant_help_02.htm",
-    "common/skill_enchant_help_03.htm",
+    "adventurer_guildsman/AboutHighLevelGuilds.htm",
+    "adventurer_guildsman/AboutNewLifeCrystals.htm",
+    "common/augmentation_01.htm",
+    "common/augmentation_02.htm",
+    "common/crafting_01.htm",
+    "common/duals_01.htm",
+    "common/duals_02.htm",
+    "common/duals_03.htm",
+    "common/g_cube_warehouse001.htm",
     "common/weapon_sa_01.htm",
+    "common/welcomeback002.htm",
+    "common/welcomeback003.htm",
     "default/BlessingOfProtection.htm",
     "default/SupportMagic.htm",
-    "fisherman/exchange_old_items.htm",
-    "fisherman/fish_appearance_exchange.htm",
-    "fisherman/fishing_manual001.htm",
-    "fisherman/fishing_manual002.htm",
-    "fisherman/fishing_manual003.htm",
-    "fisherman/fishing_manual004.htm",
-    "fisherman/fishing_manual008.htm",
-    "fisherman/fishing_manual009.htm",
-    "fisherman/fishing_manual010.htm",
+    "fisherman/fishing_championship.htm",
     "fortress/foreman.htm",
-    "petmanager/evolve.htm",
-    "petmanager/exchange.htm",
-    "petmanager/evolve_no.htm",
-    "petmanager/exchange_no.htm",
-    "petmanager/instructions.htm",
-    "petmanager/restore_no.htm",
+    "olympiad/hero_main2.htm",
+    "seven_signs/blkmrkt_1.htm",
+    "seven_signs/blkmrkt_2.htm",
+    "seven_signs/mammblack_1a.htm",
+    "seven_signs/mammblack_1b.htm",
+    "seven_signs/mammblack_1c.htm",
+    "seven_signs/mammblack_2a.htm",
+    "seven_signs/mammblack_2b.htm",
+    "seven_signs/mammmerch_1.htm",
+    "seven_signs/mammmerch_1a.htm",
+    "seven_signs/mammmerch_1b.htm",
     "warehouse/clanwh.htm",
     "warehouse/privatewh.htm",
 ];
@@ -336,7 +345,7 @@ fn npc_bypass(
         recased.as_str()
     };
     match verb {
-        "Quest" => crate::game_loop::quests::quest_link(
+        "Quest" | "Script" => crate::game_loop::quests::quest_link(
             world,
             client_id,
             object_id,
@@ -690,6 +699,7 @@ fn npc_bypass(
 fn canonical_handler_verb(verb: &str) -> Option<&'static str> {
     const HANDLER_VERBS: &[&str] = &[
         "Quest",
+        "Script",
         "Link",
         "Chat",
         "Loto",

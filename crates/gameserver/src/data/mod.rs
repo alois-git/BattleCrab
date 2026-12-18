@@ -5,6 +5,8 @@
 pub mod action_data;
 pub mod admin_data;
 pub mod armor_set_data;
+pub mod augmentation_data;
+pub mod boat_data;
 pub mod buy_list_data;
 pub mod castle_siege_guards;
 pub mod castle_zone_data;
@@ -20,6 +22,7 @@ pub mod door_data;
 pub mod enchant_data;
 pub mod enchant_hp_bonus;
 pub mod enchant_skill_groups;
+pub mod enchant_skill_tree_data;
 pub mod experience;
 pub mod fishing_data;
 pub mod four_sepulchers_data;
@@ -29,6 +32,7 @@ pub mod htm_cache;
 pub mod initial_equipment;
 pub mod initial_shortcut;
 pub mod instance_data;
+pub mod interlude_fishing_data;
 pub mod item_cond;
 pub mod item_data;
 pub mod karma_data;
@@ -233,6 +237,9 @@ pub struct GameData {
     pub npc_data: NpcData,
     pub cubic_data: CubicData,
     pub fishing_data: FishingData,
+    /// CT_0's Interlude fishing tables (`stats/fishing/`), see
+    /// [`interlude_fishing_data`]. No consumer yet.
+    pub interlude_fishing: interlude_fishing_data::InterludeFishingData,
     pub soul_crystal_data: SoulCrystalData,
     pub four_sepulchers: FourSepulchersData,
     /// Pet templates (collar → npc, food, hunger) — see [`pet_data::PetData`].
@@ -292,6 +299,14 @@ pub struct GameData {
     pub enchant: EnchantData,
     /// Skill-enchant cost table — see [`EnchantSkillGroups`].
     pub enchant_skill_groups: EnchantSkillGroups,
+    /// CT_0's Interlude skill-enchant tables (`EnchantSkillGroups.xml` +
+    /// `EnchantSkillTreeData.xml`), see [`enchant_skill_tree_data`].
+    pub enchant_skill_tree: enchant_skill_tree_data::EnchantSkillTreeData,
+    /// CT_0's augmentation tables (`stats/augmentation/`), see
+    /// [`augmentation_data`].
+    pub augmentation: augmentation_data::AugmentationData,
+    /// CT_0's ferry routes (`BoatData.xml`), see [`boat_data`].
+    pub boats: boat_data::BoatData,
     /// Augmentation roll engine (life stone → option pair + fees), see
     /// [`VariationData`].
     pub variations: VariationData,
@@ -330,8 +345,6 @@ pub struct DataOptions {
     /// ceiling `ExperienceData` clamps its own `maxLevel + 1` to, and stops
     /// loading rows above.
     pub maximum_player_level: i32,
-    /// `InitialEquipmentEvent` — which starting-gear table to read.
-    pub initial_equipment_event: bool,
     /// `CorrectPrices` — the shop price floor, applied while the buy lists and
     /// multisells parse (Java does it in both loaders).
     pub correct_prices: bool,
@@ -351,7 +364,6 @@ impl Default for DataOptions {
             max_equipable_item_grade: item_data::kinds::CrystalType::S,
             maximum_player_level: experience::DIST_PLAYER_MAXIMUM_LEVEL,
             correct_prices: true,
-            initial_equipment_event: true,
             // The dist's values, so the cached test snapshot is the shipped
             // datapack — including the custom NPCs the TvT manager needs.
             custom_npc_data: true,
@@ -377,7 +389,6 @@ impl GameData {
             max_equipable_item_grade,
             maximum_player_level,
             correct_prices,
-            initial_equipment_event,
             custom_npc_data,
             custom_skills_load,
             custom_items_load,
@@ -407,7 +418,7 @@ impl GameData {
         let soul_crystal_data = SoulCrystalData::load_from(file_path);
         let four_sepulchers = FourSepulchersData::load_from(file_path);
         let npc_ai_skills = NpcAiSkillIndex::build(&npc_data, &skill_data);
-        let data = Self {
+        let mut data = Self {
             root: file_path.to_string(),
             experience: ExperienceData::load_from_with(file_path, maximum_player_level),
             player_templates: PlayerTemplateData::load_from(file_path),
@@ -417,15 +428,13 @@ impl GameData {
             stat_bonus: StatBonus::load_from(file_path),
             action_data: ActionData::load_from(file_path),
             item_data,
-            initial_equipment: InitialEquipmentData::load_from_with(
-                file_path,
-                initial_equipment_event,
-            ),
+            initial_equipment: InitialEquipmentData::load_from(file_path),
             initial_shortcuts: InitialShortcutData::load_from(file_path),
             skill_data,
             npc_data,
             cubic_data,
             fishing_data,
+            interlude_fishing: interlude_fishing_data::InterludeFishingData::load_from(file_path),
             soul_crystal_data,
             four_sepulchers,
             pet_data: pet_data::PetData::load_from(file_path),
@@ -462,6 +471,9 @@ impl GameData {
             armor_sets: armor_set_data::ArmorSetData::load_from(file_path),
             enchant: EnchantData::load_from(file_path),
             enchant_skill_groups: EnchantSkillGroups::load_from(file_path),
+            enchant_skill_tree: enchant_skill_tree_data::EnchantSkillTreeData::load_from(file_path),
+            augmentation: augmentation_data::AugmentationData::load_from(file_path),
+            boats: boat_data::BoatData::load_from(file_path),
             variations: VariationData::load_from(file_path),
             options: OptionData::load_from(file_path),
             admin: AdminData::load_from(file_path),
@@ -480,6 +492,14 @@ impl GameData {
         skill_data::parse::log_gaps(
             data.skill_data.gaps(),
             &data.skill_trees.all_learnable_skill_ids(),
+        );
+        // CT_0's hall agents find their hall by where they stand, so the
+        // agent lists need the NPC templates and spawns.
+        clan_hall_data::attach_agents(
+            &mut data.clan_halls,
+            file_path,
+            &data.npc_data,
+            &data.spawn_data,
         );
         data
     }
@@ -507,6 +527,7 @@ impl GameData {
             npc_data: NpcData::empty(),
             cubic_data: CubicData::empty(),
             fishing_data: FishingData::empty(),
+            interlude_fishing: interlude_fishing_data::InterludeFishingData::empty(),
             soul_crystal_data: SoulCrystalData::empty(),
             four_sepulchers: FourSepulchersData::empty(),
             pet_data: Default::default(),
@@ -541,6 +562,9 @@ impl GameData {
             armor_sets: armor_set_data::ArmorSetData::empty(),
             enchant: EnchantData::empty(),
             enchant_skill_groups: EnchantSkillGroups::empty(),
+            enchant_skill_tree: enchant_skill_tree_data::EnchantSkillTreeData::empty(),
+            augmentation: augmentation_data::AugmentationData::empty(),
+            boats: boat_data::BoatData::empty(),
             variations: VariationData::empty(),
             options: OptionData::empty(),
             admin: AdminData::empty(),

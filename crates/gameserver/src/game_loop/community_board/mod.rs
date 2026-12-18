@@ -127,9 +127,15 @@ pub(crate) fn handle_parse_command(world: &mut World, client_id: u32, command: &
         | "_bbsclan_clannotice_edit"
         | "_bbsclan_clannotice_enable"
         | "_bbsclan_clannotice_disable" => show_clan_board(world, client_id, object_id, command),
-        "_maillist" => show_shell(world, client_id, object_id, "mail.html", command),
+        "_maillist" => show_shell(world, client_id, object_id, "mail/mail.html", command),
         "_bbsmemo" => show_shell(world, client_id, object_id, "memo.html", command),
-        "_friendlist" => show_shell(world, client_id, object_id, "friends_list.html", command),
+        "_friendlist" => show_shell(
+            world,
+            client_id,
+            object_id,
+            "friends/friends_list.html",
+            command,
+        ),
         other => {
             warn!("CommunityBoard: unhandled/unported command [{other}] (full: [{command}]).");
         }

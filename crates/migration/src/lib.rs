@@ -17,12 +17,15 @@
 
 pub use sea_orm_migration::prelude::*;
 
+mod ct0_seed_data;
 mod dialect;
 mod m20260801_000001_baseline_login;
 mod m20260801_000002_baseline_game;
 mod m20260801_000003_master_accounts;
 mod m20260908_000001_grandboss_real_hp;
 mod m20261007_000001_ip_bans;
+mod m20261218_000001_ct0_interlude_schema;
+mod m20261218_000002_ct0_interlude_seed;
 
 pub struct Migrator;
 
@@ -35,6 +38,8 @@ impl MigratorTrait for Migrator {
             Box::new(m20260801_000003_master_accounts::Migration),
             Box::new(m20260908_000001_grandboss_real_hp::Migration),
             Box::new(m20261007_000001_ip_bans::Migration),
+            Box::new(m20261218_000001_ct0_interlude_schema::Migration),
+            Box::new(m20261218_000002_ct0_interlude_seed::Migration),
         ]
     }
 }

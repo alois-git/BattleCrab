@@ -194,10 +194,12 @@ impl LoginClient {
 }
 
 /// The enter-world `UserInfo` combat stats of a fresh Human Mystic in its
-/// starting robe: pAtk, pDef, casting speed.
+/// starting robe: pAtk, pDef, casting speed. CT_0's Spellcraft (163) only
+/// slows casting in NONE/LIGHT/HEAVY armour, so the robe keeps the base 333
+/// (Classic multiplied a robe-wearer's speed by 1.5 → 499).
 const E2E_P_ATK: i32 = 2;
 const E2E_P_DEF: i32 = 52;
-const E2E_M_ATK_SPD: i32 = 499;
+const E2E_M_ATK_SPD: i32 = 333;
 
 /// Run the login flow; returns the 4 session-key ints (loginOk1/2, playOk1/2).
 async fn do_login(addr: std::net::SocketAddr, user: &str, password: &str) -> (i32, i32, i32, i32) {
@@ -726,13 +728,17 @@ async fn full_login_to_character_create() {
         "UserInfo sent twice"
     );
 
-    // A fresh Human Mystic gets the initialShortcuts.xml panel.
+    // G9.6: a fresh Human Mystic gets CT_0's initialShortcuts.xml panel —
+    // the 4 global slots (Attack, Pick Up, Sit/Stand, and the Tutorial Guide
+    // 5588 the character starts holding per initialEquipment.xml) plus the
+    // class page's Wind Strike (slot 1) and Self Heal (slot 9): 6. The stock
+    // MACRO example slot is dropped (its preset ships enabled="false").
     let shortcut_init = burst
         .iter()
         .find(|p| p[0] == sop::SHORT_CUT_INIT)
         .expect("ShortCutInit packet");
     let shortcut_count = i32::from_le_bytes(shortcut_init[1..5].try_into().unwrap());
-    assert!(shortcut_count > 0, "Human Mystic starting panel");
+    assert_eq!(shortcut_count, 6, "Human Mystic starting panel");
 
     // The starting gear shows up in ItemList: opcode, showWindow, count.
     let item_list = burst
@@ -822,9 +828,9 @@ async fn full_login_to_character_create() {
     );
     tokio::time::sleep(Duration::from_millis(300)).await; // let the store land
 
-    // The Mystic's 7 initial skills were written to character_skills: the class
-    // tree's 5 level-1 autoGet skills plus the common tree's Lucky + Common Craft
-    // (Java getCompleteClassSkillTree unions in Commons.xml at creation).
+    // The Mystic's 7 initial skills were written to character_skills: CT_0
+    // `StartingClass/HumanMystic.xml`'s seven `getLevel="1"` autoGet entries
+    // (Lucky and Common Craft included — CT_0 has no separate common tree).
     use models::entity::{character_skills, characters};
     use sea_orm::{ColumnTrait, EntityTrait, PaginatorTrait, QueryFilter};
     let check = commons::db::connect(&db_url, 1).await.unwrap();

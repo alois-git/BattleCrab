@@ -1,6 +1,27 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <list enabled="true" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../xsd/zones.xsd">
-	<!-- Tax Zones -->
+	<!-- Manor domains (Interlude npcpos domain_begin), domainId is the castle id. -->
+	<zone name="location_1810_001" type="TaxZone" shape="NPoly" minZ="-7952" maxZ="-5212">
+		<stat name="domainId" val="2" />
+		<node X="-55222" Y="-252689" />
+		<node X="-40234" Y="-252689" />
+		<node X="-40234" Y="-237616" />
+		<node X="-55222" Y="-237616" />
+	</zone>
+	<zone name="location_1910_001" type="TaxZone" shape="NPoly" minZ="-8205" maxZ="-4955">
+		<stat name="domainId" val="4" />
+		<node X="-22580" Y="-253208" />
+		<node X="-7544" Y="-253208" />
+		<node X="-7544" Y="-238164" />
+		<node X="-22580" Y="-238164" />
+	</zone>
+	<zone name="location_2010_001" type="TaxZone" shape="NPoly" minZ="-9620" maxZ="-6375">
+		<stat name="domainId" val="5" />
+		<node X="10575" Y="-250923" />
+		<node X="25663" Y="-250923" />
+		<node X="25663" Y="-241531" />
+		<node X="10575" Y="-241531" />
+	</zone>
 	<zone name="gludio_1621_001" type="TaxZone" shape="NPoly" minZ="-5036" maxZ="964">
 		<stat name="domainId" val="1" />
 		<node X="-121528" Y="98344" />
@@ -168,13 +189,6 @@
 		<node X="65324" Y="262096" />
 		<node X="31612" Y="262128" />
 	</zone>
-	<zone name="dion_1810_001" type="TaxZone" shape="NPoly" minZ="-10208" maxZ="-3208">
-		<stat name="domainId" val="2" />
-		<node X="-57777" Y="-253194" />
-		<node X="-40997" Y="-252692" />
-		<node X="-41305" Y="-237750" />
-		<node X="-58125" Y="-237445" />
-	</zone>
 	<zone name="dion_2021_001" type="TaxZone" shape="NPoly" minZ="-4268" maxZ="1732">
 		<stat name="domainId" val="2" />
 		<node X="3236" Y="98380" />
@@ -312,19 +326,12 @@
 		<node X="-32918" Y="86639" />
 		<node X="-65420" Y="93116" />
 	</zone>
-	<zone name="oren_1820_002" type="TaxZone" shape="NPoly" minZ="1388" maxZ="3612">
+	<zone name="oren_1820_002" type="TaxZone" shape="NPoly" minZ="-3612" maxZ="1388">
 		<stat name="domainId" val="4" />
 		<node X="-50272" Y="84060" />
 		<node X="-39573" Y="83914" />
 		<node X="-40871" Y="90354" />
 		<node X="-46801" Y="90150" />
-	</zone>
-	<zone name="oren_1910_001" type="TaxZone" shape="NPoly" minZ="-12116" maxZ="-3116">
-		<stat name="domainId" val="4" />
-		<node X="-25242" Y="-252548" />
-		<node X="-8974" Y="-253262" />
-		<node X="-8741" Y="-239057" />
-		<node X="-24943" Y="-239075" />
 	</zone>
 	<zone name="oren_1918_001" type="TaxZone" shape="NPoly" minZ="-4861" maxZ="139">
 		<stat name="domainId" val="4" />
@@ -453,13 +460,6 @@
 		<node X="98404" Y="30671" />
 		<node X="98446" Y="19158" />
 	</zone>
-	<zone name="aden_2010_001" type="TaxZone" shape="NPoly" minZ="-13296" maxZ="-3296">
-		<stat name="domainId" val="5" />
-		<node X="8251" Y="-249650" />
-		<node X="24608" Y="-249430" />
-		<node X="24109" Y="-242790" />
-		<node X="8316" Y="-242767" />
-	</zone>
 	<zone name="aden_2317_001" type="TaxZone" shape="NPoly" minZ="-4188" maxZ="3812">
 		<stat name="domainId" val="5" />
 		<node X="130704" Y="-21362" />
@@ -577,15 +577,6 @@
 		<node X="180399" Y="98025" />
 		<node X="164067" Y="97953" />
 	</zone>
-	<zone name="aden_1619_001" type="TaxZone" shape="NPoly" minZ="-30000" maxZ="30000">
-		<stat name="domainId" val="5" />
-		<node X="-131203" Y="32850" />
-		<node X="-65502" Y="32696" />
-		<node X="-65513" Y="65526" />
-		<node X="-98290" Y="65555" />
-		<node X="-98301" Y="98318" />
-		<node X="-131108" Y="98373" />
-	</zone>
 	<zone name="innadrile_2223_001" type="TaxZone" shape="NPoly" minZ="-4687" maxZ="-687">
 		<stat name="domainId" val="6" />
 		<node X="81820" Y="164026" />
@@ -628,15 +619,6 @@
 		<node X="97926" Y="229569" />
 		<node X="97926" Y="261775" />
 		<node X="65879" Y="261776" />
-	</zone>
-	<zone name="godard_2315_001" type="TaxZone" shape="NPoly" minZ="-3600" maxZ="900">
-		<stat name="domainId" val="7" />
-		<node X="124536" Y="-76584" />
-		<node X="131060" Y="-73112" />
-		<node X="131096" Y="-65444" />
-		<node X="117620" Y="-65588" />
-		<node X="120316" Y="-69304" />
-		<node X="120156" Y="-77072" />
 	</zone>
 	<zone name="godard_2316_001" type="TaxZone" shape="NPoly" minZ="-2892" maxZ="2108">
 		<stat name="domainId" val="7" />
@@ -703,187 +685,193 @@
 		<node X="196772" Y="-32747" />
 		<node X="163732" Y="-32768" />
 	</zone>
-	<zone name="rune_1916_001" type="TaxZone" shape="NPoly" minZ="-14360" maxZ="-7360">
+	<zone name="rune_1916_001" type="TaxZone" shape="NPoly" minZ="-12065" maxZ="-10149">
 		<stat name="domainId" val="8" />
-		<node X="-33117" Y="-65301" />
-		<node X="238" Y="-65577" />
-		<node X="123" Y="-32757" />
-		<node X="-33117" Y="-32724" />
+		<node X="-26379" Y="-59589" />
+		<node X="-6456" Y="-59589" />
+		<node X="-6456" Y="-33403" />
+		<node X="-26379" Y="-33403" />
 	</zone>
-	<zone name="rune_2016_001" type="TaxZone" shape="NPoly" minZ="-6584" maxZ="1416">
+	<zone name="rune_2016_001" type="TaxZone" shape="NPoly" minZ="-1320" maxZ="4165">
 		<stat name="domainId" val="8" />
-		<node X="-99" Y="-65791" />
-		<node X="32848" Y="-65540" />
-		<node X="32887" Y="-32804" />
-		<node X="-204" Y="-32700" />
+		<node X="6401" Y="-60012" />
+		<node X="29174" Y="-60012" />
+		<node X="29174" Y="-39730" />
+		<node X="6401" Y="-39730" />
 	</zone>
-	<zone name="rune_2115_001" type="TaxZone" shape="NPoly" minZ="-6884" maxZ="1116">
+	<zone name="rune_2017_001" type="TaxZone" shape="NPoly" minZ="-4229" maxZ="-1952">
 		<stat name="domainId" val="8" />
-		<node X="32672" Y="-98312" />
-		<node X="65566" Y="-98283" />
-		<node X="65664" Y="-65455" />
-		<node X="32737" Y="-65455" />
+		<node X="-403" Y="-27546" />
+		<node X="30763" Y="-27546" />
+		<node X="30763" Y="317" />
+		<node X="-403" Y="317" />
 	</zone>
-	<zone name="rune_2116_001" type="TaxZone" shape="NPoly" minZ="-6392" maxZ="1608">
+	<zone name="rune_2115_001" type="TaxZone" shape="NPoly" minZ="-3637" maxZ="-763">
 		<stat name="domainId" val="8" />
-		<node X="32784" Y="-65592" />
-		<node X="65470" Y="-65487" />
-		<node X="65483" Y="-32751" />
-		<node X="32784" Y="-32696" />
+		<node X="41839" Y="-96279" />
+		<node X="61996" Y="-96279" />
+		<node X="61996" Y="-72767" />
+		<node X="41839" Y="-72767" />
 	</zone>
-	<zone name="rune_2117_001" type="TaxZone" shape="NPoly" minZ="-4460" maxZ="3540">
+	<zone name="rune_2116_001" type="TaxZone" shape="NPoly" minZ="-3785" maxZ="1888">
 		<stat name="domainId" val="8" />
-		<node X="65514" Y="-189" />
-		<node X="65548" Y="-32784" />
-		<node X="32682" Y="-32835" />
-		<node X="32890" Y="-128" />
+		<node X="30908" Y="-63979" />
+		<node X="64135" Y="-63979" />
+		<node X="64135" Y="-33182" />
+		<node X="30908" Y="-33182" />
 	</zone>
-	<zone name="rune_2215_001" type="TaxZone" shape="NPoly" minZ="-6044" maxZ="1956">
+	<zone name="rune_2117_001" type="TaxZone" shape="NPoly" minZ="-5000" maxZ="3000">
 		<stat name="domainId" val="8" />
-		<node X="98265" Y="-65434" />
-		<node X="98216" Y="-98202" />
-		<node X="65496" Y="-98309" />
-		<node X="65506" Y="-65445" />
+		<node X="32776" Y="-32760" />
+		<node X="65528" Y="-32760" />
+		<node X="65528" Y="-8" />
+		<node X="32776" Y="-8" />
 	</zone>
-	<zone name="rune_2216_001" type="TaxZone" shape="NPoly" minZ="-6772" maxZ="228">
+	<zone name="rune_2215_001" type="TaxZone" shape="NPoly" minZ="-4536" maxZ="-1384">
 		<stat name="domainId" val="8" />
-		<node X="65268" Y="-65603" />
-		<node X="98231" Y="-65611" />
-		<node X="98487" Y="-32852" />
-		<node X="65268" Y="-32735" />
+		<node X="63960" Y="-96099" />
+		<node X="99685" Y="-96099" />
+		<node X="99685" Y="-67632" />
+		<node X="63960" Y="-67632" />
 	</zone>
-	<zone name="rune_2315_001" type="TaxZone" shape="NPoly" minZ="-4860" maxZ="5140">
+	<zone name="rune_2216_001" type="TaxZone" shape="NPoly" minZ="-6664" maxZ="-1819">
 		<stat name="domainId" val="8" />
-		<node X="98394" Y="-72893" />
-		<node X="98277" Y="-98511" />
-		<node X="131243" Y="-98624" />
-		<node X="131021" Y="-75702" />
-		<node X="116196" Y="-69438" />
+		<node X="66634" Y="-66968" />
+		<node X="98276" Y="-66968" />
+		<node X="98276" Y="-37727" />
+		<node X="66634" Y="-37727" />
 	</zone>
-	<zone name="schuttgart_1814_001" type="TaxZone" shape="NPoly" minZ="-4720" maxZ="3280">
-		<stat name="domainId" val="9" />
-		<node X="-65564" Y="-131112" />
-		<node X="-32670" Y="-131240" />
-		<node X="-32361" Y="-98152" />
-		<node X="-65999" Y="-97945" />
+	<zone name="rune_2315_001" type="TaxZone" shape="NPoly" minZ="-4051" maxZ="386">
+		<stat name="domainId" val="8" />
+		<node X="105511" Y="-91850" />
+		<node X="129736" Y="-91850" />
+		<node X="129736" Y="-65460" />
+		<node X="105511" Y="-65460" />
 	</zone>
-	<zone name="schuttgart_1913_001" type="TaxZone" shape="NPoly" minZ="-4592" maxZ="3408">
+	<zone name="schutt_2311_001" type="TaxZone" shape="NPoly" minZ="-5000" maxZ="3000">
 		<stat name="domainId" val="9" />
-		<node X="-32893" Y="-164337" />
-		<node X="-32850" Y="-131216" />
-		<node X="101" Y="-130978" />
-		<node X="125" Y="-164233" />
+		<node X="98312" Y="-229368" />
+		<node X="131064" Y="-229368" />
+		<node X="131064" Y="-228872" />
+		<node X="98312" Y="-228872" />
 	</zone>
-	<zone name="schuttgart_1914_001" type="TaxZone" shape="NPoly" minZ="-5044" maxZ="2956">
+	<zone name="schutt_2312_001" type="TaxZone" shape="NPoly" minZ="-5000" maxZ="3000">
 		<stat name="domainId" val="9" />
-		<node X="-33218" Y="-131357" />
-		<node X="-33370" Y="-97951" />
-		<node X="122" Y="-97809" />
-		<node X="70" Y="-131388" />
+		<node X="98312" Y="-196600" />
+		<node X="131064" Y="-196600" />
+		<node X="131064" Y="-163848" />
+		<node X="98312" Y="-163848" />
 	</zone>
-	<zone name="schuttgart_1915_001" type="TaxZone" shape="NPoly" minZ="-5464" maxZ="2536">
+	<zone name="schutt_2411_001" type="TaxZone" shape="NPoly" minZ="-5000" maxZ="3000">
 		<stat name="domainId" val="9" />
-		<node X="-32987" Y="-98820" />
-		<node X="730" Y="-99021" />
-		<node X="525" Y="-65412" />
-		<node X="-33196" Y="-65308" />
+		<node X="131080" Y="-229368" />
+		<node X="163832" Y="-229368" />
+		<node X="163832" Y="-196616" />
+		<node X="131080" Y="-196616" />
 	</zone>
-	<zone name="schuttgart_2013_001" type="TaxZone" shape="NPoly" minZ="-5052" maxZ="2948">
+	<zone name="schutt_2412_001" type="TaxZone" shape="NPoly" minZ="-5000" maxZ="3000">
 		<stat name="domainId" val="9" />
-		<node X="32678" Y="-130763" />
-		<node X="32684" Y="-163872" />
-		<node X="-197" Y="-163909" />
-		<node X="-262" Y="-130698" />
+		<node X="131080" Y="-196600" />
+		<node X="163832" Y="-196600" />
+		<node X="163832" Y="-163848" />
+		<node X="131080" Y="-163848" />
 	</zone>
-	<zone name="schuttgart_2014_001" type="TaxZone" shape="NPoly" minZ="-5792" maxZ="2208">
+	<zone name="schutt_2511_001" type="TaxZone" shape="NPoly" minZ="-5000" maxZ="3000">
 		<stat name="domainId" val="9" />
-		<node X="-416" Y="-131216" />
-		<node X="-433" Y="-98319" />
-		<node X="32729" Y="-98279" />
-		<node X="32806" Y="-131124" />
+		<node X="163848" Y="-229368" />
+		<node X="196600" Y="-229368" />
+		<node X="196600" Y="-196616" />
+		<node X="163848" Y="-196616" />
 	</zone>
-	<zone name="schuttgart_2015_001" type="TaxZone" shape="NPoly" minZ="-6256" maxZ="1744">
+	<zone name="schutt_2512_001" type="TaxZone" shape="NPoly" minZ="-5000" maxZ="3000">
 		<stat name="domainId" val="9" />
-		<node X="96" Y="-98466" />
-		<node X="32948" Y="-98171" />
-		<node X="32952" Y="-65391" />
-		<node X="-24" Y="-65496" />
+		<node X="163848" Y="-196600" />
+		<node X="196600" Y="-196600" />
+		<node X="196600" Y="-163848" />
+		<node X="163848" Y="-163848" />
 	</zone>
-	<zone name="schuttgart_2114_001" type="TaxZone" shape="NPoly" minZ="-4560" maxZ="2940">
+	<zone name="schutt_1814_001" type="TaxZone" shape="NPoly" minZ="-5000" maxZ="3000">
 		<stat name="domainId" val="9" />
-		<node X="32698" Y="-131311" />
-		<node X="65641" Y="-131311" />
-		<node X="65361" Y="-98088" />
-		<node X="32558" Y="-98088" />
+		<node X="-65528" Y="-131064" />
+		<node X="-32776" Y="-131064" />
+		<node X="-32776" Y="-98312" />
+		<node X="-65528" Y="-98312" />
 	</zone>
-	<zone name="schuttgart_2213_001" type="TaxZone" shape="NPoly" minZ="-4652" maxZ="348">
+	<zone name="schutt_1913_001" type="TaxZone" shape="NPoly" minZ="-5000" maxZ="3000">
 		<stat name="domainId" val="9" />
-		<node X="65088" Y="-164063" />
-		<node X="98600" Y="-164186" />
-		<node X="98651" Y="-130884" />
-		<node X="65082" Y="-130918" />
+		<node X="-32760" Y="-163835" />
+		<node X="-8" Y="-163835" />
+		<node X="-8" Y="-131080" />
+		<node X="-32760" Y="-131080" />
 	</zone>
-	<zone name="schuttgart_2214_001" type="TaxZone" shape="NPoly" minZ="-4812" maxZ="1188">
+	<zone name="schutt_1914_001" type="TaxZone" shape="NPoly" minZ="-5000" maxZ="3000">
 		<stat name="domainId" val="9" />
-		<node X="65403" Y="-131193" />
-		<node X="98553" Y="-131190" />
-		<node X="98674" Y="-98156" />
-		<node X="65760" Y="-98156" />
+		<node X="-32760" Y="-131064" />
+		<node X="-8" Y="-131064" />
+		<node X="-8" Y="-98312" />
+		<node X="-32760" Y="-98312" />
 	</zone>
-	<zone name="schuttgart_2311_001" type="TaxZone" shape="NPoly" minZ="-5652" maxZ="2348">
+	<zone name="schutt_1915_001" type="TaxZone" shape="NPoly" minZ="-5000" maxZ="3000">
 		<stat name="domainId" val="9" />
-		<node X="96598" Y="-229453" />
-		<node X="130768" Y="-229322" />
-		<node X="131096" Y="-196656" />
-		<node X="96466" Y="-196336" />
+		<node X="-32760" Y="-98296" />
+		<node X="-8" Y="-98296" />
+		<node X="-8" Y="-65544" />
+		<node X="-32760" Y="-65544" />
 	</zone>
-	<zone name="schuttgart_2312_001" type="TaxZone" shape="NPoly" minZ="-5008" maxZ="7992">
+	<zone name="schutt_2013_001" type="TaxZone" shape="NPoly" minZ="-5000" maxZ="3000">
 		<stat name="domainId" val="9" />
-		<node X="97017" Y="-196828" />
-		<node X="131481" Y="-197001" />
-		<node X="131506" Y="-163900" />
-		<node X="96901" Y="-163540" />
+		<node X="8" Y="-163832" />
+		<node X="32760" Y="-163832" />
+		<node X="32760" Y="-131080" />
+		<node X="8" Y="-131080" />
 	</zone>
-	<zone name="schuttgart_2313_001" type="TaxZone" shape="NPoly" minZ="-4192" maxZ="1808">
+	<zone name="schutt_2014_001" type="TaxZone" shape="NPoly" minZ="-5000" maxZ="3000">
 		<stat name="domainId" val="9" />
-		<node X="97971" Y="-130638" />
-		<node X="98055" Y="-163865" />
-		<node X="131048" Y="-163925" />
-		<node X="131239" Y="-130762" />
+		<node X="8" Y="-131064" />
+		<node X="32760" Y="-131064" />
+		<node X="32760" Y="-98312" />
+		<node X="8" Y="-98312" />
 	</zone>
-	<zone name="schuttgart_2314_001" type="TaxZone" shape="NPoly" minZ="-4540" maxZ="1460">
+	<zone name="schutt_2015_001" type="TaxZone" shape="NPoly" minZ="-5000" maxZ="3000">
 		<stat name="domainId" val="9" />
-		<node X="98191" Y="-131348" />
-		<node X="131368" Y="-131440" />
-		<node X="131368" Y="-97802" />
-		<node X="98191" Y="-98078" />
+		<node X="8" Y="-98296" />
+		<node X="32760" Y="-98296" />
+		<node X="32760" Y="-65544" />
+		<node X="8" Y="-65544" />
 	</zone>
-	<zone name="schuttgart_2411_001" type="TaxZone" shape="NPoly" minZ="-5504" maxZ="2496">
+	<zone name="schutt_2114_001" type="TaxZone" shape="NPoly" minZ="-5000" maxZ="3000">
 		<stat name="domainId" val="9" />
-		<node X="130923" Y="-229607" />
-		<node X="163792" Y="-229607" />
-		<node X="163686" Y="-196844" />
-		<node X="131052" Y="-196712" />
+		<node X="32776" Y="-131064" />
+		<node X="65528" Y="-131064" />
+		<node X="65528" Y="-98312" />
+		<node X="32776" Y="-98312" />
 	</zone>
-	<zone name="schuttgart_2412_001" type="TaxZone" shape="NPoly" minZ="-4972" maxZ="3028">
+	<zone name="schutt_2213_001" type="TaxZone" shape="NPoly" minZ="-5000" maxZ="3000">
 		<stat name="domainId" val="9" />
-		<node X="131104" Y="-196675" />
-		<node X="163713" Y="-196681" />
-		<node X="163713" Y="-163915" />
-		<node X="130947" Y="-163915" />
+		<node X="65544" Y="-163832" />
+		<node X="98296" Y="-163832" />
+		<node X="98296" Y="-131080" />
+		<node X="65544" Y="-131080" />
 	</zone>
-	<zone name="schuttgart_2511_001" type="TaxZone" shape="NPoly" minZ="-4860" maxZ="3140">
+	<zone name="schutt_2214_001" type="TaxZone" shape="NPoly" minZ="-5000" maxZ="3000">
 		<stat name="domainId" val="9" />
-		<node X="163883" Y="-229498" />
-		<node X="196513" Y="-229498" />
-		<node X="197118" Y="-196506" />
-		<node X="163795" Y="-196583" />
+		<node X="65544" Y="-131064" />
+		<node X="98296" Y="-131064" />
+		<node X="98296" Y="-98312" />
+		<node X="65544" Y="-98312" />
 	</zone>
-	<zone name="schuttgart_2512_001" type="TaxZone" shape="NPoly" minZ="-5936" maxZ="4064">
+	<zone name="schutt_2313_001" type="TaxZone" shape="NPoly" minZ="-5000" maxZ="3000">
 		<stat name="domainId" val="9" />
-		<node X="163896" Y="-196927" />
-		<node X="196879" Y="-196737" />
-		<node X="196804" Y="-163821" />
-		<node X="163881" Y="-163870" />
+		<node X="98312" Y="-163832" />
+		<node X="131064" Y="-163832" />
+		<node X="131064" Y="-131080" />
+		<node X="98312" Y="-131080" />
+	</zone>
+	<zone name="schutt_2314_001" type="TaxZone" shape="NPoly" minZ="-5000" maxZ="3000">
+		<stat name="domainId" val="9" />
+		<node X="98312" Y="-131064" />
+		<node X="131064" Y="-131064" />
+		<node X="131064" Y="-98312" />
+		<node X="98312" Y="-98312" />
 	</zone>
 </list>

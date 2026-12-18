@@ -1,0 +1,162 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<list xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../../xsd/spawns.xsd">
+	<spawn name="godard27_2516_01">
+		<territories>
+			<territory name="godard27_2516_01" minZ="-3003" maxZ="-2503">
+				<node x="193742" y="-61263" />
+				<node x="194371" y="-61190" />
+				<node x="194930" y="-59918" />
+				<node x="194079" y="-58528" />
+				<node x="192900" y="-58938" />
+			</territory>
+		</territories>
+		<npc id="21646" count="2" respawnTime="45sec" /> <!-- Grave Scarab -->
+		<npc id="21648" count="2" respawnTime="45sec" /> <!-- Grave Ant -->
+		<npc id="21650" count="2" respawnTime="45sec" /> <!-- Shrine Knight -->
+	</spawn>
+	<spawn name="godard27_2516_02">
+		<territories>
+			<territory name="godard27_2516_02" minZ="-3034" maxZ="-2534">
+				<node x="188259" y="-63922" />
+				<node x="190397" y="-63919" />
+				<node x="191233" y="-62678" />
+				<node x="190981" y="-61909" />
+				<node x="189922" y="-60988" />
+			</territory>
+		</territories>
+		<npc id="21646" count="2" respawnTime="45sec" /> <!-- Grave Scarab -->
+		<npc id="21647" count="4" respawnTime="45sec" /> <!-- Scavenger Scarab -->
+		<npc id="21648" count="1" respawnTime="45sec" /> <!-- Grave Ant -->
+		<npc id="21649" count="2" respawnTime="45sec" /> <!-- Scavenger Ant -->
+	</spawn>
+	<spawn name="godard27_2516_03">
+		<territories>
+			<territory name="godard27_2516_03" minZ="-3034" maxZ="-2534">
+				<node x="186155" y="-64171" />
+				<node x="188072" y="-63895" />
+				<node x="187541" y="-62880" />
+				<node x="185427" y="-63240" />
+				<node x="185548" y="-63883" />
+			</territory>
+		</territories>
+		<npc id="21649" count="1" respawnTime="45sec" /> <!-- Scavenger Ant -->
+		<npc id="21651" count="1" respawnTime="45sec" /> <!-- Shrine Guard -->
+		<npc id="21648" count="1" respawnTime="45sec" /> <!-- Grave Ant -->
+		<npc id="21650" count="1" respawnTime="45sec" /> <!-- Shrine Knight -->
+	</spawn>
+	<spawn name="godard27_2516_04">
+		<territories>
+			<territory name="godard27_2516_04" minZ="-3082" maxZ="-2582">
+				<node x="185177" y="-63224" />
+				<node x="187533" y="-62821" />
+				<node x="187989" y="-61094" />
+				<node x="186426" y="-60633" />
+				<node x="184875" y="-62299" />
+			</territory>
+		</territories>
+		<npc id="21649" count="2" respawnTime="45sec" /> <!-- Scavenger Ant -->
+		<npc id="21650" count="3" respawnTime="45sec" /> <!-- Shrine Knight -->
+		<npc id="21651" count="3" respawnTime="45sec" /> <!-- Shrine Guard -->
+		<npc id="21648" count="1" respawnTime="45sec" /> <!-- Grave Ant -->
+	</spawn>
+	<spawn name="godard27_2516_05">
+		<territories>
+			<territory name="godard27_2516_05" minZ="-3026" maxZ="-2526">
+				<node x="189608" y="-60803" />
+				<node x="190022" y="-60641" />
+				<node x="189859" y="-59980" />
+				<node x="188899" y="-59629" />
+			</territory>
+		</territories>
+		<npc id="21648" count="1" respawnTime="45sec" /> <!-- Grave Ant -->
+		<npc id="21646" count="1" respawnTime="45sec" /> <!-- Grave Scarab -->
+	</spawn>
+	<spawn name="godard27_2516_06">
+		<territories>
+			<territory name="godard27_2516_06" minZ="-3060" maxZ="-2560">
+				<node x="189959" y="-60025" />
+				<node x="190659" y="-59583" />
+				<node x="190217" y="-58986" />
+				<node x="189385" y="-59782" />
+			</territory>
+		</territories>
+		<npc id="21647" count="1" respawnTime="45sec" /> <!-- Scavenger Scarab -->
+		<npc id="21648" count="1" respawnTime="45sec" /> <!-- Grave Ant -->
+	</spawn>
+	<spawn name="godard27_2516_07">
+		<territories>
+			<territory name="godard27_2516_07" minZ="-2950" maxZ="-2450">
+				<node x="192968" y="-59079" />
+				<node x="193107" y="-58779" />
+				<node x="191928" y="-58615" />
+				<node x="191729" y="-59330" />
+			</territory>
+		</territories>
+		<npc id="21646" count="1" respawnTime="45sec" /> <!-- Grave Scarab -->
+		<npc id="21647" count="1" respawnTime="45sec" /> <!-- Scavenger Scarab -->
+	</spawn>
+	<spawn name="25_16">
+		<npc id="31548" x="171072" y="-35408" z="-3343" heading="0" respawnTime="60sec" /> <!-- Mysterious Ancient Tablet -->
+		<npc id="31549" x="181280" y="-39824" z="-3128" heading="0" respawnTime="60sec" /> <!-- Mysterious Ancient Tablet -->
+		<npc id="31550" x="173696" y="-46960" z="-3392" heading="0" respawnTime="60sec" /> <!-- Mysterious Ancient Tablet -->
+		<npc id="31552" x="184464" y="-59456" z="-3043" heading="0" respawnTime="60sec" /> <!-- Mysterious Ancient Tablet -->
+		<npc id="31650" x="191056" y="-40576" z="-3024" heading="49000" respawnTime="60sec" /> <!-- Tablet of Vision -->
+		<npc id="31705" x="191280" y="-49552" z="-2976" heading="0" respawnTime="60sec" /> <!-- Daimon the White-Eyed -->
+	</spawn>
+	<spawn name="godard27_2516_0801">
+		<territories>
+			<territory name="godard27_2516_08" minZ="-2960" maxZ="-2460">
+				<node x="194726" y="-61878" />
+				<node x="194436" y="-61233" />
+				<node x="193857" y="-61318" />
+				<node x="193939" y="-62192" />
+			</territory>
+		</territories>
+		<group selection="random">
+			<npc id="21647" count="1" respawnTime="45sec" /> <!-- Scavenger Scarab -->
+			<npc id="21648" count="1" respawnTime="45sec" /> <!-- Grave Ant -->
+		</group>
+	</spawn>
+	<spawn name="godard27_2516_0901">
+		<territories>
+			<territory name="godard27_2516_09" minZ="-2957" maxZ="-2457">
+				<node x="193843" y="-63319" />
+				<node x="194198" y="-62169" />
+				<node x="193487" y="-62592" />
+				<node x="193321" y="-63459" />
+			</territory>
+		</territories>
+		<group selection="random">
+			<npc id="21647" count="1" respawnTime="45sec" /> <!-- Scavenger Scarab -->
+			<npc id="21651" count="1" respawnTime="45sec" /> <!-- Shrine Guard -->
+		</group>
+	</spawn>
+	<spawn name="godard27_2516_1001">
+		<territories>
+			<territory name="godard27_2516_10" minZ="-2941" maxZ="-2441">
+				<node x="194511" y="-64651" />
+				<node x="193695" y="-63410" />
+				<node x="193377" y="-63482" />
+				<node x="193964" y="-64571" />
+			</territory>
+		</territories>
+		<group selection="random">
+			<npc id="21650" count="1" respawnTime="45sec" /> <!-- Shrine Knight -->
+			<npc id="21651" count="1" respawnTime="45sec" /> <!-- Shrine Guard -->
+		</group>
+	</spawn>
+	<spawn name="godard27_2516_1101">
+		<territories>
+			<territory name="godard27_2516_11" minZ="-2941" maxZ="-2441">
+				<node x="194730" y="-65512" />
+				<node x="194649" y="-65099" />
+				<node x="194330" y="-64851" />
+				<node x="194100" y="-65512" />
+			</territory>
+		</territories>
+		<group selection="random">
+			<npc id="21648" count="1" respawnTime="45sec" /> <!-- Grave Ant -->
+			<npc id="21650" count="1" respawnTime="45sec" /> <!-- Shrine Knight -->
+		</group>
+	</spawn>
+</list>

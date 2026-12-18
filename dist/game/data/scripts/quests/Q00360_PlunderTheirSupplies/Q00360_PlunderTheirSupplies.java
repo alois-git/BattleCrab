@@ -1,47 +1,49 @@
 /*
- * This file is part of the L2J Mobius project.
+ * Copyright (c) 2013 L2jMobius
  * 
- * This program is free software: you can redistribute it and/or modify
- * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation, either version 3 of the License, or
- * (at your option) any later version.
+ * Permission is hereby granted, free of charge, to any person obtaining a copy
+ * of this software and associated documentation files (the "Software"), to deal
+ * in the Software without restriction, including without limitation the rights
+ * to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+ * copies of the Software, and to permit persons to whom the Software is
+ * furnished to do so, subject to the following conditions:
  * 
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU
- * General Public License for more details.
+ * The above copyright notice and this permission notice shall be
+ * included in all copies or substantial portions of the Software.
  * 
- * You should have received a copy of the GNU General Public License
- * along with this program. If not, see <http://www.gnu.org/licenses/>.
+ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+ * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+ * FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+ * AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,
+ * WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
+ * IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
  */
 package quests.Q00360_PlunderTheirSupplies;
 
 import java.util.HashMap;
 import java.util.Map;
 
-import org.l2jmobius.Config;
-import org.l2jmobius.gameserver.enums.QuestSound;
-import org.l2jmobius.gameserver.model.actor.Npc;
-import org.l2jmobius.gameserver.model.actor.Player;
-import org.l2jmobius.gameserver.model.quest.Quest;
-import org.l2jmobius.gameserver.model.quest.QuestState;
-import org.l2jmobius.gameserver.model.quest.State;
-import org.l2jmobius.gameserver.util.Util;
+import org.l2jmobius.gameserver.config.PlayerConfig;
+import org.l2jmobius.gameserver.entity.actor.Npc;
+import org.l2jmobius.gameserver.entity.actor.Player;
+import org.l2jmobius.gameserver.mechanics.script.Quest;
+import org.l2jmobius.gameserver.mechanics.script.QuestSound;
+import org.l2jmobius.gameserver.mechanics.script.QuestState;
+import org.l2jmobius.gameserver.mechanics.script.State;
+import org.l2jmobius.gameserver.util.LocationUtil;
 
 /**
  * Plunder Supplies (360)
- * @author netvirus
  */
 public class Q00360_PlunderTheirSupplies extends Quest
 {
-	// Npc
-	private static final int COLEMAN = 30873;
-	// Misc
-	private static final int MIN_LEVEL = 52;
-	// Monsters
+	// Items
+	private static final int SUPPLY_ITEM = 5872;
+	private static final int SUSPICIOUS_DOCUMENT = 5871;
+	private static final int RECIPE_OF_SUPPLY = 5870;
+	
+	// Drops
 	private static final Map<Integer, Integer> MONSTER_DROP_CHANCES = new HashMap<>();
-	// Item
-	private static final int SUPPLY_ITEMS = 5872;
 	static
 	{
 		MONSTER_DROP_CHANCES.put(20666, 50); // Taik Orc Seeker
@@ -50,94 +52,101 @@ public class Q00360_PlunderTheirSupplies extends Quest
 	
 	public Q00360_PlunderTheirSupplies()
 	{
-		super(360);
-		addStartNpc(COLEMAN);
-		addTalkId(COLEMAN);
+		super(360, "Plunder Their Supplies");
+		registerQuestItems(RECIPE_OF_SUPPLY, SUPPLY_ITEM, SUSPICIOUS_DOCUMENT);
+		addStartNpc(30873); // Coleman
+		addTalkId(30873);
 		addKillId(MONSTER_DROP_CHANCES.keySet());
-		registerQuestItems(SUPPLY_ITEMS);
-		addCondMaxLevel(59, getNoQuestMsg(null));
 	}
 	
 	@Override
 	public String onEvent(String event, Npc npc, Player player)
 	{
-		final QuestState qs = getQuestState(player, false);
-		String htmltext = null;
-		if (qs == null)
+		final String htmltext = event;
+		final QuestState st = player.getQuestState(getName());
+		if (st == null)
 		{
 			return htmltext;
 		}
 		
-		switch (event)
+		if (event.equals("30873-2.htm") && st.isCreated() && (player.getLevel() >= 52))
 		{
-			case "30873-03.htm":
-			case "30873-09.html":
-			{
-				htmltext = event;
-				break;
-			}
-			case "30873-04.htm":
-			{
-				qs.startQuest();
-				htmltext = event;
-				break;
-			}
-			case "30873-10.html":
-			{
-				qs.exitQuest(false, true);
-				htmltext = event;
-				break;
-			}
+			st.startQuest();
 		}
+		else if (event.equals("30873-6.htm") && st.isStarted())
+		{
+			takeItems(player, SUPPLY_ITEM, -1);
+			takeItems(player, SUSPICIOUS_DOCUMENT, -1);
+			takeItems(player, RECIPE_OF_SUPPLY, -1);
+			st.exitQuest(true, true);
+		}
+		
 		return htmltext;
-	}
-	
-	@Override
-	public String onKill(Npc npc, Player killer, boolean isPet)
-	{
-		final QuestState qs = getQuestState(killer, false);
-		if ((qs == null) || !Util.checkIfInRange(Config.ALT_PARTY_RANGE, npc, killer, false))
-		{
-			return super.onKill(npc, killer, isPet);
-		}
-		
-		if (getRandom(100) < MONSTER_DROP_CHANCES.get(npc.getId()))
-		{
-			giveItems(killer, SUPPLY_ITEMS, 1);
-			playSound(killer, QuestSound.ITEMSOUND_QUEST_ITEMGET);
-		}
-		
-		return super.onKill(npc, killer, isPet);
 	}
 	
 	@Override
 	public String onTalk(Npc npc, Player player)
 	{
-		final QuestState qs = getQuestState(player, true);
 		String htmltext = getNoQuestMsg(player);
-		switch (qs.getState())
+		final QuestState st = getQuestState(player, true);
+		
+		switch (st.getState())
 		{
 			case State.CREATED:
 			{
-				htmltext = (player.getLevel() >= MIN_LEVEL) ? "30873-02.htm" : "30873-01.html";
+				htmltext = (player.getLevel() < 52) ? "30873-0a.htm" : "30873-0.htm";
 				break;
 			}
 			case State.STARTED:
 			{
-				final long supplyCount = getQuestItemsCount(player, SUPPLY_ITEMS);
-				if (supplyCount < 0)
+				final int supplyItems = getQuestItemsCount(player, SUPPLY_ITEM);
+				if (supplyItems == 0)
 				{
-					htmltext = "30873-05.html";
+					htmltext = "30873-3.htm";
 				}
-				else if (supplyCount >= 500)
+				else
 				{
-					giveAdena(player, 14000, true);
-					takeItems(player, SUPPLY_ITEMS, -1);
-					htmltext = "30873-06.html";
+					final int reward = 6000 + (supplyItems * 100) + (getQuestItemsCount(player, RECIPE_OF_SUPPLY) * 6000);
+					htmltext = "30873-5.htm";
+					takeItems(player, SUPPLY_ITEM, -1);
+					takeItems(player, RECIPE_OF_SUPPLY, -1);
+					giveAdena(player, reward, true);
 				}
 				break;
 			}
 		}
+		
 		return htmltext;
+	}
+	
+	@Override
+	public void onKill(Npc npc, Player killer, boolean isPet)
+	{
+		final QuestState qs = getQuestState(killer, false);
+		if ((qs == null) || !LocationUtil.checkIfInRange(PlayerConfig.ALT_PARTY_RANGE, npc, killer, false))
+		{
+			return;
+		}
+		
+		if (getRandom(100) < MONSTER_DROP_CHANCES.get(npc.getId()))
+		{
+			giveItems(killer, SUPPLY_ITEM, 1);
+			playSound(killer, QuestSound.ITEMSOUND_QUEST_ITEMGET);
+		}
+		
+		if (getRandom(100) < 10)
+		{
+			if (getQuestItemsCount(killer, SUSPICIOUS_DOCUMENT) < 4)
+			{
+				giveItems(killer, SUSPICIOUS_DOCUMENT, 1);
+			}
+			else
+			{
+				giveItems(killer, RECIPE_OF_SUPPLY, 1);
+				takeItems(killer, SUSPICIOUS_DOCUMENT, -1);
+			}
+			
+			playSound(killer, QuestSound.ITEMSOUND_QUEST_ITEMGET);
+		}
 	}
 }

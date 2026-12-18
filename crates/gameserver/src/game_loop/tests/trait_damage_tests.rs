@@ -321,9 +321,12 @@ fn an_auto_attack_is_softened_by_the_targets_weapon_defence() {
     );
 }
 
-/// The race skills that make all of this reachable: `Undead` (4416) sits on
-/// **13 547** NPC templates and carries negative `*_WEAKNESS` defence traits —
-/// which is precisely what the Hunter's line is for.
+/// The race skills, as CT_0 Interlude writes them. `Undead` (4416) sits on
+/// 6514 CT_0 NPC templates and carries **positive** `*_WEAKNESS` defence
+/// traits (CT_0 `stats/skills/04400-04499.xml`, level 2: `CONSTRUCT_WEAKNESS`
+/// 0.85, ÷100 by `DefenceTrait.java`). The negative ones — a vulnerability —
+/// are only on the `* Weak Point` skills 4057–4061 (−15), which no CT_0 NPC
+/// template carries; the parse of both signs is pinned here.
 #[test]
 fn the_race_skills_carry_the_weakness_defence_traits() {
     let sd = dist::skills();
@@ -332,7 +335,23 @@ fn the_race_skills_carry_the_weakness_defence_traits() {
     assert!(
         traits
             .iter()
-            .any(|(t, v)| matches!(t, TraitType::Weakness(_)) && *v < 0.0),
+            .any(|(t, v)| *t == TraitType::Weakness(WeaknessTrait::Construct)
+                && (*v - 0.0085).abs() < 1e-6),
+        "CONSTRUCT_WEAKNESS 0.85 / 100: {traits:?}"
+    );
+    assert!(
+        traits
+            .iter()
+            .all(|(t, v)| !matches!(t, TraitType::Weakness(_)) || *v >= 0.0),
+        "CT_0's Undead carries no vulnerability: {traits:?}"
+    );
+
+    let beast_weak_point = sd.get(4060, 1).expect("Beast Weak Point 4060");
+    let traits = defence_traits(beast_weak_point).expect("a DefenceTrait effect");
+    assert!(
+        traits
+            .iter()
+            .any(|(t, v)| matches!(t, TraitType::Weakness(_)) && (*v + 0.15).abs() < 1e-6),
         "a negative weakness = a vulnerability: {traits:?}"
     );
 }

@@ -32,6 +32,7 @@ fn give_clan_skills_grants_gates_and_persists() {
         residencial: false,
         residence_ids: Vec::new(),
         level_up_sp: 0,
+        required_items: Vec::new(),
     };
     world
         .data
@@ -184,6 +185,7 @@ fn give_clan_skills_purges_residence_and_reapplies() {
             residencial: false,
             residence_ids: Vec::new(),
             level_up_sp: 0,
+            required_items: Vec::new(),
         },
         false,
     );
@@ -196,6 +198,7 @@ fn give_clan_skills_purges_residence_and_reapplies() {
             residencial: true,
             residence_ids: Vec::new(),
             level_up_sp: 0,
+            required_items: Vec::new(),
         },
         false,
     );
@@ -309,32 +312,36 @@ fn max_vitals_finalizers_apply_buff_modifiers() {
     );
 }
 
-/// The admin `//superhaste 4` case (Super Haste 7029 L4, a toggle): its
-/// `+100% MaxMp` effect must double the MP bar through the active-buff path
-/// (`apply_skill_effects` → `recompute_max_vitals`). This is the modifier that
-/// was missing from the Archmage's MP (Java applied it, Rust didn't recompute
-/// the vitals for it).
+/// An active buff's `MaxMp PER` effect must raise the MP bar through the
+/// active-buff path (`apply_skill_effects` → `recompute_max_vitals`). This is
+/// the modifier that was missing from the Archmage's MP (Java applied it, Rust
+/// didn't recompute the vitals for it).
+///
+/// Classic drove it with `//superhaste 4` (+100% MaxMp); CT_0's Super Haste
+/// 7029 carries `maxMp PER 0`, so the real CT_0 carrier is Magnus' Chant 1413
+/// L1 — `StatModify maxMp PER 15` (`stats/skills/01400-01499.xml`), ×1.15.
 #[test]
-fn superhaste_maxmp_doubles_mp() {
+fn magnus_chant_maxmp_raises_mp() {
     use crate::model::components::stats::Vitals;
 
     let (mut world, _db_rx, _link_rx) = quest_test_world();
-    // The real Super Haste 7029 L4 from the datapack (+100% MaxMp, PER).
-    let sh = dist::skills()
-        .get(7029, 4)
-        .expect("Super Haste 7029 L4")
+    let chant = dist::skills()
+        .get(1413, 1)
+        .expect("Magnus' Chant 1413 L1")
         .clone();
-    world.data.skill_data.insert_for_test(sh.clone());
+    world.data.skill_data.insert_for_test(chant.clone());
 
     let _a = ingame_player(&mut world, 1, 3001, 0, 0, 0);
     let base_mp = world.objects.get_component::<Vitals>(&3001).unwrap().max_mp;
+    assert!(base_mp > 0, "the test class has an MP bar to grow");
 
-    effects::apply_skill_effects(&mut world, 3001, 3001, &sh);
+    effects::apply_skill_effects(&mut world, 3001, 3001, &chant);
 
     let after = world.objects.get_component::<Vitals>(&3001).unwrap().max_mp;
+    let expected = (f64::from(base_mp) * 1.15) as i32;
     assert!(
-        (after - base_mp * 2).abs() <= 1,
-        "Super Haste +100% MaxMp doubles the bar: {base_mp} -> {after}"
+        (after - expected).abs() <= 1,
+        "Magnus' Chant +15% MaxMp: {base_mp} -> {after}, expected {expected}"
     );
 }
 
@@ -438,6 +445,7 @@ fn clan_skills_move_max_hp_mp_cp() {
                 residencial: false,
                 residence_ids: Vec::new(),
                 level_up_sp: 0,
+                required_items: Vec::new(),
             },
             false,
         );
@@ -623,6 +631,7 @@ fn clan_skills_reapply_on_member_login() {
             residencial: false,
             residence_ids: Vec::new(),
             level_up_sp: 0,
+            required_items: Vec::new(),
         },
         false,
     );
@@ -703,6 +712,7 @@ fn pledge_skill_learning_spends_reputation() {
         residencial: false,
         residence_ids: Vec::new(),
         level_up_sp: sp,
+        required_items: Vec::new(),
     };
     world
         .data

@@ -502,7 +502,17 @@ fn gm_npc_info_names_the_spawn_file() {
         html.contains("Giran/Giran.xml"),
         "spawn file path shown in the GM window"
     );
-    assert!(html.contains("dayTime"), "spawn group still resolves");
+    // CT_0's `npcinfo.htm` has no spawn-group cell; it shows the spawn
+    // template's name as `%territory%` and, for a line with no fixed
+    // location, `Random` as `%spawntype%` (`NpcShiftClick.java`).
+    assert!(
+        html.contains(">Giran</td>"),
+        "territory = spawn template name: {html}"
+    );
+    assert!(
+        html.contains(">Random</td>"),
+        "territory spawn type: {html}"
+    );
 }
 
 /// A non-GM never reaches the admin window even with `AltGameViewNpc` on —
@@ -859,16 +869,17 @@ fn bypass_routes_npc_commands_and_tracks_last_folk_npc() {
 }
 
 /// `bypasshandlers/ChatLink` end to end against the real datapack: talking to
-/// Trader Lector (30001, a `Merchant`) shows `merchant/30001.htm`, and its
-/// "I want to trade some equipment" button (`Chat 1`) walks to
-/// `merchant/30001-1.htm` — the page carrying the `Buy` buttons. Before the
-/// `Chat` verb was handled, that button silently dropped and the shop was
-/// unreachable.
+/// Weapons Trader Graham (30084, a `Merchant`) shows `merchant/30084.htm`, and
+/// its "Ask about vicious monsters." button (`Chat 1`) walks to
+/// `merchant/30084-1.htm`, whose "Return" (`Chat 0`) leads back. Before the
+/// `Chat` verb was handled, such buttons silently dropped. (CT_0's Trader
+/// Lector page `merchant/30001.htm` carries its `Buy` buttons directly and has
+/// no `Chat 1` page, so Graham is the CT_0 merchant with a chat page.)
 #[test]
 fn chat_bypass_walks_merchant_dialog_pages() {
     let (mut world, ..) = test_world();
     world.data.root = crate::data::DIST_GAME.to_string();
-    add_test_npc(&mut world, NPC_OID, 30001, "Merchant", 70, 100, 0, 0);
+    add_test_npc(&mut world, NPC_OID, 30084, "Merchant", 70, 100, 0, 0);
     let mut rx = ingame_player(&mut world, 1, 3001, 0, 0, 0);
 
     // Landing page (`Npc.showChatWindow(player, 0)`), via the NPC click.
@@ -879,15 +890,19 @@ fn chat_bypass_walks_merchant_dialog_pages() {
         .find_map(|p| decode_npc_html(p))
         .expect("landing page");
     assert!(
-        landing.contains("Trader Lector"),
-        "merchant/30001.htm: {landing}"
+        landing.contains("Weapons Trader Graham"),
+        "merchant/30084.htm: {landing}"
+    );
+    assert!(
+        landing.contains(&format!("npc_{NPC_OID}_Buy 3008400")),
+        "the buy list is reachable from the landing page"
     );
     assert!(
         landing.contains(&format!("npc_{NPC_OID}_Chat 1")),
-        "trade button carries the objectId"
+        "chat button carries the objectId"
     );
 
-    // The trade button: page 1 is the buy-list menu.
+    // The chat button: page 1 is the monster talk.
     handle_request_bypass_to_server(
         &mut world,
         1,
@@ -898,12 +913,12 @@ fn chat_bypass_walks_merchant_dialog_pages() {
         .find_map(|p| decode_npc_html(p))
         .expect("page 1");
     assert!(
-        page1.contains("What would you like to trade?"),
-        "merchant/30001-1.htm: {page1}"
+        page1.contains("fearsome dragon in the north named Antharas"),
+        "merchant/30084-1.htm: {page1}"
     );
     assert!(
-        page1.contains(&format!("npc_{NPC_OID}_Buy 3000101")),
-        "warrior buy list reachable"
+        page1.contains(&format!("npc_{NPC_OID}_Chat 0")),
+        "the Return button walks back"
     );
 }
 

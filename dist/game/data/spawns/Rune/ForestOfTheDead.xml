@@ -1,0 +1,701 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<list xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../../xsd/spawns.xsd">
+	<spawn name="rune09_2116_01" ai="DayNightSpawns">
+		<territories>
+			<territory name="rune09_2116_01" minZ="-2885" maxZ="-2335">
+				<node x="51088" y="-61979" />
+				<node x="51906" y="-61281" />
+				<node x="51096" y="-60374" />
+				<node x="49342" y="-60066" />
+				<node x="48950" y="-60699" />
+				<node x="49872" y="-61921" />
+			</territory>
+		</territories>
+		<group name="dayTime" spawnByDefault="false">
+			<npc id="21549" count="3" respawnTime="30sec" /> <!-- Corrupted Guard -->
+			<npc id="21553" count="3" respawnTime="30sec" /> <!-- Trampled Man -->
+			<npc id="21558" count="2" respawnTime="30sec" /> <!-- Bone Snatcher -->
+			<npc id="21559" count="1" respawnTime="30sec" /> <!-- Bone Maker -->
+		</group>
+		<group name="nightTime" spawnByDefault="false">
+			<npc id="21550" count="2" respawnTime="30sec" /> <!-- Corrupted Guard -->
+			<npc id="21552" count="1" respawnTime="30sec" /> <!-- Resurrected Guard -->
+			<npc id="21555" count="2" respawnTime="30sec" /> <!-- Slaughter Executioner -->
+			<npc id="21556" count="2" respawnTime="30sec" /> <!-- Slaughter Executioner -->
+			<npc id="21549" count="2" respawnTime="30sec" /> <!-- Corrupted Guard -->
+		</group>
+	</spawn>
+	<spawn name="rune09_2116_02" ai="DayNightSpawns">
+		<territories>
+			<territory name="rune09_2116_02" minZ="-3394" maxZ="-2694">
+				<node x="53066" y="-60914" />
+				<node x="54969" y="-60537" />
+				<node x="53552" y="-58689" />
+				<node x="51986" y="-59406" />
+				<node x="51599" y="-60439" />
+			</territory>
+		</territories>
+		<group name="dayTime" spawnByDefault="false">
+			<npc id="21554" count="2" respawnTime="30sec" /> <!-- Trampled Man -->
+			<npc id="21557" count="2" respawnTime="30sec" /> <!-- Bone Snatcher -->
+			<npc id="21558" count="1" respawnTime="30sec" /> <!-- Bone Snatcher -->
+			<npc id="21559" count="2" respawnTime="30sec" /> <!-- Bone Maker -->
+			<npc id="21549" count="2" respawnTime="30sec" /> <!-- Corrupted Guard -->
+		</group>
+		<group name="nightTime" spawnByDefault="false">
+			<npc id="21549" count="2" respawnTime="30sec" /> <!-- Corrupted Guard -->
+			<npc id="21550" count="2" respawnTime="30sec" /> <!-- Corrupted Guard -->
+			<npc id="21552" count="3" respawnTime="30sec" /> <!-- Resurrected Guard -->
+			<npc id="21555" count="2" respawnTime="30sec" /> <!-- Slaughter Executioner -->
+			<npc id="21556" count="3" respawnTime="30sec" /> <!-- Slaughter Executioner -->
+		</group>
+	</spawn>
+	<spawn name="rune09_2116_03" ai="DayNightSpawns">
+		<territories>
+			<territory name="rune09_2116_03" minZ="-3734" maxZ="-2834">
+				<node x="55947" y="-59306" />
+				<node x="55857" y="-57736" />
+				<node x="55422" y="-57554" />
+				<node x="53718" y="-58754" />
+				<node x="55017" y="-60462" />
+			</territory>
+		</territories>
+		<group name="dayTime" spawnByDefault="false">
+			<npc id="21549" count="1" respawnTime="30sec" /> <!-- Corrupted Guard -->
+			<npc id="21554" count="2" respawnTime="30sec" /> <!-- Trampled Man -->
+			<npc id="21557" count="1" respawnTime="30sec" /> <!-- Bone Snatcher -->
+			<npc id="21558" count="1" respawnTime="30sec" /> <!-- Bone Snatcher -->
+			<npc id="21559" count="1" respawnTime="30sec" /> <!-- Bone Maker -->
+		</group>
+		<group name="nightTime" spawnByDefault="false">
+			<npc id="21550" count="2" respawnTime="30sec" /> <!-- Corrupted Guard -->
+			<npc id="21552" count="2" respawnTime="30sec" /> <!-- Resurrected Guard -->
+			<npc id="21556" count="4" respawnTime="30sec" /> <!-- Slaughter Executioner -->
+			<npc id="21549" count="2" respawnTime="30sec" /> <!-- Corrupted Guard -->
+		</group>
+	</spawn>
+	<spawn name="rune09_2116_04" ai="DayNightSpawns">
+		<territories>
+			<territory name="rune09_2116_04" minZ="-3364" maxZ="-2364">
+				<node x="50875" y="-59952" />
+				<node x="53186" y="-58121" />
+				<node x="52429" y="-57584" />
+				<node x="49356" y="-58742" />
+				<node x="49343" y="-59399" />
+			</territory>
+		</territories>
+		<group name="dayTime" spawnByDefault="false">
+			<npc id="21553" count="3" respawnTime="30sec" /> <!-- Trampled Man -->
+			<npc id="21558" count="1" respawnTime="30sec" /> <!-- Bone Snatcher -->
+			<npc id="21559" count="1" respawnTime="30sec" /> <!-- Bone Maker -->
+			<npc id="21549" count="4" respawnTime="30sec" /> <!-- Corrupted Guard -->
+		</group>
+		<group name="nightTime" spawnByDefault="false">
+			<npc id="21549" count="3" respawnTime="30sec" /> <!-- Corrupted Guard -->
+			<npc id="21550" count="3" respawnTime="30sec" /> <!-- Corrupted Guard -->
+			<npc id="21552" count="3" respawnTime="30sec" /> <!-- Resurrected Guard -->
+			<npc id="21556" count="3" respawnTime="30sec" /> <!-- Slaughter Executioner -->
+		</group>
+	</spawn>
+	<spawn name="rune09_2116_05" ai="DayNightSpawns">
+		<territories>
+			<territory name="rune09_2116_05" minZ="-2822" maxZ="-2022">
+				<node x="47991" y="-58773" />
+				<node x="49889" y="-57367" />
+				<node x="48562" y="-55344" />
+				<node x="47061" y="-56908" />
+				<node x="46714" y="-58004" />
+			</territory>
+		</territories>
+		<group name="dayTime" spawnByDefault="false">
+			<npc id="21547" count="4" respawnTime="30sec" /> <!-- Corrupted Knight -->
+			<npc id="21548" count="5" respawnTime="30sec" /> <!-- Resurrected Knight -->
+			<npc id="21550" count="3" respawnTime="30sec" /> <!-- Corrupted Guard -->
+			<npc id="21554" count="2" respawnTime="30sec" /> <!-- Trampled Man -->
+		</group>
+		<group name="nightTime" spawnByDefault="false">
+			<npc id="21555" count="2" respawnTime="30sec" /> <!-- Slaughter Executioner -->
+			<npc id="21547" count="5" respawnTime="30sec" /> <!-- Corrupted Knight -->
+			<npc id="21548" count="5" respawnTime="30sec" /> <!-- Resurrected Knight -->
+			<npc id="21549" count="3" respawnTime="30sec" /> <!-- Corrupted Guard -->
+		</group>
+	</spawn>
+	<spawn name="rune09_2116_06" ai="DayNightSpawns">
+		<territories>
+			<territory name="rune09_2116_06" minZ="-3099" maxZ="-2299">
+				<node x="49958" y="-57323" />
+				<node x="51530" y="-57076" />
+				<node x="51827" y="-55793" />
+				<node x="49874" y="-54770" />
+				<node x="48623" y="-55290" />
+			</territory>
+		</territories>
+		<group name="dayTime" spawnByDefault="false">
+			<npc id="21547" count="3" respawnTime="30sec" /> <!-- Corrupted Knight -->
+			<npc id="21548" count="2" respawnTime="30sec" /> <!-- Resurrected Knight -->
+			<npc id="21550" count="3" respawnTime="30sec" /> <!-- Corrupted Guard -->
+			<npc id="21554" count="2" respawnTime="30sec" /> <!-- Trampled Man -->
+		</group>
+		<group name="nightTime" spawnByDefault="false">
+			<npc id="21547" count="5" respawnTime="30sec" /> <!-- Corrupted Knight -->
+			<npc id="21548" count="5" respawnTime="30sec" /> <!-- Resurrected Knight -->
+			<npc id="21549" count="3" respawnTime="30sec" /> <!-- Corrupted Guard -->
+			<npc id="21555" count="3" respawnTime="30sec" /> <!-- Slaughter Executioner -->
+		</group>
+	</spawn>
+	<spawn name="rune09_2116_07" ai="DayNightSpawns">
+		<territories>
+			<territory name="rune09_2116_07" minZ="-3622" maxZ="-2522">
+				<node x="55839" y="-56824" />
+				<node x="56094" y="-54794" />
+				<node x="55017" y="-53294" />
+				<node x="53072" y="-54320" />
+				<node x="53029" y="-56382" />
+				<node x="54195" y="-57695" />
+			</territory>
+		</territories>
+		<group name="dayTime" spawnByDefault="false">
+			<npc id="21570" count="4" respawnTime="30sec" /> <!-- Ghost of Betrayer -->
+			<npc id="18119" count="20" respawnTime="60sec" /> <!-- Corpse of Deadman -->
+			<npc id="21596" count="3" respawnTime="90sec" /> <!-- Requiem Lord -->
+			<npc id="21561" count="4" respawnTime="30sec" /> <!-- Sacrificed Man -->
+			<npc id="21563" count="4" respawnTime="30sec" /> <!-- Bone Collector -->
+			<npc id="21565" count="4" respawnTime="30sec" /> <!-- Bone Animator -->
+		</group>
+		<group name="nightTime" spawnByDefault="false">
+			<npc id="21573" count="3" respawnTime="30sec" /> <!-- Atrox -->
+			<npc id="18119" count="12" respawnTime="60sec" /> <!-- Corpse of Deadman -->
+			<npc id="21564" count="5" respawnTime="30sec" /> <!-- Skull Collector -->
+			<npc id="21566" count="5" respawnTime="90sec" /> <!-- Skull Animator -->
+			<npc id="21568" count="3" respawnTime="30sec" /> <!-- Devil Bat -->
+			<npc id="21569" count="4" respawnTime="30sec" /> <!-- Devil Bat -->
+		</group>
+	</spawn>
+	<spawn name="rune09_2116_08" ai="DayNightSpawns">
+		<territories>
+			<territory name="rune09_2116_08" minZ="-3578" maxZ="-2778">
+				<node x="58000" y="-53340" />
+				<node x="58352" y="-51238" />
+				<node x="57194" y="-50956" />
+				<node x="55910" y="-51563" />
+				<node x="55215" y="-53245" />
+				<node x="56372" y="-54735" />
+			</territory>
+		</territories>
+		<group name="dayTime" spawnByDefault="false">
+			<npc id="21561" count="4" respawnTime="30sec" /> <!-- Sacrificed Man -->
+			<npc id="21567" count="4" respawnTime="30sec" /> <!-- Bone Slayer -->
+			<npc id="21570" count="4" respawnTime="30sec" /> <!-- Ghost of Betrayer -->
+			<npc id="18119" count="20" respawnTime="60sec" /> <!-- Corpse of Deadman -->
+			<npc id="21596" count="3" respawnTime="90sec" /> <!-- Requiem Lord -->
+		</group>
+		<group name="nightTime" spawnByDefault="false">
+			<npc id="21564" count="4" respawnTime="30sec" /> <!-- Skull Collector -->
+			<npc id="21566" count="4" respawnTime="30sec" /> <!-- Skull Animator -->
+			<npc id="21568" count="3" respawnTime="90sec" /> <!-- Devil Bat -->
+			<npc id="21569" count="4" respawnTime="30sec" /> <!-- Devil Bat -->
+			<npc id="21573" count="5" respawnTime="30sec" /> <!-- Atrox -->
+			<npc id="18119" count="12" respawnTime="60sec" /> <!-- Corpse of Deadman -->
+		</group>
+	</spawn>
+	<spawn name="rune09_2116_09" ai="DayNightSpawns">
+		<territories>
+			<territory name="rune09_2116_09" minZ="-3607" maxZ="-2807">
+				<node x="59147" y="-57639" />
+				<node x="59410" y="-54956" />
+				<node x="58373" y="-54061" />
+				<node x="56759" y="-55546" />
+				<node x="56378" y="-57632" />
+				<node x="57310" y="-58768" />
+			</territory>
+		</territories>
+		<group name="dayTime" spawnByDefault="false">
+			<npc id="21558" count="6" respawnTime="30sec" /> <!-- Bone Snatcher -->
+			<npc id="21559" count="6" respawnTime="30sec" /> <!-- Bone Maker -->
+			<npc id="18119" count="15" respawnTime="60sec" /> <!-- Corpse of Deadman -->
+			<npc id="21561" count="3" respawnTime="30sec" /> <!-- Sacrificed Man -->
+			<npc id="21563" count="4" respawnTime="30sec" /> <!-- Bone Collector -->
+		</group>
+		<group name="nightTime" spawnByDefault="false">
+			<npc id="21551" count="5" respawnTime="30sec" /> <!-- Resurrected Guard -->
+			<npc id="21552" count="5" respawnTime="30sec" /> <!-- Resurrected Guard -->
+			<npc id="18119" count="5" respawnTime="60sec" /> <!-- Corpse of Deadman -->
+			<npc id="21560" count="5" respawnTime="30sec" /> <!-- Bone Shaper -->
+			<npc id="21562" count="5" respawnTime="30sec" /> <!-- Guillotine's Ghost -->
+			<npc id="21564" count="5" respawnTime="30sec" /> <!-- Skull Collector -->
+		</group>
+	</spawn>
+	<spawn name="rune09_2116_10" ai="DayNightSpawns">
+		<territories>
+			<territory name="rune09_2116_10" minZ="-3515" maxZ="-2715">
+				<node x="59981" y="-54556" />
+				<node x="60939" y="-53182" />
+				<node x="60726" y="-52341" />
+				<node x="59098" y="-52110" />
+				<node x="58513" y="-53596" />
+			</territory>
+		</territories>
+		<group name="dayTime" spawnByDefault="false">
+			<npc id="21561" count="4" respawnTime="30sec" /> <!-- Sacrificed Man -->
+			<npc id="21565" count="2" respawnTime="30sec" /> <!-- Bone Animator -->
+			<npc id="21567" count="2" respawnTime="30sec" /> <!-- Bone Slayer -->
+		</group>
+		<group name="nightTime" spawnByDefault="false">
+			<npc id="21562" count="4" respawnTime="30sec" /> <!-- Guillotine's Ghost -->
+			<npc id="21566" count="3" respawnTime="30sec" /> <!-- Skull Animator -->
+			<npc id="21569" count="3" respawnTime="30sec" /> <!-- Devil Bat -->
+		</group>
+	</spawn>
+	<spawn name="rune09_2116_11" ai="DayNightSpawns">
+		<territories>
+			<territory name="rune09_2116_11" minZ="-3295" maxZ="-2595">
+				<node x="60753" y="-52237" />
+				<node x="61459" y="-51067" />
+				<node x="60988" y="-49341" />
+				<node x="59148" y="-50895" />
+				<node x="59142" y="-52067" />
+			</territory>
+		</territories>
+		<group name="dayTime" spawnByDefault="false">
+			<npc id="21563" count="4" respawnTime="30sec" /> <!-- Bone Collector -->
+			<npc id="21565" count="2" respawnTime="30sec" /> <!-- Bone Animator -->
+			<npc id="21567" count="3" respawnTime="30sec" /> <!-- Bone Slayer -->
+		</group>
+		<group name="nightTime" spawnByDefault="false">
+			<npc id="21566" count="4" respawnTime="30sec" /> <!-- Skull Animator -->
+			<npc id="21569" count="3" respawnTime="30sec" /> <!-- Devil Bat -->
+			<npc id="21562" count="3" respawnTime="30sec" /> <!-- Guillotine's Ghost -->
+		</group>
+	</spawn>
+	<spawn name="rune09_2116_12" ai="DayNightSpawns">
+		<territories>
+			<territory name="rune09_2116_12" minZ="-3195" maxZ="-2495">
+				<node x="51547" y="-54171" />
+				<node x="52883" y="-52822" />
+				<node x="50208" y="-51055" />
+				<node x="50231" y="-53713" />
+			</territory>
+		</territories>
+		<group name="dayTime" spawnByDefault="false">
+			<npc id="21563" count="2" respawnTime="30sec" /> <!-- Bone Collector -->
+			<npc id="21565" count="2" respawnTime="30sec" /> <!-- Bone Animator -->
+			<npc id="21557" count="2" respawnTime="30sec" /> <!-- Bone Snatcher -->
+			<npc id="18119" count="6" respawnTime="60sec" /> <!-- Corpse of Deadman -->
+			<npc id="21596" count="2" respawnTime="90sec" /> <!-- Requiem Lord -->
+		</group>
+		<group name="nightTime" spawnByDefault="false">
+			<npc id="21560" count="2" respawnTime="30sec" /> <!-- Bone Shaper -->
+			<npc id="21564" count="2" respawnTime="30sec" /> <!-- Skull Collector -->
+			<npc id="21568" count="2" respawnTime="90sec" /> <!-- Devil Bat -->
+			<npc id="21551" count="2" respawnTime="30sec" /> <!-- Resurrected Guard -->
+			<npc id="18119" count="8" respawnTime="60sec" /> <!-- Corpse of Deadman -->
+		</group>
+	</spawn>
+	<spawn name="rune09_2116_13" ai="DayNightSpawns">
+		<territories>
+			<territory name="rune09_2116_13" minZ="-3582" maxZ="-2482">
+				<node x="52993" y="-52764" />
+				<node x="54593" y="-51652" />
+				<node x="52548" y="-49621" />
+				<node x="50566" y="-49198" />
+				<node x="50248" y="-50992" />
+			</territory>
+		</territories>
+		<group name="dayTime" spawnByDefault="false">
+			<npc id="21557" count="5" respawnTime="30sec" /> <!-- Bone Snatcher -->
+			<npc id="18119" count="9" respawnTime="60sec" /> <!-- Corpse of Deadman -->
+			<npc id="21596" count="3" respawnTime="90sec" /> <!-- Requiem Lord -->
+			<npc id="21563" count="5" respawnTime="30sec" /> <!-- Bone Collector -->
+			<npc id="21565" count="3" respawnTime="30sec" /> <!-- Bone Animator -->
+		</group>
+		<group name="nightTime" spawnByDefault="false">
+			<npc id="21551" count="4" respawnTime="30sec" /> <!-- Resurrected Guard -->
+			<npc id="18119" count="12" respawnTime="60sec" /> <!-- Corpse of Deadman -->
+			<npc id="21560" count="3" respawnTime="30sec" /> <!-- Bone Shaper -->
+			<npc id="21564" count="5" respawnTime="30sec" /> <!-- Skull Collector -->
+			<npc id="21568" count="4" respawnTime="90sec" /> <!-- Devil Bat -->
+		</group>
+	</spawn>
+	<spawn name="rune09_2116_14" ai="DayNightSpawns">
+		<territories>
+			<territory name="rune09_2116_14" minZ="-3762" maxZ="-2562">
+				<node x="58979" y="-50028" />
+				<node x="58254" y="-47746" />
+				<node x="55197" y="-46308" />
+				<node x="53374" y="-47521" />
+				<node x="53261" y="-49355" />
+				<node x="55040" y="-50952" />
+			</territory>
+		</territories>
+		<group name="dayTime" spawnByDefault="false">
+			<npc id="21580" count="4" respawnTime="30sec" /> <!-- Bone Caster -->
+			<npc id="21570" count="4" respawnTime="30sec" /> <!-- Ghost of Betrayer -->
+			<npc id="21572" count="8" respawnTime="30sec" /> <!-- Bone Sweeper -->
+			<npc id="18119" count="18" respawnTime="60sec" /> <!-- Corpse of Deadman -->
+			<npc id="21574" count="6" respawnTime="30sec" /> <!-- Bone Grinder -->
+			<npc id="21575" count="6" respawnTime="30sec" /> <!-- Bone Grinder -->
+			<npc id="21599" count="4" respawnTime="90sec" /> <!-- Requiem Priest -->
+		</group>
+		<group name="nightTime" spawnByDefault="false">
+			<npc id="21571" count="7" respawnTime="30sec" /> <!-- Ghost of Rebellion Soldier -->
+			<npc id="21573" count="7" respawnTime="30sec" /> <!-- Atrox -->
+			<npc id="18119" count="15" respawnTime="60sec" /> <!-- Corpse of Deadman -->
+			<npc id="21576" count="7" respawnTime="30sec" /> <!-- Ghost of Guillotine -->
+			<npc id="21577" count="7" respawnTime="30sec" /> <!-- Ghost of Guillotine -->
+			<npc id="21579" count="7" respawnTime="30sec" /> <!-- Ghost of Rebellion Leader -->
+			<npc id="21599" count="5" respawnTime="90sec" /> <!-- Requiem Priest -->
+		</group>
+	</spawn>
+	<spawn name="rune09_2116_15" ai="DayNightSpawns">
+		<territories>
+			<territory name="rune09_2116_15" minZ="-3247" maxZ="-2347">
+				<node x="61271" y="-48011" />
+				<node x="62135" y="-44855" />
+				<node x="61207" y="-44065" />
+				<node x="58383" y="-47642" />
+				<node x="59055" y="-49908" />
+			</territory>
+		</territories>
+		<group name="dayTime" spawnByDefault="false">
+			<npc id="21575" count="6" respawnTime="30sec" /> <!-- Bone Grinder -->
+			<npc id="21578" count="3" respawnTime="30sec" /> <!-- Behemoth Zombie -->
+			<npc id="21580" count="3" respawnTime="30sec" /> <!-- Bone Caster -->
+			<npc id="21581" count="3" respawnTime="30sec" /> <!-- Bone Puppeteer -->
+			<npc id="21570" count="6" respawnTime="30sec" /> <!-- Ghost of Betrayer -->
+		</group>
+		<group name="nightTime" spawnByDefault="false">
+			<npc id="21582" count="4" respawnTime="30sec" /> <!-- Vampire Soldier -->
+			<npc id="21571" count="4" respawnTime="30sec" /> <!-- Ghost of Rebellion Soldier -->
+			<npc id="21573" count="4" respawnTime="30sec" /> <!-- Atrox -->
+			<npc id="21576" count="4" respawnTime="30sec" /> <!-- Ghost of Guillotine -->
+			<npc id="21577" count="4" respawnTime="30sec" /> <!-- Ghost of Guillotine -->
+			<npc id="21579" count="4" respawnTime="30sec" /> <!-- Ghost of Rebellion Leader -->
+			<npc id="21599" count="4" respawnTime="90sec" /> <!-- Requiem Priest -->
+		</group>
+	</spawn>
+	<spawn name="rune09_2116_16" ai="DayNightSpawns">
+		<territories>
+			<territory name="rune09_2116_16" minZ="-3465" maxZ="-2165">
+				<node x="58049" y="-47430" />
+				<node x="59409" y="-45332" />
+				<node x="55094" y="-42164" />
+				<node x="54333" y="-44387" />
+				<node x="55252" y="-46179" />
+			</territory>
+		</territories>
+		<group name="dayTime" spawnByDefault="false">
+			<npc id="21587" count="3" respawnTime="30sec" /> <!-- Vampire Warrior -->
+			<npc id="18119" count="13" respawnTime="30sec" /> <!-- Corpse of Deadman -->
+			<npc id="21590" count="3" respawnTime="30sec" /> <!-- Vampire Magister -->
+			<npc id="21593" count="3" respawnTime="30sec" /> <!-- Vampire Warlord -->
+			<npc id="21599" count="4" respawnTime="90sec" /> <!-- Requiem Priest -->
+			<npc id="21580" count="3" respawnTime="30sec" /> <!-- Bone Caster -->
+			<npc id="21581" count="3" respawnTime="30sec" /> <!-- Bone Puppeteer -->
+			<npc id="21584" count="3" respawnTime="30sec" /> <!-- Bone Scavenger -->
+		</group>
+		<group name="nightTime" spawnByDefault="false">
+			<npc id="21592" count="4" respawnTime="30sec" /> <!-- Vampire Magister -->
+			<npc id="21579" count="4" respawnTime="30sec" /> <!-- Ghost of Rebellion Leader -->
+			<npc id="21595" count="4" respawnTime="30sec" /> <!-- Vampire Warlord -->
+			<npc id="21599" count="3" respawnTime="90sec" /> <!-- Requiem Priest -->
+			<npc id="21582" count="4" respawnTime="30sec" /> <!-- Vampire Soldier -->
+			<npc id="21585" count="4" respawnTime="30sec" /> <!-- Vampire Magician -->
+			<npc id="21586" count="4" respawnTime="30sec" /> <!-- Vampire Adept -->
+			<npc id="21589" count="4" respawnTime="30sec" /> <!-- Vampire Wizard -->
+		</group>
+	</spawn>
+	<spawn name="rune09_2116_17" ai="DayNightSpawns">
+		<territories>
+			<territory name="rune09_2116_17" minZ="-3785" maxZ="-2485">
+				<node x="52416" y="-49303" />
+				<node x="52699" y="-45840" />
+				<node x="48978" y="-45027" />
+				<node x="48979" y="-47767" />
+				<node x="50416" y="-48949" />
+			</territory>
+		</territories>
+		<group name="dayTime" spawnByDefault="false">
+			<npc id="21567" count="4" respawnTime="30sec" /> <!-- Bone Slayer -->
+			<npc id="21572" count="5" respawnTime="30sec" /> <!-- Bone Sweeper -->
+			<npc id="18119" count="12" respawnTime="30sec" /> <!-- Corpse of Deadman -->
+			<npc id="21574" count="4" respawnTime="30sec" /> <!-- Bone Grinder -->
+		</group>
+		<group name="nightTime" spawnByDefault="false">
+			<npc id="21571" count="7" respawnTime="30sec" /> <!-- Ghost of Rebellion Soldier -->
+			<npc id="21573" count="3" respawnTime="30sec" /> <!-- Atrox -->
+			<npc id="18119" count="10" respawnTime="30sec" /> <!-- Corpse of Deadman -->
+			<npc id="21577" count="3" respawnTime="30sec" /> <!-- Ghost of Guillotine -->
+			<npc id="21568" count="4" respawnTime="30sec" /> <!-- Devil Bat -->
+		</group>
+	</spawn>
+	<spawn name="rune09_2116_18" ai="DayNightSpawns">
+		<territories>
+			<territory name="rune09_2116_18" minZ="-3454" maxZ="-2054">
+				<node x="53057" y="-45111" />
+				<node x="53121" y="-42263" />
+				<node x="50824" y="-41678" />
+				<node x="50259" y="-44275" />
+				<node x="51907" y="-45600" />
+			</territory>
+		</territories>
+		<group name="dayTime" spawnByDefault="false">
+			<npc id="21575" count="4" respawnTime="30sec" /> <!-- Bone Grinder -->
+			<npc id="21578" count="3" respawnTime="30sec" /> <!-- Behemoth Zombie -->
+			<npc id="21580" count="3" respawnTime="30sec" /> <!-- Bone Caster -->
+			<npc id="21583" count="4" respawnTime="30sec" /> <!-- Bone Scavenger -->
+		</group>
+		<group name="nightTime" spawnByDefault="false">
+			<npc id="21582" count="5" respawnTime="30sec" /> <!-- Vampire Soldier -->
+			<npc id="21571" count="6" respawnTime="30sec" /> <!-- Ghost of Rebellion Soldier -->
+			<npc id="21576" count="6" respawnTime="30sec" /> <!-- Ghost of Guillotine -->
+		</group>
+	</spawn>
+	<spawn name="rune09_2116_19" ai="DayNightSpawns">
+		<territories>
+			<territory name="rune09_2116_19" minZ="-2919" maxZ="-1519">
+				<node x="52766" y="-41986" />
+				<node x="51862" y="-38059" />
+				<node x="50873" y="-37668" />
+				<node x="48991" y="-38876" />
+				<node x="50845" y="-41514" />
+			</territory>
+		</territories>
+		<group name="dayTime" spawnByDefault="false">
+			<npc id="21583" count="3" respawnTime="30sec" /> <!-- Bone Scavenger -->
+			<npc id="21584" count="3" respawnTime="30sec" /> <!-- Bone Scavenger -->
+			<npc id="21575" count="4" respawnTime="30sec" /> <!-- Bone Grinder -->
+			<npc id="21578" count="5" respawnTime="30sec" /> <!-- Behemoth Zombie -->
+		</group>
+		<group name="nightTime" spawnByDefault="false">
+			<npc id="21582" count="7" respawnTime="30sec" /> <!-- Vampire Soldier -->
+			<npc id="21573" count="6" respawnTime="30sec" /> <!-- Atrox -->
+			<npc id="21576" count="6" respawnTime="30sec" /> <!-- Ghost of Guillotine -->
+		</group>
+	</spawn>
+	<spawn name="rune09_2116_20" ai="DayNightSpawns">
+		<territories>
+			<territory name="rune09_2116_20" minZ="-3365" maxZ="-1965">
+				<node x="50050" y="-44770" />
+				<node x="50552" y="-42189" />
+				<node x="48201" y="-42970" />
+				<node x="47781" y="-44506" />
+				<node x="48779" y="-45614" />
+			</territory>
+		</territories>
+		<group name="dayTime" spawnByDefault="false">
+			<npc id="21570" count="2" respawnTime="30sec" /> <!-- Ghost of Betrayer -->
+			<npc id="21572" count="4" respawnTime="30sec" /> <!-- Bone Sweeper -->
+			<npc id="21574" count="3" respawnTime="30sec" /> <!-- Bone Grinder -->
+			<npc id="21580" count="2" respawnTime="30sec" /> <!-- Bone Caster -->
+		</group>
+		<group name="nightTime" spawnByDefault="false">
+			<npc id="21571" count="4" respawnTime="30sec" /> <!-- Ghost of Rebellion Soldier -->
+			<npc id="21577" count="4" respawnTime="30sec" /> <!-- Ghost of Guillotine -->
+			<npc id="21582" count="4" respawnTime="30sec" /> <!-- Vampire Soldier -->
+		</group>
+	</spawn>
+	<spawn name="rune09_2116_21" ai="DayNightSpawns">
+		<territories>
+			<territory name="rune09_2116_21" minZ="-2506" maxZ="-1506">
+				<node x="50214" y="-42130" />
+				<node x="48835" y="-39806" />
+				<node x="46697" y="-41050" />
+				<node x="46876" y="-42018" />
+				<node x="48051" y="-42834" />
+			</territory>
+		</territories>
+		<group name="dayTime" spawnByDefault="false">
+			<npc id="21581" count="3" respawnTime="30sec" /> <!-- Bone Puppeteer -->
+			<npc id="21570" count="2" respawnTime="30sec" /> <!-- Ghost of Betrayer -->
+			<npc id="21574" count="4" respawnTime="30sec" /> <!-- Bone Grinder -->
+		</group>
+		<group name="nightTime" spawnByDefault="false">
+			<npc id="21573" count="4" respawnTime="30sec" /> <!-- Atrox -->
+			<npc id="21576" count="4" respawnTime="30sec" /> <!-- Ghost of Guillotine -->
+			<npc id="21579" count="4" respawnTime="30sec" /> <!-- Ghost of Rebellion Leader -->
+		</group>
+	</spawn>
+	<spawn name="rune09_2116_22" ai="DayNightSpawns">
+		<territories>
+			<territory name="rune09_2116_22" minZ="-2272" maxZ="-1372">
+				<node x="48841" y="-39600" />
+				<node x="47859" y="-38225" />
+				<node x="46734" y="-38134" />
+				<node x="45561" y="-39907" />
+				<node x="46630" y="-40855" />
+			</territory>
+		</territories>
+		<group name="dayTime" spawnByDefault="false">
+			<npc id="21578" count="4" respawnTime="30sec" /> <!-- Behemoth Zombie -->
+			<npc id="21583" count="1" respawnTime="30sec" /> <!-- Bone Scavenger -->
+			<npc id="21584" count="2" respawnTime="30sec" /> <!-- Bone Scavenger -->
+			<npc id="21587" count="1" respawnTime="30sec" /> <!-- Vampire Warrior -->
+		</group>
+		<group name="nightTime" spawnByDefault="false">
+			<npc id="21591" count="2" respawnTime="30sec" /> <!-- Vampire Magister -->
+			<npc id="21594" count="2" respawnTime="30sec" /> <!-- Vampire Warlord -->
+			<npc id="21582" count="3" respawnTime="30sec" /> <!-- Vampire Soldier -->
+			<npc id="21586" count="3" respawnTime="30sec" /> <!-- Vampire Adept -->
+		</group>
+	</spawn>
+	<spawn name="rune09_2116_23" ai="DayNightSpawns">
+		<territories>
+			<territory name="rune09_2116_23" minZ="-2019" maxZ="-1219">
+				<node x="48083" y="-38016" />
+				<node x="47510" y="-35628" />
+				<node x="45908" y="-35733" />
+				<node x="45339" y="-36807" />
+				<node x="46689" y="-38068" />
+			</territory>
+		</territories>
+		<group name="dayTime" spawnByDefault="false">
+			<npc id="21581" count="3" respawnTime="30sec" /> <!-- Bone Puppeteer -->
+			<npc id="21583" count="2" respawnTime="30sec" /> <!-- Bone Scavenger -->
+			<npc id="21587" count="2" respawnTime="30sec" /> <!-- Vampire Warrior -->
+			<npc id="21593" count="2" respawnTime="30sec" /> <!-- Vampire Warlord -->
+			<npc id="21599" count="1" respawnTime="90sec" /> <!-- Requiem Priest -->
+		</group>
+		<group name="nightTime" spawnByDefault="false">
+			<npc id="21585" count="2" respawnTime="30sec" /> <!-- Vampire Magician -->
+			<npc id="21586" count="3" respawnTime="30sec" /> <!-- Vampire Adept -->
+			<npc id="21588" count="2" respawnTime="30sec" /> <!-- Vampire Wizard -->
+			<npc id="21589" count="1" respawnTime="30sec" /> <!-- Vampire Wizard -->
+			<npc id="21594" count="2" respawnTime="30sec" /> <!-- Vampire Warlord -->
+		</group>
+	</spawn>
+	<spawn name="rune09_2116_24" ai="DayNightSpawns">
+		<territories>
+			<territory name="rune09_2116_24" minZ="-2047" maxZ="-1047">
+				<node x="51808" y="-37216" />
+				<node x="51166" y="-35851" />
+				<node x="49675" y="-35182" />
+				<node x="47845" y="-35731" />
+				<node x="48247" y="-37978" />
+			</territory>
+		</territories>
+		<group name="dayTime" spawnByDefault="false">
+			<npc id="21590" count="2" respawnTime="30sec" /> <!-- Vampire Magister -->
+			<npc id="21593" count="2" respawnTime="30sec" /> <!-- Vampire Warlord -->
+			<npc id="21599" count="2" respawnTime="90sec" /> <!-- Requiem Priest -->
+			<npc id="21581" count="3" respawnTime="30sec" /> <!-- Bone Puppeteer -->
+			<npc id="21584" count="1" respawnTime="30sec" /> <!-- Bone Scavenger -->
+			<npc id="21587" count="2" respawnTime="30sec" /> <!-- Vampire Warrior -->
+		</group>
+		<group name="nightTime" spawnByDefault="false">
+			<npc id="21594" count="3" respawnTime="30sec" /> <!-- Vampire Warlord -->
+			<npc id="21585" count="3" respawnTime="30sec" /> <!-- Vampire Magician -->
+			<npc id="21586" count="3" respawnTime="30sec" /> <!-- Vampire Adept -->
+			<npc id="21588" count="3" respawnTime="30sec" /> <!-- Vampire Wizard -->
+			<npc id="21589" count="3" respawnTime="30sec" /> <!-- Vampire Wizard -->
+		</group>
+	</spawn>
+	<spawn name="rune09_2116_25" ai="DayNightSpawns">
+		<territories>
+			<territory name="rune09_2116_25" minZ="-3105" maxZ="-1905">
+				<node x="55328" y="-41060" />
+				<node x="54890" y="-39477" />
+				<node x="53638" y="-38835" />
+				<node x="52743" y="-39441" />
+				<node x="53558" y="-41751" />
+			</territory>
+		</territories>
+		<group name="dayTime" spawnByDefault="false">
+			<npc id="21583" count="1" respawnTime="30sec" /> <!-- Bone Scavenger -->
+			<npc id="21584" count="1" respawnTime="30sec" /> <!-- Bone Scavenger -->
+			<npc id="21587" count="2" respawnTime="30sec" /> <!-- Vampire Warrior -->
+			<npc id="21590" count="2" respawnTime="30sec" /> <!-- Vampire Magister -->
+			<npc id="21593" count="2" respawnTime="30sec" /> <!-- Vampire Warlord -->
+		</group>
+		<group name="nightTime" spawnByDefault="false">
+			<npc id="21585" count="2" respawnTime="30sec" /> <!-- Vampire Magician -->
+			<npc id="21586" count="2" respawnTime="30sec" /> <!-- Vampire Adept -->
+			<npc id="21588" count="2" respawnTime="30sec" /> <!-- Vampire Wizard -->
+			<npc id="21591" count="2" respawnTime="30sec" /> <!-- Vampire Magister -->
+			<npc id="21594" count="2" respawnTime="30sec" /> <!-- Vampire Warlord -->
+		</group>
+	</spawn>
+	<spawn name="rune09_2116_26" ai="DayNightSpawns">
+		<territories>
+			<territory name="rune09_2116_26" minZ="-3216" maxZ="-2616">
+				<node x="61742" y="-43011" />
+				<node x="61991" y="-41266" />
+				<node x="58288" y="-40739" />
+				<node x="55959" y="-41439" />
+				<node x="58733" y="-43587" />
+				<node x="60332" y="-43914" />
+			</territory>
+		</territories>
+		<group name="nightTime" spawnByDefault="false">
+			<npc id="21592" count="2" respawnTime="30sec" /> <!-- Vampire Magister -->
+			<npc id="21595" count="2" respawnTime="30sec" /> <!-- Vampire Warlord -->
+			<npc id="21585" count="2" respawnTime="30sec" /> <!-- Vampire Magician -->
+			<npc id="21586" count="2" respawnTime="30sec" /> <!-- Vampire Adept -->
+			<npc id="21588" count="2" respawnTime="30sec" /> <!-- Vampire Wizard -->
+			<npc id="21589" count="2" respawnTime="30sec" /> <!-- Vampire Wizard -->
+		</group>
+	</spawn>
+	<spawn name="rune09_tb2116_16" ai="DayNightSpawns">
+		<territories>
+			<territory name="rune09_tb2116_16" minZ="-3465" maxZ="-2165">
+				<node x="58049" y="-47430" />
+				<node x="59409" y="-45332" />
+				<node x="55094" y="-42164" />
+				<node x="54333" y="-44387" />
+				<node x="55252" y="-46179" />
+			</territory>
+		</territories>
+		<group name="nightTime" spawnByDefault="false">
+			<npc id="18279" count="3" respawnTime="1800sec" respawnRandom="600sec" /> <!-- Treasure Box -->
+			<npc id="18280" count="3" respawnTime="1800sec" respawnRandom="600sec" /> <!-- Treasure Box -->
+			<npc id="18281" count="3" respawnTime="1800sec" respawnRandom="600sec" /> <!-- Treasure Box -->
+			<npc id="18282" count="3" respawnTime="1800sec" respawnRandom="600sec" /> <!-- Treasure Box -->
+			<npc id="21815" count="3" respawnTime="1800sec" respawnRandom="600sec" /> <!-- Mimic -->
+			<npc id="21816" count="3" respawnTime="1800sec" respawnRandom="600sec" /> <!-- Mimic -->
+			<npc id="21817" count="3" respawnTime="1800sec" respawnRandom="600sec" /> <!-- Mimic -->
+			<npc id="21818" count="3" respawnTime="1800sec" respawnRandom="600sec" /> <!-- Mimic -->
+		</group>
+	</spawn>
+	<spawn name="rune09_tb2116_26" ai="DayNightSpawns">
+		<territories>
+			<territory name="rune09_tb2116_26" minZ="-3216" maxZ="-2616">
+				<node x="61742" y="-43011" />
+				<node x="61991" y="-41266" />
+				<node x="58288" y="-40739" />
+				<node x="55959" y="-41439" />
+				<node x="58733" y="-43587" />
+				<node x="60332" y="-43914" />
+			</territory>
+		</territories>
+		<group name="nightTime" spawnByDefault="false">
+			<npc id="18279" count="3" respawnTime="1800sec" respawnRandom="600sec" /> <!-- Treasure Box -->
+			<npc id="18280" count="3" respawnTime="1800sec" respawnRandom="600sec" /> <!-- Treasure Box -->
+			<npc id="18281" count="3" respawnTime="1800sec" respawnRandom="600sec" /> <!-- Treasure Box -->
+			<npc id="18282" count="3" respawnTime="1800sec" respawnRandom="600sec" /> <!-- Treasure Box -->
+			<npc id="21815" count="3" respawnTime="1800sec" respawnRandom="600sec" /> <!-- Mimic -->
+			<npc id="21816" count="3" respawnTime="1800sec" respawnRandom="600sec" /> <!-- Mimic -->
+			<npc id="21817" count="3" respawnTime="1800sec" respawnRandom="600sec" /> <!-- Mimic -->
+			<npc id="21818" count="3" respawnTime="1800sec" respawnRandom="600sec" /> <!-- Mimic -->
+		</group>
+	</spawn>
+	<spawn name="ForestOfTheDead" ai="DayNightSpawns">
+		<npc id="31522" x="51878" y="-54796" z="-3167" heading="22912" respawnTime="60sec" /> <!-- Mysterious Wizard -->
+		<npc id="31523" x="51475" y="-54596" z="-3155" heading="11040" respawnTime="60sec" /> <!-- Tombstone -->
+		<npc id="31531" x="60162" y="-35900" z="-672" heading="19944" respawnTime="60sec" /> <!-- Tombstone -->
+		<npc id="31526" x="51995" y="-51265" z="-3104" heading="-2064" respawnTime="60sec" /> <!-- Broken Bookshelf -->
+		<npc id="31534" x="49952" y="-46960" z="-3396" heading="-3704" respawnTime="60sec" /> <!-- Broken Bookshelf -->
+		<npc id="31535" x="59753" y="-47648" z="-2728" heading="-27032" respawnTime="60sec" /> <!-- Broken Bookshelf -->
+		<npc id="31533" x="47059" y="-35982" z="-1635" heading="-22192" respawnTime="60sec" /> <!-- Broken Bookshelf -->
+		<npc id="31530" x="56393" y="-47191" z="-2993" heading="-10800" respawnTime="60sec" /> <!-- Box -->
+		<npc id="31656" x="47376" y="-56880" z="-2340" heading="58000" respawnTime="60sec" /> <!-- Tablet of Vision -->
+		<npc id="31657" x="46016" y="-36368" z="-1659" heading="0" respawnTime="60sec" /> <!-- Tablet of Vision -->
+		<group name="dayTime" spawnByDefault="false">
+			<npc id="31387" x="58790" y="-42646" z="-3000" heading="0" respawnTime="60sec" /> <!-- Kurstin -->
+			<npc id="31386" x="59618" y="-42774" z="-3000" heading="0" respawnTime="60sec" /> <!-- Violet -->
+			<npc id="31389" x="60161" y="-42086" z="-3000" heading="0" respawnTime="60sec" /> <!-- Dorian -->
+			<npc id="31388" x="59626" y="-41684" z="-3000" heading="0" respawnTime="60sec" /> <!-- Mina -->
+		</group>
+		<group name="nightTime" spawnByDefault="false">
+			<npc id="31532" x="47108" y="-36189" z="-1624" heading="-22192" respawnTime="60sec" /> <!-- Maid of Lidia -->
+		</group>
+	</spawn>
+</list>

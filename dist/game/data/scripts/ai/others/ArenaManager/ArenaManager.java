@@ -16,45 +16,36 @@
  */
 package ai.others.ArenaManager;
 
-import org.l2jmobius.gameserver.model.actor.Npc;
-import org.l2jmobius.gameserver.model.actor.Player;
-import org.l2jmobius.gameserver.model.holders.SkillHolder;
-import org.l2jmobius.gameserver.model.itemcontainer.Inventory;
-import org.l2jmobius.gameserver.model.skill.SkillCaster;
-import org.l2jmobius.gameserver.model.zone.ZoneId;
+import org.l2jmobius.gameserver.entity.actor.Npc;
+import org.l2jmobius.gameserver.entity.actor.Player;
+import org.l2jmobius.gameserver.entity.itemcontainer.Inventory;
+import org.l2jmobius.gameserver.entity.zone.ZoneId;
+import org.l2jmobius.gameserver.mechanics.script.Script;
+import org.l2jmobius.gameserver.mechanics.skill.holders.SkillHolder;
 import org.l2jmobius.gameserver.network.SystemMessageId;
 
-import ai.AbstractNpcAI;
-
 /**
- * Arena Manager AI.
+ * This class handles the artificial intelligence for the {@code ArenaManager}.<br>
+ * It manages the logic and behaviors required to run arena-based activities.
  * @author St3eT
  */
-public class ArenaManager extends AbstractNpcAI
+public class ArenaManager extends Script
 {
 	// NPCs
 	private static final int[] ARENA_MANAGER =
 	{
-		31225, // Arena Director (MDT)
-		31226, // Arena Manager (Coliseum)
-	};
-	// Skills
-	private static final SkillHolder[] BUFFS =
-	{
-		new SkillHolder(6805, 1), // Arena Empower
-		new SkillHolder(6806, 1), // Arena Acumen
-		new SkillHolder(6807, 1), // Arena Concentration
-		new SkillHolder(6808, 1), // Arena Might
-		new SkillHolder(6804, 1), // Arena Wind Walk
-		new SkillHolder(6812, 1), // Arena Berserker Spirit
+		31225, // Arena Manager (MRT)
+		31226, // Arena Director (Coliseum)
 	};
 	private static final SkillHolder CP_RECOVERY = new SkillHolder(4380, 1); // Arena: CP Recovery
-	private static final SkillHolder HP_RECOVERY = new SkillHolder(6817, 1); // Arena HP Recovery
 	// Misc
-	private static final int CP_COST = 1000;
-	private static final int HP_COST = 1000;
-	private static final int BUFF_COST = 2000;
+	private static final int CP_COST = 100;
 	
+	/**
+	 * Private constructor for the {@code ArenaManager} class.<br>
+	 * This constructor initializes the required NPCs and talk IDs.<br>
+	 * It prevents other classes from creating new instances of this manager.
+	 */
 	private ArenaManager()
 	{
 		addStartNpc(ARENA_MANAGER);
@@ -62,75 +53,72 @@ public class ArenaManager extends AbstractNpcAI
 		addFirstTalkId(ARENA_MANAGER);
 	}
 	
+	/**
+	 * Handles specific events for the arena manager.<br>
+	 * It processes requests for recovery and buffs based on the {@code event} string.<br>
+	 * The method checks if the {@code Player} has enough adena to perform the action.
+	 * @param event The name of the event to trigger.
+	 * @param npc The {@code Npc} performing the action.
+	 * @param player The {@code Player} receiving the action.
+	 * @return The result of the super class method call.
+	 */
 	@Override
 	public String onEvent(String event, Npc npc, Player player)
 	{
-		switch (event)
+		if (event.equals("CPrecovery"))
 		{
-			case "CPrecovery":
+			if (player.getAdena() >= CP_COST)
 			{
-				if (player.getAdena() >= CP_COST)
-				{
-					takeItems(player, Inventory.ADENA_ID, CP_COST);
-					startQuestTimer("CPrecovery_delay", 2000, npc, player);
-				}
-				else
-				{
-					player.sendPacket(SystemMessageId.YOU_DO_NOT_HAVE_ENOUGH_ADENA);
-				}
-				break;
+				takeItems(player, Inventory.ADENA_ID, CP_COST);
+				startScriptTimer("CPrecovery_delay", 2000, npc, player);
 			}
-			case "HPrecovery":
+			else
 			{
-				if (player.getAdena() >= HP_COST)
-				{
-					takeItems(player, Inventory.ADENA_ID, HP_COST);
-					startQuestTimer("HPrecovery_delay", 2000, npc, player);
-				}
-				else
-				{
-					player.sendPacket(SystemMessageId.YOU_DO_NOT_HAVE_ENOUGH_ADENA);
-				}
-				break;
-			}
-			case "Buff":
-			{
-				if (player.getAdena() >= BUFF_COST)
-				{
-					takeItems(player, Inventory.ADENA_ID, BUFF_COST);
-					for (SkillHolder skill : BUFFS)
-					{
-						SkillCaster.triggerCast(npc, player, skill.getSkill());
-					}
-				}
-				else
-				{
-					player.sendPacket(SystemMessageId.YOU_DO_NOT_HAVE_ENOUGH_ADENA);
-				}
-				break;
-			}
-			case "CPrecovery_delay":
-			{
-				if ((player != null) && !player.isInsideZone(ZoneId.PVP))
-				{
-					npc.setTarget(player);
-					npc.doCast(CP_RECOVERY.getSkill());
-				}
-				break;
-			}
-			case "HPrecovery_delay":
-			{
-				if ((player != null) && !player.isInsideZone(ZoneId.PVP))
-				{
-					npc.setTarget(player);
-					npc.doCast(HP_RECOVERY.getSkill());
-				}
-				break;
+				player.sendPacket(SystemMessageId.YOU_DO_NOT_HAVE_ENOUGH_ADENA);
 			}
 		}
-		return super.onEvent(event, npc, player);
+		
+		return null;
 	}
 	
+	/**
+	 * Handles the timers of the arena manager.<br>
+	 * It casts the recovery skill on the player once the recovery delay has passed.
+	 * @param event The name of the timer.
+	 * @param npc The {@code Npc} performing the action.
+	 * @param player The {@code Player} receiving the action.
+	 */
+	@Override
+	public void onTimerEvent(String event, Npc npc, Player player)
+	{
+		if (event.equals("CPrecovery_delay"))
+		{
+			if ((player != null) && !player.isInsideZone(ZoneId.PVP))
+			{
+				npc.setTarget(player);
+				npc.doCast(CP_RECOVERY.getSkill());
+			}
+		}
+	}
+	
+	/**
+	 * This method handles the first interaction between a {@code Player} and an {@code Npc}.<br>
+	 * It determines which dialogue file to display based on the NPC's unique ID.
+	 * @param npc The {@code Npc} entity that is being spoken to.
+	 * @param player The {@code Player} entity who initiated the conversation.
+	 * @return A {@code String} representing the path to the HTML dialogue file.
+	 */
+	@Override
+	public String onFirstTalk(Npc npc, Player player)
+	{
+		return npc.getId() + ".html";
+	}
+	
+	/**
+	 * This is the entry point for the {@code ArenaManager} application.<br>
+	 * It initializes a new instance of the {@code ArenaManager} class.
+	 * @param args Command line arguments passed to the program.
+	 */
 	public static void main(String[] args)
 	{
 		new ArenaManager();

@@ -926,6 +926,7 @@ fn setinvis_toggles_the_targeted_player() {
 /// effect. The port only printed a usage line, so the Game panel's "Abnormal
 /// Visual Effects" button opened nothing.
 #[test]
+#[ignore = "pure-interlude: CT_0 AdminEffects answers a bare //ave_abnormal with a usage line and serves a static html/admin/ave_abnormal.htm (named buttons, no PageBuilder list) — the handler still follows Classic and needs porting"]
 fn ave_abnormal_without_args_serves_the_paged_effect_list() {
     const ROOT: &str = crate::data::DIST_GAME;
     let (mut world, ..) = admin_world();
@@ -1012,10 +1013,9 @@ fn effects_panel_menu_commands_reserve_their_pages() {
         click(&mut world, &mut rx, "earthquake_menu 20 10").contains("Effects Menu"),
         "earthquake_menu leaves the panel up"
     );
-    assert!(
-        click(&mut world, &mut rx, "transform_menu").contains("Transform"),
-        "transform_menu opens the transform sub-page, not gm_menu"
-    );
+    // Classic's `//transform_menu` (`AdminTransform` → `transform.htm`) is not
+    // checked here: CT_0 Interlude has no transformation system, no
+    // `AdminTransform` handler and no `html/admin/transform.htm`.
     // A non-menu command must NOT drag a page in.
     on_packet(&mut world, 1, build_admin("para"));
     assert!(

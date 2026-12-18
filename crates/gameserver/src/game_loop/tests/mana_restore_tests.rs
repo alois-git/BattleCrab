@@ -356,9 +356,12 @@ fn percent_restores_scale_off_max_mp() {
 // Real dist data
 // ---------------------------------------------------------------------------
 
-/// The three `ManaHealByLevel` skills carry **only** that effect — which is
-/// exactly why all three were dropped whole. Pinning it keeps the regression
-/// visible.
+/// The recharge skills carry **only** their restore effect — which is exactly
+/// why they were dropped whole. Pinning it keeps the regression visible. On
+/// CT_0 (`stats/skills/01000-01099.xml`, `01100-01199.xml`, `01400-01499.xml`)
+/// Recharge 1013 and Servitor Recharge 1126 are `ManaHealByLevel` (their second,
+/// enchant-route copy is gated out at level 1), while Mass Recharge 1428 is a
+/// `ManaHealPercent`.
 #[test]
 fn the_recharge_skills_carry_only_the_restore_effect() {
     let skills = dist::skills_owned();
@@ -372,12 +375,27 @@ fn the_recharge_skills_carry_only_the_restore_effect() {
             "skill {id} has one effect: {:?}",
             skill.effects
         );
-        assert!(matches!(skill.effects[0], SkillEffect::ManaHealByLevel { power } if power > 0.0));
+        if id == 1428 {
+            assert!(
+                matches!(skill.effects[0], SkillEffect::ManaHealPercent { power } if power > 0.0),
+                "{:?}",
+                skill.effects
+            );
+        } else {
+            assert!(
+                matches!(skill.effects[0], SkillEffect::ManaHealByLevel { power } if power > 0.0),
+                "{:?}",
+                skill.effects
+            );
+        }
     }
 }
 
-/// The rest of the family parses: `Mp` off `<amount>` (not `<power>`), and
-/// Mortal Strike's `ManaHeal` alongside the `FatalBlowRate` it already had.
+/// The rest of the family parses. Classic gave Pain of Sagittarius 417 and
+/// Body To Mind 1157 an `Mp` restore off `<amount>`; on CT_0 both are
+/// `ManaHeal` with a `<power>` (`stats/skills/00400-00499.xml`,
+/// `01100-01199.xml`). Mortal Strike 410 has no `ManaHeal` at all on CT_0 —
+/// only its `blowRate` `StatModify` (plus an enchant-route copy).
 #[test]
 fn the_rest_of_the_family_parses() {
     let skills = dist::skills_owned();
@@ -388,33 +406,30 @@ fn the_rest_of_the_family_parses() {
             skill
                 .effects
                 .iter()
-                .any(|e| matches!(e, SkillEffect::MpRestore { amount, .. } if *amount > 0.0)),
-            "skill {id} reads its amount: {:?}",
+                .any(|e| matches!(e, SkillEffect::ManaHeal { power } if *power > 0.0)),
+            "skill {id} reads its power: {:?}",
             skill.effects
         );
     }
 
-    // Mortal Strike 410 was described in this slice's plan as "the one
-    // learnable `ManaHeal`". That was wrong, and the per-effect level gating
-    // added afterwards proves it: its `ManaHeal` is
-    // `fromSubLevel="2001" toSubLevel="2020"` — an **enchant-route** effect,
-    // and this port has no enchanted skills. So `ManaHeal` has *zero*
-    // reachable learnable skills here, and the slice's real reach was 6, not 7.
     let mortal = skills.get(410, 1).unwrap();
     assert!(
         !mortal
             .effects
             .iter()
             .any(|e| matches!(e, SkillEffect::ManaHeal { .. })),
-        "Mortal Strike's ManaHeal is enchant-only and must not apply: {:?}",
+        "Mortal Strike carries no ManaHeal: {:?}",
         mortal.effects
     );
-    assert!(
+    assert_eq!(
         mortal
             .effects
             .iter()
-            .any(|e| matches!(e, SkillEffect::StatModifier(m) if m.stat == Stat::BlowRate)),
-        "but its ungated FatalBlowRate is untouched"
+            .filter(|e| matches!(e, SkillEffect::StatModifier(m) if m.stat == Stat::BlowRate))
+            .count(),
+        1,
+        "its ungated blowRate is there once — the enchant-route copy is gated out: {:?}",
+        mortal.effects
     );
 }
 

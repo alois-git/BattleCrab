@@ -346,30 +346,25 @@ mod tests {
         let root = crate::data::DIST_GAME;
         let items = dist::items();
         let data = BuyListData::load_from(root, items, CrystalType::S, true, true);
-        // 338 regular merchant lists + 143 custom (GM shop) lists.
-        assert_eq!(data.len(), 481);
+        // CT_0 `BuyListData` reads data/buylists (619 files: 477 with an
+        // `<npcs>` block, 142 GM-shop lists without) and data/buylists/custom
+        // (no XML on CT_0, only documentation.txt).
+        assert_eq!(data.len(), 619);
 
-        // custom/0009916.xml: GM-shop "Currency" list (`//buy 9916`). No
-        // <npcs> block — only the admin path, which skips the npc check,
-        // can open it.
-        let gm = data.get(9916).expect("GM currency buylist 9916");
+        // 0009001.xml: a GM-shop weapon list (`//buy 9001`). No <npcs> block
+        // — only the admin path, which skips the npc check, can open it.
+        let gm = data.get(9001).expect("GM buylist 9001");
         assert!(gm.npcs.is_empty());
-        assert!(gm.product(57).is_some(), "adena line");
+        assert_eq!(gm.products.len(), 27);
 
-        // 3000101.xml: Weapon Trader Lector's Gludin weapon list.
+        // 3000101.xml: Lector's list. No price attribute → the item's
+        // reference price (Apprentice's Rod, 768).
         let list = data.get(3000101).expect("buylist 3000101");
         assert!(list.is_npc_allowed(30001));
         assert!(!list.is_npc_allowed(31319));
-        let p = list.product(1).expect("short sword line");
-        assert_eq!(p.price, 883);
-        assert_eq!(p.base_tax, 0);
-
-        // 0000138.xml declares a list-level baseTax="50".
-        let taxed = data.get(138).expect("buylist 138");
-        assert!(taxed.is_npc_allowed(31319));
-        let p = taxed.product(3031).expect("spirit ore line");
-        assert_eq!(p.price, 400);
-        assert_eq!(p.base_tax, 50, "list-level baseTax applied");
+        let p = list.product(7).expect("Apprentice's Rod line");
+        assert_eq!(p.price, 768);
+        assert_eq!(p.base_tax, 0, "CT_0 buylists carry no baseTax");
 
         // CorrectPrices floors an npc-served list at the sell value…
         for list in data.by_id.values().filter(|l| !l.npcs.is_empty()) {
@@ -386,29 +381,22 @@ mod tests {
             }
         }
         // …and leaves the GM shop alone, which is the only reason `//buy`
-        // hands out free gear. 9964 is the weapon shop; every line is 0.
-        let gm_weapons = data.get(9964).expect("GM weapon buylist 9964");
-        assert!(gm_weapons.npcs.is_empty());
-        assert_eq!(gm_weapons.product(893).expect("line 893").price, 0);
+        // hands out free gear: 9001 line 1 (Short Sword) is 0.
+        assert_eq!(gm.product(1).expect("line 1").price, 0);
         assert!(
-            items.get(893).expect("item 893").sell_price() > 0,
+            items.get(1).expect("item 1").sell_price() > 0,
             "the floor would have been non-zero had it applied"
         );
 
-        // No price attribute means the item's *reference* price, not "no
-        // sale" — Java resolves it in `Product`'s constructor. 3079 of the
-        // npc-served lines rely on this.
-        let cooper = data.get(3082900).expect("buylist 3082900");
-        let canine = cooper.product(2505).expect("Iron Canine line");
-        assert_eq!(canine.price, items.get(2505).expect("item 2505").price);
-        assert!(canine.price > 0);
+        // Every line has a resolved, non-negative price (11398 lines on CT_0
+        // rely on the reference-price fallback).
         for list in data.by_id.values() {
             for p in &list.products {
                 assert!(p.price >= 0, "buylist {} item {}", list.list_id, p.item_id);
             }
         }
 
-        // Limited stock: 1928 lines across 147 files, every one with a
+        // Limited stock: 2031 lines across 146 files, every one with a
         // restock delay, and the minutes→ms conversion applied.
         let mut limited = 0;
         let mut limited_files = std::collections::HashSet::new();
@@ -426,9 +414,10 @@ mod tests {
                 }
             }
         }
-        assert_eq!(limited, 1928, "limited-stock product lines");
-        assert_eq!(limited_files.len(), 147, "files declaring limited stock");
-        let hall = data.get(3538400).expect("buylist 3538400");
+        assert_eq!(limited, 2031, "limited-stock product lines");
+        assert_eq!(limited_files.len(), 146, "files declaring limited stock");
+        // 0135384.xml: clan-hall steward Black (35384).
+        let hall = data.get(135384).expect("buylist 135384");
         let soe = hall.product(1829).expect("Scroll of Escape: Clan Hall");
         assert_eq!(soe.max_count, 5);
         assert_eq!(soe.restock_delay_ms, 60 * 60_000, "60 minutes, in ms");
@@ -436,15 +425,8 @@ mod tests {
         assert!(!shield.has_limited_stock(), "no count attribute");
         assert_eq!(shield.max_count, -1);
 
-        // `MaxEquipableItemGrade = S` drops the five S80 lines on the GM
-        // armour list, and nothing else on this dist.
-        let gm_armour = data.get(9917).expect("GM armour buylist 9917");
-        for id in [10170, 16025, 16026, 21712, 22175] {
-            assert!(
-                gm_armour.product(id).is_none(),
-                "S80 item {id} should be filtered out"
-            );
-        }
+        // `MaxEquipableItemGrade = S` filters nothing on CT_0: no item
+        // above grade S exists.
         for list in data.by_id.values() {
             for p in &list.products {
                 let grade = items.get(p.item_id).expect("template").crystal_type.level();

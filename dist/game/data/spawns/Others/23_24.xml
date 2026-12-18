@@ -1,8 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <list xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../../xsd/spawns.xsd">
 	<spawn name="23_24">
-		<group>
-			<npc id="33511" x="111385" y="220888" z="-3536" heading="14815" respawnTime="60sec" /> <!-- Priest of Mammon -->
-		</group>
+		<npc id="30971" x="129812" y="219005" z="-3583" heading="24952" respawnTime="60sec" /> <!-- Orpheus -->
+		<npc id="31148" x="106354" y="197181" z="-4200" heading="48000" respawnTime="60sec" /> <!-- Pirate's Chest -->
 	</spawn>
 </list>

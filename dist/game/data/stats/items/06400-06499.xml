@@ -1,7 +1,7 @@
-﻿<?xml version="1.0" encoding="UTF-8"?>
+<?xml version="1.0" encoding="UTF-8"?>
 <list xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../../xsd/items.xsd">
-	<item id="6400" name="Hyena Crest" type="EtcItem">
-		<!-- The crest that indicates that its bearer's event collector is "hyena." Without this badge, one cannot prove one's grade. -->
+	<item id="6400" type="EtcItem" name="Badge of Hyena">
+		<!-- The badge that indicates that its bearer's event collector grade is "hyena." Without this badge, one cannot prove one's grade. -->
 		<set name="icon" val="icon.etc_paper_red_i00" />
 		<set name="immediate_effect" val="true" />
 		<set name="material" val="CRYSTAL" />
@@ -12,8 +12,8 @@
 		<set name="is_stackable" val="true" />
 		<set name="is_questitem" val="true" />
 	</item>
-	<item id="6401" name="Fox Crest" type="EtcItem">
-		<!-- The crest that indicates that its bearer's event collector is "fox." Without this badge, one cannot prove one's grade. -->
+	<item id="6401" type="EtcItem" name="Badge of Fox">
+		<!-- The badge that indicates that its bearer's event collector grade is "fox." Without this badge, one cannot prove one's grade. -->
 		<set name="icon" val="icon.etc_paper_red_i00" />
 		<set name="immediate_effect" val="true" />
 		<set name="material" val="CRYSTAL" />
@@ -24,8 +24,8 @@
 		<set name="is_stackable" val="true" />
 		<set name="is_questitem" val="true" />
 	</item>
-	<item id="6402" name="Wolf Crest" type="EtcItem">
-		<!-- The crest that indicates that its bearer's event collector is "wolf." Without this badge, one cannot prove one's grade. -->
+	<item id="6402" type="EtcItem" name="Badge of Wolf">
+		<!-- The badge that indicates that its bearer's event collector grade is "wolf." Without this badge, one cannot prove one's grade. -->
 		<set name="icon" val="icon.etc_paper_red_i00" />
 		<set name="immediate_effect" val="true" />
 		<set name="material" val="CRYSTAL" />
@@ -36,75 +36,66 @@
 		<set name="is_stackable" val="true" />
 		<set name="is_questitem" val="true" />
 	</item>
-	<item id="6403" name="Star Shard" type="EtcItem">
-		<!-- Starlight Festival Event - Gift from the sky. When it is thrown, it creates a small explosion. Can be used as an ingredient to make other types of fireworks. -->
+	<item id="6403" type="EtcItem" name="Star Shard">
+		<!-- Starlight Festival Event – A gift from the sky.  When it is thrown, it creates a small explosion. Can be used as an ingredient to make other types of fireworks. -->
 		<set name="icon" val="icon.etc_fairy_fire_i00" />
 		<set name="default_action" val="SKILL_REDUCE" />
 		<set name="material" val="STEEL" />
 		<set name="is_stackable" val="true" />
 		<set name="is_oly_restricted" val="true" />
 		<set name="handler" val="ItemSkills" />
-		<set name="commissionItemType" val="OTHER_ITEM" />
 		<skills>
-			<skill id="2023" level="1" /> <!-- Star Shard -->
+			<skill id="2023" level="1" /> <!-- Elven Firework -->
 		</skills>
 	</item>
-	<item id="6404" name="Gunpowder" type="EtcItem">
-		<!-- Starlight Festival Event - Black powder. Ingredient used to make larger fireworks. -->
+	<item id="6404" type="EtcItem" name="Gunpowder">
+		<!-- Starlight Festival Event - Black powder. An ingredient used to make larger fireworks. -->
 		<set name="icon" val="icon.etc_powder_black_i00" />
 		<set name="material" val="STEEL" />
-		<set name="commissionItemType" val="OTHER_ITEM" />
 		<set name="is_stackable" val="true" />
 	</item>
-	<item id="6405" name="Magnesium" type="EtcItem">
-		<!-- Starlight Festival Event - Chemical compound that generates a powerful flash when ignited. It is needed to make large fireworks. -->
+	<item id="6405" type="EtcItem" name="Magnesium">
+		<!-- Starlight Festival Event - A chemical compound that generates a powerful flash when ignited. It is needed to make large fireworks. -->
 		<set name="icon" val="icon.etc_broken_crystal_silver_i00" />
 		<set name="material" val="STEEL" />
-		<set name="commissionItemType" val="OTHER_ITEM" />
 		<set name="is_stackable" val="true" />
 	</item>
-	<item id="6406" name="Firecracker" type="EtcItem">
-		<!-- Explosive device that brilliantly lights up the sky. -->
+	<item id="6406" type="EtcItem" name="Firework">
+		<!-- Starlight Festival Event - An explosive device that brilliantly lights up the sky. -->
 		<set name="icon" val="icon.etc_small_ultra_bomb_i00" />
 		<set name="default_action" val="SKILL_REDUCE" />
 		<set name="immediate_effect" val="true" />
 		<set name="material" val="STEEL" />
 		<set name="is_stackable" val="true" />
 		<set name="handler" val="ItemSkills" />
-		<set name="commissionItemType" val="OTHER_ITEM" />
-		<set name="is_event_restricted" val="true" />
 		<skills>
-			<skill id="2024" level="1" /> <!-- Firecracker -->
+			<skill id="2024" level="1" /> <!-- Firework -->
 		</skills>
 	</item>
-	<item id="6407" name="Large Firecracker" type="EtcItem">
-		<!-- Large explosive device that ignites to light up the sky. -->
+	<item id="6407" type="EtcItem" name="Large Firework">
+		<!-- Starlight Festival Event - A large explosive device that ignites to light up the sky. -->
 		<set name="icon" val="icon.etc_ultra_bomb_i00" />
 		<set name="default_action" val="SKILL_REDUCE" />
 		<set name="immediate_effect" val="true" />
 		<set name="material" val="STEEL" />
 		<set name="is_stackable" val="true" />
 		<set name="handler" val="ItemSkills" />
-		<set name="is_event_restricted" val="true" />
-		<set name="commissionItemType" val="OTHER_ITEM" />
 		<skills>
-			<skill id="2025" level="1" /> <!-- Large Firecracker -->
+			<skill id="2025" level="1" /> <!-- Large Firework -->
 		</skills>
 	</item>
-	<item id="6408" name="Formal Wear" type="Armor">
-		<!-- Tuxedo for male characters, and a wedding dress for female characters. Equipping this disables armor. Hair accessories, weapons, and magic armor remain equipped. -->
+	<item id="6408" type="Armor" name="Formal Wear">
+		<!-- Formal wear appears as a wedding dress for female characters and as a tuxedo for male characters. -->
 		<set name="icon" val="icon.armor_t2000_ul_i00" />
 		<set name="default_action" val="EQUIP" />
-		<set name="armor_type" val="HEAVY" />
+		<set name="armor_type" val="MAGIC" />
 		<set name="bodypart" val="alldress" />
 		<set name="immediate_effect" val="true" />
 		<set name="material" val="CLOTH" />
 		<set name="weight" val="1000" />
 		<set name="price" val="5000000" />
-		<set name="isAppearanceable" val="true" />
-		<set name="commissionItemType" val="OTHER_ITEM" />
 	</item>
-	<item id="6409" name="2006 Battle Tournament - CP Potion" type="EtcItem">
+	<item id="6409" type="EtcItem" name="2006 Battle Tournament - CP Potion">
 		<!-- Restores CP by 200. -->
 		<set name="icon" val="icon.etc_cp_potion_i01" />
 		<set name="default_action" val="SKILL_REDUCE" />
@@ -116,14 +107,12 @@
 		<set name="is_stackable" val="true" />
 		<set name="is_oly_restricted" val="true" />
 		<set name="handler" val="ItemSkills" />
-		<set name="commissionItemType" val="POTION" />
-		<set name="is_event_restricted" val="true" />
 		<skills>
-			<skill id="2166" level="2" /> <!-- Greater CP Potion -->
+			<skill id="2166" level="2" /> <!-- CP Gauge Potion -->
 		</skills>
 	</item>
-	<item id="6410" name="2006 Battle Tournament - Quick Healing Potion" type="EtcItem">
-		<!-- Magic potion that instantly restores HP. Instant effect with no cooldown. Cannot be used when HP is full. -->
+	<item id="6410" type="EtcItem" name="2006 Battle Tournament - Quick Healing Potion">
+		<!-- A magical potion that quickly restores HP. However, its effects do not last. -->
 		<set name="icon" val="icon.etc_potion_gold_i00" />
 		<set name="default_action" val="SKILL_REDUCE" />
 		<set name="etcitem_type" val="POTION" />
@@ -134,16 +123,14 @@
 		<set name="is_stackable" val="true" />
 		<set name="is_oly_restricted" val="true" />
 		<set name="handler" val="ItemSkills" />
-		<set name="commissionItemType" val="POTION" />
-		<set name="is_event_restricted" val="true" />
 		<set name="for_npc" val="true" />
 		<skills>
 			<skill id="2038" level="1" /> <!-- Quick Healing Potion -->
 		</skills>
 	</item>
-	<item id="6411" name="Small Green Nimble Fish" type="EtcItem">
-		<!-- Double-click to randomly change into a another item. -->
-		<set name="icon" val="icon.etc_tuna_i07" />
+	<item id="6411" type="EtcItem" name="Small Nimble Green Fish">
+		<!-- Double-click to randomly change into another item. The changed item can be used as an ingredient for general manufacture. -->
+		<set name="icon" val="icon.etc_tuna_i06" />
 		<set name="default_action" val="CAPSULE" />
 		<set name="immediate_effect" val="true" />
 		<set name="material" val="FISH" />
@@ -152,14 +139,13 @@
 		<set name="is_stackable" val="true" />
 		<set name="is_oly_restricted" val="true" />
 		<set name="handler" val="ItemSkills" />
-		<set name="commissionItemType" val="OTHER_ITEM" />
 		<skills>
-			<skill id="2190" level="1" /> <!-- Small Green Nimble Fish -->
+			<skill id="2190" level="1" /> <!-- Item - Green Fish -->
 		</skills>
 	</item>
-	<item id="6412" name="Small Green Ugly Fish" type="EtcItem">
-		<!-- Double-click to randomly change into a another item. -->
-		<set name="icon" val="icon.etc_angler_i07" />
+	<item id="6412" type="EtcItem" name="Small Ugly Green Fish">
+		<!-- Double-click to randomly change into another item. The changed item can be used as an ingredient for general manufacture. -->
+		<set name="icon" val="icon.etc_angler_i06" />
 		<set name="default_action" val="CAPSULE" />
 		<set name="immediate_effect" val="true" />
 		<set name="material" val="FISH" />
@@ -168,14 +154,13 @@
 		<set name="is_stackable" val="true" />
 		<set name="is_oly_restricted" val="true" />
 		<set name="handler" val="ItemSkills" />
-		<set name="commissionItemType" val="OTHER_ITEM" />
 		<skills>
-			<skill id="2190" level="2" /> <!-- Small Green Ugly Fish -->
+			<skill id="2190" level="2" /> <!-- Item - Green Fish -->
 		</skills>
 	</item>
-	<item id="6413" name="Small Green Fat Fish" type="EtcItem">
-		<!-- Double-click to randomly change into a another item. -->
-		<set name="icon" val="icon.etc_bream_i07" />
+	<item id="6413" type="EtcItem" name="Small Pudgy Green Fish">
+		<!-- Double-click to randomly change into another item. The changed item can be used as an ingredient for general manufacture. -->
+		<set name="icon" val="icon.etc_bream_i06" />
 		<set name="default_action" val="CAPSULE" />
 		<set name="immediate_effect" val="true" />
 		<set name="material" val="FISH" />
@@ -184,14 +169,13 @@
 		<set name="is_stackable" val="true" />
 		<set name="is_oly_restricted" val="true" />
 		<set name="handler" val="ItemSkills" />
-		<set name="commissionItemType" val="OTHER_ITEM" />
 		<skills>
-			<skill id="2190" level="3" /> <!-- Small Green Fat Fish -->
+			<skill id="2190" level="3" /> <!-- Item - Green Fish -->
 		</skills>
 	</item>
-	<item id="6414" name="Green Nimble Fish" type="EtcItem">
-		<!-- Double-click to randomly change into a another item. -->
-		<set name="icon" val="icon.etc_tuna_i07" />
+	<item id="6414" type="EtcItem" name="Nimble Green Fish">
+		<!-- Double-click to randomly change into another item. The changed item can be used as an ingredient for general manufacture. -->
+		<set name="icon" val="icon.etc_tuna_i06" />
 		<set name="default_action" val="CAPSULE" />
 		<set name="immediate_effect" val="true" />
 		<set name="material" val="FISH" />
@@ -200,14 +184,13 @@
 		<set name="is_stackable" val="true" />
 		<set name="is_oly_restricted" val="true" />
 		<set name="handler" val="ItemSkills" />
-		<set name="commissionItemType" val="OTHER_ITEM" />
 		<skills>
-			<skill id="2190" level="4" /> <!-- Green Nimble Fish -->
+			<skill id="2190" level="4" /> <!-- Item - Green Fish -->
 		</skills>
 	</item>
-	<item id="6415" name="Green Ugly Fish" type="EtcItem">
-		<!-- Double-click to randomly change into a another item. -->
-		<set name="icon" val="icon.etc_angler_i07" />
+	<item id="6415" type="EtcItem" name="Ugly Green Fish">
+		<!-- Double-click to randomly change into another item. The changed item can be used as an ingredient for general manufacture. -->
+		<set name="icon" val="icon.etc_angler_i06" />
 		<set name="default_action" val="CAPSULE" />
 		<set name="immediate_effect" val="true" />
 		<set name="material" val="FISH" />
@@ -216,14 +199,13 @@
 		<set name="is_stackable" val="true" />
 		<set name="is_oly_restricted" val="true" />
 		<set name="handler" val="ItemSkills" />
-		<set name="commissionItemType" val="OTHER_ITEM" />
 		<skills>
-			<skill id="2190" level="5" /> <!-- Green Ugly Fish -->
+			<skill id="2190" level="5" /> <!-- Item - Green Fish -->
 		</skills>
 	</item>
-	<item id="6416" name="Green Fat Fish" type="EtcItem">
-		<!-- Double-click to randomly change into a another item. -->
-		<set name="icon" val="icon.etc_bream_i07" />
+	<item id="6416" type="EtcItem" name="Pudgy Green Fish">
+		<!-- Double-click to randomly change into another item. The changed item can be used as an ingredient for general manufacture. -->
+		<set name="icon" val="icon.etc_bream_i06" />
 		<set name="default_action" val="CAPSULE" />
 		<set name="immediate_effect" val="true" />
 		<set name="material" val="FISH" />
@@ -232,14 +214,13 @@
 		<set name="is_stackable" val="true" />
 		<set name="is_oly_restricted" val="true" />
 		<set name="handler" val="ItemSkills" />
-		<set name="commissionItemType" val="OTHER_ITEM" />
 		<skills>
-			<skill id="2190" level="6" /> <!-- Green Fat Fish -->
+			<skill id="2190" level="6" /> <!-- Item - Green Fish -->
 		</skills>
 	</item>
-	<item id="6417" name="Large Green Nimble Fish" type="EtcItem">
-		<!-- Double-click to randomly change into a another item. -->
-		<set name="icon" val="icon.etc_tuna_i07" />
+	<item id="6417" type="EtcItem" name="Large Nimble Green Fish">
+		<!-- Double-click to randomly change into another item. The changed item can be used as an ingredient for general manufacture. -->
+		<set name="icon" val="icon.etc_tuna_i06" />
 		<set name="default_action" val="CAPSULE" />
 		<set name="immediate_effect" val="true" />
 		<set name="material" val="FISH" />
@@ -248,14 +229,13 @@
 		<set name="is_stackable" val="true" />
 		<set name="is_oly_restricted" val="true" />
 		<set name="handler" val="ItemSkills" />
-		<set name="commissionItemType" val="OTHER_ITEM" />
 		<skills>
-			<skill id="2190" level="7" /> <!-- Large Green Nimble Fish -->
+			<skill id="2190" level="7" /> <!-- Item - Green Fish -->
 		</skills>
 	</item>
-	<item id="6418" name="Large Green Ugly Fish" type="EtcItem">
-		<!-- Double-click to randomly change into a another item. -->
-		<set name="icon" val="icon.etc_angler_i07" />
+	<item id="6418" type="EtcItem" name="Large Ugly Green Fish">
+		<!-- Double-click to randomly change into another item. The changed item can be used as an ingredient for general manufacture. -->
+		<set name="icon" val="icon.etc_angler_i06" />
 		<set name="default_action" val="CAPSULE" />
 		<set name="immediate_effect" val="true" />
 		<set name="material" val="FISH" />
@@ -264,14 +244,13 @@
 		<set name="is_stackable" val="true" />
 		<set name="is_oly_restricted" val="true" />
 		<set name="handler" val="ItemSkills" />
-		<set name="commissionItemType" val="OTHER_ITEM" />
 		<skills>
-			<skill id="2190" level="8" /> <!-- Large Green Ugly Fish -->
+			<skill id="2190" level="8" /> <!-- Item - Green Fish -->
 		</skills>
 	</item>
-	<item id="6419" name="Large Green Fat Fish" type="EtcItem">
-		<!-- Double-click to randomly change into a another item. -->
-		<set name="icon" val="icon.etc_bream_i07" />
+	<item id="6419" type="EtcItem" name="Large Pudgy Green Fish">
+		<!-- Double-click to randomly change into another item. The changed item can be used as an ingredient for general manufacture. -->
+		<set name="icon" val="icon.etc_bream_i06" />
 		<set name="default_action" val="CAPSULE" />
 		<set name="immediate_effect" val="true" />
 		<set name="material" val="FISH" />
@@ -280,14 +259,13 @@
 		<set name="is_stackable" val="true" />
 		<set name="is_oly_restricted" val="true" />
 		<set name="handler" val="ItemSkills" />
-		<set name="commissionItemType" val="OTHER_ITEM" />
 		<skills>
-			<skill id="2190" level="9" /> <!-- Large Green Fat Fish -->
+			<skill id="2190" level="9" /> <!-- Item - Green Fish -->
 		</skills>
 	</item>
-	<item id="6420" name="Small Jade Nimble Fish" type="EtcItem">
-		<!-- Double-click to randomly change into a another item. -->
-		<set name="icon" val="icon.etc_tuna_i06" />
+	<item id="6420" type="EtcItem" name="Small Jade Nimble Fish">
+		<!-- Double-click to randomly change into another item. The changed item can be used as an ingredient for general manufacture. -->
+		<set name="icon" val="icon.etc_tuna_i07" />
 		<set name="default_action" val="CAPSULE" />
 		<set name="immediate_effect" val="true" />
 		<set name="material" val="FISH" />
@@ -296,14 +274,13 @@
 		<set name="is_stackable" val="true" />
 		<set name="is_oly_restricted" val="true" />
 		<set name="handler" val="ItemSkills" />
-		<set name="commissionItemType" val="OTHER_ITEM" />
 		<skills>
-			<skill id="2191" level="1" /> <!-- Small Jade Nimble Fish -->
+			<skill id="2191" level="1" /> <!-- Item - Jade Fish -->
 		</skills>
 	</item>
-	<item id="6421" name="Small Jade Ugly Fish" type="EtcItem">
-		<!-- Double-click to randomly change into a another item. -->
-		<set name="icon" val="icon.etc_angler_i06" />
+	<item id="6421" type="EtcItem" name="Small Jade Ugly Fish">
+		<!-- Double-click to randomly change into another item. The changed item can be used as an ingredient for general manufacture. -->
+		<set name="icon" val="icon.etc_angler_i07" />
 		<set name="default_action" val="CAPSULE" />
 		<set name="immediate_effect" val="true" />
 		<set name="material" val="FISH" />
@@ -312,14 +289,13 @@
 		<set name="is_stackable" val="true" />
 		<set name="is_oly_restricted" val="true" />
 		<set name="handler" val="ItemSkills" />
-		<set name="commissionItemType" val="OTHER_ITEM" />
 		<skills>
-			<skill id="2191" level="2" /> <!-- Small Jade Ugly Fish -->
+			<skill id="2191" level="2" /> <!-- Item - Jade Fish -->
 		</skills>
 	</item>
-	<item id="6422" name="Small Jade Fat Fish" type="EtcItem">
-		<!-- Double-click to randomly change into a another item. -->
-		<set name="icon" val="icon.etc_bream_i06" />
+	<item id="6422" type="EtcItem" name="Small Jade Fat Fish">
+		<!-- Double-click to randomly change into another item. The changed item can be used as an ingredient for general manufacture. -->
+		<set name="icon" val="icon.etc_bream_i07" />
 		<set name="default_action" val="CAPSULE" />
 		<set name="immediate_effect" val="true" />
 		<set name="material" val="FISH" />
@@ -328,14 +304,13 @@
 		<set name="is_stackable" val="true" />
 		<set name="is_oly_restricted" val="true" />
 		<set name="handler" val="ItemSkills" />
-		<set name="commissionItemType" val="OTHER_ITEM" />
 		<skills>
-			<skill id="2191" level="3" /> <!-- Small Jade Fat Fish -->
+			<skill id="2191" level="3" /> <!-- Item - Jade Fish -->
 		</skills>
 	</item>
-	<item id="6423" name="Jade Nimble Fish" type="EtcItem">
-		<!-- Double-click to randomly change into a another item. -->
-		<set name="icon" val="icon.etc_tuna_i06" />
+	<item id="6423" type="EtcItem" name="Jade Nimble Fish">
+		<!-- Double-click to randomly change into another item. The changed item can be used as an ingredient for general manufacture. -->
+		<set name="icon" val="icon.etc_tuna_i07" />
 		<set name="default_action" val="CAPSULE" />
 		<set name="immediate_effect" val="true" />
 		<set name="material" val="FISH" />
@@ -344,14 +319,13 @@
 		<set name="is_stackable" val="true" />
 		<set name="is_oly_restricted" val="true" />
 		<set name="handler" val="ItemSkills" />
-		<set name="commissionItemType" val="OTHER_ITEM" />
 		<skills>
-			<skill id="2191" level="4" /> <!-- Jade Nimble Fish -->
+			<skill id="2191" level="4" /> <!-- Item - Jade Fish -->
 		</skills>
 	</item>
-	<item id="6424" name="Jade Ugly Fish" type="EtcItem">
-		<!-- Double-click to randomly change into a another item. -->
-		<set name="icon" val="icon.etc_angler_i06" />
+	<item id="6424" type="EtcItem" name="Jade Ugly Fish">
+		<!-- Double-click to randomly change into another item. The changed item can be used as an ingredient for general manufacture. -->
+		<set name="icon" val="icon.etc_angler_i07" />
 		<set name="default_action" val="CAPSULE" />
 		<set name="immediate_effect" val="true" />
 		<set name="material" val="FISH" />
@@ -360,14 +334,13 @@
 		<set name="is_stackable" val="true" />
 		<set name="is_oly_restricted" val="true" />
 		<set name="handler" val="ItemSkills" />
-		<set name="commissionItemType" val="OTHER_ITEM" />
 		<skills>
-			<skill id="2191" level="5" /> <!-- Jade Ugly Fish -->
+			<skill id="2191" level="5" /> <!-- Item - Jade Fish -->
 		</skills>
 	</item>
-	<item id="6425" name="Jade Fat Fish" type="EtcItem">
-		<!-- Double-click to randomly change into a another item. -->
-		<set name="icon" val="icon.etc_bream_i06" />
+	<item id="6425" type="EtcItem" name="Jade Fat Fish">
+		<!-- Double-click to randomly change into another item. The changed item can be used as an ingredient for general manufacture. -->
+		<set name="icon" val="icon.etc_bream_i07" />
 		<set name="default_action" val="CAPSULE" />
 		<set name="immediate_effect" val="true" />
 		<set name="material" val="FISH" />
@@ -376,14 +349,13 @@
 		<set name="is_stackable" val="true" />
 		<set name="is_oly_restricted" val="true" />
 		<set name="handler" val="ItemSkills" />
-		<set name="commissionItemType" val="OTHER_ITEM" />
 		<skills>
-			<skill id="2191" level="6" /> <!-- Jade Fat Fish -->
+			<skill id="2191" level="6" /> <!-- Item - Jade Fish -->
 		</skills>
 	</item>
-	<item id="6426" name="Large Jade Nimble Fish" type="EtcItem">
-		<!-- Double-click to randomly change into a another item. -->
-		<set name="icon" val="icon.etc_tuna_i06" />
+	<item id="6426" type="EtcItem" name="Big Jade Nimble Fish">
+		<!-- Double-click to randomly change into another item. The changed item can be used as an ingredient for general manufacture. -->
+		<set name="icon" val="icon.etc_tuna_i07" />
 		<set name="default_action" val="CAPSULE" />
 		<set name="immediate_effect" val="true" />
 		<set name="material" val="FISH" />
@@ -392,14 +364,13 @@
 		<set name="is_stackable" val="true" />
 		<set name="is_oly_restricted" val="true" />
 		<set name="handler" val="ItemSkills" />
-		<set name="commissionItemType" val="OTHER_ITEM" />
 		<skills>
-			<skill id="2191" level="7" /> <!-- Large Jade Nimble Fish -->
+			<skill id="2191" level="7" /> <!-- Item - Jade Fish -->
 		</skills>
 	</item>
-	<item id="6427" name="Large Jade Ugly Fish" type="EtcItem">
-		<!-- Double-click to randomly change into a another item. -->
-		<set name="icon" val="icon.etc_angler_i06" />
+	<item id="6427" type="EtcItem" name="Big Jade Ugly Fish">
+		<!-- Double-click to randomly change into another item. The changed item can be used as an ingredient for general manufacture. -->
+		<set name="icon" val="icon.etc_angler_i07" />
 		<set name="default_action" val="CAPSULE" />
 		<set name="immediate_effect" val="true" />
 		<set name="material" val="FISH" />
@@ -408,14 +379,13 @@
 		<set name="is_stackable" val="true" />
 		<set name="is_oly_restricted" val="true" />
 		<set name="handler" val="ItemSkills" />
-		<set name="commissionItemType" val="OTHER_ITEM" />
 		<skills>
-			<skill id="2191" level="8" /> <!-- Large Jade Ugly Fish -->
+			<skill id="2191" level="8" /> <!-- Item - Jade Fish -->
 		</skills>
 	</item>
-	<item id="6428" name="Large Jade Fat Fish" type="EtcItem">
-		<!-- Double-click to randomly change into a another item. -->
-		<set name="icon" val="icon.etc_bream_i06" />
+	<item id="6428" type="EtcItem" name="Big Jade Fat Fish">
+		<!-- Double-click to randomly change into another item. The changed item can be used as an ingredient for general manufacture. -->
+		<set name="icon" val="icon.etc_bream_i07" />
 		<set name="default_action" val="CAPSULE" />
 		<set name="immediate_effect" val="true" />
 		<set name="material" val="FISH" />
@@ -424,13 +394,12 @@
 		<set name="is_stackable" val="true" />
 		<set name="is_oly_restricted" val="true" />
 		<set name="handler" val="ItemSkills" />
-		<set name="commissionItemType" val="OTHER_ITEM" />
 		<skills>
-			<skill id="2191" level="9" /> <!-- Large Jade Fat Fish -->
+			<skill id="2191" level="9" /> <!-- Item - Jade Fish -->
 		</skills>
 	</item>
-	<item id="6429" name="Small Blue Nimble Fish" type="EtcItem">
-		<!-- Double-click to randomly change into a another item. -->
+	<item id="6429" type="EtcItem" name="Small Blue Nimble Fish">
+		<!-- Double-click to randomly change into another item. The changed item can be used as an ingredient for general manufacture. -->
 		<set name="icon" val="icon.etc_tuna_i01" />
 		<set name="default_action" val="CAPSULE" />
 		<set name="immediate_effect" val="true" />
@@ -440,13 +409,12 @@
 		<set name="is_stackable" val="true" />
 		<set name="is_oly_restricted" val="true" />
 		<set name="handler" val="ItemSkills" />
-		<set name="commissionItemType" val="OTHER_ITEM" />
 		<skills>
-			<skill id="2192" level="1" /> <!-- Small Blue Nimble Fish -->
+			<skill id="2192" level="1" /> <!-- Item - Blue Fish -->
 		</skills>
 	</item>
-	<item id="6430" name="Small Blue Ugly Fish" type="EtcItem">
-		<!-- Double-click to randomly change into a another item. -->
+	<item id="6430" type="EtcItem" name="Small Blue Ugly Fish">
+		<!-- Double-click to randomly change into another item. The changed item can be used as an ingredient for general manufacture. -->
 		<set name="icon" val="icon.etc_angler_i01" />
 		<set name="default_action" val="CAPSULE" />
 		<set name="immediate_effect" val="true" />
@@ -456,13 +424,12 @@
 		<set name="is_stackable" val="true" />
 		<set name="is_oly_restricted" val="true" />
 		<set name="handler" val="ItemSkills" />
-		<set name="commissionItemType" val="OTHER_ITEM" />
 		<skills>
-			<skill id="2192" level="2" /> <!-- Small Blue Ugly Fish -->
+			<skill id="2192" level="2" /> <!-- Item - Blue Fish -->
 		</skills>
 	</item>
-	<item id="6431" name="Small Blue Fat Fish" type="EtcItem">
-		<!-- Double-click to randomly change into a another item. -->
+	<item id="6431" type="EtcItem" name="Small Blue Fat Fish">
+		<!-- Double-click to randomly change into another item. The changed item can be used as an ingredient for general manufacture. -->
 		<set name="icon" val="icon.etc_bream_i01" />
 		<set name="default_action" val="CAPSULE" />
 		<set name="immediate_effect" val="true" />
@@ -472,13 +439,12 @@
 		<set name="is_stackable" val="true" />
 		<set name="is_oly_restricted" val="true" />
 		<set name="handler" val="ItemSkills" />
-		<set name="commissionItemType" val="OTHER_ITEM" />
 		<skills>
-			<skill id="2192" level="3" /> <!-- Small Blue Fat Fish -->
+			<skill id="2192" level="3" /> <!-- Item - Blue Fish -->
 		</skills>
 	</item>
-	<item id="6432" name="Blue Nimble Fish" type="EtcItem">
-		<!-- Double-click to randomly change into a another item. -->
+	<item id="6432" type="EtcItem" name="Blue Nimble Fish">
+		<!-- Double-click to randomly change into another item. The changed item can be used as an ingredient for general manufacture. -->
 		<set name="icon" val="icon.etc_tuna_i01" />
 		<set name="default_action" val="CAPSULE" />
 		<set name="immediate_effect" val="true" />
@@ -488,13 +454,12 @@
 		<set name="is_stackable" val="true" />
 		<set name="is_oly_restricted" val="true" />
 		<set name="handler" val="ItemSkills" />
-		<set name="commissionItemType" val="OTHER_ITEM" />
 		<skills>
-			<skill id="2192" level="4" /> <!-- Blue Nimble Fish -->
+			<skill id="2192" level="4" /> <!-- Item - Blue Fish -->
 		</skills>
 	</item>
-	<item id="6433" name="Blue Ugly Fish" type="EtcItem">
-		<!-- Double-click to randomly change into a another item. -->
+	<item id="6433" type="EtcItem" name="Blue Ugly Fish">
+		<!-- Double-click to randomly change into another item. The changed item can be used as an ingredient for general manufacture. -->
 		<set name="icon" val="icon.etc_angler_i01" />
 		<set name="default_action" val="CAPSULE" />
 		<set name="immediate_effect" val="true" />
@@ -504,13 +469,12 @@
 		<set name="is_stackable" val="true" />
 		<set name="is_oly_restricted" val="true" />
 		<set name="handler" val="ItemSkills" />
-		<set name="commissionItemType" val="OTHER_ITEM" />
 		<skills>
-			<skill id="2192" level="5" /> <!-- Blue Ugly Fish -->
+			<skill id="2192" level="5" /> <!-- Item - Blue Fish -->
 		</skills>
 	</item>
-	<item id="6434" name="Blue Fat Fish" type="EtcItem">
-		<!-- Double-click to randomly change into a another item. -->
+	<item id="6434" type="EtcItem" name="Blue Fat Fish">
+		<!-- Double-click to randomly change into another item. The changed item can be used as an ingredient for general manufacture. -->
 		<set name="icon" val="icon.etc_bream_i01" />
 		<set name="default_action" val="CAPSULE" />
 		<set name="immediate_effect" val="true" />
@@ -520,13 +484,12 @@
 		<set name="is_stackable" val="true" />
 		<set name="is_oly_restricted" val="true" />
 		<set name="handler" val="ItemSkills" />
-		<set name="commissionItemType" val="OTHER_ITEM" />
 		<skills>
-			<skill id="2192" level="6" /> <!-- Blue Fat Fish -->
+			<skill id="2192" level="6" /> <!-- Item - Blue Fish -->
 		</skills>
 	</item>
-	<item id="6435" name="Large Blue Nimble Fish" type="EtcItem">
-		<!-- Double-click to randomly change into a another item. -->
+	<item id="6435" type="EtcItem" name="Big Blue Nimble Fish">
+		<!-- Double-click to randomly change into another item. The changed item can be used as an ingredient for general manufacture. -->
 		<set name="icon" val="icon.etc_tuna_i01" />
 		<set name="default_action" val="CAPSULE" />
 		<set name="immediate_effect" val="true" />
@@ -536,13 +499,12 @@
 		<set name="is_stackable" val="true" />
 		<set name="is_oly_restricted" val="true" />
 		<set name="handler" val="ItemSkills" />
-		<set name="commissionItemType" val="OTHER_ITEM" />
 		<skills>
-			<skill id="2192" level="7" /> <!-- Large Blue Nimble Fish -->
+			<skill id="2192" level="7" /> <!-- Item - Blue Fish -->
 		</skills>
 	</item>
-	<item id="6436" name="Large Blue Ugly Fish" type="EtcItem">
-		<!-- Double-click to randomly change into a another item. -->
+	<item id="6436" type="EtcItem" name="Big Blue Ugly Fish">
+		<!-- Double-click to randomly change into another item. The changed item can be used as an ingredient for general manufacture. -->
 		<set name="icon" val="icon.etc_angler_i01" />
 		<set name="default_action" val="CAPSULE" />
 		<set name="immediate_effect" val="true" />
@@ -552,13 +514,12 @@
 		<set name="is_stackable" val="true" />
 		<set name="is_oly_restricted" val="true" />
 		<set name="handler" val="ItemSkills" />
-		<set name="commissionItemType" val="OTHER_ITEM" />
 		<skills>
-			<skill id="2192" level="8" /> <!-- Large Blue Ugly Fish -->
+			<skill id="2192" level="8" /> <!-- Item - Blue Fish -->
 		</skills>
 	</item>
-	<item id="6437" name="Large Blue Fat Fish" type="EtcItem">
-		<!-- Double-click to randomly change into a another item. -->
+	<item id="6437" type="EtcItem" name="Big Blue Fat Fish">
+		<!-- Double-click to randomly change into another item. The changed item can be used as an ingredient for general manufacture. -->
 		<set name="icon" val="icon.etc_bream_i01" />
 		<set name="default_action" val="CAPSULE" />
 		<set name="immediate_effect" val="true" />
@@ -568,13 +529,12 @@
 		<set name="is_stackable" val="true" />
 		<set name="is_oly_restricted" val="true" />
 		<set name="handler" val="ItemSkills" />
-		<set name="commissionItemType" val="OTHER_ITEM" />
 		<skills>
-			<skill id="2192" level="9" /> <!-- Large Blue Fat Fish -->
+			<skill id="2192" level="9" /> <!-- Item - Blue Fish -->
 		</skills>
 	</item>
-	<item id="6438" name="Small Yellow Nimble Fish" type="EtcItem">
-		<!-- Double-click to randomly change into a another item. -->
+	<item id="6438" type="EtcItem" name="Small Yellow Nimble Fish">
+		<!-- Double-click to randomly change into another item. The changed item can be used as an ingredient for general manufacture. -->
 		<set name="icon" val="icon.etc_tuna_i02" />
 		<set name="default_action" val="CAPSULE" />
 		<set name="immediate_effect" val="true" />
@@ -584,13 +544,12 @@
 		<set name="is_stackable" val="true" />
 		<set name="is_oly_restricted" val="true" />
 		<set name="handler" val="ItemSkills" />
-		<set name="commissionItemType" val="OTHER_ITEM" />
 		<skills>
-			<skill id="2193" level="1" /> <!-- Small Yellow Nimble Fish -->
+			<skill id="2193" level="1" /> <!-- Item - Yellow Fish -->
 		</skills>
 	</item>
-	<item id="6439" name="Small Yellow Ugly Fish" type="EtcItem">
-		<!-- Double-click to randomly change into a another item. -->
+	<item id="6439" type="EtcItem" name="Small Yellow Ugly Fish">
+		<!-- Double-click to randomly change into another item. The changed item can be used as an ingredient for general manufacture. -->
 		<set name="icon" val="icon.etc_angler_i02" />
 		<set name="default_action" val="CAPSULE" />
 		<set name="immediate_effect" val="true" />
@@ -600,13 +559,12 @@
 		<set name="is_stackable" val="true" />
 		<set name="is_oly_restricted" val="true" />
 		<set name="handler" val="ItemSkills" />
-		<set name="commissionItemType" val="OTHER_ITEM" />
 		<skills>
-			<skill id="2193" level="2" /> <!-- Small Yellow Ugly Fish -->
+			<skill id="2193" level="2" /> <!-- Item - Yellow Fish -->
 		</skills>
 	</item>
-	<item id="6440" name="Small Yellow Fat Fish" type="EtcItem">
-		<!-- Double-click to randomly change into a another item. -->
+	<item id="6440" type="EtcItem" name="Small Yellow Fat Fish">
+		<!-- Double-click to randomly change into another item. The changed item can be used as an ingredient for general manufacture. -->
 		<set name="icon" val="icon.etc_bream_i02" />
 		<set name="default_action" val="CAPSULE" />
 		<set name="immediate_effect" val="true" />
@@ -616,13 +574,12 @@
 		<set name="is_stackable" val="true" />
 		<set name="is_oly_restricted" val="true" />
 		<set name="handler" val="ItemSkills" />
-		<set name="commissionItemType" val="OTHER_ITEM" />
 		<skills>
-			<skill id="2193" level="3" /> <!-- Small Yellow Fat Fish -->
+			<skill id="2193" level="3" /> <!-- Item - Yellow Fish -->
 		</skills>
 	</item>
-	<item id="6441" name="Yellow Nimble Fish" type="EtcItem">
-		<!-- Double-click to randomly change into a another item. -->
+	<item id="6441" type="EtcItem" name="Yellow Nimble Fish">
+		<!-- Double-click to randomly change into another item. The changed item can be used as an ingredient for general manufacture. -->
 		<set name="icon" val="icon.etc_tuna_i02" />
 		<set name="default_action" val="CAPSULE" />
 		<set name="immediate_effect" val="true" />
@@ -632,13 +589,12 @@
 		<set name="is_stackable" val="true" />
 		<set name="is_oly_restricted" val="true" />
 		<set name="handler" val="ItemSkills" />
-		<set name="commissionItemType" val="OTHER_ITEM" />
 		<skills>
-			<skill id="2193" level="4" /> <!-- Yellow Nimble Fish -->
+			<skill id="2193" level="4" /> <!-- Item - Yellow Fish -->
 		</skills>
 	</item>
-	<item id="6442" name="Yellow Ugly Fish" type="EtcItem">
-		<!-- Double-click to randomly change into a another item. -->
+	<item id="6442" type="EtcItem" name="Yellow Ugly Fish">
+		<!-- Double-click to randomly change into another item. The changed item can be used as an ingredient for general manufacture. -->
 		<set name="icon" val="icon.etc_angler_i02" />
 		<set name="default_action" val="CAPSULE" />
 		<set name="immediate_effect" val="true" />
@@ -648,13 +604,12 @@
 		<set name="is_stackable" val="true" />
 		<set name="is_oly_restricted" val="true" />
 		<set name="handler" val="ItemSkills" />
-		<set name="commissionItemType" val="OTHER_ITEM" />
 		<skills>
-			<skill id="2193" level="5" /> <!-- Yellow Ugly Fish -->
+			<skill id="2193" level="5" /> <!-- Item - Yellow Fish -->
 		</skills>
 	</item>
-	<item id="6443" name="Yellow Fat Fish" type="EtcItem">
-		<!-- Double-click to randomly change into a another item. -->
+	<item id="6443" type="EtcItem" name="Yellow Fat Fish">
+		<!-- Double-click to randomly change into another item. The changed item can be used as an ingredient for general manufacture. -->
 		<set name="icon" val="icon.etc_bream_i02" />
 		<set name="default_action" val="CAPSULE" />
 		<set name="immediate_effect" val="true" />
@@ -664,13 +619,12 @@
 		<set name="is_stackable" val="true" />
 		<set name="is_oly_restricted" val="true" />
 		<set name="handler" val="ItemSkills" />
-		<set name="commissionItemType" val="OTHER_ITEM" />
 		<skills>
-			<skill id="2193" level="6" /> <!-- Yellow Fat Fish -->
+			<skill id="2193" level="6" /> <!-- Item - Yellow Fish -->
 		</skills>
 	</item>
-	<item id="6444" name="Large Yellow Nimble Fish" type="EtcItem">
-		<!-- Double-click to randomly change into a another item. -->
+	<item id="6444" type="EtcItem" name="Big Yellow Nimble Fish">
+		<!-- Double-click to randomly change into another item. The changed item can be used as an ingredient for general manufacture. -->
 		<set name="icon" val="icon.etc_tuna_i02" />
 		<set name="default_action" val="CAPSULE" />
 		<set name="immediate_effect" val="true" />
@@ -680,13 +634,12 @@
 		<set name="is_stackable" val="true" />
 		<set name="is_oly_restricted" val="true" />
 		<set name="handler" val="ItemSkills" />
-		<set name="commissionItemType" val="OTHER_ITEM" />
 		<skills>
-			<skill id="2193" level="7" /> <!-- Large Yellow Nimble Fish -->
+			<skill id="2193" level="7" /> <!-- Item - Yellow Fish -->
 		</skills>
 	</item>
-	<item id="6445" name="Large Yellow Ugly Fish" type="EtcItem">
-		<!-- Double-click to randomly change into a another item. -->
+	<item id="6445" type="EtcItem" name="Big Yellow Ugly Fish">
+		<!-- Double-click to randomly change into another item. The changed item can be used as an ingredient for general manufacture. -->
 		<set name="icon" val="icon.etc_angler_i02" />
 		<set name="default_action" val="CAPSULE" />
 		<set name="immediate_effect" val="true" />
@@ -696,13 +649,12 @@
 		<set name="is_stackable" val="true" />
 		<set name="is_oly_restricted" val="true" />
 		<set name="handler" val="ItemSkills" />
-		<set name="commissionItemType" val="OTHER_ITEM" />
 		<skills>
-			<skill id="2193" level="8" /> <!-- Large Yellow Ugly Fish -->
+			<skill id="2193" level="8" /> <!-- Item - Yellow Fish -->
 		</skills>
 	</item>
-	<item id="6446" name="Large Yellow Fat Fish" type="EtcItem">
-		<!-- Double-click to randomly change into a another item. -->
+	<item id="6446" type="EtcItem" name="Big Yellow Fat Fish">
+		<!-- Double-click to randomly change into another item. The changed item can be used as an ingredient for general manufacture. -->
 		<set name="icon" val="icon.etc_bream_i02" />
 		<set name="default_action" val="CAPSULE" />
 		<set name="immediate_effect" val="true" />
@@ -712,13 +664,12 @@
 		<set name="is_stackable" val="true" />
 		<set name="is_oly_restricted" val="true" />
 		<set name="handler" val="ItemSkills" />
-		<set name="commissionItemType" val="OTHER_ITEM" />
 		<skills>
-			<skill id="2193" level="9" /> <!-- Large Yellow Fat Fish -->
+			<skill id="2193" level="9" /> <!-- Item - Yellow Fish -->
 		</skills>
 	</item>
-	<item id="6447" name="Small Orange Nimble Fish" type="EtcItem">
-		<!-- Double-click to randomly change into a another item. -->
+	<item id="6447" type="EtcItem" name="Small Orange Nimble Fish">
+		<!-- Double-click to randomly change into another item. The changed item can be used as an ingredient for general manufacture. -->
 		<set name="icon" val="icon.etc_tuna_i08" />
 		<set name="default_action" val="CAPSULE" />
 		<set name="immediate_effect" val="true" />
@@ -728,13 +679,12 @@
 		<set name="is_stackable" val="true" />
 		<set name="is_oly_restricted" val="true" />
 		<set name="handler" val="ItemSkills" />
-		<set name="commissionItemType" val="OTHER_ITEM" />
 		<skills>
-			<skill id="2194" level="1" /> <!-- Small Orange Nimble Fish -->
+			<skill id="2194" level="1" /> <!-- Item - Orange Fish -->
 		</skills>
 	</item>
-	<item id="6448" name="Small Orange Ugly Fish" type="EtcItem">
-		<!-- Double-click to randomly change into a another item. -->
+	<item id="6448" type="EtcItem" name="Small Orange Ugly Fish">
+		<!-- Double-click to randomly change into another item. The changed item can be used as an ingredient for general manufacture. -->
 		<set name="icon" val="icon.etc_angler_i08" />
 		<set name="default_action" val="CAPSULE" />
 		<set name="immediate_effect" val="true" />
@@ -744,13 +694,12 @@
 		<set name="is_stackable" val="true" />
 		<set name="is_oly_restricted" val="true" />
 		<set name="handler" val="ItemSkills" />
-		<set name="commissionItemType" val="OTHER_ITEM" />
 		<skills>
-			<skill id="2194" level="2" /> <!-- Small Orange Ugly Fish -->
+			<skill id="2194" level="2" /> <!-- Item - Orange Fish -->
 		</skills>
 	</item>
-	<item id="6449" name="Small Orange Fat Fish" type="EtcItem">
-		<!-- Double-click to randomly change into a another item. -->
+	<item id="6449" type="EtcItem" name="Small Orange Fat Fish">
+		<!-- Double-click to randomly change into another item. The changed item can be used as an ingredient for general manufacture. -->
 		<set name="icon" val="icon.etc_bream_i08" />
 		<set name="default_action" val="CAPSULE" />
 		<set name="immediate_effect" val="true" />
@@ -760,13 +709,12 @@
 		<set name="is_stackable" val="true" />
 		<set name="is_oly_restricted" val="true" />
 		<set name="handler" val="ItemSkills" />
-		<set name="commissionItemType" val="OTHER_ITEM" />
 		<skills>
-			<skill id="2194" level="3" /> <!-- Small Orange Fat Fish -->
+			<skill id="2194" level="3" /> <!-- Item - Orange Fish -->
 		</skills>
 	</item>
-	<item id="6450" name="Orange Nimble Fish" type="EtcItem">
-		<!-- Double-click to randomly change into a another item. -->
+	<item id="6450" type="EtcItem" name="Orange Nimble Fish">
+		<!-- Double-click to randomly change into another item. The changed item can be used as an ingredient for general manufacture. -->
 		<set name="icon" val="icon.etc_tuna_i08" />
 		<set name="default_action" val="CAPSULE" />
 		<set name="immediate_effect" val="true" />
@@ -776,13 +724,12 @@
 		<set name="is_stackable" val="true" />
 		<set name="is_oly_restricted" val="true" />
 		<set name="handler" val="ItemSkills" />
-		<set name="commissionItemType" val="OTHER_ITEM" />
 		<skills>
-			<skill id="2194" level="4" /> <!-- Orange Nimble Fish -->
+			<skill id="2194" level="4" /> <!-- Item - Orange Fish -->
 		</skills>
 	</item>
-	<item id="6451" name="Orange Ugly Fish" type="EtcItem">
-		<!-- Double-click to randomly change into a another item. -->
+	<item id="6451" type="EtcItem" name="Orange Ugly Fish">
+		<!-- Double-click to randomly change into another item. The changed item can be used as an ingredient for general manufacture. -->
 		<set name="icon" val="icon.etc_angler_i08" />
 		<set name="default_action" val="CAPSULE" />
 		<set name="immediate_effect" val="true" />
@@ -792,13 +739,12 @@
 		<set name="is_stackable" val="true" />
 		<set name="is_oly_restricted" val="true" />
 		<set name="handler" val="ItemSkills" />
-		<set name="commissionItemType" val="OTHER_ITEM" />
 		<skills>
-			<skill id="2194" level="5" /> <!-- Orange Ugly Fish -->
+			<skill id="2194" level="5" /> <!-- Item - Orange Fish -->
 		</skills>
 	</item>
-	<item id="6452" name="Orange Fat Fish" type="EtcItem">
-		<!-- Double-click to randomly change into a another item. -->
+	<item id="6452" type="EtcItem" name="Orange Fat Fish">
+		<!-- Double-click to randomly change into another item. The changed item can be used as an ingredient for general manufacture. -->
 		<set name="icon" val="icon.etc_bream_i08" />
 		<set name="default_action" val="CAPSULE" />
 		<set name="immediate_effect" val="true" />
@@ -808,13 +754,12 @@
 		<set name="is_stackable" val="true" />
 		<set name="is_oly_restricted" val="true" />
 		<set name="handler" val="ItemSkills" />
-		<set name="commissionItemType" val="OTHER_ITEM" />
 		<skills>
-			<skill id="2194" level="6" /> <!-- Orange Fat Fish -->
+			<skill id="2194" level="6" /> <!-- Item - Orange Fish -->
 		</skills>
 	</item>
-	<item id="6453" name="Large Orange Nimble Fish" type="EtcItem">
-		<!-- Double-click to randomly change into a another item. -->
+	<item id="6453" type="EtcItem" name="Big Orange Nimble Fish">
+		<!-- Double-click to randomly change into another item. The changed item can be used as an ingredient for general manufacture. -->
 		<set name="icon" val="icon.etc_tuna_i08" />
 		<set name="default_action" val="CAPSULE" />
 		<set name="immediate_effect" val="true" />
@@ -824,13 +769,12 @@
 		<set name="is_stackable" val="true" />
 		<set name="is_oly_restricted" val="true" />
 		<set name="handler" val="ItemSkills" />
-		<set name="commissionItemType" val="OTHER_ITEM" />
 		<skills>
-			<skill id="2194" level="7" /> <!-- Large Orange Nimble Fish -->
+			<skill id="2194" level="7" /> <!-- Item - Orange Fish -->
 		</skills>
 	</item>
-	<item id="6454" name="Large Orange Ugly Fish" type="EtcItem">
-		<!-- Double-click to randomly change into a another item. -->
+	<item id="6454" type="EtcItem" name="Big Orange Ugly Fish">
+		<!-- Double-click to randomly change into another item. The changed item can be used as an ingredient for general manufacture. -->
 		<set name="icon" val="icon.etc_angler_i08" />
 		<set name="default_action" val="CAPSULE" />
 		<set name="immediate_effect" val="true" />
@@ -840,13 +784,12 @@
 		<set name="is_stackable" val="true" />
 		<set name="is_oly_restricted" val="true" />
 		<set name="handler" val="ItemSkills" />
-		<set name="commissionItemType" val="OTHER_ITEM" />
 		<skills>
-			<skill id="2194" level="8" /> <!-- Large Orange Ugly Fish -->
+			<skill id="2194" level="8" /> <!-- Item - Orange Fish -->
 		</skills>
 	</item>
-	<item id="6455" name="Large Orange Fat Fish" type="EtcItem">
-		<!-- Double-click to randomly change into a another item. -->
+	<item id="6455" type="EtcItem" name="Big Orange Fat Fish">
+		<!-- Double-click to randomly change into another item. The changed item can be used as an ingredient for general manufacture. -->
 		<set name="icon" val="icon.etc_bream_i08" />
 		<set name="default_action" val="CAPSULE" />
 		<set name="immediate_effect" val="true" />
@@ -856,13 +799,12 @@
 		<set name="is_stackable" val="true" />
 		<set name="is_oly_restricted" val="true" />
 		<set name="handler" val="ItemSkills" />
-		<set name="commissionItemType" val="OTHER_ITEM" />
 		<skills>
-			<skill id="2194" level="9" /> <!-- Large Orange Fat Fish -->
+			<skill id="2194" level="9" /> <!-- Item - Orange Fish -->
 		</skills>
 	</item>
-	<item id="6456" name="Small Purple Nimble Fish" type="EtcItem">
-		<!-- Double-click to randomly change into a another item. -->
+	<item id="6456" type="EtcItem" name="Small Purple Nimble Fish">
+		<!-- Double-click to randomly change into another item. The changed item can be used as an ingredient for general manufacture. -->
 		<set name="icon" val="icon.etc_tuna_i04" />
 		<set name="default_action" val="CAPSULE" />
 		<set name="immediate_effect" val="true" />
@@ -872,13 +814,12 @@
 		<set name="is_stackable" val="true" />
 		<set name="is_oly_restricted" val="true" />
 		<set name="handler" val="ItemSkills" />
-		<set name="commissionItemType" val="OTHER_ITEM" />
 		<skills>
-			<skill id="2195" level="1" /> <!-- Small Purple Nimble Fish -->
+			<skill id="2195" level="1" /> <!-- Item - Violet Fish -->
 		</skills>
 	</item>
-	<item id="6457" name="Small Purple Ugly Fish" type="EtcItem">
-		<!-- Double-click to randomly change into a another item. -->
+	<item id="6457" type="EtcItem" name="Small Purple Ugly Fish">
+		<!-- Double-click to randomly change into another item. The changed item can be used as an ingredient for general manufacture. -->
 		<set name="icon" val="icon.etc_angler_i04" />
 		<set name="default_action" val="CAPSULE" />
 		<set name="immediate_effect" val="true" />
@@ -888,13 +829,12 @@
 		<set name="is_stackable" val="true" />
 		<set name="is_oly_restricted" val="true" />
 		<set name="handler" val="ItemSkills" />
-		<set name="commissionItemType" val="OTHER_ITEM" />
 		<skills>
-			<skill id="2195" level="2" /> <!-- Small Purple Ugly Fish -->
+			<skill id="2195" level="2" /> <!-- Item - Violet Fish -->
 		</skills>
 	</item>
-	<item id="6458" name="Small Purple Fat Fish" type="EtcItem">
-		<!-- Double-click to randomly change into a another item. -->
+	<item id="6458" type="EtcItem" name="Small Purple Fat Fish">
+		<!-- Double-click to randomly change into another item. The changed item can be used as an ingredient for general manufacture. -->
 		<set name="icon" val="icon.etc_bream_i04" />
 		<set name="default_action" val="CAPSULE" />
 		<set name="immediate_effect" val="true" />
@@ -904,13 +844,12 @@
 		<set name="is_stackable" val="true" />
 		<set name="is_oly_restricted" val="true" />
 		<set name="handler" val="ItemSkills" />
-		<set name="commissionItemType" val="OTHER_ITEM" />
 		<skills>
-			<skill id="2195" level="3" /> <!-- Small Purple Fat Fish -->
+			<skill id="2195" level="3" /> <!-- Item - Violet Fish -->
 		</skills>
 	</item>
-	<item id="6459" name="Purple Nimble Fish" type="EtcItem">
-		<!-- Double-click to randomly change into a another item. -->
+	<item id="6459" type="EtcItem" name="Purple Nimble Fish">
+		<!-- Double-click to randomly change into another item. The changed item can be used as an ingredient for general manufacture. -->
 		<set name="icon" val="icon.etc_tuna_i04" />
 		<set name="default_action" val="CAPSULE" />
 		<set name="immediate_effect" val="true" />
@@ -920,13 +859,12 @@
 		<set name="is_stackable" val="true" />
 		<set name="is_oly_restricted" val="true" />
 		<set name="handler" val="ItemSkills" />
-		<set name="commissionItemType" val="OTHER_ITEM" />
 		<skills>
-			<skill id="2195" level="4" /> <!-- Purple Nimble Fish -->
+			<skill id="2195" level="4" /> <!-- Item - Violet Fish -->
 		</skills>
 	</item>
-	<item id="6460" name="Purple Ugly Fish" type="EtcItem">
-		<!-- Double-click to randomly change into a another item. -->
+	<item id="6460" type="EtcItem" name="Purple Ugly Fish">
+		<!-- Double-click to randomly change into another item. The changed item can be used as an ingredient for general manufacture. -->
 		<set name="icon" val="icon.etc_angler_i04" />
 		<set name="default_action" val="CAPSULE" />
 		<set name="immediate_effect" val="true" />
@@ -936,13 +874,12 @@
 		<set name="is_stackable" val="true" />
 		<set name="is_oly_restricted" val="true" />
 		<set name="handler" val="ItemSkills" />
-		<set name="commissionItemType" val="OTHER_ITEM" />
 		<skills>
-			<skill id="2195" level="5" /> <!-- Purple Ugly Fish -->
+			<skill id="2195" level="5" /> <!-- Item - Violet Fish -->
 		</skills>
 	</item>
-	<item id="6461" name="Purple Fat Fish" type="EtcItem">
-		<!-- Double-click to randomly change into a another item. -->
+	<item id="6461" type="EtcItem" name="Purple Fat Fish">
+		<!-- Double-click to randomly change into another item. The changed item can be used as an ingredient for general manufacture. -->
 		<set name="icon" val="icon.etc_bream_i04" />
 		<set name="default_action" val="CAPSULE" />
 		<set name="immediate_effect" val="true" />
@@ -952,13 +889,12 @@
 		<set name="is_stackable" val="true" />
 		<set name="is_oly_restricted" val="true" />
 		<set name="handler" val="ItemSkills" />
-		<set name="commissionItemType" val="OTHER_ITEM" />
 		<skills>
-			<skill id="2195" level="6" /> <!-- Purple Fat Fish -->
+			<skill id="2195" level="6" /> <!-- Item - Violet Fish -->
 		</skills>
 	</item>
-	<item id="6462" name="Large Purple Nimble Fish" type="EtcItem">
-		<!-- Double-click to randomly change into a another item. -->
+	<item id="6462" type="EtcItem" name="Big Purple Nimble Fish">
+		<!-- Double-click to randomly change into another item. The changed item can be used as an ingredient for general manufacture. -->
 		<set name="icon" val="icon.etc_tuna_i04" />
 		<set name="default_action" val="CAPSULE" />
 		<set name="immediate_effect" val="true" />
@@ -968,13 +904,12 @@
 		<set name="is_stackable" val="true" />
 		<set name="is_oly_restricted" val="true" />
 		<set name="handler" val="ItemSkills" />
-		<set name="commissionItemType" val="OTHER_ITEM" />
 		<skills>
-			<skill id="2195" level="7" /> <!-- Large Purple Nimble Fish -->
+			<skill id="2195" level="7" /> <!-- Item - Violet Fish -->
 		</skills>
 	</item>
-	<item id="6463" name="Large Purple Ugly Fish" type="EtcItem">
-		<!-- Double-click to randomly change into a another item. -->
+	<item id="6463" type="EtcItem" name="Big Purple Ugly Fish">
+		<!-- Double-click to randomly change into another item. The changed item can be used as an ingredient for general manufacture. -->
 		<set name="icon" val="icon.etc_angler_i04" />
 		<set name="default_action" val="CAPSULE" />
 		<set name="immediate_effect" val="true" />
@@ -984,13 +919,12 @@
 		<set name="is_stackable" val="true" />
 		<set name="is_oly_restricted" val="true" />
 		<set name="handler" val="ItemSkills" />
-		<set name="commissionItemType" val="OTHER_ITEM" />
 		<skills>
-			<skill id="2195" level="8" /> <!-- Large Purple Ugly Fish -->
+			<skill id="2195" level="8" /> <!-- Item - Violet Fish -->
 		</skills>
 	</item>
-	<item id="6464" name="Large Purple Fat Fish" type="EtcItem">
-		<!-- Double-click to randomly change into a another item. -->
+	<item id="6464" type="EtcItem" name="Big Purple Fat Fish">
+		<!-- Double-click to randomly change into another item. The changed item can be used as an ingredient for general manufacture. -->
 		<set name="icon" val="icon.etc_bream_i04" />
 		<set name="default_action" val="CAPSULE" />
 		<set name="immediate_effect" val="true" />
@@ -1000,13 +934,12 @@
 		<set name="is_stackable" val="true" />
 		<set name="is_oly_restricted" val="true" />
 		<set name="handler" val="ItemSkills" />
-		<set name="commissionItemType" val="OTHER_ITEM" />
 		<skills>
-			<skill id="2195" level="9" /> <!-- Large Purple Fat Fish -->
+			<skill id="2195" level="9" /> <!-- Item - Violet Fish -->
 		</skills>
 	</item>
-	<item id="6465" name="Small Red Nimble Fish" type="EtcItem">
-		<!-- Double-click to randomly change into a another item. -->
+	<item id="6465" type="EtcItem" name="Small Red Nimble Fish">
+		<!-- Double-click to randomly change into another item. The changed item can be used as an ingredient for general manufacture. -->
 		<set name="icon" val="icon.etc_tuna_i03" />
 		<set name="default_action" val="CAPSULE" />
 		<set name="immediate_effect" val="true" />
@@ -1016,13 +949,12 @@
 		<set name="is_stackable" val="true" />
 		<set name="is_oly_restricted" val="true" />
 		<set name="handler" val="ItemSkills" />
-		<set name="commissionItemType" val="OTHER_ITEM" />
 		<skills>
-			<skill id="2196" level="1" /> <!-- Small Red Nimble Fish -->
+			<skill id="2196" level="1" /> <!-- Item - Red Fish -->
 		</skills>
 	</item>
-	<item id="6466" name="Small Red Ugly Fish" type="EtcItem">
-		<!-- Double-click to randomly change into a another item. -->
+	<item id="6466" type="EtcItem" name="Small Red Ugly Fish">
+		<!-- Double-click to randomly change into another item. The changed item can be used as an ingredient for general manufacture. -->
 		<set name="icon" val="icon.etc_angler_i03" />
 		<set name="default_action" val="CAPSULE" />
 		<set name="immediate_effect" val="true" />
@@ -1032,13 +964,12 @@
 		<set name="is_stackable" val="true" />
 		<set name="is_oly_restricted" val="true" />
 		<set name="handler" val="ItemSkills" />
-		<set name="commissionItemType" val="OTHER_ITEM" />
 		<skills>
-			<skill id="2196" level="2" /> <!-- Small Red Ugly Fish -->
+			<skill id="2196" level="2" /> <!-- Item - Red Fish -->
 		</skills>
 	</item>
-	<item id="6467" name="Small Red Fat Fish" type="EtcItem">
-		<!-- Double-click to randomly change into a another item. -->
+	<item id="6467" type="EtcItem" name="Small Red Fat Fish">
+		<!-- Double-click to randomly change into another item. The changed item can be used as an ingredient for general manufacture. -->
 		<set name="icon" val="icon.etc_bream_i03" />
 		<set name="default_action" val="CAPSULE" />
 		<set name="immediate_effect" val="true" />
@@ -1048,13 +979,12 @@
 		<set name="is_stackable" val="true" />
 		<set name="is_oly_restricted" val="true" />
 		<set name="handler" val="ItemSkills" />
-		<set name="commissionItemType" val="OTHER_ITEM" />
 		<skills>
-			<skill id="2196" level="3" /> <!-- Small Red Fat Fish -->
+			<skill id="2196" level="3" /> <!-- Item - Red Fish -->
 		</skills>
 	</item>
-	<item id="6468" name="Red Nimble Fish" type="EtcItem">
-		<!-- Double-click to randomly change into a another item. -->
+	<item id="6468" type="EtcItem" name="Red Nimble Fish">
+		<!-- Double-click to randomly change into another item. The changed item can be used as an ingredient for general manufacture. -->
 		<set name="icon" val="icon.etc_tuna_i03" />
 		<set name="default_action" val="CAPSULE" />
 		<set name="immediate_effect" val="true" />
@@ -1064,13 +994,12 @@
 		<set name="is_stackable" val="true" />
 		<set name="is_oly_restricted" val="true" />
 		<set name="handler" val="ItemSkills" />
-		<set name="commissionItemType" val="OTHER_ITEM" />
 		<skills>
-			<skill id="2196" level="4" /> <!-- Red Nimble Fish -->
+			<skill id="2196" level="4" /> <!-- Item - Red Fish -->
 		</skills>
 	</item>
-	<item id="6469" name="Red Ugly Fish" type="EtcItem">
-		<!-- Double-click to randomly change into a another item. -->
+	<item id="6469" type="EtcItem" name="Red Ugly Fish">
+		<!-- Double-click to randomly change into another item. The changed item can be used as an ingredient for general manufacture. -->
 		<set name="icon" val="icon.etc_angler_i03" />
 		<set name="default_action" val="CAPSULE" />
 		<set name="immediate_effect" val="true" />
@@ -1080,13 +1009,12 @@
 		<set name="is_stackable" val="true" />
 		<set name="is_oly_restricted" val="true" />
 		<set name="handler" val="ItemSkills" />
-		<set name="commissionItemType" val="OTHER_ITEM" />
 		<skills>
-			<skill id="2196" level="5" /> <!-- Red Ugly Fish -->
+			<skill id="2196" level="5" /> <!-- Item - Red Fish -->
 		</skills>
 	</item>
-	<item id="6470" name="Red Fat Fish" type="EtcItem">
-		<!-- Double-click to randomly change into a another item. -->
+	<item id="6470" type="EtcItem" name="Red Fat Fish">
+		<!-- Double-click to randomly change into another item. The changed item can be used as an ingredient for general manufacture. -->
 		<set name="icon" val="icon.etc_bream_i03" />
 		<set name="default_action" val="CAPSULE" />
 		<set name="immediate_effect" val="true" />
@@ -1096,13 +1024,12 @@
 		<set name="is_stackable" val="true" />
 		<set name="is_oly_restricted" val="true" />
 		<set name="handler" val="ItemSkills" />
-		<set name="commissionItemType" val="OTHER_ITEM" />
 		<skills>
-			<skill id="2196" level="6" /> <!-- Red Fat Fish -->
+			<skill id="2196" level="6" /> <!-- Item - Red Fish -->
 		</skills>
 	</item>
-	<item id="6471" name="Large Red Nimble Fish" type="EtcItem">
-		<!-- Double-click to randomly change into a another item. -->
+	<item id="6471" type="EtcItem" name="Big Red Nimble Fish">
+		<!-- Double-click to randomly change into another item. The changed item can be used as an ingredient for general manufacture. -->
 		<set name="icon" val="icon.etc_tuna_i03" />
 		<set name="default_action" val="CAPSULE" />
 		<set name="immediate_effect" val="true" />
@@ -1112,13 +1039,12 @@
 		<set name="is_stackable" val="true" />
 		<set name="is_oly_restricted" val="true" />
 		<set name="handler" val="ItemSkills" />
-		<set name="commissionItemType" val="OTHER_ITEM" />
 		<skills>
-			<skill id="2196" level="7" /> <!-- Large Red Nimble Fish -->
+			<skill id="2196" level="7" /> <!-- Item - Red Fish -->
 		</skills>
 	</item>
-	<item id="6472" name="Large Red Ugly Fish" type="EtcItem">
-		<!-- Double-click to randomly change into a another item. -->
+	<item id="6472" type="EtcItem" name="Big Red Ugly Fish">
+		<!-- Double-click to randomly change into another item. The changed item can be used as an ingredient for general manufacture. -->
 		<set name="icon" val="icon.etc_angler_i03" />
 		<set name="default_action" val="CAPSULE" />
 		<set name="immediate_effect" val="true" />
@@ -1128,13 +1054,12 @@
 		<set name="is_stackable" val="true" />
 		<set name="is_oly_restricted" val="true" />
 		<set name="handler" val="ItemSkills" />
-		<set name="commissionItemType" val="OTHER_ITEM" />
 		<skills>
-			<skill id="2196" level="8" /> <!-- Large Red Ugly Fish -->
+			<skill id="2196" level="8" /> <!-- Item - Red Fish -->
 		</skills>
 	</item>
-	<item id="6473" name="Large Red Fat Fish" type="EtcItem">
-		<!-- Double-click to randomly change into a another item. -->
+	<item id="6473" type="EtcItem" name="Big Red Fat Fish">
+		<!-- Double-click to randomly change into another item. The changed item can be used as an ingredient for general manufacture. -->
 		<set name="icon" val="icon.etc_bream_i03" />
 		<set name="default_action" val="CAPSULE" />
 		<set name="immediate_effect" val="true" />
@@ -1144,13 +1069,12 @@
 		<set name="is_stackable" val="true" />
 		<set name="is_oly_restricted" val="true" />
 		<set name="handler" val="ItemSkills" />
-		<set name="commissionItemType" val="OTHER_ITEM" />
 		<skills>
-			<skill id="2196" level="9" /> <!-- Large Red Fat Fish -->
+			<skill id="2196" level="9" /> <!-- Item - Red Fish -->
 		</skills>
 	</item>
-	<item id="6474" name="Small White Nimble Fish" type="EtcItem">
-		<!-- Double-click to randomly change into a another item. -->
+	<item id="6474" type="EtcItem" name="Small White Nimble Fish">
+		<!-- Double-click to randomly change into another item. The changed item can be used as an ingredient for general manufacture. -->
 		<set name="icon" val="icon.etc_tuna_i00" />
 		<set name="default_action" val="CAPSULE" />
 		<set name="immediate_effect" val="true" />
@@ -1160,13 +1084,12 @@
 		<set name="is_stackable" val="true" />
 		<set name="is_oly_restricted" val="true" />
 		<set name="handler" val="ItemSkills" />
-		<set name="commissionItemType" val="OTHER_ITEM" />
 		<skills>
-			<skill id="2197" level="1" /> <!-- Small White Nimble Fish -->
+			<skill id="2197" level="1" /> <!-- Item - White Fish -->
 		</skills>
 	</item>
-	<item id="6475" name="Small White Ugly Fish" type="EtcItem">
-		<!-- Double-click to randomly change into a another item. -->
+	<item id="6475" type="EtcItem" name="Small White Ugly Fish">
+		<!-- Double-click to randomly change into another item. The changed item can be used as an ingredient for general manufacture. -->
 		<set name="icon" val="icon.etc_angler_i00" />
 		<set name="default_action" val="CAPSULE" />
 		<set name="immediate_effect" val="true" />
@@ -1176,13 +1099,12 @@
 		<set name="is_stackable" val="true" />
 		<set name="is_oly_restricted" val="true" />
 		<set name="handler" val="ItemSkills" />
-		<set name="commissionItemType" val="OTHER_ITEM" />
 		<skills>
-			<skill id="2197" level="2" /> <!-- Small White Ugly Fish -->
+			<skill id="2197" level="2" /> <!-- Item - White Fish -->
 		</skills>
 	</item>
-	<item id="6476" name="Small White Fat Fish" type="EtcItem">
-		<!-- Double-click to randomly change into a another item. -->
+	<item id="6476" type="EtcItem" name="Small White Fat Fish">
+		<!-- Double-click to randomly change into another item. The changed item can be used as an ingredient for general manufacture. -->
 		<set name="icon" val="icon.etc_bream_i00" />
 		<set name="default_action" val="CAPSULE" />
 		<set name="immediate_effect" val="true" />
@@ -1192,13 +1114,12 @@
 		<set name="is_stackable" val="true" />
 		<set name="is_oly_restricted" val="true" />
 		<set name="handler" val="ItemSkills" />
-		<set name="commissionItemType" val="OTHER_ITEM" />
 		<skills>
-			<skill id="2197" level="3" /> <!-- Small White Fat Fish -->
+			<skill id="2197" level="3" /> <!-- Item - White Fish -->
 		</skills>
 	</item>
-	<item id="6477" name="White Nimble Fish" type="EtcItem">
-		<!-- Double-click to randomly change into a another item. -->
+	<item id="6477" type="EtcItem" name="White Nimble Fish">
+		<!-- Double-click to randomly change into another item. The changed item can be used as an ingredient for general manufacture. -->
 		<set name="icon" val="icon.etc_tuna_i00" />
 		<set name="default_action" val="CAPSULE" />
 		<set name="immediate_effect" val="true" />
@@ -1208,13 +1129,12 @@
 		<set name="is_stackable" val="true" />
 		<set name="is_oly_restricted" val="true" />
 		<set name="handler" val="ItemSkills" />
-		<set name="commissionItemType" val="OTHER_ITEM" />
 		<skills>
-			<skill id="2197" level="4" /> <!-- White Nimble Fish -->
+			<skill id="2197" level="4" /> <!-- Item - White Fish -->
 		</skills>
 	</item>
-	<item id="6478" name="White Ugly Fish" type="EtcItem">
-		<!-- Double-click to randomly change into a another item. -->
+	<item id="6478" type="EtcItem" name="White Ugly Fish">
+		<!-- Double-click to randomly change into another item. The changed item can be used as an ingredient for general manufacture. -->
 		<set name="icon" val="icon.etc_angler_i00" />
 		<set name="default_action" val="CAPSULE" />
 		<set name="immediate_effect" val="true" />
@@ -1224,13 +1144,12 @@
 		<set name="is_stackable" val="true" />
 		<set name="is_oly_restricted" val="true" />
 		<set name="handler" val="ItemSkills" />
-		<set name="commissionItemType" val="OTHER_ITEM" />
 		<skills>
-			<skill id="2197" level="5" /> <!-- White Ugly Fish -->
+			<skill id="2197" level="5" /> <!-- Item - White Fish -->
 		</skills>
 	</item>
-	<item id="6479" name="White Fat Fish" type="EtcItem">
-		<!-- Double-click to randomly change into a another item. -->
+	<item id="6479" type="EtcItem" name="White Fat Fish">
+		<!-- Double-click to randomly change into another item. The changed item can be used as an ingredient for general manufacture. -->
 		<set name="icon" val="icon.etc_bream_i00" />
 		<set name="default_action" val="CAPSULE" />
 		<set name="immediate_effect" val="true" />
@@ -1240,13 +1159,12 @@
 		<set name="is_stackable" val="true" />
 		<set name="is_oly_restricted" val="true" />
 		<set name="handler" val="ItemSkills" />
-		<set name="commissionItemType" val="OTHER_ITEM" />
 		<skills>
-			<skill id="2197" level="6" /> <!-- White Fat Fish -->
+			<skill id="2197" level="6" /> <!-- Item - White Fish -->
 		</skills>
 	</item>
-	<item id="6480" name="Large White Nimble Fish" type="EtcItem">
-		<!-- Double-click to randomly change into a another item. -->
+	<item id="6480" type="EtcItem" name="Big White Nimble Fish">
+		<!-- Double-click to randomly change into another item. The changed item can be used as an ingredient for general manufacture. -->
 		<set name="icon" val="icon.etc_tuna_i00" />
 		<set name="default_action" val="CAPSULE" />
 		<set name="immediate_effect" val="true" />
@@ -1256,13 +1174,12 @@
 		<set name="is_stackable" val="true" />
 		<set name="is_oly_restricted" val="true" />
 		<set name="handler" val="ItemSkills" />
-		<set name="commissionItemType" val="OTHER_ITEM" />
 		<skills>
-			<skill id="2197" level="7" /> <!-- Large White Nimble Fish -->
+			<skill id="2197" level="7" /> <!-- Item - White Fish -->
 		</skills>
 	</item>
-	<item id="6481" name="Large White Ugly Fish" type="EtcItem">
-		<!-- Double-click to randomly change into a another item. -->
+	<item id="6481" type="EtcItem" name="Big White Ugly Fish">
+		<!-- Double-click to randomly change into another item. The changed item can be used as an ingredient for general manufacture. -->
 		<set name="icon" val="icon.etc_angler_i00" />
 		<set name="default_action" val="CAPSULE" />
 		<set name="immediate_effect" val="true" />
@@ -1272,13 +1189,12 @@
 		<set name="is_stackable" val="true" />
 		<set name="is_oly_restricted" val="true" />
 		<set name="handler" val="ItemSkills" />
-		<set name="commissionItemType" val="OTHER_ITEM" />
 		<skills>
-			<skill id="2197" level="8" /> <!-- Large White Ugly Fish -->
+			<skill id="2197" level="8" /> <!-- Item - White Fish -->
 		</skills>
 	</item>
-	<item id="6482" name="Large White Fat Fish" type="EtcItem">
-		<!-- Double-click to randomly change into a another item. -->
+	<item id="6482" type="EtcItem" name="Big White Fat Fish">
+		<!-- Double-click to randomly change into another item. The changed item can be used as an ingredient for general manufacture. -->
 		<set name="icon" val="icon.etc_bream_i00" />
 		<set name="default_action" val="CAPSULE" />
 		<set name="immediate_effect" val="true" />
@@ -1288,13 +1204,12 @@
 		<set name="is_stackable" val="true" />
 		<set name="is_oly_restricted" val="true" />
 		<set name="handler" val="ItemSkills" />
-		<set name="commissionItemType" val="OTHER_ITEM" />
 		<skills>
-			<skill id="2197" level="9" /> <!-- Large White Fat Fish -->
+			<skill id="2197" level="9" /> <!-- Item - White Fish -->
 		</skills>
 	</item>
-	<item id="6483" name="Small Black Nimble Fish" type="EtcItem">
-		<!-- Double-click to randomly change into a another item. -->
+	<item id="6483" type="EtcItem" name="Small Black Nimble Fish">
+		<!-- Double-click to randomly change into another item. The changed item can be used as an ingredient for general manufacture. -->
 		<set name="icon" val="icon.etc_tuna_i05" />
 		<set name="default_action" val="CAPSULE" />
 		<set name="immediate_effect" val="true" />
@@ -1304,13 +1219,12 @@
 		<set name="is_stackable" val="true" />
 		<set name="is_oly_restricted" val="true" />
 		<set name="handler" val="ItemSkills" />
-		<set name="commissionItemType" val="OTHER_ITEM" />
 		<skills>
-			<skill id="2198" level="1" /> <!-- Small Black Nimble Fish -->
+			<skill id="2198" level="1" /> <!-- Item - Black Fish -->
 		</skills>
 	</item>
-	<item id="6484" name="Small Black Ugly Fish" type="EtcItem">
-		<!-- Double-click to randomly change into a another item. -->
+	<item id="6484" type="EtcItem" name="Small Black Ugly Fish">
+		<!-- Double-click to randomly change into another item. The changed item can be used as an ingredient for general manufacture. -->
 		<set name="icon" val="icon.etc_angler_i05" />
 		<set name="default_action" val="CAPSULE" />
 		<set name="immediate_effect" val="true" />
@@ -1320,13 +1234,12 @@
 		<set name="is_stackable" val="true" />
 		<set name="is_oly_restricted" val="true" />
 		<set name="handler" val="ItemSkills" />
-		<set name="commissionItemType" val="OTHER_ITEM" />
 		<skills>
-			<skill id="2198" level="2" /> <!-- Small Black Ugly Fish -->
+			<skill id="2198" level="2" /> <!-- Item - Black Fish -->
 		</skills>
 	</item>
-	<item id="6485" name="Small Black Fat Fish" type="EtcItem">
-		<!-- Double-click to randomly change into a another item. -->
+	<item id="6485" type="EtcItem" name="Small Black Fat Fish">
+		<!-- Double-click to randomly change into another item. The changed item can be used as an ingredient for general manufacture. -->
 		<set name="icon" val="icon.etc_bream_i05" />
 		<set name="default_action" val="CAPSULE" />
 		<set name="immediate_effect" val="true" />
@@ -1336,13 +1249,12 @@
 		<set name="is_stackable" val="true" />
 		<set name="is_oly_restricted" val="true" />
 		<set name="handler" val="ItemSkills" />
-		<set name="commissionItemType" val="OTHER_ITEM" />
 		<skills>
-			<skill id="2198" level="3" /> <!-- Small Black Fat Fish -->
+			<skill id="2198" level="3" /> <!-- Item - Black Fish -->
 		</skills>
 	</item>
-	<item id="6486" name="Black Nimble Fish" type="EtcItem">
-		<!-- Double-click to randomly change into a another item. -->
+	<item id="6486" type="EtcItem" name="Black Nimble Fish">
+		<!-- Double-click to randomly change into another item. The changed item can be used as an ingredient for general manufacture. -->
 		<set name="icon" val="icon.etc_tuna_i05" />
 		<set name="default_action" val="CAPSULE" />
 		<set name="immediate_effect" val="true" />
@@ -1352,13 +1264,12 @@
 		<set name="is_stackable" val="true" />
 		<set name="is_oly_restricted" val="true" />
 		<set name="handler" val="ItemSkills" />
-		<set name="commissionItemType" val="OTHER_ITEM" />
 		<skills>
-			<skill id="2198" level="4" /> <!-- Black Nimble Fish -->
+			<skill id="2198" level="4" /> <!-- Item - Black Fish -->
 		</skills>
 	</item>
-	<item id="6487" name="Black Ugly Fish" type="EtcItem">
-		<!-- Double-click to randomly change into a another item. -->
+	<item id="6487" type="EtcItem" name="Black Ugly Fish">
+		<!-- Double-click to randomly change into another item. The changed item can be used as an ingredient for general manufacture. -->
 		<set name="icon" val="icon.etc_angler_i05" />
 		<set name="default_action" val="CAPSULE" />
 		<set name="immediate_effect" val="true" />
@@ -1368,13 +1279,12 @@
 		<set name="is_stackable" val="true" />
 		<set name="is_oly_restricted" val="true" />
 		<set name="handler" val="ItemSkills" />
-		<set name="commissionItemType" val="OTHER_ITEM" />
 		<skills>
-			<skill id="2198" level="5" /> <!-- Black Ugly Fish -->
+			<skill id="2198" level="5" /> <!-- Item - Black Fish -->
 		</skills>
 	</item>
-	<item id="6488" name="Black Fat Fish" type="EtcItem">
-		<!-- Double-click to randomly change into a another item. -->
+	<item id="6488" type="EtcItem" name="Black Fat Fish">
+		<!-- Double-click to randomly change into another item. The changed item can be used as an ingredient for general manufacture. -->
 		<set name="icon" val="icon.etc_bream_i05" />
 		<set name="default_action" val="CAPSULE" />
 		<set name="immediate_effect" val="true" />
@@ -1384,13 +1294,12 @@
 		<set name="is_stackable" val="true" />
 		<set name="is_oly_restricted" val="true" />
 		<set name="handler" val="ItemSkills" />
-		<set name="commissionItemType" val="OTHER_ITEM" />
 		<skills>
-			<skill id="2198" level="6" /> <!-- Black Fat Fish -->
+			<skill id="2198" level="6" /> <!-- Item - Black Fish -->
 		</skills>
 	</item>
-	<item id="6489" name="Large Black Nimble Fish" type="EtcItem">
-		<!-- Double-click to randomly change into a another item. -->
+	<item id="6489" type="EtcItem" name="Big Black Nimble Fish">
+		<!-- Double-click to randomly change into another item. The changed item can be used as an ingredient for general manufacture. -->
 		<set name="icon" val="icon.etc_tuna_i05" />
 		<set name="default_action" val="CAPSULE" />
 		<set name="immediate_effect" val="true" />
@@ -1400,13 +1309,12 @@
 		<set name="is_stackable" val="true" />
 		<set name="is_oly_restricted" val="true" />
 		<set name="handler" val="ItemSkills" />
-		<set name="commissionItemType" val="OTHER_ITEM" />
 		<skills>
-			<skill id="2198" level="7" /> <!-- Large Black Nimble Fish -->
+			<skill id="2198" level="7" /> <!-- Item - Black Fish -->
 		</skills>
 	</item>
-	<item id="6490" name="Large Black Ugly Fish" type="EtcItem">
-		<!-- Double-click to randomly change into a another item. -->
+	<item id="6490" type="EtcItem" name="Big Black Ugly Fish">
+		<!-- Double-click to randomly change into another item. The changed item can be used as an ingredient for general manufacture. -->
 		<set name="icon" val="icon.etc_angler_i05" />
 		<set name="default_action" val="CAPSULE" />
 		<set name="immediate_effect" val="true" />
@@ -1416,13 +1324,12 @@
 		<set name="is_stackable" val="true" />
 		<set name="is_oly_restricted" val="true" />
 		<set name="handler" val="ItemSkills" />
-		<set name="commissionItemType" val="OTHER_ITEM" />
 		<skills>
-			<skill id="2198" level="8" /> <!-- Large Black Ugly Fish -->
+			<skill id="2198" level="8" /> <!-- Item - Black Fish -->
 		</skills>
 	</item>
-	<item id="6491" name="Large Black Fat Fish" type="EtcItem">
-		<!-- Double-click to randomly change into a another item. -->
+	<item id="6491" type="EtcItem" name="Big Black Fat Fish">
+		<!-- Double-click to randomly change into another item. The changed item can be used as an ingredient for general manufacture. -->
 		<set name="icon" val="icon.etc_bream_i05" />
 		<set name="default_action" val="CAPSULE" />
 		<set name="immediate_effect" val="true" />
@@ -1432,14 +1339,13 @@
 		<set name="is_stackable" val="true" />
 		<set name="is_oly_restricted" val="true" />
 		<set name="handler" val="ItemSkills" />
-		<set name="commissionItemType" val="OTHER_ITEM" />
 		<skills>
-			<skill id="2198" level="9" /> <!-- Large Black Fat Fish -->
+			<skill id="2198" level="9" /> <!-- Item - Black Fish -->
 		</skills>
 	</item>
-	<item id="6492" name="Small Green Treasure Chest" type="EtcItem">
+	<item id="6492" type="EtcItem" name="Small Green Treasure Chest">
 		<!-- Double-click to see the change. -->
-		<set name="icon" val="icon.etc_treasure_box_i07" />
+		<set name="icon" val="icon.etc_treasure_box_i06" />
 		<set name="default_action" val="CAPSULE" />
 		<set name="immediate_effect" val="true" />
 		<set name="material" val="FISH" />
@@ -1448,14 +1354,13 @@
 		<set name="is_stackable" val="true" />
 		<set name="is_oly_restricted" val="true" />
 		<set name="handler" val="ItemSkills" />
-		<set name="commissionItemType" val="OTHER_ITEM" />
 		<skills>
-			<skill id="2199" level="1" /> <!-- Small Green Treasure Chest -->
+			<skill id="2199" level="1" /> <!-- Item - Green Treasue Box -->
 		</skills>
 	</item>
-	<item id="6493" name="Green Treasure Chest" type="EtcItem">
+	<item id="6493" type="EtcItem" name="Green Treasure Chest">
 		<!-- Double-click to see the change. -->
-		<set name="icon" val="icon.etc_treasure_box_i07" />
+		<set name="icon" val="icon.etc_treasure_box_i06" />
 		<set name="default_action" val="CAPSULE" />
 		<set name="immediate_effect" val="true" />
 		<set name="material" val="FISH" />
@@ -1464,14 +1369,13 @@
 		<set name="is_stackable" val="true" />
 		<set name="is_oly_restricted" val="true" />
 		<set name="handler" val="ItemSkills" />
-		<set name="commissionItemType" val="OTHER_ITEM" />
 		<skills>
-			<skill id="2199" level="2" /> <!-- Green Treasure Chest -->
+			<skill id="2199" level="2" /> <!-- Item - Green Treasue Box -->
 		</skills>
 	</item>
-	<item id="6494" name="Large Green Treasure Chest" type="EtcItem">
+	<item id="6494" type="EtcItem" name="Big Green Treasure Chest">
 		<!-- Double-click to see the change. -->
-		<set name="icon" val="icon.etc_treasure_box_i07" />
+		<set name="icon" val="icon.etc_treasure_box_i06" />
 		<set name="default_action" val="CAPSULE" />
 		<set name="immediate_effect" val="true" />
 		<set name="material" val="FISH" />
@@ -1480,14 +1384,13 @@
 		<set name="is_stackable" val="true" />
 		<set name="is_oly_restricted" val="true" />
 		<set name="handler" val="ItemSkills" />
-		<set name="commissionItemType" val="OTHER_ITEM" />
 		<skills>
-			<skill id="2199" level="3" /> <!-- Large Green Treasure Chest -->
+			<skill id="2199" level="3" /> <!-- Item - Green Treasue Box -->
 		</skills>
 	</item>
-	<item id="6495" name="Small Jade Treasure Chest" type="EtcItem">
+	<item id="6495" type="EtcItem" name="Small Jade Treasure Chest">
 		<!-- Double-click to see the change. -->
-		<set name="icon" val="icon.etc_treasure_box_i06" />
+		<set name="icon" val="icon.etc_treasure_box_i07" />
 		<set name="default_action" val="CAPSULE" />
 		<set name="immediate_effect" val="true" />
 		<set name="material" val="FISH" />
@@ -1496,14 +1399,13 @@
 		<set name="is_stackable" val="true" />
 		<set name="is_oly_restricted" val="true" />
 		<set name="handler" val="ItemSkills" />
-		<set name="commissionItemType" val="OTHER_ITEM" />
 		<skills>
-			<skill id="2200" level="1" /> <!-- Small Jade Treasure Chest -->
+			<skill id="2200" level="1" /> <!-- Item - Jade Treasue Box -->
 		</skills>
 	</item>
-	<item id="6496" name="Jade Treasure Chest" type="EtcItem">
+	<item id="6496" type="EtcItem" name="Jade Treasure Chest">
 		<!-- Double-click to see the change. -->
-		<set name="icon" val="icon.etc_treasure_box_i06" />
+		<set name="icon" val="icon.etc_treasure_box_i07" />
 		<set name="default_action" val="CAPSULE" />
 		<set name="immediate_effect" val="true" />
 		<set name="material" val="FISH" />
@@ -1512,14 +1414,13 @@
 		<set name="is_stackable" val="true" />
 		<set name="is_oly_restricted" val="true" />
 		<set name="handler" val="ItemSkills" />
-		<set name="commissionItemType" val="OTHER_ITEM" />
 		<skills>
-			<skill id="2200" level="2" /> <!-- Jade Treasure Chest -->
+			<skill id="2200" level="2" /> <!-- Item - Jade Treasue Box -->
 		</skills>
 	</item>
-	<item id="6497" name="Large Jade Treasure Chest" type="EtcItem">
+	<item id="6497" type="EtcItem" name="Big Jade Treasure Chest">
 		<!-- Double-click to see the change. -->
-		<set name="icon" val="icon.etc_treasure_box_i06" />
+		<set name="icon" val="icon.etc_treasure_box_i07" />
 		<set name="default_action" val="CAPSULE" />
 		<set name="immediate_effect" val="true" />
 		<set name="material" val="FISH" />
@@ -1528,12 +1429,11 @@
 		<set name="is_stackable" val="true" />
 		<set name="is_oly_restricted" val="true" />
 		<set name="handler" val="ItemSkills" />
-		<set name="commissionItemType" val="OTHER_ITEM" />
 		<skills>
-			<skill id="2200" level="3" /> <!-- Large Jade Treasure Chest -->
+			<skill id="2200" level="3" /> <!-- Item - Jade Treasue Box -->
 		</skills>
 	</item>
-	<item id="6498" name="Small Blue Treasure Chest" type="EtcItem">
+	<item id="6498" type="EtcItem" name="Small Blue Treasure Chest">
 		<!-- Double-click to see the change. -->
 		<set name="icon" val="icon.etc_treasure_box_i01" />
 		<set name="default_action" val="CAPSULE" />
@@ -1544,12 +1444,11 @@
 		<set name="is_stackable" val="true" />
 		<set name="is_oly_restricted" val="true" />
 		<set name="handler" val="ItemSkills" />
-		<set name="commissionItemType" val="OTHER_ITEM" />
 		<skills>
-			<skill id="2201" level="1" /> <!-- Small Blue Treasure Chest -->
+			<skill id="2201" level="1" /> <!-- Item - Blue Treasue Box -->
 		</skills>
 	</item>
-	<item id="6499" name="Blue Treasure Chest" type="EtcItem">
+	<item id="6499" type="EtcItem" name="Blue Treasure Chest">
 		<!-- Double-click to see the change. -->
 		<set name="icon" val="icon.etc_treasure_box_i01" />
 		<set name="default_action" val="CAPSULE" />
@@ -1560,9 +1459,8 @@
 		<set name="is_stackable" val="true" />
 		<set name="is_oly_restricted" val="true" />
 		<set name="handler" val="ItemSkills" />
-		<set name="commissionItemType" val="OTHER_ITEM" />
 		<skills>
-			<skill id="2201" level="2" /> <!-- Blue Treasure Chest -->
+			<skill id="2201" level="2" /> <!-- Item - Blue Treasue Box -->
 		</skills>
 	</item>
 </list>

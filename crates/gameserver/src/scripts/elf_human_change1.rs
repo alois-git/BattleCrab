@@ -170,8 +170,8 @@ impl QuestScript for ElfHumanChange1 {
     }
     fn html_dir(&self) -> &'static str {
         match self.0 {
-            Branch::Fighter => "village_master/ElfHumanFighterChange1",
-            Branch::Wizard => "village_master/ElfHumanWizardChange1",
+            Branch::Fighter => "ai/others/VillageMaster/ElfHumanFighterChange1",
+            Branch::Wizard => "ai/others/VillageMaster/ElfHumanWizardChange1",
         }
     }
     fn start_npcs(&self) -> &[i32] {

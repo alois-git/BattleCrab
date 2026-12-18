@@ -74,6 +74,10 @@ fn enchant_scroll_success_and_failure() {
         .get_component_mut::<Inventory>(&9800)
         .unwrap()
         .set_item_enchant(sword_oid, 4);
+    // CT_0's enchant scrolls are `is_stackable=false` (`stats/items/00900-00999.xml`
+    // 955), so the five are five objects and the first one was spent: pick the
+    // next.
+    let scroll_oid = item_oid(&world, 9800, 955);
     on_packet(&mut world, 1, use_item_packet(scroll_oid));
     world.tick += 20;
     world.force_roll(900_000); // roll_f64 = 90.0 > 66.67 → fail

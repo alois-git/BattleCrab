@@ -332,7 +332,16 @@ fn parse_str(
                         // they belong to the level being built.
                         if !in_stats {
                             match key.as_str() {
-                                "food" => t.food_item_id = val.parse().unwrap_or(0),
+                                // CT_0 `PetData.parseDocument` splits `food` on
+                                // `;` (the striders list `5169;5168;6316`); the
+                                // single-id field keeps the first.
+                                "food" => {
+                                    t.food_item_id = val
+                                        .split(';')
+                                        .next()
+                                        .and_then(|v| v.trim().parse().ok())
+                                        .unwrap_or(0)
+                                }
                                 "hungry_limit" => t.hungry_limit = val.parse().unwrap_or(0),
                                 "load" => t.load = val.parse().unwrap_or(0),
                                 _ => {}
@@ -404,11 +413,12 @@ mod tests {
     #[test]
     fn real_dist_pets_load() {
         let d = dist::pets();
-        assert!(
-            d.len() >= 50,
-            "56 pet files ship on this dist, got {}",
-            d.len()
-        );
+        // CT_0 `stats/pets/`: 12 files, one `<pet>` each (CT_0 `PetData`).
+        assert_eq!(d.len(), 12, "CT_0 pet species");
+
+        // Wind Strider (12526) lists three foods (`5169;5168;6316`); the
+        // first must survive the parse instead of the whole value failing.
+        assert_eq!(d.get(12526).expect("Wind Strider").food_item_id, 5169);
 
         let wolf = d.get(12077).expect("Wolf 12077 loads");
         assert_eq!(wolf.item_id, 2375, "summoned by the Wolf Collar");
@@ -434,7 +444,12 @@ mod tests {
             "org_pdefend: {}",
             l1.p_def
         );
-        assert!((l1.max_hp - 19.873).abs() < 1e-6, "org_hp: {}", l1.max_hp);
+        // CT_0 12077_Wolf.xml level 1 `org_hp` 19.8725961538461.
+        assert!(
+            (l1.max_hp - 19.872_596_153_846).abs() < 1e-6,
+            "org_hp: {}",
+            l1.max_hp
+        );
         assert_eq!(l1.max_mp, 20.0, "org_mp");
         assert_eq!(l1.regen_hp, 2.0, "org_hp_regen");
         assert!(
@@ -577,21 +592,40 @@ mod tests {
             "not this pet's skill"
         );
 
-        // The fixed-level shape: a `skillLevel` with a `minLevel` gate.
-        let fixed = d
-            .by_npc
-            .values()
-            .find(|t| t.skills.iter().any(|s| s.skill_level > 0))
-            .expect("some species declares a fixed-level skill");
-        let row = fixed.skills.iter().find(|s| s.skill_level > 0).unwrap();
+        // CT_0 ships only the auto-scaling shape: every `<skill>` in
+        // `stats/pets/*.xml` is `skillLevel="0"`.
+        assert!(
+            d.by_npc
+                .values()
+                .all(|t| t.skills.iter().all(|s| s.skill_level == 0)),
+            "no fixed-level pet skill on CT_0"
+        );
+
+        // The fixed-level shape (`skillLevel` with a `minLevel` gate), which
+        // CT_0 `PetDataHolder.getAvailableLevel` still implements.
+        let mut fixed = buffalo.clone();
+        fixed.skills = vec![
+            super::PetSkillLearn {
+                skill_id: 4710,
+                skill_level: 2,
+                min_level: 20,
+            },
+            super::PetSkillLearn {
+                skill_id: 4710,
+                skill_level: 5,
+                min_level: 50,
+            },
+        ];
         assert_eq!(
-            fixed.available_level(row.skill_id, row.min_level - 1, 99),
+            fixed.available_level(4710, 19, 99),
             1,
             "below its minLevel the row still answers 1 (Java's `found` tail)"
         );
+        assert_eq!(fixed.available_level(4710, 20, 99), 2);
         assert_eq!(
-            fixed.available_level(row.skill_id, row.min_level, 99),
-            row.skill_level
+            fixed.available_level(4710, 60, 99),
+            5,
+            "the highest row reached"
         );
     }
 }

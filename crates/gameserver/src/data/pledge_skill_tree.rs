@@ -1,5 +1,7 @@
-//! Port of `SkillTreeData`'s pledge (clan) skill trees — `pledgeSkillTree.xml`
-//! and `subPledgeSkillTree.xml`. Drives the `//give_clan_skills` /
+//! Port of `SkillTreeData`'s pledge (clan) skill tree —
+//! `data/stats/players/skillTrees/pledgeSkillTree.xml` (CT_0 Interlude). CT_0
+//! has no squads' `subPledgeSkillTree.xml`; the sub-pledge tree is probed at
+//! the same place and stays empty. Drives the `//give_clan_skills` /
 //! `//give_all_clan_skills` admin path ([`PledgeSkillTreeData::max_pledge_skills`],
 //! Java `getMaxPledgeSkills`) and the per-member social-class gate applied when
 //! a clan skill is granted / a member logs in ([`PledgeSkillTreeData::
@@ -12,8 +14,8 @@ use std::collections::HashMap;
 use quick_xml::events::Event;
 use tracing::info;
 
-pub const PLEDGE_SKILL_TREE_FILE: &str = "data/skillTrees/pledgeSkillTree.xml";
-pub const SUB_PLEDGE_SKILL_TREE_FILE: &str = "data/skillTrees/subPledgeSkillTree.xml";
+pub const PLEDGE_SKILL_TREE_FILE: &str = "data/stats/players/skillTrees/pledgeSkillTree.xml";
+pub const SUB_PLEDGE_SKILL_TREE_FILE: &str = "data/stats/players/skillTrees/subPledgeSkillTree.xml";
 
 /// One `<skill>` entry in a pledge/sub-pledge tree (Java `SkillLearn`, narrowed
 /// to the clan-skill fields).
@@ -36,6 +38,10 @@ pub struct PledgeSkillLearn {
     /// Java `getLevelUpSp` — for pledge skills this is the **clan reputation**
     /// cost the leader pays at the village master (`levelUpSp` attribute).
     pub level_up_sp: i64,
+    /// The `<item id count/>` children (Java `SkillLearn.getRequiredItems`) —
+    /// the eggs/tombstones CT_0's pledge tree asks for, consumed by
+    /// `RequestAcquireSkill`'s PLEDGE branch under `LifeCrystalNeeded`.
+    pub required_items: Vec<(i32, i64)>,
 }
 
 #[derive(Clone, serde::Serialize, serde::Deserialize)]
@@ -209,6 +215,7 @@ fn new_learn(e: &quick_xml::events::BytesStart) -> PledgeSkillLearn {
         level_up_sp: attr_str(e, "levelUpSp")
             .and_then(|s| s.parse().ok())
             .unwrap_or(0),
+        required_items: Vec::new(),
     }
 }
 
@@ -233,6 +240,14 @@ fn parse(path: &str, tree_type: &str) -> Vec<PledgeSkillLearn> {
                 "residenceId" if cur.is_some() => in_residence = true,
                 _ => {}
             },
+            Event::Empty(e) if cur.is_some() && e.name().as_ref() == "item" => {
+                if let (Some(c), Some(id)) = (cur.as_mut(), attr_i32(&e, "id")) {
+                    let count = attr_str(&e, "count")
+                        .and_then(|v| v.parse().ok())
+                        .unwrap_or(1);
+                    c.required_items.push((id, count));
+                }
+            }
             Event::Empty(e) if in_tree && e.name().as_ref() == "skill" => {
                 let learn = new_learn(&e);
                 if learn.skill_id > 0 {
@@ -279,31 +294,26 @@ mod tests {
     #[test]
     fn loads_real_pledge_tree() {
         let t = PledgeSkillTreeData::load_from(dist_root());
-        // Clan Body (370) is an HEIR (ordinal 3) pledge skill learnable at clan
-        // level 3 — the canonical clan passive.
+        // CT_0 pledgeSkillTree.xml: Clan Vitality (370) is an HEIR (ordinal
+        // 3) pledge skill, all three levels learnable at clan level 5.
         assert_eq!(
             t.social_class_of(370, 1),
             Some(3),
-            "Clan Body lv1 is HEIR-gated"
+            "Clan Vitality lv1 is HEIR-gated"
         );
-        // A brand-new clan of level 4 qualifies for the level-1..4 clan skills.
+        // A level-5 clan qualifies for it, at its highest level (3).
         let none: HashMap<i32, i32> = HashMap::new();
-        let l4 = t.max_pledge_skills(4, &none, false);
+        let l5 = t.max_pledge_skills(5, &none, false);
         assert!(
-            l4.iter().any(|&(id, _)| id == 370),
-            "level-4 clan qualifies for Clan Body"
+            l5.contains(&(370, 3)),
+            "level-5 clan qualifies for Clan Vitality 3"
         );
-        // A level-1 clan qualifies for nothing gated above level 1.
-        let l1 = t.max_pledge_skills(1, &none, false);
-        assert!(
-            !l1.iter().any(|&(id, _)| id == 370),
-            "level-1 clan does not get level-3 Clan Body"
-        );
-        // includeSquad pulls in sub-pledge (squad) skills at high clan level.
-        let squad = t.max_pledge_skills(11, &none, true);
-        assert!(
-            squad.len() > t.max_pledge_skills(11, &none, false).len(),
-            "squad skills add entries"
+        // A level-4 clan qualifies for nothing: CT_0's tree starts at 5.
+        assert!(t.max_pledge_skills(4, &none, false).is_empty());
+        // CT_0 ships no sub-pledge (squad) tree: includeSquad adds nothing.
+        assert_eq!(
+            t.max_pledge_skills(8, &none, true).len(),
+            t.max_pledge_skills(8, &none, false).len(),
         );
     }
 
@@ -331,7 +341,7 @@ mod tests {
     fn keeps_highest_level_and_respects_current() {
         let t = PledgeSkillTreeData::load_from(dist_root());
         let none: HashMap<i32, i32> = HashMap::new();
-        // Clan Body has 5 levels but all gate at clan level 3 → a max-level clan
+        // Clan Vitality has 3 levels, all gated at clan level 5 → a max-level clan
         // gets exactly one entry for it, at its highest reachable level.
         let all = t.max_pledge_skills(11, &none, false);
         let clan_body: Vec<_> = all.iter().filter(|&&(id, _)| id == 370).collect();

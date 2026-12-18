@@ -33,34 +33,31 @@ fn passes(world: &World, target: i32, cond: C) -> bool {
     check_for_test(world, CASTER, target, &[cond])
 }
 
-/// The real skill data now builds these instead of dropping them.
+/// The real skill data now builds these instead of dropping them. Classic's
+/// carriers (Squash Seed 2003, Dash 6642, the agathion trick 5413, Fighter's
+/// Will 2444) are not on CT_0 and no CT_0 skill declares `OpCanNotUseAirship`,
+/// `OpCheckCastRange`, `OpNeedAgathion` or `OpCheckClass`; the two narrow
+/// conditions CT_0 does use are pinned on their real carriers.
 #[test]
 fn dist_carriers_build_their_conditions() {
     let skills = dist::skills();
     let conds = |id: i32| skills.get(id, 1).expect("skill").conditions.clone();
 
-    assert!(conds(2003).contains(&C::CasterIsPlayer), "Squash Seed");
+    // `OpSiegeHammer` (`stats/skills/05100-05199.xml`).
     assert!(conds(5110).contains(&C::InsideSiegeZone), "Cannon Fodder");
+    // `OpCheckClassList` (`stats/skills/01000-01099.xml`): Recharge refuses
+    // the Oracle/Elder/Saint line as a target.
     assert!(
-        conds(6642)
-            .iter()
-            .any(|c| matches!(c, C::CheckCastRange { .. })),
-        "Dash"
-    );
-    assert!(
-        conds(5413).contains(&C::Constant { passes: false }),
-        "an agathion trick, with no agathions"
-    );
-    assert!(
-        conds(2444).iter().any(|c| matches!(
+        conds(1013).iter().any(|c| matches!(
             c,
-            C::CheckClass {
-                class_id: Some(_),
-                affect: AffectType::Caster,
+            C::CheckClassList {
+                class_ids,
+                affect: AffectType::Target,
                 is_within: false
-            }
+            } if class_ids == &vec![29, 30, 42, 43, 105, 112]
         )),
-        "Fighter's Will — not for the mage classes"
+        "Recharge — not onto the elven/dark-elven healer classes: {:?}",
+        conds(1013)
     );
 }
 

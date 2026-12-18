@@ -16,18 +16,18 @@
  */
 package ai.others.SymbolMaker;
 
-import org.l2jmobius.gameserver.model.actor.Npc;
-import org.l2jmobius.gameserver.model.actor.Player;
+import org.l2jmobius.gameserver.entity.actor.Npc;
+import org.l2jmobius.gameserver.entity.actor.Player;
+import org.l2jmobius.gameserver.mechanics.script.Script;
 import org.l2jmobius.gameserver.network.serverpackets.HennaEquipList;
 import org.l2jmobius.gameserver.network.serverpackets.HennaRemoveList;
 
-import ai.AbstractNpcAI;
-
 /**
- * Symbol Maker AI.
+ * This class handles the artificial intelligence for the {@code SymbolMaker} NPC.<br>
+ * It manages the logic required to create and display symbols within the game world.
  * @author Adry_85
  */
-public class SymbolMaker extends AbstractNpcAI
+public class SymbolMaker extends Script
 {
 	// NPCs
 	private static final int[] NPCS =
@@ -45,6 +45,10 @@ public class SymbolMaker extends AbstractNpcAI
 		31953, // Rankar
 	};
 	
+	/**
+	 * Private constructor for the {@code SymbolMaker} class.<br>
+	 * This prevents other classes from creating new instances of this script.
+	 */
 	private SymbolMaker()
 	{
 		addFirstTalkId(NPCS);
@@ -52,6 +56,14 @@ public class SymbolMaker extends AbstractNpcAI
 		addTalkId(NPCS);
 	}
 	
+	/**
+	 * Handles specific events for the Symbol Maker script.<br>
+	 * It processes HTML requests and henna actions.
+	 * @param event The name of the event to trigger.
+	 * @param npc The {@code Npc} instance involved in the event.
+	 * @param player The {@code Player} instance interacting with the NPC.
+	 * @return The HTML content string or null if no text is returned.
+	 */
 	@Override
 	public String onEvent(String event, Npc npc, Player player)
 	{
@@ -77,15 +89,28 @@ public class SymbolMaker extends AbstractNpcAI
 				break;
 			}
 		}
+		
 		return htmltext;
 	}
 	
+	/**
+	 * Handles the initial interaction between a {@code Player} and an {@code Npc}.<br>
+	 * This method is triggered when a player speaks to the NPC for the first time.
+	 * @param npc The {@code Npc} entity being interacted with.
+	 * @param player The {@code Player} who initiated the conversation.
+	 * @return The name of the HTML file to display to the player.
+	 */
 	@Override
 	public String onFirstTalk(Npc npc, Player player)
 	{
 		return "symbol_maker.htm";
 	}
 	
+	/**
+	 * This is the entry point for the {@code SymbolMaker} application.<br>
+	 * It initializes a new instance of the {@code SymbolMaker} class.
+	 * @param args Command line arguments passed to the program.
+	 */
 	public static void main(String[] args)
 	{
 		new SymbolMaker();

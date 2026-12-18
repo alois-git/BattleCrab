@@ -2,192 +2,7 @@
 <list xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../xsd/multisell.xsd">
 	<npcs>
 		<npc>31756</npc> <!-- Mr. Cat - Test Server Helper -->
-		<npc>31757</npc> <!-- Queen of Hearts - Test Server Helper -->
 	</npcs>
-	<item>
-		<!-- Adena -->
-		<ingredient count="3562000" id="57" />
-		<!-- Dark Crystal Breastplate -->
-		<production count="1" id="365" />
-	</item>
-	<item>
-		<!-- Adena -->
-		<ingredient count="2226000" id="57" />
-		<!-- Dark Crystal Gaiters -->
-		<production count="1" id="388" />
-	</item>
-	<item>
-		<!-- Adena -->
-		<ingredient count="1336000" id="57" />
-		<!-- Sealed Dark Crystal Helmet -->
-		<production count="1" id="5289" />
-	</item>
-	<item>
-		<!-- Adena -->
-		<ingredient count="935000" id="57" />
-		<!-- Dark Crystal Shield -->
-		<production count="1" id="641" />
-	</item>
-	<item>
-		<!-- Adena -->
-		<ingredient count="2671000" id="57" />
-		<!-- Dark Crystal Leather Armor -->
-		<production count="1" id="2385" />
-	</item>
-	<item>
-		<!-- Adena -->
-		<ingredient count="1670000" id="57" />
-		<!-- Dark Crystal Leggings -->
-		<production count="1" id="2389" />
-	</item>
-	<item>
-		<!-- Adena -->
-		<ingredient count="4341000" id="57" />
-		<!-- Dark Crystal Robe -->
-		<production count="1" id="2407" />
-	</item>
-	<item>
-		<!-- Adena -->
-		<ingredient count="5788000" id="57" />
-		<!-- Tallum Plate Armor -->
-		<production count="1" id="2382" />
-	</item>
-	<item>
-		<!-- Adena -->
-		<ingredient count="1336000" id="57" />
-		<!-- Sealed Tallum Helmet -->
-		<production count="1" id="5294" />
-	</item>
-	<item>
-		<!-- Adena -->
-		<ingredient count="4341000" id="57" />
-		<!-- Tallum Leather Armor -->
-		<production count="1" id="2393" />
-	</item>
-	<item>
-		<!-- Adena -->
-		<ingredient count="2671000" id="57" />
-		<!-- Tallum Tunic -->
-		<production count="1" id="2400" />
-	</item>
-	<item>
-		<!-- Adena -->
-		<ingredient count="1670000" id="57" />
-		<!-- Tallum Stockings -->
-		<production count="1" id="2405" />
-	</item>
-	<item>
-		<!-- Adena -->
-		<ingredient count="890000" id="57" />
-		<!-- Sealed Dark Crystal Gloves -->
-		<production count="1" id="5290" />
-	</item>
-	<item>
-		<!-- Adena -->
-		<ingredient count="890000" id="57" />
-		<!-- Sealed Tallum Gloves -->
-		<production count="1" id="5295" />
-	</item>
-	<item>
-		<!-- Adena -->
-		<ingredient count="890000" id="57" />
-		<!-- Sealed Dark Crystal Boots -->
-		<production count="1" id="5291" />
-	</item>
-	<item>
-		<!-- Adena -->
-		<ingredient count="890000" id="57" />
-		<!-- Sealed Tallum Boots -->
-		<production count="1" id="5296" />
-	</item>
-	<item>
-		<!-- Adena -->
-		<ingredient count="1340000" id="57" />
-		<!-- Sealed Phoenix Necklace -->
-		<production count="1" id="6323" />
-	</item>
-	<item>
-		<!-- Adena -->
-		<ingredient count="1005000" id="57" />
-		<!-- Sealed Phoenix Earring -->
-		<production count="1" id="6324" />
-	</item>
-	<item>
-		<!-- Adena -->
-		<ingredient count="670000" id="57" />
-		<!-- Sealed Phoenix Ring -->
-		<production count="1" id="6325" />
-	</item>
-	<item>
-		<!-- Adena -->
-		<ingredient count="20741000" id="57" />
-		<!-- Soul Separator -->
-		<production count="1" id="236" />
-	</item>
-	<item>
-		<!-- Adena -->
-		<ingredient count="20741000" id="57" />
-		<!-- Sword of Miracles -->
-		<production count="1" id="151" />
-	</item>
-	<item>
-		<!-- Adena -->
-		<ingredient count="20741000" id="57" />
-		<!-- Dark Legion's Edge -->
-		<production count="1" id="2500" />
-	</item>
-	<item>
-		<!-- Adena -->
-		<ingredient count="20741000" id="57" />
-		<!-- Dragon Slayer -->
-		<production count="1" id="81" />
-	</item>
-	<item>
-		<!-- Adena -->
-		<ingredient count="20741000" id="57" />
-		<!-- Doom Crusher -->
-		<production count="1" id="7902" />
-	</item>
-	<item>
-		<!-- Adena -->
-		<ingredient count="20741000" id="57" />
-		<!-- Flaming Dragon Skull -->
-		<production count="1" id="7895" />
-	</item>
-	<item>
-		<!-- Adena -->
-		<ingredient count="20741000" id="57" />
-		<!-- Elysian -->
-		<production count="1" id="164" />
-	</item>
-	<item>
-		<!-- Adena -->
-		<ingredient count="20741000" id="57" />
-		<!-- Branch of the Mother Tree -->
-		<production count="1" id="213" />
-	</item>
-	<item>
-		<!-- Adena -->
-		<ingredient count="20741000" id="57" />
-		<!-- Tallum Glaive -->
-		<production count="1" id="305" />
-	</item>
-	<item>
-		<!-- Adena -->
-		<ingredient count="20741000" id="57" />
-		<!-- Dragon Grinder -->
-		<production count="1" id="270" />
-	</item>
-	<item>
-		<!-- Adena -->
-		<ingredient count="20741000" id="57" />
-		<!-- Soul Bow -->
-		<production count="1" id="289" />
-	</item>
-	<item>
-		<ingredient id="57" count="16" /> <!-- Adena -->
-		<production id="1344" count="1" /> <!-- Mithril Arrow -->
-	</item>
 	<item>
 		<ingredient id="57" count="14" /> <!-- Adena -->
 		<production id="1463" count="1" /> <!-- Soulshot (D-grade) -->
@@ -205,11 +20,19 @@
 		<production id="1466" count="1" /> <!-- Soulshot (A-grade) -->
 	</item>
 	<item>
+		<ingredient id="57" count="100" /> <!-- Adena -->
+		<production id="1467" count="1" /> <!-- Soulshot (S-grade) -->
+	</item>
+	<item>
+		<ingredient id="57" count="40" /> <!-- Adena -->
+		<production id="6645" count="1" /> <!-- Beast Soulshot -->
+	</item>
+	<item>
 		<ingredient id="57" count="28" /> <!-- Adena -->
 		<production id="3948" count="1" /> <!-- Blessed Spiritshot (D-grade) -->
 	</item>
 	<item>
-		<ingredient id="57" count="42" /> <!-- Adena -->
+		<ingredient id="57" count="45" /> <!-- Adena -->
 		<production id="3949" count="1" /> <!-- Blessed Spiritshot (C-grade) -->
 	</item>
 	<item>
@@ -221,11 +44,319 @@
 		<production id="3951" count="1" /> <!-- Blessed Spiritshot (A-grade) -->
 	</item>
 	<item>
-		<ingredient id="57" count="20" /> <!-- Adena -->
-		<production id="6645" count="1" /> <!-- Beast Soulshot -->
+		<ingredient id="57" count="350" /> <!-- Adena -->
+		<production id="3952" count="1" /> <!-- Blessed Spiritshot (S-grade) -->
 	</item>
 	<item>
-		<ingredient id="57" count="40" /> <!-- Adena -->
+		<ingredient id="57" count="20" /> <!-- Adena -->
 		<production id="6646" count="1" /> <!-- Beast Spiritshot -->
+	</item>
+	<item>
+		<ingredient id="57" count="24500000" /> <!-- Adena -->
+		<production id="357" count="1" /> <!-- Zubei's Breastplate -->
+	</item>
+	<item>
+		<ingredient id="57" count="35000000" /> <!-- Adena -->
+		<production id="383" count="1" /> <!-- Zubei's Gaiters -->
+	</item>
+	<item>
+		<ingredient id="57" count="35000000" /> <!-- Adena -->
+		<production id="503" count="1" /> <!-- Zubei's Helmet -->
+	</item>
+	<item>
+		<ingredient id="57" count="35000000" /> <!-- Adena -->
+		<production id="5710" count="1" /> <!-- Zubei's Gauntlets - Heavy Armor -->
+	</item>
+	<item>
+		<ingredient id="57" count="93336000" /> <!-- Adena -->
+		<production id="5726" count="1" /> <!-- Zubei's Boots - Heavy Armor -->
+	</item>
+	<item>
+		<ingredient id="57" count="70000000" /> <!-- Adena -->
+		<production id="633" count="1" /> <!-- Zubei's Shield -->
+	</item>
+	<item>
+		<ingredient id="57" count="70000000" /> <!-- Adena -->
+		<production id="358" count="1" /> <!-- Blue Wolf Breastplate -->
+	</item>
+	<item>
+		<ingredient id="57" count="58336000" /> <!-- Adena -->
+		<production id="2380" count="1" /> <!-- Blue Wolf Gaiters -->
+	</item>
+	<item>
+		<ingredient id="57" count="23334000" /> <!-- Adena -->
+		<production id="2416" count="1" /> <!-- Blue Wolf Helmet -->
+	</item>
+	<item>
+		<ingredient id="57" count="23334000" /> <!-- Adena -->
+		<production id="5718" count="1" /> <!-- Blue Wolf Gloves - Heavy Armor -->
+	</item>
+	<item>
+		<ingredient id="57" count="43752000" /> <!-- Adena -->
+		<production id="5734" count="1" /> <!-- Blue Wolf Boots - Heavy Armor -->
+	</item>
+	<item>
+		<ingredient id="57" count="23334000" /> <!-- Adena -->
+		<production id="2376" count="1" /> <!-- Avadon Breastplate -->
+	</item>
+	<item>
+		<ingredient id="57" count="23334000" /> <!-- Adena -->
+		<production id="2379" count="1" /> <!-- Avadon Gaiters -->
+	</item>
+	<item>
+		<ingredient id="57" count="43752000" /> <!-- Adena -->
+		<production id="2415" count="1" /> <!-- Avadon Circlet -->
+	</item>
+	<item>
+		<ingredient id="57" count="23334000" /> <!-- Adena -->
+		<production id="5714" count="1" /> <!-- Avadon Gloves - Heavy Armor -->
+	</item>
+	<item>
+		<ingredient id="57" count="23334000" /> <!-- Adena -->
+		<production id="5730" count="1" /> <!-- Avadon Boots - Heavy Armor -->
+	</item>
+	<item>
+		<ingredient id="57" count="286712000" /> <!-- Adena -->
+		<production id="673" count="1" /> <!-- Avadon Shield -->
+	</item>
+	<item>
+		<ingredient id="57" count="286712000" /> <!-- Adena -->
+		<production id="2381" count="1" /> <!-- Doom Plate Armor -->
+	</item>
+	<item>
+		<ingredient id="57" count="286712000" /> <!-- Adena -->
+		<production id="2417" count="1" /> <!-- Doom Helmet -->
+	</item>
+	<item>
+		<ingredient id="57" count="286712000" /> <!-- Adena -->
+		<production id="5722" count="1" /> <!-- Doom Gloves - Heavy Armor -->
+	</item>
+	<item>
+		<ingredient id="57" count="286712000" /> <!-- Adena -->
+		<production id="5738" count="1" /> <!-- Doom Boots - Heavy Armor -->
+	</item>
+	<item>
+		<ingredient id="57" count="286712000" /> <!-- Adena -->
+		<production id="110" count="1" /> <!-- Doom Shield -->
+	</item>
+	<item>
+		<ingredient id="57" count="286712000" /> <!-- Adena -->
+		<production id="2384" count="1" /> <!-- Zubei's Leather Shirt -->
+	</item>
+	<item>
+		<ingredient id="57" count="286712000" /> <!-- Adena -->
+		<production id="2388" count="1" /> <!-- Zubei's Leather Gaiters -->
+	</item>
+	<item>
+		<ingredient id="57" count="286712000" /> <!-- Adena -->
+		<production id="5711" count="1" /> <!-- Zubei's Gauntlets - Light Armor -->
+	</item>
+	<item>
+		<ingredient id="57" count="286712000" /> <!-- Adena -->
+		<production id="5727" count="1" /> <!-- Zubei's Boots - Light Armor -->
+	</item>
+	<item>
+		<ingredient id="57" count="286712000" /> <!-- Adena -->
+		<production id="2390" count="1" /> <!-- Avadon Leather Armor -->
+	</item>
+	<item>
+		<ingredient id="57" count="286712000" /> <!-- Adena -->
+		<production id="5715" count="1" /> <!-- Avadon Gloves - Light Armor -->
+	</item>
+	<item>
+		<ingredient id="57" count="286712000" /> <!-- Adena -->
+		<production id="5731" count="1" /> <!-- Blue Wolf Leather Armor -->
+	</item>
+	<item>
+		<ingredient id="57" count="286712000" /> <!-- Adena -->
+		<production id="5735" count="1" /> <!-- Blue Wolf Boots - Light Armor -->
+	</item>
+	<item>
+		<ingredient id="57" count="343060000" /> <!-- Adena -->
+		<production id="2392" count="1" /> <!-- Leather Armor of Doom -->
+	</item>
+	<item>
+		<ingredient id="57" count="343060000" /> <!-- Adena -->
+		<production id="5723" count="1" /> <!-- Doom Gloves - Light Armor -->
+	</item>
+	<item>
+		<ingredient id="57" count="24500000" /> <!-- Adena -->
+		<production id="5739" count="1" /> <!-- Doom Boots - Light Armor -->
+	</item>
+	<item>
+		<ingredient id="57" count="22788000" /> <!-- Adena -->
+		<production id="2397" count="1" /> <!-- Tunic of Zubei -->
+	</item>
+	<item>
+		<ingredient id="57" count="30384000" /> <!-- Adena -->
+		<production id="2402" count="1" /> <!-- Stockings of Zubei -->
+	</item>
+	<item>
+		<ingredient id="57" count="15192000" /> <!-- Adena -->
+		<production id="5712" count="1" /> <!-- Zubei's Gauntlets - Robe -->
+	</item>
+	<item>
+		<ingredient id="57" count="286712000" /> <!-- Adena -->
+		<production id="5728" count="1" /> <!-- Zubei's Boots - Robe -->
+	</item>
+	<item>
+		<ingredient id="57" count="343060000" /> <!-- Adena -->
+		<production id="2398" count="1" /> <!-- Blue Wolf Tunic -->
+	</item>
+	<item>
+		<ingredient id="57" count="343060000" /> <!-- Adena -->
+		<production id="2403" count="1" /> <!-- Blue Wolf Stockings -->
+	</item>
+	<item>
+		<ingredient id="57" count="24500000" /> <!-- Adena -->
+		<production id="5720" count="1" /> <!-- Blue Wolf Gloves - Robe -->
+	</item>
+	<item>
+		<ingredient id="57" count="22788000" /> <!-- Adena -->
+		<production id="5736" count="1" /> <!-- Blue Wolf Boots - Robe -->
+	</item>
+	<item>
+		<ingredient id="57" count="30384000" /> <!-- Adena -->
+		<production id="2399" count="1" /> <!-- Tunic of Doom -->
+	</item>
+	<item>
+		<ingredient id="57" count="15192000" /> <!-- Adena -->
+		<production id="2404" count="1" /> <!-- Stockings of Doom -->
+	</item>
+	<item>
+		<ingredient id="57" count="286712000" /> <!-- Adena -->
+		<production id="5724" count="1" /> <!-- Doom Gloves - Robe -->
+	</item>
+	<item>
+		<ingredient id="57" count="343060000" /> <!-- Adena -->
+		<production id="5740" count="1" /> <!-- Doom Boots - Robe -->
+	</item>
+	<item>
+		<ingredient id="57" count="343060000" /> <!-- Adena -->
+		<production id="2406" count="1" /> <!-- Avadon Robe -->
+	</item>
+	<item>
+		<ingredient id="57" count="24500000" /> <!-- Adena -->
+		<production id="5716" count="1" /> <!-- Avadon Gloves - Robe -->
+	</item>
+	<item>
+		<ingredient id="57" count="22788000" /> <!-- Adena -->
+		<production id="5732" count="1" /> <!-- Avadon Boots - Robe -->
+	</item>
+	<item>
+		<ingredient id="57" count="343060000" /> <!-- Adena -->
+		<production id="79" count="1" /> <!-- Sword of Damascus -->
+	</item>
+	<item>
+		<ingredient id="57" count="343060000" /> <!-- Adena -->
+		<production id="136" count="1" /> <!-- Blade of Serenity -->
+	</item>
+	<item>
+		<ingredient id="57" count="24500000" /> <!-- Adena -->
+		<production id="137" count="1" /> <!-- Mist Sword -->
+	</item>
+	<item>
+		<ingredient id="57" count="30384000" /> <!-- Adena -->
+		<production id="138" count="1" /> <!-- Sword of Desert -->
+	</item>
+	<item>
+		<ingredient id="57" count="15192000" /> <!-- Adena -->
+		<production id="139" count="1" /> <!-- Dusk Sword -->
+	</item>
+	<item>
+		<ingredient id="57" count="286712000" /> <!-- Adena -->
+		<production id="140" count="1" /> <!-- Eminence Sword -->
+	</item>
+	<item>
+		<ingredient id="57" count="343060000" /> <!-- Adena -->
+		<production id="141" count="1" /> <!-- Hazard Sword -->
+	</item>
+	<item>
+		<ingredient id="57" count="343060000" /> <!-- Adena -->
+		<production id="142" count="1" /> <!-- Keshanberk -->
+	</item>
+	<item>
+		<ingredient id="57" count="24500000" /> <!-- Adena -->
+		<production id="146" count="1" /> <!-- Ghoulbane -->
+	</item>
+	<item>
+		<ingredient id="57" count="343060000" /> <!-- Adena -->
+		<production id="148" count="1" /> <!-- Sword of Valhalla -->
+	</item>
+	<item>
+		<ingredient id="57" count="343060000" /> <!-- Adena -->
+		<production id="78" count="1" /> <!-- Great Sword -->
+	</item>
+	<item>
+		<ingredient id="57" count="343060000" /> <!-- Adena -->
+		<production id="229" count="1" /> <!-- Kris -->
+	</item>
+	<item>
+		<ingredient id="57" count="24500000" /> <!-- Adena -->
+		<production id="234" count="1" /> <!-- Demon Dagger -->
+	</item>
+	<item>
+		<ingredient id="57" count="343060000" /> <!-- Adena -->
+		<production id="243" count="1" /> <!-- Hell Knife -->
+	</item>
+	<item>
+		<ingredient id="57" count="343060000" /> <!-- Adena -->
+		<production id="284" count="1" /> <!-- Dark Elven Long Bow -->
+	</item>
+	<item>
+		<ingredient id="57" count="343060000" /> <!-- Adena -->
+		<production id="287" count="1" /> <!-- Bow of Peril -->
+	</item>
+	<item>
+		<ingredient id="57" count="24500000" /> <!-- Adena -->
+		<production id="264" count="1" /> <!-- Pata -->
+	</item>
+	<item>
+		<ingredient id="57" count="343060000" /> <!-- Adena -->
+		<production id="267" count="1" /> <!-- Arthro Nail -->
+	</item>
+	<item>
+		<ingredient id="57" count="343060000" /> <!-- Adena -->
+		<production id="268" count="1" /> <!-- Bellion Cestus -->
+	</item>
+	<item>
+		<ingredient id="57" count="343060000" /> <!-- Adena -->
+		<production id="97" count="1" /> <!-- Lance -->
+	</item>
+	<item>
+		<ingredient id="57" count="343060000" /> <!-- Adena -->
+		<production id="300" count="1" /> <!-- Great Axe -->
+	</item>
+	<item>
+		<ingredient id="57" count="343060000" /> <!-- Adena -->
+		<production id="91" count="1" /> <!-- Heavy War Axe -->
+	</item>
+	<item>
+		<ingredient id="57" count="343060000" /> <!-- Adena -->
+		<production id="171" count="1" /> <!-- Deadman's Glory -->
+	</item>
+	<item>
+		<ingredient id="57" count="343060000" /> <!-- Adena -->
+		<production id="175" count="1" /> <!-- Art of Battle Axe -->
+	</item>
+	<item>
+		<ingredient id="57" count="343060000" /> <!-- Adena -->
+		<production id="92" count="1" /> <!-- Sprite's Staff -->
+	</item>
+	<item>
+		<ingredient id="57" count="343060000" /> <!-- Adena -->
+		<production id="210" count="1" /> <!-- Staff of Evil Spirits -->
+	</item>
+	<item>
+		<ingredient id="57" count="343060000" /> <!-- Adena -->
+		<production id="211" count="1" /> <!-- Staff of Nobility -->
+	</item>
+	<item>
+		<ingredient id="57" count="343060000" /> <!-- Adena -->
+		<production id="2624" count="1" /> <!-- Tsurugi*Tsurugi -->
+	</item>
+	<item>
+		<ingredient id="57" count="343060000" /> <!-- Adena -->
+		<production id="2626" count="1" /> <!-- Samurai Long Sword*Samurai Long Sword -->
 	</item>
 </list>

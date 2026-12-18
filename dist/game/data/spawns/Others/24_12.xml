@@ -1,0 +1,205 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<list xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../../xsd/spawns.xsd">
+	<spawn name="schuttgart05_2412_01">
+		<territories>
+			<territory name="schuttgart05_2412_01" minZ="-1820" maxZ="-1620">
+				<node x="136277" y="-174803" />
+				<node x="137590" y="-174370" />
+				<node x="137405" y="-172006" />
+				<node x="135782" y="-171635" />
+				<node x="135573" y="-173713" />
+			</territory>
+		</territories>
+		<npc id="20330" count="3" respawnTime="34sec" respawnRandom="15sec" /> <!-- Mineshaft Bat -->
+		<npc id="20331" count="3" respawnTime="34sec" respawnRandom="15sec" /> <!-- Monster Eye Tracker -->
+		<npc id="20346" count="2" respawnTime="34sec" respawnRandom="15sec" /> <!-- Darkstone Golem -->
+		<npc id="20423" count="1" respawnTime="34sec" respawnRandom="15sec" /> <!-- Akaste Bone Archer -->
+		<npc id="20425" count="3" respawnTime="34sec" respawnRandom="15sec" /> <!-- Akaste Bone Soldier -->
+		<npc id="20540" count="2" respawnTime="34sec" respawnRandom="15sec" /> <!-- Gemstone Beast -->
+	</spawn>
+	<spawn name="schuttgart05_2412_02">
+		<territories>
+			<territory name="schuttgart05_2412_02" minZ="-1828" maxZ="-1628">
+				<node x="139743" y="-172257" />
+				<node x="142942" y="-172968" />
+				<node x="144921" y="-172057" />
+				<node x="145247" y="-169459" />
+				<node x="143089" y="-168694" />
+				<node x="139936" y="-169157" />
+			</territory>
+		</territories>
+		<npc id="20330" count="6" respawnTime="34sec" respawnRandom="15sec" /> <!-- Mineshaft Bat -->
+		<npc id="20331" count="5" respawnTime="34sec" respawnRandom="15sec" /> <!-- Monster Eye Tracker -->
+		<npc id="20346" count="3" respawnTime="34sec" respawnRandom="15sec" /> <!-- Darkstone Golem -->
+		<npc id="20423" count="2" respawnTime="34sec" respawnRandom="15sec" /> <!-- Akaste Bone Archer -->
+		<npc id="20425" count="5" respawnTime="34sec" respawnRandom="15sec" /> <!-- Akaste Bone Soldier -->
+		<npc id="20540" count="5" respawnTime="34sec" respawnRandom="15sec" /> <!-- Gemstone Beast -->
+	</spawn>
+	<spawn name="schuttgart05_2412_03">
+		<territories>
+			<territory name="schuttgart05_2412_03" minZ="-1572" maxZ="-1372">
+				<node x="144242" y="-175991" />
+				<node x="146205" y="-176301" />
+				<node x="147194" y="-175884" />
+				<node x="146747" y="-174369" />
+				<node x="144466" y="-174191" />
+				<node x="144033" y="-175335" />
+			</territory>
+		</territories>
+		<npc id="20389" count="3" respawnTime="34sec" respawnRandom="15sec" /> <!-- Boogle Ratman -->
+		<npc id="20422" count="4" respawnTime="34sec" respawnRandom="15sec" /> <!-- Akaste Bone Warlord -->
+		<npc id="20435" count="4" respawnTime="34sec" respawnRandom="15sec" /> <!-- Opal Beast -->
+		<npc id="20449" count="2" respawnTime="34sec" respawnRandom="15sec" /> <!-- Will-O-Wisp -->
+		<npc id="20423" count="1" respawnTime="34sec" respawnRandom="15sec" /> <!-- Akaste Bone Archer -->
+	</spawn>
+	<spawn name="schuttgart05_2412_04">
+		<territories>
+			<territory name="schuttgart05_2412_04" minZ="328" maxZ="528">
+				<node x="148639" y="-171050" />
+				<node x="150861" y="-171333" />
+				<node x="151184" y="-169637" />
+				<node x="149124" y="-169152" />
+				<node x="148133" y="-169576" />
+				<node x="148092" y="-170506" />
+			</territory>
+		</territories>
+		<npc id="20389" count="4" respawnTime="34sec" respawnRandom="15sec" /> <!-- Boogle Ratman -->
+		<npc id="20422" count="3" respawnTime="34sec" respawnRandom="15sec" /> <!-- Akaste Bone Warlord -->
+		<npc id="20423" count="2" respawnTime="34sec" respawnRandom="15sec" /> <!-- Akaste Bone Archer -->
+		<npc id="20435" count="3" respawnTime="34sec" respawnRandom="15sec" /> <!-- Opal Beast -->
+		<npc id="20449" count="2" respawnTime="34sec" respawnRandom="15sec" /> <!-- Will-O-Wisp -->
+	</spawn>
+	<spawn name="schuttgart05_2412_05">
+		<territories>
+			<territory name="schuttgart05_2412_05" minZ="332" maxZ="532">
+				<node x="142568" y="-169588" />
+				<node x="145625" y="-169588" />
+				<node x="145625" y="-169388" />
+				<node x="142568" y="-169388" />
+			</territory>
+		</territories>
+		<npc id="20389" count="4" respawnTime="34sec" respawnRandom="15sec" /> <!-- Boogle Ratman -->
+		<npc id="20422" count="3" respawnTime="34sec" respawnRandom="15sec" /> <!-- Akaste Bone Warlord -->
+	</spawn>
+	<spawn name="schuttgart05_2412_06">
+		<territories>
+			<territory name="schuttgart05_2412_06" minZ="328" maxZ="528">
+				<node x="142685" y="-169924" />
+				<node x="145527" y="-169924" />
+				<node x="145527" y="-169724" />
+				<node x="142685" y="-169724" />
+			</territory>
+		</territories>
+		<npc id="20389" count="3" respawnTime="34sec" respawnRandom="15sec" /> <!-- Boogle Ratman -->
+		<npc id="20422" count="4" respawnTime="34sec" respawnRandom="15sec" /> <!-- Akaste Bone Warlord -->
+	</spawn>
+	<spawn name="schuttgart05_2412_07">
+		<territories>
+			<territory name="schuttgart05_2412_07" minZ="336" maxZ="536">
+				<node x="142234" y="-172875" />
+				<node x="142434" y="-172875" />
+				<node x="142434" y="-170371" />
+				<node x="142234" y="-170371" />
+			</territory>
+		</territories>
+		<npc id="20422" count="1" respawnTime="34sec" respawnRandom="15sec" /> <!-- Akaste Bone Warlord -->
+		<npc id="20449" count="2" respawnTime="34sec" respawnRandom="15sec" /> <!-- Will-O-Wisp -->
+		<npc id="20389" count="2" respawnTime="34sec" respawnRandom="15sec" /> <!-- Boogle Ratman -->
+		<npc id="20435" count="2" respawnTime="34sec" respawnRandom="15sec" /> <!-- Opal Beast -->
+	</spawn>
+	<spawn name="schuttgart05_2412_08">
+		<territories>
+			<territory name="schuttgart05_2412_08" minZ="328" maxZ="528">
+				<node x="141930" y="-172883" />
+				<node x="142130" y="-172883" />
+				<node x="142100" y="-170379" />
+				<node x="141900" y="-170379" />
+			</territory>
+		</territories>
+		<npc id="20389" count="1" respawnTime="34sec" respawnRandom="15sec" /> <!-- Boogle Ratman -->
+		<npc id="20423" count="1" respawnTime="34sec" respawnRandom="15sec" /> <!-- Akaste Bone Archer -->
+		<npc id="20435" count="2" respawnTime="34sec" respawnRandom="15sec" /> <!-- Opal Beast -->
+		<npc id="20449" count="1" respawnTime="34sec" respawnRandom="15sec" /> <!-- Will-O-Wisp -->
+		<npc id="20422" count="2" respawnTime="34sec" respawnRandom="15sec" /> <!-- Akaste Bone Warlord -->
+	</spawn>
+	<spawn name="schuttgart05_2412_09">
+		<territories>
+			<territory name="schuttgart05_2412_09" minZ="324" maxZ="524">
+				<node x="141569" y="-178235" />
+				<node x="142691" y="-178543" />
+				<node x="144411" y="-178558" />
+				<node x="144519" y="-177267" />
+				<node x="143574" y="-176661" />
+				<node x="141884" y="-176599" />
+			</territory>
+		</territories>
+		<npc id="20390" count="4" respawnTime="34sec" respawnRandom="15sec" /> <!-- Boogle Ratman Leader -->
+		<npc id="20483" count="3" respawnTime="34sec" respawnRandom="15sec" /> <!-- Corpse Candle -->
+		<npc id="20511" count="3" respawnTime="34sec" respawnRandom="15sec" /> <!-- Pitchstone Golem -->
+		<npc id="20541" count="4" respawnTime="34sec" respawnRandom="15sec" /> <!-- Ore Bat -->
+	</spawn>
+	<spawn name="schuttgart05_2412_10">
+		<territories>
+			<territory name="schuttgart05_2412_10" minZ="2216" maxZ="2416">
+				<node x="146795" y="-174558" />
+				<node x="148316" y="-174496" />
+				<node x="148623" y="-172945" />
+				<node x="148454" y="-172084" />
+				<node x="147755" y="-170525" />
+				<node x="146403" y="-170556" />
+			</territory>
+		</territories>
+		<npc id="20390" count="5" respawnTime="34sec" respawnRandom="15sec" /> <!-- Boogle Ratman Leader -->
+		<npc id="20483" count="6" respawnTime="34sec" respawnRandom="15sec" /> <!-- Corpse Candle -->
+		<npc id="20511" count="6" respawnTime="34sec" respawnRandom="15sec" /> <!-- Pitchstone Golem -->
+		<npc id="20541" count="5" respawnTime="34sec" respawnRandom="15sec" /> <!-- Ore Bat -->
+	</spawn>
+	<spawn name="schuttgart05_2412_11">
+		<territories>
+			<territory name="schuttgart05_2412_11" minZ="1976" maxZ="2376">
+				<node x="146808" y="-169052" />
+				<node x="148176" y="-170219" />
+				<node x="150080" y="-169559" />
+				<node x="150249" y="-168237" />
+				<node x="149089" y="-167907" />
+				<node x="147338" y="-168215" />
+			</territory>
+		</territories>
+		<npc id="20390" count="3" respawnTime="34sec" respawnRandom="15sec" /> <!-- Boogle Ratman Leader -->
+		<npc id="20483" count="4" respawnTime="34sec" respawnRandom="15sec" /> <!-- Corpse Candle -->
+		<npc id="20511" count="4" respawnTime="34sec" respawnRandom="15sec" /> <!-- Pitchstone Golem -->
+		<npc id="20541" count="3" respawnTime="34sec" respawnRandom="15sec" /> <!-- Ore Bat -->
+	</spawn>
+	<spawn name="schuttgart05_2412_12">
+		<territories>
+			<territory name="schuttgart05_2412_12" minZ="68" maxZ="268">
+				<node x="147232" y="-177888" />
+				<node x="148354" y="-178000" />
+				<node x="148704" y="-177386" />
+				<node x="148695" y="-176766" />
+				<node x="148270" y="-176373" />
+				<node x="147475" y="-176484" />
+			</territory>
+		</territories>
+		<npc id="20390" count="2" respawnTime="34sec" respawnRandom="15sec" /> <!-- Boogle Ratman Leader -->
+		<npc id="20483" count="3" respawnTime="34sec" respawnRandom="15sec" /> <!-- Corpse Candle -->
+		<npc id="20511" count="3" respawnTime="34sec" respawnRandom="15sec" /> <!-- Pitchstone Golem -->
+		<npc id="20541" count="2" respawnTime="34sec" respawnRandom="15sec" /> <!-- Ore Bat -->
+	</spawn>
+	<spawn name="schuttgart05_2412_13">
+		<territories>
+			<territory name="schuttgart05_2412_13" minZ="-1836" maxZ="-1636">
+				<node x="150799" y="-175582" />
+				<node x="152049" y="-175439" />
+				<node x="152271" y="-174619" />
+				<node x="151912" y="-174030" />
+				<node x="151297" y="-174019" />
+				<node x="150915" y="-174226" />
+			</territory>
+		</territories>
+		<npc id="20390" count="2" respawnTime="34sec" respawnRandom="15sec" /> <!-- Boogle Ratman Leader -->
+		<npc id="20483" count="3" respawnTime="34sec" respawnRandom="15sec" /> <!-- Corpse Candle -->
+		<npc id="20511" count="3" respawnTime="34sec" respawnRandom="15sec" /> <!-- Pitchstone Golem -->
+		<npc id="20541" count="2" respawnTime="34sec" respawnRandom="15sec" /> <!-- Ore Bat -->
+	</spawn>
+</list>

@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <list xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../../xsd/spawns.xsd">
-	<spawn>
+	<spawn name="oren28_2219_01">
 		<territories>
 			<territory name="oren28_2219_01" minZ="-3664" maxZ="-3064">
 				<node x="69452" y="36716" />
@@ -13,7 +13,7 @@
 		<npc id="20588" count="2" respawnTime="40sec" respawnRandom="10sec" /> <!-- Timak Orc Overlord -->
 		<npc id="20586" count="2" respawnTime="40sec" respawnRandom="10sec" /> <!-- Timak Orc Warrior -->
 	</spawn>
-	<spawn>
+	<spawn name="oren28_2219_02">
 		<territories>
 			<territory name="oren28_2219_02" minZ="-3868" maxZ="-3268">
 				<node x="65716" y="36564" />
@@ -26,7 +26,7 @@
 		<npc id="20588" count="2" respawnTime="40sec" respawnRandom="10sec" /> <!-- Timak Orc Overlord -->
 		<npc id="20586" count="1" respawnTime="40sec" respawnRandom="10sec" /> <!-- Timak Orc Warrior -->
 	</spawn>
-	<spawn>
+	<spawn name="oren28_2219_02s">
 		<territories>
 			<territory name="oren28_2219_02s" minZ="-3832" maxZ="-3432">
 				<node x="66728" y="37900" />
@@ -39,7 +39,7 @@
 		<npc id="20588" count="1" respawnTime="40sec" respawnRandom="10sec" /> <!-- Timak Orc Overlord -->
 		<npc id="20586" count="1" respawnTime="40sec" respawnRandom="10sec" /> <!-- Timak Orc Warrior -->
 	</spawn>
-	<spawn>
+	<spawn name="oren28_2219_03">
 		<territories>
 			<territory name="oren28_2219_03" minZ="-3964" maxZ="-3064">
 				<node x="65704" y="41848" />
@@ -52,7 +52,7 @@
 		<npc id="20588" count="2" respawnTime="40sec" respawnRandom="10sec" /> <!-- Timak Orc Overlord -->
 		<npc id="20586" count="2" respawnTime="40sec" respawnRandom="10sec" /> <!-- Timak Orc Warrior -->
 	</spawn>
-	<spawn>
+	<spawn name="oren28_2219_04">
 		<territories>
 			<territory name="oren28_2219_04" minZ="-3996" maxZ="-3296">
 				<node x="65596" y="45772" />
@@ -66,7 +66,7 @@
 		<npc id="20588" count="3" respawnTime="40sec" respawnRandom="10sec" /> <!-- Timak Orc Overlord -->
 		<npc id="20586" count="2" respawnTime="40sec" respawnRandom="10sec" /> <!-- Timak Orc Warrior -->
 	</spawn>
-	<spawn>
+	<spawn name="oren28_2219_04s">
 		<territories>
 			<territory name="oren28_2219_04s" minZ="-3936" maxZ="-3536">
 				<node x="66292" y="48160" />
@@ -79,7 +79,7 @@
 		<npc id="20588" count="1" respawnTime="40sec" respawnRandom="10sec" /> <!-- Timak Orc Overlord -->
 		<npc id="20586" count="1" respawnTime="40sec" respawnRandom="10sec" /> <!-- Timak Orc Warrior -->
 	</spawn>
-	<spawn>
+	<spawn name="oren28_2219_05">
 		<territories>
 			<territory name="oren28_2219_05" minZ="-3764" maxZ="-3264">
 				<node x="65760" y="54168" />
@@ -93,7 +93,7 @@
 		<npc id="20588" count="3" respawnTime="40sec" respawnRandom="10sec" /> <!-- Timak Orc Overlord -->
 		<npc id="20586" count="3" respawnTime="40sec" respawnRandom="10sec" /> <!-- Timak Orc Warrior -->
 	</spawn>
-	<spawn>
+	<spawn name="oren28_2219_05s">
 		<territories>
 			<territory name="oren28_2219_05s" minZ="-3728" maxZ="-3428">
 				<node x="67740" y="52892" />
@@ -106,7 +106,7 @@
 		<npc id="20588" count="1" respawnTime="40sec" respawnRandom="10sec" /> <!-- Timak Orc Overlord -->
 		<npc id="20586" count="1" respawnTime="40sec" respawnRandom="10sec" /> <!-- Timak Orc Warrior -->
 	</spawn>
-	<spawn>
+	<spawn name="oren28_2219_06">
 		<territories>
 			<territory name="oren28_2219_06" minZ="-3760" maxZ="-3260">
 				<node x="69624" y="48708" />
@@ -119,7 +119,7 @@
 		<npc id="20588" count="1" respawnTime="40sec" respawnRandom="10sec" /> <!-- Timak Orc Overlord -->
 		<npc id="20586" count="2" respawnTime="40sec" respawnRandom="10sec" /> <!-- Timak Orc Warrior -->
 	</spawn>
-	<spawn>
+	<spawn name="oren28_2219_07">
 		<territories>
 			<territory name="oren28_2219_07" minZ="-3720" maxZ="-3020">
 				<node x="71496" y="48744" />
@@ -132,7 +132,7 @@
 		<npc id="20588" count="1" respawnTime="40sec" respawnRandom="10sec" /> <!-- Timak Orc Overlord -->
 		<npc id="20586" count="1" respawnTime="40sec" respawnRandom="10sec" /> <!-- Timak Orc Warrior -->
 	</spawn>
-	<spawn>
+	<spawn name="oren28_2219_08">
 		<territories>
 			<territory name="oren28_2219_08" minZ="-3268" maxZ="-2668">
 				<node x="75376" y="42856" />
@@ -146,7 +146,7 @@
 		<npc id="20588" count="1" respawnTime="40sec" respawnRandom="10sec" /> <!-- Timak Orc Overlord -->
 		<npc id="20586" count="1" respawnTime="40sec" respawnRandom="10sec" /> <!-- Timak Orc Warrior -->
 	</spawn>
-	<spawn>
+	<spawn name="oren28_2219_09">
 		<territories>
 			<territory name="oren28_2219_09" minZ="-3220" maxZ="-2620">
 				<node x="74760" y="40128" />
@@ -161,7 +161,7 @@
 		<npc id="20588" count="1" respawnTime="40sec" respawnRandom="10sec" /> <!-- Timak Orc Overlord -->
 		<npc id="20586" count="1" respawnTime="40sec" respawnRandom="10sec" /> <!-- Timak Orc Warrior -->
 	</spawn>
-	<spawn>
+	<spawn name="oren28_2219_10">
 		<territories>
 			<territory name="oren28_2219_10" minZ="-3844" maxZ="-2844">
 				<node x="67164" y="56844" />
@@ -174,7 +174,7 @@
 		<npc id="20588" count="2" respawnTime="40sec" respawnRandom="10sec" /> <!-- Timak Orc Overlord -->
 		<npc id="20586" count="3" respawnTime="40sec" respawnRandom="10sec" /> <!-- Timak Orc Warrior -->
 	</spawn>
-	<spawn>
+	<spawn name="oren28_2219_11">
 		<territories>
 			<territory name="oren28_2219_11" minZ="-3768" maxZ="-3168">
 				<node x="69048" y="58284" />
@@ -187,7 +187,7 @@
 		<npc id="20585" count="3" respawnTime="40sec" respawnRandom="10sec" /> <!-- Timak Orc Soldier -->
 		<npc id="20586" count="3" respawnTime="40sec" respawnRandom="10sec" /> <!-- Timak Orc Warrior -->
 	</spawn>
-	<spawn>
+	<spawn name="oren28_2219_12">
 		<territories>
 			<territory name="oren28_2219_12" minZ="-3764" maxZ="-3264">
 				<node x="72380" y="62548" />
@@ -200,7 +200,7 @@
 		<npc id="20586" count="2" respawnTime="40sec" respawnRandom="10sec" /> <!-- Timak Orc Warrior -->
 		<npc id="20587" count="2" respawnTime="40sec" respawnRandom="10sec" /> <!-- Timak Orc Shaman -->
 	</spawn>
-	<spawn>
+	<spawn name="oren28_2219_13">
 		<territories>
 			<territory name="oren28_2219_13" minZ="-3188" maxZ="-2688">
 				<node x="76536" y="58652" />
@@ -217,7 +217,7 @@
 		<npc id="20586" count="3" respawnTime="40sec" respawnRandom="10sec" /> <!-- Timak Orc Warrior -->
 		<npc id="20587" count="2" respawnTime="40sec" respawnRandom="10sec" /> <!-- Timak Orc Shaman -->
 	</spawn>
-	<spawn>
+	<spawn name="oren28_2220_05">
 		<territories>
 			<territory name="oren28_2220_05" minZ="-3932" maxZ="-3532">
 				<node x="67604" y="65788" />
@@ -230,7 +230,7 @@
 		<npc id="20586" count="5" respawnTime="40sec" respawnRandom="10sec" /> <!-- Timak Orc Warrior -->
 		<npc id="20587" count="5" respawnTime="40sec" respawnRandom="10sec" /> <!-- Timak Orc Shaman -->
 	</spawn>
-	<spawn>
+	<spawn name="oren28_2220_05s">
 		<territories>
 			<territory name="oren28_2220_05s" minZ="-3852" maxZ="-3452">
 				<node x="71692" y="67532" />
@@ -243,7 +243,7 @@
 		<npc id="20586" count="2" respawnTime="40sec" respawnRandom="10sec" /> <!-- Timak Orc Warrior -->
 		<npc id="20584" count="2" respawnTime="40sec" respawnRandom="10sec" /> <!-- Timak Orc Archer -->
 	</spawn>
-	<spawn>
+	<spawn name="oren28_2220_06">
 		<territories>
 			<territory name="oren28_2220_06" minZ="-3876" maxZ="-3176">
 				<node x="72476" y="70600" />
@@ -257,7 +257,7 @@
 		<npc id="20586" count="4" respawnTime="40sec" respawnRandom="10sec" /> <!-- Timak Orc Warrior -->
 		<npc id="20584" count="3" respawnTime="40sec" respawnRandom="10sec" /> <!-- Timak Orc Archer -->
 	</spawn>
-	<spawn>
+	<spawn name="oren28_2220_06s">
 		<territories>
 			<territory name="oren28_2220_06s" minZ="-3836" maxZ="-3336">
 				<node x="73436" y="72148" />
@@ -270,7 +270,7 @@
 		<npc id="20586" count="3" respawnTime="40sec" respawnRandom="10sec" /> <!-- Timak Orc Warrior -->
 		<npc id="20584" count="2" respawnTime="40sec" respawnRandom="10sec" /> <!-- Timak Orc Archer -->
 	</spawn>
-	<spawn>
+	<spawn name="oren28_2220_07">
 		<territories>
 			<territory name="oren28_2220_07" minZ="-3780" maxZ="-3280">
 				<node x="67264" y="71080" />
@@ -283,7 +283,7 @@
 		<npc id="20586" count="6" respawnTime="40sec" respawnRandom="10sec" /> <!-- Timak Orc Warrior -->
 		<npc id="20584" count="3" respawnTime="40sec" respawnRandom="10sec" /> <!-- Timak Orc Archer -->
 	</spawn>
-	<spawn>
+	<spawn name="oren28_2220_071s">
 		<territories>
 			<territory name="oren28_2220_071s" minZ="-3812" maxZ="-3612">
 				<node x="70124" y="75432" />
@@ -298,7 +298,7 @@
 		<npc id="20586" count="1" respawnTime="40sec" respawnRandom="10sec" /> <!-- Timak Orc Warrior -->
 		<npc id="20584" count="1" respawnTime="40sec" respawnRandom="10sec" /> <!-- Timak Orc Archer -->
 	</spawn>
-	<spawn>
+	<spawn name="oren28_2220_072s">
 		<territories>
 			<territory name="oren28_2220_072s" minZ="-3804" maxZ="-3604">
 				<node x="71264" y="70956" />
@@ -313,7 +313,7 @@
 		<npc id="20586" count="1" respawnTime="40sec" respawnRandom="10sec" /> <!-- Timak Orc Warrior -->
 		<npc id="20584" count="1" respawnTime="40sec" respawnRandom="10sec" /> <!-- Timak Orc Archer -->
 	</spawn>
-	<spawn>
+	<spawn name="oren28_2220_08">
 		<territories>
 			<territory name="oren28_2220_08" minZ="-3704" maxZ="-3204">
 				<node x="72888" y="78864" />
@@ -327,7 +327,7 @@
 		<npc id="20583" count="3" respawnTime="40sec" respawnRandom="10sec" /> <!-- Timak Orc -->
 		<npc id="20584" count="3" respawnTime="40sec" respawnRandom="10sec" /> <!-- Timak Orc Archer -->
 	</spawn>
-	<spawn>
+	<spawn name="oren28_2220_08s">
 		<territories>
 			<territory name="oren28_2220_08s" minZ="-3724" maxZ="-3324">
 				<node x="70176" y="80096" />
@@ -340,7 +340,7 @@
 		<npc id="20583" count="2" respawnTime="40sec" respawnRandom="10sec" /> <!-- Timak Orc -->
 		<npc id="20584" count="1" respawnTime="40sec" respawnRandom="10sec" /> <!-- Timak Orc Archer -->
 	</spawn>
-	<spawn>
+	<spawn name="oren28_2220_09">
 		<territories>
 			<territory name="oren28_2220_09" minZ="-3708" maxZ="-3008">
 				<node x="67804" y="82812" />
@@ -354,7 +354,7 @@
 		<npc id="20583" count="3" respawnTime="40sec" respawnRandom="10sec" /> <!-- Timak Orc -->
 		<npc id="20584" count="2" respawnTime="40sec" respawnRandom="10sec" /> <!-- Timak Orc Archer -->
 	</spawn>
-	<spawn>
+	<spawn name="oren28_2220_09s">
 		<territories>
 			<territory name="oren28_2220_09s" minZ="-3640" maxZ="-3040">
 				<node x="69116" y="84652" />
@@ -367,7 +367,7 @@
 		<npc id="20583" count="2" respawnTime="40sec" respawnRandom="10sec" /> <!-- Timak Orc -->
 		<npc id="20584" count="2" respawnTime="40sec" respawnRandom="10sec" /> <!-- Timak Orc Archer -->
 	</spawn>
-	<spawn>
+	<spawn name="oren28_2220_10">
 		<territories>
 			<territory name="oren28_2220_10" minZ="-3704" maxZ="-3004">
 				<node x="71324" y="82964" />
@@ -380,7 +380,7 @@
 		<npc id="20583" count="6" respawnTime="40sec" respawnRandom="10sec" /> <!-- Timak Orc -->
 		<npc id="20584" count="4" respawnTime="40sec" respawnRandom="10sec" /> <!-- Timak Orc Archer -->
 	</spawn>
-	<spawn>
+	<spawn name="oren28_2220_11">
 		<territories>
 			<territory name="oren28_2220_11" minZ="-3632" maxZ="-3032">
 				<node x="73592" y="88864" />
@@ -393,7 +393,7 @@
 		<npc id="20583" count="2" respawnTime="40sec" respawnRandom="10sec" /> <!-- Timak Orc -->
 		<npc id="20584" count="1" respawnTime="40sec" respawnRandom="10sec" /> <!-- Timak Orc Archer -->
 	</spawn>
-	<spawn>
+	<spawn name="oren28_2219_p01">
 		<territories>
 			<territory name="oren28_2219_p01" minZ="-3664" maxZ="-3064">
 				<node x="69452" y="36716" />
@@ -404,7 +404,7 @@
 		</territories>
 		<npc id="20767" count="3" respawnTime="40sec" respawnRandom="10sec" /> <!-- Timak Orc Troop Leader -->
 	</spawn>
-	<spawn>
+	<spawn name="oren28_2219_p02">
 		<territories>
 			<territory name="oren28_2219_p02" minZ="-3868" maxZ="-3268">
 				<node x="65716" y="36564" />
@@ -415,7 +415,7 @@
 		</territories>
 		<npc id="20767" count="4" respawnTime="40sec" respawnRandom="10sec" /> <!-- Timak Orc Troop Leader -->
 	</spawn>
-	<spawn>
+	<spawn name="oren28_2219_p03">
 		<territories>
 			<territory name="oren28_2219_p03" minZ="-3964" maxZ="-3064">
 				<node x="65704" y="41848" />
@@ -426,7 +426,7 @@
 		</territories>
 		<npc id="20767" count="3" respawnTime="40sec" respawnRandom="10sec" /> <!-- Timak Orc Troop Leader -->
 	</spawn>
-	<spawn>
+	<spawn name="oren28_2219_p04">
 		<territories>
 			<territory name="oren28_2219_p04" minZ="-3996" maxZ="-3296">
 				<node x="65596" y="45772" />
@@ -438,7 +438,7 @@
 		</territories>
 		<npc id="20767" count="4" respawnTime="40sec" respawnRandom="10sec" /> <!-- Timak Orc Troop Leader -->
 	</spawn>
-	<spawn>
+	<spawn name="oren28_2219_p05">
 		<territories>
 			<territory name="oren28_2219_p05" minZ="-3764" maxZ="-3264">
 				<node x="65760" y="54168" />
@@ -450,7 +450,7 @@
 		</territories>
 		<npc id="20767" count="3" respawnTime="40sec" respawnRandom="10sec" /> <!-- Timak Orc Troop Leader -->
 	</spawn>
-	<spawn>
+	<spawn name="oren28_2219_p06">
 		<territories>
 			<territory name="oren28_2219_p06" minZ="-3760" maxZ="-3260">
 				<node x="69624" y="48708" />
@@ -461,7 +461,7 @@
 		</territories>
 		<npc id="20767" count="4" respawnTime="40sec" respawnRandom="10sec" /> <!-- Timak Orc Troop Leader -->
 	</spawn>
-	<spawn>
+	<spawn name="oren28_2219_p07">
 		<territories>
 			<territory name="oren28_2219_p07" minZ="-3720" maxZ="-3020">
 				<node x="71496" y="48744" />
@@ -472,7 +472,7 @@
 		</territories>
 		<npc id="20767" count="3" respawnTime="40sec" respawnRandom="10sec" /> <!-- Timak Orc Troop Leader -->
 	</spawn>
-	<spawn>
+	<spawn name="oren28_2219_p08">
 		<territories>
 			<territory name="oren28_2219_p08" minZ="-3268" maxZ="-2668">
 				<node x="75376" y="42856" />
@@ -484,7 +484,7 @@
 		</territories>
 		<npc id="20767" count="3" respawnTime="40sec" respawnRandom="10sec" /> <!-- Timak Orc Troop Leader -->
 	</spawn>
-	<spawn>
+	<spawn name="oren28_2219_p09">
 		<territories>
 			<territory name="oren28_2219_p09" minZ="-3220" maxZ="-2620">
 				<node x="74760" y="40128" />
@@ -497,7 +497,7 @@
 		</territories>
 		<npc id="20767" count="3" respawnTime="40sec" respawnRandom="10sec" /> <!-- Timak Orc Troop Leader -->
 	</spawn>
-	<spawn>
+	<spawn name="oren28_2219_p10">
 		<territories>
 			<territory name="oren28_2219_p10" minZ="-3844" maxZ="-2844">
 				<node x="67164" y="56844" />
@@ -508,7 +508,7 @@
 		</territories>
 		<npc id="20767" count="3" respawnTime="40sec" respawnRandom="10sec" /> <!-- Timak Orc Troop Leader -->
 	</spawn>
-	<spawn>
+	<spawn name="oren28_2219_p11">
 		<territories>
 			<territory name="oren28_2219_p11" minZ="-3768" maxZ="-3168">
 				<node x="69048" y="58284" />
@@ -519,7 +519,7 @@
 		</territories>
 		<npc id="20767" count="3" respawnTime="40sec" respawnRandom="10sec" /> <!-- Timak Orc Troop Leader -->
 	</spawn>
-	<spawn>
+	<spawn name="oren28_2219_p12">
 		<territories>
 			<territory name="oren28_2219_p12" minZ="-3764" maxZ="-3264">
 				<node x="72380" y="62548" />
@@ -530,7 +530,7 @@
 		</territories>
 		<npc id="20767" count="4" respawnTime="40sec" respawnRandom="10sec" /> <!-- Timak Orc Troop Leader -->
 	</spawn>
-	<spawn>
+	<spawn name="oren28_2219_p13">
 		<territories>
 			<territory name="oren28_2219_p13" minZ="-3188" maxZ="-2688">
 				<node x="76536" y="58652" />
@@ -545,7 +545,7 @@
 		</territories>
 		<npc id="20767" count="4" respawnTime="40sec" respawnRandom="10sec" /> <!-- Timak Orc Troop Leader -->
 	</spawn>
-	<spawn>
+	<spawn name="oren28_p2220_05">
 		<territories>
 			<territory name="oren28_p2220_05" minZ="-3932" maxZ="-3532">
 				<node x="67604" y="65788" />
@@ -556,7 +556,7 @@
 		</territories>
 		<npc id="20767" count="3" respawnTime="40sec" respawnRandom="10sec" /> <!-- Timak Orc Troop Leader -->
 	</spawn>
-	<spawn>
+	<spawn name="oren28_p2220_06">
 		<territories>
 			<territory name="oren28_p2220_06" minZ="-3876" maxZ="-3176">
 				<node x="72476" y="70600" />
@@ -568,7 +568,7 @@
 		</territories>
 		<npc id="20767" count="3" respawnTime="40sec" respawnRandom="10sec" /> <!-- Timak Orc Troop Leader -->
 	</spawn>
-	<spawn>
+	<spawn name="oren28_p2220_07">
 		<territories>
 			<territory name="oren28_p2220_07" minZ="-3780" maxZ="-3280">
 				<node x="67264" y="71080" />
@@ -579,7 +579,7 @@
 		</territories>
 		<npc id="20767" count="3" respawnTime="40sec" respawnRandom="10sec" /> <!-- Timak Orc Troop Leader -->
 	</spawn>
-	<spawn>
+	<spawn name="oren28_p2220_08">
 		<territories>
 			<territory name="oren28_p2220_08" minZ="-3704" maxZ="-3204">
 				<node x="72888" y="78864" />
@@ -591,7 +591,7 @@
 		</territories>
 		<npc id="20767" count="4" respawnTime="40sec" respawnRandom="10sec" /> <!-- Timak Orc Troop Leader -->
 	</spawn>
-	<spawn>
+	<spawn name="oren28_p2220_09">
 		<territories>
 			<territory name="oren28_p2220_09" minZ="-3708" maxZ="-3008">
 				<node x="67804" y="82812" />
@@ -603,7 +603,7 @@
 		</territories>
 		<npc id="20767" count="4" respawnTime="40sec" respawnRandom="10sec" /> <!-- Timak Orc Troop Leader -->
 	</spawn>
-	<spawn>
+	<spawn name="oren28_p2220_10">
 		<territories>
 			<territory name="oren28_p2220_10" minZ="-3704" maxZ="-3004">
 				<node x="71324" y="82964" />
@@ -614,7 +614,7 @@
 		</territories>
 		<npc id="20767" count="4" respawnTime="40sec" respawnRandom="10sec" /> <!-- Timak Orc Troop Leader -->
 	</spawn>
-	<spawn>
+	<spawn name="oren28_p2220_11">
 		<territories>
 			<territory name="oren28_p2220_11" minZ="-3632" maxZ="-3032">
 				<node x="73592" y="88864" />

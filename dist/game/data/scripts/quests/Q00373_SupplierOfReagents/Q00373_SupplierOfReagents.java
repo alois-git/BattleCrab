@@ -1,36 +1,44 @@
 /*
- * This file is part of the L2J Mobius project.
+ * Copyright (c) 2013 L2jMobius
  * 
- * This program is free software: you can redistribute it and/or modify
- * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation, either version 3 of the License, or
- * (at your option) any later version.
+ * Permission is hereby granted, free of charge, to any person obtaining a copy
+ * of this software and associated documentation files (the "Software"), to deal
+ * in the Software without restriction, including without limitation the rights
+ * to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+ * copies of the Software, and to permit persons to whom the Software is
+ * furnished to do so, subject to the following conditions:
  * 
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU
- * General Public License for more details.
+ * The above copyright notice and this permission notice shall be
+ * included in all copies or substantial portions of the Software.
  * 
- * You should have received a copy of the GNU General Public License
- * along with this program. If not, see <http://www.gnu.org/licenses/>.
+ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+ * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+ * FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+ * AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,
+ * WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
+ * IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
  */
 package quests.Q00373_SupplierOfReagents;
 
 import java.util.HashMap;
 import java.util.Map;
 
-import org.l2jmobius.gameserver.enums.QuestSound;
-import org.l2jmobius.gameserver.model.actor.Npc;
-import org.l2jmobius.gameserver.model.actor.Player;
-import org.l2jmobius.gameserver.model.quest.Quest;
-import org.l2jmobius.gameserver.model.quest.QuestState;
-import org.l2jmobius.gameserver.model.quest.State;
+import org.l2jmobius.gameserver.entity.actor.Npc;
+import org.l2jmobius.gameserver.entity.actor.Player;
+import org.l2jmobius.gameserver.mechanics.script.Quest;
+import org.l2jmobius.gameserver.mechanics.script.QuestSound;
+import org.l2jmobius.gameserver.mechanics.script.QuestState;
+import org.l2jmobius.gameserver.mechanics.script.State;
 
+/**
+ * Supplier of Reagents (373)
+ */
 public class Q00373_SupplierOfReagents extends Quest
 {
 	// NPCs
 	private static final int WESLEY = 30166;
 	private static final int URN = 31149;
+	
 	// Monsters
 	private static final int CRENDION = 20813;
 	private static final int HALLATE_MAID = 20822;
@@ -39,14 +47,17 @@ public class Q00373_SupplierOfReagents extends Quest
 	private static final int PLATINUM_GUARDIAN_SHAMAN = 21066;
 	private static final int LAVA_WYRM = 21111;
 	private static final int HAMES_ORC_SHAMAN = 21115;
+	
 	// Quest items
 	private static final int MIXING_STONE = 5904;
 	private static final int MIXING_MANUAL = 6317;
+	
 	// Items - pouches
 	private static final int REAGENT_POUCH_1 = 6007;
 	private static final int REAGENT_POUCH_2 = 6008;
 	private static final int REAGENT_POUCH_3 = 6009;
 	private static final int REAGENT_BOX = 6010;
+	
 	// Items - ingredients
 	private static final int WYRMS_BLOOD = 6011;
 	private static final int LAVA_STONE = 6012;
@@ -54,6 +65,7 @@ public class Q00373_SupplierOfReagents extends Quest
 	private static final int ROTTEN_BONE = 6014;
 	private static final int DEMONS_BLOOD = 6015;
 	private static final int INFERNIUM_ORE = 6016;
+	
 	// Items - catalysts
 	private static final int BLOOD_ROOT = 6017;
 	private static final int VOLCANIC_ASH = 6018;
@@ -61,6 +73,7 @@ public class Q00373_SupplierOfReagents extends Quest
 	private static final int SULFUR = 6020;
 	private static final int DEMONIC_ESSENCE = 6031;
 	private static final int MIDNIGHT_OIL = 6030;
+	
 	// Items - products
 	private static final int DRACOPLASM = 6021;
 	private static final int MAGMA_DUST = 6022;
@@ -70,24 +83,26 @@ public class Q00373_SupplierOfReagents extends Quest
 	private static final int INFERNO_DUST = 6026;
 	private static final int FIRE_ESSENCE = 6028;
 	private static final int LUNARGENT = 6029;
+	
 	// Items - products final
 	private static final int DRACONIC_ESSENCE = 6027;
 	private static final int ABYSS_OIL = 6032;
 	private static final int HELLFIRE_OIL = 6033;
 	private static final int NIGHTMARE_OIL = 6034;
 	private static final int PURE_SILVER = 6320;
+	
 	// Variables
 	private static final String INGREDIENT = "ingredient";
 	private static final String CATALYST = "catalyst";
 	
 	/**
-	 * This droplist defines the npcId, the item dropped and the luck.
+	 * This droplist defines the npcId, the items dropped, the luck and the dropped counts.
 	 * <ul>
 	 * <li>HAMES_ORC_SHAMAN : 47% chance to drop - reagent pouch (47%)</li>
 	 * <li>HALLATES_MAID : 84,4% chance to drop - reageant pouch (66,4%) and volcanic ash (18%)</li>
-	 * <li>HALLATES_GUARDIAN : 83,3% chance to drop - demon's blood (72,9%) and moonstone shard (10,4%)</li>
+	 * <li>HALLATES_GUARDIAN : 83,3% chance to drop - 3 demon's blood (72,9%) and moonstone shard (10,4%)</li>
 	 * <li>PLATINUM_GUARDIAN_SHAMAN : 44,2% chance to drop - reagent box (44,2%)</li>
-	 * <li>PLATINUM_TRIBE_SHAMAN : 100% chance to drop - reagent pouch (68%) and quichsilver (32%)</li>
+	 * <li>PLATINUM_TRIBE_SHAMAN : 90% chance to drop - reagent pouch (68%) and 2 quicksilver (22%)</li>
 	 * <li>CRENDION : 100% chance to drop - rotten bone piece (61,8%) and quicksilver (38,2%)</li>
 	 * <li>LAVA_WYRM : 75% chance to drop - wyrm's blood (50,5%) and lava stone (24,5%)</li>
 	 * </ul>
@@ -98,12 +113,12 @@ public class Q00373_SupplierOfReagents extends Quest
 		// @formatter:off
 		DROPLIST.put(PLATINUM_GUARDIAN_SHAMAN, new int[]{REAGENT_BOX, 442000, 0});
 		DROPLIST.put(HAMES_ORC_SHAMAN, new int[]{REAGENT_POUCH_3, 470000, 0});
-		DROPLIST.put(PLATINUM_TRIBE_SHAMAN, new int[]{REAGENT_POUCH_2, QUICKSILVER, 680, 1000});
-		DROPLIST.put(HALLATE_MAID, new int[]{REAGENT_POUCH_1, VOLCANIC_ASH, 664, 844});
-		DROPLIST.put(HALLATE_GUARDIAN, new int[]{DEMONS_BLOOD, MOONSTONE_SHARD, 729, 833});
-		DROPLIST.put(CRENDION, new int[]{ROTTEN_BONE, QUICKSILVER, 618, 1000});
-		DROPLIST.put(LAVA_WYRM, new int[]{WYRMS_BLOOD, LAVA_STONE, 505, 750});
-		// @formatter:n
+		DROPLIST.put(PLATINUM_TRIBE_SHAMAN, new int[]{REAGENT_POUCH_2, QUICKSILVER, 680, 900, 1, 2});
+		DROPLIST.put(HALLATE_MAID, new int[]{REAGENT_POUCH_1, VOLCANIC_ASH, 664, 844, 1, 1});
+		DROPLIST.put(HALLATE_GUARDIAN, new int[]{DEMONS_BLOOD, MOONSTONE_SHARD, 729, 833, 3, 1});
+		DROPLIST.put(CRENDION, new int[]{ROTTEN_BONE, QUICKSILVER, 618, 1000, 1, 1});
+		DROPLIST.put(LAVA_WYRM, new int[]{WYRMS_BLOOD, LAVA_STONE, 505, 750, 1, 1});
+		// @formatter:on
 	}
 	private static final int[][] FORMULAS =
 	{
@@ -136,7 +151,7 @@ public class Q00373_SupplierOfReagents extends Quest
 	
 	public Q00373_SupplierOfReagents()
 	{
-		super(373);
+		super(373, "Supplier of Reagents");
 		registerQuestItems(MIXING_STONE, MIXING_MANUAL);
 		addStartNpc(WESLEY);
 		addTalkId(WESLEY, URN);
@@ -154,13 +169,13 @@ public class Q00373_SupplierOfReagents extends Quest
 		}
 		
 		// Wesley
-		if (event.equals("30166-04.htm"))
+		if (event.equals("30166-04.htm") && st.isCreated() && (player.getLevel() >= 57))
 		{
 			st.startQuest();
 			giveItems(player, MIXING_STONE, 1);
 			giveItems(player, MIXING_MANUAL, 1);
 		}
-		else if (event.equals("30166-09.htm"))
+		else if (event.equals("30166-09.htm") && st.isStarted())
 		{
 			st.exitQuest(true, true);
 		}
@@ -191,6 +206,7 @@ public class Q00373_SupplierOfReagents extends Quest
 				st.set(INGREDIENT, Integer.toString(regentId));
 				return htmltext;
 			}
+			
 			htmltext = "31149-04.htm";
 		}
 		else if (event.startsWith("31149-06-"))
@@ -244,11 +260,14 @@ public class Q00373_SupplierOfReagents extends Quest
 						giveItems(player, formula[3], temperature[2]);
 						return "31149-12-" + formula[3] + ".htm";
 					}
+					
 					return "31149-11.htm";
 				}
 			}
+			
 			htmltext = "31149-13.htm";
 		}
+		
 		return htmltext;
 	}
 	
@@ -278,19 +297,20 @@ public class Q00373_SupplierOfReagents extends Quest
 				break;
 			}
 		}
+		
 		return htmltext;
 	}
 	
 	@Override
-	public String onKill(Npc npc, Player player, boolean isPet)
+	public void onKill(Npc npc, Player player, boolean isPet)
 	{
 		final QuestState st = getRandomPartyMemberState(player, -1, 3, npc);
 		if (st == null)
 		{
-			return null;
+			return;
 		}
-		final Player partyMember = st.getPlayer();
 		
+		final Player partyMember = st.getPlayer();
 		final int[] drop = DROPLIST.get(npc.getId());
 		if (drop[2] == 0)
 		{
@@ -305,11 +325,10 @@ public class Q00373_SupplierOfReagents extends Quest
 			final int random = getRandom(1000);
 			if (random < drop[3])
 			{
-				giveItems(partyMember, random < drop[2] ? drop[0] : drop[1], 1);
+				final boolean first = random < drop[2];
+				giveItems(partyMember, first ? drop[0] : drop[1], first ? drop[4] : drop[5]);
 				playSound(partyMember, QuestSound.ITEMSOUND_QUEST_ITEMGET);
 			}
 		}
-		
-		return null;
 	}
 }

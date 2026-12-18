@@ -16,515 +16,100 @@
  */
 package quests.Q00070_SagaOfThePhoenixKnight;
 
-import java.util.HashSet;
-import java.util.Set;
-
-import org.l2jmobius.Config;
-import org.l2jmobius.gameserver.enums.ClassId;
-import org.l2jmobius.gameserver.model.actor.Npc;
-import org.l2jmobius.gameserver.model.actor.Player;
-import org.l2jmobius.gameserver.model.holders.NpcLogListHolder;
-import org.l2jmobius.gameserver.model.quest.Quest;
-import org.l2jmobius.gameserver.model.quest.QuestState;
-import org.l2jmobius.gameserver.model.quest.State;
-import org.l2jmobius.gameserver.network.serverpackets.MagicSkillUse;
-import org.l2jmobius.gameserver.util.Util;
+import quests.AbstractSagaQuest;
 
 /**
- * @author QuangNguyen
+ * Saga of the Phoenix Knight (70)
+ * @author Emperorc
  */
-public class Q00070_SagaOfThePhoenixKnight extends Quest
+public class Q00070_SagaOfThePhoenixKnight extends AbstractSagaQuest
 {
-	// NPCs
-	private static final int SEDRICK = 30849;
-	private static final int FELIX = 31277;
-	private static final int RIFKEN = 34268;
-	private static final int ERIC_RAMSHEART = 31631;
-	private static final int TABLET_OF_VISION_1 = 31646;
-	private static final int TABLET_OF_VISION_2 = 31647;
-	private static final int TABLET_OF_VISION_3 = 31651;
-	private static final int TABLET_OF_VISION_4 = 31654;
-	// Monsters
-	private static final int ICE_MONSTER = 27316;
-	private static final int SPIRIT_OF_A_DROWNED = 27317;
-	private static final int SOUL_OF_COLD = 27318;
-	private static final int GHOST_OF_SOLITUDE = 27319;
-	private static final int FIEND_OF_COLD = 27320;
-	private static final int SPIRIT_OF_COLD = 27321;
-	private static final int SPAMPLAND_WATCHMAN = 21650;
-	private static final int FLAME_DRAKE = 21651;
-	private static final int FIERY_IFRIT = 21652;
-	private static final int IKEDIT = 21653;
-	private static final int GUARDIAN_OF_FOBIDDEN_KNOWLEDGE = 27214; // check drop item
-	private static final int FALLEN_KNIGHT_ADHIL = 27286;
-	private static final int HALISHA_ARCHON = 27219; // blazing spawn
-	private static final int BELETH_SHADOW = 27278; // blazing spawn
-	// Items
-	private static final int ICE_CRYSTAL_FRAGMENT = 49804;
-	private static final int HALISHA_BADGE = 7485;
-	private static final int RESONANCE_AMULET = 7268;
-	private static final int RESONANCE_AMULET_2 = 7299;
-	private static final int RESONANCE_AMULET_3 = 7330;
-	private static final int RESONANCE_AMULET_4 = 7361;
-	private static final int PURE_ICE = 7534;
-	// Reward
-	private static final int BOOK_GOLD_LION = 90038;
-	// Misc
-	private static final String KILL_COUNT_VAR = "KillCount";
-	
 	public Q00070_SagaOfThePhoenixKnight()
 	{
-		super(70);
-		addStartNpc(SEDRICK);
-		addTalkId(SEDRICK, FELIX, RIFKEN, ERIC_RAMSHEART, TABLET_OF_VISION_1, TABLET_OF_VISION_2, TABLET_OF_VISION_3, TABLET_OF_VISION_4);
-		addKillId(ICE_MONSTER, SPIRIT_OF_A_DROWNED, SOUL_OF_COLD, GHOST_OF_SOLITUDE, FIEND_OF_COLD, SPIRIT_OF_COLD, SPAMPLAND_WATCHMAN, FLAME_DRAKE, FIERY_IFRIT, IKEDIT, GUARDIAN_OF_FOBIDDEN_KNOWLEDGE, FALLEN_KNIGHT_ADHIL, HALISHA_ARCHON, BELETH_SHADOW);
-		registerQuestItems(PURE_ICE, ICE_CRYSTAL_FRAGMENT, HALISHA_BADGE);
-		addCondMinLevel(76, "30849-nolvl.htm");
-		addCondClassId(ClassId.PALADIN, "30849-checkclass.htm");
-	}
-	
-	@Override
-	public String onEvent(String event, Npc npc, Player player)
-	{
-		final QuestState qs = getQuestState(player, false);
-		if (qs == null)
+		super(70, "Saga of the Phoenix Knight");
+		_npc = new int[]
 		{
-			return null;
-		}
-		String htmltext = event;
-		switch (event)
+			30849,
+			31624,
+			31277,
+			30849,
+			31631,
+			31646,
+			31647,
+			31650,
+			31654,
+			31655,
+			31657,
+			31277
+		};
+		_items = new int[]
 		{
-			case "30849-02a.htm":
-			{
-				htmltext = "30849-03.htm";
-				break;
-			}
-			case "30849-01a.htm":
-			{
-				if (qs.isCond(0))
-				{
-					qs.startQuest();
-					qs.setCond(1);
-				}
-				break;
-			}
-			case "31277-01.htm":
-			{
-				if (qs.isCond(1))
-				{
-					qs.setCond(2);
-				}
-				break;
-			}
-			case "34268-01.htm":
-			{
-				if (qs.isCond(2))
-				{
-					qs.setCond(3);
-				}
-				break;
-			}
-			case "34268-03.htm":
-			{
-				if (qs.isCond(4))
-				{
-					qs.setCond(5);
-					takeItems(player, ICE_CRYSTAL_FRAGMENT, -1);
-					giveItems(player, PURE_ICE, 1);
-				}
-				break;
-			}
-			case "31277-03.htm":
-			{
-				if (qs.isCond(5))
-				{
-					qs.setCond(6);
-					giveItems(player, RESONANCE_AMULET, 1);
-					takeItems(player, PURE_ICE, -1);
-				}
-				break;
-			}
-			case "31646-01.htm":
-			{
-				if (qs.isCond(6))
-				{
-					qs.setCond(7);
-				}
-				break;
-			}
-			case "31647-01.htm":
-			{
-				if (qs.isCond(8))
-				{
-					addSpawn(FALLEN_KNIGHT_ADHIL, npc, true, 0, true);
-					qs.setCond(9);
-				}
-				break;
-			}
-			case "31647-04.htm":
-			{
-				if (qs.isCond(10))
-				{
-					qs.setCond(11);
-				}
-				break;
-			}
-			case "31277-05.htm":
-			{
-				if (qs.isCond(11))
-				{
-					qs.setCond(12);
-				}
-				break;
-			}
-			case "31651-01.htm":
-			{
-				if (qs.isCond(14))
-				{
-					qs.setCond(15);
-				}
-				break;
-			}
-			case "31654-01.htm":
-			{
-				if (qs.isCond(15))
-				{
-					qs.setCond(16);
-					addSpawn(BELETH_SHADOW, npc, true, 0, true);
-				}
-				break;
-			}
-			case "31631-01.htm":
-			{
-				if (qs.isCond(16))
-				{
-					qs.setCond(17);
-					giveItems(player, RESONANCE_AMULET_4, 1);
-				}
-				break;
-			}
-			case "31654-03.htm":
-			{
-				if (qs.isCond(17))
-				{
-					qs.setCond(18);
-				}
-				break;
-			}
-			case "30849-05.htm":
-			{
-				if (qs.isCond(18))
-				{
-					if ((player.getLevel() < 76) || (player.getBaseClass() != 5))
-					{
-						htmltext = "30849-nolvl.htm";
-					}
-					else
-					{
-						addExpAndSp(player, 3100000, 103000);
-						rewardItems(player, BOOK_GOLD_LION, 1);
-						takeItems(player, RESONANCE_AMULET, -1);
-						takeItems(player, RESONANCE_AMULET_2, -1);
-						takeItems(player, RESONANCE_AMULET_3, -1);
-						takeItems(player, RESONANCE_AMULET_4, -1);
-						takeItems(player, HALISHA_BADGE, -1);
-						qs.exitQuest(false, true);
-						player.setClassId(90);
-						player.setBaseClass(90);
-						player.broadcastUserInfo();
-						npc.broadcastPacket(new MagicSkillUse(npc, player, 5103, 1, 1000, 0));
-					}
-				}
-				break;
-			}
-		}
-		return htmltext;
-	}
-	
-	@Override
-	public String onTalk(Npc npc, Player talker)
-	{
-		final QuestState qs = getQuestState(talker, true);
-		String htmltext = getNoQuestMsg(talker);
-		
-		switch (qs.getState())
+			7080,
+			7534,
+			7081,
+			7485,
+			7268,
+			7299,
+			7330,
+			7361,
+			7392,
+			7423,
+			7093,
+			6482
+		};
+		_mob = new int[]
 		{
-			case State.CREATED:
-			{
-				if (npc.getId() == SEDRICK)
-				{
-					htmltext = "30849.htm";
-				}
-				break;
-			}
-			case State.STARTED:
-			{
-				switch (npc.getId())
-				{
-					case SEDRICK:
-					{
-						if (qs.isCond(1))
-						{
-							htmltext = "30849-01a.htm";
-						}
-						else if (qs.isCond(18))
-						{
-							htmltext = "30849-04.htm";
-						}
-						break;
-					}
-					case FELIX:
-					{
-						switch (qs.getCond())
-						{
-							case 1:
-							{
-								htmltext = "31277.htm";
-								break;
-							}
-							case 2:
-							{
-								htmltext = "31277-01.htm";
-								break;
-							}
-							case 5:
-							{
-								htmltext = "31277-02.htm";
-								break;
-							}
-							case 6:
-							{
-								htmltext = "31277-03.htm";
-								break;
-							}
-							case 11:
-							{
-								htmltext = "31277-04.htm";
-								break;
-							}
-							case 12:
-							{
-								htmltext = "31277-05.htm";
-								break;
-							}
-						}
-						break;
-					}
-					case RIFKEN:
-					{
-						switch (qs.getCond())
-						{
-							case 2:
-							{
-								htmltext = "34268.htm";
-								break;
-							}
-							case 3:
-							{
-								htmltext = "34268-01.htm";
-								break;
-							}
-							case 4:
-							{
-								htmltext = "34268-02.htm";
-								break;
-							}
-						}
-						break;
-					}
-					case TABLET_OF_VISION_1:
-					{
-						if (qs.isCond(6))
-						{
-							htmltext = "31646.htm";
-						}
-						else if (qs.isCond(7))
-						{
-							htmltext = "31646-01.htm";
-						}
-						break;
-					}
-					case TABLET_OF_VISION_2:
-					{
-						switch (qs.getCond())
-						{
-							case 8:
-							{
-								htmltext = "31647.htm";
-								break;
-							}
-							case 9:
-							{
-								htmltext = "31647-02.htm";
-								break;
-							}
-							case 10:
-							{
-								htmltext = "31647-03.htm";
-								break;
-							}
-							case 11:
-							{
-								htmltext = "31647-04.htm";
-								break;
-							}
-						}
-						break;
-					}
-					case TABLET_OF_VISION_3:
-					{
-						if (qs.isCond(14))
-						{
-							htmltext = "31651.htm";
-						}
-						else if (qs.isCond(15))
-						{
-							htmltext = "31651-01.htm";
-						}
-						break;
-					}
-					case TABLET_OF_VISION_4:
-					{
-						switch (qs.getCond())
-						{
-							case 15:
-							{
-								htmltext = "31654.htm";
-								break;
-							}
-							case 17:
-							{
-								htmltext = "31654-02.htm";
-								break;
-							}
-							case 18:
-							{
-								htmltext = "31654-03.htm";
-								break;
-							}
-						}
-						break;
-					}
-					case ERIC_RAMSHEART:
-					{
-						if (qs.isCond(16))
-						{
-							htmltext = "31631.htm";
-						}
-						else if (qs.isCond(17))
-						{
-							htmltext = "31631-01.htm";
-						}
-						break;
-					}
-				}
-				break;
-			}
-			case State.COMPLETED:
-			{
-				htmltext = getAlreadyCompletedMsg(talker);
-				break;
-			}
-		}
-		return htmltext;
-	}
-	
-	@Override
-	public String onKill(Npc npc, Player killer, boolean isSummon)
-	{
-		final QuestState qs = getQuestState(killer, false);
-		if ((qs != null) && qs.isStarted() && Util.checkIfInRange(Config.ALT_PARTY_RANGE, npc, killer, true))
+			27286,
+			27219,
+			27278
+		};
+		_classId = new int[]
 		{
-			switch (npc.getId())
-			{
-				case ICE_MONSTER:
-				case SPIRIT_OF_A_DROWNED:
-				case SOUL_OF_COLD:
-				case FIEND_OF_COLD:
-				case GHOST_OF_SOLITUDE:
-				case SPIRIT_OF_COLD:
-				{
-					if (qs.isCond(3) && giveItemRandomly(killer, npc, ICE_CRYSTAL_FRAGMENT, 1, 50, 0.5, true))
-					{
-						qs.setCond(4);
-					}
-					break;
-				}
-				case FALLEN_KNIGHT_ADHIL:
-				{
-					if (qs.isCond(9))
-					{
-						qs.setCond(10);
-					}
-					break;
-				}
-				case SPAMPLAND_WATCHMAN:
-				case FLAME_DRAKE:
-				case FIERY_IFRIT:
-				case IKEDIT:
-				{
-					if (qs.isCond(12) && giveItemRandomly(killer, npc, HALISHA_BADGE, 1, 700, 0.5, true))
-					{
-						addSpawn(HALISHA_ARCHON, npc, true, 0, true);
-						qs.setCond(13);
-					}
-					break;
-				}
-				case HALISHA_ARCHON:
-				{
-					if (qs.isCond(13))
-					{
-						giveItems(killer, RESONANCE_AMULET_3, 1, true);
-						qs.setCond(14);
-					}
-					break;
-				}
-				case BELETH_SHADOW:
-				{
-					if (qs.isCond(16))
-					{
-						addSpawn(ERIC_RAMSHEART, npc, true, 20000, true);
-					}
-					break;
-				}
-				case GUARDIAN_OF_FOBIDDEN_KNOWLEDGE:
-				{
-					if (qs.isCond(7))
-					{
-						final int count = qs.getInt(KILL_COUNT_VAR);
-						if (count < 20)
-						{
-							qs.set(KILL_COUNT_VAR, count + 1);
-						}
-						if (count >= 20)
-						{
-							qs.setCond(8, true);
-							giveItems(killer, RESONANCE_AMULET_2, 1);
-						}
-					}
-					break;
-				}
-			}
-		}
-		return super.onKill(npc, killer, isSummon);
-	}
-	
-	@Override
-	public Set<NpcLogListHolder> getNpcLogList(Player player)
-	{
-		final QuestState qs = getQuestState(player, false);
-		if ((qs != null) && qs.isCond(7))
+			90
+		};
+		_prevClass = new int[]
 		{
-			final Set<NpcLogListHolder> holder = new HashSet<>(1);
-			
-			// guardian of forbidden knowledge
-			final int guardiancount = qs.getInt(KILL_COUNT_VAR);
-			if (guardiancount > 0)
-			{
-				holder.add(new NpcLogListHolder(GUARDIAN_OF_FOBIDDEN_KNOWLEDGE, false, guardiancount));
-			}
-			return holder;
-		}
-		return super.getNpcLogList(player);
+			0x05
+		};
+		_x = new int[]
+		{
+			191046,
+			46087,
+			46066
+		};
+		_y = new int[]
+		{
+			-40640,
+			-36372,
+			-36396
+		};
+		_z = new int[]
+		{
+			-3042,
+			-1685,
+			-1685
+		};
+		_text = new String[]
+		{
+			"PLAYERNAME! Pursued to here! However, I jumped out of the Banshouren boundaries! You look at the giant as the sign of power!",
+			"... Oh ... good! So it was ... let's begin!",
+			"I do not have the patience ..! I have been a giant force ...! Cough chatter ah ah ah!",
+			"Paying homage to those who disrupt the orderly will be PLAYERNAME's death!",
+			"Now, my soul freed from the shackles of the millennium, Halixia, to the back side I come ...",
+			"Why do you interfere others' battles?",
+			"This is a waste of time.. Say goodbye...!",
+			"...That is the enemy",
+			"...Goodness! PLAYERNAME you are still looking?",
+			"PLAYERNAME ... Not just to whom the victory. Only personnel involved in the fighting are eligible to share in the victory.",
+			"Your sword is not an ornament. Don't you think, PLAYERNAME?",
+			"Goodness! I no longer sense a battle there now.",
+			"let...",
+			"Only engaged in the battle to bar their choice. Perhaps you should regret.",
+			"The human nation was foolish to try and fight a giant's strength.",
+			"Must...Retreat... Too...Strong.",
+			"PLAYERNAME. Defeat...by...retaining...and...Mo...Hacker",
+			"....! Fight...Defeat...It...Fight...Defeat...It..."
+		};
+		registerNPCs();
 	}
 }

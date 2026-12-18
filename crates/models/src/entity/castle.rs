@@ -20,6 +20,8 @@ pub struct Model {
     pub show_npc_crest: String,
     #[sea_orm(column_name = "ticketBuyCount")]
     pub ticket_buy_count: i32,
+    #[sea_orm(column_name = "taxPercent")]
+    pub tax_percent: i32,
 }
 
 #[derive(Copy, Clone, Debug, EnumIter, DeriveRelation)]

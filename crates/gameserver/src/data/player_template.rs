@@ -1,5 +1,6 @@
-//! Port of `data/xml/PlayerTemplateData` — per-class base data from
-//! `data/stats/chars/baseStats/*.xml`. G3 needs the creation-screen stats
+//! Port of `data/xml/PlayerTemplateData` (CT_0 Interlude) — per-class base data
+//! from `data/stats/players/templates/**/*.xml` (Java walks the directory
+//! recursively: `StartingClass/`, `1stClass/`, `2ndClass/`, `3rdClass/`). G3 needs the creation-screen stats
 //! (base STR/DEX/…), the level-1 HP/MP, and the creation spawn points.
 
 use std::collections::HashMap;
@@ -10,7 +11,7 @@ use tracing::info;
 
 use crate::enums::Race;
 
-pub const BASE_STATS_DIR: &str = "data/stats/chars/baseStats";
+pub const BASE_STATS_DIR: &str = "data/stats/players/templates";
 
 /// The creatable base classes and their race / mage flag (from `ClassId`).
 /// Only these can be created; `NewCharacter` offers exactly this set.
@@ -199,15 +200,13 @@ impl PlayerTemplateData {
         // set is not a degraded server, it is one where no character can be
         // created or loaded. The panic names the CWD because the usual cause is
         // a datapack path resolved from the wrong directory.
-        let dir = std::fs::read_dir(format!("{file_path}{BASE_STATS_DIR}")).unwrap_or_else(|e| {
+        let root = format!("{file_path}{BASE_STATS_DIR}");
+        if let Err(e) = std::fs::read_dir(&root) {
             let cwd = std::env::current_dir().unwrap();
             panic!("PlayerTemplateData: cannot read {BASE_STATS_DIR}: {e}, CWD: {cwd:?}")
-        });
-        for entry in dir.flatten() {
-            let path = entry.path();
-            if path.extension().and_then(|e| e.to_str()) != Some("xml") {
-                continue;
-            }
+        }
+        // `parseDatapackDirectory("data/stats/players/templates", true)`.
+        for path in crate::data::xml::xml_files_under(&root) {
             if let Some(t) = parse_template(&path) {
                 templates.insert(t.class_id, t);
             }
@@ -250,8 +249,18 @@ fn parse_template(path: &std::path::Path) -> Option<PlayerTemplate> {
     let content = std::fs::read_to_string(path).ok()?;
     let mut reader = Reader::from_str(&content);
 
+    // CT_0's template files omit `baseMAtkSpd` and `baseMCritRate`, so the
+    // `CreatureTemplate` constructor defaults apply (`set.getInt("baseMAtkSpd",
+    // 333)`, `getInt("baseMCritRate", 5)`, `getInt("baseCritRate", 4)`,
+    // `getDouble("basePAtkSpd", 300)`, `getInt("baseAtkRange", 40)`). Seeded
+    // here so an absent tag lands on Java's value instead of zero.
     let mut t = PlayerTemplate {
         class_id: -1,
+        base_m_atk_spd: 333,
+        base_m_crit_rate: 5,
+        base_crit_rate: 4,
+        base_p_atk_spd: 300,
+        base_atk_range: 40,
         ..Default::default()
     };
     // Level tables sized to the classic max (85, +buffer); index by level.

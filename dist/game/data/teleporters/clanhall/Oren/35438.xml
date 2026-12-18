@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<list xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../../../xsd/teleporterData.xsd">
+	<npc id="35438"> <!-- Chamberlain -->
+		<teleport name="tel1" type="OTHER">
+			<location name="Border Outpost" x="109721" y="-7394" z="-2800" feeCount="500" />
+			<location name="Sea of Spores" x="64531" y="22947" z="-3792" feeCount="500" />
+			<location name="Ancient Battleground" x="118509" y="-4779" z="-4000" feeCount="500" />
+			<location name="Northern Pathway of the Enchanted Valley" x="104494" y="33709" z="-3760" feeCount="500" />
+			<location name="Ivory Tower" x="85391" y="16228" z="-3640" feeCount="500" castleId="4" />
+			<location name="Oren Castle Town" x="82323" y="55466" z="-1480" feeCount="500" castleId="4" />
+		</teleport>
+		<teleport name="tel2" type="OTHER">
+			<location name="Border Outpost" x="109721" y="-7394" z="-2800" feeCount="500" />
+			<location name="Sea of Spores" x="64531" y="22947" z="-3792" feeCount="500" />
+			<location name="Ancient Battleground" x="118509" y="-4779" z="-4000" feeCount="500" />
+			<location name="Northern Pathway of the Enchanted Valley" x="104494" y="33709" z="-3760" feeCount="500" />
+			<location name="Ivory Tower" x="85391" y="16228" z="-3640" feeCount="500" castleId="4" />
+			<location name="Oren Castle Town" x="82323" y="55466" z="-1480" feeCount="500" castleId="4" />
+			<location name="Tower of Insolence" x="114649" y="11115" z="-5100" feeCount="500" />
+			<location name="Giran Castle Town" x="83336" y="147972" z="-3404" feeCount="500" castleId="3" />
+			<location name="Aden Castle Town" x="146038" y="30519" z="-2420" feeCount="500" castleId="5" />
+		</teleport>
+	</npc>
+</list>

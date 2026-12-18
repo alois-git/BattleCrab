@@ -110,9 +110,15 @@ fn vengeance_block_move_loads_from_its_self_effect_scope() {
             .any(|e| matches!(e, SkillEffect::BlockMove)),
         "and not merged into the general list, which would apply it to the target"
     );
+    // CT_0 Vengeance's `<effects>` is a single `TargetMeProbability` 60
+    // (`stats/skills/00300-00399.xml`); its defence buffs sit in `<selfEffects>`.
     assert!(
-        vengeance.effects.len() >= 3,
-        "its ordinary <effects> still load"
+        matches!(
+            vengeance.effects.as_slice(),
+            [SkillEffect::TargetMeProbability { chance: 60 }]
+        ),
+        "its ordinary <effects> still load: {:?}",
+        vengeance.effects
     );
 }
 
@@ -158,67 +164,63 @@ fn reflect_skill_folds_into_an_additive_stat() {
     );
 }
 
-/// Both Mirrors carry *nothing but* `ReflectSkill` — the reason both were
-/// dropped whole. Each carries **two** of them: a physical and a magic chance,
-/// weighted 30/10 one way and 10/30 the other, so the two Mirrors differ by
-/// emphasis rather than by kind.
+/// The mirrors carry only the two reflect stats. On CT_0 they are generic
+/// `StatModify reflectSkillPhysic`/`reflectSkillMagic` (`DIFF`, gated to
+/// `armorType SHIELD`, `stats/skills/00300-00399.xml`) rather than Classic's
+/// `ReflectSkill` handler, so they parse straight to the same two stats the
+/// `ReflectSkill` variant folds into.
 #[test]
 fn the_mirrors_carry_only_reflect_effects() {
     let skills = dist::skills_owned();
     for (id, physical, magic) in [(350, 30.0, 10.0), (351, 10.0, 30.0)] {
         let skill = skills.get(id, 1).unwrap();
-        assert!(
-            skill
-                .effects
-                .iter()
-                .all(|e| matches!(e, SkillEffect::ReflectSkill { .. })),
-            "skill {id} carries only ReflectSkill: {:?}",
-            skill.effects
-        );
-        let got: Vec<(bool, f64)> = skill
+        let got: Vec<(Stat, f64)> = skill
             .effects
             .iter()
             .filter_map(|e| match e {
-                SkillEffect::ReflectSkill { magic, amount } => Some((*magic, *amount)),
+                SkillEffect::StatModifier(m)
+                    if matches!(m.stat, Stat::ReflectSkillPhysic | Stat::ReflectSkillMagic) =>
+                {
+                    Some((m.stat, m.amount))
+                }
                 _ => None,
             })
             .collect();
+        assert_eq!(
+            got.len(),
+            skill.effects.len(),
+            "skill {id} carries only the reflect stats: {:?}",
+            skill.effects
+        );
         assert!(
-            got.contains(&(false, physical)),
+            got.contains(&(Stat::ReflectSkillPhysic, physical)),
             "skill {id} physical {physical}: {got:?}"
         );
         assert!(
-            got.contains(&(true, magic)),
+            got.contains(&(Stat::ReflectSkillMagic, magic)),
             "skill {id} magic {magic}: {got:?}"
         );
     }
 }
 
 /// Riposte Stance 340 pairs it with several already-ported effects, all of
-/// which must survive.
+/// which must survive. On CT_0 (`stats/skills/00300-00399.xml`) every one is a
+/// `StatModify`: `reflectDam` 30 (the damage shield), `reflectSkillPhysic`/
+/// `reflectSkillMagic` 30, and an `accCombat` −4.
 #[test]
 fn riposte_stance_keeps_its_other_effects() {
     let skills = dist::skills_owned();
     let riposte = skills.get(340, 1).expect("Riposte Stance loads");
+    let mods = riposte.stat_modifier_effects();
+    let has = |stat: Stat, amount: f64| mods.iter().any(|m| m.stat == stat && m.amount == amount);
+    assert!(has(Stat::ReflectSkillPhysic, 30.0), "{mods:?}");
     assert!(
-        riposte
-            .effects
-            .iter()
-            .any(|e| matches!(e, SkillEffect::ReflectSkill { magic: false, .. }))
+        has(Stat::ReflectDamagePercent, 30.0),
+        "its damage-shield grant survives: {mods:?}"
     );
     assert!(
-        riposte
-            .effects
-            .iter()
-            .any(|e| matches!(e, SkillEffect::DamageShield { .. })),
-        "its DamageShield grant survives"
-    );
-    assert!(
-        riposte
-            .stat_modifier_effects()
-            .iter()
-            .any(|m| m.stat == Stat::AccuracyCombat),
-        "and its Accuracy bonus"
+        has(Stat::AccuracyCombat, -4.0),
+        "and its Accuracy change: {mods:?}"
     );
 }
 

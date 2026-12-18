@@ -32,14 +32,14 @@ fn conditioned(
 // Parsing
 // ---------------------------------------------------------------------------
 
-/// All three carriers produce two-handed-conditioned modifiers. Rage 94 grants
-/// only pAtk; Frenzy 176 and Two-handed Weapon Mastery 293 grant pAtk and
-/// accuracy.
+/// All three carriers produce two-handed-conditioned modifiers: Rage 94,
+/// Frenzy 176 and Two-handed Weapon Mastery 293 grant pAtk and accuracy (CT_0
+/// `stats/skills/`).
 #[test]
 fn the_three_carriers_produce_two_handed_modifiers() {
     let skills = super::dist::skills_owned();
-    // Level 2: Rage 94's `pAtkAmount` is **0** at level 1 (see
-    // `rage_grants_nothing_at_level_one`), so level 1 would prove nothing.
+    // Level 2 (CT_0 Rage 94 also grants at level 1 — see
+    // `rage_grants_its_two_handed_bonus_from_level_one`).
     for id in [94, 176, 293] {
         let got = conditioned(&skills, id, 2);
         assert!(
@@ -55,8 +55,8 @@ fn the_three_carriers_produce_two_handed_modifiers() {
             "skill {id} grants pAtk: {got:?}"
         );
     }
-    // Frenzy and the Mastery add accuracy on top; Rage does not.
-    for id in [176, 293] {
+    // All three add accuracy on top in CT_0 (Classic's Rage did not).
+    for id in [94, 176, 293] {
         assert!(
             conditioned(&skills, id, 2)
                 .iter()
@@ -66,17 +66,22 @@ fn the_three_carriers_produce_two_handed_modifiers() {
     }
 }
 
-/// Rage 94 declares `pAtkAmount = 0` at level 1 — the skill exists but grants
-/// nothing until level 2. A zero-amount modifier is dropped rather than stored,
-/// which is behaviourally identical to Java's `mergeAdd(stat, 0)` and keeps the
-/// effect list honest.
+/// Rage 94 grants its two-handed bonus from level 1 in CT_0 Interlude
+/// (`stats/skills/00000-00099.xml`: `pAtkAmount` 7 PER and `pAccuracyAmount`
+/// 2 DIFF at level 1; the Classic datapack wrote `pAtkAmount = 0` there and
+/// no accuracy). A zero-amount modifier would still be dropped rather than
+/// stored, so level 1 carrying both is proof the amounts were read.
 #[test]
-fn rage_grants_nothing_at_level_one() {
+fn rage_grants_its_two_handed_bonus_from_level_one() {
     let skills = super::dist::skills_owned();
-    assert!(conditioned(&skills, 94, 1).is_empty(), "level 1 is a no-op");
+    let got = conditioned(&skills, 94, 1);
     assert!(
-        !conditioned(&skills, 94, 2).is_empty(),
-        "level 2 starts granting"
+        got.iter().any(|(s, _, _)| *s == Stat::PhysicalAttack),
+        "level 1 grants pAtk: {got:?}"
+    );
+    assert!(
+        got.iter().any(|(s, _, _)| *s == Stat::AccuracyCombat),
+        "level 1 grants accuracy: {got:?}"
     );
 }
 

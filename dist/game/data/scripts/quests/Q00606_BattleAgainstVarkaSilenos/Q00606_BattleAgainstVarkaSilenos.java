@@ -19,12 +19,12 @@ package quests.Q00606_BattleAgainstVarkaSilenos;
 import java.util.HashMap;
 import java.util.Map;
 
-import org.l2jmobius.gameserver.enums.QuestSound;
-import org.l2jmobius.gameserver.model.actor.Npc;
-import org.l2jmobius.gameserver.model.actor.Player;
-import org.l2jmobius.gameserver.model.quest.Quest;
-import org.l2jmobius.gameserver.model.quest.QuestState;
-import org.l2jmobius.gameserver.model.quest.State;
+import org.l2jmobius.gameserver.entity.actor.Npc;
+import org.l2jmobius.gameserver.entity.actor.Player;
+import org.l2jmobius.gameserver.mechanics.script.Quest;
+import org.l2jmobius.gameserver.mechanics.script.QuestSound;
+import org.l2jmobius.gameserver.mechanics.script.QuestState;
+import org.l2jmobius.gameserver.mechanics.script.State;
 
 /**
  * Battle against Varka Silenos (606)
@@ -34,6 +34,7 @@ public class Q00606_BattleAgainstVarkaSilenos extends Quest
 {
 	// NPC
 	private static final int KADUN = 31370;
+	
 	// Monsters
 	private static final Map<Integer, Integer> MOBS = new HashMap<>();
 	static
@@ -54,16 +55,18 @@ public class Q00606_BattleAgainstVarkaSilenos extends Quest
 		MOBS.put(21371, 713); // Varka's Head Magus
 		MOBS.put(21373, 738); // Varka's Prophet
 	}
+	
 	// Items
 	private static final int HORN = 7186;
 	private static final int MANE = 7233;
+	
 	// Misc
 	private static final int MIN_LEVEL = 74;
 	private static final int MANE_COUNT = 100;
 	
 	public Q00606_BattleAgainstVarkaSilenos()
 	{
-		super(606);
+		super(606, "War with Varka Silenos");
 		addStartNpc(KADUN);
 		addTalkId(KADUN);
 		addKillId(MOBS.keySet());
@@ -84,6 +87,11 @@ public class Q00606_BattleAgainstVarkaSilenos extends Quest
 		{
 			case "31370-03.htm":
 			{
+				if (!qs.isCreated() || (player.getLevel() < MIN_LEVEL))
+				{
+					break;
+				}
+				
 				qs.startQuest();
 				break;
 			}
@@ -97,12 +105,18 @@ public class Q00606_BattleAgainstVarkaSilenos extends Quest
 				{
 					return "31370-08.html";
 				}
+				
 				takeItems(player, MANE, MANE_COUNT);
 				giveItems(player, HORN, 20);
 				break;
 			}
 			case "31370-09.html":
 			{
+				if (!qs.isStarted())
+				{
+					break;
+				}
+				
 				qs.exitQuest(true, true);
 				break;
 			}
@@ -112,11 +126,12 @@ public class Q00606_BattleAgainstVarkaSilenos extends Quest
 				break;
 			}
 		}
+		
 		return htmltext;
 	}
 	
 	@Override
-	public String onKill(Npc npc, Player killer, boolean isSummon)
+	public void onKill(Npc npc, Player killer, boolean isSummon)
 	{
 		final Player member = getRandomPartyMember(killer, 1);
 		if ((member != null) && (getRandom(1000) < MOBS.get(npc.getId())))
@@ -124,7 +139,6 @@ public class Q00606_BattleAgainstVarkaSilenos extends Quest
 			giveItems(member, MANE, 1);
 			playSound(member, QuestSound.ITEMSOUND_QUEST_ITEMGET);
 		}
-		return super.onKill(npc, killer, isSummon);
 	}
 	
 	@Override
@@ -145,6 +159,7 @@ public class Q00606_BattleAgainstVarkaSilenos extends Quest
 				break;
 			}
 		}
+		
 		return htmltext;
 	}
 }

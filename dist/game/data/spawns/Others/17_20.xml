@@ -1,0 +1,289 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<list xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../../xsd/spawns.xsd">
+	<spawn name="gludio20_1720_01">
+		<territories>
+			<territory name="gludio20_1720_01" minZ="-3468" maxZ="-2768">
+				<node x="-85396" y="77059" />
+				<node x="-82576" y="78607" />
+				<node x="-83388" y="80324" />
+				<node x="-86504" y="79992" />
+			</territory>
+		</territories>
+		<npc id="20078" count="8" respawnTime="26sec" /> <!-- Whispering Wind -->
+		<npc id="21026" count="6" respawnTime="26sec" /> <!-- Singing Wind -->
+	</spawn>
+	<spawn name="gludio20_1720_02">
+		<territories>
+			<territory name="gludio20_1720_02" minZ="-3404" maxZ="-2604">
+				<node x="-86565" y="80140" />
+				<node x="-84055" y="80386" />
+				<node x="-84969" y="83450" />
+				<node x="-88451" y="82848" />
+			</territory>
+		</territories>
+		<npc id="20078" count="7" respawnTime="26sec" /> <!-- Whispering Wind -->
+		<npc id="21026" count="8" respawnTime="26sec" /> <!-- Singing Wind -->
+		<npc id="21025" count="3" respawnTime="26sec" /> <!-- Giggling Wind -->
+	</spawn>
+	<spawn name="gludio20_1720_03">
+		<territories>
+			<territory name="gludio20_1720_03" minZ="-3628" maxZ="-2928">
+				<node x="-84976" y="83589" />
+				<node x="-81851" y="81857" />
+				<node x="-81074" y="86217" />
+				<node x="-83806" y="85813" />
+			</territory>
+		</territories>
+		<npc id="21025" count="9" respawnTime="26sec" /> <!-- Giggling Wind -->
+		<npc id="21026" count="9" respawnTime="26sec" /> <!-- Singing Wind -->
+	</spawn>
+	<spawn name="gludio20_1720_04">
+		<territories>
+			<territory name="gludio20_1720_04" minZ="-3807" maxZ="-3107">
+				<node x="-83120" y="86429" />
+				<node x="-80061" y="87494" />
+				<node x="-81537" y="90996" />
+				<node x="-84655" y="90284" />
+			</territory>
+		</territories>
+		<npc id="21024" count="6" respawnTime="26sec" /> <!-- Babbling Wind -->
+		<npc id="21025" count="6" respawnTime="26sec" /> <!-- Giggling Wind -->
+		<npc id="21026" count="3" respawnTime="26sec" /> <!-- Singing Wind -->
+	</spawn>
+	<spawn name="gludio20_1720_05">
+		<territories>
+			<territory name="gludio20_1720_05" minZ="-3578" maxZ="-2678">
+				<node x="-87819" y="83186" />
+				<node x="-84760" y="84250" />
+				<node x="-86230" y="87531" />
+				<node x="-89355" y="87040" />
+			</territory>
+		</territories>
+		<npc id="21025" count="7" respawnTime="26sec" /> <!-- Giggling Wind -->
+		<npc id="21026" count="7" respawnTime="26sec" /> <!-- Singing Wind -->
+	</spawn>
+	<spawn name="gludio20_1720_06">
+		<territories>
+			<territory name="gludio20_1720_06" minZ="-3649" maxZ="-2849">
+				<node x="-89487" y="87115" />
+				<node x="-84093" y="87998" />
+				<node x="-85804" y="91641" />
+				<node x="-88922" y="90976" />
+			</territory>
+		</territories>
+		<npc id="21024" count="9" respawnTime="26sec" /> <!-- Babbling Wind -->
+		<npc id="21025" count="9" respawnTime="26sec" /> <!-- Giggling Wind -->
+	</spawn>
+	<spawn name="gludio20_1720_07">
+		<territories>
+			<territory name="gludio20_1720_07" minZ="-3649" maxZ="-2849">
+				<node x="-92087" y="87486" />
+				<node x="-89632" y="87343" />
+				<node x="-89042" y="91007" />
+				<node x="-90577" y="92038" />
+				<node x="-93832" y="90666" />
+			</territory>
+		</territories>
+		<npc id="21024" count="8" respawnTime="26sec" /> <!-- Babbling Wind -->
+		<npc id="21025" count="7" respawnTime="26sec" /> <!-- Giggling Wind -->
+	</spawn>
+	<spawn name="gludio20_1720_08">
+		<territories>
+			<territory name="gludio20_1720_08" minZ="-3664" maxZ="-2864">
+				<node x="-93901" y="90791" />
+				<node x="-90477" y="92238" />
+				<node x="-90431" y="94766" />
+				<node x="-95690" y="94435" />
+			</territory>
+		</territories>
+		<npc id="21023" count="8" respawnTime="26sec" /> <!-- Sobbing Wind -->
+		<npc id="21024" count="6" respawnTime="26sec" /> <!-- Babbling Wind -->
+	</spawn>
+	<spawn name="gludio20_1720_09">
+		<territories>
+			<territory name="gludio20_1720_09" minZ="-3806" maxZ="-3006">
+				<node x="-80102" y="88181" />
+				<node x="-72603" y="93682" />
+				<node x="-75304" y="96574" />
+				<node x="-81886" y="92024" />
+			</territory>
+		</territories>
+		<npc id="21023" count="6" respawnTime="26sec" /> <!-- Sobbing Wind -->
+		<npc id="21024" count="6" respawnTime="26sec" /> <!-- Babbling Wind -->
+		<npc id="21025" count="3" respawnTime="26sec" /> <!-- Giggling Wind -->
+	</spawn>
+	<spawn name="gludio20_1720_10">
+		<territories>
+			<territory name="gludio20_1720_10" minZ="-3817" maxZ="-3217">
+				<node x="-72256" y="93591" />
+				<node x="-65929" y="97881" />
+				<node x="-72692" y="97934" />
+				<node x="-75142" y="96677" />
+			</territory>
+		</territories>
+		<npc id="21023" count="7" respawnTime="26sec" /> <!-- Sobbing Wind -->
+		<npc id="21024" count="7" respawnTime="26sec" /> <!-- Babbling Wind -->
+	</spawn>
+	<spawn name="gludio20_1720_11s">
+		<territories>
+			<territory name="gludio20_1720_11s" minZ="-3807" maxZ="-3307">
+				<node x="-77642" y="90973" />
+				<node x="-74177" y="93006" />
+				<node x="-76129" y="95443" />
+				<node x="-78664" y="93630" />
+			</territory>
+		</territories>
+		<npc id="21023" count="4" respawnTime="26sec" /> <!-- Sobbing Wind -->
+		<npc id="21025" count="2" respawnTime="26sec" /> <!-- Giggling Wind -->
+	</spawn>
+	<spawn name="oren01_qm1720_01">
+		<territories>
+			<territory name="oren01_qm1720_01" minZ="-3496" maxZ="-3096">
+				<node x="-75020" y="81880" />
+				<node x="-73764" y="81816" />
+				<node x="-73744" y="84516" />
+				<node x="-74916" y="84452" />
+			</territory>
+		</territories>
+		<npc id="27054" count="10" respawnTime="35sec" /> <!-- Umbar Orc -->
+	</spawn>
+	<spawn name="oren25_1720_01">
+		<territories>
+			<territory name="oren25_1720_01" minZ="-3449" maxZ="-2749">
+				<node x="-72971" y="71980" />
+				<node x="-69433" y="72769" />
+				<node x="-70125" y="76142" />
+				<node x="-73499" y="77040" />
+				<node x="-74798" y="73431" />
+			</territory>
+		</territories>
+		<npc id="20043" count="5" respawnTime="20sec" /> <!-- Arachnid Tracker -->
+		<npc id="20418" count="3" respawnTime="20sec" /> <!-- Crystalline Beast -->
+	</spawn>
+	<spawn name="oren25_1720_02">
+		<territories>
+			<territory name="oren25_1720_02" minZ="-3457" maxZ="-2957">
+				<node x="-67178" y="72322" />
+				<node x="-65868" y="72079" />
+				<node x="-65821" y="75414" />
+				<node x="-67362" y="75092" />
+			</territory>
+		</territories>
+		<npc id="20038" count="4" respawnTime="20sec" /> <!-- Poison Spider -->
+	</spawn>
+	<spawn name="oren25_1720_03">
+		<territories>
+			<territory name="oren25_1720_03" minZ="-3468" maxZ="-2968">
+				<node x="-69696" y="74759" />
+				<node x="-65783" y="75529" />
+				<node x="-65768" y="77207" />
+				<node x="-68804" y="76954" />
+			</territory>
+		</territories>
+		<npc id="20038" count="4" respawnTime="20sec" /> <!-- Poison Spider -->
+	</spawn>
+	<spawn name="oren25_1720_04">
+		<territories>
+			<territory name="oren25_1720_04" minZ="-3513" maxZ="-2913">
+				<node x="-69594" y="76157" />
+				<node x="-67479" y="78773" />
+				<node x="-69026" y="80106" />
+				<node x="-71771" y="79065" />
+				<node x="-73314" y="77222" />
+			</territory>
+		</territories>
+		<npc id="20043" count="4" respawnTime="20sec" /> <!-- Arachnid Tracker -->
+		<npc id="20776" count="4" respawnTime="20sec" /> <!-- Dark Succubus -->
+	</spawn>
+	<spawn name="oren25_1720_05">
+		<territories>
+			<territory name="oren25_1720_05" minZ="-3513" maxZ="-2913">
+				<node x="-73697" y="77167" />
+				<node x="-71857" y="79229" />
+				<node x="-72692" y="85348" />
+				<node x="-74863" y="85288" />
+				<node x="-76517" y="80940" />
+			</territory>
+		</territories>
+		<npc id="20043" count="5" respawnTime="20sec" /> <!-- Arachnid Tracker -->
+		<npc id="20418" count="5" respawnTime="20sec" /> <!-- Crystalline Beast -->
+	</spawn>
+	<spawn name="oren25_1720_06">
+		<territories>
+			<territory name="oren25_1720_06" minZ="-3748" maxZ="-3048">
+				<node x="-67433" y="78941" />
+				<node x="-65769" y="78980" />
+				<node x="-65913" y="89361" />
+				<node x="-72360" y="85233" />
+				<node x="-72167" y="83048" />
+			</territory>
+		</territories>
+		<npc id="20043" count="8" respawnTime="20sec" /> <!-- Arachnid Tracker -->
+		<npc id="20776" count="6" respawnTime="20sec" /> <!-- Dark Succubus -->
+	</spawn>
+	<spawn name="oren25_1720_07s">
+		<territories>
+			<territory name="oren25_1720_07s" minZ="-3457" maxZ="-2957">
+				<node x="-73349" y="73339" />
+				<node x="-71068" y="73354" />
+				<node x="-70826" y="74943" />
+				<node x="-73233" y="75676" />
+			</territory>
+		</territories>
+		<npc id="20418" count="3" respawnTime="20sec" /> <!-- Crystalline Beast -->
+	</spawn>
+	<spawn name="oren25_1720_08s">
+		<territories>
+			<territory name="oren25_1720_08s" minZ="-3523" maxZ="-3023">
+				<node x="-74214" y="78798" />
+				<node x="-72582" y="79463" />
+				<node x="-72675" y="81331" />
+				<node x="-75271" y="80681" />
+			</territory>
+		</territories>
+		<npc id="20776" count="3" respawnTime="20sec" /> <!-- Dark Succubus -->
+	</spawn>
+	<spawn name="oren25_1720_09s">
+		<territories>
+			<territory name="oren25_1720_09s" minZ="-3567" maxZ="-3067">
+				<node x="-74849" y="81770" />
+				<node x="-72818" y="82435" />
+				<node x="-73051" y="84072" />
+				<node x="-74753" y="83778" />
+			</territory>
+		</territories>
+		<npc id="20776" count="2" respawnTime="20sec" /> <!-- Dark Succubus -->
+	</spawn>
+	<spawn name="oren25_1720_10s">
+		<territories>
+			<territory name="oren25_1720_10s" minZ="-3730" maxZ="-3030">
+				<node x="-68516" y="86126" />
+				<node x="-66340" y="85729" />
+				<node x="-66335" y="88393" />
+				<node x="-68225" y="87833" />
+			</territory>
+		</territories>
+		<npc id="20043" count="3" respawnTime="20sec" /> <!-- Arachnid Tracker -->
+	</spawn>
+	<spawn name="oren25_1720_11s">
+		<territories>
+			<territory name="oren25_1720_11s" minZ="-3507" maxZ="-3007">
+				<node x="-68598" y="80398" />
+				<node x="-66421" y="80001" />
+				<node x="-66417" y="82666" />
+				<node x="-68307" y="82106" />
+			</territory>
+		</territories>
+		<npc id="20776" count="3" respawnTime="20sec" /> <!-- Dark Succubus -->
+	</spawn>
+	<spawn name="17_20">
+		<npc id="27165" x="-81247" y="75607" z="-3360" heading="0" respawnTime="180sec" /> <!-- Abyssal Jewel 1 -->
+		<npc id="31031" x="-79884" y="86529" z="-5182" heading="16384" respawnTime="5sec" /> <!-- Broadcasting Tower -->
+		<npc id="31031" x="-76973" y="87136" z="-5182" heading="16384" respawnTime="5sec" /> <!-- Broadcasting Tower -->
+		<npc id="31137" x="-80208" y="87120" z="-5153" heading="49000" respawnTime="60sec" /> <!-- Festival Guide -->
+		<npc id="31138" x="-77200" y="87728" z="-5153" heading="49000" respawnTime="60sec" /> <!-- Festival Guide -->
+		<npc id="31139" x="-76096" y="87136" z="-5153" heading="32500" respawnTime="60sec" /> <!-- Festival Guide -->
+		<npc id="31140" x="-76944" y="86544" z="-5153" heading="16500" respawnTime="60sec" /> <!-- Festival Guide -->
+		<npc id="31141" x="-79968" y="85936" z="-5153" heading="16500" respawnTime="60sec" /> <!-- Festival Guide -->
+	</spawn>
+</list>

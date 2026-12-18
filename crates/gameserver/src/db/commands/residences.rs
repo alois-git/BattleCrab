@@ -308,6 +308,9 @@ pub(super) async fn save_clan_hall(
             id: Set(id),
             owner_id: Set(owner_id),
             paid_until: Set(paid_until),
+            // The CT_0 static columns (`name`, `lease`, …) are seeded by the
+            // migrations; an insert here leaves them to the column defaults.
+            ..Default::default()
         })
         .on_conflict(
             OnConflict::column(entity::clanhall::Column::Id)

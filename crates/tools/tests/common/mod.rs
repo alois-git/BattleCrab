@@ -51,6 +51,11 @@ pub fn scan(dir: &str, recursive: bool, needles: &[&str], out: &mut BTreeSet<i32
 /// 465 skills and 9 learnable ones).
 pub fn learnable() -> BTreeSet<i32> {
     let mut out = BTreeSet::new();
-    scan("data/skillTrees", true, &[r#"skillId=""#], &mut out);
+    scan(
+        "data/stats/players/skillTrees",
+        true,
+        &[r#"skillId=""#],
+        &mut out,
+    );
     out
 }

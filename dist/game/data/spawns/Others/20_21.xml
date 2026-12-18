@@ -1,10 +1,728 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <list xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../../xsd/spawns.xsd">
+	<spawn name="dion18_2021_01">
+		<territories>
+			<territory name="dion18_2021_01" minZ="-12128" maxZ="-11928">
+				<node x="13936" y="116683" />
+				<node x="15149" y="116708" />
+				<node x="15143" y="117856" />
+				<node x="13972" y="117865" />
+			</territory>
+		</territories>
+		<npc id="20214" count="3" respawnTime="41sec" respawnRandom="15sec" /> <!-- Excuro -->
+		<npc id="21035" count="5" respawnTime="41sec" respawnRandom="15sec" /> <!-- Catherok -->
+	</spawn>
+	<spawn name="dion18_2021_02">
+		<territories>
+			<territory name="dion18_2021_02" minZ="-12121" maxZ="-11891">
+				<node x="14608" y="118590" />
+				<node x="15305" y="118589" />
+				<node x="15296" y="119298" />
+				<node x="14595" y="119300" />
+			</territory>
+		</territories>
+		<npc id="20214" count="2" respawnTime="41sec" respawnRandom="15sec" /> <!-- Excuro -->
+		<npc id="21035" count="1" respawnTime="41sec" respawnRandom="15sec" /> <!-- Catherok -->
+	</spawn>
+	<spawn name="dion18_2021_03">
+		<territories>
+			<territory name="dion18_2021_03" minZ="-12121" maxZ="-11891">
+				<node x="13995" y="120286" />
+				<node x="14924" y="120286" />
+				<node x="14926" y="120805" />
+				<node x="13994" y="120804" />
+			</territory>
+		</territories>
+		<npc id="20213" count="2" respawnTime="34sec" respawnRandom="10sec" /> <!-- Porta -->
+	</spawn>
+	<spawn name="dion18_2021_04">
+		<territories>
+			<territory name="dion18_2021_04" minZ="-12133" maxZ="-11903">
+				<node x="12404" y="117401" />
+				<node x="12932" y="117401" />
+				<node x="12915" y="120094" />
+				<node x="12405" y="120097" />
+			</territory>
+		</territories>
+		<npc id="20213" count="1" respawnTime="41sec" respawnRandom="15sec" /> <!-- Porta -->
+		<npc id="20214" count="3" respawnTime="41sec" respawnRandom="15sec" /> <!-- Excuro -->
+		<npc id="21035" count="3" respawnTime="41sec" respawnRandom="15sec" /> <!-- Catherok -->
+	</spawn>
+	<spawn name="dion18_2021_05">
+		<territories>
+			<territory name="dion18_2021_05" minZ="-12134" maxZ="-11904">
+				<node x="11085" y="119370" />
+				<node x="11985" y="119366" />
+				<node x="11995" y="120516" />
+				<node x="11087" y="120516" />
+			</territory>
+		</territories>
+		<npc id="20213" count="1" respawnTime="41sec" respawnRandom="15sec" /> <!-- Porta -->
+		<npc id="20214" count="1" respawnTime="41sec" respawnRandom="15sec" /> <!-- Excuro -->
+		<npc id="20215" count="1" respawnTime="35sec" respawnRandom="15sec" /> <!-- Mordeo -->
+		<npc id="21035" count="3" respawnTime="41sec" respawnRandom="15sec" /> <!-- Catherok -->
+	</spawn>
+	<spawn name="dion18_2021_06">
+		<territories>
+			<territory name="dion18_2021_06" minZ="-12134" maxZ="-11904">
+				<node x="11081" y="116797" />
+				<node x="12007" y="116789" />
+				<node x="12023" y="117886" />
+				<node x="11071" y="117884" />
+			</territory>
+		</territories>
+		<npc id="20213" count="1" respawnTime="41sec" respawnRandom="15sec" /> <!-- Porta -->
+		<npc id="20214" count="2" respawnTime="41sec" respawnRandom="15sec" /> <!-- Excuro -->
+		<npc id="20215" count="4" respawnTime="41sec" respawnRandom="15sec" /> <!-- Mordeo -->
+		<npc id="21035" count="3" respawnTime="41sec" respawnRandom="15sec" /> <!-- Catherok -->
+	</spawn>
+	<spawn name="dion18_2021_07">
+		<territories>
+			<territory name="dion18_2021_07" minZ="-12131" maxZ="-11901">
+				<node x="13978" y="110475" />
+				<node x="15163" y="110485" />
+				<node x="15091" y="111594" />
+				<node x="13973" y="111599" />
+			</territory>
+		</territories>
+		<npc id="20216" count="5" respawnTime="41sec" respawnRandom="15sec" /> <!-- Ricenseo -->
+		<npc id="20217" count="2" respawnTime="41sec" respawnRandom="15sec" /> <!-- Krator -->
+		<npc id="21035" count="2" respawnTime="41sec" respawnRandom="15sec" /> <!-- Catherok -->
+	</spawn>
+	<spawn name="dion18_2021_08">
+		<territories>
+			<territory name="dion18_2021_08" minZ="-12121" maxZ="-11891">
+				<node x="13649" y="109350" />
+				<node x="15077" y="109339" />
+				<node x="15081" y="109944" />
+				<node x="13646" y="109939" />
+			</territory>
+		</territories>
+		<npc id="20216" count="1" respawnTime="41sec" respawnRandom="15sec" /> <!-- Ricenseo -->
+		<npc id="20217" count="1" respawnTime="35sec" respawnRandom="15sec" /> <!-- Krator -->
+		<npc id="21035" count="1" respawnTime="41sec" respawnRandom="15sec" /> <!-- Catherok -->
+	</spawn>
+	<spawn name="dion18_2021_09">
+		<territories>
+			<territory name="dion18_2021_09" minZ="-12121" maxZ="-11891">
+				<node x="11609" y="109344" />
+				<node x="12871" y="109345" />
+				<node x="12873" y="109925" />
+				<node x="11608" y="109926" />
+			</territory>
+		</territories>
+		<npc id="20216" count="3" respawnTime="35sec" respawnRandom="15sec" /> <!-- Ricenseo -->
+		<npc id="20217" count="1" respawnTime="41sec" respawnRandom="15sec" /> <!-- Krator -->
+		<npc id="21035" count="1" respawnTime="35sec" respawnRandom="15sec" /> <!-- Catherok -->
+	</spawn>
+	<spawn name="dion18_2021_10">
+		<territories>
+			<territory name="dion18_2021_10" minZ="-12121" maxZ="-11891">
+				<node x="12840" y="110168" />
+				<node x="13360" y="110168" />
+				<node x="13356" y="111522" />
+				<node x="12824" y="111524" />
+			</territory>
+		</territories>
+		<npc id="20216" count="3" respawnTime="41sec" respawnRandom="15sec" /> <!-- Ricenseo -->
+		<npc id="20217" count="1" respawnTime="41sec" respawnRandom="15sec" /> <!-- Krator -->
+	</spawn>
+	<spawn name="dion18_2021_11">
+		<territories>
+			<territory name="dion18_2021_11" minZ="-12121" maxZ="-11891">
+				<node x="12835" y="107668" />
+				<node x="13346" y="107668" />
+				<node x="13349" y="109090" />
+				<node x="12817" y="109084" />
+			</territory>
+		</territories>
+		<npc id="20216" count="3" respawnTime="41sec" respawnRandom="15sec" /> <!-- Ricenseo -->
+		<npc id="21036" count="3" respawnTime="41sec" respawnRandom="15sec" /> <!-- Shindebarn -->
+	</spawn>
+	<spawn name="dion18_2021_12">
+		<territories>
+			<territory name="dion18_2021_12" minZ="-12121" maxZ="-11891">
+				<node x="13833" y="107699" />
+				<node x="14772" y="107705" />
+				<node x="14776" y="108747" />
+				<node x="13844" y="108742" />
+			</territory>
+		</territories>
+		<npc id="20216" count="4" respawnTime="41sec" respawnRandom="15sec" /> <!-- Ricenseo -->
+		<npc id="20218" count="2" respawnTime="41sec" respawnRandom="15sec" /> <!-- Premo -->
+		<npc id="21036" count="1" respawnTime="35sec" respawnRandom="15sec" /> <!-- Shindebarn -->
+	</spawn>
+	<spawn name="dion18_2021_13">
+		<territories>
+			<territory name="dion18_2021_13" minZ="-12121" maxZ="-11891">
+				<node x="11248" y="110563" />
+				<node x="12243" y="110556" />
+				<node x="12243" y="111637" />
+				<node x="11245" y="111640" />
+			</territory>
+		</territories>
+		<npc id="20216" count="1" respawnTime="41sec" respawnRandom="15sec" /> <!-- Ricenseo -->
+		<npc id="20218" count="2" respawnTime="41sec" respawnRandom="15sec" /> <!-- Premo -->
+		<npc id="21036" count="3" respawnTime="41sec" respawnRandom="15sec" /> <!-- Shindebarn -->
+	</spawn>
+	<spawn name="dion18_2021_14">
+		<territories>
+			<territory name="dion18_2021_14" minZ="-12128" maxZ="-11898">
+				<node x="11270" y="107678" />
+				<node x="12235" y="107687" />
+				<node x="12231" y="108752" />
+				<node x="11263" y="108742" />
+			</territory>
+		</territories>
+		<npc id="20216" count="2" respawnTime="35sec" respawnRandom="15sec" /> <!-- Ricenseo -->
+		<npc id="20217" count="2" respawnTime="41sec" respawnRandom="15sec" /> <!-- Krator -->
+		<npc id="20218" count="1" respawnTime="35sec" respawnRandom="15sec" /> <!-- Premo -->
+		<npc id="21036" count="5" respawnTime="41sec" respawnRandom="15sec" /> <!-- Shindebarn -->
+	</spawn>
+	<spawn name="dion18_2021_15">
+		<territories>
+			<territory name="dion18_2021_15" minZ="-12131" maxZ="-11901">
+				<node x="20278" y="110399" />
+				<node x="21488" y="110397" />
+				<node x="21481" y="111593" />
+				<node x="20331" y="111528" />
+			</territory>
+		</territories>
+		<npc id="20216" count="3" respawnTime="41sec" respawnRandom="15sec" /> <!-- Ricenseo -->
+		<npc id="20217" count="1" respawnTime="41sec" respawnRandom="15sec" /> <!-- Krator -->
+		<npc id="21035" count="3" respawnTime="41sec" respawnRandom="15sec" /> <!-- Catherok -->
+	</spawn>
+	<spawn name="dion18_2021_16">
+		<territories>
+			<territory name="dion18_2021_16" minZ="-12121" maxZ="-11891">
+				<node x="20393" y="107831" />
+				<node x="21370" y="107827" />
+				<node x="21375" y="108891" />
+				<node x="20393" y="108891" />
+			</territory>
+		</territories>
+		<npc id="20216" count="2" respawnTime="41sec" respawnRandom="15sec" /> <!-- Ricenseo -->
+		<npc id="20217" count="1" respawnTime="35sec" respawnRandom="15sec" /> <!-- Krator -->
+		<npc id="21036" count="5" respawnTime="41sec" respawnRandom="15sec" /> <!-- Shindebarn -->
+	</spawn>
+	<spawn name="dion18_2021_17">
+		<territories>
+			<territory name="dion18_2021_17" minZ="-12133" maxZ="-11903">
+				<node x="22068" y="108012" />
+				<node x="22596" y="108012" />
+				<node x="22565" y="111270" />
+				<node x="22074" y="111280" />
+			</territory>
+		</territories>
+		<npc id="20216" count="1" respawnTime="41sec" respawnRandom="15sec" /> <!-- Ricenseo -->
+		<npc id="20217" count="2" respawnTime="41sec" respawnRandom="15sec" /> <!-- Krator -->
+		<npc id="21036" count="3" respawnTime="41sec" respawnRandom="15sec" /> <!-- Shindebarn -->
+	</spawn>
+	<spawn name="dion18_2021_18">
+		<territories>
+			<territory name="dion18_2021_18" minZ="-12129" maxZ="-11899">
+				<node x="23294" y="107883" />
+				<node x="24277" y="107879" />
+				<node x="24271" y="108947" />
+				<node x="23294" y="108952" />
+			</territory>
+		</territories>
+		<npc id="20217" count="1" respawnTime="35sec" respawnRandom="15sec" /> <!-- Krator -->
+		<npc id="20218" count="1" respawnTime="41sec" respawnRandom="15sec" /> <!-- Premo -->
+		<npc id="21036" count="1" respawnTime="35sec" respawnRandom="15sec" /> <!-- Shindebarn -->
+	</spawn>
+	<spawn name="dion18_2021_19">
+		<territories>
+			<territory name="dion18_2021_19" minZ="-12130" maxZ="-11900">
+				<node x="23248" y="110440" />
+				<node x="24218" y="110433" />
+				<node x="24219" y="111498" />
+				<node x="23251" y="111502" />
+			</territory>
+		</territories>
+		<npc id="20216" count="1" respawnTime="41sec" respawnRandom="15sec" /> <!-- Ricenseo -->
+		<npc id="20217" count="1" respawnTime="35sec" respawnRandom="15sec" /> <!-- Krator -->
+		<npc id="20218" count="1" respawnTime="41sec" respawnRandom="15sec" /> <!-- Premo -->
+		<npc id="21036" count="1" respawnTime="35sec" respawnRandom="15sec" /> <!-- Shindebarn -->
+	</spawn>
+	<spawn name="dion18_2021_20">
+		<territories>
+			<territory name="dion18_2021_20" minZ="-12131" maxZ="-11901">
+				<node x="20318" y="116756" />
+				<node x="21506" y="116704" />
+				<node x="21509" y="117897" />
+				<node x="20284" y="117887" />
+			</territory>
+		</territories>
+		<npc id="20213" count="2" respawnTime="41sec" respawnRandom="15sec" /> <!-- Porta -->
+		<npc id="20214" count="3" respawnTime="41sec" respawnRandom="15sec" /> <!-- Excuro -->
+		<npc id="21035" count="3" respawnTime="41sec" respawnRandom="15sec" /> <!-- Catherok -->
+	</spawn>
+	<spawn name="dion18_2021_21">
+		<territories>
+			<territory name="dion18_2021_21" minZ="-12133" maxZ="-11903">
+				<node x="22185" y="116539" />
+				<node x="22713" y="116539" />
+				<node x="22685" y="120742" />
+				<node x="22194" y="120752" />
+			</territory>
+		</territories>
+		<npc id="20213" count="2" respawnTime="41sec" respawnRandom="15sec" /> <!-- Porta -->
+		<npc id="20214" count="2" respawnTime="41sec" respawnRandom="15sec" /> <!-- Excuro -->
+		<npc id="20215" count="1" respawnTime="41sec" respawnRandom="15sec" /> <!-- Mordeo -->
+		<npc id="21035" count="1" respawnTime="41sec" respawnRandom="15sec" /> <!-- Catherok -->
+	</spawn>
+	<spawn name="dion18_2021_22">
+		<territories>
+			<territory name="dion18_2021_22" minZ="-12130" maxZ="-11900">
+				<node x="23257" y="116802" />
+				<node x="24246" y="116799" />
+				<node x="24241" y="117968" />
+				<node x="23258" y="117955" />
+			</territory>
+		</territories>
+		<npc id="20213" count="1" respawnTime="35sec" respawnRandom="15sec" /> <!-- Porta -->
+		<npc id="20214" count="1" respawnTime="41sec" respawnRandom="15sec" /> <!-- Excuro -->
+		<npc id="20215" count="2" respawnTime="41sec" respawnRandom="15sec" /> <!-- Mordeo -->
+		<npc id="21035" count="3" respawnTime="41sec" respawnRandom="15sec" /> <!-- Catherok -->
+	</spawn>
+	<spawn name="dion18_2021_23">
+		<territories>
+			<territory name="dion18_2021_23" minZ="-12130" maxZ="-11900">
+				<node x="23273" y="119461" />
+				<node x="24226" y="119461" />
+				<node x="24226" y="120517" />
+				<node x="23274" y="120523" />
+			</territory>
+		</territories>
+		<npc id="20213" count="2" respawnTime="41sec" respawnRandom="15sec" /> <!-- Porta -->
+		<npc id="20215" count="3" respawnTime="41sec" respawnRandom="15sec" /> <!-- Mordeo -->
+		<npc id="21035" count="2" respawnTime="41sec" respawnRandom="15sec" /> <!-- Catherok -->
+	</spawn>
+	<spawn name="dion18_2021_24">
+		<territories>
+			<territory name="dion18_2021_24" minZ="-12131" maxZ="-11901">
+				<node x="20168" y="119397" />
+				<node x="21129" y="119391" />
+				<node x="21131" y="120505" />
+				<node x="20157" y="120499" />
+			</territory>
+		</territories>
+		<npc id="20213" count="1" respawnTime="35sec" respawnRandom="15sec" /> <!-- Porta -->
+		<npc id="20214" count="2" respawnTime="41sec" respawnRandom="15sec" /> <!-- Excuro -->
+		<npc id="20215" count="1" respawnTime="41sec" respawnRandom="15sec" /> <!-- Mordeo -->
+		<npc id="21035" count="3" respawnTime="41sec" respawnRandom="15sec" /> <!-- Catherok -->
+	</spawn>
+	<spawn name="dion18_2021_p08">
+		<territories>
+			<territory name="dion18_2021_p08" minZ="-12121" maxZ="-11891">
+				<node x="13649" y="109343" />
+				<node x="15447" y="109331" />
+				<node x="15451" y="109937" />
+				<node x="13646" y="109932" />
+			</territory>
+		</territories>
+		<npc id="20751" count="1" respawnTime="45sec" respawnRandom="15sec" /> <!-- Snipe -->
+	</spawn>
+	<spawn name="dion18_2021_p09">
+		<territories>
+			<territory name="dion18_2021_p09" minZ="-12121" maxZ="-11891">
+				<node x="11459" y="109341" />
+				<node x="13257" y="109330" />
+				<node x="13261" y="109935" />
+				<node x="11456" y="109931" />
+			</territory>
+		</territories>
+		<npc id="20751" count="1" respawnTime="45sec" respawnRandom="15sec" /> <!-- Snipe -->
+	</spawn>
+	<spawn name="dion18_2021_p12">
+		<territories>
+			<territory name="dion18_2021_p12" minZ="-12121" maxZ="-11891">
+				<node x="13733" y="107474" />
+				<node x="14859" y="107474" />
+				<node x="14883" y="108944" />
+				<node x="13753" y="108964" />
+			</territory>
+		</territories>
+		<npc id="20751" count="1" respawnTime="45sec" respawnRandom="15sec" /> <!-- Snipe -->
+	</spawn>
+	<spawn name="dion18_2021_p14">
+		<territories>
+			<territory name="dion18_2021_p14" minZ="-12128" maxZ="-11898">
+				<node x="11042" y="107460" />
+				<node x="12413" y="107453" />
+				<node x="12395" y="108969" />
+				<node x="11052" y="108960" />
+			</territory>
+		</territories>
+		<npc id="20751" count="1" respawnTime="45sec" respawnRandom="15sec" /> <!-- Snipe -->
+	</spawn>
+	<spawn name="dion18_2021_p16">
+		<territories>
+			<territory name="dion18_2021_p16" minZ="-12121" maxZ="-11891">
+				<node x="20028" y="107450" />
+				<node x="21671" y="107445" />
+				<node x="21679" y="109280" />
+				<node x="20028" y="109290" />
+			</territory>
+		</territories>
+		<npc id="20751" count="2" respawnTime="45sec" respawnRandom="15sec" /> <!-- Snipe -->
+	</spawn>
+	<spawn name="dion18_2021_p17">
+		<territories>
+			<territory name="dion18_2021_p17" minZ="-12133" maxZ="-11903">
+				<node x="22065" y="107523" />
+				<node x="22592" y="107523" />
+				<node x="22565" y="111726" />
+				<node x="22074" y="111736" />
+			</territory>
+		</territories>
+		<npc id="20751" count="1" respawnTime="45sec" respawnRandom="15sec" /> <!-- Snipe -->
+	</spawn>
+	<spawn name="dion18_2021_p18">
+		<territories>
+			<territory name="dion18_2021_p18" minZ="-12129" maxZ="-11899">
+				<node x="23060" y="107444" />
+				<node x="24424" y="107440" />
+				<node x="24426" y="109219" />
+				<node x="23029" y="109210" />
+			</territory>
+		</territories>
+		<npc id="20751" count="1" respawnTime="45sec" respawnRandom="15sec" /> <!-- Snipe -->
+	</spawn>
+	<spawn name="dion18_2021_p19">
+		<territories>
+			<territory name="dion18_2021_p19" minZ="-12130" maxZ="-11900">
+				<node x="23054" y="110075" />
+				<node x="24419" y="110071" />
+				<node x="24420" y="111850" />
+				<node x="23024" y="111841" />
+			</territory>
+		</territories>
+		<npc id="20751" count="1" respawnTime="45sec" respawnRandom="15sec" /> <!-- Snipe -->
+	</spawn>
+	<spawn name="dion19_2021_01">
+		<territories>
+			<territory name="dion19_2021_01" minZ="-9082" maxZ="-8882">
+				<node x="14797" y="108785" />
+				<node x="15423" y="108787" />
+				<node x="15420" y="110128" />
+				<node x="14795" y="110123" />
+			</territory>
+		</territories>
+		<npc id="20219" count="3" respawnTime="45sec" respawnRandom="20sec" /> <!-- Validus -->
+		<npc id="20220" count="3" respawnTime="45sec" respawnRandom="20sec" /> <!-- Dicor -->
+	</spawn>
+	<spawn name="dion19_2021_02">
+		<territories>
+			<territory name="dion19_2021_02" minZ="-9118" maxZ="-8918">
+				<node x="11953" y="108548" />
+				<node x="13681" y="108543" />
+				<node x="13682" y="111412" />
+				<node x="11957" y="111416" />
+			</territory>
+		</territories>
+		<npc id="20219" count="3" respawnTime="45sec" respawnRandom="20sec" /> <!-- Validus -->
+		<npc id="20221" count="2" respawnTime="45sec" respawnRandom="20sec" /> <!-- Perum -->
+		<npc id="20222" count="4" respawnTime="45sec" respawnRandom="20sec" /> <!-- Torfe -->
+		<npc id="21037" count="7" respawnTime="45sec" respawnRandom="20sec" /> <!-- Ossiud -->
+	</spawn>
+	<spawn name="dion19_2021_03">
+		<territories>
+			<territory name="dion19_2021_03" minZ="-9118" maxZ="-8918">
+				<node x="13522" y="112000" />
+				<node x="13873" y="112002" />
+				<node x="13867" y="115613" />
+				<node x="13499" y="115609" />
+			</territory>
+		</territories>
+		<npc id="20221" count="1" respawnTime="38sec" respawnRandom="15sec" /> <!-- Perum -->
+		<npc id="20222" count="4" respawnTime="45sec" respawnRandom="20sec" /> <!-- Torfe -->
+		<npc id="21037" count="4" respawnTime="45sec" respawnRandom="20sec" /> <!-- Ossiud -->
+	</spawn>
+	<spawn name="dion19_2021_04">
+		<territories>
+			<territory name="dion19_2021_04" minZ="-9047" maxZ="-8847">
+				<node x="14084" y="115637" />
+				<node x="14080" y="116009" />
+				<node x="13905" y="116276" />
+				<node x="13481" y="116277" />
+				<node x="13315" y="116009" />
+				<node x="13326" y="115635" />
+			</territory>
+		</territories>
+		<npc id="21037" count="1" respawnTime="45sec" respawnRandom="20sec" /> <!-- Ossiud -->
+	</spawn>
+	<spawn name="dion19_2021_05">
+		<territories>
+			<territory name="dion19_2021_05" minZ="-9090" maxZ="-8890">
+				<node x="12584" y="111892" />
+				<node x="12875" y="111888" />
+				<node x="12869" y="116362" />
+				<node x="12583" y="116364" />
+			</territory>
+		</territories>
+		<npc id="20220" count="3" respawnTime="45sec" respawnRandom="20sec" /> <!-- Dicor -->
+	</spawn>
+	<spawn name="dion19_2021_06">
+		<territories>
+			<territory name="dion19_2021_06" minZ="-9118" maxZ="-8918">
+				<node x="11758" y="116701" />
+				<node x="13425" y="116712" />
+				<node x="13420" y="119731" />
+				<node x="11721" y="119733" />
+			</territory>
+		</territories>
+		<npc id="20136" count="3" respawnTime="45sec" respawnRandom="20sec" /> <!-- Death Knight -->
+		<npc id="20222" count="4" respawnTime="45sec" respawnRandom="20sec" /> <!-- Torfe -->
+		<npc id="21038" count="6" respawnTime="45sec" respawnRandom="20sec" /> <!-- Liangma -->
+	</spawn>
+	<spawn name="dion19_2021_07">
+		<territories>
+			<territory name="dion19_2021_07" minZ="-9118" maxZ="-8918">
+				<node x="11611" y="112620" />
+				<node x="11962" y="112622" />
+				<node x="11956" y="116227" />
+				<node x="11588" y="116223" />
+			</territory>
+		</territories>
+		<npc id="20222" count="2" respawnTime="45sec" respawnRandom="20sec" /> <!-- Torfe -->
+		<npc id="21038" count="5" respawnTime="45sec" respawnRandom="20sec" /> <!-- Liangma -->
+	</spawn>
+	<spawn name="dion19_2021_09">
+		<territories>
+			<territory name="dion19_2021_09" minZ="-9118" maxZ="-8918">
+				<node x="14828" y="118326" />
+				<node x="15442" y="118325" />
+				<node x="15452" y="119788" />
+				<node x="14836" y="119786" />
+			</territory>
+		</territories>
+		<npc id="20136" count="1" respawnTime="38sec" respawnRandom="15sec" /> <!-- Death Knight -->
+		<npc id="20222" count="3" respawnTime="45sec" respawnRandom="20sec" /> <!-- Torfe -->
+		<npc id="21038" count="3" respawnTime="45sec" respawnRandom="20sec" /> <!-- Liangma -->
+	</spawn>
+	<spawn name="dion19_2021_10">
+		<territories>
+			<territory name="dion19_2021_10" minZ="-9118" maxZ="-8918">
+				<node x="20036" y="118253" />
+				<node x="20647" y="118264" />
+				<node x="20634" y="119731" />
+				<node x="20035" y="119732" />
+			</territory>
+		</territories>
+		<npc id="20222" count="3" respawnTime="45sec" respawnRandom="20sec" /> <!-- Torfe -->
+		<npc id="21038" count="3" respawnTime="45sec" respawnRandom="20sec" /> <!-- Liangma -->
+	</spawn>
+	<spawn name="dion19_2021_11">
+		<territories>
+			<territory name="dion19_2021_11" minZ="-9092" maxZ="-8892">
+				<node x="21374" y="116816" />
+				<node x="22327" y="116804" />
+				<node x="22330" y="118718" />
+				<node x="21388" y="118711" />
+			</territory>
+		</territories>
+		<npc id="20136" count="1" respawnTime="38sec" respawnRandom="15sec" /> <!-- Death Knight -->
+		<npc id="20222" count="3" respawnTime="45sec" respawnRandom="20sec" /> <!-- Torfe -->
+		<npc id="21038" count="3" respawnTime="45sec" respawnRandom="20sec" /> <!-- Liangma -->
+	</spawn>
+	<spawn name="dion19_2021_14">
+		<territories>
+			<territory name="dion19_2021_14" minZ="-9087" maxZ="-8937">
+				<node x="21577" y="113394" />
+				<node x="23747" y="113403" />
+				<node x="23746" y="114820" />
+				<node x="21576" y="114827" />
+			</territory>
+		</territories>
+		<npc id="20136" count="2" respawnTime="45sec" respawnRandom="20sec" /> <!-- Death Knight -->
+		<npc id="20221" count="2" respawnTime="38sec" respawnRandom="15sec" /> <!-- Perum -->
+		<npc id="20222" count="3" respawnTime="45sec" respawnRandom="20sec" /> <!-- Torfe -->
+		<npc id="21038" count="2" respawnTime="45sec" respawnRandom="20sec" /> <!-- Liangma -->
+	</spawn>
+	<spawn name="dion19_2021_15">
+		<territories>
+			<territory name="dion19_2021_15" minZ="-9090" maxZ="-8940">
+				<node x="23056" y="109558" />
+				<node x="23976" y="109539" />
+				<node x="23993" y="111400" />
+				<node x="23061" y="111396" />
+			</territory>
+		</territories>
+		<npc id="20221" count="2" respawnTime="45sec" respawnRandom="20sec" /> <!-- Perum -->
+		<npc id="20222" count="3" respawnTime="45sec" respawnRandom="20sec" /> <!-- Torfe -->
+		<npc id="21037" count="5" respawnTime="45sec" respawnRandom="20sec" /> <!-- Ossiud -->
+	</spawn>
+	<spawn name="dion19_2021_16">
+		<territories>
+			<territory name="dion19_2021_16" minZ="-9091" maxZ="-8891">
+				<node x="21354" y="109607" />
+				<node x="21758" y="109606" />
+				<node x="21763" y="111586" />
+				<node x="21342" y="111586" />
+			</territory>
+		</territories>
+		<npc id="20221" count="1" respawnTime="45sec" respawnRandom="20sec" /> <!-- Perum -->
+		<npc id="20222" count="2" respawnTime="38sec" respawnRandom="15sec" /> <!-- Torfe -->
+		<npc id="21037" count="4" respawnTime="38sec" respawnRandom="15sec" /> <!-- Ossiud -->
+	</spawn>
+	<spawn name="dion19_2021_18">
+		<territories>
+			<territory name="dion19_2021_18" minZ="-9095" maxZ="-8945">
+				<node x="20013" y="108437" />
+				<node x="20656" y="108436" />
+				<node x="20651" y="109948" />
+				<node x="20011" y="109941" />
+			</territory>
+		</territories>
+		<npc id="20219" count="2" respawnTime="45sec" respawnRandom="20sec" /> <!-- Validus -->
+		<npc id="20220" count="2" respawnTime="45sec" respawnRandom="20sec" /> <!-- Dicor -->
+	</spawn>
+	<spawn name="dion19_2021_p06">
+		<territories>
+			<territory name="dion19_2021_p06" minZ="-9118" maxZ="-8918">
+				<node x="11360" y="116720" />
+				<node x="13813" y="116728" />
+				<node x="13798" y="119844" />
+				<node x="11368" y="119848" />
+			</territory>
+		</territories>
+		<npc id="20753" count="2" respawnTime="45sec" respawnRandom="15sec" /> <!-- Dark Lord -->
+	</spawn>
+	<spawn name="dion19_2021_p07">
+		<territories>
+			<territory name="dion19_2021_p07" minZ="-9118" maxZ="-8918">
+				<node x="11605" y="112097" />
+				<node x="11956" y="112099" />
+				<node x="11956" y="116227" />
+				<node x="11588" y="116223" />
+			</territory>
+		</territories>
+		<npc id="20753" count="1" respawnTime="45sec" respawnRandom="15sec" /> <!-- Dark Lord -->
+	</spawn>
+	<spawn name="dion19_2021_p11">
+		<territories>
+			<territory name="dion19_2021_p11" minZ="-9092" maxZ="-8892">
+				<node x="21236" y="116690" />
+				<node x="22427" y="116692" />
+				<node x="22426" y="118827" />
+				<node x="21234" y="118827" />
+			</territory>
+		</territories>
+		<npc id="20753" count="1" respawnTime="45sec" respawnRandom="15sec" /> <!-- Dark Lord -->
+	</spawn>
+	<spawn name="dion19_2021_p14">
+		<territories>
+			<territory name="dion19_2021_p14" minZ="-9087" maxZ="-8937">
+				<node x="21307" y="113198" />
+				<node x="23984" y="113207" />
+				<node x="23983" y="115019" />
+				<node x="21306" y="115032" />
+			</territory>
+		</territories>
+		<npc id="20753" count="2" respawnTime="45sec" respawnRandom="15sec" /> <!-- Dark Lord -->
+	</spawn>
 	<spawn name="20_21">
-		<group>
-			<npc id="30483" x="17289" y="114112" z="-3440" heading="32768" respawnTime="60sec" /> <!-- Carsus -->
-			<npc id="30484" x="17636" y="114744" z="-11680" heading="6843" respawnTime="60sec" /> <!-- Janssen -->
-			<npc id="30487" x="17811" y="114750" z="-11680" heading="25785" respawnTime="60sec" /> <!-- Rombel -->
-		</group>
+		<npc id="20136" x="19989" y="119150" z="-9044" heading="0" respawnTime="38sec" /> <!-- Death Knight -->
+		<npc id="20213" x="12519" y="116858" z="-12082" heading="55207" respawnTime="35sec" /> <!-- Porta -->
+		<npc id="20213" x="12530" y="117248" z="-12084" heading="0" respawnTime="35sec" /> <!-- Porta -->
+		<npc id="20213" x="13598" y="120486" z="-12089" heading="26672" respawnTime="35sec" /> <!-- Porta -->
+		<npc id="20213" x="13956" y="116683" z="-12085" heading="0" respawnTime="35sec" /> <!-- Porta -->
+		<npc id="20213" x="13991" y="120502" z="-12089" heading="708" respawnTime="35sec" /> <!-- Porta -->
+		<npc id="20213" x="14615" y="118589" z="-12085" heading="0" respawnTime="35sec" /> <!-- Porta -->
+		<npc id="20213" x="15086" y="120504" z="-12085" heading="16839" respawnTime="35sec" /> <!-- Porta -->
+		<npc id="20213" x="23267" y="116799" z="-12130" heading="0" respawnTime="35sec" /> <!-- Porta -->
+		<npc id="20214" x="11431" y="119309" z="-12082" heading="59159" respawnTime="35sec" /> <!-- Excuro -->
+		<npc id="20214" x="12001" y="119900" z="-12085" heading="0" respawnTime="35sec" /> <!-- Excuro -->
+		<npc id="20214" x="14559" y="116683" z="-12085" heading="0" respawnTime="35sec" /> <!-- Excuro -->
+		<npc id="20214" x="15219" y="119301" z="-12085" heading="0" respawnTime="35sec" /> <!-- Excuro -->
+		<npc id="20214" x="20378" y="119391" z="-12131" heading="0" respawnTime="35sec" /> <!-- Excuro -->
+		<npc id="20214" x="20545" y="116704" z="-12131" heading="0" respawnTime="35sec" /> <!-- Excuro -->
+		<npc id="20214" x="23091" y="116717" z="-12133" heading="0" respawnTime="35sec" /> <!-- Excuro -->
+		<npc id="20214" x="23172" y="119995" z="-12130" heading="0" respawnTime="35sec" /> <!-- Excuro -->
+		<npc id="20214" x="23770" y="116621" z="-12130" heading="0" respawnTime="35sec" /> <!-- Excuro -->
+		<npc id="20214" x="24273" y="117155" z="-12130" heading="0" respawnTime="35sec" /> <!-- Excuro -->
+		<npc id="20215" x="11899" y="119366" z="-12085" heading="0" respawnTime="41sec" /> <!-- Mordeo -->
+		<npc id="20215" x="12712" y="116921" z="-12082" heading="48833" respawnTime="41sec" /> <!-- Mordeo -->
+		<npc id="20215" x="20076" y="119925" z="-12131" heading="0" respawnTime="41sec" /> <!-- Mordeo -->
+		<npc id="20215" x="21377" y="117213" z="-12085" heading="52445" respawnTime="41sec" /> <!-- Mordeo -->
+		<npc id="20215" x="23191" y="116895" z="-12133" heading="0" respawnTime="41sec" /> <!-- Mordeo -->
+		<npc id="20216" x="11255" y="110556" z="-12085" heading="0" respawnTime="35sec" /> <!-- Ricenseo -->
+		<npc id="20216" x="12261" y="110912" z="-12085" heading="0" respawnTime="35sec" /> <!-- Ricenseo -->
+		<npc id="20216" x="14385" y="110475" z="-12085" heading="0" respawnTime="35sec" /> <!-- Ricenseo -->
+		<npc id="20216" x="21009" y="108895" z="-12121" heading="0" respawnTime="35sec" /> <!-- Ricenseo -->
+		<npc id="20216" x="23258" y="110433" z="-12130" heading="0" respawnTime="35sec" /> <!-- Ricenseo -->
+		<npc id="20216" x="23304" y="107879" z="-12129" heading="0" respawnTime="35sec" /> <!-- Ricenseo -->
+		<npc id="20216" x="23807" y="107701" z="-12129" heading="0" respawnTime="35sec" /> <!-- Ricenseo -->
+		<npc id="20217" x="20403" y="107827" z="-12121" heading="0" respawnTime="35sec" /> <!-- Krator -->
+		<npc id="20217" x="20892" y="110397" z="-12089" heading="0" respawnTime="35sec" /> <!-- Krator -->
+		<npc id="20218" x="21511" y="108361" z="-12121" heading="0" respawnTime="35sec" /> <!-- Premo -->
+		<npc id="20218" x="21621" y="108950" z="-12082" heading="0" respawnTime="35sec" /> <!-- Premo -->
+		<npc id="20219" x="11777" y="109891" z="-9043" heading="17299" respawnTime="38sec" /> <!-- Validus -->
+		<npc id="20219" x="12365" y="108543" z="-9044" heading="0" respawnTime="38sec" /> <!-- Validus -->
+		<npc id="20219" x="20730" y="108653" z="-9043" heading="45701" respawnTime="38sec" /> <!-- Validus -->
+		<npc id="20220" x="19920" y="108970" z="-9044" heading="0" respawnTime="38sec" /> <!-- Dicor -->
+		<npc id="20222" x="11744" y="116964" z="-9043" heading="43309" respawnTime="38sec" /> <!-- Torfe -->
+		<npc id="20222" x="13513" y="116897" z="-9043" heading="65350" respawnTime="38sec" /> <!-- Torfe -->
+		<npc id="20222" x="14838" y="118325" z="-9044" heading="0" respawnTime="38sec" /> <!-- Torfe -->
+		<npc id="20222" x="20338" y="118208" z="-9043" heading="51361" respawnTime="38sec" /> <!-- Torfe -->
+		<npc id="20222" x="21952" y="113328" z="-9043" heading="60384" respawnTime="38sec" /> <!-- Torfe -->
+		<npc id="20222" x="23881" y="109539" z="-9044" heading="0" respawnTime="38sec" /> <!-- Torfe -->
+		<npc id="21035" x="11497" y="119366" z="-12085" heading="0" respawnTime="35sec" /> <!-- Catherok -->
+		<npc id="21035" x="13116" y="109920" z="-12082" heading="30298" respawnTime="35sec" /> <!-- Catherok -->
+		<npc id="21035" x="13362" y="110882" z="-12082" heading="0" respawnTime="35sec" /> <!-- Catherok -->
+		<npc id="21035" x="15018" y="118589" z="-12085" heading="0" respawnTime="35sec" /> <!-- Catherok -->
+		<npc id="21035" x="21454" y="116639" z="-12082" heading="0" respawnTime="35sec" /> <!-- Catherok -->
+		<npc id="21035" x="22889" y="116717" z="-12133" heading="0" respawnTime="35sec" /> <!-- Catherok -->
+		<npc id="21035" x="23475" y="120529" z="-12130" heading="0" respawnTime="35sec" /> <!-- Catherok -->
+		<npc id="21035" x="24079" y="120529" z="-12130" heading="0" respawnTime="35sec" /> <!-- Catherok -->
+		<npc id="21036" x="14457" y="107699" z="-12085" heading="0" respawnTime="35sec" /> <!-- Shindebarn -->
+		<npc id="21036" x="21362" y="109206" z="-12082" heading="48033" respawnTime="35sec" /> <!-- Shindebarn -->
+		<npc id="21036" x="21411" y="108183" z="-12121" heading="0" respawnTime="35sec" /> <!-- Shindebarn -->
+		<npc id="21036" x="23907" y="107879" z="-12129" heading="0" respawnTime="35sec" /> <!-- Shindebarn -->
+		<npc id="21036" x="24062" y="110433" z="-12130" heading="0" respawnTime="35sec" /> <!-- Shindebarn -->
+		<npc id="21038" x="21551" y="114183" z="-9043" heading="48171" respawnTime="38sec" /> <!-- Liangma -->
+		<npc id="21038" x="21567" y="112610" z="-9044" heading="49521" respawnTime="38sec" /> <!-- Liangma -->
+		<npc id="21038" x="21588" y="114845" z="-9043" heading="16657" respawnTime="38sec" /> <!-- Liangma -->
+		<npc id="27104" x="23031" y="118953" z="-3704" heading="8192" respawnTime="180sec" /> <!-- Shadow Turen -->
+		<npc id="27139" x="9209" y="127105" z="-3640" heading="0" respawnTime="180sec" /> <!-- Secret Keeper Tree -->
+		<npc id="29009" x="17579" y="112644" z="-6592" heading="0" respawnTime="10800sec" /> <!-- Dicor -->
+		<npc id="29009" x="17579" y="112644" z="-6592" heading="0" respawnTime="10800sec" /> <!-- Dicor -->
+		<npc id="29009" x="17579" y="112644" z="-6592" heading="0" respawnTime="10800sec" /> <!-- Dicor -->
+		<npc id="29009" x="17579" y="112644" z="-6592" heading="0" respawnTime="10800sec" /> <!-- Dicor -->
+		<npc id="29009" x="17579" y="112644" z="-6592" heading="0" respawnTime="10800sec" /> <!-- Dicor -->
+		<npc id="29009" x="17579" y="112644" z="-6592" heading="0" respawnTime="10800sec" /> <!-- Dicor -->
+		<npc id="29009" x="17822" y="112576" z="-6576" heading="0" respawnTime="10800sec" /> <!-- Dicor -->
+		<npc id="29009" x="17432" y="112679" z="-6576" heading="0" respawnTime="10800sec" /> <!-- Dicor -->
+		<npc id="29009" x="17558" y="112298" z="-6576" heading="0" respawnTime="10800sec" /> <!-- Dicor -->
+		<npc id="29009" x="17558" y="112298" z="-6576" heading="0" respawnTime="10800sec" /> <!-- Dicor -->
+		<npc id="29009" x="17558" y="112298" z="-6576" heading="0" respawnTime="10800sec" /> <!-- Dicor -->
+		<npc id="29010" x="17581" y="112948" z="-6592" heading="0" respawnTime="10800sec" /> <!-- Validus -->
+		<npc id="29010" x="17581" y="112948" z="-6592" heading="0" respawnTime="10800sec" /> <!-- Validus -->
+		<npc id="29010" x="17581" y="112948" z="-6592" heading="0" respawnTime="10800sec" /> <!-- Validus -->
+		<npc id="29011" x="16598" y="112883" z="-6580" heading="31074" respawnTime="10800sec" /> <!-- Susceptor -->
+		<npc id="29011" x="17148" y="112911" z="-6580" heading="38585" respawnTime="10800sec" /> <!-- Susceptor -->
+		<npc id="29011" x="17396" y="112971" z="-6580" heading="5105" respawnTime="10800sec" /> <!-- Susceptor -->
+		<npc id="29011" x="17502" y="112768" z="-6580" heading="2402" respawnTime="10800sec" /> <!-- Susceptor -->
+		<npc id="29011" x="17765" y="112901" z="-6580" heading="28258" respawnTime="10800sec" /> <!-- Susceptor -->
+		<npc id="29011" x="17938" y="113076" z="-6580" heading="2173" respawnTime="10800sec" /> <!-- Susceptor -->
+		<npc id="29011" x="18047" y="112844" z="-6580" heading="11434" respawnTime="10800sec" /> <!-- Susceptor -->
+		<npc id="29011" x="18265" y="112945" z="-6580" heading="7190" respawnTime="10800sec" /> <!-- Susceptor -->
+		<npc id="29011" x="18322" y="112799" z="-6580" heading="44702" respawnTime="10800sec" /> <!-- Susceptor -->
+		<npc id="29011" x="18644" y="112923" z="-6580" heading="1210" respawnTime="10800sec" /> <!-- Susceptor -->
+		<npc id="29011" x="18928" y="113431" z="-6580" heading="11033" respawnTime="10800sec" /> <!-- Susceptor -->
+		<npc id="29012" x="16567" y="113363" z="-6580" heading="23545" respawnTime="10800sec" /> <!-- Perum -->
+		<npc id="29012" x="16914" y="113013" z="-6580" heading="3435" respawnTime="10800sec" /> <!-- Perum -->
+		<npc id="29012" x="18086" y="112977" z="-6580" heading="36221" respawnTime="10800sec" /> <!-- Perum -->
+		<npc id="29012" x="18263" y="112789" z="-6580" heading="65137" respawnTime="10800sec" /> <!-- Perum -->
+		<npc id="29012" x="18789" y="113082" z="-6580" heading="309" respawnTime="10800sec" /> <!-- Perum -->
+		<npc id="29013" x="18324" y="113037" z="-6580" heading="33345" respawnTime="10800sec" /> <!-- Premo -->
+		<npc id="29013" x="18649" y="113055" z="-6580" heading="14832" respawnTime="10800sec" /> <!-- Premo -->
+		<npc id="30621" x="10580" y="118027" z="-3672" heading="59000" respawnTime="60sec" /> <!-- Nikola -->
+		<npc id="30622" x="15443" y="119719" z="-12086" heading="32325" respawnTime="60sec" /> <!-- Box Of Titan -->
+		<npc id="30637" x="23066" y="118944" z="-3705" heading="8192" respawnTime="60sec" /> <!-- Belthus -->
+		<npc id="30673" x="16460" y="113488" z="-3575" heading="0" respawnTime="60sec" /> <!-- Lorain -->
+		<npc id="31843" x="17719" y="115430" z="-6582" heading="0" respawnTime="180sec" /> <!-- Teleport Cube -->
 	</spawn>
 </list>

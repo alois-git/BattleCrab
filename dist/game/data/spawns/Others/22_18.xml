@@ -1,9 +1,22 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <list xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../../xsd/spawns.xsd">
+	<spawn name="oren01_qm2120_21">
+		<territories>
+			<territory name="oren01_qm2120_21" minZ="-3692" maxZ="-3492">
+				<node x="69732" y="13420" />
+				<node x="69580" y="10224" />
+				<node x="70808" y="10964" />
+				<node x="70736" y="13716" />
+			</territory>
+		</territories>
+		<npc id="27096" count="2" respawnTime="180sec" /> <!-- Singing Flower Nightmare -->
+	</spawn>
 	<spawn name="22_18">
-		<group>
-			<npc id="31605" x="85686" y="16395" z="-2808" heading="38000" respawnTime="60sec" /> <!-- Kinsley -->
-			<npc id="31585" x="85650" y="16380" z="-2288" heading="38795" respawnTime="60sec" /> <!-- Sparky the Cat -->
-		</group>
+		<npc id="27096" x="69580" y="10394" z="-3692" heading="0" respawnTime="180sec" /> <!-- Singing Flower Nightmare -->
+		<npc id="30738" x="69836" y="18108" z="-3664" heading="0" respawnTime="60sec" /> <!-- Matild -->
+		<npc id="30757" x="95348" y="22298" z="-2882" heading="0" respawnTime="60sec" /> <!-- Statue Of Offering -->
+		<npc id="30759" x="95359" y="22208" z="-2879" heading="4096" respawnTime="60sec" /> <!-- Kalis -->
+		<npc id="30934" x="85881" y="14126" z="-5257" heading="46752" respawnTime="60sec" /> <!-- Marsha -->
+		<npc id="30935" x="82234" y="22257" z="-5257" heading="54112" respawnTime="60sec" /> <!-- Trumpin -->
 	</spawn>
 </list>

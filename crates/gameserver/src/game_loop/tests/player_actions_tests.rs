@@ -234,9 +234,9 @@ fn the_real_action_data_binds_the_emote_and_gait_rows() {
     assert_eq!(hello.handler, "SocialAction");
     assert_eq!(hello.option, SOCIAL_HELLO, "/socialhello");
 
-    // All 20 emote rows are present, and every option is one the handler has an
-    // arm for — the three couple socials included, which are matched and
-    // deliberately dropped rather than left to the unknown-option warn.
+    // All 14 CT_0 emote rows are present (`RequestActionUse` cases 12, 13, 14,
+    // 24, 25, 26, 29, 30, 31, 33, 34, 35, 62, 66 → socials 2..=15; CT_0 has no
+    // couple socials), and every option is one the handler has an arm for.
     let socials: Vec<i32> = data
         .action_ids()
         .iter()
@@ -244,7 +244,7 @@ fn the_real_action_data_binds_the_emote_and_gait_rows() {
         .filter(|r| r.handler == "SocialAction")
         .map(|r| r.option)
         .collect();
-    assert_eq!(socials.len(), 20, "the dist's emote rows");
+    assert_eq!(socials.len(), 14, "the dist's emote rows");
     assert!(
         socials.iter().all(|o| matches!(o, 2..=18 | 28 | 29 | 30)),
         "an option outside the handler's arms would warn instead of playing: {socials:?}"

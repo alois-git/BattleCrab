@@ -1,5 +1,7 @@
-//! Port of `data/xml/DoorData` — parses `data/DoorData.xml` (1180 doors on
-//! this dist). Java flattens every child element's attributes into one
+//! Port of `data/xml/DoorData` — parses `data/DoorData.xml` (547 doors on
+//! CT_0 Interlude's dist; CT_0's `DoorData.setMapped` renames the XML
+//! attributes to the historic `StatSet` keys with the same defaults read
+//! here). Java flattens every child element's attributes into one
 //! `StatSet` (`parseDoor`), so `openMethod`/`closeTime` living on
 //! `<openStatus>`, `height` on `<location>`, `targetable` on `<status>` all
 //! land in the same bag; this parser does the same.
@@ -23,7 +25,7 @@ pub const DOOR_FILE: &str = "data/DoorData.xml";
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
 pub enum DoorOpenMethod {
     /// No `openMethod` attribute — the door only moves when a script/system
-    /// calls open/close (most of the 1180).
+    /// calls open/close (333 of CT_0's 547).
     #[default]
     None,
     ByClick,
@@ -212,23 +214,23 @@ mod tests {
     #[test]
     fn loads_real_dist_file() {
         let data = DoorData::load_from(crate::data::DIST_GAME);
-        assert_eq!(data.doors.len(), 1180);
+        // CT_0 DoorData.xml: 547 `<door>` elements, all with 4 nodes.
+        assert_eq!(data.doors.len(), 547);
 
-        // First door in the file: Embryo fort raid door 12220001.
-        let d = data.get(12220001).expect("door 12220001");
-        assert_eq!(d.node_z, 4624);
-        assert_eq!(d.node_x, [-245777, -245473, -245472, -245776]);
-        assert_eq!((d.x, d.y), (-245489, 148819));
-        assert_eq!(d.z, 4624, "z clamped to min(4640, nodeZ 4624)");
-        assert_eq!(d.hp_max, 3258432);
-        assert_eq!(d.p_def, 100000);
-        assert_eq!(d.m_def, 5000);
-        assert!(!d.targetable);
+        // First door in the file: the Gludin clan-hall door 17220001.
+        let d = data.get(17220001).expect("door 17220001");
+        assert_eq!(d.node_z, -3192);
+        assert_eq!(d.node_x, [-84494, -84494, -84497, -84496]);
+        assert_eq!(d.node_y, [155208, 155246, 155246, 155208]);
+        assert_eq!((d.x, d.y), (-84495, 155208));
+        assert_eq!(d.z, -3192, "z clamped to min(-3150, nodeZ -3192)");
+        assert_eq!(d.hp_max, 126600);
+        assert_eq!(d.p_def, 644);
+        assert_eq!(d.m_def, 518);
         assert!(!d.show_hp);
         assert!(!d.open_by_default);
-        assert_eq!(d.open_method, DoorOpenMethod::None);
-        assert_eq!(d.height, 150, "default height");
-        assert_eq!(d.z_max(), 4624 + 150);
+        assert_eq!(d.height, 450);
+        assert_eq!(d.z_max(), -3192 + 450);
 
         // A BY_TIME cycler (Valos dungeon).
         let t = data
@@ -246,9 +248,10 @@ mod tests {
         // Method histogram matches the raw attribute counts.
         let by = |m: DoorOpenMethod| data.doors.iter().filter(|d| d.open_method == m).count();
         assert_eq!(by(DoorOpenMethod::ByClick), 160);
-        assert_eq!(by(DoorOpenMethod::ByItem), 13);
-        assert_eq!(by(DoorOpenMethod::BySkill), 34);
-        assert_eq!(by(DoorOpenMethod::ByTime), 111);
-        assert_eq!(data.doors.iter().filter(|d| d.open_by_default).count(), 96);
+        assert_eq!(by(DoorOpenMethod::ByItem), 2);
+        assert_eq!(by(DoorOpenMethod::BySkill), 23);
+        assert_eq!(by(DoorOpenMethod::ByTime), 29);
+        // `default="open"` on 26 doors; an absent `default` is "close".
+        assert_eq!(data.doors.iter().filter(|d| d.open_by_default).count(), 26);
     }
 }

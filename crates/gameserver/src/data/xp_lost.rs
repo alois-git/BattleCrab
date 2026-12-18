@@ -1,11 +1,12 @@
-//! Port of `data/xml/PlayerXpPercentLostData` — per-level XP percentage lost
-//! on death, from `data/stats/chars/playerXpPercentLost.xml`.
+//! Port of CT_0's `data/xml/ExperienceLossData` (Classic's
+//! `PlayerXpPercentLostData`) — per-level XP percentage lost on death, from
+//! `data/stats/players/experienceLoss.xml` (`<experience level= val=>`).
 
 use crate::data::xml;
 use quick_xml::events::Event;
 use tracing::info;
 
-pub const XP_LOST_FILE: &str = "data/stats/chars/playerXpPercentLost.xml";
+pub const XP_LOST_FILE: &str = "data/stats/players/experienceLoss.xml";
 
 /// Java default when a level is missing from the table.
 const DEFAULT_XP_PERCENT_LOST: f64 = 1.0;
@@ -26,7 +27,7 @@ impl PlayerXpPercentLostData {
         if let Ok(content) = std::fs::read_to_string(format!("{file_path}{XP_LOST_FILE}")) {
             for event in xml::events(&content) {
                 match event {
-                    Event::Empty(e) | Event::Start(e) if e.name().as_ref() == "xpLost" => {
+                    Event::Empty(e) | Event::Start(e) if e.name().as_ref() == "experience" => {
                         let mut level = 0usize;
                         let mut val = DEFAULT_XP_PERCENT_LOST;
                         for a in e.attributes().flatten() {

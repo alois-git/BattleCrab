@@ -1,5 +1,5 @@
 //! Port of `data/xml/InitialShortcutData` — the shortcut panel a freshly
-//! created character starts with (`data/stats/initialShortcuts.xml`): global
+//! created character starts with (`data/stats/players/initialShortcuts.xml`): global
 //! pages, per-classId pages, and the macro presets MACRO slots reference.
 //! Applied at character creation (`game_loop/client/lobby.rs`); persistence only —
 //! there's no in-world session to echo packets to at that point.
@@ -13,7 +13,7 @@ use tracing::info;
 use crate::data::xml::{attr_i32, attr_str};
 use crate::model::shortcut::{Macro, MacroCmd, MacroType, ShortcutType};
 
-pub const INITIAL_SHORTCUTS_FILE: &str = "data/stats/initialShortcuts.xml";
+pub const INITIAL_SHORTCUTS_FILE: &str = "data/stats/players/initialShortcuts.xml";
 
 /// One `<slot>` line — like Java's reuse of the `Shortcut` DTO but keeping
 /// the item *id* semantics explicit (ITEM entries hold an item id until
@@ -265,13 +265,14 @@ mod tests {
     #[test]
     fn loads_class_skill_pages() {
         let data = real();
-        // Human Mystic (10): Wind Strike (1177) slot 1, Self Heal (1216) slot 10.
+        // Human Mystic (10): Wind Strike (1177) slot 1, Self Heal (1216) slot 9
+        // (CT_0 stats/players/initialShortcuts.xml).
         let mystic = data.for_class(10);
         let ws = mystic.iter().find(|s| s.slot == 1).expect("wind strike");
         assert_eq!(ws.kind, ShortcutType::Skill);
         assert_eq!(ws.id, 1177);
         assert_eq!(ws.level, 1);
-        assert!(mystic.iter().any(|s| s.slot == 10 && s.id == 1216));
+        assert!(mystic.iter().any(|s| s.slot == 9 && s.id == 1216));
     }
 
     #[test]

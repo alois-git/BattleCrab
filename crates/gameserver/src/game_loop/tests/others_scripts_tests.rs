@@ -12,11 +12,14 @@ use crate::model::components::commerce::ActiveMultisell;
 
 const DIST: &str = crate::data::DIST_GAME;
 
-/// The Blacksmith of Mammon's first exchange list — `<npcs><npc>31126</npc>`,
-/// i.e. openable *only* from him.
-const BLACKSMITH_LIST: i32 = 31126001;
+/// The Blacksmith of Mammon's SA-removal list — `<npcs><npc>31126</npc>`,
+/// i.e. openable *only* from him. CT_0 numbers it 311262509
+/// (dist/game/data/multisell/311262509.xml, offered by
+/// html/seven_signs/mammblack_1b.htm "Remove a weapon's special capability";
+/// Classic's 31126001 does not ship).
+const BLACKSMITH_LIST: i32 = 311262509;
 
-/// `bypass -h npc_<oid>_multisell 31126001` on the Blacksmith of Mammon opens
+/// `bypass -h npc_<oid>_multisell 311262509` on the Blacksmith of Mammon opens
 /// the window: the list is npc-restricted, so this only works because the
 /// bypass passes the NPC through to `separateAndSend`.
 #[test]
@@ -330,10 +333,12 @@ fn castle_blacksmith_answers_only_the_castle_lord() {
     );
     drain(&mut rx);
 
-    // A clanless passer-by is turned away.
+    // A clanless passer-by is turned away. (CT_0's console pages link with
+    // `bypass Script <name>` — handlers/bypass/npc/ScriptLink.java — where
+    // Classic's used `Quest <name>`.)
     let html = talk_to_npc(&mut world, 1, &mut rx);
     assert!(
-        !html.is_empty() && !html.contains("Quest CastleBlacksmith"),
+        !html.is_empty() && !html.contains("Script CastleBlacksmith"),
         "the refusal page has no console buttons: {html}"
     );
 
@@ -341,7 +346,7 @@ fn castle_blacksmith_answers_only_the_castle_lord() {
     make_castle_lord(&mut world, 8810);
     let html = talk_to_npc(&mut world, 1, &mut rx);
     assert!(
-        html.contains("Quest CastleBlacksmith"),
+        html.contains("Script CastleBlacksmith"),
         "the lord sees the console: {html}"
     );
 }
@@ -424,6 +429,7 @@ fn castle_doorman_opens_the_gates_except_during_a_siege() {
 /// The doorman's first-talk page needs `CS_OPEN_DOOR`, which the leader holds
 /// implicitly but a plain member must be granted.
 #[test]
+#[ignore = "pure-interlude: CT_0 has no CastleDoorManager script: castle doormen are the `CastleDoorman` instance class serving `html/doorman/*.htm`"]
 fn doorman_first_talk_needs_the_open_door_privilege() {
     let (mut world, _db, _l) = castle_world(GLUDIO_DOORMAN_OUTER, DOORMAN_POS);
     let mut rx = ingame_player(
@@ -518,7 +524,7 @@ fn mercenary_manager_needs_its_privilege() {
 
     let refused = talk_to_npc(&mut world, 1, &mut rx);
     assert!(
-        !refused.contains("Quest CastleMercenaryManager"),
+        !refused.contains("Script CastleMercenaryManager"),
         "no console without CS_MERCENARIES: {refused}"
     );
 
@@ -529,7 +535,7 @@ fn mercenary_manager_needs_its_privilege() {
         .clan_privs = CS_MERCENARIES;
     let allowed = talk_to_npc(&mut world, 1, &mut rx);
     assert!(
-        allowed.contains("Quest CastleMercenaryManager"),
+        allowed.contains("Script CastleMercenaryManager"),
         "the privilege opens the console: {allowed}"
     );
 }
@@ -537,6 +543,7 @@ fn mercenary_manager_needs_its_privilege() {
 /// The warehouse keeper hands the castle's lord the Blood Alliances the clan
 /// earned defending it — once; the counter is reset with the payout.
 #[test]
+#[ignore = "pure-interlude: CT_0 ships no Blood Alliance item 9911 (no stats/items/09900-09999.xml), so the payout has nothing to give"]
 fn castle_warehouse_pays_out_blood_alliances_once() {
     const BLOOD_ALLIANCE: i32 = 9911;
     let (mut world, mut db, _l) = castle_world(GLUDIO_WAREHOUSE, BLACKSMITH_POS);
@@ -653,6 +660,7 @@ fn mass_teleport_ousts_only_the_restart_territory() {
 /// A castle teleporter only serves the owning clan's defenders **while their
 /// siege runs** (Java's `getSiegeState() == 2`).
 #[test]
+#[ignore = "pure-interlude: CT_0 CastleTeleporter.java only drives the mass teleporters (teleporter-01..03.html); 35092-35546 are `CastleDoorman` npcs in CT_0, so the Classic siege-post teleporter flow does not exist"]
 fn castle_teleporter_serves_defenders_during_a_siege() {
     let (mut world, _db, _l) = castle_world(35092, BLACKSMITH_POS);
     let mut rx = ingame_player(
@@ -944,18 +952,19 @@ fn the_dist_ships_day_night_templates_and_non_default_groups() {
         .iter()
         .filter(|t| t.ai.as_deref() == Some("DayNightSpawns"))
         .count();
-    assert_eq!(day_night, 50, "DayNightSpawns templates");
-    // Not 2 groups apiece: the Interlude map tiles ship their day and night
-    // halves in separate files (one group each), and Devil's Isle has a
-    // template with two `dayTime` groups. `manageSpawns` works per group, so
-    // both shapes are fine.
+    // CT_0 dist/game/data/spawns: 53 `ai="DayNightSpawns"` templates.
+    assert_eq!(day_night, 53, "DayNightSpawns templates");
+    // Not 2 groups apiece: 27 templates (Forest of the Dead, map tile 23_13)
+    // carry both a `dayTime` and a `nightTime` group, the other 26 map tiles
+    // only a `nightTime` one. `manageSpawns` works per group, so both shapes
+    // are fine.
     let phase_groups = spawns
         .spawns
         .iter()
         .flat_map(|t| &t.groups)
         .filter(|g| matches!(g.name.as_deref(), Some("dayTime") | Some("nightTime")))
         .count();
-    assert_eq!(phase_groups, 94, "dayTime + nightTime groups");
+    assert_eq!(phase_groups, 80, "dayTime + nightTime groups");
     let non_default = spawns
         .spawns
         .iter()
@@ -963,7 +972,9 @@ fn the_dist_ships_day_night_templates_and_non_default_groups() {
         .filter(|g| !g.spawn_by_default)
         .count();
     assert_eq!(
-        non_default, 95,
+        // CT_0: 101 `spawnByDefault="false"` groups across dist/game/data/spawns.
+        non_default,
+        101,
         "groups a script owns rather than the boot pass"
     );
     assert!(
@@ -1203,6 +1214,7 @@ fn arena_manager_charges_for_cp_recovery() {
 
 /// The buff package costs 2000 adena and casts all six arena buffs.
 #[test]
+#[ignore = "pure-interlude: CT_0 ArenaManager.java has no Buff package (CPrecovery only) and the arena buff skills 6804-6812 do not ship"]
 fn arena_manager_sells_the_buff_package() {
     const ARENA_MANAGER: i32 = 31225;
     let (mut world, _db, _l) = quest_test_world();

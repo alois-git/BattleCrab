@@ -358,30 +358,23 @@ fn the_enchant_blacklist_vetoes_an_otherwise_enchantable_item() {
     assert!(c.enchant_black_list.binary_search(&57).is_err(), "adena");
 }
 
-/// **The deviation.** Java infers the three ceilings from enchant-group names;
-/// this dist names no accessory group, so retail leaves the accessory ceiling
-/// at 0 and destroys every enchanted ring/earring/necklace on login. The port
-/// reads a derived 0 as "no group data" instead. See
-/// `docs/CUSTOM_DIST_DEVIATIONS.md`.
+/// The over-enchant ceilings, as CT_0 `EnchantItemGroupsData` derives them
+/// from `EnchantItemGroups.xml`: the highest range with a non-zero chance is
+/// `3-15` in every group (15); no group name matches an accessory pattern, so
+/// the accessory ceiling falls back to the armour one; then all three get +1
+/// (`EnchantItemGroupsData.java` "max enchant + 1"). Classic Java ran the same
+/// two steps — the earlier "absent accessory ceiling" deviation misread it.
 #[test]
-fn the_accessory_ceiling_is_absent_on_this_dist_and_is_not_read_as_zero() {
+fn the_over_enchant_ceilings_follow_java() {
     use crate::data::item_data::{TYPE2_ACCESSORY, TYPE2_SHIELD_ARMOR, TYPE2_WEAPON};
     let e = &dist::game_data().enchant;
-    assert_eq!(e.max_weapon_enchant, 29, "derived from the WEAPON groups");
-    assert_eq!(e.max_armor_enchant, 29, "derived from the ARMOR groups");
-    assert_eq!(
-        e.max_accessory_enchant, 0,
-        "no group name matches ACCESSORIES/RING/EARRING/NECK on this dist"
-    );
+    assert_eq!(e.max_weapon_enchant, 16, "WEAPON groups, + 1");
+    assert_eq!(e.max_armor_enchant, 16, "ARMOR groups, + 1");
+    assert_eq!(e.max_accessory_enchant, 16, "falls back to armour, + 1");
 
-    assert_eq!(e.max_enchant_for_type2(TYPE2_WEAPON), Some(29));
-    assert_eq!(e.max_enchant_for_type2(TYPE2_SHIELD_ARMOR), Some(29));
-    assert_eq!(
-        e.max_enchant_for_type2(TYPE2_ACCESSORY),
-        None,
-        "a derived 0 is absent data, not a ceiling of zero — reading it as \
-         zero would destroy every enchanted accessory on the server"
-    );
+    assert_eq!(e.max_enchant_for_type2(TYPE2_WEAPON), Some(16));
+    assert_eq!(e.max_enchant_for_type2(TYPE2_SHIELD_ARMOR), Some(16));
+    assert_eq!(e.max_enchant_for_type2(TYPE2_ACCESSORY), Some(16));
 }
 
 // ---------------------------------------------------------------------------
@@ -527,7 +520,7 @@ fn the_over_enchant_sweep_destroys_only_the_offending_instance() {
     // A real equipable weapon (type2 = WEAPON). `combat_test_world` carries no
     // enchant groups, so set the ceiling directly — the *derivation* from
     // `EnchantItemGroups.xml` is pinned by
-    // `the_accessory_ceiling_is_absent_on_this_dist_and_is_not_read_as_zero`.
+    // `the_over_enchant_ceilings_follow_java`.
     const SWORD: i32 = 2; // Long Sword
     let ceiling = 29;
     world.data.enchant.max_weapon_enchant = ceiling;

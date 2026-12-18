@@ -72,7 +72,7 @@ impl QuestScript for FirstClassTransferTalk {
         "FirstClassTransferTalk"
     }
     fn html_dir(&self) -> &'static str {
-        "village_master/FirstClassTransferTalk"
+        "ai/others/VillageMaster/FirstClassTransferTalk"
     }
     fn start_npcs(&self) -> &[i32] {
         &NPC_IDS

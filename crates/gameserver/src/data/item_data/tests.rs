@@ -52,8 +52,9 @@ fn loads_short_sword_and_adena() {
     let potion = data.get(1060).expect("Healing Potion 1060");
     assert!(potion.immediate_effect, "potions stay instant");
     assert_eq!(potion.default_action, ActionType::SkillReduce);
-    // Packs are CAPSULE + immediate.
-    let pack = data.get(22599).expect("spiritshot pack 22599");
+    // Packs are CAPSULE + immediate (CT_0: Compressed Package of Soulshots:
+    // No Grade, 05100-05199.xml).
+    let pack = data.get(5134).expect("soulshot package 5134");
     assert!(pack.immediate_effect);
     assert_eq!(pack.default_action, ActionType::Capsule);
 
@@ -88,6 +89,7 @@ fn loads_short_sword_and_adena() {
 }
 
 #[test]
+#[ignore = "pure-interlude: CT_0 ships no ExtractableItems item (no <capsuledItems> anywhere in stats/items)"]
 fn parses_extractable_pack_handler_and_capsules() {
     let data = dist::items();
     let pack = data
@@ -113,22 +115,26 @@ fn parses_extractable_pack_handler_and_capsules() {
     assert_eq!(box_item.extractable_count_max, 1);
 }
 
-/// The datapack's transfer restrictions: *Mage Class Equipment Set
-/// (10-day)* (15195) is bound — untradable, undroppable, unsellable and
-/// time-limited — while an ordinary item declares none of the tags and so
-/// inherits Java's permissive defaults.
+/// The datapack's transfer restrictions: *Shadow Item: Two Handed Sword*
+/// (8821, CT_0 08800-08899.xml) is bound — untradable, undroppable,
+/// unsellable and mana-limited (`duration` 90) — while an ordinary item
+/// declares none of the tags and so inherits Java's permissive defaults.
 #[test]
 fn parses_bound_item_trade_flags() {
     let data = dist::items();
     let bound = data
-        .get(15195)
-        .expect("item 15195 (Mage Class Equipment Set, 10-day)");
+        .get(8821)
+        .expect("item 8821 (Shadow Item: Two Handed Sword)");
     assert!(!bound.is_dropable(), "is_dropable=false in the XML");
     assert!(!bound.is_tradable(), "is_tradable=false in the XML");
     assert!(!bound.is_sellable, "is_sellable=false in the XML");
-    assert!(bound.is_time_limited(), "time=14400 makes it expire");
+    assert_eq!(bound.duration, 90, "duration=90 (minutes of mana)");
+    assert!(
+        !bound.is_time_limited(),
+        "CT_0 shadow items carry no `time`"
+    );
     // Storing and destroying stay available: a private warehouse takes
-    // untradable items, and nothing marks the box undestroyable.
+    // untradable items, and nothing marks the item undestroyable.
     assert!(bound.is_depositable(true), "a private warehouse takes it");
     assert!(!bound.is_depositable(false), "the clan warehouse does not");
     assert!(bound.is_destroyable(), "it can still be deleted");

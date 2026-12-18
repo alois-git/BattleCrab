@@ -485,11 +485,13 @@ fn a_gm_granted_cursed_weapon_arms_its_expiry() {
 
 const DIST: &str = crate::data::DIST_GAME;
 const AKAMANAH: i32 = 8689; // Blood Sword Akamanah
-/// Squire's Sword — an ordinary one-hand weapon to try swapping to.
-const SQUIRES_SWORD: i32 = 7816;
+/// Squire's Sword — an ordinary one-hand weapon to try swapping to. CT_0
+/// numbers it 2369 (`stats/items/02300-02399.xml`, `rhand`); its 7816 is a
+/// two-handed staff.
+const SQUIRES_SWORD: i32 = 2369;
 
 /// Load the data the login restore actually reads: skills (the cursed skill and
-/// its max level), transforms (301/302) and items (body parts for the equip
+/// its max level), transforms (none on CT_0) and items (body parts for the equip
 /// gates).
 fn load_curse_data(world: &mut World) {
     world.data.skill_data = dist::skills_owned();
@@ -522,11 +524,15 @@ fn restore_activated_on(world: &mut World, item_id: i32, owner: i32) -> usize {
 
 /// The bug this slice fixes: a character who logs back in wielding a cursed
 /// weapon must come back **cursed** — Java's `CursedWeaponsManager.checkPlayer`
-/// (the flag + skill) plus `CursedWeapon.cursedOnLogin` (the transform + the
+/// (the flag + skill) plus `CursedWeapon.cursedOnLogin` (`giveSkill` + the
 /// announce). Before the fix the relog silently lifted the curse: the sword
-/// stayed in hand as an ordinary weapon and the character was not transformed.
+/// stayed in hand as an ordinary weapon.
+///
+/// CT_0 Interlude has no cursed transform: its `CursedWeapon.giveSkill` grants
+/// the weapon's skill plus Void Burst 3630 / Void Flow 3631 directly
+/// (`CommonSkill.VOID_BURST`/`VOID_FLOW`, `addSkill(…, false)`).
 #[test]
-fn relog_restores_transform_and_curse() {
+fn relog_restores_the_curse() {
     let (mut world, _db, _db_rx, _l) = test_world();
     load_curse_data(&mut world);
     let mut rx = ingame_player_access(&mut world, 1, PICKER_OID, 0);
@@ -541,19 +547,19 @@ fn relog_restores_transform_and_curse() {
         p.cursed_weapon_equipped_id, ZARICHE,
         "the curse flag every gate reads is back"
     );
-    assert_eq!(p.transform_id, 301, "Zariche transforms into 301");
-    assert_eq!(
-        p.transform_display_id, 301,
-        "and the client is told which model to draw"
+    assert_eq!(p.transform_id, 0, "CT_0 cursed weapons do not transform");
+    let book = &world
+        .objects
+        .get_component::<SkillBook>(&PICKER_OID)
+        .unwrap()
+        .0;
+    assert!(
+        book.contains_key(&skill_id),
+        "giveSkill re-grants the weapon's skill"
     );
     assert!(
-        world
-            .objects
-            .get_component::<SkillBook>(&PICKER_OID)
-            .unwrap()
-            .0
-            .contains_key(&skill_id),
-        "giveSkill re-grants the weapon's skill"
+        book.contains_key(&3630) && book.contains_key(&3631),
+        "and Void Burst / Void Flow alongside it"
     );
 
     let pkts = drain(&mut rx);
@@ -568,9 +574,10 @@ fn relog_restores_transform_and_curse() {
     );
 }
 
-/// Akamanah takes the other transform — the two ids are easy to swap.
+/// Akamanah takes its own skill, 3629, not Zariche's 3603 — the two ids are
+/// easy to swap (`CursedWeapons.xml` `skillId`).
 #[test]
-fn relog_restores_akamanah_transform() {
+fn relog_restores_akamanahs_own_skill() {
     let (mut world, _db, _db_rx, _l) = test_world();
     load_curse_data(&mut world);
     let _rx = ingame_player_access(&mut world, 1, PICKER_OID, 0);
@@ -578,15 +585,13 @@ fn relog_restores_akamanah_transform() {
 
     cursed_weapon::on_enter_world(&mut world, 1, PICKER_OID);
 
-    assert_eq!(
-        world
-            .objects
-            .get_component::<Player>(&PICKER_OID)
-            .unwrap()
-            .transform_id,
-        302,
-        "Akamanah transforms into 302"
-    );
+    let book = &world
+        .objects
+        .get_component::<SkillBook>(&PICKER_OID)
+        .unwrap()
+        .0;
+    assert!(book.contains_key(&3629), "Akamanah's Blood Sword skill");
+    assert!(!book.contains_key(&3603), "not Zariche's");
 }
 
 /// Someone else's cursed weapon must not curse *this* character on login.
@@ -757,8 +762,9 @@ fn offline_expiry_restores_the_owner_in_the_db() {
     );
     assert!(
         skill_ids.contains(&3630) && skill_ids.contains(&3631),
-        "and so are the transform's Void Burst / Void Flow — this port persists \
-         the whole SkillBook, unlike Java's non-storing addSkill"
+        "and so are Void Burst / Void Flow, which CT_0's giveSkill grants with \
+         it — this port persists the whole SkillBook, unlike Java's non-storing \
+         addSkill"
     );
     assert!(
         !world.cursed_weapons[idx].is_activated,
@@ -1181,8 +1187,9 @@ fn give_cp_template(world: &mut World) {
 }
 
 /// The cursed weapon's own skill (Akamanah 3629 / Zariche 3603) is a *passive*
-/// whose effects include two `MaxCp` pumps — `PER 1050` (Java `mergeMul`
-/// `amount/100 + 1` → ×11.5) and `DIFF 1300`. Java applies them in
+/// whose effects include a `MaxCp` pump — on CT_0, `StatModify maxCp PER 1200`
+/// at level 1 (`stats/skills/03600-03699.xml`; `StatModify.java` `mergeMul`
+/// `amount/100 + 1` → ×13), with no flat part. Java applies it in
 /// `giveSkill()`'s `addSkill` and unmerges them in `removeSkill()`
 /// (`EffectList.stopSkillEffects`), so the CP bar swells while cursed and is
 /// exactly back to normal once the weapon is gone.
@@ -1208,11 +1215,11 @@ fn cursed_weapon_moves_max_cp_and_gives_it_back() {
     let idx = cw_idx(&world, AKAMANAH);
     admin::cursed_weapons::activate(&mut world, idx, PICKER_OID);
 
-    let expected = (11.5 * f64::from(base_cp) + 1300.0) as i32;
+    let expected = (13.0 * f64::from(base_cp)) as i32;
     let cursed_cp = pcp(&world, PICKER_OID).max_cp;
     assert_eq!(
         cursed_cp, expected,
-        "Akamanah 3629 L1 pumps MaxCp ×11.5 +1300 the moment it is taken"
+        "Akamanah 3629 L1 pumps MaxCp ×13 the moment it is taken"
     );
     assert_eq!(
         pcp(&world, PICKER_OID).cur_cp as i32,
@@ -1269,7 +1276,7 @@ fn death_drop_takes_the_cursed_cp_back() {
 /// Java can't hit this — `giveSkill` uses `addSkill(…, false)`, so 3629 never
 /// reaches `character_skills`. This port persists the whole `SkillBook`, so a
 /// row that escaped (an older build, or a crash between `//cw_remove` and the
-/// next flush) came back on every login and re-armed the `MaxCp` ×11.5 +1300
+/// next flush) came back on every login and re-armed the `MaxCp` ×13
 /// pump with no weapon anywhere to explain it. `EnterWorld`'s stray-weapon
 /// sweep now scrubs the skills too.
 #[test]
@@ -1296,7 +1303,7 @@ fn enter_world_scrubs_a_cursed_skill_with_no_curse_behind_it() {
     passive_skills::refresh_conditioned_passives(&mut world, PICKER_OID);
     assert_eq!(
         pcp(&world, PICKER_OID).max_cp,
-        (11.5 * f64::from(base_cp) + 1300.0) as i32,
+        (13.0 * f64::from(base_cp)) as i32,
         "the stale row really does re-arm the cursed CP pump"
     );
     assert!(

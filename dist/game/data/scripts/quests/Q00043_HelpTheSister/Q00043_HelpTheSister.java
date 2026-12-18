@@ -1,139 +1,210 @@
 /*
- * This file is part of the L2J Mobius project.
+ * Copyright (c) 2013 L2jMobius
  * 
- * This program is free software: you can redistribute it and/or modify
- * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation, either version 3 of the License, or
- * (at your option) any later version.
+ * Permission is hereby granted, free of charge, to any person obtaining a copy
+ * of this software and associated documentation files (the "Software"), to deal
+ * in the Software without restriction, including without limitation the rights
+ * to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+ * copies of the Software, and to permit persons to whom the Software is
+ * furnished to do so, subject to the following conditions:
  * 
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU
- * General Public License for more details.
+ * The above copyright notice and this permission notice shall be
+ * included in all copies or substantial portions of the Software.
  * 
- * You should have received a copy of the GNU General Public License
- * along with this program. If not, see <http://www.gnu.org/licenses/>.
+ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+ * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+ * FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+ * AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,
+ * WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
+ * IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
  */
 package quests.Q00043_HelpTheSister;
 
-import org.l2jmobius.gameserver.enums.QuestSound;
-import org.l2jmobius.gameserver.model.actor.Npc;
-import org.l2jmobius.gameserver.model.actor.Player;
-import org.l2jmobius.gameserver.model.quest.Quest;
-import org.l2jmobius.gameserver.model.quest.QuestState;
-import org.l2jmobius.gameserver.model.quest.State;
+import org.l2jmobius.gameserver.entity.actor.Npc;
+import org.l2jmobius.gameserver.entity.actor.Player;
+import org.l2jmobius.gameserver.mechanics.script.Quest;
+import org.l2jmobius.gameserver.mechanics.script.QuestSound;
+import org.l2jmobius.gameserver.mechanics.script.QuestState;
+import org.l2jmobius.gameserver.mechanics.script.State;
 
 /**
  * Help The Sister! (43)
- * @author malyelfik
  */
 public class Q00043_HelpTheSister extends Quest
 {
 	// NPCs
 	private static final int COOPER = 30829;
 	private static final int GALLADUCCI = 30097;
+	
 	// Monsters
-	private static final int HOBGOBLIN = 20147;
-	private static final int DION_GRIZZLY = 20203;
-	private static final int DIRE_WOLF = 20205;
-	private static final int OL_MAHUM_RANGER = 20224;
-	private static final int MONSTER_EYE_SEARCHER = 20265;
-	private static final int MONSTER_EYE_GAZER = 20266;
-	private static final int ENKU_ORC_HERO = 20291;
-	private static final int ENKU_ORC_SHAMAN = 20292;
+	private static final int SPECTER = 20171;
+	private static final int SORROW_MAIDEN = 20197;
+	
 	// Items
 	private static final int CRAFTED_DAGGER = 220;
 	private static final int MAP_PIECE = 7550;
 	private static final int MAP = 7551;
 	private static final int PET_TICKET = 7584;
-	// Misc
-	private static final int MIN_LEVEL = 26;
 	
 	public Q00043_HelpTheSister()
 	{
-		super(43);
+		super(43, "Help the Sister!");
+		registerQuestItems(MAP_PIECE, MAP);
 		addStartNpc(COOPER);
 		addTalkId(COOPER, GALLADUCCI);
-		addKillId(DION_GRIZZLY, HOBGOBLIN, DIRE_WOLF, OL_MAHUM_RANGER, MONSTER_EYE_SEARCHER, MONSTER_EYE_GAZER, ENKU_ORC_HERO, ENKU_ORC_SHAMAN);
-		registerQuestItems(MAP, MAP_PIECE);
-		addCondMinLevel(MIN_LEVEL, "30829-00a.html");
+		addKillId(SPECTER, SORROW_MAIDEN);
 	}
 	
 	@Override
 	public String onEvent(String event, Npc npc, Player player)
 	{
-		final QuestState qs = getQuestState(player, false);
-		if (qs == null)
+		String htmltext = event;
+		final QuestState st = getQuestState(player, false);
+		if (st == null)
 		{
-			return getNoQuestMsg(player);
+			return htmltext;
 		}
 		
-		String htmltext = event;
 		switch (event)
 		{
 			case "30829-01.htm":
 			{
-				qs.startQuest();
+				if (!st.isCreated() || (player.getLevel() < 26))
+				{
+					break;
+				}
+				
+				st.startQuest();
 				break;
 			}
-			case "30829-03.html":
+			case "30829-03.htm":
 			{
+				if (!st.isCond(1))
+				{
+					break;
+				}
+				
 				if (hasQuestItems(player, CRAFTED_DAGGER))
 				{
+					st.setCond(2, true);
 					takeItems(player, CRAFTED_DAGGER, 1);
-					qs.setCond(2, true);
-				}
-				else
-				{
-					htmltext = getNoQuestMsg(player);
 				}
 				break;
 			}
-			case "30829-06.html":
+			case "30829-05.htm":
 			{
-				if (getQuestItemsCount(player, MAP_PIECE) == 30)
+				if (!st.isCond(3) || (getQuestItemsCount(player, MAP_PIECE) < 30))
 				{
-					takeItems(player, MAP_PIECE, -1);
-					giveItems(player, MAP, 1);
-					qs.setCond(4, true);
+					break;
 				}
-				else
-				{
-					htmltext = "30829-06a.html";
-				}
+				
+				st.setCond(4, true);
+				takeItems(player, MAP_PIECE, 30);
+				giveItems(player, MAP, 1);
 				break;
 			}
-			case "30097-02.html":
+			case "30097-06.htm":
 			{
-				if (hasQuestItems(player, MAP))
+				if (!st.isCond(4) || !hasQuestItems(player, MAP))
 				{
-					takeItems(player, MAP, -1);
-					qs.setCond(5, true);
+					break;
 				}
-				else
-				{
-					htmltext = "30097-02a.html";
-				}
+				
+				st.setCond(5, true);
+				takeItems(player, MAP, -1);
 				break;
 			}
-			case "30829-09.html":
+			case "30829-07.htm":
 			{
+				if (!st.isCond(5))
+				{
+					break;
+				}
+				
 				giveItems(player, PET_TICKET, 1);
-				qs.exitQuest(false, true);
+				st.exitQuest(false, true);
 				break;
 			}
 		}
+		
 		return htmltext;
 	}
 	
 	@Override
-	public String onKill(Npc npc, Player player, boolean isSummon)
+	public String onTalk(Npc npc, Player player)
+	{
+		String htmltext = getNoQuestMsg(player);
+		final QuestState st = getQuestState(player, true);
+		
+		switch (st.getState())
+		{
+			case State.CREATED:
+			{
+				htmltext = (player.getLevel() < 26) ? "30829-00a.htm" : "30829-00.htm";
+				break;
+			}
+			case State.STARTED:
+			{
+				final int cond = st.getCond();
+				switch (npc.getId())
+				{
+					case COOPER:
+					{
+						if (cond == 1)
+						{
+							htmltext = (!hasQuestItems(player, CRAFTED_DAGGER)) ? "30829-01a.htm" : "30829-02.htm";
+						}
+						else if (cond == 2)
+						{
+							htmltext = "30829-03a.htm";
+						}
+						else if (cond == 3)
+						{
+							htmltext = "30829-04.htm";
+						}
+						else if (cond == 4)
+						{
+							htmltext = "30829-05a.htm";
+						}
+						else if (cond == 5)
+						{
+							htmltext = "30829-06.htm";
+						}
+						break;
+					}
+					case GALLADUCCI:
+					{
+						if (cond == 4)
+						{
+							htmltext = "30097-05.htm";
+						}
+						else if (cond == 5)
+						{
+							htmltext = "30097-06a.htm";
+						}
+						break;
+					}
+				}
+				break;
+			}
+			case State.COMPLETED:
+			{
+				htmltext = getAlreadyCompletedMsg(player);
+				break;
+			}
+		}
+		
+		return htmltext;
+	}
+	
+	@Override
+	public void onKill(Npc npc, Player player, boolean isSummon)
 	{
 		final QuestState qs = getQuestState(player, false);
 		if ((qs != null) && qs.isCond(2))
 		{
 			giveItems(player, MAP_PIECE, 1);
-			if (getQuestItemsCount(player, MAP_PIECE) == 30)
+			if (getQuestItemsCount(player, MAP_PIECE) >= 30)
 			{
 				qs.setCond(3, true);
 			}
@@ -142,82 +213,5 @@ public class Q00043_HelpTheSister extends Quest
 				playSound(player, QuestSound.ITEMSOUND_QUEST_ITEMGET);
 			}
 		}
-		return super.onKill(npc, player, isSummon);
-	}
-	
-	@Override
-	public String onTalk(Npc npc, Player player)
-	{
-		String htmltext = getNoQuestMsg(player);
-		final QuestState qs = getQuestState(player, true);
-		
-		switch (npc.getId())
-		{
-			case COOPER:
-			{
-				switch (qs.getState())
-				{
-					case State.CREATED:
-					{
-						htmltext = "30829-00.htm";
-						break;
-					}
-					case State.STARTED:
-					{
-						switch (qs.getCond())
-						{
-							case 1:
-							{
-								htmltext = (hasQuestItems(player, CRAFTED_DAGGER)) ? "30829-02.html" : "30829-02a.html";
-								break;
-							}
-							case 2:
-							{
-								htmltext = "30829-04.html";
-								break;
-							}
-							case 3:
-							{
-								htmltext = "30829-05.html";
-								break;
-							}
-							case 4:
-							{
-								htmltext = "30829-07.html";
-								break;
-							}
-							case 5:
-							{
-								htmltext = "30829-08.html";
-								break;
-							}
-						}
-						break;
-					}
-					case State.COMPLETED:
-					{
-						htmltext = getAlreadyCompletedMsg(player);
-						break;
-					}
-				}
-				break;
-			}
-			case GALLADUCCI:
-			{
-				if (qs.isStarted())
-				{
-					if (qs.isCond(4))
-					{
-						htmltext = "30097-01.html";
-					}
-					else if (qs.isCond(5))
-					{
-						htmltext = "30097-03.html";
-					}
-				}
-				break;
-			}
-		}
-		return htmltext;
 	}
 }

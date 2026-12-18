@@ -191,8 +191,8 @@ impl QuestScript for Change2 {
     }
     fn html_dir(&self) -> &'static str {
         match self.0 {
-            Branch::Orc => "village_master/OrcChange2",
-            Branch::DarkElf => "village_master/DarkElfChange2",
+            Branch::Orc => "ai/others/VillageMaster/OrcChange2",
+            Branch::DarkElf => "ai/others/VillageMaster/DarkElfChange2",
         }
     }
     fn start_npcs(&self) -> &[i32] {

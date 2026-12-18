@@ -92,6 +92,7 @@ fn quest_q00210_wolf_pet_chain() {
 /// Q00210 refuses a starter below level 15 with `no_level.htm` and does not
 /// start (Java `addCondMinLevel(15, "no_level.htm")`).
 #[test]
+#[ignore = "pure-interlude: Q00210_ObtainAWolfPet is Classic-only; CT_0's wolf-pet quest is Q00419_GetAPet"]
 fn quest_q00210_refused_below_level_15() {
     let (mut world, _db_rx, _link_rx) = quest_test_world();
     let lundy = NPC_OID;

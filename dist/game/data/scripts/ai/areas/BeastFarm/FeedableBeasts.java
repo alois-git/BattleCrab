@@ -1,66 +1,76 @@
 /*
- * This file is part of the L2J Mobius project.
+ * Copyright (c) 2013 L2jMobius
  * 
- * This program is free software: you can redistribute it and/or modify
- * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation, either version 3 of the License, or
- * (at your option) any later version.
+ * Permission is hereby granted, free of charge, to any person obtaining a copy
+ * of this software and associated documentation files (the "Software"), to deal
+ * in the Software without restriction, including without limitation the rights
+ * to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+ * copies of the Software, and to permit persons to whom the Software is
+ * furnished to do so, subject to the following conditions:
  * 
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU
- * General Public License for more details.
+ * The above copyright notice and this permission notice shall be
+ * included in all copies or substantial portions of the Software.
  * 
- * You should have received a copy of the GNU General Public License
- * along with this program. If not, see <http://www.gnu.org/licenses/>.
+ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+ * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+ * FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+ * AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,
+ * WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
+ * IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
  */
 package ai.areas.BeastFarm;
 
+import java.util.Collection;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
-import org.l2jmobius.commons.util.CommonUtil;
-import org.l2jmobius.gameserver.ai.CtrlIntention;
-import org.l2jmobius.gameserver.enums.ChatType;
-import org.l2jmobius.gameserver.model.WorldObject;
-import org.l2jmobius.gameserver.model.actor.Attackable;
-import org.l2jmobius.gameserver.model.actor.Npc;
-import org.l2jmobius.gameserver.model.actor.Player;
-import org.l2jmobius.gameserver.model.actor.instance.TamedBeast;
-import org.l2jmobius.gameserver.model.skill.Skill;
-import org.l2jmobius.gameserver.network.NpcStringId;
+import org.l2jmobius.gameserver.entity.WorldObject;
+import org.l2jmobius.gameserver.entity.actor.Attackable;
+import org.l2jmobius.gameserver.entity.actor.Npc;
+import org.l2jmobius.gameserver.entity.actor.Player;
+import org.l2jmobius.gameserver.entity.actor.instance.TamedBeast;
+import org.l2jmobius.gameserver.entity.spawns.Spawn;
+import org.l2jmobius.gameserver.mechanics.script.QuestState;
+import org.l2jmobius.gameserver.mechanics.script.Script;
+import org.l2jmobius.gameserver.mechanics.skill.Skill;
+import org.l2jmobius.gameserver.network.enums.ChatType;
+import org.l2jmobius.gameserver.util.ArrayUtil;
 
-import ai.AbstractNpcAI;
+import quests.Q00020_BringUpWithLove.Q00020_BringUpWithLove;
+import quests.Q00655_AGrandPlanForTamingWildBeasts.Q00655_AGrandPlanForTamingWildBeasts;
 
 /**
- * Growth-capable mobs: Polymorphing upon successful feeding.
+ * This class handles the logic for growth-capable mobs in the Beast Farm area.<br>
+ * It manages the process of polymorphing these mobs upon a successful feeding action.
  * @author Fulminus, Mobius
  */
-public class FeedableBeasts extends AbstractNpcAI
+public class FeedableBeasts extends Script
 {
 	private static final int GOLDEN_SPICE = 6643;
 	private static final int CRYSTAL_SPICE = 6644;
 	private static final int SKILL_GOLDEN_SPICE = 2188;
 	private static final int SKILL_CRYSTAL_SPICE = 2189;
-	private static final int FOODSKILLDIFF = GOLDEN_SPICE - SKILL_GOLDEN_SPICE;
 	
 	// @formatter:off
 	private static final int[] TAMED_BEASTS =
 	{
-		16013, 16014, 16015, 16016, 16017, 16018
+		16013, 16014, 16015, 16016, 16017, 16018, // Alpen Buffalo, Cougar and Kookaburra
+		16020, 16022, 16024 // Tiny Baby Buffalo, Cougar and Kookaburra
 	};
-	// all mobs that can eat...
+	
 	private static final int[] FEEDABLE_BEASTS =
 	{
 		21451, 21452, 21453, 21454, 21455, 21456, 21457, 21458, 21459, 21460, 21461, 21462, 21463, 21464, 21465, 21466, 21467, 21468, 21469, // Alpen Kookaburra
 		21470, 21471, 21472, 21473, 21474, 21475, 21476, 21477, 21478, 21479, 21480, 21481, 21482, 21483, 21484, 21485, 21486, 21487, 21488, // Alpen Buffalo
 		21489, 21490, 21491, 21492, 21493, 21494, 21495, 21496, 21497, 21498, 21499, 21500, 21501, 21502, 21503, 21504, 21505, 21506, 21507, // Alpen Cougar
-		21824, 21825, 21826, 21827, 21828, 21829 // Alpen Kookaburra, Buffalo, Cougar
+		21824, 21825, 21826, 21827, 21828, 21829, // Alpen Kookaburra, Buffalo, Cougar
+		16019, 16021, 16023 // Tiny Baby Buffalo, Cougar and Kookaburra
 	};
 	// @formatter:on
 	
-	private static final Map<Integer, Integer> MAD_COW_POLYMORPH = new HashMap<>(6);
+	private static final Map<Integer, Integer> MAD_COW_POLYMORPH = new HashMap<>();
 	static
 	{
 		MAD_COW_POLYMORPH.put(21824, 21468);
@@ -71,58 +81,33 @@ public class FeedableBeasts extends AbstractNpcAI
 		MAD_COW_POLYMORPH.put(21829, 21507);
 	}
 	
-	private static final NpcStringId[][] TEXT =
+	private static final String[][] TEXT =
 	{
-		{
-			NpcStringId.WHAT_DID_YOU_JUST_DO_TO_ME,
-			NpcStringId.ARE_YOU_TRYING_TO_TAME_ME_DON_T_DO_THAT,
-			NpcStringId.DON_T_GIVE_SUCH_A_THING_YOU_CAN_ENDANGER_YOURSELF,
-			NpcStringId.YUCK_WHAT_IS_THIS_IT_TASTES_TERRIBLE,
-			NpcStringId.I_M_HUNGRY_GIVE_ME_A_LITTLE_MORE_PLEASE,
-			NpcStringId.WHAT_IS_THIS_IS_THIS_EDIBLE,
-			NpcStringId.DON_T_WORRY_ABOUT_ME,
-			NpcStringId.THANK_YOU_THAT_WAS_DELICIOUS,
-			NpcStringId.I_THINK_I_AM_STARTING_TO_LIKE_YOU,
-			NpcStringId.EEEEEK_EEEEEK
-		},
-		{
-			NpcStringId.DON_T_KEEP_TRYING_TO_TAME_ME_I_DON_T_WANT_TO_BE_TAMED,
-			NpcStringId.IT_IS_JUST_FOOD_TO_ME_ALTHOUGH_IT_MAY_ALSO_BE_YOUR_HAND,
-			NpcStringId.IF_I_KEEP_EATING_LIKE_THIS_WON_T_I_BECOME_FAT_CHOMP_CHOMP,
-			NpcStringId.WHY_DO_YOU_KEEP_FEEDING_ME,
-			NpcStringId.DON_T_TRUST_ME_I_M_AFRAID_I_MAY_BETRAY_YOU_LATER
-		},
-		{
-			NpcStringId.GRRRRR,
-			NpcStringId.YOU_BROUGHT_THIS_UPON_YOURSELF,
-			NpcStringId.I_FEEL_STRANGE_I_KEEP_HAVING_THESE_EVIL_THOUGHTS,
-			NpcStringId.ALAS_SO_THIS_IS_HOW_IT_ALL_ENDS,
-			NpcStringId.I_DON_T_FEEL_SO_GOOD_OH_MY_MIND_IS_VERY_TROUBLED
-		}
+		// @formatter:off
+		{ "Whatdidyoujustdotome?", "Youwanttotameme, huh?", "Donotgivemethis.Perhapsyouwillbeindanger.", "Bahbah.Whatisthisunpalatablething?", "Mybellyhasbeencomplaining.Thishitthespot.", "Whatisthis?CanIeatit?", "Youdon'tneedtoworryaboutme.", "Deliciousfood, thanks.", "Iamstartingtolikeyou!", "Gulp!" },
+		{ "Idonotthinkyouhavegivenupontheideaoftamingme.", "Thatisjustfoodtome.PerhapsIcaneatyourhandtoo.", "Willeatingthismakemefat?Haha.", "Whydoyoualwaysfeedme?", "Donottrustme.Imaybetrayyou." },
+		{ "Destroy!", "Lookwhatyouhavedone!", "Strangefeeling...!Evilintentionsgrowinmyheart...!", "Itishappening!", "Thisissad...Goodissad...!" }
+		// @formatter:on
 	};
 	
-	private static final NpcStringId[] TAMED_TEXT =
+	private static final String[] SPAWN_CHATS =
 	{
-		NpcStringId.S1_SO_WHAT_DO_YOU_THINK_IT_IS_LIKE_TO_BE_TAMED,
-		NpcStringId.S1_WHENEVER_I_SEE_SPICE_I_THINK_I_WILL_MISS_YOUR_HAND_THAT_USED_TO_FEED_IT_TO_ME,
-		NpcStringId.S1_DON_T_GO_TO_THE_VILLAGE_I_DON_T_HAVE_THE_STRENGTH_TO_FOLLOW_YOU,
-		NpcStringId.THANK_YOU_FOR_TRUSTING_ME_S1_I_HOPE_I_WILL_BE_HELPFUL_TO_YOU,
-		NpcStringId.S1_WILL_I_BE_ABLE_TO_HELP_YOU,
-		NpcStringId.I_GUESS_IT_S_JUST_MY_ANIMAL_MAGNETISM,
-		NpcStringId.TOO_MUCH_SPICY_FOOD_MAKES_ME_SWEAT_LIKE_A_BEAST,
-		NpcStringId.ANIMALS_NEED_LOVE_TOO
+		"$s1, will you show me your hideaway?",
+		"$s1, whenever I look at spice, I think about you.",
+		"$s1, you do not need to return to the village. I will give you strength.",
+		"Thanks, $s1. I hope I can help you.",
+		"$s1, what can I do to help you?",
 	};
 	
-	private static final Map<Integer, Integer> _feedInfo = new ConcurrentHashMap<>();
-	private static final Map<Integer, GrowthCapableMob> GROWTH_CAPABLE_MOBS = new HashMap<>();
+	private static final Map<Integer, Integer> FEED_INFO = new ConcurrentHashMap<>();
+	private static final Map<Integer, GrowthCapableMob> GROWTH_CAPABLE_MONSTERS = new HashMap<>();
 	
-	// all mobs that grow by eating
 	private static class GrowthCapableMob
 	{
 		private final int _growthLevel;
 		private final int _chance;
 		
-		private final Map<Integer, int[][]> _spiceToMob = new ConcurrentHashMap<>();
+		private final Map<Integer, int[][]> _spiceToMob = new HashMap<>();
 		
 		public GrowthCapableMob(int growthLevel, int chance)
 		{
@@ -130,26 +115,22 @@ public class FeedableBeasts extends AbstractNpcAI
 			_chance = chance;
 		}
 		
-		public void addMobs(int spice, int[][] Mobs)
+		public void addMobs(int spice, int[][] mobs)
 		{
-			_spiceToMob.put(spice, Mobs);
+			_spiceToMob.put(spice, mobs);
 		}
 		
 		public Integer getMob(int spice, int mobType, int classType)
 		{
-			if (_spiceToMob.containsKey(spice))
-			{
-				return _spiceToMob.get(spice)[mobType][classType];
-			}
-			return null;
+			final int[][] data = _spiceToMob.get(spice);
+			return (data != null) ? data[mobType][classType] : null;
 		}
 		
 		public Integer getRandomMob(int spice)
 		{
 			int[][] temp;
 			temp = _spiceToMob.get(spice);
-			final int rand = getRandom(temp[0].length);
-			return temp[0][rand];
+			return temp[0][getRandom(temp[0].length)];
 		}
 		
 		public Integer getChance()
@@ -163,6 +144,11 @@ public class FeedableBeasts extends AbstractNpcAI
 		}
 	}
 	
+	/**
+	 * Private constructor for the {@code FeedableBeasts} class.<br>
+	 * This constructor initializes the growth data for various monsters.<br>
+	 * It registers specific mobs and their required food types into the system.
+	 */
 	private FeedableBeasts()
 	{
 		addKillId(FEEDABLE_BEASTS);
@@ -171,7 +157,7 @@ public class FeedableBeasts extends AbstractNpcAI
 		// TODO: no grendels?
 		GrowthCapableMob temp;
 		
-		//@formatter:off
+		// @formatter:off
 		final int[][] Kookabura_0_Gold = {{ 21452, 21453, 21454, 21455 }};
 		final int[][] Kookabura_0_Crystal = {{ 21456, 21457, 21458, 21459 }};
 		final int[][] Kookabura_1_Gold_1= {{ 21460, 21462 }};
@@ -180,7 +166,6 @@ public class FeedableBeasts extends AbstractNpcAI
 		final int[][] Kookabura_1_Crystal_2 = {{ 21465, 21467 }};
 		final int[][] Kookabura_2_1 = {{ 21468, 21824}, { 16017, 16018 }};
 		final int[][] Kookabura_2_2 = {{ 21469, 21825}, { 16017, 16018 }};
-		
 		final int[][] Buffalo_0_Gold = {{ 21471, 21472, 21473, 21474 }};
 		final int[][] Buffalo_0_Crystal = {{ 21475, 21476, 21477, 21478 }};
 		final int[][] Buffalo_1_Gold_1 = {{ 21479, 21481 }};
@@ -189,162 +174,224 @@ public class FeedableBeasts extends AbstractNpcAI
 		final int[][] Buffalo_1_Crystal_2 = {{ 21484, 21486 }};
 		final int[][] Buffalo_2_1 = {{ 21487,21826}, {16013, 16014 }};
 		final int[][] Buffalo_2_2 = {{ 21488,21827}, {16013, 16014 }};
-		
 		final int[][] Cougar_0_Gold = {{ 21490, 21491, 21492, 21493 }};
-		final int[][] Cougar_0_Crystal = {{ 21494, 21495, 21496, 21497 }};
+		final int[][] Cougar_0_Crystal = {{ 21494,21495, 21496, 21497 }};
 		final int[][] Cougar_1_Gold_1 = {{ 21498, 21500 }};
 		final int[][] Cougar_1_Gold_2 = {{ 21499, 21501 }};
 		final int[][] Cougar_1_Crystal_1 = {{ 21502,21504 }};
 		final int[][] Cougar_1_Crystal_2 = {{ 21503,21505 }};
 		final int[][] Cougar_2_1 = {{ 21506, 21828 }, { 16015,16016 }};
 		final int[][] Cougar_2_2 = {{ 21507, 21829 }, { 16015,16016 }};
-		//@formatter:on
+		// @formatter:on
 		
 		// Alpen Kookabura
 		temp = new GrowthCapableMob(0, 100);
 		temp.addMobs(GOLDEN_SPICE, Kookabura_0_Gold);
 		temp.addMobs(CRYSTAL_SPICE, Kookabura_0_Crystal);
-		GROWTH_CAPABLE_MOBS.put(21451, temp);
+		GROWTH_CAPABLE_MONSTERS.put(21451, temp);
 		
 		temp = new GrowthCapableMob(1, 40);
 		temp.addMobs(GOLDEN_SPICE, Kookabura_1_Gold_1);
-		GROWTH_CAPABLE_MOBS.put(21452, temp);
-		GROWTH_CAPABLE_MOBS.put(21454, temp);
+		GROWTH_CAPABLE_MONSTERS.put(21452, temp);
+		GROWTH_CAPABLE_MONSTERS.put(21454, temp);
 		
 		temp = new GrowthCapableMob(1, 40);
 		temp.addMobs(GOLDEN_SPICE, Kookabura_1_Gold_2);
-		GROWTH_CAPABLE_MOBS.put(21453, temp);
-		GROWTH_CAPABLE_MOBS.put(21455, temp);
+		GROWTH_CAPABLE_MONSTERS.put(21453, temp);
+		GROWTH_CAPABLE_MONSTERS.put(21455, temp);
 		
 		temp = new GrowthCapableMob(1, 40);
 		temp.addMobs(CRYSTAL_SPICE, Kookabura_1_Crystal_1);
-		GROWTH_CAPABLE_MOBS.put(21456, temp);
-		GROWTH_CAPABLE_MOBS.put(21458, temp);
+		GROWTH_CAPABLE_MONSTERS.put(21456, temp);
+		GROWTH_CAPABLE_MONSTERS.put(21458, temp);
 		
 		temp = new GrowthCapableMob(1, 40);
 		temp.addMobs(CRYSTAL_SPICE, Kookabura_1_Crystal_2);
-		GROWTH_CAPABLE_MOBS.put(21457, temp);
-		GROWTH_CAPABLE_MOBS.put(21459, temp);
+		GROWTH_CAPABLE_MONSTERS.put(21457, temp);
+		GROWTH_CAPABLE_MONSTERS.put(21459, temp);
 		
 		temp = new GrowthCapableMob(2, 25);
 		temp.addMobs(GOLDEN_SPICE, Kookabura_2_1);
-		GROWTH_CAPABLE_MOBS.put(21460, temp);
-		GROWTH_CAPABLE_MOBS.put(21462, temp);
+		GROWTH_CAPABLE_MONSTERS.put(21460, temp);
+		GROWTH_CAPABLE_MONSTERS.put(21462, temp);
 		
 		temp = new GrowthCapableMob(2, 25);
 		temp.addMobs(GOLDEN_SPICE, Kookabura_2_2);
-		GROWTH_CAPABLE_MOBS.put(21461, temp);
-		GROWTH_CAPABLE_MOBS.put(21463, temp);
+		GROWTH_CAPABLE_MONSTERS.put(21461, temp);
+		GROWTH_CAPABLE_MONSTERS.put(21463, temp);
 		
 		temp = new GrowthCapableMob(2, 25);
 		temp.addMobs(CRYSTAL_SPICE, Kookabura_2_1);
-		GROWTH_CAPABLE_MOBS.put(21464, temp);
-		GROWTH_CAPABLE_MOBS.put(21466, temp);
+		GROWTH_CAPABLE_MONSTERS.put(21464, temp);
+		GROWTH_CAPABLE_MONSTERS.put(21466, temp);
 		
 		temp = new GrowthCapableMob(2, 25);
 		temp.addMobs(CRYSTAL_SPICE, Kookabura_2_2);
-		GROWTH_CAPABLE_MOBS.put(21465, temp);
-		GROWTH_CAPABLE_MOBS.put(21467, temp);
+		GROWTH_CAPABLE_MONSTERS.put(21465, temp);
+		GROWTH_CAPABLE_MONSTERS.put(21467, temp);
 		
 		// Alpen Buffalo
 		temp = new GrowthCapableMob(0, 100);
 		temp.addMobs(GOLDEN_SPICE, Buffalo_0_Gold);
 		temp.addMobs(CRYSTAL_SPICE, Buffalo_0_Crystal);
-		GROWTH_CAPABLE_MOBS.put(21470, temp);
+		GROWTH_CAPABLE_MONSTERS.put(21470, temp);
 		
 		temp = new GrowthCapableMob(1, 40);
 		temp.addMobs(GOLDEN_SPICE, Buffalo_1_Gold_1);
-		GROWTH_CAPABLE_MOBS.put(21471, temp);
-		GROWTH_CAPABLE_MOBS.put(21473, temp);
+		GROWTH_CAPABLE_MONSTERS.put(21471, temp);
+		GROWTH_CAPABLE_MONSTERS.put(21473, temp);
 		
 		temp = new GrowthCapableMob(1, 40);
 		temp.addMobs(GOLDEN_SPICE, Buffalo_1_Gold_2);
-		GROWTH_CAPABLE_MOBS.put(21472, temp);
-		GROWTH_CAPABLE_MOBS.put(21474, temp);
+		GROWTH_CAPABLE_MONSTERS.put(21472, temp);
+		GROWTH_CAPABLE_MONSTERS.put(21474, temp);
 		
 		temp = new GrowthCapableMob(1, 40);
 		temp.addMobs(CRYSTAL_SPICE, Buffalo_1_Crystal_1);
-		GROWTH_CAPABLE_MOBS.put(21475, temp);
-		GROWTH_CAPABLE_MOBS.put(21477, temp);
+		GROWTH_CAPABLE_MONSTERS.put(21475, temp);
+		GROWTH_CAPABLE_MONSTERS.put(21477, temp);
 		
 		temp = new GrowthCapableMob(1, 40);
 		temp.addMobs(CRYSTAL_SPICE, Buffalo_1_Crystal_2);
-		GROWTH_CAPABLE_MOBS.put(21476, temp);
-		GROWTH_CAPABLE_MOBS.put(21478, temp);
+		GROWTH_CAPABLE_MONSTERS.put(21476, temp);
+		GROWTH_CAPABLE_MONSTERS.put(21478, temp);
 		
 		temp = new GrowthCapableMob(2, 25);
 		temp.addMobs(GOLDEN_SPICE, Buffalo_2_1);
-		GROWTH_CAPABLE_MOBS.put(21479, temp);
-		GROWTH_CAPABLE_MOBS.put(21481, temp);
+		GROWTH_CAPABLE_MONSTERS.put(21479, temp);
+		GROWTH_CAPABLE_MONSTERS.put(21481, temp);
 		
 		temp = new GrowthCapableMob(2, 25);
 		temp.addMobs(GOLDEN_SPICE, Buffalo_2_2);
-		GROWTH_CAPABLE_MOBS.put(21480, temp);
-		GROWTH_CAPABLE_MOBS.put(21482, temp);
+		GROWTH_CAPABLE_MONSTERS.put(21480, temp);
+		GROWTH_CAPABLE_MONSTERS.put(21482, temp);
 		
 		temp = new GrowthCapableMob(2, 25);
 		temp.addMobs(CRYSTAL_SPICE, Buffalo_2_1);
-		GROWTH_CAPABLE_MOBS.put(21483, temp);
-		GROWTH_CAPABLE_MOBS.put(21485, temp);
+		GROWTH_CAPABLE_MONSTERS.put(21483, temp);
+		GROWTH_CAPABLE_MONSTERS.put(21485, temp);
 		
 		temp = new GrowthCapableMob(2, 25);
 		temp.addMobs(CRYSTAL_SPICE, Buffalo_2_2);
-		GROWTH_CAPABLE_MOBS.put(21484, temp);
-		GROWTH_CAPABLE_MOBS.put(21486, temp);
+		GROWTH_CAPABLE_MONSTERS.put(21484, temp);
+		GROWTH_CAPABLE_MONSTERS.put(21486, temp);
 		
 		// Alpen Cougar
 		temp = new GrowthCapableMob(0, 100);
 		temp.addMobs(GOLDEN_SPICE, Cougar_0_Gold);
 		temp.addMobs(CRYSTAL_SPICE, Cougar_0_Crystal);
-		GROWTH_CAPABLE_MOBS.put(21489, temp);
+		GROWTH_CAPABLE_MONSTERS.put(21489, temp);
 		
 		temp = new GrowthCapableMob(1, 40);
 		temp.addMobs(GOLDEN_SPICE, Cougar_1_Gold_1);
-		GROWTH_CAPABLE_MOBS.put(21490, temp);
-		GROWTH_CAPABLE_MOBS.put(21492, temp);
+		GROWTH_CAPABLE_MONSTERS.put(21490, temp);
+		GROWTH_CAPABLE_MONSTERS.put(21492, temp);
 		
 		temp = new GrowthCapableMob(1, 40);
 		temp.addMobs(GOLDEN_SPICE, Cougar_1_Gold_2);
-		GROWTH_CAPABLE_MOBS.put(21491, temp);
-		GROWTH_CAPABLE_MOBS.put(21493, temp);
+		GROWTH_CAPABLE_MONSTERS.put(21491, temp);
+		GROWTH_CAPABLE_MONSTERS.put(21493, temp);
 		
 		temp = new GrowthCapableMob(1, 40);
 		temp.addMobs(CRYSTAL_SPICE, Cougar_1_Crystal_1);
-		GROWTH_CAPABLE_MOBS.put(21494, temp);
-		GROWTH_CAPABLE_MOBS.put(21496, temp);
+		GROWTH_CAPABLE_MONSTERS.put(21494, temp);
+		GROWTH_CAPABLE_MONSTERS.put(21496, temp);
 		
 		temp = new GrowthCapableMob(1, 40);
 		temp.addMobs(CRYSTAL_SPICE, Cougar_1_Crystal_2);
-		GROWTH_CAPABLE_MOBS.put(21495, temp);
-		GROWTH_CAPABLE_MOBS.put(21497, temp);
+		GROWTH_CAPABLE_MONSTERS.put(21495, temp);
+		GROWTH_CAPABLE_MONSTERS.put(21497, temp);
 		
 		temp = new GrowthCapableMob(2, 25);
 		temp.addMobs(GOLDEN_SPICE, Cougar_2_1);
-		GROWTH_CAPABLE_MOBS.put(21498, temp);
-		GROWTH_CAPABLE_MOBS.put(21500, temp);
+		GROWTH_CAPABLE_MONSTERS.put(21498, temp);
+		GROWTH_CAPABLE_MONSTERS.put(21500, temp);
 		
 		temp = new GrowthCapableMob(2, 25);
 		temp.addMobs(GOLDEN_SPICE, Cougar_2_2);
-		GROWTH_CAPABLE_MOBS.put(21499, temp);
-		GROWTH_CAPABLE_MOBS.put(21501, temp);
+		GROWTH_CAPABLE_MONSTERS.put(21499, temp);
+		GROWTH_CAPABLE_MONSTERS.put(21501, temp);
 		
 		temp = new GrowthCapableMob(2, 25);
 		temp.addMobs(CRYSTAL_SPICE, Cougar_2_1);
-		GROWTH_CAPABLE_MOBS.put(21502, temp);
-		GROWTH_CAPABLE_MOBS.put(21504, temp);
+		GROWTH_CAPABLE_MONSTERS.put(21502, temp);
+		GROWTH_CAPABLE_MONSTERS.put(21504, temp);
 		
 		temp = new GrowthCapableMob(2, 25);
 		temp.addMobs(CRYSTAL_SPICE, Cougar_2_2);
-		GROWTH_CAPABLE_MOBS.put(21503, temp);
-		GROWTH_CAPABLE_MOBS.put(21505, temp);
+		GROWTH_CAPABLE_MONSTERS.put(21503, temp);
+		GROWTH_CAPABLE_MONSTERS.put(21505, temp);
+		
+		// Tiny Baby Buffalo, Cougar and Kookaburra
+		// @formatter:off
+		final int[][] Tiny_Buffalo = {{ 16019, 16019 }, { 16020, 16020 }};
+		final int[][] Tiny_Cougar = {{ 16021, 16021 }, { 16022, 16022 }};
+		final int[][] Tiny_Kookaburra = {{ 16023, 16023 }, { 16024, 16024 }};
+		// @formatter:on
+		temp = new GrowthCapableMob(2, 100);
+		temp.addMobs(GOLDEN_SPICE, Tiny_Buffalo);
+		GROWTH_CAPABLE_MONSTERS.put(16019, temp);
+		temp = new GrowthCapableMob(2, 100);
+		temp.addMobs(GOLDEN_SPICE, Tiny_Cougar);
+		GROWTH_CAPABLE_MONSTERS.put(16021, temp);
+		temp = new GrowthCapableMob(2, 100);
+		temp.addMobs(GOLDEN_SPICE, Tiny_Kookaburra);
+		GROWTH_CAPABLE_MONSTERS.put(16023, temp);
 	}
 	
+	/**
+	 * Handles specific events for feedable beasts.<br>
+	 * This method processes the polymorph transformation of a Mad Cow.<br>
+	 * It removes old data and spawns the new entity when triggered.
+	 * @param event The name of the event to trigger.
+	 * @param npc The {@code Npc} instance involved in the event.
+	 * @param player The {@code Player} who triggered the action.
+	 */
+	@Override
+	public void onTimerEvent(String event, Npc npc, Player player)
+	{
+		if (event.equalsIgnoreCase("polymorph Mad Cow") && (npc != null) && (player != null) && MAD_COW_POLYMORPH.containsKey(npc.getId()))
+		{
+			// Remove the feed info from the previous mob.
+			final int objectId = npc.getObjectId();
+			final int playerObjectId = player.getObjectId();
+			if (FEED_INFO.getOrDefault(objectId, 0) == playerObjectId)
+			{
+				FEED_INFO.remove(objectId);
+			}
+			
+			// Despawn the mad cow.
+			npc.deleteMe();
+			
+			// Spawn the new mob.
+			final Attackable nextNpc = addSpawn(MAD_COW_POLYMORPH.get(npc.getId()), npc).asAttackable();
+			
+			// Register the player in the feedinfo for the mob that just spawned.
+			FEED_INFO.put(nextNpc.getObjectId(), playerObjectId);
+			
+			nextNpc.setRunning();
+			nextNpc.addDamageHate(player, 0, 99999);
+			nextNpc.getAI().setIntentionAttack(player);
+		}
+	}
+	
+	/**
+	 * Handles the evolution and spawning of the next {@code Npc} after feeding.<br>
+	 * It determines the new monster type based on growth levels and player class.<br>
+	 * The method deletes the current entity and creates a new one at the same location.<br>
+	 * It also manages quest rewards and tamed beast logic if applicable.
+	 * @param npc The current {@code Npc} being fed.
+	 * @param growthLevel The current level of growth for the monster.
+	 * @param player The {@code Player} who performed the feeding action.
+	 * @param food The type of food used to trigger the evolution.
+	 */
 	private void spawnNext(Npc npc, int growthLevel, Player player, int food)
 	{
 		if (npc.isScriptValue(1))
 		{
 			return;
 		}
+		
 		npc.setScriptValue(1);
 		
 		if (!npc.isSpawned())
@@ -355,246 +402,219 @@ public class FeedableBeasts extends AbstractNpcAI
 		final int npcId = npc.getId();
 		int nextNpcId = 0;
 		
-		// find the next mob to spawn, based on the current npcId, growthlevel, and food.
+		// Find the next mob to spawn, based on the current npcId, growthlevel, and food.
 		if (growthLevel == 2)
 		{
-			// if tamed, the mob that will spawn depends on the class type (fighter/mage) of the player!
+			// If tamed, the mob that will spawn depends on the class type (fighter/mage) of the player!
 			if (getRandom(2) == 0)
 			{
-				if (player.getClassId().isMage())
+				if (player.isMageClass())
 				{
-					nextNpcId = GROWTH_CAPABLE_MOBS.get(npcId).getMob(food, 1, 1);
+					nextNpcId = GROWTH_CAPABLE_MONSTERS.get(npcId).getMob(food, 1, 1);
 				}
 				else
 				{
-					nextNpcId = GROWTH_CAPABLE_MOBS.get(npcId).getMob(food, 1, 0);
+					nextNpcId = GROWTH_CAPABLE_MONSTERS.get(npcId).getMob(food, 1, 0);
 				}
 			}
 			else
 			{
-				// if not tamed, there is a small chance that have "mad cow" disease.
-				// that is a stronger-than-normal animal that attacks its feeder
+				/*
+				 * If not tamed, there is a small chance that have "mad cow" disease. that is a stronger-than-normal animal that attacks its feeder
+				 */
 				if (getRandom(5) == 0)
 				{
-					nextNpcId = GROWTH_CAPABLE_MOBS.get(npcId).getMob(food, 0, 1);
+					nextNpcId = GROWTH_CAPABLE_MONSTERS.get(npcId).getMob(food, 0, 1);
 				}
 				else
 				{
-					nextNpcId = GROWTH_CAPABLE_MOBS.get(npcId).getMob(food, 0, 0);
+					nextNpcId = GROWTH_CAPABLE_MONSTERS.get(npcId).getMob(food, 0, 0);
 				}
 			}
 		}
+		// All other levels of growth are straight-forward
 		else
 		{
-			// all other levels of growth are straight-forward
-			nextNpcId = GROWTH_CAPABLE_MOBS.get(npcId).getRandomMob(food);
+			nextNpcId = GROWTH_CAPABLE_MONSTERS.get(npcId).getRandomMob(food);
 		}
 		
-		// remove the feedinfo of the mob that got despawned, if any
-		if (_feedInfo.containsKey(npc.getObjectId()))
+		// Remove the feedinfo of the mob that got despawned, if any
+		final int objectId = npc.getObjectId();
+		final int playerObjectId = player.getObjectId();
+		if (FEED_INFO.getOrDefault(objectId, 0) == playerObjectId)
 		{
-			if (_feedInfo.get(npc.getObjectId()) == player.getObjectId())
-			{
-				_feedInfo.remove(npc.getObjectId());
-			}
+			FEED_INFO.remove(objectId);
 		}
 		
-		// despawn the old mob
-		// TODO: same code? FIXED?
-		// @formatter:off
-		/*
-		 * if (_GrowthCapableMobs.get(npcId).getGrowthLevel() == 0)
-			{
-				npc.deleteMe();
-			}
-			else 
-			{
-		 */
+		// Despawn the old mob
 		npc.deleteMe();
-		// }
-		// @formatter:on
-		
-		// if this is finally a trained mob, then despawn any other trained mobs that the
-		// player might have and initialize the Tamed Beast.
-		if (CommonUtil.contains(TAMED_BEASTS, nextNpcId))
+		final Spawn spawn = npc.getSpawn();
+		if (spawn != null)
 		{
-			for (TamedBeast oldTrained : player.getTrainedBeasts())
+			spawn.decreaseCount(npc);
+		}
+		
+		// if this is finally a trained mob, then despawn any other trained mobs that the player might have and initialize the Tamed Beast.
+		if (ArrayUtil.contains(TAMED_BEASTS, nextNpcId))
+		{
+			final Collection<TamedBeast> trainedBeasts = player.getTrainedBeasts();
+			if ((trainedBeasts != null) && !trainedBeasts.isEmpty())
 			{
-				oldTrained.deleteMe();
-			}
-			
-			final TamedBeast nextNpc = new TamedBeast(nextNpcId, player, food - FOODSKILLDIFF, npc.getX(), npc.getY(), npc.getZ());
-			nextNpc.setRunning();
-			// TODO: Q00020_BringUpWithLove.checkJewelOfInnocence(player);
-			
-			// Support for A Grand Plan for Taming Wild Beasts (655) quest.
-			// Q00655_AGrandPlanForTamingWildBeasts.reward(player, nextNpc); TODO: Replace me?
-			
-			// also, perform a rare random chat
-			if (getRandom(20) == 0)
-			{
-				final NpcStringId message = NpcStringId.getNpcStringId(getRandom(2024, 2029));
-				npc.broadcastSay(ChatType.NPC_GENERAL, message, message.getParamCount() > 0 ? player.getName() : null);
-			}
-			// @formatter:off
-			/*
-			TODO: The tamed beast consumes one golden/crystal spice
-			every 60 seconds with an initial delay of 60 seconds
-			if (tamed beast exists and is alive)
-			{
-				if (player has 1+ golden/crystal spice)
+				for (TamedBeast oldTrained : trainedBeasts)
 				{
-					take one golden/crystal spice;
-					say random NpcString(getRandom(2029, 2038));
+					oldTrained.deleteMe();
 				}
 			}
-			*/
-			// @formatter:on
+			
+			final TamedBeast nextNpc = new TamedBeast(nextNpcId, player, food, npc.getX(), npc.getY(), npc.getZ());
+			nextNpc.setRunning();
+			
+			// If player has Q020 going, give quest item
+			final QuestState st = player.getQuestState(Q00020_BringUpWithLove.class.getSimpleName());
+			if ((st != null) && (getRandom(100) < 5) && !hasQuestItems(player, 7185))
+			{
+				giveItems(player, 7185, 1);
+				st.setCond(2);
+			}
+			
+			Q00655_AGrandPlanForTamingWildBeasts.checkCrystalofPurity(player);
+			
+			// Also, perform a rare random chat
+			final int rand = getRandom(20);
+			if (rand < 5)
+			{
+				npc.broadcastSay(ChatType.GENERAL, SPAWN_CHATS[rand].replace("$s1", player.getName()));
+			}
 		}
 		else
 		{
-			// if not trained, the newly spawned mob will automatically be aggro against its feeder
-			// (what happened to "never bite the hand that feeds you" anyway?!)
-			final Attackable nextNpc = (Attackable) addSpawn(nextNpcId, npc);
+			// If not trained, the newly spawned mob will automatically become aggressive toward its feeder.
+			final Attackable nextNpc = addSpawn(nextNpcId, npc).asAttackable();
 			if (MAD_COW_POLYMORPH.containsKey(nextNpcId))
 			{
-				startQuestTimer("polymorph Mad Cow", 10000, nextNpc, player);
+				startScriptTimer("polymorph Mad Cow", 10000, nextNpc, player, false);
 			}
 			
-			// register the player in the feedinfo for the mob that just spawned
-			_feedInfo.put(nextNpc.getObjectId(), player.getObjectId());
+			// Register the player in the feedinfo for the mob that just spawned
+			FEED_INFO.put(nextNpc.getObjectId(), playerObjectId);
+			
 			nextNpc.setRunning();
 			nextNpc.addDamageHate(player, 0, 99999);
-			nextNpc.getAI().setIntention(CtrlIntention.AI_INTENTION_ATTACK, player);
+			nextNpc.getAI().setIntentionAttack(player);
 		}
 	}
 	
+	/**
+	 * Handles the logic when a player uses a specific skill on an NPC.<br>
+	 * This method checks if the NPC is a feedable beast and applies growth mechanics.<br>
+	 * It manages food consumption, social actions, and random growth chances.
+	 * @param npc The {@code Npc} being targeted by the skill.
+	 * @param caster The {@code Player} who performed the action.
+	 * @param skill The {@code Skill} used to interact with the NPC.
+	 * @param targets A {@code List} of {@code WorldObject} entities affected by the skill.
+	 * @param isSummon A {@code boolean} indicating if the skill was a summon.
+	 */
 	@Override
-	public String onEvent(String event, Npc npc, Player player)
-	{
-		if (event.equalsIgnoreCase("polymorph Mad Cow") && (npc != null) && (player != null))
-		{
-			if (MAD_COW_POLYMORPH.containsKey(npc.getId()))
-			{
-				// remove the feed info from the previous mob
-				if (_feedInfo.get(npc.getObjectId()) == player.getObjectId())
-				{
-					_feedInfo.remove(npc.getObjectId());
-				}
-				
-				// spawn the new mob
-				final Attackable nextNpc = (Attackable) addSpawn(MAD_COW_POLYMORPH.get(npc.getId()), npc);
-				
-				// register the player in the feedinfo for the mob that just spawned
-				_feedInfo.put(nextNpc.getObjectId(), player.getObjectId());
-				nextNpc.setRunning();
-				nextNpc.addDamageHate(player, 0, 99999);
-				nextNpc.getAI().setIntention(CtrlIntention.AI_INTENTION_ATTACK, player);
-				
-				// despawn the mad cow
-				npc.deleteMe();
-			}
-		}
-		return super.onEvent(event, npc, player);
-	}
-	
-	@Override
-	public String onSkillSee(Npc npc, Player caster, Skill skill, WorldObject[] targets, boolean isSummon)
+	public void onSkillSee(Npc npc, Player caster, Skill skill, List<WorldObject> targets, boolean isSummon)
 	{
 		// this behavior is only run when the target of skill is the passed npc (chest)
 		// i.e. when the player is attempting to open the chest using a skill
-		if (!CommonUtil.contains(targets, npc))
+		if (!targets.contains(npc))
 		{
-			return super.onSkillSee(npc, caster, skill, targets, isSummon);
+			return;
 		}
-		// gather some values on local variables
+		
+		// Gather some values on local variables
 		final int npcId = npc.getId();
 		final int skillId = skill.getId();
-		// check if the npc and skills used are valid for this script. Exit if invalid.
-		if ((skillId != SKILL_GOLDEN_SPICE) && (skillId != SKILL_CRYSTAL_SPICE))
+		
+		// Check if the npc and skills used are valid for this script. Exit if invalid.
+		if (!ArrayUtil.contains(FEEDABLE_BEASTS, npcId) || ((skillId != SKILL_GOLDEN_SPICE) && (skillId != SKILL_CRYSTAL_SPICE)))
 		{
-			return super.onSkillSee(npc, caster, skill, targets, isSummon);
+			return;
 		}
 		
-		// first gather some values on local variables
+		// First gather some values on local variables
 		final int objectId = npc.getObjectId();
-		int growthLevel = 3; // if a mob is in FEEDABLE_BEASTS but not in _GrowthCapableMobs, then it's at max growth (3)
-		if (GROWTH_CAPABLE_MOBS.containsKey(npcId))
+		int growthLevel = 3; // if a mob is in FEEDABLE_BEASTS but not in GROWTH_CAPABLE_MOBS, then it's at max growth (3)
+		final GrowthCapableMob growthData = GROWTH_CAPABLE_MONSTERS.get(npcId);
+		if (growthData != null)
 		{
-			growthLevel = GROWTH_CAPABLE_MOBS.get(npcId).getGrowthLevel();
+			growthLevel = growthData.getGrowthLevel();
 		}
 		
-		// prevent exploit which allows 2 players to simultaneously raise the same 0-growth beast
-		// If the mob is at 0th level (when it still listens to all feeders) lock it to the first feeder!
-		if ((growthLevel == 0) && _feedInfo.containsKey(objectId))
+		// Prevent an exploit where two players simultaneously raise the same zero-growth beast by locking it to the first feeder when the mob is at level zero.
+		if ((growthLevel == 0) && FEED_INFO.containsKey(objectId))
 		{
-			return super.onSkillSee(npc, caster, skill, targets, isSummon);
+			return;
 		}
 		
-		_feedInfo.put(objectId, caster.getObjectId());
+		FEED_INFO.put(objectId, caster.getObjectId());
 		
 		int food = 0;
 		if (skillId == SKILL_GOLDEN_SPICE)
 		{
 			food = GOLDEN_SPICE;
 		}
-		else if (skillId == SKILL_CRYSTAL_SPICE)
+		else // if (skillId == SKILL_CRYSTAL_SPICE)
 		{
 			food = CRYSTAL_SPICE;
 		}
 		
-		// display the social action of the beast eating the food.
+		// Display the social action of the beast eating the food.
 		npc.broadcastSocialAction(2);
 		
-		// if this pet can't grow, it's all done.
-		if (GROWTH_CAPABLE_MOBS.containsKey(npcId))
+		// If the pet can grow
+		final GrowthCapableMob growthData2 = GROWTH_CAPABLE_MONSTERS.get(npcId);
+		if (growthData2 != null)
 		{
-			// do nothing if this mob doesn't eat the specified food (food gets consumed but has no effect).
-			if (GROWTH_CAPABLE_MOBS.get(npcId).getMob(food, 0, 0) == null)
+			// Do nothing if this mob doesn't eat the specified food (food gets consumed but has no effect).
+			if (growthData2.getMob(food, 0, 0) == null)
 			{
-				return super.onSkillSee(npc, caster, skill, targets, isSummon);
+				return;
 			}
 			
-			// rare random talk...
+			// Rare random talk...
 			if (getRandom(20) == 0)
 			{
-				final NpcStringId message = TEXT[growthLevel][getRandom(TEXT[growthLevel].length)];
-				npc.broadcastSay(ChatType.NPC_GENERAL, message, message.getParamCount() > 0 ? caster.getName() : null);
+				final String[] growthLevelText = TEXT[growthLevel];
+				npc.broadcastSay(ChatType.GENERAL, growthLevelText[getRandom(growthLevelText.length)]);
 			}
 			
-			if ((growthLevel > 0) && (_feedInfo.get(objectId) != caster.getObjectId()))
+			if ((growthLevel > 0) && (FEED_INFO.getOrDefault(objectId, 0) != caster.getObjectId()))
 			{
 				// check if this is the same player as the one who raised it from growth 0.
 				// if no, then do not allow a chance to raise the pet (food gets consumed but has no effect).
-				return super.onSkillSee(npc, caster, skill, targets, isSummon);
+				return;
 			}
 			
 			// Polymorph the mob, with a certain chance, given its current growth level
-			if (getRandom(100) < GROWTH_CAPABLE_MOBS.get(npcId).getChance())
+			if (getRandom(100) < growthData2.getChance())
 			{
 				spawnNext(npc, growthLevel, caster, food);
 			}
 		}
-		else if (CommonUtil.contains(TAMED_BEASTS, npcId) && (npc instanceof TamedBeast beast))
-		{
-            if (skillId == beast.getFoodType())
-			{
-				beast.onReceiveFood();
-				final NpcStringId message = TAMED_TEXT[getRandom(TAMED_TEXT.length)];
-				npc.broadcastSay(ChatType.NPC_GENERAL, message, message.getParamCount() > 0 ? caster.getName() : null);
-			}
-		}
-		return super.onSkillSee(npc, caster, skill, targets, isSummon);
 	}
 	
+	/**
+	 * This method is called when an {@code Npc} is killed.<br>
+	 * It removes the feeding information for the specific {@code Npc}.
+	 * @param npc The {@code Npc} that was killed.
+	 * @param killer The {@code Player} who killed the {@code Npc}.
+	 * @param isSummon Indicates if the kill was performed by a summon.
+	 */
 	@Override
-	public String onKill(Npc npc, Player killer, boolean isSummon)
+	public void onKill(Npc npc, Player killer, boolean isSummon)
 	{
-		// remove the feedinfo of the mob that got killed, if any
-        _feedInfo.remove(npc.getObjectId());
-		return super.onKill(npc, killer, isSummon);
+		// Remove the feedinfo of the mob that got killed, if any
+		FEED_INFO.remove(npc.getObjectId());
 	}
 	
+	/**
+	 * This is the entry point for the {@code FeedableBeasts} class.<br>
+	 * It initializes a new instance of the script.
+	 * @param args The command line arguments passed to the application.
+	 */
 	public static void main(String[] args)
 	{
 		new FeedableBeasts();

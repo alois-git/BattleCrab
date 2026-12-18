@@ -1,8 +1,37 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <list xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../../xsd/spawns.xsd">
-	<spawn name="17_25">
-		<group>
-			<npc id="32478" x="-81920" y="243360" z="-3728" heading="38440" respawnTime="60sec" /> <!-- Dimensional Merchant -->
-		</group>
+	<spawn name="gludio01_qm1625_01">
+		<territories>
+			<territory name="gludio01_qm1625_01" minZ="-3743" maxZ="-3543">
+				<node x="-98205" y="246704" />
+				<node x="-96593" y="247320" />
+				<node x="-95997" y="247760" />
+				<node x="-96081" y="249788" />
+				<node x="-98217" y="249244" />
+			</territory>
+		</territories>
+		<npc id="27003" count="1" respawnTime="180sec" /> <!-- Spirit Of Mirrors -->
+	</spawn>
+	<spawn name="gludio32_1725_01">
+		<territories>
+			<territory name="gludio32_1725_01" minZ="-3451" maxZ="-3001">
+				<node x="-75291" y="251836" />
+				<node x="-70888" y="254949" />
+				<node x="-74207" y="257108" />
+				<node x="-77148" y="253578" />
+			</territory>
+		</territories>
+		<npc id="20545" count="10" respawnTime="25sec" /> <!-- Young Keltir -->
+	</spawn>
+	<spawn name="gludio32_1725_04">
+		<territories>
+			<territory name="gludio32_1725_04" minZ="-3716" maxZ="-3316">
+				<node x="-86772" y="250493" />
+				<node x="-84559" y="251151" />
+				<node x="-87181" y="252647" />
+				<node x="-87402" y="251080" />
+			</territory>
+		</territories>
+		<npc id="20545" count="3" respawnTime="25sec" /> <!-- Young Keltir -->
 	</spawn>
 </list>

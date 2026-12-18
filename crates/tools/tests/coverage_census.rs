@@ -182,12 +182,45 @@ fn affected(map: &GapMap, scope: &BTreeSet<i32>) -> BTreeSet<i32> {
 /// of Escape: Clan Hall/Castle and their blessed twins — but `FORTRESS` still
 /// drops on purpose. There is no fortress system to teleport to, and letting
 /// it fall back to town would hide that behind a plausible-looking result.
-const EFFECTS: &[(&str, usize)] = &[("StatUp", 9)];
+///
+/// **pure-interlude (datapack swap to CT_0 Interlude).** Every table and
+/// total below was re-measured on CT_0's datapack, deliberately: the Classic
+/// figures described a datapack this branch no longer ships. CT_0's skills
+/// are fewer (learnable 758 → 690, reachable 10704 → 1810) and spell their
+/// effects differently (`StatModify` with a `stat` param instead of one
+/// handler per stat); `skill_data::build::ct0` maps those onto the engine,
+/// and what has no engine equivalent is listed here and recorded in
+/// `skill_data::RECORDED_OUT_OF_SCOPE` / `docs/PURE_INTERLUDE.md`.
+/// `StatModify/<stat>[/<mode>]` names a `StatModify` the mapping cannot carry.
+const EFFECTS: &[(&str, usize)] = &[
+    ("RunAway", 4),
+    ("StatModify/debuffVuln/PER", 4),
+    ("ElementSeed", 3),
+    ("CpDamPercent", 2),
+    ("StatModify/shieldDefAngle", 2),
+    ("StatModify/skillCritical", 2),
+    ("Distrust", 1),
+    ("Fishing", 1),
+    ("MpByLevel", 1),
+    ("Pumping", 1),
+    ("Reeling", 1),
+    ("StatModify/fishingExpertise", 1),
+    ("StatModify/freightLimit", 1),
+    ("StatModify/reduceDeathPenaltyByMob", 1),
+    ("StatModify/reduceDeathPenaltyByPvp", 1),
+    ("StatModify/reduceDeathPenaltyByRaid", 1),
+    ("StatModify/skillCriticalProbability", 1),
+];
 
 /// `<effect-scope>` names with at least one **learnable** skill behind them —
 /// the work list, worst first. Category totals: 5 name(s), 1 learnable
 /// skill(s) affected, 10 reachable.
-const EFFECT_SCOPES: &[(&str, usize)] = &[];
+///
+/// pure-interlude: CT_0's summon-NPC and corpse-consuming start effects.
+const EFFECT_SCOPES: &[(&str, usize)] = &[
+    ("startEffects/SummonNpc", 4),
+    ("startEffects/ConsumeBody", 2),
+];
 
 /// `<condition>` names with at least one **learnable** skill behind them —
 /// the work list, worst first. Category totals: 1 name(s), 1 learnable
@@ -211,7 +244,15 @@ const EFFECT_SCOPES: &[(&str, usize)] = &[];
 /// `OpCompanion` (Blessed Scroll of Resurrection (Pet)), `OpAlignment` (the
 /// race-village scrolls) and `OpSkill` (the Ancient Books). Reachable
 /// 916 → 734.
-const CONDITIONS: &[(&str, usize)] = &[("conditions/OpSweeper", 1)];
+///
+/// pure-interlude: CT_0 adds three learnable cast conditions with no engine
+/// equivalent (the element-seed combo, zone lists, a not-affected check).
+const CONDITIONS: &[(&str, usize)] = &[
+    ("conditions/OpElementSeed", 9),
+    ("conditions/OpInZoneList", 4),
+    ("conditions/OpSweeper", 1),
+    ("conditions/TargetNotAffectedBySkill", 1),
+];
 
 /// `<targetType>` names with at least one **learnable** skill behind them —
 /// the work list, worst first. Category totals: 0 name(s), 0 learnable
@@ -226,7 +267,10 @@ const TARGET_TYPES: &[(&str, usize)] = &[];
 /// `<affectScope>` names with at least one **learnable** skill behind them —
 /// the work list, worst first. Category totals: 0 name(s), 0 learnable
 /// skill(s) affected, 0 reachable.
-const AFFECT_SCOPES: &[(&str, usize)] = &[];
+///
+/// pure-interlude: CT_0's party + clan + alliance scope (the Prophet/Elder
+/// clan-wide buffs) has no engine scope.
+const AFFECT_SCOPES: &[(&str, usize)] = &[("PARTY_PLEDGE_ALLY", 11)];
 
 /// `<affectObject>` names with at least one **learnable** skill behind them —
 /// the work list, worst first. Category totals: 0 name(s), 0 learnable
@@ -257,12 +301,12 @@ fn datapack_skill_coverage_census() {
     // so a change here explains changes everywhere else.
     assert_eq!(
         learn.len(),
-        758,
-        "learnable skill ids in data/skillTrees/** — the ranking denominator"
+        690,
+        "learnable skill ids in data/stats/players/skillTrees/** — the ranking denominator"
     );
     assert_eq!(
         reach.len(),
-        10704,
+        1810,
         "skill ids the datapack references at all (learnable + npc + item + pet)"
     );
 
@@ -271,11 +315,11 @@ fn datapack_skill_coverage_census() {
         // (Porta 20213 / skill 4161) and the player prompt (Summon Friend
         // 1403 and its siblings) — so counting it as handled no longer
         // overstates anything. It did until 2026-08-06.
-        ("effect", &gaps.effects, EFFECTS, 121, 9, 876),
-        ("effect-scope", &gaps.effect_scopes, EFFECT_SCOPES, 2, 0, 1),
-        ("condition", &gaps.conditions, CONDITIONS, 1, 1, 1),
+        ("effect", &gaps.effects, EFFECTS, 23, 27, 33),
+        ("effect-scope", &gaps.effect_scopes, EFFECT_SCOPES, 2, 6, 6),
+        ("condition", &gaps.conditions, CONDITIONS, 4, 15, 35),
         ("targetType", &gaps.target_types, TARGET_TYPES, 0, 0, 0),
-        ("affectScope", &gaps.affect_scopes, AFFECT_SCOPES, 0, 0, 0),
+        ("affectScope", &gaps.affect_scopes, AFFECT_SCOPES, 1, 11, 11),
         (
             "affectObject",
             &gaps.affect_objects,
@@ -315,6 +359,13 @@ fn datapack_skill_coverage_census() {
     wrong.extend(affected(&gaps.effects, &learn));
     wrong.extend(affected(&gaps.effect_scopes, &learn));
     wrong.extend(affected(&gaps.conditions, &learn));
+    // pure-interlude: an unhandled `<affectScope>` is wrong in the same sense
+    // (the skill reaches the wrong set of creatures). Classic had none on a
+    // learnable skill, so the gate never needed it; CT_0's `PARTY_PLEDGE_ALLY`
+    // (11 learnable skills) is recorded out of scope, and without this line
+    // those entries would read as stale while the quiet-boot check below
+    // still requires them.
+    wrong.extend(affected(&gaps.affect_scopes, &learn));
     //
     // **G34's close-out gate (S8).** Counting the residue is not enough —
     // a shrinking number says nothing about whether what is left was
@@ -498,6 +549,7 @@ fn print_coverage_report() {
     union.extend(affected(&gaps.effects, &learn));
     union.extend(affected(&gaps.effect_scopes, &learn));
     union.extend(affected(&gaps.conditions, &learn));
+    union.extend(affected(&gaps.affect_scopes, &learn));
     println!(
         "union(effects|scopes|conditions) learnable-affected = {}",
         union.len()

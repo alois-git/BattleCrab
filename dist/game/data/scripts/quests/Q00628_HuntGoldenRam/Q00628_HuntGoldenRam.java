@@ -1,219 +1,235 @@
 /*
- * This file is part of the L2J Mobius project.
+ * Copyright (c) 2013 L2jMobius
  * 
- * This program is free software: you can redistribute it and/or modify
- * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation, either version 3 of the License, or
- * (at your option) any later version.
+ * Permission is hereby granted, free of charge, to any person obtaining a copy
+ * of this software and associated documentation files (the "Software"), to deal
+ * in the Software without restriction, including without limitation the rights
+ * to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+ * copies of the Software, and to permit persons to whom the Software is
+ * furnished to do so, subject to the following conditions:
  * 
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU
- * General Public License for more details.
+ * The above copyright notice and this permission notice shall be
+ * included in all copies or substantial portions of the Software.
  * 
- * You should have received a copy of the GNU General Public License
- * along with this program. If not, see <http://www.gnu.org/licenses/>.
+ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+ * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+ * FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+ * AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,
+ * WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
+ * IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
  */
 package quests.Q00628_HuntGoldenRam;
 
 import java.util.HashMap;
 import java.util.Map;
 
-import org.l2jmobius.gameserver.model.actor.Npc;
-import org.l2jmobius.gameserver.model.actor.Player;
-import org.l2jmobius.gameserver.model.holders.ItemChanceHolder;
-import org.l2jmobius.gameserver.model.quest.Quest;
-import org.l2jmobius.gameserver.model.quest.QuestState;
-import org.l2jmobius.gameserver.model.quest.State;
+import org.l2jmobius.gameserver.entity.actor.Npc;
+import org.l2jmobius.gameserver.entity.actor.Player;
+import org.l2jmobius.gameserver.mechanics.script.Quest;
+import org.l2jmobius.gameserver.mechanics.script.QuestSound;
+import org.l2jmobius.gameserver.mechanics.script.QuestState;
+import org.l2jmobius.gameserver.mechanics.script.State;
 
 /**
  * Hunt of the Golden Ram Mercenary Force (628)
- * @author netvirus, Zoey76
  */
 public class Q00628_HuntGoldenRam extends Quest
 {
 	// NPCs
 	private static final int KAHMAN = 31554;
+	
 	// Items
-	private static final int GOLDEN_RAM_BADGE_RECRUIT = 7246;
-	private static final int GOLDEN_RAM_BADGE_SOLDIER = 7247;
 	private static final int SPLINTER_STAKATO_CHITIN = 7248;
 	private static final int NEEDLE_STAKATO_CHITIN = 7249;
-	// Misc
-	private static final int REQUIRED_ITEM_COUNT = 100;
-	private static final int MIN_LEVEL = 66;
-	// Mobs
-	private static final Map<Integer, ItemChanceHolder> MOBS_DROP_CHANCES = new HashMap<>();
+	private static final int GOLDEN_RAM_BADGE_RECRUIT = 7246;
+	private static final int GOLDEN_RAM_BADGE_SOLDIER = 7247;
+	
+	// Drop chances
+	private static final Map<Integer, Integer> CHANCES = new HashMap<>();
 	static
 	{
-		MOBS_DROP_CHANCES.put(21508, new ItemChanceHolder(SPLINTER_STAKATO_CHITIN, 0.500, 1)); // splinter_stakato
-		MOBS_DROP_CHANCES.put(21509, new ItemChanceHolder(SPLINTER_STAKATO_CHITIN, 0.430, 1)); // splinter_stakato_worker
-		MOBS_DROP_CHANCES.put(21510, new ItemChanceHolder(SPLINTER_STAKATO_CHITIN, 0.521, 1)); // splinter_stakato_soldier
-		MOBS_DROP_CHANCES.put(21511, new ItemChanceHolder(SPLINTER_STAKATO_CHITIN, 0.575, 1)); // splinter_stakato_drone
-		MOBS_DROP_CHANCES.put(21512, new ItemChanceHolder(SPLINTER_STAKATO_CHITIN, 0.746, 1)); // splinter_stakato_drone_a
-		MOBS_DROP_CHANCES.put(21513, new ItemChanceHolder(NEEDLE_STAKATO_CHITIN, 0.500, 2)); // needle_stakato
-		MOBS_DROP_CHANCES.put(21514, new ItemChanceHolder(NEEDLE_STAKATO_CHITIN, 0.430, 2)); // needle_stakato_worker
-		MOBS_DROP_CHANCES.put(21515, new ItemChanceHolder(NEEDLE_STAKATO_CHITIN, 0.520, 2)); // needle_stakato_soldier
-		MOBS_DROP_CHANCES.put(21516, new ItemChanceHolder(NEEDLE_STAKATO_CHITIN, 0.531, 2)); // needle_stakato_drone
-		MOBS_DROP_CHANCES.put(21517, new ItemChanceHolder(NEEDLE_STAKATO_CHITIN, 0.744, 2)); // needle_stakato_drone_a
+		CHANCES.put(21508, 500000);
+		CHANCES.put(21509, 430000);
+		CHANCES.put(21510, 521000);
+		CHANCES.put(21511, 575000);
+		CHANCES.put(21512, 746000);
+		CHANCES.put(21513, 500000);
+		CHANCES.put(21514, 430000);
+		CHANCES.put(21515, 520000);
+		CHANCES.put(21516, 531000);
+		CHANCES.put(21517, 744000);
 	}
 	
 	public Q00628_HuntGoldenRam()
 	{
-		super(628);
+		super(628, "Hunt of the Golden Ram Mercenary Force");
+		registerQuestItems(SPLINTER_STAKATO_CHITIN, NEEDLE_STAKATO_CHITIN, GOLDEN_RAM_BADGE_RECRUIT, GOLDEN_RAM_BADGE_SOLDIER);
 		addStartNpc(KAHMAN);
 		addTalkId(KAHMAN);
-		addKillId(MOBS_DROP_CHANCES.keySet());
-		registerQuestItems(SPLINTER_STAKATO_CHITIN, NEEDLE_STAKATO_CHITIN);
+		addKillId(CHANCES.keySet());
 	}
 	
 	@Override
 	public String onEvent(String event, Npc npc, Player player)
 	{
-		final QuestState qs = getQuestState(player, false);
-		String htmltext = null;
-		if (qs == null)
+		String htmltext = event;
+		final QuestState st = getQuestState(player, false);
+		if (st == null)
 		{
 			return htmltext;
 		}
 		
 		switch (event)
 		{
-			case "accept":
+			case "31554-02.htm":
 			{
-				if (qs.isCreated() && (player.getLevel() >= MIN_LEVEL))
+				if (!st.isCreated() || (player.getLevel() < 66))
 				{
-					qs.startQuest();
-					if (hasQuestItems(player, GOLDEN_RAM_BADGE_SOLDIER))
-					{
-						qs.setCond(3);
-						htmltext = "31554-05.htm";
-					}
-					else if (hasQuestItems(player, GOLDEN_RAM_BADGE_RECRUIT))
-					{
-						qs.setCond(2);
-						htmltext = "31554-04.htm";
-					}
-					else
-					{
-						htmltext = "31554-03.htm";
-					}
+					break;
 				}
+				
+				st.startQuest();
 				break;
 			}
-			case "31554-08.html":
+			case "31554-03a.htm":
 			{
-				if (getQuestItemsCount(player, SPLINTER_STAKATO_CHITIN) >= REQUIRED_ITEM_COUNT)
+				if ((getQuestItemsCount(player, SPLINTER_STAKATO_CHITIN) >= 100) && st.isCond(1)) // Giving GOLDEN_RAM_BADGE_RECRUIT Medals
 				{
-					giveItems(player, GOLDEN_RAM_BADGE_RECRUIT, 1);
+					htmltext = "31554-04.htm";
+					st.setCond(2, true);
 					takeItems(player, SPLINTER_STAKATO_CHITIN, -1);
-					qs.setCond(2, true);
-					htmltext = event;
+					giveItems(player, GOLDEN_RAM_BADGE_RECRUIT, 1);
 				}
 				break;
 			}
-			case "31554-12.html":
-			case "31554-13.html":
+			case "31554-07.htm":
 			{
-				if (qs.isStarted())
+				if (!st.isStarted())
 				{
-					htmltext = event;
+					break;
 				}
-				break;
-			}
-			case "31554-14.html":
-			{
-				if (qs.isStarted())
-				{
-					qs.exitQuest(true, true);
-					htmltext = event;
-				}
+				
+				st.exitQuest(true, true);
 				break;
 			}
 		}
+		
 		return htmltext;
-	}
-	
-	@Override
-	public String onKill(Npc npc, Player killer, boolean isSummon)
-	{
-		final QuestState qs = getRandomPartyMemberState(killer, -1, 1, npc);
-		if ((qs != null) && !qs.isCond(3))
-		{
-			final ItemChanceHolder item = MOBS_DROP_CHANCES.get(npc.getId());
-			if (item.getCount() <= qs.getCond())
-			{
-				giveItemRandomly(qs.getPlayer(), npc, item.getId(), 1, REQUIRED_ITEM_COUNT, item.getChance(), true);
-			}
-		}
-		return super.onKill(npc, killer, isSummon);
 	}
 	
 	@Override
 	public String onTalk(Npc npc, Player player)
 	{
-		final QuestState qs = getQuestState(player, true);
 		String htmltext = getNoQuestMsg(player);
-		switch (qs.getState())
+		final QuestState st = getQuestState(player, true);
+		
+		switch (st.getState())
 		{
 			case State.CREATED:
 			{
-				htmltext = ((player.getLevel() >= MIN_LEVEL) ? "31554-01.htm" : "31554-02.htm");
+				htmltext = (player.getLevel() < 66) ? "31554-01a.htm" : "31554-01.htm";
 				break;
 			}
 			case State.STARTED:
 			{
-				final long itemCountSplinter = getQuestItemsCount(player, SPLINTER_STAKATO_CHITIN);
-				final long itemCountNeedle = getQuestItemsCount(player, NEEDLE_STAKATO_CHITIN);
-				switch (qs.getCond())
+				final int cond = st.getCond();
+				if (cond == 1)
 				{
-					case 1:
+					if (getQuestItemsCount(player, SPLINTER_STAKATO_CHITIN) >= 100)
 					{
-						htmltext = ((itemCountSplinter >= REQUIRED_ITEM_COUNT) ? "31554-07.html" : "31554-06.html");
-						break;
+						htmltext = "31554-03.htm";
 					}
-					case 2:
+					else
 					{
-						if (hasQuestItems(player, GOLDEN_RAM_BADGE_RECRUIT))
-						{
-							if ((itemCountSplinter >= REQUIRED_ITEM_COUNT) && (itemCountNeedle >= REQUIRED_ITEM_COUNT))
-							{
-								takeItems(player, GOLDEN_RAM_BADGE_RECRUIT, -1);
-								takeItems(player, SPLINTER_STAKATO_CHITIN, -1);
-								takeItems(player, NEEDLE_STAKATO_CHITIN, -1);
-								giveItems(player, GOLDEN_RAM_BADGE_SOLDIER, 1);
-								qs.setCond(3, true);
-								htmltext = "31554-10.html";
-							}
-							else
-							{
-								htmltext = "31554-09.html";
-							}
-						}
-						else
-						{
-							qs.setCond(1);
-							htmltext = ((itemCountSplinter >= REQUIRED_ITEM_COUNT) ? "31554-07.html" : "31554-06.html");
-						}
-						break;
+						htmltext = "31554-03a.htm";
 					}
-					case 3:
+				}
+				else if (cond == 2)
+				{
+					if ((getQuestItemsCount(player, SPLINTER_STAKATO_CHITIN) >= 100) && (getQuestItemsCount(player, NEEDLE_STAKATO_CHITIN) >= 100))
 					{
-						if (hasQuestItems(player, GOLDEN_RAM_BADGE_SOLDIER))
-						{
-							htmltext = "31554-11.html";
-						}
-						else
-						{
-							qs.setCond(1);
-							htmltext = ((itemCountSplinter >= REQUIRED_ITEM_COUNT) ? "31554-07.html" : "31554-06.html");
-						}
-						break;
+						htmltext = "31554-05.htm";
+						st.setCond(3);
+						playSound(player, QuestSound.ITEMSOUND_QUEST_FINISH);
+						takeItems(player, SPLINTER_STAKATO_CHITIN, -1);
+						takeItems(player, NEEDLE_STAKATO_CHITIN, -1);
+						takeItems(player, GOLDEN_RAM_BADGE_RECRUIT, -1);
+						giveItems(player, GOLDEN_RAM_BADGE_SOLDIER, 1);
+					}
+					else if (!hasQuestItems(player, SPLINTER_STAKATO_CHITIN) && !hasQuestItems(player, NEEDLE_STAKATO_CHITIN))
+					{
+						htmltext = "31554-04b.htm";
+					}
+					else
+					{
+						htmltext = "31554-04a.htm";
+					}
+				}
+				else if (cond == 3)
+				{
+					htmltext = "31554-05a.htm";
+				}
+				break;
+			}
+		}
+		
+		return htmltext;
+	}
+	
+	@Override
+	public void onKill(Npc npc, Player player, boolean isPet)
+	{
+		final QuestState st = getRandomPartyMemberState(player, -1, 3, npc);
+		if ((st == null) || !st.isStarted())
+		{
+			return;
+		}
+		
+		final Player partyMember = st.getPlayer();
+		final int cond = st.getCond();
+		final int npcId = npc.getId();
+		switch (npcId)
+		{
+			case 21508:
+			case 21509:
+			case 21510:
+			case 21511:
+			case 21512:
+			{
+				if (((cond == 1) || (cond == 2)) && (getQuestItemsCount(partyMember, SPLINTER_STAKATO_CHITIN) < 100) && (getRandom(1000000) < CHANCES.get(npcId)))
+				{
+					giveItems(partyMember, SPLINTER_STAKATO_CHITIN, 1);
+					if (getQuestItemsCount(partyMember, SPLINTER_STAKATO_CHITIN) < 100)
+					{
+						playSound(partyMember, QuestSound.ITEMSOUND_QUEST_ITEMGET);
+					}
+					else
+					{
+						playSound(partyMember, QuestSound.ITEMSOUND_QUEST_MIDDLE);
+					}
+				}
+				break;
+			}
+			case 21513:
+			case 21514:
+			case 21515:
+			case 21516:
+			case 21517:
+			{
+				if ((cond == 2) && (getQuestItemsCount(partyMember, NEEDLE_STAKATO_CHITIN) < 100) && (getRandom(1000000) < CHANCES.get(npcId)))
+				{
+					giveItems(partyMember, NEEDLE_STAKATO_CHITIN, 1);
+					if (getQuestItemsCount(partyMember, NEEDLE_STAKATO_CHITIN) < 100)
+					{
+						playSound(partyMember, QuestSound.ITEMSOUND_QUEST_ITEMGET);
+					}
+					else
+					{
+						playSound(partyMember, QuestSound.ITEMSOUND_QUEST_MIDDLE);
 					}
 				}
 				break;
 			}
 		}
-		return htmltext;
 	}
 }

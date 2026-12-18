@@ -16,16 +16,17 @@
  */
 package ai.others.CastleWarehouse;
 
-import org.l2jmobius.gameserver.model.actor.Npc;
-import org.l2jmobius.gameserver.model.actor.Player;
-
-import ai.AbstractNpcAI;
+import org.l2jmobius.gameserver.entity.actor.Npc;
+import org.l2jmobius.gameserver.entity.actor.Player;
+import org.l2jmobius.gameserver.entity.clan.Clan;
+import org.l2jmobius.gameserver.mechanics.script.Script;
 
 /**
- * Castle Warehouse Keeper AI.
+ * This class handles the artificial intelligence for the {@code CastleWarehouse} keeper.<br>
+ * It defines the behaviors and logic for this specific NPC script.
  * @author malyelfik
  */
-public class CastleWarehouse extends AbstractNpcAI
+public class CastleWarehouse extends Script
 {
 	// NPCs
 	private static final int[] NPCS =
@@ -40,10 +41,15 @@ public class CastleWarehouse extends AbstractNpcAI
 		35508, // Warehouse Keeper (Rune)
 		35554, // Warehouse Keeper (Schuttgart)
 	};
+	
 	// Items
 	private static final int BLOOD_OATH = 9910;
 	private static final int BLOOD_ALLIANCE = 9911;
 	
+	/**
+	 * Private constructor for the {@code CastleWarehouse} class.<br>
+	 * This prevents other classes from creating new instances of this script.
+	 */
 	private CastleWarehouse()
 	{
 		addStartNpc(NPCS);
@@ -51,11 +57,18 @@ public class CastleWarehouse extends AbstractNpcAI
 		addFirstTalkId(NPCS);
 	}
 	
+	/**
+	 * Handles specific events for the Castle Warehouse NPC.<br>
+	 * This method determines which HTML response to show based on player actions and clan status.
+	 * @param event The name of the event or HTML file requested.
+	 * @param npc The {@code Npc} instance triggering the event.
+	 * @param player The {@code Player} interacting with the NPC.
+	 * @return The name of the HTML file to display, or {@code null} if no event matches.
+	 */
 	@Override
 	public String onEvent(String event, Npc npc, Player player)
 	{
 		String htmltext = event;
-		final boolean isMyLord = player.isClanLeader() && (player.getClan().getCastleId() == (npc.getCastle() != null ? npc.getCastle().getResidenceId() : -1));
 		switch (event)
 		{
 			case "warehouse-01.html":
@@ -66,30 +79,31 @@ public class CastleWarehouse extends AbstractNpcAI
 			}
 			case "warehouse-04.html":
 			{
-				htmltext = (!isMyLord) ? "warehouse-no.html" : getHtm(player, "warehouse-04.html").replace("%blood%", Integer.toString(player.getClan().getBloodAllianceCount()));
+				htmltext = !npc.isMyLord(player) ? "warehouse-no.html" : getHtm(player, "warehouse-04.html").replace("%blood%", Integer.toString(player.getClan().getBloodAllianceCount()));
 				break;
 			}
 			case "Receive":
 			{
-				if (!isMyLord)
+				final Clan clan = player.getClan();
+				if (!npc.isMyLord(player))
 				{
 					htmltext = "warehouse-no.html";
 				}
-				else if (player.getClan().getBloodAllianceCount() == 0)
+				else if (clan.getBloodAllianceCount() == 0)
 				{
 					htmltext = "warehouse-05.html";
 				}
 				else
 				{
-					giveItems(player, BLOOD_ALLIANCE, player.getClan().getBloodAllianceCount());
-					player.getClan().resetBloodAllianceCount();
+					giveItems(player, BLOOD_ALLIANCE, clan.getBloodAllianceCount());
+					clan.resetBloodAllianceCount();
 					htmltext = "warehouse-06.html";
 				}
 				break;
 			}
 			case "Exchange":
 			{
-				if (!isMyLord)
+				if (!npc.isMyLord(player))
 				{
 					htmltext = "warehouse-no.html";
 				}
@@ -111,15 +125,28 @@ public class CastleWarehouse extends AbstractNpcAI
 				break;
 			}
 		}
+		
 		return htmltext;
 	}
 	
+	/**
+	 * Handles the initial interaction when a {@code Player} speaks to an {@code Npc}.<br>
+	 * This method determines which dialogue file to display first.
+	 * @param npc The {@code Npc} that is being spoken to.
+	 * @param player The {@code Player} who initiated the conversation.
+	 * @return A {@code String} representing the name of the HTML dialogue file.
+	 */
 	@Override
 	public String onFirstTalk(Npc npc, Player player)
 	{
 		return "warehouse-01.html";
 	}
 	
+	/**
+	 * This is the entry point for the {@code CastleWarehouse} class.<br>
+	 * It initializes a new instance of the script to start the program.
+	 * @param args Command line arguments passed to the application.
+	 */
 	public static void main(String[] args)
 	{
 		new CastleWarehouse();

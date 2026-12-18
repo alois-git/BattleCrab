@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <list enabled="true" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../xsd/zones.xsd">
 	<!-- No Restart Zones -->
-	<zone name="zaken_no_restart" type="NoRestartZone" shape="NPoly" minZ="-4815" maxZ="-315"> <!-- 21_24 -->
+	<zone name="zaken_no_restart" id="70053" type="NoRestartZone" shape="NPoly" minZ="-4815" maxZ="-315"> <!-- 21_24 -->
 		<stat name="restartTime" val="1800" />
 		<stat name="restartAllowedTime" val="600" />
 		<node X="50797" Y="213515" />
@@ -17,7 +17,7 @@
 		<node X="188132" Y="119249" />
 		<node X="173386" Y="119391" />
 	</zone>
-	<zone name="baium_no_restart" id="70051" type="NoRestartZone" shape="NPoly" minZ="10061" maxZ="11061"> <!-- 23_18 -->
+	<zone name="baium_no_restart" id="70051" type="NoRestartZone" shape="NPoly" minZ="10000" maxZ="11061"> <!-- 23_18 -->
 		<stat name="restartTime" val="1800" />
 		<stat name="restartAllowedTime" val="600" />
 		<node X="111074" Y="16177" />
@@ -145,7 +145,7 @@
 		<node X="-113293" Y="-182247" />
 		<node X="-116217" Y="-182247" />
 	</zone>
-	<zone name="balakas_no_restart" type="NoRestartZone" shape="NPoly" minZ="-2572" maxZ="5428"> <!-- 26_14 -->
+	<zone name="valakas_no_restart" id="70052" type="NoRestartZone" shape="NPoly" minZ="-2572" maxZ="5428"> <!-- 26_14 -->
 		<stat name="restartTime" val="1800" />
 		<node X="196866" Y="-130845" />
 		<node X="229289" Y="-130860" />
@@ -163,7 +163,7 @@
 		<node X="26846" Y="-8117" />
 		<node X="28231" Y="-8163" />
 	</zone>
-	<zone name="25_15_frintessa_Restart01" type="NoRestartZone" shape="NPoly" minZ="-5200" maxZ="-4680">
+	<zone name="25_15_frintessa_Restart01" id="70054" type="NoRestartZone" shape="NPoly" minZ="-5200" maxZ="-4680">
 		<stat name="restartTime" val="1800" />
 		<node X="172031" Y="-90127" />
 		<node X="176428" Y="-90089" />
@@ -333,12 +333,5 @@
 		<node X="-237670" Y="204949" />
 		<node X="-237640" Y="221171" />
 		<node X="-253907" Y="221193" />
-	</zone>
-	
-	<!-- High five zone -->
-	<zone name="olympiad_no_restart" type="NoRestartZone" shape="Cuboid" minZ="-8485" maxZ="1149">
-		<stat name="restartTime" val="0" />
-		<node X="-98296" Y="-262136" />
-		<node X="-65544" Y="-229384" />
 	</zone>
 </list>

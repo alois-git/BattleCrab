@@ -228,7 +228,8 @@ mod tests {
     #[test]
     fn loads_real_dist_hennas() {
         let data = load();
-        assert_eq!(data.len(), 372);
+        // CT_0 stats/hennaList.xml: 180 `<henna>` elements.
+        assert_eq!(data.len(), 180);
 
         // dye 1 (dye_s1c3_d): STR +1, CON -3, item 4445, wear 10/37000, cancel 5/7400.
         let h = data.get(1).expect("henna 1");

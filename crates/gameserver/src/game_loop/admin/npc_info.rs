@@ -76,6 +76,7 @@ pub(crate) fn send_npc_info(
         .unwrap_or_else(|| "none".to_string());
 
     let (spawn_file, spawn_name, spawn_group, spawn_ai) = spawn_line_labels(world, npc, t);
+    let (territory, spawn_type) = territory_labels(world, npc, t);
     let replacements: Vec<(&str, String)> = vec![
         ("objid", npc_object_id.to_string()),
         // Java prints the runtime class simple name; the template `type` *is*
@@ -146,6 +147,9 @@ pub(crate) fn send_npc_info(
         ("spawnname", spawn_name),
         ("spawngroup", spawn_group),
         ("spawnai", spawn_ai),
+        // CT_0 Interlude's `npcinfo.htm` (`NpcShiftClick.java`).
+        ("territory", territory),
+        ("spawntype", spawn_type),
         (
             "spawn",
             format!(
@@ -212,6 +216,40 @@ fn spawn_line_labels(
         None => "<font color=FF0000>null</font>".to_string(),
     };
     (template.file.clone(), name, group_name, ai)
+}
+
+/// The spawn line `npc.spawn_ref` points at, when it really declares this
+/// npc id (see [`spawn_line_labels`]).
+fn spawn_line<'a>(
+    world: &'a World,
+    npc: &Npc,
+    t: &NpcTemplate,
+) -> Option<(
+    &'a crate::data::spawn_data::SpawnTemplate,
+    &'a crate::data::spawn_data::NpcSpawnDef,
+)> {
+    let template = world.data.spawn_data.spawns.get(npc.spawn_ref.0)?;
+    let def = template
+        .groups
+        .get(npc.spawn_ref.1)?
+        .npcs
+        .get(npc.spawn_ref.2)?;
+    (def.npc_id == t.id).then_some((template, def))
+}
+
+/// CT_0 `NpcShiftClick`'s `%territory%` / `%spawntype%`: the spawn template's
+/// name (`String.valueOf`, so an unnamed one prints `null`; `None` with no
+/// spawn template behind the NPC), and `Random` for a territory spawn (no
+/// fixed location on the line) or `Fixed` otherwise. Java's `spawn == null`
+/// branch is unreachable here, as for the other spawn fields.
+fn territory_labels(world: &World, npc: &Npc, t: &NpcTemplate) -> (String, String) {
+    match spawn_line(world, npc, t) {
+        Some((template, def)) => (
+            template.name.clone().unwrap_or_else(|| "null".to_string()),
+            if def.loc.is_none() { "Random" } else { "Fixed" }.to_string(),
+        ),
+        None => ("None".to_string(), "Fixed".to_string()),
+    }
 }
 
 /// `NpcActionShift`'s respawn line: `None` when the line never respawns, else

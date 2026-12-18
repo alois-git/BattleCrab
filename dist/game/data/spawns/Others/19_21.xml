@@ -1,24 +1,346 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <list xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../../xsd/spawns.xsd">
+	<spawn name="gludio01_qm1921_01">
+		<territories>
+			<territory name="gludio01_qm1921_01" minZ="-3848" maxZ="-3348">
+				<node x="-3792" y="109752" />
+				<node x="-552" y="109284" />
+				<node x="-448" y="113748" />
+				<node x="-5032" y="112820" />
+			</territory>
+		</territories>
+		<npc id="20775" count="10" respawnTime="180sec" /> <!-- Bugbear Raider -->
+	</spawn>
+	<spawn name="gludio23_1921_01">
+		<territories>
+			<territory name="gludio23_1921_01" minZ="-3872" maxZ="-3172">
+				<node x="-32676" y="98464" />
+				<node x="-24964" y="98476" />
+				<node x="-28564" y="101808" />
+				<node x="-32652" y="101020" />
+			</territory>
+		</territories>
+		<npc id="20923" count="8" respawnTime="32sec" /> <!-- Maille Lizardman Shaman -->
+		<npc id="20924" count="8" respawnTime="32sec" /> <!-- Maille Lizardman Matriarch -->
+		<npc id="20927" count="8" respawnTime="32sec" /> <!-- King of the Araneid -->
+	</spawn>
+	<spawn name="gludio23_1921_02">
+		<territories>
+			<territory name="gludio23_1921_02" minZ="-3916" maxZ="-2916">
+				<node x="-32632" y="101244" />
+				<node x="-28680" y="102048" />
+				<node x="-28212" y="104340" />
+				<node x="-30340" y="104448" />
+			</territory>
+		</territories>
+		<npc id="20923" count="6" respawnTime="32sec" /> <!-- Maille Lizardman Shaman -->
+		<npc id="20924" count="6" respawnTime="32sec" /> <!-- Maille Lizardman Matriarch -->
+		<npc id="20927" count="6" respawnTime="32sec" /> <!-- King of the Araneid -->
+	</spawn>
+	<spawn name="gludio23_1921_03">
+		<territories>
+			<territory name="gludio23_1921_03" minZ="-3812" maxZ="-2812">
+				<node x="-24496" y="99516" />
+				<node x="-22428" y="99184" />
+				<node x="-22216" y="102032" />
+				<node x="-25112" y="106788" />
+				<node x="-27092" y="103680" />
+				<node x="-26696" y="101300" />
+			</territory>
+		</territories>
+		<npc id="20922" count="11" respawnTime="32sec" /> <!-- Maille Lizardman Warrior -->
+		<npc id="20923" count="11" respawnTime="32sec" /> <!-- Maille Lizardman Shaman -->
+		<npc id="20924" count="11" respawnTime="32sec" /> <!-- Maille Lizardman Matriarch -->
+		<npc id="20927" count="11" respawnTime="32sec" /> <!-- King of the Araneid -->
+	</spawn>
+	<spawn name="gludio23_1921_04s">
+		<territories>
+			<territory name="gludio23_1921_04s" minZ="-3844" maxZ="-3044">
+				<node x="-25420" y="101812" />
+				<node x="-23660" y="102452" />
+				<node x="-24968" y="104452" />
+				<node x="-25864" y="104436" />
+			</territory>
+		</territories>
+		<npc id="20922" count="4" respawnTime="32sec" /> <!-- Maille Lizardman Warrior -->
+		<npc id="20923" count="2" respawnTime="32sec" /> <!-- Maille Lizardman Shaman -->
+		<npc id="20924" count="1" respawnTime="32sec" /> <!-- Maille Lizardman Matriarch -->
+	</spawn>
+	<spawn name="gludio23_1921_05">
+		<territories>
+			<territory name="gludio23_1921_05" minZ="-3672" maxZ="-2172">
+				<node x="-32548" y="101844" />
+				<node x="-30372" y="104736" />
+				<node x="-30108" y="106612" />
+				<node x="-32568" y="108720" />
+			</territory>
+		</territories>
+		<npc id="20922" count="7" respawnTime="32sec" /> <!-- Maille Lizardman Warrior -->
+		<npc id="20923" count="8" respawnTime="32sec" /> <!-- Maille Lizardman Shaman -->
+		<npc id="20924" count="7" respawnTime="32sec" /> <!-- Maille Lizardman Matriarch -->
+	</spawn>
+	<spawn name="gludio23_1921_06">
+		<territories>
+			<territory name="gludio23_1921_06" minZ="-3848" maxZ="-3048">
+				<node x="-30200" y="104652" />
+				<node x="-27756" y="104484" />
+				<node x="-26500" y="106896" />
+				<node x="-30040" y="106628" />
+			</territory>
+		</territories>
+		<npc id="20922" count="7" respawnTime="32sec" /> <!-- Maille Lizardman Warrior -->
+		<npc id="20923" count="7" respawnTime="32sec" /> <!-- Maille Lizardman Shaman -->
+		<npc id="20924" count="7" respawnTime="32sec" /> <!-- Maille Lizardman Matriarch -->
+	</spawn>
+	<spawn name="gludio23_1921_07">
+		<territories>
+			<territory name="gludio23_1921_07" minZ="-3904" maxZ="-2104">
+				<node x="-30104" y="106948" />
+				<node x="-26280" y="107052" />
+				<node x="-25444" y="112712" />
+				<node x="-32412" y="112012" />
+				<node x="-32424" y="108876" />
+			</territory>
+		</territories>
+		<npc id="20921" count="11" respawnTime="32sec" /> <!-- Maille Lizardman Guard -->
+		<npc id="20922" count="11" respawnTime="32sec" /> <!-- Maille Lizardman Warrior -->
+		<npc id="20925" count="10" respawnTime="32sec" /> <!-- Giant Araneid -->
+		<npc id="20926" count="10" respawnTime="32sec" /> <!-- Poison Araneid -->
+		<npc id="20927" count="10" respawnTime="32sec" /> <!-- King of the Araneid -->
+	</spawn>
+	<spawn name="gludio23_1921_08s">
+		<territories>
+			<territory name="gludio23_1921_08s" minZ="-3928" maxZ="-3228">
+				<node x="-29184" y="108836" />
+				<node x="-28228" y="108788" />
+				<node x="-28220" y="109708" />
+				<node x="-29196" y="109644" />
+			</territory>
+		</territories>
+		<npc id="20923" count="2" respawnTime="32sec" /> <!-- Maille Lizardman Shaman -->
+		<npc id="20922" count="2" respawnTime="32sec" /> <!-- Maille Lizardman Warrior -->
+		<npc id="20924" count="1" respawnTime="32sec" /> <!-- Maille Lizardman Matriarch -->
+	</spawn>
+	<spawn name="gludio23_1921_09">
+		<territories>
+			<territory name="gludio23_1921_09" minZ="-3956" maxZ="-2056">
+				<node x="-32320" y="112076" />
+				<node x="-28296" y="112508" />
+				<node x="-28572" y="115724" />
+				<node x="-32252" y="118104" />
+			</territory>
+		</territories>
+		<npc id="20921" count="7" respawnTime="32sec" /> <!-- Maille Lizardman Guard -->
+		<npc id="20922" count="7" respawnTime="32sec" /> <!-- Maille Lizardman Warrior -->
+		<npc id="20925" count="7" respawnTime="32sec" /> <!-- Giant Araneid -->
+		<npc id="20926" count="7" respawnTime="32sec" /> <!-- Poison Araneid -->
+		<npc id="20927" count="7" respawnTime="32sec" /> <!-- King of the Araneid -->
+	</spawn>
+	<spawn name="gludio23_1921_10">
+		<territories>
+			<territory name="gludio23_1921_10" minZ="-3916" maxZ="-3016">
+				<node x="-28248" y="112508" />
+				<node x="-25576" y="112812" />
+				<node x="-25196" y="116212" />
+				<node x="-28428" y="115704" />
+			</territory>
+		</territories>
+		<npc id="20920" count="5" respawnTime="32sec" /> <!-- Maille Lizardman Scout -->
+		<npc id="20921" count="5" respawnTime="32sec" /> <!-- Maille Lizardman Guard -->
+		<npc id="20925" count="5" respawnTime="32sec" /> <!-- Giant Araneid -->
+		<npc id="20926" count="5" respawnTime="32sec" /> <!-- Poison Araneid -->
+		<npc id="20927" count="5" respawnTime="32sec" /> <!-- King of the Araneid -->
+	</spawn>
+	<spawn name="gludio23_1921_11">
+		<territories>
+			<territory name="gludio23_1921_11" minZ="-3828" maxZ="-2028">
+				<node x="-28292" y="115892" />
+				<node x="-25208" y="116532" />
+				<node x="-25272" y="123544" />
+				<node x="-32228" y="124080" />
+				<node x="-32160" y="118524" />
+			</territory>
+		</territories>
+		<npc id="20919" count="15" respawnTime="32sec" /> <!-- Maille Lizardman -->
+		<npc id="20920" count="15" respawnTime="32sec" /> <!-- Maille Lizardman Scout -->
+		<npc id="20921" count="15" respawnTime="32sec" /> <!-- Maille Lizardman Guard -->
+		<npc id="20925" count="15" respawnTime="32sec" /> <!-- Giant Araneid -->
+		<npc id="20926" count="15" respawnTime="32sec" /> <!-- Poison Araneid -->
+	</spawn>
+	<spawn name="gludio23_1921_12s">
+		<territories>
+			<territory name="gludio23_1921_12s" minZ="-3908" maxZ="-3108">
+				<node x="-29260" y="120200" />
+				<node x="-26956" y="119936" />
+				<node x="-27000" y="122292" />
+				<node x="-29440" y="122336" />
+			</territory>
+		</territories>
+		<npc id="20925" count="5" respawnTime="32sec" /> <!-- Giant Araneid -->
+		<npc id="20926" count="5" respawnTime="32sec" /> <!-- Poison Araneid -->
+		<npc id="20927" count="5" respawnTime="32sec" /> <!-- King of the Araneid -->
+	</spawn>
+	<spawn name="gludio23_1921_13s">
+		<territories>
+			<territory name="gludio23_1921_13s" minZ="-3948" maxZ="-3148">
+				<node x="-29236" y="117244" />
+				<node x="-27100" y="116648" />
+				<node x="-27140" y="118880" />
+				<node x="-29096" y="118856" />
+			</territory>
+		</territories>
+		<npc id="20925" count="4" respawnTime="32sec" /> <!-- Giant Araneid -->
+		<npc id="20926" count="4" respawnTime="32sec" /> <!-- Poison Araneid -->
+		<npc id="20927" count="4" respawnTime="32sec" /> <!-- King of the Araneid -->
+	</spawn>
+	<spawn name="gludio23_1921_14">
+		<territories>
+			<territory name="gludio23_1921_14" minZ="-3844" maxZ="-2844">
+				<node x="-30540" y="124184" />
+				<node x="-25428" y="123772" />
+				<node x="-25560" y="124864" />
+				<node x="-27072" y="126376" />
+				<node x="-28856" y="126500" />
+			</territory>
+		</territories>
+		<npc id="20919" count="4" respawnTime="32sec" /> <!-- Maille Lizardman -->
+		<npc id="20920" count="4" respawnTime="32sec" /> <!-- Maille Lizardman Scout -->
+		<npc id="20921" count="4" respawnTime="32sec" /> <!-- Maille Lizardman Guard -->
+	</spawn>
+	<spawn name="gludio23_1921_15">
+		<territories>
+			<territory name="gludio23_1921_15" minZ="-3844" maxZ="-2844">
+				<node x="-24564" y="117768" />
+				<node x="-19836" y="121268" />
+				<node x="-20544" y="123864" />
+				<node x="-24660" y="124296" />
+			</territory>
+		</territories>
+		<npc id="20919" count="14" respawnTime="32sec" /> <!-- Maille Lizardman -->
+		<npc id="20920" count="15" respawnTime="32sec" /> <!-- Maille Lizardman Scout -->
+		<npc id="20921" count="14" respawnTime="32sec" /> <!-- Maille Lizardman Guard -->
+	</spawn>
+	<spawn name="gludio38_1921_01">
+		<territories>
+			<territory name="gludio38_1921_01" minZ="-3832" maxZ="-3032">
+				<node x="-20928" y="98480" />
+				<node x="-15540" y="98376" />
+				<node x="-17040" y="102480" />
+				<node x="-19416" y="101496" />
+			</territory>
+		</territories>
+		<npc id="20011" count="2" respawnTime="30sec" /> <!-- Vuku Orc Archer -->
+		<npc id="20023" count="3" respawnTime="30sec" /> <!-- Shadow Beast -->
+		<npc id="20028" count="5" respawnTime="30sec" /> <!-- Pincher -->
+	</spawn>
+	<spawn name="gludio38_1921_02">
+		<territories>
+			<territory name="gludio38_1921_02" minZ="-3632" maxZ="-2232">
+				<node x="-15440" y="98408" />
+				<node x="-12488" y="98384" />
+				<node x="-13264" y="102632" />
+				<node x="-16636" y="101676" />
+			</territory>
+		</territories>
+		<npc id="20009" count="3" respawnTime="30sec" /> <!-- Vuku Orc -->
+		<npc id="20011" count="3" respawnTime="30sec" /> <!-- Vuku Orc Archer -->
+		<npc id="20023" count="4" respawnTime="30sec" /> <!-- Shadow Beast -->
+		<npc id="20028" count="4" respawnTime="30sec" /> <!-- Pincher -->
+	</spawn>
+	<spawn name="gludio38_1921_03">
+		<territories>
+			<territory name="gludio38_1921_03" minZ="-3400" maxZ="-2200">
+				<node x="-12396" y="98388" />
+				<node x="-9924" y="98464" />
+				<node x="-8944" y="102784" />
+				<node x="-11448" y="102760" />
+				<node x="-12952" y="101404" />
+			</territory>
+		</territories>
+		<npc id="20009" count="6" respawnTime="30sec" /> <!-- Vuku Orc -->
+		<npc id="20011" count="4" respawnTime="30sec" /> <!-- Vuku Orc Archer -->
+		<npc id="20023" count="5" respawnTime="30sec" /> <!-- Shadow Beast -->
+	</spawn>
+	<spawn name="gludio38_1921_04">
+		<territories>
+			<territory name="gludio38_1921_04" minZ="-3796" maxZ="-2296">
+				<node x="-7564" y="116652" />
+				<node x="-2776" y="115216" />
+				<node x="-5656" y="121756" />
+				<node x="-6296" y="121904" />
+			</territory>
+		</territories>
+		<npc id="21094" count="4" respawnTime="30sec" /> <!-- Ratman Chieftain -->
+		<npc id="20358" count="2" respawnTime="30sec" /> <!-- Ratman Hunter -->
+		<npc id="21093" count="4" respawnTime="30sec" /> <!-- Ratman Sub Chieftain -->
+	</spawn>
+	<spawn name="gludio38_1921_05">
+		<territories>
+			<territory name="gludio38_1921_05" minZ="-3884" maxZ="-3284">
+				<node x="-3840" y="98392" />
+				<node x="-252" y="98392" />
+				<node x="-272" y="101760" />
+				<node x="-3780" y="99368" />
+			</territory>
+		</territories>
+		<npc id="20032" count="5" respawnTime="30sec" /> <!-- Pinrul -->
+		<npc id="20360" count="5" respawnTime="30sec" /> <!-- Ratman Spy -->
+	</spawn>
+	<spawn name="gludio38_1921_06">
+		<territories>
+			<territory name="gludio38_1921_06" minZ="-3916" maxZ="-2516">
+				<node x="-6888" y="102688" />
+				<node x="-5968" y="101288" />
+				<node x="-3816" y="100204" />
+				<node x="-192" y="102464" />
+				<node x="-196" y="103664" />
+				<node x="-5328" y="104428" />
+			</territory>
+		</territories>
+		<npc id="20032" count="5" respawnTime="30sec" /> <!-- Pinrul -->
+		<npc id="20358" count="7" respawnTime="30sec" /> <!-- Ratman Hunter -->
+		<npc id="20360" count="9" respawnTime="30sec" /> <!-- Ratman Spy -->
+	</spawn>
+	<spawn name="gludio38_1921_07">
+		<territories>
+			<territory name="gludio38_1921_07" minZ="-4064" maxZ="-2564">
+				<node x="-5264" y="104808" />
+				<node x="-316" y="103952" />
+				<node x="-380" y="108424" />
+				<node x="-6756" y="108288" />
+			</territory>
+		</territories>
+		<npc id="20032" count="6" respawnTime="30sec" /> <!-- Pinrul -->
+		<npc id="20358" count="5" respawnTime="30sec" /> <!-- Ratman Hunter -->
+		<npc id="20360" count="7" respawnTime="30sec" /> <!-- Ratman Spy -->
+		<npc id="21093" count="7" respawnTime="30sec" /> <!-- Ratman Sub Chieftain -->
+	</spawn>
+	<spawn name="gludio38_1921_08">
+		<territories>
+			<territory name="gludio38_1921_08" minZ="-3972" maxZ="-2472">
+				<node x="-6760" y="108756" />
+				<node x="-560" y="108744" />
+				<node x="-548" y="114180" />
+				<node x="-7600" y="116580" />
+				<node x="-8472" y="114620" />
+			</territory>
+		</territories>
+		<npc id="20358" count="12" respawnTime="30sec" /> <!-- Ratman Hunter -->
+		<npc id="21093" count="12" respawnTime="30sec" /> <!-- Ratman Sub Chieftain -->
+		<npc id="21094" count="16" respawnTime="30sec" /> <!-- Ratman Chieftain -->
+	</spawn>
+	<spawn name="gludio38_1921_09s">
+		<territories>
+			<territory name="gludio38_1921_09s" minZ="-3689" maxZ="-3089">
+				<node x="-4759" y="111595" />
+				<node x="-2442" y="111751" />
+				<node x="-2264" y="113730" />
+				<node x="-4604" y="114162" />
+			</territory>
+		</territories>
+		<npc id="20775" count="10" respawnTime="30sec" /> <!-- Bugbear Raider -->
+	</spawn>
 	<spawn name="19_21">
-		<group>
-			<npc id="32478" x="-13283" y="124612" z="-3120" heading="48655" respawnTime="60sec" /> <!-- Dimensional Merchant -->
-			<npc id="30658" x="-28041" y="121821" z="-3726" heading="16384" respawnTime="60sec" /> <!-- Gupu -->
-			<npc id="30767" x="-28276" y="122445" z="-3720" heading="9231" respawnTime="60sec"> <!-- Auctioneer -->
-				<parameters>
-					<param name="fnAgitMap" value="gludio01" />
-				</parameters>
-			</npc>
-			<npc id="36721" x="-27451" y="122464" z="-3704" heading="61647" respawnTime="60sec" /> <!-- Leina -->
-			<npc id="36722" x="-27637" y="122637" z="-3720" heading="31429" respawnTime="60sec" /> <!-- Bini -->
-			<npc id="36723" x="-28410" y="121621" z="-3704" heading="28798" respawnTime="60sec" /> <!-- Bubek -->
-			<npc id="36724" x="-28298" y="121679" z="-3720" heading="1592" respawnTime="60sec" /> <!-- Varin -->
-			<npc id="36725" x="-27912" y="120937" z="-3704" heading="49766" respawnTime="60sec" /> <!-- Sarina -->
-			<npc id="36726" x="-27730" y="121094" z="-3720" heading="15438" respawnTime="60sec" /> <!-- Loneiren -->
-			<npc id="36727" x="-27564" y="121793" z="-3704" heading="61568" respawnTime="60sec" /> <!-- Arinas -->
-			<npc id="36728" x="-27688" y="121729" z="-3720" heading="33095" respawnTime="60sec" /> <!-- Cardiff -->
-			<npc id="30256" x="-14531" y="124060" z="-3104" respawnTime="60sec" /> <!-- Bella -->
-			<npc id="33511" x="-14504" y="124165" z="-3120" heading="63602" respawnTime="60sec" /> <!-- Priest of Mammon -->
-		</group>
+		<npc id="30619" x="-2150" y="124443" z="-3724" heading="0" respawnTime="60sec" /> <!-- Driko -->
 	</spawn>
 </list>

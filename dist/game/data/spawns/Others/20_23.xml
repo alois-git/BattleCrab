@@ -1,19 +1,221 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <list xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../../xsd/spawns.xsd">
+	<spawn name="dion01_qm2023_01">
+		<territories>
+			<territory name="dion01_qm2023_01" minZ="-3212" maxZ="-3012">
+				<node x="6284" y="184089" />
+				<node x="6834" y="184648" />
+				<node x="6439" y="184871" />
+				<node x="6157" y="184669" />
+				<node x="6043" y="184444" />
+			</territory>
+		</territories>
+		<npc id="27112" count="1" respawnTime="180sec" /> <!-- Gorr -->
+	</spawn>
+	<spawn name="dion01_qm2023_02">
+		<territories>
+			<territory name="dion01_qm2023_02" minZ="-3388" maxZ="-3188">
+				<node x="20671" y="184509" />
+				<node x="20945" y="184213" />
+				<node x="21388" y="184856" />
+				<node x="21085" y="185004" />
+				<node x="20742" y="184815" />
+			</territory>
+		</territories>
+		<npc id="27113" count="1" respawnTime="180sec" /> <!-- Baraham -->
+	</spawn>
+	<spawn name="dion01_qm2023_05">
+		<territories>
+			<territory name="dion01_qm2023_05" minZ="-3721" maxZ="-3521">
+				<node x="23354" y="187991" />
+				<node x="23554" y="187991" />
+				<node x="23554" y="188191" />
+				<node x="23354" y="188191" />
+			</territory>
+		</territories>
+		<npc id="27103" count="1" respawnTime="180sec" /> <!-- Unicorn Racer -->
+	</spawn>
+	<spawn name="dion16_2023_01">
+		<territories>
+			<territory name="dion16_2023_01" minZ="-3798" maxZ="-3098">
+				<node x="9544" y="168893" />
+				<node x="7319" y="164010" />
+				<node x="11818" y="163965" />
+				<node x="11851" y="166728" />
+			</territory>
+		</territories>
+		<npc id="20781" count="4" respawnTime="30sec" /> <!-- Delu Lizardman Shaman -->
+		<npc id="21104" count="5" respawnTime="30sec" /> <!-- Delu Lizardman Supplier -->
+		<npc id="21106" count="5" respawnTime="30sec" /> <!-- Cursed Seer -->
+	</spawn>
+	<spawn name="dion16_2023_02">
+		<territories>
+			<territory name="dion16_2023_02" minZ="-3777" maxZ="-3077">
+				<node x="13508" y="167617" />
+				<node x="11902" y="163982" />
+				<node x="16886" y="163996" />
+				<node x="17974" y="165922" />
+			</territory>
+		</territories>
+		<npc id="20781" count="4" respawnTime="30sec" /> <!-- Delu Lizardman Shaman -->
+		<npc id="21105" count="5" respawnTime="30sec" /> <!-- Delu Lizardman Special Agent -->
+		<npc id="21106" count="5" respawnTime="30sec" /> <!-- Cursed Seer -->
+	</spawn>
+	<spawn name="dion16_2023_03">
+		<territories>
+			<territory name="dion16_2023_03" minZ="-3744" maxZ="-3044">
+				<node x="15684" y="175071" />
+				<node x="10934" y="171767" />
+				<node x="14108" y="170430" />
+				<node x="16427" y="172226" />
+			</territory>
+		</territories>
+		<npc id="20781" count="3" respawnTime="30sec" /> <!-- Delu Lizardman Shaman -->
+		<npc id="21106" count="4" respawnTime="30sec" /> <!-- Cursed Seer -->
+		<npc id="21107" count="5" respawnTime="30sec" /> <!-- Delu Lizardman Commander -->
+	</spawn>
+	<spawn name="dion16_2023_04">
+		<territories>
+			<territory name="dion16_2023_04" minZ="-3744" maxZ="-3044">
+				<node x="22245" y="172862" />
+				<node x="17339" y="175211" />
+				<node x="16891" y="172486" />
+				<node x="19029" y="171620" />
+			</territory>
+		</territories>
+		<npc id="21107" count="5" respawnTime="30sec" /> <!-- Delu Lizardman Commander -->
+		<npc id="20781" count="3" respawnTime="30sec" /> <!-- Delu Lizardman Shaman -->
+		<npc id="21106" count="4" respawnTime="30sec" /> <!-- Cursed Seer -->
+	</spawn>
+	<spawn name="dion16_2023_05">
+		<territories>
+			<territory name="dion16_2023_05" minZ="-3608" maxZ="-2908">
+				<node x="20675" y="169153" />
+				<node x="18046" y="167251" />
+				<node x="19369" y="165587" />
+				<node x="23757" y="167090" />
+			</territory>
+		</territories>
+		<npc id="21105" count="5" respawnTime="30sec" /> <!-- Delu Lizardman Special Agent -->
+		<npc id="21106" count="3" respawnTime="30sec" /> <!-- Cursed Seer -->
+		<npc id="21103" count="2" respawnTime="30sec" /> <!-- Roughly Hewn Rock Golem -->
+	</spawn>
+	<spawn name="dion16_2023_06">
+		<territories>
+			<territory name="dion16_2023_06" minZ="-3657" maxZ="-2857">
+				<node x="23857" y="167021" />
+				<node x="18914" y="165303" />
+				<node x="17829" y="163971" />
+				<node x="25095" y="163944" />
+			</territory>
+		</territories>
+		<npc id="20781" count="2" respawnTime="30sec" /> <!-- Delu Lizardman Shaman -->
+		<npc id="21106" count="3" respawnTime="30sec" /> <!-- Cursed Seer -->
+		<npc id="21107" count="3" respawnTime="30sec" /> <!-- Delu Lizardman Commander -->
+	</spawn>
+	<spawn name="dion16_2023_07">
+		<territories>
+			<territory name="dion16_2023_07" minZ="-3803" maxZ="-3003">
+				<node x="31701" y="167320" />
+				<node x="24035" y="167062" />
+				<node x="25216" y="163998" />
+				<node x="31708" y="164014" />
+			</territory>
+		</territories>
+		<npc id="20781" count="2" respawnTime="30sec" /> <!-- Delu Lizardman Shaman -->
+		<npc id="21106" count="3" respawnTime="30sec" /> <!-- Cursed Seer -->
+		<npc id="21107" count="4" respawnTime="30sec" /> <!-- Delu Lizardman Commander -->
+	</spawn>
+	<spawn name="dion16_2023_08">
+		<territories>
+			<territory name="dion16_2023_08" minZ="-3657" maxZ="-2857">
+				<node x="21097" y="171279" />
+				<node x="20685" y="169354" />
+				<node x="23893" y="167140" />
+				<node x="27901" y="167298" />
+				<node x="26670" y="171735" />
+				<node x="23214" y="172294" />
+			</territory>
+		</territories>
+		<npc id="20781" count="5" respawnTime="30sec" /> <!-- Delu Lizardman Shaman -->
+		<npc id="21107" count="6" respawnTime="30sec" /> <!-- Delu Lizardman Commander -->
+		<npc id="21106" count="4" respawnTime="30sec" /> <!-- Cursed Seer -->
+	</spawn>
+	<spawn name="dion16_2023_09">
+		<territories>
+			<territory name="dion16_2023_09" minZ="-3608" maxZ="-2908">
+				<node x="28228" y="172176" />
+				<node x="26863" y="171700" />
+				<node x="27990" y="167313" />
+				<node x="30265" y="167379" />
+			</territory>
+		</territories>
+		<npc id="20781" count="2" respawnTime="30sec" /> <!-- Delu Lizardman Shaman -->
+		<npc id="21106" count="2" respawnTime="30sec" /> <!-- Cursed Seer -->
+		<npc id="21107" count="2" respawnTime="30sec" /> <!-- Delu Lizardman Commander -->
+	</spawn>
+	<spawn name="dion16_2023_10s">
+		<territories>
+			<territory name="dion16_2023_10s" minZ="-3512" maxZ="-2812">
+				<node x="20871" y="165651" />
+				<node x="21825" y="164191" />
+				<node x="23547" y="164200" />
+				<node x="23272" y="166075" />
+			</territory>
+		</territories>
+		<npc id="20781" count="1" respawnTime="30sec" /> <!-- Delu Lizardman Shaman -->
+		<npc id="21106" count="1" respawnTime="30sec" /> <!-- Cursed Seer -->
+	</spawn>
+	<spawn name="dion16_2023_12s">
+		<territories>
+			<territory name="dion16_2023_12s" minZ="-3465" maxZ="-2865">
+				<node x="23176" y="168275" />
+				<node x="25040" y="167376" />
+				<node x="27121" y="168027" />
+				<node x="26794" y="170413" />
+			</territory>
+		</territories>
+		<npc id="21106" count="2" respawnTime="30sec" /> <!-- Cursed Seer -->
+		<npc id="21107" count="1" respawnTime="30sec" /> <!-- Delu Lizardman Commander -->
+	</spawn>
+	<spawn name="dion16_2023_13s">
+		<territories>
+			<territory name="dion16_2023_13s" minZ="-3628" maxZ="-3028">
+				<node x="21573" y="170959" />
+				<node x="22951" y="168996" />
+				<node x="25019" y="170127" />
+				<node x="25094" y="171603" />
+			</territory>
+		</territories>
+		<npc id="21105" count="2" respawnTime="30sec" /> <!-- Delu Lizardman Special Agent -->
+		<npc id="21106" count="1" respawnTime="30sec" /> <!-- Cursed Seer -->
+	</spawn>
+	<spawn name="dion17_2023_05">
+		<territories>
+			<territory name="dion17_2023_05" minZ="-3833" maxZ="-2733">
+				<node x="129" y="173225" />
+				<node x="5864" y="171994" />
+				<node x="9993" y="176834" />
+				<node x="191" y="177689" />
+			</territory>
+		</territories>
+		<npc id="20204" count="8" respawnTime="29sec" /> <!-- Bloody Bee -->
+	</spawn>
 	<spawn name="20_23">
-		<group>
-			<npc id="30012" x="17232" y="170528" z="-3496" heading="53187" respawnTime="60sec" /> <!-- Fishing Guild Member -->
-			<npc id="36738" x="17262" y="169863" z="-3496" heading="15748" respawnTime="60sec" /> <!-- Ludina -->
-			<npc id="36737" x="17278" y="169747" z="-3480" heading="49153" respawnTime="60sec" /> <!-- Gairin -->
-			<npc id="32478" x="17740" y="169800" z="-3496" heading="20126" respawnTime="60sec" /> <!-- Dimensional Merchant -->
-			<npc id="30767" x="18084" y="169964" z="-3488" heading="19790" respawnTime="60sec"> <!-- Auctioneer -->
-				<parameters>
-					<param name="fnAgitMap" value="floran" />
-				</parameters>
-			</npc>
-			<npc id="36740" x="17883" y="170537" z="-3504" heading="48775" respawnTime="60sec" /> <!-- Danif -->
-			<npc id="36739" x="17870" y="170644" z="-3488" heading="15086" respawnTime="60sec" /> <!-- Flon -->
-			<npc id="30616" x="19512" y="192120" z="-3720" heading="15479" respawnTime="60sec" /> <!-- Kepra -->
-		</group>
+		<npc id="27093" x="28448" y="174080" z="-3408" heading="0" respawnTime="60sec" /> <!-- Delu Chief Kalkis -->
+		<npc id="30616" x="12805" y="189249" z="-3601" heading="19000" respawnTime="60sec" /> <!-- Kepra -->
+		<npc id="30636" x="23471" y="188092" z="-3604" heading="16384" respawnTime="60sec" /> <!-- Camoniell -->
+		<npc id="31031" x="17264" y="170160" z="-3509" heading="16384" respawnTime="5sec" /> <!-- Broadcasting Tower -->
+	</spawn>
+	<spawn name="dion16_2023_11s">
+		<territories>
+			<territory name="dion16_2023_11s" minZ="-3769" maxZ="-3069">
+				<node x="27474" y="166384" />
+				<node x="28289" y="164623" />
+				<node x="30523" y="164559" />
+				<node x="30321" y="166771" />
+			</territory>
+		</territories>
+		<npc id="20781" count="2" respawnTime="30sec" /> <!-- Delu Lizardman Shaman -->
 	</spawn>
 </list>

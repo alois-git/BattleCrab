@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <list xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../../xsd/spawns.xsd">
-	<spawn>
+	<spawn name="aden25_2418_01">
 		<territories>
 			<territory name="aden25_2418_01" minZ="-4172" maxZ="-3572">
 				<node x="134340" y="120" />
@@ -13,7 +13,7 @@
 		<npc id="20685" count="2" respawnTime="30sec" /> <!-- Vanor Silenos Shaman -->
 		<npc id="20686" count="2" respawnTime="30sec" /> <!-- Vanor Silenos Chieftain -->
 	</spawn>
-	<spawn>
+	<spawn name="aden25_2418_02">
 		<territories>
 			<territory name="aden25_2418_02" minZ="-3812" maxZ="-3412">
 				<node x="132992" y="1888" />
@@ -28,7 +28,7 @@
 		<npc id="20685" count="1" respawnTime="30sec" /> <!-- Vanor Silenos Shaman -->
 		<npc id="20686" count="1" respawnTime="30sec" /> <!-- Vanor Silenos Chieftain -->
 	</spawn>
-	<spawn>
+	<spawn name="aden25_2418_03">
 		<territories>
 			<territory name="aden25_2418_03" minZ="-4200" maxZ="-3600">
 				<node x="133104" y="4652" />
@@ -41,7 +41,7 @@
 		<npc id="20685" count="1" respawnTime="30sec" /> <!-- Vanor Silenos Shaman -->
 		<npc id="20686" count="1" respawnTime="30sec" /> <!-- Vanor Silenos Chieftain -->
 	</spawn>
-	<spawn>
+	<spawn name="aden25_2418_04">
 		<territories>
 			<territory name="aden25_2418_04" minZ="-4580" maxZ="-3980">
 				<node x="138228" y="212" />
@@ -54,7 +54,7 @@
 		<npc id="20685" count="5" respawnTime="30sec" /> <!-- Vanor Silenos Shaman -->
 		<npc id="20686" count="4" respawnTime="30sec" /> <!-- Vanor Silenos Chieftain -->
 	</spawn>
-	<spawn>
+	<spawn name="aden25_2418_05">
 		<territories>
 			<territory name="aden25_2418_05" minZ="-4576" maxZ="-3976">
 				<node x="138544" y="2960" />
@@ -68,7 +68,7 @@
 		<npc id="20685" count="4" respawnTime="30sec" /> <!-- Vanor Silenos Shaman -->
 		<npc id="20686" count="3" respawnTime="30sec" /> <!-- Vanor Silenos Chieftain -->
 	</spawn>
-	<spawn>
+	<spawn name="aden25_2418_06">
 		<territories>
 			<territory name="aden25_2418_06" minZ="-4588" maxZ="-4188">
 				<node x="136740" y="3176" />
@@ -82,7 +82,7 @@
 		<npc id="20685" count="4" respawnTime="30sec" /> <!-- Vanor Silenos Shaman -->
 		<npc id="20686" count="3" respawnTime="30sec" /> <!-- Vanor Silenos Chieftain -->
 	</spawn>
-	<spawn>
+	<spawn name="aden25_2418_07">
 		<territories>
 			<territory name="aden25_2418_07" minZ="-4512" maxZ="-3712">
 				<node x="131296" y="6064" />
@@ -97,7 +97,7 @@
 		<npc id="20685" count="7" respawnTime="30sec" /> <!-- Vanor Silenos Shaman -->
 		<npc id="20686" count="8" respawnTime="30sec" /> <!-- Vanor Silenos Chieftain -->
 	</spawn>
-	<spawn>
+	<spawn name="aden25_2418_08">
 		<territories>
 			<territory name="aden25_2418_08" minZ="-4412" maxZ="-3712">
 				<node x="135968" y="7452" />
@@ -111,7 +111,7 @@
 		<npc id="20685" count="7" respawnTime="30sec" /> <!-- Vanor Silenos Shaman -->
 		<npc id="20686" count="8" respawnTime="30sec" /> <!-- Vanor Silenos Chieftain -->
 	</spawn>
-	<spawn>
+	<spawn name="aden25_2418_09">
 		<territories>
 			<territory name="aden25_2418_09" minZ="-4388" maxZ="-3788">
 				<node x="138212" y="7244" />
@@ -124,7 +124,7 @@
 		<npc id="20685" count="2" respawnTime="30sec" /> <!-- Vanor Silenos Shaman -->
 		<npc id="20686" count="3" respawnTime="30sec" /> <!-- Vanor Silenos Chieftain -->
 	</spawn>
-	<spawn>
+	<spawn name="aden25_2418_10">
 		<territories>
 			<territory name="aden25_2418_10" minZ="-4272" maxZ="-3572">
 				<node x="138920" y="11768" />
@@ -137,7 +137,7 @@
 		<npc id="20682" count="2" respawnTime="30sec" /> <!-- Vanor Silenos Grunt -->
 		<npc id="20683" count="2" respawnTime="30sec" /> <!-- Vanor Silenos Scout -->
 	</spawn>
-	<spawn>
+	<spawn name="aden25_2418_11">
 		<territories>
 			<territory name="aden25_2418_11" minZ="-4040" maxZ="-3440">
 				<node x="135412" y="14676" />
@@ -150,7 +150,7 @@
 		<npc id="20682" count="7" respawnTime="30sec" /> <!-- Vanor Silenos Grunt -->
 		<npc id="20683" count="8" respawnTime="30sec" /> <!-- Vanor Silenos Scout -->
 	</spawn>
-	<spawn>
+	<spawn name="aden25_2418_12">
 		<territories>
 			<territory name="aden25_2418_12" minZ="-3852" maxZ="-3252">
 				<node x="135568" y="21920" />
@@ -164,7 +164,7 @@
 		<npc id="20682" count="4" respawnTime="30sec" /> <!-- Vanor Silenos Grunt -->
 		<npc id="20683" count="3" respawnTime="30sec" /> <!-- Vanor Silenos Scout -->
 	</spawn>
-	<spawn>
+	<spawn name="aden25_2418_13">
 		<territories>
 			<territory name="aden25_2418_13" minZ="-3884" maxZ="-3084">
 				<node x="134376" y="21940" />
@@ -178,7 +178,7 @@
 		<npc id="20682" count="8" respawnTime="30sec" /> <!-- Vanor Silenos Grunt -->
 		<npc id="20683" count="7" respawnTime="30sec" /> <!-- Vanor Silenos Scout -->
 	</spawn>
-	<spawn>
+	<spawn name="aden25_2418_14">
 		<territories>
 			<territory name="aden25_2418_14" minZ="-3944" maxZ="-2944">
 				<node x="132220" y="27736" />
@@ -193,7 +193,7 @@
 		<npc id="20682" count="4" respawnTime="30sec" /> <!-- Vanor Silenos Grunt -->
 		<npc id="20683" count="3" respawnTime="30sec" /> <!-- Vanor Silenos Scout -->
 	</spawn>
-	<spawn>
+	<spawn name="aden25_2418_15">
 		<territories>
 			<territory name="aden25_2418_15" minZ="-3924" maxZ="-3524">
 				<node x="131256" y="29288" />
@@ -206,7 +206,7 @@
 		<npc id="20682" count="3" respawnTime="30sec" /> <!-- Vanor Silenos Grunt -->
 		<npc id="20683" count="2" respawnTime="30sec" /> <!-- Vanor Silenos Scout -->
 	</spawn>
-	<spawn>
+	<spawn name="aden25_2418_16">
 		<territories>
 			<territory name="aden25_2418_16" minZ="-3924" maxZ="-3124">
 				<node x="134756" y="30792" />

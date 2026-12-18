@@ -1,33 +1,42 @@
 /*
- * This file is part of the L2J Mobius project.
+ * Copyright (c) 2013 L2jMobius
  * 
- * This program is free software: you can redistribute it and/or modify
- * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation, either version 3 of the License, or
- * (at your option) any later version.
+ * Permission is hereby granted, free of charge, to any person obtaining a copy
+ * of this software and associated documentation files (the "Software"), to deal
+ * in the Software without restriction, including without limitation the rights
+ * to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+ * copies of the Software, and to permit persons to whom the Software is
+ * furnished to do so, subject to the following conditions:
  * 
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU
- * General Public License for more details.
+ * The above copyright notice and this permission notice shall be
+ * included in all copies or substantial portions of the Software.
  * 
- * You should have received a copy of the GNU General Public License
- * along with this program. If not, see <http://www.gnu.org/licenses/>.
+ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+ * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+ * FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+ * AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,
+ * WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
+ * IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
  */
 package quests.Q00234_FatesWhisper;
 
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Set;
 
+import org.l2jmobius.commons.util.StringUtil;
 import org.l2jmobius.gameserver.data.xml.ItemData;
-import org.l2jmobius.gameserver.enums.QuestSound;
-import org.l2jmobius.gameserver.model.actor.Npc;
-import org.l2jmobius.gameserver.model.actor.Player;
-import org.l2jmobius.gameserver.model.quest.Quest;
-import org.l2jmobius.gameserver.model.quest.QuestState;
-import org.l2jmobius.gameserver.model.quest.State;
+import org.l2jmobius.gameserver.entity.actor.Npc;
+import org.l2jmobius.gameserver.entity.actor.Player;
+import org.l2jmobius.gameserver.mechanics.script.Quest;
+import org.l2jmobius.gameserver.mechanics.script.QuestSound;
+import org.l2jmobius.gameserver.mechanics.script.QuestState;
+import org.l2jmobius.gameserver.mechanics.script.State;
 import org.l2jmobius.gameserver.network.serverpackets.SocialAction;
 
+/**
+ * Fate's Whisper (234)
+ */
 public class Q00234_FatesWhisper extends Quest
 {
 	// Items
@@ -41,8 +50,10 @@ public class Q00234_FatesWhisper extends Quest
 	private static final int PIPETTE_KNIFE = 4665;
 	private static final int RED_PIPETTE_KNIFE = 4673;
 	private static final int CRYSTAL_B = 1460;
+	
 	// Reward
 	private static final int STAR_OF_DESTINY = 5011;
+	
 	// Chest Spawn
 	private static final Map<Integer, Integer> CHEST_SPAWN = new HashMap<>();
 	static
@@ -52,6 +63,7 @@ public class Q00234_FatesWhisper extends Quest
 		CHEST_SPAWN.put(25126, 31029);
 		CHEST_SPAWN.put(25220, 31030);
 	}
+	
 	// Weapons
 	private static final Map<Integer, String> WEAPONS = new HashMap<>();
 	static
@@ -71,14 +83,19 @@ public class Q00234_FatesWhisper extends Quest
 		WEAPONS.put(7901, "Star Buster");
 	}
 	
+	// Rewards offered by 31002-AGradeList.htm
+	private static final Set<Integer> A_GRADE_WEAPONS = Set.of(80, 98, 150, 212, 235, 269, 288, 2504, 5233, 7884, 7894, 7899);
+	
 	public Q00234_FatesWhisper()
 	{
-		super(234);
+		super(234, "Fate's Whisper");
 		registerQuestItems(PIPETTE_KNIFE, RED_PIPETTE_KNIFE);
 		addStartNpc(31002);
 		addTalkId(31002, 30182, 30847, 30178, 30833, 31028, 31029, 31030, 31027);
+		
 		// The 4 bosses which spawn chests
 		addKillId(25035, 25054, 25126, 25220);
+		
 		// Baium
 		addAttackId(29020);
 	}
@@ -93,20 +110,20 @@ public class Q00234_FatesWhisper extends Quest
 			return htmltext;
 		}
 		
-		if (event.equals("31002-03.htm"))
+		if (event.equals("31002-03.htm") && st.isCreated() && (player.getLevel() >= 75))
 		{
 			st.startQuest();
 		}
-		else if (event.equals("30182-01c.htm"))
+		else if (event.equals("30182-01c.htm") && st.isStarted() && !hasQuestItems(player, INFERNIUM_VARNISH))
 		{
 			playSound(player, QuestSound.ITEMSOUND_QUEST_ITEMGET);
 			giveItems(player, INFERNIUM_VARNISH, 1);
 		}
-		else if (event.equals("30178-01a.htm"))
+		else if (event.equals("30178-01a.htm") && st.isCond(5))
 		{
 			st.setCond(6, true);
 		}
-		else if (event.equals("30833-01b.htm"))
+		else if (event.equals("30833-01b.htm") && st.isCond(6))
 		{
 			st.setCond(7, true);
 			giveItems(player, PIPETTE_KNIFE, 1);
@@ -119,11 +136,21 @@ public class Q00234_FatesWhisper extends Quest
 			}
 			
 			final String bGradeId = event.replace("selectBGrade_", "");
+			if (!StringUtil.isNumeric(bGradeId) || !WEAPONS.containsKey(Integer.parseInt(bGradeId)))
+			{
+				return null;
+			}
+			
 			st.set("weaponId", bGradeId);
 			htmltext = getHtm(player, "31002-13.htm").replace("%weaponname%", WEAPONS.get(st.getInt("weaponId")));
 		}
 		else if (event.startsWith("confirmWeapon"))
 		{
+			if (!WEAPONS.containsKey(st.getInt("weaponId")))
+			{
+				return null;
+			}
+			
 			st.set("bypass", "1");
 			htmltext = getHtm(player, "31002-14.htm").replace("%weaponname%", WEAPONS.get(st.getInt("weaponId")));
 		}
@@ -134,7 +161,13 @@ public class Q00234_FatesWhisper extends Quest
 				final int itemId = st.getInt("weaponId");
 				if (hasQuestItems(player, itemId))
 				{
-					final int aGradeItemId = Integer.parseInt(event.replace("selectAGrade_", ""));
+					final String aGradeId = event.replace("selectAGrade_", "");
+					if (!StringUtil.isNumeric(aGradeId) || !A_GRADE_WEAPONS.contains(Integer.parseInt(aGradeId)))
+					{
+						return null;
+					}
+					
+					final int aGradeItemId = Integer.parseInt(aGradeId);
 					htmltext = getHtm(player, "31002-12.htm").replace("%weaponname%", ItemData.getInstance().getTemplate(aGradeItemId).getName());
 					takeItems(player, itemId, 1);
 					giveItems(player, aGradeItemId, 1);
@@ -186,7 +219,7 @@ public class Q00234_FatesWhisper extends Quest
 							{
 								htmltext = "31002-05.htm";
 								st.setCond(2, true);
-								takeItems(player, REIRIA_SOUL_ORB, 1);
+								takeItems(player, REIRIA_SOUL_ORB, -1);
 							}
 						}
 						else if (cond == 2)
@@ -214,7 +247,7 @@ public class Q00234_FatesWhisper extends Quest
 							{
 								htmltext = "31002-07.htm";
 								st.setCond(4, true);
-								takeItems(player, INFERNIUM_VARNISH, 1);
+								takeItems(player, INFERNIUM_VARNISH, -1);
 							}
 						}
 						else if (cond == 4)
@@ -227,7 +260,7 @@ public class Q00234_FatesWhisper extends Quest
 							{
 								htmltext = "31002-08.htm";
 								st.setCond(5, true);
-								takeItems(player, REORIN_HAMMER, 1);
+								takeItems(player, REORIN_HAMMER, -1);
 							}
 						}
 						else if ((cond > 4) && (cond < 8))
@@ -238,7 +271,7 @@ public class Q00234_FatesWhisper extends Quest
 						{
 							htmltext = "31002-09.htm";
 							st.setCond(9, true);
-							takeItems(player, REORIN_MOLD, 1);
+							takeItems(player, REORIN_MOLD, -1);
 						}
 						else if (cond == 9)
 						{
@@ -320,7 +353,7 @@ public class Q00234_FatesWhisper extends Quest
 							{
 								htmltext = "30833-03.htm";
 								st.setCond(8, true);
-								takeItems(player, RED_PIPETTE_KNIFE, 1);
+								takeItems(player, RED_PIPETTE_KNIFE, -1);
 								giveItems(player, REORIN_MOLD, 1);
 							}
 						}
@@ -375,12 +408,12 @@ public class Q00234_FatesWhisper extends Quest
 	}
 	
 	@Override
-	public String onAttack(Npc npc, Player attacker, int damage, boolean isPet)
+	public void onAttack(Npc npc, Player attacker, int damage, boolean isPet)
 	{
 		final QuestState st = attacker.getQuestState(getName());
 		if ((st == null) || !st.isCond(7))
 		{
-			return null;
+			return;
 		}
 		
 		if ((attacker.getActiveWeaponItem() != null) && (attacker.getActiveWeaponItem().getId() == PIPETTE_KNIFE) && !hasQuestItems(attacker, RED_PIPETTE_KNIFE))
@@ -389,14 +422,11 @@ public class Q00234_FatesWhisper extends Quest
 			takeItems(attacker, PIPETTE_KNIFE, 1);
 			giveItems(attacker, RED_PIPETTE_KNIFE, 1);
 		}
-		
-		return null;
 	}
 	
 	@Override
-	public String onKill(Npc npc, Player player, boolean isPet)
+	public void onKill(Npc npc, Player player, boolean isPet)
 	{
 		addSpawn(CHEST_SPAWN.get(npc.getId()), npc.getX(), npc.getY(), npc.getZ(), npc.getHeading(), true, 120000);
-		return null;
 	}
 }

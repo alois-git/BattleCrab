@@ -44,6 +44,7 @@ fn a3_and_ca5_skills_parse_as_castable_operate_types() {
 /// there. Java gates it on a real target that is neither you nor
 /// un-attackable.
 #[test]
+#[ignore = "pure-interlude: no CT_0 skill declares <nextAction> (CT_0 Skill.java reads only nextAction; the 51 <nextActionAttack> tags are read by no CT_0 code), so the parse has no real carrier — the behaviour stays covered by finishing_a_next_action_cast_starts_the_attack_intent"]
 fn a_next_action_attack_skill_leaves_the_caster_swinging() {
     let skills = dist::skills();
     use crate::model::skill::NextAction;
@@ -164,22 +165,27 @@ fn a_caster_shrugs_off_an_abnormal_its_own_cast_resists() {
 /// This is the last learnable gap G34's census had left, and it only surfaced
 /// because the S8 gate forced every residual entry to be *examined* rather
 /// than counted.
+///
+/// On CT_0 Anchor (1170) is a plain `Paralyze` with no `<endEffects>`; the
+/// datapack's only `<endEffects>` carrier is Item Skill: Paralyze (3088),
+/// whose end stage calls Paralyze 5171 (`stats/skills/03000-03099.xml`), so
+/// the parse is pinned on that one.
 #[test]
 fn anchors_second_stage_fires_when_the_first_expires() {
     let skills = dist::skills();
-    let anchor = skills.get(1170, 1).expect("Anchor");
+    let item_paralyze = skills.get(3088, 1).expect("Item Skill: Paralyze");
     assert_eq!(
-        anchor.end_effects.len(),
+        item_paralyze.end_effects.len(),
         1,
         "the <endEffects> block is parsed, not dropped"
     );
     assert!(
         matches!(
-            anchor.end_effects[0],
-            SkillEffect::CallSkill { skill_id: 6091, .. }
+            item_paralyze.end_effects[0],
+            SkillEffect::CallSkill { skill_id: 5171, .. }
         ),
-        "and it calls Anchor's paralysis stage, got {:?}",
-        anchor.end_effects[0]
+        "and it calls the Paralyze 5171 stage, got {:?}",
+        item_paralyze.end_effects[0]
     );
 }
 

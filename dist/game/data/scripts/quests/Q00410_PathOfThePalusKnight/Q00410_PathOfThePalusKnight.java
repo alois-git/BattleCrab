@@ -1,314 +1,306 @@
 /*
- * This file is part of the L2J Mobius project.
+ * Copyright (c) 2013 L2jMobius
  * 
- * This program is free software: you can redistribute it and/or modify
- * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation, either version 3 of the License, or
- * (at your option) any later version.
+ * Permission is hereby granted, free of charge, to any person obtaining a copy
+ * of this software and associated documentation files (the "Software"), to deal
+ * in the Software without restriction, including without limitation the rights
+ * to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+ * copies of the Software, and to permit persons to whom the Software is
+ * furnished to do so, subject to the following conditions:
  * 
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU
- * General Public License for more details.
+ * The above copyright notice and this permission notice shall be
+ * included in all copies or substantial portions of the Software.
  * 
- * You should have received a copy of the GNU General Public License
- * along with this program. If not, see <http://www.gnu.org/licenses/>.
+ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+ * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+ * FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+ * AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,
+ * WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
+ * IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
  */
 package quests.Q00410_PathOfThePalusKnight;
 
-import org.l2jmobius.Config;
-import org.l2jmobius.gameserver.enums.ClassId;
-import org.l2jmobius.gameserver.enums.QuestSound;
-import org.l2jmobius.gameserver.model.actor.Npc;
-import org.l2jmobius.gameserver.model.actor.Player;
-import org.l2jmobius.gameserver.model.quest.Quest;
-import org.l2jmobius.gameserver.model.quest.QuestState;
+import org.l2jmobius.gameserver.entity.actor.Npc;
+import org.l2jmobius.gameserver.entity.actor.Player;
+import org.l2jmobius.gameserver.entity.actor.enums.player.PlayerClass;
+import org.l2jmobius.gameserver.mechanics.script.Quest;
+import org.l2jmobius.gameserver.mechanics.script.QuestSound;
+import org.l2jmobius.gameserver.mechanics.script.QuestState;
+import org.l2jmobius.gameserver.mechanics.script.State;
 import org.l2jmobius.gameserver.network.serverpackets.SocialAction;
-import org.l2jmobius.gameserver.util.Util;
 
 /**
  * Path Of The Palus Knight (410)
- * @author ivantotov
  */
 public class Q00410_PathOfThePalusKnight extends Quest
 {
 	// NPCs
-	private static final int MASTER_VIRGIL = 30329;
 	private static final int KALINTA = 30422;
-	// Items
-	private static final int PALLUS_TALISMAN = 1237;
-	private static final int LYCANTHROPE_SKULL = 1238;
-	private static final int VIRGILS_LETTER = 1239;
-	private static final int MORTE_TALISMAN = 1240;
-	private static final int VENOMOUS_SPIDERS_CARAPACE = 1241;
-	private static final int ARACHNID_TRACKER_SILK = 1242;
-	private static final int COFFIN_OF_ETERNAL_REST = 1243;
-	// Reward
-	private static final int GAZE_OF_ABYSS = 1244;
-	// Monster
-	private static final int VENOMOUS_SPIDER = 20038;
+	private static final int VIRGIL = 30329;
+	
+	// Monsters
+	private static final int POISON_SPIDER = 20038;
 	private static final int ARACHNID_TRACKER = 20043;
 	private static final int LYCANTHROPE = 20049;
-	// Misc
-	private static final int MIN_LEVEL = 19;
+	
+	// Items
+	private static final int PALUS_TALISMAN = 1237;
+	private static final int LYCANTHROPE_SKULL = 1238;
+	private static final int VIRGIL_LETTER = 1239;
+	private static final int MORTE_TALISMAN = 1240;
+	private static final int PREDATOR_CARAPACE = 1241;
+	private static final int ARACHNID_TRACKER_SILK = 1242;
+	private static final int COFFIN_OF_ETERNAL_REST = 1243;
+	private static final int GAZE_OF_ABYSS = 1244;
 	
 	public Q00410_PathOfThePalusKnight()
 	{
-		super(410);
-		addStartNpc(MASTER_VIRGIL);
-		addTalkId(MASTER_VIRGIL, KALINTA);
-		addKillId(VENOMOUS_SPIDER, ARACHNID_TRACKER, LYCANTHROPE);
-		registerQuestItems(PALLUS_TALISMAN, LYCANTHROPE_SKULL, VIRGILS_LETTER, MORTE_TALISMAN, VENOMOUS_SPIDERS_CARAPACE, ARACHNID_TRACKER_SILK, COFFIN_OF_ETERNAL_REST);
+		super(410, "Path to a Palus Knight");
+		registerQuestItems(PALUS_TALISMAN, LYCANTHROPE_SKULL, VIRGIL_LETTER, MORTE_TALISMAN, PREDATOR_CARAPACE, ARACHNID_TRACKER_SILK, COFFIN_OF_ETERNAL_REST);
+		addStartNpc(VIRGIL);
+		addTalkId(VIRGIL, KALINTA);
+		addKillId(POISON_SPIDER, ARACHNID_TRACKER, LYCANTHROPE);
 	}
 	
 	@Override
 	public String onEvent(String event, Npc npc, Player player)
 	{
-		final QuestState qs = getQuestState(player, false);
-		if (qs == null)
+		String htmltext = event;
+		final QuestState st = getQuestState(player, false);
+		if (st == null)
 		{
-			return null;
+			return htmltext;
 		}
 		
-		String htmltext = null;
 		switch (event)
 		{
-			case "ACCEPT":
+			case "30329-05.htm":
 			{
-				if (player.getClassId() == ClassId.DARK_FIGHTER)
+				if (player.getPlayerClass() != PlayerClass.DARK_FIGHTER)
 				{
-					if (player.getLevel() >= MIN_LEVEL)
-					{
-						if (hasQuestItems(player, GAZE_OF_ABYSS))
-						{
-							htmltext = "30329-04.htm";
-						}
-						else
-						{
-							htmltext = "30329-05.htm";
-						}
-					}
-					else
-					{
-						htmltext = "30329-02.htm";
-					}
+					htmltext = (player.getPlayerClass() == PlayerClass.PALUS_KNIGHT) ? "30329-02a.htm" : "30329-03.htm";
 				}
-				else if (player.getClassId() == ClassId.PALUS_KNIGHT)
+				else if (player.getLevel() < 19)
 				{
-					htmltext = "30329-02a.htm";
+					htmltext = "30329-02.htm";
 				}
-				else
+				else if (hasQuestItems(player, GAZE_OF_ABYSS))
 				{
-					htmltext = "30329-03.htm";
+					htmltext = "30329-04.htm";
 				}
 				break;
 			}
 			case "30329-06.htm":
 			{
-				qs.startQuest();
-				giveItems(player, PALLUS_TALISMAN, 1);
-				htmltext = event;
+				if (!st.isCreated() || (player.getPlayerClass() != PlayerClass.DARK_FIGHTER) || (player.getLevel() < 19))
+				{
+					break;
+				}
+				
+				st.startQuest();
+				giveItems(player, PALUS_TALISMAN, 1);
 				break;
 			}
-			case "30329-10.html":
+			case "30329-10.htm":
 			{
-				if (hasQuestItems(player, PALLUS_TALISMAN, LYCANTHROPE_SKULL))
+				if (!st.isCond(2) || !hasQuestItems(player, PALUS_TALISMAN))
 				{
-					takeItems(player, PALLUS_TALISMAN, 1);
-					takeItems(player, LYCANTHROPE_SKULL, -1);
-					giveItems(player, VIRGILS_LETTER, 1);
-					qs.setCond(3, true);
-					htmltext = event;
+					break;
 				}
+				
+				st.setCond(3, true);
+				takeItems(player, LYCANTHROPE_SKULL, -1);
+				takeItems(player, PALUS_TALISMAN, -1);
+				giveItems(player, VIRGIL_LETTER, 1);
 				break;
 			}
-			case "30422-02.html":
+			case "30422-02.htm":
 			{
-				if (hasQuestItems(player, VIRGILS_LETTER))
+				if (!st.isCond(3) || !hasQuestItems(player, VIRGIL_LETTER))
 				{
-					takeItems(player, VIRGILS_LETTER, 1);
-					giveItems(player, MORTE_TALISMAN, 1);
-					qs.setCond(4, true);
-					htmltext = event;
+					break;
 				}
+				
+				st.setCond(4, true);
+				takeItems(player, VIRGIL_LETTER, -1);
+				giveItems(player, MORTE_TALISMAN, 1);
 				break;
 			}
-			case "30422-06.html":
+			case "30422-06.htm":
 			{
-				if (hasQuestItems(player, MORTE_TALISMAN, ARACHNID_TRACKER_SILK, VENOMOUS_SPIDERS_CARAPACE))
+				if (!st.isCond(5) || !hasQuestItems(player, MORTE_TALISMAN))
 				{
-					takeItems(player, MORTE_TALISMAN, 1);
-					takeItems(player, VENOMOUS_SPIDERS_CARAPACE, 1);
-					takeItems(player, ARACHNID_TRACKER_SILK, -1);
-					giveItems(player, COFFIN_OF_ETERNAL_REST, 1);
-					qs.setCond(6, true);
-					htmltext = event;
+					break;
 				}
+				
+				st.setCond(6, true);
+				takeItems(player, ARACHNID_TRACKER_SILK, -1);
+				takeItems(player, MORTE_TALISMAN, -1);
+				takeItems(player, PREDATOR_CARAPACE, -1);
+				giveItems(player, COFFIN_OF_ETERNAL_REST, 1);
 				break;
 			}
 		}
+		
 		return htmltext;
-	}
-	
-	@Override
-	public String onKill(Npc npc, Player killer, boolean isSummon)
-	{
-		final QuestState qs = getQuestState(killer, false);
-		if ((qs != null) && qs.isStarted() && Util.checkIfInRange(Config.ALT_PARTY_RANGE, npc, killer, true))
-		{
-			switch (npc.getId())
-			{
-				case VENOMOUS_SPIDER:
-				{
-					if (hasQuestItems(killer, MORTE_TALISMAN) && (getQuestItemsCount(killer, VENOMOUS_SPIDERS_CARAPACE) < 1))
-					{
-						giveItems(killer, VENOMOUS_SPIDERS_CARAPACE, 1);
-						if (getQuestItemsCount(killer, ARACHNID_TRACKER_SILK) >= 5)
-						{
-							qs.setCond(5, true);
-						}
-					}
-					break;
-				}
-				case ARACHNID_TRACKER:
-				{
-					if (hasQuestItems(killer, MORTE_TALISMAN) && (getQuestItemsCount(killer, ARACHNID_TRACKER_SILK) < 5))
-					{
-						giveItems(killer, ARACHNID_TRACKER_SILK, 1);
-						if (getQuestItemsCount(killer, ARACHNID_TRACKER_SILK) == 5)
-						{
-							if ((getQuestItemsCount(killer, ARACHNID_TRACKER_SILK) >= 4) && hasQuestItems(killer, VENOMOUS_SPIDERS_CARAPACE))
-							{
-								qs.setCond(5, true);
-							}
-						}
-						else
-						{
-							playSound(killer, QuestSound.ITEMSOUND_QUEST_ITEMGET);
-						}
-					}
-					break;
-				}
-				case LYCANTHROPE:
-				{
-					if (hasQuestItems(killer, PALLUS_TALISMAN) && (getQuestItemsCount(killer, LYCANTHROPE_SKULL) < 13))
-					{
-						giveItems(killer, LYCANTHROPE_SKULL, 1);
-						if (getQuestItemsCount(killer, LYCANTHROPE_SKULL) == 13)
-						{
-							qs.setCond(2, true);
-						}
-						else
-						{
-							playSound(killer, QuestSound.ITEMSOUND_QUEST_ITEMGET);
-						}
-					}
-					break;
-				}
-			}
-		}
-		return super.onKill(npc, killer, isSummon);
 	}
 	
 	@Override
 	public String onTalk(Npc npc, Player player)
 	{
-		final QuestState qs = getQuestState(player, true);
 		String htmltext = getNoQuestMsg(player);
-		if (qs.isCreated())
+		final QuestState st = getQuestState(player, true);
+		
+		switch (st.getState())
 		{
-			if (npc.getId() == MASTER_VIRGIL)
+			case State.CREATED:
 			{
 				htmltext = "30329-01.htm";
+				break;
 			}
-		}
-		else if (qs.isCompleted())
-		{
-			if (npc.getId() == MASTER_VIRGIL)
+			case State.STARTED:
 			{
-				return htmltext;
+				final int cond = st.getCond();
+				switch (npc.getId())
+				{
+					case VIRGIL:
+					{
+						if (cond == 1)
+						{
+							htmltext = (!hasQuestItems(player, LYCANTHROPE_SKULL)) ? "30329-07.htm" : "30329-08.htm";
+						}
+						else if (cond == 2)
+						{
+							htmltext = "30329-09.htm";
+						}
+						else if ((cond > 2) && (cond < 6))
+						{
+							htmltext = "30329-12.htm";
+						}
+						else if (cond == 6)
+						{
+							htmltext = "30329-11.htm";
+							takeItems(player, COFFIN_OF_ETERNAL_REST, -1);
+							giveItems(player, GAZE_OF_ABYSS, 1);
+							addExpAndSp(player, 3200, 1500);
+							player.broadcastPacket(new SocialAction(player.getObjectId(), 3));
+							st.exitQuest(true, true);
+						}
+						break;
+					}
+					case KALINTA:
+					{
+						if (cond == 3)
+						{
+							htmltext = "30422-01.htm";
+						}
+						else if (cond == 4)
+						{
+							if (!hasQuestItems(player, ARACHNID_TRACKER_SILK) || !hasQuestItems(player, PREDATOR_CARAPACE))
+							{
+								htmltext = "30422-03.htm";
+							}
+							else
+							{
+								htmltext = "30422-04.htm";
+							}
+						}
+						else if (cond == 5)
+						{
+							htmltext = "30422-05.htm";
+						}
+						else if (cond == 6)
+						{
+							htmltext = "30422-06.htm";
+						}
+						break;
+					}
+				}
+				break;
 			}
 		}
-		else if (qs.isStarted())
-		{
-			switch (npc.getId())
-			{
-				case MASTER_VIRGIL:
-				{
-					if (hasQuestItems(player, PALLUS_TALISMAN))
-					{
-						if (!hasQuestItems(player, LYCANTHROPE_SKULL))
-						{
-							htmltext = "30329-07.html";
-						}
-						else if (hasQuestItems(player, LYCANTHROPE_SKULL) && (getQuestItemsCount(player, LYCANTHROPE_SKULL) < 13))
-						{
-							htmltext = "30329-08.html";
-						}
-						else
-						{
-							htmltext = "30329-09.html";
-						}
-					}
-					else if (hasQuestItems(player, COFFIN_OF_ETERNAL_REST))
-					{
-						giveItems(player, GAZE_OF_ABYSS, 1);
-						final int level = player.getLevel();
-						if (level >= 20)
-						{
-							addExpAndSp(player, 80314, 5087);
-						}
-						else if (level == 19)
-						{
-							addExpAndSp(player, 80314, 5087);
-						}
-						else
-						{
-							addExpAndSp(player, 80314, 5087);
-						}
-						qs.exitQuest(false, true);
-						player.sendPacket(new SocialAction(player.getObjectId(), 3));
-						htmltext = "30329-11.html";
-					}
-					else if (hasAtLeastOneQuestItem(player, VIRGILS_LETTER, MORTE_TALISMAN))
-					{
-						htmltext = "30329-12.html";
-					}
-					break;
-				}
-				case KALINTA:
-				{
-					if (hasQuestItems(player, VIRGILS_LETTER))
-					{
-						htmltext = "30422-01.html";
-					}
-					else if (hasQuestItems(player, MORTE_TALISMAN))
-					{
-						if (!hasQuestItems(player, ARACHNID_TRACKER_SILK, VENOMOUS_SPIDERS_CARAPACE))
-						{
-							htmltext = "30422-03.html";
-						}
-						else if (!hasQuestItems(player, ARACHNID_TRACKER_SILK) && hasQuestItems(player, VENOMOUS_SPIDERS_CARAPACE))
-						{
-							htmltext = "30422-04.html";
-						}
-						else if ((getQuestItemsCount(player, ARACHNID_TRACKER_SILK) >= 5) && hasQuestItems(player, VENOMOUS_SPIDERS_CARAPACE))
-						{
-							htmltext = "30422-05.html";
-						}
-						else if (hasQuestItems(player, ARACHNID_TRACKER_SILK, VENOMOUS_SPIDERS_CARAPACE))
-						{
-							htmltext = "30422-04.html";
-						}
-					}
-					else if (hasQuestItems(player, COFFIN_OF_ETERNAL_REST))
-					{
-						htmltext = "30422-06.html";
-					}
-					break;
-				}
-			}
-		}
+		
 		return htmltext;
+	}
+	
+	@Override
+	public void onKill(Npc npc, Player player, boolean isPet)
+	{
+		final QuestState st = getQuestState(player, false);
+		if ((st == null) || !st.isStarted())
+		{
+			return;
+		}
+		
+		switch (npc.getId())
+		{
+			case LYCANTHROPE:
+			{
+				if (st.isCond(1))
+				{
+					if (getQuestItemsCount(player, LYCANTHROPE_SKULL) < 13)
+					{
+						giveItems(player, LYCANTHROPE_SKULL, 1);
+						
+						if (getQuestItemsCount(player, LYCANTHROPE_SKULL) >= 13)
+						{
+							st.setCond(2, true);
+						}
+						else
+						{
+							playSound(player, QuestSound.ITEMSOUND_QUEST_ITEMGET);
+						}
+					}
+				}
+				break;
+			}
+			case ARACHNID_TRACKER:
+			{
+				if (st.isCond(4))
+				{
+					if (getQuestItemsCount(player, ARACHNID_TRACKER_SILK) < 5)
+					{
+						giveItems(player, ARACHNID_TRACKER_SILK, 1);
+						
+						if (getQuestItemsCount(player, ARACHNID_TRACKER_SILK) >= 5)
+						{
+							if (hasQuestItems(player, PREDATOR_CARAPACE))
+							{
+								st.setCond(5, true);
+							}
+							else
+							{
+								playSound(player, QuestSound.ITEMSOUND_QUEST_ITEMGET);
+							}
+						}
+						else
+						{
+							playSound(player, QuestSound.ITEMSOUND_QUEST_ITEMGET);
+						}
+					}
+				}
+				break;
+			}
+			case POISON_SPIDER:
+			{
+				if (st.isCond(4))
+				{
+					if (!hasQuestItems(player, PREDATOR_CARAPACE))
+					{
+						giveItems(player, PREDATOR_CARAPACE, 1);
+						
+						if (getQuestItemsCount(player, ARACHNID_TRACKER_SILK) >= 5)
+						{
+							st.setCond(5, true);
+						}
+						else
+						{
+							playSound(player, QuestSound.ITEMSOUND_QUEST_ITEMGET);
+						}
+					}
+				}
+				break;
+			}
+		}
 	}
 }

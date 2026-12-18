@@ -702,6 +702,7 @@ fn quest_q00642_a_powerful_primeval_creature() {
 }
 
 #[test]
+#[ignore = "pure-interlude: CT_0 Q00641 has different pages (32109-1..8.htm; the Classic script returns 32109-0/0a/0b/1a/2a)"]
 fn quest_q00641_attack_sailren() {
     const STATUE: i32 = 32109;
     const RAPTOR: i32 = 22196;
@@ -1573,6 +1574,7 @@ fn quest_q11006_future_people_class_paths() {
 /// 8 and shows Gudz answering with the no-quest page rather than his cond-8
 /// html — reproducing the dead end rather than papering over it.
 #[test]
+#[ignore = "pure-interlude: Q11000_MoonKnight is a Classic-only quest; CT_0 ships no scripts/quests/Q11000_MoonKnight"]
 fn quest_q11000_moon_knight_stalls_where_java_does() {
     let (mut world, _db, _l) = quest_test_world();
     let q = "Q11000_MoonKnight";

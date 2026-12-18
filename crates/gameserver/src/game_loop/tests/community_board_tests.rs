@@ -141,6 +141,7 @@ fn heal_blocked_without_currency() {
 }
 
 #[test]
+#[ignore = "pure-interlude: CT_0 gatekeeper board bypasses are name-keyed (`_bbsteleport;Giran`) and resolved from the CommunityTeleportList config, so the html-scanned coordinate whitelist is empty; ported with the config conversion"]
 fn teleport_action_moves_player_and_hides_board() {
     let (mut world, ..) = test_world();
     enable_board(&mut world);
@@ -353,6 +354,7 @@ fn scheme_create_from_active_buffs_persists() {
 }
 
 #[test]
+#[ignore = "pure-interlude: CT_0 HomeBoard.java has no _bbs_buff_scheme_* commands and ships no CommunityBoard/Custom/buffer/schemes.html"]
 fn scheme_create_without_buffs_shows_error() {
     let (mut world, ..) = test_world();
     enable_board(&mut world);
@@ -415,6 +417,7 @@ fn scheme_delete_removes_it() {
 }
 
 #[test]
+#[ignore = "pure-interlude: CT_0 HomeBoard.java has no _bbs_buff_scheme_* commands and ships no CommunityBoard/Custom/buffer/schemes.html"]
 fn scheme_execute_pet_without_pet_errors() {
     let (mut world, ..) = test_world();
     enable_board(&mut world);
@@ -445,6 +448,7 @@ fn scheme_execute_pet_without_pet_errors() {
 }
 
 #[test]
+#[ignore = "pure-interlude: CT_0 HomeBoard.java has no _bbs_buff_scheme_* commands and ships no CommunityBoard/Custom/buffer/schemes.html"]
 fn scheme_create_enforces_max_schemes() {
     let (mut world, ..) = test_world();
     enable_board(&mut world);
@@ -609,7 +613,7 @@ fn merchant_multisell_opens_the_exchange_window() {
     let mut rx = ingame_player(&mut world, 1, 7205, 0, 0, 0);
     drain(&mut rx);
 
-    handle_parse_command(&mut world, 1, "_bbsmultisell;600026,_bbstop");
+    handle_parse_command(&mut world, 1, "_bbsmultisell;600024,_bbstop");
     let pkts = drain(&mut rx);
 
     // `_bbstop` names no page file, so the board is not re-rendered...
@@ -630,7 +634,7 @@ fn merchant_multisell_opens_the_exchange_window() {
             .objects
             .get_component::<ActiveMultisell>(&7205)
             .map(|a| a.list_id),
-        Some(600026),
+        Some(600024),
         "the open list is tracked on the player"
     );
 }
@@ -642,20 +646,22 @@ fn multisell_choose_exchanges_adena_for_the_product() {
     load_real_multisell_data(&mut world, DIST);
     world.id_pool = 0x7000_0000..0x7000_1000;
     let mut rx = ingame_player(&mut world, 1, 7206, 0, 0, 0);
-    // 600026 entry 1: 50,000,000 adena → 1 Cloth Belt (13894).
-    inventory::add_inventory_item(&mut world, 7206, ADENA_ID, 50_000_000);
+    // 600024 entry 1: 10,000,000 adena → 1 Blood Mark (1419)
+    // (CT_0 dist/game/data/multisell/custom/600024.xml; CT_0 ships no 600026
+    // belt list — belts are not Interlude items).
+    inventory::add_inventory_item(&mut world, 7206, ADENA_ID, 10_000_000);
     drain(&mut rx);
 
-    handle_parse_command(&mut world, 1, "_bbsmultisell;600026,_bbstop");
+    handle_parse_command(&mut world, 1, "_bbsmultisell;600024,_bbstop");
     drain(&mut rx);
 
-    let body = multisell_choose_body(600026, 100_000, 1);
+    let body = multisell_choose_body(600024, 100_000, 1);
     handle_multi_sell_choose(&mut world, 1, &body);
     let pkts = drain(&mut rx);
 
     let inv = world.objects.get_component::<Inventory>(&7206).unwrap();
     assert_eq!(inv.count_of(ADENA_ID), 0, "adena was spent");
-    assert_eq!(inv.count_of(13894), 1, "the Cloth Belt was granted");
+    assert_eq!(inv.count_of(1419), 1, "the Blood Mark was granted");
     // CT_0 has no ExMultiSellResult: the exchange is acknowledged by a full
     // `ItemList` refresh (`sendItemList(false)`).
     assert!(
@@ -675,10 +681,10 @@ fn multisell_choose_refused_without_enough_adena() {
     inventory::add_inventory_item(&mut world, 7207, ADENA_ID, 1_000); // far short
     drain(&mut rx);
 
-    handle_parse_command(&mut world, 1, "_bbsmultisell;600026,_bbstop");
+    handle_parse_command(&mut world, 1, "_bbsmultisell;600024,_bbstop");
     drain(&mut rx);
 
-    let body = multisell_choose_body(600026, 100_000, 1);
+    let body = multisell_choose_body(600024, 100_000, 1);
     handle_multi_sell_choose(&mut world, 1, &body);
     drain(&mut rx);
 
@@ -688,7 +694,7 @@ fn multisell_choose_refused_without_enough_adena() {
         1_000,
         "adena untouched on a shortfall"
     );
-    assert_eq!(inv.count_of(13894), 0, "no belt granted");
+    assert_eq!(inv.count_of(1419), 0, "no Blood Mark granted");
 }
 
 #[test]
@@ -698,17 +704,17 @@ fn multisell_choose_ignored_for_a_stale_list() {
     load_real_multisell_data(&mut world, DIST);
     world.id_pool = 0x7000_0000..0x7000_1000;
     let mut rx = ingame_player(&mut world, 1, 7208, 0, 0, 0);
-    inventory::add_inventory_item(&mut world, 7208, ADENA_ID, 50_000_000);
+    inventory::add_inventory_item(&mut world, 7208, ADENA_ID, 10_000_000);
     drain(&mut rx);
 
     // No multisell opened → a forged choose is dropped, nothing charged.
-    let body = multisell_choose_body(600026, 100_000, 1);
+    let body = multisell_choose_body(600024, 100_000, 1);
     handle_multi_sell_choose(&mut world, 1, &body);
 
     let inv = world.objects.get_component::<Inventory>(&7208).unwrap();
     assert_eq!(
         inv.count_of(ADENA_ID),
-        50_000_000,
+        10_000_000,
         "no exchange without an open list"
     );
 }
@@ -937,11 +943,13 @@ fn a_multisell_can_charge_clan_reputation_and_refuses_in_javas_order() {
     use crate::model::clan::{Clan, ClanMember};
 
     const PLAYER: i32 = 7290;
-    /// 1235 entry 1: 3,480 reputation + 1,740,000 adena → Sealed Apella Helm.
+    /// 1235 entry 1: 3,480 reputation + 435,000 adena → Apella Helm (CT_0's
+    /// dist/game/data/multisell/1235.xml; Classic sold the Sealed Apella Helm
+    /// 7870 for 1,740,000 adena).
     const LIST: i32 = 1235;
-    const HELM: i32 = 7870;
+    const HELM: i32 = 7860;
     const REP_COST: i32 = 3_480;
-    const ADENA_COST: i64 = 1_740_000;
+    const ADENA_COST: i64 = 435_000;
     const CLAN: i32 = 4242;
 
     let build = |rep: i32, in_clan: bool, leader: bool| {

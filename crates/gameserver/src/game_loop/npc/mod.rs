@@ -176,7 +176,28 @@ pub fn npc_combat_stats(
 /// `Class.forName` fails for anything else (e.g. `FestivalMonster`,
 /// `TerritoryWard` templates exist but have no class), and those spawn lines
 /// error out on the Java server too.
+///
+/// CT_0 Interlude's `entity/actor/instance` adds its own classes, which its
+/// datapack spawns from `data/spawns/**` (CT_0 `SpawnData` refuses only
+/// `Servitor`/`Pet`): `Adventurer`, `Auctioneer`, `CastleDoorman`,
+/// `ClanHallDoorman`, `ClanHallManager`, `DawnPriest`, `DuskPriest`,
+/// `DungeonGatekeeper`, `FestivalGuide`, `OlympiadManager`, `SignsPriest`,
+/// `Trainer` — 519 spawn lines on CT_0's datapack. They are placed here; the
+/// type-specific talk behaviour of each (CT_0's instance class) is tracked in
+/// `docs/PURE_INTERLUDE.md`.
 const SPAWNABLE_TYPES: &[&str] = &[
+    "Adventurer",
+    "Auctioneer",
+    "CastleDoorman",
+    "ClanHallDoorman",
+    "ClanHallManager",
+    "DawnPriest",
+    "DuskPriest",
+    "DungeonGatekeeper",
+    "FestivalGuide",
+    "OlympiadManager",
+    "SignsPriest",
+    "Trainer",
     "Artefact",
     "BroadcastingTower",
     "Chest",

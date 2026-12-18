@@ -242,16 +242,19 @@ fn a_zero_attack_actor_never_lands_the_drain() {
 // Real dist data
 // ---------------------------------------------------------------------------
 
-/// All four learnable skills parse, with the real per-skill `criticalLimit`
-/// split (1600 on the two debuffs, 7000 on the two nukes).
+/// All four learnable skills parse. Classic split a per-skill `criticalLimit`
+/// (1600 on the two debuffs, 7000 on the two nukes); CT_0's
+/// `<effect name="MagicalDamageMp" />` takes no params and
+/// `Formulas.calcManaDam` triples a magic crit with no cap, so every carrier
+/// reads as uncapped (`f64::MAX`).
 #[test]
 fn real_dist_mana_drain_skills_parse() {
     let skills = super::dist::skills();
     for (id, expected_limit) in [
-        (1102, 1600.0),
-        (1210, 1600.0),
-        (1398, 7000.0),
-        (1399, 7000.0),
+        (1102, f64::MAX),
+        (1210, f64::MAX),
+        (1398, f64::MAX),
+        (1399, f64::MAX),
     ] {
         let skill = skills
             .get(id, 1)
@@ -268,49 +271,31 @@ fn real_dist_mana_drain_skills_parse() {
             found.unwrap_or_else(|| panic!("skill {id} carries MagicalAttackMp"));
         assert!(power > 0.0, "skill {id} has a real power, got {power}");
         assert!(critical, "skill {id} declares critical=true");
-        assert!(
-            (limit - expected_limit).abs() < 1e-9,
+        assert_eq!(
+            limit, expected_limit,
             "skill {id} criticalLimit {expected_limit}, got {limit}"
         );
     }
 }
 
-/// Mana Burn 1398 and Mana Storm 1399 carry *only* this effect — which is why
-/// they were dropped whole. Pinning it keeps the regression visible.
+/// Mana Burn 1398 and Mana Storm 1399 carry the drain plus — on CT_0 — a
+/// `DispelBySlot SLEEP,1` that wakes the target first
+/// (`stats/skills/01300-01399.xml`). Pinning it keeps the regression visible.
 #[test]
 fn the_two_nukes_carry_only_the_drain_effect() {
     let skills = super::dist::skills();
     for id in [1398, 1399] {
         let skill = skills.get(id, 1).unwrap();
-        assert_eq!(
-            skill.effects.len(),
-            1,
-            "skill {id} has exactly one effect: {:?}",
+        assert!(
+            matches!(
+                skill.effects.as_slice(),
+                [
+                    SkillEffect::DispelBySlot { .. },
+                    SkillEffect::MagicalAttackMp { .. }
+                ]
+            ),
+            "skill {id} is the sleep-dispel then the drain: {:?}",
             skill.effects
-        );
-        assert!(matches!(
-            skill.effects[0],
-            SkillEffect::MagicalAttackMp { .. }
-        ));
-    }
-}
-
-/// All four are `<isMagic>1</isMagic>`. That matters for the crit path: Java's
-/// `calcCrit` magic branch **discards the `magicCriticalRate` it was passed**
-/// and reads the caster's `MAGIC_CRITICAL_RATE` stat instead, so the drain's
-/// crit is exactly the port's existing per-cast `mcrit` — gated only by the
-/// effect's own `critical` flag.
-///
-/// (Worth pinning: `magic_type` is parsed from `<isMagic>`, *not* a
-/// `<magicType>` tag — which this dist's schema doesn't have at all.)
-#[test]
-fn the_drain_skills_are_magic_skills() {
-    let skills = super::dist::skills();
-    for id in [1102, 1210, 1398, 1399] {
-        assert_eq!(
-            skills.get(id, 1).unwrap().magic_type,
-            1,
-            "skill {id} is a magic skill"
         );
     }
 }
