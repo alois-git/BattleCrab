@@ -45,19 +45,25 @@ login crypto pinned to Mobius; datapack loaders in parallel.
 - CT_0 datapack shipped and loaded (see `docs/PURE_INTERLUDE.md` for the loader table and ignored-test ledger).
 
 ## Next steps
-1. Run the merged workspace tests (`cargo test --workspace`) and fix the merge fallout — code that merged
-   cleanly but was written against the other branch's protocol or data. See the "Current status" below.
-2. `cargo clippy --workspace --tests` (5 warnings were seen before the merge, unreviewed).
-3. Boot the server on the CT_0 `dist/` and play-test with a stock Interlude client (746). Note: `dist/game/config`
-   is still BattleCrab's.
-4. Wire the new loaders: EnchantSkillTree (#13), Augmentation (#15), InterludeFishing (#8), Boat. Load what is
-   still skipped: DimensionalRift.xml, MerchantPriceConfig.xml, Town/NoPvP/olympiad/clan-hall-siege zones, ssq.
-5. Engine rules not ported: blow chance, MpConsumePerLevel, Lethal, absorbDam, basicProperty, 0.7 speed floor.
+1. Wire the new CT_0 loaders in place of the Classic systems that now load empty (see "Current status"):
+   InterludeFishing (#8), EnchantSkillTree (#13), Augmentation (#15), Boat. Load what is still skipped:
+   DimensionalRift.xml, MerchantPriceConfig.xml, Town/NoPvP/olympiad/clan-hall-siege zones, ssq.
+2. After that step, run the workspace tests (`cargo test --workspace`; user asked: tests once per finished step,
+   not repeatedly) and fix the merge fallout.
+3. Play-test with a stock Interlude client (746). `dist/game/config` is still BattleCrab's.
+4. Engine rules not ported: blow chance, MpConsumePerLevel, Lethal, absorbDam, basicProperty, 0.7 speed floor.
    Skill gap table (PARTY_PLEDGE_ALLY scope, ElementSeed, RunAway…) in `docs/PURE_INTERLUDE.md`.
-6. Then the backlog below.
+5. Then the backlog below.
 
 ## Current status
-- (merge just committed; tests not yet run on the merged tree)
+- Merge `a5796b6c8` committed. Merged workspace tests NOT run yet (deferred to after step 1).
+- `cargo clippy --workspace --tests`: clean (only build-script notes: dashboard SPA not built, no launcher .env).
+- Boot smoke test (debug build, fresh SQLite from `l2r-migrate up`, login + game server): boots, registers on
+  login as Server 1, 40847 NPCs spawned (0 spawn lines skipped), 189 raid bosses, 9 castles, 44 clan halls.
+  Classic systems still loading empty next to their unwired CT_0 replacements: FishingData (WARN: no
+  `data/Fishing.xml`) vs InterludeFishingData; EnchantSkillGroups (0) vs EnchantSkillGroupsData (2 groups,
+  60 routes); VariationData (0 variations) vs AugmentationData (22640); TransformData (0, to remove, #10).
+- Push blocked: this Mac's SSH key is `alois-matrixreq`, read-only on `alois-git/BattleCrab`. Commits are local.
 
 ## Leftovers from the protocol phase
 - Test helpers in `game_loop/tests/mod.rs`: `sysmsg_int` and `is_static_object_info` still there (check use);
