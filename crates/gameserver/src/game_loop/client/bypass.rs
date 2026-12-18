@@ -674,6 +674,14 @@ fn npc_bypass(
             npc_object_id,
             command,
         ),
+        // `bypasshandlers/npc/EnchantSkillList`: the "I want to enchant a skill"
+        // button of the trainers and warehouse keepers who teach enchanting.
+        "EnchantSkillList" => crate::game_loop::skills::enchant::show_enchant_skill_list_bypass(
+            world,
+            client_id,
+            object_id,
+            npc_object_id,
+        ),
         // `ai/others/SymbolMaker`: the dye-symbol NPC's "Draw"/"Remove" buttons
         // (only that script's htms emit these verbs).
         "Draw" => crate::game_loop::character::henna::handle_item_list(world, client_id),
@@ -719,6 +727,7 @@ fn canonical_handler_verb(verb: &str) -> Option<&'static str> {
         "GiveBlessing",
         "SupportMagic",
         "SupportMagicServitor",
+        "EnchantSkillList",
     ];
     HANDLER_VERBS
         .iter()

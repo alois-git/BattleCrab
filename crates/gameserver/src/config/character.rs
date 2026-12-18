@@ -216,6 +216,10 @@ pub struct CharacterConfig {
     /// return sits above the SP deduction, makes the skill free of SP too (the
     /// earlier "enough SP?" gate still applies). Java quirk, kept verbatim.
     pub divine_inspiration_sp_book_needed: bool,
+    /// `EnchantSkillSpBookNeeded` (CT_0 `PlayerConfig.ES_SP_BOOK_NEEDED`,
+    /// default `true`): the first step of each enchant route (+1 at level 101
+    /// or 141) consumes a Secret Book of Giants (6622).
+    pub enchant_skill_sp_book_needed: bool,
     /// `ExpertisePenalty`: when true, equipping a weapon/armor whose grade
     /// exceeds the character's expertise level applies the grade-penalty debuff
     /// skills (Java `Player.refreshExpertisePenalty`, gated on this flag).
@@ -791,6 +795,7 @@ impl Default for CharacterConfig {
             auto_learn_skills_without_items: true,
             auto_learn_divine_inspiration: false,
             divine_inspiration_sp_book_needed: true,
+            enchant_skill_sp_book_needed: true,
             expertise_penalty: true,
             decrease_skill_level: true,
             // The retail branch — see the field doc. Flipping this default is a
@@ -1129,6 +1134,8 @@ impl CharacterConfig {
                 "DivineInspirationSpBookNeeded",
                 d.divine_inspiration_sp_book_needed,
             ),
+            enchant_skill_sp_book_needed: p
+                .get_bool("EnchantSkillSpBookNeeded", d.enchant_skill_sp_book_needed),
             expertise_penalty: p.get_bool("ExpertisePenalty", d.expertise_penalty),
             decrease_skill_level: p.get_bool("DecreaseSkillOnDelevel", d.decrease_skill_level),
             strict_delevel_skill_removal: p

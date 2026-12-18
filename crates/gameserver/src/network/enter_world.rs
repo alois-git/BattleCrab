@@ -184,26 +184,22 @@ pub fn skill_list(
         let skill = data.skill_data.get(skill_id, level);
         let passive = skill
             .is_some_and(|s| s.operate_type == crate::model::skill::target::OperateType::Passive);
-        // CT_0 `SkillList`: int passive, int level, int id, byte disabled. An
-        // Interlude enchant is its own level (101–130 route 1, 141–170 route 2).
-        let shown_level = match enchants.0.get(&skill_id).copied().unwrap_or(0) {
-            0 => level,
-            sub => interlude_enchant_level(sub),
-        };
+        // CT_0 `Player.sendSkillList`: an enchanted skill is listed at its
+        // sub-level (`subLevel > 0 ? subLevel : displayLevel`), which on CT_0's
+        // data is already the Interlude enchant level (101–130 route 1,
+        // 141–170 route 2).
+        let shown_level = enchants
+            .0
+            .get(&skill_id)
+            .copied()
+            .filter(|&sub| sub > 0)
+            .unwrap_or(level);
         w.write_i32(passive as i32);
         w.write_i32(shown_level);
         w.write_i32(skill_id);
         w.write_u8(0); // disabled
     }
     w.into_bytes()
-}
-
-/// Map a `route * 1000 + n` enchant sub-level onto the Interlude skill level
-/// (`100 + (route - 1) * 40 + n`).
-pub(crate) fn interlude_enchant_level(sub_level: i32) -> i32 {
-    let route = sub_level / 1000;
-    let n = sub_level % 1000;
-    100 + (route - 1).max(0) * 40 + n
 }
 
 /// `OnEventTrigger` (0xCF) — toggle a client-side emitter (bridges, castle

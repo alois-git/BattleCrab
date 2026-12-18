@@ -32,7 +32,8 @@ independently from the XML (comments stripped) and CT_0's Java loader.
 | PledgeSkillTree | `stats/players/skillTrees/pledgeSkillTree.xml` | 64 levels, no sub-pledge tree | `<item>` costs now charged; was 0 |
 | KarmaData / XpLost | `stats/players/karmaLoss.xml`, `experienceLoss.xml` | 80 / 80 levels | |
 | ActionData | compiled from CT_0 `RequestActionUse` | 68 rows | CT_0 has no `ActionData.xml` |
-| EnchantSkillTreeData (new) | `EnchantSkillGroups.xml`, `EnchantSkillTreeData.xml` | 2 groups, 14551 rows | not wired to the enchant flow yet |
+| EnchantSkillTreeData (new) | `EnchantSkillGroups.xml`, `EnchantSkillTreeData.xml` | 2 groups, 14551 rows | drives skill enchanting (`game_loop/skills/enchant.rs`); the Classic `EnchantSkillGroups` loader is removed |
+| SkillLearnData (new) | `SkillLearn.xml` | 217 trainers | `canTeach` for the enchant window and requests |
 | AugmentationData (new) | `stats/augmentation/*` | 22640 chances, 1780 skills | drives the refine flow (`game_loop::items::augment`); replaced the Classic `VariationData`. Augments persist in `item_augmentations` |
 | InterludeFishingData (new) | `stats/fishing/*` | 278 fish, 6 rods, 8 monsters | not wired to fishing yet |
 | BoatData (new) | `BoatData.xml` | 5 boats (24/37/50/38/12 stations) | drives the boat engine (CT_0 `BoatManager`) |
@@ -58,11 +59,11 @@ A boot on this datapack against a freshly migrated SQLite database spawns
 were made spawnable), 189 raid bosses, 9 grand bosses, 9 castles with 3689
 siege guards and 44 clan halls. The Classic loaders whose files CT_0 does not
 ship load nothing: `FishingData` (warns that `Fishing.xml` is missing),
-`EnchantSkillGroups`, `TransformData`, `ItemAuctionData`.
+`TransformData`, `ItemAuctionData`.
 
 CT_0-only files with no loader (their system does not exist here yet):
 `DimensionalRift.xml` (Dimensional Rift), `MerchantPriceConfig.xml`,
-`SkillLearn.xml`, `stats/players/classList.xml`, and the Seven Signs data
+`stats/players/classList.xml`, and the Seven Signs data
 (html under `html/seven_signs`, festival/status tables in SQL).
 
 ZoneData does not load these CT_0 zone files, because their zone kinds are not
@@ -172,7 +173,6 @@ Found while moving the tests; each is a CT_0 rule the engine does not have yet:
   type to match.
 - Raid points (CT_0 `RaidBossPointsManager`), clan-hall functions and auction,
   clan-hall item buylists (`npcId + level*100000`), fishing,
-  enchant-skill routes 101+/141+ in `game_loop/skills/enchant.rs`,
   multisell `isTaxIngredient`, pets with several foods, 40 STR/CON/INT/MEN
   augment options (no engine stat).
 - Classic NPC scripts whose html folder does not exist in CT_0 (their NPCs are

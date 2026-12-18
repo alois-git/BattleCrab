@@ -166,3 +166,55 @@ pub fn acquire_skill_info(
     }
     w.into_bytes()
 }
+
+/// One row of [`ex_enchant_skill_list`]: skill id, the enchant level it would
+/// reach, and that step's SP and XP price.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct EnchantSkillOffer {
+    pub skill_id: i32,
+    pub next_level: i32,
+    pub sp: i32,
+    pub exp: i32,
+}
+
+/// Port of CT_0 `serverpackets/ExEnchantSkillList` — the trainer's enchant
+/// window: count, then per skill id, next level, SP (int) and XP (long).
+pub fn ex_enchant_skill_list(offers: &[EnchantSkillOffer]) -> Vec<u8> {
+    let mut w = super::ex(opcodes::EX_ENCHANT_SKILL_LIST);
+    w.write_i32(offers.len() as i32);
+    for o in offers {
+        w.write_i32(o.skill_id);
+        w.write_i32(o.next_level);
+        w.write_i32(o.sp);
+        w.write_i64(o.exp as i64);
+    }
+    w.into_bytes()
+}
+
+/// Port of CT_0 `serverpackets/ExEnchantSkillInfo` — the detail of one enchant
+/// step: id, level, SP (int), XP (long), success rate, then the requirements,
+/// each `type, itemId, count, unk` as four ints (CT_0 only ever adds
+/// `(4, 6622, 1, 0)`, the Giant's Codex of a route's first step).
+pub fn ex_enchant_skill_info(
+    skill_id: i32,
+    level: i32,
+    sp: i32,
+    exp: i32,
+    rate: i32,
+    requirements: &[(i32, i32, i32, i32)],
+) -> Vec<u8> {
+    let mut w = super::ex(opcodes::EX_ENCHANT_SKILL_INFO);
+    w.write_i32(skill_id);
+    w.write_i32(level);
+    w.write_i32(sp);
+    w.write_i64(exp as i64);
+    w.write_i32(rate);
+    w.write_i32(requirements.len() as i32);
+    for &(kind, item_id, count, unk) in requirements {
+        w.write_i32(kind);
+        w.write_i32(item_id);
+        w.write_i32(count);
+        w.write_i32(unk);
+    }
+    w.into_bytes()
+}
