@@ -29,24 +29,34 @@ use quick_xml::Reader;
 use quick_xml::events::Event;
 use tracing::info;
 
-pub const SKILL_TREES_DIR: &str = "data/skillTrees";
+/// CT_0 keeps the trees under `stats/players/` (`SkillTreeData.load` →
+/// `parseDatapackDirectory("data/stats/players/skillTrees/", true)`).
+pub const SKILL_TREES_DIR: &str = "data/stats/players/skillTrees";
 /// The per-tier subdirectories of `data/skillTrees` holding `classSkillTree`
 /// files, most-derived last (order is irrelevant — each entry carries its own
 /// `classId`/`parentClassId`).
 const CLASS_TREE_SUBDIRS: [&str; 4] = ["StartingClass", "1stClass", "2ndClass", "3rdClass"];
 /// The class-agnostic tree unioned into every class (Java `_commonSkillTree`).
+/// Classic shipped one; **CT_0 ships no `classSkillTree` without a `classId`**,
+/// so Java's common tree is empty there. The file is still probed so an
+/// operator-added common tree is honoured exactly as Java's directory walk
+/// would.
 const COMMON_TREE_FILE: &str = "Commons.xml";
-pub const HERO_SKILL_TREE_FILE: &str = "data/skillTrees/heroSkillTree.xml";
-pub const NOBLE_SKILL_TREE_FILE: &str = "data/skillTrees/nobleSkillTree.xml";
-pub const GM_SKILL_TREE_FILE: &str = "data/skillTrees/gameMasterSkillTree.xml";
-pub const GM_AURA_SKILL_TREE_FILE: &str = "data/skillTrees/gameMasterAuraSkillTree.xml";
+pub const HERO_SKILL_TREE_FILE: &str = "data/stats/players/skillTrees/heroSkillTree.xml";
+pub const NOBLE_SKILL_TREE_FILE: &str = "data/stats/players/skillTrees/nobleSkillTree.xml";
+pub const GM_SKILL_TREE_FILE: &str = "data/stats/players/skillTrees/gameMasterSkillTree.xml";
+pub const GM_AURA_SKILL_TREE_FILE: &str =
+    "data/stats/players/skillTrees/gameMasterAuraSkillTree.xml";
 /// The two trees that exist only to feed `isSkillAllowed`'s allow-list here.
 /// Neither is teachable in this port — there is no `RequestAcquireSkill`
 /// `FISHING` path and no transformation learning — but Java's check consults
 /// them, so a row from either must survive it. Parsing them is what makes the
 /// check correct by construction instead of by argument.
-pub const FISHING_SKILL_TREE_FILE: &str = "data/skillTrees/fishingSkillTree.xml";
-pub const TRANSFORM_SKILL_TREE_FILE: &str = "data/skillTrees/transformSkillTree.xml";
+pub const FISHING_SKILL_TREE_FILE: &str = "data/stats/players/skillTrees/fishingSkillTree.xml";
+/// Classic's transformation tree. CT_0 (Interlude) has no transformations and
+/// ships no such file; kept as a probe so the allow-list stays a union of
+/// whatever trees the datapack carries.
+pub const TRANSFORM_SKILL_TREE_FILE: &str = "data/stats/players/skillTrees/transformSkillTree.xml";
 
 /// Java `CommonSkill.EXPERTISE` (239): the one skill `checkPlayerSkills`
 /// verifies with no level grace — its level *is* the wearable grade, so it may
@@ -732,21 +742,15 @@ mod tests {
     }
 
     /// The boot gap report claims that of everything the skill parser drops,
-    /// only a named handful sits on a skill a player can actually learn — the
-    /// rest is later-chronicle datapack content. That claim is the whole point
-    /// of the report, so it is asserted against the real dist rather than left
-    /// to the log to state.
+    /// only a named set sits on a skill a player can actually learn. That claim
+    /// is the whole point of the report, so it is asserted against the real
+    /// dist rather than left to the log to state.
     ///
-    /// The one survivor is a recorded G34 out-of-scope decision: **42 Sweeper**
-    /// (`OpSweeper` — enforced at *apply* time by `effects::sweep` with the
-    /// right per-corpse messages; gating the cast too would double them).
-    ///
-    /// **173 Acrobatics used to be the second**, on the grounds that
-    /// `SafeFallHeight` fed a stat with no consumer. Fall damage landed with
-    /// `General.ini`'s `EnableFallingDamage`, so the consumer exists
-    /// ([`game_loop::space::falling`](crate::game_loop::space::falling)) and the effect is
-    /// registered — a reminder that "the stat has no consumer" is a statement
-    /// about today, not a decision.
+    /// On CT_0's datapack that set is **42 Sweeper** (`OpSweeper`, enforced at
+    /// apply time; plus CT_0's `MpByLevel` half) and the pure-interlude gap
+    /// report: the CT_0 effects, conditions and scopes with no engine
+    /// equivalent (`docs/PURE_INTERLUDE.md`, "Skill effect gaps"). Every one is
+    /// on `skill_data::RECORDED_OUT_OF_SCOPE`, which the census holds to it.
     ///
     /// A new name appearing here means a parser gap became reachable, which is
     /// exactly the moment someone should look — the count alone would not say
@@ -779,9 +783,40 @@ mod tests {
         reachable.sort();
         assert_eq!(
             reachable,
-            vec!["condition/conditions/OpSweeper [42]".to_string()],
+            [
+                "affectScope/PARTY_PLEDGE_ALLY [1004, 1005, 1008, 1249, 1250, 1256, 1260, 1261, 1305, 1364, 1365]",
+                "condition/conditions/OpElementSeed [1288, 1289, 1290, 1291, 1292, 1293, 1294, 1326, 1327]",
+                "condition/conditions/OpInZoneList [1050, 1255, 1403, 1429]",
+                "condition/conditions/OpSweeper [42]",
+                "condition/conditions/TargetNotAffectedBySkill [1013]",
+                "effect-scope/startEffects/ConsumeBody [1129, 1154]",
+                "effect-scope/startEffects/SummonNpc [1419, 1420, 1421, 1423]",
+                "effect/CpDamPercent [320, 342]",
+                "effect/Distrust [1163]",
+                "effect/ElementSeed [1285, 1286, 1287]",
+                "effect/MpByLevel [42]",
+                "effect/RunAway [405, 450, 1381, 1400]",
+                "effect/StatModify/debuffVuln/PER [1355, 1356, 1357, 1363]",
+                "effect/StatModify/reduceDeathPenaltyByRaid [1325]",
+                "effect/StatModify/shieldDefAngle [316, 318]",
+                "effect/StatModify/skillCritical [330, 331]",
+                "effect/StatModify/skillCriticalProbability [334]",
+            ]
+            .map(String::from)
+            .to_vec(),
             "the set of parser gaps reachable from a skill tree changed"
         );
+        for line in &reachable {
+            let ids = line[line.find('[').unwrap() + 1..line.len() - 1]
+                .split(", ")
+                .map(|n| n.parse::<i32>().unwrap());
+            for id in ids {
+                assert!(
+                    crate::data::skill_data::recorded_reason(id).is_some(),
+                    "{line}: skill {id} is not on RECORDED_OUT_OF_SCOPE"
+                );
+            }
+        }
     }
 
     /// `isSkillAllowed`, against the **real dist trees** rather than a

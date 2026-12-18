@@ -520,6 +520,14 @@ pub fn log_gaps(gaps: &SkillGaps, learnable: &BTreeSet<i32>) {
         }
     }
 
+    // With no skill tree loaded every gap would read as "not learnable" —
+    // the split below would be meaningless, so say so instead.
+    if learnable.is_empty() {
+        warn!(
+            "SkillData: no skill tree loaded, so parser gaps cannot be split into \
+             learnable and untaught skills; every gap below is reported as untaught."
+        );
+    }
     for (label, map) in gaps.categories() {
         if map.is_empty() {
             continue;
@@ -570,10 +578,9 @@ pub fn log_gaps(gaps: &SkillGaps, learnable: &BTreeSet<i32>) {
                 .map(|(name, ids)| (name.as_str(), ids.len()))
                 .collect();
             info!(
-                "SkillData: <{label}> — {} unhandled name(s) across {} skill(s), none reachable \
-                 from any skill tree. Ignored on purpose: the dist ships later chronicles' \
-                 skill data (Territory War / Gracia / Freya), which parses here but is not \
-                 Interlude content. {}",
+                "SkillData: <{label}> — {} unhandled name(s) across {} skill(s) that no \
+                 player skill tree teaches (NPC, item, pet or otherwise untaught skills — \
+                 they still lose this part wherever they are cast): {}",
                 off_chronicle.len(),
                 skills.len(),
                 summarise(top, 12),

@@ -298,28 +298,223 @@ pub struct SkillGaps {
 /// is the property the census was built for; what changes is only that the
 /// running server can now tell a decision from an unrecorded gap.
 pub const RECORDED_OUT_OF_SCOPE: &[(i32, &str)] = &[
-    // `StatUp` — the nine "<Town> Territory Benefaction" skills, i.e.
-    // Territory War content, which this chronicle has none of.
-    (848, "StatUp: Gludio Territory Benefaction (Territory War)"),
-    (849, "StatUp: Dion Territory Benefaction (Territory War)"),
-    (850, "StatUp: Giran Territory Benefaction (Territory War)"),
-    (851, "StatUp: Oren Territory Benefaction (Territory War)"),
-    (852, "StatUp: Aden Territory Benefaction (Territory War)"),
-    (
-        853,
-        "StatUp: Innadril Territory Benefaction (Territory War)",
-    ),
-    (854, "StatUp: Goddard Territory Benefaction (Territory War)"),
-    (855, "StatUp: Rune Territory Benefaction (Territory War)"),
-    (
-        856,
-        "StatUp: Schuttgart Territory Benefaction (Territory War)",
-    ),
     // `OpSweeper` — Sweeper (42), deliberate: Java's cast condition re-runs
     // the whole per-corpse sweep that `effects::sweep` already does at apply
     // time, with the right per-corpse messages. Gating the cast on it too
     // would double every one of them.
-    (42, "OpSweeper: Sweeper — enforced at apply time instead"),
+    (
+        42,
+        "OpSweeper: Sweeper — enforced at apply time instead; pure-interlude: \
+         CT_0's MpByLevel half has no engine effect",
+    ),
+    // pure-interlude: the CT_0 effects, conditions and scopes that reach a
+    // player skill tree and have no engine equivalent (the gap report in
+    // `docs/PURE_INTERLUDE.md`). Not decisions to keep them out — follow-ups,
+    // recorded so the census can tell them from a new, unexamined gap.
+    (
+        316,
+        "pure-interlude: StatModify shieldDefAngle: the engine has no shield-angle stat",
+    ),
+    (
+        318,
+        "pure-interlude: StatModify shieldDefAngle: the engine has no shield-angle stat",
+    ),
+    (
+        320,
+        "pure-interlude: CpDamPercent: a share of current CP; the engine's Cp effect scales max CP",
+    ),
+    (
+        330,
+        "pure-interlude: StatModify skillCritical: no skill-critical stat in the engine",
+    ),
+    (
+        331,
+        "pure-interlude: StatModify skillCritical: no skill-critical stat in the engine",
+    ),
+    (
+        334,
+        "pure-interlude: StatModify skillCriticalProbability: no skill-critical stat in the engine",
+    ),
+    (
+        342,
+        "pure-interlude: CpDamPercent: a share of current CP; the engine's Cp effect scales max CP",
+    ),
+    (
+        405,
+        "pure-interlude: RunAway: CT_0's one-shot flee roll; the engine's Fear is a timed flight",
+    ),
+    (
+        450,
+        "pure-interlude: RunAway: CT_0's one-shot flee roll; the engine's Fear is a timed flight",
+    ),
+    (
+        1004,
+        "pure-interlude: affectScope PARTY_PLEDGE_ALLY (party+clan+alliance) has no engine scope",
+    ),
+    (
+        1005,
+        "pure-interlude: affectScope PARTY_PLEDGE_ALLY (party+clan+alliance) has no engine scope",
+    ),
+    (
+        1008,
+        "pure-interlude: affectScope PARTY_PLEDGE_ALLY (party+clan+alliance) has no engine scope",
+    ),
+    (
+        1013,
+        "pure-interlude: TargetNotAffectedBySkill: no negated affected-by-skill condition (unenforced)",
+    ),
+    (
+        1050,
+        "pure-interlude: OpInZoneList: no zone-list cast condition in the engine (unenforced)",
+    ),
+    (
+        1129,
+        "pure-interlude: startEffects/ConsumeBody: the engine builds no startEffects scope",
+    ),
+    (
+        1154,
+        "pure-interlude: startEffects/ConsumeBody: the engine builds no startEffects scope",
+    ),
+    (
+        1163,
+        "pure-interlude: Distrust: monster-on-monster aggro AI has no engine equivalent",
+    ),
+    (
+        1249,
+        "pure-interlude: affectScope PARTY_PLEDGE_ALLY (party+clan+alliance) has no engine scope",
+    ),
+    (
+        1250,
+        "pure-interlude: affectScope PARTY_PLEDGE_ALLY (party+clan+alliance) has no engine scope",
+    ),
+    (
+        1255,
+        "pure-interlude: OpInZoneList: no zone-list cast condition in the engine (unenforced)",
+    ),
+    (
+        1256,
+        "pure-interlude: affectScope PARTY_PLEDGE_ALLY (party+clan+alliance) has no engine scope",
+    ),
+    (
+        1260,
+        "pure-interlude: affectScope PARTY_PLEDGE_ALLY (party+clan+alliance) has no engine scope",
+    ),
+    (
+        1261,
+        "pure-interlude: affectScope PARTY_PLEDGE_ALLY (party+clan+alliance) has no engine scope",
+    ),
+    (
+        1285,
+        "pure-interlude: ElementSeed: the CT_0 elemental-seed combo has no engine equivalent",
+    ),
+    (
+        1286,
+        "pure-interlude: ElementSeed: the CT_0 elemental-seed combo has no engine equivalent",
+    ),
+    (
+        1287,
+        "pure-interlude: ElementSeed: the CT_0 elemental-seed combo has no engine equivalent",
+    ),
+    (
+        1288,
+        "pure-interlude: OpElementSeed: the CT_0 elemental-seed combo has no engine equivalent",
+    ),
+    (
+        1289,
+        "pure-interlude: OpElementSeed: the CT_0 elemental-seed combo has no engine equivalent",
+    ),
+    (
+        1290,
+        "pure-interlude: OpElementSeed: the CT_0 elemental-seed combo has no engine equivalent",
+    ),
+    (
+        1291,
+        "pure-interlude: OpElementSeed: the CT_0 elemental-seed combo has no engine equivalent",
+    ),
+    (
+        1292,
+        "pure-interlude: OpElementSeed: the CT_0 elemental-seed combo has no engine equivalent",
+    ),
+    (
+        1293,
+        "pure-interlude: OpElementSeed: the CT_0 elemental-seed combo has no engine equivalent",
+    ),
+    (
+        1294,
+        "pure-interlude: OpElementSeed: the CT_0 elemental-seed combo has no engine equivalent",
+    ),
+    (
+        1305,
+        "pure-interlude: affectScope PARTY_PLEDGE_ALLY (party+clan+alliance) has no engine scope",
+    ),
+    (
+        1325,
+        "pure-interlude: StatModify reduceDeathPenaltyByRaid: no Interlude death-penalty stat in the engine",
+    ),
+    (
+        1326,
+        "pure-interlude: OpElementSeed: the CT_0 elemental-seed combo has no engine equivalent",
+    ),
+    (
+        1327,
+        "pure-interlude: OpElementSeed: the CT_0 elemental-seed combo has no engine equivalent",
+    ),
+    (
+        1355,
+        "pure-interlude: StatModify debuffVuln PER: no equivalent of a multiplied vulnerability",
+    ),
+    (
+        1356,
+        "pure-interlude: StatModify debuffVuln PER: no equivalent of a multiplied vulnerability",
+    ),
+    (
+        1357,
+        "pure-interlude: StatModify debuffVuln PER: no equivalent of a multiplied vulnerability",
+    ),
+    (
+        1363,
+        "pure-interlude: StatModify debuffVuln PER: no equivalent of a multiplied vulnerability",
+    ),
+    (
+        1364,
+        "pure-interlude: affectScope PARTY_PLEDGE_ALLY (party+clan+alliance) has no engine scope",
+    ),
+    (
+        1365,
+        "pure-interlude: affectScope PARTY_PLEDGE_ALLY (party+clan+alliance) has no engine scope",
+    ),
+    (
+        1381,
+        "pure-interlude: RunAway: CT_0's one-shot flee roll; the engine's Fear is a timed flight",
+    ),
+    (
+        1400,
+        "pure-interlude: RunAway: CT_0's one-shot flee roll; the engine's Fear is a timed flight",
+    ),
+    (
+        1403,
+        "pure-interlude: OpInZoneList: no zone-list cast condition in the engine (unenforced)",
+    ),
+    (
+        1419,
+        "pure-interlude: startEffects/SummonNpc: the engine builds no startEffects scope",
+    ),
+    (
+        1420,
+        "pure-interlude: startEffects/SummonNpc: the engine builds no startEffects scope",
+    ),
+    (
+        1421,
+        "pure-interlude: startEffects/SummonNpc: the engine builds no startEffects scope",
+    ),
+    (
+        1423,
+        "pure-interlude: startEffects/SummonNpc: the engine builds no startEffects scope",
+    ),
+    (
+        1429,
+        "pure-interlude: OpInZoneList: no zone-list cast condition in the engine (unenforced)",
+    ),
 ];
 
 /// The recorded reason skill `id` is out of scope, if it is on

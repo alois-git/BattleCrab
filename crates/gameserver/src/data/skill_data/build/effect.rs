@@ -137,6 +137,18 @@ pub(super) fn of(
     let param = |key: &str| cx.param(key);
     let stat_mod = |stat: Stat, amount: f64| cx.stat_mod(stat, amount);
 
+    if let Some(v) = super::ct0::build(&cx) {
+        return v;
+    }
+    if xml_name == "StatModify" {
+        // A CT_0 stat (or stat/mode pair) the engine has no equivalent for.
+        SkillGaps::record(
+            &mut gaps.borrow_mut().effects,
+            &super::ct0::stat_modify_gap(&cx),
+            id,
+        );
+        return Vec::new();
+    }
     if let Some(v) = super::aggro::build(&cx) {
         return v;
     }
