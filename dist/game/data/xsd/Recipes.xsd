@@ -32,13 +32,6 @@
 									<xs:attribute name="id" type="xs:positiveInteger" use="required" />
 								</xs:complexType>
 							</xs:element>
-							<xs:element name="productionRare" minOccurs="0" maxOccurs="1">
-								<xs:complexType>
-									<xs:attribute name="count" type="xs:positiveInteger" use="required" />
-									<xs:attribute name="id" type="xs:positiveInteger" use="required" />
-									<xs:attribute name="rarity" type="xs:positiveInteger" use="required" />
-								</xs:complexType>
-							</xs:element>
 							<xs:element name="statUse" minOccurs="1" maxOccurs="1">
 								<xs:complexType>
 									<xs:attribute name="name" use="required">
@@ -57,7 +50,7 @@
 							<xs:simpleType>
 								<xs:restriction base="xs:integer">
 									<xs:minInclusive value="1" />
-									<xs:maxInclusive value="14" />
+									<xs:maxInclusive value="10" />
 								</xs:restriction>
 							</xs:simpleType>
 						</xs:attribute>
@@ -69,7 +62,6 @@
 								<xs:restriction base="xs:integer">
 									<xs:enumeration value="10" />
 									<xs:enumeration value="25" />
-									<xs:enumeration value="30" />
 									<xs:enumeration value="60" />
 									<xs:enumeration value="70" />
 									<xs:enumeration value="95" />

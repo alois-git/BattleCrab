@@ -1,8 +1,19 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <list xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../../xsd/spawns.xsd">
+	<spawn name="schuttgart01_qm2312_0">
+		<territories>
+			<territory name="schuttgart01_qm2312_0" minZ="-1062" maxZ="-762">
+				<node x="125094" y="-174072" />
+				<node x="125662" y="-174219" />
+				<node x="125684" y="-173852" />
+				<node x="125334" y="-173783" />
+			</territory>
+		</territories>
+		<npc id="27200" count="1" respawnTime="180sec" /> <!-- Krudel Lizardman -->
+	</spawn>
 	<spawn name="23_12">
-		<group>
-			<npc id="32478" x="115020" y="-179728" z="-880" heading="65188" respawnTime="60sec" /> <!-- Dimensional Merchant -->
-		</group>
+		<npc id="27200" x="125124" y="-174219" z="-1062" heading="0" respawnTime="180sec" /> <!-- Krudel Lizardman -->
+		<npc id="27200" x="125526" y="-174219" z="-1062" heading="0" respawnTime="180sec" /> <!-- Krudel Lizardman -->
+		<npc id="30670" x="125832" y="-180002" z="-1773" heading="57344" respawnTime="60sec" /> <!-- Nyakuri -->
 	</spawn>
 </list>

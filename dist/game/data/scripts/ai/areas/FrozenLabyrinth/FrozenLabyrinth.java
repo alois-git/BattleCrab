@@ -16,17 +16,17 @@
  */
 package ai.areas.FrozenLabyrinth;
 
-import org.l2jmobius.gameserver.model.actor.Npc;
-import org.l2jmobius.gameserver.model.actor.Player;
-import org.l2jmobius.gameserver.model.skill.Skill;
-
-import ai.AbstractNpcAI;
+import org.l2jmobius.gameserver.entity.actor.Npc;
+import org.l2jmobius.gameserver.entity.actor.Player;
+import org.l2jmobius.gameserver.mechanics.script.Script;
+import org.l2jmobius.gameserver.mechanics.skill.Skill;
 
 /**
- * Frozen Labyrinth AI.
+ * This class handles the artificial intelligence for NPCs within the {@code FrozenLabyrinth} area.<br>
+ * It defines specific behaviors and logic for entities in this zone.
  * @author malyelfik
  */
-public class FrozenLabyrinth extends AbstractNpcAI
+public class FrozenLabyrinth extends Script
 {
 	// Monsters
 	private static final int PRONGHORN_SPIRIT = 22087;
@@ -34,13 +34,27 @@ public class FrozenLabyrinth extends AbstractNpcAI
 	private static final int LOST_BUFFALO = 22093;
 	private static final int FROST_BUFFALO = 22094;
 	
+	/**
+	 * Private constructor for the {@code FrozenLabyrinth} class.<br>
+	 * This prevents other classes from creating new instances of this script.
+	 */
 	private FrozenLabyrinth()
 	{
 		addAttackId(PRONGHORN, FROST_BUFFALO);
 	}
 	
+	/**
+	 * Handles the logic when an {@code Npc} is attacked by a {@code Player}.<br>
+	 * This method triggers special spawning behavior based on specific conditions.<br>
+	 * It checks if the {@code npc} has a script value and the {@code skill} is not magic.
+	 * @param npc The {@code Npc} being attacked.
+	 * @param attacker The {@code Player} performing the attack.
+	 * @param damage The amount of damage dealt to the {@code npc}.
+	 * @param isSummon Indicates if the attack comes from a summon.
+	 * @param skill The {@code Skill} used for the attack.
+	 */
 	@Override
-	public String onAttack(Npc npc, Player attacker, int damage, boolean isSummon, Skill skill)
+	public void onAttack(Npc npc, Player attacker, int damage, boolean isSummon, Skill skill)
 	{
 		if (npc.isScriptValue(0) && (skill != null) && !skill.isMagic())
 		{
@@ -51,15 +65,20 @@ public class FrozenLabyrinth extends AbstractNpcAI
 				final int x = diff < 60 ? npc.getX() + diff : npc.getX();
 				final int y = diff >= 60 ? npc.getY() + (diff - 40) : npc.getY();
 				final Npc monster = addSpawn(spawnId, x, y, npc.getZ(), npc.getHeading(), false, 0);
-				addAttackPlayerDesire(monster, attacker);
+				addAttackDesire(monster, attacker);
 				diff += 20;
 			}
+			
 			npc.setScriptValue(1);
 			npc.deleteMe();
 		}
-		return super.onAttack(npc, attacker, damage, isSummon, skill);
 	}
 	
+	/**
+	 * This is the entry point for the {@code FrozenLabyrinth} class.<br>
+	 * It initializes a new instance of the script.
+	 * @param args Command line arguments passed to the program.
+	 */
 	public static void main(String[] args)
 	{
 		new FrozenLabyrinth();

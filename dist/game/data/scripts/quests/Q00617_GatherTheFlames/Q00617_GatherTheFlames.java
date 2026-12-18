@@ -1,33 +1,38 @@
 /*
- * This file is part of the L2J Mobius project.
+ * Copyright (c) 2013 L2jMobius
  * 
- * This program is free software: you can redistribute it and/or modify
- * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation, either version 3 of the License, or
- * (at your option) any later version.
+ * Permission is hereby granted, free of charge, to any person obtaining a copy
+ * of this software and associated documentation files (the "Software"), to deal
+ * in the Software without restriction, including without limitation the rights
+ * to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+ * copies of the Software, and to permit persons to whom the Software is
+ * furnished to do so, subject to the following conditions:
  * 
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU
- * General Public License for more details.
+ * The above copyright notice and this permission notice shall be
+ * included in all copies or substantial portions of the Software.
  * 
- * You should have received a copy of the GNU General Public License
- * along with this program. If not, see <http://www.gnu.org/licenses/>.
+ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+ * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+ * FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+ * AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,
+ * WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
+ * IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
  */
 package quests.Q00617_GatherTheFlames;
 
 import java.util.HashMap;
 import java.util.Map;
 
-import org.l2jmobius.gameserver.enums.QuestSound;
-import org.l2jmobius.gameserver.model.actor.Npc;
-import org.l2jmobius.gameserver.model.actor.Player;
-import org.l2jmobius.gameserver.model.quest.Quest;
-import org.l2jmobius.gameserver.model.quest.QuestState;
+import org.l2jmobius.commons.util.StringUtil;
+import org.l2jmobius.gameserver.entity.actor.Npc;
+import org.l2jmobius.gameserver.entity.actor.Player;
+import org.l2jmobius.gameserver.mechanics.script.Quest;
+import org.l2jmobius.gameserver.mechanics.script.QuestState;
+import org.l2jmobius.gameserver.mechanics.script.State;
+import org.l2jmobius.gameserver.util.ArrayUtil;
 
 /**
  * Gather the Flames (617)
- * @author malyelfik
  */
 public class Q00617_GatherTheFlames extends Quest
 {
@@ -35,9 +40,43 @@ public class Q00617_GatherTheFlames extends Quest
 	private static final int HILDA = 31271;
 	private static final int VULCAN = 31539;
 	private static final int ROONEY = 32049;
-	// Item
+	
+	// Items
 	private static final int TORCH = 7264;
-	// Reward
+	
+	// Drop chances
+	private static final Map<Integer, Integer> CHANCES = new HashMap<>();
+	static
+	{
+		CHANCES.put(21381, 510000);
+		CHANCES.put(21653, 510000);
+		CHANCES.put(21387, 530000);
+		CHANCES.put(21655, 530000);
+		CHANCES.put(21390, 560000);
+		CHANCES.put(21656, 690000);
+		CHANCES.put(21389, 550000);
+		CHANCES.put(21388, 530000);
+		CHANCES.put(21383, 510000);
+		CHANCES.put(21392, 560000);
+		CHANCES.put(21382, 600000);
+		CHANCES.put(21654, 520000);
+		CHANCES.put(21384, 640000);
+		CHANCES.put(21394, 510000);
+		CHANCES.put(21395, 560000);
+		CHANCES.put(21385, 520000);
+		CHANCES.put(21391, 550000);
+		CHANCES.put(21393, 580000);
+		CHANCES.put(21657, 570000);
+		CHANCES.put(21386, 520000);
+		CHANCES.put(21652, 490000);
+		CHANCES.put(21378, 490000);
+		CHANCES.put(21376, 480000);
+		CHANCES.put(21377, 480000);
+		CHANCES.put(21379, 590000);
+		CHANCES.put(21380, 490000);
+	}
+	
+	// Rewards
 	private static final int[] REWARD =
 	{
 		6881,
@@ -52,177 +91,112 @@ public class Q00617_GatherTheFlames extends Quest
 		7580
 	};
 	
-	// Monsters
-	private static final Map<Integer, Integer> MOBS = new HashMap<>();
-	static
-	{
-		MOBS.put(22634, 639);
-		MOBS.put(22635, 611);
-		MOBS.put(22636, 649);
-		MOBS.put(22637, 639);
-		MOBS.put(22638, 639);
-		MOBS.put(22639, 645);
-		MOBS.put(22640, 559);
-		MOBS.put(22641, 588);
-		MOBS.put(22642, 537);
-		MOBS.put(22643, 618);
-		MOBS.put(22644, 633);
-		MOBS.put(22645, 550);
-		MOBS.put(22646, 593);
-		MOBS.put(22647, 688);
-		MOBS.put(22648, 632);
-		MOBS.put(22649, 685);
-	}
-	
 	public Q00617_GatherTheFlames()
 	{
-		super(617);
-		addStartNpc(HILDA, VULCAN);
-		addTalkId(ROONEY, HILDA, VULCAN);
-		addKillId(MOBS.keySet());
+		super(617, "Gather the Flames");
 		registerQuestItems(TORCH);
+		addStartNpc(VULCAN, HILDA);
+		addTalkId(VULCAN, HILDA, ROONEY);
+		addKillId(CHANCES.keySet());
 	}
 	
 	@Override
 	public String onEvent(String event, Npc npc, Player player)
 	{
-		final QuestState qs = getQuestState(player, false);
-		if (qs == null)
-		{
-			return getNoQuestMsg(player);
-		}
-		
 		String htmltext = event;
-		switch (event)
+		final QuestState st = getQuestState(player, false);
+		if (st == null)
 		{
-			case "31539-03.htm":
-			case "31271-03.htm":
+			return htmltext;
+		}
+		
+		if ((event.equals("31539-03.htm") || event.equals("31271-03.htm")) && st.isCreated() && (player.getLevel() >= 74))
+		{
+			st.startQuest();
+		}
+		else if (event.equals("31539-05.htm"))
+		{
+			if (getQuestItemsCount(player, TORCH) >= 1000)
 			{
-				qs.startQuest();
-				break;
-			}
-			case "32049-02.html":
-			case "31539-04.html":
-			case "31539-06.html":
-			{
-				break;
-			}
-			case "31539-07.html":
-			{
-				if ((getQuestItemsCount(player, TORCH) < 1000) || !qs.isStarted())
-				{
-					return getNoQuestMsg(player);
-				}
-				giveItems(player, getRandomEntry(REWARD), 1);
+				htmltext = "31539-07.htm";
 				takeItems(player, TORCH, 1000);
-				break;
-			}
-			case "31539-08.html":
-			{
-				qs.exitQuest(true, true);
-				break;
-			}
-			case "6883":
-			case "6885":
-			case "7580":
-			case "6891":
-			case "6893":
-			case "6895":
-			case "6897":
-			case "6899":
-			{
-				if ((getQuestItemsCount(player, TORCH) < 1200) || !qs.isStarted())
-				{
-					return getNoQuestMsg(player);
-				}
-				giveItems(player, Integer.parseInt(event), 1);
-				takeItems(player, TORCH, 1200);
-				htmltext = "32049-04.html";
-				break;
-			}
-			case "6887":
-			case "6881":
-			{
-				if ((getQuestItemsCount(player, TORCH) < 1200) || !qs.isStarted())
-				{
-					return getNoQuestMsg(player);
-				}
-				giveItems(player, Integer.parseInt(event), 1);
-				takeItems(player, TORCH, 1200);
-				htmltext = "32049-03.html";
-				break;
-			}
-			default:
-			{
-				htmltext = null;
-				break;
+				giveItems(player, getRandomEntry(REWARD), 1);
 			}
 		}
+		else if (event.equals("31539-08.htm") && st.isStarted())
+		{
+			takeItems(player, TORCH, -1);
+			st.exitQuest(true, true);
+		}
+		else if (StringUtil.isNumeric(event) && st.isStarted() && ArrayUtil.contains(REWARD, Integer.parseInt(event)))
+		{
+			if (getQuestItemsCount(player, TORCH) >= 1200)
+			{
+				htmltext = "32049-03.htm";
+				takeItems(player, TORCH, 1200);
+				giveItems(player, Integer.parseInt(event), 1);
+			}
+			else
+			{
+				htmltext = "32049-02.htm";
+			}
+		}
+		
 		return htmltext;
-	}
-	
-	@Override
-	public String onKill(Npc npc, Player player, boolean isSummon)
-	{
-		final Player partyMember = getRandomPartyMember(player, 1);
-		if (partyMember == null)
-		{
-			return super.onKill(npc, player, isSummon);
-		}
-		
-		if (getRandom(1000) < MOBS.get(npc.getId()))
-		{
-			giveItems(partyMember, TORCH, 2);
-		}
-		else
-		{
-			giveItems(partyMember, TORCH, 1);
-		}
-		playSound(partyMember, QuestSound.ITEMSOUND_QUEST_ITEMGET);
-		
-		return super.onKill(npc, player, isSummon);
 	}
 	
 	@Override
 	public String onTalk(Npc npc, Player player)
 	{
-		final QuestState qs = getQuestState(player, true);
 		String htmltext = getNoQuestMsg(player);
-		switch (npc.getId())
+		final QuestState st = getQuestState(player, true);
+		
+		switch (st.getState())
 		{
-			case ROONEY:
+			case State.CREATED:
 			{
-				if (qs.isStarted())
-				{
-					htmltext = (getQuestItemsCount(player, TORCH) >= 1200) ? "32049-02.html" : "32049-01.html";
-				}
+				htmltext = npc.getId() + ((player.getLevel() >= 74) ? "-01.htm" : "-02.htm");
 				break;
 			}
-			case VULCAN:
+			case State.STARTED:
 			{
-				if (qs.isCreated())
+				switch (npc.getId())
 				{
-					htmltext = (player.getLevel() >= 74) ? "31539-01.htm" : "31539-02.htm";
-				}
-				else
-				{
-					htmltext = (getQuestItemsCount(player, TORCH) >= 1000) ? "31539-04.html" : "31539-05.html";
-				}
-				break;
-			}
-			case HILDA:
-			{
-				if (qs.isCreated())
-				{
-					htmltext = (player.getLevel() >= 74) ? "31271-01.htm" : "31271-02.htm";
-				}
-				else
-				{
-					htmltext = "31271-04.html";
+					case VULCAN:
+					{
+						htmltext = (getQuestItemsCount(player, TORCH) >= 1000) ? "31539-04.htm" : "31539-05.htm";
+						break;
+					}
+					case HILDA:
+					{
+						htmltext = "31271-04.htm";
+						break;
+					}
+					case ROONEY:
+					{
+						htmltext = (getQuestItemsCount(player, TORCH) >= 1200) ? "32049-01.htm" : "32049-02.htm";
+						break;
+					}
 				}
 				break;
 			}
 		}
+		
 		return htmltext;
+	}
+	
+	@Override
+	public void onKill(Npc npc, Player killer, boolean isSummon)
+	{
+		final Player partyMember = getRandomPartyMemberState(killer, State.STARTED);
+		if (partyMember == null)
+		{
+			return;
+		}
+		
+		if (getRandom(1000000) < CHANCES.get(npc.getId()))
+		{
+			giveItemRandomly(partyMember, npc, TORCH, 1, 0, 1, true);
+		}
 	}
 }

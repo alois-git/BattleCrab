@@ -1,132 +1,743 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<list applyTaxes="true" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../xsd/multisell.xsd">
+<list noAugmented="true" applyTaxes="true" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../xsd/multisell.xsd">
 	<npcs>
-		<npc>30678</npc> <!-- Helton -->
+		<npc>30283</npc> <!-- Altran -->
+		<npc>30298</npc> <!-- Pinter -->
+		<npc>30300</npc> <!-- Pushkin -->
+		<npc>30307</npc> <!-- Karrod -->
+		<npc>30317</npc> <!-- Kluto -->
+		<npc>30363</npc> <!-- Aios -->
+		<npc>30458</npc> <!-- Poitan -->
+		<npc>30471</npc> <!-- Rupio -->
+		<npc>30526</npc> <!-- Brunon -->
+		<npc>30527</npc> <!-- Silvera -->
+		<npc>30564</npc> <!-- Sumari -->
 		<npc>30688</npc> <!-- Duning -->
-		<npc>30846</npc> <!-- Wilbert -->
 		<npc>30898</npc> <!-- Morning -->
-		<npc>31316</npc> <!-- Vincenz -->
 		<npc>31583</npc> <!-- Feynn -->
 		<npc>31990</npc> <!-- Siger -->
+		<npc>31271</npc> <!-- Hilda -->
+		<npc>31316</npc> <!-- Vincenz -->
+		<npc>31960</npc> <!-- Buryun -->
 	</npcs>
 	<item>
-		<ingredient id="72" count="1" /> <!-- StormBringer -->
-		<ingredient id="132" count="1" /> <!-- Ultimate Sword -->
-		<ingredient id="5126" count="1" /> <!-- Dual Weapon Crafting Stamp -->
-		<ingredient id="1459" count="203" /> <!-- Crystal (C-grade) -->
-		<ingredient id="1875" count="30" /> <!-- Stone of Purity -->
-		<production id="2567" count="1" chance="100" /> <!-- StormBringer*Ultimate Sword -->
+		<!-- Saber -->
+		<ingredient count="1" id="123" />
+		<!-- Saber -->
+		<ingredient count="1" id="123" />
+		<!-- Crystal (D-Grade) -->
+		<ingredient count="145" id="1458" />
+		<!-- Adena -->
+		<ingredient count="94250" id="57" isTaxIngredient="true" />
+		<!-- Saber*Saber -->
+		<production count="1" id="2516" />
 	</item>
 	<item>
-		<ingredient id="72" count="1" /> <!-- StormBringer -->
-		<ingredient id="76" count="1" /> <!-- Sword of Delusion -->
-		<ingredient id="5126" count="1" /> <!-- Dual Weapon Crafting Stamp -->
-		<ingredient id="1459" count="203" /> <!-- Crystal (C-grade) -->
-		<ingredient id="1875" count="30" /> <!-- Stone of Purity -->
-		<production id="2568" count="1" chance="100" /> <!-- StormBringer*Sword of Delusion -->
+		<!-- Saber -->
+		<ingredient count="1" id="123" />
+		<!-- Bastard Sword -->
+		<ingredient count="1" id="69" />
+		<!-- Crystal (D-Grade) -->
+		<ingredient count="25" id="1458" />
+		<!-- Adena -->
+		<ingredient count="16250" id="57" isTaxIngredient="true" />
+		<!-- Saber*Bastard Sword -->
+		<production count="1" id="2517" />
 	</item>
 	<item>
-		<ingredient id="72" count="1" /> <!-- StormBringer -->
-		<ingredient id="134" count="1" /> <!-- Sword of Nightmare -->
-		<ingredient id="5126" count="1" /> <!-- Dual Weapon Crafting Stamp -->
-		<ingredient id="1459" count="203" /> <!-- Crystal (C-grade) -->
-		<ingredient id="1875" count="30" /> <!-- Stone of Purity -->
-		<production id="2569" count="1" chance="100" /> <!-- StormBringer*Sword of Nightmare -->
+		<!-- Saber -->
+		<ingredient count="1" id="123" />
+		<!-- Spinebone Sword -->
+		<ingredient count="1" id="125" />
+		<!-- Crystal (D-Grade) -->
+		<ingredient count="25" id="1458" />
+		<!-- Adena -->
+		<ingredient count="16250" id="57" isTaxIngredient="true" />
+		<!-- Saber*Spinebone Sword -->
+		<production count="1" id="2518" />
 	</item>
 	<item>
-		<ingredient id="72" count="1" /> <!-- StormBringer -->
-		<ingredient id="77" count="1" /> <!-- Tsurugi -->
-		<ingredient id="5126" count="1" /> <!-- Dual Weapon Crafting Stamp -->
-		<ingredient id="1459" count="203" /> <!-- Crystal (C-grade) -->
-		<ingredient id="1875" count="30" /> <!-- Stone of Purity -->
-		<production id="2570" count="1" chance="100" /> <!-- StormBringer*Tsurugi -->
+		<!-- Saber -->
+		<ingredient count="1" id="123" />
+		<!-- Artisan's Sword -->
+		<ingredient count="1" id="126" />
+		<!-- Crystal (D-Grade) -->
+		<ingredient count="25" id="1458" />
+		<!-- Adena -->
+		<ingredient count="16250" id="57" isTaxIngredient="true" />
+		<!-- Saber*Artisan's Sword -->
+		<production count="1" id="2519" />
 	</item>
 	<item>
-		<ingredient id="73" count="1" /> <!-- Shamshir -->
-		<ingredient id="76" count="1" /> <!-- Sword of Delusion -->
-		<ingredient id="5126" count="1" /> <!-- Dual Weapon Crafting Stamp -->
-		<ingredient id="1459" count="230" /> <!-- Crystal (C-grade) -->
-		<ingredient id="1875" count="35" /> <!-- Stone of Purity -->
-		<production id="2578" count="1" chance="100" /> <!-- Shamshir*Sword of Delusion -->
+		<!-- Saber -->
+		<ingredient count="1" id="123" />
+		<!-- Knight's Sword -->
+		<ingredient count="1" id="128" />
+		<!-- Crystal (D-Grade) -->
+		<ingredient count="25" id="1458" />
+		<!-- Adena -->
+		<ingredient count="16250" id="57" isTaxIngredient="true" />
+		<!-- Saber*Knight's Sword -->
+		<production count="1" id="2520" />
 	</item>
 	<item>
-		<ingredient id="74" count="1" /> <!-- Katana -->
-		<ingredient id="76" count="1" /> <!-- Sword of Delusion -->
-		<ingredient id="5126" count="1" /> <!-- Dual Weapon Crafting Stamp -->
-		<ingredient id="1459" count="230" /> <!-- Crystal (C-grade) -->
-		<ingredient id="1875" count="35" /> <!-- Stone of Purity -->
-		<production id="2587" count="1" chance="100" /> <!-- Katana*Sword of Delusion -->
+		<!-- Saber -->
+		<ingredient count="1" id="123" />
+		<!-- Crimson Sword -->
+		<ingredient count="1" id="127" />
+		<!-- Crystal (D-Grade) -->
+		<ingredient count="51" id="1458" />
+		<!-- Adena -->
+		<ingredient count="33150" id="57" isTaxIngredient="true" />
+		<!-- Saber*Crimson Sword -->
+		<production count="1" id="2521" />
 	</item>
 	<item>
-		<ingredient id="131" count="1" /> <!-- Spirit Sword -->
-		<ingredient id="76" count="1" /> <!-- Sword of Delusion -->
-		<ingredient id="5126" count="1" /> <!-- Dual Weapon Crafting Stamp -->
-		<ingredient id="1459" count="230" /> <!-- Crystal (C-grade) -->
-		<ingredient id="1875" count="35" /> <!-- Stone of Purity -->
-		<production id="2595" count="1" chance="100" /> <!-- Spirit Sword*Sword of Delusion -->
+		<!-- Saber -->
+		<ingredient count="1" id="123" />
+		<!-- Elven Sword -->
+		<ingredient count="1" id="130" />
+		<!-- Crystal (D-Grade) -->
+		<ingredient count="51" id="1458" />
+		<!-- Adena -->
+		<ingredient count="33150" id="57" isTaxIngredient="true" />
+		<!-- Saber*Elven Sword -->
+		<production count="1" id="2522" />
 	</item>
 	<item>
-		<ingredient id="133" count="1" /> <!-- Raid Sword -->
-		<ingredient id="76" count="1" /> <!-- Sword of Delusion -->
-		<ingredient id="5126" count="1" /> <!-- Dual Weapon Crafting Stamp -->
-		<ingredient id="1459" count="230" /> <!-- Crystal (C-grade) -->
-		<ingredient id="1875" count="35" /> <!-- Stone of Purity -->
-		<production id="2602" count="1" chance="100" /> <!-- Raid Sword*Sword of Delusion -->
+		<!-- Saber -->
+		<ingredient count="1" id="123" />
+		<!-- Sword of Revolution -->
+		<ingredient count="1" id="129" />
+		<!-- Crystal (D-Grade) -->
+		<ingredient count="362" id="1458" />
+		<!-- Adena -->
+		<ingredient count="235300" id="57" isTaxIngredient="true" />
+		<!-- Saber*Sword of Revolution -->
+		<production count="1" id="2523" />
 	</item>
 	<item>
-		<ingredient id="72" count="1" /> <!-- StormBringer -->
-		<ingredient id="135" count="1" /> <!-- Samurai Long Sword -->
-		<ingredient id="5126" count="1" /> <!-- Dual Weapon Crafting Stamp -->
-		<ingredient id="1459" count="250" /> <!-- Crystal (C-grade) -->
-		<ingredient id="1875" count="40" /> <!-- Stone of Purity -->
-		<production id="2571" count="1" chance="100" /> <!-- StormBringer*Samurai Long sword -->
+		<!-- Saber -->
+		<ingredient count="1" id="123" />
+		<!-- Elven Long Sword -->
+		<ingredient count="1" id="2499" />
+		<!-- Crystal (D-Grade) -->
+		<ingredient count="205" id="1458" />
+		<!-- Adena -->
+		<ingredient count="133250" id="57" isTaxIngredient="true" />
+		<!-- Saber*Elven Long Sword -->
+		<production count="1" id="2524" />
 	</item>
 	<item>
-		<ingredient id="75" count="1" /> <!-- Caliburs -->
-		<ingredient id="76" count="1" /> <!-- Sword of Delusion -->
-		<ingredient id="5126" count="1" /> <!-- Dual Weapon Crafting Stamp -->
-		<ingredient id="1459" count="250" /> <!-- Crystal (C-grade) -->
-		<ingredient id="1875" count="40" /> <!-- Stone of Purity -->
-		<production id="2608" count="1" chance="100" /> <!-- Caliburs*Sword of Delusion -->
+		<!-- Bastard Sword -->
+		<ingredient count="1" id="69" />
+		<!-- Bastard Sword -->
+		<ingredient count="1" id="69" />
+		<!-- Crystal (D-Grade) -->
+		<ingredient count="268" id="1458" />
+		<!-- Adena -->
+		<ingredient count="174200" id="57" isTaxIngredient="true" />
+		<!-- Bastard Sword*Bastard Sword -->
+		<production count="1" id="2525" />
 	</item>
 	<item>
-		<ingredient id="132" count="1" /> <!-- Ultimate Sword -->
-		<ingredient id="76" count="1" /> <!-- Sword of Delusion -->
-		<ingredient id="5126" count="1" /> <!-- Dual Weapon Crafting Stamp -->
-		<ingredient id="1459" count="250" /> <!-- Crystal (C-grade) -->
-		<ingredient id="1875" count="40" /> <!-- Stone of Purity -->
-		<production id="2613" count="1" chance="100" /> <!-- Ultimate Sword*Sword of Delusion -->
+		<!-- Bastard Sword -->
+		<ingredient count="1" id="69" />
+		<!-- Spinebone Sword -->
+		<ingredient count="1" id="125" />
+		<!-- Crystal (D-Grade) -->
+		<ingredient count="268" id="1458" />
+		<!-- Adena -->
+		<ingredient count="174200" id="57" isTaxIngredient="true" />
+		<!-- Bastard Sword*Spinebone Sword -->
+		<production count="1" id="2526" />
 	</item>
 	<item>
-		<ingredient id="76" count="1" /> <!-- Sword of Delusion -->
-		<ingredient id="76" count="1" /> <!-- Sword of Delusion -->
-		<ingredient id="5126" count="1" /> <!-- Dual Weapon Crafting Stamp -->
-		<ingredient id="1459" count="250" /> <!-- Crystal (C-grade) -->
-		<ingredient id="1875" count="40" /> <!-- Stone of Purity -->
-		<production id="2617" count="1" chance="100" /> <!-- Sword of Delusion*Sword of Delusion -->
+		<!-- Bastard Sword -->
+		<ingredient count="1" id="69" />
+		<!-- Artisan's Sword -->
+		<ingredient count="1" id="126" />
+		<!-- Crystal (D-Grade) -->
+		<ingredient count="268" id="1458" />
+		<!-- Adena -->
+		<ingredient count="174200" id="57" isTaxIngredient="true" />
+		<!-- Bastard Sword*Artisan's Sword -->
+		<production count="1" id="2527" />
 	</item>
 	<item>
-		<ingredient id="76" count="1" /> <!-- Sword of Delusion -->
-		<ingredient id="134" count="1" /> <!-- Sword of Nightmare -->
-		<ingredient id="5126" count="1" /> <!-- Dual Weapon Crafting Stamp -->
-		<ingredient id="1459" count="250" /> <!-- Crystal (C-grade) -->
-		<ingredient id="1875" count="40" /> <!-- Stone of Purity -->
-		<production id="2618" count="1" chance="100" /> <!-- Sword of Delusion*Sword of Nightmare -->
+		<!-- Bastard Sword -->
+		<ingredient count="1" id="69" />
+		<!-- Knight's Sword -->
+		<ingredient count="1" id="128" />
+		<!-- Crystal (D-Grade) -->
+		<ingredient count="268" id="1458" />
+		<!-- Adena -->
+		<ingredient count="174200" id="57" isTaxIngredient="true" />
+		<!-- Bastard Sword*Knight's Sword -->
+		<production count="1" id="2528" />
 	</item>
 	<item>
-		<ingredient id="76" count="1" /> <!-- Sword of Delusion -->
-		<ingredient id="77" count="1" /> <!-- Tsurugi -->
-		<ingredient id="5126" count="1" /> <!-- Dual Weapon Crafting Stamp -->
-		<ingredient id="1459" count="250" /> <!-- Crystal (C-grade) -->
-		<ingredient id="1875" count="40" /> <!-- Stone of Purity -->
-		<production id="2619" count="1" chance="100" /> <!-- Sword of Delusion*Tsurugi -->
+		<!-- Bastard Sword -->
+		<ingredient count="1" id="69" />
+		<!-- Crimson Sword -->
+		<ingredient count="1" id="127" />
+		<!-- Crystal (D-Grade) -->
+		<ingredient count="117" id="1458" />
+		<!-- Adena -->
+		<ingredient count="76050" id="57" isTaxIngredient="true" />
+		<!-- Bastard Sword*Crimson Sword -->
+		<production count="1" id="2529" />
 	</item>
 	<item>
-		<ingredient id="76" count="1" /> <!-- Sword of Delusion -->
-		<ingredient id="135" count="1" /> <!-- Samurai Long Sword -->
-		<ingredient id="5126" count="1" /> <!-- Dual Weapon Crafting Stamp -->
-		<ingredient id="1459" count="250" /> <!-- Crystal (C-grade) -->
-		<ingredient id="1875" count="40" /> <!-- Stone of Purity -->
-		<production id="2620" count="1" chance="100" /> <!-- Sword of Delusion*Samurai Long Sword -->
+		<!-- Bastard Sword -->
+		<ingredient count="1" id="69" />
+		<!-- Elven Sword -->
+		<ingredient count="1" id="130" />
+		<!-- Crystal (D-Grade) -->
+		<ingredient count="117" id="1458" />
+		<!-- Adena -->
+		<ingredient count="76050" id="57" isTaxIngredient="true" />
+		<!-- Bastard Sword*Elven Sword -->
+		<production count="1" id="2530" />
+	</item>
+	<item>
+		<!-- Bastard Sword -->
+		<ingredient count="1" id="69" />
+		<!-- Sword of Revolution -->
+		<ingredient count="1" id="129" />
+		<!-- Crystal (D-Grade) -->
+		<ingredient count="185" id="1458" />
+		<!-- Adena -->
+		<ingredient count="120250" id="57" isTaxIngredient="true" />
+		<!-- Bastard Sword*Sword of Revolution -->
+		<production count="1" id="2531" />
+	</item>
+	<item>
+		<!-- Bastard Sword -->
+		<ingredient count="1" id="69" />
+		<!-- Elven Long Sword -->
+		<ingredient count="1" id="2499" />
+		<!-- Crystal (D-Grade) -->
+		<ingredient count="75" id="1458" />
+		<!-- Adena -->
+		<ingredient count="48750" id="57" isTaxIngredient="true" />
+		<!-- Bastard Sword*Elven Long Sword -->
+		<production count="1" id="2532" />
+	</item>
+	<item>
+		<!-- Spinebone Sword -->
+		<ingredient count="1" id="125" />
+		<!-- Spinebone Sword -->
+		<ingredient count="1" id="125" />
+		<!-- Crystal (D-Grade) -->
+		<ingredient count="268" id="1458" />
+		<!-- Adena -->
+		<ingredient count="174200" id="57" isTaxIngredient="true" />
+		<!-- Spinebone Sword*Spinebone Sword -->
+		<production count="1" id="2533" />
+	</item>
+	<item>
+		<!-- Spinebone Sword -->
+		<ingredient count="1" id="125" />
+		<!-- Artisan's Sword -->
+		<ingredient count="1" id="126" />
+		<!-- Crystal (D-Grade) -->
+		<ingredient count="268" id="1458" />
+		<!-- Adena -->
+		<ingredient count="174200" id="57" isTaxIngredient="true" />
+		<!-- Spinebone Sword*Artisan's Sword -->
+		<production count="1" id="2534" />
+	</item>
+	<item>
+		<!-- Spinebone Sword -->
+		<ingredient count="1" id="125" />
+		<!-- Knight's Sword -->
+		<ingredient count="1" id="128" />
+		<!-- Crystal (D-Grade) -->
+		<ingredient count="268" id="1458" />
+		<!-- Adena -->
+		<ingredient count="174200" id="57" isTaxIngredient="true" />
+		<!-- Spinebone Sword*Knight's Sword -->
+		<production count="1" id="2535" />
+	</item>
+	<item>
+		<!-- Spinebone Sword -->
+		<ingredient count="1" id="125" />
+		<!-- Crimson Sword -->
+		<ingredient count="1" id="127" />
+		<!-- Crystal (D-Grade) -->
+		<ingredient count="117" id="1458" />
+		<!-- Adena -->
+		<ingredient count="76050" id="57" isTaxIngredient="true" />
+		<!-- Spinebone Sword*Crimson Sword -->
+		<production count="1" id="2536" />
+	</item>
+	<item>
+		<!-- Spinebone Sword -->
+		<ingredient count="1" id="125" />
+		<!-- Elven Sword -->
+		<ingredient count="1" id="130" />
+		<!-- Crystal (D-Grade) -->
+		<ingredient count="117" id="1458" />
+		<!-- Adena -->
+		<ingredient count="76050" id="57" isTaxIngredient="true" />
+		<!-- Spinebone Sword*Elven Sword -->
+		<production count="1" id="2537" />
+	</item>
+	<item>
+		<!-- Spinebone Sword -->
+		<ingredient count="1" id="125" />
+		<!-- Sword of Revolution -->
+		<ingredient count="1" id="129" />
+		<!-- Crystal (D-Grade) -->
+		<ingredient count="185" id="1458" />
+		<!-- Adena -->
+		<ingredient count="120250" id="57" isTaxIngredient="true" />
+		<!-- Spinebone Sword*Sword of Revolution -->
+		<production count="1" id="2538" />
+	</item>
+	<item>
+		<!-- Spinebone Sword -->
+		<ingredient count="1" id="125" />
+		<!-- Elven Long Sword -->
+		<ingredient count="1" id="2499" />
+		<!-- Crystal (D-Grade) -->
+		<ingredient count="75" id="1458" />
+		<!-- Adena -->
+		<ingredient count="48750" id="57" isTaxIngredient="true" />
+		<!-- Spinebone Sword*Elven Long Sword -->
+		<production count="1" id="2539" />
+	</item>
+	<item>
+		<!-- Artisan's Sword -->
+		<ingredient count="1" id="126" />
+		<!-- Artisan's Sword -->
+		<ingredient count="1" id="126" />
+		<!-- Crystal (D-Grade) -->
+		<ingredient count="268" id="1458" />
+		<!-- Adena -->
+		<ingredient count="174200" id="57" isTaxIngredient="true" />
+		<!-- Artisan's Sword*Artisan's Sword -->
+		<production count="1" id="2540" />
+	</item>
+	<item>
+		<!-- Artisan's Sword -->
+		<ingredient count="1" id="126" />
+		<!-- Knight's Sword -->
+		<ingredient count="1" id="128" />
+		<!-- Crystal (D-Grade) -->
+		<ingredient count="268" id="1458" />
+		<!-- Adena -->
+		<ingredient count="174200" id="57" isTaxIngredient="true" />
+		<!-- Artisan's Sword*Knight's Sword -->
+		<production count="1" id="2541" />
+	</item>
+	<item>
+		<!-- Artisan's Sword -->
+		<ingredient count="1" id="126" />
+		<!-- Crimson Sword -->
+		<ingredient count="1" id="127" />
+		<!-- Crystal (D-Grade) -->
+		<ingredient count="117" id="1458" />
+		<!-- Adena -->
+		<ingredient count="76050" id="57" isTaxIngredient="true" />
+		<!-- Artisan's Sword*Crimson Sword -->
+		<production count="1" id="2542" />
+	</item>
+	<item>
+		<!-- Artisan's Sword -->
+		<ingredient count="1" id="126" />
+		<!-- Elven Sword -->
+		<ingredient count="1" id="130" />
+		<!-- Crystal (D-Grade) -->
+		<ingredient count="117" id="1458" />
+		<!-- Adena -->
+		<ingredient count="76050" id="57" isTaxIngredient="true" />
+		<!-- Artisan's Sword*Elven Sword -->
+		<production count="1" id="2543" />
+	</item>
+	<item>
+		<!-- Artisan's Sword -->
+		<ingredient count="1" id="126" />
+		<!-- Sword of Revolution -->
+		<ingredient count="1" id="129" />
+		<!-- Crystal (D-Grade) -->
+		<ingredient count="185" id="1458" />
+		<!-- Adena -->
+		<ingredient count="120250" id="57" isTaxIngredient="true" />
+		<!-- Artisan's Sword*Sword of Revolution -->
+		<production count="1" id="2544" />
+	</item>
+	<item>
+		<!-- Artisan's Sword -->
+		<ingredient count="1" id="126" />
+		<!-- Elven Long Sword -->
+		<ingredient count="1" id="2499" />
+		<!-- Crystal (D-Grade) -->
+		<ingredient count="75" id="1458" />
+		<!-- Adena -->
+		<ingredient count="48750" id="57" isTaxIngredient="true" />
+		<!-- Artisan's Sword*Elven Long Sword -->
+		<production count="1" id="2545" />
+	</item>
+	<item>
+		<!-- Knight's Sword -->
+		<ingredient count="1" id="128" />
+		<!-- Knight's Sword -->
+		<ingredient count="1" id="128" />
+		<!-- Crystal (D-Grade) -->
+		<ingredient count="268" id="1458" />
+		<!-- Adena -->
+		<ingredient count="174200" id="57" isTaxIngredient="true" />
+		<!-- Knight's Sword*Knight's Sword -->
+		<production count="1" id="2546" />
+	</item>
+	<item>
+		<!-- Knight's Sword -->
+		<ingredient count="1" id="128" />
+		<!-- Crimson Sword -->
+		<ingredient count="1" id="127" />
+		<!-- Crystal (D-Grade) -->
+		<ingredient count="117" id="1458" />
+		<!-- Adena -->
+		<ingredient count="76050" id="57" isTaxIngredient="true" />
+		<!-- Knight's Sword*Crimson Sword -->
+		<production count="1" id="2547" />
+	</item>
+	<item>
+		<!-- Knight's Sword -->
+		<ingredient count="1" id="128" />
+		<!-- Elven Sword -->
+		<ingredient count="1" id="130" />
+		<!-- Crystal (D-Grade) -->
+		<ingredient count="117" id="1458" />
+		<!-- Adena -->
+		<ingredient count="76050" id="57" isTaxIngredient="true" />
+		<!-- Knight's Sword*Elven Sword -->
+		<production count="1" id="2548" />
+	</item>
+	<item>
+		<!-- Knight's Sword -->
+		<ingredient count="1" id="128" />
+		<!-- Sword of Revolution -->
+		<ingredient count="1" id="129" />
+		<!-- Crystal (D-Grade) -->
+		<ingredient count="185" id="1458" />
+		<!-- Adena -->
+		<ingredient count="120250" id="57" isTaxIngredient="true" />
+		<!-- Knight's Sword*Sword of Revolution -->
+		<production count="1" id="2549" />
+	</item>
+	<item>
+		<!-- Knight's Sword -->
+		<ingredient count="1" id="128" />
+		<!-- Elven Long Sword -->
+		<ingredient count="1" id="2499" />
+		<!-- Crystal (D-Grade) -->
+		<ingredient count="75" id="1458" />
+		<!-- Adena -->
+		<ingredient count="48750" id="57" isTaxIngredient="true" />
+		<!-- Knight's Sword*Elven Long Sword -->
+		<production count="1" id="2550" />
+	</item>
+	<item>
+		<!-- Crimson Sword -->
+		<ingredient count="1" id="127" />
+		<!-- Crimson Sword -->
+		<ingredient count="1" id="127" />
+		<!-- Crystal (D-Grade) -->
+		<ingredient count="54" id="1458" />
+		<!-- Adena -->
+		<ingredient count="35100" id="57" isTaxIngredient="true" />
+		<!-- Crimson Sword*Crimson Sword -->
+		<production count="1" id="2551" />
+	</item>
+	<item>
+		<!-- Crimson Sword -->
+		<ingredient count="1" id="127" />
+		<!-- Elven Sword -->
+		<ingredient count="1" id="130" />
+		<!-- Crystal (D-Grade) -->
+		<ingredient count="54" id="1458" />
+		<!-- Adena -->
+		<ingredient count="35100" id="57" isTaxIngredient="true" />
+		<!-- Crimson Sword*Elven Sword -->
+		<production count="1" id="2552" />
+	</item>
+	<item>
+		<!-- Crimson Sword -->
+		<ingredient count="1" id="127" />
+		<!-- Sword of Revolution -->
+		<ingredient count="1" id="129" />
+		<!-- Crystal (D-Grade) -->
+		<ingredient count="265" id="1458" />
+		<!-- Adena -->
+		<ingredient count="172250" id="57" isTaxIngredient="true" />
+		<!-- Crimson Sword*Sword of Revolution -->
+		<production count="1" id="2553" />
+	</item>
+	<item>
+		<!-- Crimson Sword -->
+		<ingredient count="1" id="127" />
+		<!-- Elven Long Sword -->
+		<ingredient count="1" id="2499" />
+		<!-- Crystal (D-Grade) -->
+		<ingredient count="260" id="1458" />
+		<!-- Adena -->
+		<ingredient count="169000" id="57" isTaxIngredient="true" />
+		<!-- Crimson Sword*Elven Long Sword -->
+		<production count="1" id="2554" />
+	</item>
+	<item>
+		<!-- Elven Sword -->
+		<ingredient count="1" id="130" />
+		<!-- Elven Sword -->
+		<ingredient count="1" id="130" />
+		<!-- Crystal (D-Grade) -->
+		<ingredient count="54" id="1458" />
+		<!-- Adena -->
+		<ingredient count="35100" id="57" isTaxIngredient="true" />
+		<!-- Elven Sword*Elven Sword -->
+		<production count="1" id="2555" />
+	</item>
+	<item>
+		<!-- Elven Sword -->
+		<ingredient count="1" id="130" />
+		<!-- Sword of Revolution -->
+		<ingredient count="1" id="129" />
+		<!-- Crystal (D-Grade) -->
+		<ingredient count="265" id="1458" />
+		<!-- Adena -->
+		<ingredient count="172250" id="57" isTaxIngredient="true" />
+		<!-- Elven Sword*Sword of Revolution -->
+		<production count="1" id="2556" />
+	</item>
+	<item>
+		<!-- Elven Sword -->
+		<ingredient count="1" id="130" />
+		<!-- Elven Long Sword -->
+		<ingredient count="1" id="2499" />
+		<!-- Crystal (D-Grade) -->
+		<ingredient count="260" id="1458" />
+		<!-- Adena -->
+		<ingredient count="169000" id="57" isTaxIngredient="true" />
+		<!-- Elven Sword*Elven Long Sword -->
+		<production count="1" id="2557" />
+	</item>
+	<item>
+		<!-- Sword of Revolution -->
+		<ingredient count="1" id="129" />
+		<!-- Sword of Revolution -->
+		<ingredient count="1" id="129" />
+		<!-- Crystal (D-Grade) -->
+		<ingredient count="178" id="1458" />
+		<!-- Adena -->
+		<ingredient count="115700" id="57" isTaxIngredient="true" />
+		<!-- Sword of Revolution*Sword of Revolution -->
+		<production count="1" id="2558" />
+	</item>
+	<item>
+		<!-- Sword of Revolution -->
+		<ingredient count="1" id="129" />
+		<!-- Elven Long Sword -->
+		<ingredient count="1" id="2499" />
+		<!-- Crystal (D-Grade) -->
+		<ingredient count="354" id="1458" />
+		<!-- Adena -->
+		<ingredient count="230100" id="57" isTaxIngredient="true" />
+		<!-- Sword of Revolution*Elven Long Sword -->
+		<production count="1" id="2559" />
+	</item>
+	<item>
+		<!-- Elven Long Sword -->
+		<ingredient count="1" id="2499" />
+		<!-- Elven Long Sword -->
+		<ingredient count="1" id="2499" />
+		<!-- Crystal (D-Grade) -->
+		<ingredient count="535" id="1458" />
+		<!-- Adena -->
+		<ingredient count="347750" id="57" isTaxIngredient="true" />
+		<!-- Elven Long Sword*Elven Long Sword -->
+		<production count="1" id="2560" />
+	</item>
+	<item>
+		<!-- Stormbringer -->
+		<ingredient count="1" id="72" />
+		<!-- Stormbringer -->
+		<ingredient count="1" id="72" />
+		<!-- Crystal (D-Grade) -->
+		<ingredient count="495" id="1458" />
+		<!-- Adena -->
+		<ingredient count="321750" id="57" isTaxIngredient="true" />
+		<!-- Stormbringer*Stormbringer -->
+		<production count="1" id="2561" />
+	</item>
+	<item>
+		<!-- Stormbringer -->
+		<ingredient count="1" id="72" />
+		<!-- Shamshir -->
+		<ingredient count="1" id="73" />
+		<!-- Crystal (D-Grade) -->
+		<ingredient count="285" id="1458" />
+		<!-- Adena -->
+		<ingredient count="185250" id="57" isTaxIngredient="true" />
+		<!-- Stormbringer*Shamshir -->
+		<production count="1" id="2562" />
+	</item>
+	<item>
+		<!-- Stormbringer -->
+		<ingredient count="1" id="72" />
+		<!-- Katana -->
+		<ingredient count="1" id="74" />
+		<!-- Crystal (D-Grade) -->
+		<ingredient count="285" id="1458" />
+		<!-- Adena -->
+		<ingredient count="185250" id="57" isTaxIngredient="true" />
+		<!-- Stormbringer*Katana -->
+		<production count="1" id="2563" />
+	</item>
+	<item>
+		<!-- Stormbringer -->
+		<ingredient count="1" id="72" />
+		<!-- Spirit Sword -->
+		<ingredient count="1" id="131" />
+		<!-- Crystal (D-Grade) -->
+		<ingredient count="285" id="1458" />
+		<!-- Adena -->
+		<ingredient count="185250" id="57" isTaxIngredient="true" />
+		<!-- Stormbringer*Spirit Sword -->
+		<production count="1" id="2564" />
+	</item>
+	<item>
+		<!-- Stormbringer -->
+		<ingredient count="1" id="72" />
+		<!-- Raid Sword -->
+		<ingredient count="1" id="133" />
+		<!-- Crystal (D-Grade) -->
+		<ingredient count="285" id="1458" />
+		<!-- Adena -->
+		<ingredient count="185250" id="57" isTaxIngredient="true" />
+		<!-- Stormbringer*Raid Sword -->
+		<production count="1" id="2565" />
+	</item>
+	<item>
+		<!-- Shamshir -->
+		<ingredient count="1" id="73" />
+		<!-- Shamshir -->
+		<ingredient count="1" id="73" />
+		<!-- Crystal (D-Grade) -->
+		<ingredient count="954" id="1458" />
+		<!-- Adena -->
+		<ingredient count="620100" id="57" isTaxIngredient="true" />
+		<!-- Shamshir*Shamshir -->
+		<production count="1" id="2572" />
+	</item>
+	<item>
+		<!-- Shamshir -->
+		<ingredient count="1" id="73" />
+		<!-- Katana -->
+		<ingredient count="1" id="74" />
+		<!-- Crystal (D-Grade) -->
+		<ingredient count="954" id="1458" />
+		<!-- Adena -->
+		<ingredient count="620100" id="57" isTaxIngredient="true" />
+		<!-- Shamshir*Katana -->
+		<production count="1" id="2573" />
+	</item>
+	<item>
+		<!-- Shamshir -->
+		<ingredient count="1" id="73" />
+		<!-- Spirit Sword -->
+		<ingredient count="1" id="131" />
+		<!-- Crystal (D-Grade) -->
+		<ingredient count="954" id="1458" />
+		<!-- Adena -->
+		<ingredient count="620100" id="57" isTaxIngredient="true" />
+		<!-- Shamshir*Spirit Sword -->
+		<production count="1" id="2574" />
+	</item>
+	<item>
+		<!-- Shamshir -->
+		<ingredient count="1" id="73" />
+		<!-- Raid Sword -->
+		<ingredient count="1" id="133" />
+		<!-- Crystal (D-Grade) -->
+		<ingredient count="954" id="1458" />
+		<!-- Adena -->
+		<ingredient count="620100" id="57" isTaxIngredient="true" />
+		<!-- Shamshir*Raid Sword -->
+		<production count="1" id="2575" />
+	</item>
+	<item>
+		<!-- Katana -->
+		<ingredient count="1" id="74" />
+		<!-- Katana -->
+		<ingredient count="1" id="74" />
+		<!-- Crystal (D-Grade) -->
+		<ingredient count="954" id="1458" />
+		<!-- Adena -->
+		<ingredient count="620100" id="57" isTaxIngredient="true" />
+		<!-- Katana*Katana -->
+		<production count="1" id="2582" />
+	</item>
+	<item>
+		<!-- Katana -->
+		<ingredient count="1" id="74" />
+		<!-- Spirit Sword -->
+		<ingredient count="1" id="131" />
+		<!-- Crystal (D-Grade) -->
+		<ingredient count="954" id="1458" />
+		<!-- Adena -->
+		<ingredient count="620100" id="57" isTaxIngredient="true" />
+		<!-- Katana*Spirit Sword -->
+		<production count="1" id="2583" />
+	</item>
+	<item>
+		<!-- Katana -->
+		<ingredient count="1" id="74" />
+		<!-- Raid Sword -->
+		<ingredient count="1" id="133" />
+		<!-- Crystal (D-Grade) -->
+		<ingredient count="954" id="1458" />
+		<!-- Adena -->
+		<ingredient count="620100" id="57" isTaxIngredient="true" />
+		<!-- Katana*Raid Sword -->
+		<production count="1" id="2584" />
+	</item>
+	<item>
+		<!-- Spirit Sword -->
+		<ingredient count="1" id="131" />
+		<!-- Spirit Sword -->
+		<ingredient count="1" id="131" />
+		<!-- Crystal (D-Grade) -->
+		<ingredient count="954" id="1458" />
+		<!-- Adena -->
+		<ingredient count="620100" id="57" isTaxIngredient="true" />
+		<!-- Spirit Sword*Spirit Sword -->
+		<production count="1" id="2591" />
+	</item>
+	<item>
+		<!-- Spirit Sword -->
+		<ingredient count="1" id="131" />
+		<!-- Raid Sword -->
+		<ingredient count="1" id="133" />
+		<!-- Crystal (D-Grade) -->
+		<ingredient count="954" id="1458" />
+		<!-- Adena -->
+		<ingredient count="620100" id="57" isTaxIngredient="true" />
+		<!-- Spirit Sword*Raid Sword -->
+		<production count="1" id="2592" />
+	</item>
+	<item>
+		<!-- Raid Sword -->
+		<ingredient count="1" id="133" />
+		<!-- Raid Sword -->
+		<ingredient count="1" id="133" />
+		<!-- Crystal (D-Grade) -->
+		<ingredient count="954" id="1458" />
+		<!-- Adena -->
+		<ingredient count="620100" id="57" isTaxIngredient="true" />
+		<!-- Raid Sword*Raid Sword -->
+		<production count="1" id="2599" />
 	</item>
 </list>

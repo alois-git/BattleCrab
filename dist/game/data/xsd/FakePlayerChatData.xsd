@@ -7,9 +7,9 @@
 						<xs:simpleContent>
 							<xs:extension base="xs:string">
 								<xs:attribute type="xs:string" name="fpcName" use="required" />
-								<xs:attribute type="xs:string" name="searchMethod" use="required" />
-								<xs:attribute type="xs:string" name="searchText" use="required" />
-								<xs:attribute type="xs:string" name="answers" use="required" />
+								<xs:attribute type="xs:string" name="method" use="required" />
+								<xs:attribute type="xs:string" name="text" use="required" />
+								<xs:attribute type="xs:string" name="answers" use="optional" />
 							</xs:extension>
 						</xs:simpleContent>
 					</xs:complexType>

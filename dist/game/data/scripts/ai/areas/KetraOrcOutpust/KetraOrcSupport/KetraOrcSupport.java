@@ -19,30 +19,44 @@ package ai.areas.KetraOrcOutpust.KetraOrcSupport;
 import java.util.HashMap;
 import java.util.Map;
 
+import org.l2jmobius.commons.util.StringUtil;
 import org.l2jmobius.gameserver.data.xml.SkillData;
-import org.l2jmobius.gameserver.model.actor.Npc;
-import org.l2jmobius.gameserver.model.actor.Player;
-import org.l2jmobius.gameserver.model.skill.Skill;
-import org.l2jmobius.gameserver.util.Util;
-
-import ai.AbstractNpcAI;
+import org.l2jmobius.gameserver.data.xml.TeleporterData;
+import org.l2jmobius.gameserver.entity.actor.Npc;
+import org.l2jmobius.gameserver.entity.actor.Player;
+import org.l2jmobius.gameserver.entity.teleporter.TeleportHolder;
+import org.l2jmobius.gameserver.mechanics.script.Script;
+import org.l2jmobius.gameserver.mechanics.skill.Skill;
 
 /**
- * Ketra Orc Support AI.<br>
+ * This class defines the artificial intelligence behavior for {@code KetraOrcSupport} NPCs.<br>
+ * It handles the logic for support actions within the Ketra Orc Outpost area.<br>
+ * The original logic was ported from a Jython script by Emperorc and Kerberos.
  * @authors Nyaran
  */
-public class KetraOrcSupport extends AbstractNpcAI
+public class KetraOrcSupport extends Script
 {
-    private record BuffsData(int _skill, int _cost) {
-
-        public Skill getSkill() {
-            return SkillData.getInstance().getSkill(_skill, 1);
-        }
-
-        public int getCost() {
-            return _cost;
-        }
-    }
+	private static class BuffsData
+	{
+		private final int _skill;
+		private final int _cost;
+		
+		public BuffsData(int skill, int cost)
+		{
+			_skill = skill;
+			_cost = cost;
+		}
+		
+		public Skill getSkill()
+		{
+			return SkillData.getInstance().getSkill(_skill, 1);
+		}
+		
+		public int getCost()
+		{
+			return _cost;
+		}
+	}
 	
 	// NPCs
 	private static final int KADUN = 31370; // Hierarch
@@ -52,6 +66,7 @@ public class KetraOrcSupport extends AbstractNpcAI
 	private static final int JAFF = 31374; // Warehouse Keeper
 	private static final int JUMARA = 31375; // Trader
 	private static final int KURFA = 31376; // Gate Keeper
+	
 	// Items
 	private static final int HORN = 7186;
 	private static final int[] KETRA_MARKS =
@@ -62,9 +77,9 @@ public class KetraOrcSupport extends AbstractNpcAI
 		7214, // Mark of Ketra's Alliance - Level 4
 		7215, // Mark of Ketra's Alliance - Level 5
 	};
+	
 	// Misc
 	private static final Map<Integer, BuffsData> BUFF = new HashMap<>();
-	
 	static
 	{
 		BUFF.put(1, new BuffsData(4359, 2)); // Focus: Requires 2 Buffalo Horns
@@ -77,6 +92,10 @@ public class KetraOrcSupport extends AbstractNpcAI
 		BUFF.put(8, new BuffsData(4357, 6)); // Haste: Requires 6 Buffalo Horns
 	}
 	
+	/**
+	 * Private constructor for the {@code KetraOrcSupport} class.<br>
+	 * This constructor initializes the NPC talk IDs and starting NPCs.
+	 */
 	private KetraOrcSupport()
 	{
 		addFirstTalkId(KADUN, WAHKAN, ASEFA, ATAN, JAFF, JUMARA, KURFA);
@@ -84,23 +103,39 @@ public class KetraOrcSupport extends AbstractNpcAI
 		addStartNpc(KURFA, JAFF);
 	}
 	
+	/**
+	 * Determines the current alliance level of a player.<br>
+	 * This method checks for specific quest items in the inventory.<br>
+	 * It returns the highest level found or 0 if none exist.
+	 * @param player The {@code Player} to check.
+	 * @return The integer level of the alliance mark.
+	 */
 	private int getAllianceLevel(Player player)
 	{
 		for (int i = 0; i < KETRA_MARKS.length; i++)
 		{
 			if (hasQuestItems(player, KETRA_MARKS[i]))
 			{
-				return (i + 1);
+				return i + 1;
 			}
 		}
+		
 		return 0;
 	}
 	
+	/**
+	 * Handles specific events for the Ketra Orc support NPCs.<br>
+	 * This method processes buff requests and teleport actions.
+	 * @param event The name or ID of the event to trigger.
+	 * @param npc The {@code Npc} instance involved in the interaction.
+	 * @param player The {@code Player} interacting with the NPC.
+	 * @return A string containing HTML text if an error occurs, otherwise {@code null}.
+	 */
 	@Override
 	public String onEvent(String event, Npc npc, Player player)
 	{
 		String htmltext = null;
-		if (Util.isDigit(event) && BUFF.containsKey(Integer.parseInt(event)))
+		if (StringUtil.isNumeric(event) && BUFF.containsKey(Integer.parseInt(event)))
 		{
 			final BuffsData buff = BUFF.get(Integer.parseInt(event));
 			if (getQuestItemsCount(player, HORN) >= buff.getCost())
@@ -115,21 +150,27 @@ public class KetraOrcSupport extends AbstractNpcAI
 				htmltext = "31372-02.html";
 			}
 		}
-		else if (event.equals("Teleport"))
+		else if (event.equals("TELEPORT"))
 		{
-			final int AllianceLevel = getAllianceLevel(player);
-			if (AllianceLevel == 4)
+			final String listName = "list" + getAllianceLevel(player);
+			final TeleportHolder holder = TeleporterData.getInstance().getHolder(npc.getId(), listName);
+			if (holder != null)
 			{
-				htmltext = "31376-04.html";
-			}
-			else if (AllianceLevel == 5)
-			{
-				htmltext = "31376-05.html";
+				holder.showTeleportList(player, npc);
 			}
 		}
+		
 		return htmltext;
 	}
 	
+	/**
+	 * Handles the first interaction between a player and an NPC.<br>
+	 * It determines which HTML dialogue file to display based on the NPC ID.<br>
+	 * The selection depends on the {@code Player} alliance level.
+	 * @param npc The {@code Npc} being interacted with.
+	 * @param player The {@code Player} initiating the conversation.
+	 * @return The filename of the HTML text to display.
+	 */
 	@Override
 	public String onFirstTalk(Npc npc, Player player)
 	{
@@ -221,9 +262,15 @@ public class KetraOrcSupport extends AbstractNpcAI
 				break;
 			}
 		}
+		
 		return htmltext;
 	}
 	
+	/**
+	 * This is the entry point for the {@code KetraOrcSupport} class.<br>
+	 * It initializes a new instance of the script.
+	 * @param args The command line arguments.
+	 */
 	public static void main(String[] args)
 	{
 		new KetraOrcSupport();

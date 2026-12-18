@@ -1,8 +1,27 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <list xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../../xsd/spawns.xsd">
-	<spawn name="21_19">
-		<group>
-			<npc id="32478" x="47600" y="49920" z="-2992" heading="33462" respawnTime="60sec" /> <!-- Dimensional Merchant -->
-		</group>
+	<spawn name="oren01_qm2019_02">
+		<territories>
+			<territory name="oren01_qm2019_02" minZ="-3776" maxZ="-3376">
+				<node x="34528" y="61768" />
+				<node x="37484" y="60576" />
+				<node x="38256" y="62488" />
+				<node x="37548" y="64008" />
+				<node x="35840" y="64156" />
+				<node x="34440" y="63312" />
+			</territory>
+		</territories>
+		<npc id="27060" count="1" respawnTime="180sec" /> <!-- Kracha -->
+	</spawn>
+	<spawn name="oren01_qm2119_01">
+		<territories>
+			<territory name="oren01_qm2119_01" minZ="-3764" maxZ="-3544">
+				<node x="34084" y="35788" />
+				<node x="35328" y="34940" />
+				<node x="35904" y="35860" />
+				<node x="34640" y="36460" />
+			</territory>
+		</territories>
+		<npc id="27017" count="9" respawnTime="180sec" /> <!-- Plague Zombie -->
 	</spawn>
 </list>

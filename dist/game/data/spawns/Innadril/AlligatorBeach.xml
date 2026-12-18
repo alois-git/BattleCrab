@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <list xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../../xsd/spawns.xsd">
-	<spawn>
+	<spawn name="innadril13_2324_01">
 		<territories>
 			<territory name="innadril13_2324_01" minZ="-3753" maxZ="-2953">
 				<node x="104812" y="201853" />
@@ -12,7 +12,7 @@
 		<npc id="20792" count="2" respawnTime="30sec" /> <!-- Farhite -->
 		<npc id="20135" count="3" respawnTime="30sec" /> <!-- Alligator -->
 	</spawn>
-	<spawn>
+	<spawn name="innadril13_2324_02">
 		<territories>
 			<territory name="innadril13_2324_02" minZ="-3814" maxZ="-3014">
 				<node x="109022" y="198572" />
@@ -24,7 +24,7 @@
 		<npc id="20792" count="2" respawnTime="30sec" /> <!-- Farhite -->
 		<npc id="20135" count="3" respawnTime="30sec" /> <!-- Alligator -->
 	</spawn>
-	<spawn>
+	<spawn name="innadril13_2324_03">
 		<territories>
 			<territory name="innadril13_2324_03" minZ="-3814" maxZ="-3014">
 				<node x="112870" y="198916" />
@@ -35,7 +35,7 @@
 		</territories>
 		<npc id="20135" count="4" respawnTime="30sec" /> <!-- Alligator -->
 	</spawn>
-	<spawn>
+	<spawn name="innadril13_2324_04">
 		<territories>
 			<territory name="innadril13_2324_04" minZ="-3819" maxZ="-3019">
 				<node x="113733" y="200706" />
@@ -47,7 +47,7 @@
 		<npc id="20792" count="3" respawnTime="30sec" /> <!-- Farhite -->
 		<npc id="20135" count="2" respawnTime="30sec" /> <!-- Alligator -->
 	</spawn>
-	<spawn>
+	<spawn name="innadril13_2324_05">
 		<territories>
 			<territory name="innadril13_2324_05" minZ="-3819" maxZ="-3019">
 				<node x="118960" y="201481" />
@@ -61,7 +61,7 @@
 		<npc id="20792" count="2" respawnTime="30sec" /> <!-- Farhite -->
 		<npc id="20135" count="2" respawnTime="30sec" /> <!-- Alligator -->
 	</spawn>
-	<spawn>
+	<spawn name="innadril13_2324_06">
 		<territories>
 			<territory name="innadril13_2324_06" minZ="-3819" maxZ="-3019">
 				<node x="121376" y="204634" />
@@ -74,7 +74,7 @@
 		<npc id="20791" count="2" respawnTime="30sec" /> <!-- Crokian Warrior -->
 		<npc id="20792" count="3" respawnTime="30sec" /> <!-- Farhite -->
 	</spawn>
-	<spawn>
+	<spawn name="innadril13_2324_07">
 		<territories>
 			<territory name="innadril13_2324_07" minZ="-3816" maxZ="-3016">
 				<node x="117679" y="211677" />
@@ -87,7 +87,7 @@
 		<npc id="20791" count="3" respawnTime="30sec" /> <!-- Crokian Warrior -->
 		<npc id="20792" count="3" respawnTime="30sec" /> <!-- Farhite -->
 	</spawn>
-	<spawn>
+	<spawn name="innadril01_qm2324_01">
 		<territories>
 			<territory name="innadril01_qm2324_01" minZ="-4236" maxZ="-4036">
 				<node x="106252" y="197068" />
@@ -96,6 +96,6 @@
 				<node x="106252" y="197268" />
 			</territory>
 		</territories>
-		<npc id="20314" count="3" respawnTime="3min" /> <!-- Great White Shark -->
+		<npc id="20314" count="3" respawnTime="180sec" /> <!-- Great White Shark -->
 	</spawn>
 </list>

@@ -1,6 +1,21 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <list xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../../xsd/spawns.xsd">
-	<spawn>
+	<spawn name="aden03_2417_01">
+		<territories>
+			<territory name="aden03_2417_01" minZ="-2356" maxZ="-1856">
+				<node x="143434" y="-25858" />
+				<node x="144940" y="-25595" />
+				<node x="145868" y="-24724" />
+				<node x="145164" y="-23676" />
+				<node x="143704" y="-23776" />
+				<node x="142792" y="-25304" />
+			</territory>
+		</territories>
+		<npc id="21114" count="2" respawnTime="45sec" /> <!-- Cursed Guardian -->
+		<npc id="21115" count="3" respawnTime="45sec" /> <!-- Hames Orc Shaman -->
+		<npc id="21116" count="2" respawnTime="45sec" /> <!-- Hames Orc Overlord -->
+	</spawn>
+	<spawn name="aden03_2417_02">
 		<territories>
 			<territory name="aden03_2417_02" minZ="-3044" maxZ="-2244">
 				<node x="145941" y="-25568" />
@@ -9,11 +24,11 @@
 				<node x="146447" y="-24356" />
 			</territory>
 		</territories>
-		<npc id="21114" count="1" respawnTime="40sec" /> <!-- Cursed Guardian -->
-		<npc id="21115" count="1" respawnTime="40sec" /> <!-- Hames Orc Shaman -->
-		<npc id="21116" count="1" respawnTime="40sec" /> <!-- Hames Orc Prefect -->
+		<npc id="21114" count="1" respawnTime="45sec" /> <!-- Cursed Guardian -->
+		<npc id="21115" count="1" respawnTime="45sec" /> <!-- Hames Orc Shaman -->
+		<npc id="21116" count="1" respawnTime="45sec" /> <!-- Hames Orc Overlord -->
 	</spawn>
-	<spawn>
+	<spawn name="aden03_2417_03">
 		<territories>
 			<territory name="aden03_2417_03" minZ="-3524" maxZ="-2824">
 				<node x="148088" y="-25056" />
@@ -22,11 +37,11 @@
 				<node x="149684" y="-22508" />
 			</territory>
 		</territories>
-		<npc id="21114" count="3" respawnTime="40sec" /> <!-- Cursed Guardian -->
-		<npc id="21115" count="4" respawnTime="40sec" /> <!-- Hames Orc Shaman -->
-		<npc id="21116" count="3" respawnTime="40sec" /> <!-- Hames Orc Prefect -->
+		<npc id="21114" count="3" respawnTime="45sec" /> <!-- Cursed Guardian -->
+		<npc id="21115" count="4" respawnTime="45sec" /> <!-- Hames Orc Shaman -->
+		<npc id="21116" count="3" respawnTime="45sec" /> <!-- Hames Orc Overlord -->
 	</spawn>
-	<spawn>
+	<spawn name="aden03_2417_04">
 		<territories>
 			<territory name="aden03_2417_04" minZ="-3588" maxZ="-2688">
 				<node x="146642" y="-24200" />
@@ -35,11 +50,11 @@
 				<node x="147934" y="-20768" />
 			</territory>
 		</territories>
-		<npc id="21114" count="4" respawnTime="40sec" /> <!-- Cursed Guardian -->
-		<npc id="21115" count="3" respawnTime="40sec" /> <!-- Hames Orc Shaman -->
-		<npc id="21116" count="3" respawnTime="40sec" /> <!-- Hames Orc Prefect -->
+		<npc id="21114" count="4" respawnTime="45sec" /> <!-- Cursed Guardian -->
+		<npc id="21115" count="3" respawnTime="45sec" /> <!-- Hames Orc Shaman -->
+		<npc id="21116" count="3" respawnTime="45sec" /> <!-- Hames Orc Overlord -->
 	</spawn>
-	<spawn>
+	<spawn name="aden03_2417_05">
 		<territories>
 			<territory name="aden03_2417_05" minZ="-3484" maxZ="-2584">
 				<node x="144856" y="-22684" />
@@ -48,13 +63,13 @@
 				<node x="146936" y="-19676" />
 			</territory>
 		</territories>
-		<npc id="21114" count="3" respawnTime="40sec" /> <!-- Cursed Guardian -->
-		<npc id="21115" count="4" respawnTime="40sec" /> <!-- Hames Orc Shaman -->
-		<npc id="21116" count="3" respawnTime="40sec" /> <!-- Hames Orc Prefect -->
+		<npc id="21114" count="3" respawnTime="45sec" /> <!-- Cursed Guardian -->
+		<npc id="21115" count="4" respawnTime="45sec" /> <!-- Hames Orc Shaman -->
+		<npc id="21116" count="3" respawnTime="45sec" /> <!-- Hames Orc Overlord -->
 	</spawn>
-	<spawn>
+	<spawn name="aden03_2417_06">
 		<territories>
-			<territory name="aden03_2417_06" minZ="-3308" maxZ="-2584">
+			<territory name="aden03_2417_06" minZ="-3308" maxZ="-2508">
 				<node x="142500" y="-23056" />
 				<node x="144776" y="-22628" />
 				<node x="146076" y="-20748" />
@@ -62,11 +77,28 @@
 				<node x="142592" y="-21240" />
 			</territory>
 		</territories>
-		<npc id="21114" count="3" respawnTime="40sec" /> <!-- Cursed Guardian -->
-		<npc id="21115" count="4" respawnTime="40sec" /> <!-- Hames Orc Shaman -->
-		<npc id="21116" count="3" respawnTime="40sec" /> <!-- Hames Orc Prefect -->
+		<npc id="21114" count="3" respawnTime="45sec" /> <!-- Cursed Guardian -->
+		<npc id="21115" count="4" respawnTime="45sec" /> <!-- Hames Orc Shaman -->
+		<npc id="21116" count="3" respawnTime="45sec" /> <!-- Hames Orc Overlord -->
 	</spawn>
-	<spawn>
+	<spawn name="aden03_2417_07">
+		<territories>
+			<territory name="aden03_2417_07" minZ="-3416" maxZ="-2816">
+				<node x="142292" y="-21264" />
+				<node x="144936" y="-20412" />
+				<node x="144780" y="-19028" />
+				<node x="143824" y="-18252" />
+				<node x="142156" y="-17848" />
+				<node x="140892" y="-18052" />
+				<node x="140356" y="-19536" />
+				<node x="141120" y="-20784" />
+			</territory>
+		</territories>
+		<npc id="21114" count="6" respawnTime="45sec" /> <!-- Cursed Guardian -->
+		<npc id="21115" count="7" respawnTime="45sec" /> <!-- Hames Orc Shaman -->
+		<npc id="21116" count="6" respawnTime="45sec" /> <!-- Hames Orc Overlord -->
+	</spawn>
+	<spawn name="aden03_2417_08">
 		<territories>
 			<territory name="aden03_2417_08" minZ="-3472" maxZ="-2772">
 				<node x="148692" y="-20900" />
@@ -75,13 +107,13 @@
 				<node x="150312" y="-20924" />
 			</territory>
 		</territories>
-		<npc id="21114" count="1" respawnTime="40sec" /> <!-- Cursed Guardian -->
-		<npc id="21115" count="2" respawnTime="40sec" /> <!-- Hames Orc Shaman -->
-		<npc id="21116" count="1" respawnTime="40sec" /> <!-- Hames Orc Prefect -->
+		<npc id="21114" count="1" respawnTime="45sec" /> <!-- Cursed Guardian -->
+		<npc id="21115" count="2" respawnTime="45sec" /> <!-- Hames Orc Shaman -->
+		<npc id="21116" count="1" respawnTime="45sec" /> <!-- Hames Orc Overlord -->
 	</spawn>
-	<spawn>
+	<spawn name="aden03_2417_09">
 		<territories>
-			<territory name="aden03_2417_09" minZ="-3100" maxZ="-3016">
+			<territory name="aden03_2417_09" minZ="-3416" maxZ="-2416">
 				<node x="148664" y="-20788" />
 				<node x="150072" y="-20792" />
 				<node x="152976" y="-16608" />
@@ -89,11 +121,11 @@
 				<node x="147964" y="-17984" />
 			</territory>
 		</territories>
-		<npc id="21114" count="6" respawnTime="40sec" /> <!-- Cursed Guardian -->
-		<npc id="21115" count="7" respawnTime="40sec" /> <!-- Hames Orc Shaman -->
-		<npc id="21116" count="6" respawnTime="40sec" /> <!-- Hames Orc Prefect -->
+		<npc id="21114" count="6" respawnTime="45sec" /> <!-- Cursed Guardian -->
+		<npc id="21115" count="7" respawnTime="45sec" /> <!-- Hames Orc Shaman -->
+		<npc id="21116" count="6" respawnTime="45sec" /> <!-- Hames Orc Overlord -->
 	</spawn>
-	<spawn>
+	<spawn name="aden03_2417_10">
 		<territories>
 			<territory name="aden03_2417_10" minZ="-3828" maxZ="-3028">
 				<node x="145024" y="-18548" />
@@ -102,11 +134,11 @@
 				<node x="144716" y="-17456" />
 			</territory>
 		</territories>
-		<npc id="21114" count="1" respawnTime="40sec" /> <!-- Cursed Guardian -->
-		<npc id="21115" count="2" respawnTime="40sec" /> <!-- Hames Orc Shaman -->
-		<npc id="21116" count="1" respawnTime="40sec" /> <!-- Hames Orc Prefect -->
+		<npc id="21114" count="1" respawnTime="45sec" /> <!-- Cursed Guardian -->
+		<npc id="21115" count="2" respawnTime="45sec" /> <!-- Hames Orc Shaman -->
+		<npc id="21116" count="1" respawnTime="45sec" /> <!-- Hames Orc Overlord -->
 	</spawn>
-	<spawn>
+	<spawn name="aden03_2417_11">
 		<territories>
 			<territory name="aden03_2417_11" minZ="-4568" maxZ="-3768">
 				<node x="140059" y="-17163" />
@@ -115,11 +147,11 @@
 				<node x="137245" y="-13286" />
 			</territory>
 		</territories>
-		<npc id="21111" count="8" respawnTime="40sec" /> <!-- Lava Wyrm -->
-		<npc id="21112" count="8" respawnTime="40sec" /> <!-- Hames Orc Foot Soldier -->
-		<npc id="21113" count="5" respawnTime="40sec" /> <!-- Hames Orc Sniper -->
+		<npc id="21111" count="8" respawnTime="45sec" /> <!-- Lava Wyrm -->
+		<npc id="21112" count="8" respawnTime="45sec" /> <!-- Hames Orc Footman -->
+		<npc id="21113" count="5" respawnTime="45sec" /> <!-- Hames Orc Sniper -->
 	</spawn>
-	<spawn>
+	<spawn name="aden03_2417_12">
 		<territories>
 			<territory name="aden03_2417_12" minZ="-4536" maxZ="-3136">
 				<node x="143148" y="-16612" />
@@ -130,11 +162,11 @@
 				<node x="142652" y="-12624" />
 			</territory>
 		</territories>
-		<npc id="21111" count="7" respawnTime="40sec" /> <!-- Lava Wyrm -->
-		<npc id="21112" count="9" respawnTime="40sec" /> <!-- Hames Orc Foot Soldier -->
-		<npc id="21113" count="4" respawnTime="40sec" /> <!-- Hames Orc Sniper -->
+		<npc id="21111" count="7" respawnTime="45sec" /> <!-- Lava Wyrm -->
+		<npc id="21112" count="9" respawnTime="45sec" /> <!-- Hames Orc Footman -->
+		<npc id="21113" count="4" respawnTime="45sec" /> <!-- Hames Orc Sniper -->
 	</spawn>
-	<spawn>
+	<spawn name="aden03_2417_13">
 		<territories>
 			<territory name="aden03_2417_13" minZ="-4500" maxZ="-3500">
 				<node x="146832" y="-17112" />
@@ -143,11 +175,11 @@
 				<node x="147376" y="-14064" />
 			</territory>
 		</territories>
-		<npc id="21111" count="3" respawnTime="40sec" /> <!-- Lava Wyrm -->
-		<npc id="21112" count="3" respawnTime="40sec" /> <!-- Hames Orc Foot Soldier -->
-		<npc id="21113" count="2" respawnTime="40sec" /> <!-- Hames Orc Sniper -->
+		<npc id="21111" count="3" respawnTime="45sec" /> <!-- Lava Wyrm -->
+		<npc id="21112" count="3" respawnTime="45sec" /> <!-- Hames Orc Footman -->
+		<npc id="21113" count="2" respawnTime="45sec" /> <!-- Hames Orc Sniper -->
 	</spawn>
-	<spawn>
+	<spawn name="aden03_2417_14">
 		<territories>
 			<territory name="aden03_2417_14" minZ="-4592" maxZ="-3992">
 				<node x="149600" y="-15645" />
@@ -156,11 +188,11 @@
 				<node x="149590" y="-13767" />
 			</territory>
 		</territories>
-		<npc id="21111" count="3" respawnTime="40sec" /> <!-- Lava Wyrm -->
-		<npc id="21112" count="4" respawnTime="40sec" /> <!-- Hames Orc Foot Soldier -->
-		<npc id="21113" count="2" respawnTime="40sec" /> <!-- Hames Orc Sniper -->
+		<npc id="21111" count="3" respawnTime="45sec" /> <!-- Lava Wyrm -->
+		<npc id="21112" count="4" respawnTime="45sec" /> <!-- Hames Orc Footman -->
+		<npc id="21113" count="2" respawnTime="45sec" /> <!-- Hames Orc Sniper -->
 	</spawn>
-	<spawn>
+	<spawn name="aden03_2417_15">
 		<territories>
 			<territory name="aden03_2417_15" minZ="-4604" maxZ="-4004">
 				<node x="147128" y="-14064" />
@@ -170,11 +202,11 @@
 				<node x="144976" y="-11800" />
 			</territory>
 		</territories>
-		<npc id="21111" count="4" respawnTime="40sec" /> <!-- Lava Wyrm -->
-		<npc id="21112" count="4" respawnTime="40sec" /> <!-- Hames Orc Foot Soldier -->
-		<npc id="21113" count="3" respawnTime="40sec" /> <!-- Hames Orc Sniper -->
+		<npc id="21111" count="4" respawnTime="45sec" /> <!-- Lava Wyrm -->
+		<npc id="21112" count="4" respawnTime="45sec" /> <!-- Hames Orc Footman -->
+		<npc id="21113" count="3" respawnTime="45sec" /> <!-- Hames Orc Sniper -->
 	</spawn>
-	<spawn>
+	<spawn name="aden03_2417_16">
 		<territories>
 			<territory name="aden03_2417_16" minZ="-4600" maxZ="-4000">
 				<node x="149036" y="-13832" />
@@ -183,11 +215,11 @@
 				<node x="149008" y="-10984" />
 			</territory>
 		</territories>
-		<npc id="21111" count="5" respawnTime="40sec" /> <!-- Lava Wyrm -->
-		<npc id="21112" count="6" respawnTime="40sec" /> <!-- Hames Orc Foot Soldier -->
-		<npc id="21113" count="4" respawnTime="40sec" /> <!-- Hames Orc Sniper -->
+		<npc id="21111" count="5" respawnTime="45sec" /> <!-- Lava Wyrm -->
+		<npc id="21112" count="6" respawnTime="45sec" /> <!-- Hames Orc Footman -->
+		<npc id="21113" count="4" respawnTime="45sec" /> <!-- Hames Orc Sniper -->
 	</spawn>
-	<spawn>
+	<spawn name="aden03_2417_17">
 		<territories>
 			<territory name="aden03_2417_17" minZ="-4724" maxZ="-4324">
 				<node x="138152" y="-11656" />
@@ -196,11 +228,11 @@
 				<node x="138532" y="-9860" />
 			</territory>
 		</territories>
-		<npc id="21108" count="2" respawnTime="40sec" /> <!-- Glow Wisp -->
-		<npc id="21109" count="1" respawnTime="40sec" /> <!-- Hames Orc Scout -->
-		<npc id="21110" count="2" respawnTime="40sec" /> <!-- Swamp Predator -->
+		<npc id="21108" count="2" respawnTime="45sec" /> <!-- Glow Wisp -->
+		<npc id="21109" count="1" respawnTime="45sec" /> <!-- Hames Orc Scout -->
+		<npc id="21110" count="2" respawnTime="45sec" /> <!-- Marsh Predator -->
 	</spawn>
-	<spawn>
+	<spawn name="aden03_2417_18">
 		<territories>
 			<territory name="aden03_2417_18" minZ="-4736" maxZ="-4536">
 				<node x="141192" y="-11360" />
@@ -210,11 +242,11 @@
 				<node x="139760" y="-9812" />
 			</territory>
 		</territories>
-		<npc id="21108" count="5" respawnTime="40sec" /> <!-- Glow Wisp -->
-		<npc id="21109" count="3" respawnTime="40sec" /> <!-- Hames Orc Scout -->
-		<npc id="21110" count="6" respawnTime="40sec" /> <!-- Swamp Predator -->
+		<npc id="21108" count="5" respawnTime="45sec" /> <!-- Glow Wisp -->
+		<npc id="21109" count="3" respawnTime="45sec" /> <!-- Hames Orc Scout -->
+		<npc id="21110" count="6" respawnTime="45sec" /> <!-- Marsh Predator -->
 	</spawn>
-	<spawn>
+	<spawn name="aden03_2417_19">
 		<territories>
 			<territory name="aden03_2417_19" minZ="-4792" maxZ="-4192">
 				<node x="144400" y="-11432" />
@@ -223,11 +255,11 @@
 				<node x="143660" y="-8692" />
 			</territory>
 		</territories>
-		<npc id="21111" count="3" respawnTime="40sec" /> <!-- Lava Wyrm -->
-		<npc id="21112" count="4" respawnTime="40sec" /> <!-- Hames Orc Foot Soldier -->
-		<npc id="21113" count="2" respawnTime="40sec" /> <!-- Hames Orc Sniper -->
+		<npc id="21111" count="3" respawnTime="45sec" /> <!-- Lava Wyrm -->
+		<npc id="21112" count="4" respawnTime="45sec" /> <!-- Hames Orc Footman -->
+		<npc id="21113" count="2" respawnTime="45sec" /> <!-- Hames Orc Sniper -->
 	</spawn>
-	<spawn>
+	<spawn name="aden03_2417_20">
 		<territories>
 			<territory name="aden03_2417_20" minZ="-4588" maxZ="-3988">
 				<node x="146668" y="-10168" />
@@ -237,13 +269,13 @@
 				<node x="146464" y="-7312" />
 			</territory>
 		</territories>
-		<npc id="20676" count="3" respawnTime="40sec" /> <!-- Judge of Marsh -->
-		<npc id="20677" count="4" respawnTime="40sec" /> <!-- Tulben -->
-		<npc id="21108" count="4" respawnTime="40sec" /> <!-- Glow Wisp -->
-		<npc id="21109" count="2" respawnTime="40sec" /> <!-- Hames Orc Scout -->
-		<npc id="21110" count="4" respawnTime="40sec" /> <!-- Swamp Predator -->
+		<npc id="20676" count="3" respawnTime="45sec" /> <!-- Judge of Marsh -->
+		<npc id="20677" count="4" respawnTime="45sec" /> <!-- Tulben -->
+		<npc id="21108" count="4" respawnTime="45sec" /> <!-- Glow Wisp -->
+		<npc id="21109" count="2" respawnTime="45sec" /> <!-- Hames Orc Scout -->
+		<npc id="21110" count="4" respawnTime="45sec" /> <!-- Marsh Predator -->
 	</spawn>
-	<spawn>
+	<spawn name="aden03_2417_21">
 		<territories>
 			<territory name="aden03_2417_21" minZ="-4596" maxZ="-3996">
 				<node x="150676" y="-10688" />
@@ -253,13 +285,13 @@
 				<node x="149676" y="-8192" />
 			</territory>
 		</territories>
-		<npc id="20676" count="2" respawnTime="40sec" /> <!-- Judge of Marsh -->
-		<npc id="20677" count="3" respawnTime="40sec" /> <!-- Tulben -->
-		<npc id="21108" count="2" respawnTime="40sec" /> <!-- Glow Wisp -->
-		<npc id="21109" count="2" respawnTime="40sec" /> <!-- Hames Orc Scout -->
-		<npc id="21110" count="3" respawnTime="40sec" /> <!-- Swamp Predator -->
+		<npc id="20676" count="2" respawnTime="45sec" /> <!-- Judge of Marsh -->
+		<npc id="20677" count="3" respawnTime="45sec" /> <!-- Tulben -->
+		<npc id="21108" count="2" respawnTime="45sec" /> <!-- Glow Wisp -->
+		<npc id="21109" count="2" respawnTime="45sec" /> <!-- Hames Orc Scout -->
+		<npc id="21110" count="3" respawnTime="45sec" /> <!-- Marsh Predator -->
 	</spawn>
-	<spawn>
+	<spawn name="aden03_2417_22">
 		<territories>
 			<territory name="aden03_2417_22" minZ="-4856" maxZ="-4456">
 				<node x="139396" y="-8640" />
@@ -269,13 +301,13 @@
 				<node x="139036" y="-7184" />
 			</territory>
 		</territories>
-		<npc id="20676" count="1" respawnTime="40sec" /> <!-- Judge of Marsh -->
-		<npc id="20677" count="1" respawnTime="40sec" /> <!-- Tulben -->
-		<npc id="21108" count="1" respawnTime="40sec" /> <!-- Glow Wisp -->
-		<npc id="21109" count="1" respawnTime="40sec" /> <!-- Hames Orc Scout -->
-		<npc id="21110" count="1" respawnTime="40sec" /> <!-- Swamp Predator -->
+		<npc id="20676" count="1" respawnTime="45sec" /> <!-- Judge of Marsh -->
+		<npc id="20677" count="1" respawnTime="45sec" /> <!-- Tulben -->
+		<npc id="21108" count="1" respawnTime="45sec" /> <!-- Glow Wisp -->
+		<npc id="21109" count="1" respawnTime="45sec" /> <!-- Hames Orc Scout -->
+		<npc id="21110" count="1" respawnTime="45sec" /> <!-- Marsh Predator -->
 	</spawn>
-	<spawn>
+	<spawn name="aden03_2417_23">
 		<territories>
 			<territory name="aden03_2417_23" minZ="-4780" maxZ="-4180">
 				<node x="141648" y="-7220" />
@@ -285,13 +317,13 @@
 				<node x="141872" y="-6808" />
 			</territory>
 		</territories>
-		<npc id="20676" count="1" respawnTime="40sec" /> <!-- Judge of Marsh -->
-		<npc id="20677" count="1" respawnTime="40sec" /> <!-- Tulben -->
-		<npc id="21108" count="1" respawnTime="40sec" /> <!-- Glow Wisp -->
-		<npc id="21109" count="1" respawnTime="40sec" /> <!-- Hames Orc Scout -->
-		<npc id="21110" count="1" respawnTime="40sec" /> <!-- Swamp Predator -->
+		<npc id="20676" count="1" respawnTime="45sec" /> <!-- Judge of Marsh -->
+		<npc id="20677" count="1" respawnTime="45sec" /> <!-- Tulben -->
+		<npc id="21108" count="1" respawnTime="45sec" /> <!-- Glow Wisp -->
+		<npc id="21109" count="1" respawnTime="45sec" /> <!-- Hames Orc Scout -->
+		<npc id="21110" count="1" respawnTime="45sec" /> <!-- Marsh Predator -->
 	</spawn>
-	<spawn>
+	<spawn name="aden03_2417_24">
 		<territories>
 			<territory name="aden03_2417_24" minZ="-4856" maxZ="-4256">
 				<node x="141672" y="-6808" />
@@ -300,13 +332,13 @@
 				<node x="140484" y="-4508" />
 			</territory>
 		</territories>
-		<npc id="20676" count="3" respawnTime="40sec" /> <!-- Judge of Marsh -->
-		<npc id="20677" count="2" respawnTime="40sec" /> <!-- Tulben -->
-		<npc id="21108" count="2" respawnTime="40sec" /> <!-- Glow Wisp -->
-		<npc id="21109" count="2" respawnTime="40sec" /> <!-- Hames Orc Scout -->
-		<npc id="21110" count="3" respawnTime="40sec" /> <!-- Swamp Predator -->
+		<npc id="20676" count="3" respawnTime="45sec" /> <!-- Judge of Marsh -->
+		<npc id="20677" count="2" respawnTime="45sec" /> <!-- Tulben -->
+		<npc id="21108" count="2" respawnTime="45sec" /> <!-- Glow Wisp -->
+		<npc id="21109" count="2" respawnTime="45sec" /> <!-- Hames Orc Scout -->
+		<npc id="21110" count="3" respawnTime="45sec" /> <!-- Marsh Predator -->
 	</spawn>
-	<spawn>
+	<spawn name="aden03_2417_25">
 		<territories>
 			<territory name="aden03_2417_25" minZ="-4812" maxZ="-3812">
 				<node x="143952" y="-6332" />
@@ -316,13 +348,13 @@
 				<node x="142628" y="-4768" />
 			</territory>
 		</territories>
-		<npc id="20676" count="2" respawnTime="40sec" /> <!-- Judge of Marsh -->
-		<npc id="20677" count="2" respawnTime="40sec" /> <!-- Tulben -->
-		<npc id="21108" count="2" respawnTime="40sec" /> <!-- Glow Wisp -->
-		<npc id="21109" count="1" respawnTime="40sec" /> <!-- Hames Orc Scout -->
-		<npc id="21110" count="2" respawnTime="40sec" /> <!-- Swamp Predator -->
+		<npc id="20676" count="2" respawnTime="45sec" /> <!-- Judge of Marsh -->
+		<npc id="20677" count="2" respawnTime="45sec" /> <!-- Tulben -->
+		<npc id="21108" count="2" respawnTime="45sec" /> <!-- Glow Wisp -->
+		<npc id="21109" count="1" respawnTime="45sec" /> <!-- Hames Orc Scout -->
+		<npc id="21110" count="2" respawnTime="45sec" /> <!-- Marsh Predator -->
 	</spawn>
-	<spawn>
+	<spawn name="aden03_2417_26">
 		<territories>
 			<territory name="aden03_2417_26" minZ="-4672" maxZ="-4072">
 				<node x="145696" y="-6004" />
@@ -332,13 +364,13 @@
 				<node x="145908" y="-3836" />
 			</territory>
 		</territories>
-		<npc id="20676" count="2" respawnTime="40sec" /> <!-- Judge of Marsh -->
-		<npc id="20677" count="3" respawnTime="40sec" /> <!-- Tulben -->
-		<npc id="21108" count="2" respawnTime="40sec" /> <!-- Glow Wisp -->
-		<npc id="21109" count="2" respawnTime="40sec" /> <!-- Hames Orc Scout -->
-		<npc id="21110" count="2" respawnTime="40sec" /> <!-- Swamp Predator -->
+		<npc id="20676" count="2" respawnTime="45sec" /> <!-- Judge of Marsh -->
+		<npc id="20677" count="3" respawnTime="45sec" /> <!-- Tulben -->
+		<npc id="21108" count="2" respawnTime="45sec" /> <!-- Glow Wisp -->
+		<npc id="21109" count="2" respawnTime="45sec" /> <!-- Hames Orc Scout -->
+		<npc id="21110" count="2" respawnTime="45sec" /> <!-- Marsh Predator -->
 	</spawn>
-	<spawn>
+	<spawn name="aden03_2417_27">
 		<territories>
 			<territory name="aden03_2417_27" minZ="-4600" maxZ="-4400">
 				<node x="148420" y="-7740" />
@@ -348,13 +380,13 @@
 				<node x="148732" y="-5624" />
 			</territory>
 		</territories>
-		<npc id="20676" count="2" respawnTime="40sec" /> <!-- Judge of Marsh -->
-		<npc id="20677" count="1" respawnTime="40sec" /> <!-- Tulben -->
-		<npc id="21108" count="2" respawnTime="40sec" /> <!-- Glow Wisp -->
-		<npc id="21109" count="2" respawnTime="40sec" /> <!-- Hames Orc Scout -->
-		<npc id="21110" count="1" respawnTime="40sec" /> <!-- Swamp Predator -->
+		<npc id="20676" count="2" respawnTime="45sec" /> <!-- Judge of Marsh -->
+		<npc id="20677" count="1" respawnTime="45sec" /> <!-- Tulben -->
+		<npc id="21108" count="2" respawnTime="45sec" /> <!-- Glow Wisp -->
+		<npc id="21109" count="2" respawnTime="45sec" /> <!-- Hames Orc Scout -->
+		<npc id="21110" count="1" respawnTime="45sec" /> <!-- Marsh Predator -->
 	</spawn>
-	<spawn>
+	<spawn name="aden03_2417_28">
 		<territories>
 			<territory name="aden03_2417_28" minZ="-4600" maxZ="-4000">
 				<node x="150796" y="-7524" />
@@ -364,53 +396,13 @@
 				<node x="150884" y="-5960" />
 			</territory>
 		</territories>
-		<npc id="20676" count="2" respawnTime="40sec" /> <!-- Judge of Marsh -->
-		<npc id="20677" count="2" respawnTime="40sec" /> <!-- Tulben -->
-		<npc id="21108" count="2" respawnTime="40sec" /> <!-- Glow Wisp -->
-		<npc id="21109" count="2" respawnTime="40sec" /> <!-- Hames Orc Scout -->
-		<npc id="21110" count="3" respawnTime="40sec" /> <!-- Swamp Predator -->
+		<npc id="20676" count="2" respawnTime="45sec" /> <!-- Judge of Marsh -->
+		<npc id="20677" count="2" respawnTime="45sec" /> <!-- Tulben -->
+		<npc id="21108" count="2" respawnTime="45sec" /> <!-- Glow Wisp -->
+		<npc id="21109" count="2" respawnTime="45sec" /> <!-- Hames Orc Scout -->
+		<npc id="21110" count="3" respawnTime="45sec" /> <!-- Marsh Predator -->
 	</spawn>
-	<spawn>
-		<territories>
-			<territory name="aden03_2417_31" minZ="-3285" maxZ="-2985">
-				<node x="137775" y="-24587" />
-				<node x="138411" y="-22284" />
-				<node x="137829" y="-21454" />
-				<node x="136780" y="-22321" />
-				<node x="136463" y="-24238" />
-			</territory>
-		</territories>
-		<npc id="21114" count="3" respawnTime="40sec" /> <!-- Cursed Guardian -->
-		<npc id="21115" count="3" respawnTime="40sec" /> <!-- Hames Orc Shaman -->
-		<npc id="21116" count="3" respawnTime="40sec" /> <!-- Hames Orc Prefect -->
-	</spawn>
-	<spawn>
-		<territories>
-			<territory name="aden03_2417_32" minZ="-3541" maxZ="-3141">
-				<node x="136418" y="-22198" />
-				<node x="140569" y="-18977" />
-				<node x="137733" y="-19249" />
-				<node x="135764" y="-20723" />
-			</territory>
-		</territories>
-		<npc id="21114" count="3" respawnTime="40sec" /> <!-- Cursed Guardian -->
-		<npc id="21115" count="4" respawnTime="40sec" /> <!-- Hames Orc Shaman -->
-		<npc id="21116" count="3" respawnTime="40sec" /> <!-- Hames Orc Prefect -->
-	</spawn>
-	<spawn>
-		<territories>
-			<territory name="aden03_2417_33" minZ="-3416" maxZ="-3116">
-				<node x="139179" y="-22837" />
-				<node x="141163" y="-21857" />
-				<node x="140527" y="-19324" />
-				<node x="137862" y="-21402" />
-			</territory>
-		</territories>
-		<npc id="21114" count="3" respawnTime="40sec" /> <!-- Cursed Guardian -->
-		<npc id="21115" count="4" respawnTime="40sec" /> <!-- Hames Orc Shaman -->
-		<npc id="21116" count="3" respawnTime="40sec" /> <!-- Hames Orc Prefect -->
-	</spawn>
-	<spawn>
+	<spawn name="aden03_2417_81">
 		<territories>
 			<territory name="aden03_2417_81" minZ="-3876" maxZ="-2676">
 				<node x="157004" y="-11916" />
@@ -421,11 +413,11 @@
 				<node x="156548" y="-9512" />
 			</territory>
 		</territories>
-		<npc id="21108" count="7" respawnTime="40sec" /> <!-- Glow Wisp -->
-		<npc id="21109" count="3" respawnTime="40sec" /> <!-- Hames Orc Scout -->
-		<npc id="21110" count="8" respawnTime="40sec" /> <!-- Swamp Predator -->
+		<npc id="21108" count="7" respawnTime="45sec" /> <!-- Glow Wisp -->
+		<npc id="21109" count="3" respawnTime="45sec" /> <!-- Hames Orc Scout -->
+		<npc id="21110" count="8" respawnTime="45sec" /> <!-- Marsh Predator -->
 	</spawn>
-	<spawn>
+	<spawn name="aden03_2417_82">
 		<territories>
 			<territory name="aden03_2417_82" minZ="-3080" maxZ="-2080">
 				<node x="155516" y="-15604" />
@@ -436,11 +428,11 @@
 				<node x="155092" y="-14880" />
 			</territory>
 		</territories>
-		<npc id="21111" count="2" respawnTime="40sec" /> <!-- Lava Wyrm -->
-		<npc id="20676" count="3" respawnTime="40sec" /> <!-- Judge of Marsh -->
-		<npc id="20677" count="2" respawnTime="40sec" /> <!-- Tulben -->
+		<npc id="21111" count="2" respawnTime="45sec" /> <!-- Lava Wyrm -->
+		<npc id="21112" count="3" respawnTime="45sec" /> <!-- Hames Orc Footman -->
+		<npc id="21113" count="2" respawnTime="45sec" /> <!-- Hames Orc Sniper -->
 	</spawn>
-	<spawn>
+	<spawn name="aden03_2417_83">
 		<territories>
 			<territory name="aden03_2417_83" minZ="-4076" maxZ="-3076">
 				<node x="153440" y="-14928" />
@@ -451,11 +443,11 @@
 				<node x="153288" y="-14096" />
 			</territory>
 		</territories>
-		<npc id="21111" count="1" respawnTime="40sec" /> <!-- Lava Wyrm -->
-		<npc id="21112" count="2" respawnTime="40sec" /> <!-- Hames Orc Foot Soldier -->
-		<npc id="21113" count="1" respawnTime="40sec" /> <!-- Hames Orc Sniper -->
+		<npc id="21111" count="1" respawnTime="45sec" /> <!-- Lava Wyrm -->
+		<npc id="21112" count="2" respawnTime="45sec" /> <!-- Hames Orc Footman -->
+		<npc id="21113" count="1" respawnTime="45sec" /> <!-- Hames Orc Sniper -->
 	</spawn>
-	<spawn>
+	<spawn name="aden03_2417_84">
 		<territories>
 			<territory name="aden03_2417_84" minZ="-4316" maxZ="-3316">
 				<node x="155148" y="-11588" />
@@ -464,11 +456,11 @@
 				<node x="154316" y="-9896" />
 			</territory>
 		</territories>
-		<npc id="21108" count="1" respawnTime="40sec" /> <!-- Glow Wisp -->
-		<npc id="21109" count="1" respawnTime="40sec" /> <!-- Hames Orc Scout -->
-		<npc id="21110" count="1" respawnTime="40sec" /> <!-- Swamp Predator -->
+		<npc id="21108" count="1" respawnTime="45sec" /> <!-- Glow Wisp -->
+		<npc id="21109" count="1" respawnTime="45sec" /> <!-- Hames Orc Scout -->
+		<npc id="21110" count="1" respawnTime="45sec" /> <!-- Marsh Predator -->
 	</spawn>
-	<spawn>
+	<spawn name="aden03_2417_85">
 		<territories>
 			<territory name="aden03_2417_85" minZ="-4300" maxZ="-3300">
 				<node x="154484" y="-9712" />
@@ -477,11 +469,11 @@
 				<node x="155704" y="-7844" />
 			</territory>
 		</territories>
-		<npc id="21108" count="1" respawnTime="40sec" /> <!-- Glow Wisp -->
-		<npc id="21109" count="1" respawnTime="40sec" /> <!-- Hames Orc Scout -->
-		<npc id="21110" count="1" respawnTime="40sec" /> <!-- Swamp Predator -->
+		<npc id="21108" count="1" respawnTime="45sec" /> <!-- Glow Wisp -->
+		<npc id="21109" count="1" respawnTime="45sec" /> <!-- Hames Orc Scout -->
+		<npc id="21110" count="1" respawnTime="45sec" /> <!-- Marsh Predator -->
 	</spawn>
-	<spawn>
+	<spawn name="aden03_2417_86">
 		<territories>
 			<territory name="aden03_2417_86" minZ="-4316" maxZ="-3316">
 				<node x="155436" y="-7388" />
@@ -490,11 +482,11 @@
 				<node x="156516" y="-5212" />
 			</territory>
 		</territories>
-		<npc id="21108" count="1" respawnTime="40sec" /> <!-- Glow Wisp -->
-		<npc id="21109" count="1" respawnTime="40sec" /> <!-- Hames Orc Scout -->
-		<npc id="21110" count="2" respawnTime="40sec" /> <!-- Swamp Predator -->
+		<npc id="21108" count="1" respawnTime="45sec" /> <!-- Glow Wisp -->
+		<npc id="21109" count="1" respawnTime="45sec" /> <!-- Hames Orc Scout -->
+		<npc id="21110" count="2" respawnTime="45sec" /> <!-- Marsh Predator -->
 	</spawn>
-	<spawn>
+	<spawn name="aden03_2417_87">
 		<territories>
 			<territory name="aden03_2417_87" minZ="-4616" maxZ="-4416">
 				<node x="153984" y="-3260" />
@@ -503,11 +495,11 @@
 				<node x="154160" y="-2840" />
 			</territory>
 		</territories>
-		<npc id="21108" count="1" respawnTime="40sec" /> <!-- Glow Wisp -->
-		<npc id="21109" count="1" respawnTime="40sec" /> <!-- Hames Orc Scout -->
-		<npc id="21110" count="1" respawnTime="40sec" /> <!-- Swamp Predator -->
+		<npc id="21108" count="1" respawnTime="45sec" /> <!-- Glow Wisp -->
+		<npc id="21109" count="1" respawnTime="45sec" /> <!-- Hames Orc Scout -->
+		<npc id="21110" count="1" respawnTime="45sec" /> <!-- Marsh Predator -->
 	</spawn>
-	<spawn>
+	<spawn name="aden03_2417_88">
 		<territories>
 			<territory name="aden03_2417_88" minZ="-4600" maxZ="-4400">
 				<node x="151900" y="-2664" />
@@ -516,11 +508,11 @@
 				<node x="152052" y="-2136" />
 			</territory>
 		</territories>
-		<npc id="21108" count="1" respawnTime="40sec" /> <!-- Glow Wisp -->
-		<npc id="21109" count="1" respawnTime="40sec" /> <!-- Hames Orc Scout -->
-		<npc id="21110" count="1" respawnTime="40sec" /> <!-- Swamp Predator -->
+		<npc id="21108" count="1" respawnTime="45sec" /> <!-- Glow Wisp -->
+		<npc id="21109" count="1" respawnTime="45sec" /> <!-- Hames Orc Scout -->
+		<npc id="21110" count="1" respawnTime="45sec" /> <!-- Marsh Predator -->
 	</spawn>
-	<spawn>
+	<spawn name="aden03_2417_89">
 		<territories>
 			<territory name="aden03_2417_89" minZ="-4612" maxZ="-4412">
 				<node x="149524" y="-2192" />
@@ -529,11 +521,11 @@
 				<node x="149560" y="-1564" />
 			</territory>
 		</territories>
-		<npc id="21111" count="1" respawnTime="40sec" /> <!-- Lava Wyrm -->
-		<npc id="20676" count="1" respawnTime="40sec" /> <!-- Judge of Marsh -->
-		<npc id="20677" count="1" respawnTime="40sec" /> <!-- Tulben -->
+		<npc id="21111" count="1" respawnTime="45sec" /> <!-- Lava Wyrm -->
+		<npc id="21112" count="1" respawnTime="45sec" /> <!-- Hames Orc Footman -->
+		<npc id="21113" count="1" respawnTime="45sec" /> <!-- Hames Orc Sniper -->
 	</spawn>
-	<spawn>
+	<spawn name="aden03_2417_90">
 		<territories>
 			<territory name="aden03_2417_90" minZ="-4636" maxZ="-4436">
 				<node x="146924" y="-2172" />
@@ -542,11 +534,11 @@
 				<node x="146904" y="-1600" />
 			</territory>
 		</territories>
-		<npc id="21111" count="1" respawnTime="40sec" /> <!-- Lava Wyrm -->
-		<npc id="20676" count="1" respawnTime="40sec" /> <!-- Judge of Marsh -->
-		<npc id="20677" count="1" respawnTime="40sec" /> <!-- Tulben -->
+		<npc id="21111" count="1" respawnTime="45sec" /> <!-- Lava Wyrm -->
+		<npc id="21112" count="1" respawnTime="45sec" /> <!-- Hames Orc Footman -->
+		<npc id="21113" count="1" respawnTime="45sec" /> <!-- Hames Orc Sniper -->
 	</spawn>
-	<spawn>
+	<spawn name="aden03_2417_91">
 		<territories>
 			<territory name="aden03_2417_91" minZ="-4636" maxZ="-4436">
 				<node x="143972" y="-2188" />
@@ -555,11 +547,11 @@
 				<node x="143952" y="-1664" />
 			</territory>
 		</territories>
-		<npc id="21111" count="1" respawnTime="40sec" /> <!-- Lava Wyrm -->
-		<npc id="20676" count="1" respawnTime="40sec" /> <!-- Judge of Marsh -->
-		<npc id="20677" count="1" respawnTime="40sec" /> <!-- Tulben -->
+		<npc id="21111" count="1" respawnTime="45sec" /> <!-- Lava Wyrm -->
+		<npc id="21112" count="1" respawnTime="45sec" /> <!-- Hames Orc Footman -->
+		<npc id="21113" count="1" respawnTime="45sec" /> <!-- Hames Orc Sniper -->
 	</spawn>
-	<spawn>
+	<spawn name="aden03_2417_93">
 		<territories>
 			<territory name="aden03_2417_93" minZ="-4632" maxZ="-4432">
 				<node x="139428" y="-2660" />
@@ -569,11 +561,11 @@
 				<node x="139292" y="-2232" />
 			</territory>
 		</territories>
-		<npc id="21111" count="3" respawnTime="40sec" /> <!-- Lava Wyrm -->
-		<npc id="20676" count="2" respawnTime="40sec" /> <!-- Judge of Marsh -->
-		<npc id="20677" count="2" respawnTime="40sec" /> <!-- Tulben -->
+		<npc id="21111" count="3" respawnTime="45sec" /> <!-- Lava Wyrm -->
+		<npc id="21112" count="2" respawnTime="45sec" /> <!-- Hames Orc Footman -->
+		<npc id="21113" count="2" respawnTime="45sec" /> <!-- Hames Orc Sniper -->
 	</spawn>
-	<spawn>
+	<spawn name="aden03_2417_94">
 		<territories>
 			<territory name="aden03_2417_94" minZ="-4476" maxZ="-4276">
 				<node x="137764" y="-3616" />
@@ -582,11 +574,11 @@
 				<node x="137324" y="-3064" />
 			</territory>
 		</territories>
-		<npc id="21108" count="1" respawnTime="40sec" /> <!-- Glow Wisp -->
-		<npc id="21109" count="1" respawnTime="40sec" /> <!-- Hames Orc Scout -->
-		<npc id="21110" count="1" respawnTime="40sec" /> <!-- Swamp Predator -->
+		<npc id="21108" count="1" respawnTime="45sec" /> <!-- Glow Wisp -->
+		<npc id="21109" count="1" respawnTime="45sec" /> <!-- Hames Orc Scout -->
+		<npc id="21110" count="1" respawnTime="45sec" /> <!-- Marsh Predator -->
 	</spawn>
-	<spawn>
+	<spawn name="aden03_2417_95">
 		<territories>
 			<territory name="aden03_2417_95" minZ="-4496" maxZ="-4296">
 				<node x="136004" y="-4624" />
@@ -595,11 +587,11 @@
 				<node x="137244" y="-3220" />
 			</territory>
 		</territories>
-		<npc id="21108" count="1" respawnTime="40sec" /> <!-- Glow Wisp -->
-		<npc id="21109" count="1" respawnTime="40sec" /> <!-- Hames Orc Scout -->
-		<npc id="21110" count="1" respawnTime="40sec" /> <!-- Swamp Predator -->
+		<npc id="21108" count="1" respawnTime="45sec" /> <!-- Glow Wisp -->
+		<npc id="21109" count="1" respawnTime="45sec" /> <!-- Hames Orc Scout -->
+		<npc id="21110" count="1" respawnTime="45sec" /> <!-- Marsh Predator -->
 	</spawn>
-	<spawn>
+	<spawn name="aden03_2417_96">
 		<territories>
 			<territory name="aden03_2417_96" minZ="-3996" maxZ="-3496">
 				<node x="137052" y="-5808" />
@@ -608,11 +600,11 @@
 				<node x="137968" y="-4204" />
 			</territory>
 		</territories>
-		<npc id="21108" count="1" respawnTime="40sec" /> <!-- Glow Wisp -->
-		<npc id="21109" count="1" respawnTime="40sec" /> <!-- Hames Orc Scout -->
-		<npc id="21110" count="2" respawnTime="40sec" /> <!-- Swamp Predator -->
+		<npc id="21108" count="1" respawnTime="45sec" /> <!-- Glow Wisp -->
+		<npc id="21109" count="1" respawnTime="45sec" /> <!-- Hames Orc Scout -->
+		<npc id="21110" count="2" respawnTime="45sec" /> <!-- Marsh Predator -->
 	</spawn>
-	<spawn>
+	<spawn name="aden03_2417_97">
 		<territories>
 			<territory name="aden03_2417_97" minZ="-4476" maxZ="-3876">
 				<node x="135872" y="-6452" />
@@ -622,11 +614,11 @@
 				<node x="135676" y="-5144" />
 			</territory>
 		</territories>
-		<npc id="21108" count="1" respawnTime="40sec" /> <!-- Glow Wisp -->
-		<npc id="21109" count="1" respawnTime="40sec" /> <!-- Hames Orc Scout -->
-		<npc id="21110" count="1" respawnTime="40sec" /> <!-- Swamp Predator -->
+		<npc id="21108" count="1" respawnTime="45sec" /> <!-- Glow Wisp -->
+		<npc id="21109" count="1" respawnTime="45sec" /> <!-- Hames Orc Scout -->
+		<npc id="21110" count="1" respawnTime="45sec" /> <!-- Marsh Predator -->
 	</spawn>
-	<spawn>
+	<spawn name="aden03_2417_98">
 		<territories>
 			<territory name="aden03_2417_98" minZ="-3968" maxZ="-3368">
 				<node x="137552" y="-17024" />
@@ -635,11 +627,11 @@
 				<node x="137836" y="-16264" />
 			</territory>
 		</territories>
-		<npc id="21111" count="1" respawnTime="40sec" /> <!-- Lava Wyrm -->
-		<npc id="20676" count="1" respawnTime="40sec" /> <!-- Judge of Marsh -->
-		<npc id="20677" count="1" respawnTime="40sec" /> <!-- Tulben -->
+		<npc id="21111" count="1" respawnTime="45sec" /> <!-- Lava Wyrm -->
+		<npc id="21112" count="1" respawnTime="45sec" /> <!-- Hames Orc Footman -->
+		<npc id="21113" count="1" respawnTime="45sec" /> <!-- Hames Orc Sniper -->
 	</spawn>
-	<spawn>
+	<spawn name="aden03_2417_99">
 		<territories>
 			<territory name="aden03_2417_99" minZ="-2084" maxZ="-1084">
 				<node x="154024" y="-19728" />
@@ -650,11 +642,11 @@
 				<node x="152876" y="-18588" />
 			</territory>
 		</territories>
-		<npc id="21114" count="2" respawnTime="40sec" /> <!-- Cursed Guardian -->
-		<npc id="21115" count="3" respawnTime="40sec" /> <!-- Hames Orc Shaman -->
-		<npc id="21116" count="2" respawnTime="40sec" /> <!-- Hames Orc Prefect -->
+		<npc id="21114" count="2" respawnTime="45sec" /> <!-- Cursed Guardian -->
+		<npc id="21115" count="3" respawnTime="45sec" /> <!-- Hames Orc Shaman -->
+		<npc id="21116" count="2" respawnTime="45sec" /> <!-- Hames Orc Overlord -->
 	</spawn>
-	<spawn>
+	<spawn name="aden03_2417_100">
 		<territories>
 			<territory name="aden03_2417_100" minZ="-1824" maxZ="-824">
 				<node x="154020" y="-22548" />
@@ -663,11 +655,11 @@
 				<node x="153688" y="-20960" />
 			</territory>
 		</territories>
-		<npc id="21114" count="1" respawnTime="40sec" /> <!-- Cursed Guardian -->
-		<npc id="21115" count="2" respawnTime="40sec" /> <!-- Hames Orc Shaman -->
-		<npc id="21116" count="1" respawnTime="40sec" /> <!-- Hames Orc Prefect -->
+		<npc id="21114" count="1" respawnTime="45sec" /> <!-- Cursed Guardian -->
+		<npc id="21115" count="2" respawnTime="45sec" /> <!-- Hames Orc Shaman -->
+		<npc id="21116" count="1" respawnTime="45sec" /> <!-- Hames Orc Overlord -->
 	</spawn>
-	<spawn>
+	<spawn name="aden03_2417_p07">
 		<territories>
 			<territory name="aden03_2417_p07" minZ="-3416" maxZ="-2816">
 				<node x="142292" y="-21264" />
@@ -682,7 +674,7 @@
 		</territories>
 		<npc id="20773" count="1" respawnTime="90sec" respawnRandom="50sec" /> <!-- Conjurer Bat Lord -->
 	</spawn>
-	<spawn>
+	<spawn name="aden03_2417_p09">
 		<territories>
 			<territory name="aden03_2417_p09" minZ="-3416" maxZ="-2416">
 				<node x="148664" y="-20788" />
@@ -694,7 +686,7 @@
 		</territories>
 		<npc id="20773" count="2" respawnTime="90sec" respawnRandom="50sec" /> <!-- Conjurer Bat Lord -->
 	</spawn>
-	<spawn>
+	<spawn name="aden03_2417_p11">
 		<territories>
 			<territory name="aden03_2417_p11" minZ="-4568" maxZ="-3768">
 				<node x="140059" y="-17163" />
@@ -705,7 +697,7 @@
 		</territories>
 		<npc id="20773" count="2" respawnTime="90sec" respawnRandom="50sec" /> <!-- Conjurer Bat Lord -->
 	</spawn>
-	<spawn>
+	<spawn name="aden03_2417_p12">
 		<territories>
 			<territory name="aden03_2417_p12" minZ="-4536" maxZ="-3136">
 				<node x="143148" y="-16612" />
@@ -718,7 +710,7 @@
 		</territories>
 		<npc id="20773" count="3" respawnTime="90sec" respawnRandom="50sec" /> <!-- Conjurer Bat Lord -->
 	</spawn>
-	<spawn>
+	<spawn name="aden03_2417_p13">
 		<territories>
 			<territory name="aden03_2417_p13" minZ="-4500" maxZ="-3500">
 				<node x="146832" y="-17112" />
@@ -729,7 +721,7 @@
 		</territories>
 		<npc id="20773" count="1" respawnTime="90sec" respawnRandom="50sec" /> <!-- Conjurer Bat Lord -->
 	</spawn>
-	<spawn>
+	<spawn name="aden03_2417_p14">
 		<territories>
 			<territory name="aden03_2417_p14" minZ="-4592" maxZ="-3992">
 				<node x="149600" y="-15645" />
@@ -740,7 +732,7 @@
 		</territories>
 		<npc id="20773" count="1" respawnTime="90sec" respawnRandom="50sec" /> <!-- Conjurer Bat Lord -->
 	</spawn>
-	<spawn>
+	<spawn name="aden03_2417_p15">
 		<territories>
 			<territory name="aden03_2417_p15" minZ="-4604" maxZ="-4004">
 				<node x="147128" y="-14064" />
@@ -752,7 +744,7 @@
 		</territories>
 		<npc id="20773" count="1" respawnTime="90sec" respawnRandom="50sec" /> <!-- Conjurer Bat Lord -->
 	</spawn>
-	<spawn>
+	<spawn name="aden03_2417_p16">
 		<territories>
 			<territory name="aden03_2417_p16" minZ="-4600" maxZ="-4000">
 				<node x="149036" y="-13832" />
@@ -763,7 +755,7 @@
 		</territories>
 		<npc id="20773" count="1" respawnTime="90sec" respawnRandom="50sec" /> <!-- Conjurer Bat Lord -->
 	</spawn>
-	<spawn>
+	<spawn name="aden03_2417_p18">
 		<territories>
 			<territory name="aden03_2417_p18" minZ="-4736" maxZ="-4536">
 				<node x="141192" y="-11360" />
@@ -775,7 +767,7 @@
 		</territories>
 		<npc id="20773" count="1" respawnTime="90sec" respawnRandom="50sec" /> <!-- Conjurer Bat Lord -->
 	</spawn>
-	<spawn>
+	<spawn name="aden03_2417_p19">
 		<territories>
 			<territory name="aden03_2417_p19" minZ="-4792" maxZ="-4192">
 				<node x="144400" y="-11432" />
@@ -786,7 +778,7 @@
 		</territories>
 		<npc id="20773" count="1" respawnTime="90sec" respawnRandom="50sec" /> <!-- Conjurer Bat Lord -->
 	</spawn>
-	<spawn>
+	<spawn name="aden03_2417_p20">
 		<territories>
 			<territory name="aden03_2417_p20" minZ="-4588" maxZ="-3988">
 				<node x="146668" y="-10168" />
@@ -798,7 +790,7 @@
 		</territories>
 		<npc id="20773" count="1" respawnTime="90sec" respawnRandom="50sec" /> <!-- Conjurer Bat Lord -->
 	</spawn>
-	<spawn>
+	<spawn name="aden03_2417_p21">
 		<territories>
 			<territory name="aden03_2417_p21" minZ="-4596" maxZ="-3996">
 				<node x="150676" y="-10688" />

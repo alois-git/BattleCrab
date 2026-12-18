@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <list xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../../xsd/spawns.xsd">
-	<spawn>
+	<spawn name="oren21_2220_12">
 		<territories>
 			<territory name="oren21_2220_12" minZ="-3808" maxZ="-3308">
 				<node x="76384" y="92276" />
@@ -12,7 +12,7 @@
 		</territories>
 		<npc id="20577" count="2" respawnTime="30sec" respawnRandom="5sec" /> <!-- Leto Lizardman -->
 	</spawn>
-	<spawn>
+	<spawn name="oren21_2220_13">
 		<territories>
 			<territory name="oren21_2220_13" minZ="-3676" maxZ="-3176">
 				<node x="77892" y="88360" />
@@ -23,7 +23,7 @@
 		</territories>
 		<npc id="20577" count="2" respawnTime="30sec" respawnRandom="5sec" /> <!-- Leto Lizardman -->
 	</spawn>
-	<spawn>
+	<spawn name="oren21_2220_14">
 		<territories>
 			<territory name="oren21_2220_14" minZ="-3720" maxZ="-3420">
 				<node x="82956" y="92532" />
@@ -38,7 +38,7 @@
 		<npc id="20577" count="3" respawnTime="30sec" respawnRandom="5sec" /> <!-- Leto Lizardman -->
 		<npc id="20578" count="2" respawnTime="30sec" respawnRandom="5sec" /> <!-- Leto Lizardman Archer -->
 	</spawn>
-	<spawn>
+	<spawn name="oren21_2220_14s">
 		<territories>
 			<territory name="oren21_2220_14s" minZ="-3728" maxZ="-3528">
 				<node x="79128" y="91676" />
@@ -49,7 +49,7 @@
 		</territories>
 		<npc id="20577" count="3" respawnTime="30sec" respawnRandom="5sec" /> <!-- Leto Lizardman -->
 	</spawn>
-	<spawn>
+	<spawn name="oren21_2220_15">
 		<territories>
 			<territory name="oren21_2220_15" minZ="-3588" maxZ="-3288">
 				<node x="83036" y="92524" />
@@ -60,7 +60,7 @@
 		</territories>
 		<npc id="20577" count="2" respawnTime="30sec" respawnRandom="5sec" /> <!-- Leto Lizardman -->
 	</spawn>
-	<spawn>
+	<spawn name="oren21_2220_16">
 		<territories>
 			<territory name="oren21_2220_16" minZ="-3496" maxZ="-3296">
 				<node x="83000" y="92680" />
@@ -73,7 +73,7 @@
 		<npc id="20577" count="2" respawnTime="30sec" respawnRandom="5sec" /> <!-- Leto Lizardman -->
 		<npc id="20578" count="1" respawnTime="30sec" respawnRandom="5sec" /> <!-- Leto Lizardman Archer -->
 	</spawn>
-	<spawn>
+	<spawn name="oren21_2220_17">
 		<territories>
 			<territory name="oren21_2220_17" minZ="-3572" maxZ="-3372">
 				<node x="87880" y="93844" />
@@ -86,7 +86,7 @@
 		<npc id="20577" count="2" respawnTime="30sec" respawnRandom="5sec" /> <!-- Leto Lizardman -->
 		<npc id="20578" count="2" respawnTime="30sec" respawnRandom="5sec" /> <!-- Leto Lizardman Archer -->
 	</spawn>
-	<spawn>
+	<spawn name="oren21_2220_18">
 		<territories>
 			<territory name="oren21_2220_18" minZ="-3460" maxZ="-3260">
 				<node x="86492" y="90416" />
@@ -99,7 +99,7 @@
 		<npc id="20577" count="2" respawnTime="30sec" respawnRandom="5sec" /> <!-- Leto Lizardman -->
 		<npc id="20578" count="1" respawnTime="30sec" respawnRandom="5sec" /> <!-- Leto Lizardman Archer -->
 	</spawn>
-	<spawn>
+	<spawn name="oren21_2220_19">
 		<territories>
 			<territory name="oren21_2220_19" minZ="-3416" maxZ="-3216">
 				<node x="88280" y="90416" />
@@ -112,7 +112,7 @@
 		<npc id="20578" count="1" respawnTime="30sec" respawnRandom="5sec" /> <!-- Leto Lizardman Archer -->
 		<npc id="20579" count="2" respawnTime="30sec" respawnRandom="5sec" /> <!-- Leto Lizardman Soldier -->
 	</spawn>
-	<spawn>
+	<spawn name="oren21_2220_20">
 		<territories>
 			<territory name="oren21_2220_20" minZ="-3492" maxZ="-3192">
 				<node x="89580" y="90668" />
@@ -125,7 +125,7 @@
 		<npc id="20578" count="2" respawnTime="30sec" respawnRandom="5sec" /> <!-- Leto Lizardman Archer -->
 		<npc id="20579" count="2" respawnTime="30sec" respawnRandom="5sec" /> <!-- Leto Lizardman Soldier -->
 	</spawn>
-	<spawn>
+	<spawn name="oren21_2220_21">
 		<territories>
 			<territory name="oren21_2220_21" minZ="-3584" maxZ="-3384">
 				<node x="93828" y="90348" />
@@ -137,7 +137,7 @@
 		<npc id="20578" count="2" respawnTime="30sec" respawnRandom="5sec" /> <!-- Leto Lizardman Archer -->
 		<npc id="20579" count="3" respawnTime="30sec" respawnRandom="5sec" /> <!-- Leto Lizardman Soldier -->
 	</spawn>
-	<spawn>
+	<spawn name="oren21_2220_22">
 		<territories>
 			<territory name="oren21_2220_22" minZ="-3788" maxZ="-3588">
 				<node x="95156" y="86244" />
@@ -149,7 +149,7 @@
 		<npc id="20578" count="2" respawnTime="30sec" respawnRandom="5sec" /> <!-- Leto Lizardman Archer -->
 		<npc id="20579" count="2" respawnTime="30sec" respawnRandom="5sec" /> <!-- Leto Lizardman Soldier -->
 	</spawn>
-	<spawn>
+	<spawn name="oren21_2220_23">
 		<territories>
 			<territory name="oren21_2220_23" minZ="-3628" maxZ="-3328">
 				<node x="91452" y="86204" />
@@ -162,7 +162,7 @@
 		<npc id="20578" count="3" respawnTime="30sec" respawnRandom="5sec" /> <!-- Leto Lizardman Archer -->
 		<npc id="20579" count="4" respawnTime="30sec" respawnRandom="5sec" /> <!-- Leto Lizardman Soldier -->
 	</spawn>
-	<spawn>
+	<spawn name="oren21_2220_24">
 		<territories>
 			<territory name="oren21_2220_24" minZ="-3812" maxZ="-3612">
 				<node x="95744" y="82244" />
@@ -177,7 +177,7 @@
 		<npc id="20578" count="2" respawnTime="30sec" respawnRandom="5sec" /> <!-- Leto Lizardman Archer -->
 		<npc id="20579" count="2" respawnTime="30sec" respawnRandom="5sec" /> <!-- Leto Lizardman Soldier -->
 	</spawn>
-	<spawn>
+	<spawn name="oren21_2220_25">
 		<territories>
 			<territory name="oren21_2220_25" minZ="-3776" maxZ="-3576">
 				<node x="91716" y="83004" />
@@ -190,7 +190,7 @@
 		<npc id="20578" count="1" respawnTime="30sec" respawnRandom="5sec" /> <!-- Leto Lizardman Archer -->
 		<npc id="20579" count="1" respawnTime="30sec" respawnRandom="5sec" /> <!-- Leto Lizardman Soldier -->
 	</spawn>
-	<spawn>
+	<spawn name="oren21_2220_26">
 		<territories>
 			<territory name="oren21_2220_26" minZ="-3788" maxZ="-3488">
 				<node x="94092" y="79252" />
@@ -204,7 +204,7 @@
 		<npc id="20578" count="2" respawnTime="30sec" respawnRandom="5sec" /> <!-- Leto Lizardman Archer -->
 		<npc id="20579" count="2" respawnTime="30sec" respawnRandom="5sec" /> <!-- Leto Lizardman Soldier -->
 	</spawn>
-	<spawn>
+	<spawn name="oren21_2220_27">
 		<territories>
 			<territory name="oren21_2220_27" minZ="-3776" maxZ="-3476">
 				<node x="98056" y="79316" />
@@ -218,7 +218,7 @@
 		<npc id="20578" count="2" respawnTime="30sec" respawnRandom="5sec" /> <!-- Leto Lizardman Archer -->
 		<npc id="20579" count="2" respawnTime="30sec" respawnRandom="5sec" /> <!-- Leto Lizardman Soldier -->
 	</spawn>
-	<spawn>
+	<spawn name="oren21_2220_28">
 		<territories>
 			<territory name="oren21_2220_28" minZ="-3660" maxZ="-3460">
 				<node x="94420" y="74456" />
@@ -232,7 +232,7 @@
 		<npc id="20579" count="3" respawnTime="30sec" respawnRandom="5sec" /> <!-- Leto Lizardman Soldier -->
 		<npc id="20581" count="2" respawnTime="30sec" respawnRandom="5sec" /> <!-- Leto Lizardman Shaman -->
 	</spawn>
-	<spawn>
+	<spawn name="oren21_2220_29">
 		<territories>
 			<territory name="oren21_2220_29" minZ="-3772" maxZ="-3372">
 				<node x="93820" y="72580" />
@@ -246,7 +246,7 @@
 		<npc id="20579" count="2" respawnTime="30sec" respawnRandom="5sec" /> <!-- Leto Lizardman Soldier -->
 		<npc id="20581" count="3" respawnTime="30sec" respawnRandom="5sec" /> <!-- Leto Lizardman Shaman -->
 	</spawn>
-	<spawn>
+	<spawn name="oren21_2220_30">
 		<territories>
 			<territory name="oren21_2220_30" minZ="-3768" maxZ="-3368">
 				<node x="87924" y="71792" />
@@ -260,7 +260,7 @@
 		<npc id="20579" count="1" respawnTime="30sec" respawnRandom="5sec" /> <!-- Leto Lizardman Soldier -->
 		<npc id="20581" count="1" respawnTime="30sec" respawnRandom="5sec" /> <!-- Leto Lizardman Shaman -->
 	</spawn>
-	<spawn>
+	<spawn name="oren21_2220_31">
 		<territories>
 			<territory name="oren21_2220_31" minZ="-3752" maxZ="-3352">
 				<node x="87932" y="75660" />
@@ -274,7 +274,7 @@
 		<npc id="20579" count="1" respawnTime="30sec" respawnRandom="5sec" /> <!-- Leto Lizardman Soldier -->
 		<npc id="20581" count="2" respawnTime="30sec" respawnRandom="5sec" /> <!-- Leto Lizardman Shaman -->
 	</spawn>
-	<spawn>
+	<spawn name="oren21_2220_31s">
 		<territories>
 			<territory name="oren21_2220_31s" minZ="-3784" maxZ="-3384">
 				<node x="89544" y="76976" />
@@ -287,7 +287,7 @@
 		<npc id="20579" count="1" respawnTime="30sec" respawnRandom="5sec" /> <!-- Leto Lizardman Soldier -->
 		<npc id="20581" count="1" respawnTime="30sec" respawnRandom="5sec" /> <!-- Leto Lizardman Shaman -->
 	</spawn>
-	<spawn>
+	<spawn name="oren21_2220_32">
 		<territories>
 			<territory name="oren21_2220_32" minZ="-3748" maxZ="-3148">
 				<node x="84576" y="82916" />
@@ -300,7 +300,7 @@
 		<npc id="20579" count="3" respawnTime="30sec" respawnRandom="5sec" /> <!-- Leto Lizardman Soldier -->
 		<npc id="20581" count="3" respawnTime="30sec" respawnRandom="5sec" /> <!-- Leto Lizardman Shaman -->
 	</spawn>
-	<spawn>
+	<spawn name="oren21_2220_33">
 		<territories>
 			<territory name="oren21_2220_33" minZ="-3824" maxZ="-3324">
 				<node x="86768" y="73636" />
@@ -315,7 +315,7 @@
 		<npc id="20582" count="2" respawnTime="30sec" respawnRandom="5sec" /> <!-- Leto Lizardman Overlord -->
 		<npc id="20581" count="3" respawnTime="30sec" respawnRandom="5sec" /> <!-- Leto Lizardman Shaman -->
 	</spawn>
-	<spawn>
+	<spawn name="oren21_2220_34">
 		<territories>
 			<territory name="oren21_2220_34" minZ="-3788" maxZ="-3488">
 				<node x="80160" y="74696" />
@@ -328,7 +328,7 @@
 		<npc id="20582" count="3" respawnTime="30sec" respawnRandom="5sec" /> <!-- Leto Lizardman Overlord -->
 		<npc id="20581" count="2" respawnTime="30sec" respawnRandom="5sec" /> <!-- Leto Lizardman Shaman -->
 	</spawn>
-	<spawn>
+	<spawn name="oren21_2220_35">
 		<territories>
 			<territory name="oren21_2220_35" minZ="-3708" maxZ="-3408">
 				<node x="78108" y="73400" />
@@ -340,7 +340,7 @@
 		<npc id="20582" count="1" respawnTime="30sec" respawnRandom="5sec" /> <!-- Leto Lizardman Overlord -->
 		<npc id="20581" count="2" respawnTime="30sec" respawnRandom="5sec" /> <!-- Leto Lizardman Shaman -->
 	</spawn>
-	<spawn>
+	<spawn name="oren21_2220_36">
 		<territories>
 			<territory name="oren21_2220_36" minZ="-3764" maxZ="-3264">
 				<node x="78152" y="78120" />
@@ -354,7 +354,7 @@
 		<npc id="20582" count="2" respawnTime="30sec" respawnRandom="5sec" /> <!-- Leto Lizardman Overlord -->
 		<npc id="20581" count="1" respawnTime="30sec" respawnRandom="5sec" /> <!-- Leto Lizardman Shaman -->
 	</spawn>
-	<spawn>
+	<spawn name="oren21_2220_37">
 		<territories>
 			<territory name="oren21_2220_37" minZ="-3788" maxZ="-3388">
 				<node x="79936" y="78140" />
@@ -367,7 +367,7 @@
 		<npc id="20582" count="3" respawnTime="30sec" respawnRandom="5sec" /> <!-- Leto Lizardman Overlord -->
 		<npc id="20581" count="3" respawnTime="30sec" respawnRandom="5sec" /> <!-- Leto Lizardman Shaman -->
 	</spawn>
-	<spawn>
+	<spawn name="oren21_2220_38">
 		<territories>
 			<territory name="oren21_2220_38" minZ="-3564" maxZ="-3164">
 				<node x="82752" y="81692" />
@@ -379,7 +379,7 @@
 		<npc id="20582" count="2" respawnTime="30sec" respawnRandom="5sec" /> <!-- Leto Lizardman Overlord -->
 		<npc id="20581" count="3" respawnTime="30sec" respawnRandom="5sec" /> <!-- Leto Lizardman Shaman -->
 	</spawn>
-	<spawn>
+	<spawn name="oren21_2220_39">
 		<territories>
 			<territory name="oren21_2220_39" minZ="-3692" maxZ="-3292">
 				<node x="79052" y="88036" />
@@ -391,7 +391,7 @@
 		<npc id="20577" count="3" respawnTime="30sec" respawnRandom="5sec" /> <!-- Leto Lizardman -->
 		<npc id="20578" count="2" respawnTime="30sec" respawnRandom="5sec" /> <!-- Leto Lizardman Archer -->
 	</spawn>
-	<spawn>
+	<spawn name="oren21_2220_40">
 		<territories>
 			<territory name="oren21_2220_40" minZ="-3528" maxZ="-3128">
 				<node x="82528" y="86516" />
@@ -404,7 +404,7 @@
 		<npc id="20577" count="3" respawnTime="30sec" respawnRandom="5sec" /> <!-- Leto Lizardman -->
 		<npc id="20578" count="2" respawnTime="30sec" respawnRandom="5sec" /> <!-- Leto Lizardman Archer -->
 	</spawn>
-	<spawn>
+	<spawn name="oren21_2220_p23">
 		<territories>
 			<territory name="oren21_2220_p23" minZ="-3628" maxZ="-3328">
 				<node x="91452" y="86204" />
@@ -415,7 +415,7 @@
 		</territories>
 		<npc id="20763" count="1" respawnTime="50sec" respawnRandom="10sec" /> <!-- Lord of the Plains -->
 	</spawn>
-	<spawn>
+	<spawn name="oren21_2220_p24">
 		<territories>
 			<territory name="oren21_2220_p24" minZ="-3812" maxZ="-3612">
 				<node x="95744" y="82244" />
@@ -428,7 +428,7 @@
 		</territories>
 		<npc id="20763" count="1" respawnTime="50sec" respawnRandom="10sec" /> <!-- Lord of the Plains -->
 	</spawn>
-	<spawn>
+	<spawn name="oren21_2220_p25">
 		<territories>
 			<territory name="oren21_2220_p25" minZ="-3776" maxZ="-3576">
 				<node x="91716" y="83004" />
@@ -439,7 +439,7 @@
 		</territories>
 		<npc id="20763" count="1" respawnTime="50sec" respawnRandom="10sec" /> <!-- Lord of the Plains -->
 	</spawn>
-	<spawn>
+	<spawn name="oren21_2220_p26">
 		<territories>
 			<territory name="oren21_2220_p26" minZ="-3788" maxZ="-3488">
 				<node x="94092" y="79252" />
@@ -451,7 +451,7 @@
 		</territories>
 		<npc id="20763" count="1" respawnTime="50sec" respawnRandom="10sec" /> <!-- Lord of the Plains -->
 	</spawn>
-	<spawn>
+	<spawn name="oren21_2220_p27">
 		<territories>
 			<territory name="oren21_2220_p27" minZ="-3776" maxZ="-3476">
 				<node x="98056" y="79316" />
@@ -463,7 +463,7 @@
 		</territories>
 		<npc id="20763" count="1" respawnTime="50sec" respawnRandom="10sec" /> <!-- Lord of the Plains -->
 	</spawn>
-	<spawn>
+	<spawn name="oren21_2220_p29">
 		<territories>
 			<territory name="oren21_2220_p29" minZ="-3772" maxZ="-3372">
 				<node x="93820" y="72580" />
@@ -473,10 +473,9 @@
 				<node x="90760" y="71604" />
 			</territory>
 		</territories>
-		<npc id="20763" count="1" respawnTime="50sec" respawnRandom="10sec" /> <!-- Lord of the Plains -->
-		<npc id="20763" count="1" respawnTime="50sec" respawnRandom="10sec" /> <!-- Lord of the Plains -->
+		<npc id="20763" count="2" respawnTime="50sec" respawnRandom="10sec" /> <!-- Lord of the Plains -->
 	</spawn>
-	<spawn>
+	<spawn name="oren21_2220_p30">
 		<territories>
 			<territory name="oren21_2220_p30" minZ="-3768" maxZ="-3368">
 				<node x="87924" y="71792" />
@@ -488,7 +487,7 @@
 		</territories>
 		<npc id="20763" count="1" respawnTime="50sec" respawnRandom="10sec" /> <!-- Lord of the Plains -->
 	</spawn>
-	<spawn>
+	<spawn name="oren21_2220_p31">
 		<territories>
 			<territory name="oren21_2220_p31" minZ="-3752" maxZ="-3352">
 				<node x="87932" y="75660" />
@@ -500,7 +499,7 @@
 		</territories>
 		<npc id="20763" count="1" respawnTime="50sec" respawnRandom="10sec" /> <!-- Lord of the Plains -->
 	</spawn>
-	<spawn>
+	<spawn name="oren21_2220_p32">
 		<territories>
 			<territory name="oren21_2220_p32" minZ="-3748" maxZ="-3148">
 				<node x="84576" y="82916" />
@@ -511,7 +510,7 @@
 		</territories>
 		<npc id="20763" count="1" respawnTime="50sec" respawnRandom="10sec" /> <!-- Lord of the Plains -->
 	</spawn>
-	<spawn>
+	<spawn name="oren21_2220_p33">
 		<territories>
 			<territory name="oren21_2220_p33" minZ="-3824" maxZ="-3324">
 				<node x="86768" y="73636" />
@@ -524,7 +523,7 @@
 		</territories>
 		<npc id="20763" count="1" respawnTime="50sec" respawnRandom="10sec" /> <!-- Lord of the Plains -->
 	</spawn>
-	<spawn>
+	<spawn name="oren21_2220_p34">
 		<territories>
 			<territory name="oren21_2220_p34" minZ="-3788" maxZ="-3488">
 				<node x="80160" y="74696" />
@@ -535,7 +534,7 @@
 		</territories>
 		<npc id="20763" count="1" respawnTime="50sec" respawnRandom="10sec" /> <!-- Lord of the Plains -->
 	</spawn>
-	<spawn>
+	<spawn name="oren21_2220_p36">
 		<territories>
 			<territory name="oren21_2220_p36" minZ="-3764" maxZ="-3264">
 				<node x="78152" y="78120" />
@@ -548,7 +547,7 @@
 		</territories>
 		<npc id="20763" count="1" respawnTime="50sec" respawnRandom="10sec" /> <!-- Lord of the Plains -->
 	</spawn>
-	<spawn>
+	<spawn name="oren21_2220_p37">
 		<territories>
 			<territory name="oren21_2220_p37" minZ="-3788" maxZ="-3388">
 				<node x="79936" y="78140" />
@@ -559,7 +558,7 @@
 		</territories>
 		<npc id="20763" count="1" respawnTime="50sec" respawnRandom="10sec" /> <!-- Lord of the Plains -->
 	</spawn>
-	<spawn>
+	<spawn name="oren01_qm2220_01">
 		<territories>
 			<territory name="oren01_qm2220_01" minZ="-3808" maxZ="-3308">
 				<node x="76384" y="92276" />
@@ -571,7 +570,7 @@
 		</territories>
 		<npc id="20780" count="3" respawnTime="30sec" respawnRandom="5sec" /> <!-- Bloody Axe Elite -->
 	</spawn>
-	<spawn>
+	<spawn name="oren01_qm2220_02">
 		<territories>
 			<territory name="oren01_qm2220_02" minZ="-3676" maxZ="-3176">
 				<node x="77892" y="88360" />
@@ -582,7 +581,7 @@
 		</territories>
 		<npc id="20780" count="2" respawnTime="30sec" respawnRandom="5sec" /> <!-- Bloody Axe Elite -->
 	</spawn>
-	<spawn>
+	<spawn name="oren01_qm2220_03">
 		<territories>
 			<territory name="oren01_qm2220_03" minZ="-3720" maxZ="-3420">
 				<node x="82956" y="92532" />
@@ -596,7 +595,7 @@
 		</territories>
 		<npc id="20780" count="2" respawnTime="30sec" respawnRandom="5sec" /> <!-- Bloody Axe Elite -->
 	</spawn>
-	<spawn>
+	<spawn name="oren01_qm2220_04">
 		<territories>
 			<territory name="oren01_qm2220_04" minZ="-3728" maxZ="-3528">
 				<node x="79128" y="91676" />
@@ -607,7 +606,7 @@
 		</territories>
 		<npc id="20780" count="3" respawnTime="30sec" respawnRandom="5sec" /> <!-- Bloody Axe Elite -->
 	</spawn>
-	<spawn>
+	<spawn name="oren01_qm2220_05">
 		<territories>
 			<territory name="oren01_qm2220_05" minZ="-3588" maxZ="-3288">
 				<node x="83036" y="92524" />
@@ -618,7 +617,7 @@
 		</territories>
 		<npc id="20780" count="3" respawnTime="30sec" respawnRandom="5sec" /> <!-- Bloody Axe Elite -->
 	</spawn>
-	<spawn>
+	<spawn name="oren01_qm2220_06">
 		<territories>
 			<territory name="oren01_qm2220_06" minZ="-3496" maxZ="-3296">
 				<node x="83000" y="92680" />
@@ -630,7 +629,7 @@
 		</territories>
 		<npc id="20780" count="3" respawnTime="30sec" respawnRandom="5sec" /> <!-- Bloody Axe Elite -->
 	</spawn>
-	<spawn>
+	<spawn name="oren01_qm2220_07">
 		<territories>
 			<territory name="oren01_qm2220_07" minZ="-3572" maxZ="-3372">
 				<node x="87880" y="93844" />
@@ -642,7 +641,7 @@
 		</territories>
 		<npc id="20780" count="3" respawnTime="30sec" respawnRandom="5sec" /> <!-- Bloody Axe Elite -->
 	</spawn>
-	<spawn>
+	<spawn name="oren01_qm2220_08">
 		<territories>
 			<territory name="oren01_qm2220_08" minZ="-3460" maxZ="-3260">
 				<node x="86492" y="90416" />
@@ -654,7 +653,7 @@
 		</territories>
 		<npc id="20780" count="3" respawnTime="30sec" respawnRandom="5sec" /> <!-- Bloody Axe Elite -->
 	</spawn>
-	<spawn>
+	<spawn name="oren01_qm2220_09">
 		<territories>
 			<territory name="oren01_qm2220_09" minZ="-3708" maxZ="-3408">
 				<node x="78108" y="73400" />
@@ -665,7 +664,7 @@
 		</territories>
 		<npc id="20780" count="3" respawnTime="30sec" respawnRandom="5sec" /> <!-- Bloody Axe Elite -->
 	</spawn>
-	<spawn>
+	<spawn name="oren01_qm2220_10">
 		<territories>
 			<territory name="oren01_qm2220_10" minZ="-3764" maxZ="-3264">
 				<node x="78152" y="78120" />
@@ -678,7 +677,7 @@
 		</territories>
 		<npc id="20780" count="5" respawnTime="30sec" respawnRandom="5sec" /> <!-- Bloody Axe Elite -->
 	</spawn>
-	<spawn>
+	<spawn name="oren01_qm2220_11">
 		<territories>
 			<territory name="oren01_qm2220_11" minZ="-3564" maxZ="-3164">
 				<node x="82752" y="81692" />
@@ -689,7 +688,7 @@
 		</territories>
 		<npc id="20780" count="1" respawnTime="30sec" respawnRandom="5sec" /> <!-- Bloody Axe Elite -->
 	</spawn>
-	<spawn>
+	<spawn name="oren01_qm2220_12">
 		<territories>
 			<territory name="oren01_qm2220_12" minZ="-3692" maxZ="-3292">
 				<node x="79052" y="88036" />
@@ -700,7 +699,7 @@
 		</territories>
 		<npc id="20780" count="4" respawnTime="30sec" respawnRandom="5sec" /> <!-- Bloody Axe Elite -->
 	</spawn>
-	<spawn>
+	<spawn name="oren01_qm2220_13">
 		<territories>
 			<territory name="oren01_qm2220_13" minZ="-3528" maxZ="-3128">
 				<node x="82528" y="86516" />

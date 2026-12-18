@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <list xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../../xsd/spawns.xsd">
-	<spawn>
+	<spawn name="gludio32_1725_01">
 		<territories>
 			<territory name="gludio32_1725_01" minZ="-3451" maxZ="-3001">
 				<node x="-75291" y="251836" />
@@ -11,7 +11,7 @@
 		</territories>
 		<npc id="20481" count="10" respawnTime="25sec" /> <!-- Bearded Keltir -->
 	</spawn>
-	<spawn>
+	<spawn name="gludio32_1725_02">
 		<territories>
 			<territory name="gludio32_1725_02" minZ="-3821" maxZ="-3371">
 				<node x="-80564" y="243886" />
@@ -24,7 +24,7 @@
 		<npc id="20481" count="6" respawnTime="25sec" /> <!-- Bearded Keltir -->
 		<npc id="20544" count="8" respawnTime="25sec" /> <!-- Elder Keltir -->
 	</spawn>
-	<spawn>
+	<spawn name="gludio32_1725_03">
 		<territories>
 			<territory name="gludio32_1725_03" minZ="-3821" maxZ="-3371">
 				<node x="-82122" y="248159" />
@@ -37,7 +37,7 @@
 		<npc id="20544" count="2" respawnTime="25sec" /> <!-- Elder Keltir -->
 		<npc id="20120" count="2" respawnTime="25sec" /> <!-- Wolf -->
 	</spawn>
-	<spawn>
+	<spawn name="gludio32_1725_04">
 		<territories>
 			<territory name="gludio32_1725_04" minZ="-3716" maxZ="-3316">
 				<node x="-86772" y="250493" />
@@ -48,7 +48,7 @@
 		</territories>
 		<npc id="20481" count="3" respawnTime="25sec" /> <!-- Bearded Keltir -->
 	</spawn>
-	<spawn>
+	<spawn name="gludio32_1725_05">
 		<territories>
 			<territory name="gludio32_1725_05" minZ="-3797" maxZ="-3397">
 				<node x="-83953" y="251562" />
@@ -60,7 +60,7 @@
 		<npc id="20481" count="2" respawnTime="25sec" /> <!-- Bearded Keltir -->
 		<npc id="20544" count="3" respawnTime="25sec" /> <!-- Elder Keltir -->
 	</spawn>
-	<spawn>
+	<spawn name="gludio32_1725_06">
 		<territories>
 			<territory name="gludio32_1725_06" minZ="-3818" maxZ="-3418">
 				<node x="-85795" y="252581" />
@@ -73,7 +73,7 @@
 		<npc id="20544" count="2" respawnTime="25sec" /> <!-- Elder Keltir -->
 		<npc id="20120" count="3" respawnTime="25sec" /> <!-- Wolf -->
 	</spawn>
-	<spawn>
+	<spawn name="gludio32_1725_13">
 		<territories>
 			<territory name="gludio32_1725_13" minZ="-3814" maxZ="-3464">
 				<node x="-80672" y="240783" />
@@ -87,7 +87,7 @@
 		<npc id="20481" count="2" respawnTime="25sec" /> <!-- Bearded Keltir -->
 		<npc id="20544" count="3" respawnTime="25sec" /> <!-- Elder Keltir -->
 	</spawn>
-	<spawn>
+	<spawn name="gludio32_1725_14">
 		<territories>
 			<territory name="gludio32_1725_14" minZ="-3794" maxZ="-3444">
 				<node x="-86398" y="237982" />
@@ -99,7 +99,7 @@
 		<npc id="20544" count="3" respawnTime="25sec" /> <!-- Elder Keltir -->
 		<npc id="20120" count="4" respawnTime="25sec" /> <!-- Wolf -->
 	</spawn>
-	<spawn>
+	<spawn name="gludio32_1725_15">
 		<territories>
 			<territory name="gludio32_1725_15" minZ="-3777" maxZ="-3427">
 				<node x="-88003" y="239766" />
@@ -112,7 +112,7 @@
 		<npc id="20544" count="2" respawnTime="25sec" /> <!-- Elder Keltir -->
 		<npc id="20120" count="2" respawnTime="25sec" /> <!-- Wolf -->
 	</spawn>
-	<spawn>
+	<spawn name="gludio32_1725_16">
 		<territories>
 			<territory name="gludio32_1725_16" minZ="-3777" maxZ="-3427">
 				<node x="-90847" y="239864" />
@@ -125,7 +125,7 @@
 		<npc id="20544" count="3" respawnTime="25sec" /> <!-- Elder Keltir -->
 		<npc id="20120" count="3" respawnTime="25sec" /> <!-- Wolf -->
 	</spawn>
-	<spawn>
+	<spawn name="gludio32_1725_17">
 		<territories>
 			<territory name="gludio32_1725_17" minZ="-3777" maxZ="-3427">
 				<node x="-91997" y="242521" />
@@ -137,7 +137,7 @@
 		<npc id="20544" count="3" respawnTime="25sec" /> <!-- Elder Keltir -->
 		<npc id="20120" count="4" respawnTime="25sec" /> <!-- Wolf -->
 	</spawn>
-	<spawn>
+	<spawn name="gludio32_1725_18">
 		<territories>
 			<territory name="gludio32_1725_18" minZ="-3653" maxZ="-3203">
 				<node x="-94851" y="241389" />
@@ -150,7 +150,7 @@
 		<npc id="20442" count="3" respawnTime="25sec" /> <!-- Elder Wolf -->
 		<npc id="20130" count="3" respawnTime="25sec" /> <!-- Orc -->
 	</spawn>
-	<spawn>
+	<spawn name="gludio32_1725_19">
 		<territories>
 			<territory name="gludio32_1725_19" minZ="-3705" maxZ="-3205">
 				<node x="-98178" y="241151" />
@@ -164,7 +164,7 @@
 		<npc id="20130" count="2" respawnTime="25sec" /> <!-- Orc -->
 		<npc id="20131" count="3" respawnTime="25sec" /> <!-- Orc Grunt -->
 	</spawn>
-	<spawn>
+	<spawn name="gludio32_1725_20">
 		<territories>
 			<territory name="gludio32_1725_20" minZ="-3698" maxZ="-3198">
 				<node x="-94026" y="237770" />
@@ -177,7 +177,7 @@
 		<npc id="20442" count="3" respawnTime="25sec" /> <!-- Elder Wolf -->
 		<npc id="20130" count="4" respawnTime="25sec" /> <!-- Orc -->
 	</spawn>
-	<spawn>
+	<spawn name="gludio32_1725_21">
 		<territories>
 			<territory name="gludio32_1725_21" minZ="-3678" maxZ="-3178">
 				<node x="-98029" y="238333" />
@@ -191,7 +191,7 @@
 		<npc id="20130" count="3" respawnTime="25sec" /> <!-- Orc -->
 		<npc id="20131" count="2" respawnTime="25sec" /> <!-- Orc Grunt -->
 	</spawn>
-	<spawn>
+	<spawn name="gludio32_1725_22">
 		<territories>
 			<territory name="gludio32_1725_22" minZ="-3598" maxZ="-3098">
 				<node x="-95110" y="236557" />
@@ -203,7 +203,7 @@
 		<npc id="20130" count="2" respawnTime="25sec" /> <!-- Orc -->
 		<npc id="20131" count="2" respawnTime="25sec" /> <!-- Orc Grunt -->
 	</spawn>
-	<spawn>
+	<spawn name="gludio32_1725_23">
 		<territories>
 			<territory name="gludio32_1725_23" minZ="-3771" maxZ="-3271">
 				<node x="-90128" y="236994" />
@@ -215,7 +215,7 @@
 		<npc id="20120" count="3" respawnTime="25sec" /> <!-- Wolf -->
 		<npc id="20442" count="4" respawnTime="25sec" /> <!-- Elder Wolf -->
 	</spawn>
-	<spawn>
+	<spawn name="gludio32_1725_24">
 		<territories>
 			<territory name="gludio32_1725_24" minZ="-3786" maxZ="-3286">
 				<node x="-93987" y="234732" />
@@ -228,7 +228,7 @@
 		<npc id="20442" count="2" respawnTime="25sec" /> <!-- Elder Wolf -->
 		<npc id="20130" count="2" respawnTime="25sec" /> <!-- Orc -->
 	</spawn>
-	<spawn>
+	<spawn name="gludio32_1725_27">
 		<territories>
 			<territory name="gludio32_1725_27" minZ="-3777" maxZ="-3427">
 				<node x="-91645" y="245161" />
@@ -240,7 +240,7 @@
 		</territories>
 		<npc id="20121" count="5" respawnTime="25sec" /> <!-- Giant Toad -->
 	</spawn>
-	<spawn>
+	<spawn name="gludio32_1725_28">
 		<territories>
 			<territory name="gludio32_1725_28" minZ="-3777" maxZ="-3427">
 				<node x="-96060" y="245318" />
@@ -251,7 +251,7 @@
 		</territories>
 		<npc id="20121" count="4" respawnTime="25sec" /> <!-- Giant Toad -->
 	</spawn>
-	<spawn>
+	<spawn name="gludio32_1725_29">
 		<territories>
 			<territory name="gludio32_1725_29" minZ="-3777" maxZ="-3427">
 				<node x="-97812" y="244638" />
@@ -262,7 +262,7 @@
 		</territories>
 		<npc id="20121" count="4" respawnTime="25sec" /> <!-- Giant Toad -->
 	</spawn>
-	<spawn>
+	<spawn name="gludio32_1725_30">
 		<territories>
 			<territory name="gludio32_1725_30" minZ="-3777" maxZ="-3427">
 				<node x="-98205" y="246681" />
@@ -273,7 +273,7 @@
 		</territories>
 		<npc id="20121" count="4" respawnTime="25sec" /> <!-- Giant Toad -->
 	</spawn>
-	<spawn>
+	<spawn name="gludio31_1725_07">
 		<territories>
 			<territory name="gludio31_1725_07" minZ="-3785" maxZ="-3235">
 				<node x="-88829" y="253600" />
@@ -285,7 +285,7 @@
 		<npc id="20131" count="2" respawnTime="20sec" /> <!-- Orc Grunt -->
 		<npc id="20326" count="2" respawnTime="20sec" /> <!-- Goblin Scout -->
 	</spawn>
-	<spawn>
+	<spawn name="gludio31_1725_08">
 		<territories>
 			<territory name="gludio31_1725_08" minZ="-3635" maxZ="-3185">
 				<node x="-90125" y="252255" />
@@ -297,7 +297,7 @@
 		<npc id="20131" count="2" respawnTime="20sec" /> <!-- Orc Grunt -->
 		<npc id="20326" count="3" respawnTime="20sec" /> <!-- Goblin Scout -->
 	</spawn>
-	<spawn>
+	<spawn name="gludio31_1725_09">
 		<territories>
 			<territory name="gludio31_1725_09" minZ="-3562" maxZ="-3162">
 				<node x="-93101" y="252768" />
@@ -310,7 +310,7 @@
 		<npc id="20006" count="1" respawnTime="20sec" /> <!-- Orc Archer -->
 		<npc id="20326" count="2" respawnTime="20sec" /> <!-- Goblin Scout -->
 	</spawn>
-	<spawn>
+	<spawn name="gludio31_1725_10">
 		<territories>
 			<territory name="gludio31_1725_10" minZ="-3687" maxZ="-3287">
 				<node x="-93686" y="249482" />
@@ -324,7 +324,7 @@
 		<npc id="20006" count="1" respawnTime="20sec" /> <!-- Orc Archer -->
 		<npc id="20326" count="2" respawnTime="20sec" /> <!-- Goblin Scout -->
 	</spawn>
-	<spawn>
+	<spawn name="gludio31_1725_11">
 		<territories>
 			<territory name="gludio31_1725_11" minZ="-3686" maxZ="-3286">
 				<node x="-96437" y="253123" />
@@ -337,7 +337,7 @@
 		<npc id="20326" count="1" respawnTime="20sec" /> <!-- Goblin Scout -->
 		<npc id="20093" count="2" respawnTime="20sec" /> <!-- Orc Fighter -->
 	</spawn>
-	<spawn>
+	<spawn name="gludio31_1725_12">
 		<territories>
 			<territory name="gludio31_1725_12" minZ="-3687" maxZ="-3337">
 				<node x="-95658" y="251474" />
@@ -349,10 +349,9 @@
 		</territories>
 		<npc id="20326" count="2" respawnTime="20sec" /> <!-- Goblin Scout -->
 		<npc id="20132" count="2" respawnTime="20sec" /> <!-- Werewolf -->
-		<npc id="20132" count="2" respawnTime="20sec" /> <!-- Werewolf -->
 		<npc id="20093" count="3" respawnTime="20sec" /> <!-- Orc Fighter -->
 	</spawn>
-	<spawn>
+	<spawn name="gludio31_1725_25">
 		<territories>
 			<territory name="gludio31_1725_25" minZ="-3780" maxZ="-3280">
 				<node x="-95068" y="233416" />
@@ -365,9 +364,8 @@
 		<npc id="20006" count="2" respawnTime="20sec" /> <!-- Orc Archer -->
 		<npc id="20326" count="3" respawnTime="20sec" /> <!-- Goblin Scout -->
 		<npc id="20132" count="3" respawnTime="20sec" /> <!-- Werewolf -->
-		<npc id="20132" count="3" respawnTime="20sec" /> <!-- Werewolf -->
 	</spawn>
-	<spawn>
+	<spawn name="gludio31_1624_01">
 		<territories>
 			<territory name="gludio31_1624_01" minZ="-3789" maxZ="-3189">
 				<node x="-106442" y="222221" />
@@ -380,7 +378,7 @@
 		<npc id="20342" count="8" respawnTime="20sec" /> <!-- Werewolf Chieftain -->
 		<npc id="20016" count="4" respawnTime="20sec" /> <!-- Stone Golem -->
 	</spawn>
-	<spawn>
+	<spawn name="gludio31_1624_02">
 		<territories>
 			<territory name="gludio31_1624_02" minZ="-3730" maxZ="-3030">
 				<node x="-100997" y="220951" />
@@ -392,7 +390,7 @@
 		<npc id="20342" count="9" respawnTime="20sec" /> <!-- Werewolf Chieftain -->
 		<npc id="20016" count="2" respawnTime="20sec" /> <!-- Stone Golem -->
 	</spawn>
-	<spawn>
+	<spawn name="gludio31_1624_03">
 		<territories>
 			<territory name="gludio31_1624_03" minZ="-3435" maxZ="-2835">
 				<node x="-100147" y="212767" />
@@ -405,7 +403,7 @@
 		<npc id="20016" count="7" respawnTime="20sec" /> <!-- Stone Golem -->
 		<npc id="20101" count="5" respawnTime="20sec" /> <!-- Crasher -->
 	</spawn>
-	<spawn>
+	<spawn name="gludio31_1624_04">
 		<territories>
 			<territory name="gludio31_1624_04" minZ="-3482" maxZ="-2782">
 				<node x="-104578" y="215090" />
@@ -417,7 +415,7 @@
 		<npc id="20016" count="4" respawnTime="20sec" /> <!-- Stone Golem -->
 		<npc id="20101" count="3" respawnTime="20sec" /> <!-- Crasher -->
 	</spawn>
-	<spawn>
+	<spawn name="gludio31_1624_05">
 		<territories>
 			<territory name="gludio31_1624_05" minZ="-3442" maxZ="-2742">
 				<node x="-106991" y="215229" />
@@ -430,7 +428,7 @@
 		<npc id="20101" count="4" respawnTime="20sec" /> <!-- Crasher -->
 		<npc id="20103" count="3" respawnTime="20sec" /> <!-- Giant Spider -->
 	</spawn>
-	<spawn>
+	<spawn name="gludio31_1624_06">
 		<territories>
 			<territory name="gludio31_1624_06" minZ="-3299" maxZ="-2599">
 				<node x="-111461" y="215904" />
@@ -442,7 +440,7 @@
 		<npc id="20101" count="4" respawnTime="20sec" /> <!-- Crasher -->
 		<npc id="20103" count="4" respawnTime="20sec" /> <!-- Giant Spider -->
 	</spawn>
-	<spawn>
+	<spawn name="gludio31_1624_07">
 		<territories>
 			<territory name="gludio31_1624_07" minZ="-3242" maxZ="-2542">
 				<node x="-114359" y="217913" />
@@ -454,7 +452,7 @@
 		<npc id="20101" count="3" respawnTime="20sec" /> <!-- Crasher -->
 		<npc id="20103" count="3" respawnTime="20sec" /> <!-- Giant Spider -->
 	</spawn>
-	<spawn>
+	<spawn name="gludio31_1624_08">
 		<territories>
 			<territory name="gludio31_1624_08" minZ="-3242" maxZ="-2542">
 				<node x="-117051" y="221485" />
@@ -466,7 +464,7 @@
 		<npc id="20103" count="4" respawnTime="20sec" /> <!-- Giant Spider -->
 		<npc id="20106" count="3" respawnTime="20sec" /> <!-- Talon Spider -->
 	</spawn>
-	<spawn>
+	<spawn name="gludio31_1624_09">
 		<territories>
 			<territory name="gludio31_1624_09" minZ="-3036" maxZ="-2336">
 				<node x="-118599" y="225847" />
@@ -479,7 +477,7 @@
 		<npc id="20103" count="3" respawnTime="20sec" /> <!-- Giant Spider -->
 		<npc id="20106" count="3" respawnTime="20sec" /> <!-- Talon Spider -->
 	</spawn>
-	<spawn>
+	<spawn name="gludio31_1624_10s">
 		<territories>
 			<territory name="gludio31_1624_10s" minZ="-3783" maxZ="-3283">
 				<node x="-105979" y="223357" />
@@ -491,7 +489,7 @@
 		<npc id="20101" count="3" respawnTime="20sec" /> <!-- Crasher -->
 		<npc id="20103" count="1" respawnTime="20sec" /> <!-- Giant Spider -->
 	</spawn>
-	<spawn>
+	<spawn name="gludio31_1624_11s">
 		<territories>
 			<territory name="gludio31_1624_11s" minZ="-3814" maxZ="-3314">
 				<node x="-104681" y="226275" />
@@ -503,7 +501,7 @@
 		<npc id="20016" count="2" respawnTime="20sec" /> <!-- Stone Golem -->
 		<npc id="20101" count="2" respawnTime="20sec" /> <!-- Crasher -->
 	</spawn>
-	<spawn>
+	<spawn name="gludio31_1625_01">
 		<territories>
 			<territory name="gludio31_1625_01" minZ="-3662" maxZ="-3112">
 				<node x="-101435" y="250001" />
@@ -517,7 +515,7 @@
 		<npc id="20093" count="4" respawnTime="20sec" /> <!-- Orc Fighter -->
 		<npc id="20096" count="4" respawnTime="20sec" /> <!-- Orc Lieutenant -->
 	</spawn>
-	<spawn>
+	<spawn name="gludio31_1625_02">
 		<territories>
 			<territory name="gludio31_1625_02" minZ="-3662" maxZ="-3112">
 				<node x="-103027" y="248235" />
@@ -531,7 +529,7 @@
 		<npc id="20096" count="4" respawnTime="20sec" /> <!-- Orc Lieutenant -->
 		<npc id="20098" count="3" respawnTime="20sec" /> <!-- Orc Fighter Leader -->
 	</spawn>
-	<spawn>
+	<spawn name="gludio31_1625_03">
 		<territories>
 			<territory name="gludio31_1625_03" minZ="-3763" maxZ="-3213">
 				<node x="-100403" y="246290" />
@@ -543,10 +541,9 @@
 		</territories>
 		<npc id="20006" count="3" respawnTime="20sec" /> <!-- Orc Archer -->
 		<npc id="20132" count="3" respawnTime="20sec" /> <!-- Werewolf -->
-		<npc id="20132" count="3" respawnTime="20sec" /> <!-- Werewolf -->
 		<npc id="20093" count="3" respawnTime="20sec" /> <!-- Orc Fighter -->
 	</spawn>
-	<spawn>
+	<spawn name="gludio31_1625_04">
 		<territories>
 			<territory name="gludio31_1625_04" minZ="-3776" maxZ="-3226">
 				<node x="-102370" y="244870" />
@@ -559,7 +556,7 @@
 		<npc id="20093" count="3" respawnTime="20sec" /> <!-- Orc Fighter -->
 		<npc id="20096" count="3" respawnTime="20sec" /> <!-- Orc Lieutenant -->
 	</spawn>
-	<spawn>
+	<spawn name="gludio31_1625_05">
 		<territories>
 			<territory name="gludio31_1625_05" minZ="-3474" maxZ="-2924">
 				<node x="-106916" y="249892" />
@@ -571,7 +568,7 @@
 		<npc id="20096" count="4" respawnTime="20sec" /> <!-- Orc Lieutenant -->
 		<npc id="20098" count="5" respawnTime="20sec" /> <!-- Orc Fighter Leader -->
 	</spawn>
-	<spawn>
+	<spawn name="gludio31_1625_06">
 		<territories>
 			<territory name="gludio31_1625_06" minZ="-3628" maxZ="-3028">
 				<node x="-105125" y="244535" />
@@ -583,7 +580,7 @@
 		<npc id="20096" count="5" respawnTime="20sec" /> <!-- Orc Lieutenant -->
 		<npc id="20098" count="3" respawnTime="20sec" /> <!-- Orc Fighter Leader -->
 	</spawn>
-	<spawn>
+	<spawn name="gludio31_1625_07">
 		<territories>
 			<territory name="gludio31_1625_07" minZ="-3728" maxZ="-3128">
 				<node x="-100315" y="239129" />
@@ -594,10 +591,9 @@
 		</territories>
 		<npc id="20326" count="2" respawnTime="20sec" /> <!-- Goblin Scout -->
 		<npc id="20132" count="5" respawnTime="20sec" /> <!-- Werewolf -->
-		<npc id="20132" count="5" respawnTime="20sec" /> <!-- Werewolf -->
 		<npc id="20343" count="4" respawnTime="20sec" /> <!-- Werewolf Hunter -->
 	</spawn>
-	<spawn>
+	<spawn name="gludio31_1625_08">
 		<territories>
 			<territory name="gludio31_1625_08" minZ="-3745" maxZ="-3145">
 				<node x="-103294" y="237924" />
@@ -607,11 +603,10 @@
 			</territory>
 		</territories>
 		<npc id="20132" count="3" respawnTime="20sec" /> <!-- Werewolf -->
-		<npc id="20132" count="3" respawnTime="20sec" /> <!-- Werewolf -->
 		<npc id="20343" count="3" respawnTime="20sec" /> <!-- Werewolf Hunter -->
 		<npc id="20342" count="3" respawnTime="20sec" /> <!-- Werewolf Chieftain -->
 	</spawn>
-	<spawn>
+	<spawn name="gludio31_1625_09">
 		<territories>
 			<territory name="gludio31_1625_09" minZ="-3632" maxZ="-3132">
 				<node x="-98526" y="231227" />
@@ -621,9 +616,8 @@
 			</territory>
 		</territories>
 		<npc id="20132" count="3" respawnTime="20sec" /> <!-- Werewolf -->
-		<npc id="20132" count="3" respawnTime="20sec" /> <!-- Werewolf -->
 	</spawn>
-	<spawn>
+	<spawn name="gludio31_1625_10">
 		<territories>
 			<territory name="gludio31_1625_10" minZ="-3714" maxZ="-3214">
 				<node x="-100945" y="235618" />
@@ -636,7 +630,7 @@
 		<npc id="20343" count="5" respawnTime="20sec" /> <!-- Werewolf Hunter -->
 		<npc id="20342" count="5" respawnTime="20sec" /> <!-- Werewolf Chieftain -->
 	</spawn>
-	<spawn>
+	<spawn name="gludio31_1625_11">
 		<territories>
 			<territory name="gludio31_1625_11" minZ="-3830" maxZ="-3330">
 				<node x="-103100" y="231909" />
@@ -649,7 +643,7 @@
 		<npc id="20342" count="3" respawnTime="20sec" /> <!-- Werewolf Chieftain -->
 		<npc id="20016" count="4" respawnTime="20sec" /> <!-- Stone Golem -->
 	</spawn>
-	<spawn>
+	<spawn name="gludio31_1625_12">
 		<territories>
 			<territory name="gludio31_1625_12" minZ="-3801" maxZ="-3301">
 				<node x="-99911" y="231385" />
@@ -663,7 +657,7 @@
 		<npc id="20342" count="4" respawnTime="20sec" /> <!-- Werewolf Chieftain -->
 		<npc id="20016" count="2" respawnTime="20sec" /> <!-- Stone Golem -->
 	</spawn>
-	<spawn>
+	<spawn name="gludio31_1625_13">
 		<territories>
 			<territory name="gludio31_1625_13" minZ="-3818" maxZ="-3318">
 				<node x="-103609" y="229448" />
@@ -675,7 +669,7 @@
 		<npc id="20342" count="3" respawnTime="20sec" /> <!-- Werewolf Chieftain -->
 		<npc id="20016" count="2" respawnTime="20sec" /> <!-- Stone Golem -->
 	</spawn>
-	<spawn>
+	<spawn name="gludio31_1625_14">
 		<territories>
 			<territory name="gludio31_1625_14" minZ="-3325" maxZ="-2825">
 				<node x="-113649" y="247332" />
@@ -687,7 +681,7 @@
 		<npc id="20106" count="4" respawnTime="20sec" /> <!-- Talon Spider -->
 		<npc id="20108" count="6" respawnTime="20sec" /> <!-- Blade Spider -->
 	</spawn>
-	<spawn>
+	<spawn name="gludio31_1625_15">
 		<territories>
 			<territory name="gludio31_1625_15" minZ="-3481" maxZ="-2981">
 				<node x="-113584" y="244563" />
@@ -701,7 +695,7 @@
 		<npc id="20106" count="3" respawnTime="20sec" /> <!-- Talon Spider -->
 		<npc id="20108" count="3" respawnTime="20sec" /> <!-- Blade Spider -->
 	</spawn>
-	<spawn>
+	<spawn name="gludio31_1625_16">
 		<territories>
 			<territory name="gludio31_1625_16" minZ="-3339" maxZ="-2689">
 				<node x="-117190" y="238176" />
@@ -713,7 +707,7 @@
 		<npc id="20106" count="5" respawnTime="20sec" /> <!-- Talon Spider -->
 		<npc id="20108" count="5" respawnTime="20sec" /> <!-- Blade Spider -->
 	</spawn>
-	<spawn>
+	<spawn name="gludio31_1625_17">
 		<territories>
 			<territory name="gludio31_1625_17" minZ="-3112" maxZ="-2612">
 				<node x="-118314" y="234409" />
@@ -726,7 +720,7 @@
 		<npc id="20106" count="3" respawnTime="20sec" /> <!-- Talon Spider -->
 		<npc id="20108" count="2" respawnTime="20sec" /> <!-- Blade Spider -->
 	</spawn>
-	<spawn>
+	<spawn name="gludio31_1625_18">
 		<territories>
 			<territory name="gludio31_1625_18" minZ="-3045" maxZ="-2645">
 				<node x="-117390" y="229561" />

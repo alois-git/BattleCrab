@@ -1,25 +1,391 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <list xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../../xsd/spawns.xsd">
+	<spawn name="dion15_2022_01">
+		<territories>
+			<territory name="dion15_2022_01" minZ="-3358" maxZ="-2558">
+				<node x="11433" y="134370" />
+				<node x="13606" y="136693" />
+				<node x="11324" y="137929" />
+				<node x="9326" y="136305" />
+			</territory>
+		</territories>
+		<npc id="20291" count="3" respawnTime="24sec" /> <!-- Enku Orc Champion -->
+		<npc id="20292" count="4" respawnTime="24sec" /> <!-- Enku Orc Shaman -->
+	</spawn>
+	<spawn name="dion15_2022_02">
+		<territories>
+			<territory name="dion15_2022_02" minZ="-3388" maxZ="-2588">
+				<node x="13682" y="136736" />
+				<node x="15340" y="139187" />
+				<node x="13616" y="139897" />
+				<node x="11384" y="138012" />
+			</territory>
+		</territories>
+		<npc id="20291" count="2" respawnTime="24sec" /> <!-- Enku Orc Champion -->
+		<npc id="20292" count="5" respawnTime="24sec" /> <!-- Enku Orc Shaman -->
+	</spawn>
+	<spawn name="dion15_2022_03">
+		<territories>
+			<territory name="dion15_2022_03" minZ="-3533" maxZ="-2733">
+				<node x="13475" y="134128" />
+				<node x="16244" y="135212" />
+				<node x="14275" y="136432" />
+				<node x="11565" y="134356" />
+			</territory>
+		</territories>
+		<npc id="20292" count="2" respawnTime="24sec" /> <!-- Enku Orc Shaman -->
+		<npc id="20224" count="1" respawnTime="24sec" /> <!-- Ol Mahum Ranger -->
+		<npc id="20291" count="2" respawnTime="24sec" /> <!-- Enku Orc Champion -->
+	</spawn>
+	<spawn name="dion15_2022_04">
+		<territories>
+			<territory name="dion15_2022_04" minZ="-3592" maxZ="-2792">
+				<node x="16474" y="135234" />
+				<node x="18828" y="136392" />
+				<node x="17333" y="139303" />
+				<node x="15032" y="136062" />
+			</territory>
+		</territories>
+		<npc id="20224" count="2" respawnTime="24sec" /> <!-- Ol Mahum Ranger -->
+		<npc id="20292" count="3" respawnTime="24sec" /> <!-- Enku Orc Shaman -->
+		<npc id="20291" count="2" respawnTime="24sec" /> <!-- Enku Orc Champion -->
+	</spawn>
+	<spawn name="dion15_2022_05">
+		<territories>
+			<territory name="dion15_2022_05" minZ="-3715" maxZ="-2915">
+				<node x="18835" y="136795" />
+				<node x="21989" y="137845" />
+				<node x="22021" y="139966" />
+				<node x="19414" y="140687" />
+				<node x="17408" y="139360" />
+			</territory>
+		</territories>
+		<npc id="20062" count="4" respawnTime="24sec" /> <!-- Tumran Bugbear -->
+		<npc id="20265" count="4" respawnTime="24sec" /> <!-- Monster Eye Searcher -->
+		<npc id="20224" count="2" respawnTime="24sec" /> <!-- Ol Mahum Ranger -->
+	</spawn>
+	<spawn name="dion15_2022_06">
+		<territories>
+			<territory name="dion15_2022_06" minZ="-3715" maxZ="-2715">
+				<node x="22085" y="137808" />
+				<node x="24152" y="135445" />
+				<node x="26151" y="136730" />
+				<node x="22161" y="139904" />
+			</territory>
+		</territories>
+		<npc id="20265" count="4" respawnTime="24sec" /> <!-- Monster Eye Searcher -->
+		<npc id="20062" count="4" respawnTime="24sec" /> <!-- Tumran Bugbear -->
+	</spawn>
+	<spawn name="dion15_2022_07">
+		<territories>
+			<territory name="dion15_2022_07" minZ="-3289" maxZ="-2489">
+				<node x="25435" y="135929" />
+				<node x="29046" y="134625" />
+				<node x="30512" y="136326" />
+				<node x="26279" y="136646" />
+			</territory>
+		</territories>
+		<npc id="20062" count="3" respawnTime="24sec" /> <!-- Tumran Bugbear -->
+	</spawn>
+	<spawn name="dion15_2022_08">
+		<territories>
+			<territory name="dion15_2022_08" minZ="-3237" maxZ="-2537">
+				<node x="29087" y="134594" />
+				<node x="31029" y="133256" />
+				<node x="32066" y="133765" />
+				<node x="30590" y="136240" />
+			</territory>
+		</territories>
+		<npc id="20062" count="2" respawnTime="24sec" /> <!-- Tumran Bugbear -->
+	</spawn>
+	<spawn name="dion15_2022_09">
+		<territories>
+			<territory name="dion15_2022_09" minZ="-3280" maxZ="-2680">
+				<node x="30475" y="137105" />
+				<node x="32576" y="134728" />
+				<node x="32484" y="139815" />
+				<node x="31555" y="139893" />
+			</territory>
+		</territories>
+		<npc id="20062" count="3" respawnTime="24sec" /> <!-- Tumran Bugbear -->
+	</spawn>
+	<spawn name="dion15_2022_11">
+		<territories>
+			<territory name="dion15_2022_11" minZ="-3335" maxZ="-2535">
+				<node x="28269" y="141141" />
+				<node x="31458" y="139969" />
+				<node x="30500" y="143533" />
+				<node x="27985" y="144857" />
+			</territory>
+		</territories>
+		<npc id="20062" count="4" respawnTime="24sec" /> <!-- Tumran Bugbear -->
+	</spawn>
+	<spawn name="dion15_2022_12">
+		<territories>
+			<territory name="dion15_2022_12" minZ="-3335" maxZ="-2635">
+				<node x="27233" y="137465" />
+				<node x="30407" y="137097" />
+				<node x="31479" y="139940" />
+				<node x="28216" y="141043" />
+			</territory>
+		</territories>
+		<npc id="20062" count="4" respawnTime="24sec" /> <!-- Tumran Bugbear -->
+	</spawn>
+	<spawn name="dion15_2022_13">
+		<territories>
+			<territory name="dion15_2022_13" minZ="-3520" maxZ="-2520">
+				<node x="23686" y="139933" />
+				<node x="27090" y="137383" />
+				<node x="28161" y="141106" />
+				<node x="24884" y="142077" />
+			</territory>
+		</territories>
+		<npc id="20265" count="5" respawnTime="24sec" /> <!-- Monster Eye Searcher -->
+		<npc id="20291" count="5" respawnTime="24sec" /> <!-- Enku Orc Champion -->
+	</spawn>
+	<spawn name="dion15_2022_14">
+		<territories>
+			<territory name="dion15_2022_14" minZ="-3520" maxZ="-2520">
+				<node x="24887" y="142179" />
+				<node x="28159" y="141174" />
+				<node x="27872" y="144883" />
+				<node x="24318" y="145875" />
+			</territory>
+		</territories>
+		<npc id="20062" count="6" respawnTime="24sec" /> <!-- Tumran Bugbear -->
+		<npc id="20224" count="2" respawnTime="24sec" /> <!-- Ol Mahum Ranger -->
+	</spawn>
+	<spawn name="dion15_2022_15">
+		<territories>
+			<territory name="dion15_2022_15" minZ="-3466" maxZ="-2666">
+				<node x="22160" y="143428" />
+				<node x="24808" y="142152" />
+				<node x="24266" y="145855" />
+				<node x="22707" y="145732" />
+			</territory>
+		</territories>
+		<npc id="20203" count="4" respawnTime="24sec" /> <!-- Dion Grizzly -->
+		<npc id="20224" count="1" respawnTime="24sec" /> <!-- Ol Mahum Ranger -->
+		<npc id="20291" count="3" respawnTime="24sec" /> <!-- Enku Orc Champion -->
+	</spawn>
+	<spawn name="dion15_2022_16">
+		<territories>
+			<territory name="dion15_2022_16" minZ="-3531" maxZ="-2731">
+				<node x="21684" y="141553" />
+				<node x="23675" y="139994" />
+				<node x="24787" y="142103" />
+				<node x="22162" y="143372" />
+			</territory>
+		</territories>
+		<npc id="20203" count="4" respawnTime="24sec" /> <!-- Dion Grizzly -->
+		<npc id="20147" count="3" respawnTime="24sec" /> <!-- Hobgoblin -->
+	</spawn>
+	<spawn name="dion15_2022_17">
+		<territories>
+			<territory name="dion15_2022_17" minZ="-3531" maxZ="-2731">
+				<node x="18320" y="148268" />
+				<node x="19491" y="146777" />
+				<node x="21960" y="147275" />
+				<node x="19135" y="149598" />
+			</territory>
+		</territories>
+		<npc id="20147" count="2" respawnTime="24sec" /> <!-- Hobgoblin -->
+		<npc id="20203" count="1" respawnTime="24sec" /> <!-- Dion Grizzly -->
+		<npc id="20224" count="2" respawnTime="24sec" /> <!-- Ol Mahum Ranger -->
+	</spawn>
+	<spawn name="dion15_2022_18">
+		<territories>
+			<territory name="dion15_2022_18" minZ="-3450" maxZ="-2450">
+				<node x="20490" y="149104" />
+				<node x="22566" y="146716" />
+				<node x="27676" y="146173" />
+				<node x="25976" y="149544" />
+			</territory>
+		</territories>
+		<npc id="20062" count="6" respawnTime="24sec" /> <!-- Tumran Bugbear -->
+		<npc id="20224" count="4" respawnTime="24sec" /> <!-- Ol Mahum Ranger -->
+		<npc id="20265" count="5" respawnTime="24sec" /> <!-- Monster Eye Searcher -->
+	</spawn>
+	<spawn name="dion15_2022_19">
+		<territories>
+			<territory name="dion15_2022_19" minZ="-3334" maxZ="-2534">
+				<node x="26574" y="155654" />
+				<node x="20812" y="149386" />
+				<node x="26556" y="149717" />
+				<node x="27751" y="151791" />
+			</territory>
+		</territories>
+		<npc id="20062" count="8" respawnTime="24sec" /> <!-- Tumran Bugbear -->
+	</spawn>
+	<spawn name="dion16_2022_01">
+		<territories>
+			<territory name="dion16_2022_01" minZ="-3454" maxZ="-2254">
+				<node x="16628" y="148700" />
+				<node x="11917" y="149195" />
+				<node x="11036" y="145234" />
+				<node x="13279" y="144929" />
+			</territory>
+		</territories>
+		<npc id="21102" count="2" respawnTime="30sec" /> <!-- Watchman of the Plains -->
+		<npc id="21103" count="2" respawnTime="30sec" /> <!-- Roughly Hewn Rock Golem -->
+		<npc id="21104" count="2" respawnTime="30sec" /> <!-- Delu Lizardman Supplier -->
+	</spawn>
+	<spawn name="dion16_2022_02">
+		<territories>
+			<territory name="dion16_2022_02" minZ="-3167" maxZ="-1967">
+				<node x="10973" y="145618" />
+				<node x="11509" y="147905" />
+				<node x="6928" y="146298" />
+				<node x="7946" y="144726" />
+			</territory>
+		</territories>
+		<npc id="21102" count="3" respawnTime="30sec" /> <!-- Watchman of the Plains -->
+		<npc id="21104" count="1" respawnTime="30sec" /> <!-- Delu Lizardman Supplier -->
+	</spawn>
+	<spawn name="dion16_2022_03">
+		<territories>
+			<territory name="dion16_2022_03" minZ="-3419" maxZ="-2219">
+				<node x="11562" y="148036" />
+				<node x="9499" y="149355" />
+				<node x="6269" y="148388" />
+				<node x="6970" y="146398" />
+			</territory>
+		</territories>
+		<npc id="21103" count="2" respawnTime="30sec" /> <!-- Roughly Hewn Rock Golem -->
+		<npc id="21104" count="2" respawnTime="30sec" /> <!-- Delu Lizardman Supplier -->
+	</spawn>
+	<spawn name="dion16_2022_05">
+		<territories>
+			<territory name="dion16_2022_05" minZ="-3601" maxZ="-2701">
+				<node x="17541" y="150840" />
+				<node x="18098" y="153880" />
+				<node x="12911" y="153484" />
+				<node x="13924" y="150542" />
+			</territory>
+		</territories>
+		<npc id="21103" count="4" respawnTime="30sec" /> <!-- Roughly Hewn Rock Golem -->
+		<npc id="21104" count="2" respawnTime="30sec" /> <!-- Delu Lizardman Supplier -->
+	</spawn>
+	<spawn name="dion16_2022_06">
+		<territories>
+			<territory name="dion16_2022_06" minZ="-3488" maxZ="-2588">
+				<node x="13811" y="150528" />
+				<node x="12806" y="153462" />
+				<node x="6728" y="152929" />
+				<node x="8244" y="151426" />
+			</territory>
+		</territories>
+		<npc id="21102" count="3" respawnTime="30sec" /> <!-- Watchman of the Plains -->
+		<npc id="21103" count="3" respawnTime="30sec" /> <!-- Roughly Hewn Rock Golem -->
+		<npc id="21104" count="2" respawnTime="30sec" /> <!-- Delu Lizardman Supplier -->
+	</spawn>
+	<spawn name="dion16_2022_07">
+		<territories>
+			<territory name="dion16_2022_07" minZ="-3659" maxZ="-2559">
+				<node x="9967" y="153385" />
+				<node x="7478" y="156196" />
+				<node x="3844" y="156272" />
+				<node x="5337" y="152858" />
+			</territory>
+		</territories>
+		<npc id="21102" count="3" respawnTime="30sec" /> <!-- Watchman of the Plains -->
+		<npc id="21103" count="3" respawnTime="30sec" /> <!-- Roughly Hewn Rock Golem -->
+		<npc id="21104" count="3" respawnTime="30sec" /> <!-- Delu Lizardman Supplier -->
+	</spawn>
+	<spawn name="dion16_2022_08">
+		<territories>
+			<territory name="dion16_2022_08" minZ="-3766" maxZ="-2666">
+				<node x="7448" y="156371" />
+				<node x="9109" y="160944" />
+				<node x="5419" y="161502" />
+				<node x="3906" y="156495" />
+			</territory>
+		</territories>
+		<npc id="21103" count="3" respawnTime="30sec" /> <!-- Roughly Hewn Rock Golem -->
+		<npc id="21104" count="3" respawnTime="30sec" /> <!-- Delu Lizardman Supplier -->
+		<npc id="21105" count="3" respawnTime="30sec" /> <!-- Delu Lizardman Special Agent -->
+		<npc id="21106" count="3" respawnTime="30sec" /> <!-- Cursed Seer -->
+	</spawn>
+	<spawn name="dion16_2022_09">
+		<territories>
+			<territory name="dion16_2022_09" minZ="-3732" maxZ="-2632">
+				<node x="13163" y="159551" />
+				<node x="13108" y="162755" />
+				<node x="9373" y="161171" />
+				<node x="8465" y="158834" />
+			</territory>
+		</territories>
+		<npc id="21102" count="4" respawnTime="30sec" /> <!-- Watchman of the Plains -->
+		<npc id="21105" count="2" respawnTime="30sec" /> <!-- Delu Lizardman Special Agent -->
+		<npc id="21104" count="3" respawnTime="30sec" /> <!-- Delu Lizardman Supplier -->
+	</spawn>
+	<spawn name="dion16_2022_10">
+		<territories>
+			<territory name="dion16_2022_10" minZ="-3732" maxZ="-2632">
+				<node x="16791" y="157256" />
+				<node x="16186" y="160651" />
+				<node x="13473" y="162095" />
+				<node x="13216" y="157313" />
+			</territory>
+		</territories>
+		<npc id="21102" count="2" respawnTime="30sec" /> <!-- Watchman of the Plains -->
+		<npc id="21103" count="2" respawnTime="30sec" /> <!-- Roughly Hewn Rock Golem -->
+		<npc id="21104" count="4" respawnTime="30sec" /> <!-- Delu Lizardman Supplier -->
+		<npc id="21105" count="2" respawnTime="30sec" /> <!-- Delu Lizardman Special Agent -->
+	</spawn>
+	<spawn name="dion16_2022_11">
+		<territories>
+			<territory name="dion16_2022_11" minZ="-3732" maxZ="-2632">
+				<node x="18086" y="154007" />
+				<node x="16954" y="157055" />
+				<node x="13242" y="157209" />
+				<node x="12861" y="153593" />
+			</territory>
+		</territories>
+		<npc id="21102" count="2" respawnTime="30sec" /> <!-- Watchman of the Plains -->
+		<npc id="21103" count="3" respawnTime="30sec" /> <!-- Roughly Hewn Rock Golem -->
+		<npc id="21104" count="4" respawnTime="30sec" /> <!-- Delu Lizardman Supplier -->
+	</spawn>
+	<spawn name="dion16_2022_12">
+		<territories>
+			<territory name="dion16_2022_12" minZ="-3261" maxZ="-2061">
+				<node x="12751" y="153619" />
+				<node x="13189" y="159415" />
+				<node x="8434" y="158683" />
+				<node x="7582" y="156346" />
+				<node x="10132" y="153421" />
+			</territory>
+		</territories>
+		<npc id="21103" count="3" respawnTime="30sec" /> <!-- Roughly Hewn Rock Golem -->
+		<npc id="21104" count="7" respawnTime="30sec" /> <!-- Delu Lizardman Supplier -->
+		<npc id="21105" count="4" respawnTime="30sec" /> <!-- Delu Lizardman Special Agent -->
+		<npc id="21106" count="4" respawnTime="30sec" /> <!-- Cursed Seer -->
+	</spawn>
+	<spawn name="dion16_2022_13">
+		<territories>
+			<territory name="dion16_2022_13" minZ="-3843" maxZ="-3143">
+				<node x="8538" y="161948" />
+				<node x="12050" y="163548" />
+				<node x="6846" y="163534" />
+				<node x="5983" y="162252" />
+			</territory>
+		</territories>
+		<npc id="21103" count="4" respawnTime="30sec" /> <!-- Roughly Hewn Rock Golem -->
+		<npc id="21105" count="2" respawnTime="30sec" /> <!-- Delu Lizardman Special Agent -->
+	</spawn>
+	<spawn name="dion16_2022_14">
+		<territories>
+			<territory name="dion16_2022_14" minZ="-3843" maxZ="-3143">
+				<node x="16283" y="161819" />
+				<node x="16677" y="163564" />
+				<node x="13739" y="163539" />
+				<node x="14065" y="162784" />
+			</territory>
+		</territories>
+		<npc id="21103" count="2" respawnTime="30sec" /> <!-- Roughly Hewn Rock Golem -->
+		<npc id="21104" count="3" respawnTime="30sec" /> <!-- Delu Lizardman Supplier -->
+	</spawn>
 	<spawn name="20_22">
-		<group>
-			<npc id="31597" x="19605" y="143308" z="-3024" heading="52981" respawnTime="60sec" /> <!-- Tobald -->
-			<npc id="34272" x="19550" y="143088" z="-3024" heading="10052" respawnTime="60sec" /> <!-- Mihai -->
-			<npc id="32478" x="20560" y="144788" z="-3080" heading="33127" respawnTime="60sec" /> <!-- Dimensional Merchant -->
-			<npc id="30767" x="16721" y="154985" z="-3624" heading="625" respawnTime="60sec"> <!-- Auctioneer -->
-				<parameters>
-					<param name="fnAgitMap" value="dion01" />
-				</parameters>
-			</npc>
-			<npc id="36730" x="16314" y="155714" z="-3632" heading="48583" respawnTime="60sec" /> <!-- Faolin -->
-			<npc id="36736" x="16043" y="154636" z="-3632" heading="65365" respawnTime="60sec" /> <!-- Lenning -->
-			<npc id="36732" x="15345" y="155887" z="-3624" heading="48698" respawnTime="60sec" /> <!-- Coren -->
-			<npc id="36734" x="14666" y="155348" z="-3504" heading="65224" respawnTime="60sec" /> <!-- Muren -->
-			<npc id="36729" x="16277" y="155810" z="-3616" heading="17605" respawnTime="60sec" /> <!-- Bremen -->
-			<npc id="36735" x="15910" y="154561" z="-3616" heading="30708" respawnTime="60sec" /> <!-- Yuven -->
-			<npc id="36731" x="15314" y="156000" z="-3616" heading="13606" respawnTime="60sec" /> <!-- Kalein -->
-			<npc id="36733" x="14581" y="155317" z="-3496" heading="34066" respawnTime="60sec" /> <!-- Winsnun -->
-			<npc id="30012" x="19539" y="145987" z="-3064" heading="33316" respawnTime="60sec" /> <!-- Fishing Guild Member -->
-			<npc id="33511" x="16525" y="142840" z="-2696" heading="14103" respawnTime="60sec" /> <!-- Priest of Mammon -->
-		</group>
+		<npc id="30627" x="10133" y="157155" z="-2383" heading="0" respawnTime="60sec" /> <!-- Tree -->
 	</spawn>
 </list>

@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<list xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../../xsd/spawns.xsd">
+	<spawn name="dion01_qm2223_01">
+		<territories>
+			<territory name="dion01_qm2223_01" minZ="-3560" maxZ="-3160">
+				<node x="67572" y="166920" />
+				<node x="69300" y="165652" />
+				<node x="70464" y="168184" />
+				<node x="67880" y="169416" />
+			</territory>
+		</territories>
+		<npc id="20781" count="1" respawnTime="180sec" /> <!-- Delu Lizardman Shaman -->
+	</spawn>
+	<spawn name="giran01_qm2223_01">
+		<territories>
+			<territory name="giran01_qm2223_01" minZ="-3684" maxZ="-3284">
+				<node x="75020" y="165688" />
+				<node x="75892" y="165920" />
+				<node x="75932" y="166212" />
+				<node x="74872" y="166096" />
+			</territory>
+		</territories>
+		<npc id="27097" count="2" respawnTime="180sec" /> <!-- Singing Flower Darkling -->
+	</spawn>
+	<spawn name="22_23">
+		<npc id="20781" x="68440" y="165830" z="-3560" heading="0" respawnTime="30sec" /> <!-- Delu Lizardman Shaman -->
+		<npc id="20781" x="68742" y="165652" z="-3560" heading="0" respawnTime="30sec" /> <!-- Delu Lizardman Shaman -->
+		<npc id="27097" x="75152" y="165688" z="-3684" heading="0" respawnTime="180sec" /> <!-- Singing Flower Darkling -->
+	</spawn>
+</list>

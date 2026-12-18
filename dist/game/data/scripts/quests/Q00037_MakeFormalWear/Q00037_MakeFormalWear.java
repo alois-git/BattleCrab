@@ -1,30 +1,33 @@
 /*
- * This file is part of the L2J Mobius project.
+ * Copyright (c) 2013 L2jMobius
  * 
- * This program is free software: you can redistribute it and/or modify
- * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation, either version 3 of the License, or
- * (at your option) any later version.
+ * Permission is hereby granted, free of charge, to any person obtaining a copy
+ * of this software and associated documentation files (the "Software"), to deal
+ * in the Software without restriction, including without limitation the rights
+ * to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+ * copies of the Software, and to permit persons to whom the Software is
+ * furnished to do so, subject to the following conditions:
  * 
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU
- * General Public License for more details.
+ * The above copyright notice and this permission notice shall be
+ * included in all copies or substantial portions of the Software.
  * 
- * You should have received a copy of the GNU General Public License
- * along with this program. If not, see <http://www.gnu.org/licenses/>.
+ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+ * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+ * FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+ * AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,
+ * WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
+ * IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
  */
 package quests.Q00037_MakeFormalWear;
 
-import org.l2jmobius.gameserver.model.actor.Npc;
-import org.l2jmobius.gameserver.model.actor.Player;
-import org.l2jmobius.gameserver.model.quest.Quest;
-import org.l2jmobius.gameserver.model.quest.QuestState;
-import org.l2jmobius.gameserver.model.quest.State;
+import org.l2jmobius.gameserver.entity.actor.Npc;
+import org.l2jmobius.gameserver.entity.actor.Player;
+import org.l2jmobius.gameserver.mechanics.script.Quest;
+import org.l2jmobius.gameserver.mechanics.script.QuestState;
+import org.l2jmobius.gameserver.mechanics.script.State;
 
 /**
  * Make Formal Wear (37)
- * @author malyelfik
  */
 public class Q00037_MakeFormalWear extends Quest
 {
@@ -33,110 +36,132 @@ public class Q00037_MakeFormalWear extends Quest
 	private static final int LEIKAR = 31520;
 	private static final int JEREMY = 31521;
 	private static final int MIST = 31627;
+	
 	// Items
-	private static final int FORMAL_WEAR = 6408;
 	private static final int MYSTERIOUS_CLOTH = 7076;
 	private static final int JEWEL_BOX = 7077;
 	private static final int SEWING_KIT = 7078;
 	private static final int DRESS_SHOES_BOX = 7113;
-	private static final int BOX_OF_COOKIES = 7159;
-	private static final int ICE_WINE = 7160;
 	private static final int SIGNET_RING = 7164;
-	// Misc
-	private static final int MIN_LEVEL = 85;
+	private static final int ICE_WINE = 7160;
+	private static final int BOX_OF_COOKIES = 7159;
+	
+	// Reward
+	private static final int FORMAL_WEAR = 6408;
 	
 	public Q00037_MakeFormalWear()
 	{
-		super(37);
-		addStartNpc(ALEXIS);
-		addTalkId(ALEXIS, JEREMY, LEIKAR, MIST);
+		super(37, "Make Formal Wear");
 		registerQuestItems(SIGNET_RING, ICE_WINE, BOX_OF_COOKIES);
+		addStartNpc(ALEXIS);
+		addTalkId(ALEXIS, LEIKAR, JEREMY, MIST);
 	}
 	
 	@Override
 	public String onEvent(String event, Npc npc, Player player)
 	{
-		final QuestState qs = getQuestState(player, false);
-		if (qs == null)
+		String htmltext = event;
+		final QuestState st = getQuestState(player, false);
+		if (st == null)
 		{
-			return null;
+			return htmltext;
 		}
 		
-		String htmltext = event;
 		switch (event)
 		{
-			case "30842-03.htm":
+			case "30842-1.htm":
 			{
-				qs.startQuest();
+				if (!st.isCreated() || (player.getLevel() < 60))
+				{
+					break;
+				}
+				
+				st.startQuest();
 				break;
 			}
-			case "31520-02.html":
+			case "31520-1.htm":
 			{
+				if (!st.isCond(1))
+				{
+					break;
+				}
+				
+				st.setCond(2, true);
 				giveItems(player, SIGNET_RING, 1);
-				qs.setCond(2, true);
 				break;
 			}
-			case "31521-02.html":
+			case "31521-1.htm":
 			{
+				if (!st.isCond(2) || !hasQuestItems(player, SIGNET_RING))
+				{
+					break;
+				}
+				
+				st.setCond(3, true);
+				takeItems(player, SIGNET_RING, -1);
 				giveItems(player, ICE_WINE, 1);
-				qs.setCond(3, true);
 				break;
 			}
-			case "31627-02.html":
+			case "31627-1.htm":
 			{
-				if (!hasQuestItems(player, ICE_WINE))
+				if (!st.isCond(3) || !hasQuestItems(player, ICE_WINE))
 				{
-					return getNoQuestMsg(player);
+					break;
 				}
-				takeItems(player, ICE_WINE, 1);
-				qs.setCond(4, true);
+				
+				st.setCond(4, true);
+				takeItems(player, ICE_WINE, -1);
 				break;
 			}
-			case "31521-05.html":
+			case "31521-3.htm":
 			{
+				if (!st.isCond(4))
+				{
+					break;
+				}
+				
+				st.setCond(5, true);
 				giveItems(player, BOX_OF_COOKIES, 1);
-				qs.setCond(5, true);
 				break;
 			}
-			case "31520-05.html":
+			case "31520-3.htm":
 			{
-				if (!hasQuestItems(player, BOX_OF_COOKIES))
+				if (!st.isCond(5) || !hasQuestItems(player, BOX_OF_COOKIES))
 				{
-					return getNoQuestMsg(player);
+					break;
 				}
-				takeItems(player, BOX_OF_COOKIES, 1);
-				qs.setCond(6, true);
+				
+				st.setCond(6, true);
+				takeItems(player, BOX_OF_COOKIES, -1);
 				break;
 			}
-			case "31520-08.html":
+			case "31520-5.htm":
 			{
-				if (!hasQuestItems(player, SEWING_KIT, JEWEL_BOX, MYSTERIOUS_CLOTH))
+				if (!st.isCond(6) || !hasQuestItems(player, JEWEL_BOX, MYSTERIOUS_CLOTH, SEWING_KIT))
 				{
-					return "31520-09.html";
+					break;
 				}
-				takeItems(player, SEWING_KIT, 1);
+				
+				st.setCond(7, true);
 				takeItems(player, JEWEL_BOX, 1);
 				takeItems(player, MYSTERIOUS_CLOTH, 1);
-				qs.setCond(7, true);
+				takeItems(player, SEWING_KIT, 1);
 				break;
 			}
-			case "31520-12.html":
+			case "31520-7.htm":
 			{
-				if (!hasQuestItems(player, DRESS_SHOES_BOX))
+				if (!st.isCond(7) || !hasQuestItems(player, DRESS_SHOES_BOX))
 				{
-					return "31520-13.html";
+					break;
 				}
+				
 				takeItems(player, DRESS_SHOES_BOX, 1);
 				giveItems(player, FORMAL_WEAR, 1);
-				qs.exitQuest(false, true);
-				break;
-			}
-			default:
-			{
-				htmltext = null;
+				st.exitQuest(false, true);
 				break;
 			}
 		}
+		
 		return htmltext;
 	}
 	
@@ -144,121 +169,101 @@ public class Q00037_MakeFormalWear extends Quest
 	public String onTalk(Npc npc, Player player)
 	{
 		String htmltext = getNoQuestMsg(player);
-		final QuestState qs = getQuestState(player, true);
+		final QuestState st = getQuestState(player, true);
 		
-		switch (npc.getId())
+		switch (st.getState())
 		{
-			case ALEXIS:
+			case State.CREATED:
 			{
-				switch (qs.getState())
+				htmltext = (player.getLevel() < 60) ? "30842-0a.htm" : "30842-0.htm";
+				break;
+			}
+			case State.STARTED:
+			{
+				final int cond = st.getCond();
+				switch (npc.getId())
 				{
-					case State.CREATED:
+					case ALEXIS:
 					{
-						htmltext = (player.getLevel() >= MIN_LEVEL) ? "30842-01.htm" : "30842-02.html";
-						break;
-					}
-					case State.STARTED:
-					{
-						if (qs.isCond(1))
+						if (cond == 1)
 						{
-							htmltext = "30842-04.html";
+							htmltext = "30842-2.htm";
 						}
 						break;
 					}
-					case State.COMPLETED:
+					case LEIKAR:
 					{
-						htmltext = getAlreadyCompletedMsg(player);
+						if (cond == 1)
+						{
+							htmltext = "31520-0.htm";
+						}
+						else if (cond == 2)
+						{
+							htmltext = "31520-1a.htm";
+						}
+						else if ((cond == 5) || (cond == 6))
+						{
+							if (hasQuestItems(player, MYSTERIOUS_CLOTH, JEWEL_BOX, SEWING_KIT))
+							{
+								htmltext = "31520-4.htm";
+							}
+							else if (hasQuestItems(player, BOX_OF_COOKIES))
+							{
+								htmltext = "31520-2.htm";
+							}
+							else
+							{
+								htmltext = "31520-3a.htm";
+							}
+						}
+						else if (cond == 7)
+						{
+							htmltext = (hasQuestItems(player, DRESS_SHOES_BOX)) ? "31520-6.htm" : "31520-5a.htm";
+						}
+						break;
+					}
+					case JEREMY:
+					{
+						if (hasQuestItems(player, SIGNET_RING))
+						{
+							htmltext = "31521-0.htm";
+						}
+						else if (cond == 3)
+						{
+							htmltext = "31521-1a.htm";
+						}
+						else if (cond == 4)
+						{
+							htmltext = "31521-2.htm";
+						}
+						else if (cond > 4)
+						{
+							htmltext = "31521-3a.htm";
+						}
+						break;
+					}
+					case MIST:
+					{
+						if (cond == 3)
+						{
+							htmltext = "31627-0.htm";
+						}
+						else if (cond > 3)
+						{
+							htmltext = "31627-2.htm";
+						}
 						break;
 					}
 				}
 				break;
 			}
-			case LEIKAR:
+			case State.COMPLETED:
 			{
-				if (qs.isStarted())
-				{
-					switch (qs.getCond())
-					{
-						case 1:
-						{
-							htmltext = "31520-01.html";
-							break;
-						}
-						case 2:
-						{
-							htmltext = "31520-03.html";
-							break;
-						}
-						case 5:
-						{
-							htmltext = "31520-04.html";
-							break;
-						}
-						case 6:
-						{
-							htmltext = hasQuestItems(player, SEWING_KIT, JEWEL_BOX, MYSTERIOUS_CLOTH) ? "31520-06.html" : "31520-07.html";
-							break;
-						}
-						case 7:
-						{
-							htmltext = hasQuestItems(player, DRESS_SHOES_BOX) ? "31520-10.html" : "31520-11.html";
-							break;
-						}
-					}
-				}
-				break;
-			}
-			case JEREMY:
-			{
-				if (qs.isStarted())
-				{
-					switch (qs.getCond())
-					{
-						case 2:
-						{
-							htmltext = "31521-01.html";
-							break;
-						}
-						case 3:
-						{
-							htmltext = "31521-03.html";
-							break;
-						}
-						case 4:
-						{
-							htmltext = "31521-04.html";
-							break;
-						}
-						case 5:
-						{
-							htmltext = "31521-06.html";
-							break;
-						}
-					}
-				}
-				break;
-			}
-			case MIST:
-			{
-				if (qs.isStarted())
-				{
-					switch (qs.getCond())
-					{
-						case 3:
-						{
-							htmltext = "31627-01.html";
-							break;
-						}
-						case 4:
-						{
-							htmltext = "31627-03.html";
-							break;
-						}
-					}
-				}
+				htmltext = getAlreadyCompletedMsg(player);
 				break;
 			}
 		}
+		
 		return htmltext;
 	}
 }

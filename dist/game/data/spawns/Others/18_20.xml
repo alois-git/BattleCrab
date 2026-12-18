@@ -1,0 +1,284 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<list xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../../xsd/spawns.xsd">
+	<spawn name="oren01_qm1820_01">
+		<territories>
+			<territory name="oren01_qm1820_01" minZ="-3632" maxZ="-2932">
+				<node x="-48196" y="72432" />
+				<node x="-46160" y="72964" />
+				<node x="-45760" y="76584" />
+				<node x="-48548" y="80216" />
+				<node x="-51460" y="80708" />
+				<node x="-52588" y="77876" />
+			</territory>
+		</territories>
+		<npc id="27070" count="15" respawnTime="180sec" /> <!-- Tumran Orc Brigand -->
+	</spawn>
+	<spawn name="oren24_1820_01">
+		<territories>
+			<territory name="oren24_1820_01" minZ="-3717" maxZ="-3017">
+				<node x="-37552" y="65642" />
+				<node x="-32989" y="65679" />
+				<node x="-33022" y="69440" />
+				<node x="-37829" y="68271" />
+			</territory>
+		</territories>
+		<npc id="20034" count="5" respawnTime="20sec" /> <!-- Prowler -->
+		<npc id="20380" count="7" respawnTime="20sec" /> <!-- Stone Guardian -->
+	</spawn>
+	<spawn name="oren24_1820_02">
+		<territories>
+			<territory name="oren24_1820_02" minZ="-3644" maxZ="-2944">
+				<node x="-46253" y="65695" />
+				<node x="-37724" y="65684" />
+				<node x="-37943" y="67740" />
+				<node x="-43146" y="69786" />
+			</territory>
+		</territories>
+		<npc id="20034" count="9" respawnTime="20sec" /> <!-- Prowler -->
+		<npc id="20380" count="6" respawnTime="20sec" /> <!-- Stone Guardian -->
+	</spawn>
+	<spawn name="oren24_1820_03s">
+		<territories>
+			<territory name="oren24_1820_03s" minZ="-3717" maxZ="-3017">
+				<node x="-36236" y="66099" />
+				<node x="-33602" y="65974" />
+				<node x="-33463" y="68200" />
+				<node x="-35831" y="67903" />
+			</territory>
+		</territories>
+		<npc id="20380" count="3" respawnTime="20sec" /> <!-- Stone Guardian -->
+	</spawn>
+	<spawn name="oren24_1820_04s">
+		<territories>
+			<territory name="oren24_1820_04s" minZ="-3717" maxZ="-3117">
+				<node x="-42206" y="65856" />
+				<node x="-38285" y="65806" />
+				<node x="-38930" y="67552" />
+				<node x="-41396" y="68230" />
+			</territory>
+		</territories>
+		<npc id="20034" count="3" respawnTime="20sec" /> <!-- Prowler -->
+	</spawn>
+	<spawn name="oren25_1820_01">
+		<territories>
+			<territory name="oren25_1820_01" minZ="-3431" maxZ="-2931">
+				<node x="-61349" y="68224" />
+				<node x="-57447" y="71083" />
+				<node x="-60608" y="73067" />
+				<node x="-62946" y="70455" />
+			</territory>
+		</territories>
+		<npc id="20034" count="6" respawnTime="20sec" /> <!-- Prowler -->
+		<npc id="20038" count="6" respawnTime="20sec" /> <!-- Poison Spider -->
+	</spawn>
+	<spawn name="oren25_1820_02">
+		<territories>
+			<territory name="oren25_1820_02" minZ="-3431" maxZ="-2931">
+				<node x="-63084" y="70471" />
+				<node x="-60639" y="73164" />
+				<node x="-62543" y="75749" />
+				<node x="-65415" y="75696" />
+				<node x="-65422" y="71841" />
+			</territory>
+		</territories>
+		<npc id="20038" count="8" respawnTime="20sec" /> <!-- Poison Spider -->
+		<npc id="20380" count="5" respawnTime="20sec" /> <!-- Stone Guardian -->
+	</spawn>
+	<spawn name="oren25_1820_03">
+		<territories>
+			<territory name="oren25_1820_03" minZ="-3677" maxZ="-3077">
+				<node x="-58217" y="72786" />
+				<node x="-58197" y="77349" />
+				<node x="-59239" y="79393" />
+				<node x="-61090" y="78431" />
+				<node x="-61163" y="76066" />
+			</territory>
+		</territories>
+		<npc id="20034" count="8" respawnTime="20sec" /> <!-- Prowler -->
+		<npc id="20038" count="4" respawnTime="20sec" /> <!-- Venomous Spider -->
+	</spawn>
+	<spawn name="oren25_1820_04">
+		<territories>
+			<territory name="oren25_1820_04" minZ="-3677" maxZ="-3077">
+				<node x="-61475" y="76276" />
+				<node x="-61248" y="78467" />
+				<node x="-61753" y="80054" />
+				<node x="-65390" y="79643" />
+				<node x="-65417" y="75848" />
+			</territory>
+		</territories>
+		<npc id="20034" count="8" respawnTime="20sec" /> <!-- Prowler -->
+		<npc id="20418" count="8" respawnTime="20sec" /> <!-- Crystalline Beast -->
+	</spawn>
+	<spawn name="oren25_1820_05">
+		<territories>
+			<territory name="oren25_1820_05" minZ="-3773" maxZ="-3173">
+				<node x="-65338" y="79823" />
+				<node x="-63776" y="80040" />
+				<node x="-61865" y="85901" />
+				<node x="-65374" y="87743" />
+			</territory>
+		</territories>
+		<npc id="20034" count="5" respawnTime="20sec" /> <!-- Prowler -->
+		<npc id="20418" count="5" respawnTime="20sec" /> <!-- Crystalline Beast -->
+	</spawn>
+	<spawn name="oren25_1820_06">
+		<territories>
+			<territory name="oren25_1820_06" minZ="-3773" maxZ="-3173">
+				<node x="-60685" y="79268" />
+				<node x="-59271" y="80041" />
+				<node x="-59758" y="86963" />
+				<node x="-62106" y="84704" />
+			</territory>
+		</territories>
+		<npc id="20034" count="3" respawnTime="20sec" /> <!-- Prowler -->
+		<npc id="20038" count="5" respawnTime="20sec" /> <!-- Poison Spider -->
+	</spawn>
+	<spawn name="oren25_1820_08">
+		<territories>
+			<territory name="oren25_1820_08" minZ="-3462" maxZ="-2762">
+				<node x="-56847" y="72553" />
+				<node x="-53384" y="74492" />
+				<node x="-53844" y="79065" />
+				<node x="-56893" y="77359" />
+			</territory>
+		</territories>
+		<npc id="20034" count="4" respawnTime="20sec" /> <!-- Prowler -->
+		<npc id="20038" count="4" respawnTime="20sec" /> <!-- Venomous Spider -->
+		<npc id="20380" count="4" respawnTime="20sec" /> <!-- Stone Guardian -->
+	</spawn>
+	<spawn name="oren25_1820_09">
+		<territories>
+			<territory name="oren25_1820_09" minZ="-3462" maxZ="-2762">
+				<node x="-53275" y="69831" />
+				<node x="-49567" y="71591" />
+				<node x="-51899" y="75110" />
+				<node x="-56811" y="72388" />
+			</territory>
+		</territories>
+		<npc id="20034" count="5" respawnTime="20sec" /> <!-- Prowler -->
+		<npc id="20380" count="5" respawnTime="20sec" /> <!-- Stone Guardian -->
+	</spawn>
+	<spawn name="oren25_1820_10">
+		<territories>
+			<territory name="oren25_1820_10" minZ="-3644" maxZ="-2944">
+				<node x="-49420" y="71682" />
+				<node x="-46107" y="73367" />
+				<node x="-46339" y="76855" />
+				<node x="-51780" y="75218" />
+			</territory>
+		</territories>
+		<npc id="20034" count="5" respawnTime="20sec" /> <!-- Prowler -->
+		<npc id="20380" count="5" respawnTime="20sec" /> <!-- Stone Guardian -->
+	</spawn>
+	<spawn name="oren25_1820_11">
+		<territories>
+			<territory name="oren25_1820_11" minZ="-3644" maxZ="-2944">
+				<node x="-50744" y="75711" />
+				<node x="-46930" y="76839" />
+				<node x="-48886" y="80775" />
+				<node x="-53980" y="79949" />
+			</territory>
+		</territories>
+		<npc id="20034" count="5" respawnTime="20sec" /> <!-- Prowler -->
+		<npc id="20038" count="5" respawnTime="20sec" /> <!-- Venomous Spider -->
+	</spawn>
+	<spawn name="oren25_1820_12s">
+		<territories>
+			<territory name="oren25_1820_12s" minZ="-3717" maxZ="-3117">
+				<node x="-65282" y="72286" />
+				<node x="-63238" y="72130" />
+				<node x="-62886" y="73987" />
+				<node x="-65280" y="75136" />
+			</territory>
+		</territories>
+		<npc id="20418" count="3" respawnTime="20sec" /> <!-- Crystalline Beast -->
+	</spawn>
+	<spawn name="oren25_1820_13s">
+		<territories>
+			<territory name="oren25_1820_13s" minZ="-3717" maxZ="-3117">
+				<node x="-60608" y="76260" />
+				<node x="-58563" y="76269" />
+				<node x="-59030" y="78487" />
+				<node x="-60641" y="78377" />
+			</territory>
+		</territories>
+		<npc id="20038" count="3" respawnTime="20sec" /> <!-- Venomous Spider -->
+	</spawn>
+	<spawn name="oren25_1820_14s">
+		<territories>
+			<territory name="oren25_1820_14s" minZ="-3768" maxZ="-3168">
+				<node x="-65127" y="83768" />
+				<node x="-62890" y="83761" />
+				<node x="-62907" y="85891" />
+				<node x="-65090" y="86598" />
+			</territory>
+		</territories>
+		<npc id="20043" count="3" respawnTime="20sec" /> <!-- Arachnid Tracker -->
+	</spawn>
+	<spawn name="oren25_1820_15s">
+		<territories>
+			<territory name="oren25_1820_15s" minZ="-3717" maxZ="-3117">
+				<node x="-61039" y="81742" />
+				<node x="-59581" y="81016" />
+				<node x="-59861" y="84019" />
+				<node x="-61637" y="84254" />
+			</territory>
+		</territories>
+		<npc id="20418" count="3" respawnTime="20sec" /> <!-- Crystalline Beast -->
+	</spawn>
+	<spawn name="oren25_1820_18s">
+		<territories>
+			<territory name="oren25_1820_18s" minZ="-3284" maxZ="-2684">
+				<node x="-56345" y="74656" />
+				<node x="-54134" y="76067" />
+				<node x="-54439" y="77887" />
+				<node x="-56436" y="77065" />
+			</territory>
+		</territories>
+		<npc id="20038" count="3" respawnTime="20sec" /> <!-- Venomous Spider -->
+	</spawn>
+	<spawn name="oren25_1820_19s">
+		<territories>
+			<territory name="oren25_1820_19s" minZ="-3354" maxZ="-2754">
+				<node x="-54389" y="70806" />
+				<node x="-52600" y="70980" />
+				<node x="-52782" y="73487" />
+				<node x="-55168" y="72314" />
+			</territory>
+		</territories>
+		<npc id="20038" count="3" respawnTime="20sec" /> <!-- Poison Spider -->
+	</spawn>
+	<spawn name="oren25_1820_20s">
+		<territories>
+			<territory name="oren25_1820_20s" minZ="-3507" maxZ="-3007">
+				<node x="-49663" y="72936" />
+				<node x="-47874" y="73110" />
+				<node x="-48056" y="75617" />
+				<node x="-50442" y="74445" />
+			</territory>
+		</territories>
+		<npc id="20034" count="2" respawnTime="20sec" /> <!-- Prowler -->
+	</spawn>
+	<spawn name="oren25_1820_21s">
+		<territories>
+			<territory name="oren25_1820_21s" minZ="-3507" maxZ="-3007">
+				<node x="-51232" y="77293" />
+				<node x="-49554" y="76893" />
+				<node x="-50531" y="80356" />
+				<node x="-52522" y="78745" />
+			</territory>
+		</territories>
+		<npc id="20038" count="3" respawnTime="20sec" /> <!-- Venomous Spider -->
+	</spawn>
+	<spawn name="18_20">
+		<npc id="30419" x="-44015" y="79683" z="-3648" heading="47152" respawnTime="60sec" /> <!-- Arkenia -->
+		<npc id="30420" x="-61717" y="75401" z="-3352" heading="58500" respawnTime="60sec" /> <!-- Tyra -->
+		<npc id="30421" x="-44225" y="79721" z="-3648" heading="47152" respawnTime="60sec" /> <!-- Varika -->
+		<npc id="30661" x="-59985" y="79234" z="-3496" heading="5300" respawnTime="60sec" /> <!-- Mysterious Dark Elf -->
+		<npc id="30661" x="-44358" y="79442" z="-3704" heading="48000" respawnTime="60sec" /> <!-- Mysterious Dark Elf -->
+		<npc id="30663" x="-42525" y="80087" z="-3856" heading="49152" respawnTime="60sec" /> <!-- Slein Shining Blade -->
+		<npc id="30664" x="-59997" y="79458" z="-3528" heading="0" respawnTime="60sec" /> <!-- Cain Flying Knife -->
+		<npc id="30665" x="-53664" y="85862" z="-3504" heading="53248" respawnTime="60sec" /> <!-- Kristina -->
+	</spawn>
+</list>

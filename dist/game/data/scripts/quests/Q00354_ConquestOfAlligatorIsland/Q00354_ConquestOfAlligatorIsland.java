@@ -1,42 +1,46 @@
 /*
- * This file is part of the L2J Mobius project.
+ * Copyright (c) 2013 L2jMobius
  * 
- * This program is free software: you can redistribute it and/or modify
- * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation, either version 3 of the License, or
- * (at your option) any later version.
+ * Permission is hereby granted, free of charge, to any person obtaining a copy
+ * of this software and associated documentation files (the "Software"), to deal
+ * in the Software without restriction, including without limitation the rights
+ * to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+ * copies of the Software, and to permit persons to whom the Software is
+ * furnished to do so, subject to the following conditions:
  * 
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU
- * General Public License for more details.
+ * The above copyright notice and this permission notice shall be
+ * included in all copies or substantial portions of the Software.
  * 
- * You should have received a copy of the GNU General Public License
- * along with this program. If not, see <http://www.gnu.org/licenses/>.
+ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+ * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+ * FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+ * AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,
+ * WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
+ * IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
  */
 package quests.Q00354_ConquestOfAlligatorIsland;
 
 import java.util.HashMap;
 import java.util.Map;
 
-import org.l2jmobius.gameserver.model.actor.Npc;
-import org.l2jmobius.gameserver.model.actor.Player;
-import org.l2jmobius.gameserver.model.quest.Quest;
-import org.l2jmobius.gameserver.model.quest.QuestState;
+import org.l2jmobius.gameserver.entity.actor.Npc;
+import org.l2jmobius.gameserver.entity.actor.Player;
+import org.l2jmobius.gameserver.mechanics.script.Quest;
+import org.l2jmobius.gameserver.mechanics.script.QuestSound;
+import org.l2jmobius.gameserver.mechanics.script.QuestState;
+import org.l2jmobius.gameserver.mechanics.script.State;
 
 /**
  * Conquest of Alligator Island (354)
- * @author Adry_85
  */
 public class Q00354_ConquestOfAlligatorIsland extends Quest
 {
-	// NPC
-	private static final int KLUCK = 30895;
 	// Items
 	private static final int ALLIGATOR_TOOTH = 5863;
-	// Misc
-	private static final int MIN_LEVEL = 38;
-	// Mobs
+	private static final int TORN_MAP_FRAGMENT = 5864;
+	private static final int PIRATE_TREASURE_MAP = 5915;
+	
+	// Drops
 	private static final Map<Integer, Double> MOB1 = new HashMap<>();
 	private static final Map<Integer, Integer> MOB2 = new HashMap<>();
 	static
@@ -46,102 +50,138 @@ public class Q00354_ConquestOfAlligatorIsland extends Quest
 		MOB1.put(20806, 0.88); // crokian_lad_warrior
 		MOB1.put(20807, 0.92); // farhite_lad
 		MOB2.put(20808, 14); // nos_lad
+		MOB2.put(20991, 69); // tribe_of_swamp
 	}
 	
 	public Q00354_ConquestOfAlligatorIsland()
 	{
-		super(354);
-		addStartNpc(KLUCK);
-		addTalkId(KLUCK);
+		super(354, "Conquest of Alligator Island");
+		registerQuestItems(ALLIGATOR_TOOTH, TORN_MAP_FRAGMENT);
+		addStartNpc(30895); // Kluck
+		addTalkId(30895);
 		addKillId(MOB1.keySet());
 		addKillId(MOB2.keySet());
-		registerQuestItems(ALLIGATOR_TOOTH);
-		addCondMaxLevel(49, getNoQuestMsg(null));
 	}
 	
 	@Override
 	public String onEvent(String event, Npc npc, Player player)
 	{
-		final QuestState qs = getQuestState(player, false);
-		if (qs == null)
+		String htmltext = event;
+		final QuestState st = getQuestState(player, false);
+		if (st == null)
 		{
-			return null;
+			return htmltext;
 		}
 		
-		String htmltext = null;
 		switch (event)
 		{
-			case "30895-04.html":
-			case "30895-05.html":
-			case "30895-09.html":
+			case "30895-02.htm":
 			{
-				htmltext = event;
-				break;
-			}
-			case "30895-02.html":
-			{
-				qs.startQuest();
-				htmltext = event;
-				break;
-			}
-			case "ADENA":
-			{
-				final long count = getQuestItemsCount(player, ALLIGATOR_TOOTH);
-				if (count >= 400)
+				if (!st.isCreated() || (player.getLevel() < 38))
 				{
-					giveAdena(player, 2000, true);
+					break;
+				}
+				
+				st.startQuest();
+				break;
+			}
+			case "30895-03.htm":
+			{
+				if (hasQuestItems(player, TORN_MAP_FRAGMENT))
+				{
+					htmltext = "30895-03a.htm";
+				}
+				break;
+			}
+			case "30895-05.htm":
+			{
+				final int amount = getQuestItemsCount(player, ALLIGATOR_TOOTH);
+				if (amount > 0)
+				{
+					int reward = (amount * 220) + 3100;
+					if (amount >= 100)
+					{
+						reward += 7600;
+						htmltext = "30895-05b.htm";
+					}
+					else
+					{
+						htmltext = "30895-05a.htm";
+					}
+					
 					takeItems(player, ALLIGATOR_TOOTH, -1);
-					htmltext = "30895-06.html";
+					giveAdena(player, reward, true);
 				}
-				else
+				break;
+			}
+			case "30895-07.htm":
+			{
+				if (getQuestItemsCount(player, TORN_MAP_FRAGMENT) >= 10)
 				{
-					htmltext = "30895-08.html";
+					htmltext = "30895-08.htm";
+					takeItems(player, TORN_MAP_FRAGMENT, 10);
+					giveItems(player, PIRATE_TREASURE_MAP, 1);
+					playSound(player, QuestSound.ITEMSOUND_QUEST_ITEMGET);
 				}
 				break;
 			}
-			case "30895-10.html":
+			case "30895-09.htm":
 			{
-				qs.exitQuest(true, true);
-				htmltext = event;
+				if (!st.isStarted())
+				{
+					break;
+				}
+				
+				st.exitQuest(true, true);
 				break;
 			}
 		}
+		
 		return htmltext;
-	}
-	
-	@Override
-	public String onKill(Npc npc, Player player, boolean isSummon)
-	{
-		final QuestState qs = getRandomPartyMemberState(player, -1, 3, npc);
-		if (qs != null)
-		{
-			final int npcId = npc.getId();
-			if (MOB1.containsKey(npcId))
-			{
-				giveItemRandomly(qs.getPlayer(), npc, ALLIGATOR_TOOTH, 1, 0, MOB1.get(npcId), true);
-			}
-			else
-			{
-				final int itemCount = ((getRandom(100) < MOB2.get(npcId)) ? 2 : 1);
-				giveItemRandomly(qs.getPlayer(), npc, ALLIGATOR_TOOTH, itemCount, 0, 1, true);
-			}
-		}
-		return super.onKill(npc, player, isSummon);
 	}
 	
 	@Override
 	public String onTalk(Npc npc, Player player)
 	{
-		final QuestState qs = getQuestState(player, true);
 		String htmltext = getNoQuestMsg(player);
-		if (qs.isCreated())
+		final QuestState st = getQuestState(player, true);
+		
+		switch (st.getState())
 		{
-			htmltext = ((player.getLevel() >= MIN_LEVEL) ? "30895-01.htm" : "30895-03.html");
+			case State.CREATED:
+			{
+				htmltext = (player.getLevel() < 38) ? "30895-00.htm" : "30895-01.htm";
+				break;
+			}
+			case State.STARTED:
+			{
+				htmltext = (hasQuestItems(player, TORN_MAP_FRAGMENT)) ? "30895-03a.htm" : "30895-03.htm";
+				break;
+			}
 		}
-		else if (qs.isStarted())
-		{
-			htmltext = "30895-04.html";
-		}
+		
 		return htmltext;
+	}
+	
+	@Override
+	public void onKill(Npc npc, Player player, boolean isSummon)
+	{
+		final QuestState qs = getRandomPartyMemberState(player, -1, 3, npc);
+		if (qs != null)
+		{
+			final int npcId = npc.getId();
+			final Double mob1Chance = MOB1.get(npcId);
+			if (mob1Chance != null)
+			{
+				giveItemRandomly(player, npc, ALLIGATOR_TOOTH, 1, 0, mob1Chance, true);
+			}
+			else
+			{
+				final int itemCount = ((getRandom(100) < MOB2.get(npcId)) ? 2 : 1);
+				giveItemRandomly(player, npc, ALLIGATOR_TOOTH, itemCount, 0, 1, true);
+			}
+			
+			giveItemRandomly(player, npc, TORN_MAP_FRAGMENT, 1, 0, 0.1, false);
+		}
 	}
 }

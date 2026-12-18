@@ -1,0 +1,626 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<list xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../../xsd/spawns.xsd">
+	<spawn name="gludio01_qm1923_01">
+		<territories>
+			<territory name="gludio01_qm1923_01" minZ="-4312" maxZ="-4012">
+				<node x="-18516" y="193540" />
+				<node x="-17640" y="194404" />
+				<node x="-17816" y="195400" />
+				<node x="-19052" y="194924" />
+			</territory>
+		</territories>
+		<npc id="27100" count="2" respawnTime="180sec" /> <!-- Skeletal Mercenary -->
+	</spawn>
+	<spawn name="gludio01_qm1923_02">
+		<territories>
+			<territory name="gludio01_qm1923_02" minZ="-4196" maxZ="-3896">
+				<node x="-27108" y="174596" />
+				<node x="-26068" y="175068" />
+				<node x="-26104" y="175812" />
+				<node x="-27700" y="175460" />
+			</territory>
+		</territories>
+		<npc id="27100" count="2" respawnTime="180sec" /> <!-- Skeletal Mercenary -->
+	</spawn>
+	<spawn name="gludio40_1923_01">
+		<territories>
+			<territory name="gludio40_1923_01" minZ="-3382" maxZ="-2682">
+				<node x="-32575" y="163982" />
+				<node x="-25445" y="163960" />
+				<node x="-27638" y="166855" />
+				<node x="-32659" y="166573" />
+			</territory>
+		</territories>
+		<npc id="20059" count="3" respawnTime="20sec" /> <!-- Hungry Eye -->
+		<npc id="20063" count="2" respawnTime="20sec" /> <!-- Ol Mahum Shooter -->
+		<npc id="20066" count="3" respawnTime="20sec" /> <!-- Ol Mahum Captain -->
+	</spawn>
+	<spawn name="gludio40_1923_02">
+		<territories>
+			<territory name="gludio40_1923_02" minZ="-3363" maxZ="-2563">
+				<node x="-26025" y="164965" />
+				<node x="-22748" y="167243" />
+				<node x="-24804" y="168760" />
+				<node x="-27540" y="166909" />
+			</territory>
+		</territories>
+		<npc id="20063" count="3" respawnTime="20sec" /> <!-- Ol Mahum Shooter -->
+		<npc id="20066" count="3" respawnTime="20sec" /> <!-- Ol Mahum Captain -->
+		<npc id="20059" count="2" respawnTime="20sec" /> <!-- Hungry Eye -->
+	</spawn>
+	<spawn name="gludio40_1923_03">
+		<territories>
+			<territory name="gludio40_1923_03" minZ="-3407" maxZ="-2707">
+				<node x="-22109" y="167495" />
+				<node x="-17636" y="169536" />
+				<node x="-17949" y="171167" />
+				<node x="-20338" y="171957" />
+				<node x="-22367" y="169278" />
+			</territory>
+		</territories>
+		<npc id="20063" count="2" respawnTime="20sec" /> <!-- Ol Mahum Shooter -->
+		<npc id="20066" count="3" respawnTime="20sec" /> <!-- Ol Mahum Captain -->
+		<npc id="20059" count="1" respawnTime="20sec" /> <!-- Hungry Eye -->
+	</spawn>
+	<spawn name="gludio41_1923_01">
+		<territories>
+			<territory name="gludio41_1923_01" minZ="-3233" maxZ="-2333">
+				<node x="-15907" y="164005" />
+				<node x="-17172" y="166100" />
+				<node x="-19766" y="166018" />
+				<node x="-21663" y="164133" />
+			</territory>
+		</territories>
+		<npc id="20063" count="2" respawnTime="20sec" /> <!-- Ol Mahum Shooter -->
+		<npc id="20066" count="3" respawnTime="20sec" /> <!-- Ol Mahum Captain -->
+		<npc id="20059" count="1" respawnTime="20sec" /> <!-- Hungry Eye -->
+		<npc id="20547" count="2" respawnTime="20sec" /> <!-- Ol Mahum Reserve -->
+	</spawn>
+	<spawn name="gludio41_1923_02">
+		<territories>
+			<territory name="gludio41_1923_02" minZ="-2869" maxZ="-1669">
+				<node x="-10526" y="164030" />
+				<node x="-13281" y="166919" />
+				<node x="-17234" y="166494" />
+				<node x="-15821" y="163989" />
+			</territory>
+		</territories>
+		<npc id="20059" count="2" respawnTime="20sec" /> <!-- Hungry Eye -->
+		<npc id="20063" count="2" respawnTime="20sec" /> <!-- Ol Mahum Shooter -->
+		<npc id="20066" count="2" respawnTime="20sec" /> <!-- Ol Mahum Captain -->
+		<npc id="20547" count="2" respawnTime="20sec" /> <!-- Ol Mahum Reserve -->
+	</spawn>
+	<spawn name="gludio41_1923_03">
+		<territories>
+			<territory name="gludio41_1923_03" minZ="-3167" maxZ="-1767">
+				<node x="-8482" y="167198" />
+				<node x="-11007" y="169568" />
+				<node x="-13171" y="167049" />
+				<node x="-10942" y="164851" />
+			</territory>
+		</territories>
+		<npc id="20059" count="3" respawnTime="20sec" /> <!-- Hungry Eye -->
+		<npc id="20063" count="2" respawnTime="20sec" /> <!-- Ol Mahum Shooter -->
+		<npc id="20066" count="3" respawnTime="20sec" /> <!-- Ol Mahum Captain -->
+	</spawn>
+	<spawn name="gludio41_1923_04">
+		<territories>
+			<territory name="gludio41_1923_04" minZ="-3427" maxZ="-2127">
+				<node x="-7889" y="172500" />
+				<node x="-11058" y="171295" />
+				<node x="-10974" y="169717" />
+				<node x="-7610" y="167769" />
+			</territory>
+		</territories>
+		<npc id="20063" count="2" respawnTime="20sec" /> <!-- Ol Mahum Shooter -->
+		<npc id="20066" count="4" respawnTime="20sec" /> <!-- Ol Mahum Captain -->
+		<npc id="20059" count="2" respawnTime="20sec" /> <!-- Hungry Eye -->
+	</spawn>
+	<spawn name="gludio44_1923_05">
+		<territories>
+			<territory name="gludio44_1923_05" minZ="-3987" maxZ="-3847">
+				<node x="-27322" y="193433" />
+				<node x="-27163" y="193670" />
+				<node x="-27229" y="193921" />
+				<node x="-27436" y="193961" />
+				<node x="-27624" y="193623" />
+				<node x="-27564" y="193470" />
+			</territory>
+			<territory name="gludio44_1923_04" minZ="-3987" maxZ="-3847">
+				<node x="-27418" y="193980" />
+				<node x="-27224" y="193939" />
+				<node x="-27257" y="194460" />
+				<node x="-27413" y="194326" />
+			</territory>
+			<territory name="gludio44_1923_06" minZ="-3981" maxZ="-3841">
+				<node x="-27594" y="192935" />
+				<node x="-27449" y="192977" />
+				<node x="-27333" y="193417" />
+				<node x="-27563" y="193453" />
+				<node x="-27697" y="193091" />
+			</territory>
+			<territory name="gludio44_1923_07" minZ="-3981" maxZ="-3841">
+				<node x="-28100" y="192607" />
+				<node x="-27624" y="192940" />
+				<node x="-27709" y="193082" />
+				<node x="-28177" y="192754" />
+			</territory>
+		</territories>
+		<npc id="21265" count="1" respawnTime="70sec" respawnRandom="15sec" /> <!-- Cave Ant Larva -->
+		<npc id="21266" count="1" respawnTime="70sec" respawnRandom="15sec" /> <!-- Cave Ant Larva -->
+		<npc id="21268" count="1" respawnTime="70sec" respawnRandom="15sec" /> <!-- Cave Ant Larva -->
+	</spawn>
+	<spawn name="gludio44_1923_08">
+		<territories>
+			<territory name="gludio44_1923_08" minZ="-3981" maxZ="-3841">
+				<node x="-27709" y="191942" />
+				<node x="-27365" y="192775" />
+				<node x="-27540" y="192823" />
+				<node x="-27870" y="192010" />
+			</territory>
+			<territory name="gludio44_1923_09" minZ="-3981" maxZ="-3841">
+				<node x="-27926" y="191635" />
+				<node x="-27718" y="191910" />
+				<node x="-27882" y="191979" />
+				<node x="-28095" y="191698" />
+			</territory>
+			<territory name="gludio44_1923_10" minZ="-3978" maxZ="-3838">
+				<node x="-27884" y="191461" />
+				<node x="-27918" y="191609" />
+				<node x="-28104" y="191676" />
+				<node x="-28275" y="191536" />
+				<node x="-28244" y="191305" />
+				<node x="-28057" y="191281" />
+			</territory>
+		</territories>
+		<npc id="21268" count="1" respawnTime="70sec" respawnRandom="15sec" /> <!-- Cave Ant Larva -->
+	</spawn>
+	<spawn name="gludio44_1923_09">
+		<territories>
+			<territory name="gludio44_1923_09" minZ="-3981" maxZ="-3841">
+				<node x="-27926" y="191635" />
+				<node x="-27718" y="191910" />
+				<node x="-27882" y="191979" />
+				<node x="-28095" y="191698" />
+			</territory>
+			<territory name="gludio44_1923_08" minZ="-3981" maxZ="-3841">
+				<node x="-27709" y="191942" />
+				<node x="-27365" y="192775" />
+				<node x="-27540" y="192823" />
+				<node x="-27870" y="192010" />
+			</territory>
+			<territory name="gludio44_1923_10" minZ="-3978" maxZ="-3838">
+				<node x="-27884" y="191461" />
+				<node x="-27918" y="191609" />
+				<node x="-28104" y="191676" />
+				<node x="-28275" y="191536" />
+				<node x="-28244" y="191305" />
+				<node x="-28057" y="191281" />
+			</territory>
+		</territories>
+		<npc id="21265" count="1" respawnTime="70sec" respawnRandom="15sec" /> <!-- Cave Ant Larva -->
+	</spawn>
+	<spawn name="gludio44_1923_10">
+		<territories>
+			<territory name="gludio44_1923_10" minZ="-3978" maxZ="-3838">
+				<node x="-27884" y="191461" />
+				<node x="-27918" y="191609" />
+				<node x="-28104" y="191676" />
+				<node x="-28275" y="191536" />
+				<node x="-28244" y="191305" />
+				<node x="-28057" y="191281" />
+			</territory>
+			<territory name="gludio44_1923_08" minZ="-3981" maxZ="-3841">
+				<node x="-27709" y="191942" />
+				<node x="-27365" y="192775" />
+				<node x="-27540" y="192823" />
+				<node x="-27870" y="192010" />
+			</territory>
+			<territory name="gludio44_1923_09" minZ="-3981" maxZ="-3841">
+				<node x="-27926" y="191635" />
+				<node x="-27718" y="191910" />
+				<node x="-27882" y="191979" />
+				<node x="-28095" y="191698" />
+			</territory>
+		</territories>
+		<npc id="21267" count="1" respawnTime="70sec" respawnRandom="15sec" /> <!-- Cave Ant Larva -->
+	</spawn>
+	<spawn name="gludio44_1923_13">
+		<territories>
+			<territory name="gludio44_1923_13" minZ="-3981" maxZ="-3841">
+				<node x="-28355" y="190580" />
+				<node x="-28344" y="190742" />
+				<node x="-28996" y="190616" />
+				<node x="-28906" y="190446" />
+			</territory>
+			<territory name="gludio44_1923_11" minZ="-3981" maxZ="-3841">
+				<node x="-28123" y="190692" />
+				<node x="-28066" y="191263" />
+				<node x="-28246" y="191286" />
+				<node x="-28318" y="190747" />
+			</territory>
+			<territory name="gludio44_1923_12" minZ="-3981" maxZ="-3841">
+				<node x="-27894" y="189775" />
+				<node x="-28152" y="190667" />
+				<node x="-28283" y="190526" />
+				<node x="-28048" y="189669" />
+			</territory>
+		</territories>
+		<npc id="21266" count="1" respawnTime="70sec" respawnRandom="15sec" /> <!-- Cave Ant Larva -->
+	</spawn>
+	<spawn name="gludio44_1923_14">
+		<territories>
+			<territory name="gludio44_1923_14" minZ="-3981" maxZ="-3841">
+				<node x="-28928" y="190431" />
+				<node x="-29013" y="190603" />
+				<node x="-29744" y="190264" />
+				<node x="-29658" y="190108" />
+			</territory>
+			<territory name="gludio44_1923_15" minZ="-3981" maxZ="-3841">
+				<node x="-29719" y="190140" />
+				<node x="-29954" y="190211" />
+				<node x="-30073" y="189669" />
+				<node x="-29931" y="189622" />
+			</territory>
+			<territory name="gludio44_1923_19" minZ="-3981" maxZ="-3841">
+				<node x="-29786" y="190182" />
+				<node x="-29911" y="190558" />
+				<node x="-30096" y="190612" />
+				<node x="-29962" y="190241" />
+			</territory>
+		</territories>
+		<npc id="21265" count="1" respawnTime="70sec" respawnRandom="15sec" /> <!-- Cave Ant Larva -->
+		<npc id="21266" count="1" respawnTime="70sec" respawnRandom="15sec" /> <!-- Cave Ant Larva -->
+		<npc id="21267" count="1" respawnTime="70sec" respawnRandom="15sec" /> <!-- Cave Ant Larva -->
+	</spawn>
+	<spawn name="gludio44_1923_16">
+		<territories>
+			<territory name="gludio44_1923_16" minZ="-3981" maxZ="-3841">
+				<node x="-29933" y="189583" />
+				<node x="-30092" y="189639" />
+				<node x="-30442" y="189268" />
+				<node x="-30245" y="188899" />
+				<node x="-29839" y="189230" />
+			</territory>
+			<territory name="gludio44_1923_17" minZ="-3981" maxZ="-3841">
+				<node x="-30258" y="188884" />
+				<node x="-30335" y="189025" />
+				<node x="-30628" y="188717" />
+				<node x="-30444" y="188608" />
+			</territory>
+			<territory name="gludio44_1923_18" minZ="-3981" maxZ="-3841">
+				<node x="-30464" y="188608" />
+				<node x="-30639" y="188715" />
+				<node x="-31042" y="188451" />
+				<node x="-30909" y="188307" />
+			</territory>
+		</territories>
+		<npc id="21265" count="1" respawnTime="70sec" respawnRandom="15sec" /> <!-- Cave Ant Larva -->
+		<npc id="21268" count="1" respawnTime="70sec" respawnRandom="15sec" /> <!-- Cave Ant Larva -->
+	</spawn>
+	<spawn name="gludio44_1923_18">
+		<territories>
+			<territory name="gludio44_1923_18" minZ="-3981" maxZ="-3841">
+				<node x="-30464" y="188608" />
+				<node x="-30639" y="188715" />
+				<node x="-31042" y="188451" />
+				<node x="-30909" y="188307" />
+			</territory>
+			<territory name="gludio44_1923_16" minZ="-3981" maxZ="-3841">
+				<node x="-29933" y="189583" />
+				<node x="-30092" y="189639" />
+				<node x="-30442" y="189268" />
+				<node x="-30245" y="188899" />
+				<node x="-29839" y="189230" />
+			</territory>
+			<territory name="gludio44_1923_17" minZ="-3981" maxZ="-3841">
+				<node x="-30258" y="188884" />
+				<node x="-30335" y="189025" />
+				<node x="-30628" y="188717" />
+				<node x="-30444" y="188608" />
+			</territory>
+		</territories>
+		<npc id="21266" count="1" respawnTime="70sec" respawnRandom="15sec" /> <!-- Cave Ant Larva -->
+	</spawn>
+	<spawn name="gludio44_1923_21">
+		<territories>
+			<territory name="gludio44_1923_21" minZ="-3981" maxZ="-3841">
+				<node x="-29891" y="190889" />
+				<node x="-29812" y="191128" />
+				<node x="-29969" y="191254" />
+				<node x="-30068" y="190985" />
+			</territory>
+			<territory name="gludio44_1923_20" minZ="-3981" maxZ="-3841">
+				<node x="-29911" y="190567" />
+				<node x="-29894" y="190877" />
+				<node x="-30081" y="190956" />
+				<node x="-30090" y="190632" />
+			</territory>
+			<territory name="gludio44_1923_22" minZ="-3981" maxZ="-3841">
+				<node x="-29809" y="191147" />
+				<node x="-29549" y="191466" />
+				<node x="-29688" y="191583" />
+				<node x="-29951" y="191270" />
+			</territory>
+			<territory name="gludio44_1923_23" minZ="-3979" maxZ="-3839">
+				<node x="-29511" y="191472" />
+				<node x="-29164" y="191552" />
+				<node x="-29196" y="191737" />
+				<node x="-29660" y="191595" />
+			</territory>
+			<territory name="gludio44_1923_24" minZ="-3979" maxZ="-3839">
+				<node x="-28799" y="191559" />
+				<node x="-28535" y="191666" />
+				<node x="-28651" y="191798" />
+				<node x="-29181" y="191735" />
+				<node x="-29152" y="191554" />
+			</territory>
+		</territories>
+		<npc id="21267" count="1" respawnTime="70sec" respawnRandom="15sec" /> <!-- Cave Ant Larva -->
+	</spawn>
+	<spawn name="gludio44_1923_24">
+		<territories>
+			<territory name="gludio44_1923_24" minZ="-3979" maxZ="-3839">
+				<node x="-28799" y="191559" />
+				<node x="-28535" y="191666" />
+				<node x="-28651" y="191798" />
+				<node x="-29181" y="191735" />
+				<node x="-29152" y="191554" />
+			</territory>
+			<territory name="gludio44_1923_20" minZ="-3981" maxZ="-3841">
+				<node x="-29911" y="190567" />
+				<node x="-29894" y="190877" />
+				<node x="-30081" y="190956" />
+				<node x="-30090" y="190632" />
+			</territory>
+			<territory name="gludio44_1923_21" minZ="-3981" maxZ="-3841">
+				<node x="-29891" y="190889" />
+				<node x="-29812" y="191128" />
+				<node x="-29969" y="191254" />
+				<node x="-30068" y="190985" />
+			</territory>
+			<territory name="gludio44_1923_22" minZ="-3981" maxZ="-3841">
+				<node x="-29809" y="191147" />
+				<node x="-29549" y="191466" />
+				<node x="-29688" y="191583" />
+				<node x="-29951" y="191270" />
+			</territory>
+			<territory name="gludio44_1923_23" minZ="-3979" maxZ="-3839">
+				<node x="-29511" y="191472" />
+				<node x="-29164" y="191552" />
+				<node x="-29196" y="191737" />
+				<node x="-29660" y="191595" />
+			</territory>
+		</territories>
+		<npc id="21268" count="1" respawnTime="70sec" respawnRandom="15sec" /> <!-- Cave Ant Larva -->
+	</spawn>
+	<spawn name="gludio44_1923_27">
+		<territories>
+			<territory name="gludio44_1923_27" minZ="-3979" maxZ="-3839">
+				<node x="-28574" y="192347" />
+				<node x="-28415" y="192485" />
+				<node x="-28678" y="193254" />
+				<node x="-28875" y="193215" />
+			</territory>
+			<territory name="gludio44_1923_25" minZ="-3979" maxZ="-3839">
+				<node x="-28526" y="191672" />
+				<node x="-28401" y="191833" />
+				<node x="-28338" y="192036" />
+				<node x="-28547" y="192054" />
+				<node x="-28648" y="191817" />
+			</territory>
+			<territory name="gludio44_1923_26" minZ="-3979" maxZ="-3839">
+				<node x="-28340" y="192045" />
+				<node x="-28365" y="192219" />
+				<node x="-28430" y="192374" />
+				<node x="-28630" y="192321" />
+				<node x="-28538" y="192067" />
+			</territory>
+		</territories>
+		<npc id="21266" count="1" respawnTime="70sec" respawnRandom="15sec" /> <!-- Cave Ant Larva -->
+	</spawn>
+	<spawn name="gludio44_1923_31">
+		<territories>
+			<territory name="gludio44_1923_31" minZ="-3987" maxZ="-3847">
+				<node x="-27845" y="194373" />
+				<node x="-27526" y="194420" />
+				<node x="-27453" y="194575" />
+				<node x="-27885" y="194557" />
+			</territory>
+			<territory name="gludio44_1923_28" minZ="-3987" maxZ="-3847">
+				<node x="-28680" y="193265" />
+				<node x="-28469" y="193526" />
+				<node x="-28619" y="193826" />
+				<node x="-28781" y="193857" />
+				<node x="-28989" y="193466" />
+				<node x="-28881" y="193224" />
+			</territory>
+			<territory name="gludio44_1923_29" minZ="-3987" maxZ="-3847">
+				<node x="-28686" y="193855" />
+				<node x="-28260" y="194130" />
+				<node x="-28306" y="194335" />
+				<node x="-28731" y="194058" />
+			</territory>
+			<territory name="gludio44_1923_30" minZ="-3987" maxZ="-3847">
+				<node x="-28247" y="194181" />
+				<node x="-27865" y="194373" />
+				<node x="-27908" y="194563" />
+				<node x="-28260" y="194414" />
+			</territory>
+		</territories>
+		<npc id="21267" count="1" respawnTime="70sec" respawnRandom="15sec" /> <!-- Cave Ant Larva -->
+	</spawn>
+	<spawn name="19_23">
+		<npc id="30612" x="-16895" y="194229" z="-4207" heading="11000" respawnTime="60sec" /> <!-- Casian -->
+		<npc id="30660" x="-21101" y="178989" z="-4094" heading="0" respawnTime="60sec" /> <!-- Windy Shaoring -->
+		<npc id="30666" x="-671" y="179051" z="-3708" heading="32768" respawnTime="60sec" /> <!-- Sla -->
+	</spawn>
+	<spawn name="gludio01_qm1923_03m1">
+		<territories>
+			<territory name="gludio01_qm1923_03" minZ="-4632" maxZ="-4132">
+				<node x="-23000" y="189912" />
+				<node x="-21996" y="189464" />
+				<node x="-21796" y="190336" />
+				<node x="-22740" y="190716" />
+			</territory>
+		</territories>
+		<npc id="27100" count="2" respawnTime="180sec" /> <!-- Skeletal Mercenary -->
+	</spawn>
+	<spawn name="gludio01_qm1923_04m1">
+		<territories>
+			<territory name="gludio01_qm1923_04" minZ="-4296" maxZ="-3996">
+				<node x="-10948" y="189532" />
+				<node x="-9344" y="190868" />
+				<node x="-10000" y="191612" />
+				<node x="-12124" y="190824" />
+			</territory>
+		</territories>
+		<npc id="27100" count="2" respawnTime="180sec" /> <!-- Skeletal Mercenary -->
+	</spawn>
+	<spawn name="gludio44_1923_01m1">
+		<territories>
+			<territory name="gludio44_1923_01" minZ="-3987" maxZ="-3837">
+				<node x="-26926" y="194935" />
+				<node x="-26608" y="195109" />
+				<node x="-26718" y="195256" />
+				<node x="-27100" y="195035" />
+			</territory>
+			<territory name="gludio44_1923_02" minZ="-3987" maxZ="-3837">
+				<node x="-27017" y="194727" />
+				<node x="-26927" y="194949" />
+				<node x="-27074" y="195039" />
+				<node x="-27267" y="194970" />
+				<node x="-27326" y="194761" />
+				<node x="-27175" y="194667" />
+			</territory>
+			<territory name="gludio44_1923_03" minZ="-3987" maxZ="-3837">
+				<node x="-27266" y="194478" />
+				<node x="-27178" y="194657" />
+				<node x="-27331" y="194751" />
+				<node x="-27517" y="194408" />
+				<node x="-27428" y="194341" />
+			</territory>
+		</territories>
+		<npc id="21265" count="1" respawnTime="70sec" respawnRandom="15sec" /> <!-- Cave Ant Larva -->
+		<npc id="21266" count="1" respawnTime="70sec" respawnRandom="15sec" /> <!-- Cave Ant Larva -->
+		<npc id="21267" count="1" respawnTime="70sec" respawnRandom="15sec" /> <!-- Cave Ant Larva -->
+	</spawn>
+	<spawn name="gludio44_1923_11m1">
+		<territories>
+			<territory name="gludio44_1923_11" minZ="-3981" maxZ="-3841">
+				<node x="-28123" y="190692" />
+				<node x="-28066" y="191263" />
+				<node x="-28246" y="191286" />
+				<node x="-28318" y="190747" />
+			</territory>
+			<territory name="gludio44_1923_12" minZ="-3981" maxZ="-3841">
+				<node x="-27894" y="189775" />
+				<node x="-28152" y="190667" />
+				<node x="-28283" y="190526" />
+				<node x="-28048" y="189669" />
+			</territory>
+			<territory name="gludio44_1923_13" minZ="-3981" maxZ="-3841">
+				<node x="-28355" y="190580" />
+				<node x="-28344" y="190742" />
+				<node x="-28996" y="190616" />
+				<node x="-28906" y="190446" />
+			</territory>
+		</territories>
+		<npc id="21265" count="1" respawnTime="70sec" respawnRandom="15sec" /> <!-- Cave Ant Larva -->
+		<npc id="21268" count="1" respawnTime="70sec" respawnRandom="15sec" /> <!-- Cave Ant Larva -->
+	</spawn>
+	<spawn name="gludio44_1923_20m1">
+		<territories>
+			<territory name="gludio44_1923_20" minZ="-3981" maxZ="-3841">
+				<node x="-29911" y="190567" />
+				<node x="-29894" y="190877" />
+				<node x="-30081" y="190956" />
+				<node x="-30090" y="190632" />
+			</territory>
+			<territory name="gludio44_1923_21" minZ="-3981" maxZ="-3841">
+				<node x="-29891" y="190889" />
+				<node x="-29812" y="191128" />
+				<node x="-29969" y="191254" />
+				<node x="-30068" y="190985" />
+			</territory>
+			<territory name="gludio44_1923_22" minZ="-3981" maxZ="-3841">
+				<node x="-29809" y="191147" />
+				<node x="-29549" y="191466" />
+				<node x="-29688" y="191583" />
+				<node x="-29951" y="191270" />
+			</territory>
+			<territory name="gludio44_1923_23" minZ="-3979" maxZ="-3839">
+				<node x="-29511" y="191472" />
+				<node x="-29164" y="191552" />
+				<node x="-29196" y="191737" />
+				<node x="-29660" y="191595" />
+			</territory>
+			<territory name="gludio44_1923_24" minZ="-3979" maxZ="-3839">
+				<node x="-28799" y="191559" />
+				<node x="-28535" y="191666" />
+				<node x="-28651" y="191798" />
+				<node x="-29181" y="191735" />
+				<node x="-29152" y="191554" />
+			</territory>
+		</territories>
+		<npc id="21265" count="1" respawnTime="70sec" respawnRandom="15sec" /> <!-- Cave Ant Larva -->
+	</spawn>
+	<spawn name="gludio44_1923_25m1">
+		<territories>
+			<territory name="gludio44_1923_25" minZ="-3979" maxZ="-3839">
+				<node x="-28526" y="191672" />
+				<node x="-28401" y="191833" />
+				<node x="-28338" y="192036" />
+				<node x="-28547" y="192054" />
+				<node x="-28648" y="191817" />
+			</territory>
+			<territory name="gludio44_1923_26" minZ="-3979" maxZ="-3839">
+				<node x="-28340" y="192045" />
+				<node x="-28365" y="192219" />
+				<node x="-28430" y="192374" />
+				<node x="-28630" y="192321" />
+				<node x="-28538" y="192067" />
+			</territory>
+			<territory name="gludio44_1923_27" minZ="-3979" maxZ="-3839">
+				<node x="-28574" y="192347" />
+				<node x="-28415" y="192485" />
+				<node x="-28678" y="193254" />
+				<node x="-28875" y="193215" />
+			</territory>
+		</territories>
+		<npc id="21265" count="1" respawnTime="70sec" respawnRandom="15sec" /> <!-- Cave Ant Larva -->
+		<npc id="21267" count="1" respawnTime="70sec" respawnRandom="15sec" /> <!-- Cave Ant Larva -->
+	</spawn>
+	<spawn name="gludio44_1923_28m1">
+		<territories>
+			<territory name="gludio44_1923_28" minZ="-3987" maxZ="-3847">
+				<node x="-28680" y="193265" />
+				<node x="-28469" y="193526" />
+				<node x="-28619" y="193826" />
+				<node x="-28781" y="193857" />
+				<node x="-28989" y="193466" />
+				<node x="-28881" y="193224" />
+			</territory>
+			<territory name="gludio44_1923_29" minZ="-3987" maxZ="-3847">
+				<node x="-28686" y="193855" />
+				<node x="-28260" y="194130" />
+				<node x="-28306" y="194335" />
+				<node x="-28731" y="194058" />
+			</territory>
+			<territory name="gludio44_1923_30" minZ="-3987" maxZ="-3847">
+				<node x="-28247" y="194181" />
+				<node x="-27865" y="194373" />
+				<node x="-27908" y="194563" />
+				<node x="-28260" y="194414" />
+			</territory>
+			<territory name="gludio44_1923_31" minZ="-3987" maxZ="-3847">
+				<node x="-27845" y="194373" />
+				<node x="-27526" y="194420" />
+				<node x="-27453" y="194575" />
+				<node x="-27885" y="194557" />
+			</territory>
+		</territories>
+		<npc id="21266" count="1" respawnTime="70sec" respawnRandom="15sec" /> <!-- Cave Ant Larva -->
+		<npc id="21268" count="1" respawnTime="70sec" respawnRandom="15sec" /> <!-- Cave Ant Larva -->
+	</spawn>
+</list>

@@ -1,9 +1,51 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <list xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../../xsd/spawns.xsd">
-	<spawn name="17_22">
-		<group>
-			<npc id="30012" x="-79369" y="153318" z="-3160" heading="25270" respawnTime="60sec" /> <!-- Fishing Guild Member -->
-			<npc id="30939" x="-81825" y="155266" z="-3168" heading="48909" respawnTime="60sec" /> <!-- Jones -->
-		</group>
+	<spawn name="gludio34_1722_01">
+		<territories>
+			<territory name="gludio34_1722_01" minZ="-3744" maxZ="-2844">
+				<node x="-76636" y="159384" />
+				<node x="-73117" y="160747" />
+				<node x="-73910" y="163552" />
+				<node x="-77965" y="163536" />
+			</territory>
+		</territories>
+		<npc id="20310" count="4" respawnTime="21sec" /> <!-- Brown Bear -->
+		<npc id="20030" count="6" respawnTime="21sec" /> <!-- Langk Lizardman -->
+	</spawn>
+	<spawn name="gludio34_1722_02">
+		<territories>
+			<territory name="gludio34_1722_02" minZ="-3237" maxZ="-2037">
+				<node x="-74651" y="157158" />
+				<node x="-72153" y="157026" />
+				<node x="-73139" y="160636" />
+				<node x="-76533" y="159305" />
+			</territory>
+		</territories>
+		<npc id="20030" count="3" respawnTime="21sec" /> <!-- Langk Lizardman -->
+		<npc id="20310" count="4" respawnTime="21sec" /> <!-- Brown Bear -->
+	</spawn>
+	<spawn name="gludio34_1722_03">
+		<territories>
+			<territory name="gludio34_1722_03" minZ="-3744" maxZ="-2844">
+				<node x="-73013" y="160837" />
+				<node x="-70478" y="161389" />
+				<node x="-69280" y="163489" />
+				<node x="-73816" y="163566" />
+			</territory>
+		</territories>
+		<npc id="20310" count="2" respawnTime="21sec" /> <!-- Brown Bear -->
+		<npc id="20030" count="3" respawnTime="21sec" /> <!-- Langk Lizardman -->
+	</spawn>
+	<spawn name="gludio34_1722_04">
+		<territories>
+			<territory name="gludio34_1722_04" minZ="-3804" maxZ="-2904">
+				<node x="-70323" y="161328" />
+				<node x="-65834" y="158961" />
+				<node x="-65865" y="163484" />
+				<node x="-69194" y="163489" />
+			</territory>
+		</territories>
+		<npc id="20017" count="4" respawnTime="21sec" /> <!-- Vuku Orc Fighter -->
+		<npc id="20310" count="5" respawnTime="21sec" /> <!-- Brown Bear -->
 	</spawn>
 </list>

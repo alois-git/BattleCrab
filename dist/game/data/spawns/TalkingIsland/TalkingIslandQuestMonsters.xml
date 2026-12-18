@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<list xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../../xsd/spawns.xsd">
+	<spawn name="gludio01_qm1624_01">
+		<territories>
+			<territory name="gludio01_qm1624_01" minZ="-3029" maxZ="-2829">
+				<node x="-118719" y="233139" />
+				<node x="-118519" y="233139" />
+				<node x="-118519" y="233339" />
+				<node x="-118719" y="233339" />
+			</territory>
+		</territories>
+		<npc id="27102" count="1" respawnTime="180sec" /> <!-- Pako The Cat -->
+	</spawn>
+	<spawn name="gludio01_qm1625_02">
+		<territories>
+			<territory name="gludio01_qm1625_02" minZ="-3789" maxZ="-3389">
+				<node x="-121998" y="236299" />
+				<node x="-121382" y="235219" />
+				<node x="-121138" y="235995" />
+				<node x="-121310" y="237847" />
+			</territory>
+		</territories>
+		<npc id="27005" count="1" respawnTime="180sec" /> <!-- Spirit Of Mirrors -->
+	</spawn>
+	<spawn name="gludio01_qm1625_03">
+		<territories>
+			<territory name="gludio01_qm1625_03" minZ="-3623" maxZ="-3173">
+				<node x="-100177" y="234305" />
+				<node x="-98517" y="234345" />
+				<node x="-98537" y="237421" />
+				<node x="-99565" y="236309" />
+			</territory>
+		</territories>
+		<npc id="27004" count="1" respawnTime="180sec" /> <!-- Spirit Of Mirrors -->
+	</spawn>
+</list>

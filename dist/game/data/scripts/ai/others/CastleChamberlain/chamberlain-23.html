@@ -1,10 +1,11 @@
 <html><body>
+<font color="LEVEL">[Manage Castle Functions]</font><br>
 A castle has the following functions:<br>
 <center>
-<Button ALIGN=LEFT ICON="NORMAL" action="bypass -h Quest CastleChamberlain banish_foreigner_show">Expel an outsider</Button>
-<Button ALIGN=LEFT ICON="NORMAL" action="bypass -h Quest CastleChamberlain doors">Open and close castle gates</Button>
-<Button ALIGN=LEFT ICON="NORMAL" action="bypass -h Quest CastleChamberlain siege_functions">Manage the siege functions</Button>
-<Button ALIGN=LEFT ICON="NORMAL" action="bypass -h Quest CastleChamberlain additional_functions">Manage additional functions</Button>
-<Button ALIGN=LEFT ICON="RETURN" action="bypass -h Quest CastleChamberlain chamberlain-01.html">Back</Button>
+<a action="bypass -h Script CastleChamberlain banish_foreigner_show">Dismiss outsiders</a><br>
+<a action="bypass -h Script CastleChamberlain doors">Open and close the castle gate</a><br>
+<a action="bypass -h Script CastleChamberlain siege_functions">Manage castle devices</a><br>
+<a action="bypass -h Script CastleChamberlain siege_change">Manage the next siege time</a><br><br><br>
+<button action="bypass Script CastleChamberlain chamberlain-01.html" value="Back" width=74 height=21 back="L2UI_CH3.Btn1_normalOn" fore="L2UI_CH3.Btn1_normal">
 </center>
-</body></html>      
+</body></html>

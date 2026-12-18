@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<list xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../../xsd/spawns.xsd">
+	<spawn name="aden08_mb2318_14">
+		<territories>
+			<territory name="aden08_mb2318_14" minZ="-4696" maxZ="-4096">
+				<node x="112376" y="46584" />
+				<node x="112524" y="45992" />
+				<node x="113028" y="45688" />
+				<node x="114420" y="45888" />
+				<node x="115296" y="48036" />
+				<node x="114080" y="49052" />
+				<node x="112672" y="48160" />
+			</territory>
+		</territories>
+		<npc id="21797" count="18" respawnTime="80sec" respawnRandom="20sec" /> <!-- Spirit of Timiniel -->
+	</spawn>
+	<spawn name="23_19">
+		<npc id="21797" x="112431" y="47112" z="-4696" heading="0" respawnTime="80sec" /> <!-- Spirit of Timiniel -->
+		<npc id="21797" x="114733" y="48601" z="-4534" heading="10000" respawnTime="80sec" /> <!-- Spirit of Timiniel -->
+		<npc id="30747" x="110395" y="41625" z="-4619" heading="0" respawnTime="60sec" /> <!-- Mimyu -->
+	</spawn>
+</list>

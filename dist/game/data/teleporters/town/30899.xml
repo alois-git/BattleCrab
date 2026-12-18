@@ -1,0 +1,118 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<list xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../../xsd/teleporterData.xsd">
+	<npc id="30899"> <!-- Flauen -->
+		<teleport type="NORMAL">
+			<location name="The Town of Giran" x="83314" y="148012" z="-3400" feeCount="7600" castleId="3" />
+			<location name="Town of Oren" x="83011" y="53207" z="-1470" feeCount="50000" castleId="4" />
+			<location name="The Town of Dion" x="15472" y="142880" z="-2699" feeCount="12000" castleId="2" />
+			<location name="Town of Aden" x="146705" y="25840" z="-2000" feeCount="59000" castleId="5" />
+			<location name="Town of Goddard" x="147596" y="-56294" z="-2776" feeCount="83000" castleId="7" />
+			<location name="Rune Township" x="43835" y="-47749" z="-792" feeCount="82000" castleId="8" />
+			<location name="Town of Schuttgart" x="87478" y="-142297" z="-1352" feeCount="100000" castleId="9" />
+			<location name="The Town of Gludio" x="-12694" y="122776" z="-3114" feeCount="47000" castleId="1" />
+			<location name="Giran Harbor" x="47935" y="186810" z="-3420" feeCount="7100" castleId="3" />
+			<location name="Field of Silence" x="91088" y="182384" z="-3192" feeCount="2500" />
+			<location name="Field of Whispers" x="74592" y="207656" z="-3032" feeCount="2300" />
+			<location name="Alligator Island" x="115583" y="192261" z="-3488" feeCount="2100" />
+			<location name="Garden of Eva" x="84413" y="234334" z="-3656" feeCount="2400" />
+		</teleport>
+		<teleport type="NOBLES_TOKEN">
+			<location name="Gludin Arena" x="-87328" y="142266" z="-3640" feeId="6651" feeCount="1" />
+			<location name="Giran Arena" x="73579" y="142709" z="-3768" feeId="6651" feeCount="1" />
+			<location name="Field of Silence (Western Section)" x="69748" y="186111" z="-2872" feeId="6651" feeCount="1" />
+			<location name="Field of Whispers (Eastern Section)" x="97786" y="209303" z="-3040" feeId="6651" feeCount="1" />
+			<location name="The Center of Alligator Island" x="113708" y="178387" z="-3232" feeId="6651" feeCount="1" />
+			<location name="Inside the Garden of Eva" x="82693" y="242220" z="-6712" feeId="6651" feeCount="1" />
+			<location name="Garden of Eva - 2nd Level" x="79248" y="247390" z="-8816" feeId="6651" feeCount="1" />
+			<location name="Garden of Eva - 3rd Level" x="77868" y="250400" z="-9328" feeId="6651" feeCount="1" />
+			<location name="Garden of Eva - 4th Level" x="78721" y="253309" z="-9840" feeId="6651" feeCount="1" />
+			<location name="Garden of Eva - 5th Level" x="82570" y="252464" z="-10592" feeId="6651" feeCount="1" />
+			<location name="Coliseum" x="146440" y="46723" z="-3400" feeId="6651" feeCount="1" />
+		</teleport>
+		<teleport type="NOBLES_ADENA">
+			<location name="Gludin Arena" x="-87328" y="142266" z="-3640" feeCount="1000" />
+			<location name="Giran Arena" x="73579" y="142709" z="-3768" feeCount="1000" />
+			<location name="Field of Silence (Western Section)" x="69748" y="186111" z="-2872" feeCount="1000" />
+			<location name="Field of Whispers (Eastern Section)" x="97786" y="209303" z="-3040" feeCount="1000" />
+			<location name="The Center of Alligator Island" x="113708" y="178387" z="-3232" feeCount="1000" />
+			<location name="Inside the Garden of Eva" x="82693" y="242220" z="-6712" feeCount="1000" />
+			<location name="Garden of Eva - 2nd level" x="79248" y="247390" z="-8816" feeCount="1000" />
+			<location name="Garden of Eva - 3rd Level" x="77868" y="250400" z="-9328" feeCount="1000" />
+			<location name="Garden of Eva - 4th Level" x="78721" y="253309" z="-9840" feeCount="1000" />
+			<location name="Garden of Eva - 5th level" x="82570" y="252464" z="-10592" feeCount="1000" />
+			<location name="Coliseum" x="146440" y="46723" z="-3400" feeCount="1000" />
+		</teleport>
+		<teleport type="NOBLES_TOKEN" name="NOBLES_TOKEN_TOWN">
+			<location name="Talking Island Village" x="-84141" y="244623" z="-3729" feeId="6651" feeCount="1" />
+			<location name="The Elven Village" x="46951" y="51550" z="-2976" feeId="6651" feeCount="1" />
+			<location name="The Dark Elven Village" x="9709" y="15566" z="-4500" feeId="6651" feeCount="1" />
+			<location name="Orc Village" x="-45158" y="-112583" z="-236" feeId="6651" feeCount="1" />
+			<location name="Dwarven Village" x="115120" y="-178224" z="-917" feeId="6651" feeCount="1" />
+			<location name="Gludin Village" x="-80826" y="149775" z="-3043" feeId="6651" feeCount="1" />
+			<location name="Gludio Castle Town" x="-12694" y="122776" z="-3114" feeId="6651" feeCount="1" />
+			<location name="Dion Castle Town" x="15671" y="142994" z="-2704" feeId="6651" feeCount="1" />
+			<location name="Giran Castle Town" x="83458" y="148012" z="-3400" feeId="6651" feeCount="1" />
+			<location name="The Town of Oren" x="82956" y="53162" z="-1470" feeId="6651" feeCount="1" />
+			<location name="Hunters Village" x="117110" y="76883" z="-2670" feeId="6651" feeCount="1" />
+			<location name="Aden Castle Town" x="146705" y="25840" z="-2000" feeId="6651" feeCount="1" />
+			<location name="Rune Castle Town" x="43826" y="-47688" z="-792" feeId="6651" feeCount="1" />
+			<location name="Goddard Castle Town" x="147978" y="-55408" z="-2728" feeId="6651" feeCount="1" />
+			<location name="Town of Schuttgart" x="87478" y="-142297" z="-1352" feeId="6651" feeCount="1" />
+			<location name="Gludin Arena" x="-87328" y="142266" z="-3640" feeId="6651" feeCount="1" />
+			<location name="Giran Arena" x="73579" y="142709" z="-3768" feeId="6651" feeCount="1" />
+			<location name="Coliseum" x="146440" y="46723" z="-3400" feeId="6651" feeCount="1" />
+		</teleport>
+		<teleport type="NOBLES_TOKEN" name="NOBLES_TOKEN_SSQ">
+			<location name="Necropolis of Sacrifice" x="-41184" y="206752" z="-3357" feeId="6651" feeCount="1" />
+			<location name="Heretics Catacomb" x="39232" y="143568" z="-3651" feeId="6651" feeCount="1" />
+			<location name="Pilgrims Necropolis" x="45600" y="126944" z="-3686" feeId="6651" feeCount="1" />
+			<location name="Catacomb of the Branded" x="43200" y="170688" z="-3251" feeId="6651" feeCount="1" />
+			<location name="Worshipers Necropolis" x="107514" y="174329" z="-3704" feeId="6651" feeCount="1" />
+			<location name="Catacomb of the Apostate" x="74672" y="78032" z="-3398" feeId="6651" feeCount="1" />
+			<location name="Patriots Necropolis" x="-25472" y="77728" z="-3446" feeId="6651" feeCount="1" />
+			<location name="Catacomb of the Witch" x="136672" y="79328" z="-3702" feeId="6651" feeCount="1" />
+			<location name="Ascetics Necropolis" x="-56064" y="78720" z="-3011" feeId="6651" feeCount="1" />
+			<location name="Martyr's Necropolis" x="114496" y="132416" z="-3101" feeId="6651" feeCount="1" />
+			<location name="Disciples Necropolis" x="168560" y="-17968" z="-3174" feeId="6651" feeCount="1" />
+			<location name="Saints Necropolis" x="79296" y="209584" z="-3709" feeId="6651" feeCount="1" />
+			<location name="Catacomb of Dark Omens" x="-22480" y="13872" z="-3174" feeId="6651" feeCount="1" />
+			<location name="Catacomb of the Forbidden Path" x="110912" y="84912" z="-4816" feeId="6651" feeCount="1" />
+		</teleport>
+		<teleport type="NOBLES_ADENA" name="NOBLES_ADENA_TOWN">
+			<location name="Talking Island Village" x="-84141" y="244623" z="-3729" feeCount="1000" />
+			<location name="The Elven Village" x="46951" y="51550" z="-2976" feeCount="1000" />
+			<location name="The Dark Elven Village" x="9709" y="15566" z="-4500" feeCount="1000" />
+			<location name="Orc Village" x="-45158" y="-112583" z="-236" feeCount="1000" />
+			<location name="Dwarven Village" x="115120" y="-178224" z="-917" feeCount="1000" />
+			<location name="Gludin Village" x="-80826" y="149775" z="-3043" feeCount="1000" />
+			<location name="Gludio Castle Town" x="-12694" y="122776" z="-3114" feeCount="1000" />
+			<location name="Dion Castle Town" x="15671" y="142994" z="-2704" feeCount="1000" />
+			<location name="Giran Castle Town" x="83458" y="148012" z="-3400" feeCount="1000" />
+			<location name="The Town of Oren" x="82956" y="53162" z="-1470" feeCount="1000" />
+			<location name="Hunters Village" x="117110" y="76883" z="-2670" feeCount="1000" />
+			<location name="Aden Castle Town" x="146705" y="25840" z="-2000" feeCount="1000" />
+			<location name="Rune Castle Town" x="43826" y="-47688" z="-792" feeCount="1000" />
+			<location name="Goddard Castle Town" x="147978" y="-55408" z="-2728" feeCount="1000" />
+			<location name="Town of Schuttgart" x="87478" y="-142297" z="-1352" feeCount="1000" />
+			<location name="Gludin Arena" x="-87328" y="142266" z="-3640" feeCount="1000" />
+			<location name="Giran Arena" x="73579" y="142709" z="-3768" feeCount="1000" />
+			<location name="Coliseum" x="146440" y="46723" z="-3400" feeCount="1000" />
+		</teleport>
+		<teleport type="NOBLES_ADENA" name="NOBLES_ADENA_SSQ">
+			<location name="Necropolis of Sacrifice" x="-41184" y="206752" z="-3357" feeCount="1000" />
+			<location name="Heretics Catacomb" x="39232" y="143568" z="-3651" feeCount="1000" />
+			<location name="Pilgrims Necropolis" x="45600" y="126944" z="-3686" feeCount="1000" />
+			<location name="Catacomb of the Branded" x="43200" y="170688" z="-3251" feeCount="1000" />
+			<location name="Worshipers Necropolis" x="107514" y="174329" z="-3704" feeCount="1000" />
+			<location name="Catacomb of the Apostate" x="74672" y="78032" z="-3398" feeCount="1000" />
+			<location name="Patriots Necropolis" x="-25472" y="77728" z="-3446" feeCount="1000" />
+			<location name="Catacomb of the Witch" x="136672" y="79328" z="-3702" feeCount="1000" />
+			<location name="Ascetics Necropolis" x="-56064" y="78720" z="-3011" feeCount="1000" />
+			<location name="Martyr's Necropolis" x="114496" y="132416" z="-3101" feeCount="1000" />
+			<location name="Disciples Necropolis" x="168560" y="-17968" z="-3174" feeCount="1000" />
+			<location name="Saints Necropolis" x="79296" y="209584" z="-3709" feeCount="1000" />
+			<location name="Catacomb of Dark Omens" x="-22480" y="13872" z="-3174" feeCount="1000" />
+			<location name="Catacomb of the Forbidden Path" x="110912" y="84912" z="-4816" feeCount="1000" />
+		</teleport>
+	</npc>
+</list>

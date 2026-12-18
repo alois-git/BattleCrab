@@ -1,0 +1,100 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<list xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../../xsd/spawns.xsd">
+	<spawn name="gludio34_1723_01">
+		<territories>
+			<territory name="gludio34_1723_01" minZ="-3764" maxZ="-3064">
+				<node x="-78051" y="164047" />
+				<node x="-72417" y="163960" />
+				<node x="-69351" y="168540" />
+				<node x="-75103" y="169497" />
+			</territory>
+		</territories>
+		<npc id="20017" count="7" respawnTime="21sec" /> <!-- Vuku Orc Fighter -->
+		<npc id="20038" count="5" respawnTime="21sec" /> <!-- Venomous Spider -->
+		<npc id="20030" count="6" respawnTime="21sec" /> <!-- Langk Lizardman -->
+	</spawn>
+	<spawn name="gludio34_1723_02">
+		<territories>
+			<territory name="gludio34_1723_02" minZ="-3879" maxZ="-2979">
+				<node x="-72204" y="163988" />
+				<node x="-65828" y="164053" />
+				<node x="-65850" y="168094" />
+				<node x="-69278" y="168439" />
+			</territory>
+		</territories>
+		<npc id="20038" count="4" respawnTime="21sec" /> <!-- Venomous Spider -->
+		<npc id="20017" count="6" respawnTime="21sec" /> <!-- Vuku Orc Fighter -->
+	</spawn>
+	<spawn name="gludio34_1723_03">
+		<territories>
+			<territory name="gludio34_1723_03" minZ="-3764" maxZ="-3064">
+				<node x="-74404" y="169620" />
+				<node x="-65854" y="168232" />
+				<node x="-65833" y="172134" />
+				<node x="-70810" y="174081" />
+			</territory>
+		</territories>
+		<npc id="20017" count="8" respawnTime="21sec" /> <!-- Vuku Orc Fighter -->
+		<npc id="20043" count="5" respawnTime="21sec" /> <!-- Arachnid Tracker -->
+		<npc id="20038" count="5" respawnTime="21sec" /> <!-- Venomous Spider -->
+	</spawn>
+	<spawn name="gludio34_1723_04">
+		<territories>
+			<territory name="gludio34_1723_04" minZ="-3764" maxZ="-3064">
+				<node x="-70751" y="174144" />
+				<node x="-65817" y="172251" />
+				<node x="-65849" y="178207" />
+				<node x="-67684" y="178315" />
+			</territory>
+		</territories>
+		<npc id="20043" count="5" respawnTime="21sec" /> <!-- Arachnid Tracker -->
+		<npc id="20050" count="3" respawnTime="21sec" /> <!-- Arachnid Predator -->
+	</spawn>
+	<spawn name="gludio34_1723_06s">
+		<territories>
+			<territory name="gludio34_1723_06s" minZ="-3764" maxZ="-3064">
+				<node x="-70521" y="170043" />
+				<node x="-67872" y="168756" />
+				<node x="-67115" y="171426" />
+				<node x="-69289" y="171970" />
+			</territory>
+		</territories>
+		<npc id="20017" count="2" respawnTime="21sec" /> <!-- Vuku Orc Fighter -->
+		<npc id="20030" count="2" respawnTime="21sec" /> <!-- Langk Lizardman -->
+	</spawn>
+	<spawn name="gludio34_1723_07s">
+		<territories>
+			<territory name="gludio34_1723_07s" minZ="-3764" maxZ="-3064">
+				<node x="-70675" y="164924" />
+				<node x="-68364" y="164342" />
+				<node x="-67508" y="166448" />
+				<node x="-69174" y="167754" />
+			</territory>
+		</territories>
+		<npc id="20017" count="2" respawnTime="21sec" /> <!-- Vuku Orc Fighter -->
+		<npc id="20038" count="2" respawnTime="21sec" /> <!-- Venomous Spider -->
+	</spawn>
+	<spawn name="gludio34_1723_08s">
+		<territories>
+			<territory name="gludio34_1723_08s" minZ="-3764" maxZ="-3064">
+				<node x="-74778" y="166929" />
+				<node x="-72707" y="165515" />
+				<node x="-70878" y="167465" />
+				<node x="-73235" y="168518" />
+			</territory>
+		</territories>
+		<npc id="20017" count="2" respawnTime="21sec" /> <!-- Vuku Orc Fighter -->
+		<npc id="20043" count="2" respawnTime="21sec" /> <!-- Arachnid Tracker -->
+	</spawn>
+	<spawn name="gludio34_1723_05sm1">
+		<territories>
+			<territory name="gludio34_1723_05s" minZ="-3764" maxZ="-3064">
+				<node x="-68365" y="174048" />
+				<node x="-66111" y="172916" />
+				<node x="-66030" y="175473" />
+				<node x="-67795" y="176370" />
+			</territory>
+		</territories>
+		<npc id="20030" count="2" respawnTime="21sec" /> <!-- Langk Lizardman -->
+	</spawn>
+</list>

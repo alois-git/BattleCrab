@@ -1,26 +1,22 @@
-﻿<?xml version="1.0" encoding="UTF-8"?>
+<?xml version="1.0" encoding="UTF-8"?>
 <list xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../../xsd/items.xsd">
-	<item id="4200" name="Spellbook: Restore Life" type="EtcItem">
-		<!-- Spellbook needed to learn Restore Life. Used by Bishops. Required level: 44 -->
-		<set name="icon" val="icon.etc_spell_books_assistance_i00" />
+	<item id="4200" type="EtcItem" name="Spellbook: Restore Life">
+		<!-- Spellbook needed to learn Restore Life. Used by Bishops. -->
+		<set name="icon" val="icon.etc_spell_books_defighter_i00" />
 		<set name="immediate_effect" val="true" />
 		<set name="material" val="PAPER" />
 		<set name="weight" val="120" />
 		<set name="price" val="3850" />
-		<set name="commissionItemType" val="SPELLBOOK" />
-		<set name="is_stackable" val="true" />
 	</item>
-	<item id="4201" name="Spellbook: Stun Resistance" type="EtcItem">
-		<!-- Spellbook needed to learn Stun Resistance. Used by Elven Elders. Required level: 40 -->
+	<item id="4201" type="EtcItem" name="Spellbook: Resist Shock">
+		<!-- Spellbook needed to learn Resist Shock. Used by Elven Elders. -->
 		<set name="icon" val="icon.etc_spell_books_white_i00" />
 		<set name="immediate_effect" val="true" />
 		<set name="material" val="PAPER" />
 		<set name="weight" val="120" />
 		<set name="price" val="3200" />
-		<set name="commissionItemType" val="SPELLBOOK" />
-		<set name="is_stackable" val="true" />
 	</item>
-	<item id="4202" name="Chrono Cithara" type="Weapon">
+	<item id="4202" type="Weapon" name="Chrono Cithara">
 		<!-- Chronicle I Souvenir!!! -->
 		<set name="icon" val="icon.weapon_chrono_cithara_i00" />
 		<set name="default_action" val="EQUIP" />
@@ -29,167 +25,143 @@
 		<set name="damage_range" val="0;0;40;120" />
 		<set name="immediate_effect" val="true" />
 		<set name="material" val="STEEL" />
-		<set name="commissionItemType" val="ONE_HAND_SWORD" />
-		<set name="isAppearanceable" val="true" />
 		<set name="is_dropable" val="false" />
 		<stats>
 			<stat type="pAtk">1</stat>
 			<stat type="mAtk">1</stat>
-			<stat type="rCrit">8</stat>
+			<stat type="critRate">8</stat>
 			<stat type="pAtkSpd">379</stat>
 			<stat type="randomDamage">10</stat>
 			<stat type="pAtkRange">40</stat>
 		</stats>
 	</item>
-	<item id="4203" name="Spellbook: Life Leech" type="EtcItem">
-		<!-- Spellbook needed to learn Life Leech. Used by Shillien Knights. Required level: 40 -->
+	<item id="4203" type="EtcItem" name="Spellbook: Life Leech">
+		<!-- Spellbook needed to learn Life Leech. Used by Shillien Knights. -->
 		<set name="icon" val="icon.etc_spell_books_defighter_i00" />
 		<set name="immediate_effect" val="true" />
 		<set name="material" val="PAPER" />
 		<set name="weight" val="120" />
 		<set name="price" val="3200" />
-		<set name="commissionItemType" val="SPELLBOOK" />
-		<set name="is_stackable" val="true" />
 	</item>
-	<item id="4204" name="Amulet: Pa'agrio's Tact" type="EtcItem">
-		<!-- Amulet required for the Pa'agrio's Tact spell. Used by Overlords. Required level: 40 -->
+	<item id="4204" type="EtcItem" name="Amulet: Pa'agrio's Tact">
+		<!-- Amulet required for the Pa'agrio's Tact spell. Used by Overlords. -->
 		<set name="icon" val="icon.etc_orcish_talisman_i00" />
 		<set name="immediate_effect" val="true" />
 		<set name="material" val="PAPER" />
 		<set name="weight" val="120" />
 		<set name="price" val="3200" />
-		<set name="commissionItemType" val="SPELLBOOK" />
-		<set name="is_stackable" val="true" />
 	</item>
-	<item id="4205" name="Amulet: Pa'agrio's Rage" type="EtcItem">
-		<!-- Amulet required for the Pa'agrio's Rage spell. Used by Overlords. Required level: 44 -->
+	<item id="4205" type="EtcItem" name="Amulet: Pa'agrio's Rage">
+		<!-- Amulet required for the Pa'agrio's Rage spell. Used by Overlords. -->
 		<set name="icon" val="icon.etc_orcish_talisman_i00" />
 		<set name="immediate_effect" val="true" />
 		<set name="material" val="PAPER" />
 		<set name="weight" val="120" />
 		<set name="price" val="3850" />
-		<set name="commissionItemType" val="SPELLBOOK" />
-		<set name="is_stackable" val="true" />
 	</item>
-	<item id="4206" name="Spellbook: Transfer Pain" type="EtcItem">
-		<!-- Spellbook needed to learn Transfer Pain. Used by Necromancers, Warlocks, Elemental Summoners and Phantom Summoners. Required level: 40 -->
+	<item id="4206" type="EtcItem" name="Spellbook: Transfer Pain">
+		<!-- Spellbook needed to learn Transfer Pain. Used by Necromancers, Warlocks, Elemental Summoners and Phantom Summoners. -->
 		<set name="icon" val="icon.etc_spell_books_summon_i00" />
 		<set name="immediate_effect" val="true" />
 		<set name="material" val="PAPER" />
 		<set name="weight" val="120" />
 		<set name="price" val="3200" />
-		<set name="commissionItemType" val="SPELLBOOK" />
-		<set name="is_stackable" val="true" />
 	</item>
-	<item id="4207" name="Spellbook: Mana Regeneration" type="EtcItem">
-		<!-- Spellbook needed to learn Mana Regeneration. Used by Spellsingers. Required level: 40 -->
+	<item id="4207" type="EtcItem" name="Spellbook: Mana Regeneration">
+		<!-- Spellbook needed to learn Mana Regeneration. Used by Spellsingers. -->
 		<set name="icon" val="icon.etc_spell_books_assistance_i00" />
 		<set name="immediate_effect" val="true" />
 		<set name="material" val="PAPER" />
 		<set name="weight" val="120" />
 		<set name="price" val="3200" />
-		<set name="commissionItemType" val="SPELLBOOK" />
-		<set name="is_stackable" val="true" />
 	</item>
-	<item id="4208" name="Spellbook: Curse Gloom" type="EtcItem">
-		<!-- Spellbook needed to learn Curse Gloom. Used by Necromancers. Required level: 44 -->
+	<item id="4208" type="EtcItem" name="Spellbook: Curse Gloom">
+		<!-- Spellbook needed to learn Curse Gloom. Used by Necromancers. -->
 		<set name="icon" val="icon.etc_spell_books_black_i00" />
 		<set name="immediate_effect" val="true" />
 		<set name="material" val="PAPER" />
 		<set name="weight" val="120" />
 		<set name="price" val="3850" />
-		<set name="commissionItemType" val="SPELLBOOK" />
-		<set name="is_stackable" val="true" />
 	</item>
-	<item id="4209" name="Change of Heart - Piece 1" type="EtcItem">
-		<!-- Used only during the Change of Heart event. Complete a heart and take it to Puss the Cat to claim your prize. -->
+	<item id="4209" type="EtcItem" name="Change of Heart - Piece 1">
+		<!-- Used only during the Change of Heart event. Complete a heart and take it to Sprockets the Cat to claim your prize. -->
 		<set name="icon" val="icon.etc_heart_i01" />
 		<set name="immediate_effect" val="true" />
 		<set name="material" val="STEEL" />
-		<set name="commissionItemType" val="OTHER_ITEM" />
 		<set name="is_stackable" val="true" />
 	</item>
-	<item id="4210" name="Change of Heart - Piece 2" type="EtcItem">
-		<!-- Used only during the Change of Heart event. Complete a heart and take it to Puss the Cat to claim your prize. -->
+	<item id="4210" type="EtcItem" name="Change of Heart - Piece 2">
+		<!-- Used only during the Change of Heart event. Complete a heart and take it to Sprockets the Cat to claim your prize. -->
 		<set name="icon" val="icon.etc_heart_i02" />
 		<set name="immediate_effect" val="true" />
 		<set name="material" val="STEEL" />
-		<set name="commissionItemType" val="OTHER_ITEM" />
 		<set name="is_stackable" val="true" />
 	</item>
-	<item id="4211" name="Change of Heart - Piece 3" type="EtcItem">
-		<!-- Used only during the Change of Heart event. Complete a heart and take it to Puss the Cat to claim your prize. -->
+	<item id="4211" type="EtcItem" name="Change of Heart - Piece 3">
+		<!-- Used only during the Change of Heart event. Complete a heart and take it to Sprockets the Cat to claim your prize. -->
 		<set name="icon" val="icon.etc_heart_i03" />
 		<set name="immediate_effect" val="true" />
 		<set name="material" val="STEEL" />
-		<set name="commissionItemType" val="OTHER_ITEM" />
 		<set name="is_stackable" val="true" />
 	</item>
-	<item id="4212" name="Change of Heart - Piece 4" type="EtcItem">
-		<!-- Used only during the Change of Heart event. Complete a heart and take it to Puss the Cat to claim your prize. -->
+	<item id="4212" type="EtcItem" name="Change of Heart - Piece 4">
+		<!-- Used only during the Change of Heart event. Complete a heart and take it to Sprockets the Cat to claim your prize. -->
 		<set name="icon" val="icon.etc_heart_i04" />
 		<set name="immediate_effect" val="true" />
 		<set name="material" val="STEEL" />
-		<set name="commissionItemType" val="OTHER_ITEM" />
 		<set name="is_stackable" val="true" />
 	</item>
-	<item id="4213" name="Change of Heart - Piece 5" type="EtcItem">
-		<!-- Used only during the Change of Heart event. Complete a heart and take it to Puss the Cat to claim your prize. -->
+	<item id="4213" type="EtcItem" name="Change of Heart - Piece 5">
+		<!-- Used only during the Change of Heart event. Complete a heart and take it to Sprockets the Cat to claim your prize. -->
 		<set name="icon" val="icon.etc_heart_i05" />
 		<set name="immediate_effect" val="true" />
 		<set name="material" val="STEEL" />
-		<set name="commissionItemType" val="OTHER_ITEM" />
 		<set name="is_stackable" val="true" />
 	</item>
-	<item id="4214" name="Change of Heart - Piece 6" type="EtcItem">
-		<!-- Used only during the Change of Heart event. Complete a heart and take it to Puss the Cat to claim your prize. -->
+	<item id="4214" type="EtcItem" name="Change of Heart - Piece 6">
+		<!-- Used only during the Change of Heart event. Complete a heart and take it to Sprockets the Cat to claim your prize. -->
 		<set name="icon" val="icon.etc_heart_i06" />
 		<set name="immediate_effect" val="true" />
 		<set name="material" val="STEEL" />
-		<set name="commissionItemType" val="OTHER_ITEM" />
 		<set name="is_stackable" val="true" />
 	</item>
-	<item id="4215" name="Change of Heart - Piece 7" type="EtcItem">
-		<!-- Used only during the Change of Heart event. Complete a heart and take it to Puss the Cat to claim your prize. -->
+	<item id="4215" type="EtcItem" name="Change of Heart - Piece 7">
+		<!-- Used only during the Change of Heart event. Complete a heart and take it to Sprockets the Cat to claim your prize. -->
 		<set name="icon" val="icon.etc_heart_i07" />
 		<set name="immediate_effect" val="true" />
 		<set name="material" val="STEEL" />
-		<set name="commissionItemType" val="OTHER_ITEM" />
 		<set name="is_stackable" val="true" />
 	</item>
-	<item id="4216" name="Change of Heart - Piece 8" type="EtcItem">
-		<!-- Used only during the Change of Heart event. Complete a heart and take it to Puss the Cat to claim your prize. -->
+	<item id="4216" type="EtcItem" name="Change of Heart - Piece 8">
+		<!-- Used only during the Change of Heart event. Complete a heart and take it to Sprockets the Cat to claim your prize. -->
 		<set name="icon" val="icon.etc_heart_i08" />
 		<set name="immediate_effect" val="true" />
 		<set name="material" val="STEEL" />
-		<set name="commissionItemType" val="OTHER_ITEM" />
 		<set name="is_stackable" val="true" />
 	</item>
-	<item id="4217" name="Change of Heart - Piece 9" type="EtcItem">
-		<!-- Used only during the Change of Heart event. Complete a heart and take it to Puss the Cat to claim your prize. -->
+	<item id="4217" type="EtcItem" name="Change of Heart - Piece 9">
+		<!-- Used only during the Change of Heart event. Complete a heart and take it to Sprockets the Cat to claim your prize. -->
 		<set name="icon" val="icon.etc_heart_i09" />
 		<set name="immediate_effect" val="true" />
 		<set name="material" val="STEEL" />
-		<set name="commissionItemType" val="OTHER_ITEM" />
 		<set name="is_stackable" val="true" />
 	</item>
-	<item id="4218" name="L2 Day - Scroll: Mana Regeneration" type="EtcItem">
-		<!-- Increases MP Recovery Rate. -->
+	<item id="4218" type="EtcItem" name="L2 Day - Scroll of Mana Regeneration">
+		<!-- MP is instantly restored. -->
 		<set name="icon" val="icon.etc_scroll_white_i00" />
 		<set name="default_action" val="SKILL_REDUCE" />
 		<set name="etcitem_type" val="SCROLL" />
 		<set name="material" val="PAPER" />
-		<set name="weight" val="10" />
+		<set name="weight" val="120" />
 		<set name="is_stackable" val="true" />
 		<set name="is_oly_restricted" val="true" />
 		<set name="handler" val="ItemSkills" />
-		<set name="commissionItemType" val="SCROLL_OTHER" />
 		<set name="for_npc" val="true" />
 		<skills>
-			<skill id="2064" level="1" /> <!-- Scroll: Mana Regeneration -->
+			<skill id="2064" level="1" /> <!-- Scroll of Mana Regeneration -->
 		</skills>
 	</item>
-	<item id="4219" name="Dream Sword" type="Weapon">
+	<item id="4219" type="Weapon" name="Dream Sword">
 		<set name="icon" val="icon.weapon_knights_sword_i00" />
 		<set name="default_action" val="EQUIP" />
 		<set name="weapon_type" val="SWORD" />
@@ -198,24 +170,24 @@
 		<set name="immediate_effect" val="true" />
 		<set name="material" val="BRONZE" />
 		<set name="weight" val="1530" />
+		<set name="price" val="244000" />
 		<set name="soulshots" val="2" />
 		<set name="spiritshots" val="2" />
 		<set name="is_tradable" val="false" />
 		<set name="is_dropable" val="false" />
 		<set name="is_destroyable" val="false" />
 		<set name="is_sellable" val="false" />
-		<set name="isAppearanceable" val="true" />
 		<set name="is_depositable" val="false" />
 		<stats>
 			<stat type="pAtk">31</stat>
 			<stat type="mAtk">21</stat>
-			<stat type="rCrit">8</stat>
+			<stat type="critRate">8</stat>
 			<stat type="pAtkSpd">379</stat>
 			<stat type="randomDamage">10</stat>
 			<stat type="pAtkRange">40</stat>
 		</stats>
 	</item>
-	<item id="4220" name="Dream Knife" type="Weapon">
+	<item id="4220" type="Weapon" name="Dream Knife">
 		<set name="icon" val="icon.weapon_assassin_knife_i00" />
 		<set name="default_action" val="EQUIP" />
 		<set name="weapon_type" val="DAGGER" />
@@ -224,25 +196,25 @@
 		<set name="immediate_effect" val="true" />
 		<set name="material" val="STEEL" />
 		<set name="weight" val="1110" />
+		<set name="price" val="244000" />
 		<set name="soulshots" val="2" />
 		<set name="spiritshots" val="2" />
 		<set name="is_tradable" val="false" />
 		<set name="is_dropable" val="false" />
 		<set name="is_destroyable" val="false" />
 		<set name="is_sellable" val="false" />
-		<set name="isAppearanceable" val="true" />
 		<set name="is_depositable" val="false" />
 		<stats>
 			<stat type="pAtk">27</stat>
 			<stat type="mAtk">21</stat>
-			<stat type="rCrit">12</stat>
+			<stat type="critRate">12</stat>
 			<stat type="accCombat">-3.75</stat>
 			<stat type="pAtkSpd">433</stat>
 			<stat type="randomDamage">5</stat>
 			<stat type="pAtkRange">40</stat>
 		</stats>
 	</item>
-	<item id="4221" name="Ubiquitous Axe" type="Weapon">
+	<item id="4221" type="Weapon" name="Ubiquitous Axe">
 		<set name="icon" val="icon.weapon_tomahawk_i00" />
 		<set name="default_action" val="EQUIP" />
 		<set name="weapon_type" val="BLUNT" />
@@ -251,36 +223,36 @@
 		<set name="immediate_effect" val="true" />
 		<set name="material" val="STEEL" />
 		<set name="weight" val="1850" />
+		<set name="price" val="244000" />
 		<set name="soulshots" val="2" />
 		<set name="spiritshots" val="2" />
 		<set name="is_tradable" val="false" />
 		<set name="is_dropable" val="false" />
 		<set name="is_destroyable" val="false" />
 		<set name="is_sellable" val="false" />
-		<set name="isAppearanceable" val="true" />
 		<set name="is_depositable" val="false" />
 		<stats>
 			<stat type="pAtk">31</stat>
 			<stat type="mAtk">21</stat>
-			<stat type="rCrit">6</stat>
-			<stat type="accCombat">8</stat>
+			<stat type="critRate">4</stat>
+			<stat type="accCombat">4.75</stat>
 			<stat type="pAtkSpd">379</stat>
 			<stat type="randomDamage">20</stat>
 			<stat type="pAtkRange">40</stat>
 		</stats>
 	</item>
-	<item id="4222" name="Dream Shield" type="Armor">
+	<item id="4222" type="Armor" name="Dream Shield">
 		<set name="icon" val="icon.shield_hoplon_i00" />
 		<set name="default_action" val="EQUIP" />
 		<set name="bodypart" val="lhand" />
 		<set name="immediate_effect" val="true" />
 		<set name="material" val="BONE" />
 		<set name="weight" val="1380" />
+		<set name="price" val="12900" />
 		<set name="is_tradable" val="false" />
 		<set name="is_dropable" val="false" />
 		<set name="is_destroyable" val="false" />
 		<set name="is_sellable" val="false" />
-		<set name="isAppearanceable" val="true" />
 		<set name="is_depositable" val="false" />
 		<stats>
 			<stat type="rEvas">-8</stat>
@@ -288,18 +260,18 @@
 			<stat type="sDef">90</stat>
 		</stats>
 	</item>
-	<item id="4223" name="Ubiquitous Shield" type="Armor">
+	<item id="4223" type="Armor" name="Ubiquitous Shield">
 		<set name="icon" val="icon.shield_dwarven_chain_shield_i00" />
 		<set name="default_action" val="EQUIP" />
 		<set name="bodypart" val="lhand" />
 		<set name="immediate_effect" val="true" />
 		<set name="material" val="BONE" />
 		<set name="weight" val="1380" />
+		<set name="price" val="12900" />
 		<set name="is_tradable" val="false" />
 		<set name="is_dropable" val="false" />
 		<set name="is_destroyable" val="false" />
 		<set name="is_sellable" val="false" />
-		<set name="isAppearanceable" val="true" />
 		<set name="is_depositable" val="false" />
 		<stats>
 			<stat type="rEvas">-8</stat>
@@ -307,7 +279,7 @@
 			<stat type="sDef">90</stat>
 		</stats>
 	</item>
-	<item id="4224" name="Dream Armor" type="Armor">
+	<item id="4224" type="Armor" name="Dream Armor">
 		<set name="icon" val="icon.armor_blast_plate_i00" />
 		<set name="default_action" val="EQUIP" />
 		<set name="armor_type" val="HEAVY" />
@@ -315,17 +287,20 @@
 		<set name="immediate_effect" val="true" />
 		<set name="material" val="BRONZE" />
 		<set name="weight" val="8920" />
+		<set name="price" val="49200" />
 		<set name="is_tradable" val="false" />
 		<set name="is_dropable" val="false" />
 		<set name="is_destroyable" val="false" />
-		<set name="is_depositable" val="false" />
-		<set name="isAppearanceable" val="true" />
 		<set name="is_sellable" val="false" />
+		<set name="is_depositable" val="false" />
+		<conditions msgId="1518">
+			<player races="HUMAN,ELF,DARK_ELF,ORC,DWARF" />
+		</conditions>
 		<stats>
 			<stat type="pDef">68</stat>
 		</stats>
 	</item>
-	<item id="4225" name="Dream Stockings" type="Armor">
+	<item id="4225" type="Armor" name="Dream Stockings">
 		<set name="icon" val="icon.armor_mithril_gaiters_i00" />
 		<set name="default_action" val="EQUIP" />
 		<set name="armor_type" val="HEAVY" />
@@ -333,51 +308,54 @@
 		<set name="immediate_effect" val="true" />
 		<set name="material" val="BRONZE" />
 		<set name="weight" val="3960" />
+		<set name="price" val="30700" />
 		<set name="is_tradable" val="false" />
 		<set name="is_dropable" val="false" />
 		<set name="is_destroyable" val="false" />
-		<set name="is_depositable" val="false" />
-		<set name="isAppearanceable" val="true" />
 		<set name="is_sellable" val="false" />
+		<set name="is_depositable" val="false" />
+		<conditions msgId="1518">
+			<player races="HUMAN,ELF,DARK_ELF,ORC,DWARF" />
+		</conditions>
 		<stats>
 			<stat type="pDef">43</stat>
 		</stats>
 	</item>
-	<item id="4226" name="Dream Gloves" type="Armor">
+	<item id="4226" type="Armor" name="Dream Gloves">
 		<set name="icon" val="icon.armor_gauntlet_i00" />
 		<set name="default_action" val="EQUIP" />
 		<set name="bodypart" val="gloves" />
 		<set name="immediate_effect" val="true" />
 		<set name="material" val="LEATHER" />
 		<set name="weight" val="650" />
+		<set name="price" val="12300" />
 		<set name="is_tradable" val="false" />
 		<set name="is_dropable" val="false" />
 		<set name="is_destroyable" val="false" />
-		<set name="is_depositable" val="false" />
-		<set name="isAppearanceable" val="true" />
 		<set name="is_sellable" val="false" />
+		<set name="is_depositable" val="false" />
 		<stats>
 			<stat type="pDef">17</stat>
 		</stats>
 	</item>
-	<item id="4227" name="Dream Boots" type="Armor">
+	<item id="4227" type="Armor" name="Dream Boots">
 		<set name="icon" val="icon.armor_chain_boots_i00" />
 		<set name="default_action" val="EQUIP" />
 		<set name="bodypart" val="feet" />
 		<set name="immediate_effect" val="true" />
 		<set name="material" val="CLOTH" />
 		<set name="weight" val="1310" />
+		<set name="price" val="12300" />
 		<set name="is_tradable" val="false" />
 		<set name="is_dropable" val="false" />
 		<set name="is_destroyable" val="false" />
-		<set name="is_depositable" val="false" />
-		<set name="isAppearanceable" val="true" />
 		<set name="is_sellable" val="false" />
+		<set name="is_depositable" val="false" />
 		<stats>
 			<stat type="pDef">17</stat>
 		</stats>
 	</item>
-	<item id="4228" name="Ubiquitous Armor" type="Armor">
+	<item id="4228" type="Armor" name="Ubiquitous Armor">
 		<set name="icon" val="icon.armor_compound_scale_mail_i00" />
 		<set name="default_action" val="EQUIP" />
 		<set name="armor_type" val="HEAVY" />
@@ -385,17 +363,20 @@
 		<set name="immediate_effect" val="true" />
 		<set name="material" val="BRONZE" />
 		<set name="weight" val="8920" />
+		<set name="price" val="49200" />
 		<set name="is_tradable" val="false" />
 		<set name="is_dropable" val="false" />
 		<set name="is_destroyable" val="false" />
-		<set name="is_depositable" val="false" />
-		<set name="isAppearanceable" val="true" />
 		<set name="is_sellable" val="false" />
+		<set name="is_depositable" val="false" />
+		<conditions msgId="1518">
+			<player races="HUMAN,ELF,DARK_ELF,ORC,DWARF" />
+		</conditions>
 		<stats>
 			<stat type="pDef">68</stat>
 		</stats>
 	</item>
-	<item id="4229" name="Ubiquitous Stockings" type="Armor">
+	<item id="4229" type="Armor" name="Ubiquitous Stockings">
 		<set name="icon" val="icon.armor_compound_scale_gaiters_i00" />
 		<set name="default_action" val="EQUIP" />
 		<set name="armor_type" val="HEAVY" />
@@ -403,92 +384,92 @@
 		<set name="immediate_effect" val="true" />
 		<set name="material" val="BRONZE" />
 		<set name="weight" val="3960" />
+		<set name="price" val="30700" />
 		<set name="is_tradable" val="false" />
 		<set name="is_dropable" val="false" />
 		<set name="is_destroyable" val="false" />
-		<set name="is_depositable" val="false" />
-		<set name="isAppearanceable" val="true" />
 		<set name="is_sellable" val="false" />
+		<set name="is_depositable" val="false" />
+		<conditions msgId="1518">
+			<player races="HUMAN,ELF,DARK_ELF,ORC,DWARF" />
+		</conditions>
 		<stats>
 			<stat type="pDef">43</stat>
 		</stats>
 	</item>
-	<item id="4230" name="Ubiquitous Gloves" type="Armor">
+	<item id="4230" type="Armor" name="Ubiquitous Gloves">
 		<set name="icon" val="icon.armor_manticor_skin_gloves_i00" />
 		<set name="default_action" val="EQUIP" />
 		<set name="bodypart" val="gloves" />
 		<set name="immediate_effect" val="true" />
 		<set name="material" val="LEATHER" />
 		<set name="weight" val="650" />
+		<set name="price" val="12300" />
 		<set name="is_tradable" val="false" />
 		<set name="is_dropable" val="false" />
 		<set name="is_destroyable" val="false" />
-		<set name="is_depositable" val="false" />
-		<set name="isAppearanceable" val="true" />
 		<set name="is_sellable" val="false" />
+		<set name="is_depositable" val="false" />
 		<stats>
 			<stat type="pDef">17</stat>
 		</stats>
 	</item>
-	<item id="4231" name="Ubiquitous Boots" type="Armor">
+	<item id="4231" type="Armor" name="Ubiquitous Boots">
 		<set name="icon" val="icon.armor_iron_boots_i00" />
 		<set name="default_action" val="EQUIP" />
 		<set name="bodypart" val="feet" />
 		<set name="immediate_effect" val="true" />
 		<set name="material" val="CLOTH" />
 		<set name="weight" val="1310" />
+		<set name="price" val="12300" />
 		<set name="is_tradable" val="false" />
 		<set name="is_dropable" val="false" />
 		<set name="is_destroyable" val="false" />
-		<set name="is_depositable" val="false" />
-		<set name="isAppearanceable" val="true" />
 		<set name="is_sellable" val="false" />
+		<set name="is_depositable" val="false" />
 		<stats>
 			<stat type="pDef">17</stat>
 		</stats>
 	</item>
-	<item id="4232" name="Dice" type="EtcItem">
-		<!-- Simple game of chance! Roll 'em!! -->
+	<item id="4232" type="EtcItem" name="Dice">
+		<!-- A simple game of chance! Roll 'em!! -->
 		<set name="icon" val="icon.etc_dice_a_i00" />
 		<set name="default_action" val="DICE" />
 		<set name="immediate_effect" val="true" />
 		<set name="material" val="STEEL" />
 		<set name="price" val="500" />
 		<set name="reuse_delay" val="5000" />
-		<set name="commissionItemType" val="OTHER_ITEM" />
+		<set name="is_dropable" val="false" />
 		<set name="handler" val="RollingDice" />
-		<set name="is_destroyable" val="false" />
 	</item>
-	<item id="4233" name="Knuckle Duster" type="Weapon">
-		<!-- When enchanted, P. Atk. of a dualsword increases more significantly than that of one-handed or fist weapon. -->
+	<item id="4233" type="Weapon" name="Knuckle Duster">
+		<!-- Bestows one of the following functions, Rsk. Evasion, Rsk. Haste or Haste. -->
 		<set name="icon" val="icon.weapon_knuckle_dust_i00" />
 		<set name="default_action" val="EQUIP" />
 		<set name="weapon_type" val="DUALFIST" />
 		<set name="bodypart" val="lrhand" />
 		<set name="damage_range" val="0;0;32;120" />
 		<set name="immediate_effect" val="true" />
-		<set name="crystal_count" val="118" />
+		<set name="crystal_count" val="1148" />
 		<set name="crystal_type" val="C" />
 		<set name="material" val="FINE_STEEL" />
 		<set name="weight" val="1490" />
-		<set name="price" val="441940" />
+		<set name="price" val="2870000" />
 		<set name="soulshots" val="2" />
 		<set name="spiritshots" val="2" />
-		<set name="commissionItemType" val="FIST_WEAPON" />
-		<set name="isAppearanceable" val="true" />
 		<set name="enchant_enabled" val="true" />
 		<stats>
 			<stat type="pAtk">148</stat>
 			<stat type="mAtk">68</stat>
-			<stat type="rCrit">6</stat>
-			<stat type="accCombat">8</stat>
+			<stat type="critRate">4</stat>
+			<stat type="accCombat">4.75</stat>
 			<stat type="pAtkSpd">325</stat>
 			<stat type="randomDamage">5</stat>
 			<stat type="pAtkRange">40</stat>
 		</stats>
 	</item>
-	<item id="4234" name="Hatchling's Lv. 65 Armor" type="Armor">
-		<!-- Can be put on by Double-clicking. Exclusively used by a Hatchling. -->
+	<item id="4234" type="Armor" name="Hatchling's Level 65 Armor">
+		<!-- Can be put on by double-clicking. Exclusively used by a hatchling. -->
 		<set name="icon" val="icon.etc_pet_armor_i06" />
 		<set name="default_action" val="EQUIP" />
 		<set name="armor_type" val="LIGHT" />
@@ -496,20 +477,18 @@
 		<set name="immediate_effect" val="true" />
 		<set name="material" val="LEATHER" />
 		<set name="weight" val="160" />
-		<set name="price" val="1566000" />
-		<set name="commissionItemType" val="PET_EQUIPMENT" />
-		<set name="isAppearanceable" val="true" />
+		<set name="price" val="5628000" />
 		<set name="for_npc" val="true" />
-		<cond msgId="1518">
+		<conditions msgId="600">
 			<player categoryType="HATCHLING_GROUP" />
-		</cond>
+		</conditions>
 		<stats>
 			<stat type="mDef">50</stat>
 			<stat type="pDef">50</stat>
 		</stats>
 	</item>
-	<item id="4235" name="Hatchling's Lv. 75 Armor" type="Armor">
-		<!-- Can be put on by Double-clicking. Exclusively used by a Hatchling. -->
+	<item id="4235" type="Armor" name="Hatchling's Level 75 Armor">
+		<!-- Can be put on by double-clicking. Exclusively used by a hatchling. -->
 		<set name="icon" val="icon.etc_pet_armor_i07" />
 		<set name="default_action" val="EQUIP" />
 		<set name="armor_type" val="LIGHT" />
@@ -517,19 +496,17 @@
 		<set name="immediate_effect" val="true" />
 		<set name="material" val="LEATHER" />
 		<set name="weight" val="160" />
-		<set name="price" val="4793000" />
-		<set name="commissionItemType" val="PET_EQUIPMENT" />
-		<set name="isAppearanceable" val="true" />
+		<set name="price" val="19073000" />
 		<set name="for_npc" val="true" />
-		<cond msgId="1518">
+		<conditions msgId="600">
 			<player categoryType="HATCHLING_GROUP" />
-		</cond>
+		</conditions>
 		<stats>
 			<stat type="mDef">58</stat>
 			<stat type="pDef">58</stat>
 		</stats>
 	</item>
-	<item id="4236" name="Gara Item" type="Armor">
+	<item id="4236" type="Armor" name="Gara Item">
 		<set name="icon" val="icon.etc_pet_armor_i07" />
 		<set name="default_action" val="EQUIP" />
 		<set name="armor_type" val="LIGHT" />
@@ -537,20 +514,18 @@
 		<set name="immediate_effect" val="true" />
 		<set name="material" val="LEATHER" />
 		<set name="weight" val="160" />
-		<set name="price" val="4793000" />
-		<set name="commissionItemType" val="PET_EQUIPMENT" />
-		<set name="isAppearanceable" val="true" />
+		<set name="price" val="19073000" />
 		<set name="for_npc" val="true" />
-		<cond msgId="1518">
+		<conditions msgId="600">
 			<player categoryType="HATCHLING_GROUP" />
-		</cond>
+		</conditions>
 		<stats>
 			<stat type="mDef">58</stat>
 			<stat type="pDef">58</stat>
 		</stats>
 	</item>
-	<item id="4237" name="Hatchling's Lv. 65 Weapon" type="Weapon">
-		<!-- Can be put on by Double-clicking. Exclusively used by a Hatchling. -->
+	<item id="4237" type="Weapon" name="Hatchling's Level 65 Weapon">
+		<!-- Can be put on by double-clicking. Exclusively used by a hatchling. -->
 		<set name="icon" val="icon.etc_pet_arms_i04" />
 		<set name="default_action" val="EQUIP" />
 		<set name="weapon_type" val="SWORD" />
@@ -559,24 +534,22 @@
 		<set name="immediate_effect" val="true" />
 		<set name="material" val="STEEL" />
 		<set name="weight" val="100" />
-		<set name="price" val="2814000" />
-		<set name="commissionItemType" val="PET_EQUIPMENT" />
-		<set name="isAppearanceable" val="true" />
+		<set name="price" val="5628000" />
 		<set name="for_npc" val="true" />
-		<cond msgId="1518">
+		<conditions msgId="600">
 			<player categoryType="HATCHLING_GROUP" />
-		</cond>
+		</conditions>
 		<stats>
 			<stat type="pAtk">24</stat>
 			<stat type="mAtk">32</stat>
-			<stat type="rCrit">8</stat>
+			<stat type="critRate">8</stat>
 			<stat type="pAtkSpd">277</stat>
 			<stat type="randomDamage">10</stat>
 			<stat type="pAtkRange">40</stat>
 		</stats>
 	</item>
-	<item id="4238" name="Hatchling's Lv. 75 Weapon" type="Weapon">
-		<!-- Can be put on by Double-clicking. Exclusively used by a Hatchling. -->
+	<item id="4238" type="Weapon" name="Hatchling's Level 75 Weapon">
+		<!-- Can be put on by double-clicking. Exclusively used by a hatchling. -->
 		<set name="icon" val="icon.etc_pet_arms_i04" />
 		<set name="default_action" val="EQUIP" />
 		<set name="weapon_type" val="SWORD" />
@@ -585,23 +558,21 @@
 		<set name="immediate_effect" val="true" />
 		<set name="material" val="STEEL" />
 		<set name="weight" val="100" />
-		<set name="price" val="9536500" />
-		<set name="commissionItemType" val="PET_EQUIPMENT" />
-		<set name="isAppearanceable" val="true" />
+		<set name="price" val="19073000" />
 		<set name="for_npc" val="true" />
-		<cond msgId="1518">
+		<conditions msgId="600">
 			<player categoryType="HATCHLING_GROUP" />
-		</cond>
+		</conditions>
 		<stats>
 			<stat type="pAtk">31</stat>
 			<stat type="mAtk">43</stat>
-			<stat type="rCrit">8</stat>
+			<stat type="critRate">8</stat>
 			<stat type="pAtkSpd">277</stat>
 			<stat type="randomDamage">10</stat>
 			<stat type="pAtkRange">40</stat>
 		</stats>
 	</item>
-	<item id="4239" name="Blade Mold" type="EtcItem">
+	<item id="4239" type="EtcItem" name="Blade Mold">
 		<!-- Cargo that Trader Arodin needs to send to the Dark Elves. Find all 20 of them and take them to Trader Tyra. -->
 		<set name="icon" val="icon.etc_artisans_frame_i00" />
 		<set name="immediate_effect" val="true" />
@@ -613,8 +584,8 @@
 		<set name="is_stackable" val="true" />
 		<set name="is_questitem" val="true" />
 	</item>
-	<item id="4240" name="Tyra's Bill" type="EtcItem">
-		<!-- Note from Trader Tyra. Take it to Trader Arodin in Gludin Village. -->
+	<item id="4240" type="EtcItem" name="Tyra's Bill">
+		<!-- A note from Trader Tyra. Take it to Trader Arodin in Gludin Village. -->
 		<set name="icon" val="icon.etc_piece_of_paper_gray_i00" />
 		<set name="immediate_effect" val="true" />
 		<set name="material" val="PAPER" />
@@ -625,7 +596,7 @@
 		<set name="is_stackable" val="true" />
 		<set name="is_questitem" val="true" />
 	</item>
-	<item id="4241" name="Ranger's Report - Part 1" type="EtcItem">
+	<item id="4241" type="EtcItem" name="Ranger's Report - Part 1">
 		<!-- First piece of a ranger's report. Find all 4 pieces and take them to Guard Alvah. -->
 		<set name="icon" val="icon.etc_piece_of_report_i00" />
 		<set name="immediate_effect" val="true" />
@@ -637,7 +608,7 @@
 		<set name="is_stackable" val="true" />
 		<set name="is_questitem" val="true" />
 	</item>
-	<item id="4242" name="Ranger's Report - Part 2" type="EtcItem">
+	<item id="4242" type="EtcItem" name="Ranger's Report - Part 2">
 		<!-- Second piece of a ranger's report. Find all 4 pieces and take them to Guard Alvah. -->
 		<set name="icon" val="icon.etc_piece_of_report_i00" />
 		<set name="immediate_effect" val="true" />
@@ -649,7 +620,7 @@
 		<set name="is_stackable" val="true" />
 		<set name="is_questitem" val="true" />
 	</item>
-	<item id="4243" name="Ranger's Report - Part 3" type="EtcItem">
+	<item id="4243" type="EtcItem" name="Ranger's Report - Part 3">
 		<!-- Third piece of a ranger's report. Find all 4 pieces and take them to Guard Alvah. -->
 		<set name="icon" val="icon.etc_piece_of_report_i00" />
 		<set name="immediate_effect" val="true" />
@@ -661,7 +632,7 @@
 		<set name="is_stackable" val="true" />
 		<set name="is_questitem" val="true" />
 	</item>
-	<item id="4244" name="Ranger's Report - Part 4" type="EtcItem">
+	<item id="4244" type="EtcItem" name="Ranger's Report - Part 4">
 		<!-- Fourth piece of a ranger's report. Find all 4 pieces and take them to Guard Alvah. -->
 		<set name="icon" val="icon.etc_piece_of_report_i00" />
 		<set name="immediate_effect" val="true" />
@@ -673,8 +644,8 @@
 		<set name="is_stackable" val="true" />
 		<set name="is_questitem" val="true" />
 	</item>
-	<item id="4245" name="Weapons Trade Contract" type="EtcItem">
-		<!-- The contract that was carried by an Ol Mahum General. It is engraved with the Mark of the Dwarves. Take it to Guard Alvah. -->
+	<item id="4245" type="EtcItem" name="Weapons Trade Contract">
+		<!-- The contract that was carried by an Ol Mahum General. It is stamped with the Mark of the Dwarves. Take it to Guard Alvah. -->
 		<set name="icon" val="icon.etc_paper_red_i00" />
 		<set name="immediate_effect" val="true" />
 		<set name="material" val="PAPER" />
@@ -685,8 +656,8 @@
 		<set name="is_stackable" val="true" />
 		<set name="is_questitem" val="true" />
 	</item>
-	<item id="4246" name="Attack Directives" type="EtcItem">
-		<!-- Operation order that was carried by an Ol Mahum General. Take it to Guard Alvah. -->
+	<item id="4246" type="EtcItem" name="Attack Directives">
+		<!-- An operation order that was carried by an Ol Mahum General. Take it to Guard Alvah. -->
 		<set name="icon" val="icon.etc_roll_of_paper_red_i00" />
 		<set name="immediate_effect" val="true" />
 		<set name="material" val="PAPER" />
@@ -697,7 +668,7 @@
 		<set name="is_stackable" val="true" />
 		<set name="is_questitem" val="true" />
 	</item>
-	<item id="4247" name="Certificate of the Silver Scale Guild" type="EtcItem">
+	<item id="4247" type="EtcItem" name="Certificate of the Silver Scale Guild">
 		<!-- Certificate that verifies one's membership to the Silver Scale Guild. -->
 		<set name="icon" val="icon.etc_crest_yellow_i00" />
 		<set name="immediate_effect" val="true" />
@@ -709,7 +680,7 @@
 		<set name="is_stackable" val="true" />
 		<set name="is_questitem" val="true" />
 	</item>
-	<item id="4248" name="Rolento's Cargobox" type="EtcItem">
+	<item id="4248" type="EtcItem" name="Rolento's Cargobox">
 		<!-- The war supplies that the Dwarven trader Rolento promised to send to Turek orcs. First, show it to Guard Alvah. -->
 		<set name="icon" val="icon.etc_jewel_box_i00" />
 		<set name="immediate_effect" val="true" />
@@ -721,8 +692,8 @@
 		<set name="is_stackable" val="true" />
 		<set name="is_questitem" val="true" />
 	</item>
-	<item id="4249" name="Ol Mahum Captain's Head" type="EtcItem">
-		<!-- Severed head of an Ol Mahum Captain. Collect 30 of them and take them to Turek Chief Burai. -->
+	<item id="4249" type="EtcItem" name="Ol Mahum Captain's Head">
+		<!-- A severed head of an ol mahum captain. Collect 30 of them and take them to Turek Chief Burai. -->
 		<set name="icon" val="icon.etc_skull_red_i00" />
 		<set name="immediate_effect" val="true" />
 		<set name="material" val="LEATHER" />
@@ -733,8 +704,8 @@
 		<set name="is_stackable" val="true" />
 		<set name="is_questitem" val="true" />
 	</item>
-	<item id="4250" name="Jade Crystal" type="EtcItem">
-		<!-- Jade gemstone from the Enchanted Valley. Collect them and take them to Bentley of Hunter's Village. -->
+	<item id="4250" type="EtcItem" name="Jade Crystal">
+		<!-- Jade gemstone from the Enchanted Valley. Collect them and take them to Bentley of Hunters Village. -->
 		<set name="icon" val="icon.etc_gem_green_i00" />
 		<set name="immediate_effect" val="true" />
 		<set name="material" val="CRYSTAL" />
@@ -745,8 +716,8 @@
 		<set name="is_stackable" val="true" />
 		<set name="is_questitem" val="true" />
 	</item>
-	<item id="4251" name="Ancient Goddess Statue" type="EtcItem">
-		<!-- Statue of a goddess from an old empire that has been discovered in the cemetery. Take it to Priestess Flownia of Town of Aden. -->
+	<item id="4251" type="EtcItem" name="Ancient Statue of Goddess">
+		<!-- A statue of a goddess from an old empire that has been discovered in the cemetery. Take it to Priestess Flownia of Aden Castle Town. -->
 		<set name="icon" val="icon.etc_statue_of_einhasad_gold_i00" />
 		<set name="immediate_effect" val="true" />
 		<set name="material" val="BONE" />
@@ -757,8 +728,8 @@
 		<set name="is_stackable" val="true" />
 		<set name="is_questitem" val="true" />
 	</item>
-	<item id="4252" name="GalfRedo Romer's Bust" type="EtcItem">
-		<!-- Statue created by the ancient sculptor Berona. Take it to Trader Galibredo of the Town of Oren. -->
+	<item id="4252" type="EtcItem" name="GalfRedo Romer's Bust">
+		<!-- A statue created by the ancient sculptor Berona. Take it to Trader Galibredo of the Town of Oren. -->
 		<set name="icon" val="icon.etc_holy_statue_silver_i00" />
 		<set name="immediate_effect" val="true" />
 		<set name="material" val="BONE" />
@@ -769,7 +740,7 @@
 		<set name="is_stackable" val="true" />
 		<set name="is_questitem" val="true" />
 	</item>
-	<item id="4253" name="Eye of the Shadow" type="EtcItem">
+	<item id="4253" type="EtcItem" name="Eye of the Shadow">
 		<!-- Collect 50 eyes of the Shadow and take them to Warehouse Keeper Sorint. -->
 		<set name="icon" val="icon.etc_horn_i00" />
 		<set name="immediate_effect" val="true" />
@@ -781,7 +752,7 @@
 		<set name="is_stackable" val="true" />
 		<set name="is_questitem" val="true" />
 	</item>
-	<item id="4254" name="Certificate of Participation: Battle Royal" type="EtcItem">
+	<item id="4254" type="EtcItem" name="Certificate of Participation: Battle Royal">
 		<!-- The certificate that allows one to participate in a Battle Royal. This game is played by grade 1 members of the Coin Collectors Club. -->
 		<set name="icon" val="icon.etc_paper_white_i00" />
 		<set name="immediate_effect" val="true" />
@@ -793,7 +764,7 @@
 		<set name="is_stackable" val="true" />
 		<set name="is_questitem" val="true" />
 	</item>
-	<item id="4255" name="Trade Cargo" type="EtcItem">
+	<item id="4255" type="EtcItem" name="Trade Cargo">
 		<!-- The cargo boxes that have been robbed from the wagon of the Trade Guild. Collect 30 of them and take them to Guard Weisz. -->
 		<set name="icon" val="icon.etc_pouch_gray_i00" />
 		<set name="immediate_effect" val="true" />
@@ -805,8 +776,8 @@
 		<set name="is_stackable" val="true" />
 		<set name="is_questitem" val="true" />
 	</item>
-	<item id="4256" name="Agnes' Holy Symbol" type="EtcItem">
-		<!-- The Crucifix of the goddess of Einhasad. This article was left by Priestess Agnes after her death. Take it along with Agnes' Rosary to Priest Adonius. -->
+	<item id="4256" type="EtcItem" name="Agnes's Holy Symbol">
+		<!-- The Crucifix of the goddess of Einhasad. This article was left by Priestess Agnes after her death. Take it along with Agnes's Rosary to Priest Adonius. -->
 		<set name="icon" val="icon.etc_statue_of_einhasad_bronze_i00" />
 		<set name="immediate_effect" val="true" />
 		<set name="material" val="PAPER" />
@@ -817,8 +788,8 @@
 		<set name="is_stackable" val="true" />
 		<set name="is_questitem" val="true" />
 	</item>
-	<item id="4257" name="Agnes' Rosary" type="EtcItem">
-		<!-- Rosary used while praying. It was left by Priestess Agnes after her death. Take it along with the Crucifix of the goddess of Einhasad to Priest Adonius. -->
+	<item id="4257" type="EtcItem" name="Agnes's Rosary">
+		<!-- A rosary used while praying. It was left by Priestess Agnes after her death. Take it along with the Crucifix of the goddess of Einhasad to Priest Adonius. -->
 		<set name="icon" val="icon.etc_evil_necklace_i00" />
 		<set name="immediate_effect" val="true" />
 		<set name="material" val="WOOD" />
@@ -829,8 +800,8 @@
 		<set name="is_stackable" val="true" />
 		<set name="is_questitem" val="true" />
 	</item>
-	<item id="4258" name="Sinister Totem" type="EtcItem">
-		<!-- Black totem that exudes an evil aura. Take it to High Priestess Levian. -->
+	<item id="4258" type="EtcItem" name="Sinister Totem">
+		<!-- A black colored totem that exudes an evil aura. Take it to High Priestess Levian. -->
 		<set name="icon" val="icon.etc_totem_black_i00" />
 		<set name="immediate_effect" val="true" />
 		<set name="material" val="WOOD" />
@@ -841,7 +812,7 @@
 		<set name="is_stackable" val="true" />
 		<set name="is_questitem" val="true" />
 	</item>
-	<item id="4259" name="Bear Skin" type="EtcItem">
+	<item id="4259" type="EtcItem" name="Bear Skin">
 		<!-- The pelts obtained by hunting bears. Collect 20 of them and take them to Grocer Pano of Floran Village. -->
 		<set name="icon" val="icon.etc_leather_brown_i00" />
 		<set name="immediate_effect" val="true" />
@@ -853,7 +824,7 @@
 		<set name="is_stackable" val="true" />
 		<set name="is_questitem" val="true" />
 	</item>
-	<item id="4260" name="Enku Orc's Head" type="EtcItem">
+	<item id="4260" type="EtcItem" name="Enku Orc's Head">
 		<!-- Beheaded head of an Enku Orc. Collect 100 of them and take them to Orc Lady Jennifer. -->
 		<set name="icon" val="icon.etc_skull_red_i00" />
 		<set name="immediate_effect" val="true" />
@@ -865,8 +836,8 @@
 		<set name="is_stackable" val="true" />
 		<set name="is_questitem" val="true" />
 	</item>
-	<item id="4261" name="Orc Heads Bouquet - 1" type="EtcItem">
-		<!-- Bouquet made by tying 100 orc heads together. On behalf of Jennifer who is shy, deliver it to High Prefect Drikus. -->
+	<item id="4261" type="EtcItem" name="Orc Heads Bouquet -1">
+		<!-- A bouquet made by tying 100 orc heads together. On behalf of Jennifer who is shy, deliver it to High Prefect Drikus. -->
 		<set name="icon" val="icon.etc_flower_bouquet_i00" />
 		<set name="immediate_effect" val="true" />
 		<set name="material" val="PAPER" />
@@ -877,8 +848,8 @@
 		<set name="is_stackable" val="true" />
 		<set name="is_questitem" val="true" />
 	</item>
-	<item id="4262" name="Orc Heads Bouquet - 2" type="EtcItem">
-		<!-- Bouquet made by tying 100 orc heads together. On behalf of Jennifer who is shy, deliver it to Priest Manuel. -->
+	<item id="4262" type="EtcItem" name="Orc Heads Bouquet -2">
+		<!-- A bouquet made by tying 100 orc heads together. On behalf of Jennifer who is shy, deliver it to Priest Manuel. -->
 		<set name="icon" val="icon.etc_flower_bouquet_i00" />
 		<set name="immediate_effect" val="true" />
 		<set name="material" val="PAPER" />
@@ -889,8 +860,8 @@
 		<set name="is_stackable" val="true" />
 		<set name="is_questitem" val="true" />
 	</item>
-	<item id="4263" name="Orc Heads Bouquet - 3" type="EtcItem">
-		<!-- Bouquet made by tying 100 orc heads together. On behalf of Jennifer who is shy, deliver it to Vuku Chief Driko. -->
+	<item id="4263" type="EtcItem" name="Orc Heads Bouquet -3">
+		<!-- A bouquet made by tying 100 orc heads together. On behalf of Jennifer who is shy, deliver it to Vuku Chief Driko. -->
 		<set name="icon" val="icon.etc_flower_bouquet_i00" />
 		<set name="immediate_effect" val="true" />
 		<set name="material" val="PAPER" />
@@ -901,8 +872,8 @@
 		<set name="is_stackable" val="true" />
 		<set name="is_questitem" val="true" />
 	</item>
-	<item id="4264" name="Orc Heads Bouquet - 4" type="EtcItem">
-		<!-- Bouquet made by tying 100 orc heads together. On behalf of Jennifer who is shy, deliver it to Seer Somak. -->
+	<item id="4264" type="EtcItem" name="Orc Heads Bouquet -4">
+		<!-- A bouquet made by tying 100 orc heads together. On behalf of Jennifer who is shy, deliver it to Seer Somak. -->
 		<set name="icon" val="icon.etc_flower_bouquet_i00" />
 		<set name="immediate_effect" val="true" />
 		<set name="material" val="PAPER" />
@@ -913,8 +884,8 @@
 		<set name="is_stackable" val="true" />
 		<set name="is_questitem" val="true" />
 	</item>
-	<item id="4265" name="Orc Heads Bouquet - 5" type="EtcItem">
-		<!-- Bouquet made by tying 100 orc heads together. On behalf of Jennifer who is shy, deliver it to Prefect Dowki. -->
+	<item id="4265" type="EtcItem" name="Orc Heads Bouquet -5">
+		<!-- A bouquet made by tying 100 orc heads together. On behalf of Jennifer who is shy, deliver it to Prefect Dowki. -->
 		<set name="icon" val="icon.etc_flower_bouquet_i00" />
 		<set name="immediate_effect" val="true" />
 		<set name="material" val="PAPER" />
@@ -925,8 +896,8 @@
 		<set name="is_stackable" val="true" />
 		<set name="is_questitem" val="true" />
 	</item>
-	<item id="4266" name="Orc Heads Bouquet - 6" type="EtcItem">
-		<!-- Bouquet made by tying 100 orc heads together. On behalf of Jennifer who is shy, deliver it to Watchman Endrigo. -->
+	<item id="4266" type="EtcItem" name="Orc Heads Bouquet -6">
+		<!-- A bouquet made by tying 100 orc heads together. On behalf of Jennifer who is shy, deliver it to Warden Endrigo. -->
 		<set name="icon" val="icon.etc_flower_bouquet_i00" />
 		<set name="immediate_effect" val="true" />
 		<set name="material" val="PAPER" />
@@ -937,8 +908,8 @@
 		<set name="is_stackable" val="true" />
 		<set name="is_questitem" val="true" />
 	</item>
-	<item id="4267" name="Orc Heads Bouquet -7" type="EtcItem">
-		<!-- Bouquet made by tying 100 orc heads together. On behalf of Jennifer who is shy, deliver it to Captain Lucas. -->
+	<item id="4267" type="EtcItem" name="Orc Heads Bouquet -7">
+		<!-- A bouquet made by tying 100 orc heads together. On behalf of Jennifer who is shy, deliver it to Captain Lucas. -->
 		<set name="icon" val="icon.etc_flower_bouquet_i00" />
 		<set name="immediate_effect" val="true" />
 		<set name="material" val="PAPER" />
@@ -949,7 +920,7 @@
 		<set name="is_stackable" val="true" />
 		<set name="is_questitem" val="true" />
 	</item>
-	<item id="4268" name="Jennifer's Box" type="EtcItem">
+	<item id="4268" type="EtcItem" name="Jennifer's Box">
 		<!-- The box that a man who is smitten by Orc Lady Jennifer asked this to be delivered to her. What do you think is in the box...? -->
 		<set name="icon" val="icon.etc_jewel_box_i00" />
 		<set name="immediate_effect" val="true" />
@@ -961,7 +932,7 @@
 		<set name="is_stackable" val="true" />
 		<set name="is_questitem" val="true" />
 	</item>
-	<item id="4269" name="Articles of Dead Heroes" type="EtcItem">
+	<item id="4269" type="EtcItem" name="Articles of Dead Heroes">
 		<!-- The articles of dead soldiers who were sent as an expeditionary force 1,000 years ago. These articles have been collected by hunting cave servants. Take them to Antharas Watchman Gilmore. -->
 		<set name="icon" val="icon.etc_squares_gray_i00" />
 		<set name="immediate_effect" val="true" />
@@ -973,8 +944,8 @@
 		<set name="is_stackable" val="true" />
 		<set name="is_questitem" val="true" />
 	</item>
-	<item id="4270" name="Old Key" type="EtcItem">
-		<!-- Article left by a dead soldier. His descendent Sir Kristof Rodemai is living in Town of Giran. Take it to him. -->
+	<item id="4270" type="EtcItem" name="Old Key">
+		<!-- An article left by a dead soldier. His descendent Sir Kristof Rodemai is living in Giran Castle Town. Take it to him. -->
 		<set name="icon" val="icon.etc_old_key_i03" />
 		<set name="immediate_effect" val="true" />
 		<set name="material" val="STEEL" />
@@ -985,8 +956,8 @@
 		<set name="is_stackable" val="true" />
 		<set name="is_questitem" val="true" />
 	</item>
-	<item id="4271" name="Old Hilt" type="EtcItem">
-		<!-- Article left by a dead soldier. His descendant Duelist Kaien is living in the Town of Oren. Take it to him. -->
+	<item id="4271" type="EtcItem" name="Old Hilt">
+		<!-- An article left by a dead soldier. His descendant Duelist Kaien is living in the Town of Oren. Take it to him. -->
 		<set name="icon" val="icon.etc_hilt_i00" />
 		<set name="immediate_effect" val="true" />
 		<set name="material" val="STEEL" />
@@ -997,8 +968,8 @@
 		<set name="is_stackable" val="true" />
 		<set name="is_questitem" val="true" />
 	</item>
-	<item id="4272" name="Totem Necklace" type="EtcItem">
-		<!-- Article left by a dead soldier. His descendent, High Prefect Garvarentz, is living in Hunter's Village. Take it to him. -->
+	<item id="4272" type="EtcItem" name="Totem Necklace">
+		<!-- An article left by a dead soldier. His descendent, High Prefect Garvarentz, is living in Hunters Village. Take it to him. -->
 		<set name="icon" val="icon.etc_totem_necklace_black_i00" />
 		<set name="immediate_effect" val="true" />
 		<set name="material" val="BONE" />
@@ -1009,8 +980,8 @@
 		<set name="is_stackable" val="true" />
 		<set name="is_questitem" val="true" />
 	</item>
-	<item id="4273" name="Einhasad's Crucifix" type="EtcItem">
-		<!-- Article left by a dead soldier. Take it to High Priest Orven of Einhasad Temple in Town of Aden where the dead soldier used to be stationed. -->
+	<item id="4273" type="EtcItem" name="Einhasad Crucifix">
+		<!-- An article left by a dead soldier. Take it to High Priest Orven of Einhasad Temple in Aden Castle Town where the dead soldier used to be stationed. -->
 		<set name="icon" val="icon.etc_magic_coin_silver_i01" />
 		<set name="immediate_effect" val="true" />
 		<set name="material" val="PAPER" />
@@ -1021,7 +992,7 @@
 		<set name="is_stackable" val="true" />
 		<set name="is_questitem" val="true" />
 	</item>
-	<item id="4274" name="Victim's Arm Bone" type="EtcItem">
+	<item id="4274" type="EtcItem" name="Victim's Arm Bone">
 		<!-- The arm bone of a victim who has been eaten by a Crokian. Collect the five types of bones and take them to Xenovia. -->
 		<set name="icon" val="icon.etc_piece_bone_black_i00" />
 		<set name="immediate_effect" val="true" />
@@ -1033,7 +1004,7 @@
 		<set name="is_stackable" val="true" />
 		<set name="is_questitem" val="true" />
 	</item>
-	<item id="4275" name="Victim's Thigh Bone" type="EtcItem">
+	<item id="4275" type="EtcItem" name="Victim's Thigh Bone">
 		<!-- The thigh bone of a victim who has been eaten by a Crokian. Collect the five types of bones and take them to Xenovia. -->
 		<set name="icon" val="icon.etc_piece_bone_white_i00" />
 		<set name="immediate_effect" val="true" />
@@ -1045,7 +1016,7 @@
 		<set name="is_stackable" val="true" />
 		<set name="is_questitem" val="true" />
 	</item>
-	<item id="4276" name="Victim's Skull" type="EtcItem">
+	<item id="4276" type="EtcItem" name="Victim's Skull">
 		<!-- The skull of a victim who has been eaten alive by a Crokian. Collect the five types of bones and take them to Xenovia. -->
 		<set name="icon" val="icon.etc_skull_white_i00" />
 		<set name="immediate_effect" val="true" />
@@ -1057,7 +1028,7 @@
 		<set name="is_stackable" val="true" />
 		<set name="is_questitem" val="true" />
 	</item>
-	<item id="4277" name="Victim's Rib Bone" type="EtcItem">
+	<item id="4277" type="EtcItem" name="Victim's Rib Bone">
 		<!-- The rib bone of a victim who has been eaten by a Crokian. Collect the five types of bones and take them to Xenovia. -->
 		<set name="icon" val="icon.etc_rib_white_i00" />
 		<set name="immediate_effect" val="true" />
@@ -1069,7 +1040,7 @@
 		<set name="is_stackable" val="true" />
 		<set name="is_questitem" val="true" />
 	</item>
-	<item id="4278" name="Victim's Spine" type="EtcItem">
+	<item id="4278" type="EtcItem" name="Victim's Spine">
 		<!-- The spine of a victim who has been eaten by a Crokian. Collect the five types of bones and take them to Xenovia. -->
 		<set name="icon" val="icon.etc_piece_bone_red_i00" />
 		<set name="immediate_effect" val="true" />
@@ -1081,8 +1052,8 @@
 		<set name="is_stackable" val="true" />
 		<set name="is_questitem" val="true" />
 	</item>
-	<item id="4279" name="Jar of Bones" type="EtcItem">
-		<!-- Urn that contains the bones of all the victims. Ask Mad Doctor Orpheus to resurrect the victims. -->
+	<item id="4279" type="EtcItem" name="Jar of Bones">
+		<!-- An urn that contains the bones of all the victims. Ask Mad Doctor Orpheus to resurrect the victims. -->
 		<set name="icon" val="icon.etc_oil_pot_black_i00" />
 		<set name="immediate_effect" val="true" />
 		<set name="material" val="BONE" />
@@ -1093,7 +1064,7 @@
 		<set name="is_stackable" val="true" />
 		<set name="is_questitem" val="true" />
 	</item>
-	<item id="4280" name="Useless Bone Pieces" type="EtcItem">
+	<item id="4280" type="EtcItem" name="Useless Bone Pieces">
 		<!-- Useless bone pieces obtained after hunting Crokians. If you take them to Orpheus, perhaps something good will happen...? -->
 		<set name="icon" val="icon.etc_mithril_ore_i00" />
 		<set name="immediate_effect" val="true" />
@@ -1105,8 +1076,8 @@
 		<set name="is_stackable" val="true" />
 		<set name="is_questitem" val="true" />
 	</item>
-	<item id="4281" name="Powder to Summon Dead Souls" type="EtcItem">
-		<!-- The magic powder bought from Magister Xenovia. Throw it along with the victims' bones into a the Psychic Medium's Urn. -->
+	<item id="4281" type="EtcItem" name="Powder to Summon Dead Souls">
+		<!-- The magic powder bought from Magister Xenovia. Throw it along with the victims' bones into the Psychic Medium's Urn. -->
 		<set name="icon" val="icon.etc_powder_black_i00" />
 		<set name="immediate_effect" val="true" />
 		<set name="material" val="BONE" />
@@ -1117,8 +1088,8 @@
 		<set name="is_stackable" val="true" />
 		<set name="is_questitem" val="true" />
 	</item>
-	<item id="4282" name="Sack of the Dead" type="EtcItem">
-		<!-- Sack containing victim's soul. Urn was possessed by the victim's soul. Take it to Locksmith Dorothy. -->
+	<item id="4282" type="EtcItem" name="Sack of the Dead">
+		<!-- A sack containing a victim's soul. An urn was possessed by the victim's soul. Take it to Locksmith Dorothy. -->
 		<set name="icon" val="icon.etc_pouch_brown_i00" />
 		<set name="immediate_effect" val="true" />
 		<set name="material" val="BONE" />
@@ -1129,8 +1100,8 @@
 		<set name="is_stackable" val="true" />
 		<set name="is_questitem" val="true" />
 	</item>
-	<item id="4283" name="Frog Prince" type="EtcItem">
-		<!-- What are you waiting for? You promised to help me! Release me from this curse immediately! I want to turn back to normal as soon as possible!!! -->
+	<item id="4283" type="EtcItem" name="Frog Prince">
+		<!-- What are you waiting for? You promised to help me! Release me from this curse immediately! I must regain my appearance as soon as possible!!! -->
 		<set name="icon" val="icon.etc_q_frog_green_i00" />
 		<set name="immediate_effect" val="true" />
 		<set name="material" val="CRYSTAL" />
@@ -1141,7 +1112,7 @@
 		<set name="is_stackable" val="true" />
 		<set name="is_questitem" val="true" />
 	</item>
-	<item id="4284" name="Fly Powder" type="EtcItem">
+	<item id="4284" type="EtcItem" name="Fly Powder">
 		<!-- Powder made by grinding dried flies. Use it when you fail in your attempt to transform a frog. -->
 		<set name="icon" val="icon.etc_powder_gray_i00" />
 		<set name="immediate_effect" val="true" />
@@ -1153,7 +1124,7 @@
 		<set name="is_stackable" val="true" />
 		<set name="is_questitem" val="true" />
 	</item>
-	<item id="4285" name="Calculator" type="EtcItem">
+	<item id="4285" type="EtcItem" name="Calculator">
 		<!-- The latest model of calculator. Take it to Blacksmith Brunon. -->
 		<set name="icon" val="icon.etc_calculator_i00" />
 		<set name="immediate_effect" val="true" />
@@ -1165,7 +1136,7 @@
 		<set name="is_stackable" val="true" />
 		<set name="is_questitem" val="true" />
 	</item>
-	<item id="4286" name="Gemstone Beast's Crystal" type="EtcItem">
+	<item id="4286" type="EtcItem" name="Gemstone Beast's Crystal">
 		<!-- Crystal obtained by slaying a gemstone beast. Collect 10 of these and take them to Blacksmith Silvera. -->
 		<set name="icon" val="icon.etc_crystal_ball_silver_i00" />
 		<set name="immediate_effect" val="true" />
@@ -1177,8 +1148,8 @@
 		<set name="is_stackable" val="true" />
 		<set name="is_questitem" val="true" />
 	</item>
-	<item id="4287" name="Lesser Giant's Powerstone" type="EtcItem">
-		<!-- The Lesser Giant's Powerstone that has been extracted from the corpse of a Giant. Take it to Magister Hanellin. -->
+	<item id="4287" type="EtcItem" name="Titan's Powerstone">
+		<!-- The Titan's Powerstone that has been extracted from the corpse of a Giant. Take it to Magister Hanellin. -->
 		<set name="icon" val="icon.etc_instrument_i00" />
 		<set name="immediate_effect" val="true" />
 		<set name="material" val="STEEL" />
@@ -1189,8 +1160,8 @@
 		<set name="is_stackable" val="true" />
 		<set name="is_questitem" val="true" />
 	</item>
-	<item id="4288" name="Hanellin's 1st Letter" type="EtcItem">
-		<!-- A letter that Hanellin entrusted to you. Deliver it to Magister Harne at the Dark Elf Guild in the Town of Gludio and receive the next instructions. -->
+	<item id="4288" type="EtcItem" name="Hanellin's 1st Letter">
+		<!-- A letter that Hanellin entrusted you with. Take it to Magister Harne of the Dark Elven Villlage and receive your next assignment from her. -->
 		<set name="icon" val="icon.etc_piece_of_paper_white_i00" />
 		<set name="immediate_effect" val="true" />
 		<set name="material" val="PAPER" />
@@ -1201,8 +1172,8 @@
 		<set name="is_stackable" val="true" />
 		<set name="is_questitem" val="true" />
 	</item>
-	<item id="4289" name="Hanellin's 2nd Letter" type="EtcItem">
-		<!-- Letter that Hanellin entrusted you with. Take it to Claudia Athebaldt of Town of Aden and receive your next assignment from her. -->
+	<item id="4289" type="EtcItem" name="Hanellin's 2nd Letter">
+		<!-- A letter that Hanellin entrusted you with. Take it to Claudia Athebaldt of Aden Castle Town and receive your next assignment from her. -->
 		<set name="icon" val="icon.etc_piece_of_paper_gray_i00" />
 		<set name="immediate_effect" val="true" />
 		<set name="material" val="PAPER" />
@@ -1213,8 +1184,8 @@
 		<set name="is_stackable" val="true" />
 		<set name="is_questitem" val="true" />
 	</item>
-	<item id="4290" name="Hanellin's 3rd Letter" type="EtcItem">
-		<!-- Letter that Hanellin entrusted you with. Take it to Martien of the Town of Giran and receive your next assignment from him. -->
+	<item id="4290" type="EtcItem" name="Hanellin's 3rd Letter">
+		<!-- A letter that Hanellin entrusted you with. Take it to Martien of the Giran Castle Town and receive your next assignment from him. -->
 		<set name="icon" val="icon.etc_piece_of_paper_black_i00" />
 		<set name="immediate_effect" val="true" />
 		<set name="material" val="PAPER" />
@@ -1225,7 +1196,7 @@
 		<set name="is_stackable" val="true" />
 		<set name="is_questitem" val="true" />
 	</item>
-	<item id="4291" name="1st Key of Ark" type="EtcItem">
+	<item id="4291" type="EtcItem" name="1st Key of Ark">
 		<!-- The key that was found upon the corpse of the guardian of the sacred ark. Use this key to open the sacred ark and retrieve the sacred object. -->
 		<set name="icon" val="icon.etc_old_key_i01" />
 		<set name="immediate_effect" val="true" />
@@ -1237,7 +1208,7 @@
 		<set name="is_stackable" val="true" />
 		<set name="is_questitem" val="true" />
 	</item>
-	<item id="4292" name="2nd Key of Ark" type="EtcItem">
+	<item id="4292" type="EtcItem" name="2nd Key of Ark">
 		<!-- The key that was taken after killing Elberos, the guardian of the sacred ark. Use the key to open the sacred ark and retrieve the sacred object. -->
 		<set name="icon" val="icon.etc_old_key_i00" />
 		<set name="immediate_effect" val="true" />
@@ -1249,7 +1220,7 @@
 		<set name="is_stackable" val="true" />
 		<set name="is_questitem" val="true" />
 	</item>
-	<item id="4293" name="3rd Key of Ark" type="EtcItem">
+	<item id="4293" type="EtcItem" name="3rd Key of Ark">
 		<!-- The key that was taken after killing Shadowfang, the guardian of the sacred ark. Use the key to open the sacred ark and retrieve the sacred object. -->
 		<set name="icon" val="icon.etc_old_key_i03" />
 		<set name="immediate_effect" val="true" />
@@ -1261,8 +1232,8 @@
 		<set name="is_stackable" val="true" />
 		<set name="is_questitem" val="true" />
 	</item>
-	<item id="4294" name="White Cloth" type="EtcItem">
-		<!-- Large piece of white cloth given by Magister Hanellin. Kill the Platinum Tribe Shamans and Overlords and soak the cloth with their blood. -->
+	<item id="4294" type="EtcItem" name="White Fabric">
+		<!-- A large piece of white cloth given by Magister Hanellin. Kill the Platinum Tribe Shamans and Overlords and soak the cloth with their blood. -->
 		<set name="icon" val="icon.etc_piece_of_cloth_white_i00" />
 		<set name="immediate_effect" val="true" />
 		<set name="material" val="CLOTH" />
@@ -1273,8 +1244,8 @@
 		<set name="is_stackable" val="true" />
 		<set name="is_questitem" val="true" />
 	</item>
-	<item id="4295" name="Blood-stained Cloth" type="EtcItem">
-		<!-- Piece of cloth soaked in the blood of angels and the Platinum race. Hanellin Has told you that in order to challenge Baium, you must wrap this blood-soaked cloth around your body. -->
+	<item id="4295" type="EtcItem" name="Blooded Fabric">
+		<!-- A piece of cloth soaked in the blood of angels and the Platinum race. Hanellin has told you that in order to challenge Baium, you must wrap this blood-soaked cloth around your body. -->
 		<set name="icon" val="icon.etc_piece_of_cloth_red_i00" />
 		<set name="immediate_effect" val="true" />
 		<set name="material" val="CLOTH" />
@@ -1285,7 +1256,7 @@
 		<set name="is_stackable" val="true" />
 		<set name="is_questitem" val="true" />
 	</item>
-	<item id="4296" name="Order of Gosta" type="EtcItem">
+	<item id="4296" type="EtcItem" name="Order of Gosta">
 		<!-- The order states that you should hunt Tasaba Lizardmen and Tasaba Lizardman Shaman and bring back their fangs as proof. -->
 		<set name="icon" val="icon.etc_paper_white_i00" />
 		<set name="immediate_effect" val="true" />
@@ -1297,7 +1268,7 @@
 		<set name="is_stackable" val="true" />
 		<set name="is_questitem" val="true" />
 	</item>
-	<item id="4297" name="Lizardman's Fang" type="EtcItem">
+	<item id="4297" type="EtcItem" name="Lizard Fang">
 		<!-- The fangs that have been collected as proofs that Tasaba Lizardmen and Tasaba Lizardman Shaman have been hunted. -->
 		<set name="icon" val="icon.etc_molar_white_i00" />
 		<set name="immediate_effect" val="true" />
@@ -1309,7 +1280,7 @@
 		<set name="is_stackable" val="true" />
 		<set name="is_questitem" val="true" />
 	</item>
-	<item id="4298" name="Barrel of League" type="EtcItem">
+	<item id="4298" type="EtcItem" name="Barrel of League">
 		<!-- This seems to be the cargo that was stolen from Iason Heine's wagon by Tasaba Lizardmen. -->
 		<set name="icon" val="icon.etc_wine_barrel_i00" />
 		<set name="immediate_effect" val="true" />
@@ -1321,7 +1292,7 @@
 		<set name="is_stackable" val="true" />
 		<set name="is_questitem" val="true" />
 	</item>
-	<item id="4299" name="Operation Document - 1/10" type="EtcItem">
+	<item id="4299" type="EtcItem" name="Operation Document - 1/10">
 		<!-- This document was found in the cargo of the Trade Guild. The document contains various information regarding Innadril. How could this have happened...? -->
 		<set name="icon" val="icon.etc_piece_of_paper_white_i00" />
 		<set name="immediate_effect" val="true" />

@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<list xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../../xsd/spawns.xsd">
+	<spawn name="aden37_2318_p03">
+		<territories>
+			<territory name="aden37_2318_p03" minZ="888" maxZ="1088">
+				<node x="115300" y="14424" />
+				<node x="116260" y="15200" />
+				<node x="116476" y="16280" />
+				<node x="116296" y="16916" />
+				<node x="115296" y="16512" />
+			</territory>
+		</territories>
+		<npc id="20980" count="1" respawnTime="220sec" respawnRandom="50sec" /> <!-- Hallate's Follower Mul -->
+	</spawn>
+	<spawn name="oren32_p2318_01">
+		<territories>
+			<territory name="oren32_p2318_01" minZ="-3836" maxZ="-3036">
+				<node x="105228" y="64" />
+				<node x="111876" y="236" />
+				<node x="111492" y="2936" />
+				<node x="108460" y="5316" />
+				<node x="104976" y="1808" />
+			</territory>
+		</territories>
+		<npc id="20956" count="7" respawnTime="37sec" respawnRandom="10sec" /> <!-- Past Knight -->
+	</spawn>
+	<spawn name="oren32_p2318_02">
+		<territories>
+			<territory name="oren32_p2318_02" minZ="-3852" maxZ="-3352">
+				<node x="111896" y="180" />
+				<node x="118984" y="152" />
+				<node x="120356" y="3108" />
+				<node x="117740" y="4724" />
+				<node x="111496" y="2908" />
+			</territory>
+		</territories>
+		<npc id="20956" count="6" respawnTime="37sec" respawnRandom="10sec" /> <!-- Past Knight -->
+	</spawn>
+	<spawn name="oren32_p2318_021s">
+		<territories>
+			<territory name="oren32_p2318_021s" minZ="-3800" maxZ="-3600">
+				<node x="112596" y="620" />
+				<node x="115076" y="384" />
+				<node x="114132" y="2036" />
+				<node x="112728" y="2212" />
+			</territory>
+		</territories>
+		<npc id="20956" count="2" respawnTime="37sec" respawnRandom="10sec" /> <!-- Past Knight -->
+	</spawn>
+	<spawn name="oren32_p2318_03">
+		<territories>
+			<territory name="oren32_p2318_03" minZ="-3784" maxZ="-2984">
+				<node x="119268" y="220" />
+				<node x="122796" y="208" />
+				<node x="123080" y="1784" />
+				<node x="120500" y="2868" />
+			</territory>
+		</territories>
+		<npc id="20956" count="2" respawnTime="37sec" respawnRandom="10sec" /> <!-- Past Knight -->
+	</spawn>
+	<spawn name="23_18">
+		<npc id="20956" x="108113" y="4976" z="-3237" heading="22341" respawnTime="37sec" /> <!-- Past Knight -->
+		<npc id="20956" x="115795" y="118" z="-3526" heading="46279" respawnTime="37sec" /> <!-- Past Knight -->
+		<npc id="20977" x="113124" y="13680" z="-641" heading="0" respawnTime="200sec" /> <!-- Elmoradan's Lady -->
+		<npc id="20977" x="115620" y="18265" z="-641" heading="16111" respawnTime="200sec" /> <!-- Elmoradan's Lady -->
+		<npc id="20980" x="113664" y="15025" z="932" heading="58774" respawnTime="220sec" /> <!-- Hallate's Follower Mul -->
+		<npc id="30949" x="110831" y="15973" z="-4368" heading="412" respawnTime="60sec" /> <!-- Keplon -->
+		<npc id="30950" x="114112" y="20042" z="944" heading="50148" respawnTime="60sec" /> <!-- Euclie -->
+		<npc id="30951" x="118644" y="16680" z="6000" heading="42000" respawnTime="60sec" /> <!-- Pithgon -->
+		<npc id="30952" x="110828" y="15934" z="-4384" heading="228" respawnTime="60sec" /> <!-- Dimensional Vortex 1 -->
+		<npc id="30953" x="114048" y="20048" z="928" heading="49444" respawnTime="60sec" /> <!-- Dimensional Vortex 2 -->
+		<npc id="30954" x="118600" y="16724" z="5984" heading="42000" respawnTime="60sec" /> <!-- Dimensional Vortex 3 -->
+		<npc id="31646" x="120112" y="30912" z="-3616" heading="49000" respawnTime="60sec" /> <!-- Tablet of Vision -->
+	</spawn>
+</list>

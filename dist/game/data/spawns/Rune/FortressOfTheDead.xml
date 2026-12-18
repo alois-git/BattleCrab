@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<list xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../../xsd/spawns.xsd">
+	<spawn name="FortressOfTheDead">
+		<npc id="35638" x="56755" y="-26505" z="568" heading="49152" respawnTime="60sec" /> <!-- Valens -->
+		<npc id="35639" x="59440" y="-35440" z="-680" heading="49152" respawnTime="60sec" /> <!-- Jacquard -->
+		<npc id="35640" x="57945" y="-25895" z="592" heading="49152" respawnTime="60sec" /> <!-- Bandello -->
+		<npc id="35641" x="58130" y="-29190" z="568" heading="16384" respawnTime="60sec" /> <!-- Fortress Guard -->
+		<npc id="35641" x="58130" y="-29575" z="568" heading="49152" respawnTime="60sec" /> <!-- Fortress Guard -->
+		<npc id="35642" x="58080" y="-26300" z="592" heading="16384" respawnTime="60sec" /> <!-- Fortress Guard -->
+		<npc id="35642" x="57860" y="-26480" z="592" heading="49152" respawnTime="60sec" /> <!-- Fortress Guard -->
+	</spawn>
+</list>

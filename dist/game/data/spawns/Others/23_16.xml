@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<list xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../../xsd/spawns.xsd">
+	<spawn name="godard31_2316_01" ai="DayNightSpawns">
+		<territories>
+			<territory name="godard31_2316_01" minZ="-2776" maxZ="-2176">
+				<node x="100556" y="-60388" />
+				<node x="102840" y="-60508" />
+				<node x="103380" y="-59548" />
+				<node x="100424" y="-59548" />
+			</territory>
+		</territories>
+		<group name="nightTime" spawnByDefault="false">
+			<npc id="21438" count="4" respawnTime="37sec" respawnRandom="10sec" /> <!-- Heathen Warrior -->
+			<npc id="21439" count="2" respawnTime="37sec" respawnRandom="10sec" /> <!-- Heathen Executed -->
+			<npc id="21440" count="3" respawnTime="37sec" respawnRandom="10sec" /> <!-- Heathen Archer -->
+			<npc id="21441" count="6" respawnTime="37sec" respawnRandom="10sec" /> <!-- Heathen Grunt -->
+			<npc id="21442" count="3" respawnTime="37sec" respawnRandom="10sec" /> <!-- Heathen Knight -->
+		</group>
+	</spawn>
+	<spawn name="godard31_2316_02" ai="DayNightSpawns">
+		<territories>
+			<territory name="godard31_2316_02" minZ="-2912" maxZ="-2212">
+				<node x="102900" y="-60412" />
+				<node x="104188" y="-60948" />
+				<node x="105800" y="-62316" />
+				<node x="105912" y="-61000" />
+				<node x="103400" y="-59560" />
+			</territory>
+		</territories>
+		<group name="nightTime" spawnByDefault="false">
+			<npc id="21438" count="2" respawnTime="37sec" respawnRandom="10sec" /> <!-- Heathen Warrior -->
+			<npc id="21439" count="7" respawnTime="37sec" respawnRandom="10sec" /> <!-- Heathen Executed -->
+			<npc id="21440" count="4" respawnTime="37sec" respawnRandom="10sec" /> <!-- Heathen Archer -->
+			<npc id="21441" count="3" respawnTime="37sec" respawnRandom="10sec" /> <!-- Heathen Grunt -->
+			<npc id="21442" count="3" respawnTime="37sec" respawnRandom="10sec" /> <!-- Heathen Knight -->
+		</group>
+	</spawn>
+	<spawn name="23_16" ai="DayNightSpawns">
+		<group name="nightTime" spawnByDefault="false">
+			<npc id="21438" x="98868" y="-61027" z="-2773" heading="39756" respawnTime="37sec" /> <!-- Heathen Warrior -->
+			<npc id="21438" x="99556" y="-60185" z="-2807" heading="16334" respawnTime="37sec" /> <!-- Heathen Warrior -->
+			<npc id="21438" x="100249" y="-60634" z="-2762" heading="39879" respawnTime="37sec" /> <!-- Heathen Warrior -->
+			<npc id="21438" x="100472" y="-59904" z="-2734" heading="62989" respawnTime="37sec" /> <!-- Heathen Warrior -->
+			<npc id="21438" x="101781" y="-59539" z="-2428" heading="30245" respawnTime="37sec" /> <!-- Heathen Warrior -->
+			<npc id="21438" x="103246" y="-60695" z="-2319" heading="23945" respawnTime="37sec" /> <!-- Heathen Warrior -->
+			<npc id="21439" x="99440" y="-60811" z="-2816" heading="3994" respawnTime="37sec" /> <!-- Heathen Executed -->
+			<npc id="21439" x="99880" y="-60330" z="-2797" heading="61552" respawnTime="37sec" /> <!-- Heathen Executed -->
+			<npc id="21439" x="102588" y="-59529" z="-2350" heading="4945" respawnTime="37sec" /> <!-- Heathen Executed -->
+			<npc id="21440" x="99091" y="-60123" z="-2798" heading="48573" respawnTime="37sec" /> <!-- Heathen Archer -->
+			<npc id="21440" x="99186" y="-60038" z="-2804" heading="33049" respawnTime="37sec" /> <!-- Heathen Archer -->
+			<npc id="21440" x="100477" y="-60226" z="-2738" heading="46936" respawnTime="37sec" /> <!-- Heathen Archer -->
+			<npc id="21440" x="102647" y="-59263" z="-2286" heading="18107" respawnTime="37sec" /> <!-- Heathen Archer -->
+			<npc id="21440" x="104491" y="-61537" z="-2387" heading="54522" respawnTime="37sec" /> <!-- Heathen Archer -->
+			<npc id="21441" x="100098" y="-59801" z="-2781" heading="30615" respawnTime="37sec" /> <!-- Heathen Grunt -->
+			<npc id="21441" x="100327" y="-59950" z="-2761" heading="0" respawnTime="37sec" /> <!-- Heathen Grunt -->
+			<npc id="21441" x="103631" y="-60741" z="-2365" heading="28400" respawnTime="37sec" /> <!-- Heathen Grunt -->
+			<npc id="21442" x="99350" y="-60996" z="-2802" heading="36236" respawnTime="37sec" /> <!-- Heathen Knight -->
+			<npc id="21442" x="99995" y="-60140" z="-2799" heading="37933" respawnTime="37sec" /> <!-- Heathen Knight -->
+			<npc id="21442" x="100605" y="-60411" z="-2693" heading="55037" respawnTime="37sec" /> <!-- Heathen Knight -->
+			<npc id="21442" x="101615" y="-59532" z="-2448" heading="62053" respawnTime="37sec" /> <!-- Heathen Knight -->
+			<npc id="21442" x="103387" y="-60847" z="-2321" heading="47935" respawnTime="37sec" /> <!-- Heathen Knight -->
+			<npc id="21442" x="104463" y="-61228" z="-2441" heading="27330" respawnTime="37sec" /> <!-- Heathen Knight -->
+		</group>
+	</spawn>
+</list>

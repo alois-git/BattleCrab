@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <list xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../../xsd/spawns.xsd">
-	<spawn>
+	<spawn name="godard12_2415_01">
 		<territories>
 			<territory name="godard12_2415_01" minZ="-3860" maxZ="-3360">
 				<node x="136816" y="-91872" />
@@ -15,7 +15,7 @@
 		<npc id="21325" count="8" respawnTime="120sec" respawnRandom="80sec" /> <!-- Ketra's War Hound -->
 		<npc id="21326" count="8" respawnTime="120sec" respawnRandom="80sec" /> <!-- Grazing Kookaburra -->
 	</spawn>
-	<spawn>
+	<spawn name="godard12_2415_02">
 		<territories>
 			<territory name="godard12_2415_02" minZ="-4492" maxZ="-3492">
 				<node x="136676" y="-88396" />
@@ -31,7 +31,7 @@
 		<npc id="21326" count="8" respawnTime="120sec" respawnRandom="80sec" /> <!-- Grazing Kookaburra -->
 		<npc id="21343" count="2" respawnTime="100sec" respawnRandom="30sec" /> <!-- Ketra Commander -->
 	</spawn>
-	<spawn>
+	<spawn name="godard12_2415_03">
 		<territories>
 			<territory name="godard12_2415_03" minZ="-4740" maxZ="-4240">
 				<node x="139784" y="-88088" />
@@ -46,7 +46,7 @@
 		<npc id="21329" count="6" respawnTime="120sec" respawnRandom="80sec" /> <!-- Ketra Orc Shaman -->
 		<npc id="21330" count="6" respawnTime="120sec" respawnRandom="80sec" /> <!-- Grazing Buffalo -->
 	</spawn>
-	<spawn>
+	<spawn name="godard12_2415_04">
 		<territories>
 			<territory name="godard12_2415_04" minZ="-4820" maxZ="-3820">
 				<node x="146604" y="-91660" />
@@ -63,7 +63,7 @@
 		<npc id="21334" count="8" respawnTime="120sec" respawnRandom="80sec" /> <!-- Ketra Orc Medium -->
 		<npc id="21345" count="2" respawnTime="100sec" respawnRandom="30sec" /> <!-- Ketra's Head Shaman -->
 	</spawn>
-	<spawn>
+	<spawn name="godard12_2415_05">
 		<territories>
 			<territory name="godard12_2415_05" minZ="-4460" maxZ="-3760">
 				<node x="135528" y="-85768" />
@@ -79,7 +79,7 @@
 		<npc id="21329" count="6" respawnTime="120sec" respawnRandom="80sec" /> <!-- Ketra Orc Shaman -->
 		<npc id="21330" count="6" respawnTime="120sec" respawnRandom="80sec" /> <!-- Grazing Buffalo -->
 	</spawn>
-	<spawn>
+	<spawn name="godard12_2415_06">
 		<territories>
 			<territory name="godard12_2415_06" minZ="-4616" maxZ="-3916">
 				<node x="137032" y="-82216" />
@@ -93,7 +93,7 @@
 		<npc id="21333" count="4" respawnTime="120sec" respawnRandom="80sec" /> <!-- Grazing Windsus -->
 		<npc id="21334" count="2" respawnTime="120sec" respawnRandom="80sec" /> <!-- Ketra Orc Medium -->
 	</spawn>
-	<spawn>
+	<spawn name="godard12_2415_07">
 		<territories>
 			<territory name="godard12_2415_07" minZ="-4952" maxZ="-4252">
 				<node x="138084" y="-85116" />
@@ -111,7 +111,7 @@
 		<npc id="21334" count="6" respawnTime="120sec" respawnRandom="80sec" /> <!-- Ketra Orc Medium -->
 		<npc id="21345" count="2" respawnTime="100sec" respawnRandom="30sec" /> <!-- Ketra's Head Shaman -->
 	</spawn>
-	<spawn>
+	<spawn name="godard12_2415_08">
 		<territories>
 			<territory name="godard12_2415_08" minZ="-4972" maxZ="-4272">
 				<node x="139988" y="-85396" />
@@ -127,7 +127,7 @@
 		<npc id="21337" count="6" respawnTime="120sec" respawnRandom="80sec" /> <!-- Grazing Elder Buffalo -->
 		<npc id="21338" count="6" respawnTime="120sec" respawnRandom="80sec" /> <!-- Ketra Orc Seer -->
 	</spawn>
-	<spawn>
+	<spawn name="godard12_2415_09">
 		<territories>
 			<territory name="godard12_2415_09" minZ="-5136" maxZ="-4636">
 				<node x="145436" y="-89024" />
@@ -142,7 +142,7 @@
 		<npc id="21341" count="6" respawnTime="120sec" respawnRandom="80sec" /> <!-- Grazing Elder Kookaburra -->
 		<npc id="21342" count="4" respawnTime="120sec" respawnRandom="80sec" /> <!-- Ketra Orc Grand Seer -->
 	</spawn>
-	<spawn>
+	<spawn name="godard12_2415_10">
 		<territories>
 			<territory name="godard12_2415_10" minZ="-5376" maxZ="-4576">
 				<node x="146580" y="-87008" />
@@ -156,7 +156,7 @@
 		<npc id="21341" count="2" respawnTime="120sec" respawnRandom="80sec" /> <!-- Grazing Elder Kookaburra -->
 		<npc id="21342" count="2" respawnTime="120sec" respawnRandom="80sec" /> <!-- Ketra Orc Grand Seer -->
 	</spawn>
-	<spawn>
+	<spawn name="godard12_2415_11">
 		<territories>
 			<territory name="godard12_2415_11" minZ="-5576" maxZ="-4876">
 				<node x="147592" y="-84480" />
@@ -171,7 +171,7 @@
 		<npc id="21341" count="2" respawnTime="120sec" respawnRandom="80sec" /> <!-- Grazing Elder Kookaburra -->
 		<npc id="21342" count="2" respawnTime="120sec" respawnRandom="80sec" /> <!-- Ketra Orc Grand Seer -->
 	</spawn>
-	<spawn>
+	<spawn name="godard12_2415_12">
 		<territories>
 			<territory name="godard12_2415_12" minZ="-4704" maxZ="-4204">
 				<node x="146864" y="-89072" />
@@ -187,7 +187,7 @@
 		<npc id="21342" count="6" respawnTime="120sec" respawnRandom="80sec" /> <!-- Ketra Orc Grand Seer -->
 		<npc id="21347" count="2" respawnTime="100sec" respawnRandom="30sec" /> <!-- Ketra Prophet -->
 	</spawn>
-	<spawn>
+	<spawn name="godard12_2415_13">
 		<territories>
 			<territory name="godard12_2415_13" minZ="-5048" maxZ="-4348">
 				<node x="148468" y="-86368" />
@@ -204,7 +204,7 @@
 		<npc id="21342" count="4" respawnTime="120sec" respawnRandom="80sec" /> <!-- Ketra Orc Grand Seer -->
 		<npc id="21347" count="2" respawnTime="100sec" respawnRandom="30sec" /> <!-- Ketra Prophet -->
 	</spawn>
-	<spawn>
+	<spawn name="godard12_2415_14">
 		<territories>
 			<territory name="godard12_2415_14" minZ="-4948" maxZ="-3648">
 				<node x="153176" y="-90884" />
@@ -223,7 +223,7 @@
 		<npc id="21338" count="8" respawnTime="120sec" respawnRandom="80sec" /> <!-- Ketra Orc Seer -->
 		<npc id="21347" count="2" respawnTime="100sec" respawnRandom="30sec" /> <!-- Ketra Prophet -->
 	</spawn>
-	<spawn>
+	<spawn name="godard12_2415_15">
 		<territories>
 			<territory name="godard12_2415_15" minZ="-5424" maxZ="-4424">
 				<node x="152956" y="-84472" />
@@ -239,7 +239,7 @@
 		<npc id="21333" count="6" respawnTime="120sec" respawnRandom="80sec" /> <!-- Grazing Windsus -->
 		<npc id="21334" count="4" respawnTime="120sec" respawnRandom="80sec" /> <!-- Ketra Orc Medium -->
 	</spawn>
-	<spawn>
+	<spawn name="godard12_2415_16">
 		<territories>
 			<territory name="godard12_2415_16" minZ="-4144" maxZ="-3344">
 				<node x="156376" y="-89120" />
@@ -257,7 +257,7 @@
 		<npc id="21330" count="8" respawnTime="120sec" respawnRandom="80sec" /> <!-- Grazing Buffalo -->
 		<npc id="21343" count="2" respawnTime="100sec" respawnRandom="30sec" /> <!-- Ketra Commander -->
 	</spawn>
-	<spawn>
+	<spawn name="godard12_2415_17">
 		<territories>
 			<territory name="godard12_2415_17" minZ="-4008" maxZ="-3208">
 				<node x="157156" y="-84880" />
@@ -271,7 +271,7 @@
 		<npc id="21325" count="6" respawnTime="120sec" respawnRandom="80sec" /> <!-- Ketra's War Hound -->
 		<npc id="21326" count="6" respawnTime="120sec" respawnRandom="80sec" /> <!-- Grazing Kookaburra -->
 	</spawn>
-	<spawn>
+	<spawn name="godard12_2415_18">
 		<territories>
 			<territory name="godard12_2415_18" minZ="-4168" maxZ="-3568">
 				<node x="156996" y="-82204" />
@@ -285,7 +285,7 @@
 		<npc id="21325" count="6" respawnTime="120sec" respawnRandom="80sec" /> <!-- Ketra's War Hound -->
 		<npc id="21326" count="6" respawnTime="120sec" respawnRandom="80sec" /> <!-- Grazing Kookaburra -->
 	</spawn>
-	<spawn>
+	<spawn name="godard12_2415_19">
 		<territories>
 			<territory name="godard12_2415_19" minZ="-4180" maxZ="-3680">
 				<node x="156388" y="-79824" />
@@ -301,7 +301,7 @@
 		<npc id="21326" count="8" respawnTime="120sec" respawnRandom="80sec" /> <!-- Grazing Kookaburra -->
 		<npc id="21343" count="2" respawnTime="100sec" respawnRandom="30sec" /> <!-- Ketra Commander -->
 	</spawn>
-	<spawn>
+	<spawn name="godard12_2415_20">
 		<territories>
 			<territory name="godard12_2415_20" minZ="-5004" maxZ="-4304">
 				<node x="152692" y="-81452" />
@@ -317,7 +317,7 @@
 		<npc id="21330" count="6" respawnTime="120sec" respawnRandom="80sec" /> <!-- Grazing Buffalo -->
 		<npc id="21345" count="2" respawnTime="100sec" respawnRandom="30sec" /> <!-- Ketra's Head Shaman -->
 	</spawn>
-	<spawn>
+	<spawn name="godard12_2415_21">
 		<territories>
 			<territory name="godard12_2415_21" minZ="-5016" maxZ="-4016">
 				<node x="152372" y="-78528" />
@@ -334,7 +334,7 @@
 		<npc id="21334" count="6" respawnTime="120sec" respawnRandom="80sec" /> <!-- Ketra Orc Medium -->
 		<npc id="21345" count="2" respawnTime="100sec" respawnRandom="30sec" /> <!-- Ketra's Head Shaman -->
 	</spawn>
-	<spawn>
+	<spawn name="godard12_2415_22">
 		<territories>
 			<territory name="godard12_2415_22" minZ="-4688" maxZ="-3988">
 				<node x="154456" y="-78248" />
@@ -348,7 +348,7 @@
 		<npc id="21333" count="2" respawnTime="120sec" respawnRandom="80sec" /> <!-- Grazing Windsus -->
 		<npc id="21334" count="2" respawnTime="120sec" respawnRandom="80sec" /> <!-- Ketra Orc Medium -->
 	</spawn>
-	<spawn>
+	<spawn name="godard12_2415_23">
 		<territories>
 			<territory name="godard12_2415_23" minZ="-4396" maxZ="-3696">
 				<node x="154432" y="-75660" />
@@ -363,7 +363,7 @@
 		<npc id="21337" count="6" respawnTime="120sec" respawnRandom="80sec" /> <!-- Grazing Elder Buffalo -->
 		<npc id="21338" count="6" respawnTime="120sec" respawnRandom="80sec" /> <!-- Ketra Orc Seer -->
 	</spawn>
-	<spawn>
+	<spawn name="godard12_2415_24">
 		<territories>
 			<territory name="godard12_2415_24" minZ="-4972" maxZ="-4672">
 				<node x="147964" y="-76224" />
@@ -381,7 +381,7 @@
 		<npc id="21337" count="4" respawnTime="120sec" respawnRandom="80sec" /> <!-- Grazing Elder Buffalo -->
 		<npc id="21338" count="4" respawnTime="120sec" respawnRandom="80sec" /> <!-- Ketra Orc Seer -->
 	</spawn>
-	<spawn>
+	<spawn name="godard12_2415_25">
 		<territories>
 			<territory name="godard12_2415_25" minZ="-5028" maxZ="-4328">
 				<node x="149236" y="-78488" />
@@ -396,7 +396,7 @@
 		<npc id="21341" count="4" respawnTime="120sec" respawnRandom="80sec" /> <!-- Grazing Elder Kookaburra -->
 		<npc id="21342" count="4" respawnTime="120sec" respawnRandom="80sec" /> <!-- Ketra Orc Grand Seer -->
 	</spawn>
-	<spawn>
+	<spawn name="godard12_2415_26">
 		<territories>
 			<territory name="godard12_2415_26" minZ="-4944" maxZ="-4244">
 				<node x="143628" y="-77888" />
@@ -412,7 +412,7 @@
 		<npc id="21342" count="8" respawnTime="120sec" respawnRandom="80sec" /> <!-- Ketra Orc Grand Seer -->
 		<npc id="21347" count="2" respawnTime="100sec" respawnRandom="30sec" /> <!-- Ketra Prophet -->
 	</spawn>
-	<spawn>
+	<spawn name="godard12_2415_27">
 		<territories>
 			<territory name="godard12_2415_27" minZ="-4512" maxZ="-3812">
 				<node x="139784" y="-74256" />
@@ -428,7 +428,7 @@
 		<npc id="21334" count="6" respawnTime="120sec" respawnRandom="80sec" /> <!-- Ketra Orc Medium -->
 		<npc id="21345" count="2" respawnTime="100sec" respawnRandom="30sec" /> <!-- Ketra's Head Shaman -->
 	</spawn>
-	<spawn>
+	<spawn name="godard12_2415_28">
 		<territories>
 			<territory name="godard12_2415_28" minZ="-4436" maxZ="-3936">
 				<node x="141924" y="-73592" />
@@ -444,7 +444,7 @@
 		<npc id="21338" count="8" respawnTime="120sec" respawnRandom="80sec" /> <!-- Ketra Orc Seer -->
 		<npc id="21347" count="2" respawnTime="100sec" respawnRandom="30sec" /> <!-- Ketra Prophet -->
 	</spawn>
-	<spawn>
+	<spawn name="godard12_2415_29">
 		<territories>
 			<territory name="godard12_2415_29" minZ="-3496" maxZ="-2996">
 				<node x="133160" y="-71524" />
@@ -458,7 +458,7 @@
 		<npc id="21326" count="10" respawnTime="120sec" respawnRandom="80sec" /> <!-- Grazing Kookaburra -->
 		<npc id="21343" count="2" respawnTime="100sec" respawnRandom="30sec" /> <!-- Ketra Commander -->
 	</spawn>
-	<spawn>
+	<spawn name="godard12_2415_30">
 		<territories>
 			<territory name="godard12_2415_30" minZ="-4328" maxZ="-3628">
 				<node x="135632" y="-77768" />
@@ -475,7 +475,7 @@
 		<npc id="21329" count="10" respawnTime="120sec" respawnRandom="80sec" /> <!-- Ketra Orc Shaman -->
 		<npc id="21330" count="10" respawnTime="120sec" respawnRandom="80sec" /> <!-- Grazing Buffalo -->
 	</spawn>
-	<spawn>
+	<spawn name="godard12_2415_31">
 		<territories>
 			<territory name="godard12_2415_31" minZ="-4452" maxZ="-3752">
 				<node x="137588" y="-79624" />
@@ -492,7 +492,7 @@
 		<npc id="21326" count="8" respawnTime="120sec" respawnRandom="80sec" /> <!-- Grazing Kookaburra -->
 		<npc id="21343" count="2" respawnTime="100sec" respawnRandom="30sec" /> <!-- Ketra Commander -->
 	</spawn>
-	<spawn>
+	<spawn name="godard12_2415_32">
 		<territories>
 			<territory name="godard12_2415_32" minZ="-4840" maxZ="-4140">
 				<node x="141108" y="-78876" />
@@ -507,7 +507,7 @@
 		<npc id="21341" count="4" respawnTime="120sec" respawnRandom="80sec" /> <!-- Grazing Elder Kookaburra -->
 		<npc id="21342" count="2" respawnTime="120sec" respawnRandom="80sec" /> <!-- Ketra Orc Grand Seer -->
 	</spawn>
-	<spawn>
+	<spawn name="godard12_2415_33">
 		<territories>
 			<territory name="godard12_2415_33" minZ="-5380" maxZ="-4880">
 				<node x="141412" y="-80384" />
@@ -522,7 +522,7 @@
 		<npc id="21341" count="4" respawnTime="120sec" respawnRandom="80sec" /> <!-- Grazing Elder Kookaburra -->
 		<npc id="21342" count="2" respawnTime="120sec" respawnRandom="80sec" /> <!-- Ketra Orc Grand Seer -->
 	</spawn>
-	<spawn>
+	<spawn name="godard12_2415_34">
 		<territories>
 			<territory name="godard12_2415_34" minZ="-5260" maxZ="-4560">
 				<node x="138796" y="-81952" />

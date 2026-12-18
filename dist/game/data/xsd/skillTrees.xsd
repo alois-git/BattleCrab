@@ -23,16 +23,10 @@
 													<xs:simpleType>
 														<xs:restriction base="xs:positiveInteger">
 															<xs:minInclusive value="1" />
-															<xs:maxInclusive value="105" />
+															<xs:maxInclusive value="85" />
 														</xs:restriction>
 													</xs:simpleType>
 												</xs:attribute>
-											</xs:complexType>
-										</xs:element>
-										<xs:element name="removeSkill" minOccurs="0" maxOccurs="unbounded">
-											<xs:complexType>
-												<xs:attribute name="id" type="xs:positiveInteger" use="required" />
-												<xs:attribute name="onlyReplaceByLearn" type="xs:boolean" use="optional" />
 											</xs:complexType>
 										</xs:element>
 										<xs:element name="socialClass" minOccurs="0" maxOccurs="1">
@@ -71,8 +65,6 @@
 													<xs:enumeration value="DARK_ELF" />
 													<xs:enumeration value="ORC" />
 													<xs:enumeration value="DWARF" />
-													<xs:enumeration value="KAMAEL" />
-													<xs:enumeration value="ERTHEIA" />
 												</xs:restriction>
 											</xs:simpleType>
 										</xs:element>
@@ -94,29 +86,17 @@
 										<xs:simpleType>
 											<xs:restriction base="xs:positiveInteger">
 												<xs:minInclusive value="1" />
-												<xs:maxInclusive value="105" />
-											</xs:restriction>
-										</xs:simpleType>
-									</xs:attribute>
-									<xs:attribute name="getDualClassLevel">
-										<xs:simpleType>
-											<xs:restriction base="xs:positiveInteger">
-												<xs:minInclusive value="1" />
-												<xs:maxInclusive value="105" />
+												<xs:maxInclusive value="85" />
 											</xs:restriction>
 										</xs:simpleType>
 									</xs:attribute>
 									<xs:attribute name="learnedByFS" type="xs:boolean" />
 									<xs:attribute name="learnedByNpc" type="xs:boolean" />
-									<xs:attribute name="levelUpSp" type="xs:long" />
+									<xs:attribute name="levelUpSp" type="xs:positiveInteger" />
 									<xs:attribute name="residenceSkill" type="xs:boolean" />
 									<xs:attribute name="skillId" type="xs:positiveInteger" use="required" />
 									<xs:attribute name="skillLevel" type="xs:positiveInteger" use="required" />
 									<xs:attribute name="skillName" type="xs:normalizedString" use="required" />
-									<xs:attribute name="treeId" type="xs:positiveInteger" />
-									<xs:attribute name="row" type="xs:positiveInteger" />
-									<xs:attribute name="column" type="xs:positiveInteger" />
-									<xs:attribute name="pointsRequired" type="xs:positiveInteger" />
 								</xs:complexType>
 							</xs:element>
 						</xs:sequence>
@@ -124,7 +104,7 @@
 							<xs:simpleType>
 								<xs:restriction base="xs:nonNegativeInteger">
 									<xs:minInclusive value="0" />
-									<xs:maxInclusive value="189" />
+									<xs:maxInclusive value="136" />
 								</xs:restriction>
 							</xs:simpleType>
 						</xs:attribute>
@@ -132,53 +112,20 @@
 							<xs:simpleType>
 								<xs:restriction base="xs:nonNegativeInteger">
 									<xs:minInclusive value="0" />
-									<xs:maxInclusive value="189" />
+									<xs:maxInclusive value="136" />
 								</xs:restriction>
 							</xs:simpleType>
 						</xs:attribute>
 						<xs:attribute name="type" use="required">
 							<xs:simpleType>
 								<xs:restriction base="xs:token">
-									<xs:enumeration value="abilitySkillTree" />
-									<xs:enumeration value="alchemySkillTree" />
-									<xs:enumeration value="awakeningSaveSkillTree" />
 									<xs:enumeration value="classSkillTree" />
-									<xs:enumeration value="collectSkillTree" />
-									<xs:enumeration value="dualClassSkillTree" />
 									<xs:enumeration value="fishingSkillTree" />
 									<xs:enumeration value="gameMasterAuraSkillTree" />
 									<xs:enumeration value="gameMasterSkillTree" />
 									<xs:enumeration value="heroSkillTree" />
 									<xs:enumeration value="nobleSkillTree" />
 									<xs:enumeration value="pledgeSkillTree" />
-									<xs:enumeration value="raceSkillTree" />
-									<xs:enumeration value="revelationSkillTree" />
-									<xs:enumeration value="subClassSkillTree" />
-									<xs:enumeration value="subClassChangeSkillTree" />
-									<xs:enumeration value="subPledgeSkillTree" />
-									<xs:enumeration value="transferSkillTree" />
-									<xs:enumeration value="transformSkillTree" />
-								</xs:restriction>
-							</xs:simpleType>
-						</xs:attribute>
-						<xs:attribute name="race" use="optional">
-							<xs:simpleType>
-								<xs:restriction base="xs:token">
-									<xs:enumeration value="HUMAN" />
-									<xs:enumeration value="ELF" />
-									<xs:enumeration value="DARK_ELF" />
-									<xs:enumeration value="ORC" />
-									<xs:enumeration value="DWARF" />
-									<xs:enumeration value="KAMAEL" />
-									<xs:enumeration value="ERTHEIA" />
-								</xs:restriction>
-							</xs:simpleType>
-						</xs:attribute>
-						<xs:attribute name="subType" use="optional">
-							<xs:simpleType>
-								<xs:restriction base="xs:token">
-									<xs:enumeration value="BASECLASS" />
-									<xs:enumeration value="DUALCLASS" />
 								</xs:restriction>
 							</xs:simpleType>
 						</xs:attribute>

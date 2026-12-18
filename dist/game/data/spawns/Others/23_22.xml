@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<list xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../../xsd/spawns.xsd">
+	<spawn name="23_22">
+		<npc id="30640" x="106345" y="135523" z="-3408" heading="0" respawnTime="60sec" /> <!-- Brynthea -->
+	</spawn>
+</list>

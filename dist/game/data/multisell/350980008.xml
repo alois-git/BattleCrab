@@ -20,64 +20,64 @@
 		<production count="1" id="1540" />
 	</item>
 	<item>
-		<!-- Ripe Blue Coba -->
-		<ingredient count="8" id="6555" />
+		<!-- Mature Desert Codran -->
+		<ingredient count="10" id="5120" />
 		<!-- Adena -->
 		<ingredient count="1000" id="57" />
 		<!-- Quick Healing Potion -->
 		<production count="1" id="1540" />
 	</item>
 	<item>
-		<!-- Ripe Alternative Blue Coba -->
-		<ingredient count="8" id="6562" />
+		<!-- Mature Alternative Desert Codran -->
+		<ingredient count="10" id="5857" />
 		<!-- Adena -->
 		<ingredient count="1000" id="57" />
 		<!-- Quick Healing Potion -->
 		<production count="1" id="1540" />
 	</item>
 	<item>
-		<!-- Ripe Gold Coba -->
-		<ingredient count="6" id="6557" />
+		<!-- Ripe Red Coba -->
+		<ingredient count="7" id="6556" />
 		<!-- Adena -->
 		<ingredient count="1000" id="57" />
 		<!-- Quick Healing Potion -->
 		<production count="1" id="1540" />
 	</item>
 	<item>
-		<!-- Ripe Alternative Gold Coba -->
-		<ingredient count="6" id="6564" />
+		<!-- Ripe Alternative Red Coba -->
+		<ingredient count="7" id="6563" />
 		<!-- Adena -->
 		<ingredient count="1000" id="57" />
 		<!-- Quick Healing Potion -->
 		<production count="1" id="1540" />
 	</item>
 	<item>
-		<!-- Ripe Sea Coba -->
-		<ingredient count="4" id="6559" />
+		<!-- Ripe Desert Coba -->
+		<ingredient count="5" id="6558" />
 		<!-- Adena -->
 		<ingredient count="1000" id="57" />
 		<!-- Quick Healing Potion -->
 		<production count="1" id="1540" />
 	</item>
 	<item>
-		<!-- Ripe Alternative Sea Coba -->
-		<ingredient count="4" id="6566" />
+		<!-- Ripe Alternative Desert Coba -->
+		<ingredient count="5" id="6565" />
 		<!-- Adena -->
 		<ingredient count="1000" id="57" />
 		<!-- Quick Healing Potion -->
 		<production count="1" id="1540" />
 	</item>
 	<item>
-		<!-- Ripe King Coba -->
-		<ingredient count="4" id="6561" />
+		<!-- Ripe Twin Coba -->
+		<ingredient count="4" id="6560" />
 		<!-- Adena -->
 		<ingredient count="1000" id="57" />
 		<!-- Quick Healing Potion -->
 		<production count="1" id="1540" />
 	</item>
 	<item>
-		<!-- Ripe Alternative King Coba -->
-		<ingredient count="4" id="6568" />
+		<!-- Ripe Alternative Twin Coba -->
+		<ingredient count="4" id="6567" />
 		<!-- Adena -->
 		<ingredient count="1000" id="57" />
 		<!-- Quick Healing Potion -->
@@ -100,64 +100,64 @@
 		<production count="1" id="1374" />
 	</item>
 	<item>
-		<!-- Ripe Blue Coba -->
-		<ingredient count="2" id="6555" />
+		<!-- Mature Desert Codran -->
+		<ingredient count="3" id="5120" />
 		<!-- Adena -->
 		<ingredient count="300" id="57" />
 		<!-- Greater Haste Potion -->
 		<production count="1" id="1374" />
 	</item>
 	<item>
-		<!-- Ripe Alternative Blue Coba -->
-		<ingredient count="2" id="6562" />
+		<!-- Mature Alternative Desert Codran -->
+		<ingredient count="3" id="5857" />
 		<!-- Adena -->
 		<ingredient count="300" id="57" />
 		<!-- Greater Haste Potion -->
 		<production count="1" id="1374" />
 	</item>
 	<item>
-		<!-- Ripe Gold Coba -->
-		<ingredient count="2" id="6557" />
+		<!-- Ripe Red Coba -->
+		<ingredient count="2" id="6556" />
 		<!-- Adena -->
 		<ingredient count="300" id="57" />
 		<!-- Greater Haste Potion -->
 		<production count="1" id="1374" />
 	</item>
 	<item>
-		<!-- Ripe Alternative Gold Coba -->
-		<ingredient count="2" id="6564" />
+		<!-- Ripe Alternative Red Coba -->
+		<ingredient count="2" id="6563" />
 		<!-- Adena -->
 		<ingredient count="300" id="57" />
 		<!-- Greater Haste Potion -->
 		<production count="1" id="1374" />
 	</item>
 	<item>
-		<!-- Ripe Sea Coba -->
-		<ingredient count="1" id="6559" />
+		<!-- Ripe Desert Coba -->
+		<ingredient count="2" id="6558" />
 		<!-- Adena -->
 		<ingredient count="300" id="57" />
 		<!-- Greater Haste Potion -->
 		<production count="1" id="1374" />
 	</item>
 	<item>
-		<!-- Ripe Alternative Sea Coba -->
-		<ingredient count="1" id="6566" />
+		<!-- Ripe Alternative Desert Coba -->
+		<ingredient count="2" id="6565" />
 		<!-- Adena -->
 		<ingredient count="300" id="57" />
 		<!-- Greater Haste Potion -->
 		<production count="1" id="1374" />
 	</item>
 	<item>
-		<!-- Ripe King Coba -->
-		<ingredient count="1" id="6561" />
+		<!-- Ripe Twin Coba -->
+		<ingredient count="1" id="6560" />
 		<!-- Adena -->
 		<ingredient count="300" id="57" />
 		<!-- Greater Haste Potion -->
 		<production count="1" id="1374" />
 	</item>
 	<item>
-		<!-- Ripe Alternative King Coba -->
-		<ingredient count="1" id="6568" />
+		<!-- Ripe Alternative Twin Coba -->
+		<ingredient count="1" id="6567" />
 		<!-- Adena -->
 		<ingredient count="300" id="57" />
 		<!-- Greater Haste Potion -->
@@ -180,64 +180,64 @@
 		<production count="1" id="1375" />
 	</item>
 	<item>
-		<!-- Ripe Blue Coba -->
-		<ingredient count="5" id="6555" />
+		<!-- Mature Desert Codran -->
+		<ingredient count="6" id="5120" />
 		<!-- Adena -->
 		<ingredient count="600" id="57" />
 		<!-- Greater Swift Attack Potion -->
 		<production count="1" id="1375" />
 	</item>
 	<item>
-		<!-- Ripe Alternative Blue Coba -->
-		<ingredient count="5" id="6562" />
+		<!-- Mature Alternative Desert Codran -->
+		<ingredient count="6" id="5857" />
 		<!-- Adena -->
 		<ingredient count="600" id="57" />
 		<!-- Greater Swift Attack Potion -->
 		<production count="1" id="1375" />
 	</item>
 	<item>
-		<!-- Ripe Gold Coba -->
-		<ingredient count="3" id="6557" />
+		<!-- Ripe Red Coba -->
+		<ingredient count="4" id="6556" />
 		<!-- Adena -->
 		<ingredient count="600" id="57" />
 		<!-- Greater Swift Attack Potion -->
 		<production count="1" id="1375" />
 	</item>
 	<item>
-		<!-- Ripe Alternative Gold Coba -->
-		<ingredient count="3" id="6564" />
+		<!-- Ripe Alternative Red Coba -->
+		<ingredient count="4" id="6563" />
 		<!-- Adena -->
 		<ingredient count="600" id="57" />
 		<!-- Greater Swift Attack Potion -->
 		<production count="1" id="1375" />
 	</item>
 	<item>
-		<!-- Ripe Sea Coba -->
-		<ingredient count="3" id="6559" />
+		<!-- Ripe Desert Coba -->
+		<ingredient count="3" id="6558" />
 		<!-- Adena -->
 		<ingredient count="600" id="57" />
 		<!-- Greater Swift Attack Potion -->
 		<production count="1" id="1375" />
 	</item>
 	<item>
-		<!-- Ripe Alternative Sea Coba -->
-		<ingredient count="3" id="6566" />
+		<!-- Ripe Alternative Desert Coba -->
+		<ingredient count="3" id="6565" />
 		<!-- Adena -->
 		<ingredient count="600" id="57" />
 		<!-- Greater Swift Attack Potion -->
 		<production count="1" id="1375" />
 	</item>
 	<item>
-		<!-- Ripe King Coba -->
-		<ingredient count="2" id="6561" />
+		<!-- Ripe Twin Coba -->
+		<ingredient count="2" id="6560" />
 		<!-- Adena -->
 		<ingredient count="600" id="57" />
 		<!-- Greater Swift Attack Potion -->
 		<production count="1" id="1375" />
 	</item>
 	<item>
-		<!-- Ripe Alternative King Coba -->
-		<ingredient count="2" id="6568" />
+		<!-- Ripe Alternative Twin Coba -->
+		<ingredient count="2" id="6567" />
 		<!-- Adena -->
 		<ingredient count="600" id="57" />
 		<!-- Greater Swift Attack Potion -->
@@ -248,7 +248,7 @@
 		<ingredient count="100" id="5122" />
 		<!-- Adena -->
 		<ingredient count="5000" id="57" />
-		<!-- Scroll: Enchant Weapon (D-Grade) -->
+		<!-- Scroll: Enchant Weapon (Grade D) -->
 		<production count="1" id="955" />
 	</item>
 	<item>
@@ -256,71 +256,71 @@
 		<ingredient count="100" id="5855" />
 		<!-- Adena -->
 		<ingredient count="5000" id="57" />
-		<!-- Scroll: Enchant Weapon (D-Grade) -->
+		<!-- Scroll: Enchant Weapon (Grade D) -->
 		<production count="1" id="955" />
 	</item>
 	<item>
-		<!-- Mature Desert Codran -->
-		<ingredient count="50" id="5120" />
+		<!-- Ripe Blue Coba -->
+		<ingredient count="40" id="6555" />
 		<!-- Adena -->
 		<ingredient count="5000" id="57" />
-		<!-- Scroll: Enchant Weapon (D-Grade) -->
+		<!-- Scroll: Enchant Weapon (Grade D) -->
 		<production count="1" id="955" />
 	</item>
 	<item>
-		<!-- Mature Alternative Desert Codran -->
-		<ingredient count="50" id="5857" />
+		<!-- Ripe Alternative Blue Coba -->
+		<ingredient count="40" id="6562" />
 		<!-- Adena -->
 		<ingredient count="5000" id="57" />
-		<!-- Scroll: Enchant Weapon (D-Grade) -->
+		<!-- Scroll: Enchant Weapon (Grade D) -->
 		<production count="1" id="955" />
 	</item>
 	<item>
-		<!-- Ripe Red Coba -->
-		<ingredient count="33" id="6556" />
+		<!-- Ripe Gold Coba -->
+		<ingredient count="29" id="6557" />
 		<!-- Adena -->
 		<ingredient count="5000" id="57" />
-		<!-- Scroll: Enchant Weapon (D-Grade) -->
+		<!-- Scroll: Enchant Weapon (Grade D) -->
 		<production count="1" id="955" />
 	</item>
 	<item>
-		<!-- Ripe Alternative Red Coba -->
-		<ingredient count="33" id="6563" />
+		<!-- Ripe Alternative Gold Coba -->
+		<ingredient count="29" id="6564" />
 		<!-- Adena -->
 		<ingredient count="5000" id="57" />
-		<!-- Scroll: Enchant Weapon (D-Grade) -->
+		<!-- Scroll: Enchant Weapon (Grade D) -->
 		<production count="1" id="955" />
 	</item>
 	<item>
-		<!-- Ripe Desert Coba -->
-		<ingredient count="25" id="6558" />
+		<!-- Ripe Sea Coba -->
+		<ingredient count="22" id="6559" />
 		<!-- Adena -->
 		<ingredient count="5000" id="57" />
-		<!-- Scroll: Enchant Weapon (D-Grade) -->
+		<!-- Scroll: Enchant Weapon (Grade D) -->
 		<production count="1" id="955" />
 	</item>
 	<item>
-		<!-- Ripe Alternative Desert Coba -->
-		<ingredient count="25" id="6565" />
+		<!-- Ripe Alternative Sea Coba -->
+		<ingredient count="22" id="6566" />
 		<!-- Adena -->
 		<ingredient count="5000" id="57" />
-		<!-- Scroll: Enchant Weapon (D-Grade) -->
+		<!-- Scroll: Enchant Weapon (Grade D) -->
 		<production count="1" id="955" />
 	</item>
 	<item>
-		<!-- Ripe Twin Coba -->
-		<ingredient count="20" id="6560" />
+		<!-- Ripe King Coba -->
+		<ingredient count="18" id="6561" />
 		<!-- Adena -->
 		<ingredient count="5000" id="57" />
-		<!-- Scroll: Enchant Weapon (D-Grade) -->
+		<!-- Scroll: Enchant Weapon (Grade D) -->
 		<production count="1" id="955" />
 	</item>
 	<item>
-		<!-- Ripe Alternative Twin Coba -->
-		<ingredient count="20" id="6567" />
+		<!-- Ripe Alternative King Coba -->
+		<ingredient count="18" id="6568" />
 		<!-- Adena -->
 		<ingredient count="5000" id="57" />
-		<!-- Scroll: Enchant Weapon (D-Grade) -->
+		<!-- Scroll: Enchant Weapon (Grade D) -->
 		<production count="1" id="955" />
 	</item>
 	<item>
@@ -328,7 +328,7 @@
 		<ingredient count="12" id="5122" />
 		<!-- Adena -->
 		<ingredient count="600" id="57" />
-		<!-- Scroll: Enchant Armor (D-Grade) -->
+		<!-- Scroll: Enchant Armor (Grade D) -->
 		<production count="1" id="956" />
 	</item>
 	<item>
@@ -336,71 +336,71 @@
 		<ingredient count="12" id="5855" />
 		<!-- Adena -->
 		<ingredient count="600" id="57" />
-		<!-- Scroll: Enchant Armor (D-Grade) -->
+		<!-- Scroll: Enchant Armor (Grade D) -->
 		<production count="1" id="956" />
 	</item>
 	<item>
-		<!-- Mature Desert Codran -->
-		<ingredient count="6" id="5120" />
+		<!-- Ripe Blue Coba -->
+		<ingredient count="5" id="6555" />
 		<!-- Adena -->
 		<ingredient count="600" id="57" />
-		<!-- Scroll: Enchant Armor (D-Grade) -->
+		<!-- Scroll: Enchant Armor (Grade D) -->
 		<production count="1" id="956" />
 	</item>
 	<item>
-		<!-- Mature Alternative Desert Codran -->
-		<ingredient count="6" id="5857" />
+		<!-- Ripe Alternative Blue Coba -->
+		<ingredient count="5" id="6562" />
 		<!-- Adena -->
 		<ingredient count="600" id="57" />
-		<!-- Scroll: Enchant Armor (D-Grade) -->
+		<!-- Scroll: Enchant Armor (Grade D) -->
 		<production count="1" id="956" />
 	</item>
 	<item>
-		<!-- Ripe Red Coba -->
-		<ingredient count="4" id="6556" />
+		<!-- Ripe Gold Coba -->
+		<ingredient count="3" id="6557" />
 		<!-- Adena -->
 		<ingredient count="600" id="57" />
-		<!-- Scroll: Enchant Armor (D-Grade) -->
+		<!-- Scroll: Enchant Armor (Grade D) -->
 		<production count="1" id="956" />
 	</item>
 	<item>
-		<!-- Ripe Alternative Red Coba -->
-		<ingredient count="4" id="6563" />
+		<!-- Ripe Alternative Gold Coba -->
+		<ingredient count="3" id="6564" />
 		<!-- Adena -->
 		<ingredient count="600" id="57" />
-		<!-- Scroll: Enchant Armor (D-Grade) -->
+		<!-- Scroll: Enchant Armor (Grade D) -->
 		<production count="1" id="956" />
 	</item>
 	<item>
-		<!-- Ripe Desert Coba -->
-		<ingredient count="3" id="6558" />
+		<!-- Ripe Sea Coba -->
+		<ingredient count="3" id="6559" />
 		<!-- Adena -->
 		<ingredient count="600" id="57" />
-		<!-- Scroll: Enchant Armor (D-Grade) -->
+		<!-- Scroll: Enchant Armor (Grade D) -->
 		<production count="1" id="956" />
 	</item>
 	<item>
-		<!-- Ripe Alternative Desert Coba -->
-		<ingredient count="3" id="6565" />
+		<!-- Ripe Alternative Sea Coba -->
+		<ingredient count="3" id="6566" />
 		<!-- Adena -->
 		<ingredient count="600" id="57" />
-		<!-- Scroll: Enchant Armor (D-Grade) -->
+		<!-- Scroll: Enchant Armor (Grade D) -->
 		<production count="1" id="956" />
 	</item>
 	<item>
-		<!-- Ripe Twin Coba -->
-		<ingredient count="2" id="6560" />
+		<!-- Ripe King Coba -->
+		<ingredient count="2" id="6561" />
 		<!-- Adena -->
 		<ingredient count="600" id="57" />
-		<!-- Scroll: Enchant Armor (D-Grade) -->
+		<!-- Scroll: Enchant Armor (Grade D) -->
 		<production count="1" id="956" />
 	</item>
 	<item>
-		<!-- Ripe Alternative Twin Coba -->
-		<ingredient count="2" id="6567" />
+		<!-- Ripe Alternative King Coba -->
+		<ingredient count="2" id="6568" />
 		<!-- Adena -->
 		<ingredient count="600" id="57" />
-		<!-- Scroll: Enchant Armor (D-Grade) -->
+		<!-- Scroll: Enchant Armor (Grade D) -->
 		<production count="1" id="956" />
 	</item>
 	<item>
@@ -408,7 +408,7 @@
 		<ingredient count="220" id="5122" />
 		<!-- Adena -->
 		<ingredient count="11000" id="57" />
-		<!-- Scroll: Enchant Weapon (C-Grade) -->
+		<!-- Scroll: Enchant Weapon (Grade C) -->
 		<production count="1" id="951" />
 	</item>
 	<item>
@@ -416,71 +416,71 @@
 		<ingredient count="220" id="5855" />
 		<!-- Adena -->
 		<ingredient count="11000" id="57" />
-		<!-- Scroll: Enchant Weapon (C-Grade) -->
+		<!-- Scroll: Enchant Weapon (Grade C) -->
 		<production count="1" id="951" />
 	</item>
 	<item>
-		<!-- Mature Desert Codran -->
-		<ingredient count="110" id="5120" />
+		<!-- Ripe Blue Coba -->
+		<ingredient count="88" id="6555" />
 		<!-- Adena -->
 		<ingredient count="11000" id="57" />
-		<!-- Scroll: Enchant Weapon (C-Grade) -->
+		<!-- Scroll: Enchant Weapon (Grade C) -->
 		<production count="1" id="951" />
 	</item>
 	<item>
-		<!-- Mature Alternative Desert Codran -->
-		<ingredient count="110" id="5857" />
+		<!-- Ripe Alternative Blue Coba -->
+		<ingredient count="88" id="6562" />
 		<!-- Adena -->
 		<ingredient count="11000" id="57" />
-		<!-- Scroll: Enchant Weapon (C-Grade) -->
+		<!-- Scroll: Enchant Weapon (Grade C) -->
 		<production count="1" id="951" />
 	</item>
 	<item>
-		<!-- Ripe Red Coba -->
-		<ingredient count="73" id="6556" />
+		<!-- Ripe Gold Coba -->
+		<ingredient count="63" id="6557" />
 		<!-- Adena -->
 		<ingredient count="11000" id="57" />
-		<!-- Scroll: Enchant Weapon (C-Grade) -->
+		<!-- Scroll: Enchant Weapon (Grade C) -->
 		<production count="1" id="951" />
 	</item>
 	<item>
-		<!-- Ripe Alternative Red Coba -->
-		<ingredient count="73" id="6563" />
+		<!-- Ripe Alternative Gold Coba -->
+		<ingredient count="63" id="6564" />
 		<!-- Adena -->
 		<ingredient count="11000" id="57" />
-		<!-- Scroll: Enchant Weapon (C-Grade) -->
+		<!-- Scroll: Enchant Weapon (Grade C) -->
 		<production count="1" id="951" />
 	</item>
 	<item>
-		<!-- Ripe Desert Coba -->
-		<ingredient count="55" id="6558" />
+		<!-- Ripe Sea Coba -->
+		<ingredient count="49" id="6559" />
 		<!-- Adena -->
 		<ingredient count="11000" id="57" />
-		<!-- Scroll: Enchant Weapon (C-Grade) -->
+		<!-- Scroll: Enchant Weapon (Grade C) -->
 		<production count="1" id="951" />
 	</item>
 	<item>
-		<!-- Ripe Alternative Desert Coba -->
-		<ingredient count="55" id="6565" />
+		<!-- Ripe Alternative Sea Coba -->
+		<ingredient count="49" id="6566" />
 		<!-- Adena -->
 		<ingredient count="11000" id="57" />
-		<!-- Scroll: Enchant Weapon (C-Grade) -->
+		<!-- Scroll: Enchant Weapon (Grade C) -->
 		<production count="1" id="951" />
 	</item>
 	<item>
-		<!-- Ripe Twin Coba -->
-		<ingredient count="44" id="6560" />
+		<!-- Ripe King Coba -->
+		<ingredient count="40" id="6561" />
 		<!-- Adena -->
 		<ingredient count="11000" id="57" />
-		<!-- Scroll: Enchant Weapon (C-Grade) -->
+		<!-- Scroll: Enchant Weapon (Grade C) -->
 		<production count="1" id="951" />
 	</item>
 	<item>
-		<!-- Ripe Alternative Twin Coba -->
-		<ingredient count="44" id="6567" />
+		<!-- Ripe Alternative King Coba -->
+		<ingredient count="40" id="6568" />
 		<!-- Adena -->
 		<ingredient count="11000" id="57" />
-		<!-- Scroll: Enchant Weapon (C-Grade) -->
+		<!-- Scroll: Enchant Weapon (Grade C) -->
 		<production count="1" id="951" />
 	</item>
 	<item>
@@ -488,7 +488,7 @@
 		<ingredient count="30" id="5122" />
 		<!-- Adena -->
 		<ingredient count="1500" id="57" />
-		<!-- Scroll: Enchant Armor (C-Grade) -->
+		<!-- Scroll: Enchant Armor (Grade C) -->
 		<production count="1" id="952" />
 	</item>
 	<item>
@@ -496,71 +496,71 @@
 		<ingredient count="30" id="5855" />
 		<!-- Adena -->
 		<ingredient count="1500" id="57" />
-		<!-- Scroll: Enchant Armor (C-Grade) -->
+		<!-- Scroll: Enchant Armor (Grade C) -->
 		<production count="1" id="952" />
 	</item>
 	<item>
-		<!-- Mature Desert Codran -->
-		<ingredient count="15" id="5120" />
+		<!-- Ripe Blue Coba -->
+		<ingredient count="12" id="6555" />
 		<!-- Adena -->
 		<ingredient count="1500" id="57" />
-		<!-- Scroll: Enchant Armor (C-Grade) -->
+		<!-- Scroll: Enchant Armor (Grade C) -->
 		<production count="1" id="952" />
 	</item>
 	<item>
-		<!-- Mature Alternative Desert Codran -->
-		<ingredient count="15" id="5857" />
+		<!-- Ripe Alternative Blue Coba -->
+		<ingredient count="12" id="6562" />
 		<!-- Adena -->
 		<ingredient count="1500" id="57" />
-		<!-- Scroll: Enchant Armor (C-Grade) -->
+		<!-- Scroll: Enchant Armor (Grade C) -->
 		<production count="1" id="952" />
 	</item>
 	<item>
-		<!-- Ripe Red Coba -->
-		<ingredient count="10" id="6556" />
+		<!-- Ripe Gold Coba -->
+		<ingredient count="9" id="6557" />
 		<!-- Adena -->
 		<ingredient count="1500" id="57" />
-		<!-- Scroll: Enchant Armor (C-Grade) -->
+		<!-- Scroll: Enchant Armor (Grade C) -->
 		<production count="1" id="952" />
 	</item>
 	<item>
-		<!-- Ripe Alternative Red Coba -->
-		<ingredient count="10" id="6563" />
+		<!-- Ripe Alternative Gold Coba -->
+		<ingredient count="9" id="6564" />
 		<!-- Adena -->
 		<ingredient count="1500" id="57" />
-		<!-- Scroll: Enchant Armor (C-Grade) -->
+		<!-- Scroll: Enchant Armor (Grade C) -->
 		<production count="1" id="952" />
 	</item>
 	<item>
-		<!-- Ripe Desert Coba -->
-		<ingredient count="8" id="6558" />
+		<!-- Ripe Sea Coba -->
+		<ingredient count="7" id="6559" />
 		<!-- Adena -->
 		<ingredient count="1500" id="57" />
-		<!-- Scroll: Enchant Armor (C-Grade) -->
+		<!-- Scroll: Enchant Armor (Grade C) -->
 		<production count="1" id="952" />
 	</item>
 	<item>
-		<!-- Ripe Alternative Desert Coba -->
-		<ingredient count="8" id="6565" />
+		<!-- Ripe Alternative Sea Coba -->
+		<ingredient count="7" id="6566" />
 		<!-- Adena -->
 		<ingredient count="1500" id="57" />
-		<!-- Scroll: Enchant Armor (C-Grade) -->
+		<!-- Scroll: Enchant Armor (Grade C) -->
 		<production count="1" id="952" />
 	</item>
 	<item>
-		<!-- Ripe Twin Coba -->
-		<ingredient count="6" id="6560" />
+		<!-- Ripe King Coba -->
+		<ingredient count="5" id="6561" />
 		<!-- Adena -->
 		<ingredient count="1500" id="57" />
-		<!-- Scroll: Enchant Armor (C-Grade) -->
+		<!-- Scroll: Enchant Armor (Grade C) -->
 		<production count="1" id="952" />
 	</item>
 	<item>
-		<!-- Ripe Alternative Twin Coba -->
-		<ingredient count="6" id="6567" />
+		<!-- Ripe Alternative King Coba -->
+		<ingredient count="5" id="6568" />
 		<!-- Adena -->
 		<ingredient count="1500" id="57" />
-		<!-- Scroll: Enchant Armor (C-Grade) -->
+		<!-- Scroll: Enchant Armor (Grade C) -->
 		<production count="1" id="952" />
 	</item>
 	<item>
@@ -568,7 +568,7 @@
 		<ingredient count="1000" id="5122" />
 		<!-- Adena -->
 		<ingredient count="50000" id="57" />
-		<!-- Scroll: Enchant Weapon (B-Grade) -->
+		<!-- Scroll: Enchant Weapon (Grade B) -->
 		<production count="1" id="947" />
 	</item>
 	<item>
@@ -576,71 +576,71 @@
 		<ingredient count="1000" id="5855" />
 		<!-- Adena -->
 		<ingredient count="50000" id="57" />
-		<!-- Scroll: Enchant Weapon (B-Grade) -->
+		<!-- Scroll: Enchant Weapon (Grade B) -->
 		<production count="1" id="947" />
 	</item>
 	<item>
-		<!-- Mature Desert Codran -->
-		<ingredient count="500" id="5120" />
+		<!-- Ripe Blue Coba -->
+		<ingredient count="400" id="6555" />
 		<!-- Adena -->
 		<ingredient count="50000" id="57" />
-		<!-- Scroll: Enchant Weapon (B-Grade) -->
+		<!-- Scroll: Enchant Weapon (Grade B) -->
 		<production count="1" id="947" />
 	</item>
 	<item>
-		<!-- Mature Alternative Desert Codran -->
-		<ingredient count="500" id="5857" />
+		<!-- Ripe Alternative Blue Coba -->
+		<ingredient count="400" id="6562" />
 		<!-- Adena -->
 		<ingredient count="50000" id="57" />
-		<!-- Scroll: Enchant Weapon (B-Grade) -->
+		<!-- Scroll: Enchant Weapon (Grade B) -->
 		<production count="1" id="947" />
 	</item>
 	<item>
-		<!-- Ripe Red Coba -->
-		<ingredient count="333" id="6556" />
+		<!-- Ripe Gold Coba -->
+		<ingredient count="286" id="6557" />
 		<!-- Adena -->
 		<ingredient count="50000" id="57" />
-		<!-- Scroll: Enchant Weapon (B-Grade) -->
+		<!-- Scroll: Enchant Weapon (Grade B) -->
 		<production count="1" id="947" />
 	</item>
 	<item>
-		<!-- Ripe Alternative Red Coba -->
-		<ingredient count="333" id="6563" />
+		<!-- Ripe Alternative Gold Coba -->
+		<ingredient count="286" id="6564" />
 		<!-- Adena -->
 		<ingredient count="50000" id="57" />
-		<!-- Scroll: Enchant Weapon (B-Grade) -->
+		<!-- Scroll: Enchant Weapon (Grade B) -->
 		<production count="1" id="947" />
 	</item>
 	<item>
-		<!-- Ripe Desert Coba -->
-		<ingredient count="250" id="6558" />
+		<!-- Ripe Sea Coba -->
+		<ingredient count="222" id="6559" />
 		<!-- Adena -->
 		<ingredient count="50000" id="57" />
-		<!-- Scroll: Enchant Weapon (B-Grade) -->
+		<!-- Scroll: Enchant Weapon (Grade B) -->
 		<production count="1" id="947" />
 	</item>
 	<item>
-		<!-- Ripe Alternative Desert Coba -->
-		<ingredient count="250" id="6565" />
+		<!-- Ripe Alternative Sea Coba -->
+		<ingredient count="222" id="6566" />
 		<!-- Adena -->
 		<ingredient count="50000" id="57" />
-		<!-- Scroll: Enchant Weapon (B-Grade) -->
+		<!-- Scroll: Enchant Weapon (Grade B) -->
 		<production count="1" id="947" />
 	</item>
 	<item>
-		<!-- Ripe Twin Coba -->
-		<ingredient count="200" id="6560" />
+		<!-- Ripe King Coba -->
+		<ingredient count="182" id="6561" />
 		<!-- Adena -->
 		<ingredient count="50000" id="57" />
-		<!-- Scroll: Enchant Weapon (B-Grade) -->
+		<!-- Scroll: Enchant Weapon (Grade B) -->
 		<production count="1" id="947" />
 	</item>
 	<item>
-		<!-- Ripe Alternative Twin Coba -->
-		<ingredient count="200" id="6567" />
+		<!-- Ripe Alternative King Coba -->
+		<ingredient count="182" id="6568" />
 		<!-- Adena -->
 		<ingredient count="50000" id="57" />
-		<!-- Scroll: Enchant Weapon (B-Grade) -->
+		<!-- Scroll: Enchant Weapon (Grade B) -->
 		<production count="1" id="947" />
 	</item>
 	<item>
@@ -648,7 +648,7 @@
 		<ingredient count="160" id="5122" />
 		<!-- Adena -->
 		<ingredient count="8000" id="57" />
-		<!-- Scroll: Enchant Armor (B-Grade) -->
+		<!-- Scroll: Enchant Armor (Grade B) -->
 		<production count="1" id="948" />
 	</item>
 	<item>
@@ -656,71 +656,71 @@
 		<ingredient count="160" id="5855" />
 		<!-- Adena -->
 		<ingredient count="8000" id="57" />
-		<!-- Scroll: Enchant Armor (B-Grade) -->
+		<!-- Scroll: Enchant Armor (Grade B) -->
 		<production count="1" id="948" />
 	</item>
 	<item>
-		<!-- Mature Desert Codran -->
-		<ingredient count="80" id="5120" />
+		<!-- Ripe Blue Coba -->
+		<ingredient count="64" id="6555" />
 		<!-- Adena -->
 		<ingredient count="8000" id="57" />
-		<!-- Scroll: Enchant Armor (B-Grade) -->
+		<!-- Scroll: Enchant Armor (Grade B) -->
 		<production count="1" id="948" />
 	</item>
 	<item>
-		<!-- Mature Alternative Desert Codran -->
-		<ingredient count="80" id="5857" />
+		<!-- Ripe Alternative Blue Coba -->
+		<ingredient count="64" id="6562" />
 		<!-- Adena -->
 		<ingredient count="8000" id="57" />
-		<!-- Scroll: Enchant Armor (B-Grade) -->
+		<!-- Scroll: Enchant Armor (Grade B) -->
 		<production count="1" id="948" />
 	</item>
 	<item>
-		<!-- Ripe Red Coba -->
-		<ingredient count="53" id="6556" />
+		<!-- Ripe Gold Coba -->
+		<ingredient count="46" id="6557" />
 		<!-- Adena -->
 		<ingredient count="8000" id="57" />
-		<!-- Scroll: Enchant Armor (B-Grade) -->
+		<!-- Scroll: Enchant Armor (Grade B) -->
 		<production count="1" id="948" />
 	</item>
 	<item>
-		<!-- Ripe Alternative Red Coba -->
-		<ingredient count="53" id="6563" />
+		<!-- Ripe Alternative Gold Coba -->
+		<ingredient count="46" id="6564" />
 		<!-- Adena -->
 		<ingredient count="8000" id="57" />
-		<!-- Scroll: Enchant Armor (B-Grade) -->
+		<!-- Scroll: Enchant Armor (Grade B) -->
 		<production count="1" id="948" />
 	</item>
 	<item>
-		<!-- Ripe Desert Coba -->
-		<ingredient count="40" id="6558" />
+		<!-- Ripe Sea Coba -->
+		<ingredient count="36" id="6559" />
 		<!-- Adena -->
 		<ingredient count="8000" id="57" />
-		<!-- Scroll: Enchant Armor (B-Grade) -->
+		<!-- Scroll: Enchant Armor (Grade B) -->
 		<production count="1" id="948" />
 	</item>
 	<item>
-		<!-- Ripe Alternative Desert Coba -->
-		<ingredient count="40" id="6565" />
+		<!-- Ripe Alternative Sea Coba -->
+		<ingredient count="36" id="6566" />
 		<!-- Adena -->
 		<ingredient count="8000" id="57" />
-		<!-- Scroll: Enchant Armor (B-Grade) -->
+		<!-- Scroll: Enchant Armor (Grade B) -->
 		<production count="1" id="948" />
 	</item>
 	<item>
-		<!-- Ripe Twin Coba -->
-		<ingredient count="32" id="6560" />
+		<!-- Ripe King Coba -->
+		<ingredient count="29" id="6561" />
 		<!-- Adena -->
 		<ingredient count="8000" id="57" />
-		<!-- Scroll: Enchant Armor (B-Grade) -->
+		<!-- Scroll: Enchant Armor (Grade B) -->
 		<production count="1" id="948" />
 	</item>
 	<item>
-		<!-- Ripe Alternative Twin Coba -->
-		<ingredient count="32" id="6567" />
+		<!-- Ripe Alternative King Coba -->
+		<ingredient count="29" id="6568" />
 		<!-- Adena -->
 		<ingredient count="8000" id="57" />
-		<!-- Scroll: Enchant Armor (B-Grade) -->
+		<!-- Scroll: Enchant Armor (Grade B) -->
 		<production count="1" id="948" />
 	</item>
 	<item>
@@ -728,7 +728,7 @@
 		<ingredient count="3600" id="5122" />
 		<!-- Adena -->
 		<ingredient count="180000" id="57" />
-		<!-- Scroll: Enchant Weapon (A-Grade) -->
+		<!-- Scroll: Enchant Weapon (Grade A) -->
 		<production count="1" id="729" />
 	</item>
 	<item>
@@ -736,71 +736,71 @@
 		<ingredient count="3600" id="5855" />
 		<!-- Adena -->
 		<ingredient count="180000" id="57" />
-		<!-- Scroll: Enchant Weapon (A-Grade) -->
+		<!-- Scroll: Enchant Weapon (Grade A) -->
 		<production count="1" id="729" />
 	</item>
 	<item>
-		<!-- Mature Desert Codran -->
-		<ingredient count="1800" id="5120" />
+		<!-- Ripe Blue Coba -->
+		<ingredient count="1440" id="6555" />
 		<!-- Adena -->
 		<ingredient count="180000" id="57" />
-		<!-- Scroll: Enchant Weapon (A-Grade) -->
+		<!-- Scroll: Enchant Weapon (Grade A) -->
 		<production count="1" id="729" />
 	</item>
 	<item>
-		<!-- Mature Alternative Desert Codran -->
-		<ingredient count="1800" id="5857" />
+		<!-- Ripe Alternative Blue Coba -->
+		<ingredient count="1440" id="6562" />
 		<!-- Adena -->
 		<ingredient count="180000" id="57" />
-		<!-- Scroll: Enchant Weapon (A-Grade) -->
+		<!-- Scroll: Enchant Weapon (Grade A) -->
 		<production count="1" id="729" />
 	</item>
 	<item>
-		<!-- Ripe Red Coba -->
-		<ingredient count="1200" id="6556" />
+		<!-- Ripe Gold Coba -->
+		<ingredient count="1029" id="6557" />
 		<!-- Adena -->
 		<ingredient count="180000" id="57" />
-		<!-- Scroll: Enchant Weapon (A-Grade) -->
+		<!-- Scroll: Enchant Weapon (Grade A) -->
 		<production count="1" id="729" />
 	</item>
 	<item>
-		<!-- Ripe Alternative Red Coba -->
-		<ingredient count="1200" id="6563" />
+		<!-- Ripe Alternative Gold Coba -->
+		<ingredient count="1029" id="6564" />
 		<!-- Adena -->
 		<ingredient count="180000" id="57" />
-		<!-- Scroll: Enchant Weapon (A-Grade) -->
+		<!-- Scroll: Enchant Weapon (Grade A) -->
 		<production count="1" id="729" />
 	</item>
 	<item>
-		<!-- Ripe Desert Coba -->
-		<ingredient count="900" id="6558" />
+		<!-- Ripe Sea Coba -->
+		<ingredient count="800" id="6559" />
 		<!-- Adena -->
 		<ingredient count="180000" id="57" />
-		<!-- Scroll: Enchant Weapon (A-Grade) -->
+		<!-- Scroll: Enchant Weapon (Grade A) -->
 		<production count="1" id="729" />
 	</item>
 	<item>
-		<!-- Ripe Alternative Desert Coba -->
-		<ingredient count="900" id="6565" />
+		<!-- Ripe Alternative Sea Coba -->
+		<ingredient count="800" id="6566" />
 		<!-- Adena -->
 		<ingredient count="180000" id="57" />
-		<!-- Scroll: Enchant Weapon (A-Grade) -->
+		<!-- Scroll: Enchant Weapon (Grade A) -->
 		<production count="1" id="729" />
 	</item>
 	<item>
-		<!-- Ripe Twin Coba -->
-		<ingredient count="720" id="6560" />
+		<!-- Ripe King Coba -->
+		<ingredient count="655" id="6561" />
 		<!-- Adena -->
 		<ingredient count="180000" id="57" />
-		<!-- Scroll: Enchant Weapon (A-Grade) -->
+		<!-- Scroll: Enchant Weapon (Grade A) -->
 		<production count="1" id="729" />
 	</item>
 	<item>
-		<!-- Ripe Alternative Twin Coba -->
-		<ingredient count="720" id="6567" />
+		<!-- Ripe Alternative King Coba -->
+		<ingredient count="655" id="6568" />
 		<!-- Adena -->
 		<ingredient count="180000" id="57" />
-		<!-- Scroll: Enchant Weapon (A-Grade) -->
+		<!-- Scroll: Enchant Weapon (Grade A) -->
 		<production count="1" id="729" />
 	</item>
 	<item>
@@ -808,7 +808,7 @@
 		<ingredient count="480" id="5122" />
 		<!-- Adena -->
 		<ingredient count="24000" id="57" />
-		<!-- Scroll: Enchant Armor (A-Grade) -->
+		<!-- Scroll: Enchant Armor (Grade A) -->
 		<production count="1" id="730" />
 	</item>
 	<item>
@@ -816,71 +816,71 @@
 		<ingredient count="480" id="5855" />
 		<!-- Adena -->
 		<ingredient count="24000" id="57" />
-		<!-- Scroll: Enchant Armor (A-Grade) -->
+		<!-- Scroll: Enchant Armor (Grade A) -->
 		<production count="1" id="730" />
 	</item>
 	<item>
-		<!-- Mature Desert Codran -->
-		<ingredient count="240" id="5120" />
+		<!-- Ripe Blue Coba -->
+		<ingredient count="192" id="6555" />
 		<!-- Adena -->
 		<ingredient count="24000" id="57" />
-		<!-- Scroll: Enchant Armor (A-Grade) -->
+		<!-- Scroll: Enchant Armor (Grade A) -->
 		<production count="1" id="730" />
 	</item>
 	<item>
-		<!-- Mature Alternative Desert Codran -->
-		<ingredient count="240" id="5857" />
+		<!-- Ripe Alternative Blue Coba -->
+		<ingredient count="192" id="6562" />
 		<!-- Adena -->
 		<ingredient count="24000" id="57" />
-		<!-- Scroll: Enchant Armor (A-Grade) -->
+		<!-- Scroll: Enchant Armor (Grade A) -->
 		<production count="1" id="730" />
 	</item>
 	<item>
-		<!-- Ripe Red Coba -->
-		<ingredient count="160" id="6556" />
+		<!-- Ripe Gold Coba -->
+		<ingredient count="137" id="6557" />
 		<!-- Adena -->
 		<ingredient count="24000" id="57" />
-		<!-- Scroll: Enchant Armor (A-Grade) -->
+		<!-- Scroll: Enchant Armor (Grade A) -->
 		<production count="1" id="730" />
 	</item>
 	<item>
-		<!-- Ripe Alternative Red Coba -->
-		<ingredient count="160" id="6563" />
+		<!-- Ripe Alternative Gold Coba -->
+		<ingredient count="137" id="6564" />
 		<!-- Adena -->
 		<ingredient count="24000" id="57" />
-		<!-- Scroll: Enchant Armor (A-Grade) -->
+		<!-- Scroll: Enchant Armor (Grade A) -->
 		<production count="1" id="730" />
 	</item>
 	<item>
-		<!-- Ripe Desert Coba -->
-		<ingredient count="120" id="6558" />
+		<!-- Ripe Sea Coba -->
+		<ingredient count="107" id="6559" />
 		<!-- Adena -->
 		<ingredient count="24000" id="57" />
-		<!-- Scroll: Enchant Armor (A-Grade) -->
+		<!-- Scroll: Enchant Armor (Grade A) -->
 		<production count="1" id="730" />
 	</item>
 	<item>
-		<!-- Ripe Alternative Desert Coba -->
-		<ingredient count="120" id="6565" />
+		<!-- Ripe Alternative Sea Coba -->
+		<ingredient count="107" id="6566" />
 		<!-- Adena -->
 		<ingredient count="24000" id="57" />
-		<!-- Scroll: Enchant Armor (A-Grade) -->
+		<!-- Scroll: Enchant Armor (Grade A) -->
 		<production count="1" id="730" />
 	</item>
 	<item>
-		<!-- Ripe Twin Coba -->
-		<ingredient count="96" id="6560" />
+		<!-- Ripe King Coba -->
+		<ingredient count="87" id="6561" />
 		<!-- Adena -->
 		<ingredient count="24000" id="57" />
-		<!-- Scroll: Enchant Armor (A-Grade) -->
+		<!-- Scroll: Enchant Armor (Grade A) -->
 		<production count="1" id="730" />
 	</item>
 	<item>
-		<!-- Ripe Alternative Twin Coba -->
-		<ingredient count="96" id="6567" />
+		<!-- Ripe Alternative King Coba -->
+		<ingredient count="87" id="6568" />
 		<!-- Adena -->
 		<ingredient count="24000" id="57" />
-		<!-- Scroll: Enchant Armor (A-Grade) -->
+		<!-- Scroll: Enchant Armor (Grade A) -->
 		<production count="1" id="730" />
 	</item>
 	<item>
@@ -900,64 +900,64 @@
 		<production count="1" id="3936" />
 	</item>
 	<item>
-		<!-- Ripe Blue Coba -->
-		<ingredient count="320" id="6555" />
+		<!-- Mature Desert Codran -->
+		<ingredient count="400" id="5120" />
 		<!-- Adena -->
 		<ingredient count="40000" id="57" />
 		<!-- Blessed Scroll of Resurrection -->
 		<production count="1" id="3936" />
 	</item>
 	<item>
-		<!-- Ripe Alternative Blue Coba -->
-		<ingredient count="320" id="6562" />
+		<!-- Mature Alternative Desert Codran -->
+		<ingredient count="400" id="5857" />
 		<!-- Adena -->
 		<ingredient count="40000" id="57" />
 		<!-- Blessed Scroll of Resurrection -->
 		<production count="1" id="3936" />
 	</item>
 	<item>
-		<!-- Ripe Gold Coba -->
-		<ingredient count="229" id="6557" />
+		<!-- Ripe Red Coba -->
+		<ingredient count="267" id="6556" />
 		<!-- Adena -->
 		<ingredient count="40000" id="57" />
 		<!-- Blessed Scroll of Resurrection -->
 		<production count="1" id="3936" />
 	</item>
 	<item>
-		<!-- Ripe Alternative Gold Coba -->
-		<ingredient count="229" id="6564" />
+		<!-- Ripe Alternative Red Coba -->
+		<ingredient count="267" id="6563" />
 		<!-- Adena -->
 		<ingredient count="40000" id="57" />
 		<!-- Blessed Scroll of Resurrection -->
 		<production count="1" id="3936" />
 	</item>
 	<item>
-		<!-- Ripe Sea Coba -->
-		<ingredient count="178" id="6559" />
+		<!-- Ripe Desert Coba -->
+		<ingredient count="200" id="6558" />
 		<!-- Adena -->
 		<ingredient count="40000" id="57" />
 		<!-- Blessed Scroll of Resurrection -->
 		<production count="1" id="3936" />
 	</item>
 	<item>
-		<!-- Ripe Alternative Sea Coba -->
-		<ingredient count="178" id="6566" />
+		<!-- Ripe Alternative Desert Coba -->
+		<ingredient count="200" id="6565" />
 		<!-- Adena -->
 		<ingredient count="40000" id="57" />
 		<!-- Blessed Scroll of Resurrection -->
 		<production count="1" id="3936" />
 	</item>
 	<item>
-		<!-- Ripe King Coba -->
-		<ingredient count="145" id="6561" />
+		<!-- Ripe Twin Coba -->
+		<ingredient count="160" id="6560" />
 		<!-- Adena -->
 		<ingredient count="40000" id="57" />
 		<!-- Blessed Scroll of Resurrection -->
 		<production count="1" id="3936" />
 	</item>
 	<item>
-		<!-- Ripe Alternative King Coba -->
-		<ingredient count="145" id="6568" />
+		<!-- Ripe Alternative Twin Coba -->
+		<ingredient count="160" id="6567" />
 		<!-- Adena -->
 		<ingredient count="40000" id="57" />
 		<!-- Blessed Scroll of Resurrection -->
@@ -980,64 +980,64 @@
 		<production count="1" id="1538" />
 	</item>
 	<item>
-		<!-- Ripe Blue Coba -->
-		<ingredient count="120" id="6555" />
+		<!-- Mature Desert Codran -->
+		<ingredient count="150" id="5120" />
 		<!-- Adena -->
 		<ingredient count="15000" id="57" />
 		<!-- Blessed Scroll of Escape -->
 		<production count="1" id="1538" />
 	</item>
 	<item>
-		<!-- Ripe Alternative Blue Coba -->
-		<ingredient count="120" id="6562" />
+		<!-- Mature Alternative Desert Codran -->
+		<ingredient count="150" id="5857" />
 		<!-- Adena -->
 		<ingredient count="15000" id="57" />
 		<!-- Blessed Scroll of Escape -->
 		<production count="1" id="1538" />
 	</item>
 	<item>
-		<!-- Ripe Gold Coba -->
-		<ingredient count="86" id="6557" />
+		<!-- Ripe Red Coba -->
+		<ingredient count="100" id="6556" />
 		<!-- Adena -->
 		<ingredient count="15000" id="57" />
 		<!-- Blessed Scroll of Escape -->
 		<production count="1" id="1538" />
 	</item>
 	<item>
-		<!-- Ripe Alternative Gold Coba -->
-		<ingredient count="86" id="6564" />
+		<!-- Ripe Alternative Red Coba -->
+		<ingredient count="100" id="6563" />
 		<!-- Adena -->
 		<ingredient count="15000" id="57" />
 		<!-- Blessed Scroll of Escape -->
 		<production count="1" id="1538" />
 	</item>
 	<item>
-		<!-- Ripe Sea Coba -->
-		<ingredient count="67" id="6559" />
+		<!-- Ripe Desert Coba -->
+		<ingredient count="75" id="6558" />
 		<!-- Adena -->
 		<ingredient count="15000" id="57" />
 		<!-- Blessed Scroll of Escape -->
 		<production count="1" id="1538" />
 	</item>
 	<item>
-		<!-- Ripe Alternative Sea Coba -->
-		<ingredient count="67" id="6566" />
+		<!-- Ripe Alternative Desert Coba -->
+		<ingredient count="75" id="6565" />
 		<!-- Adena -->
 		<ingredient count="15000" id="57" />
 		<!-- Blessed Scroll of Escape -->
 		<production count="1" id="1538" />
 	</item>
 	<item>
-		<!-- Ripe King Coba -->
-		<ingredient count="55" id="6561" />
+		<!-- Ripe Twin Coba -->
+		<ingredient count="60" id="6560" />
 		<!-- Adena -->
 		<ingredient count="15000" id="57" />
 		<!-- Blessed Scroll of Escape -->
 		<production count="1" id="1538" />
 	</item>
 	<item>
-		<!-- Ripe Alternative King Coba -->
-		<ingredient count="55" id="6568" />
+		<!-- Ripe Alternative Twin Coba -->
+		<ingredient count="60" id="6567" />
 		<!-- Adena -->
 		<ingredient count="15000" id="57" />
 		<!-- Blessed Scroll of Escape -->
@@ -1048,7 +1048,7 @@
 		<ingredient count="12" id="5124" />
 		<!-- Adena -->
 		<ingredient count="900" id="57" />
-		<!-- Crystal (B-Grade) -->
+		<!-- Crystal: B-Grade -->
 		<production count="1" id="1460" />
 	</item>
 	<item>
@@ -1056,71 +1056,71 @@
 		<ingredient count="12" id="5856" />
 		<!-- Adena -->
 		<ingredient count="900" id="57" />
-		<!-- Crystal (B-Grade) -->
+		<!-- Crystal: B-Grade -->
 		<production count="1" id="1460" />
 	</item>
 	<item>
-		<!-- Ripe Blue Coba -->
-		<ingredient count="7" id="6555" />
+		<!-- Mature Desert Codran -->
+		<ingredient count="9" id="5120" />
 		<!-- Adena -->
 		<ingredient count="900" id="57" />
-		<!-- Crystal (B-Grade) -->
+		<!-- Crystal: B-Grade -->
 		<production count="1" id="1460" />
 	</item>
 	<item>
-		<!-- Ripe Alternative Blue Coba -->
-		<ingredient count="7" id="6562" />
+		<!-- Mature Alternative Desert Codran -->
+		<ingredient count="9" id="5857" />
 		<!-- Adena -->
 		<ingredient count="900" id="57" />
-		<!-- Crystal (B-Grade) -->
+		<!-- Crystal: B-Grade -->
 		<production count="1" id="1460" />
 	</item>
 	<item>
-		<!-- Ripe Gold Coba -->
-		<ingredient count="5" id="6557" />
+		<!-- Ripe Red Coba -->
+		<ingredient count="6" id="6556" />
 		<!-- Adena -->
 		<ingredient count="900" id="57" />
-		<!-- Crystal (B-Grade) -->
+		<!-- Crystal: B-Grade -->
 		<production count="1" id="1460" />
 	</item>
 	<item>
-		<!-- Ripe Alternative Gold Coba -->
-		<ingredient count="5" id="6564" />
+		<!-- Ripe Alternative Red Coba -->
+		<ingredient count="6" id="6563" />
 		<!-- Adena -->
 		<ingredient count="900" id="57" />
-		<!-- Crystal (B-Grade) -->
+		<!-- Crystal: B-Grade -->
 		<production count="1" id="1460" />
 	</item>
 	<item>
-		<!-- Ripe Sea Coba -->
-		<ingredient count="4" id="6559" />
+		<!-- Ripe Desert Coba -->
+		<ingredient count="4" id="6558" />
 		<!-- Adena -->
 		<ingredient count="900" id="57" />
-		<!-- Crystal (B-Grade) -->
+		<!-- Crystal: B-Grade -->
 		<production count="1" id="1460" />
 	</item>
 	<item>
-		<!-- Ripe Alternative Sea Coba -->
-		<ingredient count="4" id="6566" />
+		<!-- Ripe Alternative Desert Coba -->
+		<ingredient count="4" id="6565" />
 		<!-- Adena -->
 		<ingredient count="900" id="57" />
-		<!-- Crystal (B-Grade) -->
+		<!-- Crystal: B-Grade -->
 		<production count="1" id="1460" />
 	</item>
 	<item>
-		<!-- Ripe King Coba -->
-		<ingredient count="3" id="6561" />
+		<!-- Ripe Twin Coba -->
+		<ingredient count="4" id="6560" />
 		<!-- Adena -->
 		<ingredient count="900" id="57" />
-		<!-- Crystal (B-Grade) -->
+		<!-- Crystal: B-Grade -->
 		<production count="1" id="1460" />
 	</item>
 	<item>
-		<!-- Ripe Alternative King Coba -->
-		<ingredient count="3" id="6568" />
+		<!-- Ripe Alternative Twin Coba -->
+		<ingredient count="4" id="6567" />
 		<!-- Adena -->
 		<ingredient count="900" id="57" />
-		<!-- Crystal (B-Grade) -->
+		<!-- Crystal: B-Grade -->
 		<production count="1" id="1460" />
 	</item>
 	<item>
@@ -1128,7 +1128,7 @@
 		<ingredient count="20" id="5124" />
 		<!-- Adena -->
 		<ingredient count="1500" id="57" />
-		<!-- Crystal (A-Grade) -->
+		<!-- Crystal: A-Grade -->
 		<production count="1" id="1461" />
 	</item>
 	<item>
@@ -1136,71 +1136,71 @@
 		<ingredient count="20" id="5856" />
 		<!-- Adena -->
 		<ingredient count="1500" id="57" />
-		<!-- Crystal (A-Grade) -->
+		<!-- Crystal: A-Grade -->
 		<production count="1" id="1461" />
 	</item>
 	<item>
-		<!-- Ripe Blue Coba -->
-		<ingredient count="12" id="6555" />
+		<!-- Mature Desert Codran -->
+		<ingredient count="15" id="5120" />
 		<!-- Adena -->
 		<ingredient count="1500" id="57" />
-		<!-- Crystal (A-Grade) -->
+		<!-- Crystal: A-Grade -->
 		<production count="1" id="1461" />
 	</item>
 	<item>
-		<!-- Ripe Alternative Blue Coba -->
-		<ingredient count="12" id="6562" />
+		<!-- Mature Alternative Desert Codran -->
+		<ingredient count="15" id="5857" />
 		<!-- Adena -->
 		<ingredient count="1500" id="57" />
-		<!-- Crystal (A-Grade) -->
+		<!-- Crystal: A-Grade -->
 		<production count="1" id="1461" />
 	</item>
 	<item>
-		<!-- Ripe Gold Coba -->
-		<ingredient count="9" id="6557" />
+		<!-- Ripe Red Coba -->
+		<ingredient count="10" id="6556" />
 		<!-- Adena -->
 		<ingredient count="1500" id="57" />
-		<!-- Crystal (A-Grade) -->
+		<!-- Crystal: A-Grade -->
 		<production count="1" id="1461" />
 	</item>
 	<item>
-		<!-- Ripe Alternative Gold Coba -->
-		<ingredient count="9" id="6564" />
+		<!-- Ripe Alternative Red Coba -->
+		<ingredient count="10" id="6563" />
 		<!-- Adena -->
 		<ingredient count="1500" id="57" />
-		<!-- Crystal (A-Grade) -->
+		<!-- Crystal: A-Grade -->
 		<production count="1" id="1461" />
 	</item>
 	<item>
-		<!-- Ripe Sea Coba -->
-		<ingredient count="7" id="6559" />
+		<!-- Ripe Desert Coba -->
+		<ingredient count="8" id="6558" />
 		<!-- Adena -->
 		<ingredient count="1500" id="57" />
-		<!-- Crystal (A-Grade) -->
+		<!-- Crystal: A-Grade -->
 		<production count="1" id="1461" />
 	</item>
 	<item>
-		<!-- Ripe Alternative Sea Coba -->
-		<ingredient count="7" id="6566" />
+		<!-- Ripe Alternative Desert Coba -->
+		<ingredient count="8" id="6565" />
 		<!-- Adena -->
 		<ingredient count="1500" id="57" />
-		<!-- Crystal (A-Grade) -->
+		<!-- Crystal: A-Grade -->
 		<production count="1" id="1461" />
 	</item>
 	<item>
-		<!-- Ripe King Coba -->
-		<ingredient count="5" id="6561" />
+		<!-- Ripe Twin Coba -->
+		<ingredient count="6" id="6560" />
 		<!-- Adena -->
 		<ingredient count="1500" id="57" />
-		<!-- Crystal (A-Grade) -->
+		<!-- Crystal: A-Grade -->
 		<production count="1" id="1461" />
 	</item>
 	<item>
-		<!-- Ripe Alternative King Coba -->
-		<ingredient count="5" id="6568" />
+		<!-- Ripe Alternative Twin Coba -->
+		<ingredient count="6" id="6567" />
 		<!-- Adena -->
 		<ingredient count="1500" id="57" />
-		<!-- Crystal (A-Grade) -->
+		<!-- Crystal: A-Grade -->
 		<production count="1" id="1461" />
 	</item>
 	<item>
@@ -1208,7 +1208,7 @@
 		<ingredient count="33" id="5124" />
 		<!-- Adena -->
 		<ingredient count="2500" id="57" />
-		<!-- Crystal (S-Grade) -->
+		<!-- Crystal: S Grade -->
 		<production count="1" id="1462" />
 	</item>
 	<item>
@@ -1216,71 +1216,71 @@
 		<ingredient count="33" id="5856" />
 		<!-- Adena -->
 		<ingredient count="2500" id="57" />
-		<!-- Crystal (S-Grade) -->
+		<!-- Crystal: S Grade -->
 		<production count="1" id="1462" />
 	</item>
 	<item>
-		<!-- Ripe Blue Coba -->
-		<ingredient count="20" id="6555" />
+		<!-- Mature Desert Codran -->
+		<ingredient count="25" id="5120" />
 		<!-- Adena -->
 		<ingredient count="2500" id="57" />
-		<!-- Crystal (S-Grade) -->
+		<!-- Crystal: S Grade -->
 		<production count="1" id="1462" />
 	</item>
 	<item>
-		<!-- Ripe Alternative Blue Coba -->
-		<ingredient count="20" id="6562" />
+		<!-- Mature Alternative Desert Codran -->
+		<ingredient count="25" id="5857" />
 		<!-- Adena -->
 		<ingredient count="2500" id="57" />
-		<!-- Crystal (S-Grade) -->
+		<!-- Crystal: S Grade -->
 		<production count="1" id="1462" />
 	</item>
 	<item>
-		<!-- Ripe Gold Coba -->
-		<ingredient count="14" id="6557" />
+		<!-- Ripe Red Coba -->
+		<ingredient count="17" id="6556" />
 		<!-- Adena -->
 		<ingredient count="2500" id="57" />
-		<!-- Crystal (S-Grade) -->
+		<!-- Crystal: S Grade -->
 		<production count="1" id="1462" />
 	</item>
 	<item>
-		<!-- Ripe Alternative Gold Coba -->
-		<ingredient count="14" id="6564" />
+		<!-- Ripe Alternative Red Coba -->
+		<ingredient count="17" id="6563" />
 		<!-- Adena -->
 		<ingredient count="2500" id="57" />
-		<!-- Crystal (S-Grade) -->
+		<!-- Crystal: S Grade -->
 		<production count="1" id="1462" />
 	</item>
 	<item>
-		<!-- Ripe Sea Coba -->
-		<ingredient count="11" id="6559" />
+		<!-- Ripe Desert Coba -->
+		<ingredient count="12" id="6558" />
 		<!-- Adena -->
 		<ingredient count="2500" id="57" />
-		<!-- Crystal (S-Grade) -->
+		<!-- Crystal: S Grade -->
 		<production count="1" id="1462" />
 	</item>
 	<item>
-		<!-- Ripe Alternative Sea Coba -->
-		<ingredient count="11" id="6566" />
+		<!-- Ripe Alternative Desert Coba -->
+		<ingredient count="12" id="6565" />
 		<!-- Adena -->
 		<ingredient count="2500" id="57" />
-		<!-- Crystal (S-Grade) -->
+		<!-- Crystal: S Grade -->
 		<production count="1" id="1462" />
 	</item>
 	<item>
-		<!-- Ripe King Coba -->
-		<ingredient count="9" id="6561" />
+		<!-- Ripe Twin Coba -->
+		<ingredient count="10" id="6560" />
 		<!-- Adena -->
 		<ingredient count="2500" id="57" />
-		<!-- Crystal (S-Grade) -->
+		<!-- Crystal: S Grade -->
 		<production count="1" id="1462" />
 	</item>
 	<item>
-		<!-- Ripe Alternative King Coba -->
-		<ingredient count="9" id="6568" />
+		<!-- Ripe Alternative Twin Coba -->
+		<ingredient count="10" id="6567" />
 		<!-- Adena -->
 		<ingredient count="2500" id="57" />
-		<!-- Crystal (S-Grade) -->
+		<!-- Crystal: S Grade -->
 		<production count="1" id="1462" />
 	</item>
 	<item>
@@ -1300,67 +1300,147 @@
 		<production count="1" id="5126" />
 	</item>
 	<item>
-		<!-- Ripe Blue Coba -->
-		<ingredient count="8" id="6555" />
+		<!-- Mature Desert Codran -->
+		<ingredient count="10" id="5120" />
 		<!-- Adena -->
 		<ingredient count="1000" id="57" />
 		<!-- Dualsword Craft Stamp -->
 		<production count="1" id="5126" />
 	</item>
 	<item>
-		<!-- Ripe Alternative Blue Coba -->
-		<ingredient count="8" id="6562" />
+		<!-- Mature Alternative Desert Codran -->
+		<ingredient count="10" id="5857" />
 		<!-- Adena -->
 		<ingredient count="1000" id="57" />
 		<!-- Dualsword Craft Stamp -->
 		<production count="1" id="5126" />
 	</item>
 	<item>
-		<!-- Ripe Gold Coba -->
-		<ingredient count="6" id="6557" />
+		<!-- Ripe Red Coba -->
+		<ingredient count="7" id="6556" />
 		<!-- Adena -->
 		<ingredient count="1000" id="57" />
 		<!-- Dualsword Craft Stamp -->
 		<production count="1" id="5126" />
 	</item>
 	<item>
-		<!-- Ripe Alternative Gold Coba -->
-		<ingredient count="6" id="6564" />
+		<!-- Ripe Alternative Red Coba -->
+		<ingredient count="7" id="6563" />
 		<!-- Adena -->
 		<ingredient count="1000" id="57" />
 		<!-- Dualsword Craft Stamp -->
 		<production count="1" id="5126" />
 	</item>
 	<item>
-		<!-- Ripe Sea Coba -->
-		<ingredient count="4" id="6559" />
+		<!-- Ripe Desert Coba -->
+		<ingredient count="5" id="6558" />
 		<!-- Adena -->
 		<ingredient count="1000" id="57" />
 		<!-- Dualsword Craft Stamp -->
 		<production count="1" id="5126" />
 	</item>
 	<item>
-		<!-- Ripe Alternative Sea Coba -->
-		<ingredient count="4" id="6566" />
+		<!-- Ripe Alternative Desert Coba -->
+		<ingredient count="5" id="6565" />
 		<!-- Adena -->
 		<ingredient count="1000" id="57" />
 		<!-- Dualsword Craft Stamp -->
 		<production count="1" id="5126" />
 	</item>
 	<item>
-		<!-- Ripe King Coba -->
-		<ingredient count="4" id="6561" />
+		<!-- Ripe Twin Coba -->
+		<ingredient count="4" id="6560" />
 		<!-- Adena -->
 		<ingredient count="1000" id="57" />
 		<!-- Dualsword Craft Stamp -->
 		<production count="1" id="5126" />
 	</item>
 	<item>
-		<!-- Ripe Alternative King Coba -->
-		<ingredient count="4" id="6568" />
+		<!-- Ripe Alternative Twin Coba -->
+		<ingredient count="4" id="6567" />
 		<!-- Adena -->
 		<ingredient count="1000" id="57" />
 		<!-- Dualsword Craft Stamp -->
 		<production count="1" id="5126" />
+	</item>
+	<item>
+		<!-- Mature Great Codran -->
+		<ingredient count="667" id="5124" />
+		<!-- Adena -->
+		<ingredient count="50000" id="57" />
+		<!-- Secret Book of Giants -->
+		<production count="1" id="6622" />
+	</item>
+	<item>
+		<!-- Mature Alternative Great Codran -->
+		<ingredient count="667" id="5856" />
+		<!-- Adena -->
+		<ingredient count="50000" id="57" />
+		<!-- Secret Book of Giants -->
+		<production count="1" id="6622" />
+	</item>
+	<item>
+		<!-- Mature Desert Codran -->
+		<ingredient count="500" id="5120" />
+		<!-- Adena -->
+		<ingredient count="50000" id="57" />
+		<!-- Secret Book of Giants -->
+		<production count="1" id="6622" />
+	</item>
+	<item>
+		<!-- Mature Alternative Desert Codran -->
+		<ingredient count="500" id="5857" />
+		<!-- Adena -->
+		<ingredient count="50000" id="57" />
+		<!-- Secret Book of Giants -->
+		<production count="1" id="6622" />
+	</item>
+	<item>
+		<!-- Ripe Red Coba -->
+		<ingredient count="333" id="6556" />
+		<!-- Adena -->
+		<ingredient count="50000" id="57" />
+		<!-- Secret Book of Giants -->
+		<production count="1" id="6622" />
+	</item>
+	<item>
+		<!-- Ripe Alternative Red Coba -->
+		<ingredient count="333" id="6563" />
+		<!-- Adena -->
+		<ingredient count="50000" id="57" />
+		<!-- Secret Book of Giants -->
+		<production count="1" id="6622" />
+	</item>
+	<item>
+		<!-- Ripe Desert Coba -->
+		<ingredient count="250" id="6558" />
+		<!-- Adena -->
+		<ingredient count="50000" id="57" />
+		<!-- Secret Book of Giants -->
+		<production count="1" id="6622" />
+	</item>
+	<item>
+		<!-- Ripe Alternative Desert Coba -->
+		<ingredient count="250" id="6565" />
+		<!-- Adena -->
+		<ingredient count="50000" id="57" />
+		<!-- Secret Book of Giants -->
+		<production count="1" id="6622" />
+	</item>
+	<item>
+		<!-- Ripe Twin Coba -->
+		<ingredient count="200" id="6560" />
+		<!-- Adena -->
+		<ingredient count="50000" id="57" />
+		<!-- Secret Book of Giants -->
+		<production count="1" id="6622" />
+	</item>
+	<item>
+		<!-- Ripe Alternative Twin Coba -->
+		<ingredient count="200" id="6567" />
+		<!-- Adena -->
+		<ingredient count="50000" id="57" />
+		<!-- Secret Book of Giants -->
+		<production count="1" id="6622" />
 	</item>
 </list>

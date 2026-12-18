@@ -1,0 +1,253 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<list xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../../xsd/spawns.xsd">
+	<spawn name="gludio29_2125_01">
+		<territories>
+			<territory name="gludio29_2125_01" minZ="-6418" maxZ="-6168">
+				<node x="47313" y="248779" />
+				<node x="47929" y="248774" />
+				<node x="47934" y="249613" />
+				<node x="47308" y="249620" />
+			</territory>
+		</territories>
+		<npc id="20095" count="1" respawnTime="100sec" respawnRandom="30sec" /> <!-- Vampire Bat -->
+		<npc id="20450" count="2" respawnTime="100sec" respawnRandom="30sec" /> <!-- Relic Werewolf -->
+	</spawn>
+	<spawn name="gludio29_2125_02">
+		<territories>
+			<territory name="gludio29_2125_02" minZ="-6418" maxZ="-6168">
+				<node x="46194" y="247705" />
+				<node x="46852" y="247705" />
+				<node x="46843" y="248046" />
+				<node x="46173" y="248043" />
+			</territory>
+		</territories>
+		<npc id="20099" count="3" respawnTime="100sec" respawnRandom="30sec" /> <!-- Skeleton -->
+	</spawn>
+	<spawn name="gludio29_2125_03">
+		<territories>
+			<territory name="gludio29_2125_03" minZ="-6405" maxZ="-6195">
+				<node x="44759" y="248843" />
+				<node x="45755" y="248848" />
+				<node x="45760" y="249493" />
+				<node x="44767" y="249498" />
+			</territory>
+		</territories>
+		<npc id="20361" count="1" respawnTime="100sec" respawnRandom="30sec" /> <!-- Tunath Orc Marksman -->
+		<npc id="20450" count="2" respawnTime="100sec" respawnRandom="30sec" /> <!-- Relic Werewolf -->
+	</spawn>
+	<spawn name="gludio29_2125_04">
+		<territories>
+			<territory name="gludio29_2125_04" minZ="-6451" maxZ="-6241">
+				<node x="44730" y="248295" />
+				<node x="45386" y="248299" />
+				<node x="45373" y="248610" />
+				<node x="44743" y="248611" />
+			</territory>
+		</territories>
+		<npc id="20092" count="2" respawnTime="100sec" respawnRandom="30sec" /> <!-- Monster Eye -->
+		<npc id="20097" count="1" respawnTime="100sec" respawnRandom="30sec" /> <!-- Drill Bat -->
+	</spawn>
+	<spawn name="gludio29_2125_05">
+		<territories>
+			<territory name="gludio29_2125_05" minZ="-6545" maxZ="-6335">
+				<node x="43722" y="248084" />
+				<node x="44008" y="248458" />
+				<node x="43833" y="248776" />
+				<node x="43442" y="248780" />
+				<node x="43237" y="248455" />
+				<node x="43366" y="248162" />
+			</territory>
+		</territories>
+		<npc id="20362" count="2" respawnTime="100sec" respawnRandom="30sec" /> <!-- Tunath Orc Warrior -->
+		<npc id="20097" count="1" respawnTime="100sec" respawnRandom="30sec" /> <!-- Drill Bat -->
+	</spawn>
+	<spawn name="gludio29_2125_06">
+		<territories>
+			<territory name="gludio29_2125_06" minZ="-6513" maxZ="-6303">
+				<node x="42559" y="246897" />
+				<node x="43149" y="246887" />
+				<node x="43150" y="247790" />
+				<node x="42558" y="247785" />
+			</territory>
+		</territories>
+		<npc id="20378" count="2" respawnTime="100sec" respawnRandom="30sec" /> <!-- Stone Giant -->
+		<npc id="20404" count="2" respawnTime="100sec" respawnRandom="30sec" /> <!-- Silent Horror -->
+		<npc id="20102" count="1" respawnTime="100sec" respawnRandom="30sec" /> <!-- Skeleton Marksman -->
+	</spawn>
+	<spawn name="gludio29_2125_07">
+		<territories>
+			<territory name="gludio29_2125_07" minZ="-6513" maxZ="-6303">
+				<node x="41355" y="245943" />
+				<node x="41961" y="245933" />
+				<node x="41960" y="246827" />
+				<node x="41343" y="246823" />
+			</territory>
+		</territories>
+		<npc id="20404" count="2" respawnTime="100sec" respawnRandom="30sec" /> <!-- Silent Horror -->
+		<npc id="20461" count="1" respawnTime="100sec" respawnRandom="30sec" /> <!-- Dungeon Spider -->
+		<npc id="20022" count="2" respawnTime="100sec" respawnRandom="30sec" /> <!-- Misery Skeleton -->
+	</spawn>
+	<spawn name="gludio29_2125_08">
+		<territories>
+			<territory name="gludio29_2125_08" minZ="-6513" maxZ="-6303">
+				<node x="42399" y="245063" />
+				<node x="43387" y="245045" />
+				<node x="43386" y="245617" />
+				<node x="42395" y="245624" />
+			</territory>
+		</territories>
+		<npc id="20404" count="2" respawnTime="100sec" respawnRandom="30sec" /> <!-- Silent Horror -->
+		<npc id="20022" count="2" respawnTime="100sec" respawnRandom="30sec" /> <!-- Misery Skeleton -->
+		<npc id="20461" count="1" respawnTime="100sec" respawnRandom="30sec" /> <!-- Dungeon Spider -->
+	</spawn>
+	<spawn name="gludio29_2125_09">
+		<territories>
+			<territory name="gludio29_2125_09" minZ="-6513" maxZ="-6313">
+				<node x="43905" y="245069" />
+				<node x="44487" y="245069" />
+				<node x="44503" y="246086" />
+				<node x="43909" y="246084" />
+			</territory>
+		</territories>
+		<npc id="20102" count="1" respawnTime="100sec" respawnRandom="30sec" /> <!-- Skeleton Marksman -->
+		<npc id="20104" count="2" respawnTime="100sec" respawnRandom="30sec" /> <!-- Skeleton Lord -->
+		<npc id="20404" count="2" respawnTime="100sec" respawnRandom="30sec" /> <!-- Silent Horror -->
+	</spawn>
+	<spawn name="gludio29_2125_11">
+		<territories>
+			<territory name="gludio29_2125_11" minZ="-6545" maxZ="-6335">
+				<node x="43728" y="243964" />
+				<node x="44014" y="244337" />
+				<node x="43839" y="244655" />
+				<node x="43448" y="244659" />
+				<node x="43243" y="244334" />
+				<node x="43373" y="244042" />
+			</territory>
+		</territories>
+		<npc id="20107" count="2" respawnTime="100sec" respawnRandom="30sec" /> <!-- Wererat -->
+		<npc id="20404" count="1" respawnTime="100sec" respawnRandom="30sec" /> <!-- Silent Horror -->
+	</spawn>
+	<spawn name="gludio29_2125_12">
+		<territories>
+			<territory name="gludio29_2125_12" minZ="-6557" maxZ="-6357">
+				<node x="45483" y="244205" />
+				<node x="46075" y="244209" />
+				<node x="46072" y="244495" />
+				<node x="45481" y="244495" />
+			</territory>
+		</territories>
+		<npc id="20462" count="3" respawnTime="100sec" respawnRandom="30sec" /> <!-- Cave Blade Spider -->
+	</spawn>
+	<spawn name="gludio29_2125_13">
+		<territories>
+			<territory name="gludio29_2125_13" minZ="-6502" maxZ="-6302">
+				<node x="44772" y="242779" />
+				<node x="46018" y="242779" />
+				<node x="46017" y="243424" />
+				<node x="44772" y="243437" />
+			</territory>
+		</territories>
+		<npc id="20110" count="3" respawnTime="100sec" respawnRandom="30sec" /> <!-- Undine -->
+		<npc id="20113" count="3" respawnTime="100sec" respawnRandom="30sec" /> <!-- Undine Elder -->
+	</spawn>
+	<spawn name="gludio29_2125_14">
+		<territories>
+			<territory name="gludio29_2125_14" minZ="-6604" maxZ="-6404">
+				<node x="46391" y="242775" />
+				<node x="47661" y="242777" />
+				<node x="47666" y="243449" />
+				<node x="46378" y="243457" />
+			</territory>
+		</territories>
+		<npc id="20109" count="3" respawnTime="100sec" respawnRandom="30sec" /> <!-- Salamander -->
+		<npc id="20112" count="3" respawnTime="100sec" respawnRandom="30sec" /> <!-- Salamander Elder -->
+	</spawn>
+	<spawn name="gludio29_2125_17">
+		<territories>
+			<territory name="gludio29_2125_17" minZ="-6705" maxZ="-6505">
+				<node x="46704" y="245087" />
+				<node x="47282" y="245079" />
+				<node x="47299" y="245936" />
+				<node x="46708" y="245931" />
+			</territory>
+		</territories>
+		<npc id="20114" count="2" respawnTime="100sec" respawnRandom="30sec" /> <!-- Salamander Noble -->
+		<npc id="20117" count="3" respawnTime="100sec" respawnRandom="30sec" /> <!-- Dre Vanul -->
+	</spawn>
+	<spawn name="gludio29_2125_19">
+		<territories>
+			<territory name="gludio29_2125_19" minZ="-6723" maxZ="-6523">
+				<node x="46716" y="246077" />
+				<node x="47236" y="246075" />
+				<node x="47305" y="247086" />
+				<node x="46728" y="247086" />
+			</territory>
+		</territories>
+		<npc id="20115" count="2" respawnTime="100sec" respawnRandom="30sec" /> <!-- Undine Noble -->
+		<npc id="20117" count="3" respawnTime="100sec" respawnRandom="30sec" /> <!-- Dre Vanul -->
+	</spawn>
+	<spawn name="gludio29_2125_20">
+		<territories>
+			<territory name="gludio29_2125_20" minZ="-6677" maxZ="-6477">
+				<node x="47443" y="246502" />
+				<node x="48080" y="246501" />
+				<node x="48070" y="247352" />
+				<node x="47436" y="247352" />
+			</territory>
+		</territories>
+		<npc id="20361" count="2" respawnTime="100sec" respawnRandom="30sec" /> <!-- Tunath Orc Marksman -->
+		<npc id="20362" count="2" respawnTime="100sec" respawnRandom="30sec" /> <!-- Tunath Orc Warrior -->
+	</spawn>
+	<spawn name="gludio29_2125_21">
+		<territories>
+			<territory name="gludio29_2125_21" minZ="-6707" maxZ="-6507">
+				<node x="46728" y="247230" />
+				<node x="47282" y="247222" />
+				<node x="47299" y="247620" />
+				<node x="46726" y="247618" />
+			</territory>
+		</territories>
+		<npc id="20117" count="3" respawnTime="100sec" respawnRandom="30sec" /> <!-- Dre Vanul -->
+	</spawn>
+	<spawn name="gludio29_2125_22">
+		<territories>
+			<territory name="gludio29_2125_22" minZ="-6663" maxZ="-6463">
+				<node x="45036" y="245585" />
+				<node x="46105" y="245580" />
+				<node x="46104" y="247529" />
+				<node x="45049" y="247523" />
+			</territory>
+		</territories>
+		<npc id="20115" count="3" respawnTime="100sec" respawnRandom="30sec" /> <!-- Undine Noble -->
+		<npc id="20117" count="2" respawnTime="100sec" respawnRandom="30sec" /> <!-- Dre Vanul -->
+		<npc id="20114" count="3" respawnTime="100sec" respawnRandom="30sec" /> <!-- Salamander Noble -->
+	</spawn>
+	<spawn name="21_25">
+		<npc id="27016" x="46828" y="246674" z="-6672" heading="0" respawnTime="900sec" /> <!-- Nerkas -->
+		<npc id="27117" x="47952" y="244368" z="-6570" heading="0" respawnTime="60sec" /> <!-- Nahir -->
+	</spawn>
+	<spawn name="gludio29_2125_18">
+		<territories>
+			<territory name="gludio29_2125_18" minZ="-6723" maxZ="-6523">
+				<node x="47690" y="245471" />
+				<node x="48248" y="245467" />
+				<node x="48267" y="246318" />
+				<node x="47688" y="246327" />
+			</territory>
+		</territories>
+		<npc id="20118" count="2" respawnTime="100sec" respawnRandom="30sec" /> <!-- Dre Vanul Scout -->
+		<npc id="20056" count="3" respawnTime="100sec" respawnRandom="30sec" /> <!-- Dre Vanul Disposer -->
+	</spawn>
+	<spawn name="gludio29_2125_10m1">
+		<territories>
+			<territory name="gludio29_2125_10" minZ="-6558" maxZ="-6358">
+				<node x="43886" y="246439" />
+				<node x="44439" y="246439" />
+				<node x="44441" y="246703" />
+				<node x="43892" y="246704" />
+			</territory>
+		</territories>
+		<npc id="20022" count="2" respawnTime="100sec" respawnRandom="30sec" /> <!-- Misery Skeleton -->
+		<npc id="20100" count="1" respawnTime="100sec" respawnRandom="30sec" /> <!-- Skeleton Archer -->
+	</spawn>
+</list>

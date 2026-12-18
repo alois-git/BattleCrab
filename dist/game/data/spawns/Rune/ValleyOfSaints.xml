@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <list xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../../xsd/spawns.xsd">
-	<spawn>
+	<spawn name="rune08_2215_01">
 		<territories>
 			<territory name="rune08_2215_01" minZ="-3844" maxZ="-3444">
 				<node x="65960" y="-72856" />
@@ -15,7 +15,7 @@
 		<npc id="21524" count="1" respawnTime="48sec" respawnRandom="15sec" /> <!-- Blade of Splendor -->
 		<npc id="21526" count="1" respawnTime="48sec" respawnRandom="15sec" /> <!-- Wisdom of Splendor -->
 	</spawn>
-	<spawn>
+	<spawn name="rune08_2215_02">
 		<territories>
 			<territory name="rune08_2215_02" minZ="-3852" maxZ="-3452">
 				<node x="68056" y="-73088" />
@@ -30,7 +30,7 @@
 		<npc id="21524" count="1" respawnTime="48sec" respawnRandom="15sec" /> <!-- Blade of Splendor -->
 		<npc id="21526" count="1" respawnTime="48sec" respawnRandom="15sec" /> <!-- Wisdom of Splendor -->
 	</spawn>
-	<spawn>
+	<spawn name="rune08_2215_03">
 		<territories>
 			<territory name="rune08_2215_03" minZ="-3836" maxZ="-3436">
 				<node x="69044" y="-73060" />
@@ -46,7 +46,7 @@
 		<npc id="21524" count="2" respawnTime="48sec" respawnRandom="15sec" /> <!-- Blade of Splendor -->
 		<npc id="21526" count="1" respawnTime="48sec" respawnRandom="15sec" /> <!-- Wisdom of Splendor -->
 	</spawn>
-	<spawn>
+	<spawn name="rune08_2215_04">
 		<territories>
 			<territory name="rune08_2215_04" minZ="-3852" maxZ="-3452">
 				<node x="69260" y="-70704" />
@@ -61,7 +61,7 @@
 		<npc id="21524" count="1" respawnTime="48sec" respawnRandom="15sec" /> <!-- Blade of Splendor -->
 		<npc id="21526" count="1" respawnTime="48sec" respawnRandom="15sec" /> <!-- Wisdom of Splendor -->
 	</spawn>
-	<spawn>
+	<spawn name="rune08_2215_05">
 		<territories>
 			<territory name="rune08_2215_05" minZ="-3780" maxZ="-3380">
 				<node x="71760" y="-70592" />
@@ -77,7 +77,7 @@
 		<npc id="21524" count="2" respawnTime="48sec" respawnRandom="15sec" /> <!-- Blade of Splendor -->
 		<npc id="21526" count="1" respawnTime="48sec" respawnRandom="15sec" /> <!-- Wisdom of Splendor -->
 	</spawn>
-	<spawn>
+	<spawn name="rune08_2215_06">
 		<territories>
 			<territory name="rune08_2215_06" minZ="-3944" maxZ="-3344">
 				<node x="71536" y="-76196" />
@@ -95,7 +95,7 @@
 		<npc id="21524" count="2" respawnTime="48sec" respawnRandom="15sec" /> <!-- Blade of Splendor -->
 		<npc id="21526" count="2" respawnTime="48sec" respawnRandom="15sec" /> <!-- Wisdom of Splendor -->
 	</spawn>
-	<spawn>
+	<spawn name="rune08_2215_07">
 		<territories>
 			<territory name="rune08_2215_07" minZ="-3684" maxZ="-3284">
 				<node x="75084" y="-77432" />
@@ -114,7 +114,7 @@
 		<npc id="21524" count="1" respawnTime="48sec" respawnRandom="15sec" /> <!-- Blade of Splendor -->
 		<npc id="21526" count="2" respawnTime="48sec" respawnRandom="15sec" /> <!-- Wisdom of Splendor -->
 	</spawn>
-	<spawn>
+	<spawn name="rune08_2215_08">
 		<territories>
 			<territory name="rune08_2215_08" minZ="-3748" maxZ="-3348">
 				<node x="72616" y="-76388" />
@@ -126,7 +126,7 @@
 		<npc id="21523" count="1" respawnTime="48sec" respawnRandom="15sec" /> <!-- Flash of Splendor -->
 		<npc id="21524" count="1" respawnTime="48sec" respawnRandom="15sec" /> <!-- Blade of Splendor -->
 	</spawn>
-	<spawn>
+	<spawn name="rune08_2215_09">
 		<territories>
 			<territory name="rune08_2215_09" minZ="-4128" maxZ="-3528">
 				<node x="70980" y="-77564" />
@@ -146,7 +146,7 @@
 		<npc id="21524" count="1" respawnTime="48sec" respawnRandom="15sec" /> <!-- Blade of Splendor -->
 		<npc id="21526" count="2" respawnTime="48sec" respawnRandom="15sec" /> <!-- Wisdom of Splendor -->
 	</spawn>
-	<spawn>
+	<spawn name="rune08_2215_10">
 		<territories>
 			<territory name="rune08_2215_10" minZ="-3936" maxZ="-3536">
 				<node x="68176" y="-76156" />
@@ -167,7 +167,7 @@
 		<npc id="21524" count="2" respawnTime="48sec" respawnRandom="15sec" /> <!-- Blade of Splendor -->
 		<npc id="21526" count="2" respawnTime="48sec" respawnRandom="15sec" /> <!-- Wisdom of Splendor -->
 	</spawn>
-	<spawn>
+	<spawn name="rune08_2215_11">
 		<territories>
 			<territory name="rune08_2215_11" minZ="-4012" maxZ="-3412">
 				<node x="68300" y="-80764" />
@@ -182,7 +182,7 @@
 		<npc id="21524" count="1" respawnTime="48sec" respawnRandom="15sec" /> <!-- Blade of Splendor -->
 		<npc id="21526" count="1" respawnTime="48sec" respawnRandom="15sec" /> <!-- Wisdom of Splendor -->
 	</spawn>
-	<spawn>
+	<spawn name="rune08_2215_12">
 		<territories>
 			<territory name="rune08_2215_12" minZ="-3736" maxZ="-3136">
 				<node x="68104" y="-82572" />
@@ -199,7 +199,7 @@
 		<npc id="21523" count="1" respawnTime="48sec" respawnRandom="15sec" /> <!-- Flash of Splendor -->
 		<npc id="21524" count="1" respawnTime="48sec" respawnRandom="15sec" /> <!-- Blade of Splendor -->
 	</spawn>
-	<spawn>
+	<spawn name="rune08_2215_13">
 		<territories>
 			<territory name="rune08_2215_13" minZ="-3596" maxZ="-3196">
 				<node x="69012" y="-83916" />
@@ -216,7 +216,7 @@
 		<npc id="21524" count="1" respawnTime="48sec" respawnRandom="15sec" /> <!-- Blade of Splendor -->
 		<npc id="21529" count="1" respawnTime="48sec" respawnRandom="15sec" /> <!-- Soul of Splendor -->
 	</spawn>
-	<spawn>
+	<spawn name="rune08_2215_14">
 		<territories>
 			<territory name="rune08_2215_14" minZ="-3376" maxZ="-2976">
 				<node x="70656" y="-85288" />
@@ -231,7 +231,7 @@
 		<npc id="21523" count="1" respawnTime="48sec" respawnRandom="15sec" /> <!-- Flash of Splendor -->
 		<npc id="21524" count="1" respawnTime="48sec" respawnRandom="15sec" /> <!-- Blade of Splendor -->
 	</spawn>
-	<spawn>
+	<spawn name="rune08_2215_15">
 		<territories>
 			<territory name="rune08_2215_15" minZ="-3248" maxZ="-2848">
 				<node x="70508" y="-87936" />
@@ -249,7 +249,7 @@
 		<npc id="21524" count="1" respawnTime="48sec" respawnRandom="15sec" /> <!-- Blade of Splendor -->
 		<npc id="21529" count="1" respawnTime="48sec" respawnRandom="15sec" /> <!-- Soul of Splendor -->
 	</spawn>
-	<spawn>
+	<spawn name="rune08_2215_16">
 		<territories>
 			<territory name="rune08_2215_16" minZ="-3092" maxZ="-2692">
 				<node x="69124" y="-87480" />
@@ -263,7 +263,7 @@
 		<npc id="21524" count="1" respawnTime="48sec" respawnRandom="15sec" /> <!-- Blade of Splendor -->
 		<npc id="21529" count="1" respawnTime="48sec" respawnRandom="15sec" /> <!-- Soul of Splendor -->
 	</spawn>
-	<spawn>
+	<spawn name="rune08_2215_17">
 		<territories>
 			<territory name="rune08_2215_17" minZ="-3712" maxZ="-3112">
 				<node x="73812" y="-84892" />
@@ -280,7 +280,7 @@
 		<npc id="21529" count="2" respawnTime="48sec" respawnRandom="15sec" /> <!-- Soul of Splendor -->
 		<npc id="21541" count="1" respawnTime="100sec" respawnRandom="30sec" /> <!-- Pilgrim of Splendor -->
 	</spawn>
-	<spawn>
+	<spawn name="rune08_2215_18">
 		<territories>
 			<territory name="rune08_2215_18" minZ="-3576" maxZ="-2976">
 				<node x="74588" y="-87424" />
@@ -296,7 +296,7 @@
 		<npc id="21524" count="1" respawnTime="48sec" respawnRandom="15sec" /> <!-- Blade of Splendor -->
 		<npc id="21529" count="1" respawnTime="48sec" respawnRandom="15sec" /> <!-- Soul of Splendor -->
 	</spawn>
-	<spawn>
+	<spawn name="rune08_2215_19">
 		<territories>
 			<territory name="rune08_2215_19" minZ="-3684" maxZ="-3084">
 				<node x="75244" y="-85360" />
@@ -313,7 +313,7 @@
 		<npc id="21529" count="2" respawnTime="48sec" respawnRandom="15sec" /> <!-- Soul of Splendor -->
 		<npc id="21541" count="1" respawnTime="100sec" respawnRandom="30sec" /> <!-- Pilgrim of Splendor -->
 	</spawn>
-	<spawn>
+	<spawn name="rune08_2215_20">
 		<territories>
 			<territory name="rune08_2215_20" minZ="-3668" maxZ="-3268">
 				<node x="75840" y="-86328" />
@@ -334,7 +334,7 @@
 		<npc id="21529" count="3" respawnTime="48sec" respawnRandom="15sec" /> <!-- Soul of Splendor -->
 		<npc id="21541" count="1" respawnTime="100sec" respawnRandom="30sec" /> <!-- Pilgrim of Splendor -->
 	</spawn>
-	<spawn>
+	<spawn name="rune08_2215_21">
 		<territories>
 			<territory name="rune08_2215_21" minZ="-3650" maxZ="-3150">
 				<node x="78260" y="-88389" />
@@ -352,7 +352,7 @@
 		<npc id="21529" count="3" respawnTime="48sec" respawnRandom="15sec" /> <!-- Soul of Splendor -->
 		<npc id="21541" count="1" respawnTime="100sec" respawnRandom="30sec" /> <!-- Pilgrim of Splendor -->
 	</spawn>
-	<spawn>
+	<spawn name="rune08_2215_22">
 		<territories>
 			<territory name="rune08_2215_22" minZ="-3633" maxZ="-3133">
 				<node x="80742" y="-88492" />
@@ -366,7 +366,7 @@
 		<npc id="21524" count="2" respawnTime="48sec" respawnRandom="15sec" /> <!-- Blade of Splendor -->
 		<npc id="21529" count="1" respawnTime="48sec" respawnRandom="15sec" /> <!-- Soul of Splendor -->
 	</spawn>
-	<spawn>
+	<spawn name="rune08_2215_23">
 		<territories>
 			<territory name="rune08_2215_23" minZ="-3671" maxZ="-2671">
 				<node x="81338" y="-86580" />
@@ -381,7 +381,7 @@
 		<npc id="21532" count="1" respawnTime="48sec" respawnRandom="15sec" /> <!-- Shout of Splendor -->
 		<npc id="21533" count="2" respawnTime="48sec" respawnRandom="15sec" /> <!-- Alliance of Splendor -->
 	</spawn>
-	<spawn>
+	<spawn name="rune08_2215_24">
 		<territories>
 			<territory name="rune08_2215_24" minZ="-3649" maxZ="-3149">
 				<node x="81770" y="-85463" />
@@ -398,7 +398,7 @@
 		<npc id="21532" count="2" respawnTime="48sec" respawnRandom="15sec" /> <!-- Shout of Splendor -->
 		<npc id="21533" count="2" respawnTime="48sec" respawnRandom="15sec" /> <!-- Alliance of Splendor -->
 	</spawn>
-	<spawn>
+	<spawn name="rune08_2215_25">
 		<territories>
 			<territory name="rune08_2215_25" minZ="-3677" maxZ="-3177">
 				<node x="83785" y="-85311" />
@@ -413,7 +413,7 @@
 		<npc id="21532" count="1" respawnTime="48sec" respawnRandom="15sec" /> <!-- Shout of Splendor -->
 		<npc id="21533" count="1" respawnTime="48sec" respawnRandom="15sec" /> <!-- Alliance of Splendor -->
 	</spawn>
-	<spawn>
+	<spawn name="rune08_2215_26">
 		<territories>
 			<territory name="rune08_2215_26" minZ="-3741" maxZ="-3241">
 				<node x="86957" y="-85894" />
@@ -433,7 +433,7 @@
 		<npc id="21533" count="2" respawnTime="48sec" respawnRandom="15sec" /> <!-- Alliance of Splendor -->
 		<npc id="21544" count="1" respawnTime="100sec" respawnRandom="30sec" /> <!-- Judge of Splendor -->
 	</spawn>
-	<spawn>
+	<spawn name="rune08_2215_27">
 		<territories>
 			<territory name="rune08_2215_27" minZ="-3759" maxZ="-3259">
 				<node x="84238" y="-83461" />
@@ -452,7 +452,7 @@
 		<npc id="21533" count="4" respawnTime="48sec" respawnRandom="15sec" /> <!-- Alliance of Splendor -->
 		<npc id="21544" count="1" respawnTime="100sec" respawnRandom="30sec" /> <!-- Judge of Splendor -->
 	</spawn>
-	<spawn>
+	<spawn name="rune08_2215_28">
 		<territories>
 			<territory name="rune08_2215_28" minZ="-4090" maxZ="-3590">
 				<node x="77628" y="-80209" />
@@ -471,7 +471,7 @@
 		<npc id="21527" count="2" respawnTime="48sec" respawnRandom="15sec" /> <!-- Anger of Splendor -->
 		<npc id="21541" count="1" respawnTime="100sec" respawnRandom="30sec" /> <!-- Pilgrim of Splendor -->
 	</spawn>
-	<spawn>
+	<spawn name="rune08_2215_29">
 		<territories>
 			<territory name="rune08_2215_29" minZ="-4100" maxZ="-3600">
 				<node x="80168" y="-79730" />
@@ -488,7 +488,7 @@
 		<npc id="21527" count="2" respawnTime="48sec" respawnRandom="15sec" /> <!-- Anger of Splendor -->
 		<npc id="21541" count="1" respawnTime="100sec" respawnRandom="30sec" /> <!-- Pilgrim of Splendor -->
 	</spawn>
-	<spawn>
+	<spawn name="rune08_2215_30">
 		<territories>
 			<territory name="rune08_2215_30" minZ="-4099" maxZ="-3599">
 				<node x="78729" y="-78762" />
@@ -504,7 +504,7 @@
 		<npc id="21527" count="1" respawnTime="48sec" respawnRandom="15sec" /> <!-- Anger of Splendor -->
 		<npc id="21541" count="1" respawnTime="100sec" respawnRandom="30sec" /> <!-- Pilgrim of Splendor -->
 	</spawn>
-	<spawn>
+	<spawn name="rune08_2215_31">
 		<territories>
 			<territory name="rune08_2215_31" minZ="-4088" maxZ="-3588">
 				<node x="79355" y="-77342" />
@@ -519,7 +519,7 @@
 		<npc id="21527" count="1" respawnTime="48sec" respawnRandom="15sec" /> <!-- Anger of Splendor -->
 		<npc id="21541" count="1" respawnTime="100sec" respawnRandom="30sec" /> <!-- Pilgrim of Splendor -->
 	</spawn>
-	<spawn>
+	<spawn name="rune08_2215_32">
 		<territories>
 			<territory name="rune08_2215_32" minZ="-3687" maxZ="-2687">
 				<node x="78044" y="-74440" />
@@ -532,7 +532,7 @@
 		<npc id="21526" count="1" respawnTime="48sec" respawnRandom="15sec" /> <!-- Wisdom of Splendor -->
 		<npc id="21527" count="1" respawnTime="48sec" respawnRandom="15sec" /> <!-- Anger of Splendor -->
 	</spawn>
-	<spawn>
+	<spawn name="rune08_2215_33">
 		<territories>
 			<territory name="rune08_2215_33" minZ="-3232" maxZ="-2732">
 				<node x="77164" y="-74619" />
@@ -546,7 +546,7 @@
 		<npc id="21524" count="1" respawnTime="48sec" respawnRandom="15sec" /> <!-- Blade of Splendor -->
 		<npc id="21526" count="1" respawnTime="48sec" respawnRandom="15sec" /> <!-- Wisdom of Splendor -->
 	</spawn>
-	<spawn>
+	<spawn name="rune08_2215_34">
 		<territories>
 			<territory name="rune08_2215_34" minZ="-3643" maxZ="-3143">
 				<node x="79147" y="-71653" />
@@ -560,7 +560,7 @@
 		<npc id="21526" count="1" respawnTime="48sec" respawnRandom="15sec" /> <!-- Wisdom of Splendor -->
 		<npc id="21527" count="1" respawnTime="48sec" respawnRandom="15sec" /> <!-- Anger of Splendor -->
 	</spawn>
-	<spawn>
+	<spawn name="rune08_2215_35">
 		<territories>
 			<territory name="rune08_2215_35" minZ="-3599" maxZ="-3099">
 				<node x="81275" y="-71963" />
@@ -576,7 +576,7 @@
 		<npc id="21526" count="1" respawnTime="48sec" respawnRandom="15sec" /> <!-- Wisdom of Splendor -->
 		<npc id="21527" count="1" respawnTime="48sec" respawnRandom="15sec" /> <!-- Anger of Splendor -->
 	</spawn>
-	<spawn>
+	<spawn name="rune08_2215_36">
 		<territories>
 			<territory name="rune08_2215_36" minZ="-3649" maxZ="-3149">
 				<node x="83244" y="-72376" />
@@ -590,7 +590,7 @@
 		<npc id="21524" count="1" respawnTime="48sec" respawnRandom="15sec" /> <!-- Blade of Splendor -->
 		<npc id="21527" count="1" respawnTime="48sec" respawnRandom="15sec" /> <!-- Anger of Splendor -->
 	</spawn>
-	<spawn>
+	<spawn name="rune08_2215_37">
 		<territories>
 			<territory name="rune08_2215_37" minZ="-3641" maxZ="-3141">
 				<node x="84752" y="-75144" />
@@ -605,7 +605,7 @@
 		<npc id="21526" count="1" respawnTime="48sec" respawnRandom="15sec" /> <!-- Wisdom of Splendor -->
 		<npc id="21527" count="1" respawnTime="48sec" respawnRandom="15sec" /> <!-- Anger of Splendor -->
 	</spawn>
-	<spawn>
+	<spawn name="rune08_2215_38">
 		<territories>
 			<territory name="rune08_2215_38" minZ="-3643" maxZ="-3143">
 				<node x="83685" y="-76524" />
@@ -619,7 +619,7 @@
 		<npc id="21523" count="1" respawnTime="48sec" respawnRandom="15sec" /> <!-- Flash of Splendor -->
 		<npc id="21526" count="1" respawnTime="48sec" respawnRandom="15sec" /> <!-- Wisdom of Splendor -->
 	</spawn>
-	<spawn>
+	<spawn name="rune08_2215_39">
 		<territories>
 			<territory name="rune08_2215_39" minZ="-3731" maxZ="-3231">
 				<node x="85356" y="-73519" />
@@ -634,7 +634,7 @@
 		<npc id="21526" count="1" respawnTime="48sec" respawnRandom="15sec" /> <!-- Wisdom of Splendor -->
 		<npc id="21527" count="1" respawnTime="48sec" respawnRandom="15sec" /> <!-- Anger of Splendor -->
 	</spawn>
-	<spawn>
+	<spawn name="rune08_2215_40">
 		<territories>
 			<territory name="rune08_2215_40" minZ="-3758" maxZ="-3258">
 				<node x="87937" y="-74679" />
@@ -652,7 +652,7 @@
 		<npc id="21532" count="2" respawnTime="48sec" respawnRandom="15sec" /> <!-- Shout of Splendor -->
 		<npc id="21533" count="2" respawnTime="48sec" respawnRandom="15sec" /> <!-- Alliance of Splendor -->
 	</spawn>
-	<spawn>
+	<spawn name="rune08_2215_41">
 		<territories>
 			<territory name="rune08_2215_41" minZ="-3860" maxZ="-3360">
 				<node x="89249" y="-79593" />
@@ -671,7 +671,7 @@
 		<npc id="21533" count="3" respawnTime="48sec" respawnRandom="15sec" /> <!-- Alliance of Splendor -->
 		<npc id="21544" count="1" respawnTime="100sec" respawnRandom="30sec" /> <!-- Judge of Splendor -->
 	</spawn>
-	<spawn>
+	<spawn name="rune08_2215_42">
 		<territories>
 			<territory name="rune08_2215_42" minZ="-2956" maxZ="-2456">
 				<node x="91287" y="-83853" />
@@ -688,7 +688,7 @@
 		<npc id="21532" count="2" respawnTime="48sec" respawnRandom="15sec" /> <!-- Shout of Splendor -->
 		<npc id="21533" count="2" respawnTime="48sec" respawnRandom="15sec" /> <!-- Alliance of Splendor -->
 	</spawn>
-	<spawn>
+	<spawn name="rune08_2215_43">
 		<territories>
 			<territory name="rune08_2215_43" minZ="-3391" maxZ="-2891">
 				<node x="69723" y="-90515" />
@@ -709,7 +709,7 @@
 		<npc id="21533" count="3" respawnTime="48sec" respawnRandom="15sec" /> <!-- Alliance of Splendor -->
 		<npc id="21544" count="1" respawnTime="100sec" respawnRandom="30sec" /> <!-- Judge of Splendor -->
 	</spawn>
-	<spawn>
+	<spawn name="rune08_2215_44">
 		<territories>
 			<territory name="rune08_2215_44" minZ="-3447" maxZ="-2947">
 				<node x="75091" y="-94099" />
@@ -732,7 +732,7 @@
 		<npc id="21533" count="3" respawnTime="48sec" respawnRandom="15sec" /> <!-- Alliance of Splendor -->
 		<npc id="21544" count="1" respawnTime="100sec" respawnRandom="30sec" /> <!-- Judge of Splendor -->
 	</spawn>
-	<spawn>
+	<spawn name="rune08_2215_45">
 		<territories>
 			<territory name="rune08_2215_45" minZ="-3463" maxZ="-2963">
 				<node x="78478" y="-93416" />
@@ -750,7 +750,7 @@
 		<npc id="21533" count="1" respawnTime="48sec" respawnRandom="15sec" /> <!-- Alliance of Splendor -->
 		<npc id="21544" count="1" respawnTime="100sec" respawnRandom="30sec" /> <!-- Judge of Splendor -->
 	</spawn>
-	<spawn>
+	<spawn name="rune08_2215_46">
 		<territories>
 			<territory name="rune08_2215_46" minZ="-3189" maxZ="-2689">
 				<node x="80778" y="-93742" />
@@ -767,7 +767,7 @@
 		<npc id="21537" count="2" respawnTime="48sec" respawnRandom="15sec" /> <!-- Fang of Splendor -->
 		<npc id="21539" count="1" respawnTime="48sec" respawnRandom="15sec" /> <!-- Wailing of Splendor -->
 	</spawn>
-	<spawn>
+	<spawn name="rune08_2215_47">
 		<territories>
 			<territory name="rune08_2215_47" minZ="-3185" maxZ="-2685">
 				<node x="82217" y="-92707" />
@@ -780,7 +780,7 @@
 		<npc id="21537" count="1" respawnTime="48sec" respawnRandom="15sec" /> <!-- Fang of Splendor -->
 		<npc id="21539" count="1" respawnTime="48sec" respawnRandom="15sec" /> <!-- Wailing of Splendor -->
 	</spawn>
-	<spawn>
+	<spawn name="rune08_2215_48">
 		<territories>
 			<territory name="rune08_2215_48" minZ="-3181" maxZ="-2681">
 				<node x="82424" y="-91122" />
@@ -796,7 +796,7 @@
 		<npc id="21537" count="1" respawnTime="48sec" respawnRandom="15sec" /> <!-- Fang of Splendor -->
 		<npc id="21539" count="1" respawnTime="48sec" respawnRandom="15sec" /> <!-- Wailing of Splendor -->
 	</spawn>
-	<spawn>
+	<spawn name="rune08_2215_49">
 		<territories>
 			<territory name="rune08_2215_49" minZ="-2870" maxZ="-2370">
 				<node x="83787" y="-91036" />
@@ -812,7 +812,7 @@
 		<npc id="21537" count="2" respawnTime="48sec" respawnRandom="15sec" /> <!-- Fang of Splendor -->
 		<npc id="21539" count="1" respawnTime="48sec" respawnRandom="15sec" /> <!-- Wailing of Splendor -->
 	</spawn>
-	<spawn>
+	<spawn name="rune08_2215_50">
 		<territories>
 			<territory name="rune08_2215_50" minZ="-2804" maxZ="-2304">
 				<node x="84119" y="-91820" />
@@ -825,7 +825,7 @@
 		<npc id="21537" count="1" respawnTime="48sec" respawnRandom="15sec" /> <!-- Fang of Splendor -->
 		<npc id="21539" count="1" respawnTime="48sec" respawnRandom="15sec" /> <!-- Wailing of Splendor -->
 	</spawn>
-	<spawn>
+	<spawn name="rune08_2215_51">
 		<territories>
 			<territory name="rune08_2215_51" minZ="-2897" maxZ="-2397">
 				<node x="85307" y="-91286" />
@@ -841,7 +841,7 @@
 		<npc id="21537" count="2" respawnTime="48sec" respawnRandom="15sec" /> <!-- Fang of Splendor -->
 		<npc id="21539" count="1" respawnTime="48sec" respawnRandom="15sec" /> <!-- Wailing of Splendor -->
 	</spawn>
-	<spawn>
+	<spawn name="rune08_2215_52">
 		<territories>
 			<territory name="rune08_2215_52" minZ="-2930" maxZ="-2430">
 				<node x="88072" y="-89474" />
@@ -857,7 +857,7 @@
 		<npc id="21537" count="1" respawnTime="48sec" respawnRandom="15sec" /> <!-- Fang of Splendor -->
 		<npc id="21539" count="1" respawnTime="48sec" respawnRandom="15sec" /> <!-- Wailing of Splendor -->
 	</spawn>
-	<spawn>
+	<spawn name="rune08_2215_53">
 		<territories>
 			<territory name="rune08_2215_53" minZ="-2843" maxZ="-2343">
 				<node x="90927" y="-92587" />
@@ -879,7 +879,7 @@
 		<npc id="21539" count="1" respawnTime="48sec" respawnRandom="15sec" /> <!-- Wailing of Splendor -->
 		<npc id="21544" count="1" respawnTime="100sec" respawnRandom="30sec" /> <!-- Judge of Splendor -->
 	</spawn>
-	<spawn>
+	<spawn name="rune08_2215_54">
 		<territories>
 			<territory name="rune08_2215_54" minZ="-2842" maxZ="-2342">
 				<node x="91878" y="-92188" />
@@ -896,7 +896,7 @@
 		<npc id="21537" count="1" respawnTime="48sec" respawnRandom="15sec" /> <!-- Fang of Splendor -->
 		<npc id="21539" count="1" respawnTime="48sec" respawnRandom="15sec" /> <!-- Wailing of Splendor -->
 	</spawn>
-	<spawn>
+	<spawn name="rune08_2215_55">
 		<territories>
 			<territory name="rune08_2215_55" minZ="-2846" maxZ="-2346">
 				<node x="93591" y="-91352" />
@@ -913,7 +913,7 @@
 		<npc id="21537" count="1" respawnTime="48sec" respawnRandom="15sec" /> <!-- Fang of Splendor -->
 		<npc id="21539" count="1" respawnTime="48sec" respawnRandom="15sec" /> <!-- Wailing of Splendor -->
 	</spawn>
-	<spawn>
+	<spawn name="rune08_2215_56">
 		<territories>
 			<territory name="rune08_2215_56" minZ="-2846" maxZ="-2346">
 				<node x="97069" y="-91116" />
@@ -934,7 +934,7 @@
 		<npc id="21539" count="2" respawnTime="48sec" respawnRandom="15sec" /> <!-- Wailing of Splendor -->
 		<npc id="21544" count="1" respawnTime="100sec" respawnRandom="30sec" /> <!-- Judge of Splendor -->
 	</spawn>
-	<spawn>
+	<spawn name="rune08_2215_57">
 		<territories>
 			<territory name="rune08_2215_57" minZ="-2834" maxZ="-2334">
 				<node x="95893" y="-88948" />
@@ -949,7 +949,7 @@
 		<npc id="21537" count="2" respawnTime="48sec" respawnRandom="15sec" /> <!-- Fang of Splendor -->
 		<npc id="21539" count="1" respawnTime="48sec" respawnRandom="15sec" /> <!-- Wailing of Splendor -->
 	</spawn>
-	<spawn>
+	<spawn name="rune08_2215_58">
 		<territories>
 			<territory name="rune08_2215_58" minZ="-2894" maxZ="-2394">
 				<node x="95339" y="-87076" />
@@ -964,5 +964,27 @@
 		<npc id="21536" count="1" respawnTime="48sec" respawnRandom="15sec" /> <!-- Crown of Splendor -->
 		<npc id="21537" count="1" respawnTime="48sec" respawnRandom="15sec" /> <!-- Fang of Splendor -->
 		<npc id="21539" count="1" respawnTime="48sec" respawnRandom="15sec" /> <!-- Wailing of Splendor -->
+	</spawn>
+	<spawn name="rune08_qm2215_05">
+		<territories>
+			<territory name="rune08_qm2215_05" minZ="-4521" maxZ="-4321">
+				<node x="79404" y="-72916" />
+				<node x="80464" y="-73412" />
+				<node x="80462" y="-72652" />
+				<node x="79914" y="-72452" />
+			</territory>
+		</territories>
+		<npc id="27215" count="10" respawnTime="180sec" /> <!-- Guardian of Forbidden Knowledge - Quest Monster -->
+	</spawn>
+	<spawn name="rune08_qm2215_06">
+		<territories>
+			<territory name="rune08_qm2215_06" minZ="-3856" maxZ="-3656">
+				<node x="94030" y="-89133" />
+				<node x="94548" y="-88736" />
+				<node x="94124" y="-87720" />
+				<node x="93079" y="-88818" />
+			</territory>
+		</territories>
+		<npc id="27214" count="10" respawnTime="180sec" /> <!-- Guardian of Forbidden Knowledge - Quest Monster -->
 	</spawn>
 </list>

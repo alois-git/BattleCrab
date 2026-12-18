@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <list xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../../xsd/spawns.xsd">
-	<spawn>
+	<spawn name="aden27_2418_17">
 		<territories>
 			<territory name="aden27_2418_17" minZ="-4500" maxZ="-3900">
 				<node x="152528" y="152" />
@@ -13,7 +13,7 @@
 		<npc id="20665" count="4" respawnTime="23sec" /> <!-- Taik Orc Supply -->
 		<npc id="20667" count="5" respawnTime="23sec" /> <!-- Farcran -->
 	</spawn>
-	<spawn>
+	<spawn name="aden27_2418_18">
 		<territories>
 			<territory name="aden27_2418_18" minZ="-4440" maxZ="-3940">
 				<node x="158360" y="52" />
@@ -27,7 +27,7 @@
 		<npc id="20665" count="1" respawnTime="23sec" /> <!-- Taik Orc Supply -->
 		<npc id="20667" count="1" respawnTime="23sec" /> <!-- Farcran -->
 	</spawn>
-	<spawn>
+	<spawn name="aden27_2418_19">
 		<territories>
 			<territory name="aden27_2418_19" minZ="-4472" maxZ="-3672">
 				<node x="159760" y="1844" />
@@ -40,7 +40,7 @@
 		<npc id="20665" count="1" respawnTime="23sec" /> <!-- Taik Orc Supply -->
 		<npc id="20667" count="1" respawnTime="23sec" /> <!-- Farcran -->
 	</spawn>
-	<spawn>
+	<spawn name="aden27_2418_20">
 		<territories>
 			<territory name="aden27_2418_20" minZ="-3604" maxZ="-3204">
 				<node x="160432" y="116" />
@@ -54,7 +54,7 @@
 		<npc id="20665" count="1" respawnTime="23sec" /> <!-- Taik Orc Supply -->
 		<npc id="20667" count="1" respawnTime="23sec" /> <!-- Farcran -->
 	</spawn>
-	<spawn>
+	<spawn name="aden27_2418_21">
 		<territories>
 			<territory name="aden27_2418_21" minZ="-3936" maxZ="-3236">
 				<node x="162044" y="2384" />
@@ -67,7 +67,7 @@
 		<npc id="20665" count="1" respawnTime="23sec" /> <!-- Taik Orc Supply -->
 		<npc id="20667" count="1" respawnTime="23sec" /> <!-- Farcran -->
 	</spawn>
-	<spawn>
+	<spawn name="aden27_2418_22">
 		<territories>
 			<territory name="aden27_2418_22" minZ="-4164" maxZ="-3464">
 				<node x="162604" y="4276" />
@@ -81,7 +81,7 @@
 		<npc id="20663" count="4" respawnTime="23sec" /> <!-- Hatar Hanishee -->
 		<npc id="20664" count="5" respawnTime="23sec" /> <!-- Deprive -->
 	</spawn>
-	<spawn>
+	<spawn name="aden27_2418_23">
 		<territories>
 			<territory name="aden27_2418_23" minZ="-4560" maxZ="-3760">
 				<node x="156936" y="3712" />
@@ -95,7 +95,7 @@
 		<npc id="20663" count="4" respawnTime="23sec" /> <!-- Hatar Hanishee -->
 		<npc id="20664" count="5" respawnTime="23sec" /> <!-- Deprive -->
 	</spawn>
-	<spawn>
+	<spawn name="aden27_2418_24">
 		<territories>
 			<territory name="aden27_2418_24" minZ="-4528" maxZ="-3928">
 				<node x="154440" y="3520" />
@@ -108,7 +108,7 @@
 		<npc id="20663" count="2" respawnTime="23sec" /> <!-- Hatar Hanishee -->
 		<npc id="20664" count="2" respawnTime="23sec" /> <!-- Deprive -->
 	</spawn>
-	<spawn>
+	<spawn name="aden27_2418_25">
 		<territories>
 			<territory name="aden27_2418_25" minZ="-4360" maxZ="-3760">
 				<node x="154140" y="9388" />
@@ -121,7 +121,7 @@
 		<npc id="20663" count="2" respawnTime="23sec" /> <!-- Hatar Hanishee -->
 		<npc id="20664" count="2" respawnTime="23sec" /> <!-- Deprive -->
 	</spawn>
-	<spawn>
+	<spawn name="aden27_2418_26">
 		<territories>
 			<territory name="aden27_2418_26" minZ="-4148" maxZ="-3548">
 				<node x="159076" y="10056" />
@@ -135,7 +135,7 @@
 		<npc id="20663" count="5" respawnTime="23sec" /> <!-- Hatar Hanishee -->
 		<npc id="20664" count="6" respawnTime="23sec" /> <!-- Deprive -->
 	</spawn>
-	<spawn>
+	<spawn name="aden27_2418_27">
 		<territories>
 			<territory name="aden27_2418_27" minZ="-3956" maxZ="-3356">
 				<node x="159132" y="15456" />
@@ -148,7 +148,7 @@
 		<npc id="20660" count="4" respawnTime="23sec" /> <!-- Archer of Greed -->
 		<npc id="20661" count="4" respawnTime="23sec" /> <!-- Hatar Ratman Thief -->
 	</spawn>
-	<spawn>
+	<spawn name="aden27_2418_28">
 		<territories>
 			<territory name="aden27_2418_28" minZ="-4120" maxZ="-3520">
 				<node x="153364" y="16112" />
@@ -162,7 +162,7 @@
 		<npc id="20663" count="3" respawnTime="23sec" /> <!-- Hatar Hanishee -->
 		<npc id="20664" count="3" respawnTime="23sec" /> <!-- Deprive -->
 	</spawn>
-	<spawn>
+	<spawn name="aden27_2418_29">
 		<territories>
 			<territory name="aden27_2418_29" minZ="-3824" maxZ="-3224">
 				<node x="160540" y="20868" />
@@ -175,7 +175,7 @@
 		<npc id="20660" count="3" respawnTime="23sec" /> <!-- Archer of Greed -->
 		<npc id="20661" count="4" respawnTime="23sec" /> <!-- Hatar Ratman Thief -->
 	</spawn>
-	<spawn>
+	<spawn name="aden27_2418_30">
 		<territories>
 			<territory name="aden27_2418_30" minZ="-3748" maxZ="-3148">
 				<node x="158352" y="26112" />
@@ -189,7 +189,7 @@
 		<npc id="20660" count="5" respawnTime="23sec" /> <!-- Archer of Greed -->
 		<npc id="20661" count="6" respawnTime="23sec" /> <!-- Hatar Ratman Thief -->
 	</spawn>
-	<spawn>
+	<spawn name="aden27_2418_31">
 		<territories>
 			<territory name="aden27_2418_31" minZ="-3580" maxZ="-2780">
 				<node x="156436" y="25296" />
@@ -203,7 +203,7 @@
 		<npc id="20660" count="5" respawnTime="23sec" /> <!-- Archer of Greed -->
 		<npc id="20661" count="5" respawnTime="23sec" /> <!-- Hatar Ratman Thief -->
 	</spawn>
-	<spawn>
+	<spawn name="aden27_2518_39">
 		<territories>
 			<territory name="aden27_2518_39" minZ="-3080" maxZ="-2480">
 				<node x="166844" y="3512" />
@@ -217,7 +217,7 @@
 		<npc id="20663" count="5" respawnTime="23sec" /> <!-- Hatar Hanishee -->
 		<npc id="20664" count="4" respawnTime="23sec" /> <!-- Deprive -->
 	</spawn>
-	<spawn>
+	<spawn name="aden27_2518_40">
 		<territories>
 			<territory name="aden27_2518_40" minZ="-3140" maxZ="-2340">
 				<node x="166788" y="9660" />
@@ -231,7 +231,7 @@
 		<npc id="20663" count="1" respawnTime="23sec" /> <!-- Hatar Hanishee -->
 		<npc id="20664" count="1" respawnTime="23sec" /> <!-- Deprive -->
 	</spawn>
-	<spawn>
+	<spawn name="aden27_2518_41">
 		<territories>
 			<territory name="aden27_2518_41" minZ="-3516" maxZ="-3116">
 				<node x="165916" y="11868" />
@@ -245,7 +245,7 @@
 		<npc id="20663" count="1" respawnTime="23sec" /> <!-- Hatar Hanishee -->
 		<npc id="20664" count="1" respawnTime="23sec" /> <!-- Deprive -->
 	</spawn>
-	<spawn>
+	<spawn name="aden27_2518_42">
 		<territories>
 			<territory name="aden27_2518_42" minZ="-3604" maxZ="-3204">
 				<node x="166072" y="15208" />
@@ -259,7 +259,7 @@
 		<npc id="20660" count="1" respawnTime="23sec" /> <!-- Archer of Greed -->
 		<npc id="20661" count="1" respawnTime="23sec" /> <!-- Hatar Ratman Thief -->
 	</spawn>
-	<spawn>
+	<spawn name="aden27_2518_43">
 		<territories>
 			<territory name="aden27_2518_43" minZ="-3812" maxZ="-3412">
 				<node x="164060" y="26576" />
@@ -273,7 +273,7 @@
 		<npc id="20660" count="4" respawnTime="23sec" /> <!-- Archer of Greed -->
 		<npc id="20661" count="4" respawnTime="23sec" /> <!-- Hatar Ratman Thief -->
 	</spawn>
-	<spawn>
+	<spawn name="aden27_2518_44">
 		<territories>
 			<territory name="aden27_2518_44" minZ="-3768" maxZ="-2968">
 				<node x="164120" y="20476" />

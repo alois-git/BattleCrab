@@ -1,52 +1,58 @@
 /*
- * This file is part of the L2J Mobius project.
+ * Copyright (c) 2013 L2jMobius
  * 
- * This program is free software: you can redistribute it and/or modify
- * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation, either version 3 of the License, or
- * (at your option) any later version.
+ * Permission is hereby granted, free of charge, to any person obtaining a copy
+ * of this software and associated documentation files (the "Software"), to deal
+ * in the Software without restriction, including without limitation the rights
+ * to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+ * copies of the Software, and to permit persons to whom the Software is
+ * furnished to do so, subject to the following conditions:
  * 
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU
- * General Public License for more details.
+ * The above copyright notice and this permission notice shall be
+ * included in all copies or substantial portions of the Software.
  * 
- * You should have received a copy of the GNU General Public License
- * along with this program. If not, see <http://www.gnu.org/licenses/>.
+ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+ * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+ * FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+ * AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,
+ * WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
+ * IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
  */
 package ai.others.ValakasTeleporters;
 
-import org.l2jmobius.Config;
+import org.l2jmobius.gameserver.config.GrandBossConfig;
 import org.l2jmobius.gameserver.data.xml.DoorData;
-import org.l2jmobius.gameserver.instancemanager.GrandBossManager;
-import org.l2jmobius.gameserver.instancemanager.QuestManager;
-import org.l2jmobius.gameserver.model.Location;
-import org.l2jmobius.gameserver.model.actor.Npc;
-import org.l2jmobius.gameserver.model.actor.Player;
-import org.l2jmobius.gameserver.model.actor.instance.GrandBoss;
-import org.l2jmobius.gameserver.model.quest.Quest;
-import org.l2jmobius.gameserver.model.quest.QuestState;
+import org.l2jmobius.gameserver.entity.Location;
+import org.l2jmobius.gameserver.entity.actor.Npc;
+import org.l2jmobius.gameserver.entity.actor.Player;
+import org.l2jmobius.gameserver.entity.actor.instance.GrandBoss;
+import org.l2jmobius.gameserver.entity.zone.type.BossZone;
+import org.l2jmobius.gameserver.managers.GrandBossManager;
+import org.l2jmobius.gameserver.managers.ScriptManager;
+import org.l2jmobius.gameserver.mechanics.script.Quest;
+import org.l2jmobius.gameserver.mechanics.script.QuestState;
+import org.l2jmobius.gameserver.mechanics.script.Script;
 
-import ai.AbstractNpcAI;
 import ai.bosses.Valakas.Valakas;
 
 /**
- * Grand Bosses teleport AI.<br>
- * Original python script by Emperorc.
- * @author Plim
+ * Handles the teleportation logic for Grand Bosses.<br>
+ * This class implements the original Python script provided by Emperorc.
+ * @author Plim, Skache
  */
-public class ValakasTeleporters extends AbstractNpcAI
+public class ValakasTeleporters extends Script
 {
 	// NPCs
 	private static final int[] NPCs =
 	{
-		31384, // Gatekeeper of Fire Dragon : Opening some doors
-		31385, // Heart of Volcano : Teleport into Lair of Valakas
-		31540, // Watcher of Valakas Klein : Teleport into Hall of Flames
-		31686, // Gatekeeper of Fire Dragon : Opens doors to Heart of Volcano
-		31687, // Gatekeeper of Fire Dragon : Opens doors to Heart of Volcano
-		31759, // Teleportation Cubic : Teleport out of Lair of Valakas
+		31384, // Gatekeeper of Fire Dragon: Opening some doors.
+		31385, // Heart of Volcano: Teleport into Lair of Valakas.
+		31540, // Watcher of Valakas Klein: Teleport into Hall of Flames.
+		31686, // Gatekeeper of Fire Dragon: Opens doors to Heart of Volcano.
+		31687, // Gatekeeper of Fire Dragon: Opens doors to Heart of Volcano.
+		31759, // Teleportation Cubic: Teleport out of Lair of Valakas.
 	};
+	
 	// Items
 	private static final int VACUALITE_FLOATING_STONE = 7267;
 	private static final Location ENTER_HALL_OF_FLAMES = new Location(183813, -115157, -3303);
@@ -55,73 +61,83 @@ public class ValakasTeleporters extends AbstractNpcAI
 	
 	private static int playerCount = 0;
 	
+	/**
+	 * Initializes the {@code ValakasTeleporters} script.<br>
+	 * Registers all required NPCs for teleportation events.<br>
+	 * Sets up the talk IDs for these specific NPCs.
+	 */
 	private ValakasTeleporters()
 	{
 		addStartNpc(NPCs);
 		addTalkId(NPCs);
 	}
 	
+	/**
+	 * Handles specific events for the Valakas teleporter script.<br>
+	 * It checks if a {@code Player} has the required items to proceed.<br>
+	 * If requirements are met, it teleports the player and updates their quest state.
+	 * @param event The name of the event being triggered.
+	 * @param npc The {@code Npc} that triggered the event.
+	 * @param player The {@code Player} involved in the interaction.
+	 * @return A string containing the HTML text to display or an empty string.
+	 */
 	@Override
 	public String onEvent(String event, Npc npc, Player player)
 	{
-		String htmltext = "";
-		final QuestState qs = getQuestState(player, false);
-		if (hasQuestItems(player, VACUALITE_FLOATING_STONE))
-		{
-			player.teleToLocation(ENTER_HALL_OF_FLAMES);
-			qs.set("allowEnter", "1");
-		}
-		else
-		{
-			htmltext = "31540-06.htm";
-		}
-		return htmltext;
-	}
-	
-	@Override
-	public String onTalk(Npc npc, Player player)
-	{
-		String htmltext = "";
 		final QuestState qs = getQuestState(player, true);
+		String htmltext = "";
 		
-		switch (npc.getId())
+		switch (event)
 		{
-			case 31385:
+			case "ENTER":
+			{
+				if (hasQuestItems(player, VACUALITE_FLOATING_STONE))
+				{
+					takeItems(player, VACUALITE_FLOATING_STONE, 1);
+					player.teleToLocation(ENTER_HALL_OF_FLAMES);
+					qs.set("allowEnter", "1");
+				}
+				else
+				{
+					htmltext = "31540-06.htm";
+				}
+				break;
+			}
+			
+			case "ENTER_LAIR":
 			{
 				if (valakasAI() != null)
 				{
-					final int status = GrandBossManager.getInstance().getStatus(29028);
-					if ((status == 0) || (status == 1))
+					int status = GrandBossManager.getInstance().getStatus(29028);
+					if (((status == 0) || (status == 1)) && (qs.getInt("allowEnter") == 1))
 					{
 						if (playerCount >= 200)
 						{
 							htmltext = "31385-03.htm";
 						}
-						else if (qs.getInt("allowEnter") == 1)
+						else
 						{
 							qs.unset("allowEnter");
+							BossZone zone = GrandBossManager.getInstance().getZone(212852, -114842, -1632);
+							if (zone != null)
+							{
+								zone.allowPlayerEntry(player, 30);
+							}
+							
 							player.teleToLocation(TELEPORT_INTO_VALAKAS_LAIR.getX() + getRandom(600), TELEPORT_INTO_VALAKAS_LAIR.getY() + getRandom(600), TELEPORT_INTO_VALAKAS_LAIR.getZ());
 							playerCount++;
 							
 							if (status == 0)
 							{
 								final GrandBoss valakas = GrandBossManager.getInstance().getBoss(29028);
-								valakasAI().startQuestTimer("beginning", Config.VALAKAS_WAIT_TIME * 60000L, valakas, null);
+								valakasAI().startScriptTimer("VALAKAS_START_ENCOUNTER", GrandBossConfig.VALAKAS_WAIT_TIME * 60000, valakas);
 								GrandBossManager.getInstance().setStatus(29028, 1);
 							}
 						}
-						else
-						{
-							htmltext = "31385-04.htm";
-						}
-					}
-					else if (status == 2)
-					{
-						htmltext = "31385-02.htm";
 					}
 					else
 					{
-						htmltext = "31385-01.htm";
+						htmltext = (status == 2) ? "31385-02.htm" : "31385-04.htm";
 					}
 				}
 				else
@@ -130,59 +146,93 @@ public class ValakasTeleporters extends AbstractNpcAI
 				}
 				break;
 			}
-			case 31384:
+			
+			case "OPEN_DOOR_1":
 			{
 				DoorData.getInstance().getDoor(24210004).openMe();
 				break;
 			}
-			case 31686:
+			
+			case "OPEN_DOOR_2":
 			{
 				DoorData.getInstance().getDoor(24210005).openMe();
 				break;
 			}
-			case 31687:
+			
+			case "OPEN_DOOR_3":
 			{
 				DoorData.getInstance().getDoor(24210006).openMe();
 				break;
 			}
-			case 31540:
-			{
-				if (playerCount < 50)
-				{
-					htmltext = "31540-01.htm";
-				}
-				else if (playerCount < 100)
-				{
-					htmltext = "31540-02.htm";
-				}
-				else if (playerCount < 150)
-				{
-					htmltext = "31540-03.htm";
-				}
-				else if (playerCount < 200)
-				{
-					htmltext = "31540-04.htm";
-				}
-				else
-				{
-					htmltext = "31540-05.htm";
-				}
-				break;
-			}
-			case 31759:
+			
+			case "EXIT":
 			{
 				player.teleToLocation(TELEPORT_OUT_OF_VALAKAS_LAIR.getX() + getRandom(500), TELEPORT_OUT_OF_VALAKAS_LAIR.getY() + getRandom(500), TELEPORT_OUT_OF_VALAKAS_LAIR.getZ());
 				break;
 			}
 		}
+		
 		return htmltext;
 	}
 	
-	private Quest valakasAI()
+	/**
+	 * Handles the interaction logic when a {@code Player} talks to an {@code Npc}.<br>
+	 * This method manages teleportation, door opening, and dialogue based on the NPC ID.
+	 * @param npc The {@code Npc} that was interacted with.
+	 * @param player The {@code Player} who initiated the interaction.
+	 * @return A {@code String} containing the HTML text to display or an empty string.
+	 */
+	@Override
+	public String onTalk(Npc npc, Player player)
 	{
-		return QuestManager.getInstance().getQuest(Valakas.class.getSimpleName());
+		final int npcId = npc.getId();
+		switch (npcId)
+		{
+			case 31540: // Watcher of Valakas Klein
+			{
+				if (playerCount < 50)
+				{
+					return "31540-01.htm";
+				}
+				else if (playerCount < 100)
+				{
+					return "31540-02.htm";
+				}
+				else if (playerCount < 150)
+				{
+					return "31540-03.htm";
+				}
+				else if (playerCount < 200)
+				{
+					return "31540-04.htm";
+				}
+				else
+				{
+					return "31540-05.htm";
+				}
+			}
+			default:
+			{
+				return npcId + ".htm";
+			}
+		}
 	}
 	
+	/**
+	 * Retrieves the quest script for the {@code Valakas} boss.<br>
+	 * This method fetches the script from the {@code ScriptManager}.
+	 * @return a {@code Quest} object associated with the {@code Valakas} class.
+	 */
+	private Quest valakasAI()
+	{
+		return ScriptManager.getInstance().getScript(Valakas.class.getSimpleName());
+	}
+	
+	/**
+	 * This is the entry point for the {@code ValakasTeleporters} class.<br>
+	 * It initializes a new instance of the script to start the teleportation logic.
+	 * @param args Command line arguments passed to the program.
+	 */
 	public static void main(String[] args)
 	{
 		new ValakasTeleporters();

@@ -1,53 +1,53 @@
 /*
- * This file is part of the L2J Mobius project.
+ * Copyright (c) 2013 L2jMobius
  * 
- * This program is free software: you can redistribute it and/or modify
- * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation, either version 3 of the License, or
- * (at your option) any later version.
+ * Permission is hereby granted, free of charge, to any person obtaining a copy
+ * of this software and associated documentation files (the "Software"), to deal
+ * in the Software without restriction, including without limitation the rights
+ * to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+ * copies of the Software, and to permit persons to whom the Software is
+ * furnished to do so, subject to the following conditions:
  * 
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU
- * General Public License for more details.
+ * The above copyright notice and this permission notice shall be
+ * included in all copies or substantial portions of the Software.
  * 
- * You should have received a copy of the GNU General Public License
- * along with this program. If not, see <http://www.gnu.org/licenses/>.
+ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+ * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+ * FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+ * AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,
+ * WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
+ * IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
  */
 package ai.areas.PrimevalIsle;
 
-import org.l2jmobius.commons.util.CommonUtil;
-import org.l2jmobius.gameserver.ai.CtrlIntention;
-import org.l2jmobius.gameserver.enums.ChatType;
-import org.l2jmobius.gameserver.geoengine.GeoEngine;
-import org.l2jmobius.gameserver.handler.IItemHandler;
-import org.l2jmobius.gameserver.handler.ItemHandler;
-import org.l2jmobius.gameserver.model.Location;
-import org.l2jmobius.gameserver.model.World;
-import org.l2jmobius.gameserver.model.actor.Attackable;
-import org.l2jmobius.gameserver.model.actor.Creature;
-import org.l2jmobius.gameserver.model.actor.Npc;
-import org.l2jmobius.gameserver.model.actor.Playable;
-import org.l2jmobius.gameserver.model.actor.Player;
-import org.l2jmobius.gameserver.model.holders.SkillHolder;
-import org.l2jmobius.gameserver.model.item.instance.Item;
-import org.l2jmobius.gameserver.model.skill.Skill;
-import org.l2jmobius.gameserver.network.NpcStringId;
-import org.l2jmobius.gameserver.util.Util;
+import java.util.List;
 
-import ai.AbstractNpcAI;
+import org.l2jmobius.gameserver.entity.Location;
+import org.l2jmobius.gameserver.entity.World;
+import org.l2jmobius.gameserver.entity.WorldObject;
+import org.l2jmobius.gameserver.entity.actor.Attackable;
+import org.l2jmobius.gameserver.entity.actor.Creature;
+import org.l2jmobius.gameserver.entity.actor.Npc;
+import org.l2jmobius.gameserver.entity.actor.Playable;
+import org.l2jmobius.gameserver.entity.actor.Player;
+import org.l2jmobius.gameserver.geoengine.GeoEngine;
+import org.l2jmobius.gameserver.mechanics.script.Script;
+import org.l2jmobius.gameserver.mechanics.skill.Skill;
+import org.l2jmobius.gameserver.mechanics.skill.holders.SkillHolder;
+import org.l2jmobius.gameserver.util.ArrayUtil;
+import org.l2jmobius.gameserver.util.LocationUtil;
 
 /**
- * Primeval Isle AI.
- * @author St3eT
+ * This class handles the artificial intelligence for the {@code PrimevalIsle} area.<br>
+ * It defines specific behaviors and scripts for NPCs within this region.
+ * @author St3eT, Mobius
  */
-public class PrimevalIsle extends AbstractNpcAI
+public class PrimevalIsle extends Script
 {
 	// NPC
 	private static final int EGG = 18344; // Ancient Egg
-	private static final int SAILREN = 29065; // Sailren
-	private static final int ORNIT = 22742; // Ornithomimus
-	private static final int DEINO = 22743; // Deinonychus
+	private static final int ORNIT = 22202; // Ornithomimus 22742
+	private static final int DEINO = 22205; // Deinonychus 22743
 	private static final int[] SPRIGNANT =
 	{
 		18345, // Sprigant (Anesthesia)
@@ -70,8 +70,7 @@ public class PrimevalIsle extends AbstractNpcAI
 		22225, // Deinonychus
 		22226, // Pachycephalosaurus
 		22227, // Wild Strider
-		22742, // Ornithomimus
-		22743, // Deinonychus
+		// Ornithomimus (22742) and Deinonychus (22743).
 	};
 	private static final int[] TREX =
 	{
@@ -90,96 +89,51 @@ public class PrimevalIsle extends AbstractNpcAI
 		22224, // Ornithomimus
 		22225, // Deinonychus
 	};
-	// Item
-	private static final int DEINONYCHUS = 14828; // Deinonychus Mesozoic Stone
+	
 	// Skill
 	private static final SkillHolder ANESTHESIA = new SkillHolder(5085, 1); // Anesthesia
 	private static final SkillHolder DEADLY_POISON = new SkillHolder(5086, 1); // Deadly Poison
-	private static final SkillHolder SELFBUFF1 = new SkillHolder(5087, 1); // Berserk
-	private static final SkillHolder SELFBUFF2 = new SkillHolder(5087, 2); // Berserk
-	private static final SkillHolder LONGRANGEDMAGIC1 = new SkillHolder(5120, 1); // Stun
-	private static final SkillHolder PHYSICALSPECIAL1 = new SkillHolder(5083, 4); // Stun
-	private static final SkillHolder PHYSICALSPECIAL2 = new SkillHolder(5081, 4); // Silence
-	private static final SkillHolder PHYSICALSPECIAL3 = new SkillHolder(5082, 4); // NPC Spinning, Slashing Trick
-	private static final SkillHolder CREW_SKILL = new SkillHolder(6172, 1); // Presentation - Tyranno
-	private static final SkillHolder INVIN_BUFF_ON = new SkillHolder(5225, 1); // Invincible
+	private static final SkillHolder SELF_BUFF = new SkillHolder(5080, 1); // NPC Mighty Haste
+	private static final SkillHolder BLOW_SILENCE = new SkillHolder(5081, 4); // Silence
+	private static final SkillHolder DD_TRICK = new SkillHolder(5082, 4); // NPC Spinning, Slashing Trick
+	private static final SkillHolder STUN_TRICK = new SkillHolder(5083, 4); // Shock
+	private static final SkillHolder TRAP_DISPLAY = new SkillHolder(7037, 1); // Display - Tyrannosaurus Capture
+	// Capture skills: Kabokula, Tapirawa and Shabonoba.
+	private static final int[] TRAP_SKILLS =
+	{
+		3626,
+		3627,
+		3628,
+	};
 	
+	/**
+	 * Initializes the {@code PrimevalIsle} script.<br>
+	 * Registers all necessary spawn IDs and event handlers.<br>
+	 * Sets up behaviors for monsters, items, and creatures.
+	 */
 	private PrimevalIsle()
 	{
 		addSpawnId(TREX);
 		addSpawnId(SPRIGNANT);
 		addSpawnId(MONSTERS);
-		addAggroRangeEnterId(TREX);
-		addSpellFinishedId(TREX);
 		addAttackId(EGG);
 		addAttackId(TREX);
 		addAttackId(MONSTERS);
-		addKillId(EGG, SAILREN, DEINO, ORNIT);
+		addKillId(EGG, DEINO, ORNIT);
 		addCreatureSeeId(TREX);
 		addCreatureSeeId(MONSTERS);
+		addSkillSeeId(TREX);
 	}
 	
+	/**
+	 * Handles specific script events for the Primeval Isle area.<br>
+	 * This method processes logic for skills, despawns, and combat behaviors.
+	 * @param event The name of the event to trigger.
+	 * @param npc The {@code Npc} instance involved in the event.
+	 * @param player The {@code Player} instance involved in the event.
+	 */
 	@Override
-	public String onSpellFinished(Npc npc, Player player, Skill skill)
-	{
-		if (skill.getId() == CREW_SKILL.getSkillId())
-		{
-			startQuestTimer("START_INVUL", 4000, npc, null);
-			final Npc target = (Npc) npc.getTarget();
-			if (target != null)
-			{
-				target.doDie(npc);
-			}
-		}
-		if (npc.isInCombat())
-		{
-			final Attackable mob = (Attackable) npc;
-			final Creature target = mob.getMostHated();
-			if (((npc.getCurrentHp() / npc.getMaxHp()) * 100) < 60)
-			{
-				if (skill.getId() == SELFBUFF1.getSkillId())
-				{
-					npc.setScriptValue(3);
-					if ((target != null))
-					{
-						npc.setTarget(target);
-						mob.setRunning();
-						mob.addDamageHate(target, 0, 555);
-						mob.getAI().setIntention(CtrlIntention.AI_INTENTION_ATTACK, target);
-					}
-				}
-			}
-			else if (((npc.getCurrentHp() / npc.getMaxHp()) * 100) < 30)
-			{
-				if (skill.getId() == SELFBUFF1.getSkillId())
-				{
-					npc.setScriptValue(1);
-					if ((target != null))
-					{
-						npc.setTarget(target);
-						mob.setRunning();
-						mob.addDamageHate(target, 0, 555);
-						mob.getAI().setIntention(CtrlIntention.AI_INTENTION_ATTACK, target);
-					}
-				}
-				else if (skill.getId() == SELFBUFF2.getSkillId())
-				{
-					npc.setScriptValue(5);
-					if ((target != null))
-					{
-						npc.setTarget(target);
-						mob.setRunning();
-						mob.addDamageHate(target, 0, 555);
-						mob.getAI().setIntention(CtrlIntention.AI_INTENTION_ATTACK, target);
-					}
-				}
-			}
-		}
-		return super.onSpellFinished(npc, player, skill);
-	}
-	
-	@Override
-	public String onEvent(String event, Npc npc, Player player)
+	public void onTimerEvent(String event, Npc npc, Player player)
 	{
 		switch (event)
 		{
@@ -188,7 +142,7 @@ public class PrimevalIsle extends AbstractNpcAI
 				if ((npc != null) && !npc.isDead())
 				{
 					npc.doCast((npc.getId() == SPRIGNANT[0] ? ANESTHESIA.getSkill() : DEADLY_POISON.getSkill()));
-					startQuestTimer("USE_SKILL", 15000, npc, null);
+					startScriptTimer("USE_SKILL", 15000, npc);
 				}
 				break;
 			}
@@ -202,76 +156,53 @@ public class PrimevalIsle extends AbstractNpcAI
 					}
 					else
 					{
-						startQuestTimer("GHOST_DESPAWN", 1800000, npc, null);
+						startScriptTimer("GHOST_DESPAWN", 1800000, npc);
 					}
-				}
-				break;
-			}
-			case "TREX_ATTACK":
-			{
-				if ((npc != null) && (player != null))
-				{
-					npc.setScriptValue(0);
-					if (player.isInsideRadius3D(npc, 800))
-					{
-						npc.setTarget(player);
-						npc.doCast(LONGRANGEDMAGIC1.getSkill());
-						addAttackPlayerDesire(npc, player);
-					}
-				}
-				break;
-			}
-			case "START_INVUL":
-			{
-				if ((npc != null) && !npc.isDead())
-				{
-					npc.doCast(INVIN_BUFF_ON.getSkill());
-					startQuestTimer("START_INVUL_2", 30000, npc, null);
-				}
-				break;
-			}
-			case "START_INVUL_2":
-			{
-				if ((npc != null) && !npc.isDead())
-				{
-					INVIN_BUFF_ON.getSkill().applyEffects(npc, npc);
 				}
 				break;
 			}
 		}
-		return super.onEvent(event, npc, player);
 	}
 	
+	/**
+	 * Handles the logic when an {@code Npc} sees a {@code Creature}.<br>
+	 * This method determines if the {@code Npc} should attack, flee, or use skills.<br>
+	 * It checks specific conditions based on the IDs of both entities.
+	 * @param npc The {@code Npc} that has spotted the creature.
+	 * @param creature The {@code Creature} that was seen by the {@code Npc}.
+	 */
 	@Override
-	public String onCreatureSee(Npc npc, Creature creature)
+	public void onCreatureSee(Npc npc, Creature creature)
 	{
-		if (CommonUtil.contains(MONSTERS, npc.getId()))
+		final int npcId = npc.getId();
+		if (ArrayUtil.contains(MONSTERS, npcId))
 		{
 			if (creature.isPlayer())
 			{
-				final Attackable mob = (Attackable) npc;
-				final int ag_type = npc.getParameters().getInt("ag_type", 0);
-				final int probPhysicalSpecial1 = npc.getParameters().getInt("ProbPhysicalSpecial1", 0);
-				final int probPhysicalSpecial2 = npc.getParameters().getInt("ProbPhysicalSpecial2", 0);
-				final SkillHolder physicalSpecial1 = npc.getParameters().getObject("PhysicalSpecial1", SkillHolder.class);
-				final SkillHolder physicalSpecial2 = npc.getParameters().getObject("PhysicalSpecial2", SkillHolder.class);
+				final Attackable mob = npc.asAttackable();
+				final int ag_type = npc.getTemplate().getParameters().getInt("ag_type", 0);
+				final int probPhysicalSpecial1 = npc.getTemplate().getParameters().getInt("ProbPhysicalSpecial1", 0);
+				final int probPhysicalSpecial2 = npc.getTemplate().getParameters().getInt("ProbPhysicalSpecial2", 0);
+				final SkillHolder physicalSpecial1 = npc.getTemplate().getParameters().getObject("PhysicalSpecial1", SkillHolder.class);
+				final SkillHolder physicalSpecial2 = npc.getTemplate().getParameters().getObject("PhysicalSpecial2", SkillHolder.class);
 				
-				if (((getRandom(100) < 30) && (npc.getId() == DEINO)) || ((npc.getId() == ORNIT) && npc.isScriptValue(0)))
+				if (((getRandom(100) < 30) && (npcId == DEINO)) || ((npcId == ORNIT) && npc.isScriptValue(0)))
 				{
 					mob.clearAggroList();
 					npc.setScriptValue(1);
 					npc.setRunning();
 					
 					final int distance = 3000;
-					final int heading = Util.calculateHeadingFrom(creature, npc);
-					final double angle = Util.convertHeadingToDegree(heading);
+					final int heading = LocationUtil.calculateHeadingFrom(creature, npc);
+					final double angle = LocationUtil.convertHeadingToDegree(heading);
 					final double radian = Math.toRadians(angle);
 					final double sin = Math.sin(radian);
 					final double cos = Math.cos(radian);
-					final int newX = (int) (npc.getX() + (cos * distance));
-					final int newY = (int) (npc.getY() + (sin * distance));
-					final Location loc = GeoEngine.getInstance().getValidLocation(npc.getX(), npc.getY(), npc.getZ(), newX, newY, npc.getZ(), npc.getInstanceWorld());
-					npc.getAI().setIntention(CtrlIntention.AI_INTENTION_MOVE_TO, loc, 0);
+					final int x = (int) (npc.getX() + (cos * distance));
+					final int y = (int) (npc.getY() + (sin * distance));
+					final int z = npc.getZ();
+					final Location loc = GeoEngine.getInstance().getValidLocation(x, y, z, x, y, z, npc.getInstanceWorld());
+					npc.getAI().setIntentionMoveTo(loc);
 				}
 				else if (ag_type == 1)
 				{
@@ -283,130 +214,121 @@ public class PrimevalIsle extends AbstractNpcAI
 							npc.doCast(physicalSpecial1.getSkill());
 						}
 					}
-					else if (getRandom(100) <= (probPhysicalSpecial2 * npc.getVariables().getInt("SKILL_MULTIPLER")))
+					else if ((getRandom(100) <= (probPhysicalSpecial2 * npc.getVariables().getInt("SKILL_MULTIPLER"))) && !npc.isSkillDisabled(physicalSpecial2.getSkill()))
 					{
-						if (!npc.isSkillDisabled(physicalSpecial2.getSkill()))
-						{
-							npc.setTarget(creature);
-							npc.doCast(physicalSpecial2.getSkill());
-						}
+						npc.setTarget(creature);
+						npc.doCast(physicalSpecial2.getSkill());
 					}
 				}
 			}
 		}
-		else if (CommonUtil.contains(VEGETABLE, creature.getId()))
+		else if (ArrayUtil.contains(VEGETABLE, creature.getId()))
 		{
 			npc.setTarget(creature);
-			npc.doCast(CREW_SKILL.getSkill());
 			npc.setRunning();
-			npc.getAI().setIntention(CtrlIntention.AI_INTENTION_ATTACK, creature);
+			npc.getAI().setIntentionAttack(creature);
 		}
-		return super.onCreatureSee(npc, creature);
 	}
 	
+	/**
+	 * A capture skill on a Tyrannosaurus makes it display half of the time, lowering its attack and defense and holding it in place.
+	 * @param npc The {@code Npc} that sees the skill.
+	 * @param caster The {@code Player} casting the skill.
+	 * @param skill The {@code Skill} being cast.
+	 * @param targets The targets of the skill.
+	 * @param isSummon Whether the skill was cast by a summon.
+	 */
 	@Override
-	public String onAggroRangeEnter(Npc npc, Player player, boolean isSummon)
+	public void onSkillSee(Npc npc, Player caster, Skill skill, List<WorldObject> targets, boolean isSummon)
 	{
-		if (npc.isScriptValue(0))
+		if (targets.contains(npc) && ArrayUtil.contains(TRAP_SKILLS, skill.getId()) && !npc.isAffectedBySkill(TRAP_DISPLAY.getSkillId()) && (getRandom(100) < 50))
 		{
-			npc.setScriptValue(1);
-			npc.broadcastSay(ChatType.NPC_GENERAL, "?");
-			((Attackable) npc).clearAggroList();
-			startQuestTimer("TREX_ATTACK", 6000, npc, player);
+			npc.doCast(TRAP_DISPLAY.getSkill());
 		}
-		return super.onAggroRangeEnter(npc, player, isSummon);
 	}
 	
+	/**
+	 * Handles logic when an {@code Npc} is attacked by a {@code Player}.<br>
+	 * This method manages special behaviors for different NPC types like eggs and dinosaurs.<br>
+	 * It triggers skill usage based on health percentages and proximity to the attacker.
+	 * @param npc The {@code Npc} being attacked.
+	 * @param attacker The {@code Player} performing the attack.
+	 * @param damage The amount of damage dealt.
+	 * @param isSummon Whether the attack was performed by a summon.
+	 */
 	@Override
-	public String onAttack(Npc npc, Player attacker, int damage, boolean isSummon)
+	public void onAttack(Npc npc, Player attacker, int damage, boolean isSummon)
 	{
-		if (npc.getId() == EGG)
+		final int npcId = npc.getId();
+		if (npcId == EGG)
 		{
 			if ((getRandom(100) <= 80) && npc.isScriptValue(0))
 			{
 				npc.setScriptValue(1);
-				final Playable playable = isSummon ? attacker.getServitors().values().stream().findFirst().orElse(attacker.getPet()) : attacker;
-				World.getInstance().forEachVisibleObjectInRange(npc, Attackable.class, 500, monster ->
+				final Playable playable = isSummon ? attacker.getSummon() : attacker;
+				World.forEachVisibleObjectInRange(npc, Attackable.class, 500, monster ->
 				{
 					if ((getRandomBoolean()))
 					{
-						addAttackPlayerDesire(monster, playable);
+						addAttackDesire(monster, playable);
 					}
 				});
 			}
 		}
-		else if (CommonUtil.contains(TREX, npc.getId()))
+		else if (ArrayUtil.contains(TREX, npcId))
 		{
-			final Attackable mob = (Attackable) npc;
-			final Creature target = mob.getMostHated();
-			
-			if (((npc.getCurrentHp() / npc.getMaxHp()) * 100) <= 30)
+			// A displaying Tyrannosaurus uses no skills.
+			if (npc.isAffectedBySkill(TRAP_DISPLAY.getSkillId()))
 			{
-				if (npc.isScriptValue(3))
-				{
-					if (!npc.isSkillDisabled(SELFBUFF1.getSkill()))
-					{
-						npc.doCast(SELFBUFF1.getSkill());
-					}
-				}
-				else if (npc.isScriptValue(1))
-				{
-					if (!npc.isSkillDisabled(SELFBUFF2.getSkill()))
-					{
-						npc.doCast(SELFBUFF2.getSkill());
-					}
-				}
-			}
-			else if ((((npc.getCurrentHp() / npc.getMaxHp()) * 100) <= 60) && (npc.isScriptValue(3)))
-			{
-				if (!npc.isSkillDisabled(SELFBUFF1.getSkill()))
-				{
-					npc.doCast(SELFBUFF1.getSkill());
-				}
+				return;
 			}
 			
-			if (Util.calculateDistance(npc, attacker, true, false) > 100)
+			final Playable playable = isSummon ? attacker.getSummon() : attacker;
+			final int chance = getRandom(100);
+			if ((chance < 2) && !playable.getEffectList().hasAbnormalType(BLOW_SILENCE.getSkill().getAbnormalType()))
 			{
-				if (!npc.isSkillDisabled(LONGRANGEDMAGIC1.getSkill()) && (getRandom(100) <= (10 * npc.getScriptValue())))
+				if (!npc.isSkillDisabled(BLOW_SILENCE.getSkill()))
 				{
-					npc.setTarget(attacker);
-					npc.doCast(LONGRANGEDMAGIC1.getSkill());
+					npc.setTarget(playable);
+					npc.doCast(BLOW_SILENCE.getSkill());
 				}
 			}
-			else
+			else if ((chance < 4) && !playable.getEffectList().hasAbnormalType(STUN_TRICK.getSkill().getAbnormalType()))
 			{
-				if (!npc.isSkillDisabled(LONGRANGEDMAGIC1.getSkill()) && (getRandom(100) <= (10 * npc.getScriptValue())))
+				if (!npc.isSkillDisabled(STUN_TRICK.getSkill()))
 				{
-					npc.setTarget(target);
-					npc.doCast(LONGRANGEDMAGIC1.getSkill());
+					npc.setTarget(playable);
+					npc.doCast(STUN_TRICK.getSkill());
 				}
-				if (!npc.isSkillDisabled(PHYSICALSPECIAL1.getSkill()) && (getRandom(100) <= (5 * npc.getScriptValue())))
+			}
+			else if (chance < 7)
+			{
+				if (!npc.isSkillDisabled(DD_TRICK.getSkill()))
 				{
-					npc.setTarget(target);
-					npc.doCast(PHYSICALSPECIAL1.getSkill());
+					npc.setTarget(playable);
+					npc.doCast(DD_TRICK.getSkill());
 				}
-				if (!npc.isSkillDisabled(PHYSICALSPECIAL2.getSkill()) && (getRandom(100) <= (3 * npc.getScriptValue())))
+			}
+			else if ((chance < 33) && !npc.getEffectList().hasAbnormalType(SELF_BUFF.getSkill().getAbnormalType()))
+			{
+				if (!npc.isSkillDisabled(SELF_BUFF.getSkill()))
 				{
-					npc.setTarget(target);
-					npc.doCast(PHYSICALSPECIAL2.getSkill());
-				}
-				if (!npc.isSkillDisabled(PHYSICALSPECIAL3.getSkill()) && (getRandom(100) <= (5 * npc.getScriptValue())))
-				{
-					npc.setTarget(target);
-					npc.doCast(PHYSICALSPECIAL3.getSkill());
+					npc.setTarget(npc);
+					npc.doCast(SELF_BUFF.getSkill());
 				}
 			}
 		}
 		else
 		{
 			Creature target = null;
-			final int probPhysicalSpecial1 = npc.getParameters().getInt("ProbPhysicalSpecial1", 0);
-			final int probPhysicalSpecial2 = npc.getParameters().getInt("ProbPhysicalSpecial2", 0);
-			final SkillHolder selfRangeBuff1 = npc.getParameters().getObject("SelfRangeBuff1", SkillHolder.class);
-			final SkillHolder physicalSpecial1 = npc.getParameters().getObject("PhysicalSpecial1", SkillHolder.class);
-			final SkillHolder physicalSpecial2 = npc.getParameters().getObject("PhysicalSpecial2", SkillHolder.class);
+			final int probPhysicalSpecial1 = npc.getTemplate().getParameters().getInt("ProbPhysicalSpecial1", 0);
+			final int probPhysicalSpecial2 = npc.getTemplate().getParameters().getInt("ProbPhysicalSpecial2", 0);
+			final SkillHolder selfRangeBuff1 = npc.getTemplate().getParameters().getObject("SelfRangeBuff1", SkillHolder.class);
+			final SkillHolder physicalSpecial1 = npc.getTemplate().getParameters().getObject("PhysicalSpecial1", SkillHolder.class);
+			final SkillHolder physicalSpecial2 = npc.getTemplate().getParameters().getObject("PhysicalSpecial2", SkillHolder.class);
 			
-			if (((npc.getCurrentHp() / npc.getMaxHp()) * 100) <= 50)
+			final double hpPercent = ((npc.getCurrentHp() / npc.getMaxHp()) * 100);
+			if (hpPercent <= 50)
 			{
 				npc.getVariables().set("SKILL_MULTIPLER", 2);
 			}
@@ -415,9 +337,9 @@ public class PrimevalIsle extends AbstractNpcAI
 				npc.getVariables().set("SKILL_MULTIPLER", 1);
 			}
 			
-			if ((((npc.getCurrentHp() / npc.getMaxHp()) * 100) <= 30) && (npc.getVariables().getInt("SELFBUFF_USED") == 0))
+			if ((hpPercent <= 30) && (npc.getVariables().getInt("SELFBUFF_USED") == 0))
 			{
-				final Attackable mob = (Attackable) npc;
+				final Attackable mob = npc.asAttackable();
 				target = mob.getMostHated();
 				mob.clearAggroList();
 				if (!npc.isSkillDisabled(selfRangeBuff1.getSkill()))
@@ -425,79 +347,50 @@ public class PrimevalIsle extends AbstractNpcAI
 					npc.getVariables().set("SELFBUFF_USED", 1);
 					npc.doCast(selfRangeBuff1.getSkill());
 					npc.setRunning();
-					npc.getAI().setIntention(CtrlIntention.AI_INTENTION_ATTACK, target);
+					npc.getAI().setIntentionAttack(target);
 				}
 			}
 			
 			if (target != null)
 			{
-				if (getRandom(100) <= (probPhysicalSpecial1 * npc.getVariables().getInt("SKILL_MULTIPLER")))
+				final int skillMultiplier = npc.getVariables().getInt("SKILL_MULTIPLER");
+				if ((getRandom(100) <= (probPhysicalSpecial1 * skillMultiplier)) && !npc.isSkillDisabled(physicalSpecial1.getSkill()))
 				{
-					if (!npc.isSkillDisabled(physicalSpecial1.getSkill()))
-					{
-						npc.setTarget(target);
-						npc.doCast(physicalSpecial1.getSkill());
-					}
+					npc.setTarget(target);
+					npc.doCast(physicalSpecial1.getSkill());
 				}
-				if (getRandom(100) <= (probPhysicalSpecial2 * npc.getVariables().getInt("SKILL_MULTIPLER")))
+				
+				if ((getRandom(100) <= (probPhysicalSpecial2 * skillMultiplier)) && !npc.isSkillDisabled(physicalSpecial2.getSkill()))
 				{
-					if (!npc.isSkillDisabled(physicalSpecial2.getSkill()))
-					{
-						npc.setTarget(target);
-						npc.doCast(physicalSpecial2.getSkill());
-					}
+					npc.setTarget(target);
+					npc.doCast(physicalSpecial2.getSkill());
 				}
 			}
 		}
-		return super.onAttack(npc, attacker, damage, isSummon);
 	}
 	
+	/**
+	 * This method is called when an {@code Npc} spawns.<br>
+	 * It initializes specific quest timers and variables based on the NPC ID.<br>
+	 * It handles special logic for Sprigant and T-Rex types.
+	 * @param npc The {@code Npc} instance that was just spawned.
+	 */
 	@Override
-	public String onKill(Npc npc, Player killer, boolean isSummon)
+	public void onSpawn(Npc npc)
 	{
-		if ((npc.getId() == DEINO) || ((npc.getId() == ORNIT) && !npc.isScriptValue(1)))
+		final int npcId = npc.getId();
+		if (ArrayUtil.contains(SPRIGNANT, npcId))
 		{
-			return super.onKill(npc, killer, isSummon);
+			startScriptTimer("USE_SKILL", 15000, npc);
 		}
-		if ((npc.getId() == SAILREN) || (getRandom(100) < 3))
+		else if (ArrayUtil.contains(TREX, npcId))
 		{
-			final Player player = npc.getId() == SAILREN ? getRandomPartyMember(killer) : killer;
-			if (player.isInventoryUnder80(false))
-			{
-				giveItems(player, DEINONYCHUS, 1);
-				final Item summonItem = player.getInventory().getItemByItemId(DEINONYCHUS);
-				final IItemHandler handler = ItemHandler.getInstance().getHandler(summonItem.getEtcItem());
-				if ((handler != null) && !player.hasPet())
-				{
-					handler.useItem(player, summonItem, true);
-				}
-				showOnScreenMsg(player, NpcStringId.LIFE_STONE_FROM_THE_BEGINNING_ACQUIRED, 2, 6000);
-			}
-			else
-			{
-				showOnScreenMsg(player, NpcStringId.WHEN_INVENTORY_WEIGHT_NUMBER_ARE_MORE_THAN_80_THE_LIFE_STONE_FROM_THE_BEGINNING_CANNOT_BE_ACQUIRED, 2, 6000);
-			}
-		}
-		return super.onKill(npc, killer, isSummon);
-	}
-	
-	@Override
-	public String onSpawn(Npc npc)
-	{
-		if (CommonUtil.contains(SPRIGNANT, npc.getId()))
-		{
-			cancelQuestTimer("USE_SKILL", npc, null);
-			startQuestTimer("USE_SKILL", 15000, npc, null);
-		}
-		else if (CommonUtil.contains(TREX, npc.getId()))
-		{
-			final int collectGhost = npc.getParameters().getInt("CollectGhost", 0);
-			final int collectDespawn = npc.getParameters().getInt("CollectGhostDespawnTime", 30);
+			final int collectGhost = npc.getTemplate().getParameters().getInt("CollectGhost", 0);
+			final int collectDespawn = npc.getTemplate().getParameters().getInt("CollectGhostDespawnTime", 30);
 			
 			if (collectGhost == 1)
 			{
-				cancelQuestTimer("GHOST_DESPAWN", npc, null);
-				startQuestTimer("GHOST_DESPAWN", collectDespawn * 60000L, npc, null);
+				startScriptTimer("GHOST_DESPAWN", collectDespawn * 60000, npc);
 			}
 		}
 		else
@@ -505,9 +398,13 @@ public class PrimevalIsle extends AbstractNpcAI
 			npc.getVariables().set("SELFBUFF_USED", 0);
 			npc.getVariables().set("SKILL_MULTIPLER", 1);
 		}
-		return super.onSpawn(npc);
 	}
 	
+	/**
+	 * This is the main entry point for the {@code PrimevalIsle} class.<br>
+	 * It initializes a new instance of the script.
+	 * @param args Command line arguments passed to the application.
+	 */
 	public static void main(String[] args)
 	{
 		new PrimevalIsle();

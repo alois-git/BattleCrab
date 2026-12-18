@@ -16,518 +16,100 @@
  */
 package quests.Q00072_SagaOfTheSwordMuse;
 
-import java.util.HashSet;
-import java.util.Set;
-
-import org.l2jmobius.Config;
-import org.l2jmobius.gameserver.enums.ClassId;
-import org.l2jmobius.gameserver.model.actor.Npc;
-import org.l2jmobius.gameserver.model.actor.Player;
-import org.l2jmobius.gameserver.model.holders.NpcLogListHolder;
-import org.l2jmobius.gameserver.model.quest.Quest;
-import org.l2jmobius.gameserver.model.quest.QuestState;
-import org.l2jmobius.gameserver.model.quest.State;
-import org.l2jmobius.gameserver.network.serverpackets.MagicSkillUse;
-import org.l2jmobius.gameserver.util.Util;
+import quests.AbstractSagaQuest;
 
 /**
- * @author QuangNguyen
+ * Saga of the Sword Muse (72)
+ * @author Emperorc
  */
-public class Q00072_SagaOfTheSwordMuse extends Quest
+public class Q00072_SagaOfTheSwordMuse extends AbstractSagaQuest
 {
-	// NPCs
-	private static final int RAIEN = 30853;
-	private static final int GALLADUCCI = 30097;
-	private static final int RIFKEN = 34268;
-	private static final int CERENAS = 31281;
-	private static final int TABLET_OF_VISION_1 = 31646;
-	private static final int TABLET_OF_VISION_2 = 31649;
-	private static final int TABLET_OF_VISION_3 = 31650;
-	private static final int TABLET_OF_VISION_4 = 31655;
-	private static final int MOON_VOICE_IRENE = 31618;
-	// Monsters
-	private static final int ICE_MONSTER = 27316;
-	private static final int SPIRIT_OF_A_DROWNED = 27317;
-	private static final int SOUL_OF_COLD = 27318;
-	private static final int GHOST_OF_SOLITUDE = 27319;
-	private static final int FIEND_OF_COLD = 27320;
-	private static final int SPIRIT_OF_COLD = 27321;
-	private static final int SPAMPLAND_WATCHMAN = 21650;
-	private static final int FLAME_DRAKE = 21651;
-	private static final int FIERY_IFRIT = 21652;
-	private static final int IKEDIT = 21653;
-	private static final int WATCHER_OF_ANCIENT_PLEDGE = 27216;
-	private static final int SWORD_PLAYER_BIEL = 27288;
-	private static final int HALISHA_ARCHON = 27219;
-	private static final int FALLEN_ANGEL_NARCISSUS = 27280;
-	// Items
-	private static final int ICE_CRYSTAL_FRAGMENT = 49806;
-	private static final int HALISHA_BADGE = 7487;
-	private static final int RESONANCE_AMULET = 7270;
-	private static final int RESONANCE_AMULET_2 = 7301;
-	private static final int RESONANCE_AMULET_3 = 7332;
-	private static final int RESONANCE_AMULET_4 = 7363;
-	private static final int BITTER_COLD_BEER = 7536;
-	// Reward
-	private static final int BOOK_PEGASUS = 90039;
-	// Misc
-	private static final String KILL_COUNT_VAR = "KillCount";
-	
 	public Q00072_SagaOfTheSwordMuse()
 	{
-		super(72);
-		addStartNpc(RAIEN);
-		addTalkId(RAIEN, GALLADUCCI, RIFKEN, CERENAS, MOON_VOICE_IRENE, TABLET_OF_VISION_1, TABLET_OF_VISION_2, TABLET_OF_VISION_3, TABLET_OF_VISION_4);
-		addKillId(ICE_MONSTER, SPIRIT_OF_A_DROWNED, SOUL_OF_COLD, GHOST_OF_SOLITUDE, FIEND_OF_COLD, SPIRIT_OF_COLD, SPAMPLAND_WATCHMAN, FLAME_DRAKE, FIERY_IFRIT, IKEDIT, WATCHER_OF_ANCIENT_PLEDGE, SWORD_PLAYER_BIEL, HALISHA_ARCHON, FALLEN_ANGEL_NARCISSUS);
-		registerQuestItems(BITTER_COLD_BEER, ICE_CRYSTAL_FRAGMENT, HALISHA_BADGE);
-		addCondMinLevel(76, "aiken02.htm");
-		addCondClassId(ClassId.SWORDSINGER, "aiken03.htm");
-	}
-	
-	@Override
-	public String onEvent(String event, Npc npc, Player player)
-	{
-		final QuestState qs = getQuestState(player, false);
-		if (qs == null)
+		super(72, "Saga of the Sword Muse");
+		_npc = new int[]
 		{
-			return null;
-		}
-		String htmltext = event;
-		switch (event)
+			30853,
+			31624,
+			31583,
+			31537,
+			31618,
+			31646,
+			31649,
+			31652,
+			31654,
+			31655,
+			31659,
+			31281
+		};
+		_items = new int[]
 		{
-			case "aiken02a.htm":
-			{
-				htmltext = "aiken5.htm";
-				break;
-			}
-			case "aiken01s.htm":
-			{
-				if (qs.isCond(0))
-				{
-					qs.startQuest();
-					qs.setCond(1);
-				}
-				break;
-			}
-			case "jer2.htm":
-			{
-				if (qs.isCond(1))
-				{
-					qs.setCond(2);
-				}
-				break;
-			}
-			case "rifken2.htm":
-			{
-				if (qs.isCond(2))
-				{
-					qs.setCond(3);
-				}
-				break;
-			}
-			case "rifken4.htm":
-			{
-				if (qs.isCond(4))
-				{
-					qs.setCond(5);
-					takeItems(player, ICE_CRYSTAL_FRAGMENT, -1);
-					giveItems(player, BITTER_COLD_BEER, 1);
-				}
-				break;
-			}
-			case "jer4.htm":
-			{
-				if (qs.isCond(5))
-				{
-					qs.setCond(6);
-					giveItems(player, RESONANCE_AMULET, 1);
-					takeItems(player, BITTER_COLD_BEER, -1);
-				}
-				break;
-			}
-			case "stone12.htm":
-			{
-				if (qs.isCond(6))
-				{
-					qs.setCond(7);
-				}
-				break;
-			}
-			case "stone22.htm":
-			{
-				if (qs.isCond(8))
-				{
-					addSpawn(SWORD_PLAYER_BIEL, npc, true, 0, true);
-					qs.setCond(9);
-				}
-				break;
-			}
-			case "stone25.htm":
-			{
-				if (qs.isCond(10))
-				{
-					qs.setCond(11);
-				}
-				break;
-			}
-			case "jer6.htm":
-			{
-				if (qs.isCond(11))
-				{
-					qs.setCond(12);
-				}
-				break;
-			}
-			case "stone32.htm":
-			{
-				if (qs.isCond(14))
-				{
-					qs.setCond(15);
-				}
-				break;
-			}
-			case "stone41.htm":
-			{
-				if (qs.isCond(15))
-				{
-					qs.setCond(16);
-					addSpawn(FALLEN_ANGEL_NARCISSUS, npc, true, 0, true);
-				}
-				break;
-			}
-			case "erikrams2.htm":
-			{
-				if (qs.isCond(16))
-				{
-					qs.setCond(17);
-					giveItems(player, RESONANCE_AMULET_4, 1);
-				}
-				break;
-			}
-			case "stone43.htm":
-			{
-				if (qs.isCond(17))
-				{
-					qs.setCond(18);
-				}
-				break;
-			}
-			case "aiken7.htm":
-			{
-				if (qs.isCond(18))
-				{
-					if ((player.getLevel() < 76) || (player.getBaseClass() != 21))
-					{
-						htmltext = "30849-nolvl.htm";
-					}
-					else
-					{
-						addExpAndSp(player, 3100000, 103000);
-						rewardItems(player, BOOK_PEGASUS, 1);
-						takeItems(player, RESONANCE_AMULET, -1);
-						takeItems(player, RESONANCE_AMULET_2, -1);
-						takeItems(player, RESONANCE_AMULET_3, -1);
-						takeItems(player, RESONANCE_AMULET_4, -1);
-						takeItems(player, HALISHA_BADGE, -1);
-						qs.exitQuest(false, true);
-						player.setClassId(100);
-						player.setBaseClass(100);
-						player.broadcastUserInfo();
-						npc.broadcastPacket(new MagicSkillUse(npc, player, 5103, 1, 1000, 0));
-					}
-				}
-				break;
-			}
-		}
-		return htmltext;
-	}
-	
-	@Override
-	public String onTalk(Npc npc, Player talker)
-	{
-		final QuestState qs = getQuestState(talker, true);
-		String htmltext = getNoQuestMsg(talker);
-		
-		switch (qs.getState())
+			7080,
+			7536,
+			7081,
+			7487,
+			7270,
+			7301,
+			7332,
+			7363,
+			7394,
+			7425,
+			7095,
+			6482
+		};
+		_mob = new int[]
 		{
-			case State.CREATED:
-			{
-				if (npc.getId() == RAIEN)
-				{
-					htmltext = "aiken01.htm";
-				}
-				break;
-			}
-			case State.STARTED:
-			{
-				switch (npc.getId())
-				{
-					case RAIEN:
-					{
-						if (qs.isCond(1))
-						{
-							htmltext = "aiken01s.htm";
-						}
-						else if (qs.isCond(18))
-						{
-							htmltext = "aiken6.htm";
-						}
-						break;
-					}
-					case GALLADUCCI:
-					{
-						switch (qs.getCond())
-						{
-							case 1:
-							{
-								htmltext = "jer1.htm";
-								break;
-							}
-							case 2:
-							{
-								htmltext = "jer2.htm";
-								break;
-							}
-							case 5:
-							{
-								htmltext = "jer3.htm";
-								break;
-							}
-							case 6:
-							{
-								htmltext = "jer4.htm";
-								break;
-							}
-						}
-						break;
-					}
-					case CERENAS:
-					{
-						if (qs.isCond(11))
-						{
-							htmltext = "jer5.htm";
-						}
-						else if (qs.isCond(12))
-						{
-							htmltext = "jer6.htm";
-						}
-						break;
-					}
-					case RIFKEN:
-					{
-						switch (qs.getCond())
-						{
-							case 2:
-							{
-								htmltext = "rifken1.htm";
-								break;
-							}
-							case 3:
-							{
-								htmltext = "rifken2.htm";
-								break;
-							}
-							case 4:
-							{
-								htmltext = "rifken3.htm";
-								break;
-							}
-						}
-						break;
-					}
-					case TABLET_OF_VISION_1:
-					{
-						if (qs.isCond(6))
-						{
-							htmltext = "stone11.htm";
-						}
-						else if (qs.isCond(7))
-						{
-							htmltext = "stone12.htm";
-						}
-						break;
-					}
-					case TABLET_OF_VISION_2:
-					{
-						switch (qs.getCond())
-						{
-							case 8:
-							{
-								htmltext = "stone21.htm";
-								break;
-							}
-							case 9:
-							{
-								htmltext = "stone23.htm";
-								break;
-							}
-							case 10:
-							{
-								htmltext = "stone24.htm";
-								break;
-							}
-							case 11:
-							{
-								htmltext = "stone25.htm";
-								break;
-							}
-						}
-						break;
-					}
-					case TABLET_OF_VISION_3:
-					{
-						if (qs.isCond(14))
-						{
-							htmltext = "stone31.htm";
-						}
-						else if (qs.isCond(15))
-						{
-							htmltext = "stone32.htm";
-						}
-						break;
-					}
-					case TABLET_OF_VISION_4:
-					{
-						switch (qs.getCond())
-						{
-							case 15:
-							{
-								htmltext = "stone40.htm";
-								break;
-							}
-							case 17:
-							{
-								htmltext = "stone42.htm";
-								break;
-							}
-							case 18:
-							{
-								htmltext = "stone43.htm";
-								break;
-							}
-						}
-						break;
-					}
-					case MOON_VOICE_IRENE:
-					{
-						if (qs.isCond(16))
-						{
-							htmltext = "erikrams1.htm";
-						}
-						else if (qs.isCond(17))
-						{
-							htmltext = "erikrams2.htm";
-						}
-						break;
-					}
-				}
-				break;
-			}
-			case State.COMPLETED:
-			{
-				htmltext = getAlreadyCompletedMsg(talker);
-				break;
-			}
-		}
-		return htmltext;
-	}
-	
-	@Override
-	public String onKill(Npc npc, Player killer, boolean isSummon)
-	{
-		final QuestState qs = getQuestState(killer, false);
-		if ((qs != null) && qs.isStarted() && Util.checkIfInRange(Config.ALT_PARTY_RANGE, npc, killer, true))
+			27288,
+			27221,
+			27280
+		};
+		_classId = new int[]
 		{
-			switch (npc.getId())
-			{
-				case ICE_MONSTER:
-				case SPIRIT_OF_A_DROWNED:
-				case SOUL_OF_COLD:
-				case FIEND_OF_COLD:
-				case GHOST_OF_SOLITUDE:
-				case SPIRIT_OF_COLD:
-				{
-					if (qs.isCond(3) && giveItemRandomly(killer, npc, ICE_CRYSTAL_FRAGMENT, 1, 50, 0.5, true))
-					{
-						qs.setCond(4);
-					}
-					break;
-				}
-				case SWORD_PLAYER_BIEL:
-				{
-					if (qs.isCond(9))
-					{
-						qs.setCond(10);
-					}
-					break;
-				}
-				case SPAMPLAND_WATCHMAN:
-				case FLAME_DRAKE:
-				case FIERY_IFRIT:
-				case IKEDIT:
-				{
-					if (qs.isCond(12) && giveItemRandomly(killer, npc, HALISHA_BADGE, 1, 700, 0.5, true))
-					{
-						addSpawn(HALISHA_ARCHON, npc, true, 0, true);
-						qs.setCond(13);
-					}
-					break;
-				}
-				case HALISHA_ARCHON:
-				{
-					if (qs.isCond(13))
-					{
-						giveItems(killer, RESONANCE_AMULET_3, 1, true);
-						qs.setCond(14);
-					}
-					break;
-				}
-				case FALLEN_ANGEL_NARCISSUS:
-				{
-					if (qs.isCond(16))
-					{
-						addSpawn(MOON_VOICE_IRENE, npc, true, 20000, true);
-					}
-					break;
-				}
-				case WATCHER_OF_ANCIENT_PLEDGE:
-				{
-					if (qs.isCond(7))
-					{
-						final int count = qs.getInt(KILL_COUNT_VAR);
-						if (count < 20)
-						{
-							qs.set(KILL_COUNT_VAR, count + 1);
-						}
-						if (count >= 20)
-						{
-							qs.setCond(8, true);
-							giveItems(killer, RESONANCE_AMULET_2, 1);
-						}
-					}
-					break;
-				}
-			}
-		}
-		return super.onKill(npc, killer, isSummon);
-	}
-	
-	@Override
-	public Set<NpcLogListHolder> getNpcLogList(Player player)
-	{
-		final QuestState qs = getQuestState(player, false);
-		if ((qs != null) && qs.isCond(7))
+			100
+		};
+		_prevClass = new int[]
 		{
-			final Set<NpcLogListHolder> holder = new HashSet<>(1);
-			
-			// guardian of forbidden knowledge
-			final int guardiancount = qs.getInt(KILL_COUNT_VAR);
-			if (guardiancount > 0)
-			{
-				holder.add(new NpcLogListHolder(WATCHER_OF_ANCIENT_PLEDGE, false, guardiancount));
-			}
-			return holder;
-		}
-		return super.getNpcLogList(player);
+			0x15
+		};
+		_x = new int[]
+		{
+			161719,
+			124355,
+			124376
+		};
+		_y = new int[]
+		{
+			-92823,
+			82155,
+			82127
+		};
+		_z = new int[]
+		{
+			-1893,
+			-2803,
+			-2796
+		};
+		_text = new String[]
+		{
+			"PLAYERNAME! Pursued to here! However, I jumped out of the Banshouren boundaries! You look at the giant as the sign of power!",
+			"... Oh ... good! So it was ... let's begin!",
+			"I do not have the patience ..! I have been a giant force ...! Cough chatter ah ah ah!",
+			"Paying homage to those who disrupt the orderly will be PLAYERNAME's death!",
+			"Now, my soul freed from the shackles of the millennium, Halixia, to the back side I come ...",
+			"Why do you interfere others' battles?",
+			"This is a waste of time.. Say goodbye...!",
+			"...That is the enemy",
+			"...Goodness! PLAYERNAME you are still looking?",
+			"PLAYERNAME ... Not just to whom the victory. Only personnel involved in the fighting are eligible to share in the victory.",
+			"Your sword is not an ornament. Don't you think, PLAYERNAME?",
+			"Goodness! I no longer sense a battle there now.",
+			"let...",
+			"Only engaged in the battle to bar their choice. Perhaps you should regret.",
+			"The human nation was foolish to try and fight a giant's strength.",
+			"Must...Retreat... Too...Strong.",
+			"PLAYERNAME. Defeat...by...retaining...and...Mo...Hacker",
+			"....! Fight...Defeat...It...Fight...Defeat...It..."
+		};
+		registerNPCs();
 	}
 }

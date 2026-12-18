@@ -1,172 +1,231 @@
 /*
- * This file is part of the L2J Mobius project.
+ * Copyright (c) 2013 L2jMobius
  * 
- * This program is free software: you can redistribute it and/or modify
- * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation, either version 3 of the License, or
- * (at your option) any later version.
+ * Permission is hereby granted, free of charge, to any person obtaining a copy
+ * of this software and associated documentation files (the "Software"), to deal
+ * in the Software without restriction, including without limitation the rights
+ * to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+ * copies of the Software, and to permit persons to whom the Software is
+ * furnished to do so, subject to the following conditions:
  * 
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU
- * General Public License for more details.
+ * The above copyright notice and this permission notice shall be
+ * included in all copies or substantial portions of the Software.
  * 
- * You should have received a copy of the GNU General Public License
- * along with this program. If not, see <http://www.gnu.org/licenses/>.
+ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+ * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+ * FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+ * AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,
+ * WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
+ * IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
  */
 package quests.Q00293_TheHiddenVeins;
 
-import org.l2jmobius.gameserver.enums.QuestSound;
-import org.l2jmobius.gameserver.enums.Race;
-import org.l2jmobius.gameserver.model.actor.Npc;
-import org.l2jmobius.gameserver.model.actor.Player;
-import org.l2jmobius.gameserver.model.quest.Quest;
-import org.l2jmobius.gameserver.model.quest.QuestState;
-import org.l2jmobius.gameserver.model.quest.State;
+import org.l2jmobius.gameserver.config.GeneralConfig;
+import org.l2jmobius.gameserver.entity.actor.Npc;
+import org.l2jmobius.gameserver.entity.actor.Player;
+import org.l2jmobius.gameserver.entity.actor.enums.creature.Race;
+import org.l2jmobius.gameserver.mechanics.script.Quest;
+import org.l2jmobius.gameserver.mechanics.script.QuestSound;
+import org.l2jmobius.gameserver.mechanics.script.QuestState;
+import org.l2jmobius.gameserver.mechanics.script.State;
+import org.l2jmobius.gameserver.mechanics.variables.PlayerVariables;
 
 /**
  * The Hidden Veins (293)
- * @author xban1x
  */
 public class Q00293_TheHiddenVeins extends Quest
 {
 	// NPCs
 	private static final int FILAUR = 30535;
-	private static final int CHICHIRIN = 30539;
+	private static final int CHINCHIRIN = 30539;
+	
+	// Monsters
+	private static final int UTUKU_ORC = 20446;
+	private static final int UTUKU_ARCHER = 20447;
+	private static final int UTUKU_GRUNT = 20448;
+	
 	// Items
 	private static final int CHRYSOLITE_ORE = 1488;
 	private static final int TORN_MAP_FRAGMENT = 1489;
-	private static final int HIDDEN_ORE_MAP = 1490;
-	// Monsters
-	private static final int[] MONSTERS = new int[]
-	{
-		20446,
-		20447,
-		20448,
-	};
-	// Misc
-	private static final int MIN_LEVEL = 6;
-	private static final int REQUIRED_TORN_MAP_FRAGMENT = 4;
+	private static final int HIDDEN_VEIN_MAP = 1490;
+	
+	// Reward
+	private static final int SOULSHOT_FOR_BEGINNERS = 5789;
 	
 	public Q00293_TheHiddenVeins()
 	{
-		super(293);
+		super(293, "The Hidden Veins");
+		registerQuestItems(CHRYSOLITE_ORE, TORN_MAP_FRAGMENT, HIDDEN_VEIN_MAP);
 		addStartNpc(FILAUR);
-		addTalkId(FILAUR, CHICHIRIN);
-		addKillId(MONSTERS);
-		registerQuestItems(CHRYSOLITE_ORE, TORN_MAP_FRAGMENT, HIDDEN_ORE_MAP);
-		addCondMaxLevel(15, getNoQuestMsg(null));
+		addTalkId(FILAUR, CHINCHIRIN);
+		addKillId(UTUKU_ORC, UTUKU_ARCHER, UTUKU_GRUNT);
 	}
 	
 	@Override
 	public String onEvent(String event, Npc npc, Player player)
 	{
-		final QuestState qs = getQuestState(player, false);
-		String htmltext = null;
-		if (qs == null)
+		String htmltext = event;
+		final QuestState st = getQuestState(player, false);
+		if (st == null)
 		{
 			return htmltext;
 		}
 		
 		switch (event)
 		{
-			case "30535-04.htm":
+			case "30535-03.htm":
 			{
-				qs.startQuest();
-				htmltext = event;
-				break;
-			}
-			case "30535-07.html":
-			{
-				qs.exitQuest(true, true);
-				htmltext = event;
-				break;
-			}
-			case "30535-08.html":
-			{
-				htmltext = event;
-				break;
-			}
-			case "30539-03.html":
-			{
-				if (getQuestItemsCount(player, TORN_MAP_FRAGMENT) >= REQUIRED_TORN_MAP_FRAGMENT)
+				if (!st.isCreated() || (player.getRace() != Race.DWARF) || (player.getLevel() < 6))
 				{
-					giveItems(player, HIDDEN_ORE_MAP, 1);
-					takeItems(player, TORN_MAP_FRAGMENT, REQUIRED_TORN_MAP_FRAGMENT);
-					htmltext = event;
+					break;
 				}
-				else
+				
+				st.startQuest();
+				break;
+			}
+			case "30535-06.htm":
+			{
+				if (!st.isStarted())
 				{
-					htmltext = "30539-02.html";
+					break;
 				}
+				
+				st.exitQuest(true, true);
+				break;
+			}
+			case "30539-02.htm":
+			{
+				if (getQuestItemsCount(player, TORN_MAP_FRAGMENT) >= 4)
+				{
+					htmltext = "30539-03.htm";
+					playSound(player, QuestSound.ITEMSOUND_QUEST_ITEMGET);
+					takeItems(player, TORN_MAP_FRAGMENT, 4);
+					giveItems(player, HIDDEN_VEIN_MAP, 1);
+				}
+				break;
 			}
 		}
+		
 		return htmltext;
-	}
-	
-	@Override
-	public String onKill(Npc npc, Player killer, boolean isSummon)
-	{
-		final QuestState qs = getQuestState(killer, false);
-		if (qs != null)
-		{
-			final int chance = getRandom(100);
-			if (chance > 50)
-			{
-				giveItems(killer, CHRYSOLITE_ORE, 1);
-				playSound(killer, QuestSound.ITEMSOUND_QUEST_ITEMGET);
-			}
-			else if (chance < 5)
-			{
-				giveItems(killer, TORN_MAP_FRAGMENT, 1);
-				playSound(killer, QuestSound.ITEMSOUND_QUEST_ITEMGET);
-			}
-		}
-		return super.onKill(npc, killer, isSummon);
 	}
 	
 	@Override
 	public String onTalk(Npc npc, Player player)
 	{
-		final QuestState qs = getQuestState(player, true);
+		final QuestState st = getQuestState(player, true);
 		String htmltext = getNoQuestMsg(player);
-		switch (npc.getId())
+		
+		switch (st.getState())
 		{
-			case FILAUR:
+			case State.CREATED:
 			{
-				switch (qs.getState())
+				if (player.getRace() != Race.DWARF)
 				{
-					case State.CREATED:
+					htmltext = "30535-00.htm";
+				}
+				else if (player.getLevel() < 6)
+				{
+					htmltext = "30535-01.htm";
+				}
+				else
+				{
+					htmltext = "30535-02.htm";
+				}
+				break;
+			}
+			case State.STARTED:
+			{
+				switch (npc.getId())
+				{
+					case FILAUR:
 					{
-						htmltext = (player.getRace() == Race.DWARF) ? (player.getLevel() >= MIN_LEVEL) ? "30535-03.htm" : "30535-02.htm" : "30535-01.htm";
-						break;
-					}
-					case State.STARTED:
-					{
-						if (hasAtLeastOneQuestItem(player, CHRYSOLITE_ORE, HIDDEN_ORE_MAP))
+						final int chrysoliteOres = getQuestItemsCount(player, CHRYSOLITE_ORE);
+						final int hiddenVeinMaps = getQuestItemsCount(player, HIDDEN_VEIN_MAP);
+						if ((chrysoliteOres + hiddenVeinMaps) == 0)
 						{
-							final long ores = getQuestItemsCount(player, CHRYSOLITE_ORE);
-							final long maps = getQuestItemsCount(player, HIDDEN_ORE_MAP);
-							giveAdena(player, (ores * 5) + (maps * 150) + (((ores + maps) >= 10) ? 1000 : 0), true);
-							takeItems(player, -1, CHRYSOLITE_ORE, HIDDEN_ORE_MAP);
-							// Q00281_HeadForTheHills.giveNewbieReward(player);
-							htmltext = (ores > 0) ? (maps > 0) ? "30535-10.html" : "30535-06.html" : "30535-09.html";
+							htmltext = "30535-04.htm";
 						}
 						else
 						{
-							htmltext = "30535-05.html";
+							if (hiddenVeinMaps > 0)
+							{
+								if (chrysoliteOres > 0)
+								{
+									htmltext = "30535-09.htm";
+								}
+								else
+								{
+									htmltext = "30535-08.htm";
+								}
+							}
+							else
+							{
+								htmltext = "30535-05.htm";
+							}
+							
+							int reward = (chrysoliteOres * 5) + (hiddenVeinMaps * 500);
+							if (!GeneralConfig.ALT_VILLAGES_REPEATABLE_QUEST_REWARD)
+							{
+								if (chrysoliteOres >= 10)
+								{
+									reward += 2000;
+								}
+								
+								if (hiddenVeinMaps >= 10)
+								{
+									reward += 2000;
+								}
+							}
+							
+							takeItems(player, CHRYSOLITE_ORE, -1);
+							takeItems(player, HIDDEN_VEIN_MAP, -1);
+							giveAdena(player, reward, true);
+							
+							// Give newbie reward if player is eligible.
+							if (player.isNewbie() && (st.getInt("Reward") == 0))
+							{
+								int newPlayerRewardsReceived = player.getVariables().getInt(PlayerVariables.NEWBIE_SHOTS_RECEIVED, 0);
+								if (newPlayerRewardsReceived < 1)
+								{
+									giveItems(player, SOULSHOT_FOR_BEGINNERS, 6000);
+									st.playTutorialVoice("tutorial_voice_026");
+									st.set("Reward", "1");
+									player.getVariables().set(PlayerVariables.NEWBIE_SHOTS_RECEIVED, ++newPlayerRewardsReceived);
+								}
+							}
 						}
+						break;
+					}
+					case CHINCHIRIN:
+					{
+						htmltext = "30539-01.htm";
 						break;
 					}
 				}
 				break;
 			}
-			case CHICHIRIN:
-			{
-				htmltext = "30539-01.html";
-				break;
-			}
 		}
+		
 		return htmltext;
+	}
+	
+	@Override
+	public void onKill(Npc npc, Player player, boolean isPet)
+	{
+		final QuestState st = getQuestState(player, false);
+		if ((st == null) || !st.isStarted())
+		{
+			return;
+		}
+		
+		final int chance = getRandom(100);
+		if (chance > 50)
+		{
+			giveItems(player, CHRYSOLITE_ORE, 1);
+		}
+		else if (chance < 5)
+		{
+			giveItems(player, TORN_MAP_FRAGMENT, 1);
+		}
 	}
 }

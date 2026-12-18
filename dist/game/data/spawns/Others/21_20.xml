@@ -1,0 +1,120 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<list xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../../xsd/spawns.xsd">
+	<spawn name="oren01_qm2019_06">
+		<territories>
+			<territory name="oren01_qm2019_06" minZ="-3748" maxZ="-3298">
+				<node x="33004" y="78680" />
+				<node x="37372" y="79728" />
+				<node x="38244" y="83040" />
+				<node x="33060" y="83048" />
+			</territory>
+		</territories>
+		<npc id="27065" count="1" respawnTime="180sec" /> <!-- Roko -->
+	</spawn>
+	<spawn name="oren01_qm2019_07">
+		<territories>
+			<territory name="oren01_qm2019_07" minZ="-3772" maxZ="-3372">
+				<node x="46508" y="89244" />
+				<node x="48304" y="90876" />
+				<node x="47488" y="92304" />
+				<node x="45004" y="92160" />
+			</territory>
+		</territories>
+		<npc id="27067" count="1" respawnTime="180sec" /> <!-- Kamut -->
+	</spawn>
+	<spawn name="oren01_qm2019_08">
+		<territories>
+			<territory name="oren01_qm2019_08" minZ="-3656" maxZ="-3356">
+				<node x="56804" y="77312" />
+				<node x="58504" y="76840" />
+				<node x="58780" y="80240" />
+				<node x="56760" y="80072" />
+				<node x="56016" y="78784" />
+			</territory>
+		</territories>
+		<npc id="27068" count="1" respawnTime="180sec" /> <!-- Murtika -->
+	</spawn>
+	<spawn name="oren01_qm2120_07">
+		<territories>
+			<territory name="oren01_qm2120_07" minZ="-3784" maxZ="-3384">
+				<node x="55560" y="89836" />
+				<node x="57188" y="89220" />
+				<node x="57756" y="90292" />
+				<node x="57132" y="91152" />
+				<node x="55936" y="91236" />
+			</territory>
+		</territories>
+		<npc id="27077" count="1" respawnTime="180sec" /> <!-- Unicorn Of Eva -->
+	</spawn>
+	<spawn name="oren01_qm2120_08">
+		<territories>
+			<territory name="oren01_qm2120_08" minZ="-3748" maxZ="-3348">
+				<node x="49012" y="90172" />
+				<node x="50100" y="90600" />
+				<node x="50080" y="91664" />
+				<node x="49068" y="92144" />
+				<node x="48224" y="91148" />
+			</territory>
+		</territories>
+		<npc id="27077" count="1" respawnTime="180sec" /> <!-- Unicorn Of Eva -->
+	</spawn>
+	<spawn name="oren01_qm2120_09">
+		<territories>
+			<territory name="oren01_qm2120_09" minZ="-3716" maxZ="-3316">
+				<node x="42452" y="92644" />
+				<node x="43616" y="92100" />
+				<node x="44404" y="93556" />
+				<node x="43788" y="94300" />
+			</territory>
+		</territories>
+		<npc id="27077" count="1" respawnTime="180sec" /> <!-- Unicorn Of Eva -->
+	</spawn>
+	<spawn name="oren01_qm2120_10">
+		<territories>
+			<territory name="oren01_qm2120_10" minZ="-3528" maxZ="-3128">
+				<node x="38128" y="90112" />
+				<node x="39000" y="90512" />
+				<node x="38036" y="91784" />
+				<node x="37308" y="91120" />
+			</territory>
+		</territories>
+		<npc id="27077" count="1" respawnTime="180sec" /> <!-- Unicorn Of Eva -->
+	</spawn>
+	<spawn name="oren01_qm2120_11">
+		<territories>
+			<territory name="oren01_qm2120_11" minZ="-3640" maxZ="-3240">
+				<node x="34424" y="89224" />
+				<node x="35572" y="89364" />
+				<node x="35276" y="90860" />
+				<node x="34104" y="90288" />
+			</territory>
+		</territories>
+		<npc id="27077" count="1" respawnTime="180sec" /> <!-- Unicorn Of Eva -->
+	</spawn>
+	<spawn name="oren01_qm2120_12">
+		<territories>
+			<territory name="oren01_qm2120_12" minZ="-3676" maxZ="-3276">
+				<node x="45656" y="89260" />
+				<node x="46760" y="88600" />
+				<node x="47960" y="89840" />
+				<node x="46040" y="90272" />
+			</territory>
+		</territories>
+		<npc id="27077" count="1" respawnTime="180sec" /> <!-- Unicorn Of Eva -->
+	</spawn>
+	<spawn name="21_20">
+		<npc id="30749" x="63906" y="74711" z="-3667" heading="57344" respawnTime="60sec" /> <!-- Zwov -->
+	</spawn>
+	<spawn name="oren01_qm2019_05m1">
+		<territories>
+			<territory name="oren01_qm2019_05" minZ="-3548" maxZ="-3148">
+				<node x="40444" y="68984" />
+				<node x="43596" y="68888" />
+				<node x="44672" y="69892" />
+				<node x="44072" y="71904" />
+				<node x="41112" y="70332" />
+			</territory>
+		</territories>
+		<npc id="27064" count="1" respawnTime="180sec" /> <!-- Turel -->
+	</spawn>
+</list>

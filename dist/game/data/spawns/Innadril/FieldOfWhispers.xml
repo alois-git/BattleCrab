@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <list xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../../xsd/spawns.xsd">
-	<spawn>
+	<spawn name="innadril04_2224_01">
 		<territories>
 			<territory name="innadril04_2224_01" minZ="-3871" maxZ="-2971">
 				<node x="85910" y="197679" />
@@ -12,7 +12,7 @@
 		<npc id="20788" count="10" respawnTime="30sec" /> <!-- Rakul -->
 		<npc id="20789" count="10" respawnTime="30sec" /> <!-- Crokian -->
 	</spawn>
-	<spawn>
+	<spawn name="innadril04_2224_02">
 		<territories>
 			<territory name="innadril04_2224_02" minZ="-3871" maxZ="-2871">
 				<node x="77718" y="202262" />
@@ -25,7 +25,7 @@
 		<npc id="20789" count="7" respawnTime="30sec" /> <!-- Crokian -->
 		<npc id="20790" count="4" respawnTime="30sec" /> <!-- Dailaon -->
 	</spawn>
-	<spawn>
+	<spawn name="innadril04_2224_03">
 		<territories>
 			<territory name="innadril04_2224_03" minZ="-3871" maxZ="-2971">
 				<node x="77195" y="210468" />
@@ -39,7 +39,7 @@
 		<npc id="20791" count="3" respawnTime="30sec" /> <!-- Crokian Warrior -->
 		<npc id="20792" count="1" respawnTime="30sec" /> <!-- Farhite -->
 	</spawn>
-	<spawn>
+	<spawn name="innadril04_2224_04">
 		<territories>
 			<territory name="innadril04_2224_04" minZ="-3871" maxZ="-2971">
 				<node x="73718" y="214780" />
@@ -53,9 +53,8 @@
 		<npc id="20791" count="3" respawnTime="30sec" /> <!-- Crokian Warrior -->
 		<npc id="20792" count="2" respawnTime="30sec" /> <!-- Farhite -->
 		<npc id="20793" count="1" respawnTime="30sec" /> <!-- Nos -->
-		<npc id="20793" count="1" respawnTime="30sec" /> <!-- Nos -->
 	</spawn>
-	<spawn>
+	<spawn name="innadril04_2224_05">
 		<territories>
 			<territory name="innadril04_2224_05" minZ="-3902" maxZ="-2902">
 				<node x="78658" y="214339" />
@@ -64,14 +63,13 @@
 				<node x="77401" y="220133" />
 			</territory>
 		</territories>
+		<npc id="20989" count="5" respawnTime="45sec" /> <!-- Lageos -->
 		<npc id="20790" count="5" respawnTime="30sec" /> <!-- Dailaon -->
 		<npc id="20791" count="2" respawnTime="30sec" /> <!-- Crokian Warrior -->
 		<npc id="20792" count="2" respawnTime="30sec" /> <!-- Farhite -->
 		<npc id="20793" count="2" respawnTime="30sec" /> <!-- Nos -->
-		<npc id="20793" count="2" respawnTime="30sec" /> <!-- Nos -->
-		<npc id="20989" count="5" respawnTime="45sec" /> <!-- Lageos -->
 	</spawn>
-	<spawn>
+	<spawn name="innadril04_2224_06">
 		<territories>
 			<territory name="innadril04_2224_06" minZ="-3902" maxZ="-2902">
 				<node x="79477" y="223645" />
@@ -80,12 +78,11 @@
 				<node x="77606" y="225613" />
 			</territory>
 		</territories>
+		<npc id="20989" count="5" respawnTime="45sec" /> <!-- Lageos -->
 		<npc id="20792" count="2" respawnTime="30sec" /> <!-- Farhite -->
 		<npc id="20793" count="4" respawnTime="30sec" /> <!-- Nos -->
-		<npc id="20793" count="4" respawnTime="30sec" /> <!-- Nos -->
-		<npc id="20989" count="5" respawnTime="45sec" /> <!-- Lageos -->
 	</spawn>
-	<spawn>
+	<spawn name="innadril04_2224_07">
 		<territories>
 			<territory name="innadril04_2224_07" minZ="-3902" maxZ="-2902">
 				<node x="83895" y="222043" />
@@ -94,13 +91,12 @@
 				<node x="79734" y="223654" />
 			</territory>
 		</territories>
+		<npc id="20989" count="5" respawnTime="45sec" /> <!-- Lageos -->
 		<npc id="20790" count="3" respawnTime="30sec" /> <!-- Dailaon -->
 		<npc id="20792" count="3" respawnTime="30sec" /> <!-- Farhite -->
 		<npc id="20793" count="3" respawnTime="30sec" /> <!-- Nos -->
-		<npc id="20793" count="3" respawnTime="30sec" /> <!-- Nos -->
-		<npc id="20989" count="5" respawnTime="45sec" /> <!-- Lageos -->
 	</spawn>
-	<spawn>
+	<spawn name="innadril04_2224_08">
 		<territories>
 			<territory name="innadril04_2224_08" minZ="-3902" maxZ="-2902">
 				<node x="81664" y="219168" />
@@ -109,12 +105,11 @@
 				<node x="78720" y="220808" />
 			</territory>
 		</territories>
+		<npc id="20989" count="4" respawnTime="45sec" /> <!-- Lageos -->
 		<npc id="20792" count="2" respawnTime="30sec" /> <!-- Farhite -->
 		<npc id="20793" count="1" respawnTime="30sec" /> <!-- Nos -->
-		<npc id="20793" count="1" respawnTime="30sec" /> <!-- Nos -->
-		<npc id="20989" count="4" respawnTime="45sec" /> <!-- Lageos -->
 	</spawn>
-	<spawn>
+	<spawn name="innadril04_2224_09">
 		<territories>
 			<territory name="innadril04_2224_09" minZ="-3902" maxZ="-2902">
 				<node x="87203" y="218754" />
@@ -123,12 +118,12 @@
 				<node x="83219" y="220845" />
 			</territory>
 		</territories>
+		<npc id="20989" count="5" respawnTime="45sec" /> <!-- Lageos -->
 		<npc id="20790" count="4" respawnTime="30sec" /> <!-- Dailaon -->
 		<npc id="20791" count="2" respawnTime="30sec" /> <!-- Crokian Warrior -->
 		<npc id="20792" count="2" respawnTime="30sec" /> <!-- Farhite -->
-		<npc id="20989" count="5" respawnTime="45sec" /> <!-- Lageos -->
 	</spawn>
-	<spawn>
+	<spawn name="innadril04_2224_10">
 		<territories>
 			<territory name="innadril04_2224_10" minZ="-3902" maxZ="-2902">
 				<node x="89495" y="222377" />
@@ -137,13 +132,12 @@
 				<node x="84908" y="224180" />
 			</territory>
 		</territories>
+		<npc id="20989" count="5" respawnTime="45sec" /> <!-- Lageos -->
 		<npc id="20791" count="1" respawnTime="30sec" /> <!-- Crokian Warrior -->
 		<npc id="20792" count="2" respawnTime="30sec" /> <!-- Farhite -->
 		<npc id="20793" count="3" respawnTime="30sec" /> <!-- Nos -->
-		<npc id="20793" count="3" respawnTime="30sec" /> <!-- Nos -->
-		<npc id="20989" count="5" respawnTime="45sec" /> <!-- Lageos -->
 	</spawn>
-	<spawn>
+	<spawn name="innadril04_2224_11">
 		<territories>
 			<territory name="innadril04_2224_11" minZ="-3902" maxZ="-2902">
 				<node x="95134" y="221529" />
@@ -152,12 +146,11 @@
 				<node x="89683" y="222400" />
 			</territory>
 		</territories>
+		<npc id="20989" count="3" respawnTime="45sec" /> <!-- Lageos -->
 		<npc id="20790" count="3" respawnTime="30sec" /> <!-- Dailaon -->
 		<npc id="20793" count="2" respawnTime="30sec" /> <!-- Nos -->
-		<npc id="20793" count="2" respawnTime="30sec" /> <!-- Nos -->
-		<npc id="20989" count="3" respawnTime="45sec" /> <!-- Lageos -->
 	</spawn>
-	<spawn>
+	<spawn name="innadril04_2224_12">
 		<territories>
 			<territory name="innadril04_2224_12" minZ="-3902" maxZ="-2902">
 				<node x="92558" y="217636" />
@@ -169,9 +162,8 @@
 		<npc id="20790" count="6" respawnTime="30sec" /> <!-- Dailaon -->
 		<npc id="20792" count="3" respawnTime="30sec" /> <!-- Farhite -->
 		<npc id="20793" count="3" respawnTime="30sec" /> <!-- Nos -->
-		<npc id="20793" count="3" respawnTime="30sec" /> <!-- Nos -->
 	</spawn>
-	<spawn>
+	<spawn name="innadril04_2224_13">
 		<territories>
 			<territory name="innadril04_2224_13" minZ="-3902" maxZ="-2902">
 				<node x="87623" y="215567" />
@@ -180,13 +172,12 @@
 				<node x="87329" y="218646" />
 			</territory>
 		</territories>
+		<npc id="20989" count="3" respawnTime="45sec" /> <!-- Lageos -->
 		<npc id="20790" count="4" respawnTime="30sec" /> <!-- Dailaon -->
 		<npc id="20792" count="2" respawnTime="30sec" /> <!-- Farhite -->
 		<npc id="20793" count="2" respawnTime="30sec" /> <!-- Nos -->
-		<npc id="20793" count="2" respawnTime="30sec" /> <!-- Nos -->
-		<npc id="20989" count="3" respawnTime="45sec" /> <!-- Lageos -->
 	</spawn>
-	<spawn>
+	<spawn name="innadril04_2224_14">
 		<territories>
 			<territory name="innadril04_2224_14" minZ="-3902" maxZ="-2902">
 				<node x="95004" y="215748" />
@@ -199,7 +190,7 @@
 		<npc id="20790" count="4" respawnTime="30sec" /> <!-- Dailaon -->
 		<npc id="20792" count="2" respawnTime="30sec" /> <!-- Farhite -->
 	</spawn>
-	<spawn>
+	<spawn name="innadril04_2224_15">
 		<territories>
 			<territory name="innadril04_2224_15" minZ="-3902" maxZ="-2902">
 				<node x="95829" y="211238" />
@@ -212,7 +203,7 @@
 		<npc id="20790" count="3" respawnTime="30sec" /> <!-- Dailaon -->
 		<npc id="20792" count="2" respawnTime="30sec" /> <!-- Farhite -->
 	</spawn>
-	<spawn>
+	<spawn name="innadril04_2224_16">
 		<territories>
 			<territory name="innadril04_2224_16" minZ="-3902" maxZ="-2902">
 				<node x="91808" y="213249" />
@@ -226,7 +217,7 @@
 		<npc id="20791" count="2" respawnTime="30sec" /> <!-- Crokian Warrior -->
 		<npc id="20792" count="2" respawnTime="30sec" /> <!-- Farhite -->
 	</spawn>
-	<spawn>
+	<spawn name="innadril04_2224_17">
 		<territories>
 			<territory name="innadril04_2224_17" minZ="-3902" maxZ="-2902">
 				<node x="95142" y="211257" />
@@ -239,7 +230,7 @@
 		<npc id="20790" count="5" respawnTime="30sec" /> <!-- Dailaon -->
 		<npc id="20791" count="3" respawnTime="30sec" /> <!-- Crokian Warrior -->
 	</spawn>
-	<spawn>
+	<spawn name="innadril04_2224_18">
 		<territories>
 			<territory name="innadril04_2224_18" minZ="-3902" maxZ="-2902">
 				<node x="91822" y="213066" />
@@ -253,7 +244,7 @@
 		<npc id="20791" count="2" respawnTime="30sec" /> <!-- Crokian Warrior -->
 		<npc id="20792" count="1" respawnTime="30sec" /> <!-- Farhite -->
 	</spawn>
-	<spawn>
+	<spawn name="innadril04_2224_19">
 		<territories>
 			<territory name="innadril04_2224_19" minZ="-3902" maxZ="-2902">
 				<node x="87462" y="215557" />
@@ -267,7 +258,7 @@
 		<npc id="20791" count="2" respawnTime="30sec" /> <!-- Crokian Warrior -->
 		<npc id="20792" count="1" respawnTime="30sec" /> <!-- Farhite -->
 	</spawn>
-	<spawn>
+	<spawn name="innadril04_2224_20">
 		<territories>
 			<territory name="innadril04_2224_20" minZ="-3902" maxZ="-2902">
 				<node x="83694" y="216703" />
@@ -280,7 +271,7 @@
 		<npc id="20791" count="2" respawnTime="30sec" /> <!-- Crokian Warrior -->
 		<npc id="20792" count="2" respawnTime="30sec" /> <!-- Farhite -->
 	</spawn>
-	<spawn>
+	<spawn name="innadril04_2224_21">
 		<territories>
 			<territory name="innadril04_2224_21" minZ="-3902" maxZ="-2902">
 				<node x="84075" y="212923" />
@@ -294,7 +285,7 @@
 		<npc id="20791" count="2" respawnTime="30sec" /> <!-- Crokian Warrior -->
 		<npc id="20792" count="1" respawnTime="30sec" /> <!-- Farhite -->
 	</spawn>
-	<spawn>
+	<spawn name="innadril04_2224_22">
 		<territories>
 			<territory name="innadril04_2224_22" minZ="-3902" maxZ="-2902">
 				<node x="87713" y="213458" />
@@ -308,7 +299,7 @@
 		<npc id="20791" count="2" respawnTime="30sec" /> <!-- Crokian Warrior -->
 		<npc id="20792" count="1" respawnTime="30sec" /> <!-- Farhite -->
 	</spawn>
-	<spawn>
+	<spawn name="innadril04_2224_23">
 		<territories>
 			<territory name="innadril04_2224_23" minZ="-3902" maxZ="-2902">
 				<node x="87123" y="210532" />
@@ -321,7 +312,7 @@
 		<npc id="20790" count="5" respawnTime="30sec" /> <!-- Dailaon -->
 		<npc id="20791" count="2" respawnTime="30sec" /> <!-- Crokian Warrior -->
 	</spawn>
-	<spawn>
+	<spawn name="innadril04_2224_24">
 		<territories>
 			<territory name="innadril04_2224_24" minZ="-3902" maxZ="-2902">
 				<node x="90810" y="209769" />
@@ -334,7 +325,7 @@
 		<npc id="20790" count="5" respawnTime="30sec" /> <!-- Dailaon -->
 		<npc id="20791" count="2" respawnTime="30sec" /> <!-- Crokian Warrior -->
 	</spawn>
-	<spawn>
+	<spawn name="innadril04_2224_25">
 		<territories>
 			<territory name="innadril04_2224_25" minZ="-3902" maxZ="-2902">
 				<node x="92915" y="206769" />
@@ -347,7 +338,7 @@
 		<npc id="20789" count="2" respawnTime="30sec" /> <!-- Crokian -->
 		<npc id="20790" count="2" respawnTime="30sec" /> <!-- Dailaon -->
 	</spawn>
-	<spawn>
+	<spawn name="innadril04_2224_26">
 		<territories>
 			<territory name="innadril04_2224_26" minZ="-3902" maxZ="-2902">
 				<node x="97406" y="206525" />
@@ -359,7 +350,7 @@
 		<npc id="20789" count="4" respawnTime="30sec" /> <!-- Crokian -->
 		<npc id="20790" count="4" respawnTime="30sec" /> <!-- Dailaon -->
 	</spawn>
-	<spawn>
+	<spawn name="innadril04_2224_27">
 		<territories>
 			<territory name="innadril04_2224_27" minZ="-3902" maxZ="-2902">
 				<node x="92929" y="203615" />
@@ -373,7 +364,7 @@
 		<npc id="20790" count="3" respawnTime="30sec" /> <!-- Dailaon -->
 		<npc id="20791" count="3" respawnTime="30sec" /> <!-- Crokian Warrior -->
 	</spawn>
-	<spawn>
+	<spawn name="innadril04_2224_28s">
 		<territories>
 			<territory name="innadril04_2224_28s" minZ="-3902" maxZ="-2902">
 				<node x="87170" y="201544" />
@@ -386,7 +377,7 @@
 		<npc id="20790" count="1" respawnTime="30sec" /> <!-- Dailaon -->
 		<npc id="20791" count="2" respawnTime="30sec" /> <!-- Crokian Warrior -->
 	</spawn>
-	<spawn>
+	<spawn name="innadril04_2224_29s">
 		<territories>
 			<territory name="innadril04_2224_29s" minZ="-3902" maxZ="-2902">
 				<node x="76729" y="218035" />

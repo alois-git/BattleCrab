@@ -16,18 +16,18 @@
  */
 package ai.others;
 
-import org.l2jmobius.gameserver.model.actor.Npc;
-import org.l2jmobius.gameserver.model.actor.Playable;
-import org.l2jmobius.gameserver.model.actor.Player;
-import org.l2jmobius.gameserver.model.holders.SkillHolder;
-
-import ai.AbstractNpcAI;
+import org.l2jmobius.gameserver.entity.actor.Npc;
+import org.l2jmobius.gameserver.entity.actor.Playable;
+import org.l2jmobius.gameserver.entity.actor.Player;
+import org.l2jmobius.gameserver.mechanics.script.Script;
+import org.l2jmobius.gameserver.mechanics.skill.holders.SkillHolder;
 
 /**
- * Fairy Trees AI.
+ * This class handles the artificial intelligence for {@code FairyTrees}.<br>
+ * It defines the behaviors and logic for these specific entities within the game world.
  * @author Charus
  */
-public class FairyTrees extends AbstractNpcAI
+public class FairyTrees extends Script
 {
 	// NPC
 	private static final int SOUL_GUARDIAN = 27189; // Soul of Tree Guardian
@@ -46,22 +46,36 @@ public class FairyTrees extends AbstractNpcAI
 	// Misc
 	private static final int MIN_DISTANCE = 1500;
 	
+	/**
+	 * Private constructor for the {@code FairyTrees} class.<br>
+	 * This constructor initializes the script by registering required IDs.<br>
+	 * It adds the {@code MOBS} array to both kill and spawn events.
+	 */
 	private FairyTrees()
 	{
 		addKillId(MOBS);
 		addSpawnId(MOBS);
 	}
 	
+	/**
+	 * This method is called when an {@code Npc} is killed.<br>
+	 * It handles the logic for spawning new entities based on the kill.<br>
+	 * It checks if the {@code killer} is within a specific distance.<br>
+	 * It determines which entity to target based on whether it was a summon.
+	 * @param npc The {@code Npc} that was killed.
+	 * @param killer The {@code Player} who performed the kill.
+	 * @param isSummon A boolean indicating if the kill was performed by a summon.
+	 */
 	@Override
-	public String onKill(Npc npc, Player killer, boolean isSummon)
+	public void onKill(Npc npc, Player killer, boolean isSummon)
 	{
 		if (npc.calculateDistance3D(killer) <= MIN_DISTANCE)
 		{
 			for (int i = 0; i < 20; i++)
 			{
 				final Npc guardian = addSpawn(SOUL_GUARDIAN, npc, false, 30000);
-				final Playable attacker = isSummon ? killer.getServitors().values().stream().findFirst().orElse(killer.getPet()) : killer;
-				addAttackPlayerDesire(guardian, attacker);
+				final Playable attacker = isSummon ? killer.getSummon() : killer;
+				addAttackDesire(guardian, attacker);
 				if (getRandomBoolean())
 				{
 					guardian.setTarget(attacker);
@@ -69,17 +83,26 @@ public class FairyTrees extends AbstractNpcAI
 				}
 			}
 		}
-		return super.onKill(npc, killer, isSummon);
 	}
 	
+	/**
+	 * This method is called when an {@code Npc} spawns.<br>
+	 * It disables random walking for the entity.<br>
+	 * It sets the entity to be immobilized.
+	 * @param npc The {@code Npc} instance that was just spawned.
+	 */
 	@Override
-	public String onSpawn(Npc npc)
+	public void onSpawn(Npc npc)
 	{
 		npc.setRandomWalking(false);
 		npc.setImmobilized(true);
-		return super.onSpawn(npc);
 	}
 	
+	/**
+	 * This is the entry point for the {@code FairyTrees} application.<br>
+	 * It initializes a new instance of the {@code FairyTrees} class.
+	 * @param args Command line arguments passed to the program.
+	 */
 	public static void main(String[] args)
 	{
 		new FairyTrees();

@@ -26,7 +26,6 @@
 												<xs:enumeration value="HpRegenBonus" />
 												<xs:enumeration value="initialDelay" />
 												<xs:enumeration value="instanceId" />
-												<xs:enumeration value="instanceTemplate" />
 												<xs:enumeration value="InvadeTime" />
 												<xs:enumeration value="leaveMsgId" />
 												<xs:enumeration value="maxDynamicSkillCount" />
@@ -56,7 +55,6 @@
 												<xs:enumeration value="taxById" />
 												<xs:enumeration value="territoryId" />
 												<xs:enumeration value="townId" />
-												<xs:enumeration value="mapId" />
 											</xs:restriction>
 										</xs:simpleType>
 									</xs:attribute>
@@ -67,26 +65,6 @@
 								<xs:complexType>
 									<xs:attribute name="X" type="xs:integer" use="required" />
 									<xs:attribute name="Y" type="xs:integer" use="required" />
-								</xs:complexType>
-							</xs:element>
-							<xs:element name="bannedAreas" minOccurs="0" maxOccurs="unbounded">
-								<xs:complexType>
-									<xs:sequence>
-										<xs:element name="area" maxOccurs="unbounded">
-											<xs:complexType>
-												<xs:sequence>
-													<xs:element name="node" minOccurs="0" maxOccurs="unbounded">
-														<xs:complexType>
-															<xs:attribute type="xs:int" name="X" use="required" />
-															<xs:attribute type="xs:int" name="Y" use="required" />
-														</xs:complexType>
-													</xs:element>
-												</xs:sequence>
-												<xs:attribute type="xs:int" name="minZ" use="required" />
-												<xs:attribute type="xs:int" name="maxZ" use="required" />
-											</xs:complexType>
-										</xs:element>
-									</xs:sequence>
 								</xs:complexType>
 							</xs:element>
 							<xs:element name="race" maxOccurs="unbounded" minOccurs="0">
@@ -122,7 +100,7 @@
 						<xs:attribute name="id" type="xs:positiveInteger" />
 						<xs:attribute name="maxZ" type="xs:integer" use="required" />
 						<xs:attribute name="minZ" type="xs:integer" use="required" />
-						<xs:attribute name="name" type="xs:normalizedString" use="optional" />
+						<xs:attribute name="name" type="xs:normalizedString" use="required" />
 						<xs:attribute name="rad" type="xs:positiveInteger" />
 						<xs:attribute name="shape" use="required">
 							<xs:simpleType>
@@ -146,6 +124,7 @@
 									<xs:enumeration value="DerbyTrackZone" />
 									<xs:enumeration value="EffectZone" />
 									<xs:enumeration value="FishingZone" />
+									<xs:enumeration value="FlagPvPZone" />
 									<xs:enumeration value="FortZone" />
 									<xs:enumeration value="HqZone" />
 									<xs:enumeration value="JailZone" />
@@ -154,9 +133,10 @@
 									<xs:enumeration value="NoDropItemZone" />
 									<xs:enumeration value="NoLandingZone" />
 									<xs:enumeration value="NoRestartZone" />
-									<xs:enumeration value="NoPvPZone" />
 									<xs:enumeration value="NoStoreZone" />
 									<xs:enumeration value="NoSummonFriendZone" />
+									<xs:enumeration value="NoPvPZone" />
+									<xs:enumeration value="OnlyPveZone" />
 									<xs:enumeration value="NpcSpawnTerritory" />
 									<xs:enumeration value="OlympiadStadiumZone" />
 									<xs:enumeration value="PeaceZone" />
@@ -171,9 +151,6 @@
 									<xs:enumeration value="TerritoryWarZone" />
 									<xs:enumeration value="TownZone" />
 									<xs:enumeration value="WaterZone" />
-									<xs:enumeration value="SayuneZone" />
-									<xs:enumeration value="UndyingZone" />
-									<xs:enumeration value="TeleportZone" />
 								</xs:restriction>
 							</xs:simpleType>
 						</xs:attribute>

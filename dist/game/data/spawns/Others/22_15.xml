@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<list xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../../xsd/spawns.xsd">
+	<spawn name="rune08_qm2215_01">
+		<territories>
+			<territory name="rune08_qm2215_01" minZ="-3524" maxZ="-3324">
+				<node x="86108" y="-76340" />
+				<node x="86308" y="-76340" />
+				<node x="86308" y="-76140" />
+				<node x="86108" y="-76140" />
+			</territory>
+		</territories>
+		<npc id="27317" count="2" respawnTime="360sec" /> <!-- Restrainer of Glory -->
+	</spawn>
+	<spawn name="rune08_qm2215_02">
+		<territories>
+			<territory name="rune08_qm2215_02" minZ="-3584" maxZ="-3384">
+				<node x="87052" y="-75716" />
+				<node x="87252" y="-75716" />
+				<node x="87252" y="-75516" />
+				<node x="87052" y="-75516" />
+			</territory>
+		</territories>
+		<npc id="27317" count="2" respawnTime="360sec" /> <!-- Restrainer of Glory -->
+	</spawn>
+	<spawn name="rune08_qm2215_03">
+		<territories>
+			<territory name="rune08_qm2215_03" minZ="-3584" maxZ="-3384">
+				<node x="86700" y="-75316" />
+				<node x="86900" y="-75316" />
+				<node x="86900" y="-75116" />
+				<node x="86700" y="-75116" />
+			</territory>
+		</territories>
+		<npc id="27317" count="2" respawnTime="360sec" /> <!-- Restrainer of Glory -->
+	</spawn>
+	<spawn name="rune08_qm2215_04">
+		<territories>
+			<territory name="rune08_qm2215_04" minZ="-4362" maxZ="-4062">
+				<node x="71704" y="-83352" />
+				<node x="72424" y="-82864" />
+				<node x="72124" y="-82460" />
+				<node x="71074" y="-82740" />
+			</territory>
+		</territories>
+		<npc id="27216" count="2" respawnTime="360sec" /> <!-- Guardian of Forbidden Knowledge -->
+	</spawn>
+	<spawn name="22_15">
+		<npc id="27216" x="72193" y="-82473" z="-4267" heading="10658" respawnTime="360sec" /> <!-- Guardian of Forbidden Knowledge -->
+		<npc id="27216" x="72224" y="-83539" z="-4313" heading="42935" respawnTime="360sec" /> <!-- Guardian of Forbidden Knowledge -->
+		<npc id="27216" x="72265" y="-84395" z="-4313" heading="50667" respawnTime="360sec" /> <!-- Guardian of Forbidden Knowledge -->
+		<npc id="27216" x="72397" y="-83765" z="-4313" heading="13380" respawnTime="360sec" /> <!-- Guardian of Forbidden Knowledge -->
+		<npc id="27216" x="72408" y="-82818" z="-4362" heading="0" respawnTime="360sec" /> <!-- Guardian of Forbidden Knowledge -->
+		<npc id="27216" x="72468" y="-84970" z="-4296" heading="48719" respawnTime="360sec" /> <!-- Guardian of Forbidden Knowledge -->
+		<npc id="27216" x="72651" y="-86366" z="-4281" heading="48343" respawnTime="360sec" /> <!-- Guardian of Forbidden Knowledge -->
+		<npc id="27216" x="72827" y="-86301" z="-4280" heading="51316" respawnTime="360sec" /> <!-- Guardian of Forbidden Knowledge -->
+		<npc id="31368" x="97136" y="-75648" z="-1615" heading="37000" respawnTime="60sec" /> <!-- Mikellan -->
+		<npc id="31511" x="91744" y="-75824" z="-3634" heading="33000" respawnTime="60sec" /> <!-- Altar of Saints -->
+	</spawn>
+</list>

@@ -2,17 +2,17 @@
 <center>
 <table width=270 border=0 bgcolor="444444">
 <tr>
-<td><button value="Main" action="bypass admin_admin" width=65 height=21 back="L2UI_CT1.Button_DF_Down" fore="L2UI_CT1.Button_DF"></td>
-<td><button value="Char" action="bypass admin_admin6" width=65 height=21 back="L2UI_CT1.Button_DF_Down" fore="L2UI_CT1.Button_DF"></td>
-<td><button value="Game" action="bypass admin_admin2" width=65 height=21 back="L2UI_CT1.Button_DF_Down" fore="L2UI_CT1.Button_DF"></td>
-<td><button value="GM" action="bypass admin_admin7" width=65 height=21 back="L2UI_CT1.Button_DF_Down" fore="L2UI_CT1.Button_DF"></td>
+<td><button value="Main" action="bypass admin_admin" width=65 height=21 back="sek.cbui94" fore="sek.cbui92"></td>
+<td><button value="Char" action="bypass admin_admin6" width=65 height=21 back="sek.cbui94" fore="sek.cbui92"></td>
+<td><button value="Game" action="bypass admin_admin2" width=65 height=21 back="sek.cbui94" fore="sek.cbui92"></td>
+<td><button value="GM" action="bypass admin_admin7" width=65 height=21 back="sek.cbui94" fore="sek.cbui92"></td>
 </tr>
 </table>
 <br>
-<font name="hs11" color="LEVEL">%templateName% (%templateId%)</font>
+<font color="LEVEL">%templateName% (%templateId%)</font>
 <br>
 
-<font name="hs10" color="LEVEL">Info:</font><br1>
+<font color="LEVEL">Info:</font><br1>
 <table border=0 cellpadding=0 cellspacing=0 bgcolor="363636">
 <tr>
 <td align=center fixwidth="250">Active worlds:</font></td>
@@ -41,16 +41,17 @@
 </table>
 
 <br><br>
-<font name="hs10" color="LEVEL">Create Instance from template:</font><br1>
+<font color="LEVEL">Create Instance from template:</font><br1>
 
-<combobox width=120 height=17 var=ebox list=Alone;Party;CommandChannel><br>
-<button value="Create Instance!" action="bypass -h admin_instancecreate %templateId% $ebox" width=140 height=21 back="L2UI_CT1.Button_DF_Down" fore="L2UI_CT1.Button_DF">
+<button value="Create Alone" action="bypass -h admin_instancecreate %templateId% Alone" width=140 height=21 back="sek.cbui94" fore="sek.cbui92"><br1>
+<button value="Create Party" action="bypass -h admin_instancecreate %templateId% Party" width=140 height=21 back="sek.cbui94" fore="sek.cbui92"><br1>
+<button value="Create Command Channel" action="bypass -h admin_instancecreate %templateId% CommandChannel" width=140 height=21 back="sek.cbui94" fore="sek.cbui92">
 
 <br><br>
-<font name="hs10" color="LEVEL">Active Instances:</font><br1>
+<font color="LEVEL">Active Instances:</font><br1>
 
 %instanceList%
 
-<button value="Back" action="bypass -h admin_instancelist" width=200 height=21 back="L2UI_CT1.Button_DF_Down" fore="L2UI_CT1.Button_DF"><br1>
+<button value="Back" action="bypass -h admin_instancelist" width=200 height=21 back="sek.cbui94" fore="sek.cbui92"><br1>
 </center>
 </body></html>

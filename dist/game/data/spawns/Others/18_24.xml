@@ -1,0 +1,303 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<list xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../../xsd/spawns.xsd">
+	<spawn name="gludio22_1824_01">
+		<territories>
+			<territory name="gludio22_1824_01" minZ="-3793" maxZ="-3393">
+				<node x="-52743" y="196655" />
+				<node x="-51068" y="196662" />
+				<node x="-50225" y="197915" />
+				<node x="-52115" y="199513" />
+				<node x="-52887" y="199291" />
+			</territory>
+		</territories>
+		<npc id="20024" count="2" respawnTime="20sec" /> <!-- Langk Lizardman Warrior -->
+		<npc id="20027" count="2" respawnTime="20sec" /> <!-- Langk Lizardman Scout -->
+	</spawn>
+	<spawn name="gludio22_1824_02">
+		<territories>
+			<territory name="gludio22_1824_02" minZ="-3792" maxZ="-3292">
+				<node x="-52361" y="200044" />
+				<node x="-50154" y="198235" />
+				<node x="-47640" y="200456" />
+				<node x="-50188" y="202516" />
+				<node x="-53373" y="201788" />
+			</territory>
+		</territories>
+		<npc id="20024" count="3" respawnTime="20sec" /> <!-- Langk Lizardman Warrior -->
+		<npc id="20027" count="2" respawnTime="20sec" /> <!-- Langk Lizardman Scout -->
+		<npc id="21100" count="5" respawnTime="20sec" /> <!-- Langk Lizardman Sentinel -->
+	</spawn>
+	<spawn name="gludio22_1824_03">
+		<territories>
+			<territory name="gludio22_1824_03" minZ="-3808" maxZ="-3208">
+				<node x="-50127" y="202655" />
+				<node x="-47543" y="200557" />
+				<node x="-44911" y="204064" />
+				<node x="-47905" y="205550" />
+			</territory>
+		</territories>
+		<npc id="20055" count="3" respawnTime="20sec" /> <!-- Wandering Eye -->
+		<npc id="20357" count="4" respawnTime="20sec" /> <!-- Langk Lizardman Lieutenant -->
+		<npc id="21100" count="3" respawnTime="20sec" /> <!-- Langk Lizardman Sentinel -->
+	</spawn>
+	<spawn name="gludio22_1824_04">
+		<territories>
+			<territory name="gludio22_1824_04" minZ="-3801" maxZ="-3001">
+				<node x="-47895" y="205644" />
+				<node x="-44703" y="204267" />
+				<node x="-42464" y="206436" />
+				<node x="-46271" y="210737" />
+				<node x="-48335" y="209278" />
+			</territory>
+		</territories>
+		<npc id="20055" count="4" respawnTime="20sec" /> <!-- Wandering Eye -->
+		<npc id="20357" count="3" respawnTime="20sec" /> <!-- Langk Lizardman Lieutenant -->
+		<npc id="20548" count="4" respawnTime="20sec" /> <!-- Ol Mahum Deserter -->
+		<npc id="21100" count="3" respawnTime="20sec" /> <!-- Langk Lizardman Sentinel -->
+	</spawn>
+	<spawn name="gludio22_1824_05">
+		<territories>
+			<territory name="gludio22_1824_05" minZ="-3600" maxZ="-2800">
+				<node x="-52193" y="211285" />
+				<node x="-47840" y="209854" />
+				<node x="-46339" y="210881" />
+				<node x="-47343" y="213652" />
+				<node x="-52211" y="213239" />
+			</territory>
+		</territories>
+		<npc id="20356" count="5" respawnTime="20sec" /> <!-- Langk Lizardman Leader -->
+		<npc id="20548" count="4" respawnTime="20sec" /> <!-- Ol Mahum Deserter -->
+		<npc id="21101" count="5" respawnTime="20sec" /> <!-- Langk Lizardman Shaman -->
+	</spawn>
+	<spawn name="gludio22_1824_06">
+		<territories>
+			<territory name="gludio22_1824_06" minZ="-3262" maxZ="-2362">
+				<node x="-55006" y="212130" />
+				<node x="-54782" y="210628" />
+				<node x="-53352" y="209943" />
+				<node x="-52370" y="213301" />
+				<node x="-53426" y="213445" />
+			</territory>
+		</territories>
+		<npc id="20356" count="2" respawnTime="20sec" /> <!-- Langk Lizardman Leader -->
+		<npc id="20357" count="2" respawnTime="20sec" /> <!-- Langk Lizardman Lieutenant -->
+		<npc id="21101" count="3" respawnTime="20sec" /> <!-- Langk Lizardman Shaman -->
+	</spawn>
+	<spawn name="gludio22_1824_07">
+		<territories>
+			<territory name="gludio22_1824_07" minZ="-3666" maxZ="-2966">
+				<node x="-47222" y="213619" />
+				<node x="-46277" y="210916" />
+				<node x="-43506" y="213088" />
+				<node x="-43961" y="214262" />
+				<node x="-45810" y="214423" />
+			</territory>
+		</territories>
+		<npc id="20356" count="2" respawnTime="20sec" /> <!-- Langk Lizardman Leader -->
+		<npc id="20548" count="2" respawnTime="20sec" /> <!-- Ol Mahum Deserter -->
+		<npc id="21101" count="3" respawnTime="20sec" /> <!-- Langk Lizardman Shaman -->
+	</spawn>
+	<spawn name="gludio22_1824_08">
+		<territories>
+			<territory name="gludio22_1824_08" minZ="-3756" maxZ="-2856">
+				<node x="-46216" y="210815" />
+				<node x="-43316" y="207634" />
+				<node x="-41711" y="208389" />
+				<node x="-41302" y="210586" />
+				<node x="-43318" y="213030" />
+			</territory>
+		</territories>
+		<npc id="20357" count="4" respawnTime="20sec" /> <!-- Langk Lizardman Lieutenant -->
+		<npc id="20548" count="2" respawnTime="20sec" /> <!-- Ol Mahum Deserter -->
+		<npc id="21100" count="2" respawnTime="20sec" /> <!-- Langk Lizardman Sentinel -->
+	</spawn>
+	<spawn name="gludio22_1824_09">
+		<territories>
+			<territory name="gludio22_1824_09" minZ="-3782" maxZ="-2882">
+				<node x="-41593" y="208381" />
+				<node x="-39264" y="207692" />
+				<node x="-37768" y="209118" />
+				<node x="-37384" y="210812" />
+				<node x="-41213" y="210570" />
+			</territory>
+		</territories>
+		<npc id="20055" count="2" respawnTime="20sec" /> <!-- Wandering Eye -->
+		<npc id="20357" count="4" respawnTime="20sec" /> <!-- Langk Lizardman Lieutenant -->
+		<npc id="20548" count="1" respawnTime="20sec" /> <!-- Ol Mahum Deserter -->
+	</spawn>
+	<spawn name="gludio22_1824_10">
+		<territories>
+			<territory name="gludio22_1824_10" minZ="-3884" maxZ="-3084">
+				<node x="-43289" y="213124" />
+				<node x="-41242" y="210640" />
+				<node x="-38154" y="210868" />
+				<node x="-37501" y="213637" />
+				<node x="-42201" y="216120" />
+			</territory>
+		</territories>
+		<npc id="20059" count="3" respawnTime="20sec" /> <!-- Hungry Eye -->
+		<npc id="20357" count="5" respawnTime="20sec" /> <!-- Langk Lizardman Lieutenant -->
+		<npc id="21101" count="4" respawnTime="20sec" /> <!-- Langk Lizardman Shaman -->
+	</spawn>
+	<spawn name="gludio22_1824_11">
+		<territories>
+			<territory name="gludio22_1824_11" minZ="-3884" maxZ="-3384">
+				<node x="-37646" y="212124" />
+				<node x="-35391" y="211299" />
+				<node x="-33112" y="212241" />
+				<node x="-33008" y="214513" />
+				<node x="-37377" y="213629" />
+			</territory>
+		</territories>
+		<npc id="20548" count="2" respawnTime="20sec" /> <!-- Ol Mahum Deserter -->
+		<npc id="21101" count="3" respawnTime="20sec" /> <!-- Langk Lizardman Shaman -->
+		<npc id="20059" count="3" respawnTime="20sec" /> <!-- Hungry Eye -->
+	</spawn>
+	<spawn name="gludio22_1824_12">
+		<territories>
+			<territory name="gludio22_1824_12" minZ="-3495" maxZ="-2995">
+				<node x="-37566" y="205798" />
+				<node x="-36857" y="205491" />
+				<node x="-36444" y="206261" />
+				<node x="-36718" y="206715" />
+				<node x="-37354" y="206357" />
+			</territory>
+		</territories>
+		<npc id="21100" count="2" respawnTime="20sec" /> <!-- Langk Lizardman Sentinel -->
+		<npc id="20357" count="1" respawnTime="20sec" /> <!-- Langk Lizardman Lieutenant -->
+	</spawn>
+	<spawn name="gludio22_1824_13">
+		<territories>
+			<territory name="gludio22_1824_13" minZ="-3311" maxZ="-2711">
+				<node x="-40410" y="202587" />
+				<node x="-39402" y="203023" />
+				<node x="-38451" y="204267" />
+				<node x="-38578" y="205272" />
+				<node x="-40982" y="202877" />
+			</territory>
+		</territories>
+		<npc id="20024" count="2" respawnTime="20sec" /> <!-- Langk Lizardman Warrior -->
+		<npc id="20357" count="1" respawnTime="20sec" /> <!-- Langk Lizardman Lieutenant -->
+		<npc id="21100" count="2" respawnTime="20sec" /> <!-- Langk Lizardman Sentinel -->
+	</spawn>
+	<spawn name="gludio22_1824_14">
+		<territories>
+			<territory name="gludio22_1824_14" minZ="-3614" maxZ="-3214">
+				<node x="-46821" y="198601" />
+				<node x="-46071" y="198903" />
+				<node x="-45459" y="199625" />
+				<node x="-45499" y="200824" />
+				<node x="-47312" y="198850" />
+			</territory>
+		</territories>
+		<npc id="20024" count="2" respawnTime="20sec" /> <!-- Langk Lizardman Warrior -->
+		<npc id="21100" count="1" respawnTime="20sec" /> <!-- Langk Lizardman Sentinel -->
+	</spawn>
+	<spawn name="gludio22_1824_15s">
+		<territories>
+			<territory name="gludio22_1824_15s" minZ="-3776" maxZ="-3376">
+				<node x="-52695" y="197040" />
+				<node x="-51777" y="197105" />
+				<node x="-51264" y="198043" />
+				<node x="-51832" y="198803" />
+				<node x="-52744" y="198823" />
+			</territory>
+		</territories>
+		<npc id="21100" count="2" respawnTime="20sec" /> <!-- Langk Lizardman Sentinel -->
+	</spawn>
+	<spawn name="gludio22_1824_16s">
+		<territories>
+			<territory name="gludio22_1824_16s" minZ="-3393" maxZ="-2993">
+				<node x="-50753" y="200797" />
+				<node x="-50038" y="200831" />
+				<node x="-49509" y="201879" />
+				<node x="-50354" y="201929" />
+				<node x="-50993" y="201580" />
+			</territory>
+		</territories>
+		<npc id="20357" count="2" respawnTime="20sec" /> <!-- Langk Lizardman Lieutenant -->
+		<npc id="21100" count="1" respawnTime="20sec" /> <!-- Langk Lizardman Sentinel -->
+	</spawn>
+	<spawn name="gludio22_1824_17s">
+		<territories>
+			<territory name="gludio22_1824_17s" minZ="-3673" maxZ="-3373">
+				<node x="-48182" y="202706" />
+				<node x="-47432" y="202759" />
+				<node x="-47536" y="203933" />
+				<node x="-48331" y="204022" />
+				<node x="-48648" y="203247" />
+			</territory>
+		</territories>
+		<npc id="20357" count="2" respawnTime="20sec" /> <!-- Langk Lizardman Lieutenant -->
+		<npc id="21101" count="1" respawnTime="20sec" /> <!-- Langk Lizardman Shaman -->
+	</spawn>
+	<spawn name="gludio22_1824_18s">
+		<territories>
+			<territory name="gludio22_1824_18s" minZ="-3670" maxZ="-3370">
+				<node x="-46618" y="205483" />
+				<node x="-45535" y="205545" />
+				<node x="-45641" y="206744" />
+				<node x="-46226" y="206773" />
+				<node x="-46989" y="206042" />
+			</territory>
+		</territories>
+		<npc id="20356" count="2" respawnTime="20sec" /> <!-- Langk Lizardman Leader -->
+		<npc id="21101" count="2" respawnTime="20sec" /> <!-- Langk Lizardman Shaman -->
+	</spawn>
+	<spawn name="gludio22_1824_19s">
+		<territories>
+			<territory name="gludio22_1824_19s" minZ="-3403" maxZ="-3103">
+				<node x="-44356" y="209085" />
+				<node x="-42891" y="208846" />
+				<node x="-41863" y="209626" />
+				<node x="-42715" y="210665" />
+				<node x="-44351" y="210726" />
+			</territory>
+		</territories>
+		<npc id="20356" count="2" respawnTime="20sec" /> <!-- Langk Lizardman Leader -->
+		<npc id="20357" count="1" respawnTime="20sec" /> <!-- Langk Lizardman Lieutenant -->
+		<npc id="21101" count="2" respawnTime="20sec" /> <!-- Langk Lizardman Shaman -->
+	</spawn>
+	<spawn name="gludio22_1824_20s">
+		<territories>
+			<territory name="gludio22_1824_20s" minZ="-3831" maxZ="-3231">
+				<node x="-41917" y="211640" />
+				<node x="-41174" y="210717" />
+				<node x="-40274" y="210791" />
+				<node x="-39725" y="212142" />
+				<node x="-40971" y="212703" />
+			</territory>
+		</territories>
+		<npc id="20356" count="2" respawnTime="20sec" /> <!-- Langk Lizardman Leader -->
+		<npc id="21101" count="2" respawnTime="20sec" /> <!-- Langk Lizardman Shaman -->
+		<npc id="20357" count="1" respawnTime="20sec" /> <!-- Langk Lizardman Lieutenant -->
+	</spawn>
+	<spawn name="gludio22_1824_21s">
+		<territories>
+			<territory name="gludio22_1824_21s" minZ="-3831" maxZ="-3431">
+				<node x="-39340" y="209079" />
+				<node x="-39025" y="208545" />
+				<node x="-38132" y="208903" />
+				<node x="-37757" y="210121" />
+				<node x="-38152" y="210698" />
+			</territory>
+		</territories>
+		<npc id="20357" count="1" respawnTime="20sec" /> <!-- Langk Lizardman Lieutenant -->
+		<npc id="21101" count="2" respawnTime="20sec" /> <!-- Langk Lizardman Shaman -->
+	</spawn>
+	<spawn name="gludio36_1824_01">
+		<territories>
+			<territory name="gludio36_1824_01" minZ="-3399" maxZ="-2499">
+				<node x="-40141" y="197299" />
+				<node x="-40237" y="196686" />
+				<node x="-35519" y="196703" />
+				<node x="-36189" y="198637" />
+				<node x="-37049" y="199214" />
+			</territory>
+		</territories>
+		<npc id="21013" count="2" respawnTime="25sec" /> <!-- Ol Mahum Van Archer -->
+	</spawn>
+	<spawn name="18_24">
+		<npc id="30618" x="-55217" y="200628" z="-3724" heading="28672" respawnTime="60sec" /> <!-- Harak -->
+	</spawn>
+</list>

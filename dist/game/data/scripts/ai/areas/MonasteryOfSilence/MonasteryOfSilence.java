@@ -1,292 +1,260 @@
 /*
- * This file is part of the L2J Mobius project.
+ * Copyright (c) 2013 L2jMobius
  * 
- * This program is free software: you can redistribute it and/or modify
- * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation, either version 3 of the License, or
- * (at your option) any later version.
+ * Permission is hereby granted, free of charge, to any person obtaining a copy
+ * of this software and associated documentation files (the "Software"), to deal
+ * in the Software without restriction, including without limitation the rights
+ * to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+ * copies of the Software, and to permit persons to whom the Software is
+ * furnished to do so, subject to the following conditions:
  * 
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU
- * General Public License for more details.
+ * The above copyright notice and this permission notice shall be
+ * included in all copies or substantial portions of the Software.
  * 
- * You should have received a copy of the GNU General Public License
- * along with this program. If not, see <http://www.gnu.org/licenses/>.
+ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+ * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+ * FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+ * AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,
+ * WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
+ * IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
  */
 package ai.areas.MonasteryOfSilence;
 
-import org.l2jmobius.gameserver.ai.CtrlIntention;
-import org.l2jmobius.gameserver.enums.ChatType;
-import org.l2jmobius.gameserver.model.World;
-import org.l2jmobius.gameserver.model.WorldObject;
-import org.l2jmobius.gameserver.model.actor.Attackable;
-import org.l2jmobius.gameserver.model.actor.Npc;
-import org.l2jmobius.gameserver.model.actor.Player;
-import org.l2jmobius.gameserver.model.effects.EffectType;
-import org.l2jmobius.gameserver.model.holders.SkillHolder;
-import org.l2jmobius.gameserver.model.skill.Skill;
-import org.l2jmobius.gameserver.model.skill.SkillCaster;
-import org.l2jmobius.gameserver.network.NpcStringId;
+import java.util.ArrayList;
+import java.util.List;
 
-import ai.AbstractNpcAI;
+import org.l2jmobius.commons.util.Rnd;
+import org.l2jmobius.gameserver.data.xml.SkillData;
+import org.l2jmobius.gameserver.entity.World;
+import org.l2jmobius.gameserver.entity.WorldObject;
+import org.l2jmobius.gameserver.entity.actor.Attackable;
+import org.l2jmobius.gameserver.entity.actor.Npc;
+import org.l2jmobius.gameserver.entity.actor.Playable;
+import org.l2jmobius.gameserver.entity.actor.Player;
+import org.l2jmobius.gameserver.entity.actor.instance.Pet;
+import org.l2jmobius.gameserver.mechanics.effects.EffectType;
+import org.l2jmobius.gameserver.mechanics.script.Script;
+import org.l2jmobius.gameserver.mechanics.skill.Skill;
+import org.l2jmobius.gameserver.network.enums.ChatType;
+import org.l2jmobius.gameserver.network.serverpackets.NpcSay;
+import org.l2jmobius.gameserver.util.ArrayUtil;
+import org.l2jmobius.gameserver.util.LocationUtil;
 
 /**
- * Monastery of Silence AI.
- * @author Kerberos, nonom
+ * Handles the artificial intelligence for the Monastery of Silence area.<br>
+ * This {@code MonasteryOfSilence} class manages specific behaviors and scripts for NPCs within this zone.
  */
-public class MonasteryOfSilence extends AbstractNpcAI
+public class MonasteryOfSilence extends Script
 {
-	// NPCs
-	private static final int CAPTAIN = 18910; // Solina Knight Captain
-	private static final int KNIGHT = 18909; // Solina Knights
-	private static final int SCARECROW = 18912; // Scarecrow
-	private static final int GUIDE = 22789; // Guide Solina
-	private static final int SEEKER = 22790; // Seeker Solina
-	private static final int SAVIOR = 22791; // Savior Solina
-	private static final int ASCETIC = 22793; // Ascetic Solina
-	private static final int[] DIVINITY_CLAN =
+	static final int[] mobs1 =
 	{
-		22794, // Divinity Judge
-		22795, // Divinity Manager
+		22124,
+		22125,
+		22126,
+		22127,
+		22129
 	};
-	// Skills
-	private static final SkillHolder ORDEAL_STRIKE = new SkillHolder(6303, 1); // Trial of the Coup
-	private static final SkillHolder LEADER_STRIKE = new SkillHolder(6304, 1); // Shock
-	private static final SkillHolder SAVER_STRIKE = new SkillHolder(6305, 1); // Sacred Gnosis
-	private static final SkillHolder SAVER_BLEED = new SkillHolder(6306, 1); // Solina Strike
-	private static final SkillHolder LEARNING_MAGIC = new SkillHolder(6308, 1); // Opus of the Wave
-	private static final SkillHolder STUDENT_CANCEL = new SkillHolder(6310, 1); // Loss of Quest
-	private static final SkillHolder WARRIOR_THRUSTING = new SkillHolder(6311, 1); // Solina Thrust
-	private static final SkillHolder KNIGHT_BLESS = new SkillHolder(6313, 1); // Solina Bless
-	// Misc
-	private static final NpcStringId[] DIVINITY_MSG =
+	static final int[] mobs2 =
 	{
-		NpcStringId.S1_WHY_WOULD_YOU_CHOOSE_THE_PATH_OF_DARKNESS,
-		NpcStringId.S1_HOW_DARE_YOU_DEFY_THE_WILL_OF_EINHASAD
+		22134,
+		22135
 	};
-	private static final NpcStringId[] SOLINA_KNIGHTS_MSG =
+	static final String[] text =
 	{
-		NpcStringId.PUNISH_ALL_THOSE_WHO_TREAD_FOOTSTEPS_IN_THIS_PLACE,
-		NpcStringId.WE_ARE_THE_SWORD_OF_TRUTH_THE_SWORD_OF_SOLINA,
-		NpcStringId.WE_RAISE_OUR_BLADES_FOR_THE_GLORY_OF_SOLINA
+		"You cannot carry a weapon without authorization!",
+		"name, why would you choose the path of darkness?!",
+		"name! How dare you defy the will of Einhasad!"
 	};
 	
+	/**
+	 * Private constructor for the {@code MonasteryOfSilence} class.<br>
+	 * This prevents other classes from creating new instances of this script.
+	 */
 	private MonasteryOfSilence()
 	{
-		addSkillSeeId(DIVINITY_CLAN);
-		addAttackId(KNIGHT, CAPTAIN, GUIDE, SEEKER, ASCETIC);
-		addNpcHateId(GUIDE, SEEKER, SAVIOR, ASCETIC);
-		addAggroRangeEnterId(GUIDE, SEEKER, SAVIOR, ASCETIC);
-		addSpawnId(SCARECROW);
+		addNpcHateId(mobs1);
+		addNpcHateId(mobs2);
+		addAggroRangeEnterId(mobs1);
+		addAggroRangeEnterId(mobs2);
+		addSkillSeeId(mobs1);
+		addSkillSeeId(mobs2);
+		addSpellFinishedId(mobs1);
+		addSpellFinishedId(mobs2);
+		addSpawnId(mobs1);
+		addSpawnId(mobs2);
 	}
 	
-	@Override
-	public String onEvent(String event, Npc npc, Player player)
-	{
-		switch (event)
-		{
-			case "TRAINING":
-			{
-				World.getInstance().forEachVisibleObjectInRange(npc, Npc.class, 400, character ->
-				{
-					if ((getRandom(100) < 30) && !character.isDead() && !character.isInCombat())
-					{
-						if ((character.getId() == CAPTAIN) && (getRandom(100) < 10) && npc.isScriptValue(0))
-						{
-							character.broadcastSay(ChatType.NPC_GENERAL, SOLINA_KNIGHTS_MSG[getRandom(SOLINA_KNIGHTS_MSG.length)]);
-							character.setScriptValue(1);
-							startQuestTimer("TIMER", 10000, character, null);
-						}
-						else if (character.getId() == KNIGHT)
-						{
-							character.setRunning();
-							((Attackable) character).addDamageHate(npc, 0, 100);
-							character.getAI().setIntention(CtrlIntention.AI_INTENTION_ATTACK, npc, null);
-						}
-					}
-				});
-				break;
-			}
-			case "DO_CAST":
-			{
-				if ((npc != null) && (player != null) && (getRandom(100) < 3))
-				{
-					if (SkillCaster.checkUseConditions(npc, STUDENT_CANCEL.getSkill()))
-					{
-						npc.setTarget(player);
-						npc.doCast(STUDENT_CANCEL.getSkill());
-					}
-					npc.setScriptValue(0);
-				}
-				break;
-			}
-			case "TIMER":
-			{
-				if (npc != null)
-				{
-					npc.setScriptValue(0);
-				}
-				break;
-			}
-		}
-		return super.onEvent(event, npc, player);
-	}
-	
-	@Override
-	public String onAttack(Npc npc, Player player, int damage, boolean isSummon)
-	{
-		final Attackable mob = (Attackable) npc;
-		
-		switch (npc.getId())
-		{
-			case KNIGHT:
-			{
-				if ((getRandom(100) < 10) && (mob.getMostHated() == player) && SkillCaster.checkUseConditions(mob, WARRIOR_THRUSTING.getSkill()))
-				{
-					npc.setTarget(player);
-					npc.doCast(WARRIOR_THRUSTING.getSkill());
-				}
-				break;
-			}
-			case CAPTAIN:
-			{
-				if ((getRandom(100) < 20) && (npc.getCurrentHp() < (npc.getMaxHp() * 0.5)) && npc.isScriptValue(0))
-				{
-					if (SkillCaster.checkUseConditions(npc, KNIGHT_BLESS.getSkill()))
-					{
-						npc.setTarget(npc);
-						npc.doCast(KNIGHT_BLESS.getSkill());
-					}
-					npc.setScriptValue(1);
-					npc.broadcastSay(ChatType.NPC_GENERAL, NpcStringId.FOR_THE_GLORY_OF_SOLINA);
-					addAttackPlayerDesire(addSpawn(KNIGHT, npc), player);
-				}
-				break;
-			}
-			case GUIDE:
-			{
-				if ((getRandom(100) < 3) && (mob.getMostHated() == player) && SkillCaster.checkUseConditions(npc, ORDEAL_STRIKE.getSkill()))
-				{
-					npc.setTarget(player);
-					npc.doCast(ORDEAL_STRIKE.getSkill());
-				}
-				break;
-			}
-			case SEEKER:
-			{
-				if ((getRandom(100) < 33) && (mob.getMostHated() == player) && SkillCaster.checkUseConditions(npc, SAVER_STRIKE.getSkill()))
-				{
-					npc.setTarget(npc);
-					npc.doCast(SAVER_STRIKE.getSkill());
-				}
-				break;
-			}
-			case ASCETIC:
-			{
-				if ((mob.getMostHated() == player) && npc.isScriptValue(0))
-				{
-					npc.setScriptValue(1);
-					startQuestTimer("DO_CAST", 20000, npc, player);
-				}
-				break;
-			}
-		}
-		return super.onAttack(npc, player, damage, isSummon);
-	}
-	
+	/**
+	 * Determines if an {@code Attackable} mob should target a {@code Player}.<br>
+	 * This check returns {@code true} only if the player is currently holding a weapon.
+	 * @param mob The {@code Attackable} entity that might become hostile.
+	 * @param player The {@code Player} being checked for hostility.
+	 * @param isSummon Indicates if the action involves a summon.
+	 * @return {@code true} if the player has an active weapon, otherwise {@code false}.
+	 */
 	@Override
 	public boolean onNpcHate(Attackable mob, Player player, boolean isSummon)
 	{
 		return player.getActiveWeaponInstance() != null;
 	}
 	
+	/**
+	 * Handles logic when a {@code Player} enters the aggro range of an {@code Npc}.<br>
+	 * This method checks if the player is using a weapon and triggers specific skills.<br>
+	 * It also handles dialogue for unauthorized weapons and updates attack desires.
+	 * @param npc The {@code Npc} that has detected the player.
+	 * @param player The {@code Player} who entered the aggro range.
+	 * @param isSummon Indicates if the action involves a summon.
+	 */
 	@Override
-	public String onAggroRangeEnter(Npc npc, Player player, boolean isSummon)
+	public void onAggroRangeEnter(Npc npc, Player player, boolean isSummon)
 	{
-		if (player.getActiveWeaponInstance() != null)
+		final int npcId = npc.getId();
+		if (ArrayUtil.contains(mobs1, npcId) && !npc.isInCombat() && (npc.getTarget() == null))
 		{
-			SkillHolder skill = null;
-			switch (npc.getId())
-			{
-				case GUIDE:
-				{
-					if (getRandom(100) < 3)
-					{
-						skill = LEADER_STRIKE;
-					}
-					break;
-				}
-				case SEEKER:
-				{
-					skill = SAVER_BLEED;
-					break;
-				}
-				case SAVIOR:
-				{
-					skill = LEARNING_MAGIC;
-					break;
-				}
-				case ASCETIC:
-				{
-					if (getRandom(100) < 3)
-					{
-						skill = STUDENT_CANCEL;
-					}
-					
-					if (npc.isScriptValue(0))
-					{
-						npc.setScriptValue(1);
-						startQuestTimer("DO_CAST", 20000, npc, player);
-					}
-					break;
-				}
-			}
-			
-			if ((skill != null) && SkillCaster.checkUseConditions(npc, skill.getSkill()))
+			if (player.getActiveWeaponInstance() != null)
 			{
 				npc.setTarget(player);
-				npc.doCast(skill.getSkill());
+				npc.broadcastPacket(new NpcSay(npc.getObjectId(), ChatType.GENERAL, npcId, text[0]));
+				switch (npcId)
+				{
+					case 22124:
+					case 22126:
+					{
+						final Skill skill = SkillData.getInstance().getSkill(4589, 8);
+						npc.doCast(skill);
+						break;
+					}
+					default:
+					{
+						npc.setRunning();
+						npc.asAttackable().addDamageHate(player, 0, 999);
+						npc.getAI().setIntentionAttack(player);
+						break;
+					}
+				}
 			}
-			
-			if (!npc.isInCombat())
-			{
-				npc.broadcastSay(ChatType.NPC_GENERAL, NpcStringId.YOU_CANNOT_CARRY_A_WEAPON_WITHOUT_AUTHORIZATION);
-			}
-			
-			addAttackPlayerDesire(npc, player);
+			// else if (npc.asAttackable().getMostHated() == null)
+			// {
+			// return;
+			// }
 		}
-		return super.onAggroRangeEnter(npc, player, isSummon);
 	}
 	
+	/**
+	 * Handles the logic when an {@code Npc} sees a skill used by a {@code Player}.<br>
+	 * This method checks if specific mobs are targeted by aggression skills.<br>
+	 * If triggered, the {@code Npc} will speak and attack the {@code caster}.
+	 * @param npc The {@code Npc} that is reacting to the skill.
+	 * @param caster The {@code Player} who cast the skill.
+	 * @param skill The {@code Skill} object being used.
+	 * @param targets A list of {@code WorldObject} items targeted by the skill.
+	 * @param isSummon A boolean indicating if the skill was cast on a summon.
+	 */
 	@Override
-	public String onSkillSee(Npc npc, Player caster, Skill skill, WorldObject[] targets, boolean isSummon)
+	public void onSkillSee(Npc npc, Player caster, Skill skill, List<WorldObject> targets, boolean isSummon)
 	{
-		if (skill.hasEffectType(EffectType.AGGRESSION))
+		if (ArrayUtil.contains(mobs2, npc.getId()))
 		{
-			for (WorldObject obj : targets)
+			if (skill.hasEffectType(EffectType.AGGRESSION) && !targets.isEmpty())
 			{
-				if (obj.equals(npc))
+				for (WorldObject obj : targets)
 				{
-					npc.broadcastSay(ChatType.NPC_GENERAL, DIVINITY_MSG[getRandom(DIVINITY_MSG.length)], caster.getName());
-					addAttackPlayerDesire(npc, caster);
-					break;
+					if (obj.equals(npc))
+					{
+						final String name = caster.getName();
+						npc.broadcastPacket(new NpcSay(npc.getObjectId(), ChatType.GENERAL, npc.getId(), text[Rnd.get(2) + 1].replace("name", name)));
+						npc.asAttackable().addDamageHate(caster, 0, 999);
+						npc.getAI().setIntentionAttack(caster);
+						break;
+					}
 				}
 			}
 		}
-		return super.onSkillSee(npc, caster, skill, targets, isSummon);
 	}
 	
+	/**
+	 * This method is called when a spell finishes casting.<br>
+	 * It checks if the {@code Npc} belongs to a specific group and reacts to a specific skill.<br>
+	 * If conditions are met, the {@code Npc} will start running and attack the {@code Player}.
+	 * @param npc The {@code Npc} that cast the spell.
+	 * @param player The {@code Player} who was targeted by the spell.
+	 * @param skill The {@code Skill} that was just completed.
+	 */
 	@Override
-	public String onSpawn(Npc npc)
+	public void onSpellFinished(Npc npc, Player player, Skill skill)
 	{
-		npc.setInvul(true);
-		npc.disableCoreAI(true);
-		cancelQuestTimer("TRAINING", npc, null);
-		startQuestTimer("TRAINING", 30000, npc, null, true);
-		return super.onSpawn(npc);
+		if (ArrayUtil.contains(mobs1, npc.getId()) && (skill.getId() == 4589))
+		{
+			npc.setRunning();
+			npc.asAttackable().addDamageHate(player, 0, 999);
+			npc.getAI().setIntentionAttack(player);
+		}
 	}
 	
+	/**
+	 * This method is called when an {@code Npc} spawns.<br>
+	 * It checks if the NPC belongs to a specific group of mobs.<br>
+	 * If so, it identifies nearby players or pets carrying weapons.<br>
+	 * The NPC will then target them and perform specific actions like casting skills or attacking.
+	 * @param npc The {@code Npc} instance that was just spawned.
+	 */
+	@Override
+	public void onSpawn(Npc npc)
+	{
+		final int npcId = npc.getId();
+		if (ArrayUtil.contains(mobs1, npcId))
+		{
+			final List<Playable> result = new ArrayList<>();
+			World.forEachVisibleObject(npc, WorldObject.class, obj ->
+			{
+				if ((obj instanceof Player) || (obj instanceof Pet))
+				{
+					if (LocationUtil.checkIfInRange(npc.getAggroRange(), npc, obj, true) && !obj.asCreature().isDead())
+					{
+						result.add(obj.asPlayable());
+					}
+				}
+			});
+			
+			if (!result.isEmpty())
+			{
+				for (Playable obj : result)
+				{
+					final Playable target = obj instanceof Player ? obj : obj.asSummon().getOwner();
+					if ((target.getActiveWeaponInstance() != null) && !npc.isInCombat() && (npc.getTarget() == null))
+					{
+						npc.setTarget(target);
+						npc.broadcastPacket(new NpcSay(npc.getObjectId(), ChatType.GENERAL, npcId, text[0]));
+						switch (npcId)
+						{
+							case 22124:
+							case 22126:
+							case 22127:
+							{
+								final Skill skill = SkillData.getInstance().getSkill(4589, 8);
+								npc.doCast(skill);
+								break;
+							}
+							default:
+							{
+								npc.setRunning();
+								npc.asAttackable().addDamageHate(target, 0, 999);
+								npc.getAI().setIntentionAttack(target);
+								break;
+							}
+						}
+					}
+				}
+			}
+		}
+	}
+	
+	/**
+	 * This is the entry point for the {@code MonasteryOfSilence} class.<br>
+	 * It initializes a new instance of the script to start the AI logic.
+	 * @param args Command line arguments passed to the program.
+	 */
 	public static void main(String[] args)
 	{
 		new MonasteryOfSilence();

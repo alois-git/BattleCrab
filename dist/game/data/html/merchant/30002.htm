@@ -1,6 +1,11 @@
 <html><body>Trader Jackson:<br>
-Welcome! what goods are you looking for? Please look around. There are many high-quality wares available. And if you can afford it, always equip the best armor and weapons. Your battles will become much easier.<br>
-<Button ALIGN=LEFT ICON="NORMAL" action="bypass -h npc_%objectId%_Chat 1">"I want to trade equipment."</Button>
-<Button ALIGN=LEFT ICON="NORMAL" action="bypass -h npc_%objectId%_TerritoryStatus">"Can you tell me about the local lord and tax rate?".</Button>
-<Button ALIGN=LEFT ICON="QUEST" action="bypass -h npc_%objectId%_Quest">Quest</Button>
+Come on in! What are you looking for? We have many fine items, so take a look around. Remember, it always pays to buy the best armor and weapons possible -- your battles will become so much easier.<br>
+<a action="bypass -h npc_%objectId%_Buy 3000200">Buy Fighter equipment.</a><br>
+<a action="bypass -h npc_%objectId%_Buy 3000201">Buy Mystic equipment.</a><br>
+<a action="bypass -h npc_%objectId%_exc_multisell 003">Exchange equipment.</a><br>
+<a action="bypass -h npc_%objectId%_Wear 3000200">Wear Warrior equipment.</a><br>
+<a action="bypass -h npc_%objectId%_Wear 3000201">Wear Mystic equipment.</a><br>
+<a action="bypass -h npc_%objectId%_Sell">Sell.</a><br>
+<a action="bypass npc_%objectId%_TerritoryStatus">See the Lord and get the tax rate information.</a><br>
+<a action="bypass Script">Quest</a>
 </body></html>

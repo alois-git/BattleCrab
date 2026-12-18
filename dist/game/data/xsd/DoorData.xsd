@@ -1,7 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema">
-	<xs:include schemaLocation="shared.xsd" />
-
 	<xs:element name="list">
 		<xs:complexType>
 			<xs:sequence>
@@ -9,4 +7,78 @@
 			</xs:sequence>
 		</xs:complexType>
 	</xs:element>
+
+	<xs:complexType name="door">
+		<xs:sequence>
+			<xs:element name="nodes" minOccurs="0" maxOccurs="1">
+				<xs:complexType>
+					<xs:sequence>
+						<xs:element name="node" maxOccurs="4" minOccurs="4">
+							<xs:complexType>
+								<xs:attribute type="xs:int" name="x" use="required" />
+								<xs:attribute type="xs:int" name="y" use="required" />
+							</xs:complexType>
+						</xs:element>
+					</xs:sequence>
+					<xs:attribute type="xs:integer" name="nodeZ" />
+				</xs:complexType>
+			</xs:element>
+			<xs:element name="location" minOccurs="0">
+				<xs:complexType>
+					<xs:attribute type="xs:integer" name="x" use="required" />
+					<xs:attribute type="xs:integer" name="y" use="required" />
+					<xs:attribute type="xs:integer" name="z" use="required" />
+					<xs:attribute type="xs:integer" name="height" />
+				</xs:complexType>
+			</xs:element>
+			<xs:element name="stats" minOccurs="0">
+				<xs:complexType>
+					<xs:attribute type="xs:integer" name="basePDef" />
+					<xs:attribute type="xs:integer" name="baseMDef" />
+					<xs:attribute type="xs:integer" name="baseHpMax" />
+				</xs:complexType>
+			</xs:element>
+			<xs:element name="status" minOccurs="0">
+				<xs:complexType>
+					<xs:attribute type="xs:boolean" name="targetable" />
+					<xs:attribute type="xs:boolean" name="attackable" />
+					<xs:attribute type="xs:boolean" name="showHp" />
+					<xs:attribute type="xs:boolean" name="isWall" />
+					<xs:attribute type="xs:boolean" name="isStealth" />
+					<xs:attribute type="xs:boolean" name="isCheckCollision" />
+				</xs:complexType>
+			</xs:element>
+			<xs:element name="openStatus" minOccurs="0">
+				<xs:complexType>
+					<xs:attribute type="xs:string" name="openMethod" />
+					<xs:attribute name="default" use="required">
+						<xs:simpleType>
+							<xs:restriction base="xs:token">
+								<xs:enumeration value="open" />
+								<xs:enumeration value="close" />
+							</xs:restriction>
+						</xs:simpleType>
+					</xs:attribute>
+					<xs:attribute type="xs:integer" name="closeTime" />
+					<xs:attribute type="xs:integer" name="openTime" />
+					<xs:attribute type="xs:integer" name="randomTime" />
+					<xs:attribute type="xs:integer" name="reopenTime" />
+				</xs:complexType>
+			</xs:element>
+			<xs:element name="event" minOccurs="0">
+				<xs:complexType>
+					<xs:attribute type="xs:string" name="masterClose" />
+					<xs:attribute type="xs:string" name="masterOpen" />
+				</xs:complexType>
+			</xs:element>
+		</xs:sequence>
+		<xs:attribute type="xs:positiveInteger" name="id" use="required" />
+		<xs:attribute type="xs:positiveInteger" name="level" />
+		<xs:attribute type="xs:string" name="name" />
+		<xs:attribute type="xs:positiveInteger" name="emmiterId" />
+		<xs:attribute type="xs:boolean" name="isInverted" />
+		<xs:attribute type="xs:string" name="group" />
+		<xs:attribute type="xs:positiveInteger" name="childId" />
+		<xs:attribute type="xs:positiveInteger" name="clanhallId" />
+	</xs:complexType>
 </xs:schema>

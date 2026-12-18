@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<list xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../../xsd/spawns.xsd">
+	<spawn name="orphen_t21_18_001_01">
+		<territories>
+			<territory name="orphen_t21_18_001_01" minZ="-4468" maxZ="-4118">
+				<node x="43084" y="15944" />
+				<node x="45140" y="15816" />
+				<node x="45748" y="17200" />
+				<node x="44504" y="18780" />
+				<node x="43284" y="18952" />
+				<node x="42476" y="18164" />
+				<node x="42480" y="16448" />
+			</territory>
+		</territories>
+		<npc id="29018" x="43656" y="17560" z="-4352" heading="0" respawnTime="360sec" respawnRandom="20sec" /> <!-- Riba Iren -->
+		<npc id="29018" x="43464" y="17048" z="-4356" heading="0" respawnTime="360sec" respawnRandom="20sec" /> <!-- Riba Iren -->
+		<npc id="29015" x="44448" y="16656" z="-4352" heading="0" respawnTime="360sec" respawnRandom="20sec" /> <!-- Raikel -->
+		<npc id="29015" x="44440" y="17060" z="-4352" heading="0" respawnTime="360sec" respawnRandom="20sec" /> <!-- Raikel -->
+		<npc id="29015" x="44408" y="17480" z="-4352" heading="0" respawnTime="360sec" respawnRandom="20sec" /> <!-- Raikel -->
+		<npc id="29015" x="43740" y="17984" z="-4352" heading="0" respawnTime="360sec" respawnRandom="20sec" /> <!-- Raikel -->
+		<npc id="29015" x="43832" y="16552" z="-4352" heading="0" respawnTime="360sec" respawnRandom="20sec" /> <!-- Raikel -->
+		<npc id="29015" x="44364" y="17856" z="-4352" heading="0" respawnTime="360sec" respawnRandom="20sec" /> <!-- Raikel -->
+		<npc id="29017" x="44168" y="16908" z="-4352" heading="0" respawnTime="360sec" respawnRandom="20sec" /> <!-- Riba -->
+		<npc id="29017" x="44128" y="17580" z="-4352" heading="0" respawnTime="360sec" respawnRandom="20sec" /> <!-- Riba -->
+		<npc id="29017" x="43916" y="17776" z="-4352" heading="0" respawnTime="360sec" respawnRandom="20sec" /> <!-- Riba -->
+		<npc id="29017" x="43972" y="16740" z="-4352" heading="0" respawnTime="360sec" respawnRandom="20sec" /> <!-- Riba -->
+		<npc id="29017" x="43488" y="17768" z="-4352" heading="0" respawnTime="360sec" respawnRandom="20sec" /> <!-- Riba -->
+		<npc id="29017" x="43224" y="16844" z="-4352" heading="0" respawnTime="360sec" respawnRandom="20sec" /> <!-- Riba -->
+		<npc id="29017" x="43128" y="17220" z="-4352" heading="0" respawnTime="360sec" respawnRandom="20sec" /> <!-- Riba -->
+		<npc id="29017" x="43504" y="16644" z="-4352" heading="0" respawnTime="360sec" respawnRandom="20sec" /> <!-- Riba -->
+		<npc id="29017" x="43196" y="17580" z="-4352" heading="0" respawnTime="360sec" respawnRandom="20sec" /> <!-- Riba -->
+		<npc id="29017" x="44176" y="17240" z="-4352" heading="0" respawnTime="360sec" respawnRandom="20sec" /> <!-- Riba -->
+	</spawn>
+	<spawn name="21_18">
+		<npc id="27166" x="63707" y="31164" z="-3736" heading="0" respawnTime="180sec" /> <!-- Abyssal Jewel 2 -->
+	</spawn>
+</list>

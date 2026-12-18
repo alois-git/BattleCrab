@@ -1,51 +1,68 @@
 /*
- * This file is part of the L2J Mobius project.
+ * Copyright (c) 2013 L2jMobius
  * 
- * This program is free software: you can redistribute it and/or modify
- * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation, either version 3 of the License, or
- * (at your option) any later version.
+ * Permission is hereby granted, free of charge, to any person obtaining a copy
+ * of this software and associated documentation files (the "Software"), to deal
+ * in the Software without restriction, including without limitation the rights
+ * to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+ * copies of the Software, and to permit persons to whom the Software is
+ * furnished to do so, subject to the following conditions:
  * 
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU
- * General Public License for more details.
+ * The above copyright notice and this permission notice shall be
+ * included in all copies or substantial portions of the Software.
  * 
- * You should have received a copy of the GNU General Public License
- * along with this program. If not, see <http://www.gnu.org/licenses/>.
+ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+ * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+ * FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+ * AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,
+ * WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
+ * IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
  */
 package custom.FakePlayers;
 
-import org.l2jmobius.Config;
-import org.l2jmobius.gameserver.model.WorldObject;
-import org.l2jmobius.gameserver.model.actor.Npc;
-import org.l2jmobius.gameserver.model.actor.Player;
-
-import ai.AbstractNpcAI;
+import org.l2jmobius.gameserver.config.PvpConfig;
+import org.l2jmobius.gameserver.entity.WorldObject;
+import org.l2jmobius.gameserver.entity.actor.Npc;
+import org.l2jmobius.gameserver.entity.actor.Player;
+import org.l2jmobius.gameserver.mechanics.script.Script;
 
 /**
- * TODO: Move it to Creature.
+ * This task handles the logic for stopping {@code PvpFlagging} on a target.<br>
+ * It ensures that players or NPCs no longer trigger PvP flags during specific interactions.
  * @author Mobius
  */
-public class PvpFlaggingStopTask extends AbstractNpcAI
+public class PvpFlaggingStopTask extends Script
 {
+	/**
+	 * Private constructor for the {@code PvpFlaggingStopTask} class.<br>
+	 * This prevents other classes from creating new instances of this task.
+	 */
 	private PvpFlaggingStopTask()
 	{
 	}
 	
+	/**
+	 * Handles specific events for the PvpFlaggingStopTask script.<br>
+	 * It manages quest timers and script values based on combat status.<br>
+	 * This method updates the NPC state when it interacts with players.
+	 * @param event The name of the event to process.
+	 * @param npc The {@code Npc} instance triggering the event.
+	 * @param player The {@code Player} instance involved in the interaction.
+	 */
 	@Override
-	public String onEvent(String event, Npc npc, Player player)
+	public void onTimerEvent(String event, Npc npc, Player player)
 	{
 		if (npc == null)
 		{
-			return null;
+			return;
 		}
+		
 		if (npc.isDead())
 		{
-			cancelQuestTimer("FLAG_CHECK", npc, null);
-			cancelQuestTimer("FINISH_FLAG", npc, null);
-			cancelQuestTimer("REMOVE_FLAG", npc, null);
-			return null;
+			cancelScriptTimer("FLAG_CHECK", npc);
+			cancelScriptTimer("FINISH_FLAG", npc);
+			cancelScriptTimer("REMOVE_FLAG", npc);
+			return;
 		}
 		
 		if (event.equals("FLAG_CHECK"))
@@ -54,10 +71,10 @@ public class PvpFlaggingStopTask extends AbstractNpcAI
 			if ((target != null) && (target.isPlayable() || target.isFakePlayer()))
 			{
 				npc.setScriptValue(1); // in combat
-				cancelQuestTimer("FINISH_FLAG", npc, null);
-				cancelQuestTimer("REMOVE_FLAG", npc, null);
-				startQuestTimer("FINISH_FLAG", Config.PVP_NORMAL_TIME - 20000, npc, null);
-				startQuestTimer("FLAG_CHECK", 5000, npc, null);
+				cancelScriptTimer("FINISH_FLAG", npc);
+				cancelScriptTimer("REMOVE_FLAG", npc);
+				startScriptTimer("FINISH_FLAG", PvpConfig.PVP_NORMAL_TIME - 20000, npc);
+				startScriptTimer("FLAG_CHECK", 5000, npc);
 			}
 		}
 		else if (event.equals("FINISH_FLAG"))
@@ -66,7 +83,7 @@ public class PvpFlaggingStopTask extends AbstractNpcAI
 			{
 				npc.setScriptValue(2); // blink status
 				npc.broadcastInfo(); // update flag status
-				startQuestTimer("REMOVE_FLAG", 20000, npc, null);
+				startScriptTimer("REMOVE_FLAG", 20000, npc);
 			}
 		}
 		else if (event.equals("REMOVE_FLAG"))
@@ -77,9 +94,13 @@ public class PvpFlaggingStopTask extends AbstractNpcAI
 				npc.broadcastInfo(); // update flag status
 			}
 		}
-		return super.onEvent(event, npc, player);
 	}
 	
+	/**
+	 * This is the entry point for the {@code PvpFlaggingStopTask} script.<br>
+	 * It initializes a new instance of the task to start execution.
+	 * @param args Command line arguments passed to the application.
+	 */
 	public static void main(String[] args)
 	{
 		new PvpFlaggingStopTask();

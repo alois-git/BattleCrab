@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <list xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../../xsd/spawns.xsd">
-	<spawn>
+	<spawn name="lyonn07_18_14_01">
 		<territories>
 			<territory name="lyonn07_18_14_01" minZ="-388" maxZ="-88">
 				<node x="-51344" y="-113300" />
@@ -14,7 +14,7 @@
 		<npc id="20535" count="6" respawnTime="20sec" /> <!-- Prairie Keltir -->
 		<npc id="20538" count="8" respawnTime="20sec" /> <!-- Elder Prairie Keltir -->
 	</spawn>
-	<spawn>
+	<spawn name="lyonn07_18_14_02">
 		<territories>
 			<territory name="lyonn07_18_14_02" minZ="-844" maxZ="-144">
 				<node x="-48060" y="-108820" />
@@ -27,7 +27,7 @@
 		<npc id="20538" count="3" respawnTime="20sec" /> <!-- Elder Prairie Keltir -->
 		<npc id="20475" count="3" respawnTime="20sec" /> <!-- Kasha Wolf -->
 	</spawn>
-	<spawn>
+	<spawn name="lyonn07_18_14_03">
 		<territories>
 			<territory name="lyonn07_18_14_03" minZ="-356" maxZ="-56">
 				<node x="-49360" y="-117304" />
@@ -41,7 +41,7 @@
 		<npc id="20535" count="5" respawnTime="20sec" /> <!-- Prairie Keltir -->
 		<npc id="20538" count="6" respawnTime="20sec" /> <!-- Elder Prairie Keltir -->
 	</spawn>
-	<spawn>
+	<spawn name="lyonn07_18_14_04">
 		<territories>
 			<territory name="lyonn07_18_14_04" minZ="-340" maxZ="-40">
 				<node x="-44912" y="-120980" />
@@ -55,7 +55,7 @@
 		<npc id="20538" count="4" respawnTime="20sec" /> <!-- Elder Prairie Keltir -->
 		<npc id="20475" count="4" respawnTime="20sec" /> <!-- Kasha Wolf -->
 	</spawn>
-	<spawn>
+	<spawn name="lyonn07_18_14_05">
 		<territories>
 			<territory name="lyonn07_18_14_05" minZ="-788" maxZ="-38">
 				<node x="-44724" y="-120768" />
@@ -68,7 +68,7 @@
 		<npc id="20475" count="3" respawnTime="20sec" /> <!-- Kasha Wolf -->
 		<npc id="20319" count="3" respawnTime="20sec" /> <!-- Goblin Grave Robber -->
 	</spawn>
-	<spawn>
+	<spawn name="lyonn07_18_14_06">
 		<territories>
 			<territory name="lyonn07_18_14_06" minZ="-2932" maxZ="-2532">
 				<node x="-41128" y="-104868" />
@@ -82,7 +82,7 @@
 		<npc id="20477" count="3" respawnTime="20sec" /> <!-- Kasha Timber Wolf -->
 		<npc id="20312" count="3" respawnTime="20sec" /> <!-- Rakeclaw Imp Hunter -->
 	</spawn>
-	<spawn>
+	<spawn name="lyonn07_18_14_07">
 		<territories>
 			<territory name="lyonn07_18_14_07" minZ="-2860" maxZ="-2460">
 				<node x="-40628" y="-105884" />
@@ -95,7 +95,7 @@
 		<npc id="20475" count="1" respawnTime="20sec" /> <!-- Kasha Wolf -->
 		<npc id="20319" count="2" respawnTime="20sec" /> <!-- Goblin Grave Robber -->
 	</spawn>
-	<spawn>
+	<spawn name="lyonn07_18_14_08">
 		<territories>
 			<territory name="lyonn07_18_14_08" minZ="-3724" maxZ="-2624">
 				<node x="-38992" y="-103980" />
@@ -108,7 +108,7 @@
 		</territories>
 		<npc id="20312" count="3" respawnTime="20sec" /> <!-- Rakeclaw Imp Hunter -->
 	</spawn>
-	<spawn>
+	<spawn name="lyonn07_18_14_09">
 		<territories>
 			<territory name="lyonn07_18_14_09" minZ="-3108" maxZ="-2508">
 				<node x="-37192" y="-103796" />
@@ -120,7 +120,7 @@
 		</territories>
 		<npc id="20312" count="3" respawnTime="20sec" /> <!-- Rakeclaw Imp Hunter -->
 	</spawn>
-	<spawn>
+	<spawn name="lyonn07_18_14_10">
 		<territories>
 			<territory name="lyonn07_18_14_10" minZ="-1876" maxZ="-1426">
 				<node x="-38044" y="-122996" />
@@ -135,7 +135,7 @@
 		<npc id="20319" count="4" respawnTime="20sec" /> <!-- Goblin Grave Robber -->
 		<npc id="20311" count="4" respawnTime="20sec" /> <!-- Rakeclaw Imp -->
 	</spawn>
-	<spawn>
+	<spawn name="lyonn07_18_14_11">
 		<territories>
 			<territory name="lyonn07_18_14_11" minZ="-2024" maxZ="-1424">
 				<node x="-40516" y="-120840" />
@@ -149,7 +149,7 @@
 		<npc id="20319" count="4" respawnTime="20sec" /> <!-- Goblin Grave Robber -->
 		<npc id="20311" count="4" respawnTime="20sec" /> <!-- Rakeclaw Imp -->
 	</spawn>
-	<spawn>
+	<spawn name="lyonn07_18_14_12">
 		<territories>
 			<territory name="lyonn07_18_14_12" minZ="-1988" maxZ="-1588">
 				<node x="-38972" y="-119336" />
@@ -164,7 +164,7 @@
 		<npc id="20311" count="4" respawnTime="20sec" /> <!-- Rakeclaw Imp -->
 		<npc id="20477" count="4" respawnTime="20sec" /> <!-- Kasha Timber Wolf -->
 	</spawn>
-	<spawn>
+	<spawn name="lyonn07_18_14_13">
 		<territories>
 			<territory name="lyonn07_18_14_13" minZ="-2208" maxZ="-1608">
 				<node x="-40296" y="-113976" />
@@ -179,7 +179,7 @@
 		<npc id="20311" count="5" respawnTime="20sec" /> <!-- Rakeclaw Imp -->
 		<npc id="20477" count="5" respawnTime="20sec" /> <!-- Kasha Timber Wolf -->
 	</spawn>
-	<spawn>
+	<spawn name="lyonn07_18_14_14">
 		<territories>
 			<territory name="lyonn07_18_14_14" minZ="-2140" maxZ="-1540">
 				<node x="-41360" y="-112740" />
@@ -194,7 +194,7 @@
 		<npc id="20319" count="5" respawnTime="20sec" /> <!-- Goblin Grave Robber -->
 		<npc id="20311" count="5" respawnTime="20sec" /> <!-- Rakeclaw Imp -->
 	</spawn>
-	<spawn>
+	<spawn name="lyonn07_18_14_15">
 		<territories>
 			<territory name="lyonn07_18_14_15" minZ="-1884" maxZ="-1384">
 				<node x="-43340" y="-109932" />
@@ -207,7 +207,7 @@
 		<npc id="20475" count="3" respawnTime="20sec" /> <!-- Kasha Wolf -->
 		<npc id="20319" count="3" respawnTime="20sec" /> <!-- Goblin Grave Robber -->
 	</spawn>
-	<spawn>
+	<spawn name="lyonn07_18_14_16">
 		<territories>
 			<territory name="lyonn07_18_14_16" minZ="-284" maxZ="-84">
 				<node x="-50396" y="-115956" />
@@ -218,7 +218,7 @@
 		</territories>
 		<npc id="20535" count="5" respawnTime="20sec" /> <!-- Prairie Keltir -->
 	</spawn>
-	<spawn>
+	<spawn name="lyonn07_18_14_17">
 		<territories>
 			<territory name="lyonn07_18_14_17" minZ="-360" maxZ="-160">
 				<node x="-50444" y="-112240" />
@@ -233,7 +233,7 @@
 		</territories>
 		<npc id="20535" count="5" respawnTime="20sec" /> <!-- Prairie Keltir -->
 	</spawn>
-	<spawn>
+	<spawn name="lyonn07_18_14_18">
 		<territories>
 			<territory name="lyonn07_18_14_18" minZ="-2900" maxZ="-2600">
 				<node x="-42428" y="-102760" />
@@ -245,7 +245,7 @@
 		</territories>
 		<npc id="20312" count="3" respawnTime="20sec" /> <!-- Rakeclaw Imp Hunter -->
 	</spawn>
-	<spawn>
+	<spawn name="lyonn07_18_14_19">
 		<territories>
 			<territory name="lyonn07_18_14_19" minZ="-1852" maxZ="-1552">
 				<node x="-39400" y="-121576" />
@@ -258,7 +258,7 @@
 		</territories>
 		<npc id="20312" count="2" respawnTime="20sec" /> <!-- Rakeclaw Imp Hunter -->
 	</spawn>
-	<spawn>
+	<spawn name="lyonn07_18_14_20">
 		<territories>
 			<territory name="lyonn07_18_14_20" minZ="-1996" maxZ="-1696">
 				<node x="-41724" y="-117844" />
@@ -270,7 +270,7 @@
 		</territories>
 		<npc id="20312" count="3" respawnTime="20sec" /> <!-- Rakeclaw Imp Hunter -->
 	</spawn>
-	<spawn>
+	<spawn name="lyonn07_18_14_21">
 		<territories>
 			<territory name="lyonn07_18_14_21" minZ="-1896" maxZ="-1496">
 				<node x="-38344" y="-118740" />
@@ -282,7 +282,7 @@
 		</territories>
 		<npc id="20312" count="2" respawnTime="20sec" /> <!-- Rakeclaw Imp Hunter -->
 	</spawn>
-	<spawn>
+	<spawn name="lyonn07_18_14_23">
 		<territories>
 			<territory name="lyonn07_18_14_23" minZ="-1968" maxZ="-1668">
 				<node x="-40328" y="-110508" />
@@ -296,7 +296,7 @@
 		</territories>
 		<npc id="20312" count="2" respawnTime="20sec" /> <!-- Rakeclaw Imp Hunter -->
 	</spawn>
-	<spawn>
+	<spawn name="lyonn07_18_14_22">
 		<territories>
 			<territory name="lyonn07_18_14_22" minZ="-2080" maxZ="-1680">
 				<node x="-38328" y="-113608" />
@@ -310,7 +310,7 @@
 		</territories>
 		<npc id="20312" count="2" respawnTime="20sec" /> <!-- Rakeclaw Imp Hunter -->
 	</spawn>
-	<spawn>
+	<spawn name="lyonn08_1913_01">
 		<territories>
 			<territory name="lyonn08_1913_01" minZ="-1024" maxZ="-524">
 				<node x="-23344" y="-133108" />
@@ -324,7 +324,7 @@
 		<npc id="20312" count="3" respawnTime="21sec" /> <!-- Rakeclaw Imp Hunter -->
 		<npc id="20365" count="3" respawnTime="21sec" /> <!-- Mountain Fungus -->
 	</spawn>
-	<spawn>
+	<spawn name="lyonn08_1913_02">
 		<territories>
 			<territory name="lyonn08_1913_02" minZ="-2244" maxZ="-1744">
 				<node x="-17660" y="-134340" />
@@ -339,7 +339,7 @@
 		<npc id="20316" count="4" respawnTime="21sec" /> <!-- Darkwing Bat -->
 		<npc id="20143" count="3" respawnTime="21sec" /> <!-- Grizzly -->
 	</spawn>
-	<spawn>
+	<spawn name="lyonn08_1913_03">
 		<territories>
 			<territory name="lyonn08_1913_03" minZ="-2064" maxZ="-1164">
 				<node x="-16624" y="-133320" />
@@ -352,7 +352,7 @@
 		<npc id="20316" count="3" respawnTime="21sec" /> <!-- Darkwing Bat -->
 		<npc id="20143" count="3" respawnTime="21sec" /> <!-- Grizzly -->
 	</spawn>
-	<spawn>
+	<spawn name="lyonn08_1913_04">
 		<territories>
 			<territory name="lyonn08_1913_04" minZ="-1708" maxZ="-608">
 				<node x="-20476" y="-137852" />
@@ -365,7 +365,7 @@
 		<npc id="20365" count="3" respawnTime="21sec" /> <!-- Mountain Fungus -->
 		<npc id="20363" count="3" respawnTime="21sec" /> <!-- Maraku Werewolf -->
 	</spawn>
-	<spawn>
+	<spawn name="lyonn08_1913_05">
 		<territories>
 			<territory name="lyonn08_1913_05" minZ="-1572" maxZ="-672">
 				<node x="-17724" y="-136636" />
@@ -379,7 +379,7 @@
 		<npc id="20365" count="3" respawnTime="21sec" /> <!-- Mountain Fungus -->
 		<npc id="20363" count="3" respawnTime="21sec" /> <!-- Maraku Werewolf -->
 	</spawn>
-	<spawn>
+	<spawn name="lyonn08_1914_06">
 		<territories>
 			<territory name="lyonn08_1914_06" minZ="-3024" maxZ="-2424">
 				<node x="-13352" y="-133508" />
@@ -395,7 +395,7 @@
 		<npc id="20363" count="3" respawnTime="21sec" /> <!-- Maraku Werewolf -->
 		<npc id="20426" count="2" respawnTime="21sec" /> <!-- Evil Eye -->
 	</spawn>
-	<spawn>
+	<spawn name="lyonn08_1913_07">
 		<territories>
 			<territory name="lyonn08_1913_07" minZ="-2772" maxZ="-1272">
 				<node x="-10968" y="-140160" />
@@ -411,7 +411,7 @@
 		<npc id="20426" count="4" respawnTime="21sec" /> <!-- Evil Eye -->
 		<npc id="20316" count="4" respawnTime="21sec" /> <!-- Darkwing Bat -->
 	</spawn>
-	<spawn>
+	<spawn name="lyonn08_1913_08">
 		<territories>
 			<territory name="lyonn08_1913_08" minZ="-3180" maxZ="-2380">
 				<node x="-4888" y="-136476" />
@@ -427,7 +427,7 @@
 		<npc id="20333" count="6" respawnTime="21sec" /> <!-- Greystone Golem -->
 		<npc id="20428" count="6" respawnTime="21sec" /> <!-- Evil Eye Patroller -->
 	</spawn>
-	<spawn>
+	<spawn name="lyonn08_1913_09">
 		<territories>
 			<territory name="lyonn08_1913_09" minZ="-2944" maxZ="-2544">
 				<node x="-5636" y="-135572" />
@@ -438,7 +438,7 @@
 		</territories>
 		<npc id="20364" count="3" respawnTime="21sec" /> <!-- Maraku Werewolf Chieftain -->
 	</spawn>
-	<spawn>
+	<spawn name="lyonn08_1913_10">
 		<territories>
 			<territory name="lyonn08_1913_10" minZ="-2960" maxZ="-2460">
 				<node x="-4340" y="-135280" />
@@ -449,7 +449,7 @@
 		</territories>
 		<npc id="20364" count="3" respawnTime="21sec" /> <!-- Maraku Werewolf Chieftain -->
 	</spawn>
-	<spawn>
+	<spawn name="lyonn08_1914_01">
 		<territories>
 			<territory name="lyonn08_1914_01" minZ="-1392" maxZ="-992">
 				<node x="-31428" y="-127472" />
@@ -461,7 +461,7 @@
 		<npc id="20312" count="1" respawnTime="21sec" /> <!-- Rakeclaw Imp Hunter -->
 		<npc id="20365" count="2" respawnTime="21sec" /> <!-- Mountain Fungus -->
 	</spawn>
-	<spawn>
+	<spawn name="lyonn08_1914_02">
 		<territories>
 			<territory name="lyonn08_1914_02" minZ="-1180" maxZ="-480">
 				<node x="-26512" y="-130916" />
@@ -475,7 +475,7 @@
 		<npc id="20312" count="3" respawnTime="21sec" /> <!-- Rakeclaw Imp Hunter -->
 		<npc id="20365" count="3" respawnTime="21sec" /> <!-- Mountain Fungus -->
 	</spawn>
-	<spawn>
+	<spawn name="lyonn08_1914_03">
 		<territories>
 			<territory name="lyonn08_1914_03" minZ="-2592" maxZ="-1842">
 				<node x="-29420" y="-125668" />
@@ -488,7 +488,7 @@
 		<npc id="20312" count="5" respawnTime="21sec" /> <!-- Rakeclaw Imp Hunter -->
 		<npc id="20365" count="5" respawnTime="21sec" /> <!-- Mountain Fungus -->
 	</spawn>
-	<spawn>
+	<spawn name="lyonn08_1914_04">
 		<territories>
 			<territory name="lyonn08_1914_04" minZ="-2248" maxZ="-1448">
 				<node x="-29212" y="-122716" />
@@ -504,7 +504,7 @@
 		<npc id="20363" count="6" respawnTime="21sec" /> <!-- Maraku Werewolf -->
 		<npc id="20426" count="6" respawnTime="21sec" /> <!-- Evil Eye -->
 	</spawn>
-	<spawn>
+	<spawn name="lyonn08_1914_05">
 		<territories>
 			<territory name="lyonn08_1914_05" minZ="-2532" maxZ="-1682">
 				<node x="-28152" y="-116252" />
@@ -517,7 +517,7 @@
 		<npc id="20363" count="4" respawnTime="21sec" /> <!-- Maraku Werewolf -->
 		<npc id="20426" count="4" respawnTime="21sec" /> <!-- Evil Eye -->
 	</spawn>
-	<spawn>
+	<spawn name="lyonn08_1914_07">
 		<territories>
 			<territory name="lyonn08_1914_07" minZ="-3216" maxZ="-2966">
 				<node x="-29712" y="-103956" />
@@ -533,7 +533,7 @@
 		<npc id="20363" count="3" respawnTime="21sec" /> <!-- Maraku Werewolf -->
 		<npc id="20426" count="3" respawnTime="21sec" /> <!-- Evil Eye -->
 	</spawn>
-	<spawn>
+	<spawn name="lyonn08_1914_08">
 		<territories>
 			<territory name="lyonn08_1914_08" minZ="-3048" maxZ="-2348">
 				<node x="-32664" y="-102604" />
@@ -546,7 +546,7 @@
 		<npc id="20312" count="2" respawnTime="21sec" /> <!-- Rakeclaw Imp Hunter -->
 		<npc id="20365" count="2" respawnTime="21sec" /> <!-- Mountain Fungus -->
 	</spawn>
-	<spawn>
+	<spawn name="lyonn08_1914_09">
 		<territories>
 			<territory name="lyonn08_1914_09" minZ="-2796" maxZ="-2196">
 				<node x="-27724" y="-100308" />
@@ -559,7 +559,7 @@
 		<npc id="20363" count="3" respawnTime="21sec" /> <!-- Maraku Werewolf -->
 		<npc id="20426" count="3" respawnTime="21sec" /> <!-- Evil Eye -->
 	</spawn>
-	<spawn>
+	<spawn name="lyonn08_1914_10">
 		<territories>
 			<territory name="lyonn08_1914_10" minZ="-2900" maxZ="-2500">
 				<node x="-29760" y="-100572" />
@@ -572,7 +572,7 @@
 		<npc id="20363" count="2" respawnTime="21sec" /> <!-- Maraku Werewolf -->
 		<npc id="20426" count="2" respawnTime="21sec" /> <!-- Evil Eye -->
 	</spawn>
-	<spawn>
+	<spawn name="lyonn08_1914_11">
 		<territories>
 			<territory name="lyonn08_1914_11" minZ="-3064" maxZ="-2064">
 				<node x="-27084" y="-127172" />
@@ -587,7 +587,7 @@
 		<npc id="20363" count="6" respawnTime="21sec" /> <!-- Maraku Werewolf -->
 		<npc id="20426" count="6" respawnTime="21sec" /> <!-- Evil Eye -->
 	</spawn>
-	<spawn>
+	<spawn name="lyonn08_1914_12">
 		<territories>
 			<territory name="lyonn08_1914_12" minZ="-2412" maxZ="-1762">
 				<node x="-20188" y="-130892" />
@@ -600,7 +600,7 @@
 		<npc id="20316" count="4" respawnTime="21sec" /> <!-- Darkwing Bat -->
 		<npc id="20143" count="3" respawnTime="21sec" /> <!-- Grizzly -->
 	</spawn>
-	<spawn>
+	<spawn name="lyonn08_1914_13">
 		<territories>
 			<territory name="lyonn08_1914_13" minZ="-3052" maxZ="-2502">
 				<node x="-14692" y="-130916" />
@@ -613,7 +613,7 @@
 		<npc id="20143" count="4" respawnTime="21sec" /> <!-- Grizzly -->
 		<npc id="20320" count="4" respawnTime="21sec" /> <!-- Goblin Tomb Raider Leader -->
 	</spawn>
-	<spawn>
+	<spawn name="lyonn08_1914_14">
 		<territories>
 			<territory name="lyonn08_1914_14" minZ="-2232" maxZ="-1632">
 				<node x="-18640" y="-102200" />
@@ -628,7 +628,7 @@
 		<npc id="20426" count="4" respawnTime="21sec" /> <!-- Evil Eye -->
 		<npc id="20313" count="4" respawnTime="21sec" /> <!-- Rakeclaw Imp Chieftain -->
 	</spawn>
-	<spawn>
+	<spawn name="lyonn08_1914_15">
 		<territories>
 			<territory name="lyonn08_1914_15" minZ="-3076" maxZ="-2676">
 				<node x="-22556" y="-118584" />
@@ -645,7 +645,7 @@
 		<npc id="20426" count="4" respawnTime="21sec" /> <!-- Evil Eye -->
 		<npc id="20316" count="4" respawnTime="21sec" /> <!-- Darkwing Bat -->
 	</spawn>
-	<spawn>
+	<spawn name="lyonn08_1914_16">
 		<territories>
 			<territory name="lyonn08_1914_16" minZ="-2340" maxZ="-1040">
 				<node x="-21376" y="-108112" />
@@ -658,7 +658,7 @@
 		<npc id="20143" count="4" respawnTime="21sec" /> <!-- Grizzly -->
 		<npc id="20320" count="4" respawnTime="21sec" /> <!-- Goblin Tomb Raider Leader -->
 	</spawn>
-	<spawn>
+	<spawn name="lyonn08_1914_17">
 		<territories>
 			<territory name="lyonn08_1914_17" minZ="-1704" maxZ="-404">
 				<node x="-19564" y="-104300" />
@@ -671,7 +671,7 @@
 		<npc id="20333" count="2" respawnTime="21sec" /> <!-- Greystone Golem -->
 		<npc id="20428" count="3" respawnTime="21sec" /> <!-- Evil Eye Patroller -->
 	</spawn>
-	<spawn>
+	<spawn name="lyonn08_1914_18">
 		<territories>
 			<territory name="lyonn08_1914_18" minZ="-2884" maxZ="-2084">
 				<node x="-5300" y="-95084" />
@@ -685,7 +685,7 @@
 		<npc id="20143" count="8" respawnTime="21sec" /> <!-- Grizzly -->
 		<npc id="20320" count="8" respawnTime="21sec" /> <!-- Goblin Tomb Raider Leader -->
 	</spawn>
-	<spawn>
+	<spawn name="lyonn08_1914_19">
 		<territories>
 			<territory name="lyonn08_1914_19" minZ="-2552" maxZ="-1852">
 				<node x="-15088" y="-117452" />
@@ -700,7 +700,7 @@
 		<npc id="20333" count="4" respawnTime="21sec" /> <!-- Greystone Golem -->
 		<npc id="20428" count="4" respawnTime="21sec" /> <!-- Evil Eye Patroller -->
 	</spawn>
-	<spawn>
+	<spawn name="lyonn08_1914_20">
 		<territories>
 			<territory name="lyonn08_1914_20" minZ="-2652" maxZ="-1952">
 				<node x="-19896" y="-118192" />
@@ -714,7 +714,7 @@
 		<npc id="20333" count="4" respawnTime="21sec" /> <!-- Greystone Golem -->
 		<npc id="20428" count="4" respawnTime="21sec" /> <!-- Evil Eye Patroller -->
 	</spawn>
-	<spawn>
+	<spawn name="lyonn08_1914_21">
 		<territories>
 			<territory name="lyonn08_1914_21" minZ="-2552" maxZ="-1952">
 				<node x="-19460" y="-123984" />
@@ -728,7 +728,7 @@
 		<npc id="20333" count="6" respawnTime="21sec" /> <!-- Greystone Golem -->
 		<npc id="20428" count="6" respawnTime="21sec" /> <!-- Evil Eye Patroller -->
 	</spawn>
-	<spawn>
+	<spawn name="lyonn08_1914_22">
 		<territories>
 			<territory name="lyonn08_1914_22" minZ="-2492" maxZ="-1492">
 				<node x="-17044" y="-126540" />
@@ -742,7 +742,7 @@
 		<npc id="20143" count="5" respawnTime="21sec" /> <!-- Grizzly -->
 		<npc id="20320" count="5" respawnTime="21sec" /> <!-- Goblin Tomb Raider Leader -->
 	</spawn>
-	<spawn>
+	<spawn name="lyonn08_1914_30">
 		<territories>
 			<territory name="lyonn08_1914_30" minZ="-2252" maxZ="-1752">
 				<node x="-24440" y="-121172" />
@@ -754,7 +754,7 @@
 		</territories>
 		<npc id="20363" count="4" respawnTime="21sec" /> <!-- Maraku Werewolf -->
 	</spawn>
-	<spawn>
+	<spawn name="lyonn08_1914_31">
 		<territories>
 			<territory name="lyonn08_1914_31" minZ="-3036" maxZ="-2236">
 				<node x="-23980" y="-125872" />
@@ -766,7 +766,7 @@
 		</territories>
 		<npc id="20363" count="4" respawnTime="21sec" /> <!-- Maraku Werewolf -->
 	</spawn>
-	<spawn>
+	<spawn name="lyonn08_1914_32">
 		<territories>
 			<territory name="lyonn08_1914_32" minZ="-3080" maxZ="-2680">
 				<node x="-21876" y="-117392" />
@@ -782,7 +782,7 @@
 		</territories>
 		<npc id="20363" count="4" respawnTime="21sec" /> <!-- Maraku Werewolf -->
 	</spawn>
-	<spawn>
+	<spawn name="lyonn08_1914_33">
 		<territories>
 			<territory name="lyonn08_1914_33" minZ="-2100" maxZ="-1300">
 				<node x="-21240" y="-106496" />
@@ -794,7 +794,7 @@
 		</territories>
 		<npc id="20333" count="3" respawnTime="21sec" /> <!-- Greystone Golem -->
 	</spawn>
-	<spawn>
+	<spawn name="lyonn08_1914_34">
 		<territories>
 			<territory name="lyonn08_1914_34" minZ="-2436" maxZ="-1836">
 				<node x="-16164" y="-111300" />
@@ -807,7 +807,7 @@
 		</territories>
 		<npc id="20333" count="3" respawnTime="21sec" /> <!-- Greystone Golem -->
 	</spawn>
-	<spawn>
+	<spawn name="lyonn08_1914_35">
 		<territories>
 			<territory name="lyonn08_1914_35" minZ="-2352" maxZ="-1852">
 				<node x="-19200" y="-109516" />
@@ -818,7 +818,7 @@
 		</territories>
 		<npc id="20333" count="3" respawnTime="21sec" /> <!-- Greystone Golem -->
 	</spawn>
-	<spawn>
+	<spawn name="lyonn08_1914_36">
 		<territories>
 			<territory name="lyonn08_1914_36" minZ="-2412" maxZ="-1912">
 				<node x="-17660" y="-122644" />
@@ -831,7 +831,7 @@
 		</territories>
 		<npc id="20363" count="4" respawnTime="21sec" /> <!-- Maraku Werewolf -->
 	</spawn>
-	<spawn>
+	<spawn name="lyonn08_1915_01">
 		<territories>
 			<territory name="lyonn08_1915_01" minZ="-2892" maxZ="-2292">
 				<node x="-28592" y="-98156" />
@@ -845,7 +845,7 @@
 		<npc id="20316" count="3" respawnTime="21sec" /> <!-- Darkwing Bat -->
 		<npc id="20143" count="3" respawnTime="21sec" /> <!-- Grizzly -->
 	</spawn>
-	<spawn>
+	<spawn name="lyonn08_1915_02">
 		<territories>
 			<territory name="lyonn08_1915_02" minZ="-2952" maxZ="-2552">
 				<node x="-28044" y="-96412" />
@@ -858,7 +858,7 @@
 		<npc id="20143" count="3" respawnTime="21sec" /> <!-- Grizzly -->
 		<npc id="20320" count="3" respawnTime="21sec" /> <!-- Goblin Tomb Raider Leader -->
 	</spawn>
-	<spawn>
+	<spawn name="lyonn08_1915_03">
 		<territories>
 			<territory name="lyonn08_1915_03" minZ="-3780" maxZ="-2580">
 				<node x="-27744" y="-91368" />
@@ -873,7 +873,7 @@
 		<npc id="20364" count="5" respawnTime="21sec" /> <!-- Maraku Werewolf Chieftain -->
 		<npc id="20479" count="5" respawnTime="21sec" /> <!-- Kasha Bear -->
 	</spawn>
-	<spawn>
+	<spawn name="lyonn08_1915_04">
 		<territories>
 			<territory name="lyonn08_1915_04" minZ="-3728" maxZ="-3128">
 				<node x="-23200" y="-95652" />
@@ -889,7 +889,7 @@
 		<npc id="20428" count="5" respawnTime="21sec" /> <!-- Evil Eye Patroller -->
 		<npc id="20364" count="5" respawnTime="21sec" /> <!-- Maraku Werewolf Chieftain -->
 	</spawn>
-	<spawn>
+	<spawn name="lyonn08_1915_07">
 		<territories>
 			<territory name="lyonn08_1915_07" minZ="-3480" maxZ="-2480">
 				<node x="-19812" y="-91920" />
@@ -903,7 +903,7 @@
 		<npc id="20476" count="4" respawnTime="21sec" /> <!-- Kasha Fang Spider -->
 		<npc id="20478" count="4" respawnTime="21sec" /> <!-- Kasha Blade Spider -->
 	</spawn>
-	<spawn>
+	<spawn name="lyonn08_1915_21">
 		<territories>
 			<territory name="lyonn08_1915_21" minZ="-3740" maxZ="-3440">
 				<node x="-24648" y="-93424" />
@@ -916,7 +916,7 @@
 		</territories>
 		<npc id="20476" count="3" respawnTime="21sec" /> <!-- Kasha Fang Spider -->
 	</spawn>
-	<spawn>
+	<spawn name="lyonn09_1915_22">
 		<territories>
 			<territory name="lyonn09_1915_22" minZ="-3644" maxZ="-2944">
 				<node x="-27240" y="-89300" />
@@ -927,7 +927,7 @@
 		</territories>
 		<npc id="20476" count="3" respawnTime="21sec" /> <!-- Kasha Fang Spider -->
 	</spawn>
-	<spawn>
+	<spawn name="lyonn08_2013_01">
 		<territories>
 			<territory name="lyonn08_2013_01" minZ="-3448" maxZ="-2248">
 				<node x="252" y="-133644" />
@@ -940,7 +940,7 @@
 		<npc id="20428" count="4" respawnTime="21sec" /> <!-- Evil Eye Patroller -->
 		<npc id="20364" count="4" respawnTime="21sec" /> <!-- Maraku Werewolf Chieftain -->
 	</spawn>
-	<spawn>
+	<spawn name="lyonn08_2013_02">
 		<territories>
 			<territory name="lyonn08_2013_02" minZ="-1272" maxZ="-372">
 				<node x="7716" y="-138436" />
@@ -954,7 +954,7 @@
 		<npc id="20428" count="3" respawnTime="21sec" /> <!-- Evil Eye Patroller -->
 		<npc id="20364" count="3" respawnTime="21sec" /> <!-- Maraku Werewolf Chieftain -->
 	</spawn>
-	<spawn>
+	<spawn name="lyonn08_2013_03">
 		<territories>
 			<territory name="lyonn08_2013_03" minZ="-1928" maxZ="-1078">
 				<node x="10992" y="-135132" />
@@ -968,7 +968,7 @@
 		<npc id="20364" count="3" respawnTime="21sec" /> <!-- Maraku Werewolf Chieftain -->
 		<npc id="20474" count="3" respawnTime="21sec" /> <!-- Kasha Spider -->
 	</spawn>
-	<spawn>
+	<spawn name="lyonn08_2013_04">
 		<territories>
 			<territory name="lyonn08_2013_04" minZ="-1892" maxZ="-692">
 				<node x="14640" y="-138080" />
@@ -983,7 +983,7 @@
 		<npc id="20479" count="3" respawnTime="21sec" /> <!-- Kasha Bear -->
 		<npc id="20476" count="3" respawnTime="21sec" /> <!-- Kasha Fang Spider -->
 	</spawn>
-	<spawn>
+	<spawn name="lyonn08_2013_05">
 		<territories>
 			<territory name="lyonn08_2013_05" minZ="-1888" maxZ="-1088">
 				<node x="19796" y="-132792" />
@@ -997,7 +997,7 @@
 		<npc id="20476" count="2" respawnTime="21sec" /> <!-- Kasha Fang Spider -->
 		<npc id="20478" count="2" respawnTime="21sec" /> <!-- Kasha Blade Spider -->
 	</spawn>
-	<spawn>
+	<spawn name="lyonn08_2013_06">
 		<territories>
 			<territory name="lyonn08_2013_06" minZ="-1908" maxZ="-1508">
 				<node x="10096" y="-141852" />
@@ -1013,7 +1013,7 @@
 		<npc id="20476" count="4" respawnTime="21sec" /> <!-- Kasha Fang Spider -->
 		<npc id="20478" count="4" respawnTime="21sec" /> <!-- Kasha Blade Spider -->
 	</spawn>
-	<spawn>
+	<spawn name="lyonn08_2014_01">
 		<territories>
 			<territory name="lyonn08_2014_01" minZ="-3388" maxZ="-2388">
 				<node x="396" y="-127640" />
@@ -1027,7 +1027,7 @@
 		<npc id="20479" count="5" respawnTime="21sec" /> <!-- Kasha Bear -->
 		<npc id="20476" count="4" respawnTime="21sec" /> <!-- Kasha Fang Spider -->
 	</spawn>
-	<spawn>
+	<spawn name="lyonn08_2014_02">
 		<territories>
 			<territory name="lyonn08_2014_02" minZ="-3336" maxZ="-2086">
 				<node x="3260" y="-127148" />
@@ -1040,7 +1040,7 @@
 		<npc id="20474" count="5" respawnTime="21sec" /> <!-- Kasha Spider -->
 		<npc id="20479" count="5" respawnTime="21sec" /> <!-- Kasha Bear -->
 	</spawn>
-	<spawn>
+	<spawn name="lyonn08_2014_03">
 		<territories>
 			<territory name="lyonn08_2014_03" minZ="-2820" maxZ="-1420">
 				<node x="3768" y="-122744" />
@@ -1055,7 +1055,7 @@
 		<npc id="20476" count="6" respawnTime="21sec" /> <!-- Kasha Fang Spider -->
 		<npc id="20478" count="5" respawnTime="21sec" /> <!-- Kasha Blade Spider -->
 	</spawn>
-	<spawn>
+	<spawn name="lyonn08_2014_04">
 		<territories>
 			<territory name="lyonn08_2014_04" minZ="-3136" maxZ="-1886">
 				<node x="6476" y="-130768" />
@@ -1068,7 +1068,7 @@
 		<npc id="20364" count="5" respawnTime="21sec" /> <!-- Maraku Werewolf Chieftain -->
 		<npc id="20474" count="4" respawnTime="21sec" /> <!-- Kasha Spider -->
 	</spawn>
-	<spawn>
+	<spawn name="lyonn08_2015_05">
 		<territories>
 			<territory name="lyonn08_2015_05" minZ="-2212" maxZ="-962">
 				<node x="10512" y="-130884" />
@@ -1082,7 +1082,7 @@
 		<npc id="20474" count="6" respawnTime="21sec" /> <!-- Kasha Spider -->
 		<npc id="20479" count="6" respawnTime="21sec" /> <!-- Kasha Bear -->
 	</spawn>
-	<spawn>
+	<spawn name="lyonn08_2015_06">
 		<territories>
 			<territory name="lyonn08_2015_06" minZ="-2168" maxZ="-1068">
 				<node x="9684" y="-125988" />
@@ -1096,7 +1096,7 @@
 		<npc id="20476" count="4" respawnTime="21sec" /> <!-- Kasha Fang Spider -->
 		<npc id="20478" count="4" respawnTime="21sec" /> <!-- Kasha Blade Spider -->
 	</spawn>
-	<spawn>
+	<spawn name="lyonn08_2015_07">
 		<territories>
 			<territory name="lyonn08_2015_07" minZ="-3528" maxZ="-2828">
 				<node x="2180" y="-130896" />
@@ -1109,7 +1109,7 @@
 		<npc id="20364" count="4" respawnTime="21sec" /> <!-- Maraku Werewolf Chieftain -->
 		<npc id="20474" count="4" respawnTime="21sec" /> <!-- Kasha Spider -->
 	</spawn>
-	<spawn>
+	<spawn name="lyonn08_2014_08">
 		<territories>
 			<territory name="lyonn08_2014_08" minZ="-1832" maxZ="-1432">
 				<node x="18568" y="-130976" />
@@ -1123,7 +1123,7 @@
 		<npc id="20476" count="2" respawnTime="21sec" /> <!-- Kasha Fang Spider -->
 		<npc id="20478" count="2" respawnTime="21sec" /> <!-- Kasha Blade Spider -->
 	</spawn>
-	<spawn>
+	<spawn name="lyonn08_2014_10">
 		<territories>
 			<territory name="lyonn08_2014_10" minZ="-956" maxZ="-406">
 				<node x="25712" y="-128236" />
@@ -1138,7 +1138,7 @@
 		<npc id="20476" count="6" respawnTime="21sec" /> <!-- Kasha Fang Spider -->
 		<npc id="20478" count="6" respawnTime="21sec" /> <!-- Kasha Blade Spider -->
 	</spawn>
-	<spawn>
+	<spawn name="lyonn08_2014_11">
 		<territories>
 			<territory name="lyonn08_2014_11" minZ="-972" maxZ="-372">
 				<node x="19028" y="-120460" />
@@ -1151,7 +1151,7 @@
 		<npc id="20476" count="3" respawnTime="21sec" /> <!-- Kasha Fang Spider -->
 		<npc id="20478" count="3" respawnTime="21sec" /> <!-- Kasha Blade Spider -->
 	</spawn>
-	<spawn>
+	<spawn name="lyonn09_2014_22">
 		<territories>
 			<territory name="lyonn09_2014_22" minZ="-2920" maxZ="-2370">
 				<node x="6044" y="-126916" />
@@ -1162,7 +1162,7 @@
 		</territories>
 		<npc id="20478" count="3" respawnTime="21sec" /> <!-- Kasha Blade Spider -->
 	</spawn>
-	<spawn>
+	<spawn name="lyonn09_2014_23">
 		<territories>
 			<territory name="lyonn09_2014_23" minZ="-1996" maxZ="-1146">
 				<node x="11340" y="-130252" />
@@ -1173,7 +1173,7 @@
 		</territories>
 		<npc id="20478" count="3" respawnTime="21sec" /> <!-- Kasha Blade Spider -->
 	</spawn>
-	<spawn>
+	<spawn name="lyonn09_2014_27">
 		<territories>
 			<territory name="lyonn09_2014_27" minZ="-892" maxZ="-592">
 				<node x="24384" y="-124680" />
@@ -1188,7 +1188,7 @@
 		<npc id="20476" count="2" respawnTime="21sec" /> <!-- Kasha Fang Spider -->
 		<npc id="20478" count="2" respawnTime="21sec" /> <!-- Kasha Blade Spider -->
 	</spawn>
-	<spawn>
+	<spawn name="lyonn09_1914_23">
 		<territories>
 			<territory name="lyonn09_1914_23" minZ="-3020" maxZ="-2020">
 				<node x="-4284" y="-104428" />
@@ -1202,7 +1202,7 @@
 		<npc id="21120" count="6" respawnTime="15sec" /> <!-- Kasha Imp Turen -->
 		<npc id="21121" count="6" respawnTime="15sec" /> <!-- Kasha Dire Wolf -->
 	</spawn>
-	<spawn>
+	<spawn name="lyonn09_1914_24">
 		<territories>
 			<territory name="lyonn09_1914_24" minZ="-2820" maxZ="-2320">
 				<node x="-4104" y="-111884" />
@@ -1216,7 +1216,7 @@
 		<npc id="21120" count="7" respawnTime="15sec" /> <!-- Kasha Imp Turen -->
 		<npc id="21121" count="7" respawnTime="15sec" /> <!-- Kasha Dire Wolf -->
 	</spawn>
-	<spawn>
+	<spawn name="lyonn09_1914_25">
 		<territories>
 			<territory name="lyonn09_1914_25" minZ="-3628" maxZ="-3228">
 				<node x="-4652" y="-114732" />
@@ -1229,7 +1229,7 @@
 		<npc id="21117" count="2" respawnTime="15sec" /> <!-- Kasha Imp -->
 		<npc id="21118" count="2" respawnTime="15sec" /> <!-- Baar Dre Vanul -->
 	</spawn>
-	<spawn>
+	<spawn name="lyonn09_1914_26">
 		<territories>
 			<territory name="lyonn09_1914_26" minZ="-2976" maxZ="-2276">
 				<node x="-2868" y="-118668" />
@@ -1242,7 +1242,7 @@
 		<npc id="21117" count="2" respawnTime="15sec" /> <!-- Kasha Imp -->
 		<npc id="21118" count="2" respawnTime="15sec" /> <!-- Baar Dre Vanul -->
 	</spawn>
-	<spawn>
+	<spawn name="lyonn09_1914_27">
 		<territories>
 			<territory name="lyonn09_1914_27" minZ="-3052" maxZ="-2152">
 				<node x="-4644" y="-123488" />
@@ -1255,7 +1255,7 @@
 		<npc id="20476" count="5" respawnTime="15sec" /> <!-- Kasha Fang Spider -->
 		<npc id="20478" count="5" respawnTime="15sec" /> <!-- Kasha Blade Spider -->
 	</spawn>
-	<spawn>
+	<spawn name="lyonn09_1914_28">
 		<territories>
 			<territory name="lyonn09_1914_28" minZ="-3372" maxZ="-2472">
 				<node x="-3432" y="-129244" />
@@ -1270,7 +1270,7 @@
 		<npc id="20474" count="6" respawnTime="15sec" /> <!-- Kasha Spider -->
 		<npc id="20479" count="6" respawnTime="15sec" /> <!-- Kasha Bear -->
 	</spawn>
-	<spawn>
+	<spawn name="lyonn09_1914_29">
 		<territories>
 			<territory name="lyonn09_1914_29" minZ="-3216" maxZ="-2616">
 				<node x="-7220" y="-130924" />
@@ -1283,7 +1283,7 @@
 		<npc id="20428" count="2" respawnTime="15sec" /> <!-- Evil Eye Patroller -->
 		<npc id="20364" count="2" respawnTime="15sec" /> <!-- Maraku Werewolf Chieftain -->
 	</spawn>
-	<spawn>
+	<spawn name="lyonn09_1915_05">
 		<territories>
 			<territory name="lyonn09_1915_05" minZ="-3620" maxZ="-2820">
 				<node x="-26880" y="-82464" />
@@ -1296,7 +1296,7 @@
 		<npc id="21117" count="2" respawnTime="15sec" /> <!-- Kasha Imp -->
 		<npc id="21118" count="3" respawnTime="15sec" /> <!-- Baar Dre Vanul -->
 	</spawn>
-	<spawn>
+	<spawn name="lyonn09_1915_06">
 		<territories>
 			<territory name="lyonn09_1915_06" minZ="-3008" maxZ="-2308">
 				<node x="-24604" y="-79092" />
@@ -1310,7 +1310,7 @@
 		<npc id="21117" count="2" respawnTime="15sec" /> <!-- Kasha Imp -->
 		<npc id="21118" count="3" respawnTime="15sec" /> <!-- Baar Dre Vanul -->
 	</spawn>
-	<spawn>
+	<spawn name="lyonn09_1915_08">
 		<territories>
 			<territory name="lyonn09_1915_08" minZ="-2820" maxZ="-1920">
 				<node x="-21924" y="-77512" />
@@ -1323,7 +1323,7 @@
 		<npc id="21117" count="2" respawnTime="15sec" /> <!-- Kasha Imp -->
 		<npc id="21118" count="3" respawnTime="15sec" /> <!-- Baar Dre Vanul -->
 	</spawn>
-	<spawn>
+	<spawn name="lyonn09_1915_09">
 		<territories>
 			<territory name="lyonn09_1915_09" minZ="-2276" maxZ="-1576">
 				<node x="-17460" y="-73896" />
@@ -1339,7 +1339,7 @@
 		<npc id="21120" count="3" respawnTime="15sec" /> <!-- Kasha Imp Turen -->
 		<npc id="21121" count="3" respawnTime="15sec" /> <!-- Kasha Dire Wolf -->
 	</spawn>
-	<spawn>
+	<spawn name="lyonn09_1915_10">
 		<territories>
 			<territory name="lyonn09_1915_10" minZ="-2592" maxZ="-1892">
 				<node x="-11672" y="-75740" />
@@ -1354,7 +1354,7 @@
 		<npc id="21120" count="2" respawnTime="15sec" /> <!-- Kasha Imp Turen -->
 		<npc id="21121" count="2" respawnTime="15sec" /> <!-- Kasha Dire Wolf -->
 	</spawn>
-	<spawn>
+	<spawn name="lyonn09_1915_11">
 		<territories>
 			<territory name="lyonn09_1915_11" minZ="-3004" maxZ="-2104">
 				<node x="-5048" y="-77864" />
@@ -1367,7 +1367,7 @@
 		<npc id="21117" count="4" respawnTime="15sec" /> <!-- Kasha Imp -->
 		<npc id="21119" count="4" respawnTime="15sec" /> <!-- Hobgoblin -->
 	</spawn>
-	<spawn>
+	<spawn name="lyonn09_1915_12">
 		<territories>
 			<territory name="lyonn09_1915_12" minZ="-2888" maxZ="-2488">
 				<node x="-8372" y="-77520" />
@@ -1381,7 +1381,7 @@
 		<npc id="21120" count="2" respawnTime="15sec" /> <!-- Kasha Imp Turen -->
 		<npc id="21121" count="2" respawnTime="15sec" /> <!-- Kasha Dire Wolf -->
 	</spawn>
-	<spawn>
+	<spawn name="lyonn09_1915_13">
 		<territories>
 			<territory name="lyonn09_1915_13" minZ="-3640" maxZ="-2740">
 				<node x="-18072" y="-81624" />
@@ -1397,7 +1397,7 @@
 		<npc id="21117" count="6" respawnTime="15sec" /> <!-- Kasha Imp -->
 		<npc id="21118" count="6" respawnTime="15sec" /> <!-- Baar Dre Vanul -->
 	</spawn>
-	<spawn>
+	<spawn name="lyonn09_1915_14">
 		<territories>
 			<territory name="lyonn09_1915_14" minZ="-2848" maxZ="-1848">
 				<node x="-15448" y="-98172" />
@@ -1411,7 +1411,7 @@
 		<npc id="20476" count="4" respawnTime="15sec" /> <!-- Kasha Fang Spider -->
 		<npc id="20478" count="5" respawnTime="15sec" /> <!-- Kasha Blade Spider -->
 	</spawn>
-	<spawn>
+	<spawn name="lyonn09_1913_017">
 		<territories>
 			<territory name="lyonn09_1913_017" minZ="-3032" maxZ="-1832">
 				<node x="-4416" y="-98144" />
@@ -1425,7 +1425,7 @@
 		<npc id="21120" count="4" respawnTime="15sec" /> <!-- Kasha Imp Turen -->
 		<npc id="21121" count="3" respawnTime="15sec" /> <!-- Kasha Dire Wolf -->
 	</spawn>
-	<spawn>
+	<spawn name="lyonn09_1915_18">
 		<territories>
 			<territory name="lyonn09_1915_18" minZ="-2884" maxZ="-2084">
 				<node x="-5300" y="-95084" />
@@ -1439,7 +1439,7 @@
 		<npc id="21117" count="3" respawnTime="15sec" /> <!-- Kasha Imp -->
 		<npc id="21118" count="3" respawnTime="15sec" /> <!-- Baar Dre Vanul -->
 	</spawn>
-	<spawn>
+	<spawn name="lyonn09_1915_19">
 		<territories>
 			<territory name="lyonn09_1915_19" minZ="-2468" maxZ="-1468">
 				<node x="-4456" y="-91336" />
@@ -1453,7 +1453,7 @@
 		<npc id="21120" count="7" respawnTime="15sec" /> <!-- Kasha Imp Turen -->
 		<npc id="21121" count="6" respawnTime="15sec" /> <!-- Kasha Dire Wolf -->
 	</spawn>
-	<spawn>
+	<spawn name="lyonn09_1915_20">
 		<territories>
 			<territory name="lyonn09_1915_20" minZ="-3180" maxZ="-1880">
 				<node x="-10840" y="-94164" />
@@ -1468,7 +1468,7 @@
 		<npc id="21117" count="8" respawnTime="15sec" /> <!-- Kasha Imp -->
 		<npc id="21118" count="7" respawnTime="15sec" /> <!-- Baar Dre Vanul -->
 	</spawn>
-	<spawn>
+	<spawn name="lyonn09_1915_23">
 		<territories>
 			<territory name="lyonn09_1915_23" minZ="-3580" maxZ="-3280">
 				<node x="-14492" y="-81768" />
@@ -1481,7 +1481,7 @@
 		</territories>
 		<npc id="21117" count="2" respawnTime="15sec" /> <!-- Kasha Imp -->
 	</spawn>
-	<spawn>
+	<spawn name="lyonn09_1915_24">
 		<territories>
 			<territory name="lyonn09_1915_24" minZ="-3032" maxZ="-2182">
 				<node x="-10196" y="-91524" />
@@ -1493,7 +1493,7 @@
 		</territories>
 		<npc id="21118" count="2" respawnTime="15sec" /> <!-- Baar Dre Vanul -->
 	</spawn>
-	<spawn>
+	<spawn name="lyonn09_1915_25">
 		<territories>
 			<territory name="lyonn09_1915_25" minZ="-2664" maxZ="-2064">
 				<node x="-6764" y="-89020" />
@@ -1506,7 +1506,7 @@
 		</territories>
 		<npc id="21119" count="2" respawnTime="15sec" /> <!-- Hobgoblin -->
 	</spawn>
-	<spawn>
+	<spawn name="lyonn09_2015_12">
 		<territories>
 			<territory name="lyonn09_2015_12" minZ="-2112" maxZ="-1462">
 				<node x="5440" y="-118744" />
@@ -1522,7 +1522,7 @@
 		<npc id="21122" count="4" respawnTime="15sec" /> <!-- Kasha Bugbear -->
 		<npc id="21123" count="3" respawnTime="15sec" /> <!-- Baar Dre Vanul Destroyer -->
 	</spawn>
-	<spawn>
+	<spawn name="lyonn09_2014_13">
 		<territories>
 			<territory name="lyonn09_2014_13" minZ="-2800" maxZ="-1900">
 				<node x="3960" y="-119404" />
@@ -1537,7 +1537,7 @@
 		<npc id="21117" count="5" respawnTime="15sec" /> <!-- Kasha Imp -->
 		<npc id="21118" count="4" respawnTime="15sec" /> <!-- Baar Dre Vanul -->
 	</spawn>
-	<spawn>
+	<spawn name="lyonn09_2015_14">
 		<territories>
 			<territory name="lyonn09_2015_14" minZ="-2244" maxZ="-1594">
 				<node x="6244" y="-117420" />
@@ -1552,7 +1552,7 @@
 		<npc id="21118" count="4" respawnTime="15sec" /> <!-- Baar Dre Vanul -->
 		<npc id="21123" count="2" respawnTime="15sec" /> <!-- Baar Dre Vanul Destroyer -->
 	</spawn>
-	<spawn>
+	<spawn name="lyonn09_2015_15">
 		<territories>
 			<territory name="lyonn09_2015_15" minZ="-2420" maxZ="-1620">
 				<node x="3036" y="-112136" />
@@ -1565,7 +1565,7 @@
 		<npc id="21117" count="5" respawnTime="15sec" /> <!-- Kasha Imp -->
 		<npc id="21118" count="4" respawnTime="15sec" /> <!-- Baar Dre Vanul -->
 	</spawn>
-	<spawn>
+	<spawn name="lyonn09_2015_16">
 		<territories>
 			<territory name="lyonn09_2015_16" minZ="-2812" maxZ="-2262">
 				<node x="160" y="-111692" />
@@ -1578,7 +1578,7 @@
 		<npc id="21120" count="3" respawnTime="15sec" /> <!-- Kasha Imp Turen -->
 		<npc id="21121" count="3" respawnTime="15sec" /> <!-- Kasha Dire Wolf -->
 	</spawn>
-	<spawn>
+	<spawn name="lyonn09_2015_17">
 		<territories>
 			<territory name="lyonn09_2015_17" minZ="-2904" maxZ="-2104">
 				<node x="248" y="-107680" />
@@ -1592,7 +1592,7 @@
 		<npc id="21120" count="6" respawnTime="15sec" /> <!-- Kasha Imp Turen -->
 		<npc id="21121" count="6" respawnTime="15sec" /> <!-- Kasha Dire Wolf -->
 	</spawn>
-	<spawn>
+	<spawn name="oren_t20_14_018">
 		<territories>
 			<territory name="oren_t20_14_018" minZ="-2784" maxZ="-1684">
 				<node x="5792" y="-105892" />
@@ -1607,7 +1607,7 @@
 		<npc id="21122" count="5" respawnTime="15sec" /> <!-- Kasha Bugbear -->
 		<npc id="21123" count="4" respawnTime="15sec" /> <!-- Baar Dre Vanul Destroyer -->
 	</spawn>
-	<spawn>
+	<spawn name="lyonn09_2014_19">
 		<territories>
 			<territory name="lyonn09_2014_19" minZ="-2356" maxZ="-1556">
 				<node x="324" y="-102876" />
@@ -1620,7 +1620,7 @@
 		<npc id="21122" count="4" respawnTime="15sec" /> <!-- Kasha Bugbear -->
 		<npc id="21123" count="3" respawnTime="15sec" /> <!-- Baar Dre Vanul Destroyer -->
 	</spawn>
-	<spawn>
+	<spawn name="lyonn09_2014_20">
 		<territories>
 			<territory name="lyonn09_2014_20" minZ="-2160" maxZ="-1560">
 				<node x="3528" y="-100132" />
@@ -1633,7 +1633,7 @@
 		<npc id="21122" count="2" respawnTime="15sec" /> <!-- Kasha Bugbear -->
 		<npc id="21123" count="2" respawnTime="15sec" /> <!-- Baar Dre Vanul Destroyer -->
 	</spawn>
-	<spawn>
+	<spawn name="lyonn09_2014_21">
 		<territories>
 			<territory name="lyonn09_2014_21" minZ="-2524" maxZ="-1624">
 				<node x="8660" y="-102272" />
@@ -1647,7 +1647,7 @@
 		<npc id="21122" count="3" respawnTime="15sec" /> <!-- Kasha Bugbear -->
 		<npc id="21123" count="3" respawnTime="15sec" /> <!-- Baar Dre Vanul Destroyer -->
 	</spawn>
-	<spawn>
+	<spawn name="lyonn09_2014_24">
 		<territories>
 			<territory name="lyonn09_2014_24" minZ="-2812" maxZ="-2312">
 				<node x="1660" y="-107844" />
@@ -1658,7 +1658,7 @@
 		</territories>
 		<npc id="21119" count="2" respawnTime="15sec" /> <!-- Hobgoblin -->
 	</spawn>
-	<spawn>
+	<spawn name="lyonn09_2014_25">
 		<territories>
 			<territory name="lyonn09_2014_25" minZ="-2732" maxZ="-1982">
 				<node x="5064" y="-104412" />
@@ -1669,7 +1669,7 @@
 		</territories>
 		<npc id="21122" count="2" respawnTime="15sec" /> <!-- Kasha Bugbear -->
 	</spawn>
-	<spawn>
+	<spawn name="lyonn09_2014_26">
 		<territories>
 			<territory name="lyonn09_2014_26" minZ="-2104" maxZ="-1704">
 				<node x="1004" y="-101520" />
@@ -1680,7 +1680,7 @@
 		</territories>
 		<npc id="21122" count="2" respawnTime="15sec" /> <!-- Kasha Bugbear -->
 	</spawn>
-	<spawn>
+	<spawn name="lyonn09_2015_01">
 		<territories>
 			<territory name="lyonn09_2015_01" minZ="-3208" maxZ="-2808">
 				<node x="1716" y="-95584" />
@@ -1696,7 +1696,7 @@
 		<npc id="21122" count="3" respawnTime="15sec" /> <!-- Kasha Bugbear -->
 		<npc id="21123" count="3" respawnTime="15sec" /> <!-- Baar Dre Vanul Destroyer -->
 	</spawn>
-	<spawn>
+	<spawn name="lyonn09_2015_02">
 		<territories>
 			<territory name="lyonn09_2015_02" minZ="-2136" maxZ="-1736">
 				<node x="176" y="-98184" />
@@ -1709,7 +1709,7 @@
 		<npc id="21122" count="3" respawnTime="15sec" /> <!-- Kasha Bugbear -->
 		<npc id="21123" count="2" respawnTime="15sec" /> <!-- Baar Dre Vanul Destroyer -->
 	</spawn>
-	<spawn>
+	<spawn name="lyonn09_2015_03">
 		<territories>
 			<territory name="lyonn09_2015_03" minZ="-2064" maxZ="-1664">
 				<node x="3480" y="-98192" />
@@ -1722,7 +1722,7 @@
 		<npc id="21122" count="2" respawnTime="15sec" /> <!-- Kasha Bugbear -->
 		<npc id="21123" count="2" respawnTime="15sec" /> <!-- Baar Dre Vanul Destroyer -->
 	</spawn>
-	<spawn>
+	<spawn name="lyonn09_2015_04">
 		<territories>
 			<territory name="lyonn09_2015_04" minZ="-2256" maxZ="-1656">
 				<node x="132" y="-91464" />
@@ -1736,7 +1736,7 @@
 		<npc id="21122" count="3" respawnTime="15sec" /> <!-- Kasha Bugbear -->
 		<npc id="21123" count="3" respawnTime="15sec" /> <!-- Baar Dre Vanul Destroyer -->
 	</spawn>
-	<spawn>
+	<spawn name="lyonn09_2015_05">
 		<territories>
 			<territory name="lyonn09_2015_05" minZ="-2432" maxZ="-1732">
 				<node x="104" y="-87432" />
@@ -1750,7 +1750,7 @@
 		<npc id="21122" count="2" respawnTime="15sec" /> <!-- Kasha Bugbear -->
 		<npc id="21123" count="3" respawnTime="15sec" /> <!-- Baar Dre Vanul Destroyer -->
 	</spawn>
-	<spawn>
+	<spawn name="lyonn09_2015_06">
 		<territories>
 			<territory name="lyonn09_2015_06" minZ="-2808" maxZ="-2408">
 				<node x="144" y="-83108" />
@@ -1763,7 +1763,7 @@
 		<npc id="21122" count="2" respawnTime="15sec" /> <!-- Kasha Bugbear -->
 		<npc id="21123" count="2" respawnTime="15sec" /> <!-- Baar Dre Vanul Destroyer -->
 	</spawn>
-	<spawn>
+	<spawn name="lyonn09_2015_07">
 		<territories>
 			<territory name="lyonn09_2015_07" minZ="-2792" maxZ="-2492">
 				<node x="140" y="-81596" />
@@ -1777,7 +1777,7 @@
 		<npc id="21122" count="2" respawnTime="15sec" /> <!-- Kasha Bugbear -->
 		<npc id="21123" count="2" respawnTime="15sec" /> <!-- Baar Dre Vanul Destroyer -->
 	</spawn>
-	<spawn>
+	<spawn name="lyonn09_2015_08">
 		<territories>
 			<territory name="lyonn09_2015_08" minZ="-2572" maxZ="-1672">
 				<node x="1876" y="-80128" />
@@ -1793,7 +1793,7 @@
 		<npc id="21122" count="4" respawnTime="15sec" /> <!-- Kasha Bugbear -->
 		<npc id="21123" count="4" respawnTime="15sec" /> <!-- Baar Dre Vanul Destroyer -->
 	</spawn>
-	<spawn>
+	<spawn name="lyonn09_2015_09">
 		<territories>
 			<territory name="lyonn09_2015_09" minZ="-2104" maxZ="-1704">
 				<node x="180" y="-75956" />
@@ -1808,7 +1808,7 @@
 		<npc id="21122" count="2" respawnTime="15sec" /> <!-- Kasha Bugbear -->
 		<npc id="21123" count="3" respawnTime="15sec" /> <!-- Baar Dre Vanul Destroyer -->
 	</spawn>
-	<spawn>
+	<spawn name="lyonn09_2015_10">
 		<territories>
 			<territory name="lyonn09_2015_10" minZ="-2736" maxZ="-1936">
 				<node x="2896" y="-84964" />
@@ -1822,7 +1822,7 @@
 		<npc id="21122" count="3" respawnTime="15sec" /> <!-- Kasha Bugbear -->
 		<npc id="21123" count="3" respawnTime="15sec" /> <!-- Baar Dre Vanul Destroyer -->
 	</spawn>
-	<spawn>
+	<spawn name="lyonn09_2015_11">
 		<territories>
 			<territory name="lyonn09_2015_11" minZ="-2952" maxZ="-2552">
 				<node x="15752" y="-98104" />
@@ -1836,7 +1836,7 @@
 		<npc id="21122" count="4" respawnTime="15sec" /> <!-- Kasha Bugbear -->
 		<npc id="21123" count="4" respawnTime="15sec" /> <!-- Baar Dre Vanul Destroyer -->
 	</spawn>
-	<spawn>
+	<spawn name="lyonn09_2015_13">
 		<territories>
 			<territory name="lyonn09_2015_13" minZ="-3296" maxZ="-2696">
 				<node x="864" y="-94328" />

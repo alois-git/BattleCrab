@@ -1,0 +1,126 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<list xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../../xsd/spawns.xsd">
+	<spawn name="gludio01_qm1924_01">
+		<territories>
+			<territory name="gludio01_qm1924_01" minZ="-3305" maxZ="-3105">
+				<node x="-24003" y="207704" />
+				<node x="-23803" y="207704" />
+				<node x="-23803" y="207904" />
+				<node x="-24003" y="207904" />
+			</territory>
+		</territories>
+		<npc id="27105" count="1" respawnTime="180sec" /> <!-- Mimi The Cat -->
+	</spawn>
+	<spawn name="gludio22_1924_01">
+		<territories>
+			<territory name="gludio22_1924_01" minZ="-3960" maxZ="-3360">
+				<node x="-32708" y="212540" />
+				<node x="-28006" y="211072" />
+				<node x="-28711" y="213558" />
+				<node x="-32708" y="214168" />
+			</territory>
+		</territories>
+		<npc id="20059" count="4" respawnTime="20sec" /> <!-- Hungry Eye -->
+		<npc id="20357" count="4" respawnTime="20sec" /> <!-- Langk Lizardman Lieutenant -->
+		<npc id="21101" count="1" respawnTime="20sec" /> <!-- Langk Lizardman Shaman -->
+	</spawn>
+	<spawn name="gludio22_1924_02">
+		<territories>
+			<territory name="gludio22_1924_02" minZ="-3936" maxZ="-3336">
+				<node x="-27910" y="211044" />
+				<node x="-24761" y="211938" />
+				<node x="-25209" y="214790" />
+				<node x="-28664" y="213612" />
+			</territory>
+		</territories>
+		<npc id="20059" count="4" respawnTime="20sec" /> <!-- Hungry Eye -->
+		<npc id="20357" count="5" respawnTime="20sec" /> <!-- Langk Lizardman Lieutenant -->
+	</spawn>
+	<spawn name="gludio22_1924_03">
+		<territories>
+			<territory name="gludio22_1924_03" minZ="-3880" maxZ="-3380">
+				<node x="-24645" y="212030" />
+				<node x="-21431" y="212905" />
+				<node x="-21752" y="215403" />
+				<node x="-25110" y="214799" />
+			</territory>
+		</territories>
+		<npc id="20059" count="4" respawnTime="20sec" /> <!-- Hungry Eye -->
+		<npc id="20357" count="5" respawnTime="20sec" /> <!-- Langk Lizardman Lieutenant -->
+	</spawn>
+	<spawn name="gludio22_1924_04">
+		<territories>
+			<territory name="gludio22_1924_04" minZ="-3880" maxZ="-3280">
+				<node x="-21351" y="212935" />
+				<node x="-16790" y="213291" />
+				<node x="-17958" y="215427" />
+				<node x="-21694" y="215428" />
+			</territory>
+		</territories>
+		<npc id="20059" count="4" respawnTime="20sec" /> <!-- Hungry Eye -->
+		<npc id="20357" count="3" respawnTime="20sec" /> <!-- Langk Lizardman Lieutenant -->
+		<npc id="21100" count="2" respawnTime="20sec" /> <!-- Langk Lizardman Sentinel -->
+	</spawn>
+	<spawn name="gludio42_1924_01">
+		<territories>
+			<territory name="gludio42_1924_01" minZ="-3828" maxZ="-2228">
+				<node x="-15180" y="205748" />
+				<node x="-13772" y="203620" />
+				<node x="-11052" y="201872" />
+				<node x="-7852" y="203940" />
+				<node x="-12504" y="208884" />
+			</territory>
+		</territories>
+		<npc id="20063" count="4" respawnTime="20sec" /> <!-- Ol Mahum Shooter -->
+		<npc id="20066" count="6" respawnTime="20sec" /> <!-- Ol Mahum Captain -->
+		<npc id="20059" count="3" respawnTime="20sec" /> <!-- Hungry Eye -->
+	</spawn>
+	<spawn name="gludio42_1924_02">
+		<territories>
+			<territory name="gludio42_1924_02" minZ="-3828" maxZ="-2628">
+				<node x="-7324" y="200548" />
+				<node x="-6688" y="203184" />
+				<node x="-7568" y="203900" />
+				<node x="-10924" y="201780" />
+				<node x="-8676" y="199912" />
+			</territory>
+		</territories>
+		<npc id="20059" count="2" respawnTime="20sec" /> <!-- Hungry Eye -->
+		<npc id="20063" count="2" respawnTime="20sec" /> <!-- Ol Mahum Shooter -->
+		<npc id="20066" count="4" respawnTime="20sec" /> <!-- Ol Mahum Captain -->
+	</spawn>
+	<spawn name="gludio42_1924_03">
+		<territories>
+			<territory name="gludio42_1924_03" minZ="-3780" maxZ="-2580">
+				<node x="-5749" y="197993" />
+				<node x="-4285" y="199373" />
+				<node x="-5944" y="201128" />
+				<node x="-8460" y="199936" />
+			</territory>
+		</territories>
+		<npc id="20059" count="2" respawnTime="20sec" /> <!-- Hungry Eye -->
+		<npc id="20066" count="4" respawnTime="20sec" /> <!-- Ol Mahum Captain -->
+		<npc id="20063" count="3" respawnTime="20sec" /> <!-- Ol Mahum Shooter -->
+	</spawn>
+	<spawn name="19_24">
+		<npc id="30436" x="-16832" y="210256" z="-3661" heading="55000" respawnTime="60sec" /> <!-- Sarien -->
+		<npc id="30437" x="-17312" y="208976" z="-3661" heading="3000" respawnTime="60sec" /> <!-- Rolento -->
+		<npc id="30638" x="-23896" y="207797" z="-3176" heading="16384" respawnTime="60sec" /> <!-- Basilla -->
+		<npc id="30653" x="-6774" y="202086" z="-3649" heading="0" respawnTime="60sec" /> <!-- Sir Aron Tanford -->
+		<npc id="30730" x="-17305" y="209742" z="-3660" heading="61440" respawnTime="60sec" /> <!-- Jax -->
+		<npc id="30981" x="-18960" y="209834" z="-3656" heading="0" respawnTime="60sec" /> <!-- Black Judge -->
+	</spawn>
+	<spawn name="gludio42_1924_04sm1">
+		<territories>
+			<territory name="gludio42_1924_04s" minZ="-3504" maxZ="-2304">
+				<node x="-13216" y="204112" />
+				<node x="-11068" y="202652" />
+				<node x="-10116" y="204064" />
+				<node x="-12172" y="206088" />
+			</territory>
+		</territories>
+		<npc id="20059" count="1" respawnTime="20sec" /> <!-- Hungry Eye -->
+		<npc id="20063" count="1" respawnTime="20sec" /> <!-- Ol Mahum Shooter -->
+		<npc id="20066" count="2" respawnTime="20sec" /> <!-- Ol Mahum Captain -->
+	</spawn>
+</list>

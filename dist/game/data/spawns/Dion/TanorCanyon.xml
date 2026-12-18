@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <list xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../../xsd/spawns.xsd">
-	<spawn>
+	<spawn name="dion13_2122_01">
 		<territories>
 			<territory name="dion13_2122_01" minZ="-3869" maxZ="-2869">
 				<node x="34507" y="162123" />
@@ -11,7 +11,7 @@
 		</territories>
 		<npc id="20939" count="10" respawnTime="45sec" /> <!-- Tanor Silenos Warrior -->
 	</spawn>
-	<spawn>
+	<spawn name="dion13_2122_02">
 		<territories>
 			<territory name="dion13_2122_02" minZ="-3467" maxZ="-2267">
 				<node x="41784" y="161100" />
@@ -23,7 +23,7 @@
 		<npc id="20939" count="8" respawnTime="45sec" /> <!-- Tanor Silenos Warrior -->
 		<npc id="20944" count="4" respawnTime="45sec" /> <!-- Nightmare Lord -->
 	</spawn>
-	<spawn>
+	<spawn name="dion13_2122_03">
 		<territories>
 			<territory name="dion13_2122_03" minZ="-2943" maxZ="-2143">
 				<node x="50358" y="162813" />
@@ -35,7 +35,7 @@
 		<npc id="20939" count="2" respawnTime="45sec" /> <!-- Tanor Silenos Warrior -->
 		<npc id="20944" count="4" respawnTime="45sec" /> <!-- Nightmare Lord -->
 	</spawn>
-	<spawn>
+	<spawn name="dion13_2122_04">
 		<territories>
 			<territory name="dion13_2122_04" minZ="-3729" maxZ="-2429">
 				<node x="56219" y="162213" />
@@ -48,7 +48,7 @@
 		<npc id="20944" count="10" respawnTime="45sec" /> <!-- Nightmare Lord -->
 		<npc id="20941" count="6" respawnTime="45sec" /> <!-- Tanor Silenos Chieftain -->
 	</spawn>
-	<spawn>
+	<spawn name="dion13_2122_05">
 		<territories>
 			<territory name="dion13_2122_05" minZ="-3789" maxZ="-2689">
 				<node x="64250" y="146987" />
@@ -61,7 +61,7 @@
 		<npc id="20944" count="2" respawnTime="45sec" /> <!-- Nightmare Lord -->
 		<npc id="20941" count="1" respawnTime="45sec" /> <!-- Tanor Silenos Chieftain -->
 	</spawn>
-	<spawn>
+	<spawn name="dion13_2122_06">
 		<territories>
 			<territory name="dion13_2122_06" minZ="-3789" maxZ="-2689">
 				<node x="63982" y="142779" />
@@ -73,7 +73,7 @@
 		<npc id="20939" count="2" respawnTime="45sec" /> <!-- Tanor Silenos Warrior -->
 		<npc id="20944" count="1" respawnTime="45sec" /> <!-- Nightmare Lord -->
 	</spawn>
-	<spawn>
+	<spawn name="dion13_2122_08s">
 		<territories>
 			<territory name="dion13_2122_08s" minZ="-3724" maxZ="-2524">
 				<node x="38161" y="162091" />
@@ -84,7 +84,7 @@
 		</territories>
 		<npc id="20939" count="3" respawnTime="45sec" /> <!-- Tanor Silenos Warrior -->
 	</spawn>
-	<spawn>
+	<spawn name="dion13_2122_09s">
 		<territories>
 			<territory name="dion13_2122_09s" minZ="-3276" maxZ="-2376">
 				<node x="45485" y="162041" />
@@ -95,7 +95,7 @@
 		</territories>
 		<npc id="20944" count="3" respawnTime="45sec" /> <!-- Nightmare Lord -->
 	</spawn>
-	<spawn>
+	<spawn name="dion13_2122_10s">
 		<territories>
 			<territory name="dion13_2122_10s" minZ="-3702" maxZ="-2802">
 				<node x="62282" y="159897" />
@@ -106,7 +106,7 @@
 		</territories>
 		<npc id="20941" count="3" respawnTime="45sec" /> <!-- Tanor Silenos Chieftain -->
 	</spawn>
-	<spawn>
+	<spawn name="dion13_2123_01">
 		<territories>
 			<territory name="dion13_2123_01" minZ="-3828" maxZ="-2928">
 				<node x="32993" y="164026" />
@@ -117,7 +117,7 @@
 		</territories>
 		<npc id="20939" count="7" respawnTime="45sec" /> <!-- Tanor Silenos Warrior -->
 	</spawn>
-	<spawn>
+	<spawn name="dion13_2123_02">
 		<territories>
 			<territory name="dion13_2123_02" minZ="-3229" maxZ="-1729">
 				<node x="43099" y="164040" />
@@ -129,7 +129,7 @@
 		<npc id="20939" count="5" respawnTime="45sec" /> <!-- Tanor Silenos Warrior -->
 		<npc id="20944" count="5" respawnTime="45sec" /> <!-- Nightmare Lord -->
 	</spawn>
-	<spawn>
+	<spawn name="dion13_2123_03">
 		<territories>
 			<territory name="dion13_2123_03" minZ="-3052" maxZ="-1552">
 				<node x="52202" y="164043" />
@@ -140,7 +140,7 @@
 		</territories>
 		<npc id="20944" count="4" respawnTime="45sec" /> <!-- Nightmare Lord -->
 	</spawn>
-	<spawn>
+	<spawn name="dion13_2222_01">
 		<territories>
 			<territory name="dion13_2222_01" minZ="-3796" maxZ="-2996">
 				<node x="65653" y="140593" />
@@ -152,7 +152,7 @@
 		<npc id="20944" count="5" respawnTime="45sec" /> <!-- Nightmare Lord -->
 		<npc id="20941" count="5" respawnTime="45sec" /> <!-- Tanor Silenos Chieftain -->
 	</spawn>
-	<spawn>
+	<spawn name="dion13_2222_02">
 		<territories>
 			<territory name="dion13_2222_02" minZ="-3796" maxZ="-2996">
 				<node x="65647" y="145871" />
@@ -164,7 +164,7 @@
 		<npc id="20944" count="2" respawnTime="45sec" /> <!-- Nightmare Lord -->
 		<npc id="20941" count="2" respawnTime="45sec" /> <!-- Tanor Silenos Chieftain -->
 	</spawn>
-	<spawn>
+	<spawn name="dion13_2222_03">
 		<territories>
 			<territory name="dion13_2222_03" minZ="-3796" maxZ="-2996">
 				<node x="65640" y="150135" />
@@ -176,7 +176,7 @@
 		<npc id="20944" count="2" respawnTime="45sec" /> <!-- Nightmare Lord -->
 		<npc id="20941" count="1" respawnTime="45sec" /> <!-- Tanor Silenos Chieftain -->
 	</spawn>
-	<spawn>
+	<spawn name="dion13_2222_04">
 		<territories>
 			<territory name="dion13_2222_04" minZ="-3796" maxZ="-2996">
 				<node x="65694" y="155668" />

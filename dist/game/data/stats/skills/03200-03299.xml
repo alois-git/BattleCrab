@@ -1,8 +1,10 @@
-﻿<?xml version="1.0" encoding="UTF-8"?>
+<?xml version="1.0" encoding="UTF-8"?>
 <list xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../../xsd/skills.xsd">
 	<skill id="3200" toLevel="3" name="Item Skill: Spell Refresh">
-		<!-- Active: Temporarily decreases the Cooldown for magic skills. -->
+		<!-- Active: Temporarily decreases the re-use time for magic skills. -->
 		<icon>icon.skill3123</icon>
+		<operateType>A2</operateType>
+		<targetType>SELF</targetType>
 		<abnormalLevel>1</abnormalLevel>
 		<abnormalTime>60</abnormalTime>
 		<abnormalType>ABNORMAL_ITEM</abnormalType>
@@ -19,37 +21,24 @@
 			<value level="3">75</value>
 		</magicLevel>
 		<mpConsume>
-			<value level="1">43</value>
-			<value level="2">49</value>
-			<value level="3">55</value>
+			<value level="1">54</value>
+			<value level="2">62</value>
+			<value level="3">69</value>
 		</mpConsume>
-		<mpInitialConsume>
-			<value level="1">11</value>
-			<value level="2">13</value>
-			<value level="3">14</value>
-		</mpInitialConsume>
-		<operateType>A2</operateType>
-		<reuseDelay>600000</reuseDelay>
-		<basicProperty>NONE</basicProperty>
-		<magicCriticalRate>5</magicCriticalRate>
-		<targetType>SELF</targetType>
-		<affectScope>SINGLE</affectScope>
+		<reuseDelay>180000</reuseDelay>
 		<effects>
-			<effect name="Reuse">
+			<effect name="StatModify">
+				<stat>mReuse</stat>
 				<amount>-15</amount>
 				<mode>PER</mode>
-				<magicType>1</magicType>
-			</effect>
-			<effect name="Reuse">
-				<amount>-15</amount>
-				<mode>PER</mode>
-				<magicType>22</magicType>
 			</effect>
 		</effects>
 	</skill>
 	<skill id="3201" toLevel="3" name="Item Skill: Music Refresh">
-		<!-- Active: Temporarily decreases the Cooldown for song/dance skills. -->
+		<!-- Active: Temporarily decreases the re-use time for song/dance skills. -->
 		<icon>icon.skill3123</icon>
+		<operateType>A2</operateType>
+		<targetType>SELF</targetType>
 		<abnormalLevel>1</abnormalLevel>
 		<abnormalTime>60</abnormalTime>
 		<abnormalType>ABNORMAL_ITEM</abnormalType>
@@ -66,32 +55,24 @@
 			<value level="3">75</value>
 		</magicLevel>
 		<mpConsume>
-			<value level="1">43</value>
-			<value level="2">49</value>
-			<value level="3">55</value>
+			<value level="1">54</value>
+			<value level="2">62</value>
+			<value level="3">69</value>
 		</mpConsume>
-		<mpInitialConsume>
-			<value level="1">11</value>
-			<value level="2">13</value>
-			<value level="3">14</value>
-		</mpInitialConsume>
-		<operateType>A2</operateType>
-		<reuseDelay>600000</reuseDelay>
-		<basicProperty>NONE</basicProperty>
-		<magicCriticalRate>5</magicCriticalRate>
-		<targetType>SELF</targetType>
-		<affectScope>SINGLE</affectScope>
+		<reuseDelay>180000</reuseDelay>
 		<effects>
-			<effect name="Reuse">
+			<effect name="StatModify">
+				<stat>dReuse</stat>
 				<amount>-15</amount>
 				<mode>PER</mode>
-				<magicType>3</magicType>
 			</effect>
 		</effects>
 	</skill>
 	<skill id="3202" toLevel="3" name="Item Skill: Refresh">
-		<!-- Active: Temporarily decreases the Cooldown for all skills except for those with a fixed Cooldown time. -->
+		<!-- Active: Temporarily decreases the re-use times for all skills. -->
 		<icon>icon.skill3123</icon>
+		<operateType>A2</operateType>
+		<targetType>SELF</targetType>
 		<abnormalLevel>1</abnormalLevel>
 		<abnormalTime>60</abnormalTime>
 		<abnormalType>ABNORMAL_ITEM</abnormalType>
@@ -108,47 +89,34 @@
 			<value level="3">75</value>
 		</magicLevel>
 		<mpConsume>
-			<value level="1">43</value>
-			<value level="2">49</value>
-			<value level="3">55</value>
+			<value level="1">54</value>
+			<value level="2">62</value>
+			<value level="3">69</value>
 		</mpConsume>
-		<mpInitialConsume>
-			<value level="1">11</value>
-			<value level="2">13</value>
-			<value level="3">14</value>
-		</mpInitialConsume>
-		<operateType>A2</operateType>
-		<reuseDelay>600000</reuseDelay>
-		<basicProperty>NONE</basicProperty>
-		<magicCriticalRate>5</magicCriticalRate>
-		<targetType>SELF</targetType>
-		<affectScope>SINGLE</affectScope>
+		<reuseDelay>180000</reuseDelay>
 		<effects>
-			<effect name="Reuse">
+			<effect name="StatModify">
+				<stat>mReuse</stat>
 				<amount>-15</amount>
 				<mode>PER</mode>
-				<magicType>0</magicType>
 			</effect>
-			<effect name="Reuse">
+			<effect name="StatModify">
+				<stat>pReuse</stat>
 				<amount>-15</amount>
 				<mode>PER</mode>
-				<magicType>1</magicType>
 			</effect>
-			<effect name="Reuse">
+			<effect name="StatModify">
+				<stat>dReuse</stat>
 				<amount>-15</amount>
 				<mode>PER</mode>
-				<magicType>3</magicType>
-			</effect>
-			<effect name="Reuse">
-				<amount>-15</amount>
-				<mode>PER</mode>
-				<magicType>22</magicType>
 			</effect>
 		</effects>
 	</skill>
 	<skill id="3203" toLevel="1" name="Item Skill: Mystery Skill">
 		<!-- Active: Increases your head size. -->
 		<icon>icon.skill3123</icon>
+		<operateType>A2</operateType>
+		<targetType>SELF</targetType>
 		<abnormalLevel>0</abnormalLevel>
 		<abnormalTime>300</abnormalTime>
 		<abnormalType>ABNORMAL_ITEM</abnormalType>
@@ -157,19 +125,22 @@
 		<isMagic>2</isMagic> <!-- Static Skill -->
 		<magicLevel>1</magicLevel>
 		<mpConsume>10</mpConsume>
-		<operateType>A2</operateType>
-		<reuseDelay>1800000</reuseDelay>
-		<basicProperty>NONE</basicProperty>
-		<magicCriticalRate>5</magicCriticalRate>
-		<hitCancelTime>0</hitCancelTime>
+		<reuseDelay>180000</reuseDelay>
 		<trait>ETC</trait>
-		<targetType>SELF</targetType>
-		<affectScope>SINGLE</affectScope>
+		<effects>
+			<effect name="Buff" />
+		</effects>
 	</skill>
 	<skill id="3204" toLevel="3" name="Item Skill: Reflect Damage">
-		<!-- Active: Allows you to reflect some of the damage you incurred back to the enemy for a certain amount of time. -->
+		<!-- Active: Allows you to reflect some of the damage you incurred back to the enemy for a certain amount of time. Excludes damage from skill or remote attacks. -->
 		<icon>icon.skill3123</icon>
-		<abnormalLevel>1</abnormalLevel>
+		<operateType>A2</operateType>
+		<targetType>SELF</targetType>
+		<abnormalLevel>
+			<value level="1">1</value>
+			<value level="2">2</value>
+			<value level="3">3</value>
+		</abnormalLevel>
 		<abnormalTime>300</abnormalTime>
 		<abnormalType>ABNORMAL_ITEM</abnormalType>
 		<effectPoint>
@@ -185,34 +156,29 @@
 			<value level="3">75</value>
 		</magicLevel>
 		<mpConsume>
-			<value level="1">20</value>
-			<value level="2">24</value>
-			<value level="3">28</value>
+			<value level="1">25</value>
+			<value level="2">30</value>
+			<value level="3">35</value>
 		</mpConsume>
-		<mpInitialConsume>
-			<value level="1">5</value>
-			<value level="2">6</value>
-			<value level="3">7</value>
-		</mpInitialConsume>
-		<operateType>A2</operateType>
-		<reuseDelay>6000</reuseDelay>
-		<basicProperty>NONE</basicProperty>
-		<magicCriticalRate>5</magicCriticalRate>
-		<targetType>SELF</targetType>
-		<affectScope>SINGLE</affectScope>
+		<reuseDelay>180000</reuseDelay>
 		<effects>
-			<effect name="DamageShield">
+			<effect name="StatModify" fromLevel="1" toLevel="3">
+				<stat>reflectDam</stat>
 				<amount>
 					<value level="1">10</value>
 					<value level="2">15</value>
 					<value level="3">20</value>
 				</amount>
+				<mode>DIFF</mode>
 			</effect>
 		</effects>
 	</skill>
-	<skill id="3205" toLevel="2" name="Item Skill: Party Return">
+	<skill id="3205" toLevel="2" name="Item Skill: Party Recall">
 		<!-- Active: Teleports party members to a village. Cannot be used in a specially designated place such as the GM Consultation Service. -->
 		<icon>icon.skill3123</icon>
+		<operateType>A1</operateType>
+		<targetType>SELF</targetType>
+		<affectScope>PARTY</affectScope>
 		<affectRange>1000</affectRange>
 		<blockedInOlympiad>true</blockedInOlympiad>
 		<hitTime>
@@ -225,21 +191,29 @@
 			<value level="2">56</value>
 		</magicLevel>
 		<mpConsume>
-			<value level="1">171</value>
+			<value level="1">163</value>
 			<value level="2">244</value>
 		</mpConsume>
 		<mpInitialConsume>
-			<value level="1">43</value>
+			<value level="1">51</value>
 			<value level="2">61</value>
 		</mpInitialConsume>
-		<operateType>A1</operateType>
-		<reuseDelay>3600000</reuseDelay>
-		<magicCriticalRate>5</magicCriticalRate>
-		<targetType>SELF</targetType>
-		<affectScope>PARTY</affectScope>
-		<affectObject>FRIEND</affectObject>
+		<reuseDelay>180000</reuseDelay>
 		<conditions>
 			<condition name="OpCanEscape" />
+			<condition name="OpInZoneList">
+				<zoneIds>
+					<item>10501</item>
+					<item>10502</item>
+					<item>10503</item>
+					<item>10504</item>
+					<item>10505</item>
+					<item>10506</item>
+					<item>10507</item>
+					<item>10508</item>
+				</zoneIds>
+				<isWithin>false</isWithin>
+			</condition>
 		</conditions>
 		<effects>
 			<effect name="Escape">
@@ -250,6 +224,8 @@
 	<skill id="3206" toLevel="10" name="Item Skill: Music">
 		<!-- Active: Plays music. -->
 		<icon>icon.skill3123</icon>
+		<operateType>A1</operateType>
+		<targetType>SELF</targetType>
 		<isMagic>2</isMagic> <!-- Static Skill -->
 		<magicLevel>
 			<value level="1">46</value>
@@ -263,16 +239,13 @@
 			<value level="9">70</value>
 			<value level="10">75</value>
 		</magicLevel>
-		<operateType>A1</operateType>
-		<reuseDelay>12000</reuseDelay>
-		<magicCriticalRate>5</magicCriticalRate>
-		<hitCancelTime>0</hitCancelTime>
-		<targetType>SELF</targetType>
-		<affectScope>SINGLE</affectScope>
+		<reuseDelay>180000</reuseDelay>
 	</skill>
 	<skill id="3207" toLevel="10" name="Item Skill: Heal">
-		<!-- Chance: Has a chance of restoring HP when attacked. -->
+		<!-- Chance: Restores your HP by using attack rate. -->
 		<icon>icon.skill3080</icon>
+		<operateType>P</operateType>
+		<targetType>SELF</targetType>
 		<magicLevel>
 			<value level="1">46</value>
 			<value level="2">49</value>
@@ -285,16 +258,14 @@
 			<value level="9">70</value>
 			<value level="10">75</value>
 		</magicLevel>
-		<operateType>P</operateType>
-		<magicCriticalRate>5</magicCriticalRate>
 		<effects>
-			<effect name="TriggerSkillByDamage">
-				<!-- Heal -->
+			<effect name="TriggerSkillByDamageReceived">
 				<attackerType>Creature</attackerType>
-				<chance>2</chance>
-				<targetType>SELF</targetType>
+				<minAttackerLevel>1</minAttackerLevel>
+				<maxAttackerLevel>100</maxAttackerLevel>
 				<minDamage>1</minDamage>
-				<skillId>5146</skillId> <!-- Heal -->
+				<chance>2</chance>
+				<skillId>5146</skillId>
 				<skillLevel>
 					<value level="1">1</value>
 					<value level="2">2</value>
@@ -307,12 +278,15 @@
 					<value level="9">9</value>
 					<value level="10">10</value>
 				</skillLevel>
+				<targetType>SELF</targetType>
 			</effect>
 		</effects>
 	</skill>
 	<skill id="3208" toLevel="10" name="Item Skill: Blessed Body">
-		<!-- Chance: Has a chance of increasing Max HP for a certain amount of time when attacked. -->
+		<!-- Chance: Increases maximum HP by using attack rate for a certain amount of time. -->
 		<icon>icon.skill3080</icon>
+		<operateType>P</operateType>
+		<targetType>SELF</targetType>
 		<magicLevel>
 			<value level="1">46</value>
 			<value level="2">49</value>
@@ -325,16 +299,14 @@
 			<value level="9">70</value>
 			<value level="10">75</value>
 		</magicLevel>
-		<operateType>P</operateType>
-		<magicCriticalRate>5</magicCriticalRate>
 		<effects>
-			<effect name="TriggerSkillByDamage">
-				<!-- Blessed Body -->
+			<effect name="TriggerSkillByDamageReceived">
 				<attackerType>Creature</attackerType>
-				<chance>1</chance>
-				<targetType>SELF</targetType>
+				<minAttackerLevel>1</minAttackerLevel>
+				<maxAttackerLevel>100</maxAttackerLevel>
 				<minDamage>1</minDamage>
-				<skillId>5147</skillId> <!-- Blessed Body -->
+				<chance>1</chance>
+				<skillId>5147</skillId>
 				<skillLevel>
 					<value level="1">1</value>
 					<value level="2">2</value>
@@ -347,12 +319,15 @@
 					<value level="9">9</value>
 					<value level="10">10</value>
 				</skillLevel>
+				<targetType>SELF</targetType>
 			</effect>
 		</effects>
 	</skill>
 	<skill id="3209" toLevel="10" name="Item Skill: Prayer">
-		<!-- Chance: Has a chance of increasing the effect of HP recovery magic for a certain amount of time when attacked. -->
+		<!-- Chance: Increases the effect of HP recovery magic by using attack rate for a certain amount of time. -->
 		<icon>icon.skill3080</icon>
+		<operateType>P</operateType>
+		<targetType>SELF</targetType>
 		<magicLevel>
 			<value level="1">46</value>
 			<value level="2">49</value>
@@ -365,16 +340,14 @@
 			<value level="9">70</value>
 			<value level="10">75</value>
 		</magicLevel>
-		<operateType>P</operateType>
-		<magicCriticalRate>5</magicCriticalRate>
 		<effects>
-			<effect name="TriggerSkillByDamage">
-				<!-- Prayer -->
+			<effect name="TriggerSkillByDamageReceived">
 				<attackerType>Creature</attackerType>
-				<chance>1</chance>
-				<targetType>SELF</targetType>
+				<minAttackerLevel>1</minAttackerLevel>
+				<maxAttackerLevel>100</maxAttackerLevel>
 				<minDamage>1</minDamage>
-				<skillId>5148</skillId> <!-- Prayer -->
+				<chance>1</chance>
+				<skillId>5148</skillId>
 				<skillLevel>
 					<value level="1">1</value>
 					<value level="2">2</value>
@@ -387,12 +360,15 @@
 					<value level="9">9</value>
 					<value level="10">10</value>
 				</skillLevel>
+				<targetType>SELF</targetType>
 			</effect>
 		</effects>
 	</skill>
 	<skill id="3210" toLevel="10" name="Item Skill: Recharge">
-		<!-- Chance: Has a chance of restoring MP when attacked. -->
+		<!-- Chance: Restores your MP by using attack rate. -->
 		<icon>icon.skill3080</icon>
+		<operateType>P</operateType>
+		<targetType>SELF</targetType>
 		<magicLevel>
 			<value level="1">46</value>
 			<value level="2">49</value>
@@ -405,16 +381,14 @@
 			<value level="9">70</value>
 			<value level="10">75</value>
 		</magicLevel>
-		<operateType>P</operateType>
-		<magicCriticalRate>5</magicCriticalRate>
 		<effects>
-			<effect name="TriggerSkillByDamage">
-				<!-- Recharge -->
+			<effect name="TriggerSkillByDamageReceived">
 				<attackerType>Creature</attackerType>
-				<chance>1</chance>
-				<targetType>SELF</targetType>
+				<minAttackerLevel>1</minAttackerLevel>
+				<maxAttackerLevel>100</maxAttackerLevel>
 				<minDamage>1</minDamage>
-				<skillId>5149</skillId> <!-- Recharge -->
+				<chance>1</chance>
+				<skillId>5149</skillId>
 				<skillLevel>
 					<value level="1">1</value>
 					<value level="2">2</value>
@@ -427,12 +401,15 @@
 					<value level="9">9</value>
 					<value level="10">10</value>
 				</skillLevel>
+				<targetType>SELF</targetType>
 			</effect>
 		</effects>
 	</skill>
 	<skill id="3211" toLevel="10" name="Item Skill: Blessed Soul">
-		<!-- Chance: Increases Max MP for a certain amount of time when attacked. -->
+		<!-- Chance: Increases maximum MP when under attack for a certain amount of time. -->
 		<icon>icon.skill3080</icon>
+		<operateType>P</operateType>
+		<targetType>SELF</targetType>
 		<magicLevel>
 			<value level="1">46</value>
 			<value level="2">49</value>
@@ -445,16 +422,14 @@
 			<value level="9">70</value>
 			<value level="10">75</value>
 		</magicLevel>
-		<operateType>P</operateType>
-		<magicCriticalRate>5</magicCriticalRate>
 		<effects>
-			<effect name="TriggerSkillByDamage">
-				<!-- Blessed Soul -->
+			<effect name="TriggerSkillByDamageReceived">
 				<attackerType>Creature</attackerType>
-				<chance>1</chance>
-				<targetType>SELF</targetType>
+				<minAttackerLevel>1</minAttackerLevel>
+				<maxAttackerLevel>100</maxAttackerLevel>
 				<minDamage>1</minDamage>
-				<skillId>5150</skillId> <!-- Blessed Soul -->
+				<chance>1</chance>
+				<skillId>5150</skillId>
 				<skillLevel>
 					<value level="1">1</value>
 					<value level="2">2</value>
@@ -467,12 +442,15 @@
 					<value level="9">9</value>
 					<value level="10">10</value>
 				</skillLevel>
+				<targetType>SELF</targetType>
 			</effect>
 		</effects>
 	</skill>
-	<skill id="3212" toLevel="15" name="Item Skill: Mana Gain">
-		<!-- Chance: Increases the recharge recovery rate of MP when attacked. -->
+	<skill id="3212" toLevel="10" name="Item Skill: Mana Gain">
+		<!-- Chance: Increases the recharge recovery rate of MP when under attack. -->
 		<icon>icon.skill3080</icon>
+		<operateType>P</operateType>
+		<targetType>SELF</targetType>
 		<magicLevel>
 			<value level="1">46</value>
 			<value level="2">49</value>
@@ -484,22 +462,15 @@
 			<value level="8">67</value>
 			<value level="9">70</value>
 			<value level="10">75</value>
-			<value level="11">80</value>
-			<value level="12">85</value>
-			<value level="13">90</value>
-			<value level="14">95</value>
-			<value level="15">99</value>
 		</magicLevel>
-		<operateType>P</operateType>
-		<magicCriticalRate>5</magicCriticalRate>
 		<effects>
-			<effect name="TriggerSkillByDamage">
-				<!-- Mana Gain -->
+			<effect name="TriggerSkillByDamageReceived">
 				<attackerType>Creature</attackerType>
-				<chance>1</chance>
-				<targetType>SELF</targetType>
+				<minAttackerLevel>1</minAttackerLevel>
+				<maxAttackerLevel>100</maxAttackerLevel>
 				<minDamage>1</minDamage>
-				<skillId>5151</skillId> <!-- Mana Gain -->
+				<chance>1</chance>
+				<skillId>5151</skillId>
 				<skillLevel>
 					<value level="1">1</value>
 					<value level="2">2</value>
@@ -511,18 +482,16 @@
 					<value level="8">8</value>
 					<value level="9">9</value>
 					<value level="10">10</value>
-					<value level="11">11</value>
-					<value level="12">12</value>
-					<value level="13">13</value>
-					<value level="14">14</value>
-					<value level="15">15</value>
 				</skillLevel>
+				<targetType>SELF</targetType>
 			</effect>
 		</effects>
 	</skill>
 	<skill id="3213" toLevel="10" name="Item Skill: Ritual">
-		<!-- Chance: Restores CP when attacked. -->
+		<!-- Chance: Restores CP when under attack. -->
 		<icon>icon.skill3080</icon>
+		<operateType>P</operateType>
+		<targetType>SELF</targetType>
 		<magicLevel>
 			<value level="1">46</value>
 			<value level="2">49</value>
@@ -535,16 +504,14 @@
 			<value level="9">70</value>
 			<value level="10">75</value>
 		</magicLevel>
-		<operateType>P</operateType>
-		<magicCriticalRate>5</magicCriticalRate>
 		<effects>
-			<effect name="TriggerSkillByDamage">
-				<!-- Ritual -->
+			<effect name="TriggerSkillByDamageReceived">
 				<attackerType>Creature</attackerType>
-				<chance>2</chance>
-				<targetType>SELF</targetType>
+				<minAttackerLevel>1</minAttackerLevel>
+				<maxAttackerLevel>100</maxAttackerLevel>
 				<minDamage>1</minDamage>
-				<skillId>5152</skillId> <!-- Ritual -->
+				<chance>2</chance>
+				<skillId>5152</skillId>
 				<skillLevel>
 					<value level="1">1</value>
 					<value level="2">2</value>
@@ -557,12 +524,15 @@
 					<value level="9">9</value>
 					<value level="10">10</value>
 				</skillLevel>
+				<targetType>SELF</targetType>
 			</effect>
 		</effects>
 	</skill>
 	<skill id="3214" toLevel="10" name="Item Skill: Cheer">
-		<!-- Chance: Temporarily increases Max CP when attacked. -->
+		<!-- Chance: Increases maximum CP when under attack for a certain amount of time. -->
 		<icon>icon.skill3080</icon>
+		<operateType>P</operateType>
+		<targetType>SELF</targetType>
 		<magicLevel>
 			<value level="1">46</value>
 			<value level="2">49</value>
@@ -575,16 +545,14 @@
 			<value level="9">70</value>
 			<value level="10">75</value>
 		</magicLevel>
-		<operateType>P</operateType>
-		<magicCriticalRate>5</magicCriticalRate>
 		<effects>
-			<effect name="TriggerSkillByDamage">
-				<!-- Cheer -->
+			<effect name="TriggerSkillByDamageReceived">
 				<attackerType>Creature</attackerType>
+				<minAttackerLevel>1</minAttackerLevel>
+				<maxAttackerLevel>100</maxAttackerLevel>
+				<minDamage>1</minDamage>
 				<chance>2</chance>
-				<targetType>SELF</targetType>
-				<minDamage>1</minDamage>
-				<skillId>5153</skillId> <!-- Cheer -->
+				<skillId>5153</skillId>
 				<skillLevel>
 					<value level="1">1</value>
 					<value level="2">2</value>
@@ -597,12 +565,15 @@
 					<value level="9">9</value>
 					<value level="10">10</value>
 				</skillLevel>
+				<targetType>SELF</targetType>
 			</effect>
 		</effects>
 	</skill>
-	<skill id="3215" toLevel="15" name="Item Skill: Might">
-		<!-- Chance: Temporarily increases P. Atk. when attacked. -->
+	<skill id="3215" toLevel="10" name="Item Skill: Might">
+		<!-- Chance: Increases P. Atk. when under attack temporarily. -->
 		<icon>icon.skill3080</icon>
+		<operateType>P</operateType>
+		<targetType>SELF</targetType>
 		<magicLevel>
 			<value level="1">46</value>
 			<value level="2">49</value>
@@ -614,22 +585,15 @@
 			<value level="8">67</value>
 			<value level="9">70</value>
 			<value level="10">75</value>
-			<value level="11">80</value>
-			<value level="12">85</value>
-			<value level="13">90</value>
-			<value level="14">95</value>
-			<value level="15">99</value>
 		</magicLevel>
-		<operateType>P</operateType>
-		<magicCriticalRate>5</magicCriticalRate>
 		<effects>
-			<effect name="TriggerSkillByDamage">
-				<!-- Might -->
+			<effect name="TriggerSkillByDamageReceived">
 				<attackerType>Creature</attackerType>
-				<chance>1</chance>
-				<targetType>SELF</targetType>
+				<minAttackerLevel>1</minAttackerLevel>
+				<maxAttackerLevel>100</maxAttackerLevel>
 				<minDamage>1</minDamage>
-				<skillId>5154</skillId> <!-- Might -->
+				<chance>1</chance>
+				<skillId>5154</skillId>
 				<skillLevel>
 					<value level="1">1</value>
 					<value level="2">2</value>
@@ -641,18 +605,16 @@
 					<value level="8">8</value>
 					<value level="9">9</value>
 					<value level="10">10</value>
-					<value level="11">11</value>
-					<value level="12">12</value>
-					<value level="13">13</value>
-					<value level="14">14</value>
-					<value level="15">15</value>
 				</skillLevel>
+				<targetType>SELF</targetType>
 			</effect>
 		</effects>
 	</skill>
-	<skill id="3216" toLevel="15" name="Item Skill: Empower">
-		<!-- Chance: Temporarily increases M. Atk. when attacked. -->
+	<skill id="3216" toLevel="10" name="Item Skill: Empower">
+		<!-- Chance: Increases M. Atk. when under attack temporarily. -->
 		<icon>icon.skill3080</icon>
+		<operateType>P</operateType>
+		<targetType>SELF</targetType>
 		<magicLevel>
 			<value level="1">46</value>
 			<value level="2">49</value>
@@ -664,22 +626,15 @@
 			<value level="8">67</value>
 			<value level="9">70</value>
 			<value level="10">75</value>
-			<value level="11">80</value>
-			<value level="12">85</value>
-			<value level="13">90</value>
-			<value level="14">95</value>
-			<value level="15">99</value>
 		</magicLevel>
-		<operateType>P</operateType>
-		<magicCriticalRate>5</magicCriticalRate>
 		<effects>
-			<effect name="TriggerSkillByDamage">
-				<!-- Empower -->
+			<effect name="TriggerSkillByDamageReceived">
 				<attackerType>Creature</attackerType>
-				<chance>1</chance>
-				<targetType>SELF</targetType>
+				<minAttackerLevel>1</minAttackerLevel>
+				<maxAttackerLevel>100</maxAttackerLevel>
 				<minDamage>1</minDamage>
-				<skillId>5156</skillId> <!-- Empower -->
+				<chance>1</chance>
+				<skillId>5156</skillId>
 				<skillLevel>
 					<value level="1">1</value>
 					<value level="2">2</value>
@@ -691,18 +646,16 @@
 					<value level="8">8</value>
 					<value level="9">9</value>
 					<value level="10">10</value>
-					<value level="11">11</value>
-					<value level="12">12</value>
-					<value level="13">13</value>
-					<value level="14">14</value>
-					<value level="15">15</value>
 				</skillLevel>
+				<targetType>SELF</targetType>
 			</effect>
 		</effects>
 	</skill>
 	<skill id="3217" toLevel="10" name="Item Skill: Duel Might">
-		<!-- Chance: Temporarily increases PvP P. Atk. when attacked. -->
+		<!-- Chance: Increases PVP P. Atk. when under attack temporarily. -->
 		<icon>icon.skill3080</icon>
+		<operateType>P</operateType>
+		<targetType>SELF</targetType>
 		<magicLevel>
 			<value level="1">46</value>
 			<value level="2">49</value>
@@ -715,16 +668,14 @@
 			<value level="9">70</value>
 			<value level="10">75</value>
 		</magicLevel>
-		<operateType>P</operateType>
-		<magicCriticalRate>5</magicCriticalRate>
 		<effects>
-			<effect name="TriggerSkillByDamage">
-				<!-- Duel Might -->
+			<effect name="TriggerSkillByDamageReceived">
 				<attackerType>Playable</attackerType>
-				<chance>1</chance>
-				<targetType>SELF</targetType>
+				<minAttackerLevel>1</minAttackerLevel>
+				<maxAttackerLevel>100</maxAttackerLevel>
 				<minDamage>1</minDamage>
-				<skillId>5157</skillId> <!-- Duel Might -->
+				<chance>1</chance>
+				<skillId>5157</skillId>
 				<skillLevel>
 					<value level="1">1</value>
 					<value level="2">2</value>
@@ -737,12 +688,15 @@
 					<value level="9">9</value>
 					<value level="10">10</value>
 				</skillLevel>
+				<targetType>SELF</targetType>
 			</effect>
 		</effects>
 	</skill>
-	<skill id="3218" toLevel="15" name="Item Skill: Shield">
-		<!-- Chance: Temporarily increases P. Def. when attacked. -->
+	<skill id="3218" toLevel="10" name="Item Skill: Shield">
+		<!-- Chance: Increases P. Def. when under attack temporarily. -->
 		<icon>icon.skill3080</icon>
+		<operateType>P</operateType>
+		<targetType>SELF</targetType>
 		<magicLevel>
 			<value level="1">46</value>
 			<value level="2">49</value>
@@ -754,22 +708,15 @@
 			<value level="8">67</value>
 			<value level="9">70</value>
 			<value level="10">75</value>
-			<value level="11">80</value>
-			<value level="12">85</value>
-			<value level="13">90</value>
-			<value level="14">95</value>
-			<value level="15">99</value>
 		</magicLevel>
-		<operateType>P</operateType>
-		<magicCriticalRate>5</magicCriticalRate>
 		<effects>
-			<effect name="TriggerSkillByDamage">
-				<!-- Shield -->
+			<effect name="TriggerSkillByDamageReceived">
 				<attackerType>Creature</attackerType>
-				<chance>1</chance>
-				<targetType>SELF</targetType>
+				<minAttackerLevel>1</minAttackerLevel>
+				<maxAttackerLevel>100</maxAttackerLevel>
 				<minDamage>1</minDamage>
-				<skillId>5158</skillId> <!-- Shield -->
+				<chance>1</chance>
+				<skillId>5158</skillId>
 				<skillLevel>
 					<value level="1">1</value>
 					<value level="2">2</value>
@@ -781,18 +728,16 @@
 					<value level="8">8</value>
 					<value level="9">9</value>
 					<value level="10">10</value>
-					<value level="11">11</value>
-					<value level="12">12</value>
-					<value level="13">13</value>
-					<value level="14">14</value>
-					<value level="15">15</value>
 				</skillLevel>
+				<targetType>SELF</targetType>
 			</effect>
 		</effects>
 	</skill>
-	<skill id="3219" toLevel="15" name="Item Skill: Magic Barrier">
-		<!-- Chance: Temporarily increases M. Def. when attacked. -->
+	<skill id="3219" toLevel="10" name="Item Skill: Magic Barrier">
+		<!-- Chance: Increases M. Def. when under attack temporarily. -->
 		<icon>icon.skill3080</icon>
+		<operateType>P</operateType>
+		<targetType>SELF</targetType>
 		<magicLevel>
 			<value level="1">46</value>
 			<value level="2">49</value>
@@ -804,22 +749,15 @@
 			<value level="8">67</value>
 			<value level="9">70</value>
 			<value level="10">75</value>
-			<value level="11">80</value>
-			<value level="12">85</value>
-			<value level="13">90</value>
-			<value level="14">95</value>
-			<value level="15">99</value>
 		</magicLevel>
-		<operateType>P</operateType>
-		<magicCriticalRate>5</magicCriticalRate>
 		<effects>
-			<effect name="TriggerSkillByDamage">
-				<!-- Magic Barrier -->
+			<effect name="TriggerSkillByDamageReceived">
 				<attackerType>Creature</attackerType>
-				<chance>1</chance>
-				<targetType>SELF</targetType>
+				<minAttackerLevel>1</minAttackerLevel>
+				<maxAttackerLevel>100</maxAttackerLevel>
 				<minDamage>1</minDamage>
-				<skillId>5159</skillId> <!-- Magic Barrier -->
+				<chance>1</chance>
+				<skillId>5159</skillId>
 				<skillLevel>
 					<value level="1">1</value>
 					<value level="2">2</value>
@@ -831,18 +769,25 @@
 					<value level="8">8</value>
 					<value level="9">9</value>
 					<value level="10">10</value>
-					<value level="11">11</value>
-					<value level="12">12</value>
-					<value level="13">13</value>
-					<value level="14">14</value>
-					<value level="15">15</value>
 				</skillLevel>
+				<targetType>SELF</targetType>
 			</effect>
 		</effects>
 	</skill>
 	<skill id="3220" toLevel="10" name="Item Skill: Duel Weakness">
-		<!-- Chance: Temporarily decreases the opponent's PvP P. Atk. when you are attacked. -->
+		<!-- Level 1: Chance: Decreases the opponent's PVP P. Atk. when you are under attack temporarily. -->
+		<!-- Level 2: Chance: Decreases the opponent's PVP P. Atk. when you are under attack temporarily. -->
+		<!-- Level 3: Chance: Decreases the opponent's PVP P. Atk. when you are under attack temporarily. -->
+		<!-- Level 4: Chance: Decreases the opponent's PVP P. Atk. when you are under attack temporarily. -->
+		<!-- Level 5: Chance: Decreases the opponent's PVP P. Atk. when you are under attack temporarily. -->
+		<!-- Level 6: Chance: Decreases the opponent's PVP P. Atk. when you are under attack temporarily. -->
+		<!-- Level 7: Chance: Decreases the opponent's PVP P. Atk. when you are under attack temporarily. -->
+		<!-- Level 8: Chance: Decreases the opponent's PVP P. Atk. when under attack temporarily. -->
+		<!-- Level 9: Chance: Decreases the opponent's PVP P. Atk. when under attack temporarily. -->
+		<!-- Level 10: Chance: Decreases the opponent's PVP P. Atk. when you are under attack temporarily. -->
 		<icon>icon.skill3080</icon>
+		<operateType>P</operateType>
+		<targetType>SELF</targetType>
 		<magicLevel>
 			<value level="1">46</value>
 			<value level="2">49</value>
@@ -855,16 +800,14 @@
 			<value level="9">70</value>
 			<value level="10">75</value>
 		</magicLevel>
-		<operateType>P</operateType>
-		<magicCriticalRate>5</magicCriticalRate>
 		<effects>
-			<effect name="TriggerSkillByDamage">
-				<!-- Duel Weakness -->
+			<effect name="TriggerSkillByDamageReceived">
 				<attackerType>Creature</attackerType>
-				<chance>1</chance>
-				<targetType>ENEMY</targetType>
+				<minAttackerLevel>1</minAttackerLevel>
+				<maxAttackerLevel>100</maxAttackerLevel>
 				<minDamage>1</minDamage>
-				<skillId>5160</skillId> <!-- Duel Weakness -->
+				<chance>1</chance>
+				<skillId>5160</skillId>
 				<skillLevel>
 					<value level="1">1</value>
 					<value level="2">2</value>
@@ -877,12 +820,15 @@
 					<value level="9">9</value>
 					<value level="10">10</value>
 				</skillLevel>
+				<targetType>TARGET</targetType>
 			</effect>
 		</effects>
 	</skill>
-	<skill id="3221" toLevel="15" name="Item Skill: Agility">
-		<!-- Chance: Temporarily increases Evasion when attacked. -->
+	<skill id="3221" toLevel="10" name="Item Skill: Agility">
+		<!-- Chance: Increases Evasion when under attack temporarily. -->
 		<icon>icon.skill3080</icon>
+		<operateType>P</operateType>
+		<targetType>SELF</targetType>
 		<magicLevel>
 			<value level="1">46</value>
 			<value level="2">49</value>
@@ -894,22 +840,15 @@
 			<value level="8">67</value>
 			<value level="9">70</value>
 			<value level="10">75</value>
-			<value level="11">80</value>
-			<value level="12">85</value>
-			<value level="13">90</value>
-			<value level="14">95</value>
-			<value level="15">99</value>
 		</magicLevel>
-		<operateType>P</operateType>
-		<magicCriticalRate>5</magicCriticalRate>
 		<effects>
-			<effect name="TriggerSkillByDamage">
-				<!-- Agility -->
+			<effect name="TriggerSkillByDamageReceived">
 				<attackerType>Creature</attackerType>
-				<chance>1</chance>
-				<targetType>SELF</targetType>
+				<minAttackerLevel>1</minAttackerLevel>
+				<maxAttackerLevel>100</maxAttackerLevel>
 				<minDamage>1</minDamage>
-				<skillId>5161</skillId> <!-- Agility -->
+				<chance>1</chance>
+				<skillId>5161</skillId>
 				<skillLevel>
 					<value level="1">1</value>
 					<value level="2">2</value>
@@ -921,18 +860,16 @@
 					<value level="8">8</value>
 					<value level="9">9</value>
 					<value level="10">10</value>
-					<value level="11">11</value>
-					<value level="12">12</value>
-					<value level="13">13</value>
-					<value level="14">14</value>
-					<value level="15">15</value>
 				</skillLevel>
+				<targetType>SELF</targetType>
 			</effect>
 		</effects>
 	</skill>
-	<skill id="3222" toLevel="15" name="Item Skill: Guidance">
-		<!-- Chance: Temporarily increases Accuracy when attacked. -->
+	<skill id="3222" toLevel="10" name="Item Skill: Guidance">
+		<!-- Chance: Increases Accuracy when under attack temporarily. -->
 		<icon>icon.skill3080</icon>
+		<operateType>P</operateType>
+		<targetType>SELF</targetType>
 		<magicLevel>
 			<value level="1">46</value>
 			<value level="2">49</value>
@@ -944,22 +881,15 @@
 			<value level="8">67</value>
 			<value level="9">70</value>
 			<value level="10">75</value>
-			<value level="11">80</value>
-			<value level="12">85</value>
-			<value level="13">90</value>
-			<value level="14">95</value>
-			<value level="15">99</value>
 		</magicLevel>
-		<operateType>P</operateType>
-		<magicCriticalRate>5</magicCriticalRate>
 		<effects>
-			<effect name="TriggerSkillByDamage">
-				<!-- Guidance -->
+			<effect name="TriggerSkillByDamageReceived">
 				<attackerType>Creature</attackerType>
-				<chance>1</chance>
-				<targetType>SELF</targetType>
+				<minAttackerLevel>1</minAttackerLevel>
+				<maxAttackerLevel>100</maxAttackerLevel>
 				<minDamage>1</minDamage>
-				<skillId>5162</skillId> <!-- Guidance -->
+				<chance>1</chance>
+				<skillId>5162</skillId>
 				<skillLevel>
 					<value level="1">1</value>
 					<value level="2">2</value>
@@ -971,18 +901,16 @@
 					<value level="8">8</value>
 					<value level="9">9</value>
 					<value level="10">10</value>
-					<value level="11">11</value>
-					<value level="12">12</value>
-					<value level="13">13</value>
-					<value level="14">14</value>
-					<value level="15">15</value>
 				</skillLevel>
+				<targetType>SELF</targetType>
 			</effect>
 		</effects>
 	</skill>
 	<skill id="3223" toLevel="10" name="Item Skill: Focus">
-		<!-- Chance: Temporarily increases Critical Rate when attacked. -->
+		<!-- Chance: Increases the critical attack rate when under attack temporarily. -->
 		<icon>icon.skill3080</icon>
+		<operateType>P</operateType>
+		<targetType>SELF</targetType>
 		<magicLevel>
 			<value level="1">46</value>
 			<value level="2">49</value>
@@ -995,16 +923,14 @@
 			<value level="9">70</value>
 			<value level="10">75</value>
 		</magicLevel>
-		<operateType>P</operateType>
-		<magicCriticalRate>5</magicCriticalRate>
 		<effects>
-			<effect name="TriggerSkillByDamage">
-				<!-- Focus -->
+			<effect name="TriggerSkillByDamageReceived">
 				<attackerType>Creature</attackerType>
-				<chance>1</chance>
-				<targetType>SELF</targetType>
+				<minAttackerLevel>1</minAttackerLevel>
+				<maxAttackerLevel>100</maxAttackerLevel>
 				<minDamage>1</minDamage>
-				<skillId>5163</skillId> <!-- Focus -->
+				<chance>1</chance>
+				<skillId>5163</skillId>
 				<skillLevel>
 					<value level="1">1</value>
 					<value level="2">2</value>
@@ -1017,12 +943,15 @@
 					<value level="9">9</value>
 					<value level="10">10</value>
 				</skillLevel>
+				<targetType>SELF</targetType>
 			</effect>
 		</effects>
 	</skill>
 	<skill id="3224" toLevel="10" name="Item Skill: Wild Magic">
-		<!-- Chance: Temporarily increases M. Critical Rate when attacked. -->
+		<!-- Chance: Increases the critical attack rate of magic attacks when under attack temporarily. -->
 		<icon>icon.skill3080</icon>
+		<operateType>P</operateType>
+		<targetType>SELF</targetType>
 		<magicLevel>
 			<value level="1">46</value>
 			<value level="2">49</value>
@@ -1035,34 +964,35 @@
 			<value level="9">70</value>
 			<value level="10">75</value>
 		</magicLevel>
-		<operateType>P</operateType>
-		<magicCriticalRate>5</magicCriticalRate>
 		<effects>
-			<effect name="TriggerSkillByDamage">
-				<!-- Wild Magic -->
+			<effect name="TriggerSkillByDamageReceived">
 				<attackerType>Creature</attackerType>
+				<minAttackerLevel>1</minAttackerLevel>
+				<maxAttackerLevel>100</maxAttackerLevel>
+				<minDamage>1</minDamage>
 				<chance>1</chance>
+				<skillId>5164</skillId>
+				<skillLevel>
+					<value level="1">1</value>
+					<value level="2">2</value>
+					<value level="3">3</value>
+					<value level="4">4</value>
+					<value level="5">5</value>
+					<value level="6">6</value>
+					<value level="7">7</value>
+					<value level="8">8</value>
+					<value level="9">9</value>
+					<value level="10">10</value>
+				</skillLevel>
 				<targetType>SELF</targetType>
-				<minDamage>1</minDamage>
-				<skillId>5164</skillId> <!-- Wild Magic -->
-				<skillLevel>
-					<value level="1">1</value>
-					<value level="2">2</value>
-					<value level="3">3</value>
-					<value level="4">4</value>
-					<value level="5">5</value>
-					<value level="6">6</value>
-					<value level="7">7</value>
-					<value level="8">8</value>
-					<value level="9">9</value>
-					<value level="10">10</value>
-				</skillLevel>
 			</effect>
 		</effects>
 	</skill>
-	<skill id="3225" toLevel="15" name="Item Skill: Charm">
-		<!-- Chance: Decreases the enemy's aggression when you are attacked. -->
+	<skill id="3225" toLevel="10" name="Item Skill: Charm">
+		<!-- Chance: Decreases the enemy's urge to attack when you are under attack. -->
 		<icon>icon.skill3080</icon>
+		<operateType>P</operateType>
+		<targetType>SELF</targetType>
 		<magicLevel>
 			<value level="1">46</value>
 			<value level="2">49</value>
@@ -1074,22 +1004,15 @@
 			<value level="8">67</value>
 			<value level="9">70</value>
 			<value level="10">75</value>
-			<value level="11">80</value>
-			<value level="12">85</value>
-			<value level="13">90</value>
-			<value level="14">95</value>
-			<value level="15">99</value>
 		</magicLevel>
-		<operateType>P</operateType>
-		<magicCriticalRate>5</magicCriticalRate>
 		<effects>
-			<effect name="TriggerSkillByDamage">
-				<!-- Charm -->
+			<effect name="TriggerSkillByDamageReceived">
 				<attackerType>Creature</attackerType>
+				<minAttackerLevel>1</minAttackerLevel>
+				<maxAttackerLevel>100</maxAttackerLevel>
+				<minDamage>1</minDamage>
 				<chance>1</chance>
-				<targetType>ENEMY</targetType>
-				<minDamage>1</minDamage>
-				<skillId>5165</skillId> <!-- Charm -->
+				<skillId>5165</skillId>
 				<skillLevel>
 					<value level="1">1</value>
 					<value level="2">2</value>
@@ -1101,18 +1024,16 @@
 					<value level="8">8</value>
 					<value level="9">9</value>
 					<value level="10">10</value>
-					<value level="11">11</value>
-					<value level="12">12</value>
-					<value level="13">13</value>
-					<value level="14">14</value>
-					<value level="15">15</value>
 				</skillLevel>
+				<targetType>TARGET</targetType>
 			</effect>
 		</effects>
 	</skill>
-	<skill id="3226" toLevel="15" name="Item Skill: Slow">
-		<!-- Chance: Momentarily decreases the target's Speed when you are attacked. -->
+	<skill id="3226" toLevel="10" name="Item Skill: Slow">
+		<!-- Chance: Momentarily decreases a target's speed when you are under attack. -->
 		<icon>icon.skill3080</icon>
+		<operateType>P</operateType>
+		<targetType>SELF</targetType>
 		<magicLevel>
 			<value level="1">46</value>
 			<value level="2">49</value>
@@ -1124,22 +1045,15 @@
 			<value level="8">67</value>
 			<value level="9">70</value>
 			<value level="10">75</value>
-			<value level="11">80</value>
-			<value level="12">85</value>
-			<value level="13">90</value>
-			<value level="14">95</value>
-			<value level="15">99</value>
 		</magicLevel>
-		<operateType>P</operateType>
-		<magicCriticalRate>5</magicCriticalRate>
 		<effects>
-			<effect name="TriggerSkillByDamage">
-				<!-- Slow -->
+			<effect name="TriggerSkillByDamageReceived">
 				<attackerType>Creature</attackerType>
+				<minAttackerLevel>1</minAttackerLevel>
+				<maxAttackerLevel>100</maxAttackerLevel>
+				<minDamage>1</minDamage>
 				<chance>2</chance>
-				<targetType>ENEMY</targetType>
-				<minDamage>1</minDamage>
-				<skillId>5166</skillId> <!-- Decrease Speed -->
+				<skillId>5166</skillId>
 				<skillLevel>
 					<value level="1">1</value>
 					<value level="2">2</value>
@@ -1151,18 +1065,16 @@
 					<value level="8">8</value>
 					<value level="9">9</value>
 					<value level="10">10</value>
-					<value level="11">11</value>
-					<value level="12">12</value>
-					<value level="13">13</value>
-					<value level="14">14</value>
-					<value level="15">15</value>
 				</skillLevel>
+				<targetType>TARGET</targetType>
 			</effect>
 		</effects>
 	</skill>
-	<skill id="3227" toLevel="15" name="Item Skill: Winter">
-		<!-- Chance: Momentarily decreases the target's Atk. Spd. when you are attacked. -->
+	<skill id="3227" toLevel="10" name="Item Skill: Winter">
+		<!-- Chance: Momentarily decreases a target's Atk. Spd. when you are under attack. -->
 		<icon>icon.skill3080</icon>
+		<operateType>P</operateType>
+		<targetType>SELF</targetType>
 		<magicLevel>
 			<value level="1">46</value>
 			<value level="2">49</value>
@@ -1174,22 +1086,15 @@
 			<value level="8">67</value>
 			<value level="9">70</value>
 			<value level="10">75</value>
-			<value level="11">80</value>
-			<value level="12">85</value>
-			<value level="13">90</value>
-			<value level="14">95</value>
-			<value level="15">99</value>
 		</magicLevel>
-		<operateType>P</operateType>
-		<magicCriticalRate>5</magicCriticalRate>
 		<effects>
-			<effect name="TriggerSkillByDamage">
-				<!-- Winter -->
+			<effect name="TriggerSkillByDamageReceived">
 				<attackerType>Creature</attackerType>
-				<chance>4</chance>
-				<targetType>ENEMY</targetType>
+				<minAttackerLevel>1</minAttackerLevel>
+				<maxAttackerLevel>100</maxAttackerLevel>
 				<minDamage>1</minDamage>
-				<skillId>5167</skillId> <!-- Winter -->
+				<chance>4</chance>
+				<skillId>5167</skillId>
 				<skillLevel>
 					<value level="1">1</value>
 					<value level="2">2</value>
@@ -1201,18 +1106,16 @@
 					<value level="8">8</value>
 					<value level="9">9</value>
 					<value level="10">10</value>
-					<value level="11">11</value>
-					<value level="12">12</value>
-					<value level="13">13</value>
-					<value level="14">14</value>
-					<value level="15">15</value>
 				</skillLevel>
+				<targetType>TARGET</targetType>
 			</effect>
 		</effects>
 	</skill>
 	<skill id="3228" toLevel="10" name="Item Skill: Stun">
-		<!-- Activated skill: Causes a target to enter the Stun state momentarily if successfully hit. -->
+		<!-- Chance: Momentarily throws the target into a state of shock when you are under attack. -->
 		<icon>icon.skill3080</icon>
+		<operateType>P</operateType>
+		<targetType>SELF</targetType>
 		<magicLevel>
 			<value level="1">46</value>
 			<value level="2">49</value>
@@ -1225,16 +1128,14 @@
 			<value level="9">70</value>
 			<value level="10">75</value>
 		</magicLevel>
-		<operateType>P</operateType>
-		<magicCriticalRate>5</magicCriticalRate>
 		<effects>
-			<effect name="TriggerSkillByDamage">
-				<!-- Stun -->
+			<effect name="TriggerSkillByDamageReceived">
 				<attackerType>Creature</attackerType>
-				<chance>4</chance>
-				<targetType>ENEMY</targetType>
+				<minAttackerLevel>1</minAttackerLevel>
+				<maxAttackerLevel>100</maxAttackerLevel>
 				<minDamage>1</minDamage>
-				<skillId>5168</skillId> <!-- Stun -->
+				<chance>4</chance>
+				<skillId>5168</skillId>
 				<skillLevel>
 					<value level="1">1</value>
 					<value level="2">2</value>
@@ -1247,12 +1148,15 @@
 					<value level="9">9</value>
 					<value level="10">10</value>
 				</skillLevel>
+				<targetType>TARGET</targetType>
 			</effect>
 		</effects>
 	</skill>
 	<skill id="3229" toLevel="10" name="Item Skill: Hold">
-		<!-- Chance: Momentarily inflicts Hold on the target when you are attacked. Additional chance to be put into hold greatly decreases while the effect lasts. -->
+		<!-- Chance: Momentarily throws the target into a state of hold when you are under attack. The target cannot be affected by any additional hold attacks while the effect lasts. -->
 		<icon>icon.skill3080</icon>
+		<operateType>P</operateType>
+		<targetType>SELF</targetType>
 		<magicLevel>
 			<value level="1">46</value>
 			<value level="2">49</value>
@@ -1265,16 +1169,14 @@
 			<value level="9">70</value>
 			<value level="10">75</value>
 		</magicLevel>
-		<operateType>P</operateType>
-		<magicCriticalRate>5</magicCriticalRate>
 		<effects>
-			<effect name="TriggerSkillByDamage">
-				<!-- Hold -->
+			<effect name="TriggerSkillByDamageReceived">
 				<attackerType>Creature</attackerType>
-				<chance>4</chance>
-				<targetType>ENEMY</targetType>
+				<minAttackerLevel>1</minAttackerLevel>
+				<maxAttackerLevel>100</maxAttackerLevel>
 				<minDamage>1</minDamage>
-				<skillId>5169</skillId> <!-- Hold -->
+				<chance>4</chance>
+				<skillId>5169</skillId>
 				<skillLevel>
 					<value level="1">1</value>
 					<value level="2">2</value>
@@ -1287,12 +1189,15 @@
 					<value level="9">9</value>
 					<value level="10">10</value>
 				</skillLevel>
+				<targetType>TARGET</targetType>
 			</effect>
 		</effects>
 	</skill>
 	<skill id="3230" toLevel="10" name="Item Skill: Sleep">
-		<!-- Chance: Momentarily inflicts Sleep on the target when you are attacked. Additional chance to be put into sleep greatly decreases while the effect lasts. -->
+		<!-- Chance: Momentarily throws the target into a state of sleep when you are under attack. The target cannot be affected by any additional sleep attacks while the effect lasts. -->
 		<icon>icon.skill3080</icon>
+		<operateType>P</operateType>
+		<targetType>SELF</targetType>
 		<magicLevel>
 			<value level="1">46</value>
 			<value level="2">49</value>
@@ -1305,16 +1210,14 @@
 			<value level="9">70</value>
 			<value level="10">75</value>
 		</magicLevel>
-		<operateType>P</operateType>
-		<magicCriticalRate>5</magicCriticalRate>
 		<effects>
-			<effect name="TriggerSkillByDamage">
-				<!-- Sleep -->
+			<effect name="TriggerSkillByDamageReceived">
 				<attackerType>Creature</attackerType>
-				<chance>4</chance>
-				<targetType>ENEMY</targetType>
+				<minAttackerLevel>1</minAttackerLevel>
+				<maxAttackerLevel>100</maxAttackerLevel>
 				<minDamage>1</minDamage>
-				<skillId>5170</skillId> <!-- Sleep -->
+				<chance>4</chance>
+				<skillId>5170</skillId>
 				<skillLevel>
 					<value level="1">1</value>
 					<value level="2">2</value>
@@ -1327,12 +1230,15 @@
 					<value level="9">9</value>
 					<value level="10">10</value>
 				</skillLevel>
+				<targetType>TARGET</targetType>
 			</effect>
 		</effects>
 	</skill>
 	<skill id="3231" toLevel="10" name="Item Skill: Paralyze">
-		<!-- Chance: Momentarily paralyzes the target when you are attacked. -->
+		<!-- Chance: Momentarily throws the target into a state of paralysis when you are under attack. -->
 		<icon>icon.skill3080</icon>
+		<operateType>P</operateType>
+		<targetType>SELF</targetType>
 		<magicLevel>
 			<value level="1">46</value>
 			<value level="2">49</value>
@@ -1345,16 +1251,14 @@
 			<value level="9">70</value>
 			<value level="10">75</value>
 		</magicLevel>
-		<operateType>P</operateType>
-		<magicCriticalRate>5</magicCriticalRate>
 		<effects>
-			<effect name="TriggerSkillByDamage">
-				<!-- Paralyze -->
+			<effect name="TriggerSkillByDamageReceived">
 				<attackerType>Creature</attackerType>
-				<chance>4</chance>
-				<targetType>ENEMY</targetType>
+				<minAttackerLevel>1</minAttackerLevel>
+				<maxAttackerLevel>100</maxAttackerLevel>
 				<minDamage>1</minDamage>
-				<skillId>5171</skillId> <!-- Paralyze -->
+				<chance>4</chance>
+				<skillId>5171</skillId>
 				<skillLevel>
 					<value level="1">1</value>
 					<value level="2">2</value>
@@ -1367,12 +1271,15 @@
 					<value level="9">9</value>
 					<value level="10">10</value>
 				</skillLevel>
+				<targetType>TARGET</targetType>
 			</effect>
 		</effects>
 	</skill>
 	<skill id="3232" toLevel="10" name="Item Skill: Medusa">
-		<!-- Chance: Momentarily petrifies the target when you are attacked. -->
+		<!-- Chance: Momentarily throws the target into a petrified state when you are under attack. -->
 		<icon>icon.skill3080</icon>
+		<operateType>P</operateType>
+		<targetType>SELF</targetType>
 		<magicLevel>
 			<value level="1">46</value>
 			<value level="2">49</value>
@@ -1385,16 +1292,14 @@
 			<value level="9">70</value>
 			<value level="10">75</value>
 		</magicLevel>
-		<operateType>P</operateType>
-		<magicCriticalRate>5</magicCriticalRate>
 		<effects>
-			<effect name="TriggerSkillByDamage">
-				<!-- Medusa -->
+			<effect name="TriggerSkillByDamageReceived">
 				<attackerType>Creature</attackerType>
-				<chance>4</chance>
-				<targetType>ENEMY</targetType>
+				<minAttackerLevel>1</minAttackerLevel>
+				<maxAttackerLevel>100</maxAttackerLevel>
 				<minDamage>1</minDamage>
-				<skillId>5172</skillId> <!-- Medusa -->
+				<chance>4</chance>
+				<skillId>5172</skillId>
 				<skillLevel>
 					<value level="1">1</value>
 					<value level="2">2</value>
@@ -1407,12 +1312,15 @@
 					<value level="9">9</value>
 					<value level="10">10</value>
 				</skillLevel>
+				<targetType>TARGET</targetType>
 			</effect>
 		</effects>
 	</skill>
 	<skill id="3233" toLevel="10" name="Item Skill: Fear">
-		<!-- Chance: Momentarily inflicts Fear on the target and causes it to flee when you are attacked. -->
+		<!-- Chance: Momentarily throws the target into a state of fear and causes him to flee when you are under attack. -->
 		<icon>icon.skill3080</icon>
+		<operateType>P</operateType>
+		<targetType>SELF</targetType>
 		<magicLevel>
 			<value level="1">46</value>
 			<value level="2">49</value>
@@ -1425,16 +1333,14 @@
 			<value level="9">70</value>
 			<value level="10">75</value>
 		</magicLevel>
-		<operateType>P</operateType>
-		<magicCriticalRate>5</magicCriticalRate>
 		<effects>
-			<effect name="TriggerSkillByDamage">
-				<!-- Fear -->
+			<effect name="TriggerSkillByDamageReceived">
 				<attackerType>Creature</attackerType>
-				<chance>4</chance>
-				<targetType>ENEMY</targetType>
+				<minAttackerLevel>1</minAttackerLevel>
+				<maxAttackerLevel>100</maxAttackerLevel>
 				<minDamage>1</minDamage>
-				<skillId>5173</skillId> <!-- Fear -->
+				<chance>4</chance>
+				<skillId>5173</skillId>
 				<skillLevel>
 					<value level="1">1</value>
 					<value level="2">2</value>
@@ -1447,12 +1353,24 @@
 					<value level="9">9</value>
 					<value level="10">10</value>
 				</skillLevel>
+				<targetType>TARGET</targetType>
 			</effect>
 		</effects>
 	</skill>
-	<skill id="3234" toLevel="15" name="Item Skill: Poison">
-		<!-- Chance: Momentarily poisons the target when you are attacked. Effect 5. -->
+	<skill id="3234" toLevel="10" name="Item Skill: Poison">
+		<!-- Level 1: Chance: Momentarily throws the target into a poisoned state when you are under attack. Effect 5. -->
+		<!-- Level 2: Chance: Momentarily throws the target into a poisoned state when you are under attack. Effect 5. -->
+		<!-- Level 3: Chance: Momentarily throws the target into a poisoned state when you are under attack. Effect 6. -->
+		<!-- Level 4: Chance: Momentarily throws the target into a poisoned state when you are under attack. Effect 6. -->
+		<!-- Level 5: Chance: Momentarily throws the target into a poisoned state when you are under attack. Effect 6. -->
+		<!-- Level 6: Chance: Momentarily throws the target into a poisoned state when you are under attack. Effect 7. -->
+		<!-- Level 7: Chance: Momentarily throws the target into a poisoned state when you are under attack. Effect 7. -->
+		<!-- Level 8: Chance: Momentarily throws the target into a poisoned state when you are under attack. Effect 7. -->
+		<!-- Level 9: Chance: Momentarily throws the target into a poisoned state when you are under attack. Effect 8. -->
+		<!-- Level 10: Chance: Momentarily throws the target into a poisoned state when you are under attack. Effect 8. -->
 		<icon>icon.skill3080</icon>
+		<operateType>P</operateType>
+		<targetType>SELF</targetType>
 		<magicLevel>
 			<value level="1">46</value>
 			<value level="2">49</value>
@@ -1464,22 +1382,15 @@
 			<value level="8">67</value>
 			<value level="9">70</value>
 			<value level="10">75</value>
-			<value level="11">80</value>
-			<value level="12">85</value>
-			<value level="13">90</value>
-			<value level="14">95</value>
-			<value level="15">99</value>
 		</magicLevel>
-		<operateType>P</operateType>
-		<magicCriticalRate>5</magicCriticalRate>
 		<effects>
-			<effect name="TriggerSkillByDamage">
-				<!-- Poison -->
+			<effect name="TriggerSkillByDamageReceived">
 				<attackerType>Creature</attackerType>
-				<chance>4</chance>
-				<targetType>ENEMY</targetType>
+				<minAttackerLevel>1</minAttackerLevel>
+				<maxAttackerLevel>100</maxAttackerLevel>
 				<minDamage>1</minDamage>
-				<skillId>5174</skillId> <!-- Poison -->
+				<chance>4</chance>
+				<skillId>5174</skillId>
 				<skillLevel>
 					<value level="1">1</value>
 					<value level="2">2</value>
@@ -1491,18 +1402,25 @@
 					<value level="8">8</value>
 					<value level="9">9</value>
 					<value level="10">10</value>
-					<value level="11">11</value>
-					<value level="12">12</value>
-					<value level="13">13</value>
-					<value level="14">14</value>
-					<value level="15">15</value>
 				</skillLevel>
+				<targetType>TARGET</targetType>
 			</effect>
 		</effects>
 	</skill>
-	<skill id="3235" toLevel="15" name="Item Skill: Bleed">
-		<!-- Chance: Momentarily inflicts Bleed on the target and causes when you are attacked. Effect 5. -->
+	<skill id="3235" toLevel="10" name="Item Skill: Bleed">
+		<!-- Level 1: Chance: Momentarily throws the target into a bleeding state when you are under attack. Effect 5. -->
+		<!-- Level 2: Chance: Momentarily throws the target into a bleeding state when you are under attack. Effect 5. -->
+		<!-- Level 3: Chance: Momentarily throws the target into a bleeding state when you are under attack. Effect 6. -->
+		<!-- Level 4: Chance: Momentarily throws the target into a bleeding state when you are under attack. Effect 6. -->
+		<!-- Level 5: Chance: Momentarily throws the target into a bleeding state when you are under attack. Effect 6. -->
+		<!-- Level 6: Chance: Momentarily throws the target into a bleeding state when you are under attack. Effect 7. -->
+		<!-- Level 7: Chance: Momentarily throws the target into a bleeding state when you are under attack. Effect 7. -->
+		<!-- Level 8: Chance: Momentarily throws the target into a bleeding state when you are under attack. Effect 7. -->
+		<!-- Level 9: Chance: Momentarily throws the target into a bleeding state when you are under attack. Effect 8. -->
+		<!-- Level 10: Chance: Momentarily throws the target into a bleeding state when you are under attack. Effect 8. -->
 		<icon>icon.skill3080</icon>
+		<operateType>P</operateType>
+		<targetType>SELF</targetType>
 		<magicLevel>
 			<value level="1">46</value>
 			<value level="2">49</value>
@@ -1514,22 +1432,15 @@
 			<value level="8">67</value>
 			<value level="9">70</value>
 			<value level="10">75</value>
-			<value level="11">80</value>
-			<value level="12">85</value>
-			<value level="13">90</value>
-			<value level="14">95</value>
-			<value level="15">99</value>
 		</magicLevel>
-		<operateType>P</operateType>
-		<magicCriticalRate>5</magicCriticalRate>
 		<effects>
-			<effect name="TriggerSkillByDamage">
-				<!-- Bleed -->
+			<effect name="TriggerSkillByDamageReceived">
 				<attackerType>Creature</attackerType>
-				<chance>4</chance>
-				<targetType>ENEMY</targetType>
+				<minAttackerLevel>1</minAttackerLevel>
+				<maxAttackerLevel>100</maxAttackerLevel>
 				<minDamage>1</minDamage>
-				<skillId>5175</skillId> <!-- Bleed -->
+				<chance>4</chance>
+				<skillId>5175</skillId>
 				<skillLevel>
 					<value level="1">1</value>
 					<value level="2">2</value>
@@ -1541,18 +1452,16 @@
 					<value level="8">8</value>
 					<value level="9">9</value>
 					<value level="10">10</value>
-					<value level="11">11</value>
-					<value level="12">12</value>
-					<value level="13">13</value>
-					<value level="14">14</value>
-					<value level="15">15</value>
 				</skillLevel>
+				<targetType>TARGET</targetType>
 			</effect>
 		</effects>
 	</skill>
 	<skill id="3236" toLevel="10" name="Item Skill: Silence">
-		<!-- Chance: Momentarily blocks the target's magic skills when you are attacked. -->
+		<!-- Chance: Momentarily blocks the target's magic skill when you are under attack. -->
 		<icon>icon.skill3080</icon>
+		<operateType>P</operateType>
+		<targetType>SELF</targetType>
 		<magicLevel>
 			<value level="1">46</value>
 			<value level="2">49</value>
@@ -1565,16 +1474,14 @@
 			<value level="9">70</value>
 			<value level="10">75</value>
 		</magicLevel>
-		<operateType>P</operateType>
-		<magicCriticalRate>5</magicCriticalRate>
 		<effects>
-			<effect name="TriggerSkillByDamage">
-				<!-- Silence -->
+			<effect name="TriggerSkillByDamageReceived">
 				<attackerType>Creature</attackerType>
-				<chance>4</chance>
-				<targetType>ENEMY</targetType>
+				<minAttackerLevel>1</minAttackerLevel>
+				<maxAttackerLevel>100</maxAttackerLevel>
 				<minDamage>1</minDamage>
-				<skillId>5176</skillId> <!-- Silence -->
+				<chance>4</chance>
+				<skillId>5176</skillId>
 				<skillLevel>
 					<value level="1">1</value>
 					<value level="2">2</value>
@@ -1587,12 +1494,15 @@
 					<value level="9">9</value>
 					<value level="10">10</value>
 				</skillLevel>
+				<targetType>TARGET</targetType>
 			</effect>
 		</effects>
 	</skill>
 	<skill id="3237" toLevel="10" name="Item Skill: Doom">
-		<!-- Chance: Momentarily blocks all of the target's physical and magic skills when you are attacked. -->
+		<!-- Chance: Momentarily blocks all of the target's physical and magic skills when you are under attack. -->
 		<icon>icon.skill3080</icon>
+		<operateType>P</operateType>
+		<targetType>SELF</targetType>
 		<magicLevel>
 			<value level="1">46</value>
 			<value level="2">49</value>
@@ -1605,16 +1515,14 @@
 			<value level="9">70</value>
 			<value level="10">75</value>
 		</magicLevel>
-		<operateType>P</operateType>
-		<magicCriticalRate>5</magicCriticalRate>
 		<effects>
-			<effect name="TriggerSkillByDamage">
-				<!-- Doom -->
+			<effect name="TriggerSkillByDamageReceived">
 				<attackerType>Creature</attackerType>
-				<chance>4</chance>
-				<targetType>ENEMY</targetType>
+				<minAttackerLevel>1</minAttackerLevel>
+				<maxAttackerLevel>100</maxAttackerLevel>
 				<minDamage>1</minDamage>
-				<skillId>5177</skillId> <!-- Doom -->
+				<chance>4</chance>
+				<skillId>5177</skillId>
 				<skillLevel>
 					<value level="1">1</value>
 					<value level="2">2</value>
@@ -1627,439 +1535,381 @@
 					<value level="9">9</value>
 					<value level="10">10</value>
 				</skillLevel>
+				<targetType>TARGET</targetType>
 			</effect>
 		</effects>
 	</skill>
 	<skill id="3238" toLevel="10" name="Item Skill: Prayer">
 		<!-- Passive: Increases the effect of HP recovery magic when equipped. -->
 		<icon>icon.skill3238</icon>
-		<magicLevel>
-			<value level="1">46</value>
-			<value level="2">49</value>
-			<value level="3">52</value>
-			<value level="4">55</value>
-			<value level="5">58</value>
-			<value level="6">61</value>
-			<value level="7">64</value>
-			<value level="8">67</value>
-			<value level="9">70</value>
-			<value level="10">75</value>
-		</magicLevel>
 		<operateType>P</operateType>
-		<magicCriticalRate>5</magicCriticalRate>
+		<targetType>SELF</targetType>
+		<magicLevel>1</magicLevel>
 		<effects>
-			<effect name="HealEffect">
-				<amount>1</amount>
-				<mode>PER</mode>
-			</effect>
-		</effects>
-	</skill>
-	<skill id="3239" toLevel="15" name="Item Skill: Mana Gain">
-		<!-- Passive: Increases the recharge recovery rate of MP when equipped. -->
-		<icon>icon.skill3238</icon>
-		<magicLevel>
-			<value level="1">46</value>
-			<value level="2">49</value>
-			<value level="3">52</value>
-			<value level="4">55</value>
-			<value level="5">58</value>
-			<value level="6">61</value>
-			<value level="7">64</value>
-			<value level="8">67</value>
-			<value level="9">70</value>
-			<value level="10">75</value>
-			<value level="11">80</value>
-			<value level="12">85</value>
-			<value level="13">90</value>
-			<value level="14">95</value>
-			<value level="15">99</value>
-		</magicLevel>
-		<operateType>P</operateType>
-		<magicCriticalRate>5</magicCriticalRate>
-		<effects>
-			<effect name="ManaCharge">
-				<amount>1</amount>
-				<mode>DIFF</mode>
-			</effect>
-		</effects>
-	</skill>
-	<skill id="3240" toLevel="15" name="Item Skill: Might">
-		<!-- Passive: Increases P. Atk. when equipped. -->
-		<icon>icon.skill3238</icon>
-		<magicLevel>
-			<value level="1">46</value>
-			<value level="2">49</value>
-			<value level="3">52</value>
-			<value level="4">55</value>
-			<value level="5">58</value>
-			<value level="6">61</value>
-			<value level="7">64</value>
-			<value level="8">67</value>
-			<value level="9">70</value>
-			<value level="10">75</value>
-			<value level="11">80</value>
-			<value level="12">85</value>
-			<value level="13">90</value>
-			<value level="14">95</value>
-			<value level="15">99</value>
-		</magicLevel>
-		<operateType>P</operateType>
-		<magicCriticalRate>5</magicCriticalRate>
-		<effects>
-			<effect name="PAtk">
-				<amount>
-					<value level="1">10.26</value>
-					<value level="2">11.22</value>
-					<value level="3">11.94</value>
-					<value level="4">12.94</value>
-					<value level="5">13.55</value>
-					<value level="6">14.44</value>
-					<value level="7">14.85</value>
-					<value level="8">15.92</value>
-					<value level="9">16.68</value>
-					<value level="10">17.84</value>
-					<value level="11">17.84</value>
-					<value level="12">17.84</value>
-					<value level="13">17.84</value>
-					<value level="14">17.84</value>
-					<value level="15">17.84</value>
-				</amount>
-				<mode>DIFF</mode>
-			</effect>
-		</effects>
-	</skill>
-	<skill id="3241" toLevel="15" name="Item Skill: Empower">
-		<!-- Passive: Increases M. Atk. when equipped. -->
-		<icon>icon.skill3238</icon>
-		<magicLevel>
-			<value level="1">46</value>
-			<value level="2">49</value>
-			<value level="3">52</value>
-			<value level="4">55</value>
-			<value level="5">58</value>
-			<value level="6">61</value>
-			<value level="7">64</value>
-			<value level="8">67</value>
-			<value level="9">70</value>
-			<value level="10">75</value>
-			<value level="11">80</value>
-			<value level="12">85</value>
-			<value level="13">90</value>
-			<value level="14">95</value>
-			<value level="15">99</value>
-		</magicLevel>
-		<operateType>P</operateType>
-		<magicCriticalRate>5</magicCriticalRate>
-		<effects>
-			<effect name="MAtk">
-				<amount>55</amount>
-				<mode>DIFF</mode>
-			</effect>
-		</effects>
-	</skill>
-	<skill id="3243" toLevel="10" name="Item Skill: Duel Might">
-		<!-- Passive: Increases PvP P. Atk. when equipped. -->
-		<icon>icon.skill3238</icon>
-		<magicLevel>
-			<value level="1">46</value>
-			<value level="2">49</value>
-			<value level="3">52</value>
-			<value level="4">55</value>
-			<value level="5">58</value>
-			<value level="6">61</value>
-			<value level="7">64</value>
-			<value level="8">67</value>
-			<value level="9">70</value>
-			<value level="10">75</value>
-		</magicLevel>
-		<operateType>P</operateType>
-		<magicCriticalRate>5</magicCriticalRate>
-		<effects>
-			<effect name="PvpPhysicalAttackDamageBonus">
-				<amount>5</amount>
-				<mode>PER</mode>
-			</effect>
-			<effect name="PvpPhysicalSkillDamageBonus">
-				<amount>5</amount>
-				<mode>PER</mode>
-			</effect>
-		</effects>
-	</skill>
-	<skill id="3244" toLevel="15" name="Item Skill: Shield">
-		<!-- Passive: Increases P. Def. when equipped. -->
-		<icon>icon.skill3238</icon>
-		<magicLevel>
-			<value level="1">46</value>
-			<value level="2">49</value>
-			<value level="3">52</value>
-			<value level="4">55</value>
-			<value level="5">58</value>
-			<value level="6">61</value>
-			<value level="7">64</value>
-			<value level="8">67</value>
-			<value level="9">70</value>
-			<value level="10">75</value>
-			<value level="11">80</value>
-			<value level="12">85</value>
-			<value level="13">90</value>
-			<value level="14">95</value>
-			<value level="15">99</value>
-		</magicLevel>
-		<operateType>P</operateType>
-		<magicCriticalRate>5</magicCriticalRate>
-		<effects>
-			<effect name="PhysicalDefence">
-				<amount>
-					<value level="1">12.78</value>
-					<value level="2">13.73</value>
-					<value level="3">14.14</value>
-					<value level="4">15.13</value>
-					<value level="5">16.46</value>
-					<value level="6">17.43</value>
-					<value level="7">17.69</value>
-					<value level="8">18.63</value>
-					<value level="9">19.77</value>
-					<value level="10">20.3</value>
-					<value level="11">20.3</value>
-					<value level="12">20.3</value>
-					<value level="13">20.3</value>
-					<value level="14">20.3</value>
-					<value level="15">20.3</value>
-				</amount>
-				<mode>DIFF</mode>
-			</effect>
-		</effects>
-	</skill>
-	<skill id="3245" toLevel="15" name="Item Skill: Magic Barrier">
-		<!-- Passive: Increases M. Def. when equipped. -->
-		<icon>icon.skill3238</icon>
-		<magicLevel>
-			<value level="1">46</value>
-			<value level="2">49</value>
-			<value level="3">52</value>
-			<value level="4">55</value>
-			<value level="5">58</value>
-			<value level="6">61</value>
-			<value level="7">64</value>
-			<value level="8">67</value>
-			<value level="9">70</value>
-			<value level="10">75</value>
-			<value level="11">80</value>
-			<value level="12">85</value>
-			<value level="13">90</value>
-			<value level="14">95</value>
-			<value level="15">99</value>
-		</magicLevel>
-		<operateType>P</operateType>
-		<magicCriticalRate>5</magicCriticalRate>
-		<effects>
-			<effect name="MagicalDefence">
-				<amount>
-					<value level="1">10.8</value>
-					<value level="2">11.62</value>
-					<value level="3">11.96</value>
-					<value level="4">12.66</value>
-					<value level="5">13.01</value>
-					<value level="6">13.08</value>
-					<value level="7">14</value>
-					<value level="8">14.99</value>
-					<value level="9">15.88</value>
-					<value level="10">16.32</value>
-					<value level="11">16.32</value>
-					<value level="12">16.32</value>
-					<value level="13">16.32</value>
-					<value level="14">16.32</value>
-					<value level="15">16.32</value>
-				</amount>
-				<mode>DIFF</mode>
-			</effect>
-		</effects>
-	</skill>
-	<skill id="3246" toLevel="10" name="Item Skill: Heal Empower">
-		<!-- Passive: Increases the power of HP recovery magic when equipped. -->
-		<icon>icon.skill3238</icon>
-		<magicLevel>
-			<value level="1">46</value>
-			<value level="2">49</value>
-			<value level="3">52</value>
-			<value level="4">55</value>
-			<value level="5">58</value>
-			<value level="6">61</value>
-			<value level="7">64</value>
-			<value level="8">67</value>
-			<value level="9">70</value>
-			<value level="10">75</value>
-		</magicLevel>
-		<operateType>P</operateType>
-		<magicCriticalRate>5</magicCriticalRate>
-		<effects>
-			<effect name="HealEffect">
+			<effect name="StatModify" fromLevel="1" toLevel="10">
+				<stat>healEffect</stat>
 				<amount>
 					<value level="1">10</value>
 					<value level="2">11</value>
 					<value level="3">12</value>
 					<value level="4">13</value>
 					<value level="5">14</value>
-					<value level="6">16</value>
-					<value level="7">17</value>
-					<value level="8">18</value>
-					<value level="9">19</value>
-					<value level="10">20</value>
+					<value level="6">15</value>
+					<value level="7">16</value>
+					<value level="8">17</value>
+					<value level="9">18</value>
+					<value level="10">19</value>
+				</amount>
+				<mode>PER</mode>
+			</effect>
+		</effects>
+	</skill>
+	<skill id="3239" toLevel="10" name="Item Skill: Mana Gain">
+		<!-- Passive: Increases the recharge recovery rate of MP when equipped. -->
+		<icon>icon.skill3238</icon>
+		<operateType>P</operateType>
+		<targetType>SELF</targetType>
+		<magicLevel>1</magicLevel>
+		<effects>
+			<effect name="StatModify" fromLevel="1" toLevel="10">
+				<stat>manaCharge</stat>
+				<amount>
+					<value level="1">5</value>
+					<value level="2">10</value>
+					<value level="3">15</value>
+					<value level="4">20</value>
+					<value level="5">25</value>
+					<value level="6">30</value>
+					<value level="7">35</value>
+					<value level="8">40</value>
+					<value level="9">45</value>
+					<value level="10">50</value>
+				</amount>
+				<mode>PER</mode>
+			</effect>
+		</effects>
+	</skill>
+	<skill id="3240" toLevel="10" name="Item Skill: Might">
+		<!-- Level 1: Passive: Increases P. Atk. when equipped -->
+		<!-- Level 2: Passive: Increases P. Atk. when equipped. -->
+		<!-- Level 3: Passive: Increases P. Atk. when equipped. -->
+		<!-- Level 4: Passive: Increases P. Atk. when equipped. -->
+		<!-- Level 5: Passive: Increases P. Atk. when equipped. -->
+		<!-- Level 6: Passive: Increases P. Atk. when equipped. -->
+		<!-- Level 7: Passive: Increases P. Atk. when equipped. -->
+		<!-- Level 8: Passive: Increases P. Atk. when equipped. -->
+		<!-- Level 9: Passive: Increases P. Atk. when equipped. -->
+		<!-- Level 10: Passive: Increases P. Atk. when equipped. -->
+		<icon>icon.skill3238</icon>
+		<operateType>P</operateType>
+		<targetType>SELF</targetType>
+		<magicLevel>1</magicLevel>
+		<effects>
+			<effect name="StatModify" fromLevel="1" toLevel="10">
+				<stat>pAtk</stat>
+				<amount>
+					<value level="1">1</value>
+					<value level="2">2</value>
+					<value level="3">3</value>
+					<value level="4">4</value>
+					<value level="5">5</value>
+					<value level="6">6</value>
+					<value level="7">7</value>
+					<value level="8">8</value>
+					<value level="9">9</value>
+					<value level="10">10</value>
+				</amount>
+				<mode>PER</mode>
+			</effect>
+		</effects>
+	</skill>
+	<skill id="3241" toLevel="10" name="Item Skill: Empower">
+		<!-- Passive: Increases M. Atk. when equipped. -->
+		<icon>icon.skill3238</icon>
+		<operateType>P</operateType>
+		<targetType>SELF</targetType>
+		<magicLevel>1</magicLevel>
+		<effects>
+			<effect name="StatModify" fromLevel="1" toLevel="10">
+				<stat>mAtk</stat>
+				<amount>
+					<value level="1">5</value>
+					<value level="2">10</value>
+					<value level="3">15</value>
+					<value level="4">20</value>
+					<value level="5">25</value>
+					<value level="6">30</value>
+					<value level="7">35</value>
+					<value level="8">40</value>
+					<value level="9">45</value>
+					<value level="10">50</value>
+				</amount>
+				<mode>PER</mode>
+			</effect>
+		</effects>
+	</skill>
+	<skill id="3243" toLevel="10" name="Item Skill: Duel Might">
+		<!-- Passive: Increases PVP P. Atk. when equipped. -->
+		<icon>icon.skill3238</icon>
+		<operateType>P</operateType>
+		<targetType>SELF</targetType>
+		<magicLevel>1</magicLevel>
+		<effects>
+			<effect name="StatModify" fromLevel="1" toLevel="10">
+				<stat>pvpPhysDmg</stat>
+				<amount>
+					<value level="1">10</value>
+					<value level="2">11</value>
+					<value level="3">12</value>
+					<value level="4">13</value>
+					<value level="5">14</value>
+					<value level="6">15</value>
+					<value level="7">16</value>
+					<value level="8">17</value>
+					<value level="9">18</value>
+					<value level="10">19</value>
+				</amount>
+				<mode>PER</mode>
+			</effect>
+			<effect name="StatModify" fromLevel="1" toLevel="10">
+				<stat>pvpPhysSkillsDmg</stat>
+				<amount>
+					<value level="1">10</value>
+					<value level="2">11</value>
+					<value level="3">12</value>
+					<value level="4">13</value>
+					<value level="5">14</value>
+					<value level="6">15</value>
+					<value level="7">16</value>
+					<value level="8">17</value>
+					<value level="9">18</value>
+					<value level="10">19</value>
+				</amount>
+				<mode>PER</mode>
+			</effect>
+		</effects>
+	</skill>
+	<skill id="3244" toLevel="10" name="Item Skill: Shield">
+		<!-- Passive: Increases P. Def. when equipped. -->
+		<icon>icon.skill3238</icon>
+		<operateType>P</operateType>
+		<targetType>SELF</targetType>
+		<magicLevel>1</magicLevel>
+		<effects>
+			<effect name="StatModify" fromLevel="1" toLevel="10">
+				<stat>pDef</stat>
+				<amount>
+					<value level="1">1</value>
+					<value level="2">2</value>
+					<value level="3">3</value>
+					<value level="4">4</value>
+					<value level="5">5</value>
+					<value level="6">6</value>
+					<value level="7">7</value>
+					<value level="8">8</value>
+					<value level="9">9</value>
+					<value level="10">10</value>
+				</amount>
+				<mode>PER</mode>
+			</effect>
+		</effects>
+	</skill>
+	<skill id="3245" toLevel="10" name="Item Skill: Magic Barrier">
+		<!-- Passive: Increases M. Def. when equipped. -->
+		<icon>icon.skill3238</icon>
+		<operateType>P</operateType>
+		<targetType>SELF</targetType>
+		<magicLevel>1</magicLevel>
+		<effects>
+			<effect name="StatModify" fromLevel="1" toLevel="10">
+				<stat>mDef</stat>
+				<amount>
+					<value level="1">1</value>
+					<value level="2">2</value>
+					<value level="3">3</value>
+					<value level="4">4</value>
+					<value level="5">5</value>
+					<value level="6">6</value>
+					<value level="7">7</value>
+					<value level="8">8</value>
+					<value level="9">9</value>
+					<value level="10">10</value>
+				</amount>
+				<mode>PER</mode>
+			</effect>
+		</effects>
+	</skill>
+	<skill id="3246" toLevel="10" name="Item Skill: Heal Empower">
+		<!-- Passive: Increases the power of HP recovery magic when equipped. -->
+		<icon>icon.skill3238</icon>
+		<operateType>P</operateType>
+		<targetType>SELF</targetType>
+		<magicLevel>1</magicLevel>
+		<effects>
+			<effect name="StatModify" fromLevel="1" toLevel="10">
+				<stat>healEffect</stat>
+				<amount>
+					<value level="1">10</value>
+					<value level="2">11</value>
+					<value level="3">12</value>
+					<value level="4">13</value>
+					<value level="5">14</value>
+					<value level="6">15</value>
+					<value level="7">16</value>
+					<value level="8">17</value>
+					<value level="9">18</value>
+					<value level="10">19</value>
 				</amount>
 				<mode>DIFF</mode>
 			</effect>
 		</effects>
 	</skill>
-	<skill id="3247" toLevel="15" name="Item Skill: Agility">
-		<!-- Passive: Increases Evasion when equipped. -->
+	<skill id="3247" toLevel="10" name="Item Skill: Agility">
+		<!-- Passive: Increases evasion when equipped. -->
 		<icon>icon.skill3238</icon>
-		<magicLevel>
-			<value level="1">46</value>
-			<value level="2">49</value>
-			<value level="3">52</value>
-			<value level="4">55</value>
-			<value level="5">58</value>
-			<value level="6">61</value>
-			<value level="7">64</value>
-			<value level="8">67</value>
-			<value level="9">70</value>
-			<value level="10">75</value>
-			<value level="11">80</value>
-			<value level="12">85</value>
-			<value level="13">90</value>
-			<value level="14">95</value>
-			<value level="15">99</value>
-		</magicLevel>
 		<operateType>P</operateType>
-		<magicCriticalRate>5</magicCriticalRate>
+		<targetType>SELF</targetType>
+		<magicLevel>1</magicLevel>
 		<effects>
-			<effect name="PhysicalEvasion">
-				<amount>2</amount>
+			<effect name="StatModify" fromLevel="1" toLevel="10">
+				<stat>rEvas</stat>
+				<amount>
+					<value level="1">0.4</value>
+					<value level="2">0.8</value>
+					<value level="3">1.2</value>
+					<value level="4">1.6</value>
+					<value level="5">2.0</value>
+					<value level="6">2.4</value>
+					<value level="7">2.8</value>
+					<value level="8">3.2</value>
+					<value level="9">3.6</value>
+					<value level="10">4.0</value>
+				</amount>
 				<mode>DIFF</mode>
 			</effect>
 		</effects>
 	</skill>
-	<skill id="3248" toLevel="15" name="Item Skill: Guidance">
-		<!-- Passive: Increases Accuracy when equipped. -->
+	<skill id="3248" toLevel="10" name="Item Skill: Guidance">
+		<!-- Passive: Increases accuracy when equipped. -->
 		<icon>icon.skill3238</icon>
-		<magicLevel>
-			<value level="1">46</value>
-			<value level="2">49</value>
-			<value level="3">52</value>
-			<value level="4">55</value>
-			<value level="5">58</value>
-			<value level="6">61</value>
-			<value level="7">64</value>
-			<value level="8">67</value>
-			<value level="9">70</value>
-			<value level="10">75</value>
-			<value level="11">80</value>
-			<value level="12">85</value>
-			<value level="13">90</value>
-			<value level="14">95</value>
-			<value level="15">99</value>
-		</magicLevel>
 		<operateType>P</operateType>
-		<magicCriticalRate>5</magicCriticalRate>
+		<targetType>SELF</targetType>
+		<magicLevel>1</magicLevel>
 		<effects>
-			<effect name="Accuracy">
-				<amount>2</amount>
+			<effect name="StatModify" fromLevel="1" toLevel="10">
+				<stat>accCombat</stat>
+				<amount>
+					<value level="1">0.4</value>
+					<value level="2">0.8</value>
+					<value level="3">1.2</value>
+					<value level="4">1.6</value>
+					<value level="5">2.0</value>
+					<value level="6">2.4</value>
+					<value level="7">2.8</value>
+					<value level="8">3.2</value>
+					<value level="9">3.6</value>
+					<value level="10">4.0</value>
+				</amount>
 				<mode>DIFF</mode>
 			</effect>
 		</effects>
 	</skill>
 	<skill id="3249" toLevel="10" name="Item Skill: Focus">
-		<!-- Passive: Increases Critical Rate when equipped. -->
+		<!-- Passive: Increases critical attack rate when equipped. -->
 		<icon>icon.skill3238</icon>
-		<magicLevel>
-			<value level="1">46</value>
-			<value level="2">49</value>
-			<value level="3">52</value>
-			<value level="4">55</value>
-			<value level="5">58</value>
-			<value level="6">61</value>
-			<value level="7">64</value>
-			<value level="8">67</value>
-			<value level="9">70</value>
-			<value level="10">75</value>
-		</magicLevel>
 		<operateType>P</operateType>
-		<magicCriticalRate>5</magicCriticalRate>
+		<targetType>SELF</targetType>
+		<magicLevel>1</magicLevel>
 		<effects>
-			<effect name="CriticalRate">
-				<amount>20</amount>
+			<effect name="StatModify" fromLevel="1" toLevel="10">
+				<stat>critRate</stat>
+				<amount>
+					<value level="1">5</value>
+					<value level="2">10</value>
+					<value level="3">15</value>
+					<value level="4">20</value>
+					<value level="5">25</value>
+					<value level="6">30</value>
+					<value level="7">35</value>
+					<value level="8">40</value>
+					<value level="9">45</value>
+					<value level="10">50</value>
+				</amount>
 				<mode>PER</mode>
 			</effect>
 		</effects>
 	</skill>
 	<skill id="3250" toLevel="10" name="Item Skill: Wild Magic">
-		<!-- Passive: Increases M. Critical Rate when equipped. -->
+		<!-- Passive: Increases the critical attack rate of magic attacks when equipped. -->
 		<icon>icon.skill3238</icon>
-		<magicLevel>
-			<value level="1">46</value>
-			<value level="2">49</value>
-			<value level="3">52</value>
-			<value level="4">55</value>
-			<value level="5">58</value>
-			<value level="6">61</value>
-			<value level="7">64</value>
-			<value level="8">67</value>
-			<value level="9">70</value>
-			<value level="10">75</value>
-		</magicLevel>
 		<operateType>P</operateType>
-		<magicCriticalRate>5</magicCriticalRate>
+		<targetType>SELF</targetType>
+		<magicLevel>1</magicLevel>
 		<effects>
-			<effect name="MagicCriticalRate">
-				<amount>4</amount>
-				<mode>DIFF</mode>
-			</effect>
-		</effects>
-	</skill>
-	<skill id="3251" toLevel="10" name="Item Skill: Weight Limit">
-		<!-- Passive: Increases weight limit by 2 times. -->
-		<icon>icon.skill3238</icon>
-		<magicLevel>
-			<value level="1">46</value>
-			<value level="2">49</value>
-			<value level="3">52</value>
-			<value level="4">55</value>
-			<value level="5">58</value>
-			<value level="6">61</value>
-			<value level="7">64</value>
-			<value level="8">67</value>
-			<value level="9">70</value>
-			<value level="10">75</value>
-		</magicLevel>
-		<operateType>P</operateType>
-		<magicCriticalRate>5</magicCriticalRate>
-		<effects>
-			<effect name="WeightLimit">
-				<amount>100</amount>
+			<effect name="StatModify" fromLevel="1" toLevel="10">
+				<stat>mCritRate</stat>
+				<amount>
+					<value level="1">5</value>
+					<value level="2">10</value>
+					<value level="3">15</value>
+					<value level="4">20</value>
+					<value level="5">25</value>
+					<value level="6">30</value>
+					<value level="7">35</value>
+					<value level="8">40</value>
+					<value level="9">45</value>
+					<value level="10">50</value>
+				</amount>
 				<mode>PER</mode>
 			</effect>
 		</effects>
 	</skill>
-	<skill id="3252" toLevel="10" name="Item Skill: Eva's Kiss">
+	<skill id="3251" toLevel="10" name="Item Skill: Weight Limit">
+		<!-- Passive: Increases the weapon weight limit by 2 times when equipped. -->
+		<icon>icon.skill3238</icon>
+		<operateType>P</operateType>
+		<targetType>SELF</targetType>
+		<magicLevel>1</magicLevel>
+		<effects>
+			<effect name="StatModify" fromLevel="1" toLevel="10">
+				<stat>weightLimit</stat>
+				<amount>
+					<value level="1">5</value>
+					<value level="2">10</value>
+					<value level="3">15</value>
+					<value level="4">20</value>
+					<value level="5">25</value>
+					<value level="6">30</value>
+					<value level="7">35</value>
+					<value level="8">40</value>
+					<value level="9">45</value>
+					<value level="10">50</value>
+				</amount>
+				<mode>PER</mode>
+			</effect>
+		</effects>
+	</skill>
+	<skill id="3252" toLevel="10" name="Item Skill: Kiss of Eva">
 		<!-- Passive: Increases lung capacity when equipped. -->
 		<icon>icon.skill3238</icon>
-		<magicLevel>
-			<value level="1">46</value>
-			<value level="2">49</value>
-			<value level="3">52</value>
-			<value level="4">55</value>
-			<value level="5">58</value>
-			<value level="6">61</value>
-			<value level="7">64</value>
-			<value level="8">67</value>
-			<value level="9">70</value>
-			<value level="10">75</value>
-		</magicLevel>
 		<operateType>P</operateType>
-		<magicCriticalRate>5</magicCriticalRate>
+		<targetType>SELF</targetType>
+		<magicLevel>1</magicLevel>
 		<effects>
-			<effect name="Breath">
-				<amount>500</amount>
+			<effect name="StatModify" fromLevel="1" toLevel="10">
+				<stat>breath</stat>
+				<amount>
+					<value level="1">5</value>
+					<value level="2">10</value>
+					<value level="3">20</value>
+					<value level="4">30</value>
+					<value level="5">40</value>
+					<value level="6">50</value>
+					<value level="7">60</value>
+					<value level="8">70</value>
+					<value level="9">80</value>
+					<value level="10">100</value>
+				</amount>
 				<mode>PER</mode>
 			</effect>
 		</effects>
@@ -2067,200 +1917,151 @@
 	<skill id="3253" toLevel="10" name="Item Skill: Acrobatics">
 		<!-- Passive: Increases the height from which you can jump without sustaining damage when equipped. -->
 		<icon>icon.skill3238</icon>
-		<magicLevel>
-			<value level="1">46</value>
-			<value level="2">49</value>
-			<value level="3">52</value>
-			<value level="4">55</value>
-			<value level="5">58</value>
-			<value level="6">61</value>
-			<value level="7">64</value>
-			<value level="8">67</value>
-			<value level="9">70</value>
-			<value level="10">75</value>
-		</magicLevel>
 		<operateType>P</operateType>
-		<magicCriticalRate>5</magicCriticalRate>
+		<targetType>SELF</targetType>
+		<magicLevel>1</magicLevel>
 		<effects>
-			<effect name="SafeFallHeight">
-				<amount>-100</amount>
+			<effect name="StatModify">
+				<stat>fall</stat>
+				<amount>-60</amount>
 				<mode>DIFF</mode>
 			</effect>
 		</effects>
 	</skill>
-	<skill id="3254" toLevel="15" name="Item Skill: Iron Body">
-		<!-- Passive: Increases Resistance to damage from falling when equipped. -->
+	<skill id="3254" toLevel="10" name="Item Skill: Iron Body">
+		<!-- Passive: Raises resistance to damage from falling when equipped. -->
 		<icon>icon.skill3238</icon>
-		<magicLevel>
-			<value level="1">46</value>
-			<value level="2">49</value>
-			<value level="3">52</value>
-			<value level="4">55</value>
-			<value level="5">58</value>
-			<value level="6">61</value>
-			<value level="7">64</value>
-			<value level="8">67</value>
-			<value level="9">70</value>
-			<value level="10">75</value>
-			<value level="11">80</value>
-			<value level="12">85</value>
-			<value level="13">90</value>
-			<value level="14">95</value>
-			<value level="15">99</value>
-		</magicLevel>
 		<operateType>P</operateType>
-		<magicCriticalRate>5</magicCriticalRate>
+		<targetType>SELF</targetType>
+		<magicLevel>1</magicLevel>
 		<effects>
-			<effect name="AreaDamage">
-				<amount>-40</amount>
-			</effect>
-		</effects>
-	</skill>
-	<skill id="3255" toLevel="8" name="Item Skill: Skill Clarity">
-		<!-- Passive: Decreases MP Consumption for physical skills when equipped. -->
-		<icon>icon.skill3238</icon>
-		<magicLevel>
-			<value level="1">55</value>
-			<value level="2">64</value>
-			<value level="3">75</value>
-			<value level="4">80</value>
-			<value level="5">85</value>
-			<value level="6">90</value>
-			<value level="7">95</value>
-			<value level="8">99</value>
-		</magicLevel>
-		<operateType>P</operateType>
-		<magicCriticalRate>5</magicCriticalRate>
-		<effects>
-			<effect name="MagicMpCost">
+			<effect name="StatModify" fromLevel="1" toLevel="10">
+				<stat>damageZoneVuln</stat>
 				<amount>
-					<value level="1">-4</value>
-					<value level="2">-7</value>
-					<value level="3">-10</value>
-					<value level="4">-10</value>
-					<value level="5">-10</value>
-					<value level="6">-10</value>
-					<value level="7">-10</value>
-					<value level="8">-10</value>
+					<value level="1">-5</value>
+					<value level="2">-10</value>
+					<value level="3">-15</value>
+					<value level="4">-20</value>
+					<value level="5">-25</value>
+					<value level="6">-30</value>
+					<value level="7">-35</value>
+					<value level="8">-40</value>
+					<value level="9">-45</value>
+					<value level="10">-50</value>
 				</amount>
 				<mode>PER</mode>
-				<magicType>0</magicType>
 			</effect>
 		</effects>
 	</skill>
-	<skill id="3256" toLevel="8" name="Item Skill: Spell Clarity">
-		<!-- Passive: Decreases MP Consumption for magic skills when equipped. -->
+	<skill id="3255" toLevel="3" name="Item Skill: Skill Clarity">
+		<!-- Passive: Decreases the MP consumption rate for physical skills when equipped. -->
 		<icon>icon.skill3238</icon>
-		<magicLevel>
-			<value level="1">55</value>
-			<value level="2">64</value>
-			<value level="3">75</value>
-			<value level="4">80</value>
-			<value level="5">85</value>
-			<value level="6">90</value>
-			<value level="7">95</value>
-			<value level="8">99</value>
-		</magicLevel>
 		<operateType>P</operateType>
-		<magicCriticalRate>5</magicCriticalRate>
+		<targetType>SELF</targetType>
+		<magicLevel>1</magicLevel>
 		<effects>
-			<effect name="MagicMpCost">
+			<effect name="StatModify" fromLevel="1" toLevel="3">
+				<stat>physicalMpConsumeRate</stat>
 				<amount>
 					<value level="1">-10</value>
 					<value level="2">-15</value>
 					<value level="3">-20</value>
-					<value level="4">-20</value>
-					<value level="5">-20</value>
-					<value level="6">-20</value>
-					<value level="7">-20</value>
-					<value level="8">-20</value>
 				</amount>
 				<mode>PER</mode>
-				<magicType>1</magicType>
+			</effect>
+		</effects>
+	</skill>
+	<skill id="3256" toLevel="3" name="Item Skill: Spell Clarity">
+		<!-- Passive: Decreases the MP consumption rate for magic skills when equipped. -->
+		<icon>icon.skill3238</icon>
+		<operateType>P</operateType>
+		<targetType>SELF</targetType>
+		<magicLevel>1</magicLevel>
+		<effects>
+			<effect name="StatModify" fromLevel="1" toLevel="3">
+				<stat>magicalMpConsumeRate</stat>
+				<amount>
+					<value level="1">-10</value>
+					<value level="2">-15</value>
+					<value level="3">-20</value>
+				</amount>
+				<mode>PER</mode>
 			</effect>
 		</effects>
 	</skill>
 	<skill id="3257" toLevel="3" name="Item Skill: Music Clarity">
-		<!-- Passive: Decreases MP Consumption for song/dance skills when equipped. -->
+		<!-- Passive: Decreases the MP consumption rate for song/dance skills when equipped. -->
 		<icon>icon.skill3238</icon>
-		<magicLevel>
-			<value level="1">55</value>
-			<value level="2">64</value>
-			<value level="3">75</value>
-		</magicLevel>
 		<operateType>P</operateType>
-		<magicCriticalRate>5</magicCriticalRate>
+		<targetType>SELF</targetType>
+		<magicLevel>1</magicLevel>
 		<effects>
-			<effect name="MagicMpCost">
-				<amount>
-					<value level="1">-4</value>
-					<value level="2">-7</value>
-					<value level="3">-10</value>
-				</amount>
-				<mode>PER</mode>
-				<magicType>3</magicType>
-			</effect>
-		</effects>
-	</skill>
-	<skill id="3258" toLevel="3" name="Item Skill: Clarity">
-		<!-- Passive: Decreases MP Consumption for all skills when equipped. -->
-		<icon>icon.skill3238</icon>
-		<magicLevel>
-			<value level="1">55</value>
-			<value level="2">64</value>
-			<value level="3">75</value>
-		</magicLevel>
-		<operateType>P</operateType>
-		<magicCriticalRate>5</magicCriticalRate>
-		<effects>
-			<effect name="MagicMpCost">
-				<amount>
-					<value level="1">-4</value>
-					<value level="2">-7</value>
-					<value level="3">-10</value>
-				</amount>
-				<mode>PER</mode>
-				<magicType>1</magicType>
-			</effect>
-			<effect name="MagicMpCost">
+			<effect name="StatModify" fromLevel="1" toLevel="3">
+				<stat>danceMpConsumeRate</stat>
 				<amount>
 					<value level="1">-10</value>
 					<value level="2">-15</value>
 					<value level="3">-20</value>
 				</amount>
 				<mode>PER</mode>
-				<magicType>0</magicType>
 			</effect>
-			<effect name="MagicMpCost">
+		</effects>
+	</skill>
+	<skill id="3258" toLevel="3" name="Item Skill: Clarity">
+		<!-- Passive: Decreases the MP consumption rate for all skills when equipped. -->
+		<icon>icon.skill3238</icon>
+		<operateType>P</operateType>
+		<targetType>SELF</targetType>
+		<magicLevel>1</magicLevel>
+		<effects>
+			<effect name="StatModify" fromLevel="1" toLevel="3">
+				<stat>magicalMpConsumeRate</stat>
+				<amount>
+					<value level="1">-4</value>
+					<value level="2">-7</value>
+					<value level="3">-10</value>
+				</amount>
+				<mode>PER</mode>
+			</effect>
+			<effect name="StatModify" fromLevel="1" toLevel="3">
+				<stat>physicalMpConsumeRate</stat>
+				<amount>
+					<value level="1">-10</value>
+					<value level="2">-15</value>
+					<value level="3">-20</value>
+				</amount>
+				<mode>PER</mode>
+			</effect>
+			<effect name="StatModify">
+				<stat>danceMpConsumeRate</stat>
 				<amount>-10</amount>
 				<mode>PER</mode>
-				<magicType>3</magicType>
 			</effect>
 		</effects>
 	</skill>
 	<skill id="3259" toLevel="3" name="Item Skill: Reflect Damage">
-		<!-- Passive: Increases the ability to reflect some of the damage you incur back to the enemy when equipped. -->
+		<!-- Passive: Increases the ability to reflect some of the damage you incur back to the enemy when equipped. Excludes damage by skill or long-range attacks. -->
 		<icon>icon.skill3238</icon>
-		<magicLevel>
-			<value level="1">55</value>
-			<value level="2">64</value>
-			<value level="3">75</value>
-		</magicLevel>
 		<operateType>P</operateType>
-		<magicCriticalRate>5</magicCriticalRate>
+		<targetType>SELF</targetType>
+		<magicLevel>1</magicLevel>
 		<effects>
-			<effect name="DamageShield">
+			<effect name="StatModify" fromLevel="1" toLevel="3">
+				<stat>reflectDam</stat>
 				<amount>
-					<value level="1">10</value>
-					<value level="2">15</value>
-					<value level="3">20</value>
+					<value level="1">-4</value>
+					<value level="2">-7</value>
+					<value level="3">-10</value>
 				</amount>
+				<mode>PER</mode>
 			</effect>
 		</effects>
 	</skill>
 	<skill id="3260" toLevel="1" name="Forgiveness">
-		<!-- Sends mutated animals a Heart with love. -->
+		<!-- Taps into the magic of the bow to fire a curse-removing bolt. -->
 		<icon>icon.skill3260</icon>
+		<operateType>A1</operateType>
+		<targetType>TARGET</targetType>
 		<castRange>500</castRange>
 		<coolTime>800</coolTime>
 		<effectPoint>-1</effectPoint>
@@ -2269,12 +2070,7 @@
 		<isMagic>2</isMagic> <!-- Static Skill -->
 		<magicLevel>1</magicLevel>
 		<mpConsume>1</mpConsume>
-		<operateType>A1</operateType>
 		<reuseDelay>3000</reuseDelay>
-		<magicCriticalRate>5</magicCriticalRate>
-		<staticReuse>true</staticReuse>
-		<targetType>ENEMY</targetType>
-		<affectScope>SINGLE</affectScope>
 		<conditions>
 			<condition name="OpTargetNpc">
 				<npcIds>
@@ -2292,14 +2088,16 @@
 			</condition>
 		</conditions>
 		<effects>
-			<effect name="RealDamage">
+			<effect name="StaticDamage">
 				<power>100</power>
 			</effect>
 		</effects>
 	</skill>
-	<skill id="3261" toLevel="1" name="Forgiveness">
+	<skill id="3261" toLevel="1" name="Happiness">
 		<!-- Taps into the magic of the bow to fire a harmless bolt. Warning: If you use this skill against a monster, it will flag you for PvP. -->
 		<icon>icon.skill3260</icon>
+		<operateType>A1</operateType>
+		<targetType>TARGET</targetType>
 		<castRange>500</castRange>
 		<coolTime>800</coolTime>
 		<effectPoint>1</effectPoint>
@@ -2308,16 +2106,13 @@
 		<isMagic>2</isMagic> <!-- Static Skill -->
 		<magicLevel>1</magicLevel>
 		<mpConsume>1</mpConsume>
-		<operateType>A1</operateType>
 		<reuseDelay>3000</reuseDelay>
-		<magicCriticalRate>5</magicCriticalRate>
-		<staticReuse>true</staticReuse>
-		<targetType>TARGET</targetType>
-		<affectScope>SINGLE</affectScope>
 	</skill>
 	<skill id="3262" toLevel="1" name="Pardon">
-		<!-- Continuously sends two hearts filled with love to mutated animals. -->
+		<!-- Taps into the magic of the bow to fire two curse-removing bolts. There is a low chance that a targeted huge cursed pig will transform into a super huge cursed pig. -->
 		<icon>icon.skill3260</icon>
+		<operateType>A1</operateType>
+		<targetType>TARGET</targetType>
 		<castRange>500</castRange>
 		<coolTime>800</coolTime>
 		<effectPoint>-1</effectPoint>
@@ -2326,12 +2121,7 @@
 		<isMagic>2</isMagic> <!-- Static Skill -->
 		<magicLevel>1</magicLevel>
 		<mpConsume>1</mpConsume>
-		<operateType>A1</operateType>
 		<reuseDelay>40000</reuseDelay>
-		<magicCriticalRate>5</magicCriticalRate>
-		<staticReuse>true</staticReuse>
-		<targetType>ENEMY</targetType>
-		<affectScope>SINGLE</affectScope>
 		<conditions>
 			<condition name="OpTargetNpc">
 				<npcIds>
@@ -2349,28 +2139,23 @@
 			</condition>
 		</conditions>
 		<effects>
-			<effect name="RealDamage">
+			<effect name="StaticDamage">
 				<power>200</power>
 			</effect>
 		</effects>
 	</skill>
 	<skill id="3263" toLevel="1" name="Blessed Resurrection">
 		<!-- Allows the use of Blessed Resurrection. -->
-		<icon>icon.skill0000</icon>
+		<operateType>A1</operateType>
+		<targetType>PC_BODY</targetType>
 		<blockedInOlympiad>true</blockedInOlympiad>
 		<castRange>400</castRange>
 		<effectPoint>1</effectPoint>
-		<effectRange>600</effectRange>
-		<hitTime>3000</hitTime>
+		<effectRange>900</effectRange>
+		<hitTime>15000</hitTime>
 		<isMagic>2</isMagic> <!-- Static Skill -->
 		<magicLevel>1</magicLevel>
-		<mpConsume>65</mpConsume>
-		<mpInitialConsume>17</mpInitialConsume>
-		<operateType>A1</operateType>
-		<reuseDelay>1800000</reuseDelay>
-		<magicCriticalRate>5</magicCriticalRate>
-		<targetType>PC_BODY</targetType>
-		<affectScope>SINGLE</affectScope>
+		<reuseDelay>3600000</reuseDelay>
 		<conditions>
 			<condition name="OpResurrection" />
 		</conditions>
@@ -2382,21 +2167,28 @@
 	</skill>
 	<skill id="3264" toLevel="1" name="Blessed Escape">
 		<!-- Allows the use of Blessed Escape. -->
-		<icon>icon.skill0000</icon>
+		<operateType>A1</operateType>
+		<targetType>SELF</targetType>
 		<blockedInOlympiad>true</blockedInOlympiad>
 		<hitTime>200</hitTime>
 		<isMagic>2</isMagic> <!-- Static Skill -->
 		<magicLevel>1</magicLevel>
-		<mpConsume>122</mpConsume>
-		<mpInitialConsume>31</mpInitialConsume>
-		<operateType>A1</operateType>
-		<reuseDelay>1800000</reuseDelay>
-		<magicCriticalRate>5</magicCriticalRate>
-		<hitCancelTime>0</hitCancelTime>
-		<targetType>SELF</targetType>
-		<affectScope>SINGLE</affectScope>
+		<reuseDelay>3600000</reuseDelay>
 		<conditions>
 			<condition name="OpCanEscape" />
+			<condition name="OpInZoneList">
+				<zoneIds>
+					<item>10501</item>
+					<item>10502</item>
+					<item>10503</item>
+					<item>10504</item>
+					<item>10505</item>
+					<item>10506</item>
+					<item>10507</item>
+					<item>10508</item>
+				</zoneIds>
+				<isWithin>false</isWithin>
+			</condition>
 		</conditions>
 		<effects>
 			<effect name="Escape">
@@ -2406,792 +2198,26 @@
 	</skill>
 	<skill id="3265" toLevel="1" name="Mysterious Ability">
 		<!-- Increases the size of your head. -->
-		<icon>icon.skill0000</icon>
+		<operateType>A2</operateType>
+		<targetType>SELF</targetType>
 		<abnormalLevel>0</abnormalLevel>
 		<abnormalTime>600</abnormalTime>
 		<abnormalType>BIG_HEAD</abnormalType>
 		<abnormalVisualEffect>BIG_HEAD</abnormalVisualEffect>
-		<activateRate>0</activateRate>
 		<isMagic>2</isMagic> <!-- Static Skill -->
 		<magicLevel>1</magicLevel>
-		<operateType>A2</operateType>
-		<reuseDelay>1800000</reuseDelay>
-		<basicProperty>NONE</basicProperty>
-		<magicCriticalRate>5</magicCriticalRate>
-		<hitCancelTime>0</hitCancelTime>
+		<reuseDelay>3600000</reuseDelay>
 		<trait>ETC</trait>
-		<targetType>SELF</targetType>
-		<affectScope>SINGLE</affectScope>
+		<effects>
+			<effect name="Buff" />
+		</effects>
 	</skill>
-	<skill id="3266" toLevel="1" name="Large Firecracker's Ability">
+	<skill id="3266" toLevel="1" name="Large Fireworks Ability">
 		<!-- Allows the use of Large Fireworks. -->
-		<icon>icon.skill0000</icon>
+		<operateType>A1</operateType>
+		<targetType>SELF</targetType>
 		<isMagic>2</isMagic> <!-- Static Skill -->
 		<magicLevel>1</magicLevel>
-		<mpConsume>19</mpConsume>
-		<mpInitialConsume>5</mpInitialConsume>
-		<operateType>A1</operateType>
-		<reuseDelay>300000</reuseDelay>
-		<magicCriticalRate>5</magicCriticalRate>
-		<hitCancelTime>0</hitCancelTime>
-		<targetType>SELF</targetType>
-		<affectScope>SINGLE</affectScope>
-	</skill>
-	<skill id="3267" toLevel="1" name="Seal Agathion">
-		<!-- Dismiss a summoned Agathion. -->
-		<icon>icon.etc_unsummon_aga_agit_i01</icon>
-		<hitTime>3000</hitTime>
-		<isMagic>2</isMagic> <!-- Static Skill -->
-		<magicLevel>65</magicLevel>
-		<operateType>A1</operateType>
-		<magicCriticalRate>5</magicCriticalRate>
-		<hitCancelTime>0</hitCancelTime>
-		<targetType>SELF</targetType>
-		<affectScope>SINGLE</affectScope>
-		<effects>
-			<effect name="UnsummonAgathion" />
-		</effects>
-	</skill>
-	<skill id="3268" toLevel="1" name="Release Agathion's Seal - Castle">
-		<!-- Removes the Agathion's seal. -->
-		<icon>icon.etc_summon_aga_agit_i00</icon>
-		<hitTime>3000</hitTime>
-		<isMagic>2</isMagic> <!-- Static Skill -->
-		<magicLevel>75</magicLevel>
-		<operateType>A1</operateType>
-		<magicCriticalRate>5</magicCriticalRate>
-		<hitCancelTime>0</hitCancelTime>
-		<targetType>SELF</targetType>
-		<affectScope>SINGLE</affectScope>
-		<effects>
-			<effect name="SummonAgathion">
-				<npcId>16028</npcId> <!-- Lord Agathion -->
-			</effect>
-		</effects>
-	</skill>
-	<skill id="3269" toLevel="1" name="Release Agathion's Seal - Rainbow Clan Hall">
-		<!-- Removes the Agathion's seal. -->
-		<icon>icon.etc_summon_aga_agit_i00</icon>
-		<hitTime>3000</hitTime>
-		<isMagic>2</isMagic> <!-- Static Skill -->
-		<magicLevel>65</magicLevel>
-		<operateType>A1</operateType>
-		<magicCriticalRate>5</magicCriticalRate>
-		<hitCancelTime>0</hitCancelTime>
-		<targetType>SELF</targetType>
-		<affectScope>SINGLE</affectScope>
-		<effects>
-			<effect name="SummonAgathion">
-				<npcId>16027</npcId> <!-- Rainbow Agathion -->
-			</effect>
-		</effects>
-	</skill>
-	<skill id="3270" toLevel="1" name="Release Agathion's Seal - Beast Farm">
-		<!-- Removes the Agathion's seal. -->
-		<icon>icon.etc_summon_aga_agit_i00</icon>
-		<hitTime>3000</hitTime>
-		<isMagic>2</isMagic> <!-- Static Skill -->
-		<magicLevel>65</magicLevel>
-		<operateType>A1</operateType>
-		<magicCriticalRate>5</magicCriticalRate>
-		<hitCancelTime>0</hitCancelTime>
-		<targetType>SELF</targetType>
-		<affectScope>SINGLE</affectScope>
-		<effects>
-			<effect name="SummonAgathion">
-				<npcId>16026</npcId> <!-- Beastly Agathion -->
-			</effect>
-		</effects>
-	</skill>
-	<skill id="3271" toLevel="1" name="Blue Talisman - P. Atk.">
-		<!-- Increases P. Atk with the power of Talisman. -->
-		<icon>icon.etc_talisman_i01</icon>
-		<abnormalLevel>1</abnormalLevel>
-		<abnormalTime>120</abnormalTime>
-		<abnormalType>TALISMAN</abnormalType>
-		<effectPoint>532</effectPoint>
-		<hitTime>4000</hitTime>
-		<isMagic>2</isMagic> <!-- Static Skill -->
-		<magicLevel>55</magicLevel>
-		<mpConsume>40</mpConsume>
-		<mpInitialConsume>10</mpInitialConsume>
-		<operateType>A2</operateType>
-		<reuseDelay>360000</reuseDelay>
-		<basicProperty>NONE</basicProperty>
-		<magicCriticalRate>5</magicCriticalRate>
-		<staticReuse>true</staticReuse>
-		<targetType>SELF</targetType>
-		<affectScope>SINGLE</affectScope>
-		<effects>
-			<effect name="PAtk">
-				<amount>63</amount>
-				<mode>DIFF</mode>
-			</effect>
-		</effects>
-	</skill>
-	<skill id="3272" toLevel="1" name="Blue Talisman - P. Def.">
-		<!-- Increases P. Def. with the power of Talisman. -->
-		<icon>icon.etc_talisman_i01</icon>
-		<abnormalLevel>1</abnormalLevel>
-		<abnormalTime>120</abnormalTime>
-		<abnormalType>TALISMAN</abnormalType>
-		<effectPoint>532</effectPoint>
-		<hitTime>4000</hitTime>
-		<isMagic>2</isMagic> <!-- Static Skill -->
-		<magicLevel>55</magicLevel>
-		<mpConsume>40</mpConsume>
-		<mpInitialConsume>10</mpInitialConsume>
-		<operateType>A2</operateType>
-		<reuseDelay>360000</reuseDelay>
-		<basicProperty>NONE</basicProperty>
-		<magicCriticalRate>5</magicCriticalRate>
-		<staticReuse>true</staticReuse>
-		<targetType>SELF</targetType>
-		<affectScope>SINGLE</affectScope>
-		<effects>
-			<effect name="PhysicalDefence">
-				<amount>72</amount>
-				<mode>DIFF</mode>
-			</effect>
-		</effects>
-	</skill>
-	<skill id="3273" toLevel="1" name="Red Talisman - HP/CP Recovery">
-		<!-- Recover HP/CP with the power of Talisman. -->
-		<icon>icon.etc_talisman_i00</icon>
-		<effectPoint>532</effectPoint>
-		<hitTime>1200</hitTime>
-		<isMagic>2</isMagic> <!-- Static Skill -->
-		<magicLevel>55</magicLevel>
-		<mpConsume>40</mpConsume>
-		<mpInitialConsume>10</mpInitialConsume>
-		<operateType>A1</operateType>
-		<reuseDelay>300000</reuseDelay>
-		<magicCriticalRate>5</magicCriticalRate>
-		<staticReuse>true</staticReuse>
-		<targetType>SELF</targetType>
-		<affectScope>SINGLE</affectScope>
-		<effects>
-			<effect name="Heal">
-				<power>200</power>
-			</effect>
-			<effect name="Cp">
-				<amount>200</amount>
-				<mode>DIFF</mode>
-			</effect>
-		</effects>
-	</skill>
-	<skill id="3274" toLevel="1" name="Blue Talisman - Shield Defense">
-		<!-- Increases Shield Defense with the power of Talisman. -->
-		<icon>icon.etc_talisman_i01</icon>
-		<abnormalLevel>1</abnormalLevel>
-		<abnormalTime>120</abnormalTime>
-		<abnormalType>TALISMAN</abnormalType>
-		<effectPoint>532</effectPoint>
-		<hitTime>4000</hitTime>
-		<isMagic>2</isMagic> <!-- Static Skill -->
-		<magicLevel>55</magicLevel>
-		<mpConsume>40</mpConsume>
-		<mpInitialConsume>10</mpInitialConsume>
-		<operateType>A2</operateType>
-		<reuseDelay>360000</reuseDelay>
-		<basicProperty>NONE</basicProperty>
-		<magicCriticalRate>5</magicCriticalRate>
-		<staticReuse>true</staticReuse>
-		<targetType>SELF</targetType>
-		<affectScope>SINGLE</affectScope>
-		<effects>
-			<effect name="ShieldDefence">
-				<amount>220</amount>
-				<mode>DIFF</mode>
-			</effect>
-		</effects>
-	</skill>
-	<skill id="3275" toLevel="1" name="Blue Talisman - Shield Defense">
-		<!-- Increases Shield Defense Rate with the power of Talisman. -->
-		<icon>icon.etc_talisman_i01</icon>
-		<abnormalLevel>1</abnormalLevel>
-		<abnormalTime>120</abnormalTime>
-		<abnormalType>TALISMAN</abnormalType>
-		<effectPoint>532</effectPoint>
-		<hitTime>4000</hitTime>
-		<isMagic>2</isMagic> <!-- Static Skill -->
-		<magicLevel>55</magicLevel>
-		<mpConsume>40</mpConsume>
-		<mpInitialConsume>10</mpInitialConsume>
-		<operateType>A2</operateType>
-		<reuseDelay>360000</reuseDelay>
-		<basicProperty>NONE</basicProperty>
-		<magicCriticalRate>5</magicCriticalRate>
-		<staticReuse>true</staticReuse>
-		<targetType>SELF</targetType>
-		<affectScope>SINGLE</affectScope>
-		<effects>
-			<effect name="ShieldDefenceRate">
-				<amount>30</amount>
-				<mode>PER</mode>
-			</effect>
-		</effects>
-	</skill>
-	<skill id="3276" toLevel="1" name="Blue Talisman - M. Def.">
-		<!-- Increases M. Def. with the power of Talisman. -->
-		<icon>icon.etc_talisman_i01</icon>
-		<abnormalLevel>1</abnormalLevel>
-		<abnormalTime>120</abnormalTime>
-		<abnormalType>TALISMAN</abnormalType>
-		<effectPoint>532</effectPoint>
-		<hitTime>4000</hitTime>
-		<isMagic>2</isMagic> <!-- Static Skill -->
-		<magicLevel>55</magicLevel>
-		<mpConsume>40</mpConsume>
-		<mpInitialConsume>10</mpInitialConsume>
-		<operateType>A2</operateType>
-		<reuseDelay>360000</reuseDelay>
-		<basicProperty>NONE</basicProperty>
-		<magicCriticalRate>5</magicCriticalRate>
-		<staticReuse>true</staticReuse>
-		<targetType>SELF</targetType>
-		<affectScope>SINGLE</affectScope>
-		<effects>
-			<effect name="MagicalDefence">
-				<amount>100</amount>
-				<mode>DIFF</mode>
-			</effect>
-		</effects>
-	</skill>
-	<skill id="3277" toLevel="1" name="Blue Talisman - M. Critical Rate">
-		<!-- Increases M. Critical Rate with the power of Talisman. -->
-		<icon>icon.etc_talisman_i01</icon>
-		<abnormalLevel>1</abnormalLevel>
-		<abnormalTime>120</abnormalTime>
-		<abnormalType>TALISMAN</abnormalType>
-		<effectPoint>532</effectPoint>
-		<hitTime>4000</hitTime>
-		<isMagic>2</isMagic> <!-- Static Skill -->
-		<magicLevel>55</magicLevel>
-		<mpConsume>40</mpConsume>
-		<mpInitialConsume>10</mpInitialConsume>
-		<operateType>A2</operateType>
-		<reuseDelay>360000</reuseDelay>
-		<basicProperty>NONE</basicProperty>
-		<magicCriticalRate>5</magicCriticalRate>
-		<staticReuse>true</staticReuse>
-		<targetType>SELF</targetType>
-		<affectScope>SINGLE</affectScope>
-		<effects>
-			<effect name="MagicCriticalRate">
-				<amount>2</amount>
-				<mode>DIFF</mode>
-			</effect>
-		</effects>
-	</skill>
-	<skill id="3278" toLevel="1" name="Red Talisman - Mental Regeneration">
-		<!-- Increases MP Recovery Rate with the power of Talisman. -->
-		<icon>icon.etc_talisman_i00</icon>
-		<abnormalLevel>1</abnormalLevel>
-		<abnormalTime>120</abnormalTime>
-		<abnormalType>TALISMAN</abnormalType>
-		<effectPoint>532</effectPoint>
-		<hitTime>4000</hitTime>
-		<isMagic>2</isMagic> <!-- Static Skill -->
-		<magicLevel>55</magicLevel>
-		<mpConsume>40</mpConsume>
-		<mpInitialConsume>10</mpInitialConsume>
-		<operateType>A2</operateType>
-		<reuseDelay>360000</reuseDelay>
-		<basicProperty>NONE</basicProperty>
-		<magicCriticalRate>5</magicCriticalRate>
-		<staticReuse>true</staticReuse>
-		<targetType>SELF</targetType>
-		<affectScope>SINGLE</affectScope>
-		<effects>
-			<effect name="MpRegen">
-				<amount>10</amount>
-				<mode>PER</mode>
-			</effect>
-		</effects>
-	</skill>
-	<skill id="3279" toLevel="1" name="Red Talisman - Meditation">
-		<!-- Greatly increases MP Recovery Rate with the power of Talisman. Immobilized while being healed. -->
-		<icon>icon.etc_talisman_i00</icon>
-		<abnormalLevel>1</abnormalLevel>
-		<abnormalTime>30</abnormalTime>
-		<abnormalType>TALISMAN</abnormalType>
-		<effectPoint>532</effectPoint>
-		<hitTime>4000</hitTime>
-		<isMagic>2</isMagic> <!-- Static Skill -->
-		<magicLevel>55</magicLevel>
-		<mpConsume>40</mpConsume>
-		<mpInitialConsume>10</mpInitialConsume>
-		<operateType>A2</operateType>
-		<removedOnDamage>true</removedOnDamage>
-		<reuseDelay>900000</reuseDelay>
-		<basicProperty>NONE</basicProperty>
-		<magicCriticalRate>5</magicCriticalRate>
-		<staticReuse>true</staticReuse>
-		<targetType>SELF</targetType>
-		<affectScope>SINGLE</affectScope>
-		<effects>
-			<effect name="BlockActions" />
-			<effect name="ManaHealOverTime">
-				<power>27</power>
-				<ticks>5</ticks>
-			</effect>
-			<effect name="PhysicalDefence">
-				<amount>-90</amount>
-				<mode>PER</mode>
-			</effect>
-		</effects>
-	</skill>
-	<skill id="3280" toLevel="1" name="Blue Talisman - Invisibility">
-		<!-- Uses power of Talisman to disable preemptive attacks from enemies. -->
-		<icon>icon.etc_talisman_i01</icon>
-		<abnormalLevel>1</abnormalLevel>
-		<abnormalTime>120</abnormalTime>
-		<abnormalType>TALISMAN</abnormalType>
-		<abnormalVisualEffect>STEALTH</abnormalVisualEffect>
-		<effectPoint>532</effectPoint>
-		<hitTime>4000</hitTime>
-		<isMagic>2</isMagic> <!-- Static Skill -->
-		<magicLevel>55</magicLevel>
-		<mpConsume>40</mpConsume>
-		<mpInitialConsume>10</mpInitialConsume>
-		<operateType>A2</operateType>
-		<reuseDelay>240000</reuseDelay>
-		<basicProperty>NONE</basicProperty>
-		<magicCriticalRate>5</magicCriticalRate>
-		<staticReuse>true</staticReuse>
-		<targetType>SELF</targetType>
-		<affectScope>SINGLE</affectScope>
-		<effects>
-			<effect name="SilentMove">
-				<chance>100</chance>
-			</effect>
-			<effect name="Speed">
-				<amount>-40</amount>
-				<mode>PER</mode>
-			</effect>
-		</effects>
-	</skill>
-	<skill id="3281" toLevel="1" name="Red Talisman - Clarity">
-		<!-- Decreases MP Consumption for a skill with the power of the Talisman. -->
-		<icon>icon.etc_talisman_i00</icon>
-		<abnormalLevel>1</abnormalLevel>
-		<abnormalTime>300</abnormalTime>
-		<abnormalType>TALISMAN</abnormalType>
-		<effectPoint>532</effectPoint>
-		<hitTime>4000</hitTime>
-		<isMagic>2</isMagic> <!-- Static Skill -->
-		<magicLevel>55</magicLevel>
-		<mpConsume>40</mpConsume>
-		<mpInitialConsume>10</mpInitialConsume>
-		<operateType>A2</operateType>
-		<reuseDelay>360000</reuseDelay>
-		<basicProperty>NONE</basicProperty>
-		<magicCriticalRate>5</magicCriticalRate>
-		<staticReuse>true</staticReuse>
-		<targetType>SELF</targetType>
-		<affectScope>SINGLE</affectScope>
-		<effects>
-			<effect name="MagicMpCost">
-				<amount>-4</amount>
-				<mode>PER</mode>
-				<magicType>1</magicType>
-			</effect>
-			<effect name="MagicMpCost">
-				<amount>-10</amount>
-				<mode>PER</mode>
-				<magicType>0</magicType>
-			</effect>
-			<effect name="MagicMpCost">
-				<amount>-10</amount>
-				<mode>PER</mode>
-				<magicType>3</magicType>
-			</effect>
-		</effects>
-	</skill>
-	<skill id="3282" toLevel="1" name="Red Talisman - Maximum Clarity">
-		<!-- Decreases MP Consumption for a skill with the power of the Talisman. -->
-		<icon>icon.etc_talisman_i00</icon>
-		<abnormalLevel>1</abnormalLevel>
-		<abnormalTime>90</abnormalTime>
-		<abnormalType>TALISMAN</abnormalType>
-		<effectPoint>532</effectPoint>
-		<hitTime>4000</hitTime>
-		<isMagic>2</isMagic> <!-- Static Skill -->
-		<magicLevel>55</magicLevel>
-		<mpConsume>40</mpConsume>
-		<mpInitialConsume>10</mpInitialConsume>
-		<operateType>A2</operateType>
-		<reuseDelay>900000</reuseDelay>
-		<basicProperty>NONE</basicProperty>
-		<magicCriticalRate>5</magicCriticalRate>
-		<staticReuse>true</staticReuse>
-		<targetType>SELF</targetType>
-		<affectScope>SINGLE</affectScope>
-		<effects>
-			<effect name="MagicMpCost">
-				<amount>-100</amount>
-				<mode>PER</mode>
-				<magicType>1</magicType>
-			</effect>
-			<effect name="MagicMpCost">
-				<amount>-100</amount>
-				<mode>PER</mode>
-				<magicType>0</magicType>
-			</effect>
-			<effect name="MagicMpCost">
-				<amount>-100</amount>
-				<mode>PER</mode>
-				<magicType>3</magicType>
-			</effect>
-		</effects>
-	</skill>
-	<skill id="3283" toLevel="1" name="Blue Talisman - Healing">
-		<!-- Increases the power of HP recovery magic. -->
-		<icon>icon.etc_talisman_i01</icon>
-		<abnormalLevel>1</abnormalLevel>
-		<abnormalTime>120</abnormalTime>
-		<abnormalType>TALISMAN</abnormalType>
-		<effectPoint>532</effectPoint>
-		<hitTime>4000</hitTime>
-		<isMagic>2</isMagic> <!-- Static Skill -->
-		<magicLevel>55</magicLevel>
-		<mpConsume>40</mpConsume>
-		<mpInitialConsume>10</mpInitialConsume>
-		<operateType>A2</operateType>
-		<reuseDelay>300000</reuseDelay>
-		<basicProperty>NONE</basicProperty>
-		<magicCriticalRate>5</magicCriticalRate>
-		<staticReuse>true</staticReuse>
-		<targetType>SELF</targetType>
-		<affectScope>SINGLE</affectScope>
-		<effects>
-			<effect name="HealEffect">
-				<amount>100</amount>
-				<mode>DIFF</mode>
-			</effect>
-		</effects>
-	</skill>
-	<skill id="3284" toLevel="1" name="Blue Talisman - Divine Protection">
-		<!-- Significantly increases P. Def. and M. Def. -->
-		<icon>icon.etc_talisman_i01</icon>
-		<abnormalLevel>1</abnormalLevel>
-		<abnormalTime>10</abnormalTime>
-		<abnormalType>TALISMAN</abnormalType>
-		<effectPoint>532</effectPoint>
-		<hitTime>1200</hitTime>
-		<isMagic>2</isMagic> <!-- Static Skill -->
-		<magicLevel>55</magicLevel>
-		<mpConsume>40</mpConsume>
-		<mpInitialConsume>10</mpInitialConsume>
-		<operateType>A2</operateType>
-		<reuseDelay>900000</reuseDelay>
-		<basicProperty>NONE</basicProperty>
-		<magicCriticalRate>5</magicCriticalRate>
-		<staticReuse>true</staticReuse>
-		<targetType>SELF</targetType>
-		<affectScope>SINGLE</affectScope>
-		<effects>
-			<effect name="MagicalDefence">
-				<amount>2700</amount>
-				<mode>DIFF</mode>
-			</effect>
-			<effect name="PhysicalDefence">
-				<amount>3600</amount>
-				<mode>DIFF</mode>
-			</effect>
-		</effects>
-	</skill>
-	<skill id="3285" toLevel="1" name="Blue Talisman - Berserker">
-		<!-- Temporarily decrease P. Def./M. Def./Evasion and increases P. Atk./M. Atk./Atk. Spd./Casting Spd./speed with the power of Talisman. -->
-		<icon>icon.etc_talisman_i01</icon>
-		<abnormalLevel>1</abnormalLevel>
-		<abnormalTime>120</abnormalTime>
-		<abnormalType>TALISMAN</abnormalType>
-		<effectPoint>532</effectPoint>
-		<hitTime>4000</hitTime>
-		<isMagic>2</isMagic> <!-- Static Skill -->
-		<magicLevel>55</magicLevel>
-		<mpConsume>40</mpConsume>
-		<mpInitialConsume>10</mpInitialConsume>
-		<operateType>A2</operateType>
-		<reuseDelay>360000</reuseDelay>
-		<basicProperty>NONE</basicProperty>
-		<magicCriticalRate>5</magicCriticalRate>
-		<staticReuse>true</staticReuse>
-		<targetType>SELF</targetType>
-		<affectScope>SINGLE</affectScope>
-		<effects>
-			<effect name="PAtk">
-				<amount>8.7</amount>
-				<mode>DIFF</mode>
-			</effect>
-			<effect name="MAtk">
-				<amount>10.1</amount>
-				<mode>DIFF</mode>
-			</effect>
-			<effect name="Speed">
-				<amount>3</amount>
-				<mode>DIFF</mode>
-			</effect>
-			<effect name="MagicalDefence">
-				<amount>-11</amount>
-				<mode>DIFF</mode>
-			</effect>
-			<effect name="PhysicalDefence">
-				<amount>-13.6</amount>
-				<mode>DIFF</mode>
-			</effect>
-			<effect name="PhysicalEvasion">
-				<amount>-1</amount>
-				<mode>DIFF</mode>
-			</effect>
-			<effect name="PhysicalAttackSpeed">
-				<amount>4</amount>
-				<mode>DIFF</mode>
-			</effect>
-			<effect name="MagicalAttackSpeed">
-				<amount>3</amount>
-				<mode>DIFF</mode>
-			</effect>
-		</effects>
-	</skill>
-	<skill id="3286" toLevel="1" name="Black Talisman - Mending">
-		<!-- Cure bleeding with the power of Talisman. -->
-		<icon>icon.etc_talisman_i05</icon>
-		<effectPoint>532</effectPoint>
-		<hitTime>1200</hitTime>
-		<isMagic>2</isMagic> <!-- Static Skill -->
-		<magicLevel>55</magicLevel>
-		<mpConsume>40</mpConsume>
-		<mpInitialConsume>10</mpInitialConsume>
-		<operateType>A1</operateType>
-		<reuseDelay>360000</reuseDelay>
-		<magicCriticalRate>5</magicCriticalRate>
-		<staticReuse>true</staticReuse>
-		<targetType>SELF</targetType>
-		<affectScope>SINGLE</affectScope>
-		<effects>
-			<effect name="DispelBySlot">
-				<dispel>BLEEDING,9</dispel>
-			</effect>
-		</effects>
-	</skill>
-	<skill id="3287" toLevel="1" name="Black Talisman - Physical Freedom">
-		<!-- Cancels Physical Movement Inability State with the power of Talisman. -->
-		<icon>icon.etc_talisman_i05</icon>
-		<effectPoint>532</effectPoint>
-		<hitTime>1200</hitTime>
-		<isMagic>2</isMagic> <!-- Static Skill -->
-		<magicLevel>55</magicLevel>
-		<mpConsume>40</mpConsume>
-		<mpInitialConsume>10</mpInitialConsume>
-		<operateType>A1</operateType>
-		<reuseDelay>360000</reuseDelay>
-		<magicCriticalRate>5</magicCriticalRate>
-		<staticReuse>true</staticReuse>
-		<targetType>SELF</targetType>
-		<affectScope>SINGLE</affectScope>
-		<effects>
-			<effect name="DispelBySlot">
-				<dispel>ROOT_PHYSICALLY,9</dispel>
-			</effect>
-		</effects>
-	</skill>
-	<skill id="3288" toLevel="1" name="Black Talisman - Arcane Freedom">
-		<!-- Cancels Magical Movement Inability State with the power of Talisman. -->
-		<icon>icon.etc_talisman_i05</icon>
-		<effectPoint>532</effectPoint>
-		<hitTime>1200</hitTime>
-		<isMagic>2</isMagic> <!-- Static Skill -->
-		<magicLevel>55</magicLevel>
-		<mpConsume>40</mpConsume>
-		<mpInitialConsume>10</mpInitialConsume>
-		<operateType>A1</operateType>
-		<reuseDelay>360000</reuseDelay>
-		<magicCriticalRate>5</magicCriticalRate>
-		<staticReuse>true</staticReuse>
-		<targetType>SELF</targetType>
-		<affectScope>SINGLE</affectScope>
-		<effects>
-			<effect name="DispelBySlot">
-				<dispel>ROOT_MAGICALLY,9</dispel>
-			</effect>
-		</effects>
-	</skill>
-	<skill id="3289" toLevel="1" name="Black Talisman - Escape">
-		<!-- Cancels All Movement Inability State with the power of Talisman. -->
-		<icon>icon.etc_talisman_i05</icon>
-		<effectPoint>532</effectPoint>
-		<hitTime>1200</hitTime>
-		<isMagic>2</isMagic> <!-- Static Skill -->
-		<magicLevel>55</magicLevel>
-		<mpConsume>40</mpConsume>
-		<mpInitialConsume>10</mpInitialConsume>
-		<operateType>A1</operateType>
-		<reuseDelay>360000</reuseDelay>
-		<magicCriticalRate>5</magicCriticalRate>
-		<staticReuse>true</staticReuse>
-		<targetType>SELF</targetType>
-		<affectScope>SINGLE</affectScope>
-		<effects>
-			<effect name="DispelBySlot">
-				<dispel>ROOT_PHYSICALLY,3;ROOT_MAGICALLY,3</dispel>
-			</effect>
-		</effects>
-	</skill>
-	<skill id="3290" toLevel="1" name="Black Talisman - Rescue">
-		<!-- Cancels Physical Skill Inability State with the power of Talisman. -->
-		<icon>icon.etc_talisman_i05</icon>
-		<effectPoint>532</effectPoint>
-		<hitTime>1200</hitTime>
-		<isMagic>2</isMagic> <!-- Static Skill -->
-		<magicLevel>55</magicLevel>
-		<mpConsume>40</mpConsume>
-		<mpInitialConsume>10</mpInitialConsume>
-		<operateType>A1</operateType>
-		<reuseDelay>360000</reuseDelay>
-		<magicCriticalRate>5</magicCriticalRate>
-		<staticReuse>true</staticReuse>
-		<targetType>SELF</targetType>
-		<affectScope>SINGLE</affectScope>
-		<effects>
-			<effect name="DispelBySlot">
-				<dispel>SILENCE_PHYSICAL,9</dispel>
-			</effect>
-		</effects>
-	</skill>
-	<skill id="3291" toLevel="1" name="Black Talisman - Vocalization">
-		<!-- Cancels Magical Skill Inability State with the power of Talisman. -->
-		<icon>icon.etc_talisman_i05</icon>
-		<effectPoint>532</effectPoint>
-		<hitTime>1200</hitTime>
-		<isMagic>2</isMagic> <!-- Static Skill -->
-		<magicLevel>55</magicLevel>
-		<mpConsume>40</mpConsume>
-		<mpInitialConsume>10</mpInitialConsume>
-		<operateType>A1</operateType>
-		<reuseDelay>360000</reuseDelay>
-		<magicCriticalRate>5</magicCriticalRate>
-		<staticReuse>true</staticReuse>
-		<targetType>SELF</targetType>
-		<affectScope>SINGLE</affectScope>
-		<effects>
-			<effect name="DispelBySlot">
-				<dispel>SILENCE,9</dispel>
-			</effect>
-		</effects>
-	</skill>
-	<skill id="3292" toLevel="1" name="Black Talisman - Free Speech">
-		<!-- Cancels Skill Inability State with the power of Talisman. -->
-		<icon>icon.etc_talisman_i05</icon>
-		<effectPoint>532</effectPoint>
-		<hitTime>1200</hitTime>
-		<isMagic>2</isMagic> <!-- Static Skill -->
-		<magicLevel>55</magicLevel>
-		<mpConsume>40</mpConsume>
-		<mpInitialConsume>10</mpInitialConsume>
-		<operateType>A1</operateType>
-		<reuseDelay>360000</reuseDelay>
-		<magicCriticalRate>5</magicCriticalRate>
-		<staticReuse>true</staticReuse>
-		<targetType>SELF</targetType>
-		<affectScope>SINGLE</affectScope>
-		<effects>
-			<effect name="DispelBySlot">
-				<dispel>SILENCE_ALL,9</dispel>
-			</effect>
-		</effects>
-	</skill>
-	<skill id="3293" toLevel="1" name="Yellow Talisman - P. Atk.">
-		<!-- Increases P. Atk when equipped. -->
-		<icon>icon.etc_talisman_i02</icon>
-		<magicLevel>55</magicLevel>
-		<operateType>P</operateType>
-		<magicCriticalRate>5</magicCriticalRate>
-		<effects>
-			<effect name="PAtk">
-				<amount>20.8</amount>
-				<mode>DIFF</mode>
-			</effect>
-		</effects>
-	</skill>
-	<skill id="3294" toLevel="1" name="Yellow Talisman - M. Atk.">
-		<!-- Increases M. Atk when equipped. -->
-		<icon>icon.etc_talisman_i02</icon>
-		<magicLevel>55</magicLevel>
-		<operateType>P</operateType>
-		<magicCriticalRate>5</magicCriticalRate>
-		<effects>
-			<effect name="MAtk">
-				<amount>24.3</amount>
-				<mode>DIFF</mode>
-			</effect>
-		</effects>
-	</skill>
-	<skill id="3295" toLevel="1" name="Yellow Talisman - P. Def.">
-		<!-- Increases P. Def. when equipped. -->
-		<icon>icon.etc_talisman_i02</icon>
-		<magicLevel>55</magicLevel>
-		<operateType>P</operateType>
-		<magicCriticalRate>5</magicCriticalRate>
-		<effects>
-			<effect name="PhysicalDefence">
-				<amount>32.8</amount>
-				<mode>DIFF</mode>
-			</effect>
-		</effects>
-	</skill>
-	<skill id="3296" toLevel="1" name="Yellow Talisman - M. Def.">
-		<!-- Increases M. Def. when equipped. -->
-		<icon>icon.etc_talisman_i02</icon>
-		<magicLevel>55</magicLevel>
-		<operateType>P</operateType>
-		<magicCriticalRate>5</magicCriticalRate>
-		<effects>
-			<effect name="MagicalDefence">
-				<amount>26.4</amount>
-				<mode>DIFF</mode>
-			</effect>
-		</effects>
-	</skill>
-	<skill id="3297" toLevel="1" name="Yellow Talisman - Accuracy">
-		<!-- Increases Accuracy when equipped. -->
-		<icon>icon.etc_talisman_i02</icon>
-		<magicLevel>55</magicLevel>
-		<operateType>P</operateType>
-		<magicCriticalRate>5</magicCriticalRate>
-		<effects>
-			<effect name="Accuracy">
-				<amount>2</amount>
-				<mode>DIFF</mode>
-			</effect>
-		</effects>
-	</skill>
-	<skill id="3298" toLevel="1" name="Yellow Talisman - Evasion">
-		<!-- Increases Evasion when equipped. -->
-		<icon>icon.etc_talisman_i02</icon>
-		<magicLevel>55</magicLevel>
-		<operateType>P</operateType>
-		<magicCriticalRate>5</magicCriticalRate>
-		<effects>
-			<effect name="PhysicalEvasion">
-				<amount>2</amount>
-				<mode>DIFF</mode>
-			</effect>
-		</effects>
-	</skill>
-	<skill id="3299" toLevel="1" name="Yellow Talisman - Critical Damage">
-		<!-- Increases Critical Damage when equipped. -->
-		<icon>icon.etc_talisman_i02</icon>
-		<magicLevel>55</magicLevel>
-		<operateType>P</operateType>
-		<magicCriticalRate>5</magicCriticalRate>
-		<effects>
-			<effect name="CriticalDamage">
-				<amount>30</amount>
-				<mode>DIFF</mode>
-			</effect>
-		</effects>
+		<reuseDelay>3600000</reuseDelay>
 	</skill>
 </list>

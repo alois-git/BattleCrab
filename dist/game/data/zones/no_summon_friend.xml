@@ -32,13 +32,6 @@
 		<node X="-112720" Y="-248199" />
 		<node X="-116354" Y="-248217" />
 	</zone>
-	<zone name="Hell_Bound_Island" type="NoSummonFriendZone" shape="NPoly" minZ="-15000" maxZ="15000">
-		<node X="-47730" Y="228200" />
-		<node X="-48000" Y="287833" />
-		<node X="48000" Y="287833" />
-		<node X="48000" Y="228200" />
-		<node X="-10026" Y="228200" />
-	</zone>
 	<zone name="boss_area_valakas" type="NoSummonFriendZone" shape="NPoly" minZ="-3753" maxZ="32767">
 		<node X="196710" Y="-130845" />
 		<node X="228895" Y="-130845" />
@@ -50,6 +43,24 @@
 		<node X="183634" Y="-114885" />
 		<node X="184000" Y="-115085" />
 		<node X="184000" Y="-114885" />
+	</zone>
+	<zone name="boss_area_antharas" type="NoSummonFriendZone" shape="NPoly" minZ="-8380" maxZ="-4880">
+		<node X="173469" Y="110431" />
+		<node X="188081" Y="110284" />
+		<node X="188132" Y="119249" />
+		<node X="173386" Y="119391" />
+	</zone>
+	<zone name="boss_area_valakas" type="NoSummonFriendZone" shape="NPoly" minZ="-2572" maxZ="5428">
+		<node X="196866" Y="-130845" />
+		<node X="229289" Y="-130860" />
+		<node X="229176" Y="-98508" />
+		<node X="196880" Y="-98498" />
+	</zone>
+	<zone name="boss_area_baium" type="NoSummonFriendZone" shape="NPoly" minZ="10061" maxZ="11061">
+		<node X="111074" Y="16177" />
+		<node X="114562" Y="12623" />
+		<node X="118194" Y="15790" />
+		<node X="114825" Y="19589" />
 	</zone>
 	<zone name="20_26_basetower_inner_01" type="NoSummonFriendZone" shape="NPoly" minZ="-10736" maxZ="-5736">
 		<node X="12080" Y="274633" />
@@ -63,7 +74,7 @@
 		<node X="-17912" Y="280871" />
 		<node X="-23324" Y="280871" />
 	</zone>
-	<zone name="19_26_tower_b_inner_01" type="NoSummonFriendZone" shape="NPoly" minZ="-16148" maxZ="-4648">
+	<zone name="19_26_tower_b_inner_01" type="NoSummonFriendZone" shape="NPoly" minZ="-15504" maxZ="-7904">
 		<node X="-15081" Y="271397" />
 		<node X="-9858" Y="271401" />
 		<node X="-9809" Y="282115" />
@@ -160,11 +171,5 @@
 		<node X="176460" Y="-90057" />
 		<node X="176460" Y="-74019" />
 		<node X="172089" Y="-74076" />
-	</zone>
-	<zone name="Tower_of_Insolence_Baium_nocall" type="NoSummonFriendZone" shape="NPoly" minZ="8773" maxZ="32767">
-		<node X="102382" Y="2297" />
-		<node X="100118" Y="30085" />
-		<node X="126188" Y="29775" />
-		<node X="127178" Y="3979" />
 	</zone>
 </list>

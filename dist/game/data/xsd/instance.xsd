@@ -145,6 +145,7 @@
 												<xs:enumeration value="CommandChannelLeader" />
 												<xs:enumeration value="Party" />
 												<xs:enumeration value="PartyLeader" />
+												<xs:enumeration value="PartyLeaderSameClan" />
 												<xs:enumeration value="NoParty" />
 												<xs:enumeration value="Distance" />
 												<xs:enumeration value="GroupMin" />
