@@ -208,11 +208,10 @@ pub(crate) fn handle_enchant(world: &mut World, client_id: u32, body: &[u8]) {
         );
     }
 
-    // The request persists until the client cancels the window (Java only
-    // clears `_isProcessing`); refresh the item list.
-    if let Some(q) = world.objects.get_component_mut::<EnchantRequest>(&player) {
-        q.processing = false;
-    }
+    // CT_0 ends every enchant with `setActiveEnchantItemId(ID_NONE)`: the next
+    // scroll must be used again, which matters because CT_0 scrolls don't stack
+    // and this one is gone.
+    world.objects.remove_component::<EnchantRequest>(&player);
     inventory::send_inventory_item_list(world, player);
 }
 

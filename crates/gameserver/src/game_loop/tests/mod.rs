@@ -897,7 +897,18 @@ async fn character_create_inserts_into_real_schema() {
             _ => continue,
         }
     };
-    // The DB thread must report a successful insert, then the reloaded list.
+    // The DB thread reloads (and sends) the list first, then reports the
+    // insert: CT_0 sends CharSelectionInfo before CharCreateOk.
+    match next_event() {
+        DbEvent::CharactersLoaded { chars, send_list, .. } => {
+            assert!(send_list, "CT_0 sends the fresh list to the client");
+            assert_eq!(chars.len(), 1);
+            assert_eq!(chars[0].name, name);
+            assert_eq!(chars[0].class_id, 0);
+            assert_eq!(chars[0].x, -71338);
+        }
+        _ => panic!("expected CharactersLoaded"),
+    }
     match next_event() {
         DbEvent::CharacterCreated { result, .. } => {
             assert_eq!(
@@ -907,15 +918,6 @@ async fn character_create_inserts_into_real_schema() {
             );
         }
         _ => panic!("expected CharacterCreated"),
-    }
-    match next_event() {
-        DbEvent::CharactersLoaded { chars, .. } => {
-            assert_eq!(chars.len(), 1);
-            assert_eq!(chars[0].name, name);
-            assert_eq!(chars[0].class_id, 0);
-            assert_eq!(chars[0].x, -71338);
-        }
-        _ => panic!("expected CharactersLoaded"),
     }
 
     // Clean up the copied database.

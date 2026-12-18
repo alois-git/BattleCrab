@@ -96,11 +96,14 @@ pub(crate) async fn run(
             }
             DbCommand::CreateCharacter { client_id, data } => {
                 let result = create_character(&db, &mut next_id, max_characters, &data).await;
-                let _ = event_tx.send(DbEvent::CharacterCreated { client_id, result });
                 if result == CreateResult::Ok {
-                    // Java caches the list after creation but does not re-send it.
-                    reload(&db, &event_tx, client_id, data.account, false).await;
+                    // CT_0 `initNewChar` ends by sending and caching a fresh
+                    // `CharSelectionInfo`; `CharCreateOk` only follows it. A
+                    // client that selects right after CharCreateOk needs the list
+                    // already cached.
+                    reload(&db, &event_tx, client_id, data.account, true).await;
                 }
+                let _ = event_tx.send(DbEvent::CharacterCreated { client_id, result });
             }
             DbCommand::MarkDelete {
                 client_id,

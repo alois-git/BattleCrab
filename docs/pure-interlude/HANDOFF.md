@@ -45,31 +45,35 @@ login crypto pinned to Mobius; datapack loaders in parallel.
 - CT_0 datapack shipped and loaded (see `docs/PURE_INTERLUDE.md` for the loader table and ignored-test ledger).
 
 ## Next steps
-1. Wire the new CT_0 loaders in place of the Classic systems that now load empty (see "Current status"):
-   InterludeFishing (#8), EnchantSkillTree (#13), Augmentation (#15), Boat. Load what is still skipped:
-   DimensionalRift.xml, MerchantPriceConfig.xml, Town/NoPvP/olympiad/clan-hall-siege zones, ssq.
-2. After that step, run the workspace tests (`cargo test --workspace`; user asked: tests once per finished step,
-   not repeatedly) and fix the merge fallout.
-3. Play-test with a stock Interlude client (746). `dist/game/config` is still BattleCrab's.
-4. Engine rules not ported: blow chance, MpConsumePerLevel, Lethal, absorbDam, basicProperty, 0.7 speed floor.
+1. Run one `cargo test --workspace` (not run since the two fixes below; their targeted tests pass:
+   enchant 54/54, e2e_create ok, character_create 2/2).
+2. Play-test: use the `l2_rust` bot (see below) and/or a stock Interlude client (746). Bot can now drop its
+   1 s select-after-create workaround (server fixed). `dist/game/config` is still BattleCrab's.
+3. Port follow-ups listed under "Current status" (isInBoat checks, augment gates, SkillLearn canTeach in
+   RequestAcquireSkill).
+4. Still not loaded: DimensionalRift.xml, MerchantPriceConfig.xml, Town/NoPvP/olympiad/clan-hall-siege zones, ssq.
+   TransformData still loads (0) — remove with #10.
+5. Engine rules not ported: blow chance, MpConsumePerLevel, Lethal, absorbDam, basicProperty, 0.7 speed floor.
    Skill gap table (PARTY_PLEDGE_ALLY scope, ElementSeed, RunAway…) in `docs/PURE_INTERLUDE.md`.
-5. Then the backlog below.
+6. Then the backlog below. Fishing minigame (#8): user said low priority — the Classic auto-fish still runs on
+   empty data (boot WARN: no `data/Fishing.xml`); InterludeFishingData is loaded but unused.
 
-## Current status
-- Merge `a5796b6c8` committed. Merged workspace tests NOT run yet (deferred to after step 1).
-- `cargo clippy --workspace --tests`: clean (only build-script notes: dashboard SPA not built, no launcher .env).
-- Boot smoke test (debug build, fresh SQLite from `l2r-migrate up`, login + game server): boots, registers on
-  login as Server 1, 40847 NPCs spawned (0 spawn lines skipped), 189 raid bosses, 9 castles, 44 clan halls.
-  Classic systems still loading empty next to their unwired CT_0 replacements: FishingData (WARN: no
-  `data/Fishing.xml`) vs InterludeFishingData; EnchantSkillGroups (0) vs EnchantSkillGroupsData (2 groups,
-  60 routes); VariationData (0 variations) vs AugmentationData (22640); TransformData (0, to remove, #10).
-- Merged (2026-12-18), each compiled clean before the next: boats `f42d31aae` (engine driven by BoatData.xml,
-  CT_0 BoatManager/Boat/Vehicle; `AllowBoat` key removed), augmentation `c9bf15b89` (CT_0 AugmentationData roll,
-  refine/cancel flow, single `augmentation_id`, `item_augmentations.augAttributes`; Classic VariationData removed),
-  skill enchanting `f6764fdd4` (CT_0 RequestExEnchantSkill/Info, ExEnchantSkillList/Info, new SkillLearnData for
-  canTeach; Classic EnchantSkillGroups removed). Fishing minigame (#8) dropped by the user as low priority.
-  Full `cargo test --workspace` run once after these merges — see result below.
-- Follow-ups from those ports:
+## Current status (end of session 2026-12-18)
+- Datapack merge `a5796b6c8`; clippy clean; boot smoke test OK (40847 NPCs, 189 raid bosses, 9 castles,
+  44 clan halls, registers on login).
+- Merged ports, each compiled clean: boats `f42d31aae` (engine driven by BoatData.xml, CT_0 BoatManager/Boat/
+  Vehicle; `AllowBoat` removed), augmentation `c9bf15b89` (CT_0 AugmentationData roll, refine/cancel, single
+  `augmentation_id`, `item_augmentations.augAttributes`; Classic VariationData removed), skill enchanting
+  `f6764fdd4` (CT_0 RequestExEnchantSkill/Info, ExEnchantSkillList/Info, new SkillLearnData; Classic
+  EnchantSkillGroups removed).
+- Full `cargo test --workspace` after those merges: 3664 passed, 1 failed, 94 ignored. The failure
+  (`items_tests::enchant::enchant_scroll_success_and_failure`) was a real server bug: the enchant request
+  survived the enchant (Classic window behaviour) and CT_0 scrolls don't stack, so the next scroll was ignored.
+  Fixed: request cleared after every enchant (CT_0 `setActiveEnchantItemId(ID_NONE)`); enchant tests 54/54.
+- Server bug found by the bot, fixed: CharacterCreate now sends CharSelectionInfo (and caches it) BEFORE
+  CharCreateOk, as CT_0 `initNewChar` does; before, a select right after create was silently dropped.
+  Touched `db/commands/mod.rs`, `db/types/event.rs`, tests `game_loop/tests/mod.rs`, `tests/e2e_create.rs`.
+- Follow-ups from the ports:
   - boats: other systems' `isInBoat` checks (attack SM 1129, fishing, duel SM 2027, self-buff exception, offline
     trade, DlgAnswer, isAllowedToEnchantSkills); check 1 s position steps look smooth in a client.
   - augmentation: expertise penalty disabling augment bonus; AltAllowAugmentTrade gate (CT_0 default False);
@@ -77,10 +81,17 @@ login crypto pinned to Mobius; datapack loaders in parallel.
     char-delete cleanup of item_augmentations.
   - enchant skill: AltGameSkillLearn; passive skill stats on sub-level change; RequestAcquireSkill could use
     SkillLearnData canTeach.
-- Test bot: the user's `l2_rust` (`/Users/alois/git/personal/l2_rust`, GTK + headless, written for Classic
-  protocol 110) is being ported to CT_0 login + protocol 746 on its branch `ct0`, then used to smoke-test
-  BattleCrab (login → create → enter world → act).
-- Push blocked: this Mac's SSH key is `alois-matrixreq`, read-only on `alois-git/BattleCrab`. Commits are local.
+- Test bot `l2_rust` (`/Users/alois/git/personal/l2_rust`, branch `ct0`, 6 commits, not pushed): ported to CT_0
+  (protocol 746; login unchanged — CT_0 login = Classic's). Headless: `L2_HEADLESS=1 username=… password=…`,
+  `L2_START_COMBAT_AFTER=<s>`. Smoke run against BattleCrab (account autocreate via
+  `DIST_LOGIN_CONFIG_LOGINSERVER_AUTOCREATEACCOUNTS=True`): login → create → select → enter world → kills
+  10 monsters, level 1→4, no server warnings. Not exercised: party, trade, buffs, soulshots, death.
+  Bot follow-ups: `resources/Items.dat` is Classic (1381 CT_0 ids differ); 47 CT_0 skills missing from its
+  skills XML; EtcStatusUpdate/ShortBuffStatusUpdate/QuestList not handled (skipped safely).
+- Worktrees of the finished agents are in `.claude/worktrees/` (branches `worktree-agent-*`, all merged) —
+  safe to remove with `git worktree remove`.
+- Push blocked: this Mac's SSH key / gh login is `alois-matrixreq`, read-only on `alois-git/*`. All commits are
+  local on `pure-interlude` (and `ct0` in l2_rust).
 
 ## Leftovers from the protocol phase
 - Test helpers in `game_loop/tests/mod.rs`: `sysmsg_int` and `is_static_object_info` still there (check use);

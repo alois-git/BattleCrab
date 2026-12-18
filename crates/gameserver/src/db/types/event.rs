@@ -19,8 +19,8 @@ pub enum DbEvent {
     /// when `SaveDroppedItem` is on (Java returns early otherwise).
     GroundItemsLoaded { items: Vec<GroundItemRow> },
     /// `send_list` = push a fresh `CharSelectionInfo` to the client (login,
-    /// delete, restore). After character creation it is false — Java only caches
-    /// the list (`setCharSelection`) and does not re-send it.
+    /// delete, restore, and after character creation, where CT_0 sends it
+    /// before `CharCreateOk`).
     CharactersLoaded {
         client_id: u32,
         account: String,
