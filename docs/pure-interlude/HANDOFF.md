@@ -45,8 +45,11 @@ login crypto pinned to Mobius; datapack loaders in parallel.
 - CT_0 datapack shipped and loaded (see `docs/PURE_INTERLUDE.md` for the loader table and ignored-test ledger).
 
 ## Next steps
-1. Run one `cargo test --workspace` (not run since the two fixes below; their targeted tests pass:
-   enchant 54/54, e2e_create ok, character_create 2/2).
+1. Full `cargo test --workspace` after the two fixes: 3650 passed, 15 failed, 94 ignored. 11 failures were
+   `tests/char_persistence.rs` expecting CharacterCreated before CharactersLoaded (updated to CT_0's order:
+   12/12 pass). 4 (dashboard_api CORS/sign-in, loginserver tracert/temp-ban) failed on `UNIQUE constraint
+   failed: seaql_migrations.version` while migrating their test DB and pass on rerun: a flaky parallel-setup
+   race in the test harness, worth fixing (each test should migrate its own DB file).
 2. Play-test: use the `l2_rust` bot (see below) and/or a stock Interlude client (746). Bot can now drop its
    1 s select-after-create workaround (server fixed). `dist/game/config` is still BattleCrab's.
 3. Port follow-ups listed under "Current status" (isInBoat checks, augment gates, SkillLearn canTeach in
