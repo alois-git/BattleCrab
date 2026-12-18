@@ -127,12 +127,15 @@ pub(crate) fn resolve_cast_target(
             if t == caster.object_id {
                 return Ok(t);
             }
-            // Casting on a monster requires force (Ctrl). Java's `Target.java`
-            // is permissive and leans on the client to demand Ctrl for a good
-            // skill on a hostile creature; we enforce it server-side so buffing
-            // a mob needs a deliberate force-pick, matching the real client.
+            // Casting a *good* skill on a monster requires force (Ctrl).
+            // Java's `Target.java` is permissive and leans on the client to
+            // demand Ctrl for a good skill on a hostile creature; we enforce it
+            // server-side so buffing a mob needs a deliberate force-pick. CT_0
+            // Interlude writes its attack skills as `TARGET` too (992 of them),
+            // so a harmful skill (`isBad`, effectPoint < 0) is exempt — it is
+            // what the target type exists for there.
             let is_monster = npc_template(world, t).is_some_and(|tm| tm.is_auto_attackable());
-            if is_monster && !ctrl {
+            if is_monster && !ctrl && !skill.is_bad() {
                 return Err(sm_ids::INVALID_TARGET);
             }
             t
@@ -440,7 +443,11 @@ pub(crate) fn finalize_target(
     {
         return Err(sm_ids::CANNOT_SEE_TARGET);
     }
-    if matches!(skill.target_type, TargetType::Enemy | TargetType::EnemyOnly)
+    // CT_0 `Player.useMagic`: a skill with a negative effect is refused
+    // across a peace zone whatever its target type — CT_0's attack skills
+    // are `TARGET`, not `ENEMY`.
+    if (matches!(skill.target_type, TargetType::Enemy | TargetType::EnemyOnly)
+        || (skill.target_type == TargetType::Target && skill.is_bad() && resolved != caster_oid))
         && crate::game_loop::space::zones::is_inside_peace_zone(world, caster_oid, resolved)
     {
         return Err(sm_ids::YOU_CANNOT_USE_SKILLS_THAT_MAY_HARM_OTHER_PLAYERS_IN_HERE);

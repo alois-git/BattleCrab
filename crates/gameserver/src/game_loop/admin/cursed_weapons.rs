@@ -447,6 +447,9 @@ pub(crate) fn end_of_life(world: &mut World, idx: usize) {
         // reported "still MAX CP 3844 after losing Akamanah").
         let skill_id = world.cursed_weapons[idx].skill_id;
         crate::game_loop::skills::remove_player_skill(world, player_id, skill_id);
+        for void in crate::game_loop::items::cursed_weapon::VOID_SKILLS {
+            crate::game_loop::skills::remove_player_skill(world, player_id, void);
+        }
         super::transforms::remove_transform(world, player_id);
         super::skills::refresh_skill_list(world, player_id);
 
@@ -497,11 +500,13 @@ pub(crate) fn end_of_life(world: &mut World, idx: usize) {
     world.cursed_weapons[idx].reset();
 }
 
-/// Every skill wearing the curse hands out: the weapon's own skill plus the
-/// 301/302 transform template's (Void Burst / Void Flow and the demon attacks),
+/// Every skill wearing the curse hands out: the weapon's own skill, Void Burst /
+/// Void Flow (CT_0 `giveSkill`), plus — on a Classic datapack — the 301/302
+/// transform template's (the demon attacks),
 /// both genders since only the wielder's is granted but either may be stored.
 pub(crate) fn curse_granted_skill_ids(world: &World, idx: usize, item_id: i32) -> Vec<i32> {
     let mut ids = vec![world.cursed_weapons[idx].skill_id];
+    ids.extend(crate::game_loop::items::cursed_weapon::VOID_SKILLS);
     let transform_id = if item_id == 8689 { 302 } else { 301 };
     if let Some(tf) = world.data.transforms.get(transform_id) {
         for female in [false, true] {

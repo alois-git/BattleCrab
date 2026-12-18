@@ -265,13 +265,14 @@ mod tests {
     #[test]
     fn loads_class_skill_pages() {
         let data = real();
-        // Human Mystic (10): Wind Strike (1177) slot 1, Self Heal (1216) slot 10.
+        // Human Mystic (10): Wind Strike (1177) slot 1, Self Heal (1216) slot 9
+        // (CT_0 stats/players/initialShortcuts.xml).
         let mystic = data.for_class(10);
         let ws = mystic.iter().find(|s| s.slot == 1).expect("wind strike");
         assert_eq!(ws.kind, ShortcutType::Skill);
         assert_eq!(ws.id, 1177);
         assert_eq!(ws.level, 1);
-        assert!(mystic.iter().any(|s| s.slot == 10 && s.id == 1216));
+        assert!(mystic.iter().any(|s| s.slot == 9 && s.id == 1216));
     }
 
     #[test]

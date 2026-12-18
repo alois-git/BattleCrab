@@ -112,7 +112,8 @@ fn attribute_bonus_curve_and_caps() {
 
 /// Volcano carries FIRE 20; Holy Weapon 1043 is an `AttackAttribute HOLY +20`
 /// (a `HolyPower` modifier); Day of Doom's aura 5145 debuffs four resistances
-/// by 50; totem 13028's template declares 20 across the board.
+/// by 50. Classic's totem 13028 declared 20 across the board; no CT_0 npc
+/// template carries an `<attribute>` block (`stats/npcs/*.xml`), so it reads 0.
 #[test]
 fn dist_attributes_parse() {
     let sd = dist::skills();
@@ -150,7 +151,10 @@ fn dist_attributes_parse() {
 
     let npcs = dist::npcs();
     let totem = npcs.get(13028).expect("totem 13028");
-    assert_eq!(totem.base_element_res, [20; 6]);
+    assert_eq!(
+        totem.base_element_res, [0; 6],
+        "CT_0 npc templates declare no elemental defence"
+    );
 }
 
 // ---------------------------------------------------------------------------

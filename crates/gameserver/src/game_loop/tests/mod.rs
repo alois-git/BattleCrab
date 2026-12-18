@@ -2491,6 +2491,25 @@ fn ships(path: &str) -> bool {
     std::path::Path::new(path).exists()
 }
 
+/// Whether a quest page a script returns is *served*: it ships, or — for a
+/// Classic `.html` name — CT_0 ships its `.htm` twin, which is what
+/// `quests::render::load_quest_html` reads in its place.
+fn serves(path: &str) -> bool {
+    ships(path)
+        || path
+            .strip_suffix(".html")
+            .is_some_and(|s| ships(&format!("{s}.htm")))
+}
+
+/// Whether a CT_0 quest folder ships any `.html` page. CT_0 Interlude ships
+/// quest pages as `.htm` only, so the Classic `.htm`/`.html` window split
+/// the class-quest tests used to pin does not exist in this datapack.
+fn ships_any_html(dir: &str) -> bool {
+    std::fs::read_dir(dir)
+        .unwrap_or_else(|_| panic!("quest folder {dir}"))
+        .any(|e| e.unwrap().path().extension().is_some_and(|x| x == "html"))
+}
+
 /// The html of an `ExNpcQuestHtmlMessage` — the quest window a `.htm` quest
 /// page ships as, where a `.html` one rides a plain `NpcHtmlMessage` (see
 /// [`decode_npc_html`]). `None` for any other packet.
@@ -2640,9 +2659,17 @@ fn set_level(world: &mut World, object_id: i32, level: i32) {
 /// applies, with `%objectId%` resolved to `object_id`. Comparing against the
 /// raw file would fail on the comments and whitespace the cache removes, and
 /// asserting "non-empty" would happily accept the *wrong* page.
+///
+/// A Classic `.html` page name resolves to CT_0's `.htm` twin exactly as
+/// `quests::render::load_quest_html` does when serving it.
 fn dist_page(relative: &str, object_id: i32) -> String {
     let path = format!("{}{relative}", crate::data::DIST_GAME);
-    let raw = std::fs::read_to_string(&path).unwrap_or_else(|_| panic!("dist page {path}"));
+    let raw = std::fs::read_to_string(&path)
+        .or_else(|e| match path.strip_suffix(".html") {
+            Some(stem) => std::fs::read_to_string(format!("{stem}.htm")),
+            None => Err(e),
+        })
+        .unwrap_or_else(|_| panic!("dist page {path}"));
     crate::data::htm_cache::strip_htm(&raw).replace("%objectId%", &object_id.to_string())
 }
 

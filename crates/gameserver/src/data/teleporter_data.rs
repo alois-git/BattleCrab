@@ -258,12 +258,24 @@ mod tests {
         assert!(holder.is_normal_teleport());
         assert!(!holder.is_noblesse());
         assert_eq!(holder.locations.len(), 9);
-        // First line: The Village of Gludin, hand-checked from Roxxy.xml.
+        // First line: The Village of Gludin, hand-checked from CT_0
+        // teleporters/town/30006.xml — CT_0 names destinations with `name`
+        // (no `npcStringId`) and charges 18000 adena.
         let gludin = &holder.locations[0];
-        assert_eq!((gludin.x, gludin.y, gludin.z), (-80684, 149770, -3040));
-        assert_eq!(gludin.npc_string_id, 1010004);
+        assert_eq!((gludin.x, gludin.y, gludin.z), (-80749, 149834, -3043));
+        assert_eq!(gludin.name.as_deref(), Some("The Village of Gludin"));
+        assert_eq!(gludin.npc_string_id, -1);
         assert_eq!(gludin.fee_id, ADENA_ID);
-        assert_eq!(gludin.fee_count, 9400);
+        assert_eq!(gludin.fee_count, 18000);
+        // NOBLES_TOKEN pays with Noblesse Gate Pass (6651).
+        let token = data
+            .holder(30006, "NOBLES_TOKEN")
+            .expect("Roxxy NOBLES_TOKEN");
+        assert_eq!(token.locations.len(), 4);
+        assert_eq!(
+            (token.locations[0].fee_id, token.locations[0].fee_count),
+            (6651, 1)
+        );
         // Unknown list name misses.
         assert!(data.holder(30006, "HUNTING").is_none());
     }

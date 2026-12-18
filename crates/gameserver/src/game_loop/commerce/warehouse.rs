@@ -556,6 +556,16 @@ pub(crate) fn open_freight_send(world: &mut World, client_id: u32) {
     send_to_client(world, client_id, packet);
 }
 
+/// What may ride the freight. CT_0 Interlude gates on the item being
+/// tradeable and not a quest item (`RequestPackageSend.java`: `!isTradeable()
+/// || isQuestItem()` refuses a line; the window is
+/// `getAvailableItems(true, false, false)`, which is the same tradeable /
+/// non-quest filter) — not on Classic's `is_freightable`, which no CT_0 item
+/// declares.
+fn freight_cargo(t: &crate::data::item_data::template::ItemTemplate) -> bool {
+    t.is_tradable() && !t.is_quest_item
+}
+
 /// `RequestPackageSendableItemList` (0xA7): the sender's freightable items, for
 /// the recipient they picked. Java sends the window for any object id; the
 /// recipient is validated when the send actually arrives.
@@ -574,7 +584,7 @@ pub(crate) fn handle_package_sendable_list(world: &mut World, client_id: u32, bo
         &crate::data::item_data::template::ItemTemplate,
     )> = inv
         .unequipped_with_templates(&world.data.item_data)
-        .filter(|(_, t)| t.is_freightable)
+        .filter(|(_, t)| freight_cargo(t))
         .collect();
     let packet = sp::package_sendable_list(recipient, inv.adena(), &items);
     send_to_client(world, client_id, packet);
@@ -650,7 +660,7 @@ pub(crate) fn handle_package_send(world: &mut World, client_id: u32, body: &[u8]
                 .data
                 .item_data
                 .get(item.item_id)
-                .is_some_and(|t| t.is_freightable);
+                .is_some_and(freight_cargo);
             if !freightable || inv.paperdoll_slot_of(*object_id).is_some() || *count > item.count {
                 return;
             }
@@ -708,8 +718,8 @@ pub(crate) fn handle_package_send(world: &mut World, client_id: u32, body: &[u8]
             if let Some(freight) = objects.get_component_mut::<Freight>(&recipient) {
                 freight
                     .0
-                    // `mana` -1: the freight demands `is_freightable`, which no
-                    // shadow item declares.
+                    // `mana` -1: shadow items are not tradeable, so none rides
+                    // the freight.
                     .insert_instance(&data.item_data, new_oid, item_id, count, enchant, -1);
             }
         }

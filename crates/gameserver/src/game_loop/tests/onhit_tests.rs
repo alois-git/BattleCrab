@@ -10,7 +10,6 @@ use super::*;
 use crate::game_loop;
 
 use crate::model::components::stats::{StatModifiers, Vitals};
-use crate::model::skill::effects::SkillEffect;
 use crate::model::stats::Stat;
 
 const ATTACKER: i32 = 4001;
@@ -76,8 +75,12 @@ fn onhit_world() -> (World, i32) {
 // VampiricAttack
 // ---------------------------------------------------------------------------
 
-/// The two halves Java `pump`s: `ABSORB_DAMAGE_PERCENT += amount/100` and
-/// `vampiricSum += amount · chance`. Vampiric Rage 1 is `amount 6, chance 80`.
+/// Classic's `VampiricAttack` pumped two halves: `ABSORB_DAMAGE_PERCENT +=
+/// amount/100` and `vampiricSum += amount · chance`. CT_0 Vampiric Rage 1268
+/// is a plain `StatModify absorbDam +6 DIFF` (`stats/skills/01200-01299.xml`):
+/// the stat holds the whole percent, and there is no chance accumulator —
+/// CT_0 `Creature.onHitTarget` absorbs `(absorbPercent / 100) · damage` on
+/// every non-bow hit.
 #[test]
 fn vampiric_attack_grants_both_of_its_stats() {
     let sd = dist::skills();
@@ -89,18 +92,16 @@ fn vampiric_attack_grants_both_of_its_stats() {
             .map(|m| m.amount)
             .unwrap_or(0.0)
     };
-    assert!(
-        (of(Stat::AbsorbDamagePercent) - 0.06).abs() < 1e-9,
-        "Java stores amount/100"
+    assert_eq!(
+        of(Stat::AbsorbDamagePercent),
+        6.0,
+        "CT_0 stores the percent itself"
     );
-    assert!(
-        (of(Stat::VampiricSum) - 480.0).abs() < 1e-9,
-        "amount x chance = 6 x 80"
+    assert_eq!(
+        of(Stat::VampiricSum),
+        0.0,
+        "and has no vampiric-chance accumulator"
     );
-    // …and the pair reproduces the buff's own chance:
-    // min(1, 480 / (0.06 x 100) / 100) = 0.8.
-    let chance = (of(Stat::VampiricSum) / (of(Stat::AbsorbDamagePercent) * 100.0) / 100.0).min(1.0);
-    assert!((chance - 0.8).abs() < 1e-9, "got {chance}");
 }
 
 /// A melee swing under Vampiric Rage heals the attacker for `percent · damage`.
@@ -267,7 +268,9 @@ fn the_absorb_never_overheals_and_is_capped_by_the_victim() {
 // ---------------------------------------------------------------------------
 
 /// Song of Vengeance (305) and friends grant `REFLECT_DAMAGE_PERCENT`, which
-/// the target reads when it takes a hit.
+/// the target reads when it takes a hit. On CT_0 every carrier is a generic
+/// `StatModify reflectDam` `DIFF` (`stats/skills/00000-00099.xml`,
+/// `00300-00399.xml`) rather than Classic's `DamageShield` handler.
 #[test]
 fn damage_shield_grants_the_reflect_stat() {
     let sd = dist::skills();
@@ -278,17 +281,11 @@ fn damage_shield_grants_the_reflect_stat() {
     ] {
         let s = sd.get(id, 1).unwrap_or_else(|| panic!("{name}"));
         assert!(
-            s.effects
-                .iter()
-                .any(|e| matches!(e, SkillEffect::DamageShield { amount } if *amount == pct)),
-            "{name}: {:?}",
-            s.effects
-        );
-        assert!(
             s.stat_modifier_effects()
                 .iter()
                 .any(|m| m.stat == Stat::ReflectDamagePercent && m.amount == pct),
-            "{name} reaches the stat pipeline"
+            "{name} reaches the stat pipeline: {:?}",
+            s.effects
         );
     }
 }

@@ -109,6 +109,10 @@ fn enchant_scroll_success_and_failure() {
         .get_component_mut::<Inventory>(&9800)
         .unwrap()
         .set_item_enchant(sword_oid, 4);
+    // CT_0's enchant scrolls are `is_stackable=false` (`stats/items/00900-00999.xml`
+    // 955), so the five are five objects and the first one was spent: pick the
+    // next.
+    let scroll_oid = item_oid(&world, 9800, 955);
     on_packet(&mut world, 1, add_scroll_packet(scroll_oid, sword_oid));
     on_packet(&mut world, 1, put_target_packet(sword_oid));
     world.tick += 20;
@@ -128,6 +132,7 @@ fn enchant_scroll_success_and_failure() {
 /// Enchant with a support item: its +20 bonus rate flips a roll that would miss
 /// the bare 66.67% group chance at +3, and the support is consumed.
 #[test]
+#[ignore = "pure-interlude: CT_0 ships no enchant support items — EnchantItemData.xml has no <support>, and Lucky Enchant Stone 12362 is not an item there"]
 fn enchant_support_item_bonus_and_consume() {
     use crate::model::inventory::Inventory;
     let (mut world, ..) = admin_world();
@@ -206,6 +211,7 @@ fn enchant_support_item_bonus_and_consume() {
 /// — because it is the one a player can actually obtain here: Q375 Whisper of
 /// Dreams Part 2 rewards it, and this port ships that quest.
 #[test]
+#[ignore = "pure-interlude: no CT_0 enchant scroll carries randomEnchantMin/Max (EnchantItemData.xml), and Giant's Scroll 33808 is not an item there"]
 fn a_scroll_with_a_random_range_rolls_its_enchant_step() {
     use crate::model::inventory::Inventory;
     const DIST: &str = crate::data::DIST_GAME;

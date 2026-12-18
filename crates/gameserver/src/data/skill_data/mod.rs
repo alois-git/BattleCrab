@@ -340,6 +340,10 @@ pub const RECORDED_OUT_OF_SCOPE: &[(i32, &str)] = &[
         "pure-interlude: CpDamPercent: a share of current CP; the engine's Cp effect scales max CP",
     ),
     (
+        390,
+        "pure-interlude: StatModify reduceDeathPenaltyByMob/Pvp (Clan Luck, pledge tree): no Interlude death-penalty stat in the engine",
+    ),
+    (
         405,
         "pure-interlude: RunAway: CT_0's one-shot flee roll; the engine's Fear is a timed flight",
     ),
@@ -448,6 +452,22 @@ pub const RECORDED_OUT_OF_SCOPE: &[(i32, &str)] = &[
         "pure-interlude: affectScope PARTY_PLEDGE_ALLY (party+clan+alliance) has no engine scope",
     ),
     (
+        1312,
+        "pure-interlude: Fishing (fishing tree): CT_0's fishing minigame start has no engine effect",
+    ),
+    (
+        1313,
+        "pure-interlude: Pumping (fishing tree): CT_0's fishing minigame has no engine effect",
+    ),
+    (
+        1314,
+        "pure-interlude: Reeling (fishing tree): CT_0's fishing minigame has no engine effect",
+    ),
+    (
+        1315,
+        "pure-interlude: StatModify fishingExpertise (fishing tree): CT_0's fishing minigame stat has no engine equivalent",
+    ),
+    (
         1325,
         "pure-interlude: StatModify reduceDeathPenaltyByRaid: no Interlude death-penalty stat in the engine",
     ),
@@ -482,6 +502,10 @@ pub const RECORDED_OUT_OF_SCOPE: &[(i32, &str)] = &[
     (
         1365,
         "pure-interlude: affectScope PARTY_PLEDGE_ALLY (party+clan+alliance) has no engine scope",
+    ),
+    (
+        1371,
+        "pure-interlude: StatModify freightLimit: the engine has no freight-slot stat",
     ),
     (
         1381,
@@ -614,10 +638,11 @@ impl SkillData {
         Self::load_from_with(file_path, true)
     }
 
-    /// `SkillData.load()` with `Config.CUSTOM_SKILLS_LOAD`. This dist's
-    /// `stats/skills/custom/` holds one file — `tvt_event.xml`, whose Ghost
-    /// Walking (100000) is the TvT spawn-protection buff, so it belongs with
-    /// the custom NPC templates the same event needs.
+    /// `SkillData.load()` with `Config.CUSTOM_SKILLS_LOAD`. CT_0's
+    /// `stats/skills/custom/` holds four files (6 skills), among them
+    /// `tvt_event.xml`, whose Ghost Walking (100000) is the TvT
+    /// spawn-protection buff, so it belongs with the custom NPC templates the
+    /// same event needs.
     pub fn load_from_with(file_path: &str, custom: bool) -> Self {
         let mut out = ParsedSkills::default();
         let mut dirs = vec![format!("{file_path}{SKILLS_DIR}")];
@@ -1036,7 +1061,8 @@ pub(crate) fn finalize_skill(
                 .push((from_sub, to_sub));
             for sub in from_sub..=to_sub {
                 let vals = patched_values(values, field_rows, level, sub);
-                let effs = patched_effects(effects, level, sub);
+                let effs =
+                    drop_enchant_overridden(patched_effects(effects, level, sub), level, sub);
                 out.enchanted.insert(
                     (id, level, sub),
                     build_skill(id, name, level, sub, &vals, &effs, conditions, &out.gaps),
@@ -1148,6 +1174,70 @@ fn patched_effects(effects: &[ParsedEffect], level: i32, sub: i32) -> Vec<Parsed
         .collect()
 }
 
+/// Which enchant route a sub-level belongs to. CT_0 Interlude numbers its
+/// two routes `101–130` and `141–170` (`EnchantSkillTreeData`'s +1..+30 per
+/// route); the Classic scheme was one route per thousand (`1001–1030`,
+/// `2001–2030`, …), still honoured for an operator's data. Merging CT_0's
+/// rows by `sub / 1000` would fold both routes into one `101–170` span.
+fn enchant_route_bucket(sub: i32) -> i32 {
+    if sub >= 1000 {
+        sub / 1000
+    } else {
+        // 101..=140 → 1000, 141..=180 → 1001 — clear of the Classic buckets.
+        1000 + (sub - 101).div_euclid(40)
+    }
+}
+
+/// CT_0 `SkillData.hasMatchingEnchantedEffectOverride`: on an enchanted
+/// instance (`sub > 0`), a **generic** effect (no sub-level range) named
+/// `Summon`, `SummonCubic` or `StatModify` is dropped when a sub-ranged
+/// sibling of the same name applies at this (level, sub) — any `Summon`; a
+/// `SummonCubic` with the same `cubicId`; a `StatModify` with the same `stat`.
+/// The enchanted row carries the final value, so applying both would stack
+/// the base on top of it. Every other effect keeps both rows, as in Java.
+fn drop_enchant_overridden(effects: Vec<ParsedEffect>, level: i32, sub: i32) -> Vec<ParsedEffect> {
+    if sub <= 0 {
+        return effects;
+    }
+    let is_ranged = |e: &ParsedEffect| e.from_sub_level.is_some() || e.to_sub_level.is_some();
+    let param =
+        |e: &ParsedEffect, key: &str| value_at(&e.params, key, level).map(str::to_ascii_lowercase);
+    let replaced = |current: &ParsedEffect, candidate: &ParsedEffect| {
+        if !current.name.eq_ignore_ascii_case(&candidate.name) {
+            return false;
+        }
+        match current.name.to_ascii_lowercase().as_str() {
+            "summon" => true,
+            "summoncubic" => {
+                let (a, b) = (param(current, "cubicId"), param(candidate, "cubicId"));
+                a.is_some() && a == b
+            }
+            "statmodify" => {
+                let (a, b) = (param(current, "stat"), param(candidate, "stat"));
+                a.is_some() && a == b
+            }
+            _ => false,
+        }
+    };
+    let keep: Vec<bool> = effects
+        .iter()
+        .map(|current| {
+            is_ranged(current)
+                || !effects.iter().any(|candidate| {
+                    is_ranged(candidate)
+                        && candidate.scope == current.scope
+                        && candidate.applies_at(level, sub)
+                        && replaced(current, candidate)
+                })
+        })
+        .collect();
+    effects
+        .into_iter()
+        .zip(keep)
+        .filter_map(|(e, k)| k.then_some(e))
+        .collect()
+}
+
 /// The distinct enchant-route sub-level ranges declared for this level —
 /// from field rows, effect param rows and effect-level sub gates.
 fn declared_sub_ranges(
@@ -1155,12 +1245,15 @@ fn declared_sub_ranges(
     effects: &[ParsedEffect],
     level: i32,
 ) -> Vec<(i32, i32)> {
-    // Rows within one route are often fragmented (`1001–1005`, `1006–1006`,
-    // …), so merge by the route bucket (`sub / 1000`) — the registry's unit
-    // is the route, and instances are built over the merged span.
+    // Rows within one route are often fragmented (`101–103`, `104–112`, …),
+    // so merge by the route bucket ([`enchant_route_bucket`]) — the
+    // registry's unit is the route, and instances are built over the merged
+    // span.
     let mut buckets: BTreeMap<i32, (i32, i32)> = BTreeMap::new();
     let mut add = |from_sub: i32, to_sub: i32| {
-        let e = buckets.entry(from_sub / 1000).or_insert((from_sub, to_sub));
+        let e = buckets
+            .entry(enchant_route_bucket(from_sub))
+            .or_insert((from_sub, to_sub));
         e.0 = e.0.min(from_sub);
         e.1 = e.1.max(to_sub);
     };

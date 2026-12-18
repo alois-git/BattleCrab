@@ -215,6 +215,7 @@ fn high_level_attackers_get_the_level_term() {
 
 /// Both carriers parse to the `PER` stat with their real negative amounts.
 #[test]
+#[ignore = "pure-interlude: no CT_0 skill carries a defence-crit-rate stat (CT_0 Light Armor Mastery 233 is pDef/rEvas, The Eye of Pa'agrio 1364 is critDmg) — the formula stays covered by the synthetic tests above"]
 fn real_dist_carriers_parse() {
     assert_eq!(
         stat_value_of(233, 1, Stat::DefenceCriticalRate),
@@ -236,6 +237,7 @@ fn real_dist_carriers_parse() {
 /// (My first version of this test expected it to fold with no armour equipped
 /// and failed — the gate is right, the expectation was not.)
 #[test]
+#[ignore = "pure-interlude: no CT_0 skill carries a defence-crit-rate stat (CT_0 Light Armor Mastery 233 is pDef/rEvas, The Eye of Pa'agrio 1364 is critDmg) — the formula stays covered by the synthetic tests above"]
 fn light_armor_mastery_is_armor_conditioned() {
     let skills = dist::skills_owned();
     let effect = skills
@@ -273,6 +275,7 @@ fn light_armor_mastery_is_armor_conditioned() {
 /// unconditionally — the contrast that shows the gate above is the skill's
 /// own property and not a limitation of the plumbing.
 #[test]
+#[ignore = "pure-interlude: no CT_0 skill carries a defence-crit-rate stat (CT_0 Light Armor Mastery 233 is pDef/rEvas, The Eye of Pa'agrio 1364 is critDmg) — the formula stays covered by the synthetic tests above"]
 fn paagrios_eye_folds_unconditionally() {
     let skills = dist::skills_owned();
     let effect = skills

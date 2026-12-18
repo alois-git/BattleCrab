@@ -11,13 +11,18 @@ fn link_bypass_serves_whitelisted_html_only() {
     let mut rx = ingame_player(&mut world, 1, 3001, 0, 0, 0);
     world.objects.add_components(&3001, LastFolkNpc(NPC_OID));
 
-    // Whitelisted page (real dist file).
-    handle_request_bypass_to_server(&mut world, 1, &bypass_body("Link common/craft_01.htm"));
+    // Whitelisted page (real dist file). CT_0 ships no `common/craft_01.htm`;
+    // `common/weapon_sa_01.htm` is on both the port's whitelist and CT_0's
+    // (`handlers/bypass/npc/Link.java` VALID_LINKS).
+    handle_request_bypass_to_server(&mut world, 1, &bypass_body("Link common/weapon_sa_01.htm"));
     let html = drain(&mut rx)
         .iter()
         .find_map(|p| decode_npc_html(p))
         .expect("html window");
-    assert!(html.contains("Dualsword"), "served the real page: {html}");
+    assert!(
+        html.contains("so you wish to enhance your weapon"),
+        "served the real page: {html}"
+    );
 
     // Non-whitelisted page: empty html window, not the file.
     handle_request_bypass_to_server(&mut world, 1, &bypass_body("Link merchant/30001.htm"));

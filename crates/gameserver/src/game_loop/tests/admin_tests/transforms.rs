@@ -86,6 +86,7 @@ fn admin_mounted_blocks_horse_and_transform() {
 /// The gate had no reader until `position::is_in_water` landed with the
 /// water/swim work; the marker outlived its own blocker.
 #[test]
+#[ignore = "pure-interlude: CT_0 Interlude has no transformation system (no stats/transformations, no Transformation effect in its skills)"]
 fn admin_transform_refused_in_water() {
     let (mut world, ..) = admin_world();
     world.data.transforms = crate::data::TransformData::load_from(crate::data::DIST_GAME);
@@ -135,6 +136,7 @@ fn admin_transform_refused_in_water() {
 /// display id, the run speed overridden to the template's, and the transform's
 /// skills granted; `//unride` reverts all of it.
 #[test]
+#[ignore = "pure-interlude: CT_0 Interlude has no transformation system (no stats/transformations, no Transformation effect in its skills)"]
 fn admin_ride_bike_transforms_and_reverts() {
     let (mut world, ..) = admin_world();
     world.data.transforms = crate::data::TransformData::load_from(crate::data::DIST_GAME);
@@ -232,6 +234,7 @@ fn admin_ride_bike_transforms_and_reverts() {
 /// a ride transform. Before the fix the dispel only swept the buff list, so
 /// clicking "transform back" was a silent no-op and the player stayed a bike.
 #[test]
+#[ignore = "pure-interlude: CT_0 Interlude has no transformation system (no stats/transformations, no Transformation effect in its skills)"]
 fn dismount_skill_reverts_gm_ride_transform() {
     let (mut world, ..) = admin_world();
     world.data.transforms = crate::data::TransformData::load_from(crate::data::DIST_GAME);
@@ -296,6 +299,7 @@ fn dismount_skill_reverts_gm_ride_transform() {
 /// (Accuracy -50, P./M. Atk -95%) then followed the character across every
 /// relog.
 #[test]
+#[ignore = "pure-interlude: CT_0 Interlude has no transformation system (no stats/transformations, no Transformation effect in its skills)"]
 fn transform_skills_never_persist() {
     let (mut world, ..) = admin_world();
     world.data.transforms = crate::data::TransformData::load_from(crate::data::DIST_GAME);
@@ -373,6 +377,7 @@ fn basic_action_lists(pkts: &[Vec<u8>]) -> Vec<Vec<i32>> {
 /// templates on this dist carry an `<actions>` block, so the swap is the half
 /// of the transform data a GM can reach on every single one of them.
 #[test]
+#[ignore = "pure-interlude: CT_0 Interlude has no transformation system (no stats/transformations, no Transformation effect in its skills)"]
 fn admin_transform_swaps_and_restores_the_action_bar() {
     let (mut world, ..) = admin_world();
     world.data.transforms = crate::data::TransformData::load_from(crate::data::DIST_GAME);
@@ -429,6 +434,7 @@ fn admin_transform_swaps_and_restores_the_action_bar() {
 /// dist are on the transform-wins side of that line (105 = NON_COMBAT,
 /// 20008 = RIDING_MODE).
 #[test]
+#[ignore = "pure-interlude: CT_0 Interlude has no transformation system (no stats/transformations, no Transformation effect in its skills)"]
 fn transform_base_replaces_the_weapon_only_for_non_combat_forms() {
     let (mut world, ..) = admin_world();
     world.data.transforms = crate::data::TransformData::load_from(crate::data::DIST_GAME);

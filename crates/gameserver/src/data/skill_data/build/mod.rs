@@ -156,13 +156,16 @@ pub(crate) fn build_skill(
         // damage effect in practice, so hoisting "any effect declares it" to the
         // skill is behaviourally identical and avoids threading the flag
         // through every `SkillEffect` variant.
-        let over_hit = effects
-            .iter()
-            .filter(|e| e.applies_at(level, sub))
-            .any(|e| {
-                value_at(&e.params, "overHit", level)
-                    .is_some_and(|v| v.trim().eq_ignore_ascii_case("true"))
-            });
+        //
+        // CT_0 Interlude moved it onto the skill: `Skill` reads
+        // `set.getBoolean("overHit", false)` from `<overHit>` (64 skills), and
+        // no CT_0 effect declares it. Either spelling sets the flag.
+        let is_true = |v: &str| v.trim().eq_ignore_ascii_case("true");
+        let over_hit = value_at(values, "overHit", level).is_some_and(is_true)
+            || effects
+                .iter()
+                .filter(|e| e.applies_at(level, sub))
+                .any(|e| value_at(&e.params, "overHit", level).is_some_and(is_true));
         let toggle_group_id = get_i("toggleGroupId", 0);
         // `<trait>` — the debuff's own trait, matched against the target's
         // `DefenceTrait` resistances when it lands.
@@ -265,7 +268,25 @@ pub(crate) fn build_skill(
         // Java keeps one effect list per `EffectScope`; the port carries the
         // ones it can act on. `START`/`END` parse as `Other` and are dropped —
         // they hang off lifecycle hooks this port doesn't have.
-        let skill_effects = build_scope(EffectScope::General);
+        let mut skill_effects = build_scope(EffectScope::General);
+        // CT_0 Interlude has no `Feed` effect: the food value is the
+        // skill-level `<feed>` (`Skill.getFeed()`, 5 skills), which
+        // `handlers/items/PetFood.java` adds to a pet's bar (×
+        // `PET_FOOD_RATE`) and to a mounted player's feed alike — one value
+        // for all three of the engine's `Feed` slots.
+        if let Some(feed) =
+            value_at(values, "feed", level).and_then(|v| v.trim().parse::<i32>().ok())
+            && feed > 0
+            && !skill_effects
+                .iter()
+                .any(|e| matches!(e, skill::effects::SkillEffect::Feed { .. }))
+        {
+            skill_effects.push(skill::effects::SkillEffect::Feed {
+                normal: feed,
+                ride: feed,
+                wyvern: feed,
+            });
+        }
         let self_effects = build_scope(EffectScope::SelfScope);
         let pve_effects = build_scope(EffectScope::Pve);
         let pvp_effects = build_scope(EffectScope::Pvp);
@@ -357,11 +378,18 @@ pub(crate) fn build_skill(
             // learnable skills (the clan/pledge buffs and the noblesse line);
             // reading only `<stayAfterDeath>` stripped every one of them on
             // death.
-            stay_after_death: ["stayAfterDeath", "irreplacableBuff", "isNecessaryToggle"]
-                .iter()
-                .any(|tag| {
-                    value_at(values, tag, level).is_some_and(|v| v.eq_ignore_ascii_case("true"))
-                }),
+            // CT_0 spells it `irreplaceableBuff` (`Skill.java`); Classic
+            // `irreplacableBuff`.
+            stay_after_death: [
+                "stayAfterDeath",
+                "irreplacableBuff",
+                "irreplaceableBuff",
+                "isNecessaryToggle",
+            ]
+            .iter()
+            .any(|tag| {
+                value_at(values, tag, level).is_some_and(|v| v.eq_ignore_ascii_case("true"))
+            }),
             // Java `set.getBoolean("removedOnDamage", false)` — same loose
             // compare as above, the dist writes `true` and `True` both.
             removed_on_damage: value_at(values, "removedOnDamage", level)

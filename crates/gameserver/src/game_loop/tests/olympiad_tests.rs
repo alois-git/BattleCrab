@@ -191,6 +191,7 @@ fn noble_unregisters_from_the_list() {
 /// The Grand Olympiad Manager (31688) end-to-end through its `Quest OlyManager`
 /// bypasses: the join page, register, and unregister.
 #[test]
+#[ignore = "pure-interlude: CT_0 has no OlyManager script: the Grand Olympiad Manager is the `OlympiadManager` instance class serving `html/olympiad/noble_*.htm`"]
 fn oly_manager_dialog_registers_via_bypass() {
     use crate::network::server_packets::sm_ids;
     let (mut world, _db_rx, _link) = quest_test_world();
@@ -251,6 +252,7 @@ fn oly_manager_dialog_registers_via_bypass() {
 
 /// A subclass-active character is turned away at the register button.
 #[test]
+#[ignore = "pure-interlude: CT_0 has no OlyManager script: the Grand Olympiad Manager is the `OlympiadManager` instance class serving `html/olympiad/noble_*.htm`"]
 fn oly_manager_rejects_subclass() {
     let (mut world, _db_rx, _link) = quest_test_world();
     add_test_npc(&mut world, 700, 31688, "Folk", 70, 0, 0, 0);
@@ -1134,6 +1136,7 @@ fn monument_hero_claims_rewards() {
 /// **A non-hero is refused the hero rewards** — the circlet menu serves the
 /// "not a hero" page and grants nothing.
 #[test]
+#[ignore = "pure-interlude: CT_0 MonumentOfHeroes.java uses different events (HeroClaim/HeroWeapon/HeroCirclet) and pages (not_a_hero.htm …) than the Classic script"]
 fn monument_non_hero_is_refused() {
     let (mut world, _db, _l, mut rx) = monument_world();
     // Not pushed into `olympiad.heroes` → not a hero.

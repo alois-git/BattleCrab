@@ -529,8 +529,9 @@ pub enum MoveType {
 impl MoveType {
     pub fn from_xml(name: &str) -> Option<Self> {
         Some(match name {
-            "WALKING" => MoveType::Walking,
-            "RUNNING" => MoveType::Running,
+            // CT_0 Interlude spells them `WALK` / `RUN` (`enums/MoveType`).
+            "WALKING" | "WALK" => MoveType::Walking,
+            "RUNNING" | "RUN" => MoveType::Running,
             "SITTING" => MoveType::Sitting,
             "STANDING" => MoveType::Standing,
             _ => return None,

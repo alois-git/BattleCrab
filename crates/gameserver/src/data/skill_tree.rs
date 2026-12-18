@@ -376,14 +376,21 @@ impl SkillTreeData {
     }
 
     /// The skills a freshly created character of `class_id` starts with
-    /// (Java `getAvailableSkills(..., includeAutoGet=true)` at level 1).
+    /// (CT_0 `CharacterCreate` → `getAvailableSkills(player, class, false,
+    /// true)` at level 1): autoGet entries the level-1 character has reached
+    /// (`getLevel <= 1`), new skills only (`skillLevel == 1`). CT_0's starting
+    /// trees also list higher-level autoGet entries (Create Common Item 1320
+    /// from level 5, Expertise 239 from 20, …) that `rewardSkills` grants
+    /// later, not at creation. Java also accepts a level-1 `learnedByNpc`
+    /// entry here; CT_0's starting trees have none (every `getLevel="1"`
+    /// entry is autoGet).
     pub fn initial_skills(&self, class_id: i32) -> Vec<Skill> {
         self.trees
             .get(&class_id)
             .map(|entries| {
                 entries
                     .iter()
-                    .filter(|s| s.auto_get)
+                    .filter(|s| s.auto_get && s.get_level <= 1 && s.skill_level == 1)
                     .map(|s| (s.skill_id, s.skill_level))
                     .collect()
             })
@@ -1226,61 +1233,87 @@ mod tests {
         );
     }
 
+    /// Against the real datapack: a new Human Mystic (10) starts with exactly
+    /// the seven `getLevel="1"` autoGet entries of CT_0's
+    /// `StartingClass/HumanMystic.xml` — not the later autoGet entries in the
+    /// same file (Create Common Item 1320 from level 5, Expertise 239 from 20),
+    /// which CT_0 `CharacterCreate`'s level-1 `getAvailableSkills` excludes.
+    #[test]
+    fn dist_initial_skills_are_the_level_one_auto_get_entries() {
+        let mut got = dist::skill_trees().initial_skills(10);
+        got.sort();
+        assert_eq!(
+            got,
+            vec![
+                (118, 1),
+                (163, 1),
+                (194, 1),
+                (214, 1),
+                (1177, 1),
+                (1216, 1),
+                (1322, 1)
+            ]
+        );
+    }
+
     /// Against the real datapack: the `<item>` children parse into
-    /// `required_items`. Every one in these trees belongs to Divine Inspiration
-    /// (1405) — its four Ancient Books, one per skill level — and nothing else
-    /// in a class tree costs an item.
+    /// `required_items`. CT_0 declares Divine Inspiration (1405) in every
+    /// `StartingClass` tree, one Ancient Book per skill level; and unlike
+    /// Classic, Interlude class skills cost **spellbooks** too — the first
+    /// level of a skill carries its book (CT_0 `RequestAcquireSkill` takes
+    /// them unconditionally; only Divine Inspiration has a config waiver).
     #[test]
     fn dist_divine_inspiration_carries_its_ancient_books() {
-        // The books, in skill-level order (8618/8619 in 2ndClass, 8620/8621 in
-        // 3rdClass — the same skill re-declared per class tree).
+        // The books, in skill-level order.
         const BOOKS: [i32; 4] = [8618, 8619, 8620, 8621];
 
         let data = dist::skill_trees();
-        // Warlord (3) reaches Divine Inspiration through the 2nd-class tree.
-        let di: Vec<&SkillLearn> = data
+        // Warlord (3) reaches Divine Inspiration through Human Fighter's tree.
+        let mut di: Vec<&SkillLearn> = data
             .complete_entries(3)
             .into_iter()
             .filter(|s| s.skill_id == DIVINE_INSPIRATION_SKILL_ID)
             .collect();
-        assert!(!di.is_empty(), "Divine Inspiration is in the Warlord tree");
-        for entry in &di {
+        di.sort_by_key(|s| s.skill_level);
+        assert_eq!(di.len(), 4, "Divine Inspiration levels 1-4");
+        for (entry, book) in di.iter().zip(BOOKS) {
             assert_eq!(
-                entry.required_items.len(),
-                1,
-                "level {} carries exactly one book",
+                entry.required_items,
+                vec![(book, 1)],
+                "level {} wants its Ancient Book",
                 entry.skill_level
             );
-            let (item_id, count) = entry.required_items[0];
-            assert!(
-                BOOKS.contains(&item_id),
-                "level {} wants an Ancient Book, got {item_id}",
-                entry.skill_level
-            );
-            assert_eq!(count, 1);
         }
-        // Nothing *but* Divine Inspiration costs an item anywhere in the class
-        // trees — so the required-item leg of the learn path is reachable only
-        // through 1405, which is what makes `DivineInspirationSpBookNeeded` the
-        // whole of the feature on this dist.
-        let mut book_less_di = 0;
-        for class_id in 0..=136 {
+        // No class reaches a book-less Divine Inspiration on CT_0.
+        for class_id in 0..=118 {
             for entry in data.complete_entries(class_id) {
-                if entry.requires_item() {
-                    assert_eq!(
-                        entry.skill_id, DIVINE_INSPIRATION_SKILL_ID,
-                        "class {class_id} skill {} ({}) costs an item",
-                        entry.skill_id, entry.name
+                if entry.skill_id == DIVINE_INSPIRATION_SKILL_ID {
+                    assert!(
+                        entry.requires_item(),
+                        "class {class_id} DI {}",
+                        entry.skill_level
                     );
-                } else if entry.skill_id == DIVINE_INSPIRATION_SKILL_ID {
-                    // The converse does *not* hold: Sorcerer (12) hands out
-                    // Divine Inspiration level 2 as a free `autoGet` at 52, with
-                    // no book. Datapack quirk, pinned so it stays visible.
-                    assert!(entry.auto_get, "class {class_id} DI level 2 is autoGet");
-                    book_less_di += 1;
                 }
             }
         }
-        assert!(book_less_di > 0, "the Sorcerer autoGet entry is reachable");
+
+        // A spellbook: Human Knight (4) learns Drain Health (70) level 1 for
+        // Spellbook: Drain Health (1097), level 2 for SP alone
+        // (CT_0 skillTrees/1stClass/HumanKnight.xml).
+        let drain: Vec<&SkillLearn> = data
+            .complete_entries(4)
+            .into_iter()
+            .filter(|s| s.skill_id == 70)
+            .collect();
+        let level = |l: i32| {
+            drain
+                .iter()
+                .find(|s| s.skill_level == l && s.get_level == 20)
+        };
+        assert_eq!(
+            level(1).expect("Drain Health 1").required_items,
+            vec![(1097, 1)]
+        );
+        assert!(level(2).expect("Drain Health 2").required_items.is_empty());
     }
 }

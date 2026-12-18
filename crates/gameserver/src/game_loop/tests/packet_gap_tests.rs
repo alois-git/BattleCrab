@@ -482,7 +482,9 @@ fn a_link_html_serves_the_named_page() {
     drain(&mut rx);
 
     let mut body = vec![cop::REQUEST_LINK_HTML];
-    body.extend_from_slice(&utf16("villagemaster/30026.htm"));
+    // CT_0 ships no `html/villagemaster/`; Grocer 30001's page is a plain
+    // `data/html/` file (dist/game/data/html/merchant/30001.htm).
+    body.extend_from_slice(&utf16("merchant/30001.htm"));
     on_packet(&mut world, 1, body);
 
     assert!(
@@ -494,7 +496,7 @@ fn a_link_html_serves_the_named_page() {
 /// **A path that climbs out of the html root is refused even when it would
 /// otherwise resolve.**
 ///
-/// `data/html/../html/villagemaster/30026.htm` normalises straight back to a
+/// `data/html/../html/merchant/30001.htm` normalises straight back to a
 /// real file, so the filesystem would happily serve it — the `..` check is the
 /// only thing that says no. Pointing this at a nonexistent path would pass
 /// with the guard removed and prove nothing.
@@ -504,7 +506,7 @@ fn a_link_html_path_cannot_escape_the_html_root() {
     let mut rx = ingame_player(&mut world, 1, 3001, 0, 0, 0);
     drain(&mut rx);
 
-    for link in ["../html/villagemaster/30026.htm", ""] {
+    for link in ["../html/merchant/30001.htm", ""] {
         let mut body = vec![cop::REQUEST_LINK_HTML];
         body.extend_from_slice(&utf16(link));
         on_packet(&mut world, 1, body);

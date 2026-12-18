@@ -57,7 +57,10 @@ fn parse(content: &str) -> HashMap<i32, i32> {
         match reader.read_event_into(&mut buf) {
             Ok(Event::Start(e)) | Ok(Event::Empty(e)) if e.name().as_ref() == "buff" => {
                 if let (Some(id), Some(level)) = (attr(&e, "id"), attr(&e, "level")) {
-                    out.insert(id, level);
+                    // CT_0 `SchemeBufferTable.loadAvailableBuffs`: a skill listed
+                    // in several categories keeps its highest level.
+                    let slot = out.entry(id).or_insert(level);
+                    *slot = (*slot).max(level);
                 }
             }
             Ok(Event::Eof) => break,
@@ -80,11 +83,28 @@ mod tests {
     #[test]
     fn loads_available_buff_levels_from_dist() {
         let d = SchemeBufferData::load_from(&dist());
-        // Concentration (1078) is registered at level 6 in the dist xml.
-        assert_eq!(d.level_of(1078), Some(6), "Concentration level 6");
-        // Wind Walk (1204) at level 2.
-        assert_eq!(d.level_of(1204), Some(2), "Wind Walk level 2");
+        // CT_0 SchemeBufferSkills.xml: 135 `<buff>` rows over 85 distinct
+        // skill ids, every one at level 1.
+        assert_eq!(d.levels.len(), 85, "distinct buffer skills");
+        assert!(
+            d.levels.values().all(|&l| l == 1),
+            "CT_0 lists level 1 only"
+        );
+        // Concentration (1078) and Wind Walk (1204), each listed twice.
+        assert_eq!(d.level_of(1078), Some(1), "Concentration level 1");
+        assert_eq!(d.level_of(1204), Some(1), "Wind Walk level 1");
         assert!(d.contains(1059), "Empower is a registered buffer skill");
         assert_eq!(d.level_of(999_999), None, "unknown skill has no level");
+    }
+
+    /// A skill listed in several categories keeps its highest level, whatever
+    /// the order (CT_0 `SchemeBufferTable.loadAvailableBuffs`).
+    #[test]
+    fn a_repeated_skill_keeps_its_highest_level() {
+        let xml = r#"<list>
+            <category type="A"><buff id="1078" level="6" price="0"/></category>
+            <category type="B"><buff id="1078" level="2" price="0"/></category>
+        </list>"#;
+        assert_eq!(parse(xml).get(&1078), Some(&6));
     }
 }

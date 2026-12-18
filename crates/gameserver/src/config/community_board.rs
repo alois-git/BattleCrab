@@ -249,6 +249,7 @@ mod tests {
     }
 
     #[test]
+    #[ignore = "pure-interlude: CT_0 gatekeeper board bypasses are name-keyed (`_bbsteleport;Giran`) and resolved from the CommunityTeleportList config, not scanned from html; ported with the config conversion"]
     fn scans_gatekeeper_teleports_from_dist() {
         let tps = scan_available_teleports(true, &dist("data/html"));
         assert!(

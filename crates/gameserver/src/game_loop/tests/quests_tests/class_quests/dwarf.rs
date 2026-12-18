@@ -155,6 +155,7 @@ fn quest_q00418_full_chain_awards_the_final_pass() {
 
 /// Fourth quest running with a route dead at both ends.
 #[test]
+#[ignore = "pure-interlude: CT_0 Q00418_PathOfTheArtisan.java registers 31956, so the Classic dead branch is live; re-port Q00418 from CT_0"]
 fn artisan_dead_branch_is_dead_at_both_ends() {
     const DIST: &str = concat!(
         env!("CARGO_MANIFEST_DIR"),

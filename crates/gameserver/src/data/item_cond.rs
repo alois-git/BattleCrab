@@ -556,32 +556,24 @@ mod tests {
                 }
             }
         }
-        assert_eq!(blocks, 2126, "<cond> blocks across stats/items");
+        // CT_0's 501 `<conditions>` blocks, less the 6 whose every leaf is one
+        // of the three CT_0 attributes this port does not parse —
+        // `academy` (10 leaves, `ConditionPlayerAcademy`), `isNoble` (1) and
+        // `isPvpFlagged` (1). Java builds those; here they drop out the way
+        // an unknown attribute does (see the module docs), recorded in
+        // `docs/PURE_INTERLUDE.md`.
+        assert_eq!(blocks, 495, "<conditions> blocks across stats/items");
+        // Leaf counts off CT_0 `stats/items/*.xml` (comments stripped).
         let expected: &[(&str, usize)] = &[
-            ("races", 822),
-            ("flyMounted", 450),
-            ("categoryType", 261),
-            ("level", 218),
-            ("sex", 149),
-            ("levelRange", 100),
-            ("pledgeClass", 73),
-            ("cloakStatus", 49),
-            ("instanceId", 42),
-            ("castle", 29),
-            ("isHero", 29),
-            ("SiegeZone", 22),
-            ("class_id_restriction", 20),
-            ("insideZoneId", 18),
-            ("subclass", 17),
+            ("races", 321),
+            ("categoryType", 74),
+            ("level", 41),
+            ("pledgeClass", 21),
             ("pkCount", 16),
-            ("clanHall", 8),
-            ("chaotic", 6),
-            ("MinimumVitalityPoints", 4),
-            ("isOnSide", 4),
-            ("isClanLeader", 2),
-            ("vehicleMounted", 2),
-            ("fort", 1),
-            ("target levelRange", 1),
+            ("sex", 13),
+            ("isHero", 12),
+            ("castle", 11),
+            ("clanHall", 1),
         ];
         for (name, count) in expected {
             assert_eq!(tally.get(name), Some(count), "{name} conditions");
@@ -598,19 +590,16 @@ mod tests {
     #[test]
     fn nesting_messages_and_the_one_target_condition_survive_the_parse() {
         let data = dist::items();
-        // 9396 "Kamaelic Circlet" — a bare race gate with the "you do not meet
-        // the required condition to equip that item" line and no `addName`.
-        let kamael = data.get(9396).expect("item 9396");
-        assert_eq!(kamael.pre_conditions.len(), 1);
+        // 8723 "Life Stone: level 46" (CT_0 08700-08799.xml) — a bare level
+        // gate with the "S1 cannot be used" line, `addName` set.
+        let stone = data.get(8723).expect("item 8723");
+        assert_eq!(stone.pre_conditions.len(), 1);
+        assert_eq!(stone.pre_conditions[0].node, Cond::Level(46));
         assert_eq!(
-            kamael.pre_conditions[0].node,
-            Cond::Race(vec![Race::Kamael])
-        );
-        assert_eq!(
-            kamael.pre_conditions[0].message,
+            stone.pre_conditions[0].message,
             CondMessage::Sm {
-                id: 1518,
-                add_name: false
+                id: 113,
+                add_name: true
             }
         );
         // 6902 "Pledge Shield" — an `<and>` of two `<player>` elements, which
@@ -634,14 +623,15 @@ mod tests {
                 Cond::HasClanHall(vec![-1]),
             ])
         );
-        // 21708 is the only item with a `<target>` element on this dist.
-        let target = data.get(21746).expect("item 21746");
+        // CT_0 ships no `<target>` condition on any item (Classic had one,
+        // 21746); the parse must not invent one.
         assert!(
-            target
-                .pre_conditions
+            data.all().flat_map(|t| &t.pre_conditions).all(|c| !c
+                .node
+                .leaves()
                 .iter()
-                .any(|c| c.node.leaves().contains(&&Cond::TargetLevelRange(21, 85))),
-            "the one <target levelRange> survives the parse"
+                .any(|l| matches!(l, Cond::TargetLevelRange(..)))),
+            "no <target> leaf on CT_0's items"
         );
     }
 

@@ -295,48 +295,49 @@ fn dark_elf_path_quest_pages_exist_in_dist() {
         env!("CARGO_MANIFEST_DIR"),
         "/../../dist/game/data/scripts/quests/"
     );
-    // The two quests split .htm/.html at *different* points: 410's accept
-    // page `30329-06` is `.htm`, while 411's `30416-06` is `.html` (its
-    // accept page is `-05`). Asserted separately so the split can't be
-    // assumed uniform across the tier.
+    // Classic split these pages between .htm and .html at different points
+    // per quest; CT_0 ships them all as `.htm` (the scripts' `.html` names
+    // resolve to the `.htm` twin, see `serves`).
     for p in ["01", "02", "02a", "03", "04", "05", "06"] {
         assert!(
-            ships(&format!("{DIST}Q00410_PathOfThePalusKnight/30329-{p}.htm")),
+            serves(&format!("{DIST}Q00410_PathOfThePalusKnight/30329-{p}.htm")),
             "missing 30329-{p}.htm"
         );
     }
     for p in ["01", "02", "02a", "03", "04", "05"] {
         assert!(
-            ships(&format!("{DIST}Q00411_PathOfTheAssassin/30416-{p}.htm")),
+            serves(&format!("{DIST}Q00411_PathOfTheAssassin/30416-{p}.htm")),
             "missing 30416-{p}.htm"
         );
     }
-    assert!(
-        !ships(&format!("{DIST}Q00411_PathOfTheAssassin/30416-06.htm")),
-        "411's -06 is .html, unlike 410's"
-    );
+    for q in ["Q00410_PathOfThePalusKnight", "Q00411_PathOfTheAssassin"] {
+        assert!(
+            !ships_any_html(&format!("{DIST}{q}")),
+            "CT_0 {q} is .htm only"
+        );
+    }
     for n in 7..=12 {
-        assert!(ships(&format!(
+        assert!(serves(&format!(
             "{DIST}Q00410_PathOfThePalusKnight/30329-{n:02}.html"
         )));
     }
     for n in 1..=6 {
-        assert!(ships(&format!(
+        assert!(serves(&format!(
             "{DIST}Q00410_PathOfThePalusKnight/30422-{n:02}.html"
         )));
     }
     for n in 6..=11 {
-        assert!(ships(&format!(
+        assert!(serves(&format!(
             "{DIST}Q00411_PathOfTheAssassin/30416-{n:02}.html"
         )));
     }
     for n in 1..=9 {
-        assert!(ships(&format!(
+        assert!(serves(&format!(
             "{DIST}Q00411_PathOfTheAssassin/30382-{n:02}.html"
         )));
     }
     for n in 1..=11 {
-        assert!(ships(&format!(
+        assert!(serves(&format!(
             "{DIST}Q00411_PathOfTheAssassin/30419-{n:02}.html"
         )));
     }

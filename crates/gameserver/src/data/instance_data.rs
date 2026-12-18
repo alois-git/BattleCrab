@@ -251,26 +251,29 @@ mod tests {
     #[test]
     fn loads_the_real_instance_templates() {
         let data = InstanceData::load_from(ROOT);
-        assert!(data.len() >= 5, "the Olympiad arenas + tomb load");
+        // CT_0 ships two templates under `data/instances` (read recursively,
+        // as CT_0 `InstanceManager.load` does): `Coliseum.xml` (3049) and
+        // `custom/ctf_event.xml` (3050).
+        assert_eq!(data.len(), 2, "Coliseum + the custom CTF event");
 
-        // The Grassy Arena (147): two doors, one default group of two NPCs.
-        let grassy = data.get(147).expect("grassy arena");
-        assert_eq!(grassy.doors, vec![17100001, 17100002]);
-        assert_eq!(grassy.groups.len(), 1);
-        assert!(grassy.groups[0].spawn_by_default, "default group");
-        assert_eq!(grassy.groups[0].npcs.len(), 2);
-        assert_eq!(grassy.groups[0].npcs[0].npc_id, 36402);
-        assert_eq!(grassy.groups[0].npcs[0].x, -89400);
+        // The Coliseum (3049): a FIXED exit, four doors, no spawn groups, no
+        // `<time>` and no `maxWorlds`.
+        let coliseum = data.get(3049).expect("coliseum");
+        assert_eq!(coliseum.exit, ExitType::Fixed(83425, 148585, -3406));
+        assert_eq!(coliseum.enter, None);
+        assert_eq!(coliseum.doors, vec![24190001, 24190002, 24190003, 24190004]);
+        assert!(coliseum.groups.is_empty());
+        assert_eq!(coliseum.max_worlds, -1);
+        assert_eq!(coliseum.duration_min, 0);
 
-        // Frintezza's Last Imperial Tomb (136): a fixed enter location, an
-        // ORIGIN exit, a duration, and its 22-door list.
-        let tomb = data.get(136).expect("last imperial tomb");
-        assert_eq!(tomb.max_worlds, 5);
-        assert_eq!(tomb.enter, Some((-88015, -141153, -9168)));
-        assert_eq!(tomb.exit, ExitType::Origin);
-        assert_eq!(tomb.duration_min, 120);
-        assert_eq!(tomb.doors.len(), 22);
-        // A non-default group is present (spawnByDefault="false").
-        assert!(tomb.groups.iter().any(|g| !g.spawn_by_default));
+        // The CTF event (3050, `custom/`): two non-default team-spot groups.
+        let ctf = data.get(3050).expect("ctf event");
+        assert_eq!(ctf.groups.len(), 2);
+        assert!(ctf.groups.iter().all(|g| !g.spawn_by_default));
+        assert_eq!(ctf.groups[0].name, "blue_team_spawn");
+        assert_eq!(ctf.groups[0].npcs.len(), 1);
+        assert_eq!(ctf.groups[0].npcs[0].npc_id, 82018);
+        assert_eq!(ctf.groups[0].npcs[0].x, 148487);
+        assert_eq!(ctf.groups[1].npcs[0].heading, 34490);
     }
 }

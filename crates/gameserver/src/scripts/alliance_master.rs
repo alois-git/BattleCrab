@@ -41,7 +41,7 @@ impl QuestScript for AllianceMaster {
     }
 
     fn html_dir(&self) -> &'static str {
-        "village_master/AllianceMaster"
+        "ai/others/VillageMaster/AllianceMaster"
     }
 
     fn start_npcs(&self) -> &[i32] {

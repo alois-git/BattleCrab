@@ -117,7 +117,9 @@ fn admin_tele_opens_the_additional_movement_options_window() {
     let out = drain(&mut gm_rx);
     let html = last_admin_html(&out).expect("a page came back");
     assert!(
-        html.contains("Teleport Menu") && html.contains("admin_instant_move"),
+        // CT_0's move.htm has no `admin_instant_move` (a Classic toggle); its
+        // click-to-move row is `admin_teleto`, which teleports.htm lacks.
+        html.contains("Teleport Menu") && html.contains("admin_teleto"),
         "move.htm, not teleports.htm: {html}"
     );
     // The old aliasing answered with the usage line instead of a page.

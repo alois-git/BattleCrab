@@ -40,7 +40,7 @@ impl QuestScript for ClanMaster {
     }
 
     fn html_dir(&self) -> &'static str {
-        "village_master/ClanMaster"
+        "ai/others/VillageMaster/ClanMaster"
     }
 
     fn start_npcs(&self) -> &[i32] {

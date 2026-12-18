@@ -299,16 +299,19 @@ fn the_raid_point_rate_is_applied() {
     assert_eq!(points_of(&world, PLAYER), 300);
 }
 
-/// The real datapack carries non-zero raid points — a fixture can't catch a
-/// parse regression on `<acquire raidPoints>`.
+/// CT_0's datapack carries no `<acquire raidPoints>` at all: `NpcData.java`
+/// still reads the attribute, but no file under `dist/game/data/stats/npcs/`
+/// sets it, and CT_0 awards raid points by formula instead
+/// (`RaidBoss.java`/`GrandBoss.java`: `level / 2 + Rnd.get(-5, 5)`). Pinned so
+/// the template value is not mistaken for a source of points on this dist.
 #[test]
-fn the_real_datapack_parses_raid_points() {
+fn the_ct0_datapack_ships_no_raid_points() {
     let npcs = dist::npcs();
-    let with_points = (1..=30000)
+    let with_points = (1..=60000)
         .filter(|id| npcs.get(*id).is_some_and(|t| t.raid_points > 0.0))
         .count();
-    assert!(
-        with_points > 100,
-        "expected many raid-point NPCs, got {with_points}"
+    assert_eq!(
+        with_points, 0,
+        "CT_0 ships no raidPoints attribute, got {with_points}"
     );
 }

@@ -18,11 +18,11 @@ use crate::data::multisell_data::MultisellData;
 const DIST: &str = crate::data::DIST_GAME;
 
 /// Galladucci — the Giran luxury shop's weapon trader. `merchant/30097.htm`:
-/// `bypass -h npc_%objectId%_Multisell 3009701`.
+/// `bypass -h npc_%objectId%_multisell 300974001`.
 const GALLADUCCI_ID: i32 = 30097;
 /// Alexandria, his wife — the armor half of the same shop, two lists.
 const ALEXANDRIA_ID: i32 = 30098;
-/// Any fisherman: the manual pages hang off `Link`.
+/// Any fisherman: a plain folk NPC to anchor the `Link` windows on.
 const FISHERMAN_ID: i32 = 30845;
 
 const NPC_OID: i32 = 5101;
@@ -59,9 +59,11 @@ fn opened_list(pkts: &[Vec<u8>]) -> Option<i32> {
 #[test]
 fn the_giran_luxury_shop_buttons_open_their_exchange_windows() {
     for (npc_id, command, expected) in [
-        (GALLADUCCI_ID, "Multisell 3009701", 3009701),
-        (ALEXANDRIA_ID, "Multisell 3009801", 3009801),
-        (ALEXANDRIA_ID, "Multisell 3009802", 3009802),
+        // CT_0's list ids (dist/game/data/html/merchant/30097.htm, 30098.htm;
+        // multisell/300974001.xml, 300984001.xml, 300984002.xml).
+        (GALLADUCCI_ID, "multisell 300974001", 300974001),
+        (ALEXANDRIA_ID, "multisell 300984001", 300984001),
+        (ALEXANDRIA_ID, "multisell 300984002", 300984002),
     ] {
         let (mut world, _db_rx, mut rx) = shop_world(npc_id);
         handle_request_bypass_to_server(
@@ -86,11 +88,11 @@ fn a_registered_handler_verb_routes_whatever_its_casing() {
         handle_request_bypass_to_server(
             &mut world,
             1,
-            &bypass_body(&format!("npc_{NPC_OID}_{spelling} 3009701")),
+            &bypass_body(&format!("npc_{NPC_OID}_{spelling} 300974001")),
         );
         assert_eq!(
             opened_list(&drain(&mut rx)),
-            Some(3009701),
+            Some(300974001),
             "[{spelling}] is the same handler as `multisell`"
         );
     }
@@ -136,7 +138,9 @@ fn an_npc_instance_verb_stays_case_sensitive() {
 // `Link` in its NPC-scoped form
 // ---------------------------------------------------------------------------
 
-/// The fisherman manual's own page buttons. Java routes `npc_<id>_Link` and
+/// The private-warehouse page's own buttons. (CT_0 ships no fisherman
+/// manual; `warehouse/privatewh.htm` is on both the port's whitelist and CT_0's
+/// `handlers/bypass/npc/Link.java` VALID_LINKS.) Java routes `npc_<id>_Link` and
 /// bare `Link` to the same `bypasshandlers/Link`, and the window belongs to
 /// the NPC that was clicked (`%objectId%` must be substituted or the page's
 /// own buttons come back inert).
@@ -146,20 +150,18 @@ fn an_npc_scoped_link_serves_the_whitelisted_page() {
     handle_request_bypass_to_server(
         &mut world,
         1,
-        &bypass_body(&format!(
-            "npc_{NPC_OID}_Link fisherman/fishing_manual002.htm"
-        )),
+        &bypass_body(&format!("npc_{NPC_OID}_Link warehouse/privatewh.htm")),
     );
     let html = drain(&mut rx)
         .iter()
         .find_map(|p| decode_npc_html(p))
         .expect("the link page is sent");
     assert!(
-        html.contains("Fishing Manual"),
+        html.contains("Deposit an item in the Private Warehouse"),
         "served the requested page, got: {html}"
     );
     assert!(
-        html.contains(&format!("npc_{NPC_OID}_Link")),
+        html.contains(&format!("npc_{NPC_OID}_DepositP")),
         "the page's %objectId% is substituted with the clicked NPC, got: {html}"
     );
 }
@@ -279,9 +281,10 @@ fn territory_status_answers_for_an_unowned_castle() {
 
     let html = html_packet(&drain(&mut rx)).expect("the page opens");
     // `territorynoclan.htm` — Java's other branch, and it words itself
-    // differently from the owned page.
+    // differently from the owned page (CT_0 wording:
+    // dist/game/data/html/territorynoclan.htm).
     assert!(
-        html.contains("not currently under the rule of any clan"),
+        html.contains("Currently, this area is not ruled by any clan."),
         "the no-clan page, got: {html}"
     );
     // A literal `%` survives in the owned page's "Tax Rate : N %", so the

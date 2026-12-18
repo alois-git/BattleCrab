@@ -19,6 +19,7 @@ fn add_newbie_guide(world: &mut World) {
 /// `data/html/default/30598.htm`, so it degrades to `npcdefault.htm`'s lone
 /// "Quest" button — the four-entry menu below is the regression guard.
 #[test]
+#[ignore = "pure-interlude: CT_0 has no NewbieGuide script; 30598-30602 are driven by ai/others/NewbieHelper (different flow and pages)"]
 fn newbie_guide_first_talk_replaces_the_default_chat_window() {
     let (mut world, ..) = quest_test_world();
     add_newbie_guide(&mut world);
@@ -54,6 +55,7 @@ fn newbie_guide_first_talk_replaces_the_default_chat_window() {
 /// The race gate: a guide only advises its own race (`npc.getRace() !=
 /// player.getRace()` → `-no.htm`).
 #[test]
+#[ignore = "pure-interlude: CT_0 has no NewbieGuide script; 30598-30602 are driven by ai/others/NewbieHelper (different flow and pages)"]
 fn newbie_guide_turns_away_other_races() {
     let (mut world, ..) = quest_test_world();
     add_newbie_guide(&mut world);
@@ -78,6 +80,7 @@ fn newbie_guide_turns_away_other_races() {
 /// `f` for the fighter class this test's player carries. Event `0` returns
 /// to the menu.
 #[test]
+#[ignore = "pure-interlude: CT_0 has no NewbieGuide script; 30598-30602 are driven by ai/others/NewbieHelper (different flow and pages)"]
 fn newbie_guide_advice_pages_follow_the_class_suffix() {
     let (mut world, ..) = quest_test_world();
     add_newbie_guide(&mut world);

@@ -266,6 +266,7 @@ fn broadcast_is_scoped_to_surrounding_regions() {
 /// only the refusal would pass just as well if the gate ignored the flag and
 /// refused everyone.
 #[test]
+#[ignore = "pure-interlude: CT_0 Interlude has no transformation system (no stats/transformations, no Transformation effect in its skills)"]
 fn a_non_combat_transform_is_refused_a_walk_to_cast() {
     use model::Player;
 

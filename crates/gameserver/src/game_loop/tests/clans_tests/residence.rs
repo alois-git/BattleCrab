@@ -53,6 +53,7 @@ fn residence_learn() -> crate::data::pledge_skill_tree::PledgeSkillLearn {
 /// **Residential skills load per residence** — castle 1 grants Residence Health
 /// (593); an unknown residence grants nothing (Java `getAvailableResidentialSkills`).
 #[test]
+#[ignore = "pure-interlude: CT_0 ships no residential skills — stats/players/skillTrees/pledgeSkillTree.xml has no residenceId rows and Residence Health 593 is not a CT_0 skill"]
 fn residential_skills_load_per_castle() {
     let trees = crate::data::pledge_skill_tree::PledgeSkillTreeData::load_from(DIST_RES);
     let ids: Vec<i32> = trees

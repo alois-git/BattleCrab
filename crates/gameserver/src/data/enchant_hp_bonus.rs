@@ -2,11 +2,10 @@
 //! the flat max-HP an **enchanted armour piece** grants on top of its own
 //! stats.
 //!
-//! One list of twelve bonuses per crystal grade, indexed by enchant level: a
-//! +4 B-grade breastplate is worth 21 HP, a +12 one 315. Nothing read this
-//! file, so every enchanted armour set in the game was worth exactly its
-//! unenchanted stats — which is the sort of gap a player notices as "my +10
-//! set has less HP than it should" and a test suite never notices at all.
+//! One list of bonuses per crystal grade, indexed by enchant level. CT_0
+//! Interlude ships the file with every bonus at **0** (the bonus arrived in a
+//! later chronicle), so on this datapack the lookup answers 0 for every item;
+//! the lookup is kept so an operator's table applies as CT_0's Java would.
 
 use crate::data::item_data::kinds::CrystalType;
 use crate::data::xml;
@@ -125,33 +124,48 @@ mod tests {
     use crate::data::DIST_GAME;
     use crate::data::item_data::SLOT_FULL_ARMOR;
 
-    /// The shipped table, read back at the grades and levels Interlude uses.
+    /// The shipped table. CT_0 `stats/enchantHPBonus.xml` declares six
+    /// grades (NONE with 20 rows, D–S with 12) and every bonus is **0** —
+    /// Interlude has no enchanted-armour HP bonus — so the lookup answers 0
+    /// everywhere while still reading every row.
     #[test]
     fn real_dist_enchant_hp_bonus_loads() {
         let d = EnchantHpBonusData::load_from(DIST_GAME);
+        assert_eq!(d.by_grade.len(), 6, "NONE, D, C, B, A, S");
+        assert_eq!(d.by_grade[&CrystalType::None].len(), 20);
+        for g in [
+            CrystalType::D,
+            CrystalType::C,
+            CrystalType::B,
+            CrystalType::A,
+            CrystalType::S,
+        ] {
+            assert_eq!(d.by_grade[&g].len(), 12, "{g:?} rows");
+        }
+        assert!(d.by_grade.values().flatten().all(|&v| v == 0));
+        assert_eq!(d.bonus(CrystalType::B, 4, 0), 0.0);
+        assert_eq!(d.bonus(CrystalType::S, 12, SLOT_FULL_ARMOR), 0.0);
+    }
+
+    /// The lookup itself (CT_0 `EnchantItemHPBonusData.getHPBonus`), on a
+    /// synthetic table since CT_0's is all zeros.
+    #[test]
+    fn the_lookup_indexes_clamps_and_scales_full_armor() {
+        let mut d = EnchantHpBonusData::default();
+        d.by_grade
+            .insert(CrystalType::B, (1..=12).map(|i| i * 10).collect());
+        d.by_grade.insert(CrystalType::S, vec![7; 12]);
 
         // No enchant, no bonus — the `<= 0` gate, not a zero row.
         assert_eq!(d.bonus(CrystalType::B, 0, 0), 0.0);
-        // The B-grade ladder climbs with the enchant level.
-        let b4 = d.bonus(CrystalType::B, 4, 0);
-        let b12 = d.bonus(CrystalType::B, 12, 0);
-        assert!(b4 > 0.0, "a +4 B-grade piece is worth something");
-        assert!(b12 > b4, "and a +12 one more ({b4} → {b12})");
-
-        // Past the table's end the top row stands in, rather than panicking or
-        // reading zero.
-        assert_eq!(d.bonus(CrystalType::B, 30, 0), b12);
-
-        // A one-piece suit is worth 1.5x the same figure.
-        assert_eq!(
-            d.bonus(CrystalType::B, 12, SLOT_FULL_ARMOR),
-            (b12 * 1.5).trunc()
-        );
-
+        assert_eq!(d.bonus(CrystalType::B, 4, 0), 40.0, "row enchant - 1");
+        // Past the table's end the top row stands in.
+        assert_eq!(d.bonus(CrystalType::B, 30, 0), 120.0);
+        // A one-piece suit is worth 1.5x, truncated.
+        assert_eq!(d.bonus(CrystalType::B, 1, SLOT_FULL_ARMOR), 15.0);
         // `getCrystalTypePlus` — S80 reads the S row.
-        assert_eq!(
-            d.bonus(CrystalType::S80, 6, 0),
-            d.bonus(CrystalType::S, 6, 0)
-        );
+        assert_eq!(d.bonus(CrystalType::S80, 6, 0), 7.0);
+        // A grade with no row answers 0.
+        assert_eq!(d.bonus(CrystalType::C, 6, 0), 0.0);
     }
 }

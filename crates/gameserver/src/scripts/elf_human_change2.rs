@@ -79,7 +79,7 @@ struct Spec {
 
 const FIGHTER: Spec = Spec {
     name: "ElfHumanFighterChange2",
-    html_dir: "village_master/ElfHumanFighterChange2",
+    html_dir: "ai/others/VillageMaster/ElfHumanFighterChange2",
     // Hannavalt, Klaus, Siria, Sedrick, Marcus, Bernhard, Siegmund, Hector.
     npcs: &[30109, 30187, 30689, 30849, 30900, 31276, 31321, 31965],
     page_npc: 30109,
@@ -137,7 +137,7 @@ const FIGHTER: Spec = Spec {
 
 const WIZARD: Spec = Spec {
     name: "ElfHumanWizardChange2",
-    html_dir: "village_master/ElfHumanWizardChange2",
+    html_dir: "ai/others/VillageMaster/ElfHumanWizardChange2",
     // Jurek, Arkenias, Valleria, Scraide, Drikiyan, Valdis, Halaster, Javier.
     npcs: &[30115, 30174, 30176, 30694, 30854, 31331, 31755, 31996],
     page_npc: 30115,
@@ -177,7 +177,7 @@ const WIZARD: Spec = Spec {
 
 const CLERIC: Spec = Spec {
     name: "ElfHumanClericChange2",
-    html_dir: "village_master/ElfHumanClericChange2",
+    html_dir: "ai/others/VillageMaster/ElfHumanClericChange2",
     // Maximilian, Hollint, Orven, Squillari, Gregory, Innocentin, Baryl.
     npcs: &[30120, 30191, 30857, 30905, 31279, 31328, 31968],
     page_npc: 30120,

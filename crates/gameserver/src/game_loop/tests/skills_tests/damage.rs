@@ -504,15 +504,19 @@ fn heal_percent_restores_a_share_of_max_hp() {
 }
 
 /// G19 `Lethal` effect: Lethal Blow (344, real dist data — pairs `FatalBlow`
-/// with `fullLethal` 0 / `halfLethal` 15) sets the target's CP to 1 on a
-/// landed half-kill — previously dropped, so Backstab/Lethal Blow/Deadly
+/// with `fullLethal` 2 / `halfLethal` 8 on CT_0, `stats/skills/00300-00399.xml`)
+/// sets the target's CP to 1 on a landed half-kill — previously dropped, so Backstab/Lethal Blow/Deadly
 /// Blow/Critical Blow/Lethal Shot dealt their (already-ported) damage but
 /// never rolled the bonus kill chance. Force-targets a second player (`ctrl`)
 /// so the assertion (CP → 1) is decoupled from FatalBlow's own HP damage,
 /// which lands first in the same effect list. Every `world.roll` is flooded
-/// with `0` — not just the half-kill roll, since `FatalBlow`'s own land/crit
+/// with `5` — not just the half-kill roll, since `FatalBlow`'s own land/crit
 /// rolls (and the spawned NPC's periodic AI think tick, present in other
-/// tests in this file) also draw from the same queue ahead of it.
+/// tests in this file) also draw from the same queue ahead of it. 5 sits in
+/// the half-kill band whichever way it is read: CT_0 `Lethal.instant` rolls
+/// once and half-kills on `full(2) <= roll < full + half(10)`, and a
+/// two-roll reading misses `roll < 2` then lands `roll < 8`. (A `0` flood now
+/// lands the *full* lethal, which CT_0's 344 carries and Classic's did not.)
 #[test]
 fn lethal_half_kill_sets_player_cp_to_1() {
     let (mut world, ..) = test_world();
@@ -553,7 +557,7 @@ fn lethal_half_kill_sets_player_cp_to_1() {
 
     handle_action(&mut world, 1, &action_body(5602, 0));
     drain(&mut a_rx);
-    world.force_rolls(std::iter::repeat_n(0, 30));
+    world.force_rolls(std::iter::repeat_n(5, 30));
     handle_request_magic_skill_use(&mut world, 1, &magic_skill_use_body(344, true)); // ctrl: force a clean player target
     advance_world(&mut world, 30); // hitTime 1080 ms
 
@@ -658,8 +662,9 @@ fn a_lethal_cast_counters_twice_because_java_rolls_it_from_both_sites() {
 
 /// The other half of `Lethal`: raid bosses are immune (`isLethalable()`),
 /// mirroring the same raid-immunity check `Mute`'s cast-interrupt already
-/// has. A real dist raid boss (3404 "Tracker Captain Sharuk", level 23 — well
-/// under Lethal Blow's magicLevel 76, so the separate level gate doesn't
+/// has. A real dist raid boss (CT_0 25362 "Tracker Leader Sharuk", level 23 —
+/// Classic's 3404 is not in CT_0's `stats/npcs` — well under Lethal Blow's
+/// magicLevel 76, so the separate level gate doesn't
 /// interfere) takes `FatalBlow`'s damage but keeps its Force/CP-equivalent
 /// untouched: HP drops from the blow, but never gets forced to 1 or halved
 /// again on top of that by a landed Lethal.
@@ -685,7 +690,7 @@ fn lethal_spares_a_raid_boss() {
         .cur_mp = 200.0;
 
     let npc_oid = NPC_OID + 10;
-    let (npc, extra) = model::npc::Npc::for_test(npc_oid, 3404, 30, 0, 0, 1_000_000, 100);
+    let (npc, extra) = model::npc::Npc::for_test(npc_oid, 25362, 30, 0, 0, 1_000_000, 100);
     world
         .npc_regions
         .entry(extra.1.0)
@@ -693,13 +698,13 @@ fn lethal_spares_a_raid_boss() {
         .push(npc_oid);
     world.objects.spawn(npc_oid, (npc, extra));
     let cs = game_loop::npc::npc_combat_stats(
-        world.data.npc_data.get(3404).unwrap(),
+        world.data.npc_data.get(25362).unwrap(),
         &world.data.stat_bonus,
     );
     world.objects.add_components(&npc_oid, cs);
     assert!(
-        world.data.npc_data.get(3404).unwrap().is_raid(),
-        "sanity: 3404 really is a RaidBoss template"
+        world.data.npc_data.get(25362).unwrap().is_raid(),
+        "sanity: 25362 really is a RaidBoss template"
     );
     let hp_before = pvit(&world, npc_oid).cur_hp;
 

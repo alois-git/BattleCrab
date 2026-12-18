@@ -126,13 +126,19 @@ pub(super) fn build(cx: &Cx<'_>) -> Option<Vec<skill::effects::SkillEffect>> {
                     .is_some_and(|v| v.eq_ignore_ascii_case("true")),
             }]
         }
-        // Java's `params.getEnum("side", CastleSide.class)` throws on a
-        // missing or unknown side, so the effect is dropped rather than
-        // defaulted.
-        "TakeCastle" => value_at(params, "side", level)
-            .and_then(crate::model::castle::CastleSide::from_string)
-            .map(|side| vec![skill::effects::SkillEffect::TakeCastle { side }])
-            .unwrap_or_default(),
+        // CT_0 Interlude's `TakeCastle` takes no params (Seal of Ruler 246
+        // just engraves: `castle.engrave(clan, target)`), and Interlude has
+        // no castle sides — an absent `side` is `Neutral`. Classic's
+        // `params.getEnum("side", …)` threw on an unknown side, so a present
+        // but unknown one still drops the effect.
+        "TakeCastle" => match value_at(params, "side", level) {
+            None => vec![skill::effects::SkillEffect::TakeCastle {
+                side: crate::model::castle::CastleSide::Neutral,
+            }],
+            Some(v) => crate::model::castle::CastleSide::from_string(v)
+                .map(|side| vec![skill::effects::SkillEffect::TakeCastle { side }])
+                .unwrap_or_default(),
+        },
         "Flag" => vec![skill::effects::SkillEffect::PvpFlag],
         // `CallSkill.java` — cast another skill outright.
         // Java's `skillLevel` default is 1; a declared 0 means

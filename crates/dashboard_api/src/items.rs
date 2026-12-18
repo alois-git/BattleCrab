@@ -7,8 +7,8 @@
 //!
 //! Parsing is line-oriented rather than a full XML walk, matching how these
 //! generated files are actually shaped (`tools`' npc_xml takes the same view):
-//! every `<item …>` opening tag sits on one line with `id`, `name` and `type`
-//! as its first attributes, and the icon is a `<set name="icon" …/>` line
+//! every `<item …>` opening tag sits on one line with `id` first and `name` /
+//! `type` among its attributes (CT_0 orders them `id type name`), and the icon is a `<set name="icon" …/>` line
 //! inside the element. A malformed file degrades to fewer catalog entries, not
 //! a boot failure — the endpoint falls back to placeholder names.
 
@@ -57,10 +57,16 @@ impl Catalog {
         // `additionalName` is the soul-crystal / special-ability suffix
         // ("Arcana Mace" + "Acumen") and sits between `name` and `type` on
         // 14k+ items — optional here, joined into the display name below.
-        let item_tag = regex::Regex::new(
-            r#"<item id="(\d+)" name="([^"]*)"(?: additionalName="([^"]*)")? type="(\w+)""#,
-        )
-        .unwrap();
+        // CT_0 Interlude writes `<item id type name>`, Classic wrote
+        // `<item id name [additionalName] type>`: read the attributes of an
+        // `<item id=…>` tag in any order.
+        let item_tag = regex::Regex::new(r#"<item id="(\d+)"([^>]*)>"#).unwrap();
+        let attr = |rest: &str, key: &str| -> Option<String> {
+            let needle = format!(" {key}=\"");
+            let start = rest.find(&needle)? + needle.len();
+            let end = rest[start..].find('"')? + start;
+            Some(rest[start..end].to_string())
+        };
         let icon_set = regex::Regex::new(r#"<set name="icon" val="([^"]+)""#).unwrap();
         let quest_set = r#"<set name="is_questitem" val="true""#;
 
@@ -76,19 +82,19 @@ impl Catalog {
                 continue;
             };
             for line in text.lines() {
-                if let Some(c) = item_tag.captures(line) {
+                if let Some(c) = item_tag.captures(line)
+                    && let (Some(name), Some(kind)) = (attr(&c[2], "name"), attr(&c[2], "type"))
+                {
                     let id: i32 = c[1].parse().unwrap_or(-1);
-                    let name = match c.get(3) {
-                        Some(extra) => {
-                            format!("{} - {}", unescape(&c[2]), unescape(extra.as_str()))
-                        }
-                        None => unescape(&c[2]),
+                    let name = match attr(&c[2], "additionalName") {
+                        Some(extra) => format!("{} - {}", unescape(&name), unescape(&extra)),
+                        None => unescape(&name),
                     };
                     items.insert(
                         id,
                         ItemDef {
                             name,
-                            kind: c[4].to_string(),
+                            kind,
                             icon: None,
                             quest: false,
                         },
@@ -138,8 +144,9 @@ mod tests {
     fn reads_the_real_datapack() {
         let catalog = Catalog::load(concat!(env!("CARGO_MANIFEST_DIR"), "/../../dist/game"));
 
-        let arcana = catalog.get(12000).expect("item 12000 exists");
-        assert_eq!(arcana.name, "Common Item - Arcana Mace");
+        // CT_0 stats/items/06500-06599.xml.
+        let arcana = catalog.get(6579).expect("item 6579 exists");
+        assert_eq!(arcana.name, "Arcana Mace");
         assert_eq!(arcana.kind, "Weapon");
         assert_eq!(arcana.icon.as_deref(), Some("icon.weapon_arcana_mace_i00"));
 
@@ -153,8 +160,8 @@ mod tests {
         assert_eq!(book.name, "Book of Aklantoth - Part 4");
         assert!(book.quest);
 
-        // A soul-crystal weapon: `additionalName` sits between `name` and
-        // `type` in the tag, and skipping it silently dropped 14k+ items.
+        // A soul-crystal weapon. (Classic carried an `additionalName` between
+        // `name` and `type` in the tag; CT_0 does not, the parse takes both.)
         let acumen = catalog.get(6608).expect("item 6608 exists");
         assert_eq!(acumen.name, "Arcana Mace - Acumen");
         assert_eq!(acumen.icon.as_deref(), Some("icon.weapon_arcana_mace_i01"));

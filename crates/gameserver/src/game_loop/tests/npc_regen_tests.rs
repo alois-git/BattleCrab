@@ -221,8 +221,10 @@ fn a_full_hp_mob_broadcasts_nothing() {
 fn real_dist_templates_carry_regen() {
     let data = dist::npcs();
     let with_regen = data.all().filter(|t| t.base_hp_reg > 0.0).count();
+    // CT_0 ships ~6540 npc templates (6519 in `stats/npcs/*.xml`, 6514 of
+    // them with a non-zero `hpRegen`, plus the custom npcs); Classic had >10k.
     assert!(
-        with_regen > 10_000,
-        "expected >10k templates with a positive hpRegen, got {with_regen}"
+        with_regen > 6_000,
+        "expected >6k templates with a positive hpRegen, got {with_regen}"
     );
 }

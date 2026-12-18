@@ -260,12 +260,12 @@ fn dwarf_change1_html_pages_exist_in_dist() {
     const DIST: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../dist/game/data/scripts/");
     for (dir, npcs, extra) in [
         (
-            "village_master/DwarfBlacksmithChange1",
+            "ai/others/VillageMaster/DwarfBlacksmithChange1",
             [30499, 30504, 30595, 32093],
             "30499-12.htm",
         ),
         (
-            "village_master/DwarfWarehouseChange1",
+            "ai/others/VillageMaster/DwarfWarehouseChange1",
             [30498, 30503, 30594, 32092],
             "30498-12.htm",
         ),
@@ -410,14 +410,14 @@ fn elf_human_change1_html_pages_exist_in_dist() {
     // (dir, npcs, per-target first pages, talk/refusal pages, fourth-class page)
     let sets: [(&str, &[i32], &[u32], &[u32], &str); 2] = [
         (
-            "village_master/ElfHumanFighterChange1",
+            "ai/others/VillageMaster/ElfHumanFighterChange1",
             &[30066, 30288, 30373, 32094],
             &[21, 25, 29, 33, 37],
             &[1, 11, 18, 19, 20],
             "30066-41.htm",
         ),
         (
-            "village_master/ElfHumanWizardChange1",
+            "ai/others/VillageMaster/ElfHumanWizardChange1",
             &[30037, 30070, 30289, 32095, 32098],
             &[18, 22, 26, 30],
             &[1, 8, 15, 16, 17],
@@ -564,7 +564,7 @@ fn dark_elf_change1_refuses_while_a_subclass_is_active() {
 fn dark_elf_change1_html_pages_exist_in_dist() {
     const DIST: &str = concat!(
         env!("CARGO_MANIFEST_DIR"),
-        "/../../dist/game/data/scripts/village_master/DarkElfChange1/"
+        "/../../dist/game/data/scripts/ai/others/VillageMaster/DarkElfChange1/"
     );
     for npc in [30290, 30297, 30462] {
         for page in [1, 8, 31, 32, 33] {
@@ -648,7 +648,9 @@ fn first_class_transfer_talk_picks_the_page_by_race_and_progress() {
         // cache applies — asserting "non-empty" would happily accept the
         // *wrong* page.
         let want = dist_page(
-            &format!("data/scripts/village_master/FirstClassTransferTalk/{npc_id}_{expected}.html"),
+            &format!(
+                "data/scripts/ai/others/VillageMaster/FirstClassTransferTalk/{npc_id}_{expected}.html"
+            ),
             NPC_OID,
         );
         assert_eq!(
@@ -683,7 +685,7 @@ fn first_class_transfer_talk_refuses_another_race() {
         .find_map(|p| decode_npc_html(p))
         .expect("a reply");
     let want = dist_page(
-        "data/scripts/village_master/FirstClassTransferTalk/30520_no.html",
+        "data/scripts/ai/others/VillageMaster/FirstClassTransferTalk/30520_no.html",
         NPC_OID,
     );
     assert_eq!(
@@ -699,7 +701,7 @@ fn first_class_transfer_talk_refuses_another_race() {
 fn first_class_transfer_talk_pages_exist_in_dist() {
     const DIST: &str = concat!(
         env!("CARGO_MANIFEST_DIR"),
-        "/../../dist/game/data/scripts/village_master/FirstClassTransferTalk/"
+        "/../../dist/game/data/scripts/ai/others/VillageMaster/FirstClassTransferTalk/"
     );
     let expected: [(i32, &[&str]); 7] = [
         (30026, &["fighter", "no", "transfer_1", "transfer_2"]),
@@ -899,7 +901,7 @@ fn dwarf_change2_requires_level_40() {
 fn dwarf_change2_pages_exist_in_dist() {
     const DIST: &str = concat!(
         env!("CARGO_MANIFEST_DIR"),
-        "/../../dist/game/data/scripts/village_master/"
+        "/../../dist/game/data/scripts/ai/others/VillageMaster/"
     );
     for (dir, page_npc) in [
         ("DwarfBlacksmithChange2", 30512),
@@ -1071,7 +1073,7 @@ fn change2_scripts_require_all_three_marks() {
 fn change2_pages_exist_in_dist() {
     const DIST: &str = concat!(
         env!("CARGO_MANIFEST_DIR"),
-        "/../../dist/game/data/scripts/village_master/"
+        "/../../dist/game/data/scripts/ai/others/VillageMaster/"
     );
     for n in [1u32, 2, 6, 10, 17, 18, 19] {
         let p = format!("{DIST}OrcChange2/30513-{n:02}.htm");
@@ -1376,7 +1378,7 @@ fn elf_human_change2_talk_picks_the_class_list() {
             .find_map(|p| decode_npc_html(p))
             .unwrap_or_default();
         let want = dist_page(
-            &format!("data/scripts/village_master/{script}/{npc_id}-{expected:02}.htm"),
+            &format!("data/scripts/ai/others/VillageMaster/{script}/{npc_id}-{expected:02}.htm"),
             NPC_OID,
         );
         assert_eq!(
@@ -1393,7 +1395,7 @@ fn elf_human_change2_talk_picks_the_class_list() {
 fn elf_human_change2_pages_exist_in_dist() {
     const DIST: &str = concat!(
         env!("CARGO_MANIFEST_DIR"),
-        "/../../dist/game/data/scripts/village_master/"
+        "/../../dist/game/data/scripts/ai/others/VillageMaster/"
     );
     // (script, page npc, fixed pages, row first-pages, another master's id)
     let sets: [(&str, i32, &[u32], &[u32], i32); 3] = [
@@ -1438,7 +1440,7 @@ fn elf_human_change2_pages_exist_in_dist() {
 /// AllianceMaster's dist page, run through the same strip the cache applies.
 fn alliance_page(name: &str) -> String {
     dist_page(
-        &format!("data/scripts/village_master/AllianceMaster/{name}"),
+        &format!("data/scripts/ai/others/VillageMaster/AllianceMaster/{name}"),
         NPC_OID,
     )
 }
@@ -1526,7 +1528,7 @@ fn alliance_master_gates_every_page_but_the_menu_on_having_a_clan() {
 fn alliance_master_pages_exist_in_dist() {
     const DIST: &str = concat!(
         env!("CARGO_MANIFEST_DIR"),
-        "/../../dist/game/data/scripts/village_master/AllianceMaster/"
+        "/../../dist/game/data/scripts/ai/others/VillageMaster/AllianceMaster/"
     );
     for n in 1..=4 {
         let p = format!("{DIST}9001-{n:02}.htm");

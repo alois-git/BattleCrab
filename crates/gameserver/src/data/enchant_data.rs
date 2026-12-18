@@ -117,7 +117,7 @@ pub struct EnchantScroll {
     pub target_grade: CrystalType,
     /// `minEnchant` (0 = no minimum).
     pub min_enchant: i32,
-    /// `maxEnchant` (Java default 127).
+    /// `maxEnchant` (CT_0 `AbstractEnchantItem` default 65535).
     pub max_enchant: i32,
     /// `safeEnchant` — below this the chance is forced to 100.
     pub safe_enchant: i32,
@@ -165,10 +165,9 @@ pub struct EnchantData {
     /// them from each `<enchantRateGroup>`'s **name**, taking the highest
     /// `enchant` range with a non-zero chance from every group whose name
     /// contains `WEAPON`, or one of `ACCESSORIES`/`RING`/`EARRING`/`NECK`,
-    /// or neither (armour).
-    ///
-    /// That inference is why the accessory ceiling is **0** on this dist —
-    /// see [`Self::max_enchant_for_type2`].
+    /// or neither (armour) — then falling the accessory ceiling back to the
+    /// armour one and adding one to each ([`Self::finish_max_enchants`]).
+    /// 16 / 16 / 16 on CT_0's groups.
     pub max_weapon_enchant: i32,
     pub max_armor_enchant: i32,
     pub max_accessory_enchant: i32,
@@ -183,6 +182,7 @@ impl EnchantData {
         let mut data = Self::default();
         if let Ok(content) = std::fs::read_to_string(format!("{file_path}{GROUPS_FILE}")) {
             data.parse_groups(&content);
+            data.finish_max_enchants();
         }
         if let Ok(content) = std::fs::read_to_string(format!("{file_path}{ITEMS_FILE}")) {
             data.parse_scrolls(&content);
@@ -281,21 +281,12 @@ impl EnchantData {
     /// - the scroll's `targetGrade` must equal the target's `crystalTypePlus`.
     ///
     /// `scroll_is_weapon` is the scroll template's `EtcItemType::is_enchant_weapon`.
-    /// The `OverEnchantProtection` ceiling for an item, by `type2`. `None`
-    /// means **no ceiling is configured**, which is not the same as a ceiling
-    /// of zero.
-    ///
-    /// That distinction is a deliberate deviation from Java and it matters
-    /// here. Java infers the ceilings from enchant-group *names*, and this
-    /// dist's four groups are `ARMOR_GROUP`, `FULL_ARMOR_GROUP`,
-    /// `FIGHTER_WEAPON_GROUP` and `MAGE_WEAPON_GROUP` — none of which matches
-    /// its accessory patterns. Java therefore leaves `_maxAccessoryEnchant` at
-    /// its initial **0** and, with `OverEnchantProtection = True`, destroys
-    /// every enchanted ring, earring and necklace in the inventory on login
-    /// and jails the owner. That is data absence being read as a limit of
-    /// zero. The port treats a derived `0` as "this category has no group
-    /// data, so there is nothing to measure against" and leaves such items
-    /// alone. See `docs/CUSTOM_DIST_DEVIATIONS.md`.
+    /// The `OverEnchantProtection` ceiling for an item, by `type2` (Java
+    /// `getMaxWeaponEnchant` / `getMaxArmorEnchant` / `getMaxAccessoryEnchant`,
+    /// compared with `enchantLevel > ceiling` in `EnterWorld`). `None` for a
+    /// `type2` with no ceiling, and for a ceiling of 0 — only possible when
+    /// `EnchantItemGroups.xml` was never loaded (`EnchantData::empty`), since
+    /// a load always ends with `+ 1`.
     pub fn max_enchant_for_type2(&self, type2: i32) -> Option<i32> {
         let ceiling = match type2 {
             crate::data::item_data::TYPE2_WEAPON => self.max_weapon_enchant,
@@ -382,6 +373,21 @@ impl EnchantData {
     }
 
     // ---- parsing -------------------------------------------------------
+
+    /// The tail of CT_0 `EnchantItemGroupsData.parseDocument` (lines 208-217;
+    /// Classic's too): with no accessory-named group the accessory ceiling
+    /// takes the armour one, then every ceiling is raised by one ("max enchant
+    /// values are set to current max enchant + 1"). On CT_0's groups
+    /// (`*_WEAPON_GROUP` / `*ARMOR_GROUP`, highest non-zero row `3-15`) that
+    /// is 16 / 16 / 16.
+    fn finish_max_enchants(&mut self) {
+        if self.max_accessory_enchant == 0 {
+            self.max_accessory_enchant = self.max_armor_enchant;
+        }
+        self.max_weapon_enchant += 1;
+        self.max_armor_enchant += 1;
+        self.max_accessory_enchant += 1;
+    }
 
     fn parse_groups(&mut self, content: &str) {
         // Which top-level block we're inside, plus the accumulator for it.
@@ -601,9 +607,10 @@ fn build_support(e: &quick_xml::events::BytesStart) -> Option<EnchantSupport> {
         min_enchant: attr(e, "minEnchant")
             .and_then(|s| s.parse().ok())
             .unwrap_or(0),
+        // CT_0 `AbstractEnchantItem`: `set.getInt("maxEnchant", 65535)`.
         max_enchant: attr(e, "maxEnchant")
             .and_then(|s| s.parse().ok())
-            .unwrap_or(127),
+            .unwrap_or(65535),
         bonus_rate: attr(e, "bonusRate")
             .and_then(|s| s.parse().ok())
             .unwrap_or(0.0),
@@ -627,9 +634,10 @@ fn build_scroll(e: &quick_xml::events::BytesStart) -> Option<EnchantScroll> {
         min_enchant: attr(e, "minEnchant")
             .and_then(|s| s.parse().ok())
             .unwrap_or(0),
+        // CT_0 `AbstractEnchantItem`: `set.getInt("maxEnchant", 65535)`.
         max_enchant: attr(e, "maxEnchant")
             .and_then(|s| s.parse().ok())
-            .unwrap_or(127),
+            .unwrap_or(65535),
         safe_enchant: attr(e, "safeEnchant")
             .and_then(|s| s.parse().ok())
             .unwrap_or(0),
@@ -722,18 +730,19 @@ mod tests {
         (a - b).abs() < 0.001
     }
 
+    // CT_0 `EnchantItemGroups.xml`: ARMOR / FIGHTER_WEAPON / MAGE_WEAPON
+    // 0-2 => 100, 3-15 => 66, 16+ => 0; FULL_ARMOR 0-3 => 100, 4-15 => 66,
+    // 16+ => 0.
     #[test]
     fn armor_group_chance_ladder() {
         let d = EnchantData::load_from(DIST);
         let helm = template(100, SLOT_HEAD, TYPE2_SHIELD_ARMOR);
-        // ARMOR_GROUP: 0-2 => 100, 3-15 => 66.67, 16-19 => 33, 20-29 => 20, 30+ => 0.
         for (enchant, want) in [
             (0, 100.0),
             (2, 100.0),
-            (3, 66.67),
-            (15, 66.67),
-            (16, 33.0),
-            (20, 20.0),
+            (3, 66.0),
+            (15, 66.0),
+            (16, 0.0),
             (30, 0.0),
         ] {
             let got = d.base_chance(&helm, false, 0, enchant, 0, 0.0);
@@ -747,11 +756,12 @@ mod tests {
     #[test]
     fn full_armor_group_is_distinct_from_armor() {
         let d = EnchantData::load_from(DIST);
-        // At +3 the two groups diverge: FULL_ARMOR still 100, ARMOR already 66.67.
+        // At +3 the two groups diverge: FULL_ARMOR still 100, ARMOR already 66.
         let full = template(101, SLOT_FULL_ARMOR, TYPE2_SHIELD_ARMOR);
         let chest = template(102, crate::data::item_data::SLOT_CHEST, TYPE2_SHIELD_ARMOR);
         assert!(approx(d.base_chance(&full, false, 0, 3, 0, 0.0), 100.0));
-        assert!(approx(d.base_chance(&chest, false, 0, 3, 0, 0.0), 66.67));
+        assert!(approx(d.base_chance(&chest, false, 0, 3, 0, 0.0), 66.0));
+        assert!(approx(d.base_chance(&full, false, 0, 4, 0, 0.0), 66.0));
     }
 
     #[test]
@@ -761,26 +771,58 @@ mod tests {
         // Fighter/mage weapon groups share the same ladder, so magic flag is moot.
         assert!(approx(d.base_chance(&sword, false, 0, 0, 0, 0.0), 100.0));
         assert!(approx(d.base_chance(&sword, true, 0, 0, 0, 0.0), 100.0));
-        assert!(approx(d.base_chance(&sword, false, 0, 5, 0, 0.0), 66.67));
+        assert!(approx(d.base_chance(&sword, false, 0, 5, 0, 0.0), 66.0));
+        assert!(approx(d.base_chance(&sword, true, 0, 16, 0, 0.0), 0.0));
     }
 
+    /// No CT_0 scroll declares `safeEnchant` (its safe levels live in the
+    /// groups' 100 % rows), so this pins the port's mechanism alone.
     #[test]
     fn safe_enchant_forces_full_chance() {
         let d = EnchantData::load_from(DIST);
         let helm = template(104, SLOT_HEAD, TYPE2_SHIELD_ARMOR);
-        // +16 would be 33%, but a safe level above the current forces 100.
-        assert!(approx(d.base_chance(&helm, false, 0, 16, 20, 0.0), 100.0));
+        // +5 would be 66%, but a safe level above the current forces 100.
+        assert!(approx(d.base_chance(&helm, false, 0, 5, 10, 0.0), 100.0));
         // At/above the safe level the group chance applies again.
-        assert!(approx(d.base_chance(&helm, false, 0, 20, 20, 0.0), 20.0));
+        assert!(approx(d.base_chance(&helm, false, 0, 10, 10, 0.0), 66.0));
     }
 
     #[test]
     fn bonus_rate_adds_and_caps_at_100() {
         let d = EnchantData::load_from(DIST);
         let helm = template(105, SLOT_HEAD, TYPE2_SHIELD_ARMOR);
-        // +20 armor is 20%; a +15 bonus → 35, a +90 bonus caps at 100.
-        assert!(approx(d.base_chance(&helm, false, 0, 20, 0, 15.0), 35.0));
-        assert!(approx(d.base_chance(&helm, false, 0, 20, 0, 90.0), 100.0));
+        // +3 armor is 66%; a +15 bonus → 81, a +90 bonus caps at 100 (CT_0
+        // `EnchantScroll.calculateSuccess`: `min(chance + bonusRate, 100)`).
+        assert!(approx(d.base_chance(&helm, false, 0, 3, 0, 15.0), 81.0));
+        assert!(approx(d.base_chance(&helm, false, 0, 3, 0, 90.0), 100.0));
+        // The 0% tier is not rescued below the cap: 0 + 15.
+        assert!(approx(d.base_chance(&helm, false, 0, 16, 0, 15.0), 15.0));
+    }
+
+    /// CT_0 `EnchantItemGroupsData`: the highest non-zero row is `3-15` in
+    /// every group (`4-15` for FULL_ARMOR), no group is accessory-named so
+    /// the accessory ceiling takes the armour one, and each gets `+ 1`.
+    #[test]
+    fn over_enchant_ceilings_follow_java() {
+        use crate::data::item_data::{TYPE2_ACCESSORY, TYPE2_MONEY};
+        let d = EnchantData::load_from(DIST);
+        assert_eq!(
+            (
+                d.max_weapon_enchant,
+                d.max_armor_enchant,
+                d.max_accessory_enchant
+            ),
+            (16, 16, 16)
+        );
+        assert_eq!(d.max_enchant_for_type2(TYPE2_WEAPON), Some(16));
+        assert_eq!(d.max_enchant_for_type2(TYPE2_SHIELD_ARMOR), Some(16));
+        assert_eq!(d.max_enchant_for_type2(TYPE2_ACCESSORY), Some(16));
+        assert_eq!(d.max_enchant_for_type2(TYPE2_MONEY), None);
+        // Nothing loaded: no ceiling at all, rather than Java's `0 + 1`.
+        assert_eq!(
+            EnchantData::empty().max_enchant_for_type2(TYPE2_WEAPON),
+            None
+        );
     }
 
     #[test]
@@ -793,16 +835,23 @@ mod tests {
     #[test]
     fn branded_scrolls_parsed_from_item_data() {
         let d = EnchantData::load_from(DIST);
-        // Heavenly Enchant Scroll: Weapon — R grade, +12 cap, +100 bonus rate.
-        let s = d.scroll(22427).expect("scroll 22427");
-        assert_eq!(s.target_grade, CrystalType::R);
-        assert_eq!(s.max_enchant, 12);
+        // CT_0 `EnchantItemData.xml`: 30 `<enchant>` rows, no `<support>`, no
+        // `<item>` whitelist.
+        assert_eq!(d.scroll_ids().len(), 30);
+        assert!(d.supports.is_empty());
+        assert!(d.scrolls.values().all(|s| s.item_ids.is_empty()));
+        // Crystal Scroll: Enchant Weapon (Grade A) — A grade, +100 bonus
+        // rate, and no `maxEnchant`, so CT_0's default 65535.
+        let s = d.scroll(731).expect("scroll 731");
+        assert_eq!(s.target_grade, CrystalType::A);
+        assert_eq!(s.max_enchant, 65535);
         assert!(approx(s.bonus_rate, 100.0));
-        assert!(s.item_ids.is_empty());
-        // A scroll with an item whitelist keeps its allowed targets.
-        let circlet = d.scroll(48211).expect("scroll 48211");
-        assert!(circlet.item_ids.contains(&48202));
-        assert_eq!(circlet.max_enchant, 5);
+        // Blessed Scroll: Enchant Weapon (Grade A) — capped at +16.
+        let blessed = d.scroll(6569).expect("scroll 6569");
+        assert_eq!(blessed.max_enchant, 16);
+        assert!(approx(blessed.bonus_rate, 0.0));
+        // The one explicit `scrollGroupId` (956) is the default group.
+        assert_eq!(d.scroll(956).expect("956").scroll_group_id, 0);
     }
 }
 
@@ -832,9 +881,14 @@ mod random_range_tests {
             "a scroll with neither attribute is a flat +1"
         );
 
-        // Both attributes — the Giant's Scroll a player can earn from Q375.
-        let ranged = data.scroll(33808).expect("33808 loaded");
-        assert_eq!((ranged.random_min, ranged.random_max), (1, 3));
+        // CT_0 has no `randomEnchantMin/Max` at all: every scroll is +1.
+        assert!(
+            data.scroll_ids().iter().all(|&id| {
+                let s = data.scroll(id).unwrap();
+                (s.random_min, s.random_max) == (1, 1)
+            }),
+            "every CT_0 scroll is a flat +1"
+        );
 
         // A non-positive span would make the step roll's `max - min + 1` zero
         // or negative, which `World::roll` would clamp rather than reject.
@@ -851,7 +905,7 @@ mod random_range_tests {
 
     /// Java `AbstractEnchantItem`: `_randomEnchantMax = set.getInt(
     /// "randomEnchantMax", _randomEnchantMin)` — the fallback is **min**, not 1
-    /// and not the 127 `maxEnchant` uses. No row on this dist can tell the two
+    /// and not the 65535 `maxEnchant` uses. No row on this dist can tell the two
     /// apart (see above), so this drives the builders directly: a scroll with
     /// `min=2` and no `max` must be a flat +2, and would silently become a
     /// 1..2 roll under the wrong default.

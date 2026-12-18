@@ -291,9 +291,10 @@ fn death_whisper_grants_a_critical_damage_multiplier() {
 #[test]
 fn learnable_critical_damage_skills_all_reach_a_crit_stat() {
     let skills = dist::skills_owned();
-    for id in [
-        176, 193, 274, 312, 317, 401, 414, 420, 1242, 1253, 1356, 1363,
-    ] {
+    // CT_0 (`stats/skills/*.xml`): Frenzy 176 and Prophecy of Fire 1356 carry
+    // no crit-damage stat on CT_0, so the Bear/Hawk Spirit Totems (76, 425 —
+    // `critDmg` +20/+30 PER) take their places.
+    for id in [76, 193, 274, 312, 317, 401, 414, 420, 425, 1242, 1253, 1363] {
         let mods = plain_mods(&skills, id, 1);
         assert!(
             mods.iter()
@@ -355,15 +356,18 @@ fn focus_death_penalises_frontal_crits_and_rewards_backstabs() {
     );
 }
 
-/// Prophecy of Wind 1357 grants the magic-crit multiplier — the one branch
-/// besides autoattacks with a real learnable grantor.
+/// Prophecy of Wind grants the magic-crit multiplier. On CT_0 the learnable
+/// Prophecy of Wind 1357 has no `mCritPower`; the datapack's only carrier is
+/// Master's Blessing - Prophecy of Wind 7063 (`mCritPower +20 PER`,
+/// `stats/skills/07000-07099.xml`).
 #[test]
 fn prophecy_of_wind_grants_magic_critical_damage() {
     let skills = dist::skills_owned();
-    let mods = plain_mods(&skills, 1357, 1);
+    let mods = plain_mods(&skills, 7063, 1);
     assert!(
-        mods.iter().any(|(s, _)| *s == Stat::MagicCriticalDamage),
-        "Prophecy of Wind pumps MagicCriticalDamage, got {mods:?}"
+        mods.iter()
+            .any(|(s, a)| *s == Stat::MagicCriticalDamage && *a == 20.0),
+        "Master's Blessing - Prophecy of Wind pumps MagicCriticalDamage +20, got {mods:?}"
     );
 }
 

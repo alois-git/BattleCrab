@@ -1,7 +1,12 @@
-//! Taking a castle the way Java does: the attacking clan's leader casts an
-//! Imprint on the throne-room Holy Artifact (`HOLYTHING` target →
+//! Taking a castle the way Java does: the attacking clan's leader casts Seal
+//! of Ruler on the throne-room Holy Artifact (`HOLYTHING` target →
 //! `PossessHolything` → `TakeCastle` → `Castle.engrave`). Plus the other
 //! selection-testing target types that share its resolver.
+//!
+//! CT_0 Interlude has no castle sides: its castle-taking skill is Seal of
+//! Ruler 246 (`stats/skills/00200-00299.xml`), whose `TakeCastle` carries no
+//! `side` parameter (`handlers/skill/effects/TakeCastle.java`), so the castle
+//! stays `Neutral`.
 
 use super::*;
 use crate::game_loop::skills::cast::{resolve_cast_target, selection_fits, use_magic_on};
@@ -13,12 +18,12 @@ use crate::network::server_packets::sm_ids;
 const LEADER: i32 = 8003;
 const CID: u32 = 1;
 const ARTIFACT: i32 = NPC_OID + 20;
-const IMPRINT_OF_LIGHT: i32 = 19034;
-/// `hitTime` 120 000 ms, and a little over.
-const IMPRINT_CAST_TICKS: u64 = 1300;
+const SEAL_OF_RULER: i32 = 246;
+/// `hitTime` 180 000 ms, and a little over.
+const SEAL_CAST_TICKS: u64 = 1900;
 
 /// Castle 3 under siege by clan 700, whose leader stands 50 units from the
-/// Holy Artifact with Imprint of Light — the real dist skill — in their book.
+/// Holy Artifact with Seal of Ruler — the real dist skill — in their book.
 fn engrave_world() -> (World, UnboundedReceiver<bytes::Bytes>) {
     let (mut world, _db, _l) = cast_test_world();
     insert_siege_zone(&mut world, 3, -1000, 1000, -1000, 1000);
@@ -51,75 +56,73 @@ fn engrave_world() -> (World, UnboundedReceiver<bytes::Bytes>) {
         .get_component_mut::<Player>(&LEADER)
         .unwrap()
         .clan_id = 700;
-    let imprint = dist::skills()
-        .get(IMPRINT_OF_LIGHT, 1)
+    let seal = dist::skills()
+        .get(SEAL_OF_RULER, 1)
         .cloned()
-        .expect("Imprint of Light");
-    world.data.skill_data.insert_for_test(imprint);
+        .expect("Seal of Ruler");
+    world.data.skill_data.insert_for_test(seal);
     world
         .objects
         .get_component_mut::<SkillBook>(&LEADER)
         .unwrap()
         .0
-        .insert(IMPRINT_OF_LIGHT, 1);
+        .insert(SEAL_OF_RULER, 1);
     (world, rx)
 }
 
-fn cast_imprint(world: &mut World) {
+fn cast_seal(world: &mut World) {
     use_magic_on(
         world,
         CID,
         LEADER,
-        IMPRINT_OF_LIGHT,
+        SEAL_OF_RULER,
         false,
         false,
         Some(ARTIFACT),
     );
-    advance_ticks(world, IMPRINT_CAST_TICKS);
+    advance_ticks(world, SEAL_CAST_TICKS);
 }
 
 /// The skill data itself: the three castle-taking pieces all parse.
 #[test]
-fn imprint_of_light_parses_as_an_engraving() {
+fn seal_of_ruler_parses_as_an_engraving() {
     use crate::model::skill::condition::SkillCondition;
     use crate::model::skill::effects::SkillEffect;
 
     let skills = dist::skills();
-    let imprint = skills.get(IMPRINT_OF_LIGHT, 1).expect("Imprint of Light");
-    assert_eq!(imprint.target_type, TargetType::HolyThing);
+    let seal = skills.get(SEAL_OF_RULER, 1).expect("Seal of Ruler");
+    assert_eq!(seal.target_type, TargetType::HolyThing);
     assert!(
-        imprint
-            .conditions
+        seal.conditions
             .iter()
             .any(|c| matches!(c, SkillCondition::PossessHolything))
     );
-    assert!(imprint.effects.iter().any(|e| matches!(
+    assert!(seal.effects.iter().any(|e| matches!(
         e,
         SkillEffect::TakeCastle {
-            side: CastleSide::Light
+            side: CastleSide::Neutral
         }
     )));
-    assert_eq!(
-        skills.get(5110, 1).expect("Cannon Fodder").target_type,
-        TargetType::Artillery
-    );
+    // CT_0 ships no `ARTILLERY`-target skill (Classic's Cannon Fodder 5110 is a
+    // plain `TARGET` skill there), so the Artillery selection is pinned by
+    // `artillery_accepts_only_a_besieged_enemy_gate` alone.
 }
 
 /// The whole path: the leader's finished cast hands the castle to their clan
-/// on the Imprint's side, and the siege roles flip.
+/// (sideless, as CT_0 has no castle sides), and the siege roles flip.
 #[test]
 fn engraving_the_holy_artifact_takes_the_castle() {
     let (mut world, mut rx) = engrave_world();
     drain(&mut rx);
 
-    cast_imprint(&mut world);
+    cast_seal(&mut world);
 
     assert_eq!(
         world.clans[&700].castle_id, 3,
         "the attacker holds the castle"
     );
     assert_eq!(world.clans[&500].castle_id, 0, "the former owner does not");
-    assert_eq!(world.castle(3).unwrap().side, CastleSide::Light);
+    assert_eq!(world.castle(3).unwrap().side, CastleSide::Neutral);
     let kind_of = |clan: i32| {
         world.sieges[&3]
             .clans
@@ -152,7 +155,7 @@ fn only_an_attacking_leader_at_the_artifact_may_engrave() {
     // A clan member who is not the leader.
     let (mut world, _rx) = engrave_world();
     world.clans.get_mut(&700).unwrap().leader_id = 9999;
-    cast_imprint(&mut world);
+    cast_seal(&mut world);
     assert_eq!(world.clans[&700].castle_id, 0, "not the leader");
 
     // A leader whose clan is not attacking this castle.
@@ -163,13 +166,13 @@ fn only_an_attacking_leader_at_the_artifact_may_engrave() {
         .unwrap()
         .clans
         .retain(|c| c.clan_id != 700);
-    cast_imprint(&mut world);
+    cast_seal(&mut world);
     assert_eq!(world.clans[&700].castle_id, 0, "not an attacker");
 
     // No siege running.
     let (mut world, _rx) = engrave_world();
     world.sieges.get_mut(&3).unwrap().in_progress = false;
-    cast_imprint(&mut world);
+    cast_seal(&mut world);
     assert_eq!(world.clans[&700].castle_id, 0, "no siege in progress");
 
     // Too far from the artifact (`castRange` 85).
@@ -180,7 +183,7 @@ fn only_an_attacking_leader_at_the_artifact_may_engrave() {
         .unwrap()
         .x = 600;
     drain(&mut rx);
-    cast_imprint(&mut world);
+    cast_seal(&mut world);
     assert_eq!(world.clans[&700].castle_id, 0, "out of reach");
     assert!(has_system_message(
         &drain(&mut rx),
@@ -195,12 +198,7 @@ fn holything_resolves_only_to_an_artifact() {
     let (mut world, _rx) = engrave_world();
     let mob = NPC_OID + 21;
     add_test_npc(&mut world, mob, 20001, "Monster", 5, 60, 0, 0);
-    let imprint = world
-        .data
-        .skill_data
-        .get(IMPRINT_OF_LIGHT, 1)
-        .unwrap()
-        .clone();
+    let seal = world.data.skill_data.get(SEAL_OF_RULER, 1).unwrap().clone();
     let caster = world
         .objects
         .get_component::<Player>(&LEADER)
@@ -208,7 +206,7 @@ fn holything_resolves_only_to_an_artifact() {
         .clone();
     let pos = *world.objects.get_component::<Position>(&LEADER).unwrap();
     let resolve = |target: Option<i32>| {
-        resolve_cast_target(&world, &caster, &pos, target, &imprint, false, false)
+        resolve_cast_target(&world, &caster, &pos, target, &seal, false, false)
     };
 
     assert_eq!(resolve(Some(ARTIFACT)), Ok(ARTIFACT));

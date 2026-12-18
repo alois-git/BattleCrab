@@ -68,7 +68,7 @@ impl QuestScript for OrcChange1 {
         "OrcChange1"
     }
     fn html_dir(&self) -> &'static str {
-        "village_master/OrcChange1"
+        "ai/others/VillageMaster/OrcChange1"
     }
     fn start_npcs(&self) -> &[i32] {
         &NPCS

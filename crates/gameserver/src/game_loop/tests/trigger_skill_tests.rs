@@ -257,6 +257,7 @@ fn a_self_hit_never_triggers() {
 /// `fromLevel="9"` gating the previous slice added — 205 and 209 only gain the
 /// trigger from level 9.
 #[test]
+#[ignore = "pure-interlude: CT_0 has no TriggerSkillByAttack carrier (205/209 carry none) and no skills 5603/5604"]
 fn real_dist_carriers_parse() {
     let skills = dist::skills();
 
@@ -288,6 +289,7 @@ fn real_dist_carriers_parse() {
 /// visible result rather than landing an empty buff: Dagger Mastery's 5603
 /// grants `FatalBlowRate` for 5 seconds.
 #[test]
+#[ignore = "pure-interlude: skill 5603 (Dagger Mastery trigger buff) does not exist in CT_0"]
 fn the_triggered_skills_carry_real_effects() {
     let skills = dist::skills();
     let dagger = skills.get(5603, 1).expect("Dagger Mastery buff loads");

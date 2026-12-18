@@ -311,23 +311,29 @@ fn the_dist_carriers_parse_their_buckets_and_amounts() {
         aw.effects
     );
 
-    // Zealot: -50 % on *physical* (0) — the bucket is the effect's, not the
+    // The physical bucket (0): CT_0's Zealot (420) has no MP-cost stat, so
+    // the carrier is Song of Renewal (349), which writes both buckets
+    // (`physicalMpConsumeRate` / `magicalMpConsumeRate` -5 PER, CT_0
+    // `stats/skills/00300-00399.xml`) — the bucket is the effect's, not the
     // skill's.
-    let zealot = sd.get(420, 1).expect("Zealot");
-    assert!(
-        zealot.effects.iter().any(|e| matches!(
-            e,
-            SkillEffect::MagicMpCost {
-                magic_type: 0,
-                amount
-            } if *amount == -50.0
-        )),
-        "{:?}",
-        zealot.effects
-    );
+    let renewal = sd.get(349, 1).expect("Song of Renewal");
+    for bucket in [0, 1] {
+        assert!(
+            renewal.effects.iter().any(|e| matches!(
+                e,
+                SkillEffect::MagicMpCost {
+                    magic_type,
+                    amount
+                } if *magic_type == bucket && *amount == -5.0
+            )),
+            "bucket {bucket}: {:?}",
+            renewal.effects
+        );
+    }
 
-    // Quick Recovery: a per-level Reuse, -10/-15/-20, on magic (1).
-    for (level, pct) in [(1, -10.0), (2, -15.0), (3, -20.0)] {
+    // Quick Recovery: a per-level Reuse on magic (1) — CT_0 writes
+    // -20/-25/-30 (`stats/skills/00100-00199.xml`).
+    for (level, pct) in [(1, -20.0), (2, -25.0), (3, -30.0)] {
         let qr = sd.get(164, level).expect("Quick Recovery");
         assert!(
             qr.effects.iter().any(|e| matches!(
@@ -344,14 +350,14 @@ fn the_dist_carriers_parse_their_buckets_and_amounts() {
 
     // Song of Renewal is the physical-bucket counterpart, on the same effect —
     // proof the bucket is read per effect rather than guessed from the family.
-    let renewal = sd.get(349, 1).expect("Song of Renewal");
+    // CT_0: `pReuse` -30 PER.
     assert!(
         renewal.effects.iter().any(|e| matches!(
             e,
             SkillEffect::Reuse {
                 magic_type: 0,
                 amount
-            } if *amount == -20.0
+            } if *amount == -30.0
         )),
         "{:?}",
         renewal.effects
@@ -369,8 +375,9 @@ fn the_dist_carriers_parse_their_buckets_and_amounts() {
     );
 }
 
-/// `<staticReuse>` is parsed (1 297 skills declare it), which is what makes the
-/// bypass above reachable from real data.
+/// `<staticReuse>` is parsed — CT_0 Interlude declares it on 53 skills
+/// (`grep -c '<staticReuse>' stats/skills/*.xml`; Classic had 1 297), which is
+/// what makes the bypass above reachable from real data.
 #[test]
 fn static_reuse_is_read_from_the_dist() {
     let sd = dist::skills();
@@ -378,8 +385,8 @@ fn static_reuse_is_read_from_the_dist() {
         .filter_map(|id| sd.get(id, 1))
         .filter(|s| s.static_reuse)
         .count();
-    assert!(
-        statics > 100,
+    assert_eq!(
+        statics, 53,
         "the dist's static-reuse skills are recognised, found {statics}"
     );
 }

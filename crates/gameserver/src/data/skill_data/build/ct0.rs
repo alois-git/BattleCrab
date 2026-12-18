@@ -158,6 +158,12 @@ fn base_crit_rate(cx: &Cx<'_>) -> f64 {
         .unwrap_or(0.0)
 }
 
+/// The skill-level `<ignoreShld>` (CT_0 `Skill.ignoreShield()`, read by
+/// `Formulas.calcShldUse` for every skill hit): 15 skills set it.
+fn ignore_shield(cx: &Cx<'_>) -> bool {
+    value_at(cx.values, "ignoreShld", cx.level).is_some_and(|v| v.eq_ignore_ascii_case("true"))
+}
+
 pub(super) fn build(cx: &Cx<'_>) -> Option<Vec<SkillEffect>> {
     let param = |key: &str| cx.param(key);
     Some(match cx.xml_name.as_str() {
@@ -165,9 +171,7 @@ pub(super) fn build(cx: &Cx<'_>) -> Option<Vec<SkillEffect>> {
         // DIFF), plus the `weaponType`/`armorType` gate the parser already
         // folds into the effect's condition masks.
         "StatModify" => {
-            let Some(target) = value_at(cx.params, "stat", cx.level).and_then(ct0_stat) else {
-                return None;
-            };
+            let target = value_at(cx.params, "stat", cx.level).and_then(ct0_stat)?;
             let amount = param("amount").unwrap_or(0.0);
             let per = cx.modifier_mode == StatModifierType::Per;
             match target {
@@ -196,6 +200,23 @@ pub(super) fn build(cx: &Cx<'_>) -> Option<Vec<SkillEffect>> {
         // `BUFF` and keeps a passive/toggle ticking. Every CT_0 carrier pairs
         // it with a `StatModify` that does the work.
         "Buff" => Vec::new(),
+        // `PhysicalAttack.java` in CT_0 is an `AbstractConditionalHpEffect`
+        // over `Stat.POWER_ATTACK` (`amount`/`mode`, `hpPercent` gate) —
+        // Classic's `PAtk`. Classic's `PhysicalAttack` was the damage effect
+        // CT_0 calls `PhysicalDamage`; matching the name before the damage
+        // arm keeps Final Frenzy (290) / Zealot (292) a pump, not a hit.
+        "PhysicalAttack" => vec![cx.stat_mod(Stat::PhysicalAttack, param("amount").unwrap_or(0.0))],
+        // `FatalBlow`/`Backstab.java` take no params: `calcBlowDamage` reads
+        // the skill-level `<power>`, the crit roll is the skill's
+        // `<baseCritRate>`. (The land roll is CT_0's
+        // `blowChance × DEX × side`, which the engine's Classic
+        // `calc_blow_success` does not reproduce — `docs/PURE_INTERLUDE.md`.)
+        "FatalBlow" | "Backstab" => vec![SkillEffect::Blow {
+            power: param("power").unwrap_or_else(|| skill_power(cx)),
+            chance_boost: 0.0,
+            critical_chance: Some(base_crit_rate(cx)),
+            backstab: cx.xml_name == "Backstab",
+        }],
         // `PhysicalDamage.java` → `Formulas.calcPhysDam(skill)`: the classic
         // `PhysicalAttack` core with no pAtk/pDef mods and no shield bypass.
         "PhysicalDamage" => vec![SkillEffect::PhysicalAttack {
@@ -203,14 +224,14 @@ pub(super) fn build(cx: &Cx<'_>) -> Option<Vec<SkillEffect>> {
             p_atk_mod: 1.0,
             p_def_mod: 1.0,
             critical_chance: base_crit_rate(cx),
-            ignore_shield_defence: false,
+            ignore_shield_defence: ignore_shield(cx),
         }],
         "PhysicalDamageHpLink" => vec![SkillEffect::PhysicalAttackHpLink {
             power: skill_power(cx),
             p_atk_mod: 1.0,
             p_def_mod: 1.0,
             critical_chance: base_crit_rate(cx),
-            ignore_shield_defence: false,
+            ignore_shield_defence: ignore_shield(cx),
         }],
         // `MagicalDamage.java` → `Formulas.calcMagicDam(skill)`.
         "MagicalDamage" => vec![SkillEffect::MagicalAttack {

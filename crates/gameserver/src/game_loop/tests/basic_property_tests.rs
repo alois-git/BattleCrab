@@ -174,6 +174,7 @@ fn the_two_basic_property_terms_enter_the_formula_at_different_points() {
 /// Stun Attack (100): `<basicProperty>PHYSICAL`, `<abnormalType>STUN`,
 /// `activateRate 50` — so the roll is live and `forced_rolls` decides it.
 #[test]
+#[ignore = "pure-interlude: CT_0 has no basic-property resist accrual, and its <basicProperty> is a BaseStat (CON/MEN/WIT/DEX) feeding Formulas.calcEffectSuccess, not Classic PHYSICAL/MAGIC — Stun Attack 100 is CON (stats/skills/00100-00199.xml)"]
 fn a_landed_stun_accrues_and_a_resisted_one_does_not() {
     const STUN_ATTACK: i32 = 100;
     let (mut world, ..) = test_world();

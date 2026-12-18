@@ -53,7 +53,7 @@ fn chant_of_gate_recalls_the_party_but_not_someone_in_combat() {
 /// carried this effect and the parser did not know the name, so every one of
 /// them loaded with an **empty effect list**: the scroll was consumed, the cast
 /// animated, and nothing happened. Note the destination is per skill *level* —
-/// skill 2213 alone carries 22 towns, one per level.
+/// skill 2213 alone carries 21 towns on CT_0, one per level.
 #[test]
 fn every_destination_escape_scroll_now_carries_a_teleport() {
     use crate::model::skill::effects::SkillEffect as E;
@@ -76,7 +76,10 @@ fn every_destination_escape_scroll_now_carries_a_teleport() {
     );
     assert_eq!(
         a,
-        Some((-114558, 253605, -1536)),
+        // CT_0 2213 "Escape - Talking Island Village" lv1
+        // (`stats/skills/02200-02299.xml`) — Interlude's TI village, not the
+        // Classic-era coordinates.
+        Some((-84200, 244566, -3728)),
         "Talking Island, straight out of the datapack"
     );
 }

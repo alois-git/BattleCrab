@@ -618,6 +618,7 @@ fn quest_summoner_dark_dwarf_sagas_q91_q100() {
 /// serves every Saga: talking the Q70 start NPC shows the intro page whose
 /// accept button carries this quest's own name.
 #[test]
+#[ignore = "pure-interlude: CT_0 ships no quests/_SagaShared; each saga has its own htmls with the quest name written in (no %questname%)"]
 fn saga_shared_htmls_substitute_questname() {
     let (mut world, _db, _l) = quest_test_world();
     add_quest_items(&mut world, &[(7093, "starter", true)]);

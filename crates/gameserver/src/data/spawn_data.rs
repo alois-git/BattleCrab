@@ -489,26 +489,27 @@ mod tests {
     #[test]
     fn loads_real_dist_files() {
         let data = dist::spawns();
-        // Java startup: "SpawnData: Loaded 27155 spawns" (npc lines).
+        // CT_0 `SpawnData` logs every `<npc>` of every group: 19252 lines
+        // across the 187 files of data/spawns (comments stripped).
         let lines = data.npc_line_count();
-        assert!(lines > 25_000, "expected >25k spawn lines, got {lines}");
+        assert_eq!(lines, 19252);
 
-        // Giran.xml is a plain fixed-location file: first line is
-        // <npc id="30878" x="47984" y="186832" z="-3445" heading="42000" respawnTime="60sec"/>.
+        // Giran/GiranNPCs.xml is a plain fixed-location file: first line is
+        // <npc id="30080" x="83396" y="147904" z="-3404" heading="16384" respawnTime="60sec"/>.
         let giran = data
             .spawns
             .iter()
-            .find(|s| s.name.as_deref() == Some("Giran"))
-            .expect("Giran spawn template");
+            .find(|s| s.name.as_deref() == Some("GiranNPCs"))
+            .expect("GiranNPCs spawn template");
         // `NpcActionShift`'s %spawnfile%: the path below `data/spawns/`, with
-        // the subdirectory kept (two files on this dist are named Giran.xml).
-        assert_eq!(giran.file, "Giran/Giran.xml");
+        // the subdirectory kept.
+        assert_eq!(giran.file, "Giran/GiranNPCs.xml");
         let first = &giran.groups[0].npcs[0];
-        assert_eq!(first.npc_id, 30878);
+        assert_eq!(first.npc_id, 30080);
         let loc = first.loc.expect("fixed loc");
         assert_eq!(
             (loc.x, loc.y, loc.z, loc.heading),
-            (47984, 186832, -3445, 42000)
+            (83396, 147904, -3404, 16384)
         );
         assert_eq!(first.respawn_secs, 60);
 

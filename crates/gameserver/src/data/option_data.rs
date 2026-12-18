@@ -8,8 +8,8 @@
 //! the three activation kinds (`attack_skill` / `magic_skill` /
 //! `critical_skill`, which Java feeds to `Player.addTriggerSkill`).
 //!
-//! Of the ~19 400 option ids this dist's `Variations.xml` can actually roll,
-//! about 80 % are stat-only; the rest carry a skill. This loader keeps all of
+//! CT_0 ships 16 380 options; 14 600 carry stat `<effects>`, the rest a
+//! skill. This loader keeps all of
 //! it; what the runtime *applies* is documented in
 //! [`crate::game_loop::stats::options`].
 
@@ -240,8 +240,9 @@ mod tests {
     #[test]
     fn loads_the_dist_option_catalogue() {
         let data = OptionData::load_from(DIST);
-        // 342 files; every `<option>` in them lands.
-        assert!(data.len() > 30_000, "loaded {}", data.len());
+        // CT_0 `stats/augmentation/options`: 164 files, 16380 `<option>`s
+        // (ids 1..=16380), every one of which lands.
+        assert_eq!(data.len(), 16_380, "CT_0 options");
 
         // Option 1 is the first line of the first file: `P. Def. + 15.45` DIFF.
         let one = data.get(1).expect("option 1");
@@ -253,12 +254,28 @@ mod tests {
         assert_eq!(one.effects[0].mode, StatModifierType::Diff);
         assert!((one.effects[0].amount - 15.45).abs() < 1e-9);
 
-        // Skill-carrying options load their skills (14578+ are the active/passive
-        // block `Variations.xml` rolls for a Lv. 46 life stone).
-        let with_skills = (14578..=14738)
-            .filter_map(|id| data.get(id))
-            .filter(|o| !o.active_skills.is_empty() || !o.passive_skills.is_empty())
-            .count();
-        assert!(with_skills > 100, "skill options load: {with_skills}");
+        // Skill-carrying options load their skills: CT_0 has 830 options
+        // with an `active_skill`, 520 with a `passive_skill` and 430 with an
+        // `attack_skill`/`magic_skill`/`critical_skill` trigger.
+        let all: Vec<_> = (1..=16_380).filter_map(|id| data.get(id)).collect();
+        assert_eq!(
+            all.iter().filter(|o| !o.active_skills.is_empty()).count(),
+            830
+        );
+        assert_eq!(
+            all.iter().filter(|o| !o.passive_skills.is_empty()).count(),
+            520
+        );
+        assert_eq!(all.iter().filter(|o| !o.triggers.is_empty()).count(), 430);
+        // 14562 (`o_s_46_2s_2`): the active skill 3143 at level 1.
+        assert_eq!(
+            data.get(14562).expect("14562").active_skills,
+            vec![(3143, 1)]
+        );
+
+        // The 40 `StatUp` options (16341.., `<stat>STR|CON|INT|MEN</stat>`)
+        // have no engine stat to land on — there is no base-stat modifier —
+        // so their `<effects>` drop out (recorded in docs/PURE_INTERLUDE.md).
+        assert!(data.get(16341).expect("16341").effects.is_empty());
     }
 }

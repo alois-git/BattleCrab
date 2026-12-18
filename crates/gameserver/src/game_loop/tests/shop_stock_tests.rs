@@ -15,13 +15,14 @@ use crate::scheduler::ScheduledTask;
 /// Gludin's Cooper — sells raw materials, every line without a `price`.
 const COOPER: i32 = 30829;
 const COOPER_LIST: i32 = 3082900;
-/// `Iron Canine`, reference price 7000, non-stackable.
+/// `Iron Canine`, reference price 14000 on CT_0 (`stats/items/02500-02599.xml`),
+/// non-stackable.
 const IRON_CANINE: i32 = 2505;
 
-/// Black, the Devastated Castle clan-hall manager. Three products, two of
-/// them limited stock.
+/// Black, Gludio Moonstone Hall's manager. Three products, two of them
+/// limited stock — CT_0's `buylists/0135384.xml` (Classic numbered it 3538400).
 const HALL_MANAGER: i32 = 35384;
-const HALL_LIST: i32 = 3538400;
+const HALL_LIST: i32 = 135384;
 /// `Scroll of Escape: Clan Hall` — `count="5" restock_delay="60"`, stackable,
 /// reference price 500 and no declared price.
 const HALL_SOE: i32 = 1829;
@@ -85,12 +86,9 @@ fn a_line_with_no_declared_price_sells_at_the_reference_price() {
     shop::handle_request_buy_item(&mut world, 1, &buy_body(COOPER_LIST, &[(IRON_CANINE, 1)]));
 
     assert_eq!(count_of_item(&world, 3001, IRON_CANINE), 1, "delivered");
-    // 7000 reference price + the list's `baseTax="20"`.
-    assert_eq!(
-        before - adena_of(&world, 3001),
-        8400,
-        "reference price + 20%"
-    );
+    // The 14000 reference price; CT_0's `buylists/3082900.xml` declares no
+    // `baseTax` (Classic's did, 20 %).
+    assert_eq!(before - adena_of(&world, 3001), 14_000, "reference price");
 }
 
 /// **A limited product sells down to nothing, and the empty shelf disappears
@@ -323,8 +321,8 @@ fn the_siege_guard_rate_scales_only_castle_guard_items() {
     assert_eq!(count_of_item(&world, 3001, MERC_TICKET), 1);
     assert_eq!(
         before - adena_of(&world, 3001),
-        150_000,
-        "50 000 × 3, and this list declares no baseTax"
+        180_000,
+        "the 60 000 CT_0's buylists/0351021.xml declares × 3, and no baseTax"
     );
 
     // A plain item on a plain list is untouched by the same rate.
@@ -334,7 +332,7 @@ fn the_siege_guard_rate_scales_only_castle_guard_items() {
     shop::handle_request_buy_item(&mut world, 1, &buy_body(COOPER_LIST, &[(IRON_CANINE, 1)]));
     assert_eq!(
         before - adena_of(&world, 3001),
-        8400,
-        "still 7000 + 20% — not a CASTLE_GUARD item"
+        14_000,
+        "still the 14000 reference price — not a CASTLE_GUARD item"
     );
 }

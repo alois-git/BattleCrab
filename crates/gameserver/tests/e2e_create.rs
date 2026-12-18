@@ -629,11 +629,14 @@ async fn full_login_to_character_create() {
     let ui = g2.recv().await;
     assert_eq!(ui[0], 0x32, "UserInfo");
     // The real enter-world UserInfo STATS block must match the Java client:
-    // p_atk 2, p_def 52, and casting speed 499 (333 × Spellcraft 1.5 in a robe).
+    // p_atk 2, p_def 52, and casting speed 333. CT_0's Spellcraft (163,
+    // stats/skills) is a -50% `MagicalAttackSpeed` gated on NONE/LIGHT/HEAVY
+    // armour, so the starting robe leaves the base 333 untouched (Classic
+    // instead multiplied a robe-wearer's speed by 1.5 → 499).
     let (p_atk, p_def, cast_speed) = parse_userinfo_stats(&ui);
     assert_eq!(
         (p_atk, p_def, cast_speed),
-        (2, 52, 499),
+        (2, 52, 333),
         "enter-world UserInfo STATS block"
     );
     // Walk the masked blocks to MAX_HPCPMP and check the computed HP/MP match the
@@ -732,12 +735,11 @@ async fn full_login_to_character_create() {
         "UserInfo sent twice"
     );
 
-    // G9.6: a fresh Human Mystic gets the initialShortcuts.xml panel — the 4
-    // global actions plus the class page's Wind Strike/Self Heal, minus one:
-    // Self Heal lands on slot 10, the same slot as the global Sit/Stand, and
-    // the class list overwrites the global entry (Java map-put order). The
-    // stock MACRO example slot is dropped too (its preset ships
-    // enabled="false").
+    // G9.6: a fresh Human Mystic gets CT_0's initialShortcuts.xml panel —
+    // the 4 global slots (Attack, Pick Up, Sit/Stand, and the Tutorial Guide
+    // 5588 the character starts holding per initialEquipment.xml) plus the
+    // class page's Wind Strike (slot 1) and Self Heal (slot 9): 6. The stock
+    // MACRO example slot is dropped (its preset ships enabled="false").
     let shortcut_init = shortcut_init_pkt.expect("ShortCutInit packet");
     let shortcut_count = i32::from_le_bytes([
         shortcut_init[1],
@@ -745,7 +747,7 @@ async fn full_login_to_character_create() {
         shortcut_init[3],
         shortcut_init[4],
     ]);
-    assert_eq!(shortcut_count, 5, "Human Mystic starting panel");
+    assert_eq!(shortcut_count, 6, "Human Mystic starting panel");
 
     // The Human Mystic's starting gear (initialEquipment.xml classId=10: wand,
     // tunic, stockings, all equipped) shows up in ItemList and the paperdoll.
@@ -856,9 +858,9 @@ async fn full_login_to_character_create() {
     assert_eq!(g2.recv_skip_status_update().await[0], 0x84, "LeaveWorld");
     tokio::time::sleep(Duration::from_millis(300)).await; // let the store land
 
-    // The Mystic's 7 initial skills were written to character_skills: the class
-    // tree's 5 level-1 autoGet skills plus the common tree's Lucky + Common Craft
-    // (Java getCompleteClassSkillTree unions in Commons.xml at creation).
+    // The Mystic's 7 initial skills were written to character_skills: CT_0
+    // `StartingClass/HumanMystic.xml`'s seven `getLevel="1"` autoGet entries
+    // (Lucky and Common Craft included — CT_0 has no separate common tree).
     use models::entity::{character_skills, characters};
     use sea_orm::{ColumnTrait, EntityTrait, PaginatorTrait, QueryFilter};
     let check = commons::db::connect(&db_url, 1).await.unwrap();

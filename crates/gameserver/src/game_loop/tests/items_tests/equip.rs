@@ -887,14 +887,19 @@ fn enchanted_armour_adds_its_max_hp_bonus() {
     let plus4 = max_hp_at(&mut world, 4);
     let plus12 = max_hp_at(&mut world, 12);
 
+    // CT_0's `stats/enchantHPBonus.xml` ships every grade's row as zeros
+    // (`EnchantItemHPBonusData` still reads it), so on this datapack an
+    // enchanted piece is worth exactly its table row — nothing.
     let expected4 = world.data.enchant_hp_bonus.bonus(grade, 4, body_part);
-    assert!(expected4 > 0.0, "the shipped table has a +4 B-grade figure");
+    let expected12 = world.data.enchant_hp_bonus.bonus(grade, 12, body_part);
+    assert_eq!(expected4, 0.0, "CT_0's +4 A-grade figure is 0");
+    assert_eq!(expected12, 0.0, "and so is its +12 one");
     assert_eq!(
         plus4 - plain,
         expected4,
         "a +4 piece is worth exactly its table row"
     );
-    assert!(plus12 > plus4, "and +12 more than +4");
+    assert_eq!(plus12 - plain, expected12, "and a +12 piece likewise");
 }
 
 /// Java excludes necklace, earrings and rings by **body part** — `ItemKind`

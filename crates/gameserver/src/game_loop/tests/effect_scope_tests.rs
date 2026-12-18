@@ -39,8 +39,19 @@ fn vengeance_self_effect_now_loads() {
             .any(|e| matches!(e, SkillEffect::BlockMove)),
         "and not duplicated into the general list"
     );
+    // CT_0 Vengeance (`stats/skills/00300-00399.xml`) moved its pDef/mDef/
+    // cancelVuln buffs into `<selfEffects>` next to the `ImmobileBuff`; its
+    // `<effects>` is the lone `TargetMeProbability` 60 that pulls aggro.
     assert!(
-        v.effects.len() >= 3,
+        v.self_effects.len() >= 4,
+        "the immobilise and the three self-buffs: {:?}",
+        v.self_effects
+    );
+    assert!(
+        matches!(
+            v.effects.as_slice(),
+            [SkillEffect::TargetMeProbability { chance: 60 }]
+        ),
         "its ordinary <effects> still load: {:?}",
         v.effects
     );

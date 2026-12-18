@@ -179,6 +179,7 @@ fn admin_grandboss_status_panel_and_actions() {
 /// clanned player's clan + side, `switchSide` flips it, `takeCastle` strips it;
 /// siege actions report unavailable. Port of AdminCastle.
 #[test]
+#[ignore = "pure-interlude: CT_0 has no //castlemanage (Classic AdminCastle, castle sides) — no handler in scripts/handlers and no page in html/admin"]
 fn admin_castlemanage_ownership_and_side() {
     use model::castle::CastleSide;
     use model::clan::{Clan, ClanMember};

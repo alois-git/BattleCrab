@@ -294,31 +294,26 @@ mod tests {
     #[test]
     fn loads_real_pledge_tree() {
         let t = PledgeSkillTreeData::load_from(dist_root());
-        // Clan Body (370) is an HEIR (ordinal 3) pledge skill learnable at clan
-        // level 3 — the canonical clan passive.
+        // CT_0 pledgeSkillTree.xml: Clan Vitality (370) is an HEIR (ordinal
+        // 3) pledge skill, all three levels learnable at clan level 5.
         assert_eq!(
             t.social_class_of(370, 1),
             Some(3),
-            "Clan Body lv1 is HEIR-gated"
+            "Clan Vitality lv1 is HEIR-gated"
         );
-        // A brand-new clan of level 4 qualifies for the level-1..4 clan skills.
+        // A level-5 clan qualifies for it, at its highest level (3).
         let none: HashMap<i32, i32> = HashMap::new();
-        let l4 = t.max_pledge_skills(4, &none, false);
+        let l5 = t.max_pledge_skills(5, &none, false);
         assert!(
-            l4.iter().any(|&(id, _)| id == 370),
-            "level-4 clan qualifies for Clan Body"
+            l5.contains(&(370, 3)),
+            "level-5 clan qualifies for Clan Vitality 3"
         );
-        // A level-1 clan qualifies for nothing gated above level 1.
-        let l1 = t.max_pledge_skills(1, &none, false);
-        assert!(
-            !l1.iter().any(|&(id, _)| id == 370),
-            "level-1 clan does not get level-3 Clan Body"
-        );
-        // includeSquad pulls in sub-pledge (squad) skills at high clan level.
-        let squad = t.max_pledge_skills(11, &none, true);
-        assert!(
-            squad.len() > t.max_pledge_skills(11, &none, false).len(),
-            "squad skills add entries"
+        // A level-4 clan qualifies for nothing: CT_0's tree starts at 5.
+        assert!(t.max_pledge_skills(4, &none, false).is_empty());
+        // CT_0 ships no sub-pledge (squad) tree: includeSquad adds nothing.
+        assert_eq!(
+            t.max_pledge_skills(8, &none, true).len(),
+            t.max_pledge_skills(8, &none, false).len(),
         );
     }
 
@@ -346,7 +341,7 @@ mod tests {
     fn keeps_highest_level_and_respects_current() {
         let t = PledgeSkillTreeData::load_from(dist_root());
         let none: HashMap<i32, i32> = HashMap::new();
-        // Clan Body has 5 levels but all gate at clan level 3 → a max-level clan
+        // Clan Vitality has 3 levels, all gated at clan level 5 → a max-level clan
         // gets exactly one entry for it, at its highest reachable level.
         let all = t.max_pledge_skills(11, &none, false);
         let clan_body: Vec<_> = all.iter().filter(|&&(id, _)| id == 370).collect();

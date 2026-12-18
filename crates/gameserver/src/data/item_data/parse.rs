@@ -146,14 +146,16 @@ pub(super) fn parse_file(
             // `<cond msgId="113" addName="1"><and><player …/></and></cond>` —
             // Java `DocumentItem`'s `cond` arm. The block's message lives on
             // the `<cond>` element; the tree is assembled by [`CondBuilder`].
-            Event::Start(e) if e.name().as_ref() == "cond" => {
+            // CT_0 Interlude's `DocumentItem` names the element `<conditions>`
+            // (same attributes, same tree); Classic's `<cond>`.
+            Event::Start(e) if matches!(e.name().as_ref(), "cond" | "conditions") => {
                 conds.begin(item_cond::message_from(
                     attr_str(&e, "msg"),
                     attr_str(&e, "msgId").as_deref(),
                     attr_str(&e, "addName").as_deref(),
                 ));
             }
-            Event::End(e) if e.name().as_ref() == "cond" => {
+            Event::End(e) if matches!(e.name().as_ref(), "cond" | "conditions") => {
                 if let Some(condition) = conds.finish() {
                     cur_conditions.push(condition);
                 }
@@ -199,9 +201,22 @@ pub(super) fn parse_file(
                     {
                         stats_out.insert(item_id, stats);
                     }
-                    if let Some(at) = attrs.get("armor_type").map(|s| ArmorType::from_name(s))
-                        && at != ArmorType::None
+                    // CT_0 `Armor.set`: an armour whose `armor_type` is NONE
+                    // (absent) and whose bodypart is `lhand` is a SHIELD — CT_0's
+                    // datapack declares no `armor_type` on any shield.
+                    let at = attrs
+                        .get("armor_type")
+                        .map(|s| ArmorType::from_name(s))
+                        .unwrap_or(ArmorType::None);
+                    let at = if at == ArmorType::None
+                        && cur_kind == ItemKind::Armor
+                        && attrs.get("bodypart").map(String::as_str) == Some("lhand")
                     {
+                        ArmorType::Shield
+                    } else {
+                        at
+                    };
+                    if at != ArmorType::None {
                         armor_out.insert(item_id, at);
                     }
                     if let Some(wt) = attrs.get("weapon_type").map(|s| WeaponType::from_name(s))

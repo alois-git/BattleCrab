@@ -259,11 +259,9 @@ mod tests {
     #[test]
     fn the_real_cubic_table_parses() {
         let data = CubicData::load_from(DIST);
-        assert!(
-            data.len() > 100,
-            "expected the full cubic table, got {}",
-            data.len()
-        );
+        // CT_0 `CubicData` counts (id, level) templates: 67 `<cubic>`
+        // elements across stats/cubics/cubic-01..09.xml.
+        assert_eq!(data.len(), 67);
 
         let storm = data.get(1, 1).expect("cubic 1 level 1");
         assert_eq!(storm.duration, 900);
@@ -271,18 +269,26 @@ mod tests {
         assert_eq!(storm.max_count, 30);
         assert_eq!(storm.power, 282.0);
         assert_eq!(storm.target_type, CubicTargetType::Target);
-        assert_eq!(storm.range, Some(1000));
-        let hp = storm.hp_condition.expect("hp condition");
-        assert_eq!((hp.percent, hp.greater), (33, true));
+        // CT_0's Storm Cubic declares no `<conditions>`.
+        assert_eq!(storm.range, None);
+        assert!(storm.hp_condition.is_none());
 
         assert_eq!(storm.skills.len(), 1);
         let s = &storm.skills[0];
-        assert_eq!((s.skill_id, s.skill_level, s.success_rate), (4049, 1, 12));
-        assert!(s.can_use_on_static_objects);
+        // CT_0 `CubicSkill` reads only id/level/triggerRate/target/
+        // targetDebuff/priority: no successRate, no canUseOnStaticObjects.
+        assert_eq!((s.skill_id, s.skill_level, s.success_rate), (4049, 1, 100));
+        assert!(!s.can_use_on_static_objects);
         assert_eq!(
             s.trigger_rate, 100,
             "a lone skill with no triggerRate must still win the roll"
         );
+
+        // Poison cubic 4 level 1 (cubic-04.xml) carries both conditions.
+        let poison = data.get(4, 1).expect("cubic 4 level 1");
+        assert_eq!(poison.range, Some(1000));
+        let hp = poison.hp_condition.expect("hp condition");
+        assert_eq!((hp.percent, hp.greater), (33, true));
     }
 
     /// Multi-skill cubics carry real `triggerRate` weights — the parse would

@@ -490,10 +490,17 @@ fn the_real_action_data_binds_servitor_skills() {
     let data = crate::data::ActionData::load_from(DIST);
     // Action 1000 → skill 4079, one of the 13 reachable on this dist.
     assert_eq!(data.servitor_skill(1000), Some(4079));
+    // CT_0 `RequestActionUse`: 41 is "Wild Hog Cannon - Attack" (skill 4230);
+    // 32 is its mode change, which calls `switchSiegeMode()` and binds no skill.
+    assert_eq!(
+        data.servitor_skill(41),
+        Some(4230),
+        "the Wild Hog Cannon attack"
+    );
     assert_eq!(
         data.servitor_skill(32),
-        Some(4230),
-        "the attack/move toggle"
+        None,
+        "the Wild Hog Cannon mode change binds no skill on CT_0"
     );
     assert_eq!(
         data.servitor_skill(0),
@@ -742,11 +749,9 @@ fn sharing_does_not_recurse_past_the_servitor() {
 /// unit test while silently switching sharing off for every buff in the game.
 /// Prophecy of Might declares nothing and must come back shared.
 ///
-/// Skill 1557 is the counter-case, and its identity is the point: **Servitor
-/// Share** is the skill that copies the owner's stats onto the summon itself,
-/// so re-sharing it would double-apply. Java's source carries that exact
-/// comment ("Avoiding Servitor Share since it's implementation already
-/// 'shares' the effect").
+/// On Classic skill 1557 was the counter-case: **Servitor Share** copies the
+/// owner's stats onto the summon itself, so re-sharing it would double-apply.
+/// CT_0 has neither the skill nor any `<isSharedWithSummon>` declaration.
 #[test]
 fn the_real_datapack_defaults_to_shared() {
     let skills = dist::skills();
@@ -759,11 +764,19 @@ fn the_real_datapack_defaults_to_shared() {
         "a skill that declares no <isSharedWithSummon> defaults to shared"
     );
 
-    let servitor_share = skills.get(1557, 1).expect("Servitor Share");
-    assert!(
-        !servitor_share.shared_with_summon,
-        "Servitor Share must not be re-shared onto the summon it already shares to"
-    );
+    // The Servitor Share 1557 counter-case is Classic-only: CT_0 has no skill
+    // 1557 and no skill declares `<isSharedWithSummon>`, so every CT_0 skill
+    // takes `Skill.java`'s `true` default — check that holds across the dist.
+    let mut checked = 0;
+    for id in 1..10_000 {
+        for level in 1..=100 {
+            if let Some(s) = skills.get(id, level) {
+                assert!(s.shared_with_summon, "skill {id} level {level} opts out");
+                checked += 1;
+            }
+        }
+    }
+    assert!(checked > 10_000, "walked the whole dist, got {checked}");
 }
 
 // ---------------------------------------------------------------------------

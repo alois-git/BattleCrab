@@ -355,6 +355,7 @@ mod tests {
     const DIST: &str = crate::data::DIST_GAME;
 
     #[test]
+    #[ignore = "pure-interlude: Classic data/stats/augmentation/Variations.xml does not exist in CT_0; CT_0 augmentation tables load via augmentation_data"]
     fn loads_variations_and_fees() {
         let d = VariationData::load_from(DIST);
         // The full dist has 211 warrior + 211 mage optionGroups across its
@@ -375,6 +376,7 @@ mod tests {
     }
 
     #[test]
+    #[ignore = "pure-interlude: Classic data/stats/augmentation/Variations.xml does not exist in CT_0; CT_0 augmentation tables load via augmentation_data"]
     fn generate_produces_two_options_from_the_right_groups() {
         let d = VariationData::load_from(DIST);
         // A deterministic low roll always lands in the first category / option.

@@ -162,8 +162,10 @@ fn geoedit_panel_rotates_with_heading() {
         (gx, gy + 1),
         "and the slot right of centre is the cell to the south"
     );
+    // CT_0's dist/game/data/html/admin/geoedit.htm writes the top letter as
+    // `<font color="CDB67F">%N%</font>`, with no padding spaces.
     assert!(
-        facing_north.contains("> N </font>") && facing_east.contains("> E </font>"),
+        facing_north.contains("\">N</font>") && facing_east.contains("\">E</font>"),
         "the compass letter at the top of the grid is the way the GM faces"
     );
 }

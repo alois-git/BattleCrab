@@ -226,19 +226,16 @@ fn freight_send_delivers_to_an_offline_character() {
     add_test_npc(&mut world, NPC_OID, 30001, "Warehouse", 70, 0, 0, 0);
     world.objects.add_components(&9901, LastFolkNpc(NPC_OID));
 
-    // **No item below id 10000 declares `is_freightable` on this dist** — every
-    // one of the 3416 that do is later-chronicle (10649+). Java's gate is the
-    // same, so the freight can only ever carry those; 10649 (Feather of
-    // Blessing) is the lowest and stands in for the mechanism here.
-    const FREIGHTABLE: i32 = 10649;
+    // CT_0's freight gate is `item.isTradeable() && !item.isQuestItem()`
+    // (`RequestPackageSend.java`; the sendable list is
+    // `getAvailableItems(true, false, false)`, not the freightable filter), and
+    // no CT_0 item declares `is_freightable`. Crystal: D-Grade 1458 is an
+    // ordinary tradeable, stackable cargo.
+    const FREIGHTABLE: i32 = 1458;
+    let cargo = world.data.item_data.get(FREIGHTABLE).unwrap();
     assert!(
-        world
-            .data
-            .item_data
-            .get(FREIGHTABLE)
-            .unwrap()
-            .is_freightable,
-        "fixture assumption: 10649 is freightable"
+        cargo.is_tradable() && !cargo.is_quest_item,
+        "fixture assumption: 1458 is tradeable and not a quest item"
     );
     inventory::add_inventory_item(&mut world, 9901, FREIGHTABLE, 10).unwrap();
     inventory::add_inventory_item(&mut world, 9901, 57, 5_000).unwrap();
@@ -320,34 +317,36 @@ fn freight_send_refuses_bad_items_and_strangers() {
     add_test_npc(&mut world, NPC_OID, 30001, "Warehouse", 70, 0, 0, 0);
     world.objects.add_components(&9903, LastFolkNpc(NPC_OID));
 
-    // Adena — like every other Interlude-range item on this dist — is not
-    // freightable; 10649 is, and stands in for a legal cargo below.
+    // CT_0 `RequestPackageSend`: a line that is not tradeable, or is a quest
+    // item, aborts the whole send. Book of Aklantoth - Part 4 (1001) is a
+    // non-tradeable quest item; Crystal: D-Grade (1458) is legal cargo.
+    const QUEST_ITEM: i32 = 1001;
+    const CARGO: i32 = 1458;
     inventory::add_inventory_item(&mut world, 9903, 57, 5_000).unwrap();
-    inventory::add_inventory_item(&mut world, 9903, 10649, 5).unwrap();
+    inventory::add_inventory_item(&mut world, 9903, QUEST_ITEM, 1).unwrap();
+    inventory::add_inventory_item(&mut world, 9903, CARGO, 5).unwrap();
+    let book = world.data.item_data.get(QUEST_ITEM).unwrap();
     assert!(
-        !world.data.item_data.get(1458).unwrap().is_freightable,
-        "Crystal (D) — an Interlude item — may not be freighted"
+        book.is_quest_item && !book.is_tradable(),
+        "fixture assumption: 1001 is a non-tradeable quest item"
     );
-    let (adena_oid, crystal) = (item_oid(&world, 9903, 57), item_oid(&world, 9903, 10649));
+    let (book_oid, crystal) = (
+        item_oid(&world, 9903, QUEST_ITEM),
+        item_oid(&world, 9903, CARGO),
+    );
     drain(&mut rx);
 
-    // A non-freightable line aborts the whole send.
+    // A refused line aborts the whole send.
     let mut w = PacketWriter::new();
     w.write_u8(cop::REQUEST_PACKAGE_SEND);
     w.write_i32(9904);
     w.write_i32(1);
-    w.write_i32(adena_oid);
-    w.write_i64(100);
+    w.write_i32(book_oid);
+    w.write_i64(1);
     on_packet(&mut world, 1, w.into_bytes());
-    assert_eq!(
-        world
-            .objects
-            .get_component::<Inventory>(&9903)
-            .unwrap()
-            .count_of(57),
-        5_000,
-        "a non-freightable item is refused, fee included"
-    );
+    let inv = world.objects.get_component::<Inventory>(&9903).unwrap();
+    assert_eq!(inv.count_of(QUEST_ITEM), 1, "a quest item is refused");
+    assert_eq!(inv.count_of(57), 5_000, "fee included");
 
     // A recipient who isn't on the account is refused too.
     let mut w = PacketWriter::new();
@@ -358,6 +357,6 @@ fn freight_send_refuses_bad_items_and_strangers() {
     w.write_i64(5);
     on_packet(&mut world, 1, w.into_bytes());
     let inv = world.objects.get_component::<Inventory>(&9903).unwrap();
-    assert_eq!(inv.count_of(10649), 5, "nothing was sent to a stranger");
+    assert_eq!(inv.count_of(CARGO), 5, "nothing was sent to a stranger");
     assert_eq!(inv.count_of(57), 5_000, "and no fee was taken");
 }

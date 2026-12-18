@@ -71,6 +71,7 @@ fn a_lower_res_modifier_raises_the_success_rate() {
 /// Rage and Resurrection, these skills only start doing something at a higher
 /// level, so a level-1 assertion would prove nothing.
 #[test]
+#[ignore = "pure-interlude: no CT_0 skill carries a magic-success-resist stat (CT_0 Anti Magic 146 and Magic Resistance 147 are plain mDef StatModify, stats/skills/00100-00199.xml)"]
 fn real_dist_carriers_parse() {
     assert_eq!(
         stat_value_of(146, 1, Stat::MagicSuccessRes),
@@ -91,6 +92,7 @@ fn real_dist_carriers_parse() {
 /// Learned as a passive, Anti Magic folds a `>1.0` multiplier — which is what
 /// `calc_magic_success` reads off the *defender*.
 #[test]
+#[ignore = "pure-interlude: no CT_0 skill carries a magic-success-resist stat (CT_0 Anti Magic 146 and Magic Resistance 147 are plain mDef StatModify, stats/skills/00100-00199.xml)"]
 fn anti_magic_folds_a_raising_multiplier() {
     let (link_tx, _link_rx) = tokio::sync::mpsc::unbounded_channel();
     let (db_tx, _db_rx) = tokio::sync::mpsc::unbounded_channel();

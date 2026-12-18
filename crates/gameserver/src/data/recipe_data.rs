@@ -221,8 +221,8 @@ mod tests {
     #[test]
     fn loads_real_dist_recipes() {
         let data = load();
-        // 631 `<item>` entries in Recipes.xml.
-        assert_eq!(data.len(), 631);
+        // CT_0 Recipes.xml: 871 `<item>` entries.
+        assert_eq!(data.len(), 871);
 
         // Recipe list 1 = Wooden Arrow, taught by item 1666, dwarven, 100%.
         let r = data.get(1).expect("recipe 1");

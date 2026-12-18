@@ -86,7 +86,27 @@ pub(super) fn show_html_file(
 
 /// `Quest.getHtm`: the script's own folder, then the
 /// `data/scripts/quests/<Name>/` fallback.
+///
+/// The quest scripts were ported from Classic Interlude, which split its
+/// pages between `.htm` (quest window) and `.html` (plain window). CT_0
+/// Interlude ships the same page names as `.htm` only (e.g.
+/// `quests/Q00411_PathOfTheAssassin/30382-05.htm`, which CT_0's
+/// `Q00411_PathOfTheAssassin.java` returns), so a `.html` page that is not
+/// on disk is read from its `.htm` twin. The window type is still chosen
+/// from the name the script returned ([`show_html_file`]).
 pub(super) fn load_quest_html(
+    world: &World,
+    viewer_oid: i32,
+    script: &Arc<dyn QuestScript>,
+    filename: &str,
+) -> Option<String> {
+    load_quest_html_exact(world, viewer_oid, script, filename).or_else(|| {
+        let htm = filename.strip_suffix(".html")?;
+        load_quest_html_exact(world, viewer_oid, script, &format!("{htm}.htm"))
+    })
+}
+
+fn load_quest_html_exact(
     world: &World,
     viewer_oid: i32,
     script: &Arc<dyn QuestScript>,

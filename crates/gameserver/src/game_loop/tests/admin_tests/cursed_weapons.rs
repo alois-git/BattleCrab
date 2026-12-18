@@ -269,6 +269,18 @@ fn cursed_weapon_skill_not_persisted_after_removal() {
     world.data.transforms = crate::data::TransformData::load_from(ROOT);
     world.data.cursed_weapons = crate::data::CursedWeaponData::load_from(ROOT);
     world.cursed_weapons = game_loop::items::cursed_weapon::from_config(&world.data);
+    // CT_0's 3629 pumps MaxCp by `PER` only (`stats/skills/03600-03699.xml`,
+    // ×13 at level 1 — Classic also had a flat `DIFF`), so the class needs a CP
+    // bar for the pump to show: `GameData::for_test` ships empty templates.
+    let mut template = world
+        .data
+        .player_templates
+        .get(0)
+        .cloned()
+        .unwrap_or_default();
+    template.class_id = 0;
+    template.cp_table = vec![200.0; 90];
+    world.data.player_templates = crate::data::PlayerTemplateData::from_vec(vec![template]);
     world.id_pool = 0x3000_0000..0x3000_0100;
     let mut rx = ingame_player_access(&mut world, 1, 7009, 100);
     drain(&mut rx);

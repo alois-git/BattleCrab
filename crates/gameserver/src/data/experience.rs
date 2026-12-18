@@ -159,14 +159,14 @@ mod tests {
 
     const DIST: &str = crate::data::DIST_GAME;
 
-    /// The dist's own numbers: `experience.xml` declares `maxLevel="85"` and
-    /// carries rows up to 86, `Character.ini` says `MaximumPlayerLevel = 80`.
-    /// Java's arithmetic — `(85 + 1)` clamped to `(80 + 1)` — makes the cap 81,
-    /// which is level **80** to a player.
+    /// The dist's own numbers: CT_0 `stats/players/experience.xml` declares
+    /// `maxLevel="80"` and carries rows up to 81, `Character.ini` says
+    /// `MaximumPlayerLevel = 80`. Java's arithmetic — `(80 + 1)` clamped to
+    /// `(80 + 1)` — makes the cap 81, which is level **80** to a player.
     #[test]
     fn the_dist_table_is_clamped_to_the_configured_maximum() {
         let data = ExperienceData::load_from(DIST);
-        assert_eq!(data.max_level, 81, "MAX_LEVEL = min(85 + 1, 80 + 1)");
+        assert_eq!(data.max_level, 81, "MAX_LEVEL = min(80 + 1, 80 + 1)");
 
         // The rows above the cap were never loaded, so asking for one answers
         // with the last row that was — Java's `getExpForLevel` guard.
@@ -182,11 +182,16 @@ mod tests {
     #[test]
     fn the_table_keeps_its_own_maximum_when_the_config_allows() {
         let data = ExperienceData::load_from_with(DIST, 200);
-        assert_eq!(data.max_level, 86, "85 + 1, unclamped");
-        assert!(
-            data.exp_for_level(86) > data.exp_for_level(85),
-            "and the top row is loaded"
+        // CT_0 experience.xml: `maxLevel="80"`, top row 81 (6,300,000,000).
+        assert_eq!(data.max_level, 81, "80 + 1, unclamped");
+        assert_eq!(
+            data.exp_for_level(81),
+            6_300_000_000,
+            "the top row is loaded"
         );
+        assert!(data.exp_for_level(81) > data.exp_for_level(80));
+        // Nothing past the table: Java's array is `MAX_LEVEL + 1` long.
+        assert_eq!(data.exp_for_level(200), data.exp_for_level(81));
     }
 
     /// A lower `MaximumPlayerLevel` moves both halves: the cap and how much of

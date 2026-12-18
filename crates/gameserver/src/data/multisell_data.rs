@@ -335,56 +335,40 @@ fn parse_file(
     Some(list)
 }
 
-/// `MultisellData`'s `Config.CORRECT_PRICES` block — the other half of the key
-/// `BuyListData` reads.
+/// CT_0 `MultisellData.parseEntry`'s `GeneralConfig.CORRECT_PRICES` block —
+/// the other half of the key `BuyListData` reads.
 ///
-/// Java raises the **cost** rather than lowering the reward: an entry bought
-/// with a single adena ingredient may not cost less than the total sell value
-/// of what it hands out, so the ingredient count is replaced with that total.
-/// A chance-weighted product counts for its share (`sellValue * chance / 100`),
-/// which is what makes a chance list priced on expectation rather than on the
-/// jackpot.
+/// Java raises the **cost** rather than lowering the reward, and only for an
+/// entry with exactly **one** ingredient, which is adena, and exactly **one**
+/// product: the adena count may not be less than the product's sell value
+/// (`count * referencePrice / 2`), so it is raised to that. CT_0 has no
+/// chance products, so there is no chance weighting.
 ///
-/// **It corrects nothing on the shipped datapack**: of the 4971 single-
-/// ingredient entries across `data/multisell`, none is underpriced. Ported
-/// anyway because the key is one key — an operator who edits a list, or flips
-/// `CorrectPrices` off, should get Java's behaviour in both loaders rather than
-/// in one.
+/// It corrects nothing on CT_0's shipped lists: the ten Apella entries of
+/// `1235.xml` sell below value but carry a second (clan reputation)
+/// ingredient, and the two five-product community-board bundles of
+/// `custom/600010.xml` fail the one-product guard.
 fn correct_entry_price(entry: &mut MultisellEntry, items: &ItemData, list_id: i32) {
-    let [ingredient] = entry.ingredients.as_slice() else {
+    let ([ingredient], [product]) = (entry.ingredients.as_mut_slice(), entry.products.as_slice())
+    else {
         return;
     };
     if ingredient.id != crate::data::item_data::ADENA_ID {
         return;
     }
-    let total_price: i64 = entry
-        .products
-        .iter()
-        .map(|p| {
-            let sell_value = items.get(p.id).map(|t| t.sell_price()).unwrap_or(0) * p.count;
-            // Java's `chance > 0` branch — a `chance="0"` product is priced in
-            // full, like an unset one.
-            match p.chance {
-                Some(c) if c > 0.0 => (sell_value as f64 * (c / 100.0)) as i64,
-                _ => sell_value,
-            }
-        })
-        .sum();
-    if ingredient.count >= total_price {
+    let Some(template) = items.get(product.id) else {
+        return;
+    };
+    let total_price = product.count * template.sell_price();
+    if total_price <= ingredient.count {
         return;
     }
     warn!(
         "MultisellData: buy price {} is less than sell price {total_price} in multisell {list_id}.",
         ingredient.count
     );
-    // Java replaces the holder outright, keeping only `maintainIngredient` —
-    // so the enchant level goes with it, which for adena is always 0 anyway.
-    entry.ingredients = vec![Ingredient {
-        id: crate::data::item_data::ADENA_ID,
-        count: total_price,
-        enchant_level: 0,
-        maintain: ingredient.maintain,
-    }];
+    // Java `ingredient.setItemCount(totalPrice)` — only the count moves.
+    ingredient.count = total_price;
 }
 
 #[cfg(test)]
@@ -401,21 +385,53 @@ mod tests {
         let root = dist();
         let items = dist::items();
         let data = MultisellData::load_from(&root, items, true, true);
-        assert!(data.len() > 100, "loaded {} lists", data.len());
+        // CT_0 `data/multisell`: 90 lists, plus 118 under `custom/`
+        // (`CustomMultisellLoad`), each file one list (CT_0 `MultisellData`).
+        assert_eq!(data.len(), 208, "CT_0 multisell lists");
+        // Every `<item>`, `<ingredient>` and `<production>` survives: CT_0
+        // ships 12950 / 18252 / 12996 of them (counted off the XML).
+        let entries: Vec<_> = data.by_id.values().flat_map(|l| &l.entries).collect();
+        assert_eq!(entries.len(), 12950);
+        assert_eq!(
+            entries.iter().map(|e| e.ingredients.len()).sum::<usize>(),
+            18252
+        );
+        assert_eq!(
+            entries.iter().map(|e| e.products.len()).sum::<usize>(),
+            12996
+        );
+        // 21 `maintainIngredient="true"` ingredients.
+        assert_eq!(
+            entries
+                .iter()
+                .flat_map(|e| &e.ingredients)
+                .filter(|i| i.maintain)
+                .count(),
+            21
+        );
 
-        // 600026.xml (custom CB belt shop): 4 adena→belt entries, npc -1.
-        let belts = data.get(600026).expect("cb belt list 600026");
-        assert_eq!(belts.entries.len(), 4);
-        assert!(belts.is_npc_only(), "the <npcs> tag makes it npc-only");
-        assert!(belts.is_npc_allowed(-1), "the CB sentinel -1 is allowed");
-        assert!(!belts.is_npc_allowed(30001), "an arbitrary merchant is not");
-        let first = &belts.entries[0];
+        // custom/600024.xml (CB shop): 19 adena→item entries, npc -1.
+        let cb = data.get(600024).expect("cb list 600024");
+        assert_eq!(cb.entries.len(), 19);
+        assert!(cb.is_npc_only(), "the <npcs> tag makes it npc-only");
+        assert!(cb.is_npc_allowed(-1), "the CB sentinel -1 is allowed");
+        assert!(!cb.is_npc_allowed(30001), "an arbitrary merchant is not");
+        let first = &cb.entries[0];
         assert_eq!(first.ingredients.len(), 1);
         assert_eq!(first.ingredients[0].id, 57, "adena");
-        assert_eq!(first.ingredients[0].count, 50_000_000);
+        assert_eq!(first.ingredients[0].count, 10_000_000);
         assert_eq!(first.products.len(), 1);
-        assert_eq!(first.products[0].id, 13894, "Cloth Belt");
+        assert_eq!(first.products[0].id, 1419, "Proof of Blood");
         assert_eq!(first.products[0].count, 1);
+
+        // 1235.xml (Apella, clan traders): a negative special-item
+        // ingredient (-200 clan reputation) is kept, and the list is limited
+        // to its two NPCs.
+        let apella = data.get(1235).expect("list 1235");
+        assert_eq!(apella.entries[0].ingredients[0].id, -200);
+        assert_eq!(apella.entries[0].ingredients[0].count, 3480);
+        assert!(apella.is_npc_allowed(32024) && apella.is_npc_allowed(32025));
+        assert!(!apella.is_npc_allowed(-1));
     }
 
     #[test]
@@ -423,11 +439,11 @@ mod tests {
         let root = dist();
         let items = dist::items();
         let data = MultisellData::load_from(&root, items, true, true);
-        let list = data.get(600026).expect("list");
+        let list = data.get(600024).expect("list");
         assert_eq!(list.ingredient_multiplier, 1.0);
         assert_eq!(list.product_multiplier, 1.0);
         let ing = &list.entries[0].ingredients[0];
-        assert_eq!(list.ingredient_count(ing), 50_000_000);
+        assert_eq!(list.ingredient_count(ing), 10_000_000);
     }
 }
 
@@ -484,21 +500,21 @@ mod correct_prices_tests {
         assert_eq!(cost(&cheap_two), sell * 2);
     }
 
-    /// A chance product is priced on expectation — `sellValue * chance / 100`
-    /// — which is what stops a 1 %-drop list costing the jackpot.
+    /// CT_0 prices one product only: an entry handing out several is left
+    /// alone however cheap (the guard `getProducts().size() == 1`), and a
+    /// declared chance does not weight the price.
     #[test]
-    fn a_chance_product_counts_for_its_share() {
+    fn only_a_single_product_entry_is_priced() {
         let items = dist::items();
         let sell = items.get(1).expect("item 1").sell_price();
 
+        let mut bundle = entry(1, &[(1, 1, None), (1, 1, None)]);
+        correct_entry_price(&mut bundle, items, 0);
+        assert_eq!(cost(&bundle), 1, "two products: not priced");
+
         let mut half = entry(1, &[(1, 1, Some(50.0))]);
         correct_entry_price(&mut half, items, 0);
-        assert_eq!(cost(&half), sell / 2);
-
-        // `chance="0"` takes Java's *else* branch and counts in full.
-        let mut zero = entry(1, &[(1, 1, Some(0.0))]);
-        correct_entry_price(&mut zero, items, 0);
-        assert_eq!(cost(&zero), sell);
+        assert_eq!(cost(&half), sell, "no chance weighting on CT_0");
     }
 
     /// Java's two guards: exactly one ingredient, and it must be adena.
@@ -524,9 +540,11 @@ mod correct_prices_tests {
         assert!(sell > 1, "…and the price would otherwise have moved");
     }
 
-    /// On the shipped datapack the key changes nothing — 4971 single-ingredient
-    /// entries and not one underpriced — so this is the counterpart of the
-    /// buy-list assertion: the mechanism is pinned above, the data here.
+    /// On CT_0's shipped lists the key changes nothing — the only lone-adena
+    /// entries priced below their products' sell value are the two
+    /// five-product bundles of `custom/600010.xml`, which the one-product
+    /// guard skips — so this is the counterpart of the buy-list assertion:
+    /// the mechanism is pinned above, the data here.
     #[test]
     fn the_shipped_lists_are_the_same_either_way() {
         let items = dist::items();
