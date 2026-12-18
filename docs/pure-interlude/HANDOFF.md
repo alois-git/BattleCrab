@@ -59,6 +59,14 @@ login crypto pinned to Mobius; datapack loaders in parallel.
   zones_tests RelationChanged offsets are Classic.
 - data/enchant_data.rs support/random-range data is now dead (enchant follows CT_0 RequestEnchantItem).
 - community_board multisell tests use Classic list 600026 / item 13894 — move to a CT_0 list on dist swap.
+- Datapack branch DONE (agent final report): HEAD `6f940d25f` boots on CT_0 data; workspace 3823 pass /
+  95 skipped (89 ignored with a ledger in `docs/PURE_INTERLUDE.md` on that branch); migrations seed CT_0
+  static SQL (Seven Signs, rift, siegable halls...). New loaders NOT yet wired: EnchantSkillTree, Augmentation,
+  InterludeFishing, Boat. Not loaded: DimensionalRift.xml, MerchantPriceConfig.xml, Town/NoPvP/olympiad/
+  clan-hall-siege zones, ssq. Engine rules not ported: blow chance, MpConsumePerLevel, Lethal, absorbDam,
+  basicProperty, 0.7 speed floor. Skill gap table (PARTY_PLEDGE_ALLY scope, ElementSeed, RunAway, ...) in
+  that doc. Known: `.htm` quest pages still go out as ExNpcQuestHtmlMessage on that branch (fixed on
+  pure-interlude — CT_0 uses NpcHtmlMessage), dist/game/config still BattleCrab's.
 - NEXT BIG STEP: merge branch `pure-interlude-datapack` (worktree /home/alo/git/lineage2/BattleCrab-datapack,
   had uncommitted work + agents at hand-off) into `pure-interlude`, boot the server on CT_0 dist, play-test
   with a stock Interlude client. Then the backlog below.
