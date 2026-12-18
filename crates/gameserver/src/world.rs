@@ -573,8 +573,7 @@ pub struct World {
     /// Behind a `RefCell` so [`roll`](Self::roll) can take `&self`. Advancing a
     /// PRNG needs `&mut`, but a roll does not logically *mutate the world* —
     /// it reads a number. Exposing that as `&mut World` made every roll
-    /// conflict with any live read borrow, which is why `roll_augment` below
-    /// exists at all and why callers could not roll inside a `match` on
+    /// conflict with any live read borrow, so callers could not roll inside a `match` on
     /// something borrowed from the world. `World` is built inside the game
     /// thread and never shared, so the cell is a borrow-check formality with
     /// no synchronisation.
@@ -1135,19 +1134,6 @@ impl World {
         let u1 = self.roll_f64().max(f64::MIN_POSITIVE);
         let u2 = self.roll_f64();
         (-2.0 * u1.ln()).sqrt() * (std::f64::consts::TAU * u2).cos()
-    }
-
-    /// Roll an augmentation's two option ids (Java `generateRandomVariation`).
-    ///
-    /// This used to take `&mut self` and destructure `World` by hand to keep
-    /// the `data.variations` read disjoint from the RNG draw. With
-    /// [`roll_f64`](Self::roll_f64) on `&self` that split is gone and the body
-    /// is the obvious one.
-    pub fn roll_augment(&self, mineral_id: i32, is_magic_weapon: bool) -> Option<(i32, i32)> {
-        let mut roll = || self.roll_f64();
-        self.data
-            .variations
-            .generate(mineral_id, is_magic_weapon, &mut roll)
     }
 
     /// Every task the scheduler says is due this tick, drained for the caller

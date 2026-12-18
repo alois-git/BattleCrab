@@ -48,13 +48,9 @@ pub(crate) fn write_item_entry(
     w.write_i32(item.mana_left);
 }
 
-/// Interlude augmentation id: `(option2 << 16) + option1`, 0 when none.
+/// CT_0 `ItemInfo.getAugmentationBonus`: the augmentation id, 0 when none.
 pub(crate) fn item_augmentation_id(item: &ItemInstance) -> i32 {
-    if item.augment_option1 == 0 && item.augment_option2 == 0 {
-        0
-    } else {
-        (item.augment_option2 << 16) + item.augment_option1
-    }
+    item.augmentation_id
 }
 
 /// Every inventory item paired with its template, dropping ids with no

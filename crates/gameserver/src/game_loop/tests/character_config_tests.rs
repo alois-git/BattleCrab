@@ -300,12 +300,11 @@ fn the_enchant_and_augment_keys_parse_to_the_shipped_values() {
         c.enchant_black_list.len()
     );
     assert!(c.enchant_black_list.contains(&7816), "a listed id");
-    assert!(
-        c.augmentation_black_list.len() >= 60,
-        "AugmentationBlackList ships a real list, got {}",
-        c.augmentation_black_list.len()
+    // CT_0's list: the grand-boss jewels plus 8191.
+    assert_eq!(
+        c.augmentation_black_list,
+        [6656, 6657, 6658, 6659, 6660, 6661, 6662, 8191]
     );
-    assert!(c.augmentation_black_list.contains(&6656));
     // Java sorts both so it can `binarySearch`; the port relies on that too.
     assert!(c.enchant_black_list.windows(2).all(|w| w[0] < w[1]));
     assert!(c.augmentation_black_list.windows(2).all(|w| w[0] < w[1]));
@@ -625,9 +624,8 @@ fn the_effect_tick_ratio_drives_both_cadence_and_amount() {
 /// `roll` used to take `&mut self` — advancing the PRNG and popping the forced
 /// queue both need mutation — which meant any roll inside a `match` on
 /// something borrowed out of the world was a borrow-check error, and callers
-/// had to hoist the roll above the match. That is why `World::roll_augment`
-/// existed at all: a whole method pulled onto `World` so the `data.variations`
-/// read and the RNG draw could be destructured apart by hand.
+/// had to hoist the roll above the match, or pull a whole method onto `World`
+/// so a data read and the RNG draw could be destructured apart by hand.
 ///
 /// The value asserted here is incidental; the point is that this shape
 /// compiles.

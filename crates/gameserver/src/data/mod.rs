@@ -64,7 +64,6 @@ pub mod stat_bonus;
 pub mod static_object_data;
 pub mod teleporter_data;
 pub mod transform_data;
-pub mod variation_data;
 pub mod xml;
 pub mod xp_lost;
 pub mod zone_data;
@@ -106,7 +105,6 @@ pub use stat_bonus::StatBonus;
 pub use static_object_data::StaticObjectData;
 pub use teleporter_data::TeleporterData;
 pub use transform_data::TransformData;
-pub use variation_data::VariationData;
 pub use xp_lost::PlayerXpPercentLostData;
 pub use zone_data::ZoneData;
 
@@ -307,9 +305,6 @@ pub struct GameData {
     pub augmentation: augmentation_data::AugmentationData,
     /// CT_0's ferry routes (`BoatData.xml`), see [`boat_data`].
     pub boats: boat_data::BoatData,
-    /// Augmentation roll engine (life stone → option pair + fees), see
-    /// [`VariationData`].
-    pub variations: VariationData,
     /// Augment option bonuses (`data/stats/augmentation/options`).
     pub options: OptionData,
     /// GM access-level table + per-command access rights (G13).
@@ -474,7 +469,6 @@ impl GameData {
             enchant_skill_tree: enchant_skill_tree_data::EnchantSkillTreeData::load_from(file_path),
             augmentation: augmentation_data::AugmentationData::load_from(file_path),
             boats: boat_data::BoatData::load_from(file_path),
-            variations: VariationData::load_from(file_path),
             options: OptionData::load_from(file_path),
             admin: AdminData::load_from(file_path),
             // Overwritten from the parsed `CharacterConfig` at boot (`main.rs`);
@@ -565,7 +559,6 @@ impl GameData {
             enchant_skill_tree: enchant_skill_tree_data::EnchantSkillTreeData::empty(),
             augmentation: augmentation_data::AugmentationData::empty(),
             boats: boat_data::BoatData::empty(),
-            variations: VariationData::empty(),
             options: OptionData::empty(),
             admin: AdminData::empty(),
             combat_caps: CombatCaps::default(),

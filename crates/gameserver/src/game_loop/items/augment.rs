@@ -1,87 +1,347 @@
-//! Augmentation (variation) flow (Java `Augment` bypass +
-//! `RequestConfirmRefinerItem` / `RequestRefine` / `RequestRefineCancel`), built
-//! on the [`VariationData`](crate::data::variation_data::VariationData) roll
-//! engine.
+//! Augmenting, ported from CT_0: the `Augment` bypass and the refine packets
+//! (`AbstractRefinePacket` and its subclasses `RequestConfirmTargetItem`,
+//! `RequestConfirmRefinerItem`, `RequestConfirmGemStone`, `RequestRefine`,
+//! plus `RequestConfirmCancelItem` / `RequestRefineCancel`).
 //!
-//! Make: `Augment 1` bypass → `ExShowVariationMakeWindow` → the client picks the
-//! weapon + life stone ([`handle_confirm_refiner`], which echoes the gemstone
-//! fee) → [`handle_refine`] rolls the two options, consumes the life stone +
-//! gemstones, and stamps the variation onto the weapon (`ExVariationResult`).
-//! Cancel: `Augment 2` → `ExShowVariationCancelWindow` → [`handle_refine_cancel`]
-//! charges the adena cancel fee and strips the variation.
+//! Make: `Augment 1` → `ExShowVariationMakeWindow` → the client confirms the
+//! weapon, the life stone (answered with the gemstone cost) and the gemstones,
+//! then [`handle_refine`] consumes the stone and gemstones and stamps an
+//! augmentation rolled by
+//! [`AugmentationData::generate_random_augmentation`](crate::data::augmentation_data::AugmentationData::generate_random_augmentation).
+//! Cancel: `Augment 2` → `ExShowVariationCancelWindow` →
+//! [`handle_refine_cancel`] charges the adena price and strips it.
 //!
-//! Scope: the augment is stored, displayed (`paperdoll_augmentation` →
-//! `ExUserInfoEquipSlot`), and cancellable. **Not yet**: the option *effects*
-//! (the `stats/augmentation/options/*` stat/skill bonuses — a huge separate
-//! data set), and `item_variations` DB persistence (augments are session-only
-//! for now). The item-list mask display bit is also still 0.
+//! The augmentation is one id, `(stat34 << 16) + stat12`; its two halves are
+//! option ids whose bonuses `game_loop::stats::options` applies while the
+//! weapon is worn.
 
 use super::cursed_weapon;
+use crate::data::augmentation_data::AugmentationRules;
 use crate::data::item_data::ADENA_ID;
+use crate::data::item_data::kinds::{CrystalType, ItemKind, WeaponType};
+use crate::data::item_data::template::ItemTemplate;
 use crate::game_loop::character::inventory;
-use crate::game_loop::helpers::{player_of, send_sm_bare_to_client, send_to_client};
-use crate::game_loop::items;
+use crate::game_loop::helpers::{
+    is_dead, level_of, player_of, send_sm_bare_to_client, send_sm_to_client, send_to_client,
+};
 use crate::game_loop::items::item_mana;
-use crate::game_loop::stats::options;
-use crate::model::inventory::Inventory;
+use crate::model::inventory::{Inventory, ItemInstance};
 use crate::network::client_packets as cp;
 use crate::network::server_packets as sp;
 use crate::world::World;
 use commons::network::PacketReader;
+use commons::system_messages::SmParam;
 
-/// `Augment` bypass: `1` opens the make window, `2` the cancel window.
-pub(crate) fn open_window(world: &mut World, client_id: u32, make: bool) {
-    let packet = if make {
-        sp::ex_show_variation_make_window()
+/// `AbstractRefinePacket.GEMSTONE_D` / `GEMSTONE_C`.
+const GEMSTONE_D: i32 = 2130;
+const GEMSTONE_C: i32 = 2131;
+
+/// CT_0 `AbstractRefinePacket.LifeStone`: the stone's grade (0 none, 1 mid,
+/// 2 high, 3 top) and level (0-9).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) struct LifeStone {
+    pub grade: i32,
+    pub level: i32,
+}
+
+impl LifeStone {
+    /// `LifeStone.LEVELS`: the player level each stone level requires.
+    const PLAYER_LEVELS: [i32; 11] = [46, 49, 52, 55, 58, 61, 64, 67, 70, 76, 80];
+
+    fn player_level(self) -> i32 {
+        Self::PLAYER_LEVELS[self.level as usize]
+    }
+}
+
+/// CT_0 `AbstractRefinePacket._lifeStones`: items 8723-8762 are ten levels of
+/// each grade in turn (none, mid, high, top).
+pub(crate) fn life_stone(item_id: i32) -> Option<LifeStone> {
+    let index = item_id - 8723;
+    (0..40).contains(&index).then_some(LifeStone {
+        grade: index / 10,
+        level: index % 10,
+    })
+}
+
+/// `AbstractRefinePacket.getGemStoneId`: Gemstone D for C/B weapons,
+/// Gemstone C for A/S, none otherwise.
+fn gemstone_id(grade: CrystalType) -> i32 {
+    match grade {
+        CrystalType::C | CrystalType::B => GEMSTONE_D,
+        CrystalType::A | CrystalType::S => GEMSTONE_C,
+        _ => 0,
+    }
+}
+
+/// `AbstractRefinePacket.getGemStoneCount`: by weapon grade only (the life
+/// stone grade argument is unused in CT_0).
+fn gemstone_count(grade: CrystalType) -> i32 {
+    match grade {
+        CrystalType::C => 20,
+        CrystalType::B => 30,
+        CrystalType::A => 20,
+        CrystalType::S => 25,
+        _ => 0,
+    }
+}
+
+/// CT_0 `Item.getCrystalCount()` for a weapon: `ItemTemplate.getCrystalCount`
+/// with the per-enchant weapon bonus.
+fn weapon_crystal_count(template: &ItemTemplate, enchant_level: i32) -> i32 {
+    let bonus = template.crystal_type.crystal_enchant_bonus_weapon();
+    if enchant_level > 3 {
+        template.crystal_count + bonus * (2 * enchant_level - 3)
+    } else if enchant_level <= 0 {
+        template.crystal_count
     } else {
-        sp::ex_show_variation_cancel_window()
+        template.crystal_count + bonus * enchant_level
+    }
+}
+
+/// The adena price of removing an augmentation, by weapon grade and crystal
+/// count (`RequestConfirmCancelItem` / `RequestRefineCancel` share the table).
+/// `None` for a grade that cannot be augmented.
+fn cancel_price(template: &ItemTemplate, enchant_level: i32) -> Option<i64> {
+    let crystals = weapon_crystal_count(template, enchant_level);
+    Some(match template.crystal_type {
+        CrystalType::C if crystals < 1720 => 95_000,
+        CrystalType::C if crystals < 2452 => 150_000,
+        CrystalType::C => 210_000,
+        CrystalType::B if crystals < 1746 => 240_000,
+        CrystalType::B => 270_000,
+        CrystalType::A if crystals < 2160 => 330_000,
+        CrystalType::A if crystals < 2824 => 390_000,
+        CrystalType::A => 420_000,
+        CrystalType::S => 480_000,
+        _ => return None,
+    })
+}
+
+/// The augmentation config keys, as the roll takes them.
+fn rules(world: &World) -> AugmentationRules {
+    let c = &world.cfg.character;
+    AugmentationRules {
+        retail_like: c.retail_like_augmentation,
+        retail_grade_chance: c.retail_like_augmentation_grade_chance,
+        skill_chance: c.augmentation_skill_chance,
+        glow_chance: c.augmentation_glow_chance,
+        base_stat_chance: c.augmentation_base_stat_chance,
+    }
+}
+
+/// `Augment` bypass (CT_0 `bypass/npc/Augment`): `1` opens the make window,
+/// `2` the cancel window, anything else nothing.
+pub(crate) fn open_window(world: &mut World, client_id: u32, arg: i32) {
+    let packet = match arg {
+        1 => sp::ex_show_variation_make_window(),
+        2 => sp::ex_show_variation_cancel_window(),
+        _ => return,
     };
     send_to_client(world, client_id, packet);
 }
 
-/// Whether `target_obj` is a valid augment target for life stone `mineral_id`:
-/// an un-augmented weapon with fee data for the pair (Java
-/// `AbstractRefinePacket.isValid`, narrowed). Returns the gemstone fee.
-fn resolve_fee(
-    world: &World,
-    player: i32,
-    target_obj: i32,
-    mineral_id: i32,
-) -> Option<&crate::data::variation_data::VariationFee> {
-    let inv = world.objects.get_component::<Inventory>(&player)?;
-    let target = inv.by_object_id(target_obj)?;
-    if target.is_augmented() {
-        return None;
-    }
-    // `AbstractRefinePacket.isValid`: a shadow item is refused outright — its
-    // own description says so ("cannot … be granted functions besides
-    // enchantment"), and the augment would evaporate with the item anyway.
-    if item_mana::is_shadow_item(target.mana_left) {
-        return None;
-    }
-    let template = world.data.item_data.get(target.item_id)?;
-    if template.kind != crate::data::item_data::kinds::ItemKind::Weapon {
-        return None;
-    }
-    // `AbstractRefinePacket.isValid`'s last line — the blacklist check, after
-    // every type test has passed.
+/// `Creature.isParalyzed()`: the GM `//para` flag or a paralyze abnormal. The
+/// port folds paralysis into `BLOCK_ACTIONS` with stun and sleep, so the
+/// paralyze half is read off the abnormal type.
+fn is_paralyzed(world: &World, player: i32) -> bool {
+    world
+        .objects
+        .get_component::<crate::model::components::player::AdminFlags>(&player)
+        .is_some_and(|f| f.paralyzed)
+        || world
+            .objects
+            .get_component::<crate::model::components::skills::Buffs>(&player)
+            .is_some_and(|b| b.0.iter().any(|buff| buff.abnormal_type == "PARALYZE"))
+}
+
+/// `Player.isProcessingTransaction()`: a pending request or an open trade.
+fn is_processing_transaction(world: &World, player: i32) -> bool {
+    use crate::model::components::commerce::{PendingTrade, Trade};
+    use crate::model::components::social::PendingRequest;
+    world.objects.has_component::<PendingRequest>(&player)
+        || world.objects.has_component::<PendingTrade>(&player)
+        || world.objects.has_component::<Trade>(&player)
+}
+
+/// `AbstractRefinePacket.isValid(Player)`: the player-state gate shared by
+/// every refine packet, with its own message for each refused state.
+pub(crate) fn player_can_augment(world: &World, client_id: u32, player: i32) -> bool {
+    let refuse = |message| {
+        send_sm_bare_to_client(world, client_id, message);
+        false
+    };
     if world
+        .objects
+        .get_component::<crate::model::Player>(&player)
+        .is_some_and(|p| p.store_type != 0)
+    {
+        return refuse(
+            sp::sm_ids::YOU_CANNOT_AUGMENT_ITEMS_WHILE_A_PRIVATE_STORE_OR_PRIVATE_WORKSHOP_IS_IN_OPERATION,
+        );
+    }
+    if world
+        .objects
+        .has_component::<crate::model::components::commerce::Trade>(&player)
+    {
+        return refuse(sp::sm_ids::YOU_CANNOT_AUGMENT_ITEMS_WHILE_ENGAGED_IN_TRADE_ACTIVITIES);
+    }
+    if is_dead(world, player) {
+        return refuse(sp::sm_ids::YOU_CANNOT_AUGMENT_ITEMS_WHILE_DEAD);
+    }
+    if is_paralyzed(world, player) {
+        return refuse(sp::sm_ids::YOU_CANNOT_AUGMENT_ITEMS_WHILE_PARALYZED);
+    }
+    if world
+        .objects
+        .get_component::<crate::model::components::player::FishingSession>(&player)
+        .is_some_and(|f| f.is_fishing)
+    {
+        return refuse(sp::sm_ids::YOU_CANNOT_AUGMENT_ITEMS_WHILE_FISHING);
+    }
+    if crate::game_loop::character::sit_stand::is_sitting(world, player) {
+        return refuse(sp::sm_ids::YOU_CANNOT_AUGMENT_ITEMS_WHILE_SITTING_DOWN);
+    }
+    if cursed_weapon::is_cursed(world, player) {
+        return false;
+    }
+    // `isEnchanting()`: an open enchant window.
+    if world
+        .objects
+        .has_component::<crate::model::components::commerce::EnchantRequest>(&player)
+        || is_processing_transaction(world, player)
+    {
+        return false;
+    }
+    true
+}
+
+/// `AbstractRefinePacket.isValid(Player, Item)`: the player gate, then the
+/// target weapon's own checks.
+///
+/// `isPvp() && !AltAllowAugmentPvPItems` is not checked: no item on this dist
+/// is PvP-flagged, so it can never refuse.
+fn is_valid_target(world: &World, client_id: u32, player: i32, target: &ItemInstance) -> bool {
+    if !player_can_augment(world, client_id, player) {
+        return false;
+    }
+    if target.is_augmented() {
+        return false;
+    }
+    if super::conditions::is_hero_item(target.item_id) {
+        return false;
+    }
+    if item_mana::is_shadow_item(target.mana_left) {
+        return false;
+    }
+    // `ItemTemplate._common`: the 11605-12361 id range.
+    if (11605..=12361).contains(&target.item_id) {
+        return false;
+    }
+    let Some(template) = world.data.item_data.get(target.item_id) else {
+        return false;
+    };
+    if template.kind != ItemKind::Weapon || template.is_time_limited() {
+        return false;
+    }
+    if template.crystal_type.level() < CrystalType::C.level() {
+        return false;
+    }
+    if matches!(
+        world.data.item_data.weapon_type(target.item_id),
+        WeaponType::None | WeaponType::FishingRod
+    ) {
+        return false;
+    }
+    world
         .cfg
         .character
         .augmentation_black_list
         .binary_search(&target.item_id)
-        .is_ok()
-    {
-        return None;
-    }
-    if !world.data.variations.has_variation(mineral_id) {
-        return None;
-    }
-    world.data.variations.fee(target.item_id, mineral_id)
+        .is_err()
 }
 
-/// `RequestConfirmRefinerItem`: validate the weapon + life stone and
-/// echo the gemstone fee to the make window.
+/// `AbstractRefinePacket.isValid(Player, Item, Item)`: the target checks, then
+/// a known life stone the player is high enough level for.
+fn is_valid_refiner(
+    world: &World,
+    client_id: u32,
+    player: i32,
+    target: &ItemInstance,
+    refiner_item_id: i32,
+) -> bool {
+    if !is_valid_target(world, client_id, player, target) {
+        return false;
+    }
+    let Some(stone) = life_stone(refiner_item_id) else {
+        return false;
+    };
+    level_of(world, player).unwrap_or(0) >= stone.player_level()
+}
+
+/// `AbstractRefinePacket.isValid(Player, Item, Item, Item)`: the refiner
+/// checks, then the gemstone the weapon grade asks for, in at least the
+/// required amount.
+fn is_valid_gemstone(
+    world: &World,
+    client_id: u32,
+    player: i32,
+    target: &ItemInstance,
+    refiner_item_id: i32,
+    gemstone: &ItemInstance,
+) -> bool {
+    if !is_valid_refiner(world, client_id, player, target, refiner_item_id) {
+        return false;
+    }
+    let grade = crystal_type_of(world, target.item_id);
+    gemstone_id(grade) == gemstone.item_id && i64::from(gemstone_count(grade)) <= gemstone.count
+}
+
+fn crystal_type_of(world: &World, item_id: i32) -> CrystalType {
+    world
+        .data
+        .item_data
+        .get(item_id)
+        .map_or(CrystalType::None, |t| t.crystal_type)
+}
+
+/// A copy of the instance `object_id` in `player`'s bag.
+fn item(world: &World, player: i32, object_id: i32) -> Option<ItemInstance> {
+    world
+        .objects
+        .get_component::<Inventory>(&player)?
+        .by_object_id(object_id)
+        .copied()
+}
+
+/// `RequestConfirmTargetItem`: the weapon dropped into the make window.
+pub(crate) fn handle_confirm_target_item(world: &mut World, client_id: u32, body: &[u8]) {
+    let Some(player) = player_of(world, client_id) else {
+        return;
+    };
+    let Some(target_obj) = PacketReader::new(body).read_i32() else {
+        return;
+    };
+    let Some(target) = item(world, player, target_obj) else {
+        return;
+    };
+    if !is_valid_target(world, client_id, player, &target) {
+        let message = if target.is_augmented() {
+            sp::sm_ids::ONCE_AN_ITEM_IS_AUGMENTED_IT_CANNOT_BE_AUGMENTED_AGAIN
+        } else {
+            sp::sm_ids::THIS_IS_NOT_A_SUITABLE_ITEM
+        };
+        send_sm_bare_to_client(world, client_id, message);
+        return;
+    }
+    send_to_client(
+        world,
+        client_id,
+        sp::ex_put_item_result_for_variation_make(target_obj, target.item_id),
+    );
+}
+
+/// `RequestConfirmRefinerItem`: the life stone, answered with the gemstone
+/// id and count the weapon needs.
 pub(crate) fn handle_confirm_refiner(world: &mut World, client_id: u32, body: &[u8]) {
     let Some(player) = player_of(world, client_id) else {
         return;
@@ -90,246 +350,31 @@ pub(crate) fn handle_confirm_refiner(world: &mut World, client_id: u32, body: &[
     let (Some(target_obj), Some(refiner_obj)) = (r.read_i32(), r.read_i32()) else {
         return;
     };
-    let Some(mineral_id) = inventory::item_id_of(world, player, refiner_obj) else {
+    let Some(target) = item(world, player, target_obj) else {
         return;
     };
-    let Some(fee) = resolve_fee(world, player, target_obj, mineral_id) else {
-        send_sm_bare_to_client(world, client_id, sp::sm_ids::THIS_IS_NOT_A_SUITABLE_ITEM);
+    let Some(refiner) = item(world, player, refiner_obj) else {
         return;
     };
-    let packet = sp::ex_put_intensive_result_for_variation_make(
-        refiner_obj,
-        mineral_id,
-        fee.item_id,
-        fee.item_count.clamp(0, i64::from(i32::MAX)) as i32,
-    );
-    send_to_client(world, client_id, packet);
-}
-
-fn refresh_slot_if_equipped(world: &mut World, player: i32, target_obj: i32, client_id: u32) {
-    if world
-        .objects
-        .get_component::<Inventory>(&player)
-        .is_some_and(|inv| inv.paperdoll_slot_of(target_obj).is_some())
-    {
-        items::finish_equip_change(world, client_id, player, &[target_obj]);
-    }
-}
-
-/// `RequestRefine`: roll the augment, consume the life stone +
-/// gemstones, and stamp the variation onto the weapon.
-pub(crate) fn handle_refine(world: &mut World, client_id: u32, body: &[u8]) {
-    let Some(player) = player_of(world, client_id) else {
-        return;
-    };
-    let Some(cp::items::RefineRequest {
-        target_obj,
-        mineral_obj,
-        fee_obj,
-        fee_count,
-    }) = cp::items::RefineRequest::read(body)
-    else {
-        return;
-    };
-
-    // CT_0 `RequestRefine`: `ExVariationResult(0, 0, 0)` plus
-    // `AUGMENTATION_FAILED_DUE_TO_INAPPROPRIATE_CONDITIONS`.
-    let fail = |world: &mut World| {
-        send_to_client(world, client_id, sp::ex_variation_result(0, 0, false));
-        send_sm_bare_to_client(
-            world,
-            client_id,
-            sp::sm_ids::AUGMENTATION_FAILED_DUE_TO_INAPPROPRIATE_CONDITIONS,
-        );
-    };
-
-    // Java `AbstractRefinePacket.isValid`: no augmenting while cursed.
-    if cursed_weapon::is_cursed(world, player) {
-        fail(world);
-        return;
-    }
-
-    let (Some(mineral_id), Some(fee_item_id)) = (
-        inventory::item_id_of(world, player, mineral_obj),
-        inventory::item_id_of(world, player, fee_obj),
-    ) else {
-        fail(world);
-        return;
-    };
-    // Validate target + fee (the gemstone must match the fee, count included).
-    let (target_item_id, is_magic) = {
-        let Some(inv) = world.objects.get_component::<Inventory>(&player) else {
-            return;
-        };
-        let Some(target) = inv.by_object_id(target_obj) else {
-            fail(world);
-            return;
-        };
-        let id = target.item_id;
-        (
-            id,
-            world
-                .data
-                .item_data
-                .get(id)
-                .map(|t| t.is_magic_weapon)
-                .unwrap_or(false),
-        )
-    };
-    let Some(fee) = resolve_fee(world, player, target_obj, mineral_id).copied() else {
-        fail(world);
-        return;
-    };
-    if fee.item_id != fee_item_id || fee.item_count != fee_count {
-        fail(world);
-        return;
-    }
-    // Enough materials on hand?
-    let inv_has = |world: &World, id: i32, n: i64| {
-        world
-            .objects
-            .get_component::<Inventory>(&player)
-            .is_some_and(|inv| inv.count_of(id) >= n)
-    };
-    if !inv_has(world, mineral_id, 1) || !inv_has(world, fee_item_id, fee_count) {
-        fail(world);
-        return;
-    }
-
-    // Roll the two options (the engine reads `data.variations` while drawing
-    // from the RNG — `World::roll_augment` keeps that split borrow disjoint).
-    let Some((option1, option2)) = world.roll_augment(mineral_id, is_magic) else {
-        fail(world);
-        return;
-    };
-
-    // Consume the life stone + gemstones, then stamp the augment.
-    if let Some(inv) = world.objects.get_component_mut::<Inventory>(&player) {
-        inv.remove_by_object_id(mineral_obj, 1);
-        inv.remove_by_object_id(fee_obj, fee_count);
-        inv.set_augmentation(target_obj, mineral_id, option1, option2);
-    }
-    let _ = target_item_id;
-
-    send_to_client(
-        world,
-        client_id,
-        sp::ex_variation_result(option1, option2, true),
-    );
-    inventory::send_inventory_item_list(world, player);
-    // If the weapon is equipped, its equip-slot augment display must refresh.
-    refresh_slot_if_equipped(world, player, target_obj, client_id);
-}
-
-/// `RequestRefineCancel`: strip a weapon's augment for the adena
-/// cancel fee.
-pub(crate) fn handle_refine_cancel(world: &mut World, client_id: u32, body: &[u8]) {
-    let Some(player) = player_of(world, client_id) else {
-        return;
-    };
-    let Some(target_obj) = PacketReader::new(body).read_i32() else {
-        return;
-    };
-
-    let fail =
-        |world: &mut World| send_to_client(world, client_id, sp::ex_variation_cancel_result(false));
-
-    // CT_0: a non-augmented target gets the removal message before the result.
-    if inventory::item_id_of(world, player, target_obj).is_some()
-        && world
-            .objects
-            .get_component::<Inventory>(&player)
-            .and_then(|inv| inv.augmentation_of(target_obj))
-            .is_none()
-    {
-        send_sm_bare_to_client(
-            world,
-            client_id,
-            sp::sm_ids::AUGMENTATION_REMOVAL_CAN_ONLY_BE_DONE_ON_AN_AUGMENTED_ITEM,
-        );
-        fail(world);
-        return;
-    }
-
-    let (Some(target_item_id), Some(mineral_id)) = (
-        inventory::item_id_of(world, player, target_obj),
-        world
-            .objects
-            .get_component::<Inventory>(&player)
-            .and_then(|inv| inv.augment_mineral(target_obj)),
-    ) else {
-        fail(world);
-        return;
-    };
-    let Some(price) = world.data.variations.cancel_fee(target_item_id, mineral_id) else {
-        fail(world);
-        return;
-    };
-    if price < 0
-        || !world
-            .objects
-            .get_component::<Inventory>(&player)
-            .is_some_and(|inv| inv.count_of(ADENA_ID) >= price)
-    {
-        fail(world);
-        return;
-    }
-    // Java `Item.setAugmentation(null)` removes the bonuses first — read the
-    // option ids off the item *before* they are wiped, or nothing is removed
-    // and the modifiers linger on an item that is no longer augmented.
-    options::remove_item_options(world, player, target_obj);
-    if let Some(inv) = world.objects.get_component_mut::<Inventory>(&player) {
-        inv.remove_item(ADENA_ID, price);
-        inv.remove_augmentation(target_obj);
-    }
-    send_to_client(world, client_id, sp::ex_variation_cancel_result(true));
-    inventory::send_inventory_item_list(world, player);
-    refresh_slot_if_equipped(world, player, target_obj, client_id);
-}
-
-/// `RequestConfirmTargetItem`: the player dropped a weapon into the
-/// augment window's first slot. Java validates that the item *has* fee data
-/// (i.e. is augmentable) and echoes it back; an unsuitable item gets
-/// `THIS_IS_NOT_A_SUITABLE_ITEM` and no echo.
-pub(crate) fn handle_confirm_target_item(world: &mut World, client_id: u32, body: &[u8]) {
-    let Some(player) = player_of(world, client_id) else {
-        return;
-    };
-    let Some(target_obj) = PacketReader::new(body).read_i32() else {
-        return;
-    };
-    let Some(item_id) = inventory::item_id_of(world, player, target_obj) else {
-        return;
-    };
-    // CT_0 answers an already-augmented item with its own message.
-    if world
-        .objects
-        .get_component::<Inventory>(&player)
-        .and_then(|inv| inv.by_object_id(target_obj))
-        .is_some_and(|it| it.is_augmented())
-    {
-        send_sm_bare_to_client(
-            world,
-            client_id,
-            sp::sm_ids::ONCE_AN_ITEM_IS_AUGMENTED_IT_CANNOT_BE_AUGMENTED_AGAIN,
-        );
-        return;
-    }
-    // Java `VariationData.hasFeeData(itemId)` — any mineral will do.
-    if !world.data.variations.has_fee_data(item_id) {
+    if !is_valid_refiner(world, client_id, player, &target, refiner.item_id) {
         send_sm_bare_to_client(world, client_id, sp::sm_ids::THIS_IS_NOT_A_SUITABLE_ITEM);
         return;
     }
+    let grade = crystal_type_of(world, target.item_id);
     send_to_client(
         world,
         client_id,
-        sp::ex_put_item_result_for_variation_make(target_obj, item_id),
+        sp::ex_put_intensive_result_for_variation_make(
+            refiner_obj,
+            refiner.item_id,
+            gemstone_id(grade),
+            gemstone_count(grade),
+        ),
     );
 }
 
-/// `RequestConfirmGemStone`: the player dropped the gemstone fee in.
-/// Java re-validates the whole triple (weapon, life stone, gemstone) and echoes
-/// the fee back; the port re-uses the same fee resolution the refiner step does.
+/// `RequestConfirmGemStone`: the gemstones, echoed back when they are the
+/// right kind and exactly the required count.
 pub(crate) fn handle_confirm_gemstone(world: &mut World, client_id: u32, body: &[u8]) {
     let Some(player) = player_of(world, client_id) else {
         return;
@@ -343,41 +388,131 @@ pub(crate) fn handle_confirm_gemstone(world: &mut World, client_id: u32, body: &
     else {
         return;
     };
-    let (Some(mineral_id), Some(gemstone_id)) = (
-        inventory::item_id_of(world, player, mineral_obj),
-        inventory::item_id_of(world, player, fee_obj),
+    let (Some(target), Some(refiner), Some(gemstone)) = (
+        item(world, player, target_obj),
+        item(world, player, mineral_obj),
+        item(world, player, fee_obj),
     ) else {
         return;
     };
-    let Some(fee) = resolve_fee(world, player, target_obj, mineral_id) else {
-        send_sm_bare_to_client(world, client_id, sp::sm_ids::THIS_IS_NOT_A_SUITABLE_ITEM);
-        return;
-    };
-    // The gemstone the client offers must be the one this fee asks for
-    // (`isValid` → THIS_IS_NOT_A_SUITABLE_ITEM), in the amount it asks for
-    // (CT_0 answers a wrong count with GEMSTONE_QUANTITY_IS_INCORRECT).
-    if gemstone_id != fee.item_id {
+    if !is_valid_gemstone(
+        world,
+        client_id,
+        player,
+        &target,
+        refiner.item_id,
+        &gemstone,
+    ) {
         send_sm_bare_to_client(world, client_id, sp::sm_ids::THIS_IS_NOT_A_SUITABLE_ITEM);
         return;
     }
-    if fee_count != fee.item_count {
+    if fee_count != i64::from(gemstone_count(crystal_type_of(world, target.item_id))) {
         send_sm_bare_to_client(world, client_id, sp::sm_ids::GEMSTONE_QUANTITY_IS_INCORRECT);
         return;
     }
     send_to_client(
         world,
         client_id,
-        sp::ex_put_commission_result_for_variation_make(
-            fee_obj,
-            fee_count.clamp(0, i64::from(i32::MAX)) as i32,
-        ),
+        sp::ex_put_commission_result_for_variation_make(fee_obj, fee_count as i32),
     );
 }
 
-/// `RequestConfirmCancelItem`: the player dropped an augmented item
-/// into the *cancel* window. Java refuses a non-augmented item with
-/// `AUGMENTATION_REMOVAL_CAN_ONLY_BE_DONE_ON_AN_AUGMENTED_ITEM`, else echoes it
-/// back with the adena price.
+/// `RequestRefine`: re-validate everything, take the weapon off, consume
+/// the life stone and gemstones, and stamp a freshly rolled augmentation.
+pub(crate) fn handle_refine(world: &mut World, client_id: u32, body: &[u8]) {
+    let Some(player) = player_of(world, client_id) else {
+        return;
+    };
+    let Some(cp::items::RefineRequest {
+        target_obj,
+        mineral_obj,
+        fee_obj,
+        fee_count,
+    }) = cp::items::RefineRequest::read(body)
+    else {
+        return;
+    };
+    let (Some(target), Some(refiner), Some(gemstone)) = (
+        item(world, player, target_obj),
+        item(world, player, mineral_obj),
+        item(world, player, fee_obj),
+    ) else {
+        return;
+    };
+
+    let fail = |world: &mut World| {
+        send_to_client(world, client_id, sp::ex_variation_result(0, 0, false));
+        send_sm_bare_to_client(
+            world,
+            client_id,
+            sp::sm_ids::AUGMENTATION_FAILED_DUE_TO_INAPPROPRIATE_CONDITIONS,
+        );
+    };
+    if !is_valid_gemstone(
+        world,
+        client_id,
+        player,
+        &target,
+        refiner.item_id,
+        &gemstone,
+    ) {
+        fail(world);
+        return;
+    }
+    let Some(stone) = life_stone(refiner.item_id) else {
+        return;
+    };
+    let Some(template) = world.data.item_data.get(target.item_id) else {
+        return;
+    };
+    let is_magic_weapon = template.is_magic_weapon;
+    if fee_count != i64::from(gemstone_count(template.crystal_type)) {
+        fail(world);
+        return;
+    }
+
+    // A worn weapon comes off first, so its (empty) bonus state is settled
+    // before the augmentation lands.
+    super::equip::unequip_if_worn(world, client_id, player, target_obj);
+
+    // `Player.destroyItem(..., sendMessage=false)` for the stone, then the
+    // gemstones: each sends its InventoryUpdate and weight, no message.
+    for (object_id, count) in [(mineral_obj, 1), (fee_obj, fee_count)] {
+        let Some(change) = inventory::remove_inventory_item_change(world, player, object_id, count)
+        else {
+            return;
+        };
+        inventory::send_inventory_update(world, player, vec![change]);
+    }
+
+    let augmentation_id = {
+        let rules = rules(world);
+        let mut rnd = |bound| world.roll(bound);
+        world.data.augmentation.generate_random_augmentation(
+            &rules,
+            stone.level,
+            stone.grade,
+            refiner.item_id,
+            is_magic_weapon,
+            &mut rnd,
+        )
+    };
+    if let Some(inv) = world.objects.get_component_mut::<Inventory>(&player) {
+        inv.set_augmentation(target_obj, augmentation_id);
+    }
+
+    let [stat12, stat34] = crate::model::inventory::augment_options(augmentation_id);
+    send_to_client(
+        world,
+        client_id,
+        sp::ex_variation_result(stat12, stat34, true),
+    );
+    let changes = inventory::modified_changes(world, player, &[target_obj]);
+    inventory::send_inventory_update(world, player, changes);
+}
+
+/// `RequestConfirmCancelItem`: the augmented weapon dropped into the cancel
+/// window, answered with the removal price.
 pub(crate) fn handle_confirm_cancel_item(world: &mut World, client_id: u32, body: &[u8]) {
     let Some(player) = player_of(world, client_id) else {
         return;
@@ -385,15 +520,13 @@ pub(crate) fn handle_confirm_cancel_item(world: &mut World, client_id: u32, body
     let Some(target_obj) = PacketReader::new(body).read_i32() else {
         return;
     };
-    let Some(item_id) = inventory::item_id_of(world, player, target_obj) else {
+    if !player_can_augment(world, client_id, player) {
+        return;
+    }
+    let Some(target) = item(world, player, target_obj) else {
         return;
     };
-    if world
-        .objects
-        .get_component::<Inventory>(&player)
-        .and_then(|inv| inv.augmentation_of(target_obj))
-        .is_none()
-    {
+    if !target.is_augmented() {
         send_sm_bare_to_client(
             world,
             client_id,
@@ -401,21 +534,87 @@ pub(crate) fn handle_confirm_cancel_item(world: &mut World, client_id: u32, body
         );
         return;
     }
-    let mineral_id = world
-        .objects
-        .get_component::<Inventory>(&player)
-        .and_then(|inv| inv.augment_mineral(target_obj))
-        .unwrap_or(0);
-    let Some(price) = world.data.variations.cancel_fee(item_id, mineral_id) else {
-        send_sm_bare_to_client(world, client_id, sp::sm_ids::THIS_IS_NOT_A_SUITABLE_ITEM);
+    let Some(price) = world
+        .data
+        .item_data
+        .get(target.item_id)
+        .and_then(|t| cancel_price(t, target.enchant_level))
+    else {
         return;
     };
     send_to_client(
         world,
         client_id,
-        sp::ex_put_item_result_for_variation_cancel(
-            target_obj,
-            price.clamp(0, i64::from(i32::MAX)) as i32,
-        ),
+        sp::ex_put_item_result_for_variation_cancel(target_obj, price as i32),
     );
+}
+
+/// `RequestRefineCancel`: charge the removal price, take the weapon off and
+/// strip its augmentation.
+pub(crate) fn handle_refine_cancel(world: &mut World, client_id: u32, body: &[u8]) {
+    let Some(player) = player_of(world, client_id) else {
+        return;
+    };
+    let Some(target_obj) = PacketReader::new(body).read_i32() else {
+        return;
+    };
+    let fail =
+        |world: &mut World| send_to_client(world, client_id, sp::ex_variation_cancel_result(false));
+
+    let Some(target) = item(world, player, target_obj) else {
+        fail(world);
+        return;
+    };
+    if !target.is_augmented() {
+        send_sm_bare_to_client(
+            world,
+            client_id,
+            sp::sm_ids::AUGMENTATION_REMOVAL_CAN_ONLY_BE_DONE_ON_AN_AUGMENTED_ITEM,
+        );
+        fail(world);
+        return;
+    }
+    // The same state gate as augmenting, so an item on offer in a trade or a
+    // private store cannot lose its augmentation before the buyer gets it.
+    if !player_can_augment(world, client_id, player) {
+        fail(world);
+        return;
+    }
+    let Some(price) = world
+        .data
+        .item_data
+        .get(target.item_id)
+        .and_then(|t| cancel_price(t, target.enchant_level))
+    else {
+        fail(world);
+        return;
+    };
+
+    // `Player.reduceAdena(..., sendMessage=true)`.
+    if inventory::adena(world, player) < price {
+        send_sm_bare_to_client(world, client_id, sp::sm_ids::YOU_DO_NOT_HAVE_ENOUGH_ADENA);
+        fail(world);
+        return;
+    }
+    let adena_change = world
+        .objects
+        .get_component_mut::<Inventory>(&player)
+        .map(|inv| inv.remove_item(ADENA_ID, price))
+        .unwrap_or_default();
+    inventory::send_inventory_update(world, player, adena_change);
+    send_sm_to_client(
+        world,
+        client_id,
+        sp::sm_ids::S1_ADENA_DISAPPEARED,
+        &[SmParam::Int(price as i32)],
+    );
+
+    // Unequipping drops the option bonuses while the item still carries them.
+    super::equip::unequip_if_worn(world, client_id, player, target_obj);
+    if let Some(inv) = world.objects.get_component_mut::<Inventory>(&player) {
+        inv.remove_augmentation(target_obj);
+    }
+    send_to_client(world, client_id, sp::ex_variation_cancel_result(true));
+    let changes = inventory::modified_changes(world, player, &[target_obj]);
+    inventory::send_inventory_update(world, player, changes);
 }

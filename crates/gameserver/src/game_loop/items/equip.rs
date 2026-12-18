@@ -344,7 +344,7 @@ pub(crate) fn finish_equipped_item_destroyed(
         crate::game_loop::stats::options::remove_option_ids(
             world,
             object_id,
-            &[it.augment_option1, it.augment_option2],
+            &it.augment_options(),
         );
     }
     refresh_equip_state(world, client_id, object_id);

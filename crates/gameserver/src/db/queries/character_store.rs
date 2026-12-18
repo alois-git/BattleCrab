@@ -393,24 +393,18 @@ async fn store_player_tx(db: &DatabaseConnection, s: &PlayerSaveData) -> Result<
         }
     }
 
-    // Augmentations, keyed to the item rows just written (the old statement
-    // sub-selected the same set).
-    entity::item_variations::Entity::delete_many()
+    // Augmentations, keyed to the item rows just written (CT_0
+    // `Item.updateItemAttributes` / `removeAugmentation` on `item_augmentations`).
+    entity::item_augmentations::Entity::delete_many()
         .filter(
-            entity::item_variations::Column::ItemId.is_in(s.items.iter().map(|it| it.object_id)),
+            entity::item_augmentations::Column::ItemId.is_in(s.items.iter().map(|it| it.object_id)),
         )
         .exec(&tx)
         .await?;
-    for it in s
-        .items
-        .iter()
-        .filter(|it| it.augment_option1 != 0 || it.augment_option2 != 0)
-    {
-        entity::item_variations::Entity::insert(entity::item_variations::ActiveModel {
+    for it in s.items.iter().filter(|it| it.augmentation_id != 0) {
+        entity::item_augmentations::Entity::insert(entity::item_augmentations::ActiveModel {
             item_id: Set(it.object_id),
-            mineral_id: Set(it.augment_mineral),
-            option1: Set(it.augment_option1),
-            option2: Set(it.augment_option2),
+            aug_attributes: Set(it.augmentation_id),
         })
         .exec(&tx)
         .await?;

@@ -68,14 +68,12 @@ pub struct CharInfoState {
 }
 
 /// Java `getPaperdollAugmentationId` — the Interlude single augmentation id,
-/// `(option2 << 16) + option1`.
+/// `(stat34 << 16) + stat12`.
 pub(crate) fn augmentation_id(
     inventory: &crate::model::inventory::Inventory,
     slot: PaperdollSlot,
 ) -> i32 {
-    inventory
-        .paperdoll_augmentation(slot)
-        .map_or(0, |(o1, o2)| (o2 << 16) + o1)
+    inventory.paperdoll_augmentation_id(slot)
 }
 
 /// Port of CT_0 `serverpackets/CharInfo` — how this player appears on *other*

@@ -432,7 +432,7 @@ fn is_oly_restricted(world: &World, template: &ItemTemplate) -> bool {
 /// `ItemTemplate._heroItem` — an id range computed in the constructor, not a
 /// datapack flag: the Interlude hero weapons (6611-6621), the hero circlet
 /// (6842) and the three later hero accessories (9388-9390).
-fn is_hero_item(item_id: i32) -> bool {
+pub(crate) fn is_hero_item(item_id: i32) -> bool {
     (6611..=6621).contains(&item_id) || (9388..=9390).contains(&item_id) || item_id == 6842
 }
 

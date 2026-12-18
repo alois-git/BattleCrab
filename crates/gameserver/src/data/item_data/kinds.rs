@@ -187,6 +187,20 @@ impl CrystalType {
         }
     }
 
+    /// CT_0 `CrystalType.getCrystalEnchantBonusWeapon()` — the crystals each
+    /// enchant level adds to a weapon's `Item.getCrystalCount()`. Zero above S,
+    /// grades CT_0 does not have.
+    pub fn crystal_enchant_bonus_weapon(self) -> i32 {
+        match self {
+            CrystalType::D => 90,
+            CrystalType::C => 45,
+            CrystalType::B => 67,
+            CrystalType::A => 145,
+            CrystalType::S => 250,
+            _ => 0,
+        }
+    }
+
     /// `CrystalType.getCrystalItemId()` — the crystal item the grade yields on
     /// crystallization (`Crystal (D-grade)` 1458 … `S-grade` 1462). `None` for
     /// un-crystallizable grades (NONE and R+, which the ported set doesn't use).
