@@ -163,6 +163,10 @@ pub(crate) fn char_info_state(world: &World, object_id: i32) -> server_packets::
         .get_component::<crate::model::components::stats::CombatStats>(&object_id)
         .map_or(0, |c| c.p_atk_spd);
     server_packets::CharInfoState {
+        vehicle: world
+            .objects
+            .get_component::<crate::model::boat::InVehicle>(&object_id)
+            .map(|v| (v.boat_object_id, (v.seat_x, v.seat_y, v.seat_z))),
         in_combat: crate::game_loop::combat::has_attack_stance(world, object_id),
         // Java gates the byte on `!isInOlympiadMode()` so a downed Olympiad
         // fighter keeps standing until the match ends.

@@ -35,7 +35,7 @@ independently from the XML (comments stripped) and CT_0's Java loader.
 | EnchantSkillTreeData (new) | `EnchantSkillGroups.xml`, `EnchantSkillTreeData.xml` | 2 groups, 14551 rows | not wired to the enchant flow yet |
 | AugmentationData (new) | `stats/augmentation/*` | 22640 chances, 1780 skills | not wired to the augment flow yet |
 | InterludeFishingData (new) | `stats/fishing/*` | 278 fish, 6 rods, 8 monsters | not wired to fishing yet |
-| BoatData (new) | `BoatData.xml` | 5 boats (24/37/50/38/12 stations) | the boat engine still runs its own routes |
+| BoatData (new) | `BoatData.xml` | 5 boats (24/37/50/38/12 stations) | drives the boat engine (CT_0 `BoatManager`) |
 | ClanHallData | `zones/clan_hall.xml` + DoorData `clanhallId` + SQL `clanhall` | 44 halls | agents attached by location |
 | CastleSiegeGuards / merc tickets | CT_0 `MercTicketManager` tables | 468 tickets | compiled in, as in CT_0 |
 | ArmorSetData | `stats/armorsets/*` | 51 sets | CT_0 slot format |
@@ -144,6 +144,16 @@ along with the loader:
   twin; quest/script bypasses accept CT_0's `Script` verb.
 - **NPC aggression** — a monster with no `isAggressive` is aggressive (CT_0
   `NpcTemplate` default).
+- **Boats** — CT_0 `BoatManager` sails the five `BoatData.xml` routes (Classic's
+  four hard-coded ferry scripts are gone, and so is the Classic `AllowBoat`
+  key): per-station announcement actions with their horns, departure delays,
+  busy-dock waits, the fare taken on leaving a ticket station, and a
+  `VehicleStarted`/`VehicleInfo` stop at every station. Passengers are the
+  riders `payForRide` registered; a rider's `CharInfo` carries the boat and
+  deck position and is followed by `GetOnVehicle`; aboard counts as a peace
+  zone. Not ported: `VehicleTaskManager` (stuck-boat monitor; the leg here is
+  computed, it cannot stall) and the NPC-dialog movement block
+  (`PLAYER_MOVEMENT_BLOCK_TIME`) in `RequestMoveToLocationInVehicle`.
 
 ## Engine follow-ups (not done here)
 

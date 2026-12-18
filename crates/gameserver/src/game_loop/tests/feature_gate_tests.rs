@@ -9,7 +9,6 @@
 use super::*;
 use crate::config::general::ChatScope;
 use crate::enums::ChatType;
-use crate::model::boat::Boat;
 
 /// `Darin's Letter` — undroppable and quest-bound, so it exercises the *other*
 /// drop gates; adena is the droppable control.
@@ -80,28 +79,6 @@ fn allow_discard_item_off_refuses_the_drop_unless_overridden() {
             "AllowDiscardItem = {key}, override = {overrides}"
         );
     }
-}
-
-/// `AllowBoat` (**True**) gates `BoatManager.load()`, so with it off no boat is
-/// registered at all — the ferries do not exist rather than existing and
-/// standing still.
-#[test]
-fn allow_boat_off_registers_no_ferries() {
-    let (mut world, _rx) = gated_world();
-    world.cfg.general.allow_boat = false;
-    crate::game_loop::space::boats::spawn_boats(&mut world);
-    assert_eq!(
-        world.objects.count::<Boat>(),
-        0,
-        "no boat exists with AllowBoat off"
-    );
-
-    let (mut world, _rx) = gated_world();
-    crate::game_loop::space::boats::spawn_boats(&mut world);
-    assert!(
-        world.objects.count::<Boat>() > 0,
-        "…and the ferries are back with it on"
-    );
 }
 
 /// **`TradeChat`/`GlobalChat` are not on/off switches.** Three values each:

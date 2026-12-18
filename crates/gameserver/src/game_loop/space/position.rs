@@ -707,6 +707,15 @@ pub(crate) fn handle_validate_position(world: &mut World, client_id: u32, body: 
         return;
     }
 
+    // A player aboard a boat stands where the boat is; the client's report is
+    // not reconciled (Java `ValidatePosition`'s `isInVehicle()` bail).
+    if world
+        .objects
+        .has_component::<crate::model::boat::InVehicle>(&object_id)
+    {
+        return;
+    }
+
     // "Disable validations during fall to avoid jumping" — and, on the report
     // that *opens* the fall, arm the damage. Java runs this here, after the
     // (0,0) guard and before any reconciliation, and it needs `&mut World`, so
@@ -942,8 +951,7 @@ pub(crate) fn handle_cannot_move_anymore_in_vehicle(
     if !aboard {
         return;
     }
-    // `setInVehiclePosition` — the seat offset, which `move_passengers` keeps
-    // the absolute position pinned to.
+    // `setInVehiclePosition` — the deck spot relative to the boat.
     if let Some(v) = world.objects.get_component_mut::<InVehicle>(&object_id) {
         v.seat_x = x;
         v.seat_y = y;

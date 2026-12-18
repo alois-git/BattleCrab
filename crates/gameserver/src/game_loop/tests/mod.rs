@@ -262,14 +262,13 @@ fn apply_dist_general_config(world: &mut World) {
     world.cfg.general.update_items_on_char_store = true;
     // The feature gates. Every one is `True`/`ON` on the dist, and every one
     // switches a whole subsystem off when false — dropping, the warehouse, the
-    // refund tab, fishing, boats, cursed weapons, and where Shout/Trade go. A
+    // refund tab, fishing, cursed weapons, and where Shout/Trade go. A
     // fixture on the derived `false` does not fail; it measures a server with
     // the feature turned off, which is why these are here and not in each test.
     world.cfg.general.allow_discard_item = true;
     world.cfg.general.allow_warehouse = true;
     world.cfg.general.allow_refund = true;
     world.cfg.general.allow_fishing = true;
-    world.cfg.general.allow_boat = true;
     world.cfg.general.allow_cursed_weapons = true;
     world.cfg.general.boat_broadcast_radius = 20_000;
     world.cfg.general.trade_chat = crate::config::general::ChatScope::Region;

@@ -286,11 +286,8 @@ pub struct GeneralConfig {
     /// `AllowFishing` (dist **True**) — gates *casting*, and Java pairs it with
     /// a `ZONE_CONDITIONS` override so a GM can still fish with it off.
     pub allow_fishing: bool,
-    /// `AllowBoat` (dist **True**) — whether `BoatManager` loads its docks at
-    /// all. Off means no boats exist, not that they stop moving.
-    pub allow_boat: bool,
-    /// `BoatBroadcastRadius` (dist **20000**) — how near a dock a player must
-    /// be to receive a boat's departure/arrival packets.
+    /// `BoatBroadcastRadius` (dist **20000**) — how near a route's broadcast
+    /// points a player must be to hear its announcements.
     pub boat_broadcast_radius: i32,
     /// `AllowCursedWeapons` (dist **True**) — whether `CursedWeaponsManager`
     /// loads. Off disables the whole subsystem: no drops, no transfers.
@@ -734,7 +731,6 @@ impl GeneralConfig {
             allow_warehouse: p.get_bool("AllowWarehouse", true),
             allow_refund: p.get_bool("AllowRefund", true),
             allow_fishing: p.get_bool("AllowFishing", true),
-            allow_boat: p.get_bool("AllowBoat", true),
             boat_broadcast_radius: p.get_int("BoatBroadcastRadius", 20000),
             allow_cursed_weapons: p.get_bool("AllowCursedWeapons", true),
             allow_discard_item: p.get_bool("AllowDiscardItem", true),

@@ -67,7 +67,7 @@ pub fn user_info(v: &crate::model::PlayerView, data: &GameData, state: &CharInfo
     w.write_i32(pos.x);
     w.write_i32(pos.y);
     w.write_i32(pos.z);
-    w.write_i32(0); // vehicle object id
+    w.write_i32(state.vehicle.map_or(0, |(boat, _)| boat));
     w.write_i32(p.object_id);
     w.write_string(&p.name);
     w.write_i32(p.race);

@@ -62,6 +62,9 @@ pub struct CharInfoState {
     pub inventory_limit: i32,
     /// Java `getAttackSpeedMultiplier()`: `1.1 * pAtkSpd / template.basePAtkSpd`.
     pub atk_speed_multiplier: f64,
+    /// Java `getVehicle()` + `getInVehiclePosition()`: the boat's object id
+    /// and the deck position, while aboard.
+    pub vehicle: Option<(i32, (i32, i32, i32))>,
 }
 
 /// Java `getPaperdollAugmentationId` — the Interlude single augmentation id,
@@ -76,8 +79,7 @@ pub(crate) fn augmentation_id(
 }
 
 /// Port of CT_0 `serverpackets/CharInfo` — how this player appears on *other*
-/// players' clients. The vehicle branch is not modelled (no boats here) and
-/// hidden GMs are suppressed wholesale by the callers.
+/// players' clients. Hidden GMs are suppressed wholesale by the callers.
 pub fn char_info(v: &crate::model::PlayerView, state: &CharInfoState) -> Vec<u8> {
     let crate::model::PlayerView {
         p,
@@ -91,10 +93,15 @@ pub fn char_info(v: &crate::model::PlayerView, state: &CharInfoState) -> Vec<u8>
     } = v;
     let mut w = PacketWriter::with_capacity(512);
     w.write_u8(opcodes::CHAR_INFO);
-    w.write_i32(pos.x);
-    w.write_i32(pos.y);
-    w.write_i32(pos.z);
-    w.write_i32(0); // vehicle object id
+    // Aboard a boat the position is the deck spot, followed by the boat.
+    let (x, y, z, vehicle_id) = match state.vehicle {
+        Some((boat, (x, y, z))) => (x, y, z, boat),
+        None => (pos.x, pos.y, pos.z, 0),
+    };
+    w.write_i32(x);
+    w.write_i32(y);
+    w.write_i32(z);
+    w.write_i32(vehicle_id);
     w.write_i32(p.object_id);
     w.write_string(&p.name);
     w.write_i32(p.race);

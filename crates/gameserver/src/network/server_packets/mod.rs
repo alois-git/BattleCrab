@@ -165,8 +165,8 @@ pub use variation::{
     ex_variation_result,
 };
 pub use vehicle::{
-    get_off_vehicle, get_on_vehicle, move_to_location_in_vehicle, stop_move_in_vehicle,
-    vehicle_departure, vehicle_info, vehicle_started,
+    get_off_vehicle, get_on_vehicle, move_to_location_in_vehicle, play_ship_sound,
+    stop_move_in_vehicle, vehicle_departure, vehicle_info, vehicle_started,
 };
 pub use warehouse::{
     WH_TYPE_CLAN, WH_TYPE_FREIGHT, WH_TYPE_PRIVATE, package_sendable_list, package_to_list,
