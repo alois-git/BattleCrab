@@ -63,10 +63,20 @@ login crypto pinned to Mobius; datapack loaders in parallel.
   Classic systems still loading empty next to their unwired CT_0 replacements: FishingData (WARN: no
   `data/Fishing.xml`) vs InterludeFishingData; EnchantSkillGroups (0) vs EnchantSkillGroupsData (2 groups,
   60 routes); VariationData (0 variations) vs AugmentationData (22640); TransformData (0, to remove, #10).
-- In flight (2026-12-18): parallel agents in `.claude/worktrees/agent-*` (branches `worktree-agent-*`, based on
-  `4ef4a4b10`) porting CT_0 skill enchanting (#13), augmentation (#15) and boats. Fishing minigame (#8) was
-  started then dropped by the user as low priority. Boats are low priority too (ferries; Primeval Isle is
-  boat-only from Rune). When they land: merge each branch, then one `cargo test --workspace`.
+- Merged (2026-12-18), each compiled clean before the next: boats `f42d31aae` (engine driven by BoatData.xml,
+  CT_0 BoatManager/Boat/Vehicle; `AllowBoat` key removed), augmentation `c9bf15b89` (CT_0 AugmentationData roll,
+  refine/cancel flow, single `augmentation_id`, `item_augmentations.augAttributes`; Classic VariationData removed),
+  skill enchanting `f6764fdd4` (CT_0 RequestExEnchantSkill/Info, ExEnchantSkillList/Info, new SkillLearnData for
+  canTeach; Classic EnchantSkillGroups removed). Fishing minigame (#8) dropped by the user as low priority.
+  Full `cargo test --workspace` run once after these merges — see result below.
+- Follow-ups from those ports:
+  - boats: other systems' `isInBoat` checks (attack SM 1129, fishing, duel SM 2027, self-buff exception, offline
+    trade, DlgAnswer, isAllowedToEnchantSkills); check 1 s position steps look smooth in a client.
+  - augmentation: expertise penalty disabling augment bonus; AltAllowAugmentTrade gate (CT_0 default False);
+    transferItem bonus removal; drop Classic `item_variations` table (migration); OnPlayerAugment event;
+    char-delete cleanup of item_augmentations.
+  - enchant skill: AltGameSkillLearn; passive skill stats on sub-level change; RequestAcquireSkill could use
+    SkillLearnData canTeach.
 - Test bot: the user's `l2_rust` (`/Users/alois/git/personal/l2_rust`, GTK + headless, written for Classic
   protocol 110) is being ported to CT_0 login + protocol 746 on its branch `ct0`, then used to smoke-test
   BattleCrab (login → create → enter world → act).
