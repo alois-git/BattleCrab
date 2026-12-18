@@ -7,6 +7,8 @@ Last updated: 2026-12-18 (after the datapack merge). Read this first when resumi
 > `apply_renames.py`, `drop_arms.py`, `rm.py`, `inventory.py`, `ct0_protocol.json`). The old `_work/` folder
 > from the first machine is not needed.
 
+> **To run the server locally (no Postgres; SQLite) and the test bot, see [`RUNNING.md`](RUNNING.md).**
+
 ## Goal (user's words, condensed)
 Adapt the Rust server **BattleCrab** (a port of Mobius *Classic* Interlude,
 protocol 110) into a **pure Interlude** server for the stock Interlude client (protocol 746), as complete as
