@@ -69,14 +69,14 @@ Point the client's `l2.ini` (or a hosts entry) at the login server, `127.0.0.1` 
 ```sh
 cd ~/git/personal/l2_rust
 git checkout ct0
-L2_HEADLESS=1 username=bot1 password=bot1 RUST_LOG=info cargo run
+L2_LOGIN_SERVER=127.0.0.1 L2_HEADLESS=1 username=bot1 password=bot1 RUST_LOG=info cargo run
 ```
 
 | Variable | Meaning |
 |---|---|
-| `L2_LOGIN_SERVER` | Login server IP (default `127.0.0.1`; the port is fixed at 2106). The game server address comes from the login server's server list. |
+| `L2_LOGIN_SERVER` | Login server IP. **Set it to `127.0.0.1` for a local server**: the default is a remote server (`79.137.70.1`). The port is fixed at 2106; the game server address comes from the login server's server list. |
 | `L2_HEADLESS=1` | Run without the GTK window. The window is the default. |
-| `username` / `password` | The account to use when there is no `accounts.json`. |
+| `username` / `password` | The account to use, **only when there is no `accounts.json`** in the bot folder. Otherwise the accounts saved there are used. |
 | `L2_START_COMBAT_AFTER=<seconds>` | Start fighting that long after connecting. |
 | `RUST_LOG` | Log level (`info`, `debug`). |
 
