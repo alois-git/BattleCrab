@@ -187,10 +187,10 @@ fn buffing_a_servitor_refreshes_its_client_info() {
     let skill = servitor_wind_walk(1200);
     effects::apply_continuous_effects(&mut world, OWNER, servitor, &skill, None);
 
-    // `PetInfo` is 0xB2 — the packet that carries the summon's speeds.
+    // `PetInfo` — the packet that carries the summon's speeds.
     let mut saw_pet_info = false;
     while let Ok(pkt) = rx.try_recv() {
-        if pkt.first() == Some(&0xB2) {
+        if pkt.first() == Some(&server_packets::opcodes::PET_INFO) {
             saw_pet_info = true;
         }
     }

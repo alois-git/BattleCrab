@@ -17,7 +17,7 @@ fn shift_cast_out_of_range_cancelled_without_moving() {
     handle_request_magic_skill_use(&mut world, 1, &magic_skill_use_body_shift(1177, true));
     assert_eq!(
         sm_id(&a_rx.try_recv().unwrap()),
-        server_packets::sm_ids::DISTANCE_TOO_FAR_CASTING_CANCELLED
+        server_packets::sm_ids::THE_DISTANCE_IS_TOO_FAR_AND_SO_THE_CASTING_HAS_BEEN_STOPPED
     );
     assert_eq!(
         a_rx.try_recv().unwrap()[0],
@@ -56,7 +56,7 @@ fn effect_range_recheck_cancels_when_target_moves_away() {
     apply_due_tasks(&mut world);
     assert_eq!(
         sm_id(&a_rx.try_recv().unwrap()),
-        server_packets::sm_ids::DISTANCE_TOO_FAR_CASTING_CANCELLED
+        server_packets::sm_ids::THE_DISTANCE_IS_TOO_FAR_AND_SO_THE_CASTING_HAS_BEEN_STOPPED
     );
     assert!(
         a_rx.try_recv().is_err(),
@@ -172,7 +172,7 @@ fn force_attack_mid_cast_engages_new_target_after_cast() {
     on_packet(
         &mut world,
         1,
-        [vec![cop::ATTACK], attack_request_body(next)].concat(),
+        [vec![cop::ATTACK_REQUEST], attack_request_body(next)].concat(),
     );
     assert_eq!(
         world.objects.get_component::<TargetRef>(&3001).unwrap().0,
@@ -470,10 +470,9 @@ fn queued_skill_on_far_retarget_walks_into_range_after_cast() {
     );
 }
 
-/// Same scenario through the real client packet sequence: switching targets
-/// sends `RequestTargetCanceld` (aborting the running cast) before the
-/// `Action` click, so the second skill click must start the walk-to-cast
-/// immediately.
+/// Same scenario with the cast aborted first (Esc twice: CT_0's
+/// `RequestTargetCanceld` drops the target, then aborts), then the `Action`
+/// click, so the second skill click must start the walk-to-cast immediately.
 #[test]
 fn far_retarget_after_target_cancel_walks_into_range() {
     let (mut world, _db_rx, _link_rx) = combat_test_world();
@@ -501,6 +500,8 @@ fn far_retarget_after_target_cancel_walks_into_range() {
     if let Some(reuses) = world.objects.get_component_mut::<Reuses>(&3001) {
         reuses.0.clear();
     }
+    // CT_0: the first Esc drops the target, the second aborts the cast.
+    handle_request_target_canceld(&mut world, 1, &target_canceld_body(false));
     handle_request_target_canceld(&mut world, 1, &target_canceld_body(false));
     assert!(
         !world.objects.has_component::<Casting>(&3001),
@@ -704,7 +705,7 @@ fn enemy_not_targets_a_friendly_player() {
     assert!(
         has_system_message(
             &b_packets,
-            server_packets::sm_ids::S2_HP_HAS_BEEN_RESTORED_BY_C1
+            server_packets::sm_ids::S2_HP_HAS_BEEN_RESTORED_BY_S1
         ),
         "target sees the heal SystemMessage"
     );

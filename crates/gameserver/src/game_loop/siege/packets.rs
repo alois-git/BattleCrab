@@ -33,11 +33,11 @@ use crate::world::World;
 fn outcome_sm(outcome: RegisterOutcome) -> Option<i16> {
     use RegisterOutcome::*;
     match outcome {
-        ClanTooLow => Some(sm_ids::ONLY_CLANS_OF_LEVEL_3_OR_ABOVE_MAY_REGISTER_FOR_A_CASTLE_SIEGE),
+        ClanTooLow => Some(sm_ids::ONLY_CLANS_OF_LEVEL_4_OR_HIGHER_MAY_REGISTER_FOR_A_CASTLE_SIEGE),
         OwnerAutoRegistered => {
-            Some(sm_ids::CASTLE_OWNING_CLANS_ARE_AUTOMATICALLY_REGISTERED_ON_THE_DEFENDING_SIDE)
+            Some(sm_ids::A_CLAN_ALLY_HAS_REGISTERED_ITSELF_TO_THE_OPPONENT)
         }
-        AlreadyRegistered => Some(sm_ids::YOU_HAVE_ALREADY_REQUESTED_A_CASTLE_SIEGE),
+        AlreadyRegistered => Some(sm_ids::YOU_HAVE_ALREADY_REQUESTED_A_SIEGE_BATTLE),
         OwnsAnotherCastle => {
             Some(sm_ids::A_CLAN_THAT_OWNS_A_CASTLE_CANNOT_PARTICIPATE_IN_ANOTHER_SIEGE)
         }
@@ -47,12 +47,12 @@ fn outcome_sm(outcome: RegisterOutcome) -> Option<i16> {
         DefenderSideFull => {
             Some(sm_ids::NO_MORE_REGISTRATIONS_MAY_BE_ACCEPTED_FOR_THE_DEFENDER_SIDE)
         }
-        SiegeInProgress => Some(sm_ids::THIS_IS_NOT_THE_TIME_FOR_SIEGE_REGISTRATION),
+        SiegeInProgress => Some(sm_ids::THIS_IS_NOT_THE_TIME_FOR_SIEGE_REGISTRATION_AND_SO_REGISTRATION_AND_CANCELLATION_CANNOT_BE_DONE),
         AllianceWithOwner => Some(
-            sm_ids::YOU_CANNOT_REGISTER_AS_AN_ATTACKER_BECAUSE_YOU_ARE_IN_AN_ALLIANCE_WITH_THE_CASTLE_OWNING_CLAN,
+            sm_ids::YOU_CANNOT_REGISTER_ON_THE_ATTACKING_SIDE_BECAUSE_YOU_ARE_PART_OF_AN_ALLIANCE_WITH_THE_CLAN_THAT_OWNS_THE_CASTLE,
         ),
         AlreadyRegisteredSameDay => Some(
-            sm_ids::YOUR_APPLICATION_HAS_BEEN_DENIED_BECAUSE_YOU_HAVE_ALREADY_SUBMITTED_A_REQUEST_FOR_ANOTHER_CASTLE_SIEGE,
+            sm_ids::YOUR_APPLICATION_HAS_BEEN_DENIED_BECAUSE_YOU_HAVE_ALREADY_SUBMITTED_A_REQUEST_FOR_ANOTHER_SIEGE_BATTLE,
         ),
         // `RegistrationOver` carries a castle-name parameter, so it goes out
         // through `send_register_outcome` rather than this id-only path.
@@ -90,7 +90,7 @@ fn send_register_outcome(world: &World, client_id: u32, castle_id: i32, outcome:
             send_sm_to_client(
                 world,
                 client_id,
-                sm_ids::S1_TEXT,
+                sm_ids::S1_2,
                 &[SmParam::Text(format!(
                     "You cannot register as a defender because {name} is owned by NPC."
                 ))],
@@ -316,7 +316,7 @@ pub(crate) fn handle_request_confirm_siege_waiting_list(
         }
     }
 
-    send_defender_list(world, client_id, castle_id, now);
+    send_defender_list(world, client_id, castle_id);
 }
 
 /// Java `RequestSetCastleSiegeTime` (client 0xAF): the castle owner's clan leader
@@ -391,7 +391,7 @@ pub(crate) fn handle_request_set_castle_siege_time(world: &mut World, client_id:
     // "S1 has announced the next castle siege time." to everyone, then refresh.
     broadcast_sm(
         world,
-        sm_ids::S1_HAS_ANNOUNCED_THE_NEXT_CASTLE_SIEGE_TIME,
+        sm_ids::S1_HAS_ANNOUNCED_THE_CASTLE_SIEGE_TIME,
         castle_id,
     );
     send_siege_info(world, client_id, castle_id, clan_id, player, now);
@@ -399,7 +399,7 @@ pub(crate) fn handle_request_set_castle_siege_time(world: &mut World, client_id:
 
 /// Java `new SiegeDefenderList(castle)`: the owner clan first, then confirmed
 /// defenders, then pending defenders.
-fn send_defender_list(world: &World, client_id: u32, castle_id: i32, now_millis: i64) {
+fn send_defender_list(world: &World, client_id: u32, castle_id: i32) {
     let owner_id = owner_clan_id_opt(world, castle_id).unwrap_or(0);
     let mut entries: Vec<server_packets::DefenderEntry> = Vec::new();
 
@@ -426,8 +426,7 @@ fn send_defender_list(world: &World, client_id: u32, castle_id: i32, now_millis:
         }
     }
 
-    let valid_registration = owner_id != 0 && is_registration_over(world, castle_id, now_millis);
-    let pkt = server_packets::siege_defender_list(castle_id, valid_registration, &entries);
+    let pkt = server_packets::siege_defender_list(castle_id, &entries);
     send_to_client(world, client_id, pkt);
 }
 
@@ -466,7 +465,7 @@ pub(crate) fn handle_request_siege_defender_list(world: &mut World, client_id: u
     if !world.castles.iter().any(|c| c.id == castle_id) {
         return;
     }
-    send_defender_list(world, client_id, castle_id, commons::util::now_millis());
+    send_defender_list(world, client_id, castle_id);
 }
 
 /// Build one attacker row from a clan (Java `SiegeAttackerList` — no type byte,
@@ -491,16 +490,6 @@ fn defender_entry(
     type_value: i32,
 ) -> Option<server_packets::DefenderEntry> {
     let clan = world.clans.get(&clan_id)?;
-    // The ally leader clan shares the ally id (Java: the leader clan's own id).
-    let ally_leader_name = if clan.ally_id != 0 {
-        world
-            .clans
-            .get(&clan.ally_id)
-            .map(|a| a.leader_name().to_string())
-            .unwrap_or_default()
-    } else {
-        String::new()
-    };
     Some(server_packets::DefenderEntry {
         clan_id,
         name: clan.name.clone(),
@@ -509,7 +498,6 @@ fn defender_entry(
         type_value,
         ally_id: clan.ally_id,
         ally_name: clan.ally_name.clone(),
-        ally_leader_name,
         ally_crest_id: clan.ally_crest_id,
     })
 }

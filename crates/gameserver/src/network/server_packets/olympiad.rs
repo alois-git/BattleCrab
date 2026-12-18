@@ -1,17 +1,62 @@
-//! Grand Olympiad observer-mode packets — `ExOlympiadMode` (enter/leave the
-//! spectator camera) and `ExOlympiadMatchList` (the ongoing-match picker).
+//! Grand Olympiad packets (CT_0 layouts): `ExOlympiadMode` (the fighter /
+//! spectator HUD), `ExOlympiadUserInfo` (the opponent's HP/CP bars),
+//! `ExOlympiadMatchEnd` and `ExHeroList`.
+//!
+//! CT_0 has no match-list packet: the spectator's arena picker is an
+//! `NpcHtmlMessage` (`olympiad_observe2.htm`, see `game_loop::olympiad`).
 
 use commons::network::PacketWriter;
 
-use super::opcodes::EX;
+use super::opcodes;
 
-/// `ExOlympiadMode` (`EX_OLYMPIAD_MODE`, 0xFE:0x7D): `3` enters observer mode,
-/// `0` leaves it (the client swaps its HUD/camera).
-pub fn ex_olympiad_mode(mode: i32) -> Vec<u8> {
+/// CT_0 `OlympiadMode`: `NONE`, `BLUE`, `RED`, `SPECTATOR` (the ordinal goes on
+/// the wire).
+pub mod olympiad_mode {
+    pub const NONE: u8 = 0;
+    pub const BLUE: u8 = 1;
+    pub const RED: u8 = 2;
+    pub const SPECTATOR: u8 = 3;
+}
+
+/// Port of CT_0 `ExOlympiadMode` — the client swaps its HUD/camera for the
+/// given [`olympiad_mode`].
+pub fn ex_olympiad_mode(mode: u8) -> Vec<u8> {
     let mut w = PacketWriter::new();
-    w.write_u8(EX);
-    w.write_i16(0x7D);
-    w.write_i32(mode);
+    w.write_u8(opcodes::EX);
+    w.write_i16(opcodes::EX_OLYMPIAD_MODE);
+    w.write_u8(mode);
+    w.into_bytes()
+}
+
+/// Port of CT_0 `ExOlympiadUserInfo` — one fighter's name/class and HP/CP
+/// bars; `side` is 1 or 2 (a fighter always sees the opponent as side 1).
+pub fn ex_olympiad_user_info(
+    side: u8,
+    object_id: i32,
+    name: &str,
+    class_id: i32,
+    hp: (i32, i32),
+    cp: (i32, i32),
+) -> Vec<u8> {
+    let mut w = PacketWriter::new();
+    w.write_u8(opcodes::EX);
+    w.write_i16(opcodes::EX_OLYMPIAD_USER_INFO);
+    w.write_u8(side);
+    w.write_i32(object_id);
+    w.write_string(name);
+    w.write_i32(class_id);
+    w.write_i32(hp.0);
+    w.write_i32(hp.1);
+    w.write_i32(cp.0);
+    w.write_i32(cp.1);
+    w.into_bytes()
+}
+
+/// Port of CT_0 `ExOlympiadMatchEnd` — no body.
+pub fn ex_olympiad_match_end() -> Vec<u8> {
+    let mut w = PacketWriter::new();
+    w.write_u8(opcodes::EX);
+    w.write_i16(opcodes::EX_OLYMPIAD_MATCH_END);
     w.into_bytes()
 }
 
@@ -26,12 +71,12 @@ pub struct HeroListRow {
     pub count: i32,
 }
 
-/// `ExHeroList` (`EX_HERO_LIST`, 0xFE:0x7A): the roll of currently-crowned
-/// heroes shown by the Monument of Heroes / Olympiad Manager.
+/// Port of CT_0 `ExHeroList`: the roll of currently-crowned heroes shown by
+/// the Monument of Heroes / Olympiad Manager.
 pub fn ex_hero_list(heroes: &[HeroListRow]) -> Vec<u8> {
     let mut w = PacketWriter::new();
-    w.write_u8(EX);
-    w.write_i16(0x7A);
+    w.write_u8(opcodes::EX);
+    w.write_i16(opcodes::EX_HERO_LIST);
     w.write_i32(heroes.len() as i32);
     for h in heroes {
         w.write_string(&h.name);
@@ -41,37 +86,6 @@ pub fn ex_hero_list(heroes: &[HeroListRow]) -> Vec<u8> {
         w.write_string(&h.ally_name);
         w.write_i32(h.ally_crest);
         w.write_i32(h.count);
-        w.write_i32(0);
-    }
-    w.into_bytes()
-}
-
-/// One ongoing match row for [`ex_olympiad_match_list`].
-pub struct OlympiadMatchRow {
-    /// Stadium/arena id (arena 1 = 0).
-    pub arena: i32,
-    /// `true` once the fight is under way (else "standby").
-    pub running: bool,
-    pub player_a: String,
-    pub player_b: String,
-}
-
-/// `ExOlympiadMatchList` (`EX_RECEIVE_OLYMPIAD`, 0xFE:0xD5): the list of ongoing
-/// matches a spectator can jump between. Interlude only runs the non-classed 1v1
-/// type, so every row's game type is `1`.
-pub fn ex_olympiad_match_list(games: &[OlympiadMatchRow]) -> Vec<u8> {
-    let mut w = PacketWriter::new();
-    w.write_u8(EX);
-    w.write_i16(0xD5);
-    w.write_i32(0); // 0 = match list (1 = match result)
-    w.write_i32(games.len() as i32);
-    w.write_i32(0);
-    for g in games {
-        w.write_i32(g.arena);
-        w.write_i32(1); // game type: 1 = non-classed
-        w.write_i32(if g.running { 2 } else { 1 }); // 2 = playing, 1 = standby
-        w.write_string(&g.player_a);
-        w.write_string(&g.player_b);
     }
     w.into_bytes()
 }

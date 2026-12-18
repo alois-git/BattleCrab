@@ -299,7 +299,7 @@ fn do_restore(
     send_sm_to_player(
         world,
         player_oid,
-        sm_ids::S1_DISAPPEARED,
+        sm_ids::S1_HAS_DISAPPEARED,
         &[server_packets::SmParam::ItemName(take)],
     );
     let Some(new_collar) = inventory::add_inventory_item(world, player_oid, give, 1)

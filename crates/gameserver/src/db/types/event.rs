@@ -2,14 +2,13 @@
 //! loop each tick, so a read's continuation runs the moment the row arrives.
 
 use super::super::CharData;
-use super::super::ItemRow;
 use super::super::NpcRespawnRow;
 use super::super::OfflineTraderRow;
 use super::CreateResult;
 use super::rows::{
-    BirthdayMatch, ClanHallBidRow, ClanHallRow, CursedWeaponRow, CustomMailRow, GroundItemRow,
-    HeroRow, ManorProcureRow, ManorProductionRow, OlympiadEomRow, OlympiadNobleRow,
-    ResidenceFunctionRow, SiegeClanRow,
+    ClanHallBidRow, ClanHallRow, CursedWeaponRow, CustomMailRow, GroundItemRow, HeroRow,
+    ManorProcureRow, ManorProductionRow, OlympiadEomRow, OlympiadNobleRow, ResidenceFunctionRow,
+    SiegeClanRow,
 };
 
 /// DB thread → game thread (drained in tick step 2).
@@ -37,8 +36,6 @@ pub enum DbEvent {
         count: u8,
         del_times: Vec<i64>,
     },
-    /// `ExIsCharNameCreatable` result: -1 = creatable, else a failure code.
-    NameCreatable { client_id: u32, result: i32 },
     /// A reserved object-id block `[start, end)` for the game thread's
     /// runtime allocations (loot items). One is pushed unprompted at boot.
     IdBlock { start: i64, end: i64 },
@@ -48,9 +45,6 @@ pub enum DbEvent {
         clans: Vec<crate::model::clan::Clan>,
         wars: Vec<crate::model::clan::ClanWar>,
         crests: Vec<crate::model::clan::Crest>,
-        recruit_clans: Vec<crate::model::clan_entry::PledgeRecruitInfo>,
-        recruit_waiting: Vec<crate::model::clan_entry::PledgeWaitingInfo>,
-        recruit_applicants: Vec<crate::model::clan_entry::PledgeApplicantInfo>,
         /// `clan_notices` rows as `clan_id → (enabled, notice)`.
         notices: Vec<(i32, bool, String)>,
     },
@@ -76,11 +70,6 @@ pub enum DbEvent {
     /// The persisted (offline) sold tickets of `round` for a draw — the reply to
     /// [`super::command::DbCommand::LoadCustomMail`] — the pending rows, in table order.
     CustomMailLoaded { rows: Vec<CustomMailRow> },
-    /// The reply to [`super::command::DbCommand::LoadBirthdays`]: one entry per character
-    /// whose creation day matches a day that was asked for. The name comes
-    /// from the same row rather than from a second lookup — Java reads it back
-    /// out of `CharInfoTable`, which is that table's own index.
-    BirthdaysLoaded { rows: Vec<BirthdayMatch> },
     /// [`super::command::DbCommand::LoadLotteryTickets`]. `(object_id, enchant, custom_type2)`
     /// per ticket item 4442; the draw dedupes these against online inventories.
     LotteryTicketsLoaded {
@@ -93,23 +82,12 @@ pub enum DbEvent {
         history: Vec<crate::model::monster_race::HistoryInfo>,
         bets: Vec<(i32, i64)>,
     },
-    /// The persisted item auctions + their bids + the next auction id (Java
-    /// `ItemAuctionManager` boot load, G30.5), pushed unprompted at boot.
-    ItemAuctionsLoaded {
-        next_auction_id: i32,
-        auctions: Vec<crate::model::item_auction::ItemAuction>,
-    },
-    /// Every mail message + its attachments, and the offline character
-    /// name -> id table mail needs to address them (Java `MailManager.load`
-    /// + `CharInfoTable`, G30). Pushed unprompted at boot.
-    MailLoaded {
-        messages: Vec<crate::model::mail::Message>,
-        attachments: Vec<(i32, Vec<ItemRow>)>,
+    /// The offline character name -> id table (Java `CharInfoTable`). Pushed
+    /// unprompted at boot.
+    CharNamesLoaded {
         char_ids_by_name: Vec<(String, i32)>,
-        /// Every character's ignore list (Java `BlockList`). Rides this event
-        /// because it is wanted at the same moment and for the same reason as
-        /// the name table: mail must be filtered against an addressee who need
-        /// not be online.
+        /// Every character's ignore list (Java `BlockList`), wanted at the same
+        /// moment: an ignore list names characters who need not be online.
         block_lists: Vec<(i32, std::collections::HashSet<i32>)>,
     },
     /// The active punishments (Java `PunishmentManager.load`, G31), pushed
@@ -119,10 +97,6 @@ pub enum DbEvent {
         next_id: i32,
         punishments: Vec<crate::model::punishment::Punishment>,
     },
-    /// The whole `bot_reported_char_data` table (Java
-    /// `BotReportTable.loadReportedCharData`), pushed unprompted at boot as
-    /// `(bot_id, reporter_id, report_date)`.
-    BotReportsLoaded { rows: Vec<(i32, i32, i64)> },
     /// The whole `buffer_schemes` table (Java `SchemeBufferTable.load`), pushed
     /// unprompted at boot. `(object_id, scheme_name, skill_ids)`; skills not in
     /// the available-buff table are filtered on the game thread.

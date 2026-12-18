@@ -15,7 +15,8 @@ fn auth_then_load_reaches_lobby_with_char_list() {
         LoginLinkCommand::PlayerAuthRequest { .. }
     ));
 
-    // PlayerAuthResponse(authed) → Authenticated + LOGIN_SUCCESS + LoadCharacters.
+    // PlayerAuthResponse(authed) → Authenticated + LoadCharacters (CT_0 sends
+    // no LOGIN_SUCCESS: CharSelectionInfo is the only reply).
     handle_player_auth_response(&mut world, "bob".to_string(), true);
     assert!(matches!(
         world.clients.get(&1),
@@ -25,7 +26,7 @@ fn auth_then_load_reaches_lobby_with_char_list() {
         link_rx.try_recv().unwrap(),
         LoginLinkCommand::PlayerInGame { .. }
     ));
-    assert_eq!(out_rx.try_recv().unwrap(), server_packets::login_success());
+    assert!(out_rx.try_recv().is_err(), "nothing sent before the list");
     assert!(matches!(
         db_rx.try_recv().unwrap(),
         db::DbCommand::LoadCharacters { client_id: 1, .. }
@@ -44,7 +45,7 @@ fn auth_then_load_reaches_lobby_with_char_list() {
         Some(ClientSession::InLobby(_))
     ));
     let sel = out_rx.try_recv().unwrap();
-    assert_eq!(sel[0], server_packets::opcodes::CHARACTER_SELECTION_INFO);
+    assert_eq!(sel[0], server_packets::opcodes::CHAR_SELECT_INFO);
 }
 
 #[test]
@@ -321,7 +322,7 @@ fn enter_world_exchanges_char_info_with_nearby_players_only() {
         .try_recv()
         .expect("nearby player must get the paired RelationChanged");
     assert_eq!(rc[0], server_packets::opcodes::RELATION_CHANGED);
-    assert_eq!(i32::from_le_bytes(rc[2..6].try_into().unwrap()), 6003);
+    assert_eq!(i32::from_le_bytes(rc[1..5].try_into().unwrap()), 6003);
     assert!(near_rx.try_recv().is_err());
     // …the far one (regions (4,4) vs (0,0)) hears nothing…
     assert!(
@@ -336,38 +337,6 @@ fn enter_world_exchanges_char_info_with_nearby_players_only() {
         .map(|p| char_info_object_id(p))
         .collect();
     assert_eq!(char_infos, vec![6001]);
-}
-
-/// **The key layout survives the relogin, not just the session.** A character
-/// whose stored variables carry `UI_KEY_MAPPING` gets it back in the
-/// enter-world burst (Java sends `ExUISetting` there from the same variable).
-#[test]
-fn enter_world_replays_the_saved_key_layout() {
-    let (mut world, _db_tx, _db_rx, _link_rx) = test_world();
-    let mut out_rx = ingame_player(&mut world, 1, 5001, 100, 200, 0);
-    handle_request_restart(&mut world, 1);
-    let mut ch = dummy_char(5001, "P5001");
-    // 200 stored the way Java stores it: as the signed byte -56.
-    ch.variables = vec![(
-        model::components::player::UI_KEY_MAPPING.to_string(),
-        "7\t0\t-56".to_string(),
-    )];
-    on_characters_loaded(&mut world, 1, "bob".into(), vec![ch], true);
-    while out_rx.try_recv().is_ok() {}
-
-    let mut w = PacketWriter::new();
-    w.write_i32(0);
-    handle_character_select(&mut world, 1, &w.into_bytes());
-    handle_enter_world(&mut world, 1);
-
-    let ui = find_ex_opcode(&mut out_rx, server_packets::opcodes::EX_UI_SETTING)
-        .expect("the enter-world burst carries ExUISetting");
-    assert_eq!(
-        i32::from_le_bytes([ui[3], ui[4], ui[5], ui[6]]),
-        3,
-        "the stored layout, not an empty one"
-    );
-    assert_eq!(&ui[7..10], &[7, 0, 200], "…decoded back to the raw bytes");
 }
 
 /// Issue #68: a second login for an account already in game kicks the first
@@ -397,7 +366,8 @@ fn a_kick_from_login_saves_and_removes_the_character() {
         drain(&mut out)
             .iter()
             .any(|p| p[0] == server_packets::opcodes::SYSTEM_MESSAGE
-                && sm_id(p) == server_packets::sm_ids::YOU_ARE_LOGGED_IN_TO_TWO_PLACES),
+                && sm_id(p)
+                    == server_packets::sm_ids::ANOTHER_PERSON_HAS_LOGGED_IN_WITH_THE_SAME_ACCOUNT),
         "the old client is told why"
     );
     let save = expect_store_player(&mut db_rx);
@@ -412,4 +382,12 @@ fn a_kick_from_login_saves_and_removes_the_character() {
         link_rx.try_recv().unwrap(),
         LoginLinkCommand::PlayerLogout { .. }
     ));
+}
+
+/// The object id carried by a CT_0 `CharInfo`: opcode, x, y, z, vehicle id,
+/// then the object id (bytes 17..21). Shadows the shared helper in `mod.rs`,
+/// which still reads the Classic offset.
+fn char_info_object_id(pkt: &[u8]) -> i32 {
+    assert_eq!(pkt[0], server_packets::opcodes::CHAR_INFO);
+    i32::from_le_bytes(pkt[17..21].try_into().unwrap())
 }

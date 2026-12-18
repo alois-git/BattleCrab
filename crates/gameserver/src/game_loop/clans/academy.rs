@@ -160,7 +160,7 @@ pub(crate) fn graduate(world: &mut World, player_oid: i32) -> bool {
     send_sm_bare_to_player(
         world,
         player_oid,
-        sm_ids::CONGRATULATIONS_YOU_WILL_NOW_GRADUATE_FROM_THE_CLAN_ACADEMY,
+        sm_ids::CONGRATULATIONS_YOU_WILL_NOW_GRADUATE_FROM_THE_CLAN_ACADEMY_AND_LEAVE_YOUR_CURRENT_CLAN_AS_A_GRADUATE_OF_THE_ACADEMY_YOU_CAN_IMMEDIATELY_JOIN_A_CLAN_AS_A_REGULAR_MEMBER_WITHOUT_BEING_SUBJECT_TO_ANY_PENALTIES,
     );
     // The graduation gift.
     let _ = inventory::add_inventory_item(world, player_oid, ACADEMY_CIRCLET, 1);
@@ -275,7 +275,7 @@ pub(crate) fn handle_set_academy_master(world: &mut World, client_id: u32, body:
         clear_mentorship(world, apprentice, links_of(world, apprentice).0, sponsor);
         set_mentorship(world, sponsor, 0, 0);
         server_packets::system_message_with(
-            sm_ids::S2_CLAN_MEMBER_C1_S_APPRENTICE_HAS_BEEN_REMOVED,
+            sm_ids::S2_CLAN_MEMBER_S1_S_APPRENTICE_HAS_BEEN_REMOVED,
             &[
                 SmParam::Text(sponsor_name.clone()),
                 SmParam::Text(apprentice_name.clone()),
@@ -293,7 +293,7 @@ pub(crate) fn handle_set_academy_master(world: &mut World, client_id: u32, body:
                 world,
                 player_oid,
                 server_packets::system_message_with(
-                    sm_ids::S1_TEXT,
+                    sm_ids::S1_2,
                     &[SmParam::Text("Remove previous connections first.".into())],
                 ),
             );
@@ -334,7 +334,7 @@ pub(crate) fn notify_partner_on_login(world: &mut World, player_oid: i32) {
         crate::game_loop::clans::send_to_member(world, sponsor, msg);
     } else if apprentice != 0 {
         let msg = server_packets::system_message_with(
-            sm_ids::YOUR_SPONSOR_C1_HAS_LOGGED_IN,
+            sm_ids::YOUR_SPONSOR_S1_HAS_LOGGED_IN,
             &[SmParam::Text(name)],
         );
         crate::game_loop::clans::send_to_member(world, apprentice, msg);

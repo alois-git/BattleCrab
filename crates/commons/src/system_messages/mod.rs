@@ -51,16 +51,11 @@ pub enum SmParam {
     /// `TYPE_ZONE_NAME` (7) — the *client* resolves the region from the
     /// coordinates; there is no server-side lookup.
     ZoneName { x: i32, y: i32, z: i32 },
-    /// `TYPE_PLAYER_NAME` (12)
+    /// A player's name. CT_0's `addPcName` writes it as `TYPE_TEXT` (0): the
+    /// Interlude client has no separate player-name parameter.
     PlayerName(String),
     /// `TYPE_SYSTEM_STRING` (13) — an id into `SysString*.dat`.
     SysString(i32),
-    /// `TYPE_POPUP_ID` (16) — the floating damage number over a head.
-    Popup {
-        target: i32,
-        attacker: i32,
-        damage: i32,
-    },
 }
 
 /// A `$c<n>` slot: something with a name.
@@ -68,7 +63,7 @@ pub enum SmParam {
 /// A bare name goes as [`SmParam::Text`], not [`SmParam::PlayerName`]. That
 /// looks wrong and is not: Java fills `$c1` with `addString(target.getName())`
 /// wherever the subject is whatever happened to be targeted — see
-/// `Formulas.calcMagicSuccess` for `C1_HAS_RESISTED_YOUR_S2`, the retail twin
+/// `Formulas.calcMagicSuccess` for `S1_HAS_RESISTED_YOUR_S2`, the retail twin
 /// of our resist line. `PlayerName` is a different parameter type the client
 /// treats specially, and sending it where a plain string is expected stops the
 /// message rendering.
@@ -340,31 +335,6 @@ mod tests {
                     i += 1;
                 }
             }
-        }
-    }
-
-    #[test]
-    fn the_custom_messages_are_present_and_flagged() {
-        for name in [
-            "C1_HAS_RESISTED_S2_CHANCE_WAS_S3",
-            "S1_LANDED_ON_C2_CHANCE_WAS_S3",
-        ] {
-            let info = by_name(name).unwrap_or_else(|| panic!("{name} missing"));
-            assert!(info.custom, "{name} should be marked custom");
-            // Above every retail id, but only just: the client does not seem
-            // to accept one far beyond the highest it loaded.
-            let highest_retail = generated::ALL
-                .iter()
-                .filter(|m| !m.custom)
-                .map(|m| m.id)
-                .max()
-                .unwrap();
-            assert!(
-                info.id > highest_retail && info.id <= highest_retail + 10,
-                "{name} id {} should continue the retail sequence after {highest_retail}",
-                info.id
-            );
-            assert_eq!(info.params, 3);
         }
     }
 }

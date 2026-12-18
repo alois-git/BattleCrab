@@ -496,15 +496,6 @@ pub(crate) fn handle_request_drop_item(world: &mut World, client_id: u32, body: 
     {
         return;
     }
-    // `player.hasItemRequest()` — an enchant window is open, so the inventory
-    // is pinned until it resolves.
-    if world
-        .objects
-        .has_component::<crate::model::components::commerce::EnchantRequest>(&player_oid)
-    {
-        send_to_client(world, client_id, server_packets::system_message_with( server_packets::sm_ids::YOU_CANNOT_DESTROY_OR_CRYSTALLIZE_ITEMS_WHILE_ENCHANTING_ATTRIBUTES, &[], ));
-        return;
-    }
     // `ItemTemplate.TYPE2_QUEST == item.getTemplate().getType2()` — a second,
     // wider quest gate than the `isQuestItem()` flag above: it catches the
     // quest-typed items whose template never sets that flag.
@@ -544,7 +535,7 @@ pub(crate) fn handle_request_drop_item(world: &mut World, client_id: u32, body: 
             world,
             client_id,
             server_packets::system_message_with(
-                server_packets::sm_ids::YOU_CANNOT_DISCARD_SOMETHING_THAT_FAR_AWAY_FROM_YOU,
+                server_packets::sm_ids::THAT_IS_TOO_FAR_FROM_YOU_TO_DISCARD,
                 &[],
             ),
         );

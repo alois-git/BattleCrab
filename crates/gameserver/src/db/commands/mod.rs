@@ -124,9 +124,6 @@ pub(crate) async fn run(
             DbCommand::CountCharacters { account } => {
                 characters::send_char_count(&db, &event_tx, account).await
             }
-            DbCommand::CheckNameCreatable { client_id, name } => {
-                characters::check_name_creatable(&db, &event_tx, client_id, name).await
-            }
             DbCommand::StoreGroundItems { items } => store_ground_items(&db, &items).await,
             DbCommand::DeleteQuestRows {
                 char_id,
@@ -484,62 +481,6 @@ pub(crate) async fn run(
                 ally_id,
                 ally_crest_id,
             } => clans::update_ally_crest_for_alliance(&db, ally_id, ally_crest_id).await,
-            DbCommand::UpsertPledgeApplicant {
-                player_id,
-                clan_id,
-                karma,
-                message,
-            } => clans::upsert_pledge_applicant(&db, player_id, clan_id, karma, message).await,
-            DbCommand::DeletePledgeApplicant { player_id, clan_id } => {
-                clans::delete_pledge_applicant(&db, player_id, clan_id).await
-            }
-            DbCommand::InsertPledgeWaiting { player_id, karma } => {
-                clans::insert_pledge_waiting(&db, player_id, karma).await
-            }
-            DbCommand::DeletePledgeWaiting { player_id } => {
-                clans::delete_pledge_waiting(&db, player_id).await
-            }
-            DbCommand::InsertPledgeRecruit {
-                clan_id,
-                karma,
-                information,
-                detailed_information,
-                application_type,
-                recruit_type,
-            } => {
-                clans::insert_pledge_recruit(
-                    &db,
-                    clan_id,
-                    karma,
-                    information,
-                    detailed_information,
-                    application_type,
-                    recruit_type,
-                )
-                .await
-            }
-            DbCommand::UpdatePledgeRecruit {
-                clan_id,
-                karma,
-                information,
-                detailed_information,
-                application_type,
-                recruit_type,
-            } => {
-                clans::update_pledge_recruit(
-                    &db,
-                    clan_id,
-                    karma,
-                    information,
-                    detailed_information,
-                    application_type,
-                    recruit_type,
-                )
-                .await
-            }
-            DbCommand::DeletePledgeRecruit { clan_id } => {
-                clans::delete_pledge_recruit(&db, clan_id).await
-            }
             DbCommand::SaveClanWar {
                 attacker,
                 attacked,
@@ -601,33 +542,9 @@ pub(crate) async fn run(
             DbCommand::DeletePremium { account_name } => {
                 characters::delete_premium(&db, account_name).await
             }
-            DbCommand::StoreMail { message } => social::store_mail(&db, message).await,
-            DbCommand::UpdateMailFlags {
-                message_id,
-                unread,
-                has_attachments,
-                deleted_by_sender,
-                deleted_by_receiver,
-            } => {
-                social::update_mail_flags(
-                    &db,
-                    message_id,
-                    unread,
-                    has_attachments,
-                    deleted_by_sender,
-                    deleted_by_receiver,
-                )
-                .await
-            }
-            DbCommand::DeleteMail { message_id } => social::delete_mail(&db, message_id).await,
             DbCommand::StoreOfflineWarehouseItems { owner_id, items } => {
                 commerce::store_offline_warehouse_items(&db, owner_id, items).await
             }
-            DbCommand::StoreMailItems {
-                message_id,
-                owner_id,
-                items,
-            } => social::store_mail_items(&db, message_id, owner_id, items).await,
             DbCommand::StoreLottery {
                 idnr,
                 enddate,
@@ -652,7 +569,6 @@ pub(crate) async fn run(
                 minigames::increase_lottery_prize(&db, idnr, prize).await
             }
             DbCommand::LoadCustomMail => social::load_custom_mail(&db, &event_tx).await,
-            DbCommand::LoadBirthdays { days } => social::load_birthdays(&db, &event_tx, days).await,
             DbCommand::DeleteCustomMail { date, receiver } => {
                 social::delete_custom_mail(&db, date, receiver).await
             }
@@ -667,38 +583,6 @@ pub(crate) async fn run(
             } => minigames::save_mdt_history(&db, race_id, first, second, odd_rate).await,
             DbCommand::SaveMdtBet { lane, bet } => minigames::save_mdt_bet(&db, lane, bet).await,
             DbCommand::ClearMdtBets => minigames::clear_mdt_bets(&db).await,
-            DbCommand::StoreItemAuction {
-                auction_id,
-                instance_id,
-                auction_item_id,
-                starting_time,
-                ending_time,
-                state_id,
-            } => {
-                commerce::store_item_auction(
-                    &db,
-                    auction_id,
-                    instance_id,
-                    auction_item_id,
-                    starting_time,
-                    ending_time,
-                    state_id,
-                )
-                .await
-            }
-            DbCommand::StoreItemAuctionBid {
-                auction_id,
-                player_obj_id,
-                bid,
-            } => commerce::store_item_auction_bid(&db, auction_id, player_obj_id, bid).await,
-            DbCommand::DeleteItemAuctionBid {
-                auction_id,
-                player_obj_id,
-            } => commerce::delete_item_auction_bid(&db, auction_id, player_obj_id).await,
-            DbCommand::DeleteItemAuction { auction_id } => {
-                commerce::delete_item_auction(&db, auction_id).await
-            }
-            DbCommand::StoreBotReports { rows } => social::store_bot_reports(&db, rows).await,
             DbCommand::StorePunishment {
                 id,
                 key,
@@ -767,7 +651,6 @@ pub(crate) async fn run(
                 characters::delete_favorite(&db, player_id, fav_id).await
             }
             DbCommand::ResetRecommends => characters::reset_recommends(&db).await,
-            DbCommand::ResetWorldChatPoints => characters::reset_world_chat_points(&db).await,
             DbCommand::ResetVitality { weekly } => characters::reset_vitality(&db, weekly).await,
             DbCommand::RepairCharacter { char_name } => {
                 characters::repair_character(&db, char_name).await
@@ -782,23 +665,6 @@ pub(crate) async fn run(
 
 /// Drop every item attached to a mail message.
 ///
-/// `loc = 'MAIL'` **and** `loc_data = <message id>` together: `loc_data` is a
-/// generic slot number reused by every storage kind, so filtering on it alone
-/// would take warehouse and paperdoll rows with it.
-///
-/// Both the delete of a message and the store of one begin here — the store
-/// because it rewrites the attachment set wholesale, and re-inserting over a
-/// stale row would leave items the sender has already taken back.
-async fn clear_mail_items(db: &DatabaseConnection, message_id: i32) {
-    warn_err(
-        entity::items::Entity::delete_many()
-            .filter(entity::items::Column::Loc.eq("MAIL"))
-            .filter(entity::items::Column::LocData.eq(message_id))
-            .exec(db)
-            .await,
-    );
-}
-
 /// `UPDATE <E> SET … WHERE key = id` — the shape most of the `DbCommand` arms
 /// above reduce to. **One statement**, however many columns are passed: the
 /// arms that set several fields set them together, and issuing a statement per

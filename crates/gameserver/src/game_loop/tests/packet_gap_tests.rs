@@ -13,45 +13,19 @@ fn sm_ids_of(out: &[Vec<u8>]) -> Vec<i16> {
     out.iter().filter_map(|p| sysmsg_id(p)).collect()
 }
 
-/// `SkillList` — Java writes 0x5F.
-const SKILL_LIST_OPCODE: u8 = 0x5F;
-
-/// **`RequestMagicSkillList` (0x38) resends the skill list.**
+/// **`RequestSkillList` (0x3F) resends the skill list** — CT_0's packet has an
+/// empty body and answers with `SkillList` (0x58).
 #[test]
 fn the_skill_list_can_be_re_requested() {
     let (mut world, _db, _l) = quest_test_world();
     let mut rx = ingame_player(&mut world, 1, 3001, 0, 0, 0);
     drain(&mut rx);
 
-    let mut body = vec![cop::REQUEST_MAGIC_SKILL_LIST];
-    body.extend_from_slice(&3001i32.to_le_bytes());
-    on_packet(&mut world, 1, body);
+    on_packet(&mut world, 1, vec![cop::REQUEST_SKILL_LIST]);
 
     assert!(
-        has_opcode(&drain(&mut rx), SKILL_LIST_OPCODE),
+        has_opcode(&drain(&mut rx), server_packets::opcodes::SKILL_LIST),
         "the client gets its skill list back"
-    );
-}
-
-/// **A skill-list request naming someone else is refused.**
-///
-/// This is the entire reason the packet carries an object id it could have
-/// derived from the connection, and the check is what stops a hand-built
-/// packet reading another character's book.
-#[test]
-fn a_skill_list_request_for_another_player_is_refused() {
-    let (mut world, _db, _l) = quest_test_world();
-    let mut rx = ingame_player(&mut world, 1, 3001, 0, 0, 0);
-    let _other = ingame_player(&mut world, 2, 3002, 0, 0, 0);
-    drain(&mut rx);
-
-    let mut body = vec![cop::REQUEST_MAGIC_SKILL_LIST];
-    body.extend_from_slice(&3002i32.to_le_bytes());
-    on_packet(&mut world, 1, body);
-
-    assert!(
-        !has_opcode(&drain(&mut rx), SKILL_LIST_OPCODE),
-        "no list is sent for a mismatched object id"
     );
 }
 
@@ -156,7 +130,7 @@ fn gmlist_hides_every_gm_from_a_plain_player() {
 
     let msgs = sm_ids_of(&drain(&mut rx));
     assert!(
-        msgs.contains(&sm_ids::THERE_ARE_NO_GMS_CURRENTLY_VISIBLE),
+        msgs.contains(&sm_ids::THERE_ARE_NO_GMS_CURRENTLY_VISIBLE_IN_THE_PUBLIC_LIST_AS_THEY_MAY_BE_PERFORMING_OTHER_FUNCTIONS_AT_THE_MOMENT),
         "the player is told no GMs are visible, got {msgs:?}"
     );
     assert!(!msgs.contains(&sm_ids::GM_LIST), "and gets no header");
@@ -178,17 +152,17 @@ fn gmlist_shows_hidden_gms_to_a_gm() {
     let msgs = sm_ids_of(&drain(&mut rx));
     assert!(msgs.contains(&sm_ids::GM_LIST), "header sent, got {msgs:?}");
     assert_eq!(
-        msgs.iter().filter(|&&m| m == sm_ids::GM_C1).count(),
+        msgs.iter().filter(|&&m| m == sm_ids::GM_S1).count(),
         2,
         "one line per GM"
     );
     assert!(
-        !msgs.contains(&sm_ids::THERE_ARE_NO_GMS_CURRENTLY_VISIBLE),
+        !msgs.contains(&sm_ids::THERE_ARE_NO_GMS_CURRENTLY_VISIBLE_IN_THE_PUBLIC_LIST_AS_THEY_MAY_BE_PERFORMING_OTHER_FUNCTIONS_AT_THE_MOMENT),
         "and no empty-list message"
     );
 }
 
-/// **`FinishRotating` (0x5C) commits the new heading server-side.**
+/// **`FinishRotating` commits the new heading server-side.**
 ///
 /// This is the half that matters: without it a keyboard turn is a client-side
 /// animation the server never learns about, and the next `ValidatePosition`
@@ -216,12 +190,15 @@ fn a_keyboard_turn_commits_the_heading_and_is_broadcast() {
         "the heading is now the server's too"
     );
     assert!(
-        has_opcode(&drain(&mut watcher_rx), 0x61),
+        has_opcode(
+            &drain(&mut watcher_rx),
+            server_packets::opcodes::STOP_ROTATION
+        ),
         "onlookers are told the turn settled (StopRotation)"
     );
 }
 
-/// **`StartRotating` (0x5B) is broadcast but changes no state.** Java sends
+/// **`StartRotating` is broadcast but changes no state.** Java sends
 /// the opening half to onlookers only and leaves the heading alone until
 /// `FinishRotating` — mid-turn the server has no committed answer.
 #[test]
@@ -251,7 +228,10 @@ fn the_opening_half_of_a_turn_moves_no_heading() {
         "still un-turned until the finish arrives"
     );
     assert!(
-        has_opcode(&drain(&mut watcher_rx), 0x7A),
+        has_opcode(
+            &drain(&mut watcher_rx),
+            server_packets::opcodes::BEGIN_ROTATION
+        ),
         "but onlookers see the spin start (StartRotation)"
     );
 }
@@ -430,8 +410,9 @@ fn granting_a_title_needs_clan_level_three() {
         "no title at clan level 0"
     );
     assert!(
-        sm_ids_of(&drain(&mut rx))
-            .contains(&sm_ids::A_PLAYER_CAN_ONLY_BE_GRANTED_A_TITLE_IF_CLAN_LEVEL_3),
+        sm_ids_of(&drain(&mut rx)).contains(
+            &sm_ids::A_PLAYER_CAN_ONLY_BE_GRANTED_A_TITLE_IF_THE_CLAN_IS_LEVEL_3_OR_ABOVE
+        ),
         "and the reason is the clan level"
     );
 
@@ -627,7 +608,7 @@ fn the_gm_view_panes_answer_and_honour_allow_alt_g() {
     drain(&mut rx);
 
     let pane = |world: &mut World, cmd: i32, name: &str| {
-        let mut body = vec![cop::REQUEST_GM_COMMAND];
+        let mut body = vec![cop::REQUEST_G_M_COMMAND];
         body.extend_from_slice(&utf16(name));
         body.extend_from_slice(&cmd.to_le_bytes());
         on_packet(world, 1, body);
@@ -640,7 +621,7 @@ fn the_gm_view_panes_answer_and_honour_allow_alt_g() {
         "status pane"
     );
     assert!(
-        has_opcode(&out, server_packets::opcodes::GM_HENNA_INFO),
+        has_opcode(&out, server_packets::opcodes::GM_VIEW_HENNA_INFO),
         "with the dye panel beside it"
     );
 
@@ -652,7 +633,7 @@ fn the_gm_view_panes_answer_and_honour_allow_alt_g() {
 
     pane(&mut world, 4, &target_name);
     assert!(
-        has_opcode(&drain(&mut rx), server_packets::opcodes::GM_VIEW_QUEST_INFO),
+        has_opcode(&drain(&mut rx), server_packets::opcodes::GM_VIEW_QUEST_LIST),
         "quests pane"
     );
 

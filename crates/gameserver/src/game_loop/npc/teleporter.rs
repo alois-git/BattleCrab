@@ -350,17 +350,6 @@ pub(crate) fn do_teleport(
             send_message(world, client_id, "Go away, you're not welcome here.");
             return;
         }
-        if has_combat_flag(world, object_id) {
-            send_to_client(
-                world,
-                client_id,
-                server_packets::system_message_with(
-                    sm_ids::YOU_CANNOT_TELEPORT_WHILE_IN_POSSESSION_OF_A_WARD,
-                    &[],
-                ),
-            );
-            return;
-        }
     }
 
     // Fee charge — Java `destroyItemByItemId` checks the full amount before

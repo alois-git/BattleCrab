@@ -6,12 +6,19 @@ use super::opcodes;
 
 /// Port of `serverpackets/ActionFailed.STATIC_PACKET` — the "request consumed"
 /// terminator Java sends after (almost) every `Action`/movement request,
-/// success or not. `castingType` is always 0 (no `SkillCastingType` bar
-/// tracking yet).
+/// success or not. Interlude layout: opcode only, no body.
 pub fn action_failed() -> Vec<u8> {
     let mut w = PacketWriter::new();
     w.write_u8(opcodes::ACTION_FAIL);
-    w.write_i32(0);
+    w.into_bytes()
+}
+
+/// Port of `serverpackets/NetPing` — CT_0's answer to `RequestNetPing`: the
+/// current game time (game-minutes, `GameTimeTaskManager.getGameTime`).
+pub fn net_ping(game_time: i32) -> Vec<u8> {
+    let mut w = PacketWriter::new();
+    w.write_u8(opcodes::NET_PING);
+    w.write_i32(game_time);
     w.into_bytes()
 }
 
@@ -25,7 +32,6 @@ pub fn validate_location(object_id: i32, x: i32, y: i32, z: i32, heading: i32) -
     w.write_i32(y);
     w.write_i32(z);
     w.write_i32(heading);
-    w.write_u8(0xff); // Java writes this trailing byte and labels it "Find me!" — unknown upstream
     w.into_bytes()
 }
 
@@ -52,25 +58,26 @@ pub fn change_move_type(object_id: i32, running: bool) -> Vec<u8> {
     w.into_bytes()
 }
 
-/// Port of `serverpackets/ObservationMode` — put the client into spectator mode
-/// looking at `(x, y, z)`. The two trailing ints are Java's own
-/// `// TODO: Find me`, sent verbatim.
+/// Port of `serverpackets/ObservationEnter` (`OBSERVATION_MODE`) — put the
+/// client into spectator mode looking at `(x, y, z)`. The three trailing
+/// bytes (0, 0xc0, 0) are Java constants, sent verbatim.
 pub fn observation_mode(x: i32, y: i32, z: i32) -> Vec<u8> {
     let mut w = PacketWriter::new();
-    w.write_u8(opcodes::OBSERVER_START);
+    w.write_u8(opcodes::OBSERVATION_MODE);
     w.write_i32(x);
     w.write_i32(y);
     w.write_i32(z);
-    w.write_i32(0);
-    w.write_i32(0xc0);
+    w.write_u8(0);
+    w.write_u8(0xc0);
+    w.write_u8(0);
     w.into_bytes()
 }
 
-/// Port of `serverpackets/ObservationReturn` — leave spectator mode, back at
+/// Port of `serverpackets/ObservationExit` (`OBSERVATION_RETURN`) — leave spectator mode, back at
 /// `(x, y, z)`.
 pub fn observation_return(x: i32, y: i32, z: i32) -> Vec<u8> {
     let mut w = PacketWriter::new();
-    w.write_u8(opcodes::OBSERVER_END);
+    w.write_u8(opcodes::OBSERVATION_RETURN);
     w.write_i32(x);
     w.write_i32(y);
     w.write_i32(z);
@@ -116,59 +123,11 @@ pub fn teleport_to_location(object_id: i32, x: i32, y: i32, z: i32, heading: i32
     w.write_i32(z);
     w.write_i32(0); // fade 0, instant 1
     w.write_i32(heading);
-    w.write_i32(0); // unknown
-    w.into_bytes()
-}
-
-/// Port of `serverpackets/FlyToLocation`. Interlude writes eight ints and
-/// stops — the `flySpeed`/`flyDelay`/`animationSpeed` tail Mobius appends is a
-/// later chronicle's addition (verified against the C6/Interlude L2J server,
-/// which writes `0xD4` + object id + dest + origin + type and nothing else).
-pub fn fly_to_location(
-    object_id: i32,
-    from: (i32, i32, i32),
-    to: (i32, i32, i32),
-    fly_type: crate::enums::FlyType,
-) -> Vec<u8> {
-    let mut w = PacketWriter::new();
-    w.write_u8(opcodes::FLY_TO_LOCATION);
-    w.write_i32(object_id);
-    w.write_i32(to.0);
-    w.write_i32(to.1);
-    w.write_i32(to.2);
-    w.write_i32(from.0);
-    w.write_i32(from.1);
-    w.write_i32(from.2);
-    w.write_i32(fly_type as i32);
-    w.into_bytes()
-}
-
-/// Port of `serverpackets/ExTeleportToLocationActivate` — the "teleport
-/// finished" packet `Creature.teleToLocation` sends to the player right
-/// after `setXYZ`. Without it the client never leaves the black loading
-/// screen (it does not act on `TeleportToLocation` alone).
-pub fn ex_teleport_to_location_activate(
-    object_id: i32,
-    x: i32,
-    y: i32,
-    z: i32,
-    heading: i32,
-) -> Vec<u8> {
-    let mut w = PacketWriter::new();
-    w.write_u8(opcodes::EX);
-    w.write_i16(opcodes::EX_TELEPORT_TO_LOCATION_ACTIVATE);
-    w.write_i32(object_id);
-    w.write_i32(x);
-    w.write_i32(y);
-    w.write_i32(z);
-    w.write_i32(0); // unknown (not instance id)
-    w.write_i32(heading);
-    w.write_i32(0); // unknown
     w.into_bytes()
 }
 
 /// Port of `serverpackets/Ride` — mount / dismount broadcast. `ride_type` is the
-/// `MountType` ordinal (0 none, 1 strider, 2 wyvern, 3 wolf); `mount_npc_id` is
+/// `MountType` ordinal (0 none, 1 strider, 2 wyvern); `mount_npc_id` is
 /// sent as `+ 1_000_000` *unconditionally* — Java's ctor is a bare
 /// `player.getMountNpcId() + 1000000`, so a dismount (npc id 0) puts 1000000 on
 /// the wire, not 0. The `CharInfo` mount field, by contrast, does have Java's
@@ -210,7 +169,7 @@ pub fn move_to_location(
     z: i32,
 ) -> Vec<u8> {
     let mut w = PacketWriter::new();
-    w.write_u8(opcodes::MOVE_TO_LOCATION);
+    w.write_u8(opcodes::CHAR_MOVE_TO_LOCATION);
     w.write_i32(object_id);
     w.write_i32(dest_x);
     w.write_i32(dest_y);
@@ -221,7 +180,7 @@ pub fn move_to_location(
     w.into_bytes()
 }
 
-/// Port of `serverpackets/ExServerPrimitive` (FE:11) — the debug drawing
+/// Port of `serverpackets/ExServerPrimitive` (FE:24) — the debug drawing
 /// packet (`//debug` doors/geodata/movement visualizers). `name` keys the
 /// drawing client-side: re-sending the same name replaces the previous
 /// geometry, which is how a drawing is moved or cleared (a single
@@ -265,7 +224,7 @@ pub fn ex_server_primitive(
 /// heading. `side` is 1 (clockwise) in every ported caller, `speed` 65535.
 pub fn start_rotation(object_id: i32, degree: i32, side: i32, speed: i32) -> Vec<u8> {
     let mut w = PacketWriter::new();
-    w.write_u8(opcodes::START_ROTATING);
+    w.write_u8(opcodes::BEGIN_ROTATION);
     w.write_i32(object_id);
     w.write_i32(degree);
     w.write_i32(side);
@@ -274,13 +233,13 @@ pub fn start_rotation(object_id: i32, degree: i32, side: i32, speed: i32) -> Vec
 }
 
 /// Port of `serverpackets/StopRotation` — the settle half of the pair above.
-/// The trailing int is Java's own unexplained `writeInt(0)`.
+/// The trailing byte is Java's own unexplained `writeByte(0)`.
 pub fn stop_rotation(object_id: i32, degree: i32, speed: i32) -> Vec<u8> {
     let mut w = PacketWriter::new();
-    w.write_u8(opcodes::FINISH_ROTATING);
+    w.write_u8(opcodes::STOP_ROTATION);
     w.write_i32(object_id);
     w.write_i32(degree);
     w.write_i32(speed);
-    w.write_i32(0);
+    w.write_u8(0);
     w.into_bytes()
 }

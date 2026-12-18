@@ -128,7 +128,9 @@ fn admin_add_and_remove_skill() {
         "skill added to the book"
     );
     assert!(
-        drain(&mut gm_rx).iter().any(|p| p[0] == 0x5F),
+        drain(&mut gm_rx)
+            .iter()
+            .any(|p| p[0] == server_packets::opcodes::SKILL_LIST),
         "SkillList refresh sent"
     );
 

@@ -65,7 +65,7 @@ fn admin_ride_wyvern_flies_at_ride_speed_and_gates_dismount() {
             .iter()
             .any(|pk| pk[0] == server_packets::opcodes::SYSTEM_MESSAGE
                 && i16::from_le_bytes(pk[1..3].try_into().unwrap())
-                    == sm_ids::YOU_ARE_NOT_ALLOWED_TO_DISMOUNT_IN_THIS_LOCATION),
+                    == sm_ids::YOU_ARE_NOT_ALLOWED_TO_DISMOUNT_AT_THIS_LOCATION),
         "the Java refusal SM is sent"
     );
 
@@ -162,7 +162,7 @@ fn mounting_disarms_the_weapon_and_cursed_refuses() {
         pkts.iter()
             .any(|pk| pk[0] == server_packets::opcodes::SYSTEM_MESSAGE
                 && i16::from_le_bytes(pk[1..3].try_into().unwrap())
-                    == sm_ids::S1_HAS_BEEN_UNEQUIPPED),
+                    == sm_ids::S1_HAS_BEEN_DISARMED),
         "the unequip SM reaches the rider"
     );
     assert!(
@@ -215,7 +215,7 @@ fn flying_move_ignores_geodata_and_allows_vertical_flight() {
     assert_eq!(
         drain(&mut rx)
             .iter()
-            .filter(|pk| pk[0] == server_packets::opcodes::MOVE_TO_LOCATION)
+            .filter(|pk| pk[0] == server_packets::opcodes::CHAR_MOVE_TO_LOCATION)
             .count(),
         1,
         "MoveToLocation broadcast to the mover"
@@ -423,10 +423,10 @@ fn wyvern_manager_exchanges_strider_and_crystals_for_wyvern() {
 fn glow_offsets(world: &mut World, oid: i32) -> (usize, usize) {
     let build = |world: &World| {
         let v = model::PlayerView::of(&world.objects, oid).unwrap();
-        let relation = crate::game_loop::character::player_info::calculate_relation(world, v.p);
+        let state = crate::game_loop::character::player_info::char_info_state(world, oid);
         (
-            crate::network::user_info::user_info(&v, &world.data, &world.cfg.character, relation),
-            server_packets::char_info(&v, &[], &[], &Default::default()),
+            crate::network::user_info::user_info(&v, &world.data, &state),
+            server_packets::char_info(&v, &state),
         )
     };
     let was = world
@@ -500,7 +500,10 @@ fn hero_glow_survives_mount_for_gm_and_hero() {
         crate::game_loop::character::player_info::broadcast_user_info(&mut world, oid);
         advance_ticks(&mut world, 1);
         let (ui, ci) = (
-            drain(own_rx).into_iter().find(|p| p[0] == 0x32).unwrap(),
+            drain(own_rx)
+                .into_iter()
+                .find(|p| p[0] == server_packets::opcodes::USER_INFO)
+                .unwrap(),
             drain(&mut ob_rx)
                 .into_iter()
                 .find(|p| p[0] == server_packets::opcodes::CHAR_INFO)
@@ -530,7 +533,7 @@ fn hero_glow_survives_mount_for_gm_and_hero() {
                 drain(own_rx)
                     .into_iter()
                     .rev()
-                    .find(|p| p[0] == 0x32)
+                    .find(|p| p[0] == server_packets::opcodes::USER_INFO)
                     .unwrap(),
                 drain(ob_rx)
                     .into_iter()
@@ -572,55 +575,6 @@ fn hero_glow_survives_mount_for_gm_and_hero() {
     }
 }
 
-/// **`//settruehero` drives its own packet byte, separate from `//sethero`.**
-/// Java's `AdminAdmin` has two distinct commands: `sethero` flips `isHero()`
-/// (skill tree + the SOCIAL glow byte) while `settruehero` flips `isTrueHero()`
-/// — a second flag written as `100 : 0` at the tail of both `CharInfo` and
-/// `UserInfo`. The port had aliased the two commands and hard-coded the true
-/// hero byte to 0, so the flag could never reach the client.
-#[test]
-fn settruehero_is_a_separate_flag_from_sethero() {
-    let (mut world, ..) = admin_world();
-    let mut gm_rx = ingame_player_access(&mut world, 1, 8950, 100);
-    let mut ob_rx = ingame_player_access(&mut world, 2, 8951, 0);
-    drain(&mut gm_rx);
-    drain(&mut ob_rx);
-    // Java's `settruehero` needs a target (INVALID_TARGET otherwise); self.
-    world.objects.add_components(&8950, TargetRef(Some(8950)));
-
-    let true_hero_byte = |pk: &[u8]| pk[pk.len() - 3]; // …trueHero, hairAccessory, abilityPoints
-    crate::game_loop::character::player_info::broadcast_user_info(&mut world, 8950);
-    advance_ticks(&mut world, 1);
-    let before = drain(&mut ob_rx)
-        .into_iter()
-        .find(|p| p[0] == server_packets::opcodes::CHAR_INFO)
-        .unwrap();
-    assert_eq!(true_hero_byte(&before), 0, "off by default, as in Java");
-
-    on_packet(&mut world, 1, build_admin("settruehero"));
-    {
-        let p = world.objects.get_component::<Player>(&8950).unwrap();
-        assert!(p.true_hero, "the flag flipped");
-        assert!(!p.is_hero, "and it did NOT touch isHero()");
-    }
-    advance_ticks(&mut world, 1);
-    let after = drain(&mut ob_rx)
-        .into_iter()
-        .rev()
-        .find(|p| p[0] == server_packets::opcodes::CHAR_INFO)
-        .unwrap();
-    assert_eq!(true_hero_byte(&after), 100, "Java writes 100, not 1");
-
-    // Toggling back clears it (Java `setTrueHero(!isTrueHero())`).
-    on_packet(&mut world, 1, build_admin("settruehero"));
-    assert!(
-        !world
-            .objects
-            .get_component::<Player>(&8950)
-            .unwrap()
-            .true_hero
-    );
-}
 fn moved_bytes(base: &[u8], sitting: &[u8]) -> Vec<usize> {
     base.iter()
         .zip(sitting)
@@ -668,10 +622,12 @@ fn char_info_reflects_live_player_state() {
     );
     let sitting = snapshot(&mut world, &mut ob_rx);
     let moved: Vec<usize> = moved_bytes(&base, &sitting);
+    // CT_0 `CharInfo` writes the pvp flag twice (once after the paperdoll
+    // augment block, once after the attack speeds).
     assert_eq!(
         moved.len(),
-        3,
-        "exactly the sitting, pvp-flag and noble bytes changed"
+        4,
+        "exactly the sitting, both pvp-flag and the noble bytes changed"
     );
     assert!(
         moved.iter().all(|&i| sitting[i] == 1 || base[i] == 1),
@@ -696,10 +652,12 @@ fn char_info_reflects_live_player_state() {
 /// `Player.dismount()` sends `Ride` + `broadcastUserInfo()` and never calls
 /// `updateAbnormalVisualEffects`. The client rebuilds the actor around the new
 /// model and starts it with no visuals, so the list has to be *re-sent, and
-/// late* — Java schedules its own refresh 50 ms out rather than inline.
+/// late* — Java schedules its own refresh 50 ms out rather than inline. In
+/// Interlude the visual mask rides in `UserInfo` itself, so the refresh is a
+/// fresh `UserInfo` carrying STEALTH one tick after the swap.
 #[test]
 fn mounting_and_dismounting_resend_the_visual_effects() {
-    use crate::model::skill::abnormal::STEALTH_CLIENT_ID;
+    use crate::model::skill::abnormal::STEALTH_MASK;
     let (mut world, ..) = admin_world();
     world.data.pet_data = dist::pets_owned();
     world.data.npc_data = dist::npcs_owned();
@@ -711,23 +669,15 @@ fn mounting_and_dismounting_resend_the_visual_effects() {
 
     let stealth_packet = |pkts: &[Vec<u8>]| {
         pkts.iter().any(|p| {
-            p[0] == server_packets::opcodes::EX
-                && i16::from_le_bytes(p[1..3].try_into().unwrap())
-                    == server_packets::opcodes::EX_USER_INFO_ABNORMAL_VISUAL_EFFECT
-                && p.windows(2).any(|w| w == STEALTH_CLIENT_ID.to_le_bytes())
+            p[0] == server_packets::opcodes::USER_INFO
+                && crate::network::user_info::abnormal_mask_of(p) & STEALTH_MASK != 0
         })
     };
 
     for step in ["ride_strider", "unride"] {
         on_packet(&mut world, 1, build_admin(step));
-        // Nothing in the same batch as the model swap — that packet would be
-        // applied to the actor the client is tearing down.
-        let immediate = drain(&mut gm_rx);
-        assert!(
-            !stealth_packet(&immediate),
-            "{step}: the visual list must not ride along with the swap"
-        );
-        // One tick later (Java's 50 ms) it arrives.
+        drain(&mut gm_rx);
+        // One tick later (Java's 50 ms) the visuals are re-sent.
         advance_ticks(&mut world, 1);
         assert!(
             stealth_packet(&drain(&mut gm_rx)),

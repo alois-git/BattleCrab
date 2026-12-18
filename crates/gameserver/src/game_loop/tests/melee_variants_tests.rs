@@ -112,12 +112,11 @@ fn attack_hits(pkts: &[Vec<u8>]) -> Vec<(i32, i32)> {
         .find(|p| p[0] == server_packets::opcodes::ATTACK)
         .expect("Attack packet");
     let mut r = commons::network::PacketReader::new(&pkt[1..]);
+    // CT_0 `Attack`: attacker, then per hit (target, damage, flags byte).
     let _attacker = r.read_i32().unwrap();
     let first_target = r.read_i32().unwrap();
-    let _ss_substitute = r.read_i32().unwrap();
     let first_damage = r.read_i32().unwrap();
-    let _flags = r.read_i32().unwrap();
-    let _grade = r.read_i32().unwrap();
+    let _flags = r.read_u8().unwrap();
     let (_x, _y, _z) = (
         r.read_i32().unwrap(),
         r.read_i32().unwrap(),
@@ -128,8 +127,7 @@ fn attack_hits(pkts: &[Vec<u8>]) -> Vec<(i32, i32)> {
     for _ in 0..extra {
         let t = r.read_i32().unwrap();
         let d = r.read_i32().unwrap();
-        let _f = r.read_i32().unwrap();
-        let _g = r.read_i32().unwrap();
+        let _f = r.read_u8().unwrap();
         out.push((t, d));
     }
     out

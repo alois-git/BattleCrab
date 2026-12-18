@@ -3,6 +3,13 @@
 
 use super::*;
 
+/// CT_0 `EtcStatusUpdate`: seven ints; the third is the chat-block flag.
+fn etc_refusal(pkts: &[Vec<u8>]) -> Option<i32> {
+    pkts.iter()
+        .find(|p| p[0] == server_packets::opcodes::ETC_STATUS_UPDATE)
+        .map(|p| i32::from_le_bytes(p[9..13].try_into().unwrap()))
+}
+
 /// The GM startup block (`EnterWorld` GM branch) sets invul + invisible from
 /// config, each gated by the `admin_invul`/`admin_invisible` access right.
 #[test]
@@ -80,7 +87,7 @@ fn admin_silence_toggles_refusal_mode() {
     );
     assert!(has_system_message(&pkts, 177), "MESSAGE_REFUSAL_MODE");
     assert_eq!(
-        etc_status_mask(&pkts).map(|m| m & 1),
+        etc_refusal(&pkts),
         Some(1),
         "EtcStatusUpdate refusal bit set"
     );
@@ -101,7 +108,7 @@ fn admin_silence_toggles_refusal_mode() {
     );
     assert!(has_system_message(&pkts, 178), "MESSAGE_ACCEPTANCE_MODE");
     assert_eq!(
-        etc_status_mask(&pkts).map(|m| m & 1),
+        etc_refusal(&pkts),
         Some(0),
         "EtcStatusUpdate refusal bit cleared"
     );
@@ -177,8 +184,10 @@ fn admin_gmspeed_sets_move_multiplier() {
         "//gmspeed 1 is a no-op, not double speed"
     );
     assert!(
-        drain(&mut gm_rx).iter().any(|p| p[0] == 0x32),
-        "UserInfo (0x32) rebroadcast"
+        drain(&mut gm_rx)
+            .iter()
+            .any(|p| p[0] == server_packets::opcodes::USER_INFO),
+        "UserInfo rebroadcast"
     );
 
     on_packet(&mut world, 1, build_admin("gmspeed 0"));
@@ -484,7 +493,7 @@ fn admin_atmosphere_broadcasts_to_all() {
     assert!(
         drain(&mut other_rx)
             .iter()
-            .any(|p| p[0] == server_packets::opcodes::SUN_RISE),
+            .any(|p| p[0] == server_packets::opcodes::SUNRISE),
         "SunRise reached an unrelated online player"
     );
 }
@@ -935,40 +944,21 @@ fn ave_abnormal_without_args_serves_the_paged_effect_list() {
         "ave_abnormal.htm was loaded"
     );
     assert!(
-        page0.contains("bypass admin_ave_abnormal STUN") && page0.contains("STUN(7)"),
-        "each effect is a button that re-enters the command by name"
+        page0.contains("admin_ave_abnormal STUN") && page0.contains("STUN(64)"),
+        "each effect is a button that re-enters the command by name (CT_0 mask)"
     );
+    // CT_0's `AbnormalVisualEffect` list fits on one 100-entry page: no pager.
     assert!(
-        !page0.contains("bypass admin_ave_abnormal YOGI\""),
-        "YOGI sits at enum index 100, so it opens page 2 (100 per page)"
-    );
-
-    // The pager's links carry a bare page number (Java's DefaultFormatter),
-    // which the command parses as a page rather than an effect name.
-    assert!(
-        page0.contains("bypass -h admin_ave_abnormal 1"),
-        "next-page link is `<bypass> <page>`"
-    );
-    on_packet(&mut world, 1, build_admin("ave_abnormal 1"));
-    let page1 = drain(&mut rx)
-        .iter()
-        .filter_map(|p| decode_npc_html(p))
-        .next()
-        .expect("page 2 html");
-    assert!(
-        page1.contains("bypass admin_ave_abnormal YOGI\""),
-        "page 2 holds the next 100 effects"
-    );
-    assert!(
-        !page1.contains("bypass admin_ave_abnormal STUN"),
-        "and not the first page's"
+        !page0.contains("bypass -h admin_ave_abnormal 1"),
+        "a single page needs no pager"
     );
 
     // A name still toggles, so the buttons work.
     world.objects.add_components(&7501, TargetRef(Some(7501)));
-    on_packet(&mut world, 1, build_admin("ave_abnormal AURA_BUFF"));
+    on_packet(&mut world, 1, build_admin("ave_abnormal STUN"));
+    let stun = crate::model::skill::abnormal::abnormal_visual_index("STUN").unwrap();
     assert!(
-        abnormal::visual_effects(&world, 7501).contains(&57),
+        abnormal::visual_effects(&world, 7501).contains(&stun),
         "clicking a button applies the effect"
     );
 }
@@ -1035,72 +1025,6 @@ fn effects_panel_menu_commands_reserve_their_pages() {
             .next()
             .is_none(),
         "the bare command sends no html, as in Java"
-    );
-}
-
-/// **The pager is `PageBuilder`'s default, numbered one.** `AdminEffects` never
-/// calls `pageHandler()`, so `//ave_abnormal` gets `DefaultPageHandler` +
-/// `ButtonsStyle`: a numbered strip whose current page is plain text and whose
-/// others are buttons. The port had rendered `NextPrevPageHandler`'s
-/// `First | Prev | Page: x/y | Next | Last` strip, which this page never uses.
-#[test]
-fn ave_menu_pager_is_the_numbered_default_handler() {
-    const ROOT: &str = crate::data::DIST_GAME;
-    let (mut world, ..) = admin_world();
-    world.data.root = ROOT.to_string();
-    let mut rx = ingame_player_access(&mut world, 1, 7511, 100);
-    drain(&mut rx);
-
-    on_packet(&mut world, 1, build_admin("ave_abnormal"));
-    let page0 = drain(&mut rx)
-        .iter()
-        .filter_map(|p| decode_npc_html(p))
-        .next()
-        .expect("menu html");
-    // 206 effects at 100 per page = 3 pages, all three linked from page one
-    // (`DefaultPageHandler`'s window is the current page ± 2).
-    assert!(
-        page0.contains("<td>1</td>"),
-        "the current page is plain text, not a button: {page0}"
-    );
-    for page in ["1", "2"] {
-        assert!(
-            page0.contains(&format!(
-                "<button action=\"bypass -h admin_ave_abnormal {page}\" value=\"{}\" ",
-                page.parse::<i32>().unwrap() + 1
-            )),
-            "page {page} is a numbered button"
-        );
-    }
-    assert!(
-        !page0.contains("admin_ave_abnormal 3"),
-        "no link past the last page (index 2)"
-    );
-    assert!(
-        !page0.contains("Page: 1/") && !page0.contains("value=\"Last\""),
-        "not the next/prev strip"
-    );
-    // The fullest page must stay under the ~17k the client chokes on.
-    assert!(
-        page0.len() < 17_000,
-        "page html is {} chars — over the client's limit",
-        page0.len()
-    );
-
-    // The final page is reachable and populated.
-    on_packet(&mut world, 1, build_admin("ave_abnormal 2"));
-    let last = drain(&mut rx)
-        .iter()
-        .filter_map(|p| decode_npc_html(p))
-        .next()
-        .expect("last page html");
-    assert!(
-        last.contains("bypass admin_ave_abnormal BR_Y_3_ACCESSORY_NECKRACE"),
-        "the last page holds the tail of the enum"
-    );
-    assert!(
-        last.contains("<td>3</td>") && last.contains("admin_ave_abnormal 0"),
-        "and pages back to the first"
     );
 }
 

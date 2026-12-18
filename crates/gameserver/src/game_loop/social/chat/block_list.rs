@@ -27,7 +27,7 @@
 use crate::game_loop::helpers::{
     is_friend, is_gm, send_message, send_sm_bare_to_client as send_sm, send_to_client,
 };
-use crate::game_loop::mail;
+use crate::game_loop::social::char_names;
 use crate::model::components::player::AdminFlags;
 use crate::network::server_packets::{self, sm_ids};
 use crate::world::World;
@@ -61,12 +61,6 @@ pub(crate) fn is_in_block_list(world: &World, owner_oid: i32, target_oid: i32) -
         .is_some_and(|set| set.contains(&target_oid))
 }
 
-/// The inverse, named after Java's `Player.isNotBlocked` so broadcast loops
-/// read the way the reference does.
-pub(crate) fn is_not_blocked(world: &World, owner_oid: i32, target_oid: i32) -> bool {
-    !is_blocked(world, owner_oid, target_oid)
-}
-
 /// Port of `clientpackets/RequestBlock` (0xA9).
 pub(crate) fn handle_request_block(world: &mut World, client_id: u32, body: &[u8]) {
     let Some(player_oid) = world.player_oid(client_id) else {
@@ -83,10 +77,27 @@ pub(crate) fn handle_request_block(world: &mut World, client_id: u32, body: &[u8
             let Some(name) = r.read_string() else {
                 return;
             };
+            // CT_0 `RequestBlock`: both arms share the unknown-name, GM and
+            // self guards before branching.
+            let Some(target_oid) = resolve(world, &name) else {
+                send_sm(
+                    world,
+                    client_id,
+                    sm_ids::YOU_HAVE_FAILED_TO_REGISTER_THE_USER_TO_YOUR_IGNORE_LIST,
+                );
+                return;
+            };
+            if is_gm(world, target_oid) {
+                send_sm(world, client_id, sm_ids::YOU_MAY_NOT_IMPOSE_A_BLOCK_ON_A_GM);
+                return;
+            }
+            if target_oid == player_oid {
+                return;
+            }
             if kind == BLOCK {
-                add_to_block_list(world, client_id, player_oid, &name);
+                add_to_block_list(world, client_id, player_oid, target_oid);
             } else {
-                remove_from_block_list(world, client_id, player_oid, &name);
+                remove_from_block_list(world, client_id, player_oid, target_oid);
             }
         }
         BLOCKLIST => send_list_to_owner(world, client_id, player_oid),
@@ -98,33 +109,14 @@ pub(crate) fn handle_request_block(world: &mut World, client_id: u32, body: &[u8
     }
 }
 
-/// Java `RequestBlock`'s BLOCK arm + `BlockList.addToBlockList`, in Java's
-/// refusal order: unknown name, then GM, then self, then already-a-friend,
-/// then already-blocked.
-fn add_to_block_list(world: &mut World, client_id: u32, owner_oid: i32, name: &str) {
-    let Some(target_oid) = resolve(world, name) else {
-        // Java: "can't use block/unblock for locating invisible characters" —
-        // an unknown name and a hidden one answer identically on purpose.
-        send_sm(
-            world,
-            client_id,
-            sm_ids::YOU_HAVE_FAILED_TO_REGISTER_THE_USER_TO_YOUR_IGNORE_LIST,
-        );
-        return;
-    };
-    if is_gm(world, target_oid) {
-        send_sm(world, client_id, sm_ids::YOU_MAY_NOT_IMPOSE_A_BLOCK_ON_A_GM);
-        return;
-    }
-    // Java returns silently here — no message for blocking yourself.
-    if target_oid == owner_oid {
-        return;
-    }
+/// CT_0 `BlockList.addToBlockList`: already-a-friend, already-blocked and
+/// the 64-name cap, in that order.
+fn add_to_block_list(world: &mut World, client_id: u32, owner_oid: i32, target_oid: i32) {
     if is_friend(world, owner_oid, target_oid) {
         send_sm(
             world,
             client_id,
-            sm_ids::THIS_PLAYER_IS_ALREADY_REGISTERED_ON_YOUR_FRIENDS_LIST,
+            sm_ids::THIS_PLAYER_IS_ALREADY_REGISTERED_IN_YOUR_FRIENDS_LIST,
         );
         return;
     }
@@ -132,6 +124,14 @@ fn add_to_block_list(world: &mut World, client_id: u32, owner_oid: i32, name: &s
     if already {
         // Java sends this as a literal `sendMessage`, not a SystemMessage.
         send_message(world, client_id, "Already in ignore list.");
+        return;
+    }
+    if world.block_lists.get(&owner_oid).map_or(0, |set| set.len()) >= 64 {
+        send_sm(
+            world,
+            client_id,
+            sm_ids::YOU_CAN_ONLY_REGISTER_UP_TO_64_NAMES_ON_YOUR_EXCLUDE_LIST,
+        );
         return;
     }
 
@@ -145,7 +145,7 @@ fn add_to_block_list(world: &mut World, client_id: u32, owner_oid: i32, name: &s
         target: target_oid,
     });
 
-    let display = mail::char_name_by_id(world, target_oid);
+    let display = char_names::char_name_by_id(world, target_oid);
     send_sm_str(
         world,
         client_id,
@@ -154,28 +154,23 @@ fn add_to_block_list(world: &mut World, client_id: u32, owner_oid: i32, name: &s
     );
 
     // The blocked player is *told*, if online — so blocking is not silent.
-    let owner_name = mail::char_name_by_id(world, owner_oid);
+    let owner_name = char_names::char_name_by_id(world, owner_oid);
     if let Some(cid) = client_of(world, target_oid) {
         send_sm_str(
             world,
             cid,
-            sm_ids::C1_HAS_PLACED_YOU_ON_HIS_HER_IGNORE_LIST,
+            sm_ids::S1_HAS_PLACED_YOU_ON_HIS_HER_IGNORE_LIST,
             &owner_name,
         );
     }
 }
 
 /// Java `BlockList.removeFromBlockList`.
-fn remove_from_block_list(world: &mut World, client_id: u32, owner_oid: i32, name: &str) {
-    let target_oid = resolve(world, name);
-    let present = target_oid.is_some_and(|id| is_in_block_list(world, owner_oid, id));
-    if !present {
-        // Java checks list membership, not name validity, so an unknown name
-        // and a known-but-unblocked one both answer SM 144.
-        send_sm(world, client_id, sm_ids::THAT_IS_AN_INCORRECT_TARGET);
+fn remove_from_block_list(world: &mut World, client_id: u32, owner_oid: i32, target_oid: i32) {
+    if !is_in_block_list(world, owner_oid, target_oid) {
+        send_sm(world, client_id, sm_ids::THAT_IS_THE_INCORRECT_TARGET);
         return;
     }
-    let target_oid = target_oid.expect("checked above");
 
     if let Some(set) = world.block_lists.get_mut(&owner_oid) {
         set.remove(&target_oid);
@@ -185,7 +180,7 @@ fn remove_from_block_list(world: &mut World, client_id: u32, owner_oid: i32, nam
         target: target_oid,
     });
 
-    let display = mail::char_name_by_id(world, target_oid);
+    let display = char_names::char_name_by_id(world, target_oid);
     send_sm_str(
         world,
         client_id,
@@ -207,11 +202,14 @@ fn send_list_to_owner(world: &World, client_id: u32, owner_oid: i32) {
             v
         })
         .unwrap_or_default();
-    let names: Vec<String> = ids
-        .into_iter()
-        .map(|id| mail::char_name_by_id(world, id))
-        .collect();
-    send_to_client(world, client_id, server_packets::block_list(&names));
+    // Interlude has no block-list window: a header, one numbered line per
+    // entry, and a footer rule, all as chat-box system messages.
+    send_sm(world, client_id, sm_ids::IGNORE_LIST);
+    for (i, id) in ids.into_iter().enumerate() {
+        let name = char_names::char_name_by_id(world, id);
+        crate::game_loop::helpers::send_message(world, client_id, &format!("{}. {name}", i + 1));
+    }
+    send_sm(world, client_id, sm_ids::EMPTY_3);
 }
 
 /// Java `BlockList.setBlockAll` — message-refusal mode, the `isBlockAll()`
@@ -222,9 +220,9 @@ fn set_block_all(world: &mut World, client_id: u32, owner_oid: i32, on: bool) {
         world,
         client_id,
         if on {
-            sm_ids::MESSAGE_REFUSAL_MODE
+            sm_ids::YOU_ARE_NOW_BLOCKING_EVERYTHING
         } else {
-            sm_ids::MESSAGE_ACCEPTANCE_MODE
+            sm_ids::YOU_ARE_NO_LONGER_BLOCKING_EVERYTHING
         },
     );
     let mut flags = world
@@ -240,7 +238,7 @@ fn set_block_all(world: &mut World, client_id: u32, owner_oid: i32, on: bool) {
 
 /// Java `CharInfoTable.getIdByName` — works for offline characters.
 fn resolve(world: &World, name: &str) -> Option<i32> {
-    mail::char_id_by_name(world, name)
+    char_names::char_id_by_name(world, name)
 }
 
 fn client_of(world: &World, object_id: i32) -> Option<u32> {

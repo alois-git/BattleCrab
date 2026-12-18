@@ -98,25 +98,6 @@ pub struct SkillBuffRow {
     pub remaining_time_secs: i32,
 }
 
-/// The `messages` columns, flattened for binding. Booleans go to the DB as the
-/// strings `'true'`/`'false'` exactly like Java (the column is an enum there).
-#[derive(Debug, Clone)]
-pub struct MailRow {
-    pub message_id: i32,
-    pub sender_id: i32,
-    pub receiver_id: i32,
-    pub subject: String,
-    pub content: String,
-    pub expiration: i64,
-    pub req_adena: i64,
-    pub has_attachments: bool,
-    pub unread: bool,
-    pub deleted_by_sender: bool,
-    pub deleted_by_receiver: bool,
-    pub send_by_system: i32,
-    pub returned: bool,
-}
-
 /// One freighted item destined for an **offline** character's `items` rows
 /// (`loc = FREIGHT`) — the cross-character package send.
 #[derive(Debug, Clone)]
@@ -195,26 +176,6 @@ pub struct OlympiadNobleRow {
     pub comp_lost: i32,
     pub comp_drawn: i32,
     pub comp_done_week: i32,
-}
-
-/// One day `TaskBirthday` checks: the `MM-DD` the `create_date` must end in,
-/// and the year whose anniversary it is (the age is measured against that).
-#[derive(Debug, Clone)]
-pub struct BirthdayDay {
-    /// `"MM-DD"`, zero-padded — Java's `"%-" + getNum(month + 1) + "-" + getNum(day)`.
-    pub month_day: String,
-    pub year: i32,
-}
-
-/// One character found by [`super::command::DbCommand::LoadBirthdays`].
-#[derive(Debug, Clone)]
-pub struct BirthdayMatch {
-    pub char_id: i32,
-    pub name: String,
-    /// `characters.create_date`, `YYYY-MM-DD` — only the year is read back.
-    pub create_date: String,
-    /// The year whose anniversary this is, from the day that matched.
-    pub year: i32,
 }
 
 /// One pending `custom_mail` row — the table an operator writes into to hand a

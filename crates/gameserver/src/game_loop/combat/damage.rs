@@ -810,23 +810,14 @@ pub(crate) fn player_receive_damage_ex(
     if let Some(client_id) =
         helpers::client_for_player(world, player_oid).filter(|_| attacker_is_other)
     {
+        // CT_0 `PlayerStatus.reduceHp`: `S1_HIT_YOU_FOR_S2_DAMAGE`.
         let attacker_name = attacker_display_name(world, attacker_oid);
-        let victim_name = world
-            .objects
-            .get_component::<crate::model::Player>(&player_oid)
-            .expect("player")
-            .name
-            .clone();
         helpers::send_to_client(
             world,
             client_id,
             server_packets::system_message_with(
-                sm_ids::C1_HAS_RECEIVED_S3_DAMAGE_FROM_C2,
-                &[
-                    SmParam::PlayerName(victim_name),
-                    attacker_name,
-                    SmParam::Int(damage as i32),
-                ],
+                sm_ids::S1_HIT_YOU_FOR_S2_DAMAGE,
+                &[attacker_name, SmParam::Int(damage as i32)],
             ),
         );
     }

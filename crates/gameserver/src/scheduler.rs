@@ -571,12 +571,6 @@ pub enum ScheduledTask {
     DuelTick {
         duel_id: u32,
     },
-    /// The 15 s loot-rule-change window elapsed without unanimous approval
-    /// (`Party.PARTY_DISTRIBUTION_TYPE_REQUEST_TIMEOUT`).
-    PartyLootChangeTimeout {
-        party_id: u32,
-        seq: u64,
-    },
     /// A `Quest.startQuestTimer` firing → `quest.notifyEvent(name, …)` →
     /// `on_timer`. `seq` is checked against the player's `QuestTimerSeqs`
     /// entry for `(quest, name)` — cancelling a timer is bumping that seq
@@ -726,10 +720,6 @@ pub enum ScheduledTask {
     /// reset + the vitality daily/weekly refill (G33). Reschedules itself 24 h
     /// out.
     DailyReset,
-    /// Java `BotReportTable.ResetPointTask` — every reporter's daily budget
-    /// back to 7, at `BotReportPointsResetHour`. Separate from `DailyReset`:
-    /// Java schedules it on its own clock (00:00 here, not 06:30).
-    BotReportPointsReset,
     /// `Siege.ScheduleEndSiegeTask`: a castle siege's timed window elapsed —
     /// auto-end the siege.
     SiegeEnd {
@@ -769,13 +759,6 @@ pub enum ScheduledTask {
     /// guard.
     CursedWeaponExpiry {
         item_id: i32,
-    },
-    /// A mail message reached its expiration (Java `MessageDeletionTaskManager`,
-    /// G30): return any attachments to the sender's warehouse and drop the
-    /// message. Keyed by message id; a stale timer no-ops because the message
-    /// is gone or its expiration moved.
-    MailExpire {
-        message_id: i32,
     },
     /// TvT's registration window closed (`startQuestTimer("TeleportToArena",
     /// REGISTRATION_TIME)`, G28): prune offline registrants and either stand up
@@ -835,12 +818,6 @@ pub enum ScheduledTask {
     /// The Monster Race's 1-second cycle beat (Java `MonsterRace.Announcement`
     /// at fixed 1 s rate, G26.5): advance the countdown timeline. Re-arms itself.
     MonsterRaceTick,
-    /// An item auction's next state transition (Java `ItemAuctionInstance
-    /// .ScheduleAuctionTask`, G30.5): CREATED→STARTED at its start time, then
-    /// STARTED→FINISHED at its (possibly extended) end time. Keyed by auction id.
-    ItemAuctionState {
-        auction_id: i32,
-    },
     /// A timed punishment's expiry (Java `PunishmentTask` scheduling itself at
     /// `expirationTime`, G31): drop the punishment and run its release effect
     /// (jail-out teleport). Keyed by the `punishments.id`; a stale timer (the

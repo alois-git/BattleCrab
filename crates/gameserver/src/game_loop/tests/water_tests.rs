@@ -97,16 +97,16 @@ fn breath_runs_out_then_drowning_damage_ticks_every_second() {
     assert!(world.objects.has_component::<WaterTask>(&3001));
     let gauge = drain(&mut rx)
         .into_iter()
-        .find(|p| p[0] == 0x6b)
+        .find(|p| p[0] == server_packets::opcodes::SETUP_GAUGE)
         .expect("SetupGauge for the breath bar");
-    // objectId, color, currentTime, maxTime.
+    // CT_0: color, currentTime, maxTime (no object id).
     assert_eq!(
-        i32::from_le_bytes(gauge[5..9].try_into().unwrap()),
+        i32::from_le_bytes(gauge[1..5].try_into().unwrap()),
         2,
         "cyan"
     );
     assert_eq!(
-        i32::from_le_bytes(gauge[9..13].try_into().unwrap()),
+        i32::from_le_bytes(gauge[5..9].try_into().unwrap()),
         60_000,
         "Stat.BREATH's 60 s default"
     );
@@ -150,10 +150,10 @@ fn breath_runs_out_then_drowning_damage_ticks_every_second() {
     );
     // ...and *only* that line. `PlayerStatus.reduceHp`'s damage message sits
     // inside `attacker != getActiveChar()`, and drowning names the victim as
-    // its own attacker — so "Bob has received 5 damage from Bob" must not
+    // its own attacker — so "Bob hit you for 5 damage" must not
     // appear alongside it.
     assert!(
-        !msgs.contains(&server_packets::sm_ids::C1_HAS_RECEIVED_S3_DAMAGE_FROM_C2),
+        !msgs.contains(&server_packets::sm_ids::S1_HIT_YOU_FOR_S2_DAMAGE),
         "drowning is announced once, by its own message"
     );
 
@@ -167,9 +167,9 @@ fn breath_runs_out_then_drowning_damage_ticks_every_second() {
     assert!(!world.objects.has_component::<WaterTask>(&3001));
     let gauge = drain(&mut rx)
         .into_iter()
-        .find(|p| p[0] == 0x6b)
+        .find(|p| p[0] == server_packets::opcodes::SETUP_GAUGE)
         .expect("SetupGauge blanking the breath bar");
-    assert_eq!(i32::from_le_bytes(gauge[9..13].try_into().unwrap()), 0);
+    assert_eq!(i32::from_le_bytes(gauge[5..9].try_into().unwrap()), 0);
     let hp = world.objects.get_component::<Vitals>(&3001).unwrap().cur_hp;
     for _ in 0..30 {
         world.tick += 1;

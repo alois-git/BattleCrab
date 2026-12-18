@@ -19,7 +19,7 @@
 use crate::game_loop::combat::target::can_interact;
 use crate::game_loop::helpers::send_action_failed;
 use crate::game_loop::helpers::send_to_client;
-use crate::game_loop::items::{augment, item_auction};
+use crate::game_loop::items::augment;
 use crate::game_loop::npc::npc_template;
 use crate::game_loop::npc::{teleporter, view};
 use crate::game_loop::space::position;
@@ -110,6 +110,12 @@ pub(crate) fn handle_request_bypass_to_server(world: &mut World, client_id: u32,
     } else if command == "watchmatch" {
         // Olympiad spectate: the OlyManager's "watch a match" → the arena list.
         crate::game_loop::olympiad::send_match_list(world, client_id);
+    } else if let Some(arg) = command.strip_prefix("OlympiadArenaChange ") {
+        // CT_0 `Olympiad.bypassChangeArena`: the observe page's arena links
+        // carry the 0-based stadium index.
+        if let Ok(arena) = arg.trim().parse::<i32>() {
+            crate::game_loop::olympiad::enter_observer(world, client_id, object_id, arena);
+        }
     } else if let Some(arg) = command.strip_prefix("arenachange ") {
         // Jump to (or between) an arena's spectator stand.
         if let Ok(arena) = arg.trim().parse::<i32>() {
@@ -368,10 +374,6 @@ fn npc_bypass(
             npc_object_id,
             command,
         ),
-        // `bypasshandlers/ItemAuctionLink.java` — the auctioneer NPC (G30.5).
-        "ItemAuction" => {
-            item_auction::link_bypass(world, client_id, object_id, npc_object_id, command)
-        }
         // `RaceManager` NPC — the Monster Race Track betting dialog (G26.5).
         "BuyTicket" | "ShowOdds" | "ShowInfo" | "ShowTickets" | "ShowTicket" | "CalculateWin"
         | "ViewHistory" => crate::game_loop::activities::monster_race::race_bypass(
@@ -579,6 +581,23 @@ fn npc_bypass(
                 );
             }
         }
+        // `bypasshandlers/Sell.java`: merchants only — the `SellList` window.
+        "Sell" if crate::game_loop::commerce::shop::is_merchant(world, npc_object_id) => {
+            crate::game_loop::commerce::shop::show_sell_window(world, client_id, object_id);
+        }
+        // `bypasshandlers/Wear.java`: any NPC, gated on `AllowWear` — the
+        // `ShopPreviewList` try-on window for the named buy list.
+        "Wear" => {
+            if let Some(list_id) = command
+                .split(' ')
+                .nth(1)
+                .and_then(|s| s.trim().parse::<i32>().ok())
+            {
+                crate::game_loop::commerce::shop::show_wear_window(
+                    world, client_id, object_id, list_id,
+                );
+            }
+        }
         // `bypasshandlers/SupportBlessing.java`: the Newbie Helper / Gatekeeper
         // Blessing of Protection (the `default/BlessingOfProtection.htm` button).
         "GiveBlessing" => crate::game_loop::npc::support_magic::give_blessing(
@@ -674,12 +693,13 @@ fn canonical_handler_verb(verb: &str) -> Option<&'static str> {
         "Link",
         "Chat",
         "Loto",
-        "ItemAuction",
         "TerritoryStatus",
         "observe",
         "observesiege",
         "observeoracle",
         "Buy",
+        "Sell",
+        "Wear",
         "Augment",
         "multisell",
         "exc_multisell",

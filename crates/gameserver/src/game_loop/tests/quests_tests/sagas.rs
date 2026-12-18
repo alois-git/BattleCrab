@@ -162,8 +162,8 @@ fn quest_q00070_saga_of_the_phoenix_knight() {
         .into_iter()
         .filter(|p| p[0] == server_packets::opcodes::MAGIC_SKILL_USE)
         .map(|p| {
+            // CT_0 MagicSkillUse: caster, target, skill id, level…
             let mut r = commons::network::PacketReader::new(&p[1..]);
-            r.read_i32().unwrap(); // cast bar
             let caster = r.read_i32().unwrap();
             let target = r.read_i32().unwrap();
             (caster, target, r.read_i32().unwrap())
@@ -777,12 +777,11 @@ fn saga_progression_casts_visual_fx() {
         &bypass_body(&format!("npc_{start}_Quest {q} 5-1")),
     );
     let skill_of = |p: &[u8]| -> Option<i32> {
-        // MAGIC_SKILL_USE: op, i32 castbar, i32 caster, i32 target, i32 skillId..
+        // CT_0 MAGIC_SKILL_USE: op, i32 caster, i32 target, i32 skillId..
         if p.first() != Some(&server_packets::opcodes::MAGIC_SKILL_USE) {
             return None;
         }
         let mut r = commons::network::PacketReader::new(&p[1..]);
-        r.read_i32()?; // cast bar
         r.read_i32()?; // caster
         r.read_i32()?; // target
         r.read_i32() // skill id
@@ -855,7 +854,7 @@ fn saga_finale_companion_taunt_cadence() {
     // the *timed* banter that follows.
     let _ = drain(&mut rx);
 
-    // Decode NpcSay-text (op 0x30): oid, chatType, 1_000_000+npcId, -1, string.
+    // Decode a CT_0 NpcSay: oid, chatType, 1_000_000+npcId, string.
     let taunt_from = |p: &[u8], oid: i32| -> Option<String> {
         if p.first() != Some(&server_packets::opcodes::NPC_SAY) {
             return None;
@@ -864,7 +863,6 @@ fn saga_finale_companion_taunt_cadence() {
         (r.read_i32()? == oid).then_some(())?;
         r.read_i32()?; // chat type
         r.read_i32()?; // 1_000_000 + npc id
-        r.read_i32()?; // -1 (literal string marker)
         r.read_string()
     };
 

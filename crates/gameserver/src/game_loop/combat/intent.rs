@@ -139,7 +139,7 @@ fn attack_intent(
         crate::game_loop::helpers::send_sm_and_action_failed(
             world,
             client_id,
-            sm_ids::THAT_IS_AN_INCORRECT_TARGET,
+            sm_ids::THAT_IS_THE_INCORRECT_TARGET,
             &[],
         );
         return;
@@ -323,6 +323,7 @@ fn do_door_swing(world: &mut World, attacker_oid: i32, door_oid: i32) {
         damage,
         miss: false,
         crit: false,
+        blocked: false,
         soulshot: false,
         ss_grade: 0,
     };
@@ -714,7 +715,7 @@ fn maybe_move_to_pawn(
                 crate::game_loop::helpers::send_sm_and_action_failed(
                     world,
                     cid,
-                    sm_ids::THE_DISTANCE_IS_TOO_FAR_AND_SO_THE_CASTING_HAS_BEEN_CANCELLED,
+                    sm_ids::THE_DISTANCE_IS_TOO_FAR_AND_SO_THE_CASTING_HAS_BEEN_STOPPED,
                     &[],
                 );
             }

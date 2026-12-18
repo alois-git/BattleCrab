@@ -1,7 +1,6 @@
 use super::SkillHit;
 use super::apply_skill_damage;
 use super::apply_skill_effects;
-use super::broadcast_target_buffs;
 use super::broadcast_vitals;
 use super::buff_level;
 use super::buffs_snapshot;
@@ -20,7 +19,6 @@ use super::set_collision_grown;
 use super::stop_bot_report_punishment;
 use super::stop_fake_death;
 use crate::game_loop::abnormal::has_buff;
-use crate::game_loop::moderation::bot_report;
 use crate::game_loop::{helpers, skills};
 
 use crate::model::components::skills::Buffs;
@@ -152,7 +150,7 @@ pub(crate) fn handle_dam_over_time_tick(
                 // Java compares before spending and bails on `>`, so a tick that
                 // costs exactly the remaining MP still runs.
                 if drain > v.cur_mp {
-                    helpers::send_sm_bare_to_player(world, target_oid, server_packets::sm_ids::YOUR_SKILL_WAS_DEACTIVATED_DUE_TO_LACK_OF_MP);
+                    helpers::send_sm_bare_to_player(world, target_oid, server_packets::sm_ids::YOUR_SKILL_WAS_REMOVED_DUE_TO_A_LACK_OF_MP);
                     deactivate_toggle = true;
                     continue;
                 }
@@ -238,7 +236,7 @@ pub(crate) fn handle_dam_over_time_tick(
                 }
                 let drain = dot_tick_damage(*power, *ticks, ratio_ms);
                 if drain > v.cur_mp && is_toggle {
-                    helpers::send_sm_bare_to_player(world, target_oid, server_packets::sm_ids::YOUR_SKILL_WAS_DEACTIVATED_DUE_TO_LACK_OF_MP);
+                    helpers::send_sm_bare_to_player(world, target_oid, server_packets::sm_ids::YOUR_SKILL_WAS_REMOVED_DUE_TO_A_LACK_OF_MP);
                     deactivate_toggle = true;
                     continue;
                 }
@@ -257,7 +255,7 @@ pub(crate) fn handle_dam_over_time_tick(
                 let drain = dot_tick_damage(*power, *ticks, ratio_ms);
                 if drain > v.cur_mp && is_toggle {
                     // Out of MP: the toggle switches itself off.
-                    helpers::send_sm_bare_to_player(world, target_oid, server_packets::sm_ids::YOUR_SKILL_WAS_DEACTIVATED_DUE_TO_LACK_OF_MP);
+                    helpers::send_sm_bare_to_player(world, target_oid, server_packets::sm_ids::YOUR_SKILL_WAS_REMOVED_DUE_TO_A_LACK_OF_MP);
                     deactivate_toggle = true;
                     continue;
                 }
@@ -508,22 +506,6 @@ fn handle_buff_expire_inner(world: &mut World, player_object_id: i32, skill_id: 
                 SkillEffect::BlockParty => {
                     stop_bot_report_punishment(world, player_object_id, PunishmentType::PartyBan)
                 }
-                SkillEffect::BlockAction { blocked_actions } => {
-                    if blocked_actions.contains(&bot_report::PARTY_ACTION_BLOCK_ID) {
-                        stop_bot_report_punishment(
-                            world,
-                            player_object_id,
-                            PunishmentType::PartyBan,
-                        );
-                    }
-                    if blocked_actions.contains(&bot_report::CHAT_BLOCK_ID) {
-                        stop_bot_report_punishment(
-                            world,
-                            player_object_id,
-                            PunishmentType::ChatBan,
-                        );
-                    }
-                }
                 // `Flag.onExit` → `updatePvPFlag(0)`.
                 SkillEffect::PvpFlag => {
                     crate::game_loop::combat::pvp::update_pvp_flag(world, player_object_id, 0);
@@ -618,7 +600,6 @@ fn handle_buff_expire_inner(world: &mut World, player_object_id: i32, skill_id: 
             ai.intention = crate::model::npc::NpcIntention::Active;
         }
         recompute_npc_buffed_stats(world, player_object_id);
-        broadcast_target_buffs(world, player_object_id);
         // The expiry has to reach the client too, or the summon keeps showing
         // the buffed speed after the buff is gone.
         refresh_summon_info(world, player_object_id);

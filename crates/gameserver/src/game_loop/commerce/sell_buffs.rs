@@ -123,7 +123,7 @@ fn start(world: &mut World, client_id: u32, player_oid: i32, args: &[&str]) {
         p.store_type = STORE_TYPE_PACKAGE_SELL;
     }
     crate::game_loop::character::player_info::broadcast_user_info(world, player_oid);
-    let packet = sp::ex_private_store_whole_msg(player_oid, &title);
+    let packet = sp::msg_sell(player_oid, &title);
     broadcast::broadcast_including_self(world, player_oid, &packet);
     send_sell_menu(world, client_id, player_oid);
 }

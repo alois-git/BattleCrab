@@ -121,7 +121,7 @@ pub(super) fn charge_next_period(world: &mut World, castle_id: i32) {
         notify_leader(
             world,
             castle_id,
-            sm_ids::NOT_ENOUGH_FUNDS_IN_CLAN_WAREHOUSE_FOR_MANOR,
+            sm_ids::THE_AMOUNT_IS_NOT_SUFFICIENT_AND_SO_THE_MANOR_IS_NOT_IN_OPERATION,
         );
     } else {
         crate::game_loop::siege::treasury::add_to_treasury_no_tax(world, castle_id, -cost);

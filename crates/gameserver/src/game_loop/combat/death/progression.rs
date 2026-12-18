@@ -160,19 +160,25 @@ pub(crate) fn add_exp_and_sp(
         p.sp = p.sp.saturating_add(sp.max(0)).min(sp_ceiling);
         (p.level, p.exp)
     };
+    // CT_0 `PlayerStat.addExpAndSp`'s three-way message: SP only, EXP only,
+    // or both (the last one carries the pre-rounding amounts, as Java's does).
+    let (sm, params) = if exp <= 0 && sp > 0 {
+        (sm_ids::YOU_HAVE_ACQUIRED_S1_SP, vec![SmParam::Long(sp)])
+    } else if exp > 0 && sp <= 0 {
+        (
+            sm_ids::YOU_HAVE_EARNED_S1_EXPERIENCE,
+            vec![SmParam::Long(exp)],
+        )
+    } else {
+        (
+            sm_ids::YOU_HAVE_EARNED_S1_EXPERIENCE_AND_S2_SP,
+            vec![SmParam::Long(add_exp as i64), SmParam::Long(add_sp as i64)],
+        )
+    };
     if exp > 0 || sp > 0 {
-        helpers::send_sm_to_player(
-            world,
-            player_oid,
-            sm_ids::YOU_HAVE_ACQUIRED_S1_XP_BONUS_S2_AND_S3_SP_BONUS_S4,
-            &[
-                SmParam::Long(exp),
-                SmParam::Long((add_exp - base_exp).round() as i64),
-                SmParam::Long(sp),
-                SmParam::Long((add_sp - base_sp).round() as i64),
-            ],
-        );
+        helpers::send_sm_to_player(world, player_oid, sm, &params);
     }
+    let _ = (base_exp, base_sp);
 
     // `PlayerStat.addExp`'s "Set new karma" block, which runs on the **uncapped**
     // amount that was asked for, not on what the level cap let through.
@@ -343,7 +349,7 @@ fn add_reputation_to_clan_for_levels(world: &mut World, player_oid: i32, new_lev
     crate::game_loop::clans::add_clan_reputation(world, clan_id, reputation);
     // Java tells every online member what the clan just earned.
     let msg = server_packets::system_message_with(
-        sm_ids::YOUR_CLAN_HAS_ADDED_S1_POINTS_TO_ITS_CLAN_REPUTATION,
+        sm_ids::YOUR_CLAN_HAS_ADDED_1S_POINTS_TO_ITS_CLAN_REPUTATION_SCORE,
         &[SmParam::Int(reputation)],
     );
     crate::game_loop::clans::broadcast_to_clan(world, clan_id, &msg);
@@ -594,7 +600,7 @@ pub(crate) fn reward_skills(world: &mut World, player_oid: i32) {
         helpers::send_sm_to_client(
             world,
             client_id,
-            sm_ids::S1_TEXT,
+            sm_ids::S1_2,
             &[SmParam::Text(format!(
                 "You have learned {count} new skills."
             ))],

@@ -164,7 +164,11 @@ fn each_beat_sends_a_shot_and_arms_the_next() {
 
     let before = world.scheduler.len();
     crate::game_loop::antharas::handle_cinematic_step(&mut world, ANTHARAS_OID, 0);
-    assert_eq!(drain_count(&mut rx, 0xD6), 1, "one camera shot");
+    assert_eq!(
+        drain_count(&mut rx, server_packets::opcodes::SPECIAL_CAMERA),
+        1,
+        "one camera shot"
+    );
     assert_eq!(world.scheduler.len(), before + 1, "and the next beat armed");
 }
 
@@ -188,7 +192,7 @@ fn the_third_beat_forks_a_second_social() {
     // `SocialAction` is 0x27 — the roar goes out with the shot, not only the
     // deferred one 5.2 s later.
     assert_eq!(
-        drain_count(&mut rx, 0x27),
+        drain_count(&mut rx, server_packets::opcodes::SOCIAL_ACTION),
         1,
         "the roar accompanied the camera shot"
     );
@@ -204,7 +208,7 @@ fn the_forked_social_fires_independently() {
 
     crate::game_loop::antharas::handle_social(&mut world, ANTHARAS_OID);
     assert_eq!(
-        drain_count(&mut rx, 0x27),
+        drain_count(&mut rx, server_packets::opcodes::SOCIAL_ACTION),
         1,
         "the second social went out by itself"
     );
@@ -620,7 +624,7 @@ fn a_hit_makes_antharas_cast() {
     world.force_roll(0);
     crate::game_loop::antharas::on_antharas_damage(&mut world, ANTHARAS_OID, ATTACKER, 500, true);
 
-    let casts = drain_count(&mut rx, 0x48); // MagicSkillUse
+    let casts = drain_count(&mut rx, server_packets::opcodes::MAGIC_SKILL_USE); // MagicSkillUse
     assert_eq!(casts, 1, "the damage hook chose a skill and cast it");
 }
 
@@ -657,7 +661,7 @@ fn a_second_hit_mid_cast_starts_nothing() {
         world.force_roll(0);
     }
     crate::game_loop::antharas::on_antharas_damage(&mut world, ANTHARAS_OID, ATTACKER, 500, true);
-    let casts = drain_count(&mut rx, 0x48); // MagicSkillUse
+    let casts = drain_count(&mut rx, server_packets::opcodes::MAGIC_SKILL_USE); // MagicSkillUse
     assert_eq!(casts, 0, "still casting the first");
 }
 
@@ -766,7 +770,8 @@ fn the_heart_admits_waits_and_spawns_antharas() {
     assert!(
         heard
             .iter()
-            .any(|p| p.first() == Some(&0x9E) && p.windows(sound.len()).any(|w| w == sound)),
+            .any(|p| p.first() == Some(&server_packets::opcodes::PLAY_SOUND)
+                && p.windows(sound.len()).any(|w| w == sound)),
         "the lair player heard BS02_A"
     );
 }

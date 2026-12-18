@@ -38,27 +38,6 @@ fn ground_item_count(world: &World) -> usize {
     world.ground_item_regions.values().map(|v| v.len()).sum()
 }
 
-/// `(object_id, item_id)` reported for one paperdoll slot by the most recent
-/// `ExUserInfoEquipSlot` (Ex 0x156) in `packets` — the packet that actually
-/// paints the client's own paperdoll. `None` when no such packet was sent.
-fn equip_slot(packets: &[Vec<u8>], want: crate::enums::InventorySlot) -> Option<(i32, i32)> {
-    let pkt = packets.iter().rev().find(|p| is_ex(p, 0x156))?;
-    // 1 (Ex) + 2 (sub) + 4 (object id) + 2 (slot count) + 5 (mask) = 14.
-    let mut offset = 14usize;
-    let mut found = None;
-    for slot in crate::enums::InventorySlot::VALUES {
-        let block_len = u16::from_le_bytes([pkt[offset], pkt[offset + 1]]) as usize;
-        if slot == want {
-            found = Some((
-                i32::from_le_bytes(pkt[offset + 2..offset + 6].try_into().unwrap()),
-                i32::from_le_bytes(pkt[offset + 6..offset + 10].try_into().unwrap()),
-            ));
-        }
-        offset += block_len; // the written length covers its own 2 bytes
-    }
-    found
-}
-
 /// A monster killed by an un-cursed player, with the drop roll forced to hit,
 /// puts a cursed weapon on the ground: a `RedSky`/`Earthquake`/drop-announce to
 /// everyone, the ground item spawned at the kill site, and the weapon's state
@@ -942,17 +921,12 @@ fn wielder_death_drops_the_weapon() {
     assert_eq!(ground_item_count(&world), 1, "dropped at the corpse");
 }
 
-/// The client paints its *own* character from `ExUserInfoEquipSlot`, never
-/// from `UserInfo` (which carries only the right-hand enchant level) and never
-/// from `ItemList`. Java gets this for free — `dropItem` → `removeItem`
-/// unequips inside `Inventory.setPaperdollItem`, which sends the packet — so
-/// dropping the curse on death has to send it here too. Without it the corpse
-/// goes on wielding a sword that is already lying on the ground, while the
-/// inventory window correctly shows nothing equipped.
+/// On Interlude the client paints its *own* paperdoll from `UserInfo`, so
+/// dropping the curse on death must refresh it (Java `dropItem` → unequip →
+/// `broadcastUserInfo`). Without it the corpse goes on wielding a sword that is
+/// already lying on the ground.
 #[test]
 fn wielder_death_resends_the_paperdoll_snapshot() {
-    use crate::enums::InventorySlot;
-
     let (mut world, _db, _db_rx, _l) = test_world();
     load_curse_data(&mut world);
     world.id_pool = 0x3000_0000..0x3000_0100;
@@ -984,10 +958,20 @@ fn wielder_death_resends_the_paperdoll_snapshot() {
     cursed_weapon::on_wielder_death(&mut world, PICKER_OID, KILLER_OID);
 
     let packets = drain(&mut v_rx);
-    assert_eq!(
-        equip_slot(&packets, InventorySlot::RHand),
-        Some((0, 0)),
-        "ExUserInfoEquipSlot resent with an empty right hand"
+    assert!(
+        world
+            .objects
+            .get_component::<Inventory>(&PICKER_OID)
+            .unwrap()
+            .paperdoll_slot_of(weapon_oid)
+            .is_none(),
+        "the weapon left the paperdoll"
+    );
+    assert!(
+        packets
+            .iter()
+            .any(|p| p[0] == server_packets::opcodes::USER_INFO),
+        "UserInfo resent with the emptied right hand"
     );
 }
 
@@ -1138,59 +1122,6 @@ fn gm_grant_starts_a_fresh_life() {
             .iter()
             .any(|t| matches!(t, crate::scheduler::ScheduledTask::CursedWeaponExpiry { item_id } if *item_id == ZARICHE)),
         "and its removal task is armed against that deadline"
-    );
-}
-
-/// The character-selection screen shows the demon form for a character who
-/// logged out holding a cursed weapon, so the owner can tell at a glance that
-/// the curse is still on them before entering the world.
-///
-/// This is a **deliberate deviation from Java**, which hard-codes 0 into the
-/// transform field with the comment "on retail when you are on character select
-/// you don't see your transformation". The field itself is the one the client
-/// reads for a polymorphed model — L2J just declines to fill it.
-#[test]
-fn char_selection_shows_the_cursed_transform() {
-    let (mut world, _db, _db_rx, _l) = test_world();
-    load_curse_data(&mut world);
-    let chars = vec![dummy_char(PICKER_OID, "Cursed")];
-
-    let plain =
-        server_packets::char_selection_info("acct", 1, &chars, -1, 7, &world.data.experience, &[]);
-
-    restore_activated_on(&mut world, AKAMANAH, PICKER_OID);
-    let cursed = server_packets::char_selection_info(
-        "acct",
-        1,
-        &chars,
-        -1,
-        7,
-        &world.data.experience,
-        &world.cursed_weapons,
-    );
-
-    assert_eq!(
-        plain.len(),
-        cursed.len(),
-        "only a field value changes, never the layout"
-    );
-    let diffs: Vec<usize> = (0..plain.len())
-        .filter(|&i| plain[i] != cursed[i])
-        .collect();
-    assert!(
-        !diffs.is_empty(),
-        "the cursed character's selection entry must differ — a hard 0 would \
-         make these packets identical and the screen would look un-cursed"
-    );
-    // The differing bytes are one little-endian i32 holding Akamanah's
-    // transform (302); locate it rather than hard-coding a packet offset.
-    let at = diffs[0];
-    let field = i32::from_le_bytes([cursed[at], cursed[at + 1], cursed[at + 2], cursed[at + 3]]);
-    assert_eq!(field, 302, "Akamanah's transform id is sent");
-    assert_eq!(
-        i32::from_le_bytes([plain[at], plain[at + 1], plain[at + 2], plain[at + 3]]),
-        0,
-        "and an un-cursed character still gets 0, as Java always does"
     );
 }
 
@@ -1433,13 +1364,14 @@ fn the_drop_announce_carries_the_zone_coordinates() {
         })
         .expect("the drop announce");
 
-    // Layout: opcode(1) id(i16) count(u8) then params; the first is the zone.
-    assert_eq!(pkt[3], 2, "two parameters: the zone and the item name");
-    assert_eq!(pkt[4], 7, "TYPE_ZONE_NAME, not TYPE_SYSTEM_STRING (13)");
+    // CT_0 layout: opcode(1) id(i32) count(i32) then per param a type(i32) +
+    // payload; the first is the zone.
     let coord =
         |off: usize| i32::from_le_bytes([pkt[off], pkt[off + 1], pkt[off + 2], pkt[off + 3]]);
+    assert_eq!(coord(5), 2, "two parameters: the zone and the item name");
+    assert_eq!(coord(9), 7, "TYPE_ZONE_NAME, not TYPE_SYSTEM_STRING (13)");
     assert_eq!(
-        (coord(5), coord(9), coord(13)),
+        (coord(13), coord(17), coord(21)),
         (1234, 5678, -90),
         "the drop point, which is what the client resolves the region from"
     );

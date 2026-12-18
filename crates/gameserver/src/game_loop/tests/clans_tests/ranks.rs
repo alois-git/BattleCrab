@@ -108,7 +108,8 @@ fn set_clan_level_updates_leader_pledge_class_and_rebroadcasts() {
     );
     let pkts = drain(&mut a_rx);
     assert!(
-        pkts.iter().any(|p| p[0] == 0x32),
+        pkts.iter()
+            .any(|p| p[0] == server_packets::opcodes::USER_INFO),
         "fresh UserInfo on the level change"
     );
 }
@@ -327,7 +328,7 @@ fn clan_level_up_ladder() {
     world.clans.get_mut(&5000).unwrap().dissolving_expiry_time = i64::MAX;
     bypass(&mut world, 1);
     assert!(ids_after_opcode(&drain(&mut a_rx), server_packets::opcodes::SYSTEM_MESSAGE).contains(
-        &server_packets::sm_ids::AS_YOU_ARE_SCHEDULED_FOR_CLAN_DISSOLUTION_LEVEL_CANNOT_INCREASE
+        &server_packets::sm_ids::YOU_CANNOT_RAISE_YOUR_CLAN_LEVEL_DURING_THE_TERM_OF_DISPERSION_POSTPONEMENT
     ));
     world.clans.get_mut(&5000).unwrap().dissolving_expiry_time = 0;
 
@@ -335,7 +336,7 @@ fn clan_level_up_ladder() {
     bypass(&mut world, 1);
     assert!(
         ids_after_opcode(&drain(&mut a_rx), server_packets::opcodes::SYSTEM_MESSAGE).contains(
-            &server_packets::sm_ids::THE_CONDITIONS_TO_INCREASE_THE_CLAN_S_LEVEL_HAVE_NOT_BEEN_MET
+            &server_packets::sm_ids::THE_CONDITIONS_NECESSARY_TO_INCREASE_THE_CLAN_S_LEVEL_HAVE_NOT_BEEN_MET
         )
     );
 
@@ -358,7 +359,7 @@ fn clan_level_up_ladder() {
     let a_sms = ids_after_opcode(&a_pkts, server_packets::opcodes::SYSTEM_MESSAGE);
     assert!(a_sms.contains(&server_packets::sm_ids::S1_ADENA_DISAPPEARED));
     assert!(a_sms.contains(&server_packets::sm_ids::YOUR_SP_HAS_DECREASED_BY_S1));
-    assert!(a_sms.contains(&server_packets::sm_ids::YOUR_CLAN_S_LEVEL_HAS_INCREASED));
+    assert!(a_sms.contains(&server_packets::sm_ids::YOUR_CLAN_S_SKILL_LEVEL_HAS_INCREASED));
     assert!(
         a_pkts
             .iter()
@@ -367,7 +368,7 @@ fn clan_level_up_ladder() {
     );
     assert!(
         ids_after_opcode(&drain(&mut b_rx), server_packets::opcodes::SYSTEM_MESSAGE)
-            .contains(&server_packets::sm_ids::YOUR_CLAN_S_LEVEL_HAS_INCREASED)
+            .contains(&server_packets::sm_ids::YOUR_CLAN_S_SKILL_LEVEL_HAS_INCREASED)
     );
     assert!(drain_db(&mut db_rx).iter().any(|c| matches!(
         c,
@@ -401,7 +402,7 @@ fn clan_level_up_ladder() {
     );
     assert!(
         ids_after_opcode(&drain(&mut a_rx), server_packets::opcodes::SYSTEM_MESSAGE)
-            .contains(&server_packets::sm_ids::S1_DISAPPEARED)
+            .contains(&server_packets::sm_ids::S1_HAS_DISAPPEARED)
     );
 }
 
@@ -433,11 +434,12 @@ fn rank_privs_edit_and_refresh() {
     drain(&mut a_rx);
     drain(&mut b_rx);
 
-    // A plain member's action-2 edit is answered but not stored.
+    // A plain member's action-2 edit is dropped (CT_0 answers only the
+    // non-edit actions with ManagePledgePower).
     clans::handle_request_pledge_power(&mut world, 2, &pledge_power_body(5, 2, Some(0xFF)));
     assert!(world.clans[&5000].rank_privs.is_empty());
     assert!(
-        drain(&mut b_rx)
+        !drain(&mut b_rx)
             .iter()
             .any(|p| p[0] == server_packets::opcodes::MANAGE_PLEDGE_POWER)
     );
@@ -475,7 +477,7 @@ fn rank_privs_edit_and_refresh() {
     clans::handle_request_pledge_power_grade_list(&world, 1);
     let list = drain(&mut a_rx)
         .into_iter()
-        .find(|p| is_ex(p, 0x3D))
+        .find(|p| is_ex(p, server_packets::opcodes::PLEDGE_POWER_GRADE_LIST))
         .expect("PledgePowerGradeList");
     assert_eq!(i32::from_le_bytes([list[3], list[4], list[5], list[6]]), 9);
 }
@@ -545,7 +547,7 @@ fn member_power_grade_and_info_panes() {
     );
     assert!(
         ids_after_opcode(&drain(&mut b_rx), server_packets::opcodes::SYSTEM_MESSAGE).contains(
-            &server_packets::sm_ids::CLAN_MEMBER_C1_S_PRIVILEGE_LEVEL_HAS_BEEN_CHANGED_TO_S2
+            &server_packets::sm_ids::CLAN_MEMBER_S1_S_PRIVILEGE_LEVEL_HAS_BEEN_CHANGED_TO_S2
         )
     );
     assert!(drain_db(&mut db_rx).iter().any(|c| matches!(
@@ -567,7 +569,7 @@ fn member_power_grade_and_info_panes() {
     let pkts = drain(&mut a_rx);
     let power = pkts
         .iter()
-        .find(|p| is_ex(p, 0x3E))
+        .find(|p| is_ex(p, server_packets::opcodes::PLEDGE_RECEIVE_POWER_INFO))
         .expect("PledgeReceivePowerInfo");
     assert_eq!(
         i32::from_le_bytes([power[3], power[4], power[5], power[6]]),
@@ -575,7 +577,11 @@ fn member_power_grade_and_info_panes() {
         "grade in the pane"
     );
     clans::handle_request_pledge_member_info(&world, 1, &member_query_body("P3002"));
-    assert!(drain(&mut a_rx).iter().any(|p| is_ex(p, 0x3F)));
+    assert!(
+        drain(&mut a_rx)
+            .iter()
+            .any(|p| is_ex(p, server_packets::opcodes::PLEDGE_RECEIVE_MEMBER_INFO))
+    );
 }
 
 /// Enter-world derives privileges from the rank table: the leader gets the

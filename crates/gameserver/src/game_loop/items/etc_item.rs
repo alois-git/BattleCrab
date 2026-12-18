@@ -118,11 +118,7 @@ fn summon_item_allowed(world: &mut World, client_id: u32, object_id: i32) -> boo
         return false;
     }
     if crate::game_loop::character::sit_stand::is_sitting(world, object_id) {
-        helpers::send_sm_bare_to_client(
-            world,
-            client_id,
-            sm_ids::YOU_CANNOT_USE_ACTIONS_AND_SKILLS_WHILE_THE_CHARACTER_IS_SITTING,
-        );
+        helpers::send_sm_bare_to_client(world, client_id, sm_ids::YOU_CANNOT_MOVE_WHILE_SITTING);
         return false;
     }
     // `player.hasPet() || player.isMounted()` — one summon at a time, and a
@@ -215,7 +211,7 @@ fn roll_dice(world: &mut World, client_id: u32, object_id: i32, item_object_id: 
     // zone, or to the party outside one (Java's own `TODO: Verify this!`).
     let name = helpers::player_name(world, object_id).unwrap_or_default();
     let sm = server_packets::system_message_with(
-        sm_ids::C1_HAS_ROLLED_A_S2,
+        sm_ids::S1_HAS_ROLLED_S2,
         &[SmParam::Text(name), SmParam::Int(number)],
     );
     helpers::send_to_client(world, client_id, sm.clone());
@@ -620,7 +616,10 @@ fn extract_item(world: &mut World, client_id: u32, object_id: i32, item_object_i
         helpers::send_to_client(
             world,
             client_id,
-            server_packets::system_message_with(sm_ids::THERE_WAS_NOTHING_FOUND_INSIDE, &[]),
+            server_packets::system_message_with(
+                sm_ids::THERE_WAS_NOTHING_FOUND_INSIDE_OF_THAT,
+                &[],
+            ),
         );
         return;
     }

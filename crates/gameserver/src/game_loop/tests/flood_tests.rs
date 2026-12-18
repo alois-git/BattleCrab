@@ -189,9 +189,11 @@ fn the_ban_punishment_records_an_account_ban() {
 /// and the `0xD0` envelope itself must not be charged separately.
 #[test]
 fn the_ex_packet_path_is_gated_by_sub_opcode() {
+    // CT_0's only ex-packet flood gate: `RequestExEnchantSkill` →
+    // `PlayerAction` (Interlude has no mail, so no SendMail ex packet).
     assert_eq!(
-        flood::action_for_ex_opcode(exop::REQUEST_SEND_POST),
-        Some(FloodAction::SendMail)
+        flood::action_for_ex_opcode(exop::REQUEST_EX_ENCHANT_SKILL),
+        Some(FloodAction::PlayerAction)
     );
     assert_eq!(
         flood::action_for_opcode(cop::EX_PACKET),
@@ -200,16 +202,16 @@ fn the_ex_packet_path_is_gated_by_sub_opcode() {
     );
 
     let (mut world, ..) = test_world();
-    set_flood_config(&mut world, "FloodProtectorSendMailInterval = 6000\n");
+    set_flood_config(&mut world, LONG_WINDOW);
     let _rx = ingame_player(&mut world, 1, 5006, 0, 0, 0);
 
     assert!(
-        flood::gate(&mut world, 1, FloodAction::SendMail),
-        "first mail allowed"
+        flood::gate(&mut world, 1, FloodAction::PlayerAction),
+        "first skill enchant allowed"
     );
     assert!(
-        !flood::gate(&mut world, 1, FloodAction::SendMail),
-        "second mail inside the window refused"
+        !flood::gate(&mut world, 1, FloodAction::PlayerAction),
+        "second skill enchant inside the window refused"
     );
 }
 

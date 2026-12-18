@@ -111,62 +111,75 @@ pub(crate) fn handle_feed_tick(world: &mut World, pet_oid: i32) {
         p.fed = if p.fed > cost { p.fed - cost } else { 0 };
     }
 
-    // Auto-eat: the food lives in the *pet's* inventory, not the owner's.
-    let food_id = npc_template_id(world, pet_oid)
-        .and_then(|id| world.data.pet_data.get(id))
-        .map(|t| t.food_item_id)
-        .unwrap_or(0);
-    let has_food = food_id > 0
-        && world
-            .objects
-            .get_component::<crate::model::inventory::PetInventory>(&owner)
-            .is_some_and(|pi| pi.0.count_of(food_id) > 0);
-
-    if is_hungry(world, pet_oid) && has_food {
-        // `handler.useItem(pet, food, false)` → destroy one, apply the skill.
-        if let Some(pi) = world
-            .objects
-            .get_component_mut::<crate::model::inventory::PetInventory>(&owner)
-        {
-            pi.0.remove_item(food_id, 1);
-        }
-        for (skill_id, skill_level) in item_skills(world, food_id) {
-            apply_food_skill(world, pet_oid, skill_id, skill_level);
-        }
-        notify_owner(
-            world,
-            owner,
-            sm_ids::YOUR_PET_WAS_HUNGRY_SO_IT_ATE_S1,
-            &[SmParam::ItemName(food_id)],
-        );
-        send_pet_item_list(world, owner);
-        // Still hungry after one helping — Java says so explicitly.
-        if is_hungry(world, pet_oid) {
+    // CT_0 `Pet.FeedTask`: a starving pet first — 30% it walks off, otherwise
+    // it refuses orders this tick and nothing is eaten.
+    if is_uncontrollable(world, pet_oid) {
+        if world.roll(100) < 30 {
             notify_owner(
                 world,
                 owner,
-                sm_ids::YOUR_PET_ATE_A_LITTLE_BUT_IS_STILL_HUNGRY,
+                sm_ids::STARVING_GRUMPY_AND_FED_UP_YOUR_PET_HAS_LEFT,
                 &[],
             );
-        }
-    } else if is_uncontrollable(world, pet_oid) {
-        // Java `deleteMe` only when the species has *no* food ids at all;
-        // otherwise it nags. A starving pet with a defined food item keeps
-        // sulking until fed rather than vanishing.
-        if food_id == 0 {
-            notify_owner(world, owner, sm_ids::THE_PET_IS_NOW_LEAVING, &[]);
             sync_pet_row(world, owner);
             unsummon_servitor(world, owner);
             return;
         }
-        notify_owner(world, owner, sm_ids::YOUR_PET_IS_STARVING, &[]);
-    } else if is_hungry(world, pet_oid) {
         notify_owner(
             world,
             owner,
-            sm_ids::THERE_IS_NOT_MUCH_TIME_REMAINING_UNTIL_THE_PET_LEAVES,
+            sm_ids::YOUR_PET_SERVITOR_IS_UNRESPONSIVE_AND_WILL_NOT_OBEY_ANY_ORDERS,
             &[],
         );
+    } else {
+        // Auto-eat: the food lives in the *pet's* inventory, not the owner's.
+        let food_id = npc_template_id(world, pet_oid)
+            .and_then(|id| world.data.pet_data.get(id))
+            .map(|t| t.food_item_id)
+            .unwrap_or(0);
+        if food_id == 0 {
+            // No food defined for the species: only the warning.
+            if is_hungry(world, pet_oid) {
+                notify_owner(
+                    world,
+                    owner,
+                    sm_ids::YOUR_PET_IS_VERY_HUNGRY_PLEASE_BE_CAREFUL,
+                    &[],
+                );
+            }
+        } else {
+            let has_food = world
+                .objects
+                .get_component::<crate::model::inventory::PetInventory>(&owner)
+                .is_some_and(|pi| pi.0.count_of(food_id) > 0);
+            if has_food && is_hungry(world, pet_oid) {
+                notify_owner(
+                    world,
+                    owner,
+                    sm_ids::YOUR_PET_WAS_HUNGRY_SO_IT_ATE_S1,
+                    &[SmParam::ItemName(food_id)],
+                );
+                // `handler.useItem(pet, food, false)` → destroy one, apply the skill.
+                if let Some(pi) = world
+                    .objects
+                    .get_component_mut::<crate::model::inventory::PetInventory>(&owner)
+                {
+                    pi.0.remove_item(food_id, 1);
+                }
+                for (skill_id, skill_level) in item_skills(world, food_id) {
+                    apply_food_skill(world, pet_oid, skill_id, skill_level);
+                }
+                send_pet_item_list(world, owner);
+            }
+            if is_uncontrollable(world, pet_oid) {
+                notify_owner(
+                    world,
+                    owner,
+                    sm_ids::YOUR_PET_SERVITOR_IS_UNRESPONSIVE_AND_WILL_NOT_OBEY_ANY_ORDERS,
+                    &[],
+                );
+            }
+        }
     }
 
     send_pet_info(world, owner, pet_oid, PetInfoKind::Default);
@@ -429,13 +442,13 @@ pub(crate) fn handle_pet_use_item(world: &mut World, client_id: u32, body: &[u8]
 }
 
 /// `(objectId: i32, count: i64)` — the layout both transfer packets share.
+/// CT_0 `RequestGiveItemToPet` / `RequestGetItemFromPet`: object id + an
+/// **int** amount (the latter's trailing unknown int is ignored).
 fn read_oid_and_count(body: &[u8]) -> Option<(i32, i64)> {
-    if body.len() < 12 {
-        return None;
-    }
-    let oid = i32::from_le_bytes([body[0], body[1], body[2], body[3]]);
-    let count = i64::from_le_bytes(body[4..12].try_into().ok()?);
-    Some((oid, count))
+    let mut r = commons::network::PacketReader::new(body);
+    let oid = r.read_i32()?;
+    let count = r.read_i32()?;
+    Some((oid, i64::from(count)))
 }
 
 fn player_for_client(world: &World, client_id: u32) -> Option<i32> {

@@ -226,7 +226,7 @@ fn a_stun_mid_swing_drops_the_hit_that_was_already_in_flight() {
     let landed = |w: &mut World, rx: &mut _, seq: u64| {
         drain(rx);
         handle_attack_hit(w, VICTIM, CASTER, 25, false, false, seq);
-        has_system_message(&drain(rx), sm_ids::C1_HAS_INFLICTED_S3_DAMAGE_ON_C2)
+        has_system_message(&drain(rx), sm_ids::YOU_HIT_FOR_S1_DAMAGE)
     };
     assert!(
         !landed(&mut world, &mut vout, queued),
@@ -248,7 +248,7 @@ fn a_stun_mid_swing_drops_the_hit_that_was_already_in_flight() {
 
 /// The object ids named by every `MagicSkillCanceled` in `packets`.
 fn canceled_ids(packets: &[Vec<u8>]) -> Vec<i32> {
-    subject_ids(packets, server_packets::opcodes::MAGIC_SKILL_CANCELED)
+    subject_ids(packets, server_packets::opcodes::MAGIC_SKILL_CANCELD)
 }
 
 /// A stun/sleep landing mid-cast has to stop the cast *animation*, not just the

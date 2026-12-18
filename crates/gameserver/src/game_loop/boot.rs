@@ -5,7 +5,6 @@ use super::commerce::offline_trade;
 use super::events;
 use super::items::cursed_weapon;
 use super::manor;
-use super::moderation::bot_report;
 use super::net;
 use super::olympiad;
 use super::space::boats;
@@ -31,7 +30,6 @@ pub(super) fn boot(world: &mut World) {
     // Java `DailyTaskManager`: the daily 06:30 reset (recommends + vitality
     // refill). Scheduled once here; the task reschedules itself every 24 h.
     daily_tasks::schedule_initial_daily_reset(world);
-    bot_report::schedule_initial_points_reset(world);
     restart::schedule_server_restart(world);
     // Grand bosses spawn/respawn once their data lands — the `grandboss_data`
     // table arrives asynchronously as `DbEvent::GrandBossesLoaded`, so
@@ -66,8 +64,6 @@ pub(super) fn shutdown_flush(world: &mut World) {
     // realtime storing off; with it on (this dist) the rows are already current
     // and Java skips the sweep entirely.
     offline_trade::store_offliners(world);
-    // `Shutdown` → `BotReportTable.saveReportedCharData()`.
-    bot_report::save_reports(world);
     // `DBSpawnManager.updateDb` — every living raid boss's current HP/MP, so a
     // restart mid-fight resumes at the HP the boss was left on.
     boss_respawn::save_all_bosses(world);

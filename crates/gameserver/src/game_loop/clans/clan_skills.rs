@@ -399,7 +399,7 @@ pub(crate) fn force_new_leader(world: &mut World, clan_id: i32, new_leader: i32)
         helpers::send_sm_to_player(
             world,
             oid,
-            sm_ids::CLAN_LEADER_PRIVILEGES_HAVE_BEEN_TRANSFERRED_TO_C1,
+            sm_ids::CLAN_LORD_PRIVILEGES_HAVE_BEEN_TRANSFERRED_TO_S1,
             &[SmParam::Text(name.clone())],
         );
     }

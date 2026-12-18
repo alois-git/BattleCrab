@@ -174,9 +174,11 @@ fn learn_and_cast_buff_skill_applies_and_expires() {
         out_rx.try_recv().unwrap()[0],
         server_packets::opcodes::ACQUIRE_SKILL_DONE
     );
-    assert_eq!(out_rx.try_recv().unwrap()[0], 0x5F); // SkillList
-    let _ = out_rx.try_recv().unwrap(); // AcquireSkillList
-    let _ = out_rx.try_recv().unwrap(); // UserInfo
+    assert_eq!(
+        out_rx.try_recv().unwrap()[0],
+        server_packets::opcodes::SKILL_LIST
+    );
+    drain(&mut out_rx); // the rest of the learn refresh (UserInfo, …)
 
     // --- Cast: RequestMagicSkillUse(91). ---
     handle_request_magic_skill_use(&mut world, 1, &magic_skill_use_body(91, false));
@@ -220,7 +222,10 @@ fn learn_and_cast_buff_skill_applies_and_expires() {
         out_rx.try_recv().unwrap()[0],
         server_packets::opcodes::STATUS_UPDATE
     ); // final MP consume
-    assert_eq!(out_rx.try_recv().unwrap()[0], 0x85); // AbnormalStatusUpdate
+    assert_eq!(
+        out_rx.try_recv().unwrap()[0],
+        server_packets::opcodes::ABNORMAL_STATUS_UPDATE
+    );
     let _ = out_rx.try_recv().unwrap(); // UserInfo (buff changed pDef → broadcastUserInfo)
 
     {
@@ -243,7 +248,7 @@ fn learn_and_cast_buff_skill_applies_and_expires() {
 
     let _ = out_rx.try_recv().unwrap(); // UserInfo (buff removal reverted pDef → broadcastUserInfo)
     let expired = out_rx.try_recv().unwrap();
-    assert_eq!(expired[0], 0x85);
+    assert_eq!(expired[0], server_packets::opcodes::ABNORMAL_STATUS_UPDATE);
     assert_eq!(
         &expired[1..3],
         &[0, 0],
@@ -281,7 +286,9 @@ fn buff_on_other_player_lands_on_target() {
     }
     let b_packets = drain(&mut b_rx);
     assert!(
-        b_packets.iter().any(|p| p[0] == 0x85),
+        b_packets
+            .iter()
+            .any(|p| p[0] == server_packets::opcodes::ABNORMAL_STATUS_UPDATE),
         "target's client gets the AbnormalStatusUpdate"
     );
     assert_eq!(pbuffs(&world, 3001), 0, "nothing lands on the caster");
@@ -383,39 +390,6 @@ fn buff_on_monster_modifies_stats_and_reverts() {
             .0
             .is_empty(),
         "buff removed on expiry"
-    );
-}
-
-/// Bug fix: a buff cast on a monster is shown in the target window of players
-/// who have it selected (`ExAbnormalStatusUpdateFromTarget`, 0xFE:0xE6).
-#[test]
-fn buff_on_monster_shows_in_target_window() {
-    let (mut world, _db_rx, _link_rx) = combat_test_world();
-    let mut a_rx = ingame_caster(&mut world, 1, 3001, 0, 0);
-    let npc_oid = NPC_OID + 22;
-    spawn_targeted_monster(&mut world, &mut a_rx, npc_oid, 50); // caster now targets the mob
-
-    handle_request_magic_skill_use(&mut world, 1, &magic_skill_use_body(1068, true));
-    advance_ticks(&mut world, 12);
-
-    let pkt = drain(&mut a_rx)
-        .into_iter()
-        .find(|p| p.len() >= 13 && is_ex(p, 0x00E6))
-        .expect("ExAbnormalStatusUpdateFromTarget sent to the observer");
-    assert_eq!(
-        i32::from_le_bytes(pkt[3..7].try_into().unwrap()),
-        npc_oid,
-        "for the buffed mob"
-    );
-    assert_eq!(
-        i16::from_le_bytes(pkt[7..9].try_into().unwrap()),
-        1,
-        "one buff shown"
-    );
-    assert_eq!(
-        i32::from_le_bytes(pkt[9..13].try_into().unwrap()),
-        1068,
-        "Might listed in the target window"
     );
 }
 
@@ -693,10 +667,8 @@ fn transformation_skill_polymorphs_and_reverts_on_expiry() {
     handle_request_magic_skill_use(&mut world, 1, &magic_skill_use_body(617, false));
     let refused = drain(&mut rx);
     assert!(
-        has_system_message(
-            &refused,
-            server_packets::sm_ids::YOU_ALREADY_POLYMORPHED_AND_CANNOT_POLYMORPH_AGAIN
-        ),
+        refused.iter().any(|p| system_message_text(p).as_deref()
+            == Some("You already polymorphed and cannot polymorph again.")),
         "already-polymorphed refusal sent"
     );
     assert!(
@@ -773,10 +745,8 @@ fn transformation_skill_polymorphs_and_reverts_on_expiry() {
     handle_request_magic_skill_use(&mut world, 1, &magic_skill_use_body(618, false));
     let refused = drain(&mut rx);
     assert!(
-        has_system_message(
-            &refused,
-            server_packets::sm_ids::YOU_CANNOT_TRANSFORM_WHILE_RIDING_A_PET
-        ),
+        refused.iter().any(|p| system_message_text(p).as_deref()
+            == Some("You cannot transform while riding a pet.")),
         "mounted refusal sent"
     );
     assert_eq!(
@@ -808,7 +778,7 @@ fn transformation_skill_polymorphs_and_reverts_on_expiry() {
     assert!(
         has_system_message(
             &refused,
-            server_packets::sm_ids::YOU_CANNOT_USE_ACTIONS_AND_SKILLS_WHILE_THE_CHARACTER_IS_SITTING
+            server_packets::sm_ids::YOU_CANNOT_MOVE_WHILE_SITTING
         ),
         "sitting refusal sent"
     );
@@ -895,7 +865,7 @@ fn mp_consume_per_level_toggle_drains_mp_and_self_deactivates() {
     assert!(
         has_system_message(
             &packets,
-            server_packets::sm_ids::YOUR_SKILL_WAS_DEACTIVATED_DUE_TO_LACK_OF_MP
+            server_packets::sm_ids::YOUR_SKILL_WAS_REMOVED_DUE_TO_A_LACK_OF_MP
         ),
         "deactivation SystemMessage sent"
     );

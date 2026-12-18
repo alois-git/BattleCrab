@@ -7,7 +7,6 @@ mod charges;
 mod damage;
 mod debuffs;
 mod dispel;
-mod fly;
 mod hate;
 mod learning;
 mod npc;
@@ -22,9 +21,6 @@ use crate::game_loop::combat::death;
 use crate::game_loop::skills::expertise;
 use crate::game_loop::skills::skill_by_id;
 use crate::game_loop::stats::passive_skills;
-use commons::system_messages::generated::{
-    C1_HAS_RESISTED_S2_CHANCE_WAS_S3, S1_LANDED_ON_C2_CHANCE_WAS_S3,
-};
 
 /// Spawn the level-5 test mob (40001) targeted for a debuff cast and drain the
 /// spawn/target chatter, returning its object id.

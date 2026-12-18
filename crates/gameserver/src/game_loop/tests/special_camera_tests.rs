@@ -1,4 +1,4 @@
-//! `SpecialCamera` (0xD6) — the cinematic camera packet.
+//! `SpecialCamera` (0xC7) — the cinematic camera packet.
 
 /// The wire is **eleven** ints after the opcode, not twelve: Java's canonical
 /// constructor accepts `range` and never writes it. A port that helpfully
@@ -17,7 +17,10 @@ fn the_wire_carries_eleven_ints_and_drops_range() {
         0, 0, 1, 0, 0,
     );
     assert_eq!(pkt.len(), 1 + 11 * 4, "opcode + eleven ints");
-    assert_eq!(pkt[0], 0xD6);
+    assert_eq!(
+        pkt[0],
+        crate::network::server_packets::opcodes::SPECIAL_CAMERA
+    );
 
     let field = |i: usize| i32::from_le_bytes(pkt[1 + i * 4..5 + i * 4].try_into().unwrap());
     assert_eq!(field(0), 1_000, "object id");

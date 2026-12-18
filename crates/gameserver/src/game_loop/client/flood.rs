@@ -3,12 +3,12 @@
 //!
 //! # Where the check lives
 //!
-//! Java calls `getClient().getFloodProtectors().canX()` from inside **41
-//! separate client-packet handlers**. This port has one dispatch site where
-//! Java has 41, so the check is table-driven instead: [`action_for_opcode`] /
+//! Java calls `getClient().getFloodProtectors().canX()` from inside **31
+//! separate client-packet handlers** (CT_0). This port has one dispatch site
+//! where Java has 31, so the check is table-driven instead: [`action_for_opcode`] /
 //! [`action_for_ex_opcode`] map an opcode onto its protector slot and
 //! [`crate::game_loop::client::dispatch::on_packet`] consults it once, before the handler runs.
-//! Same slots, same shared counters (all 24 of Java's `canPerformTransaction`
+//! Same slots, same shared counters (all 17 of Java's `canPerformTransaction`
 //! call sites share one `Transaction` protector, and so do their opcodes here),
 //! but a missed call site is a missing table row rather than a silently
 //! unguarded packet.
@@ -173,15 +173,14 @@ impl FloodProtectors {
 /// The protector slot guarding a plain (single-byte) opcode, or `None` if Java
 /// does not flood-protect that packet.
 ///
-/// Every row is one Java `getFloodProtectors().canX()` call site. Four Java
-/// sites have no row because the port does not dispatch the packet:
-/// `RequestCrystallizeEstimate`, `RequestCrystallizeItemCancel`,
-/// `RequestPreviewItem` (Transaction) and `RequestOneDayRewardReceive`
-/// (PlayerAction) — each unported for its own reasons, and each will need a row
-/// here when it lands.
+/// Every row is one CT_0 `getFloodProtectors().canX()` call site in
+/// `network/clientpackets`. The one CT_0 site without a row is
+/// `RequestEnchantItem`'s `canEnchantItem`: CT_0 never loads the
+/// `EnchantItem` protector's settings (`FloodProtectorConfig.load` has no
+/// line for it), so its interval stays 0 and the check always passes.
 pub fn action_for_opcode(opcode: u8) -> Option<FloodAction> {
     Some(match opcode {
-        // --- Transaction (Java: 24 sites, one shared protector) -------------
+        // --- Transaction (CT_0: 17 sites, one shared protector) -------------
         cop::REQUEST_BUY_ITEM
         | cop::REQUEST_BUY_SEED
         | cop::REQUEST_CRYSTALLIZE_ITEM
@@ -191,6 +190,7 @@ pub fn action_for_opcode(opcode: u8) -> Option<FloodAction> {
         | cop::REQUEST_HENNA_EQUIP
         | cop::REQUEST_HENNA_REMOVE
         | cop::REQUEST_PACKAGE_SEND
+        | cop::REQUEST_PREVIEW_ITEM
         | cop::REQUEST_PRIVATE_STORE_BUY
         | cop::REQUEST_PRIVATE_STORE_SELL
         | cop::REQUEST_RECIPE_BOOK_DESTROY
@@ -200,10 +200,7 @@ pub fn action_for_opcode(opcode: u8) -> Option<FloodAction> {
         | cop::TRADE_DONE => FloodAction::Transaction,
 
         // --- PlayerAction ---------------------------------------------------
-        // `ATTACK` (0x01) and `ATTACK_REQUEST` (0x32) share one handler here;
-        // Java flood-protects `AttackRequest`, and the other opcode reaches the
-        // same code, so both are charged.
-        cop::ACTION | cop::ATTACK | cop::ATTACK_REQUEST => FloodAction::PlayerAction,
+        cop::ACTION | cop::ATTACK_REQUEST => FloodAction::PlayerAction,
 
         // --- CharacterSelect ------------------------------------------------
         cop::CHARACTER_DELETE | cop::CHARACTER_RESTORE | cop::CHARACTER_SELECT => {
@@ -230,15 +227,7 @@ pub fn action_for_opcode(opcode: u8) -> Option<FloodAction> {
 /// The protector slot guarding a `0xD0` extended sub-opcode.
 pub fn action_for_ex_opcode(sub: u16) -> Option<FloodAction> {
     Some(match sub {
-        exop::REQUEST_BID_ITEM_AUCTION
-        | exop::REQUEST_CANCEL_POST_ATTACHMENT
-        | exop::REQUEST_POST_ATTACHMENT
-        | exop::REQUEST_REFUND_ITEM
-        | exop::REQUEST_REJECT_POST_ATTACHMENT => FloodAction::Transaction,
-
         exop::REQUEST_EX_ENCHANT_SKILL => FloodAction::PlayerAction,
-        exop::REQUEST_INFO_ITEM_AUCTION => FloodAction::ItemAuction,
-        exop::REQUEST_SEND_POST => FloodAction::SendMail,
 
         _ => return None,
     })
@@ -364,7 +353,7 @@ fn apply_punishment(
 /// call sites for these live in the **datapack scripts**, not under `java/`
 /// (the same grep blind spot `game_loop::social::chat`'s module header describes).
 #[cfg(test)]
-const UNMAPPED_ACTIONS: [FloodAction; 5] = [
+const UNMAPPED_ACTIONS: [FloodAction; 7] = [
     // `handlers/itemhandlers/RollingDice.java` / `SummonItems.java` call these
     // two; the port's item handlers do not consult them yet.
     FloodAction::RollDice,
@@ -376,6 +365,10 @@ const UNMAPPED_ACTIONS: [FloodAction; 5] = [
     // `ChatHeroVoice` (`game_loop::social::chat::hero_voice` calls `gate` directly).
     FloodAction::Subclass,
     FloodAction::HeroVoice,
+    // CT_0 keeps these config slots (`FloodProtectors.java`) but Interlude has
+    // no mail or item-auction packets, so nothing ever calls them.
+    FloodAction::SendMail,
+    FloodAction::ItemAuction,
 ];
 
 #[cfg(test)]
@@ -566,12 +559,8 @@ mod tests {
             Some(FloodAction::ServerBypass)
         );
         assert_eq!(
-            action_for_ex_opcode(exop::REQUEST_SEND_POST),
-            Some(FloodAction::SendMail)
-        );
-        assert_eq!(
-            action_for_ex_opcode(exop::REQUEST_INFO_ITEM_AUCTION),
-            Some(FloodAction::ItemAuction)
+            action_for_ex_opcode(exop::REQUEST_EX_ENCHANT_SKILL),
+            Some(FloodAction::PlayerAction)
         );
         // The ex-packet envelope itself must not be charged, or every extended
         // packet would pay twice — once for 0xD0, once for its sub-opcode.

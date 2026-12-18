@@ -50,7 +50,7 @@ fn heal_on_other_restores_hp_with_formula() {
     );
     assert_eq!(
         sm_id(&b_rx.try_recv().unwrap()),
-        server_packets::sm_ids::S2_HP_HAS_BEEN_RESTORED_BY_C1
+        server_packets::sm_ids::S2_HP_HAS_BEEN_RESTORED_BY_S1
     );
     assert_eq!(
         b_rx.try_recv().unwrap()[0],
@@ -58,25 +58,35 @@ fn heal_on_other_restores_hp_with_formula() {
     );
 }
 
-/// The `Buy <listId>` bypass opens the buy window: the BUY tab (type 0,
-/// list id + adena + both products) and the SELL tab (type 1).
+/// The `Buy <listId>` bypass opens CT_0's `BuyList` window: adena (i32),
+/// list id, then both products. (Interlude has no buy/sell tabs: selling is
+/// its own `Sell` bypass and `SellList`.)
 #[test]
 fn buy_bypass_opens_buy_and_sell_tabs() {
     let (mut world, _db_rx, mut rx) = shop_world();
     handle_request_bypass_to_server(&mut world, 1, &bypass_body(&format!("npc_{NPC_OID}_Buy 3")));
     let pkts = drain(&mut rx);
-    let tabs: Vec<_> = pkts
+    let lists: Vec<_> = pkts
         .iter()
-        .filter(|p| is_ex(p, crate::network::trade::EX_BUY_SELL_LIST))
+        .filter(|p| p[0] == server_packets::opcodes::BUY_LIST)
         .collect();
-    assert_eq!(tabs.len(), 2, "buy + sell tab");
-    // BUY tab: type 0, money 1000, list id 3, then the product table.
-    let buy = tabs[0];
-    assert_eq!(i32::from_le_bytes(buy[3..7].try_into().unwrap()), 0);
-    assert_eq!(i64::from_le_bytes(buy[7..15].try_into().unwrap()), 1000);
-    assert_eq!(i32::from_le_bytes(buy[15..19].try_into().unwrap()), 3);
-    // SELL tab leads with type 1.
-    assert_eq!(i32::from_le_bytes(tabs[1][3..7].try_into().unwrap()), 1);
+    assert_eq!(lists.len(), 1, "one BuyList window");
+    let buy = lists[0];
+    assert_eq!(
+        i32::from_le_bytes(buy[1..5].try_into().unwrap()),
+        1000,
+        "money"
+    );
+    assert_eq!(
+        i32::from_le_bytes(buy[5..9].try_into().unwrap()),
+        3,
+        "list id"
+    );
+    assert_eq!(
+        i16::from_le_bytes(buy[9..11].try_into().unwrap()),
+        2,
+        "both products"
+    );
 
     // A non-merchant NPC refuses the same bypass.
     add_test_npc(&mut world, NPC_OID + 1, 30002, "Folk", 5, 120, 0, 0);
@@ -89,7 +99,7 @@ fn buy_bypass_opens_buy_and_sell_tabs() {
     assert!(
         !pkts
             .iter()
-            .any(|p| is_ex(p, crate::network::trade::EX_BUY_SELL_LIST))
+            .any(|p| p[0] == server_packets::opcodes::BUY_LIST)
     );
 }
 
@@ -116,8 +126,8 @@ fn private_store_sell_and_buy() {
     w.write_i32(0); // not package
     w.write_i32(1); // one line
     w.write_i32(crystal_oid);
-    w.write_i64(4);
-    w.write_i64(100);
+    w.write_i32(4);
+    w.write_i32(100);
     on_packet(&mut world, 1, w.into_bytes());
     assert_eq!(
         world
@@ -144,8 +154,8 @@ fn private_store_sell_and_buy() {
     w.write_i32(9600); // seller
     w.write_i32(1);
     w.write_i32(crystal_oid);
-    w.write_i64(4);
-    w.write_i64(100);
+    w.write_i32(4);
+    w.write_i32(100);
     on_packet(&mut world, 2, w.into_bytes());
 
     assert_eq!(
@@ -223,7 +233,7 @@ fn player_trade_swaps_items() {
         w.write_u8(cop::ADD_TRADE_ITEM);
         w.write_i32(0);
         w.write_i32(oid);
-        w.write_i64(n);
+        w.write_i32(n as i32);
         w.into_bytes()
     };
 
@@ -299,8 +309,8 @@ fn player_trade_swaps_items() {
     );
 }
 
-/// Build a `SetPrivateStoreListBuy` body: the wanted lines, keyed by item id
-/// with the client's enchant/augment/element tail.
+/// Build a CT_0 `SetPrivateStoreListBuy` body: the wanted lines, keyed by item
+/// id (`itemId, short, short, count, price`).
 fn set_buy_list(lines: &[(i32, i64, i64)]) -> Vec<u8> {
     let mut w = PacketWriter::new();
     w.write_u8(cop::SET_PRIVATE_STORE_LIST_BUY);
@@ -309,20 +319,14 @@ fn set_buy_list(lines: &[(i32, i64, i64)]) -> Vec<u8> {
         w.write_i32(item_id);
         w.write_i16(0); // enchant
         w.write_i16(0); // unknown
-        w.write_i64(count);
-        w.write_i64(price);
-        w.write_i32(0); // augment option 1
-        w.write_i32(0); // augment option 2
-        for _ in 0..8 {
-            w.write_i16(0); // attack element + six defences
-        }
-        w.write_i32(0); // visual id
+        w.write_i32(count as i32);
+        w.write_i32(price as i32);
     }
     w.into_bytes()
 }
 
-/// Build a `RequestPrivateStoreSell` body: the store owner and the offered
-/// lines, with the soul-crystal/SA tails empty.
+/// Build a CT_0 `RequestPrivateStoreSell` body: the store owner and the offered
+/// lines (`objectId, itemId, short, short, count, price`).
 fn store_sell_body(store_player: i32, lines: &[(i32, i32, i64, i64)]) -> Vec<u8> {
     let mut w = PacketWriter::new();
     w.write_u8(cop::REQUEST_PRIVATE_STORE_SELL);
@@ -333,13 +337,8 @@ fn store_sell_body(store_player: i32, lines: &[(i32, i32, i64, i64)]) -> Vec<u8>
         w.write_i32(item_id);
         w.write_i16(0); // enchant
         w.write_i16(0); // unknown
-        w.write_i64(count);
-        w.write_i64(price);
-        w.write_i32(0); // visual
-        w.write_i32(0); // option 1
-        w.write_i32(0); // option 2
-        w.write_u8(0); // soul-crystal options
-        w.write_u8(0); // SA effects
+        w.write_i32(count as i32);
+        w.write_i32(price as i32);
     }
     w.into_bytes()
 }
@@ -473,7 +472,7 @@ fn private_buy_store_refuses_an_unaffordable_list() {
     assert!(
         has_system_message(
             &drain(&mut rx),
-            server_packets::sm_ids::THE_PURCHASE_PRICE_IS_HIGHER_THAN_YOUR_MONEY
+            server_packets::sm_ids::THE_PURCHASE_PRICE_IS_HIGHER_THAN_THE_AMOUNT_OF_MONEY_THAT_YOU_HAVE_AND_SO_YOU_CANNOT_OPEN_A_PERSONAL_STORE
         ),
         "and the client is told why"
     );
@@ -557,7 +556,7 @@ fn package_store_is_all_or_nothing() {
     on_packet(&mut world, 1, act.into_bytes());
     let manage = drain(&mut seller_rx)
         .into_iter()
-        .find(|p| p[0] == server_packets::opcodes::PRIVATE_STORE_MANAGE_LIST)
+        .find(|p| p[0] == server_packets::opcodes::PRIVATE_STORE_MANAGE_LIST_SELL)
         .expect("the manage window");
     assert_eq!(
         i32::from_le_bytes([manage[5], manage[6], manage[7], manage[8]]),
@@ -571,11 +570,11 @@ fn package_store_is_all_or_nothing() {
     w.write_i32(1); // package sale
     w.write_i32(2);
     w.write_i32(a);
-    w.write_i64(5);
-    w.write_i64(100);
+    w.write_i32(5);
+    w.write_i32(100);
     w.write_i32(b);
-    w.write_i64(5);
-    w.write_i64(200);
+    w.write_i32(5);
+    w.write_i32(200);
     on_packet(&mut world, 1, w.into_bytes());
     assert_eq!(
         world
@@ -600,8 +599,8 @@ fn package_store_is_all_or_nothing() {
     w.write_i32(9700);
     w.write_i32(1);
     w.write_i32(a);
-    w.write_i64(5);
-    w.write_i64(100);
+    w.write_i32(5);
+    w.write_i32(100);
     on_packet(&mut world, 2, w.into_bytes());
     assert_eq!(
         world
@@ -628,11 +627,11 @@ fn package_store_is_all_or_nothing() {
     w.write_i32(9700);
     w.write_i32(2);
     w.write_i32(a);
-    w.write_i64(5);
-    w.write_i64(100);
+    w.write_i32(5);
+    w.write_i32(100);
     w.write_i32(b);
-    w.write_i64(5);
-    w.write_i64(200);
+    w.write_i32(5);
+    w.write_i32(200);
     on_packet(&mut world, 2, w.into_bytes());
 
     let buyer = world.objects.get_component::<Inventory>(&9701).unwrap();
@@ -651,43 +650,6 @@ fn package_store_is_all_or_nothing() {
             .store_type,
         0,
         "the emptied store closes"
-    );
-}
-
-/// **`SetPrivateStoreWholeMsg` (ex 0x47) titles the package store** and echoes
-/// `ExPrivateStoreSetWholeMsg` back — the package-sell counterpart of
-/// `PrivateStoreMsgSell`, which was missing entirely.
-#[test]
-fn package_store_title_round_trips() {
-    use crate::model::components::commerce::PrivateStore;
-
-    let (mut world, ..) = admin_world();
-    let mut rx = ingame_player_access(&mut world, 1, 9702, 0);
-    drain(&mut rx);
-
-    let mut body = PacketWriter::new();
-    body.write_string("Whole lot!");
-    on_packet(
-        &mut world,
-        1,
-        ex_packet(
-            cp::ex_opcodes::SET_PRIVATE_STORE_WHOLE_MSG,
-            &body.into_bytes(),
-        ),
-    );
-
-    assert_eq!(
-        world
-            .objects
-            .get_component::<PrivateStore>(&9702)
-            .map(|s| s.title.clone()),
-        Some("Whole lot!".to_string())
-    );
-    assert!(
-        drain(&mut rx)
-            .iter()
-            .any(|p| is_ex(p, server_packets::opcodes::EX_PRIVATE_STORE_WHOLE_MSG)),
-        "the title is echoed back"
     );
 }
 

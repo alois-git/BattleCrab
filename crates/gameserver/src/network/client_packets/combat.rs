@@ -1,12 +1,12 @@
 //! Combat and skill packets: skill use, action and attack requests, the
-//! target/dispel/restart follow-ups, and the duel invites.
+//! target/restart follow-ups, the social/sit/run toggles, and the duel
+//! invites.
 
 use commons::network::PacketReader;
 
-/// Port of `clientpackets/RequestMagicSkillUse` (`cdc`). `shift_pressed` is
-/// Java's `dontMove`: an out-of-range shift-cast is cancelled (SM 748)
-/// instead of walking into range. Ground targeting still waits on a later
-/// milestone.
+/// Port of `clientpackets/RequestMagicSkillUse` (`cddc`): skill id, ctrl
+/// (int), shift (byte). `shift_pressed` is Java's `dontMove`: an
+/// out-of-range shift-cast is cancelled instead of walking into range.
 pub struct RequestMagicSkillUse {
     pub magic_id: i32,
     pub ctrl_pressed: bool,
@@ -27,7 +27,7 @@ impl RequestMagicSkillUse {
     }
 }
 
-/// Port of `clientpackets/RequestExMagicSkillUseGround` (ex 0x41) — a
+/// Port of `clientpackets/RequestExMagicSkillUseGround` (ex 0x2F) — a
 /// `targetType GROUND` cast aimed at a world position (format `dddddc`).
 pub struct RequestExMagicSkillUseGround {
     pub x: i32,
@@ -58,10 +58,9 @@ impl RequestExMagicSkillUseGround {
     }
 }
 
-/// Port of `clientpackets/RequestAcquireSkill`. `sub_type` is only meaningful
-/// for `AcquireSkillType::Subpledge` (id `3`) — out of scope here (see the G6
-/// plan's "only `CLASS`" note), read anyway to keep the reader positioned
-/// correctly if the client ever sends it.
+/// Port of `clientpackets/RequestAcquireSkill` / `RequestAcquireSkillInfo`
+/// (`cddd`): skill id, level, `AcquireSkillType` ordinal (Interlude has only
+/// CLASS 0, FISHING 1 and PLEDGE 2).
 pub struct RequestAcquireSkill {
     pub skill_id: i32,
     pub skill_level: i32,
@@ -70,17 +69,14 @@ pub struct RequestAcquireSkill {
 
 impl RequestAcquireSkill {
     pub const CLASS: i32 = 0;
+    pub const FISHING: i32 = 1;
     pub const PLEDGE: i32 = 2;
-    pub const SUBPLEDGE: i32 = 3;
 
     pub fn read(body_after_opcode: &[u8]) -> Option<Self> {
         let mut r = PacketReader::new(body_after_opcode);
         let skill_id = r.read_i32()?;
         let skill_level = r.read_i32()?;
         let acquire_type = r.read_i32()?;
-        if acquire_type == Self::SUBPLEDGE {
-            r.read_i32()?; // sub_type — unused (see doc comment)
-        }
         Some(Self {
             skill_id,
             skill_level,
@@ -115,8 +111,8 @@ impl Action {
 /// Port of `clientpackets/AttackRequest` (`cddddc`) — the client clicking an
 /// attackable creature. The origin coordinates are read and discarded like
 /// Java's unused fields; the trailing `attackId` byte (`0` = simple click, `1`
-/// = shift-click) is Java's `dontMove` flag — Java ignores it, but we honour it
-/// so a shift-attack refuses to chase (see `start_attack_intent`).
+/// = shift-click) — Java ignores it, but the port honours it so a
+/// shift-attack refuses to chase (see `start_attack_intent`).
 pub struct AttackRequest {
     pub object_id: i32,
     pub shift: bool,
@@ -149,45 +145,18 @@ impl RequestRestartPoint {
     }
 }
 
-/// Port of `clientpackets/RequestTargetCanceld` (`ch`): a single flag, nonzero
-/// meaning "the client wants its target cleared".
+/// Port of `clientpackets/RequestTargetCanceld` (`ch`): Java's `_unselect`
+/// short. 0 (Esc) aborts an abortable cast first, else clears the target;
+/// any other value just clears the target.
 pub struct RequestTargetCanceld {
-    pub target_lost: bool,
+    pub unselect: i16,
 }
 
 impl RequestTargetCanceld {
     pub fn read(body_after_opcode: &[u8]) -> Option<Self> {
         let mut r = PacketReader::new(body_after_opcode);
-        let target_lost = r.read_i16()? != 0;
-        Some(Self { target_lost })
-    }
-}
-
-/// Port of `clientpackets/RequestDispel` (ex `dddhh`): the alt+click buff-cancel
-/// on a buff icon. `object_id` is whose buff (self, pet, or servitor);
-/// `skill_id`/`skill_level`/`skill_sub_level` identify the buff to strip.
-pub struct RequestDispel {
-    pub object_id: i32,
-    pub skill_id: i32,
-    pub skill_level: i32,
-    pub skill_sub_level: i32,
-}
-
-impl RequestDispel {
-    /// `readImpl`: readInt objectId, readInt skillId, readShort skillLevel,
-    /// readShort skillSubLevel. Called with the body after the 2-byte sub-opcode.
-    pub fn read(ex_body: &[u8]) -> Option<Self> {
-        let mut r = PacketReader::new(ex_body);
-        let object_id = r.read_i32()?;
-        let skill_id = r.read_i32()?;
-        let skill_level = r.read_i16()? as i32;
-        let skill_sub_level = r.read_i16()? as i32;
-        Some(Self {
-            object_id,
-            skill_id,
-            skill_level,
-            skill_sub_level,
-        })
+        let unselect = r.read_i16()?;
+        Some(Self { unselect })
     }
 }
 
@@ -197,21 +166,29 @@ pub fn read_symbol_id(body: &[u8]) -> Option<i32> {
     PacketReader::new(body).read_i32()
 }
 
-/// `RequestDuelStart` — the challenged player's name and the party-duel flag.
+/// `RequestDuelStart` (`Sd`) — the challenged player's name and the
+/// party-duel flag.
 pub fn read_duel_start(body: &[u8]) -> Option<(String, i32)> {
     let mut r = PacketReader::new(body);
     let name = r.read_string()?;
-    let party_duel = r.read_i32().unwrap_or(0);
+    let party_duel = r.read_i32()?;
     Some((name, party_duel))
 }
 
-/// `RequestDuelAnswerStart` — reads `partyDuel`, an unused field, then the
-/// response (1 accepts, anything else declines).
+/// `RequestDuelAnswerStart` (`ddd`) — reads `partyDuel`, an unused field, then
+/// the response (1 accepts, anything else declines).
 pub fn read_duel_answer(body: &[u8]) -> Option<i32> {
     let mut r = PacketReader::new(body);
     let _party_duel = r.read_i32()?;
-    let _unused = r.read_i32().unwrap_or(0);
-    Some(r.read_i32().unwrap_or(0))
+    let _unused = r.read_i32()?;
+    r.read_i32()
+}
+
+/// The single-`int` toggles: `RequestSocialAction` (action id),
+/// `ChangeWaitType2` (1 = stand, 0 = sit) and `ChangeMoveType2` (1 = run,
+/// 0 = walk).
+pub fn read_single_int(body: &[u8]) -> Option<i32> {
+    PacketReader::new(body).read_i32()
 }
 
 /// Port of `clientpackets/RequestActionUse` — the action bar's non-skill

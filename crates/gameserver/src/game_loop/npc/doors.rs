@@ -16,8 +16,8 @@ use crate::world::World;
 
 use crate::scheduler::ms_to_ticks;
 
-/// `Door.sendInfo(player)`: `StaticObjectInfo` + `DoorStatusUpdate` for one
-/// door to one session (enter-world burst, region-cross deltas).
+/// `Door.sendInfo(player)`: CT_0 `DoorInfo` + `DoorStatusUpdate` for one door
+/// to one session (enter-world burst, region-cross deltas).
 pub(crate) fn send_door_info(world: &World, session: &ClientSession, door_oid: i32) {
     let Some(door) = world.objects.get_component::<Door>(&door_oid) else {
         return;
@@ -26,8 +26,26 @@ pub(crate) fn send_door_info(world: &World, session: &ClientSession, door_oid: i
         return;
     };
     let open = door_open_state(world, door_oid, door.door_id);
-    session.send(server_packets::static_object_info_door(door, t, open));
-    session.send(server_packets::door_status_update(door, t, open));
+    let enemy = door_is_enemy(world, door_oid, t);
+    session.send(server_packets::door_info(door, t, open, enemy));
+    session.send(server_packets::door_status_update(door, t, open, enemy));
+}
+
+/// Java `Door.isEnemy()`: the door shows its HP and stands in a castle whose
+/// siege is under way (the siege zone is active).
+pub(crate) fn door_is_enemy(
+    world: &World,
+    door_oid: i32,
+    t: &crate::data::door_data::DoorTemplate,
+) -> bool {
+    if !t.show_hp {
+        return false;
+    }
+    world
+        .objects
+        .get_component::<crate::model::components::space::Position>(&door_oid)
+        .and_then(|p| crate::game_loop::siege::active_siege_castle_at(world, p.x, p.y, p.z))
+        .is_some()
 }
 
 /// An instance door copy reads its own [`InstanceDoorOpen`] flag; every other
@@ -53,15 +71,16 @@ pub(crate) fn broadcast_status(world: &World, door_oid: i32) {
         return;
     };
     let open = world.geo.doors.is_open(door.door_id);
+    let enemy = door_is_enemy(world, door_oid, t);
     broadcast::broadcast_near_region(
         world,
         region.0,
-        &server_packets::static_object_info_door(door, t, open),
+        &server_packets::door_info(door, t, open, enemy),
     );
     broadcast::broadcast_near_region(
         world,
         region.0,
-        &server_packets::door_status_update(door, t, open),
+        &server_packets::door_status_update(door, t, open, enemy),
     );
 }
 

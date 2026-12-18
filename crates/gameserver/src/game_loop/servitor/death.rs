@@ -31,7 +31,7 @@ pub(crate) fn pet_do_die(world: &mut World, pet_oid: i32) -> Option<i32> {
 
     // `stopFeed()` — the food clock stops with the pet. The scheduled tick
     // checks `dead` and ends its own chain, so there is nothing to cancel.
-    notify_owner(world, owner, sm_ids::THE_PET_HAS_BEEN_KILLED, &[]);
+    notify_owner(world, owner, sm_ids::YOUR_PET_HAS_BEEN_KILLED_MAKE_SURE_YOU_RESURRECT_YOUR_PET_WITHIN_20_MINUTES_OR_YOUR_PET_AND_ALL_OF_IT_S_ITEMS_WILL_DISAPPEAR_FOREVER, &[]);
     // The pet's state is captured now: the corpse can decay or be resurrected,
     // but either way the exp penalty is already what should persist.
     sync_pet_row(world, owner);
@@ -174,4 +174,10 @@ pub(crate) fn pet_decay(world: &mut World, pet_oid: i32) {
     // The owner has no pet any more.
     set_summon_link(world, owner, None, None, true);
     send_pet_item_list(world, owner);
+    // `Pet.deleteMe`: "Delete the pet client side last".
+    crate::game_loop::helpers::send_to_player(
+        world,
+        owner,
+        crate::network::server_packets::pet_delete(2, pet_oid),
+    );
 }

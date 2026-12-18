@@ -61,10 +61,12 @@ fn visual_effects_fold_over_buffs_and_clear() {
     );
 }
 
-/// The visual reaches the wire: `CharInfo` carries the count and ids so nearby
-/// players actually see the effect on the victim.
+/// The visual reaches the wire: Interlude's `CharInfo` carries the abnormal
+/// visuals as one int mask (`getAbnormalVisualEffects()`), so nearby players
+/// actually see the effect on the victim.
 #[test]
-fn char_info_carries_the_visual_list() {
+fn char_info_carries_the_visual_mask() {
+    use crate::model::skill::abnormal::AveMasks;
     let (mut world, _db, _l) = cc_world();
     let mut stun_vis = cc_skill(
         9323,
@@ -76,30 +78,32 @@ fn char_info_carries_the_visual_list() {
     let _out = ingame_caster(&mut world, CID, CASTER, 0, 0);
     let _v = ingame_caster(&mut world, VICTIM_CID, VICTIM, 50, 0);
 
-    let visuals_of = |world: &World| {
+    let char_info_of = |world: &World| {
         let v = model::PlayerView::of(&world.objects, VICTIM).expect("view");
         server_packets::char_info(
             &v,
-            &abnormal::visual_effects(world, VICTIM),
-            &[],
-            &Default::default(),
+            &crate::game_loop::character::player_info::char_info_state(world, VICTIM),
         )
     };
 
-    let before = visuals_of(&world);
+    let before = char_info_of(&world);
     land(&mut world, 9323, VICTIM);
-    let after = visuals_of(&world);
-    assert!(
-        after.len() > before.len(),
-        "the stunned CharInfo is longer by the visual entry"
+    let state = crate::game_loop::character::player_info::char_info_state(&world, VICTIM);
+    assert_eq!(
+        state.abnormal_mask,
+        AveMasks::of(&[7]).normal,
+        "the stun's bit is in the CharInfo mask"
     );
+    assert_ne!(state.abnormal_mask, 0, "STUN is a normal-mask effect");
+    let after = char_info_of(&world);
+    assert_eq!(after.len(), before.len(), "a fixed-width mask, not a list");
+    assert_ne!(after, before, "the stunned CharInfo differs by the mask");
 }
 
-/// A skill with no `<abnormalVisualEffect>` sends no visual packet — Java only
-/// pushes the set from start/stopAbnormalVisualEffect, so a plain stat buff
-/// must not spam `ExUserInfoAbnormalVisualEffect`.
+/// A skill with no `<abnormalVisualEffect>` lights no visual bit — a plain
+/// stat buff must leave the `UserInfo` abnormal mask empty.
 #[test]
-fn buffs_without_a_visual_send_no_visual_packet() {
+fn buffs_without_a_visual_set_no_visual_bit() {
     let (mut world, _db, _l) = cc_world();
     let _out = ingame_caster(&mut world, CID, CASTER, 0, 0);
     let mut vout = ingame_caster(&mut world, VICTIM_CID, VICTIM, 50, 0);
@@ -110,28 +114,21 @@ fn buffs_without_a_visual_send_no_visual_packet() {
     effects::apply_skill_effects(&mut world, CASTER, VICTIM, &buff);
 
     let pkts = drain(&mut vout);
-    let ave_pkts = pkts
-        .iter()
-        .filter(|p| {
-            is_ex(
-                p,
-                server_packets::opcodes::EX_USER_INFO_ABNORMAL_VISUAL_EFFECT,
-            )
-        })
-        .count();
     assert_eq!(
-        ave_pkts, 0,
-        "a visual-less buff pushes no ExUserInfoAbnormalVisualEffect"
+        ave_effect_count(&pkts).unwrap_or(0),
+        0,
+        "a visual-less buff sets no abnormal-visual bit"
     );
+    assert!(abnormal::visual_effects(&world, VICTIM).is_empty());
 }
 
-/// **A stunned mob shows its icon.** `NpcInfo`'s `ABNORMALS` component was
-/// never emitted — the same shape as `CharInfo`'s abnormal-visual count before
-/// G19 fixed it, but for NPCs — so a mob under a visible abnormal looked
-/// completely untouched to every client.
+/// **A stunned mob shows its icon.** `NpcInfo` carries the mob's abnormal
+/// visual mask (CT_0 `AbstractNpcInfo.NpcInfo`), so a mob under a visible
+/// abnormal looks affected to every client.
 #[test]
 fn npc_info_carries_the_mobs_abnormal_visuals() {
     use crate::model::npc::NpcView;
+    use crate::model::skill::abnormal::AveMasks;
 
     let (mut world, _db, _l) = cc2_world();
     let _out = ingame_caster(&mut world, CID, CASTER, 0, 0);
@@ -145,17 +142,16 @@ fn npc_info_carries_the_mobs_abnormal_visuals() {
             t,
             &world.cfg.npc,
             &world.cfg.champion,
-            &abnormal::visual_effects(world, NPC_OID),
-            None,
+            &visibility::npc_live_state(world, NPC_OID),
         )
     };
 
     let clean = build(&world);
 
-    // Land a stun on the mob: `apply_buff_to_npc` stores its visual ids.
+    // Land a root on the mob: `apply_buff_to_npc` stores its visual ids.
     world.data.skill_data.insert_for_test({
         let mut s = cc_skill(9330, SkillEffect::Root, "STUN");
-        s.abnormal_visuals = vec![1]; // AbnormalVisualEffect.DOT_BLEEDING-ish id
+        s.abnormal_visuals = vec![1]; // AbnormalVisualEffect.DOT_BLEEDING
         s
     });
     land(&mut world, 9330, NPC_OID);
@@ -164,23 +160,15 @@ fn npc_info_carries_the_mobs_abnormal_visuals() {
         vec![1],
         "the mob really is carrying a visual"
     );
+    assert_eq!(
+        visibility::npc_live_state(&world, NPC_OID).aves.normal,
+        AveMasks::of(&[1]).normal,
+        "its live state carries the DOT_BLEEDING bit"
+    );
 
     let stunned = build(&world);
-    assert!(
-        stunned.len() > clean.len(),
-        "the ABNORMALS block adds a count plus one short: {} vs {}",
-        stunned.len(),
-        clean.len()
-    );
-    assert_eq!(
-        stunned.len() - clean.len(),
-        4,
-        "an i16 count and one i16 id"
-    );
-    // The tail carries the count and the id, little-endian.
-    let tail = &stunned[stunned.len() - 5..];
-    assert_eq!(i16::from_le_bytes([tail[0], tail[1]]), 1, "one effect");
-    assert_eq!(i16::from_le_bytes([tail[2], tail[3]]), 1, "its client id");
+    assert_eq!(stunned.len(), clean.len(), "a fixed-width mask");
+    assert_ne!(stunned, clean, "the mask changed on the wire");
 
     // And the visibility path — the one that actually reaches a client — sends
     // that same packet rather than a bare one.
@@ -192,18 +180,16 @@ fn npc_info_carries_the_mobs_abnormal_visuals() {
         .find(|p| p[0] == server_packets::opcodes::NPC_INFO)
         .expect("the observer was told about the mob");
     assert_eq!(
-        sent.len(),
-        stunned.len(),
-        "the observer's NpcInfo carries the abnormal block too"
+        sent, stunned,
+        "the observer's NpcInfo carries the abnormal mask too"
     );
 }
 
-/// **An NPC's team aura and display effect ride `NpcInfo`.** Both were
-/// broadcast-only or not modelled at all, so `//setteam` on a mob did nothing
-/// visible and `//set_displayeffect` was lost on anyone who arrived after the
-/// change — Java stores both on the NPC precisely so a late observer sees them.
+/// **An NPC's team aura rides `NpcInfo`.** CT_0 writes `getTeam().getId()` as
+/// a fixed byte, so `//setteam` on a mob is visible to anyone who arrives
+/// after the change too. (CT_0's NpcInfo has no display-effect field.)
 #[test]
-fn npc_info_carries_the_team_and_display_effect() {
+fn npc_info_carries_the_team() {
     use crate::model::npc::{Npc, NpcView};
 
     let (mut world, _db, _l) = cc2_world();
@@ -213,47 +199,27 @@ fn npc_info_carries_the_team_and_display_effect() {
     let build = |world: &World| {
         let v = NpcView::of(&world.objects, NPC_OID).expect("a live mob");
         let t = v.npc.template(world).expect("its template");
-        server_packets::npc_info(&v, t, &world.cfg.npc, &world.cfg.champion, &[], None)
+        server_packets::npc_info(
+            &v,
+            t,
+            &world.cfg.npc,
+            &world.cfg.champion,
+            &visibility::npc_live_state(world, NPC_OID),
+        )
     };
     let clean = build(&world);
 
-    // Blue team → one extra byte (`NpcInfoType::TEAM`, block length 1).
     world
         .objects
         .get_component_mut::<Npc>(&NPC_OID)
         .unwrap()
-        .team = 1;
+        .team = 2;
     let teamed = build(&world);
-    assert_eq!(teamed.len() - clean.len(), 1, "the TEAM block is one byte");
+    assert_eq!(teamed.len(), clean.len(), "the team is a fixed byte");
+    assert_ne!(teamed, clean, "the team byte changed");
 
-    // Display effect → four more (`DISPLAY_EFFECT`, block length 4).
-    world
-        .objects
-        .get_component_mut::<Npc>(&NPC_OID)
-        .unwrap()
-        .display_effect = 3;
-    let both = build(&world);
-    assert_eq!(
-        both.len() - teamed.len(),
-        4,
-        "the DISPLAY_EFFECT block is four"
-    );
-
-    // Back to Java's defaults: neither block is emitted.
-    {
-        let n = world.objects.get_component_mut::<Npc>(&NPC_OID).unwrap();
-        n.team = 0;
-        n.display_effect = 0;
-    }
-    assert_eq!(build(&world).len(), clean.len(), "defaults emit nothing");
-
-    // And an observer arriving *after* the change is told (the whole point of
+    // An observer arriving *after* the change is told (the whole point of
     // storing it rather than only broadcasting the change packet).
-    {
-        let n = world.objects.get_component_mut::<Npc>(&NPC_OID).unwrap();
-        n.team = 2;
-        n.display_effect = 7;
-    }
     let mut rx = ingame_caster(&mut world, 9, 3098, 0, 0);
     drain(&mut rx);
     visibility::on_enter_world(&world, 9, 3098);
@@ -261,11 +227,7 @@ fn npc_info_carries_the_team_and_display_effect() {
         .into_iter()
         .find(|p| p[0] == server_packets::opcodes::NPC_INFO)
         .expect("the observer was told about the mob");
-    assert_eq!(
-        sent.len(),
-        clean.len() + 5,
-        "a late observer gets both blocks"
-    );
+    assert_eq!(sent, teamed, "a late observer gets the team");
 }
 
 // ---------------------------------------------------------------------------

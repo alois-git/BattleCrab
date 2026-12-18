@@ -354,7 +354,7 @@ pub(crate) fn handle_request_pet_get_item(world: &mut World, client_id: u32, bod
         crate::game_loop::helpers::send_sm_bare_to_client(
             world,
             client_id,
-            server_packets::sm_ids::WHEN_YOUR_PETS_HUNGER_GAUGE_IS_AT_0_YOU_CANNOT_USE_YOUR_PET,
+            server_packets::sm_ids::YOUR_PET_SERVITOR_IS_UNRESPONSIVE_AND_WILL_NOT_OBEY_ANY_ORDERS,
         );
         return;
     }
@@ -471,7 +471,7 @@ fn pet_pickup_item(world: &mut World, pet_oid: i32, item_oid: i32) {
         crate::game_loop::helpers::send_sm_bare_to_client(
             world,
             client_id,
-            server_packets::sm_ids::YOUR_PET_CANNOT_CARRY_ANY_MORE_ITEMS,
+            server_packets::sm_ids::YOUR_PET_CANNOT_CARRY_ANY_MORE_ITEMS_REMOVE_SOME_THEN_TRY_AGAIN,
         );
         return;
     }

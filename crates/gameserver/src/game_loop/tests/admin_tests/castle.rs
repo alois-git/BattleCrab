@@ -425,7 +425,7 @@ fn admin_castlemanage_siege_registration_and_state() {
     );
     assert!(
         ids_after_opcode(&drain(&mut rx), server_packets::opcodes::SYSTEM_MESSAGE)
-            .contains(&server_packets::sm_ids::YOU_HAVE_ALREADY_REQUESTED_A_CASTLE_SIEGE),
+            .contains(&server_packets::sm_ids::YOU_HAVE_ALREADY_REQUESTED_A_SIEGE_BATTLE),
         "duplicate registration refused"
     );
 
@@ -443,7 +443,7 @@ fn admin_castlemanage_siege_registration_and_state() {
     assert!(world.sieges[&3].in_progress, "siege started");
     assert!(
         ids_after_opcode(&drain(&mut rx), server_packets::opcodes::SYSTEM_MESSAGE)
-            .contains(&server_packets::sm_ids::THE_S1_SIEGE_HAS_STARTED),
+            .contains(&server_packets::sm_ids::THE_SIEGE_OF_S1_HAS_STARTED),
         "start announced"
     );
     // stopSiege → ended + "siege has finished".
@@ -459,7 +459,7 @@ fn admin_castlemanage_siege_registration_and_state() {
     assert!(!world.sieges[&3].in_progress, "siege stopped");
     assert!(
         ids_after_opcode(&drain(&mut rx), server_packets::opcodes::SYSTEM_MESSAGE)
-            .contains(&server_packets::sm_ids::THE_S1_SIEGE_HAS_FINISHED),
+            .contains(&server_packets::sm_ids::THE_SIEGE_OF_S1_HAS_FINISHED),
         "end announced"
     );
 
@@ -483,7 +483,7 @@ fn admin_castlemanage_siege_registration_and_state() {
     );
     assert!(
         ids_after_opcode(&drain(&mut rx), server_packets::opcodes::SYSTEM_MESSAGE)
-            .contains(&server_packets::sm_ids::THE_S1_SIEGE_HAS_FINISHED),
+            .contains(&server_packets::sm_ids::THE_SIEGE_OF_S1_HAS_FINISHED),
         "auto-end announced"
     );
 

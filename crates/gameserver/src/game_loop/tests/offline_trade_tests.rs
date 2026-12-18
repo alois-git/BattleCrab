@@ -218,8 +218,8 @@ fn buying_out_an_unattended_shop_sends_it_home() {
     w.write_i32(5001);
     w.write_i32(1);
     w.write_i32(crystal);
-    w.write_i64(2);
-    w.write_i64(100);
+    w.write_i32(2);
+    w.write_i32(100);
     on_packet(&mut world, 2, w.into_bytes());
 
     assert!(
@@ -254,8 +254,8 @@ fn buying_out_an_unattended_shop_sends_it_home() {
     w.write_i32(5001);
     w.write_i32(1);
     w.write_i32(crystal);
-    w.write_i64(2);
-    w.write_i64(100);
+    w.write_i32(2);
+    w.write_i32(100);
     on_packet(&mut world, 2, w.into_bytes());
 
     assert!(

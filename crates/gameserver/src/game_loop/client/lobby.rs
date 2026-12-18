@@ -15,38 +15,6 @@ use crate::network::server_packets;
 use crate::session::{ClientSession, SessionKey};
 use crate::world::{WaitingClient, World};
 
-/// Port of `RequestCharacterNameCreatable.runImpl`: validate the name, then ask
-/// the DB whether it already exists; the reply is `ExIsCharNameCreatable`.
-pub(crate) fn handle_request_character_name_creatable(
-    world: &mut World,
-    client_id: u32,
-    ex_body: &[u8],
-) {
-    if !matches!(
-        world.clients.get(&client_id),
-        Some(ClientSession::InLobby(_))
-    ) {
-        return;
-    }
-    let Some(name) = cp::session::read_name_creatable(ex_body) else {
-        return;
-    };
-    // INVALID_NAME=4 (Java `isAlphaNumeric` + template) is decided here; the
-    // name-exists / length checks need the DB.
-    let valid = !name.is_empty() && name.chars().all(|c| c.is_alphanumeric());
-    if !valid {
-        send_to_client(
-            world,
-            client_id,
-            server_packets::ex_is_char_name_creatable(4),
-        );
-        return;
-    }
-    let _ = world
-        .db
-        .send(db::DbCommand::CheckNameCreatable { client_id, name });
-}
-
 /// Port of `NewCharacter.runImpl`: offer the creatable templates that exist.
 pub(crate) fn handle_new_character(world: &mut World, client_id: u32) {
     if !matches!(
@@ -283,7 +251,7 @@ pub(crate) fn handle_character_delete(world: &mut World, client_id: u32, body: &
     };
     let (char_id, account, char_name) = (chr.object_id, s.account().to_string(), chr.name.clone());
     s.send(server_packets::char_delete_success());
-    crate::game_loop::mail::on_character_deleted(world, &char_name);
+    crate::game_loop::social::char_names::on_character_deleted(world, &char_name);
     if world.delete_days == 0 {
         let _ = world.db.send(db::DbCommand::DeleteCharacter { char_id });
         let _ = world
@@ -594,152 +562,11 @@ pub(crate) fn handle_enter_world(world: &mut World, client_id: u32) {
     // (`filter_skills_on_select`), so `bundle` carries the filtered skills and
     // already-correct passive stats — nothing to redo here.
 
-    let view = bundle.view();
     let player = &bundle.player;
     let name = player.name.clone();
-    let data = &world.data;
     use crate::game_loop::combat::pvp;
     use crate::game_loop::items::{enchant, item_mana};
     use crate::game_loop::skills::expertise;
-    use crate::network::enter_world as ew;
-    use crate::network::user_info::user_info;
-
-    // The enter-world packet burst (EnterWorld.runImpl). Inventory real as
-    // of G5, skills G6, shortcuts/macros G9.6, friends G10, quest lists
-    // G11, henna G16, mail G30 — the henna block goes out below and the
-    // unread-mail notice rides `mail::on_enter_world` at the end of the burst.
-    session.send(user_info(
-        &view,
-        data,
-        &world.cfg.character,
-        crate::game_loop::character::player_info::calculate_relation(world, view.p),
-    ));
-    // `EnterWorld`: the vitality block only goes out when the system is on.
-    // The player isn't in the world store yet (the bundle still owns them), so
-    // the bonus is computed here rather than through `vitality::`.
-    if world.cfg.character.enable_vitality {
-        let bonus = if player.vitality_points > 0 {
-            world.cfg.rates.rate_vitality_exp_multiplier
-        } else {
-            1.0
-        };
-        let items_used = bundle
-            .variables
-            .get_int(crate::model::components::player::VITALITY_ITEMS_USED, 0);
-        session.send(ew::ex_vitality_effect_info(
-            player,
-            bonus,
-            items_used,
-            world.cfg.rates.vitality_max_items_allowed,
-        ));
-    }
-    // The character's saved key layout rides the enter-world burst, like Java's
-    // `ExUISetting` there (it reads the same player variable).
-    let key_mapping = crate::game_loop::client::settings::decode_key_mapping(
-        bundle
-            .variables
-            .0
-            .get(crate::model::components::player::UI_KEY_MAPPING)
-            .map(String::as_str),
-    );
-    session.send(server_packets::ex_ui_setting(&key_mapping));
-    // `MacroList.sendAllMacros` — one packet per stored macro (or one empty
-    // LIST packet), in Java's position before the bookmark/item lists.
-    for pkt in server_packets::send_all_macros(&bundle.macros) {
-        session.send(pkt);
-    }
-    session.send(ew::ex_get_bookmark_info());
-    session.send(ew::item_list(&bundle.inventory, data, false));
-    session.send(ew::ex_quest_item_list(&bundle.inventory, data));
-    session.send(server_packets::shortcut_init(&bundle.shortcuts));
-    session.send(ew::ex_basic_action_list(data));
-    // Java `EnterWorld` sends `HennaInfo` here, inside the burst and ahead of
-    // the welcome message — with the player's real worn dyes (their stat bonus
-    // is already folded into the UserInfo above).
-    session.send(crate::game_loop::character::henna::henna_info_packet(
-        &world.data,
-        player.class_id,
-        &bundle.henna,
-    ));
-    // Clan skills aren't applied yet (the clan login hook runs after the player
-    // is registered and re-sends the merged list) → empty clan set here. Augment
-    // option skills are empty for the same reason: `apply_item_options` runs off
-    // the equip pass, which likewise re-sends the list once it has granted them.
-    session.send(ew::skill_list(
-        &bundle.skills,
-        &bundle.skill_enchants,
-        &crate::model::components::skills::ClanSkills::default(),
-        &crate::model::components::skills::OptionSkills::default(),
-        data,
-    ));
-    session.send(ew::acquire_skill_list(player, &bundle.skills, data));
-    // Initial burst carries 0 charges/0/0; a fresh login never has Force built
-    // up. `refresh_expertise_penalty` (after the player is registered below)
-    // recomputes and resends if any gear is over-grade.
-    session.send(ew::etc_status_update(0, 0, 0, 0, false));
-    session.send(ew::ex_pledge_waiting_list_alarm());
-    session.send(ew::ex_subjob_info(player));
-    let max_load = crate::game_loop::stats::weight::max_load(world, player.object_id);
-    session.send(ew::ex_user_info_inven_weight(
-        player.object_id,
-        &bundle.inventory,
-        data,
-        max_load,
-    ));
-    session.send(ew::ex_adena_inven_count(&bundle.inventory));
-    session.send(ew::ex_storage_max_count(
-        player.race,
-        player.is_gm(&world.data),
-        &world.cfg.character,
-        &bundle.stat_modifiers,
-    ));
-    session.send(ew::ex_user_info_equip_slot(
-        player.object_id,
-        &bundle.inventory,
-    ));
-    session.send(ew::quest_list(&bundle.quests, &world.quests));
-    session.send(ew::ex_rotation(player.object_id, bundle.position.heading));
-    // `L2FriendList` — the real roster (Java sends it at this spot).
-    session.send(crate::game_loop::social::friends::l2_friend_list_packet(
-        world,
-        &bundle.friends,
-    ));
-    session.send(server_packets::skill_cool_time(&bundle.reuses, world.tick));
-    // `EnterWorld`: the recommendation panel state.
-    session.send(server_packets::ex_vote_system_info(
-        player.rec_left,
-        player.rec_have,
-    ));
-
-    // Register the player in the world and re-send UserInfo (Java does both).
-    session.send(user_info(
-        &view,
-        data,
-        &world.cfg.character,
-        crate::game_loop::character::player_info::calculate_relation(world, view.p),
-    ));
-    // No ExSetCompassZoneCode here: Java's EnterWorld never sends one — the
-    // first revalidateZone below pushes the real code (0x08–0x0F). Sending an
-    // out-of-range code (e.g. 0) leaves the client in an unknown zone state
-    // where it refuses to open the world map.
-    session.send(ew::move_to_location(player.object_id, &bundle.position));
-    for kind in 0..4 {
-        session.send(ew::ex_auto_soul_shot(0, true, kind));
-    }
-    session.send(ew::abnormal_status_update(
-        &crate::model::components::skills::Buffs::default(),
-        world.tick,
-    ));
-    session.send(ew::system_message(ew::SM_WELCOME));
-    // `giveAvailableSkills` notice (only the `AutoLearnSkills` path shows it).
-    if world.cfg.character.auto_learn_skills && learned > 0 {
-        session.send(server_packets::system_message_with(
-            server_packets::sm_ids::S1_TEXT,
-            &[server_packets::SmParam::Text(format!(
-                "You have learned {learned} new skills."
-            ))],
-        ));
-    }
 
     let object_id = player.object_id;
     let class_id_for_log = player.class_id;
@@ -755,6 +582,7 @@ pub(crate) fn handle_enter_world(world: &mut World, client_id: u32) {
     world
         .clients
         .insert(client_id, ClientSession::InGame(session));
+    send_enter_world_burst(world, client_id, object_id, learned);
     // Java `restoreSkills`' skill check reports through
     // `Util.handleIllegalPlayerAction(..., BROADCAST)`. The *finding* is made
     // in `from_char`, which runs at character select against `&GameData` and
@@ -869,8 +697,6 @@ pub(crate) fn handle_enter_world(world: &mut World, client_id: u32) {
     pvp::update_pvp_title_and_color(world, object_id, false);
     // Re-apply / lift jail (Java `JailHandler.onPlayerLogin`, G31).
     crate::game_loop::moderation::punishment::on_enter_world(world, client_id, object_id);
-    // Unread-mail badge + the "you have mail" notice (G30).
-    crate::game_loop::mail::on_enter_world(world, object_id);
     // Java `Player.onPlayerEnter` → `ON_PLAYER_LOGIN` listeners — the Q255
     // newbie tutorial's entry point (it queues its own 5 s timer).
     crate::game_loop::quests::notify_login(world, client_id, object_id);
@@ -891,6 +717,98 @@ pub(crate) fn handle_enter_world(world: &mut World, client_id: u32) {
         // who logged out dead comes back to the *same* restart buttons.
         let opts = crate::game_loop::death::die_options(world, object_id);
         send_to_client(world, client_id, server_packets::die(object_id, opts));
+    }
+    // CT_0 `EnterWorld` tail: `broadcastUserInfo()`, `ValidateLocation`,
+    // `ActionFailed`.
+    crate::game_loop::character::player_info::broadcast_user_info(world, object_id);
+    if let Some(pos) = world
+        .objects
+        .get_component::<crate::model::components::space::Position>(&object_id)
+        .copied()
+    {
+        send_to_client(
+            world,
+            client_id,
+            server_packets::validate_location(object_id, pos.x, pos.y, pos.z, pos.heading),
+        );
+    }
+    crate::game_loop::helpers::send_action_failed(world, client_id);
+}
+
+/// The CT_0 `EnterWorld.runImpl` packet burst, in its order: `UserInfo`,
+/// macros, `ItemList`, `ShortcutInit`, `HennaInfo`, `QuestList`,
+/// `EtcStatusUpdate`, `ExStorageMaxCount`, `FriendList`, the welcome message,
+/// `SkillList`, `SkillCoolTime`. Built from the registered entity, so every
+/// builder sees the same state the rest of the game does.
+fn send_enter_world_burst(world: &World, client_id: u32, object_id: i32, learned: usize) {
+    use crate::model::components::{player, skills, social};
+    use crate::network::enter_world as ew;
+    let mut out: Vec<Vec<u8>> = Vec::new();
+    if let Some(ui) = crate::game_loop::character::player_info::user_info_packet(world, object_id) {
+        out.push(ui);
+    }
+    let objects = &world.objects;
+    if let Some(macros) = objects.get_component::<player::Macros>(&object_id) {
+        out.extend(server_packets::send_all_macros(macros));
+    }
+    if let Some(inv) = objects.get_component::<crate::model::inventory::Inventory>(&object_id) {
+        out.push(ew::item_list(inv, &world.data, false));
+    }
+    if let Some(sc) = objects.get_component::<player::Shortcuts>(&object_id) {
+        out.push(server_packets::shortcut_init(sc));
+    }
+    if let Some(p) = objects.get_component::<crate::model::Player>(&object_id)
+        && let Some(henna) = objects.get_component::<skills::HennaSlots>(&object_id)
+    {
+        out.push(crate::game_loop::character::henna::henna_info_packet(
+            &world.data,
+            p.class_id,
+            henna,
+        ));
+    }
+    if let Some(quests) = objects.get_component::<social::Quests>(&object_id) {
+        out.push(ew::quest_list(quests, &world.quests));
+    }
+    for pkt in out.drain(..) {
+        send_to_client(world, client_id, pkt);
+    }
+    crate::game_loop::helpers::send_etc_status_update(world, client_id, object_id);
+    if let (Some(p), Some(mods)) = (
+        objects.get_component::<crate::model::Player>(&object_id),
+        objects.get_component::<crate::model::components::stats::StatModifiers>(&object_id),
+    ) {
+        out.push(ew::ex_storage_max_count(
+            p.race,
+            p.is_gm(&world.data),
+            &world.cfg.character,
+            mods,
+        ));
+    }
+    if let Some(friends) = objects.get_component::<social::Friends>(&object_id) {
+        out.push(crate::game_loop::social::friends::friend_list_packet(
+            world, friends,
+        ));
+    }
+    out.push(ew::system_message(ew::SM_WELCOME));
+    // `giveAvailableSkills` notice (only the `AutoLearnSkills` path shows it).
+    if world.cfg.character.auto_learn_skills && learned > 0 {
+        out.push(server_packets::system_message_with(
+            server_packets::sm_ids::S1_2,
+            &[server_packets::SmParam::Text(format!(
+                "You have learned {learned} new skills."
+            ))],
+        ));
+    }
+    for pkt in out.drain(..) {
+        send_to_client(world, client_id, pkt);
+    }
+    crate::game_loop::admin::refresh_skill_list(world, object_id);
+    if let Some(reuses) = objects.get_component::<skills::Reuses>(&object_id) {
+        send_to_client(
+            world,
+            client_id,
+            server_packets::skill_cool_time(reuses, world.tick),
+        );
     }
 }
 

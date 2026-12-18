@@ -24,10 +24,7 @@
 //! land in [`reset_vitality`] (G33), driven by the `daily_tasks` scheduler — so
 //! vitality no longer only ever drains.
 
-use crate::game_loop::helpers::send_to_player;
-use crate::model::components::social::PartyRef;
 use crate::model::{MAX_VITALITY_POINTS, MIN_VITALITY_POINTS, Player};
-use crate::network::server_packets::sm_ids;
 use crate::world::World;
 
 /// Java `Player.isLucky()` — the newbie skill that, under level 10, exempts a
@@ -35,7 +32,6 @@ use crate::world::World;
 /// with the death path rather than reimplemented: two copies of one predicate
 /// is two places for the level bound to drift.
 use crate::game_loop::combat::death::is_lucky;
-use crate::game_loop::helpers::send_sm_bare_to_player as send_sm;
 
 /// `PlayerStat.getVitalityPoints` — the stored pool, clamped. (Java's
 /// subclass branch is absent: no subclasses on this dist, `class_index` is
@@ -122,26 +118,32 @@ pub(crate) fn set_vitality_points(
         // Java also sends `YOUR_VITALITY_HAS_DECREASED` on the `points < current`
         // leg; suppressed here on purpose (see the doc comment above).
         if points > current {
-            send_sm(world, object_id, sm_ids::YOUR_VITALITY_HAS_INCREASED);
+            crate::game_loop::helpers::send_message_to_player(
+                world,
+                object_id,
+                "Your Vitality has increased.",
+            );
         }
         if points == MIN_VITALITY_POINTS {
-            send_sm(world, object_id, sm_ids::YOUR_VITALITY_IS_FULLY_EXHAUSTED);
+            crate::game_loop::helpers::send_message_to_player(
+                world,
+                object_id,
+                "Your Vitality is fully exhausted.",
+            );
         } else if points == MAX_VITALITY_POINTS {
-            send_sm(world, object_id, sm_ids::YOUR_VITALITY_IS_AT_MAXIMUM);
+            crate::game_loop::helpers::send_message_to_player(
+                world,
+                object_id,
+                "Your Vitality is at maximum.",
+            );
         }
     }
 
     // Java sends these regardless of `quiet` — the client's vitality gauge must
     // track the pool even on a silent change (`//set_vitality` passes quiet).
-    send_to_player(
-        world,
-        object_id,
-        crate::network::enter_world::ex_vitality_point_info(points),
-    );
     // Java `broadcastUserInfo(UserInfoType.VITA_FAME)`: UserInfo to self *and*
     // CharInfo to everyone who can see them.
     super::player_info::broadcast_user_info(world, object_id);
-    notify_party_vitality(world, object_id);
     true
 }
 
@@ -242,19 +244,6 @@ pub(crate) fn kill_vitality_delta(
 // ---------------------------------------------------------------------------
 // Local send helpers (the same shape `reco.rs` uses)
 // ---------------------------------------------------------------------------
-
-/// The `PartySmallWindowUpdate` vitality piggyback (Java adds the
-/// `VITALITY_POINTS` component type and broadcasts to the other members).
-fn notify_party_vitality(world: &World, object_id: i32) {
-    if world
-        .objects
-        .get_component::<PartyRef>(&object_id)
-        .is_none()
-    {
-        return;
-    }
-    crate::game_loop::party::notify_party_vitality_points(world, object_id);
-}
 
 /// The daily-add step (`MAX_VITALITY_POINTS / 4`, Java `resetVitalityDaily`).
 const VITALITY_DAILY_ADD: i32 = MAX_VITALITY_POINTS / 4;

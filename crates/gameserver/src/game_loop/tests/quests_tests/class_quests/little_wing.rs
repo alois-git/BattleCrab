@@ -460,8 +460,8 @@ fn quest_q00421_guardian_ambush_despawns() {
         .filter(|p| p[0] == server_packets::opcodes::MAGIC_SKILL_USE)
         .map(|p| {
             let mut r = commons::network::PacketReader::new(&p[1..]);
-            for _ in 0..3 {
-                let _ = r.read_i32(); // cast bar, caster, target
+            for _ in 0..2 {
+                let _ = r.read_i32(); // CT_0: caster, target
             }
             r.read_i32().unwrap() // skill id
         })

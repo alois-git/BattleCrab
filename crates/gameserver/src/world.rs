@@ -230,15 +230,6 @@ pub struct World {
     /// id lets it die with that player's logout, as Java's flag does with the
     /// `Item` instance. See [`crate::game_loop::social::chat`].
     pub published_items: HashMap<i32, i32>,
-    /// World-chat reuse: speaker object id → the unix-millis instant at which
-    /// their next line is allowed (Java `ChatWorld`'s static `REUSE` map).
-    ///
-    /// **Deliberately not cleared on logout.** Java sweeps it only lazily
-    /// (`REUSE.values().removeIf(now::isAfter)` at the top of each call), so an
-    /// entry outlives its speaker's session and a relog inside the window is
-    /// still refused. Clearing it in `on_player_leave_world` would turn a
-    /// logout into a way to skip the cooldown.
-    pub world_chat_reuse: HashMap<i32, i64>,
     pub minions_placed: usize,
     /// Forge of the Gods: kills since the last 15 s `FogRefresh` reset — the
     /// escalation counter behind the Lavasaurus ambush tiers (Java's static
@@ -344,21 +335,6 @@ pub struct World {
     /// Never reused even after the crest is deleted, so a stale client-side
     /// cache never shows the wrong image for a new crest at the same id.
     pub next_crest_id: i32,
-    /// Java `ClanEntryManager._waitingList` — clanless players advertising
-    /// themselves, keyed by player id.
-    pub recruit_waiting: HashMap<i32, crate::model::clan_entry::PledgeWaitingInfo>,
-    /// Java `ClanEntryManager._clanList` — clans advertising on the
-    /// recruitment board, keyed by clan id.
-    pub recruit_clans: HashMap<i32, crate::model::clan_entry::PledgeRecruitInfo>,
-    /// Java `ClanEntryManager._applicantList` — pending applications, keyed
-    /// by clan id then applicant player id.
-    pub recruit_applicants:
-        HashMap<i32, HashMap<i32, crate::model::clan_entry::PledgeApplicantInfo>>,
-    /// Java `ClanEntryManager._playerLocked`/`_clanLocked` — the 5-minute
-    /// re-registration cooldown after a cancelled waiting-list/board entry,
-    /// as the tick it expires at.
-    pub recruit_player_lock: HashMap<i32, u64>,
-    pub recruit_clan_lock: HashMap<i32, u64>,
 
     /// Grand-boss spawn/status records, keyed by boss NPC id (Java
     /// `GrandBossManager._storedInfo`/`_bossStatus`). Loaded once at boot
@@ -462,29 +438,21 @@ pub struct World {
     /// The weekly Lucky Lottery runtime (G26.5).
     pub lottery: crate::model::lottery::LotteryState,
 
-    /// The item-auction house runtime (G30.5).
-    pub item_auctions: crate::model::item_auction::ItemAuctionManager,
-
     /// Party matching rooms + the looking-for-party waiting list (G30) — the
     /// party half of Java `MatchingRoomManager`.
     pub matching_rooms: crate::model::matching_room::MatchingRoomManager,
 
-    /// Every mail message in the world + their attachment containers (G30) —
-    /// Java `MailManager`. Both parties to a message can be offline, so this
-    /// is world state with write-through persistence, not a player component.
-    pub mail: crate::model::mail::MailManager,
-
     /// Offline character name -> object id, loaded once at boot (Java
-    /// `CharInfoTable`). Mail is addressed by name to characters who need not
-    /// be online, which is the only reason this exists. Keys are lowercased.
+    /// `CharInfoTable`), for systems that address characters who need not be
+    /// online (the block list). Keys are lowercased.
     pub char_ids_by_name: HashMap<String, i32>,
 
     /// Every character's ignore list — owner id → blocked ids (Java
     /// `BlockList`, the `relation = 1` rows of `character_friends`).
     ///
     /// **World state rather than a player component, because the party that
-    /// matters can be offline.** `RequestSendPost` must know whether an offline
-    /// addressee has blocked the sender; Java answers that with a static
+    /// matters can be offline.** Java answers `isBlocked` for an offline
+    /// character with a static
     /// `OFFLINE_LIST` sitting beside the per-player object, and this map is
     /// both of those at once. Loaded whole at boot next to
     /// [`Self::char_ids_by_name`] and kept current on every add/remove — which
@@ -500,10 +468,6 @@ pub struct World {
 
     /// The active-punishment registry — jail/ban/chat-ban (G31).
     pub punishments: crate::model::punishment::PunishmentManager,
-
-    /// Java `BotReportTable`'s three registries — who reported whom, each
-    /// reporter's daily point budget, and the per-address cooldown.
-    pub bot_reports: crate::game_loop::moderation::bot_report::BotReportTable,
 
     /// The in-memory GM petition queue (G31).
     pub petitions: crate::model::petition::PetitionManager,
@@ -665,7 +629,6 @@ impl World {
             effect_zone_next_tick: HashMap::new(),
             item_mana_consuming: HashMap::new(),
             published_items: HashMap::new(),
-            world_chat_reuse: HashMap::new(),
             minions_placed: 0,
             fog_kill_count: 0,
             mammon_spawns: HashMap::new(),
@@ -699,11 +662,6 @@ impl World {
             clan_wars: Vec::new(),
             crests: HashMap::new(),
             next_crest_id: 1,
-            recruit_waiting: HashMap::new(),
-            recruit_clans: HashMap::new(),
-            recruit_applicants: HashMap::new(),
-            recruit_player_lock: HashMap::new(),
-            recruit_clan_lock: HashMap::new(),
             grand_bosses: HashMap::new(),
             valakas_entry_count: 0,
             cursed_weapons: Vec::new(),
@@ -721,13 +679,10 @@ impl World {
             mercenaries: HashMap::new(),
             zone_debug_items: Vec::new(),
             olympiad: crate::model::olympiad::OlympiadState::default(),
-            bot_reports: crate::game_loop::moderation::bot_report::BotReportTable::default(),
             instances: crate::model::instance::InstanceManager::default(),
             events: crate::model::event::EventManager::default(),
             lottery: crate::model::lottery::LotteryState::default(),
-            item_auctions: crate::model::item_auction::ItemAuctionManager::default(),
             matching_rooms: crate::model::matching_room::MatchingRoomManager::default(),
-            mail: crate::model::mail::MailManager::default(),
             char_ids_by_name: HashMap::new(),
             block_lists: HashMap::new(),
             monster_race: crate::model::monster_race::MonsterRaceState::default(),

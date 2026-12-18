@@ -3,8 +3,7 @@
 
 use super::super::ItemRow;
 use super::rows::{
-    BirthdayDay, FreightItemRow, GroundItemRow, HeroRow, MailRow, ManorProcureRow,
-    ManorProductionRow, OlympiadNobleRow,
+    FreightItemRow, GroundItemRow, HeroRow, ManorProcureRow, ManorProductionRow, OlympiadNobleRow,
 };
 use super::save::{NewCharacter, PlayerSaveData};
 
@@ -49,12 +48,6 @@ pub enum DbCommand {
     /// Char count + deletion times for the login server's `ReplyCharacters`.
     CountCharacters {
         account: String,
-    },
-    /// Name availability check for `RequestCharacterNameCreatable` (name already
-    /// passed the game thread's validity checks).
-    CheckNameCreatable {
-        client_id: u32,
-        name: String,
     },
     /// Flush a player's full state to the DB (`store_player`) — the memory-first
     /// model's only character-write path, sent by the staggered periodic
@@ -480,49 +473,6 @@ pub enum DbCommand {
         clan_id: i32,
         new_leader_id: i32,
     },
-    /// `ClanEntryManager.addPlayerApplicationToClan` — upsert one applicant row.
-    UpsertPledgeApplicant {
-        player_id: i32,
-        clan_id: i32,
-        karma: i32,
-        message: String,
-    },
-    /// `ClanEntryManager.removePlayerApplication`.
-    DeletePledgeApplicant {
-        player_id: i32,
-        clan_id: i32,
-    },
-    /// `ClanEntryManager.addToWaitingList`.
-    InsertPledgeWaiting {
-        player_id: i32,
-        karma: i32,
-    },
-    /// `ClanEntryManager.removeFromWaitingList`.
-    DeletePledgeWaiting {
-        player_id: i32,
-    },
-    /// `ClanEntryManager.addToClanList`.
-    InsertPledgeRecruit {
-        clan_id: i32,
-        karma: i32,
-        information: String,
-        detailed_information: String,
-        application_type: i32,
-        recruit_type: i32,
-    },
-    /// `ClanEntryManager.updateClanList`.
-    UpdatePledgeRecruit {
-        clan_id: i32,
-        karma: i32,
-        information: String,
-        detailed_information: String,
-        application_type: i32,
-        recruit_type: i32,
-    },
-    /// `ClanEntryManager.removeFromClanList`.
-    DeletePledgeRecruit {
-        clan_id: i32,
-    },
     /// `CrestTable.createCrest` — insert a new stored bitmap.
     InsertCrest {
         id: i32,
@@ -671,36 +621,10 @@ pub enum DbCommand {
     },
     /// Insert a fresh Lucky Lottery round (Java `Lottery.INSERT_LOTTERY`, G26.5).
     /// `newprize` starts equal to `prize`.
-    /// Persist a whole mail message (Java `Message.getStatement` INSERT) —
-    /// G30. Attachments are separate `items` rows, written by `StoreMailItems`.
-    StoreMail {
-        message: MailRow,
-    },
-    /// Flip one of the message's boolean columns (Java's four one-column
-    /// UPDATEs on `messages`), or delete the row when `delete` is set.
-    UpdateMailFlags {
-        message_id: i32,
-        unread: bool,
-        has_attachments: bool,
-        deleted_by_sender: bool,
-        deleted_by_receiver: bool,
-    },
-    /// Java `MailManager.deleteMessageInDb` — drop the row *and* any attachment
-    /// item rows still parked on it.
-    DeleteMail {
-        message_id: i32,
-    },
     /// Park items in an **offline** character's warehouse (G30) — how expired
     /// mail attachments get back to a sender who is not logged in. Additive:
     /// the owner's other warehouse rows are untouched.
     StoreOfflineWarehouseItems {
-        owner_id: i32,
-        items: Vec<ItemRow>,
-    },
-    /// Replace the `loc = 'MAIL'` item rows of one message (delete-then-insert,
-    /// the house style for a whole container).
-    StoreMailItems {
-        message_id: i32,
         owner_id: i32,
         items: Vec<ItemRow>,
     },
@@ -734,13 +658,6 @@ pub enum DbCommand {
     /// rows an operator (or a web shop) writes straight into the table are the
     /// whole interface — the game server only ever reads and deletes them.
     LoadCustomMail,
-    /// `TaskBirthday`'s query: every character whose `create_date` ends in one
-    /// of these `MM-DD` day keys, with the year that day belongs to (the task
-    /// catches up a day at a time, so a run can carry several). Replies with
-    /// [`super::event::DbEvent::BirthdaysLoaded`].
-    LoadBirthdays {
-        days: Vec<BirthdayDay>,
-    },
     /// Delete one delivered `custom_mail` row, keyed as Java keys it: the
     /// `(date, receiver)` pair, which is the table's composite primary key.
     DeleteCustomMail {
@@ -764,38 +681,6 @@ pub enum DbCommand {
     },
     /// Zero every lane's bet after a race (Java `MonsterRace.clearBets`).
     ClearMdtBets,
-    /// Upsert an item auction's row (Java `ItemAuction.storeMe`, G30.5).
-    StoreItemAuction {
-        auction_id: i32,
-        instance_id: i32,
-        auction_item_id: i32,
-        starting_time: i64,
-        ending_time: i64,
-        state_id: i8,
-    },
-    /// Upsert one player's bid on an auction (Java `updatePlayerBid`, insert).
-    StoreItemAuctionBid {
-        auction_id: i32,
-        player_obj_id: i32,
-        bid: i64,
-    },
-    /// Delete one player's bid (Java `updatePlayerBid`, delete branch).
-    DeleteItemAuctionBid {
-        auction_id: i32,
-        player_obj_id: i32,
-    },
-    /// Delete an auction + all its bids (Java `ItemAuctionManager.deleteAuction`).
-    DeleteItemAuction {
-        auction_id: i32,
-    },
-    /// Insert a punishment row (Java `PunishmentTask.onStart`'s INSERT, G31).
-    /// The `id` is allocated on the game thread so the row can be deleted by id
-    /// without waiting for a generated-key round-trip.
-    /// Java `BotReportTable.saveReportedCharData` — clear the table and
-    /// rewrite every (bot, reporter, time) row. Shutdown only, like Java.
-    StoreBotReports {
-        rows: Vec<(i32, i32, i64)>,
-    },
     StorePunishment {
         id: i32,
         key: String,
@@ -874,14 +759,6 @@ pub enum DbCommand {
     /// rewritten from memory by the next autosave, so this only needs to fix
     /// the offline population.
     ResetRecommends,
-    /// Fire-and-forget daily world-chat quota reset (Java
-    /// `DailyTaskManager.resetWorldChatPoints`'s single UPDATE).
-    ///
-    /// Java's statement carries **no character filter** — it zeroes the
-    /// `WORLD_CHAT_USED` row of every character that has one, online included.
-    /// Harmless there and here: the online half runs straight after and writes
-    /// the same 0 into memory.
-    ResetWorldChatPoints,
     /// The offline-population vitality refill (Java `DailyTaskManager
     /// .resetVitalityDaily`/`resetVitalityWeekly`, G33): `weekly` sets the pool
     /// to max, otherwise adds `MAX/4`. Online players are refilled in memory on

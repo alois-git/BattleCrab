@@ -331,7 +331,7 @@ pub fn read_htm_for(
             world,
             player_object_id,
             crate::network::server_packets::system_message_with(
-                crate::network::server_packets::sm_ids::S1_TEXT,
+                crate::network::server_packets::sm_ids::S1_2,
                 &[crate::network::server_packets::SmParam::Text(shown)],
             ),
         );

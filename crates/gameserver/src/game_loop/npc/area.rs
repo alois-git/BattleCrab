@@ -205,8 +205,6 @@ fn nearest_castle_name(world: &World, x: i32, y: i32, z: i32) -> String {
 
 /// `NpcStringId.THE_DEFENDERS_OF_S1_CASTLE_WILL_BE_TELEPORTED_TO_THE_INNER_CASTLE`.
 const DEFENDERS_TELEPORTED_STRING_ID: i32 = 1_000_443;
-/// `ChatType.NPC_SHOUT`.
-const NPC_SHOUT: i32 = 23;
 
 /// Java `startQuestTimer("MASS_TELEPORT", time, npc, null)`. The timer is
 /// npc-anchored with **no player**, so it cannot ride `QuestTimerSeqs` (which
@@ -235,13 +233,15 @@ pub(crate) fn handle_castle_mass_teleport(world: &mut World, npc_oid: i32) {
     };
 
     let name = nearest_castle_name(world, x, y, z);
-    let say = server_packets::npc_say_param_typed(
+    let Some(say) = crate::game_loop::npc::say::npc_string_packet(
         npc_oid,
         npc_id,
-        NPC_SHOUT,
+        server_packets::CHAT_NPC_SHOUT,
         DEFENDERS_TELEPORTED_STRING_ID,
-        &name,
-    );
+        Some(&name),
+    ) else {
+        return;
+    };
     // Java scopes the shout to `MapRegionManager.getMapRegionLocId` — every
     // player in the gatekeeper's map region hears it, whether or not they can
     // see the NPC. Same bucket rule as the SHOUT chat path: two off-map

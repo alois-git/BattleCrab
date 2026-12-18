@@ -55,7 +55,7 @@ fn idle_monster_random_walks_near_spawn() {
     assert!(
         packets
             .iter()
-            .any(|p| is_for(p, server_packets::opcodes::MOVE_TO_LOCATION, npc_oid)),
+            .any(|p| is_for(p, server_packets::opcodes::CHAR_MOVE_TO_LOCATION, npc_oid)),
         "the wander is broadcast as MoveToLocation"
     );
 }

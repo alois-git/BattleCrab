@@ -33,7 +33,11 @@ pub(crate) fn give_item(
     use server_packets::sm_ids;
 
     if item_id <= 0 || item_count <= 0 {
-        send_sm(world, target_oid, sm_ids::THERE_WAS_NOTHING_FOUND_INSIDE);
+        send_sm(
+            world,
+            target_oid,
+            sm_ids::THERE_WAS_NOTHING_FOUND_INSIDE_OF_THAT,
+        );
         return;
     }
     // Java `Restoration`: `if (_itemEnchantmentLevel > 0) setEnchantLevel(...)`.
@@ -63,7 +67,11 @@ pub(crate) fn give_item_random(world: &mut World, target_oid: i32, groups: &[Res
         chance_from += group.chance;
     }
     let Some(items) = picked else {
-        send_sm(world, target_oid, sm_ids::THERE_WAS_NOTHING_FOUND_INSIDE);
+        send_sm(
+            world,
+            target_oid,
+            sm_ids::THERE_WAS_NOTHING_FOUND_INSIDE_OF_THAT,
+        );
         return;
     };
     // Java `RestorationRandom`: roll `Rnd.get(minEnchant, maxEnchant)` (inclusive)
@@ -257,21 +265,15 @@ pub(crate) fn roll_magic_failure(
             if is_drain {
                 // A drain keeps its own retail line, which says the same thing
                 // in the terms of the skill that caused it.
-                send_sm(world, caster_oid, sm_ids::DRAIN_WAS_ONLY_50_SUCCESSFUL);
-            } else {
-                // Java `Formulas.calcMagicDam`: the caster is told whose
-                // resistance halved it, target first then attacker, both as
-                // plain names.
-                use commons::system_messages::generated::DAMAGE_IS_DECREASED_BECAUSE_C1_RESISTED_C2_S_MAGIC;
-                let message = DAMAGE_IS_DECREASED_BECAUSE_C1_RESISTED_C2_S_MAGIC::new(
-                    creature_name(world, target_oid),
-                    creature_name(world, caster_oid),
-                );
-                helpers::send_to_player(
+                send_sm(
                     world,
                     caster_oid,
-                    server_packets::system_message(&message),
+                    sm_ids::DRAIN_WAS_ONLY_50_PERCENT_SUCCESSFUL,
                 );
+            } else {
+                // CT_0 `Formulas.calcMagicDam`: the half-damage leg tells the
+                // caster `YOUR_ATTACK_HAS_FAILED`.
+                send_sm(world, caster_oid, sm_ids::YOUR_ATTACK_HAS_FAILED);
             }
             formulas::magic::MagicFailure::Half
         } else {
@@ -279,7 +281,7 @@ pub(crate) fn roll_magic_failure(
             send_sm_with(
                 world,
                 caster_oid,
-                sm_ids::C1_HAS_RESISTED_YOUR_S2,
+                sm_ids::S1_HAS_RESISTED_YOUR_S2,
                 &[
                     SmParam::Text(target_name),
                     SmParam::SkillName {
@@ -301,9 +303,9 @@ pub(crate) fn roll_magic_failure(
             world,
             target_oid,
             if is_drain {
-                sm_ids::YOU_RESISTED_C1_S_DRAIN
+                sm_ids::YOU_RESISTED_S1_S_DRAIN
             } else {
-                sm_ids::YOU_RESISTED_C1_S_MAGIC
+                sm_ids::YOU_HAVE_RESISTED_S1_S_MAGIC
             },
             &[SmParam::Text(caster_name)],
         );
@@ -352,7 +354,7 @@ pub(crate) fn open_recipe_book(world: &mut World, caster_oid: i32, dwarven: bool
             send_sm(
                 world,
                 caster_oid,
-                sm_ids::ITEM_CREATION_IS_NOT_POSSIBLE_WHILE_ENGAGED_IN_A_TRADE,
+                sm_ids::AN_ITEM_MAY_NOT_BE_CREATED_WHILE_ENGAGED_IN_TRADING,
             );
         } else if let Some(cid) = helpers::client_for_player(world, caster_oid) {
             crate::game_loop::commerce::crafting::request_book_open(world, cid, dwarven);
@@ -404,7 +406,7 @@ pub(crate) fn focus_momentum(world: &mut World, target_oid: i32, amount: i32, ma
         helpers::send_sm_to_client(
             world,
             client_id,
-            sm_ids::YOUR_FORCE_HAS_INCREASED_TO_LEVEL_S1,
+            sm_ids::YOUR_FORCE_HAS_INCREASED_TO_S1_LEVEL,
             &[SmParam::Int(new_charge)],
         );
     }

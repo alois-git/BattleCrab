@@ -240,12 +240,12 @@ fn only_players_inside_the_lair_see_the_cinematic() {
     crate::game_loop::valakas::handle_cinematic_step(&mut world, VALAKAS_OID, 0);
 
     assert_eq!(
-        drain_count(&mut inside_rx, 0xD6),
+        drain_count(&mut inside_rx, server_packets::opcodes::SPECIAL_CAMERA),
         1,
         "the player in the lair saw the shot"
     );
     assert_eq!(
-        drain_count(&mut outside_rx, 0xD6),
+        drain_count(&mut outside_rx, server_packets::opcodes::SPECIAL_CAMERA),
         0,
         "the player outside saw nothing"
     );

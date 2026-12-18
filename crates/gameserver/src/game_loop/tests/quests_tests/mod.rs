@@ -5,7 +5,6 @@ mod class_quests;
 mod class_transfer;
 mod collection;
 mod engine;
-mod fishing;
 mod high_level;
 mod hunting;
 mod sagas;

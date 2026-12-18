@@ -497,7 +497,7 @@ fn the_owning_clan_hears_about_the_overdue_lease() {
     crate::game_loop::clans::hall_auction::handle_lease_check(&mut world, ONYX);
     assert!(
         ids_after_opcode(&drain(&mut rx), server_packets::opcodes::SYSTEM_MESSAGE)
-            .contains(&sm_ids::PAYMENT_FOR_YOUR_CLAN_HALL_HAS_NOT_BEEN_MADE),
+            .contains(&sm_ids::PAYMENT_FOR_YOUR_CLAN_HALL_HAS_NOT_BEEN_MADE_PLEASE_MAKE_PAYMENT_TO_YOUR_CLAN_WAREHOUSE_BY_S1_TOMORROW),
         "the clan is reminded while it still has time"
     );
 
@@ -516,7 +516,7 @@ fn the_owning_clan_hears_about_the_overdue_lease() {
     crate::game_loop::clans::hall_auction::handle_lease_check(&mut world, ONYX);
     assert!(
         ids_after_opcode(&drain(&mut rx), server_packets::opcodes::SYSTEM_MESSAGE)
-            .contains(&sm_ids::THE_CLAN_HALL_FEE_IS_ONE_WEEK_OVERDUE),
+            .contains(&sm_ids::THE_CLAN_HALL_FEE_IS_ONE_WEEK_OVERDUE_THEREFORE_THE_CLAN_HALL_OWNERSHIP_HAS_BEEN_REVOKED),
         "and told why the hall is gone"
     );
     assert_eq!(world.clan_halls[&ONYX].owner_id, 0);
@@ -1059,10 +1059,11 @@ fn a_manager_serves_its_item_buylist() {
 
     crate::game_loop::commerce::shop::show_buy_window(&mut world, 17, player, npc, 3544700);
 
-    // The ExBuySellList packet (0xFE 0xB8) reaches the client.
+    // The CT_0 BuyList packet reaches the client.
     let sent = drain(&mut rx);
     assert!(
-        sent.iter().any(|p| is_ex(p, 0xB8)),
+        sent.iter()
+            .any(|p| p[0] == server_packets::opcodes::BUY_LIST),
         "the buy window was sent"
     );
 }

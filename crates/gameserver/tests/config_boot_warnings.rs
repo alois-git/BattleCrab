@@ -84,7 +84,6 @@ fn the_shipped_configs_load_without_a_single_warning() {
         let _ = ChatFilterConfig::load_from(DIST);
         let _ = AutoPlayConfig::load_from(DIST);
         let _ = AutoPotionsConfig::load_from(DIST);
-        let _ = BotReportConfig::load_from(DIST);
         let _ = ChampionConfig::load_from(DIST);
         let _ = CommunityBoardConfig::load_from(DIST);
         let _ = DualboxConfig::load_from(DIST);

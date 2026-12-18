@@ -2,8 +2,6 @@
 //! `game_loop/party.rs`) and the pure party XP-split math from
 //! `Party.distributeXpAndSp`. Duels are out of scope — see PLAN_G10_SOCIAL.md.
 
-use std::collections::{BTreeMap, HashSet};
-
 use enum_ordinalize::Ordinalize;
 
 /// Java `PartyDistributionType` (client id + the sysstring-e.dat name id the
@@ -57,15 +55,6 @@ impl LootRule {
     }
 }
 
-/// A leader's pending loot-rule change (`Party._changeRequestDistributionType`
-/// + `_changeDistributionTypeAnswers`): every other member must agree within
-///   15 s.
-#[derive(Debug, Clone)]
-pub struct LootChangeRequest {
-    pub rule: LootRule,
-    pub answers: HashSet<i32>,
-}
-
 /// One party. Keyed by `World.parties` id; members are player object ids,
 /// **leader first** (Java's `_members.get(0)`).
 #[derive(Debug, Clone)]
@@ -78,17 +67,10 @@ pub struct Party {
     pub pending_invite_expiry_tick: u64,
     /// `_itemLastLoot` — the by-turn loot cursor.
     pub item_last_loot: usize,
-    pub loot_change: Option<LootChangeRequest>,
     /// Generation counter for this party's scheduled tasks (position
     /// broadcast, loot-change timeout): a task with a stale seq no-ops, and
     /// bumping it on disband kills every outstanding task.
     pub seq: u64,
-    /// `_tacticalSigns` — sign id (1..=4) → the creature wearing it. Java
-    /// allocates the map lazily and treats "absent" and "empty" alike, so a
-    /// plain map matches it; `BTreeMap` only fixes the iteration order its
-    /// `ConcurrentHashMap` leaves open, which is what makes
-    /// [`crate::game_loop::party::apply_tactical_signs`] reproducible.
-    pub tactical_signs: BTreeMap<i32, i32>,
 }
 
 impl Party {
@@ -99,9 +81,7 @@ impl Party {
             pending_invitation: false,
             pending_invite_expiry_tick: 0,
             item_last_loot: 0,
-            loot_change: None,
             seq,
-            tactical_signs: BTreeMap::new(),
         }
     }
 

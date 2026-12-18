@@ -1,5 +1,4 @@
 use super::*;
-use crate::game_loop::character::player_info;
 use crate::game_loop::combat::pvp;
 use crate::game_loop::npc::doors;
 
@@ -96,11 +95,11 @@ fn peace_zone_blocks_hostile_casts_between_players() {
     drain(&mut a_rx);
     drain(&mut b_rx);
 
-    // Force-use nuke on the player target: refused with SM 2167 and no cast.
+    // Force-use nuke on the player target: refused with SM 85 and no cast.
     handle_request_magic_skill_use(&mut world, 1, &magic_skill_use_body(1177, true));
     assert_eq!(
         sm_id(&a_rx.try_recv().unwrap()),
-        server_packets::sm_ids::YOU_CANNOT_USE_SKILLS_THAT_MAY_HARM_OTHER_PLAYERS_IN_HERE
+        server_packets::sm_ids::YOU_MAY_NOT_ATTACK_THIS_TARGET_IN_A_PEACEFUL_ZONE
     );
     assert_eq!(
         a_rx.try_recv().unwrap()[0],
@@ -144,7 +143,7 @@ fn peace_zone_gate_checks_both_sides() {
     handle_request_magic_skill_use(&mut world, 1, &magic_skill_use_body(1177, true));
     assert_eq!(
         sm_id(&a_rx.try_recv().unwrap()),
-        server_packets::sm_ids::YOU_CANNOT_USE_SKILLS_THAT_MAY_HARM_OTHER_PLAYERS_IN_HERE
+        server_packets::sm_ids::YOU_MAY_NOT_ATTACK_THIS_TARGET_IN_A_PEACEFUL_ZONE
     );
     assert!(!world.objects.has_component::<Casting>(&3001));
 
@@ -211,7 +210,8 @@ fn water_zone_flips_swim_state_and_speeds() {
     assert_eq!(speeds.move_speed(), 50.0);
     let pkts = drain(&mut rx);
     assert!(
-        pkts.iter().any(|p| p[0] == 0x32),
+        pkts.iter()
+            .any(|p| p[0] == server_packets::opcodes::USER_INFO),
         "UserInfo re-broadcast on water enter"
     );
     assert!(
@@ -229,7 +229,11 @@ fn water_zone_flips_swim_state_and_speeds() {
     let speeds = *world.objects.get_component::<Speeds>(&3001).unwrap();
     assert!(!speeds.swimming);
     assert_eq!(speeds.move_speed(), 120.0);
-    assert!(drain(&mut rx).iter().any(|p| p[0] == 0x32));
+    assert!(
+        drain(&mut rx)
+            .iter()
+            .any(|p| p[0] == server_packets::opcodes::USER_INFO)
+    );
 }
 
 /// `SiegeZone.onEnter`/`onExit`: entering an active siege zone sends the
@@ -340,12 +344,13 @@ fn siege_zone_broadcasts_attackable_relation_on_enter() {
     world.set_player_region(3002, crate::world::region_of(5500, 0));
     zones::revalidate_zone(&mut world, 3002, false);
 
-    // (auto-attackable, relation bits) for the RelationChanged about `about`.
+    // (auto-attackable, relation bits) for the CT_0 RelationChanged about
+    // `about`: object, relation, auto-attackable, karma, pvp flag.
     let rc = |pkts: &[Vec<u8>], about: i32| -> Option<(u8, i32)> {
         pkts.iter().find_map(|p| {
             (p[0] == server_packets::opcodes::RELATION_CHANGED
-                && i32::from_le_bytes(p[2..6].try_into().unwrap()) == about)
-                .then(|| (p[10], i32::from_le_bytes(p[6..10].try_into().unwrap())))
+                && i32::from_le_bytes(p[1..5].try_into().unwrap()) == about)
+                .then(|| (p[9], i32::from_le_bytes(p[5..9].try_into().unwrap())))
         })
     };
     let (a_attackable, a_rel) = rc(&drain(&mut a_rx), 3002).expect("A is told about B");
@@ -419,9 +424,9 @@ fn siege_relation_carries_clan_leader_crown_bit() {
 
     let leader_crown_rc = drain(&mut b_rx).iter().any(|p| {
         p[0] == server_packets::opcodes::RELATION_CHANGED
-            && i32::from_le_bytes(p[2..6].try_into().unwrap()) == 3001
+            && i32::from_le_bytes(p[1..5].try_into().unwrap()) == 3001
             && {
-                let rel = i32::from_le_bytes(p[6..10].try_into().unwrap());
+                let rel = i32::from_le_bytes(p[5..9].try_into().unwrap());
                 rel & 0x80 != 0 // RELATION_LEADER (crown)
             }
     });
@@ -431,54 +436,39 @@ fn siege_relation_carries_clan_leader_crown_bit() {
     );
 }
 
-/// The UserInfo relation's in-siege bit (0x80 — the siege crown) is set for a
-/// registered siege participant standing in the active siege zone, and only
-/// then: not for a non-participant in the same zone, and not once the siege ends.
+/// CT_0 `UserInfo._relation`: `0x40` for a clan leader, `0x180` (sword) for a
+/// siege attacker, `0x80` (shield) for a defender — read off
+/// `getSiegeState()` (1 attacker, 2 defender), which `Siege.updatePlayerSiege
+/// StateFlags` sets on every online member of a registered clan. The port
+/// stores the castle id beside it (`siege_side`); the bits must follow the
+/// *state*, not the castle.
 #[test]
-fn user_info_relation_sets_in_siege_crown_bit_for_participant() {
+fn user_info_relation_follows_siege_state() {
     use crate::model::Player;
-    use crate::model::siege::{Siege, SiegeClanType};
     let (mut world, ..) = cast_test_world();
-    insert_siege_zone(&mut world, 3, 5000, 6000, -500, 500);
-    world.sieges.insert(3, {
-        let mut s = Siege::new(3);
-        s.in_progress = true;
-        s.add_clan(77, SiegeClanType::Attacker);
-        s
-    });
-    // Registered attacker (clan 77) and a non-participant (clan 88), both inside.
     let _rx = ingame_caster(&mut world, 1, 3001, 5500, 0);
-    world
-        .objects
-        .get_component_mut::<Player>(&3001)
-        .unwrap()
-        .clan_id = 77;
-    let _rx2 = ingame_caster(&mut world, 2, 3002, 5500, 0);
-    world
-        .objects
-        .get_component_mut::<Player>(&3002)
-        .unwrap()
-        .clan_id = 88;
 
-    let rel = |world: &World, oid: i32| {
-        let p = world.objects.get_component::<Player>(&oid).unwrap().clone();
-        player_info::calculate_relation(world, &p)
+    let rel = |world: &World| {
+        let p = world.objects.get_component::<Player>(&3001).unwrap();
+        crate::network::user_info::user_info_relation(p)
     };
-    assert!(
-        rel(&world, 3001) & 0x80 != 0,
-        "registered participant in the active siege zone gets the crown bit"
-    );
-    assert!(
-        rel(&world, 3002) & 0x80 == 0,
-        "a non-participant in the zone does not"
-    );
+    let set = |world: &mut World, state: u8, castle: i32, leader: bool| {
+        let p = world.objects.get_component_mut::<Player>(&3001).unwrap();
+        p.siege_state = state;
+        p.siege_side = if state == 0 { 0 } else { castle };
+        p.clan_leader = leader;
+    };
 
-    // Siege no longer in progress → the bit clears.
-    world.sieges.get_mut(&3).unwrap().in_progress = false;
-    assert!(
-        rel(&world, 3001) & 0x80 == 0,
-        "the crown bit clears once the siege ends"
-    );
+    set(&mut world, 0, 0, false);
+    assert_eq!(rel(&world), 0, "no siege, no leadership");
+    set(&mut world, 1, 3, false);
+    assert_eq!(rel(&world), 0x180, "attacker of castle 3");
+    set(&mut world, 2, 3, false);
+    assert_eq!(rel(&world), 0x80, "defender of castle 3");
+    set(&mut world, 2, 3, true);
+    assert_eq!(rel(&world), 0xC0, "defending clan leader");
+    set(&mut world, 0, 0, true);
+    assert_eq!(rel(&world), 0x40, "clan leader outside a siege");
 }
 
 /// The 100-unit revalidation filter: a small drift does not re-run the zone
@@ -530,7 +520,7 @@ fn zone_revalidation_distance_filter() {
     );
 }
 
-/// Enter-world burst includes StaticObjectInfo + DoorStatusUpdate for a
+/// Enter-world burst includes DoorInfo + DoorStatusUpdate for a
 /// nearby door (and nothing for a far one).
 #[test]
 fn enter_world_sends_door_info_for_nearby_doors() {
@@ -552,8 +542,8 @@ fn enter_world_sends_door_info_for_nearby_doors() {
     assert_eq!(so.len(), 1, "only the nearby door renders");
     assert_eq!(dsu.len(), 1);
     assert_eq!(door_packet_closed(so[0]), 1, "closed by default");
-    // StaticObjectInfo leads with the door template id.
-    assert_eq!(i32::from_le_bytes(so[0][1..5].try_into().unwrap()), 9001);
+    // CT_0 DoorInfo: object id, then the door template id.
+    assert_eq!(i32::from_le_bytes(so[0][5..9].try_into().unwrap()), 9001);
 }
 
 /// A closed door refuses casts through it (SM 181 via `can_see_target`);
@@ -648,8 +638,8 @@ fn by_time_door_cycles() {
     assert!(world.geo.doors.is_open(9001), "cycle keeps running");
 }
 
-/// Static objects (town maps/thrones) render on enter world with the Java
-/// `StaticObjectInfo(StaticObject)` field shape, scoped by region.
+/// Static objects (town maps/thrones) render on enter world with CT_0's
+/// two-int `StaticObjectInfo`, scoped by region.
 #[test]
 fn enter_world_sends_static_object_info_nearby() {
     let (mut world, ..) = test_world();
@@ -678,13 +668,15 @@ fn enter_world_sends_static_object_info_nearby() {
     let mut rx = ingame_player(&mut world, 1, 3001, 0, 0, 0);
     visibility::on_enter_world(&world, 1, 3001);
     let pkts = drain(&mut rx);
-    let so: Vec<_> = pkts.iter().filter(|p| is_static_object_info(p)).collect();
+    let so: Vec<_> = pkts
+        .iter()
+        .filter(|p| p[0] == server_packets::opcodes::STATIC_OBJECT)
+        .collect();
     assert_eq!(so.len(), 1, "only the nearby panel renders");
+    // CT_0 StaticObjectInfo: two ints — static object id, object id.
+    assert_eq!(so[0].len(), 1 + 2 * 4);
     assert_eq!(
         i32::from_le_bytes(so[0][1..5].try_into().unwrap()),
         17250001
     );
-    // type field (offset 9..13) is 0, targetable (13..17) is 1.
-    assert_eq!(i32::from_le_bytes(so[0][9..13].try_into().unwrap()), 0);
-    assert_eq!(i32::from_le_bytes(so[0][13..17].try_into().unwrap()), 1);
 }

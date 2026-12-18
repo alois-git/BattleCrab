@@ -247,27 +247,24 @@ pub(crate) fn apply_continuous_effects(
         // Java: resisted when `finalRate <= Rnd.get(100)` (0-99). Roll before the
         // message so the outcome line reflects it and the roll order stays stable.
         let resisted = rate <= world.roll(100) as f64;
-        if skill.affect_scope == crate::model::skill::target::AffectScope::Single {
-            // Two of this server's own messages (ids 9000/9001), so the client
-            // renders and colours them like any other rather than receiving a
-            // sentence we formatted. They only display once the client table
-            // has been rebuilt — `l2r-tools client-dat sync-messages`.
-            use commons::system_messages::SmValue;
-            use commons::system_messages::generated::{
-                C1_HAS_RESISTED_S2_CHANCE_WAS_S3, S1_LANDED_ON_C2_CHANCE_WAS_S3,
-            };
+        // CT_0 `Formulas.calcEffectSuccess`: only a resist is reported, to the
+        // caster, as `S1_HAS_RESISTED_YOUR_S2` (target name + skill).
+        if resisted {
             let target_name = creature_name(world, target_oid);
-            let spell = SmValue::Skill {
-                id: skill.id,
-                level: skill.level,
-            };
-            let chance = rate as i32;
-            let message = if resisted {
-                C1_HAS_RESISTED_S2_CHANCE_WAS_S3::new(target_name, spell, chance)
-            } else {
-                S1_LANDED_ON_C2_CHANCE_WAS_S3::new(spell, target_name, chance)
-            };
-            helpers::send_to_player(world, caster_oid, server_packets::system_message(&message));
+            helpers::send_to_player(
+                world,
+                caster_oid,
+                server_packets::system_message_with(
+                    server_packets::sm_ids::S1_HAS_RESISTED_YOUR_S2,
+                    &[
+                        server_packets::SmParam::Text(target_name),
+                        server_packets::SmParam::SkillName {
+                            id: skill.id,
+                            level: skill.level,
+                        },
+                    ],
+                ),
+            );
         }
         if resisted {
             return false;
@@ -608,30 +605,14 @@ pub(crate) fn restore_persisted_buffs(
     }
 }
 
-/// Push the creature's current abnormal-visual set to their **own** client
-/// (`ExUserInfoAbnormalVisualEffect`). The set other people see rides on the
-/// `CharInfo` that `broadcast_user_info` already sends; this is the self-facing
-/// half, without which a stunned player sees no swirl on themselves.
+/// Push the creature's current abnormal-visual set to their **own** client —
+/// on Interlude that is a `UserInfo` (the masks ride in it). The set other
+/// people see rides the `CharInfo` that `broadcast_user_info` already sends.
 pub(crate) fn refresh_abnormal_visuals(world: &World, object_id: i32) {
-    let Some(client_id) = helpers::client_for_player(world, object_id) else {
+    if helpers::client_for_player(world, object_id).is_none() {
         return;
-    };
-    let visuals = crate::game_loop::abnormal::visual_effects(world, object_id);
-    let invisible = world
-        .objects
-        .get_component::<crate::model::components::player::AdminFlags>(&object_id)
-        .is_some_and(|f| f.hidden);
-    let transform = world
-        .objects
-        .get_component::<crate::model::Player>(&object_id)
-        .map_or(0, |p| p.transform_display_id);
-    helpers::send_to_client(
-        world,
-        client_id,
-        crate::network::user_info::ex_user_info_abnormal_visual_effect(
-            object_id, invisible, transform, &visuals,
-        ),
-    );
+    }
+    crate::game_loop::character::player_info::send_user_info(world, object_id);
 }
 
 /// `broadcastPacket(new ChangeWaitType(creature, moveType))` — the fake-death

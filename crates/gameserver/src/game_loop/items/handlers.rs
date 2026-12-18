@@ -34,7 +34,6 @@ pub(crate) fn handle_request_item_list(world: &mut World, client_id: u32) {
     if world.inventory_blocked.contains(&object_id) {
         return;
     }
-    let max_load = crate::game_loop::stats::weight::max_load(world, object_id);
     let Some(inventory) = world.objects.get_component::<Inventory>(&object_id) else {
         return;
     };
@@ -42,17 +41,6 @@ pub(crate) fn handle_request_item_list(world: &mut World, client_id: u32) {
         world,
         client_id,
         ew::item_list(inventory, &world.data, true),
-    );
-    send_to_client(
-        world,
-        client_id,
-        ew::ex_quest_item_list(inventory, &world.data),
-    );
-    send_to_client(world, client_id, ew::ex_adena_inven_count(inventory));
-    send_to_client(
-        world,
-        client_id,
-        ew::ex_user_info_inven_weight(object_id, inventory, &world.data, max_load),
     );
 }
 
@@ -362,40 +350,8 @@ pub(crate) fn send_item_message(world: &World, client_id: u32, text: &str) {
     send_to_client(
         world,
         client_id,
-        server_packets::system_message_with(sm_ids::S1_TEXT, &[SmParam::Text(text.to_string())]),
+        server_packets::system_message_with(sm_ids::S1_2, &[SmParam::Text(text.to_string())]),
     );
-}
-
-/// Port of `clientpackets/RequestSaveInventoryOrder.runImpl`: persist the
-/// client's custom inventory arrangement. For each `(object_id, order)` pair,
-/// Java sets `item.setItemLocation(INVENTORY, order)` — but only for items
-/// *currently* in `INVENTORY` (equipped/paperdoll items are skipped). We mirror
-/// that guard via `paperdoll_slot_of`, then fire-and-forget the new `loc_data`
-/// to the DB; `load_items` restores `ORDER BY loc_data`, so the arrangement
-/// survives relog. No response packet — Java sends none either.
-pub(crate) fn handle_request_save_inventory_order(world: &mut World, client_id: u32, body: &[u8]) {
-    let Some(pkt) = cp::items::RequestSaveInventoryOrder::read(body) else {
-        return;
-    };
-    let Some(object_id) = world.player_oid(client_id) else {
-        return;
-    };
-    let Some(inventory) = world.objects.get_component_mut::<Inventory>(&object_id) else {
-        return;
-    };
-    // Keep only the pairs naming an item actually in the inventory grid — an
-    // equipped item occupies a paperdoll slot and keeps its slot index. Applied
-    // to the in-memory order (memory-first); it persists to `loc_data` on the
-    // next flush, not here.
-    let order: Vec<(i32, i32)> = pkt
-        .order
-        .into_iter()
-        .filter(|&(oid, _)| {
-            inventory.items().iter().any(|i| i.object_id == oid)
-                && inventory.paperdoll_slot_of(oid).is_none()
-        })
-        .collect();
-    inventory.apply_inventory_order(&order);
 }
 
 /// `Item.isEquipped()` for an inventory item of `object_id`.

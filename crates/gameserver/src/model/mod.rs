@@ -6,7 +6,6 @@
 pub mod boat;
 pub mod castle;
 pub mod clan;
-pub mod clan_entry;
 pub mod clan_hall;
 pub mod class_names;
 pub mod command_channel;
@@ -19,9 +18,7 @@ pub mod formulas;
 pub mod grand_boss;
 pub mod instance;
 pub mod inventory;
-pub mod item_auction;
 pub mod lottery;
-pub mod mail;
 pub mod manor;
 pub mod matching_room;
 pub mod mob_group;
@@ -588,6 +585,14 @@ impl ShotType {
     /// `ShotType.getMask()` (`1 << ordinal`).
     pub fn mask(self) -> u8 {
         1 << (self as u8)
+    }
+}
+
+impl Player {
+    /// Interlude karma (`Player.getKarma()`, never negative) — this port still
+    /// stores Classic's signed `reputation`, where a PK is negative.
+    pub fn karma(&self) -> i32 {
+        (-self.reputation).max(0)
     }
 }
 

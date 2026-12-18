@@ -4,7 +4,6 @@
 use super::super::DbEvent;
 use super::super::EventTx;
 use super::super::count_characters;
-use super::super::name_exists;
 use super::super::reload;
 use super::super::warn_err;
 use super::set_char_col;
@@ -58,24 +57,6 @@ pub(super) async fn send_char_count(db: &DatabaseConnection, event_tx: &EventTx,
         count,
         del_times,
     });
-}
-
-pub(super) async fn check_name_creatable(
-    db: &DatabaseConnection,
-    event_tx: &EventTx,
-    client_id: u32,
-    name: String,
-) {
-    // RequestCharacterNameCreatable: NAME_ALREADY_EXISTS=2,
-    // INVALID_LENGTH=3, creatable=-1 (validity was checked already).
-    let result = if name_exists(db, &name).await {
-        2
-    } else if name.chars().count() > 16 {
-        3
-    } else {
-        -1
-    };
-    let _ = event_tx.send(DbEvent::NameCreatable { client_id, result });
 }
 
 pub(super) async fn delete_quest_rows(
@@ -352,22 +333,6 @@ pub(super) async fn reset_recommends(db: &DatabaseConnection) {
                 Expr::col(entity::character_reco_bonus::Column::RecHave).sub(20),
             )
             .filter(entity::character_reco_bonus::Column::RecHave.gt(20))
-            .exec(db)
-            .await,
-    );
-}
-
-pub(super) async fn reset_world_chat_points(db: &DatabaseConnection) {
-    // Java `resetWorldChatPoints`:
-    // `UPDATE character_variables SET val = 0 WHERE var = ?`,
-    // unfiltered by character exactly as upstream.
-    warn_err(
-        entity::character_variables::Entity::update_many()
-            .col_expr(entity::character_variables::Column::Val, "0".into())
-            .filter(
-                entity::character_variables::Column::Var
-                    .eq(crate::model::components::player::WORLD_CHAT_USED),
-            )
             .exec(db)
             .await,
     );

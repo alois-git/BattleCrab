@@ -139,10 +139,7 @@ impl ServerConfig {
     pub fn load_from(root: &str) -> Self {
         let p = PropertiesParser::load_rel(root, SERVER_CONFIG_FILE);
 
-        let protocol_list = split_ints(
-            &p.get_string("AllowedProtocolRevisions", "603;606;607"),
-            ';',
-        );
+        let protocol_list = split_ints(&p.get_string("AllowedProtocolRevisions", "746"), ';');
         let server_restart_schedule = p
             .get_string("ServerRestartSchedule", "08:00")
             .split(',')

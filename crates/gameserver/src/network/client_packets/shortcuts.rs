@@ -2,17 +2,16 @@
 
 use commons::network::PacketReader;
 
-/// Port of `clientpackets/RequestShortCutReg` — drag something onto a panel
-/// slot. The combined slot int decodes to `slot % 12` / `page = slot / 12`;
-/// the type id is clamped to NONE outside 1-6, both like Java.
+/// CT_0 `RequestShortcutReg` (`dddd`) — drag something onto a panel slot:
+/// type, combined slot, id, and a level int Java reads and ignores (a skill
+/// slot takes the player's own skill level). The combined slot decodes to
+/// `slot % 12` / `page = slot / 12`; the type id is clamped to NONE outside
+/// 1-6, both like Java.
 pub struct RequestShortCutReg {
     pub kind: crate::model::shortcut::ShortcutType,
     pub slot: i32,
     pub page: i32,
     pub id: i32,
-    pub level: i32,
-    pub sub_level: i32,
-    pub character_type: i32,
 }
 
 impl RequestShortCutReg {
@@ -21,22 +20,17 @@ impl RequestShortCutReg {
         let kind = crate::model::shortcut::ShortcutType::from_ordinal(r.read_i32()?);
         let slot_raw = r.read_i32()?;
         let id = r.read_i32()?;
-        let level = r.read_i16()? as i32;
-        let sub_level = r.read_i16()? as i32;
-        let character_type = r.read_i32()?;
+        let _level = r.read_i32()?;
         Some(Self {
             kind,
             slot: slot_raw % 12,
             page: slot_raw / 12,
             id,
-            level,
-            sub_level,
-            character_type,
         })
     }
 }
 
-/// Port of `clientpackets/RequestShortCutDel` — clear a panel slot.
+/// CT_0 `RequestShortcutDel` — clear a panel slot.
 pub struct RequestShortCutDel {
     pub slot: i32,
     pub page: i32,
@@ -53,10 +47,11 @@ impl RequestShortCutDel {
     }
 }
 
-/// Port of `clientpackets/RequestMakeMacro` — create or edit a macro (macro
-/// id 0 = create). The command count is hard-capped at 12
-/// (`MAX_MACRO_LENGTH`); `commands_length` accumulates the command strings'
-/// lengths for the 255-char validity gate.
+/// CT_0 `RequestMakeMacro` — create or edit a macro (macro id 0 = create):
+/// id, name, description, acronym, icon **byte**, command count byte, then
+/// per command entry/type/`d1`(int)/`d2`/text. The command count is
+/// hard-capped at 12 (`MAX_MACRO_LENGTH`); `commands_length` accumulates the
+/// command strings' lengths for the 255-char validity gate.
 pub struct RequestMakeMacro {
     pub macro_: crate::model::shortcut::Macro,
     pub commands_length: usize,
@@ -72,7 +67,7 @@ impl RequestMakeMacro {
         let name = r.read_string()?;
         let descr = r.read_string()?;
         let acronym = r.read_string()?;
-        let icon = r.read_i32()?;
+        let icon = i32::from(r.read_u8()?);
         let count = r.read_u8()?.min(Self::MAX_MACRO_LENGTH);
         let mut commands = Vec::with_capacity(count as usize);
         let mut commands_length = 0;
@@ -105,7 +100,7 @@ impl RequestMakeMacro {
     }
 }
 
-/// Port of `clientpackets/RequestDeleteMacro`.
+/// CT_0 `RequestDeleteMacro`: the macro id.
 pub struct RequestDeleteMacro {
     pub id: i32,
 }

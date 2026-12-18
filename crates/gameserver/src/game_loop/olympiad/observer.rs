@@ -22,22 +22,47 @@ fn arena_match(world: &World, arena: i32) -> Option<&OlympiadMatch> {
         .find(|m| m.arena as i32 == arena)
 }
 
-/// Java `OlyManager` `watchmatch` / `RequestOlympiadMatchList`: send the list of
-/// ongoing matches a spectator can jump between.
+/// CT_0 `OlympiadManager.STADIUMS.length` — the arena rows the observe page
+/// carries placeholders for.
+const STADIUM_COUNT: i32 = 22;
+
+/// CT_0 `Olympiad.sendMatchList` (the `watchmatch` bypass and
+/// `RequestOlympiadMatchList`): Interlude has no match-list packet, so the
+/// arena picker is `olympiad_observe2.htm` with each arena's `%stateN%` /
+/// `%playersN%` filled in.
 pub(crate) fn send_match_list(world: &World, client_id: u32) {
-    let rows: Vec<sp::OlympiadMatchRow> = world
-        .olympiad
-        .matches
-        .iter()
-        .map(|m| sp::OlympiadMatchRow {
-            arena: m.arena as i32,
-            // A match in the live list is under way (post-countdown).
-            running: true,
-            player_a: player_name_or_empty(world, m.player_a),
-            player_b: player_name_or_empty(world, m.player_b),
-        })
-        .collect();
-    send_to_client(world, client_id, sp::ex_olympiad_match_list(&rows));
+    let Some(player) = world.player_oid(client_id) else {
+        return;
+    };
+    let Some(mut html) = crate::data::htm_cache::read_htm_for(
+        world,
+        player,
+        format!(
+            "{}data/html/olympiad/olympiad_observe2.htm",
+            world.data.root
+        ),
+    ) else {
+        return;
+    };
+    for i in 0..STADIUM_COUNT {
+        let arena_id = i + 1;
+        let (state, players) = match arena_match(world, i) {
+            // A match in the live list is under way (CT_0 `_gameIsStarted`).
+            Some(m) => (
+                "Playing",
+                format!(
+                    "{} / {}",
+                    player_name_or_empty(world, m.player_a),
+                    player_name_or_empty(world, m.player_b)
+                ),
+            ),
+            None => ("Initial State", "&nbsp;".to_string()),
+        };
+        html = html
+            .replace(&format!("%state{arena_id}%"), state)
+            .replace(&format!("%players{arena_id}%"), &players);
+    }
+    send_to_client(world, client_id, sp::npc_html_message(0, &html));
 }
 
 /// Java `OlyManager.arenachange` → `Player.enterOlympiadObserverMode`: teleport
@@ -79,7 +104,11 @@ pub(crate) fn enter_observer(world: &mut World, client_id: u32, player_oid: i32,
         OBSERVE_SPAWN.1,
         OBSERVE_SPAWN.2,
     );
-    send_to_client(world, client_id, sp::ex_olympiad_mode(3));
+    send_to_client(
+        world,
+        client_id,
+        sp::ex_olympiad_mode(sp::olympiad_mode::SPECTATOR),
+    );
     // Java `enterOlympiadObserverMode` also makes the spectator invulnerable +
     // invisible so a stray AoE can't touch them and they don't clutter the
     // arena. Set the two flags (adding the component if absent), leaving any
@@ -115,7 +144,11 @@ pub(crate) fn leave_observer(world: &mut World, client_id: u32, player_oid: i32)
         .remove_component::<crate::model::components::space::InstanceId>(&player_oid);
     // Clear the spectator's invul + invisible (Java restores the normal state).
     set_observer_flags(world, player_oid, false);
-    send_to_client(world, client_id, sp::ex_olympiad_mode(0));
+    send_to_client(
+        world,
+        client_id,
+        sp::ex_olympiad_mode(sp::olympiad_mode::NONE),
+    );
     let (x, y, z) = observer.return_pos;
     // `exitOlympiadObserverMode` → `teleToLocation(_lastLoc, true)`: the
     // return is one of Java's four scattering teleports.

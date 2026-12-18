@@ -126,7 +126,7 @@ fn a_coupon_buys_a_shadow_weapon_charged_with_its_duration() {
     crate::game_loop::commerce::multisell::handle_multi_sell_choose(
         &mut world,
         1,
-        &multisell_choose_body(306893001, 1, 1),
+        &multisell_choose_body(306893001, 100_000, 1), // CT_0 entry id: (index + 1) × 100000
     );
     drain(&mut rx);
 
@@ -168,7 +168,7 @@ fn the_c_grade_exchange_refuses_a_d_grade_coupon() {
     crate::game_loop::commerce::multisell::handle_multi_sell_choose(
         &mut world,
         1,
-        &multisell_choose_body(306893002, 1, 1),
+        &multisell_choose_body(306893002, 100_000, 1), // CT_0 entry id: (index + 1) × 100000
     );
 
     assert_eq!(

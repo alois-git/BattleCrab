@@ -74,7 +74,7 @@ fn blocking_adds_one_row_notifies_both_and_is_not_mutual() {
     );
     assert_eq!(
         ids_after_opcode(&drain(&mut rx_b), opcodes::SYSTEM_MESSAGE),
-        vec![sm_ids::C1_HAS_PLACED_YOU_ON_HIS_HER_IGNORE_LIST],
+        vec![sm_ids::S1_HAS_PLACED_YOU_ON_HIS_HER_IGNORE_LIST],
         "the blocked player is told, if online"
     );
 
@@ -174,7 +174,7 @@ fn the_block_refusals_each_have_their_own_answer() {
     block_list::handle_request_block(&mut world, 1, &block_body(UNBLOCK, Some("P2002")));
     assert_eq!(
         ids_after_opcode(&drain(&mut rx_a), opcodes::SYSTEM_MESSAGE),
-        vec![sm_ids::THAT_IS_AN_INCORRECT_TARGET]
+        vec![sm_ids::THAT_IS_THE_INCORRECT_TARGET]
     );
 }
 
@@ -190,7 +190,7 @@ fn all_block_blocks_everyone_without_touching_the_list() {
     block_list::handle_request_block(&mut world, 1, &block_body(ALLBLOCK, None));
     assert_eq!(
         ids_after_opcode(&drain(&mut rx_a), opcodes::SYSTEM_MESSAGE),
-        vec![sm_ids::MESSAGE_REFUSAL_MODE]
+        vec![sm_ids::YOU_ARE_NOW_BLOCKING_EVERYTHING]
     );
     assert!(
         world
@@ -210,12 +210,14 @@ fn all_block_blocks_everyone_without_touching_the_list() {
     block_list::handle_request_block(&mut world, 1, &block_body(ALLUNBLOCK, None));
     assert_eq!(
         ids_after_opcode(&drain(&mut rx_a), opcodes::SYSTEM_MESSAGE),
-        vec![sm_ids::MESSAGE_ACCEPTANCE_MODE]
+        vec![sm_ids::YOU_ARE_NO_LONGER_BLOCKING_EVERYTHING]
     );
     assert!(!block_list::is_blocked(&world, 2001, 2002));
 }
 
-/// `BLOCKLIST` answers with the names, sorted so the window does not reshuffle.
+/// `BLOCKLIST` answers (Interlude has no block-list window) with the
+/// `IGNORE_LIST` header, one numbered text line per entry sorted so the list
+/// does not reshuffle, and the `EMPTY_3` footer rule.
 #[test]
 fn the_block_list_request_answers_with_names() {
     let (mut world, ..) = test_world();
@@ -229,16 +231,16 @@ fn the_block_list_request_answers_with_names() {
 
     block_list::handle_request_block(&mut world, 1, &block_body(BLOCKLIST, None));
     let pkts = drain(&mut rx_a);
-    let p = pkts
+    let sms: Vec<&Vec<u8>> = pkts
         .iter()
-        .find(|p| p[0] == opcodes::BLOCK_LIST)
-        .expect("BlockListPacket");
-    let mut r = commons::network::PacketReader::new(&p[1..]);
-    assert_eq!(r.read_i32().unwrap(), 2, "two entries");
+        .filter(|p| p[0] == opcodes::SYSTEM_MESSAGE)
+        .collect();
+    assert_eq!(sms.len(), 4, "header, two entries, footer");
+    assert_eq!(sm_id(sms[0]), sm_ids::IGNORE_LIST);
     // Sorted by object id: 2002 then 2003, regardless of insertion order.
-    assert_eq!(r.read_string().unwrap(), "P2002");
-    assert_eq!(r.read_string().unwrap(), "", "the empty memo slot");
-    assert_eq!(r.read_string().unwrap(), "P2003");
+    assert_eq!(sysmsg_text(sms[1]).as_deref(), Some("1. P2002"));
+    assert_eq!(sysmsg_text(sms[2]).as_deref(), Some("2. P2003"));
+    assert_eq!(sm_id(sms[3]), sm_ids::EMPTY_3);
 }
 
 /// The whole point of the deferral: a blocked speaker is filtered out of every
@@ -251,17 +253,14 @@ fn a_block_filters_every_broadcast_channel() {
     // 2002 blocks 2001, so 2002 stops hearing 2001.
     block_list::handle_request_block(&mut world, 2, &block_body(BLOCK, Some("P2001")));
 
-    for ty in [
-        ChatType::General,
-        ChatType::Shout,
-        ChatType::Trade,
-        ChatType::World,
-    ] {
+    for ty in [ChatType::General, ChatType::Shout, ChatType::Trade] {
         drain(&mut rx_a);
         drain(&mut rx_b);
         chat::handle_say2(&mut world, 1, &say2_body("hi", ty.client_id(), None));
         assert!(
-            !drain(&mut rx_b).iter().any(|p| p[0] == opcodes::SAY2),
+            !drain(&mut rx_b)
+                .iter()
+                .any(|p| p[0] == opcodes::CREATURE_SAY),
             "{ty:?} must not reach a listener who blocked the speaker"
         );
     }
@@ -276,7 +275,9 @@ fn a_block_filters_every_broadcast_channel() {
         &say2_body("hi", ChatType::Trade.client_id(), None),
     );
     assert!(
-        drain(&mut rx_a).iter().any(|p| p[0] == opcodes::SAY2),
+        drain(&mut rx_a)
+            .iter()
+            .any(|p| p[0] == opcodes::CREATURE_SAY),
         "Trade checks only the listener's list, so 2001 still hears 2002"
     );
 
@@ -287,7 +288,9 @@ fn a_block_filters_every_broadcast_channel() {
         &say2_body("hi", ChatType::Shout.client_id(), None),
     );
     assert!(
-        !drain(&mut rx_a).iter().any(|p| p[0] == opcodes::SAY2),
+        !drain(&mut rx_a)
+            .iter()
+            .any(|p| p[0] == opcodes::CREATURE_SAY),
         "Shout is bidirectional — the speaker's own list suppresses it too"
     );
 }

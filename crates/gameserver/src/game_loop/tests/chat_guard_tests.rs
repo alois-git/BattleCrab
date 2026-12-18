@@ -68,11 +68,11 @@ fn jail_silences_four_channels_and_leaves_the_rest_open() {
             drain(&mut listener_rx).is_empty(),
             "{ty:?} must not reach anyone from jail"
         );
-        // Java answers with `sendMessage(String)`, which is SM `S1_TEXT` — not
+        // Java answers with `sendMessage(String)`, which is SM `S1_2` — not
         // one of the prohibition SystemMessages the chat-ban path sends.
         assert_eq!(
             ids_after_opcode(&drain(&mut rx), opcodes::SYSTEM_MESSAGE),
-            vec![sm_ids::S1_TEXT],
+            vec![sm_ids::S1_2],
             "{ty:?} refused with Java's literal jail line"
         );
     }
@@ -84,7 +84,7 @@ fn jail_silences_four_channels_and_leaves_the_rest_open() {
     assert!(
         drain(&mut listener_rx)
             .iter()
-            .any(|p| p[0] == opcodes::SAY2),
+            .any(|p| p[0] == opcodes::CREATURE_SAY),
         "ordinary chat stays open in jail"
     );
 }
@@ -108,45 +108,7 @@ fn the_jail_gate_honours_its_config_flag() {
     assert!(
         drain(&mut listener_rx)
             .iter()
-            .any(|p| p[0] == opcodes::SAY2),
+            .any(|p| p[0] == opcodes::CREATURE_SAY),
         "JailDisableChat = False lets a prisoner shout"
-    );
-}
-
-/// `Say2`'s olympiad gate: no chat on **any** channel while in a bout or merely
-/// registered, and no GM exemption. Contrast the jail gate above, which is
-/// per-channel — porting one as a copy of the other would be wrong twice.
-#[test]
-fn the_olympiad_gate_silences_every_channel() {
-    let (mut world, ..) = test_world();
-    let (mut rx, mut listener_rx) = two_players(&mut world);
-
-    // Registration alone is enough — Java checks `isInOlympiadMode() ||
-    // isRegistered()`, so no match need be running.
-    world.olympiad.non_class_registers.insert(2001);
-
-    for ty in [ChatType::General, ChatType::Shout, ChatType::World] {
-        drain(&mut rx);
-        drain(&mut listener_rx);
-        chat::handle_say2(&mut world, 1, &line(ty, "hi"));
-        assert!(
-            drain(&mut listener_rx).is_empty(),
-            "{ty:?} must not reach anyone while registered"
-        );
-        assert_eq!(
-            ids_after_opcode(&drain(&mut rx), opcodes::SYSTEM_MESSAGE),
-            vec![sm_ids::YOU_CANNOT_CHAT_WHILE_PARTICIPATING_IN_THE_OLYMPIAD],
-            "{ty:?} refused with the olympiad line"
-        );
-    }
-
-    world.olympiad.non_class_registers.remove(&2001);
-    drain(&mut listener_rx);
-    chat::handle_say2(&mut world, 1, &line(ChatType::General, "hi"));
-    assert!(
-        drain(&mut listener_rx)
-            .iter()
-            .any(|p| p[0] == opcodes::SAY2),
-        "chat returns once the registration is gone"
     );
 }

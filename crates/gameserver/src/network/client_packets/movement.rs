@@ -1,14 +1,13 @@
-//! The two movement packets: the client's move request and its periodic
-//! position validation.
+//! The two movement packets: the client's move request (`MoveToLocation`)
+//! and its periodic position validation.
 
 use commons::network::PacketReader;
 
-/// Port of `clientpackets/MoveBackwardToLocation` (`cddddddd`). `origin_x/y/z`
-/// is only used for the same-origin/target "stop" check — not stored as
-/// server-trusted state, per the no-geodata scope (client position is trusted
-/// only insofar as it drives where we start interpolating from; the server's
-/// own `player.x/y/z` is the authoritative start point).
-pub struct MoveBackwardToLocation {
+/// Port of `clientpackets/MoveToLocation` (`cddddddd`): target x/y/z, origin
+/// x/y/z, movement mode (0 = cursor keys, 1 = mouse). `origin_x/y/z` is only
+/// used for the same-origin/target "stop" check; the server's own position is
+/// the authoritative start point.
+pub struct MoveToLocation {
     pub target_x: i32,
     pub target_y: i32,
     pub target_z: i32,
@@ -18,7 +17,7 @@ pub struct MoveBackwardToLocation {
     pub movement_mode: i32,
 }
 
-impl MoveBackwardToLocation {
+impl MoveToLocation {
     pub fn read(body_after_opcode: &[u8]) -> Option<Self> {
         let mut r = PacketReader::new(body_after_opcode);
         let target_x = r.read_i32()?;
@@ -40,8 +39,9 @@ impl MoveBackwardToLocation {
     }
 }
 
-/// Port of `clientpackets/ValidatePosition` — the client's periodic position
-/// report. The trailing vehicle id is read and discarded (no boats).
+/// Port of `clientpackets/ValidatePosition` (`cddddd`) — the client's
+/// periodic position report. The trailing vehicle id is read and discarded,
+/// as Java does.
 pub struct ValidatePosition {
     pub x: i32,
     pub y: i32,

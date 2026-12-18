@@ -243,17 +243,14 @@ pub(crate) fn target_m_def(world: &World, target_oid: i32) -> f64 {
     1.0
 }
 
-/// `Player.sendDamageMessage`'s crit line: magic skills show `M_CRITICAL`,
-/// physical skills `C1_LANDED_A_CRITICAL_HIT` (named after the attacker).
-fn crit_message(is_magic: bool, caster_name: &str) -> Vec<u8> {
-    use server_packets::{SmParam, sm_ids};
+/// CT_0 `Player.sendDamageMessage`'s crit line: `MAGIC_CRITICAL_HIT` for a
+/// magic skill, `CRITICAL_HIT` for a physical one.
+fn crit_message(is_magic: bool, _caster_name: &str) -> Vec<u8> {
+    use server_packets::sm_ids;
     if is_magic {
-        server_packets::system_message_with(sm_ids::M_CRITICAL, &[])
+        server_packets::system_message_with(sm_ids::MAGIC_CRITICAL_HIT, &[])
     } else {
-        server_packets::system_message_with(
-            sm_ids::C1_LANDED_A_CRITICAL_HIT,
-            &[SmParam::PlayerName(caster_name.to_string())],
-        )
+        server_packets::system_message_with(sm_ids::CRITICAL_HIT, &[])
     }
 }
 
@@ -261,7 +258,7 @@ fn crit_message(is_magic: bool, caster_name: &str) -> Vec<u8> {
 /// (magic and physical): the caster-side messages here, the victim-side
 /// application (CP soak, death, NPC hate/AI wake) shared with the auto-attack
 /// path in `combat::apply_physical_damage`'s per-kind receivers. `is_magic`
-/// picks the crit line (`Player.sendDamageMessage`: `M_CRITICAL` for magic,
+/// picks the crit line (`Player.sendDamageMessage`: `MAGIC_CRITICAL_HIT` for magic,
 /// `C1_LANDED_A_CRITICAL_HIT` for physical skills).
 /// `Formulas.calcCounterAttack` — Shield of Revenge (439) and Counterattack
 /// (447), whose `CounterPhysicalSkill` effect grants a **chance** (20 % / 90 %),
@@ -340,13 +337,13 @@ pub(crate) fn calc_counter_attack(
     helpers::send_sm_to_player(
         world,
         target_oid,
-        server_packets::sm_ids::YOU_COUNTERED_C1_S_ATTACK,
+        server_packets::sm_ids::YOU_COUNTER_ATTACK_S1_S_ATTACK,
         &[server_packets::SmParam::Text(attacker_name)],
     );
     helpers::send_sm_to_player(
         world,
         attacker_oid,
-        server_packets::sm_ids::C1_IS_PERFORMING_A_COUNTERATTACK,
+        server_packets::sm_ids::S1_IS_PERFORMING_A_COUNTER_ATTACK,
         &[server_packets::SmParam::Text(target_name)],
     );
     crate::game_loop::combat::apply_physical_damage(
@@ -425,15 +422,12 @@ pub(crate) fn apply_skill_damage(
         if crit {
             helpers::send_to_player(world, caster_oid, crit_message(is_magic, caster_name));
         }
+        let _ = door_name;
         helpers::send_sm_to_player(
             world,
             caster_oid,
-            sm_ids::C1_HAS_INFLICTED_S3_DAMAGE_ON_C2,
-            &[
-                SmParam::PlayerName(caster_name.to_string()),
-                SmParam::Text(door_name),
-                SmParam::Int(damage as i32),
-            ],
+            sm_ids::YOU_HIT_FOR_S1_DAMAGE,
+            &[SmParam::Int(damage as i32)],
         );
         crate::game_loop::combat::apply_door_damage(world, target_oid, damage as i32);
         return;
@@ -454,23 +448,17 @@ pub(crate) fn apply_skill_damage(
     if crit {
         helpers::send_to_player(world, caster_oid, crit_message(is_magic, caster_name));
     }
-    helpers::send_sm_to_player(
-        world,
-        caster_oid,
-        sm_ids::C1_HAS_INFLICTED_S3_DAMAGE_ON_C2,
-        &[
-            SmParam::PlayerName(caster_name.to_string()),
-            target_param,
-            SmParam::Int(dmg_int),
-            // `sendDamageMessage`'s `addPopup(target, attacker, -damage)`
-            // — the on-screen floating damage number over the target.
-            SmParam::Popup {
-                target: target_oid,
-                attacker: caster_oid,
-                damage: -dmg_int,
-            },
-        ],
-    );
+    // CT_0 `Player.sendDamageMessage`: `YOU_HIT_FOR_S1_DAMAGE` (not for a
+    // self-hit).
+    let _ = target_param;
+    if caster_oid != target_oid {
+        helpers::send_sm_to_player(
+            world,
+            caster_oid,
+            sm_ids::YOU_HIT_FOR_S1_DAMAGE,
+            &[SmParam::Int(dmg_int)],
+        );
+    }
 
     // Victim-side application: CP soak/HP/death/cast-break for players
     // (including the C1_HAS_RECEIVED message), hate + AI wake + death for
@@ -509,7 +497,6 @@ pub(crate) fn apply_buff_to_npc(
         None => return,
     }
     recompute_npc_buffed_stats(world, target_oid);
-    broadcast_target_buffs(world, target_oid);
     refresh_summon_info(world, target_oid);
 }
 
@@ -533,35 +520,6 @@ pub(crate) fn refresh_summon_info(world: &mut World, target_oid: i32) {
         crate::game_loop::servitor::PetInfoKind::Default,
     );
     crate::game_loop::servitor::broadcast_summon_info(world, target_oid, false);
-}
-
-/// Push a creature's current buffs to every player who has it targeted (Java
-/// `EffectList.updateEffectIcons` → `ExAbnormalStatusUpdateFromTarget` to the
-/// status listeners) — this is what draws the buff icons under a target's HP
-/// bar. Used for NPC targets; players get their own self bar separately.
-pub(crate) fn broadcast_target_buffs(world: &mut World, target_oid: i32) {
-    let now = world.tick;
-    let pkt = match world
-        .objects
-        .get_component::<components::skills::Buffs>(&target_oid)
-    {
-        Some(buffs) => crate::network::enter_world::ex_abnormal_status_update_from_target(
-            target_oid, buffs, now,
-        ),
-        None => return,
-    };
-    let mut observers: Vec<i32> = Vec::new();
-    world.objects.for_each_mut::<(
-        &crate::model::Player,
-        &crate::model::components::combat::TargetRef,
-    )>(|(p, t)| {
-        if t.0 == Some(target_oid) {
-            observers.push(p.object_id);
-        }
-    });
-    for oid in observers {
-        helpers::send_to_player(world, oid, pkt.clone());
-    }
 }
 
 /// Rebuild an NPC's combat stats from its template + current buffs (see

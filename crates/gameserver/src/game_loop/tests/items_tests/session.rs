@@ -61,7 +61,7 @@ fn restart_stores_player_and_returns_to_lobby() {
     ));
     assert_eq!(
         out_rx.try_recv().unwrap()[0],
-        server_packets::opcodes::CHARACTER_SELECTION_INFO
+        server_packets::opcodes::CHAR_SELECT_INFO
     );
 }
 
@@ -79,7 +79,7 @@ fn logout_stores_player_and_sends_leave_world() {
     assert!(world.clients.is_empty(), "session dropped → socket closes");
     assert_eq!(
         out_rx.try_recv().unwrap()[0],
-        server_packets::opcodes::LOG_OUT_OK
+        server_packets::opcodes::LEAVE_WORLD
     );
 }
 
@@ -95,58 +95,4 @@ fn disconnect_stores_ingame_player() {
     assert_eq!(expect_store_player(&mut db_rx).base.object_id, 5003);
     assert_eq!(world.objects.count::<Player>(), 0);
     assert!(world.clients.is_empty());
-}
-
-/// **The client's key layout survives a relogin.** `RequestSaveKeyMapping`
-/// stores the blob in a player variable (Java's `UI_KEY_MAPPING`), and
-/// `RequestKeyMapping` replays it verbatim.
-#[test]
-fn the_saved_key_mapping_round_trips() {
-    let (mut world, ..) = test_world();
-    let mut rx = ingame_player(&mut world, 1, 3001, 0, 0, 0);
-    drain(&mut rx);
-
-    // Nothing saved yet: Java's empty payload.
-    on_packet(
-        &mut world,
-        1,
-        ex_packet(cp::ex_opcodes::REQUEST_KEY_MAPPING, &[]),
-    );
-    let empty = drain(&mut rx)
-        .into_iter()
-        .find(|p| is_ex(p, server_packets::opcodes::EX_UI_SETTING))
-        .expect("the UI setting packet");
-    assert_eq!(
-        i32::from_le_bytes([empty[3], empty[4], empty[5], empty[6]]),
-        0,
-        "no stored layout"
-    );
-
-    // Save three bytes, then ask for them back.
-    let mut w = PacketWriter::new();
-    w.write_i32(3);
-    for b in [7u8, 0, 200] {
-        w.write_u8(b);
-    }
-    on_packet(
-        &mut world,
-        1,
-        ex_packet(cp::ex_opcodes::REQUEST_SAVE_KEY_MAPPING, &w.into_bytes()),
-    );
-    drain(&mut rx);
-    on_packet(
-        &mut world,
-        1,
-        ex_packet(cp::ex_opcodes::REQUEST_KEY_MAPPING, &[]),
-    );
-    let stored = drain(&mut rx)
-        .into_iter()
-        .find(|p| is_ex(p, server_packets::opcodes::EX_UI_SETTING))
-        .expect("the UI setting packet");
-    assert_eq!(
-        i32::from_le_bytes([stored[3], stored[4], stored[5], stored[6]]),
-        3,
-        "three bytes come back"
-    );
-    assert_eq!(&stored[7..10], &[7, 0, 200], "…verbatim, high bytes intact");
 }

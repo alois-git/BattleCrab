@@ -120,13 +120,6 @@ pub(crate) fn prepare_ranged_shot(
             ready_at_tick: world.tick + crate::scheduler::ms_to_ticks(reuse_ms),
         },
     );
-    if is_crossbow(weapon_type) {
-        crate::game_loop::helpers::send_sm_bare_to_player(
-            world,
-            attacker_oid,
-            sm_ids::YOUR_CROSSBOW_IS_PREPARING_TO_FIRE,
-        );
-    }
     crate::game_loop::helpers::send_to_player(
         world,
         attacker_oid,
@@ -224,8 +217,8 @@ fn equip_ammunition(world: &mut World, object_id: i32, kind: EtcItemType) -> Opt
 ///   `InventoryUpdate` naming the modified stack. No unequip, no stat
 ///   recompute: the quiver stays in the left hand.
 /// * **that was the last one** — `destroyItem`, whose `Inventory.removeItem`
-///   unequips the empty quiver and runs the full paperdoll refresh. Once per
-///   stack, not once per shot.
+///   unequips the empty quiver and runs the full paperdoll refresh, then a
+///   full `ItemList`. Once per stack, not once per shot.
 ///
 /// An *infinite* quiver bails before the decrement entirely.
 fn consume_one(world: &mut World, object_id: i32, ammo_object_id: i32) {
@@ -261,8 +254,10 @@ fn consume_one(world: &mut World, object_id: i32, ammo_object_id: i32) {
     }
     // The last arrow: the quiver leaves the left hand, so this takes the
     // destroy protocol (paperdoll, options, stats) like any other worn item.
-    let changes = crate::game_loop::items::destroy_item_by_id(world, object_id, item_id, 1);
-    inventory::send_inventory_update(world, object_id, changes);
+    // CT_0 `Player.reduceArrowCount` then answers with `sendItemList(false)`,
+    // not an `InventoryUpdate`.
+    let _ = crate::game_loop::items::destroy_item_by_id(world, object_id, item_id, 1);
+    inventory::send_inventory_item_list(world, object_id);
 }
 
 /// The MP a single shot costs — `weapon.getMpConsume()`, with Java's

@@ -183,10 +183,15 @@ impl Shortcuts {
     }
 }
 
+/// `MacroList._revision` as of the enter-world burst: Java starts it at 1 and
+/// `EnterWorld`'s `sendUpdate()` bumps it to 2 before the first send.
+pub const ENTER_WORLD_MACRO_REVISION: i32 = 2;
+
 impl Default for Macros {
     fn default() -> Self {
         Self {
             next_id: FIRST_MACRO_ID,
+            revision: ENTER_WORLD_MACRO_REVISION,
             entries: Vec::new(),
         }
     }
@@ -232,6 +237,7 @@ impl Macros {
     pub fn from_list(entries: Vec<Macro>) -> Self {
         Self {
             next_id: FIRST_MACRO_ID,
+            revision: ENTER_WORLD_MACRO_REVISION,
             entries,
         }
     }

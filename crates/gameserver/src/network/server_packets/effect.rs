@@ -22,12 +22,12 @@ pub fn earthquake(x: i32, y: i32, z: i32, intensity: i32, duration: i32) -> Vec<
 
 /// Port of `serverpackets/SunRise` (day) — a bodyless static packet.
 pub fn sun_rise() -> Vec<u8> {
-    vec![opcodes::SUN_RISE]
+    vec![opcodes::SUNRISE]
 }
 
 /// Port of `serverpackets/SunSet` (night) — a bodyless static packet.
 pub fn sun_set() -> Vec<u8> {
-    vec![opcodes::SUN_SET]
+    vec![opcodes::SUNSET]
 }
 
 /// Port of `serverpackets/ExRedSky` — the blood-red sky, `duration` seconds.
@@ -43,78 +43,52 @@ pub fn ex_red_sky(duration: i32) -> Vec<u8> {
 /// banner of free text for `time` ms at `position` (`TOP_CENTER = 2`).
 ///
 /// The `MULTILANG_ENABLE` localisation branch is skipped (off by default), so
-/// this is the plain `writeImpl`: the fixed field block then, since
-/// `npcString == -1`, the raw text. `type = 2`, `sysMessageId = -1`, `size`,
-/// `effect`, `fade`, and the three `unk`s are the `(text, time)` constructor's
-/// defaults (all 0/false). For a client-side string see
-/// [`ex_show_screen_message_npc_string`].
+/// this is the plain `writeImpl` with the free-text constructor's defaults:
+/// `type = 1`, `sysMessageId = -1`, `unk1`/`size`/`textColor` 0, `effect` and
+/// `fade` false. CT_0 writes the text, then — because `sysMessageId == -1` —
+/// the same text a second time.
 pub fn ex_show_screen_message(text: &str, position: i32, time: i32) -> Vec<u8> {
-    let mut w = screen_message_header(position, time, -1);
+    let mut w = screen_message_header(1, -1, position, time);
+    w.write_string(text);
     w.write_string(text);
     w.into_bytes()
 }
 
-/// Everything up to and including the `npcString` field — the whole packet but
-/// its tail, which is the only part the two `ExShowScreenMessage` constructors
-/// disagree on. `npc_string_id` of `-1` selects the free-text form.
-fn screen_message_header(position: i32, time: i32, npc_string_id: i32) -> PacketWriter {
+/// The fixed ten-int block shared by every `ExShowScreenMessage` form:
+/// type, sysMessageId, position, unk1, size, textColor (twice), effect,
+/// time, fade.
+fn screen_message_header(kind: i32, sys_message_id: i32, position: i32, time: i32) -> PacketWriter {
     let mut w = PacketWriter::new();
     w.write_u8(opcodes::EX);
     w.write_i16(opcodes::EX_SHOW_SCREEN_MESSAGE);
-    w.write_i32(2); // type
-    w.write_i32(-1); // sysMessageId
+    w.write_i32(kind);
+    w.write_i32(sys_message_id);
     w.write_i32(position);
     w.write_i32(0); // unk1
     w.write_i32(0); // size
-    w.write_i32(0); // unk2
-    w.write_i32(0); // unk3
+    w.write_i32(0); // textColor
+    w.write_i32(0); // textColor (CT_0 writes it twice)
     w.write_i32(0); // effect (false)
     w.write_i32(time);
     w.write_i32(0); // fade (false)
-    w.write_i32(npc_string_id);
     w
 }
 
-/// `ExShowScreenMessage(NpcStringId npcString, int position, int time,
-/// String... params)` — the same banner, but the text comes from the client's
-/// own string table instead of the wire.
-///
-/// The field block is identical to [`ex_show_screen_message`]; only the tail
-/// differs, and it is an either/or, not both: Java writes the free text **only
-/// when `npcString == -1`**, and otherwise writes the parameter strings. So a
-/// caller must not expect to send an npcString *and* a literal — passing an
-/// empty `params` is the no-substitution case and writes nothing at all.
+/// `ExShowScreenMessage(SystemMessageId, int position, int time, String...
+/// params)` — the banner text comes from the client's system-message table
+/// (`type = 2`). Interlude has no NpcString table: the id written here is a
+/// **SystemMessage** id. CT_0 writes the (null → empty) text field, then the
+/// parameter strings.
 pub fn ex_show_screen_message_npc_string(
-    npc_string_id: i32,
+    sys_message_id: i32,
     position: i32,
     time: i32,
     params: &[&str],
 ) -> Vec<u8> {
-    let mut w = screen_message_header(position, time, npc_string_id);
+    let mut w = screen_message_header(2, sys_message_id, position, time);
+    w.write_string(""); // _text is null in this form
     for p in params {
         w.write_string(p);
-    }
-    w.into_bytes()
-}
-
-/// `ExPVPMatchCCRecord` states (Java constants).
-pub const PVP_MATCH_INITIALIZE: i32 = 0;
-pub const PVP_MATCH_UPDATE: i32 = 1;
-pub const PVP_MATCH_FINISH: i32 = 2;
-
-/// `ExPVPMatchCCRecord(state, players)` — the TvT / command-channel scoreboard
-/// (G28). `state` is 0 initialize / 1 update / 2 finish. `players` is
-/// `(name, score)`, capped at the client's 25 slots and pre-sorted by the caller
-/// (Java `Util.sortByValue(scores, descending)`).
-pub fn ex_pvp_match_cc_record(state: i32, players: &[(&str, i32)]) -> Vec<u8> {
-    let mut w = PacketWriter::new();
-    w.write_u8(opcodes::EX);
-    w.write_i16(opcodes::EX_PVP_MATCH_CCRECORD);
-    w.write_i32(state); // 0 initialize, 1 update, 2 finish
-    w.write_i32(players.len().min(25) as i32);
-    for (name, score) in players.iter().take(25) {
-        w.write_string(name);
-        w.write_i32(*score);
     }
     w.into_bytes()
 }
@@ -127,8 +101,8 @@ pub fn ex_pvp_match_cc_record(state: i32, players: &[(&str, i32)]) -> Vec<u8> {
 /// [`super::magic_skill_use`] builder, which takes a `&Player`, does not apply.
 /// Java calls `new MagicSkillUse(target, activeChar, skill, level, hittime, 0)`:
 /// the GM's *target* creature plays the animation and the *GM* is the packet's
-/// target. `reuse_group = -1`, `reuse_delay = 0`, `actionId = -1` are the
-/// 6-arg constructor's defaults (no reuse-icon greying, no action id).
+/// target. Reuse delay 0, not critical. Same CT_0 layout as
+/// [`super::magic_skill_use`].
 pub fn magic_skill_use_raw(
     caster: (i32, i32, i32, i32), // animation source: (object_id, x, y, z)
     target: (i32, i32, i32, i32), // packet target: (object_id, x, y, z)
@@ -138,23 +112,18 @@ pub fn magic_skill_use_raw(
 ) -> Vec<u8> {
     let mut w = PacketWriter::new();
     w.write_u8(opcodes::MAGIC_SKILL_USE);
-    w.write_i32(0); // casting bar: NORMAL
     w.write_i32(caster.0);
     w.write_i32(target.0);
     w.write_i32(skill_id);
     w.write_i32(skill_level);
     w.write_i32(hit_time);
-    w.write_i32(-1); // reuse group (ungrouped)
     w.write_i32(0); // reuse delay
     w.write_i32(caster.1);
     w.write_i32(caster.2);
     w.write_i32(caster.3);
-    w.write_i16(0); // isGroundTargetSkill
-    w.write_i16(0); // no ground location
+    w.write_i32(0); // not critical (no trailing short)
     w.write_i32(target.1);
     w.write_i32(target.2);
     w.write_i32(target.3);
-    w.write_i32(0); // actionId used (actionId < 0 → 0)
-    w.write_i32(0); // actionId
     w.into_bytes()
 }

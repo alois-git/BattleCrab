@@ -65,7 +65,7 @@ pub(crate) fn op_exist_npc_around(
     })
 }
 
-/// Port of `RequestExMagicSkillUseGround` (ex 0x41): store the aimed world
+/// Port of `RequestExMagicSkillUseGround` (ex 0x2F): store the aimed world
 /// position (Java `Player._currentSkillWorldPosition` — never cleared, only
 /// overwritten), face it ("normally magicskilluse packet turns char client
 /// side but for these skills, it doesn't"), then enter the normal `useMagic`
@@ -212,7 +212,7 @@ pub(crate) fn use_magic_on(
         helpers::send_sm_and_action_failed(
             world,
             client_id,
-            sm_ids::YOU_CANNOT_USE_ACTIONS_AND_SKILLS_WHILE_THE_CHARACTER_IS_SITTING,
+            sm_ids::YOU_CANNOT_MOVE_WHILE_SITTING,
             &[],
         );
         return;
@@ -285,7 +285,6 @@ pub(crate) fn use_magic_on(
                 skill.id,
                 skill.level,
                 0,
-                skill.reuse_delay_group,
                 skill.reuse_delay,
             );
             broadcast::broadcast_including_self(world, object_id, &pkt);
@@ -360,7 +359,7 @@ pub(crate) fn use_magic_on(
         helpers::send_sm_and_action_failed(
             world,
             client_id,
-            sm_ids::THAT_IS_AN_INCORRECT_TARGET,
+            sm_ids::THAT_IS_THE_INCORRECT_TARGET,
             &[],
         );
         return;
@@ -464,12 +463,12 @@ pub(crate) fn use_magic_on(
             .map(|inv| inv.count_of(skill.item_consume_id))
             .unwrap_or(0);
         if have < skill.item_consume_count as i64 {
-            helpers::send_sm_and_action_failed(
+            helpers::send_message(
                 world,
                 client_id,
-                sm_ids::THERE_ARE_NOT_ENOUGH_NECESSARY_ITEMS_TO_USE_THE_SKILL,
-                &[],
+                "There are not enough necessary items to use the skill.",
             );
+            helpers::send_action_failed(world, client_id);
             return;
         }
     }
@@ -490,7 +489,7 @@ pub(crate) fn use_magic_on(
             helpers::send_sm_and_action_failed(
                 world,
                 client_id,
-                sm_ids::DISTANCE_TOO_FAR_CASTING_CANCELLED,
+                sm_ids::THE_DISTANCE_IS_TOO_FAR_AND_SO_THE_CASTING_HAS_BEEN_STOPPED,
                 &[],
             );
             return;

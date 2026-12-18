@@ -67,13 +67,13 @@ fn move_click_during_cast_is_queued_and_replayed_when_cast_stops() {
     assert!(
         a_packets
             .iter()
-            .any(|p| p[0] == server_packets::opcodes::MOVE_TO_LOCATION)
+            .any(|p| p[0] == server_packets::opcodes::CHAR_MOVE_TO_LOCATION)
     );
     let b_packets = drain(&mut b_rx);
     assert!(
         b_packets
             .iter()
-            .any(|p| p[0] == server_packets::opcodes::MOVE_TO_LOCATION)
+            .any(|p| p[0] == server_packets::opcodes::CHAR_MOVE_TO_LOCATION)
     );
 }
 
@@ -164,7 +164,7 @@ fn move_backward_to_location_interpolates_and_arrives() {
 
     assert_eq!(
         mover_rx.try_recv().unwrap()[0],
-        server_packets::opcodes::MOVE_TO_LOCATION
+        server_packets::opcodes::CHAR_MOVE_TO_LOCATION
     );
     assert!(
         mover_rx.try_recv().is_err(),
@@ -172,7 +172,7 @@ fn move_backward_to_location_interpolates_and_arrives() {
     );
     assert_eq!(
         bystander_rx.try_recv().unwrap()[0],
-        server_packets::opcodes::MOVE_TO_LOCATION
+        server_packets::opcodes::CHAR_MOVE_TO_LOCATION
     );
 
     let total_ticks = world
@@ -290,7 +290,7 @@ fn move_destination_is_clamped_by_geodata() {
         "clamped to cell 9, before the wall"
     );
     let pkt = mover_rx.try_recv().unwrap();
-    assert_eq!(pkt[0], server_packets::opcodes::MOVE_TO_LOCATION);
+    assert_eq!(pkt[0], server_packets::opcodes::CHAR_MOVE_TO_LOCATION);
     let dest_x = i32::from_le_bytes(pkt[5..9].try_into().unwrap());
     assert_eq!(
         dest_x, 152,
@@ -360,7 +360,7 @@ fn path_worker_round_trip_walks_around_wall() {
     assert_eq!((path.accurate_tx, path.accurate_ty), (328, 16008));
     assert_eq!(
         mover_rx.try_recv().unwrap()[0],
-        server_packets::opcodes::MOVE_TO_LOCATION
+        server_packets::opcodes::CHAR_MOVE_TO_LOCATION
     );
 
     // Walk the whole route: each segment completion advances to the next
@@ -376,7 +376,7 @@ fn path_worker_round_trip_walks_around_wall() {
         // legitimate mid-walk packets (e.g. ExSetCompassZoneCode when the
         // route crosses into a different compass zone code).
         while let Ok(pkt) = mover_rx.try_recv() {
-            if pkt[0] == server_packets::opcodes::MOVE_TO_LOCATION {
+            if pkt[0] == server_packets::opcodes::CHAR_MOVE_TO_LOCATION {
                 advances += 1;
             }
         }
@@ -487,15 +487,13 @@ fn validate_position_ignored_while_teleporting() {
     install_wall_region(&mut world);
     let mut rx = ingame_player(&mut world, 1, 4001, 1000, 1000, 0);
     death::teleport_player(&mut world, 4001, 48765, 248461, -6160);
-    // The "teleport finished" packet must reach the player, or the client
-    // never leaves the loading screen.
+    // The teleport packet must reach the player, or the client never shows
+    // the loading screen (it answers with `Appearing` once loaded).
     assert!(
         drain(&mut rx)
             .iter()
-            .any(|p| p[0] == server_packets::opcodes::EX
-                && i16::from_le_bytes(p[1..3].try_into().unwrap())
-                    == server_packets::opcodes::EX_TELEPORT_TO_LOCATION_ACTIVATE),
-        "ExTeleportToLocationActivate sent to the teleporting player"
+            .any(|p| p[0] == server_packets::opcodes::TELEPORT_TO_LOCATION),
+        "TeleportToLocation sent to the teleporting player"
     );
 
     // The stale in-flight report from the old spot must not move the server.
@@ -606,10 +604,12 @@ fn teleport_watchdog_forces_completion_when_appearing_never_arrives() {
         world.teleport_watchdog_due.is_empty(),
         "the fired entry is retired, not left to fire again"
     );
-    // `onTeleported` → spawnMe + fresh UserInfo (0x32), same as the Appearing
+    // `onTeleported` → spawnMe + fresh UserInfo, same as the Appearing
     // path — the client is what would otherwise still be on a black screen.
     assert!(
-        drain(&mut rx).iter().any(|p| p[0] == 0x32),
+        drain(&mut rx)
+            .iter()
+            .any(|p| p[0] == server_packets::opcodes::USER_INFO),
         "the player is told about themselves at the destination"
     );
 }
@@ -893,7 +893,7 @@ fn idle_monster_without_random_walk_stays_put() {
     assert!(
         !packets
             .iter()
-            .any(|p| p[0] == server_packets::opcodes::MOVE_TO_LOCATION),
+            .any(|p| p[0] == server_packets::opcodes::CHAR_MOVE_TO_LOCATION),
         "no wander broadcast"
     );
 }
@@ -1172,7 +1172,7 @@ fn a_seated_player_cannot_cast_attack_or_move_once_the_animation_lapses() {
     assert!(
         has_system_message(
             &drain(&mut rx),
-            server_packets::sm_ids::YOU_CANNOT_USE_ACTIONS_AND_SKILLS_WHILE_THE_CHARACTER_IS_SITTING
+            server_packets::sm_ids::YOU_CANNOT_MOVE_WHILE_SITTING
         ),
         "told to get up first"
     );
@@ -1361,169 +1361,5 @@ fn demonic_tele_mode_teleports_the_click_and_disarms() {
     assert!(
         world.objects.has_component::<Movement>(&4101),
         "back to walking"
-    );
-}
-
-/// "Charge mode" (`//teleto charge`): the click slides the GM there with the
-/// charge flourish (skill 30012) and — unlike the other two modes — leaves the
-/// latch armed, because Java's `case CHARGE` never calls `setTeleMode(NORMAL)`.
-#[test]
-fn charge_tele_mode_slides_with_the_flourish_and_stays_armed() {
-    use crate::enums::AdminTeleportType;
-    let (mut world, ..) = test_world();
-    install_wall_region(&mut world);
-    let mut rx = ingame_player(&mut world, 1, 4102, 1000, 1000, 0);
-    world
-        .objects
-        .get_component_mut::<Player>(&4102)
-        .unwrap()
-        .tele_mode = AdminTeleportType::Charge;
-    drain(&mut rx);
-
-    handle_move_backward_to_location(
-        &mut world,
-        1,
-        &move_body((1600, 1000, 0), (1000, 1000, 0), 1),
-    );
-
-    let pos = *world.objects.get_component::<Position>(&4102).unwrap();
-    assert_eq!((pos.x, pos.y), (1600, 1000), "slid to the click");
-    let out = drain(&mut rx);
-    assert!(
-        out.iter()
-            .any(|p| p[0] == server_packets::opcodes::FLY_TO_LOCATION),
-        "the charge fly"
-    );
-    assert!(
-        out.iter()
-            .any(|p| p[0] == server_packets::opcodes::MAGIC_SKILL_USE),
-        "skill 30012's cast"
-    );
-    assert!(
-        out.iter()
-            .any(|p| p[0] == server_packets::opcodes::MAGIC_SKILL_LAUNCHED),
-        "…and its launch"
-    );
-    assert!(
-        !out.iter()
-            .any(|p| p[0] == server_packets::opcodes::TELEPORT_TO_LOCATION),
-        "a slide, not a teleport — no loading screen"
-    );
-    assert_eq!(
-        world
-            .objects
-            .get_component::<Player>(&4102)
-            .unwrap()
-            .tele_mode,
-        AdminTeleportType::Charge,
-        "charge mode is sticky until //teleto end"
-    );
-}
-
-/// "Sayune mode" (`//teleto sayune`): a silent slide, latch spent. Java's own
-/// `ExFlyMove`/`ExFlyMoveBroadcast` are Ertheia opcodes with no Interlude
-/// counterpart, so the port substitutes the plain `FlyToLocation` slide — what
-/// must hold either way is that the GM ends up at the click without a loading
-/// screen and the mode disarms.
-#[test]
-fn sayune_tele_mode_slides_and_disarms() {
-    use crate::enums::AdminTeleportType;
-    let (mut world, ..) = test_world();
-    install_wall_region(&mut world);
-    let mut rx = ingame_player(&mut world, 1, 4103, 1000, 1000, 0);
-    world
-        .objects
-        .get_component_mut::<Player>(&4103)
-        .unwrap()
-        .tele_mode = AdminTeleportType::Sayune;
-    drain(&mut rx);
-
-    handle_move_backward_to_location(
-        &mut world,
-        1,
-        &move_body((1400, 1000, 0), (1000, 1000, 0), 1),
-    );
-
-    let pos = *world.objects.get_component::<Position>(&4103).unwrap();
-    assert_eq!((pos.x, pos.y), (1400, 1000));
-    let out = drain(&mut rx);
-    assert!(
-        out.iter()
-            .any(|p| p[0] == server_packets::opcodes::FLY_TO_LOCATION)
-    );
-    assert!(
-        !out.iter()
-            .any(|p| p[0] == server_packets::opcodes::MAGIC_SKILL_USE),
-        "no charge flourish on a sayune hop"
-    );
-    assert_eq!(
-        world
-            .objects
-            .get_component::<Player>(&4103)
-            .unwrap()
-            .tele_mode,
-        AdminTeleportType::Normal,
-        "one-shot latch"
-    );
-}
-
-/// Java arms `blinkActive` inside the `FlyToLocation` constructor and
-/// `ValidatePosition` spends it on its out-of-sync branch: right after a slide
-/// the client is still reporting the pre-slide spot, and adopting that report
-/// would undo the slide. The first stale report is swallowed; a later one is
-/// honoured as usual.
-#[test]
-fn a_slide_survives_the_clients_stale_position_report() {
-    use crate::enums::AdminTeleportType;
-    let (mut world, ..) = test_world();
-    install_wall_region(&mut world);
-    let mut rx = ingame_player(&mut world, 1, 4104, 1000, 1000, 0);
-    {
-        let speeds = world.objects.get_component_mut::<Speeds>(&4104).unwrap();
-        speeds.run_spd = 120.0;
-        speeds.running = true;
-    }
-    world
-        .objects
-        .get_component_mut::<Player>(&4104)
-        .unwrap()
-        .tele_mode = AdminTeleportType::Sayune;
-    handle_move_backward_to_location(
-        &mut world,
-        1,
-        &move_body((1400, 1000, 0), (1000, 1000, 0), 1),
-    );
-    assert!(
-        world
-            .objects
-            .get_component::<Player>(&4104)
-            .unwrap()
-            .blink_active,
-        "the fly armed the blink guard"
-    );
-    drain(&mut rx);
-
-    // The in-flight report from the old spot: swallowed, position kept.
-    handle_validate_position(&mut world, 1, &validate_position_body(1000, 1000, 0, 0));
-    assert_eq!(
-        world.objects.get_component::<Position>(&4104).unwrap().x,
-        1400,
-        "the slide stands"
-    );
-    assert!(
-        !world
-            .objects
-            .get_component::<Player>(&4104)
-            .unwrap()
-            .blink_active,
-        "guard spent"
-    );
-
-    // Guard spent: a genuine desync snaps the server to the client again.
-    handle_validate_position(&mut world, 1, &validate_position_body(1000, 1000, 0, 0));
-    assert_eq!(
-        world.objects.get_component::<Position>(&4104).unwrap().x,
-        1000,
-        "ordinary out-of-sync handling is back"
     );
 }

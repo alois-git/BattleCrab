@@ -1,6 +1,7 @@
-//! Vehicle (boat) packets (G24.5): `VehicleInfo` (the boat's current position)
-//! and `VehicleDeparture` (a move order to the next route point, which the
-//! client interpolates).
+//! Vehicle (boat) packets, CT_0 layouts: `VehicleInfo` (the boat's current
+//! position), `VehicleStarted` (engine on/off), `VehicleDeparture` (a move
+//! order to the next route point, which the client interpolates) and the
+//! passenger packets.
 
 use commons::network::PacketWriter;
 
@@ -16,6 +17,16 @@ pub fn vehicle_info(object_id: i32, x: i32, y: i32, z: i32, heading: i32) -> Vec
     w.write_i32(y);
     w.write_i32(z);
     w.write_i32(heading);
+    w.into_bytes()
+}
+
+/// Port of CT_0 `VehicleStarted` — `state` 1 when the boat sets off from a
+/// standstill, 0 when it stops.
+pub fn vehicle_started(object_id: i32, state: i32) -> Vec<u8> {
+    let mut w = PacketWriter::new();
+    w.write_u8(opcodes::VEHICLE_START);
+    w.write_i32(object_id);
+    w.write_i32(state);
     w.into_bytes()
 }
 

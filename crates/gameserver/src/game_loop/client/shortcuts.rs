@@ -5,10 +5,9 @@
 //! control point is registration, which is where the no-recurring-macros
 //! deviation lives (see `handle_request_make_macro`).
 
-use crate::game_loop::admin::refresh_skill_list;
 use crate::game_loop::helpers::send_to_client as send;
 use crate::model::components::player::{Macros, Shortcuts};
-use crate::model::shortcut::{MacroType, MacroUpdateType, Shortcut, ShortcutType};
+use crate::model::shortcut::{MacroType, Shortcut, ShortcutType};
 use crate::network::client_packets as cp;
 use crate::network::server_packets::{self, sm_ids, system_message_with};
 use crate::session::ClientSession;
@@ -23,59 +22,65 @@ fn ingame_object_id(world: &World, client_id: u32) -> Option<i32> {
     }
 }
 
-/// Port of `clientpackets/RequestShortCutReg.runImpl` +
-/// `ShortCuts.registerShortCut`: verify ITEM slots against the inventory
-/// (a missing item isn't stored), store + persist, then the echo
-/// `ShortCutRegister` and a `SkillList` re-send — both unconditional in Java,
-/// even when the registry rejected the slot.
+/// CT_0 `RequestShortcutReg.runImpl` + `Shortcuts.registerShortcut`: pages
+/// 0-10 only. An ITEM/ACTION/MACRO/RECIPE slot is stored (an ITEM only when
+/// the object is in the inventory) and echoed with `ShortcutRegister` either
+/// way; a SKILL slot takes the player's own level of that skill and is stored
+/// and echoed only when they know it.
 pub(crate) fn handle_request_short_cut_reg(world: &mut World, client_id: u32, body: &[u8]) {
     let Some(pkt) = cp::shortcuts::RequestShortCutReg::read(body) else {
         return;
     };
-    if !(0..=19).contains(&pkt.page) {
+    if !(0..=10).contains(&pkt.page) {
         return;
     }
     let Some(object_id) = ingame_object_id(world, client_id) else {
         return;
     };
 
-    let mut sc = Shortcut {
+    let level = match pkt.kind {
+        ShortcutType::Item | ShortcutType::Action | ShortcutType::Macro | ShortcutType::Recipe => {
+            -1
+        }
+        ShortcutType::Skill => {
+            let level = world
+                .objects
+                .get_component::<crate::model::components::skills::SkillBook>(&object_id)
+                .and_then(|b| b.0.get(&pkt.id).copied())
+                .unwrap_or(0);
+            if level <= 0 {
+                return;
+            }
+            level
+        }
+        ShortcutType::None | ShortcutType::Bookmark => return,
+    };
+    let sc = Shortcut {
         slot: pkt.slot,
         page: pkt.page,
         kind: pkt.kind,
         id: pkt.id,
-        level: pkt.level,
-        character_type: pkt.character_type,
+        level,
+        character_type: 1,
         shared_reuse_group: -1,
     };
-    let mut store = true;
-    if sc.kind == ShortcutType::Item {
-        let exists = world
+    let store = sc.kind != ShortcutType::Item
+        || world
             .objects
             .get_component::<crate::model::inventory::Inventory>(&object_id)
             .is_some_and(|inv| inv.items().iter().any(|i| i.object_id == sc.id));
-        if exists {
-            // `item.getSharedReuseGroup()` — the template default (0);
-            // `shared_reuse_group` is never set in this dist's item XMLs.
-            sc.shared_reuse_group = 0;
-        } else {
-            store = false;
-        }
-    }
     if store && let Some(shortcuts) = world.objects.get_component_mut::<Shortcuts>(&object_id) {
         shortcuts.put(sc);
     }
-
     send(world, client_id, server_packets::shortcut_register(&sc));
-    refresh_skill_list(world, object_id);
 }
 
-/// Port of `clientpackets/RequestShortCutDel.runImpl`.
+/// CT_0 `RequestShortcutDel.runImpl` (pages 0-10).
 pub(crate) fn handle_request_short_cut_del(world: &mut World, client_id: u32, body: &[u8]) {
     let Some(pkt) = cp::shortcuts::RequestShortCutDel::read(body) else {
         return;
     };
-    if !(0..=19).contains(&pkt.page) {
+    if !(0..=10).contains(&pkt.page) {
         return;
     }
     let Some(object_id) = ingame_object_id(world, client_id) else {
@@ -84,25 +89,57 @@ pub(crate) fn handle_request_short_cut_del(world: &mut World, client_id: u32, bo
     delete_shortcut(world, client_id, object_id, pkt.slot, pkt.page);
 }
 
-/// Port of `ShortCuts.deleteShortCut`: remove + persist, then re-send the
-/// whole panel (the client needs no per-slot confirmation — Java sends a
-/// fresh `ShortCutInit`; there's no delete packet). The auto-soulshot
-/// deactivation branch is skipped — no auto-soulshot system.
+/// CT_0 `Shortcuts.deleteShortcut`: remove + persist; an ITEM slot holding an
+/// auto-used shot disarms it (`ExAutoSoulShot(id, 0)`); then the whole panel
+/// is re-sent (`ShortcutInit`, there is no per-slot delete packet) followed by
+/// an `ExAutoSoulShot(id, 1)` per still-armed shot, since the fresh panel
+/// clears the client's auto-use glow.
 fn delete_shortcut(world: &mut World, client_id: u32, object_id: i32, slot: i32, page: i32) {
     let removed = world
         .objects
         .get_component_mut::<Shortcuts>(&object_id)
         .and_then(|shortcuts| shortcuts.remove(slot, page));
-    if removed.is_none() {
+    let Some(removed) = removed else {
         return;
+    };
+    if removed.kind == ShortcutType::Item
+        && let Some(item_id) =
+            crate::game_loop::character::inventory::item_id_of(world, object_id, removed.id)
+        && crate::game_loop::items::remove_auto_shot(world, object_id, item_id)
+    {
+        send(
+            world,
+            client_id,
+            crate::network::enter_world::ex_auto_soul_shot(item_id, false),
+        );
     }
     if let Some(shortcuts) = world.objects.get_component::<Shortcuts>(&object_id) {
         send(world, client_id, server_packets::shortcut_init(shortcuts));
     }
+    for shot_id in crate::game_loop::items::auto_shots(world, object_id) {
+        send(
+            world,
+            client_id,
+            crate::network::enter_world::ex_auto_soul_shot(shot_id, true),
+        );
+    }
 }
 
-/// Port of `clientpackets/RequestMakeMacro.runImpl` +
-/// `MacroList.registerMacro`, with one deliberate deviation: macros carrying
+/// CT_0 `MacroList.sendUpdate`: bump the revision, then re-send every macro.
+fn send_macro_update(world: &mut World, client_id: u32, object_id: i32) {
+    let Some(macros) = world.objects.get_component_mut::<Macros>(&object_id) else {
+        return;
+    };
+    macros.revision += 1;
+    let packets = server_packets::send_all_macros(macros);
+    for packet in packets {
+        send(world, client_id, packet);
+    }
+}
+
+/// CT_0 `RequestMakeMacro.runImpl` + `MacroList.registerMacro` (which ends in
+/// `sendUpdate`, the full list re-send), with one deliberate deviation: macros
+/// carrying
 /// a `SHORTCUT`-type command are rejected (SM 810 "Invalid macro"). That
 /// command type ("press panel slot X") is what enables the classic
 /// recurring/looping AFK macro — a macro whose last command presses a slot
@@ -118,21 +155,39 @@ pub(crate) fn handle_request_make_macro(world: &mut World, client_id: u32, body:
 
     let reject =
         |world: &World, sm_id: i16| send(world, client_id, system_message_with(sm_id, &[]));
-    if pkt.commands_length > 255 {
+    let name = &pkt.macro_.name;
+    if name.is_empty() {
+        return reject(world, sm_ids::ENTER_THE_NAME_OF_THE_MACRO);
+    }
+    if pkt.commands_length > 255
+        || name.chars().count() > 40
+        || pkt.macro_.acronym.chars().count() > 4
+    {
         return reject(
             world,
             sm_ids::INVALID_MACRO_REFER_TO_THE_HELP_FILE_FOR_INSTRUCTIONS,
         );
     }
-    let macro_count = world
-        .objects
-        .get_component::<Macros>(&object_id)
-        .map_or(0, |m| m.entries.len());
-    if macro_count > 48 {
-        return reject(world, sm_ids::YOU_MAY_CREATE_UP_TO_48_MACROS);
+    let (macro_count, name_taken) =
+        world
+            .objects
+            .get_component::<Macros>(&object_id)
+            .map_or((0, false), |m| {
+                (
+                    m.entries.len(),
+                    m.entries
+                        .iter()
+                        .any(|e| e.name.eq_ignore_ascii_case(name) && e.id != pkt.macro_.id),
+                )
+            });
+    if pkt.macro_.id == 0 && macro_count >= 24 {
+        return reject(world, sm_ids::YOU_MAY_CREATE_UP_TO_24_MACROS);
     }
-    if pkt.macro_.name.is_empty() {
-        return reject(world, sm_ids::ENTER_THE_NAME_OF_THE_MACRO);
+    if name_taken {
+        return reject(
+            world,
+            sm_ids::THAT_NAME_IS_ALREADY_ASSIGNED_TO_ANOTHER_MACRO,
+        );
     }
     if pkt.macro_.descr.chars().count() > 32 {
         return reject(
@@ -156,23 +211,13 @@ pub(crate) fn handle_request_make_macro(world: &mut World, client_id: u32, body:
     let Some(macros) = world.objects.get_component_mut::<Macros>(&object_id) else {
         return;
     };
-    let (id, update) = macros.register(pkt.macro_);
-    let Some(registered) = macros.get(id).cloned() else {
-        return;
-    };
-    send(
-        world,
-        client_id,
-        server_packets::send_macro_list(1, Some(&registered), update),
-    );
+    macros.register(pkt.macro_);
+    send_macro_update(world, client_id, object_id);
 }
 
-/// Port of `clientpackets/RequestDeleteMacro.runImpl` +
-/// `MacroList.deleteMacro`: remove + persist, cascade-delete every panel
-/// slot holding the macro, then the DELETE echo. Java runs the shortcut
-/// cascade even for an unknown macro id; the echo is skipped for one (the
-/// null macro NPEs in Java's `writeImpl`, so no packet reaches the client
-/// there either).
+/// CT_0 `RequestDeleteMacro.runImpl` + `MacroList.deleteMacro`: remove +
+/// persist, cascade-delete every panel slot holding the macro, then
+/// `sendUpdate` (the full list re-send) — all three even for an unknown id.
 pub(crate) fn handle_request_delete_macro(world: &mut World, client_id: u32, body: &[u8]) {
     let Some(pkt) = cp::shortcuts::RequestDeleteMacro::read(body) else {
         return;
@@ -181,10 +226,9 @@ pub(crate) fn handle_request_delete_macro(world: &mut World, client_id: u32, bod
         return;
     };
 
-    let removed = world
-        .objects
-        .get_component_mut::<Macros>(&object_id)
-        .and_then(|m| m.delete(pkt.id));
+    if let Some(m) = world.objects.get_component_mut::<Macros>(&object_id) {
+        m.delete(pkt.id);
+    }
 
     let slots = world
         .objects
@@ -195,13 +239,7 @@ pub(crate) fn handle_request_delete_macro(world: &mut World, client_id: u32, bod
         delete_shortcut(world, client_id, object_id, slot, page);
     }
 
-    if let Some(removed) = removed {
-        send(
-            world,
-            client_id,
-            server_packets::send_macro_list(0, Some(&removed), MacroUpdateType::Delete),
-        );
-    }
+    send_macro_update(world, client_id, object_id);
 }
 
 /// Port of `ShortCuts.updateShortCuts` — a learned/auto-granted skill

@@ -3,121 +3,68 @@
 //! everyone who can see them, and the CharInfo state block. Extracted from
 //! `party.rs`, whose 30+ external callers only ever wanted these.
 
-use crate::game_loop::combat::pvp;
 use crate::game_loop::helpers::{is_dead, send_to_player};
 use crate::game_loop::net::broadcast;
 use crate::model::Player;
-use crate::model::components::social::PartyRef;
 use crate::network::server_packets;
 use crate::scheduler::ScheduledTask;
 use crate::world::World;
-/// Java `UserInfo.calculateRelation` — the party/clan/siege relation bitmask the
-/// `UserInfo` RELATION block carries. Party membership comes off the
-/// `PartyRef` component (absent → not in a party), clan off the `Player`.
-/// Takes `&Player` so the clan bits are correct even before the object is
-/// registered (the enter-world burst).
-pub(crate) fn calculate_relation(world: &World, player: &Player) -> i32 {
-    let mut relation = 0;
-    if let Some(PartyRef(pid)) = world
-        .objects
-        .get_component::<PartyRef>(&player.object_id)
-        .copied()
-        && let Some(party) = world.parties.get(&pid)
-    {
-        relation |= 0x08; // party member
-        if party.is_leader(player.object_id) {
-            relation |= 0x10; // party leader
-        }
-    }
-    if player.clan_id > 0 {
-        relation |= 0x20; // clan member
-        if player.clan_leader {
-            relation |= 0x40; // clan leader
-        }
-    }
-    if pvp::is_in_siege(world, player.object_id) {
-        relation |= 0x80; // in siege — draws the siege crown (Java `isInSiege()`)
-    }
-    relation
-}
 
-/// Java `Player.getRelation(target)` — the bitmask the **`RelationChanged`**
-/// packet carries, as `subject` appears *to* `viewer`.
+/// CT_0 `Player.getRelation(target)` — the bitmask the **`RelationChanged`**
+/// packet carries, as `subject` appears *to* `viewer`:
 ///
-/// A different layout from [`calculate_relation`] (which is `UserInfo`'s): here
-/// clan member is `0x40` and the clan-leader bit (the one that draws the on-head
-/// crown) is `0x80`. The siege enemy/ally and clan-war bits are folded in by the
-/// caller; everything Java computes inside `getRelation` itself is here.
+/// - `RELATION_PVP_FLAG` (0x2) while the subject is flagged, `RELATION_HAS_KARMA`
+///   (0x4) while they carry karma, `RELATION_LEADER` (0x80) for a clan leader;
+/// - a siege participant gets `RELATION_INSIEGE` (0x200) plus `RELATION_ENEMY`
+///   (0x1000) when the two sides differ or the viewer wields a cursed weapon,
+///   else `RELATION_ALLY` (0x800), and `RELATION_ATTACKER` (0x400) on the
+///   attacking side;
+/// - the clan-war swords (see [`crate::game_loop::clans::war_relation_bits`]).
 ///
-/// **It is viewer-dependent, and three of the bits are not obvious about it.**
-/// `RELATION_HAS_PARTY` and the whole party-slot block only appear when
-/// `party == target.getParty()` — the same party, not merely *a* party — so a
-/// stranger never learns you are grouped. `RELATION_CLAN_MATE` compares the two
-/// clans. `RELATION_ALLY_MEMBER` is the odd one out: it sits inside the
-/// `clan != null` branch but asks only whether **the subject** has an ally, so it
-/// is the same for every viewer.
+/// CT_0 has no party or clan-membership bits.
 pub(crate) fn relation_to(world: &World, subject_oid: i32, viewer_oid: i32) -> i32 {
-    const RELATION_HAS_PARTY: i32 = 0x20;
-    const RELATION_CLAN_MEMBER: i32 = 0x40;
+    const RELATION_PVP_FLAG: i32 = 0x2;
+    const RELATION_HAS_KARMA: i32 = 0x4;
     const RELATION_LEADER: i32 = 0x80;
-    const RELATION_CLAN_MATE: i32 = 0x100;
-    const RELATION_ALLY_MEMBER: i32 = 0x10000;
+    const RELATION_INSIEGE: i32 = 0x200;
+    const RELATION_ATTACKER: i32 = 0x400;
+    const RELATION_ALLY: i32 = 0x800;
+    const RELATION_ENEMY: i32 = 0x1000;
+    const SIEGE_ATTACKER: u8 = 1;
 
     let Some(p) = world.objects.get_component::<Player>(&subject_oid) else {
         return 0;
     };
     let mut relation = 0;
-    if p.clan_id > 0 {
-        relation |= RELATION_CLAN_MEMBER;
-        if world
-            .objects
-            .get_component::<Player>(&viewer_oid)
-            .is_some_and(|v| v.clan_id == p.clan_id)
-        {
-            relation |= RELATION_CLAN_MATE;
-        }
-        if p.ally_id != 0 {
-            relation |= RELATION_ALLY_MEMBER;
-        }
+    if world
+        .objects
+        .get_component::<crate::model::components::combat::PvpState>(&subject_oid)
+        .is_some_and(|st| st.flag != 0)
+    {
+        relation |= RELATION_PVP_FLAG;
+    }
+    // Karma is the port's negative reputation.
+    if p.reputation < 0 {
+        relation |= RELATION_HAS_KARMA;
     }
     if p.clan_leader {
         relation |= RELATION_LEADER;
     }
-    // Java: `(party != null) && (party == target.getParty())`.
-    let party_of = |oid: i32| {
-        world
-            .objects
-            .get_component::<PartyRef>(&oid)
-            .map(|PartyRef(pid)| *pid)
-    };
-    if let Some(pid) = party_of(subject_oid)
-        && party_of(viewer_oid) == Some(pid)
-        && let Some(party) = world.parties.get(&pid)
-    {
-        relation |= RELATION_HAS_PARTY;
-        if let Some(i) = party.members.iter().position(|&m| m == subject_oid) {
-            relation |= party_slot_bits(i);
+    if p.siege_state != 0 {
+        relation |= RELATION_INSIEGE;
+        let viewer = world.objects.get_component::<Player>(&viewer_oid);
+        let viewer_state = viewer.map_or(0, |v| v.siege_state);
+        let viewer_cursed = viewer.is_some_and(|v| v.cursed_weapon_equipped_id != 0);
+        if p.siege_state != viewer_state || viewer_cursed {
+            relation |= RELATION_ENEMY;
+        } else {
+            relation |= RELATION_ALLY;
+        }
+        if p.siege_state == SIEGE_ATTACKER {
+            relation |= RELATION_ATTACKER;
         }
     }
-    relation
-}
-
-/// Java `getRelation`'s party-index `switch` — the client reads the member's
-/// position in the party out of these low bits.
-///
-/// The encoding is not an index and not a bitfield: slot 0 is the leader flag
-/// `0x10`, and slots 1..=8 count **down** from `0x8` to `0x1`, so member *i*
-/// carries the value `9 - i`. Java spells all nine cases out longhand with the
-/// values written as sums (`PARTY3 + PARTY2 + PARTY1` for 7), which hides the
-/// arithmetic; the switch and this expression agree on every case, and slots
-/// past 8 fall through to no bits at all in both (an Interlude party caps at 9).
-pub(crate) fn party_slot_bits(index: usize) -> i32 {
-    const RELATION_PARTYLEADER: i32 = 0x10;
-    match index {
-        0 => RELATION_PARTYLEADER,
-        1..=8 => 9 - index as i32,
-        _ => 0,
-    }
+    relation | crate::game_loop::clans::war_relation_bits(world, subject_oid, viewer_oid)
 }
 
 /// Build the player's own fresh `UserInfo` packet — the self half of
@@ -125,12 +72,10 @@ pub(crate) fn party_slot_bits(index: usize) -> i32 {
 /// `None` when the player has no live view (mid-teleport, logging out).
 pub(crate) fn user_info_packet(world: &World, object_id: i32) -> Option<Vec<u8>> {
     let v = crate::model::PlayerView::of_world(world, object_id)?;
-    let relation = calculate_relation(world, v.p);
     Some(crate::network::user_info::user_info(
         &v,
         &world.data,
-        &world.cfg.character,
-        relation,
+        &char_info_state(world, object_id),
     ))
 }
 
@@ -181,11 +126,6 @@ pub(crate) fn broadcast_char_info_now(world: &mut World, object_id: i32) {
     let Some(v) = crate::model::PlayerView::of_world(world, object_id) else {
         return;
     };
-    let cubics = world
-        .objects
-        .get_component::<crate::game_loop::skills::cubic::Cubics>(&object_id)
-        .map(|c| c.ids())
-        .unwrap_or_default();
     // A hidden GM's CharInfo must not reach other players: Java's
     // `broadcastCharInfo` checks `isVisibleFor` per recipient; the port
     // suppresses wholesale, same as `visibility::send_char_info` (the
@@ -199,12 +139,7 @@ pub(crate) fn broadcast_char_info_now(world: &mut World, object_id: i32) {
     {
         return;
     }
-    let char_info = server_packets::char_info(
-        &v,
-        &crate::game_loop::abnormal::visual_effects(world, object_id),
-        &cubics,
-        &char_info_state(world, object_id),
-    );
+    let char_info = server_packets::char_info(&v, &char_info_state(world, object_id));
     broadcast::broadcast_to_others(world, object_id, &char_info);
 }
 
@@ -216,6 +151,17 @@ pub(crate) fn char_info_state(world: &World, object_id: i32) -> server_packets::
     let clan = p
         .filter(|p| p.clan_id != 0)
         .and_then(|p| world.clans.get(&p.clan_id));
+    let inventory = world
+        .objects
+        .get_component::<crate::model::inventory::Inventory>(&object_id);
+    let base_p_atk_spd = p
+        .and_then(|p| world.data.player_templates.get(p.class_id))
+        .map_or(300, |t| t.base_p_atk_spd)
+        .max(1);
+    let p_atk_spd = world
+        .objects
+        .get_component::<crate::model::components::stats::CombatStats>(&object_id)
+        .map_or(0, |c| c.p_atk_spd);
     server_packets::CharInfoState {
         in_combat: crate::game_loop::combat::has_attack_stance(world, object_id),
         // Java gates the byte on `!isInOlympiadMode()` so a downed Olympiad
@@ -231,13 +177,45 @@ pub(crate) fn char_info_state(world: &World, object_id: i32) -> server_packets::
             })
             .map_or(0, |w| w.level() as u8),
         clan_crest_large_id: clan.map_or(0, |c| c.crest_large_id),
-        clan_reputation: clan.map_or(0, |c| c.reputation_score),
         fishing_bait: world
             .objects
             .get_component::<crate::model::components::player::FishingSession>(&object_id)
             .filter(|f| f.is_fishing)
             .map(|f| (f.bait_x, f.bait_y, f.bait_z)),
-        armor_min_enchant: crate::game_loop::items::armor_sets::max_set_enchant(world, object_id)
-            .clamp(0, u8::MAX as i32) as u8,
+        abnormal_mask: crate::model::skill::abnormal::AveMasks::of(
+            &crate::game_loop::abnormal::visual_effects(world, object_id),
+        )
+        .normal,
+        cubics: world
+            .objects
+            .get_component::<crate::game_loop::skills::cubic::Cubics>(&object_id)
+            .map(|c| c.ids())
+            .unwrap_or_default(),
+        invisible: world
+            .objects
+            .get_component::<crate::model::components::player::AdminFlags>(&object_id)
+            .is_some_and(|f| f.hidden),
+        max_load: crate::game_loop::stats::weight::max_load(world, object_id),
+        current_load: inventory.map_or(0, |inv| {
+            crate::game_loop::stats::weight::total_load(inv, &world.data) as i32
+        }),
+        inventory_limit: p.map_or(0, |p| {
+            let mods = world
+                .objects
+                .get_component::<crate::model::components::stats::StatModifiers>(&object_id);
+            let base = world
+                .cfg
+                .character
+                .inventory_limit_for(p.race, p.is_gm(&world.data)) as f64;
+            match mods {
+                Some(m) => crate::model::stat_finalize::finalize(
+                    m,
+                    crate::model::stats::Stat::InventoryNormal,
+                    base,
+                ) as i32,
+                None => base as i32,
+            }
+        }),
+        atk_speed_multiplier: 1.1 * p_atk_spd as f64 / base_p_atk_spd as f64,
     }
 }

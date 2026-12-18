@@ -338,7 +338,10 @@ fn a_locked_target_cannot_click_a_different_npc() {
     handle_action(&mut world, CID, &action_body(other_npc, 0));
     let pkts = drain(&mut out);
     assert!(
-        has_system_message(&pkts, server_packets::sm_ids::FAILED_TO_CHANGE_ENMITY),
+        has_system_message(
+            &pkts,
+            server_packets::sm_ids::FAILED_TO_CHANGE_ATTACK_TARGET
+        ),
         "the refusal is explained, not silent"
     );
     assert_ne!(

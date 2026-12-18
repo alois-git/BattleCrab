@@ -10,7 +10,6 @@ mod equip;
 mod etc_item;
 pub(crate) mod ground_items;
 mod handlers;
-pub(crate) mod item_auction;
 pub(crate) mod item_mana;
 mod shots;
 
@@ -29,8 +28,7 @@ pub(crate) use etc_item::use_item_by_object_id;
 
 pub(crate) use handlers::{
     handle_request_crystallize_item, handle_request_destroy_item, handle_request_item_list,
-    handle_request_save_inventory_order, handle_request_un_equip_item, handle_use_item,
-    send_item_message,
+    handle_request_un_equip_item, handle_use_item, send_item_message,
 };
 pub(crate) use shots::{
     auto_shots, charge_fish_shot, charge_shot, handle_request_auto_soul_shot, recharge_shots,

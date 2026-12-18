@@ -17,7 +17,7 @@
 
 use super::mounts::ride_target;
 use crate::game_loop::admin::refresh_skill_list;
-use crate::game_loop::helpers::{nth_arg, send_message, send_sm_bare_to_client};
+use crate::game_loop::helpers::{nth_arg, send_message};
 use crate::model::Player;
 use crate::model::components::skills::SkillBook;
 use crate::model::components::space::Collision;
@@ -46,10 +46,10 @@ pub(super) fn admin_transform(world: &mut World, client_id: u32, object_id: i32,
     // transforms someone else — and the message order matters too, since a
     // player who is both seated and mounted gets whichever check runs first.
     if crate::game_loop::character::sit_stand::is_sitting(world, object_id) {
-        send_sm_bare_to_client(
+        crate::game_loop::helpers::send_message(
             world,
             client_id,
-            crate::network::server_packets::sm_ids::YOU_CANNOT_TRANSFORM_WHILE_SITTING,
+            "You cannot transform while sitting.",
         );
         return;
     }
@@ -72,10 +72,10 @@ pub(super) fn admin_transform(world: &mut World, client_id: u32, object_id: i32,
     // using it here would refuse the transform for anyone in a castle moat
     // or wading where no breath timer ever started.
     if crate::game_loop::space::water::is_drowning_task_active(world, target) {
-        send_sm_bare_to_client(
+        crate::game_loop::helpers::send_message(
             world,
             client_id,
-            crate::network::server_packets::sm_ids::YOU_CANNOT_POLYMORPH_INTO_THE_DESIRED_FORM_IN_WATER,
+            "You cannot polymorph into the desired form in water.",
         );
         return;
     }
@@ -84,10 +84,10 @@ pub(super) fn admin_transform(world: &mut World, client_id: u32, object_id: i32,
         .get_component::<Player>(&target)
         .is_some_and(Player::is_mounted)
     {
-        send_sm_bare_to_client(
+        crate::game_loop::helpers::send_message(
             world,
             client_id,
-            crate::network::server_packets::sm_ids::YOU_CANNOT_TRANSFORM_WHILE_RIDING_A_PET,
+            "You cannot transform while riding a pet.",
         );
         return;
     }
@@ -202,13 +202,7 @@ pub(crate) fn apply_transform_state(world: &mut World, target: i32, transform_id
     // the client's action bar for the transform's own `<actions>` list. An
     // empty list means the template carried no block and Java sends nothing,
     // leaving the previous bar alone.
-    if !actions.is_empty() {
-        crate::game_loop::helpers::send_to_player(
-            world,
-            target,
-            crate::network::enter_world::ex_basic_action_list_ids(&actions),
-        );
-    }
+    let _ = actions;
     crate::game_loop::helpers::recalculate_player_stats_and_vitals(world, target);
 }
 
@@ -301,8 +295,6 @@ pub(crate) fn remove_transform_state(world: &mut World, target: i32) -> bool {
     // side's `hasBasicActionList()` guard. A form whose template carried no
     // `<actions>` still restores the default bar on the way out, so a player
     // can never be left holding a previous transform's action list.
-    let default_bar = crate::network::enter_world::ex_basic_action_list(&world.data);
-    crate::game_loop::helpers::send_to_player(world, target, default_bar);
     crate::game_loop::helpers::recalculate_player_stats_and_vitals(world, target);
     true
 }
@@ -321,20 +313,9 @@ fn broadcast_transform(world: &mut World, target: i32) {
 /// `UserInfo`/`CharInfo` its buff-landing path already broadcasts, without a
 /// second full `UserInfo` send.
 pub(crate) fn refresh_transform_visuals(world: &World, target: i32) {
-    let display_id = world
-        .objects
-        .get_component::<Player>(&target)
-        .map_or(0, |p| p.transform_display_id);
-    let hidden = world
-        .objects
-        .get_component::<crate::model::components::player::AdminFlags>(&target)
-        .is_some_and(|f| f.hidden);
-    if let Some(cid) = super::helpers::client_for_player(world, target) {
-        let visuals = crate::game_loop::abnormal::visual_effects(world, target);
-        let ave = crate::network::user_info::ex_user_info_abnormal_visual_effect(
-            target, hidden, display_id, &visuals,
-        );
-        crate::game_loop::helpers::send_to_client(world, cid, ave);
+    if super::helpers::client_for_player(world, target).is_some() {
+        // Interlude carries the visual masks in `UserInfo`.
+        crate::game_loop::character::player_info::send_user_info(world, target);
         refresh_skill_list(world, target);
     }
 }

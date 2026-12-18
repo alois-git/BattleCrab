@@ -65,7 +65,9 @@ pub(crate) fn resolve_cast_target(
                         .unwrap_or(0.0);
                 let (dx, dy) = ((gp.x - caster_pos.x) as f64, (gp.y - caster_pos.y) as f64);
                 if dx * dx + dy * dy > reach * reach {
-                    return Err(sm_ids::DISTANCE_TOO_FAR_CASTING_CANCELLED);
+                    return Err(
+                        sm_ids::THE_DISTANCE_IS_TOO_FAR_AND_SO_THE_CASTING_HAS_BEEN_STOPPED,
+                    );
                 }
             }
             if !world
@@ -90,7 +92,7 @@ pub(crate) fn resolve_cast_target(
                                 .any(|z| z.kind == crate::data::zone_data::ZoneKind::Peace)
                         });
                 if clips_peace {
-                    return Err(sm_ids::YOU_CANNOT_USE_SKILLS_THAT_MAY_HARM_OTHER_PLAYERS_IN_HERE);
+                    return Err(sm_ids::YOU_MAY_NOT_ATTACK_THIS_TARGET_IN_A_PEACEFUL_ZONE);
                 }
             }
             return Ok(caster.object_id);
@@ -104,7 +106,7 @@ pub(crate) fn resolve_cast_target(
                 crate::data::zone_data::ZoneKind::Peace,
             );
             if in_peace && skill.is_bad() {
-                return Err(sm_ids::YOU_CANNOT_USE_SKILLS_THAT_MAY_HARM_OTHER_PLAYERS_IN_HERE);
+                return Err(sm_ids::YOU_MAY_NOT_ATTACK_THIS_TARGET_IN_A_PEACEFUL_ZONE);
             }
             return Ok(caster.object_id);
         }
@@ -267,7 +269,7 @@ pub(crate) fn resolve_cast_target(
         // not be the caster, and Java refuses with its own message rather than
         // the generic invalid-target one.
         TargetType::Others => {
-            let t = caster_target.ok_or(sm_ids::THAT_IS_AN_INCORRECT_TARGET)?;
+            let t = caster_target.ok_or(sm_ids::THAT_IS_THE_INCORRECT_TARGET)?;
             if t == caster.object_id {
                 return Err(sm_ids::YOU_CANNOT_USE_THIS_ON_YOURSELF);
             }
@@ -275,13 +277,13 @@ pub(crate) fn resolve_cast_target(
         }
         // `targethandlers/DoorTreasure.java` — the selection itself is the
         // whole validation: a door or a chest passes, anything else (including
-        // no selection) is `THAT_IS_AN_INCORRECT_TARGET`. Unlock is the only
+        // no selection) is `THAT_IS_THE_INCORRECT_TARGET`. Unlock is the only
         // learnable skill that uses it.
         TargetType::DoorTreasure => {
-            let t = caster_target.ok_or(sm_ids::THAT_IS_AN_INCORRECT_TARGET)?;
+            let t = caster_target.ok_or(sm_ids::THAT_IS_THE_INCORRECT_TARGET)?;
             let is_door = world.objects.has_component::<crate::model::door::Door>(&t);
             if !is_door && !is_chest(world, t) {
-                return Err(sm_ids::THAT_IS_AN_INCORRECT_TARGET);
+                return Err(sm_ids::THAT_IS_THE_INCORRECT_TARGET);
             }
             t
         }
@@ -293,7 +295,7 @@ pub(crate) fn resolve_cast_target(
         TargetType::OwnerPet => caster.object_id,
         // `HolyThing.java` / `Artillery.java` / `AdvanceBase.java` /
         // `FortressFlagpole.java` — one shape: the selection passes the
-        // handler's own test or the cast is `THAT_IS_AN_INCORRECT_TARGET`.
+        // handler's own test or the cast is `THAT_IS_THE_INCORRECT_TARGET`.
         // None of the four runs a line-of-sight or liveness gate afterwards.
         TargetType::HolyThing
         | TargetType::Artillery
@@ -301,7 +303,7 @@ pub(crate) fn resolve_cast_target(
         | TargetType::FortressFlagpole => {
             return caster_target
                 .filter(|&t| selection_fits(world, caster.object_id, t, skill.target_type))
-                .ok_or(sm_ids::THAT_IS_AN_INCORRECT_TARGET);
+                .ok_or(sm_ids::THAT_IS_THE_INCORRECT_TARGET);
         }
         // The handlers that return null. `use_magic_on` refuses these before
         // resolving; this is the tick's quiet re-resolve.
@@ -428,7 +430,10 @@ pub(crate) fn finalize_target(
             .geo
             .can_move_to_target(from.x, from.y, from.z, to.x, to.y, to.z)
     {
-        return Err(sm_ids::THE_TARGET_IS_LOCATED_WHERE_YOU_CANNOT_CHARGE);
+        // CT_0 `Target`/`EnemyNot` answer with the literal line "The target is
+        // located where you cannot charge."; the only fly skill CT_0 ships is
+        // an NPC one, so the player-facing refusal reuses `CANNOT_SEE_TARGET`.
+        return Err(sm_ids::CANNOT_SEE_TARGET);
     }
     let target_is_door = world
         .objects
@@ -443,7 +448,7 @@ pub(crate) fn finalize_target(
     if matches!(skill.target_type, TargetType::Enemy | TargetType::EnemyOnly)
         && crate::game_loop::space::zones::is_inside_peace_zone(world, caster_oid, resolved)
     {
-        return Err(sm_ids::YOU_CANNOT_USE_SKILLS_THAT_MAY_HARM_OTHER_PLAYERS_IN_HERE);
+        return Err(sm_ids::YOU_MAY_NOT_ATTACK_THIS_TARGET_IN_A_PEACEFUL_ZONE);
     }
     Ok(resolved)
 }

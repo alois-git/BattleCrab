@@ -4,42 +4,55 @@ use commons::network::PacketWriter;
 
 use super::opcodes;
 
-/// One rolled hit inside an `Attack` packet (Java `model/Hit`): flag bits
-/// from `enums/AttackType` (miss 0x01 within flags... see `hit_flags`).
+/// One rolled hit inside an `Attack` packet (Java `holders/creature/Hit`).
 #[derive(Debug, Clone, Copy)]
 pub struct AttackHit {
     pub target_object_id: i32,
     pub damage: i32,
     pub miss: bool,
     pub crit: bool,
-    /// A charged soulshot was spent on this hit (`SHOT_USED` flag + `getGrade`):
-    /// the client plays the soulshot swing animation.
+    /// The target blocked with its shield (Java `shld > 0` / `isHpBlocked`).
+    pub blocked: bool,
+    /// A charged soulshot was spent on this hit (`SHOT_USED`): the client
+    /// plays the soulshot swing animation.
     pub soulshot: bool,
-    /// `Hit.getGrade()` — the weapon's crystal-grade ordinal, sent only with a
-    /// soulshot hit (0 otherwise).
+    /// `Hit.getGrade()` — the weapon's crystal-grade ordinal, folded into the
+    /// flag byte only with a soulshot hit.
     pub ss_grade: i32,
 }
 
-/// Java `enums/AttackType` masks folded by `Hit`'s constructor: `MISSED` =
-/// 0x01, `BLOCKED` = 0x02 (never set — no shield defence), `CRITICAL` = 0x04,
-/// `SHOT_USED` = 0x08 (a charged soulshot was spent).
-fn hit_flags(hit: &AttackHit) -> i32 {
+/// The Interlude hit-flag byte (`Attack.writeHit`): miss = 0x80 (nothing
+/// else), otherwise soulshot = `0x10 | grade`, crit = 0x20, shield = 0x40.
+fn hit_flags(hit: &AttackHit) -> u8 {
     if hit.miss {
-        return 0x01;
+        return 0x80;
     }
-    let mut flags = if hit.crit { 0x04 } else { 0 };
+    let mut flags = 0;
     if hit.soulshot {
-        flags |= 0x08;
+        flags = 0x10 | (hit.ss_grade as u8 & 0x0F);
+    }
+    if hit.crit {
+        flags |= 0x20;
+    }
+    if hit.blocked {
+        flags |= 0x40;
     }
     flags
 }
 
-/// Port of `serverpackets/Attack` (single-hit melee shape — the trailing
-/// extra-hit list is empty, matching non-dual weapons).
-/// One swing, which may land **several hits**: a dual weapon strikes twice, and
-/// a polearm sweep adds one hit per extra target (Java `Attack.addHit`). `hits`
-/// must be non-empty; the first is written inline and the rest follow the
-/// `writeShort(size - 1)` count.
+fn write_hit(w: &mut PacketWriter, hit: &AttackHit) {
+    w.write_i32(hit.target_object_id);
+    w.write_i32(hit.damage);
+    w.write_u8(hit_flags(hit));
+}
+
+/// Port of `serverpackets/Attack`. One swing, which may land **several
+/// hits**: a dual weapon strikes twice, and a polearm sweep adds one hit per
+/// extra target (Java `Attack.addHit`). `hits` must be non-empty; the first
+/// (`targetId, damage, flags:u8`) is written inline after the attacker id,
+/// then the attacker position, `writeShort(size - 1)`, the remaining hits and
+/// the target position.
+#[allow(clippy::too_many_arguments)]
 pub fn attack(
     attacker_object_id: i32,
     hits: &[AttackHit],
@@ -56,20 +69,13 @@ pub fn attack(
     };
     w.write_u8(opcodes::ATTACK);
     w.write_i32(attacker_object_id);
-    w.write_i32(first.target_object_id);
-    w.write_i32(0); // soulshot visual substitute (brooch jewels)
-    w.write_i32(first.damage);
-    w.write_i32(hit_flags(first));
-    w.write_i32(first.ss_grade); // Hit.getGrade() — weapon crystal grade on a soulshot hit
+    write_hit(&mut w, first);
     w.write_i32(ax);
     w.write_i32(ay);
     w.write_i32(az);
     w.write_i16((hits.len() - 1) as i16);
     for hit in &hits[1..] {
-        w.write_i32(hit.target_object_id);
-        w.write_i32(hit.damage);
-        w.write_i32(hit_flags(hit));
-        w.write_i32(hit.ss_grade);
+        write_hit(&mut w, hit);
     }
     w.write_i32(tx);
     w.write_i32(ty);
@@ -99,27 +105,21 @@ pub struct DieOptions {
 }
 
 /// Port of `serverpackets/Die` — broadcast on any creature's death.
-///
-/// Fortress destinations stay false (forts are off-chronicle here), as do the
-/// feather/adventurer's-song flags: `haveItemForSelfResurrection` needs the
-/// Feather of Blessing item family, none of which is in this dist's Interlude
-/// range.
+/// Interlude layout: objectId, canTeleport, hideout, castle, siege HQ,
+/// sweepable, fixed-resurrection. The three destination flags are only
+/// meaningful with `to_village` (Java writes zeros when `!canTeleport`; the
+/// caller's options already reflect that). The fixed-resurrection flag is 0:
+/// `haveItemForSelfResurrection` / GM `allowFixedRes` are not modelled.
 pub fn die(object_id: i32, opts: DieOptions) -> Vec<u8> {
     let mut w = PacketWriter::new();
     w.write_u8(opcodes::DIE);
     w.write_i32(object_id);
     w.write_i32(opts.to_village as i32);
-    w.write_i32(opts.to_clan_hall as i32);
-    w.write_i32(opts.to_castle as i32);
-    w.write_i32(opts.to_outpost as i32); // siege HQ / base camp
+    w.write_i32((opts.to_village && opts.to_clan_hall) as i32);
+    w.write_i32((opts.to_village && opts.to_castle) as i32);
+    w.write_i32((opts.to_village && opts.to_outpost) as i32); // siege HQ
     w.write_i32(opts.sweepable as i32);
-    w.write_i32(0); // use feather
-    w.write_i32(0); // to fortress
-    w.write_i32(0); // disables feather button timer
-    w.write_i32(0); // adventure's song
-    w.write_u8(0); // hide die animation
-    w.write_i32(0); // items enabled
-    w.write_i32(0); // item count
+    w.write_i32(0); // fixed resurrection
     w.into_bytes()
 }
 
@@ -186,14 +186,43 @@ pub fn dice(object_id: i32, item_id: i32, number: i32, x: i32, y: i32, z: i32) -
 }
 
 /// Port of `serverpackets/SocialAction` (also carries the level-up effect,
-/// `SocialAction.LEVEL_UP` = 2122).
-pub const SOCIAL_ACTION_LEVEL_UP: i32 = 2122;
+/// `SocialAction.LEVEL_UP` = 15).
+pub const SOCIAL_ACTION_LEVEL_UP: i32 = 15;
 pub fn social_action(object_id: i32, action_id: i32) -> Vec<u8> {
     let mut w = PacketWriter::new();
     w.write_u8(opcodes::SOCIAL_ACTION);
     w.write_i32(object_id);
     w.write_i32(action_id);
-    w.write_i32(0);
+    w.into_bytes()
+}
+
+/// Port of `serverpackets/ExGetBossRecord` — the raid-point window
+/// (`RequestGetBossRecord`). `bosses` is `None` for Java's null list (the
+/// player has no record row: four zero ints follow), otherwise one
+/// `(bossId, points, 0)` triple per boss after the count.
+pub fn ex_get_boss_record(
+    ranking: i32,
+    total_points: i32,
+    bosses: Option<&[(i32, i32)]>,
+) -> Vec<u8> {
+    let mut w = ex(opcodes::EX_GET_BOSS_RECORD);
+    w.write_i32(ranking);
+    w.write_i32(total_points);
+    match bosses {
+        None => {
+            for _ in 0..4 {
+                w.write_i32(0);
+            }
+        }
+        Some(list) => {
+            w.write_i32(list.len() as i32);
+            for &(boss_id, points) in list {
+                w.write_i32(boss_id);
+                w.write_i32(points);
+                w.write_i32(0);
+            }
+        }
+    }
     w.into_bytes()
 }
 

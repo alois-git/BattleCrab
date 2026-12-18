@@ -2,16 +2,10 @@
 //! reports, petition feedback).
 
 use super::super::BLOCK_RELATION;
-use super::super::BirthdayDay;
-use super::super::BirthdayMatch;
 use super::super::CustomMailRow;
 use super::super::DbEvent;
 use super::super::EventTx;
-use super::super::ItemRow;
-use super::super::MailRow;
-use super::super::item_row_model;
 use super::super::warn_err;
-use super::clear_mail_items;
 use models::entity;
 use models::sea_orm::ActiveValue::NotSet;
 use models::sea_orm::ActiveValue::Set;
@@ -113,104 +107,6 @@ pub(super) async fn delete_friend_pair(db: &DatabaseConnection, a: i32, b: i32) 
     );
 }
 
-pub(super) async fn store_mail(db: &DatabaseConnection, message: MailRow) {
-    // The boolean-ish columns are enum('true','false') text.
-    let b = |v: bool| if v { "true" } else { "false" }.to_string();
-    warn_err(
-        entity::messages::Entity::insert(entity::messages::ActiveModel {
-            message_id: Set(message.message_id),
-            sender_id: Set(message.sender_id),
-            receiver_id: Set(message.receiver_id),
-            subject: Set(Some(message.subject.clone())),
-            content: Set(Some(message.content.clone())),
-            expiration: Set(message.expiration),
-            req_adena: Set(message.req_adena),
-            has_attachments: Set(b(message.has_attachments)),
-            is_unread: Set(b(message.unread)),
-            is_deleted_by_sender: Set(b(message.deleted_by_sender)),
-            is_deleted_by_receiver: Set(b(message.deleted_by_receiver)),
-            send_by_system: Set(message.send_by_system),
-            is_returned: Set(b(message.returned)),
-            ..Default::default()
-        })
-        .on_conflict(
-            OnConflict::column(entity::messages::Column::MessageId)
-                .update_columns([
-                    entity::messages::Column::SenderId,
-                    entity::messages::Column::ReceiverId,
-                    entity::messages::Column::Subject,
-                    entity::messages::Column::Content,
-                    entity::messages::Column::Expiration,
-                    entity::messages::Column::ReqAdena,
-                    entity::messages::Column::HasAttachments,
-                    entity::messages::Column::IsUnread,
-                    entity::messages::Column::IsDeletedBySender,
-                    entity::messages::Column::IsDeletedByReceiver,
-                    entity::messages::Column::SendBySystem,
-                    entity::messages::Column::IsReturned,
-                ])
-                .to_owned(),
-        )
-        .exec(db)
-        .await,
-    );
-}
-
-pub(super) async fn update_mail_flags(
-    db: &DatabaseConnection,
-    message_id: i32,
-    unread: bool,
-    has_attachments: bool,
-    deleted_by_sender: bool,
-    deleted_by_receiver: bool,
-) {
-    let b = |v: bool| if v { "true" } else { "false" };
-    warn_err(
-        entity::messages::Entity::update_many()
-            .col_expr(entity::messages::Column::IsUnread, b(unread).into())
-            .col_expr(
-                entity::messages::Column::HasAttachments,
-                b(has_attachments).into(),
-            )
-            .col_expr(
-                entity::messages::Column::IsDeletedBySender,
-                b(deleted_by_sender).into(),
-            )
-            .col_expr(
-                entity::messages::Column::IsDeletedByReceiver,
-                b(deleted_by_receiver).into(),
-            )
-            .filter(entity::messages::Column::MessageId.eq(message_id))
-            .exec(db)
-            .await,
-    );
-}
-
-pub(super) async fn delete_mail(db: &DatabaseConnection, message_id: i32) {
-    warn_err(
-        entity::messages::Entity::delete_by_id(message_id)
-            .exec(db)
-            .await,
-    );
-    clear_mail_items(db, message_id).await;
-}
-
-pub(super) async fn store_mail_items(
-    db: &DatabaseConnection,
-    message_id: i32,
-    owner_id: i32,
-    items: Vec<ItemRow>,
-) {
-    clear_mail_items(db, message_id).await;
-    for it in &items {
-        warn_err(
-            entity::items::Entity::insert(item_row_model(owner_id, it, Some(("MAIL", message_id))))
-                .exec(db)
-                .await,
-        );
-    }
-}
-
 pub(super) async fn load_custom_mail(db: &DatabaseConnection, event_tx: &EventTx) {
     let rows = entity::custom_mail::Entity::find()
         .all(db)
@@ -228,30 +124,6 @@ pub(super) async fn load_custom_mail(db: &DatabaseConnection, event_tx: &EventTx
     let _ = event_tx.send(DbEvent::CustomMailLoaded { rows });
 }
 
-pub(super) async fn load_birthdays(
-    db: &DatabaseConnection,
-    event_tx: &EventTx,
-    days: Vec<BirthdayDay>,
-) {
-    // Java `TaskBirthday.QUERY`: `createDate LIKE '%-MM-DD'`, one
-    // query per day it is catching up on.
-    let mut rows = Vec::new();
-    for day in days {
-        let matches = entity::characters::Entity::find()
-            .filter(entity::characters::Column::CreateDate.like(format!("%-{}", day.month_day)))
-            .all(db)
-            .await
-            .unwrap_or_default();
-        rows.extend(matches.into_iter().map(|c| BirthdayMatch {
-            char_id: c.char_id,
-            name: c.char_name,
-            create_date: c.create_date,
-            year: day.year,
-        }));
-    }
-    let _ = event_tx.send(DbEvent::BirthdaysLoaded { rows });
-}
-
 pub(super) async fn delete_custom_mail(db: &DatabaseConnection, date: String, receiver: i32) {
     warn_err(
         entity::custom_mail::Entity::delete_many()
@@ -260,28 +132,6 @@ pub(super) async fn delete_custom_mail(db: &DatabaseConnection, date: String, re
             .exec(db)
             .await,
     );
-}
-
-pub(super) async fn store_bot_reports(db: &DatabaseConnection, rows: Vec<(i32, i32, i64)>) {
-    // Java clears first and re-inserts the whole table.
-    warn_err(
-        entity::bot_reported_char_data::Entity::delete_many()
-            .exec(db)
-            .await,
-    );
-    for (bot_id, reporter_id, report_date) in rows {
-        warn_err(
-            entity::bot_reported_char_data::Entity::insert(
-                entity::bot_reported_char_data::ActiveModel {
-                    bot_id: Set(bot_id),
-                    reporter_id: Set(reporter_id),
-                    report_date: Set(report_date),
-                },
-            )
-            .exec(db)
-            .await,
-        );
-    }
 }
 
 pub(super) async fn store_punishment(

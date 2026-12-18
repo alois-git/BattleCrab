@@ -2,8 +2,8 @@
 
 use commons::network::PacketReader;
 
-/// Port of `clientpackets/RequestTutorialLinkHtml` (`dS`): a `link` click in
-/// the tutorial window — a discarded int, then the bypass string.
+/// Port of CT_0 `clientpackets/RequestTutorialLinkHtml` (`S`): a `link` click
+/// in the tutorial window — just the bypass string.
 pub struct RequestTutorialLinkHtml {
     pub bypass: String,
 }
@@ -11,15 +11,14 @@ pub struct RequestTutorialLinkHtml {
 impl RequestTutorialLinkHtml {
     pub fn read(body_after_opcode: &[u8]) -> Option<Self> {
         let mut r = PacketReader::new(body_after_opcode);
-        let _unused = r.read_i32()?;
         Some(Self {
             bypass: r.read_string()?,
         })
     }
 }
 
-/// Port of `clientpackets/RequestTutorialPassCmdToServer` (`S`): a `bypass`
-/// press in the tutorial window (no leading int, unlike the link packet).
+/// Port of CT_0 `clientpackets/RequestTutorialPassCmdToServer` (`S`): a
+/// `bypass` press in the tutorial window.
 pub struct RequestTutorialPassCmd {
     pub bypass: String,
 }
@@ -33,8 +32,7 @@ impl RequestTutorialPassCmd {
     }
 }
 
-/// Port of `clientpackets/RequestTutorialQuestionMark` (`cd`): the leading
-/// byte mirrors the mark-type byte 0xA7 writes; only the mark id matters.
+/// Port of CT_0 `clientpackets/RequestTutorialQuestionMark` (`d`): the mark id.
 pub struct RequestTutorialQuestionMark {
     pub number: i32,
 }
@@ -42,14 +40,14 @@ pub struct RequestTutorialQuestionMark {
 impl RequestTutorialQuestionMark {
     pub fn read(body_after_opcode: &[u8]) -> Option<Self> {
         let mut r = PacketReader::new(body_after_opcode);
-        let _mark_type = r.read_u8()?;
         Some(Self {
             number: r.read_i32()?,
         })
     }
 }
 
-/// Port of `clientpackets/RequestQuestAbort` — the quest UI's Abandon button.
+/// Port of CT_0 `clientpackets/RequestQuestAbort` — the quest UI's Abandon
+/// button.
 pub struct RequestQuestAbort {
     pub quest_id: i32,
 }

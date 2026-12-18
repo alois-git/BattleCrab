@@ -1,6 +1,8 @@
-//! Merchant shop: `Merchant.showBuyWindow` behind the `Buy` bypass,
-//! `RequestBuyItem` (0x40) purchasing, and `RequestSellItem` (0x37) selling
-//! back at reference-price/2 (G15). Multisell is out of scope.
+//! Merchant shop: `Merchant.showBuyWindow` behind the `Buy` bypass (`BuyList`),
+//! the `Sell` bypass (`SellList`), the `Wear` bypass (`ShopPreviewList`),
+//! `RequestBuyItem` purchasing, `RequestSellItem` selling back at
+//! reference-price/2, and `RequestPreviewItem` try-ons. Multisell lives in
+//! `multisell.rs`.
 //!
 //! This module also owns the runtime half of `model/buylist/Product` —
 //! `getCount`/`decreaseCount`/`restock` and the `BuyListTaskManager` timer
@@ -31,8 +33,9 @@ use crate::game_loop::helpers::send_sm_and_action_failed;
 use crate::game_loop::npc::npc_id_of;
 use crate::game_loop::siege::treasury::{handle_tax_payment, npc_tax_rate as merchant_tax_rate};
 
-/// `MAX_ADENA` (Config.MAX_ADENA default 99 999 999 999).
-const MAX_ADENA: i64 = 99_999_999_999;
+/// CT_0 `Inventory.MAX_ADENA` (`MaxAdena` default 2 000 000 000 — Interlude
+/// adena amounts are `int` on the wire).
+const MAX_ADENA: i64 = 2_000_000_000;
 
 /// What Java stores in `Product._count` plus what `BuyListTaskManager` holds
 /// for it — kept together because they are written together on every sale.
@@ -161,7 +164,7 @@ pub(crate) fn is_merchant(world: &World, npc_object_id: i32) -> bool {
 }
 
 /// The `Merchant merchant = (target instanceof Merchant) ? … : null` prologue
-/// the buy / sell / refund packets all open with: the *currently selected*
+/// the buy / sell packets both open with: the *currently selected*
 /// target, but only if it is a merchant still in interaction range. Reading
 /// the target instead of trusting the packet is what stops a hand-built
 /// `RequestBuyItem` from shopping at an NPC across the map.
@@ -170,9 +173,9 @@ fn targeted_merchant(world: &World, player: i32) -> Option<i32> {
         .filter(|&t| is_merchant(world, t) && target::can_interact(world, player, t))
 }
 
-/// `bypasshandlers/Buy.java` → `Merchant.showBuyWindow`: the buy tab +
-/// the accompanying sell tab. The caller (bypass router) already verified
-/// existence and interaction distance.
+/// `bypasshandlers/Buy.java` → `Merchant.showBuyWindow`: the `BuyList` window.
+/// The caller (bypass router) already verified existence and interaction
+/// distance.
 pub(crate) fn show_buy_window(
     world: &mut World,
     client_id: u32,
@@ -212,36 +215,77 @@ pub(crate) fn show_buy_window_taxed(
     } else {
         0.0
     };
-    let refund_items = refund_items_of(world, player);
-    let Some(inventory) = world.objects.get_component::<Inventory>(&player) else {
-        return;
-    };
     let packet = trade::buy_list(
         list,
-        inventory,
+        inventory::adena(world, player),
         &world.data,
         tax_rate,
         world.cfg.rates.rate_siege_guards_price,
         |p| stock_left(world, list_id, p),
     );
-    helpers::send_to_client(world, client_id, packet);
-    helpers::send_to_client(
-        world,
-        client_id,
-        trade::ex_buy_sell_list_sell(
-            inventory,
-            &refund_items,
-            &world.data,
-            false,
-            crate::game_loop::servitor::active_pet_collar(world, player),
-        ),
-    );
     // Java `Merchant.showBuyWindow` calls `setInventoryBlockingStatus(true)`
-    // just before these sends. It runs after them here only because `list`
-    // borrows `world.data` — and the ordering is unobservable, since the flag
-    // gates the client's *next* packet, which cannot arrive until this handler
-    // has returned.
+    // just before the send; the flag gates the client's *next* packet, so the
+    // order is unobservable.
     inventory::block_inventory(world, player);
+    helpers::send_to_client(world, client_id, packet);
+    send_action_failed(world, client_id);
+}
+
+/// `bypasshandlers/Sell.java`: open the `SellList` window at a merchant.
+pub(crate) fn show_sell_window(world: &mut World, client_id: u32, player: i32) {
+    let collar = crate::game_loop::servitor::active_pet_collar(world, player);
+    if let Some(inv) = world.objects.get_component::<Inventory>(&player) {
+        let packet = trade::sell_list(inv, &world.data, collar);
+        helpers::send_to_client(world, client_id, packet);
+    }
+    send_action_failed(world, client_id);
+}
+
+/// `bypasshandlers/Wear.java` (`AllowWear`): open the `ShopPreviewList` try-on
+/// window for buy list `list_id`, filtered to the player's expertise grade.
+pub(crate) fn show_wear_window(world: &mut World, client_id: u32, player: i32, list_id: i32) {
+    if !world.cfg.general.allow_wear {
+        return;
+    }
+    let Some(list) = world.data.buy_lists.get(list_id) else {
+        warn!("Shop: buylist {list_id} not found.");
+        send_action_failed(world, client_id);
+        return;
+    };
+    // `Player.getExpertiseLevel()` — the Expertise skill (239) level, which
+    // is the highest `CrystalType.getLevel()` the player may use.
+    let expertise = world
+        .objects
+        .get_component::<crate::model::components::skills::SkillBook>(&player)
+        .and_then(|s| s.0.get(&239).copied())
+        .unwrap_or(0)
+        .max(0);
+    let packet = trade::shop_preview_list(
+        list,
+        inventory::adena(world, player),
+        expertise,
+        &world.data,
+        world.cfg.general.wear_price,
+    );
+    inventory::block_inventory(world, player);
+    helpers::send_to_client(world, client_id, packet);
+}
+
+/// The tail CT_0's `RequestBuyItem` / `RequestSellItem` end on: the
+/// `CUR_LOAD` `StatusUpdate`, the full item list (`sendItemList(true)`), then
+/// `THE_TRANSACTION_IS_COMPLETE`.
+fn send_transaction_complete(world: &World, client_id: u32, player: i32) {
+    if let Some(load) = inventory::load_status_update(world, player) {
+        helpers::send_to_client(world, client_id, load);
+    }
+    if let Some(inv) = world.objects.get_component::<Inventory>(&player) {
+        helpers::send_to_client(
+            world,
+            client_id,
+            crate::network::enter_world::item_list(inv, &world.data, true),
+        );
+    }
+    helpers::send_sm_bare_to_client(world, client_id, sm_ids::THE_TRANSACTION_IS_COMPLETE);
 }
 
 /// Port of `clientpackets/RequestBuyItem.runImpl`, minus the karma gate and
@@ -445,7 +489,6 @@ pub(crate) fn handle_request_buy_item(world: &mut World, client_id: u32, body: &
 
     // Deliver. A limited-stock line is decremented first and handed over only
     // if the decrement stayed at or above zero, which is Java's order.
-    let mut added: Vec<crate::model::inventory::ItemChange> = Vec::new();
     for line in &pkt.items {
         let Some(product) = world
             .data
@@ -460,11 +503,7 @@ pub(crate) fn handle_request_buy_item(world: &mut World, client_id: u32, body: &
         {
             continue;
         }
-        if let Some(changes) =
-            inventory::add_inventory_item_changes(world, player, line.item_id, line.count)
-        {
-            added.extend(changes);
-        }
+        inventory::add_inventory_item_changes(world, player, line.item_id, line.count);
     }
     // Java `merchant.handleTaxPayment(subTotal * castleTaxRate)` — the castle
     // whose tax zone the merchant stands in takes its cut, after the buyer has
@@ -475,26 +514,7 @@ pub(crate) fn handle_request_buy_item(world: &mut World, client_id: u32, body: &
         (sub_total as f64 * castle_tax_rate) as i64,
     );
 
-    let refund_items = refund_items_of(world, player);
-    inventory::send_inventory_update(world, player, added);
-    if let Some(inventory) = world.objects.get_component::<Inventory>(&player) {
-        helpers::send_to_client(
-            world,
-            client_id,
-            trade::ex_buy_sell_list_sell(
-                inventory,
-                &refund_items,
-                &world.data,
-                true,
-                crate::game_loop::servitor::active_pet_collar(world, player),
-            ),
-        );
-        helpers::send_to_client(
-            world,
-            client_id,
-            crate::network::enter_world::system_message(sm_ids::EXCHANGE_IS_SUCCESSFUL),
-        );
-    }
+    send_transaction_complete(world, client_id, player);
 }
 
 /// Port of `clientpackets/RequestSellItem.runImpl`: sell inventory items to the
@@ -502,8 +522,9 @@ pub(crate) fn handle_request_buy_item(world: &mut World, client_id: u32, body: &
 /// skipped (a merchant buys anything sellable); the sellable gate is Java's
 /// `Item.isSellable` — the `is_sellable` template flag (which already covers
 /// adena and this dist's quest items) plus unaugmented — and equipped items
-/// are refused. Sold items move to the `Refund` buy-back container (Java
-/// `Config.ALLOW_REFUND`, on for this dist).
+/// are refused. Sold items move to the `Refund` container (Java
+/// `Config.ALLOW_REFUND`, on for this dist; Interlude has no buy-back window, so
+/// the container is never shown).
 pub(crate) fn handle_request_sell_item(world: &mut World, client_id: u32, body: &[u8]) {
     let Some(pkt) = cp::commerce::RequestSellItem::read(body) else {
         return;
@@ -512,13 +533,31 @@ pub(crate) fn handle_request_sell_item(world: &mut World, client_id: u32, body: 
         return;
     };
 
-    if targeted_merchant(world, player).is_none() {
+    let Some(merchant_oid) = targeted_merchant(world, player) else {
         send_action_failed(world, client_id);
         return;
+    };
+    // CT_0: a non-zero list id must name a buy list this merchant may use.
+    if pkt.list_id != 0 {
+        let merchant_id = npc_id_of(world, merchant_oid).unwrap_or(0);
+        let Some(list) = world.data.buy_lists.get(pkt.list_id) else {
+            crate::game_loop::moderation::punishment::illegal_action(
+                world,
+                player,
+                &format!(
+                    "Player {player} sent a false BuyList list_id {}",
+                    pkt.list_id
+                ),
+            );
+            return;
+        };
+        if !list.is_npc_allowed(merchant_id) {
+            send_action_failed(world, client_id);
+            return;
+        }
     }
 
     let mut total_price: i64 = 0;
-    let mut changes: Vec<crate::model::inventory::ItemChange> = Vec::new();
     let mut sold: Vec<crate::model::inventory::ItemInstance> = Vec::new();
     for (obj_id, item_id, count) in pkt.items {
         // The instance must exist, match the claimed item id, and be unequipped.
@@ -562,7 +601,6 @@ pub(crate) fn handle_request_sell_item(world: &mut World, client_id: u32, body: 
                 // `remove_by_object_id` never produces an `Added`.
                 crate::model::inventory::ItemChange::Added(_) => {}
             }
-            changes.push(change);
         }
     }
 
@@ -593,142 +631,11 @@ pub(crate) fn handle_request_sell_item(world: &mut World, client_id: u32, body: 
 
     if total_price > 0 {
         inventory::add_inventory_item(world, player, ADENA_ID, total_price);
-        // Fold the (grown) adena stack into the same InventoryUpdate.
-        if let Some(adena) = world
-            .objects
-            .get_component::<Inventory>(&player)
-            .and_then(|inv| inv.first_of_item(ADENA_ID).copied())
-        {
-            changes.push(crate::model::inventory::ItemChange::Modified(adena));
-        }
     }
-    if changes.is_empty() {
-        return;
-    }
-    send_sell_list_refresh(world, client_id, player, changes);
+    send_transaction_complete(world, client_id, player);
 }
 
-/// The tail every sell-tab mutation ends on: push the inventory delta, then
-/// redraw the sell window (`ExBuySellList` in sell mode) so the refund tab and
-/// the pet-collar exclusion match the bag the client now holds.
-fn send_sell_list_refresh(
-    world: &mut World,
-    client_id: u32,
-    player: i32,
-    changes: Vec<crate::model::inventory::ItemChange>,
-) {
-    let refund_items = refund_items_of(world, player);
-    let collar = crate::game_loop::servitor::active_pet_collar(world, player);
-    inventory::send_inventory_update(world, player, changes);
-    if let Some((cs, inv)) = world
-        .clients
-        .get(&client_id)
-        .zip(world.objects.get_component::<Inventory>(&player))
-    {
-        cs.send(trade::ex_buy_sell_list_sell(
-            inv,
-            &refund_items,
-            &world.data,
-            true,
-            collar,
-        ));
-    }
-}
-
-/// Snapshot of the player's refund container (empty when none exists yet).
-///
-/// Java `Player.hasRefund()` is `(_refund != null) && (_refund.getSize() > 0)
-/// && Config.ALLOW_REFUND`, so with the key off the tab is empty even if rows
-/// survive from a period when it was on.
-pub(crate) fn refund_items_of(
-    world: &World,
-    player: i32,
-) -> Vec<crate::model::inventory::ItemInstance> {
-    if !world.cfg.general.allow_refund {
-        return Vec::new();
-    }
-    world
-        .objects
-        .get_component::<crate::model::inventory::Refund>(&player)
-        .map(|r| r.items().to_vec())
-        .unwrap_or_default()
-}
-
-/// Port of `clientpackets/RequestRefundItem.runImpl` (ex 0x72): buy back items
-/// from the refund tab at the same half-reference-price. The buy-list gate is
-/// skipped like the sell path; the weight/slot capacity checks are the same
-/// G5 encumbrance deferral as `RequestBuyItem`.
-pub(crate) fn handle_request_refund_item(world: &mut World, client_id: u32, body: &[u8]) {
-    let Some(pkt) = cp::commerce::RequestRefundItem::read(body) else {
-        return;
-    };
-    let Some(player) = world.player_oid(client_id) else {
-        return;
-    };
-
-    if targeted_merchant(world, player).is_none() {
-        send_action_failed(world, client_id);
-        return;
-    }
-
-    // Validate the requested slots against the container (Java refuses the
-    // whole request on any bad or duplicate index) and total the price.
-    let refund_items = refund_items_of(world, player);
-    let mut adena_cost: i64 = 0;
-    for (i, &idx) in pkt.indexes.iter().enumerate() {
-        if idx < 0 || idx as usize >= refund_items.len() || pkt.indexes[..i].contains(&idx) {
-            send_action_failed(world, client_id);
-            return;
-        }
-        let inst = &refund_items[idx as usize];
-        let unit_price = world
-            .data
-            .item_data
-            .get(inst.item_id)
-            .map(|t| t.sell_price())
-            .unwrap_or(0);
-        adena_cost = adena_cost.saturating_add(unit_price * inst.count);
-    }
-
-    let held_adena = world
-        .objects
-        .get_component::<Inventory>(&player)
-        .map(|i| i.adena())
-        .unwrap_or(0);
-    if held_adena < adena_cost
-        || (adena_cost > 0
-            && !inventory::take_items(world, client_id, player, ADENA_ID, adena_cost))
-    {
-        send_sm_and_action_failed(world, client_id, sm_ids::YOU_DO_NOT_HAVE_ENOUGH_ADENA, &[]);
-        return;
-    }
-
-    // Move the bought-back items home. Indexes are taken highest-first so the
-    // remaining container positions stay valid while removing.
-    let mut indexes = pkt.indexes;
-    indexes.sort_unstable_by(|a, b| b.cmp(a));
-    let mut restored: Vec<crate::model::inventory::ItemInstance> = Vec::new();
-    for idx in indexes {
-        let Some(inst) = world
-            .objects
-            .get_component_mut::<crate::model::inventory::Refund>(&player)
-            .and_then(|r| r.take(idx as usize))
-        else {
-            continue;
-        };
-        if let Some(inv) = world.objects.get_component_mut::<Inventory>(&player) {
-            restored.push(inv.restore_instance(&world.data.item_data, inst));
-        }
-    }
-
-    let changes: Vec<crate::model::inventory::ItemChange> = restored
-        .into_iter()
-        .map(crate::model::inventory::ItemChange::Modified)
-        .collect();
-    send_sell_list_refresh(world, client_id, player, changes);
-}
-
-/// `RequestPreviewItem` (0xC7) — the merchant window's "try on" button.
+/// `RequestPreviewItem` — the `ShopPreviewList` window's "try on" button.
 ///
 /// The outfit is **not** equipped: nothing enters the inventory and no stat
 /// changes, the client is simply told to draw those items for `WearDelay`

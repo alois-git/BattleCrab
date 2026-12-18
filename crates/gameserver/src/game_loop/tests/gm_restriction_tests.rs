@@ -43,23 +43,9 @@ fn drop_packet(item_oid: i32, count: i64, x: i32, y: i32, z: i32) -> Vec<u8> {
     w.into_bytes()
 }
 
-/// The `S1_TEXT` payload of a `SystemMessage`, or `None` for any other shape.
+/// The `S1_2` payload of a `SystemMessage`, or `None` for any other shape.
 fn sm_text(pkt: &[u8]) -> Option<String> {
-    if pkt[0] != server_packets::opcodes::SYSTEM_MESSAGE {
-        return None;
-    }
-    // opcode, i16 id, u8 param count, u8 param type, then a UTF-16LE string.
-    let mut units = Vec::new();
-    let mut i = 5;
-    while i + 1 < pkt.len() {
-        let u = u16::from_le_bytes([pkt[i], pkt[i + 1]]);
-        if u == 0 {
-            break;
-        }
-        units.push(u);
-        i += 2;
-    }
-    Some(String::from_utf16_lossy(&units))
+    sysmsg_text(pkt)
 }
 
 fn gm_world() -> World {

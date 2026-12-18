@@ -15,7 +15,8 @@ use gameserver::network::connection::{NetworkConfig, accept_loop};
 use gameserver::network::{NetEvent, NetEventTx};
 use tokio::net::TcpStream;
 
-const PROTOCOL: i32 = 110;
+/// CT_0 Interlude (`Server.ini` `AllowedProtocolRevisions`).
+const PROTOCOL: i32 = 746;
 
 async fn start_server(
     cfg: NetworkConfig,
@@ -37,7 +38,7 @@ fn cfg() -> NetworkConfig {
         packet_encryption: true,
         protocol_list: vec![PROTOCOL],
         server_id: 1,
-        is_classic: true,
+        is_classic: false,
         // The shipped `Security.ini` defaults, so the transport limits are
         // exercised by the end-to-end tests rather than bypassed by them.
         security: gameserver::config::SecurityConfig::default(),
@@ -48,7 +49,7 @@ fn cfg() -> NetworkConfig {
 
 fn protocol_version_body(version: i32) -> Vec<u8> {
     let mut w = PacketWriter::new();
-    w.write_u8(0x0E); // PROTOCOL_VERSION opcode
+    w.write_u8(0x00); // CT_0 PROTOCOL_VERSION opcode
     w.write_i32(version);
     w.into_bytes()
 }
@@ -68,7 +69,7 @@ async fn accepts_protocol_and_sends_keypacket() {
 
     // KeyPacket is the server's first packet → sent in the clear (cipher pass-through).
     let mut r = PacketReader::new(&reply);
-    assert_eq!(r.read_u8().unwrap(), 0x2E, "VERSION_CHECK opcode");
+    assert_eq!(r.read_u8().unwrap(), 0x00, "CT_0 KEY_PACKET opcode");
     assert_eq!(r.read_u8().unwrap(), 1, "result = protocol ok");
     let mut key8 = [0u8; 8];
     for b in &mut key8 {
@@ -78,7 +79,11 @@ async fn accepts_protocol_and_sends_keypacket() {
     assert_eq!(r.read_i32().unwrap(), 1, "server id");
     assert_eq!(r.read_u8().unwrap(), 1);
     assert_eq!(r.read_i32().unwrap(), 0, "obfuscation key");
-    assert_eq!(r.read_u8().unwrap(), 1, "isClassic");
+    assert_eq!(
+        r.remaining(),
+        0,
+        "CT_0 KeyPacket ends at the obfuscation key"
+    );
 
     // The game thread must have been told the client connected.
     let ev = net_rx.recv_timeout(Duration::from_secs(1)).unwrap();
@@ -94,7 +99,7 @@ async fn accepts_protocol_and_sends_keypacket() {
     client.encrypt(&mut Vec::new()); // consume the pass-through (no key shift)
 
     let mut w = PacketWriter::new();
-    w.write_u8(0x2B); // AUTH_LOGIN opcode (unhandled in G1, just forwarded)
+    w.write_u8(0x08); // CT_0 AUTH_LOGIN opcode (unhandled in G1, just forwarded)
     w.write_i32(0xCAFE);
     let plain = w.into_bytes();
     let mut wire = plain.clone();
@@ -125,7 +130,7 @@ async fn rejects_wrong_protocol_and_closes() {
         .unwrap()
         .expect("KeyPacket");
     let mut r = PacketReader::new(&reply);
-    assert_eq!(r.read_u8().unwrap(), 0x2E);
+    assert_eq!(r.read_u8().unwrap(), 0x00);
     assert_eq!(r.read_u8().unwrap(), 0, "result = wrong protocol");
 
     // Server closes after the rejection: the next read hits EOF.

@@ -25,8 +25,6 @@ pub(crate) const REQUEST_TIMEOUT_TICKS: u64 = 15 * 10;
 const PARTY_REQUEST_TIMEOUT_TICKS: u64 = 30 * 10;
 /// `PARTY_POSITION_BROADCAST_INTERVAL` (12 s) in ticks.
 const POSITION_BROADCAST_TICKS: u64 = 12 * 10;
-/// `PARTY_DISTRIBUTION_TYPE_REQUEST_TIMEOUT` (15 s) in ticks.
-const LOOT_CHANGE_TIMEOUT_TICKS: u64 = 15 * 10;
 
 // ---------------------------------------------------------------------------
 // Small lookups
@@ -56,47 +54,10 @@ pub(crate) fn member_view(world: &World, object_id: i32) -> Option<PartyMemberVi
         max_hp: v.max_hp,
         mp: v.cur_mp as i32,
         max_mp: v.max_mp,
-        vitality: p.vitality_points,
         level: p.level,
         class_id: p.class_id,
         race: p.race,
-        summons: summon_views(world, object_id),
     })
-}
-
-/// A member's pet and servitor as party-window rows (Java writes the pet
-/// first, then servitors). Reads the owner's `SummonRef` link rather than
-/// sweeping — which is what makes this callable from `&World`.
-fn summon_views(world: &World, owner_oid: i32) -> Vec<server_packets::PartySummonView> {
-    use crate::game_loop::servitor::{pet_of, servitor_of};
-    [
-        (pet_of(world, owner_oid), 1u8),
-        (servitor_of(world, owner_oid), 2u8),
-    ]
-    .into_iter()
-    .filter_map(|(oid, summon_type)| {
-        let oid = oid?;
-        let npc = world
-            .objects
-            .get_component::<crate::model::npc::Npc>(&oid)?;
-        let v = world.objects.get_component::<Vitals>(&oid)?;
-        let name = npc
-            .template(world)
-            .map(|t| t.name.clone())
-            .unwrap_or_default();
-        Some(server_packets::PartySummonView {
-            object_id: oid,
-            npc_id: npc.npc_id,
-            summon_type,
-            name,
-            hp: v.cur_hp as i32,
-            max_hp: v.max_hp,
-            mp: v.cur_mp as i32,
-            max_mp: v.max_mp,
-            level: npc.template(world).map(|t| t.level).unwrap_or(1),
-        })
-    })
-    .collect()
 }
 
 /// `Party.broadcastPacket` — every member, or all but `exclude`.
@@ -123,26 +84,19 @@ mod loot;
 mod membership;
 mod rewards;
 pub(in crate::game_loop) mod rooms;
-mod tactical;
 
 pub(crate) use invite::{
     clear_linked_request, handle_request_answer_join_party, handle_request_join_party,
     handle_request_timeout, install_request,
 };
 
-pub(crate) use loot::{
-    distribute_item, handle_answer_party_loot_modification, handle_loot_change_timeout,
-    handle_request_party_loot_modification, spoil_looter,
-};
+pub(crate) use loot::{distribute_item, spoil_looter};
 pub(crate) use membership::{
     LeaveType, add_party_member, handle_request_change_party_leader,
     handle_request_oust_party_member, handle_request_withdrawal_party, on_player_leave_world,
     remove_party_member,
 };
 pub(crate) use rewards::distribute_xp_and_sp;
-pub(crate) use tactical::{
-    apply_tactical_signs, handle_tactical_sign_target, handle_tactical_sign_use,
-};
 
 // ---------------------------------------------------------------------------
 // Position broadcast + vitals piggyback
@@ -177,25 +131,16 @@ pub(crate) fn handle_position_broadcast(world: &mut World, party_id: u32, seq: u
 /// `StatusUpdate` goes out, the other members' windows refresh too (Java
 /// `Player.broadcastStatusUpdate`, hysteresis dropped).
 pub(crate) fn notify_party_vitals(world: &World, object_id: i32) {
-    notify_party_window(world, object_id, server_packets::party_window_flags::VITALS);
+    notify_party_window(world, object_id);
 }
 
-/// The all-flags variant (level-ups — Java `PartySmallWindowUpdate(this, true)`).
+/// The level-up refresh (Java `PlayerStat.addLevel` →
+/// `PartySmallWindowUpdate(player)`); the same full packet on CT_0.
 pub(crate) fn notify_party_all(world: &World, object_id: i32) {
-    notify_party_window(world, object_id, server_packets::party_window_flags::ALL);
+    notify_party_window(world, object_id);
 }
 
-/// The vitality-only variant (`PlayerStat.setVitalityPoints` adds just the
-/// `VITALITY_POINTS` component type before broadcasting).
-pub(crate) fn notify_party_vitality_points(world: &World, object_id: i32) {
-    notify_party_window(
-        world,
-        object_id,
-        server_packets::party_window_flags::VITALITY_POINTS,
-    );
-}
-
-fn notify_party_window(world: &World, object_id: i32, flags: u16) {
+fn notify_party_window(world: &World, object_id: i32) {
     let Some(PartyRef(party_id)) = world.objects.get_component::<PartyRef>(&object_id).copied()
     else {
         return;
@@ -203,23 +148,8 @@ fn notify_party_window(world: &World, object_id: i32, flags: u16) {
     let Some(view) = member_view(world, object_id) else {
         return;
     };
-    let pkt = server_packets::party_small_window_update(&view, flags);
+    let pkt = server_packets::party_small_window_update(&view);
     broadcast_to_party(world, party_id, &pkt, Some(object_id));
-}
-
-// ---------------------------------------------------------------------------
-// Party chat (`ChatParty`)
-// ---------------------------------------------------------------------------
-
-/// Broadcast a party line to every member (speaker included). Returns false
-/// when the speaker has no party (caller answers SM 4201).
-pub(crate) fn party_say(world: &World, speaker: i32, packet: &[u8]) -> bool {
-    let Some(PartyRef(party_id)) = world.objects.get_component::<PartyRef>(&speaker).copied()
-    else {
-        return false;
-    };
-    broadcast_to_party(world, party_id, packet, None);
-    true
 }
 
 /// The members of `object_id`'s party, or `None` when they are not in one.

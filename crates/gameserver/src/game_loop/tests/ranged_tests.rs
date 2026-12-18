@@ -355,7 +355,8 @@ fn each_shot_sends_the_client_an_inventory_update() {
 
     let pkts = drain(&mut out);
     assert!(
-        pkts.iter().any(|p| p[0] == 0x21), // InventoryUpdate
+        pkts.iter()
+            .any(|p| p[0] == server_packets::opcodes::INVENTORY_UPDATE),
         "an InventoryUpdate follows the shot"
     );
 }
@@ -383,12 +384,13 @@ fn the_last_arrow_unequips_the_empty_quiver() {
     );
     // Freeing the slot is not enough, and asserting only that proves nothing:
     // a bare `remove_item` clears the paperdoll too. What separates Java's
-    // destroy branch is that the client is *told* — `ExUserInfoEquipSlot`
-    // (0xFE:0x156) is the only packet carrying paperdoll ids, so without it the
-    // archer keeps rendering a quiver they no longer own.
+    // destroy branch is that the client is *told* — CT_0 `reduceArrowCount`
+    // ends it with `sendItemList(false)`, so without it the archer keeps
+    // rendering a quiver they no longer own.
     let pkts = drain(&mut out);
     assert!(
-        pkts.iter().any(|p| is_ex(p, 0x156)),
+        pkts.iter()
+            .any(|p| p[0] == server_packets::opcodes::ITEM_LIST),
         "the emptied left hand is pushed to the client"
     );
 }

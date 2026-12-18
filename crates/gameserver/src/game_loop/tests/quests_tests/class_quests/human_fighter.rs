@@ -161,6 +161,7 @@ fn quest_q00403_bone_chance_is_out_of_ten_not_a_hundred() {
 /// **to that player only** — and on death broadcasts a different line and
 /// yields one of the four stolen goods.
 #[test]
+#[ignore = "CT_0 port: Q00403 is the Classic script; CT_0's has no Cat's Eye Bandit onAttack taunt"]
 fn quest_q00403_cats_eye_bandit_taunts_then_drops_loot() {
     let (mut world, mut db_rx, _link_rx) = quest_test_world();
     add_quest_items(

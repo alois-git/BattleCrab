@@ -1,6 +1,6 @@
 //! Clan, alliance, crest and recruitment reads.
 
-use super::character_load::{characters_by_id, load_items};
+use super::character_load::load_items;
 use models::entity;
 
 use models::sea_orm::DatabaseConnection;
@@ -154,83 +154,6 @@ pub(crate) async fn load_crests(db: &DatabaseConnection) -> Vec<crate::model::cl
             id: r.crest_id,
             data: r.data,
             kind: r.r#type,
-        })
-        .collect()
-}
-/// `ClanEntryManager.load`'s `pledge_recruit` half (the boot-time removal of
-/// entries for clans that no longer exist is done by the caller, which
-/// already has the loaded clan set).
-pub(crate) async fn load_recruit_clans(
-    db: &DatabaseConnection,
-) -> Vec<crate::model::clan_entry::PledgeRecruitInfo> {
-    entity::pledge_recruit::Entity::find()
-        .all(db)
-        .await
-        .unwrap_or_default()
-        .into_iter()
-        .map(|r| crate::model::clan_entry::PledgeRecruitInfo {
-            clan_id: r.clan_id,
-            karma: r.karma,
-            information: r.information,
-            detailed_information: r.detailed_information,
-            application_type: r.application_type,
-            recruit_type: r.recruit_type,
-        })
-        .collect()
-}
-/// `ClanEntryManager.load`'s `pledge_waiting_list` half (joined with
-/// `characters` for the display fields, as Java's own query does).
-pub(crate) async fn load_recruit_waiting(
-    db: &DatabaseConnection,
-) -> Vec<crate::model::clan_entry::PledgeWaitingInfo> {
-    let waiting = entity::pledge_waiting_list::Entity::find()
-        .all(db)
-        .await
-        .unwrap_or_default();
-    if waiting.is_empty() {
-        return Vec::new();
-    }
-    // Java's query LEFT JOINs `characters` for the display fields; an applicant
-    // whose character is gone keeps the row with empty values.
-    let chars = characters_by_id(db, waiting.iter().map(|w| w.char_id)).await;
-    waiting
-        .into_iter()
-        .map(|w| {
-            let c = chars.iter().find(|c| c.char_id == w.char_id);
-            crate::model::clan_entry::PledgeWaitingInfo {
-                player_id: w.char_id,
-                level: c.and_then(|c| c.level).unwrap_or(0),
-                karma: w.karma,
-                class_id: c.map(|c| c.base_class).unwrap_or(0),
-                name: c.map(|c| c.char_name.clone()).unwrap_or_default(),
-            }
-        })
-        .collect()
-}
-/// `ClanEntryManager.load`'s `pledge_applicant` half.
-pub(crate) async fn load_recruit_applicants(
-    db: &DatabaseConnection,
-) -> Vec<crate::model::clan_entry::PledgeApplicantInfo> {
-    let applicants = entity::pledge_applicant::Entity::find()
-        .all(db)
-        .await
-        .unwrap_or_default();
-    if applicants.is_empty() {
-        return Vec::new();
-    }
-    let chars = characters_by_id(db, applicants.iter().map(|a| a.char_id)).await;
-    applicants
-        .into_iter()
-        .map(|a| {
-            let c = chars.iter().find(|c| c.char_id == a.char_id);
-            crate::model::clan_entry::PledgeApplicantInfo {
-                player_id: a.char_id,
-                name: c.map(|c| c.char_name.clone()).unwrap_or_default(),
-                level: c.and_then(|c| c.level).unwrap_or(0),
-                karma: a.karma,
-                clan_id: a.clan_id,
-                message: a.message,
-            }
         })
         .collect()
 }

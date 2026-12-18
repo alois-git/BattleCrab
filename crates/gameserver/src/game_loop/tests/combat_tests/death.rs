@@ -106,8 +106,7 @@ fn melee_kill_rewards_and_decay() {
         packets
             .iter()
             .any(|p| p[0] == server_packets::opcodes::SYSTEM_MESSAGE
-                && sm_id(p)
-                    == server_packets::sm_ids::YOU_HAVE_ACQUIRED_S1_XP_BONUS_S2_AND_S3_SP_BONUS_S4),
+                && sm_id(p) == server_packets::sm_ids::YOU_HAVE_EARNED_S1_EXPERIENCE_AND_S2_SP),
         "XP/SP system message"
     );
     assert!(
@@ -140,20 +139,12 @@ fn melee_kill_rewards_and_decay() {
                 && sm_id(p) == server_packets::sm_ids::YOU_HAVE_OBTAINED_S1_ADENA),
         "obtained-adena message"
     );
-    // Java `Player.addItem` → `PlayerInventory.addItem` → `sendInventoryUpdate`,
-    // which never sends the `InventoryUpdate` alone: the status-bar adena
-    // counter and weight bar ride along, so the bar tracks the loot live.
+    // Java `Player.addItem` → `sendPacket(InventoryUpdate)`.
     assert!(
-        packets.iter().any(|p| p[0] == 0x21),
+        packets
+            .iter()
+            .any(|p| p[0] == server_packets::opcodes::INVENTORY_UPDATE),
         "auto-loot InventoryUpdate"
-    );
-    assert!(
-        packets.iter().any(|p| is_ex(p, 0x13E)),
-        "auto-loot refreshes the status-bar adena counter (ExAdenaInvenCount)"
-    );
-    assert!(
-        packets.iter().any(|p| is_ex(p, 0x166)),
-        "auto-loot refreshes the weight bar (ExUserInfoInvenWeight)"
     );
     // Memory-first: loot lands in the Inventory component (adena count asserted
     // above); it persists on the next flush, not on pickup.
@@ -326,7 +317,7 @@ fn player_death_penalty_and_revive_to_village() {
         packets
             .iter()
             .any(|p| p[0] == server_packets::opcodes::SYSTEM_MESSAGE
-                && sm_id(p) == server_packets::sm_ids::YOUR_XP_HAS_DECREASED_BY_S1),
+                && sm_id(p) == server_packets::sm_ids::YOUR_EXPERIENCE_HAS_DECREASED_BY_S1),
         "XP-loss message"
     );
 

@@ -331,8 +331,7 @@ fn cast_ids(pkts: &[Vec<u8>]) -> Vec<i32> {
         .filter(|p| p[0] == server_packets::opcodes::MAGIC_SKILL_USE)
         .filter_map(|p| {
             let mut r = commons::network::PacketReader::new(&p[1..]);
-            r.read_i32()?; // cast bar
-            r.read_i32()?; // caster
+            r.read_i32()?; // caster (CT_0 has no cast-bar int)
             r.read_i32()?; // target
             r.read_i32()
         })
@@ -642,7 +641,7 @@ fn cameras(pkts: &[Vec<u8>]) -> Vec<(i32, i32, i32, i32, i32, i32)> {
     // Opcode plus the eleven ints the wire carries.
     const CAMERA_LEN: usize = 1 + 11 * 4;
     pkts.iter()
-        .filter(|p| p[0] == 0xD6 && p.len() >= CAMERA_LEN)
+        .filter(|p| p[0] == server_packets::opcodes::SPECIAL_CAMERA && p.len() >= CAMERA_LEN)
         .map(|p| {
             let rd = |i: usize| i32::from_le_bytes(p[1 + i * 4..5 + i * 4].try_into().unwrap());
             (rd(0), rd(1), rd(2), rd(3), rd(4), rd(5))

@@ -4,70 +4,60 @@ use commons::network::PacketWriter;
 
 use super::opcodes;
 
-/// Port of `serverpackets/DoorStatusUpdate`. `enemy` (siege-active doors)
-/// and the HP-damage grade are always their idle values — no sieges, and
-/// nothing damages doors yet.
+/// Port of CT_0 `serverpackets/DoorStatusUpdate`: object id, `isClosed`, the
+/// 0..6 damage grade, `isEnemy`, door id, max HP, current HP.
+///
+/// `enemy` is Java `Door.isEnemy()` — the door shows HP and its castle's siege
+/// is under way — which the caller resolves (it needs the world).
 pub fn door_status_update(
     door: &crate::model::door::Door,
     t: &crate::data::door_data::DoorTemplate,
     open: bool,
+    enemy: bool,
 ) -> Vec<u8> {
     let mut w = PacketWriter::new();
     w.write_u8(opcodes::DOOR_STATUS_UPDATE);
     w.write_i32(door.object_id);
-    w.write_i32(!open as i32); // "isClosed"
+    w.write_i32(i32::from(!open)); // isClosed
     // `getDamage()` — the 0..6 crack grade the client draws on the gate mesh.
-    // Java returns 0 outright for a door belonging to no castle/fort; here a
-    // non-siege door never loses HP, so the same formula yields 0 for it.
     w.write_i32(damage_grade(door.current_hp, t.hp_max));
-    w.write_i32(0); // isEnemy
+    w.write_i32(i32::from(enemy));
     w.write_i32(door.door_id);
-    w.write_i32(door.current_hp);
     w.write_i32(t.hp_max);
+    w.write_i32(door.current_hp);
     w.into_bytes()
 }
 
-/// Port of `serverpackets/StaticObjectInfo`'s door constructor
-/// (`type = 1`, mesh index 1 — `Door._meshindex` default; the GM
-/// forced-targetable variant is not ported).
-pub fn static_object_info_door(
+/// Port of CT_0 `serverpackets/DoorInfo` — how a door spawns on the client.
+/// CT_0 writes the "can target", "show HP" and "damage" slots as the constants
+/// 1/0/0 regardless of the template.
+pub fn door_info(
     door: &crate::model::door::Door,
     t: &crate::data::door_data::DoorTemplate,
     open: bool,
+    enemy: bool,
 ) -> Vec<u8> {
     let mut w = PacketWriter::new();
-    w.write_u8(opcodes::STATIC_OBJECT);
-    w.write_i32(door.door_id); // staticObjectId
+    w.write_u8(opcodes::DOOR_INFO);
     w.write_i32(door.object_id);
-    w.write_i32(1); // type: door
-    w.write_i32(t.targetable as i32);
-    w.write_i32(1); // mesh index
-    w.write_i32(!open as i32); // isClosed
-    w.write_i32(0); // isEnemy
-    w.write_i32(t.hp_max); // current HP
-    w.write_i32(t.hp_max); // max HP
-    w.write_i32(t.show_hp as i32);
-    w.write_i32(0); // damage grade
+    w.write_i32(door.door_id);
+    w.write_i32(i32::from(enemy));
+    w.write_i32(1); // can target
+    w.write_i32(i32::from(!open)); // isClosed
+    w.write_i32(t.hp_max);
+    w.write_i32(door.current_hp);
+    w.write_i32(0); // show HP
+    w.write_i32(0); // damage
     w.into_bytes()
 }
 
-/// Port of `serverpackets/StaticObjectInfo`'s StaticObject constructor —
-/// Java hardcodes type 0/targetable/mesh 0/no HP for the decoration kind
-/// regardless of the template's `type` attribute.
+/// Port of CT_0 `serverpackets/StaticObjectInfo` — a static object (throne,
+/// signboard, map) is just its static id and object id on Interlude.
 pub fn static_object_info(static_id: i32, object_id: i32) -> Vec<u8> {
     let mut w = PacketWriter::new();
     w.write_u8(opcodes::STATIC_OBJECT);
     w.write_i32(static_id);
     w.write_i32(object_id);
-    w.write_i32(0); // type
-    w.write_i32(1); // targetable
-    w.write_i32(0); // mesh index
-    w.write_i32(0); // isClosed
-    w.write_i32(0); // isEnemy
-    w.write_i32(0); // current HP
-    w.write_i32(0); // max HP
-    w.write_i32(0); // showHp
-    w.write_i32(0); // damage grade
     w.into_bytes()
 }
 

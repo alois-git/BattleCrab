@@ -26,14 +26,16 @@ fn destroy_item_removes_from_inventory() {
         let mut w = PacketWriter::new();
         w.write_u8(cop::REQUEST_DESTROY_ITEM);
         w.write_i32(oid);
-        w.write_i64(count);
+        w.write_i32(count as i32);
         w.into_bytes()
     };
 
     on_packet(&mut world, 1, destroy(adena_oid, 400));
     assert_eq!(inv(&world), 600, "400 adena destroyed");
     assert!(
-        drain(&mut rx).iter().any(|p| p[0] == 0x21),
+        drain(&mut rx)
+            .iter()
+            .any(|p| p[0] == server_packets::opcodes::INVENTORY_UPDATE),
         "InventoryUpdate sent"
     );
 
@@ -44,41 +46,6 @@ fn destroy_item_removes_from_inventory() {
     // Destroy the rest.
     on_packet(&mut world, 1, destroy(adena_oid, 600));
     assert_eq!(inv(&world), 0, "all adena gone");
-}
-
-/// Giving adena (the item-creation menu's "Create Coin", quest rewards) sends
-/// the adena counter (`ExAdenaInvenCount` 0x13E) and weight bar
-/// (`ExUserInfoInvenWeight` 0x166) alongside the `InventoryUpdate`, matching
-/// Java `Player.sendInventoryUpdate` — so the status-bar adena refreshes. The
-/// bare-InventoryUpdate path left it stale.
-#[test]
-fn giving_adena_refreshes_the_adena_counter() {
-    let (mut world, ..) = admin_world();
-    world.data.item_data = dist::items_owned();
-    world.id_pool = 0x4000_0000..0x4000_0100;
-    let mut rx = ingame_player_access(&mut world, 1, 9100, 0);
-    drain(&mut rx);
-
-    inventory::give_item_with_earned_message(&mut world, 1, 9100, 57, 100_000);
-
-    let pkts = drain(&mut rx);
-    assert!(
-        pkts.iter().any(|p| is_ex(p, 0x13E)),
-        "ExAdenaInvenCount (status-bar adena) sent"
-    );
-    assert!(
-        pkts.iter().any(|p| is_ex(p, 0x166)),
-        "ExUserInfoInvenWeight sent"
-    );
-    assert_eq!(
-        world
-            .objects
-            .get_component::<Inventory>(&9100)
-            .unwrap()
-            .adena(),
-        100_000,
-        "adena actually added"
-    );
 }
 
 /// Drop → the item leaves the inventory and becomes a `GroundItem` world entity
@@ -104,7 +71,7 @@ fn drop_and_pickup_ground_item() {
     let mut w = PacketWriter::new();
     w.write_u8(cop::REQUEST_DROP_ITEM);
     w.write_i32(adena_oid);
-    w.write_i64(400);
+    w.write_i32(400);
     w.write_i32(DROP_AT.0);
     w.write_i32(DROP_AT.1);
     w.write_i32(DROP_AT.2);
@@ -186,7 +153,7 @@ fn a_dropped_item_keeps_its_enchant_when_picked_back_up() {
     let mut w = PacketWriter::new();
     w.write_u8(cop::REQUEST_DROP_ITEM);
     w.write_i32(sword_oid);
-    w.write_i64(1);
+    w.write_i32(1);
     w.write_i32(DROP_AT.0);
     w.write_i32(DROP_AT.1);
     w.write_i32(DROP_AT.2);
@@ -234,7 +201,7 @@ fn drop_adena(world: &mut World, client_id: u32, player_oid: i32, count: i64) ->
     let mut w = PacketWriter::new();
     w.write_u8(cop::REQUEST_DROP_ITEM);
     w.write_i32(adena_oid);
-    w.write_i64(count);
+    w.write_i32(count as i32);
     w.write_i32(DROP_AT.0);
     w.write_i32(DROP_AT.1);
     w.write_i32(DROP_AT.2);
@@ -247,7 +214,7 @@ fn drop_item_packet(item_oid: i32, count: i64, x: i32, y: i32, z: i32) -> Vec<u8
     let mut w = PacketWriter::new();
     w.write_u8(cop::REQUEST_DROP_ITEM);
     w.write_i32(item_oid);
-    w.write_i64(count);
+    w.write_i32(count as i32);
     w.write_i32(x);
     w.write_i32(y);
     w.write_i32(z);
@@ -327,7 +294,7 @@ fn drop_beyond_150_units_is_refused() {
     );
     assert!(
         ids_after_opcode(&drain(&mut rx), server_packets::opcodes::SYSTEM_MESSAGE)
-            .contains(&server_packets::sm_ids::YOU_CANNOT_DISCARD_SOMETHING_THAT_FAR_AWAY_FROM_YOU),
+            .contains(&server_packets::sm_ids::THAT_IS_TOO_FAR_FROM_YOU_TO_DISCARD),
         "the client is told the spot is too far away"
     );
 }
@@ -360,7 +327,7 @@ fn drop_more_than_50_units_below_is_refused() {
     assert_eq!(item_count(&world, 9300, 57), 100, "adena kept");
     assert!(
         ids_after_opcode(&drain(&mut rx), server_packets::opcodes::SYSTEM_MESSAGE)
-            .contains(&server_packets::sm_ids::YOU_CANNOT_DISCARD_SOMETHING_THAT_FAR_AWAY_FROM_YOU),
+            .contains(&server_packets::sm_ids::THAT_IS_TOO_FAR_FROM_YOU_TO_DISCARD),
         "the client is told the spot is too far away"
     );
     // …while the same request at the player's own height is accepted, so the
@@ -556,7 +523,7 @@ fn bound_item_cannot_be_discarded() {
     let mut w = PacketWriter::new();
     w.write_u8(cop::REQUEST_DROP_ITEM);
     w.write_i32(box_oid);
-    w.write_i64(1);
+    w.write_i32(1);
     w.write_i32(DROP_AT.0);
     w.write_i32(DROP_AT.1);
     w.write_i32(DROP_AT.2);

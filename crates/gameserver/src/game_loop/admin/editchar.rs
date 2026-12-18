@@ -1121,14 +1121,14 @@ fn refresh_quest_journal(world: &mut World, target: i32, quest: &str) {
         return;
     };
     let list = crate::network::enter_world::quest_list(quests, &world.quests);
-    // Java passes `qs.getCond()`; ExShowQuestMark is skipped for a custom quest
-    // (id 0) and while the cond is still 0, as in `QuestState.setCond`.
+    // ExShowQuestMark is skipped for a custom quest (id 0) and while the cond
+    // is still 0, as in `QuestState.setCond`.
     let cond = quests.0.get(quest).map(|qs| qs.cond()).unwrap_or(0);
     let mark = world
         .quests
         .quest_id(quest)
         .filter(|&id| id > 0 && cond > 0)
-        .map(|id| crate::network::server_packets::ex_show_quest_mark(id, cond));
+        .map(crate::network::server_packets::ex_show_quest_mark);
     helpers::send_to_client(world, target_cid, list);
     if let Some(mark) = mark {
         helpers::send_to_client(world, target_cid, mark);

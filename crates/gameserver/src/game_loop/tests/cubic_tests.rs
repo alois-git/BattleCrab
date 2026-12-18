@@ -295,8 +295,20 @@ fn char_info_carries_the_cubic_ids() {
     summon_cubic(&mut world, OWNER, CUBIC_ID, 1);
 
     let v = model::PlayerView::of(&world.objects, OWNER).unwrap();
-    let with = crate::network::server_packets::char_info(&v, &[], &[CUBIC_ID], &Default::default());
-    let without = crate::network::server_packets::char_info(&v, &[], &[], &Default::default());
+    let state = crate::game_loop::character::player_info::char_info_state(&world, OWNER);
+    assert_eq!(
+        state.cubics,
+        vec![CUBIC_ID],
+        "the live state lists the cubic"
+    );
+    let with = crate::network::server_packets::char_info(&v, &state);
+    let without = crate::network::server_packets::char_info(
+        &v,
+        &crate::network::server_packets::CharInfoState {
+            cubics: Vec::new(),
+            ..crate::game_loop::character::player_info::char_info_state(&world, OWNER)
+        },
+    );
     assert_eq!(
         with.len(),
         without.len() + 2,

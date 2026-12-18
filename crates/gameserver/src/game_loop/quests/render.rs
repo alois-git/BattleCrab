@@ -67,20 +67,14 @@ pub(super) fn show_html_file(
         // The shared Saga htmls are quest-agnostic; their bypass buttons carry
         // `%questname%` so one html set serves all 31 Sagas.
         .replace("%questname%", script.name());
-    let id = script.id();
-    if quest_window && id > 0 && id < 20000 && id != 999 {
-        send_to_client(
-            world,
-            client_id,
-            server_packets::ex_npc_quest_html_message(npc_oid, &content, id),
-        );
-    } else {
-        send_to_client(
-            world,
-            client_id,
-            server_packets::npc_html_message(npc_oid, &content),
-        );
-    }
+    // Interlude has no quest-window html packet: everything is an
+    // `NpcHtmlMessage`.
+    let _ = quest_window;
+    send_to_client(
+        world,
+        client_id,
+        server_packets::npc_html_message(npc_oid, &content),
+    );
     send_action_failed(world, client_id);
 }
 

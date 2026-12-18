@@ -15,6 +15,67 @@ use crate::game_loop::time::TICKS_PER_SECOND;
 
 use crate::network::server_packets;
 use crate::world::World;
+/// CT_0 `SummonInfo(summon, viewer, value)` — the `NpcInfo`-opcode record
+/// others see a servitor or pet through. `None` when a component is missing.
+pub(crate) fn summon_info_packet(
+    world: &World,
+    servitor_oid: i32,
+    summoned: bool,
+    value: u8,
+) -> Option<Vec<u8>> {
+    let link = world
+        .objects
+        .get_component::<components::summons::ServitorOf>(&servitor_oid)
+        .copied()?;
+    let npc = world
+        .objects
+        .get_component::<crate::model::npc::Npc>(&servitor_oid)?;
+    let t = npc.template(world)?;
+    let pos = world
+        .objects
+        .get_component::<components::space::Position>(&servitor_oid)?;
+    let speeds = world
+        .objects
+        .get_component::<components::stats::Speeds>(&servitor_oid)?;
+    // `getOwner().isOnline() ? getOwner().getName() : ""`.
+    let owner_name = world
+        .objects
+        .get_component::<crate::model::Player>(&link.owner_object_id)
+        .filter(|_| helpers::client_for_player(world, link.owner_object_id).is_some())
+        .map(|p| p.name.clone())
+        .unwrap_or_default();
+    // `isAutoAttackable(viewer)` — a betrayed servitor (Betray, 1380) is the
+    // one case it is attackable regardless of who looks.
+    let betrayed = crate::game_loop::abnormal::flags_of(world, servitor_oid)
+        & crate::model::skill::effect_flag::BETRAYED
+        != 0;
+    // `Summon.getPvpFlag()` / `getKarma()` are the owner's.
+    let pvp_flag = world
+        .objects
+        .get_component::<components::combat::PvpState>(&link.owner_object_id)
+        .map_or(0, |s| s.flag as i32);
+    let karma = world
+        .objects
+        .get_component::<crate::model::Player>(&link.owner_object_id)
+        .map_or(0, |p| p.karma());
+    let live = crate::game_loop::space::visibility::npc_live_state(world, servitor_oid);
+    Some(server_packets::summon_info(
+        servitor_oid,
+        t,
+        pos,
+        speeds,
+        &live,
+        &t.name,
+        &owner_name,
+        betrayed,
+        pvp_flag,
+        karma,
+        0,
+        value,
+        summoned,
+    ))
+}
+
 /// `SummonInfo` to every nearby player except the owner (who has the
 /// `PetInfo` view). Used when the servitor first appears.
 pub(crate) fn broadcast_summon_info(world: &mut World, servitor_oid: i32, summoned: bool) {
@@ -29,51 +90,9 @@ pub(crate) fn broadcast_summon_info(world: &mut World, servitor_oid: i32, summon
     let Some(region) = position::region_cell_of(world, servitor_oid) else {
         return;
     };
-    let Some(npc) = world
-        .objects
-        .get_component::<crate::model::npc::Npc>(&servitor_oid)
-    else {
+    let Some(pkt) = summon_info_packet(world, servitor_oid, summoned, 0) else {
         return;
     };
-    let Some(t) = npc.template(world) else { return };
-    let (Some(pos), Some(vitals), Some(speeds), Some(combat)) = (
-        world
-            .objects
-            .get_component::<components::space::Position>(&servitor_oid),
-        world
-            .objects
-            .get_component::<components::stats::Vitals>(&servitor_oid),
-        world
-            .objects
-            .get_component::<components::stats::Speeds>(&servitor_oid),
-        world
-            .objects
-            .get_component::<components::stats::CombatStats>(&servitor_oid),
-    ) else {
-        return;
-    };
-    let owner_name = world
-        .objects
-        .get_component::<crate::model::Player>(&link.owner_object_id)
-        .map(|p| p.name.clone())
-        .unwrap_or_default();
-    // `Summon.isBetrayed()` — read before the borrow, since the packet build
-    // holds references into `world.objects`.
-    let betrayed = crate::game_loop::abnormal::flags_of(world, servitor_oid)
-        & crate::model::skill::effect_flag::BETRAYED
-        != 0;
-    let pkt = server_packets::summon_info(
-        servitor_oid,
-        t,
-        pos,
-        vitals,
-        speeds,
-        combat,
-        &owner_name,
-        0,
-        summoned,
-        betrayed,
-    );
     for cs in world.clients.values() {
         let crate::session::ClientSession::InGame(session) = cs else {
             continue;
@@ -115,7 +134,7 @@ pub(crate) fn handle_life_tick(world: &mut World, servitor_oid: i32) {
 
     // 1. Lifetime.
     if world.tick >= link.expires_at_tick {
-        notify_owner(world, owner, sm_ids::YOUR_SERVITOR_PASSED_AWAY, &[]);
+        notify_owner(world, owner, sm_ids::SERVITOR_PASSED_AWAY, &[]);
         unsummon_servitor(world, owner);
         return;
     }
@@ -156,7 +175,7 @@ pub(crate) fn handle_life_tick(world: &mut World, servitor_oid: i32) {
             notify_owner(
                 world,
                 owner,
-                sm_ids::NOT_ENOUGH_ITEMS_TO_MAINTAIN_SERVITOR,
+                sm_ids::SINCE_S1_ALREADY_EXISTS_NEARBY_YOU_CANNOT_SUMMON_IT_AGAIN,
                 &[],
             );
             unsummon_servitor(world, owner);

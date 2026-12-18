@@ -57,14 +57,12 @@ fn create_item(world: &mut World, gm_client: u32, gm_oid: i32, target: i32, id: 
             &format!("Admin spawned {num} {name} in your inventory."),
         );
     }
-    // target.sendItemList(false) + ExAdenaInvenCount.
+    // target.sendItemList(false).
     if let Some(tcid) = super::helpers::client_for_player(world, target)
         && let Some(inv) = world.objects.get_component::<Inventory>(&target)
     {
         let list = crate::network::enter_world::item_list(inv, &world.data, false);
-        let adena = crate::network::enter_world::ex_adena_inven_count(inv);
         send_to_client(world, tcid, list);
-        send_to_client(world, tcid, adena);
     }
     let target_name = player_name_or_empty(world, target);
     send_message(

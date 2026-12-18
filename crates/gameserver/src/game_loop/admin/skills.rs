@@ -355,16 +355,16 @@ pub(super) fn admin_skill_menu(world: &mut World, client_id: u32, command: &str,
 /// index, so the highest link yields an empty table rather than the last page.
 /// Reproduced as-is; a GM clicking the last link sees what they see upstream.
 ///
-/// The GM's target must be a player (`THAT_IS_AN_INCORRECT_TARGET` otherwise —
+/// The GM's target must be a player (`THAT_IS_THE_INCORRECT_TARGET` otherwise —
 /// a different message from the `INVALID_TARGET` the sibling pages use).
 fn remove_skills_page(world: &mut World, client_id: u32, page: usize) {
     let gm = world.player_oid(client_id).unwrap_or(0);
     let Some(target) = target::current_player(world, gm) else {
-        send_sm_bare_to_client(world, client_id, sm_ids::THAT_IS_AN_INCORRECT_TARGET);
+        send_sm_bare_to_client(world, client_id, sm_ids::THAT_IS_THE_INCORRECT_TARGET);
         return;
     };
     let Some(p) = world.objects.get_component::<Player>(&target).cloned() else {
-        send_sm_bare_to_client(world, client_id, sm_ids::THAT_IS_AN_INCORRECT_TARGET);
+        send_sm_bare_to_client(world, client_id, sm_ids::THAT_IS_THE_INCORRECT_TARGET);
         return;
     };
     // Java iterates `getAllSkills()`, whose order is the skill map's. Sort so a
@@ -495,7 +495,7 @@ fn show_buffs(world: &mut World, client_id: u32, object_id: i32, args: &[&str], 
                 world.objects.has_component::<Player>(oid)
                     || world.objects.has_component::<crate::model::npc::Npc>(oid)
             })
-            // Java answers THAT_IS_AN_INCORRECT_TARGET with nothing selected;
+            // Java answers THAT_IS_THE_INCORRECT_TARGET with nothing selected;
             // this port's admin commands consistently fall back to self, as
             // does the `//buff` that fills this window.
             .unwrap_or(object_id),

@@ -340,7 +340,7 @@ fn the_delevel_grace_is_what_ships_and_what_defaults() {
 }
 
 /// `RequestAcquireSkill.checkPlayerSkill` gates: an under-level request sends
-/// `YOU_DO_NOT_MEET_THE_SKILL_LEVEL_REQUIREMENTS`, an unaffordable one sends
+/// "You do not meet the skill level requirements." (text), an unaffordable one sends
 /// `YOU_DO_NOT_HAVE_ENOUGH_SP_TO_LEARN_THIS_SKILL` — instead of silently dropping.
 #[test]
 fn skill_acquire_gates_send_system_messages() {
@@ -364,9 +364,13 @@ fn skill_acquire_gates_send_system_messages() {
         1,
         &acquire_skill_body(1001, 1, cp::combat::RequestAcquireSkill::CLASS),
     );
-    assert_eq!(
-        ids_after_opcode(&drain(&mut rx), server_packets::opcodes::SYSTEM_MESSAGE),
-        vec![server_packets::sm_ids::YOU_DO_NOT_MEET_THE_SKILL_LEVEL_REQUIREMENTS],
+    // The Interlude client has no such message: literal text through `S1_2`.
+    assert!(
+        drain(&mut rx)
+            .iter()
+            .any(|p| system_message_text(p).as_deref()
+                == Some("You do not meet the skill level requirements.")),
+        "under-level refusal sent as text"
     );
 
     handle_request_acquire_skill(
@@ -407,7 +411,7 @@ fn skill_acquire_requires_and_consumes_the_book() {
     );
     drain(&mut rx);
 
-    // No book in the bag → `YOU_DO_NOT_HAVE_ENOUGH_ITEMS_TO_LEARN_THIS_SKILL`,
+    // No book in the bag → `YOU_DO_NOT_HAVE_THE_NECESSARY_MATERIALS_OR_PREREQUISITES_TO_LEARN_THIS_SKILL`,
     // and neither the skill nor the SP moves.
     handle_request_acquire_skill(
         &mut world,
@@ -416,7 +420,7 @@ fn skill_acquire_requires_and_consumes_the_book() {
     );
     assert_eq!(
         ids_after_opcode(&drain(&mut rx), server_packets::opcodes::SYSTEM_MESSAGE),
-        vec![server_packets::sm_ids::YOU_DO_NOT_HAVE_ENOUGH_ITEMS_TO_LEARN_THIS_SKILL],
+        vec![server_packets::sm_ids::YOU_DO_NOT_HAVE_THE_NECESSARY_MATERIALS_OR_PREREQUISITES_TO_LEARN_THIS_SKILL],
     );
     assert!(
         !world
@@ -433,7 +437,7 @@ fn skill_acquire_requires_and_consumes_the_book() {
         "SP untouched when the item gate refuses"
     );
 
-    // With the book: learned, book destroyed, `S1_DISAPPEARED` (count 1), SP paid.
+    // With the book: learned, book destroyed, `S1_HAS_DISAPPEARED` (count 1), SP paid.
     let World { objects, data, .. } = &mut world;
     objects
         .get_component_mut::<Inventory>(&3001)
@@ -469,22 +473,22 @@ fn skill_acquire_requires_and_consumes_the_book() {
     );
     assert!(
         ids_after_opcode(&drain(&mut rx), server_packets::opcodes::SYSTEM_MESSAGE)
-            .contains(&server_packets::sm_ids::S1_DISAPPEARED),
+            .contains(&server_packets::sm_ids::S1_HAS_DISAPPEARED),
         "the disappear message for the consumed book"
     );
 }
 
-/// `AcquireSkillList`'s per-entry required-item block (Java writes
-/// `getRequiredItems()` as `count` then `(int id, long count)` each) — it was a
-/// hard-coded zero, so the client never showed the book beside the skill.
+/// CT_0 `AcquireSkillList` (0x8A) rows are `id, nextLevel, maxLevel, spCost,
+/// requirements` — there is no required-item block in the Interlude list; the
+/// book is shown by `AcquireSkillInfo` when the player clicks the skill.
 #[test]
-fn acquire_skill_list_carries_the_required_book() {
+fn acquire_skill_info_carries_the_required_book() {
     use crate::data::skill_tree::SkillLearn;
 
     const BOOK: i32 = 8618;
 
     let (mut world, _db_tx, _db_rx, _link_rx) = test_world();
-    let _rx = ingame_player(&mut world, 1, 3001, 0, 0, 0);
+    let mut rx = ingame_player(&mut world, 1, 3001, 0, 0, 0);
     world.data.skill_trees.insert_for_test(
         0,
         SkillLearn {
@@ -492,25 +496,47 @@ fn acquire_skill_list_carries_the_required_book() {
             ..skill_learn(1003, 1, "Book Gated", 1, 100)
         },
     );
+    if world.data.skill_data.get(1003, 1).is_none() {
+        world.data.skill_data.insert_for_test(model::skill::Skill {
+            id: 1003,
+            level: 1,
+            ..Default::default()
+        });
+    }
 
+    // The list row: opcode, i32 type (CLASS = 0), i32 count, then
+    // id, nextLevel, maxLevel, spCost, requirements.
     let view = model::PlayerView::of_world(&world, 3001).expect("view");
     let skills = world.objects.get_component::<SkillBook>(&3001).unwrap();
-    let pkt = crate::network::enter_world::acquire_skill_list(view.p, skills, &world.data);
+    let pkt = crate::network::enter_world::class_acquire_skill_list(view.p, skills, &world.data)
+        .expect("one learnable skill");
+    let int_at = |p: &[u8], o: usize| i32::from_le_bytes(p[o..o + 4].try_into().unwrap());
+    assert_eq!(pkt[0], server_packets::opcodes::ACQUIRE_SKILL_LIST);
+    assert_eq!(int_at(&pkt, 1), 0, "CLASS list");
+    assert_eq!(int_at(&pkt, 5), 1, "one learnable skill");
+    assert_eq!(int_at(&pkt, 9), 1003);
+    assert_eq!(int_at(&pkt, 13), 1, "next level");
+    assert_eq!(int_at(&pkt, 17), 1, "max level");
+    assert_eq!(int_at(&pkt, 21), 100, "sp cost");
+    assert_eq!(int_at(&pkt, 25), 0, "requirements");
+    assert_eq!(pkt.len(), 29);
 
-    // 0x90, i16 entry count, then: i32 id, i16 level, i64 sp, u8 getLevel,
-    // u8 dualClass, u8 reqCount, (i32 itemId, i64 count)…, u8 removeCount.
-    assert_eq!(pkt[0], 0x90);
-    assert_eq!(
-        i16::from_le_bytes([pkt[1], pkt[2]]),
+    // The info window carries the book: id, level, sp, type, reqCount, then
+    // (i32 type, i32 itemId, i64 count, i32 unk) per requirement.
+    drain(&mut rx);
+    crate::game_loop::skills::handle_request_acquire_skill_info(
+        &mut world,
         1,
-        "one learnable skill"
+        &acquire_skill_body(1003, 1, cp::combat::RequestAcquireSkill::CLASS),
     );
-    assert_eq!(i32::from_le_bytes(pkt[3..7].try_into().unwrap()), 1003);
-    assert_eq!(pkt[19], 1, "one required item");
-    assert_eq!(i32::from_le_bytes(pkt[20..24].try_into().unwrap()), BOOK);
-    assert_eq!(i64::from_le_bytes(pkt[24..32].try_into().unwrap()), 2);
-    assert_eq!(pkt[32], 0, "no remove-skills");
-    assert_eq!(pkt.len(), 33);
+    let info = drain(&mut rx)
+        .into_iter()
+        .find(|p| p[0] == server_packets::opcodes::ACQUIRE_SKILL_INFO)
+        .expect("AcquireSkillInfo sent");
+    assert_eq!(int_at(&info, 1), 1003);
+    assert_eq!(int_at(&info, 17), 1, "one required item");
+    assert_eq!(int_at(&info, 25), BOOK);
+    assert_eq!(i64::from_le_bytes(info[29..37].try_into().unwrap()), 2);
 }
 
 /// `DivineInspirationSpBookNeeded = False` (this dist): `checkPlayerSkill`
@@ -578,7 +604,7 @@ fn divine_inspiration_book_waiver_also_waives_sp() {
     );
     assert_eq!(
         ids_after_opcode(&drain(&mut rx), server_packets::opcodes::SYSTEM_MESSAGE),
-        vec![server_packets::sm_ids::YOU_DO_NOT_HAVE_ENOUGH_ITEMS_TO_LEARN_THIS_SKILL],
+        vec![server_packets::sm_ids::YOU_DO_NOT_HAVE_THE_NECESSARY_MATERIALS_OR_PREREQUISITES_TO_LEARN_THIS_SKILL],
         "the waiver is keyed to skill 1405 alone"
     );
 }

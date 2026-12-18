@@ -36,8 +36,8 @@ fn general_chat_is_scoped_to_1250_units() {
     );
 }
 
-/// Whisper: case-insensitive name lookup, receiver gets the message with the
-/// relation-mask tail (mask 0 + sender level), sender gets the `->Name` echo;
+/// Whisper: case-insensitive name lookup, receiver gets the message (CT_0's
+/// plain CreatureSay), sender gets the `->Name` echo;
 /// whispering to a name that isn't online answers SM 145.
 #[test]
 fn whisper_delivers_echoes_and_rejects_offline() {
@@ -59,13 +59,13 @@ fn whisper_delivers_echoes_and_rejects_offline() {
     assert_eq!((oid, ty), (3001, 2));
     assert_eq!(name, "P3001");
     assert_eq!(text, "psst");
-    assert_eq!(tail, Some((0, 1)), "mask 0 + sender level 1");
+    assert!(tail.is_none(), "CT_0 CreatureSay has no whisper tail");
 
     let a_pkts = drain(&mut a_rx);
     assert_eq!(a_pkts.len(), 1);
     let (_, _, echo_name, _, echo_tail) = parse_creature_say(&a_pkts[0]);
     assert_eq!(echo_name, "->P3002");
-    assert_eq!(echo_tail, Some((0, 1)));
+    assert!(echo_tail.is_none());
 
     on_packet(
         &mut world,
@@ -109,9 +109,10 @@ fn shout_reaches_region_bucket_and_groupless_chats_reject() {
         [vec![cop::SAY2], say2_body("anyone?", 3, None)].concat(),
     );
     let a_pkts = drain(&mut a_rx);
+    // CT_0 `ChatParty`: `sendMessage("You are not in a party.")`.
     assert_eq!(
-        sm_id(&a_pkts[0]),
-        server_packets::sm_ids::YOU_ARE_NOT_IN_A_PARTY
+        sysmsg_text(&a_pkts[0]).as_deref(),
+        Some("You are not in a party.")
     );
 
     on_packet(
@@ -120,9 +121,10 @@ fn shout_reaches_region_bucket_and_groupless_chats_reject() {
         [vec![cop::SAY2], say2_body("hi clan", 4, None)].concat(),
     );
     let a_pkts = drain(&mut a_rx);
+    // CT_0 `ChatClan`: `sendMessage("You are not in a clan.")`.
     assert_eq!(
-        sm_id(&a_pkts[0]),
-        server_packets::sm_ids::YOU_ARE_NOT_IN_A_CLAN
+        sysmsg_text(&a_pkts[0]).as_deref(),
+        Some("You are not in a clan.")
     );
 
     let long = "x".repeat(106);
@@ -134,7 +136,7 @@ fn shout_reaches_region_bucket_and_groupless_chats_reject() {
     let a_pkts = drain(&mut a_rx);
     assert_eq!(
         sm_id(&a_pkts[0]),
-        server_packets::sm_ids::KEYBOARD_INPUT_SPAM_WARNING
+        server_packets::sm_ids::WHEN_A_USER_S_KEYBOARD_INPUT_EXCEEDS_A_CERTAIN_CUMULATIVE_SCORE_A_CHAT_BAN_WILL_BE_APPLIED_THIS_IS_DONE_TO_DISCOURAGE_SPAMMING_PLEASE_AVOID_POSTING_THE_SAME_MESSAGE_MULTIPLE_TIMES_DURING_A_SHORT_PERIOD
     );
     assert!(
         drain(&mut c_rx).is_empty(),
@@ -142,55 +144,38 @@ fn shout_reaches_region_bucket_and_groupless_chats_reject() {
     );
 }
 
-/// `UserInfo.calculateRelation` (via `player_info::calculate_relation`): the party
-/// and clan bits, driven off the `PartyRef` component and the `Player`'s clan
-/// fields. The siege bit (0x80) is unported, so it never sets.
+/// CT_0 `Player.getRelation` (via `player_info::relation_to`): the clan
+/// leader bit (0x80); CT_0 has no party or clan-membership bits, so joining a
+/// party or a clan as a plain member adds nothing.
 #[test]
 fn relation_reflects_party_and_clan() {
     let (mut world, ..) = test_world();
     let _a = ingame_player(&mut world, 1, 3001, 0, 0, 0);
     let _b = ingame_player(&mut world, 2, 3002, 0, 0, 0);
-    let snapshot = |w: &World, oid: i32| w.objects.get_component::<Player>(&oid).unwrap().clone();
 
     // Solo, clanless → 0.
-    assert_eq!(
-        player_info::calculate_relation(&world, &snapshot(&world, 3001)),
-        0
-    );
+    assert_eq!(player_info::relation_to(&world, 3001, 3002), 0);
 
-    // Clan member + leader → 0x20 | 0x40.
+    // Clan leader → RELATION_LEADER (0x80).
     {
         let p = world.objects.get_component_mut::<Player>(&3001).unwrap();
         p.clan_id = 7;
         p.clan_leader = true;
     }
-    assert_eq!(
-        player_info::calculate_relation(&world, &snapshot(&world, 3001)),
-        0x20 | 0x40
-    );
+    assert_eq!(player_info::relation_to(&world, 3001, 3002), 0x80);
 
-    // Clan member, not leader → 0x20.
+    // Clan member, not leader → 0.
     world
         .objects
         .get_component_mut::<Player>(&3001)
         .unwrap()
         .clan_leader = false;
-    assert_eq!(
-        player_info::calculate_relation(&world, &snapshot(&world, 3001)),
-        0x20
-    );
+    assert_eq!(player_info::relation_to(&world, 3001, 3002), 0);
 
-    // Party leader (3001 first) → adds 0x08 | 0x10; the non-leader member
-    // (3002, clanless) gets 0x08 only.
+    // A party adds no relation bits in CT_0.
     make_party(&mut world, &[3001, 3002], LootRule::FindersKeepers);
-    assert_eq!(
-        player_info::calculate_relation(&world, &snapshot(&world, 3001)),
-        0x20 | 0x08 | 0x10
-    );
-    assert_eq!(
-        player_info::calculate_relation(&world, &snapshot(&world, 3002)),
-        0x08
-    );
+    assert_eq!(player_info::relation_to(&world, 3001, 3002), 0);
+    assert_eq!(player_info::relation_to(&world, 3002, 3001), 0);
 }
 
 /// The invite → accept happy path: SM 105 + AskJoinParty, then JoinParty(1),
@@ -212,7 +197,7 @@ fn party_invite_accept_builds_party_and_windows() {
     let a_pkts = drain(&mut a_rx);
     assert_eq!(
         ids_after_opcode(&a_pkts, server_packets::opcodes::SYSTEM_MESSAGE),
-        vec![server_packets::sm_ids::C1_HAS_BEEN_INVITED_TO_THE_PARTY]
+        vec![server_packets::sm_ids::YOU_HAVE_INVITED_S1_TO_YOUR_PARTY]
     );
     let b_pkts = drain(&mut b_rx);
     assert_eq!(b_pkts.len(), 1);
@@ -242,7 +227,7 @@ fn party_invite_accept_builds_party_and_windows() {
     );
     assert!(
         ids_after_opcode(&a_pkts, server_packets::opcodes::SYSTEM_MESSAGE)
-            .contains(&server_packets::sm_ids::C1_HAS_JOINED_THE_PARTY)
+            .contains(&server_packets::sm_ids::S1_HAS_JOINED_THE_PARTY)
     );
 
     let b_pkts = drain(&mut b_rx);
@@ -253,13 +238,15 @@ fn party_invite_accept_builds_party_and_windows() {
     {
         let mut r = commons::network::PacketReader::new(&all[1..]);
         assert_eq!(r.read_i32().unwrap(), 3001, "leader object id");
-        assert_eq!(r.read_u8().unwrap(), 1, "loot rule byte");
-        assert_eq!(r.read_u8().unwrap(), 1, "one other member");
+        assert_eq!(r.read_i32().unwrap(), 1, "loot rule int");
+        assert_eq!(r.read_i32().unwrap(), 1, "one other member");
         assert_eq!(r.read_i32().unwrap(), 3001, "the leader's entry");
     }
     let b_sms = ids_after_opcode(&b_pkts, server_packets::opcodes::SYSTEM_MESSAGE);
     assert!(b_sms.contains(&server_packets::sm_ids::YOU_HAVE_JOINED_S1_S_PARTY));
-    assert!(b_sms.contains(&server_packets::sm_ids::C1_HAS_JOINED_THE_PARTY));
+    // CT_0 `Party.addPartyMember`: "S1 has joined the party" goes to the
+    // other members only (`broadcastToPartyMembers(player, msg)`).
+    assert!(!b_sms.contains(&server_packets::sm_ids::S1_HAS_JOINED_THE_PARTY));
 
     assert_eq!(world.parties.len(), 1);
     let party = world.parties.values().next().unwrap();
@@ -355,7 +342,7 @@ fn party_invite_decline_and_guards() {
     let c_sms = ids_after_opcode(&drain(&mut c_rx), server_packets::opcodes::SYSTEM_MESSAGE);
     assert!(
         c_sms.contains(
-            &server_packets::sm_ids::C1_IS_A_MEMBER_OF_ANOTHER_PARTY_AND_CANNOT_BE_INVITED
+            &server_packets::sm_ids::S1_IS_A_MEMBER_OF_ANOTHER_PARTY_AND_CANNOT_BE_INVITED
         ),
         "{c_sms:?}"
     );
@@ -429,7 +416,7 @@ fn party_leadership_oust_and_change() {
     let b_pkts = drain(&mut b_rx);
     assert!(
         ids_after_opcode(&b_pkts, server_packets::opcodes::SYSTEM_MESSAGE)
-            .contains(&server_packets::sm_ids::C1_HAS_BECOME_THE_PARTY_LEADER)
+            .contains(&server_packets::sm_ids::S1_HAS_BECOME_THE_PARTY_LEADER)
     );
     assert!(
         has_opcode(&b_pkts, server_packets::opcodes::PARTY_SMALL_WINDOW_ALL),
@@ -474,7 +461,7 @@ fn party_leadership_oust_and_change() {
     let c_pkts = drain(&mut c_rx);
     assert!(
         ids_after_opcode(&c_pkts, server_packets::opcodes::SYSTEM_MESSAGE)
-            .contains(&server_packets::sm_ids::C1_WAS_EXPELLED_FROM_THE_PARTY)
+            .contains(&server_packets::sm_ids::S1_WAS_EXPELLED_FROM_THE_PARTY)
     );
     assert!(has_opcode(
         &c_pkts,
@@ -485,62 +472,29 @@ fn party_leadership_oust_and_change() {
     // Change leader to C; a repeat naming the (new) leader → SM 1401 quirk
     // (sent to the requestor, who is no longer leader → silently ignored, so
     // name the current leader from the current leader instead).
-    on_packet(&mut world, 1, ex_packet(0x0C, &name_body("P3003")));
+    on_packet(
+        &mut world,
+        1,
+        ex_packet(
+            cp::ex_opcodes::REQUEST_CHANGE_PARTY_LEADER,
+            &name_body("P3003"),
+        ),
+    );
     assert_eq!(world.parties[&party_id].members, vec![3003, 3004]);
     drain(&mut c_rx);
-    on_packet(&mut world, 3, ex_packet(0x0C, &name_body("P3003")));
+    on_packet(
+        &mut world,
+        3,
+        ex_packet(
+            cp::ex_opcodes::REQUEST_CHANGE_PARTY_LEADER,
+            &name_body("P3003"),
+        ),
+    );
     let c_sms = ids_after_opcode(&drain(&mut c_rx), server_packets::opcodes::SYSTEM_MESSAGE);
     assert!(
         c_sms.contains(&server_packets::sm_ids::SLOW_DOWN_YOU_ARE_ALREADY_THE_PARTY_LEADER),
         "{c_sms:?}"
     );
-}
-
-/// Loot-rule voting: unanimous yes applies the rule (ExSetPartyLooting(1) +
-/// SM 3138), the 15 s timeout cancels (ExSetPartyLooting(0) + SM 3137).
-#[test]
-fn party_loot_change_vote_and_timeout() {
-    let (mut world, ..) = test_world();
-    let mut a_rx = ingame_player(&mut world, 1, 3001, 0, 0, 0);
-    let mut b_rx = ingame_player(&mut world, 2, 3002, 100, 0, 0);
-    let mut c_rx = ingame_player(&mut world, 3, 3003, 200, 0, 0);
-    let party_id = make_party(&mut world, &[3001, 3002, 3003], LootRule::FindersKeepers);
-    drain(&mut a_rx);
-    drain(&mut b_rx);
-    drain(&mut c_rx);
-
-    // Leader proposes Random (1): members get the FE:C0 ask, leader SM 3135.
-    on_packet(&mut world, 1, ex_packet(0x75, &int_body(1)));
-    assert!(ids_after_opcode(&drain(&mut b_rx), server_packets::opcodes::EX).contains(&0xC0));
-    assert!(
-        ids_after_opcode(&drain(&mut a_rx), server_packets::opcodes::SYSTEM_MESSAGE)
-            .contains(&server_packets::sm_ids::REQUESTING_APPROVAL_FOR_CHANGING_PARTY_LOOT_TO_S1)
-    );
-
-    // Both members agree → applied everywhere.
-    on_packet(&mut world, 2, ex_packet(0x76, &int_body(1)));
-    on_packet(&mut world, 3, ex_packet(0x76, &int_body(1)));
-    let a_pkts = drain(&mut a_rx);
-    assert!(
-        ids_after_opcode(&a_pkts, server_packets::opcodes::EX).contains(&0xC1),
-        "ExSetPartyLooting"
-    );
-    assert!(
-        ids_after_opcode(&a_pkts, server_packets::opcodes::SYSTEM_MESSAGE)
-            .contains(&server_packets::sm_ids::PARTY_LOOT_WAS_CHANGED_TO_S1)
-    );
-    assert_eq!(world.parties[&party_id].distribution, LootRule::Random);
-
-    // Second proposal times out → cancelled, rule unchanged.
-    on_packet(&mut world, 1, ex_packet(0x75, &int_body(3)));
-    drain(&mut a_rx);
-    advance_ticks(&mut world, 151);
-    let a_pkts = drain(&mut a_rx);
-    assert!(
-        ids_after_opcode(&a_pkts, server_packets::opcodes::SYSTEM_MESSAGE)
-            .contains(&server_packets::sm_ids::PARTY_LOOT_CHANGE_WAS_CANCELLED)
-    );
-    assert_eq!(world.parties[&party_id].distribution, LootRule::Random);
 }
 
 /// Party chat reaches exactly the members (speaker echo included).
@@ -585,9 +539,15 @@ fn party_vitals_piggyback_on_damage() {
         .expect("window update");
     let mut r = commons::network::PacketReader::new(&upd[1..]);
     assert_eq!(r.read_i32().unwrap(), 3002, "the damaged member's entry");
+    // CT_0 `PartySmallWindowUpdate`: the full member block — name, CP/max,
+    // then the (now reduced) HP.
+    r.read_string().unwrap();
+    r.read_i32().unwrap();
+    r.read_i32().unwrap();
     assert_eq!(
-        r.read_i16().unwrap() as u16,
-        server_packets::party_window_flags::VITALS
+        r.read_i32().unwrap(),
+        hp_of(&world, 3002) as i32,
+        "current HP"
     );
     assert!(
         !has_opcode(
@@ -806,13 +766,13 @@ fn party_loot_split_and_rotation() {
     // The non-looting members saw the "C1 has obtained" line.
     assert!(
         ids_after_opcode(&drain(&mut b_rx), server_packets::opcodes::SYSTEM_MESSAGE)
-            .contains(&server_packets::sm_ids::C1_HAS_OBTAINED_S2)
+            .contains(&server_packets::sm_ids::S1_HAS_OBTAINED_S2)
     );
 }
 
 /// Invite → accept: FriendAddRequest popup, both sides' SMs +
-/// FriendAddRequestResult, both lists updated, one DB pair insert; the
-/// whisper relation mask then carries the friend bit.
+/// L2Friend(ADD), both lists updated, one DB pair insert; a whisper then
+/// reaches the friend.
 #[test]
 fn friend_invite_accept_and_whisper_mask() {
     let (mut world, _db_tx, mut db_rx, _link_rx) = test_world();
@@ -826,13 +786,17 @@ fn friend_invite_accept_and_whisper_mask() {
         1,
         [vec![cop::REQUEST_FRIEND_INVITE], name_body("p3002")].concat(),
     );
+    // The Interlude client has no "You've requested C1..." message: the
+    // port sends it as literal text.
     assert!(
-        ids_after_opcode(&drain(&mut a_rx), server_packets::opcodes::SYSTEM_MESSAGE)
-            .contains(&server_packets::sm_ids::YOU_VE_REQUESTED_C1_TO_BE_ON_YOUR_FRIENDS_LIST)
+        drain(&mut a_rx)
+            .iter()
+            .filter_map(|p| sysmsg_text(p))
+            .any(|t| t == "You've requested p3002 to be on your Friends List.")
     );
     assert!(has_opcode(
         &drain(&mut b_rx),
-        server_packets::opcodes::FRIEND_ADD_REQUEST
+        server_packets::opcodes::ASK_JOIN_FRIEND
     ));
 
     on_packet(
@@ -840,30 +804,26 @@ fn friend_invite_accept_and_whisper_mask() {
         2,
         [
             vec![cop::REQUEST_ANSWER_FRIEND_INVITE],
-            friend_answer_body(1),
+            int_body(1), // CT_0 `RequestAnswerFriendInvite`: one int (the shared `friend_answer_body` helper writes Classic's leading byte)
         ]
         .concat(),
     );
     let a_pkts = drain(&mut a_rx);
     let a_sms = ids_after_opcode(&a_pkts, server_packets::opcodes::SYSTEM_MESSAGE);
     assert!(
-        a_sms.contains(&server_packets::sm_ids::FRIEND_ADDED_SUCCESSFULLY),
+        a_sms.contains(
+            &server_packets::sm_ids::YOU_HAVE_SUCCEEDED_IN_INVITING_A_FRIEND_TO_YOUR_FRIENDS_LIST
+        ),
         "{a_sms:?}"
     );
     assert!(a_sms.contains(&server_packets::sm_ids::S1_HAS_BEEN_ADDED_TO_YOUR_FRIENDS_LIST));
-    assert!(has_opcode(
-        &a_pkts,
-        server_packets::opcodes::FRIEND_ADD_REQUEST_RESULT
-    ));
+    assert!(has_opcode(&a_pkts, server_packets::opcodes::L2_FRIEND));
     let b_pkts = drain(&mut b_rx);
     assert!(
         ids_after_opcode(&b_pkts, server_packets::opcodes::SYSTEM_MESSAGE)
-            .contains(&server_packets::sm_ids::S1_HAS_BEEN_ADDED_TO_YOUR_FRIENDS_LIST_2)
+            .contains(&server_packets::sm_ids::S1_HAS_JOINED_AS_A_FRIEND)
     );
-    assert!(has_opcode(
-        &b_pkts,
-        server_packets::opcodes::FRIEND_ADD_REQUEST_RESULT
-    ));
+    assert!(has_opcode(&b_pkts, server_packets::opcodes::L2_FRIEND));
 
     let a_friends = world.objects.get_component::<Friends>(&3001).unwrap();
     assert_eq!(a_friends.0.len(), 1);
@@ -885,14 +845,15 @@ fn friend_invite_accept_and_whisper_mask() {
     }
     assert!(saw_insert, "friendship persisted");
 
-    // Whisper now carries the friend relation bit (receiver's view).
+    // Whisper reaches the new friend (Interlude's CreatureSay carries no
+    // friend relation tail).
     on_packet(
         &mut world,
         1,
         [vec![cop::SAY2], say2_body("hey", 2, Some("P3002"))].concat(),
     );
-    let (_, _, _, _, tail) = parse_creature_say(&drain(&mut b_rx)[0]);
-    assert_eq!(tail, Some((0x01, 1)), "friend bit set");
+    let (_, _, _, text, _) = parse_creature_say(&drain(&mut b_rx)[0]);
+    assert_eq!(text, "hey");
 }
 
 /// Delete by name updates both sides' lists and rows; unknown names answer
@@ -919,7 +880,7 @@ fn friend_delete_and_messages() {
     let b_pkts = drain(&mut b_rx);
     let say = b_pkts
         .iter()
-        .find(|p| p[0] == server_packets::opcodes::L2_FRIEND_SAY)
+        .find(|p| p[0] == server_packets::opcodes::FRIEND_RECV_MSG)
         .expect("friend say");
     let mut r = commons::network::PacketReader::new(&say[1..]);
     r.read_i32().unwrap();
@@ -936,12 +897,12 @@ fn friend_delete_and_messages() {
     let a_pkts = drain(&mut a_rx);
     assert!(
         ids_after_opcode(&a_pkts, server_packets::opcodes::SYSTEM_MESSAGE)
-            .contains(&server_packets::sm_ids::S1_HAS_BEEN_REMOVED_FROM_YOUR_FRIENDS_LIST_2)
+            .contains(&server_packets::sm_ids::S1_HAS_BEEN_DELETED_FROM_YOUR_FRIENDS_LIST)
     );
-    assert!(has_opcode(&a_pkts, server_packets::opcodes::FRIEND_REMOVE));
+    assert!(has_opcode(&a_pkts, server_packets::opcodes::L2_FRIEND));
     assert!(has_opcode(
         &drain(&mut b_rx),
-        server_packets::opcodes::FRIEND_REMOVE
+        server_packets::opcodes::L2_FRIEND
     ));
     assert!(
         world
@@ -988,7 +949,7 @@ fn friend_delete_and_messages() {
     );
     assert!(
         ids_after_opcode(&drain(&mut a_rx), server_packets::opcodes::SYSTEM_MESSAGE)
-            .contains(&server_packets::sm_ids::C1_IS_NOT_ON_YOUR_FRIEND_LIST)
+            .contains(&server_packets::sm_ids::S1_IS_NOT_ON_YOUR_FRIEND_LIST)
     );
 }
 
@@ -1035,7 +996,7 @@ fn friend_login_logout_notifications() {
     let b_pkts = drain(&mut b_rx);
     let list = b_pkts
         .iter()
-        .find(|p| p[0] == server_packets::opcodes::L2_FRIEND_LIST)
+        .find(|p| p[0] == server_packets::opcodes::FRIEND_LIST)
         .expect("L2FriendList");
     let mut r = commons::network::PacketReader::new(&list[1..]);
     assert_eq!(r.read_i32().unwrap(), 1, "one friend");
@@ -1046,7 +1007,7 @@ fn friend_login_logout_notifications() {
     let a_pkts = drain(&mut a_rx);
     assert!(
         ids_after_opcode(&a_pkts, server_packets::opcodes::SYSTEM_MESSAGE)
-            .contains(&server_packets::sm_ids::YOUR_FRIEND_S1_JUST_LOGGED_IN)
+            .contains(&server_packets::sm_ids::S1_FRIEND_HAS_LOGGED_IN)
     );
     let status = a_pkts
         .iter()
@@ -1103,7 +1064,7 @@ fn whisper_to_silenced_player_is_refused() {
     assert!(
         drain(&mut recv_rx)
             .iter()
-            .all(|p| p[0] != server_packets::opcodes::SAY2),
+            .all(|p| p[0] != server_packets::opcodes::CREATURE_SAY),
         "silenced receiver got no whisper"
     );
 }
@@ -1134,7 +1095,8 @@ fn the_online_command_counts_players() {
         "one player → singular"
     );
     assert!(
-        out.iter().all(|p| p[0] != server_packets::opcodes::SAY2),
+        out.iter()
+            .all(|p| p[0] != server_packets::opcodes::CREATURE_SAY),
         "a voiced command is never broadcast as chat"
     );
 
@@ -1167,7 +1129,7 @@ fn the_online_command_counts_players() {
     assert!(
         drain(&mut a_rx)
             .iter()
-            .any(|p| p[0] == server_packets::opcodes::SAY2),
+            .any(|p| p[0] == server_packets::opcodes::CREATURE_SAY),
         "an unregistered voiced command is just chat"
     );
 }
@@ -1313,7 +1275,8 @@ fn a_boss_spawn_is_announced_server_wide() {
     let boss = game_loop::npc::spawn_npc_at(&mut world, 25001, 0, 0, 0, 0).expect("spawned");
     let out = drain(&mut rx);
     assert!(
-        out.iter().any(|p| p[0] == server_packets::opcodes::SAY2),
+        out.iter()
+            .any(|p| p[0] == server_packets::opcodes::CREATURE_SAY),
         "the chat line"
     );
     assert!(

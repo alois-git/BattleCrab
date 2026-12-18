@@ -78,7 +78,7 @@ fn create_sub_pledge(
             send_sm(
                 world,
                 client_id,
-                sm_ids::ANOTHER_MILITARY_UNIT_ALREADY_USES_THAT_NAME,
+                sm_ids::ANOTHER_MILITARY_UNIT_IS_ALREADY_USING_THAT_NAME_PLEASE_ENTER_A_DIFFERENT_NAME,
             );
         }
         return;
@@ -94,7 +94,7 @@ fn create_sub_pledge(
             let sm = if requested_type >= SUBUNIT_KNIGHT1 {
                 sm_ids::THE_CAPTAIN_OF_THE_ORDER_OF_KNIGHTS_CANNOT_BE_APPOINTED
             } else {
-                sm_ids::THE_ROYAL_GUARD_CAPTAIN_CANNOT_BE_APPOINTED
+                sm_ids::THE_CAPTAIN_OF_THE_ROYAL_GUARD_CANNOT_BE_APPOINTED
             };
             send_sm(world, client_id, sm);
             return;
@@ -109,7 +109,7 @@ fn create_sub_pledge(
         send_sm_with(
             world,
             player_oid,
-            sm_ids::S1_TEXT,
+            sm_ids::S1_2,
             &[SmParam::Text("Leader is not correct".to_string())],
         );
         return;
@@ -129,7 +129,7 @@ fn create_sub_pledge(
             send_sm_with(
                 world,
                 player_oid,
-                sm_ids::S1_TEXT,
+                sm_ids::S1_2,
                 &[SmParam::Text(
                     "You can't create any more sub-units of this type".to_string(),
                 )],
@@ -146,7 +146,11 @@ fn create_sub_pledge(
         world.cfg.feature.create_knight_unit_cost
     };
     if cost > 0 && clan.reputation_score < cost {
-        send_sm(world, client_id, sm_ids::THE_CLAN_REPUTATION_IS_TOO_LOW);
+        send_sm(
+            world,
+            client_id,
+            sm_ids::THE_CLAN_REPUTATION_SCORE_IS_TOO_LOW,
+        );
         return;
     }
 
@@ -173,8 +177,7 @@ fn create_sub_pledge(
             reputation,
         });
     }
-    let info =
-        server_packets::pledge_show_info_update(world.clans.get(&clan_id).expect("checked above"));
+    let info = super::pledge_show_info_update_of(world, clan_id).expect("checked above");
     let leader_display_name = if leader_id != 0 {
         player_name_or_empty(world, leader_id)
     } else {
@@ -332,7 +335,7 @@ pub(crate) fn handle_assign_subpledge_leader(
         send_sm(
             world,
             client_id,
-            sm_ids::YOUR_TITLE_CANNOT_EXCEED_16_CHARACTERS,
+            sm_ids::YOUR_TITLE_CANNOT_EXCEED_16_CHARACTERS_IN_LENGTH_PLEASE_TRY_AGAIN,
         );
         return;
     }
@@ -340,7 +343,7 @@ pub(crate) fn handle_assign_subpledge_leader(
         send_sm(
             world,
             client_id,
-            sm_ids::THE_ROYAL_GUARD_CAPTAIN_CANNOT_BE_APPOINTED,
+            sm_ids::THE_CAPTAIN_OF_THE_ROYAL_GUARD_CANNOT_BE_APPOINTED,
         );
         return;
     }
@@ -360,7 +363,7 @@ pub(crate) fn handle_assign_subpledge_leader(
         let sm = if sub_pledge_id >= SUBUNIT_KNIGHT1 {
             sm_ids::THE_CAPTAIN_OF_THE_ORDER_OF_KNIGHTS_CANNOT_BE_APPOINTED
         } else {
-            sm_ids::THE_ROYAL_GUARD_CAPTAIN_CANNOT_BE_APPOINTED
+            sm_ids::THE_CAPTAIN_OF_THE_ROYAL_GUARD_CANNOT_BE_APPOINTED
         };
         send_sm(world, client_id, sm);
         return;
@@ -389,7 +392,7 @@ pub(crate) fn handle_assign_subpledge_leader(
     crate::game_loop::character::player_info::broadcast_user_info(world, member.char_id);
     broadcast_clan_status(world, clan_id);
     let sm = server_packets::system_message_with(
-        sm_ids::C1_HAS_BEEN_SELECTED_AS_THE_CAPTAIN_OF_S2,
+        sm_ids::S1_HAS_BEEN_SELECTED_AS_THE_CAPTAIN_OF_S2,
         &[
             SmParam::Text(member.name.clone()),
             SmParam::Text(unit_name.to_string()),

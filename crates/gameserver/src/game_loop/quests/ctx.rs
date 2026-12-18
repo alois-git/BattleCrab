@@ -276,10 +276,9 @@ impl<'w> QuestCtx<'w> {
             }
         }
         self.send_quest_list();
-        // Java: `!isCustomQuest() && cond > 0` — ExShowQuestMark carries
-        // `getCond()`, which is still 0 while CREATED (the startQuest path).
+        // Java: `!isCustomQuest() && cond > 0`.
         if self.script.id() > 0 && new_cond > 0 {
-            let mark = server_packets::ex_show_quest_mark(self.script.id(), self.cond());
+            let mark = server_packets::ex_show_quest_mark(self.script.id());
             self.send(mark);
         }
     }

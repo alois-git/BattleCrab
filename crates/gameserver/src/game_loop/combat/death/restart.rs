@@ -405,14 +405,6 @@ pub(crate) fn teleport_player(world: &mut World, player_oid: i32, x: i32, y: i32
     // with the cell (an untracked teleport would leave the player receiving
     // broadcasts for the region they left).
     world.set_player_region(player_oid, crate::world::region_of(x, y));
-    // "Send teleport finished packet to player" (Java, right after `setXYZ`):
-    // the client sits on the black loading screen until this arrives, then
-    // loads the destination and answers with `Appearing`.
-    helpers::send_to_player(
-        world,
-        player_oid,
-        server_packets::ex_teleport_to_location_activate(player_oid, x, y, z, heading),
-    );
     // Java: `if (!isPlayer() || client.isDetached()) onTeleported()` — with no
     // client to answer `Appearing`, the teleport is completed inline. Offline
     // traders are the case that reaches this, and without it they stay
@@ -426,19 +418,23 @@ pub(crate) fn teleport_player(world: &mut World, player_oid: i32, x: i32, y: i32
 
 /// Port of `clientpackets/Appearing`: the client finished loading after a
 /// teleport — `onTeleported` (spawnMe → mutual CharInfo/NpcInfo, pending
-/// revive resolves, fresh `UserInfo`).
+/// revive resolves, fresh `UserInfo`) when teleporting; CT_0 then calls
+/// `updateUserInfo()` unconditionally, so a stray `Appearing` still gets a
+/// fresh `UserInfo`.
 pub(crate) fn handle_appearing(world: &mut World, client_id: u32) {
     let Some(object_id) = world.player_oid(client_id) else {
         return;
     };
-    if !world
+    if world
         .objects
         .get_component::<Player>(&object_id)
         .is_some_and(|p| p.teleporting)
     {
-        return;
+        // `on_teleported` already ends with the fresh `UserInfo`.
+        on_teleported(world, Some(client_id), object_id);
+    } else {
+        crate::game_loop::character::player_info::send_user_info(world, object_id);
     }
-    on_teleported(world, Some(client_id), object_id);
 }
 
 /// `Creature.onTeleported` + `Player.onTeleported`: leave the teleporting

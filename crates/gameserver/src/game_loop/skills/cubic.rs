@@ -418,9 +418,8 @@ fn cast(world: &mut World, owner_oid: i32, caster_oid: i32, target: i32, cubic_s
             (target, tp.x, tp.y, tp.z),
             skill.id,
             skill.level,
-            skill.hit_time,
-            skill.reuse_delay_group,
-            skill.reuse_delay,
+            0, // CT_0 `CubicAction`: hitTime 0, reuseDelay 0
+            0,
         );
         broadcast::broadcast_including_self(world, owner_oid, &pkt);
     }

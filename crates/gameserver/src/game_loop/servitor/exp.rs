@@ -97,7 +97,7 @@ pub(crate) fn add_pet_exp(world: &mut World, owner_oid: i32, exp: f64, sp: f64) 
     notify_owner(
         world,
         owner_oid,
-        sm_ids::YOUR_PET_GAINED_S1_XP,
+        sm_ids::YOUR_PET_GAINED_S1_EXPERIENCE_POINTS,
         &[SmParam::Int(gained as i32)],
     );
     level_up_pet(world, owner_oid, pet_oid, max_level);

@@ -182,7 +182,7 @@ pub(crate) fn handle_action(world: &mut World, client_id: u32, body: &[u8]) {
         helpers::send_sm_and_action_failed(
             world,
             client_id,
-            server_packets::sm_ids::FAILED_TO_CHANGE_ENMITY,
+            server_packets::sm_ids::FAILED_TO_CHANGE_ATTACK_TARGET,
             &[],
         );
         return;
@@ -399,19 +399,16 @@ pub(crate) fn handle_action(world: &mut World, client_id: u32, body: &[u8]) {
     helpers::send_action_failed(world, client_id);
 }
 
-/// Port of `clientpackets/RequestTargetCanceld.runImpl`: clear a queued
-/// skill (`setQueuedSkill(null, …)`), abort an in-flight cast (Java
-/// `abortAllSkillCasters`, regardless of the `targetLost` flag), then clear
-/// the target if `targetLost`. The locked-target/air-ship guards are
-/// features that don't exist yet.
+/// Port of `clientpackets/RequestTargetCanceld.runImpl`. `unselect == 0`
+/// (Esc): abort the cast when `isCastingNow(SkillCaster::canAbortCast)` —
+/// CT_0's `canAbortCast` is "the caster has no target" — otherwise clear the
+/// target. Any other `unselect` just clears the target. The locked-target
+/// guard (`FAILED_TO_DISABLE_ATTACK_TARGET`) has no state here to read.
 ///
-/// The client sends this packet on a plain target *switch* too, not just
-/// Esc — Java's handler never touches the AI intention, so a walk-to-cast
-/// must survive it (`thinkCast` drives the intention's snapshotted cast
-/// target, not the player's current one). Only the attack loop ends, and
-/// only when the target is actually cleared: Java's `thinkAttack` follows
-/// the *current* target, which `setTarget(null)` just removed — our `Attack`
-/// intent snapshots the target, so drop it explicitly to match.
+/// Clearing the target also ends a running attack loop: Java's
+/// `thinkAttack` follows the *current* target, which `setTarget(null)` just
+/// removed — the port's `Attack` intent snapshots the target, so drop it
+/// explicitly to match.
 pub(crate) fn handle_request_target_canceld(world: &mut World, client_id: u32, body: &[u8]) {
     let Some(pkt) = cp::combat::RequestTargetCanceld::read(body) else {
         return;
@@ -419,18 +416,17 @@ pub(crate) fn handle_request_target_canceld(world: &mut World, client_id: u32, b
     let Some(object_id) = world.player_oid(client_id) else {
         return;
     };
-    if matches!(
-        world
+    let has_target = current(world, object_id).is_some();
+    if pkt.unselect == 0
+        && !has_target
+        && world
             .objects
-            .get_component::<components::combat::QueuedAction>(&object_id),
-        Some(components::combat::QueuedAction::Skill { .. })
-    ) {
-        world
-            .objects
-            .remove_component::<components::combat::QueuedAction>(&object_id);
+            .has_component::<components::combat::Casting>(&object_id)
+    {
+        abort_cast(world, object_id);
+        return;
     }
-    abort_cast(world, object_id);
-    if !pkt.target_lost {
+    if !has_target {
         return;
     }
     if matches!(
@@ -595,19 +591,6 @@ pub(crate) fn set_target(
                 ],
             ),
         );
-        // Populate the target window's buff row if the new target already
-        // carries (non-passive) buffs — Java sends this on the next
-        // `updateEffectIcons`; we send it up front on select.
-        let now = world.tick;
-        if let Some(buffs) = world.objects.get_component::<components::skills::Buffs>(&t)
-            && buffs.0.iter().any(|b| !b.passive)
-        {
-            helpers::send_to_client(
-                world,
-                client_id,
-                crate::network::enter_world::ex_abnormal_status_update_from_target(t, buffs, now),
-            );
-        }
         broadcast::broadcast_to_others(
             world,
             object_id,

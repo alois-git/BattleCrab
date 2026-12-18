@@ -16,7 +16,7 @@ mod death;
 pub(crate) mod evolve;
 mod exp;
 mod feeding;
-mod lifetime;
+pub(crate) mod lifetime;
 pub(crate) mod pet;
 mod restore;
 mod shots;
@@ -37,7 +37,6 @@ pub(crate) use ai::{
 };
 #[cfg(test)]
 pub(crate) use ai::{servitor_stop, servitor_toggle_follow, use_servitor_skill};
-use commons::network::PacketWriter;
 pub(crate) use death::{pet_decay, pet_do_die, pet_restore_exp};
 pub(crate) use exp::{add_pet_exp, split_exp_with_pet, sync_collar_enchant};
 #[cfg(test)]
@@ -202,6 +201,7 @@ pub(crate) fn unsummon_servitor(world: &mut World, owner_oid: i32) -> Option<i32
     // A pet also carries `ServitorOf`, so this one path retires either kind;
     // clear both halves of the link rather than guessing which it was.
     let servitor_oid = servitor_of(world, owner_oid).or_else(|| pet_of(world, owner_oid))?;
+    let summon_type = summon_type(world, servitor_oid);
     set_summon_link(world, owner_oid, None, None, false);
     set_summon_link(world, owner_oid, None, None, true);
     let region = world
@@ -209,27 +209,33 @@ pub(crate) fn unsummon_servitor(world: &mut World, owner_oid: i32) -> Option<i32
         .get_component::<crate::model::components::space::RegionCell>(&servitor_oid)?
         .0;
     crate::game_loop::npc::despawn_npc(world, servitor_oid, region);
+    // "Delete the pet client side last, so nothing above can re-create it with
+    // a PetInfo."
+    send_to_player(
+        world,
+        owner_oid,
+        server_packets::pet_delete(summon_type, servitor_oid),
+    );
     Some(servitor_oid)
 }
 
-/// The `value` byte of `PetSummonInfo`: 0 = teleported, 1 = default,
-/// 2 = summoned (Java sends 2 whenever `isShowSummonAnimation()`).
+/// The `value` byte of `PetInfo`: 0 = teleported, 1 = default, 2 = summoned
+/// (Java sends 2 whenever `isShowSummonAnimation()`).
 #[derive(Clone, Copy)]
 pub(crate) enum PetInfoKind {
     Summoned,
     Default,
 }
 
-/// `Summon.sendInfo` for the owner: `PetSummonInfo` (`PET_INFO`, 0xB2).
-///
-/// Other players get `SummonInfo` (0x8B, a masked packet) — not ported in this
-/// slice, so a servitor is currently visible only to the player who summoned
-/// it. That is a deliberate, documented narrowing, not an oversight.
+/// CT_0 `Summon.updateAndBroadcastStatus`'s owner half: `PetInfo` followed by
+/// `PetStatusUpdate`. Other players get `SummonInfo` (see
+/// [`broadcast_summon_info`]).
 pub(crate) fn send_pet_info(world: &World, owner_oid: i32, servitor_oid: i32, kind: PetInfoKind) {
     let Some(pkt) = build_pet_info(world, owner_oid, servitor_oid, kind) else {
         return;
     };
     send_to_player(world, owner_oid, pkt);
+    send_pet_status_update(world, owner_oid, servitor_oid);
 }
 
 fn build_pet_info(
@@ -238,6 +244,41 @@ fn build_pet_info(
     servitor_oid: i32,
     kind: PetInfoKind,
 ) -> Option<Vec<u8>> {
+    let value = match kind {
+        PetInfoKind::Summoned => 2,
+        PetInfoKind::Default => 1,
+    };
+    with_pet_info_view(
+        world,
+        owner_oid,
+        servitor_oid,
+        value,
+        server_packets::pet_info,
+    )
+}
+
+/// Java `getSummonType()`: 2 for a pet, 1 for a servitor.
+pub(crate) fn summon_type(world: &World, servitor_oid: i32) -> i32 {
+    if world
+        .objects
+        .has_component::<crate::model::components::summons::PetOf>(&servitor_oid)
+    {
+        2
+    } else {
+        1
+    }
+}
+
+/// Gather the CT_0 `PetInfo` fields for the owner's summon and hand them to
+/// `build` (`PetInfo` or `PetStatusUpdate`).
+fn with_pet_info_view(
+    world: &World,
+    owner_oid: i32,
+    servitor_oid: i32,
+    value: u8,
+    build: impl FnOnce(&server_packets::PetInfoView) -> Vec<u8>,
+) -> Option<Vec<u8>> {
+    use crate::model::inventory::PaperdollSlot;
     let npc = world
         .objects
         .get_component::<crate::model::npc::Npc>(&servitor_oid)?;
@@ -252,24 +293,18 @@ fn build_pet_info(
         .objects
         .get_component::<crate::model::components::summons::PetOf>(&servitor_oid)
         .copied();
-    let owner_name = world
+    let owner = world
         .objects
-        .get_component::<crate::model::Player>(&owner_oid)
-        .map(|p| p.name.clone())?;
-
-    // Java divides the wire speeds by the move multiplier (the client
-    // multiplies them back) — the same treatment `UserInfo`/`CharInfo` already
-    // get on this port.
-    let mult = speeds.move_multiplier;
-    let run = (speeds.run_spd / mult).round() as i16;
-    let walk = (speeds.walk_spd / mult).round() as i16;
+        .get_component::<crate::model::Player>(&owner_oid)?;
+    let pvp_flag = world
+        .objects
+        .get_component::<crate::model::components::combat::PvpState>(&owner_oid)
+        .map_or(0, |s| s.flag as i32);
+    let live = crate::game_loop::space::visibility::npc_live_state(world, servitor_oid);
 
     // `getLifeTimeRemaining()` / `getLifeTime()` ride in the fed/max-fed pair
     // for a servitor — this is what draws the summon's remaining-time bar.
-    // For a **pet** this pair is the real food bar; for a servitor Java reuses
-    // the same two fields for its remaining lifetime, which is what draws the
-    // summon time bar.
-    let (cur_fed, max_fed) = match pet {
+    let fed = match pet {
         Some(p) => (p.fed, p.max_fed),
         None if servitor.life_time_secs > 0 => {
             let remaining = servitor.expires_at_tick.saturating_sub(world.tick) / TICKS_PER_SECOND;
@@ -278,93 +313,104 @@ fn build_pet_info(
         None => (0, 0),
     };
 
-    let mut w = PacketWriter::new();
-    w.write_u8(server_packets::opcodes::PET_INFO);
-    // `getSummonType()`: 1 = pet, 2 = servitor. The client uses it to decide
-    // whether to offer the pet inventory and food bar.
-    w.write_u8(if pet.is_some() { 1 } else { 2 });
-    w.write_i32(servitor_oid);
-    w.write_i32(template.display_id + 1_000_000);
-    w.write_i32(pos.x);
-    w.write_i32(pos.y);
-    w.write_i32(pos.z);
-    w.write_i32(pos.heading);
-    w.write_i32(cs.m_atk_spd);
-    w.write_i32(cs.p_atk_spd);
-    for v in [run, walk, 0, 0, 0, 0, 0, 0] {
-        w.write_i16(v); // run/walk, swim run/walk, fly-ground run/walk, fly run/walk
-    }
-    w.write_f64(mult);
-    w.write_f64(1.0); // attack speed multiplier
-    w.write_f64(collision.radius);
-    w.write_f64(collision.height);
-    w.write_i32(0); // right hand weapon
-    w.write_i32(0); // body armor
-    w.write_i32(0); // left hand weapon
-    w.write_u8(match kind {
-        PetInfoKind::Summoned => 2,
-        PetInfoKind::Default => 1,
+    let pet_template = pet.and(world.data.pet_data.get(npc.npc_id));
+    let level = pet.map_or(template.level, |p| p.level);
+    let (exp, exp_this_level, exp_next_level) = match (pet, pet_template) {
+        (Some(p), Some(t)) => (p.exp, t.exp_for_level(level), t.exp_for_level(level + 1)),
+        // `Summon.getExpForThisLevel` reads the player table for a servitor.
+        _ => (
+            0,
+            world.data.experience.exp_for_level(level),
+            world.data.experience.exp_for_level(level + 1),
+        ),
+    };
+    let pet_inv = pet.and_then(|_| {
+        world
+            .objects
+            .get_component::<crate::model::inventory::PetInventory>(&owner_oid)
     });
-    w.write_i32(-1); // NPCString id
-    // A servitor sends its name only when the template is server-side named;
-    // otherwise the client uses the template's own.
-    w.write_string(if template.server_side_name {
-        &template.name
-    } else {
-        ""
+    let (weapon, armor, weight) = pet_inv.map_or((0, 0, 0), |inv| {
+        (
+            inv.0.paperdoll_item_id(PaperdollSlot::RHand),
+            inv.0.paperdoll_item_id(PaperdollSlot::Chest),
+            crate::game_loop::stats::weight::total_load(&inv.0, &world.data) as i32,
+        )
     });
-    w.write_i32(-1); // NPCString id
-    w.write_string(&owner_name); // the title slot carries the owner's name
-    w.write_u8(0); // pvp flag
-    w.write_i32(0); // reputation
-    w.write_i32(cur_fed);
-    w.write_i32(max_fed);
-    w.write_i32(vitals.cur_hp as i32);
-    w.write_i32(vitals.max_hp);
-    w.write_i32(vitals.cur_mp as i32);
-    w.write_i32(vitals.max_mp);
-    w.write_i64(0); // sp
-    w.write_u8(template.level as u8);
-    w.write_i64(0); // exp
-    w.write_i64(0); // exp at this level
-    w.write_i64(0); // exp for next level
-    w.write_i32(0); // carried weight (pets only)
-    w.write_i32(0); // max load
-    w.write_i32(cs.p_atk as i32);
-    w.write_i32(cs.p_def as i32);
-    w.write_i32(cs.accuracy);
-    w.write_i32(cs.evasion);
-    w.write_i32(cs.crit_hit as i32);
-    w.write_i32(cs.m_atk as i32);
-    w.write_i32(cs.m_def as i32);
-    w.write_i32(cs.magic_accuracy);
-    w.write_i32(cs.magic_evasion);
-    w.write_i32(cs.m_crit_hit as i32);
-    w.write_i32(speeds.move_speed() as i32);
-    w.write_i32(cs.p_atk_spd);
-    w.write_i32(cs.m_atk_spd);
-    w.write_u8(0); // ride status
-    w.write_u8(0); // team
-    w.write_u8(0); // soulshots per hit
-    w.write_u8(0); // spiritshots per hit
-    w.write_i32(0);
-    w.write_i32(0); // transformation id
-    w.write_u8(0); // used summon points
-    w.write_u8(0); // max summon points
-    let aves = crate::game_loop::abnormal::visual_effects(world, servitor_oid);
-    w.write_i16(aves.len() as i16);
-    for id in aves {
-        w.write_i16(id);
+    // `Summon.getSoulShotsPerHit` defaults to 1 (no template shot counts are
+    // modelled); a pet reads its level row.
+    let (soulshots, spiritshots) = pet_template
+        .and_then(|t| t.level_row(level))
+        .map_or((1, 1), |r| (r.soulshot_count, r.spiritshot_count));
+    let cats = &world.data.categories;
+    let mountable = pet.is_some()
+        && (cats.contains("STRIDER", npc.npc_id) || cats.contains("WYVERN_GROUP", npc.npc_id));
+
+    let view = server_packets::PetInfoView {
+        summon_type: if pet.is_some() { 2 } else { 1 },
+        object_id: servitor_oid,
+        display_id: template.display_id,
+        pos,
+        speeds,
+        live: &live,
+        base_p_atk_spd: template.base_p_atk_spd,
+        collision_radius: collision.radius,
+        collision_height: collision.height,
+        weapon,
+        armor,
+        has_owner: true,
+        value,
+        // Pet renaming is not modelled, so a pet's name is always the
+        // client-side template name; a servitor sends its name only when the
+        // template is server-side named.
+        name: if pet.is_none() && template.server_side_name {
+            &template.name
+        } else {
+            ""
+        },
+        title: &owner.name,
+        pvp_flag,
+        karma: owner.karma(),
+        fed,
+        hp: (vitals.cur_hp as i32, vitals.max_hp),
+        mp: (vitals.cur_mp as i32, vitals.max_mp),
+        sp: pet.map_or(0, |p| p.sp as i32),
+        level,
+        exp,
+        exp_this_level,
+        exp_next_level,
+        weight,
+        max_load: if pet.is_some() {
+            crate::game_loop::stats::weight::max_load(world, servitor_oid)
+        } else {
+            0
+        },
+        p_atk: cs.p_atk as i32,
+        p_def: cs.p_def as i32,
+        m_atk: cs.m_atk as i32,
+        m_def: cs.m_def as i32,
+        accuracy: cs.accuracy,
+        evasion: cs.evasion,
+        critical: cs.crit_hit as i32,
+        move_speed: speeds.move_speed() as i32,
+        mountable,
+        team: npc.team,
+        soulshots_per_hit: soulshots,
+        spiritshots_per_hit: spiritshots,
+    };
+    Some(build(&view))
+}
+
+/// CT_0 `PetStatusUpdate` — the owner's HP/MP/food/exp bars.
+fn send_pet_status_update(world: &World, owner_oid: i32, servitor_oid: i32) {
+    if let Some(pkt) = with_pet_info_view(
+        world,
+        owner_oid,
+        servitor_oid,
+        0,
+        server_packets::pet_status_update,
+    ) {
+        send_to_player(world, owner_oid, pkt);
     }
-    // `_statusMask`: 0x02 "can be chatted with" is unconditional in Java;
-    // 0x04 is "running", which a freshly summoned servitor is
-    // (`summon.setRunning()`).
-    let mut status = 0x02u8 | 0x04;
-    if vitals.dead {
-        status |= 0x10;
-    }
-    w.write_u8(status);
-    Some(w.into_bytes())
 }
 
 /// Set or clear the owner's summon link. Every spawn and despawn path goes

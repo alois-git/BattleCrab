@@ -6,7 +6,6 @@ use crate::game_loop::character::inventory;
 use crate::game_loop::items::ground_items;
 use crate::game_loop::party;
 use crate::game_loop::party::command_channel;
-use crate::game_loop::party::rooms;
 use crate::game_loop::social::chat;
 use crate::network::server_packets::opcodes;
 use crate::network::server_packets::sm_ids;
@@ -115,7 +114,7 @@ fn ask_accept_forms_a_channel_with_the_right_packets() {
     );
     assert!(
         ids_after_opcode(&leader_pkts, opcodes::SYSTEM_MESSAGE)
-            .contains(&sm_ids::C1_IS_INVITING_YOU_TO_A_COMMAND_CHANNEL_DO_YOU_ACCEPT)
+            .contains(&sm_ids::S1_HAS_INVITED_YOU_TO_JOIN_A_COMMAND_CHANNEL_DO_YOU_WISH_TO_ACCEPT)
     );
     assert!(
         drain(&mut rxs[3]).is_empty(),
@@ -133,19 +132,14 @@ fn ask_accept_forms_a_channel_with_the_right_packets() {
     assert_eq!(cc.leader, 3001);
     assert_eq!(cc.parties.len(), 2);
 
-    // A's side: formation SM + open window; the joining party's add was
-    // announced to the pre-existing channel (party A) via ExMPCCPartyInfoUpdate.
+    // A's side: formation SM + open window (CT_0 has no
+    // ExMPCCPartyInfoUpdate).
     let a_pkts = drain(&mut rxs[0]);
     assert!(
         ids_after_opcode(&a_pkts, opcodes::SYSTEM_MESSAGE)
             .contains(&sm_ids::THE_COMMAND_CHANNEL_HAS_BEEN_FORMED)
     );
     assert!(a_pkts.iter().any(|p| is_ex(p, opcodes::EX_OPEN_MPCC)));
-    assert!(
-        a_pkts
-            .iter()
-            .any(|p| is_ex(p, opcodes::EX_MPCC_PARTY_INFO_UPDATE))
-    );
     // B's side: joined SM + open window.
     let b_pkts = drain(&mut rxs[2]);
     assert!(
@@ -165,7 +159,7 @@ fn ask_accept_forms_a_channel_with_the_right_packets() {
     );
     assert!(
         ids_after_opcode(&drain(&mut rxs[0]), opcodes::SYSTEM_MESSAGE)
-            .contains(&sm_ids::C1_S_PARTY_IS_ALREADY_A_MEMBER_OF_THE_COMMAND_CHANNEL)
+            .contains(&sm_ids::S1_S_PARTY_IS_ALREADY_A_MEMBER_OF_THE_COMMAND_CHANNEL)
     );
 }
 
@@ -276,11 +270,33 @@ fn cc_chat_channels_gate_on_leadership() {
     let commander = crate::enums::ChatType::PartyroomCommander.client_id();
     let all = crate::enums::ChatType::PartyroomAll.client_id();
 
+    // CT_0 `ChatPartyRoomCommander`/`ChatPartyRoomAll`: a channel under five
+    // parties refuses the line.
+    chat::handle_say2(&mut world, 1, &say2_body("early", commander, None));
+    let early = drain(&mut rxs[0]);
+    assert!(!early.iter().any(|p| p[0] == opcodes::CREATURE_SAY));
+    assert!(ids_after_opcode(&early, opcodes::SYSTEM_MESSAGE).contains(
+        &sm_ids::THE_COMMAND_CHANNEL_IS_ACTIVATED_ONLY_WHEN_THERE_ARE_AT_LEAST_5_PARTIES_PARTICIPATING
+    ));
+    // Pad the channel to five parties (three one-man filler parties).
+    let mut _fillers = Vec::new();
+    for (cid, oid) in [(11u32, 3011), (12, 3012), (13, 3013)] {
+        _fillers.push(ingame_player(&mut world, cid, oid, 0, 0, 0));
+        let pid = make_party(&mut world, &[oid], LootRule::FindersKeepers);
+        world
+            .command_channels
+            .values_mut()
+            .next()
+            .unwrap()
+            .parties
+            .push(pid);
+    }
+
     // Channel 15: only the CC leader; every member of every party hears it.
     chat::handle_say2(&mut world, 1, &say2_body("go", commander, None));
     for rx in &mut rxs {
         assert!(
-            drain(rx).iter().any(|p| p[0] == opcodes::SAY2),
+            drain(rx).iter().any(|p| p[0] == opcodes::CREATURE_SAY),
             "every CC member hears the commander line"
         );
     }
@@ -292,166 +308,16 @@ fn cc_chat_channels_gate_on_leadership() {
 
     // Channel 16: any party leader, but not a plain member.
     chat::handle_say2(&mut world, 3, &say2_body("ok", all, None));
-    assert!(drain(&mut rxs[1]).iter().any(|p| p[0] == opcodes::SAY2));
+    assert!(
+        drain(&mut rxs[1])
+            .iter()
+            .any(|p| p[0] == opcodes::CREATURE_SAY)
+    );
     for rx in &mut rxs {
         drain(rx);
     }
     chat::handle_say2(&mut world, 4, &say2_body("no", all, None));
     assert!(drain(&mut rxs[0]).is_empty(), "member may not speak on 16");
-}
-
-#[test]
-fn mpcc_room_lifecycle() {
-    let (mut world, ..) = test_world();
-    let mut rxs = two_parties(&mut world);
-    form_channel(&mut world);
-    let mut solo_rx = ingame_player(&mut world, 5, 3005, 0, 0, 0);
-    for rx in &mut rxs {
-        drain(rx);
-    }
-    fn req_party_match_cfg() -> Vec<u8> {
-        [vec![cop::REQUEST_PARTY_MATCH_CONFIG], {
-            let mut w = PacketWriter::new();
-            w.write_i32(1);
-            w.write_i32(-1);
-            w.write_i32(1);
-            w.into_bytes()
-        }]
-        .concat()
-    }
-    drain(&mut solo_rx);
-
-    // A channelled non-CC-leader may not use the matching screen.
-    on_packet(&mut world, 3, req_party_match_cfg());
-    assert!(ids_after_opcode(&drain(&mut rxs[2]), opcodes::SYSTEM_MESSAGE).contains(
-        &sm_ids::THE_COMMAND_CHANNEL_AFFILIATED_PARTY_S_PARTY_MEMBER_CANNOT_USE_THE_MATCHING_SCREEN
-    ));
-
-    // The CC leader opening the board creates the MPCC room.
-    on_packet(&mut world, 1, req_party_match_cfg());
-    let leader_pkts = drain(&mut rxs[0]);
-    assert!(
-        ids_after_opcode(&leader_pkts, opcodes::SYSTEM_MESSAGE)
-            .contains(&sm_ids::THE_COMMAND_CHANNEL_MATCHING_ROOM_WAS_CREATED)
-    );
-    assert!(
-        leader_pkts
-            .iter()
-            .any(|p| is_ex(p, opcodes::EX_MPCC_ROOM_INFO))
-    );
-    assert!(
-        leader_pkts
-            .iter()
-            .any(|p| is_ex(p, opcodes::EX_MPCC_ROOM_MEMBER))
-    );
-    let room_id = world.matching_rooms.room_id_of(3001).expect("room exists");
-    assert_eq!(
-        world.matching_rooms.get(room_id).unwrap().kind,
-        model::matching_room::RoomKind::CommandChannel
-    );
-    assert_eq!(
-        world.matching_rooms.get(room_id).unwrap().max_members,
-        50,
-        "hardcoded CC-room cap"
-    );
-
-    // The CC room is invisible to the party-room browser…
-    assert!(
-        world
-            .matching_rooms
-            .find_rooms(-1, model::matching_room::RoomLevelFilter::All, 1, |_| 0)
-            .is_empty()
-    );
-
-    // …and shows in the MPCC browser (exact-location match).
-    let leader_location = rooms::location_of(&world, 3001);
-    on_packet(
-        &mut world,
-        5,
-        ex_packet(cp::ex_opcodes::REQUEST_EX_LIST_MPCC_WAITING, &{
-            let mut w = PacketWriter::new();
-            w.write_i32(1); // page
-            w.write_i32(leader_location);
-            w.write_i32(1); // level filter value
-            w.into_bytes()
-        }),
-    );
-    let list = drain(&mut solo_rx)
-        .into_iter()
-        .find(|p| is_ex(p, opcodes::EX_LIST_MPCC_WAITING))
-        .expect("CC room list");
-    let mut r = commons::network::PacketReader::new(&list[3..]);
-    assert_eq!(r.read_i32().unwrap(), 1, "one room total");
-
-    // A solo player joins: add-row + SM 3003 to the room, window to joiner.
-    on_packet(
-        &mut world,
-        5,
-        ex_packet(
-            cp::ex_opcodes::REQUEST_EX_JOIN_MPCC_ROOM,
-            &i32_body(room_id),
-        ),
-    );
-    let joiner_pkts = drain(&mut solo_rx);
-    assert!(
-        joiner_pkts
-            .iter()
-            .any(|p| is_ex(p, opcodes::EX_MPCC_ROOM_INFO))
-    );
-    assert!(
-        joiner_pkts
-            .iter()
-            .any(|p| is_ex(p, opcodes::EX_MPCC_ROOM_MEMBER))
-    );
-    let leader_pkts = drain(&mut rxs[0]);
-    assert!(
-        leader_pkts
-            .iter()
-            .any(|p| is_ex(p, opcodes::EX_MANAGE_PARTY_ROOM_MEMBER))
-    );
-    assert!(
-        ids_after_opcode(&leader_pkts, opcodes::SYSTEM_MESSAGE)
-            .contains(&sm_ids::C1_ENTERED_THE_COMMAND_CHANNEL_MATCHING_ROOM)
-    );
-
-    // The member-type rows: leader = 3 (CC leader), solo joiner = 6 (no party).
-    let member_pkt = joiner_pkts
-        .iter()
-        .find(|p| is_ex(p, opcodes::EX_MPCC_ROOM_MEMBER))
-        .unwrap();
-    let mut r = commons::network::PacketReader::new(&member_pkt[3..]);
-    assert_eq!(r.read_i32().unwrap(), 6, "recipient type: no party");
-    assert_eq!(r.read_i32().unwrap(), 2, "two in the room");
-
-    // Withdraw: SM 2997 and back on the waiting list.
-    on_packet(
-        &mut world,
-        5,
-        ex_packet(cp::ex_opcodes::REQUEST_EX_WITHDRAW_MPCC_ROOM, &[]),
-    );
-    assert!(
-        ids_after_opcode(&drain(&mut solo_rx), opcodes::SYSTEM_MESSAGE)
-            .contains(&sm_ids::YOU_EXITED_FROM_THE_COMMAND_CHANNEL_MATCHING_ROOM)
-    );
-    assert!(world.matching_rooms.is_waiting(3005));
-    drain(&mut rxs[0]);
-
-    // Dismiss: SM 2994 + ExDissmissMPCCRoom, room gone.
-    on_packet(
-        &mut world,
-        1,
-        ex_packet(cp::ex_opcodes::REQUEST_EX_DISMISS_MPCC_ROOM, &[]),
-    );
-    let pkts = drain(&mut rxs[0]);
-    assert!(
-        ids_after_opcode(&pkts, opcodes::SYSTEM_MESSAGE)
-            .contains(&sm_ids::THE_COMMAND_CHANNEL_MATCHING_ROOM_WAS_CANCELLED)
-    );
-    assert!(
-        pkts.iter()
-            .any(|p| is_ex(p, opcodes::EX_DISSMISS_MPCC_ROOM))
-    );
-    assert!(world.matching_rooms.room_id_of(3001).is_none());
 }
 
 /// Register `npc_id` with one guaranteed drop of `drop_item` and spawn it.
@@ -529,7 +395,7 @@ fn raid_loot_rights_protect_the_drop_for_the_channel() {
         let pkts = drain(rx);
         let say = pkts
             .iter()
-            .find(|p| p[0] == opcodes::SAY2)
+            .find(|p| p[0] == opcodes::CREATURE_SAY)
             .expect("looting-rights announcement");
         let (oid, ty, _, text, _) = parse_creature_say(say);
         assert_eq!((oid, ty), (0, 16), "sender 0 on PARTYROOM_ALL");

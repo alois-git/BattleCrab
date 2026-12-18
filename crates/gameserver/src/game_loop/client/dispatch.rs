@@ -21,8 +21,8 @@ use crate::game_loop::combat::{duel, handle_attack_request};
 use crate::game_loop::social::chat::{block_list, handle_say2};
 
 use crate::game_loop::items::{
-    augment, enchant, ground_items, handle_request_item_list, handle_request_save_inventory_order,
-    handle_request_un_equip_item, handle_use_item, item_auction,
+    augment, enchant, ground_items, handle_request_item_list, handle_request_un_equip_item,
+    handle_use_item,
 };
 
 use crate::game_loop::net::{handle_logout, handle_request_restart};
@@ -34,10 +34,8 @@ use super::shortcuts::{
 use crate::game_loop::combat::target::{handle_action, handle_request_target_canceld};
 use crate::game_loop::skills::cast::handle_request_magic_skill_use;
 use crate::game_loop::skills::handle_request_acquire_skill;
-use crate::game_loop::skills::handle_request_dispel;
 use crate::game_loop::space::position::{
-    handle_ex_send_selected_quest_zone_id, handle_move_backward_to_location,
-    handle_request_stop_move, handle_validate_position,
+    handle_move_backward_to_location, handle_validate_position,
 };
 
 /// Dispatch one decrypted client packet body (opcode + payload) on the game
@@ -61,7 +59,12 @@ pub(crate) fn on_packet(world: &mut World, client_id: u32, data: Vec<u8>) {
             data.len()
         );
     }
-    // Java calls the flood protector from inside each of 41 packet handlers;
+    // CT_0 `GamePacketHandler`: an opcode not valid in the connection's
+    // current `ConnectionState` is dropped before it is read.
+    if !opcode_allowed(world.clients.get(&client_id), opcode) {
+        return;
+    }
+    // Java calls the flood protector from inside each of 31 packet handlers;
     // this port has one dispatch site, so the check is table-driven here
     // (`flood::action_for_opcode`). Extended (`0xD0`) packets are charged in
     // `on_ex_packet`, once their sub-opcode is known.
@@ -80,16 +83,14 @@ pub(crate) fn on_packet(world: &mut World, client_id: u32, data: Vec<u8>) {
         }
         return;
     }
-    // `Player.onActionRequest()` — Java calls it from exactly these five
-    // packets (its sixth caller, `AutoPlayTaskManager`, is post-Interlude).
+    // `Player.onActionRequest()` — CT_0 calls it from these five packets.
     // Kept as one hook rather than five scattered calls so the set stays
     // greppable; see `game_loop::spawn_protection`.
     if matches!(
         opcode,
         cop::ACTION
-            | cop::ATTACK
             | cop::ATTACK_REQUEST
-            | cop::MOVE_BACKWARD_TO_LOCATION
+            | cop::MOVE_TO_LOCATION
             | cop::REQUEST_MAGIC_SKILL_USE
             | cop::USE_ITEM
     ) && let Some(player) = world.player_oid(client_id)
@@ -162,31 +163,56 @@ pub(crate) fn on_packet(world: &mut World, client_id: u32, data: Vec<u8>) {
         cop::REQUEST_MAGIC_SKILL_USE => handle_request_magic_skill_use(world, client_id, body),
         cop::REQUEST_ACQUIRE_SKILL => handle_request_acquire_skill(world, client_id, body),
         cop::REQUEST_ACQUIRE_SKILL_INFO => {
-            // `RequestAcquireSkillInfo` (ddd): only the PLEDGE branch is
-            // answered (the class flow works off the enter-world skill list).
-            // The SUBPLEDGE branch stays unanswered on purpose: squad skills
-            // (`subPledgeSkillTree.xml`) need clan level 8+ and Knight's
-            // Epaulettes (9910/9911), and the tree's own comment marks it
-            // "Confirmed CT2.5" — no Interlude clan can reach it.
-            let mut r = commons::network::PacketReader::new(body);
-            if let (Some(id), Some(level), Some(kind)) = (r.read_i32(), r.read_i32(), r.read_i32())
-                && kind == crate::network::client_packets::combat::RequestAcquireSkill::PLEDGE
-            {
-                crate::game_loop::clans::handle_request_pledge_skill_info(
-                    world, client_id, id, level,
-                );
-            }
+            crate::game_loop::skills::handle_request_acquire_skill_info(world, client_id, body)
         }
         cop::ACTION => handle_action(world, client_id, body),
-        cop::ATTACK | cop::ATTACK_REQUEST => handle_attack_request(world, client_id, body),
+        cop::ATTACK_REQUEST => handle_attack_request(world, client_id, body),
         cop::APPEARING => handle_appearing(world, client_id),
         cop::REQUEST_RESTART_POINT => handle_request_restart_point(world, client_id, body),
         cop::REQUEST_TARGET_CANCELD => handle_request_target_canceld(world, client_id, body),
-        cop::MOVE_BACKWARD_TO_LOCATION => handle_move_backward_to_location(world, client_id, body),
+        cop::MOVE_TO_LOCATION => handle_move_backward_to_location(world, client_id, body),
         cop::VALIDATE_POSITION => handle_validate_position(world, client_id, body),
         cop::CANNOT_MOVE_ANYMORE => {
             crate::game_loop::space::position::handle_cannot_move_anymore(world, client_id, body)
         }
+        // MoveWithDelta: Java reads dx/dy/dz and its `runImpl` is empty.
+        cop::MOVE_WITH_DELTA => {}
+        // RequestSocialAction / ChangeMoveType2 / ChangeWaitType2: the
+        // client's `/social…`, walk/run and sit/stand toggles.
+        cop::REQUEST_SOCIAL_ACTION => {
+            super::actions::handle_request_social_action(world, client_id, body)
+        }
+        cop::CHANGE_MOVE_TYPE2 => super::actions::handle_change_move_type2(world, client_id, body),
+        cop::CHANGE_WAIT_TYPE2 => super::actions::handle_change_wait_type2(world, client_id, body),
+        // RequestRecordInfo (IN_GAME): resend UserInfo and every visible
+        // object's info.
+        cop::REQUEST_RECORD_INFO => {
+            if let Some(player) = world.player_oid(client_id) {
+                crate::game_loop::space::visibility::resend_visible_info(world, client_id, player);
+            }
+        }
+        // RequestNetPing (IN_GAME): answered with `NetPing(gameTime)`.
+        cop::NET_PING => {
+            if let Some(cs @ ClientSession::InGame(_)) = world.clients.get(&client_id) {
+                cs.send(server_packets::net_ping(
+                    crate::game_loop::upkeep::game_time::game_time_minutes(),
+                ));
+            }
+        }
+        // Read-and-drop in CT_0: `RequestPledgeExtendedInfo` (empty
+        // `runImpl`), `GameGuardReply` (stores a flag nothing reads), and the
+        // two `ClientPackets` rows with a `null` handler
+        // (`RequestSurrenderPersonally`, `RequestBuyProcure`).
+        cop::REQUEST_PLEDGE_EXTENDED_INFO
+        | cop::GAME_GUARD_REPLY
+        | cop::REQUEST_SURRENDER_PERSONALLY
+        | cop::REQUEST_BUY_PROCURE => {}
+        // RequestReply{Start,Stop,Surrender}PledgeWar: each returns at once
+        // unless `getActiveRequester()` is set, which the clan-war path never
+        // does (see `network::client_packets`).
+        cop::REQUEST_REPLY_START_PLEDGE_WAR
+        | cop::REQUEST_REPLY_STOP_PLEDGE_WAR
+        | cop::REQUEST_REPLY_SURRENDER_PLEDGE_WAR => {}
         // `RequestSiegeInfo` is an **empty handler** in this Java build (both
         // `readImpl` and `runImpl` are no-ops) — the `SiegeInfo` window is
         // pushed by the castle Siege Manager's bypass instead. Accepted and
@@ -202,11 +228,6 @@ pub(crate) fn on_packet(world: &mut World, client_id: u32, data: Vec<u8>) {
         }
         cop::REQUEST_PETITION_CANCEL => {
             crate::game_loop::moderation::petition::on_request_petition_cancel(world, client_id)
-        }
-        cop::REQUEST_PETITION_FEEDBACK => {
-            crate::game_loop::moderation::petition::on_request_petition_feedback(
-                world, client_id, body,
-            )
         }
         cop::REQUEST_BYPASS_TO_SERVER => handle_request_bypass_to_server(world, client_id, body),
         // RequestSiegeAttackerList / RequestSiegeDefenderList (G24): view a
@@ -239,7 +260,7 @@ pub(crate) fn on_packet(world: &mut World, client_id: u32, data: Vec<u8>) {
             crate::game_loop::community_board::handle_parse_command(world, client_id, &command);
         }
         // RequestBBSwrite (IN_GAME): a board write/submit.
-        cop::REQUEST_BBS_WRITE => {
+        cop::REQUEST_B_B_SWRITE => {
             if let Some([url, a1, a2, a3, a4, a5]) = cp::social::read_bbs_write(body) {
                 crate::game_loop::community_board::handle_write_command(
                     world,
@@ -413,11 +434,11 @@ pub(crate) fn on_packet(world: &mut World, client_id: u32, data: Vec<u8>) {
         cop::REQUEST_SURRENDER_PLEDGE_WAR => {
             crate::game_loop::clans::handle_request_surrender_pledge_war(world, client_id, body)
         }
+        cop::REQUEST_EVALUATE => {
+            crate::game_loop::character::reco::handle_request_evaluate(world, client_id, body)
+        }
         cop::REQUEST_PLEDGE_MEMBER_LIST => {
             crate::game_loop::clans::handle_request_pledge_member_list(world, client_id)
-        }
-        cop::REQUEST_MAGIC_SKILL_LIST => {
-            crate::game_loop::skills::handle_request_magic_skill_list(world, client_id, body)
         }
         cop::REQUEST_GM_LIST => crate::game_loop::admin::handle_request_gm_list(world, client_id),
         cop::SNOOP_QUIT => {
@@ -433,7 +454,7 @@ pub(crate) fn on_packet(world: &mut World, client_id: u32, data: Vec<u8>) {
         cop::REQUEST_PREVIEW_ITEM => {
             crate::game_loop::commerce::shop::handle_request_preview_item(world, client_id, body)
         }
-        cop::REQUEST_GM_COMMAND => {
+        cop::REQUEST_G_M_COMMAND => {
             crate::game_loop::admin::handle_request_gm_command(world, client_id, body)
         }
         cop::START_ROTATING => {
@@ -508,10 +529,11 @@ pub(crate) fn on_packet(world: &mut World, client_id: u32, data: Vec<u8>) {
         cop::REQUEST_SEND_FRIEND_MSG => {
             friends::handle_request_send_friend_msg(world, client_id, body)
         }
-        // RequestShowMiniMap (IN_GAME): empty body; open the world map.
+        // RequestShowMiniMap (IN_GAME): empty body; CT_0 answers
+        // `ShowMiniMap(1665)`.
         cop::REQUEST_SHOW_MINI_MAP => {
             if let Some(cs @ ClientSession::InGame(_)) = world.clients.get(&client_id) {
-                cs.send(server_packets::show_mini_map(0));
+                cs.send(server_packets::show_mini_map(1665));
             }
         }
         // RequestRecipeBookOpen (IN_GAME): the "Common Craft" / "Dwarven Craft"
@@ -537,9 +559,6 @@ pub(crate) fn on_packet(world: &mut World, client_id: u32, data: Vec<u8>) {
             if let Some(id) = cp::commerce::read_recipe_single_int(body) {
                 crate::game_loop::commerce::crafting::handle_make_self(world, client_id, id);
             }
-        }
-        cop::REQUEST_RECIPE_SHOP_MANAGE_LIST => {
-            crate::game_loop::commerce::crafting::open_manage(world, client_id)
         }
         cop::REQUEST_RECIPE_SHOP_MESSAGE_SET => {
             if let Some(name) = cp::commerce::read_recipe_shop_message_set(body) {
@@ -619,51 +638,36 @@ pub(crate) fn on_ex_packet(world: &mut World, client_id: u32, body: &[u8]) {
         "client {client_id} → ex-opcode 0x{sub:04x} ({} B)",
         ex_body.len()
     );
+    // Every CT_0 `ExClientPackets` row is IN_GAME only.
+    if world.player_oid(client_id).is_none() {
+        return;
+    }
     if let Some(action) = flood::action_for_ex_opcode(sub)
         && !flood::gate(world, client_id, action)
     {
         return;
     }
     match sub {
-        exop::REQUEST_CHARACTER_NAME_CREATABLE => {
-            lobby::handle_request_character_name_creatable(world, client_id, ex_body)
-        }
-        // `RequestKeyMapping` (ENTERING + IN_GAME): replay the stored UI key
-        // mapping. Java answers nothing at all when `StoreCharUiSettings` is
-        // off — not an empty layout — so the whole reply is gated, not just its
-        // contents. A character who never saved one gets Java's empty payload.
-        exop::REQUEST_KEY_MAPPING if world.cfg.character.store_ui_settings => {
-            let mapping = super::settings::stored_key_mapping(world, client_id);
-            if let Some(cs) = world.clients.get(&client_id)
-                && matches!(cs, ClientSession::Entering(_) | ClientSession::InGame(_))
-            {
-                cs.send(server_packets::ex_ui_setting(&mapping));
-            }
-        }
-        // `RequestSaveKeyMapping` opens with `if (!STORE_UI_SETTINGS … ) return`
-        // — with the key off the layout is dropped rather than stored.
-        exop::REQUEST_SAVE_KEY_MAPPING if world.cfg.character.store_ui_settings => {
-            super::settings::handle_save_key_mapping(world, client_id, ex_body)
-        }
         exop::REQUEST_CONFIRM_TARGET_ITEM => {
             augment::handle_confirm_target_item(world, client_id, ex_body)
         }
-        exop::REQUEST_CONFIRM_GEMSTONE => {
+        exop::REQUEST_CONFIRM_GEM_STONE => {
             augment::handle_confirm_gemstone(world, client_id, ex_body)
         }
         exop::REQUEST_CONFIRM_CANCEL_ITEM => {
             augment::handle_confirm_cancel_item(world, client_id, ex_body)
         }
-        // RequestManorList (IN_GAME): the castles that offer a manor — the seed
-        // catalogue's castles when manor is enabled, else an empty list.
+        // RequestManorList (IN_GAME): CT_0 answers with every castle (id +
+        // name), sorted by id, whatever `AllowManor` says.
         exop::REQUEST_MANOR_LIST => {
-            let castle_ids = if world.cfg.general.allow_manor {
-                world.data.manor.manor_castle_ids()
-            } else {
-                Vec::new()
-            };
+            let mut castles: Vec<(i32, String)> = world
+                .castles
+                .iter()
+                .map(|c| (c.id, c.name.clone()))
+                .collect();
+            castles.sort_unstable_by_key(|&(id, _)| id);
             if let Some(cs @ ClientSession::InGame(_)) = world.clients.get(&client_id) {
-                cs.send(server_packets::ex_send_manor_list(&castle_ids));
+                cs.send(server_packets::ex_send_manor_list(&castles));
             }
         }
         // RequestProcureCropList (IN_GAME): a player sells crops at a Manor
@@ -680,35 +684,6 @@ pub(crate) fn on_ex_packet(world: &mut World, client_id: u32, body: &[u8]) {
         exop::REQUEST_SET_CROP if world.cfg.general.allow_manor => {
             crate::game_loop::manor::handle_request_set_crop(world, client_id, ex_body);
         }
-        // EndScenePlayer / RequestExEscapeScene (IN_GAME): a cinematic ended
-        // on its own, or the player pressed Esc during an escapable one
-        // (`//playmovie` is the only movie route on this dist).
-        exop::END_SCENE_PLAYER => {
-            crate::game_loop::admin::effects::handle_end_scene_player(world, client_id, ex_body);
-        }
-        exop::REQUEST_EX_ESCAPE_SCENE => {
-            crate::game_loop::admin::effects::handle_escape_scene(world, client_id);
-        }
-        // RequestUserBanInfo (IN_GAME): consumed silently, which is exactly
-        // what Java does — `ExClientPackets` registers it as
-        // `REQUEST_USER_BAN_INFO(0x138, null, IN_GAME)`, a **null** handler
-        // factory. Its answer `ExUserBanInfo` (0xFE 0x1D1) exists only as a
-        // `ServerPackets` enum entry: no such class is in the tree, so nothing
-        // upstream ever builds or sends one. There is nothing here to port
-        // (verified 2026-08-07).
-        exop::REQUEST_USER_BAN_INFO => {}
-        // ExSendClientIni (AUTHENTICATED): the client reports its client.ini
-        // after auth; Mobius registers a null handler, so consume it silently.
-        exop::EX_SEND_CLIENT_INI => {}
-        // RequestHardWareInfo (G31): store the client's hardware fingerprint,
-        // then apply any HWID punishment now known to match (the packet can
-        // arrive after enter-world, so re-check here rather than only on login).
-        exop::REQUEST_HARDWARE_INFO => {
-            if let Some(hw) = cp::session::HardwareInfo::read(ex_body) {
-                world.hwids.insert(client_id, hw);
-                crate::game_loop::moderation::punishment::on_hwid_received(world, client_id);
-            }
-        }
         // Olympiad observer mode (G25): leave observing, or (re)open the
         // ongoing-match list. The list request/refresh just re-sends it.
         exop::REQUEST_OLYMPIAD_OBSERVER_END => {
@@ -720,22 +695,17 @@ pub(crate) fn on_ex_packet(world: &mut World, client_id: u32, body: &[u8]) {
                 }
             }
         }
-        exop::REQUEST_OLYMPIAD_MATCH_LIST | exop::REQUEST_EX_OLYMPIAD_MATCH_LIST_REFRESH => {
+        exop::REQUEST_OLYMPIAD_MATCH_LIST => {
             crate::game_loop::olympiad::send_match_list(world, client_id);
         }
-        // RequestExMagicSkillUseGround (IN_GAME): a GROUND-target cast aimed
-        // at a world position (G19).
         exop::REQUEST_CURSED_WEAPON_LIST => {
             crate::game_loop::items::cursed_weapon::handle_request_list(world, client_id)
         }
         exop::REQUEST_CURSED_WEAPON_LOCATION => {
             crate::game_loop::items::cursed_weapon::handle_request_location(world, client_id)
         }
-        exop::SET_PRIVATE_STORE_WHOLE_MSG => {
-            crate::game_loop::commerce::private_store::handle_set_whole_msg(
-                world, client_id, ex_body,
-            )
-        }
+        // RequestExMagicSkillUseGround (IN_GAME): a GROUND-target cast aimed
+        // at a world position.
         exop::REQUEST_EX_MAGIC_SKILL_USE_GROUND => {
             crate::game_loop::skills::cast::handle_request_magic_skill_use_ground(
                 world, client_id, ex_body,
@@ -753,104 +723,24 @@ pub(crate) fn on_ex_packet(world: &mut World, client_id: u32, body: &[u8]) {
                 world, client_id, ex_body,
             )
         }
-        exop::REQUEST_EX_ENCHANT_SKILL_INFO_DETAIL => {
-            crate::game_loop::skills::enchant::handle_request_enchant_skill_info_detail(
-                world, client_id, ex_body,
-            )
+        // RequestWriteHeroWords (IN_GAME): a hero sets the words shown atop
+        // their diary (`Hero.setHeroMessage`, at most 300 characters).
+        exop::REQUEST_WRITE_HERO_WORDS => {
+            handle_request_write_hero_words(world, client_id, ex_body)
         }
+        // RequestGetBossRecord (IN_GAME): the raid-point window.
+        exop::REQUEST_GET_BOSS_RECORD => handle_request_get_boss_record(world, client_id),
+        // RequestExFishRanking: answered only with `AltFishChampionshipEnabled`,
+        // and the fishing championship is not ported — nothing is sent.
+        // RequestPCCafeCouponUse: CT_0 only logs the coupon string.
+        exop::REQUEST_EX_FISH_RANKING | exop::REQUEST_PC_CAFE_COUPON_USE => {}
         exop::REQUEST_DUEL_START => duel::handle_request_duel_start(world, client_id, ex_body),
         exop::REQUEST_DUEL_ANSWER_START => {
             duel::handle_request_duel_answer(world, client_id, ex_body)
         }
         exop::REQUEST_DUEL_SURRENDER => duel::handle_request_duel_surrender(world, client_id),
-        exop::REQUEST_SAVE_INVENTORY_ORDER => {
-            handle_request_save_inventory_order(world, client_id, ex_body)
-        }
-        // RequestExRqItemLink (IN_GAME): the "?" on a shift-clicked item link
-        // in chat was clicked; answer with that item's row.
-        exop::REQUEST_EX_RQ_ITEM_LINK => {
-            crate::game_loop::social::chat::handle_request_item_link(world, client_id, ex_body)
-        }
-        // RequestStopMove (IN_GAME): empty body; stop the walk at the current spot.
-        exop::REQUEST_STOP_MOVE => handle_request_stop_move(world, client_id),
-        // ExSendSelectedQuestZoneID (IN_GAME): store the selected quest zone id.
-        exop::EX_SEND_SELECTED_QUEST_ZONE_ID => {
-            handle_ex_send_selected_quest_zone_id(world, client_id, ex_body)
-        }
-        // RequestAllCastleInfo / RequestAllFortressInfo (IN_GAME): the world
-        // map window asking for the ownership overlays. Java also refreshes
-        // the requester's PartyMemberPosition on the castle request (the map
-        // shows party member dots).
-        exop::REQUEST_ALL_CASTLE_INFO => {
-            if let Some(cs @ ClientSession::InGame(session)) = world.clients.get(&client_id) {
-                cs.send(server_packets::ex_show_castle_info(world));
-                let player_id = session.player_object_id();
-                if let Some(&crate::model::components::social::PartyRef(party_id)) =
-                    world.objects.get_component(&player_id)
-                    && let Some(party) = world.parties.get(&party_id)
-                {
-                    let locations: Vec<(i32, i32, i32, i32)> = party
-                        .members
-                        .iter()
-                        .filter_map(|&m| {
-                            world
-                                .objects
-                                .get_component::<crate::model::components::space::Position>(&m)
-                                .map(|p| (m, p.x, p.y, p.z))
-                        })
-                        .collect();
-                    cs.send(server_packets::party_member_position(&locations));
-                }
-            }
-        }
-        exop::REQUEST_ALL_FORTRESS_INFO => {
-            if let Some(cs @ ClientSession::InGame(_)) = world.clients.get(&client_id) {
-                cs.send(server_packets::ex_show_fortress_info());
-            }
-        }
-        exop::REQUEST_AUTO_SOULSHOT => {
+        exop::REQUEST_AUTO_SOUL_SHOT => {
             crate::game_loop::items::handle_request_auto_soul_shot(world, client_id, ex_body)
-        }
-        // ExRequestAutoFish (IN_GAME): toggle auto-fishing.
-        exop::REQUEST_EX_AUTO_FISH => {
-            if let Some(ClientSession::InGame(s)) = world.clients.get(&client_id) {
-                let player = s.player_object_id();
-                crate::game_loop::activities::fishing::toggle_fishing(world, player);
-            }
-        }
-        // Item auction (G30.5): bid on / request info about an auction.
-        exop::REQUEST_POST_ITEM_LIST => {
-            crate::game_loop::mail::handle_post_item_list(world, client_id)
-        }
-        exop::REQUEST_RECEIVED_POST_LIST => {
-            crate::game_loop::mail::handle_received_post_list(world, client_id)
-        }
-        exop::REQUEST_SENT_POST_LIST => {
-            crate::game_loop::mail::handle_sent_post_list(world, client_id)
-        }
-        exop::REQUEST_SEND_POST => {
-            crate::game_loop::mail::handle_send_post(world, client_id, ex_body)
-        }
-        exop::REQUEST_RECEIVED_POST => {
-            crate::game_loop::mail::handle_received_post(world, client_id, ex_body)
-        }
-        exop::REQUEST_SENT_POST => {
-            crate::game_loop::mail::handle_sent_post(world, client_id, ex_body)
-        }
-        exop::REQUEST_DELETE_RECEIVED_POST => {
-            crate::game_loop::mail::handle_delete_received_post(world, client_id, ex_body)
-        }
-        exop::REQUEST_DELETE_SENT_POST => {
-            crate::game_loop::mail::handle_delete_sent_post(world, client_id, ex_body)
-        }
-        exop::REQUEST_POST_ATTACHMENT => {
-            crate::game_loop::mail::handle_post_attachment(world, client_id, ex_body)
-        }
-        exop::REQUEST_REJECT_POST_ATTACHMENT => {
-            crate::game_loop::mail::handle_reject_post_attachment(world, client_id, ex_body)
-        }
-        exop::REQUEST_CANCEL_POST_ATTACHMENT => {
-            crate::game_loop::mail::handle_cancel_post_attachment(world, client_id, ex_body)
         }
         exop::REQUEST_OUST_FROM_PARTY_ROOM => {
             crate::game_loop::party::rooms::handle_oust_from_party_room(world, client_id, ex_body)
@@ -873,21 +763,6 @@ pub(crate) fn on_ex_packet(world: &mut World, client_id: u32, body: &[u8]) {
         exop::REQUEST_LIST_PARTY_MATCHING_WAITING_ROOM => {
             crate::game_loop::party::rooms::handle_list_waiting_room(world, client_id, ex_body)
         }
-        exop::REQUEST_BID_ITEM_AUCTION => item_auction::on_request_bid(world, client_id, ex_body),
-        exop::REQUEST_INFO_ITEM_AUCTION => item_auction::on_request_info(world, client_id, ex_body),
-        exop::REQUEST_EX_ADD_ENCHANT_SCROLL_ITEM => {
-            enchant::handle_add_scroll(world, client_id, ex_body)
-        }
-        exop::REQUEST_EX_TRY_TO_PUT_ENCHANT_TARGET_ITEM => {
-            enchant::handle_put_target(world, client_id, ex_body)
-        }
-        exop::REQUEST_EX_CANCEL_ENCHANT_ITEM => enchant::handle_cancel(world, client_id),
-        exop::REQUEST_EX_TRY_TO_PUT_ENCHANT_SUPPORT_ITEM => {
-            enchant::handle_put_support(world, client_id, ex_body)
-        }
-        exop::REQUEST_EX_REMOVE_ENCHANT_SUPPORT_ITEM => {
-            enchant::handle_remove_support(world, client_id)
-        }
         exop::REQUEST_CONFIRM_REFINER_ITEM => {
             augment::handle_confirm_refiner(world, client_id, ex_body)
         }
@@ -895,15 +770,6 @@ pub(crate) fn on_ex_packet(world: &mut World, client_id: u32, body: &[u8]) {
         exop::REQUEST_REFINE_CANCEL => augment::handle_refine_cancel(world, client_id, ex_body),
         exop::REQUEST_CHANGE_PARTY_LEADER => {
             party::handle_request_change_party_leader(world, client_id, ex_body)
-        }
-        exop::REQUEST_PARTY_LOOT_MODIFICATION => {
-            party::handle_request_party_loot_modification(world, client_id, ex_body)
-        }
-        exop::ANSWER_PARTY_LOOT_MODIFICATION => {
-            party::handle_answer_party_loot_modification(world, client_id, ex_body)
-        }
-        exop::REQUEST_VOTE_NEW => {
-            crate::game_loop::character::reco::handle_request_vote_new(world, client_id, ex_body)
         }
         // Clan ranks & power grades (G18 slice 3).
         exop::REQUEST_PLEDGE_POWER_GRADE_LIST => {
@@ -941,73 +807,6 @@ pub(crate) fn on_ex_packet(world: &mut World, client_id: u32, body: &[u8]) {
                 world, client_id, ex_body,
             )
         }
-        // Clan recruitment registry (G18 slice 8): the board (browse/search/
-        // register/detail), the applicant queue (view/accept/reject), the
-        // global waiting list (browse/register), and open-joining sign-in.
-        exop::REQUEST_PLEDGE_RECRUIT_INFO => {
-            crate::game_loop::clans::handle_request_pledge_recruit_info(world, client_id, ex_body)
-        }
-        exop::REQUEST_PLEDGE_RECRUIT_BOARD_SEARCH => {
-            crate::game_loop::clans::handle_request_pledge_recruit_board_search(
-                world, client_id, ex_body,
-            )
-        }
-        exop::REQUEST_PLEDGE_RECRUIT_BOARD_ACCESS => {
-            crate::game_loop::clans::handle_request_pledge_recruit_board_access(
-                world, client_id, ex_body,
-            )
-        }
-        exop::REQUEST_PLEDGE_RECRUIT_BOARD_DETAIL => {
-            crate::game_loop::clans::handle_request_pledge_recruit_board_detail(
-                world, client_id, ex_body,
-            )
-        }
-        exop::REQUEST_PLEDGE_WAITING_APPLY => {
-            crate::game_loop::clans::handle_request_pledge_waiting_apply(world, client_id, ex_body)
-        }
-        exop::REQUEST_PLEDGE_WAITING_LIST => {
-            crate::game_loop::clans::handle_request_pledge_waiting_list(world, client_id, ex_body)
-        }
-        exop::REQUEST_PLEDGE_WAITING_USER => {
-            crate::game_loop::clans::handle_request_pledge_waiting_user(world, client_id, ex_body)
-        }
-        exop::REQUEST_PLEDGE_WAITING_USER_ACCEPT => {
-            crate::game_loop::clans::handle_request_pledge_waiting_user_accept(
-                world, client_id, ex_body,
-            )
-        }
-        exop::REQUEST_PLEDGE_DRAFT_LIST_SEARCH => {
-            crate::game_loop::clans::handle_request_pledge_draft_list_search(
-                world, client_id, ex_body,
-            )
-        }
-        exop::REQUEST_PLEDGE_DRAFT_LIST_APPLY => {
-            crate::game_loop::clans::handle_request_pledge_draft_list_apply(
-                world, client_id, ex_body,
-            )
-        }
-        exop::REQUEST_PLEDGE_SIGN_IN_FOR_OPEN_JOINING_METHOD => {
-            crate::game_loop::clans::handle_request_pledge_sign_in_for_open_joining_method(
-                world, client_id, ex_body,
-            )
-        }
-        exop::REQUEST_PLEDGE_RECRUIT_APPLY_INFO => {
-            crate::game_loop::clans::handle_request_pledge_recruit_apply_info(world, client_id)
-        }
-        exop::REQUEST_PLEDGE_WAITING_APPLIED => {
-            crate::game_loop::clans::handle_request_pledge_waiting_applied(world, client_id)
-        }
-        // RequestDispel (IN_GAME): alt+click a buff icon to cancel the buff.
-        exop::REQUEST_DISPEL => handle_request_dispel(world, client_id, ex_body),
-        // RequestBuySellUIClose: Java answers `sendItemList(true)`, i.e. the
-        // same refresh as RequestItemList — including its
-        // `isInventoryDisabled()` gate, which `handle_request_item_list`
-        // applies for both.
-        exop::REQUEST_BUY_SELL_UI_CLOSE => handle_request_item_list(world, client_id),
-        // RequestRefundItem (IN_GAME): buy back from the sell window's refund tab.
-        exop::REQUEST_REFUND_ITEM => {
-            crate::game_loop::commerce::shop::handle_request_refund_item(world, client_id, ex_body)
-        }
         // Command channels (MPCC).
         exop::REQUEST_EX_ASK_JOIN_MPCC => {
             crate::game_loop::party::command_channel::handle_request_ex_ask_join_mpcc(
@@ -1029,59 +828,84 @@ pub(crate) fn on_ex_packet(world: &mut World, client_id: u32, body: &[u8]) {
                 world, client_id, ex_body,
             )
         }
-        // MPCC matching rooms.
-        exop::REQUEST_EX_LIST_MPCC_WAITING => {
-            crate::game_loop::party::command_channel::handle_request_ex_list_mpcc_waiting(
-                world, client_id, ex_body,
-            )
-        }
-        exop::REQUEST_EX_MANAGE_MPCC_ROOM => {
-            crate::game_loop::party::command_channel::handle_request_ex_manage_mpcc_room(
-                world, client_id, ex_body,
-            )
-        }
-        exop::REQUEST_EX_JOIN_MPCC_ROOM => {
-            crate::game_loop::party::command_channel::handle_request_ex_join_mpcc_room(
-                world, client_id, ex_body,
-            )
-        }
-        exop::REQUEST_EX_OUST_FROM_MPCC_ROOM => {
-            crate::game_loop::party::command_channel::handle_request_ex_oust_from_mpcc_room(
-                world, client_id, ex_body,
-            )
-        }
-        exop::REQUEST_EX_DISMISS_MPCC_ROOM => {
-            crate::game_loop::party::command_channel::handle_request_ex_dismiss_mpcc_room(
-                world, client_id,
-            )
-        }
-        exop::REQUEST_EX_WITHDRAW_MPCC_ROOM => {
-            crate::game_loop::party::command_channel::handle_request_ex_withdraw_mpcc_room(
-                world, client_id,
-            )
-        }
-        exop::REQUEST_EX_MPCC_PARTYMASTER_LIST => {
-            crate::game_loop::party::command_channel::handle_request_ex_mpcc_partymaster_list(
-                world, client_id,
-            )
-        }
-        exop::REQUEST_GOTO_LOBBY => {
-            let maybe_session = world.clients.get(&client_id);
-            if let Some(ClientSession::InLobby(session)) = maybe_session {
-                let body = server_packets::char_selection_info(
-                    &session.state.account,
-                    session.play_ok1(),
-                    &session.state.chars,
-                    -1,
-                    world.max_characters_per_account,
-                    &world.data.experience,
-                    &world.cursed_weapons,
-                );
-                session.send(body);
-            }
-        }
         _ => report_probe(world, client_id, Probe::ExOpcode(sub, ex_body)),
     }
+}
+
+/// CT_0 `ClientPackets` connection states, mapped onto the port's session
+/// lifecycle: CONNECTED = `Connecting`, AUTHENTICATED = `Authenticated` /
+/// `InLobby` (character selection), ENTERING = `Entering`, IN_GAME =
+/// `InGame`. `ProtocolVersion` is consumed by the network task before the
+/// game thread ever sees a packet, so a late one is dropped here; `0xD0` is
+/// valid in every state and gated per sub-opcode in [`on_ex_packet`].
+fn opcode_allowed(session: Option<&ClientSession>, opcode: u8) -> bool {
+    let Some(session) = session else {
+        return false;
+    };
+    let lobby = matches!(
+        session,
+        ClientSession::Authenticated(_) | ClientSession::InLobby(_)
+    );
+    let in_game = matches!(session, ClientSession::InGame(_));
+    match opcode {
+        cop::PROTOCOL_VERSION => false,
+        cop::AUTH_LOGIN => matches!(session, ClientSession::Connecting(_)),
+        cop::CHARACTER_CREATE
+        | cop::CHARACTER_DELETE
+        | cop::CHARACTER_SELECT
+        | cop::NEW_CHARACTER
+        | cop::CHARACTER_RESTORE => lobby,
+        cop::LOGOUT | cop::REQUEST_PLEDGE_CREST => lobby || in_game,
+        cop::ENTER_WORLD => matches!(session, ClientSession::Entering(_)),
+        cop::EX_PACKET => true,
+        _ => in_game,
+    }
+}
+
+/// Port of `clientpackets/RequestWriteHeroWords.runImpl`.
+///
+/// SKIP(data): Java keeps the words in `Hero.HERO_MESSAGE` and writes them to
+/// `heroes.message` on shutdown (`shutdown()` → `saveHeroMessage`); the port
+/// has no such save, so the words last until the next restart.
+fn handle_request_write_hero_words(world: &mut World, client_id: u32, ex_body: &[u8]) {
+    let Some(words) = commons::network::PacketReader::new(ex_body).read_string() else {
+        return;
+    };
+    let Some(player) = world.player_oid(client_id) else {
+        return;
+    };
+    if !world
+        .objects
+        .get_component::<crate::model::Player>(&player)
+        .is_some_and(|p| p.is_hero)
+    {
+        return;
+    }
+    if words.encode_utf16().count() > 300 {
+        return;
+    }
+    if let Some(info) = world.olympiad.hero_info.get_mut(&player) {
+        info.message = words;
+    }
+}
+
+/// Port of `clientpackets/RequestGetBossRecord.runImpl` → `ExGetBossRecord`.
+///
+/// SKIP(data): the port keeps one raid-point total per player
+/// (`Player::raidboss_points`), not `RaidBossPointsManager`'s per-boss map,
+/// and no server-wide ranking. A player with no points gets Java's
+/// null-list form (all zeros); otherwise the total with ranking 0 and an
+/// empty per-boss list.
+fn handle_request_get_boss_record(world: &mut World, client_id: u32) {
+    let Some(ClientSession::InGame(s)) = world.clients.get(&client_id) else {
+        return;
+    };
+    let points = world
+        .objects
+        .get_component::<crate::model::Player>(&s.player_object_id())
+        .map_or(0, |p| p.raidboss_points);
+    let bosses: Option<&[(i32, i32)]> = if points > 0 { Some(&[]) } else { None };
+    s.send(server_packets::ex_get_boss_record(0, points, bosses));
 }
 
 /// Log an unrecognised request once per connection (see
@@ -1112,7 +936,7 @@ fn dispatch_dlg_answer(world: &mut World, client_id: u32, body: &[u8]) {
         // echoes which summoner it is answering, and a prompt must not be
         // answered into a *different* summoner's teleport.
         || (answer.message_id
-            == server_packets::sm_ids::C1_WISHES_TO_SUMMON_YOU_FROM_S2_DO_YOU_ACCEPT as i32
+            == server_packets::sm_ids::S1_WISHES_TO_SUMMON_YOU_FROM_S2_DO_YOU_ACCEPT as i32
             && oid.is_some_and(|oid| {
                 crate::game_loop::skills::effects::summoning::accept_summon_request(
                     world,

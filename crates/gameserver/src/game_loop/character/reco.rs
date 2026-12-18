@@ -6,13 +6,9 @@
 //! and are persisted in `character_reco_bonus` by the memory-first autosave; see
 //! `db::load_reco_bonus` / `store_player_tx` / `create_character`.
 
-use crate::game_loop::helpers::player_name_or_empty;
-use crate::game_loop::helpers::send_to_player;
-use commons::network::PacketReader;
-
 use crate::game_loop::helpers::send_sm_to_player as send_sm;
 use crate::model::Player;
-use crate::network::server_packets::{self, SmParam, sm_ids};
+use crate::network::server_packets::sm_ids;
 use crate::scheduler::ScheduledTask;
 use crate::world::World;
 
@@ -31,127 +27,6 @@ pub(crate) fn clamp_reco(value: i32) -> i32 {
 /// (no `CharInfo` broadcast; that's `broadcastUserInfo`).
 fn update_user_info(world: &World, object_id: i32) {
     super::player_info::send_user_info(world, object_id);
-}
-
-fn send_ex_vote(world: &World, object_id: i32) {
-    let Some(p) = world.objects.get_component::<Player>(&object_id) else {
-        return;
-    };
-    let (rec_left, rec_have) = (p.rec_left, p.rec_have);
-    send_to_player(
-        world,
-        object_id,
-        server_packets::ex_vote_system_info(rec_left, rec_have),
-    );
-}
-
-/// Port of `clientpackets/RequestVoteNew` — recommend the targeted player.
-pub(crate) fn handle_request_vote_new(world: &mut World, client_id: u32, body: &[u8]) {
-    let Some(player) = world.player_oid(client_id) else {
-        return;
-    };
-    let Some(target_id) = PacketReader::new(body).read_i32() else {
-        return;
-    };
-
-    // `player.getTarget()`.
-    let target = crate::game_loop::combat::target::current(world, player);
-    let Some(target) = target else {
-        // Java: `object == null` → SELECT_TARGET.
-        send_sm(world, player, sm_ids::SELECT_TARGET, &[]);
-        return;
-    };
-    // Java: `object instanceof Player`. A non-player target (NPC) falls to the
-    // else branch → THAT_IS_AN_INCORRECT_TARGET.
-    // SKIP(fake-players): Java also has a fake-player branch here — recommending
-    // a `fakePlayerTalkable` NPC decrements `rec_left` with no `rec_have` target
-    // to credit. Not a gap: fake players are a Mobius `config/Custom/*` feature
-    // that `docs/SCOPE.md` scopes out except where the operator enables them, and
-    // this dist ships `Custom/FakePlayers.ini` with `EnableFakePlayers = False`.
-    // The same skip is recorded for bot reporting in `bot_report.rs`. Reviving
-    // it means porting `FakePlayerData`/`FakePlayerInfo` first, not adding a
-    // branch here.
-    if world.objects.get_component::<Player>(&target).is_none() {
-        send_sm(world, player, sm_ids::THAT_IS_AN_INCORRECT_TARGET, &[]);
-        return;
-    }
-
-    // `target.getObjectId() != _targetId` → silent drop (stale packet).
-    if target != target_id {
-        return;
-    }
-    if target == player {
-        send_sm(world, player, sm_ids::YOU_CANNOT_RECOMMEND_YOURSELF, &[]);
-        return;
-    }
-    let rec_left = world
-        .objects
-        .get_component::<Player>(&player)
-        .map_or(0, |p| p.rec_left);
-    if rec_left <= 0 {
-        send_sm(
-            world,
-            player,
-            sm_ids::YOU_ARE_OUT_OF_RECOMMENDATIONS_TRY_AGAIN_LATER,
-            &[],
-        );
-        return;
-    }
-    let target_rec_have = world
-        .objects
-        .get_component::<Player>(&target)
-        .map_or(0, |p| p.rec_have);
-    if target_rec_have >= 255 {
-        send_sm(
-            world,
-            player,
-            sm_ids::YOUR_SELECTED_TARGET_CAN_NO_LONGER_RECEIVE_A_RECOMMENDATION,
-            &[],
-        );
-        return;
-    }
-
-    // `player.giveRecom(target)`: target.incRecomHave() + player.decRecomLeft().
-    if let Some(t) = world.objects.get_component_mut::<Player>(&target)
-        && t.rec_have < 255
-    {
-        t.rec_have += 1;
-    }
-    let player_rec_left = {
-        let p = world
-            .objects
-            .get_component_mut::<Player>(&player)
-            .expect("player online");
-        if p.rec_left > 0 {
-            p.rec_left -= 1;
-        }
-        p.rec_left
-    };
-
-    // "You have recommended $c1. You have $s2 recommendations left."
-    let target_name = player_name_or_empty(world, target);
-    send_sm(
-        world,
-        player,
-        sm_ids::YOU_HAVE_RECOMMENDED_C1_YOU_HAVE_S2_RECOMMENDATIONS_LEFT,
-        &[
-            SmParam::PlayerName(target_name),
-            SmParam::Int(player_rec_left),
-        ],
-    );
-    // "You have been recommended by $c1." to the target.
-    let player_name = player_name_or_empty(world, player);
-    send_sm(
-        world,
-        target,
-        sm_ids::YOU_HAVE_BEEN_RECOMMENDED_BY_C1,
-        &[SmParam::PlayerName(player_name)],
-    );
-
-    update_user_info(world, player);
-    super::player_info::broadcast_user_info(world, target);
-    send_ex_vote(world, player);
-    send_ex_vote(world, target);
 }
 
 /// Port of `handlers/effecthandlers/GiveRecommendation.instant` — grant the
@@ -181,14 +56,12 @@ pub(crate) fn apply_give_recommendation(
         if let Some(p) = world.objects.get_component_mut::<Player>(&effected_oid) {
             p.rec_have = clamp_reco(p.rec_have + recommendations_given);
         }
-        send_sm(
+        crate::game_loop::helpers::send_message_to_player(
             world,
             effected_oid,
-            sm_ids::YOU_OBTAINED_S1_RECOMMENDATION_S,
-            &[SmParam::Int(recommendations_given)],
+            &format!("You obtained {recommendations_given} Recommendation(s)."),
         );
         update_user_info(world, effected_oid);
-        send_ex_vote(world, effected_oid);
     } else if world
         .objects
         .get_component::<Player>(&effector_oid)
@@ -227,11 +100,10 @@ pub(crate) fn handle_reco_give(world: &mut World, player_object_id: i32, seq: u6
         amount
     };
 
-    send_sm(
+    crate::game_loop::helpers::send_message_to_player(
         world,
         player_object_id,
-        sm_ids::YOU_OBTAINED_S1_RECOMMENDATION_S,
-        &[SmParam::Int(reco_to_give)],
+        &format!("You obtained {reco_to_give} Recommendation(s)."),
     );
     update_user_info(world, player_object_id);
 
@@ -276,7 +148,98 @@ pub(crate) fn reset_recommends(world: &mut World) {
             p.rec_left = 0;
             p.rec_have = clamp_reco(p.rec_have - 20);
         }
-        send_ex_vote(world, oid);
         super::player_info::broadcast_user_info(world, oid);
     }
+}
+
+/// CT_0 `RequestEvaluate` (`readInt()` target id, ignored — the player's
+/// current target decides). Gives one recommendation to the targeted player.
+///
+/// CT_0's per-day `Recommendations.canGive` list (`THAT_CHARACTER_HAS_ALREADY_BEEN_RECOMMENDED`)
+/// is not tracked by the port, so the same player can be recommended more
+/// than once per day while `rec_left` lasts.
+pub(crate) fn handle_request_evaluate(world: &mut World, client_id: u32, body: &[u8]) {
+    let mut r = commons::network::PacketReader::new(body);
+    if r.read_i32().is_none() {
+        return;
+    }
+    let Some(player) = world.player_oid(client_id) else {
+        return;
+    };
+    let Some(target) = crate::game_loop::combat::target::current_player(world, player) else {
+        send_sm(world, player, sm_ids::SELECT_TARGET, &[]);
+        return;
+    };
+    let Some((level, rec_left)) = world
+        .objects
+        .get_component::<Player>(&player)
+        .map(|p| (p.level, p.rec_left))
+    else {
+        return;
+    };
+    if level < 10 {
+        send_sm(
+            world,
+            player,
+            sm_ids::ONLY_CHARACTERS_OF_LEVEL_10_OR_ABOVE_ARE_AUTHORIZED_TO_MAKE_RECOMMENDATIONS,
+            &[],
+        );
+        return;
+    }
+    if target == player {
+        send_sm(world, player, sm_ids::YOU_CANNOT_RECOMMEND_YOURSELF, &[]);
+        return;
+    }
+    if rec_left <= 0 {
+        send_sm(
+            world,
+            player,
+            sm_ids::YOU_ARE_NOT_AUTHORIZED_TO_MAKE_FURTHER_RECOMMENDATIONS_AT_THIS_TIME_YOU_WILL_RECEIVE_MORE_RECOMMENDATION_CREDITS_EACH_DAY_AT_1_P_M,
+            &[],
+        );
+        return;
+    }
+    let target_have = world
+        .objects
+        .get_component::<Player>(&target)
+        .map_or(0, |p| p.rec_have);
+    if target_have >= 255 {
+        send_sm(
+            world,
+            player,
+            sm_ids::YOUR_SELECTED_TARGET_CAN_NO_LONGER_RECEIVE_A_RECOMMENDATION,
+            &[],
+        );
+        return;
+    }
+
+    // `Recommendations.give(target)`.
+    if let Some(t) = world.objects.get_component_mut::<Player>(&target) {
+        t.rec_have = clamp_reco(t.rec_have + 1);
+    }
+    if let Some(p) = world.objects.get_component_mut::<Player>(&player) {
+        p.rec_left = clamp_reco(p.rec_left - 1);
+    }
+
+    let target_name = crate::game_loop::helpers::player_name_or_empty(world, target);
+    let player_name = crate::game_loop::helpers::player_name_or_empty(world, player);
+    send_sm(
+        world,
+        player,
+        sm_ids::YOU_HAVE_RECOMMENDED_S1_YOU_ARE_AUTHORIZED_TO_MAKE_S2_MORE_RECOMMENDATIONS,
+        &[
+            crate::network::server_packets::SmParam::PlayerName(target_name),
+            crate::network::server_packets::SmParam::Int(rec_left - 1),
+        ],
+    );
+    send_sm(
+        world,
+        target,
+        sm_ids::YOU_HAVE_BEEN_RECOMMENDED_BY_S1,
+        &[crate::network::server_packets::SmParam::PlayerName(
+            player_name,
+        )],
+    );
+    update_user_info(world, player);
+    super::player_info::broadcast_user_info(world, target);
 }

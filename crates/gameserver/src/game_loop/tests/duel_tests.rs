@@ -96,7 +96,7 @@ fn declining_ends_it() {
     assert!(world.duels.is_empty(), "no duel started");
     assert!(has_sm(
         &drain(&mut oa),
-        server_packets::sm_ids::C1_HAS_DECLINED_YOUR_CHALLENGE_TO_A_DUEL
+        server_packets::sm_ids::S1_HAS_DECLINED_YOUR_CHALLENGE_TO_A_DUEL
     ));
 }
 
@@ -139,7 +139,7 @@ fn low_hp_refuses_the_duel() {
     );
     assert!(has_sm(
         &drain(&mut oa),
-        server_packets::sm_ids::C1_CANNOT_DUEL_BECAUSE_C1_S_HP_OR_MP_IS_BELOW_50
+        server_packets::sm_ids::S1_CANNOT_DUEL_BECAUSE_S1_S_HP_OR_MP_IS_BELOW_50_PERCENT
     ));
 }
 
@@ -172,7 +172,7 @@ fn out_of_range_refuses() {
     assert!(!world.objects.has_component::<PendingDuel>(&B));
     assert!(has_sm(
         &drain(&mut oa),
-        server_packets::sm_ids::C1_IS_TOO_FAR_AWAY_TO_RECEIVE_A_DUEL_CHALLENGE
+        server_packets::sm_ids::S1_CANNOT_RECEIVE_A_DUEL_CHALLENGE_BECAUSE_S1_IS_TOO_FAR_AWAY
     ));
 }
 
@@ -222,7 +222,7 @@ fn surrender_ends_the_duel() {
     assert!(!duel::is_in_duel(&world, A) && !duel::is_in_duel(&world, B));
     assert!(has_sm(
         &drain(&mut oa),
-        server_packets::sm_ids::C1_HAS_WON_THE_DUEL
+        server_packets::sm_ids::S1_HAS_WON_THE_DUEL
     ));
 }
 

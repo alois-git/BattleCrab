@@ -1,7 +1,6 @@
-//! Port of the friend system: `clientpackets/friend/*` (invite, answer,
-//! delete, list, message) + the enter/leave-world notifications. Block list,
-//! memos and `RequestExFriendListExtended` are out of scope
-//! (PLAN_G10_SOCIAL.md §4).
+//! Port of the CT_0 friend system: `RequestFriendInvite`,
+//! `RequestAnswerFriendInvite`, `RequestFriendDel`, `RequestFriendList`,
+//! `RequestSendFriendMsg` + the enter/leave-world notifications.
 
 use crate::db::FriendInfo;
 use crate::game_loop::helpers::{
@@ -11,32 +10,33 @@ use crate::game_loop::social::chat::block_list;
 use crate::model::Player;
 use crate::model::components::social::{Friends, PendingRequest, RequestKind};
 use crate::network::client_packets as cp;
-use crate::network::server_packets::{self, FriendEntry, SmParam, friend_status_mode, sm_ids};
+use crate::network::server_packets::{self, FriendEntry, SmParam, l2_friend_action, sm_ids};
 use crate::world::World;
 
 use crate::game_loop::party::{
     REQUEST_TIMEOUT_TICKS, clear_linked_request, find_player_by_name, install_request,
 };
 
+/// CT_0's friend-list cap (`getFriends().getIds().size() >= 64`).
+const MAX_FRIENDS: usize = 64;
+
+fn friend_count(world: &World, object_id: i32) -> usize {
+    world
+        .objects
+        .get_component::<Friends>(&object_id)
+        .map_or(0, |fl| fl.0.len())
+}
+
 fn is_online(world: &World, object_id: i32) -> bool {
     client_for_player(world, object_id).is_some()
 }
 
-/// A friend snapshot → the packet entry (live online flag; live level/class
-/// when the friend is in the world).
+/// A friend snapshot → the packet entry (live online flag).
 fn entry_of(world: &World, info: &FriendInfo) -> FriendEntry {
-    let online = is_online(world, info.char_id);
-    let (level, class_id) = world
-        .objects
-        .get_component::<Player>(&info.char_id)
-        .map(|p| (p.level, p.class_id))
-        .unwrap_or((info.level, info.class_id));
     FriendEntry {
         char_id: info.char_id,
         name: info.name.clone(),
-        level,
-        class_id,
-        online,
+        online: is_online(world, info.char_id),
     }
 }
 
@@ -53,10 +53,10 @@ fn info_of(world: &World, object_id: i32) -> Option<FriendInfo> {
         })
 }
 
-/// The `L2FriendList` packet for a player's current snapshot.
-pub(crate) fn l2_friend_list_packet(world: &World, friends: &Friends) -> Vec<u8> {
+/// The `FriendList` packet for a player's current snapshot.
+pub(crate) fn friend_list_packet(world: &World, friends: &Friends) -> Vec<u8> {
     let entries: Vec<FriendEntry> = friends.0.iter().map(|f| entry_of(world, f)).collect();
-    server_packets::l2_friend_list(&entries)
+    server_packets::friend_list(&entries)
 }
 
 // ---------------------------------------------------------------------------
@@ -71,10 +71,10 @@ pub(crate) fn on_enter_world(world: &World, object_id: i32) {
     };
     let name = player_name_or_empty(world, object_id);
     let sm = server_packets::system_message_with(
-        sm_ids::YOUR_FRIEND_S1_JUST_LOGGED_IN,
+        sm_ids::S1_FRIEND_HAS_LOGGED_IN,
         &[SmParam::Text(name.clone())],
     );
-    let status = server_packets::friend_status(friend_status_mode::ONLINE, &name, 0);
+    let status = server_packets::friend_status(true, &name, object_id);
     for f in &friends.0 {
         if is_online(world, f.char_id) {
             send_to_player(world, f.char_id, sm.clone());
@@ -90,7 +90,7 @@ pub(crate) fn on_leave_world(world: &World, object_id: i32) {
         return;
     };
     let name = player_name_or_empty(world, object_id);
-    let status = server_packets::friend_status(friend_status_mode::OFFLINE, &name, object_id);
+    let status = server_packets::friend_status(false, &name, object_id);
     for f in &friends.0 {
         if f.char_id != object_id && is_online(world, f.char_id) {
             send_to_player(world, f.char_id, status.clone());
@@ -111,7 +111,12 @@ pub(crate) fn handle_request_friend_invite(world: &mut World, client_id: u32, bo
     };
 
     let Some((_, friend)) = find_player_by_name(world, &name) else {
-        send_sm_to_player(world, player, sm_ids::FRIEND_INVITE_TARGET_NOT_FOUND, &[]);
+        send_sm_to_player(
+            world,
+            player,
+            sm_ids::THE_USER_WHO_REQUESTED_TO_BECOME_FRIENDS_IS_NOT_FOUND_IN_THE_GAME,
+            &[],
+        );
         return;
     };
     if friend == player {
@@ -123,19 +128,31 @@ pub(crate) fn handle_request_friend_invite(world: &mut World, client_id: u32, bo
         );
         return;
     }
-    // Java `RequestFriendInvite` checks **both** lists, in this order and
-    // *before* the already-a-friend test, with deliberately different answers:
-    // being blocked *by* the target is a literal line that does not name them,
-    // while having blocked the target names them.
+    if world.olympiad.in_competition.contains(&player)
+        || world.olympiad.in_competition.contains(&friend)
+    {
+        send_message(
+            world,
+            client_id,
+            "A user currently participating in the Olympiad cannot send party and friend invitations.",
+        );
+        return;
+    }
+    // CT_0 `RequestFriendInvite` checks **both** lists, in this order and
+    // *before* the already-a-friend test, with different answers.
     if block_list::is_blocked(world, friend, player) {
-        send_message(world, client_id, "You are in target's block list.");
+        send_message(
+            world,
+            client_id,
+            &format!("You are in {name}'s block list."),
+        );
         return;
     }
     if block_list::is_blocked(world, player, friend) {
         send_sm_to_player(
             world,
             player,
-            sm_ids::YOU_HAVE_BLOCKED_C1,
+            sm_ids::YOU_HAVE_BLOCKED_S1,
             &[SmParam::Text(name.clone())],
         );
         return;
@@ -148,18 +165,25 @@ pub(crate) fn handle_request_friend_invite(world: &mut World, client_id: u32, bo
         send_sm_to_player(
             world,
             player,
-            sm_ids::THIS_PLAYER_IS_ALREADY_REGISTERED_ON_YOUR_FRIENDS_LIST,
+            sm_ids::THIS_PLAYER_IS_ALREADY_REGISTERED_IN_YOUR_FRIENDS_LIST,
             &[],
         );
         return;
     }
-    if world.objects.has_component::<PendingRequest>(&friend)
-        || world.objects.has_component::<PendingRequest>(&player)
-    {
+    if friend_count(world, player) >= MAX_FRIENDS {
         send_sm_to_player(
             world,
             player,
-            sm_ids::C1_IS_ON_ANOTHER_TASK_PLEASE_TRY_AGAIN_LATER,
+            sm_ids::YOU_MAY_REGISTER_UP_TO_64_PEOPLE_ON_YOUR_LIST,
+            &[],
+        );
+        return;
+    }
+    if world.objects.has_component::<PendingRequest>(&friend) {
+        send_sm_to_player(
+            world,
+            player,
+            sm_ids::S1_IS_BUSY_PLEASE_TRY_AGAIN_LATER,
             &[SmParam::Text(name.clone())],
         );
         return;
@@ -178,11 +202,16 @@ pub(crate) fn handle_request_friend_invite(world: &mut World, client_id: u32, bo
         friend,
         server_packets::friend_add_request(&requestor_name),
     );
-    send_sm_to_player(
+    crate::game_loop::helpers::send_message_to_player(
         world,
         player,
-        sm_ids::YOU_VE_REQUESTED_C1_TO_BE_ON_YOUR_FRIENDS_LIST,
-        &[SmParam::Text(name)],
+        &format!("You've requested {name} to be on your Friends List."),
+    );
+    send_sm_to_player(
+        world,
+        friend,
+        sm_ids::S1_HAS_REQUESTED_TO_BECOME_FRIENDS,
+        &[SmParam::Text(requestor_name)],
     );
 }
 
@@ -217,12 +246,11 @@ pub(crate) fn handle_request_answer_friend_invite(world: &mut World, client_id: 
             .get_component::<Friends>(&requestor)
             .is_some_and(|fl| fl.0.iter().any(|f| f.char_id == player));
     if already {
-        let name = player_name_or_empty(world, player);
         send_sm_to_player(
             world,
             requestor,
-            sm_ids::C1_IS_ALREADY_ON_YOUR_FRIEND_LIST,
-            &[SmParam::Text(name)],
+            sm_ids::THIS_PLAYER_IS_ALREADY_REGISTERED_IN_YOUR_FRIENDS_LIST,
+            &[],
         );
         return;
     }
@@ -231,10 +259,21 @@ pub(crate) fn handle_request_answer_friend_invite(world: &mut World, client_id: 
         send_sm_to_player(
             world,
             requestor,
-            sm_ids::YOU_HAVE_FAILED_TO_ADD_A_FRIEND,
+            sm_ids::YOU_HAVE_FAILED_TO_ADD_A_FRIEND_TO_YOUR_FRIENDS_LIST,
             &[],
         );
         return;
+    }
+    for (who, list_owner) in [(requestor, requestor), (player, player)] {
+        if friend_count(world, list_owner) >= MAX_FRIENDS {
+            send_sm_to_player(
+                world,
+                who,
+                sm_ids::YOU_MAY_REGISTER_UP_TO_64_PEOPLE_ON_YOUR_LIST,
+                &[],
+            );
+            return;
+        }
     }
 
     let (Some(player_info), Some(requestor_info)) =
@@ -253,7 +292,12 @@ pub(crate) fn handle_request_answer_friend_invite(world: &mut World, client_id: 
         fl.0.push(requestor_info.clone());
     }
 
-    send_sm_to_player(world, requestor, sm_ids::FRIEND_ADDED_SUCCESSFULLY, &[]);
+    send_sm_to_player(
+        world,
+        requestor,
+        sm_ids::YOU_HAVE_SUCCEEDED_IN_INVITING_A_FRIEND_TO_YOUR_FRIENDS_LIST,
+        &[],
+    );
     send_sm_to_player(
         world,
         requestor,
@@ -263,19 +307,29 @@ pub(crate) fn handle_request_answer_friend_invite(world: &mut World, client_id: 
     send_sm_to_player(
         world,
         player,
-        sm_ids::S1_HAS_BEEN_ADDED_TO_YOUR_FRIENDS_LIST_2,
+        sm_ids::S1_HAS_JOINED_AS_A_FRIEND,
         &[SmParam::Text(requestor_info.name.clone())],
     );
     // Both sides' client lists learn the new (online) friend.
     send_to_player(
         world,
         player,
-        server_packets::friend_add_request_result(1, &entry_of(world, &requestor_info)),
+        server_packets::l2_friend(
+            l2_friend_action::ADD,
+            &requestor_info.name,
+            is_online(world, requestor),
+            requestor,
+        ),
     );
     send_to_player(
         world,
         requestor,
-        server_packets::friend_add_request_result(1, &entry_of(world, &player_info)),
+        server_packets::l2_friend(
+            l2_friend_action::ADD,
+            &player_info.name,
+            is_online(world, player),
+            player,
+        ),
     );
 }
 
@@ -306,7 +360,7 @@ pub(crate) fn handle_request_friend_del(world: &mut World, client_id: u32, body:
         send_sm_to_player(
             world,
             player,
-            sm_ids::C1_IS_NOT_ON_YOUR_FRIEND_LIST,
+            sm_ids::S1_IS_NOT_ON_YOUR_FRIEND_LIST,
             &[SmParam::Text(name)],
         );
         return;
@@ -322,16 +376,12 @@ pub(crate) fn handle_request_friend_del(world: &mut World, client_id: u32, body:
     send_sm_to_player(
         world,
         player,
-        sm_ids::S1_HAS_BEEN_REMOVED_FROM_YOUR_FRIENDS_LIST_2,
+        sm_ids::S1_HAS_BEEN_DELETED_FROM_YOUR_FRIENDS_LIST,
         &[SmParam::Text(friend.name.clone())],
     );
-    send_to_player(
-        world,
-        player,
-        server_packets::friend_remove(&friend.name, 1),
-    );
 
-    // The (online) ex-friend's side updates too.
+    // CT_0 only refreshes the client rosters when the ex-friend is online:
+    // `L2Friend(target, 3)` to the player and `L2Friend(player, 3)` back.
     if is_online(world, friend.char_id) {
         let player_name = player_name_or_empty(world, player);
         if let Some(fl) = world.objects.get_component_mut::<Friends>(&friend.char_id) {
@@ -339,8 +389,13 @@ pub(crate) fn handle_request_friend_del(world: &mut World, client_id: u32, body:
         }
         send_to_player(
             world,
+            player,
+            server_packets::l2_friend(l2_friend_action::REMOVE, &friend.name, true, friend.char_id),
+        );
+        send_to_player(
+            world,
             friend.char_id,
-            server_packets::friend_remove(&player_name, 1),
+            server_packets::l2_friend(l2_friend_action::REMOVE, &player_name, true, player),
         );
     }
 }
@@ -352,7 +407,7 @@ pub(crate) fn handle_request_friend_list(world: &mut World, client_id: u32) {
     let Some(friends) = world.objects.get_component::<Friends>(&player).cloned() else {
         return;
     };
-    send_sm_to_player(world, player, sm_ids::FRIENDS_LIST_HEADER, &[]);
+    send_sm_to_player(world, player, sm_ids::FRIENDS_LIST, &[]);
     for f in &friends.0 {
         let id = if is_online(world, f.char_id) {
             sm_ids::S1_CURRENTLY_ONLINE
@@ -361,7 +416,7 @@ pub(crate) fn handle_request_friend_list(world: &mut World, client_id: u32) {
         };
         send_sm_to_player(world, player, id, &[SmParam::Text(f.name.clone())]);
     }
-    send_sm_to_player(world, player, sm_ids::FRIENDS_LIST_FOOTER, &[]);
+    send_sm_to_player(world, player, sm_ids::EMPTY_3, &[]);
 }
 
 pub(crate) fn handle_request_send_friend_msg(world: &mut World, client_id: u32, body: &[u8]) {

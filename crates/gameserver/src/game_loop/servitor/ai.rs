@@ -14,7 +14,6 @@ use crate::game_loop::space::position::maybe_position;
 use crate::game_loop::{helpers, skills};
 use crate::model::components::space::Position;
 use crate::model::components::summons::ServitorOf;
-use crate::network::server_packets;
 use crate::world::World;
 /// How close a servitor trails its owner before it stops — Java's
 /// `AI_INTENTION_FOLLOW` keeps roughly this spacing, and the port's own
@@ -199,11 +198,7 @@ pub(crate) fn handle_servitor_action(
 
     // Every handler opens with the same "do you even have one" check.
     if servitor_of(world, owner_oid).is_none() {
-        helpers::send_to_client(
-            world,
-            client_id,
-            server_packets::system_message_with(sm_ids::YOU_DO_NOT_HAVE_A_SERVITOR, &[]),
-        );
+        helpers::send_message(world, client_id, "You do not have a servitor.");
         return;
     }
     // `Summon.canAttack`'s `isBetrayed()` gate — a servitor under Betray
@@ -216,7 +211,7 @@ pub(crate) fn handle_servitor_action(
         helpers::send_sm_and_action_failed(
             world,
             client_id,
-            sm_ids::YOUR_SERVITOR_IS_UNRESPONSIVE_AND_WILL_NOT_OBEY_ANY_ORDERS,
+            sm_ids::YOUR_PET_SERVITOR_IS_UNRESPONSIVE_AND_WILL_NOT_OBEY_ANY_ORDERS,
             &[],
         );
         return;
@@ -330,7 +325,8 @@ pub(crate) fn handle_pet_action(
     // `player.getPet() == null || !player.getPet().isPet()`. A skill-summoned
     // servitor is not a pet, and these buttons do not reach it.
     let Some(pet_oid) = pet_of(world, owner_oid) else {
-        helpers::send_sm_and_action_failed(world, client_id, sm_ids::YOU_DO_NOT_HAVE_A_PET, &[]);
+        helpers::send_message(world, client_id, "You do not have a pet.");
+        helpers::send_action_failed(world, client_id);
         return;
     };
     // `Pet.isUncontrollable()` — the hunger gauge is at 0.
@@ -338,7 +334,7 @@ pub(crate) fn handle_pet_action(
         helpers::send_sm_and_action_failed(
             world,
             client_id,
-            sm_ids::WHEN_YOUR_PETS_HUNGER_GAUGE_IS_AT_0_YOU_CANNOT_USE_YOUR_PET,
+            sm_ids::YOUR_PET_SERVITOR_IS_UNRESPONSIVE_AND_WILL_NOT_OBEY_ANY_ORDERS,
             &[],
         );
         return;
@@ -352,11 +348,8 @@ pub(crate) fn handle_pet_action(
         // because a client that sees a different string here has diverged from
         // the server it is meant to match. Every other pet handler sends the
         // unresponsive one.
-        let msg = if handler == "UnsummonPet" {
-            sm_ids::WHEN_YOUR_PETS_HUNGER_GAUGE_IS_AT_0_YOU_CANNOT_USE_YOUR_PET
-        } else {
-            sm_ids::YOUR_SERVITOR_IS_UNRESPONSIVE_AND_WILL_NOT_OBEY_ANY_ORDERS
-        };
+        let _ = handler;
+        let msg = sm_ids::YOUR_PET_SERVITOR_IS_UNRESPONSIVE_AND_WILL_NOT_OBEY_ANY_ORDERS;
         helpers::send_sm_and_action_failed(world, client_id, msg, &[]);
         return;
     }
@@ -400,7 +393,7 @@ fn unsummon_pet(world: &mut World, client_id: u32, owner_oid: i32, pet_oid: i32)
         helpers::send_sm_and_action_failed(
             world,
             client_id,
-            sm_ids::DEAD_PETS_CANNOT_BE_RETURNED_TO_THEIR_SUMMONING_ITEM,
+            sm_ids::A_DEAD_PET_CANNOT_BE_SENT_BACK,
             &[],
         );
         return;
@@ -409,7 +402,7 @@ fn unsummon_pet(world: &mut World, client_id: u32, owner_oid: i32, pet_oid: i32)
         helpers::send_sm_and_action_failed(
             world,
             client_id,
-            sm_ids::A_PET_CANNOT_BE_UNSUMMONED_DURING_BATTLE,
+            sm_ids::A_PET_CANNOT_BE_SENT_BACK_DURING_BATTLE,
             &[],
         );
         return;

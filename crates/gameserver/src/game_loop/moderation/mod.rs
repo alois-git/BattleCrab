@@ -6,6 +6,5 @@
 //! [`crate::game_loop::admin`]; what lives here is the state those commands
 //! mutate and the rules that apply it to a session on its own.
 
-pub(crate) mod bot_report;
 pub(crate) mod petition;
 pub(crate) mod punishment;

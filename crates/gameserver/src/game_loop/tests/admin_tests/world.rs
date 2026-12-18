@@ -143,7 +143,7 @@ fn admin_gmchat_broadcasts_to_gms_only() {
     drain(&mut user);
 
     on_packet(&mut world, 1, build_admin("gmchat hello gms"));
-    let say = server_packets::opcodes::SAY2;
+    let say = server_packets::opcodes::CREATURE_SAY;
     assert!(
         drain(&mut gm1).iter().any(|p| p[0] == say),
         "sender GM sees it"
@@ -197,10 +197,10 @@ fn admin_geo_pos_no_geodata() {
     );
 }
 
-/// `//event_trigger` fans the 0xCF packet out (self included); `//playmovie`
-/// sends the cinematic starter to the GM.
+/// `//event_trigger` fans the 0xCF packet out (self included). (`//playmovie`
+/// has no Interlude scene player.)
 #[test]
-fn admin_event_trigger_and_playmovie_send_their_packets() {
+fn admin_event_trigger_sends_its_packet() {
     let (mut world, ..) = admin_world();
     world.data.root = crate::data::DIST_GAME.to_string();
     let mut rx = ingame_player_access(&mut world, 1, 6495, 100);
@@ -220,23 +220,6 @@ fn admin_event_trigger_and_playmovie_send_their_packets() {
         got.iter().any(|p| is_for(p, 0xCF, 21170110) && p[5] == 1),
         "OnEventTrigger 0xCF with the id and enabled byte"
     );
-
-    on_packet(
-        &mut world,
-        1,
-        [
-            vec![cop::SEND_BYPASS_BUILD_CMD],
-            build_cmd_body("playmovie 101"),
-        ]
-        .concat(),
-    );
-    let got = drain(&mut rx);
-    assert!(
-        got.iter().any(|p| p.first() == Some(&0xFE)
-            && p[1..3] == 0x9Au16.to_le_bytes()
-            && p[3..7] == 101i32.to_le_bytes()),
-        "ExStartScenePlayer with the movie id"
-    );
 }
 
 /// `//announce_screen <msg>` puts the text on every player's screen as an
@@ -250,7 +233,7 @@ fn admin_announce_screen_broadcasts_a_banner() {
     drain(&mut gm);
     drain(&mut user);
 
-    /// Decode `ExShowScreenMessage`: the 11-int field block, then the text.
+    /// Decode CT_0 `ExShowScreenMessage`: the 10-int field block, then the text.
     fn decode_screen(pkt: &[u8]) -> Option<(i32, i32, i32, String)> {
         if pkt[0] != server_packets::opcodes::EX
             || i16::from_le_bytes([pkt[1], pkt[2]])
@@ -260,24 +243,23 @@ fn admin_announce_screen_broadcasts_a_banner() {
         }
         let mut r = commons::network::PacketReader::new(&pkt[3..]);
         let msg_type = r.read_i32()?;
-        r.read_i32()?; // sysMessageId
+        let sys_message_id = r.read_i32()?;
         let position = r.read_i32()?;
         for _ in 0..7 {
-            r.read_i32()?; // unk1, size, unk2, unk3, effect, time, fade
+            r.read_i32()?; // unk1, size, textColor, textColor, effect, time, fade
         }
-        let npc_string = r.read_i32()?;
-        Some((msg_type, position, npc_string, r.read_string()?))
+        Some((msg_type, position, sys_message_id, r.read_string()?))
     }
 
     on_packet(&mut world, 1, build_admin("announce_screen hello world"));
-    let (msg_type, position, npc_string, text) = drain(&mut user)
+    let (msg_type, position, sys_message_id, text) = drain(&mut user)
         .iter()
         .find_map(|p| decode_screen(p))
         .expect("screen message");
     assert_eq!(text, "hello world", "banner text broadcast");
-    assert_eq!(msg_type, 2, "the (text, time) constructor's type");
+    assert_eq!(msg_type, 1, "the (text, time) constructor's type");
     assert_eq!(position, 2, "TOP_CENTER");
-    assert_eq!(npc_string, -1, "free text, no NpcString");
+    assert_eq!(sys_message_id, -1, "free text, no SystemMessage id");
 
     // //announce_crit is the ordinary text line, not a screen banner.
     drain(&mut user);
@@ -500,7 +482,10 @@ fn debug_panel_geodata_toggle_draws_grid() {
 
     on_packet(&mut world, 1, build_admin("debug geodata on menu"));
     let pkts = drain(&mut gm_rx);
-    let prim_count = pkts.iter().filter(|p| is_ex(p, 0x11)).count();
+    let prim_count = pkts
+        .iter()
+        .filter(|p| is_ex(p, server_packets::opcodes::EX_SERVER_PRIMITIVE))
+        .count();
     assert!(
         prim_count >= 42,
         "41×41 cells / 40 per packet → 43 ExServerPrimitive frames, got {prim_count}"
@@ -554,7 +539,8 @@ fn admin_geogrid_draws_and_erases_grid() {
             .filter(|p| {
                 p[0] == 0xFE
                     && p.len() > 2
-                    && i16::from_le_bytes(p[1..3].try_into().unwrap()) == 0x11
+                    && i16::from_le_bytes(p[1..3].try_into().unwrap())
+                        == server_packets::opcodes::EX_SERVER_PRIMITIVE
             })
             .map(|p| p.len())
             .collect()
@@ -729,85 +715,6 @@ fn forge_send_cs_refuses_like_java() {
     assert!(
         !pkts.iter().any(|p| p.len() == 1 && p[0] == 0x2F),
         "and nothing is forged"
-    );
-}
-
-/// `//playmovie` carries Java's `MovieHolder` bookkeeping: the state is
-/// remembered, a second movie is refused while one plays, `EndScenePlayer`
-/// only clears on the matching id, Esc (`RequestExEscapeScene`) ends an
-/// escapable movie with `ExStopScenePlayer` but is ignored for a
-/// non-escapable one, and an id outside the `Movie` table is refused
-/// outright (Java's `findByClientId` → catch → usage).
-#[test]
-fn playmovie_movie_holder_bookkeeping() {
-    use model::components::space::InMovie;
-
-    let (mut world, ..) = admin_world();
-    let mut rx = ingame_player_access(&mut world, 1, 6496, 100);
-    drain(&mut rx);
-
-    let play = |world: &mut World, id: &str| {
-        on_packet(
-            world,
-            1,
-            [
-                vec![cop::SEND_BYPASS_BUILD_CMD],
-                build_cmd_body(&format!("playmovie {id}")),
-            ]
-            .concat(),
-        );
-    };
-    let in_movie = |world: &World| {
-        world
-            .objects
-            .get_component::<InMovie>(&6496)
-            .map(|m| (m.movie_id, m.escapable))
-    };
-    let stop_sent = |pkts: &[Vec<u8>], id: i32| {
-        pkts.iter().any(|p| {
-            p.first() == Some(&0xFE)
-                && p[1..3] == 0xE7u16.to_le_bytes()
-                && p[3..7] == id.to_le_bytes()
-        })
-    };
-
-    // 39 is a hole in the Movie enum — refused, no state.
-    play(&mut world, "39");
-    assert_eq!(in_movie(&world), None, "an unknown id never starts a movie");
-
-    play(&mut world, "101"); // SI_ILLUSION_01_QUE, escapable
-    assert_eq!(in_movie(&world), Some((101, true)));
-    drain(&mut rx);
-
-    // A second movie while one is playing is Java's `_movieHolder != null`
-    // refusal.
-    play(&mut world, "102");
-    assert_eq!(in_movie(&world), Some((101, true)), "still the first movie");
-
-    // The end notice must echo the running movie's id to count.
-    on_packet(&mut world, 1, ex_packet(0x58, &102i32.to_le_bytes()));
-    assert_eq!(in_movie(&world), Some((101, true)), "wrong id ignored");
-    on_packet(&mut world, 1, ex_packet(0x58, &101i32.to_le_bytes()));
-    assert_eq!(in_movie(&world), None, "matching id ends the movie");
-
-    // Esc ends an escapable movie (single viewer: the vote passes at once)…
-    play(&mut world, "101");
-    drain(&mut rx);
-    on_packet(&mut world, 1, ex_packet(0x90, &[]));
-    assert_eq!(in_movie(&world), None, "Esc ended the escapable movie");
-    assert!(
-        stop_sent(&drain(&mut rx), 101),
-        "ExStopScenePlayer answers the escape"
-    );
-
-    // …but a non-escapable one ignores it (15 = SC_BOSS_FREYA_OPENING).
-    play(&mut world, "15");
-    assert_eq!(in_movie(&world), Some((15, false)));
-    on_packet(&mut world, 1, ex_packet(0x90, &[]));
-    assert_eq!(
-        in_movie(&world),
-        Some((15, false)),
-        "Esc is ignored for a non-escapable movie"
     );
 }
 

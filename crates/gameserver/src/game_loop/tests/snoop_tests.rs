@@ -4,7 +4,7 @@ use super::*;
 
 use crate::model::Player;
 
-const SNOOP_OPCODE: u8 = 0xDB;
+const SNOOP_OPCODE: u8 = server_packets::opcodes::SNOOP;
 
 #[test]
 fn snoop_mirrors_the_targets_chat_to_the_gm() {

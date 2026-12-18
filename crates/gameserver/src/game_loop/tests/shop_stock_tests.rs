@@ -135,21 +135,17 @@ fn a_limited_product_sells_out_and_leaves_the_buy_window() {
     );
 }
 
-/// The `(item id, quantity)` pairs of the buy tab (`ExBuySellList` type 0),
-/// parsed rather than scanned for — the sell tab that follows it lists what
-/// the player is holding, so a byte scan finds the item either way.
+/// The `(item id, quantity)` pairs of CT_0's `BuyList`, parsed rather than
+/// scanned for.
 fn buy_tab(packets: &[Vec<u8>]) -> Option<Vec<(i32, i64)>> {
-    /// mask, oid, id, T1, count, type2, ct1, equipped, bodypart, enchant,
-    /// ct2, mana, time, available, price.
-    const PRODUCT_LEN: usize = 1 + 4 + 4 + 1 + 8 + 1 + 1 + 2 + 8 + 1 + 1 + 4 + 4 + 1 + 8;
-    /// 0xFE, 0x00B8, type, money, list id, slots, entry count.
-    const HEADER_LEN: usize = 1 + 2 + 4 + 8 + 4 + 4 + 2;
+    /// type1(h), oid, id, count, type2(h), equipped(h), bodypart, enchant(h),
+    /// 0(h), 0(h), price.
+    const PRODUCT_LEN: usize = 2 + 4 + 4 + 4 + 2 + 2 + 4 + 2 + 2 + 2 + 4;
+    /// opcode, money, list id, entry count(h).
+    const HEADER_LEN: usize = 1 + 4 + 4 + 2;
     let i32_at = |p: &[u8], o: usize| i32::from_le_bytes(p[o..o + 4].try_into().unwrap());
     let p = packets.iter().find(|p| {
-        p.len() >= HEADER_LEN
-            && p[0] == 0xFE
-            && i16::from_le_bytes([p[1], p[2]]) == crate::network::trade::EX_BUY_SELL_LIST
-            && i32_at(p, 3) == 0
+        p.len() >= HEADER_LEN && p[0] == crate::network::server_packets::opcodes::BUY_LIST
     })?;
     let n = i16::from_le_bytes([p[HEADER_LEN - 2], p[HEADER_LEN - 1]]) as usize;
     assert_eq!(
@@ -162,10 +158,7 @@ fn buy_tab(packets: &[Vec<u8>]) -> Option<Vec<(i32, i64)>> {
         (0..n)
             .map(|i| {
                 let at = HEADER_LEN + i * PRODUCT_LEN;
-                (
-                    i32_at(p, at + 5),
-                    i64::from_le_bytes(p[at + 10..at + 18].try_into().unwrap()),
-                )
+                (i32_at(p, at + 6), i64::from(i32_at(p, at + 10)))
             })
             .collect(),
     )

@@ -74,7 +74,9 @@ fn orc_change1_first_class_transfer() {
     );
     // A UserInfo re-broadcast reached the player.
     assert!(
-        drain(&mut rx).iter().any(|p| p[0] == 0x32),
+        drain(&mut rx)
+            .iter()
+            .any(|p| p[0] == server_packets::opcodes::USER_INFO),
         "UserInfo after transfer"
     );
 

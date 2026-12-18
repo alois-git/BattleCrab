@@ -291,23 +291,6 @@ pub(crate) fn level_of(world: &World, object_id: i32) -> Option<i32> {
     npc::lvl_of_npc(world, object_id)
 }
 
-pub(crate) fn get_others_in_matching_room(
-    world: &World,
-    room_id: i32,
-    player_oid: i32,
-) -> Vec<i32> {
-    world
-        .matching_rooms
-        .get(room_id)
-        .map(|r| {
-            r.all_members()
-                .into_iter()
-                .filter(|&o| o != player_oid)
-                .collect()
-        })
-        .unwrap_or_default()
-}
-
 /// Send `packet` to every in-game player that can see `from_object_id`,
 /// excluding the broadcaster — Java `Creature.broadcastPacket(packet)` via
 /// The instance (world partition) an object is in (Java

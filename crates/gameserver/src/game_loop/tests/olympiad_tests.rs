@@ -65,7 +65,7 @@ fn noble_registers_for_the_1v1_list() {
     assert!(
         got_sm(
             &drain(&mut rx),
-            server_packets::sm_ids::YOU_ARE_CURRENTLY_REGISTERED_FOR_A_1V1_CLASS_IRRELEVANT_MATCH
+            server_packets::sm_ids::YOU_HAVE_BEEN_REGISTERED_IN_THE_GRAND_OLYMPIAD_GAMES_WAITING_LIST_FOR_A_NON_CLASS_SPECIFIC_MATCH
         ),
         "confirmation message sent"
     );
@@ -85,7 +85,7 @@ fn registration_gates_reject_the_ineligible() {
     ));
     assert!(got_sm(
         &drain(&mut rx),
-        sm_ids::THE_OLYMPIAD_GAMES_ARE_NOT_CURRENTLY_IN_PROGRESS
+        sm_ids::THE_GRAND_OLYMPIAD_GAMES_ARE_NOT_CURRENTLY_IN_PROGRESS
     ));
 
     open_games(&mut world);
@@ -103,7 +103,7 @@ fn registration_gates_reject_the_ineligible() {
     ));
     assert!(got_sm(
         &drain(&mut rx),
-        sm_ids::CHARACTER_C1_DOES_NOT_MEET_THE_OLYMPIAD_CONDITIONS
+        sm_ids::ONLY_NOBLESSE_CAN_PARTICIPATE_IN_THE_OLYMPIAD
     ));
     world
         .objects
@@ -120,24 +120,9 @@ fn registration_gates_reject_the_ineligible() {
     ));
     assert!(got_sm(
         &drain(&mut rx),
-        sm_ids::PARTICIPATION_REQUESTS_ARE_NO_LONGER_BEING_ACCEPTED
+        sm_ids::THE_REQUEST_TO_PARTICIPATE_IN_THE_GAME_CANNOT_BE_MADE_STARTING_FROM_10_MINUTES_BEFORE_THE_END_OF_THE_GAME
     ));
-    open_games(&mut world);
-
-    // Weekly cap reached.
-    crate::game_loop::olympiad::register(&mut world, 100, CompetitionType::NonClassed);
-    let _ = drain(&mut rx);
-    world.olympiad.remove_registration(100);
-    world.olympiad.nobles.get_mut(&100).unwrap().comp_done_week = 30;
-    assert!(!crate::game_loop::olympiad::register(
-        &mut world,
-        100,
-        CompetitionType::NonClassed
-    ));
-    assert!(got_sm(
-        &drain(&mut rx),
-        sm_ids::THE_MAXIMUM_MATCHES_YOU_CAN_PARTICIPATE_IN_1_WEEK_IS_30
-    ));
+    // CT_0 has no weekly match cap (Classic `comp_done_week >= 30`).
 }
 
 #[test]
@@ -160,7 +145,7 @@ fn double_registration_is_rejected() {
     ));
     assert!(got_sm(
         &drain(&mut rx),
-        sm_ids::C1_IS_ALREADY_REGISTERED_ON_THE_WAITING_LIST_FOR_THE_ALL_CLASS_BATTLE
+        sm_ids::YOU_HAVE_ALREADY_JOINED_THE_WAITING_LIST_FOR_A_NON_CLASS_SPECIFIC_MATCH
     ));
 }
 
@@ -175,7 +160,7 @@ fn noble_unregisters_from_the_list() {
     assert!(!crate::game_loop::olympiad::unregister(&mut world, 100));
     assert!(got_sm(
         &drain(&mut rx),
-        sm_ids::YOU_ARE_NOT_CURRENTLY_REGISTERED_FOR_THE_OLYMPIAD
+        sm_ids::YOU_ARE_NOT_CURRENTLY_REGISTERED_ON_ANY_GRAND_OLYMPIAD_GAMES_WAITING_LIST
     ));
 
     crate::game_loop::olympiad::register(&mut world, 100, CompetitionType::NonClassed);
@@ -184,7 +169,7 @@ fn noble_unregisters_from_the_list() {
     assert!(!world.olympiad.is_registered(100), "left the queue");
     assert!(got_sm(
         &drain(&mut rx),
-        sm_ids::YOU_HAVE_BEEN_REMOVED_FROM_THE_OLYMPIAD_WAITING_LIST
+        sm_ids::YOU_HAVE_BEEN_REMOVED_FROM_THE_GRAND_OLYMPIAD_GAMES_WAITING_LIST
     ));
 }
 
@@ -230,7 +215,7 @@ fn oly_manager_dialog_registers_via_bypass() {
     );
     assert!(got_sm(
         &drain(&mut rx),
-        sm_ids::YOU_ARE_CURRENTLY_REGISTERED_FOR_A_1V1_CLASS_IRRELEVANT_MATCH
+        sm_ids::YOU_HAVE_BEEN_REGISTERED_IN_THE_GRAND_OLYMPIAD_GAMES_WAITING_LIST_FOR_A_NON_CLASS_SPECIFIC_MATCH
     ));
 
     // The unregister button removes the player.
@@ -245,7 +230,7 @@ fn oly_manager_dialog_registers_via_bypass() {
     );
     assert!(got_sm(
         &drain(&mut rx),
-        sm_ids::YOU_HAVE_BEEN_REMOVED_FROM_THE_OLYMPIAD_WAITING_LIST
+        sm_ids::YOU_HAVE_BEEN_REMOVED_FROM_THE_GRAND_OLYMPIAD_GAMES_WAITING_LIST
     ));
 }
 
@@ -639,7 +624,7 @@ fn a_match_resolves_on_death_with_scoring() {
     assert!(
         got_sm(
             &drain(&mut rx),
-            server_packets::sm_ids::CONGRATULATIONS_C1_YOU_WIN_THE_MATCH
+            server_packets::sm_ids::CONGRATULATIONS_S1_YOU_WIN_THE_MATCH
         ),
         "winner congratulated"
     );
@@ -982,7 +967,7 @@ fn round_end_announces_to_online_players() {
     assert!(
         got_sm(
             &drain(&mut rx),
-            server_packets::sm_ids::ROUND_S1_OF_THE_OLYMPIAD_GAMES_HAS_NOW_ENDED
+            server_packets::sm_ids::PERIOD_S1_OF_THE_GRAND_OLYMPIAD_GAMES_HAS_NOW_ENDED
         ),
         "the round-ended announcement reaches online players"
     );
@@ -1037,7 +1022,7 @@ fn point_exchange_refused_when_inventory_over_80_percent() {
     );
     assert!(got_sm(
         &drain(&mut rx),
-        server_packets::sm_ids::UNABLE_TO_PROCESS_UNTIL_INVENTORY_UNDER_80_PERCENT
+        server_packets::sm_ids::PROGRESS_IN_A_QUEST_IS_POSSIBLE_ONLY_WHEN_YOUR_INVENTORY_S_WEIGHT_AND_VOLUME_ARE_LESS_THAN_80_PERCENT_OF_CAPACITY
     ));
 }
 
@@ -1198,7 +1183,7 @@ fn olympiad_observer_round_trip() {
     assert!(
         drain(&mut rx)
             .iter()
-            .any(|p| p[..4] == [0xFE, 0x7D, 0x00, 0x03]),
+            .any(|p| is_ex(p, server_packets::opcodes::EX_OLYMPIAD_MODE) && p.get(3) == Some(&3)),
         "ExOlympiadMode(3) was sent"
     );
 
@@ -1225,7 +1210,7 @@ fn olympiad_observer_round_trip() {
     assert!(
         drain(&mut rx)
             .iter()
-            .any(|p| p[..4] == [0xFE, 0x7D, 0x00, 0x00]),
+            .any(|p| is_ex(p, server_packets::opcodes::EX_OLYMPIAD_MODE) && p.get(3) == Some(&0)),
         "ExOlympiadMode(0) was sent"
     );
 }
@@ -1271,8 +1256,8 @@ fn monument_hero_list_sends_ex_hero_list() {
 
     let pkt = drain(&mut rx)
         .into_iter()
-        .find(|p| is_ex(p, 0x7A))
-        .expect("ExHeroList (0xFE 0x7A) was sent");
+        .find(|p| is_ex(p, server_packets::opcodes::EX_HERO_LIST))
+        .expect("ExHeroList was sent");
     // Layout: opcode(1) + subop(2) → the hero count at offset 3.
     let count = i32::from_le_bytes(pkt[3..7].try_into().unwrap());
     assert_eq!(count, 1, "one hero is listed");

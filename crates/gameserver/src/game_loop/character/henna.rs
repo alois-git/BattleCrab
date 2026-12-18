@@ -11,7 +11,6 @@
 use crate::data::item_data::ADENA_ID;
 use crate::game_loop::character::inventory;
 use crate::game_loop::character::inventory::{adena, send_inventory_item_list};
-use crate::game_loop::helpers::class_level;
 use crate::game_loop::helpers::{player_of, send_to_client as send};
 use crate::model::Player;
 use crate::model::components;
@@ -21,8 +20,24 @@ use crate::model::stats::BaseStat;
 use crate::network::server_packets::{self as sp, HennaStatWire, SmParam, StatPreview, sm_ids};
 use crate::world::World;
 
-/// `Player.getHennaEmptySlots`: 2 slots at class level 1, 3 at level ≥ 2, 0 at
-/// base class — minus the worn dyes.
+/// CT_0 `HennaList.getMaxSlots`: 2 slots at class level 1, 3 at level ≥ 2, 0
+/// at a base class. (The class level is the `helpers::class_level` category
+/// test, read straight from the data so the enter-world burst can use it.)
+pub(crate) fn max_slots(data: &crate::data::GameData, class_id: i32) -> i32 {
+    let c = &data.categories;
+    if c.contains("SECOND_CLASS_GROUP", class_id) {
+        2
+    } else if c.contains("THIRD_CLASS_GROUP", class_id)
+        || c.contains("FOURTH_CLASS_GROUP", class_id)
+    {
+        3
+    } else {
+        0
+    }
+}
+
+/// CT_0 `HennaList.getEmptySlots`: [`max_slots`] minus the worn dyes, floored
+/// at 0.
 fn empty_slots(world: &World, oid: i32) -> i32 {
     let Some(class_id) = world
         .objects
@@ -31,11 +46,7 @@ fn empty_slots(world: &World, oid: i32) -> i32 {
     else {
         return 0;
     };
-    let total = match class_level(world, class_id) {
-        1 => 2,
-        n if n > 1 => 3,
-        _ => 0,
-    };
+    let total = max_slots(&world.data, class_id);
     let worn = world
         .objects
         .get_component::<components::skills::HennaSlots>(&oid)
@@ -73,30 +84,22 @@ pub(crate) fn handle_remove_list(world: &mut World, client_id: u32) {
     let Some(oid) = player_of(world, client_id) else {
         return;
     };
-    let class_id = class_id_of(world, oid);
     let worn = world
         .objects
         .get_component::<components::skills::HennaSlots>(&oid)
         .map(|h| h.0)
         .unwrap_or_default();
+    // CT_0 writes a constant `1` in the "allowed" column of this window.
     let lines: Vec<sp::HennaLine> = worn
         .iter()
         .filter_map(|d| *d)
         .filter_map(|dye_id| world.data.hennas.get(dye_id))
-        .map(|h| {
-            (
-                h.dye_id,
-                h.dye_item_id,
-                h.cancel_count,
-                h.cancel_fee,
-                h.is_allowed_class(class_id),
-            )
-        })
+        .map(|h| (h.dye_id, h.dye_item_id, h.cancel_count, h.cancel_fee, true))
         .collect();
     send(
         world,
         client_id,
-        sp::henna_remove_list(adena(world, oid), lines.len() as i32, &lines),
+        sp::henna_remove_list(adena(world, oid), empty_slots(world, oid), &lines),
     );
 }
 
@@ -236,13 +239,11 @@ pub(crate) fn handle_equip(world: &mut World, client_id: u32, symbol_id: i32) {
         inv.remove_item(ADENA_ID, henna.wear_fee);
     }
 
+    // CT_0 answers a successful draw with `HennaInfo` + `UserInfo` (from
+    // `HennaList.add`), the inventory refresh and the notice — the draw window
+    // is not re-sent.
     apply_henna_change(world, client_id, oid);
     send_inventory_item_list(world, oid);
-    send(
-        world,
-        client_id,
-        sp::henna_equip_list(adena(world, oid), &equip_henna_lines(world, oid)),
-    );
     send(
         world,
         client_id,
@@ -332,18 +333,8 @@ pub(crate) fn henna_info_packet(
         dex: sums.dex as i16,
         wit: sums.wit as i16,
     };
-    let dyes: Vec<(i32, bool)> = slots
-        .dye_ids()
-        .map(|id| {
-            (
-                id,
-                data.hennas
-                    .get(id)
-                    .is_some_and(|hn| hn.is_allowed_class(class_id)),
-            )
-        })
-        .collect();
-    sp::henna_info(wire, slots.worn() as i32, &dyes)
+    let dyes: Vec<i32> = slots.dye_ids().collect();
+    sp::henna_info(wire, max_slots(data, class_id), &dyes)
 }
 
 /// `HennaInfo` — the worn-dye panel. Sent after any dye change (the

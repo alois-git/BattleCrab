@@ -129,9 +129,9 @@ fn give_clan_skills_grants_gates_and_persists() {
         "gated-out skill not applied"
     );
 
-    // The clan skill shows in the member's merged SkillList (opcode 0x5F).
+    // The clan skill shows in the member's merged SkillList.
     let pkt = helpers::skill_list_packet(&world, 3001).expect("skill list");
-    assert_eq!(pkt[0], 0x5F);
+    assert_eq!(pkt[0], server_packets::opcodes::SKILL_LIST);
     let count_in_list = i32::from_le_bytes(pkt[1..5].try_into().unwrap());
     assert!(
         count_in_list >= 2,
@@ -740,9 +740,13 @@ fn pledge_skill_learning_spends_reputation() {
     let pkts = drain(&mut a_rx);
     let list = pkts
         .iter()
-        .find(|p| is_ex(p, 0xFA))
-        .expect("ExAcquirableSkillListByClass sent");
-    assert_eq!(i16::from_le_bytes([list[3], list[4]]), 2, "PLEDGE type");
+        .find(|p| p[0] == server_packets::opcodes::ACQUIRE_SKILL_LIST)
+        .expect("AcquireSkillList sent");
+    assert_eq!(
+        i32::from_le_bytes([list[1], list[2], list[3], list[4]]),
+        2,
+        "PLEDGE type"
+    );
 
     // The info request answers with the reputation cost.
     clans::handle_request_pledge_skill_info(&world, 1, 370, 1);
@@ -756,7 +760,7 @@ fn pledge_skill_learning_spends_reputation() {
     clans::handle_learn_pledge_skill(&mut world, 1, 370, 1);
     assert!(
         ids_after_opcode(&drain(&mut a_rx), server_packets::opcodes::SYSTEM_MESSAGE)
-            .contains(&server_packets::sm_ids::SKILL_ACQUIRE_FAILED_INSUFFICIENT_CLAN_REPUTATION)
+            .contains(&server_packets::sm_ids::THE_ATTEMPT_TO_ACQUIRE_THE_SKILL_HAS_FAILED_BECAUSE_OF_AN_INSUFFICIENT_CLAN_REPUTATION_SCORE)
     );
     assert!(world.clans[&5000].skills.is_empty());
 
@@ -773,7 +777,7 @@ fn pledge_skill_learning_spends_reputation() {
     let a_pkts = drain(&mut a_rx);
     let a_sms = ids_after_opcode(&a_pkts, server_packets::opcodes::SYSTEM_MESSAGE);
     assert!(a_sms.contains(
-        &server_packets::sm_ids::S1_POINTS_HAVE_BEEN_DEDUCTED_FROM_THE_CLAN_S_REPUTATION
+        &server_packets::sm_ids::S1_POINTS_HAVE_BEEN_DEDUCTED_FROM_THE_CLAN_S_REPUTATION_SCORE
     ));
     assert!(a_sms.contains(&server_packets::sm_ids::THE_CLAN_SKILL_S1_HAS_BEEN_ADDED));
     assert!(

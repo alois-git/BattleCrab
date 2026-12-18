@@ -251,7 +251,7 @@ pub(crate) fn handle_request_gm_list(world: &mut World, client_id: u32) {
         helpers::send_sm_bare_to_client(
             world,
             client_id,
-            sm_ids::THERE_ARE_NO_GMS_CURRENTLY_VISIBLE,
+            sm_ids::THERE_ARE_NO_GMS_CURRENTLY_VISIBLE_IN_THE_PUBLIC_LIST_AS_THEY_MAY_BE_PERFORMING_OTHER_FUNCTIONS_AT_THE_MOMENT,
         );
         return;
     }
@@ -260,7 +260,7 @@ pub(crate) fn handle_request_gm_list(world: &mut World, client_id: u32) {
         helpers::send_sm_to_client(
             world,
             client_id,
-            sm_ids::GM_C1,
+            sm_ids::GM_S1,
             &[server_packets::SmParam::Text(name)],
         );
     }
@@ -989,7 +989,7 @@ fn dispatch(world: &mut World, client_id: u32, object_id: i32, command: &str, fu
                 None => helpers::send_sm_bare_to_client(
                     world,
                     client_id,
-                    sm_ids::THAT_IS_AN_INCORRECT_TARGET,
+                    sm_ids::THAT_IS_THE_INCORRECT_TARGET,
                 ),
             }
         }
@@ -1245,7 +1245,12 @@ pub(crate) fn handle_request_gm_command(world: &mut World, client_id: u32, body:
             let Some(clan) = world.clans.get(&cid) else {
                 return;
             };
-            let pkt = server_packets::gm_view_pledge_info(clan, &target_name, &world.objects);
+            let pkt = server_packets::gm_view_pledge_info(
+                clan,
+                crate::game_loop::clans::clan_extras(world, cid),
+                &target_name,
+                &world.objects,
+            );
             send_to_client(world, client_id, pkt);
         }
         // Player skills.
@@ -1288,24 +1293,9 @@ fn send_character_info(world: &mut World, client_id: u32, target: i32) {
     let Some(view) = crate::model::PlayerView::of_world(world, target) else {
         return;
     };
-    // Java's "High Five exp %": how far into the level the character is.
-    let level = view.p.level;
-    let (this_level, next_level) = (
-        world.data.experience.exp_for_level(level),
-        world.data.experience.exp_for_level(level + 1),
-    );
-    let span = next_level - this_level;
-    let exp_percent = if span > 0 {
-        (view.p.exp - this_level) as f64 / span as f64
-    } else {
-        0.0
-    };
     let is_gm = view.p.is_gm(&world.data);
-    let load = (
-        crate::game_loop::stats::weight::total_load(view.inventory, &world.data),
-        crate::game_loop::stats::weight::max_load(world, target),
-    );
-    let pkt = server_packets::gm_view_character_info(&view, exp_percent, load, is_gm);
+    let state = crate::game_loop::character::player_info::char_info_state(world, target);
+    let pkt = server_packets::gm_view_character_info(&view, &state, is_gm);
     send_to_client(world, client_id, pkt);
 }
 
@@ -1319,15 +1309,13 @@ fn send_henna_info(world: &mut World, client_id: u32, target: i32) {
     };
     let sums = world.data.hennas.stat_sums(&slots.0);
     let dyes: Vec<i32> = slots.dye_ids().collect();
+    let class_id = world
+        .objects
+        .get_component::<Player>(&target)
+        .map_or(0, |p| p.class_id);
     let pkt = server_packets::gm_henna_info(
-        (
-            sums.int_ as i16,
-            sums.str_ as i16,
-            sums.con as i16,
-            sums.men as i16,
-            sums.dex as i16,
-            sums.wit as i16,
-        ),
+        [sums.int_, sums.str_, sums.con, sums.men, sums.dex, sums.wit],
+        crate::game_loop::character::henna::max_slots(&world.data, class_id),
         &dyes,
     );
     send_to_client(world, client_id, pkt);
@@ -1343,14 +1331,20 @@ fn send_skill_info(world: &mut World, client_id: u32, target: i32, name: &str) {
         .get_component::<ClanSkills>(&target)
         .map(|c| c.0.keys().copied().collect())
         .unwrap_or_default();
-    let rows: Vec<(i32, i32, bool, bool)> = book
+    let rows: Vec<server_packets::GmSkillRow> = book
         .0
         .iter()
         .map(|(&id, &level)| {
             let passive = world.data.skill_data.get(id, level).is_some_and(|s| {
                 s.operate_type == crate::model::skill::target::OperateType::Passive
             });
-            (id, level, passive, clan_ids.contains(&id))
+            server_packets::GmSkillRow {
+                id,
+                level,
+                passive,
+                clan_skill: clan_ids.contains(&id),
+                enchantable: !world.data.skill_data.enchant_routes(id, level).is_empty(),
+            }
         })
         .collect();
     // `clan != null && clan.getReputationScore() < 0` — a clan in reputation
@@ -1386,7 +1380,25 @@ fn send_quest_info(world: &mut World, client_id: u32, target: i32, name: &str) {
         })
         .collect();
     rows.sort_unstable();
-    let pkt = server_packets::gm_view_quest_info(name, &rows);
+    // `item.isQuestItem()` over the target's inventory.
+    let quest_items: Vec<crate::model::inventory::ItemInstance> = world
+        .objects
+        .get_component::<crate::model::inventory::Inventory>(&target)
+        .map(|inv| {
+            inv.items()
+                .iter()
+                .filter(|i| {
+                    world
+                        .data
+                        .item_data
+                        .get(i.item_id)
+                        .is_some_and(|t| t.is_quest_item)
+                })
+                .cloned()
+                .collect()
+        })
+        .unwrap_or_default();
+    let pkt = server_packets::gm_view_quest_info(name, &rows, &quest_items, &world.data);
     send_to_client(world, client_id, pkt);
 }
 
@@ -1397,7 +1409,7 @@ fn send_warehouse(
     clan_id: Option<i32>,
     name: &str,
 ) {
-    let (adena, items) = match target {
+    let (name, adena, items) = match target {
         Some(t) => {
             let Some(wh) = world
                 .objects
@@ -1405,15 +1417,20 @@ fn send_warehouse(
             else {
                 return;
             };
-            (wh.0.adena(), wh.0.items().to_vec())
+            (name.to_string(), wh.0.adena(), wh.0.items().to_vec())
         }
+        // CT_0's clan constructor titles the window with the clan leader's name.
         None => {
             let Some(clan) = clan_id.and_then(|id| world.clans.get(&id)) else {
                 return;
             };
-            (clan.warehouse.0.adena(), clan.warehouse.0.items().to_vec())
+            (
+                clan.leader_name().to_string(),
+                clan.warehouse.0.adena(),
+                clan.warehouse.0.items().to_vec(),
+            )
         }
     };
-    let pkt = server_packets::gm_view_warehouse_withdraw_list(name, adena, &items, &world.data);
+    let pkt = server_packets::gm_view_warehouse_withdraw_list(&name, adena, &items, &world.data);
     send_to_client(world, client_id, pkt);
 }

@@ -146,7 +146,7 @@ pub(crate) fn engrave(world: &mut World, player_oid: i32, artifact_oid: i32, sid
     // `setOwner(clan)` → `Siege.midVictory()`.
     capture(world, castle_id, clan_id);
 
-    // `getSiege().announceToPlayer(CLAN_S1_HAS_SUCCEEDED_IN_S2, true)` — both
+    // `getSiege().announceToPlayer(CLAN_S1_HAS_SUCCEEDED_IN_ENGRAVING_THE_RULER, true)` — both
     // sides of the siege hear it.
     let clan_name = world
         .clans
@@ -162,7 +162,7 @@ pub(crate) fn engrave(world: &mut World, player_oid: i32, artifact_oid: i32, sid
         crate::game_loop::helpers::send_sm_to_player(
             world,
             oid,
-            sm_ids::CLAN_S1_HAS_SUCCEEDED_IN_S2,
+            sm_ids::CLAN_S1_HAS_SUCCEEDED_IN_ENGRAVING_THE_RULER,
             &params,
         );
     }

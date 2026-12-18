@@ -15,8 +15,8 @@
 //!   accept path sends on top of the constructor/`addParty` broadcasts, and the
 //!   roster query answering for any party with no shared-channel check.
 
+use crate::game_loop::helpers::send_to_client;
 use crate::game_loop::helpers::send_to_player;
-use crate::game_loop::helpers::{get_others_in_matching_room, send_to_client};
 use crate::model::Player;
 use crate::model::command_channel::CommandChannel;
 use crate::model::components::social::{PartyRef, PendingRequest, RequestKind};
@@ -41,7 +41,7 @@ fn send_text(world: &World, object_id: i32, text: &str) {
     send_sm(
         world,
         object_id,
-        sm_ids::S1_TEXT,
+        sm_ids::S1_2,
         &[SmParam::Text(text.to_string())],
     );
 }
@@ -212,7 +212,7 @@ pub(crate) fn handle_request_ex_ask_join_mpcc(world: &mut World, client_id: u32,
         send_sm(
             world,
             requestor,
-            sm_ids::C1_S_PARTY_IS_ALREADY_A_MEMBER_OF_THE_COMMAND_CHANNEL,
+            sm_ids::S1_S_PARTY_IS_ALREADY_A_MEMBER_OF_THE_COMMAND_CHANNEL,
             &[SmParam::PlayerName(player_name_or_empty(world, target))],
         );
         return;
@@ -241,7 +241,7 @@ pub(crate) fn handle_request_ex_ask_join_mpcc(world: &mut World, client_id: u32,
         send_sm(
             world,
             requestor,
-            sm_ids::C1_IS_ON_ANOTHER_TASK_PLEASE_TRY_AGAIN_LATER,
+            sm_ids::S1_IS_BUSY_PLEASE_TRY_AGAIN_LATER,
             &[SmParam::PlayerName(player_name_or_empty(
                 world,
                 target_leader,
@@ -261,7 +261,7 @@ pub(crate) fn handle_request_ex_ask_join_mpcc(world: &mut World, client_id: u32,
     send_sm(
         world,
         target_leader,
-        sm_ids::C1_IS_INVITING_YOU_TO_A_COMMAND_CHANNEL_DO_YOU_ACCEPT,
+        sm_ids::S1_HAS_INVITED_YOU_TO_JOIN_A_COMMAND_CHANNEL_DO_YOU_WISH_TO_ACCEPT,
         &[SmParam::PlayerName(requestor_name.clone())],
     );
     send_to_player(
@@ -305,12 +305,6 @@ pub(crate) fn create_channel(world: &mut World, leader: i32, leader_party: u32) 
 /// `CommandChannel.addParty` — announce to the existing channel first (the
 /// joining party must not receive its own add), then attach and greet.
 pub(crate) fn add_party_to_channel(world: &mut World, cc_id: u32, party_id: u32) {
-    let (leader_name, leader_oid, member_count) = get_party_info(world, party_id);
-    broadcast_to_cc(
-        world,
-        cc_id,
-        &server_packets::ex_mpcc_party_info_update(&leader_name, leader_oid, member_count, 1),
-    );
     let level = party_level(world, party_id);
     let Some(cc) = world.command_channels.get_mut(&cc_id) else {
         return;
@@ -440,14 +434,7 @@ pub(crate) fn remove_party_from_channel(world: &mut World, cc_id: u32, party_id:
             &[],
         );
         disband_channel(world, cc_id);
-        return;
     }
-    let (leader_name, leader_oid, member_count) = get_party_info(world, party_id);
-    broadcast_to_cc(
-        world,
-        cc_id,
-        &server_packets::ex_mpcc_party_info_update(&leader_name, leader_oid, member_count, 0),
-    );
 }
 
 // ---------------------------------------------------------------------------
@@ -509,7 +496,7 @@ pub(crate) fn handle_request_ex_oust_from_mpcc(world: &mut World, client_id: u32
         broadcast_sm_to_cc(
             world,
             cc_id,
-            sm_ids::C1_S_PARTY_HAS_BEEN_DISMISSED_FROM_THE_COMMAND_CHANNEL,
+            sm_ids::S1_S_PARTY_HAS_BEEN_DISMISSED_FROM_THE_COMMAND_CHANNEL,
             &[SmParam::PlayerName(ousted_leader_name)],
         );
     }
@@ -631,458 +618,8 @@ pub(crate) fn on_party_leader_changed(
     broadcast_sm_to_cc(
         world,
         cc_id,
-        sm_ids::COMMAND_CHANNEL_AUTHORITY_HAS_BEEN_TRANSFERRED_TO_C1,
+        sm_ids::COMMAND_CHANNEL_AUTHORITY_HAS_BEEN_TRANSFERRED_TO_S1,
         &[SmParam::PlayerName(player_name_or_empty(world, new_leader))],
-    );
-}
-
-// ---------------------------------------------------------------------------
-// MPCC matching rooms (`model/matching/CommandChannelMatchingRoom` + the ex
-// 0x5A–0x61 packet family)
-// ---------------------------------------------------------------------------
-
-use crate::model::matching_room::RoomKind;
-use crate::network::server_packets::{MpccRoomListView, MpccRoomMemberView, ROOMS_PER_PAGE};
-
-/// `RequestPartyMatchConfig`'s hardcoded CC-room defaults: min level 1,
-/// max level = the leader's level, 50 members.
-const MPCC_ROOM_MAX_MEMBERS: i32 = 50;
-
-/// `MatchingMemberType` ordinals for the CC-room member rows.
-const TYPE_CC_LEADER: i32 = 3;
-const TYPE_CC_PARTY_MEMBER: i32 = 4;
-const TYPE_WAITING_PARTY: i32 = 5;
-const TYPE_WAITING_PLAYER_NO_PARTY: i32 = 6;
-
-/// `CommandChannelMatchingRoom.getMemberType`.
-fn cc_room_member_type(world: &World, room_id: i32, object_id: i32) -> i32 {
-    let Some(room) = world.matching_rooms.get(room_id) else {
-        return TYPE_WAITING_PARTY;
-    };
-    if room.is_leader(object_id) {
-        return TYPE_CC_LEADER;
-    }
-    let Some(member_party) = party_id_of(world, object_id) else {
-        return TYPE_WAITING_PLAYER_NO_PARTY;
-    };
-    let leader_party = party_id_of(world, room.leader);
-    let in_leaders_channel = leader_party
-        .and_then(|p| cc_id_of_party(world, p))
-        .zip(cc_id_of_party(world, member_party))
-        .is_some_and(|(a, b)| a == b);
-    if leader_party == Some(member_party) || in_leaders_channel {
-        TYPE_CC_PARTY_MEMBER
-    } else {
-        TYPE_WAITING_PARTY
-    }
-}
-
-fn cc_room_member_views(world: &World, room_id: i32) -> Vec<MpccRoomMemberView> {
-    world
-        .matching_rooms
-        .get(room_id)
-        .map(|r| r.all_members())
-        .unwrap_or_default()
-        .into_iter()
-        .filter_map(|oid| {
-            let p = world.objects.get_component::<Player>(&oid)?;
-            Some(MpccRoomMemberView {
-                object_id: oid,
-                name: p.name.clone(),
-                level: p.level,
-                class_id: p.class_id,
-                location: super::rooms::location_of(world, oid),
-                member_type: cc_room_member_type(world, room_id, oid),
-            })
-        })
-        .collect()
-}
-
-fn cc_room_info_packet(world: &World, room_id: i32) -> Option<Vec<u8>> {
-    let room = world.matching_rooms.get(room_id)?;
-    Some(server_packets::ex_mpcc_room_info(
-        room.id,
-        room.max_members,
-        room.min_level,
-        room.max_level,
-        room.loot,
-        super::rooms::location_of(world, room.leader),
-        &room.title,
-    ))
-}
-
-/// `new CommandChannelMatchingRoom(...)` out of `RequestPartyMatchConfig`:
-/// title = the leader's name, loot = the party's distribution type, level
-/// band 1..=leader level, 50 members.
-pub(crate) fn create_cc_room(world: &mut World, leader: i32, party_id: u32) {
-    let (title, max_level) = world
-        .objects
-        .get_component::<Player>(&leader)
-        .map(|p| (p.name.clone(), p.level))
-        .unwrap_or_default();
-    let loot = world
-        .parties
-        .get(&party_id)
-        .map(|p| p.distribution.id())
-        .unwrap_or(0);
-    let room_id = world.matching_rooms.create_room(
-        RoomKind::CommandChannel,
-        title,
-        loot,
-        1,
-        max_level,
-        MPCC_ROOM_MAX_MEMBERS,
-        leader,
-    );
-    world.matching_rooms.remove_from_waiting_list(leader);
-    super::rooms::set_in_room_flag(world, leader, true);
-    crate::game_loop::character::player_info::broadcast_user_info(world, leader);
-    // `onRoomCreation` (SM 3000) + `notifyNewMember`'s new-player half.
-    send_sm(
-        world,
-        leader,
-        sm_ids::THE_COMMAND_CHANNEL_MATCHING_ROOM_WAS_CREATED,
-        &[],
-    );
-    if let Some(info) = cc_room_info_packet(world, room_id) {
-        send_to_player(world, leader, info);
-    }
-    let views = cc_room_member_views(world, room_id);
-    send_to_player(
-        world,
-        leader,
-        server_packets::ex_mpcc_room_member(cc_room_member_type(world, room_id, leader), &views),
-    );
-}
-
-/// `CommandChannelMatchingRoom.notifyNewMember` behind `addMember`'s gate.
-/// Returns false when the band/capacity refuses the joiner (SM 2996).
-pub(crate) fn cc_room_add_member(world: &mut World, room_id: i32, player: i32) -> bool {
-    let level = world
-        .objects
-        .get_component::<Player>(&player)
-        .map(|p| p.level)
-        .unwrap_or(0);
-    let accepted = world
-        .matching_rooms
-        .get(room_id)
-        .is_some_and(|r| r.accepts(level));
-    if !accepted {
-        send_sm(
-            world,
-            player,
-            sm_ids::YOU_CANNOT_ENTER_THE_COMMAND_CHANNEL_MATCHING_ROOM_BECAUSE_YOU_DO_NOT_MEET_THE_REQUIREMENTS,
-            &[],
-        );
-        return false;
-    }
-    let Some(room) = world.matching_rooms.get_mut(room_id) else {
-        return false;
-    };
-    room.members.push(player);
-    world.matching_rooms.remove_from_waiting_list(player);
-    super::rooms::set_in_room_flag(world, player, true);
-    crate::game_loop::character::player_info::broadcast_user_info(world, player);
-
-    let name = player_name_or_empty(world, player);
-    let (class_id, level) = world
-        .objects
-        .get_component::<Player>(&player)
-        .map(|p| (p.class_id, p.level))
-        .unwrap_or_default();
-    let location = super::rooms::location_of(world, player);
-    let joiner_type = cc_room_member_type(world, room_id, player);
-    let others: Vec<i32> = get_others_in_matching_room(world, room_id, player);
-    // Java's `notifyNewMember` bug sends each existing member *their own* row
-    // here (`ExManageMpccRoomMember(member, ...)`, line 64) — the port sends
-    // the joiner's row, which is what the add mode means.
-    let add_row = server_packets::ex_manage_mpcc_room_member(
-        0,
-        player,
-        &name,
-        class_id,
-        level,
-        location,
-        joiner_type,
-    );
-    for oid in others {
-        send_to_player(world, oid, add_row.clone());
-        send_sm(
-            world,
-            oid,
-            sm_ids::C1_ENTERED_THE_COMMAND_CHANNEL_MATCHING_ROOM,
-            &[SmParam::PlayerName(name.clone())],
-        );
-    }
-    if let Some(info) = cc_room_info_packet(world, room_id) {
-        send_to_player(world, player, info);
-    }
-    let views = cc_room_member_views(world, room_id);
-    send_to_player(
-        world,
-        player,
-        server_packets::ex_mpcc_room_member(joiner_type, &views),
-    );
-    true
-}
-
-/// `CommandChannelMatchingRoom.notifyRemovedMember` behind `deleteMember`.
-pub(crate) fn cc_room_remove_member(world: &mut World, room_id: i32, player: i32, kicked: bool) {
-    let Some((_leader_changed, room_deleted)) = world.matching_rooms.remove_member(room_id, player)
-    else {
-        return;
-    };
-    super::rooms::set_in_room_flag(world, player, false);
-    crate::game_loop::character::player_info::broadcast_user_info(world, player);
-    world.matching_rooms.add_to_waiting_list(player);
-
-    if !room_deleted {
-        let members: Vec<i32> = world
-            .matching_rooms
-            .get(room_id)
-            .map(|r| r.all_members())
-            .unwrap_or_default();
-        let views = cc_room_member_views(world, room_id);
-        let info = cc_room_info_packet(world, room_id);
-        for oid in members {
-            if let Some(info) = info.clone() {
-                send_to_player(world, oid, info);
-            }
-            // Java computes the member-type field for the *removed* player;
-            // the port sends the recipient's own type (same deliberate fix as
-            // the party-room port).
-            send_to_player(
-                world,
-                oid,
-                server_packets::ex_mpcc_room_member(
-                    cc_room_member_type(world, room_id, oid),
-                    &views,
-                ),
-            );
-        }
-    }
-    send_sm(
-        world,
-        player,
-        if kicked {
-            sm_ids::YOU_WERE_EXPELLED_FROM_THE_COMMAND_CHANNEL_MATCHING_ROOM
-        } else {
-            sm_ids::YOU_EXITED_FROM_THE_COMMAND_CHANNEL_MATCHING_ROOM
-        },
-        &[],
-    );
-}
-
-/// `CommandChannelMatchingRoom.disbandRoom`.
-fn cc_room_disband(world: &mut World, room_id: i32) {
-    let Some(room) = world.matching_rooms.remove_room(room_id) else {
-        return;
-    };
-    for oid in room.all_members() {
-        send_sm(
-            world,
-            oid,
-            sm_ids::THE_COMMAND_CHANNEL_MATCHING_ROOM_WAS_CANCELLED,
-            &[],
-        );
-        send_to_player(world, oid, server_packets::ex_dissmiss_mpcc_room());
-        super::rooms::set_in_room_flag(world, oid, false);
-        crate::game_loop::character::player_info::broadcast_user_info(world, oid);
-        world.matching_rooms.add_to_waiting_list(oid);
-    }
-}
-
-/// The CC room a player is in, when it is a CC room.
-fn cc_room_of(world: &World, player: i32) -> Option<i32> {
-    world
-        .matching_rooms
-        .room_of(player)
-        .filter(|r| r.kind == RoomKind::CommandChannel)
-        .map(|r| r.id)
-}
-
-pub(crate) fn handle_request_ex_list_mpcc_waiting(world: &mut World, client_id: u32, body: &[u8]) {
-    let Some(pkt) = cp::party::RequestExListMpccWaiting::read(body) else {
-        return;
-    };
-    let Some(ClientSession::InGame(_)) = world.clients.get(&client_id) else {
-        return;
-    };
-    // Java filters by the packet's own level field, not the player's.
-    let ids = world
-        .matching_rooms
-        .find_cc_rooms(pkt.location, pkt.level, |leader| {
-            super::rooms::location_of(world, leader)
-        });
-    let total = ids.len();
-    let start = (pkt.page.max(1) as usize - 1) * ROOMS_PER_PAGE;
-    let rows: Vec<MpccRoomListView> = ids
-        .into_iter()
-        .skip(start)
-        .take(ROOMS_PER_PAGE)
-        .filter_map(|id| {
-            let room = world.matching_rooms.get(id)?;
-            Some(MpccRoomListView {
-                id: room.id,
-                title: room.title.clone(),
-                member_count: room.member_count(),
-                min_level: room.min_level,
-                max_level: room.max_level,
-                location: super::rooms::location_of(world, room.leader),
-                max_members: room.max_members,
-                leader_name: player_name_or_empty(world, room.leader),
-            })
-        })
-        .collect();
-    send_to_client(
-        world,
-        client_id,
-        server_packets::ex_list_mpcc_waiting(total, &rows),
-    );
-}
-
-pub(crate) fn handle_request_ex_manage_mpcc_room(world: &mut World, client_id: u32, body: &[u8]) {
-    let Some(pkt) = cp::party::RequestExManageMpccRoom::read(body) else {
-        return;
-    };
-    let Some(player) = world.player_oid(client_id) else {
-        return;
-    };
-    let leads = cc_room_of(world, player)
-        .filter(|&id| id == pkt.room_id)
-        .and_then(|id| world.matching_rooms.get(id))
-        .is_some_and(|r| r.is_leader(player));
-    if !leads {
-        return;
-    }
-    if let Some(room) = world.matching_rooms.get_mut(pkt.room_id) {
-        // Java applies the edit with no range validation at all.
-        room.title = pkt.title;
-        room.max_members = pkt.max_members;
-        room.min_level = pkt.min_level;
-        room.max_level = pkt.max_level;
-    }
-    let members: Vec<i32> = world
-        .matching_rooms
-        .get(pkt.room_id)
-        .map(|r| r.all_members())
-        .unwrap_or_default();
-    if let Some(info) = cc_room_info_packet(world, pkt.room_id) {
-        for oid in members {
-            send_to_player(world, oid, info.clone());
-        }
-    }
-    send_sm(
-        world,
-        player,
-        sm_ids::THE_COMMAND_CHANNEL_MATCHING_ROOM_INFORMATION_WAS_EDITED,
-        &[],
-    );
-}
-
-pub(crate) fn handle_request_ex_join_mpcc_room(world: &mut World, client_id: u32, body: &[u8]) {
-    let Some(pkt) = cp::party::RequestExJoinMpccRoom::read(body) else {
-        return;
-    };
-    let Some(player) = world.player_oid(client_id) else {
-        return;
-    };
-    if world.matching_rooms.room_id_of(player).is_some() {
-        return;
-    }
-    if world
-        .matching_rooms
-        .get(pkt.room_id)
-        .is_some_and(|r| r.kind == RoomKind::CommandChannel)
-    {
-        cc_room_add_member(world, pkt.room_id, player);
-    }
-}
-
-pub(crate) fn handle_request_ex_oust_from_mpcc_room(
-    world: &mut World,
-    client_id: u32,
-    body: &[u8],
-) {
-    let Some(pkt) = cp::party::RequestExOustFromMpccRoom::read(body) else {
-        return;
-    };
-    let Some(player) = world.player_oid(client_id) else {
-        return;
-    };
-    let Some(room_id) = cc_room_of(world, player).filter(|&id| {
-        world
-            .matching_rooms
-            .get(id)
-            .is_some_and(|r| r.is_leader(player))
-    }) else {
-        return;
-    };
-    // Java kicks any online player by object id without a membership check —
-    // the port requires the target to actually be in the room.
-    if world
-        .matching_rooms
-        .get(room_id)
-        .is_some_and(|r| r.contains(pkt.object_id) && pkt.object_id != player)
-    {
-        cc_room_remove_member(world, room_id, pkt.object_id, true);
-    }
-}
-
-pub(crate) fn handle_request_ex_dismiss_mpcc_room(world: &mut World, client_id: u32) {
-    let Some(player) = world.player_oid(client_id) else {
-        return;
-    };
-    if let Some(room_id) = cc_room_of(world, player).filter(|&id| {
-        world
-            .matching_rooms
-            .get(id)
-            .is_some_and(|r| r.is_leader(player))
-    }) {
-        cc_room_disband(world, room_id);
-    }
-}
-
-pub(crate) fn handle_request_ex_withdraw_mpcc_room(world: &mut World, client_id: u32) {
-    let Some(player) = world.player_oid(client_id) else {
-        return;
-    };
-    if let Some(room_id) = cc_room_of(world, player) {
-        cc_room_remove_member(world, room_id, player, false);
-    }
-}
-
-pub(crate) fn handle_request_ex_mpcc_partymaster_list(world: &mut World, client_id: u32) {
-    let Some(player) = world.player_oid(client_id) else {
-        return;
-    };
-    let Some(room_id) = cc_room_of(world, player) else {
-        return;
-    };
-    // Distinct party-leader names of the room's members (Java collects into a
-    // Set; insertion order here, which the client treats as unordered).
-    let mut names: Vec<String> = Vec::new();
-    for oid in world
-        .matching_rooms
-        .get(room_id)
-        .map(|r| r.all_members())
-        .unwrap_or_default()
-    {
-        let Some(leader) = party_id_of(world, oid)
-            .and_then(|pid| world.parties.get(&pid))
-            .map(|p| p.leader())
-        else {
-            continue;
-        };
-        let name = player_name_or_empty(world, leader);
-        if !names.contains(&name) {
-            names.push(name);
-        }
-    }
-    send_to_client(
-        world,
-        client_id,
-        server_packets::ex_mpcc_partymaster_list(&names),
     );
 }
 
@@ -1152,7 +689,6 @@ pub(crate) fn on_raid_attacked_loot_rights(world: &mut World, npc_oid: i32, atta
                     crate::enums::ChatType::PartyroomAll,
                     "",
                     "You have looting rights!",
-                    None,
                 ),
             );
         }
@@ -1183,18 +719,4 @@ pub(crate) fn is_in_looter_party(world: &World, picker: i32, owner: i32) -> bool
         .parties
         .get(&picker_party)
         .is_some_and(|p| p.contains(owner))
-}
-
-fn get_party_info(world: &World, party_id: u32) -> (String, i32, i32) {
-    world
-        .parties
-        .get(&party_id)
-        .map(|p| {
-            (
-                player_name_or_empty(world, p.leader()),
-                p.leader(),
-                p.members.len() as i32,
-            )
-        })
-        .unwrap_or_default()
 }

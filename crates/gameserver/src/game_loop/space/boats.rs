@@ -624,7 +624,7 @@ fn pay_for_ride(world: &mut World, boat_oid: i32, fare: boat::Fare) {
             send_sm_bare_to_player(
                 world,
                 player,
-                sp::sm_ids::YOU_DO_NOT_POSSESS_THE_CORRECT_TICKET,
+                sp::sm_ids::YOU_DO_NOT_POSSESS_THE_CORRECT_TICKET_TO_BOARD_THE_BOAT,
             );
             oust_rider(world, player, boat_oid, fare);
         } else {
@@ -663,9 +663,22 @@ fn move_to_next(world: &mut World, boat_oid: i32) {
         return;
     };
     let heading = heading_toward(cur.x, cur.y, target.x, target.y);
+    let was_moving = world
+        .objects
+        .get_component::<boat::Boat>(&boat_oid)
+        .is_some_and(|b| b.moving);
     if let Some(b) = world.objects.get_component_mut::<boat::Boat>(&boat_oid) {
         b.heading = heading;
         b.moving = true;
+    }
+    // CT_0 `BoatAI.moveTo`: a boat setting off from a standstill first
+    // announces `VehicleStarted(1)`.
+    if !was_moving {
+        broadcast::broadcast_near_region(
+            world,
+            region_of(cur.x, cur.y),
+            &sp::vehicle_started(boat_oid, 1),
+        );
     }
     if let Some(p) = world.objects.get_component_mut::<Position>(&boat_oid) {
         p.heading = heading;
@@ -707,6 +720,15 @@ pub(crate) fn handle_arrive(world: &mut World, boat_oid: i32) {
     set_position(world, boat_oid, (target.x, target.y, target.z));
     if let Some(cell) = world.objects.get_component_mut::<RegionCell>(&boat_oid) {
         cell.0 = region_of(target.x, target.y);
+    }
+    // CT_0 `Boat.stopMove`: arriving at a harbor stops the engine
+    // (`VehicleStarted(0)`) before the position snap.
+    if target.dock {
+        broadcast::broadcast_near_region(
+            world,
+            region_of(target.x, target.y),
+            &sp::vehicle_started(boat_oid, 0),
+        );
     }
     let info = sp::vehicle_info(boat_oid, target.x, target.y, target.z, heading);
     broadcast::broadcast_near_region(world, region_of(target.x, target.y), &info);

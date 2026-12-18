@@ -1,13 +1,13 @@
-//! Recipe / crafting packets (G15.7). Ports of `serverpackets/RecipeBookItemList`,
-//! `RecipeItemMakeInfo`, `RecipeShopManageList`, `RecipeShopSellList`,
-//! `RecipeShopItemInfo`, `RecipeShopMsg`. The runtime flow lives in
-//! `game_loop/commerce/crafting.rs`.
+//! Recipe / crafting packets: CT_0 `RecipeBookItemList`, `RecipeItemMakeInfo`,
+//! `RecipeShopManageList`, `RecipeShopSellList`, `RecipeShopItemInfo`,
+//! `RecipeShopMsg`. Adena and manufacture costs are `int` on the Interlude
+//! wire. The runtime flow lives in `game_loop/commerce/crafting.rs`.
 
 use commons::network::PacketWriter;
 
 use super::opcodes;
 
-/// Port of `serverpackets/RecipeBookItemList` — the recipe window contents for
+/// CT_0 `RecipeBookItemList` — the recipe window contents for
 /// one craft type. `is_dwarven` selects the book (Java `_isDwarvenCraft`); the
 /// wire flag is its negation (`0` = Dwarven, `1` = Common). `recipes` are
 /// recipe-*list* ids in book order.
@@ -24,10 +24,10 @@ pub fn recipe_book_item_list(is_dwarven: bool, max_mp: i32, recipes: &[i32]) -> 
     w.into_bytes()
 }
 
-/// Port of `serverpackets/RecipeItemMakeInfo` — the self-craft ("make") window
-/// state after opening it or after a craft attempt. `id` is the recipe-list id,
-/// `is_dwarven` its book, `success` whether the last attempt succeeded (Java
-/// defaults it to true when opening).
+/// CT_0 `RecipeItemMakeInfo` — the self-craft ("make") window state after
+/// opening it or after a craft attempt: recipe-list id, book flag, current/max
+/// MP and whether the last attempt succeeded (Java defaults it to true when
+/// opening).
 pub fn recipe_item_make_info(
     id: i32,
     is_dwarven: bool,
@@ -42,19 +42,16 @@ pub fn recipe_item_make_info(
     w.write_i32(cur_mp);
     w.write_i32(max_mp);
     w.write_i32(success as i32);
-    w.write_u8(0);
-    w.write_i64(0);
     w.into_bytes()
 }
 
-/// Port of `serverpackets/RecipeShopManageList` — the manufacture-store setup
-/// window: the seller's book recipes plus the recipes already in their store.
+/// CT_0 `RecipeShopManageList` — the manufacture-store setup window: the
+/// seller's adena, the book's recipes, then the recipes already in their store.
 /// `recipes` are recipe-list ids (book order); `store` is `(recipe_list_id,
-/// cost)` for the active manufacture list. Java always opens with `isDwarven`
-/// true; the caller passes the book it resolved.
+/// cost)` for the active manufacture list (cost written as an `int`).
 pub fn recipe_shop_manage_list(
     seller_oid: i32,
-    adena: i32,
+    adena: i64,
     is_dwarven: bool,
     recipes: &[i32],
     store: &[(i32, i64)],
@@ -62,24 +59,36 @@ pub fn recipe_shop_manage_list(
     let mut w = PacketWriter::new();
     w.write_u8(opcodes::RECIPE_SHOP_MANAGE_LIST);
     w.write_i32(seller_oid);
-    w.write_i32(adena);
+    w.write_i32(clamp_int(adena));
     w.write_i32((!is_dwarven) as i32);
     w.write_i32(recipes.len() as i32);
     for (i, &recipe_id) in recipes.iter().enumerate() {
         w.write_i32(recipe_id);
         w.write_i32(i as i32 + 1);
     }
-    w.write_i32(store.len() as i32);
-    for &(recipe_id, cost) in store {
-        w.write_i32(recipe_id);
-        w.write_i32(0);
-        w.write_i64(cost);
-    }
+    write_store(&mut w, store);
     w.into_bytes()
 }
 
-/// Port of `serverpackets/RecipeShopSellList` — the manufacture list a buyer
-/// sees on clicking the manufacturer. `store` is `(recipe_list_id, cost)`.
+/// The manufacture list block both shop windows end with: count, then
+/// `(recipeId, 0, cost)` per line.
+fn write_store(w: &mut PacketWriter, store: &[(i32, i64)]) {
+    w.write_i32(store.len() as i32);
+    for &(recipe_id, cost) in store {
+        w.write_i32(recipe_id);
+        w.write_i32(0); // unknown
+        w.write_i32(clamp_int(cost));
+    }
+}
+
+/// An adena amount as the Interlude wire's `int`.
+fn clamp_int(value: i64) -> i32 {
+    value.clamp(0, i32::MAX as i64) as i32
+}
+
+/// CT_0 `RecipeShopSellList` — the manufacture list a buyer sees on clicking
+/// the manufacturer: their MP, the buyer's adena, and `(recipe_list_id, cost)`
+/// per store line.
 pub fn recipe_shop_sell_list(
     manufacturer_oid: i32,
     cur_mp: i32,
@@ -92,18 +101,14 @@ pub fn recipe_shop_sell_list(
     w.write_i32(manufacturer_oid);
     w.write_i32(cur_mp);
     w.write_i32(max_mp);
-    w.write_i64(buyer_adena);
-    w.write_i32(store.len() as i32);
-    for &(recipe_id, cost) in store {
-        w.write_i32(recipe_id);
-        w.write_i32(0);
-        w.write_i64(cost);
-    }
+    w.write_i32(clamp_int(buyer_adena));
+    write_store(&mut w, store);
     w.into_bytes()
 }
 
-/// Port of `serverpackets/RecipeShopItemInfo` — the per-recipe make state shown
-/// to a buyer in a manufacturer's shop (their MP + the selected recipe).
+/// CT_0 `RecipeShopItemInfo` — the per-recipe make state shown to a buyer in a
+/// manufacturer's shop (their MP + the selected recipe), closed by a constant
+/// `0xffffffff`.
 pub fn recipe_shop_item_info(
     manufacturer_oid: i32,
     recipe_id: i32,
@@ -116,14 +121,11 @@ pub fn recipe_shop_item_info(
     w.write_i32(recipe_id);
     w.write_i32(cur_mp);
     w.write_i32(max_mp);
-    w.write_i32(-1); // 0xffffffff — craft time (unused here)
-    w.write_i64(0);
-    w.write_u8(0); // offering window trigger
-    w.write_i64(0);
+    w.write_i32(-1); // 0xffffffff
     w.into_bytes()
 }
 
-/// Port of `serverpackets/RecipeShopMsg` — the manufacture store's title,
+/// CT_0 `RecipeShopMsg` — the manufacture store's title,
 /// broadcast to nearby players (empty string clears it).
 pub fn recipe_shop_msg(player_oid: i32, title: &str) -> Vec<u8> {
     let mut w = PacketWriter::new();

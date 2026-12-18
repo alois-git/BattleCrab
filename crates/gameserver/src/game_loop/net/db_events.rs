@@ -43,13 +43,6 @@ pub(crate) fn handle_db_event(world: &mut World, event: DbEvent) {
                 del_times,
             });
         }
-        DbEvent::NameCreatable { client_id, result } => {
-            send_to_client(
-                world,
-                client_id,
-                server_packets::ex_is_char_name_creatable(result),
-            );
-        }
         DbEvent::IdBlock { start, end } => {
             world.id_pool = start..end;
         }
@@ -79,38 +72,17 @@ pub(crate) fn handle_db_event(world: &mut World, event: DbEvent) {
         DbEvent::MdtLoaded { history, bets } => {
             crate::game_loop::activities::monster_race::on_mdt_loaded(world, history, bets);
         }
-        DbEvent::MailLoaded {
-            messages,
-            attachments,
+        DbEvent::CharNamesLoaded {
             char_ids_by_name,
             block_lists,
         } => {
-            crate::game_loop::mail::on_loaded(
-                world,
-                messages,
-                attachments,
-                char_ids_by_name,
-                block_lists,
-            );
-        }
-        DbEvent::ItemAuctionsLoaded {
-            next_auction_id,
-            auctions,
-        } => {
-            crate::game_loop::items::item_auction::on_loaded(world, next_auction_id, auctions);
+            crate::game_loop::social::char_names::on_loaded(world, char_ids_by_name, block_lists);
         }
         DbEvent::PunishmentsLoaded {
             next_id,
             punishments,
         } => {
             crate::game_loop::moderation::punishment::on_loaded(world, next_id, punishments);
-        }
-        DbEvent::BotReportsLoaded { rows } => {
-            let last_reset = crate::game_loop::moderation::bot_report::last_reset_millis(
-                &world.cfg.bot_report,
-                commons::util::now_millis(),
-            );
-            crate::game_loop::moderation::bot_report::on_loaded(world, rows, last_reset);
         }
         DbEvent::BufferSchemesLoaded { entries } => {
             // Java `SchemeBufferTable.load` drops any saved skill id no longer
@@ -380,10 +352,7 @@ pub(crate) fn handle_db_event(world: &mut World, event: DbEvent) {
             }
         }
         DbEvent::CustomMailLoaded { rows } => {
-            crate::game_loop::mail::custom::apply_loaded(world, rows);
-        }
-        DbEvent::BirthdaysLoaded { rows } => {
-            crate::game_loop::upkeep::birthday::apply_loaded(world, rows);
+            crate::game_loop::upkeep::custom_mail::apply_loaded(world, rows);
         }
         DbEvent::OlympiadLoaded {
             current_cycle,
@@ -503,9 +472,6 @@ pub(crate) fn handle_db_event(world: &mut World, event: DbEvent) {
             clans,
             wars,
             crests,
-            recruit_clans,
-            recruit_waiting,
-            recruit_applicants,
             notices,
         } => {
             world.clan_notices = notices
@@ -513,37 +479,15 @@ pub(crate) fn handle_db_event(world: &mut World, event: DbEvent) {
                 .map(|(id, enabled, text)| (id, (enabled, text)))
                 .collect();
             info!(
-                "GameLoop: loaded {} clans, {} clan wars, {} crests, {} recruiting clans, \
-                 {} waiting players, {} applications.",
+                "GameLoop: loaded {} clans, {} clan wars, {} crests.",
                 clans.len(),
                 wars.len(),
                 crests.len(),
-                recruit_clans.len(),
-                recruit_waiting.len(),
-                recruit_applicants.iter().len()
             );
             world.clans = clans.into_iter().map(|c| (c.id, c)).collect();
             world.clan_wars = wars;
             world.next_crest_id = crests.iter().map(|c| c.id + 1).max().unwrap_or(1);
             world.crests = crests.into_iter().map(|c| (c.id, c)).collect();
-            // `ClanEntryManager.load`: drop recruiting entries for clans
-            // that no longer exist.
-            world.recruit_clans = recruit_clans
-                .into_iter()
-                .filter(|r| world.clans.contains_key(&r.clan_id))
-                .map(|r| (r.clan_id, r))
-                .collect();
-            world.recruit_waiting = recruit_waiting
-                .into_iter()
-                .map(|w| (w.player_id, w))
-                .collect();
-            for a in recruit_applicants {
-                world
-                    .recruit_applicants
-                    .entry(a.clan_id)
-                    .or_default()
-                    .insert(a.player_id, a);
-            }
             crate::game_loop::clans::rearm_clan_wars_at_boot(world);
             // Re-arm pending dissolutions (Java `ClanTable`'s constructor:
             // past-due stamps fire immediately).

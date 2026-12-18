@@ -85,7 +85,7 @@ pub(crate) fn restore_mp(world: &mut World, caster_oid: i32, target_oid: i32, am
     if let Some(cid) = helpers::client_for_player(world, target_oid) {
         let pkt = if caster_oid != target_oid {
             server_packets::system_message_with(
-                sm_ids::S2_MP_HAS_BEEN_RESTORED_BY_C1,
+                sm_ids::S1_MP_HAS_BEEN_RESTORED,
                 &[
                     SmParam::Text(caster_display_name(world, caster_oid)),
                     SmParam::Int(restored as i32),

@@ -149,7 +149,7 @@ fn clan_warehouse_shared_deposit_withdraw_and_privilege() {
         w.write_u8(cop::SEND_WARE_HOUSE_DEPOSIT_LIST);
         w.write_i32(1);
         w.write_i32(adena_oid);
-        w.write_i64(500);
+        w.write_i32(500);
         w.into_bytes()
     };
     on_packet(&mut world, 1, deposit);
@@ -197,7 +197,7 @@ fn clan_warehouse_shared_deposit_withdraw_and_privilege() {
         w.write_u8(cop::SEND_WARE_HOUSE_WITH_DRAW_LIST);
         w.write_i32(1);
         w.write_i32(wh_oid);
-        w.write_i64(200);
+        w.write_i32(200);
         w.into_bytes()
     };
     on_packet(&mut world, 1, withdraw);

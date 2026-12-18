@@ -3,8 +3,8 @@
 
 use super::*;
 
-/// RequestShowMiniMap (0x6C): empty body, answered with `ShowMiniMap` —
-/// map id 0 (base world map) plus the Seven Signs state byte.
+/// RequestShowMiniMap: empty body, answered with `ShowMiniMap` — CT_0's
+/// map id 1665 plus the Seven Signs state byte.
 #[test]
 fn request_show_mini_map_opens_world_map() {
     let (mut world, ..) = cast_test_world();
@@ -16,60 +16,14 @@ fn request_show_mini_map_opens_world_map() {
     assert_eq!(pkt[0], server_packets::opcodes::SHOW_MINI_MAP);
     assert_eq!(
         i32::from_le_bytes(pkt[1..5].try_into().unwrap()),
-        0,
-        "base world map"
+        1665,
+        "CT_0 RequestShowMiniMap sends ShowMiniMap(1665)"
     );
     assert_eq!(pkt[5], 0, "Seven Signs state");
     assert_eq!(pkt.len(), 6);
 }
 
-/// The world map's data requests: `RequestAllCastleInfo` (0xD0:0x39) and
-/// `RequestAllFortressInfo` (0xD0:0x3A) are answered.
-///
-/// The castle count is the **server's castle list**, as Java's
-/// `CastleManager.getCastles()` is — not a fixed 9 — so the fixture seeds the
-/// nine this dist ships. The fort list really is static: fort sieges are out
-/// of scope, so all 21 are permanently unowned.
-/// `castle_info_overlay_carries_owner_tax_and_siege` covers the per-castle
-/// fields; this test covers the request plumbing.
-#[test]
-fn map_castle_and_fortress_info_requests_answered() {
-    let (mut world, ..) = cast_test_world();
-    world.castles = (1..=9)
-        .map(|id| castle_row(id, &format!("Castle{id}")))
-        .collect();
-    let mut a_rx = ingame_caster(&mut world, 1, 3001, 0, 0);
-    drain(&mut a_rx);
-
-    on_packet(&mut world, 1, vec![cop::EX_PACKET, 0x39, 0x00]);
-    let pkt = a_rx.try_recv().unwrap();
-    assert_eq!(pkt[0], server_packets::opcodes::EX);
-    assert_eq!(
-        i16::from_le_bytes(pkt[1..3].try_into().unwrap()),
-        server_packets::opcodes::EX_SHOW_CASTLE_INFO
-    );
-    assert_eq!(
-        i32::from_le_bytes(pkt[3..7].try_into().unwrap()),
-        9,
-        "nine castles"
-    );
-    assert!(a_rx.try_recv().is_err(), "no PartyMemberPosition when solo");
-
-    on_packet(&mut world, 1, vec![cop::EX_PACKET, 0x3A, 0x00]);
-    let pkt = a_rx.try_recv().unwrap();
-    assert_eq!(pkt[0], server_packets::opcodes::EX);
-    assert_eq!(
-        i16::from_le_bytes(pkt[1..3].try_into().unwrap()),
-        server_packets::opcodes::EX_SHOW_FORTRESS_INFO
-    );
-    assert_eq!(
-        i32::from_le_bytes(pkt[3..7].try_into().unwrap()),
-        21,
-        "twenty-one forts"
-    );
-}
-
-/// RequestSkillList (0x50): empty body, re-sends the `SkillList` packet
+/// RequestSkillList (0x3F): empty body, re-sends the `SkillList` packet
 /// (`player.sendSkillList()`) — the client asks for this when it opens the
 /// skills panel.
 #[test]
@@ -80,7 +34,11 @@ fn request_skill_list_resends_skill_list() {
 
     on_packet(&mut world, 1, vec![cop::REQUEST_SKILL_LIST]);
     let pkt = a_rx.try_recv().unwrap();
-    assert_eq!(pkt[0], 0x5F, "SkillList opcode");
+    assert_eq!(
+        pkt[0],
+        server_packets::opcodes::SKILL_LIST,
+        "SkillList opcode"
+    );
     assert_eq!(
         i32::from_le_bytes(pkt[1..5].try_into().unwrap()),
         4,
@@ -129,33 +87,6 @@ fn request_stop_move_clears_movement_and_pending_path() {
     assert_eq!(
         rx.try_recv().unwrap()[0],
         server_packets::opcodes::STOP_MOVE
-    );
-}
-
-/// `ExSendSelectedQuestZoneID` stores the selected zone id on the player
-/// (default -1 → the client's choice), read later by quest teleports.
-#[test]
-fn ex_send_selected_quest_zone_id_sets_field() {
-    let (mut world, ..) = test_world();
-    let _rx = ingame_player(&mut world, 1, 5001, 10, 20, 30);
-    assert_eq!(
-        world
-            .objects
-            .get_component::<Player>(&5001)
-            .unwrap()
-            .quest_zone_id,
-        -1
-    );
-
-    handle_ex_send_selected_quest_zone_id(&mut world, 1, &int_body(7));
-
-    assert_eq!(
-        world
-            .objects
-            .get_component::<Player>(&5001)
-            .unwrap()
-            .quest_zone_id,
-        7
     );
 }
 
@@ -342,7 +273,9 @@ fn teleport_with_charm_consumes_token() {
             .teleporting
     );
     assert!(
-        drain(&mut rx).iter().any(|p| p[0] == 0x22),
+        drain(&mut rx)
+            .iter()
+            .any(|p| p[0] == server_packets::opcodes::TELEPORT_TO_LOCATION),
         "TeleportToLocation sent"
     );
 }
@@ -392,7 +325,9 @@ fn teleport_to_race_track_round_trips_via_monster_return() {
         "origin gatekeeper remembered"
     );
     assert!(
-        drain(&mut rx).iter().any(|p| p[0] == 0x22),
+        drain(&mut rx)
+            .iter()
+            .any(|p| p[0] == server_packets::opcodes::TELEPORT_TO_LOCATION),
         "TeleportToLocation sent"
     );
 
@@ -513,10 +448,10 @@ fn ferry_ride_board_travel_disembark() {
     assert_eq!(ppos(&world), (1810, 1000), "stepped onto the far dock");
 }
 
-/// `RequestQuestList` (0x62, G33): opening the quest journal resends `QuestList`.
+/// `RequestQuestList` (G33): opening the quest journal resends `QuestList`.
 #[test]
 fn request_quest_list_resends_the_journal() {
-    const QUEST_LIST_OPCODE: u8 = 0x86;
+    const QUEST_LIST_OPCODE: u8 = server_packets::opcodes::QUEST_LIST;
     let (mut world, ..) = test_world();
     let mut rx = ingame_player(&mut world, 1, 5001, 0, 0, 0);
     world

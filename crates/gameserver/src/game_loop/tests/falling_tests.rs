@@ -98,12 +98,13 @@ fn a_fall_beyond_the_safe_height_costs_hp_after_the_delay() {
         .into_iter()
         .find(|p| {
             p[0] == server_packets::opcodes::SYSTEM_MESSAGE
-                && sm_id(p) == server_packets::sm_ids::YOU_RECEIVED_S1_FALLING_DAMAGE
+                && sm_id(p)
+                    == server_packets::sm_ids::YOU_RECEIVED_S1_DAMAGE_FROM_TAKING_A_HIGH_FALL
         })
         .expect("falling-damage system message");
     assert_eq!(
-        i32::from_le_bytes(sm[5..9].try_into().unwrap()),
-        1333,
+        sysmsg_int(&sm),
+        Some(1333),
         "the message carries the full damage, not the clamped 999"
     );
 }

@@ -20,7 +20,7 @@ fn drop_packet_for(item_oid: i32, count: i64, x: i32, y: i32, z: i32) -> Vec<u8>
     let mut w = PacketWriter::new();
     w.write_u8(cop::REQUEST_DROP_ITEM);
     w.write_i32(item_oid);
-    w.write_i64(count);
+    w.write_i32(count as i32);
     w.write_i32(x);
     w.write_i32(y);
     w.write_i32(z);
@@ -104,79 +104,6 @@ fn allow_boat_off_registers_no_ferries() {
     );
 }
 
-/// `AllowRefund` (**True**) has two Java sites, and only testing one would
-/// leave the other free: `RequestSellItem` decides whether the sold stack is
-/// *filed*, and `Player.hasRefund()` decides whether the tab shows anything.
-/// With the key off a sale is a destroy.
-#[test]
-fn allow_refund_off_destroys_the_sold_stack_instead_of_filing_it() {
-    for key in [true, false] {
-        let (mut world, _rx) = gated_world();
-        world.cfg.general.allow_refund = key;
-        let _rx = ingame_player(&mut world, 1, 100, 0, 0, 0);
-        give_item(&mut world, 100, 90_102, ADENA, 5);
-
-        // File a stack directly through the refund container the sell path uses.
-        if key {
-            world
-                .objects
-                .add_components(&100, crate::model::inventory::Refund::default());
-            // Copy a real instance rather than fabricating one — the refund
-            // container holds the stack the sell path moved out of inventory.
-            let inst = *world
-                .objects
-                .get_component::<crate::model::inventory::Inventory>(&100)
-                .and_then(|i| i.by_object_id(90_102))
-                .expect("the seeded stack");
-            if let Some(r) = world
-                .objects
-                .get_component_mut::<crate::model::inventory::Refund>(&100)
-            {
-                r.push(inst);
-            }
-        }
-        let shown = crate::game_loop::commerce::shop::refund_items_of(&world, 100).len();
-        assert_eq!(
-            shown,
-            usize::from(key),
-            "AllowRefund = {key}: the tab shows {shown} entries"
-        );
-    }
-}
-
-/// The refund tab is empty with the key off **even when rows exist** — Java's
-/// `hasRefund()` ANDs the config in, so turning it off hides a container filled
-/// while it was on rather than leaking it.
-#[test]
-fn the_refund_tab_hides_rows_left_over_from_when_it_was_on() {
-    let (mut world, _rx) = gated_world();
-    let _rx = ingame_player(&mut world, 1, 100, 0, 0, 0);
-    world
-        .objects
-        .add_components(&100, crate::model::inventory::Refund::default());
-    give_item(&mut world, 100, 90_104, ADENA, 1);
-    let inst = *world
-        .objects
-        .get_component::<crate::model::inventory::Inventory>(&100)
-        .and_then(|i| i.by_object_id(90_104))
-        .expect("the seeded stack");
-    if let Some(r) = world
-        .objects
-        .get_component_mut::<crate::model::inventory::Refund>(&100)
-    {
-        r.push(inst);
-    }
-    assert_eq!(
-        crate::game_loop::commerce::shop::refund_items_of(&world, 100).len(),
-        1
-    );
-    world.cfg.general.allow_refund = false;
-    assert!(
-        crate::game_loop::commerce::shop::refund_items_of(&world, 100).is_empty(),
-        "the rows survive but the tab does not show them"
-    );
-}
-
 /// **`TradeChat`/`GlobalChat` are not on/off switches.** Three values each:
 /// `on` is region-scoped, `global` is server-wide, and `gm` is region-scoped
 /// *only* for a `CHAT_CONDITIONS` holder — everyone else falls through and the
@@ -222,7 +149,7 @@ fn the_chat_scopes_route_by_region_globally_or_not_at_all() {
         );
         let heard = drain(&mut listener_rx)
             .iter()
-            .any(|p| p[0] == server_packets::opcodes::SAY2);
+            .any(|p| p[0] == server_packets::opcodes::CREATURE_SAY);
         assert_eq!(
             heard, expect_heard,
             "scope {scope:?}, override {overrides}: a far-region listener"
@@ -260,26 +187,23 @@ fn trade_chat_needs_level_twenty_and_shout_does_not() {
         );
         let heard = drain(&mut listener_rx)
             .iter()
-            .any(|p| p[0] == server_packets::opcodes::SAY2);
+            .any(|p| p[0] == server_packets::opcodes::CREATURE_SAY);
         assert_eq!(heard, expect_heard, "{chat_type:?} at level {level}");
     }
 }
 
-/// `MinimumChatLevel` (**0**, inert) gates General, Shout and Whisper — three
-/// handlers, **three different system messages**, which is why it cannot be
-/// written once and shared. Trade is deliberately absent: it has its own
-/// literal 20 instead.
+/// `MinimumChatLevel` gates General and Shout — CT_0's `ChatGeneral` and
+/// `ChatShout` each answer with **their own literal line** naming the channel,
+/// which is why it cannot be written once and shared. Trade is deliberately
+/// absent: it has its own literal 20 instead.
 #[test]
 fn minimum_chat_level_gates_three_channels_with_their_own_messages() {
-    for (chat_type, sm) in [
+    for (chat_type, line) in [
         (
             ChatType::General,
-            server_packets::sm_ids::GENERAL_CHAT_CANNOT_BE_USED_BELOW_LEVEL_S1,
+            "Players can use general chat after Lv. 30.",
         ),
-        (
-            ChatType::Shout,
-            server_packets::sm_ids::SHOUT_CHAT_CANNOT_BE_USED_BELOW_LEVEL_S1,
-        ),
+        (ChatType::Shout, "Players can Shout after Lv. 30."),
     ] {
         let (mut world, _rx) = gated_world();
         world.cfg.general.minimum_chat_level = 30;
@@ -297,24 +221,28 @@ fn minimum_chat_level_gates_three_channels_with_their_own_messages() {
             &say2_body("hi", chat_type as i32, None),
         );
         assert!(
-            has_sm(&drain(&mut rx), sm),
+            drain(&mut rx)
+                .iter()
+                .filter_map(|p| sysmsg_text(p))
+                .any(|t| t == line),
             "{chat_type:?} must refuse with its own message"
         );
     }
 }
 
-/// A `CHAT_CONDITIONS` holder is exempt from the level gate — the same override
-/// the scope branches read, so a GM is not silenced by a level floor meant for
-/// new accounts.
+/// A GM is exempt from the level gate (CT_0 `!activeChar.isGM()`), so a GM is
+/// not silenced by a level floor meant for new accounts.
 #[test]
 fn the_chat_level_gate_exempts_a_chat_conditions_holder() {
     let (mut world, _rx) = gated_world();
     world.cfg.general.minimum_chat_level = 30;
+    // `GameData::for_test` has no GM access level: load the real table.
+    world.data.admin = crate::data::AdminData::load_from(crate::data::DIST_GAME);
     let mut rx = ingame_player(&mut world, 1, 100, 83_400, 148_500, -3_400);
     {
         let p = world.objects.get_component_mut::<Player>(&100).unwrap();
         p.level = 29;
-        p.cond_overrides |= 1u64 << 8;
+        p.access_level = world.data.admin.highest_level();
     }
     drain(&mut rx);
     crate::game_loop::social::chat::handle_say2(
@@ -323,10 +251,10 @@ fn the_chat_level_gate_exempts_a_chat_conditions_holder() {
         &say2_body("hi", ChatType::General as i32, None),
     );
     assert!(
-        !has_sm(
-            &drain(&mut rx),
-            server_packets::sm_ids::GENERAL_CHAT_CANNOT_BE_USED_BELOW_LEVEL_S1
-        ),
-        "the override holder is not refused"
+        !drain(&mut rx)
+            .iter()
+            .filter_map(|p| sysmsg_text(p))
+            .any(|t| t.starts_with("Players can use general chat")),
+        "the GM is not refused"
     );
 }

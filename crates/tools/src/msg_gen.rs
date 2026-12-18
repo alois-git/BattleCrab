@@ -50,27 +50,11 @@ pub struct CustomMessage {
     pub msg_type: Option<&'static str>,
 }
 
-/// The server's own messages — what `tools/custom_system_messages.json` held
-/// for the python script. The debuff-feedback pair, shown with the chance the
-/// formula actually rolled.
-pub const CUSTOM: &[CustomMessage] = &[
-    CustomMessage {
-        id: 7491,
-        name: "C1_HAS_RESISTED_S2_CHANCE_WAS_S3",
-        message: "$c1 has resisted $s2. (Chance: $s3%%)",
-        color: "FF6666FF",
-        group: Some(3),
-        msg_type: Some("[damage]"),
-    },
-    CustomMessage {
-        id: 7492,
-        name: "S1_LANDED_ON_C2_CHANCE_WAS_S3",
-        message: "$s1 landed on $c2. (Chance: $s3%%)",
-        color: "99FF99FF",
-        group: Some(3),
-        msg_type: Some("[damage]"),
-    },
-];
+/// The server's own messages, appended after the retail table. Empty: the
+/// stock Interlude client cannot be patched, so an id it does not ship renders
+/// as nothing. The two debuff-chance lines the Classic build carried
+/// (7491/7492) went with the move to protocol 746.
+pub const CUSTOM: &[CustomMessage] = &[];
 
 struct Entry {
     id: i32,
@@ -210,6 +194,8 @@ const HEADER: &str = r#"//! Every system message the client knows, as ids and ty
     clippy::new_without_default
 )]
 
+// `Subject` is only used when some message has a `$c` slot (CT_0 has none).
+#[allow(unused_imports)]
 use super::{MessageInfo, SmValue, Subject, SystemMessage, SystemMessageId};
 
 "#;
@@ -387,16 +373,6 @@ mod tests {
         let colors =
             parse_dat_colors("msg_begin\t0\t1\t[text]\t0\t799bb0ff\t1\tmsg_end\nnoise line\n");
         assert_eq!(colors.get(&0).map(String::as_str), Some("B09B79FF"));
-    }
-
-    #[test]
-    fn generate_rejects_a_custom_id_that_collides() {
-        let java = format!(
-            "@ClientString(id = {}, message = \"x\")\n\
-             public static SystemMessageId X;\n",
-            CUSTOM[0].id
-        );
-        assert!(generate(&java, "").is_err());
     }
 
     #[test]

@@ -175,7 +175,7 @@ pub(crate) fn check_summon_target_status(
             != 0
     {
         return Some((
-            sm_ids::C1_IS_DEAD_AT_THE_MOMENT_AND_CANNOT_BE_SUMMONED_OR_TELEPORTED,
+            sm_ids::S1_IS_DEAD_AT_THE_MOMENT_AND_CANNOT_BE_SUMMONED,
             pc(),
         ));
     }
@@ -185,7 +185,7 @@ pub(crate) fn check_summon_target_status(
         .is_some_and(|p| p.store_type != 0)
     {
         return Some((
-            sm_ids::C1_IS_CURRENTLY_TRADING_OR_OPERATING_A_PRIVATE_STORE_AND_CANNOT_BE_SUMMONED_OR_TELEPORTED,
+            sm_ids::S1_IS_CURRENTLY_TRADING_OR_OPERATING_A_PRIVATE_STORE_AND_CANNOT_BE_SUMMONED,
             pc(),
         ));
     }
@@ -195,17 +195,14 @@ pub(crate) fn check_summon_target_status(
         & crate::model::skill::effect_flag::ROOTED
         != 0;
     if rooted || crate::game_loop::combat::has_attack_stance(world, member) {
-        return Some((
-            sm_ids::C1_IS_ENGAGED_IN_COMBAT_AND_CANNOT_BE_SUMMONED_OR_TELEPORTED,
-            pc(),
-        ));
+        return Some((sm_ids::S1_IS_ENGAGED_IN_COMBAT_AND_CANNOT_BE_SUMMONED, pc()));
     }
     // `isInOlympiadMode()` — in a running match, which is narrower than being
     // registered for one; the registered case falls to the observer branch
     // below, with a different message.
     if crate::game_loop::olympiad::in_match(world, member) {
         return Some((
-            sm_ids::A_USER_PARTICIPATING_IN_THE_OLYMPIAD_CANNOT_USE_SUMMONING_OR_TELEPORTING,
+            sm_ids::YOU_CANNOT_SUMMON_PLAYERS_WHO_ARE_CURRENTLY_PARTICIPATING_IN_THE_GRAND_OLYMPIAD,
             Vec::new(),
         ));
     }
@@ -221,7 +218,7 @@ pub(crate) fn check_summon_target_status(
         || crate::game_loop::npc::teleporter::has_combat_flag(world, member)
     {
         return Some((
-            sm_ids::YOU_CANNOT_USE_SUMMONING_OR_TELEPORTING_IN_THIS_AREA,
+            sm_ids::YOUR_TARGET_IS_IN_AN_AREA_WHICH_BLOCKS_SUMMONING,
             Vec::new(),
         ));
     }
@@ -230,10 +227,7 @@ pub(crate) fn check_summon_target_status(
         .has_component::<crate::model::components::player::OlympiadObserver>(&member)
         || world.olympiad.is_registered(member)
     {
-        return Some((
-            sm_ids::C1_IS_IN_AN_AREA_WHICH_BLOCKS_SUMMONING_OR_TELEPORTING_2,
-            text(),
-        ));
+        return Some((sm_ids::S1_IS_IN_A_STATE_WHICH_PREVENTS_SUMMONING, text()));
     }
     // `ZoneId.NO_SUMMON_FRIEND` and `ZoneId.JAIL`. Neither zone kind exists in
     // the port's zone data, so the jail *state* stands in for the jail zone —
@@ -244,10 +238,7 @@ pub(crate) fn check_summon_target_status(
         .get_component::<crate::model::Player>(&member)
         .is_some_and(|p| p.jailed)
     {
-        return Some((
-            sm_ids::C1_IS_IN_AN_AREA_WHICH_BLOCKS_SUMMONING_OR_TELEPORTING,
-            text(),
-        ));
+        return Some((sm_ids::S1_IS_IN_AN_AREA_WHICH_BLOCKS_SUMMONING, text()));
     }
     // Java's last branch is the instance's `isPlayerSummonAllowed`, read off
     // the *caster's* instance world. The port's instance templates carry no
@@ -317,7 +308,7 @@ pub(crate) fn call_pc_player(
         send_sm_with(
             world,
             target_oid,
-            sm_ids::S1_DISAPPEARED,
+            sm_ids::S1_HAS_DISAPPEARED,
             &[SmParam::ItemName(item_id)],
         );
     }
@@ -339,7 +330,7 @@ pub(crate) fn call_pc_player(
         world,
         target_oid,
         server_packets::confirm_dlg_with(
-            sm_ids::C1_WISHES_TO_SUMMON_YOU_FROM_S2_DO_YOU_ACCEPT as i32,
+            sm_ids::S1_WISHES_TO_SUMMON_YOU_FROM_S2_DO_YOU_ACCEPT as i32,
             &[SmParam::Text(name), SmParam::ZoneName { x, y, z }],
             30_000,
             caster_oid,
@@ -373,27 +364,6 @@ pub(crate) fn accept_summon_request(
     true
 }
 
-/// `handlers/effecthandlers/CallPc.java`, the `player == null` branch — a
-/// **monster** dragging its victim to itself. This is Porta's (20213) "Summon"
-/// (4161), and Java's body is five lines:
-///
-/// ```text
-/// effected.abortCast();
-/// effected.abortAttack();
-/// effected.stopMove(null);
-/// effected.sendPacket(new FlyToLocation(effected, effector, FlyType.DUMMY, …));
-/// effected.setLocation(effector.getLocation());
-/// ```
-///
-/// Note `setLocation`, **not** `teleToLocation`: no fade, no decay/respawn, no
-/// `Appearing` round trip. The victim slides across on the client and the
-/// server just moves the point. The whole hop is bounded by the skill's
-/// `castRange` (600 for 4161), so it never crosses more than one world region
-/// and the ordinary visibility sweep picks up the new neighbourhood.
-///
-/// The `TargetType::Enemy` gate is Java's: `CallPc` on any other target type
-/// from a non-player effector falls to the `teleToLocation` branch, which is
-/// the *player* being recalled — not something a monster does.
 /// `TeleportToTarget.instant` — the mirror of [`call_pc`]: instead of dragging
 /// the victim to the caster, the **caster** dashes to a point 25 units behind
 /// the target.
@@ -439,18 +409,8 @@ pub(crate) fn teleport_to_target(world: &mut World, caster_oid: i32, target_oid:
         .remove_component::<crate::model::components::combat::AttackState>(&caster_oid);
     crate::game_loop::skills::cast::abort_cast_when_untargeted(world, caster_oid);
 
-    // Java broadcasts `FlyToLocation` *before* `setXYZ` and `ValidateLocation`
-    // after it: the client animates the slide, then has the landing confirmed.
-    broadcast::broadcast_including_self(
-        world,
-        caster_oid,
-        &server_packets::fly_to_location(
-            caster_oid,
-            (from.x, from.y, from.z),
-            dest,
-            crate::enums::FlyType::Dummy,
-        ),
-    );
+    // CT_0 leaves the `FlyToLocation` commented out: `setXYZ`, then
+    // `ValidateLocation` to everyone.
     position::set_position(world, caster_oid, (dest.0, dest.1, dest.2));
     world.set_player_region(caster_oid, crate::world::region_of(dest.0, dest.1));
     broadcast::broadcast_including_self(
@@ -460,100 +420,30 @@ pub(crate) fn teleport_to_target(world: &mut World, caster_oid: i32, target_oid:
     );
 }
 
-pub(crate) fn call_pc(world: &mut World, caster_oid: i32, target_oid: i32, skill: &Skill) {
-    // "if (effector == effected) return" — a mob can't summon itself.
+/// CT_0 `CallPc.instant`, NPC branch: `target.teleToLocation(effector)` with the
+/// victim's own target restored afterwards. The player branch (the Summon
+/// Friend `ConfirmDlg` round trip) is not built (see `SkillEffect::CallPc`).
+pub(crate) fn call_pc(world: &mut World, caster_oid: i32, target_oid: i32, _skill: &Skill) {
+    // "if (effected == effector) return".
     if caster_oid == target_oid {
         return;
     }
-    // The ported half is the NPC one; a player effector wants the Summon
-    // Friend `ConfirmDlg` round trip, which isn't built (see
-    // `SkillEffect::CallPc`).
     if world
         .objects
         .has_component::<crate::model::Player>(&caster_oid)
     {
         return;
     }
-    if skill.target_type != crate::model::skill::target::TargetType::Enemy {
-        return;
-    }
-    // `effected.getActingPlayer()` — the branch is player-only; a servitor
-    // caught in the cast is left where it stands, as in Java.
+    // `effected.asPlayer()` — null for anything but a player.
     if !world
         .objects
         .has_component::<crate::model::Player>(&target_oid)
     {
         return;
     }
-    let Some(dest) = maybe_position(world, caster_oid) else {
-        return;
-    };
-    let Some(from) = maybe_position(world, target_oid) else {
-        return;
-    };
-
-    // `abortCast()` / `abortAttack()` / `stopMove(null)`.
-    //
-    // `abortCast()` is `SkillCaster.canAbortCast`-gated — a *target* check, not
-    // the phase check its Java comment claims — so it takes the same helper the
-    // teleport prologue uses, not [`crate::game_loop::skills::cast::abort_cast`], whose `!launched`
-    // guard would swallow the `MagicSkillCanceled` that stops the victim's own
-    // cast animation client-side.
-    crate::game_loop::skills::cast::abort_cast_when_untargeted(world, target_oid);
-    world
-        .objects
-        .remove_component::<crate::model::components::combat::AttackState>(&target_oid);
-    world
-        .objects
-        .remove_component::<crate::model::components::space::Movement>(&target_oid);
-    world
-        .objects
-        .remove_component::<crate::model::components::combat::Intent>(&target_oid);
-    // Java's `stopMove(null)` ends with `broadcastPacket(new StopMove(this))`.
-    // Dropping the `Movement` component only stops the *server* walking the
-    // victim; without the packet every client keeps animating the run toward
-    // the old destination, so the drag leaves the character sliding. Java
-    // broadcasts it before `setLocation`, i.e. at the old point.
-    broadcast::broadcast_including_self(
-        world,
-        target_oid,
-        &server_packets::stop_move(target_oid, from.x, from.y, from.z, from.heading),
-    );
-
-    // Java's `FlyToLocation` constructor arms `blinkActive` for a player
-    // target, which makes the next `ValidatePosition` skip its out-of-sync
-    // snap — otherwise the victim's own stale position report drags it back
-    // out of the mob's lap.
-    if let Some(p) = world
-        .objects
-        .get_component_mut::<crate::model::Player>(&target_oid)
-    {
-        p.blink_active = true;
-    }
-    // Java sends `FlyToLocation` to the effected player only; everyone else
-    // learns the new position from the movement/validate-position stream. The
-    // port broadcasts it so bystanders see the yank rather than a silent
-    // teleport — the packet is a pure animation and the client ignores it for
-    // objects it can't see.
-    broadcast::broadcast_including_self(
-        world,
-        target_oid,
-        &server_packets::fly_to_location(
-            target_oid,
-            (from.x, from.y, from.z),
-            (dest.x, dest.y, dest.z),
-            crate::enums::FlyType::Dummy,
-        ),
-    );
-
-    position::set_position(world, target_oid, (dest.x, dest.y, dest.z));
-    // Same reason as the respawn teleport: the region index has to move with
-    // the cell. No-op on the index for a non-player target.
-    world.set_player_region(target_oid, crate::world::region_of(dest.x, dest.y));
-    // Java sends nothing else here — in particular no `MagicSkillCanceled` for
-    // the caster. A cancel would end the summoning FX the client keeps drawing
-    // for the skill's own (skillgrp) duration, past the 2 s cast; Java has that
-    // leftover too, so the port keeps it rather than inventing a packet.
+    let previous_target = crate::game_loop::combat::target::current(world, target_oid);
+    crate::game_loop::combat::death::restart::teleport_to_object(world, target_oid, caster_oid);
+    crate::game_loop::combat::target::set_ref(world, target_oid, previous_target);
 }
 
 // --- arms extracted from the `apply_skill_effects` match -------------------

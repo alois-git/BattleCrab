@@ -71,7 +71,6 @@ mod block_list_tests;
 mod boats_tests;
 mod boss_respawn_tests;
 mod boss_zone_tests;
-mod bot_report_tests;
 mod bypass_verb_case_tests;
 mod castle_treasury_tests;
 mod champion_tests;
@@ -119,10 +118,8 @@ mod ground_persistence_tests;
 mod guard_aggro_tests;
 mod henna_tests;
 mod hero_voice_tests;
-mod hwid_tests;
 mod instance_tests;
 mod instance_zone_config_tests;
-mod item_auction_tests;
 mod item_condition_tests;
 mod item_link_tests;
 mod items_tests;
@@ -130,7 +127,6 @@ mod live_gap_tests;
 mod lobby_tests;
 mod lottery_tests;
 mod magic_resist_tests;
-mod mail_tests;
 mod mana_drain_tests;
 mod mana_restore_tests;
 mod manor_tests;
@@ -206,11 +202,9 @@ mod two_handed_tests;
 mod user_command_tests;
 mod valakas_tests;
 mod visibility_tests;
-mod vitality_tests;
 mod walker_tests;
 mod water_tests;
 mod weight_tests;
-mod world_chat_tests;
 mod wyvern_tests;
 mod zone_kinds_tests;
 mod zones_tests;
@@ -252,15 +246,6 @@ fn apply_dist_general_config(world: &mut World) {
     // `GeneralConfig` derives `Default`, so every bool starts false; these two
     // are `True` on the dist *and* default true in Java, so a test world that
     // left them off would silently exercise the disabled path (G30).
-    world.cfg.general.allow_mail = true;
-    // Same trap for world chat, which additionally has *numbers*: the derived
-    // `Default` gives a disabled channel whose quota is 0, so turning only the
-    // flag on would refuse every line for a spent quota that was never granted.
-    // These are the dist's shipped values.
-    world.cfg.general.world_chat_enabled = true;
-    world.cfg.general.world_chat_min_level = 40;
-    world.cfg.general.world_chat_points_per_day = 10;
-    world.cfg.general.world_chat_interval_secs = 20;
     world.cfg.general.jail_disable_chat = true;
     world.cfg.general.allow_attachments = true;
     // Same trap again: `EnableFallingDamage` is `True` on the dist and defaults
@@ -562,19 +547,12 @@ fn give_to_player(world: &mut World, item_id: i32, count: i64, obj_id: i32, play
         .unwrap()
         .add_item(&data.item_data, obj_id, item_id, count);
 }
-/// `MultiSellChoose` body — list id, entry id, amount, then the tail the
-/// server ignores.
+/// CT_0 `MultiSellChoose` body: list id, entry id, amount (three ints).
 fn multisell_choose_body(list_id: i32, entry_id: i32, amount: i64) -> Vec<u8> {
     let mut w = PacketWriter::new();
     w.write_i32(list_id);
     w.write_i32(entry_id);
-    w.write_i64(amount);
-    w.write_i16(0);
-    w.write_i32(0);
-    w.write_i32(0);
-    for _ in 0..8 {
-        w.write_i16(0);
-    }
+    w.write_i32(amount as i32);
     w.into_bytes()
 }
 
@@ -868,7 +846,6 @@ async fn character_create_inserts_into_real_schema() {
         buy_lists: crate::data::BuyListData::empty(),
         multisells: MultisellData::empty(),
         instance_templates: crate::data::instance_data::InstanceData::empty(),
-        item_auctions: crate::data::item_auction_data::ItemAuctionData::empty(),
         scheme_buffer: crate::data::SchemeBufferData::default(),
         hennas: crate::data::HennaData::empty(),
         manor: crate::data::manor_data::ManorData::empty(),
@@ -966,7 +943,56 @@ fn magic_skill_use_body_shift(magic_id: i32, ctrl: bool) -> Vec<u8> {
     w.into_bytes()
 }
 
-/// The `SystemMessage` id of a packet (opcode 0x62 + LE i16 id).
+/// Decode a CT_0 `SystemMessage` (or `ConfirmDlg`, `confirm = true`): the id
+/// and its typed parameters. `None` for any other packet or a truncated body.
+pub(crate) fn decode_sm_packet(
+    pkt: &[u8],
+    confirm: bool,
+) -> Option<(i32, Vec<server_packets::SmParam>)> {
+    use server_packets::SmParam;
+    let opcode = if confirm {
+        server_packets::opcodes::CONFIRM_DLG
+    } else {
+        server_packets::opcodes::SYSTEM_MESSAGE
+    };
+    if pkt.first() != Some(&opcode) {
+        return None;
+    }
+    let mut r = commons::network::PacketReader::new(&pkt[1..]);
+    let id = r.read_i32()?;
+    let count = r.read_i32()?;
+    let mut params = Vec::new();
+    for _ in 0..count {
+        let param = match r.read_i32()? {
+            0 => SmParam::Text(r.read_string()?),
+            1 => SmParam::Int(r.read_i32()?),
+            2 => SmParam::NpcName(r.read_i32()? - 1_000_000),
+            3 => SmParam::ItemName(r.read_i32()?),
+            4 => SmParam::SkillName {
+                id: r.read_i32()?,
+                level: r.read_i32()?,
+            },
+            5 => SmParam::CastleName(r.read_i32()?),
+            6 => SmParam::Long(r.read_i64()?),
+            7 => SmParam::ZoneName {
+                x: r.read_i32()?,
+                y: r.read_i32()?,
+                z: r.read_i32()?,
+            },
+            13 => SmParam::SysString(r.read_i32()?),
+            _ => return None,
+        };
+        params.push(param);
+    }
+    Some((id, params))
+}
+
+/// [`decode_sm_packet`] for a `SystemMessage`.
+pub(crate) fn decode_sm(pkt: &[u8]) -> Option<(i32, Vec<server_packets::SmParam>)> {
+    decode_sm_packet(pkt, false)
+}
+
+/// The `SystemMessage` id of a packet; panics on any other packet.
 fn sm_id(pkt: &[u8]) -> i16 {
     assert_eq!(
         pkt[0],
@@ -974,7 +1000,7 @@ fn sm_id(pkt: &[u8]) -> i16 {
         "not a SystemMessage: 0x{:02x}",
         pkt[0]
     );
-    i16::from_le_bytes([pkt[1], pkt[2]])
+    i32::from_le_bytes([pkt[1], pkt[2], pkt[3], pkt[4]]) as i16
 }
 
 /// A world with a mage-ish class-0 template (m.atk/m.def/cast speed set,
@@ -1920,14 +1946,13 @@ fn spawn_targeted_monster(
     drain(a_rx);
 }
 
+/// CT_0 `RequestShortcutReg` body: type, slot + page*12, id, level (ignored).
 fn shortcut_reg_body(kind: i32, combined_slot: i32, id: i32, level: i32) -> Vec<u8> {
     let mut w = PacketWriter::new();
     w.write_i32(kind);
     w.write_i32(combined_slot);
     w.write_i32(id);
-    w.write_i16(level as i16);
-    w.write_i16(0); // sub-level
-    w.write_i32(1); // character type: player
+    w.write_i32(level);
     w.into_bytes()
 }
 
@@ -1937,7 +1962,7 @@ fn make_macro_body(id: i32, name: &str, descr: &str, commands: &[(u8, i32, u8, &
     w.write_string(name);
     w.write_string(descr);
     w.write_string("ac");
-    w.write_i32(0); // icon
+    w.write_u8(0); // icon
     w.write_u8(commands.len() as u8);
     for (i, (kind, d1, d2, cmd)) in commands.iter().enumerate() {
         w.write_u8((i + 1) as u8);
@@ -1973,12 +1998,12 @@ fn say2_body(text: &str, chat_type: i32, target: Option<&str>) -> Vec<u8> {
     w.into_bytes()
 }
 
-/// Parsed `CreatureSay` (test-side): (sender oid, chat type, name, text,
-/// whisper tail).
+/// Parsed CT_0 `CreatureSay` (test-side): (sender oid, chat type, name, text,
+/// `None` — Interlude has no whisper tail).
 fn parse_creature_say(pkt: &[u8]) -> (i32, i32, String, String, Option<(u8, u8)>) {
     assert_eq!(
         pkt[0],
-        server_packets::opcodes::SAY2,
+        server_packets::opcodes::CREATURE_SAY,
         "not a CreatureSay: 0x{:02x}",
         pkt[0]
     );
@@ -1986,10 +2011,8 @@ fn parse_creature_say(pkt: &[u8]) -> (i32, i32, String, String, Option<(u8, u8)>
     let oid = r.read_i32().unwrap();
     let ty = r.read_i32().unwrap();
     let name = r.read_string().unwrap();
-    assert_eq!(r.read_i32().unwrap(), -1, "NpcString id slot");
     let text = r.read_string().unwrap();
-    let tail = r.read_u8().map(|mask| (mask, r.read_u8().unwrap_or(0)));
-    (oid, ty, name, text, tail)
+    (oid, ty, name, text, None)
 }
 
 fn join_party_body(name: &str, loot_rule_id: i32) -> Vec<u8> {
@@ -2031,13 +2054,19 @@ fn is_for(pkt: &[u8], opcode: u8, object_id: i32) -> bool {
         && i32::from_le_bytes(pkt[1..5].try_into().unwrap()) == object_id
 }
 
-/// The i16 that follows the opcode byte on every packet in `pkts` whose opcode
-/// is `opcode` — a SystemMessage id, an `EX` sub-opcode, whichever the caller
-/// asked for.
+/// The id that follows the opcode byte on every packet in `pkts` whose opcode
+/// is `opcode` — a SystemMessage id (an int on CT_0) or an `EX` sub-opcode (a
+/// short), whichever the caller asked for.
 fn ids_after_opcode(pkts: &[Vec<u8>], opcode: u8) -> Vec<i16> {
     pkts.iter()
         .filter(|p| p[0] == opcode)
-        .map(|p| i16::from_le_bytes([p[1], p[2]]))
+        .map(|p| {
+            if opcode == server_packets::opcodes::SYSTEM_MESSAGE {
+                i32::from_le_bytes([p[1], p[2], p[3], p[4]]) as i16
+            } else {
+                i16::from_le_bytes([p[1], p[2]])
+            }
+        })
         .collect()
 }
 
@@ -2075,59 +2104,26 @@ fn subject_ids(pkts: &[Vec<u8>], opcode: u8) -> Vec<i32> {
 /// packets or non-text messages. Layout: opcode, id(i16), count(u8),
 /// type(u8=0 Text), then the UTF-16 string.
 fn sysmsg_text(p: &[u8]) -> Option<String> {
-    if p.first() != Some(&server_packets::opcodes::SYSTEM_MESSAGE)
-        || p.len() < 5
-        || p[3] == 0
-        || p[4] != 0
-    {
-        return None;
+    use server_packets::SmParam;
+    match decode_sm(p)?.1.first()? {
+        SmParam::Text(t) | SmParam::PlayerName(t) => Some(t.clone()),
+        _ => None,
     }
-    commons::network::PacketReader::new(&p[5..]).read_string()
 }
 
 /// The id of a `SystemMessage` packet, whatever its parameters. Used where the
-/// assertion is about *which* message was sent rather than its text — the
-/// generated messages carry typed parameters, so there is no string to match.
+/// assertion is about *which* message was sent rather than its text.
 fn sysmsg_id(p: &[u8]) -> Option<i16> {
-    (p.first() == Some(&server_packets::opcodes::SYSTEM_MESSAGE) && p.len() >= 3)
-        .then(|| i16::from_le_bytes([p[1], p[2]]))
+    decode_sm(p).map(|(id, _)| id as i16)
 }
 
-/// The first `Int` parameter of a `SystemMessage`, walking the parameter list
-/// by its type bytes. Lets a test assert on a computed number — a landing
-/// chance, say — now that such messages carry typed parameters rather than a
-/// pre-formatted sentence.
+/// The first `Int` parameter of a `SystemMessage`. Lets a test assert on a
+/// computed number now that such messages carry typed parameters.
 fn sysmsg_int(p: &[u8]) -> Option<i32> {
-    if p.first() != Some(&server_packets::opcodes::SYSTEM_MESSAGE) || p.len() < 4 {
-        return None;
-    }
-    let mut r = commons::network::PacketReader::new(&p[4..]);
-    for _ in 0..p[3] {
-        match r.read_u8()? {
-            1 => return r.read_i32(),
-            0 | 12 => {
-                r.read_string()?;
-            }
-            2 | 3 | 5 | 13 => {
-                r.read_i32()?;
-            }
-            4 => {
-                r.read_i32()?;
-                r.read_i16()?;
-                r.read_i16()?;
-            }
-            6 => {
-                r.read_i64()?;
-            }
-            7 | 16 => {
-                for _ in 0..3 {
-                    r.read_i32()?;
-                }
-            }
-            _ => return None,
-        }
-    }
-    None
+    decode_sm(p)?.1.iter().find_map(|param| match param {
+        server_packets::SmParam::Int(v) => Some(*v),
+        _ => None,
+    })
 }
 /// One map region covering the origin tile, so the TOWN respawn fallback has
 /// somewhere to land. `loc_id` is the id `/loc` and the restart flow report
@@ -2487,16 +2483,11 @@ fn ships(path: &str) -> bool {
     std::path::Path::new(path).exists()
 }
 
-/// The html of an `ExNpcQuestHtmlMessage` — the quest window a `.htm` quest
-/// page ships as, where a `.html` one rides a plain `NpcHtmlMessage` (see
-/// [`decode_npc_html`]). `None` for any other packet.
+/// The html of a quest page. CT_0 sends every page — quest or not — as a plain
+/// `NpcHtmlMessage`, so this is [`decode_npc_html`] under the quest-flavoured
+/// name the call sites use.
 fn decode_quest_html(pkt: &[u8]) -> Option<String> {
-    if !is_ex(pkt, server_packets::opcodes::EX_NPC_QUEST_HTML_MESSAGE) {
-        return None;
-    }
-    let mut r = commons::network::PacketReader::new(&pkt[3..]);
-    r.read_i32()?;
-    r.read_string()
+    decode_npc_html(pkt)
 }
 
 /// The html of whichever packet carried it — a `.html` page rides
@@ -2801,19 +2792,20 @@ fn test_door(
     }
 }
 
+/// CT_0 `DoorInfo` — the door spawn packet.
 fn is_static_object_info(p: &[u8]) -> bool {
-    p[0] == server_packets::opcodes::STATIC_OBJECT
+    p[0] == server_packets::opcodes::DOOR_INFO
 }
 
 fn is_door_status(p: &[u8]) -> bool {
     p[0] == server_packets::opcodes::DOOR_STATUS_UPDATE
 }
 
-/// The "isClosed" int of either door packet (offsets: StaticObjectInfo has
-/// it at byte 1+4*5, DoorStatusUpdate at 1+4).
+/// The "isClosed" int of either door packet (offsets: DoorInfo has it at
+/// byte 1+4*4, DoorStatusUpdate at 1+4).
 fn door_packet_closed(p: &[u8]) -> i32 {
     let off = if is_static_object_info(p) {
-        1 + 4 * 5
+        1 + 4 * 4
     } else {
         1 + 4
     };
@@ -2826,7 +2818,7 @@ fn buy_body(list_id: i32, lines: &[(i32, i64)]) -> Vec<u8> {
     w.write_i32(lines.len() as i32);
     for &(item_id, count) in lines {
         w.write_i32(item_id);
-        w.write_i64(count);
+        w.write_i32(count as i32);
     }
     w.into_bytes()
 }
@@ -2838,18 +2830,7 @@ fn sell_body(list_id: i32, lines: &[(i32, i32, i64)]) -> Vec<u8> {
     for &(object_id, item_id, count) in lines {
         w.write_i32(object_id);
         w.write_i32(item_id);
-        w.write_i64(count);
-    }
-    w.into_bytes()
-}
-
-/// `RequestRefundItem` ex-packet body (after the sub-opcode).
-fn refund_body(list_id: i32, indexes: &[i32]) -> Vec<u8> {
-    let mut w = PacketWriter::new();
-    w.write_i32(list_id);
-    w.write_i32(indexes.len() as i32);
-    for &idx in indexes {
-        w.write_i32(idx);
+        w.write_i32(count as i32);
     }
     w.into_bytes()
 }
@@ -3141,47 +3122,34 @@ fn dlg_answer_body(message_id: i32, answer: i32, requester_id: i32) -> Vec<u8> {
     w.into_bytes()
 }
 
-/// The text of an `S1_TEXT` SystemMessage (id 1983) — how `sendMessage` reaches
+/// The text of an `S1_2` SystemMessage (id 1983) — how `sendMessage` reaches
 /// the client, and the only way to read a GM command's own feedback in a test.
 fn system_message_text(pkt: &[u8]) -> Option<String> {
-    if pkt[0] != server_packets::opcodes::SYSTEM_MESSAGE
-        || pkt.len() < 5
-        || i16::from_le_bytes([pkt[1], pkt[2]]) != server_packets::sm_ids::S1_TEXT
-    {
+    let (id, params) = decode_sm(pkt)?;
+    if id as i16 != server_packets::sm_ids::S1_2 {
         return None;
     }
-    // count(1) + type(1) then a UTF-16LE, NUL-terminated string.
-    let body = &pkt[5..];
-    let units: Vec<u16> = body
-        .as_chunks::<2>()
-        .0
-        .iter()
-        .map(|c| u16::from_le_bytes([c[0], c[1]]))
-        .take_while(|&u| u != 0)
-        .collect();
-    Some(String::from_utf16_lossy(&units))
+    match params.first()? {
+        server_packets::SmParam::Text(t) => Some(t.clone()),
+        _ => None,
+    }
 }
 
 /// `true` if any packet is a SystemMessage with the given id.
 fn has_system_message(pkts: &[Vec<u8>], id: i16) -> bool {
-    pkts.iter().any(|p| {
-        p[0] == server_packets::opcodes::SYSTEM_MESSAGE
-            && p.len() >= 3
-            && i16::from_le_bytes([p[1], p[2]]) == id
-    })
+    pkts.iter()
+        .any(|p| decode_sm(p).is_some_and(|(sm, _)| sm as i16 == id))
 }
 
-/// The effect count in an `ExUserInfoAbnormalVisualEffect` packet (0xFE:0x158),
-/// or `None` if not present. Layout: opcode(1)+sub(2)+objId(4)+transform(4)+count(4).
+/// Whether a refresh of the abnormal-visual masks went out. Interlude carries
+/// the masks inside `UserInfo` (there is no `ExUserInfoAbnormalVisualEffect`),
+/// so this reads the `UserInfo` abnormal mask: `Some(popcount)` of the last
+/// `UserInfo` in `pkts`, `None` if none was sent.
 fn ave_effect_count(pkts: &[Vec<u8>]) -> Option<i32> {
     pkts.iter()
-        .find(|p| {
-            p[0] == server_packets::opcodes::EX
-                && p.len() >= 15
-                && i16::from_le_bytes([p[1], p[2]])
-                    == server_packets::opcodes::EX_USER_INFO_ABNORMAL_VISUAL_EFFECT
-        })
-        .map(|p| i32::from_le_bytes([p[11], p[12], p[13], p[14]]))
+        .rev()
+        .find(|p| p[0] == server_packets::opcodes::USER_INFO)
+        .map(|p| crate::network::user_info::abnormal_mask_of(p).count_ones() as i32)
 }
 
 /// The `EtcStatusUpdate` mask byte (0xF9), or `None` if not present. The mask

@@ -649,19 +649,19 @@ fn multisell_choose_exchanges_adena_for_the_product() {
     handle_parse_command(&mut world, 1, "_bbsmultisell;600026,_bbstop");
     drain(&mut rx);
 
-    let body = multisell_choose_body(600026, 1, 1);
+    let body = multisell_choose_body(600026, 100_000, 1);
     handle_multi_sell_choose(&mut world, 1, &body);
     let pkts = drain(&mut rx);
 
     let inv = world.objects.get_component::<Inventory>(&7206).unwrap();
     assert_eq!(inv.count_of(ADENA_ID), 0, "adena was spent");
     assert_eq!(inv.count_of(13894), 1, "the Cloth Belt was granted");
+    // CT_0 has no ExMultiSellResult: the exchange is acknowledged by a full
+    // `ItemList` refresh (`sendItemList(false)`).
     assert!(
-        pkts.iter().any(|p| p[0] == server_packets::opcodes::EX && {
-            let sub = i16::from_le_bytes([p[1], p[2]]);
-            sub == server_packets::opcodes::EX_MULTISELL_RESULT
-        }),
-        "an ExMultiSellResult ack is sent"
+        pkts.iter()
+            .any(|p| p[0] == server_packets::opcodes::ITEM_LIST),
+        "an ItemList refresh is sent"
     );
 }
 
@@ -678,7 +678,7 @@ fn multisell_choose_refused_without_enough_adena() {
     handle_parse_command(&mut world, 1, "_bbsmultisell;600026,_bbstop");
     drain(&mut rx);
 
-    let body = multisell_choose_body(600026, 1, 1);
+    let body = multisell_choose_body(600026, 100_000, 1);
     handle_multi_sell_choose(&mut world, 1, &body);
     drain(&mut rx);
 
@@ -702,7 +702,7 @@ fn multisell_choose_ignored_for_a_stale_list() {
     drain(&mut rx);
 
     // No multisell opened → a forged choose is dropped, nothing charged.
-    let body = multisell_choose_body(600026, 1, 1);
+    let body = multisell_choose_body(600026, 100_000, 1);
     handle_multi_sell_choose(&mut world, 1, &body);
 
     let inv = world.objects.get_component::<Inventory>(&7208).unwrap();
@@ -1003,7 +1003,7 @@ fn a_multisell_can_charge_clan_reputation_and_refuses_in_javas_order() {
             > 0
     };
     let buy = |w: &mut World| {
-        handle_multi_sell_choose(w, 1, &multisell_choose_body(LIST, 1, 1));
+        handle_multi_sell_choose(w, 1, &multisell_choose_body(LIST, 100_000, 1));
     };
 
     // Clanless: the membership line, and nothing else.
@@ -1035,7 +1035,7 @@ fn a_multisell_can_charge_clan_reputation_and_refuses_in_javas_order() {
     buy(&mut world);
     assert!(has_system_message(
         &drain(&mut rx),
-        server_packets::sm_ids::THE_CLAN_REPUTATION_IS_TOO_LOW
+        server_packets::sm_ids::THE_CLAN_REPUTATION_SCORE_IS_TOO_LOW
     ));
     assert!(!has_helm(&world));
     assert_eq!(
@@ -1065,7 +1065,7 @@ fn a_multisell_can_charge_clan_reputation_and_refuses_in_javas_order() {
     );
     assert!(has_system_message(
         &drain(&mut rx),
-        server_packets::sm_ids::S1_POINTS_HAVE_BEEN_DEDUCTED_FROM_THE_CLAN_REPUTATION
+        server_packets::sm_ids::S1_POINTS_HAVE_BEEN_DEDUCTED_FROM_THE_CLAN_S_REPUTATION_SCORE
     ));
 }
 

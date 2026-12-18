@@ -196,7 +196,7 @@ fn disarm_hands(world: &mut World, target: i32) -> bool {
             super::helpers::send_sm_to_client(
                 world,
                 client_id,
-                sm_ids::S1_HAS_BEEN_UNEQUIPPED,
+                sm_ids::S1_HAS_BEEN_DISARMED,
                 &[SmParam::ItemName(item_id)],
             );
         }
@@ -262,7 +262,7 @@ pub(crate) fn dismount(world: &mut World, target: i32) {
                 send_sm_bare_to_client(
                     world,
                     cid,
-                    sm_ids::YOU_ARE_NOT_ALLOWED_TO_DISMOUNT_IN_THIS_LOCATION,
+                    sm_ids::YOU_ARE_NOT_ALLOWED_TO_DISMOUNT_AT_THIS_LOCATION,
                 );
             }
             return;

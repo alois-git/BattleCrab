@@ -283,45 +283,6 @@ pub(crate) fn set_stat_sums_for(data: &ArmorSetData, inv: &Inventory) -> ArmorSe
     total
 }
 
-/// Java `Inventory.getArmorMinEnchant` → `PaperdollCache.getMaxSetEnchant`: the
-/// **highest** `getLowestSetEnchant` across every worn set.
-///
-/// The naming is worth reading twice — "armor *min* enchant" is a max over
-/// per-set minima, so a player wearing two sets gets the better one's floor.
-/// This is the byte `UserInfo`/`CharInfo` carry, and it drives the +6 set glow.
-pub(crate) fn max_set_enchant(world: &World, oid: i32) -> i32 {
-    world
-        .objects
-        .get_component::<Inventory>(&oid)
-        .map_or(0, |inv| max_set_enchant_for(&world.data.armor_sets, inv))
-}
-
-/// [`max_set_enchant`] against borrowed data (packet builders hold an
-/// `Inventory` and a `GameData`, but no `World`).
-pub(crate) fn max_set_enchant_for(data: &ArmorSetData, inv: &Inventory) -> i32 {
-    let mut best = 0;
-    let mut seen = std::collections::BTreeSet::new();
-    for it in inv.equipped_items() {
-        for &set_id in data.sets_for_item(it.item_id) {
-            if !seen.insert(set_id) {
-                continue;
-            }
-            let Some(set) = data.get(set_id) else {
-                continue;
-            };
-            if set.visual {
-                continue;
-            }
-            best = best.max(lowest_set_enchant(
-                inv,
-                &set.required_items,
-                set.minimum_pieces,
-            ));
-        }
-    }
-    best
-}
-
 /// The equip/unequip entry point: re-derive the set skills, and when they moved,
 /// re-apply the passive stat contributions they carry and refresh the client.
 ///

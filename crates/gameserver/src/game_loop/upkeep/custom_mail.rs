@@ -1,10 +1,11 @@
-//! Custom mail — port of `instancemanager/CustomMailManager`, gated on
-//! `Custom/CustomMailManager.ini` (`CustomMailManagerEnabled = True` here).
+//! Custom mail — port of `managers/CustomMailManager`, gated on
+//! `Custom/CustomMailManager.ini`.
 //!
 //! The `custom_mail` table is an **inbound** interface: an operator, a web shop
-//! or a support tool writes a row, and the game server polls, converts it into
-//! an ordinary in-game message with attachments, and deletes the row. Nothing
-//! in the game ever writes to it.
+//! or a support tool writes a row, and the game server polls it. Interlude has
+//! no in-game post, so CT_0 delivers a row as a whisper carrying the subject
+//! and text, followed by the items straight into the inventory, then deletes
+//! the row. Nothing in the game ever writes to the table.
 //!
 //! **A row is only delivered while its recipient is online.** Java looks the
 //! player up in `World` and skips the row entirely otherwise, leaving it for a
@@ -12,13 +13,12 @@
 //! and the delete only happens on the delivering pass.
 
 use crate::db::{CustomMailRow, DbCommand};
-use crate::model::mail::{MailType, Message};
 use crate::world::World;
 
 use crate::game_loop::helpers::{client_for_player, send_to_player};
 
-/// Java `Config.CUSTOM_MAIL_MANAGER_DELAY` is `DatabaseQueryDelay * 1000`, so
-/// the ini's `30` is thirty **seconds** — three hundred game-loop ticks.
+/// Java `CUSTOM_MAIL_MANAGER_DELAY` is `DatabaseQueryDelay * 1000`, so the
+/// ini's `30` is thirty **seconds** — three hundred game-loop ticks.
 pub(crate) fn poll_period_ticks(world: &World) -> u64 {
     (world.cfg.custom_mail.query_delay_secs.max(1) as u64) * 10
 }
@@ -37,62 +37,45 @@ pub(crate) fn apply_loaded(world: &mut World, rows: Vec<CustomMailRow>) {
     for row in rows {
         // `World.getPlayer(playerId)` + `isOnline()`: an offline recipient's row
         // is left in the table for a later pass.
-        if client_for_player(world, row.receiver).is_none() {
+        let Some(client_id) = client_for_player(world, row.receiver) else {
             continue;
-        }
-        deliver(world, &row);
+        };
+        deliver(world, client_id, &row);
         let _ = world.db.send(DbCommand::DeleteCustomMail {
             date: row.date.clone(),
             receiver: row.receiver,
         });
-        tracing::info!("CustomMail: message sent to character {}.", row.receiver);
+        tracing::info!(
+            "CustomMailManager: Message sent to character {}.",
+            row.receiver
+        );
     }
 }
 
-/// Turn one row into a system message plus its attachments.
-fn deliver(world: &mut World, row: &CustomMailRow) {
-    let items = parse_item_list(&row.items);
-    let Some(message_id) = world.alloc_object_id() else {
-        return;
-    };
-    // Java: a row *with* items becomes `PRIME_SHOP_GIFT`, one without stays
-    // `REGULAR`. That type is Kamael-era and outside this port's enum, so a
-    // gift lands as `Regular` too — the only difference is the client's icon,
-    // and `MailType`'s ordinals are the wire values, so inventing one would
-    // send a number this client does not know.
-    let mut msg = Message::new_system_mail(
-        message_id,
-        row.receiver,
-        row.subject.clone(),
-        row.message.clone(),
-        MailType::Regular,
-        commons::util::now_millis(),
-    );
-    msg.has_attachments = !items.is_empty();
-    world.mail.insert(msg);
-    for (item_id, count, enchant) in &items {
-        let Some(object_id) = world.alloc_object_id() else {
-            break;
-        };
-        let catalog = &world.data.item_data;
-        world
-            .mail
-            .attachments
-            .entry(message_id)
-            .or_default()
-            .insert_instance(catalog, object_id, *item_id, *count, *enchant, -1);
-    }
-    crate::game_loop::mail::persist_message(world, message_id);
-    if !items.is_empty() {
-        crate::game_loop::mail::persist_attachments(world, message_id);
-    }
-    // The chime and the badge, the same two the player-to-player path sends.
+/// `new CreatureSay(null, ChatType.WHISPER, subject, message)` — a sender-less
+/// whisper whose name slot is the subject — then
+/// `player.addItem(TRANSFER, id, count, enchant, null, true)` per item.
+fn deliver(world: &mut World, client_id: u32, row: &CustomMailRow) {
     send_to_player(
         world,
         row.receiver,
-        crate::network::server_packets::ex_notice_post_arrived(true),
+        crate::network::server_packets::creature_say(
+            0,
+            crate::enums::ChatType::Whisper,
+            &row.subject,
+            &row.message,
+        ),
     );
-    crate::game_loop::mail::send_unread_count(world, row.receiver);
+    for (item_id, count, enchant) in parse_item_list(&row.items) {
+        crate::game_loop::character::inventory::give_item_with_earned_message_enchanted(
+            world,
+            client_id,
+            row.receiver,
+            item_id,
+            count,
+            enchant,
+        );
+    }
 }
 
 /// `itemId count enchant;itemId count;itemId;…` — Java's parser, quirks

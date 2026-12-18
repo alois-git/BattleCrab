@@ -1,7 +1,6 @@
-//! Ground-item packets (Classic layouts): `SpawnItem` (an item already lying in
+//! Ground-item packets (CT_0 layouts): `SpawnItem` (an item already lying in
 //! view when you enter its region), `DropItem` (a fresh drop, with the toss
-//! animation from a dropper), and `GetItem` (the pickup animation). Augmentation
-//! isn't modelled, so its flag byte is always 0.
+//! animation from a dropper), and `GetItem` (the pickup animation).
 
 use commons::network::PacketWriter;
 
@@ -19,6 +18,11 @@ pub struct GroundItemView {
     pub enchant: i32,
 }
 
+/// Interlude item counts are ints.
+fn clamp_count(count: i64) -> i32 {
+    count.clamp(0, i32::MAX as i64) as i32
+}
+
 /// `serverpackets/SpawnItem` — the item is already on the ground; no toss
 /// animation.
 pub fn spawn_item(it: &GroundItemView) -> Vec<u8> {
@@ -29,12 +33,9 @@ pub fn spawn_item(it: &GroundItemView) -> Vec<u8> {
     w.write_i32(it.x);
     w.write_i32(it.y);
     w.write_i32(it.z);
-    w.write_i32(it.stackable as i32);
-    w.write_i64(it.count);
+    w.write_i32(i32::from(it.stackable));
+    w.write_i32(clamp_count(it.count));
     w.write_i32(0); // c2
-    w.write_u8(it.enchant as u8);
-    w.write_u8(0); // augmentation present
-    w.write_u8(0);
     w.into_bytes()
 }
 
@@ -48,12 +49,9 @@ pub fn drop_item(dropper_object_id: i32, it: &GroundItemView) -> Vec<u8> {
     w.write_i32(it.x);
     w.write_i32(it.y);
     w.write_i32(it.z);
-    w.write_u8(it.stackable as u8);
-    w.write_i64(it.count);
-    w.write_u8(0);
-    w.write_u8(it.enchant as u8);
-    w.write_u8(0); // augmentation present
-    w.write_u8(0);
+    w.write_i32(i32::from(it.stackable));
+    w.write_i32(clamp_count(it.count));
+    w.write_i32(1); // unknown
     w.into_bytes()
 }
 

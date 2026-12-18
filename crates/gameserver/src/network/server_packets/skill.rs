@@ -6,13 +6,12 @@ use commons::network::PacketWriter;
 use super::opcodes;
 use crate::model::Player;
 
-/// Port of `serverpackets/MagicSkillUse` (no ground-targeted skills, no
-/// `RequestActionUse` action id yet). `casting_bar_id` is
-/// `SkillCastingType.NORMAL`'s client bar id (0). `hit_time` is the
-/// client-displayed cast time (`_hitTime + _cancelTime`). Self-casts pass the
-/// caster as `target`. `reuse_group` is the skill's `reuseDelayGroup` — -1
-/// when ungrouped (the client greys *every* icon on 0, Java's constructor
-/// default is -1).
+/// Port of `serverpackets/MagicSkillUse`. Interlude layout: caster, target,
+/// skill id/level, `hit_time` (the client-displayed cast time), reuse delay,
+/// caster x/y/z, the critical flag (`int 0`; CT_0's `critical` ctor argument
+/// is never set by any caller, so the `int 1 + short 0` form is not needed),
+/// target x/y/z. Self-casts pass the caster as `target`.
+#[allow(clippy::too_many_arguments)]
 pub fn magic_skill_use(
     caster: &Player,
     caster_pos: &crate::model::components::space::Position,
@@ -20,29 +19,23 @@ pub fn magic_skill_use(
     skill_id: i32,
     skill_level: i32,
     hit_time: i32,
-    reuse_group: i32,
     reuse_delay: i32,
 ) -> Vec<u8> {
     let mut w = PacketWriter::new();
     w.write_u8(opcodes::MAGIC_SKILL_USE);
-    w.write_i32(0); // casting bar: NORMAL
     w.write_i32(caster.object_id);
     w.write_i32(target.0);
     w.write_i32(skill_id);
     w.write_i32(skill_level);
     w.write_i32(hit_time);
-    w.write_i32(reuse_group);
     w.write_i32(reuse_delay);
     w.write_i32(caster_pos.x);
     w.write_i32(caster_pos.y);
     w.write_i32(caster_pos.z);
-    w.write_i16(0); // isGroundTargetSkill
-    w.write_i16(0); // no ground location
+    w.write_i32(0); // not critical
     w.write_i32(target.1);
     w.write_i32(target.2);
     w.write_i32(target.3);
-    w.write_i32(0); // actionId used
-    w.write_i32(0); // actionId
     w.into_bytes()
 }
 
@@ -56,7 +49,6 @@ pub fn magic_skill_launched(
 ) -> Vec<u8> {
     let mut w = PacketWriter::new();
     w.write_u8(opcodes::MAGIC_SKILL_LAUNCHED);
-    w.write_i32(0); // casting bar: NORMAL
     w.write_i32(caster_object_id);
     w.write_i32(skill_id);
     w.write_i32(skill_level);
@@ -72,22 +64,24 @@ pub fn magic_skill_launched(
 /// never sent on a quiet stop (finish-phase failures, natural end).
 pub fn magic_skill_canceld(object_id: i32) -> Vec<u8> {
     let mut w = PacketWriter::new();
-    w.write_u8(opcodes::MAGIC_SKILL_CANCELED);
+    w.write_u8(opcodes::MAGIC_SKILL_CANCELD);
     w.write_i32(object_id);
     w.into_bytes()
 }
 
-/// Port of `serverpackets/SetupGauge` (the cast-bar packet). `color`: 0 = blue.
+/// Port of `serverpackets/SetupGauge` (the cast-bar packet). `color`: 0 =
+/// blue, 1 = red, 2 = cyan, 3 = green. Like Java's constructor this takes the
+/// owner's object id, but the Interlude layout does not put it on the wire:
+/// color, current time, max time.
 pub fn setup_gauge(object_id: i32, color: i32, time_ms: i32) -> Vec<u8> {
     setup_gauge_range(object_id, color, time_ms, time_ms)
 }
 
 /// `SetupGauge(objectId, color, currentTime, maxTime)` — the four-argument form,
 /// for a bar that starts part-full (the mount's feed gauge, `color` 3 = green).
-pub fn setup_gauge_range(object_id: i32, color: i32, current_ms: i32, max_ms: i32) -> Vec<u8> {
+pub fn setup_gauge_range(_object_id: i32, color: i32, current_ms: i32, max_ms: i32) -> Vec<u8> {
     let mut w = PacketWriter::new();
     w.write_u8(opcodes::SETUP_GAUGE);
-    w.write_i32(object_id);
     w.write_i32(color);
     w.write_i32(current_ms);
     w.write_i32(max_ms);
@@ -95,11 +89,10 @@ pub fn setup_gauge_range(object_id: i32, color: i32, current_ms: i32, max_ms: i3
 }
 
 /// Port of `serverpackets/SkillCoolTime`: every skill still on reuse
-/// (`Player.reuses` entries with time remaining), total and remaining in
-/// whole seconds. The id written is the map key — the shared reuse group when
-/// the skill has one, else the skill id (Java writes
-/// `sharedReuseGroup > 0 ? group : skillId`). Sent on enter-world and on
-/// `RequestSkillCoolTime`.
+/// (`Player.reuses` entries with time remaining). Per entry: skill id, level,
+/// total reuse in seconds (`reuse > 0 ? reuse : remaining`), remaining
+/// seconds floored at 1. The id written is the map key. Sent on enter-world
+/// and on `RequestSkillCoolTime`.
 pub fn skill_cool_time(
     reuses: &crate::model::components::skills::Reuses,
     now_tick: u64,
@@ -112,11 +105,17 @@ pub fn skill_cool_time(
             if remaining_ticks == 0 {
                 return None;
             }
+            let remaining_ms = (remaining_ticks * 100) as i32;
+            let total_ms = if r.total_ms > 0 {
+                r.total_ms
+            } else {
+                remaining_ms
+            };
             Some((
                 reuse_key,
                 r.skill_level,
-                r.total_ms / 1000,
-                (remaining_ticks / 10) as i32,
+                total_ms / 1000,
+                (remaining_ms / 1000).max(1),
             ))
         })
         .collect();
@@ -139,39 +138,31 @@ pub fn acquire_skill_done() -> Vec<u8> {
     w.into_bytes()
 }
 
-/// Port of `serverpackets/ExAcquirableSkillListByClass` — the learnable-skill
-/// window for the non-class trees; G18 uses it for the village master's
-/// pledge-skill list (`AcquireSkillType.PLEDGE` = 2). Entries are
-/// `(skill_id, skill_level, get_level, level_up_sp)`; the required-items
-/// count is always 0 (no pledge entry on this dist carries items).
-pub fn ex_acquirable_skill_list_by_class(type_id: i16, skills: &[(i32, i32, i32, i64)]) -> Vec<u8> {
-    let mut w = PacketWriter::new();
-    w.write_u8(opcodes::EX);
-    w.write_i16(opcodes::EX_ACQUIRABLE_SKILL_LIST_BY_CLASS);
-    w.write_i16(type_id);
-    w.write_i16(skills.len() as i16);
-    for &(id, level, get_level, sp) in skills {
-        w.write_i32(id);
-        w.write_i16(level as i16);
-        w.write_i16(level as i16);
-        w.write_u8(get_level as u8);
-        w.write_i64(sp);
-        w.write_u8(0); // required items
-    }
-    w.into_bytes()
-}
-
 /// Port of `serverpackets/AcquireSkillInfo` — the cost detail the client asks
-/// for (`RequestAcquireSkillInfo`) before confirming a learn. For pledge
-/// skills `sp_cost` is the clan-reputation price; no required items on this
-/// dist's pledge tree.
-pub fn acquire_skill_info(skill_id: i32, skill_level: i32, sp_cost: i64, type_id: i32) -> Vec<u8> {
+/// for (`RequestAcquireSkillInfo`) before confirming a learn. Interlude
+/// layout: id, level, spCost (int), `AcquireSkillType` ordinal, then the
+/// required items, each written as Java's `Req(99, itemId, count, 50)`:
+/// type, itemId, count (long), unk. For pledge skills `sp_cost` is the
+/// clan-reputation price.
+pub fn acquire_skill_info(
+    skill_id: i32,
+    skill_level: i32,
+    sp_cost: i32,
+    type_id: i32,
+    required_items: &[(i32, i64)],
+) -> Vec<u8> {
     let mut w = PacketWriter::new();
     w.write_u8(opcodes::ACQUIRE_SKILL_INFO);
     w.write_i32(skill_id);
     w.write_i32(skill_level);
-    w.write_i64(sp_cost);
+    w.write_i32(sp_cost);
     w.write_i32(type_id);
-    w.write_i32(0); // requirements
+    w.write_i32(required_items.len() as i32);
+    for &(item_id, count) in required_items {
+        w.write_i32(99);
+        w.write_i32(item_id);
+        w.write_i64(count);
+        w.write_i32(50);
+    }
     w.into_bytes()
 }

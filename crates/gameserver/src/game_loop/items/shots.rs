@@ -141,7 +141,7 @@ pub(crate) fn charge_shot(
             if physical {
                 sm_ids::THE_SOULSHOT_YOU_ARE_ATTEMPTING_TO_USE_DOES_NOT_MATCH_THE_GRADE_OF_YOUR_EQUIPPED_WEAPON
             } else {
-                sm_ids::YOUR_SPIRITSHOT_DOES_NOT_MATCH_THE_WEAPON_S_GRADE
+                sm_ids::THE_SPIRITSHOT_DOES_NOT_MATCH_THE_WEAPON_S_GRADE
             },
         );
         return false;
@@ -169,7 +169,7 @@ pub(crate) fn charge_shot(
             if physical {
                 sm_ids::YOU_DO_NOT_HAVE_ENOUGH_SOULSHOTS_FOR_THAT
             } else {
-                sm_ids::YOU_DO_NOT_HAVE_ENOUGH_SPIRITSHOT_FOR_THAT
+                sm_ids::YOU_DO_NOT_HAVE_ENOUGH_SPIRITSHOTS_FOR_THAT
             },
         );
         return false;
@@ -190,9 +190,9 @@ pub(crate) fn charge_shot(
     send(
         world,
         if physical {
-            sm_ids::YOUR_SOULSHOTS_ARE_ENABLED
+            sm_ids::POWER_OF_THE_SPIRITS_ENABLED
         } else {
-            sm_ids::YOUR_SPIRITSHOT_HAS_BEEN_ENABLED
+            sm_ids::POWER_OF_MANA_ENABLED
         },
     );
     broadcast_shot_visual(world, object_id, &shot_visual);
@@ -201,14 +201,17 @@ pub(crate) fn charge_shot(
 
 /// Port of `clientpackets/RequestAutoSoulShot.runImpl` (player-shot branch —
 /// summon shots aren't in scope): toggle a shot item into the auto-use set.
-/// Body: `itemId:i32, enable:i32(1/0), type:i32`.
+/// CT_0 body: `itemId:i32, type:i32` where `type` is `1` = on, `0` = off (any
+/// other value does nothing).
 pub(crate) fn handle_request_auto_soul_shot(world: &mut World, client_id: u32, ex_body: &[u8]) {
-    if ex_body.len() < 12 {
+    let mut r = commons::network::PacketReader::new(ex_body);
+    let (Some(item_id), Some(kind)) = (r.read_i32(), r.read_i32()) else {
+        return;
+    };
+    if kind != 0 && kind != 1 {
         return;
     }
-    let item_id = i32::from_le_bytes(ex_body[0..4].try_into().unwrap());
-    let enable = i32::from_le_bytes(ex_body[4..8].try_into().unwrap()) == 1;
-    let shot_type = i32::from_le_bytes(ex_body[8..12].try_into().unwrap());
+    let enable = kind == 1;
 
     let Some(object_id) = world.player_oid(client_id) else {
         return;
@@ -255,7 +258,7 @@ pub(crate) fn handle_request_auto_soul_shot(world: &mut World, client_id: u32, e
         if crate::game_loop::servitor::pet_of(world, object_id).is_none()
             && crate::game_loop::servitor::servitor_of(world, object_id).is_none()
         {
-            send(world, sm_ids::YOU_DO_NOT_HAVE_A_SERVITOR_FOR_AUTO_USE, &[]);
+            send(world, sm_ids::YOU_DO_NOT_HAVE_A_SERVITOR_OR_PET_AND_THEREFORE_CANNOT_USE_THE_AUTOMATIC_USE_FUNCTION, &[]);
             return;
         }
         add_auto_shot(world, object_id, item_id);
@@ -293,7 +296,7 @@ pub(crate) fn handle_request_auto_soul_shot(world: &mut World, client_id: u32, e
                 if handler.is_soulshot() {
                     sm_ids::THE_SOULSHOT_YOU_ARE_ATTEMPTING_TO_USE_DOES_NOT_MATCH_THE_GRADE_OF_YOUR_EQUIPPED_WEAPON
                 } else {
-                    sm_ids::YOUR_SPIRITSHOT_DOES_NOT_MATCH_THE_WEAPON_S_GRADE
+                    sm_ids::THE_SPIRITSHOT_DOES_NOT_MATCH_THE_WEAPON_S_GRADE
                 },
                 &[],
             );
@@ -304,7 +307,7 @@ pub(crate) fn handle_request_auto_soul_shot(world: &mut World, client_id: u32, e
         send_to_client(
             world,
             client_id,
-            server_packets::ex_auto_soul_shot(item_id, true, shot_type),
+            crate::network::enter_world::ex_auto_soul_shot(item_id, true),
         );
         send(
             world,
@@ -325,7 +328,7 @@ pub(crate) fn handle_request_auto_soul_shot(world: &mut World, client_id: u32, e
         send_to_client(
             world,
             client_id,
-            server_packets::ex_auto_soul_shot(item_id, false, shot_type),
+            crate::network::enter_world::ex_auto_soul_shot(item_id, false),
         );
         send(
             world,
@@ -428,7 +431,6 @@ fn broadcast_shot_visual(world: &mut World, object_id: i32, skills: &[(i32, i32)
             (object_id, pos.x, pos.y, pos.z),
             skill_id,
             skill_level,
-            0,
             0,
             0,
         );

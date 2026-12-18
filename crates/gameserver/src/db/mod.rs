@@ -35,14 +35,11 @@ pub(crate) use commands::run;
 pub(crate) use queries::account::{load_buffer_schemes, load_favorites, load_premium};
 pub(crate) use queries::character_load::{load_char_ids_by_name, reload};
 pub(crate) use queries::character_store::{
-    count_characters, create_character, delete_char, name_exists, store_player,
+    count_characters, create_character, delete_char, store_player,
 };
-pub(crate) use queries::clans::{
-    load_clan_notices, load_clan_wars, load_clans, load_crests, load_recruit_applicants,
-    load_recruit_clans, load_recruit_waiting,
-};
+pub(crate) use queries::clans::{load_clan_notices, load_clan_wars, load_clans, load_crests};
 pub use queries::commerce::OfflineTraderRow;
-pub(crate) use queries::commerce::{load_buy_list_stock, load_item_auctions, load_offline_traders};
+pub(crate) use queries::commerce::{load_buy_list_stock, load_offline_traders};
 pub(crate) use queries::minigames::{
     load_lottery, load_lottery_draws, load_mdt_bets, load_mdt_history,
 };
@@ -52,9 +49,7 @@ pub(crate) use queries::residences::{
     load_hired_siege_guards, load_manor_procure, load_manor_production, load_residence_functions,
     load_siege_clans, load_siege_guards,
 };
-pub(crate) use queries::social::{
-    BLOCK_RELATION, load_all_block_lists, load_bot_reports, load_mail, load_punishments,
-};
+pub(crate) use queries::social::{BLOCK_RELATION, load_all_block_lists, load_punishments};
 pub use queries::world::NpcRespawnRow;
 pub(crate) use queries::world::{
     clear_ground_items, load_global_variables, load_grandboss_data, load_ground_items,
@@ -64,10 +59,9 @@ pub(crate) use queries::{item_row_model, warn_err};
 pub use types::command::DbCommand;
 pub use types::event::DbEvent;
 pub use types::rows::{
-    BirthdayDay, BirthdayMatch, ClanHallBidRow, ClanHallRow, CursedWeaponRow, CustomMailRow,
-    FreightItemRow, GroundItemRow, HeroRow, MailRow, ManorProcureRow, ManorProductionRow,
-    OlympiadEomRow, OlympiadNobleRow, PetRow, ResidenceFunctionRow, SiegeClanRow, SkillBuffRow,
-    SkillReuseRow, SummonRow,
+    ClanHallBidRow, ClanHallRow, CursedWeaponRow, CustomMailRow, FreightItemRow, GroundItemRow,
+    HeroRow, ManorProcureRow, ManorProductionRow, OlympiadEomRow, OlympiadNobleRow, PetRow,
+    ResidenceFunctionRow, SiegeClanRow, SkillBuffRow, SkillReuseRow, SummonRow,
 };
 pub use types::save::{NewCharacter, NewItem, NewShortcut, PlayerSaveData, PlayerSnapshot};
 pub use types::{CmdTx, CreateResult};

@@ -85,16 +85,9 @@ fn send_char_info(world: &World, observer: &ClientSession, player_id: i32) {
 /// dependent parts (the hidden-GM filter, `RelationChanged`, the in-flight move)
 /// live in [`send_char_info_with`].
 fn char_info_bytes(world: &World, player_id: i32) -> Option<bytes::Bytes> {
-    let v = crate::model::PlayerView::of(&world.objects, player_id)?;
-    let cubics = world
-        .objects
-        .get_component::<crate::game_loop::skills::cubic::Cubics>(&player_id)
-        .map(|c| c.ids())
-        .unwrap_or_default();
+    let v = crate::model::PlayerView::of_world(world, player_id)?;
     Some(bytes::Bytes::from(server_packets::char_info(
         &v,
-        &crate::game_loop::abnormal::visual_effects(world, player_id),
-        &cubics,
         &crate::game_loop::character::player_info::char_info_state(world, player_id),
     )))
 }
@@ -164,8 +157,6 @@ fn send_summon_info(
     servitor_oid: i32,
     viewer_oid: i32,
 ) -> bool {
-    use crate::model::components::space::Position;
-    use crate::model::components::stats::{CombatStats, Speeds, Vitals};
     use crate::model::components::summons::ServitorOf;
     let Some(link) = world
         .objects
@@ -177,39 +168,11 @@ fn send_summon_info(
     if link.owner_object_id == viewer_oid {
         return true; // the owner's view is the PetInfo one
     }
-    let (Some(npc), Some(pos), Some(vitals), Some(speeds), Some(combat)) = (
-        world
-            .objects
-            .get_component::<crate::model::npc::Npc>(&servitor_oid),
-        world.objects.get_component::<Position>(&servitor_oid),
-        world.objects.get_component::<Vitals>(&servitor_oid),
-        world.objects.get_component::<Speeds>(&servitor_oid),
-        world.objects.get_component::<CombatStats>(&servitor_oid),
-    ) else {
-        return true;
-    };
-    let Some(t) = npc.template(world) else {
-        return true;
-    };
-    let owner_name = world
-        .objects
-        .get_component::<crate::model::Player>(&link.owner_object_id)
-        .map(|p| p.name.clone())
-        .unwrap_or_default();
-    session.send(server_packets::summon_info(
-        servitor_oid,
-        t,
-        pos,
-        vitals,
-        speeds,
-        combat,
-        &owner_name,
-        0, // relation — the per-viewer PvP relation isn't resolved here yet
-        false,
-        crate::game_loop::abnormal::flags_of(world, servitor_oid)
-            & crate::model::skill::effect_flag::BETRAYED
-            != 0,
-    ));
+    if let Some(pkt) =
+        crate::game_loop::servitor::lifetime::summon_info_packet(world, servitor_oid, false, 0)
+    {
+        session.send(pkt);
+    }
     true
 }
 
@@ -224,16 +187,49 @@ fn send_npc_info(world: &World, session: &ClientSession, npc_id: i32) {
 pub(crate) fn npc_info_bytes(world: &World, npc_id: i32) -> Option<bytes::Bytes> {
     let v = crate::model::npc::NpcView::of(&world.objects, npc_id)?;
     let t = v.npc.template(world)?;
-    let visuals = crate::game_loop::abnormal::visual_effects(world, npc_id);
-    let clan = npc_clan_block(world, npc_id);
+    let live = npc_live_state(world, npc_id);
     Some(bytes::Bytes::from(server_packets::npc_info(
         &v,
         t,
         &world.cfg.npc,
         &world.cfg.champion,
-        &visuals,
-        clan,
+        &live,
     )))
+}
+
+/// The live half of CT_0's `AbstractNpcInfo` for an NPC, servitor or pet:
+/// visual masks, combat stance, death, attack speeds, water, the crest block.
+pub(crate) fn npc_live_state(world: &World, object_id: i32) -> server_packets::NpcLiveState {
+    let combat = world
+        .objects
+        .get_component::<crate::model::components::stats::CombatStats>(&object_id);
+    let template = world
+        .objects
+        .get_component::<crate::model::npc::Npc>(&object_id)
+        .and_then(|n| n.template(world));
+    let (p_atk_spd, m_atk_spd) = match (combat, template) {
+        (Some(c), _) => (c.p_atk_spd, c.m_atk_spd),
+        (None, Some(t)) => (t.base_p_atk_spd, t.base_m_atk_spd),
+        (None, None) => (0, 0),
+    };
+    let visuals = crate::game_loop::abnormal::visual_effects(world, object_id);
+    server_packets::NpcLiveState {
+        aves: crate::model::skill::abnormal::AveMasks::of(&visuals),
+        clan: npc_clan_block(world, object_id)
+            .map(|[clan, crest, _large, ally, ally_crest]| [clan, crest, ally, ally_crest]),
+        in_combat: crate::game_loop::client::user_commands::in_combat(world, object_id),
+        alike_dead: crate::game_loop::helpers::is_dead(world, object_id)
+            || crate::game_loop::abnormal::flags_of(world, object_id)
+                & crate::model::skill::effect_flag::FAKE_DEATH
+                != 0,
+        p_atk_spd,
+        m_atk_spd,
+        in_water: world
+            .objects
+            .get_component::<crate::model::components::stats::Speeds>(&object_id)
+            .is_some_and(|s| s.swimming),
+        invisible: false,
+    }
 }
 
 /// `NpcInfo`'s CLAN gate — the spawn-time `crest_clan_id` (a TAX-zone NPC of
@@ -307,6 +303,48 @@ pub(crate) fn on_enter_world(world: &World, client_id: u32, object_id: i32) {
             }
         }
     }
+    send_surroundings(world, my_session, object_id, my_region, my_instance);
+}
+
+/// Java `RequestRecordInfo.runImpl`: `updateUserInfo()`, then `sendInfo` for
+/// every object visible to the player — a one-way refresh of the client's
+/// whole view (players with their in-flight moves, NPCs, servitors, doors,
+/// static objects, ground items).
+pub(crate) fn resend_visible_info(world: &World, client_id: u32, object_id: i32) {
+    crate::game_loop::character::player_info::send_user_info(world, object_id);
+    let Some(my_region) = player_region(world, object_id) else {
+        return;
+    };
+    let Some(my_session) = world.clients.get(&client_id) else {
+        return;
+    };
+    let my_instance = crate::game_loop::helpers::instance_of(world, object_id);
+    for cs in world.clients.values() {
+        if let ClientSession::InGame(s) = cs {
+            let other_id = s.player_object_id();
+            if other_id == object_id {
+                continue;
+            }
+            if player_region(world, other_id).is_some_and(|r| regions_adjacent(my_region, r))
+                && crate::game_loop::helpers::instance_of(world, other_id) == my_instance
+            {
+                send_char_info(world, my_session, other_id);
+            }
+        }
+    }
+    send_surroundings(world, my_session, object_id, my_region, my_instance);
+}
+
+/// Everything but the session-owning players that a player standing in
+/// `my_region` sees: unattended shops, NPCs/servitors, doors, static objects
+/// and ground items — each `sendInfo` one-way to `my_session`.
+fn send_surroundings(
+    world: &World,
+    my_session: &ClientSession,
+    object_id: i32,
+    my_region: (i32, i32),
+    my_instance: i32,
+) {
     // The unattended shops: no session, so the loop above never reaches them,
     // but they are standing right there and must be drawn (Java's knownlist is
     // registry-driven and does not care whether a client is attached).

@@ -1,6 +1,8 @@
 //! `RequestActionUse` (0x45) and the `handlers/playeractions/*` family — every
 //! non-skill button on the action bar, and the `/command` aliases that share
-//! them (`/sit`, `/run`, `/socialbow`, the pet and servitor orders).
+//! them (`/sit`, `/run`, `/socialbow`, the pet and servitor orders) — plus the
+//! client's own single-int toggles `RequestSocialAction` (0x1B),
+//! `ChangeMoveType2` (0x1C) and `ChangeWaitType2` (0x1D).
 //!
 //! **This module exists because the dispatch used to be an allow-list.** The
 //! handler lived in `servitor/ai.rs` and matched seven hard-coded ids plus the
@@ -80,20 +82,6 @@ pub(crate) fn handle_request_action_use(world: &mut World, client_id: u32, body:
         return;
     }
 
-    // Guard 2 — the bot-report penalty. Java walks the first `BOT_PENALTY`
-    // buff's effects and asks each `checkCondition(actionId)`; `is_action_blocked`
-    // is that predicate, already ported for `TradeRequest`.
-    if crate::game_loop::moderation::bot_report::is_action_blocked(world, object_id, pkt.action_id)
-    {
-        send_sm_bare_to_client(
-            world,
-            client_id,
-            sm_ids::YOU_HAVE_BEEN_REPORTED_AS_AN_ILLEGAL_PROGRAM_USER_SO_YOUR_ACTIONS_HAVE_BEEN_RESTRICTED,
-        );
-        send_action_failed(world, client_id);
-        return;
-    }
-
     // Guard 3 — a transformed player may only use the actions the transform's
     // `<actions>` block lists. An empty list is Java's `allowedActions == null`
     // branch: **everything** is refused, not everything allowed.
@@ -136,15 +124,6 @@ fn dispatch(
         "SitStand" => crate::game_loop::character::sit_stand::handle_sit_stand(world, object_id),
         "RunWalk" => run_walk(world, object_id),
         "SocialAction" => social_action(world, client_id, object_id, row.option),
-        "BotReport" => crate::game_loop::moderation::bot_report::handle_bot_report_action(
-            world, client_id, object_id,
-        ),
-        "TacticalSignUse" => crate::game_loop::party::handle_tactical_sign_use(
-            world, client_id, object_id, row.option,
-        ),
-        "TacticalSignTarget" => crate::game_loop::party::handle_tactical_sign_target(
-            world, client_id, object_id, row.option,
-        ),
         "PrivateStore" => private_store(world, client_id, row.option),
         "Ride" => ride(world, client_id, object_id),
         "ServitorHold" | "ServitorAttack" | "ServitorStop" | "ServitorSkillUse"
@@ -191,6 +170,115 @@ fn transform_allows(world: &World, object_id: i32, action_id: i32) -> bool {
         return true;
     };
     tf.template(is_female).actions.contains(&action_id)
+}
+
+// ---------------------------------------------------------------------------
+// The single-int toggle packets: `RequestSocialAction` (0x1B),
+// `ChangeMoveType2` (0x1C), `ChangeWaitType2` (0x1D)
+// ---------------------------------------------------------------------------
+
+/// Port of `clientpackets/ChangeWaitType2.runImpl` — the client's own sit /
+/// stand toggle (`1` = stand, `0` = sit).
+///
+/// SKIP(data): Java's castle-throne branch (`StaticObject` type 1 inside a
+/// castle → `ChairSit`) has no counterpart: the port has no `ChairSit`
+/// packet nor typed static objects, so the player just sits where they are.
+pub(crate) fn handle_change_wait_type2(world: &mut World, client_id: u32, body: &[u8]) {
+    let Some(stand) = crate::network::client_packets::combat::read_single_int(body).map(|v| v == 1)
+    else {
+        return;
+    };
+    let Some(object_id) = world.player_oid(client_id) else {
+        return;
+    };
+    if crate::game_loop::abnormal::is_control_blocked(world, object_id) {
+        send_action_failed(world, client_id);
+        return;
+    }
+    if world
+        .objects
+        .get_component::<Player>(&object_id)
+        .is_some_and(Player::is_mounted)
+    {
+        return;
+    }
+    if stand {
+        crate::game_loop::character::sit_stand::stand_up(world, object_id);
+    } else {
+        crate::game_loop::character::sit_stand::sit_down(world, object_id);
+    }
+}
+
+/// Port of `clientpackets/ChangeMoveType2.runImpl` — `1` runs, anything else
+/// walks.
+pub(crate) fn handle_change_move_type2(world: &mut World, client_id: u32, body: &[u8]) {
+    let Some(run) = crate::network::client_packets::combat::read_single_int(body).map(|v| v == 1)
+    else {
+        return;
+    };
+    let Some(object_id) = world.player_oid(client_id) else {
+        return;
+    };
+    set_running(world, object_id, run);
+}
+
+/// Port of `clientpackets/RequestSocialAction.runImpl` — the `/social…`
+/// commands. Only ids 2..=13 are legal (anything else is Java's
+/// `handleIllegalPlayerAction`, logged here); the emote plays when the player
+/// is idle: no store, no pending request, not (fake-)dead, skills not all
+/// disabled unless duelling, no cast/attack/move in progress, not seated.
+pub(crate) fn handle_request_social_action(world: &mut World, client_id: u32, body: &[u8]) {
+    let Some(action_id) = crate::network::client_packets::combat::read_single_int(body) else {
+        return;
+    };
+    let Some(object_id) = world.player_oid(client_id) else {
+        return;
+    };
+    if world
+        .objects
+        .get_component::<components::player::FishingSession>(&object_id)
+        .is_some_and(|f| f.is_fishing)
+    {
+        send_sm_bare_to_client(world, client_id, sm_ids::YOU_CANNOT_DO_THAT_WHILE_FISHING_3);
+        return;
+    }
+    if world
+        .objects
+        .get_component::<Player>(&object_id)
+        .is_some_and(Player::is_mounted)
+    {
+        return;
+    }
+    if !(2..=13).contains(&action_id) {
+        warn!(
+            "RequestSocialAction: player {object_id} requested an internal social action {action_id}"
+        );
+        return;
+    }
+    let idle = world
+        .objects
+        .get_component::<Player>(&object_id)
+        .is_some_and(|p| p.store_type == 0)
+        && !world
+            .objects
+            .has_component::<components::commerce::PendingTrade>(&object_id)
+        && !is_alike_dead(world, object_id)
+        && (!crate::game_loop::abnormal::all_skills_disabled(world, object_id)
+            || crate::game_loop::combat::duel::is_in_duel(world, object_id))
+        && !world
+            .objects
+            .has_component::<components::combat::Casting>(&object_id)
+        && !world
+            .objects
+            .has_component::<components::combat::Intent>(&object_id)
+        && !world
+            .objects
+            .has_component::<components::space::Movement>(&object_id)
+        && !crate::game_loop::character::sit_stand::is_resting(world, object_id);
+    if idle {
+        let pkt = server_packets::social_action(object_id, action_id);
+        broadcast::broadcast_including_self(world, object_id, &pkt);
+    }
 }
 
 // ---------------------------------------------------------------------------
@@ -412,7 +500,7 @@ fn ride(world: &mut World, client_id: u32, object_id: i32) {
         send_sm_bare_to_client(
             world,
             client_id,
-            sm_ids::YOU_ARE_NOT_ALLOWED_TO_DISMOUNT_IN_THIS_LOCATION,
+            sm_ids::YOU_ARE_NOT_ALLOWED_TO_DISMOUNT_AT_THIS_LOCATION,
         );
         return;
     }

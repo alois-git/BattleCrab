@@ -353,7 +353,13 @@ fn npc_info_carries_the_red_team_only_with_the_aura_on() {
     let build = |world: &World| {
         let v = model::npc::NpcView::of(&world.objects, MOB).expect("a live mob");
         let t = v.npc.template(world).expect("its template");
-        server_packets::npc_info(&v, t, &world.cfg.npc, &world.cfg.champion, &[], None)
+        server_packets::npc_info(
+            &v,
+            t,
+            &world.cfg.npc,
+            &world.cfg.champion,
+            &visibility::npc_live_state(world, MOB),
+        )
     };
 
     let plain = build(&world);
@@ -365,25 +371,30 @@ fn npc_info_carries_the_red_team_only_with_the_aura_on() {
     let champ = build(&world);
     assert_ne!(
         plain, champ,
-        "the champion's NpcInfo must differ — TEAM and TITLE are both added"
+        "the champion's NpcInfo must differ — the RED team and the TITLE"
     );
-    // TEAM is one byte (2 = `Team.RED`); TITLE is the UTF-16 `"Champion"` plus
-    // its terminator — 8 chars × 2 + 2 = 18.
+    // CT_0 writes TEAM as a fixed byte (2 = `Team.RED`) and TITLE as an
+    // always-present string, so the only growth is the `"Champion"` text:
+    // 8 chars × 2 = 16 bytes over the plain mob's empty title.
     assert_eq!(
         champ.len(),
-        plain.len() + 1 + 18,
-        "TEAM (1 byte) + the \"Champion\" TITLE string (18 bytes)"
+        plain.len() + 16,
+        "the \"Champion\" TITLE string (16 bytes); the team byte is fixed"
     );
 
-    // Turning the aura off drops only the team byte. The title must survive:
+    // Turning the aura off resets only the team byte. The title must survive:
     // an operator who runs champions without the red glow still needs the name
     // to tell them apart, and Java's TITLE gate does not consult `ChampionAura`.
     world.cfg.champion.aura = false;
     let no_aura = build(&world);
     assert_eq!(
         no_aura.len(),
-        plain.len() + 18,
-        "ChampionAura = False drops the team byte but keeps the title"
+        champ.len(),
+        "the team byte is always written"
+    );
+    assert_ne!(
+        no_aura, champ,
+        "ChampionAura = False clears the RED team byte"
     );
     assert!(
         contains_utf16(&no_aura, "Champion"),
@@ -411,7 +422,13 @@ fn npc_info_title_survives_with_the_show_npc_decorations_on() {
 
     let v = model::npc::NpcView::of(&world.objects, MOB).expect("a live mob");
     let t = v.npc.template(&world).expect("its template");
-    let pkt = server_packets::npc_info(&v, t, &world.cfg.npc, &world.cfg.champion, &[], None);
+    let pkt = server_packets::npc_info(
+        &v,
+        t,
+        &world.cfg.npc,
+        &world.cfg.champion,
+        &visibility::npc_live_state(&world, MOB),
+    );
     assert!(
         contains_utf16(&pkt, "Champion Lv 40"),
         "the decorated branch prefixes CHAMP_TITLE onto \"Lv 40\""

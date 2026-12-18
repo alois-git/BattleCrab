@@ -402,13 +402,11 @@ fn a_seal_is_titled_with_its_casters_name() {
         Some(caster_name.clone()),
         "the seal records whose it is"
     );
-    // **Whether the client ever sees it is a separate gate**, and Java has the
-    // same one: `NpcInfo` only emits the TITLE component for a template with
-    // `usingServerSideTitle` (or a monster under ShowNpcLevel/Aggression). No
-    // `EffectPoint` template on this dist sets that flag, so in Java the title
-    // is stored and never transmitted either — the port matches, including the
-    // pointlessness.
-    let wire_title = |world: &World| {
+    // **What the client sees.** CT_0 `AbstractNpcInfo.NpcInfo` always writes a
+    // title: `_npc.getTitle()` (the per-instance one — here the caster's name)
+    // unless the template is `usingServerSideTitle`, in which case it is the
+    // template's own title.
+    let wire_has = |world: &World, text: &str| {
         let view = model::npc::NpcView::of(&world.objects, totem).unwrap();
         let template = world.data.npc_data.get(TOTEM_NPC).unwrap();
         let pkt = server_packets::npc_info(
@@ -416,34 +414,29 @@ fn a_seal_is_titled_with_its_casters_name() {
             template,
             &world.cfg.npc,
             &world.cfg.champion,
-            &[],
-            None,
+            &visibility::npc_live_state(world, totem),
         );
         // The name rides as UTF-16LE somewhere inside a mixed packet, so look
         // for its byte sequence rather than decoding the whole buffer (whose
         // string fields are not 2-byte aligned from offset 0).
-        let needle: Vec<u8> = caster_name
-            .encode_utf16()
-            .flat_map(|u| u.to_le_bytes())
-            .collect();
+        let needle: Vec<u8> = text.encode_utf16().flat_map(|u| u.to_le_bytes()).collect();
         pkt.windows(needle.len()).any(|w| w == needle)
     };
     assert!(
-        !wire_title(&world),
-        "a plain EffectPoint template sends no title block, as in Java"
+        wire_has(&world, &caster_name),
+        "a plain EffectPoint template sends its per-instance title (the caster)"
     );
 
-    // Opt the template in and the override is what goes out — not the
-    // template's own title.
+    // Opt the template in and the template's own title goes out instead.
     {
         let mut t = world.data.npc_data.get(TOTEM_NPC).unwrap().clone();
         t.server_side_title = true;
-        t.title = "Not This".into();
+        t.title = "Template Title".into();
         world.data.npc_data.insert_for_test(t);
     }
     assert!(
-        wire_title(&world),
-        "with serverSideTitle on, NpcInfo carries the per-instance title"
+        wire_has(&world, "Template Title") && !wire_has(&world, &caster_name),
+        "with serverSideTitle on, NpcInfo carries the template title"
     );
 }
 

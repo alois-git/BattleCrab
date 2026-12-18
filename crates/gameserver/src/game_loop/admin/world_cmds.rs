@@ -254,35 +254,18 @@ pub(super) fn admin_buy(world: &mut World, client_id: u32, object_id: i32, args:
         send_message(world, client_id, &format!("Buylist {list_id} not found."));
         return;
     };
-    let refund_items = crate::game_loop::commerce::shop::refund_items_of(world, object_id);
-    let Some(inventory) = world
-        .objects
-        .get_component::<crate::model::inventory::Inventory>(&object_id)
-    else {
-        return;
-    };
-    // Java `AdminShop`: `new BuyList(buyList, activeChar, 0)` — no castle tax.
+    // Java `AdminShop`: `new BuyList(buyList, activeChar.getAdena(), 0)` — no
+    // castle tax.
     send_to_client(
         world,
         client_id,
         trade::buy_list(
             list,
-            inventory,
+            crate::game_loop::character::inventory::adena(world, object_id),
             &world.data,
             0.0,
             world.cfg.rates.rate_siege_guards_price,
             |p| crate::game_loop::commerce::shop::stock_left(world, list_id, p),
-        ),
-    );
-    send_to_client(
-        world,
-        client_id,
-        trade::ex_buy_sell_list_sell(
-            inventory,
-            &refund_items,
-            &world.data,
-            false,
-            crate::game_loop::servitor::active_pet_collar(world, object_id),
         ),
     );
 }
@@ -456,7 +439,7 @@ const SHUTDOWN_MARKS: &[u64] = &[
 
 fn announce_all(world: &World, text: &str) {
     let packet = server_packets::system_message_with(
-        server_packets::sm_ids::S1_TEXT,
+        server_packets::sm_ids::S1_2,
         &[server_packets::SmParam::Text(text.to_string())],
     );
     world.broadcast_to_all_online(&packet);

@@ -28,7 +28,7 @@ fn clan_create_guards_and_success() {
     let pkts = drain(&mut a_rx);
     assert!(
         ids_after_opcode(&pkts, server_packets::opcodes::SYSTEM_MESSAGE).contains(
-            &server_packets::sm_ids::YOU_DO_NOT_MEET_THE_CRITERIA_IN_ORDER_TO_CREATE_A_CLAN
+            &server_packets::sm_ids::YOU_DO_NOT_MEET_THE_CRITERIA_IR_ORDER_TO_CREATE_A_CLAN
         )
     );
 
@@ -110,7 +110,8 @@ fn clan_create_guards_and_success() {
             .contains(&server_packets::sm_ids::YOUR_CLAN_HAS_BEEN_CREATED)
     );
     assert!(
-        pkts.iter().any(|p| p[0] == 0x32),
+        pkts.iter()
+            .any(|p| p[0] == server_packets::opcodes::USER_INFO),
         "fresh UserInfo with the clan id"
     );
     let cmds = drain_db(&mut db_rx);
@@ -266,15 +267,15 @@ fn clan_roster_notifications_and_chat() {
     assert!(
         drain(&mut a_rx)
             .iter()
-            .any(|p| p[0] == server_packets::opcodes::SAY2)
+            .any(|p| p[0] == server_packets::opcodes::CREATURE_SAY)
     );
     assert!(
         drain(&mut b_rx)
             .iter()
-            .any(|p| p[0] == server_packets::opcodes::SAY2)
+            .any(|p| p[0] == server_packets::opcodes::CREATURE_SAY)
     );
 
-    // A clanless player gets SM 4202.
+    // A clanless player gets CT_0 `ChatClan`'s literal "You are not in a clan.".
     let mut c_rx = ingame_player(&mut world, 3, 3003, 0, 0, 0);
     chat::handle_say2(
         &mut world,
@@ -282,8 +283,10 @@ fn clan_roster_notifications_and_chat() {
         &say2_body("hail", crate::enums::ChatType::Clan.client_id(), None),
     );
     assert!(
-        ids_after_opcode(&drain(&mut c_rx), server_packets::opcodes::SYSTEM_MESSAGE)
-            .contains(&server_packets::sm_ids::YOU_ARE_NOT_IN_A_CLAN)
+        drain(&mut c_rx)
+            .iter()
+            .filter_map(|p| sysmsg_text(p))
+            .any(|t| t == "You are not in a clan.")
     );
 
     // B leaves the world: offline ping to A.
@@ -342,7 +345,7 @@ fn clan_invite_guards_decline_and_accept() {
     clans::handle_request_join_pledge(&mut world, 1, &invite_body(3003, 0));
     assert!(
         ids_after_opcode(&drain(&mut a_rx), server_packets::opcodes::SYSTEM_MESSAGE)
-            .contains(&server_packets::sm_ids::S1_IS_ALREADY_A_MEMBER_OF_ANOTHER_CLAN)
+            .contains(&server_packets::sm_ids::S1_IS_WORKING_WITH_ANOTHER_CLAN)
     );
 
     // Target under the rejoin penalty.
@@ -354,7 +357,7 @@ fn clan_invite_guards_decline_and_accept() {
     clans::handle_request_join_pledge(&mut world, 1, &invite_body(3002, 0));
     assert!(
         ids_after_opcode(&drain(&mut a_rx), server_packets::opcodes::SYSTEM_MESSAGE).contains(
-            &server_packets::sm_ids::C1_CANNOT_JOIN_THE_CLAN_ONE_DAY_HAS_NOT_PASSED_SINCE_LEAVING
+            &server_packets::sm_ids::S1_CANNOT_JOIN_THE_CLAN_BECAUSE_ONE_DAY_HAS_NOT_YET_PASSED_SINCE_HE_SHE_LEFT_ANOTHER_CLAN
         )
     );
     world
@@ -368,7 +371,7 @@ fn clan_invite_guards_decline_and_accept() {
     clans::handle_request_join_pledge(&mut world, 1, &invite_body(3002, 0));
     assert!(
         ids_after_opcode(&drain(&mut a_rx), server_packets::opcodes::SYSTEM_MESSAGE).contains(
-            &server_packets::sm_ids::AFTER_A_CLAN_MEMBER_IS_DISMISSED_THE_CLAN_MUST_WAIT_A_DAY
+            &server_packets::sm_ids::AFTER_A_CLAN_MEMBER_IS_DISMISSED_FROM_A_CLAN_THE_CLAN_MUST_WAIT_AT_LEAST_A_DAY_BEFORE_ACCEPTING_A_NEW_MEMBER
         )
     );
     world.clans.get_mut(&5000).unwrap().char_penalty_expiry_time = 0;
@@ -381,7 +384,7 @@ fn clan_invite_guards_decline_and_accept() {
     clans::handle_request_join_pledge(&mut world, 1, &invite_body(3002, 0));
     assert!(
         ids_after_opcode(&drain(&mut a_rx), server_packets::opcodes::SYSTEM_MESSAGE).contains(
-            &server_packets::sm_ids::S1_IS_FULL_AND_CANNOT_ACCEPT_ADDITIONAL_CLAN_MEMBERS
+            &server_packets::sm_ids::S1_IS_FULL_AND_CANNOT_ACCEPT_ADDITIONAL_CLAN_MEMBERS_AT_THIS_TIME
         )
     );
     world
@@ -405,7 +408,7 @@ fn clan_invite_guards_decline_and_accept() {
     clans::handle_request_join_pledge(&mut world, 1, &invite_body(3002, 0));
     assert!(
         ids_after_opcode(&drain(&mut a_rx), server_packets::opcodes::SYSTEM_MESSAGE)
-            .contains(&server_packets::sm_ids::C1_IS_ON_ANOTHER_TASK_PLEASE_TRY_AGAIN_LATER)
+            .contains(&server_packets::sm_ids::S1_IS_BUSY_PLEASE_TRY_AGAIN_LATER)
     );
 
     // Decline: both sides notified, slots freed.
@@ -505,7 +508,7 @@ fn clan_withdraw_and_oust() {
     clans::handle_request_withdrawal_pledge(&mut world, 1);
     assert!(
         ids_after_opcode(&drain(&mut a_rx), server_packets::opcodes::SYSTEM_MESSAGE)
-            .contains(&server_packets::sm_ids::A_CLAN_LEADER_CANNOT_WITHDRAW_FROM_THEIR_OWN_CLAN)
+            .contains(&server_packets::sm_ids::THE_CLAN_LEADER_CANNOT_WITHDRAW)
     );
 
     // A member in combat cannot withdraw / be dismissed.
@@ -513,7 +516,7 @@ fn clan_withdraw_and_oust() {
     clans::handle_request_withdrawal_pledge(&mut world, 2);
     assert!(
         ids_after_opcode(&drain(&mut b_rx), server_packets::opcodes::SYSTEM_MESSAGE)
-            .contains(&server_packets::sm_ids::YOU_CANNOT_LEAVE_A_CLAN_WHILE_ENGAGED_IN_COMBAT)
+            .contains(&server_packets::sm_ids::ONE_CANNOT_LEAVE_ONE_S_CLAN_DURING_COMBAT)
     );
     clans::handle_request_oust_pledge_member(&mut world, 1, &oust_body("P3002"));
     assert!(
@@ -544,7 +547,7 @@ fn clan_withdraw_and_oust() {
     let b_sms = ids_after_opcode(&b_pkts, server_packets::opcodes::SYSTEM_MESSAGE);
     assert!(b_sms.contains(&server_packets::sm_ids::YOU_HAVE_WITHDRAWN_FROM_THE_CLAN));
     assert!(b_sms.contains(
-        &server_packets::sm_ids::AFTER_LEAVING_A_CLAN_YOU_MUST_WAIT_A_DAY_BEFORE_JOINING_ANOTHER
+        &server_packets::sm_ids::AFTER_LEAVING_OR_HAVING_BEEN_DISMISSED_FROM_A_CLAN_YOU_MUST_WAIT_AT_LEAST_A_DAY_BEFORE_JOINING_ANOTHER_CLAN
     ));
     let a_pkts = drain(&mut a_rx);
     assert!(

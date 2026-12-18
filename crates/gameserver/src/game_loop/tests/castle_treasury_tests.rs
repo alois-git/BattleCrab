@@ -331,7 +331,7 @@ fn a_taxed_multisell_feeds_the_treasury() {
         "the window latched the rate it displayed"
     );
 
-    multisell::handle_multi_sell_choose(&mut world, 1, &multisell_choose_body(9001, 1, 1));
+    multisell::handle_multi_sell_choose(&mut world, 1, &multisell_choose_body(9001, 100_000, 1));
 
     assert_eq!(
         adena_of(&world, 3001),
@@ -355,7 +355,7 @@ fn a_multisell_without_apply_taxes_is_untaxed() {
     insert_taxed_multisell(&mut world, 9002, 100, false);
 
     multisell::separate_and_send(&mut world, 1, 3001, Some(NPC_OID), 9002, false);
-    multisell::handle_multi_sell_choose(&mut world, 1, &multisell_choose_body(9002, 1, 1));
+    multisell::handle_multi_sell_choose(&mut world, 1, &multisell_choose_body(9002, 100_000, 1));
 
     assert_eq!(adena_of(&world, 3001), 900, "the bare ingredient count");
     assert_eq!(treasury(&world, GLUDIO), 0);

@@ -1,5 +1,4 @@
 use super::*;
-use crate::game_loop::character::inventory;
 use crate::game_loop::client::user_commands;
 
 /// `showTeleports` builds the button list: the fee suffix shows only above
@@ -242,7 +241,7 @@ fn unstuck_casts_escape_and_teleports_to_town() {
         .expect("YOU_USE_S1 for the escape skill");
     let chat = sms
         .iter()
-        .position(|id| *id == server_packets::sm_ids::S1_TEXT)
+        .position(|id| *id == server_packets::sm_ids::S1_2)
         .expect("'You use Escape: 30 seconds.' chat line");
     assert!(
         use_s1 < chat,
@@ -283,7 +282,7 @@ fn unstuck_casts_escape_and_teleports_to_town() {
     assert!(
         landed
             .iter()
-            .any(|p| p[0] == server_packets::opcodes::MAGIC_SKILL_CANCELED),
+            .any(|p| p[0] == server_packets::opcodes::MAGIC_SKILL_CANCELD),
         "teleport must cancel the cast animation client-side"
     );
     assert!(
@@ -330,7 +329,7 @@ fn unstuck_says_nothing_when_the_cast_is_refused() {
     );
     assert!(
         !ids_after_opcode(&pkts, server_packets::opcodes::SYSTEM_MESSAGE)
-            .contains(&server_packets::sm_ids::S1_TEXT),
+            .contains(&server_packets::sm_ids::S1_2),
         "no 'You use Escape' line when the escape was refused"
     );
     assert!(
@@ -358,14 +357,17 @@ fn loc_user_command_reports_region() {
         "region locId is the SM id"
     );
 
-    // Far outside every region tile: the plain-text fallback.
+    // Far outside every region tile: the plain-text fallback (Interlude has
+    // no "Current location: $s1" message, so it goes out as literal text).
     let mut rx2 = ingame_player(&mut world, 2, 3002, 500_000, 500_000, 0);
     drain(&mut rx2);
     user_commands::handle_bypass_user_cmd(&mut world, 2, &user_cmd_body(0));
     let pkts = drain(&mut rx2);
-    assert_eq!(
-        ids_after_opcode(&pkts, server_packets::opcodes::SYSTEM_MESSAGE),
-        vec![server_packets::sm_ids::CURRENT_LOCATION_S1]
+    let texts: Vec<String> = pkts.iter().filter_map(|p| system_message_text(p)).collect();
+    assert_eq!(texts.len(), 1, "one plain-text location line");
+    assert!(
+        texts[0].starts_with("Current location: 500000, 500000,"),
+        "got {texts:?}"
     );
 
     // Unknown command id: silence for a non-GM. (255 is unregistered — 77 is
@@ -519,38 +521,6 @@ fn a_besieged_destination_is_refused() {
     let pos = world.objects.get_component::<Position>(&3001).unwrap();
     assert_eq!((pos.x, pos.y), (0, 0), "and nobody moved");
     assert_eq!(adena_of(&world, 3001), 20_000, "nothing was charged");
-}
-
-/// **Carrying a siege ward blocks the gatekeeper** (Java
-/// `isCombatFlagEquipped`).
-#[test]
-fn a_ward_carrier_cannot_teleport() {
-    let (mut world, mut rx) = teleporter_world(20_000);
-    world
-        .objects
-        .get_component_mut::<Player>(&3001)
-        .unwrap()
-        .level = 80;
-    // The combat flag (9819) in the bag.
-    let mut flag = world.data.item_data.get(57).cloned().unwrap();
-    flag.item_id = 9819;
-    flag.name = "Combat Flag".into();
-    world.data.item_data.insert_for_test(flag);
-    inventory::add_inventory_item(&mut world, 3001, 9819, 1);
-    drain(&mut rx);
-
-    handle_request_bypass_to_server(
-        &mut world,
-        1,
-        &bypass_body(&format!("npc_{NPC_OID}_teleport NORMAL 0")),
-    );
-
-    assert!(
-        ids_after_opcode(&drain(&mut rx), server_packets::opcodes::SYSTEM_MESSAGE)
-            .contains(&server_packets::sm_ids::YOU_CANNOT_TELEPORT_WHILE_IN_POSSESSION_OF_A_WARD)
-    );
-    let pos = world.objects.get_component::<Position>(&3001).unwrap();
-    assert_eq!((pos.x, pos.y), (0, 0));
 }
 
 /// **`showNoblesSelect` serves the noble page only to nobles.**

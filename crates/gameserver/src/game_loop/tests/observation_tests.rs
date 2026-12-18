@@ -89,7 +89,7 @@ fn a_tower_seat_is_bought_entered_and_left() {
     assert!(
         drain(&mut rx)
             .iter()
-            .any(|p| p[0] == server_packets::opcodes::OBSERVER_START),
+            .any(|p| p[0] == server_packets::opcodes::OBSERVATION_MODE),
         "the client is told to enter free-look"
     );
 
@@ -112,7 +112,7 @@ fn a_tower_seat_is_bought_entered_and_left() {
     assert!(
         drain(&mut rx)
             .iter()
-            .any(|p| p[0] == server_packets::opcodes::OBSERVER_END),
+            .any(|p| p[0] == server_packets::opcodes::OBSERVATION_RETURN),
         "with the matching packet"
     );
 }

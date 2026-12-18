@@ -75,18 +75,18 @@ fn read_batch_header(r: &mut PacketReader, batch: usize) -> Option<(i32, i32)> {
 }
 
 /// Port of `clientpackets/RequestSetSeed` — the owner submits the next-period
-/// seed setup. Reads `manorId, count, [seedId, sales, price]*`; keeps only known
-/// seeds within their limit/price band; replaces the castle's next-period seed
-/// production.
+/// seed setup. Reads `manorId, count, [seedId, sales, price]*` (CT_0: all
+/// `int`); keeps only known seeds within their limit/price band; replaces the
+/// castle's next-period seed production.
 pub(crate) fn handle_request_set_seed(world: &mut World, client_id: u32, body: &[u8]) {
-    const BATCH: usize = 4 + 8 + 8; // seedId + sales + price
+    const BATCH: usize = 4 + 4 + 4; // seedId + sales + price
     let mut r = PacketReader::new(body);
     let Some((manor_id, count)) = read_batch_header(&mut r, BATCH) else {
         return;
     };
     let mut items = Vec::with_capacity(count as usize);
     for _ in 0..count {
-        let (Some(item_id), Some(sales), Some(price)) = (r.read_i32(), r.read_i64(), r.read_i64())
+        let (Some(item_id), Some(sales), Some(price)) = (r.read_i32(), r.read_i32(), r.read_i32())
         else {
             return;
         };
@@ -94,7 +94,7 @@ pub(crate) fn handle_request_set_seed(world: &mut World, client_id: u32, body: &
             return;
         }
         if sales > 0 {
-            items.push((item_id, sales, price));
+            items.push((item_id, i64::from(sales), i64::from(price)));
         }
     }
     if items.is_empty() {
@@ -130,7 +130,7 @@ pub(crate) fn handle_request_set_seed(world: &mut World, client_id: u32, body: &
 /// crop setup. Like [`handle_request_set_seed`] plus a per-line reward-type
 /// byte; keeps only crops the castle farms, within their limit/price band.
 pub(crate) fn handle_request_set_crop(world: &mut World, client_id: u32, body: &[u8]) {
-    const BATCH: usize = 4 + 8 + 8 + 1; // cropId + sales + price + type
+    const BATCH: usize = 4 + 4 + 4 + 1; // cropId + sales + price + type
     let mut r = PacketReader::new(body);
     let Some((manor_id, count)) = read_batch_header(&mut r, BATCH) else {
         return;
@@ -138,7 +138,7 @@ pub(crate) fn handle_request_set_crop(world: &mut World, client_id: u32, body: &
     let mut items = Vec::with_capacity(count as usize);
     for _ in 0..count {
         let (Some(item_id), Some(sales), Some(price), Some(reward_type)) =
-            (r.read_i32(), r.read_i64(), r.read_i64(), r.read_u8())
+            (r.read_i32(), r.read_i32(), r.read_i32(), r.read_u8())
         else {
             return;
         };
@@ -146,7 +146,12 @@ pub(crate) fn handle_request_set_crop(world: &mut World, client_id: u32, body: &
             return;
         }
         if sales > 0 {
-            items.push((item_id, sales, price, reward_type as i32));
+            items.push((
+                item_id,
+                i64::from(sales),
+                i64::from(price),
+                reward_type as i32,
+            ));
         }
     }
     if items.is_empty() {
@@ -185,7 +190,9 @@ pub(crate) fn handle_request_set_crop(world: &mut World, client_id: u32, body: &
     save_after_action(world, manor_id);
 }
 
-const MAX_ADENA: i64 = 99_999_999_999;
+/// CT_0 `Inventory.MAX_ADENA` (`MaxAdena` default 2 000 000 000 — Interlude
+/// adena amounts are `int` on the wire).
+const MAX_ADENA: i64 = 2_000_000_000;
 
 /// The Manor Manager's `manor_id` NPC parameter, if the player's last folk NPC
 /// is a Merchant in interaction range whose `manor_id` matches (Java's
@@ -202,24 +209,25 @@ fn manor_manager_castle(world: &World, player_oid: i32) -> Option<i32> {
 }
 
 /// Port of `clientpackets/RequestBuySeed` — a player buys seeds from a Manor
-/// Manager's current-period production. Reads `manorId, count, [seedId, cnt]*`;
-/// validates the seeds (price/stock/adena) against `ManorState`, takes the adena
-/// and decrements the manor's stock, and hands over the seeds.
+/// Manager's current-period production. Reads `manorId, count, [seedId, cnt]*`
+/// (CT_0: all `int`); validates the seeds (price/stock/adena) against
+/// `ManorState`, takes the adena and decrements the manor's stock, and hands
+/// over the seeds.
 pub(crate) fn handle_request_buy_seed(world: &mut World, client_id: u32, body: &[u8]) {
-    const BATCH: usize = 4 + 8; // itemId + count
+    const BATCH: usize = 4 + 4; // itemId + count
     let mut r = PacketReader::new(body);
     let Some((manor_id, count)) = read_batch_header(&mut r, BATCH) else {
         return;
     };
     let mut items = Vec::with_capacity(count as usize);
     for _ in 0..count {
-        let (Some(item_id), Some(cnt)) = (r.read_i32(), r.read_i64()) else {
+        let (Some(item_id), Some(cnt)) = (r.read_i32(), r.read_i32()) else {
             return;
         };
         if cnt < 1 || item_id < 1 {
             return;
         }
-        items.push((item_id, cnt));
+        items.push((item_id, i64::from(cnt)));
     }
 
     let player_oid = match world.clients.get(&client_id) {
@@ -343,13 +351,13 @@ pub(crate) fn handle_request_buy_seed(world: &mut World, client_id: u32, body: &
 
 /// Port of `clientpackets/RequestProcureCropList` — a player sells crops to a
 /// Manor Manager for the crop's reward item. Reads
-/// `count, [objId, cropId, manorId, cnt]*`; validates every line against the
+/// `count, [objId, cropId, manorId, cnt]*` (CT_0: all `int`); validates every line against the
 /// inventory + `CropProcure` state, then per line pays out
 /// `price / rewardReferencePrice` of the reward item, charging a 5 % adena fee
 /// when selling to a manor other than where the crop's procurement is set.
 pub(crate) fn handle_request_procure_crop_list(world: &mut World, client_id: u32, body: &[u8]) {
     use crate::model::inventory::Inventory;
-    const BATCH: usize = 4 + 4 + 4 + 8; // objId + cropId + manorId + cnt
+    const BATCH: usize = 4 + 4 + 4 + 4; // objId + cropId + manorId + cnt
     let mut r = PacketReader::new(body);
     let Some(count) = r.read_i32() else {
         return;
@@ -360,14 +368,14 @@ pub(crate) fn handle_request_procure_crop_list(world: &mut World, client_id: u32
     let mut items = Vec::with_capacity(count as usize);
     for _ in 0..count {
         let (Some(obj_id), Some(crop_id), Some(item_manor), Some(cnt)) =
-            (r.read_i32(), r.read_i32(), r.read_i32(), r.read_i64())
+            (r.read_i32(), r.read_i32(), r.read_i32(), r.read_i32())
         else {
             return;
         };
         if obj_id < 1 || crop_id < 1 || item_manor < 0 || cnt < 0 {
             return;
         }
-        items.push((obj_id, crop_id, item_manor, cnt));
+        items.push((obj_id, crop_id, item_manor, i64::from(cnt)));
     }
 
     let player_oid = match world.clients.get(&client_id) {
@@ -430,7 +438,7 @@ pub(crate) fn handle_request_procure_crop_list(world: &mut World, client_id: u32
                 world,
                 client_id,
                 server_packets::system_message_with(
-                    sm_ids::FAILED_IN_TRADING_S2_OF_S1_CROPS,
+                    sm_ids::FAILED_IN_TRADING_S2_OF_CROP_S1,
                     &[SmParam::ItemName(crop_id), SmParam::Long(cnt)],
                 ),
             );

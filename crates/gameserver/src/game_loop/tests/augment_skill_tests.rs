@@ -540,7 +540,11 @@ fn a_multisell_consuming_a_worn_ingredient_takes_its_option_back() {
         },
     );
 
-    multisell::handle_multi_sell_choose(&mut world, CID, &multisell_choose_body(LIST_ID, 1, 1));
+    multisell::handle_multi_sell_choose(
+        &mut world,
+        CID,
+        &multisell_choose_body(LIST_ID, 100_000, 1),
+    );
 
     assert!(
         world

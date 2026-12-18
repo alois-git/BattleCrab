@@ -88,7 +88,7 @@ fn academy_create_and_join() {
     create_royal_bypass(&mut world, 1, "YoungGuns", "P3001");
     assert!(
         ids_after_opcode(&drain(&mut a_rx), server_packets::opcodes::SYSTEM_MESSAGE)
-            .contains(&server_packets::sm_ids::ANOTHER_MILITARY_UNIT_ALREADY_USES_THAT_NAME)
+            .contains(&server_packets::sm_ids::ANOTHER_MILITARY_UNIT_IS_ALREADY_USING_THAT_NAME_PLEASE_ENTER_A_DIFFERENT_NAME)
     );
 
     // Invite into the academy, accept: pledge type -1, power grade 9, pledge
@@ -142,7 +142,7 @@ fn royal_and_knight_creation_and_pledge_class() {
     create_royal_bypass(&mut world, 1, "Vanguard", "P3003");
     assert!(
         ids_after_opcode(&drain(&mut a_rx), server_packets::opcodes::SYSTEM_MESSAGE)
-            .contains(&server_packets::sm_ids::THE_CLAN_REPUTATION_IS_TOO_LOW)
+            .contains(&server_packets::sm_ids::THE_CLAN_REPUTATION_SCORE_IS_TOO_LOW)
     );
 
     world.clans.get_mut(&5000).unwrap().reputation_score = 20_000;
@@ -150,7 +150,7 @@ fn royal_and_knight_creation_and_pledge_class() {
     create_royal_bypass(&mut world, 1, "Vanguard", "Nobody");
     assert!(
         ids_after_opcode(&drain(&mut a_rx), server_packets::opcodes::SYSTEM_MESSAGE)
-            .contains(&server_packets::sm_ids::THE_ROYAL_GUARD_CAPTAIN_CANNOT_BE_APPOINTED)
+            .contains(&server_packets::sm_ids::THE_CAPTAIN_OF_THE_ROYAL_GUARD_CANNOT_BE_APPOINTED)
     );
 
     // Success: reputation spent, captain wired.
@@ -181,7 +181,7 @@ fn royal_and_knight_creation_and_pledge_class() {
     create_royal_bypass(&mut world, 1, "Thirdguard", "P3001");
     let a_sms = ids_after_opcode(&drain(&mut a_rx), server_packets::opcodes::SYSTEM_MESSAGE);
     assert!(
-        a_sms.contains(&server_packets::sm_ids::S1_TEXT),
+        a_sms.contains(&server_packets::sm_ids::S1_2),
         "family-full plain message"
     );
     assert_eq!(
@@ -249,7 +249,7 @@ fn rename_assign_reorganize_and_vacate_on_leave() {
     assert_eq!(world.clans[&5000].sub_pledges[&100].leader_id, 3005);
     assert!(
         ids_after_opcode(&drain(&mut a_rx), server_packets::opcodes::SYSTEM_MESSAGE)
-            .contains(&server_packets::sm_ids::C1_HAS_BEEN_SELECTED_AS_THE_CAPTAIN_OF_S2)
+            .contains(&server_packets::sm_ids::S1_HAS_BEEN_SELECTED_AS_THE_CAPTAIN_OF_S2)
     );
 
     // Reorganize: P3003 (main pledge) trades places with the royal unit's
@@ -427,7 +427,7 @@ fn graduating_pays_the_clan_and_frees_the_graduate() {
     );
     let sms = ids_after_opcode(&drain(&mut b_rx), server_packets::opcodes::SYSTEM_MESSAGE);
     assert!(sms.contains(
-        &server_packets::sm_ids::CONGRATULATIONS_YOU_WILL_NOW_GRADUATE_FROM_THE_CLAN_ACADEMY
+        &server_packets::sm_ids::CONGRATULATIONS_YOU_WILL_NOW_GRADUATE_FROM_THE_CLAN_ACADEMY_AND_LEAVE_YOUR_CURRENT_CLAN_AS_A_GRADUATE_OF_THE_ACADEMY_YOU_CAN_IMMEDIATELY_JOIN_A_CLAN_AS_A_REGULAR_MEMBER_WITHOUT_BEING_SUBJECT_TO_ANY_PENALTIES
     ));
     assert!(
         ids_after_opcode(&drain(&mut a_rx), server_packets::opcodes::SYSTEM_MESSAGE)

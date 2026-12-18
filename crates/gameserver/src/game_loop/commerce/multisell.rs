@@ -7,12 +7,13 @@
 //! its `<npcs>` allow-list matches — every merchant exchange window in the
 //! game comes through there.
 //!
-//! A window is built as **prepared rows** (Java `PreparedMultisellListHolder`):
-//! a normal list is one row per entry, an **inventory-only** (`exc_multisell`)
-//! list one row per unequipped weapon/armor the player holds that matches an
-//! entry's ingredient — the Mammon and town-blacksmith exchange windows. The row
-//! carries the paired item instance, so the exchange consumes *that* item and
-//! `maintainEnchantment` can carry its enchant onto the product.
+//! A window is built as **prepared rows** (CT_0 `PreparedListContainer`): a
+//! normal list is one row per entry, an **inventory-only** (`exc_multisell`)
+//! list one row per entry whose first ingredient the player holds unequipped —
+//! the Mammon and town-blacksmith exchange windows. The row carries the paired
+//! item instance, so the exchange consumes *that* item and
+//! `maintainEnchantment` can carry its enchant onto the product. The client
+//! addresses a row by CT_0's `PreparedEntry` id ([`PreparedRow::entry_id`]).
 //!
 //! Deliberately not ported, each with a `SKIP(census)` at its site carrying the
 //! evidence: chance multisells (one random product), enchanted
@@ -36,9 +37,9 @@ use crate::network::client_packets as cp;
 use crate::network::server_packets::{self as sp, SmParam, sm_ids};
 use crate::world::World;
 
-/// The client's own cap (`_amount > 999999`), enforced before any per-product
-/// count math.
-const CLIENT_MAX_AMOUNT: i64 = 999_999;
+/// CT_0 `GeneralConfig.MULTISELL_AMOUNT_LIMIT` (`MultisellAmountLimit`, dist
+/// 10000), enforced before any per-product count math.
+const MULTISELL_AMOUNT_LIMIT: i64 = 10_000;
 
 /// Port of `MultisellData.separateAndSend(listId, player, npc, inventoryOnly)`:
 /// send one `MultiSellList` per page and record the open list on the player.
@@ -96,7 +97,8 @@ pub(crate) fn separate_and_send(
             .collect()
     };
 
-    let pages = build_pages(list, &rows, &world.data.item_data, tax_rate);
+    let inventory = world.objects.get_component::<Inventory>(&player);
+    let pages = build_pages(list, &rows, &world.data.item_data, tax_rate, inventory);
     for page in pages {
         send_to_client(world, client_id, page);
     }
@@ -111,38 +113,32 @@ pub(crate) fn separate_and_send(
     );
 }
 
-/// Java `PreparedMultisellListHolder`'s inventory-only match-up: walk the
-/// player's items and, for every **unequipped weapon or armor**, emit one row
-/// per entry that names it as an ingredient. One item held twice gives two rows;
-/// an item matching two entries gives two rows — Java's nested loops verbatim,
-/// which is what lets the window show each instance with its own enchant.
+/// CT_0 `PreparedListContainer`'s inventory-only match-up: for every entry,
+/// the first unequipped inventory item (adena excluded, CT_0's
+/// `getUniqueItems(false, …)`) whose id is the entry's **first** ingredient —
+/// one row per entry, paired with that instance.
 fn inventory_rows(world: &World, player: i32, list: &MultisellList) -> Vec<PreparedRow> {
     let Some(inv) = world.objects.get_component::<Inventory>(&player) else {
         return Vec::new();
     };
-    let mut rows = Vec::new();
-    for item in inv.items() {
-        let equippable = world.data.item_data.get(item.item_id).is_some_and(|t| {
-            matches!(
-                t.kind,
-                crate::data::item_data::kinds::ItemKind::Weapon
-                    | crate::data::item_data::kinds::ItemKind::Armor
-            )
-        });
-        if !equippable || inv.paperdoll_slot_of(item.object_id).is_some() {
-            continue;
-        }
-        for (entry_index, entry) in list.entries.iter().enumerate() {
-            if entry.ingredients.iter().any(|ing| ing.id == item.item_id) {
-                rows.push(PreparedRow {
-                    entry_index,
-                    item_object_id: item.object_id,
-                    enchant_level: item.enchant_level,
-                });
+    list.entries
+        .iter()
+        .enumerate()
+        .filter_map(|(entry_index, entry)| {
+            let ingredient_id = entry.ingredients.first()?.id;
+            if ingredient_id == crate::data::item_data::ADENA_ID {
+                return None;
             }
-        }
-    }
-    rows
+            let item = inv.items().iter().find(|item| {
+                item.item_id == ingredient_id && inv.paperdoll_slot_of(item.object_id).is_none()
+            })?;
+            Some(PreparedRow {
+                entry_index,
+                item_object_id: item.object_id,
+                enchant_level: item.enchant_level,
+            })
+        })
+        .collect()
 }
 
 /// Build every `MultiSellList` page (Java's `do … while index < size` loop —
@@ -152,11 +148,14 @@ fn build_pages(
     rows: &[PreparedRow],
     items: &crate::data::item_data::ItemData,
     tax_rate: f64,
+    inventory: Option<&Inventory>,
 ) -> Vec<Vec<u8>> {
     let mut pages = Vec::new();
     let mut index = 0;
     loop {
-        pages.push(sp::multi_sell_list(list, rows, index, items, tax_rate));
+        pages.push(sp::multi_sell_list(
+            list, rows, index, items, tax_rate, inventory,
+        ));
         index += PAGE_SIZE;
         if index >= rows.len() {
             break;
@@ -174,14 +173,10 @@ pub(crate) fn handle_multi_sell_choose(world: &mut World, client_id: u32, body: 
         return;
     };
 
-    // `(_amount < 1) || (_amount > 999999)`.
-    if pkt.amount < 1 || pkt.amount > CLIENT_MAX_AMOUNT {
-        send_sm(
-            world,
-            client_id,
-            sm_ids::YOU_HAVE_EXCEEDED_THE_QUANTITY_THAT_CAN_BE_INPUTTED,
-            &[],
-        );
+    // `(_amount < 1) || (_amount > MULTISELL_AMOUNT_LIMIT)`: the open list is
+    // dropped, nothing is sent.
+    if pkt.amount < 1 || pkt.amount > MULTISELL_AMOUNT_LIMIT {
+        world.objects.remove_component::<ActiveMultisell>(&player);
         return;
     }
 
@@ -195,9 +190,18 @@ pub(crate) fn handle_multi_sell_choose(world: &mut World, client_id: u32, body: 
         return;
     };
 
-    // `entryId` is 1-based and indexes the **rows the window displayed**, which
-    // for an inventory-only list are item-paired duplicates of the entries.
-    let Some(&row) = active.rows.get((pkt.entry_id - 1) as usize) else {
+    // CT_0 walks the prepared entries for the first whose `PreparedEntry` id
+    // matches the one the client sent.
+    let maintain = world
+        .data
+        .multisells
+        .get(active.list_id)
+        .is_some_and(|l| l.maintain_enchantment);
+    let Some(&row) = active
+        .rows
+        .iter()
+        .find(|row| row.entry_id(maintain) == pkt.entry_id)
+    else {
         warn!(
             "Multisell: player {player} chose out-of-range entry {} in list {}.",
             pkt.entry_id, pkt.list_id
@@ -234,12 +238,13 @@ pub(crate) fn handle_multi_sell_choose(world: &mut World, client_id: u32, body: 
     // taxes. The rate itself was latched when the window opened.
     let tax_rate = if apply_taxes { active.tax_rate } else { 0.0 };
 
-    // Java's `itemEnchantment` guard: a row bound to one item instance can only
-    // be exchanged once at a time, and the client must echo that item's stats
-    // back (the port compares the enchant level; it tracks no attributes).
-    if row.item_object_id != 0 && (pkt.amount > 1 || pkt.enchant_level != row.enchant_level) {
+    // A row bound to one item instance consumes exactly that instance, so it
+    // can only be exchanged once at a time (the port's pairing model; CT_0
+    // reaches the same through `!isStackable() && amount > 1` on the
+    // weapon/armor entries these rows come from).
+    if row.item_object_id != 0 && pkt.amount > 1 {
         warn!(
-            "Multisell: player {player} sent mismatched item stats for list {} entry {}.",
+            "Multisell: player {player} set amount > 1 on an item-paired row (list {} entry {}).",
             pkt.list_id, pkt.entry_id
         );
         world.objects.remove_component::<ActiveMultisell>(&player);
@@ -409,12 +414,15 @@ pub(crate) fn handle_multi_sell_choose(world: &mut World, client_id: u32, body: 
             .map(|i| i.count_of(id))
             .unwrap_or(0);
         if have < total {
-            send_sm(
-                world,
-                client_id,
-                sm_ids::YOU_NEED_S2_S1_S,
-                &[SmParam::ItemName(id), SmParam::Long(total)],
-            );
+            // CT_0 `MultiSellChoose`: a literal line naming the template.
+            let name = world
+                .data
+                .item_data
+                .get(id)
+                .map(|t| t.name.clone())
+                .unwrap_or_default();
+            let line = format!("{total} unit(s) of the item {name} is/are required.");
+            crate::game_loop::helpers::send_message(world, client_id, &line);
             return;
         }
     }
@@ -478,10 +486,13 @@ pub(crate) fn handle_multi_sell_choose(world: &mut World, client_id: u32, body: 
                     | crate::data::item_data::kinds::ItemKind::Armor
             )
         });
+        // The enchant level the product's `ItemInfo` carries in CT_0.
+        let mut shown_enchant = i32::from(product.enchant_level);
         if maintain_enchantment
             && equippable_product
             && let Some(src) = carried.take()
         {
+            shown_enchant = src.enchant_level;
             for oid in &added {
                 if let Some(inv) = world.objects.get_component_mut::<Inventory>(&player) {
                     inv.set_item_enchant(*oid, src.enchant_level);
@@ -496,16 +507,7 @@ pub(crate) fn handle_multi_sell_choose(world: &mut World, client_id: u32, body: 
                 }
             }
         }
-        for oid in &added {
-            if let Some(item) = world
-                .objects
-                .get_component::<Inventory>(&player)
-                .and_then(|inv| inv.items().iter().find(|i| i.object_id == *oid).copied())
-            {
-                changes.push(ItemChange::Modified(item));
-            }
-        }
-        // Acquisition message (Java's count > 1 / enchant > 0 / else split).
+        // Acquisition message (CT_0's count > 1 / maintained enchant > 0 / else).
         if total > 1 {
             send_sm(
                 world,
@@ -513,13 +515,13 @@ pub(crate) fn handle_multi_sell_choose(world: &mut World, client_id: u32, body: 
                 sm_ids::YOU_HAVE_EARNED_S2_S1_S,
                 &[SmParam::ItemName(product.id), SmParam::Long(total)],
             );
-        } else if product.enchant_level > 0 {
+        } else if maintain_enchantment && shown_enchant > 0 {
             send_sm(
                 world,
                 client_id,
                 sm_ids::ACQUIRED_S1_S2,
                 &[
-                    SmParam::Long(product.enchant_level as i64),
+                    SmParam::Long(shown_enchant as i64),
                     SmParam::ItemName(product.id),
                 ],
             );
@@ -531,15 +533,14 @@ pub(crate) fn handle_multi_sell_choose(world: &mut World, client_id: u32, body: 
                 &[SmParam::ItemName(product.id)],
             );
         }
-        send_to_client(
-            world,
-            client_id,
-            sp::ex_multi_sell_result(true, 0, total.min(i32::MAX as i64) as i32),
-        );
     }
 
-    // One InventoryUpdate + adena/weight refresh for the whole exchange.
-    inventory::send_inventory_update(world, player, changes);
+    // CT_0: `sendItemList(false)` then a `CUR_LOAD` `StatusUpdate` for the
+    // whole exchange (no `InventoryUpdate`).
+    inventory::send_inventory_item_list(world, player);
+    if let Some(load) = inventory::load_status_update(world, player) {
+        send_to_client(world, client_id, load);
+    }
 
     // "Finally, give the tax to the castle": the tax slice of every adena
     // ingredient, times the amount exchanged. Only the *tax* part is paid —
@@ -620,7 +621,7 @@ fn check_special_ingredient(
         send_sm(
             world,
             client_id,
-            sm_ids::THE_CLAN_REPUTATION_IS_TOO_LOW,
+            sm_ids::THE_CLAN_REPUTATION_SCORE_IS_TOO_LOW,
             &[],
         );
         return false;
@@ -629,7 +630,7 @@ fn check_special_ingredient(
     send_sm(
         world,
         client_id,
-        sm_ids::S1_POINTS_HAVE_BEEN_DEDUCTED_FROM_THE_CLAN_REPUTATION,
+        sm_ids::S1_POINTS_HAVE_BEEN_DEDUCTED_FROM_THE_CLAN_S_REPUTATION_SCORE,
         &[SmParam::Long(total)],
     );
     true

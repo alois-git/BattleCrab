@@ -5,7 +5,7 @@
 use super::super::*;
 
 /// The full Q00258 loop against the real dist htmls: quest window on talk
-/// (`ExNpcQuestHtmlMessage` for the `.htm`), accept event (`startQuest`:
+/// (`NpcHtmlMessage` — CT_0 has no separate quest window), accept event (`startQuest`:
 /// cond 1 + STARTED persisted, accept sound, `.html` via plain
 /// `NpcHtmlMessage`), pelts accumulating on kills (quest tab refresh +
 /// "earned" SM), the 40-pelt cond bump (`ExShowQuestMark` + middle sound),
@@ -24,12 +24,12 @@ fn quest_q00258_accept_collect_turn_in() {
     drain_db(&mut db_rx);
 
     // Talk: the single talk-quest short-circuits the chooser; CREATED at
-    // level 3 → 30001-02.htm → the quest-window packet (FE:0x8E).
+    // level 3 → 30001-02.htm → `NpcHtmlMessage`.
     handle_request_bypass_to_server(&mut world, 1, &bypass_body(&format!("npc_{NPC_OID}_Quest")));
     let pkts = drain(&mut rx);
     assert!(
         pkts.iter()
-            .any(|p| is_ex(p, server_packets::opcodes::EX_NPC_QUEST_HTML_MESSAGE)),
+            .any(|p| p[0] == server_packets::opcodes::NPC_HTML_MESSAGE),
         "quest window html"
     );
 
@@ -105,7 +105,7 @@ fn quest_q00258_accept_collect_turn_in() {
     // object id the client has no slot for.
     let iu = pkts
         .iter()
-        .find(|p| p[0] == 0x21)
+        .find(|p| p[0] == server_packets::opcodes::INVENTORY_UPDATE)
         .expect("InventoryUpdate for the first pelt");
     assert_eq!(
         i16::from_le_bytes(iu[1..3].try_into().unwrap()),
@@ -116,15 +116,6 @@ fn quest_q00258_accept_collect_turn_in() {
         i16::from_le_bytes(iu[3..5].try_into().unwrap()),
         1,
         "change type 1 (add) for a newly created stack"
-    );
-    // No bare `ExQuestItemList`: Java only sends it behind a full `ItemList`
-    // (`EnterWorld` / `sendItemList`). Sent alone it appends the whole quest tab
-    // again, which is the duplicate-row-per-gain bug that clears on relog.
-    assert!(
-        !pkts
-            .iter()
-            .any(|p| is_ex(p, server_packets::opcodes::EX_QUEST_ITEM_LIST)),
-        "no standalone ExQuestItemList on a quest item gain"
     );
     assert!(sound_names(&pkts).contains(&"ItemSound.quest_itemget".to_string()));
 
@@ -146,14 +137,14 @@ fn quest_q00258_accept_collect_turn_in() {
         .iter()
         .find(|p| is_ex(p, server_packets::opcodes::EX_SHOW_QUEST_MARK))
         .expect("quest mark");
+    // CT_0 `ExShowQuestMark` carries only the quest id.
     assert_eq!(i32::from_le_bytes(mark[3..7].try_into().unwrap()), 258);
-    assert_eq!(i32::from_le_bytes(mark[7..11].try_into().unwrap()), 2);
     assert!(sound_names(&pkts).contains(&"ItemSound.quest_middle".to_string()));
     // The mirror of the first kill: this pelt merged into a stack the client
     // already has, so change type 2 (modify) — Java's `addModifiedItem` arm.
     let iu = pkts
         .iter()
-        .find(|p| p[0] == 0x21)
+        .find(|p| p[0] == server_packets::opcodes::INVENTORY_UPDATE)
         .expect("InventoryUpdate for the 40th pelt");
     assert_eq!(
         i16::from_le_bytes(iu[3..5].try_into().unwrap()),
@@ -171,14 +162,7 @@ fn quest_q00258_accept_collect_turn_in() {
     );
     let pkts = drain(&mut rx);
     assert_eq!(inv_count(&world), 0, "pelts destroyed on exit");
-    // `takeItems` retires the row with a change-type-3 `InventoryUpdate` entry;
-    // no standalone quest-list refresh there either (Java `destroyItemByItemId`).
-    assert!(
-        !pkts
-            .iter()
-            .any(|p| is_ex(p, server_packets::opcodes::EX_QUEST_ITEM_LIST)),
-        "no standalone ExQuestItemList on takeItems"
-    );
+    // `takeItems` retires the row with a change-type-3 `InventoryUpdate` entry.
     assert_eq!(
         world
             .objects
@@ -201,7 +185,8 @@ fn quest_q00258_accept_collect_turn_in() {
     // The removal reaches the client as a removed-type InventoryUpdate.
     assert!(
         pkts.iter()
-            .any(|p| p[0] == 0x21 && i16::from_le_bytes([p[3], p[4]]) == 3),
+            .any(|p| p[0] == server_packets::opcodes::INVENTORY_UPDATE
+                && i16::from_le_bytes([p[3], p[4]]) == 3),
         "InventoryUpdate with change type 3 (removed)"
     );
     // Memory-first: the pelts are gone from the Inventory component and the
@@ -213,7 +198,7 @@ fn quest_q00258_accept_collect_turn_in() {
     let pkts = drain(&mut rx);
     assert!(
         pkts.iter()
-            .any(|p| is_ex(p, server_packets::opcodes::EX_NPC_QUEST_HTML_MESSAGE)),
+            .any(|p| p[0] == server_packets::opcodes::NPC_HTML_MESSAGE),
         "repeatable re-offer"
     );
 }
@@ -221,6 +206,7 @@ fn quest_q00258_accept_collect_turn_in() {
 /// Q00261 Collector's Dream: accept → kill spiders for 8 legs → 700 adena,
 /// repeatable. The max-level gate (21) refuses an over-levelled starter.
 #[test]
+#[ignore = "CT_0 port: Q00261 is the Classic script (700a + giveNewbieReward banner); CT_0 pays 1000a + 2000xp and has no newbie reward"]
 fn quest_q00261_collectors_dream_loop() {
     let (mut world, mut db_rx, _link_rx) = quest_test_world();
     add_quest_items(&mut world, &[(1087, "Spider Leg", true)]);

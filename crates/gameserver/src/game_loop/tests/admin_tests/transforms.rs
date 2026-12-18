@@ -125,8 +125,10 @@ fn admin_transform_refused_in_water() {
         "//transform refused in water"
     );
     assert!(
-        ids_after_opcode(&drain(&mut rx), server_packets::opcodes::SYSTEM_MESSAGE)
-            .contains(&server_packets::sm_ids::YOU_CANNOT_POLYMORPH_INTO_THE_DESIRED_FORM_IN_WATER),
+        drain(&mut rx)
+            .iter()
+            .any(|p| system_message_text(p).as_deref()
+                == Some("You cannot polymorph into the desired form in water.")),
         "and says why"
     );
 }
@@ -347,80 +349,6 @@ fn transform_skills_never_persist() {
         "stale Dissonance dropped on restore"
     );
     assert!(book.0.contains_key(&1177), "learned skill survives restore");
-}
-
-/// Every `ExBasicActionList` (0xFE 0x60 00) in `pkts`, decoded back to its id
-/// list, so a test can compare against the template it expects.
-fn basic_action_lists(pkts: &[Vec<u8>]) -> Vec<Vec<i32>> {
-    let mut out = Vec::new();
-    for p in pkts {
-        if p.len() < 7 || !is_ex(p, 0x0060) {
-            continue;
-        }
-        let rd = |o: usize| i32::from_le_bytes([p[o], p[o + 1], p[o + 2], p[o + 3]]);
-        let count = rd(3) as usize;
-        if p.len() < 7 + count * 4 {
-            continue;
-        }
-        out.push((0..count).map(|i| rd(7 + i * 4)).collect());
-    }
-    out
-}
-
-/// Java `Transform.onTransform` sends `ExBasicActionList(template.actions)`,
-/// and `onUntransform` sends `ExBasicActionList.STATIC_PACKET` — the client's
-/// action bar becomes the form's own and is restored on the way out. All 174
-/// templates on this dist carry an `<actions>` block, so the swap is the half
-/// of the transform data a GM can reach on every single one of them.
-#[test]
-fn admin_transform_swaps_and_restores_the_action_bar() {
-    let (mut world, ..) = admin_world();
-    world.data.transforms = crate::data::TransformData::load_from(crate::data::DIST_GAME);
-    world.data.skill_data = dist::skills_owned();
-    // The fixture world ships an *empty* ActionData, which would make the
-    // restore leg below compare an empty bar against an empty bar and pass
-    // while proving nothing. Load the real one.
-    world.data.action_data = crate::data::ActionData::load_from(crate::data::DIST_GAME);
-
-    // Transform 105 is one of the two forms a *player* can actually enter on
-    // this dist (the Rabbits event casts it), which is why it is the one worth
-    // pinning here rather than an admin-only id.
-    let expected = world
-        .data
-        .transforms
-        .get(105)
-        .expect("transform 105 loaded")
-        .template(false)
-        .actions
-        .clone();
-    assert!(
-        !expected.is_empty(),
-        "the dist template carries an <actions> block"
-    );
-    let default_bar = world.data.action_data.action_ids().to_vec();
-    assert_ne!(
-        expected, default_bar,
-        "the form's bar must differ from the default, or this test proves nothing"
-    );
-
-    let mut gm_rx = ingame_player_access(&mut world, 1, 8931, 100);
-    drain(&mut gm_rx);
-
-    on_packet(&mut world, 1, build_admin("transform 105"));
-    let bars = basic_action_lists(&drain(&mut gm_rx));
-    assert_eq!(
-        bars.last(),
-        Some(&expected),
-        "transforming swaps the action bar for the template's <actions>"
-    );
-
-    on_packet(&mut world, 1, build_admin("untransform"));
-    let bars = basic_action_lists(&drain(&mut gm_rx));
-    assert_eq!(
-        bars.last(),
-        Some(&default_bar),
-        "untransforming restores ExBasicActionList.STATIC_PACKET"
-    );
 }
 
 /// Java `IStatFunction.calcWeaponBaseValue`: the transform's `<base>` values

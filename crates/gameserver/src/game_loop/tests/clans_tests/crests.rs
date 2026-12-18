@@ -49,7 +49,7 @@ fn small_pledge_crest_set_query_delete() {
     world.clans.get_mut(&5000).unwrap().level = 3;
     world.clans.get_mut(&5000).unwrap().dissolving_expiry_time = i64::MAX;
     clans::handle_request_set_pledge_crest(&mut world, 1, &set_pledge_crest_body(&img));
-    assert!(ids_after_opcode(&drain(&mut a_rx), server_packets::opcodes::SYSTEM_MESSAGE).contains(&server_packets::sm_ids::AS_YOU_ARE_SCHEDULED_FOR_CLAN_DISSOLUTION_CANNOT_REGISTER_OR_DELETE_CREST));
+    assert!(ids_after_opcode(&drain(&mut a_rx), server_packets::opcodes::SYSTEM_MESSAGE).contains(&server_packets::sm_ids::DURING_THE_GRACE_PERIOD_FOR_DISSOLVING_A_CLAN_THE_REGISTRATION_OR_DELETION_OF_A_CLAN_S_CREST_IS_NOT_ALLOWED));
     world.clans.get_mut(&5000).unwrap().dissolving_expiry_time = 0;
 
     // No CL_REGISTER_CREST privilege.
@@ -72,9 +72,13 @@ fn small_pledge_crest_set_query_delete() {
             .clan_crest_id,
         crest_id
     );
+    // The Interlude client has no "crest was successfully registered" id:
+    // CT_0 sends it as literal text.
     assert!(
-        ids_after_opcode(&drain(&mut a_rx), server_packets::opcodes::SYSTEM_MESSAGE)
-            .contains(&server_packets::sm_ids::THE_CREST_WAS_SUCCESSFULLY_REGISTERED)
+        drain(&mut a_rx)
+            .iter()
+            .filter_map(|p| sysmsg_text(p))
+            .any(|t| t == "The crest was successfully registered.")
     );
     assert!(
         drain_db(&mut db_rx).iter().any(
@@ -89,7 +93,8 @@ fn small_pledge_crest_set_query_delete() {
         .iter()
         .find(|p| p[0] == server_packets::opcodes::PLEDGE_CREST)
         .expect("PledgeCrest sent");
-    assert_eq!(&pkt[13..13 + img.len()], img.as_slice());
+    // opcode(1) + crestId(4) + length(4)
+    assert_eq!(&pkt[9..9 + img.len()], img.as_slice());
 
     // Delete.
     clans::handle_request_set_pledge_crest(&mut world, 1, &set_pledge_crest_body(&[]));
@@ -108,7 +113,7 @@ fn small_pledge_crest_set_query_delete() {
     );
     assert!(
         ids_after_opcode(&drain(&mut a_rx), server_packets::opcodes::SYSTEM_MESSAGE)
-            .contains(&server_packets::sm_ids::THE_CLAN_MARK_HAS_BEEN_DELETED)
+            .contains(&server_packets::sm_ids::THE_CLAN_S_CREST_HAS_BEEN_DELETED)
     );
 }
 
@@ -137,24 +142,23 @@ fn large_pledge_crest_set_and_chunked_query() {
     assert_eq!(world.crests[&crest_id].data, img);
     assert!(
         ids_after_opcode(&drain(&mut a_rx), server_packets::opcodes::SYSTEM_MESSAGE)
-            .contains(&server_packets::sm_ids::THE_CLAN_MARK_WAS_SUCCESSFULLY_REGISTERED_ON_ITEMS)
+            .contains(&server_packets::sm_ids::THE_CLAN_CREST_WAS_SUCCESSFULLY_REGISTERED_REMEMBER_ONLY_A_CLAN_THAT_OWNS_A_CLAN_HALL_OR_CASTLE_CAN_HAVE_THEIR_CREST_DISPLAYED)
     );
 
     let mut qw = PacketWriter::new();
     qw.write_i32(crest_id);
-    qw.write_i32(5000);
     clans::handle_request_ex_pledge_crest_large(&world, 1, &qw.into_bytes());
     let pkts = drain(&mut a_rx);
     let emblem = pkts
         .iter()
-        .find(|p| is_ex(p, 0x1B))
+        .find(|p| is_ex(p, server_packets::opcodes::EX_PLEDGE_EMBLEM))
         .expect("ExPledgeEmblem");
-    // header: opcode(1) + ex-id(2) + serverId(4) + clanId(4) + crestId(4) + chunkId(4) + totalSize(4) + chunkLen(4) = 27
+    // CT_0 header: opcode(1) + ex-id(2) + 0(4) + crestId(4) + length(4) = 15, one chunk
     assert_eq!(
-        i32::from_le_bytes([emblem[23], emblem[24], emblem[25], emblem[26]]),
+        i32::from_le_bytes([emblem[11], emblem[12], emblem[13], emblem[14]]),
         img.len() as i32
     );
-    assert_eq!(&emblem[27..27 + img.len()], img.as_slice());
+    assert_eq!(&emblem[15..15 + img.len()], img.as_slice());
 }
 
 /// Ally crest: only the alliance leader may set it; joining/leaving syncs
@@ -192,7 +196,7 @@ fn ally_crest_set_and_sync_on_membership_change() {
     clans::handle_request_set_ally_crest(&mut world, 2, &w.into_bytes());
     assert!(
         ids_after_opcode(&drain(&mut b_rx), server_packets::opcodes::SYSTEM_MESSAGE)
-            .contains(&server_packets::sm_ids::THIS_FEATURE_IS_ONLY_AVAILABLE_TO_ALLIANCE_LEADERS)
+            .contains(&server_packets::sm_ids::THIS_FEATURE_IS_ONLY_AVAILABLE_ALLIANCE_LEADERS)
     );
 
     // The alliance leader sets it — every member clan's online players sync.
@@ -214,9 +218,13 @@ fn ally_crest_set_and_sync_on_membership_change() {
             .ally_crest_id,
         crest_id
     );
+    // The Interlude client has no "crest was successfully registered" id:
+    // CT_0 sends it as literal text.
     assert!(
-        ids_after_opcode(&drain(&mut a_rx), server_packets::opcodes::SYSTEM_MESSAGE)
-            .contains(&server_packets::sm_ids::THE_CREST_WAS_SUCCESSFULLY_REGISTERED)
+        drain(&mut a_rx)
+            .iter()
+            .filter_map(|p| sysmsg_text(p))
+            .any(|t| t == "The crest was successfully registered.")
     );
 
     // A member leaving picks up ally_crest_id = 0 (their own row only).

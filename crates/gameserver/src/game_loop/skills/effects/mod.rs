@@ -19,7 +19,6 @@
 
 use crate::game_loop::helpers::client_for_player;
 use crate::game_loop::helpers::player_name_or_empty;
-use crate::game_loop::moderation::bot_report;
 use crate::game_loop::skills::skill_by_id;
 use crate::game_loop::space::position::maybe_position;
 use crate::model::components::skills::Buffs;
@@ -67,10 +66,9 @@ pub(crate) use creature::creature_level_for_test;
 pub(crate) use creature::{creature_level, creature_name};
 pub(crate) use damage::{
     SkillHit, apply_buff_to_npc, apply_skill_damage, attribute_mod, attribute_mod_no_skill,
-    broadcast_target_buffs, broadcast_vitals, caster_m_atk, defence_after_shield,
-    dot_interval_ticks, dot_tick_damage, physical_attack, recompute_max_vitals,
-    recompute_npc_buffed_stats, refresh_summon_info, schedule_dam_over_time, skill_trait_mod,
-    target_m_def, target_p_def,
+    broadcast_vitals, caster_m_atk, defence_after_shield, dot_interval_ticks, dot_tick_damage,
+    physical_attack, recompute_max_vitals, recompute_npc_buffed_stats, refresh_summon_info,
+    schedule_dam_over_time, skill_trait_mod, target_m_def, target_p_def,
 };
 pub(crate) use dispel::{dispel_all, dispel_by_category, dispel_by_slot_myself};
 pub(crate) use gathering::{
@@ -190,13 +188,13 @@ fn skill_evasion_dodges(
     send_sm_to_player(
         world,
         caster_oid,
-        server_packets::sm_ids::C1_DODGED_THE_ATTACK,
+        server_packets::sm_ids::S1_DODGES_THE_ATTACK,
         &[server_packets::SmParam::Text(target_name)],
     );
     send_sm_to_player(
         world,
         target_oid,
-        server_packets::sm_ids::YOU_HAVE_DODGED_C1_S_ATTACK,
+        server_packets::sm_ids::YOU_DODGE_S1_S_ATTACK,
         &[server_packets::SmParam::Text(caster_name)],
     );
     true
@@ -820,17 +818,8 @@ pub(crate) fn apply_skill_effects(
             SkillEffect::BlockParty => {
                 start_bot_report_punishment(world, target_oid, PunishmentType::PartyBan);
             }
-            SkillEffect::BlockAction { blocked_actions } => {
-                // Java only turns *two* of the blocked ids into punishments;
-                // the rest are enforced by `checkCondition` at the action's own
-                // call site (trade, `-2`).
-                if blocked_actions.contains(&bot_report::PARTY_ACTION_BLOCK_ID) {
-                    start_bot_report_punishment(world, target_oid, PunishmentType::PartyBan);
-                }
-                if blocked_actions.contains(&bot_report::CHAT_BLOCK_ID) {
-                    start_bot_report_punishment(world, target_oid, PunishmentType::ChatBan);
-                }
-            }
+            // CT_0 has no `BlockAction` effect handler.
+            SkillEffect::BlockAction { .. } => {}
             // `Flag.onStart` → `updatePvPFlag(1)`: the reported character can
             // be attacked freely while the debuff is up.
             SkillEffect::PvpFlag => {

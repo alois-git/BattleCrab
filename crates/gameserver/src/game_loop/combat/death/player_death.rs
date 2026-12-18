@@ -315,7 +315,7 @@ pub(crate) fn apply_death_exp_penalty_ex(
     send_sm_to_player(
         world,
         player_oid,
-        sm_ids::YOUR_XP_HAS_DECREASED_BY_S1,
+        sm_ids::YOUR_EXPERIENCE_HAS_DECREASED_BY_S1,
         &[SmParam::Long(lost)],
     );
     let new_level = level_for_exp(world, new_exp, max_level);

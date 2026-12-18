@@ -23,9 +23,7 @@
 //! the invulnerability — see the field doc in
 //! [`crate::config::character::CharacterConfig::player_teleport_protection`].
 
-use crate::game_loop::helpers::send_sm_bare_to_client;
 use crate::model::Player;
-use crate::network::server_packets::sm_ids;
 use crate::world::World;
 
 /// `EnterWorld`: `if (Config.PLAYER_SPAWN_PROTECTION > 0) setSpawnProtection(true)`.
@@ -67,10 +65,10 @@ pub(crate) fn on_action_request(world: &mut World, client_id: u32, player_oid: i
         crate::data::zone_data::ZoneKind::Peace,
     );
     if !in_peace {
-        send_sm_bare_to_client(
+        crate::game_loop::helpers::send_message(
             world,
             client_id,
-            sm_ids::YOU_ARE_NO_LONGER_PROTECTED_FROM_AGGRESSIVE_MONSTERS,
+            "You are no longer protected from aggressive monsters.",
         );
     }
 }

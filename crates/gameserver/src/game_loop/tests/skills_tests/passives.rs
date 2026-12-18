@@ -445,16 +445,11 @@ fn enlarge_slot_expand_inventory_raises_reported_cap() {
     );
 }
 
-/// `ExStorageMaxCount`'s field order. The protocol-110 client reads the
-/// quest-tab capacity from the **9th** int and the belt/`EnlargeSlot` bonus
-/// from the 10th; stock L2J Mobius writes those two the other way round, so
-/// the client picked up the always-zero belt field and the inventory's Quest
-/// Items tab reported "N/0" while the real limit landed in a field it ignores.
-/// The Java reference tree carries the same swap.
+/// CT_0 `ExStorageMaxCount`'s field order: eight ints, the `INV_LIM` bonus
+/// alone in the last one (Interlude has no quest-item tab).
 ///
-/// Also pins the three capacity numbers that `Character.ini` owns —
-/// `MaximumSlotsForNoDwarf`, `MaximumSlotsForGMPlayer`, and
-/// `MaximumSlotsForQuestItems` — so raising a key in the ini moves what the
+/// Also pins the capacity numbers that `Character.ini` owns —
+/// `MaximumSlotsForNoDwarf` and `MaximumSlotsForGMPlayer` — so raising a key in the ini moves what the
 /// client is told.
 #[test]
 fn ex_storage_max_count_reports_the_configured_capacities() {
@@ -469,7 +464,7 @@ fn ex_storage_max_count_reports_the_configured_capacities() {
     let world = World::new(link_tx, 7, 3, 0, data, db_tx);
     let cfg = world.cfg.character.clone();
 
-    // `ex(0x2F)` = one opcode byte + the two-byte ex id, then 12 ints.
+    // `ex(0x2E)` = one opcode byte + the two-byte ex id, then CT_0's 8 ints.
     let fields = |bytes: &[u8]| -> Vec<i32> {
         bytes[3..]
             .as_chunks::<4>()
@@ -488,14 +483,9 @@ fn ex_storage_max_count_reports_the_configured_capacities() {
         &cfg,
         bare_bundle.view().mods,
     ));
-    assert_eq!(f.len(), 12, "12 ints, as Java writes");
+    assert_eq!(f.len(), 8, "8 ints, as CT_0 writes");
     assert_eq!(f[0], cfg.inventory_limit(0), "inventory slots");
-    assert_eq!(
-        f[8], cfg.inventory_max_quest_items,
-        "quest-items capacity is the 9th int, not the 10th — a 0 here is the \
-         Quest Items tab showing N/0"
-    );
-    assert_eq!(f[9], 0, "no belt, no Expand Inventory: no extra slots");
+    assert_eq!(f[7], 0, "no Expand Inventory: no extra slots");
 
     // A GM gets `MaximumSlotsForGMPlayer` instead of the race base, exactly as
     // `Player.getInventoryLimit()` orders its branches.
@@ -525,11 +515,7 @@ fn ex_storage_max_count_reports_the_configured_capacities() {
         cfg.inventory_limit(0) + 18,
         "total includes the bonus"
     );
-    assert_eq!(e[9], 18, "and the bonus is reported separately");
-    assert_eq!(
-        e[8], cfg.inventory_max_quest_items,
-        "quest tab is untouched"
-    );
+    assert_eq!(e[7], 18, "and the bonus is reported separately");
 }
 
 /// A **passive** carrying a rate effect (`MagicMpCost` / `Reuse`) has to reach

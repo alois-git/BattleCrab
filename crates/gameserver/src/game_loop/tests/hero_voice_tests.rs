@@ -43,7 +43,7 @@ fn a_heros_line_reaches_every_online_player() {
     let heard = drain(&mut listener_rx);
     let say = heard
         .iter()
-        .find(|p| p[0] == opcodes::SAY2)
+        .find(|p| p[0] == opcodes::CREATURE_SAY)
         .expect("a listener on the other side of the map still hears hero chat");
     let (oid, ty, name, text, _) = parse_creature_say(say);
     assert_eq!(
@@ -56,7 +56,7 @@ fn a_heros_line_reaches_every_online_player() {
         )
     );
     assert!(
-        drain(&mut rx).iter().any(|p| p[0] == opcodes::SAY2),
+        drain(&mut rx).iter().any(|p| p[0] == opcodes::CREATURE_SAY),
         "the speaker hears their own line (Java broadcasts to all players)"
     );
 }
@@ -72,9 +72,14 @@ fn a_non_hero_is_refused_unless_the_cond_is_overridden() {
     drain(&mut listener_rx);
 
     chat::handle_say2(&mut world, 1, &hero_body("am I a hero?"));
+    // CT_0 `ChatHeroVoice`: `sendMessage("Only Heroes can enter the Hero channel.")`.
+    let refusal: Vec<String> = drain(&mut rx)
+        .iter()
+        .filter_map(|p| sysmsg_text(p))
+        .collect();
     assert_eq!(
-        ids_after_opcode(&drain(&mut rx), opcodes::SYSTEM_MESSAGE),
-        vec![sm_ids::ONLY_HEROES_CAN_ENTER_THE_HERO_CHANNEL]
+        refusal,
+        vec!["Only Heroes can enter the Hero channel.".to_string()]
     );
     assert!(drain(&mut listener_rx).is_empty(), "nothing broadcast");
 
@@ -87,14 +92,14 @@ fn a_non_hero_is_refused_unless_the_cond_is_overridden() {
     assert!(
         drain(&mut listener_rx)
             .iter()
-            .any(|p| p[0] == opcodes::SAY2),
+            .any(|p| p[0] == opcodes::CREATURE_SAY),
         "CHAT_CONDITIONS overrides the hero requirement"
     );
 }
 
 /// `canUseHeroVoice()` — the one chat channel this dist rate-limits. A second
 /// line inside the 100-tick window is refused with Java's literal
-/// `sendMessage` line (SM `S1_TEXT`, not a prohibition SystemMessage) and
+/// `sendMessage` line (SM `S1_2`, not a prohibition SystemMessage) and
 /// reaches nobody; once the window rolls over the channel opens again.
 #[test]
 fn the_ten_second_window_refuses_a_second_line() {
@@ -112,7 +117,7 @@ fn the_ten_second_window_refuses_a_second_line() {
     assert!(
         drain(&mut listener_rx)
             .iter()
-            .any(|p| p[0] == opcodes::SAY2)
+            .any(|p| p[0] == opcodes::CREATURE_SAY)
     );
     drain(&mut rx);
 
@@ -123,7 +128,7 @@ fn the_ten_second_window_refuses_a_second_line() {
     );
     assert_eq!(
         ids_after_opcode(&drain(&mut rx), opcodes::SYSTEM_MESSAGE),
-        vec![sm_ids::S1_TEXT],
+        vec![sm_ids::S1_2],
         "refused with Java's literal ten-second line"
     );
 
@@ -132,7 +137,7 @@ fn the_ten_second_window_refuses_a_second_line() {
     assert!(
         drain(&mut listener_rx)
             .iter()
-            .any(|p| p[0] == opcodes::SAY2),
+            .any(|p| p[0] == opcodes::CREATURE_SAY),
         "the window rolls over after FloodProtectorHeroVoiceInterval ticks"
     );
 }
@@ -154,11 +159,11 @@ fn a_listener_who_blocked_the_hero_does_not_hear_them() {
     assert!(
         !drain(&mut listener_rx)
             .iter()
-            .any(|p| p[0] == opcodes::SAY2),
+            .any(|p| p[0] == opcodes::CREATURE_SAY),
         "the blocking listener is skipped"
     );
     assert!(
-        drain(&mut rx).iter().any(|p| p[0] == opcodes::SAY2),
+        drain(&mut rx).iter().any(|p| p[0] == opcodes::CREATURE_SAY),
         "the speaker still hears their own line"
     );
 }

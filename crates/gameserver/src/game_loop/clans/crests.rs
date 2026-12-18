@@ -87,7 +87,7 @@ fn may_edit_crest(world: &mut World, player: i32, clan_id: i32, privs: i32) -> b
         send_sm_with(
             world,
             player,
-            sm_ids::AS_YOU_ARE_SCHEDULED_FOR_CLAN_DISSOLUTION_CANNOT_REGISTER_OR_DELETE_CREST,
+            sm_ids::DURING_THE_GRACE_PERIOD_FOR_DISSOLVING_A_CLAN_THE_REGISTRATION_OR_DELETION_OF_A_CLAN_S_CREST_IS_NOT_ALLOWED,
             &[],
         );
         return false;
@@ -139,7 +139,12 @@ pub(crate) fn handle_request_set_pledge_crest(world: &mut World, client_id: u32,
                 crest_id: 0,
             });
             refresh_clan_crest_on_members(world, clan_id);
-            send_sm_with(world, player, sm_ids::THE_CLAN_MARK_HAS_BEEN_DELETED, &[]);
+            send_sm_with(
+                world,
+                player,
+                sm_ids::THE_CLAN_S_CREST_HAS_BEEN_DELETED,
+                &[],
+            );
         }
         return;
     }
@@ -160,11 +165,10 @@ pub(crate) fn handle_request_set_pledge_crest(world: &mut World, client_id: u32,
         .db
         .send(DbCommand::UpdateClanCrest { clan_id, crest_id });
     refresh_clan_crest_on_members(world, clan_id);
-    send_sm_with(
+    crate::game_loop::helpers::send_message_to_player(
         world,
         player,
-        sm_ids::THE_CREST_WAS_SUCCESSFULLY_REGISTERED,
-        &[],
+        "The crest was successfully registered.",
     );
 }
 
@@ -203,11 +207,10 @@ pub(crate) fn handle_request_ex_set_pledge_crest_large(
         return;
     };
     if !(0..=2176).contains(&length) {
-        send_sm_with(
+        crate::game_loop::helpers::send_message_to_player(
             world,
             player,
-            sm_ids::THE_SIZE_OF_THE_UPLOADED_SYMBOL_DOES_NOT_MEET_STANDARDS,
-            &[],
+            "The size of the uploaded crest or insignia does not meet the standard requirements.",
         );
         return;
     }
@@ -235,7 +238,12 @@ pub(crate) fn handle_request_ex_set_pledge_crest_large(
             for oid in online_members(world, clan_id) {
                 crate::game_loop::character::player_info::broadcast_user_info(world, oid);
             }
-            send_sm_with(world, player, sm_ids::THE_CLAN_MARK_HAS_BEEN_DELETED, &[]);
+            send_sm_with(
+                world,
+                player,
+                sm_ids::THE_CLAN_S_CREST_HAS_BEEN_DELETED,
+                &[],
+            );
         }
         return;
     }
@@ -262,34 +270,23 @@ pub(crate) fn handle_request_ex_set_pledge_crest_large(
     send_sm_with(
         world,
         player,
-        sm_ids::THE_CLAN_MARK_WAS_SUCCESSFULLY_REGISTERED_ON_ITEMS,
+        sm_ids::THE_CLAN_CREST_WAS_SUCCESSFULLY_REGISTERED_REMEMBER_ONLY_A_CLAN_THAT_OWNS_A_CLAN_HALL_OR_CASTLE_CAN_HAVE_THEIR_CREST_DISPLAYED,
         &[],
     );
 }
 
 /// `RequestExPledgeCrestLarge` (ex 0x10): answer with the large crest's
-/// bitmap, chunked into ≤14336-byte `ExPledgeEmblem` packets (always a single
-/// chunk on this dist's 2176-byte cap, but the loop stays general).
+/// bitmap in one `ExPledgeEmblem` (an unknown crest id gets a zero-length one).
 pub(crate) fn handle_request_ex_pledge_crest_large(world: &World, client_id: u32, ex_body: &[u8]) {
-    let mut r = PacketReader::new(ex_body);
-    let Some(crest_id) = r.read_i32() else { return };
-    let Some(clan_id) = r.read_i32() else { return };
-    let Some(data) = world.crests.get(&crest_id).map(|c| c.data.clone()) else {
+    let Some(crest_id) = PacketReader::new(ex_body).read_i32() else {
         return;
     };
-    const CHUNK: usize = 14_336;
-    for i in 0..5 {
-        let start = CHUNK * i;
-        if start >= data.len() {
-            continue;
-        }
-        let end = (start + CHUNK).min(data.len());
-        send_to_client(
-            world,
-            client_id,
-            server_packets::ex_pledge_emblem(clan_id, crest_id, i as i32, &data[start..end]),
-        );
-    }
+    let data = world.crests.get(&crest_id).map(|c| c.data.as_slice());
+    send_to_client(
+        world,
+        client_id,
+        server_packets::ex_pledge_emblem(crest_id, data),
+    );
 }
 
 /// `RequestSetAllyCrest` (0x91): the alliance crest (≤192 bytes) — only the
@@ -317,7 +314,7 @@ pub(crate) fn handle_request_set_ally_crest(world: &mut World, client_id: u32, b
         send_sm_with(
             world,
             player,
-            sm_ids::S1_TEXT,
+            sm_ids::S1_2,
             &[SmParam::Text("File transfer error.".to_string())],
         );
         return;
@@ -335,7 +332,7 @@ pub(crate) fn handle_request_set_ally_crest(world: &mut World, client_id: u32, b
         send_sm_with(
             world,
             player,
-            sm_ids::THIS_FEATURE_IS_ONLY_AVAILABLE_TO_ALLIANCE_LEADERS,
+            sm_ids::THIS_FEATURE_IS_ONLY_AVAILABLE_ALLIANCE_LEADERS,
             &[],
         );
         return;
@@ -354,11 +351,10 @@ pub(crate) fn handle_request_set_ally_crest(world: &mut World, client_id: u32, b
     }
     let crest_id = create_crest(world, &data, clan::CREST_TYPE_ALLY);
     set_alliance_crest(world, ally_id, crest_id);
-    send_sm_with(
+    crate::game_loop::helpers::send_message_to_player(
         world,
         player,
-        sm_ids::THE_CREST_WAS_SUCCESSFULLY_REGISTERED,
-        &[],
+        "The crest was successfully registered.",
     );
 }
 
@@ -392,5 +388,3 @@ pub(crate) fn handle_request_ally_crest(world: &World, client_id: u32, body: &[u
     let data = world.crests.get(&crest_id).map(|c| c.data.as_slice());
     send_to_client(world, client_id, server_packets::ally_crest(crest_id, data));
 }
-
-// --- G18 slice 8: recruitment registry (ClanEntryManager) ------------------

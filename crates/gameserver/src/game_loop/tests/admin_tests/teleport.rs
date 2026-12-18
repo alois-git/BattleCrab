@@ -227,7 +227,7 @@ fn admin_walk_walks_instead_of_teleporting() {
     );
     assert!(
         out.iter()
-            .any(|p| p[0] == server_packets::opcodes::MOVE_TO_LOCATION),
+            .any(|p| p[0] == server_packets::opcodes::CHAR_MOVE_TO_LOCATION),
         "a MoveToLocation instead"
     );
 }
@@ -258,7 +258,9 @@ fn debug_panel_movement_toggle_draws_walk_line() {
         .x += 100;
     advance_ticks(&mut world, 3);
     assert!(
-        drain(&mut gm_rx).iter().any(|p| is_ex(p, 0x11)),
+        drain(&mut gm_rx)
+            .iter()
+            .any(|p| is_ex(p, server_packets::opcodes::EX_SERVER_PRIMITIVE)),
         "movement line drawn while walking"
     );
 }

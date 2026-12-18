@@ -389,8 +389,9 @@ pub(crate) fn handle_player_auth_response(world: &mut World, account: String, au
             accounts: vec![account.clone()],
         });
         if let Some(ClientSession::Connecting(s)) = world.clients.remove(&client_id) {
+            // CT_0 sends no `LoginFail.LOGIN_SUCCESS` here: the character
+            // list (`CharSelectionInfo`) is the only reply to a good key.
             let s = s.into_authenticated(account.clone(), waiting.session_key);
-            s.send(server_packets::login_success());
             info!(
                 "GameLoop: client {} authenticated as '{}'.",
                 s.client_id,
@@ -429,10 +430,10 @@ pub(crate) fn on_characters_loaded(
 ) {
     // Top up the `CharInfoTable` equivalent (G30). This is also the create
     // path: the client reloads its character list right after a successful
-    // creation, so a brand-new character becomes mailable here without the
+    // creation, so a brand-new character becomes addressable here without the
     // create command having to round-trip its freshly assigned id back.
     for c in &chars {
-        crate::game_loop::mail::on_character_created(world, &c.name, c.object_id);
+        crate::game_loop::social::char_names::on_character_created(world, &c.name, c.object_id);
     }
     // Java `CharSelectionInfo.loadCharacterSelectInfo`'s
     // `OFFLINE_DISCONNECT_SAME_ACCOUNT` branch: seeing the list for an account
@@ -483,7 +484,7 @@ pub(crate) fn handle_kick(world: &mut World, account: String) {
         crate::game_loop::helpers::send_sm_bare_to_client(
             world,
             client_id,
-            server_packets::sm_ids::YOU_ARE_LOGGED_IN_TO_TWO_PLACES,
+            server_packets::sm_ids::ANOTHER_PERSON_HAS_LOGGED_IN_WITH_THE_SAME_ACCOUNT,
         );
         info!("GameLoop: '{account}' kicked by login (second login).");
         // Saves and removes the character, drops the session and the

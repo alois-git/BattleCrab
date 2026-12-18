@@ -234,14 +234,25 @@ fn admin_menu_serves_main_page() {
 fn user_info_isgm_byte_reflects_access_level() {
     let (mut world, ..) = admin_world();
 
-    // Offset to the isGM byte: opcode(1) + object_id(4) + init_size(4) +
-    // mask-count(2) + mask(3) + relation(4) + basic_info-len(2) +
-    // name-len(2) + name(2·units) — the next byte is isGM.
+    // CT_0 `UserInfo` writes `isGM() ? 1 : 0` as an int (the "builder
+    // level") right after hair style/colour/face. Offset, mirroring
+    // `user_info::abnormal_mask_of`'s walk: opcode(1) + x,y,z,vehicle,oid (20)
+    // + name (UTF-16 + terminator) + race..range (80) + paperdoll and the
+    // augmentation shorts (200) + combat stats, speeds, the four doubles and
+    // hair/face (124).
     let isgm_byte = |world: &World, oid: i32, name: &str| -> u8 {
         let view = model::PlayerView::of(&world.objects, oid).unwrap();
-        let pkt = crate::network::user_info::user_info(&view, &world.data, &world.cfg.character, 0);
-        let off = 1 + 4 + 4 + 2 + 3 + 4 + 2 + 2 + name.encode_utf16().count() * 2;
-        pkt[off]
+        let state = crate::game_loop::character::player_info::char_info_state(world, oid);
+        let pkt = crate::network::user_info::user_info(&view, &world.data, &state);
+        let name_bytes = (name.encode_utf16().count() + 1) * 2;
+        let off = 1
+            + 20
+            + name_bytes
+            + (4 * 4 + 8 + 6 * 4 + 7 * 4 + 4)
+            + (17 * 4 * 2 + 14 * 2 + 4 + 12 * 2 + 4 + 4 * 2)
+            + (12 * 4 + 8 * 4 + 4 * 8 + 3 * 4);
+        let builder = i32::from_le_bytes(pkt[off..off + 4].try_into().unwrap());
+        builder as u8
     };
 
     // Master GM (level 100) → isGM = 1.

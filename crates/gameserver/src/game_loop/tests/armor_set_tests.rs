@@ -184,35 +184,6 @@ fn the_plus_six_skill_needs_every_piece_at_six() {
     );
 }
 
-/// Java `Inventory.getArmorMinEnchant` — the byte `UserInfo`/`CharInfo` carry,
-/// and what draws the +6 glow. It is 0 while the set is incomplete even if the
-/// worn pieces are enchanted, because `getLowestSetEnchant` bails on the piece
-/// count first.
-#[test]
-fn the_armor_min_enchant_byte_follows_the_completed_set() {
-    let (mut world, _db, _l) = armor_set_world();
-    let mut rx = ingame_player(&mut world, CID, PLAYER, 0, 0, 0);
-
-    equip(&mut world, &mut rx, HELMET);
-    equip(&mut world, &mut rx, BREASTPLATE);
-    for id in [HELMET, BREASTPLATE] {
-        set_enchant(&mut world, id, 6);
-    }
-    assert_eq!(
-        crate::game_loop::items::armor_sets::max_set_enchant(&world, PLAYER),
-        0,
-        "an incomplete set reports 0 however enchanted its pieces are"
-    );
-
-    equip(&mut world, &mut rx, GAITERS);
-    set_enchant(&mut world, GAITERS, 4);
-    assert_eq!(
-        crate::game_loop::items::armor_sets::max_set_enchant(&world, PLAYER),
-        4,
-        "a complete set reports its lowest piece"
-    );
-}
-
 /// `<stats>` — flat base-stat bonuses, folded into `BaseStats` the way a henna
 /// is. Set 13 is STR +4 / CON −1 over items 398 / 418 / 2431.
 #[test]

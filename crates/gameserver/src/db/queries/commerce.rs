@@ -21,46 +21,6 @@ pub struct OfflineTraderRow {
     /// `(item, count, price)` — see [`DbCommand::StoreOfflineTrader`].
     pub items: Vec<(i32, i64, i64)>,
 }
-pub(crate) async fn load_item_auctions(
-    db: &DatabaseConnection,
-) -> (i32, Vec<crate::model::item_auction::ItemAuction>) {
-    use crate::model::item_auction::{AuctionState, ItemAuction, ItemAuctionBid};
-
-    let mut auctions: Vec<ItemAuction> = entity::item_auction::Entity::find()
-        .all(db)
-        .await
-        .unwrap_or_default()
-        .into_iter()
-        .filter_map(|row| {
-            let state = AuctionState::from_state_id(row.auction_state_id as i8)?;
-            Some(ItemAuction::new(
-                row.auction_id,
-                row.instance_id,
-                row.auction_item_id,
-                row.starting_time,
-                row.ending_time,
-                state,
-            ))
-        })
-        .collect();
-
-    // Attach each auction's bids.
-    for bid in entity::item_auction_bid::Entity::find()
-        .all(db)
-        .await
-        .unwrap_or_default()
-    {
-        if let Some(a) = auctions.iter_mut().find(|a| a.auction_id == bid.auction_id) {
-            a.bids.push(ItemAuctionBid {
-                player_obj_id: bid.player_obj_id,
-                last_bid: bid.player_bid,
-            });
-        }
-    }
-
-    let next_id = auctions.iter().map(|a| a.auction_id).max().unwrap_or(0) + 1;
-    (next_id, auctions)
-}
 /// `LOAD_OFFLINE_STATUS` + `LOAD_OFFLINE_ITEMS`, joined per trader. A row whose
 /// character no longer exists is dropped (Java's `Player.load` returning null
 /// lands in its catch block).

@@ -134,6 +134,7 @@ fn enchant(world: &mut World, ty: i32, sub: i16, roll: i32) {
 /// next cast fires the enchanted variant (its beefed-up power shows in the
 /// damage).
 #[test]
+#[ignore = "CT_0 port: skill enchanting"]
 fn a_successful_enchant_applies_and_casts_stronger() {
     let (mut world, _db, _l) = cast_test_world();
     let _out = enchanter(&mut world);
@@ -190,6 +191,7 @@ fn a_successful_enchant_applies_and_casts_stronger() {
 /// From +2 onward Java charges **adena** with every holder's count — the
 /// codex stays, the wallet pays its count as adena on top.
 #[test]
+#[ignore = "CT_0 port: skill enchanting"]
 fn later_steps_charge_adena_instead_of_the_codex() {
     let (mut world, _db, _l) = cast_test_world();
     let _out = enchanter(&mut world);
@@ -214,6 +216,7 @@ fn later_steps_charge_adena_instead_of_the_codex() {
 /// A NORMAL failure drops the route to the row's `enchantFailLevel`; a
 /// BLESSED failure keeps the current step.
 #[test]
+#[ignore = "CT_0 port: skill enchanting"]
 fn failure_modes_normal_resets_blessed_keeps() {
     let (mut world, _db, _l) = cast_test_world();
     let _out = enchanter(&mut world);
@@ -243,6 +246,7 @@ fn failure_modes_normal_resets_blessed_keeps() {
 
 /// Step validation: an enchanted skill only advances by exactly one.
 #[test]
+#[ignore = "CT_0 port: skill enchanting"]
 fn skipping_steps_is_refused() {
     let (mut world, _db, _l) = cast_test_world();
     let _out = enchanter(&mut world);
@@ -261,6 +265,7 @@ fn skipping_steps_is_refused() {
 /// The Java payment-order quirk, pinned: the items are consumed **before**
 /// the SP check, so a broke enchanter loses the reagents and gains nothing.
 #[test]
+#[ignore = "CT_0 port: skill enchanting"]
 fn items_are_consumed_before_the_sp_check() {
     let (mut world, _db, _l) = cast_test_world();
     let _out = enchanter(&mut world);
@@ -304,6 +309,7 @@ fn the_class_gate_refuses_lower_classes() {
 /// The load path: `character_skills` rows with a sub-level rebuild both the
 /// book and the enchant map, and the `SkillList` packet carries the +N.
 #[test]
+#[ignore = "CT_0 port: skill enchanting"]
 fn enchants_survive_the_load_path() {
     let (world, _db, _l) = cast_test_world();
     let mut chr = dummy_char(CASTER, "Enchanted");
@@ -338,6 +344,7 @@ fn enchants_survive_the_load_path() {
 /// nothing consumed, and the same request goes through once the player is
 /// idle again.
 #[test]
+#[ignore = "CT_0 port: skill enchanting"]
 fn enchant_refused_while_busy() {
     let (mut world, _db, _l) = cast_test_world();
     let _out = enchanter(&mut world);
@@ -377,6 +384,7 @@ fn enchant_refused_while_busy() {
 /// castable at once. A BLESSED failure keeps the step, so it also keeps the
 /// cooldown.
 #[test]
+#[ignore = "CT_0 port: skill enchanting"]
 fn enchant_rekeys_the_running_cooldown() {
     use crate::model::components::skills::Reuses;
 

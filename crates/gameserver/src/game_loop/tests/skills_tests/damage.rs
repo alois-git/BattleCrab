@@ -258,7 +258,7 @@ fn nuke_on_a_far_higher_level_monster_is_resisted_to_one_damage() {
         packets
             .iter()
             .any(|p| p[0] == server_packets::opcodes::SYSTEM_MESSAGE
-                && sm_id(p) == server_packets::sm_ids::C1_HAS_RESISTED_YOUR_S2),
+                && sm_id(p) == server_packets::sm_ids::S1_HAS_RESISTED_YOUR_S2),
         "the caster is told the target resisted"
     );
 }
@@ -568,9 +568,14 @@ fn lethal_half_kill_sets_player_cp_to_1() {
     );
     let b_packets = drain(&mut b_rx);
     assert!(
-        has_system_message(&b_packets, server_packets::sm_ids::HALF_KILL)
-            && has_system_message(&b_packets, server_packets::sm_ids::YOUR_CP_WAS_DRAINED_BECAUSE_YOU_WERE_HIT_WITH_A_HALF_KILL_SKILL),
-        "target sees both Half-Kill SystemMessages"
+        b_packets
+            .iter()
+            .any(|p| system_message_text(p).as_deref() == Some("Half-Kill!"))
+            && b_packets.iter().any(|p| {
+                system_message_text(p).as_deref()
+                    == Some("Your CP was drained because you were hit with a Half-Kill skill.")
+            }),
+        "target sees both Half-Kill messages (CT_0 `sendMessage` literal text)"
     );
 }
 
@@ -645,7 +650,7 @@ fn a_lethal_cast_counters_twice_because_java_rolls_it_from_both_sites() {
         .filter(|p| {
             has_system_message(
                 std::slice::from_ref(*p),
-                server_packets::sm_ids::YOU_COUNTERED_C1_S_ATTACK,
+                server_packets::sm_ids::YOU_COUNTER_ATTACK_S1_S_ATTACK,
             )
         })
         .count();

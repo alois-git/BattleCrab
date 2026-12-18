@@ -147,7 +147,7 @@ pub(crate) fn build_skill(
         let abnormal_visuals: Vec<i16> = value_at(values, "abnormalVisualEffect", level)
             .unwrap_or("")
             .split(';')
-            .filter_map(|n| crate::model::skill::abnormal::abnormal_visual_client_id(n.trim()))
+            .filter_map(|n| crate::model::skill::abnormal::abnormal_visual_index(n.trim()))
             .collect();
         // `overHit` is an **effect** parameter, not a skill field — the damage
         // handlers (Backstab, EnergyAttack, PhysicalAttack, …) each read

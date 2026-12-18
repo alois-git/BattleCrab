@@ -417,34 +417,6 @@ pub(crate) fn is_banned(
         .player_has(PunishmentType::Ban, char_id, account, ip, hwid)
 }
 
-/// The HWID-ban / HWID-jail re-check when a client's fingerprint arrives after
-/// enter-world (`RequestHardWareInfo` timing is client-driven). Kicks a
-/// HWID-banned session and jails a HWID-jailed one.
-pub(crate) fn on_hwid_received(world: &mut World, client_id: u32) {
-    let Some(object_id) = world.player_oid(client_id) else {
-        return;
-    };
-    let hwid = world.hwids.get(&client_id).map(|h| h.mac_address.clone());
-    let Some(hwid) = hwid else { return };
-    if world
-        .punishments
-        .has_punishment(&hwid, PunishmentAffect::Hwid, PunishmentType::Ban)
-    {
-        disconnect_player(world, object_id);
-        return;
-    }
-    if !world
-        .objects
-        .get_component::<Player>(&object_id)
-        .is_some_and(|p| p.jailed)
-        && world
-            .punishments
-            .has_punishment(&hwid, PunishmentAffect::Hwid, PunishmentType::Jail)
-    {
-        apply_jail_to_player(world, object_id, 0);
-    }
-}
-
 // ---------------------------------------------------------------------------
 // Login re-apply + JailZone keep-in (Java `JailHandler.onPlayerLogin` /
 // `JailZone.onExit`)
@@ -719,7 +691,7 @@ fn send_text(world: &World, player_oid: i32, text: &str) {
     send_sm_to_player(
         world,
         player_oid,
-        sm_ids::S1_TEXT,
+        sm_ids::S1_2,
         &[SmParam::Text(text.to_string())],
     );
 }

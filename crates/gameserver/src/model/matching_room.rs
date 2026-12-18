@@ -277,27 +277,6 @@ impl MatchingRoomManager {
         ids
     }
 
-    /// Java `getCCMathchingRooms(location, level)` — CC rooms at an **exact**
-    /// location whose band contains the level (no any-location wildcard,
-    /// unlike the party browse).
-    pub fn find_cc_rooms(
-        &self,
-        location: i32,
-        level: i32,
-        location_of: impl Fn(i32) -> i32,
-    ) -> Vec<i32> {
-        let mut ids: Vec<i32> = self
-            .rooms
-            .values()
-            .filter(|r| r.kind == RoomKind::CommandChannel)
-            .filter(|r| location_of(r.leader) == location)
-            .filter(|r| r.min_level <= level && r.max_level >= level)
-            .map(|r| r.id)
-            .collect();
-        ids.sort_unstable();
-        ids
-    }
-
     /// Java `getPartyMathchingRoom(location, level)` — the first room at a
     /// location whose band contains the level (used when the client joins
     /// without naming a room id).

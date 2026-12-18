@@ -100,28 +100,31 @@ pub(crate) fn send_inventory_update(
     let Some(client_id) = client_for_player(world, player_id) else {
         return;
     };
-    let max_load = crate::game_loop::stats::weight::max_load(world, player_id);
     let inventory = world.objects.get_component::<Inventory>(&player_id);
     let iu =
         crate::network::enter_world::inventory_update_changes(&world.data, inventory, &changes);
-    let extras = inventory.map(|inv| {
-        (
-            crate::network::enter_world::ex_adena_inven_count(inv),
-            crate::network::enter_world::ex_user_info_inven_weight(
-                player_id,
-                inv,
-                &world.data,
-                max_load,
-            ),
-        )
-    });
+    // CT_0 `Player.sendInventoryUpdate`: the update, then a `CUR_LOAD`
+    // `StatusUpdate` so the weight gauge follows.
+    let load = load_status_update(world, player_id);
     if let Some(cs) = world.clients.get(&client_id) {
         cs.send(iu);
-        if let Some((adena, weight)) = extras {
-            cs.send(adena);
-            cs.send(weight);
+        if let Some(load) = load {
+            cs.send(load);
         }
     }
+}
+
+/// `StatusUpdate(CUR_LOAD)` for `player_id`'s current carried weight.
+pub(crate) fn load_status_update(world: &World, player_id: i32) -> Option<Vec<u8>> {
+    let inv = world.objects.get_component::<Inventory>(&player_id)?;
+    let load = crate::game_loop::stats::weight::total_load(inv, &world.data) as i32;
+    Some(crate::network::server_packets::status_update(
+        player_id,
+        &[(
+            crate::network::server_packets::status_update_type::CUR_LOAD,
+            load,
+        )],
+    ))
 }
 
 /// Snapshot still-carried instances as [`ItemChange::Modified`] — the adapter

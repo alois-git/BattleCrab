@@ -40,9 +40,9 @@ fn shop_world(npc_id: i32) -> (World, db::CmdRx, UnboundedReceiver<bytes::Bytes>
     (world, db_rx, rx)
 }
 
-/// `MultiSellList`'s list id: opcode, the Helios byte, then the id.
+/// `MultiSellList`'s list id: CT_0 writes it straight after the opcode.
 fn multisell_list_id(pkt: &[u8]) -> i32 {
-    i32::from_le_bytes(pkt[2..6].try_into().unwrap())
+    i32::from_le_bytes(pkt[1..5].try_into().unwrap())
 }
 
 fn opened_list(pkts: &[Vec<u8>]) -> Option<i32> {
@@ -116,7 +116,7 @@ fn an_npc_instance_verb_stays_case_sensitive() {
     );
     assert!(
         ids_after_opcode(&drain(&mut rx), server_packets::opcodes::SYSTEM_MESSAGE).contains(
-            &server_packets::sm_ids::YOU_DO_NOT_MEET_THE_CRITERIA_IN_ORDER_TO_CREATE_A_CLAN
+            &server_packets::sm_ids::YOU_DO_NOT_MEET_THE_CRITERIA_IR_ORDER_TO_CREATE_A_CLAN
         ),
         "the exact spelling routes"
     );

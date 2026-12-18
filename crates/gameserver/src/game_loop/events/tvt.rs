@@ -261,9 +261,6 @@ pub(crate) fn teleport_to_arena(world: &mut World) {
         })
         .collect();
 
-    // Initialize the scoreboard (scores already 0 from registration).
-    broadcast_scoreboard(world, instance_id, sp::PVP_MATCH_INITIALIZE);
-
     world.events.tvt.phase = TvtPhase::Warmup;
     world.scheduler.schedule(
         world.tick + WAIT_TIME_MIN * 60 * TICKS_PER_SECOND,
@@ -375,9 +372,7 @@ pub(crate) fn end_fight(world: &mut World) {
 
 /// Java `TvT.onEvent("ScoreBoard")`: the final scoreboard.
 pub(crate) fn score_board(world: &mut World) {
-    if let Some(instance_id) = world.events.tvt.world_id {
-        broadcast_scoreboard(world, instance_id, sp::PVP_MATCH_FINISH);
-    }
+    if let Some(_instance_id) = world.events.tvt.world_id {}
 }
 
 /// Java `TvT.onEvent("TeleportOut")`: unfreeze participants, clear their event
@@ -459,7 +454,6 @@ pub(crate) fn on_player_death(world: &mut World, victim: i32, killer: i32) {
     if scored {
         *world.events.tvt.scores.entry(killer).or_insert(0) += 1;
         broadcast_score_message(world, instance_id);
-        broadcast_scoreboard(world, instance_id, sp::PVP_MATCH_UPDATE);
     }
 
     // Queue the respawn (Java arms it for the killed player regardless of who
@@ -762,7 +756,7 @@ fn send_player_message(world: &World, player: i32, text: &str) {
     helpers::send_sm_to_player(
         world,
         player,
-        sp::sm_ids::S1_TEXT,
+        sp::sm_ids::S1_2,
         &[sp::SmParam::Text(text.to_string())],
     );
 }
@@ -1154,28 +1148,6 @@ fn firework(world: &World, player: i32) {
 fn broadcast_social(world: &World, player: i32, action: i32) {
     let pkt = sp::social_action(player, action);
     broadcast::broadcast_including_self(world, player, &pkt);
-}
-
-/// Build the score rows (name, score) sorted by score descending — Java
-/// `Util.sortByValue(PLAYER_SCORES, true)` — and broadcast `ExPVPMatchCCRecord`
-/// to the arena.
-fn broadcast_scoreboard(world: &mut World, instance_id: i32, state: i32) {
-    let mut rows: Vec<(String, i32)> = world
-        .events
-        .tvt
-        .scores
-        .iter()
-        .filter_map(|(&oid, &score)| {
-            world
-                .objects
-                .get_component::<Player>(&oid)
-                .map(|p| (p.name.clone(), score))
-        })
-        .collect();
-    rows.sort_by_key(|b| std::cmp::Reverse(b.1));
-    let refs: Vec<(&str, i32)> = rows.iter().map(|(n, s)| (n.as_str(), *s)).collect();
-    let pkt = sp::ex_pvp_match_cc_record(state, &refs);
-    instances::broadcast_to_instance(world, instance_id, &pkt);
 }
 
 /// Broadcast a top-center screen banner to the arena for `secs` seconds.

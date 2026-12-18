@@ -68,11 +68,12 @@ fn container_ref(world: &World, player_oid: i32, target: WhTarget) -> Option<&In
     }
 }
 
-/// `whType` in the list packets (Java: `PRIVATE=1`, `CLAN=2`, `FREIGHT=1`).
+/// `whType` in the list packets (CT_0: `PRIVATE=1`, `CLAN=2`, `FREIGHT=4`).
 fn wh_type(target: WhTarget) -> i16 {
     match target {
         WhTarget::Clan(_) => sp::WH_TYPE_CLAN,
-        WhTarget::Private | WhTarget::Freight => sp::WH_TYPE_PRIVATE,
+        WhTarget::Private => sp::WH_TYPE_PRIVATE,
+        WhTarget::Freight => sp::WH_TYPE_FREIGHT,
     }
 }
 
@@ -139,9 +140,6 @@ pub(crate) fn open_deposit_window(world: &mut World, client_id: u32) {
         return;
     };
     let tgt = target(world, player_oid);
-    let wh_size = container_ref(world, player_oid, tgt)
-        .map(|c| c.items().len())
-        .unwrap_or(0) as i32;
     let Some(inv) = world.objects.get_component::<Inventory>(&player_oid) else {
         return;
     };
@@ -152,12 +150,8 @@ pub(crate) fn open_deposit_window(world: &mut World, client_id: u32) {
     )> = inv
         .unequipped_with_templates(&world.data.item_data)
         .collect();
-    let packet = sp::warehouse_deposit_list(
-        wh_type(tgt),
-        inventory::adena(world, player_oid),
-        wh_size,
-        &items,
-    );
+    let packet =
+        sp::warehouse_deposit_list(wh_type(tgt), inventory::adena(world, player_oid), &items);
     send_to_client(world, client_id, packet);
 }
 
@@ -173,11 +167,6 @@ pub(crate) fn open_withdraw_window(world: &mut World, client_id: u32) {
         return;
     };
     let tgt = target(world, player_oid);
-    let inv_size = world
-        .objects
-        .get_component::<Inventory>(&player_oid)
-        .map(|i| i.items().len())
-        .unwrap_or(0) as i32;
     let Some(container) = container_ref(world, player_oid, tgt) else {
         return;
     };
@@ -189,12 +178,8 @@ pub(crate) fn open_withdraw_window(world: &mut World, client_id: u32) {
         .iter()
         .filter_map(|it| world.data.item_data.get(it.item_id).map(|t| (it, t)))
         .collect();
-    let packet = sp::warehouse_withdrawal_list(
-        wh_type(tgt),
-        inventory::adena(world, player_oid),
-        inv_size,
-        &items,
-    );
+    let packet =
+        sp::warehouse_withdrawal_list(wh_type(tgt), inventory::adena(world, player_oid), &items);
     send_to_client(world, client_id, packet);
 }
 
@@ -207,11 +192,42 @@ pub(crate) fn open_freight_withdraw(world: &mut World, client_id: u32) {
     let Some(player_oid) = player_of(world, client_id) else {
         return;
     };
+    // CT_0 `Freight`: an empty freight answers `NO_PACKAGES_HAVE_ARRIVED`.
+    if world
+        .objects
+        .get_component::<Freight>(&player_oid)
+        .is_none_or(|f| f.0.items().is_empty())
+    {
+        send_sm_bare_to_client(world, client_id, sp::sm_ids::NO_PACKAGES_HAVE_ARRIVED);
+        return;
+    }
     set_active(world, player_oid, ActiveWarehouse::Freight);
     open_withdraw_window(world, client_id);
 }
 
-/// `SendWareHouseDepositList` (0x3B): move the named items inventory → warehouse.
+/// CT_0's guard at the top of the deposit / withdraw / freight-send handlers:
+/// an open enchant window is cancelled (`YOU_HAVE_CANCELLED_THE_ENCHANTING_PROCESS`
+/// + `EnchantResult(0)`) and the request is dropped. Returns whether it fired.
+fn cancel_active_enchant(world: &mut World, client_id: u32, player_oid: i32) -> bool {
+    if !world
+        .objects
+        .has_component::<crate::model::components::commerce::EnchantRequest>(&player_oid)
+    {
+        return false;
+    }
+    world
+        .objects
+        .remove_component::<crate::model::components::commerce::EnchantRequest>(&player_oid);
+    send_sm_bare_to_client(
+        world,
+        client_id,
+        sp::sm_ids::YOU_HAVE_CANCELLED_THE_ENCHANTING_PROCESS,
+    );
+    send_to_client(world, client_id, sp::enchant_result(0));
+    true
+}
+
+/// `SendWareHouseDepositList`: move the named items inventory → warehouse.
 pub(crate) fn handle_deposit(world: &mut World, client_id: u32, body: &[u8]) {
     let Some(pkt) = cp::commerce::WarehouseItemList::read(body) else {
         return;
@@ -219,17 +235,7 @@ pub(crate) fn handle_deposit(world: &mut World, client_id: u32, body: &[u8]) {
     let Some(player_oid) = player_of(world, client_id) else {
         return;
     };
-    // Java `player.hasItemRequest()` — depositing while an enchant window is
-    // open is the classic scroll-duplication exploit and punishes.
-    if world
-        .objects
-        .has_component::<crate::model::components::commerce::EnchantRequest>(&player_oid)
-    {
-        crate::game_loop::moderation::punishment::illegal_action(
-            world,
-            player_oid,
-            &format!("Player {player_oid} tried to use enchant Exploit!"),
-        );
+    if cancel_active_enchant(world, client_id, player_oid) {
         return;
     }
     // Java's "Item Max Limit Check": count the slots this deposit needs — one
@@ -321,7 +327,7 @@ fn warehouse_limit(world: &World, player_oid: i32, tgt: WhTarget) -> i32 {
     }
 }
 
-/// `SendWareHouseWithDrawList` (0x3C): move the named items warehouse → inventory.
+/// `SendWareHouseWithDrawList`: move the named items warehouse → inventory.
 pub(crate) fn handle_withdraw(world: &mut World, client_id: u32, body: &[u8]) {
     let Some(pkt) = cp::commerce::WarehouseItemList::read(body) else {
         return;
@@ -329,6 +335,9 @@ pub(crate) fn handle_withdraw(world: &mut World, client_id: u32, body: &[u8]) {
     let Some(player_oid) = player_of(world, client_id) else {
         return;
     };
+    if cancel_active_enchant(world, client_id, player_oid) {
+        return;
+    }
     // Java's first pass: every requested line must exist in the warehouse with
     // enough count — a miss punishes and drops the whole batch.
     let tgt = target(world, player_oid);
@@ -556,7 +565,7 @@ pub(crate) fn open_freight_send(world: &mut World, client_id: u32) {
     send_to_client(world, client_id, packet);
 }
 
-/// `RequestPackageSendableItemList` (0xA7): the sender's freightable items, for
+/// `RequestPackageSendableItemList`: the sender's freightable items, for
 /// the recipient they picked. Java sends the window for any object id; the
 /// recipient is validated when the send actually arrives.
 pub(crate) fn handle_package_sendable_list(world: &mut World, client_id: u32, body: &[u8]) {
@@ -580,7 +589,7 @@ pub(crate) fn handle_package_sendable_list(world: &mut World, client_id: u32, bo
     send_to_client(world, client_id, packet);
 }
 
-/// `RequestPackageSend` (0xA8): freight the listed items to another character
+/// `RequestPackageSend`: freight the listed items to another character
 /// on the account. Java's gate ladder, in order — the recipient must be one of
 /// the account's characters, the freight NPC must be in range, a negative
 /// reputation is refused (`AltKarmaPlayerCanUseWarehouse`), the destination
@@ -598,17 +607,7 @@ pub(crate) fn handle_package_send(world: &mut World, client_id: u32, body: &[u8]
     let Some(player_oid) = player_of(world, client_id) else {
         return;
     };
-    // Java `player.hasItemRequest()` — freighting while an enchant window is
-    // open punishes (the same scroll-duplication exploit as the deposit).
-    if world
-        .objects
-        .has_component::<crate::model::components::commerce::EnchantRequest>(&player_oid)
-    {
-        crate::game_loop::moderation::punishment::illegal_action(
-            world,
-            player_oid,
-            &format!("Player {player_oid} tried to use enchant exploit!"),
-        );
+    if cancel_active_enchant(world, client_id, player_oid) {
         return;
     }
     if !account_chars(world, client_id)
@@ -734,13 +733,13 @@ pub(crate) fn handle_package_send(world: &mut World, client_id: u32, body: &[u8]
     inventory::send_inventory_item_list(world, player_oid);
 }
 
-/// `RequestPackageSend`'s body: the recipient's object id, then `(objectId,
-/// count)` pairs.
+/// CT_0 `RequestPackageSend`'s body: the recipient's object id, then
+/// `(objectId, count)` int pairs (`count * 8` must equal the rest).
 fn read_package_send(body: &[u8]) -> Option<(i32, Vec<(i32, i64)>)> {
     let mut r = commons::network::PacketReader::new(body);
     let recipient = r.read_i32()?;
     let count = r.read_i32()?;
-    if !(1..=500).contains(&count) {
+    if !(1..=500).contains(&count) || r.remaining() != count as usize * 8 {
         return None;
     }
     let lines = crate::network::client_packets::items::read_item_lines(&mut r, count)?;

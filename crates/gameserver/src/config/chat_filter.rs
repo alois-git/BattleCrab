@@ -107,11 +107,10 @@ fn compile_patterns(body: &str) -> Vec<Regex> {
         .collect()
 }
 
-/// `GENERAL;SHOUT;WORLD;…` — Java `Enum.valueOf(ChatType.class, name)`.
+/// `GENERAL;SHOUT;TRADE;…` — Java `Enum.valueOf(ChatType.class, name)`.
 ///
 /// A name this port has no variant for is skipped with a warning rather than
-/// aborting the load: the shipped list names `WORLD`, a channel that exists in
-/// Java's cross-chronicle `ChatType` but not in Interlude.
+/// aborting the load.
 fn parse_ban_channels(raw: &str) -> HashSet<ChatType> {
     raw.split(';')
         .map(str::trim)
@@ -133,9 +132,7 @@ fn parse_ban_channels(raw: &str) -> HashSet<ChatType> {
 /// — which does *not* catch the `IllegalArgumentException` a bad name throws —
 /// so upstream an unknown channel aborts config loading outright. Warning and
 /// skipping is the gentler deviation, but it means a name missing from this map
-/// silently drops a channel from the ban list instead of failing loudly:
-/// `WORLD` was missing until the world-chat port, so a chat-banned player got
-/// no prohibition notice on it.
+/// silently drops a channel from the ban list instead of failing loudly.
 fn chat_type_by_java_name(name: &str) -> Option<ChatType> {
     Some(match name {
         "GENERAL" => ChatType::General,
@@ -153,7 +150,6 @@ fn chat_type_by_java_name(name: &str) -> Option<ChatType> {
         "PARTYROOM_COMMANDER" => ChatType::PartyroomCommander,
         "PARTYROOM_ALL" => ChatType::PartyroomAll,
         "HERO_VOICE" => ChatType::HeroVoice,
-        "WORLD" => ChatType::World,
         _ => return None,
     })
 }
@@ -217,31 +213,24 @@ mod tests {
         assert_eq!(c.filter("good").as_deref(), Some("^_^"));
     }
 
-    /// The whole shipped list resolves — `WORLD` included.
-    ///
-    /// This test used to assert the opposite, on the belief that "WORLD has no
-    /// Interlude variant". Java's `ChatType` has `WORLD(25)`, the channel has a
-    /// live handler in the datapack, and the dist ships it enabled; the missing
-    /// variant was the port's, not the chronicle's. The wrong claim survived
-    /// here because the assertion tested the port against itself — a *count*
-    /// derived from the same map that was dropping the name.
+    /// The whole shipped list (CT_0 `General.ini`) resolves; CT_0's `ChatType`
+    /// has no `WORLD` channel, so the list carries five names.
     #[test]
     fn every_shipped_ban_channel_resolves() {
         let c = cfg(
-            "BanChatChannels = GENERAL;SHOUT;WORLD;TRADE;HERO_VOICE;WHISPER\n",
+            "BanChatChannels = GENERAL;SHOUT;TRADE;HERO_VOICE;WHISPER\n",
             "",
         );
         for ty in [
             ChatType::General,
             ChatType::Shout,
-            ChatType::World,
             ChatType::Trade,
             ChatType::HeroVoice,
             ChatType::Whisper,
         ] {
             assert!(c.ban_chat_channels.contains(&ty), "missing {ty:?}");
         }
-        assert_eq!(c.ban_chat_channels.len(), 6, "and nothing was dropped");
+        assert_eq!(c.ban_chat_channels.len(), 5, "and nothing was dropped");
         assert!(!c.ban_chat_channels.contains(&ChatType::Party));
     }
 

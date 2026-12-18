@@ -137,11 +137,11 @@ pub(crate) fn visual_effects(world: &World, object_id: i32) -> Vec<i16> {
     out
 }
 
-/// Java `Player.updateAbnormalVisualEffects` — resend the visual list to the
-/// owner (`ExUserInfoAbnormalVisualEffect`, carrying the transform id and the
-/// STEALTH entry an invisible GM needs) and re-broadcast `CharInfo` to everyone
-/// else. Java runs it off a 50 ms `ThreadPool.schedule`; the delay is the whole
-/// point, see [`schedule_visual_refresh`].
+/// Java `Player.updateAbnormalVisualEffects` — Interlude has no separate
+/// abnormal-visual packet: the masks ride `UserInfo` (owner) and `CharInfo`
+/// (everyone else), so this is a `broadcastUserInfo`. Java runs it off a 50 ms
+/// `ThreadPool.schedule`; the delay is the whole point, see
+/// [`schedule_visual_refresh`].
 pub(crate) fn refresh_visuals(world: &mut World, object_id: i32) {
     if !world
         .objects
@@ -149,22 +149,6 @@ pub(crate) fn refresh_visuals(world: &mut World, object_id: i32) {
     {
         return;
     }
-    let visuals = visual_effects(world, object_id);
-    let transform = world
-        .objects
-        .get_component::<crate::model::Player>(&object_id)
-        .map_or(0, |p| p.transform_display_id);
-    let hidden = world
-        .objects
-        .get_component::<crate::model::components::player::AdminFlags>(&object_id)
-        .is_some_and(|f| f.hidden);
-    crate::game_loop::helpers::send_to_player(
-        world,
-        object_id,
-        crate::network::user_info::ex_user_info_abnormal_visual_effect(
-            object_id, hidden, transform, &visuals,
-        ),
-    );
     crate::game_loop::character::player_info::broadcast_user_info(world, object_id);
 }
 

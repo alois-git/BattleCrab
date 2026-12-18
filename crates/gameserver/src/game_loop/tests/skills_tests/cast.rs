@@ -3,7 +3,7 @@
 
 use super::*;
 
-/// Esc aborts a pre-launch cast: `MagicSkillCanceled` broadcast (self
+/// Esc (once the target is dropped) aborts a pre-launch cast: `MagicSkillCanceled` broadcast (self
 /// included) + `ActionFailed`, the stale phase tasks no-op, the reuse
 /// registered at cast start still stands (Java semantics), and once it
 /// runs out the caster can cast again.
@@ -18,12 +18,21 @@ fn esc_aborts_cast_and_stale_tasks_noop() {
     drain(&mut b_rx);
     let mp_after_start = pvit(&world, 3001).cur_mp;
 
-    // Esc (targetLost=false: abort only, keep the target).
+    // CT_0 `RequestTargetCanceld`: the first Esc only drops the target (the
+    // cast is abortable only once the caster has no target —
+    // `SkillCaster.canAbortCast`); the second Esc aborts.
+    handle_request_target_canceld(&mut world, 1, &target_canceld_body(false));
+    assert!(
+        world.objects.has_component::<Casting>(&3001),
+        "the first Esc clears the target, the cast runs on"
+    );
+    drain(&mut a_rx);
+    drain(&mut b_rx);
     handle_request_target_canceld(&mut world, 1, &target_canceld_body(false));
     assert!(!world.objects.has_component::<Casting>(&3001));
     assert_eq!(
         a_rx.try_recv().unwrap()[0],
-        server_packets::opcodes::MAGIC_SKILL_CANCELED
+        server_packets::opcodes::MAGIC_SKILL_CANCELD
     );
     assert_eq!(
         a_rx.try_recv().unwrap()[0],
@@ -31,7 +40,7 @@ fn esc_aborts_cast_and_stale_tasks_noop() {
     );
     assert_eq!(
         b_rx.try_recv().unwrap()[0],
-        server_packets::opcodes::MAGIC_SKILL_CANCELED
+        server_packets::opcodes::MAGIC_SKILL_CANCELD
     );
 
     // The scheduled launch is stale: nothing fires, nothing lands.
@@ -50,11 +59,13 @@ fn esc_aborts_cast_and_stale_tasks_noop() {
     handle_request_magic_skill_use(&mut world, 1, &magic_skill_use_body(1177, true));
     assert_eq!(
         sm_id(&a_rx.try_recv().unwrap()),
-        server_packets::sm_ids::S2_SECONDS_REMAINING_FOR_REUSE
+        server_packets::sm_ids::S1_IS_NOT_AVAILABLE_AT_THIS_TIME_BEING_PREPARED_FOR_REUSE
     );
     drain(&mut a_rx);
     world.tick += 60;
     apply_due_tasks(&mut world);
+    // The first Esc dropped the target: select it again.
+    handle_action(&mut world, 1, &action_body(3002, 0));
     handle_request_magic_skill_use(&mut world, 1, &magic_skill_use_body(1177, true));
     assert!(
         world.objects.has_component::<Casting>(&3001),
@@ -141,7 +152,7 @@ fn incoming_magic_damage_can_break_precast() {
     assert!(
         b_packets
             .iter()
-            .any(|p| p[0] == server_packets::opcodes::MAGIC_SKILL_CANCELED)
+            .any(|p| p[0] == server_packets::opcodes::MAGIC_SKILL_CANCELD)
     );
     assert!(
         b_packets
@@ -153,7 +164,7 @@ fn incoming_magic_damage_can_break_precast() {
     assert!(
         a_packets
             .iter()
-            .any(|p| p[0] == server_packets::opcodes::MAGIC_SKILL_CANCELED)
+            .any(|p| p[0] == server_packets::opcodes::MAGIC_SKILL_CANCELD)
     );
 
     // B's stale launch task fires and no-ops: no buff ever lands.
@@ -250,7 +261,7 @@ fn broadcast_is_scoped_to_surrounding_regions() {
 
     assert_eq!(
         near_rx.try_recv().unwrap()[0],
-        server_packets::opcodes::MOVE_TO_LOCATION
+        server_packets::opcodes::CHAR_MOVE_TO_LOCATION
     );
     assert!(
         far_rx.try_recv().is_err(),
@@ -284,7 +295,7 @@ fn a_non_combat_transform_is_refused_a_walk_to_cast() {
         drain(&mut rx);
         handle_request_magic_skill_use(&mut world, 1, &magic_skill_use_body(1015, false));
         ids_after_opcode(&drain(&mut rx), server_packets::opcodes::SYSTEM_MESSAGE).contains(
-            &server_packets::sm_ids::THE_DISTANCE_IS_TOO_FAR_AND_SO_THE_CASTING_HAS_BEEN_CANCELLED,
+            &server_packets::sm_ids::THE_DISTANCE_IS_TOO_FAR_AND_SO_THE_CASTING_HAS_BEEN_STOPPED,
         )
     };
 

@@ -37,14 +37,14 @@ fn single_target_debuff_lands_and_reports_chance() {
         "run speed debuffed to 96, got {speed}"
     );
 
-    // The caster sees the landed-outcome line (single-target only). It is now
-    // this server's own message 9001, so the assertion is on which message was
-    // sent rather than on a sentence we formatted.
+    // CT_0 `Formulas.calcEffectSuccess` reports only a resist; a landed
+    // debuff sends the caster no resist line.
     let msgs = drain(&mut a_rx);
     assert!(
-        msgs.iter()
-            .any(|p| sysmsg_id(p) == Some(S1_LANDED_ON_C2_CHANCE_WAS_S3::ID as i16)),
-        "caster received the debuff-landed message",
+        !msgs
+            .iter()
+            .any(|p| sysmsg_id(p) == Some(server_packets::sm_ids::S1_HAS_RESISTED_YOUR_S2)),
+        "a landed debuff sends no resist message",
     );
 }
 
@@ -80,11 +80,10 @@ fn single_target_debuff_resisted_leaves_target_and_reports() {
     );
 
     let msgs = drain(&mut a_rx);
-    // The resisted-outcome line carries the target, skill and computed chance
-    // as typed parameters (message 9000).
+    // CT_0: the caster is told `S1_HAS_RESISTED_YOUR_S2` (target + skill).
     assert!(
         msgs.iter()
-            .any(|p| sysmsg_id(p) == Some(C1_HAS_RESISTED_S2_CHANCE_WAS_S3::ID as i16)),
+            .any(|p| sysmsg_id(p) == Some(server_packets::sm_ids::S1_HAS_RESISTED_YOUR_S2)),
         "caster received the debuff-resisted message",
     );
 }
@@ -114,28 +113,28 @@ fn a_shock_debuff_is_scaled_by_the_targets_shock_defence() {
         .clone();
     skill.trait_type = TraitType::Shock;
 
-    // Unprotected: (35 - 5 + 3)·30 + 80 + 30 clamps to the 90 cap.
-    world.force_rolls([0, 95]); // magic-crit roll, then a losing land roll
+    // CT_0 no longer reports the chance, so probe the rate with a mid roll:
+    // unprotected, (35 - 5 + 3)·30 + 80 + 30 clamps to the 90 cap and a roll
+    // of 50 lands (no resist line).
+    let resisted = |msgs: &[Vec<u8>]| {
+        msgs.iter()
+            .any(|p| sysmsg_id(p) == Some(server_packets::sm_ids::S1_HAS_RESISTED_YOUR_S2))
+    };
+    world.force_rolls([0, 50]); // magic-crit roll, then the land roll
     effects::apply_skill_effects(&mut world, 3001, npc_oid, &skill);
     let msgs = drain(&mut a_rx);
     assert!(
-        msgs.iter().any(|p| {
-            sysmsg_id(p) == Some(C1_HAS_RESISTED_S2_CHANCE_WAS_S3::ID as i16)
-                && sysmsg_int(p) == Some(90)
-        }),
-        "unprotected, the stun is offered at the 90 cap",
+        !resisted(&msgs),
+        "unprotected, the stun lands at the 90 cap"
     );
 
-    // Invulnerable to SHOCK: the same cast is offered at the 10 floor.
+    // Invulnerable to SHOCK: the rate drops to 0, so the same roll resists.
     merge_defence_traits(&mut world, npc_oid, &[(TraitType::Shock, 1.0)]);
-    world.force_rolls([0, 95]);
+    world.force_rolls([0, 50]);
     effects::apply_skill_effects(&mut world, 3001, npc_oid, &skill);
     let msgs = drain(&mut a_rx);
     assert!(
-        msgs.iter().any(|p| {
-            sysmsg_id(p) == Some(C1_HAS_RESISTED_S2_CHANCE_WAS_S3::ID as i16)
-                && sysmsg_int(p) == Some(0)
-        }),
+        resisted(&msgs),
         "SHOCK invulnerability refuses the debuff outright",
     );
 }

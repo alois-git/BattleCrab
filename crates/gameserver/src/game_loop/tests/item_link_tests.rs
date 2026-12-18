@@ -1,6 +1,5 @@
-//! Shift-clicked chat item links: `Say2.parseAndPublishItem` plus the
-//! `RequestExRqItemLink` / `ExRpItemLink` pair that fills the "?" a reader
-//! clicks in the chat line.
+//! Shift-clicked chat item links: `Say2.parseAndPublishItem`. (CT_0 has no
+//! `RequestExRqItemLink` / `ExRpItemLink` pair; only the publish side exists.)
 
 use super::*;
 use crate::game_loop::character::inventory;
@@ -47,35 +46,10 @@ fn say(world: &mut World, client_id: u32, text: &str) {
     );
 }
 
-fn request_item_link(world: &mut World, client_id: u32, object_id: i32) {
-    on_packet(world, client_id, ex_packet(0x1E, &object_id.to_le_bytes()));
-}
-
-/// The `ExRpItemLink` answer, decoded: (object id, item id, count, body part).
-fn parse_item_link_answer(pkt: &[u8]) -> (i32, i32, i64, i64) {
-    assert_eq!(pkt[0], server_packets::opcodes::EX, "an extended packet");
-    assert_eq!(
-        i16::from_le_bytes([pkt[1], pkt[2]]),
-        0x6D,
-        "ExRpItemLink sub-opcode"
-    );
-    // writeItem: mask u8, object id, item id, T1 u8, count i64, type2 u8,
-    // customType1 u8, equipped i16, body part i64, …
-    let oid = i32::from_le_bytes(pkt[4..8].try_into().unwrap());
-    let item_id = i32::from_le_bytes(pkt[8..12].try_into().unwrap());
-    let count = i64::from_le_bytes(pkt[13..21].try_into().unwrap());
-    let body_part = i64::from_le_bytes(pkt[25..33].try_into().unwrap());
-    (oid, item_id, count, body_part)
-}
-
-fn item_link_answers(pkts: &[Vec<u8>]) -> Vec<&Vec<u8>> {
-    pkts.iter().filter(|p| is_ex(p, 0x6D)).collect()
-}
-
-/// The whole round trip: A shift-clicks an item into general chat, B hears the
-/// line and clicks the link, and the server answers with that item's row.
+/// A shift-clicks an item into general chat: B hears the line and the item is
+/// published by its owner.
 #[test]
-fn a_shift_clicked_item_can_be_inspected_by_the_reader() {
+fn a_shift_clicked_item_is_published_by_its_owner() {
     let (mut world, ..) = link_world();
     let mut a_rx = ingame_player(&mut world, 1, 3001, 0, 0, 0);
     let mut b_rx = ingame_player(&mut world, 2, 3002, 100, 0, 0);
@@ -90,48 +64,13 @@ fn a_shift_clicked_item_can_be_inspected_by_the_reader() {
         &format!("look {}", item_link(item_oid, "Squire's Sword")),
     );
     assert!(
-        has_opcode(&drain(&mut b_rx), server_packets::opcodes::SAY2),
+        has_opcode(&drain(&mut b_rx), server_packets::opcodes::CREATURE_SAY),
         "the line carrying the link is broadcast"
     );
     assert_eq!(
         world.published_items.get(&item_oid),
         Some(&3001),
         "the linked item is published by its owner"
-    );
-    drain(&mut a_rx);
-
-    request_item_link(&mut world, 2, item_oid);
-
-    let pkts = drain(&mut b_rx);
-    let answers = item_link_answers(&pkts);
-    assert_eq!(answers.len(), 1, "exactly one ExRpItemLink");
-    let (oid, item_id, count, body_part) = parse_item_link_answer(answers[0]);
-    assert_eq!(oid, item_oid);
-    assert_eq!(item_id, LINKED_ITEM);
-    assert_eq!(count, 1);
-    assert_eq!(
-        body_part, 0x0080,
-        "the template's slot, as ItemList writes it"
-    );
-}
-
-/// Java's `item.isPublished()` gate: an object id nobody linked is never
-/// answered, so a client cannot read a stranger's inventory by guessing ids.
-#[test]
-fn an_unpublished_item_is_never_answered() {
-    let (mut world, ..) = link_world();
-    let mut a_rx = ingame_player(&mut world, 1, 3001, 0, 0, 0);
-    let mut b_rx = ingame_player(&mut world, 2, 3002, 100, 0, 0);
-    let item_oid =
-        inventory::add_inventory_item(&mut world, 3001, LINKED_ITEM, 1).expect("granted")[0];
-    drain(&mut a_rx);
-    drain(&mut b_rx);
-
-    request_item_link(&mut world, 2, item_oid);
-
-    assert!(
-        item_link_answers(&drain(&mut b_rx)).is_empty(),
-        "never shift-clicked into chat, so no answer"
     );
 }
 
@@ -154,7 +93,7 @@ fn linking_an_item_you_do_not_own_drops_the_line() {
     );
 
     assert!(
-        !has_opcode(&drain(&mut b_rx), server_packets::opcodes::SAY2),
+        !has_opcode(&drain(&mut b_rx), server_packets::opcodes::CREATURE_SAY),
         "the line is dropped whole"
     );
     assert!(
@@ -184,7 +123,7 @@ fn an_item_link_raises_the_chat_length_cap() {
     assert!(line.chars().count() > 105 && line.chars().count() < 500);
     say(&mut world, 1, &line);
     assert!(
-        has_opcode(&drain(&mut b_rx), server_packets::opcodes::SAY2),
+        has_opcode(&drain(&mut b_rx), server_packets::opcodes::CREATURE_SAY),
         "a linked line over 105 chars is still said"
     );
     drain(&mut a_rx);
@@ -198,10 +137,10 @@ fn an_item_link_raises_the_chat_length_cap() {
     say(&mut world, 1, &long);
     assert_eq!(
         ids_after_opcode(&drain(&mut a_rx), server_packets::opcodes::SYSTEM_MESSAGE),
-        vec![server_packets::sm_ids::KEYBOARD_INPUT_SPAM_WARNING]
+        vec![server_packets::sm_ids::WHEN_A_USER_S_KEYBOARD_INPUT_EXCEEDS_A_CERTAIN_CUMULATIVE_SCORE_A_CHAT_BAN_WILL_BE_APPLIED_THIS_IS_DONE_TO_DISCOURAGE_SPAMMING_PLEASE_AVOID_POSTING_THE_SAME_MESSAGE_MULTIPLE_TIMES_DURING_A_SHORT_PERIOD]
     );
     assert!(
-        !has_opcode(&drain(&mut b_rx), server_packets::opcodes::SAY2),
+        !has_opcode(&drain(&mut b_rx), server_packets::opcodes::CREATURE_SAY),
         "and it is not broadcast"
     );
 }
@@ -230,10 +169,5 @@ fn logging_out_kills_the_publishers_links() {
     assert!(
         !world.published_items.contains_key(&item_oid),
         "the publisher's links are forgotten"
-    );
-    request_item_link(&mut world, 2, item_oid);
-    assert!(
-        item_link_answers(&drain(&mut b_rx)).is_empty(),
-        "and the link no longer resolves"
     );
 }

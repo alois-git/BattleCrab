@@ -4,7 +4,6 @@
 
 use crate::game_loop::combat::target;
 use crate::game_loop::helpers;
-use crate::game_loop::helpers::send_to_client;
 use crate::game_loop::helpers::{nth_arg, send_sm_bare_to_client};
 use crate::game_loop::net::broadcast;
 use crate::game_loop::space::position::maybe_position;
@@ -42,26 +41,11 @@ fn set_flag(world: &mut World, target: i32, flag: GmFlag) -> bool {
     now
 }
 
-/// Send `ExUserInfoAbnormalVisualEffect` to the GM's own client so the
-/// invisible state is actually rendered on the character (the STEALTH glow),
-/// or cleared when visible again (Java sends it on every invis toggle).
-fn send_invisible_visual(world: &World, client_id: u32, object_id: i32, invisible: bool) {
-    // Keep the current transform id in the packet so toggling invisibility on a
-    // transformed GM doesn't drop the transform model.
-    let transform = world
-        .objects
-        .get_component::<Player>(&object_id)
-        .map_or(0, |p| p.transform_display_id);
-    // Carry the buff-driven visuals through too, so toggling invisibility on a
-    // stunned/poisoned GM doesn't wipe those from their own view.
-    let visuals = crate::game_loop::abnormal::visual_effects(world, object_id);
-    send_to_client(
-        world,
-        client_id,
-        crate::network::user_info::ex_user_info_abnormal_visual_effect(
-            object_id, invisible, transform, &visuals,
-        ),
-    );
+/// Resend the GM's own `UserInfo` so the invisible state shows on the
+/// character: Interlude carries the STEALTH glow in `UserInfo`'s abnormal mask
+/// (there is no separate abnormal-visual packet).
+fn send_invisible_visual(world: &World, _client_id: u32, object_id: i32, _invisible: bool) {
+    crate::game_loop::character::player_info::send_user_info(world, object_id);
 }
 
 /// `AdminHide`'s `//hide` — toggle the GM's visibility to other players (Java
@@ -361,10 +345,10 @@ fn show_ave_menu(world: &World, client_id: u32, page: i32) {
     // Java's body handler: one full-width button per effect, no table around
     // them — the htm's own `<center>` lays them out.
     let mut body = String::new();
-    for (name, id) in all.iter().skip(start).take(AVE_PAGE_SIZE) {
+    for (name, mask, _kind) in all.iter().skip(start).take(AVE_PAGE_SIZE) {
         body.push_str(&format!(
             "<button action=\"bypass admin_ave_abnormal {name}\" align=left icon=teleport>\
-             {name}({id})</button>"
+             {name}({mask})</button>"
         ));
     }
     // Java wraps the pager whenever the list is non-empty (`getPages() > 0`).
@@ -386,34 +370,11 @@ fn show_ave_menu(world: &World, client_id: u32, page: i32) {
     );
 }
 
-/// Java `Creature.updateAbnormalVisualEffects()` for a GM-pinned effect: the
-/// owner's own client needs `ExUserInfoAbnormalVisualEffect`, everyone else
-/// picks the set up from the `CharInfo` half of the `UserInfo` broadcast.
-///
-/// A `UserInfo` on its own is **not** enough — the abnormal set rides its own
-/// packet — which is why `//para` used to change nothing a player could see
-/// (GitHub #10).
+/// Java `Creature.updateAbnormalVisualEffects()` for a GM-pinned effect: on
+/// Interlude the masks ride `UserInfo`/`CharInfo`, so a `broadcastUserInfo`
+/// covers the owner and everyone around.
 pub(super) fn push_admin_visuals(world: &mut World, target: i32) {
     crate::game_loop::character::player_info::broadcast_user_info(world, target);
-    let Some(cid) = helpers::client_for_player(world, target) else {
-        return;
-    };
-    let visuals = crate::game_loop::abnormal::visual_effects(world, target);
-    let transform = world
-        .objects
-        .get_component::<Player>(&target)
-        .map_or(0, |p| p.transform_display_id);
-    let hidden = world
-        .objects
-        .get_component::<AdminFlags>(&target)
-        .is_some_and(|f| f.hidden);
-    send_to_client(
-        world,
-        cid,
-        crate::network::user_info::ex_user_info_abnormal_visual_effect(
-            target, hidden, transform, &visuals,
-        ),
-    );
 }
 
 /// `AdminEffects`' `//ave_abnormal <NAME> [radius]` — **toggle** an abnormal
@@ -441,7 +402,7 @@ pub(super) fn admin_ave_abnormal(world: &mut World, client_id: u32, object_id: i
         return;
     }
     let name = first.unwrap_or_default();
-    let Some(ave) = crate::model::skill::abnormal::abnormal_visual_client_id(&name.to_uppercase())
+    let Some(ave) = crate::model::skill::abnormal::abnormal_visual_index(&name.to_uppercase())
     else {
         helpers::send_message(
             world,

@@ -4,7 +4,7 @@
 
 use commons::network::PacketWriter;
 
-use super::{PAPERDOLL_ORDER, opcodes};
+use super::opcodes;
 use crate::model::inventory::PaperdollSlot;
 
 /// Port of `serverpackets/KeyPacket` — the reply to `ProtocolVersion`. Hands the
@@ -21,7 +21,7 @@ pub fn key_packet(
     is_classic: bool,
 ) -> Vec<u8> {
     let mut w = PacketWriter::new();
-    w.write_u8(opcodes::VERSION_CHECK);
+    w.write_u8(opcodes::KEY_PACKET);
     w.write_u8(result); // 0 - wrong protocol, 1 - protocol ok
     for b in key8 {
         w.write_u8(*b);
@@ -30,7 +30,7 @@ pub fn key_packet(
     w.write_i32(server_id);
     w.write_u8(1);
     w.write_i32(0); // obfuscation key
-    w.write_u8(is_classic as u8);
+    let _ = is_classic; // CT_0 `KeyPacket` ends at the obfuscation key.
     w.into_bytes()
 }
 
@@ -48,27 +48,26 @@ pub fn login_success() -> Vec<u8> {
     login_fail(-1, 0)
 }
 
-/// `CharSelectionInfo.PAPERDOLL_ORDER_VISUAL_ID` — this packet overrides the
-/// `ServerPacket` default with its own 9-slot visual-id order.
-const CHAR_SELECT_PAPERDOLL_VISUAL_ORDER: [PaperdollSlot; 9] = [
+/// CT_0 `CharSelectionInfo` paperdoll order (object ids, then item ids).
+/// `RHand` repeats for the two-handed slot; `Hair2` is the face accessory.
+const CHAR_SELECT_PAPERDOLL_ORDER: [PaperdollSlot; 17] = [
+    PaperdollSlot::Under,
+    PaperdollSlot::REar,
+    PaperdollSlot::LEar,
+    PaperdollSlot::Neck,
+    PaperdollSlot::RFinger,
+    PaperdollSlot::LFinger,
+    PaperdollSlot::Head,
     PaperdollSlot::RHand,
     PaperdollSlot::LHand,
     PaperdollSlot::Gloves,
     PaperdollSlot::Chest,
     PaperdollSlot::Legs,
     PaperdollSlot::Feet,
+    PaperdollSlot::Cloak,
     PaperdollSlot::RHand,
     PaperdollSlot::Hair,
     PaperdollSlot::Hair2,
-];
-
-/// The five armor slots whose enchant effect the lobby shows, in write order.
-const CHAR_SELECT_ENCHANT_ORDER: [PaperdollSlot; 5] = [
-    PaperdollSlot::Chest,
-    PaperdollSlot::Legs,
-    PaperdollSlot::Head,
-    PaperdollSlot::Gloves,
-    PaperdollSlot::Feet,
 ];
 
 /// The lobby slot to highlight: the most-recently-accessed character.
@@ -84,8 +83,7 @@ fn lobby_active_id(chars: &[crate::db::CharData]) -> i32 {
         .unwrap_or(-1)
 }
 
-/// Port of `serverpackets/CharSelectionInfo`. Writes the real character rows
-/// and paperdoll; augmentation/visual id are zero (later milestones).
+/// Port of CT_0 `serverpackets/CharSelectionInfo`.
 pub fn char_selection_info(
     login_name: &str,
     session_id: i32,
@@ -95,16 +93,11 @@ pub fn char_selection_info(
     exp: &crate::data::ExperienceData,
     cursed_weapons: &[crate::model::cursed_weapon::CursedWeapon],
 ) -> Vec<u8> {
+    let _ = (max_characters, exp, cursed_weapons);
     let now = commons::util::now_millis();
     let mut w = PacketWriter::new();
-    w.write_u8(opcodes::CHARACTER_SELECTION_INFO);
-    let size = chars.len() as i32;
-    w.write_i32(size); // created character count
-    w.write_i32(max_characters);
-    w.write_u8((size == max_characters) as u8); // 1 = can't create new char
-    w.write_u8(1); // 1 = can play free until level 85
-    w.write_i32(2); // client region flag
-    w.write_u8(0); // Balthus Knights / premium suggestion
+    w.write_u8(opcodes::CHAR_SELECT_INFO);
+    w.write_i32(chars.len() as i32);
 
     // If no active id was given, the most-recently-accessed character is active.
     let active_id = if active_id == -1 {
@@ -124,100 +117,46 @@ pub fn char_selection_info(
         w.write_i32(c.race);
         w.write_i32(c.base_class_id);
         w.write_i32(1); // game server name
-        w.write_i32(c.x);
-        w.write_i32(c.y);
-        w.write_i32(c.z);
+        w.write_i32(0);
+        w.write_i32(0);
+        w.write_i32(0);
         w.write_f64(c.cur_hp);
         w.write_f64(c.cur_mp);
-        w.write_i64(c.sp);
+        w.write_i32(c.sp as i32);
         w.write_i64(c.exp);
-        w.write_f64(exp_percent(exp, c.exp, c.level));
         w.write_i32(c.level);
-        w.write_i32(c.reputation);
-        w.write_i32(c.pk_kills);
-        w.write_i32(c.pvp_kills);
+        w.write_i32((-c.reputation).max(0)); // karma
         for _ in 0..9 {
-            w.write_i32(0); // 7 reserved + 2 Ertheia
+            w.write_i32(0);
         }
-        // Per-character paperdoll (Java `CharSelectInfoPackage`), read from the
-        // `items` rows loaded alongside the character.
+        // Per-character paperdoll, read from the `items` rows loaded alongside
+        // the character.
         let inv = crate::model::inventory::Inventory::from_rows(&c.items);
-        for slot in PAPERDOLL_ORDER {
-            let item_id = inv.paperdoll_item_id(slot);
-            w.write_i32(item_id);
+        for slot in CHAR_SELECT_PAPERDOLL_ORDER {
+            w.write_i32(inv.paperdoll_object_id(slot));
         }
-        for slot in CHAR_SELECT_PAPERDOLL_VISUAL_ORDER {
-            let visual_id = inv.paperdoll_visual_id(slot); // always 0 (appearance: later milestone)
-            w.write_i32(visual_id);
-        }
-        for slot in CHAR_SELECT_ENCHANT_ORDER {
-            let enchant = inv.paperdoll_enchant_level(slot);
-            w.write_i16(enchant as i16);
+        for slot in CHAR_SELECT_PAPERDOLL_ORDER {
+            w.write_i32(inv.paperdoll_item_id(slot));
         }
         w.write_i32(c.hair_style);
         w.write_i32(c.hair_color);
         w.write_i32(c.face);
         w.write_f64(c.max_hp as f64);
         w.write_f64(c.max_mp as f64);
-        w.write_i32(if c.delete_time > 0 {
+        // Banned (`accesslevel < 0`) → -1; marked for deletion → seconds left.
+        w.write_i32(if c.access_level < 0 {
+            -1
+        } else if c.delete_time > 0 {
             ((c.delete_time - now) / 1000) as i32
         } else {
             0
         });
         w.write_i32(c.class_id);
         w.write_i32((i as i32 == active_id) as i32);
-        w.write_u8(inv.paperdoll_enchant_level(PaperdollSlot::RHand).min(127) as u8); // rhand weapon enchant (capped 127)
-        w.write_i32(0); // augmentation option 1
-        w.write_i32(0); // augmentation option 2
-        // Transform id — the field the client uses to draw a polymorphed model
-        // on the selection screen.
-        //
-        // **Deliberate deviation from Java/retail.** L2J writes a hard 0 here,
-        // with the line it replaced left in as a comment:
-        //
-        //     // buffer.writeInt(charInfoPackage.getTransformId());
-        //     buffer.writeInt(0); // Currently on retail when you are on
-        //                         // character select you don't see your
-        //                         // transformation.
-        //
-        // We send it for **cursed weapons only**, so that someone who logged
-        // out holding Zariche/Akamanah sees the demon form at selection and
-        // knows the curse is still on that character before they enter the
-        // world. Ordinary transforms are not persisted per character anyway, so
-        // this is the one case where the id is knowable here — it comes from
-        // the `cursed_weapons` wielder rows, not from any character column.
-        let transform_id = cursed_weapons
-            .iter()
-            .find(|cw| cw.is_activated && cw.player_id == c.object_id)
-            .map(|cw| if cw.item_id == 8689 { 302 } else { 301 })
-            .unwrap_or(0);
-        w.write_i32(transform_id); // transform
-        w.write_i32(0); // pet npc id
-        w.write_i32(0); // pet level
-        w.write_i32(0); // pet food
-        w.write_i32(0); // pet food level
-        w.write_f64(0.0); // pet hp
-        w.write_f64(0.0); // pet mp
-        w.write_i32(c.vitality_points);
-        w.write_i32(100); // vitality percent (RATE_VITALITY_EXP_MULTIPLIER * 100)
-        w.write_i32(0); // remaining vitality item uses
-        w.write_i32((c.access_level != -100) as i32); // char active
-        w.write_u8(c.noble as u8);
-        w.write_u8(0); // hero glow
-        w.write_u8(1); // hair accessory enabled
+        w.write_u8(inv.paperdoll_enchant_level(PaperdollSlot::RHand).min(127) as u8);
+        w.write_i32(super::augmentation_id(&inv, PaperdollSlot::RHand));
     }
     w.into_bytes()
-}
-
-fn exp_percent(exp: &crate::data::ExperienceData, current_exp: i64, level: i32) -> f64 {
-    let base = exp.exp_for_level(level);
-    let next = exp.exp_for_level(level + 1);
-    let denom = next - base;
-    if denom <= 0 {
-        0.0
-    } else {
-        (current_exp - base) as f64 / denom as f64
-    }
 }
 
 /// `serverpackets/NewCharacterSuccess` — the base-stat table for the creation
@@ -230,29 +169,18 @@ pub fn new_character_success(
     )],
 ) -> Vec<u8> {
     let mut w = PacketWriter::new();
-    w.write_u8(opcodes::NEW_CHARACTER_SUCCESS);
+    w.write_u8(opcodes::CHAR_TEMPLATES);
     w.write_i32(templates.len() as i32);
     for (class_id, race, t) in templates {
         w.write_i32(race.ordinal());
         w.write_i32(*class_id);
-        w.write_i32(99);
-        w.write_i32(t.base_str);
-        w.write_i32(1);
-        w.write_i32(99);
-        w.write_i32(t.base_dex);
-        w.write_i32(1);
-        w.write_i32(99);
-        w.write_i32(t.base_con);
-        w.write_i32(1);
-        w.write_i32(99);
-        w.write_i32(t.base_int);
-        w.write_i32(1);
-        w.write_i32(99);
-        w.write_i32(t.base_wit);
-        w.write_i32(1);
-        w.write_i32(99);
-        w.write_i32(t.base_men);
-        w.write_i32(1);
+        for stat in [
+            t.base_str, t.base_dex, t.base_con, t.base_int, t.base_wit, t.base_men,
+        ] {
+            w.write_i32(0x46);
+            w.write_i32(stat);
+            w.write_i32(0x0A);
+        }
     }
     w.into_bytes()
 }
@@ -260,7 +188,7 @@ pub fn new_character_success(
 /// `serverpackets/CharCreateOk`.
 pub fn char_create_ok() -> Vec<u8> {
     let mut w = PacketWriter::new();
-    w.write_u8(opcodes::CHAR_CREATE_SUCCESS);
+    w.write_u8(opcodes::CHAR_CREATE_OK);
     w.write_i32(1);
     w.into_bytes()
 }
@@ -276,7 +204,7 @@ pub fn char_create_fail(reason: i32) -> Vec<u8> {
 /// `serverpackets/CharDeleteSuccess`.
 pub fn char_delete_success() -> Vec<u8> {
     let mut w = PacketWriter::new();
-    w.write_u8(opcodes::CHAR_DELETE_SUCCESS);
+    w.write_u8(opcodes::CHAR_DELETE_OK);
     w.into_bytes()
 }
 
@@ -288,22 +216,18 @@ pub fn char_delete_fail(reason: i32) -> Vec<u8> {
     w.into_bytes()
 }
 
-/// Port of `serverpackets/ExIsCharNameCreatable`. `allowed` = -1 when the name
-/// may be used; 1..5 is a `RequestCharacterNameCreatable` failure reason.
-pub fn ex_is_char_name_creatable(allowed: i32) -> Vec<u8> {
-    let mut w = PacketWriter::new();
-    w.write_u8(opcodes::EX);
-    w.write_i16(opcodes::EX_IS_CHAR_NAME_CREATABLE);
-    w.write_i32(allowed);
-    w.into_bytes()
-}
-
 /// Port of `serverpackets/CharSelected` — the reply to `CharacterSelect` that
 /// starts the enter-world loading screen. `game_time` is game-minutes of the
 /// in-game day (`game_time::game_time_minutes`, G33; the client self-advances
 /// from it).
 pub fn char_selected(v: &crate::model::PlayerView, session_id: i32, game_time: i32) -> Vec<u8> {
-    let crate::model::PlayerView { p, pos, vitals, .. } = v;
+    let crate::model::PlayerView {
+        p,
+        pos,
+        vitals,
+        base,
+        ..
+    } = v;
     let mut w = PacketWriter::new();
     w.write_u8(opcodes::CHAR_SELECTED);
     w.write_string(&p.name);
@@ -321,20 +245,26 @@ pub fn char_selected(v: &crate::model::PlayerView, session_id: i32, game_time: i
     w.write_i32(pos.z);
     w.write_f64(vitals.cur_hp);
     w.write_f64(vitals.cur_mp);
-    w.write_i64(p.sp);
+    w.write_i32(p.sp as i32);
     w.write_i64(p.exp);
     w.write_i32(p.level);
-    w.write_i32(p.reputation);
+    w.write_i32(p.karma());
     w.write_i32(p.pk_kills);
+    w.write_i32(base.int_);
+    w.write_i32(base.str_);
+    w.write_i32(base.con);
+    w.write_i32(base.men);
+    w.write_i32(base.dex);
+    w.write_i32(base.wit);
+    for _ in 0..32 {
+        w.write_i32(0);
+    }
     w.write_i32(game_time % (24 * 60));
     w.write_i32(0);
     w.write_i32(p.class_id);
-    w.write_bytes(&[0u8; 16]);
-    for _ in 0..9 {
+    for _ in 0..12 {
         w.write_i32(0);
     }
-    w.write_bytes(&[0u8; 28]);
-    w.write_i32(0);
     w.into_bytes()
 }
 
@@ -353,7 +283,7 @@ pub fn restart_response(result: bool) -> Vec<u8> {
 /// right after it.
 pub fn leave_world() -> Vec<u8> {
     let mut w = PacketWriter::new();
-    w.write_u8(opcodes::LOG_OUT_OK);
+    w.write_u8(opcodes::LEAVE_WORLD);
     w.into_bytes()
 }
 

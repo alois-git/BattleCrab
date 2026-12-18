@@ -100,15 +100,18 @@ fn own_summon_interact_fires_summon_talk() {
     );
     drain(&mut rx);
 
-    // 10 % roll hits (0 < 10), then the 25 % band picks string 42240.
+    // 10 % roll hits (0 < 10), then the 25 % band picks the second line.
     world.force_rolls([5, 30]);
     interact_with_npc(&mut world, 1, 3001, pet_oid);
     let pkts = drain(&mut rx);
     let said = pkts.iter().any(|p| {
         is_for(p, server_packets::opcodes::NPC_SAY, pet_oid)
-            && p.windows(4).any(|w| w == 42240i32.to_le_bytes())
+            && contains_utf16(p, "Hey, what do you expect of me?")
     });
-    assert!(said, "the Sin Eater grumbled string 42240 at its owner");
+    assert!(
+        said,
+        "the Sin Eater grumbled CT_0's second line at its owner"
+    );
 
     // The 90 % miss stays quiet.
     world.force_roll(50);

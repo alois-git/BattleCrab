@@ -485,7 +485,8 @@ pub(crate) fn handle_tutorial_bypass(world: &mut World, client_id: u32, bypass: 
         return;
     };
     let bypass = bypass.trim();
-    if bypass == "tutorial_close" {
+    // CT_0 `RequestTutorialLinkHtml`: a `close` link shuts the window.
+    if bypass == "tutorial_close" || bypass.eq_ignore_ascii_case("close") {
         helpers::send_to_client(world, client_id, server_packets::tutorial_close_html());
         return;
     }

@@ -55,7 +55,7 @@ fn augment_make_and_cancel() {
     refine.write_i32(weapon);
     refine.write_i32(lifestone);
     refine.write_i32(gem);
-    refine.write_i64(20);
+    refine.write_i32(20);
     on_packet(
         &mut world,
         1,
@@ -302,11 +302,11 @@ fn the_augment_window_confirms_each_slot() {
     w.write_i32(weapon);
     w.write_i32(lifestone);
     w.write_i32(gem);
-    w.write_i64(20);
+    w.write_i32(20);
     on_packet(
         &mut world,
         1,
-        ex_packet(cp::ex_opcodes::REQUEST_CONFIRM_GEMSTONE, &w.into_bytes()),
+        ex_packet(cp::ex_opcodes::REQUEST_CONFIRM_GEM_STONE, &w.into_bytes()),
     );
     assert!(
         drain(&mut rx).iter().any(|p| is_ex(
@@ -325,11 +325,12 @@ fn the_augment_window_confirms_each_slot() {
         ex_packet(cp::ex_opcodes::REQUEST_CONFIRM_CANCEL_ITEM, &w.into_bytes()),
     );
     assert!(
-        ids_after_opcode(&drain(&mut rx), server_packets::opcodes::SYSTEM_MESSAGE)
-            .contains(&server_packets::sm_ids::AUGMENTATION_REMOVAL_ONLY_ON_AN_AUGMENTED_ITEM)
+        ids_after_opcode(&drain(&mut rx), server_packets::opcodes::SYSTEM_MESSAGE).contains(
+            &server_packets::sm_ids::AUGMENTATION_REMOVAL_CAN_ONLY_BE_DONE_ON_AN_AUGMENTED_ITEM
+        )
     );
 
-    // …and an augmented one echoes with its options.
+    // …and an augmented one is echoed (CT_0 carries the item, not its options).
     if let Some(inv) = world.objects.get_component_mut::<Inventory>(&9910) {
         inv.set_augmentation(weapon, 8723, 4001, 4002);
     }
@@ -350,8 +351,8 @@ fn the_augment_window_confirms_each_slot() {
         })
         .expect("the cancel echo");
     assert_eq!(
-        i32::from_le_bytes([echo[11], echo[12], echo[13], echo[14]]),
-        4001,
-        "…carrying the first option id"
+        i32::from_le_bytes([echo[7], echo[8], echo[9], echo[10]]),
+        weapon,
+        "…carrying the augmented item's object id"
     );
 }

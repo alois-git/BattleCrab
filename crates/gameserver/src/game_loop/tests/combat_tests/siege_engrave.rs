@@ -130,7 +130,10 @@ fn engraving_the_holy_artifact_takes_the_castle() {
     assert_eq!(kind_of(700), Some(SiegeClanType::Owner));
     assert_eq!(kind_of(500), Some(SiegeClanType::Attacker));
     assert!(
-        has_system_message(&drain(&mut rx), sm_ids::CLAN_S1_HAS_SUCCEEDED_IN_S2),
+        has_system_message(
+            &drain(&mut rx),
+            sm_ids::CLAN_S1_HAS_SUCCEEDED_IN_ENGRAVING_THE_RULER
+        ),
         "the siege hears who took it"
     );
 }
@@ -184,7 +187,7 @@ fn only_an_attacking_leader_at_the_artifact_may_engrave() {
     assert_eq!(world.clans[&700].castle_id, 0, "out of reach");
     assert!(has_system_message(
         &drain(&mut rx),
-        sm_ids::THE_DISTANCE_IS_TOO_FAR_AND_SO_THE_CASTING_HAS_BEEN_CANCELLED
+        sm_ids::THE_DISTANCE_IS_TOO_FAR_AND_SO_THE_CASTING_HAS_BEEN_STOPPED
     ));
 }
 
@@ -212,8 +215,11 @@ fn holything_resolves_only_to_an_artifact() {
     };
 
     assert_eq!(resolve(Some(ARTIFACT)), Ok(ARTIFACT));
-    assert_eq!(resolve(Some(mob)), Err(sm_ids::THAT_IS_AN_INCORRECT_TARGET));
-    assert_eq!(resolve(None), Err(sm_ids::THAT_IS_AN_INCORRECT_TARGET));
+    assert_eq!(
+        resolve(Some(mob)),
+        Err(sm_ids::THAT_IS_THE_INCORRECT_TARGET)
+    );
+    assert_eq!(resolve(None), Err(sm_ids::THAT_IS_THE_INCORRECT_TARGET));
 }
 
 /// `ARTILLERY` — the Swoop Cannon's shots: a standing, HP-showing door of a

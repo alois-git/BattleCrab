@@ -3,7 +3,6 @@ mod clan_warehouse;
 mod crests;
 mod membership;
 mod ranks;
-mod recruit;
 mod residence;
 mod skills;
 mod subunits;

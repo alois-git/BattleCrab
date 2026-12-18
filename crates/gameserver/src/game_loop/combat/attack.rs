@@ -278,11 +278,15 @@ pub(crate) fn do_auto_attack(world: &mut World, attacker_oid: i32, target_oid: i
         // "succeeded" message; the perfect block reuses it) — per hit, like
         // Java's `calcShldUse`.
         if shield != formulas::physical::SHIELD_NONE {
-            helpers::send_sm_bare_to_player(world, target_oid, sm_ids::SHIELD_DEFENSE_SUCCEEDED);
+            helpers::send_sm_bare_to_player(
+                world,
+                target_oid,
+                sm_ids::YOUR_SHIELD_DEFENSE_HAS_SUCCEEDED,
+            );
         }
         rolled.push((miss, crit, damage, ss, shield));
     }
-    let (miss, crit, damage, ss, _shield) = rolled[0];
+    let (miss, crit, damage, ss, shield) = rolled[0];
 
     // `Hit.getGrade()`: the equipped weapon's crystal-grade ordinal, only when
     // a soulshot was actually spent.
@@ -298,12 +302,13 @@ pub(crate) fn do_auto_attack(world: &mut World, attacker_oid: i32, target_oid: i
     };
 
     let mut hits: Vec<server_packets::AttackHit> = Vec::new();
-    for &(miss, crit, damage, ss, _) in &rolled {
+    for &(miss, crit, damage, ss, shield) in &rolled {
         hits.push(server_packets::AttackHit {
             target_object_id: target_oid,
             damage,
             miss,
             crit,
+            blocked: shield != formulas::physical::SHIELD_NONE,
             soulshot: ss,
             ss_grade,
         });
@@ -314,6 +319,7 @@ pub(crate) fn do_auto_attack(world: &mut World, attacker_oid: i32, target_oid: i
             damage,
             miss,
             crit,
+            blocked: shield != formulas::physical::SHIELD_NONE,
             soulshot: ss,
             ss_grade,
         });
@@ -573,22 +579,11 @@ pub(crate) fn handle_attack_hit(
     }
 
     if miss {
-        // `sendDamageMessage(miss)` + `notifyAttackAvoid`.
+        // CT_0 `Player.sendDamageMessage(miss)` — `YOU_HAVE_MISSED` to the
+        // attacker — and `Creature.sendDamageMessage`'s target half:
+        // `YOU_HAVE_AVOIDED_S1_S_ATTACK` naming the attacker.
         if let Some(client_id) = helpers::client_for_player(world, attacker) {
-            let name = world
-                .objects
-                .get_component::<crate::model::Player>(&attacker)
-                .expect("player")
-                .name
-                .clone();
-            helpers::send_to_client(
-                world,
-                client_id,
-                server_packets::system_message_with(
-                    sm_ids::C1_S_ATTACK_WENT_ASTRAY,
-                    &[SmParam::PlayerName(name)],
-                ),
-            );
+            helpers::send_sm_bare_to_client(world, client_id, sm_ids::YOU_HAVE_MISSED);
         }
         if let Some(client_id) = helpers::client_for_player(world, target) {
             let attacker_name = attacker_display_name(world, attacker);
@@ -596,18 +591,8 @@ pub(crate) fn handle_attack_hit(
                 world,
                 client_id,
                 server_packets::system_message_with(
-                    sm_ids::C1_HAS_EVADED_C2_S_ATTACK,
-                    &[
-                        SmParam::PlayerName(
-                            world
-                                .objects
-                                .get_component::<crate::model::Player>(&target)
-                                .expect("player")
-                                .name
-                                .clone(),
-                        ),
-                        attacker_name,
-                    ],
+                    sm_ids::YOU_HAVE_AVOIDED_S1_S_ATTACK,
+                    &[attacker_name],
                 ),
             );
             refresh_attack_stance(world, target);
@@ -615,53 +600,18 @@ pub(crate) fn handle_attack_hit(
         return;
     }
 
-    // Crit + damage messages (`Player.sendDamageMessage`).
+    // CT_0 `Player.sendDamageMessage`: `CRITICAL_HIT` on a crit, then
+    // `YOU_HIT_FOR_S1_DAMAGE`.
     if let Some(client_id) = helpers::client_for_player(world, attacker) {
-        let attacker_name = world
-            .objects
-            .get_component::<crate::model::Player>(&attacker)
-            .expect("player")
-            .name
-            .clone();
-        // How the *target* shows up in the attacker's damage messages ($c2)
-        // — the same name rule the attacker gets in the target's messages.
-        let target_name = attacker_display_name(world, target);
-        // `Player.sendDamageMessage`: an invul / HP-blocked target silently
-        // absorbs the hit — the attacker is told "The attack has been blocked",
-        // NOT the damage line (which would falsely claim damage that never
-        // lands). Matches Java's `target.isInvul()` branch ahead of the
-        // `C1_HAS_INFLICTED` line.
-        let target_blocked = world
-            .objects
-            .get_component::<crate::model::components::player::AdminFlags>(&target)
-            .is_some_and(|f| f.invul);
         if crit {
-            helpers::send_sm_to_client(
-                world,
-                client_id,
-                sm_ids::C1_LANDED_A_CRITICAL_HIT,
-                &[SmParam::PlayerName(attacker_name.clone())],
-            );
+            helpers::send_sm_bare_to_client(world, client_id, sm_ids::CRITICAL_HIT);
         }
-        if target_blocked {
-            helpers::send_sm_bare_to_client(world, client_id, sm_ids::THE_ATTACK_HAS_BEEN_BLOCKED);
-        } else {
+        if attacker != target {
             helpers::send_sm_to_client(
                 world,
                 client_id,
-                sm_ids::C1_HAS_INFLICTED_S3_DAMAGE_ON_C2,
-                &[
-                    SmParam::PlayerName(attacker_name),
-                    target_name,
-                    SmParam::Int(damage),
-                    // `sendDamageMessage`'s `addPopup(target, attacker,
-                    // -damage)` — the on-screen floating damage number.
-                    SmParam::Popup {
-                        target,
-                        attacker,
-                        damage: -damage,
-                    },
-                ],
+                sm_ids::YOU_HIT_FOR_S1_DAMAGE,
+                &[SmParam::Int(damage)],
             );
         }
     }

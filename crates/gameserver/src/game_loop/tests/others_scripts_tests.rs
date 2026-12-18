@@ -237,7 +237,7 @@ fn mammon_spawn_announces_the_nearest_castle() {
 
     let said: Vec<Vec<u8>> = drain(&mut rx)
         .into_iter()
-        .filter(|p| p[0] == server_packets::opcodes::SAY2)
+        .filter(|p| p[0] == server_packets::opcodes::CREATURE_SAY)
         .collect();
     assert_eq!(said.len(), 1, "one announcement per relocation");
     assert!(
@@ -255,7 +255,7 @@ fn mammon_spawn_announces_the_nearest_castle() {
     assert!(
         !drain(&mut rx)
             .iter()
-            .any(|p| p[0] == server_packets::opcodes::SAY2),
+            .any(|p| p[0] == server_packets::opcodes::CREATURE_SAY),
         "AnnounceMammonSpawn=False keeps the relocation quiet"
     );
 }
@@ -1474,9 +1474,9 @@ fn an_equipped_item_is_not_offered() {
 }
 
 /// **The exchange consumes the exact instance the row was paired with.** With
-/// two Stormbringers of different enchant in the bag, taking the row for the +0
-/// one leaves the +5 alone — the case that fails if the ingredient is taken by
-/// item id.
+/// two Stormbringers of different enchant in the bag, the row's paired one is
+/// taken and the other left alone — the case that fails if the ingredient is
+/// taken by item id.
 #[test]
 fn the_exchange_consumes_the_paired_instance() {
     let (mut world, mut rx) = mammon_world();
@@ -1492,23 +1492,32 @@ fn the_exchange_consumes_the_paired_instance() {
         1,
         &bypass_body(&format!("npc_{NPC_OID}_exc_multisell {BLACKSMITH_LIST}")),
     );
+    // CT_0 `PreparedListContainer` pairs each entry with the **first** matching
+    // instance (`break`), so the two Stormbringers share one row.
     let rows = rows_of(&world, 8801);
-    assert_eq!(rows.len(), 2, "one row per instance");
-    let plain_row = rows.iter().position(|r| r.item_object_id == plain).unwrap();
+    assert_eq!(rows.len(), 1, "one row per entry, paired to one instance");
+    let paired = rows[0].item_object_id;
+    let other = if paired == plain { enchanted } else { plain };
+    let maintain = world
+        .data
+        .multisells
+        .get(BLACKSMITH_LIST)
+        .unwrap()
+        .maintain_enchantment;
 
     handle_multi_sell_choose(
         &mut world,
         1,
-        &choose_body(BLACKSMITH_LIST, plain_row as i32 + 1, 1, 0),
+        &choose_body(BLACKSMITH_LIST, rows[0].entry_id(maintain), 1, 0),
     );
 
     let inv = world.objects.get_component::<Inventory>(&8801).unwrap();
     assert!(
-        inv.item_by_object_id(plain).is_none(),
-        "the chosen instance is gone"
+        inv.item_by_object_id(paired).is_none(),
+        "the paired instance is gone"
     );
     assert!(
-        inv.item_by_object_id(enchanted).is_some(),
+        inv.item_by_object_id(other).is_some(),
         "the other one is untouched"
     );
     assert_eq!(inv.count_of(72), 1, "and the plain Stormbringer arrived");
@@ -1597,7 +1606,15 @@ fn maintain_enchantment_carries_the_enchant_over() {
         .position(|r| r.item_object_id == oid)
         .expect("the held weapon has a row");
 
-    handle_multi_sell_choose(&mut world, 1, &choose_body(1005, row as i32 + 1, 1, 7));
+    let entry_id = rows[row].entry_id(
+        world
+            .data
+            .multisells
+            .get(1005)
+            .unwrap()
+            .maintain_enchantment,
+    );
+    handle_multi_sell_choose(&mut world, 1, &choose_body(1005, entry_id, 1, 7));
 
     let inv = world.objects.get_component::<Inventory>(&8802).unwrap();
     let produced = inv

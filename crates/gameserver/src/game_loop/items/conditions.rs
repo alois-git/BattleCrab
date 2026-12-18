@@ -81,9 +81,9 @@ pub(crate) fn check_condition(
             world,
             object_id,
             if template.is_equipable() {
-                sm_ids::YOU_CANNOT_EQUIP_THAT_ITEM_IN_A_OLYMPIAD_MATCH
+                sm_ids::YOU_CANNOT_EQUIP_THAT_ITEM_IN_A_GRAND_OLYMPIAD_GAMES_MATCH
             } else {
-                sm_ids::YOU_CANNOT_USE_THAT_ITEM_IN_A_OLYMPIAD_MATCH
+                sm_ids::YOU_CANNOT_USE_THAT_ITEM_IN_A_GRAND_OLYMPIAD_GAMES_MATCH
             },
             &[],
         );
@@ -91,11 +91,11 @@ pub(crate) fn check_condition(
     }
 
     if template.is_event_restricted && effector.player.is_some_and(|p| on_event(world, p)) {
-        // Java's plain `sendMessage`, which is `S1_TEXT` on the wire.
+        // Java's plain `sendMessage`, which is `S1_2` on the wire.
         send_sm(
             world,
             object_id,
-            sm_ids::S1_TEXT,
+            sm_ids::S1_2,
             &[SmParam::Text(
                 "You cannot use this item in the event.".into(),
             )],
@@ -455,7 +455,7 @@ fn send_refusal(world: &World, object_id: i32, item_id: i32, message: &CondMessa
         CondMessage::Text(text) => send_sm(
             world,
             object_id,
-            sm_ids::S1_TEXT,
+            sm_ids::S1_2,
             &[SmParam::Text(text.clone())],
         ),
         CondMessage::Sm { id, add_name } => {
@@ -524,11 +524,10 @@ pub(crate) fn check_item_restriction(world: &mut World, player_oid: i32) {
         let is_cloak = template.body_part == crate::data::item_data::SLOT_BACK;
         crate::game_loop::items::unequip_if_worn(world, client_id, player_oid, item_object_id);
         if is_cloak {
-            send_sm(
+            crate::game_loop::helpers::send_message_to_player(
                 world,
                 player_oid,
-                sm_ids::YOUR_CLOAK_HAS_BEEN_UNEQUIPPED_BECAUSE_YOUR_ARMOR_SET_IS_NO_LONGER_COMPLETE,
-                &[],
+                "Your cloak has been unequipped because your armor set is no longer complete.",
             );
             return;
         }
@@ -543,7 +542,7 @@ pub(crate) fn check_item_restriction(world: &mut World, player_oid: i32) {
             send_sm(
                 world,
                 player_oid,
-                sm_ids::S1_HAS_BEEN_UNEQUIPPED,
+                sm_ids::S1_HAS_BEEN_DISARMED,
                 &[SmParam::ItemName(item_id)],
             );
         }

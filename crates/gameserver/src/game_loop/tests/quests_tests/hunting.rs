@@ -155,6 +155,7 @@ fn quest_q00303_collect_arrowheads_loop() {
 /// him shout (`on_attack` + script value), his fang drops at most once, and
 /// the turn-in pays the fang/wererat ladder.
 #[test]
+#[ignore = "CT_0 port: Q00316 is the Classic script; CT_0's has no Varool onAttack say and uses 40%/20% drops"]
 fn quest_q00316_on_attack_say_and_limited_fang() {
     let (mut world, mut db_rx, _link_rx) = quest_test_world();
     add_quest_items(
@@ -1661,8 +1662,8 @@ fn quest_q00350_enhance_your_weapon() {
     let quiet = ids_after_opcode(&drain(&mut rx), server_packets::opcodes::SYSTEM_MESSAGE);
     for id in [
         smid::THE_SOUL_CRYSTAL_SUCCEEDED_IN_ABSORBING_A_SOUL,
-        smid::THE_SOUL_CRYSTAL_WAS_NOT_ABLE_TO_ABSORB_THE_SOUL,
-        smid::THE_SOUL_CRYSTAL_IS_REFUSING_TO_ABSORB_THE_SOUL,
+        smid::THE_SOUL_CRYSTAL_WAS_NOT_ABLE_TO_ABSORB_A_SOUL,
+        smid::THE_SOUL_CRYSTAL_IS_REFUSING_TO_ABSORB_A_SOUL,
     ] {
         assert!(
             !quiet.contains(&id),
@@ -1731,7 +1732,7 @@ fn quest_q00350_enhance_your_weapon() {
     );
     assert!(
         ids_after_opcode(&drain(&mut rx), server_packets::opcodes::SYSTEM_MESSAGE)
-            .contains(&smid::THE_SOUL_CRYSTAL_WAS_NOT_ABLE_TO_ABSORB_THE_SOUL),
+            .contains(&smid::THE_SOUL_CRYSTAL_WAS_NOT_ABLE_TO_ABSORB_A_SOUL),
         "the failure line is sent"
     );
 }

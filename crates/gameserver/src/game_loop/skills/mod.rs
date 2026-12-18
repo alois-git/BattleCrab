@@ -21,29 +21,6 @@ use crate::network::client_packets as cp;
 use crate::network::server_packets;
 use crate::world::World;
 
-/// `RequestMagicSkillList` (0x38) — the client asking for its own skill list
-/// again, which it does whenever the skills window is reopened.
-///
-/// Java verifies the packet's object id against the sender's and **logs and
-/// drops** a mismatch rather than serving another player's book; that check is
-/// the whole reason the packet carries an id it could have derived.
-pub(crate) fn handle_request_magic_skill_list(world: &mut World, client_id: u32, body: &[u8]) {
-    let Some(player) = world.player_oid(client_id) else {
-        return;
-    };
-    let mut r = commons::network::PacketReader::new(body);
-    let Some(object_id) = r.read_i32() else {
-        return;
-    };
-    if object_id != player {
-        tracing::warn!(
-            "Player {player} requested RequestMagicSkillList with different object id: {object_id}"
-        );
-        return;
-    }
-    refresh_skill_list(world, object_id);
-}
-
 /// Java `Player.removeSkill(id)` — take the skill out of the book **and** stop
 /// what it landed (`Creature.removeSkill` → `EffectList.stopSkillEffects`).
 ///
@@ -67,60 +44,85 @@ pub(crate) fn remove_player_skill(world: &mut World, object_id: i32, skill_id: i
     effects::handle_buff_expire(world, object_id, skill_id);
 }
 
-/// Port of `clientpackets/RequestDispel.runImpl` — the client's alt+click
-/// buff-cancel on a buff icon (ex-opcode `0xD0:0x0048`). Strips one buff off the
-/// player (forced removal, reverting its stats and refreshing the icons), gated
-/// exactly as Java gates it.
-pub(crate) fn handle_request_dispel(world: &mut World, client_id: u32, ex_body: &[u8]) {
-    let Some(pkt) = cp::combat::RequestDispel::read(ex_body) else {
+/// Port of `clientpackets/RequestAcquireSkillInfo.runImpl` (`ddd`): the
+/// trainer window's "skill details" request, answered with `AcquireSkillInfo`
+/// before the player confirms a learn.
+///
+/// - CLASS: the class tree's `SkillLearn` — SP cost and every required item.
+/// - PLEDGE: clan leaders only, routed to the clan handlers.
+/// - FISHING: SKIP(data) — the port's fishing tree keeps only `(id, level,
+///   races)`, no SP or item costs to put in the reply, so it stays
+///   unanswered.
+///
+/// SKIP(data): Java's `getLastFolkNPC()` / `canInteract` / `canTeach`
+/// trainer gate has no last-folk-NPC tracking here; the reply is gated on the
+/// skill being in the player's own class tree instead, and the SP figure is
+/// the tree's `levelUpSp` (Java's `getCalculatedLevelUpSp` only differs for a
+/// subclass learning another class's tree).
+pub(crate) fn handle_request_acquire_skill_info(world: &mut World, client_id: u32, body: &[u8]) {
+    let Some(pkt) = cp::combat::RequestAcquireSkill::read(body) else {
         return;
     };
-    // Java: `(_skillId <= 0) || (_skillLevel <= 0)` → return.
     if pkt.skill_id <= 0 || pkt.skill_level <= 0 {
         return;
     }
     let Some(object_id) = world.player_oid(client_id) else {
         return;
     };
-    // Java looks up `(skillId, skillLevel, skillSubLevel)`; the Rust skill store
-    // is keyed by `(id, level)` only (sub-level is always 0 in Interlude), so the
-    // sub-level is validated in the reader but not used for the lookup.
-    let (can_be_dispelled, is_debuff, is_transform, is_dance, skill_id) =
-        match world.data.skill_data.get(pkt.skill_id, pkt.skill_level) {
-            Some(skill) => (
-                skill.can_be_dispelled,
-                skill.is_debuff,
-                skill.abnormal_type == "TRANSFORM",
-                skill.magic_type == 3, // Java `Skill.isDance()`
-                skill.id,
-            ),
-            None => return,
-        };
-    // Java: `!skill.canBeDispelled() || skill.isDebuff()` → return, then the
-    // TRANSFORM abnormal-type guard, then the dance gate under `DanceCancelBuff`.
-    if !can_be_dispelled || is_debuff || is_transform {
-        return;
-    }
-    if is_dance && !world.cfg.character.dance_cancel_buff {
-        return;
-    }
-    // Java: `player.getObjectId() == _objectId` → `stopSkillEffects(REMOVED, id)`.
-    // `handle_buff_expire` is the forced-removal path (reverts stats, rebroadcasts
-    // UserInfo + AbnormalStatusUpdate) — same end state as `stopSkillEffects`.
-    if pkt.object_id == object_id {
-        effects::handle_buff_expire(world, object_id, skill_id);
-    } else if crate::game_loop::servitor::pet_of(world, object_id) == Some(pkt.object_id)
-        || crate::game_loop::servitor::servitor_of(world, object_id) == Some(pkt.object_id)
+    if world
+        .data
+        .skill_data
+        .get(pkt.skill_id, pkt.skill_level)
+        .is_none()
     {
-        // Java's else branch: the alt-clicked object is the player's pet
-        // (`getPet()`) or servitor (`getServitor(_objectId)`) — strip it there.
-        effects::handle_buff_expire(world, pkt.object_id, skill_id);
+        tracing::warn!(
+            "RequestAcquireSkillInfo: Skill Id: {} level: {} is undefined.",
+            pkt.skill_id,
+            pkt.skill_level
+        );
+        return;
+    }
+    match pkt.acquire_type {
+        cp::combat::RequestAcquireSkill::CLASS => {
+            let Some(class_id) = world
+                .objects
+                .get_component::<crate::model::Player>(&object_id)
+                .map(|p| p.class_id)
+            else {
+                return;
+            };
+            let Some(learn) =
+                world
+                    .data
+                    .skill_trees
+                    .skill_learn(class_id, pkt.skill_id, pkt.skill_level)
+            else {
+                return;
+            };
+            let packet = server_packets::acquire_skill_info(
+                learn.skill_id,
+                learn.skill_level,
+                learn.level_up_sp as i32,
+                crate::network::enter_world::acquire_skill_type::CLASS,
+                &learn.required_items,
+            );
+            send_to_client(world, client_id, packet);
+        }
+        cp::combat::RequestAcquireSkill::PLEDGE => {
+            super::clans::handle_request_pledge_skill_info(
+                world,
+                client_id,
+                pkt.skill_id,
+                pkt.skill_level,
+            );
+        }
+        _ => {}
     }
 }
 
-/// Port of `clientpackets/RequestAcquireSkill.runImpl`, `AcquireSkillType::CLASS`
-/// only (see the G6 plan's scope notes — every other type is silently
-/// ignored, same as Java ignores an out-of-state/unsupported request).
+/// Port of `clientpackets/RequestAcquireSkill.runImpl` for CLASS (here) and
+/// PLEDGE (the clan handlers). FISHING learns are not modelled (see
+/// [`handle_request_acquire_skill_info`]).
 pub(crate) fn handle_request_acquire_skill(world: &mut World, client_id: u32, body: &[u8]) {
     let Some(pkt) = cp::combat::RequestAcquireSkill::read(body) else {
         return;
@@ -158,14 +160,6 @@ pub(crate) fn handle_request_acquire_skill(world: &mut World, client_id: u32, bo
         return;
     }
     if prev_level != pkt.skill_level - 1 {
-        send_to_client(
-            world,
-            client_id,
-            server_packets::system_message_with(
-                server_packets::sm_ids::THE_PREVIOUS_LEVEL_SKILL_HAS_NOT_BEEN_LEARNED,
-                &[],
-            ),
-        );
         super::moderation::punishment::handle_illegal_player_action(
             world,
             object_id,
@@ -196,13 +190,10 @@ pub(crate) fn handle_request_acquire_skill(world: &mut World, client_id: u32, bo
     // level first, then SP (the SP gate only bites a skill that actually costs
     // SP). Each failure sends its own SystemMessage and stops.
     if learn.get_level > player.level {
-        send_to_client(
+        crate::game_loop::helpers::send_message(
             world,
             client_id,
-            server_packets::system_message_with(
-                server_packets::sm_ids::YOU_DO_NOT_MEET_THE_SKILL_LEVEL_REQUIREMENTS,
-                &[],
-            ),
+            "You do not meet the skill level requirements.",
         );
         return;
     }
@@ -251,7 +242,7 @@ pub(crate) fn handle_request_acquire_skill(world: &mut World, client_id: u32, bo
                 world,
                 client_id,
                 server_packets::system_message_with(
-                    server_packets::sm_ids::YOU_DO_NOT_HAVE_ENOUGH_ITEMS_TO_LEARN_THIS_SKILL,
+                    server_packets::sm_ids::YOU_DO_NOT_HAVE_THE_NECESSARY_MATERIALS_OR_PREREQUISITES_TO_LEARN_THIS_SKILL,
                     &[],
                 ),
             );
@@ -270,7 +261,7 @@ pub(crate) fn handle_request_acquire_skill(world: &mut World, client_id: u32, bo
                 send_sm_to_client(
                     world,
                     client_id,
-                    server_packets::sm_ids::S2_S1_S_DISAPPEARED,
+                    server_packets::sm_ids::S2_S1_HAS_DISAPPEARED,
                     &[
                         server_packets::SmParam::ItemName(item_id),
                         server_packets::SmParam::Long(count),
@@ -280,7 +271,7 @@ pub(crate) fn handle_request_acquire_skill(world: &mut World, client_id: u32, bo
                 send_sm_to_client(
                     world,
                     client_id,
-                    server_packets::sm_ids::S1_DISAPPEARED,
+                    server_packets::sm_ids::S1_HAS_DISAPPEARED,
                     &[server_packets::SmParam::ItemName(item_id)],
                 );
             }
@@ -319,17 +310,16 @@ pub(crate) fn handle_request_acquire_skill(world: &mut World, client_id: u32, bo
         };
         cs.send(server_packets::acquire_skill_done());
         refresh_skill_list(world, object_id);
-        cs.send(crate::network::enter_world::acquire_skill_list(
-            v.p,
-            skills,
-            &world.data,
-        ));
-        cs.send(crate::network::user_info::user_info(
-            &v,
-            &world.data,
-            &world.cfg.character,
-            crate::game_loop::character::player_info::calculate_relation(world, v.p),
-        ));
+        if let Some(list) =
+            crate::network::enter_world::class_acquire_skill_list(v.p, skills, &world.data)
+        {
+            cs.send(list);
+        }
+        if let Some(ui) =
+            crate::game_loop::character::player_info::user_info_packet(world, object_id)
+        {
+            cs.send(ui);
+        }
         // Java `RequestAcquireSkill`: "If skill is expand type then sends
         // packet" — 1368-1372 are the `EnlargeSlot` passives (Expand Dwarven
         // Craft / Common Craft / Trade / Warehouse / Inventory). Each raises a

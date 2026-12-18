@@ -38,46 +38,15 @@ pub(crate) fn check_skill_reuse(
         id: skill.id,
         level: skill.level,
     };
-    if total_ms > 3000 {
-        let remaining_ms = (until_tick - world.tick) * 100;
-        let hours = (remaining_ms / 3_600_000) as i32;
-        let minutes = ((remaining_ms % 3_600_000) / 60_000) as i32;
-        let seconds = ((remaining_ms / 1000) % 60) as i32;
-        if hours > 0 {
-            send_sm_and_action_failed(
-                world,
-                client_id,
-                sm_ids::S2_HOURS_S3_MINUTES_S4_SECONDS_REMAINING_FOR_REUSE,
-                &[
-                    name_param,
-                    SmParam::Int(hours),
-                    SmParam::Int(minutes),
-                    SmParam::Int(seconds),
-                ],
-            );
-        } else if minutes > 0 {
-            send_sm_and_action_failed(
-                world,
-                client_id,
-                sm_ids::S2_MINUTES_S3_SECONDS_REMAINING_FOR_REUSE,
-                &[name_param, SmParam::Int(minutes), SmParam::Int(seconds)],
-            );
-        } else {
-            send_sm_and_action_failed(
-                world,
-                client_id,
-                sm_ids::S2_SECONDS_REMAINING_FOR_REUSE,
-                &[name_param, SmParam::Int(seconds)],
-            );
-        }
-    } else {
-        send_sm_and_action_failed(
-            world,
-            client_id,
-            sm_ids::S1_IS_NOT_AVAILABLE_REUSE,
-            &[name_param],
-        );
-    }
+    // CT_0 `Player.useMagic` has a single reuse refusal (no remaining-time
+    // breakdown): `S1_IS_NOT_AVAILABLE_AT_THIS_TIME_BEING_PREPARED_FOR_REUSE`.
+    let _ = total_ms;
+    send_sm_and_action_failed(
+        world,
+        client_id,
+        sm_ids::S1_IS_NOT_AVAILABLE_AT_THIS_TIME_BEING_PREPARED_FOR_REUSE,
+        &[name_param],
+    );
     false
 }
 

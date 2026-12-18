@@ -49,7 +49,7 @@ fn the_retail_timer_pays_on_every_period_and_keeps_going() {
     assert_eq!(points(&world), 10, "one period, one flat award");
     let msgs = drain(&mut out);
     assert!(
-        has_system_message(&msgs, sm_ids::YOU_EARNED_S1_PA_POINT_S),
+        has_system_message(&msgs, sm_ids::YOU_ACQUIRED_S1_PC_BANG_POINT),
         "the single-point message, not the double one"
     );
     assert!(
@@ -198,10 +198,10 @@ fn the_exp_award_is_a_ten_thousandth_of_the_exp() {
     let msgs = drain(&mut out);
     assert!(has_system_message(
         &msgs,
-        sm_ids::DOUBLE_POINTS_YOU_EARNED_S1_PA_POINT_S
+        sm_ids::DOUBLE_POINTS_YOU_ACQUIRED_S1_PC_BANG_POINT
     ));
     assert!(
-        !has_system_message(&msgs, sm_ids::YOU_EARNED_S1_PA_POINT_S),
+        !has_system_message(&msgs, sm_ids::YOU_ACQUIRED_S1_PC_BANG_POINT),
         "the correct single-point string never appears on this path"
     );
 }
@@ -292,14 +292,17 @@ fn double_points_doubles_the_award_and_the_message() {
     let msgs = drain(&mut out);
     assert!(has_system_message(
         &msgs,
-        sm_ids::DOUBLE_POINTS_YOU_EARNED_S1_PA_POINT_S
+        sm_ids::DOUBLE_POINTS_YOU_ACQUIRED_S1_PC_BANG_POINT
     ));
 
     world.force_rolls([10]); // not < 10 → plain
     pc_cafe::give_retail_point(&mut world, PLAYER);
     assert_eq!(points(&world), 30);
     let msgs = drain(&mut out);
-    assert!(has_system_message(&msgs, sm_ids::YOU_EARNED_S1_PA_POINT_S));
+    assert!(has_system_message(
+        &msgs,
+        sm_ids::YOU_ACQUIRED_S1_PC_BANG_POINT
+    ));
 }
 
 /// The balance is clamped to `MaxPcCafePoints`, and the message reports the
@@ -336,10 +339,9 @@ fn the_retail_max_check_reads_the_award_not_the_balance() {
 
     pc_cafe::give_retail_point(&mut world, PLAYER);
     assert_eq!(points(&world), 0, "refused although the balance is empty");
-    assert!(has_system_message(
-        &drain(&mut out),
-        sm_ids::YOU_HAVE_EARNED_THE_MAXIMUM_NUMBER_OF_PA_POINTS
-    ));
+    // The Interlude client has no id for the "maximum" line: literal text.
+    assert!(drain(&mut out).iter().filter_map(|p| sysmsg_text(p)).any(|t| t
+        == "The maximum accumulation allowed of PC cafe points has been exceeded. You can no longer acquire PC cafe points."));
 
     // The exp path's guard is the correct one, and lets the same player earn.
     enable(&mut world, false);

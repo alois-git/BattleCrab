@@ -193,7 +193,7 @@ pub fn can_be_dropped(opcode: u8) -> bool {
             | op::AUTO_ATTACK_STOP
             | op::SOCIAL_ACTION
             | op::MOVE_TO_PAWN
-            | op::MOVE_TO_LOCATION
+            | op::CHAR_MOVE_TO_LOCATION
     )
 }
 
@@ -265,7 +265,7 @@ mod outbound_tests {
             op::AUTO_ATTACK_STOP,
             op::SOCIAL_ACTION,
             op::MOVE_TO_PAWN,
-            op::MOVE_TO_LOCATION,
+            op::CHAR_MOVE_TO_LOCATION,
         ] {
             assert!(can_be_dropped(op), "0x{op:02x} overrides canBeDropped");
         }
@@ -282,9 +282,9 @@ mod outbound_tests {
         let out = OutboundTx::new(tx, true, 2);
         use server_packets::opcodes as op;
         // Depths 0, 1, 2 — none strictly over 2, all queue.
-        out.send(body(op::MOVE_TO_LOCATION));
-        out.send(body(op::MOVE_TO_LOCATION));
-        out.send(body(op::MOVE_TO_LOCATION));
+        out.send(body(op::CHAR_MOVE_TO_LOCATION));
+        out.send(body(op::CHAR_MOVE_TO_LOCATION));
+        out.send(body(op::CHAR_MOVE_TO_LOCATION));
         // Depth 3 > 2: the droppable is discarded, the state-bearing queues.
         out.send(body(op::STATUS_UPDATE));
         out.send(body(NOT_DROPPABLE));
@@ -295,9 +295,9 @@ mod outbound_tests {
         assert_eq!(
             queued,
             vec![
-                op::MOVE_TO_LOCATION,
-                op::MOVE_TO_LOCATION,
-                op::MOVE_TO_LOCATION,
+                op::CHAR_MOVE_TO_LOCATION,
+                op::CHAR_MOVE_TO_LOCATION,
+                op::CHAR_MOVE_TO_LOCATION,
                 NOT_DROPPABLE
             ],
             "one StatusUpdate dropped, everything else in order"
@@ -312,13 +312,13 @@ mod outbound_tests {
         let out = OutboundTx::new(tx, true, 0);
         use server_packets::opcodes as op;
         use std::sync::atomic::Ordering;
-        out.send(body(op::MOVE_TO_LOCATION)); // depth 0 → queues
-        out.send(body(op::MOVE_TO_LOCATION)); // depth 1 > 0 → dropped
+        out.send(body(op::CHAR_MOVE_TO_LOCATION)); // depth 0 → queues
+        out.send(body(op::CHAR_MOVE_TO_LOCATION)); // depth 1 > 0 → dropped
         // The connection task dequeues (as its write loop does)…
         assert!(rx.try_recv().is_ok());
         out.depth_handle().fetch_sub(1, Ordering::Relaxed);
         // …and the next droppable queues again.
-        out.send(body(op::MOVE_TO_LOCATION));
+        out.send(body(op::CHAR_MOVE_TO_LOCATION));
         assert!(rx.try_recv().is_ok());
     }
 

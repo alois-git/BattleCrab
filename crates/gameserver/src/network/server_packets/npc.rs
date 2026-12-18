@@ -1,70 +1,31 @@
-//! NPC packets: `NpcInfo`, `NpcHtmlMessage`, and the `NpcSay` chat bubble.
+//! NPC packets: `NpcInfo`, `NpcHtmlMessage`, the `NpcSay` chat bubble and the
+//! pet/summon owner views.
 
 use commons::network::PacketWriter;
 
 use super::opcodes;
 use crate::data::npc_data::NpcTemplate;
-use crate::enums::NpcInfoType;
 use crate::model::inventory::PaperdollSlot;
-use crate::network::masks;
 
-/// Port of `serverpackets/NpcSay`'s npc-string shape (`new NpcSay(npc,
-/// NPC_GENERAL, npcStringId)`): chat bubble over an NPC with a client-side
-/// localized string (no parameters).
-pub fn npc_say(npc_object_id: i32, npc_id: i32, npc_string_id: i32) -> Vec<u8> {
-    let mut w = PacketWriter::new();
-    w.write_u8(opcodes::NPC_SAY);
-    w.write_i32(npc_object_id);
-    w.write_i32(22); // ChatType.NPC_GENERAL client id
-    w.write_i32(1_000_000 + npc_id);
-    w.write_i32(npc_string_id);
-    w.into_bytes()
-}
+/// CT_0 `ChatType.NPC_GENERAL` client id (the "Epilogue adjustment": Interlude
+/// reuses `GENERAL`'s 0).
+pub const CHAT_NPC_GENERAL: i32 = 0;
+/// CT_0 `ChatType.NPC_SHOUT` client id (reuses `SHOUT`'s 1).
+pub const CHAT_NPC_SHOUT: i32 = 1;
 
-/// The npc-string shape **with one `$s1` parameter** (Java `NpcSay` +
-/// `addStringParameter`) — "$s1! How dare you interrupt our fight!" with the
-/// attacker's name filled in client-side.
-pub fn npc_say_param(npc_object_id: i32, npc_id: i32, npc_string_id: i32, param: &str) -> Vec<u8> {
-    npc_say_param_typed(npc_object_id, npc_id, 22, npc_string_id, param)
-}
-
-/// [`npc_say_param`] with an explicit `ChatType` client id — the castle mass
-/// gatekeeper shouts (`NPC_SHOUT`, 23) rather than talking.
-pub fn npc_say_param_typed(
-    npc_object_id: i32,
-    npc_id: i32,
-    chat_type: i32,
-    npc_string_id: i32,
-    param: &str,
-) -> Vec<u8> {
+/// Port of CT_0 `serverpackets/NpcSay`: a chat bubble over an NPC. Interlude
+/// has no client-side `NpcString` table, so the line is always literal text.
+pub fn npc_say(npc_object_id: i32, chat_type: i32, npc_id: i32, text: &str) -> Vec<u8> {
     let mut w = PacketWriter::new();
     w.write_u8(opcodes::NPC_SAY);
     w.write_i32(npc_object_id);
     w.write_i32(chat_type);
     w.write_i32(1_000_000 + npc_id);
-    w.write_i32(npc_string_id);
-    w.write_string(param);
-    w.into_bytes()
-}
-
-/// `NpcSay(npc, NPC_GENERAL, String)` — the **literal-text** variant: Java
-/// writes `_npcString = -1` then the string, which is what
-/// `broadcastSay(type, "some English line")` sends (Dr. Chaos's paranoid
-/// barks are literal, not client-localized string ids).
-pub fn npc_say_text(npc_object_id: i32, npc_id: i32, text: &str) -> Vec<u8> {
-    let mut w = PacketWriter::new();
-    w.write_u8(opcodes::NPC_SAY);
-    w.write_i32(npc_object_id);
-    w.write_i32(22); // ChatType.NPC_GENERAL
-    w.write_i32(1_000_000 + npc_id);
-    w.write_i32(-1); // literal string follows
     w.write_string(text);
     w.into_bytes()
 }
 
-/// Java `enums/Team`: `NONE(0)`, `BLUE(1)`, `RED(2)`. Only the two the
-/// champion aura needs are named here.
-const TEAM_NONE: u8 = 0;
+/// Java `enums/Team.RED` — the champion aura.
 const TEAM_RED: u8 = 2;
 
 /// Port of `Creature.getTitle()`'s monster branch: with `ShowNpcLevel` /
@@ -85,13 +46,25 @@ pub fn npc_title(
     cfg: &crate::config::NpcConfig,
     champion_title: Option<&str>,
 ) -> String {
+    decorated_title(t, &t.title, cfg, champion_title)
+}
+
+/// [`npc_title`] over an explicit base title — CT_0 `AbstractNpcInfo` starts
+/// from the template title when the template is `usingServerSideTitle`, else
+/// from the instance's own `getTitle()`, then decorates it the same way.
+fn decorated_title(
+    t: &NpcTemplate,
+    base: &str,
+    cfg: &crate::config::NpcConfig,
+    champion_title: Option<&str>,
+) -> String {
     if !t.is_monster() || (!cfg.show_npc_level && !cfg.show_npc_aggression) {
         // Java: `if (isChampion()) return Config.CHAMP_TITLE;` — the template
         // title is dropped, not prefixed.
         if let Some(champ) = champion_title {
             return champ.to_string();
         }
-        return t.title.clone();
+        return base.to_string();
     }
     let mut title = String::new();
     if cfg.show_npc_level {
@@ -111,9 +84,9 @@ pub fn npc_title(
             title.push_str("[G]");
         }
     }
-    if !t.title.is_empty() {
+    if !base.is_empty() {
         title.push(' ');
-        title.push_str(&t.title);
+        title.push_str(base);
     }
     // Java: `return isChampion() ? Config.CHAMP_TITLE + " " + t1 : t1;` — here
     // it *is* a prefix, unlike the plain branch above.
@@ -123,287 +96,476 @@ pub fn npc_title(
     title
 }
 
-/// The mask bytes and the two block sizes of a masked `NpcInfoType` packet,
-/// grown together as the components are selected.
-///
-/// Java's `NpcInfo` and `SummonInfo` both call `addComponentType` and then
-/// `calcBlockSize` on every type they set; the two block sizes have to agree
-/// with the mask and with what is actually written, or the client reads the
-/// next NPC's bytes as this one's. Keeping the three in one place is what makes
-/// them agree by construction — [`npc_info`] and [`summon_info`] carried a copy
-/// of the same arithmetic each.
-struct Blocks<'a> {
-    mask_bytes: [u8; 5],
-    /// Block 1: ATTACKABLE, RELATIONS, TITLE.
-    init_size: i32,
-    /// Block 2: everything else.
-    block_size: i32,
-    /// What TITLE writes — the decorated npc title, or a servitor's owner.
-    title: &'a str,
-    /// What NAME writes.
+/// The per-instance, per-moment state `NpcInfo`/`SummonInfo` read off the live
+/// creature rather than its template — gathered once by
+/// `game_loop::space::visibility::npc_live_state` so every builder agrees.
+#[derive(Debug, Clone, Default)]
+pub struct NpcLiveState {
+    /// `getAbnormalVisualEffects()` — only the normal mask goes on the wire.
+    pub aves: crate::model::skill::abnormal::AveMasks,
+    /// `[clanId, crestId, allyId, allyCrestId]` of the owning castle / clan hall
+    /// battle side, when the NPC displays one.
+    pub clan: Option<[i32; 4]>,
+    pub in_combat: bool,
+    pub alike_dead: bool,
+    pub p_atk_spd: i32,
+    pub m_atk_spd: i32,
+    pub in_water: bool,
+    pub invisible: bool,
+}
+
+/// Every field of CT_0's `AbstractNpcInfo` record, in the order the three
+/// subclasses (`NpcInfo`, `TrapInfo`, `SummonInfo`) write it.
+struct NpcInfoRecord<'a> {
+    object_id: i32,
+    display_id: i32,
+    attackable: bool,
+    x: i32,
+    y: i32,
+    z: i32,
+    heading: i32,
+    m_atk_spd: i32,
+    p_atk_spd: i32,
+    /// Run, walk, swim-run, swim-walk, fly-run, fly-walk — already divided by
+    /// the move multiplier (Java `Math.round(speed / _moveMultiplier)`).
+    speeds: [i32; 6],
+    move_multiplier: f64,
+    atk_speed_multiplier: f64,
+    collision_radius: f64,
+    collision_height: f64,
+    rhand: i32,
+    chest: i32,
+    lhand: i32,
+    running: bool,
+    in_combat: bool,
+    alike_dead: bool,
+    /// 0 none, 1 invisible, 2 play the summon animation.
+    summon_state: u8,
     name: &'a str,
+    title: &'a str,
+    title_color: i32,
+    pvp_flag: i32,
+    karma: i32,
+    abnormal_mask: u32,
+    clan: [i32; 4],
+    /// 1 in water, 2 flying, 0 otherwise.
+    water_or_fly: u8,
+    team: u8,
+    enchant_effect: i32,
+    flying: i32,
 }
 
-impl<'a> Blocks<'a> {
-    /// Java `NpcInfo._masks` starts with the two unnamed always-on component
-    /// pairs (0x0C/0x0D and 0x14/0x15) pre-set.
-    fn new(title: &'a str, name: &'a str) -> Self {
-        Self {
-            mask_bytes: [0x00, 0x0C, 0x0C, 0x00, 0x00],
-            init_size: 0,
-            block_size: 0,
-            title,
-            name,
+impl NpcInfoRecord<'_> {
+    fn write(&self) -> Vec<u8> {
+        let mut w = PacketWriter::with_capacity(192);
+        w.write_u8(opcodes::NPC_INFO);
+        w.write_i32(self.object_id);
+        w.write_i32(self.display_id + 1_000_000);
+        w.write_i32(self.attackable as i32);
+        w.write_i32(self.x);
+        w.write_i32(self.y);
+        w.write_i32(self.z);
+        w.write_i32(self.heading);
+        w.write_i32(0);
+        w.write_i32(self.m_atk_spd);
+        w.write_i32(self.p_atk_spd);
+        let [run, walk, swim_run, swim_walk, fly_run, fly_walk] = self.speeds;
+        for v in [
+            run, walk, swim_run, swim_walk, fly_run, fly_walk, fly_run, fly_walk,
+        ] {
+            w.write_i32(v);
         }
-    }
-
-    /// `addComponentType` + `calcBlockSize`: ATTACKABLE/RELATIONS/TITLE go in
-    /// block 1, the rest in block 2; the string components add their chars on
-    /// top.
-    fn add(&mut self, ty: NpcInfoType) {
-        use NpcInfoType as T;
-        masks::add_mask(&mut self.mask_bytes, ty.mask());
-        match ty {
-            T::Attackable | T::Relations => self.init_size += ty.block_length(),
-            T::Title => self.init_size += ty.block_length() + self.title.len() as i32 * 2,
-            T::Name => self.block_size += ty.block_length() + self.name.len() as i32 * 2,
-            _ => self.block_size += ty.block_length(),
+        w.write_f64(self.move_multiplier);
+        w.write_f64(self.atk_speed_multiplier);
+        w.write_f64(self.collision_radius);
+        w.write_f64(self.collision_height);
+        w.write_i32(self.rhand);
+        w.write_i32(self.chest);
+        w.write_i32(self.lhand);
+        w.write_u8(1); // name above char
+        w.write_u8(self.running as u8);
+        w.write_u8(self.in_combat as u8);
+        w.write_u8(self.alike_dead as u8);
+        w.write_u8(self.summon_state);
+        w.write_string(self.name);
+        w.write_string(self.title);
+        w.write_i32(self.title_color);
+        w.write_i32(self.pvp_flag);
+        w.write_i32(self.karma);
+        w.write_i32(self.abnormal_mask as i32);
+        for v in self.clan {
+            w.write_i32(v);
         }
-    }
-
-    fn contains(&self, ty: NpcInfoType) -> bool {
-        masks::contains_mask(&self.mask_bytes, ty.mask())
+        w.write_u8(self.water_or_fly);
+        w.write_u8(self.team);
+        w.write_f64(self.collision_radius);
+        w.write_f64(self.collision_height);
+        w.write_i32(self.enchant_effect);
+        w.write_i32(self.flying);
+        w.into_bytes()
     }
 }
 
-/// Port of `serverpackets/NpcInfo` (masked, 5 mask bytes / "mask_bits_37").
-/// Component selection follows the Java constructor with the not-yet-modeled
-/// state at its defaults: no summon animation, no water/fly/clone/transform,
-/// no clan, reputation 0, pvp flag 0. The localisation
-/// pass (`MULTILANG_ENABLE`) is skipped.
-/// `abnormal_visuals` are the mob's live `AbnormalVisualEffect` client ids
-/// (`abnormal::visual_effects`). Java adds the `ABNORMALS` component whenever
-/// that list is non-empty, and the block is a count plus one short each — the
-/// same shape `CharInfo` needed before a stunned *player* was visible.
+/// CT_0 `CreatureStat.getAttackSpeedMultiplier`: `(float) (1.1 * pAtkSpd /
+/// basePAtkSpd)` — a float, widened to double by `writeDouble`.
+pub fn atk_speed_multiplier(p_atk_spd: i32, base_p_atk_spd: i32) -> f64 {
+    ((1.1 * p_atk_spd as f64) / base_p_atk_spd.max(1) as f64) as f32 as f64
+}
+
+/// Java `AbstractNpcInfo`'s speed block: each speed divided by the move
+/// multiplier and rounded; the fly pair is zero unless the creature flies.
+fn speed_block(speeds: &crate::model::components::stats::Speeds) -> ([i32; 6], f64) {
+    let mult = speeds.client_move_multiplier();
+    let div = |v: f64| {
+        if mult > 0.0 {
+            (v / mult).round() as i32
+        } else {
+            v as i32
+        }
+    };
+    // `getRunSpeed()`/`getWalkSpeed()` return the swim stats in water.
+    let (run, walk) = if speeds.swimming {
+        (speeds.swim_run_spd, speeds.swim_walk_spd)
+    } else {
+        (speeds.run_spd, speeds.walk_spd)
+    };
+    (
+        [
+            div(run),
+            div(walk),
+            div(speeds.swim_run_spd),
+            div(speeds.swim_walk_spd),
+            0,
+            0,
+        ],
+        mult,
+    )
+}
+
+/// Port of CT_0 `AbstractNpcInfo.NpcInfo` (0x16). The localisation pass
+/// (`MULTILANG_ENABLE`) is skipped. `attackable` stands in for Java's
+/// per-viewer `isAutoAttackable(attacker)`: the packet is built once and
+/// broadcast, so it carries the template answer.
 pub fn npc_info(
     v: &crate::model::npc::NpcView,
     t: &NpcTemplate,
     cfg: &crate::config::NpcConfig,
     champion_cfg: &crate::config::ChampionConfig,
-    abnormal_visuals: &[i16],
-    // `[clanId, crestId, largeCrestId, allyId, allyCrestId]` — the CLAN
-    // component, resolved by `visibility::npc_clan_block` (the tax-zone
-    // castle-owner crest; `None` for the overwhelming case of no crest).
-    clan_block: Option<[i32; 5]>,
+    live: &NpcLiveState,
 ) -> Vec<u8> {
     let crate::model::npc::NpcView {
         npc,
         pos,
-        vitals,
+        vitals: _,
         speeds,
     } = v;
-    use NpcInfoType as T;
 
     // `Config.CHAMPION_ENABLE && isChampion()` — every champion consumer in
     // Java repeats the master gate rather than trusting the stored flag.
     let is_champion = npc.champion && champion_cfg.enable;
     let champion_title = is_champion.then_some(champion_cfg.title.as_str());
     // `Attackable.onRespawn`: `setTeam(champion ? RED : NONE)`, and only when
-    // `ChampionAura` is on — an operator can run champions invisibly. The
-    // champion aura *overrides* the stored `Npc.team` (what `//setteam` writes)
-    // rather than living beside it, so the byte has one source.
+    // `ChampionAura` is on.
     let team = if is_champion && champion_cfg.aura {
         TEAM_RED
     } else {
         npc.team
     };
-
-    // A per-instance `setTitle` (an EffectPoint seal naming its caster) wins
-    // over the template + level/aggression decoration.
-    let title = match &npc.title_override {
-        Some(custom) => custom.clone(),
-        None => npc_title(t, cfg, champion_title),
+    // `_name` stays empty (the client shows its own) unless the template asks
+    // for the server-side name.
+    let name = if t.server_side_name {
+        t.name.as_str()
+    } else {
+        ""
     };
+    // CT_0 `AbstractNpcInfo`'s title chain: "Invisible" for a hidden NPC;
+    // otherwise the template title when the template is
+    // `usingServerSideTitle`, else the instance's own title (a per-instance
+    // `setTitle`, e.g. an EffectPoint seal naming its caster, falling back to
+    // the template's), then the monster level/aggression decoration and the
+    // champion prefix.
+    let title = if live.invisible {
+        "Invisible".to_string()
+    } else {
+        let base = match &npc.title_override {
+            Some(custom) if !t.server_side_title => custom.as_str(),
+            _ => t.title.as_str(),
+        };
+        decorated_title(t, base, cfg, champion_title)
+    };
+    let mut abnormal_mask = live.aves.normal;
+    if live.invisible {
+        abnormal_mask |= crate::model::skill::abnormal::STEALTH_MASK;
+    }
+    let (speeds_arr, mult) = speed_block(speeds);
+    NpcInfoRecord {
+        object_id: npc.object_id,
+        display_id: t.display_id,
+        attackable: t.is_attackable_class() && t.type_name != "Guard",
+        x: pos.x,
+        y: pos.y,
+        z: pos.z,
+        heading: pos.heading,
+        m_atk_spd: live.m_atk_spd,
+        p_atk_spd: live.p_atk_spd,
+        speeds: speeds_arr,
+        move_multiplier: mult,
+        atk_speed_multiplier: atk_speed_multiplier(live.p_atk_spd, t.base_p_atk_spd),
+        collision_radius: t.collision_radius,
+        collision_height: t.collision_height,
+        rhand: t.rhand,
+        chest: 0,
+        lhand: t.lhand,
+        running: speeds.running,
+        in_combat: live.in_combat,
+        alike_dead: live.alike_dead,
+        summon_state: 0,
+        name,
+        title: &title,
+        title_color: 0,
+        pvp_flag: 0,
+        karma: 0,
+        abnormal_mask,
+        clan: live.clan.unwrap_or_default(),
+        water_or_fly: u8::from(live.in_water),
+        team,
+        enchant_effect: npc.enchant_effect,
+        flying: 0,
+    }
+    .write()
+}
 
-    let mut b = Blocks::new(&title, &t.name);
+/// Port of CT_0 `AbstractNpcInfo.SummonInfo` (0x16, the `NPC_INFO` opcode) —
+/// how everyone but the owner sees a servitor or pet. The title is the owner's
+/// name while the owner is online; the title colour is always 1.
+#[allow(clippy::too_many_arguments)]
+pub fn summon_info(
+    object_id: i32,
+    t: &NpcTemplate,
+    pos: &crate::model::components::space::Position,
+    speeds: &crate::model::components::stats::Speeds,
+    live: &NpcLiveState,
+    name: &str,
+    owner_name: &str,
+    attackable: bool,
+    pvp_flag: i32,
+    karma: i32,
+    team: u8,
+    // `_isSummoned ? 2 : _value` — 2 plays the summon animation, otherwise the
+    // caller's value (Java passes 0 for a plain refresh, 1 on the teleport-in
+    // path of `Summon.onTeleported`).
+    value: u8,
+    summoned: bool,
+) -> Vec<u8> {
+    let (speeds_arr, mult) = speed_block(speeds);
+    NpcInfoRecord {
+        object_id,
+        display_id: t.display_id,
+        attackable,
+        x: pos.x,
+        y: pos.y,
+        z: pos.z,
+        heading: pos.heading,
+        m_atk_spd: live.m_atk_spd,
+        p_atk_spd: live.p_atk_spd,
+        speeds: speeds_arr,
+        move_multiplier: mult,
+        atk_speed_multiplier: atk_speed_multiplier(live.p_atk_spd, t.base_p_atk_spd),
+        collision_radius: t.collision_radius,
+        collision_height: t.collision_height,
+        rhand: t.rhand,
+        chest: 0,
+        lhand: 0,
+        running: true, // "always running"
+        in_combat: live.in_combat,
+        alike_dead: live.alike_dead,
+        summon_state: if summoned { 2 } else { value },
+        name,
+        title: owner_name,
+        title_color: 1,
+        pvp_flag,
+        karma,
+        abnormal_mask: live.aves.normal,
+        clan: [0; 4],
+        water_or_fly: u8::from(live.in_water),
+        team,
+        enchant_effect: t.weapon_enchant,
+        flying: 0,
+    }
+    .write()
+}
 
-    b.add(T::Attackable);
-    b.add(T::Relations);
-    b.add(T::Id);
-    b.add(T::Position);
-    b.add(T::StopMode);
-    b.add(T::MoveMode);
-    if pos.heading > 0 {
-        b.add(T::Heading);
-    }
-    if t.base_p_atk_spd > 0 || t.base_m_atk_spd > 0 {
-        b.add(T::AtkCastSpeed);
-    }
-    if t.base_run_spd > 0.0 {
-        b.add(T::SpeedMultiplier);
-    }
-    if t.rhand > 0 || t.lhand > 0 {
-        b.add(T::Equipped);
-    }
-    if vitals.max_hp > 0 {
-        b.add(T::MaxHp);
-    }
-    if vitals.max_mp > 0 {
-        b.add(T::MaxMp);
-    }
-    if vitals.cur_hp <= vitals.max_hp as f64 {
-        b.add(T::CurrentHp);
-    }
-    if vitals.cur_mp <= vitals.max_mp as f64 {
-        b.add(T::CurrentMp);
-    }
-    if t.server_side_name {
-        b.add(T::Name);
-    }
-    // Java: `isUsingServerSideTitle() || (isMonster() && (SHOW_NPC_LEVEL ||
-    // SHOW_NPC_AGGRESSION)) || npc.isChampion() || npc.isTrap()`. The champion
-    // arm is load-bearing on its own: `npc_title` above has already resolved
-    // the `Champion` prefix, but without the component the string is never
-    // written, so an operator who turns both `ShowNpc*` flags off gets
-    // champions that are mechanically 10×-tough yet titled like any other mob.
-    // (`isTrap()` has no counterpart — traps are not modelled.)
-    if t.server_side_title
-        || (t.is_monster() && (cfg.show_npc_level || cfg.show_npc_aggression))
-        || is_champion
-    {
-        b.add(T::Title);
-    }
-    // Java `if (npc.getEnchantEffect() > 0)` — the weapon glow. Rolled per
-    // instance at spawn (`EnableRandomEnchantEffect`), so it rides along on
-    // every `NpcInfo` for this NPC's whole life.
-    if npc.enchant_effect > 0 {
-        b.add(T::Enchant);
-    }
-    // Java `if (npc.getTeam() != Team.NONE)` / `if (npc.getDisplayEffect() > 0)`
-    // — the aura and the model's visual state. Both are *stored* on the NPC, so
-    // an observer who arrives later still sees them; broadcasting only the
-    // change packet would leave them out of sync.
-    if team != TEAM_NONE {
-        b.add(T::Team);
-    }
-    if npc.display_effect > 0 {
-        b.add(T::DisplayEffect);
-    }
-    // Java `if (npc.getClanId() > 0)` + its non-monster/peace-zone gate —
-    // both already resolved into `clan_block` by the caller.
-    if clan_block.is_some() {
-        b.add(T::Clan);
-    }
-    b.add(T::PetEvolutionId);
-    // Status mask: 0x01 in combat, 0x02 dead, 0x04 targetable, 0x08 show name.
-    let mut status_mask = 0u8;
-    if t.targetable {
-        status_mask |= 0x04;
-    }
-    if t.show_name {
-        status_mask |= 0x08;
-    }
-    // Java: `if (!_abnormalVisualEffects.isEmpty() || npc.isInvisible())`.
-    // Declared before VISUAL_STATE because that is the order the blocks are
-    // written in below, and the client reads them positionally.
-    if !abnormal_visuals.is_empty() {
-        b.add(T::Abnormals);
-    }
-    if status_mask != 0 {
-        b.add(T::VisualState);
-    }
+/// Everything CT_0's `PetInfo` / `PetStatusUpdate` write about the owner's own
+/// summon. `summon_type` is Java `getSummonType()`: **1 = servitor, 2 = pet**.
+pub struct PetInfoView<'a> {
+    pub summon_type: i32,
+    pub object_id: i32,
+    pub display_id: i32,
+    pub pos: &'a crate::model::components::space::Position,
+    pub speeds: &'a crate::model::components::stats::Speeds,
+    pub live: &'a NpcLiveState,
+    /// The template's base P. Atk. Spd., the divisor of the attack-speed
+    /// multiplier.
+    pub base_p_atk_spd: i32,
+    pub collision_radius: f64,
+    pub collision_height: f64,
+    /// `getWeapon()` / `getArmor()`: a pet's r-hand / chest item ids, 0 for a
+    /// servitor.
+    pub weapon: i32,
+    pub armor: i32,
+    pub has_owner: bool,
+    /// The `0 = teleported, 1 = default, 2 = summoned` byte.
+    pub value: u8,
+    pub name: &'a str,
+    /// `getTitle()` — the owner's name.
+    pub title: &'a str,
+    pub pvp_flag: i32,
+    pub karma: i32,
+    /// `(current, max)` food — a servitor's remaining / total lifetime.
+    pub fed: (i32, i32),
+    pub hp: (i32, i32),
+    pub mp: (i32, i32),
+    pub sp: i32,
+    pub level: i32,
+    pub exp: i64,
+    pub exp_this_level: i64,
+    pub exp_next_level: i64,
+    pub weight: i32,
+    pub max_load: i32,
+    pub p_atk: i32,
+    pub p_def: i32,
+    pub m_atk: i32,
+    pub m_def: i32,
+    pub accuracy: i32,
+    pub evasion: i32,
+    pub critical: i32,
+    pub move_speed: i32,
+    pub mountable: bool,
+    pub team: u8,
+    pub soulshots_per_hit: i32,
+    pub spiritshots_per_hit: i32,
+}
 
-    // One per NPC entering a player's 3×3 block, so a region crossing sends
-    // a burst of them — sized up front.
-    let mut w = PacketWriter::with_capacity(256);
-    w.write_u8(opcodes::NPC_INFO);
-    w.write_i32(npc.object_id);
-    w.write_u8(0); // 0=teleported 1=default 2=summoned
-    w.write_i16(37); // mask_bits_37
-    w.write_bytes(&b.mask_bytes);
-
-    // Block 1.
-    w.write_u8(b.init_size as u8);
-    w.write_u8(u8::from(t.is_attackable_class() && t.type_name != "Guard"));
-    w.write_i32(0); // relations
-    if b.contains(T::Title) {
-        w.write_string(&title);
+/// Port of CT_0 `serverpackets/PetInfo` — the owner's full view of their pet
+/// or servitor (the status window, the summon's HP/food bars).
+pub fn pet_info(v: &PetInfoView) -> Vec<u8> {
+    let (speeds, mult) = speed_block(v.speeds);
+    let [run, walk, swim_run, swim_walk, fly_run, fly_walk] = speeds;
+    let mut w = PacketWriter::with_capacity(320);
+    w.write_u8(opcodes::PET_INFO);
+    w.write_i32(v.summon_type);
+    w.write_i32(v.object_id);
+    w.write_i32(v.display_id + 1_000_000);
+    w.write_i32(0); // 1 = attackable
+    w.write_i32(v.pos.x);
+    w.write_i32(v.pos.y);
+    w.write_i32(v.pos.z);
+    w.write_i32(v.pos.heading);
+    w.write_i32(0);
+    w.write_i32(v.live.m_atk_spd);
+    w.write_i32(v.live.p_atk_spd);
+    for s in [
+        run, walk, swim_run, swim_walk, fly_run, fly_walk, fly_run, fly_walk,
+    ] {
+        w.write_i32(s);
     }
-
-    // Block 2.
-    w.write_i16(b.block_size as i16);
-    w.write_i32(t.display_id + 1_000_000);
-    w.write_i32(pos.x);
-    w.write_i32(pos.y);
-    w.write_i32(pos.z);
-    if b.contains(T::Heading) {
-        w.write_i32(pos.heading);
-    }
-    if b.contains(T::AtkCastSpeed) {
-        w.write_i32(t.base_p_atk_spd);
-        w.write_i32(t.base_m_atk_spd);
-    }
-    if b.contains(T::SpeedMultiplier) {
-        // Current speed / template base speed — 1.0 until buffs/AI exist.
-        w.write_f32(1.0); // movement speed multiplier
-        w.write_f32(1.0); // attack speed multiplier
-    }
-    if b.contains(T::Equipped) {
-        w.write_i32(t.rhand);
-        w.write_i32(0); // armor id (Java writes 0)
-        w.write_i32(t.lhand);
-    }
-    w.write_u8(1); // STOP_MODE: !isDead
-    w.write_u8(speeds.running as u8); // MOVE_MODE
-    // Java's write order through here: SWIM_OR_FLY (never set — no NPC water/
-    // fly state), TEAM, ENCHANT, FLYING, CLONE, PET_EVOLUTION_ID,
-    // DISPLAY_EFFECT. The client reads them positionally, so the order matters
-    // more than the individual fields.
-    if b.contains(T::Team) {
-        w.write_u8(team);
-    }
-    if b.contains(T::Enchant) {
-        w.write_i32(npc.enchant_effect);
-    }
-    w.write_i32(0); // PET_EVOLUTION_ID
-    if b.contains(T::DisplayEffect) {
-        w.write_i32(npc.display_effect);
-    }
-    if b.contains(T::CurrentHp) {
-        w.write_i32(vitals.cur_hp as i32);
-    }
-    if b.contains(T::CurrentMp) {
-        w.write_i32(vitals.cur_mp as i32);
-    }
-    if b.contains(T::MaxHp) {
-        w.write_i32(vitals.max_hp);
-    }
-    if b.contains(T::MaxMp) {
-        w.write_i32(vitals.max_mp);
-    }
-    if b.contains(T::Name) {
-        w.write_string(&t.name);
-    }
-    if b.contains(T::Clan) {
-        // clanId, clanCrest, clanLargeCrest, allyId, allyCrest.
-        for v in clan_block.unwrap_or_default() {
-            w.write_i32(v);
-        }
-    }
-    if b.contains(T::Abnormals) {
-        w.write_i16(abnormal_visuals.len() as i16);
-        for id in abnormal_visuals {
-            w.write_i16(*id);
-        }
-    }
-    if b.contains(T::VisualState) {
-        w.write_u8(status_mask);
-    }
+    w.write_f64(mult);
+    w.write_f64(atk_speed_multiplier(v.live.p_atk_spd, v.base_p_atk_spd));
+    w.write_f64(v.collision_radius);
+    w.write_f64(v.collision_height);
+    w.write_i32(v.weapon);
+    w.write_i32(v.armor);
+    w.write_i32(0); // left hand weapon
+    w.write_u8(u8::from(v.has_owner));
+    w.write_u8(u8::from(v.speeds.running));
+    w.write_u8(u8::from(v.live.in_combat));
+    w.write_u8(u8::from(v.live.alike_dead));
+    w.write_u8(v.value);
+    w.write_string(v.name);
+    w.write_string(v.title);
+    w.write_i32(1);
+    w.write_i32(v.pvp_flag);
+    w.write_i32(v.karma);
+    w.write_i32(v.fed.0);
+    w.write_i32(v.fed.1);
+    w.write_i32(v.hp.0);
+    w.write_i32(v.hp.1);
+    w.write_i32(v.mp.0);
+    w.write_i32(v.mp.1);
+    w.write_i32(v.sp);
+    w.write_i32(v.level);
+    w.write_i64(v.exp);
+    // "0% absolute value": never above the current exp.
+    w.write_i64(v.exp_this_level.min(v.exp));
+    w.write_i64(v.exp_next_level);
+    w.write_i32(v.weight);
+    w.write_i32(v.max_load);
+    w.write_i32(v.p_atk);
+    w.write_i32(v.p_def);
+    w.write_i32(v.m_atk);
+    w.write_i32(v.m_def);
+    w.write_i32(v.accuracy);
+    w.write_i32(v.evasion);
+    w.write_i32(v.critical);
+    w.write_i32(v.move_speed);
+    w.write_i32(v.live.p_atk_spd);
+    w.write_i32(v.live.m_atk_spd);
+    w.write_i32(v.live.aves.normal as i32);
+    w.write_i16(i16::from(v.mountable)); // ride button
+    w.write_u8(if v.live.in_water { 1 } else { 0 }); // 1 = water, 2 = flying
+    w.write_i16(0);
+    w.write_u8(v.team);
+    w.write_i32(v.soulshots_per_hit);
+    w.write_i32(v.spiritshots_per_hit);
     w.into_bytes()
 }
 
-/// Port of `serverpackets/NpcHtmlMessage` — the NPC dialog window. `item_id`
-/// stays 0: the window is replaced by the next html (or closed) on click.
+/// Port of CT_0 `serverpackets/PetStatusUpdate` — the owner's summon status
+/// bars (HP/MP/food/exp) without the full `PetInfo`.
+pub fn pet_status_update(v: &PetInfoView) -> Vec<u8> {
+    let mut w = PacketWriter::new();
+    w.write_u8(opcodes::PET_STATUS_UPDATE);
+    w.write_i32(v.summon_type);
+    w.write_i32(v.object_id);
+    w.write_i32(v.pos.x);
+    w.write_i32(v.pos.y);
+    w.write_i32(v.pos.z);
+    w.write_string(v.title);
+    w.write_i32(v.fed.0);
+    w.write_i32(v.fed.1);
+    w.write_i32(v.hp.0);
+    w.write_i32(v.hp.1);
+    w.write_i32(v.mp.0);
+    w.write_i32(v.mp.1);
+    w.write_i32(v.level);
+    w.write_i64(v.exp);
+    w.write_i64(v.exp_this_level);
+    w.write_i64(v.exp_next_level);
+    w.into_bytes()
+}
+
+/// Port of CT_0 `serverpackets/PetStatusShow` — opens the owner's summon
+/// status window (`summon_type`: 1 = servitor, 2 = pet).
+pub fn pet_status_show(summon_type: i32) -> Vec<u8> {
+    let mut w = PacketWriter::new();
+    w.write_u8(opcodes::PET_STATUS_SHOW);
+    w.write_i32(summon_type);
+    w.into_bytes()
+}
+
+/// Port of CT_0 `serverpackets/PetDelete` — removes the summon from the
+/// owner's pet window (`summon_type`: 1 = servitor, 2 = pet).
+pub fn pet_delete(summon_type: i32, object_id: i32) -> Vec<u8> {
+    let mut w = PacketWriter::new();
+    w.write_u8(opcodes::PET_DELETE);
+    w.write_i32(summon_type);
+    w.write_i32(object_id);
+    w.into_bytes()
+}
+
+/// Port of CT_0 `serverpackets/NpcHtmlMessage` — the NPC dialog window
+/// (`npcObjId`, html, `itemId`). `item_id` stays 0: the window is replaced by
+/// the next html (or closed) on click.
 pub fn npc_html_message(npc_object_id: i32, html: &str) -> Vec<u8> {
     npc_html_message_item(npc_object_id, 0, html)
 }
@@ -418,7 +580,6 @@ pub fn npc_html_message_item(npc_object_id: i32, item_id: i32, html: &str) -> Ve
     w.write_i32(npc_object_id);
     w.write_string(clip_html(html));
     w.write_i32(item_id);
-    w.write_i32(0); // show common board
     w.into_bytes()
 }
 
@@ -439,157 +600,6 @@ pub(super) fn clip_html(html: &str) -> &str {
     }
 }
 
-/// Port of `serverpackets/SummonInfo` (masked, same 37-bit `NpcInfoType`
-/// format as [`npc_info`]) — a servitor as seen by players **other than** its
-/// owner. The owner gets `PetSummonInfo` (`PET_INFO`) instead, which is a flat
-/// packet with the fed/lifetime bar.
-///
-/// The differences from `npc_info` are all summon-specific:
-/// * `TITLE` is always present and carries the **owner's name**, which is what
-///   draws "Servitor of X" under the model;
-/// * `PVP_FLAG` is always present (Java adds it unconditionally);
-/// * `NAME` rides along when the template's display id differs from its own id;
-/// * `SUMMONED` marks the spawn animation.
-///
-/// Not modelled and left at Java's defaults: clan crests (the owner's), team,
-/// reputation, water/fly and transformation. The weapon glow reads the
-/// **template's** `weaponEnchant` here — Java's `SummonInfo` does not use the
-/// random per-instance roll `NpcInfo` does, so a servitor only glows if its
-/// template says so (nothing in this dist does).
-#[allow(clippy::too_many_arguments)]
-pub fn summon_info(
-    object_id: i32,
-    t: &NpcTemplate,
-    pos: &crate::model::components::space::Position,
-    vitals: &crate::model::components::stats::Vitals,
-    speeds: &crate::model::components::stats::Speeds,
-    combat: &crate::model::components::stats::CombatStats,
-    owner_name: &str,
-    relation: i32,
-    summoned: bool,
-    // `Summon.isBetrayed()` — Betray (1380) sets status bit `0x01`, which is
-    // what makes a servitor auto-attackable by its own owner.
-    betrayed: bool,
-) -> Vec<u8> {
-    use NpcInfoType as T;
-
-    let mut b = Blocks::new(owner_name, &t.name);
-
-    // Java's unconditional set for a summon.
-    b.add(T::Attackable);
-    b.add(T::Relations);
-    b.add(T::Title);
-    b.add(T::Id);
-    b.add(T::Position);
-    b.add(T::StopMode);
-    b.add(T::MoveMode);
-    b.add(T::PvpFlag);
-    if t.display_id != t.id {
-        b.add(T::Name);
-    }
-    if pos.heading > 0 {
-        b.add(T::Heading);
-    }
-    if combat.p_atk_spd > 0 || combat.m_atk_spd > 0 {
-        b.add(T::AtkCastSpeed);
-    }
-    if speeds.run_spd > 0.0 {
-        b.add(T::SpeedMultiplier);
-    }
-    if vitals.max_hp > 0 {
-        b.add(T::MaxHp);
-    }
-    if vitals.max_mp > 0 {
-        b.add(T::MaxMp);
-    }
-    if vitals.cur_hp <= vitals.max_hp as f64 {
-        b.add(T::CurrentHp);
-    }
-    if vitals.cur_mp <= vitals.max_mp as f64 {
-        b.add(T::CurrentMp);
-    }
-    if summoned {
-        b.add(T::Summoned);
-    }
-    if t.weapon_enchant > 0 {
-        b.add(T::Enchant);
-    }
-    b.add(T::PetEvolutionId);
-    // 0x01 auto-attackable (Java `isBetrayed()`), 0x02 dead, 0x04 targetable,
-    // 0x08 always.
-    let mut status_mask = 0x08u8;
-    if betrayed {
-        status_mask |= 0x01;
-    }
-    if vitals.dead {
-        status_mask |= 0x02;
-    }
-    if t.targetable {
-        status_mask |= 0x04;
-    }
-    b.add(T::VisualState);
-
-    let mut w = PacketWriter::new();
-    w.write_u8(opcodes::SUMMON_INFO);
-    w.write_i32(object_id);
-    w.write_u8(if summoned { 2 } else { 1 }); // 0=teleported 1=default 2=summoned
-    w.write_i16(37); // mask_bits_37
-    w.write_bytes(&b.mask_bytes);
-
-    // Block 1.
-    w.write_u8(b.init_size as u8);
-    // `isAutoAttackable(attacker)` — a servitor is only auto-attackable in a
-    // PvP state this port doesn't resolve per-viewer yet, so 0.
-    w.write_u8(0);
-    w.write_i32(relation);
-    w.write_string(owner_name);
-
-    // Block 2.
-    w.write_i16(b.block_size as i16);
-    w.write_i32(t.display_id + 1_000_000);
-    w.write_i32(pos.x);
-    w.write_i32(pos.y);
-    w.write_i32(pos.z);
-    if b.contains(T::Heading) {
-        w.write_i32(pos.heading);
-    }
-    if b.contains(T::AtkCastSpeed) {
-        w.write_i32(combat.p_atk_spd);
-        w.write_i32(combat.m_atk_spd);
-    }
-    if b.contains(T::SpeedMultiplier) {
-        w.write_f32(speeds.move_multiplier as f32);
-        w.write_f32(1.0);
-    }
-    w.write_u8(u8::from(!vitals.dead)); // STOP_MODE
-    w.write_u8(speeds.running as u8); // MOVE_MODE
-    if b.contains(T::Enchant) {
-        w.write_i32(t.weapon_enchant);
-    }
-    w.write_i32(0); // PET_EVOLUTION_ID
-    if b.contains(T::CurrentHp) {
-        w.write_i32(vitals.cur_hp as i32);
-    }
-    if b.contains(T::CurrentMp) {
-        w.write_i32(vitals.cur_mp as i32);
-    }
-    if b.contains(T::MaxHp) {
-        w.write_i32(vitals.max_hp);
-    }
-    if b.contains(T::MaxMp) {
-        w.write_i32(vitals.max_mp);
-    }
-    if b.contains(T::Summoned) {
-        w.write_u8(2); // "do some animation on spawn"
-    }
-    if b.contains(T::Name) {
-        w.write_string(&t.name);
-    }
-    w.write_u8(0); // PVP_FLAG
-    w.write_u8(status_mask); // VISUAL_STATE
-    w.into_bytes()
-}
-
 /// Port of `serverpackets/SetSummonRemainTime` — refreshes the summon's
 /// remaining-lifetime bar. Sent on every upkeep tick.
 pub fn set_summon_remain_time(max_time: i32, remaining: i32) -> Vec<u8> {
@@ -600,10 +610,9 @@ pub fn set_summon_remain_time(max_time: i32, remaining: i32) -> Vec<u8> {
     w.into_bytes()
 }
 
-/// `PetItemList` (0xB3) — the contents of the pet's own inventory.
-///
-/// Just a count and the standard item entries; unlike the player's
-/// `ItemList` (0x11) there is no "open window" flag or trailing block.
+/// Port of CT_0 `serverpackets/PetItemList` — the contents of the pet's own
+/// inventory: a short count, then per item `type1`, object id, item id, count,
+/// `type2`, a zero short, equipped, body-part mask, enchant and a zero short.
 pub fn pet_item_list(
     inventory: &crate::model::inventory::Inventory,
     data: &crate::data::GameData,
@@ -611,15 +620,25 @@ pub fn pet_item_list(
     let entries: Vec<_> = crate::network::enter_world::templated_items(inventory, data).collect();
 
     let mut w = PacketWriter::new();
-    w.write_u8(0xB3);
+    w.write_u8(opcodes::PET_ITEM_LIST);
     w.write_i16(entries.len() as i16);
     for (item, template) in &entries {
-        crate::network::enter_world::write_item_entry(&mut w, item, template, false);
+        let equipped = inventory.paperdoll_slot_of(item.object_id).is_some();
+        w.write_i16(template.type1 as i16);
+        w.write_i32(item.object_id);
+        w.write_i32(item.item_id);
+        w.write_i32(item.count.clamp(0, i32::MAX as i64) as i32);
+        w.write_i16(template.type2 as i16);
+        w.write_i16(0);
+        w.write_i16(i16::from(equipped));
+        w.write_i32(template.body_part);
+        w.write_i16(item.enchant_level as i16);
+        w.write_i16(0);
     }
     w.into_bytes()
 }
 
-/// `SpecialCamera` (0xD6) — the cinematic camera, used by the grand-boss
+/// Port of CT_0 `serverpackets/SpecialCamera` — the cinematic camera, used by the grand-boss
 /// entry sequences (Valakas 19 times, Antharas 7).
 ///
 /// **`range` is accepted and dropped.** Java's canonical constructor takes it,
@@ -651,7 +670,7 @@ pub fn special_camera(
     unk: i32,
 ) -> Vec<u8> {
     let mut w = PacketWriter::new();
-    w.write_u8(0xD6);
+    w.write_u8(opcodes::SPECIAL_CAMERA);
     w.write_i32(object_id);
     w.write_i32(force);
     w.write_i32(angle1);
@@ -677,24 +696,22 @@ pub fn nickname_changed(object_id: i32, title: &str) -> Vec<u8> {
     w.into_bytes()
 }
 
-/// Port of `serverpackets/ShopPreviewInfo` — the "try on" outfit.
+/// Port of CT_0 `serverpackets/ShopPreviewInfo` — the "try on" outfit.
 ///
 /// `slots` is the previewed item id per paperdoll slot; anything absent is 0
 /// (the client draws what the character actually wears there).
 ///
-/// The wire layout is Java's, quirks included: it leads with
-/// `PAPERDOLL_TOTALSLOTS` (**32**) but then writes only **19** ints, and the
-/// right hand is written **twice** — at the r-hand position and again where a
-/// second weapon slot would go. Neither is a transcription slip; the client
-/// reads a fixed 19 and this is the order it reads them in.
+/// The wire layout is CT_0's, quirks included: it leads with
+/// `PAPERDOLL_TOTALSLOTS` (**17**) but then writes only **16** ints (no face
+/// slot, underwear last), and the right hand is written **twice** — at the
+/// r-hand position and again in the two-handed slot.
 pub fn shop_preview_info(slots: &std::collections::HashMap<PaperdollSlot, i32>) -> Vec<u8> {
     use PaperdollSlot as P;
     let mut w = PacketWriter::new();
     w.write_u8(opcodes::SHOP_PREVIEW_INFO);
-    w.write_i32(32); // Java's PAPERDOLL_TOTALSLOTS, not the count that follows
+    w.write_i32(17); // CT_0 `Inventory.PAPERDOLL_TOTALSLOTS`, not the count that follows
     let at = |s: PaperdollSlot| slots.get(&s).copied().unwrap_or(0);
     for slot in [
-        P::Under,
         P::REar,
         P::LEar,
         P::Neck,
@@ -708,11 +725,9 @@ pub fn shop_preview_info(slots: &std::collections::HashMap<PaperdollSlot, i32>) 
         P::Legs,
         P::Feet,
         P::Cloak,
-        P::RHand, // written twice, as Java does
+        P::RHand, // written twice, as CT_0 does
         P::Hair,
-        P::Hair2,
-        P::RBracelet,
-        P::LBracelet,
+        P::Under,
     ] {
         w.write_i32(at(slot));
     }
@@ -723,91 +738,112 @@ pub fn shop_preview_info(slots: &std::collections::HashMap<PaperdollSlot, i32>) 
 mod tests {
     use commons::network::PacketWriter;
 
-    /// `NpcInfo` byte layout, hand-computed against the Java constructor +
-    /// `writeImpl` (no client capture available for NPCs yet, unlike the
-    /// UserInfo test — the mask math is shared with that byte-verified path).
-    #[test]
-    fn npc_info_layout_matches_java() {
+    /// The Gina fixture shared by the `NpcInfo` layout tests: a Folk NPC with
+    /// a server-side name, run 120 / walk 60, pAtkSpd 300 / mAtkSpd 333.
+    fn gina() -> (
+        crate::data::npc_data::NpcTemplate,
+        crate::model::npc::Npc,
+        crate::model::components::space::Position,
+        crate::model::components::stats::Vitals,
+        crate::model::components::stats::Speeds,
+    ) {
         let mut t = crate::data::npc_data::default_template(30001);
         t.name = "Gina".into();
         t.server_side_name = true;
         t.level = 5;
         t.base_hp_max = 100.0;
         t.base_mp_max = 50.0;
-        // Defaults keep: p_atk_spd 300, m_atk_spd 333, run 120, rhand/lhand 0,
-        // targetable + show_name true (→ status mask 0x0C), type Folk.
         let (npc, (mut pos, _region, vitals, speeds, _collision, _attack, _ai, _aggro, _buffs)) =
             crate::model::npc::Npc::for_test(0x4000_0001, 30001, 100, 200, -300, 100, 50);
         pos.heading = 4000;
+        (t, npc, pos, vitals, speeds)
+    }
+
+    /// The CT_0 `AbstractNpcInfo.NpcInfo.writeImpl` byte layout for Gina,
+    /// with `enchant` as the trailing C4 enchant-effect int.
+    fn gina_expected(enchant: i32) -> Vec<u8> {
+        let mut w = PacketWriter::new();
+        w.write_u8(0x16); // NPC_INFO
+        w.write_i32(0x4000_0001);
+        w.write_i32(1_030_001); // display id + 1000000
+        w.write_i32(0); // Folk is not auto-attackable
+        w.write_i32(100);
+        w.write_i32(200);
+        w.write_i32(-300);
+        w.write_i32(4000); // heading
+        w.write_i32(0);
+        w.write_i32(333); // m atk spd
+        w.write_i32(300); // p atk spd
+        // run, walk, swim run, swim walk, fly run, fly walk, fly run, fly walk
+        for v in [120, 60, 0, 0, 0, 0, 0, 0] {
+            w.write_i32(v);
+        }
+        w.write_f64(1.0); // move multiplier (walking at base walk speed)
+        w.write_f64(1.1_f32 as f64); // (float) 1.1 * pAtkSpd / basePAtkSpd
+        w.write_f64(0.0); // collision radius (template)
+        w.write_f64(0.0); // collision height (template)
+        w.write_i32(0); // rhand
+        w.write_i32(0); // chest
+        w.write_i32(0); // lhand
+        w.write_u8(1); // name above char
+        w.write_u8(0); // running
+        w.write_u8(0); // in combat
+        w.write_u8(0); // alike dead
+        w.write_u8(0); // not summoned
+        w.write_string("Gina");
+        w.write_string(""); // template title
+        w.write_i32(0); // title color
+        w.write_i32(0); // pvp flag
+        w.write_i32(0); // karma
+        w.write_i32(0); // abnormal visual effects
+        for _ in 0..4 {
+            w.write_i32(0); // clan, crest, ally, ally crest
+        }
+        w.write_u8(0); // water / fly
+        w.write_u8(0); // team
+        w.write_f64(0.0); // collision radius
+        w.write_f64(0.0); // collision height
+        w.write_i32(enchant);
+        w.write_i32(0); // flying
+        w.into_bytes()
+    }
+
+    fn gina_live() -> super::NpcLiveState {
+        super::NpcLiveState {
+            p_atk_spd: 300,
+            m_atk_spd: 333,
+            ..Default::default()
+        }
+    }
+
+    /// `NpcInfo` byte layout, hand-computed against CT_0's
+    /// `AbstractNpcInfo.NpcInfo.writeImpl`.
+    #[test]
+    fn npc_info_layout_matches_java() {
+        let (t, npc, pos, vitals, speeds) = gina();
         let v = crate::model::npc::NpcView {
             npc: &npc,
             pos: &pos,
             vitals: &vitals,
             speeds: &speeds,
         };
-
-        let mut w = PacketWriter::new();
-        w.write_u8(0x0C); // NPC_INFO
-        w.write_i32(0x4000_0001);
-        w.write_u8(0); // no summon animation
-        w.write_i16(37);
-        // Components: Id, Attackable, Relations, Name, Position, Heading,
-        // AtkCastSpeed | SpeedMultiplier, StopMode, MoveMode (+ pre-set
-        // 0x0C/0x0D) | PetEvolutionId (+ pre-set 0x14/0x15) | CurrentHp,
-        // CurrentMp, MaxHp, MaxMp | VisualState(37).
-        w.write_bytes(&[0xFD, 0xBC, 0x1C, 0xF0, 0x04]);
-        w.write_u8(5); // init size: attackable(1) + relations(4)
-        w.write_u8(0); // Folk is not in the Attackable subtree
-        w.write_i32(0); // relations
-        w.write_i16(69); // block 2 size
-        w.write_i32(1_030_001); // display id + 1000000
-        w.write_i32(100);
-        w.write_i32(200);
-        w.write_i32(-300);
-        w.write_i32(4000); // heading
-        w.write_i32(300); // p atk spd
-        w.write_i32(333); // m atk spd
-        w.write_f32(1.0); // movement multiplier
-        w.write_f32(1.0); // attack speed multiplier
-        w.write_u8(1); // stop mode: alive
-        w.write_u8(0); // move mode: walking
-        w.write_i32(0); // pet evolution id
-        w.write_i32(100); // cur hp
-        w.write_i32(50); // cur mp
-        w.write_i32(100); // max hp
-        w.write_i32(50); // max mp
-        w.write_string("Gina");
-        w.write_u8(0x0C); // visual state: targetable | show name
-        let expected = w.into_bytes();
-
         assert_eq!(
             super::npc_info(
                 &v,
                 &t,
                 &crate::config::NpcConfig::default(),
                 &crate::config::ChampionConfig::default(),
-                &[],
-                None
+                &gina_live(),
             ),
-            expected
+            gina_expected(0)
         );
     }
 
-    /// `EnableRandomEnchantEffect`: an NPC whose weapon glows adds Java's
-    /// `ENCHANT` block (component 0x10 → high bit of mask byte 2) and writes
-    /// the level between `MOVE_MODE` and `PET_EVOLUTION_ID`. Same NPC as
-    /// [`npc_info_layout_matches_java`], so the diff is only the glow.
+    /// `EnableRandomEnchantEffect`: an NPC whose weapon glows writes the level
+    /// in the C4 enchant-effect int; nothing else changes.
     #[test]
     fn npc_info_carries_the_weapon_enchant_glow() {
-        let mut t = crate::data::npc_data::default_template(30001);
-        t.name = "Gina".into();
-        t.server_side_name = true;
-        t.level = 5;
-        t.base_hp_max = 100.0;
-        t.base_mp_max = 50.0;
-        let (mut npc, (mut pos, _region, vitals, speeds, _collision, _attack, _ai, _aggro, _buffs)) =
-            crate::model::npc::Npc::for_test(0x4000_0001, 30001, 100, 200, -300, 100, 50);
-        pos.heading = 4000;
+        let (t, mut npc, pos, vitals, speeds) = gina();
         npc.enchant_effect = 12;
         let v = crate::model::npc::NpcView {
             npc: &npc,
@@ -815,50 +851,15 @@ mod tests {
             vitals: &vitals,
             speeds: &speeds,
         };
-
-        let mut w = PacketWriter::new();
-        w.write_u8(0x0C); // NPC_INFO
-        w.write_i32(0x4000_0001);
-        w.write_u8(0);
-        w.write_i16(37);
-        // Byte 2 gains 0x80 over the no-glow layout: ENCHANT is component
-        // 0x10, i.e. bit 0 of byte 2, and the mask order is reversed.
-        w.write_bytes(&[0xFD, 0xBC, 0x9C, 0xF0, 0x04]);
-        w.write_u8(5);
-        w.write_u8(0);
-        w.write_i32(0);
-        w.write_i16(73); // block 2 size: 69 + the 4-byte ENCHANT block
-        w.write_i32(1_030_001);
-        w.write_i32(100);
-        w.write_i32(200);
-        w.write_i32(-300);
-        w.write_i32(4000);
-        w.write_i32(300);
-        w.write_i32(333);
-        w.write_f32(1.0);
-        w.write_f32(1.0);
-        w.write_u8(1); // stop mode
-        w.write_u8(0); // move mode
-        w.write_i32(12); // ENCHANT — before pet evolution id, like Java
-        w.write_i32(0); // pet evolution id
-        w.write_i32(100);
-        w.write_i32(50);
-        w.write_i32(100);
-        w.write_i32(50);
-        w.write_string("Gina");
-        w.write_u8(0x0C);
-        let expected = w.into_bytes();
-
         assert_eq!(
             super::npc_info(
                 &v,
                 &t,
                 &crate::config::NpcConfig::default(),
                 &crate::config::ChampionConfig::default(),
-                &[],
-                None
+                &gina_live(),
             ),
-            expected
+            gina_expected(12)
         );
     }
 

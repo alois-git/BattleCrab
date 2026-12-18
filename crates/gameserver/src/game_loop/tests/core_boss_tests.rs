@@ -152,9 +152,9 @@ fn an_unrelated_npc_is_not_a_core_minion() {
 // Barks (slice 9)
 // ---------------------------------------------------------------------------
 
-/// `NpcSay` is opcode 0x30 — the packet Core's lines ride on.
+/// `NpcSay` (CT_0 0x02) — the packet Core's lines ride on.
 fn count_npc_say(rx: &mut UnboundedReceiver<bytes::Bytes>) -> usize {
-    drain_count(rx, 0x30)
+    drain_count(rx, server_packets::opcodes::NPC_SAY)
 }
 
 /// The **first** hit of a life plays both intro lines; later hits do not

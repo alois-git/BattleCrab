@@ -91,55 +91,38 @@ pub fn play_tutorial_voice(voice: &str, x: i32, y: i32, z: i32) -> Vec<u8> {
     w.into_bytes()
 }
 
-/// Port of `serverpackets/TutorialShowHtml` (0xA6): the tutorial window.
-/// `type` is 1 (NORMAL_WINDOW) — the only shape Q255 uses.
+/// Port of CT_0 `serverpackets/TutorialShowHtml`: the tutorial window — just
+/// the html.
 pub fn tutorial_show_html(html: &str) -> Vec<u8> {
     let mut w = PacketWriter::new();
     w.write_u8(opcodes::TUTORIAL_SHOW_HTML);
-    w.write_i32(1); // NORMAL_WINDOW
     w.write_string(super::npc::clip_html(html));
     w.into_bytes()
 }
 
-/// Port of `serverpackets/TutorialShowQuestionMark` (0xA7). This build writes
-/// a leading mark-type byte before the mark id (a later-chronicle field the
-/// Mobius build keeps; the paired client packet 0x87 reads the same layout) —
-/// Q255 always sends type 0.
+/// Port of CT_0 `serverpackets/TutorialShowQuestionMark`: the blinking "?"
+/// with its mark id.
 pub fn tutorial_show_question_mark(mark_id: i32) -> Vec<u8> {
     let mut w = PacketWriter::new();
     w.write_u8(opcodes::TUTORIAL_SHOW_QUESTION_MARK);
-    w.write_u8(0); // mark type
     w.write_i32(mark_id);
     w.into_bytes()
 }
 
-/// Port of `serverpackets/TutorialCloseHtml` (0xA9). No body.
+/// Port of CT_0 `serverpackets/TutorialCloseHtml`. No body.
 pub fn tutorial_close_html() -> Vec<u8> {
     let mut w = PacketWriter::new();
     w.write_u8(opcodes::TUTORIAL_CLOSE_HTML);
     w.into_bytes()
 }
 
-/// Port of `serverpackets/ExShowQuestMark` — the on-screen quest marker,
-/// sent after every cond change (Java `QuestState.setCond`).
-pub fn ex_show_quest_mark(quest_id: i32, quest_state: i32) -> Vec<u8> {
+/// Port of CT_0 `serverpackets/ExShowQuestMark` — the on-screen quest marker,
+/// sent after every cond change (Java `QuestState.setCond`). Interlude carries
+/// only the quest id.
+pub fn ex_show_quest_mark(quest_id: i32) -> Vec<u8> {
     let mut w = PacketWriter::new();
     w.write_u8(opcodes::EX);
     w.write_i16(opcodes::EX_SHOW_QUEST_MARK);
-    w.write_i32(quest_id);
-    w.write_i32(quest_state);
-    w.into_bytes()
-}
-
-/// Port of `serverpackets/NpcQuestHtmlMessage` — the quest-window variant of
-/// `NpcHtmlMessage`, used for `.htm` results of quests with `0 < id < 20000`
-/// (`Quest.showHtmlFile`'s `questwindow` branch).
-pub fn ex_npc_quest_html_message(npc_object_id: i32, html: &str, quest_id: i32) -> Vec<u8> {
-    let mut w = PacketWriter::new();
-    w.write_u8(opcodes::EX);
-    w.write_i16(opcodes::EX_NPC_QUEST_HTML_MESSAGE);
-    w.write_i32(npc_object_id);
-    w.write_string(super::npc::clip_html(html));
     w.write_i32(quest_id);
     w.into_bytes()
 }

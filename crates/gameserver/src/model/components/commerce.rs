@@ -124,22 +124,9 @@ pub struct EnchantRequest {
     pub scroll_oid: i32,
     /// The item being enchanted (set by `RequestExTryToPutEnchantTargetItem`).
     pub item_oid: i32,
-    /// The support item, if any (`0` = none). Support items are not yet wired.
-    pub support_oid: i32,
     /// `_isProcessing` — set once `RequestEnchantItem` starts, to reject
     /// re-entrant packets mid-roll.
     pub processing: bool,
-    /// Java `AbstractRequest._timestamp` — the tick of the **last window
-    /// interaction** (add scroll / put target / put or remove support).
-    /// `None` means the window was opened and never touched, which Java treats
-    /// as cheating outright. Read only by the anti-autoenchant guard in
-    /// `game_loop::enchant`.
-    ///
-    /// An `Option` rather than Java's `0` sentinel on purpose: Java compares
-    /// wall-clock milliseconds, which are never 0, but **tick 0 is a real
-    /// tick** — a server's first 100 ms would have read as "never stamped" and
-    /// punished an honest player.
-    pub stamped_tick: Option<u64>,
 }
 
 /// A player's active private *manufacture* store (Java `Player._manufactureItems`
@@ -191,22 +178,36 @@ pub struct ActiveMultisell {
     /// that doesn't `applyTaxes`, and for an NPC outside every tax zone.
     pub tax_rate: f64,
     /// The rows the window actually displayed, in order — Java's prepared
-    /// `_entries` (+ the parallel `_itemInfos`). `MultiSellChoose`'s entry id
-    /// indexes *this*, not the static list, which is what makes an
+    /// `_entries`. `MultiSellChoose`'s entry id is matched against
+    /// [`PreparedRow::entry_id`] of these rows, which is what makes an
     /// inventory-only (`exc_multisell`) window addressable.
     pub rows: Vec<PreparedRow>,
 }
 
 /// One displayed multisell row: which entry of the static list it shows and,
 /// for an inventory-only window, which of the player's item instances it was
-/// paired with (Java `PreparedMultisellListHolder._itemInfos`).
+/// paired with (CT_0 `PreparedListContainer` / `PreparedEntry`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct PreparedRow {
     /// Index into `MultisellList.entries`.
     pub entry_index: usize,
     /// The paired inventory instance, `0` on a normal (non-inventory) window.
     pub item_object_id: i32,
-    /// That instance's enchant level (0 when unpaired) — displayed in the
-    /// window and echoed back by the client on the choose.
+    /// That instance's enchant level (0 when unpaired). On a
+    /// `maintainEnchantment` list it is part of the wire entry id.
     pub enchant_level: i32,
+}
+
+impl PreparedRow {
+    /// CT_0 `PreparedEntry` entry id, the one `MultiSellList` shows and
+    /// `MultiSellChoose` sends back: the 1-based list entry id × 100000, plus
+    /// the paired item's enchant level on a `maintainEnchantment` list.
+    pub fn entry_id(&self, maintain_enchantment: bool) -> i32 {
+        let base = (self.entry_index as i32 + 1) * 100_000;
+        if maintain_enchantment && self.item_object_id != 0 {
+            base + self.enchant_level
+        } else {
+            base
+        }
+    }
 }

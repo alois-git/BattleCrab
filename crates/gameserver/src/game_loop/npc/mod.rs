@@ -12,8 +12,8 @@ use crate::game_loop::space::position::{maybe_position, region_cell_of, set_posi
 use crate::game_loop::space::visibility;
 use crate::game_loop::valakas::VALAKAS;
 use crate::game_loop::{
-    abnormal, antharas, boss_respawn, core_boss, dr_chaos, grand_boss, quests, sailren, servitor,
-    siege, valakas,
+    antharas, boss_respawn, core_boss, dr_chaos, grand_boss, quests, sailren, servitor, siege,
+    valakas,
 };
 use crate::model::Player;
 use crate::model::components::space::{Movement, RegionCell};
@@ -742,8 +742,7 @@ fn announce_boss_spawn(world: &World, object_id: i32) {
         return; // Java: `if (name != null)`.
     }
     let text = format!("{} has spawned!", t.name);
-    let say =
-        server_packets::creature_say(0, crate::enums::ChatType::Announcement, "", &text, None);
+    let say = server_packets::creature_say(0, crate::enums::ChatType::Announcement, "", &text);
     let screen = server_packets::ex_show_screen_message(&text, 2, 5000);
     world.broadcast_to_all_online(&say);
     world.broadcast_to_all_online(&screen);
@@ -1130,9 +1129,8 @@ pub(crate) fn introduce_npc(world: &mut World, object_id: i32) {
     let Some(t) = v.npc.template(world) else {
         return;
     };
-    let visuals = abnormal::visual_effects(world, object_id);
-    let clan = visibility::npc_clan_block(world, object_id);
-    let pkt = server_packets::npc_info(&v, t, &world.cfg.npc, &world.cfg.champion, &visuals, clan);
+    let live = visibility::npc_live_state(world, object_id);
+    let pkt = server_packets::npc_info(&v, t, &world.cfg.npc, &world.cfg.champion, &live);
     broadcast::broadcast_near_region_in(world, region, instance_of(world, object_id), &pkt);
 }
 

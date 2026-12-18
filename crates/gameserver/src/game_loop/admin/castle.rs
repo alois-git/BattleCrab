@@ -310,7 +310,7 @@ fn siege_register(
         helpers::send_sm_bare_to_client(
             world,
             client_id,
-            sm_ids::YOU_HAVE_ALREADY_REQUESTED_A_CASTLE_SIEGE,
+            sm_ids::YOU_HAVE_ALREADY_REQUESTED_A_SIEGE_BATTLE,
         );
         return;
     }

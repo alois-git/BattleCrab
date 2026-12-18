@@ -31,14 +31,6 @@ impl SummonShot {
             SummonShot::Spiritshot => level.spiritshot_count,
         }
     }
-
-    /// `ExAutoSoulShot`'s type field, for the toggle-off echo.
-    fn shot_type(self) -> i32 {
-        match self {
-            SummonShot::Soulshot => crate::model::ShotType::Soulshots as i32,
-            SummonShot::Spiritshot => crate::model::ShotType::Spiritshots as i32,
-        }
-    }
 }
 
 /// Java `Player.disableAutoShot` — take an item off the auto-use list and tell
@@ -47,14 +39,14 @@ impl SummonShot {
 /// The echo is the point: the server is turning this off on the player's
 /// behalf, and without `ExAutoSoulShot` the client keeps showing auto-use
 /// armed for a shot that will never fire again.
-fn disable_auto_shot(world: &mut World, owner: i32, item_id: i32, shot_type: i32) {
+fn disable_auto_shot(world: &mut World, owner: i32, item_id: i32) {
     if !crate::game_loop::items::remove_auto_shot(world, owner, item_id) {
         return;
     }
     send_to_player(
         world,
         owner,
-        server_packets::ex_auto_soul_shot(item_id, false, shot_type),
+        crate::network::enter_world::ex_auto_soul_shot(item_id, false),
     );
     send_sm_to_player(
         world,
@@ -128,7 +120,7 @@ fn recharge_summon_shot(world: &mut World, summon_oid: i32, kind: SummonShot) ->
             .map(|inv| inv.count_of(item_id))
             .unwrap_or(0);
         if have < per_hit {
-            disable_auto_shot(world, owner, item_id, kind.shot_type());
+            disable_auto_shot(world, owner, item_id);
             continue;
         }
         let changes = world

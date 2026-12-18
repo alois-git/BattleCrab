@@ -114,6 +114,14 @@ fn say(world: &World, pet_oid: i32, npc_string_id: i32) {
     let Some(region) = region_cell_of(world, pet_oid) else {
         return;
     };
-    let pkt = server_packets::npc_say(pet_oid, SIN_EATER, npc_string_id);
+    let Some(pkt) = crate::game_loop::npc::say::npc_string_packet(
+        pet_oid,
+        SIN_EATER,
+        server_packets::CHAT_NPC_GENERAL,
+        npc_string_id,
+        None,
+    ) else {
+        return;
+    };
     broadcast::broadcast_near_region(world, region, &pkt);
 }

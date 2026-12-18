@@ -145,7 +145,7 @@ pub(crate) fn support_magic(
         .categories
         .contains("FOURTH_CLASS_GROUP", class_id)
     {
-        send_to_client(world, client_id, server_packets::system_message_with( server_packets::sm_ids::S1_TEXT, &[server_packets::SmParam::Text( "Only adventurers who have not completed their 3rd class transfer may receive these buffs.".to_string(), )], ));
+        send_to_client(world, client_id, server_packets::system_message_with( server_packets::sm_ids::S1_2, &[server_packets::SmParam::Text( "Only adventurers who have not completed their 3rd class transfer may receive these buffs.".to_string(), )], ));
         return;
     }
 

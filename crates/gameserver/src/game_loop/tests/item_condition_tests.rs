@@ -234,7 +234,7 @@ fn olympiad_restricted_and_hero_items_are_refused_inside_a_match() {
     assert!(
         has_system_message(
             &drain(&mut rx),
-            sm_ids::YOU_CANNOT_EQUIP_THAT_ITEM_IN_A_OLYMPIAD_MATCH
+            sm_ids::YOU_CANNOT_EQUIP_THAT_ITEM_IN_A_GRAND_OLYMPIAD_GAMES_MATCH
         ),
         "the equip wording, not the use one"
     );
@@ -269,11 +269,11 @@ fn a_hero_item_is_recognised_by_its_id_range() {
     assert!(!is_equipped(&world, ITEM_OID + 5));
     assert!(has_system_message(
         &drain(&mut rx),
-        sm_ids::YOU_CANNOT_EQUIP_THAT_ITEM_IN_A_OLYMPIAD_MATCH
+        sm_ids::YOU_CANNOT_EQUIP_THAT_ITEM_IN_A_GRAND_OLYMPIAD_GAMES_MATCH
     ));
 }
 
-/// `_isEventRestricted` answers with a plain `sendMessage`, which is `S1_TEXT`
+/// `_isEventRestricted` answers with a plain `sendMessage`, which is `S1_2`
 /// on the wire — not a `SystemMessageId` of its own.
 #[test]
 fn an_event_restricted_item_is_refused_while_on_an_event() {
@@ -289,7 +289,7 @@ fn an_event_restricted_item_is_refused_while_on_an_event() {
     set_player(&mut world, |p| p.on_event = true);
     items::handle_use_item(&mut world, CID, &use_item_body(ITEM_OID));
     assert!(!is_equipped(&world, ITEM_OID));
-    assert!(has_system_message(&drain(&mut rx), sm_ids::S1_TEXT));
+    assert!(has_system_message(&drain(&mut rx), sm_ids::S1_2));
 }
 
 /// The other half of the gate: what is already worn is re-judged when the
@@ -307,7 +307,7 @@ fn check_item_restriction_strips_what_stopped_qualifying() {
 
     assert!(!is_equipped(&world, ITEM_OID), "stripped");
     assert!(
-        has_system_message(&drain(&mut rx), sm_ids::S1_HAS_BEEN_UNEQUIPPED),
+        has_system_message(&drain(&mut rx), sm_ids::S1_HAS_BEEN_DISARMED),
         "the unenchanted removal line"
     );
 }
@@ -335,7 +335,7 @@ fn a_stripped_enchanted_item_gets_the_enchant_wording() {
         &pkts,
         sm_ids::THE_EQUIPMENT_S1_S2_HAS_BEEN_REMOVED
     ));
-    assert!(!has_system_message(&pkts, sm_ids::S1_HAS_BEEN_UNEQUIPPED));
+    assert!(!has_system_message(&pkts, sm_ids::S1_HAS_BEEN_DISARMED));
 }
 
 /// Java `return`s out of the whole sweep when a **cloak** comes off, and says
@@ -358,12 +358,16 @@ fn a_failing_cloak_ends_the_sweep_with_its_own_message() {
     items::check_item_restriction(&mut world, PLAYER);
     let pkts = drain(&mut rx);
     assert!(!is_equipped(&world, ITEM_OID + 2));
-    assert!(has_system_message(
-        &pkts,
-        sm_ids::YOUR_CLOAK_HAS_BEEN_UNEQUIPPED_BECAUSE_YOUR_ARMOR_SET_IS_NO_LONGER_COMPLETE
-    ));
+    // The Interlude client has no cloak line: the port sends it as text.
     assert!(
-        !has_system_message(&pkts, sm_ids::S1_HAS_BEEN_UNEQUIPPED),
+        pkts.iter()
+            .filter_map(|p| sysmsg_text(p))
+            .any(|t| t
+                == "Your cloak has been unequipped because your armor set is no longer complete."),
+        "the cloak line"
+    );
+    assert!(
+        !has_system_message(&pkts, sm_ids::S1_HAS_BEEN_DISARMED),
         "the cloak arm returns instead of falling through to the generic line"
     );
 }

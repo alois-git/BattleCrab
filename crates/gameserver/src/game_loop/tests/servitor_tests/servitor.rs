@@ -299,7 +299,7 @@ fn a_servitor_does_not_pick_its_own_fights() {
 // Visibility to other players (slice 3)
 // ---------------------------------------------------------------------------
 
-/// The owner sees `PetInfo`; **everyone else** sees `SummonInfo` (0x8B). Before
+/// The owner sees `PetInfo`; **everyone else** sees `SummonInfo` (CT_0 `AbstractNpcInfo.SummonInfo`, the `NpcInfo` opcode 0x16). Before
 /// this slice a servitor was invisible to every player but its summoner.
 #[test]
 fn other_players_are_sent_summon_info_and_the_owner_is_not() {
@@ -325,11 +325,11 @@ fn other_players_are_sent_summon_info_and_the_owner_is_not() {
         "owner gets PetInfo: {owner_ops:?}"
     );
     assert!(
-        !owner_ops.contains(&server_packets::opcodes::SUMMON_INFO),
+        !owner_ops.contains(&server_packets::opcodes::NPC_INFO),
         "and not the bystander packet as well"
     );
     assert!(
-        other_ops.contains(&server_packets::opcodes::SUMMON_INFO),
+        other_ops.contains(&server_packets::opcodes::NPC_INFO),
         "others get SummonInfo: {other_ops:?}"
     );
     assert!(
@@ -358,7 +358,7 @@ fn summon_info_carries_the_owners_name() {
         .clone();
     let pkt = drain(&mut other_rx)
         .into_iter()
-        .find(|p| p.first() == Some(&server_packets::opcodes::SUMMON_INFO))
+        .find(|p| p.first() == Some(&server_packets::opcodes::NPC_INFO))
         .expect("SummonInfo sent");
     // The name is UTF-16LE in the packet body.
     let wide: Vec<u8> = owner_name
@@ -390,7 +390,7 @@ fn a_servitor_entering_view_is_introduced_as_a_summon() {
         .filter_map(|p| p.first().copied())
         .collect();
     assert!(
-        ops.contains(&server_packets::opcodes::SUMMON_INFO),
+        ops.contains(&server_packets::opcodes::NPC_INFO),
         "introduced as a summon: {ops:?}"
     );
 }
@@ -554,35 +554,8 @@ fn a_dead_servitor_stops_ticking() {
 // Pets (slice 6)
 // ---------------------------------------------------------------------------
 
-/// A party member's summon must appear in everyone else's party window. The
-/// count was hard-coded to 0, so it never did — the third hard-coded-zero
-/// count found by the sweep that started with `CharInfo`'s cubics.
-#[test]
-fn the_party_window_carries_a_members_summon() {
-    let (mut world, _db, _l) = servitor_world();
-    let _rx = ingame_caster(&mut world, CID, OWNER, 0, 0);
-
-    let before = crate::game_loop::party::member_view(&world, OWNER).unwrap();
-    assert!(before.summons.is_empty(), "no summon, no rows");
-
-    summon_servitor(&mut world, OWNER, PANTHER, 1, 1200, 0, 0).unwrap();
-
-    let after = crate::game_loop::party::member_view(&world, OWNER).unwrap();
-    assert_eq!(
-        after.summons.len(),
-        1,
-        "the servitor shows up in the party window"
-    );
-    assert_eq!(after.summons[0].summon_type, 2, "2 = servitor");
-    assert!(
-        after.summons[0].max_hp > 0,
-        "and carries real vitals for the HP bar"
-    );
-}
-
 /// The owner→summon link is what makes the lookup readable from `&World`.
-/// Unsummoning must clear it, or the party window would keep showing a
-/// creature that no longer exists.
+/// Unsummoning must clear it.
 #[test]
 fn unsummoning_clears_the_owner_link() {
     let (mut world, _db, _l) = servitor_world();
@@ -592,13 +565,6 @@ fn unsummoning_clears_the_owner_link() {
 
     unsummon_servitor(&mut world, OWNER);
     assert!(servitor_of(&world, OWNER).is_none(), "link cleared");
-    assert!(
-        crate::game_loop::party::member_view(&world, OWNER)
-            .unwrap()
-            .summons
-            .is_empty(),
-        "and the party window row goes with it"
-    );
 }
 
 // ---------------------------------------------------------------------------
@@ -725,7 +691,7 @@ fn betray_turns_a_servitor_against_its_owner_and_it_stops_obeying() {
     assert!(
         has_system_message(
             &pkts,
-            server_packets::sm_ids::YOUR_SERVITOR_IS_UNRESPONSIVE_AND_WILL_NOT_OBEY_ANY_ORDERS
+            server_packets::sm_ids::YOUR_PET_SERVITOR_IS_UNRESPONSIVE_AND_WILL_NOT_OBEY_ANY_ORDERS
         ),
         "a betrayed servitor refuses its owner's commands"
     );

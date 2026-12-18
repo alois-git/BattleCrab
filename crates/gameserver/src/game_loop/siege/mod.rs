@@ -108,7 +108,7 @@ pub(crate) fn start_siege(world: &mut World, castle_id: i32) {
     super::space::zones::refresh_siege_zone_for_all(world);
 
     // "The <castle> siege has started." + the siege sound, to everyone.
-    broadcast_sm(world, sm_ids::THE_S1_SIEGE_HAS_STARTED, castle_id);
+    broadcast_sm(world, sm_ids::THE_SIEGE_OF_S1_HAS_STARTED, castle_id);
     world.broadcast_to_all_online(&server_packets::play_sound("systemmsg_eu.17"));
 
     // Auto-end after the siege length (Java `ScheduleEndSiegeTask`).
@@ -214,7 +214,7 @@ pub(crate) fn handle_siege_fame(world: &mut World, player_oid: i32) {
         send_sm_to_player(
             world,
             player_oid,
-            sm_ids::YOU_HAVE_ACQUIRED_S1_FAME,
+            sm_ids::YOU_HAVE_ACQUIRED_S1_SP,
             &[SmParam::Int(amount)],
         );
         crate::game_loop::character::player_info::broadcast_user_info(world, player_oid);
@@ -327,7 +327,7 @@ pub(crate) fn end_siege(world: &mut World, castle_id: i32) {
         c.first_mid_victory = false;
     }
 
-    broadcast_sm(world, sm_ids::THE_S1_SIEGE_HAS_FINISHED, castle_id);
+    broadcast_sm(world, sm_ids::THE_SIEGE_OF_S1_HAS_FINISHED, castle_id);
     world.broadcast_to_all_online(&server_packets::play_sound("systemmsg_eu.18"));
 
     // The winner is whoever owns the castle at the end (an attacker only owns it

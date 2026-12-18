@@ -362,8 +362,16 @@ pub(crate) fn handle_victim_flee(world: &mut crate::world::World, npc_oid: i32) 
     ai::move_npc_to(world, npc_oid, pos.x + dx, pos.y + dy, pos.z);
     let msg = VICTIM_MSG[world.roll(3) as usize];
     if let Some(npc_id) = npc_id_of(world, npc_oid) {
-        let pkt = crate::network::server_packets::npc_say(npc_oid, npc_id, msg);
-        if let Some(region) = region_cell_of(world, npc_oid) {
+        let pkt = crate::game_loop::npc::say::npc_string_packet(
+            npc_oid,
+            npc_id,
+            crate::network::server_packets::CHAT_NPC_GENERAL,
+            msg,
+            None,
+        );
+        if let Some(pkt) = pkt
+            && let Some(region) = region_cell_of(world, npc_oid)
+        {
             crate::game_loop::net::broadcast::broadcast_near_region(world, region, &pkt);
         }
     }

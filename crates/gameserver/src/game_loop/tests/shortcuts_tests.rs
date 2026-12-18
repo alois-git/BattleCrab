@@ -1,24 +1,41 @@
 use super::*;
 use crate::game_loop::client::shortcuts;
 
-/// Registering a skill shortcut echoes `ShortCutRegister` + a `SkillList`
-/// re-send (Java's quirk) and persists; deleting it re-sends the whole
-/// (now empty) `ShortCutInit` and deletes the row.
+/// CT_0 `RequestShortcutReg` stores a SKILL slot only for a skill the player
+/// knows (at their own level).
+fn know_skill(world: &mut World, oid: i32, id: i32, level: i32) {
+    world
+        .objects
+        .get_component_mut::<SkillBook>(&oid)
+        .unwrap()
+        .0
+        .insert(id, level);
+}
+
+/// Registering a skill shortcut echoes `ShortcutRegister` (CT_0 sends only
+/// that) and stores it; deleting it re-sends the whole (now empty)
+/// `ShortcutInit`.
 #[test]
 fn register_and_delete_shortcut_round_trip() {
     let (mut world, _db_tx, mut db_rx, _link) = test_world();
     let mut rx = ingame_player(&mut world, 1, 3001, 0, 0, 0);
+    drain(&mut rx);
 
+    // An unknown skill is neither stored nor echoed.
+    shortcuts::handle_request_short_cut_reg(&mut world, 1, &shortcut_reg_body(2, 13, 1177, 1));
+    assert!(drain(&mut rx).is_empty());
+    assert!(player_shortcuts(&world, 3001).is_empty());
+
+    know_skill(&mut world, 3001, 1177, 1);
     shortcuts::handle_request_short_cut_reg(&mut world, 1, &shortcut_reg_body(2, 13, 1177, 1));
     let packets = drain(&mut rx);
-    assert_eq!(packets.len(), 2);
+    assert_eq!(packets.len(), 1);
     assert_eq!(packets[0][0], server_packets::opcodes::SHORT_CUT_REGISTER);
     assert_eq!(
         i32::from_le_bytes([packets[0][1], packets[0][2], packets[0][3], packets[0][4]]),
         2,
         "SKILL type"
     );
-    assert_eq!(packets[1][0], 0x5F, "SkillList re-send");
     let scs = player_shortcuts(&world, 3001);
     assert_eq!(scs.len(), 1);
     assert_eq!(
@@ -53,16 +70,17 @@ fn register_and_delete_shortcut_round_trip() {
 }
 
 /// An ITEM shortcut referencing an object id not in the inventory isn't
-/// stored or persisted — but the `ShortCutRegister` echo and `SkillList`
-/// still go out, exactly like Java's unconditional replies.
+/// stored or persisted — but the `ShortcutRegister` echo still goes out,
+/// exactly like CT_0's unconditional reply.
 #[test]
 fn item_shortcut_without_item_not_stored_but_echoed() {
     let (mut world, _db_tx, mut db_rx, _link) = test_world();
     let mut rx = ingame_player(&mut world, 1, 3001, 0, 0, 0);
+    drain(&mut rx);
 
     shortcuts::handle_request_short_cut_reg(&mut world, 1, &shortcut_reg_body(1, 0, 999_999, 0));
     let packets = drain(&mut rx);
-    assert_eq!(packets.len(), 2);
+    assert_eq!(packets.len(), 1);
     assert_eq!(packets[0][0], server_packets::opcodes::SHORT_CUT_REGISTER);
     assert!(player_shortcuts(&world, 3001).is_empty(), "not stored");
     assert!(drain_db(&mut db_rx).is_empty(), "not persisted");
@@ -151,7 +169,7 @@ fn make_macro_validations_and_recurring_rejection() {
     );
     assert_eq!(
         sm_id(&rx.try_recv().unwrap()),
-        server_packets::sm_ids::YOU_MAY_CREATE_UP_TO_48_MACROS
+        server_packets::sm_ids::YOU_MAY_CREATE_UP_TO_24_MACROS
     );
     world
         .objects
@@ -164,16 +182,17 @@ fn make_macro_validations_and_recurring_rejection() {
         "no rejected macro persisted"
     );
 
-    // A valid macro: id 0 → allocated 1000, ADD echo, persisted.
+    // A valid macro: id 0 → allocated 1000; CT_0 `MacroList.sendUpdate`
+    // re-sends the whole list (rev, 0, count, has-macro, macro).
     shortcuts::handle_request_make_macro(
         &mut world,
         1,
         &make_macro_body(0, "buffs", "d", &[(1, 1177, 1, ""), (3, 0, 0, "/sit")]),
     );
     let pkt = rx.try_recv().unwrap();
-    assert_eq!(pkt[0], server_packets::opcodes::MACRO_LIST);
-    assert_eq!(pkt[1], 1, "ADD");
-    assert_eq!(i32::from_le_bytes([pkt[2], pkt[3], pkt[4], pkt[5]]), 1000);
+    assert_eq!(pkt[0], server_packets::opcodes::SEND_MACRO_LIST);
+    assert_eq!((pkt[6], pkt[7]), (1, 1), "one macro, carried");
+    assert_eq!(i32::from_le_bytes([pkt[8], pkt[9], pkt[10], pkt[11]]), 1000);
     assert_eq!(macros_of(&world), 1);
     let stored = world
         .objects
@@ -190,14 +209,15 @@ fn make_macro_validations_and_recurring_rejection() {
         "macro create does not touch the DB"
     );
 
-    // Editing it (real id) → MODIFY echo, still one macro.
+    // Editing it (real id) → list re-sent, still one macro.
     shortcuts::handle_request_make_macro(
         &mut world,
         1,
         &make_macro_body(1000, "buffs2", "d", &[(1, 1177, 1, "")]),
     );
     let pkt = rx.try_recv().unwrap();
-    assert_eq!(pkt[1], 2, "MODIFY");
+    assert_eq!(pkt[0], server_packets::opcodes::SEND_MACRO_LIST);
+    assert_eq!(pkt[6], 1, "still one macro");
     assert_eq!(macros_of(&world), 1);
     assert_eq!(
         world
@@ -212,7 +232,7 @@ fn make_macro_validations_and_recurring_rejection() {
 }
 
 /// Deleting a macro removes it, cascade-deletes the panel slots holding it
-/// (each re-sending `ShortCutInit`, like Java), and echoes the DELETE
+/// (each re-sending `ShortcutInit`, like Java), and re-sends the (now empty)
 /// `SendMacroList`.
 #[test]
 fn delete_macro_cascades_panel_slots() {
@@ -252,8 +272,8 @@ fn delete_macro_cascades_panel_slots() {
         server_packets::opcodes::SHORT_CUT_INIT,
         "cascade re-sends the panel"
     );
-    assert_eq!(packets[1][0], server_packets::opcodes::MACRO_LIST);
-    assert_eq!(packets[1][1], 0, "DELETE");
+    assert_eq!(packets[1][0], server_packets::opcodes::SEND_MACRO_LIST);
+    assert_eq!((packets[1][6], packets[1][7]), (0, 0), "empty list");
     // Memory-first: the macro removal + shortcut cascade are in-memory (asserted
     // above); nothing is written per action.
     assert!(
@@ -270,6 +290,7 @@ fn delete_macro_cascades_panel_slots() {
 fn skill_upgrade_updates_matching_shortcuts() {
     let (mut world, _db_tx, mut db_rx, _link) = test_world();
     let mut rx = ingame_player(&mut world, 1, 3001, 0, 0, 0);
+    know_skill(&mut world, 3001, 1177, 1);
     shortcuts::handle_request_short_cut_reg(&mut world, 1, &shortcut_reg_body(2, 0, 1177, 1));
     shortcuts::handle_request_short_cut_reg(&mut world, 1, &shortcut_reg_body(3, 1, 2, 0)); // an ACTION, untouched
     drain(&mut rx);
@@ -283,7 +304,8 @@ fn skill_upgrade_updates_matching_shortcuts() {
             .find(|sc| sc.kind == ShortcutType::Action)
             .unwrap()
             .level,
-        0
+        -1,
+        "CT_0 stores non-skill slots at level -1"
     );
     let packets = drain(&mut rx);
     assert_eq!(packets.len(), 1);
@@ -394,8 +416,8 @@ fn enter_world_sends_macros_and_shortcut_panel() {
             .position(|p| p[0] == op)
             .unwrap_or_else(|| panic!("opcode 0x{op:02x} missing"))
     };
-    let macro_pos = pos(server_packets::opcodes::MACRO_LIST);
-    let item_list_pos = pos(0x11);
+    let macro_pos = pos(server_packets::opcodes::SEND_MACRO_LIST);
+    let item_list_pos = pos(server_packets::opcodes::ITEM_LIST);
     let shortcut_pos = pos(server_packets::opcodes::SHORT_CUT_INIT);
     assert!(macro_pos < item_list_pos, "macros before ItemList");
     assert!(item_list_pos < shortcut_pos, "ShortCutInit after ItemList");

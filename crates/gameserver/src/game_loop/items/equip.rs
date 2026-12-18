@@ -3,7 +3,6 @@
 
 use super::use_etc_item;
 use crate::game_loop::character::inventory;
-use crate::game_loop::helpers::send_to_client;
 use crate::model::inventory::Inventory;
 use crate::world::World;
 /// The cursed-weapon half of `UseItem.runImpl`'s equipable branch: a wielder of
@@ -436,13 +435,6 @@ pub(crate) fn refresh_equip_state(world: &mut World, client_id: u32, object_id: 
         vitals.cur_mp = vitals.cur_mp.min(vitals.max_mp as f64);
     }
 
-    let Some(inventory) = world.objects.get_component::<Inventory>(&object_id) else {
-        return;
-    };
-    send_to_client(
-        world,
-        client_id,
-        crate::network::enter_world::ex_user_info_equip_slot(object_id, inventory),
-    );
+    let _ = client_id;
     crate::game_loop::character::player_info::send_user_info(world, object_id);
 }

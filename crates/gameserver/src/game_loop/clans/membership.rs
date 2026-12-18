@@ -87,7 +87,7 @@ fn check_clan_join_condition(
         send_sm_with(
             world,
             requestor_oid,
-            sm_ids::AFTER_A_CLAN_MEMBER_IS_DISMISSED_THE_CLAN_MUST_WAIT_A_DAY,
+            sm_ids::AFTER_A_CLAN_MEMBER_IS_DISMISSED_FROM_A_CLAN_THE_CLAN_MUST_WAIT_AT_LEAST_A_DAY_BEFORE_ACCEPTING_A_NEW_MEMBER,
             &[],
         );
         return false;
@@ -96,7 +96,7 @@ fn check_clan_join_condition(
         send_sm_with(
             world,
             requestor_oid,
-            sm_ids::S1_IS_ALREADY_A_MEMBER_OF_ANOTHER_CLAN,
+            sm_ids::S1_IS_WORKING_WITH_ANOTHER_CLAN,
             &[SmParam::Text(target.name.clone())],
         );
         return false;
@@ -105,7 +105,7 @@ fn check_clan_join_condition(
         send_sm_with(
             world,
             requestor_oid,
-            sm_ids::C1_CANNOT_JOIN_THE_CLAN_ONE_DAY_HAS_NOT_PASSED_SINCE_LEAVING,
+            sm_ids::S1_CANNOT_JOIN_THE_CLAN_BECAUSE_ONE_DAY_HAS_NOT_YET_PASSED_SINCE_HE_SHE_LEFT_ANOTHER_CLAN,
             &[SmParam::Text(target.name.clone())],
         );
         return false;
@@ -120,7 +120,7 @@ fn check_clan_join_condition(
         send_sm_with(
             world,
             requestor_oid,
-            sm_ids::IN_ORDER_TO_JOIN_THE_CLAN_ACADEMY_YOU_MUST_BE_UNAFFILIATED,
+            sm_ids::TO_JOIN_A_CLAN_ACADEMY_CHARACTERS_MUST_BE_LEVEL_40_OR_BELOW_NOT_BELONG_ANOTHER_CLAN_AND_NOT_YET_COMPLETED_THEIR_2ND_CLASS_TRANSFER,
             &[],
         );
         return false;
@@ -130,11 +130,11 @@ fn check_clan_join_condition(
             send_sm_with(
                 world,
                 requestor_oid,
-                sm_ids::S1_IS_FULL_AND_CANNOT_ACCEPT_ADDITIONAL_CLAN_MEMBERS,
+                sm_ids::S1_IS_FULL_AND_CANNOT_ACCEPT_ADDITIONAL_CLAN_MEMBERS_AT_THIS_TIME,
                 &[SmParam::Text(clan.name.clone())],
             );
         } else {
-            send_sm_with(world, requestor_oid, sm_ids::THE_CLAN_IS_FULL, &[]);
+            send_sm_with(world, requestor_oid, sm_ids::THE_ACADEMY_ROYAL_GUARD_ORDER_OF_KNIGHTS_IS_FULL_AND_CANNOT_ACCEPT_NEW_MEMBERS_AT_THIS_TIME, &[]);
         }
         return false;
     }
@@ -202,12 +202,17 @@ pub(crate) fn handle_request_join_pledge(world: &mut World, client_id: u32, body
         crate::game_loop::party::REQUEST_TIMEOUT_TICKS,
     );
     let clan_name = clan_name_or_empty(world, clan_id);
+    let sub_pledge_name = world
+        .clans
+        .get(&clan_id)
+        .and_then(|c| c.sub_pledges.get(&pledge_type))
+        .map(|sp| sp.name.clone());
     send_to_member(
         world,
         target_oid,
         server_packets::ask_join_pledge(
             player,
-            &player_name_or_empty(world, player),
+            sub_pledge_name.as_deref(),
             pledge_type,
             &clan_name,
         ),
@@ -374,28 +379,16 @@ pub(crate) fn add_clan_member(world: &mut World, clan_id: i32, player_oid: i32, 
         apply_clan_advent(world, player_oid);
     }
 
-    let add = server_packets::pledge_show_member_list_add(&member);
-    let info =
-        server_packets::pledge_show_info_update(world.clans.get(&clan_id).expect("inserted above"));
-    let count = server_packets::ex_pledge_count(
-        world
-            .clans
-            .get(&clan_id)
-            .map(|c| c.members.len())
-            .unwrap_or(0) as i32,
-    );
+    let add = server_packets::pledge_show_member_list_add(&member, true);
+    let info = super::pledge_show_info_update_of(world, clan_id).expect("inserted above");
     for oid in online_members(world, clan_id) {
         if oid != player_oid {
             send_to_member(world, oid, add.clone());
         }
         send_to_member(world, oid, info.clone());
-        send_to_member(world, oid, count.clone());
     }
     // "this activates the clan tab on the new member".
-    for pkt in server_packets::pledge_show_member_list_all_tabs(
-        world.clans.get(&clan_id).expect("inserted above"),
-        &world.objects,
-    ) {
+    for pkt in super::pledge_member_list_burst(world, clan_id) {
         send_to_member(world, player_oid, pkt);
     }
     crate::game_loop::character::player_info::broadcast_user_info(world, player_oid);
@@ -544,19 +537,14 @@ pub(crate) fn handle_request_withdrawal_pledge(world: &mut World, client_id: u32
         return;
     }
     if p.clan_leader {
-        send_sm_with(
-            world,
-            player,
-            sm_ids::A_CLAN_LEADER_CANNOT_WITHDRAW_FROM_THEIR_OWN_CLAN,
-            &[],
-        );
+        send_sm_with(world, player, sm_ids::THE_CLAN_LEADER_CANNOT_WITHDRAW, &[]);
         return;
     }
     if crate::game_loop::combat::has_attack_stance(world, player) {
         send_sm_with(
             world,
             player,
-            sm_ids::YOU_CANNOT_LEAVE_A_CLAN_WHILE_ENGAGED_IN_COMBAT,
+            sm_ids::ONE_CANNOT_LEAVE_ONE_S_CLAN_DURING_COMBAT,
             &[],
         );
         return;
@@ -576,19 +564,11 @@ pub(crate) fn handle_request_withdrawal_pledge(world: &mut World, client_id: u32
         clan_id,
         &server_packets::pledge_show_member_list_delete(&name),
     );
-    let count = server_packets::ex_pledge_count(
-        world
-            .clans
-            .get(&clan_id)
-            .map(|c| c.members.len())
-            .unwrap_or(0) as i32,
-    );
-    broadcast_to_clan(world, clan_id, &count);
     send_sm_with(world, player, sm_ids::YOU_HAVE_WITHDRAWN_FROM_THE_CLAN, &[]);
     send_sm_with(
         world,
         player,
-        sm_ids::AFTER_LEAVING_A_CLAN_YOU_MUST_WAIT_A_DAY_BEFORE_JOINING_ANOTHER,
+        sm_ids::AFTER_LEAVING_OR_HAVING_BEEN_DISMISSED_FROM_A_CLAN_YOU_MUST_WAIT_AT_LEAST_A_DAY_BEFORE_JOINING_ANOTHER_CLAN,
         &[],
     );
 }
@@ -670,7 +650,7 @@ pub(crate) fn handle_request_oust_pledge_member(world: &mut World, client_id: u3
     send_sm_with(
         world,
         player,
-        sm_ids::AFTER_A_CLAN_MEMBER_IS_DISMISSED_THE_CLAN_MUST_WAIT_A_DAY,
+        sm_ids::AFTER_A_CLAN_MEMBER_IS_DISMISSED_FROM_A_CLAN_THE_CLAN_MUST_WAIT_AT_LEAST_A_DAY_BEFORE_ACCEPTING_A_NEW_MEMBER,
         &[],
     );
     broadcast_to_clan(
@@ -678,19 +658,11 @@ pub(crate) fn handle_request_oust_pledge_member(world: &mut World, client_id: u3
         clan_id,
         &server_packets::pledge_show_member_list_delete(&member.name),
     );
-    let count = server_packets::ex_pledge_count(
-        world
-            .clans
-            .get(&clan_id)
-            .map(|c| c.members.len())
-            .unwrap_or(0) as i32,
-    );
-    broadcast_to_clan(world, clan_id, &count);
     if member_online {
         send_sm_with(
             world,
             member.char_id,
-            sm_ids::YOU_HAVE_RECENTLY_BEEN_DISMISSED_FROM_A_CLAN,
+            sm_ids::YOU_HAVE_RECENTLY_BEEN_DISMISSED_FROM_A_CLAN_YOU_ARE_NOT_ALLOWED_TO_JOIN_ANOTHER_CLAN_FOR_24_HOURS,
             &[],
         );
     }
@@ -736,7 +708,7 @@ pub(crate) fn handle_dissolve_clan(world: &mut World, client_id: u32, player_oid
         send_sm(
             world,
             client_id,
-            sm_ids::YOU_CANNOT_DISSOLVE_A_CLAN_DURING_A_SIEGE,
+            sm_ids::YOU_CANNOT_DISSOLVE_A_CLAN_DURING_A_SIEGE_OR_WHILE_PROTECTING_A_CASTLE,
         );
         return;
     }
@@ -744,7 +716,7 @@ pub(crate) fn handle_dissolve_clan(world: &mut World, client_id: u32, player_oid
         send_sm(
             world,
             client_id,
-            sm_ids::YOU_CANNOT_DISSOLVE_A_CLAN_DURING_A_SIEGE,
+            sm_ids::YOU_CANNOT_DISSOLVE_A_CLAN_DURING_A_SIEGE_OR_WHILE_PROTECTING_A_CASTLE,
         );
         return;
     }

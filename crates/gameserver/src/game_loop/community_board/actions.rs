@@ -234,7 +234,6 @@ pub(super) fn cast_animation(
         skill.id,
         skill.level,
         skill.hit_time,
-        skill.reuse_delay_group,
         skill.reuse_delay,
     );
     send_to_client(world, client_id, pkt);

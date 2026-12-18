@@ -106,12 +106,12 @@ fn toggle_is_on(world: &World, item_id: i32) -> bool {
         .is_some_and(|p| p.auto_shots.contains(&item_id))
 }
 
-/// The `(item_id, enable, shot_type)` of every `ExAutoSoulShot` in `packets`.
-fn auto_shot_echoes(packets: &[Vec<u8>]) -> Vec<(i32, i32, i32)> {
+/// The `(item_id, enable)` of every CT_0 `ExAutoSoulShot` in `packets`.
+fn auto_shot_echoes(packets: &[Vec<u8>]) -> Vec<(i32, i32)> {
     packets
         .iter()
         .filter(|p| {
-            p.len() >= 15
+            p.len() >= 11
                 && p[0] == server_packets::opcodes::EX
                 && i16::from_le_bytes(p[1..3].try_into().unwrap())
                     == server_packets::opcodes::EX_AUTO_SOUL_SHOT
@@ -120,7 +120,6 @@ fn auto_shot_echoes(packets: &[Vec<u8>]) -> Vec<(i32, i32, i32)> {
             (
                 i32::from_le_bytes(p[3..7].try_into().unwrap()),
                 i32::from_le_bytes(p[7..11].try_into().unwrap()),
-                i32::from_le_bytes(p[11..15].try_into().unwrap()),
             )
         })
         .collect()
@@ -151,7 +150,7 @@ fn a_partial_soulshot_stack_retires_the_toggle() {
     let packets = drain(&mut rx);
     assert_eq!(
         auto_shot_echoes(&packets),
-        vec![(BEAST_SOULSHOT, 0, model::ShotType::Soulshots as i32)],
+        vec![(BEAST_SOULSHOT, 0)],
         "the client is told the toggle went dark"
     );
     assert!(
@@ -412,7 +411,7 @@ fn a_partial_spiritshot_stack_retires_the_toggle() {
     let packets = drain(&mut rx);
     assert_eq!(
         auto_shot_echoes(&packets),
-        vec![(BEAST_SPIRITSHOT, 0, model::ShotType::Spiritshots as i32)],
+        vec![(BEAST_SPIRITSHOT, 0)],
         "echoed as a spiritshot toggle, not a soulshot one"
     );
     assert!(has_sm(
@@ -474,7 +473,7 @@ fn retiring_one_shot_kind_leaves_the_other_armed() {
     );
     assert_eq!(
         auto_shot_echoes(&drain(&mut rx)),
-        vec![(BEAST_SOULSHOT, 0, model::ShotType::Soulshots as i32)],
+        vec![(BEAST_SOULSHOT, 0)],
         "only the dry kind is echoed off"
     );
 }

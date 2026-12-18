@@ -35,7 +35,7 @@ fn warehouse_deposit_withdraw_and_persist() {
     w.write_u8(cop::SEND_WARE_HOUSE_DEPOSIT_LIST);
     w.write_i32(1);
     w.write_i32(adena_oid);
-    w.write_i64(400);
+    w.write_i32(400);
     on_packet(&mut world, 1, w.into_bytes());
     assert_eq!(inv_adena(&world), 600, "400 left inventory");
     assert_eq!(wh_adena(&world), 400, "400 in warehouse");
@@ -69,7 +69,7 @@ fn warehouse_deposit_withdraw_and_persist() {
     w.write_u8(cop::SEND_WARE_HOUSE_WITH_DRAW_LIST);
     w.write_i32(1);
     w.write_i32(wh_oid);
-    w.write_i64(150);
+    w.write_i32(150);
     on_packet(&mut world, 1, w.into_bytes());
     assert_eq!(wh_adena(&world), 250, "150 withdrawn");
     assert_eq!(inv_adena(&world), 750, "back in inventory");
@@ -95,7 +95,7 @@ fn crystallize_item_yields_crystals_when_skilled() {
         let mut w = PacketWriter::new();
         w.write_u8(cop::REQUEST_CRYSTALLIZE_ITEM);
         w.write_i32(oid);
-        w.write_i64(1);
+        w.write_i32(1);
         w.into_bytes()
     };
 
@@ -158,7 +158,7 @@ fn freight_withdraw_and_persist() {
         w.write_u8(cop::SEND_WARE_HOUSE_WITH_DRAW_LIST);
         w.write_i32(1);
         w.write_i32(fr_oid);
-        w.write_i64(120);
+        w.write_i32(120);
         w.into_bytes()
     };
     on_packet(&mut world, 1, withdraw);
@@ -281,7 +281,7 @@ fn freight_send_delivers_to_an_offline_character() {
     w.write_i32(9902);
     w.write_i32(1);
     w.write_i32(crystal);
-    w.write_i64(4);
+    w.write_i32(4);
     on_packet(&mut world, 1, w.into_bytes());
 
     let inv = world.objects.get_component::<Inventory>(&9901).unwrap();
@@ -337,7 +337,7 @@ fn freight_send_refuses_bad_items_and_strangers() {
     w.write_i32(9904);
     w.write_i32(1);
     w.write_i32(adena_oid);
-    w.write_i64(100);
+    w.write_i32(100);
     on_packet(&mut world, 1, w.into_bytes());
     assert_eq!(
         world
@@ -355,7 +355,7 @@ fn freight_send_refuses_bad_items_and_strangers() {
     w.write_i32(7777);
     w.write_i32(1);
     w.write_i32(crystal);
-    w.write_i64(5);
+    w.write_i32(5);
     on_packet(&mut world, 1, w.into_bytes());
     let inv = world.objects.get_component::<Inventory>(&9903).unwrap();
     assert_eq!(inv.count_of(10649), 5, "nothing was sent to a stranger");

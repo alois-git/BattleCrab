@@ -38,19 +38,6 @@ impl PlayerVariables {
 /// `Config.VITALITY_MAX_ITEMS_ALLOWED` and reported by `ExVitalityEffectInfo`.
 pub const VITALITY_ITEMS_USED: &str = "VITALITY_ITEMS_USED";
 
-/// `PlayerVariables.UI_KEY_MAPPING` — the client's saved key layout, stored as
-/// Java stores it: the raw bytes joined by tabs (`RequestSaveKeyMapping`'s
-/// `SPLIT_VAR`), replayed verbatim by `ExUISetting`.
-pub const UI_KEY_MAPPING: &str = "UI_KEY_MAPPING";
-
-/// `PlayerVariables.WORLD_CHAT_VARIABLE_NAME` — how many world-chat lines the
-/// character has spent today (Java `Player.getWorldChatUsed`/`setWorldChatUsed`).
-///
-/// Counts **up** toward the quota rather than down from it, which is why the
-/// daily reset writes `0` and not the per-day allowance: the allowance is
-/// config (`WorldChatPointsPerDay`) and can change under a stored value.
-pub const WORLD_CHAT_USED: &str = "WORLD_CHAT_USED";
-
 /// Java `AutoPlaySettings` + the auto-attack half of `AutoUseSettings` — the
 /// `.play` panel's state. Persisted through `PlayerVariables` at logout
 /// (`AUTO_USE_SETTINGS`), so the panel survives a relog; whether the *loop*
@@ -112,10 +99,13 @@ pub struct Shortcuts(pub std::collections::BTreeMap<i32, crate::model::shortcut:
 
 /// Server-stored macros (Java `Player._macros`), insertion-ordered like
 /// Java's `LinkedHashMap`. `next_id` is `MacroList._macroId` (starts at
-/// 1000). Player-only; registry logic in `model/shortcut.rs`.
+/// 1000); `revision` is `MacroList._revision`, the counter every
+/// `SendMacroList` carries (bumped once per update burst). Player-only;
+/// registry logic in `model/shortcut.rs`.
 #[derive(Component, Debug, Clone)]
 pub struct Macros {
     pub next_id: i32,
+    pub revision: i32,
     pub entries: Vec<crate::model::shortcut::Macro>,
 }
 

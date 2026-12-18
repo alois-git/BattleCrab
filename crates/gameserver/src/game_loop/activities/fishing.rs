@@ -17,7 +17,6 @@ use crate::game_loop::helpers::is_dead;
 use crate::game_loop::items;
 use crate::game_loop::space::position::maybe_position;
 use crate::game_loop::space::position::region_cell_of;
-use crate::game_loop::space::zones::in_zone;
 use crate::model::Player;
 use crate::model::components::player::FishingSession;
 use crate::model::inventory::{Inventory, PaperdollSlot};
@@ -33,25 +32,6 @@ use crate::scheduler::ms_to_ticks;
 const REASON_WIN: u8 = 0;
 const REASON_LOSE: u8 = 1;
 const REASON_STOP: u8 = 2;
-
-/// `ExRequestAutoFish`: toggle the auto-fishing loop.
-pub(crate) fn toggle_fishing(world: &mut World, player: i32) {
-    let fishing = world
-        .objects
-        .get_component::<FishingSession>(&player)
-        .map(|f| f.is_fishing)
-        .unwrap_or(false);
-    if fishing {
-        stop_fishing(world, player, REASON_STOP);
-    } else {
-        start_fishing(world, player);
-    }
-}
-
-fn start_fishing(world: &mut World, player: i32) {
-    set_session(world, player, |f| f.is_fishing = true);
-    cast_line(world, player);
-}
 
 /// Java `Player.getActiveWeaponInstance()` (RHand) item id, or 0.
 fn equipped_rod(world: &World, player: i32) -> i32 {
@@ -69,14 +49,6 @@ fn equipped_bait(world: &World, player: i32) -> i32 {
         .get_component::<Inventory>(&player)
         .map(|inv| inv.paperdoll_item_id(PaperdollSlot::LHand))
         .unwrap_or(0)
-}
-
-/// Whether the client's auto-fish button should be lit (Java `FishingZone`'s
-/// `ExAutoFishAvailable` poll, condensed): the player stands in a FishingZone
-/// and meets [`can_fish`] (rod, bait, level, not underwater). Fired on zone
-/// transitions from [`revalidate_zone`](crate::game_loop::space::zones::revalidate_zone).
-pub(crate) fn fishing_available(world: &World, player: i32) -> bool {
-    in_zone(world, player, ZoneKind::Fishing) && can_fish(world, player)
 }
 
 /// Java `Fishing.canFish` (slice-1 subset): alive, a real fishing rod equipped,
@@ -200,15 +172,12 @@ fn cast_line(world: &mut World, player: i32) {
     );
     let _ = wait_min; // used by the reel handler when scheduling the next cast
 
-    let start = sp::ex_fishing_start(player, (bx, by, bz));
+    // The Classic single-action fishing has no fish group or night lure; CT_0's
+    // defaults for those are 0 / day lure.
+    let start = sp::ex_fishing_start(player, 0, (bx, by, bz), false);
     if let Some(region) = region {
         broadcast::broadcast_near_region(world, region, &start);
     }
-    send_to_player(
-        world,
-        player,
-        sp::ex_user_info_fishing(player, true, (bx, by, bz)),
-    );
 }
 
 /// The `FishingReel` scheduled task: reel in (win/lose), then queue the next cast.
@@ -349,18 +318,13 @@ pub(crate) fn stop_fishing(world: &mut World, player: i32, reason: u8) {
     });
     if was_fishing {
         broadcast_end(world, player, reason);
-        send_to_player(
-            world,
-            player,
-            sp::ex_user_info_fishing(player, false, (0, 0, 0)),
-        );
     }
 }
 
 // --- helpers ---
 
 fn broadcast_end(world: &World, player: i32, reason: u8) {
-    let pkt = sp::ex_fishing_end(player, reason);
+    let pkt = sp::ex_fishing_end(player, reason == REASON_WIN);
     broadcast::broadcast_from(world, player, &pkt);
 }
 

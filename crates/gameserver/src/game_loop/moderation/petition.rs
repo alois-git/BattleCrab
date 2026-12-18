@@ -4,7 +4,6 @@
 //! persists. The `PetitionManager` holds state; the notice/HTML orchestration
 //! lives here, where the client sessions are reachable.
 
-use crate::db::DbCommand;
 use crate::enums::ChatType;
 use crate::game_loop::helpers::is_gm;
 use crate::game_loop::helpers::send_to_player;
@@ -38,7 +37,7 @@ fn any_gm_online(world: &World) -> bool {
 /// Java `AdminData.broadcastToGMs(new CreatureSay(...))` — a `HeroVoice` line to
 /// every online GM, authored by `author`.
 fn broadcast_to_gms(world: &World, author: &str, text: &str) {
-    let say = sp::creature_say(0, ChatType::HeroVoice, author, text, None);
+    let say = sp::creature_say(0, ChatType::HeroVoice, author, text);
     for cs in world.clients.values() {
         if let ClientSession::InGame(s) = cs
             && is_gm(world, s.player_object_id())
@@ -70,7 +69,7 @@ pub(crate) fn on_request_petition(world: &mut World, client_id: u32, body: &[u8]
         send_sm(
             world,
             sender,
-            sm_ids::THERE_ARE_NO_GMS_CURRENTLY_VISIBLE,
+            sm_ids::THERE_ARE_NO_GMS_CURRENTLY_VISIBLE_IN_THE_PUBLIC_LIST_AS_THEY_MAY_BE_PERFORMING_OTHER_FUNCTIONS_AT_THE_MOMENT,
             &[],
         );
         return;
@@ -79,7 +78,7 @@ pub(crate) fn on_request_petition(world: &mut World, client_id: u32, body: &[u8]
         send_sm(
             world,
             sender,
-            sm_ids::THE_GAME_CLIENT_ENCOUNTERED_AN_ERROR_PETITION_SERVER,
+            sm_ids::THE_GAME_CLIENT_ENCOUNTERED_AN_ERROR_AND_WAS_UNABLE_TO_CONNECT_TO_THE_PETITION_SERVER,
             &[],
         );
         return;
@@ -97,7 +96,7 @@ pub(crate) fn on_request_petition(world: &mut World, client_id: u32, body: &[u8]
         send_sm(
             world,
             sender,
-            sm_ids::THE_PETITION_SERVICE_IS_CURRENTLY_UNAVAILABLE,
+            sm_ids::THE_PETITION_SYSTEM_IS_CURRENTLY_UNAVAILABLE_PLEASE_TRY_AGAIN_LATER,
             &[],
         );
         return;
@@ -107,7 +106,7 @@ pub(crate) fn on_request_petition(world: &mut World, client_id: u32, body: &[u8]
         send_sm(
             world,
             sender,
-            sm_ids::WE_HAVE_RECEIVED_S1_PETITIONS_FROM_YOU_TODAY_MAXIMUM,
+            sm_ids::WE_HAVE_RECEIVED_S1_PETITIONS_FROM_YOU_TODAY_AND_THAT_IS_THE_MAXIMUM_THAT_YOU_CAN_SUBMIT_IN_ONE_DAY_YOU_CANNOT_SUBMIT_ANY_MORE_PETITIONS,
             &[SmParam::Int(total)],
         );
         return;
@@ -127,7 +126,7 @@ pub(crate) fn on_request_petition(world: &mut World, client_id: u32, body: &[u8]
     send_sm(
         world,
         sender,
-        sm_ids::YOU_HAVE_SUBMITTED_S1_PETITIONS_YOU_MAY_SUBMIT_S2_MORE_TODAY,
+        sm_ids::YOU_HAVE_SUBMITTED_S1_PETITION_S_YOU_MAY_SUBMIT_S2_MORE_PETITION_S_TODAY,
         &[
             SmParam::Int(total),
             SmParam::Int(world.cfg.character.max_petitions_per_player - total),
@@ -160,7 +159,7 @@ pub(crate) fn on_request_petition_cancel(world: &mut World, client_id: u32) {
                 end_consultation(world, id, PetitionState::Completed);
             }
         } else {
-            send_sm(world, sender, sm_ids::YOUR_PETITION_IS_BEING_PROCESSED, &[]);
+            send_sm(world, sender, sm_ids::PETITION_UNDER_PROCESS, &[]);
         }
     } else if world.petitions.is_player_petition_pending(sender) {
         if cancel_pending(world, sender) {
@@ -169,7 +168,7 @@ pub(crate) fn on_request_petition_cancel(world: &mut World, client_id: u32) {
             send_sm(
                 world,
                 sender,
-                sm_ids::THE_PETITION_WAS_CANCELED_YOU_MAY_SUBMIT_S1_MORE_TODAY,
+                sm_ids::THE_PETITION_WAS_CANCELED_YOU_MAY_SUBMIT_S1_MORE_PETITION_S_TODAY,
                 &[SmParam::Text(remaining.to_string())],
             );
             let name = player_name_or_empty(world, sender);
@@ -179,7 +178,12 @@ pub(crate) fn on_request_petition_cancel(world: &mut World, client_id: u32) {
                 &format!("{name} has canceled a pending petition."),
             );
         } else {
-            send_sm(world, sender, sm_ids::FAILED_TO_CANCEL_PETITION, &[]);
+            send_sm(
+                world,
+                sender,
+                sm_ids::FAILED_TO_CANCEL_PETITION_PLEASE_TRY_AGAIN_LATER,
+                &[],
+            );
         }
     } else {
         send_sm(
@@ -189,39 +193,6 @@ pub(crate) fn on_request_petition_cancel(world: &mut World, client_id: u32) {
             &[],
         );
     }
-}
-
-/// `RequestPetitionFeedback` (0xC9): the petitioner's post-consultation rating —
-/// the only petition state that persists (`petition_feedback`).
-pub(crate) fn on_request_petition_feedback(world: &mut World, client_id: u32, body: &[u8]) {
-    let Some(sender) = world.player_oid(client_id) else {
-        return;
-    };
-    let mut r = PacketReader::new(body);
-    let _unknown = r.read_i32();
-    let Some(rate) = r.read_i32() else { return };
-    let message = r.read_string().unwrap_or_default();
-    if !(0..=4).contains(&rate) {
-        return;
-    }
-    let Some((char_name, gm_name)) = world
-        .objects
-        .get_component::<Player>(&sender)
-        .and_then(|p| {
-            p.last_petition_gm_name
-                .clone()
-                .map(|gm| (p.name.clone(), gm))
-        })
-    else {
-        return; // Java: no lastPetitionGmName → drop
-    };
-    let _ = world.db.send(DbCommand::StorePetitionFeedback {
-        char_name,
-        gm_name,
-        rate,
-        message,
-        date: commons::util::now_millis(),
-    });
 }
 
 // --- petition chat (Say2 PETITION_PLAYER / PETITION_GM) ----------------------
@@ -240,7 +211,7 @@ pub(crate) fn send_active_petition_message(world: &mut World, speaker: i32, text
     } else {
         ChatType::PetitionGm
     };
-    let cs = sp::creature_say(speaker, chat_type, &name, text, None);
+    let cs = sp::creature_say(speaker, chat_type, &name, text);
     let (petitioner, responder) = {
         let p = world.petitions.pending.get_mut(&id).expect("found above");
         p.log.push(cs.clone());
@@ -279,7 +250,7 @@ pub(crate) fn accept_petition(world: &mut World, gm: i32, id: i32) {
             return;
         }
         Some(true) => {
-            send_sm(world, gm, sm_ids::YOUR_PETITION_IS_BEING_PROCESSED, &[]);
+            send_sm(world, gm, sm_ids::PETITION_UNDER_PROCESS, &[]);
             return;
         }
         Some(false) => {}
@@ -310,7 +281,7 @@ pub(crate) fn accept_petition(world: &mut World, gm: i32, id: i32) {
     send_sm(
         world,
         gm,
-        sm_ids::STARTING_PETITION_CONSULTATION_WITH_C1,
+        sm_ids::PETITION_CONSULTATION_WITH_S1_UNDER_WAY,
         &[SmParam::Text(petitioner_name)],
     );
     if let Some(p) = world.objects.get_component_mut::<Player>(&petitioner) {
@@ -326,7 +297,12 @@ pub(crate) fn reject_petition(world: &mut World, gm: i32, id: i32) {
         .get(&id)
         .is_some_and(|p| p.responder.is_none());
     if !ok {
-        send_sm(world, gm, sm_ids::FAILED_TO_CANCEL_PETITION, &[]);
+        send_sm(
+            world,
+            gm,
+            sm_ids::FAILED_TO_CANCEL_PETITION_PLEASE_TRY_AGAIN_LATER,
+            &[],
+        );
     } else {
         let gm_name = player_name_or_empty(world, gm);
         if let Some(p) = world.petitions.pending.get_mut(&id) {
@@ -342,7 +318,7 @@ pub(crate) fn reject_petition(world: &mut World, gm: i32, id: i32) {
 /// one is under consultation).
 pub(crate) fn reset_petitions(world: &mut World, gm: i32) {
     if world.petitions.any_in_process() {
-        send_sm(world, gm, sm_ids::YOUR_PETITION_IS_BEING_PROCESSED, &[]);
+        send_sm(world, gm, sm_ids::PETITION_UNDER_PROCESS, &[]);
         return;
     }
     world.petitions.pending.clear();
@@ -446,7 +422,7 @@ fn end_consultation(world: &mut World, id: i32, end_state: PetitionState) {
             send_sm(
                 world,
                 petitioner,
-                sm_ids::S1_TEXT,
+                sm_ids::S1_2,
                 &[SmParam::Text(
                     "Your petition was rejected. Please try again later.".to_string(),
                 )],
@@ -455,7 +431,7 @@ fn end_consultation(world: &mut World, id: i32, end_state: PetitionState) {
             send_sm(
                 world,
                 r,
-                sm_ids::PETITION_CONSULTATION_WITH_C1_HAS_ENDED,
+                sm_ids::ENDING_PETITION_CONSULTATION_WITH_S1,
                 &[SmParam::Text(petitioner_name)],
             );
             if end_state == PetitionState::PetitionerCancel {
@@ -473,10 +449,9 @@ fn end_consultation(world: &mut World, id: i32, end_state: PetitionState) {
         send_sm(
             world,
             petitioner,
-            sm_ids::THIS_ENDS_THE_GM_PETITION_CONSULTATION,
+            sm_ids::THIS_ENDS_THE_GM_PETITION_CONSULTATION_PLEASE_TAKE_A_MOMENT_TO_PROVIDE_FEEDBACK_ABOUT_THIS_SERVICE,
             &[],
         );
-        send_to_player(world, petitioner, sp::petition_vote());
     }
 
     world.petitions.completed.insert(id, petition);

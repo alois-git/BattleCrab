@@ -24,8 +24,9 @@ use crate::world::World;
 /// Port of `SkillCaster.startCasting` (phase 0). Narrowing: no skill mastery,
 /// no `MAGIC_REUSE_RATE` stat (reuse = the skill's `reuseDelay`), no fame/
 /// clan-rep consumes (item reagents ARE consumed — see below), no
-/// `stopEffectsOnAction`, no `MoveToPawn` cosmetic (only `ExRotation` for
-/// target facing).
+/// `stopEffectsOnAction`. Facing the target is a server-side heading change
+/// only: CT_0's `MoveToPawn` cosmetic is gated on `!isCastingNow()`, which is
+/// already true by then (`addSkillCaster` runs first), so it never fires.
 pub(crate) fn start_casting(
     world: &mut World,
     client_id: u32,
@@ -146,7 +147,7 @@ pub(crate) fn start_casting(
     // resumes the loop (and its chase) by itself.
     position::stop_movement(world, object_id);
 
-    // Face the target (Java: `setHeading` + broadcast `ExRotation`).
+    // Face the target (Java: `setHeading`; no packet).
     if target_oid != object_id {
         let Some((tx, ty, _, _)) = target_state(world, target_oid) else {
             return;
@@ -160,11 +161,6 @@ pub(crate) fn start_casting(
         if let Some(pos) = world.objects.get_component_mut::<Position>(&object_id) {
             pos.heading = heading;
         }
-        broadcast::broadcast_including_self(
-            world,
-            object_id,
-            &crate::network::enter_world::ex_rotation(object_id, heading),
-        );
     }
 
     // Initial MP consume + StatusUpdate (re-checked here in Java too).
@@ -214,20 +210,24 @@ pub(crate) fn start_casting(
                 skill.id,
                 skill.level,
                 displayed_cast_time,
-                skill.reuse_delay_group,
                 skill.reuse_delay,
             ),
         );
     }
-    helpers::send_sm_to_client(
-        world,
-        client_id,
-        sm_ids::YOU_USE_S1,
-        &[SmParam::SkillName {
-            id: skill.id,
-            level: skill.level,
-        }],
-    );
+    // CT_0: skill 2046 (pet summoning) says "Summoning your pet." instead.
+    if skill.id == 2046 {
+        helpers::send_sm_bare_to_client(world, client_id, sm_ids::SUMMONING_YOUR_PET);
+    } else {
+        helpers::send_sm_to_client(
+            world,
+            client_id,
+            sm_ids::YOU_USE_S1,
+            &[SmParam::SkillName {
+                id: skill.id,
+                level: skill.level,
+            }],
+        );
+    }
     helpers::send_to_client(
         world,
         client_id,

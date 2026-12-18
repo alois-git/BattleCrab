@@ -601,7 +601,7 @@ fn an_enemy_skill_is_refused_against_a_fellow_monster() {
 
 /// Porta's (20213) signature move, skill 4161 "Summon": `CallPc` on an `ENEMY`
 /// target from a **monster** caster drags the victim onto the caster —
-/// `stopMove`, `FlyToLocation(DUMMY)`, `setLocation(effector)`.
+/// CT_0's `target.teleToLocation(effector)`.
 ///
 /// The effect had no handler, so the skill cast, animated for two seconds, and
 /// did nothing; Porta read as a plain melee mob.
@@ -627,27 +627,21 @@ fn a_monsters_call_pc_drags_the_player_onto_it() {
         "the player is yanked onto the caster"
     );
     let packets = drain(&mut out);
+    // CT_0 `CallPc` NPC branch is `target.teleToLocation(effector)`: the
+    // victim is moved with a `TeleportToLocation` (no `FlyToLocation` in
+    // Interlude; `StopMove` only goes out if the victim was moving).
     assert!(
         packets
             .iter()
-            .any(|p| p.first() == Some(&server_packets::opcodes::FLY_TO_LOCATION)),
-        "FlyToLocation is what animates the drag; without it the client keeps \
-         drawing the player where they were"
-    );
-    // `stopMove(null)` ends with `broadcastPacket(new StopMove(this))` — the
-    // component drop alone leaves the client animating the old run.
-    assert!(
-        packets
-            .iter()
-            .any(|p| p.first() == Some(&server_packets::opcodes::STOP_MOVE)),
-        "the drag must broadcast StopMove for the victim"
+            .any(|p| p.first() == Some(&server_packets::opcodes::TELEPORT_TO_LOCATION)),
+        "TeleportToLocation is what moves the victim on the client"
     );
     // Java sends no `MagicSkillCanceled` for the caster: its cast completes
     // normally and the client is left to end the summoning FX on its own
     // (skillgrp) timing. Cancelling from the caster would cut that leftover
     // short, but it is a packet Java never sends — pinned here so the
     // deviation is not reintroduced without a decision.
-    let cancels = subject_ids(&packets, server_packets::opcodes::MAGIC_SKILL_CANCELED);
+    let cancels = subject_ids(&packets, server_packets::opcodes::MAGIC_SKILL_CANCELD);
     assert!(
         !cancels.contains(&NPC_OID),
         "the drag must not cancel the caster's own cast; got {cancels:?}"

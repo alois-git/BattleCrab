@@ -15,6 +15,10 @@ pub mod status_update_type {
     pub const MAX_MP: u8 = 0x0C;
     pub const CUR_CP: u8 = 0x21;
     pub const MAX_CP: u8 = 0x22;
+    pub const LEVEL: u8 = 0x01;
+    pub const CUR_LOAD: u8 = 0x0E;
+    pub const MAX_LOAD: u8 = 0x0F;
+    pub const KARMA: u8 = 0x1B;
 }
 
 /// Port of `serverpackets/StatusUpdate`. `updates` is a list of
@@ -25,12 +29,11 @@ pub mod status_update_type {
 pub fn status_update(object_id: i32, updates: &[(u8, i32)]) -> Vec<u8> {
     let mut w = PacketWriter::new();
     w.write_u8(opcodes::STATUS_UPDATE);
+    // CT_0 `StatusUpdate`: object id, count, then `(int id, int value)`.
     w.write_i32(object_id);
-    w.write_i32(0); // caster id
-    w.write_u8(0); // isVisible
-    w.write_u8(updates.len() as u8);
+    w.write_i32(updates.len() as i32);
     for &(kind, value) in updates {
-        w.write_u8(kind);
+        w.write_i32(kind as i32);
         w.write_i32(value);
     }
     w.into_bytes()
@@ -50,12 +53,13 @@ pub fn relation_changed(
     pvp_flag: u8,
 ) -> Vec<u8> {
     let mut w = PacketWriter::new();
+    // CT_0 `RelationChanged`: five ints — object, relation, auto-attackable,
+    // karma, pvp flag.
     w.write_u8(opcodes::RELATION_CHANGED);
-    w.write_u8(0x02); // SEND_ONE
     w.write_i32(object_id);
     w.write_i32(relation);
-    w.write_u8(auto_attackable as u8);
+    w.write_i32(auto_attackable as i32);
     w.write_i32(reputation);
-    w.write_u8(pvp_flag);
+    w.write_i32(pvp_flag as i32);
     w.into_bytes()
 }

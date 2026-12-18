@@ -931,11 +931,11 @@ fn region_crossing_exchanges_delete_object_and_char_info() {
     handle_move_backward_to_location(&mut world, 1, &move_body((-2500, 0, 0), (0, 0, 0), 1));
     assert_eq!(
         mover_rx.try_recv().unwrap()[0],
-        server_packets::opcodes::MOVE_TO_LOCATION
+        server_packets::opcodes::CHAR_MOVE_TO_LOCATION
     );
     assert_eq!(
         watcher_rx.try_recv().unwrap()[0],
-        server_packets::opcodes::MOVE_TO_LOCATION
+        server_packets::opcodes::CHAR_MOVE_TO_LOCATION
     );
     for _ in 0..100 {
         world.tick += 1;
@@ -980,7 +980,7 @@ fn region_crossing_exchanges_delete_object_and_char_info() {
     handle_move_backward_to_location(&mut world, 1, &move_body((500, 0, 0), (-2500, 0, 0), 1));
     assert_eq!(
         mover_rx.try_recv().unwrap()[0],
-        server_packets::opcodes::MOVE_TO_LOCATION
+        server_packets::opcodes::CHAR_MOVE_TO_LOCATION
     );
     for _ in 0..100 {
         world.tick += 1;
@@ -991,7 +991,10 @@ fn region_crossing_exchanges_delete_object_and_char_info() {
     assert_eq!(to_watcher.len(), 3);
     assert_eq!(char_info_object_id(&to_watcher[0]), 6201);
     assert_eq!(to_watcher[1][0], server_packets::opcodes::RELATION_CHANGED);
-    assert_eq!(to_watcher[2][0], server_packets::opcodes::MOVE_TO_LOCATION);
+    assert_eq!(
+        to_watcher[2][0],
+        server_packets::opcodes::CHAR_MOVE_TO_LOCATION
+    );
     let to_mover = drain(&mut mover_rx);
     assert_eq!(
         to_mover.len(),
@@ -1116,4 +1119,12 @@ fn npc_weapon_glow_rolls_per_instance_when_enabled() {
     // Rolled per instance, not once per template: 60 draws over 18 values
     // practically never collapse to one (p < 18 * (1/18)^59).
     assert!(seen.len() > 1, "each instance rolls its own glow");
+}
+
+/// The object id carried by a CT_0 `CharInfo`: opcode, x, y, z, vehicle id,
+/// then the object id (bytes 17..21). Shadows the shared helper in `mod.rs`,
+/// which still reads the Classic offset.
+fn char_info_object_id(pkt: &[u8]) -> i32 {
+    assert_eq!(pkt[0], server_packets::opcodes::CHAR_INFO);
+    i32::from_le_bytes(pkt[17..21].try_into().unwrap())
 }

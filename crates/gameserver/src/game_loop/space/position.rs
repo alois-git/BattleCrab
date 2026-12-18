@@ -1,5 +1,5 @@
-//! Movement/position handlers (`MoveBackwardToLocation`, `RequestStopMove`,
-//! `ValidatePosition`) and the path-worker reply handler (`handle_path_result`).
+//! Movement/position handlers (`MoveToLocation`, `CannotMoveAnymore`,
+//! `ValidatePosition`, `StartRotating`/`FinishRotating`) and the path-worker reply handler (`handle_path_result`).
 
 use crate::game_loop::helpers;
 use crate::model::components;
@@ -15,7 +15,7 @@ use crate::world::World;
 use crate::game_loop::net::broadcast;
 use crate::model;
 
-/// Port of `clientpackets/MoveBackwardToLocation.runImpl` +
+/// Port of `clientpackets/MoveToLocation.runImpl` +
 /// `Creature.moveToLocation`'s geodata movement checks: the requested
 /// destination is clamped to the last walkable cell via
 /// `GeoEngine.getValidLocation`, and when the clamp shortens the move by
@@ -27,7 +27,7 @@ use crate::model;
 /// covered by the busy branch overwriting the `QueuedAction` slot — outside
 /// a cast/swing the slot is always empty, so there is nothing to clear.
 pub(crate) fn handle_move_backward_to_location(world: &mut World, client_id: u32, body: &[u8]) {
-    let Some(pkt) = cp::movement::MoveBackwardToLocation::read(body) else {
+    let Some(pkt) = cp::movement::MoveToLocation::read(body) else {
         return;
     };
     let Some(object_id) = world.player_oid(client_id) else {
@@ -39,6 +39,17 @@ pub(crate) fn handle_move_backward_to_location(world: &mut World, client_id: u32
     let Some(cur) = maybe_position(world, object_id) else {
         return;
     };
+    // `if (player.isOverloaded())` — refused with the weight message before
+    // anything else.
+    if crate::game_loop::stats::weight::is_overloaded(world, object_id) {
+        helpers::send_sm_bare_to_client(
+            world,
+            client_id,
+            server_packets::sm_ids::YOU_CANNOT_MOVE_YOU_ARE_TOO_ENCUMBERED,
+        );
+        helpers::send_action_failed(world, client_id);
+        return;
+    }
 
     if pkt.target_x == pkt.origin_x && pkt.target_y == pkt.origin_y && pkt.target_z == pkt.origin_z
     {
@@ -51,19 +62,17 @@ pub(crate) fn handle_move_backward_to_location(world: &mut World, client_id: u32
         return;
     }
 
-    // Java `MoveBackwardToLocation`: "Correcting targetZ from floor level to
-    // head level." The client sends the destination z at *floor* level, which
-    // does not resolve to the right geodata layer (on stacked terrain — bridges
-    // — the raw floor z can snap to the surface *under* the deck). Bumping it up
-    // by the player's collision height gives head level, matching what
-    // `ValidatePosition` reports and what the geodata queries expect. Applied
-    // before the intention/geodata logic, exactly like Java (after the
-    // origin==target stop check, before `setIntention`).
-    let collision_height = world
-        .objects
-        .get_component::<components::space::Collision>(&object_id)
-        .map_or(0.0, |c| c.height);
-    let target_z = (pkt.target_z as f64 + collision_height) as i32;
+    // `_movementMode == 0` is a cursor-key move: ignored unless
+    // `KeyboardMovement` is on (or the player is spectating).
+    if pkt.movement_mode == 0
+        && !world.cfg.character.keyboard_movement
+        && !world
+            .objects
+            .has_component::<components::player::Observing>(&object_id)
+    {
+        return;
+    }
+    let target_z = pkt.target_z;
 
     // Java `MoveBackwardToLocation`'s `switch (player.getTeleMode())`, armed
     // from the GM "Additional Movement Options" window (`//instant_move`,
@@ -77,6 +86,13 @@ pub(crate) fn handle_move_backward_to_location(world: &mut World, client_id: u32
         (pkt.target_x, pkt.target_y, target_z),
         client_id,
     ) {
+        return;
+    }
+
+    // "Can't move if character is trying to move a huge distance" (> 9900).
+    let (fdx, fdy) = ((pkt.target_x - cur.x) as f64, (pkt.target_y - cur.y) as f64);
+    if fdx * fdx + fdy * fdy > 98_010_000.0 {
+        helpers::send_action_failed(world, client_id);
         return;
     }
 
@@ -231,7 +247,6 @@ fn take_admin_tele_mode(
                         CHARGE_SKILL_ID,
                         CHARGE_SKILL_LEVEL,
                         500,
-                        -1,
                         0,
                     )
                 })
@@ -284,25 +299,22 @@ pub(crate) fn heading_offset(
     )
 }
 
-/// Java `Creature.setXYZ` + a `FlyToLocation` — move a creature without a
-/// teleport (no fade, no decay/respawn round trip) and let the clients animate
-/// the slide. `FlyToLocation`'s constructor arms `blinkActive` for a player,
-/// which makes the next `ValidatePosition` skip its out-of-sync snap so the
-/// slide survives the client's stale position report.
+/// CT_0 `SkillCaster.handleSkillFly`: `setXYZ` + `revalidateZone` — move a
+/// creature without a teleport (no fade, no decay/respawn round trip). The
+/// Interlude protocol has no `FlyToLocation`, so the clients are told with a
+/// `ValidateLocation` broadcast — what CT_0's `TeleportToTarget` sends — rather
+/// than left to discover the jump on the next position check.
 pub(crate) fn slide_to(
     world: &mut World,
     object_id: i32,
     dest: (i32, i32, i32),
-    fly_type: crate::enums::FlyType,
+    _fly_type: crate::enums::FlyType,
 ) {
     let Some(from) = maybe_position(world, object_id) else {
         return;
     };
     let (x, y, z) = dest;
     set_position(world, object_id, (x, y, z));
-    if let Some(p) = world.objects.get_component_mut::<Player>(&object_id) {
-        p.blink_active = true;
-    }
     // A slide leaves any in-flight walk behind: without dropping it the mover
     // keeps interpolating from the new point toward the old destination.
     world
@@ -314,7 +326,7 @@ pub(crate) fn slide_to(
     broadcast::broadcast_including_self(
         world,
         object_id,
-        &server_packets::fly_to_location(object_id, (from.x, from.y, from.z), dest, fly_type),
+        &server_packets::validate_location(object_id, x, y, z, from.heading),
     );
     if world.objects.has_component::<Player>(&object_id) {
         super::visibility::update_region(world, object_id);
@@ -353,24 +365,6 @@ pub(crate) fn handle_request_stop_move(world: &mut World, client_id: u32) {
         object_id,
         &server_packets::stop_move(object_id, cur.x, cur.y, cur.z, cur.heading),
     );
-}
-
-/// Port of `clientpackets/ExSendSelectedQuestZoneID.runImpl`: store the quest
-/// zone the client selected on `Player` (read later by quest teleports).
-pub(crate) fn handle_ex_send_selected_quest_zone_id(
-    world: &mut World,
-    client_id: u32,
-    ex_body: &[u8],
-) {
-    let Some(quest_zone_id) = cp::session::read_selected_quest_zone_id(ex_body) else {
-        return;
-    };
-    let Some(object_id) = world.player_oid(client_id) else {
-        return;
-    };
-    if let Some(player) = world.objects.get_component_mut::<Player>(&object_id) {
-        player.quest_zone_id = quest_zone_id;
-    }
 }
 
 /// Java `Creature.moveToLocation`'s `isInWater` local:
@@ -870,13 +864,9 @@ pub(crate) fn handle_cannot_move_anymore(world: &mut World, client_id: u32, body
     );
 }
 
-/// `StartRotating` (0x5B) — the client turning on the spot with the keyboard,
+/// `StartRotating` (0x4A) — the client turning on the spot with the keyboard,
 /// mirrored to everyone who can see it so the character faces the same way on
-/// their screens mid-turn.
-///
-/// SKIP(census): Java's airship branch (`isInAirShip() && isCaptain()`, which
-/// rotates the ship instead) has no counterpart — airships are Gracia, and no
-/// airship exists on this dist.
+/// their screens mid-turn. `Player.broadcastPacket` includes the mover.
 pub(crate) fn handle_start_rotating(world: &mut World, client_id: u32, body: &[u8]) {
     if !world.cfg.character.keyboard_movement {
         return;
@@ -888,16 +878,14 @@ pub(crate) fn handle_start_rotating(world: &mut World, client_id: u32, body: &[u
     let Some(object_id) = world.player_oid(client_id) else {
         return;
     };
-    // `broadcastPacket` — onlookers only; the turning client is already
-    // drawing its own rotation.
-    broadcast::broadcast_to_others(
+    broadcast::broadcast_including_self(
         world,
         object_id,
         &server_packets::start_rotation(object_id, degree, side, 0),
     );
 }
 
-/// `FinishRotating` (0x5C) — the turn settled. Unlike its opening half this
+/// `FinishRotating` (0x4B) — the turn settled. Unlike its opening half this
 /// one **commits the heading server-side**, which is what makes a keyboard
 /// turn survive the next `ValidatePosition`.
 pub(crate) fn handle_finish_rotating(world: &mut World, client_id: u32, body: &[u8]) {
@@ -918,14 +906,14 @@ pub(crate) fn handle_finish_rotating(world: &mut World, client_id: u32, body: &[
     {
         pos.heading = degree;
     }
-    broadcast::broadcast_to_others(
+    broadcast::broadcast_including_self(
         world,
         object_id,
         &server_packets::stop_rotation(object_id, degree, 0),
     );
 }
 
-/// `CannotMoveAnymoreInVehicle` (0x76) — the deck-walking counterpart of
+/// `CannotMoveAnymoreInVehicle` (0x5D) — the deck-walking counterpart of
 /// [`handle_cannot_move_anymore`]: the player stopped while standing on a
 /// boat, so the position that changes is the **seat offset**, not a world
 /// coordinate.

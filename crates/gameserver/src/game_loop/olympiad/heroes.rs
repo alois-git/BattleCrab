@@ -87,9 +87,13 @@ pub(crate) fn claim_hero(world: &mut World, object_id: i32) {
     let points = world.cfg.feature.hero_points;
     if clan_id != 0 && world.clans.get(&clan_id).is_some_and(|c| c.level >= 3) {
         crate::game_loop::clans::add_clan_reputation(world, clan_id, points);
+        // CT_0 `Hero` sends this as a literal line ("Retail system message
+        // is bugged?").
         let sm = sp::system_message_with(
-            sm_ids::CLAN_MEMBER_C1_WAS_NAMED_A_HERO_S2_POINTS_HAVE_BEEN_ADDED_TO_YOUR_CLAN_REPUTATION,
-            &[SmParam::Text(name), SmParam::Int(points)],
+            sm_ids::S1_2,
+            &[SmParam::Text(format!(
+                "Clan member {name} was named a hero. {points} points have been added to your clan's reputation score."
+            ))],
         );
         for member in crate::game_loop::clans::online_members(world, clan_id) {
             crate::game_loop::helpers::send_to_player(world, member, sm.clone());

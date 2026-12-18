@@ -1,0 +1,4049 @@
+{
+ "client": [
+  {
+   "name": "PROTOCOL_VERSION",
+   "opcode": 0,
+   "class": "ProtocolVersion",
+   "file": "java/org/l2jmobius/gameserver/network/clientpackets/ProtocolVersion.java",
+   "states": [
+    "CONNECTED"
+   ]
+  },
+  {
+   "name": "AUTH_LOGIN",
+   "opcode": 8,
+   "class": "AuthLogin",
+   "file": "java/org/l2jmobius/gameserver/network/clientpackets/AuthLogin.java",
+   "states": [
+    "CONNECTED"
+   ]
+  },
+  {
+   "name": "LOGOUT",
+   "opcode": 9,
+   "class": "Logout",
+   "file": "java/org/l2jmobius/gameserver/network/clientpackets/Logout.java",
+   "states": [
+    "AUTHENTICATED",
+    "IN_GAME",
+    "DISABLED"
+   ]
+  },
+  {
+   "name": "CHARACTER_CREATE",
+   "opcode": 11,
+   "class": "CharacterCreate",
+   "file": "java/org/l2jmobius/gameserver/network/clientpackets/CharacterCreate.java",
+   "states": [
+    "AUTHENTICATED"
+   ]
+  },
+  {
+   "name": "CHARACTER_DELETE",
+   "opcode": 12,
+   "class": "CharacterDelete",
+   "file": "java/org/l2jmobius/gameserver/network/clientpackets/CharacterDelete.java",
+   "states": [
+    "AUTHENTICATED"
+   ]
+  },
+  {
+   "name": "CHARACTER_SELECT",
+   "opcode": 13,
+   "class": "CharacterSelect",
+   "file": "java/org/l2jmobius/gameserver/network/clientpackets/CharacterSelect.java",
+   "states": [
+    "AUTHENTICATED"
+   ]
+  },
+  {
+   "name": "NEW_CHARACTER",
+   "opcode": 14,
+   "class": "NewCharacter",
+   "file": "java/org/l2jmobius/gameserver/network/clientpackets/NewCharacter.java",
+   "states": [
+    "AUTHENTICATED"
+   ]
+  },
+  {
+   "name": "CHARACTER_RESTORE",
+   "opcode": 98,
+   "class": "CharacterRestore",
+   "file": "java/org/l2jmobius/gameserver/network/clientpackets/CharacterRestore.java",
+   "states": [
+    "AUTHENTICATED"
+   ]
+  },
+  {
+   "name": "REQUEST_PLEDGE_CREST",
+   "opcode": 104,
+   "class": "RequestPledgeCrest",
+   "file": "java/org/l2jmobius/gameserver/network/clientpackets/RequestPledgeCrest.java",
+   "states": [
+    "AUTHENTICATED",
+    "IN_GAME"
+   ]
+  },
+  {
+   "name": "ENTER_WORLD",
+   "opcode": 3,
+   "class": "EnterWorld",
+   "file": "java/org/l2jmobius/gameserver/network/clientpackets/EnterWorld.java",
+   "states": [
+    "ENTERING"
+   ]
+  },
+  {
+   "name": "MOVE_TO_LOCATION",
+   "opcode": 1,
+   "class": "MoveToLocation",
+   "file": "java/org/l2jmobius/gameserver/network/clientpackets/MoveToLocation.java",
+   "states": [
+    "IN_GAME"
+   ]
+  },
+  {
+   "name": "ACTION",
+   "opcode": 4,
+   "class": "Action",
+   "file": "java/org/l2jmobius/gameserver/network/clientpackets/Action.java",
+   "states": [
+    "IN_GAME"
+   ]
+  },
+  {
+   "name": "ATTACK_REQUEST",
+   "opcode": 10,
+   "class": "AttackRequest",
+   "file": "java/org/l2jmobius/gameserver/network/clientpackets/AttackRequest.java",
+   "states": [
+    "IN_GAME"
+   ]
+  },
+  {
+   "name": "REQUEST_ITEM_LIST",
+   "opcode": 15,
+   "class": "RequestItemList",
+   "file": "java/org/l2jmobius/gameserver/network/clientpackets/RequestItemList.java",
+   "states": [
+    "IN_GAME"
+   ]
+  },
+  {
+   "name": "REQUEST_UN_EQUIP_ITEM",
+   "opcode": 17,
+   "class": "RequestUnEquipItem",
+   "file": "java/org/l2jmobius/gameserver/network/clientpackets/RequestUnEquipItem.java",
+   "states": [
+    "IN_GAME"
+   ]
+  },
+  {
+   "name": "REQUEST_DROP_ITEM",
+   "opcode": 18,
+   "class": "RequestDropItem",
+   "file": "java/org/l2jmobius/gameserver/network/clientpackets/RequestDropItem.java",
+   "states": [
+    "IN_GAME"
+   ]
+  },
+  {
+   "name": "USE_ITEM",
+   "opcode": 20,
+   "class": "UseItem",
+   "file": "java/org/l2jmobius/gameserver/network/clientpackets/UseItem.java",
+   "states": [
+    "IN_GAME"
+   ]
+  },
+  {
+   "name": "TRADE_REQUEST",
+   "opcode": 21,
+   "class": "TradeRequest",
+   "file": "java/org/l2jmobius/gameserver/network/clientpackets/TradeRequest.java",
+   "states": [
+    "IN_GAME"
+   ]
+  },
+  {
+   "name": "ADD_TRADE_ITEM",
+   "opcode": 22,
+   "class": "AddTradeItem",
+   "file": "java/org/l2jmobius/gameserver/network/clientpackets/AddTradeItem.java",
+   "states": [
+    "IN_GAME"
+   ]
+  },
+  {
+   "name": "TRADE_DONE",
+   "opcode": 23,
+   "class": "TradeDone",
+   "file": "java/org/l2jmobius/gameserver/network/clientpackets/TradeDone.java",
+   "states": [
+    "IN_GAME"
+   ]
+  },
+  {
+   "name": "REQUEST_SOCIAL_ACTION",
+   "opcode": 27,
+   "class": "RequestSocialAction",
+   "file": "java/org/l2jmobius/gameserver/network/clientpackets/RequestSocialAction.java",
+   "states": [
+    "IN_GAME"
+   ]
+  },
+  {
+   "name": "CHANGE_MOVE_TYPE2",
+   "opcode": 28,
+   "class": "ChangeMoveType2",
+   "file": "java/org/l2jmobius/gameserver/network/clientpackets/ChangeMoveType2.java",
+   "states": [
+    "IN_GAME"
+   ]
+  },
+  {
+   "name": "CHANGE_WAIT_TYPE2",
+   "opcode": 29,
+   "class": "ChangeWaitType2",
+   "file": "java/org/l2jmobius/gameserver/network/clientpackets/ChangeWaitType2.java",
+   "states": [
+    "IN_GAME"
+   ]
+  },
+  {
+   "name": "REQUEST_SELL_ITEM",
+   "opcode": 30,
+   "class": "RequestSellItem",
+   "file": "java/org/l2jmobius/gameserver/network/clientpackets/RequestSellItem.java",
+   "states": [
+    "IN_GAME"
+   ]
+  },
+  {
+   "name": "REQUEST_BUY_ITEM",
+   "opcode": 31,
+   "class": "RequestBuyItem",
+   "file": "java/org/l2jmobius/gameserver/network/clientpackets/RequestBuyItem.java",
+   "states": [
+    "IN_GAME"
+   ]
+  },
+  {
+   "name": "REQUEST_LINK_HTML",
+   "opcode": 32,
+   "class": "RequestLinkHtml",
+   "file": "java/org/l2jmobius/gameserver/network/clientpackets/RequestLinkHtml.java",
+   "states": [
+    "IN_GAME"
+   ]
+  },
+  {
+   "name": "REQUEST_BYPASS_TO_SERVER",
+   "opcode": 33,
+   "class": "RequestBypassToServer",
+   "file": "java/org/l2jmobius/gameserver/network/clientpackets/RequestBypassToServer.java",
+   "states": [
+    "IN_GAME",
+    "DISABLED"
+   ]
+  },
+  {
+   "name": "REQUEST_B_B_SWRITE",
+   "opcode": 34,
+   "class": "RequestBBSwrite",
+   "file": "java/org/l2jmobius/gameserver/network/clientpackets/RequestBBSwrite.java",
+   "states": [
+    "IN_GAME"
+   ]
+  },
+  {
+   "name": "REQUEST_JOIN_PLEDGE",
+   "opcode": 36,
+   "class": "RequestJoinPledge",
+   "file": "java/org/l2jmobius/gameserver/network/clientpackets/RequestJoinPledge.java",
+   "states": [
+    "IN_GAME"
+   ]
+  },
+  {
+   "name": "REQUEST_ANSWER_JOIN_PLEDGE",
+   "opcode": 37,
+   "class": "RequestAnswerJoinPledge",
+   "file": "java/org/l2jmobius/gameserver/network/clientpackets/RequestAnswerJoinPledge.java",
+   "states": [
+    "IN_GAME"
+   ]
+  },
+  {
+   "name": "REQUEST_WITHDRAWAL_PLEDGE",
+   "opcode": 38,
+   "class": "RequestWithdrawalPledge",
+   "file": "java/org/l2jmobius/gameserver/network/clientpackets/RequestWithdrawalPledge.java",
+   "states": [
+    "IN_GAME"
+   ]
+  },
+  {
+   "name": "REQUEST_OUST_PLEDGE_MEMBER",
+   "opcode": 39,
+   "class": "RequestOustPledgeMember",
+   "file": "java/org/l2jmobius/gameserver/network/clientpackets/RequestOustPledgeMember.java",
+   "states": [
+    "IN_GAME"
+   ]
+  },
+  {
+   "name": "REQUEST_JOIN_PARTY",
+   "opcode": 41,
+   "class": "RequestJoinParty",
+   "file": "java/org/l2jmobius/gameserver/network/clientpackets/RequestJoinParty.java",
+   "states": [
+    "IN_GAME"
+   ]
+  },
+  {
+   "name": "REQUEST_ANSWER_JOIN_PARTY",
+   "opcode": 42,
+   "class": "RequestAnswerJoinParty",
+   "file": "java/org/l2jmobius/gameserver/network/clientpackets/RequestAnswerJoinParty.java",
+   "states": [
+    "IN_GAME"
+   ]
+  },
+  {
+   "name": "REQUEST_WITH_DRAWAL_PARTY",
+   "opcode": 43,
+   "class": "RequestWithDrawalParty",
+   "file": "java/org/l2jmobius/gameserver/network/clientpackets/RequestWithDrawalParty.java",
+   "states": [
+    "IN_GAME"
+   ]
+  },
+  {
+   "name": "REQUEST_OUST_PARTY_MEMBER",
+   "opcode": 44,
+   "class": "RequestOustPartyMember",
+   "file": "java/org/l2jmobius/gameserver/network/clientpackets/RequestOustPartyMember.java",
+   "states": [
+    "IN_GAME"
+   ]
+  },
+  {
+   "name": "REQUEST_MAGIC_SKILL_USE",
+   "opcode": 47,
+   "class": "RequestMagicSkillUse",
+   "file": "java/org/l2jmobius/gameserver/network/clientpackets/RequestMagicSkillUse.java",
+   "states": [
+    "IN_GAME"
+   ]
+  },
+  {
+   "name": "APPEARING",
+   "opcode": 48,
+   "class": "Appearing",
+   "file": "java/org/l2jmobius/gameserver/network/clientpackets/Appearing.java",
+   "states": [
+    "IN_GAME"
+   ]
+  },
+  {
+   "name": "SEND_WARE_HOUSE_DEPOSIT_LIST",
+   "opcode": 49,
+   "class": "SendWareHouseDepositList",
+   "file": "java/org/l2jmobius/gameserver/network/clientpackets/SendWareHouseDepositList.java",
+   "states": [
+    "IN_GAME"
+   ]
+  },
+  {
+   "name": "SEND_WARE_HOUSE_WITH_DRAW_LIST",
+   "opcode": 50,
+   "class": "SendWareHouseWithDrawList",
+   "file": "java/org/l2jmobius/gameserver/network/clientpackets/SendWareHouseWithDrawList.java",
+   "states": [
+    "IN_GAME"
+   ]
+  },
+  {
+   "name": "REQUEST_SHORT_CUT_REG",
+   "opcode": 51,
+   "class": "RequestShortcutReg",
+   "file": "java/org/l2jmobius/gameserver/network/clientpackets/RequestShortcutReg.java",
+   "states": [
+    "IN_GAME"
+   ]
+  },
+  {
+   "name": "REQUEST_SHORT_CUT_DEL",
+   "opcode": 53,
+   "class": "RequestShortcutDel",
+   "file": "java/org/l2jmobius/gameserver/network/clientpackets/RequestShortcutDel.java",
+   "states": [
+    "IN_GAME"
+   ]
+  },
+  {
+   "name": "CANNOT_MOVE_ANYMORE",
+   "opcode": 54,
+   "class": "CannotMoveAnymore",
+   "file": "java/org/l2jmobius/gameserver/network/clientpackets/CannotMoveAnymore.java",
+   "states": [
+    "IN_GAME"
+   ]
+  },
+  {
+   "name": "REQUEST_TARGET_CANCELD",
+   "opcode": 55,
+   "class": "RequestTargetCanceld",
+   "file": "java/org/l2jmobius/gameserver/network/clientpackets/RequestTargetCanceld.java",
+   "states": [
+    "IN_GAME"
+   ]
+  },
+  {
+   "name": "SAY2",
+   "opcode": 56,
+   "class": "Say2",
+   "file": "java/org/l2jmobius/gameserver/network/clientpackets/Say2.java",
+   "states": [
+    "IN_GAME"
+   ]
+  },
+  {
+   "name": "REQUEST_PLEDGE_MEMBER_LIST",
+   "opcode": 60,
+   "class": "RequestPledgeMemberList",
+   "file": "java/org/l2jmobius/gameserver/network/clientpackets/RequestPledgeMemberList.java",
+   "states": [
+    "IN_GAME"
+   ]
+  },
+  {
+   "name": "REQUEST_SKILL_LIST",
+   "opcode": 63,
+   "class": "RequestSkillList",
+   "file": "java/org/l2jmobius/gameserver/network/clientpackets/RequestSkillList.java",
+   "states": [
+    "IN_GAME"
+   ]
+  },
+  {
+   "name": "MOVE_WITH_DELTA",
+   "opcode": 65,
+   "class": "MoveWithDelta",
+   "file": "java/org/l2jmobius/gameserver/network/clientpackets/MoveWithDelta.java",
+   "states": [
+    "IN_GAME"
+   ]
+  },
+  {
+   "name": "REQUEST_GET_ON_VEHICLE",
+   "opcode": 66,
+   "class": "RequestGetOnVehicle",
+   "file": "java/org/l2jmobius/gameserver/network/clientpackets/RequestGetOnVehicle.java",
+   "states": [
+    "IN_GAME"
+   ]
+  },
+  {
+   "name": "REQUEST_GET_OFF_VEHICLE",
+   "opcode": 67,
+   "class": "RequestGetOffVehicle",
+   "file": "java/org/l2jmobius/gameserver/network/clientpackets/RequestGetOffVehicle.java",
+   "states": [
+    "IN_GAME"
+   ]
+  },
+  {
+   "name": "ANSWER_TRADE_REQUEST",
+   "opcode": 68,
+   "class": "AnswerTradeRequest",
+   "file": "java/org/l2jmobius/gameserver/network/clientpackets/AnswerTradeRequest.java",
+   "states": [
+    "IN_GAME"
+   ]
+  },
+  {
+   "name": "REQUEST_ACTION_USE",
+   "opcode": 69,
+   "class": "RequestActionUse",
+   "file": "java/org/l2jmobius/gameserver/network/clientpackets/RequestActionUse.java",
+   "states": [
+    "IN_GAME"
+   ]
+  },
+  {
+   "name": "REQUEST_RESTART",
+   "opcode": 70,
+   "class": "RequestRestart",
+   "file": "java/org/l2jmobius/gameserver/network/clientpackets/RequestRestart.java",
+   "states": [
+    "IN_GAME",
+    "DISABLED"
+   ]
+  },
+  {
+   "name": "REQUEST_SIEGE_INFO",
+   "opcode": 71,
+   "class": "RequestSiegeInfo",
+   "file": "java/org/l2jmobius/gameserver/network/clientpackets/RequestSiegeInfo.java",
+   "states": [
+    "IN_GAME"
+   ]
+  },
+  {
+   "name": "VALIDATE_POSITION",
+   "opcode": 72,
+   "class": "ValidatePosition",
+   "file": "java/org/l2jmobius/gameserver/network/clientpackets/ValidatePosition.java",
+   "states": [
+    "IN_GAME"
+   ]
+  },
+  {
+   "name": "START_ROTATING",
+   "opcode": 74,
+   "class": "StartRotating",
+   "file": "java/org/l2jmobius/gameserver/network/clientpackets/StartRotating.java",
+   "states": [
+    "IN_GAME"
+   ]
+  },
+  {
+   "name": "FINISH_ROTATING",
+   "opcode": 75,
+   "class": "FinishRotating",
+   "file": "java/org/l2jmobius/gameserver/network/clientpackets/FinishRotating.java",
+   "states": [
+    "IN_GAME"
+   ]
+  },
+  {
+   "name": "REQUEST_START_PLEDGE_WAR",
+   "opcode": 77,
+   "class": "RequestStartPledgeWar",
+   "file": "java/org/l2jmobius/gameserver/network/clientpackets/RequestStartPledgeWar.java",
+   "states": [
+    "IN_GAME"
+   ]
+  },
+  {
+   "name": "REQUEST_REPLY_START_PLEDGE_WAR",
+   "opcode": 78,
+   "class": "RequestReplyStartPledgeWar",
+   "file": "java/org/l2jmobius/gameserver/network/clientpackets/RequestReplyStartPledgeWar.java",
+   "states": [
+    "IN_GAME"
+   ]
+  },
+  {
+   "name": "REQUEST_STOP_PLEDGE_WAR",
+   "opcode": 79,
+   "class": "RequestStopPledgeWar",
+   "file": "java/org/l2jmobius/gameserver/network/clientpackets/RequestStopPledgeWar.java",
+   "states": [
+    "IN_GAME"
+   ]
+  },
+  {
+   "name": "REQUEST_REPLY_STOP_PLEDGE_WAR",
+   "opcode": 80,
+   "class": "RequestReplyStopPledgeWar",
+   "file": "java/org/l2jmobius/gameserver/network/clientpackets/RequestReplyStopPledgeWar.java",
+   "states": [
+    "IN_GAME"
+   ]
+  },
+  {
+   "name": "REQUEST_SURRENDER_PLEDGE_WAR",
+   "opcode": 81,
+   "class": "RequestSurrenderPledgeWar",
+   "file": "java/org/l2jmobius/gameserver/network/clientpackets/RequestSurrenderPledgeWar.java",
+   "states": [
+    "IN_GAME"
+   ]
+  },
+  {
+   "name": "REQUEST_REPLY_SURRENDER_PLEDGE_WAR",
+   "opcode": 82,
+   "class": "RequestReplySurrenderPledgeWar",
+   "file": "java/org/l2jmobius/gameserver/network/clientpackets/RequestReplySurrenderPledgeWar.java",
+   "states": [
+    "IN_GAME"
+   ]
+  },
+  {
+   "name": "REQUEST_SET_PLEDGE_CREST",
+   "opcode": 83,
+   "class": "RequestSetPledgeCrest",
+   "file": "java/org/l2jmobius/gameserver/network/clientpackets/RequestSetPledgeCrest.java",
+   "states": [
+    "IN_GAME"
+   ]
+  },
+  {
+   "name": "REQUEST_GIVE_NICK_NAME",
+   "opcode": 85,
+   "class": "RequestGiveNickName",
+   "file": "java/org/l2jmobius/gameserver/network/clientpackets/RequestGiveNickName.java",
+   "states": [
+    "IN_GAME"
+   ]
+  },
+  {
+   "name": "REQUEST_SHOW_BOARD",
+   "opcode": 87,
+   "class": "RequestShowBoard",
+   "file": "java/org/l2jmobius/gameserver/network/clientpackets/RequestShowBoard.java",
+   "states": [
+    "IN_GAME"
+   ]
+  },
+  {
+   "name": "REQUEST_ENCHANT_ITEM",
+   "opcode": 88,
+   "class": "RequestEnchantItem",
+   "file": "java/org/l2jmobius/gameserver/network/clientpackets/RequestEnchantItem.java",
+   "states": [
+    "IN_GAME"
+   ]
+  },
+  {
+   "name": "REQUEST_DESTROY_ITEM",
+   "opcode": 89,
+   "class": "RequestDestroyItem",
+   "file": "java/org/l2jmobius/gameserver/network/clientpackets/RequestDestroyItem.java",
+   "states": [
+    "IN_GAME"
+   ]
+  },
+  {
+   "name": "SEND_BYPASS_BUILD_CMD",
+   "opcode": 91,
+   "class": "SendBypassBuildCmd",
+   "file": "java/org/l2jmobius/gameserver/network/clientpackets/SendBypassBuildCmd.java",
+   "states": [
+    "IN_GAME"
+   ]
+  },
+  {
+   "name": "REQUEST_MOVE_TO_LOCATION_IN_VEHICLE",
+   "opcode": 92,
+   "class": "RequestMoveToLocationInVehicle",
+   "file": "java/org/l2jmobius/gameserver/network/clientpackets/RequestMoveToLocationInVehicle.java",
+   "states": [
+    "IN_GAME"
+   ]
+  },
+  {
+   "name": "CANNOT_MOVE_ANYMORE_IN_VEHICLE",
+   "opcode": 93,
+   "class": "CannotMoveAnymoreInVehicle",
+   "file": "java/org/l2jmobius/gameserver/network/clientpackets/CannotMoveAnymoreInVehicle.java",
+   "states": [
+    "IN_GAME"
+   ]
+  },
+  {
+   "name": "REQUEST_FRIEND_INVITE",
+   "opcode": 94,
+   "class": "RequestFriendInvite",
+   "file": "java/org/l2jmobius/gameserver/network/clientpackets/RequestFriendInvite.java",
+   "states": [
+    "IN_GAME"
+   ]
+  },
+  {
+   "name": "REQUEST_ANSWER_FRIEND_INVITE",
+   "opcode": 95,
+   "class": "RequestAnswerFriendInvite",
+   "file": "java/org/l2jmobius/gameserver/network/clientpackets/RequestAnswerFriendInvite.java",
+   "states": [
+    "IN_GAME"
+   ]
+  },
+  {
+   "name": "REQUEST_FRIEND_LIST",
+   "opcode": 96,
+   "class": "RequestFriendList",
+   "file": "java/org/l2jmobius/gameserver/network/clientpackets/RequestFriendList.java",
+   "states": [
+    "IN_GAME"
+   ]
+  },
+  {
+   "name": "REQUEST_FRIEND_DEL",
+   "opcode": 97,
+   "class": "RequestFriendDel",
+   "file": "java/org/l2jmobius/gameserver/network/clientpackets/RequestFriendDel.java",
+   "states": [
+    "IN_GAME"
+   ]
+  },
+  {
+   "name": "REQUEST_QUEST_LIST",
+   "opcode": 99,
+   "class": "RequestQuestList",
+   "file": "java/org/l2jmobius/gameserver/network/clientpackets/RequestQuestList.java",
+   "states": [
+    "IN_GAME"
+   ]
+  },
+  {
+   "name": "REQUEST_QUEST_ABORT",
+   "opcode": 100,
+   "class": "RequestQuestAbort",
+   "file": "java/org/l2jmobius/gameserver/network/clientpackets/RequestQuestAbort.java",
+   "states": [
+    "IN_GAME"
+   ]
+  },
+  {
+   "name": "REQUEST_PLEDGE_INFO",
+   "opcode": 102,
+   "class": "RequestPledgeInfo",
+   "file": "java/org/l2jmobius/gameserver/network/clientpackets/RequestPledgeInfo.java",
+   "states": [
+    "IN_GAME"
+   ]
+  },
+  {
+   "name": "REQUEST_PLEDGE_EXTENDED_INFO",
+   "opcode": 103,
+   "class": "RequestPledgeExtendedInfo",
+   "file": "java/org/l2jmobius/gameserver/network/clientpackets/RequestPledgeExtendedInfo.java",
+   "states": [
+    "IN_GAME"
+   ]
+  },
+  {
+   "name": "REQUEST_SURRENDER_PERSONALLY",
+   "opcode": 105,
+   "class": null,
+   "file": null,
+   "states": [
+    "IN_GAME"
+   ]
+  },
+  {
+   "name": "REQUEST_ACQUIRE_SKILL_INFO",
+   "opcode": 107,
+   "class": "RequestAcquireSkillInfo",
+   "file": "java/org/l2jmobius/gameserver/network/clientpackets/RequestAcquireSkillInfo.java",
+   "states": [
+    "IN_GAME"
+   ]
+  },
+  {
+   "name": "REQUEST_ACQUIRE_SKILL",
+   "opcode": 108,
+   "class": "RequestAcquireSkill",
+   "file": "java/org/l2jmobius/gameserver/network/clientpackets/RequestAcquireSkill.java",
+   "states": [
+    "IN_GAME"
+   ]
+  },
+  {
+   "name": "REQUEST_RESTART_POINT",
+   "opcode": 109,
+   "class": "RequestRestartPoint",
+   "file": "java/org/l2jmobius/gameserver/network/clientpackets/RequestRestartPoint.java",
+   "states": [
+    "IN_GAME"
+   ]
+  },
+  {
+   "name": "REQUEST_G_M_COMMAND",
+   "opcode": 110,
+   "class": "RequestGMCommand",
+   "file": "java/org/l2jmobius/gameserver/network/clientpackets/RequestGMCommand.java",
+   "states": [
+    "IN_GAME"
+   ]
+  },
+  {
+   "name": "REQUEST_PARTY_MATCH_CONFIG",
+   "opcode": 111,
+   "class": "RequestPartyMatchConfig",
+   "file": "java/org/l2jmobius/gameserver/network/clientpackets/RequestPartyMatchConfig.java",
+   "states": [
+    "IN_GAME"
+   ]
+  },
+  {
+   "name": "REQUEST_PARTY_MATCH_LIST",
+   "opcode": 112,
+   "class": "RequestPartyMatchList",
+   "file": "java/org/l2jmobius/gameserver/network/clientpackets/RequestPartyMatchList.java",
+   "states": [
+    "IN_GAME"
+   ]
+  },
+  {
+   "name": "REQUEST_PARTY_MATCH_DETAIL",
+   "opcode": 113,
+   "class": "RequestPartyMatchDetail",
+   "file": "java/org/l2jmobius/gameserver/network/clientpackets/RequestPartyMatchDetail.java",
+   "states": [
+    "IN_GAME"
+   ]
+  },
+  {
+   "name": "REQUEST_CRYSTALLIZE_ITEM",
+   "opcode": 114,
+   "class": "RequestCrystallizeItem",
+   "file": "java/org/l2jmobius/gameserver/network/clientpackets/RequestCrystallizeItem.java",
+   "states": [
+    "IN_GAME"
+   ]
+  },
+  {
+   "name": "REQUEST_PRIVATE_STORE_MANAGE_SELL",
+   "opcode": 115,
+   "class": "RequestPrivateStoreManageSell",
+   "file": "java/org/l2jmobius/gameserver/network/clientpackets/RequestPrivateStoreManageSell.java",
+   "states": [
+    "IN_GAME"
+   ]
+  },
+  {
+   "name": "SET_PRIVATE_STORE_LIST_SELL",
+   "opcode": 116,
+   "class": "SetPrivateStoreListSell",
+   "file": "java/org/l2jmobius/gameserver/network/clientpackets/SetPrivateStoreListSell.java",
+   "states": [
+    "IN_GAME"
+   ]
+  },
+  {
+   "name": "REQUEST_PRIVATE_STORE_QUIT_SELL",
+   "opcode": 118,
+   "class": "RequestPrivateStoreQuitSell",
+   "file": "java/org/l2jmobius/gameserver/network/clientpackets/RequestPrivateStoreQuitSell.java",
+   "states": [
+    "IN_GAME"
+   ]
+  },
+  {
+   "name": "SET_PRIVATE_STORE_MSG_SELL",
+   "opcode": 119,
+   "class": "SetPrivateStoreMsgSell",
+   "file": "java/org/l2jmobius/gameserver/network/clientpackets/SetPrivateStoreMsgSell.java",
+   "states": [
+    "IN_GAME"
+   ]
+  },
+  {
+   "name": "REQUEST_PRIVATE_STORE_BUY",
+   "opcode": 121,
+   "class": "RequestPrivateStoreBuy",
+   "file": "java/org/l2jmobius/gameserver/network/clientpackets/RequestPrivateStoreBuy.java",
+   "states": [
+    "IN_GAME"
+   ]
+  },
+  {
+   "name": "REQUEST_TUTORIAL_LINK_HTML",
+   "opcode": 123,
+   "class": "RequestTutorialLinkHtml",
+   "file": "java/org/l2jmobius/gameserver/network/clientpackets/RequestTutorialLinkHtml.java",
+   "states": [
+    "IN_GAME"
+   ]
+  },
+  {
+   "name": "REQUEST_TUTORIAL_PASS_CMD_TO_SERVER",
+   "opcode": 124,
+   "class": "RequestTutorialPassCmdToServer",
+   "file": "java/org/l2jmobius/gameserver/network/clientpackets/RequestTutorialPassCmdToServer.java",
+   "states": [
+    "IN_GAME"
+   ]
+  },
+  {
+   "name": "REQUEST_TUTORIAL_QUESTION_MARK",
+   "opcode": 125,
+   "class": "RequestTutorialQuestionMark",
+   "file": "java/org/l2jmobius/gameserver/network/clientpackets/RequestTutorialQuestionMark.java",
+   "states": [
+    "IN_GAME"
+   ]
+  },
+  {
+   "name": "REQUEST_TUTORIAL_CLIENT_EVENT",
+   "opcode": 126,
+   "class": "RequestTutorialClientEvent",
+   "file": "java/org/l2jmobius/gameserver/network/clientpackets/RequestTutorialClientEvent.java",
+   "states": [
+    "IN_GAME"
+   ]
+  },
+  {
+   "name": "REQUEST_PETITION",
+   "opcode": 127,
+   "class": "RequestPetition",
+   "file": "java/org/l2jmobius/gameserver/network/clientpackets/RequestPetition.java",
+   "states": [
+    "IN_GAME"
+   ]
+  },
+  {
+   "name": "REQUEST_PETITION_CANCEL",
+   "opcode": 128,
+   "class": "RequestPetitionCancel",
+   "file": "java/org/l2jmobius/gameserver/network/clientpackets/RequestPetitionCancel.java",
+   "states": [
+    "IN_GAME"
+   ]
+  },
+  {
+   "name": "REQUEST_GM_LIST",
+   "opcode": 129,
+   "class": "RequestGmList",
+   "file": "java/org/l2jmobius/gameserver/network/clientpackets/RequestGmList.java",
+   "states": [
+    "IN_GAME"
+   ]
+  },
+  {
+   "name": "REQUEST_JOIN_ALLY",
+   "opcode": 130,
+   "class": "RequestJoinAlly",
+   "file": "java/org/l2jmobius/gameserver/network/clientpackets/RequestJoinAlly.java",
+   "states": [
+    "IN_GAME"
+   ]
+  },
+  {
+   "name": "REQUEST_ANSWER_JOIN_ALLY",
+   "opcode": 131,
+   "class": "RequestAnswerJoinAlly",
+   "file": "java/org/l2jmobius/gameserver/network/clientpackets/RequestAnswerJoinAlly.java",
+   "states": [
+    "IN_GAME"
+   ]
+  },
+  {
+   "name": "ALLY_LEAVE",
+   "opcode": 132,
+   "class": "AllyLeave",
+   "file": "java/org/l2jmobius/gameserver/network/clientpackets/AllyLeave.java",
+   "states": [
+    "IN_GAME"
+   ]
+  },
+  {
+   "name": "ALLY_DISMISS",
+   "opcode": 133,
+   "class": "AllyDismiss",
+   "file": "java/org/l2jmobius/gameserver/network/clientpackets/AllyDismiss.java",
+   "states": [
+    "IN_GAME"
+   ]
+  },
+  {
+   "name": "REQUEST_DISMISS_ALLY",
+   "opcode": 134,
+   "class": "RequestDismissAlly",
+   "file": "java/org/l2jmobius/gameserver/network/clientpackets/RequestDismissAlly.java",
+   "states": [
+    "IN_GAME"
+   ]
+  },
+  {
+   "name": "REQUEST_SET_ALLY_CREST",
+   "opcode": 135,
+   "class": "RequestSetAllyCrest",
+   "file": "java/org/l2jmobius/gameserver/network/clientpackets/RequestSetAllyCrest.java",
+   "states": [
+    "IN_GAME"
+   ]
+  },
+  {
+   "name": "REQUEST_ALLY_CREST",
+   "opcode": 136,
+   "class": "RequestAllyCrest",
+   "file": "java/org/l2jmobius/gameserver/network/clientpackets/RequestAllyCrest.java",
+   "states": [
+    "IN_GAME"
+   ]
+  },
+  {
+   "name": "REQUEST_CHANGE_PET_NAME",
+   "opcode": 137,
+   "class": "RequestChangePetName",
+   "file": "java/org/l2jmobius/gameserver/network/clientpackets/RequestChangePetName.java",
+   "states": [
+    "IN_GAME"
+   ]
+  },
+  {
+   "name": "REQUEST_PET_USE_ITEM",
+   "opcode": 138,
+   "class": "RequestPetUseItem",
+   "file": "java/org/l2jmobius/gameserver/network/clientpackets/RequestPetUseItem.java",
+   "states": [
+    "IN_GAME"
+   ]
+  },
+  {
+   "name": "REQUEST_GIVE_ITEM_TO_PET",
+   "opcode": 139,
+   "class": "RequestGiveItemToPet",
+   "file": "java/org/l2jmobius/gameserver/network/clientpackets/RequestGiveItemToPet.java",
+   "states": [
+    "IN_GAME"
+   ]
+  },
+  {
+   "name": "REQUEST_GET_ITEM_FROM_PET",
+   "opcode": 140,
+   "class": "RequestGetItemFromPet",
+   "file": "java/org/l2jmobius/gameserver/network/clientpackets/RequestGetItemFromPet.java",
+   "states": [
+    "IN_GAME"
+   ]
+  },
+  {
+   "name": "REQUEST_ALLY_INFO",
+   "opcode": 142,
+   "class": "RequestAllyInfo",
+   "file": "java/org/l2jmobius/gameserver/network/clientpackets/RequestAllyInfo.java",
+   "states": [
+    "IN_GAME"
+   ]
+  },
+  {
+   "name": "REQUEST_PET_GET_ITEM",
+   "opcode": 143,
+   "class": "RequestPetGetItem",
+   "file": "java/org/l2jmobius/gameserver/network/clientpackets/RequestPetGetItem.java",
+   "states": [
+    "IN_GAME"
+   ]
+  },
+  {
+   "name": "REQUEST_PRIVATE_STORE_MANAGE_BUY",
+   "opcode": 144,
+   "class": "RequestPrivateStoreManageBuy",
+   "file": "java/org/l2jmobius/gameserver/network/clientpackets/RequestPrivateStoreManageBuy.java",
+   "states": [
+    "IN_GAME"
+   ]
+  },
+  {
+   "name": "SET_PRIVATE_STORE_LIST_BUY",
+   "opcode": 145,
+   "class": "SetPrivateStoreListBuy",
+   "file": "java/org/l2jmobius/gameserver/network/clientpackets/SetPrivateStoreListBuy.java",
+   "states": [
+    "IN_GAME"
+   ]
+  },
+  {
+   "name": "REQUEST_PRIVATE_STORE_QUIT_BUY",
+   "opcode": 147,
+   "class": "RequestPrivateStoreQuitBuy",
+   "file": "java/org/l2jmobius/gameserver/network/clientpackets/RequestPrivateStoreQuitBuy.java",
+   "states": [
+    "IN_GAME"
+   ]
+  },
+  {
+   "name": "SET_PRIVATE_STORE_MSG_BUY",
+   "opcode": 148,
+   "class": "SetPrivateStoreMsgBuy",
+   "file": "java/org/l2jmobius/gameserver/network/clientpackets/SetPrivateStoreMsgBuy.java",
+   "states": [
+    "IN_GAME"
+   ]
+  },
+  {
+   "name": "REQUEST_PRIVATE_STORE_SELL",
+   "opcode": 150,
+   "class": "RequestPrivateStoreSell",
+   "file": "java/org/l2jmobius/gameserver/network/clientpackets/RequestPrivateStoreSell.java",
+   "states": [
+    "IN_GAME"
+   ]
+  },
+  {
+   "name": "REQUEST_SKILL_COOL_TIME",
+   "opcode": 157,
+   "class": "RequestSkillCoolTime",
+   "file": "java/org/l2jmobius/gameserver/network/clientpackets/RequestSkillCoolTime.java",
+   "states": [
+    "IN_GAME"
+   ]
+  },
+  {
+   "name": "REQUEST_PACKAGE_SENDABLE_ITEM_LIST",
+   "opcode": 158,
+   "class": "RequestPackageSendableItemList",
+   "file": "java/org/l2jmobius/gameserver/network/clientpackets/RequestPackageSendableItemList.java",
+   "states": [
+    "IN_GAME"
+   ]
+  },
+  {
+   "name": "REQUEST_PACKAGE_SEND",
+   "opcode": 159,
+   "class": "RequestPackageSend",
+   "file": "java/org/l2jmobius/gameserver/network/clientpackets/RequestPackageSend.java",
+   "states": [
+    "IN_GAME"
+   ]
+  },
+  {
+   "name": "REQUEST_BLOCK",
+   "opcode": 160,
+   "class": "RequestBlock",
+   "file": "java/org/l2jmobius/gameserver/network/clientpackets/RequestBlock.java",
+   "states": [
+    "IN_GAME"
+   ]
+  },
+  {
+   "name": "REQUEST_SIEGE_ATTACKER_LIST",
+   "opcode": 162,
+   "class": "RequestSiegeAttackerList",
+   "file": "java/org/l2jmobius/gameserver/network/clientpackets/RequestSiegeAttackerList.java",
+   "states": [
+    "IN_GAME"
+   ]
+  },
+  {
+   "name": "REQUEST_SIEGE_DEFENDER_LIST",
+   "opcode": 163,
+   "class": "RequestSiegeDefenderList",
+   "file": "java/org/l2jmobius/gameserver/network/clientpackets/RequestSiegeDefenderList.java",
+   "states": [
+    "IN_GAME"
+   ]
+  },
+  {
+   "name": "REQUEST_JOIN_SIEGE",
+   "opcode": 164,
+   "class": "RequestJoinSiege",
+   "file": "java/org/l2jmobius/gameserver/network/clientpackets/RequestJoinSiege.java",
+   "states": [
+    "IN_GAME"
+   ]
+  },
+  {
+   "name": "REQUEST_CONFIRM_SIEGE_WAITING_LIST",
+   "opcode": 165,
+   "class": "RequestConfirmSiegeWaitingList",
+   "file": "java/org/l2jmobius/gameserver/network/clientpackets/RequestConfirmSiegeWaitingList.java",
+   "states": [
+    "IN_GAME"
+   ]
+  },
+  {
+   "name": "REQUEST_SET_CASTLE_SIEGE_TIME",
+   "opcode": 166,
+   "class": "RequestSetCastleSiegeTime",
+   "file": "java/org/l2jmobius/gameserver/network/clientpackets/RequestSetCastleSiegeTime.java",
+   "states": [
+    "IN_GAME"
+   ]
+  },
+  {
+   "name": "MULTI_SELL_CHOOSE",
+   "opcode": 167,
+   "class": "MultiSellChoose",
+   "file": "java/org/l2jmobius/gameserver/network/clientpackets/MultiSellChoose.java",
+   "states": [
+    "IN_GAME"
+   ]
+  },
+  {
+   "name": "NET_PING",
+   "opcode": 168,
+   "class": "RequestNetPing",
+   "file": "java/org/l2jmobius/gameserver/network/clientpackets/RequestNetPing.java",
+   "states": [
+    "IN_GAME",
+    "DISABLED"
+   ]
+  },
+  {
+   "name": "BYPASS_USER_CMD",
+   "opcode": 170,
+   "class": "BypassUserCmd",
+   "file": "java/org/l2jmobius/gameserver/network/clientpackets/BypassUserCmd.java",
+   "states": [
+    "IN_GAME"
+   ]
+  },
+  {
+   "name": "SNOOP_QUIT",
+   "opcode": 171,
+   "class": "SnoopQuit",
+   "file": "java/org/l2jmobius/gameserver/network/clientpackets/SnoopQuit.java",
+   "states": [
+    "IN_GAME"
+   ]
+  },
+  {
+   "name": "REQUEST_RECIPE_BOOK_OPEN",
+   "opcode": 172,
+   "class": "RequestRecipeBookOpen",
+   "file": "java/org/l2jmobius/gameserver/network/clientpackets/RequestRecipeBookOpen.java",
+   "states": [
+    "IN_GAME"
+   ]
+  },
+  {
+   "name": "REQUEST_RECIPE_BOOK_DESTROY",
+   "opcode": 173,
+   "class": "RequestRecipeBookDestroy",
+   "file": "java/org/l2jmobius/gameserver/network/clientpackets/RequestRecipeBookDestroy.java",
+   "states": [
+    "IN_GAME"
+   ]
+  },
+  {
+   "name": "REQUEST_RECIPE_ITEM_MAKE_INFO",
+   "opcode": 174,
+   "class": "RequestRecipeItemMakeInfo",
+   "file": "java/org/l2jmobius/gameserver/network/clientpackets/RequestRecipeItemMakeInfo.java",
+   "states": [
+    "IN_GAME"
+   ]
+  },
+  {
+   "name": "REQUEST_RECIPE_ITEM_MAKE_SELF",
+   "opcode": 175,
+   "class": "RequestRecipeItemMakeSelf",
+   "file": "java/org/l2jmobius/gameserver/network/clientpackets/RequestRecipeItemMakeSelf.java",
+   "states": [
+    "IN_GAME"
+   ]
+  },
+  {
+   "name": "REQUEST_RECIPE_SHOP_MESSAGE_SET",
+   "opcode": 177,
+   "class": "RequestRecipeShopMessageSet",
+   "file": "java/org/l2jmobius/gameserver/network/clientpackets/RequestRecipeShopMessageSet.java",
+   "states": [
+    "IN_GAME"
+   ]
+  },
+  {
+   "name": "REQUEST_RECIPE_SHOP_LIST_SET",
+   "opcode": 178,
+   "class": "RequestRecipeShopListSet",
+   "file": "java/org/l2jmobius/gameserver/network/clientpackets/RequestRecipeShopListSet.java",
+   "states": [
+    "IN_GAME"
+   ]
+  },
+  {
+   "name": "REQUEST_RECIPE_SHOP_MANAGE_QUIT",
+   "opcode": 179,
+   "class": "RequestRecipeShopManageQuit",
+   "file": "java/org/l2jmobius/gameserver/network/clientpackets/RequestRecipeShopManageQuit.java",
+   "states": [
+    "IN_GAME"
+   ]
+  },
+  {
+   "name": "REQUEST_RECIPE_SHOP_MAKE_INFO",
+   "opcode": 181,
+   "class": "RequestRecipeShopMakeInfo",
+   "file": "java/org/l2jmobius/gameserver/network/clientpackets/RequestRecipeShopMakeInfo.java",
+   "states": [
+    "IN_GAME"
+   ]
+  },
+  {
+   "name": "REQUEST_RECIPE_SHOP_MAKE_ITEM",
+   "opcode": 182,
+   "class": "RequestRecipeShopMakeItem",
+   "file": "java/org/l2jmobius/gameserver/network/clientpackets/RequestRecipeShopMakeItem.java",
+   "states": [
+    "IN_GAME"
+   ]
+  },
+  {
+   "name": "REQUEST_RECIPE_SHOP_MANAGE_PREV",
+   "opcode": 183,
+   "class": "RequestRecipeShopManagePrev",
+   "file": "java/org/l2jmobius/gameserver/network/clientpackets/RequestRecipeShopManagePrev.java",
+   "states": [
+    "IN_GAME"
+   ]
+  },
+  {
+   "name": "OBSERVER_RETURN",
+   "opcode": 184,
+   "class": "ObserverReturn",
+   "file": "java/org/l2jmobius/gameserver/network/clientpackets/ObserverReturn.java",
+   "states": [
+    "IN_GAME"
+   ]
+  },
+  {
+   "name": "REQUEST_EVALUATE",
+   "opcode": 185,
+   "class": "RequestEvaluate",
+   "file": "java/org/l2jmobius/gameserver/network/clientpackets/RequestEvaluate.java",
+   "states": [
+    "IN_GAME"
+   ]
+  },
+  {
+   "name": "REQUEST_HENNA_ITEM_LIST",
+   "opcode": 186,
+   "class": "RequestHennaItemList",
+   "file": "java/org/l2jmobius/gameserver/network/clientpackets/RequestHennaItemList.java",
+   "states": [
+    "IN_GAME"
+   ]
+  },
+  {
+   "name": "REQUEST_HENNA_ITEM_INFO",
+   "opcode": 187,
+   "class": "RequestHennaItemInfo",
+   "file": "java/org/l2jmobius/gameserver/network/clientpackets/RequestHennaItemInfo.java",
+   "states": [
+    "IN_GAME"
+   ]
+  },
+  {
+   "name": "REQUEST_HENNA_EQUIP",
+   "opcode": 188,
+   "class": "RequestHennaEquip",
+   "file": "java/org/l2jmobius/gameserver/network/clientpackets/RequestHennaEquip.java",
+   "states": [
+    "IN_GAME"
+   ]
+  },
+  {
+   "name": "REQUEST_HENNA_REMOVE_LIST",
+   "opcode": 189,
+   "class": "RequestHennaRemoveList",
+   "file": "java/org/l2jmobius/gameserver/network/clientpackets/RequestHennaRemoveList.java",
+   "states": [
+    "IN_GAME"
+   ]
+  },
+  {
+   "name": "REQUEST_HENNA_ITEM_REMOVE_INFO",
+   "opcode": 190,
+   "class": "RequestHennaItemRemoveInfo",
+   "file": "java/org/l2jmobius/gameserver/network/clientpackets/RequestHennaItemRemoveInfo.java",
+   "states": [
+    "IN_GAME"
+   ]
+  },
+  {
+   "name": "REQUEST_HENNA_REMOVE",
+   "opcode": 191,
+   "class": "RequestHennaRemove",
+   "file": "java/org/l2jmobius/gameserver/network/clientpackets/RequestHennaRemove.java",
+   "states": [
+    "IN_GAME"
+   ]
+  },
+  {
+   "name": "REQUEST_PLEDGE_POWER",
+   "opcode": 192,
+   "class": "RequestPledgePower",
+   "file": "java/org/l2jmobius/gameserver/network/clientpackets/RequestPledgePower.java",
+   "states": [
+    "IN_GAME"
+   ]
+  },
+  {
+   "name": "REQUEST_MAKE_MACRO",
+   "opcode": 193,
+   "class": "RequestMakeMacro",
+   "file": "java/org/l2jmobius/gameserver/network/clientpackets/RequestMakeMacro.java",
+   "states": [
+    "IN_GAME"
+   ]
+  },
+  {
+   "name": "REQUEST_DELETE_MACRO",
+   "opcode": 194,
+   "class": "RequestDeleteMacro",
+   "file": "java/org/l2jmobius/gameserver/network/clientpackets/RequestDeleteMacro.java",
+   "states": [
+    "IN_GAME"
+   ]
+  },
+  {
+   "name": "REQUEST_BUY_PROCURE",
+   "opcode": 195,
+   "class": null,
+   "file": null,
+   "states": [
+    "IN_GAME"
+   ]
+  },
+  {
+   "name": "REQUEST_BUY_SEED",
+   "opcode": 196,
+   "class": "RequestBuySeed",
+   "file": "java/org/l2jmobius/gameserver/network/clientpackets/RequestBuySeed.java",
+   "states": [
+    "IN_GAME"
+   ]
+  },
+  {
+   "name": "DLG_ANSWER",
+   "opcode": 197,
+   "class": "DlgAnswer",
+   "file": "java/org/l2jmobius/gameserver/network/clientpackets/DlgAnswer.java",
+   "states": [
+    "IN_GAME"
+   ]
+  },
+  {
+   "name": "REQUEST_PREVIEW_ITEM",
+   "opcode": 198,
+   "class": "RequestPreviewItem",
+   "file": "java/org/l2jmobius/gameserver/network/clientpackets/RequestPreviewItem.java",
+   "states": [
+    "IN_GAME"
+   ]
+  },
+  {
+   "name": "REQUEST_S_S_Q_STATUS",
+   "opcode": 199,
+   "class": "RequestSSQStatus",
+   "file": "java/org/l2jmobius/gameserver/network/clientpackets/RequestSSQStatus.java",
+   "states": [
+    "IN_GAME"
+   ]
+  },
+  {
+   "name": "GAME_GUARD_REPLY",
+   "opcode": 202,
+   "class": "GameGuardReply",
+   "file": "java/org/l2jmobius/gameserver/network/clientpackets/GameGuardReply.java",
+   "states": [
+    "IN_GAME",
+    "DISABLED"
+   ]
+  },
+  {
+   "name": "REQUEST_SEND_FRIEND_MSG",
+   "opcode": 204,
+   "class": "RequestSendFriendMsg",
+   "file": "java/org/l2jmobius/gameserver/network/clientpackets/RequestSendFriendMsg.java",
+   "states": [
+    "IN_GAME"
+   ]
+  },
+  {
+   "name": "REQUEST_SHOW_MINI_MAP",
+   "opcode": 205,
+   "class": "RequestShowMiniMap",
+   "file": "java/org/l2jmobius/gameserver/network/clientpackets/RequestShowMiniMap.java",
+   "states": [
+    "IN_GAME"
+   ]
+  },
+  {
+   "name": "REQUEST_RECORD_INFO",
+   "opcode": 207,
+   "class": "RequestRecordInfo",
+   "file": "java/org/l2jmobius/gameserver/network/clientpackets/RequestRecordInfo.java",
+   "states": [
+    "IN_GAME"
+   ]
+  }
+ ],
+ "client_ex": [
+  {
+   "name": "REQUEST_OUST_FROM_PARTY_ROOM",
+   "opcode": 1,
+   "class": "RequestOustFromPartyRoom",
+   "file": "java/org/l2jmobius/gameserver/network/clientpackets/RequestOustFromPartyRoom.java",
+   "states": [
+    "IN_GAME"
+   ]
+  },
+  {
+   "name": "REQUEST_DISMISS_PARTY_ROOM",
+   "opcode": 2,
+   "class": "RequestDismissPartyRoom",
+   "file": "java/org/l2jmobius/gameserver/network/clientpackets/RequestDismissPartyRoom.java",
+   "states": [
+    "IN_GAME"
+   ]
+  },
+  {
+   "name": "REQUEST_WITHDRAW_PARTY_ROOM",
+   "opcode": 3,
+   "class": "RequestWithdrawPartyRoom",
+   "file": "java/org/l2jmobius/gameserver/network/clientpackets/RequestWithdrawPartyRoom.java",
+   "states": [
+    "IN_GAME"
+   ]
+  },
+  {
+   "name": "REQUEST_CHANGE_PARTY_LEADER",
+   "opcode": 4,
+   "class": "RequestChangePartyLeader",
+   "file": "java/org/l2jmobius/gameserver/network/clientpackets/RequestChangePartyLeader.java",
+   "states": [
+    "IN_GAME"
+   ]
+  },
+  {
+   "name": "REQUEST_AUTO_SOUL_SHOT",
+   "opcode": 5,
+   "class": "RequestAutoSoulShot",
+   "file": "java/org/l2jmobius/gameserver/network/clientpackets/RequestAutoSoulShot.java",
+   "states": [
+    "IN_GAME"
+   ]
+  },
+  {
+   "name": "REQUEST_EX_ENCHANT_SKILL_INFO",
+   "opcode": 6,
+   "class": "RequestExEnchantSkillInfo",
+   "file": "java/org/l2jmobius/gameserver/network/clientpackets/RequestExEnchantSkillInfo.java",
+   "states": [
+    "IN_GAME"
+   ]
+  },
+  {
+   "name": "REQUEST_EX_ENCHANT_SKILL",
+   "opcode": 7,
+   "class": "RequestExEnchantSkill",
+   "file": "java/org/l2jmobius/gameserver/network/clientpackets/RequestExEnchantSkill.java",
+   "states": [
+    "IN_GAME"
+   ]
+  },
+  {
+   "name": "REQUEST_MANOR_LIST",
+   "opcode": 8,
+   "class": "RequestManorList",
+   "file": "java/org/l2jmobius/gameserver/network/clientpackets/RequestManorList.java",
+   "states": [
+    "IN_GAME"
+   ]
+  },
+  {
+   "name": "REQUEST_PROCURE_CROP_LIST",
+   "opcode": 9,
+   "class": "RequestProcureCropList",
+   "file": "java/org/l2jmobius/gameserver/network/clientpackets/RequestProcureCropList.java",
+   "states": [
+    "IN_GAME"
+   ]
+  },
+  {
+   "name": "REQUEST_SET_SEED",
+   "opcode": 10,
+   "class": "RequestSetSeed",
+   "file": "java/org/l2jmobius/gameserver/network/clientpackets/RequestSetSeed.java",
+   "states": [
+    "IN_GAME"
+   ]
+  },
+  {
+   "name": "REQUEST_SET_CROP",
+   "opcode": 11,
+   "class": "RequestSetCrop",
+   "file": "java/org/l2jmobius/gameserver/network/clientpackets/RequestSetCrop.java",
+   "states": [
+    "IN_GAME"
+   ]
+  },
+  {
+   "name": "REQUEST_WRITE_HERO_WORDS",
+   "opcode": 12,
+   "class": "RequestWriteHeroWords",
+   "file": "java/org/l2jmobius/gameserver/network/clientpackets/RequestWriteHeroWords.java",
+   "states": [
+    "IN_GAME"
+   ]
+  },
+  {
+   "name": "REQUEST_EX_ASK_JOIN_MPCC",
+   "opcode": 13,
+   "class": "RequestExAskJoinMPCC",
+   "file": "java/org/l2jmobius/gameserver/network/clientpackets/RequestExAskJoinMPCC.java",
+   "states": [
+    "IN_GAME"
+   ]
+  },
+  {
+   "name": "REQUEST_EX_ACCEPT_JOIN_MPCC",
+   "opcode": 14,
+   "class": "RequestExAcceptJoinMPCC",
+   "file": "java/org/l2jmobius/gameserver/network/clientpackets/RequestExAcceptJoinMPCC.java",
+   "states": [
+    "IN_GAME"
+   ]
+  },
+  {
+   "name": "REQUEST_EX_OUST_FROM_MPCC",
+   "opcode": 15,
+   "class": "RequestExOustFromMPCC",
+   "file": "java/org/l2jmobius/gameserver/network/clientpackets/RequestExOustFromMPCC.java",
+   "states": [
+    "IN_GAME"
+   ]
+  },
+  {
+   "name": "REQUEST_EX_PLEDGE_CREST_LARGE",
+   "opcode": 16,
+   "class": "RequestExPledgeCrestLarge",
+   "file": "java/org/l2jmobius/gameserver/network/clientpackets/RequestExPledgeCrestLarge.java",
+   "states": [
+    "IN_GAME"
+   ]
+  },
+  {
+   "name": "REQUEST_EX_SET_PLEDGE_CREST_LARGE",
+   "opcode": 17,
+   "class": "RequestExSetPledgeCrestLarge",
+   "file": "java/org/l2jmobius/gameserver/network/clientpackets/RequestExSetPledgeCrestLarge.java",
+   "states": [
+    "IN_GAME"
+   ]
+  },
+  {
+   "name": "REQUEST_OLYMPIAD_OBSERVER_END",
+   "opcode": 18,
+   "class": "RequestOlympiadObserverEnd",
+   "file": "java/org/l2jmobius/gameserver/network/clientpackets/RequestOlympiadObserverEnd.java",
+   "states": [
+    "IN_GAME"
+   ]
+  },
+  {
+   "name": "REQUEST_OLYMPIAD_MATCH_LIST",
+   "opcode": 19,
+   "class": "RequestOlympiadMatchList",
+   "file": "java/org/l2jmobius/gameserver/network/clientpackets/RequestOlympiadMatchList.java",
+   "states": [
+    "IN_GAME"
+   ]
+  },
+  {
+   "name": "REQUEST_ASK_JOIN_PARTY_ROOM",
+   "opcode": 20,
+   "class": "RequestAskJoinPartyRoom",
+   "file": "java/org/l2jmobius/gameserver/network/clientpackets/RequestAskJoinPartyRoom.java",
+   "states": [
+    "IN_GAME"
+   ]
+  },
+  {
+   "name": "ANSWER_JOIN_PARTY_ROOM",
+   "opcode": 21,
+   "class": "AnswerJoinPartyRoom",
+   "file": "java/org/l2jmobius/gameserver/network/clientpackets/AnswerJoinPartyRoom.java",
+   "states": [
+    "IN_GAME"
+   ]
+  },
+  {
+   "name": "REQUEST_LIST_PARTY_MATCHING_WAITING_ROOM",
+   "opcode": 22,
+   "class": "RequestListPartyMatchingWaitingRoom",
+   "file": "java/org/l2jmobius/gameserver/network/clientpackets/RequestListPartyMatchingWaitingRoom.java",
+   "states": [
+    "IN_GAME"
+   ]
+  },
+  {
+   "name": "REQUEST_EXIT_PARTY_MATCHING_WAITING_ROOM",
+   "opcode": 23,
+   "class": "RequestExitPartyMatchingWaitingRoom",
+   "file": "java/org/l2jmobius/gameserver/network/clientpackets/RequestExitPartyMatchingWaitingRoom.java",
+   "states": [
+    "IN_GAME"
+   ]
+  },
+  {
+   "name": "REQUEST_GET_BOSS_RECORD",
+   "opcode": 24,
+   "class": "RequestGetBossRecord",
+   "file": "java/org/l2jmobius/gameserver/network/clientpackets/RequestGetBossRecord.java",
+   "states": [
+    "IN_GAME"
+   ]
+  },
+  {
+   "name": "REQUEST_PLEDGE_SET_ACADEMY_MASTER",
+   "opcode": 25,
+   "class": "RequestPledgeSetAcademyMaster",
+   "file": "java/org/l2jmobius/gameserver/network/clientpackets/RequestPledgeSetAcademyMaster.java",
+   "states": [
+    "IN_GAME"
+   ]
+  },
+  {
+   "name": "REQUEST_PLEDGE_POWER_GRADE_LIST",
+   "opcode": 26,
+   "class": "RequestPledgePowerGradeList",
+   "file": "java/org/l2jmobius/gameserver/network/clientpackets/RequestPledgePowerGradeList.java",
+   "states": [
+    "IN_GAME"
+   ]
+  },
+  {
+   "name": "REQUEST_PLEDGE_MEMBER_POWER_INFO",
+   "opcode": 27,
+   "class": "RequestPledgeMemberPowerInfo",
+   "file": "java/org/l2jmobius/gameserver/network/clientpackets/RequestPledgeMemberPowerInfo.java",
+   "states": [
+    "IN_GAME"
+   ]
+  },
+  {
+   "name": "REQUEST_PLEDGE_SET_MEMBER_POWER_GRADE",
+   "opcode": 28,
+   "class": "RequestPledgeSetMemberPowerGrade",
+   "file": "java/org/l2jmobius/gameserver/network/clientpackets/RequestPledgeSetMemberPowerGrade.java",
+   "states": [
+    "IN_GAME"
+   ]
+  },
+  {
+   "name": "REQUEST_PLEDGE_MEMBER_INFO",
+   "opcode": 29,
+   "class": "RequestPledgeMemberInfo",
+   "file": "java/org/l2jmobius/gameserver/network/clientpackets/RequestPledgeMemberInfo.java",
+   "states": [
+    "IN_GAME"
+   ]
+  },
+  {
+   "name": "REQUEST_PLEDGE_WAR_LIST",
+   "opcode": 30,
+   "class": "RequestPledgeWarList",
+   "file": "java/org/l2jmobius/gameserver/network/clientpackets/RequestPledgeWarList.java",
+   "states": [
+    "IN_GAME"
+   ]
+  },
+  {
+   "name": "REQUEST_EX_FISH_RANKING",
+   "opcode": 31,
+   "class": "RequestExFishRanking",
+   "file": "java/org/l2jmobius/gameserver/network/clientpackets/RequestExFishRanking.java",
+   "states": [
+    "IN_GAME"
+   ]
+  },
+  {
+   "name": "REQUEST_PC_CAFE_COUPON_USE",
+   "opcode": 32,
+   "class": "RequestPCCafeCouponUse",
+   "file": "java/org/l2jmobius/gameserver/network/clientpackets/RequestPCCafeCouponUse.java",
+   "states": [
+    "IN_GAME"
+   ]
+  },
+  {
+   "name": "REQUEST_CURSED_WEAPON_LIST",
+   "opcode": 34,
+   "class": "RequestCursedWeaponList",
+   "file": "java/org/l2jmobius/gameserver/network/clientpackets/RequestCursedWeaponList.java",
+   "states": [
+    "IN_GAME"
+   ]
+  },
+  {
+   "name": "REQUEST_CURSED_WEAPON_LOCATION",
+   "opcode": 35,
+   "class": "RequestCursedWeaponLocation",
+   "file": "java/org/l2jmobius/gameserver/network/clientpackets/RequestCursedWeaponLocation.java",
+   "states": [
+    "IN_GAME"
+   ]
+  },
+  {
+   "name": "REQUEST_PLEDGE_REORGANIZE_MEMBER",
+   "opcode": 36,
+   "class": "RequestPledgeReorganizeMember",
+   "file": "java/org/l2jmobius/gameserver/network/clientpackets/RequestPledgeReorganizeMember.java",
+   "states": [
+    "IN_GAME"
+   ]
+  },
+  {
+   "name": "REQUEST_EX_MPCC_SHOW_PARTY_MEMBERS_INFO",
+   "opcode": 38,
+   "class": "RequestExMPCCShowPartyMembersInfo",
+   "file": "java/org/l2jmobius/gameserver/network/clientpackets/RequestExMPCCShowPartyMembersInfo.java",
+   "states": [
+    "IN_GAME"
+   ]
+  },
+  {
+   "name": "REQUEST_DUEL_START",
+   "opcode": 39,
+   "class": "RequestDuelStart",
+   "file": "java/org/l2jmobius/gameserver/network/clientpackets/RequestDuelStart.java",
+   "states": [
+    "IN_GAME"
+   ]
+  },
+  {
+   "name": "REQUEST_DUEL_ANSWER_START",
+   "opcode": 40,
+   "class": "RequestDuelAnswerStart",
+   "file": "java/org/l2jmobius/gameserver/network/clientpackets/RequestDuelAnswerStart.java",
+   "states": [
+    "IN_GAME"
+   ]
+  },
+  {
+   "name": "REQUEST_CONFIRM_TARGET_ITEM",
+   "opcode": 41,
+   "class": "RequestConfirmTargetItem",
+   "file": "java/org/l2jmobius/gameserver/network/clientpackets/RequestConfirmTargetItem.java",
+   "states": [
+    "IN_GAME"
+   ]
+  },
+  {
+   "name": "REQUEST_CONFIRM_REFINER_ITEM",
+   "opcode": 42,
+   "class": "RequestConfirmRefinerItem",
+   "file": "java/org/l2jmobius/gameserver/network/clientpackets/RequestConfirmRefinerItem.java",
+   "states": [
+    "IN_GAME"
+   ]
+  },
+  {
+   "name": "REQUEST_CONFIRM_GEM_STONE",
+   "opcode": 43,
+   "class": "RequestConfirmGemStone",
+   "file": "java/org/l2jmobius/gameserver/network/clientpackets/RequestConfirmGemStone.java",
+   "states": [
+    "IN_GAME"
+   ]
+  },
+  {
+   "name": "REQUEST_REFINE",
+   "opcode": 44,
+   "class": "RequestRefine",
+   "file": "java/org/l2jmobius/gameserver/network/clientpackets/RequestRefine.java",
+   "states": [
+    "IN_GAME"
+   ]
+  },
+  {
+   "name": "REQUEST_CONFIRM_CANCEL_ITEM",
+   "opcode": 45,
+   "class": "RequestConfirmCancelItem",
+   "file": "java/org/l2jmobius/gameserver/network/clientpackets/RequestConfirmCancelItem.java",
+   "states": [
+    "IN_GAME"
+   ]
+  },
+  {
+   "name": "REQUEST_REFINE_CANCEL",
+   "opcode": 46,
+   "class": "RequestRefineCancel",
+   "file": "java/org/l2jmobius/gameserver/network/clientpackets/RequestRefineCancel.java",
+   "states": [
+    "IN_GAME"
+   ]
+  },
+  {
+   "name": "REQUEST_EX_MAGIC_SKILL_USE_GROUND",
+   "opcode": 47,
+   "class": "RequestExMagicSkillUseGround",
+   "file": "java/org/l2jmobius/gameserver/network/clientpackets/RequestExMagicSkillUseGround.java",
+   "states": [
+    "IN_GAME"
+   ]
+  },
+  {
+   "name": "REQUEST_DUEL_SURRENDER",
+   "opcode": 48,
+   "class": "RequestDuelSurrender",
+   "file": "java/org/l2jmobius/gameserver/network/clientpackets/RequestDuelSurrender.java",
+   "states": [
+    "IN_GAME"
+   ]
+  },
+  {
+   "name": "EX_MAX",
+   "opcode": 49,
+   "class": null,
+   "file": null,
+   "states": [
+    "IN_GAME"
+   ]
+  }
+ ],
+ "server": [
+  {
+   "name": "KEY_PACKET",
+   "opcode": 0,
+   "sub": null,
+   "files": [
+    "java/org/l2jmobius/gameserver/network/serverpackets/KeyPacket.java"
+   ]
+  },
+  {
+   "name": "CHAR_MOVE_TO_LOCATION",
+   "opcode": 1,
+   "sub": null,
+   "files": [
+    "java/org/l2jmobius/gameserver/network/serverpackets/MoveToLocation.java"
+   ]
+  },
+  {
+   "name": "NPC_SAY",
+   "opcode": 2,
+   "sub": null,
+   "files": [
+    "java/org/l2jmobius/gameserver/network/serverpackets/NpcSay.java"
+   ]
+  },
+  {
+   "name": "CHAR_INFO",
+   "opcode": 3,
+   "sub": null,
+   "files": [
+    "java/org/l2jmobius/gameserver/network/serverpackets/CharInfo.java",
+    "java/org/l2jmobius/gameserver/network/serverpackets/FakePlayerInfo.java"
+   ]
+  },
+  {
+   "name": "USER_INFO",
+   "opcode": 4,
+   "sub": null,
+   "files": [
+    "java/org/l2jmobius/gameserver/network/serverpackets/UserInfo.java"
+   ]
+  },
+  {
+   "name": "ATTACK",
+   "opcode": 5,
+   "sub": null,
+   "files": [
+    "java/org/l2jmobius/gameserver/network/serverpackets/Attack.java"
+   ]
+  },
+  {
+   "name": "DIE",
+   "opcode": 6,
+   "sub": null,
+   "files": [
+    "java/org/l2jmobius/gameserver/network/serverpackets/Die.java"
+   ]
+  },
+  {
+   "name": "REVIVE",
+   "opcode": 7,
+   "sub": null,
+   "files": [
+    "java/org/l2jmobius/gameserver/network/serverpackets/Revive.java"
+   ]
+  },
+  {
+   "name": "SPAWN_ITEM",
+   "opcode": 11,
+   "sub": null,
+   "files": [
+    "java/org/l2jmobius/gameserver/network/serverpackets/SpawnItem.java"
+   ]
+  },
+  {
+   "name": "DROP_ITEM",
+   "opcode": 12,
+   "sub": null,
+   "files": [
+    "java/org/l2jmobius/gameserver/network/serverpackets/DropItem.java"
+   ]
+  },
+  {
+   "name": "GET_ITEM",
+   "opcode": 13,
+   "sub": null,
+   "files": [
+    "java/org/l2jmobius/gameserver/network/serverpackets/GetItem.java"
+   ]
+  },
+  {
+   "name": "STATUS_UPDATE",
+   "opcode": 14,
+   "sub": null,
+   "files": [
+    "java/org/l2jmobius/gameserver/network/serverpackets/StatusUpdate.java"
+   ]
+  },
+  {
+   "name": "NPC_HTML_MESSAGE",
+   "opcode": 15,
+   "sub": null,
+   "files": [
+    "java/org/l2jmobius/gameserver/network/serverpackets/NpcHtmlMessage.java"
+   ]
+  },
+  {
+   "name": "SELL_LIST",
+   "opcode": 16,
+   "sub": null,
+   "files": [
+    "java/org/l2jmobius/gameserver/network/serverpackets/SellList.java"
+   ]
+  },
+  {
+   "name": "BUY_LIST",
+   "opcode": 17,
+   "sub": null,
+   "files": [
+    "java/org/l2jmobius/gameserver/network/serverpackets/BuyList.java"
+   ]
+  },
+  {
+   "name": "DELETE_OBJECT",
+   "opcode": 18,
+   "sub": null,
+   "files": [
+    "java/org/l2jmobius/gameserver/network/serverpackets/DeleteObject.java"
+   ]
+  },
+  {
+   "name": "CHAR_SELECT_INFO",
+   "opcode": 19,
+   "sub": null,
+   "files": [
+    "java/org/l2jmobius/gameserver/network/serverpackets/CharSelectionInfo.java"
+   ]
+  },
+  {
+   "name": "LOGIN_FAIL",
+   "opcode": 20,
+   "sub": null,
+   "files": [
+    "java/org/l2jmobius/gameserver/network/serverpackets/LoginFail.java"
+   ]
+  },
+  {
+   "name": "CHAR_SELECTED",
+   "opcode": 21,
+   "sub": null,
+   "files": [
+    "java/org/l2jmobius/gameserver/network/serverpackets/CharSelected.java"
+   ]
+  },
+  {
+   "name": "NPC_INFO",
+   "opcode": 22,
+   "sub": null,
+   "files": [
+    "java/org/l2jmobius/gameserver/network/serverpackets/AbstractNpcInfo.java"
+   ]
+  },
+  {
+   "name": "CHAR_TEMPLATES",
+   "opcode": 23,
+   "sub": null,
+   "files": [
+    "java/org/l2jmobius/gameserver/network/serverpackets/NewCharacterSuccess.java"
+   ]
+  },
+  {
+   "name": "CHAR_CREATE_OK",
+   "opcode": 25,
+   "sub": null,
+   "files": [
+    "java/org/l2jmobius/gameserver/network/serverpackets/CharCreateOk.java"
+   ]
+  },
+  {
+   "name": "CHAR_CREATE_FAIL",
+   "opcode": 26,
+   "sub": null,
+   "files": [
+    "java/org/l2jmobius/gameserver/network/serverpackets/CharCreateFail.java"
+   ]
+  },
+  {
+   "name": "ITEM_LIST",
+   "opcode": 27,
+   "sub": null,
+   "files": [
+    "java/org/l2jmobius/gameserver/network/serverpackets/ItemList.java"
+   ]
+  },
+  {
+   "name": "SUNRISE",
+   "opcode": 28,
+   "sub": null,
+   "files": [
+    "java/org/l2jmobius/gameserver/network/serverpackets/SunRise.java"
+   ]
+  },
+  {
+   "name": "SUNSET",
+   "opcode": 29,
+   "sub": null,
+   "files": [
+    "java/org/l2jmobius/gameserver/network/serverpackets/SunSet.java"
+   ]
+  },
+  {
+   "name": "TRADE_START",
+   "opcode": 30,
+   "sub": null,
+   "files": [
+    "java/org/l2jmobius/gameserver/network/serverpackets/TradeStart.java"
+   ]
+  },
+  {
+   "name": "TRADE_OWN_ADD",
+   "opcode": 32,
+   "sub": null,
+   "files": [
+    "java/org/l2jmobius/gameserver/network/serverpackets/TradeOwnAdd.java"
+   ]
+  },
+  {
+   "name": "TRADE_OTHER_ADD",
+   "opcode": 33,
+   "sub": null,
+   "files": [
+    "java/org/l2jmobius/gameserver/network/serverpackets/TradeOtherAdd.java"
+   ]
+  },
+  {
+   "name": "TRADE_DONE",
+   "opcode": 34,
+   "sub": null,
+   "files": [
+    "java/org/l2jmobius/gameserver/network/serverpackets/TradeDone.java"
+   ]
+  },
+  {
+   "name": "CHAR_DELETE_OK",
+   "opcode": 35,
+   "sub": null,
+   "files": [
+    "java/org/l2jmobius/gameserver/network/serverpackets/CharDeleteSuccess.java"
+   ]
+  },
+  {
+   "name": "CHAR_DELETE_FAIL",
+   "opcode": 36,
+   "sub": null,
+   "files": [
+    "java/org/l2jmobius/gameserver/network/serverpackets/CharDeleteFail.java"
+   ]
+  },
+  {
+   "name": "ACTION_FAIL",
+   "opcode": 37,
+   "sub": null,
+   "files": [
+    "java/org/l2jmobius/gameserver/network/serverpackets/ActionFailed.java"
+   ]
+  },
+  {
+   "name": "SERVER_CLOSE",
+   "opcode": 38,
+   "sub": null,
+   "files": [
+    "java/org/l2jmobius/gameserver/network/serverpackets/ServerClose.java"
+   ]
+  },
+  {
+   "name": "INVENTORY_UPDATE",
+   "opcode": 39,
+   "sub": null,
+   "files": [
+    "java/org/l2jmobius/gameserver/network/serverpackets/InventoryUpdate.java"
+   ]
+  },
+  {
+   "name": "TELEPORT_TO_LOCATION",
+   "opcode": 40,
+   "sub": null,
+   "files": [
+    "java/org/l2jmobius/gameserver/network/serverpackets/TeleportToLocation.java"
+   ]
+  },
+  {
+   "name": "TARGET_SELECTED",
+   "opcode": 41,
+   "sub": null,
+   "files": [
+    "java/org/l2jmobius/gameserver/network/serverpackets/TargetSelected.java"
+   ]
+  },
+  {
+   "name": "TARGET_UNSELECTED",
+   "opcode": 42,
+   "sub": null,
+   "files": [
+    "java/org/l2jmobius/gameserver/network/serverpackets/TargetUnselected.java"
+   ]
+  },
+  {
+   "name": "AUTO_ATTACK_START",
+   "opcode": 43,
+   "sub": null,
+   "files": [
+    "java/org/l2jmobius/gameserver/network/serverpackets/AutoAttackStart.java"
+   ]
+  },
+  {
+   "name": "AUTO_ATTACK_STOP",
+   "opcode": 44,
+   "sub": null,
+   "files": [
+    "java/org/l2jmobius/gameserver/network/serverpackets/AutoAttackStop.java"
+   ]
+  },
+  {
+   "name": "SOCIAL_ACTION",
+   "opcode": 45,
+   "sub": null,
+   "files": [
+    "java/org/l2jmobius/gameserver/network/serverpackets/SocialAction.java"
+   ]
+  },
+  {
+   "name": "CHANGE_MOVE_TYPE",
+   "opcode": 46,
+   "sub": null,
+   "files": [
+    "java/org/l2jmobius/gameserver/network/serverpackets/ChangeMoveType.java"
+   ]
+  },
+  {
+   "name": "CHANGE_WAIT_TYPE",
+   "opcode": 47,
+   "sub": null,
+   "files": [
+    "java/org/l2jmobius/gameserver/network/serverpackets/ChangeWaitType.java"
+   ]
+  },
+  {
+   "name": "MANAGE_PLEDGE_POWER",
+   "opcode": 48,
+   "sub": null,
+   "files": [
+    "java/org/l2jmobius/gameserver/network/serverpackets/ManagePledgePower.java"
+   ]
+  },
+  {
+   "name": "ASK_JOIN_PLEDGE",
+   "opcode": 50,
+   "sub": null,
+   "files": [
+    "java/org/l2jmobius/gameserver/network/serverpackets/AskJoinPledge.java"
+   ]
+  },
+  {
+   "name": "JOIN_PLEDGE",
+   "opcode": 51,
+   "sub": null,
+   "files": [
+    "java/org/l2jmobius/gameserver/network/serverpackets/JoinPledge.java"
+   ]
+  },
+  {
+   "name": "ASK_JOIN_PARTY",
+   "opcode": 57,
+   "sub": null,
+   "files": [
+    "java/org/l2jmobius/gameserver/network/serverpackets/AskJoinParty.java"
+   ]
+  },
+  {
+   "name": "JOIN_PARTY",
+   "opcode": 58,
+   "sub": null,
+   "files": [
+    "java/org/l2jmobius/gameserver/network/serverpackets/JoinParty.java"
+   ]
+  },
+  {
+   "name": "WAREHOUSE_DEPOSIT_LIST",
+   "opcode": 65,
+   "sub": null,
+   "files": [
+    "java/org/l2jmobius/gameserver/network/serverpackets/WareHouseDepositList.java"
+   ]
+  },
+  {
+   "name": "WAREHOUSE_WITHDRAW_LIST",
+   "opcode": 66,
+   "sub": null,
+   "files": [
+    "java/org/l2jmobius/gameserver/network/serverpackets/SortedWareHouseWithdrawalList.java",
+    "java/org/l2jmobius/gameserver/network/serverpackets/WareHouseWithdrawalList.java"
+   ]
+  },
+  {
+   "name": "SHORT_CUT_REGISTER",
+   "opcode": 68,
+   "sub": null,
+   "files": [
+    "java/org/l2jmobius/gameserver/network/serverpackets/ShortcutRegister.java"
+   ]
+  },
+  {
+   "name": "SHORT_CUT_INIT",
+   "opcode": 69,
+   "sub": null,
+   "files": [
+    "java/org/l2jmobius/gameserver/network/serverpackets/ShortcutInit.java"
+   ]
+  },
+  {
+   "name": "STOP_MOVE",
+   "opcode": 71,
+   "sub": null,
+   "files": [
+    "java/org/l2jmobius/gameserver/network/serverpackets/StopMove.java"
+   ]
+  },
+  {
+   "name": "MAGIC_SKILL_USE",
+   "opcode": 72,
+   "sub": null,
+   "files": [
+    "java/org/l2jmobius/gameserver/network/serverpackets/MagicSkillUse.java"
+   ]
+  },
+  {
+   "name": "MAGIC_SKILL_CANCELD",
+   "opcode": 73,
+   "sub": null,
+   "files": [
+    "java/org/l2jmobius/gameserver/network/serverpackets/MagicSkillCanceled.java"
+   ]
+  },
+  {
+   "name": "CREATURE_SAY",
+   "opcode": 74,
+   "sub": null,
+   "files": [
+    "java/org/l2jmobius/gameserver/network/serverpackets/CreatureSay.java"
+   ]
+  },
+  {
+   "name": "EQUIP_UPDATE",
+   "opcode": 75,
+   "sub": null,
+   "files": [
+    "java/org/l2jmobius/gameserver/network/serverpackets/EquipUpdate.java"
+   ]
+  },
+  {
+   "name": "DOOR_INFO",
+   "opcode": 76,
+   "sub": null,
+   "files": [
+    "java/org/l2jmobius/gameserver/network/serverpackets/DoorInfo.java"
+   ]
+  },
+  {
+   "name": "DOOR_STATUS_UPDATE",
+   "opcode": 77,
+   "sub": null,
+   "files": [
+    "java/org/l2jmobius/gameserver/network/serverpackets/DoorStatusUpdate.java"
+   ]
+  },
+  {
+   "name": "PARTY_SMALL_WINDOW_ALL",
+   "opcode": 78,
+   "sub": null,
+   "files": [
+    "java/org/l2jmobius/gameserver/network/serverpackets/PartySmallWindowAll.java"
+   ]
+  },
+  {
+   "name": "PARTY_SMALL_WINDOW_ADD",
+   "opcode": 79,
+   "sub": null,
+   "files": [
+    "java/org/l2jmobius/gameserver/network/serverpackets/PartySmallWindowAdd.java"
+   ]
+  },
+  {
+   "name": "PARTY_SMALL_WINDOW_DELETE_ALL",
+   "opcode": 80,
+   "sub": null,
+   "files": [
+    "java/org/l2jmobius/gameserver/network/serverpackets/PartySmallWindowDeleteAll.java"
+   ]
+  },
+  {
+   "name": "PARTY_SMALL_WINDOW_DELETE",
+   "opcode": 81,
+   "sub": null,
+   "files": [
+    "java/org/l2jmobius/gameserver/network/serverpackets/PartySmallWindowDelete.java"
+   ]
+  },
+  {
+   "name": "PARTY_SMALL_WINDOW_UPDATE",
+   "opcode": 82,
+   "sub": null,
+   "files": [
+    "java/org/l2jmobius/gameserver/network/serverpackets/PartySmallWindowUpdate.java"
+   ]
+  },
+  {
+   "name": "PLEDGE_SHOW_MEMBER_LIST_ALL",
+   "opcode": 83,
+   "sub": null,
+   "files": [
+    "java/org/l2jmobius/gameserver/network/serverpackets/PledgeShowMemberListAll.java"
+   ]
+  },
+  {
+   "name": "PLEDGE_SHOW_MEMBER_LIST_UPDATE",
+   "opcode": 84,
+   "sub": null,
+   "files": [
+    "java/org/l2jmobius/gameserver/network/serverpackets/PledgeShowMemberListUpdate.java"
+   ]
+  },
+  {
+   "name": "PLEDGE_SHOW_MEMBER_LIST_ADD",
+   "opcode": 85,
+   "sub": null,
+   "files": [
+    "java/org/l2jmobius/gameserver/network/serverpackets/PledgeShowMemberListAdd.java"
+   ]
+  },
+  {
+   "name": "PLEDGE_SHOW_MEMBER_LIST_DELETE",
+   "opcode": 86,
+   "sub": null,
+   "files": [
+    "java/org/l2jmobius/gameserver/network/serverpackets/PledgeShowMemberListDelete.java"
+   ]
+  },
+  {
+   "name": "SKILL_LIST",
+   "opcode": 88,
+   "sub": null,
+   "files": [
+    "java/org/l2jmobius/gameserver/network/serverpackets/SkillList.java"
+   ]
+  },
+  {
+   "name": "VEHICLE_INFO",
+   "opcode": 89,
+   "sub": null,
+   "files": [
+    "java/org/l2jmobius/gameserver/network/serverpackets/VehicleInfo.java"
+   ]
+  },
+  {
+   "name": "VEHICLE_DEPARTURE",
+   "opcode": 90,
+   "sub": null,
+   "files": [
+    "java/org/l2jmobius/gameserver/network/serverpackets/VehicleDeparture.java"
+   ]
+  },
+  {
+   "name": "VEHICLE_CHECK_LOCATION",
+   "opcode": 91,
+   "sub": null,
+   "files": [
+    "java/org/l2jmobius/gameserver/network/serverpackets/VehicleCheckLocation.java"
+   ]
+  },
+  {
+   "name": "GET_ON_VEHICLE",
+   "opcode": 92,
+   "sub": null,
+   "files": [
+    "java/org/l2jmobius/gameserver/network/serverpackets/GetOnVehicle.java"
+   ]
+  },
+  {
+   "name": "GET_OFF_VEHICLE",
+   "opcode": 93,
+   "sub": null,
+   "files": [
+    "java/org/l2jmobius/gameserver/network/serverpackets/GetOffVehicle.java"
+   ]
+  },
+  {
+   "name": "SEND_TRADE_REQUEST",
+   "opcode": 94,
+   "sub": null,
+   "files": [
+    "java/org/l2jmobius/gameserver/network/serverpackets/SendTradeRequest.java"
+   ]
+  },
+  {
+   "name": "RESTART_RESPONSE",
+   "opcode": 95,
+   "sub": null,
+   "files": [
+    "java/org/l2jmobius/gameserver/network/serverpackets/RestartResponse.java"
+   ]
+  },
+  {
+   "name": "MOVE_TO_PAWN",
+   "opcode": 96,
+   "sub": null,
+   "files": [
+    "java/org/l2jmobius/gameserver/network/serverpackets/MoveToPawn.java"
+   ]
+  },
+  {
+   "name": "VALIDATE_LOCATION",
+   "opcode": 97,
+   "sub": null,
+   "files": [
+    "java/org/l2jmobius/gameserver/network/serverpackets/ValidateLocation.java"
+   ]
+  },
+  {
+   "name": "BEGIN_ROTATION",
+   "opcode": 98,
+   "sub": null,
+   "files": [
+    "java/org/l2jmobius/gameserver/network/serverpackets/StartRotation.java"
+   ]
+  },
+  {
+   "name": "STOP_ROTATION",
+   "opcode": 99,
+   "sub": null,
+   "files": [
+    "java/org/l2jmobius/gameserver/network/serverpackets/StopRotation.java"
+   ]
+  },
+  {
+   "name": "SYSTEM_MESSAGE",
+   "opcode": 100,
+   "sub": null,
+   "files": [
+    "java/org/l2jmobius/gameserver/network/serverpackets/SystemMessage.java"
+   ]
+  },
+  {
+   "name": "START_PLEDGE_WAR",
+   "opcode": 101,
+   "sub": null,
+   "files": [
+    "java/org/l2jmobius/gameserver/network/serverpackets/StartPledgeWar.java"
+   ]
+  },
+  {
+   "name": "STOP_PLEDGE_WAR",
+   "opcode": 103,
+   "sub": null,
+   "files": [
+    "java/org/l2jmobius/gameserver/network/serverpackets/StopPledgeWar.java"
+   ]
+  },
+  {
+   "name": "SURRENDER_PLEDGE_WAR",
+   "opcode": 105,
+   "sub": null,
+   "files": [
+    "java/org/l2jmobius/gameserver/network/serverpackets/SurrenderPledgeWar.java"
+   ]
+  },
+  {
+   "name": "PLEDGE_CREST",
+   "opcode": 108,
+   "sub": null,
+   "files": [
+    "java/org/l2jmobius/gameserver/network/serverpackets/PledgeCrest.java"
+   ]
+  },
+  {
+   "name": "SETUP_GAUGE",
+   "opcode": 109,
+   "sub": null,
+   "files": [
+    "java/org/l2jmobius/gameserver/network/serverpackets/SetupGauge.java"
+   ]
+  },
+  {
+   "name": "SHOW_BOARD",
+   "opcode": 110,
+   "sub": null,
+   "files": [
+    "java/org/l2jmobius/gameserver/network/serverpackets/ShowBoard.java"
+   ]
+  },
+  {
+   "name": "CHOOSE_INVENTORY_ITEM",
+   "opcode": 111,
+   "sub": null,
+   "files": [
+    "java/org/l2jmobius/gameserver/network/serverpackets/ChooseInventoryItem.java"
+   ]
+  },
+  {
+   "name": "MOVE_TO_LOCATION_IN_VEHICLE",
+   "opcode": 113,
+   "sub": null,
+   "files": [
+    "java/org/l2jmobius/gameserver/network/serverpackets/MoveToLocationInVehicle.java"
+   ]
+  },
+  {
+   "name": "STOP_MOVE_IN_VEHICLE",
+   "opcode": 114,
+   "sub": null,
+   "files": [
+    "java/org/l2jmobius/gameserver/network/serverpackets/StopMoveInVehicle.java"
+   ]
+  },
+  {
+   "name": "VALIDATE_LOCATION_IN_VEHICLE",
+   "opcode": 115,
+   "sub": null,
+   "files": [
+    "java/org/l2jmobius/gameserver/network/serverpackets/ValidateLocationInVehicle.java"
+   ]
+  },
+  {
+   "name": "TRADE_UPDATE",
+   "opcode": 116,
+   "sub": null,
+   "files": [
+    "java/org/l2jmobius/gameserver/network/serverpackets/TradeUpdate.java"
+   ]
+  },
+  {
+   "name": "TRADE_PRESS_OWN_OK",
+   "opcode": 117,
+   "sub": null,
+   "files": []
+  },
+  {
+   "name": "MAGIC_SKILL_LAUNCHED",
+   "opcode": 118,
+   "sub": null,
+   "files": [
+    "java/org/l2jmobius/gameserver/network/serverpackets/MagicSkillLaunched.java"
+   ]
+  },
+  {
+   "name": "TRADE_PRESS_OTHER_OK",
+   "opcode": 124,
+   "sub": null,
+   "files": [
+    "java/org/l2jmobius/gameserver/network/serverpackets/TradeOtherDone.java"
+   ]
+  },
+  {
+   "name": "ASK_JOIN_FRIEND",
+   "opcode": 125,
+   "sub": null,
+   "files": [
+    "java/org/l2jmobius/gameserver/network/serverpackets/FriendAddRequest.java"
+   ]
+  },
+  {
+   "name": "LEAVE_WORLD",
+   "opcode": 126,
+   "sub": null,
+   "files": [
+    "java/org/l2jmobius/gameserver/network/serverpackets/LeaveWorld.java"
+   ]
+  },
+  {
+   "name": "ABNORMAL_STATUS_UPDATE",
+   "opcode": 127,
+   "sub": null,
+   "files": [
+    "java/org/l2jmobius/gameserver/network/serverpackets/AbnormalStatusUpdate.java"
+   ]
+  },
+  {
+   "name": "QUEST_LIST",
+   "opcode": 128,
+   "sub": null,
+   "files": [
+    "java/org/l2jmobius/gameserver/network/serverpackets/QuestList.java"
+   ]
+  },
+  {
+   "name": "ENCHANT_RESULT",
+   "opcode": 129,
+   "sub": null,
+   "files": [
+    "java/org/l2jmobius/gameserver/network/serverpackets/EnchantResult.java"
+   ]
+  },
+  {
+   "name": "PLEDGE_SHOW_MEMBER_LIST_DELETE_ALL",
+   "opcode": 130,
+   "sub": null,
+   "files": [
+    "java/org/l2jmobius/gameserver/network/serverpackets/PledgeShowMemberListDeleteAll.java"
+   ]
+  },
+  {
+   "name": "PLEDGE_INFO",
+   "opcode": 131,
+   "sub": null,
+   "files": [
+    "java/org/l2jmobius/gameserver/network/serverpackets/PledgeInfo.java"
+   ]
+  },
+  {
+   "name": "RIDE",
+   "opcode": 134,
+   "sub": null,
+   "files": [
+    "java/org/l2jmobius/gameserver/network/serverpackets/Ride.java"
+   ]
+  },
+  {
+   "name": "PLEDGE_SHOW_INFO_UPDATE",
+   "opcode": 136,
+   "sub": null,
+   "files": [
+    "java/org/l2jmobius/gameserver/network/serverpackets/PledgeShowInfoUpdate.java"
+   ]
+  },
+  {
+   "name": "ACQUIRE_SKILL_LIST",
+   "opcode": 138,
+   "sub": null,
+   "files": [
+    "java/org/l2jmobius/gameserver/network/serverpackets/AcquireSkillList.java"
+   ]
+  },
+  {
+   "name": "ACQUIRE_SKILL_INFO",
+   "opcode": 139,
+   "sub": null,
+   "files": [
+    "java/org/l2jmobius/gameserver/network/serverpackets/AcquireSkillInfo.java"
+   ]
+  },
+  {
+   "name": "SERVER_OBJECT_INFO",
+   "opcode": 140,
+   "sub": null,
+   "files": [
+    "java/org/l2jmobius/gameserver/network/serverpackets/ServerObjectInfo.java"
+   ]
+  },
+  {
+   "name": "ACQUIRE_SKILL_DONE",
+   "opcode": 142,
+   "sub": null,
+   "files": [
+    "java/org/l2jmobius/gameserver/network/serverpackets/AcquireSkillDone.java"
+   ]
+  },
+  {
+   "name": "GM_VIEW_CHARACTER_INFO",
+   "opcode": 143,
+   "sub": null,
+   "files": [
+    "java/org/l2jmobius/gameserver/network/serverpackets/GMViewCharacterInfo.java"
+   ]
+  },
+  {
+   "name": "GM_VIEW_PLEDGE_INFO",
+   "opcode": 144,
+   "sub": null,
+   "files": [
+    "java/org/l2jmobius/gameserver/network/serverpackets/GMViewPledgeInfo.java"
+   ]
+  },
+  {
+   "name": "GM_VIEW_SKILL_INFO",
+   "opcode": 145,
+   "sub": null,
+   "files": [
+    "java/org/l2jmobius/gameserver/network/serverpackets/GMViewSkillInfo.java"
+   ]
+  },
+  {
+   "name": "GM_VIEW_QUEST_LIST",
+   "opcode": 147,
+   "sub": null,
+   "files": [
+    "java/org/l2jmobius/gameserver/network/serverpackets/GmViewQuestInfo.java"
+   ]
+  },
+  {
+   "name": "GM_VIEW_ITEM_LIST",
+   "opcode": 148,
+   "sub": null,
+   "files": [
+    "java/org/l2jmobius/gameserver/network/serverpackets/GMViewItemList.java"
+   ]
+  },
+  {
+   "name": "GM_VIEW_WAREHOUSE_WITHDRAW_LIST",
+   "opcode": 149,
+   "sub": null,
+   "files": [
+    "java/org/l2jmobius/gameserver/network/serverpackets/GMViewWarehouseWithdrawList.java"
+   ]
+  },
+  {
+   "name": "PARTY_MATCH_LIST",
+   "opcode": 150,
+   "sub": null,
+   "files": [
+    "java/org/l2jmobius/gameserver/network/serverpackets/ListPartyWating.java"
+   ]
+  },
+  {
+   "name": "PARTY_MATCH_DETAIL",
+   "opcode": 151,
+   "sub": null,
+   "files": [
+    "java/org/l2jmobius/gameserver/network/serverpackets/PartyMatchDetail.java"
+   ]
+  },
+  {
+   "name": "PLAY_SOUND",
+   "opcode": 152,
+   "sub": null,
+   "files": [
+    "java/org/l2jmobius/gameserver/network/serverpackets/PlaySound.java"
+   ]
+  },
+  {
+   "name": "STATIC_OBJECT",
+   "opcode": 153,
+   "sub": null,
+   "files": [
+    "java/org/l2jmobius/gameserver/network/serverpackets/StaticObjectInfo.java"
+   ]
+  },
+  {
+   "name": "PRIVATE_STORE_MANAGE_LIST_SELL",
+   "opcode": 154,
+   "sub": null,
+   "files": [
+    "java/org/l2jmobius/gameserver/network/serverpackets/PrivateStoreManageListSell.java"
+   ]
+  },
+  {
+   "name": "PRIVATE_STORE_LIST_SELL",
+   "opcode": 155,
+   "sub": null,
+   "files": [
+    "java/org/l2jmobius/gameserver/network/serverpackets/PrivateStoreListSell.java"
+   ]
+  },
+  {
+   "name": "PRIVATE_STORE_MSG_SELL",
+   "opcode": 156,
+   "sub": null,
+   "files": [
+    "java/org/l2jmobius/gameserver/network/serverpackets/PrivateStoreMsgSell.java"
+   ]
+  },
+  {
+   "name": "SHOW_MINI_MAP",
+   "opcode": 157,
+   "sub": null,
+   "files": [
+    "java/org/l2jmobius/gameserver/network/serverpackets/ShowMiniMap.java"
+   ]
+  },
+  {
+   "name": "TUTORIAL_SHOW_HTML",
+   "opcode": 160,
+   "sub": null,
+   "files": [
+    "java/org/l2jmobius/gameserver/network/serverpackets/TutorialShowHtml.java"
+   ]
+  },
+  {
+   "name": "TUTORIAL_SHOW_QUESTION_MARK",
+   "opcode": 161,
+   "sub": null,
+   "files": [
+    "java/org/l2jmobius/gameserver/network/serverpackets/TutorialShowQuestionMark.java"
+   ]
+  },
+  {
+   "name": "TUTORIAL_ENABLE_CLIENT_EVENT",
+   "opcode": 162,
+   "sub": null,
+   "files": [
+    "java/org/l2jmobius/gameserver/network/serverpackets/TutorialEnableClientEvent.java"
+   ]
+  },
+  {
+   "name": "TUTORIAL_CLOSE_HTML",
+   "opcode": 163,
+   "sub": null,
+   "files": [
+    "java/org/l2jmobius/gameserver/network/serverpackets/TutorialCloseHtml.java"
+   ]
+  },
+  {
+   "name": "MY_TARGET_SELECTED",
+   "opcode": 166,
+   "sub": null,
+   "files": [
+    "java/org/l2jmobius/gameserver/network/serverpackets/MyTargetSelected.java"
+   ]
+  },
+  {
+   "name": "PARTY_MEMBER_POSITION",
+   "opcode": 167,
+   "sub": null,
+   "files": [
+    "java/org/l2jmobius/gameserver/network/serverpackets/PartyMemberPosition.java"
+   ]
+  },
+  {
+   "name": "ASK_JOIN_ALLIANCE",
+   "opcode": 168,
+   "sub": null,
+   "files": [
+    "java/org/l2jmobius/gameserver/network/serverpackets/AskJoinAlly.java"
+   ]
+  },
+  {
+   "name": "ALLIANCE_CREST",
+   "opcode": 174,
+   "sub": null,
+   "files": [
+    "java/org/l2jmobius/gameserver/network/serverpackets/AllyCrest.java"
+   ]
+  },
+  {
+   "name": "PET_STATUS_SHOW",
+   "opcode": 176,
+   "sub": null,
+   "files": [
+    "java/org/l2jmobius/gameserver/network/serverpackets/PetStatusShow.java"
+   ]
+  },
+  {
+   "name": "PET_INFO",
+   "opcode": 177,
+   "sub": null,
+   "files": [
+    "java/org/l2jmobius/gameserver/network/serverpackets/PetInfo.java"
+   ]
+  },
+  {
+   "name": "PET_ITEM_LIST",
+   "opcode": 178,
+   "sub": null,
+   "files": [
+    "java/org/l2jmobius/gameserver/network/serverpackets/PetItemList.java"
+   ]
+  },
+  {
+   "name": "PET_INVENTORY_UPDATE",
+   "opcode": 179,
+   "sub": null,
+   "files": [
+    "java/org/l2jmobius/gameserver/network/serverpackets/PetInventoryUpdate.java"
+   ]
+  },
+  {
+   "name": "ALLIANCE_INFO",
+   "opcode": 180,
+   "sub": null,
+   "files": [
+    "java/org/l2jmobius/gameserver/network/serverpackets/AllianceInfo.java"
+   ]
+  },
+  {
+   "name": "PET_STATUS_UPDATE",
+   "opcode": 181,
+   "sub": null,
+   "files": [
+    "java/org/l2jmobius/gameserver/network/serverpackets/PetStatusUpdate.java"
+   ]
+  },
+  {
+   "name": "PET_DELETE",
+   "opcode": 182,
+   "sub": null,
+   "files": [
+    "java/org/l2jmobius/gameserver/network/serverpackets/PetDelete.java"
+   ]
+  },
+  {
+   "name": "PRIVATE_STORE_BUY_MANAGE_LIST",
+   "opcode": 183,
+   "sub": null,
+   "files": [
+    "java/org/l2jmobius/gameserver/network/serverpackets/PrivateStoreManageListBuy.java"
+   ]
+  },
+  {
+   "name": "PRIVATE_STORE_BUY_LIST",
+   "opcode": 184,
+   "sub": null,
+   "files": [
+    "java/org/l2jmobius/gameserver/network/serverpackets/PrivateStoreListBuy.java"
+   ]
+  },
+  {
+   "name": "PRIVATE_STORE_BUY_MSG",
+   "opcode": 185,
+   "sub": null,
+   "files": [
+    "java/org/l2jmobius/gameserver/network/serverpackets/PrivateStoreMsgBuy.java"
+   ]
+  },
+  {
+   "name": "VEHICLE_START",
+   "opcode": 192,
+   "sub": null,
+   "files": [
+    "java/org/l2jmobius/gameserver/network/serverpackets/VehicleStarted.java"
+   ]
+  },
+  {
+   "name": "SKILL_COOL_TIME",
+   "opcode": 193,
+   "sub": null,
+   "files": [
+    "java/org/l2jmobius/gameserver/network/serverpackets/SkillCoolTime.java"
+   ]
+  },
+  {
+   "name": "PACKAGE_TO_LIST",
+   "opcode": 194,
+   "sub": null,
+   "files": [
+    "java/org/l2jmobius/gameserver/network/serverpackets/PackageToList.java"
+   ]
+  },
+  {
+   "name": "PACKAGE_SENDABLE_LIST",
+   "opcode": 195,
+   "sub": null,
+   "files": [
+    "java/org/l2jmobius/gameserver/network/serverpackets/PackageSendableList.java"
+   ]
+  },
+  {
+   "name": "EARTHQUAKE",
+   "opcode": 196,
+   "sub": null,
+   "files": [
+    "java/org/l2jmobius/gameserver/network/serverpackets/Earthquake.java"
+   ]
+  },
+  {
+   "name": "SPECIAL_CAMERA",
+   "opcode": 199,
+   "sub": null,
+   "files": [
+    "java/org/l2jmobius/gameserver/network/serverpackets/SpecialCamera.java"
+   ]
+  },
+  {
+   "name": "NORMAL_CAMERA",
+   "opcode": 200,
+   "sub": null,
+   "files": [
+    "java/org/l2jmobius/gameserver/network/serverpackets/NormalCamera.java"
+   ]
+  },
+  {
+   "name": "SIEGE_INFO",
+   "opcode": 201,
+   "sub": null,
+   "files": [
+    "java/org/l2jmobius/gameserver/network/serverpackets/ExShowCastleInfo.java",
+    "java/org/l2jmobius/gameserver/network/serverpackets/SiegeInfo.java"
+   ]
+  },
+  {
+   "name": "SIEGE_ATTACKER_LIST",
+   "opcode": 202,
+   "sub": null,
+   "files": [
+    "java/org/l2jmobius/gameserver/network/serverpackets/SiegeAttackerList.java"
+   ]
+  },
+  {
+   "name": "SIEGE_DEFENDER_LIST",
+   "opcode": 203,
+   "sub": null,
+   "files": [
+    "java/org/l2jmobius/gameserver/network/serverpackets/SiegeDefenderList.java"
+   ]
+  },
+  {
+   "name": "NICK_NAME_CHANGED",
+   "opcode": 204,
+   "sub": null,
+   "files": [
+    "java/org/l2jmobius/gameserver/network/serverpackets/NicknameChanged.java"
+   ]
+  },
+  {
+   "name": "PLEDGE_STATUS_CHANGED",
+   "opcode": 205,
+   "sub": null,
+   "files": [
+    "java/org/l2jmobius/gameserver/network/serverpackets/PledgeStatusChanged.java"
+   ]
+  },
+  {
+   "name": "RELATION_CHANGED",
+   "opcode": 206,
+   "sub": null,
+   "files": [
+    "java/org/l2jmobius/gameserver/network/serverpackets/RelationChanged.java"
+   ]
+  },
+  {
+   "name": "EVENT_TRIGGER",
+   "opcode": 207,
+   "sub": null,
+   "files": [
+    "java/org/l2jmobius/gameserver/network/serverpackets/OnEventTrigger.java"
+   ]
+  },
+  {
+   "name": "MULTI_SELL_LIST",
+   "opcode": 208,
+   "sub": null,
+   "files": [
+    "java/org/l2jmobius/gameserver/network/serverpackets/MultiSellList.java"
+   ]
+  },
+  {
+   "name": "SET_SUMMON_REMAIN_TIME",
+   "opcode": 209,
+   "sub": null,
+   "files": [
+    "java/org/l2jmobius/gameserver/network/serverpackets/SetSummonRemainTime.java"
+   ]
+  },
+  {
+   "name": "NET_PING",
+   "opcode": 211,
+   "sub": null,
+   "files": [
+    "java/org/l2jmobius/gameserver/network/serverpackets/NetPing.java"
+   ]
+  },
+  {
+   "name": "DICE",
+   "opcode": 212,
+   "sub": null,
+   "files": [
+    "java/org/l2jmobius/gameserver/network/serverpackets/Dice.java"
+   ]
+  },
+  {
+   "name": "SNOOP",
+   "opcode": 213,
+   "sub": null,
+   "files": [
+    "java/org/l2jmobius/gameserver/network/serverpackets/Snoop.java"
+   ]
+  },
+  {
+   "name": "RECIPE_BOOK_ITEM_LIST",
+   "opcode": 214,
+   "sub": null,
+   "files": [
+    "java/org/l2jmobius/gameserver/network/serverpackets/RecipeBookItemList.java"
+   ]
+  },
+  {
+   "name": "RECIPE_ITEM_MAKE_INFO",
+   "opcode": 215,
+   "sub": null,
+   "files": [
+    "java/org/l2jmobius/gameserver/network/serverpackets/RecipeItemMakeInfo.java"
+   ]
+  },
+  {
+   "name": "RECIPE_SHOP_MANAGE_LIST",
+   "opcode": 216,
+   "sub": null,
+   "files": [
+    "java/org/l2jmobius/gameserver/network/serverpackets/RecipeShopManageList.java"
+   ]
+  },
+  {
+   "name": "RECIPE_SHOP_SELL_LIST",
+   "opcode": 217,
+   "sub": null,
+   "files": [
+    "java/org/l2jmobius/gameserver/network/serverpackets/RecipeShopSellList.java"
+   ]
+  },
+  {
+   "name": "RECIPE_SHOP_ITEM_INFO",
+   "opcode": 218,
+   "sub": null,
+   "files": [
+    "java/org/l2jmobius/gameserver/network/serverpackets/RecipeShopItemInfo.java"
+   ]
+  },
+  {
+   "name": "RECIPE_SHOP_MSG",
+   "opcode": 219,
+   "sub": null,
+   "files": [
+    "java/org/l2jmobius/gameserver/network/serverpackets/RecipeShopMsg.java"
+   ]
+  },
+  {
+   "name": "SHOW_CALCULATOR",
+   "opcode": 220,
+   "sub": null,
+   "files": [
+    "java/org/l2jmobius/gameserver/network/serverpackets/ShowCalculator.java"
+   ]
+  },
+  {
+   "name": "MON_RACE_INFO",
+   "opcode": 221,
+   "sub": null,
+   "files": [
+    "java/org/l2jmobius/gameserver/network/serverpackets/MonRaceInfo.java"
+   ]
+  },
+  {
+   "name": "SHOW_TOWN_MAP",
+   "opcode": 222,
+   "sub": null,
+   "files": [
+    "java/org/l2jmobius/gameserver/network/serverpackets/ShowTownMap.java"
+   ]
+  },
+  {
+   "name": "OBSERVATION_MODE",
+   "opcode": 223,
+   "sub": null,
+   "files": [
+    "java/org/l2jmobius/gameserver/network/serverpackets/ObservationEnter.java"
+   ]
+  },
+  {
+   "name": "OBSERVATION_RETURN",
+   "opcode": 224,
+   "sub": null,
+   "files": [
+    "java/org/l2jmobius/gameserver/network/serverpackets/ObservationExit.java"
+   ]
+  },
+  {
+   "name": "CHAIR_SIT",
+   "opcode": 225,
+   "sub": null,
+   "files": [
+    "java/org/l2jmobius/gameserver/network/serverpackets/ChairSit.java"
+   ]
+  },
+  {
+   "name": "HENNA_EQUIP_LIST",
+   "opcode": 226,
+   "sub": null,
+   "files": [
+    "java/org/l2jmobius/gameserver/network/serverpackets/HennaEquipList.java"
+   ]
+  },
+  {
+   "name": "HENNA_ITEM_INFO",
+   "opcode": 227,
+   "sub": null,
+   "files": [
+    "java/org/l2jmobius/gameserver/network/serverpackets/HennaItemDrawInfo.java"
+   ]
+  },
+  {
+   "name": "HENNA_INFO",
+   "opcode": 228,
+   "sub": null,
+   "files": [
+    "java/org/l2jmobius/gameserver/network/serverpackets/HennaInfo.java"
+   ]
+  },
+  {
+   "name": "HENNA_REMOVE_LIST",
+   "opcode": 229,
+   "sub": null,
+   "files": [
+    "java/org/l2jmobius/gameserver/network/serverpackets/HennaRemoveList.java"
+   ]
+  },
+  {
+   "name": "HENNA_ITEM_REMOVE_INFO",
+   "opcode": 230,
+   "sub": null,
+   "files": [
+    "java/org/l2jmobius/gameserver/network/serverpackets/HennaItemRemoveInfo.java"
+   ]
+  },
+  {
+   "name": "SEND_MACRO_LIST",
+   "opcode": 231,
+   "sub": null,
+   "files": [
+    "java/org/l2jmobius/gameserver/network/serverpackets/SendMacroList.java"
+   ]
+  },
+  {
+   "name": "BUY_LIST_SEED",
+   "opcode": 232,
+   "sub": null,
+   "files": [
+    "java/org/l2jmobius/gameserver/network/serverpackets/BuyListSeed.java"
+   ]
+  },
+  {
+   "name": "SELL_LIST_PROCURE",
+   "opcode": 233,
+   "sub": null,
+   "files": [
+    "java/org/l2jmobius/gameserver/network/serverpackets/SellListProcure.java"
+   ]
+  },
+  {
+   "name": "GM_VIEW_HENNA_INFO",
+   "opcode": 234,
+   "sub": null,
+   "files": [
+    "java/org/l2jmobius/gameserver/network/serverpackets/GMHennaInfo.java"
+   ]
+  },
+  {
+   "name": "RADAR_CONTROL",
+   "opcode": 235,
+   "sub": null,
+   "files": [
+    "java/org/l2jmobius/gameserver/network/serverpackets/RadarControl.java"
+   ]
+  },
+  {
+   "name": "CLIENT_SET_TIME",
+   "opcode": 236,
+   "sub": null,
+   "files": [
+    "java/org/l2jmobius/gameserver/network/serverpackets/ClientSetTime.java"
+   ]
+  },
+  {
+   "name": "CONFIRM_DLG",
+   "opcode": 237,
+   "sub": null,
+   "files": [
+    "java/org/l2jmobius/gameserver/network/serverpackets/ConfirmDlg.java"
+   ]
+  },
+  {
+   "name": "PARTY_SPELLED",
+   "opcode": 238,
+   "sub": null,
+   "files": [
+    "java/org/l2jmobius/gameserver/network/serverpackets/PartySpelled.java"
+   ]
+  },
+  {
+   "name": "SHOP_PREVIEW_LIST",
+   "opcode": 239,
+   "sub": null,
+   "files": [
+    "java/org/l2jmobius/gameserver/network/serverpackets/ShopPreviewList.java"
+   ]
+  },
+  {
+   "name": "SHOP_PREVIEW_INFO",
+   "opcode": 240,
+   "sub": null,
+   "files": [
+    "java/org/l2jmobius/gameserver/network/serverpackets/ShopPreviewInfo.java"
+   ]
+  },
+  {
+   "name": "CAMERA_MODE",
+   "opcode": 241,
+   "sub": null,
+   "files": [
+    "java/org/l2jmobius/gameserver/network/serverpackets/CameraMode.java"
+   ]
+  },
+  {
+   "name": "SHOW_XMAS_SEAL",
+   "opcode": 242,
+   "sub": null,
+   "files": [
+    "java/org/l2jmobius/gameserver/network/serverpackets/ShowXMasSeal.java"
+   ]
+  },
+  {
+   "name": "ETC_STATUS_UPDATE",
+   "opcode": 243,
+   "sub": null,
+   "files": [
+    "java/org/l2jmobius/gameserver/network/serverpackets/EtcStatusUpdate.java"
+   ]
+  },
+  {
+   "name": "SHORT_BUFF_STATUS_UPDATE",
+   "opcode": 244,
+   "sub": null,
+   "files": [
+    "java/org/l2jmobius/gameserver/network/serverpackets/ShortBuffStatusUpdate.java"
+   ]
+  },
+  {
+   "name": "SSQ_STATUS",
+   "opcode": 245,
+   "sub": null,
+   "files": [
+    "java/org/l2jmobius/gameserver/network/serverpackets/SSQStatus.java"
+   ]
+  },
+  {
+   "name": "AGIT_DECO_INFO",
+   "opcode": 247,
+   "sub": null,
+   "files": [
+    "java/org/l2jmobius/gameserver/network/serverpackets/AgitDecoInfo.java",
+    "java/org/l2jmobius/gameserver/network/serverpackets/ExShowAgitInfo.java"
+   ]
+  },
+  {
+   "name": "SIGNS_SKY",
+   "opcode": 248,
+   "sub": null,
+   "files": []
+  },
+  {
+   "name": "GAME_GUARD_QUERY",
+   "opcode": 249,
+   "sub": null,
+   "files": [
+    "java/org/l2jmobius/gameserver/network/serverpackets/GameGuardQuery.java"
+   ]
+  },
+  {
+   "name": "FRIEND_LIST",
+   "opcode": 250,
+   "sub": null,
+   "files": [
+    "java/org/l2jmobius/gameserver/network/serverpackets/FriendList.java",
+    "java/org/l2jmobius/gameserver/network/serverpackets/FriendListExtended.java",
+    "java/org/l2jmobius/gameserver/network/serverpackets/FriendPacket.java"
+   ]
+  },
+  {
+   "name": "L2_FRIEND",
+   "opcode": 251,
+   "sub": null,
+   "files": [
+    "java/org/l2jmobius/gameserver/network/serverpackets/L2Friend.java"
+   ]
+  },
+  {
+   "name": "FRIEND_STATUS",
+   "opcode": 252,
+   "sub": null,
+   "files": [
+    "java/org/l2jmobius/gameserver/network/serverpackets/FriendStatusPacket.java"
+   ]
+  },
+  {
+   "name": "FRIEND_RECV_MSG",
+   "opcode": 253,
+   "sub": null,
+   "files": [
+    "java/org/l2jmobius/gameserver/network/serverpackets/L2FriendSay.java"
+   ]
+  },
+  {
+   "name": "EX_REGEN_MAX",
+   "opcode": 254,
+   "sub": 1,
+   "files": [
+    "java/org/l2jmobius/gameserver/network/serverpackets/ExRegenMax.java"
+   ]
+  },
+  {
+   "name": "EX_COLOSSEUM_FENCE_INFO",
+   "opcode": 254,
+   "sub": 9,
+   "files": [
+    "java/org/l2jmobius/gameserver/network/serverpackets/ExColosseumFenceInfo.java"
+   ]
+  },
+  {
+   "name": "EX_PARTY_ROOM_MEMBER",
+   "opcode": 254,
+   "sub": 14,
+   "files": [
+    "java/org/l2jmobius/gameserver/network/serverpackets/ExPartyRoomMember.java"
+   ]
+  },
+  {
+   "name": "EX_CLOSE_PARTY_ROOM",
+   "opcode": 254,
+   "sub": 15,
+   "files": [
+    "java/org/l2jmobius/gameserver/network/serverpackets/ExClosePartyRoom.java"
+   ]
+  },
+  {
+   "name": "EX_MANAGE_PARTY_ROOM_MEMBER",
+   "opcode": 254,
+   "sub": 16,
+   "files": [
+    "java/org/l2jmobius/gameserver/network/serverpackets/ExManagePartyRoomMember.java"
+   ]
+  },
+  {
+   "name": "EX_AUTO_SOUL_SHOT",
+   "opcode": 254,
+   "sub": 18,
+   "files": [
+    "java/org/l2jmobius/gameserver/network/serverpackets/ExAutoSoulShot.java"
+   ]
+  },
+  {
+   "name": "EX_FISHING_START",
+   "opcode": 254,
+   "sub": 19,
+   "files": [
+    "java/org/l2jmobius/gameserver/network/serverpackets/ExFishingStart.java"
+   ]
+  },
+  {
+   "name": "EX_FISHING_END",
+   "opcode": 254,
+   "sub": 20,
+   "files": [
+    "java/org/l2jmobius/gameserver/network/serverpackets/ExFishingEnd.java"
+   ]
+  },
+  {
+   "name": "EX_FISHING_START_COMBAT",
+   "opcode": 254,
+   "sub": 21,
+   "files": [
+    "java/org/l2jmobius/gameserver/network/serverpackets/ExFishingStartCombat.java"
+   ]
+  },
+  {
+   "name": "EX_FISHING_HP_REGEN",
+   "opcode": 254,
+   "sub": 22,
+   "files": [
+    "java/org/l2jmobius/gameserver/network/serverpackets/ExFishingHpRegen.java"
+   ]
+  },
+  {
+   "name": "EX_ENCHANT_SKILL_LIST",
+   "opcode": 254,
+   "sub": 23,
+   "files": [
+    "java/org/l2jmobius/gameserver/network/serverpackets/ExEnchantSkillList.java"
+   ]
+  },
+  {
+   "name": "EX_ENCHANT_SKILL_INFO",
+   "opcode": 254,
+   "sub": 24,
+   "files": [
+    "java/org/l2jmobius/gameserver/network/serverpackets/ExEnchantSkillInfo.java"
+   ]
+  },
+  {
+   "name": "EX_QUEST_INFO",
+   "opcode": 254,
+   "sub": 25,
+   "files": [
+    "java/org/l2jmobius/gameserver/network/serverpackets/ExShowQuestInfo.java"
+   ]
+  },
+  {
+   "name": "EX_SHOW_QUEST_MARK",
+   "opcode": 254,
+   "sub": 26,
+   "files": [
+    "java/org/l2jmobius/gameserver/network/serverpackets/ExShowQuestMark.java"
+   ]
+  },
+  {
+   "name": "EX_SEND_MANOR_LIST",
+   "opcode": 254,
+   "sub": 27,
+   "files": [
+    "java/org/l2jmobius/gameserver/network/serverpackets/ExSendManorList.java"
+   ]
+  },
+  {
+   "name": "EX_SHOW_SEED_INFO",
+   "opcode": 254,
+   "sub": 28,
+   "files": [
+    "java/org/l2jmobius/gameserver/network/serverpackets/ExShowSeedInfo.java"
+   ]
+  },
+  {
+   "name": "EX_SHOW_CROP_INFO",
+   "opcode": 254,
+   "sub": 29,
+   "files": [
+    "java/org/l2jmobius/gameserver/network/serverpackets/ExShowCropInfo.java"
+   ]
+  },
+  {
+   "name": "EX_SHOW_MANOR_DEFAULT_INFO",
+   "opcode": 254,
+   "sub": 30,
+   "files": [
+    "java/org/l2jmobius/gameserver/network/serverpackets/ExShowManorDefaultInfo.java"
+   ]
+  },
+  {
+   "name": "EX_SHOW_SEED_SETTING",
+   "opcode": 254,
+   "sub": 31,
+   "files": [
+    "java/org/l2jmobius/gameserver/network/serverpackets/ExShowSeedSetting.java"
+   ]
+  },
+  {
+   "name": "EX_SHOW_CROP_SETTING",
+   "opcode": 254,
+   "sub": 32,
+   "files": [
+    "java/org/l2jmobius/gameserver/network/serverpackets/ExShowCropSetting.java"
+   ]
+  },
+  {
+   "name": "EX_SHOW_SELL_CROP_LIST",
+   "opcode": 254,
+   "sub": 33,
+   "files": [
+    "java/org/l2jmobius/gameserver/network/serverpackets/ExShowSellCropList.java"
+   ]
+  },
+  {
+   "name": "EX_SHOW_PROCURE_CROP_DETAIL",
+   "opcode": 254,
+   "sub": 34,
+   "files": [
+    "java/org/l2jmobius/gameserver/network/serverpackets/ExShowProcureCropDetail.java"
+   ]
+  },
+  {
+   "name": "EX_HERO_LIST",
+   "opcode": 254,
+   "sub": 35,
+   "files": [
+    "java/org/l2jmobius/gameserver/network/serverpackets/ExHeroList.java"
+   ]
+  },
+  {
+   "name": "EX_SERVER_PRIMITIVE",
+   "opcode": 254,
+   "sub": 36,
+   "files": [
+    "java/org/l2jmobius/gameserver/network/serverpackets/ExServerPrimitive.java"
+   ]
+  },
+  {
+   "name": "EX_OPEN_MPCC",
+   "opcode": 254,
+   "sub": 37,
+   "files": [
+    "java/org/l2jmobius/gameserver/network/serverpackets/ExOpenMPCC.java"
+   ]
+  },
+  {
+   "name": "EX_CLOSE_MPCC",
+   "opcode": 254,
+   "sub": 38,
+   "files": [
+    "java/org/l2jmobius/gameserver/network/serverpackets/ExCloseMPCC.java"
+   ]
+  },
+  {
+   "name": "EX_ASK_JOIN_MPCC",
+   "opcode": 254,
+   "sub": 39,
+   "files": [
+    "java/org/l2jmobius/gameserver/network/serverpackets/ExAskJoinMPCC.java"
+   ]
+  },
+  {
+   "name": "EX_PLEDGE_EMBLEM",
+   "opcode": 254,
+   "sub": 40,
+   "files": [
+    "java/org/l2jmobius/gameserver/network/serverpackets/ExPledgeEmblem.java"
+   ]
+  },
+  {
+   "name": "EX_OLYMPIAD_USER_INFO",
+   "opcode": 254,
+   "sub": 41,
+   "files": [
+    "java/org/l2jmobius/gameserver/network/serverpackets/ExOlympiadUserInfo.java"
+   ]
+  },
+  {
+   "name": "EX_OLYMPIAD_SPELLED_INFO",
+   "opcode": 254,
+   "sub": 42,
+   "files": [
+    "java/org/l2jmobius/gameserver/network/serverpackets/ExOlympiadSpelledInfo.java"
+   ]
+  },
+  {
+   "name": "EX_OLYMPIAD_MODE",
+   "opcode": 254,
+   "sub": 43,
+   "files": [
+    "java/org/l2jmobius/gameserver/network/serverpackets/ExOlympiadMode.java"
+   ]
+  },
+  {
+   "name": "EX_OLYMPIAD_MATCH_END",
+   "opcode": 254,
+   "sub": 44,
+   "files": [
+    "java/org/l2jmobius/gameserver/network/serverpackets/ExOlympiadMatchEnd.java"
+   ]
+  },
+  {
+   "name": "EX_MAIL_ARRIVED",
+   "opcode": 254,
+   "sub": 45,
+   "files": [
+    "java/org/l2jmobius/gameserver/network/serverpackets/ExMailArrived.java"
+   ]
+  },
+  {
+   "name": "EX_STORAGE_MAX_COUNT",
+   "opcode": 254,
+   "sub": 46,
+   "files": [
+    "java/org/l2jmobius/gameserver/network/serverpackets/ExStorageMaxCount.java"
+   ]
+  },
+  {
+   "name": "EX_MULTI_PARTY_COMMAND_CHANNEL_INFO",
+   "opcode": 254,
+   "sub": 48,
+   "files": [
+    "java/org/l2jmobius/gameserver/network/serverpackets/ExMultiPartyCommandChannelInfo.java"
+   ]
+  },
+  {
+   "name": "EX_PC_CAFE_POINT_INFO",
+   "opcode": 254,
+   "sub": 49,
+   "files": [
+    "java/org/l2jmobius/gameserver/network/serverpackets/ExPCCafePointInfo.java"
+   ]
+  },
+  {
+   "name": "EX_SET_COMPASS_ZONE_CODE",
+   "opcode": 254,
+   "sub": 50,
+   "files": [
+    "java/org/l2jmobius/gameserver/network/serverpackets/ExSetCompassZoneCode.java"
+   ]
+  },
+  {
+   "name": "EX_GET_BOSS_RECORD",
+   "opcode": 254,
+   "sub": 51,
+   "files": [
+    "java/org/l2jmobius/gameserver/network/serverpackets/ExGetBossRecord.java"
+   ]
+  },
+  {
+   "name": "EX_ASK_JOIN_PARTY_ROOM",
+   "opcode": 254,
+   "sub": 52,
+   "files": [
+    "java/org/l2jmobius/gameserver/network/serverpackets/ExAskJoinPartyRoom.java"
+   ]
+  },
+  {
+   "name": "EX_LIST_PARTY_MATCHING_WAITING_ROOM",
+   "opcode": 254,
+   "sub": 53,
+   "files": [
+    "java/org/l2jmobius/gameserver/network/serverpackets/ExListPartyMatchingWaitingRoom.java"
+   ]
+  },
+  {
+   "name": "EX_SHOW_ADVENTURER_GUIDE_BOOK",
+   "opcode": 254,
+   "sub": 55,
+   "files": [
+    "java/org/l2jmobius/gameserver/network/serverpackets/ExShowAdventurerGuideBook.java"
+   ]
+  },
+  {
+   "name": "EX_SHOW_SCREEN_MESSAGE",
+   "opcode": 254,
+   "sub": 56,
+   "files": [
+    "java/org/l2jmobius/gameserver/network/serverpackets/ExShowScreenMessage.java"
+   ]
+  },
+  {
+   "name": "PLEDGE_SKILL_LIST",
+   "opcode": 254,
+   "sub": 57,
+   "files": [
+    "java/org/l2jmobius/gameserver/network/serverpackets/PledgeSkillList.java"
+   ]
+  },
+  {
+   "name": "PLEDGE_SKILL_LIST_ADD",
+   "opcode": 254,
+   "sub": 58,
+   "files": [
+    "java/org/l2jmobius/gameserver/network/serverpackets/PledgeSkillListAdd.java"
+   ]
+  },
+  {
+   "name": "PLEDGE_POWER_GRADE_LIST",
+   "opcode": 254,
+   "sub": 59,
+   "files": [
+    "java/org/l2jmobius/gameserver/network/serverpackets/PledgePowerGradeList.java"
+   ]
+  },
+  {
+   "name": "PLEDGE_RECEIVE_POWER_INFO",
+   "opcode": 254,
+   "sub": 60,
+   "files": [
+    "java/org/l2jmobius/gameserver/network/serverpackets/PledgeReceivePowerInfo.java"
+   ]
+  },
+  {
+   "name": "PLEDGE_RECEIVE_MEMBER_INFO",
+   "opcode": 254,
+   "sub": 61,
+   "files": [
+    "java/org/l2jmobius/gameserver/network/serverpackets/PledgeReceiveMemberInfo.java"
+   ]
+  },
+  {
+   "name": "PLEDGE_RECEIVE_WAR_LIST",
+   "opcode": 254,
+   "sub": 62,
+   "files": [
+    "java/org/l2jmobius/gameserver/network/serverpackets/PledgeReceiveWarList.java"
+   ]
+  },
+  {
+   "name": "PLEDGE_RECEIVE_SUB_PLEDGE_CREATED",
+   "opcode": 254,
+   "sub": 63,
+   "files": [
+    "java/org/l2jmobius/gameserver/network/serverpackets/PledgeReceiveSubPledgeCreated.java"
+   ]
+  },
+  {
+   "name": "EX_RED_SKY",
+   "opcode": 254,
+   "sub": 64,
+   "files": [
+    "java/org/l2jmobius/gameserver/network/serverpackets/ExRedSky.java"
+   ]
+  },
+  {
+   "name": "SHOW_PC_CAFE_COUPON_SHOW_UI",
+   "opcode": 254,
+   "sub": 67,
+   "files": [
+    "java/org/l2jmobius/gameserver/network/serverpackets/ShowPCCafeCouponShowUI.java"
+   ]
+  },
+  {
+   "name": "EX_SEARCH_ORC",
+   "opcode": 254,
+   "sub": 68,
+   "files": [
+    "java/org/l2jmobius/gameserver/network/serverpackets/ExCaptureOrc.java"
+   ]
+  },
+  {
+   "name": "EX_CURSED_WEAPON_LIST",
+   "opcode": 254,
+   "sub": 69,
+   "files": [
+    "java/org/l2jmobius/gameserver/network/serverpackets/ExCursedWeaponList.java"
+   ]
+  },
+  {
+   "name": "EX_CURSED_WEAPON_LOCATION",
+   "opcode": 254,
+   "sub": 70,
+   "files": [
+    "java/org/l2jmobius/gameserver/network/serverpackets/ExCursedWeaponLocation.java"
+   ]
+  },
+  {
+   "name": "EX_RESTART_CLIENT",
+   "opcode": 254,
+   "sub": 71,
+   "files": [
+    "java/org/l2jmobius/gameserver/network/serverpackets/ExRestartClient.java"
+   ]
+  },
+  {
+   "name": "EX_REQUEST_HACK_SHIELD",
+   "opcode": 254,
+   "sub": 72,
+   "files": [
+    "java/org/l2jmobius/gameserver/network/serverpackets/ExRequestHackShield.java"
+   ]
+  },
+  {
+   "name": "EX_USE_SHARED_GROUP_ITEM",
+   "opcode": 254,
+   "sub": 73,
+   "files": [
+    "java/org/l2jmobius/gameserver/network/serverpackets/ExUseSharedGroupItem.java"
+   ]
+  },
+  {
+   "name": "EX_MPCC_SHOW_PARTY_MEMBER_INFO",
+   "opcode": 254,
+   "sub": 74,
+   "files": [
+    "java/org/l2jmobius/gameserver/network/serverpackets/ExMPCCShowPartyMemberInfo.java"
+   ]
+  },
+  {
+   "name": "EX_DUEL_ASK_START",
+   "opcode": 254,
+   "sub": 75,
+   "files": [
+    "java/org/l2jmobius/gameserver/network/serverpackets/ExDuelAskStart.java"
+   ]
+  },
+  {
+   "name": "EX_DUEL_READY",
+   "opcode": 254,
+   "sub": 76,
+   "files": [
+    "java/org/l2jmobius/gameserver/network/serverpackets/ExDuelReady.java"
+   ]
+  },
+  {
+   "name": "EX_DUEL_START",
+   "opcode": 254,
+   "sub": 77,
+   "files": [
+    "java/org/l2jmobius/gameserver/network/serverpackets/ExDuelStart.java"
+   ]
+  },
+  {
+   "name": "EX_DUEL_END",
+   "opcode": 254,
+   "sub": 78,
+   "files": [
+    "java/org/l2jmobius/gameserver/network/serverpackets/ExDuelEnd.java"
+   ]
+  },
+  {
+   "name": "EX_DUEL_UPDATE_USER_INFO",
+   "opcode": 254,
+   "sub": 79,
+   "files": [
+    "java/org/l2jmobius/gameserver/network/serverpackets/ExDuelUpdateUserInfo.java"
+   ]
+  },
+  {
+   "name": "EX_SHOW_VARIATION_MAKE_WINDOW",
+   "opcode": 254,
+   "sub": 80,
+   "files": [
+    "java/org/l2jmobius/gameserver/network/serverpackets/ExShowVariationMakeWindow.java"
+   ]
+  },
+  {
+   "name": "EX_SHOW_VARIATION_CANCEL_WINDOW",
+   "opcode": 254,
+   "sub": 81,
+   "files": [
+    "java/org/l2jmobius/gameserver/network/serverpackets/ExShowVariationCancelWindow.java"
+   ]
+  },
+  {
+   "name": "EX_PUT_ITEM_RESULT_FOR_VARIATION_MAKE",
+   "opcode": 254,
+   "sub": 82,
+   "files": [
+    "java/org/l2jmobius/gameserver/network/serverpackets/ExPutItemResultForVariationMake.java"
+   ]
+  },
+  {
+   "name": "EX_PUT_INTENSIVE_RESULT_FOR_VARIATION_MAKE",
+   "opcode": 254,
+   "sub": 83,
+   "files": [
+    "java/org/l2jmobius/gameserver/network/serverpackets/ExPutIntensiveResultForVariationMake.java"
+   ]
+  },
+  {
+   "name": "EX_PUT_COMMISSION_RESULT_FOR_VARIATION_MAKE",
+   "opcode": 254,
+   "sub": 84,
+   "files": [
+    "java/org/l2jmobius/gameserver/network/serverpackets/ExPutCommissionResultForVariationMake.java"
+   ]
+  },
+  {
+   "name": "EX_VARIATION_RESULT",
+   "opcode": 254,
+   "sub": 85,
+   "files": [
+    "java/org/l2jmobius/gameserver/network/serverpackets/ExVariationResult.java"
+   ]
+  },
+  {
+   "name": "EX_PUT_ITEM_RESULT_FOR_VARIATION_CANCEL",
+   "opcode": 254,
+   "sub": 86,
+   "files": [
+    "java/org/l2jmobius/gameserver/network/serverpackets/ExPutItemResultForVariationCancel.java"
+   ]
+  },
+  {
+   "name": "EX_VARIATION_CANCEL_RESULT",
+   "opcode": 254,
+   "sub": 87,
+   "files": [
+    "java/org/l2jmobius/gameserver/network/serverpackets/ExVariationCancelResult.java"
+   ]
+  },
+  {
+   "name": "EX_SHOW_SLIDESHOW_KAMAEL",
+   "opcode": 254,
+   "sub": 91,
+   "files": [
+    "java/org/l2jmobius/gameserver/network/serverpackets/ExShowSlideshowKamael.java"
+   ]
+  }
+ ]
+}

@@ -31,10 +31,9 @@ fn cast_enemy_nuke_deals_damage_and_enforces_reuse() {
     );
     assert!(!world.objects.has_component::<Casting>(&3001));
 
-    // With ctrl: ExRotation (face target) + initial-MP StatusUpdate +
-    // MagicSkillUse to everyone, YOU_USE_S1 + SetupGauge to the caster.
+    // With ctrl: initial-MP StatusUpdate + MagicSkillUse to everyone,
+    // YOU_USE_S1 + SetupGauge to the caster (Interlude has no ExRotation).
     handle_request_magic_skill_use(&mut world, 1, &magic_skill_use_body(1177, true));
-    assert_eq!(a_rx.try_recv().unwrap()[0], server_packets::opcodes::EX);
     assert_eq!(
         a_rx.try_recv().unwrap()[0],
         server_packets::opcodes::STATUS_UPDATE
@@ -42,9 +41,9 @@ fn cast_enemy_nuke_deals_damage_and_enforces_reuse() {
     let msu = a_rx.try_recv().unwrap();
     assert_eq!(msu[0], server_packets::opcodes::MAGIC_SKILL_USE);
     assert_eq!(
-        i32::from_le_bytes(msu[25..29].try_into().unwrap()),
-        -1,
-        "ungrouped skill must send reuse group -1 (0 greys every icon client-side)"
+        i32::from_le_bytes(msu[9..13].try_into().unwrap()),
+        1177,
+        "CT_0 MagicSkillUse: caster, target, skill id, …"
     );
     assert_eq!(
         sm_id(&a_rx.try_recv().unwrap()),
@@ -55,7 +54,6 @@ fn cast_enemy_nuke_deals_damage_and_enforces_reuse() {
         server_packets::opcodes::SETUP_GAUGE
     );
     assert!(a_rx.try_recv().is_err());
-    assert_eq!(b_rx.try_recv().unwrap()[0], server_packets::opcodes::EX);
     assert_eq!(
         b_rx.try_recv().unwrap()[0],
         server_packets::opcodes::MAGIC_SKILL_USE
@@ -116,7 +114,7 @@ fn cast_enemy_nuke_deals_damage_and_enforces_reuse() {
     ); // MP consume
     assert_eq!(
         sm_id(&a_rx.try_recv().unwrap()),
-        server_packets::sm_ids::C1_HAS_INFLICTED_S3_DAMAGE_ON_C2
+        server_packets::sm_ids::YOU_HIT_FOR_S1_DAMAGE
     );
     // Being hit puts B in combat stance (CreatureAI.onEvtAttacked ->
     // clientStartAutoAttack broadcast), then B's CP/HP status.
@@ -148,7 +146,7 @@ fn cast_enemy_nuke_deals_damage_and_enforces_reuse() {
     assert!(a_rx.try_recv().is_err());
     assert_eq!(
         sm_id(&b_rx.try_recv().unwrap()),
-        server_packets::sm_ids::C1_HAS_RECEIVED_S3_DAMAGE_FROM_C2
+        server_packets::sm_ids::S1_HIT_YOU_FOR_S2_DAMAGE
     );
     assert_eq!(
         b_rx.try_recv().unwrap()[0],
@@ -198,11 +196,11 @@ fn cast_enemy_nuke_deals_damage_and_enforces_reuse() {
         "coolTime 0 frees the slot"
     );
 
-    // Immediate re-cast: 10 s reuse still has 6 s left → SM 2303 + fail.
+    // Immediate re-cast: 10 s reuse still has 6 s left → SM 48 + fail.
     handle_request_magic_skill_use(&mut world, 1, &magic_skill_use_body(1177, true));
     assert_eq!(
         sm_id(&a_rx.try_recv().unwrap()),
-        server_packets::sm_ids::S2_SECONDS_REMAINING_FOR_REUSE
+        server_packets::sm_ids::S1_IS_NOT_AVAILABLE_AT_THIS_TIME_BEING_PREPARED_FOR_REUSE
     );
     assert_eq!(
         a_rx.try_recv().unwrap()[0],
@@ -294,20 +292,16 @@ fn shared_reuse_group_blocks_sibling_skill() {
     skills.insert(7001, 1);
     skills.insert(7002, 1);
 
-    // Cast the first: MagicSkillUse carries group 9000 + the 2000 ms
-    // delay, and the reuse lands under the group key, not the skill id.
+    // Cast the first: MagicSkillUse carries the 2000 ms delay (CT_0 has no
+    // reuse-group field on the wire), and the reuse lands under the group key,
+    // not the skill id (`Skill._reuseHashCode`).
     handle_request_magic_skill_use(&mut world, 1, &magic_skill_use_body(7001, false));
     let msu = drain(&mut a_rx)
         .into_iter()
         .find(|p| p[0] == server_packets::opcodes::MAGIC_SKILL_USE)
         .expect("MagicSkillUse broadcast");
     assert_eq!(
-        i32::from_le_bytes(msu[25..29].try_into().unwrap()),
-        9000,
-        "reuse group"
-    );
-    assert_eq!(
-        i32::from_le_bytes(msu[29..33].try_into().unwrap()),
+        i32::from_le_bytes(msu[21..25].try_into().unwrap()),
         2000,
         "reuse delay"
     );
@@ -319,7 +313,7 @@ fn shared_reuse_group_blocks_sibling_skill() {
     handle_request_magic_skill_use(&mut world, 1, &magic_skill_use_body(7002, false));
     assert_eq!(
         sm_id(&a_rx.try_recv().unwrap()),
-        server_packets::sm_ids::S1_IS_NOT_AVAILABLE_REUSE
+        server_packets::sm_ids::S1_IS_NOT_AVAILABLE_AT_THIS_TIME_BEING_PREPARED_FOR_REUSE
     );
     assert_eq!(
         a_rx.try_recv().unwrap()[0],

@@ -639,7 +639,15 @@ impl<'w> QuestCtx<'w> {
         else {
             return;
         };
-        let pkt = server_packets::npc_say(self.npc, npc.npc_id, npc_string_id);
+        let Some(pkt) = crate::game_loop::npc::say::npc_string_packet(
+            self.npc,
+            npc.npc_id,
+            server_packets::CHAT_NPC_GENERAL,
+            npc_string_id,
+            None,
+        ) else {
+            return;
+        };
         self.send(pkt);
     }
 

@@ -22,8 +22,6 @@
 //! - `alliance` — create / dissolve / join / leave / dismiss.
 //! - `sub_pledge` — academy, royal guard and knight units.
 //! - `crests` — pledge, large pledge and ally crests.
-//! - `recruit` — the clan-entry board: recruit list, waiting list, draft
-//!   list and applications.
 
 use crate::game_loop::helpers::{player_name_or_empty, send_to_client, send_to_player};
 use commons::network::PacketReader;
@@ -45,7 +43,6 @@ pub(crate) mod hall_auction;
 pub(crate) mod hall_function;
 mod membership;
 mod ranks;
-mod recruit;
 mod sub_pledge;
 pub(crate) mod wars;
 
@@ -71,7 +68,7 @@ pub(crate) use crests::{
     handle_request_set_ally_crest, handle_request_set_pledge_crest,
 };
 pub(crate) use membership::{
-    add_clan_member, handle_clan_dissolve_task, handle_dissolve_clan, handle_recover_clan,
+    handle_clan_dissolve_task, handle_dissolve_clan, handle_recover_clan,
     handle_request_answer_join_pledge, handle_request_join_pledge,
     handle_request_oust_pledge_member, handle_request_withdrawal_pledge, remove_clan_member,
     schedule_clan_dissolve,
@@ -85,14 +82,6 @@ pub(crate) use ranks::{
     handle_request_pledge_set_member_power_grade, handle_request_pledge_skill_info,
     show_pledge_skill_list,
 };
-pub(crate) use recruit::{
-    handle_request_pledge_draft_list_apply, handle_request_pledge_draft_list_search,
-    handle_request_pledge_recruit_board_access, handle_request_pledge_recruit_board_detail,
-    handle_request_pledge_recruit_board_search,
-    handle_request_pledge_sign_in_for_open_joining_method, handle_request_pledge_waiting_applied,
-    handle_request_pledge_waiting_apply, handle_request_pledge_waiting_list,
-    handle_request_pledge_waiting_user, handle_request_pledge_waiting_user_accept,
-};
 pub(crate) use sub_pledge::{
     handle_assign_subpledge_leader, handle_create_academy, handle_create_knight,
     handle_create_royal, handle_rename_pledge,
@@ -100,8 +89,8 @@ pub(crate) use sub_pledge::{
 #[cfg(test)]
 pub(crate) use wars::war_between;
 pub(crate) use wars::{
-    at_war_between, clan_is_at_war, clan_war_on_kill, delete_clan_wars, handle_clan_war_timeout,
-    handle_request_pledge_war_list, handle_request_start_pledge_war,
+    at_war_between, clan_has_declared_war, clan_is_at_war, clan_war_on_kill, delete_clan_wars,
+    handle_clan_war_timeout, handle_request_pledge_war_list, handle_request_start_pledge_war,
     handle_request_stop_pledge_war, handle_request_surrender_pledge_war, mutual_war_between,
     rearm_clan_wars_at_boot, war_relation_bits,
 };
@@ -138,6 +127,41 @@ pub(crate) fn by_name<'w>(world: &'w World, name: &str) -> Option<&'w Clan> {
 /// whichever one the hash map happens to yield first.
 pub(crate) fn name_taken(world: &World, name: &str) -> bool {
     by_name(world, name).is_some()
+}
+
+/// The pledge-window fields CT_0 reads off `Clan` that live outside the port's
+/// [`Clan`]: the owned clan hall and `isAtWar()`.
+pub(crate) fn clan_extras(world: &World, clan_id: i32) -> server_packets::ClanExtras {
+    server_packets::ClanExtras {
+        hideout_id: world
+            .clan_halls
+            .values()
+            .find(|h| h.owner_id == clan_id)
+            .map_or(0, |h| h.id),
+        at_war: clan_has_declared_war(world, clan_id),
+    }
+}
+
+/// `PledgeShowInfoUpdate` for a clan registered in the world (`None` when the
+/// id is unknown).
+pub(crate) fn pledge_show_info_update_of(world: &World, clan_id: i32) -> Option<Vec<u8>> {
+    let clan = world.clans.get(&clan_id)?;
+    Some(server_packets::pledge_show_info_update(
+        clan,
+        clan_extras(world, clan_id),
+    ))
+}
+
+/// The full `new PledgeShowMemberListAll(clan, player)` burst for a clan
+/// registered in the world (empty when the id is unknown).
+pub(crate) fn pledge_member_list_burst(world: &World, clan_id: i32) -> Vec<Vec<u8>> {
+    world.clans.get(&clan_id).map_or_else(Vec::new, |clan| {
+        server_packets::pledge_show_member_list_all_burst(
+            clan,
+            clan_extras(world, clan_id),
+            &world.objects,
+        )
+    })
 }
 
 /// `DaysBeforeCreateAClan` → the recreate cooldown in millis.
@@ -196,7 +220,7 @@ pub(crate) fn create_clan(world: &mut World, leader_oid: i32, name: &str) -> Opt
         helpers::send_sm_bare_to_client(
             world,
             leader_client,
-            sm_ids::YOU_DO_NOT_MEET_THE_CRITERIA_IN_ORDER_TO_CREATE_A_CLAN,
+            sm_ids::YOU_DO_NOT_MEET_THE_CRITERIA_IR_ORDER_TO_CREATE_A_CLAN,
         );
         return None;
     }
@@ -313,12 +337,16 @@ pub(crate) fn create_clan(world: &mut World, leader_oid: i32, name: &str) -> Opt
     send_to_client(
         world,
         leader_client,
-        server_packets::pledge_show_info_update(&clan),
+        server_packets::pledge_show_info_update(&clan, server_packets::ClanExtras::default()),
     );
     send_to_client(
         world,
         leader_client,
-        server_packets::pledge_show_member_list_all(&clan, &world.objects),
+        server_packets::pledge_show_member_list_all(
+            &clan,
+            server_packets::ClanExtras::default(),
+            &world.objects,
+        ),
     );
     if let Some(m) = clan.member(leader_oid) {
         send_to_client(
@@ -349,13 +377,12 @@ pub(crate) fn set_clan_level(world: &mut World, clan_id: i32, level: i32) {
         clan.members.iter().map(|m| m.char_id).collect()
     };
     let _ = world.db.send(DbCommand::UpdateClanLevel { clan_id, level });
-    let info =
-        server_packets::pledge_show_info_update(world.clans.get(&clan_id).expect("checked above"));
+    let info = pledge_show_info_update_of(world, clan_id).expect("checked above");
     broadcast_to_clan(world, clan_id, &info);
     broadcast_to_clan(
         world,
         clan_id,
-        &crate::network::enter_world::system_message(sm_ids::YOUR_CLAN_S_LEVEL_HAS_INCREASED),
+        &crate::network::enter_world::system_message(sm_ids::YOUR_CLAN_S_SKILL_LEVEL_HAS_INCREASED),
     );
     for oid in member_ids {
         // The level change may cross a pledge-class boundary (the on-head crown);
@@ -384,7 +411,7 @@ pub(crate) fn set_clan_level(world: &mut World, clan_id: i32, level: i32) {
             helpers::send_sm_bare_to_client(
                 world,
                 cid,
-                sm_ids::NOW_THAT_YOUR_CLAN_LEVEL_IS_ABOVE_LEVEL_5_IT_CAN_ACCUMULATE_CLAN_REPUTATION,
+                sm_ids::NOW_THAT_YOUR_CLAN_LEVEL_IS_ABOVE_LEVEL_5_IT_CAN_ACCUMULATE_CLAN_REPUTATION_POINTS,
             );
         }
     }
@@ -400,8 +427,7 @@ pub(crate) fn add_clan_reputation(world: &mut World, clan_id: i32, points: i32) 
         clan_id,
         reputation: new_score,
     });
-    let info =
-        server_packets::pledge_show_info_update(world.clans.get(&clan_id).expect("checked above"));
+    let info = pledge_show_info_update_of(world, clan_id).expect("checked above");
     broadcast_to_clan(world, clan_id, &info);
     Some(new_score)
 }
@@ -494,50 +520,6 @@ pub(crate) fn handle_request_pledge_info(world: &World, client_id: u32, body: &[
     send_to_client(world, client_id, server_packets::pledge_info(clan));
 }
 
-/// `RequestPledgeRecruitInfo` (ex 0xD3): a clan's recruitment summary,
-/// answered with `ExPledgeRecruitInfo`. Java resolves the clan through
-/// `ClanTable` and stays silent for an unknown id.
-pub(crate) fn handle_request_pledge_recruit_info(world: &World, client_id: u32, ex_body: &[u8]) {
-    let Some(clan_id) = PacketReader::new(ex_body).read_i32() else {
-        return;
-    };
-    let Some(clan) = world.clans.get(&clan_id) else {
-        return;
-    };
-    send_to_client(
-        world,
-        client_id,
-        server_packets::ex_pledge_recruit_info(clan),
-    );
-}
-
-/// `RequestPledgeRecruitApplyInfo` (ex 0xDE): the clan window polls the
-/// player's clan-entry status on open. Java's `ClanEntryStatus`: DEFAULT=0,
-/// ORDERED=1 (the leader of a clan registered on the board),
-/// CLAN_REGISTRATION=2, UNKNOWN=3, WAITING=4 (a clanless player with a
-/// pending application to any clan).
-pub(crate) fn handle_request_pledge_recruit_apply_info(world: &World, client_id: u32) {
-    let Some(player) = world.player_oid(client_id) else {
-        return;
-    };
-    let Some(p) = world.objects.get_component::<Player>(&player) else {
-        return;
-    };
-    let status = if p.clan_id != 0 && p.clan_leader && world.recruit_clans.contains_key(&p.clan_id)
-    {
-        1 // ORDERED
-    } else if p.clan_id == 0 && world.recruit_waiting.contains_key(&player) {
-        4 // WAITING
-    } else {
-        0 // DEFAULT
-    };
-    send_to_client(
-        world,
-        client_id,
-        server_packets::ex_pledge_recruit_apply_info(status),
-    );
-}
-
 /// `EnterWorld.runImpl`'s clan section (narrowed): fix the leader flag from
 /// the live table, refresh the member's level in the roster, send the
 /// pledge window to the enterer and the online-status update to the rest.
@@ -584,11 +566,17 @@ pub(crate) fn on_enter_world(world: &mut World, client_id: u32, object_id: i32) 
     if let Some(m) = clan.members.iter_mut().find(|m| m.char_id == object_id) {
         m.level = level;
     }
-    let clan = world.clans.get(&clan_id).expect("checked above");
-    // Java `sendAllTo`: one tab per sub-unit, main pledge last.
-    for pkt in server_packets::pledge_show_member_list_all_tabs(clan, &world.objects) {
+    // CT_0 `EnterWorld`: `PledgeShowMemberListAll` (+ its sub-unit follow-ups)
+    // then `PledgeStatusChanged`.
+    for pkt in pledge_member_list_burst(world, clan_id) {
         send_to_client(world, client_id, pkt);
     }
+    let clan = world.clans.get(&clan_id).expect("checked above");
+    send_to_client(
+        world,
+        client_id,
+        server_packets::pledge_status_changed(clan),
+    );
     notify_members(world, clan_id, object_id, true);
     // Clan Advent (skill 19009) — Java `ClanMaster.onPlayerLogin`.
     apply_clan_advent_on_login(world, clan_id, object_id);
@@ -745,7 +733,7 @@ pub(crate) fn refuse_if_busy(world: &World, player: i32, target_oid: i32) -> boo
         helpers::send_sm_to_player(
             world,
             player,
-            sm_ids::C1_IS_ON_ANOTHER_TASK_PLEASE_TRY_AGAIN_LATER,
+            sm_ids::S1_IS_BUSY_PLEASE_TRY_AGAIN_LATER,
             &[SmParam::Text(player_name_or_empty(world, target_oid))],
         );
     }

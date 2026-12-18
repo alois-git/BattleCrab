@@ -54,8 +54,8 @@ fn time_reports_the_game_clock() {
     let ids = ids_after_opcode(&drain(&mut rx), server_packets::opcodes::SYSTEM_MESSAGE);
     assert_eq!(ids.len(), 1, "one message");
     assert!(
-        ids[0] == server_packets::sm_ids::THE_CURRENT_TIME_IS_S1_S2
-            || ids[0] == server_packets::sm_ids::THE_CURRENT_TIME_IS_S1_S2_NIGHT,
+        ids[0] == server_packets::sm_ids::THE_CURRENT_TIME_IS_S1_S2_IN_THE_DAY
+            || ids[0] == server_packets::sm_ids::THE_CURRENT_TIME_IS_S1_S2_IN_THE_NIGHT,
         "…and it is one of the two clock strings"
     );
 
@@ -63,12 +63,15 @@ fn time_reports_the_game_clock() {
     // is 4 real hours from the epoch, and night is in-game 00:00–06:00.
     const IG_DAY_MS: i64 = 14_400_000;
     let (day_id, hour, minute) = user_commands::time_message(IG_DAY_MS / 2 + 610_000);
-    assert_eq!(day_id, server_packets::sm_ids::THE_CURRENT_TIME_IS_S1_S2);
+    assert_eq!(
+        day_id,
+        server_packets::sm_ids::THE_CURRENT_TIME_IS_S1_S2_IN_THE_DAY
+    );
     assert_eq!((hour.as_str(), minute.as_str()), ("13", "01"));
     let (night_id, hour, _) = user_commands::time_message(60_000);
     assert_eq!(
         night_id,
-        server_packets::sm_ids::THE_CURRENT_TIME_IS_S1_S2_NIGHT,
+        server_packets::sm_ids::THE_CURRENT_TIME_IS_S1_S2_IN_THE_NIGHT,
         "just after in-game midnight it is night"
     );
     assert_eq!(hour, "0");
@@ -187,29 +190,9 @@ fn clan_penalty_lists_active_penalties() {
     );
 }
 
-/// **`/mybirthday` reports the character's creation date**, unpadded like Java.
-#[test]
-fn my_birthday_reports_the_creation_date() {
-    let (mut world, ..) = test_world();
-    let mut rx = ingame_player(&mut world, 1, 3001, 0, 0, 0);
-    world
-        .objects
-        .get_component_mut::<Player>(&3001)
-        .unwrap()
-        .create_date = "2026-07-05".to_string();
-    drain(&mut rx);
-
-    cmd(&mut world, 1, 126);
-
-    assert_eq!(
-        ids_after_opcode(&drain(&mut rx), server_packets::opcodes::SYSTEM_MESSAGE),
-        vec![server_packets::sm_ids::C1_S_BIRTHDAY_IS_S3_S4_S2]
-    );
-}
-
 /// **`/olympiadstat` needs a 2nd-class target.** Without one the client is told
-/// to complete the transfer first; with one it gets the record + the weekly
-/// allowance.
+/// to complete the transfer first; with one it gets the record (CT_0 has no
+/// weekly-allowance line).
 #[test]
 fn olympiad_stat_needs_a_second_class_target() {
     let (mut world, ..) = test_world();
@@ -220,7 +203,7 @@ fn olympiad_stat_needs_a_second_class_target() {
     cmd(&mut world, 1, 109);
     assert_eq!(
         ids_after_opcode(&drain(&mut rx), server_packets::opcodes::SYSTEM_MESSAGE),
-        vec![server_packets::sm_ids::COMMAND_AVAILABLE_AFTER_THE_2ND_CLASS_TRANSFER]
+        vec![server_packets::sm_ids::THIS_COMMAND_CAN_ONLY_BE_USED_BY_A_NOBLESSE]
     );
 
     // Target a 2nd-class player. Java's `ClassId.level() >= 2` is the port's
@@ -240,8 +223,7 @@ fn olympiad_stat_needs_a_second_class_target() {
     assert_eq!(
         ids_after_opcode(&drain(&mut rx), server_packets::opcodes::SYSTEM_MESSAGE),
         vec![
-            server_packets::sm_ids::FOR_THE_CURRENT_OLYMPIAD_YOU_HAVE_PARTICIPATED,
-            server_packets::sm_ids::THE_MATCHES_THIS_WEEK_ARE_ALL_CLASS_BATTLES
+            server_packets::sm_ids::YOUR_CURRENT_RECORD_FOR_THIS_GRAND_OLYMPIAD_IS_S1_MATCH_ES_S2_WIN_S_AND_S3_DEFEAT_S_YOU_HAVE_EARNED_S4_OLYMPIAD_POINT_S,
         ],
     );
 }
@@ -257,7 +239,7 @@ fn siege_status_needs_a_noble_leader_in_a_siege() {
     cmd(&mut world, 1, 99);
     assert_eq!(
         ids_after_opcode(&drain(&mut rx), server_packets::opcodes::SYSTEM_MESSAGE),
-        vec![server_packets::sm_ids::ONLY_A_NOBLE_CLAN_LEADER_CAN_VIEW_THE_SIEGE_STATUS],
+        vec![server_packets::sm_ids::ONLY_A_CLAN_LEADER_THAT_IS_A_NOBLESSE_CAN_VIEW_THE_SIEGE_WAR_STATUS_WINDOW_DURING_A_SIEGE_WAR],
         "a plain player is refused"
     );
 
@@ -280,7 +262,7 @@ fn siege_status_needs_a_noble_leader_in_a_siege() {
     cmd(&mut world, 1, 99);
     assert_eq!(
         ids_after_opcode(&drain(&mut rx), server_packets::opcodes::SYSTEM_MESSAGE),
-        vec![server_packets::sm_ids::ONLY_A_NOBLE_CLAN_LEADER_CAN_VIEW_THE_SIEGE_STATUS],
+        vec![server_packets::sm_ids::ONLY_A_CLAN_LEADER_THAT_IS_A_NOBLESSE_CAN_VIEW_THE_SIEGE_WAR_STATUS_WINDOW_DURING_A_SIEGE_WAR],
         "the noble + leader gate still refuses"
     );
 

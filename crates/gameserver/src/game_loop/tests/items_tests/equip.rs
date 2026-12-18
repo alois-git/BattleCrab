@@ -105,13 +105,12 @@ fn equip_click_during_cast_is_deferred_to_cast_end() {
 }
 
 /// End-to-end guard for the ring/earring paperdoll bug: equipping, then
-/// swapping, a dual-slot item (earring) must resend `ExUserInfoEquipSlot`
-/// (Ex 0x156) — the packet that actually paints the client's own paperdoll —
+/// swapping, a dual-slot item (earring) must resend `UserInfo` — whose
+/// paperdoll block paints the client's own paperdoll in CT_0 —
 /// with the correct REar/LEar object ids on *every* click, not just at
 /// enter-world.
 #[test]
 fn equip_swap_resends_ex_user_info_equip_slot_with_correct_slots() {
-    use crate::enums::InventorySlot;
     use crate::model::inventory::Inventory;
 
     let (mut world, ..) = cast_test_world();
@@ -170,28 +169,11 @@ fn equip_swap_resends_ex_user_info_equip_slot_with_correct_slots() {
         inv.add_item(&data.item_data, 9002, 502, 1);
     }
 
-    // Extract (object_id, item_id) for a given InventorySlot from the most
-    // recent ExUserInfoEquipSlot packet in `packets`, panicking if absent.
+    // (object_id, item_id) of REar/LEar from the most recent CT_0 `UserInfo`
+    // paperdoll block in `packets`, panicking if absent.
     fn ear_slots(packets: &[Vec<u8>]) -> (i32, i32, i32, i32) {
-        let pkt = packets
-            .iter()
-            .rev()
-            .find(|p| is_ex(p, 0x156))
-            .expect("ExUserInfoEquipSlot not sent");
-        let mut offset = 14usize;
-        let (mut rear, mut lear) = ((0, 0), (0, 0));
-        for slot in InventorySlot::VALUES {
-            let block_len = u16::from_le_bytes([pkt[offset], pkt[offset + 1]]) as usize;
-            let obj_id = i32::from_le_bytes(pkt[offset + 2..offset + 6].try_into().unwrap());
-            let item_id = i32::from_le_bytes(pkt[offset + 6..offset + 10].try_into().unwrap());
-            match slot {
-                InventorySlot::REar => rear = (obj_id, item_id),
-                InventorySlot::LEar => lear = (obj_id, item_id),
-                _ => {}
-            }
-            offset += block_len;
-        }
-        (rear.0, rear.1, lear.0, lear.1)
+        let (oids, iids) = user_info_paperdoll(packets);
+        (oids[1], iids[1], oids[2], iids[2])
     }
 
     // First earring: fills LEar (equip_item fills left-then-right).
@@ -239,22 +221,20 @@ fn equip_swap_resends_ex_user_info_equip_slot_with_correct_slots() {
 
 /// Destroying a *worn* item must repaint the client's paperdoll, not just the
 /// inventory list. Java gets this for free — `Inventory.removeItem` unequips
-/// whatever it takes out of the bag, and `setPaperdollItem` pushes
-/// `ExUserInfoEquipSlot` — but here the paperdoll lives in a data component
+/// whatever it takes out of the bag, and the unequip refreshes `UserInfo`'s
+/// paperdoll block — but here the paperdoll lives in a data component
 /// that cannot reach the client, so `quests::take_items` has to drive it.
 ///
 /// Reported against Q229 `Test of Witchcraft`: the Sword of Seal (3029) is a
 /// registered quest item *and* a weapon, so the hand-in's `exitQuest` sweep
 /// destroys it straight out of the player's hand. Without the unequip the
-/// client kept rendering the sword — `UserInfo` carries only the right-hand
-/// *enchant level*, never the paperdoll item ids — while the inventory window
-/// correctly showed nothing equipped.
+/// client kept rendering the sword while the inventory window correctly
+/// showed nothing equipped.
 #[test]
 fn destroying_an_equipped_quest_item_repaints_the_paperdoll() {
     use crate::data::item_data::SLOT_R_HAND;
     use crate::data::item_data::kinds::{CrystalType, ItemHandler, ItemKind};
     use crate::data::item_data::template::ItemTemplate;
-    use crate::enums::InventorySlot;
     use crate::model::inventory::Inventory;
 
     const SWORD: i32 = 3029;
@@ -311,22 +291,9 @@ fn destroying_an_equipped_quest_item_repaints_the_paperdoll() {
         inv.add_item(&data.item_data, SWORD_OID, SWORD, 1);
     }
 
-    // The object id the latest ExUserInfoEquipSlot reports for the right hand.
+    // The object id the latest `UserInfo` reports for the right hand.
     fn rhand_oid(packets: &[Vec<u8>]) -> i32 {
-        let pkt = packets
-            .iter()
-            .rev()
-            .find(|p| is_ex(p, 0x156))
-            .expect("ExUserInfoEquipSlot not sent");
-        let mut offset = 14usize;
-        for slot in InventorySlot::VALUES {
-            let block_len = u16::from_le_bytes([pkt[offset], pkt[offset + 1]]) as usize;
-            if slot == InventorySlot::RHand {
-                return i32::from_le_bytes(pkt[offset + 2..offset + 6].try_into().unwrap());
-            }
-            offset += block_len;
-        }
-        panic!("no RHand block in ExUserInfoEquipSlot");
+        user_info_paperdoll(packets).0[7]
     }
 
     items::handle_use_item(&mut world, 1, &use_item_body(SWORD_OID));
@@ -787,8 +754,8 @@ fn equipping_gear_updates_max_hp_mp() {
     );
 }
 
-/// `UserInfo`'s STATS block leads with the character's physical attack range —
-/// Java's `getActiveWeaponItem() != null ? 40 : 20`. The client walks to that
+/// `UserInfo` carries the character's physical attack range — CT_0's
+/// `writeInt(getActiveWeaponItem() != null ? 40 : 20)`. The client walks to that
 /// distance before swinging, so an armed player reporting the unarmed 20 closes
 /// further than they need to.
 ///
@@ -804,7 +771,11 @@ fn the_user_info_stats_block_reports_weapon_attack_range() {
 
     let packet = |world: &World| -> Vec<u8> {
         let view = model::PlayerView::of(&world.objects, 8300).unwrap();
-        crate::network::user_info::user_info(&view, &world.data, &world.cfg.character, 0)
+        crate::network::user_info::user_info(
+            &view,
+            &world.data,
+            &crate::game_loop::character::player_info::char_info_state(world, 8300),
+        )
     };
 
     let unarmed = packet(&world);
@@ -936,4 +907,28 @@ fn enchanted_jewellery_pays_no_hp_bonus() {
     let enchanted = world.objects.get_component::<Vitals>(&8902).unwrap().max_hp;
 
     assert_eq!(plain, enchanted, "a +12 necklace grants no HP");
+}
+
+/// The 17 paperdoll object ids and item ids of the most recent CT_0 `UserInfo`
+/// (opcode 0x04) in `packets`, in `UserInfo` order (Under, REar, LEar, Neck,
+/// RFinger, LFinger, Head, RHand, ...). Panics if none was sent.
+fn user_info_paperdoll(packets: &[Vec<u8>]) -> (Vec<i32>, Vec<i32>) {
+    let pkt = packets
+        .iter()
+        .rev()
+        .find(|p| p[0] == server_packets::opcodes::USER_INFO)
+        .expect("UserInfo not sent");
+    let int_at = |o: usize| i32::from_le_bytes(pkt[o..o + 4].try_into().unwrap());
+    // opcode + x,y,z,vehicle,objectId, then the UTF-16 NUL-terminated name.
+    let mut o = 1 + 5 * 4;
+    while u16::from_le_bytes([pkt[o], pkt[o + 1]]) != 0 {
+        o += 2;
+    }
+    o += 2;
+    // race,sex,class,level (16) + exp (8) + 6 stats (24) + hp/mp (16) +
+    // sp,load,maxLoad,activeWeapon (16).
+    o += 80;
+    let oids = (0..17).map(|i| int_at(o + i * 4)).collect();
+    let iids = (0..17).map(|i| int_at(o + 68 + i * 4)).collect();
+    (oids, iids)
 }

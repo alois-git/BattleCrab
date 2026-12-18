@@ -25,7 +25,7 @@ fn action_on_monster_colors_target_and_never_talks() {
     let mts = rx.try_recv().unwrap();
     assert_eq!(mts[0], server_packets::opcodes::MY_TARGET_SELECTED);
     assert_eq!(
-        i16::from_le_bytes(mts[9..11].try_into().unwrap()),
+        i16::from_le_bytes(mts[5..7].try_into().unwrap()),
         5,
         "player 8 vs monster 3"
     );
@@ -164,12 +164,12 @@ fn ctrl_click_opcode_0x01_switches_target_and_attacks() {
     // A single Ctrl-click with no current target: routes to the handler,
     // switches the target AND engages the attack in one click (force attack).
     world.force_rolls([0, 99, 10]);
-    let ctrl_click = [vec![cop::ATTACK], attack_request_body(npc_oid)].concat();
+    let ctrl_click = [vec![cop::ATTACK_REQUEST], attack_request_body(npc_oid)].concat();
     on_packet(&mut world, 1, ctrl_click);
     assert_eq!(
         world.objects.get_component::<TargetRef>(&3001).unwrap().0,
         Some(npc_oid),
-        "0x01 selects the clicked target"
+        "AttackRequest selects the clicked target"
     );
     let packets = drain(&mut a_rx);
     assert!(
@@ -221,7 +221,11 @@ fn shift_attack_request_chases_because_java_discards_the_flag() {
     on_packet(
         &mut world,
         1,
-        [vec![cop::ATTACK], attack_request_body_shift(npc_oid, true)].concat(),
+        [
+            vec![cop::ATTACK_REQUEST],
+            attack_request_body_shift(npc_oid, true),
+        ]
+        .concat(),
     );
     assert_eq!(
         world.objects.get_component::<TargetRef>(&3001).unwrap().0,
@@ -254,7 +258,7 @@ fn shift_attack_request_chases_because_java_discards_the_flag() {
     on_packet(
         &mut world,
         1,
-        [vec![cop::ATTACK], attack_request_body(npc_oid)].concat(),
+        [vec![cop::ATTACK_REQUEST], attack_request_body(npc_oid)].concat(),
     );
     assert!(
         matches!(
@@ -364,7 +368,7 @@ fn attack_out_of_reach_chases_and_monster_retaliates() {
         packets
             .iter()
             .any(|p| p[0] == server_packets::opcodes::SYSTEM_MESSAGE
-                && sm_id(p) == server_packets::sm_ids::C1_HAS_RECEIVED_S3_DAMAGE_FROM_C2),
+                && sm_id(p) == server_packets::sm_ids::S1_HIT_YOU_FOR_S2_DAMAGE),
         "victim damage message"
     );
 }

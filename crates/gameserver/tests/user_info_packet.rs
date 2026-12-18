@@ -1,4 +1,3 @@
-use gameserver::config::CharacterConfig;
 use gameserver::data::GameData;
 use gameserver::model::Player;
 use gameserver::model::PlayerView;
@@ -6,6 +5,7 @@ use gameserver::model::components::space::{Collision, Position};
 use gameserver::model::components::stats::{
     BaseStats, CombatStats, PlayerVitals, Speeds, StatModifiers, Vitals,
 };
+use gameserver::network::server_packets::CharInfoState;
 use gameserver::network::user_info::user_info;
 
 #[tokio::test]
@@ -198,28 +198,148 @@ async fn user_info_test() {
         in_water: false,
     };
     let gd = GameData::load_from(concat!(env!("CARGO_MANIFEST_DIR"), "/../../dist/game/"));
-    let cfg = CharacterConfig::default();
-    // clan_id 0 + empty inventory → relation 0 and weapon-enchant 0, so the
-    // golden bytes below are unchanged by the ENCHANTLEVEL/RELATION fills.
-    let packet = user_info(&view, &gd, &cfg, 0);
-    assert_eq!(
-        vec![
-            50, 44, 159, 0, 16, 137, 1, 0, 0, 23, 0, 255, 255, 254, 0, 0, 0, 0, 32, 0, 8, 0, 65, 0,
-            100, 0, 101, 0, 108, 0, 97, 0, 110, 0, 116, 0, 101, 0, 0, 0, 1, 10, 0, 0, 0, 10, 0, 0,
-            0, 1, 18, 0, 22, 0, 21, 0, 27, 0, 41, 0, 20, 0, 39, 0, 0, 0, 0, 0, 14, 0, 98, 0, 0, 0,
-            59, 0, 0, 0, 49, 0, 0, 0, 38, 0, 98, 0, 0, 0, 59, 0, 0, 0, 49, 0, 0, 0, 0, 0, 0, 0, 0,
-            0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 4, 0, 0, 0, 15, 0, 3, 0, 0, 0,
-            2, 0, 0, 0, 1, 0, 0, 0, 1, 6, 0, 0, 0, 0, 0, 56, 0, 20, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-            0, 0, 0, 0, 0, 0, 0, 31, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-            0, 0, 0, 0, 0, 0, 31, 0, 0, 0, 0, 0, 0, 0, 14, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-            18, 0, 197, 156, 254, 255, 74, 201, 3, 0, 21, 242, 255, 255, 0, 0, 0, 0, 18, 0, 0, 0,
-            0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 18, 0, 0, 0, 0, 0, 0, 0, 240, 63, 0, 0, 0, 0,
-            0, 0, 0, 0, 18, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 5, 0, 0, 0, 0, 32,
-            0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-            0, 0, 22, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 15, 0, 0, 0,
-            0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 9, 0, 0, 0, 0, 0, 0, 0, 0, 4, 0, 0, 1, 10, 0, 255,
-            255, 255, 0, 119, 255, 255, 0, 9, 0, 0, 0, 0, 0, 80, 0, 0, 9, 0, 0, 0, 0, 0, 0, 0, 0
-        ],
-        packet
-    );
+    let state = CharInfoState {
+        max_load: 69_000,
+        current_load: 1_234,
+        inventory_limit: 80,
+        atk_speed_multiplier: 1.0,
+        ..Default::default()
+    };
+    let packet = user_info(&view, &gd, &state);
+
+    // Expected bytes, written field by field in CT_0 `serverpackets/UserInfo`
+    // order (Interlude opcode 0x04).
+    let mut e = Expected::default();
+    e.u8(0x04);
+    e.i32(-90939); // x
+    e.i32(248_138); // y
+    e.i32(-3563); // z
+    e.i32(0); // vehicle object id
+    e.i32(268_476_204); // object id
+    e.string("Adelante");
+    e.i32(0); // race
+    e.i32(1); // female
+    e.i32(10); // base class
+    e.i32(1); // level
+    e.i64(0); // exp
+    for stat in [22, 21, 27, 41, 20, 39] {
+        e.i32(stat); // STR DEX CON INT WIT MEN
+    }
+    e.i32(98); // max hp
+    e.i32(98); // cur hp
+    e.i32(59); // max mp
+    e.i32(59); // cur mp
+    e.i32(0); // sp
+    e.i32(1_234); // current load
+    e.i32(69_000); // max load
+    e.i32(20); // 20 = no weapon equipped
+    for _ in 0..17 * 2 {
+        e.i32(0); // paperdoll object ids, then display ids
+    }
+    // "c6 new h's" around the weapon augmentation id (twice).
+    for _ in 0..14 {
+        e.i16(0);
+    }
+    e.i32(0);
+    for _ in 0..12 {
+        e.i16(0);
+    }
+    e.i32(0);
+    for _ in 0..4 {
+        e.i16(0);
+    }
+    e.i32(0); // pAtk
+    e.i32(0); // pAtkSpd
+    e.i32(0); // pDef
+    e.i32(0); // evasion
+    e.i32(31); // accuracy
+    e.i32(0); // crit
+    e.i32(0); // mAtk
+    e.i32(0); // mAtkSpd
+    e.i32(0); // pAtkSpd again
+    e.i32(0); // mDef
+    e.i32(0); // pvp flag
+    e.i32(0); // karma
+    for _ in 0..8 {
+        e.i32(0); // run/walk/swim run/swim walk/fly run/fly walk x2
+    }
+    e.f64(1.0); // move multiplier
+    e.f64(1.0); // attack speed multiplier
+    e.f64(0.0); // collision radius
+    e.f64(0.0); // collision height
+    e.i32(3); // hair style
+    e.i32(2); // hair color
+    e.i32(1); // face
+    e.i32(0); // builder level (isGM)
+    e.string(""); // title
+    e.i32(0); // clan id
+    e.i32(0); // clan crest
+    e.i32(0); // ally id
+    e.i32(0); // ally crest
+    e.i32(0); // relation
+    e.u8(0); // mount type
+    e.u8(0); // private store type
+    e.u8(0); // crystallize button
+    e.i32(0); // pk kills
+    e.i32(0); // pvp kills
+    e.i16(0); // cubic count
+    e.u8(0); // in party match room
+    e.i32(0); // abnormal visual effects
+    e.u8(0); // inside water
+    e.i32(0); // clan privileges
+    e.i16(0); // recommendations left
+    e.i16(0); // recommendations have
+    e.i32(0); // mount npc id
+    e.i16(80); // inventory limit
+    e.i32(10); // class id
+    e.i32(0); // special effects
+    e.i32(49); // max cp
+    e.i32(49); // cur cp
+    e.u8(0); // weapon enchant effect
+    e.u8(0); // team
+    e.i32(0); // clan crest large id
+    e.u8(0); // noble
+    e.u8(0); // hero aura
+    e.u8(0); // fishing
+    e.i32(0); // fish x
+    e.i32(0); // fish y
+    e.i32(0); // fish z
+    e.i32(gameserver::model::DEFAULT_NAME_COLOR);
+    e.u8(1); // running
+    e.i32(0); // pledge class
+    e.i32(0); // pledge type
+    e.i32(gameserver::model::DEFAULT_TITLE_COLOR);
+    e.i32(0); // cursed weapon level
+
+    assert_eq!(e.0, packet);
+    assert_eq!(gameserver::network::user_info::abnormal_mask_of(&packet), 0);
+}
+
+/// Little-endian packet byte builder, independent of the library's writer.
+#[derive(Default)]
+struct Expected(Vec<u8>);
+
+impl Expected {
+    fn u8(&mut self, v: u8) {
+        self.0.push(v);
+    }
+    fn i16(&mut self, v: i16) {
+        self.0.extend_from_slice(&v.to_le_bytes());
+    }
+    fn i32(&mut self, v: i32) {
+        self.0.extend_from_slice(&v.to_le_bytes());
+    }
+    fn i64(&mut self, v: i64) {
+        self.0.extend_from_slice(&v.to_le_bytes());
+    }
+    fn f64(&mut self, v: f64) {
+        self.0.extend_from_slice(&v.to_le_bytes());
+    }
+    /// UTF-16LE, NUL-terminated.
+    fn string(&mut self, s: &str) {
+        for c in s.encode_utf16() {
+            self.0.extend_from_slice(&c.to_le_bytes());
+        }
+        self.0.extend_from_slice(&[0, 0]);
+    }
 }

@@ -80,13 +80,43 @@ fn vitals(world: &World, oid: i32) -> Option<(f64, i32, f64)> {
 
 // --- recipe book -----------------------------------------------------------
 
-/// `RecipeManager.requestBookOpen` — send the recipe window for one craft type.
-/// (The Java "engaged in manufacturing" guard is moot: crafts finish inline, so
-/// no maker is ever active when this arrives.)
+/// CT_0 `RequestRecipeBookOpen` + `RecipeManager.requestBookOpen` — send the
+/// recipe window for one craft type. Refused while casting (system message)
+/// or while a transaction request is waiting on this player's answer (literal
+/// message). (The "engaged in manufacturing" guard is moot: crafts finish
+/// inline, so no maker is ever active when this arrives.)
 pub(crate) fn request_book_open(world: &mut World, client_id: u32, is_dwarven: bool) {
     let Some(oid) = player_of(world, client_id) else {
         return;
     };
+    if world
+        .objects
+        .has_component::<crate::model::components::combat::Casting>(&oid)
+    {
+        send_to_client(
+            world,
+            client_id,
+            sp::system_message_with(
+                sm_ids::A_RECIPE_BOOK_MAY_NOT_BE_USED_WHILE_USING_A_SKILL,
+                &[],
+            ),
+        );
+        return;
+    }
+    // Java `getActiveRequester() != null`: someone's request is on this
+    // player's screen.
+    if world
+        .objects
+        .get_component::<crate::model::components::social::PendingRequest>(&oid)
+        .is_some_and(|r| r.answerer)
+    {
+        crate::game_loop::helpers::send_message(
+            world,
+            client_id,
+            "You may not alter your recipe book while trading.",
+        );
+        return;
+    }
     send_recipe_book(world, client_id, oid, is_dwarven);
 }
 
@@ -107,8 +137,9 @@ fn send_recipe_book(world: &mut World, client_id: u32, oid: i32, is_dwarven: boo
     );
 }
 
-/// `RequestRecipeBookDestroy` — drop a recipe from whichever book holds it, then
-/// resend that book.
+/// CT_0 `RequestRecipeBookDestroy` — drop a recipe the player actually has
+/// from their book (and from their workshop list), then resend that book. An
+/// unknown recipe, or one not in the book, is ignored.
 pub(crate) fn handle_book_destroy(world: &mut World, client_id: u32, recipe_id: i32) {
     let Some(oid) = player_of(world, client_id) else {
         return;
@@ -118,12 +149,20 @@ pub(crate) fn handle_book_destroy(world: &mut World, client_id: u32, recipe_id: 
     let Some(is_dwarven) = world.data.recipes.get(recipe_id).map(|r| r.is_dwarven) else {
         return;
     };
-    if let Some(book) = world
+    let Some(book) = world
         .objects
         .get_component_mut::<components::commerce::RecipeBook>(&oid)
+        .filter(|b| b.contains(recipe_id))
+    else {
+        return;
+    };
+    book.dwarven.retain(|&id| id != recipe_id);
+    book.common.retain(|&id| id != recipe_id);
+    if let Some(store) = world
+        .objects
+        .get_component_mut::<components::commerce::ManufactureStore>(&oid)
     {
-        book.dwarven.retain(|&id| id != recipe_id);
-        book.common.retain(|&id| id != recipe_id);
+        store.items.retain(|&(id, _)| id != recipe_id);
     }
     send_recipe_book(world, client_id, oid, is_dwarven);
 }
@@ -294,6 +333,11 @@ pub(crate) fn handle_make_self(world: &mut World, client_id: u32, id: i32) {
     // Java: refuse while running a store or mid-craft. Crafts finish inline, so
     // only the store guard is observable here.
     if store_type(world, oid) != 0 {
+        crate::game_loop::helpers::send_message(
+            world,
+            client_id,
+            "You cannot create items while trading.",
+        );
         return;
     }
     do_craft(world, oid, oid, client_id, id, 0);
@@ -309,12 +353,15 @@ pub(crate) fn open_manage(world: &mut World, client_id: u32) {
         return;
     };
     if is_dead(world, oid) {
+        crate::game_loop::helpers::send_action_failed(world, client_id);
         return;
     }
-    // Leaving a different store type when opening the manage window.
+    // Leaving a different store type when opening the manage window: close it,
+    // refresh, and stand the owner back up.
     if store_type(world, oid) != 0 {
         set_store_type(world, oid, 0);
         crate::game_loop::character::player_info::broadcast_user_info(world, oid);
+        crate::game_loop::character::sit_stand::stand_up(world, oid);
     }
     // `_isDwarven && hasDwarvenCraft()` selects the book.
     let is_dwarven = craft_skill_level(world, oid, true) >= 1;
@@ -325,7 +372,7 @@ pub(crate) fn open_manage(world: &mut World, client_id: u32) {
         client_id,
         sp::recipe_shop_manage_list(
             oid,
-            inventory::adena(world, oid) as i32,
+            inventory::adena(world, oid),
             is_dwarven,
             &recipes,
             &store,
@@ -369,6 +416,12 @@ pub(crate) fn handle_list_set(
     let Some(oid) = player_of(world, client_id) else {
         return;
     };
+    if lines.is_empty() {
+        // Java `_items == null` (bad count/batch/cost): close the workshop.
+        set_store_type(world, oid, 0);
+        crate::game_loop::character::player_info::broadcast_user_info(world, oid);
+        return;
+    }
     // Combat guard (Java `hasAttackStanceTask || isInDuel`). No duels yet; the
     // attack-stance check maps to a live attack window.
     let in_combat = world
@@ -377,6 +430,7 @@ pub(crate) fn handle_list_set(
         .is_some_and(|st| st.attack_end_tick > world.tick);
     if in_combat {
         send_to_client(world, client_id, sp::system_message_with(sm_ids::WHILE_YOU_ARE_ENGAGED_IN_COMBAT_YOU_CANNOT_OPERATE_A_PRIVATE_STORE_OR_PRIVATE_WORKSHOP, &[]));
+        crate::game_loop::helpers::send_action_failed(world, client_id);
         return;
     }
     // `isInsideZone(ZoneId.NO_STORE)` — a workshop is a store like any other.
@@ -384,8 +438,14 @@ pub(crate) fn handle_list_set(
         send_to_client(
             world,
             client_id,
-            sp::system_message_with(sm_ids::YOU_CANNOT_OPEN_A_PRIVATE_STORE_HERE, &[]),
+            sp::system_message_with(sm_ids::YOU_CANNOT_OPEN_A_PRIVATE_WORKSHOP_HERE, &[]),
         );
+        crate::game_loop::helpers::send_action_failed(world, client_id);
+        return;
+    }
+    // `canOpenPrivateStore()` (buff shop / shop-distance rules).
+    if !crate::game_loop::commerce::private_store::can_open_private_store(world, client_id, oid) {
+        crate::game_loop::helpers::send_action_failed(world, client_id);
         return;
     }
 
@@ -406,13 +466,6 @@ pub(crate) fn handle_list_set(
             return;
         }
         items.push((line.recipe_id, line.cost));
-    }
-
-    if items.is_empty() {
-        // Java `_items == null` path: close the store.
-        set_store_type(world, oid, 0);
-        crate::game_loop::character::player_info::broadcast_user_info(world, oid);
-        return;
     }
 
     let title = {
@@ -438,18 +491,19 @@ pub(crate) fn handle_list_set(
     // wares, and `standUp` refuses while the store is open, so they stay put
     // until they close it.
     crate::game_loop::character::sit_stand::sit_down(world, oid);
-    broadcast::broadcast_including_self(world, oid, &sp::recipe_shop_msg(oid, &title));
     crate::game_loop::character::player_info::broadcast_user_info(world, oid);
+    broadcast::broadcast_including_self(world, oid, &sp::recipe_shop_msg(oid, &title));
 }
 
-/// `RequestRecipeShopManageQuit` — close the manufacture store.
+/// CT_0 `RequestRecipeShopManageQuit` — close the manufacture store: store
+/// type NONE, `broadcastUserInfo`, then stand up.
 pub(crate) fn handle_manage_quit(world: &mut World, client_id: u32) {
     let Some(oid) = player_of(world, client_id) else {
         return;
     };
     set_store_type(world, oid, 0);
-    broadcast::broadcast_including_self(world, oid, &sp::recipe_shop_msg(oid, ""));
     crate::game_loop::character::player_info::broadcast_user_info(world, oid);
+    crate::game_loop::character::sit_stand::stand_up(world, oid);
     crate::game_loop::commerce::offline_trade::on_store_type_cleared(world, oid);
 }
 
@@ -518,6 +572,15 @@ pub(crate) fn handle_shop_make_item(
     let Some(buyer) = player_of(world, client_id) else {
         return;
     };
+    // `player.isInStoreMode()` — the customer can't be running a store.
+    if store_type(world, buyer) != 0 {
+        crate::game_loop::helpers::send_message(
+            world,
+            client_id,
+            "You cannot create items while trading.",
+        );
+        return;
+    }
     if buyer == manufacturer || store_type(world, manufacturer) != STORE_TYPE_MANUFACTURE {
         return;
     }
@@ -614,7 +677,7 @@ fn do_craft(
         if have < need {
             sm_customer(
                 world,
-                sm_ids::YOU_NEED_S2_MORE_S1_S,
+                sm_ids::YOU_ARE_MISSING_S2_S1_REQUIRED_TO_CREATE_THAT,
                 &[SmParam::ItemName(item_id), SmParam::Long(need - have)],
             );
             abort(world);
@@ -959,11 +1022,15 @@ fn settle_and_reward(
         if need > 1 {
             sm_customer(
                 world,
-                sm_ids::S2_S1_S_DISAPPEARED,
+                sm_ids::S2_S1_HAS_DISAPPEARED,
                 &[SmParam::ItemName(item_id), SmParam::Long(need)],
             );
         } else {
-            sm_customer(world, sm_ids::S1_DISAPPEARED, &[SmParam::ItemName(item_id)]);
+            sm_customer(
+                world,
+                sm_ids::S1_HAS_DISAPPEARED,
+                &[SmParam::ItemName(item_id)],
+            );
         }
     }
 
@@ -977,7 +1044,7 @@ fn settle_and_reward(
             world,
             crafter,
             sp::system_message_with(
-                sm_ids::YOU_FAILED_TO_CREATE_S2_FOR_C1_AT_THE_PRICE_OF_S3_ADENA,
+                sm_ids::THE_ATTEMPT_TO_CREATE_S2_FOR_S1_AT_THE_PRICE_OF_S3_ADENA_HAS_FAILED,
                 &[
                     SmParam::PlayerName(player_name_or_empty(world, customer)),
                     SmParam::ItemName(recipe.item_id),
@@ -987,7 +1054,7 @@ fn settle_and_reward(
         );
         sm_customer(
             world,
-            sm_ids::C1_HAS_FAILED_TO_CREATE_S2_AT_THE_PRICE_OF_S3_ADENA,
+            sm_ids::S1_HAS_FAILED_TO_CREATE_S2_AT_THE_PRICE_OF_S3_ADENA,
             &[
                 SmParam::PlayerName(player_name_or_empty(world, crafter)),
                 SmParam::ItemName(recipe.item_id),
@@ -1082,7 +1149,7 @@ fn reward(
                 world,
                 crafter,
                 sp::system_message_with(
-                    sm_ids::S2_HAS_BEEN_CREATED_FOR_C1_AFTER_THE_PAYMENT_OF_S3_ADENA_WAS_RECEIVED,
+                    sm_ids::S2_HAS_BEEN_CREATED_FOR_S1_AFTER_THE_PAYMENT_OF_S3_ADENA_IS_RECEIVED,
                     &[
                         SmParam::PlayerName(customer_name.clone()),
                         SmParam::ItemName(item_id),
@@ -1094,7 +1161,7 @@ fn reward(
                 world,
                 customer_client,
                 sp::system_message_with(
-                    sm_ids::C1_CREATED_S2_AFTER_RECEIVING_S3_ADENA,
+                    sm_ids::S1_CREATED_S2_AFTER_RECEIVING_S3_ADENA,
                     &[
                         SmParam::PlayerName(crafter_name),
                         SmParam::ItemName(item_id),
@@ -1107,7 +1174,7 @@ fn reward(
                 world,
                 crafter,
                 sp::system_message_with(
-                    sm_ids::S3_S2_S_HAVE_BEEN_CREATED_FOR_C1_AT_THE_PRICE_OF_S4_ADENA,
+                    sm_ids::S2_S3_HAVE_BEEN_CREATED_FOR_S1_AT_THE_PRICE_OF_S4_ADENA,
                     &[
                         SmParam::PlayerName(customer_name.clone()),
                         SmParam::Int(count),
@@ -1120,7 +1187,7 @@ fn reward(
                 world,
                 customer_client,
                 sp::system_message_with(
-                    sm_ids::C1_CREATED_S3_S2_S_AT_THE_PRICE_OF_S4_ADENA,
+                    sm_ids::S1_CREATED_S2_S3_AT_THE_PRICE_OF_S4_ADENA,
                     &[
                         SmParam::PlayerName(crafter_name),
                         SmParam::Int(count),

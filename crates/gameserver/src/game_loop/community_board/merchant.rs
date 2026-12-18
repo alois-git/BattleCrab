@@ -38,46 +38,17 @@ pub(super) fn do_multisell(
     );
 }
 
-/// `HomeBoard`'s `_bbssell;<page>` branch: open the sell window (BuyList 423 +
-/// the sell tab), then re-render the named page. Buylist 423 is absent on this
-/// dist (as it is in the Java datapack — the command is unreachable from the
-/// shipped htmls), so the window is skipped with a warn rather than NPE'ing.
+/// `HomeBoard`'s `_bbssell;<page>` branch: re-render the named page and open
+/// the merchant `SellList` window (CT_0 sends `new SellList(player)`).
 pub(super) fn do_sell(world: &mut World, client_id: u32, object_id: i32, command: &str) {
     let page = command.strip_prefix("_bbssell;").map(str::trim);
     render_merchant_page(world, client_id, object_id, page);
-
-    const CB_SELL_BUYLIST: i32 = 423;
-    let Some(list) = world.data.buy_lists.get(CB_SELL_BUYLIST) else {
-        warn!("CommunityBoard: sell buylist {CB_SELL_BUYLIST} not found.");
-        return;
-    };
-    let list = list.clone();
-    let refund_items = crate::game_loop::commerce::shop::refund_items_of(world, object_id);
+    let collar = crate::game_loop::servitor::active_pet_collar(world, object_id);
     if let Some(inv) = world.objects.get_component::<Inventory>(&object_id) {
-        // Java `HomeBoard`: `new BuyList(…, player, 0)` — the board shop is
-        // npc-less, so no castle takes a cut.
         send_to_client(
             world,
             client_id,
-            crate::network::trade::buy_list(
-                &list,
-                inv,
-                &world.data,
-                0.0,
-                world.cfg.rates.rate_siege_guards_price,
-                |p| crate::game_loop::commerce::shop::stock_left(world, CB_SELL_BUYLIST, p),
-            ),
-        );
-        send_to_client(
-            world,
-            client_id,
-            crate::network::trade::ex_buy_sell_list_sell(
-                inv,
-                &refund_items,
-                &world.data,
-                false,
-                crate::game_loop::servitor::active_pet_collar(world, object_id),
-            ),
+            crate::network::trade::sell_list(inv, &world.data, collar),
         );
     }
 }

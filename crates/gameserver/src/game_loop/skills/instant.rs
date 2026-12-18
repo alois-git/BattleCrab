@@ -174,7 +174,11 @@ pub(super) fn magical_attack_range(
         }
     };
     if shield != formulas::physical::SHIELD_NONE {
-        helpers::send_sm_bare_to_player(world, target_oid, sm_ids::SHIELD_DEFENSE_SUCCEEDED);
+        helpers::send_sm_bare_to_player(
+            world,
+            target_oid,
+            sm_ids::YOUR_SHIELD_DEFENSE_HAS_SUCCEEDED,
+        );
     }
     let caster_name = effects::caster_display_name(world, caster_oid);
     let damage = if shield == formulas::physical::SHIELD_PERFECT {
@@ -220,11 +224,10 @@ pub(super) fn magical_attack_mp(
         helpers::send_sm_to_player(
             world,
             target_oid,
-            sm_ids::C1_RESISTED_C2_S_DRAIN,
-            &[
-                SmParam::Text(effects::caster_display_name(world, target_oid)),
-                SmParam::Text(effects::caster_display_name(world, caster_oid)),
-            ],
+            sm_ids::YOU_RESISTED_S1_S_DRAIN,
+            &[SmParam::Text(effects::caster_display_name(
+                world, caster_oid,
+            ))],
         );
         return;
     }
@@ -303,12 +306,12 @@ pub(super) fn magical_attack_mp(
         drained
     };
     if drain_crit {
-        helpers::send_sm_bare_to_player(world, caster_oid, sm_ids::M_CRITICAL);
+        helpers::send_sm_bare_to_player(world, caster_oid, sm_ids::MAGIC_CRITICAL_HIT);
     }
     helpers::send_sm_to_player(
         world,
         target_oid,
-        sm_ids::S2_S_MP_HAS_BEEN_DRAINED_BY_C1,
+        sm_ids::S2_S_MP_HAS_BEEN_DRAINED_BY_S1,
         &[
             SmParam::Text(effects::caster_display_name(world, caster_oid)),
             SmParam::Int(drained as i32),
@@ -575,7 +578,11 @@ pub(super) fn lethal(
         }
         effects::broadcast_vitals(world, target_oid);
         if let Some(client_id) = caster_client {
-            helpers::send_sm_bare_to_client(world, client_id, sm_ids::HIT_WITH_LETHAL_STRIKE);
+            helpers::send_sm_bare_to_client(
+                world,
+                client_id,
+                sm_ids::YOUR_LETHAL_STRIKE_WAS_SUCCESSFUL,
+            );
         }
     } else if world.roll(100) < ((half_lethal) * lethal_amod) as i32 {
         if is_player_target {
@@ -585,11 +592,11 @@ pub(super) fn lethal(
             {
                 v.cur_cp = 1.0;
             }
-            helpers::send_sm_bare_to_player(world, target_oid, sm_ids::HALF_KILL);
-            helpers::send_sm_bare_to_player(
+            helpers::send_message_to_player(world, target_oid, "Half-Kill!");
+            helpers::send_message_to_player(
                 world,
                 target_oid,
-                sm_ids::YOUR_CP_WAS_DRAINED_BECAUSE_YOU_WERE_HIT_WITH_A_HALF_KILL_SKILL,
+                "Your CP was drained because you were hit with a Half-Kill skill.",
             );
         } else if crate::game_loop::combat::is_npc_oid(target_oid)
             && let Some(v) = world.objects.get_component_mut::<Vitals>(&target_oid)
@@ -598,7 +605,7 @@ pub(super) fn lethal(
         }
         effects::broadcast_vitals(world, target_oid);
         if let Some(client_id) = caster_client {
-            helpers::send_sm_bare_to_client(world, client_id, sm_ids::HALF_KILL);
+            helpers::send_message(world, client_id, "Half-Kill!");
         }
     }
     // "No matter if lethal succeeded or not, its reflected." — Java's own
@@ -928,7 +935,7 @@ fn notify_heal(world: &mut World, caster_oid: i32, target_oid: i32, healed: f64)
         helpers::send_sm_to_client(
             world,
             client_id,
-            sm_ids::S2_HP_HAS_BEEN_RESTORED_BY_C1,
+            sm_ids::S2_HP_HAS_BEEN_RESTORED_BY_S1,
             &[
                 SmParam::PlayerName(caster_name),
                 SmParam::Int(healed as i32),

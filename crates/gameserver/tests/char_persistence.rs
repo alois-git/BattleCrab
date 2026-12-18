@@ -117,9 +117,9 @@ fn recv(rx: &std::sync::mpsc::Receiver<gameserver::events::GameEvent>) -> DbEven
             | DbEvent::PremiumLoaded { .. }
             | DbEvent::LotteryLoaded { .. }
             | DbEvent::MdtLoaded { .. }
-            | DbEvent::ItemAuctionsLoaded { .. }
+            | DbEvent::CharNamesLoaded { .. }
+            | DbEvent::GroundItemsLoaded { .. }
             | DbEvent::PunishmentsLoaded { .. }
-            | DbEvent::BotReportsLoaded { .. }
             | DbEvent::BufferSchemesLoaded { .. }
             | DbEvent::FavoritesLoaded { .. }
             | DbEvent::GrandBossesLoaded { .. }
@@ -127,7 +127,6 @@ fn recv(rx: &std::sync::mpsc::Receiver<gameserver::events::GameEvent>) -> DbEven
             | DbEvent::CastlesLoaded { .. }
             | DbEvent::SiegesLoaded { .. }
             | DbEvent::ManorLoaded { .. }
-            | DbEvent::MailLoaded { .. }
             | DbEvent::ClanHallsLoaded { .. }
             | DbEvent::ClanHallBiddersLoaded { .. }
             | DbEvent::ResidenceFunctionsLoaded { .. }

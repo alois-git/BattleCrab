@@ -2,16 +2,10 @@
 //! `handlers/usercommandhandlers/*` (G15.5). Unknown ids answer the Java
 //! GM-only "not implemented" message.
 //!
-//! Every handler this Java build registers is ported: `/loc` 0, `/unstuck` 52,
+//! Every handler CT_0 registers is ported: `/loc` 0, `/unstuck` 52,
 //! `/mount` 61, `/dismount` 62, `/time` 77, `/partyinfo` 81, the clan-war lists
-//! 88/89, `/instancezone` 90, the command-channel trio 93/96/97,
-//! `/siegestatus` 99, `/clanpenalty` 100, `/olympiadstat` 109 and
-//! `/mybirthday` 126.
-//!
-//! **Id 90 belongs to `InstanceZone`, not `ClanWarsList`**: Java's
-//! `MasterHandler` registers `ClanWarsList` (88/89/90) *before* `InstanceZone`
-//! (90) and `registerHandler` overwrites by id, so the war-list's third id is
-//! shadowed — the mutual-war list is unreachable in this build. Kept.
+//! 88/89/90, the command-channel trio 93/96/97, `/siegestatus` 99,
+//! `/clanpenalty` 100 and `/olympiadstat` 109.
 
 use crate::game_loop::clans::clan_of;
 use crate::game_loop::helpers::{send_message, send_sm_to_client as send_sm};
@@ -39,14 +33,13 @@ const USER_CMD_PARTY_INFO: i32 = 81;
 /// shadowed by `InstanceZone` (see the module docs).
 const USER_CMD_CLAN_WAR_ATTACK: i32 = 88;
 const USER_CMD_CLAN_WAR_UNDER_ATTACK: i32 = 89;
-const USER_CMD_INSTANCE_ZONE: i32 = 90;
+const USER_CMD_CLAN_WAR_LIST: i32 = 90;
 const USER_CMD_CHANNEL_DELETE: i32 = 93;
 const USER_CMD_CHANNEL_LEAVE: i32 = 96;
 const USER_CMD_CHANNEL_INFO: i32 = 97;
 const USER_CMD_SIEGE_STATUS: i32 = 99;
 const USER_CMD_CLAN_PENALTY: i32 = 100;
 const USER_CMD_OLYMPIAD_STAT: i32 = 109;
-const USER_CMD_MY_BIRTHDAY: i32 = 126;
 
 /// The 5-minute escape (`SkillData.getSkill(2099, 1)`) and the GM 1-second
 /// escape (2100) — both `SELF`-targeted static skills with the
@@ -72,17 +65,15 @@ pub(crate) fn handle_bypass_user_cmd(world: &mut World, client_id: u32, body: &[
         USER_CMD_MOUNT => mount(world, client_id, object_id),
         USER_CMD_TIME => time(world, client_id),
         USER_CMD_PARTY_INFO => party_info(world, client_id, object_id),
-        USER_CMD_CLAN_WAR_ATTACK | USER_CMD_CLAN_WAR_UNDER_ATTACK => {
+        USER_CMD_CLAN_WAR_ATTACK | USER_CMD_CLAN_WAR_UNDER_ATTACK | USER_CMD_CLAN_WAR_LIST => {
             clan_wars_list(world, client_id, object_id, command_id)
         }
-        USER_CMD_INSTANCE_ZONE => instance_zone(world, client_id, object_id),
         USER_CMD_CHANNEL_DELETE => channel_delete(world, client_id, object_id),
         USER_CMD_CHANNEL_LEAVE => channel_leave(world, client_id, object_id),
         USER_CMD_CHANNEL_INFO => channel_info(world, client_id, object_id),
         USER_CMD_SIEGE_STATUS => siege_status(world, client_id, object_id),
         USER_CMD_CLAN_PENALTY => clan_penalty(world, client_id, object_id),
         USER_CMD_OLYMPIAD_STAT => olympiad_stat(world, client_id, object_id),
-        USER_CMD_MY_BIRTHDAY => my_birthday(world, client_id, object_id),
         _ => {
             // `BypassUserCmd.runImpl`'s missing-handler branch: GMs get told,
             // players get silence.
@@ -117,22 +108,20 @@ fn loc(world: &World, client_id: u32, object_id: i32) {
         .region_at(pos.x, pos.y)
         .map(|r| r.loc_id)
         .unwrap_or(0);
-    let packet = if loc_id > 0 {
-        server_packets::system_message_with(
+    if loc_id > 0 {
+        let packet = server_packets::system_message_with(
             loc_id as i16,
             &[
                 SmParam::Int(pos.x),
                 SmParam::Int(pos.y),
                 SmParam::Int(pos.z),
             ],
-        )
+        );
+        helpers::send_to_client(world, client_id, packet);
     } else {
-        server_packets::system_message_with(
-            sm_ids::CURRENT_LOCATION_S1,
-            &[SmParam::Text(format!("{}, {}, {}", pos.x, pos.y, pos.z))],
-        )
-    };
-    helpers::send_to_client(world, client_id, packet);
+        let line = format!("Current location: {}, {}, {}", pos.x, pos.y, pos.z);
+        helpers::send_message(world, client_id, &line);
+    }
 }
 
 /// Port of `usercommandhandlers/Unstuck.java`: cast the escape skill and let
@@ -229,9 +218,9 @@ fn time(world: &World, client_id: u32) {
 pub(in crate::game_loop) fn time_message(now_millis: i64) -> (i16, String, String) {
     let t = crate::game_loop::upkeep::game_time::game_time_minutes_at(now_millis);
     let message = if crate::game_loop::upkeep::game_time::is_night_at(now_millis) {
-        sm_ids::THE_CURRENT_TIME_IS_S1_S2_NIGHT
+        sm_ids::THE_CURRENT_TIME_IS_S1_S2_IN_THE_NIGHT
     } else {
-        sm_ids::THE_CURRENT_TIME_IS_S1_S2
+        sm_ids::THE_CURRENT_TIME_IS_S1_S2_IN_THE_DAY
     };
     (
         message,
@@ -273,9 +262,8 @@ fn clan_wars_list(world: &World, client_id: u32, object_id: i32, command_id: i32
         send_sm(world, client_id, sm_ids::NOT_JOINED_IN_ANY_CLAN, &[]);
         return;
     };
-    let attacking = command_id == USER_CMD_CLAN_WAR_ATTACK;
-    // Java's `clan2 NOT IN (SELECT clan1 …)` — the other side hasn't declared
-    // back, i.e. the war is one-directional.
+    // Java's three queries: 88 one-way wars we declared, 89 one-way wars
+    // declared on us, 90 mutual wars (`clan2 IN (SELECT clan1 …)`).
     let mutual = |a: i32, b: i32| {
         world
             .clan_wars
@@ -285,21 +273,30 @@ fn clan_wars_list(world: &World, client_id: u32, object_id: i32, command_id: i32
     let others: Vec<i32> = world
         .clan_wars
         .iter()
-        .filter_map(|w| {
-            if attacking && w.attacker_id == clan_id && !mutual(clan_id, w.attacked_id) {
+        .filter_map(|w| match command_id {
+            USER_CMD_CLAN_WAR_ATTACK
+                if w.attacker_id == clan_id && !mutual(clan_id, w.attacked_id) =>
+            {
                 Some(w.attacked_id)
-            } else if !attacking && w.attacked_id == clan_id && !mutual(clan_id, w.attacker_id) {
-                Some(w.attacker_id)
-            } else {
-                None
             }
+            USER_CMD_CLAN_WAR_UNDER_ATTACK
+                if w.attacked_id == clan_id && !mutual(clan_id, w.attacker_id) =>
+            {
+                Some(w.attacker_id)
+            }
+            USER_CMD_CLAN_WAR_LIST
+                if w.attacker_id == clan_id && mutual(clan_id, w.attacked_id) =>
+            {
+                Some(w.attacked_id)
+            }
+            _ => None,
         })
         .collect();
 
-    let header = if attacking {
-        sm_ids::CLANS_YOU_VE_DECLARED_WAR_ON
-    } else {
-        sm_ids::CLANS_THAT_HAVE_DECLARED_WAR_ON_YOU
+    let header = match command_id {
+        USER_CMD_CLAN_WAR_ATTACK => sm_ids::CLANS_YOU_VE_DECLARED_WAR_ON,
+        USER_CMD_CLAN_WAR_UNDER_ATTACK => sm_ids::CLANS_THAT_HAVE_DECLARED_WAR_ON_YOU,
+        _ => sm_ids::WAR_LIST,
     };
     send_sm(world, client_id, header, &[]);
     for other in others {
@@ -323,31 +320,6 @@ fn clan_wars_list(world: &World, client_id: u32, object_id: i32, command_id: i32
         helpers::send_to_client(world, client_id, packet);
     }
     send_sm(world, client_id, sm_ids::EMPTY_3, &[]);
-}
-
-/// Port of `usercommandhandlers/InstanceZone.java` — `ExInzoneWaiting`, the
-/// instance re-enter window. The penalty list is empty, and that is exact
-/// parity: the only template with a `<reenter>` block on this dist
-/// (LastImperialTomb 136) declares no `apply` attribute, which Java parses as
-/// `InstanceReenterType.NONE` — so `setReenterTime` never fires anywhere,
-/// `character_instance_time` stays empty, and Java's own list is permanently
-/// empty too (verified 2026-08-06). The current instance's template id is
-/// real.
-fn instance_zone(world: &World, client_id: u32, object_id: i32) {
-    // Java `InstanceManager.getPlayerInstance(player, false).getTemplateId()`;
-    // -1 when the player is in the overworld.
-    let instance_id = helpers::instance_of(world, object_id);
-    let template_id = world
-        .instances
-        .get(instance_id)
-        .map(|i| i.template_id)
-        .filter(|&id| id >= 0)
-        .unwrap_or(-1);
-    helpers::send_to_client(
-        world,
-        client_id,
-        server_packets::ex_inzone_waiting(template_id, &[]),
-    );
 }
 
 /// Port of `usercommandhandlers/ChannelDelete.java`: only the channel leader,
@@ -377,7 +349,7 @@ fn channel_leave(world: &mut World, client_id: u32, object_id: i32) {
         send_sm(
             world,
             client_id,
-            sm_ids::ONLY_A_PARTY_LEADER_CAN_LEAVE_A_COMMAND_CHANNEL,
+            sm_ids::ONLY_A_PARTY_LEADER_CAN_CHOOSE_THE_OPTION_TO_LEAVE_A_CHANNEL,
             &[],
         );
         return;
@@ -399,7 +371,7 @@ fn channel_leave(world: &mut World, client_id: u32, object_id: i32) {
     crate::game_loop::party::command_channel::broadcast_sm_to_cc(
         world,
         cc_id,
-        sm_ids::C1_S_PARTY_HAS_LEFT_THE_COMMAND_CHANNEL,
+        sm_ids::S1_S_PARTY_HAS_LEFT_THE_COMMAND_CHANNEL,
         &[SmParam::PlayerName(leader_name)],
     );
     crate::game_loop::party::command_channel::remove_party_from_channel(world, cc_id, party_id);
@@ -470,7 +442,7 @@ fn siege_status(world: &World, client_id: u32, object_id: i32) {
         send_sm(
             world,
             client_id,
-            sm_ids::ONLY_A_NOBLE_CLAN_LEADER_CAN_VIEW_THE_SIEGE_STATUS,
+            sm_ids::ONLY_A_CLAN_LEADER_THAT_IS_A_NOBLESSE_CAN_VIEW_THE_SIEGE_WAR_STATUS_WINDOW_DURING_A_SIEGE_WAR,
             &[],
         );
     };
@@ -621,7 +593,7 @@ fn olympiad_stat(world: &World, client_id: u32, object_id: i32) {
         send_sm(
             world,
             client_id,
-            sm_ids::THE_OLYMPIAD_GAMES_ARE_NOT_CURRENTLY_IN_PROGRESS,
+            sm_ids::THE_GRAND_OLYMPIAD_GAMES_ARE_NOT_CURRENTLY_IN_PROGRESS,
             &[],
         );
         return;
@@ -637,7 +609,7 @@ fn olympiad_stat(world: &World, client_id: u32, object_id: i32) {
         send_sm(
             world,
             client_id,
-            sm_ids::COMMAND_AVAILABLE_AFTER_THE_2ND_CLASS_TRANSFER,
+            sm_ids::THIS_COMMAND_CAN_ONLY_BE_USED_BY_A_NOBLESSE,
             &[],
         );
         return;
@@ -652,49 +624,12 @@ fn olympiad_stat(world: &World, client_id: u32, object_id: i32) {
     send_sm(
         world,
         client_id,
-        sm_ids::FOR_THE_CURRENT_OLYMPIAD_YOU_HAVE_PARTICIPATED,
+        sm_ids::YOUR_CURRENT_RECORD_FOR_THIS_GRAND_OLYMPIAD_IS_S1_MATCH_ES_S2_WIN_S_AND_S3_DEFEAT_S_YOU_HAVE_EARNED_S4_OLYMPIAD_POINT_S,
         &[
             SmParam::Int(done),
             SmParam::Int(won),
             SmParam::Int(lost),
             SmParam::Int(points),
-        ],
-    );
-    send_sm(
-        world,
-        client_id,
-        sm_ids::THE_MATCHES_THIS_WEEK_ARE_ALL_CLASS_BATTLES,
-        &[SmParam::Int(world.olympiad.remaining_weekly_matches(
-            object_id,
-            world.cfg.olympiad.max_weekly_matches,
-        ))],
-    );
-}
-
-/// Port of `usercommandhandlers/MyBirthday.java` — the character's creation date
-/// (`characters.create_date`, stored `YYYY-MM-DD`).
-fn my_birthday(world: &World, client_id: u32, object_id: i32) {
-    let Some(player) = world
-        .objects
-        .get_component::<crate::model::Player>(&object_id)
-    else {
-        return;
-    };
-    let mut parts = player.create_date.split('-');
-    let (Some(year), Some(month), Some(day)) = (parts.next(), parts.next(), parts.next()) else {
-        return;
-    };
-    // Java passes the numbers as strings, month/day unpadded.
-    let trim = |v: &str| v.trim_start_matches('0').to_string();
-    send_sm(
-        world,
-        client_id,
-        sm_ids::C1_S_BIRTHDAY_IS_S3_S4_S2,
-        &[
-            SmParam::PlayerName(player.name.clone()),
-            SmParam::Text(year.to_string()),
-            SmParam::Text(trim(month)),
-            SmParam::Text(trim(day)),
         ],
     );
 }
@@ -765,7 +700,10 @@ pub(crate) fn mount(world: &mut World, client_id: u32, object_id: i32) {
         return;
     }
     if !crate::geo::distance::within_3d(world, object_id, pet, MOUNT_RANGE) {
-        refuse(world, sm_ids::YOU_ARE_TOO_FAR_AWAY_FROM_YOUR_MOUNT_TO_RIDE);
+        refuse(
+            world,
+            sm_ids::YOU_ARE_TOO_FAR_AWAY_FROM_THE_STRIDER_TO_MOUNT_IT,
+        );
         return;
     }
 

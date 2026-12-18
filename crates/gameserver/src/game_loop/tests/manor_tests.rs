@@ -213,7 +213,7 @@ fn buy_seed_trades_adena_for_seeds_and_decrements_stock() {
     w.write_i32(1); // manor id
     w.write_i32(1); // count
     w.write_i32(5016);
-    w.write_i64(5);
+    w.write_i32(5);
     crate::game_loop::manor::handle_request_buy_seed(&mut world, 1, &w.into_bytes());
 
     assert_eq!(inv_count(&world, 5016), 5, "the buyer received 5 seeds");
@@ -256,7 +256,7 @@ fn buy_seed_at_an_unowned_castle_banks_nothing() {
     w.write_i32(1);
     w.write_i32(1);
     w.write_i32(5016);
-    w.write_i64(5);
+    w.write_i32(5);
     crate::game_loop::manor::handle_request_buy_seed(&mut world, 1, &w.into_bytes());
 
     assert_eq!(inv_count(&world, ADENA_ID), 950, "the buyer still paid");
@@ -287,7 +287,7 @@ fn buy_seed_refused_without_adena() {
     w.write_i32(1);
     w.write_i32(1);
     w.write_i32(5016);
-    w.write_i64(5);
+    w.write_i32(5);
     crate::game_loop::manor::handle_request_buy_seed(&mut world, 1, &w.into_bytes());
 
     assert_eq!(inv_count(&world, 5016), 0, "no seeds delivered");
@@ -323,7 +323,7 @@ fn buy_seed_refused_when_overdrawing_stock() {
     w.write_i32(1);
     w.write_i32(1);
     w.write_i32(5016);
-    w.write_i64(10); // only 3 in stock
+    w.write_i32(10); // only 3 in stock
     crate::game_loop::manor::handle_request_buy_seed(&mut world, 1, &w.into_bytes());
 
     assert_eq!(inv_count(&world, 5016), 0, "no seeds delivered on overdraw");
@@ -367,7 +367,7 @@ fn sell_crop_same_manor_pays_reward_without_fee() {
     w.write_i32(crop_oid);
     w.write_i32(5073);
     w.write_i32(1); // item's manor
-    w.write_i64(10);
+    w.write_i32(10);
     crate::game_loop::manor::handle_request_procure_crop_list(&mut world, 1, &w.into_bytes());
 
     assert_eq!(inv_count(&world, 5073), 10, "10 crops were sold");
@@ -415,7 +415,7 @@ fn sell_crop_cross_manor_charges_five_percent_fee() {
     w.write_i32(crop_oid);
     w.write_i32(5073);
     w.write_i32(2); // item's manor (≠ the manager's)
-    w.write_i64(10);
+    w.write_i32(10);
     crate::game_loop::manor::handle_request_procure_crop_list(&mut world, 1, &w.into_bytes());
 
     assert_eq!(inv_count(&world, 5073), 10, "10 crops were sold");
@@ -457,7 +457,7 @@ fn sell_crop_rejected_when_item_missing() {
     w.write_i32(999_999);
     w.write_i32(5073);
     w.write_i32(1);
-    w.write_i64(10);
+    w.write_i32(10);
     crate::game_loop::manor::handle_request_procure_crop_list(&mut world, 1, &w.into_bytes());
 
     assert_eq!(inv_count(&world, 1864), 0, "no reward paid on a bogus sell");
@@ -567,6 +567,8 @@ fn manor_button_deactivated_when_disabled() {
 fn manor_menu_select_request5_sends_default_info() {
     let (mut world, mut rx) = chamberlain_world();
     world.cfg.general.allow_manor = true;
+    // CT_0 `CastleChamberlain.onNpcManorBypass` answers only the owner.
+    own_castle(&mut world, 1);
     // Two distinct crops (5073, 5074) plus a duplicate of 5073 in another
     // castle — the reference table dedupes by crop id.
     world.data.manor.insert_for_test(seed(1, 5016, 5073, 10));
@@ -582,7 +584,7 @@ fn manor_menu_select_request5_sends_default_info() {
         &bypass_body("manor_menu_select?ask=5&state=-1&time=0"),
     );
     let pkt = default_info_packet(&mut rx).expect("ExShowManorDefaultInfo was sent");
-    // [0xFE][0x25 0x00][hideButtons][count i32 LE]…
+    // [0xFE][ex u16][hideButtons][count i32 LE]…
     let count = i32::from_le_bytes(pkt[4..8].try_into().unwrap());
     assert_eq!(count, 2, "two distinct crops in the reference table");
 }
@@ -614,6 +616,8 @@ fn manor_menu_select_gated_when_disabled() {
 fn manor_menu_select_requests_3_and_4_send_live_state() {
     let (mut world, mut rx) = chamberlain_world();
     world.cfg.general.allow_manor = true;
+    // CT_0 `CastleChamberlain.onNpcManorBypass` answers only the owner.
+    own_castle(&mut world, 1);
     // Catalogue (for level/reward resolution) + live state for Gludio.
     world.data.manor.insert_for_test(seed(1, 5016, 5073, 10));
     world.manor.set_seed_production(
@@ -639,14 +643,15 @@ fn manor_menu_select_requests_3_and_4_send_live_state() {
     );
     world.objects.add_components(&100, LastFolkNpc(701));
 
-    // Request 3 → ExShowSeedInfo (0x23), one seed line.
+    // Request 3 → ExShowSeedInfo, one seed line.
     handle_request_bypass_to_server(
         &mut world,
         1,
         &bypass_body("manor_menu_select?ask=3&state=-1&time=0"),
     );
-    let pkt = ex_packet(&mut rx, 0x23).expect("ExShowSeedInfo sent");
-    // [0xFE][0x23 0x00][hide][manorId i32][unknown i32][count i32]…
+    let pkt = ex_packet(&mut rx, server_packets::opcodes::EX_SHOW_SEED_INFO)
+        .expect("ExShowSeedInfo sent");
+    // [0xFE][ex u16][hide][manorId i32][unknown i32][count i32]…
     assert_eq!(i32::from_le_bytes(pkt[12..16].try_into().unwrap()), 1);
     assert_eq!(
         i32::from_le_bytes(pkt[16..20].try_into().unwrap()),
@@ -654,13 +659,14 @@ fn manor_menu_select_requests_3_and_4_send_live_state() {
         "the seed id"
     );
 
-    // Request 4 → ExShowCropInfo (0x24), one crop line.
+    // Request 4 → ExShowCropInfo, one crop line.
     handle_request_bypass_to_server(
         &mut world,
         1,
         &bypass_body("manor_menu_select?ask=4&state=-1&time=0"),
     );
-    let pkt = ex_packet(&mut rx, 0x24).expect("ExShowCropInfo sent");
+    let pkt = ex_packet(&mut rx, server_packets::opcodes::EX_SHOW_CROP_INFO)
+        .expect("ExShowCropInfo sent");
     assert_eq!(i32::from_le_bytes(pkt[12..16].try_into().unwrap()), 1);
     assert_eq!(
         i32::from_le_bytes(pkt[16..20].try_into().unwrap()),
@@ -843,6 +849,8 @@ fn seed_full(
 fn manor_setup_views_gated_by_period() {
     let (mut world, mut rx) = chamberlain_world();
     world.cfg.general.allow_manor = true;
+    // CT_0 `CastleChamberlain.onNpcManorBypass` answers only the owner.
+    own_castle(&mut world, 1);
     // Seed id 90001 is not a real item ⇒ reference price defaults to 1.
     world
         .data
@@ -857,19 +865,20 @@ fn manor_setup_views_gated_by_period() {
         &bypass_body("manor_menu_select?ask=7&state=-1&time=0"),
     );
     assert!(
-        ex_packet(&mut rx, 0x26).is_none(),
+        ex_packet(&mut rx, server_packets::opcodes::EX_SHOW_SEED_SETTING).is_none(),
         "no seed setting during approved period"
     );
 
-    // Modifiable → the seed setup (0x26) and crop setup (0x2B) are sent.
+    // Modifiable → the seed setup and crop setup are sent.
     world.manor.set_mode(ManorMode::Modifiable);
     handle_request_bypass_to_server(
         &mut world,
         1,
         &bypass_body("manor_menu_select?ask=7&state=-1&time=0"),
     );
-    let pkt = ex_packet(&mut rx, 0x26).expect("ExShowSeedSetting sent when modifiable");
-    // [0xFE][0x26 0x00][manorId i32][size i32]…
+    let pkt = ex_packet(&mut rx, server_packets::opcodes::EX_SHOW_SEED_SETTING)
+        .expect("ExShowSeedSetting sent when modifiable");
+    // [0xFE][ex u16][manorId i32][size i32]…
     assert_eq!(
         i32::from_le_bytes(pkt[7..11].try_into().unwrap()),
         1,
@@ -882,7 +891,7 @@ fn manor_setup_views_gated_by_period() {
         &bypass_body("manor_menu_select?ask=8&state=-1&time=0"),
     );
     assert!(
-        ex_packet(&mut rx, 0x2B).is_some(),
+        ex_packet(&mut rx, server_packets::opcodes::EX_SHOW_CROP_SETTING).is_some(),
         "ExShowCropSetting sent when modifiable"
     );
 }
@@ -907,14 +916,14 @@ fn request_set_seed_writes_next_period() {
     w.write_i32(1); // manor id
     w.write_i32(3); // count
     w.write_i32(90001);
-    w.write_i64(500); // sales within the 8100 limit
-    w.write_i64(3); // price within [0, 10]
+    w.write_i32(500); // sales within the 8100 limit
+    w.write_i32(3); // price within [0, 10]
     w.write_i32(90001);
-    w.write_i64(999_999); // over the limit → dropped
-    w.write_i64(3);
+    w.write_i32(999_999); // over the limit → dropped
+    w.write_i32(3);
     w.write_i32(88888); // unknown seed → dropped
-    w.write_i64(10);
-    w.write_i64(3);
+    w.write_i32(10);
+    w.write_i32(3);
     crate::game_loop::manor::handle_request_set_seed(&mut world, 1, &w.into_bytes());
 
     let next = world.manor.seed_production(1, true);
@@ -943,8 +952,8 @@ fn request_set_seed_refused_when_not_modifiable() {
     w.write_i32(1);
     w.write_i32(1);
     w.write_i32(90001);
-    w.write_i64(500);
-    w.write_i64(3);
+    w.write_i32(500);
+    w.write_i32(3);
     crate::game_loop::manor::handle_request_set_seed(&mut world, 1, &w.into_bytes());
 
     assert!(
@@ -953,18 +962,18 @@ fn request_set_seed_refused_when_not_modifiable() {
     );
 }
 
-/// Find the `ExShowManorDefaultInfo` packet (EX 0xFE, sub-op 0x25) among the
+/// Find the `ExShowManorDefaultInfo` packet (EX 0xFE) among the
 /// drained output.
 fn default_info_packet(rx: &mut UnboundedReceiver<bytes::Bytes>) -> Option<Vec<u8>> {
-    ex_packet(rx, 0x25)
+    ex_packet(rx, server_packets::opcodes::EX_SHOW_MANOR_DEFAULT_INFO)
 }
 
 /// Find an EX packet (0xFE) with the given single-byte sub-op among the drained
 /// output.
-fn ex_packet(rx: &mut UnboundedReceiver<bytes::Bytes>, subop: u8) -> Option<Vec<u8>> {
+fn ex_packet(rx: &mut UnboundedReceiver<bytes::Bytes>, subop: i16) -> Option<Vec<u8>> {
     drain(rx)
         .into_iter()
-        .find(|p| p.len() >= 8 && is_ex(p, subop as i16))
+        .find(|p| p.len() >= 8 && is_ex(p, subop))
 }
 
 /// **A seed may only be sown inside its own castle's territory.** Java's Seed
@@ -1295,7 +1304,7 @@ fn a_castle_that_cannot_pay_or_store_loses_its_setup() {
     );
     assert!(
         ids_after_opcode(&drain(&mut rx), server_packets::opcodes::SYSTEM_MESSAGE)
-            .contains(&server_packets::sm_ids::NOT_ENOUGH_FUNDS_IN_CLAN_WAREHOUSE_FOR_MANOR),
+            .contains(&server_packets::sm_ids::THE_AMOUNT_IS_NOT_SUFFICIENT_AND_SO_THE_MANOR_IS_NOT_IN_OPERATION),
         "and the leader is warned"
     );
 }
@@ -1406,7 +1415,7 @@ fn buy_seed_refused_when_it_would_exceed_the_weight_limit() {
     w.write_i32(1);
     w.write_i32(1);
     w.write_i32(5016);
-    w.write_i64(500);
+    w.write_i32(500);
     crate::game_loop::manor::handle_request_buy_seed(&mut world, 1, &w.into_bytes());
 
     assert_eq!(inv_count(&world, 5016), 0, "no seeds delivered");

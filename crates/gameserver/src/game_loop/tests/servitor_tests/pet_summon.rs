@@ -3,7 +3,7 @@
 
 use super::*;
 
-/// The owner is sent `PetInfo` (0xB2) when the servitor appears — without it
+/// The owner is sent `PetInfo` when the servitor appears — without it
 /// nothing renders client-side.
 #[test]
 fn the_owner_is_sent_pet_info() {
@@ -143,7 +143,8 @@ fn a_collar_not_in_the_inventory_cannot_summon() {
     assert_eq!(summon_pet(&mut world, OWNER), None, "no collar, no pet");
 }
 
-/// A pet's `PetInfo` declares `summonType` **1**, where a servitor's is 2 —
+/// A pet's `PetInfo` declares `summonType` **2**, where a servitor's is 1
+/// (CT_0 `Pet.getSummonType()` / `Servitor.getSummonType()`) —
 /// that byte is how the client decides to offer the pet inventory and food bar.
 #[test]
 fn a_pet_declares_the_pet_summon_type() {
@@ -158,7 +159,7 @@ fn a_pet_declares_the_pet_summon_type() {
         .into_iter()
         .find(|p| p.first() == Some(&server_packets::opcodes::PET_INFO))
         .expect("PetInfo sent");
-    assert_eq!(pkt[1], 1, "summonType 1 = pet");
+    assert_eq!(pkt[1], 2, "summonType 2 = pet");
 
     // And the servitor path still says 2.
     let mut rx2 = ingame_caster(&mut world, 3, OWNER + 2, 0, 0);
@@ -168,7 +169,7 @@ fn a_pet_declares_the_pet_summon_type() {
         .into_iter()
         .find(|p| p.first() == Some(&server_packets::opcodes::PET_INFO))
         .expect("PetInfo sent");
-    assert_eq!(s_pkt[1], 2, "summonType 2 = servitor");
+    assert_eq!(s_pkt[1], 1, "summonType 1 = servitor");
 }
 
 // ---------------------------------------------------------------------------
@@ -200,21 +201,6 @@ fn the_collar_cannot_be_given_to_its_own_pet() {
             .count_of(WOLF_COLLAR),
         0
     );
-}
-
-/// A pet is reported with the pet discriminator, not the servitor one — the
-/// client uses it to decide what the party window row looks like.
-#[test]
-fn a_pet_reports_the_pet_summon_type_in_the_party_window() {
-    let (mut world, _db, _l) = servitor_world();
-    let _rx = ingame_caster(&mut world, CID, OWNER, 0, 0);
-    let collar = give_collar(&mut world);
-    park_collar(&mut world, collar);
-    summon_pet(&mut world, OWNER).unwrap();
-
-    let view = crate::game_loop::party::member_view(&world, OWNER).unwrap();
-    assert_eq!(view.summons.len(), 1);
-    assert_eq!(view.summons[0].summon_type, 1, "1 = pet");
 }
 
 /// **A pet is not a servitor.** Java's handler returns `getAnyServitor()`,
@@ -296,16 +282,15 @@ fn the_summoned_pets_collar_is_not_offered_for_sale() {
     park_collar(&mut world, collar);
     summon_pet(&mut world, OWNER).expect("summoned");
 
-    // Build the **real** `ExBuySellList` and count its sell entries. An earlier
+    // Build the **real** CT_0 `SellList` and count its entries. An earlier
     // draft re-implemented the filter inline here, which meant deleting the
     // production filter changed nothing — the test only proved it agreed with
     // itself. Sabotage caught it.
     let sell_entry_count = |world: &World, active: Option<i32>| -> i16 {
         let inv = world.objects.get_component::<Inventory>(&OWNER).unwrap();
-        let pkt =
-            crate::network::trade::ex_buy_sell_list_sell(inv, &[], &world.data, false, active);
-        // u8 opcode + i16 ex-opcode + i32 type + i32 slots, then the i16 count.
-        i16::from_le_bytes([pkt[11], pkt[12]])
+        let pkt = crate::network::trade::sell_list(inv, &world.data, active);
+        // u8 opcode + i32 adena + i32 0, then the i16 count.
+        i16::from_le_bytes([pkt[9], pkt[10]])
     };
 
     let active = crate::game_loop::servitor::active_pet_collar(&world, OWNER);
@@ -507,7 +492,7 @@ fn a_second_collar_click_is_refused_while_a_pet_is_out() {
     );
 }
 
-/// A seated player cannot summon (`YOU_CANNOT_USE_ACTIONS_AND_SKILLS_WHILE_THE_CHARACTER_IS_SITTING`).
+/// A seated player cannot summon (`YOU_CANNOT_MOVE_WHILE_SITTING`).
 #[test]
 fn a_seated_player_cannot_use_a_collar() {
     let (mut world, _db, _l) = servitor_world();

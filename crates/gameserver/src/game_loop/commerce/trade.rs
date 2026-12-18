@@ -23,7 +23,7 @@ fn busy(world: &World, oid: i32) -> bool {
             != 0
 }
 
-/// `TradeRequest` (0x1A): ask the targeted player to trade.
+/// `TradeRequest`: ask the targeted player to trade.
 pub(crate) fn handle_request(world: &mut World, client_id: u32, body: &[u8]) {
     let Some(from) = player_of(world, client_id) else {
         return;
@@ -39,23 +39,6 @@ pub(crate) fn handle_request(world: &mut World, client_id: u32, body: &[u8]) {
         send_to_client(world, client_id, sp::action_failed());
         return;
     }
-    // Java `TradeRequest`: a `BOT_PENALTY` buff whose `BlockAction` list holds
-    // `TRADE_ACTION_BLOCK_ID` refuses the trade outright — the bot-report
-    // punishment at 100/125 reports.
-    if crate::game_loop::moderation::bot_report::is_action_blocked(
-        world,
-        from,
-        crate::game_loop::moderation::bot_report::TRADE_ACTION_BLOCK_ID,
-    ) {
-        crate::game_loop::helpers::send_sm_to_player(
-            world,
-            from,
-            sp::sm_ids::REPORTED_SO_YOUR_ACTIONS_ARE_RESTRICTED,
-            &[],
-        );
-        send_to_client(world, client_id, sp::action_failed());
-        return;
-    }
     // `//tradeoff`: the partner refuses all trades (Java `getTradeRefusal`).
     if world
         .objects
@@ -66,7 +49,7 @@ pub(crate) fn handle_request(world: &mut World, client_id: u32, body: &[u8]) {
             world,
             from,
             sp::system_message_with(
-                sp::sm_ids::S1_TEXT,
+                sp::sm_ids::S1_2,
                 &[sp::SmParam::Text(
                     "That person is in trade refusal mode.".to_string(),
                 )],
@@ -82,7 +65,7 @@ pub(crate) fn handle_request(world: &mut World, client_id: u32, body: &[u8]) {
             world,
             from,
             sp::system_message_with(
-                sp::sm_ids::C1_HAS_PLACED_YOU_ON_HIS_HER_IGNORE_LIST,
+                sp::sm_ids::S1_HAS_PLACED_YOU_ON_HIS_HER_IGNORE_LIST,
                 &[sp::SmParam::Text(partner_name)],
             ),
         );
@@ -90,9 +73,17 @@ pub(crate) fn handle_request(world: &mut World, client_id: u32, body: &[u8]) {
     }
     world.objects.add_components(&target, PendingTrade { from });
     send(world, target, sp::send_trade_request(from));
+    send(
+        world,
+        from,
+        sp::system_message_with(
+            sp::sm_ids::YOU_HAVE_REQUESTED_A_TRADE_WITH_S1,
+            &[sp::SmParam::PlayerName(player_name_or_empty(world, target))],
+        ),
+    );
 }
 
-/// `AnswerTradeRequest` (0x55): accept (1) or decline the pending request.
+/// `AnswerTradeRequest`: accept (1) or decline the pending request.
 pub(crate) fn handle_answer(world: &mut World, client_id: u32, body: &[u8]) {
     let Some(me) = player_of(world, client_id) else {
         return;
@@ -104,8 +95,19 @@ pub(crate) fn handle_answer(world: &mut World, client_id: u32, body: &[u8]) {
         .map(|p| p.from);
     world.objects.remove_component::<PendingTrade>(&me);
     let Some(requester) = requester else { return };
-    if response != 1
-        || busy(world, me)
+    if response != 1 {
+        // CT_0: the requester learns of the refusal.
+        send(
+            world,
+            requester,
+            sp::system_message_with(
+                sp::sm_ids::S1_HAS_DENIED_YOUR_REQUEST_TO_TRADE,
+                &[sp::SmParam::Text(player_name_or_empty(world, me))],
+            ),
+        );
+        return;
+    }
+    if busy(world, me)
         || busy(world, requester)
         || !world
             .objects
@@ -134,13 +136,9 @@ pub(crate) fn handle_answer(world: &mut World, client_id: u32, body: &[u8]) {
     open_window(world, requester, me);
 }
 
-/// Send a player their `TradeStart` (their own tradeable items + the partner).
+/// CT_0 `Player.onTradeStart`: `YOU_BEGIN_TRADING_WITH_S1` then the
+/// `TradeStart` window (the viewer's tradeable items + the partner).
 fn open_window(world: &World, viewer: i32, partner: i32) {
-    let level = world
-        .objects
-        .get_component::<crate::model::Player>(&partner)
-        .map(|p| p.level as u8)
-        .unwrap_or(1);
     // `TradeStart` reads `getAvailableItems(true, canOverrideCond(ITEM_CONDITIONS)
     // && GM_TRADE_RESTRICTED_ITEMS, false)`. Named for the override it reads,
     // because `handle_add_item` below has its own differently-shaped exemption
@@ -166,10 +164,21 @@ fn open_window(world: &World, viewer: i32, partner: i32) {
                 .collect()
         })
         .unwrap_or_default();
-    send(world, viewer, sp::trade_start(partner, level, &items));
+    send(
+        world,
+        viewer,
+        sp::system_message_with(
+            sp::sm_ids::YOU_BEGIN_TRADING_WITH_S1,
+            &[sp::SmParam::PlayerName(player_name_or_empty(
+                world, partner,
+            ))],
+        ),
+    );
+    send(world, viewer, sp::trade_start(partner, &items));
 }
 
-/// `AddTradeItem` (0x1B): offer an item into the trade (resets both confirms).
+/// `AddTradeItem`: offer an item into the trade (refused once either side has
+/// confirmed).
 pub(crate) fn handle_add_item(world: &mut World, client_id: u32, body: &[u8]) {
     let Some(pkt) = cp::commerce::AddTradeItem::read(body) else {
         return;
@@ -180,23 +189,37 @@ pub(crate) fn handle_add_item(world: &mut World, client_id: u32, body: &[u8]) {
     let Some(partner) = world.objects.get_component::<Trade>(&me).map(|t| t.partner) else {
         return;
     };
-    // Validate the instance: in inventory, not equipped/quest, count in range,
-    // and not the full amount already offered.
-    let Some((item_id, held, enchant)) =
+    // CT_0 `AddTradeItem`: once either side has confirmed, the lists are frozen.
+    if [me, partner].iter().any(|oid| {
         world
             .objects
-            .get_component::<Inventory>(&me)
-            .and_then(|inv| {
-                (inv.paperdoll_slot_of(pkt.object_id).is_none())
-                    .then(|| {
-                        inv.by_object_id(pkt.object_id)
-                            .map(|it| (it.item_id, it.count, it.enchant_level))
-                    })
-                    .flatten()
-            })
+            .get_component::<Trade>(oid)
+            .is_some_and(|t| t.confirmed)
+    }) {
+        send(
+            world,
+            me,
+            sp::system_message_with(
+                sp::sm_ids::YOU_MAY_NO_LONGER_ADJUST_ITEMS_IN_THE_TRADE_BECAUSE_THE_TRADE_HAS_BEEN_CONFIRMED,
+                &[],
+            ),
+        );
+        return;
+    }
+    // Validate the instance: in inventory, not equipped/quest, count in range,
+    // and not the full amount already offered.
+    let Some(held_item) = world
+        .objects
+        .get_component::<Inventory>(&me)
+        .and_then(|inv| {
+            (inv.paperdoll_slot_of(pkt.object_id).is_none())
+                .then(|| inv.by_object_id(pkt.object_id).copied())
+                .flatten()
+        })
     else {
         return;
     };
+    let (item_id, held, enchant) = (held_item.item_id, held_item.count, held_item.enchant_level);
     // Java `TradeList.addItem`: `!(item.isTradeable() || (isGM() &&
     // GM_TRADE_RESTRICTED_ITEMS)) || item.isQuestItem()`.
     //
@@ -236,8 +259,6 @@ pub(crate) fn handle_add_item(world: &mut World, client_id: u32, body: &[u8]) {
     if add <= 0 {
         return;
     }
-    // Adding invalidates any prior confirmation on both sides (Java).
-    reset_confirms(world, me, partner);
     if let Some(t) = world.objects.get_component_mut::<Trade>(&me) {
         match t.items.iter_mut().find(|s| s.object_id == pkt.object_id) {
             Some(s) => s.count += add,
@@ -250,14 +271,47 @@ pub(crate) fn handle_add_item(world: &mut World, client_id: u32, body: &[u8]) {
             }),
         }
     }
+    // CT_0 `AddTradeItem`: `TradeOwnAdd` + `TradeUpdate` to the adder,
+    // `TradeOtherAdd` to the partner.
     if let Some(t) = world.data.item_data.get(item_id) {
-        let inst = ItemInstance::detached(pkt.object_id, item_id, add, enchant);
+        let mut inst = held_item;
+        inst.count = add;
         send(world, me, sp::trade_add(true, &inst, t));
+        send(world, me, trade_update(world, me));
         send(world, partner, sp::trade_add(false, &inst, t));
     }
 }
 
-/// `TradeDone` (0x1C): confirm (1) or cancel (0). Both confirms → the swap.
+/// CT_0 `TradeUpdate(trade, player)`: every line `me` has offered so far,
+/// against what their inventory still holds.
+fn trade_update(world: &World, me: i32) -> Vec<u8> {
+    let inv = world.objects.get_component::<Inventory>(&me);
+    let lines: Vec<sp::TradeUpdateLine> = world
+        .objects
+        .get_component::<Trade>(&me)
+        .map(|t| {
+            t.items
+                .iter()
+                .filter_map(|s| {
+                    let template = world.data.item_data.get(s.item_id)?;
+                    let held_item = inv.and_then(|i| i.by_object_id(s.object_id));
+                    let mut item = held_item.copied().unwrap_or_else(|| {
+                        ItemInstance::detached(s.object_id, s.item_id, s.count, s.enchant)
+                    });
+                    item.count = s.count;
+                    Some(sp::TradeUpdateLine {
+                        item,
+                        template,
+                        held: held_item.map_or(0, |it| it.count),
+                    })
+                })
+                .collect()
+        })
+        .unwrap_or_default();
+    sp::trade_update(&lines)
+}
+
+/// `TradeDone`: confirm (1) or cancel (0). Both confirms → the swap.
 pub(crate) fn handle_done(world: &mut World, client_id: u32, body: &[u8]) {
     let Some(me) = player_of(world, client_id) else {
         return;
@@ -273,8 +327,17 @@ pub(crate) fn handle_done(world: &mut World, client_id: u32, body: &[u8]) {
     if let Some(t) = world.objects.get_component_mut::<Trade>(&me) {
         t.confirmed = true;
     }
-    send(world, me, sp::trade_press_ok(true));
-    send(world, partner, sp::trade_press_ok(false));
+    // CT_0 `TradeList.confirm` → `partner.onTradeConfirm(owner)`: the partner
+    // is told; the confirmer gets nothing back.
+    send(
+        world,
+        partner,
+        sp::system_message_with(
+            sp::sm_ids::S1_HAS_CONFIRMED_THE_TRADE,
+            &[sp::SmParam::PlayerName(player_name_or_empty(world, me))],
+        ),
+    );
+    send(world, partner, sp::trade_other_done());
     let both = world
         .objects
         .get_component::<Trade>(&me)
@@ -288,18 +351,21 @@ pub(crate) fn handle_done(world: &mut World, client_id: u32, body: &[u8]) {
     }
 }
 
-fn reset_confirms(world: &mut World, a: i32, b: i32) {
-    for oid in [a, b] {
-        if let Some(t) = world.objects.get_component_mut::<Trade>(&oid) {
-            t.confirmed = false;
-        }
-    }
-}
-
+/// CT_0 `Player.cancelActiveTrade` → `onTradeCancel(canceller)` on both
+/// sides: `TradeDone(0)` and `S1_HAS_CANCELED_THE_TRADE` naming the canceller.
 fn cancel(world: &mut World, me: i32, partner: i32) {
-    for oid in [me, partner] {
+    let name = player_name_or_empty(world, me);
+    for oid in [partner, me] {
         world.objects.remove_component::<Trade>(&oid);
         send(world, oid, sp::trade_done(false));
+        send(
+            world,
+            oid,
+            sp::system_message_with(
+                sp::sm_ids::S1_HAS_CANCELED_THE_TRADE,
+                &[sp::SmParam::PlayerName(name.clone())],
+            ),
+        );
     }
 }
 
@@ -307,9 +373,15 @@ fn cancel(world: &mut World, me: i32, partner: i32) {
 fn execute(world: &mut World, a: i32, b: i32) {
     transfer_side(world, a, b);
     transfer_side(world, b, a);
+    // CT_0 `onTradeFinish(true)`: `TradeDone(1)` + `YOUR_TRADE_IS_SUCCESSFUL`.
     for oid in [a, b] {
         world.objects.remove_component::<Trade>(&oid);
         send(world, oid, sp::trade_done(true));
+        send(
+            world,
+            oid,
+            sp::system_message_with(sp::sm_ids::YOUR_TRADE_IS_SUCCESSFUL, &[]),
+        );
         inventory::send_inventory_item_list(world, oid);
     }
 }

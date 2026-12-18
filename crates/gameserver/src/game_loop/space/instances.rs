@@ -112,7 +112,7 @@ pub(crate) fn open_close_door(world: &mut World, instance_id: i32, door_id: i32,
     broadcast_instance_door(world, instance_id, door_oid);
 }
 
-/// Push a door copy's `StaticObjectInfo` + `DoorStatusUpdate` to the instance.
+/// Push a door copy's `DoorInfo` + `DoorStatusUpdate` to the instance.
 fn broadcast_instance_door(world: &World, instance_id: i32, door_oid: i32) {
     let Some(door) = world.objects.get_component::<Door>(&door_oid) else {
         return;
@@ -124,17 +124,18 @@ fn broadcast_instance_door(world: &World, instance_id: i32, door_oid: i32) {
         return;
     };
     let open = crate::game_loop::npc::doors::door_open_state(world, door_oid, door.door_id);
+    let enemy = crate::game_loop::npc::doors::door_is_enemy(world, door_oid, t);
     broadcast::broadcast_near_region_in(
         world,
         region,
         instance_id,
-        &server_packets::static_object_info_door(door, t, open),
+        &server_packets::door_info(door, t, open, enemy),
     );
     broadcast::broadcast_near_region_in(
         world,
         region,
         instance_id,
-        &server_packets::door_status_update(door, t, open),
+        &server_packets::door_status_update(door, t, open, enemy),
     );
 }
 
@@ -360,11 +361,12 @@ pub(crate) fn arm_eject_on_death(world: &mut World, player: i32) {
     if minutes <= 0 {
         return;
     }
-    crate::game_loop::helpers::send_sm_to_player(
+    crate::game_loop::helpers::send_message_to_player(
         world,
         player,
-        crate::network::server_packets::sm_ids::IF_YOU_ARE_NOT_RESURRECTED_WITHIN_S1_MINUTES_YOU_WILL_BE_EXPELLED,
-        &[crate::network::server_packets::SmParam::Int(minutes)],
+        &format!(
+            "If you are not resurrected within {minutes} minutes, you will be expelled from the instance zone."
+        ),
     );
     world.scheduler.schedule(
         world.tick + (minutes as u64) * 600,

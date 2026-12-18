@@ -63,8 +63,9 @@ fn mon_race_info_has_the_expected_wire_shape() {
     let pkt = server_packets::mon_race_info(0, 15322, &monsters, &speeds);
 
     assert_eq!(pkt[0], server_packets::opcodes::MON_RACE_INFO);
-    // header (op + 2 codes + count) + 8 * (8 ints + 2 doubles + 1 int + 20 bytes)
-    assert_eq!(pkt.len(), 13 + 8 * (32 + 16 + 4 + 20));
+    // header (op + 2 codes + count) + 8 * (8 ints + 2 doubles + 1 int + 20 bytes
+    // + CT_0's trailing int)
+    assert_eq!(pkt.len(), 13 + 8 * (32 + 16 + 4 + 20 + 4));
 }
 
 // --- The 1-second race-cycle state machine (slice 3b) ---

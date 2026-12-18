@@ -4,7 +4,7 @@
 use super::opcodes;
 use commons::network::PacketWriter;
 
-/// `MonRaceInfo(code1, code2, monsters, speeds)` — the Derby Track board and
+/// Port of CT_0 `MonRaceInfo(code1, code2, monsters, speeds)` — the Derby Track board and
 /// race animation. `code1/code2` pick the phase (`(-1,0)` set up / `(0,15322)`
 /// they're off / `(13765,-1)` mid-race). `monsters[i]` is
 /// `(object_id, display_id, collision_height, collision_radius)` for lane index
@@ -37,6 +37,7 @@ pub fn mon_race_info(
         for &step in &speeds[i] {
             w.write_u8(if code1 == 0 { step as u8 } else { 0 });
         }
+        w.write_i32(0);
     }
     w.into_bytes()
 }
@@ -56,11 +57,17 @@ pub fn ex_cursed_weapon_list(item_ids: &[i32]) -> Vec<u8> {
 
 /// `ExCursedWeaponLocation` — one entry per *live* cursed weapon: its item id,
 /// whether it is currently wielded (`1`) or lying on the ground (`0`), and
-/// where. Java sends nothing at all when the list is empty.
+/// where. Java's request handler sends nothing at all when the list is empty;
+/// the builder itself writes CT_0's `0, 0` body for that case.
 pub fn ex_cursed_weapon_location(entries: &[(i32, i32, i32, i32, i32)]) -> Vec<u8> {
     let mut w = PacketWriter::new();
     w.write_u8(opcodes::EX);
     w.write_i16(opcodes::EX_CURSED_WEAPON_LOCATION);
+    if entries.is_empty() {
+        w.write_i32(0);
+        w.write_i32(0);
+        return w.into_bytes();
+    }
     w.write_i32(entries.len() as i32);
     for (item_id, activated, x, y, z) in entries {
         w.write_i32(*item_id);

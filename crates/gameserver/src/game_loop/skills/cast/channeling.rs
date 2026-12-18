@@ -48,7 +48,7 @@ pub(crate) fn handle_channeling_tick(world: &mut World, player_object_id: i32, c
             send_sm_bare_to_player(
                 world,
                 player_object_id,
-                sm_ids::YOUR_SKILL_WAS_DEACTIVATED_DUE_TO_LACK_OF_MP,
+                sm_ids::YOUR_SKILL_WAS_REMOVED_DUE_TO_A_LACK_OF_MP,
             );
             abort_cast(world, player_object_id);
             return;

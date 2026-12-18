@@ -321,16 +321,21 @@ fn say_impl(ctx: &mut QuestCtx, npc_oid: i32, npc_string_id: i32, with_name: boo
     let Some(npc_id) = npc_id_of(ctx.world, npc_oid) else {
         return;
     };
-    let pkt = if with_name {
-        let name = ctx
-            .world
+    let name = with_name.then(|| {
+        ctx.world
             .objects
             .get_component::<crate::model::Player>(&ctx.player)
             .map(|p| p.name.clone())
-            .unwrap_or_default();
-        crate::network::server_packets::npc_say_param(npc_oid, npc_id, npc_string_id, &name)
-    } else {
-        crate::network::server_packets::npc_say(npc_oid, npc_id, npc_string_id)
+            .unwrap_or_default()
+    });
+    let Some(pkt) = crate::game_loop::npc::say::npc_string_packet(
+        npc_oid,
+        npc_id,
+        crate::network::server_packets::CHAT_NPC_GENERAL,
+        npc_string_id,
+        name.as_deref(),
+    ) else {
+        return;
     };
     broadcast_near(ctx, npc_oid, &pkt);
 }

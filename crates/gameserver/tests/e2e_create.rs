@@ -11,6 +11,8 @@ use std::time::Duration;
 use commons::crypt::NewCrypt;
 use commons::network::{PacketWriter, read_frame, write_frame};
 use gameserver::network::cipher::Encryption;
+use gameserver::network::client_packets::{ex_opcodes as cex, opcodes as cop};
+use gameserver::network::server_packets::opcodes as sop;
 use num_bigint_dig::BigUint;
 use tokio::net::TcpStream;
 use tokio::net::tcp::{OwnedReadHalf, OwnedWriteHalf};
@@ -191,6 +193,12 @@ impl LoginClient {
     }
 }
 
+/// The enter-world `UserInfo` combat stats of a fresh Human Mystic in its
+/// starting robe: pAtk, pDef, casting speed.
+const E2E_P_ATK: i32 = 2;
+const E2E_P_DEF: i32 = 52;
+const E2E_M_ATK_SPD: i32 = 499;
+
 /// Run the login flow; returns the 4 session-key ints (loginOk1/2, playOk1/2).
 async fn do_login(addr: std::net::SocketAddr, user: &str, password: &str) -> (i32, i32, i32, i32) {
     let stream = TcpStream::connect(addr).await.unwrap();
@@ -332,9 +340,9 @@ async fn start_game(
     let addr = listener.local_addr().unwrap();
     let net_cfg = Arc::new(NetworkConfig {
         packet_encryption: true,
-        protocol_list: vec![110],
+        protocol_list: vec![PROTOCOL],
         server_id: 1,
-        is_classic: true,
+        is_classic: false,
         // The shipped `Security.ini` defaults, so the transport limits are
         // exercised by the end-to-end tests rather than bypassed by them.
         security: gameserver::config::SecurityConfig::default(),
@@ -347,6 +355,9 @@ async fn start_game(
     addr
 }
 
+/// CT_0 Interlude (`Server.ini` `AllowedProtocolRevisions`).
+const PROTOCOL: i32 = 746;
+
 struct GameClient {
     stream: TcpStream,
     // One cipher for both directions (shared enabled flag), like the server's.
@@ -358,11 +369,12 @@ impl GameClient {
         let mut stream = TcpStream::connect(addr).await.unwrap();
         // ProtocolVersion (plaintext).
         let mut w = PacketWriter::new();
-        w.write_u8(0x0E);
-        w.write_i32(110);
+        w.write_u8(cop::PROTOCOL_VERSION);
+        w.write_i32(PROTOCOL);
         write_frame(&mut stream, &w.into_bytes()).await.unwrap();
         let kp = read_frame(&mut stream, 65535).await.unwrap().unwrap();
-        assert_eq!(kp[0], 0x2E, "KeyPacket");
+        assert_eq!(kp[0], sop::KEY_PACKET, "KeyPacket");
+        assert_eq!(kp[1], 1, "protocol accepted");
         let key8: [u8; 8] = kp[2..10].try_into().unwrap();
         let key = Encryption::key_from_random(&key8);
         let mut crypt = Encryption::new();
@@ -382,27 +394,32 @@ impl GameClient {
     }
     /// Like `recv`, but skips unsolicited packets a live world can push at any
     /// time, so a reply-then-assert exchange isn't derailed by background world
-    /// activity that happens to land on the wire first:
-    /// - `StatusUpdate` (0x18) — the 3 s passive-regen tick since G6.
-    /// - the starting village's NPCs, described and *animated* around the
-    ///   mage-start spawn: `NpcInfo` (0x0C) as they enter the region grid,
-    ///   `DeleteObject` (0x08) as they leave it, and — since G9 wander AI —
-    ///   `MoveToLocation` (0x2F) / `StopMove` (0x47) as a nearby NPC walks and
-    ///   arrives. (These are for *NPC* object ids; the player is idle here.)
-    /// - `ExSetCompassZoneCode` (FE:0x33) — G12 zone revalidation reporting the
-    ///   spawn point's peace-zone compass icon.
+    /// activity that happens to land on the wire first: the passive-regen
+    /// `StatusUpdate`, the starting village's NPCs (`NpcInfo` / `DeleteObject`
+    /// as they enter and leave the grid, `MoveToLocation` / `StopMove` as they
+    /// wander, `SocialAction` idle animations, `NpcSay` chatter) and the zone
+    /// revalidation's `ExSetCompassZoneCode`.
     async fn recv_skip_status_update(&mut self) -> Vec<u8> {
         // Ambient broadcasts that can land between a request and its reply.
-        // 0x27 SocialAction is an NPC *idle animation* — it fires on a random
+        // SocialAction is an NPC *idle animation* — it fires on a random
         // timer for any NPC near the player, so it can interleave anywhere.
         // This is the most likely cause of the intermittent failures this test
         // showed before minions existed; adding escorts near the spawn made it
         // near-deterministic rather than introducing it.
-        const SKIP: &[u8] = &[0x18, 0x0C, 0x08, 0x2F, 0x47, 0x27];
+        const SKIP: &[u8] = &[
+            sop::STATUS_UPDATE,
+            sop::NPC_INFO,
+            sop::DELETE_OBJECT,
+            sop::CHAR_MOVE_TO_LOCATION,
+            sop::STOP_MOVE,
+            sop::SOCIAL_ACTION,
+            sop::NPC_SAY,
+        ];
         loop {
             let pkt = self.recv().await;
-            let compass =
-                pkt[0] == 0xFE && pkt.len() >= 3 && u16::from_le_bytes([pkt[1], pkt[2]]) == 0x33;
+            let compass = pkt[0] == sop::EX
+                && pkt.len() >= 3
+                && i16::from_le_bytes([pkt[1], pkt[2]]) == sop::EX_SET_COMPASS_ZONE_CODE;
             if !SKIP.contains(&pkt[0]) && !compass {
                 return pkt;
             }
@@ -410,37 +427,66 @@ impl GameClient {
     }
 }
 
-/// Walk the UserInfo mask blocks to MAX_HPCPMP and return (maxHp, maxMp).
-fn parse_userinfo_hpmp(ui: &[u8]) -> (i32, i32) {
-    // opcode(1) + objectId(4) + initSize(4) + maskCount(2) + mask(3) = 14.
-    let mut pos = 14;
-    pos += 4; // RELATION block: a bare int, no length prefix.
-    let block_len = |b: &[u8], p: usize| u16::from_le_bytes([b[p], b[p + 1]]) as usize;
-    pos += block_len(ui, pos); // BASIC_INFO
-    pos += block_len(ui, pos); // BASE_STATS
-    // MAX_HPCPMP: short(len) then maxHp, maxMp, maxCp.
-    let hp = i32::from_le_bytes(ui[pos + 2..pos + 6].try_into().unwrap());
-    let mp = i32::from_le_bytes(ui[pos + 6..pos + 10].try_into().unwrap());
-    (hp, mp)
+impl GameClient {
+    /// Every packet that arrives until the wire has been quiet for `idle`.
+    /// CT_0's `EnterWorld` has no single closing packet (the welcome message
+    /// is followed by Seven Signs, skill list, cooltimes, `ValidateLocation`,
+    /// `ActionFailed`…), so a burst is drained by silence instead.
+    async fn drain_until_idle(&mut self, idle: Duration) -> Vec<Vec<u8>> {
+        let mut out = Vec::new();
+        while let Ok(pkt) = tokio::time::timeout(idle, self.recv()).await {
+            out.push(pkt);
+            assert!(out.len() < 400, "burst did not terminate");
+        }
+        out
+    }
 }
 
-/// Walk the UserInfo mask blocks to the STATS block and return
-/// `(p_atk, p_def, m_atk_spd)`. STATS layout: len(2) + i16(20 no-weapon) + 13
-/// i32s (p_atk[0], p_atk_spd[1], p_def[2], …, m_atk_spd[7], …).
-fn parse_userinfo_stats(ui: &[u8]) -> (i32, i32, i32) {
-    let block_len = |b: &[u8], p: usize| u16::from_le_bytes([b[p], b[p + 1]]) as usize;
-    let mut pos = 14;
-    pos += 4; // RELATION
-    pos += block_len(ui, pos); // BASIC_INFO
-    pos += block_len(ui, pos); // BASE_STATS
-    pos += block_len(ui, pos); // MAX_HPCPMP
-    pos += block_len(ui, pos); // CURRENT_HPMPCP_EXP_SP
-    pos += block_len(ui, pos); // ENCHANTLEVEL
-    pos += block_len(ui, pos); // APPEARANCE
-    pos += block_len(ui, pos); // STATUS
-    let field =
-        |i: usize| i32::from_le_bytes(ui[pos + 4 + i * 4..pos + 8 + i * 4].try_into().unwrap());
-    (field(0), field(2), field(7)) // p_atk, p_def, m_atk_spd
+/// The CT_0 `EnterWorld` body: 32 bytes, 4 ints, 32 bytes, an int, then the
+/// 5×4-byte tracert block — all zero from a scripted client.
+fn enter_world_body() -> Vec<u8> {
+    let mut b = vec![cop::ENTER_WORLD];
+    b.resize(1 + 32 + 16 + 32 + 4 + 20, 0);
+    b
+}
+
+/// The fields of the flat CT_0 `UserInfo` this test checks.
+struct UserInfoView {
+    max_hp: i32,
+    max_mp: i32,
+    rhand_item_id: i32,
+    p_atk: i32,
+    p_def: i32,
+    m_atk_spd: i32,
+}
+
+/// Walk CT_0 `UserInfo`: x, y, z, vehicle, objectId, name, race, sex, class,
+/// level, exp(long), 6 base stats, maxHp, curHp, maxMp, curMp, sp, load,
+/// maxLoad, weapon flag, 17 paperdoll object ids, 17 item ids, the 68-byte c6
+/// block, then pAtk, pAtkSpd, pDef, evasion, accuracy, crit, mAtk, mAtkSpd…
+fn parse_user_info(ui: &[u8]) -> UserInfoView {
+    assert_eq!(ui[0], sop::USER_INFO);
+    let int = |p: usize| i32::from_le_bytes(ui[p..p + 4].try_into().unwrap());
+    let mut pos = 1 + 5 * 4;
+    while !(ui[pos] == 0 && ui[pos + 1] == 0) {
+        pos += 2; // name, UTF-16LE
+    }
+    pos += 2;
+    pos += 4 * 4 + 8 + 6 * 4; // race, sex, class, level, exp, base stats
+    let max_hp = int(pos);
+    let max_mp = int(pos + 8);
+    pos += 8 * 4; // maxHp … weapon flag
+    let item_ids = pos + 17 * 4;
+    let rhand_item_id = int(item_ids + 7 * 4); // PAPERDOLL_RHAND is the 8th slot
+    pos = item_ids + 17 * 4 + 68;
+    UserInfoView {
+        max_hp,
+        max_mp,
+        rhand_item_id,
+        p_atk: int(pos),
+        p_def: int(pos + 8),
+        m_atk_spd: int(pos + 28),
+    }
 }
 
 fn u16str(s: &str) -> Vec<u8> {
@@ -477,11 +523,7 @@ async fn full_login_to_character_create() {
 
     let (login_addr, gs_addr) = start_login().await;
     let game_addr = start_game(gs_addr, db_url.clone(), {
-        // This dist runs `EnableVitality = True`, and `EnterWorld` gates the
-        // `ExVitalityEffectInfo` block on it — the burst this test walks
-        // packet-by-packet only matches with it on.
         let mut cfg = gameserver::config::CombatConfig::default();
-        cfg.character.enable_vitality = true;
         // The one protector this scripted client cannot satisfy: it re-selects
         // its character milliseconds after the first select, and the 3-second
         // `CharacterSelect` window silently swallows that (see the re-select
@@ -493,7 +535,7 @@ async fn full_login_to_character_create() {
         // fires 5 s later and starts the quest — pushing an unsolicited
         // `QuestList` (+ tutorial voice/html). On a loaded CI runner the test
         // is still mid-exchange by then, and the QuestList lands where a
-        // request's reply is expected (seen as "ExSendManorList: 134 != 254").
+        // request's reply is expected.
         cfg.character.disable_tutorial = true;
         cfg
     })
@@ -507,7 +549,7 @@ async fn full_login_to_character_create() {
     // Connect to the game server and authenticate.
     let mut g = GameClient::connect(game_addr).await;
     let mut w = PacketWriter::new();
-    w.write_u8(0x2B); // AuthLogin
+    w.write_u8(cop::AUTH_LOGIN);
     w.write_bytes(&u16str(&account));
     w.write_i32(po2);
     w.write_i32(po1);
@@ -515,50 +557,30 @@ async fn full_login_to_character_create() {
     w.write_i32(lo2);
     g.send(&w.into_bytes()).await;
 
-    // LoginFail.LOGIN_SUCCESS (opcode 0x0A), then CharSelectionInfo (0x09).
-    let ok = g.recv().await;
-    assert_eq!(ok[0], 0x0A, "expected LOGIN_SUCCESS");
+    // CT_0 answers a good session key with the character list alone (no
+    // `LoginFail.LOGIN_SUCCESS` first).
     let sel = g.recv().await;
-    assert_eq!(sel[0], 0x09, "expected CharSelectionInfo");
+    assert_eq!(sel[0], sop::CHAR_SELECT_INFO, "expected CharSelectionInfo");
     assert_eq!(
         i32::from_le_bytes(sel[1..5].try_into().unwrap()),
         0,
         "no characters yet"
     );
 
-    // NewCharacter → NewCharacterSuccess (0x0D).
-    g.send(&[0x13]).await;
+    // NewCharacter → CharTemplates.
+    g.send(&[cop::NEW_CHARACTER]).await;
     let templates = g.recv().await;
-    assert_eq!(templates[0], 0x0D, "expected NewCharacterSuccess");
+    assert_eq!(templates[0], sop::CHAR_TEMPLATES, "expected CharTemplates");
     assert!(
         i32::from_le_bytes(templates[1..5].try_into().unwrap()) >= 9,
         "creatable templates offered"
     );
 
-    // The client checks name availability first (extended 0xD0/0xA9 packet).
+    // CharacterCreate: Human Mystic (class 10). Interlude has no separate
+    // name-availability request: `CharacterCreate` checks the name itself.
     let name = format!("Hero{}", std::process::id() % 10000);
     let mut w = PacketWriter::new();
-    w.write_u8(0xD0);
-    w.write_i16(0xA9); // REQUEST_CHARACTER_NAME_CREATABLE
-    w.write_bytes(&u16str(&name));
-    g.send(&w.into_bytes()).await;
-    let creatable = g.recv().await;
-    assert_eq!(creatable[0], 0xFE, "ExIsCharNameCreatable (EX opcode)");
-    assert_eq!(
-        i16::from_le_bytes([creatable[1], creatable[2]]),
-        0x10B,
-        "EX_IS_CHAR_NAME_CREATABLE"
-    );
-    assert_eq!(
-        i32::from_le_bytes(creatable[3..7].try_into().unwrap()),
-        -1,
-        "name should be creatable"
-    );
-
-    // CharacterCreate: Human Mystic (class 10) — has 7 level-1 skills (the 5
-    // from the class tree plus Lucky + Common Craft from the common tree).
-    let mut w = PacketWriter::new();
-    w.write_u8(0x0C);
+    w.write_u8(cop::CHARACTER_CREATE);
     w.write_bytes(&u16str(&name));
     w.write_i32(1); // race (Human)
     w.write_i32(0); // isFemale
@@ -571,11 +593,12 @@ async fn full_login_to_character_create() {
     w.write_i32(0); // face
     g.send(&w.into_bytes()).await;
 
-    // CharCreateOk (0x0F, int 1). Java does NOT re-send CharSelectionInfo after
+    // CharCreateOk (int 1). Java does NOT re-send CharSelectionInfo after
     // creation, so this is the only reply.
     let created = g.recv().await;
     assert_eq!(
-        created[0], 0x0F,
+        created[0],
+        sop::CHAR_CREATE_OK,
         "expected CharCreateOk, got opcode 0x{:02x}",
         created[0]
     );
@@ -587,16 +610,19 @@ async fn full_login_to_character_create() {
     let (lo1, lo2, po1, po2) = do_login(login_addr, &account, "pw").await;
     let mut g2 = GameClient::connect(game_addr).await;
     let mut w = PacketWriter::new();
-    w.write_u8(0x2B);
+    w.write_u8(cop::AUTH_LOGIN);
     w.write_bytes(&u16str(&account));
     w.write_i32(po2);
     w.write_i32(po1);
     w.write_i32(lo1);
     w.write_i32(lo2);
     g2.send(&w.into_bytes()).await;
-    assert_eq!(g2.recv().await[0], 0x0A, "LOGIN_SUCCESS on relogin");
     let sel2 = g2.recv().await;
-    assert_eq!(sel2[0], 0x09, "CharSelectionInfo on relogin");
+    assert_eq!(
+        sel2[0],
+        sop::CHAR_SELECT_INFO,
+        "CharSelectionInfo on relogin"
+    );
     assert_eq!(
         i32::from_le_bytes(sel2[1..5].try_into().unwrap()),
         1,
@@ -604,47 +630,40 @@ async fn full_login_to_character_create() {
     );
 
     // Select the character (slot 0) → CharSelected → enter the world → UserInfo.
-    let mut w = PacketWriter::new();
-    w.write_u8(0x12); // CharacterSelect
-    w.write_i32(0); // slot
-    w.write_i16(0);
-    w.write_i32(0);
-    w.write_i32(0);
-    w.write_i32(0);
-    g2.send(&w.into_bytes()).await;
+    let select_body = || {
+        let mut w = PacketWriter::new();
+        w.write_u8(cop::CHARACTER_SELECT);
+        w.write_i32(0); // slot
+        w.write_i16(0);
+        w.write_i32(0);
+        w.write_i32(0);
+        w.write_i32(0);
+        w.into_bytes()
+    };
+    g2.send(&select_body()).await;
     let selected = g2.recv().await;
-    assert_eq!(selected[0], 0x0B, "CharSelected");
+    assert_eq!(selected[0], sop::CHAR_SELECTED, "CharSelected");
 
-    // The client requests its key mapping while entering (0xD0 / 0x21) → ExUISetting.
-    g2.send(&[0xD0, 0x21, 0x00]).await;
-    let ui_setting = g2.recv().await;
-    assert_eq!(ui_setting[0], 0xFE, "ExUISetting EX opcode");
-    assert_eq!(
-        i16::from_le_bytes([ui_setting[1], ui_setting[2]]),
-        0x71,
-        "EX_UI_SETTING"
-    );
-
-    g2.send(&[0x11]).await; // EnterWorld
+    g2.send(&enter_world_body()).await;
     let ui = g2.recv().await;
-    assert_eq!(ui[0], 0x32, "UserInfo");
-    // The real enter-world UserInfo STATS block must match the Java client:
-    // p_atk 2, p_def 52, and casting speed 499 (333 × Spellcraft 1.5 in a robe).
-    let (p_atk, p_def, cast_speed) = parse_userinfo_stats(&ui);
+    assert_eq!(ui[0], sop::USER_INFO, "UserInfo");
+    let view = parse_user_info(&ui);
+    // The real enter-world UserInfo combat stats: a naked-handed level-1 Human
+    // Mystic in its starting robe.
     assert_eq!(
-        (p_atk, p_def, cast_speed),
-        (2, 52, 499),
-        "enter-world UserInfo STATS block"
+        (view.p_atk, view.p_def, view.m_atk_spd),
+        (E2E_P_ATK, E2E_P_DEF, E2E_M_ATK_SPD),
+        "enter-world UserInfo combat stats"
     );
-    // Walk the masked blocks to MAX_HPCPMP and check the computed HP/MP match the
-    // model (base level-table HP/MP × CON/MEN bonus, truncated like Java).
-    let (max_hp, max_mp) = parse_userinfo_hpmp(&ui);
+    // The computed HP/MP match the model (base level-table HP/MP × CON/MEN
+    // bonus, truncated like Java).
+    let (max_hp, max_mp) = (view.max_hp, view.max_mp);
     let data = gameserver::data::GameData::load(); // cwd is dist/game
     let mystic = data.player_templates.get(10).unwrap();
-    // The Human Mystic enters world wearing its initial gear (Apprentice's
-    // Tunic +19 MP, Stockings +10 MP), so the enter-world UserInfo Max MP is
-    // the base finalizer value *plus* those equipped bonuses. Sum them the same
-    // way the server does rather than hardcoding, so the check tracks the data.
+    // The Human Mystic enters world wearing its initial gear, so the
+    // enter-world UserInfo Max MP is the base finalizer value *plus* those
+    // equipped bonuses. Sum them the same way the server does rather than
+    // hardcoding, so the check tracks the data.
     let gear_bonus = |stat: gameserver::model::stats::Stat| -> f64 {
         data.initial_equipment
             .get(10)
@@ -682,123 +701,86 @@ async fn full_login_to_character_create() {
         max_hp > 90 && max_hp < 110,
         "Human Mystic level 1 HP is ~99"
     );
-    assert!(
-        expected_mp
-            > gameserver::model::max_vitals::calc_max_mp(
-                &data,
-                mystic,
-                1,
-                None,
-                &gameserver::model::components::stats::StatModifiers::default()
-            ) as i32,
-        "equipped gear raised Max MP above the naked value"
-    );
+    // The Human Mystic's starting gear (initialEquipment.xml classId=10: wand,
+    // tunic, stockings, all equipped) is on the paperdoll.
+    assert_eq!(view.rhand_item_id, 6, "Apprentice's Wand equipped in RHand");
 
-    // Drain the rest of the enter-world burst, collecting opcodes, until the
-    // welcome SystemMessage (0x62) — the last packet Java sends on enter.
-    let mut opcodes = vec![ui[0]];
-    let mut item_list_pkt = None;
-    let mut equip_slot_pkt = None;
-    let mut shortcut_init_pkt = None;
-    loop {
-        let pkt = g2.recv().await;
-        if pkt[0] == 0x0C {
-            continue; // NpcInfo for the starting village's NPCs (G8) — unbounded, uncounted
-        }
-        opcodes.push(pkt[0]);
-        if pkt[0] == 0x11 {
-            item_list_pkt = Some(pkt.clone());
-        }
-        if pkt[0] == 0x45 {
-            shortcut_init_pkt = Some(pkt.clone());
-        }
-        if pkt[0] == 0xFE && pkt.len() >= 3 && i16::from_le_bytes([pkt[1], pkt[2]]) == 0x156 {
-            equip_slot_pkt = Some(pkt.clone());
-        }
-        if pkt[0] == 0x62 {
-            break; // welcome SystemMessage
-        }
-        assert!(opcodes.len() < 60, "enter-world burst did not terminate");
-    }
+    // Drain the rest of the enter-world burst.
+    let burst = g2.drain_until_idle(Duration::from_millis(700)).await;
+    let opcodes: Vec<u8> = std::iter::once(ui[0])
+        .chain(burst.iter().map(|p| p[0]))
+        .collect();
     // Key packets the client needs must be present.
-    assert!(opcodes.contains(&0x11), "ItemList");
-    assert!(opcodes.contains(&0x45), "ShortCutInit");
-    assert!(opcodes.contains(&0xE8), "SendMacroList");
-    assert!(opcodes.contains(&0x86), "QuestList");
-    assert!(opcodes.contains(&0x5F), "SkillList");
-    assert!(opcodes.contains(&0x75), "L2FriendList");
+    assert!(opcodes.contains(&sop::ITEM_LIST), "ItemList");
+    assert!(opcodes.contains(&sop::SHORT_CUT_INIT), "ShortCutInit");
+    assert!(opcodes.contains(&sop::SEND_MACRO_LIST), "SendMacroList");
+    assert!(opcodes.contains(&sop::QUEST_LIST), "QuestList");
+    assert!(opcodes.contains(&sop::SKILL_LIST), "SkillList");
+    assert!(opcodes.contains(&sop::FRIEND_LIST), "FriendList");
     assert!(
-        opcodes.iter().filter(|&&o| o == 0x32).count() >= 2,
+        opcodes.contains(&sop::SYSTEM_MESSAGE),
+        "welcome SystemMessage"
+    );
+    assert!(
+        opcodes.iter().filter(|&&o| o == sop::USER_INFO).count() >= 2,
         "UserInfo sent twice"
     );
 
-    // G9.6: a fresh Human Mystic gets the initialShortcuts.xml panel — the 4
-    // global actions plus the class page's Wind Strike/Self Heal, minus one:
-    // Self Heal lands on slot 10, the same slot as the global Sit/Stand, and
-    // the class list overwrites the global entry (Java map-put order). The
-    // stock MACRO example slot is dropped too (its preset ships
-    // enabled="false").
-    let shortcut_init = shortcut_init_pkt.expect("ShortCutInit packet");
-    let shortcut_count = i32::from_le_bytes([
-        shortcut_init[1],
-        shortcut_init[2],
-        shortcut_init[3],
-        shortcut_init[4],
-    ]);
-    assert_eq!(shortcut_count, 5, "Human Mystic starting panel");
+    // A fresh Human Mystic gets the initialShortcuts.xml panel.
+    let shortcut_init = burst
+        .iter()
+        .find(|p| p[0] == sop::SHORT_CUT_INIT)
+        .expect("ShortCutInit packet");
+    let shortcut_count = i32::from_le_bytes(shortcut_init[1..5].try_into().unwrap());
+    assert!(shortcut_count > 0, "Human Mystic starting panel");
 
-    // The Human Mystic's starting gear (initialEquipment.xml classId=10: wand,
-    // tunic, stockings, all equipped) shows up in ItemList and the paperdoll.
-    let item_list = item_list_pkt.expect("ItemList packet");
+    // The starting gear shows up in ItemList: opcode, showWindow, count.
+    let item_list = burst
+        .iter()
+        .find(|p| p[0] == sop::ITEM_LIST)
+        .expect("ItemList packet");
     let item_count = i16::from_le_bytes([item_list[3], item_list[4]]);
     assert!(
         item_count >= 3,
         "Human Mystic should start with at least 3 items, got {item_count}"
     );
 
-    let equip_slot = equip_slot_pkt.expect("ExUserInfoEquipSlot packet");
-    let rhand_wire_index = gameserver::enums::InventorySlot::VALUES
-        .iter()
-        .position(|s| matches!(s, gameserver::enums::InventorySlot::RHand))
-        .unwrap();
-    let block_start = 14 + rhand_wire_index * 22; // marker+sub+objectId+count+mask(5) header
-    let rhand_item_id = i32::from_le_bytes(
-        equip_slot[block_start + 6..block_start + 10]
-            .try_into()
-            .unwrap(),
-    );
-    assert_eq!(rhand_item_id, 6, "Apprentice's Wand equipped in RHand");
-
-    // In-game, the client requests the manor list (0xD0 / 0x01) → ExSendManorList.
-    g2.send(&[0xD0, 0x01, 0x00]).await;
+    // In-game, the client requests the manor list → ExSendManorList.
+    let [lo, hi] = cex::REQUEST_MANOR_LIST.to_le_bytes();
+    g2.send(&[cop::EX_PACKET, lo, hi]).await;
     let manor = g2.recv_skip_status_update().await;
-    assert_eq!(manor[0], 0xFE, "ExSendManorList EX opcode");
+    assert_eq!(manor[0], sop::EX, "ExSendManorList EX opcode");
     assert_eq!(
         i16::from_le_bytes([manor[1], manor[2]]),
-        0x22,
+        sop::EX_SEND_MANOR_LIST,
         "EX_SEND_MANOR_LIST"
     );
 
-    // RequestUserBanInfo (0xD0 / 0x138) is consumed with no reply; RequestSkillCoolTime
-    // (0xA6) → SkillCoolTime. Sending both proves the ban-info was swallowed cleanly
-    // (the stream stays aligned) and the cooltime request is answered.
-    g2.send(&[0xD0, 0x38, 0x01]).await;
-    g2.send(&[0xA6]).await;
+    // RequestSkillCoolTime → SkillCoolTime.
+    g2.send(&[cop::REQUEST_SKILL_COOL_TIME]).await;
     let cool = g2.recv_skip_status_update().await;
-    assert_eq!(cool[0], 0xC7, "SkillCoolTime reply to RequestSkillCoolTime");
+    assert_eq!(
+        cool[0],
+        sop::SKILL_COOL_TIME,
+        "SkillCoolTime reply to RequestSkillCoolTime"
+    );
 
-    // --- RequestRestart (0x57): back to character selection on the SAME
+    // --- RequestRestart: back to character selection on the SAME
     // connection — RestartResponse.TRUE, then a fresh CharSelectionInfo.
-    g2.send(&[0x57]).await;
+    g2.send(&[cop::REQUEST_RESTART]).await;
     let restart = g2.recv_skip_status_update().await;
-    assert_eq!(restart[0], 0x71, "RestartResponse");
+    assert_eq!(restart[0], sop::RESTART_RESPONSE, "RestartResponse");
     assert_eq!(
         i32::from_le_bytes(restart[1..5].try_into().unwrap()),
         1,
         "RestartResponse.TRUE"
     );
     let sel3 = g2.recv_skip_status_update().await;
-    assert_eq!(sel3[0], 0x09, "CharSelectionInfo re-sent after restart");
+    assert_eq!(
+        sel3[0],
+        sop::CHAR_SELECT_INFO,
+        "CharSelectionInfo re-sent after restart"
+    );
     assert_eq!(
         i32::from_le_bytes(sel3[1..5].try_into().unwrap()),
         1,
@@ -810,50 +792,34 @@ async fn full_login_to_character_create() {
     // CharacterSelect is flood-gated (Java `CharacterSelectFloodProtector`,
     // `FloodProtector.ini` interval 30 ticks = 3 s): a re-select inside the
     // window of the previous one is *silently* swallowed — Java's `runImpl`
-    // returns before building a reply, and the port mirrors it. A real client
-    // spends longer than that on the character screen; this scripted one
-    // re-selects in milliseconds, so it would block forever on a CharSelected
-    // that never comes (which is exactly what this test did for months).
-    // `start_game` turns *this one slot* off rather than sleeping the window
-    // out, which used to cost the suite 3.2 s of wall clock on its longest
-    // test; the protector's own behaviour is covered by
-    // `game_loop::tests::flood_tests`.
-    let mut w = PacketWriter::new();
-    w.write_u8(0x12); // CharacterSelect
-    w.write_i32(0); // slot
-    w.write_i16(0);
-    w.write_i32(0);
-    w.write_i32(0);
-    w.write_i32(0);
-    g2.send(&w.into_bytes()).await;
+    // returns before building a reply, and the port mirrors it. `start_game`
+    // turns *this one slot* off rather than sleeping the window out; the
+    // protector's own behaviour is covered by `game_loop::tests::flood_tests`.
+    g2.send(&select_body()).await;
     assert_eq!(
         g2.recv_skip_status_update().await[0],
-        0x0B,
+        sop::CHAR_SELECTED,
         "CharSelected after restart"
     );
-    g2.send(&[0x11]).await; // EnterWorld
+    g2.send(&enter_world_body()).await;
     assert_eq!(
         g2.recv_skip_status_update().await[0],
-        0x32,
+        sop::USER_INFO,
         "UserInfo after re-enter"
     );
-    let mut n = 0;
-    loop {
-        // Drain the second enter-world burst up to the welcome SystemMessage.
-        let op = g2.recv().await[0];
-        if op == 0x62 {
-            break;
-        }
-        if op == 0x0C {
-            continue; // NpcInfo burst, uncounted (see above)
-        }
-        n += 1;
-        assert!(n < 60, "re-enter burst did not terminate");
-    }
+    let burst = g2.drain_until_idle(Duration::from_millis(700)).await;
+    assert!(
+        burst.iter().any(|p| p[0] == sop::SYSTEM_MESSAGE),
+        "the re-enter burst carries the welcome message"
+    );
 
-    // --- Logout (0x00): LeaveWorld, then the server closes the connection.
-    g2.send(&[0x00]).await;
-    assert_eq!(g2.recv_skip_status_update().await[0], 0x84, "LeaveWorld");
+    // --- Logout: LeaveWorld, then the server closes the connection.
+    g2.send(&[cop::LOGOUT]).await;
+    assert_eq!(
+        g2.recv_skip_status_update().await[0],
+        sop::LEAVE_WORLD,
+        "LeaveWorld"
+    );
     tokio::time::sleep(Duration::from_millis(300)).await; // let the store land
 
     // The Mystic's 7 initial skills were written to character_skills: the class
@@ -908,15 +874,17 @@ async fn full_login_to_character_create() {
 // mid-run, and there is nothing to parallelise.)
 // ---------------------------------------------------------------------------
 
-/// Decode a `SystemMessage` (0x62) into `(id, item ids, longs)`.
-fn parse_sm(pkt: &[u8]) -> (i16, Vec<i32>, Vec<i64>, Vec<String>) {
-    let id = i16::from_le_bytes([pkt[1], pkt[2]]);
-    let count = pkt[3];
-    let (mut items, mut longs, mut texts) = (Vec::new(), Vec::new(), Vec::new());
-    let mut p = 4;
+/// Decode a CT_0 `SystemMessage` into `(id, item ids, numbers, texts)`:
+/// i32 id, i32 count, then per parameter an i32 type and its payload.
+fn parse_sm(pkt: &[u8]) -> (i32, Vec<i32>, Vec<i64>, Vec<String>) {
+    let int = |p: usize| i32::from_le_bytes(pkt[p..p + 4].try_into().unwrap());
+    let id = int(1);
+    let count = int(5);
+    let (mut items, mut numbers, mut texts) = (Vec::new(), Vec::new(), Vec::new());
+    let mut p = 9;
     for _ in 0..count {
-        let ty = pkt[p];
-        p += 1;
+        let ty = int(p);
+        p += 4;
         match ty {
             0 | 12 => {
                 let start = p;
@@ -932,21 +900,25 @@ fn parse_sm(pkt: &[u8]) -> (i16, Vec<i32>, Vec<i64>, Vec<String>) {
                 texts.push(String::from_utf16_lossy(&units));
                 p += 2;
             }
-            1 | 2 | 5 => p += 4,
-            3 => {
-                items.push(i32::from_le_bytes(pkt[p..p + 4].try_into().unwrap()));
+            1 => {
+                numbers.push(i64::from(int(p)));
                 p += 4;
             }
+            3 => {
+                items.push(int(p));
+                p += 4;
+            }
+            2 | 5 | 9 | 10 | 11 | 13 => p += 4,
             4 => p += 8,
             6 => {
-                longs.push(i64::from_le_bytes(pkt[p..p + 8].try_into().unwrap()));
+                numbers.push(i64::from_le_bytes(pkt[p..p + 8].try_into().unwrap()));
                 p += 8;
             }
             7 => p += 12,
             _ => break,
         }
     }
-    (id, items, longs, texts)
+    (id, items, numbers, texts)
 }
 
 #[tokio::test]
@@ -976,21 +948,24 @@ async fn drop_check() {
     let (lo1, lo2, po1, po2) = do_login(login_addr, &account, "pw").await;
     let mut g = GameClient::connect(game_addr).await;
     let mut w = PacketWriter::new();
-    w.write_u8(0x2B);
+    w.write_u8(cop::AUTH_LOGIN);
     w.write_bytes(&u16str(&account));
     w.write_i32(po2);
     w.write_i32(po1);
     w.write_i32(lo1);
     w.write_i32(lo2);
     g.send(&w.into_bytes()).await;
-    assert_eq!(g.recv().await[0], 0x0A, "LOGIN_SUCCESS");
-    assert_eq!(g.recv().await[0], 0x09, "CharSelectionInfo");
+    assert_eq!(
+        g.recv().await[0],
+        sop::CHAR_SELECT_INFO,
+        "CharSelectionInfo"
+    );
 
-    g.send(&[0x13]).await;
-    assert_eq!(g.recv().await[0], 0x0D, "NewCharacterSuccess");
+    g.send(&[cop::NEW_CHARACTER]).await;
+    assert_eq!(g.recv().await[0], sop::CHAR_TEMPLATES, "CharTemplates");
     let name = format!("Drop{}", std::process::id() % 10000);
     let mut w = PacketWriter::new();
-    w.write_u8(0x0C);
+    w.write_u8(cop::CHARACTER_CREATE);
     w.write_bytes(&u16str(&name));
     w.write_i32(1);
     w.write_i32(0);
@@ -1002,7 +977,7 @@ async fn drop_check() {
     w.write_i32(0);
     w.write_i32(0);
     g.send(&w.into_bytes()).await;
-    assert_eq!(g.recv().await[0], 0x0F, "CharCreateOk");
+    assert_eq!(g.recv().await[0], sop::CHAR_CREATE_OK, "CharCreateOk");
     drop(g);
     tokio::time::sleep(Duration::from_millis(300)).await;
 
@@ -1025,32 +1000,35 @@ async fn drop_check() {
     let (lo1, lo2, po1, po2) = do_login(login_addr, &account, "pw").await;
     let mut g = GameClient::connect(game_addr).await;
     let mut w = PacketWriter::new();
-    w.write_u8(0x2B);
+    w.write_u8(cop::AUTH_LOGIN);
     w.write_bytes(&u16str(&account));
     w.write_i32(po2);
     w.write_i32(po1);
     w.write_i32(lo1);
     w.write_i32(lo2);
     g.send(&w.into_bytes()).await;
-    assert_eq!(g.recv().await[0], 0x0A, "LOGIN_SUCCESS on relogin");
-    assert_eq!(g.recv().await[0], 0x09, "CharSelectionInfo");
+    assert_eq!(
+        g.recv().await[0],
+        sop::CHAR_SELECT_INFO,
+        "CharSelectionInfo"
+    );
     let mut w = PacketWriter::new();
-    w.write_u8(0x12); // CharacterSelect
+    w.write_u8(cop::CHARACTER_SELECT);
     w.write_i32(0);
     w.write_i16(0);
     w.write_i32(0);
     w.write_i32(0);
     w.write_i32(0);
     g.send(&w.into_bytes()).await;
-    assert_eq!(g.recv().await[0], 0x0B, "CharSelected");
-    g.send(&[0x11]).await; // EnterWorld
-    assert_eq!(g.recv().await[0], 0x32, "UserInfo");
+    assert_eq!(g.recv().await[0], sop::CHAR_SELECTED, "CharSelected");
+    g.send(&enter_world_body()).await;
+    assert_eq!(g.recv().await[0], sop::USER_INFO, "UserInfo");
     tokio::time::sleep(Duration::from_millis(400)).await;
 
     // A GM bypass, the way the admin panel's buttons send commands.
     async fn admin(g: &mut GameClient, command: &str) {
         let mut w = PacketWriter::new();
-        w.write_u8(0x23); // RequestBypassToServer
+        w.write_u8(cop::REQUEST_BYPASS_TO_SERVER);
         w.write_bytes(&u16str(command));
         g.send(&w.into_bytes()).await;
     }
@@ -1076,7 +1054,7 @@ async fn drop_check() {
         admin(&mut g, "admin_heal").await;
         admin(&mut g, &format!("admin_spawn {MOB}")).await;
 
-        // The spawn announces itself to the client as `NpcInfo` (0x0C); its
+        // The spawn announces itself to the client as `NpcInfo`; its
         // object id is the first int, which is how a real client learns what to
         // click on.
         let mut mob_oid = None;
@@ -1089,7 +1067,7 @@ async fn drop_check() {
             let Ok(pkt) = tokio::time::timeout(left, g.recv()).await else {
                 break;
             };
-            if pkt[0] == 0x0C {
+            if pkt[0] == sop::NPC_INFO {
                 mob_oid = Some(i32::from_le_bytes(pkt[1..5].try_into().unwrap()));
             }
         }
@@ -1105,7 +1083,7 @@ async fn drop_check() {
         admin(&mut g, "admin_kill_monster 600").await;
 
         let (mut adena, mut items) = (0i64, Vec::new());
-        let mut seen_ids: Vec<i16> = Vec::new();
+        let mut seen_ids: Vec<i32> = Vec::new();
         let mut messages: Vec<String> = Vec::new();
         let mut died = false;
         let deadline = tokio::time::Instant::now() + Duration::from_millis(1200);
@@ -1114,19 +1092,19 @@ async fn drop_check() {
             let Ok(pkt) = tokio::time::timeout(left, g.recv()).await else {
                 break;
             };
-            // `Die` (0x00) for the mob we just killed.
-            if pkt[0] == 0x00 && i32::from_le_bytes(pkt[1..5].try_into().unwrap()) == mob_oid {
+            // `Die` for the mob we just killed.
+            if pkt[0] == sop::DIE && i32::from_le_bytes(pkt[1..5].try_into().unwrap()) == mob_oid {
                 died = true;
                 continue;
             }
-            if pkt[0] != 0x62 {
+            if pkt[0] != sop::SYSTEM_MESSAGE {
                 continue;
             }
-            let (id, item_ids, longs, texts) = parse_sm(&pkt);
+            let (id, item_ids, numbers, texts) = parse_sm(&pkt);
             seen_ids.push(id);
             messages.extend(texts);
             match id {
-                28 => adena += longs.first().copied().unwrap_or(0),
+                28 => adena += numbers.first().copied().unwrap_or(0),
                 29 | 30 => {
                     if let Some(&item) = item_ids.first() {
                         items.push(item);

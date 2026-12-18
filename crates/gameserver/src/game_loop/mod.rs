@@ -32,7 +32,6 @@ mod community_board;
 pub(crate) mod events;
 pub(crate) mod helpers;
 pub(crate) mod items;
-pub(crate) mod mail;
 pub(crate) mod manor;
 pub(crate) mod moderation;
 pub(crate) mod net;
@@ -332,9 +331,9 @@ fn run(shutdown: Shutdown, ch: GameThreadChannels) {
         }
         if world
             .tick
-            .is_multiple_of(mail::custom::poll_period_ticks(&world))
+            .is_multiple_of(upkeep::custom_mail::poll_period_ticks(&world))
         {
-            timed!("custom_mail", mail::custom::poll(&mut world));
+            timed!("custom_mail", upkeep::custom_mail::poll(&mut world));
         }
         if world.tick.is_multiple_of(AUTOSAVE_CHECK_PERIOD) {
             timed!("autosave", net::autosave_tick(&mut world));

@@ -53,7 +53,7 @@ fn waiting_list_gate(world: &mut World, object_id: i32) -> Option<NobleInfo> {
         send_sm(
             world,
             object_id,
-            sm_ids::THE_OLYMPIAD_GAMES_ARE_NOT_CURRENTLY_IN_PROGRESS,
+            sm_ids::THE_GRAND_OLYMPIAD_GAMES_ARE_NOT_CURRENTLY_IN_PROGRESS,
         );
         return None;
     }
@@ -63,7 +63,7 @@ fn waiting_list_gate(world: &mut World, object_id: i32) -> Option<NobleInfo> {
         send_sm_c1(
             world,
             object_id,
-            sm_ids::CHARACTER_C1_DOES_NOT_MEET_THE_OLYMPIAD_CONDITIONS,
+            sm_ids::ONLY_NOBLESSE_CAN_PARTICIPATE_IN_THE_OLYMPIAD,
             &info.name,
         );
         return None;
@@ -90,7 +90,7 @@ pub(crate) fn register(world: &mut World, object_id: i32, kind: CompetitionType)
         send_sm_to_player(
             world,
             object_id,
-            sm_ids::C1_DOES_NOT_MEET_THE_PARTICIPATION_REQUIREMENTS_THE_OWNER_OF_S2_CANNOT_PARTICIPATE_IN_THE_OLYMPIAD,
+            sm_ids::IF_YOU_POSSESS_S1_YOU_CANNOT_PARTICIPATE_IN_THE_OLYMPIAD,
             &[
                 SmParam::PlayerName(info.name.clone()),
                 SmParam::ItemName(cursed_id),
@@ -105,21 +105,7 @@ pub(crate) fn register(world: &mut World, object_id: i32, kind: CompetitionType)
         send_sm(
             world,
             object_id,
-            sm_ids::PARTICIPATION_REQUESTS_ARE_NO_LONGER_BEING_ACCEPTED,
-        );
-        return false;
-    }
-
-    // Weekly match cap.
-    if world
-        .olympiad
-        .remaining_weekly_matches(object_id, world.cfg.olympiad.max_weekly_matches)
-        < 1
-    {
-        send_sm(
-            world,
-            object_id,
-            sm_ids::THE_MAXIMUM_MATCHES_YOU_CAN_PARTICIPATE_IN_1_WEEK_IS_30,
+            sm_ids::THE_REQUEST_TO_PARTICIPATE_IN_THE_GAME_CANNOT_BE_MADE_STARTING_FROM_10_MINUTES_BEFORE_THE_END_OF_THE_GAME,
         );
         return false;
     }
@@ -130,9 +116,9 @@ pub(crate) fn register(world: &mut World, object_id: i32, kind: CompetitionType)
     }
     if world.olympiad.is_registered(object_id) {
         let sm = if world.olympiad.non_class_registers.contains(&object_id) {
-            sm_ids::C1_IS_ALREADY_REGISTERED_ON_THE_WAITING_LIST_FOR_THE_ALL_CLASS_BATTLE
+            sm_ids::YOU_HAVE_ALREADY_JOINED_THE_WAITING_LIST_FOR_A_NON_CLASS_SPECIFIC_MATCH
         } else {
-            sm_ids::C1_IS_ALREADY_REGISTERED_ON_THE_CLASS_MATCH_WAITING_LIST
+            sm_ids::YOU_HAVE_ALREADY_JOINED_THE_WAITING_LIST_FOR_A_CLASS_SPECIFIC_MATCH
         };
         send_sm_c1(world, object_id, sm, &info.name);
         return false;
@@ -158,7 +144,7 @@ pub(crate) fn register(world: &mut World, object_id: i32, kind: CompetitionType)
             send_sm(
                 world,
                 object_id,
-                sm_ids::YOU_HAVE_BEEN_REGISTERED_FOR_THE_OLYMPIAD_WAITING_LIST_FOR_A_CLASS_BATTLE,
+                sm_ids::YOU_HAVE_BEEN_REGISTERED_IN_THE_GRAND_OLYMPIAD_GAMES_WAITING_LIST_FOR_A_CLASS_SPECIFIC_MATCH,
             );
         }
         CompetitionType::NonClassed => {
@@ -166,7 +152,7 @@ pub(crate) fn register(world: &mut World, object_id: i32, kind: CompetitionType)
             send_sm(
                 world,
                 object_id,
-                sm_ids::YOU_ARE_CURRENTLY_REGISTERED_FOR_A_1V1_CLASS_IRRELEVANT_MATCH,
+                sm_ids::YOU_HAVE_BEEN_REGISTERED_IN_THE_GRAND_OLYMPIAD_GAMES_WAITING_LIST_FOR_A_NON_CLASS_SPECIFIC_MATCH,
             );
         }
     }
@@ -183,7 +169,7 @@ pub(crate) fn unregister(world: &mut World, object_id: i32) -> bool {
         send_sm(
             world,
             object_id,
-            sm_ids::YOU_ARE_NOT_CURRENTLY_REGISTERED_FOR_THE_OLYMPIAD,
+            sm_ids::YOU_ARE_NOT_CURRENTLY_REGISTERED_ON_ANY_GRAND_OLYMPIAD_GAMES_WAITING_LIST,
         );
         return false;
     }
@@ -197,7 +183,7 @@ pub(crate) fn unregister(world: &mut World, object_id: i32) -> bool {
         send_sm(
             world,
             object_id,
-            sm_ids::YOU_HAVE_BEEN_REMOVED_FROM_THE_OLYMPIAD_WAITING_LIST,
+            sm_ids::YOU_HAVE_BEEN_REMOVED_FROM_THE_GRAND_OLYMPIAD_GAMES_WAITING_LIST,
         );
         return true;
     }

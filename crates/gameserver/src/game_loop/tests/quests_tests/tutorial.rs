@@ -288,8 +288,7 @@ fn tutorial_window_buttons_and_question_mark() {
 
     // Clicking the shown mark: screen message + radar + tutorial_04.
     let mut body = PacketWriter::new();
-    body.write_u8(0);
-    body.write_i32(1);
+    body.write_i32(1); // CT_0: just the mark id
     on_packet(
         &mut world,
         1,

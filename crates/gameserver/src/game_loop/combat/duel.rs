@@ -139,16 +139,16 @@ pub enum DuelResult {
 /// here, the rest arrive with their systems.
 pub(crate) fn can_duel(world: &World, oid: i32) -> Result<(), i16> {
     if combat::has_attack_stance(world, oid) {
-        return Err(sm_ids::C1_CANNOT_DUEL_BECAUSE_C1_IS_CURRENTLY_ENGAGED_IN_BATTLE);
+        return Err(sm_ids::S1_CANNOT_DUEL_BECAUSE_S1_IS_CURRENTLY_ENGAGED_IN_BATTLE);
     }
     let Some(v) = world.objects.get_component::<Vitals>(&oid) else {
         return Err(sm_ids::YOU_ARE_UNABLE_TO_REQUEST_A_DUEL_AT_THIS_TIME);
     };
     if v.dead || v.cur_hp < (v.max_hp as f64 / 2.0) || v.cur_mp < (v.max_mp as f64 / 2.0) {
-        return Err(sm_ids::C1_CANNOT_DUEL_BECAUSE_C1_S_HP_OR_MP_IS_BELOW_50);
+        return Err(sm_ids::S1_CANNOT_DUEL_BECAUSE_S1_S_HP_OR_MP_IS_BELOW_50_PERCENT);
     }
     if world.objects.has_component::<DuelRef>(&oid) {
-        return Err(sm_ids::C1_CANNOT_DUEL_BECAUSE_C1_IS_ALREADY_ENGAGED_IN_A_DUEL);
+        return Err(sm_ids::S1_CANNOT_DUEL_BECAUSE_S1_IS_ALREADY_ENGAGED_IN_A_DUEL);
     }
     Ok(())
 }
@@ -231,7 +231,7 @@ pub(crate) fn handle_request_duel_start(world: &mut World, client_id: u32, body:
         helpers::send_sm_to_player(
             world,
             challenger,
-            sm_ids::C1_IS_TOO_FAR_AWAY_TO_RECEIVE_A_DUEL_CHALLENGE,
+            sm_ids::S1_CANNOT_RECEIVE_A_DUEL_CHALLENGE_BECAUSE_S1_IS_TOO_FAR_AWAY,
             &[SmParam::PlayerName(target_name)],
         );
         return;
@@ -254,7 +254,7 @@ pub(crate) fn handle_request_duel_start(world: &mut World, client_id: u32, body:
     helpers::send_sm_to_player(
         world,
         challenger,
-        sm_ids::C1_HAS_BEEN_CHALLENGED_TO_A_DUEL,
+        sm_ids::S1_HAS_BEEN_CHALLENGED_TO_A_DUEL,
         &[SmParam::PlayerName(helpers::player_name_or_empty(
             world, target,
         ))],
@@ -286,7 +286,7 @@ pub(crate) fn handle_request_duel_answer(world: &mut World, client_id: u32, body
         helpers::send_sm_to_player(
             world,
             challenger,
-            sm_ids::C1_HAS_DECLINED_YOUR_CHALLENGE_TO_A_DUEL,
+            sm_ids::S1_HAS_DECLINED_YOUR_CHALLENGE_TO_A_DUEL,
             &[SmParam::PlayerName(helpers::player_name_or_empty(
                 world, responder,
             ))],
@@ -391,7 +391,7 @@ fn handle_party_duel_start(world: &mut World, client_id: u32, challenger: i32, n
     helpers::send_sm_to_player(
         world,
         challenger,
-        sm_ids::C1_HAS_BEEN_CHALLENGED_TO_A_DUEL,
+        sm_ids::S1_HAS_BEEN_CHALLENGED_TO_A_DUEL,
         &[SmParam::PlayerName(helpers::player_name_or_empty(
             world, leader_b,
         ))],
@@ -734,9 +734,9 @@ pub(crate) fn end_duel(world: &mut World, duel_id: u32, result: DuelResult) {
         DuelResult::Win { winner, loser } => {
             // A party duel announces "C1's party has won"; a 1v1 "C1 has won".
             let sm = if duel.party {
-                sm_ids::C1_S_PARTY_HAS_WON_THE_DUEL
+                sm_ids::S1_S_PARTY_HAS_WON_THE_DUEL
             } else {
-                sm_ids::C1_HAS_WON_THE_DUEL
+                sm_ids::S1_HAS_WON_THE_DUEL
             };
             let wname = helpers::player_name_or_empty(world, winner);
             for &oid in &everyone {

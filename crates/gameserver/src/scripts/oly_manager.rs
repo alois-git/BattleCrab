@@ -125,7 +125,7 @@ fn calculate_points_done(ctx: &mut QuestCtx) {
         helpers::send_sm_bare_to_client(
             ctx.world,
             ctx.client_id,
-            sm_ids::UNABLE_TO_PROCESS_UNTIL_INVENTORY_UNDER_80_PERCENT,
+            sm_ids::PROGRESS_IN_A_QUEST_IS_POSSIBLE_ONLY_WHEN_YOUR_INVENTORY_S_WEIGHT_AND_VOLUME_ARE_LESS_THAN_80_PERCENT_OF_CAPACITY,
         );
         return;
     }
@@ -195,7 +195,7 @@ fn register_1v1(ctx: &mut QuestCtx) -> Option<String> {
         helpers::send_sm_bare_to_client(
             ctx.world,
             ctx.client_id,
-            sm_ids::UNABLE_TO_PROCESS_UNTIL_INVENTORY_UNDER_80_PERCENT,
+            sm_ids::PROGRESS_IN_A_QUEST_IS_POSSIBLE_ONLY_WHEN_YOUR_INVENTORY_S_WEIGHT_AND_VOLUME_ARE_LESS_THAN_80_PERCENT_OF_CAPACITY,
         );
         return None;
     }

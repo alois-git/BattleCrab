@@ -201,7 +201,7 @@ pub(crate) fn handle_olympiad_end(world: &mut World) {
     store_trade_points(world);
     // Announce the round's end to everyone online.
     let announce = sp::system_message_with(
-        sm_ids::ROUND_S1_OF_THE_OLYMPIAD_GAMES_HAS_NOW_ENDED,
+        sm_ids::PERIOD_S1_OF_THE_GRAND_OLYMPIAD_GAMES_HAS_NOW_ENDED,
         &[SmParam::Int(world.olympiad.current_cycle)],
     );
     world.broadcast_to_all_online(&announce);

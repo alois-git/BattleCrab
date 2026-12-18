@@ -81,7 +81,17 @@ pub(crate) fn send_message(world: &World, client_id: u32, text: &str) {
     send_sm_to_client(
         world,
         client_id,
-        server_packets::sm_ids::S1_TEXT,
+        server_packets::sm_ids::S1_2,
+        &[server_packets::SmParam::Text(text.to_string())],
+    );
+}
+
+/// [`send_message`] by player object id — Java `Player.sendMessage(String)`.
+pub(crate) fn send_message_to_player(world: &World, player_object_id: i32, text: &str) {
+    send_sm_to_player(
+        world,
+        player_object_id,
+        server_packets::sm_ids::S1_2,
         &[server_packets::SmParam::Text(text.to_string())],
     );
 }
@@ -89,8 +99,7 @@ pub(crate) fn send_message(world: &World, client_id: u32, text: &str) {
 /// Java `Broadcast.toAllOnlinePlayers(text, false)` — a yellow announcement
 /// line to every player in the world.
 pub(crate) fn announce_to_all_online(world: &World, text: &str) {
-    let packet =
-        server_packets::creature_say(0, crate::enums::ChatType::Announcement, "", text, None);
+    let packet = server_packets::creature_say(0, crate::enums::ChatType::Announcement, "", text);
     world.broadcast_to_all_online(&packet);
 }
 

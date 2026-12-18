@@ -213,7 +213,7 @@ fn toggle_deactivates_when_mp_runs_out() {
     assert!(
         pkts.iter().any(|p| {
             p[0] == server_packets::opcodes::SYSTEM_MESSAGE
-                && sm_id(p) == server_packets::sm_ids::YOUR_SKILL_WAS_DEACTIVATED_DUE_TO_LACK_OF_MP
+                && sm_id(p) == server_packets::sm_ids::YOUR_SKILL_WAS_REMOVED_DUE_TO_A_LACK_OF_MP
         }),
         "and the player is told why"
     );
@@ -468,7 +468,7 @@ fn relax_switches_off_when_mp_runs_out() {
     assert!(!has_buff(&world, CASTER, RELAX), "the toggle switched off");
     assert!(
         ids_after_opcode(&drain(&mut out), server_packets::opcodes::SYSTEM_MESSAGE)
-            .contains(&server_packets::sm_ids::YOUR_SKILL_WAS_DEACTIVATED_DUE_TO_LACK_OF_MP),
+            .contains(&server_packets::sm_ids::YOUR_SKILL_WAS_REMOVED_DUE_TO_A_LACK_OF_MP),
         "and said why"
     );
 }
@@ -506,7 +506,7 @@ fn relax_switches_off_at_full_hp_with_its_own_message() {
         "with the full-HP message, not the out-of-MP one"
     );
     assert!(
-        !sms.contains(&server_packets::sm_ids::YOUR_SKILL_WAS_DEACTIVATED_DUE_TO_LACK_OF_MP),
+        !sms.contains(&server_packets::sm_ids::YOUR_SKILL_WAS_REMOVED_DUE_TO_A_LACK_OF_MP),
         "and not both"
     );
 }

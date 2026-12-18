@@ -55,7 +55,7 @@ fn soulshot_charges_consumes_and_plays_visual() {
         packets
             .iter()
             .any(|p| p[0] == server_packets::opcodes::MAGIC_SKILL_USE
-                && i32::from_le_bytes(p[13..17].try_into().unwrap()) == 2150),
+                && i32::from_le_bytes(p[9..13].try_into().unwrap()) == 2150),
         "shot visual (skill 2150) broadcast"
     );
 }
@@ -113,9 +113,10 @@ fn soulshot_consumed_on_hit_doubles_melee_damage() {
             .iter()
             .find(|p| p[0] == server_packets::opcodes::ATTACK)
             .expect("Attack broadcast");
+        // CT_0 `Attack`: opcode, attacker, then targetId, damage, flags:u8.
         (
-            i32::from_le_bytes(atk[13..17].try_into().unwrap()),
-            i32::from_le_bytes(atk[17..21].try_into().unwrap()),
+            i32::from_le_bytes(atk[9..13].try_into().unwrap()),
+            i32::from(atk[13]),
         )
     }
 
@@ -146,7 +147,7 @@ fn soulshot_consumed_on_hit_doubles_melee_damage() {
     world.force_rolls(SWING_ROLLS);
     combat::do_auto_attack(&mut world, 3001, npc_oid);
     let (base_dmg, base_flags) = attack_damage_and_flags(&drain(&mut a_rx));
-    assert_eq!(base_flags & 0x08, 0, "no soulshot flag without a charge");
+    assert_eq!(base_flags & 0x10, 0, "no soulshot flag without a charge");
 
     // Charged swing: identical rolls → exactly double, flag set, shot spent.
     world
@@ -159,7 +160,7 @@ fn soulshot_consumed_on_hit_doubles_melee_damage() {
     let (ss_dmg, ss_flags) = attack_damage_and_flags(&drain(&mut a_rx));
 
     assert_eq!(ss_dmg, base_dmg * 2, "soulshot doubles the swing");
-    assert_ne!(ss_flags & 0x08, 0, "SHOT_USED flag set");
+    assert_ne!(ss_flags & 0x10, 0, "SHOT_USED flag set");
     assert!(
         !world
             .objects
@@ -414,7 +415,7 @@ fn auto_soulshot_toggle_activates_and_recharges() {
         .find(|p| p[0] == server_packets::opcodes::ATTACK)
         .expect("Attack");
     assert_ne!(
-        i32::from_le_bytes(atk[17..21].try_into().unwrap()) & 0x08,
+        i32::from(atk[13]) & 0x10,
         0,
         "auto-shot re-charged and was spent on the 2nd swing"
     );

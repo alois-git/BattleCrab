@@ -302,20 +302,25 @@ fn killing_the_golem_through_the_death_path_marks_it_dead() {
     );
 }
 
-/// The literal-text NpcSay writes `-1` then the UTF-16 string (the
-/// `broadcastSay(type, String)` variant DrChaos's barks use).
+/// CT_0 `NpcSay` (DrChaos's literal barks): opcode, objId, chat type,
+/// 1_000_000+npcId, then the UTF-16 string — no NpcString slot.
 #[test]
-fn npc_say_text_writes_the_literal_string() {
-    let pkt = server_packets::npc_say_text(500, DOCTOR_CHAOS, "Fools!");
-    // opcode, objId(4), chat(4), npcId+1000000(4), then -1(4), then string.
-    let npc_string = i32::from_le_bytes([pkt[13], pkt[14], pkt[15], pkt[16]]);
-    assert_eq!(npc_string, -1, "literal-string marker");
+fn npc_say_writes_the_literal_string() {
+    let pkt = server_packets::npc_say(
+        500,
+        server_packets::CHAT_NPC_GENERAL,
+        DOCTOR_CHAOS,
+        "Fools!",
+    );
+    let npc_id = i32::from_le_bytes([pkt[9], pkt[10], pkt[11], pkt[12]]);
+    assert_eq!(npc_id, 1_000_000 + DOCTOR_CHAOS, "npc id slot");
     let text: Vec<u8> = "Fools!"
         .encode_utf16()
         .flat_map(|u| u.to_le_bytes())
         .collect();
-    assert!(
-        pkt.windows(text.len()).any(|w| w == text),
-        "the line is on the wire"
+    assert_eq!(
+        &pkt[13..13 + text.len()],
+        &text[..],
+        "the line follows the npc id"
     );
 }

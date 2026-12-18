@@ -147,7 +147,7 @@ pub(crate) fn handle_request_join_party(world: &mut World, client_id: u32, body:
         send_sm_to_player(
             world,
             requestor,
-            sm_ids::C1_IS_A_MEMBER_OF_ANOTHER_PARTY_AND_CANNOT_BE_INVITED,
+            sm_ids::S1_IS_A_MEMBER_OF_ANOTHER_PARTY_AND_CANNOT_BE_INVITED,
             &[SmParam::Text(player_name_or_empty(world, target))],
         );
         return;
@@ -165,20 +165,44 @@ pub(crate) fn handle_request_join_party(world: &mut World, client_id: u32, body:
     // can't invite, and a party-banned target can't be invited. CHARACTER-affect
     // only (Java `isPartyBanned`).
     if crate::game_loop::moderation::punishment::is_party_banned(world, requestor) {
-        send_sm_to_player(
+        crate::game_loop::helpers::send_message_to_player(
             world,
             requestor,
-            sm_ids::YOU_HAVE_BEEN_REPORTED_AS_AN_ILLEGAL_PROGRAM_USER_SO_PARTICIPATING_IN_A_PARTY_IS_NOT_ALLOWED,
-            &[],
+            "You have been reported as an illegal program user, so participating in a party is not allowed.",
         );
         send_action_failed(world, client_id);
         return;
     }
     if crate::game_loop::moderation::punishment::is_party_banned(world, target) {
+        let msg = format!(
+            "{} has been reported as an illegal program user and cannot join a party.",
+            player_name_or_empty(world, target)
+        );
+        crate::game_loop::helpers::send_message_to_player(world, requestor, &msg);
+        return;
+    }
+    // CT_0: nobody can invite while blocking everything, nor invite a player
+    // who blocks everything.
+    let refusal = |oid: i32| {
+        world
+            .objects
+            .get_component::<crate::model::components::player::AdminFlags>(&oid)
+            .is_some_and(|f| f.silence)
+    };
+    if refusal(requestor) {
         send_sm_to_player(
             world,
             requestor,
-            sm_ids::C1_HAS_BEEN_REPORTED_AS_AN_ILLEGAL_PROGRAM_USER_AND_CANNOT_JOIN_A_PARTY,
+            sm_ids::WHILE_BLOCKING_EVERYTHING_IT_IS_NOT_POSSIBLE_TO_SEND_INVITATIONS_FOR_ORGANIZING_PARTIES,
+            &[],
+        );
+        return;
+    }
+    if refusal(target) {
+        send_sm_to_player(
+            world,
+            requestor,
+            sm_ids::S1_IS_BLOCKING_EVERYTHING,
             &[SmParam::Text(player_name_or_empty(world, target))],
         );
         return;
@@ -190,20 +214,50 @@ pub(crate) fn handle_request_join_party(world: &mut World, client_id: u32, body:
         send_sm_to_player(
             world,
             requestor,
-            sm_ids::C1_HAS_PLACED_YOU_ON_HIS_HER_IGNORE_LIST,
+            sm_ids::S1_HAS_PLACED_YOU_ON_HIS_HER_IGNORE_LIST,
             &[SmParam::Text(player_name_or_empty(world, target))],
         );
         return;
     }
-    // (Cursed weapons / jail / olympiad / event guards skipped — systems
-    // absent.)
+    let player_flag = |oid: i32, f: fn(&crate::model::Player) -> bool| {
+        world
+            .objects
+            .get_component::<crate::model::Player>(&oid)
+            .is_some_and(f)
+    };
+    let cursed = |p: &crate::model::Player| p.cursed_weapon_equipped_id != 0;
+    if player_flag(target, cursed) || player_flag(requestor, cursed) {
+        send_sm_to_player(world, requestor, sm_ids::INVALID_TARGET, &[]);
+        return;
+    }
+    let jailed = |p: &crate::model::Player| p.jailed;
+    if player_flag(target, jailed) || player_flag(requestor, jailed) {
+        crate::game_loop::helpers::send_message_to_player(
+            world,
+            requestor,
+            "You cannot invite a player while is in Jail.",
+        );
+        return;
+    }
+    // CT_0 only lets two players of the same game *and side* group; Interlude
+    // matches are 1-vs-1, so any participant is refused.
+    let in_olympiad = |oid: i32| world.olympiad.in_competition.contains(&oid);
+    if in_olympiad(target) || in_olympiad(requestor) {
+        crate::game_loop::helpers::send_message_to_player(
+            world,
+            requestor,
+            "A user currently participating in the Olympiad cannot send party and friend invitations.",
+        );
+        return;
+    }
+    // (Event-registration guards skipped.)
 
     // Java sends "C1 has been invited" before the create/add branches — a
     // later guard failing still leaves this on the requestor's screen.
     send_sm_to_player(
         world,
         requestor,
-        sm_ids::C1_HAS_BEEN_INVITED_TO_THE_PARTY,
+        sm_ids::YOU_HAVE_INVITED_S1_TO_YOUR_PARTY,
         &[SmParam::Text(player_name_or_empty(world, target))],
     );
 
@@ -279,7 +333,7 @@ pub(crate) fn handle_request_join_party(world: &mut World, client_id: u32, body:
                 send_sm_to_player(
                     world,
                     requestor,
-                    sm_ids::C1_IS_ON_ANOTHER_TASK_PLEASE_TRY_AGAIN_LATER,
+                    sm_ids::S1_IS_BUSY_PLEASE_TRY_AGAIN_LATER,
                     &[SmParam::Text(player_name_or_empty(world, target))],
                 );
             }
@@ -353,12 +407,11 @@ pub(crate) fn handle_request_answer_join_party(world: &mut World, client_id: u32
         }
     } else {
         if response == -1 {
-            send_sm_to_player(
-                world,
-                requestor,
-                sm_ids::C1_IS_SET_TO_REFUSE_PARTY_REQUESTS,
-                &[SmParam::PlayerName(player_name_or_empty(world, player))],
+            let msg = format!(
+                "{} is set to refuse party requests and cannot receive a party request.",
+                player_name_or_empty(world, player)
             );
+            crate::game_loop::helpers::send_message_to_player(world, requestor, &msg);
         }
         // A declined first invite dissolves the embryo party.
         drop_party_if_unborn(world, party_id);

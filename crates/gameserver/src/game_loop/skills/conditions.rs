@@ -58,7 +58,7 @@ const MOUNT_WYVERN: u8 = 2;
 pub(crate) struct Refusal(pub Option<RefusalLine>);
 
 /// Most handlers send a `SystemMessageId`; a couple use Java's plain
-/// `player.sendMessage`, which is a `S1_TEXT` system message carrying a literal
+/// `player.sendMessage`, which is a `S1_2` system message carrying a literal
 /// string.
 pub(crate) enum RefusalLine {
     Sm(i16),
@@ -189,7 +189,7 @@ pub(crate) fn send_refusal(
         Some(RefusalLine::Text(text)) => helpers::send_sm_to_client(
             world,
             client_id,
-            sm_ids::S1_TEXT,
+            sm_ids::S1_2,
             &[server_packets::SmParam::Text((*text).into())],
         ),
         None => {}
@@ -882,13 +882,13 @@ fn can_transform(world: &World, caster: i32) -> Result<(), Refusal> {
         return Err(Refusal(None));
     }
     if p.sitting {
-        return Err(Refusal(Some(RefusalLine::Sm(
-            sm_ids::YOU_CANNOT_TRANSFORM_WHILE_SITTING,
+        return Err(Refusal(Some(RefusalLine::Text(
+            "You cannot transform while sitting.",
         ))));
     }
     if p.transform_id != 0 {
-        return Err(Refusal(Some(RefusalLine::Sm(
-            sm_ids::YOU_ALREADY_POLYMORPHED_AND_CANNOT_POLYMORPH_AGAIN,
+        return Err(Refusal(Some(RefusalLine::Text(
+            "You already polymorphed and cannot polymorph again.",
         ))));
     }
     if world
@@ -896,13 +896,13 @@ fn can_transform(world: &World, caster: i32) -> Result<(), Refusal> {
         .get_component::<components::stats::Speeds>(&caster)
         .is_some_and(|s| s.swimming)
     {
-        return Err(Refusal(Some(RefusalLine::Sm(
-            sm_ids::YOU_CANNOT_POLYMORPH_INTO_THE_DESIRED_FORM_IN_WATER,
+        return Err(Refusal(Some(RefusalLine::Text(
+            "You cannot polymorph into the desired form in water.",
         ))));
     }
     if p.is_mounted() {
-        return Err(Refusal(Some(RefusalLine::Sm(
-            sm_ids::YOU_CANNOT_TRANSFORM_WHILE_RIDING_A_PET,
+        return Err(Refusal(Some(RefusalLine::Text(
+            "You cannot transform while riding a pet.",
         ))));
     }
     // **Deliberate deviation, carried over from the inline block this replaces.**
@@ -1142,7 +1142,7 @@ fn possess_holything(
         .is_some_and(|t| (pos.z - t.z).abs() <= HOLYTHING_MAX_Z_GAP);
     if !near {
         return Err(Refusal(Some(RefusalLine::Sm(
-            sm_ids::THE_DISTANCE_IS_TOO_FAR_AND_SO_THE_CASTING_HAS_BEEN_CANCELLED,
+            sm_ids::THE_DISTANCE_IS_TOO_FAR_AND_SO_THE_CASTING_HAS_BEEN_STOPPED,
         ))));
     }
     // `!isAlikeDead() && !isCursedWeaponEquipped() && isClanLeader()`.
@@ -1182,8 +1182,8 @@ fn can_untransform(world: &World, caster: i32) -> Result<(), Refusal> {
         let over_landing = maybe_position(world, caster)
             .is_some_and(|pos| world.data.zone_data.in_landing_zone(pos.x, pos.y, pos.z));
         if !over_landing {
-            return Err(Refusal(Some(RefusalLine::Sm(
-                sm_ids::YOU_ARE_TOO_HIGH_TO_PERFORM_THIS_ACTION,
+            return Err(Refusal(Some(RefusalLine::Text(
+                "You are too high to perform this action.",
             ))));
         }
     }
@@ -1202,7 +1202,7 @@ fn call_pc(world: &World, caster: i32) -> Result<(), Refusal> {
         .any(|m| m.player_a == caster || m.player_b == caster)
     {
         return Err(Refusal(Some(RefusalLine::Sm(
-            sm_ids::A_USER_PARTICIPATING_IN_THE_OLYMPIAD_CANNOT_USE_SUMMONING_OR_TELEPORTING,
+            sm_ids::YOU_CANNOT_SUMMON_PLAYERS_WHO_ARE_CURRENTLY_PARTICIPATING_IN_THE_GRAND_OLYMPIAD,
         ))));
     }
     if world
@@ -1223,7 +1223,7 @@ fn call_pc(world: &World, caster: i32) -> Result<(), Refusal> {
     });
     if p.jailed || in_blocked_zone {
         return Err(Refusal(Some(RefusalLine::Sm(
-            sm_ids::YOU_CANNOT_USE_SUMMONING_OR_TELEPORTING_IN_THIS_AREA,
+            sm_ids::YOUR_TARGET_IS_IN_AN_AREA_WHICH_BLOCKS_SUMMONING,
         ))));
     }
     Ok(())
@@ -1283,7 +1283,7 @@ fn can_summon_pet(world: &World, caster: i32) -> Result<(), Refusal> {
     }
     if crate::game_loop::servitor::pet_of(world, caster).is_some() {
         return Err(Refusal(Some(RefusalLine::Sm(
-            sm_ids::YOU_MAY_NOT_SUMMON_MULTIPLE_PETS_AT_THE_SAME_TIME,
+            sm_ids::YOU_MAY_NOT_USE_MULTIPLE_PETS_OR_SERVITORS_AT_THE_SAME_TIME,
         ))));
     }
     if world
@@ -1294,7 +1294,7 @@ fn can_summon_pet(world: &World, caster: i32) -> Result<(), Refusal> {
             .has_component::<components::commerce::PrivateStore>(&caster)
     {
         return Err(Refusal(Some(RefusalLine::Sm(
-            sm_ids::YOU_CANNOT_SUMMON_DURING_A_TRADE_OR_WHILE_USING_A_PRIVATE_STORE,
+            sm_ids::YOU_CANNOT_SUMMON_DURING_A_TRADE_OR_WHILE_USING_THE_PRIVATE_SHOPS,
         ))));
     }
     if crate::game_loop::combat::has_attack_stance(world, caster) {

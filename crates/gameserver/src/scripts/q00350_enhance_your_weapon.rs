@@ -87,7 +87,7 @@ impl Q00350EnhanceYourWeapon {
         }
         // `levelCrystal`: only if the mob actually levels *this* crystal's stage.
         let Some(level_info) = level_info else {
-            ctx.send_sm(sm_ids::THE_SOUL_CRYSTAL_IS_REFUSING_TO_ABSORB_THE_SOUL);
+            ctx.send_sm(sm_ids::THE_SOUL_CRYSTAL_IS_REFUSING_TO_ABSORB_A_SOUL);
             return;
         };
         if ctx.roll(100) <= level_info.chance {
@@ -102,7 +102,7 @@ impl Q00350EnhanceYourWeapon {
             ctx.send_sm(sm_ids::THE_SOUL_CRYSTAL_SUCCEEDED_IN_ABSORBING_A_SOUL);
             ctx.give_items(leveled_item_id, 1);
         } else {
-            ctx.send_sm(sm_ids::THE_SOUL_CRYSTAL_WAS_NOT_ABLE_TO_ABSORB_THE_SOUL);
+            ctx.send_sm(sm_ids::THE_SOUL_CRYSTAL_WAS_NOT_ABLE_TO_ABSORB_A_SOUL);
         }
     }
 }

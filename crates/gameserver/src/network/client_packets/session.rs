@@ -1,12 +1,12 @@
 //! The handshake and character-selection packets: protocol version, auth,
-//! creation, and the hardware-id block that rides along with them.
+//! creation, slot selection, and the extended-packet header split.
 
 use commons::network::PacketReader;
 
-/// A client's hardware fingerprint (Java `ClientHardwareInfoHolder`, G31),
-/// reported by `RequestHardWareInfo`. Keyed off the MAC address for HWID
-/// punishments; the rest is shown by `//hwid`. Only the display-relevant fields
-/// are kept.
+/// A client's hardware fingerprint (Java `ClientHardwareInfoHolder`). Keyed
+/// off the MAC address for HWID punishments; the rest is shown by `//hwid`.
+/// Only the display-relevant fields are kept. Interlude has no
+/// `RequestHardWareInfo` packet, so nothing on the wire fills this in.
 #[derive(Debug, Clone, Default)]
 pub struct HardwareInfo {
     pub mac_address: String,
@@ -21,44 +21,6 @@ pub struct HardwareInfo {
     pub vga_driver_version: String,
 }
 
-impl HardwareInfo {
-    /// Parse a `RequestHardWareInfo` body (the 19-field `cdddddddd…` layout).
-    pub fn read(ex_body: &[u8]) -> Option<Self> {
-        let mut r = PacketReader::new(ex_body);
-        let mac_address = r.read_string()?;
-        let windows_platform_id = r.read_i32()?;
-        let windows_major_version = r.read_i32()?;
-        let windows_minor_version = r.read_i32()?;
-        let windows_build_number = r.read_i32()?;
-        r.read_i32()?; // directxVersion
-        r.read_i32()?; // directxRevision
-        let cpu_name = r.read_string()?;
-        let cpu_speed = r.read_i32()?;
-        let cpu_core_count = r.read_i32()?;
-        r.read_i32()?; // vgaCount
-        r.read_i32()?; // vgaPcxSpeed
-        r.read_i32()?; // physMemorySlot1
-        r.read_i32()?; // physMemorySlot2
-        r.read_i32()?; // physMemorySlot3
-        r.read_i32()?; // videoMemory
-        r.read_i32()?; // vgaVersion
-        let vga_name = r.read_string()?;
-        let vga_driver_version = r.read_string()?;
-        Some(Self {
-            mac_address,
-            windows_platform_id,
-            windows_major_version,
-            windows_minor_version,
-            windows_build_number,
-            cpu_name,
-            cpu_speed,
-            cpu_core_count,
-            vga_name,
-            vga_driver_version,
-        })
-    }
-}
-
 /// Split an extended-packet body (after the `0xD0` opcode) into its 2-byte LE
 /// sub-opcode and the remaining payload.
 pub fn read_ex_opcode(body_after_opcode: &[u8]) -> Option<(u16, &[u8])> {
@@ -67,17 +29,6 @@ pub fn read_ex_opcode(body_after_opcode: &[u8]) -> Option<(u16, &[u8])> {
     }
     let sub = u16::from_le_bytes([body_after_opcode[0], body_after_opcode[1]]);
     Some((sub, &body_after_opcode[2..]))
-}
-
-/// The name field of `RequestCharacterNameCreatable` (after the sub-opcode).
-pub fn read_name_creatable(ex_body: &[u8]) -> Option<String> {
-    PacketReader::new(ex_body).read_string()
-}
-
-/// The quest-zone id of `ExSendSelectedQuestZoneID` (`readInt`, after the
-/// sub-opcode).
-pub fn read_selected_quest_zone_id(ex_body: &[u8]) -> Option<i32> {
-    PacketReader::new(ex_body).read_i32()
 }
 
 /// Port of `clientpackets/ProtocolVersion`. Never encrypted (first packet).
@@ -159,7 +110,8 @@ impl CharacterCreate {
     }
 }
 
-/// `clientpackets/CharacterDelete` / `CharacterRestore` — both carry a char
+/// `clientpackets/CharacterDelete` / `CharacterRestore` / the leading field of
+/// `CharacterSelect` (whose trailing short + 3 ints are unused) — a char
 /// slot. `RequestUnEquipItem`'s single `int` field (a body-part bitmask, not a
 /// slot index — see `Inventory::unequip_slot`) has the same shape, so it
 /// reuses this reader too.

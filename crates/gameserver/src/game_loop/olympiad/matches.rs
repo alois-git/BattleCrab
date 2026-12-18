@@ -8,12 +8,13 @@ use super::save_all;
 use super::send_sm_int;
 use crate::game_loop::helpers::is_dead;
 use crate::game_loop::helpers::send_sm_bare_to_player as send_sm;
+use crate::game_loop::helpers::send_to_player;
 use crate::game_loop::space::position::pos_of;
 use crate::model::Player;
 use crate::model::components::player::OlympiadObserver;
 use crate::model::olympiad::NobleStats;
 use crate::model::olympiad::OlympiadMatch;
-use crate::network::server_packets::sm_ids;
+use crate::network::server_packets::{self as sp, sm_ids};
 use crate::scheduler::ScheduledTask;
 use crate::scheduler::ms_to_ticks;
 use crate::world::World;
@@ -206,6 +207,9 @@ pub(crate) fn handle_countdown(world: &mut World, arena: usize, step: usize) {
                 );
                 crate::game_loop::death::teleport_player(world, oid, spawn.0, spawn.1, spawn.2);
                 strip_buffs(world, oid);
+                // CT_0 `OlympiadGame.portPlayersToArena`: both fighters get the
+                // RED olympiad HUD.
+                send_to_player(world, oid, sp::ex_olympiad_mode(sp::olympiad_mode::RED));
             }
         }
         Fight => {
@@ -214,6 +218,22 @@ pub(crate) fn handle_countdown(world: &mut World, arena: usize, step: usize) {
             let now_tick = world.tick;
             if let Some(mm) = world.olympiad.matches.iter_mut().find(|x| x.arena == arena) {
                 mm.deadline_tick = now_tick + ms_to_ticks(battle_ms);
+            }
+            // CT_0 `OlympiadGameTask` at battle start: each fighter sees the
+            // other as side 1; spectators see both sides.
+            let info_a = olympiad_user_info(world, m.player_a, 1);
+            let info_b = olympiad_user_info(world, m.player_b, 1);
+            if let Some(pkt) = info_b.clone() {
+                send_to_player(world, m.player_a, pkt);
+            }
+            if let Some(pkt) = info_a.clone() {
+                send_to_player(world, m.player_b, pkt);
+            }
+            let side_b = olympiad_user_info(world, m.player_b, 2);
+            for spec in spectators(world, arena) {
+                for pkt in [info_a.clone(), side_b.clone()].into_iter().flatten() {
+                    send_to_player(world, spec, pkt);
+                }
             }
             world.scheduler.schedule(
                 fire_at(world, MATCH_POLL_MS),
@@ -321,7 +341,7 @@ fn resolve_match(world: &mut World, m: &OlympiadMatch, result: &MatchResult) {
                 n.points = (n.points - diff).max(0);
                 n.comp_lost += 1;
             });
-            send_sm(world, *winner, sm_ids::CONGRATULATIONS_C1_YOU_WIN_THE_MATCH);
+            send_sm(world, *winner, sm_ids::CONGRATULATIONS_S1_YOU_WIN_THE_MATCH);
         }
         MatchResult::Draw => {
             update_noble(world, m.player_a, |n| n.comp_drawn += 1);
@@ -337,19 +357,58 @@ fn resolve_match(world: &mut World, m: &OlympiadMatch, result: &MatchResult) {
         });
     }
 
-    // Port the fighters back to the overworld and free them.
+    // Port the fighters back to the overworld and free them (CT_0
+    // `portPlayersBack`: `ExOlympiadMatchEnd` first, then the olympiad HUD is
+    // dropped with `ExOlympiadMode(NONE)`).
     for (oid, ret) in [(m.player_a, m.return_a), (m.player_b, m.return_b)] {
         world.olympiad.in_competition.remove(&oid);
         world
             .objects
             .remove_component::<crate::model::components::space::InstanceId>(&oid);
         if is_online(world, oid) {
+            send_to_player(world, oid, sp::ex_olympiad_match_end());
             crate::game_loop::death::teleport_player(world, oid, ret.0, ret.1, ret.2);
+            send_to_player(world, oid, sp::ex_olympiad_mode(sp::olympiad_mode::NONE));
         }
+    }
+    for spec in spectators(world, m.arena) {
+        send_to_player(world, spec, sp::ex_olympiad_match_end());
     }
     world.olympiad.matches.retain(|x| x.arena != m.arena);
     world.instances.destroy(m.instance_id);
     save_all(world);
+}
+
+/// CT_0 `ExOlympiadUserInfo(player, side)` for a fighter.
+fn olympiad_user_info(world: &World, object_id: i32, side: u8) -> Option<Vec<u8>> {
+    let p = world.objects.get_component::<Player>(&object_id)?;
+    let v = world
+        .objects
+        .get_component::<crate::model::components::stats::Vitals>(&object_id)?;
+    let pv = world
+        .objects
+        .get_component::<crate::model::components::stats::PlayerVitals>(&object_id)?;
+    Some(sp::ex_olympiad_user_info(
+        side,
+        object_id,
+        &p.name,
+        p.class_id,
+        (v.cur_hp as i32, v.max_hp),
+        (pv.cur_cp as i32, pv.max_cp),
+    ))
+}
+
+/// The players spectating stadium `arena`.
+fn spectators(world: &mut World, arena: usize) -> Vec<i32> {
+    let mut out = Vec::new();
+    world
+        .objects
+        .for_each_mut::<(&Player, &OlympiadObserver)>(|(p, o)| {
+            if o.arena == arena as i32 {
+                out.push(p.object_id);
+            }
+        });
+    out
 }
 
 /// `validateWinner`'s `pointDiff`: `min(winnerPts, loserPts) / divider`,

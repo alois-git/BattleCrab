@@ -15,7 +15,7 @@ use crate::model::components::space::Position;
 fn boat_announced(packets: &[Vec<u8>], msg_id: u32) -> bool {
     packets.iter().any(|p| {
         p.len() >= 17
-            && p[0] == server_packets::opcodes::SAY2
+            && p[0] == server_packets::opcodes::CREATURE_SAY
             && i32::from_le_bytes([p[5], p[6], p[7], p[8]])
                 == crate::enums::ChatType::Boat.client_id()
             && i32::from_le_bytes([p[13], p[14], p[15], p[16]]) == msg_id as i32

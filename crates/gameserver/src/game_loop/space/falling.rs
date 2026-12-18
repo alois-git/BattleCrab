@@ -250,7 +250,7 @@ pub(crate) fn falling_damage_tick(world: &mut World) {
         send_sm_to_player(
             world,
             oid,
-            sm_ids::YOU_RECEIVED_S1_FALLING_DAMAGE,
+            sm_ids::YOU_RECEIVED_S1_DAMAGE_FROM_TAKING_A_HIGH_FALL,
             &[SmParam::Int(damage)],
         );
     }

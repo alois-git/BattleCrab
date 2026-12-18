@@ -11,7 +11,7 @@
 use crate::game_loop::admin::find_online_player;
 use crate::game_loop::combat::target;
 use crate::game_loop::helpers::{nth_arg, object_name};
-use crate::game_loop::helpers::{send_message, send_sm_bare_to_client, send_to_client};
+use crate::game_loop::helpers::{send_message, send_sm_bare_to_client};
 use crate::game_loop::net::broadcast;
 use crate::game_loop::npc;
 use crate::game_loop::npc::is_creature;
@@ -36,7 +36,7 @@ fn perform_social(world: &World, action: i32, target: i32, gm_client_id: u32) ->
         .objects
         .has_component::<crate::model::npc::Npc>(&target);
     // (Java also rejects `Chest` NPCs outright; no Chest type exists here.)
-    if is_npc && !(1..=20).contains(&action) {
+    if is_npc && !(1..=3).contains(&action) {
         send_sm_bare_to_client(world, gm_client_id, sm_ids::NOTHING_HAPPENED);
         return false;
     }
@@ -365,8 +365,7 @@ pub(super) fn admin_para(
     } else {
         "FLESH_STONE"
     };
-    let ave =
-        crate::model::skill::abnormal::abnormal_visual_client_id(ave_name).expect("known AVE");
+    let ave = crate::model::skill::abnormal::abnormal_visual_index(ave_name).expect("known AVE");
     let targets: Vec<i32> = if all {
         let Some(origin) = maybe_position(world, object_id) else {
             return;
@@ -403,8 +402,7 @@ pub(super) fn admin_para(
 
 /// `//bighead` / `//shrinkhead` — the BIG_HEAD abnormal visual on the target.
 pub(super) fn admin_bighead(world: &mut World, client_id: u32, object_id: i32, on: bool) {
-    let ave =
-        crate::model::skill::abnormal::abnormal_visual_client_id("BIG_HEAD").expect("known AVE");
+    let ave = crate::model::skill::abnormal::abnormal_visual_index("BIG_HEAD").expect("known AVE");
     let target = target::current(world, object_id).unwrap_or(object_id);
     set_admin_visual(world, target, ave, on);
     super::flags::push_admin_visuals(world, target);
@@ -574,69 +572,14 @@ pub(super) fn admin_playmovie(world: &mut World, client_id: u32, args: &[&str]) 
         .get_component::<Player>(&object_id)
         .is_some_and(|p| p.teleporting);
     if !teleporting {
-        send_to_client(
+        // Interlude has no scene-player packet.
+        let _ = movie_id;
+        send_message(
             world,
             client_id,
-            crate::network::enter_world::ex_start_scene_player(movie_id),
+            "Movies are not supported on this chronicle.",
         );
     }
-}
-
-/// `EndScenePlayer` (ex 0x58) — the client's own notice that the cinematic
-/// finished. Java: ignored unless the echoed id matches the running movie,
-/// then `stopMovie()` — which also answers `ExStopScenePlayer`, harmless for
-/// a scene the client already ended.
-pub(crate) fn handle_end_scene_player(world: &mut World, client_id: u32, ex_body: &[u8]) {
-    let mut r = commons::network::PacketReader::new(ex_body);
-    let Some(movie_id) = r.read_i32() else {
-        return;
-    };
-    let Some(object_id) = world.player_oid(client_id) else {
-        return;
-    };
-    let matches = world
-        .objects
-        .get_component::<crate::model::components::space::InMovie>(&object_id)
-        .is_some_and(|m| movie_id != 0 && m.movie_id == movie_id);
-    if matches {
-        stop_movie(world, client_id, object_id);
-    }
-}
-
-/// `RequestExEscapeScene` (ex 0x90) — the player pressed Esc. Java routes
-/// this through `MovieHolder.playerEscapeVote`: refused for a non-escapable
-/// movie; with a single viewer (the only case on this dist — `//playmovie`
-/// plays to the GM alone) the vote passes at once and the movie stops.
-pub(crate) fn handle_escape_scene(world: &mut World, client_id: u32) {
-    let Some(object_id) = world.player_oid(client_id) else {
-        return;
-    };
-    let escapable = world
-        .objects
-        .get_component::<crate::model::components::space::InMovie>(&object_id)
-        .is_some_and(|m| m.escapable);
-    if escapable {
-        stop_movie(world, client_id, object_id);
-    }
-}
-
-/// Java `Player.stopMovie` — send `ExStopScenePlayer` and clear the state.
-fn stop_movie(world: &mut World, client_id: u32, object_id: i32) {
-    let movie_id = world
-        .objects
-        .get_component::<crate::model::components::space::InMovie>(&object_id)
-        .map(|m| m.movie_id);
-    let Some(movie_id) = movie_id else {
-        return;
-    };
-    send_to_client(
-        world,
-        client_id,
-        crate::network::enter_world::ex_stop_scene_player(movie_id),
-    );
-    world
-        .objects
-        .remove_component::<crate::model::components::space::InMovie>(&object_id);
 }
 
 /// `//event_trigger <id> [true|false]` — toggle a client emitter for everyone
@@ -689,6 +632,4 @@ pub(super) fn admin_set_displayeffect(
     {
         n.display_effect = state;
     }
-    let pkt = crate::network::enter_world::ex_change_npc_state(target, state);
-    broadcast::broadcast_including_self(world, object_id, &pkt);
 }

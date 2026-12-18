@@ -289,7 +289,7 @@ fn the_recall_gate_refuses_each_state_with_javas_message_and_order() {
         .dead = true;
     assert_eq!(
         check_summon_target_status(&world, MEMBER).map(|(id, _)| id),
-        Some(sm_ids::C1_IS_DEAD_AT_THE_MOMENT_AND_CANNOT_BE_SUMMONED_OR_TELEPORTED)
+        Some(sm_ids::S1_IS_DEAD_AT_THE_MOMENT_AND_CANNOT_BE_SUMMONED)
     );
 
     // Faking it counts as dead — Java's `isAlikeDead()`, not `isDead()`.
@@ -297,7 +297,7 @@ fn the_recall_gate_refuses_each_state_with_javas_message_and_order() {
     flag(&mut world, effect_flag::FAKE_DEATH);
     assert_eq!(
         check_summon_target_status(&world, MEMBER).map(|(id, _)| id),
-        Some(sm_ids::C1_IS_DEAD_AT_THE_MOMENT_AND_CANNOT_BE_SUMMONED_OR_TELEPORTED),
+        Some(sm_ids::S1_IS_DEAD_AT_THE_MOMENT_AND_CANNOT_BE_SUMMONED),
         "fake death blocks the recall too"
     );
 
@@ -308,7 +308,7 @@ fn the_recall_gate_refuses_each_state_with_javas_message_and_order() {
     start_olympiad_match(&mut world, MEMBER, 999);
     assert_eq!(
         check_summon_target_status(&world, MEMBER).map(|(id, _)| id),
-        Some(sm_ids::C1_IS_ENGAGED_IN_COMBAT_AND_CANNOT_BE_SUMMONED_OR_TELEPORTED),
+        Some(sm_ids::S1_IS_ENGAGED_IN_COMBAT_AND_CANNOT_BE_SUMMONED),
         "root wins over the olympiad — Java's branch order, not a precedence rule"
     );
 
@@ -318,7 +318,7 @@ fn the_recall_gate_refuses_each_state_with_javas_message_and_order() {
     let (id, params) = check_summon_target_status(&world, MEMBER).expect("refused");
     assert_eq!(
         id,
-        sm_ids::A_USER_PARTICIPATING_IN_THE_OLYMPIAD_CANNOT_USE_SUMMONING_OR_TELEPORTING
+        sm_ids::YOU_CANNOT_SUMMON_PLAYERS_WHO_ARE_CURRENTLY_PARTICIPATING_IN_THE_GRAND_OLYMPIAD
     );
     assert!(params.is_empty(), "Java sends this one with no name");
 
@@ -326,10 +326,7 @@ fn the_recall_gate_refuses_each_state_with_javas_message_and_order() {
     let mut world = world_with_member();
     world.olympiad.non_class_registers.insert(MEMBER);
     let (id, params) = check_summon_target_status(&world, MEMBER).expect("refused");
-    assert_eq!(
-        id,
-        sm_ids::C1_IS_IN_AN_AREA_WHICH_BLOCKS_SUMMONING_OR_TELEPORTING_2
-    );
+    assert_eq!(id, sm_ids::S1_IS_IN_A_STATE_WHICH_PREVENTS_SUMMONING);
     assert!(
         matches!(params.first(), Some(SmParam::Text(_))),
         "addString, not addPcName — a real wire difference: {params:?}"
@@ -345,7 +342,7 @@ fn the_recall_gate_refuses_each_state_with_javas_message_and_order() {
     let (id, params) = check_summon_target_status(&world, MEMBER).expect("refused");
     assert_eq!(
         id,
-        sm_ids::C1_IS_IN_AN_AREA_WHICH_BLOCKS_SUMMONING_OR_TELEPORTING,
+        sm_ids::S1_IS_IN_AN_AREA_WHICH_BLOCKS_SUMMONING,
         "1895, not the 1908 the observer branch uses"
     );
     assert!(matches!(params.first(), Some(SmParam::Text(_))));
@@ -358,10 +355,7 @@ fn the_recall_gate_refuses_each_state_with_javas_message_and_order() {
         .unwrap()
         .mount_type = 2;
     let (id, params) = check_summon_target_status(&world, MEMBER).expect("refused");
-    assert_eq!(
-        id,
-        sm_ids::YOU_CANNOT_USE_SUMMONING_OR_TELEPORTING_IN_THIS_AREA
-    );
+    assert_eq!(id, sm_ids::YOUR_TARGET_IS_IN_AN_AREA_WHICH_BLOCKS_SUMMONING);
     assert!(params.is_empty());
 
     // …but a strider is not flying, so it does not block.

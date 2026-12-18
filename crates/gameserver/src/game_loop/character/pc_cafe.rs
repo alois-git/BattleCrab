@@ -65,7 +65,10 @@ fn maybe_double(world: &mut World, points: i32, single_message: i16) -> (i32, i1
     if world.cfg.premium.pc_cafe_enable_double_points
         && world.roll(100) < world.cfg.premium.pc_cafe_double_points_chance
     {
-        (points * 2, sm_ids::DOUBLE_POINTS_YOU_EARNED_S1_PA_POINT_S)
+        (
+            points * 2,
+            sm_ids::DOUBLE_POINTS_YOU_ACQUIRED_S1_PC_BANG_POINT,
+        )
     } else {
         (points, single_message)
     }
@@ -171,20 +174,17 @@ pub(crate) fn give_retail_point(world: &mut World, player_object_id: i32) {
     // "fixing" it here would diverge from the reference server on any config
     // where the two are comparable.
     if points >= world.cfg.premium.pc_cafe_max_points {
-        send_to_player(
+        crate::game_loop::helpers::send_message_to_player(
             world,
             player_object_id,
-            server_packets::system_message_with(
-                sm_ids::YOU_HAVE_EARNED_THE_MAXIMUM_NUMBER_OF_PA_POINTS,
-                &[],
-            ),
+            "The maximum accumulation allowed of PC cafe points has been exceeded. You can no longer acquire PC cafe points.",
         );
         return;
     }
     if world.cfg.premium.pc_cafe_random_point {
         points = randomize(world, points);
     }
-    let (points, message_id) = maybe_double(world, points, sm_ids::YOU_EARNED_S1_PA_POINT_S);
+    let (points, message_id) = maybe_double(world, points, sm_ids::YOU_ACQUIRED_S1_PC_BANG_POINT);
     award(world, player_object_id, points, message_id);
 }
 
@@ -222,13 +222,10 @@ pub(crate) fn give_point(world: &mut World, player_object_id: i32, exp: f64) {
     }
     // Unlike the retail-like path, *this* max check reads the balance.
     if points_of(world, player_object_id) >= world.cfg.premium.pc_cafe_max_points {
-        send_to_player(
+        crate::game_loop::helpers::send_message_to_player(
             world,
             player_object_id,
-            server_packets::system_message_with(
-                sm_ids::YOU_HAVE_EARNED_THE_MAXIMUM_NUMBER_OF_PA_POINTS,
-                &[],
-            ),
+            "The maximum accumulation allowed of PC cafe points has been exceeded. You can no longer acquire PC cafe points.",
         );
         return;
     }
@@ -251,14 +248,14 @@ pub(crate) fn give_point(world: &mut World, player_object_id: i32, exp: f64) {
     }
     // **Java's else branch sends the *double-points* message too** — both arms
     // of `givePcCafePoint`'s if/else assign
-    // `DOUBLE_POINTS_YOU_EARNED_S1_PA_POINT_S`, where the sibling
+    // `DOUBLE_POINTS_YOU_ACQUIRED_S1_PC_BANG_POINT`, where the sibling
     // `giveRetailPcCafePont` correctly uses the single-point string. A
     // copy-paste slip upstream, but it is what a player on the reference server
     // sees, so it is what they see here.
     let (points, message_id) = maybe_double(
         world,
         points,
-        sm_ids::DOUBLE_POINTS_YOU_EARNED_S1_PA_POINT_S,
+        sm_ids::DOUBLE_POINTS_YOU_ACQUIRED_S1_PC_BANG_POINT,
     );
     award(world, player_object_id, points, message_id);
 }

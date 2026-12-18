@@ -2,7 +2,6 @@ use super::DbEvent;
 use super::EventTx;
 use super::clear_ground_items;
 use super::load_all_block_lists;
-use super::load_bot_reports;
 use super::load_buffer_schemes;
 use super::load_buy_list_stock;
 use super::load_castles;
@@ -21,10 +20,8 @@ use super::load_ground_items;
 use super::load_hero_diary;
 use super::load_heroes;
 use super::load_hired_siege_guards;
-use super::load_item_auctions;
 use super::load_lottery;
 use super::load_lottery_draws;
-use super::load_mail;
 use super::load_manor_procure;
 use super::load_manor_production;
 use super::load_mdt_bets;
@@ -34,9 +31,6 @@ use super::load_offline_traders;
 use super::load_olympiad;
 use super::load_premium;
 use super::load_punishments;
-use super::load_recruit_applicants;
-use super::load_recruit_clans;
-use super::load_recruit_waiting;
 use super::load_residence_functions;
 use super::load_siege_clans;
 use super::load_siege_guards;
@@ -131,20 +125,9 @@ pub(crate) async fn send_boot_events(
         bets: load_mdt_bets(db).await,
     });
 
-    // Item auctions + bids (Java `ItemAuctionManager` boot load, G30.5) —
-    // likewise unprompted, before `ClansLoaded`.
-    let (next_auction_id, auctions) = load_item_auctions(db).await;
-    let _ = event_tx.send(DbEvent::ItemAuctionsLoaded {
-        next_auction_id,
-        auctions,
-    });
-
-    // Mail + attachments + the offline name->id table (Java `MailManager.load`
-    // and `CharInfoTable`, G30) — likewise unprompted, before `ClansLoaded`.
-    let (messages, attachments) = load_mail(db).await;
-    let _ = event_tx.send(DbEvent::MailLoaded {
-        messages,
-        attachments,
+    // The offline name->id table (Java `CharInfoTable`) and every ignore list
+    // — likewise unprompted, before `ClansLoaded`.
+    let _ = event_tx.send(DbEvent::CharNamesLoaded {
         char_ids_by_name: load_char_ids_by_name(db).await,
         block_lists: load_all_block_lists(db).await,
     });
@@ -155,11 +138,6 @@ pub(crate) async fn send_boot_events(
     let _ = event_tx.send(DbEvent::PunishmentsLoaded {
         next_id: next_punishment_id,
         punishments,
-    });
-
-    // Java `BotReportTable`'s constructor load — likewise unprompted.
-    let _ = event_tx.send(DbEvent::BotReportsLoaded {
-        rows: load_bot_reports(db).await,
     });
 
     // `FavoriteBoard` favorites cache — likewise unprompted, before `ClansLoaded`.
@@ -249,9 +227,6 @@ pub(crate) async fn send_boot_events(
         clans: load_clans(db).await,
         wars: load_clan_wars(db).await,
         crests: load_crests(db).await,
-        recruit_clans: load_recruit_clans(db).await,
-        recruit_waiting: load_recruit_waiting(db).await,
-        recruit_applicants: load_recruit_applicants(db).await,
         notices: load_clan_notices(db).await,
     });
 }

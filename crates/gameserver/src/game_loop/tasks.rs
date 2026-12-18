@@ -16,9 +16,7 @@ use super::commerce::crafting;
 use super::commerce::shop;
 use super::events;
 use super::items::cursed_weapon;
-use super::mail;
 use super::manor;
-use super::moderation::bot_report;
 use super::moderation::punishment;
 use super::npc;
 use super::olympiad;
@@ -38,7 +36,6 @@ use super::upkeep::daily_tasks;
 use super::upkeep::restart;
 use crate::game_loop::combat::duel;
 use crate::game_loop::items::ground_items;
-use crate::game_loop::items::item_auction;
 use crate::game_loop::items::item_mana;
 use crate::game_loop::npc::area;
 use crate::game_loop::npc::bosses::antharas;
@@ -481,9 +478,6 @@ pub(crate) fn apply_due_tasks(world: &mut World) {
             }
             ScheduledTask::DuelCountdown { duel_id } => duel::handle_countdown(world, duel_id),
             ScheduledTask::DuelTick { duel_id } => duel::handle_tick(world, duel_id),
-            ScheduledTask::PartyLootChangeTimeout { party_id, seq } => {
-                party::handle_loot_change_timeout(world, party_id, seq);
-            }
             ScheduledTask::QuestTimer {
                 quest,
                 name,
@@ -517,9 +511,6 @@ pub(crate) fn apply_due_tasks(world: &mut World) {
             ScheduledTask::DailyReset => {
                 daily_tasks::handle_daily_reset(world);
             }
-            ScheduledTask::BotReportPointsReset => {
-                bot_report::handle_points_reset(world);
-            }
             ScheduledTask::SiegeEnd { castle_id } => {
                 siege::end_siege(world, castle_id);
             }
@@ -547,9 +538,6 @@ pub(crate) fn apply_due_tasks(world: &mut World) {
             }
             ScheduledTask::CursedWeaponExpiry { item_id } => {
                 cursed_weapon::handle_expiry(world, item_id);
-            }
-            ScheduledTask::MailExpire { message_id } => {
-                mail::handle_expiry(world, message_id);
             }
             ScheduledTask::TvtTeleportToArena => {
                 events::tvt::teleport_to_arena(world);
@@ -586,9 +574,6 @@ pub(crate) fn apply_due_tasks(world: &mut World) {
             ScheduledTask::LotteryStopSelling => lottery::stop_selling(world),
             ScheduledTask::LotteryFinish => lottery::finish_begin(world),
             ScheduledTask::MonsterRaceTick => monster_race::tick(world),
-            ScheduledTask::ItemAuctionState { auction_id } => {
-                item_auction::run_state_task(world, auction_id)
-            }
             ScheduledTask::PunishmentExpire { punishment_id } => {
                 punishment::on_expire(world, punishment_id)
             }

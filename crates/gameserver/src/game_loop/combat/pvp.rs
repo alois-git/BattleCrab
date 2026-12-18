@@ -22,17 +22,6 @@ use crate::game_loop::party::command_channel;
 use crate::game_loop::space::position::region_cell_of;
 use crate::game_loop::{clans, combat, siege};
 
-/// `RelationChanged.RELATION_INSIEGE` (0x200) — the "in a siege" bit.
-const RELATION_INSIEGE: i32 = 0x200;
-/// `RelationChanged.RELATION_ENEMY` (0x1000) — the red, attackable siege icon.
-const RELATION_ENEMY: i32 = 0x1000;
-/// `RelationChanged.RELATION_ALLY` (0x800) — the blue same-side siege icon.
-const RELATION_ALLY: i32 = 0x800;
-/// `RelationChanged.RELATION_ATTACKER` (0x400) — set on a besieger's own crown.
-const RELATION_ATTACKER: i32 = 0x400;
-/// `Player.getSiegeState()`'s attacker value.
-const ATTACKER_SIDE: u8 = 1;
-
 /// The flag blinks (value 2) over its final 20 s (`PvpFlagTaskManager`).
 const PVP_BLINK_TICKS: u64 = 200;
 
@@ -348,41 +337,6 @@ pub(crate) fn update_pvp_status_target(world: &mut World, object_id: i32, target
     set_flag_lasts(world, object_id, ticks);
 }
 
-/// Siege relation bits for `subject` as `other` sees them — Java
-/// `Player.getRelation(target)`'s `_siegeState != 0` block, where `this` is the
-/// subject the packet describes.
-///
-/// **Argument order is load-bearing.** The bits describe the *subject*: INSIEGE
-/// appears only if the subject is a registered participant, ATTACKER only if
-/// the subject is a besieger. Only the ENEMY-vs-ALLY choice is symmetric. The
-/// previous zone-derived implementation *was* symmetric, so the call sites
-/// could pass either order; they can't now.
-fn siege_relation_bits(world: &World, subject_oid: i32, other_oid: i32) -> i32 {
-    let subject_state = siege_state_of(world, subject_oid);
-    if subject_state == 0 {
-        return 0;
-    }
-    let mut bits = RELATION_INSIEGE;
-    if subject_state == siege_state_of(world, other_oid) {
-        bits |= RELATION_ALLY;
-    } else {
-        bits |= RELATION_ENEMY;
-    }
-    if subject_state == ATTACKER_SIDE {
-        bits |= RELATION_ATTACKER;
-    }
-    bits
-}
-
-/// Java `Player.getSiegeState()`.
-fn siege_state_of(world: &World, object_id: i32) -> u8 {
-    world
-        .objects
-        .get_component::<Player>(&object_id)
-        .map(|p| p.siege_state)
-        .unwrap_or(0)
-}
-
 /// The castle whose *active* siege zone both players stand in, if any.
 fn both_in_same_active_siege(world: &World, a_oid: i32, b_oid: i32) -> Option<i32> {
     match (
@@ -405,16 +359,14 @@ pub(crate) fn sendinfo_relation_changed(
     subject_oid: i32,
     viewer_oid: i32,
 ) -> Vec<u8> {
-    let base = player_info::relation_to(world, subject_oid, viewer_oid);
-    let siege = siege_relation_bits(world, subject_oid, viewer_oid);
-    let war = clans::war_relation_bits(world, subject_oid, viewer_oid);
+    let relation = player_info::relation_to(world, subject_oid, viewer_oid);
     let reputation = world
         .objects
         .get_component::<Player>(&subject_oid)
         .map_or(0, |p| p.reputation);
     server_packets::relation_changed(
         subject_oid,
-        base | siege | war,
+        relation,
         is_player_auto_attackable(world, viewer_oid, subject_oid),
         reputation,
         flag_of(world, subject_oid),
@@ -460,9 +412,7 @@ pub(crate) fn broadcast_siege_relation(world: &World, object_id: i32) {
         // How `object_id` relates to (and is attackable by) this viewer.
         cs.send(server_packets::relation_changed(
             object_id,
-            player_info::relation_to(world, object_id, viewer)
-                | siege_relation_bits(world, object_id, viewer)
-                | clans::war_relation_bits(world, object_id, viewer),
+            player_info::relation_to(world, object_id, viewer),
             is_player_auto_attackable(world, viewer, object_id),
             my_rep,
             my_flag,
@@ -475,9 +425,7 @@ pub(crate) fn broadcast_siege_relation(world: &World, object_id: i32) {
                 mc,
                 server_packets::relation_changed(
                     viewer,
-                    player_info::relation_to(world, viewer, object_id)
-                        | siege_relation_bits(world, viewer, object_id)
-                        | clans::war_relation_bits(world, viewer, object_id),
+                    player_info::relation_to(world, viewer, object_id),
                     is_player_auto_attackable(world, object_id, viewer),
                     v_rep,
                     v_flag,
