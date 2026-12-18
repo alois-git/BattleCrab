@@ -366,6 +366,10 @@ pub(crate) fn teleport_player(world: &mut World, player_oid: i32, x: i32, y: i32
     // Java grounds the z on the geodata (`GeoEngine.getHeight`, non-flying)
     // and then lifts it "a bit" (`z += 5`).
     let z = world.geo.get_height(x, y, z) + 5;
+    // `Player.teleToLocation`: a teleport takes the player off their boat.
+    world
+        .objects
+        .remove_component::<crate::model::boat::InVehicle>(&player_oid);
     world.objects.remove_component::<Movement>(&player_oid);
     world.objects.remove_component::<Intent>(&player_oid);
     world

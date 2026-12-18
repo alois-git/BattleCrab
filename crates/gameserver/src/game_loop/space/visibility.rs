@@ -121,6 +121,20 @@ fn send_char_info_with(
         }
     }
     observer.send(packet.clone());
+    // Java `Player.sendInfo`: a player aboard a boat is followed by the
+    // `GetOnVehicle` that seats them on its deck.
+    if let Some(v) = world
+        .objects
+        .get_component::<crate::model::boat::InVehicle>(&player_id)
+    {
+        observer.send(server_packets::get_on_vehicle(
+            player_id,
+            v.boat_object_id,
+            v.seat_x,
+            v.seat_y,
+            v.seat_z,
+        ));
+    }
     // Java `Player.sendInfo` pairs each CharInfo with a RelationChanged, so the
     // viewer learns the relation bits CharInfo can't carry — notably the
     // clan-leader crown (`RELATION_LEADER`). Without it a leader shows no crown
@@ -386,6 +400,9 @@ fn send_surroundings(
         }
         send_static_object_info(world, my_session, so_id);
     }
+    if my_instance == 0 {
+        crate::game_loop::space::boats::send_boats_in_view(world, my_session, my_region);
+    }
     for item_id in world.ground_items_visible_from(my_region) {
         if crate::game_loop::helpers::instance_of(world, item_id) != my_instance {
             continue;
@@ -555,6 +572,9 @@ pub(crate) fn update_region(world: &mut World, object_id: i32) {
             if !regions_adjacent(new, so_region.0) {
                 cs.send(server_packets::delete_object(so_id));
             }
+        }
+        if my_instance == 0 {
+            crate::game_loop::space::boats::send_boat_view_deltas(world, cs, old, new);
         }
         // Ground-item deltas, same shape (SpawnItem in / DeleteObject out).
         for item_id in world.ground_items_visible_from(new) {

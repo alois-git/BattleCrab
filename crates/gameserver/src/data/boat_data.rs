@@ -6,10 +6,8 @@
 //! `<action sound messageId messageId2 wait>` announcement schedule and its
 //! `<ticket itemId x y z>` fare.
 //!
-//! BattleCrab's ferry engine (`game_loop/space/boats.rs`) predates this file —
-//! Classic has no `BoatData.xml` — and still sails four hard-coded routes; CT_0
-//! ships five (it adds `rune_glu_ship`). Driving the engine from this table is
-//! recorded in `docs/PURE_INTERLUDE.md`.
+//! The boat engine (`game_loop/space/boats.rs`, CT_0 `BoatManager`) sails one
+//! boat per route.
 
 use crate::data::xml;
 use crate::data::xml::{attr_i32, attr_str};

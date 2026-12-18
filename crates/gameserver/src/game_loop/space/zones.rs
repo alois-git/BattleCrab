@@ -49,12 +49,20 @@ pub(crate) fn revalidate_zone(world: &mut World, object_id: i32, force: bool) {
         }
     }
 
-    let new_mask = apply_zone_config(
+    let mut new_mask = apply_zone_config(
         world,
         object_id,
         (pos.x, pos.y, pos.z),
         world.data.zone_data.mask_at(pos.x, pos.y, pos.z),
     );
+    // `RequestGetOnVehicle` sets `ZoneId.PEACE` on the player until
+    // `RequestGetOffVehicle` clears it: aboard a boat is a peace zone.
+    if world
+        .objects
+        .has_component::<crate::model::boat::InVehicle>(&object_id)
+    {
+        new_mask |= crate::data::zone_data::ZoneKind::Peace.bit();
+    }
 
     // Compass indicator (`Player.revalidateZone`'s tail): peace icon vs
     // general, only pushed when the code changes. Siege/PvP/altered codes

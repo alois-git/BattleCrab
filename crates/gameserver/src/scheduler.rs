@@ -253,30 +253,16 @@ pub enum ScheduledTask {
     DespawnNpc {
         npc_oid: i32,
     },
-    /// Boats (G24.5): the ferry reached its current waypoint — snap there,
-    /// broadcast its position, and set sail for the next one.
-    BoatArrive {
+    /// Boats: CT_0 `BoatManager.BoatRoute.run` — execute the boat's current
+    /// station (its next announcement action, departure delay, dock wait or
+    /// departure). Scheduled by the boat's own previous step.
+    BoatEngine {
         boat_object_id: i32,
     },
-    /// Boats: the dock anchor dwell elapsed — the ferry weighs anchor and sails
-    /// on (players could board/disembark while it was anchored).
-    BoatDepart {
+    /// Boats: advance a sailing boat (and its passengers) along its current
+    /// leg; on reaching the station it stops and its engine runs 10 ms later.
+    BoatMove {
         boat_object_id: i32,
-    },
-    /// Boats: run the next stage of a harbor dwell — broadcast its departure
-    /// announcements and schedule the following stage (or depart after the last).
-    BoatDwellStage {
-        boat_object_id: i32,
-        stage: usize,
-    },
-    /// Boats: an in-transit "the ferry will arrive in ~N minutes" shout, fired
-    /// at a fixed offset after departure (only while the boat is still sailing).
-    BoatVoyageShout {
-        boat_object_id: i32,
-        /// Index into the boat's route `schedules` of the departed harbor.
-        schedule: u16,
-        /// Index into that schedule's `voyage` shout list.
-        shout: u16,
     },
     /// Olympiad (G25): the daily competition window opens (18:00 on a
     /// competition day) — registration/matches allowed until it closes.

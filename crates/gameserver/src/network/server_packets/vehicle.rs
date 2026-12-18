@@ -128,3 +128,20 @@ pub fn stop_move_in_vehicle(
     w.write_i32(heading);
     w.into_bytes()
 }
+
+/// CT_0 `new PlaySound(0, sound, 1, boatObjectId, x, y, z)` — the ferry
+/// horn `BoatManager.broadcastAction` sounds at a station: type 0 like a quest
+/// sound, but anchored to the boat ("1 for ship") at the station's position.
+pub fn play_ship_sound(sound_file: &str, boat_object_id: i32, x: i32, y: i32, z: i32) -> Vec<u8> {
+    let mut w = PacketWriter::new();
+    w.write_u8(opcodes::PLAY_SOUND);
+    w.write_i32(0);
+    w.write_string(sound_file);
+    w.write_i32(1);
+    w.write_i32(boat_object_id);
+    w.write_i32(x);
+    w.write_i32(y);
+    w.write_i32(z);
+    w.write_i32(0);
+    w.into_bytes()
+}

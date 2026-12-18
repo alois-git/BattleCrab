@@ -317,24 +317,11 @@ pub(crate) fn apply_due_tasks(world: &mut World) {
             ScheduledTask::DespawnNpc { npc_oid } => {
                 npc::despawn_npc_by_oid(world, npc_oid);
             }
-            ScheduledTask::BoatArrive { boat_object_id } => {
-                boats::handle_arrive(world, boat_object_id);
+            ScheduledTask::BoatEngine { boat_object_id } => {
+                boats::execute_station(world, boat_object_id);
             }
-            ScheduledTask::BoatDepart { boat_object_id } => {
-                boats::depart(world, boat_object_id);
-            }
-            ScheduledTask::BoatDwellStage {
-                boat_object_id,
-                stage,
-            } => {
-                boats::run_dwell_stage(world, boat_object_id, stage);
-            }
-            ScheduledTask::BoatVoyageShout {
-                boat_object_id,
-                schedule,
-                shout,
-            } => {
-                boats::handle_voyage_shout(world, boat_object_id, schedule, shout);
+            ScheduledTask::BoatMove { boat_object_id } => {
+                boats::handle_move(world, boat_object_id);
             }
             ScheduledTask::OlympiadCompStart => olympiad::handle_comp_start(world),
             ScheduledTask::OlympiadCompEnd => olympiad::handle_comp_end(world),
