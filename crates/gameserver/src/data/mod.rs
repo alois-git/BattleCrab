@@ -21,7 +21,6 @@ pub(crate) mod dist;
 pub mod door_data;
 pub mod enchant_data;
 pub mod enchant_hp_bonus;
-pub mod enchant_skill_groups;
 pub mod enchant_skill_tree_data;
 pub mod experience;
 pub mod fishing_data;
@@ -53,6 +52,7 @@ pub mod sell_buff_data;
 pub mod siege_data;
 pub mod skill_data;
 pub mod skill_expr;
+pub mod skill_learn_data;
 pub mod skill_tree;
 /// The test fixtures' binary cache of the parsed catalogues. Test-only: the
 /// server parses the datapack it was pointed at, every boot.
@@ -78,7 +78,6 @@ pub use cursed_weapon_data::CursedWeaponData;
 pub use door_data::DoorData;
 pub use enchant_data::EnchantData;
 pub use enchant_hp_bonus::EnchantHpBonusData;
-pub use enchant_skill_groups::EnchantSkillGroups;
 pub use experience::ExperienceData;
 pub use fishing_data::FishingData;
 pub use four_sepulchers_data::FourSepulchersData;
@@ -297,11 +296,12 @@ pub struct GameData {
     pub armor_sets: armor_set_data::ArmorSetData,
     /// Enchant chance engine (rate groups + branded scrolls), see [`EnchantData`].
     pub enchant: EnchantData,
-    /// Skill-enchant cost table — see [`EnchantSkillGroups`].
-    pub enchant_skill_groups: EnchantSkillGroups,
     /// CT_0's Interlude skill-enchant tables (`EnchantSkillGroups.xml` +
     /// `EnchantSkillTreeData.xml`), see [`enchant_skill_tree_data`].
     pub enchant_skill_tree: enchant_skill_tree_data::EnchantSkillTreeData,
+    /// The classes each trainer teaches (`SkillLearn.xml`), see
+    /// [`skill_learn_data`].
+    pub skill_learn: skill_learn_data::SkillLearnData,
     /// CT_0's augmentation tables (`stats/augmentation/`), see
     /// [`augmentation_data`].
     pub augmentation: augmentation_data::AugmentationData,
@@ -470,8 +470,8 @@ impl GameData {
             transforms: TransformData::load_from(file_path),
             armor_sets: armor_set_data::ArmorSetData::load_from(file_path),
             enchant: EnchantData::load_from(file_path),
-            enchant_skill_groups: EnchantSkillGroups::load_from(file_path),
             enchant_skill_tree: enchant_skill_tree_data::EnchantSkillTreeData::load_from(file_path),
+            skill_learn: skill_learn_data::SkillLearnData::load_from(file_path),
             augmentation: augmentation_data::AugmentationData::load_from(file_path),
             boats: boat_data::BoatData::load_from(file_path),
             variations: VariationData::load_from(file_path),
@@ -561,8 +561,8 @@ impl GameData {
             transforms: TransformData::empty(),
             armor_sets: armor_set_data::ArmorSetData::empty(),
             enchant: EnchantData::empty(),
-            enchant_skill_groups: EnchantSkillGroups::empty(),
             enchant_skill_tree: enchant_skill_tree_data::EnchantSkillTreeData::empty(),
+            skill_learn: skill_learn_data::SkillLearnData::empty(),
             augmentation: augmentation_data::AugmentationData::empty(),
             boats: boat_data::BoatData::empty(),
             variations: VariationData::empty(),

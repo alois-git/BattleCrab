@@ -9,13 +9,11 @@
 //!   enchant step, which is what CT_0's `RequestExEnchantSkill*` handlers and
 //!   `Folk.showEnchantSkillList` actually read.
 //!
-//! Interlude enchanting costs **SP and XP** and its success chance depends on
-//! the character's level (76..80); Classic's `EnchantSkillGroups.xml` (the
-//! book-and-SP table [`super::enchant_skill_groups`] parses) has a different
-//! shape and is absent from CT_0, so that loader now finds nothing. The live
-//! enchant flow (`game_loop/skills/enchant.rs`) still speaks Classic's packets
-//! and table; switching it onto this data belongs with the Interlude
-//! `RequestExEnchantSkill` packets and is recorded in `docs/PURE_INTERLUDE.md`.
+//! Interlude enchanting costs **SP and XP** (plus a Giant's Codex on the first
+//! step of each route) and its success chance depends on the character's level
+//! (76..80). The enchant flow (`game_loop/skills/enchant.rs`) reads the tree;
+//! the group ladder only backs `isEnchantable` in Java, which this port answers
+//! from `SkillData`'s routes.
 
 use crate::data::xml;
 use crate::data::xml::{attr_i32, attr_str};
