@@ -1769,12 +1769,6 @@ fn learn_skill(world: &mut World, oid: i32, skill: &Skill) {
         .insert(skill.id, 1);
 }
 
-/// The object id carried by a `CharInfo` (opcode + GC byte + x/y/z/vehicle).
-fn char_info_object_id(pkt: &[u8]) -> i32 {
-    assert_eq!(pkt[0], server_packets::opcodes::CHAR_INFO);
-    i32::from_le_bytes(pkt[18..22].try_into().unwrap())
-}
-
 /// The object id carried by a `DeleteObject`.
 fn delete_object_id(pkt: &[u8]) -> i32 {
     assert_eq!(pkt[0], server_packets::opcodes::DELETE_OBJECT);
@@ -2180,13 +2174,6 @@ fn acquire_skill_body(skill_id: i32, skill_level: i32, acquire_type: i32) -> Vec
     w.write_i32(skill_id);
     w.write_i32(skill_level);
     w.write_i32(acquire_type);
-    w.into_bytes()
-}
-
-fn friend_answer_body(response: i32) -> Vec<u8> {
-    let mut w = PacketWriter::new();
-    w.write_u8(0);
-    w.write_i32(response);
     w.into_bytes()
 }
 
@@ -2933,33 +2920,6 @@ fn add_quest_items(world: &mut World, ids: &[(i32, &str, bool)]) {
     }
 }
 
-/// Register a stackable shot item with a specific `ItemHandler` (e.g. a fishing
-/// shot) and a `default_action`.
-fn add_shot_item(
-    world: &mut World,
-    item_id: i32,
-    name: &str,
-    handler: crate::data::item_data::kinds::ItemHandler,
-    default_action: crate::data::item_data::kinds::ActionType,
-) {
-    world
-        .data
-        .item_data
-        .insert_for_test(crate::data::item_data::template::ItemTemplate {
-            default_action,
-            item_id,
-            name: name.into(),
-            kind: crate::data::item_data::kinds::ItemKind::Etc,
-            body_part: 0,
-            is_stackable: true,
-            type1: 4,
-            type2: 5,
-            is_quest_item: false,
-            handler,
-            ..crate::data::item_data::template::ItemTemplate::for_test()
-        });
-}
-
 /// `player`'s entry for `quest`, if they have one — the lookup the questions
 /// below all start from. `None` when they never started it: no `Quests`
 /// component, or no entry for the id.
@@ -3150,12 +3110,6 @@ fn ave_effect_count(pkts: &[Vec<u8>]) -> Option<i32> {
         .rev()
         .find(|p| p[0] == server_packets::opcodes::USER_INFO)
         .map(|p| crate::network::user_info::abnormal_mask_of(p).count_ones() as i32)
-}
-
-/// The `EtcStatusUpdate` mask byte (0xF9), or `None` if not present. The mask
-/// is the packet's last byte; bit 0x01 = message-refusal / silence.
-fn etc_status_mask(pkts: &[Vec<u8>]) -> Option<u8> {
-    pkts.iter().find(|p| p[0] == 0xF9).map(|p| p[p.len() - 1])
 }
 
 /// Build a `//command` (SendBypassBuildCmd) packet from a full command line.

@@ -243,8 +243,9 @@ mod tests {
     use super::*;
 
     #[test]
+    // CT_0 Interlude has 2083 SystemMessageIds (Classic had ~5000).
     fn the_table_is_populated_and_ids_are_unique() {
-        assert!(generated::ALL.len() > 5000, "{}", generated::ALL.len());
+        assert!(generated::ALL.len() > 2000, "{}", generated::ALL.len());
         let mut ids: Vec<i32> = generated::ALL.iter().map(|m| m.id).collect();
         ids.sort_unstable();
         let before = ids.len();
@@ -284,23 +285,6 @@ mod tests {
             SmParam::PlayerName("Bob".to_string())
         );
         assert_eq!(Subject::Npc(20001).into_param(), SmParam::NpcName(20001));
-    }
-
-    /// The half-damage magic-resist line, sent target-first exactly as
-    /// `Formulas.calcMagicDam` does. Both slots are plain names.
-    #[test]
-    fn the_damage_decreased_message_takes_target_then_attacker() {
-        let sm = generated::DAMAGE_IS_DECREASED_BECAUSE_C1_RESISTED_C2_S_MAGIC::new(
-            "Target", "Attacker",
-        );
-        assert_eq!(sm.id, 2280);
-        assert_eq!(
-            sm.params,
-            vec![
-                SmParam::Text("Target".to_string()),
-                SmParam::Text("Attacker".to_string()),
-            ]
-        );
     }
 
     #[test]
