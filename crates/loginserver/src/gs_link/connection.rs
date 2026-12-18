@@ -174,11 +174,18 @@ pub async fn handle(ctx: Arc<LoginContext>, stream: TcpStream, ip: String) {
                         else {
                             break;
                         };
+                        let mut delete_times = Vec::with_capacity(chars_to_del as usize);
                         for _ in 0..chars_to_del {
-                            let _ = r.read_i64(); // deletion timestamps — unused by Interlude ServerList
+                            let Some(t) = r.read_i64() else { break };
+                            delete_times.push(t);
                         }
                         ctx.controller
-                            .set_characters_on_server(server_id.unwrap_or(-1), account, chars as i32)
+                            .set_characters_on_server(
+                                server_id.unwrap_or(-1),
+                                account,
+                                chars as i32,
+                                delete_times,
+                            )
                             .await;
                     }
                     // RequestTempBan

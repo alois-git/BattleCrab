@@ -1,5 +1,4 @@
-//! Ports of `loginserver/network/serverpackets/*` needed for the handshake
-//! (the rest arrive with M3/M4). Each returns the packet body (opcode +
+//! Ports of L2J Mobius CT_0_Interlude `loginserver/network/serverpackets/*`. Each returns the packet body (opcode +
 //! payload) — encryption and framing happen in the connection task.
 
 use commons::network::PacketWriter;
@@ -70,12 +69,15 @@ pub fn account_kicked(reason: AccountKickedReason) -> Vec<u8> {
     w.into_bytes()
 }
 
-/// `ServerList.java`. `chars_on_servers` is written only when present
-/// (populated by ReplyCharacters — M5).
+/// `ServerList.java` (CT_0_Interlude). The tail after the rows is a short
+/// zero, then — once a game server has reported characters for the account —
+/// a count of servers with characters and, per server, its character count
+/// and the seconds left on each pending deletion; otherwise a single zero.
 pub fn server_list(
     servers: &[crate::controller::ServerListEntry],
     last_server: i32,
-    chars_on_servers: Option<&std::collections::HashMap<i32, i32>>,
+    chars: &crate::controller::AccountChars,
+    now_ms: i64,
 ) -> Vec<u8> {
     let mut w = PacketWriter::new();
     w.write_u8(0x04);
@@ -85,7 +87,7 @@ pub fn server_list(
         w.write_u8(s.server_id);
         w.write_bytes(&s.ip);
         w.write_i32(s.port);
-        w.write_u8(s.age_limit);
+        w.write_u8(s.age_limit); // Age Limit 0, 15, 18.
         w.write_u8(if s.pvp { 0x01 } else { 0x00 });
         w.write_i16(s.current_players as i16);
         w.write_i16(s.max_players as i16);
@@ -93,12 +95,29 @@ pub fn server_list(
         w.write_i32(s.server_type);
         w.write_u8(if s.brackets { 0x01 } else { 0x00 });
     }
-    w.write_i16(0xA4u16 as i16); // unknown
-    if let Some(chars) = chars_on_servers {
-        for s in servers {
-            w.write_u8(s.server_id);
-            w.write_u8(*chars.get(&(s.server_id as i32)).unwrap_or(&0) as u8);
+    w.write_i16(0x00); // Unknown.
+    match &chars.counts {
+        Some(counts) => {
+            // Java iterates a HashMap; the order carries no meaning to the
+            // client, so sort for a deterministic packet.
+            let mut ids: Vec<_> = counts.keys().copied().collect();
+            ids.sort_unstable();
+            w.write_u8(counts.len() as u8);
+            for id in ids {
+                w.write_u8(id as u8);
+                w.write_u8(counts[&id] as u8);
+                match chars.to_delete.get(&id) {
+                    None => w.write_u8(0),
+                    Some(times) => {
+                        w.write_u8(times.len() as u8);
+                        for &t in times {
+                            w.write_i32(((t - now_ms) / 1000) as i32);
+                        }
+                    }
+                }
+            }
         }
+        None => w.write_u8(0),
     }
     w.into_bytes()
 }
@@ -109,24 +128,6 @@ pub fn play_ok(key: &SessionKey) -> Vec<u8> {
     w.write_u8(0x07);
     w.write_i32(key.play_ok1);
     w.write_i32(key.play_ok2);
-    w.into_bytes()
-}
-
-/// `PIAgreementCheck.java`.
-pub fn pi_agreement_check(account_id: i32, status: u8) -> Vec<u8> {
-    let mut w = PacketWriter::new();
-    w.write_u8(0x11);
-    w.write_i32(account_id);
-    w.write_u8(status);
-    w.into_bytes()
-}
-
-/// `PIAgreementAck.java`.
-pub fn pi_agreement_ack(account_id: i32, status: u8) -> Vec<u8> {
-    let mut w = PacketWriter::new();
-    w.write_u8(0x12);
-    w.write_i32(account_id);
-    w.write_u8(status);
     w.into_bytes()
 }
 

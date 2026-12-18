@@ -3,6 +3,8 @@
 //! scrambling, raw-RSA credential decryption, and the account password hash.
 
 pub mod gs_link;
+#[doc(hidden)]
+pub mod mobius_golden;
 mod new_crypt;
 mod password;
 mod raw_rsa;

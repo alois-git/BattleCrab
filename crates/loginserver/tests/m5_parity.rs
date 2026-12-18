@@ -112,12 +112,14 @@ async fn reply_characters_lands_in_server_list() {
     assert_eq!(r.read_u8().unwrap(), 0x05, "RequestCharacters opcode");
     assert_eq!(r.read_string().unwrap(), "charuser");
 
-    // Reply: 3 characters, none pending deletion.
+    // Reply: 3 characters, one of them pending deletion in an hour.
+    let delete_at = commons::util::now_millis() + 3_600_000;
     let mut w = PacketWriter::new();
     w.write_u8(0x08);
     w.write_string("charuser");
     w.write_u8(3);
-    w.write_u8(0);
+    w.write_u8(1);
+    w.write_i64(delete_at);
     gs.send(w.into_bytes()).await;
     tokio::time::sleep(std::time::Duration::from_millis(100)).await;
 
@@ -131,14 +133,18 @@ async fn reply_characters_lands_in_server_list() {
     let list = client.recv().await.expect("no ServerList");
     assert_eq!(list[0], 0x04);
     let count = list[1] as usize;
-    // layout: 1 opcode + 1 count + 1 lastServer + count*21 + 2 (0xA4) + chars pairs
-    let chars_block = 3 + count * 21 + 2;
-    assert!(
-        list.len() >= chars_block + 2,
-        "char count block should be appended"
-    );
-    assert_eq!(list[chars_block], 1, "server id 1");
-    assert_eq!(list[chars_block + 1], 3, "3 characters on Bartz");
+    // CT_0 layout: 1 opcode + 1 count + 1 lastServer + count*21 + short 0,
+    // then servers-with-chars count and per server (id, chars, pending
+    // deletions, seconds left per deletion).
+    let tail = 3 + count * 21;
+    assert_eq!(&list[tail..tail + 2], &[0, 0], "unknown short is 0");
+    let block = tail + 2;
+    assert_eq!(list[block], 1, "one server reports characters");
+    assert_eq!(list[block + 1], 1, "server id 1");
+    assert_eq!(list[block + 2], 3, "3 characters on Bartz");
+    assert_eq!(list[block + 3], 1, "one character pending deletion");
+    let secs = i32::from_le_bytes(list[block + 4..block + 8].try_into().unwrap());
+    assert!((3590..=3600).contains(&secs), "seconds to deletion: {secs}");
 }
 
 /// With two game servers connected, the ServerList must wait for *both*
@@ -191,11 +197,14 @@ async fn server_list_waits_for_all_connected_gameservers() {
     assert_eq!(list[0], 0x04);
     let count = list[1] as usize;
     assert_eq!(count, 2, "both game servers listed");
-    let chars_block = 3 + count * 21 + 2;
-    // Parse the trailing (serverId, charCount) pairs order-independently.
+    let block = 3 + count * 21 + 2;
+    assert_eq!(list[block] as usize, 2, "both servers report characters");
+    // Parse the (serverId, charCount, 0 deletions) triples order-independently.
     let mut counts = std::collections::HashMap::new();
     for i in 0..count {
-        counts.insert(list[chars_block + i * 2], list[chars_block + i * 2 + 1]);
+        let at = block + 1 + i * 3;
+        counts.insert(list[at], list[at + 1]);
+        assert_eq!(list[at + 2], 0, "no pending deletions");
     }
     assert_eq!(counts.get(&1), Some(&3), "server 1 → 3 chars");
     assert_eq!(counts.get(&2), Some(&5), "server 2 → 5 chars (not dropped)");

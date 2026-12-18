@@ -219,59 +219,18 @@ async fn dispatch(
                 send(
                     write,
                     encryption,
-                    server_packets::server_list(&servers, session.last_server, chars.as_ref()),
+                    server_packets::server_list(
+                        &servers,
+                        session.last_server,
+                        &chars,
+                        commons::util::now_millis(),
+                    ),
                 )
                 .await?;
                 Ok(true)
             } else {
                 close(write, encryption, LoginFailReason::ReasonAccessFailed).await
             }
-        }
-        // REQUEST_LOGIN / RequestCmdLogin (0x0B, ConnectionState.AUTHED_GG)
-        (ConnectionState::AuthedGg, 0x0B) => {
-            if !ctx.config.enable_cmd_line_login {
-                return Ok(true);
-            }
-            if r.remaining() < 132 {
-                return Ok(false); // readImpl: int + 128-byte block
-            }
-            let _ = r.read_i32();
-            let raw: [u8; 0x80] = r.read_bytes(0x80).unwrap().try_into().unwrap();
-            let decrypted = session.keypair.decrypt_raw(&raw);
-            let user = java_trim(&decrypted[0x40..0x40 + 14]);
-            let password = java_trim(&decrypted[0x60..0x60 + 16]);
-            finish_auth(ctx, session, user, password, write, encryption, kick_tx).await
-        }
-        // REQUEST_PI_AGREEMENT_CHECK(0x0E, ConnectionState.AUTHED_LOGIN)
-        (ConnectionState::AuthedLogin, 0x0E) => {
-            let Some(account_id) = r.read_i32() else {
-                return Ok(false);
-            };
-            let status = if ctx.config.show_pi_agreement {
-                0x01
-            } else {
-                0x00
-            };
-            send(
-                write,
-                encryption,
-                server_packets::pi_agreement_check(account_id, status),
-            )
-            .await?;
-            Ok(true)
-        }
-        // REQUEST_PI_AGREEMENT(0x0F, ConnectionState.AUTHED_LOGIN)
-        (ConnectionState::AuthedLogin, 0x0F) => {
-            let (Some(account_id), Some(status)) = (r.read_i32(), r.read_u8()) else {
-                return Ok(false);
-            };
-            send(
-                write,
-                encryption,
-                server_packets::pi_agreement_ack(account_id, status),
-            )
-            .await?;
-            Ok(true)
         }
         // REQUEST_SERVER_LOGIN(0x02, ConnectionState.AUTHED_LOGIN)
         (ConnectionState::AuthedLogin, 0x02) => {
@@ -333,10 +292,6 @@ async fn request_auth_login(
     encryption: &mut LoginEncryption,
     kick_tx: &mpsc::Sender<LoginFailReason>,
 ) -> std::io::Result<bool> {
-    if ctx.config.enable_cmd_line_login && ctx.config.only_cmd_line_login {
-        return Ok(true);
-    }
-
     // readImpl: >= 256 bytes = new auth method (two blocks), >= 128 = old.
     let new_auth_method = r.remaining() >= 256;
     let decrypted: Vec<u8> = if new_auth_method {
@@ -371,7 +326,7 @@ async fn request_auth_login(
     finish_auth(ctx, session, user, password, write, encryption, kick_tx).await
 }
 
-/// Shared tail of `RequestAuthLogin`/`RequestCmdLogin`: controller check-in
+/// Tail of `RequestAuthLogin`: controller check-in
 /// and the outcome packet.
 async fn finish_auth(
     ctx: &LoginContext,
@@ -415,7 +370,12 @@ async fn finish_auth(
                 send(
                     write,
                     encryption,
-                    server_packets::server_list(&servers, session.last_server, chars.as_ref()),
+                    server_packets::server_list(
+                        &servers,
+                        session.last_server,
+                        &chars,
+                        commons::util::now_millis(),
+                    ),
                 )
                 .await?;
             }
@@ -470,7 +430,7 @@ pub async fn send(
 async fn wait_for_char_counts(
     ctx: &LoginContext,
     account: &str,
-) -> Option<std::collections::HashMap<i32, i32>> {
+) -> crate::controller::AccountChars {
     let (mut ready, mut chars) = ctx.controller.chars_on_servers(account).await;
     let mut tries = 0;
     while !ready && tries < 10 {

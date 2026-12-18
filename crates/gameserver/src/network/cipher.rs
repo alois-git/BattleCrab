@@ -91,3 +91,35 @@ fn shift_key(key: &mut [u8; 16], size: usize) {
     let v = u32::from_le_bytes([key[8], key[9], key[10], key[11]]).wrapping_add(size as u32);
     key[8..12].copy_from_slice(&v.to_le_bytes());
 }
+
+#[cfg(test)]
+mod tests {
+    use super::Encryption;
+    use commons::crypt::mobius_golden::bytes;
+
+    /// Against Mobius CT_0's game `Encryption`: the first outbound packet
+    /// (`KeyPacket`) only arms the cipher, and the rolling offset in
+    /// `key[8..12]` advances per packet in each direction independently.
+    #[test]
+    fn stream_matches_mobius() {
+        let key: [u8; 16] = bytes("GAME_KEY").try_into().unwrap();
+        let mut enc = Encryption::new();
+        enc.set_key(&key);
+        for k in 0..=2 {
+            let mut p = bytes(&format!("GAME_OUT{k}_PLAIN"));
+            enc.encrypt(&mut p);
+            assert_eq!(p, bytes(&format!("GAME_OUT{k}_CIPHER")), "outbound {k}");
+        }
+        for k in 1..=2 {
+            let mut c = bytes(&format!("GAME_IN{k}_CIPHER"));
+            enc.decrypt(&mut c);
+            assert_eq!(c, bytes(&format!("GAME_IN{k}_PLAIN")), "inbound {k}");
+        }
+    }
+
+    #[test]
+    fn key_tail_matches_mobius() {
+        let key = bytes("GAME_KEY");
+        assert_eq!(key[8..], super::KEY_STATIC_TAIL);
+    }
+}

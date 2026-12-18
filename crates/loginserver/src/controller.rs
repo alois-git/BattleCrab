@@ -42,12 +42,26 @@ struct AuthedEntry {
     /// (`LoginClient._charsOnServers`). Only servers with ≥1 char get an entry
     /// (Java's `if (charsNum > 0)`); `None` until such a reply arrives.
     chars_on_servers: Option<HashMap<i32, i32>>,
+    /// server_id → deletion timestamps (ms) of the characters pending
+    /// deletion there (`LoginClient._charsToDelete`). Only servers with ≥1
+    /// pending deletion get an entry (Java's `if (timeToDel.length > 0)`).
+    chars_to_delete: HashMap<i32, Vec<i64>>,
     /// How many game servers were asked for this account's char count
     /// (`RequestCharacters` fan-out) and how many have replied. The ServerList
     /// waits for `chars_received >= chars_expected` so a slow second server
     /// isn't dropped — the map alone can't tell "0 chars" from "not replied".
     chars_expected: usize,
     chars_received: usize,
+}
+
+/// What the game servers reported about one account's characters, for the
+/// tail of the `ServerList` packet.
+#[derive(Debug, Clone, Default)]
+pub struct AccountChars {
+    /// `LoginClient.getCharsOnServ()`: `None` until a server reports ≥1 char.
+    pub counts: Option<HashMap<i32, i32>>,
+    /// `LoginClient.getCharsWaitingDelOnServ()`: deletion timestamps (ms).
+    pub to_delete: HashMap<i32, Vec<i64>>,
 }
 
 /// One row of the client `ServerList` packet, fully resolved.
@@ -160,13 +174,14 @@ pub enum Msg {
         server_id: i32,
         account: String,
         chars: i32,
+        delete_times: Vec<i64>,
     },
     /// `LoginClient.getCharsOnServ` — returns `(all_replied, counts)`. The
     /// ServerList polls this until `all_replied` (or it times out) so every
     /// connected game server's count is included, not just the first to answer.
     GetCharsOnServers {
         account: String,
-        reply: oneshot::Sender<(bool, Option<HashMap<i32, i32>>)>,
+        reply: oneshot::Sender<(bool, AccountChars)>,
     },
     /// RequestTempBan (0x0A).
     TempBan {
@@ -400,13 +415,20 @@ impl ControllerHandle {
         rx.await.unwrap_or(false)
     }
 
-    pub async fn set_characters_on_server(&self, server_id: i32, account: String, chars: i32) {
+    pub async fn set_characters_on_server(
+        &self,
+        server_id: i32,
+        account: String,
+        chars: i32,
+        delete_times: Vec<i64>,
+    ) {
         let _ = self
             .tx
             .send(Msg::SetCharactersOnServer {
                 server_id,
                 account,
                 chars,
+                delete_times,
             })
             .await;
     }
@@ -414,7 +436,7 @@ impl ControllerHandle {
     /// `(all_expected_servers_replied, counts)` for the account. The caller
     /// (ServerList) polls this, sleeping between tries, until the first element
     /// is `true` or its own timeout elapses — then sends whatever counts it has.
-    pub async fn chars_on_servers(&self, account: &str) -> (bool, Option<HashMap<i32, i32>>) {
+    pub async fn chars_on_servers(&self, account: &str) -> (bool, AccountChars) {
         let (reply, rx) = oneshot::channel();
         let _ = self
             .tx
@@ -423,7 +445,7 @@ impl ControllerHandle {
                 reply,
             })
             .await;
-        rx.await.unwrap_or((true, None))
+        rx.await.unwrap_or((true, AccountChars::default()))
     }
 
     pub async fn temp_ban(&self, account: String, ip: String, ban_time: i64) {
@@ -587,6 +609,7 @@ impl Controller {
                 server_id,
                 account,
                 chars,
+                delete_times,
             } => {
                 if let Some(entry) = self.authed_clients.get_mut(&account) {
                     entry.chars_received += 1;
@@ -598,6 +621,9 @@ impl Controller {
                             .get_or_insert_with(HashMap::new)
                             .insert(server_id, chars);
                     }
+                    if !delete_times.is_empty() {
+                        entry.chars_to_delete.insert(server_id, delete_times);
+                    }
                 }
             }
             Msg::GetCharsOnServers { account, reply } => {
@@ -607,9 +633,12 @@ impl Controller {
                 let status = match self.authed_clients.get(&account) {
                     Some(e) => (
                         e.chars_received >= e.chars_expected,
-                        e.chars_on_servers.clone(),
+                        AccountChars {
+                            counts: e.chars_on_servers.clone(),
+                            to_delete: e.chars_to_delete.clone(),
+                        },
                     ),
-                    None => (true, None),
+                    None => (true, AccountChars::default()),
                 };
                 let _ = reply.send(status);
             }
@@ -866,6 +895,10 @@ impl Controller {
             .gs
             .servers
             .values()
+            // Java `ServerList`: hide GM-only servers from non-GM accounts.
+            .filter(|gsi| {
+                !(gsi.status == gs_table::server_status::STATUS_GM_ONLY && access_level < 1)
+            })
             .map(|gsi| {
                 let ip = gsi
                     .address_for(client_addr)
@@ -1032,6 +1065,7 @@ impl Controller {
                 key,
                 kick,
                 chars_on_servers: None,
+                chars_to_delete: HashMap::new(),
                 chars_expected: 0,
                 chars_received: 0,
             },
