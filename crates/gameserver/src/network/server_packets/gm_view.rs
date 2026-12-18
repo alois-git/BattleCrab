@@ -250,8 +250,9 @@ pub fn gm_view_warehouse_withdraw_list(
                 w.write_i16(data.item_data.soulshot_count(item.item_id) as i16);
                 w.write_i16(data.item_data.spiritshot_count(item.item_id) as i16);
                 // `0x0000FFFF & augmentationId`, `augmentationId >> 16`.
-                w.write_i32(item.augment_option1);
-                w.write_i32(item.augment_option2);
+                let [stat12, stat34] = item.augment_options();
+                w.write_i32(stat12);
+                w.write_i32(stat34);
             } else {
                 w.write_i16(0);
                 w.write_i16(0);

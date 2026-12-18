@@ -494,9 +494,7 @@ fn item_row_at(
         custom_type2: 0,
         mana_left: -1,
         time: 0,
-        augment_mineral: 0,
-        augment_option1: 0,
-        augment_option2: 0,
+        augmentation_id: 0,
     }
 }
 
@@ -869,7 +867,6 @@ async fn character_create_inserts_into_real_schema() {
         enchant_skill_tree: crate::data::enchant_skill_tree_data::EnchantSkillTreeData::empty(),
         augmentation: crate::data::augmentation_data::AugmentationData::empty(),
         boats: crate::data::boat_data::BoatData::empty(),
-        variations: crate::data::VariationData::empty(),
         options: crate::data::OptionData::empty(),
         admin: crate::data::AdminData::empty(),
         combat_caps: crate::data::CombatCaps::default(),

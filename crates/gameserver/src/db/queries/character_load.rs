@@ -609,20 +609,23 @@ pub(super) async fn load_items(db: &DatabaseConnection, owner_id: i32) -> Vec<It
         .all(db)
         .await
         .unwrap_or_default();
-    // Augmentations (Java `Item.restoreAttributes`): object_id → (mineral, o1, o2).
-    let variations: std::collections::HashMap<i32, (i32, i32, i32)> =
-        entity::item_variations::Entity::find()
-            .filter(entity::item_variations::Column::ItemId.is_in(rows.iter().map(|r| r.object_id)))
+    // Augmentations (CT_0 `Item.restoreAttributes`): object_id → augAttributes,
+    // where `-1` is CT_0's "no augmentation" marker.
+    let augmentations: std::collections::HashMap<i32, i32> =
+        entity::item_augmentations::Entity::find()
+            .filter(
+                entity::item_augmentations::Column::ItemId.is_in(rows.iter().map(|r| r.object_id)),
+            )
             .all(db)
             .await
             .unwrap_or_default()
             .into_iter()
-            .map(|r| (r.item_id, (r.mineral_id, r.option1, r.option2)))
+            .filter(|r| r.aug_attributes != -1)
+            .map(|r| (r.item_id, r.aug_attributes))
             .collect();
     rows.into_iter()
         .map(|r| {
-            let (augment_mineral, augment_option1, augment_option2) =
-                variations.get(&r.object_id).copied().unwrap_or((0, 0, 0));
+            let augmentation_id = augmentations.get(&r.object_id).copied().unwrap_or(0);
             ItemRow {
                 object_id: r.object_id,
                 item_id: r.item_id.unwrap_or(0),
@@ -634,9 +637,7 @@ pub(super) async fn load_items(db: &DatabaseConnection, owner_id: i32) -> Vec<It
                 custom_type2: r.custom_type2.unwrap_or(0),
                 mana_left: r.mana_left,
                 time: r.time as i32,
-                augment_mineral,
-                augment_option1,
-                augment_option2,
+                augmentation_id,
             }
         })
         .collect()

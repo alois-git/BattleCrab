@@ -557,15 +557,12 @@ fn npc_bypass(
         "package_deposit" => {
             crate::game_loop::commerce::warehouse::open_freight_send(world, client_id)
         }
-        // `bypasshandlers/Augment.java`: `Augment 1` = make window, `Augment 2`
-        // = cancel window.
+        // CT_0 `bypass/npc/Augment`: `Augment 1` = make window, `Augment 2`
+        // = cancel window, read off the ninth character.
         "Augment" => {
-            let make = command
-                .split(' ')
-                .nth(1)
-                .map(|a| a.trim() != "2")
-                .unwrap_or(true);
-            augment::open_window(world, client_id, make);
+            if let Some(arg) = command.get(8..9).and_then(|a| a.trim().parse().ok()) {
+                augment::open_window(world, client_id, arg);
+            }
         }
         // `Teleporter.onBypassFeedback` (G15.5): the gatekeeper verbs —
         // list windows + the actual teleport, gated on the instance class

@@ -406,6 +406,22 @@ pub struct CharacterConfig {
     /// `AugmentationBlackList` — the same idea for `AbstractRefinePacket`'s
     /// target check, which is its last gate.
     pub augmentation_black_list: Vec<i32>,
+    /// `RetailLikeAugmentation` — **True**: `AugmentationData` rolls from
+    /// `retailchances.xml`; off, it rolls the skill-map / stat-block algorithm
+    /// driven by the skill, glow and base-stat chances below.
+    pub retail_like_augmentation: bool,
+    /// `RetailLikeAugmentation{No,Mid,High,Top}GradeChance`, indexed by life
+    /// stone grade: the yellow / blue / purple / red percentages of the second
+    /// option's category (55 / 35 / 7 / 3 in the retail table).
+    pub retail_like_augmentation_grade_chance: [[i32; 4]; 4],
+    /// `Augmentation{NG,Mid,High,Top}SkillChance`, indexed by life stone grade
+    /// (non-retail roll only).
+    pub augmentation_skill_chance: [i32; 4],
+    /// `Augmentation{NG,Mid,High,Top}GlowChance`, indexed by life stone grade
+    /// (non-retail roll only).
+    pub augmentation_glow_chance: [i32; 4],
+    /// `AugmentationBaseStatChance` (non-retail roll only).
+    pub augmentation_base_stat_chance: i32,
     /// `DisableOverEnchanting` — **True**. Refuses a scroll whose target is
     /// already at the scroll's own ceiling or at the item's `enchantLimit`.
     /// The port already enforced that unconditionally inside `accepts_target`;
@@ -826,6 +842,11 @@ impl Default for CharacterConfig {
             disconnect_after_death: false,
             enchant_black_list: Vec::new(),
             augmentation_black_list: Vec::new(),
+            retail_like_augmentation: true,
+            retail_like_augmentation_grade_chance: [[55, 35, 7, 3]; 4],
+            augmentation_skill_chance: [15, 30, 45, 60],
+            augmentation_glow_chance: [0, 40, 70, 100],
+            augmentation_base_stat_chance: 1,
             disable_over_enchanting: true,
             over_enchant_protection: true,
             over_enchant_punishment: crate::model::punishment::IllegalActionPunishment::Jail,
@@ -906,6 +927,17 @@ fn cancel_by_hit(raw: &str) -> (bool, bool) {
         "all" => (true, true),
         _ => (false, false),
     }
+}
+
+/// `RetailLikeAugmentation*GradeChance`: four comma-separated percentages
+/// (yellow, blue, purple, red). `None` when the value is missing or malformed,
+/// so the caller keeps CT_0's `55,35,7,3`.
+fn parse_color_chances(raw: &str) -> Option<[i32; 4]> {
+    let parts: Vec<i32> = raw
+        .split(',')
+        .map(|s| s.trim().parse().ok())
+        .collect::<Option<_>>()?;
+    parts.try_into().ok()
 }
 
 /// Java's `getString(...).split(",")` → `int[]` → `Arrays.sort`. Sorted because
@@ -1187,6 +1219,37 @@ impl CharacterConfig {
             disconnect_after_death: p.get_bool("DisconnectAfterDeath", d.disconnect_after_death),
             enchant_black_list: parse_id_list(&p.get_string("EnchantBlackList", "")),
             augmentation_black_list: parse_id_list(&p.get_string("AugmentationBlackList", "")),
+            retail_like_augmentation: p
+                .get_bool("RetailLikeAugmentation", d.retail_like_augmentation),
+            retail_like_augmentation_grade_chance: std::array::from_fn(|i| {
+                let grade = ["No", "Mid", "High", "Top"][i];
+                parse_color_chances(
+                    &p.get_string(&format!("RetailLikeAugmentation{grade}GradeChance"), ""),
+                )
+                .unwrap_or(d.retail_like_augmentation_grade_chance[i])
+            }),
+            augmentation_skill_chance: {
+                let k = d.augmentation_skill_chance;
+                [
+                    p.get_int("AugmentationNGSkillChance", k[0]),
+                    p.get_int("AugmentationMidSkillChance", k[1]),
+                    p.get_int("AugmentationHighSkillChance", k[2]),
+                    p.get_int("AugmentationTopSkillChance", k[3]),
+                ]
+            },
+            augmentation_glow_chance: {
+                let k = d.augmentation_glow_chance;
+                [
+                    p.get_int("AugmentationNGGlowChance", k[0]),
+                    p.get_int("AugmentationMidGlowChance", k[1]),
+                    p.get_int("AugmentationHighGlowChance", k[2]),
+                    p.get_int("AugmentationTopGlowChance", k[3]),
+                ]
+            },
+            augmentation_base_stat_chance: p.get_int(
+                "AugmentationBaseStatChance",
+                d.augmentation_base_stat_chance,
+            ),
             disable_over_enchanting: p.get_bool("DisableOverEnchanting", d.disable_over_enchanting),
             over_enchant_protection: p.get_bool("OverEnchantProtection", d.over_enchant_protection),
             over_enchant_punishment:

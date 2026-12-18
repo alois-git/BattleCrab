@@ -1,191 +1,492 @@
-//! Augmenting: making and cancelling one, the options it grants while the
-//! item is equipped, and the augment window.
+//! Augmenting (CT_0 refine packets): the make and cancel windows, the costs
+//! and checks, the roll, and the options an augmentation grants while worn.
 
 use super::*;
+use crate::model::inventory::Inventory;
 
-/// Augmentation: confirm the life stone, refine (roll + consume + stamp), then
-/// cancel for the adena fee.
-#[test]
-#[ignore = "pure-interlude: the augment engine reads Classic VariationData (`stats/augmentation/variations.xml` + fees), which CT_0 does not ship; CT_0 refines through AugmentationData life-stone tables"]
-fn augment_make_and_cancel() {
-    use crate::model::inventory::Inventory;
+/// Samurai Longsword: a C-grade sword with 2452 crystals.
+const LONGSWORD: i32 = 135;
+/// Life Stone: level 46 (no grade, level 0).
+const LIFE_STONE_46: i32 = 8723;
+const GEMSTONE_D: i32 = 2130;
+const PLAYER: i32 = 9900;
+
+/// A level-46 player holding a Samurai Longsword, a level-46 life stone,
+/// `gemstones` Gemstone D and `adena`, with CT_0's item and augmentation
+/// tables loaded. Returns the weapon, life stone and gemstone object ids.
+fn augment_world(
+    gemstones: i64,
+    adena: i64,
+) -> (World, UnboundedReceiver<bytes::Bytes>, i32, i32, i32) {
     let (mut world, ..) = admin_world();
     world.data.item_data = dist::items_owned();
-    world.data.variations = crate::data::VariationData::load_from(crate::data::DIST_GAME);
+    world.data.augmentation =
+        crate::data::augmentation_data::AugmentationData::load_from(crate::data::DIST_GAME);
     world.id_pool = 0x4000_0000..0x4000_0200;
-    let mut rx = ingame_player_access(&mut world, 1, 9900, 0);
+    let mut rx = ingame_player_access(&mut world, 1, PLAYER, 0);
+    set_level(&mut world, PLAYER, 46);
+    inventory::add_inventory_item(&mut world, PLAYER, LONGSWORD, 1).unwrap();
+    inventory::add_inventory_item(&mut world, PLAYER, LIFE_STONE_46, 1).unwrap();
+    inventory::add_inventory_item(&mut world, PLAYER, GEMSTONE_D, gemstones).unwrap();
+    if adena > 0 {
+        inventory::add_inventory_item(&mut world, PLAYER, 57, adena).unwrap();
+    }
+    let ids = (
+        item_oid(&world, PLAYER, LONGSWORD),
+        item_oid(&world, PLAYER, LIFE_STONE_46),
+        item_oid(&world, PLAYER, GEMSTONE_D),
+    );
     drain(&mut rx);
+    (world, rx, ids.0, ids.1, ids.2)
+}
 
-    // Crimson Sword (2551, augmentable D weapon), Life Stone Lv.46 (8723),
-    // Gemstone D (2130) ×20, and adena for the cancel fee (95000).
-    inventory::add_inventory_item(&mut world, 9900, 2551, 1).unwrap();
-    inventory::add_inventory_item(&mut world, 9900, 8723, 1).unwrap();
-    inventory::add_inventory_item(&mut world, 9900, 2130, 20).unwrap();
-    inventory::add_inventory_item(&mut world, 9900, 57, 200_000).unwrap();
-    let (weapon, lifestone, gem) = (
-        item_oid(&world, 9900, 2551),
-        item_oid(&world, 9900, 8723),
-        item_oid(&world, 9900, 2130),
+fn refine_body(weapon: i32, stone: i32, gem: i32, count: i32) -> Vec<u8> {
+    let mut w = PacketWriter::new();
+    w.write_i32(weapon);
+    w.write_i32(stone);
+    w.write_i32(gem);
+    w.write_i32(count);
+    w.into_bytes()
+}
+
+fn one_oid_body(object_id: i32) -> Vec<u8> {
+    let mut w = PacketWriter::new();
+    w.write_i32(object_id);
+    w.into_bytes()
+}
+
+/// The i32 payload fields of the first Ex packet with sub-opcode `sub`.
+fn ex_ints(pkts: &[Vec<u8>], sub: i16) -> Vec<i32> {
+    let p = pkts.iter().find(|p| is_ex(p, sub)).expect("ex packet sent");
+    p[3..]
+        .as_chunks::<4>()
+        .0
+        .iter()
+        .map(|c| i32::from_le_bytes(*c))
+        .collect()
+}
+
+fn augmentation_of(world: &World, weapon: i32) -> Option<i32> {
+    world
+        .objects
+        .get_component::<Inventory>(&PLAYER)
+        .and_then(|inv| inv.augmentation_of(weapon))
+}
+
+fn count_of(world: &World, item_id: i32) -> i64 {
+    world
+        .objects
+        .get_component::<Inventory>(&PLAYER)
+        .map_or(0, |inv| inv.count_of(item_id))
+}
+
+#[test]
+fn refine_stamps_the_retail_roll_and_consumes_the_stone_and_gemstones() {
+    let (mut world, mut rx, weapon, stone, gem) = augment_world(20, 0);
+    // Retail roll: r = 9999 takes the first variation-1 row (id 1), c = 0
+    // lands in the 55% category, r = 9999 takes its first row (id 7281).
+    world.force_rolls([9999, 0, 9999]);
+    on_packet(
+        &mut world,
+        1,
+        ex_packet(
+            cp::ex_opcodes::REQUEST_REFINE,
+            &refine_body(weapon, stone, gem, 20),
+        ),
+    );
+    let pkts = drain(&mut rx);
+
+    assert_eq!(
+        ex_ints(&pkts, server_packets::opcodes::EX_VARIATION_RESULT),
+        [1, 7281, 1],
+        "ExVariationResult carries stat12, stat34 and success"
+    );
+    assert_eq!(augmentation_of(&world, weapon), Some((7281 << 16) + 1));
+    assert_eq!(count_of(&world, LIFE_STONE_46), 0, "life stone consumed");
+    assert_eq!(count_of(&world, GEMSTONE_D), 0, "20 gemstones consumed");
+}
+
+#[test]
+fn an_augmentation_persists_as_its_item_augmentations_id_and_restores() {
+    let (mut world, _rx, weapon, ..) = augment_world(20, 0);
+    let id = (7281 << 16) + 1;
+    world
+        .objects
+        .get_component_mut::<Inventory>(&PLAYER)
+        .unwrap()
+        .set_augmentation(weapon, id);
+
+    let save = build_save_data(&world, PLAYER).expect("save");
+    let row = save
+        .items
+        .iter()
+        .find(|r| r.object_id == weapon)
+        .expect("weapon row");
+    assert_eq!(row.augmentation_id, id, "augAttributes on the row");
+    assert_eq!(
+        Inventory::from_rows(&save.items).augmentation_of(weapon),
+        Some(id),
+        "restored on reload"
+    );
+}
+
+#[test]
+fn refine_with_the_wrong_gemstone_count_fails_and_consumes_nothing() {
+    let (mut world, mut rx, weapon, stone, gem) = augment_world(20, 0);
+    on_packet(
+        &mut world,
+        1,
+        ex_packet(
+            cp::ex_opcodes::REQUEST_REFINE,
+            &refine_body(weapon, stone, gem, 19),
+        ),
+    );
+    let pkts = drain(&mut rx);
+
+    assert_eq!(
+        ex_ints(&pkts, server_packets::opcodes::EX_VARIATION_RESULT),
+        [0, 0, 0]
+    );
+    assert!(
+        ids_after_opcode(&pkts, server_packets::opcodes::SYSTEM_MESSAGE)
+            .contains(&server_packets::sm_ids::AUGMENTATION_FAILED_DUE_TO_INAPPROPRIATE_CONDITIONS)
+    );
+    assert_eq!(augmentation_of(&world, weapon), None);
+    assert_eq!(count_of(&world, LIFE_STONE_46), 1);
+    assert_eq!(count_of(&world, GEMSTONE_D), 20);
+}
+
+#[test]
+fn refine_fails_when_the_player_is_below_the_life_stone_level() {
+    let (mut world, mut rx, weapon, stone, gem) = augment_world(20, 0);
+    set_level(&mut world, PLAYER, 45);
+    on_packet(
+        &mut world,
+        1,
+        ex_packet(
+            cp::ex_opcodes::REQUEST_REFINE,
+            &refine_body(weapon, stone, gem, 20),
+        ),
     );
 
-    // Confirm the refiner → the make window echoes the gemstone fee.
-    let mut confirm = PacketWriter::new();
-    confirm.write_i32(weapon);
-    confirm.write_i32(lifestone);
+    assert_eq!(
+        ex_ints(
+            &drain(&mut rx),
+            server_packets::opcodes::EX_VARIATION_RESULT
+        ),
+        [0, 0, 0]
+    );
+    assert_eq!(count_of(&world, LIFE_STONE_46), 1, "nothing consumed");
+}
+
+#[test]
+fn refine_fails_without_enough_gemstones_in_the_bag() {
+    let (mut world, mut rx, weapon, stone, gem) = augment_world(10, 0);
+    on_packet(
+        &mut world,
+        1,
+        ex_packet(
+            cp::ex_opcodes::REQUEST_REFINE,
+            &refine_body(weapon, stone, gem, 20),
+        ),
+    );
+
+    assert_eq!(
+        ex_ints(
+            &drain(&mut rx),
+            server_packets::opcodes::EX_VARIATION_RESULT
+        ),
+        [0, 0, 0]
+    );
+    assert_eq!(count_of(&world, GEMSTONE_D), 10);
+}
+
+#[test]
+fn refining_a_worn_weapon_takes_it_off_first() {
+    let (mut world, mut rx, weapon, stone, gem) = augment_world(20, 0);
+    items::handle_use_item(&mut world, 1, &use_item_body(weapon));
     drain(&mut rx);
+    world.force_rolls([9999, 0, 9999]);
+    on_packet(
+        &mut world,
+        1,
+        ex_packet(
+            cp::ex_opcodes::REQUEST_REFINE,
+            &refine_body(weapon, stone, gem, 20),
+        ),
+    );
+
+    let inv = world.objects.get_component::<Inventory>(&PLAYER).unwrap();
+    assert!(inv.paperdoll_slot_of(weapon).is_none(), "unequipped");
+    assert!(inv.is_augmented(weapon));
+}
+
+#[test]
+fn confirm_refiner_quotes_gemstone_d_times_twenty_for_a_c_grade_weapon() {
+    let (mut world, mut rx, weapon, stone, _) = augment_world(20, 0);
+    let mut w = PacketWriter::new();
+    w.write_i32(weapon);
+    w.write_i32(stone);
     on_packet(
         &mut world,
         1,
         ex_packet(
             cp::ex_opcodes::REQUEST_CONFIRM_REFINER_ITEM,
-            &confirm.into_bytes(),
+            &w.into_bytes(),
         ),
     );
-    let confirm_out = drain(&mut rx);
-    assert!(
-        confirm_out.iter().any(|p| is_ex(
-            p,
+
+    assert_eq!(
+        ex_ints(
+            &drain(&mut rx),
             server_packets::opcodes::EX_PUT_INTENSIVE_RESULT_FOR_VARIATION_MAKE
-        )),
-        "confirm echoes fee"
-    );
-
-    // Refine: force low rolls so the augment always resolves.
-    world.force_rolls(std::iter::repeat_n(0, 8));
-    let mut refine = PacketWriter::new();
-    refine.write_i32(weapon);
-    refine.write_i32(lifestone);
-    refine.write_i32(gem);
-    refine.write_i32(20);
-    on_packet(
-        &mut world,
-        1,
-        ex_packet(cp::ex_opcodes::REQUEST_REFINE, &refine.into_bytes()),
-    );
-
-    let inv = world.objects.get_component::<Inventory>(&9900).unwrap();
-    assert!(inv.is_augmented(weapon), "weapon augmented");
-    assert_eq!(inv.count_of(8723), 0, "life stone consumed");
-    assert_eq!(inv.count_of(2130), 0, "20 gemstones consumed");
-    let (o1, o2) = inv.augmentation_of(weapon).unwrap();
-    assert!(o1 != 0 && o2 != 0, "two options rolled");
-
-    // Persistence round-trip: the augment rides the item rows (→ item_variations)
-    // and restores through `from_rows`.
-    let save = build_save_data(&world, 9900).expect("save");
-    let wrow = save
-        .items
-        .iter()
-        .find(|r| r.object_id == weapon)
-        .expect("weapon row");
-    assert_eq!(
-        (
-            wrow.augment_mineral,
-            wrow.augment_option1,
-            wrow.augment_option2
         ),
-        (8723, o1, o2),
-        "augment persisted on the row"
-    );
-    let restored = Inventory::from_rows(&save.items);
-    assert_eq!(
-        restored.augmentation_of(weapon),
-        Some((o1, o2)),
-        "augment restored on reload"
-    );
-
-    // Cancel: pays the adena fee and strips the augment.
-    let mut cancel = PacketWriter::new();
-    cancel.write_i32(weapon);
-    on_packet(
-        &mut world,
-        1,
-        ex_packet(cp::ex_opcodes::REQUEST_REFINE_CANCEL, &cancel.into_bytes()),
-    );
-    let inv = world.objects.get_component::<Inventory>(&9900).unwrap();
-    assert!(!inv.is_augmented(weapon), "augment removed");
-    assert_eq!(
-        inv.count_of(57),
-        200_000 - 95_000,
-        "adena cancel fee charged"
+        [stone, LIFE_STONE_46, GEMSTONE_D, 20, 1]
     );
 }
 
-/// **An augmented weapon's options pump the wearer's stats while it is worn.**
-/// Java's equip listener calls `VariationInstance.applyBonus` before the stat
-/// recompute, and the unequip listener `removeBonus` — so the two option ids
-/// behave like a pair of passive buffs tied to the item.
 #[test]
-fn augment_options_apply_while_the_item_is_equipped() {
-    use crate::data::item_data::SLOT_R_HAND;
-    use crate::data::item_data::kinds::{CrystalType, ItemHandler, ItemKind};
-    use crate::data::item_data::template::{ItemStats, ItemTemplate};
-    use crate::data::option_data::OptionEntry;
-    use crate::model::inventory::Inventory;
-    use crate::model::skill::effects::StatModifierEffect;
-    use crate::model::stats::{Stat, StatModifierType};
-
-    let (mut world, ..) = test_world();
-    let mut rx = ingame_player(&mut world, 1, 3001, 0, 0, 0);
-    world.id_pool = 0x4200_0000..0x4200_0100;
-
-    // A plain weapon…
-    let template = ItemTemplate {
-        trade_flags: Default::default(),
-        pre_conditions: Vec::new(),
-        is_oly_restricted: false,
-        is_event_restricted: false,
-        for_npc: false,
-        change_weapon_id: 0,
-        time: -1,
-        duration: -1,
-        immediate_effect: false,
-        ex_immediate_effect: false,
-        default_action: crate::data::item_data::kinds::ActionType::Other,
-        item_id: 600,
-        name: "Augmented Blade".into(),
-        kind: ItemKind::Weapon,
-        body_part: SLOT_R_HAND,
-        weight: 0,
-        is_stackable: false,
-        is_infinite: false,
-        type1: 0,
-        type2: 0,
-        is_quest_item: false,
-        is_sellable: true,
-        is_freightable: false,
-        price: 0,
-        handler: ItemHandler::None,
-        crystal_type: CrystalType::None,
-        crystal_count: 0,
-        attack_radius: 40,
-        attack_angle: 0,
-        mp_consume: 0,
-        reduced_mp_consume: 0,
-        reduced_mp_consume_chance: 0,
-        capsuled_items: Vec::new(),
-        extractable_count_min: 0,
-        extractable_count_max: 0,
-        item_skills: Vec::new(),
-        etc_item_type: crate::data::item_data::kinds::EtcItemType::Other,
-        enchant_enabled: false,
-        enchant_limit: 0,
-        is_magic_weapon: false,
-    };
-    world.data.item_data.insert_for_test(template);
-    world.data.item_data.set_item_stats_for_test(
-        600,
-        ItemStats {
-            bonuses: vec![(Stat::PhysicalAttack, 100.0)],
-            ..Default::default()
-        },
+fn confirm_target_item_echoes_a_c_grade_weapon() {
+    let (mut world, mut rx, weapon, ..) = augment_world(20, 0);
+    on_packet(
+        &mut world,
+        1,
+        ex_packet(
+            cp::ex_opcodes::REQUEST_CONFIRM_TARGET_ITEM,
+            &one_oid_body(weapon),
+        ),
     );
-    // …and two options: +200 P.Def flat, and +100 P.Atk flat.
-    let option = |id: i32, stat: Stat, amount: f64| OptionEntry {
+
+    assert_eq!(
+        ex_ints(
+            &drain(&mut rx),
+            server_packets::opcodes::EX_PUT_ITEM_RESULT_FOR_VARIATION_MAKE
+        ),
+        [weapon, LONGSWORD, 1]
+    );
+}
+
+#[test]
+fn confirm_target_item_refuses_a_non_weapon_as_unsuitable() {
+    let (mut world, mut rx, _, _, gem) = augment_world(20, 0);
+    on_packet(
+        &mut world,
+        1,
+        ex_packet(
+            cp::ex_opcodes::REQUEST_CONFIRM_TARGET_ITEM,
+            &one_oid_body(gem),
+        ),
+    );
+    let pkts = drain(&mut rx);
+
+    assert!(!pkts.iter().any(|p| is_ex(
+        p,
+        server_packets::opcodes::EX_PUT_ITEM_RESULT_FOR_VARIATION_MAKE
+    )));
+    assert!(
+        ids_after_opcode(&pkts, server_packets::opcodes::SYSTEM_MESSAGE)
+            .contains(&server_packets::sm_ids::THIS_IS_NOT_A_SUITABLE_ITEM)
+    );
+}
+
+#[test]
+fn confirm_target_item_refuses_an_augmented_weapon_with_its_own_message() {
+    let (mut world, mut rx, weapon, ..) = augment_world(20, 0);
+    world
+        .objects
+        .get_component_mut::<Inventory>(&PLAYER)
+        .unwrap()
+        .set_augmentation(weapon, (7281 << 16) + 1);
+    on_packet(
+        &mut world,
+        1,
+        ex_packet(
+            cp::ex_opcodes::REQUEST_CONFIRM_TARGET_ITEM,
+            &one_oid_body(weapon),
+        ),
+    );
+
+    assert!(
+        ids_after_opcode(&drain(&mut rx), server_packets::opcodes::SYSTEM_MESSAGE).contains(
+            &server_packets::sm_ids::ONCE_AN_ITEM_IS_AUGMENTED_IT_CANNOT_BE_AUGMENTED_AGAIN
+        )
+    );
+}
+
+#[test]
+fn confirm_target_item_while_running_a_private_store_sends_the_store_message() {
+    let (mut world, mut rx, weapon, ..) = augment_world(20, 0);
+    world
+        .objects
+        .get_component_mut::<Player>(&PLAYER)
+        .unwrap()
+        .store_type = 1;
+    on_packet(
+        &mut world,
+        1,
+        ex_packet(
+            cp::ex_opcodes::REQUEST_CONFIRM_TARGET_ITEM,
+            &one_oid_body(weapon),
+        ),
+    );
+
+    assert_eq!(
+        ids_after_opcode(&drain(&mut rx), server_packets::opcodes::SYSTEM_MESSAGE),
+        [
+            server_packets::sm_ids::YOU_CANNOT_AUGMENT_ITEMS_WHILE_A_PRIVATE_STORE_OR_PRIVATE_WORKSHOP_IS_IN_OPERATION,
+            server_packets::sm_ids::THIS_IS_NOT_A_SUITABLE_ITEM,
+        ]
+    );
+}
+
+#[test]
+fn confirm_gemstone_echoes_the_exact_count() {
+    let (mut world, mut rx, weapon, stone, gem) = augment_world(25, 0);
+    on_packet(
+        &mut world,
+        1,
+        ex_packet(
+            cp::ex_opcodes::REQUEST_CONFIRM_GEM_STONE,
+            &refine_body(weapon, stone, gem, 20),
+        ),
+    );
+
+    assert_eq!(
+        ex_ints(
+            &drain(&mut rx),
+            server_packets::opcodes::EX_PUT_COMMISSION_RESULT_FOR_VARIATION_MAKE
+        ),
+        [gem, 0, 20, 0, 1]
+    );
+}
+
+#[test]
+fn confirm_gemstone_with_the_wrong_count_says_the_quantity_is_incorrect() {
+    let (mut world, mut rx, weapon, stone, gem) = augment_world(25, 0);
+    on_packet(
+        &mut world,
+        1,
+        ex_packet(
+            cp::ex_opcodes::REQUEST_CONFIRM_GEM_STONE,
+            &refine_body(weapon, stone, gem, 25),
+        ),
+    );
+
+    assert_eq!(
+        ids_after_opcode(&drain(&mut rx), server_packets::opcodes::SYSTEM_MESSAGE),
+        [server_packets::sm_ids::GEMSTONE_QUANTITY_IS_INCORRECT]
+    );
+}
+
+#[test]
+fn confirm_cancel_item_quotes_the_price_from_the_weapons_crystal_count() {
+    let (mut world, mut rx, weapon, ..) = augment_world(20, 0);
+    world
+        .objects
+        .get_component_mut::<Inventory>(&PLAYER)
+        .unwrap()
+        .set_augmentation(weapon, (7281 << 16) + 1);
+    on_packet(
+        &mut world,
+        1,
+        ex_packet(
+            cp::ex_opcodes::REQUEST_CONFIRM_CANCEL_ITEM,
+            &one_oid_body(weapon),
+        ),
+    );
+
+    // C grade with 2452 crystals is the top C bracket: 210 000 adena, written
+    // as an i64 after the three constants.
+    let fields = ex_ints(
+        &drain(&mut rx),
+        server_packets::opcodes::EX_PUT_ITEM_RESULT_FOR_VARIATION_CANCEL,
+    );
+    assert_eq!(fields, [0x40A9_7712, weapon, 0x27, 0x2006, 210_000, 0, 1]);
+}
+
+#[test]
+fn confirm_cancel_item_refuses_an_unaugmented_weapon() {
+    let (mut world, mut rx, weapon, ..) = augment_world(20, 0);
+    on_packet(
+        &mut world,
+        1,
+        ex_packet(
+            cp::ex_opcodes::REQUEST_CONFIRM_CANCEL_ITEM,
+            &one_oid_body(weapon),
+        ),
+    );
+
+    assert_eq!(
+        ids_after_opcode(&drain(&mut rx), server_packets::opcodes::SYSTEM_MESSAGE),
+        [server_packets::sm_ids::AUGMENTATION_REMOVAL_CAN_ONLY_BE_DONE_ON_AN_AUGMENTED_ITEM]
+    );
+}
+
+#[test]
+fn refine_cancel_charges_the_price_and_strips_the_augmentation() {
+    let (mut world, mut rx, weapon, ..) = augment_world(20, 300_000);
+    world
+        .objects
+        .get_component_mut::<Inventory>(&PLAYER)
+        .unwrap()
+        .set_augmentation(weapon, (7281 << 16) + 1);
+    on_packet(
+        &mut world,
+        1,
+        ex_packet(cp::ex_opcodes::REQUEST_REFINE_CANCEL, &one_oid_body(weapon)),
+    );
+    let pkts = drain(&mut rx);
+
+    assert_eq!(
+        ex_ints(&pkts, server_packets::opcodes::EX_VARIATION_CANCEL_RESULT),
+        [1, 1]
+    );
+    assert!(
+        ids_after_opcode(&pkts, server_packets::opcodes::SYSTEM_MESSAGE)
+            .contains(&server_packets::sm_ids::S1_ADENA_DISAPPEARED)
+    );
+    assert_eq!(augmentation_of(&world, weapon), None);
+    assert_eq!(count_of(&world, 57), 300_000 - 210_000);
+}
+
+#[test]
+fn refine_cancel_without_the_adena_fails_and_keeps_the_augmentation() {
+    let (mut world, mut rx, weapon, ..) = augment_world(20, 100_000);
+    world
+        .objects
+        .get_component_mut::<Inventory>(&PLAYER)
+        .unwrap()
+        .set_augmentation(weapon, (7281 << 16) + 1);
+    on_packet(
+        &mut world,
+        1,
+        ex_packet(cp::ex_opcodes::REQUEST_REFINE_CANCEL, &one_oid_body(weapon)),
+    );
+    let pkts = drain(&mut rx);
+
+    assert_eq!(
+        ex_ints(&pkts, server_packets::opcodes::EX_VARIATION_CANCEL_RESULT),
+        [1, 0]
+    );
+    assert!(
+        ids_after_opcode(&pkts, server_packets::opcodes::SYSTEM_MESSAGE)
+            .contains(&server_packets::sm_ids::YOU_DO_NOT_HAVE_ENOUGH_ADENA)
+    );
+    assert_eq!(augmentation_of(&world, weapon), Some((7281 << 16) + 1));
+    assert_eq!(count_of(&world, 57), 100_000);
+}
+
+/// An option granting a flat stat, for the equip tests.
+fn stat_option(
+    id: i32,
+    stat: crate::model::stats::Stat,
+    amount: f64,
+) -> crate::data::option_data::OptionEntry {
+    crate::data::option_data::OptionEntry {
         id,
-        effects: vec![StatModifierEffect {
+        effects: vec![crate::model::skill::effects::StatModifierEffect {
             stat,
-            mode: StatModifierType::Diff,
+            mode: crate::model::stats::StatModifierType::Diff,
             amount,
             armor_condition: 0,
             weapon_condition: 0,
@@ -194,20 +495,93 @@ fn augment_options_apply_while_the_item_is_equipped() {
             hp_percent: 0,
         }],
         ..Default::default()
-    };
+    }
+}
+
+#[test]
+fn refine_cancel_on_a_worn_weapon_unequips_it_and_drops_its_option_bonuses() {
+    use crate::model::stats::Stat;
+    let (mut world, mut rx, weapon, ..) = augment_world(20, 300_000);
     world
         .data
         .options
-        .insert_for_test(option(4001, Stat::PhysicalDefence, 200.0));
+        .insert_for_test(stat_option(4001, Stat::PhysicalDefence, 200.0));
+    world
+        .objects
+        .get_component_mut::<Inventory>(&PLAYER)
+        .unwrap()
+        .set_augmentation(weapon, 4001);
+    let base_p_def = pcs(&world, PLAYER).p_def;
+    items::handle_use_item(&mut world, 1, &use_item_body(weapon));
+    assert!(
+        pcs(&world, PLAYER).p_def >= base_p_def + 200.0,
+        "worn: bonus on"
+    );
+    drain(&mut rx);
+
+    on_packet(
+        &mut world,
+        1,
+        ex_packet(cp::ex_opcodes::REQUEST_REFINE_CANCEL, &one_oid_body(weapon)),
+    );
+
+    let inv = world.objects.get_component::<Inventory>(&PLAYER).unwrap();
+    assert!(inv.paperdoll_slot_of(weapon).is_none(), "unequipped");
+    assert!(!inv.is_augmented(weapon));
+    assert_eq!(pcs(&world, PLAYER).p_def, base_p_def, "bonus gone");
+}
+
+/// **An augmented weapon's options pump the wearer's stats while it is worn.**
+/// CT_0's equip listener calls `Augmentation.applyBonus` before the stat
+/// recompute, and the unequip listener `removeBonus` — so the two option ids
+/// behave like a pair of passive buffs tied to the item.
+#[test]
+fn augment_options_apply_while_the_item_is_equipped() {
+    use crate::data::item_data::SLOT_R_HAND;
+    use crate::data::item_data::kinds::{CrystalType, ItemHandler, ItemKind};
+    use crate::data::item_data::template::{ItemStats, ItemTemplate};
+    use crate::model::stats::Stat;
+
+    let (mut world, ..) = test_world();
+    let mut rx = ingame_player(&mut world, 1, 3001, 0, 0, 0);
+    world.id_pool = 0x4200_0000..0x4200_0100;
+
+    // A plain weapon…
+    world.data.item_data.insert_for_test(ItemTemplate {
+        item_id: 600,
+        name: "Augmented Blade".into(),
+        kind: ItemKind::Weapon,
+        body_part: SLOT_R_HAND,
+        time: -1,
+        duration: -1,
+        crystal_type: CrystalType::None,
+        handler: ItemHandler::None,
+        default_action: crate::data::item_data::kinds::ActionType::Other,
+        attack_radius: 40,
+        is_sellable: true,
+        ..Default::default()
+    });
+    world.data.item_data.set_item_stats_for_test(
+        600,
+        ItemStats {
+            bonuses: vec![(Stat::PhysicalAttack, 100.0)],
+            ..Default::default()
+        },
+    );
+    // …and two options: +200 P.Def flat (stat12), and +100 P.Atk flat (stat34).
     world
         .data
         .options
-        .insert_for_test(option(4002, Stat::PhysicalAttack, 100.0));
+        .insert_for_test(stat_option(4001, Stat::PhysicalDefence, 200.0));
+    world
+        .data
+        .options
+        .insert_for_test(stat_option(4002, Stat::PhysicalAttack, 100.0));
     {
         let World { objects, data, .. } = &mut world;
         let inv = objects.get_component_mut::<Inventory>(&3001).unwrap();
         inv.add_item(&data.item_data, 9500, 600, 1);
-        inv.set_augmentation(9500, 8723, 4001, 4002);
+        inv.set_augmentation(9500, (4002 << 16) + 4001);
     }
     drain(&mut rx);
 
@@ -237,124 +611,21 @@ fn augment_options_apply_while_the_item_is_equipped() {
     assert_eq!(pcs(&world, 3001).p_atk, base_p_atk, "and so does P.Atk");
 }
 
-/// **The augment window's three confirm steps echo what the player dropped in**
-/// — the weapon, the gemstone fee, and (in the cancel window) the augmented
-/// item with its options and price. An unsuitable item is refused instead.
 #[test]
-#[ignore = "pure-interlude: the augment engine reads Classic VariationData (`stats/augmentation/variations.xml` + fees), which CT_0 does not ship; CT_0 refines through AugmentationData life-stone tables"]
-fn the_augment_window_confirms_each_slot() {
-    use crate::model::inventory::Inventory;
-
-    let (mut world, ..) = admin_world();
-    world.data.item_data = dist::items_owned();
-    world.data.variations = crate::data::VariationData::load_from(crate::data::DIST_GAME);
-    world.id_pool = 0x4700_0000..0x4700_0200;
-    let mut rx = ingame_player_access(&mut world, 1, 9910, 0);
-    inventory::add_inventory_item(&mut world, 9910, 2551, 1).unwrap(); // Crimson Sword
-    inventory::add_inventory_item(&mut world, 9910, 8723, 1).unwrap(); // Life Stone 46
-    inventory::add_inventory_item(&mut world, 9910, 2130, 20).unwrap(); // Gemstone D
-    inventory::add_inventory_item(&mut world, 9910, 1458, 1).unwrap(); // Crystal (D)
-    let (weapon, lifestone, gem, crystal) = (
-        item_oid(&world, 9910, 2551),
-        item_oid(&world, 9910, 8723),
-        item_oid(&world, 9910, 2130),
-        item_oid(&world, 9910, 1458),
-    );
-    drain(&mut rx);
-
-    // (1) target item: an augmentable weapon echoes back.
-    let mut w = PacketWriter::new();
-    w.write_i32(weapon);
-    on_packet(
-        &mut world,
-        1,
-        ex_packet(cp::ex_opcodes::REQUEST_CONFIRM_TARGET_ITEM, &w.into_bytes()),
-    );
-    assert!(
-        drain(&mut rx).iter().any(|p| is_ex(
-            p,
-            server_packets::opcodes::EX_PUT_ITEM_RESULT_FOR_VARIATION_MAKE
-        )),
-        "the weapon is accepted"
-    );
-
-    // …a Crystal is not a weapon: refused with the system message, no echo.
-    let mut w = PacketWriter::new();
-    w.write_i32(crystal);
-    on_packet(
-        &mut world,
-        1,
-        ex_packet(cp::ex_opcodes::REQUEST_CONFIRM_TARGET_ITEM, &w.into_bytes()),
-    );
+fn the_augment_bypass_opens_the_make_or_cancel_window() {
+    let (mut world, mut rx, ..) = augment_world(20, 0);
+    crate::game_loop::items::augment::open_window(&mut world, 1, 1);
+    crate::game_loop::items::augment::open_window(&mut world, 1, 2);
+    crate::game_loop::items::augment::open_window(&mut world, 1, 3);
     let pkts = drain(&mut rx);
-    assert!(
-        !pkts.iter().any(|p| is_ex(
-            p,
-            server_packets::opcodes::EX_PUT_ITEM_RESULT_FOR_VARIATION_MAKE
-        )),
-        "an unsuitable item is not echoed"
-    );
-    assert!(
-        ids_after_opcode(&pkts, server_packets::opcodes::SYSTEM_MESSAGE)
-            .contains(&server_packets::sm_ids::THIS_IS_NOT_A_SUITABLE_ITEM)
-    );
 
-    // (2) gemstone: the fee the refiner step quoted is echoed back.
-    let mut w = PacketWriter::new();
-    w.write_i32(weapon);
-    w.write_i32(lifestone);
-    w.write_i32(gem);
-    w.write_i32(20);
-    on_packet(
-        &mut world,
-        1,
-        ex_packet(cp::ex_opcodes::REQUEST_CONFIRM_GEM_STONE, &w.into_bytes()),
-    );
-    assert!(
-        drain(&mut rx).iter().any(|p| is_ex(
-            p,
-            server_packets::opcodes::EX_PUT_COMMISSION_RESULT_FOR_VARIATION_MAKE
-        )),
-        "the gemstone fee is accepted"
-    );
-
-    // (3) cancel window: an unaugmented item is refused…
-    let mut w = PacketWriter::new();
-    w.write_i32(weapon);
-    on_packet(
-        &mut world,
-        1,
-        ex_packet(cp::ex_opcodes::REQUEST_CONFIRM_CANCEL_ITEM, &w.into_bytes()),
-    );
-    assert!(
-        ids_after_opcode(&drain(&mut rx), server_packets::opcodes::SYSTEM_MESSAGE).contains(
-            &server_packets::sm_ids::AUGMENTATION_REMOVAL_CAN_ONLY_BE_DONE_ON_AN_AUGMENTED_ITEM
-        )
-    );
-
-    // …and an augmented one is echoed (CT_0 carries the item, not its options).
-    if let Some(inv) = world.objects.get_component_mut::<Inventory>(&9910) {
-        inv.set_augmentation(weapon, 8723, 4001, 4002);
-    }
-    let mut w = PacketWriter::new();
-    w.write_i32(weapon);
-    on_packet(
-        &mut world,
-        1,
-        ex_packet(cp::ex_opcodes::REQUEST_CONFIRM_CANCEL_ITEM, &w.into_bytes()),
-    );
-    let echo = drain(&mut rx)
-        .into_iter()
-        .find(|p| {
-            is_ex(
-                p,
-                server_packets::opcodes::EX_PUT_ITEM_RESULT_FOR_VARIATION_CANCEL,
-            )
-        })
-        .expect("the cancel echo");
-    assert_eq!(
-        i32::from_le_bytes([echo[7], echo[8], echo[9], echo[10]]),
-        weapon,
-        "…carrying the augmented item's object id"
-    );
+    assert_eq!(pkts.len(), 2, "an unknown argument opens nothing");
+    assert!(is_ex(
+        &pkts[0],
+        server_packets::opcodes::EX_SHOW_VARIATION_MAKE_WINDOW
+    ));
+    assert!(is_ex(
+        &pkts[1],
+        server_packets::opcodes::EX_SHOW_VARIATION_CANCEL_WINDOW
+    ));
 }

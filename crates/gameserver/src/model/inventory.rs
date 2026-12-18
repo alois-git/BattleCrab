@@ -64,13 +64,10 @@ pub struct ItemInstance {
     pub custom_type2: i32,
     pub mana_left: i32,
     pub time: i32,
-    /// Augmentation (Java `VariationInstance` on the item): the life stone
-    /// ("mineral") id and the two rolled option ids. All `0` when unaugmented.
-    /// Stat effects of the options aren't applied yet (a later milestone); the
-    /// ids drive `isAugmented`, the display, and cancellation.
-    pub augment_mineral: i32,
-    pub augment_option1: i32,
-    pub augment_option2: i32,
+    /// CT_0 `Augmentation.getAugmentationId()`: `(stat34 << 16) + stat12`,
+    /// the value `item_augmentations.augAttributes` stores and the item
+    /// packets carry. `0` when unaugmented.
+    pub augmentation_id: i32,
 }
 
 impl ItemInstance {
@@ -84,9 +81,7 @@ impl ItemInstance {
             custom_type2: 0,
             mana_left: -1,
             time: 0,
-            augment_mineral: 0,
-            augment_option1: 0,
-            augment_option2: 0,
+            augmentation_id: 0,
         }
     }
 
@@ -102,10 +97,23 @@ impl ItemInstance {
         }
     }
 
-    /// Java `Item.isAugmented` — has a variation attached.
+    /// Java `Item.isAugmented`.
     pub fn is_augmented(&self) -> bool {
-        self.augment_option1 != 0 || self.augment_option2 != 0
+        self.augmentation_id != 0
     }
+
+    /// The two option ids of the augmentation, `[stat12, stat34]` (CT_0
+    /// `AugmentationStatBonus`: `0x0000FFFF & id`, `id >> 16`). `[0, 0]` when
+    /// unaugmented.
+    pub fn augment_options(&self) -> [i32; 2] {
+        augment_options(self.augmentation_id)
+    }
+}
+
+/// CT_0 `AugmentationStatBonus`'s split of an augmentation id into its two
+/// option ids: `[0x0000FFFF & id, id >> 16]`.
+pub fn augment_options(augmentation_id: i32) -> [i32; 2] {
+    [augmentation_id & 0xFFFF, augmentation_id >> 16]
 }
 
 /// One inventory mutation, as the Java `InventoryUpdate` change types
@@ -229,9 +237,7 @@ impl Inventory {
                 custom_type2: r.custom_type2,
                 mana_left: r.mana_left,
                 time: r.time,
-                augment_mineral: r.augment_mineral,
-                augment_option1: r.augment_option1,
-                augment_option2: r.augment_option2,
+                augmentation_id: r.augmentation_id,
             };
             inv.items.push(inst);
             if r.loc == "PAPERDOLL" && (r.loc_data as usize) < PAPERDOLL_TOTAL_SLOTS {
@@ -320,9 +326,7 @@ impl Inventory {
                     custom_type2: i.custom_type2,
                     mana_left: i.mana_left,
                     time: i.time,
-                    augment_mineral: i.augment_mineral,
-                    augment_option1: i.augment_option1,
-                    augment_option2: i.augment_option2,
+                    augmentation_id: i.augmentation_id,
                 }
             })
             .collect()
@@ -871,19 +875,16 @@ impl Inventory {
         0
     }
 
-    /// `getPaperdollAugmentation` — the option ids of the item equipped in
-    /// `slot`, or `None` when the slot is empty / unaugmented.
-    pub fn paperdoll_augmentation(&self, slot: PaperdollSlot) -> Option<(i32, i32)> {
-        let item = self.paperdoll_item(slot)?;
-        item.is_augmented()
-            .then_some((item.augment_option1, item.augment_option2))
+    /// CT_0 `Inventory.getPaperdollAugmentationId` — the augmentation id of
+    /// the item equipped in `slot`, `0` when the slot is empty / unaugmented.
+    pub fn paperdoll_augmentation_id(&self, slot: PaperdollSlot) -> i32 {
+        self.paperdoll_item(slot).map_or(0, |i| i.augmentation_id)
     }
 
-    /// The augment option ids of an item by object id, if augmented.
-    pub fn augmentation_of(&self, object_id: i32) -> Option<(i32, i32)> {
+    /// The augmentation id of an item by object id, if augmented.
+    pub fn augmentation_of(&self, object_id: i32) -> Option<i32> {
         let item = self.items.iter().find(|i| i.object_id == object_id)?;
-        item.is_augmented()
-            .then_some((item.augment_option1, item.augment_option2))
+        item.is_augmented().then_some(item.augmentation_id)
     }
 
     /// Whether the item `object_id` is augmented (Java `Item.isAugmented`).
@@ -893,29 +894,17 @@ impl Inventory {
             .any(|i| i.object_id == object_id && i.is_augmented())
     }
 
-    /// Attach a variation to an item (Java `Item.setAugmentation`).
-    pub fn set_augmentation(&mut self, object_id: i32, mineral: i32, option1: i32, option2: i32) {
+    /// Attach an augmentation to an item (Java `Item.setAugmentation`).
+    pub fn set_augmentation(&mut self, object_id: i32, augmentation_id: i32) {
         if let Some(item) = self.items.iter_mut().find(|i| i.object_id == object_id) {
-            item.augment_mineral = mineral;
-            item.augment_option1 = option1;
-            item.augment_option2 = option2;
+            item.augmentation_id = augmentation_id;
         }
     }
 
-    /// The life stone id an item was augmented with (for the cancel fee).
-    pub fn augment_mineral(&self, object_id: i32) -> Option<i32> {
-        self.items
-            .iter()
-            .find(|i| i.object_id == object_id && i.is_augmented())
-            .map(|i| i.augment_mineral)
-    }
-
-    /// Remove an item's variation (Java `Item.removeAugmentation`).
+    /// Remove an item's augmentation (Java `Item.removeAugmentation`).
     pub fn remove_augmentation(&mut self, object_id: i32) {
         if let Some(item) = self.items.iter_mut().find(|i| i.object_id == object_id) {
-            item.augment_mineral = 0;
-            item.augment_option1 = 0;
-            item.augment_option2 = 0;
+            item.augmentation_id = 0;
         }
     }
 

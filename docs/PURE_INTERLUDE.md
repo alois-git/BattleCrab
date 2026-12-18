@@ -33,7 +33,7 @@ independently from the XML (comments stripped) and CT_0's Java loader.
 | KarmaData / XpLost | `stats/players/karmaLoss.xml`, `experienceLoss.xml` | 80 / 80 levels | |
 | ActionData | compiled from CT_0 `RequestActionUse` | 68 rows | CT_0 has no `ActionData.xml` |
 | EnchantSkillTreeData (new) | `EnchantSkillGroups.xml`, `EnchantSkillTreeData.xml` | 2 groups, 14551 rows | not wired to the enchant flow yet |
-| AugmentationData (new) | `stats/augmentation/*` | 22640 chances, 1780 skills | not wired to the augment flow yet |
+| AugmentationData (new) | `stats/augmentation/*` | 22640 chances, 1780 skills | drives the refine flow (`game_loop::items::augment`); replaced the Classic `VariationData`. Augments persist in `item_augmentations` |
 | InterludeFishingData (new) | `stats/fishing/*` | 278 fish, 6 rods, 8 monsters | not wired to fishing yet |
 | BoatData (new) | `BoatData.xml` | 5 boats (24/37/50/38/12 stations) | the boat engine still runs its own routes |
 | ClanHallData | `zones/clan_hall.xml` + DoorData `clanhallId` + SQL `clanhall` | 44 halls | agents attached by location |
@@ -58,7 +58,7 @@ A boot on this datapack against a freshly migrated SQLite database spawns
 were made spawnable), 189 raid bosses, 9 grand bosses, 9 castles with 3689
 siege guards and 44 clan halls. The Classic loaders whose files CT_0 does not
 ship load nothing: `FishingData` (warns that `Fishing.xml` is missing),
-`VariationData`, `EnchantSkillGroups`, `TransformData`, `ItemAuctionData`.
+`EnchantSkillGroups`, `TransformData`, `ItemAuctionData`.
 
 CT_0-only files with no loader (their system does not exist here yet):
 `DimensionalRift.xml` (Dimensional Rift), `MerchantPriceConfig.xml`,
@@ -118,9 +118,11 @@ static data"). Tables exist for systems not yet ported: `seven_signs*`,
 `rainbowsprings_attacker_list`, `auction`, `clanhall_functions`,
 `random_spawn*`, `herb_droplist_groups`, `grandboss_list`,
 `character_raid_points`, `character_recommends`, `fishing_championship`,
-`item_augmentations`, `bbs_mail`. Not created (CT_0 custom/mod tables):
+`bbs_mail`. Not created (CT_0 custom/mod tables):
 `auction_watch`, `character_offline_play[_group]`, `character_transmogs`,
-`mods_wedding`, `pin_security`, `rebirth_system`.
+`mods_wedding`, `pin_security`, `rebirth_system`. `item_augmentations` is in
+use (augmentations); the Classic `item_variations` table it replaced is still
+created by the baseline but no longer read or written.
 
 ## Behaviour ported with the data
 
@@ -159,7 +161,7 @@ Found while moving the tests; each is a CT_0 rule the engine does not have yet:
 - `wears_armor_of` (the `EquipArmor` skill condition) still requires the chest
   type to match.
 - Raid points (CT_0 `RaidBossPointsManager`), clan-hall functions and auction,
-  clan-hall item buylists (`npcId + level*100000`), augmentation, fishing,
+  clan-hall item buylists (`npcId + level*100000`), fishing,
   enchant-skill routes 101+/141+ in `game_loop/skills/enchant.rs`,
   multisell `isTaxIngredient`, pets with several foods, 40 STR/CON/INT/MEN
   augment options (no engine stat).
@@ -185,8 +187,6 @@ the CT_0 source.
 | `config::community_board::scans_gatekeeper_teleports_from_dist` | CT_0 gatekeeper board bypasses are name-keyed (`_bbsteleport;Giran`) and resolved from the CommunityTeleportList config, not scanned from html; ported with the config conversion | port CT_0 community teleports with the config conversion |
 | `data::fishing_data::loads_the_real_dist_file` | Classic data/Fishing.xml does not exist in CT_0; CT_0 fishing tables load via interlude_fishing_data | wire `data::interlude_fishing_data` into fishing |
 | `data::item_data::tests::parses_extractable_pack_handler_and_capsules` | CT_0 ships no ExtractableItems item (no <capsuledItems> anywhere in stats/items) | none — the content does not exist in CT_0; the mechanism stays covered by synthetic tests where they exist |
-| `data::variation_data::generate_produces_two_options_from_the_right_groups` | Classic data/stats/augmentation/Variations.xml does not exist in CT_0; CT_0 augmentation tables load via augmentation_data | wire CT_0 `AugmentationData` (`data::augmentation_data`) into the augment flow |
-| `data::variation_data::loads_variations_and_fees` | Classic data/stats/augmentation/Variations.xml does not exist in CT_0; CT_0 augmentation tables load via augmentation_data | wire CT_0 `AugmentationData` (`data::augmentation_data`) into the augment flow |
 | `game_loop::tests::abnormal_tests::gates::irreplacable_buffs_survive_death_like_stay_after_death_ones` | no CT_0 skill declares irreplaceableBuff (CT_0 Skill.java spelling) — the Transform Grail Apostle family is Classic-only | none — the content does not exist in CT_0; the mechanism stays covered by synthetic tests where they exist |
 | `game_loop::tests::abnormal_tests::lifecycle::a_next_action_attack_skill_leaves_the_caster_swinging` | no CT_0 skill declares <nextAction> (CT_0 Skill.java reads only nextAction; the 51 <nextActionAttack> tags are read by no CT_0 code), so the parse has no real carrier — the behaviour stays covered by finishing_a_next_action_cast_starts_the_attack_intent | none — the content does not exist in CT_0; the mechanism stays covered by synthetic tests where they exist |
 | `game_loop::tests::abnormal_tests::targeting::the_others_target_type_refuses_the_caster_with_its_own_message` | no CT_0 skill uses targetType OTHERS (CT_0 Battle Stance 426 is SELF, stats/skills/00400-00499.xml) | none — the content does not exist in CT_0; the mechanism stays covered by synthetic tests where they exist |
@@ -230,8 +230,6 @@ the CT_0 source.
 | `game_loop::tests::defence_crit_tests::light_armor_mastery_is_armor_conditioned` | no CT_0 skill carries a defence-crit-rate stat (CT_0 Light Armor Mastery 233 is pDef/rEvas, The Eye of Pa'agrio 1364 is critDmg) — the formula stays covered by the synthetic tests above | none — the content does not exist in CT_0; the mechanism stays covered by synthetic tests where they exist |
 | `game_loop::tests::defence_crit_tests::paagrios_eye_folds_unconditionally` | no CT_0 skill carries a defence-crit-rate stat (CT_0 Light Armor Mastery 233 is pDef/rEvas, The Eye of Pa'agrio 1364 is critDmg) — the formula stays covered by the synthetic tests above | none — the content does not exist in CT_0; the mechanism stays covered by synthetic tests where they exist |
 | `game_loop::tests::defence_crit_tests::real_dist_carriers_parse` | no CT_0 skill carries a defence-crit-rate stat (CT_0 Light Armor Mastery 233 is pDef/rEvas, The Eye of Pa'agrio 1364 is critDmg) — the formula stays covered by the synthetic tests above | none — the content does not exist in CT_0; the mechanism stays covered by synthetic tests where they exist |
-| `game_loop::tests::items_tests::augment::augment_make_and_cancel` | the augment engine reads Classic VariationData (`stats/augmentation/variations.xml` + fees), which CT_0 does not ship; CT_0 refines through AugmentationData life-stone tables | wire CT_0 `AugmentationData` (`data::augmentation_data`) into the augment flow |
-| `game_loop::tests::items_tests::augment::the_augment_window_confirms_each_slot` | the augment engine reads Classic VariationData (`stats/augmentation/variations.xml` + fees), which CT_0 does not ship; CT_0 refines through AugmentationData life-stone tables | wire CT_0 `AugmentationData` (`data::augmentation_data`) into the augment flow |
 | `game_loop::tests::items_tests::enchant::a_scroll_with_a_random_range_rolls_its_enchant_step` | no CT_0 enchant scroll carries randomEnchantMin/Max (EnchantItemData.xml), and Giant's Scroll 33808 is not an item there | none — the content does not exist in CT_0; the mechanism stays covered by synthetic tests where they exist |
 | `game_loop::tests::items_tests::enchant::enchant_support_item_bonus_and_consume` | CT_0 ships no enchant support items — EnchantItemData.xml has no <support>, and Lucky Enchant Stone 12362 is not an item there | none — the content does not exist in CT_0; the mechanism stays covered by synthetic tests where they exist |
 | `game_loop::tests::magic_resist_tests::anti_magic_folds_a_raising_multiplier` | no CT_0 skill carries a magic-success-resist stat (CT_0 Anti Magic 146 and Magic Resistance 147 are plain mDef StatModify, stats/skills/00100-00199.xml) | none — the content does not exist in CT_0; the mechanism stays covered by synthetic tests where they exist |
