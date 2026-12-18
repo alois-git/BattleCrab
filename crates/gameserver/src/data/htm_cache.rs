@@ -450,8 +450,11 @@ mod tests {
             started.elapsed()
         );
         assert!(stats.files > 9000, "dist html present? {}", stats.files);
-        let page = PathBuf::from(format!("{root}data/html/villagemaster/30026.htm"));
-        let html = files.get(&page).expect("villagemaster 30026 preloaded");
+        // CT_0 keeps the village-master pages with their script.
+        let page = PathBuf::from(format!(
+            "{root}data/scripts/ai/others/VillageMaster/ClanMaster/NoMoreSkills.htm"
+        ));
+        let html = files.get(&page).expect("ClanMaster NoMoreSkills preloaded");
         assert!(!html.contains('\n') && !html.contains("<!--"));
     }
 

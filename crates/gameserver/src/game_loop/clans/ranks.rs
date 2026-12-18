@@ -193,13 +193,17 @@ pub(crate) fn show_pledge_skill_list(world: &World, client_id: u32, player_oid: 
     );
 }
 
-/// Serve a `data/html/villagemaster/<file>` window (Java `NpcHtmlMessage.
-/// setFile` with no NPC binding — object id 0).
+/// Serve a `data/scripts/ai/others/VillageMaster/ClanMaster/<file>` window
+/// (CT_0 `Folk.showPledgeSkillList` → `NpcHtmlMessage.setFile` with no NPC
+/// binding — object id 0; Classic kept these under `data/html/villagemaster/`).
 fn send_villagemaster_html(world: &World, client_id: u32, file: &str) {
     let html = crate::data::htm_cache::read_htm_for_client(
         world,
         client_id,
-        format!("{}data/html/villagemaster/{file}", world.data.root),
+        format!(
+            "{}data/scripts/ai/others/VillageMaster/ClanMaster/{file}",
+            world.data.root
+        ),
     )
     .unwrap_or_else(|| "<html><body>My Text is missing:<br></body></html>".to_string());
     send_to_client(world, client_id, server_packets::npc_html_message(0, &html));
@@ -242,8 +246,10 @@ pub(crate) fn handle_request_pledge_skill_info(
 /// learn — validate it is the clan's next level of a tree entry the clan
 /// level qualifies for, spend clan reputation, and grant through
 /// `add_clan_skill` (which broadcasts `PledgeSkillListAdd` + applies the
-/// passive to qualifying members). No required items on this dist's pledge
-/// tree, so `LifeCrystalNeeded`'s item loop has nothing to consume.
+/// passive to qualifying members). Under `LifeCrystalNeeded` the entry's
+/// required items (CT_0's pledge tree asks for eggs and tombstones) are
+/// destroyed one by one first, exactly as Java's loop does — no pre-check, so a
+/// leader short on the second item has already lost the first.
 pub(crate) fn handle_learn_pledge_skill(
     world: &mut World,
     client_id: u32,
@@ -284,6 +290,30 @@ pub(crate) fn handle_learn_pledge_skill(
         );
         show_pledge_skill_list(world, client_id, player);
         return;
+    }
+    // `if (LIFE_CRYSTAL_NEEDED) for (item : s.getRequiredItems())
+    // destroyItemByItemId(…, sendMessage=false)` — failure answers SM 276 and
+    // re-opens the list; success sends `S2_S1_HAS_DISAPPEARED`.
+    if world.cfg.character.life_crystal_needed {
+        for &(item_id, count) in &learn.required_items {
+            if !crate::game_loop::character::inventory::take_items(
+                world, client_id, player, item_id, count,
+            ) {
+                helpers::send_sm_bare_to_player(
+                    world,
+                    player,
+                    sm_ids::YOU_DO_NOT_HAVE_ENOUGH_ITEMS_TO_LEARN_THIS_SKILL,
+                );
+                show_pledge_skill_list(world, client_id, player);
+                return;
+            }
+            helpers::send_sm_to_player(
+                world,
+                player,
+                sm_ids::S2_S1_S_DISAPPEARED,
+                &[SmParam::ItemName(item_id), SmParam::Long(count)],
+            );
+        }
     }
     // `takeReputationScore` (negative add: clamp + persist + pledge-window
     // refresh to every online member).
@@ -792,14 +822,14 @@ pub(crate) fn handle_cancel_clan_leader_change(
     }
 }
 
-/// Serve a `data/scripts/village_master/ClanMaster/<file>` page through the
+/// Serve a `data/scripts/ai/others/VillageMaster/ClanMaster/<file>` page through the
 /// clicked NPC (the leader-transfer confirmations live with the script htmls).
 fn send_clan_master_html(world: &World, client_id: u32, npc_oid: i32, file: &str) {
     let html = crate::data::htm_cache::read_htm_for_client(
         world,
         client_id,
         format!(
-            "{}data/scripts/village_master/ClanMaster/{file}",
+            "{}data/scripts/ai/others/VillageMaster/ClanMaster/{file}",
             world.data.root
         ),
     )

@@ -19,11 +19,15 @@ pub(super) fn show_homepage(world: &World, client_id: u32) {
 /// insert order the mirror keeps). Java re-queries the DB; we render the mirror.
 pub(super) fn show_favorites(world: &World, client_id: u32, object_id: i32) {
     let (Some(page), Some(row_tpl)) = (
-        read_html(world, client_id, "data/html/CommunityBoard/favorite.html"),
         read_html(
             world,
             client_id,
-            "data/html/CommunityBoard/favorite_list.html",
+            "data/html/CommunityBoard/favorite/favorite.html",
+        ),
+        read_html(
+            world,
+            client_id,
+            "data/html/CommunityBoard/favorite/favorite_list.html",
         ),
     ) else {
         warn!("CommunityBoard: missing favorite html.");

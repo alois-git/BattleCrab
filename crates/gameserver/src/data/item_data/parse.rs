@@ -436,7 +436,8 @@ fn stat_from_xml(name: &str) -> Option<Stat> {
         "mDef" => Stat::MagicalDefence,
         "pAtkSpd" => Stat::PhysicalAttackSpeed,
         "mAtkSpd" => Stat::MagicAttackSpeed,
-        "rCrit" => Stat::CriticalRate,
+        // CT_0 Interlude spells `CRITICAL_RATE` `critRate`; Classic `rCrit`.
+        "critRate" | "rCrit" => Stat::CriticalRate,
         "mCritRate" => Stat::MagicCriticalRate,
         "accCombat" => Stat::AccuracyCombat,
         "accMagic" => Stat::AccuracyMagic,

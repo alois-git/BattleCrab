@@ -32,6 +32,7 @@ fn give_clan_skills_grants_gates_and_persists() {
         residencial: false,
         residence_ids: Vec::new(),
         level_up_sp: 0,
+        required_items: Vec::new(),
     };
     world
         .data
@@ -184,6 +185,7 @@ fn give_clan_skills_purges_residence_and_reapplies() {
             residencial: false,
             residence_ids: Vec::new(),
             level_up_sp: 0,
+            required_items: Vec::new(),
         },
         false,
     );
@@ -196,6 +198,7 @@ fn give_clan_skills_purges_residence_and_reapplies() {
             residencial: true,
             residence_ids: Vec::new(),
             level_up_sp: 0,
+            required_items: Vec::new(),
         },
         false,
     );
@@ -438,6 +441,7 @@ fn clan_skills_move_max_hp_mp_cp() {
                 residencial: false,
                 residence_ids: Vec::new(),
                 level_up_sp: 0,
+                required_items: Vec::new(),
             },
             false,
         );
@@ -623,6 +627,7 @@ fn clan_skills_reapply_on_member_login() {
             residencial: false,
             residence_ids: Vec::new(),
             level_up_sp: 0,
+            required_items: Vec::new(),
         },
         false,
     );
@@ -703,6 +708,7 @@ fn pledge_skill_learning_spends_reputation() {
         residencial: false,
         residence_ids: Vec::new(),
         level_up_sp: sp,
+        required_items: Vec::new(),
     };
     world
         .data

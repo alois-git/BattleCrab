@@ -1,110 +1,290 @@
-//! `data/residences/clanHalls/**` — the 48 clan-hall definitions, one XML per
-//! hall grouped into per-region subdirectories. Java `data/xml/ClanHallData`.
+//! The clan-hall definitions, assembled from where CT_0 Interlude keeps them.
+//!
+//! Classic read one `data/residences/clanHalls/**` XML per hall; CT_0 has no
+//! such files. Its `data/sql/ClanHallTable` reads the hall rows from the
+//! `clanhall` table (seeded by `clanhall.sql`), `ClanHallAuctionManager` holds
+//! each hall's opening bid in `ITEM_INIT_DATA`, `DoorData` tags each hall door
+//! with `clanhallId`, the `ClanHallZone`/`SiegableHallZone` in
+//! `data/zones/clan_hall.xml` carries the restart and banish points, and the
+//! hall's agents (`ClanHallManager`, `ClanHallDoorman`) find their hall with
+//! `ClanHallTable.getNearbyClanHall(x, y, 500)`. This module reproduces each
+//! of those:
+//!
+//! * [`AUCTIONABLE_HALLS`] — the 38 `clanhall.sql` rows (id, name, lease,
+//!   `Grade`) with the `ITEM_INIT_DATA` starting bid; [`SIEGABLE_HALLS`] — the
+//!   six `siegable_clanhall.sql` rows. Transcribed because the static half of
+//!   the definition is needed before the database answers; the ownership half
+//!   is still overlaid from the `clanhall` table at boot.
+//! * doors from `DoorData.xml`, restart/banish points from the hall zone;
+//! * agents by [`attach_agents`], once NPC templates and spawns are loaded.
 
 use std::collections::HashMap;
 
 use quick_xml::events::Event;
 
 use crate::data::xml;
-use crate::data::xml::attr_str as attr;
-use crate::data::xml::{attr_i32, attr_i64};
+use crate::data::xml::{attr_i32, attr_str};
 use crate::model::clan_hall::{ClanHall, ClanHallGrade, ClanHallType};
 
-const CLAN_HALLS_DIR: &str = "data/residences/clanHalls";
+const DOOR_FILE: &str = "data/DoorData.xml";
+const ZONE_FILE: &str = "data/zones/clan_hall.xml";
 
-/// Load every clan hall, keyed by id. Ownership fields default to unowned; the
-/// `clanhall` table is overlaid at boot.
+/// `(id, name, lease, Grade)` from CT_0 `clanhall.sql`, plus the
+/// `startingBid` CT_0 `ClanHallAuctionManager.ITEM_INIT_DATA` opens its
+/// auction at.
+#[rustfmt::skip]
+pub const AUCTIONABLE_HALLS: &[(i32, &str, i64, i32, i64)] = &[
+    (22, "Moonstone Hall", 500_000, 2, 20_000_000),
+    (23, "Onyx Hall", 500_000, 2, 20_000_000),
+    (24, "Topaz Hall", 500_000, 2, 20_000_000),
+    (25, "Ruby Hall", 500_000, 2, 20_000_000),
+    (26, "Crystal Hall", 500_000, 2, 20_000_000),
+    (27, "Onyx Hall", 500_000, 2, 20_000_000),
+    (28, "Sapphire Hall", 500_000, 2, 20_000_000),
+    (29, "Moonstone Hall", 500_000, 2, 20_000_000),
+    (30, "Emerald Hall", 500_000, 2, 20_000_000),
+    (31, "The Atramental Barracks", 200_000, 1, 8_000_000),
+    (32, "The Scarlet Barracks", 200_000, 1, 8_000_000),
+    (33, "The Viridian Barracks", 200_000, 1, 8_000_000),
+    (36, "The Golden Chamber", 1_000_000, 3, 50_000_000),
+    (37, "The Silver Chamber", 1_000_000, 3, 50_000_000),
+    (38, "The Mithril Chamber", 1_000_000, 3, 50_000_000),
+    (39, "Silver Manor", 1_000_000, 3, 50_000_000),
+    (40, "Gold Manor", 1_000_000, 3, 50_000_000),
+    (41, "The Bronze Chamber", 1_000_000, 3, 50_000_000),
+    (42, "The Golden Chamber", 1_000_000, 3, 50_000_000),
+    (43, "The Silver Chamber", 1_000_000, 3, 50_000_000),
+    (44, "The Mithril Chamber", 1_000_000, 3, 50_000_000),
+    (45, "The Bronze Chamber", 1_000_000, 3, 50_000_000),
+    (46, "Silver Manor", 1_000_000, 3, 50_000_000),
+    (47, "Moonstone Hall", 1_000_000, 3, 50_000_000),
+    (48, "Onyx Hall", 1_000_000, 3, 50_000_000),
+    (49, "Emerald Hall", 1_000_000, 3, 50_000_000),
+    (50, "Sapphire Hall", 1_000_000, 3, 50_000_000),
+    (51, "Mont Chamber", 1_000_000, 3, 50_000_000),
+    (52, "Astaire Chamber", 1_000_000, 3, 50_000_000),
+    (53, "Aria Chamber", 1_000_000, 3, 50_000_000),
+    (54, "Yiana Chamber", 1_000_000, 3, 50_000_000),
+    (55, "Roien Chamber", 1_000_000, 3, 50_000_000),
+    (56, "Luna Chamber", 1_000_000, 3, 50_000_000),
+    (57, "Traban Chamber", 1_000_000, 3, 50_000_000),
+    (58, "Eisen Hall", 500_000, 2, 20_000_000),
+    (59, "Heavy Metal Hall", 500_000, 2, 20_000_000),
+    (60, "Molten Ore Hall", 500_000, 2, 20_000_000),
+    (61, "Titan Hall", 500_000, 2, 20_000_000),
+];
+
+/// `(clanHallId, name)` from CT_0 `siegable_clanhall.sql`.
+pub const SIEGABLE_HALLS: &[(i32, &str)] = &[
+    (21, "Fortress of Resistance"),
+    (34, "Devastated Castle"),
+    (35, "Bandit StrongHold"),
+    (62, "Rainbow Springs"),
+    (63, "Beast Farm"),
+    (64, "Fortress of the Dead"),
+];
+
+/// CT_0 stores a hall's grade as the integer `Grade` column (1..3, the
+/// function-level ceiling `ClanHallManager` reads). Mapped onto the Classic
+/// enum by rank; nothing in BattleCrab reads the grade yet.
+fn grade(level: i32) -> ClanHallGrade {
+    match level {
+        1 => ClanHallGrade::C,
+        2 => ClanHallGrade::B,
+        3 => ClanHallGrade::A,
+        _ => ClanHallGrade::None,
+    }
+}
+
+fn blank(id: i32, name: &str, hall_type: ClanHallType) -> ClanHall {
+    ClanHall {
+        id,
+        name: name.to_string(),
+        grade: ClanHallGrade::None,
+        hall_type,
+        min_bid: 0,
+        lease: 0,
+        deposit: 0,
+        npcs: Vec::new(),
+        doors: Vec::new(),
+        owner_restart: (0, 0, 0),
+        banish: (0, 0, 0),
+        owner_id: 0,
+        paid_until: 0,
+    }
+}
+
+/// One hall zone: its polygon (several zones may share a hall id).
+type Polygon = Vec<(i32, i32)>;
+
+/// Every clan hall, keyed by id, without its agent NPCs (see
+/// [`attach_agents`]). Ownership fields start unowned; the `clanhall` table is
+/// overlaid at boot.
 pub fn load_clan_halls(file_path: &str) -> HashMap<i32, ClanHall> {
     let mut out = HashMap::new();
-    let root = format!("{file_path}{CLAN_HALLS_DIR}");
-    for path in xml_files(&root) {
-        if let Ok(content) = std::fs::read_to_string(&path) {
-            parse_file(&content, &mut out);
+    for &(id, name, lease, level, bid) in AUCTIONABLE_HALLS {
+        let mut hall = blank(id, name, ClanHallType::Auctionable);
+        hall.grade = grade(level);
+        hall.lease = lease;
+        hall.min_bid = bid;
+        out.insert(id, hall);
+    }
+    for &(id, name) in SIEGABLE_HALLS {
+        out.insert(id, blank(id, name, ClanHallType::Siegeable));
+    }
+
+    let doors = std::fs::read_to_string(format!("{file_path}{DOOR_FILE}")).unwrap_or_default();
+    for event in xml::events(&doors) {
+        if let Event::Start(e) | Event::Empty(e) = event
+            && e.name().as_ref() == "door"
+            && let (Some(door), Some(hall)) = (attr_i32(&e, "id"), attr_i32(&e, "clanhallId"))
+            && let Some(h) = out.get_mut(&hall)
+        {
+            h.doors.push(door);
+        }
+    }
+
+    for (id, (restart, banish, _)) in parse_zones(file_path) {
+        if let Some(h) = out.get_mut(&id) {
+            h.owner_restart = restart.unwrap_or_default();
+            h.banish = banish.unwrap_or_default();
         }
     }
     out
 }
 
-/// Every `.xml` under `root`, recursing into region subdirectories.
-fn xml_files(root: &str) -> Vec<std::path::PathBuf> {
-    let mut files = Vec::new();
-    let mut stack = vec![std::path::PathBuf::from(root)];
-    while let Some(dir) = stack.pop() {
-        let Ok(entries) = std::fs::read_dir(&dir) else {
-            continue;
+type ZoneInfo = (
+    Option<(i32, i32, i32)>,
+    Option<(i32, i32, i32)>,
+    Vec<Polygon>,
+);
+
+/// Hall id → (first owner-restart spawn, first banish spawn, polygons).
+fn parse_zones(file_path: &str) -> HashMap<i32, ZoneInfo> {
+    let content = std::fs::read_to_string(format!("{file_path}{ZONE_FILE}")).unwrap_or_default();
+    let mut out: HashMap<i32, ZoneInfo> = HashMap::new();
+    let mut hall: Option<i32> = None;
+    let mut restart = None;
+    let mut banish = None;
+    let mut poly: Polygon = Vec::new();
+    for event in xml::events(&content) {
+        match event {
+            Event::Start(e) if e.name().as_ref() == "zone" => {
+                hall = None;
+                restart = None;
+                banish = None;
+                poly.clear();
+            }
+            Event::End(e) if e.name().as_ref() == "zone" => {
+                if let Some(id) = hall.take() {
+                    let slot = out.entry(id).or_default();
+                    slot.0 = slot.0.or(restart);
+                    slot.1 = slot.1.or(banish);
+                    slot.2.push(std::mem::take(&mut poly));
+                }
+            }
+            Event::Empty(e) | Event::Start(e) => match e.name().as_ref() {
+                "stat" if attr_str(&e, "name").as_deref() == Some("clanHallId") => {
+                    hall = attr_i32(&e, "val");
+                }
+                "node" => poly.push((
+                    attr_i32(&e, "X").unwrap_or(0),
+                    attr_i32(&e, "Y").unwrap_or(0),
+                )),
+                "spawn" => {
+                    let p = (
+                        attr_i32(&e, "X").unwrap_or(0),
+                        attr_i32(&e, "Y").unwrap_or(0),
+                        attr_i32(&e, "Z").unwrap_or(0),
+                    );
+                    match attr_str(&e, "type").as_deref() {
+                        None => restart = restart.or(Some(p)),
+                        Some("banish") => banish = banish.or(Some(p)),
+                        Some(_) => {}
+                    }
+                }
+                _ => {}
+            },
+            _ => {}
+        }
+    }
+    out
+}
+
+/// Planar distance from `p` to the polygon: 0 inside, else to the nearest edge.
+fn distance_to(p: (i32, i32), poly: &[(i32, i32)]) -> f64 {
+    let (px, py) = (f64::from(p.0), f64::from(p.1));
+    let n = poly.len();
+    if n == 0 {
+        return f64::INFINITY;
+    }
+    let mut inside = false;
+    let mut best = f64::INFINITY;
+    for i in 0..n {
+        let (ax, ay) = (f64::from(poly[i].0), f64::from(poly[i].1));
+        let (bx, by) = (
+            f64::from(poly[(i + 1) % n].0),
+            f64::from(poly[(i + 1) % n].1),
+        );
+        if (ay > py) != (by > py) && px < (bx - ax) * (py - ay) / (by - ay) + ax {
+            inside = !inside;
+        }
+        let (dx, dy) = (bx - ax, by - ay);
+        let len = dx * dx + dy * dy;
+        let t = if len == 0.0 {
+            0.0
+        } else {
+            (((px - ax) * dx + (py - ay) * dy) / len).clamp(0.0, 1.0)
         };
-        for entry in entries.flatten() {
-            let path = entry.path();
-            if path.is_dir() {
-                stack.push(path);
-            } else if path.extension().is_some_and(|e| e == "xml") {
-                files.push(path);
+        best = best.min((px - ax - t * dx).hypot(py - ay - t * dy));
+    }
+    if inside { 0.0 } else { best }
+}
+
+/// Java `ClanHallTable.getNearbyClanHall(x, y, 500)` as the hall agents run it
+/// on spawn: every spawned `ClanHallManager` / `ClanHallDoorman` belongs to the
+/// hall whose zone lies within 500 of it (the nearest, should two). Fills each
+/// hall's `npcs`, sorted.
+pub fn attach_agents(
+    halls: &mut HashMap<i32, ClanHall>,
+    file_path: &str,
+    npcs: &crate::data::NpcData,
+    spawns: &crate::data::SpawnData,
+) {
+    let zones = parse_zones(file_path);
+    for spawn in &spawns.spawns {
+        for group in &spawn.groups {
+            for def in &group.npcs {
+                let Some(loc) = def.loc.as_ref() else {
+                    continue;
+                };
+                let is_agent = npcs.get(def.npc_id).is_some_and(|t| {
+                    matches!(t.type_name.as_str(), "ClanHallManager" | "ClanHallDoorman")
+                });
+                if !is_agent {
+                    continue;
+                }
+                let nearest = zones
+                    .iter()
+                    .map(|(&id, (_, _, polys))| {
+                        let d = polys
+                            .iter()
+                            .map(|p| distance_to((loc.x, loc.y), p))
+                            .fold(f64::INFINITY, f64::min);
+                        (d, id)
+                    })
+                    .filter(|&(d, _)| d <= 500.0)
+                    .min_by(|a, b| a.0.total_cmp(&b.0));
+                if let Some((_, id)) = nearest
+                    && let Some(h) = halls.get_mut(&id)
+                    && !h.npcs.contains(&def.npc_id)
+                {
+                    h.npcs.push(def.npc_id);
+                }
             }
         }
     }
-    files
-}
-
-fn point(e: &quick_xml::events::BytesStart) -> (i32, i32, i32) {
-    (
-        attr_i32(e, "x").unwrap_or(0),
-        attr_i32(e, "y").unwrap_or(0),
-        attr_i32(e, "z").unwrap_or(0),
-    )
-}
-
-fn parse_file(content: &str, out: &mut HashMap<i32, ClanHall>) {
-    let mut current: Option<ClanHall> = None;
-    for event in xml::events_trimmed(content) {
-        match event {
-            Event::Start(e) if e.name().as_ref() == "clanHall" => {
-                current = Some(ClanHall {
-                    id: attr_i32(&e, "id").unwrap_or(0),
-                    name: attr(&e, "name").unwrap_or_default(),
-                    grade: ClanHallGrade::from_name(&attr(&e, "grade").unwrap_or_default()),
-                    hall_type: ClanHallType::from_name(&attr(&e, "type").unwrap_or_default()),
-                    min_bid: 0,
-                    lease: 0,
-                    deposit: 0,
-                    npcs: Vec::new(),
-                    doors: Vec::new(),
-                    owner_restart: (0, 0, 0),
-                    banish: (0, 0, 0),
-                    owner_id: 0,
-                    paid_until: 0,
-                });
-            }
-            Event::End(e) if e.name().as_ref() == "clanHall" => {
-                if let Some(hall) = current.take() {
-                    out.insert(hall.id, hall);
-                }
-            }
-            Event::Empty(e) | Event::Start(e) => {
-                let Some(hall) = current.as_mut() else {
-                    continue;
-                };
-                match e.name().as_ref() {
-                    "auction" => {
-                        hall.min_bid = attr_i64(&e, "minBid").unwrap_or(0);
-                        hall.lease = attr_i64(&e, "lease").unwrap_or(0);
-                        hall.deposit = attr_i64(&e, "deposit").unwrap_or(0);
-                    }
-                    "npc" => {
-                        if let Some(id) = attr_i32(&e, "id") {
-                            hall.npcs.push(id);
-                        }
-                    }
-                    "door" => {
-                        if let Some(id) = attr_i32(&e, "id") {
-                            hall.doors.push(id);
-                        }
-                    }
-                    "ownerRestartPoint" => hall.owner_restart = point(&e),
-                    "banishPoint" => hall.banish = point(&e),
-                    _ => {}
-                }
-            }
-            _ => {}
-        }
+    for h in halls.values_mut() {
+        h.npcs.sort_unstable();
     }
 }

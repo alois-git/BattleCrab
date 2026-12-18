@@ -1,5 +1,6 @@
-//! Port of `data/xml/ExperienceData` — cumulative XP required per level from
-//! `data/stats/experience.xml`, and the level cap that comes out of it.
+//! Port of `data/xml/ExperienceData` (CT_0 Interlude) — cumulative XP required
+//! per level from `data/stats/players/experience.xml`, and the level cap that
+//! comes out of it.
 //!
 //! # The cap is two numbers multiplied by an off-by-one
 //!
@@ -12,7 +13,7 @@
 //! `MAX_LEVEL` names it. Java's own boot log says as much — it prints
 //! `MAX_LEVEL - 1` as "Max Player Level".
 //!
-//! On this dist that is `min(85 + 1, 80 + 1) = 81`, so the highest level a
+//! On this dist that is `min(80 + 1, 80 + 1) = 81`, so the highest level a
 //! character reaches is **80** — the Interlude cap. [`ExperienceData::max_level`]
 //! is Java's `MAX_LEVEL`, so every consumer spells the cap `max_level - 1`
 //! exactly as the Java expressions do.
@@ -35,7 +36,7 @@ use quick_xml::Reader;
 use quick_xml::events::Event;
 use tracing::info;
 
-pub const EXPERIENCE_FILE: &str = "data/stats/experience.xml";
+pub const EXPERIENCE_FILE: &str = "data/stats/players/experience.xml";
 
 /// This dist's `MaximumPlayerLevel + 1` — the value [`ExperienceData::load_from`]
 /// assumes, so the cached test snapshot is the shipped configuration. The
@@ -94,10 +95,11 @@ impl ExperienceData {
                                 _ => {}
                             }
                         }
-                        // Java `break`s here rather than skipping, so a row
-                        // above the cap ends the load: the rows are ordered,
-                        // which makes the two the same thing.
-                        if level > player_maximum_level {
+                        // CT_0 skips a row above either cap (`level >
+                        // PLAYER_MAXIMUM_LEVEL || level > _maxLevel` →
+                        // `return` out of the row lambda).
+                        let max_level = (table_max_level + 1).min(player_maximum_level);
+                        if level > player_maximum_level || level > max_level {
                             continue;
                         }
                         entries.push((level as u8, tolevel));

@@ -28,7 +28,7 @@ pub(super) fn show_region_board(world: &mut World, client_id: u32, object_id: i3
     let Some(row_tpl) = read_html(
         world,
         client_id,
-        "data/html/CommunityBoard/region_list.html",
+        "data/html/CommunityBoard/region/region_list.html",
     ) else {
         return;
     };
@@ -54,7 +54,11 @@ pub(super) fn show_region_board(world: &mut World, client_id: u32, object_id: i3
                 .replace("%region_tax_rate%", &format!("{tax}%")),
         );
     }
-    let Some(html) = read_html(world, client_id, "data/html/CommunityBoard/region.html") else {
+    let Some(html) = read_html(
+        world,
+        client_id,
+        "data/html/CommunityBoard/region/region.html",
+    ) else {
         return;
     };
     send_cb_html(world, client_id, &html.replace("%region_list%", &rows));
