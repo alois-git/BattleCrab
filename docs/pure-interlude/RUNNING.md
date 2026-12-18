@@ -24,9 +24,15 @@ export DB="jdbc:sqlite:$PWD/interlude.db?journal_mode=WAL&busy_timeout=5000"
 
 Running the migration again on an existing database is safe.
 
+`export DB=…` only applies to the terminal you ran it in. Run it again in **every** terminal that starts
+a server. Otherwise `$DB` is empty and the server fails with
+`cannot open database …/target/release/ (from URL ``)`.
+
 ## 3. Login server (terminal 1)
 
 ```sh
+cd ~/git/personal/BattleCrab
+export DB="jdbc:sqlite:$PWD/interlude.db?journal_mode=WAL&busy_timeout=5000"
 DIST_LOGIN_CONFIG_LOGINSERVER_URL="$DB" \
 DIST_LOGIN_CONFIG_LOGINSERVER_AUTOCREATEACCOUNTS=True \
   ./target/release/loginserver
@@ -39,6 +45,8 @@ that relative path. It listens on **2106** for game clients and on **9014** for 
 ## 4. Game server (terminal 2)
 
 ```sh
+cd ~/git/personal/BattleCrab
+export DB="jdbc:sqlite:$PWD/interlude.db?journal_mode=WAL&busy_timeout=5000"
 CONFIG_SERVER_URL="$DB" CONFIG_SERVER_LOGINHOST=127.0.0.1 ./target/release/gameserver
 ```
 
