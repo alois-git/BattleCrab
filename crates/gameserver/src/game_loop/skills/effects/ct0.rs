@@ -1,0 +1,312 @@
+//! CT_0 Interlude effect handlers with no Classic counterpart in the engine
+//! (`dist/game/data/scripts/handlers/skill/effects/*.java` in CT_0):
+//! `ElementSeed`, `CpDamPercent`, `Distrust`, `MpByLevel`, `RunAway`, and the
+//! `START` effect scope (`SkillCaster.startCasting`).
+
+use bevy_ecs::component::Component;
+use crate::game_loop::helpers;
+use crate::game_loop::npc;
+use crate::model::components::stats::{BaseStats, PlayerVitals, StatModifiers, Vitals};
+use crate::model::formulas;
+use crate::model::skill::Skill;
+use crate::model::skill::effects::SkillEffect;
+use crate::model::stats::{BaseStat, Element};
+use crate::network::server_packets::{SmParam, sm_ids};
+use crate::scheduler::{ScheduledTask, ms_to_ticks};
+use crate::world::World;
+
+/// How long a seed keeps the whole set alive (`Player.addElementSeed`:
+/// "Unless a new seed is added within 5 seconds, all seeds disappear").
+const ELEMENT_SEED_MS: i32 = 5000;
+
+/// `Player._elementSeeds` / `_elementSeedTime`: the Seed of Fire/Water/Wind
+/// (1285–1287) counters the Elemental Symphony line (1288–1294, 1326, 1327)
+/// spends through `OpElementSeed`. Kept as a component, not on `Player`,
+/// because only a caster of the seeds ever carries one.
+#[derive(Component, Debug, Clone, Copy, Default)]
+pub(crate) struct ElementSeeds {
+    /// FIRE, WATER, WIND, EARTH — the four elements Java's map holds.
+    pub counts: [i32; 4],
+    /// The tick after which every count reads 0.
+    pub expires_at_tick: u64,
+}
+
+fn seed_slot(element: Element) -> Option<usize> {
+    match element {
+        Element::Fire => Some(0),
+        Element::Water => Some(1),
+        Element::Wind => Some(2),
+        Element::Earth => Some(3),
+        _ => None,
+    }
+}
+
+/// `ElementSeed.instant` → `Player.addElementSeed`: a player only; a seed
+/// landing after the 5 s window first clears every count, then this one
+/// counts and the window restarts.
+pub(crate) fn add_element_seed(world: &mut World, target_oid: i32, element: Element) {
+    if !world
+        .objects
+        .has_component::<crate::model::Player>(&target_oid)
+    {
+        return;
+    }
+    let Some(slot) = seed_slot(element) else {
+        return;
+    };
+    let now = world.tick;
+    let mut seeds = world
+        .objects
+        .get_component::<ElementSeeds>(&target_oid)
+        .copied()
+        .unwrap_or_default();
+    if now > seeds.expires_at_tick {
+        seeds.counts = [0; 4];
+    }
+    seeds.counts[slot] += 1;
+    seeds.expires_at_tick = now + ms_to_ticks(ELEMENT_SEED_MS);
+    world.objects.add_components(&target_oid, seeds);
+}
+
+/// `Player.getElementSeedCount(element)`; `None` sums every element
+/// (`OpElementSeedSkillCondition`'s no-element branch: "two seeds of the same
+/// element are two forces").
+pub(crate) fn element_seed_count(world: &World, oid: i32, element: Option<Element>) -> i32 {
+    let Some(seeds) = world.objects.get_component::<ElementSeeds>(&oid) else {
+        return 0;
+    };
+    if world.tick > seeds.expires_at_tick {
+        return 0;
+    }
+    match element {
+        Some(e) => seed_slot(e).map_or(0, |slot| seeds.counts[slot]),
+        None => seeds.counts.iter().sum(),
+    }
+}
+
+/// `CpDamPercent.instant` — Wrath (320) / Touch of Death (342): take `power`
+/// percent of the victim's **current** CP. Players only; a feigned death is
+/// broken first (`FAKE_DEATH_DAMAGE_STAND`), and the hit can break a cast
+/// (`Formulas.calcAtkBreak`; a player is never `isRaid`).
+pub(crate) fn cp_dam_percent(world: &mut World, target_oid: i32, power: f64) {
+    let Some(pv) = world.objects.get_component::<PlayerVitals>(&target_oid).copied() else {
+        return;
+    };
+    if world.cfg.character.fake_death_damage_stand {
+        super::break_fake_death_on_damage(world, target_oid);
+    }
+    let damage = ((pv.cur_cp * power) / 100.0).trunc();
+    let casting = world
+        .objects
+        .get_component::<crate::model::components::combat::Casting>(&target_oid)
+        .is_some_and(|c| !c.0.launched);
+    if casting {
+        let men = world
+            .objects
+            .get_component::<BaseStats>(&target_oid)
+            .map_or(0, |b| b.men);
+        let men_bonus = world.data.stat_bonus.bonus(BaseStat::Men, men);
+        let (cancel_add, cancel_mul) = world
+            .objects
+            .get_component::<StatModifiers>(&target_oid)
+            .map(|m| {
+                use crate::model::stats::Stat::AttackCancel;
+                (
+                    m.add.get(&AttackCancel).copied().unwrap_or(0.0),
+                    m.mul.get(&AttackCancel).copied().unwrap_or(1.0),
+                )
+            })
+            .unwrap_or((0.0, 1.0));
+        let roll = world.roll(100);
+        let applies = world.cfg.character.alt_game_cancel_cast;
+        if formulas::progression::calc_atk_break(
+            damage, men_bonus, roll, cancel_add, cancel_mul, applies,
+        ) {
+            crate::game_loop::skills::cast::break_cast(world, target_oid);
+        }
+    }
+    if damage > 0.0 {
+        if let Some(v) = world.objects.get_component_mut::<PlayerVitals>(&target_oid) {
+            v.cur_cp = (v.cur_cp - damage).max(0.0);
+        }
+        super::damage::broadcast_vitals(world, target_oid);
+    }
+}
+
+/// `MpByLevel.instant` — Sweeper's enchant route (42, +141..+170): a flat MP
+/// restore on the **effector**, clamped to max MP, with `S1_MP_HAS_BEEN_RESTORED`
+/// (sent even when nothing was restored — Java has no zero guard here).
+pub(crate) fn mp_by_level(world: &mut World, caster_oid: i32, power: f64) {
+    let Some(v) = world.objects.get_component::<Vitals>(&caster_oid).copied() else {
+        return;
+    };
+    let absorb = (v.cur_mp + power).min(v.max_mp as f64);
+    let restored = (absorb - v.cur_mp) as i32;
+    if let Some(v) = world.objects.get_component_mut::<Vitals>(&caster_oid) {
+        v.cur_mp = absorb;
+    }
+    helpers::send_sm_to_player(
+        world,
+        caster_oid,
+        sm_ids::S1_MP_HAS_BEEN_RESTORED,
+        &[SmParam::Int(restored)],
+    );
+    super::damage::broadcast_vitals(world, caster_oid);
+}
+
+/// `RunAway.instant` — Banish Undead (405), Banish Seraph (450), Mass Fear
+/// (1381), Turn Undead (1400): an attackable NPC rolls `Rnd.get(100) > power`
+/// to stay put; otherwise it drops an abortable cast and makes one 500-unit
+/// flight straight away from the caster (`fearAction`, the same shove `Fear`
+/// uses). One shot — no timer, no flag.
+pub(crate) fn run_away(world: &mut World, caster_oid: i32, target_oid: i32, power: i32) {
+    let attackable =
+        npc::npc_template(world, target_oid).is_some_and(|t| t.is_attackable_class());
+    if !attackable {
+        return;
+    }
+    if world.roll(100) > power {
+        return;
+    }
+    crate::game_loop::skills::cast::abort_cast(world, target_oid);
+    super::control::fear_action(world, Some(caster_oid), target_oid);
+}
+
+/// The monster a `Distrust` debuff points its victim at (CT_0 `DistrustAI`'s
+/// `_forcedTarget`). While it is present the NPC's attack think ignores its
+/// hate list and goes for this target only.
+#[derive(Component, Debug, Clone, Copy)]
+pub(crate) struct DistrustTarget(pub i32);
+
+/// Java's `!effected.isMonster() || effected instanceof Chest || isRaid() ||
+/// isRaidMinion()` exclusions, shared by the victim and the new target.
+fn distrustable(world: &World, oid: i32) -> bool {
+    npc::npc_template(world, oid)
+        .is_some_and(|t| t.is_monster() && t.type_name != "Chest" && !t.is_raid())
+        && !npc::minions::is_raid_minion(world, oid)
+}
+
+/// `Distrust.onStart` — Curse Discord (1163), once the debuff has landed: a
+/// living, non-chest, non-raid monster turns on a random other such monster
+/// within 1100 (`World.getRandomVisibleObjectInRange`). Anything else answers
+/// `INVALID_TARGET` to the caster; no candidate in range is silent.
+pub(crate) fn distrust_start(world: &mut World, caster_oid: i32, target_oid: i32) {
+    if helpers::is_dead(world, target_oid) || !distrustable(world, target_oid) {
+        helpers::send_sm_bare_to_player(world, caster_oid, sm_ids::INVALID_TARGET);
+        return;
+    }
+    let Some(origin) = crate::game_loop::space::position::maybe_position(world, target_oid) else {
+        return;
+    };
+    let candidates: Vec<i32> =
+        crate::game_loop::space::visibility::visible_creatures(world, target_oid)
+            .into_iter()
+            .filter(|&oid| oid != target_oid)
+            .filter(|&oid| !helpers::is_dead(world, oid) && distrustable(world, oid))
+            .filter(|&oid| {
+                crate::game_loop::space::position::maybe_position(world, oid).is_some_and(|p| {
+                    crate::geo::distance::dist3d_xyz(origin.x, origin.y, origin.z, p.x, p.y, p.z)
+                        <= 1100.0
+                })
+            })
+            .collect();
+    if candidates.is_empty() {
+        return;
+    }
+    let pick = candidates[world.roll(candidates.len() as i32) as usize];
+    world.objects.add_components(&target_oid, DistrustTarget(pick));
+    crate::game_loop::npc::ai::force_attack_target(world, target_oid, pick);
+    helpers::send_sm_bare_to_player(
+        world,
+        caster_oid,
+        sm_ids::YOU_HAVE_SUCCEEDED_IN_CONFUSING_THE_ENEMY,
+    );
+}
+
+/// `Distrust.onExit` — a fresh `AttackableAI`: no forced target, no target,
+/// back to active. The hate the forced attack built up goes with it.
+pub(crate) fn distrust_exit(world: &mut World, target_oid: i32) {
+    let Some(DistrustTarget(forced)) = world
+        .objects
+        .get_component::<DistrustTarget>(&target_oid)
+        .copied()
+    else {
+        return;
+    };
+    world.objects.remove_component::<DistrustTarget>(&target_oid);
+    if helpers::is_dead(world, target_oid) {
+        return;
+    }
+    if let Some(aggro) = world
+        .objects
+        .get_component_mut::<crate::model::npc::AggroList>(&target_oid)
+    {
+        aggro.0.remove(&forced);
+    }
+    crate::game_loop::npc::ai::set_active(world, target_oid);
+}
+
+/// Java `skill.applyEffectScope(EffectScope.START, …, applyInstantEffects =
+/// true, addContinuousEffects = false)` from `SkillCaster.startCasting`: the
+/// start effects' instant halves, on the primary target, once the cast has
+/// paid its costs. `cast_ms` is the cast's full duration (hit + cool), already
+/// scaled by casting speed — `ConsumeBody` times the corpse's decay off it.
+pub(crate) fn apply_start_effects(
+    world: &mut World,
+    caster_oid: i32,
+    target_oid: i32,
+    skill: &Skill,
+    cast_ms: i32,
+) {
+    for effect in &skill.start_effects {
+        match effect {
+            SkillEffect::SummonNpc {
+                npc_id,
+                npc_count,
+                despawn_delay,
+            } => super::summoning::summon_npc(
+                world,
+                target_oid,
+                skill,
+                *npc_id,
+                *npc_count,
+                *despawn_delay,
+            ),
+            // `ConsumeBody.instant` with `skill.hasEffects(START)`: the corpse
+            // decays when the cast ends (`calcAtkSpd(hitTime + coolTime)`)
+            // rather than at once, so the summon rises from it.
+            SkillEffect::ConsumeBody => consume_body_after(world, target_oid, cast_ms),
+            _ => super::apply_skill_effects(
+                world,
+                caster_oid,
+                target_oid,
+                &Skill {
+                    effects: vec![effect.clone()],
+                    ..skill.clone()
+                },
+            ),
+        }
+    }
+}
+
+/// `DecayTaskManager.cancel(effected)` + `schedule(onDecay, delay)`: re-arm a
+/// dead NPC's decay `delay_ms` from now. The original `NpcDecay` task still
+/// fires later, but on an entity that is gone by then, which is a no-op.
+fn consume_body_after(world: &mut World, target_oid: i32, delay_ms: i32) {
+    if !crate::game_loop::combat::is_npc_oid(target_oid) || !helpers::is_dead(world, target_oid) {
+        return;
+    }
+    let at = world.tick + ms_to_ticks(delay_ms.max(0));
+    if let Some(n) = world
+        .objects
+        .get_component_mut::<crate::model::npc::Npc>(&target_oid)
+    {
+        n.decay_at_tick = at;
+    }
+    world.scheduler.schedule(
+        at,
+        ScheduledTask::NpcDecay {
+            npc_object_id: target_oid,
+        },
+    );
+}

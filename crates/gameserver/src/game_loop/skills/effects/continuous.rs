@@ -148,6 +148,9 @@ pub(crate) fn apply_continuous_effects(
             // `Lucky` is an empty effect in Java too — `Player.isLucky()` asks
             // whether the buff is *present*, so landing is the whole job.
             | SkillEffect::Lucky
+            // `Distrust` is modifier-less too: the forced target is a
+            // component that `handle_buff_expire` takes off again.
+            | SkillEffect::Distrust
             // `Grow` is modifier-less in the same way: the swell is applied by
             // its `onStart` and undone by `handle_buff_expire`, so a buff
             // dropped by this guard would leave the mob permanently grown.

@@ -164,12 +164,6 @@ pub enum Stat {
     /// Java `Stat.SKILL_MASTERY_RATE` — the multiplier on that chance
     /// (Focus Skill Mastery 334).
     SkillMasteryRate,
-    /// Java `Stat.MAX_CUBIC` — **dead in Java**. `CubicMastery` (143) is the
-    /// only writer and *nothing in the entire tree reads it* (grepped `java/`
-    /// and `dist/game/data/scripts/`); the cubic limit comes from
-    /// `Config.ALLOWED_CUBIC_COUNT` instead. Registered so the effect parses
-    /// and the skill's buff is not dropped whole, with no consumer — the same
-    /// shape as `effect_flag::ABNORMAL_SHIELD`.
     /// Java `Stat.MAX_RECOVERABLE_HP` / `_CP` — the ceiling a **heal** may
     /// restore to, `getValue(stat, getMaxHp())` so identity is the full pool.
     /// Noblesse Harmony (1326) and Symphony (1327) grant them **negative**
@@ -178,6 +172,9 @@ pub enum Stat {
     /// restrictions rather than bonuses.
     MaxRecoverableHp,
     MaxRecoverableCp,
+    /// CT_0 `PlayerStat.getMaxCubicCount()` — how many cubics a player may
+    /// hold at once, set by `CubicMastery` (Cubic Mastery 143: 2, then 3).
+    /// Additive here; read by `cubic::summon_cubic`, floored at 1.
     MaxCubic,
     MaxBuffSlots,
     DamageZoneVuln,
@@ -239,12 +236,22 @@ pub enum Stat {
     /// playable. `calculateDeathExpPenalty` multiplies the lost-exp percentage
     /// by whichever one matches (`getValue(stat, 1)`, so identity is 1.0).
     ///
-    /// The `REDUCE_DEATH_PENALTY_BY_*` twins that the same handler grants are
-    /// **read by nothing in Java** — the third dead stat this epic has turned
-    /// up. Not modelled here; see the note on `SkillEffect::ReduceDropPenalty`.
+    /// The `REDUCE_DEATH_PENALTY_BY_*` twins that the Classic handler grants
+    /// were read by nothing in Classic; CT_0 reads them (below).
     ReduceExpLostByMob,
     ReduceExpLostByPvp,
     ReduceExpLostByRaid,
+    /// CT_0 `Stat.REDUCE_DEATH_PENALTY_BY_*` — `DeathPenalty.calculate`
+    /// multiplies the death-penalty chance by the one matching the killer
+    /// (`getValue(stat, 1)`). Fortune of Noblesse (1325) zeroes the raid one,
+    /// Clan Luck (390) cuts the monster/PvP ones.
+    ReduceDeathPenaltyByRaid,
+    ReduceDeathPenaltyByMob,
+    ReduceDeathPenaltyByPvp,
+    /// CT_0 `Stat.SHIELD_DEFENCE_ANGLE` ("shieldDefAngle") — added to the 120°
+    /// shield arc in `calcShldUse`; at 360 the shield covers every angle
+    /// (Aegis 316, Aegis Stance 318).
+    ShieldDefenceAngle,
     Breath,
     /// Java `Stat.FALL` ("fall") — despite the name of its only effect
     /// (`SafeFallHeight`), this modifies the **damage** a fall deals, not the

@@ -120,6 +120,16 @@ pub(crate) fn targets_affected(
             limit,
             Group::PartyOrClan,
         ),
+        // `PartyPledgeAlly.java` — the same living sweep, membership widened
+        // to the target's alliance.
+        AffectScope::PartyPledgeAlly => sweep_group(
+            world,
+            caster_oid,
+            target_oid,
+            skill,
+            limit,
+            Group::PartyClanOrAlly,
+        ),
         AffectScope::DeadPartyPledge => sweep_dead_group(
             world,
             caster_oid,
@@ -176,6 +186,8 @@ enum Group {
     Alliance,
     /// `PARTY_PLEDGE` / `DEAD_PARTY_PLEDGE`: the target's clan **or** party.
     PartyOrClan,
+    /// `PARTY_PLEDGE_ALLY`: the target's party, clan **or** alliance.
+    PartyClanOrAlly,
 }
 
 /// `Range.java` / `PointBlank.java` — every creature within `affect_range` of
@@ -308,6 +320,16 @@ fn sweep_group(
             .in_game_player_oids()
             .filter(|&oid| same_clan(world, oid, target_oid) || same_party(world, oid, target_oid))
             .collect(),
+        // `PartyPledgeAlly.java`: rejected only when it shares neither the
+        // clan, the alliance nor the party (a 0 clan/ally id matches nobody).
+        Group::PartyClanOrAlly => world
+            .in_game_player_oids()
+            .filter(|&oid| {
+                same_clan(world, oid, target_oid)
+                    || same_ally(world, oid, target_oid)
+                    || same_party(world, oid, target_oid)
+            })
+            .collect(),
         Group::Clan => {
             let clan_id = clan_of_or_zero(world, target_oid);
             if clan_id <= 0 {
@@ -389,6 +411,11 @@ fn sweep_dead_group(
             }
             Group::PartyOrClan => {
                 same_clan(world, oid, target_oid) || same_party(world, oid, target_oid)
+            }
+            Group::PartyClanOrAlly => {
+                same_clan(world, oid, target_oid)
+                    || same_ally(world, oid, target_oid)
+                    || same_party(world, oid, target_oid)
             }
         }
     };
@@ -1170,6 +1197,17 @@ fn is_friend(world: &World, caster_oid: i32, candidate: i32) -> bool {
 
 fn same_party(world: &World, a: i32, b: i32) -> bool {
     matches!((party_of(world, a), party_of(world, b)), (Some(x), Some(y)) if x == y)
+}
+
+/// Java `getAllyId()` equality with a non-zero id, read off each side's clan.
+fn same_ally(world: &World, a: i32, b: i32) -> bool {
+    let ally_of = |oid: i32| {
+        clans::clan_of(world, oid)
+            .and_then(|cid| world.clans.get(&cid))
+            .map_or(0, |c| c.ally_id)
+    };
+    let ally = ally_of(a);
+    ally != 0 && ally == ally_of(b)
 }
 
 fn same_clan(world: &World, a: i32, b: i32) -> bool {

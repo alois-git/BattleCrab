@@ -368,7 +368,7 @@ fn real_dist_fear_skills_parse_a_fear_effect() {
     // Horror 65, Fear 1092, Curse Fear 1169, Word of Fear 1272, Heroic Dread
     // 1376 — every learnable `Fear` instance on CT_0. Banish Undead 405, Banish
     // Seraph 450, Mass Fear 1381 and Turn Undead 1400 use CT_0's `RunAway`
-    // instead (a recorded pure-interlude effect gap).
+    // instead (`skill_gap_ct0_tests`).
     for id in [65, 1092, 1169, 1272, 1376] {
         let skill = skills
             .get(id, 1)

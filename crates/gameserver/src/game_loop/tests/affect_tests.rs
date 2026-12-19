@@ -923,6 +923,35 @@ fn party_pledge_scope_covers_the_party_and_the_clan() {
     assert!(!hit.contains(&stranger));
 }
 
+/// CT_0 `PARTY_PLEDGE_ALLY` (`PartyPledgeAlly.java`) widens `PARTY_PLEDGE`
+/// to the caster's alliance: a member of another clan in the same ally is
+/// swept, one in an un-allied clan is not.
+#[test]
+fn party_pledge_ally_scope_adds_the_alliance() {
+    let (mut world, _db, _l) = cast_test_world();
+    let _out = ingame_caster(&mut world, CID, CASTER, 0, 0);
+    let (mate, clannie, stranger) = party_and_clan(&mut world);
+    let (ally, outsider) = (2005, 2006);
+    let _ = ingame_caster(&mut world, 5, ally, 60, 0);
+    let _ = ingame_caster(&mut world, 6, outsider, 70, 0);
+    for (clan_id, ally_id) in [(88, 7), (89, 7), (90, 0)] {
+        let mut clan = test_clan(clan_id, CASTER);
+        clan.ally_id = ally_id;
+        world.clans.insert(clan_id, clan);
+    }
+    for (oid, clan_id) in [(ally, 89), (outsider, 90)] {
+        world.objects.get_component_mut::<Player>(&oid).unwrap().clan_id = clan_id;
+    }
+
+    let mut skill = aoe_skill(1004, AffectScope::PartyPledgeAlly, AffectObject::All, 1000);
+    skill.target_type = TargetType::Self_;
+
+    let mut hit = targets_affected(&mut world, CASTER, CASTER, &skill);
+    hit.sort_unstable();
+    assert_eq!(hit, vec![CASTER, mate, clannie, ally]);
+    assert!(!hit.contains(&stranger) && !hit.contains(&outsider));
+}
+
 /// `DEAD_PARTY_PLEDGE` is the same membership over corpses.
 #[test]
 fn dead_party_pledge_scope_gathers_party_and_clan_corpses() {

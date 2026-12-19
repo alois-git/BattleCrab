@@ -38,6 +38,7 @@ mod aggro;
 mod continuous;
 pub(crate) mod control;
 mod creature;
+pub(crate) mod ct0;
 pub(crate) mod damage;
 mod dispel;
 mod gathering;
@@ -556,6 +557,13 @@ pub(crate) fn apply_skill_effects(
                 let Some(victim) = random_bystander(world, target_oid, caster_oid, false) else { continue };
                 retarget_onto(world, target_oid, victim);
             }
+            SkillEffect::ElementSeed { element } => ct0::add_element_seed(world, target_oid, *element),
+            SkillEffect::CpDamPercent { power } => ct0::cp_dam_percent(world, target_oid, *power),
+            SkillEffect::MpByLevel { power } => ct0::mp_by_level(world, caster_oid, *power),
+            SkillEffect::RunAway { power } => ct0::run_away(world, caster_oid, target_oid, *power),
+            // `Distrust.onStart` runs once the debuff has landed — below,
+            // after `apply_continuous_effects`.
+            SkillEffect::Distrust => {}
             SkillEffect::RandomizeHate { chance } => {
                 randomize_hate(world, caster_oid, target_oid, skill, *chance);
             }
@@ -709,8 +717,12 @@ pub(crate) fn apply_skill_effects(
             SkillEffect::SendSystemMessageToClan { message_id } => {
                 send_system_message_to_clan(world, target_oid, *message_id);
             }
-            // `Recovery.instant` is an empty body in Java; see the variant.
-            SkillEffect::Recovery => {}
+            // CT_0 `Recovery.instant` — a player's Death Penalty, one level down.
+            SkillEffect::Recovery => {
+                if world.objects.has_component::<crate::model::Player>(&target_oid) {
+                    crate::game_loop::combat::death::death_penalty::decrease(world, target_oid);
+                }
+            }
             // `SetSkill.instant` — `addSkill(skill, true)`: granted and stored,
             // exactly as if it had been learned from a trainer.
             SkillEffect::SetSkill {
@@ -1024,6 +1036,9 @@ pub(crate) fn apply_skill_effects(
     }
 
     if apply_continuous_effects(world, caster_oid, target_oid, skill, None) {
+        if skill.effects.iter().any(|e| matches!(e, SkillEffect::Distrust)) {
+            ct0::distrust_start(world, caster_oid, target_oid);
+        }
         dam_over_time_crit_burst(world, caster_oid, target_oid, skill, mcrit);
         share_with_servitor(world, caster_oid, target_oid, skill);
     }

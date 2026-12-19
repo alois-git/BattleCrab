@@ -268,6 +268,7 @@ pub(crate) mod sin_eater;
 mod teleport_to_race_track;
 pub mod teleport_with_charm;
 mod toma;
+mod black_judge;
 mod tribe_support;
 mod tunatun;
 pub mod tutorial;
@@ -554,6 +555,7 @@ pub fn build_registry(soul_crystal_npc_ids: Vec<i32>) -> QuestRegistry {
         Arc::new(tvt::Tvt),
         // ai/areas — slice 1: talk/teleporter NPCs.
         Arc::new(toma::Toma),
+        Arc::new(black_judge::BlackJudge),
         Arc::new(elroki_teleporters::ElrokiTeleporters),
         Arc::new(pagan_teleporters::PaganTeleporters),
         Arc::new(tunatun::Tunatun),

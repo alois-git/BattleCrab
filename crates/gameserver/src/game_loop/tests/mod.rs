@@ -184,6 +184,7 @@ mod skill_check_tests;
 mod skill_condition_narrow_tests;
 mod skill_condition_tests;
 mod skill_enchant_tests;
+mod skill_gap_ct0_tests;
 mod skill_rate_tests;
 mod skill_shield_tests;
 mod skills_tests;
@@ -1103,6 +1104,7 @@ fn cast_test_world() -> (World, db::CmdRx, UnboundedReceiver<LoginLinkCommand>) 
         sub_level: 0,
         attribute_value: 0,
         end_effects: Vec::new(),
+        start_effects: Vec::new(),
         channeling_effects: Vec::new(),
         mp_per_channeling: 0,
         channeling_skill_id: 0,
@@ -2326,6 +2328,7 @@ fn passive_clan_test_skill(id: i32) -> Skill {
         sub_level: 0,
         attribute_value: 0,
         end_effects: Vec::new(),
+        start_effects: Vec::new(),
         channeling_effects: Vec::new(),
         mp_per_channeling: 0,
         channeling_skill_id: 0,
@@ -2415,6 +2418,7 @@ fn clan_advent_test_skill() -> Skill {
         sub_level: 0,
         attribute_value: 0,
         end_effects: Vec::new(),
+        start_effects: Vec::new(),
         channeling_effects: Vec::new(),
         mp_per_channeling: 0,
         channeling_skill_id: 0,

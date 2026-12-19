@@ -73,6 +73,10 @@ pub struct CharacterConfig {
     /// `MaximumFreightSlots` (**200** here) — the recipient freight's ceiling
     /// (Java `PlayerFreight.validateCapacity`).
     pub freight_slots: i32,
+    /// `DeathPenaltyChance` (CT_0 `Player.ini`, default **20**) — the percent
+    /// chance a death raises the Death Penalty (skill 5076) a level
+    /// (`DeathPenalty.calculate`).
+    pub death_penalty_chance: i32,
     /// `RestorePetOnReconnect` / `RestoreServitorOnReconnect` — a summon that
     /// was out at logout comes back on the next login. **Both True on this
     /// dist**, so the reconnect path is live content, not an opt-in.
@@ -740,6 +744,7 @@ impl Default for CharacterConfig {
             alt_karma_player_can_use_warehouse: true,
             freight_price: 1000,
             freight_slots: 200,
+            death_penalty_chance: 20,
             keyboard_movement: true,
             restore_pet_on_reconnect: true,
             restore_servitor_on_reconnect: true,
@@ -1044,6 +1049,7 @@ impl CharacterConfig {
             ),
             freight_price: p.get_int("FreightPrice", d.freight_price),
             freight_slots: p.get_int("MaximumFreightSlots", d.freight_slots),
+            death_penalty_chance: p.get_int("DeathPenaltyChance", d.death_penalty_chance),
             keyboard_movement: p.get_bool("KeyboardMovement", true),
             restore_pet_on_reconnect: p.get_bool("RestorePetOnReconnect", true),
             restore_servitor_on_reconnect: p.get_bool("RestoreServitorOnReconnect", true),

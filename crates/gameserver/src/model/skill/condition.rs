@@ -236,6 +236,24 @@ pub enum SkillCondition {
     /// `OpAffectedBySkill` — the caster carries this skill's buff, at
     /// `skill_level` or better when that is positive.
     AffectedBySkill { skill_id: i32, skill_level: i32 },
+    /// CT_0 `TargetNotAffectedBySkill` — the target neither carries this
+    /// skill's buff nor knows the skill (at `skill_level` or better when that
+    /// is positive). Recharge (1013) on a fellow Recharge-user is refused.
+    TargetNotAffectedBySkill { skill_id: i32, skill_level: i32 },
+    /// CT_0 `OpElementSeed` — the caster holds at least `amount` live element
+    /// seeds of `element` (or of all elements together when `None`).
+    ElementSeed {
+        element: Option<crate::model::stats::Element>,
+        amount: i32,
+    },
+    /// CT_0 `OpInZoneList` — the caster stands in one of these zones
+    /// (`is_within`), or in none of them (`!is_within`): Return 1050 and
+    /// Party Recall 1255 are refused inside the `no_escape_*` zones.
+    InZoneList { zone_ids: Vec<i32>, is_within: bool },
+    /// `OpSweeper` — the spoil-owner / corpse-age gate of Sweeper (42). The
+    /// checks run during target resolution (`cast::target`'s `NpcBody` arm),
+    /// which keys off this condition, so evaluating it here passes.
+    Sweeper,
     /// `OpCheckCrtEffect` — the target is an NPC whose template `canBeCrt()`
     /// (`<exCrtEffect>`, default true).
     CheckCrtEffect,

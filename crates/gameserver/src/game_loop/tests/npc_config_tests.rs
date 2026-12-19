@@ -125,6 +125,7 @@ fn a_corpse_about_to_decay_is_too_old_to_sweep() {
             id: 42,
             target_type: TargetType::NpcBody,
             effects: vec![SkillEffect::Sweeper],
+            conditions: vec![crate::model::skill::condition::SkillCondition::Sweeper],
             ..Default::default()
         };
         let caster = world

@@ -46,13 +46,22 @@ enum Target {
     /// stat is above 0: the engine's `DebuffBlock` / `BuffBlock` flags.
     DebuffBlock,
     BuffBlock,
+    /// `skillCritical` (Skill Mastery 330/331) — `Formulas.calcSkillMastery`
+    /// reads it as a *selector*, not a magnitude: `(int) value` 1 picks STR's
+    /// bonus, 4 picks INT's, anything else gives a 0 % chance. The engine's
+    /// `SkillMastery` stat stores the chosen `BaseStat`'s ordinal instead.
+    SkillMastery,
+    /// A stat CT_0 declares and its Java never reads on a live path: the
+    /// effect is real but does nothing, so it maps to nothing.
+    Inert,
 }
 
 /// CT_0 `Stat` XML name → engine target. `None`: no engine stat reads it
 /// (listed in the gap report).
 fn ct0_stat(name: &str) -> Option<Target> {
     use Target::{
-        BuffBlock, DebuffBlock, MpCost, One, Reuse, SkillEvasion, Stats, VulnAsMultiplier,
+        BuffBlock, DebuffBlock, Inert, MpCost, One, Reuse, SkillEvasion, SkillMastery, Stats,
+        VulnAsMultiplier,
     };
     const MOVE: &[Stat] = &[
         Stat::RunSpeed,
@@ -136,6 +145,25 @@ fn ct0_stat(name: &str) -> Option<Target> {
         "pSkillEvas" => SkillEvasion,
         "debuffImmunity" => DebuffBlock,
         "buffImmunity" => BuffBlock,
+        // `Formulas.calcShldUse`: `degreeside = getValue(SHIELD_DEFENCE_ANGLE,
+        // 0) + 120`, every angle once it reaches 360 (Aegis 316/318 add 360).
+        "shieldDefAngle" => One(Stat::ShieldDefenceAngle),
+        "skillCritical" => SkillMastery,
+        // `calcSkillMastery`'s `chance *= getValue(SKILL_CRITICAL_PROBABILITY,
+        // 1)` — Focus Skill Mastery 334 (`PER 1000`, ×11).
+        "skillCriticalProbability" => One(Stat::SkillMasteryRate),
+        // `DeathPenalty.calculate`: the death-penalty chance × the stat
+        // matching the killer (raid / monster / playable), identity 1.
+        "reduceDeathPenaltyByRaid" => One(Stat::ReduceDeathPenaltyByRaid),
+        "reduceDeathPenaltyByMob" => One(Stat::ReduceDeathPenaltyByMob),
+        "reduceDeathPenaltyByPvp" => One(Stat::ReduceDeathPenaltyByPvp),
+        // `FREIGHT_LIM` is read only by `PlayerFreight.validateCapacity` on a
+        // freight that has an *owner*, and no CT_0 path asks that freight:
+        // `RequestPackageSend` checks the recipient's freight built as
+        // `new PlayerFreight(objectId)` (owner `null`, plain
+        // `MaximumFreightSlots`), and withdrawing checks nothing. Expand
+        // Storage's (1371) freight half is inert in CT_0.
+        "freightLimit" => Inert,
         _ => return None,
     })
 }
@@ -180,6 +208,14 @@ pub(super) fn build(cx: &Cx<'_>) -> Option<Vec<SkillEffect>> {
                 Target::VulnAsMultiplier(stat) if !per => {
                     vec![cx.fixed_stat_mod(stat, StatModifierType::Per, amount, None)]
                 }
+                // `calcEffectSuccess` reads `1 + getValue(DEBUFF_VULN, 1)/100`
+                // with a **base of 1**, so a `PER` amount scales that 1, not
+                // the multiplier: Prophecy of Water's `-10` moves the
+                // multiplier from 1.01 to 1.009 — a 0.1 % change, ported as
+                // the `amount / 100` percent it is.
+                Target::VulnAsMultiplier(stat) => {
+                    vec![cx.fixed_stat_mod(stat, StatModifierType::Per, amount / 100.0, None)]
+                }
                 Target::Reuse(magic_type) if per => {
                     vec![SkillEffect::Reuse { magic_type, amount }]
                 }
@@ -192,10 +228,71 @@ pub(super) fn build(cx: &Cx<'_>) -> Option<Vec<SkillEffect>> {
                 }],
                 Target::DebuffBlock if amount > 0.0 => vec![SkillEffect::DebuffBlock],
                 Target::BuffBlock if amount > 0.0 => vec![SkillEffect::BuffBlock],
+                Target::SkillMastery if !per => {
+                    let base = match amount as i32 {
+                        1 => Some(crate::model::stats::BaseStat::Str),
+                        4 => Some(crate::model::stats::BaseStat::Int),
+                        // CT_0's datapack writes `2` on both 330 (STR) and 331
+                        // (INT), which its own `calcSkillMastery` switch maps to
+                        // a 0 % chance: Skill Mastery never procs in CT_0.
+                        _ => None,
+                    };
+                    base.map(|b| {
+                        cx.fixed_stat_mod(Stat::SkillMastery, StatModifierType::Diff, b.ordinal() as f64, None)
+                    })
+                    .into_iter()
+                    .collect()
+                }
+                Target::Inert => Vec::new(),
                 // A mode the target has no equivalent for: a gap.
                 _ => return None,
             }
         }
+        // `ElementSeed.java`: one seed of `<element>` on the effected player.
+        "ElementSeed" => vec![SkillEffect::ElementSeed {
+            element: value_at(cx.params, "element", cx.level)
+                .and_then(crate::model::stats::Element::from_xml)?,
+        }],
+        // `CpDamPercent.java`: `power` (default 0) % of current CP.
+        "CpDamPercent" => vec![SkillEffect::CpDamPercent {
+            power: param("power").unwrap_or(0.0),
+        }],
+        // `CubicMastery.java`: `cubicCount` (default 1) becomes the player's
+        // cubic allowance (`setMaxCubicCount`), reset to 1 on exit — the
+        // engine's additive `MaxCubic`, which the buff's removal undoes.
+        // (Classic read an `amount` here and so parsed to nothing.)
+        "CubicMastery" => vec![cx.fixed_stat_mod(
+            Stat::MaxCubic,
+            StatModifierType::Diff,
+            f64::from(cx.int_param("cubicCount", 1)),
+            None,
+        )],
+        // CT_0 `SilentMove.java` is the `SILENT_MOVE` flag **plus** an MP
+        // upkeep (`power × ticksMultiplier` per tick, the toggle dropped with
+        // `YOUR_SKILL_WAS_REMOVED_DUE_TO_A_LACK_OF_MP` when short) — exactly
+        // `ManaDamOverTime`'s tick. Silent Move 221 writes `power 5 / ticks 5`;
+        // the flag-only carriers (Stealth 411, Dance of Shadows 366) write
+        // none. Its `chance` param is read by nothing.
+        "SilentMove" => {
+            let mut out = vec![SkillEffect::SilentMove];
+            let power = param("power").unwrap_or(0.0);
+            let ticks = cx.int_param("ticks", 0);
+            if power > 0.0 && ticks > 0 {
+                out.push(SkillEffect::ManaDamOverTime { power, ticks });
+            }
+            out
+        }
+        // `Distrust.java`: no parameters.
+        "Distrust" => vec![SkillEffect::Distrust],
+        // `MpByLevel.java`: `power` (default 0), restored to the effector.
+        "MpByLevel" => vec![SkillEffect::MpByLevel {
+            power: param("power").unwrap_or(0.0),
+        }],
+        // `RunAway.java`: `power` only (default 0); the `time`/`chance` the
+        // datapack also writes are not read.
+        "RunAway" => vec![SkillEffect::RunAway {
+            power: param("power").unwrap_or(0.0) as i32,
+        }],
         // `Buff.java`: no parameters, no pump — it only types the effect
         // `BUFF` and keeps a passive/toggle ticking. Every CT_0 carrier pairs
         // it with a `StatModify` that does the work.

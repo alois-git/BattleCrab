@@ -245,6 +245,19 @@ pub(crate) fn start_casting(
         world, object_id, target_oid, skill, cast_seq, hit_ms, cancel_ms, cool_ms,
     );
 
+    // `SkillCaster.startCasting`: "Trigger any skill cast start effects" —
+    // the `START` scope on the primary target, after the costs are paid and
+    // before the channelizer starts.
+    if !skill.start_effects.is_empty() {
+        crate::game_loop::skills::effects::ct0::apply_start_effects(
+            world,
+            object_id,
+            target_oid,
+            skill,
+            hit_ms + cancel_ms + cool_ms,
+        );
+    }
+
     // `SkillCaster.startCasting`'s channeling hook: the `SkillChannelizer`
     // fixed-rate task — first fire after `channelingStart`, then every
     // `channelingTickInterval` (the tick handler re-schedules itself while

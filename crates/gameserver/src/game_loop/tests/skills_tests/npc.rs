@@ -3,8 +3,8 @@
 use super::*;
 
 /// `NpcBody` targeting: the `OpSweeper` spoil gate belongs to the Sweeper
-/// family alone — on this dist only Sweeper 42 carries the condition. A
-/// corpse skill without the `Sweeper` effect (Corpse Burst 1155, Corpse Life
+/// family alone — on this dist only Sweeper 42 carries the condition, which
+/// is what the gate keys off. A corpse skill without it (Corpse Burst 1155, Corpse Life
 /// Drain 1151, Life Scavenge 46, Corpse Plague 103 — all learnable) casts on
 /// any dead NPC, spoiled or not; Sweeper is still refused at cast time on an
 /// unspoiled corpse and passes on the caster's own spoil.
@@ -36,6 +36,7 @@ fn npc_body_spoil_gate_only_for_sweeper() {
         id: 42,
         target_type: TargetType::NpcBody,
         effects: vec![SkillEffect::Sweeper, SkillEffect::ConsumeBody],
+        conditions: vec![model::skill::condition::SkillCondition::Sweeper],
         ..Default::default()
     };
     let caster = world.objects.get_component::<Player>(&3001).unwrap();
