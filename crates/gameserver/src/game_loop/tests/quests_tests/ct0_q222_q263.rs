@@ -51,7 +51,6 @@ fn kill_with(world: &mut World, npc_id: i32, rolls: &[i32]) {
 }
 
 /// Whether any drained packet carries `text` (UTF-16LE, as NpcSay writes it).
-#[allow(dead_code)]
 fn said(pkts: &[Vec<u8>], text: &str) -> bool {
     let needle: Vec<u8> = text.encode_utf16().flat_map(|u| u.to_le_bytes()).collect();
     pkts.iter().any(|p| p.windows(needle.len()).any(|w| w == needle.as_slice()))
@@ -694,4 +693,216 @@ fn q00227_gates() {
     talk_page!(w, rx, n[0], Q, "30118-01.htm");
     event(&mut w, &mut rx, Q, "30118-04.htm");
     assert!(!quest_started(&w, PLAYER, Q));
+}
+
+// ---------------------------------------------------------------------------
+// Q228 Test of Magus
+// ---------------------------------------------------------------------------
+
+#[test]
+fn q00228_test_of_magus() {
+    const Q: &str = "Q00228_TestOfMagus";
+    let mut items = quest_rows(2841..=2863);
+    items.push((2840, "Mark of Magus", false));
+    // Rukal, Parina, Casian, Undine, Salamander, Sylph, Snake.
+    let (mut w, mut rx, n) = setup(39, &items, &[30629, 30391, 30612, 30413, 30411, 30412, 30409]);
+    set_class(&mut w, 39); // Dark Wizard
+    talk_page!(w, rx, n[0], Q, "30629-03.htm");
+    event_page!(w, rx, n[0], Q, "30629-04.htm", "30629-04.htm");
+    talk_page!(w, rx, n[1], Q, "30391-01.htm");
+    event_page!(w, rx, n[1], Q, "30391-02.htm", "30391-02.htm");
+    talk_page!(w, rx, n[2], Q, "30612-01.htm");
+    event_page!(w, rx, n[2], Q, "30612-02.htm", "30612-02.htm");
+    assert_eq!(quest_cond(&w, PLAYER, Q), Some(3));
+    drain(&mut rx);
+    kill_with(&mut w, 27095, &[]);
+    assert!(said(&drain(&mut rx), "I am a tree of nothing... a tree... that knows where to return..."));
+    kill_with(&mut w, 27095, &[]);
+    assert_eq!(item_count(&w, PLAYER, 2844), 1);
+    kill_with(&mut w, 27096, &[]);
+    kill_with(&mut w, 27097, &[]);
+    assert_eq!(quest_cond(&w, PLAYER, Q), Some(4));
+    talk_page!(w, rx, n[0], Q, "30629-08.htm");
+    event_page!(w, rx, n[0], Q, "30629-10.htm", "30629-10.htm");
+    assert_eq!(quest_cond(&w, PLAYER, Q), Some(5));
+    // Water: Undine charm, drops at getRandom(10) < 3 (Toad Lord).
+    talk_page!(w, rx, n[3], Q, "30413-01.htm");
+    kill_with(&mut w, 20231, &[3]);
+    assert_eq!(item_count(&w, PLAYER, 2848), 0);
+    kill_with(&mut w, 20231, &[2]);
+    assert_eq!(item_count(&w, PLAYER, 2848), 1);
+    talk_page!(w, rx, n[3], Q, "30413-02.htm");
+    give(&mut w, 2848, 19);
+    talk_page!(w, rx, n[3], Q, "30413-03.htm");
+    assert_eq!(item_count(&w, PLAYER, 2856), 1);
+    talk_page!(w, rx, n[3], Q, "30413-04.htm");
+    // Fire: getRandom(10) < 5.
+    talk_page!(w, rx, n[4], Q, "30411-01.htm");
+    kill_with(&mut w, 27098, &[4]);
+    give(&mut w, 2849, 4);
+    talk_page!(w, rx, n[4], Q, "30411-03.htm");
+    // Wind: the button gives the charm; harpies always drop.
+    talk_page!(w, rx, n[5], Q, "30412-01.htm");
+    event_page!(w, rx, n[5], Q, "30412-02.htm", "30412-02.htm");
+    kill_with(&mut w, 20145, &[]);
+    assert_eq!(item_count(&w, PLAYER, 2850), 1);
+    talk_page!(w, rx, n[5], Q, "30412-03.htm");
+    give(&mut w, 2850, 19);
+    give(&mut w, 2851, 10);
+    give(&mut w, 2852, 10);
+    talk_page!(w, rx, n[5], Q, "30412-04.htm");
+    // Earth: the last tone → cond 6.
+    talk_page!(w, rx, n[6], Q, "30409-01.htm");
+    event_page!(w, rx, n[6], Q, "30409-03.htm", "30409-03.htm");
+    for mob in [20564, 20565, 20566] {
+        kill_with(&mut w, mob, &[]);
+    }
+    give(&mut w, 2853, 9);
+    give(&mut w, 2854, 9);
+    give(&mut w, 2855, 9);
+    talk_page!(w, rx, n[6], Q, "30409-05.htm");
+    assert_eq!(quest_cond(&w, PLAYER, Q), Some(6));
+    talk_page!(w, rx, n[0], Q, "30629-12.htm");
+    assert_eq!(item_count(&w, PLAYER, 2840), 1);
+    assert!(quest_completed(&w, PLAYER, Q));
+}
+
+#[test]
+fn q00228_gates() {
+    const Q: &str = "Q00228_TestOfMagus";
+    let (mut w, mut rx, n) = setup(38, &quest_rows([2841]), &[30629]);
+    talk_page!(w, rx, n[0], Q, "30629-01.htm");
+    set_class(&mut w, 26); // Elven Wizard
+    talk_page!(w, rx, n[0], Q, "30629-02.htm");
+    event(&mut w, &mut rx, Q, "30629-04.htm");
+    assert!(!quest_started(&w, PLAYER, Q));
+}
+
+// ---------------------------------------------------------------------------
+// Q229 Test of Witchcraft
+// ---------------------------------------------------------------------------
+
+#[test]
+fn q00229_test_of_witchcraft() {
+    const Q: &str = "Q00229_TestOfWitchcraft";
+    let mut items = quest_rows(3308..=3335);
+    items.extend([(3029, "Sword of Binding", true), (3307, "Mark of Witchcraft", false)]);
+    // Orim, Alexandria, Iker, Kaira, Lara, Nestle, Leopold, Vasper, Vadin, Evert.
+    let (mut w, mut rx, n) = setup(
+        39,
+        &items,
+        &[30630, 30098, 30110, 30476, 30063, 30314, 30435, 30417, 30188, 30633],
+    );
+    register_npc(&mut w, 27101, "Monster", 40);
+    set_class(&mut w, 11); // Wizard
+    talk_page!(w, rx, n[0], Q, "30630-03.htm");
+    event_page!(w, rx, n[0], Q, "30630-08.htm", "30630-08.htm");
+    talk_page!(w, rx, n[1], Q, "30098-01.htm");
+    event_page!(w, rx, n[1], Q, "30098-03.htm", "30098-03.htm");
+    assert_eq!((quest_cond(&w, PLAYER, Q), quest_var_int(&w, PLAYER, Q, "gem456")), (Some(2), 1));
+    // Gem 1: Iker's list.
+    talk_page!(w, rx, n[2], Q, "30110-01.htm");
+    event_page!(w, rx, n[2], Q, "30110-03.htm", "30110-03.htm");
+    kill_with(&mut w, 20557, &[]);
+    kill_with(&mut w, 20577, &[5]);
+    assert_eq!(item_count(&w, PLAYER, 3312), 0);
+    kill_with(&mut w, 20581, &[6]);
+    assert_eq!(item_count(&w, PLAYER, 3312), 1);
+    talk_page!(w, rx, n[2], Q, "30110-04.htm");
+    give(&mut w, 3311, 19);
+    give(&mut w, 3312, 19);
+    give(&mut w, 3313, 20);
+    talk_page!(w, rx, n[2], Q, "30110-05.htm");
+    assert_eq!(item_count(&w, PLAYER, 3317), 1);
+    // Gem 2: Kaira.
+    talk_page!(w, rx, n[3], Q, "30476-01.htm");
+    event_page!(w, rx, n[3], Q, "30476-02.htm", "30476-02.htm");
+    // Gem 3: Lara's memo and the revenant.
+    talk_page!(w, rx, n[4], Q, "30063-01.htm");
+    event_page!(w, rx, n[4], Q, "30063-02.htm", "30063-02.htm");
+    let revenant = NPC_OID + 100;
+    add_test_npc(&mut w, revenant, 27099, "Monster", 40, 30, 0, 0);
+    drain(&mut rx);
+    quests::notify_attack(&mut w, PLAYER, revenant, 27099, None, false);
+    assert!(said(&drain(&mut rx), "I absolutely cannot give it to you! It is my precious jewel!"));
+    npc::npc_do_die(&mut w, revenant, PLAYER);
+    assert_eq!((item_count(&w, PLAYER, 3314), item_count(&w, PLAYER, 3319)), (0, 1));
+    // Gems 4-6: Nestle, Leopold, three mercenaries.
+    talk_page!(w, rx, n[5], Q, "30314-01.htm");
+    event_page!(w, rx, n[5], Q, "30314-02.htm", "30314-02.htm");
+    talk_page!(w, rx, n[6], Q, "30435-01.htm");
+    event_page!(w, rx, n[6], Q, "30435-02.htm", "30435-02.htm");
+    for _ in 0..3 {
+        kill_with(&mut w, 27100, &[]);
+    }
+    assert_eq!(quest_cond(&w, PLAYER, Q), Some(3));
+    talk_page!(w, rx, n[6], Q, "30435-04.htm");
+    talk_page!(w, rx, n[0], Q, "30630-11.htm");
+    event_page!(w, rx, n[0], Q, "30630-14.htm", "30630-14.htm");
+    assert_eq!(quest_cond(&w, PLAYER, Q), Some(4));
+    // Zeruel taunts once and vanishes a second later.
+    let zeruel = npcs_of(&mut w, 27101);
+    assert_eq!(zeruel.len(), 1);
+    quests::notify_attack(&mut w, PLAYER, zeruel[0], 27101, None, false);
+    assert_eq!(quest_cond(&w, PLAYER, Q), Some(5));
+    advance_ticks(&mut w, 11);
+    assert!(npcs_of(&mut w, 27101).is_empty());
+    talk_page!(w, rx, n[0], Q, "30630-15.htm");
+    event_page!(w, rx, n[0], Q, "30630-16.htm", "30630-16.htm");
+    talk_page!(w, rx, n[2], Q, "30110-07.htm");
+    event_page!(w, rx, n[2], Q, "30110-08.htm", "30110-08.htm");
+    // The Sword of Binding: Vasper → Vadin → 20 Tamlin amulets → Vasper.
+    talk_page!(w, rx, n[7], Q, "30417-01.htm");
+    event_page!(w, rx, n[7], Q, "30417-03.htm", "30417-03.htm");
+    talk_page!(w, rx, n[8], Q, "30188-01.htm");
+    kill_with(&mut w, 20601, &[4]);
+    give(&mut w, 3329, 19);
+    talk_page!(w, rx, n[8], Q, "30188-03.htm");
+    talk_page!(w, rx, n[7], Q, "30417-05.htm");
+    assert_eq!(quest_cond(&w, PLAYER, Q), Some(7));
+    talk_page!(w, rx, n[0], Q, "30630-18.htm");
+    talk_page!(w, rx, n[9], Q, "30633-01.htm");
+    event_page!(w, rx, n[9], Q, "30633-02.htm", "30633-02.htm");
+    assert_eq!(quest_cond(&w, PLAYER, Q), Some(9));
+    let zeruel = npcs_of(&mut w, 27101);
+    assert_eq!(zeruel.len(), 1);
+    // Hit with the sword in hand, then killed → cond 10. (Equipping resets
+    // the test bag: put back what Orim wants.)
+    equip_weapon_row(&mut w, PLAYER, 3029);
+    give(&mut w, 3331, 1);
+    give(&mut w, 3324, 1);
+    quests::notify_attack(&mut w, PLAYER, zeruel[0], 27101, None, false);
+    npc::npc_do_die(&mut w, zeruel[0], PLAYER);
+    assert_eq!(quest_cond(&w, PLAYER, Q), Some(10));
+    talk_page!(w, rx, n[9], Q, "30633-03.htm");
+    talk_page!(w, rx, n[0], Q, "30630-19.htm");
+    event_page!(w, rx, n[0], Q, "30630-22.htm", "30630-22.htm");
+    assert_eq!(item_count(&w, PLAYER, 3307), 1);
+    assert!(quest_completed(&w, PLAYER, Q));
+}
+
+#[test]
+fn q00229_zeruel_without_the_sword_gives_nothing() {
+    const Q: &str = "Q00229_TestOfWitchcraft";
+    let (mut w, mut rx, n) = setup(38, &quest_rows(3308..=3335), &[30630, 30633]);
+    register_npc(&mut w, 27101, "Monster", 40);
+    talk_page!(w, rx, n[0], Q, "30630-01.htm");
+    set_class(&mut w, 32); // Palus Knight
+    talk_page!(w, rx, n[0], Q, "30630-02.htm");
+    set_level(&mut w, 39);
+    talk_page!(w, rx, n[0], Q, "30630-05.htm");
+    seed_started(&mut w, PLAYER, Q, 9);
+    talk_page!(w, rx, n[1], Q, "30633-02.htm");
+    let zeruel = npcs_of(&mut w, 27101);
+    assert_eq!(zeruel.len(), 1);
+    // Talking again does not spawn a second one.
+    talk_page!(w, rx, n[1], Q, "30633-02.htm");
+    assert_eq!(npcs_of(&mut w, 27101).len(), 1);
+    quests::notify_attack(&mut w, PLAYER, zeruel[0], 27101, None, false);
+    npc::npc_do_die(&mut w, zeruel[0], PLAYER);
+    assert_eq!(quest_cond(&w, PLAYER, Q), Some(9));
+    assert_eq!(item_count(&w, PLAYER, 3333), 0);
+    // The flag is cleared: Evert calls a new one.
+    talk_page!(w, rx, n[1], Q, "30633-02.htm");
+    assert_eq!(npcs_of(&mut w, 27101).len(), 2);
 }
