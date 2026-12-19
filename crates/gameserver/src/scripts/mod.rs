@@ -235,6 +235,23 @@ pub mod q00263_orc_subjugation;
 pub mod q00300_hunting_leto_lizardman;
 pub mod q00370_an_elder_sows_seeds;
 pub mod q00401_path_of_the_warrior;
+pub mod q00402_path_of_the_human_knight;
+pub mod q00403_path_of_the_rogue;
+pub mod q00404_path_of_the_human_wizard;
+pub mod q00405_path_of_the_cleric;
+pub mod q00406_path_of_the_elven_knight;
+pub mod q00407_path_of_the_elven_scout;
+pub mod q00408_path_of_the_elven_wizard;
+pub mod q00409_path_of_the_elven_oracle;
+pub mod q00410_path_of_the_palus_knight;
+pub mod q00411_path_of_the_assassin;
+pub mod q00412_path_of_the_dark_wizard;
+pub mod q00413_path_of_the_shillien_oracle;
+pub mod q00414_path_of_the_orc_raider;
+pub mod q00415_path_of_the_orc_monk;
+pub mod q00416_path_of_the_orc_shaman;
+pub mod q00417_path_of_the_scavenger;
+pub mod q00418_path_of_the_artisan;
 pub mod q00641_attack_sailren;
 pub mod q00652_an_aged_ex_adventurer;
 pub mod quest_common;
@@ -452,6 +469,23 @@ pub fn build_registry(_soul_crystal_npc_ids_for_q350: Vec<i32>) -> QuestRegistry
         Arc::new(q00246_possessor_of_a_precious_soul_3::Q00246PossessorOfAPreciousSoul3),
         Arc::new(q00247_possessor_of_a_precious_soul_4::Q00247PossessorOfAPreciousSoul4),
         Arc::new(q00401_path_of_the_warrior::Q00401PathOfTheWarrior),
+        Arc::new(q00402_path_of_the_human_knight::Q00402PathOfTheHumanKnight),
+        Arc::new(q00403_path_of_the_rogue::Q00403PathOfTheRogue),
+        Arc::new(q00404_path_of_the_human_wizard::Q00404PathOfTheHumanWizard),
+        Arc::new(q00405_path_of_the_cleric::Q00405PathOfTheCleric),
+        Arc::new(q00406_path_of_the_elven_knight::Q00406PathOfTheElvenKnight),
+        Arc::new(q00407_path_of_the_elven_scout::Q00407PathOfTheElvenScout),
+        Arc::new(q00408_path_of_the_elven_wizard::Q00408PathOfTheElvenWizard),
+        Arc::new(q00409_path_of_the_elven_oracle::Q00409PathOfTheElvenOracle),
+        Arc::new(q00410_path_of_the_palus_knight::Q00410PathOfThePalusKnight),
+        Arc::new(q00411_path_of_the_assassin::Q00411PathOfTheAssassin),
+        Arc::new(q00412_path_of_the_dark_wizard::Q00412PathOfTheDarkWizard),
+        Arc::new(q00413_path_of_the_shillien_oracle::Q00413PathOfTheShillienOracle),
+        Arc::new(q00414_path_of_the_orc_raider::Q00414PathOfTheOrcRaider),
+        Arc::new(q00415_path_of_the_orc_monk::Q00415PathOfTheOrcMonk),
+        Arc::new(q00416_path_of_the_orc_shaman::Q00416PathOfTheOrcShaman),
+        Arc::new(q00417_path_of_the_scavenger::Q00417PathOfTheScavenger),
+        Arc::new(q00418_path_of_the_artisan::Q00418PathOfTheArtisan),
         Arc::new(q00370_an_elder_sows_seeds::Q00370AnElderSowsSeeds),
         Arc::new(alliance_master::AllianceMaster),
         Arc::new(clan_master::ClanMaster),

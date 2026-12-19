@@ -7,7 +7,7 @@ use super::*;
 
 /// A quest world at `level` with `items` registered and `npcs` placed in a
 /// row next to the player (object ids `NPC_OID`, `NPC_OID + 1`, …).
-fn setup(level: i32, items: &[(i32, &str, bool)], npcs: &[i32]) -> (World, Rx, Vec<i32>) {
+pub(super) fn setup(level: i32, items: &[(i32, &str, bool)], npcs: &[i32]) -> (World, Rx, Vec<i32>) {
     let (mut world, rx) = world_with_player(level);
     add_quest_items(&mut world, items);
     let oids = npcs
@@ -23,26 +23,26 @@ fn setup(level: i32, items: &[(i32, &str, bool)], npcs: &[i32]) -> (World, Rx, V
 }
 
 /// `(id, "Item", true)` rows for quest items `ids`.
-fn quest_rows(ids: impl IntoIterator<Item = i32>) -> Vec<(i32, &'static str, bool)> {
+pub(super) fn quest_rows(ids: impl IntoIterator<Item = i32>) -> Vec<(i32, &'static str, bool)> {
     ids.into_iter().map(|id| (id, "Item", true)).collect()
 }
 
-fn give(world: &mut World, item: i32, count: i64) {
+pub(super) fn give(world: &mut World, item: i32, count: i64) {
     inventory::add_inventory_item(world, PLAYER, item, count).unwrap();
 }
 
-fn set_level(world: &mut World, level: i32) {
+pub(super) fn set_level(world: &mut World, level: i32) {
     world.objects.get_component_mut::<Player>(&PLAYER).unwrap().level = level;
 }
 
-fn set_race(world: &mut World, race: i32) {
+pub(super) fn set_race(world: &mut World, race: i32) {
     world.objects.get_component_mut::<Player>(&PLAYER).unwrap().race = race;
 }
 
 /// Kill a fresh `npc_id` for the player with the forced `rolls`. The mob
 /// takes the next free NPC object id, so it never lands on an NPC a quest
 /// spawned.
-fn kill_with(world: &mut World, npc_id: i32, rolls: &[i32]) {
+pub(super) fn kill_with(world: &mut World, npc_id: i32, rolls: &[i32]) {
     let oid = world.next_npc_object_id;
     world.next_npc_object_id += 1;
     add_test_npc(world, oid, npc_id, "Monster", 40, 30, 0, 0);
@@ -51,7 +51,7 @@ fn kill_with(world: &mut World, npc_id: i32, rolls: &[i32]) {
 }
 
 /// Whether any drained packet carries `text` (UTF-16LE, as NpcSay writes it).
-fn said(pkts: &[Vec<u8>], text: &str) -> bool {
+pub(super) fn said(pkts: &[Vec<u8>], text: &str) -> bool {
     let needle: Vec<u8> = text.encode_utf16().flat_map(|u| u.to_le_bytes()).collect();
     pkts.iter().any(|p| p.windows(needle.len()).any(|w| w == needle.as_slice()))
 }
@@ -80,6 +80,7 @@ macro_rules! event_page {
         )
     };
 }
+pub(super) use {event_page, talk_page};
 
 const HUMAN: i32 = 0;
 const ORC: i32 = 3;
@@ -1574,7 +1575,7 @@ fn q00235_gates() {
 // ---------------------------------------------------------------------------
 
 /// `getNoQuestMsg(player)` as served.
-fn no_quest(world: &World) -> String {
+pub(super) fn no_quest(world: &World) -> String {
     crate::data::htm_cache::read_htm_for(world, PLAYER, format!("{}data/html/noquest.htm", world.data.root)).unwrap()
 }
 

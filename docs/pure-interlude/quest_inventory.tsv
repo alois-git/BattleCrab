@@ -204,7 +204,7 @@ num	dir	description	java_loc	htm	features	rust_file	status	batch
 333	Q00333_HuntOfTheBlackLion	Hunt of the Black Lion	791	95	kill		new	1
 334	Q00334_TheWishingPotion	The Wishing Potion	584	29	kill,spawn		new	1
 335	Q00335_TheSongOfTheHunter	Song of the Hunter	984	102	kill,spawn,say		new	1
-336	Q00336_CoinsOfMagic	Coins of Magic	1819	487	kill,dropRandomly,memo		new	1
+336	Q00336_CoinsOfMagic	Coins of Magic	1819	487	kill,dropRandomly,memo		new	2
 337	Q00337_AudienceWithTheLandDragon	Audience with the Land Dragon	642	49	kill,attack,spawn		new	2
 338	Q00338_AlligatorHunter	Alligator Hunter	119	10	kill,party		new	2
 340	Q00340_SubjugationOfLizardmen	Subjugation of Lizardmen	291	27	kill,party,spawn		new	2
@@ -229,20 +229,20 @@ num	dir	description	java_loc	htm	features	rust_file	status	batch
 363	Q00363_SorrowfulSoundOfFlute	Sorrowful Sound of Flute	198	18			new	2
 364	Q00364_JovialAccordion	Jovial Accordion	242	24			new	2
 365	Q00365_DevilsLegacy	Devil's Legacy	216	13	kill,party,dropRandomly		new	2
-366	Q00366_SilverHairedShaman	Silver Haired Shaman	114	7	kill,party,dropRandomly		new	2
-367	Q00367_ElectrifyingRecharge	Electrifying Recharge!	202	9	spellFin		new	2
-368	Q00368_TrespassingIntoTheHolyGround	Trespassing into the Sacred Area	120	7	kill,party		new	2
-369	Q00369_CollectorOfJewels	Collector of Jewels	168	10	kill,party,dropRandomly,memo		new	2
+366	Q00366_SilverHairedShaman	Silver Haired Shaman	114	7	kill,party,dropRandomly		new	3
+367	Q00367_ElectrifyingRecharge	Electrifying Recharge!	202	9	spellFin		new	3
+368	Q00368_TrespassingIntoTheHolyGround	Trespassing into the Sacred Area	120	7	kill,party		new	3
+369	Q00369_CollectorOfJewels	Collector of Jewels	168	10	kill,party,dropRandomly,memo		new	3
 370	Q00370_AnElderSowsSeeds	An Elder Sows Seeds	150	11	kill,party,dropRandomly	q00370_an_elder_sows_seeds.rs	ported	-
-371	Q00371_ShrieksOfGhosts	Shriek of Ghosts	226	18	kill,party,dropRandomly		new	2
-372	Q00372_LegacyOfInsolence	Legacy of Insolence	614	26	kill,party		new	2
-373	Q00373_SupplierOfReagents	Supplier of Reagents	301	57	kill,party		new	2
-374	Q00374_WhisperOfDreamsPart1	Whisper of Dreams, Part 1	222	13	kill,party		new	2
-375	Q00375_WhisperOfDreamsPart2	Whisper of Dreams, Part 2	146	7	kill,party		new	2
-376	Q00376_ExplorationOfTheGiantsCavePart1	Exploration of the Giants Cave, Part 1	222	12	kill,party,dropRandomly		new	2
-377	Q00377_ExplorationOfTheGiantsCavePart2	Exploration of the Giants Cave, Part 2	162	7	kill,party,dropRandomly		new	2
-378	Q00378_GrandFeast	Magnificent Feast	242	20			new	2
-379	Q00379_FantasyWine	Fantasy Wine	186	13	kill		new	2
+371	Q00371_ShrieksOfGhosts	Shriek of Ghosts	226	18	kill,party,dropRandomly		new	3
+372	Q00372_LegacyOfInsolence	Legacy of Insolence	614	26	kill,party		new	3
+373	Q00373_SupplierOfReagents	Supplier of Reagents	301	57	kill,party		new	3
+374	Q00374_WhisperOfDreamsPart1	Whisper of Dreams, Part 1	222	13	kill,party		new	3
+375	Q00375_WhisperOfDreamsPart2	Whisper of Dreams, Part 2	146	7	kill,party		new	3
+376	Q00376_ExplorationOfTheGiantsCavePart1	Exploration of the Giants Cave, Part 1	222	12	kill,party,dropRandomly		new	3
+377	Q00377_ExplorationOfTheGiantsCavePart2	Exploration of the Giants Cave, Part 2	162	7	kill,party,dropRandomly		new	3
+378	Q00378_GrandFeast	Magnificent Feast	242	20			new	3
+379	Q00379_FantasyWine	Fantasy Wine	186	13	kill		new	3
 380	Q00380_BringOutTheFlavorOfIngredients	Bring Out the Flavor of Ingredients!	222	14	kill		new	3
 381	Q00381_LetsBecomeARoyalMember	Let's Become a Royal Member!	165	11	kill		new	3
 382	Q00382_KailsMagicCoin	Kail's Magic Coin	134	6	kill		new	3
@@ -251,28 +251,28 @@ num	dir	description	java_loc	htm	features	rust_file	status	batch
 385	Q00385_YokeOfThePast	Yoke of the Past	191	11	kill,party		new	3
 386	Q00386_StolenDignity	Stolen Dignity	887	24	kill,dropRandomly,htmReplace,memo,tutorial,bingo		new	3
 401	Q00401_PathOfTheWarrior	Path to a Warrior	237	20	kill	q00401_path_of_the_warrior.rs	ported	-
-402	Q00402_PathOfTheHumanKnight	Path to a Human Knight	530	50	kill		new	3
-403	Q00403_PathOfTheRogue	Path to a Rogue	290	20	kill		new	3
-404	Q00404_PathOfTheHumanWizard	Path to a Human Wizard	307	28	kill		new	3
-405	Q00405_PathOfTheCleric	Path to a Cleric	278	25	kill		new	3
-406	Q00406_PathOfTheElvenKnight	Path to an Elven Knight	233	18	kill		new	3
-407	Q00407_PathOfTheElvenScout	Path to an Elven Scout	253	22	kill		new	3
-408	Q00408_PathOfTheElvenWizard	Path to an Elven Wizard	369	35	kill		new	3
-409	Q00409_PathOfTheElvenOracle	Path to an Elven Oracle	235	25	kill,spawn		new	3
-410	Q00410_PathOfThePalusKnight	Path to a Palus Knight	286	19	kill		new	3
-411	Q00411_PathOfTheAssassin	Path to an Assassin	258	32	kill		new	3
-412	Q00412_PathOfTheDarkWizard	Path to a Dark Wizard	330	30	kill		new	3
-413	Q00413_PathOfTheShillienOracle	Path to a Shillien Oracle	263	28	kill		new	3
-414	Q00414_PathOfTheOrcRaider	Path to an Orc Raider	285	19	kill,spawn		new	3
-415	Q00415_PathOfTheOrcMonk	Path to a Monk	580	44	kill		new	3
-416	Q00416_PathOfTheOrcShaman	Path to an Orc Shaman	547	51	kill,spawn,say		new	3
-417	Q00417_PathOfTheScavenger	Path to become a Scavenger	541	53	kill,spawn		new	3
-418	Q00418_PathOfTheArtisan	Path to an Artisan	422	65	kill		new	3
+402	Q00402_PathOfTheHumanKnight	Path to a Human Knight	530	50	kill	q00402_path_of_the_human_knight.rs	ported	-
+403	Q00403_PathOfTheRogue	Path to a Rogue	290	20	kill	q00403_path_of_the_rogue.rs	ported	-
+404	Q00404_PathOfTheHumanWizard	Path to a Human Wizard	307	28	kill	q00404_path_of_the_human_wizard.rs	ported	-
+405	Q00405_PathOfTheCleric	Path to a Cleric	278	25	kill	q00405_path_of_the_cleric.rs	ported	-
+406	Q00406_PathOfTheElvenKnight	Path to an Elven Knight	233	18	kill	q00406_path_of_the_elven_knight.rs	ported	-
+407	Q00407_PathOfTheElvenScout	Path to an Elven Scout	253	22	kill	q00407_path_of_the_elven_scout.rs	ported	-
+408	Q00408_PathOfTheElvenWizard	Path to an Elven Wizard	369	35	kill	q00408_path_of_the_elven_wizard.rs	ported	-
+409	Q00409_PathOfTheElvenOracle	Path to an Elven Oracle	235	25	kill,spawn	q00409_path_of_the_elven_oracle.rs	ported	-
+410	Q00410_PathOfThePalusKnight	Path to a Palus Knight	286	19	kill	q00410_path_of_the_palus_knight.rs	ported	-
+411	Q00411_PathOfTheAssassin	Path to an Assassin	258	32	kill	q00411_path_of_the_assassin.rs	ported	-
+412	Q00412_PathOfTheDarkWizard	Path to a Dark Wizard	330	30	kill	q00412_path_of_the_dark_wizard.rs	ported	-
+413	Q00413_PathOfTheShillienOracle	Path to a Shillien Oracle	263	28	kill	q00413_path_of_the_shillien_oracle.rs	ported	-
+414	Q00414_PathOfTheOrcRaider	Path to an Orc Raider	285	19	kill,spawn	q00414_path_of_the_orc_raider.rs	ported	-
+415	Q00415_PathOfTheOrcMonk	Path to a Monk	580	44	kill	q00415_path_of_the_orc_monk.rs	ported	-
+416	Q00416_PathOfTheOrcShaman	Path to an Orc Shaman	547	51	kill,spawn,say	q00416_path_of_the_orc_shaman.rs	ported	-
+417	Q00417_PathOfTheScavenger	Path to become a Scavenger	541	53	kill,spawn	q00417_path_of_the_scavenger.rs	ported	-
+418	Q00418_PathOfTheArtisan	Path to an Artisan	422	65	kill	q00418_path_of_the_artisan.rs	ported	-
 419	Q00419_GetAPet	Get a Pet	358	37	kill		new	3
-420	Q00420_LittleWing	Little Wing	963	77	kill,say,teleport		new	4
-421	Q00421_LittleWingsBigAdventure	Little Wing's Big Adventure	391	25	kill,attack,spawn,say,cast,pet		new	4
-422	Q00422_RepentYourSins	Repent Your Sins	471	40	kill,party,subclass,pet		new	4
-426	Q00426_QuestForFishingShot	Quest for Fishing Shot	410	47	kill,party,fishing		new	4
+420	Q00420_LittleWing	Little Wing	963	77	kill,say,teleport		new	3
+421	Q00421_LittleWingsBigAdventure	Little Wing's Big Adventure	391	25	kill,attack,spawn,say,cast,pet		new	3
+422	Q00422_RepentYourSins	Repent Your Sins	471	40	kill,party,subclass,pet		new	3
+426	Q00426_QuestForFishingShot	Quest for Fishing Shot	410	47	kill,party,fishing		new	3
 431	Q00431_WeddingMarch	Wedding March	130	7	kill,party		new	4
 432	Q00432_BirthdayPartySong	Birthday Party Song	114	7	kill,party		new	4
 501	Q00501_ProofOfClanAlliance	Proof of Clan Alliance	580	40	kill,timer,spawn,say,clan,cast,bingo		new	4
@@ -301,8 +301,8 @@ num	dir	description	java_loc	htm	features	rust_file	status	batch
 617	Q00617_GatherTheFlames	Gather the Flames	187	15	kill,party,dropRandomly		new	4
 618	Q00618_IntoTheFlame	Into the Flame	179	11	kill,party		new	4
 619	Q00619_RelicsOfTheOldEmpire	Relics of the Old Empire	932	9	kill,party,dropRandomly		new	4
-620	Q00620_FourGoblets	Four Goblets	618	60	kill,party,teleport		new	5
-621	Q00621_EggDelivery	Egg Delivery	284	25			new	5
+620	Q00620_FourGoblets	Four Goblets	618	60	kill,party,teleport		new	4
+621	Q00621_EggDelivery	Egg Delivery	284	25			new	4
 622	Q00622_SpecialtyLiquorDelivery	Specialty Liquor Delivery	272	23			new	5
 623	Q00623_TheFinestFood	The Finest Food	202	7	kill,party		new	5
 624	Q00624_TheFinestIngredientsPart1	The Finest Ingredients - Part 1	187	7	kill,party		new	5

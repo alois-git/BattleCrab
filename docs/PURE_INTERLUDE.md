@@ -381,6 +381,18 @@ Kept CT_0 bugs:
 - Q255: `tutorial_newbie004a.htm` (fighters) names spiritshots and
   `tutorial_newbie004b.htm` (mystics) "Soulshot for Novice": the two pages
   are swapped in CT_0's data.
+- Q414: Karukia's `30570-07b` (the Tazeer ending) acts only at cond 4 with
+  the goblin map, but cond 4 comes from `30570-07a`, which takes the map, so
+  the Tazeer ending never starts (pinned by a test).
+- Q416: Umos's ritual `30502-07` acts only at cond 21, but his ending stops
+  at cond 11, so only Moira's ending gives the Mask of Medium (pinned by a
+  test).
+- Q417: Toma's `30556-06b` (Yasheni's ending) acts only at cond 11, which
+  comes from Raut's branch after the Tarantula picture is taken, so only
+  Raut's ending can finish (pinned by a test).
+- Q418: the Obi–Hitchi ending (cond 8–12) finishes only with the first and
+  second pass certificates and the secret box, which that branch never
+  gives, so only Kluto's ending can finish (pinned by a test).
 
 Deviations: Q225, Q226 and Q227 guard Java's null-dereference paths. Q230's
 `onDeath` is not ported (no quest death hook; CT_0 throws there anyway, as
@@ -466,8 +478,6 @@ the CT_0 source.
 | `game_loop::tests::others_scripts_tests::castle_teleporter_serves_defenders_during_a_siege` | CT_0 CastleTeleporter.java only drives the mass teleporters (teleporter-01..03.html); 35092-35546 are `CastleDoorman` npcs in CT_0, so the Classic siege-post teleporter flow does not exist | port CT_0 `CastleDoorman` / `CastleTeleporter` |
 | `game_loop::tests::others_scripts_tests::castle_warehouse_pays_out_blood_alliances_once` | CT_0 ships no Blood Alliance item 9911 (no stats/items/09900-09999.xml), so the payout has nothing to give | none — the content does not exist in CT_0; the mechanism stays covered by synthetic tests where they exist |
 | `game_loop::tests::others_scripts_tests::doorman_first_talk_needs_the_open_door_privilege` | CT_0 has no CastleDoorManager script: castle doormen are the `CastleDoorman` instance class serving `html/doorman/*.htm` | port CT_0 `CastleDoorman` / `CastleTeleporter` |
-| `game_loop::tests::quests_tests::quest_window::quest_window_drops_a_finished_quest_with_nothing_to_say` | Classic Q00404 deleted on 2026-12-19 with the other Classic quest scripts; the test drives the engine's `QuestLink` filter through Q00404 | re-enable with the CT_0 re-port of Q00404 |
-| `game_loop::tests::quests_tests::quest_window::quest_window_probe_does_not_consume_the_turn_in_items` | Classic Q00404 deleted on 2026-12-19 with the other Classic quest scripts; the test drives the engine's `QuestLink` filter through Q00404 | re-enable with the CT_0 re-port of Q00404 |
 | `game_loop::tests::quests_tests::tutorial::newbie_guide_advice_pages_follow_the_class_suffix` | CT_0 has no NewbieGuide script; 30598-30602 are driven by ai/others/NewbieHelper (different flow and pages) | port CT_0 `ai/others/NewbieHelper` |
 | `game_loop::tests::quests_tests::tutorial::newbie_guide_first_talk_replaces_the_default_chat_window` | CT_0 has no NewbieGuide script; 30598-30602 are driven by ai/others/NewbieHelper (different flow and pages) | port CT_0 `ai/others/NewbieHelper` |
 | `game_loop::tests::quests_tests::tutorial::newbie_guide_turns_away_other_races` | CT_0 has no NewbieGuide script; 30598-30602 are driven by ai/others/NewbieHelper (different flow and pages) | port CT_0 `ai/others/NewbieHelper` |
