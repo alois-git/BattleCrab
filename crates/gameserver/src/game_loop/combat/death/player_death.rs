@@ -64,14 +64,14 @@ pub(crate) fn player_do_die(world: &mut World, player_oid: i32, killer_oid: i32)
     // would still be on screen at the death dialog.
     crate::game_loop::space::water::stop_water_task(world, player_oid);
 
-    // `Player.doDie`'s reputation block: a player killer takes the PvP/PK
-    // consequences (counters, karma) for this death.
+    // `Playable.doDie` → `killer.onKillUpdatePvPKarma(this)`: a player killer
+    // takes the PvP/PK consequences (counters, karma) for this death.
     if world.objects.has_component::<Player>(&killer_oid) {
-        crate::game_loop::combat::pvp::on_kill_update_pvp_reputation(world, killer_oid, player_oid);
+        crate::game_loop::combat::pvp::on_kill_update_pvp_karma(world, killer_oid, player_oid);
         // `Player.doDie`'s pvp/pk item reward (`Custom/PvpRewardItem.ini`),
         // paid to the killer and chosen by whether the victim was flagged. Its
         // own zone/instance guards live in the config, so it runs even where
-        // the reputation block above bails out.
+        // the karma block above bails out.
         crate::game_loop::combat::pvp::pay_kill_reward(world, killer_oid, player_oid);
     }
 
@@ -84,9 +84,15 @@ pub(crate) fn player_do_die(world: &mut World, player_oid: i32, killer_oid: i32)
         .is_some_and(|p| p.cursed_weapon_equipped_id != 0);
     if was_cursed {
         crate::game_loop::items::cursed_weapon::on_wielder_death(world, player_oid, killer_oid);
-    } else {
+    } else if !world
+        .objects
+        .get_component::<Player>(&killer_oid)
+        .is_some_and(|k| k.cursed_weapon_equipped_id != 0)
+    {
         // `onDieDropItem` — a PK (or anyone a monster killed) can scatter part
-        // of their inventory on the ground. Runs before the XP penalty.
+        // of their inventory on the ground. Runs before the XP penalty. A
+        // victim of a cursed-weapon wielder keeps everything (`pk == null ||
+        // !pk.isCursedWeaponEquipped()`).
         on_die_drop_item(world, player_oid, killer_oid);
     }
 
@@ -140,6 +146,23 @@ pub(crate) fn player_do_die(world: &mut World, player_oid: i32, killer_oid: i32)
     // `Instance.onDeath`: a corpse in an instance is expelled after
     // `EjectDeadPlayerTime` minutes unless it is resurrected first.
     crate::game_loop::space::instances::arm_eject_on_death(world, player_oid);
+
+    // CT_0 `Player.doDie`'s tail ("Karma reduction tempfix"): dying works a
+    // PK's karma down — to 0 below 200, otherwise by a quarter.
+    reduce_karma_on_death(world, player_oid);
+}
+
+/// CT_0 `Player.doDie`: `if (getKarma() > 0) setKarma(karma < 200 ? 0 :
+/// karma - karma / 4)`. Unconditional — any killer, any zone.
+fn reduce_karma_on_death(world: &mut World, player_oid: i32) {
+    let karma = world
+        .objects
+        .get_component::<Player>(&player_oid)
+        .map_or(0, |p| p.karma);
+    if karma > 0 {
+        let reduced = if karma < 200 { 0 } else { karma - karma / 4 };
+        crate::game_loop::combat::pvp::set_karma(world, player_oid, reduced);
+    }
 }
 
 /// `Playable.doDie`'s effect block.
@@ -279,12 +302,12 @@ pub(crate) fn apply_death_exp_penalty_ex(
     // or a playable each scale the lost *percentage* by their own stat
     // (`Residence Death Fortune` 610 grants the mob one at ×0.88).
     let mut percent = percent * reduce_exp_lost_mul(world, player_oid, killer_oid);
-    // `if (getReputation() < 0) percentLost *= Config.RATE_KARMA_EXP_LOST;` —
+    // `if (getKarma() > 0) percentLost *= RATE_KARMA_EXP_LOST;` —
     // a PK can be made to lose more (or less) than everyone else. 1 here.
     if world
         .objects
         .get_component::<Player>(&player_oid)
-        .is_some_and(|p| p.reputation < 0)
+        .is_some_and(|p| p.karma > 0)
     {
         percent *= world.cfg.rates.rate_karma_exp_lost;
     }

@@ -43,13 +43,13 @@ pub fn status_update(object_id: i32, updates: &[(u8, i32)]) -> Vec<u8> {
 /// form (`new RelationChanged(playable, relation, autoAttackable)`): tells one
 /// viewer how `object_id` relates to it now — the purple-flag/attackable state
 /// under the target's name. `relation` is the party/clan/war bitmask (0 in a
-/// world with no clans/parties yet); `reputation` is the karma value and
+/// world with no clans/parties yet); `karma` is the karma value and
 /// `pvp_flag` the 0/1/2 flag byte.
 pub fn relation_changed(
     object_id: i32,
     relation: i32,
     auto_attackable: bool,
-    reputation: i32,
+    karma: i32,
     pvp_flag: u8,
 ) -> Vec<u8> {
     let mut w = PacketWriter::new();
@@ -59,7 +59,7 @@ pub fn relation_changed(
     w.write_i32(object_id);
     w.write_i32(relation);
     w.write_i32(auto_attackable as i32);
-    w.write_i32(reputation);
+    w.write_i32(karma);
     w.write_i32(pvp_flag as i32);
     w.into_bytes()
 }

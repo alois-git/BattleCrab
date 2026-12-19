@@ -36,8 +36,8 @@ pub struct CursedWeapon {
     pub is_dropped: bool,
     /// Object id of the wielder (Java `_playerId`), 0 when unowned.
     pub player_id: i32,
-    /// The wielder's saved reputation/pk-kills, restored on end-of-life.
-    pub player_reputation: i32,
+    /// The wielder's saved karma/pk-kills, restored on end-of-life.
+    pub player_karma: i32,
     pub player_pk_kills: i32,
     pub nb_kills: i32,
     /// Epoch millis at which the weapon expires (Java `_endTime`). Also the

@@ -148,17 +148,17 @@ fn clan_hall_escape_falls_through_to_town_without_a_hall() {
 }
 
 /// Scroll of Escape: Castle (1830) — the owning clan's castle respawn, and the
-/// **chaotic** list instead once the player's reputation goes negative.
+/// **chaotic** list instead once the player has karma.
 #[test]
-fn castle_escape_honours_ownership_and_reputation() {
-    for (reputation, expect) in [(0, (700, 800)), (-5, (900, 1000))] {
+fn castle_escape_honours_ownership_and_karma() {
+    for (karma, expect) in [(0, (700, 800)), (5, (900, 1000))] {
         let (mut world, ..) = cast_test_world();
         with_town(&mut world);
         let _rx = ingame_player(&mut world, CID, CASTER, 0, 0, 0);
         {
             let p = world.objects.get_component_mut::<Player>(&CASTER).unwrap();
             p.clan_id = 77;
-            p.reputation = reputation;
+            p.karma = karma;
         }
         world.clans.insert(77, clan_owning(77, 3));
         world.data.castle_restart_points.insert(
@@ -180,7 +180,7 @@ fn castle_escape_honours_ownership_and_reputation() {
         assert_eq!(
             pos_of(&world, CASTER),
             expect,
-            "reputation {reputation} picks the right list"
+            "karma {karma} picks the right list"
         );
     }
 }
@@ -371,7 +371,7 @@ fn op_home_gates_on_actually_owning_the_residence() {
 /// `OpAlignment` on the caster — the race-village Scrolls of Escape are
 /// `LAWFUL`-only, so a PK cannot scroll home.
 #[test]
-fn op_alignment_reads_the_casters_reputation() {
+fn op_alignment_reads_the_casters_karma() {
     let (mut world, ..) = cast_test_world();
     let _rx = ingame_player(&mut world, CID, CASTER, 0, 0, 0);
     let mut lawful = instant(
@@ -390,7 +390,7 @@ fn op_alignment_reads_the_casters_reputation() {
         .objects
         .get_component_mut::<Player>(&CASTER)
         .unwrap()
-        .reputation = -1;
+        .karma = 1;
     assert!(refuses(&world, CASTER, &lawful, CASTER), "a PK is refused");
 }
 

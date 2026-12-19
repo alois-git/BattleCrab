@@ -57,7 +57,7 @@ pub(crate) fn summon_info_packet(
     let karma = world
         .objects
         .get_component::<crate::model::Player>(&link.owner_object_id)
-        .map_or(0, |p| p.karma());
+        .map_or(0, |p| p.karma);
     let live = crate::game_loop::space::visibility::npc_live_state(world, servitor_oid);
     Some(server_packets::summon_info(
         servitor_oid,

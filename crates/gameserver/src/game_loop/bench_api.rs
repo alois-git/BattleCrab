@@ -219,7 +219,7 @@ fn bench_char(object_id: i32, name: &str) -> CharData {
         exp: 0,
         sp: 0,
         lost_exp_on_death: 0,
-        reputation: 0,
+        karma: 0,
         pk_kills: 0,
         raidboss_points: 0,
         pvp_kills: 0,

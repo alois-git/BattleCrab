@@ -608,14 +608,14 @@ fn eval(
                 super::super::servitor::servitor_of(world, caster) == Some(target)
             }
         }),
-        // `OpAlignment` — `LAWFUL` is reputation >= 0, `CHAOTIC` below it. The
+        // `OpAlignment` — `LAWFUL` is karma == 0, `CHAOTIC` above it. The
         // `TARGET` form requires an actual player; a monster fails it.
         skill::condition::SkillCondition::Alignment { affect, chaotic } => {
             let test = |oid: i32| {
                 world
                     .objects
                     .get_component::<Player>(&oid)
-                    .is_some_and(|p| (p.reputation < 0) == *chaotic)
+                    .is_some_and(|p| (p.karma > 0) == *chaotic)
             };
             ok(match affect {
                 skill::AffectType::Caster => test(caster),

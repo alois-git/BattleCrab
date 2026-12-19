@@ -995,7 +995,7 @@ pub(crate) fn passes_affect_object(
 ///     if (mutualClanWar) return true;
 ///     if ((player.getAllyId() != 0) && (player.getAllyId() == targetPlayer.getAllyId())) return false;
 ///     …
-///     return (targetPlayer.getPvpFlag() > 0) || (targetPlayer.getReputation() < 0);
+///     return (targetPlayer.getPvpFlag() > 0) || (targetPlayer.getKarma() > 0);
 /// }
 /// return target.isAutoAttackable(creature);
 /// ```
@@ -1100,7 +1100,7 @@ fn not_friend(world: &World, caster_oid: i32, candidate: i32) -> bool {
     let pk = world
         .objects
         .get_component::<Player>(&target)
-        .is_some_and(|p| p.reputation < 0);
+        .is_some_and(|p| p.karma > 0);
     flagged || pk
 }
 

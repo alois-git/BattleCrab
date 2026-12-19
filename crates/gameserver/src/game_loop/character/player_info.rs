@@ -43,8 +43,7 @@ pub(crate) fn relation_to(world: &World, subject_oid: i32, viewer_oid: i32) -> i
     {
         relation |= RELATION_PVP_FLAG;
     }
-    // Karma is the port's negative reputation.
-    if p.reputation < 0 {
+    if p.karma > 0 {
         relation |= RELATION_HAS_KARMA;
     }
     if p.clan_leader {

@@ -296,11 +296,11 @@ pub(crate) fn do_teleport(
     list_name: &str,
     loc_id: Option<usize>,
 ) {
-    let (Some(level), Some(reputation)) = ({
+    let (Some(level), Some(karma)) = ({
         let p = world
             .objects
             .get_component::<crate::model::Player>(&object_id);
-        (p.map(|p| p.level), p.map(|p| p.reputation))
+        (p.map(|p| p.level), p.map(|p| p.karma))
     }) else {
         return;
     };
@@ -346,7 +346,7 @@ pub(crate) fn do_teleport(
             send_teleporter_html(world, client_id, npc_object_id, "castleteleporter-busy.htm");
             return;
         }
-        if !world.cfg.character.alt_karma_player_can_use_gk && reputation < 0 {
+        if !world.cfg.character.alt_karma_player_can_use_gk && karma > 0 {
             send_message(world, client_id, "Go away, you're not welcome here.");
             return;
         }

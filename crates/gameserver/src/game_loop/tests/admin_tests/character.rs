@@ -500,10 +500,13 @@ fn admin_editchar_field_setters() {
 
     let p = |w: &World| w.objects.get_component::<Player>(&8302).unwrap().clone();
 
-    on_packet(&mut world, 1, build_admin("setreputation -500"));
-    assert_eq!(p(&world).reputation, -500);
+    on_packet(&mut world, 1, build_admin("setkarma 500"));
+    assert_eq!(p(&world).karma, 500);
+    // CT_0 `setTargetKarma` refuses a negative value.
+    on_packet(&mut world, 1, build_admin("setkarma -5"));
+    assert_eq!(p(&world).karma, 500);
     on_packet(&mut world, 1, build_admin("nokarma"));
-    assert_eq!(p(&world).reputation, 0);
+    assert_eq!(p(&world).karma, 0);
     on_packet(&mut world, 1, build_admin("setpk 7"));
     assert_eq!(p(&world).pk_kills, 7);
     on_packet(&mut world, 1, build_admin("setpvp 9"));

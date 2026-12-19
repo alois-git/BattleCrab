@@ -181,9 +181,9 @@ fn eval(world: &World, who: &Effector, node: &Cond) -> bool {
         Cond::LevelRange(lo, hi) | Cond::TargetLevelRange(lo, hi) => {
             level_of(world, who.object_id).is_some_and(|l| l >= *lo && l <= *hi)
         }
-        // `ConditionPlayerState(CHAOTIC)`: reputation below zero. With no
+        // `ConditionPlayerState(CHAOTIC)`: karma above zero. With no
         // acting player Java returns `!required`.
-        Cond::Chaotic(required) => match who.with_player(world, |p| p.reputation < 0) {
+        Cond::Chaotic(required) => match who.with_player(world, |p| p.karma > 0) {
             Some(chaotic) => chaotic == *required,
             None => !*required,
         },

@@ -142,7 +142,7 @@ pub(super) fn apply_cast_consequences(
             || world
                 .objects
                 .get_component::<Player>(&target_oid)
-                .is_some_and(|p| p.reputation < 0);
+                .is_some_and(|p| p.karma > 0);
         let flag_self = (skill.effect_point > 0 && target_is_monster)
             || (target_is_player && target_is_flagged);
         if flag_self {

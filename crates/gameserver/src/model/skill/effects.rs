@@ -122,7 +122,7 @@ pub enum EscapeDest {
     /// (2040) and its blessed twin (2177).
     ClanHall,
     /// `CASTLE` — the owned castle's `getResidenceZone().getSpawnLoc()`, or its
-    /// `getChaoticSpawnLoc()` when the player's reputation is negative. Java
+    /// `getChaoticSpawnLoc()` when the player has karma. Java
     /// also accepts a *defender* standing on castle ground during a live siege,
     /// not only the owning clan.
     Castle,

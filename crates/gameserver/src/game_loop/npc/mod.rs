@@ -852,6 +852,15 @@ pub(crate) fn npc_do_die(world: &mut World, npc_oid: i32, killer_oid: i32) {
     // No-op for every NPC that is not a pet.
     servitor::pet_do_die(world, npc_oid);
 
+    // `Playable.doDie` → `killer.onKillUpdatePvPKarma(this)` for a dying
+    // summon: killing a clean player's pet or servitor earns karma too.
+    if servitor::owner_of(world, npc_oid).is_some() {
+        let killer = pvp::acting_player(world, killer_oid);
+        if world.objects.has_component::<crate::model::Player>(&killer) {
+            pvp::on_kill_update_pvp_karma(world, killer, npc_oid);
+        }
+    }
+
     // `ControlTower.onDeath` → `Siege.killedCT`: a felled control tower weakens
     // the defenders (no-op for every other NPC).
     siege::killed_control_tower(world, npc_oid);

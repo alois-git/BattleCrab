@@ -66,7 +66,7 @@ fn parse(content: &str) -> Vec<CursedWeapon> {
                         is_activated: false,
                         is_dropped: false,
                         player_id: 0,
-                        player_reputation: 0,
+                        player_karma: 0,
                         player_pk_kills: 0,
                         nb_kills: 0,
                         end_time: 0,

@@ -602,7 +602,7 @@ pub(crate) fn handle_package_sendable_list(world: &mut World, client_id: u32, bo
 /// `RequestPackageSend`: freight the listed items to another character
 /// on the account. Java's gate ladder, in order — the recipient must be one of
 /// the account's characters, the freight NPC must be in range, a negative
-/// reputation is refused (`AltKarmaPlayerCanUseWarehouse`), the destination
+/// karma is refused (`AltKarmaPlayerCanUseWarehouse`), the destination
 /// freight must have room, and the `FreightPrice`-per-slot fee must be paid
 /// *before* anything moves.
 ///
@@ -640,7 +640,7 @@ pub(crate) fn handle_package_send(world: &mut World, client_id: u32, body: &[u8]
         && world
             .objects
             .get_component::<Player>(&player_oid)
-            .is_some_and(|p| p.reputation < 0)
+            .is_some_and(|p| p.karma > 0)
     {
         return;
     }

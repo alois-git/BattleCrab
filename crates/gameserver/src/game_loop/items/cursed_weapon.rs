@@ -264,7 +264,7 @@ pub(crate) fn increase_kills(world: &mut World, idx: usize) {
 }
 
 /// The PvP-kill hook (Java `Player.onPlayerKill`, first branch): a wielder who
-/// kills a player scores the weapon and **skips normal PvP/PK reputation
+/// kills a player scores the weapon and **skips normal PvP/PK karma
 /// entirely** — Java `return`s before the olympiad, duel, siege and PVP-zone
 /// legs, so a cursed kill never awards pvp kills or karma and never counts as
 /// a PK. Returns `true` when it handled the kill, telling the caller to stop.
@@ -309,16 +309,11 @@ pub(crate) fn on_wielder_death(world: &mut World, victim_oid: i32, killer_oid: i
 
 /// `CursedWeapon.dropIt(null, null, killer, false)` plus the restore tail of
 /// `dropIt(Creature)`: unequip and drop the weapon where the wielder fell, put
-/// their saved reputation/pk-kills back, lift the curse, and announce.
+/// their saved karma/pk-kills back, lift the curse, and announce.
 fn drop_from_wielder(world: &mut World, idx: usize, victim_oid: i32, killer_oid: i32) {
-    let (item_id, skill_id, saved_rep, saved_pk) = {
+    let (item_id, skill_id, saved_karma, saved_pk) = {
         let cw = &world.cursed_weapons[idx];
-        (
-            cw.item_id,
-            cw.skill_id,
-            cw.player_reputation,
-            cw.player_pk_kills,
-        )
+        (cw.item_id, cw.skill_id, cw.player_karma, cw.player_pk_kills)
     };
     let pos = maybe_position(world, victim_oid)
         .or_else(|| maybe_position(world, killer_oid))
@@ -334,7 +329,7 @@ fn drop_from_wielder(world: &mut World, idx: usize, victim_oid: i32, killer_oid:
     crate::game_loop::items::destroy_item_by_id(world, victim_oid, item_id, 1);
     // Reset the wielder (Java does this in both `dropIt` and its caller).
     if let Some(p) = world.objects.get_component_mut::<Player>(&victim_oid) {
-        p.reputation = saved_rep;
+        p.karma = saved_karma;
         p.pk_kills = saved_pk;
         p.cursed_weapon_equipped_id = 0;
     }

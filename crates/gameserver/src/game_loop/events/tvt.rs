@@ -899,11 +899,11 @@ fn can_register(world: &mut World, client_id: u32, player: i32) -> bool {
         );
         return false;
     }
-    let Some((level, reputation, cursed, already_reg)) =
+    let Some((level, karma, cursed, already_reg)) =
         world.objects.get_component::<Player>(&player).map(|p| {
             (
                 p.level,
-                p.reputation,
+                p.karma,
                 p.cursed_weapon_equipped_id != 0,
                 p.registered_on_event,
             )
@@ -931,7 +931,7 @@ fn can_register(world: &mut World, client_id: u32, player: i32) -> bool {
         );
         return false;
     }
-    if cursed || reputation < 0 {
+    if cursed || karma > 0 {
         helpers::send_message(
             world,
             client_id,

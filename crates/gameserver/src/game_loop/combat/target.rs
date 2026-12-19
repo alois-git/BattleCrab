@@ -739,7 +739,7 @@ pub(crate) fn show_chat_window(world: &mut World, client_id: u32, npc_object_id:
     if !t.talkable {
         return;
     }
-    // `showChatWindow`'s reputation gate, before anything else it does. Java
+    // `showChatWindow`'s karma gate, before anything else it does. Java
     // writes it as an `if / else if` chain over the config-and-type pairs, but
     // an NPC has exactly one type, so a match over the type is the same thing
     // and says so more plainly.
@@ -747,11 +747,11 @@ pub(crate) fn show_chat_window(world: &mut World, client_id: u32, npc_object_id:
         Some(crate::session::ClientSession::InGame(s)) => s.player_object_id(),
         _ => 0,
     };
-    let reputation = world
+    let karma = world
         .objects
         .get_component::<model::Player>(&viewer_oid)
-        .map_or(0, |p| p.reputation);
-    if reputation < 0 {
+        .map_or(0, |p| p.karma);
+    if karma > 0 {
         let cfg = &world.cfg.character;
         let denied_dir = match t.type_name.as_str() {
             "Merchant" if !cfg.alt_karma_player_can_shop => Some("merchant"),

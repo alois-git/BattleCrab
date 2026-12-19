@@ -169,10 +169,7 @@ fn pickup_curses_the_finder() {
 
     let p = world.objects.get_component::<Player>(&PICKER_OID).unwrap();
     assert_eq!(p.cursed_weapon_equipped_id, ZARICHE, "picker is now cursed");
-    assert_eq!(
-        p.reputation, -9_999_999,
-        "karma slammed to the cursed value"
-    );
+    assert_eq!(p.karma, 9_999_999, "karma slammed to the cursed value");
     let cw = &world.cursed_weapons[idx];
     assert!(
         cw.is_activated && cw.player_id == PICKER_OID,
@@ -724,7 +721,7 @@ fn uncursed_player_can_still_equip_a_weapon() {
 /// A curse that runs out while its owner is logged off must still free them.
 /// Java's offline `endOfLife` branch does the restore in the database; the
 /// boot-armed expiry task makes this genuinely reachable, and without it the
-/// character comes back holding the sword with reputation pinned at -9999999.
+/// character comes back holding the sword with karma pinned at 9999999.
 #[test]
 fn offline_expiry_restores_the_owner_in_the_db() {
     let (mut world, _db, mut db_rx, _l) = test_world();
@@ -733,7 +730,7 @@ fn offline_expiry_restores_the_owner_in_the_db() {
     const OFFLINE_OWNER: i32 = 7003;
     let idx = restore_activated_on(&mut world, ZARICHE, OFFLINE_OWNER);
     let skill_id = world.cursed_weapons[idx].skill_id;
-    world.cursed_weapons[idx].player_reputation = 4242;
+    world.cursed_weapons[idx].player_karma = 4242;
     world.cursed_weapons[idx].player_pk_kills = 7;
     world.cursed_weapons[idx].end_time = now_millis_test() - 1;
     while db_rx.try_recv().is_ok() {}
@@ -744,17 +741,17 @@ fn offline_expiry_restores_the_owner_in_the_db() {
         db::DbCommand::RestoreOfflineCursedOwner {
             char_id,
             item_id,
-            reputation,
+            karma,
             pk_kills,
             skill_ids,
-        } => Some((char_id, item_id, reputation, pk_kills, skill_ids)),
+        } => Some((char_id, item_id, karma, pk_kills, skill_ids)),
         _ => None,
     });
-    let (char_id, item_id, reputation, pk_kills, skill_ids) =
+    let (char_id, item_id, karma, pk_kills, skill_ids) =
         restore.expect("the offline wielder is restored in the database");
     assert_eq!(char_id, OFFLINE_OWNER);
     assert_eq!(item_id, ZARICHE, "the weapon item row is deleted");
-    assert_eq!(reputation, 4242, "the saved reputation comes back");
+    assert_eq!(karma, 4242, "the saved karma comes back");
     assert_eq!(pk_kills, 7, "and the saved pk-kill count");
     assert!(
         skill_ids.contains(&skill_id),
@@ -821,11 +818,11 @@ fn cursed_kill_scores_and_burns_time() {
     );
 }
 
-/// A cursed kill must **not** run the ordinary PvP/PK reputation path — Java
+/// A cursed kill must **not** run the ordinary PvP/PK karma path — Java
 /// returns out of `onPlayerKill` before it. Without the early exit the wielder
 /// would also rack up pvp kills or karma on top of the weapon's tally.
 #[test]
-fn cursed_kill_skips_normal_pvp_reputation() {
+fn cursed_kill_skips_normal_pvp_karma() {
     let (mut world, _db, _db_rx, _l) = test_world();
     load_curse_data(&mut world);
     let _k = ingame_player_access(&mut world, 1, KILLER_OID, 0);
@@ -837,7 +834,7 @@ fn cursed_kill_skips_normal_pvp_reputation() {
         .unwrap()
         .cursed_weapon_equipped_id = ZARICHE;
 
-    pvp::on_kill_update_pvp_reputation(&mut world, KILLER_OID, PICKER_OID);
+    pvp::on_kill_update_pvp_karma(&mut world, KILLER_OID, PICKER_OID);
 
     let p = world.objects.get_component::<Player>(&KILLER_OID).unwrap();
     assert_eq!(p.pvp_kills, 0, "no pvp kill credited");
@@ -846,7 +843,7 @@ fn cursed_kill_skips_normal_pvp_reputation() {
         "pk_kills is the weapon's tally, not a PK penalty"
     );
     assert!(
-        p.reputation >= 0 || p.reputation == -9_999_999,
+        p.karma == 0 || p.karma == 9_999_999,
         "no karma added on top"
     );
 }
@@ -907,7 +904,7 @@ fn wielder_death_drops_the_weapon() {
     let _k = ingame_player_access(&mut world, 2, KILLER_OID, 0);
     let idx = cw_idx(&world, ZARICHE);
     admin::cursed_weapons::activate(&mut world, idx, PICKER_OID);
-    world.cursed_weapons[idx].player_reputation = 1234;
+    world.cursed_weapons[idx].player_karma = 1234;
     world.cursed_weapons[idx].player_pk_kills = 5;
 
     // dropRate roll: disapearChance is 50 and Java tests `<= 50`, so 51 misses.
@@ -916,7 +913,7 @@ fn wielder_death_drops_the_weapon() {
 
     let p = world.objects.get_component::<Player>(&PICKER_OID).unwrap();
     assert_eq!(p.cursed_weapon_equipped_id, 0, "curse lifted");
-    assert_eq!(p.reputation, 1234, "saved reputation restored");
+    assert_eq!(p.karma, 1234, "saved karma restored");
     assert_eq!(p.pk_kills, 5, "saved pk-kills restored");
     assert_eq!(p.transform_id, 0, "back to their own body");
     let cw = &world.cursed_weapons[idx];

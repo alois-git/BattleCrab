@@ -46,7 +46,7 @@ fn give(world: &mut World, oid: i32, item_id: i32, count: i64, obj_id: i32) {
 fn pk_victim(world: &mut World, stacks: i32) {
     {
         let p = world.objects.get_component_mut::<Player>(&VICTIM).unwrap();
-        p.reputation = -1000;
+        p.karma = 1000;
         p.pk_kills = 10;
     }
     for i in 0..stacks {
@@ -213,6 +213,45 @@ fn monster_kill_uses_the_player_rates() {
     assert_eq!(ground_item_count(&world), 1);
 }
 
+/// CT_0 `onDieDropItem`: a PK past the limit uses the **karma** rates whoever
+/// killed them — a guard or monster included — and a clean player of level 4
+/// or below loses nothing to a monster.
+#[test]
+fn pk_killed_by_a_monster_uses_the_karma_rates() {
+    let (mut world, _db, _l) = drop_world();
+    world.cfg.rates.player_rate_drop = 0;
+    let _v = ingame_caster(&mut world, VICTIM_CID, VICTIM, 0, 0);
+    add_test_npc(&mut world, NPC_OID, 20001, "Monster", 5, 40, 0, 0);
+    register_loot(&mut world, 2);
+    pk_victim(&mut world, 2);
+
+    crate::game_loop::death::player_do_die(&mut world, VICTIM, NPC_OID);
+
+    assert_eq!(
+        ground_item_count(&world),
+        2,
+        "karma drop on a monster death"
+    );
+}
+
+#[test]
+fn a_low_level_player_loses_nothing_to_a_monster() {
+    let (mut world, _db, _l) = drop_world();
+    let _v = ingame_caster(&mut world, VICTIM_CID, VICTIM, 0, 0);
+    world
+        .objects
+        .get_component_mut::<Player>(&VICTIM)
+        .unwrap()
+        .level = 4;
+    add_test_npc(&mut world, NPC_OID, 20001, "Monster", 5, 40, 0, 0);
+    register_loot(&mut world, 1);
+    give(&mut world, VICTIM, LOOT_ITEM, 1, 0x6000_0000);
+
+    crate::game_loop::death::player_do_die(&mut world, VICTIM, NPC_OID);
+
+    assert_eq!(ground_item_count(&world), 0);
+}
+
 /// The drop count is capped by the configured limit.
 #[test]
 fn drop_count_is_capped_by_the_limit() {
@@ -249,7 +288,7 @@ fn adena_and_quest_items_never_drop() {
 
     {
         let p = world.objects.get_component_mut::<Player>(&VICTIM).unwrap();
-        p.reputation = -1000;
+        p.karma = 1000;
         p.pk_kills = 10;
     }
     give(

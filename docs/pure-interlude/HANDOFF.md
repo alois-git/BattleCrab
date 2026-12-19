@@ -110,7 +110,7 @@ login crypto pinned to Mobius; datapack loaders in parallel.
 - Session no longer sends LoginFail(LOGIN_SUCCESS) before char list (CT_0); `login_success()` builder unused.
 
 ## Backlog (task list)
-- #7 Karma model (Classic reputation → Interlude karma; `Player::karma()` = max(0,-reputation) for now)
+- ~~#7 Karma model~~ done (see `docs/PURE_INTERLUDE.md` "Karma / PvP")
 - #8 CT_0 fishing minigame (ExFishingStartCombat/HpRegen; Classic fishing toggle removed)
 - #9 CT_0 RequestEnchantItem flow  · #10 remove transformations · #11 RequestEvaluate (handler exists,
   no per-day list) · #12 CT_0 clan wars · #13 CT_0 skill enchanting (currently a stub)

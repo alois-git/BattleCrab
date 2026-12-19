@@ -9,8 +9,8 @@ pub struct Model {
     pub item_id: i32,
     #[sea_orm(column_name = "charId")]
     pub char_id: i32,
-    #[sea_orm(column_name = "playerReputation")]
-    pub player_reputation: Option<i32>,
+    #[sea_orm(column_name = "playerKarma")]
+    pub player_karma: Option<i32>,
     #[sea_orm(column_name = "playerPkKills")]
     pub player_pk_kills: Option<i32>,
     #[sea_orm(column_name = "nbKills")]

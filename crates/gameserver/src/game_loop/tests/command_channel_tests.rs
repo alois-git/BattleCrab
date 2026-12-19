@@ -499,7 +499,7 @@ fn same_command_channel_members_cannot_attack_each_other() {
         .objects
         .get_component_mut::<Player>(&3003)
         .unwrap()
-        .reputation = -100;
+        .karma = 100;
     assert!(
         is_player_auto_attackable(&world, 3001, 3003),
         "a PK in another party is attackable before the channel forms"

@@ -12,7 +12,7 @@ pub(super) async fn store_cursed_weapon(
     db: &DatabaseConnection,
     item_id: i32,
     char_id: i32,
-    reputation: i32,
+    karma: i32,
     pk_kills: i32,
     nb_kills: i32,
     end_time: i64,
@@ -21,7 +21,7 @@ pub(super) async fn store_cursed_weapon(
         entity::cursed_weapons::Entity::insert(entity::cursed_weapons::ActiveModel {
             item_id: Set(item_id),
             char_id: Set(char_id),
-            player_reputation: Set(Some(reputation)),
+            player_karma: Set(Some(karma)),
             player_pk_kills: Set(Some(pk_kills)),
             nb_kills: Set(Some(nb_kills)),
             end_time: Set(end_time),
@@ -30,7 +30,7 @@ pub(super) async fn store_cursed_weapon(
             OnConflict::column(entity::cursed_weapons::Column::ItemId)
                 .update_columns([
                     entity::cursed_weapons::Column::CharId,
-                    entity::cursed_weapons::Column::PlayerReputation,
+                    entity::cursed_weapons::Column::PlayerKarma,
                     entity::cursed_weapons::Column::PlayerPkKills,
                     entity::cursed_weapons::Column::NbKills,
                     entity::cursed_weapons::Column::EndTime,
@@ -54,7 +54,7 @@ pub(super) async fn restore_offline_cursed_owner(
     db: &DatabaseConnection,
     char_id: i32,
     item_id: i32,
-    reputation: i32,
+    karma: i32,
     pk_kills: i32,
     skill_ids: Vec<i32>,
 ) {
@@ -69,7 +69,7 @@ pub(super) async fn restore_offline_cursed_owner(
         db,
         char_id,
         vec![
-            (entity::characters::Column::Reputation, reputation.into()),
+            (entity::characters::Column::Karma, karma.into()),
             (entity::characters::Column::Pkkills, pk_kills.into()),
         ],
     )

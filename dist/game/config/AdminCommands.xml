@@ -120,7 +120,7 @@
 	<!-- ADMIN EDIT CHAR -->
 	<admin command="admin_edit_character" accessLevel="100" />
 	<admin command="admin_current_player" accessLevel="100" />
-	<admin command="admin_setreputation" accessLevel="100" />
+	<admin command="admin_setkarma" accessLevel="100" />
 	<admin command="admin_nokarma" accessLevel="100" />
 	<admin command="admin_setfame" accessLevel="100" />
 	<admin command="admin_character_list" accessLevel="100" />

@@ -104,7 +104,7 @@ pub fn gm_view_character_info(v: &PlayerView, state: &CharInfoState, is_gm: bool
     w.write_i32(combat.p_atk_spd); // CT_0 writes the physical speed again here
     w.write_i32(combat.m_def as i32);
     w.write_i32(i32::from(v.pvp_flag));
-    w.write_i32(p.karma());
+    w.write_i32(p.karma);
     write_speeds(&mut w, p, speeds);
     w.write_f64(speeds.client_move_multiplier());
     w.write_f64(state.atk_speed_multiplier);

@@ -825,7 +825,7 @@ function CharacterSection({ c }: { c: ConnectedClient }) {
               .join(", ") || null,
           ],
           ["PvP / PK", `${ch.pvpKills} / ${ch.pkKills}`],
-          ["Reputation", ch.reputation !== 0 ? ch.reputation.toString() : null],
+          ["Karma", ch.karma !== 0 ? ch.karma.toString() : null],
           [
             "Position",
             ch.position ? mono(`${ch.position.x}, ${ch.position.y}, ${ch.position.z}`) : null,

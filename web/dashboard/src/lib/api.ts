@@ -250,7 +250,7 @@ export type ClientDetails = {
     accessLevel: number;
     hero: boolean;
     noble: boolean;
-    reputation: number;
+    karma: number;
     pvpKills: number;
     pkKills: number;
     position: { x: number; y: number; z: number } | null;

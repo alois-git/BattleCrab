@@ -674,7 +674,7 @@ pub(crate) fn clan_war_on_kill(world: &mut World, killer_oid: i32, victim_oid: i
     };
     let (victim_clan, victim_name, victim_level, victim_rep) =
         match world.objects.get_component::<Player>(&victim_oid) {
-            Some(p) => (p.clan_id, p.name.clone(), p.level, p.reputation),
+            Some(p) => (p.clan_id, p.name.clone(), p.level, p.karma),
             None => return,
         };
     if killer_clan == 0 || victim_clan == 0 {

@@ -140,7 +140,7 @@ fn a_stealthed_pk_slips_past_a_guard() {
         .objects
         .get_component_mut::<Player>(&PLAYER)
         .unwrap()
-        .reputation = -500;
+        .karma = 500;
 
     // Unhidden first: the guard must actually want this PK.
     advance_world(&mut world, AGGRO_WARMUP);
@@ -161,7 +161,7 @@ fn a_stealthed_pk_slips_past_a_guard() {
         .objects
         .get_component_mut::<Player>(&PLAYER)
         .unwrap()
-        .reputation = -500;
+        .karma = 500;
     give_flag_buff(&mut world, PLAYER, 411, effect_flag::SILENT_MOVE);
 
     advance_world(&mut world, AGGRO_WARMUP);

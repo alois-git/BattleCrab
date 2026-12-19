@@ -605,10 +605,8 @@ fn dispatch(world: &mut World, client_id: u32, object_id: i32, command: &str, fu
         "admin_stopbuff" => admin_stopbuff(world, client_id, object_id, &args),
         "admin_stopallbuffs" => admin_stopallbuffs(world, client_id, object_id),
         // EditChar field setters (target player or self).
-        "admin_setreputation" => {
-            set_int_field(world, client_id, object_id, IntField::Reputation, &args)
-        }
-        "admin_nokarma" => set_field_value(world, client_id, object_id, IntField::Reputation, 0),
+        "admin_setkarma" => set_int_field(world, client_id, object_id, IntField::Karma, &args),
+        "admin_nokarma" => set_field_value(world, client_id, object_id, IntField::Karma, 0),
         "admin_setfame" => set_int_field(world, client_id, object_id, IntField::Fame, &args),
         "admin_setpk" => set_int_field(world, client_id, object_id, IntField::Pk, &args),
         "admin_setpvp" => set_int_field(world, client_id, object_id, IntField::Pvp, &args),

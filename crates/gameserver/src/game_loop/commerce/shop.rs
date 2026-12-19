@@ -665,11 +665,11 @@ pub(crate) fn handle_request_preview_item(world: &mut World, client_id: u32, bod
     }
 
     // `AltGameKarmaPlayerCanShop` — a criminal may not even window-shop.
-    let reputation = world
+    let karma = world
         .objects
         .get_component::<crate::model::Player>(&player)
-        .map_or(0, |p| p.reputation);
-    if !world.cfg.character.alt_karma_player_can_shop && reputation < 0 {
+        .map_or(0, |p| p.karma);
+    if !world.cfg.character.alt_karma_player_can_shop && karma > 0 {
         return;
     }
     // The merchant + range gate, skipped outright for a GM (who may preview

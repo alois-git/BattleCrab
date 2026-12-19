@@ -230,7 +230,7 @@ pub(super) fn admin_character_info(
         ("baseclass", p.base_class_id.to_string()),
         ("xp", p.exp.to_string()),
         ("sp", p.sp.to_string()),
-        ("reputation", p.reputation.to_string()),
+        ("karma", p.karma.to_string()),
         ("pvpflag", pvp_flag.to_string()),
         ("pvpkills", p.pvp_kills.to_string()),
         ("pkkills", p.pk_kills.to_string()),
@@ -426,7 +426,7 @@ pub(super) fn admin_edit_character(world: &mut World, client_id: u32, object_id:
         ("currentload", "0".into()),
         ("maxload", "0".into()),
         ("percent", percent.to_string()),
-        ("reputation", p.reputation.to_string()),
+        ("karma", p.karma.to_string()),
         ("pvpkills", p.pvp_kills.to_string()),
         ("pkkills", p.pk_kills.to_string()),
         ("noblesse", "false".into()),
@@ -770,7 +770,15 @@ pub(super) fn admin_summon_info(world: &mut World, client_id: u32, object_id: i3
             ("ai", "N/A".to_string()),
             ("hp", format!("{cur_hp}/{max_hp}")),
             ("mp", format!("{cur_mp}/{max_mp}")),
-            ("karma", "0".to_string()),
+            // `Summon.getKarma()` is the owner's.
+            (
+                "karma",
+                world
+                    .objects
+                    .get_component::<crate::model::Player>(&owner)
+                    .map_or(0, |p| p.karma)
+                    .to_string(),
+            ),
             ("race", "N/A".to_string()),
             ("inv", inv),
             // Weight isn't tracked on the pet inventory in this port.

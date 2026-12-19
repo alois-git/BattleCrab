@@ -63,7 +63,7 @@ pub struct CharData {
     /// side keeps (`Player::lost_exp_on_death`) — how much exp a resurrection
     /// can still hand back. See [`crate::db::types::PlayerSnapshot`].
     pub lost_exp_on_death: i64,
-    pub reputation: i32,
+    pub karma: i32,
     pub pk_kills: i32,
     /// `characters.raidbossPoints`.
     pub raidboss_points: i32,

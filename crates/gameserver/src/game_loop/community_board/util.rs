@@ -1,4 +1,4 @@
-//! Shared board plumbing: busy/zone/reputation gates, adena and item
+//! Shared board plumbing: busy/zone/karma gates, adena and item
 //! charges, html loading and the custom-page renderer.
 
 use super::render_scheme_names;
@@ -119,11 +119,11 @@ pub(super) fn is_busy(world: &World, object_id: i32) -> bool {
     casting || pvp || dead || is_in_combat || in_duel || in_olympiad || in_pvp_zone || on_event
 }
 
-pub(super) fn reputation(world: &World, object_id: i32) -> i32 {
+pub(super) fn karma(world: &World, object_id: i32) -> i32 {
     world
         .objects
         .get_component::<Player>(&object_id)
-        .map(|p| p.reputation)
+        .map(|p| p.karma)
         .unwrap_or(0)
 }
 

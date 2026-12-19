@@ -29,7 +29,7 @@ pub struct CastleRespawnPoints {
     /// siege participant is pushed to.
     pub other: Vec<(i32, i32, i32)>,
     /// `chao_restart_point_list` — `getChaoticSpawnLoc()`, used instead of
-    /// `spawn` whenever the player's reputation is negative.
+    /// `spawn` whenever the player has karma.
     pub chaotic: Vec<(i32, i32, i32)>,
     /// `getBanishSpawnLoc()` — where non-owners are ejected to.
     pub banish: Vec<(i32, i32, i32)>,
@@ -143,7 +143,7 @@ mod tests {
                 "typed point {typed:?} leaked into the owner list"
             );
         }
-        // `pick` honours the reputation split, and falls back when a castle
+        // `pick` honours the karma split, and falls back when a castle
         // declares no chaotic points.
         assert!(gludio.spawn.contains(&gludio.pick(false, 0).unwrap()));
         assert!(gludio.chaotic.contains(&gludio.pick(true, 0).unwrap()));

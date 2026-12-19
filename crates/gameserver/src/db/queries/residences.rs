@@ -22,7 +22,7 @@ pub(crate) async fn load_cursed_weapons(db: &DatabaseConnection) -> Vec<CursedWe
         .map(|r| CursedWeaponRow {
             item_id: r.item_id,
             char_id: r.char_id,
-            player_reputation: r.player_reputation.unwrap_or(0),
+            player_karma: r.player_karma.unwrap_or(0),
             player_pk_kills: r.player_pk_kills.unwrap_or(0),
             nb_kills: r.nb_kills.unwrap_or(0),
             end_time: r.end_time,

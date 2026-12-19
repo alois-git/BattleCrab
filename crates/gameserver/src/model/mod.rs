@@ -284,7 +284,10 @@ pub struct Player {
     // PlayerVitals), BaseStats, Speeds, Collision (phase 2).
     pub exp: i64,
     pub sp: i64,
-    pub reputation: i32,
+    /// Java `Player._karma` (`characters.karma`): never negative; > 0 marks a
+    /// PK (red name). Written only through `combat::pvp::set_karma`, which
+    /// clamps and broadcasts as `Player.setKarma` does.
+    pub karma: i32,
     pub pk_kills: i32,
     pub pvp_kills: i32,
     /// `characters.raidbossPoints` — accumulated raid points. Awarded on a
@@ -585,14 +588,6 @@ impl ShotType {
     /// `ShotType.getMask()` (`1 << ordinal`).
     pub fn mask(self) -> u8 {
         1 << (self as u8)
-    }
-}
-
-impl Player {
-    /// Interlude karma (`Player.getKarma()`, never negative) — this port still
-    /// stores Classic's signed `reputation`, where a PK is negative.
-    pub fn karma(&self) -> i32 {
-        (-self.reputation).max(0)
     }
 }
 

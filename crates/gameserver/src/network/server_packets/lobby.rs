@@ -125,7 +125,7 @@ pub fn char_selection_info(
         w.write_i32(c.sp as i32);
         w.write_i64(c.exp);
         w.write_i32(c.level);
-        w.write_i32((-c.reputation).max(0)); // karma
+        w.write_i32(c.karma);
         for _ in 0..9 {
             w.write_i32(0);
         }
@@ -248,7 +248,7 @@ pub fn char_selected(v: &crate::model::PlayerView, session_id: i32, game_time: i
     w.write_i32(p.sp as i32);
     w.write_i64(p.exp);
     w.write_i32(p.level);
-    w.write_i32(p.karma());
+    w.write_i32(p.karma);
     w.write_i32(p.pk_kills);
     w.write_i32(base.int_);
     w.write_i32(base.str_);

@@ -136,7 +136,7 @@ pub enum DbCommand {
     StoreCursedWeapon {
         item_id: i32,
         char_id: i32,
-        reputation: i32,
+        karma: i32,
         pk_kills: i32,
         nb_kills: i32,
         end_time: i64,
@@ -191,15 +191,15 @@ pub enum DbCommand {
     },
     /// `CursedWeapon.endOfLife`'s **offline** branch — the wielder isn't logged
     /// in, so their restore is done straight in the database: delete the weapon
-    /// item and put back the reputation/pk-kills the curse overwrote. Java's
+    /// item and put back the karma/pk-kills the curse overwrote. Java's
     /// two statements (`DELETE FROM items …` + `UPDATE characters SET
-    /// reputation, pkkills …`) plus `skill_ids`, which has no Java counterpart:
+    /// karma, pkkills …`) plus `skill_ids`, which has no Java counterpart:
     /// Java grants the cursed/transform skills with `addSkill(…, false)` so
     /// they never reach the DB, while this port persists the whole `SkillBook`.
     RestoreOfflineCursedOwner {
         char_id: i32,
         item_id: i32,
-        reputation: i32,
+        karma: i32,
         pk_kills: i32,
         skill_ids: Vec<i32>,
     },

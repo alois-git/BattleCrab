@@ -56,7 +56,7 @@ async fn user_info_test() {
 
         exp: 0,
         sp: 0,
-        reputation: 0,
+        karma: 0,
         pk_kills: 0,
         pvp_kills: 0,
         raidboss_points: 0,

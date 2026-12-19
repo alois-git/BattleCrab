@@ -213,7 +213,7 @@ pub(super) fn players_in_range_los(
 }
 
 /// Java `AttackableAI.isAggressiveTowards`, `me instanceof Guard` branch.
-/// Guards seed hate on nearby **PKs** (reputation < 0) so the ordinary attack
+/// Guards seed hate on nearby **PKs** (karma > 0) so the ordinary attack
 /// loop takes over from there.
 ///
 /// The 500 is Java's literal (`GUARD_ATTACK_RANGE` in spirit — the source has
@@ -239,13 +239,13 @@ pub(super) fn guard_aggro_scan(world: &mut World, npc_oid: i32, region: (i32, i3
         (pos.x, pos.y, pos.z)
     };
     let mut pks = players_in_range_los(world, region, nx, ny, nz, GUARD_AGGRO_RANGE);
-    // `getReputation() < 0` is the whole test: a clean player walks past a
+    // `getKarma() > 0` is the whole test: a clean player walks past a
     // guard untouched no matter how close.
     pks.retain(|&pid| {
         world
             .objects
             .get_component::<crate::model::Player>(&pid)
-            .is_some_and(|p| p.reputation < 0)
+            .is_some_and(|p| p.karma > 0)
     });
     // Guards run the same `isAggressiveTowards` (Java `Guard extends
     // Attackable`), so stealth and fake death hide a PK from them too.

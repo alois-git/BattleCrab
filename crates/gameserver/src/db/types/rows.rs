@@ -231,7 +231,7 @@ pub struct HeroRow {
 pub struct CursedWeaponRow {
     pub item_id: i32,
     pub char_id: i32,
-    pub player_reputation: i32,
+    pub player_karma: i32,
     pub player_pk_kills: i32,
     pub nb_kills: i32,
     pub end_time: i64,

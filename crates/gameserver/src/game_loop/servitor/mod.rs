@@ -369,7 +369,7 @@ fn with_pet_info_view(
         },
         title: &owner.name,
         pvp_flag,
-        karma: owner.karma(),
+        karma: owner.karma,
         fed,
         hp: (vitals.cur_hp as i32, vitals.max_hp),
         mp: (vitals.cur_mp as i32, vitals.max_mp),

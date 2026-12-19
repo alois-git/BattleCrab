@@ -91,7 +91,7 @@ pub enum Cond {
     Level(i32),
     /// `levelRange="76;84"` — `ConditionPlayerLevelRange`, inclusive.
     LevelRange(i32, i32),
-    /// `chaotic="false"` — `ConditionPlayerState(CHAOTIC)`: reputation < 0.
+    /// `chaotic="false"` — `ConditionPlayerState(CHAOTIC)`: karma > 0.
     Chaotic(bool),
     /// `isHero="true"` — `ConditionPlayerIsHero`.
     IsHero(bool),

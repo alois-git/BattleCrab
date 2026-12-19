@@ -91,7 +91,7 @@ fn pvp_flag_duration_depends_on_target_state() {
         .objects
         .get_component_mut::<Player>(&5002)
         .unwrap()
-        .reputation = -1;
+        .karma = 1;
     world
         .objects
         .get_component_mut::<PvpState>(&5001)
@@ -139,7 +139,7 @@ fn flagged_or_pk_player_is_auto_attackable() {
         .objects
         .get_component_mut::<Player>(&5002)
         .unwrap()
-        .reputation = -1;
+        .karma = 1;
     assert!(
         pvp::is_player_auto_attackable(&world, 5001, 5002),
         "PK is attackable"

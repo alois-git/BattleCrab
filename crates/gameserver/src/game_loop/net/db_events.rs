@@ -171,7 +171,7 @@ pub(crate) fn handle_db_event(world: &mut World, event: DbEvent) {
             for cw in &mut weapons {
                 if let Some(row) = rows.iter().find(|r| r.item_id == cw.item_id) {
                     cw.player_id = row.char_id;
-                    cw.player_reputation = row.player_reputation;
+                    cw.player_karma = row.player_karma;
                     cw.player_pk_kills = row.player_pk_kills;
                     cw.nb_kills = row.nb_kills;
                     cw.end_time = row.end_time;

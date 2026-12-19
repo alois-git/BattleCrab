@@ -696,7 +696,7 @@ fn dummy_char(object_id: i32, name: &str) -> CharData {
         lost_exp_on_death: 0,
         exp: 0,
         sp: 0,
-        reputation: 0,
+        karma: 0,
         pk_kills: 0,
         raidboss_points: 0,
         pvp_kills: 0,
@@ -900,7 +900,9 @@ async fn character_create_inserts_into_real_schema() {
     // The DB thread reloads (and sends) the list first, then reports the
     // insert: CT_0 sends CharSelectionInfo before CharCreateOk.
     match next_event() {
-        DbEvent::CharactersLoaded { chars, send_list, .. } => {
+        DbEvent::CharactersLoaded {
+            chars, send_list, ..
+        } => {
             assert!(send_list, "CT_0 sends the fresh list to the client");
             assert_eq!(chars.len(), 1);
             assert_eq!(chars[0].name, name);

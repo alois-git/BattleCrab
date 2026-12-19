@@ -27,7 +27,7 @@ pub struct RatesConfig {
     /// standing between a server that raises it and a free garrison.
     pub rate_siege_guards_price: f64,
     /// `RateKarmaExpLost` — scales the **exp a PK loses on death** (Java
-    /// multiplies `percentLost` by it when `getReputation() < 0`). 1 here.
+    /// multiplies `percentLost` by it when `getKarma() > 0`). 1 here.
     pub rate_karma_exp_lost: f64,
     /// `PetXpRate` / `SinEaterXpRate` — multiply what a pet earns. Java picks
     /// the Sin Eater rate for that pet and `PetXpRate` for the rest. Both 1.
@@ -139,8 +139,9 @@ pub struct RatesConfig {
     pub rate_vitality_gain: f64,
     pub rate_vitality_lost: f64,
     /// Death drops (`Player.onDieDropItem`). Two rate sets: the **player** one
-    /// applies when a *monster* did the killing, the **karma** one when a
-    /// playable killed a PK who is past `MinimumPKRequiredToDrop`. Each is a
+    /// applies when a *monster* killed a non-PK above level 4, the **karma** one
+    /// whenever the victim has karma and is past `MinimumPKRequiredToDrop`
+    /// (whoever killed them — CT_0 `onDieDropItem`). Each is a
     /// gate roll (`rate_drop`), per-item percentages split by inventory /
     /// equipped / equipped-weapon, and a cap on how many items may fall.
     pub player_drop_limit: i32,
@@ -153,8 +154,8 @@ pub struct RatesConfig {
     pub karma_rate_drop_item: i32,
     pub karma_rate_drop_equip: i32,
     pub karma_rate_drop_equip_weapon: i32,
-    /// `PVP.ini` `MinimumPKRequiredToDrop` (Java default 4) — a PK below this
-    /// many kills drops nothing to a player killer.
+    /// `PVP.ini` `MinimumPKRequiredToDrop` (CT_0 dist 6) — a PK below this
+    /// many kills does not use the karma drop rates.
     pub karma_pk_limit: i32,
     /// `PVP.ini` `ListOfNonDroppableItems` — item ids a dying PK never
     /// scatters, whatever the rates say. Kept **sorted**, as Java sorts it for
@@ -237,7 +238,7 @@ impl Default for RatesConfig {
             karma_rate_drop_item: 0,
             karma_rate_drop_equip: 0,
             karma_rate_drop_equip_weapon: 0,
-            karma_pk_limit: 4,
+            karma_pk_limit: 6,
             karma_nondroppable_items: Vec::new(),
             karma_nondroppable_pet_items: Vec::new(),
         }

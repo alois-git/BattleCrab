@@ -161,7 +161,7 @@ fn character_details(world: &World, object_id: i32) -> Option<Value> {
         "accessLevel": p.access_level,
         "hero": p.is_hero,
         "noble": p.is_noble,
-        "reputation": p.reputation,
+        "karma": p.karma,
         "pvpKills": p.pvp_kills,
         "pkKills": p.pk_kills,
         "position": position.map(|pos| json!({ "x": pos.x, "y": pos.y, "z": pos.z })),

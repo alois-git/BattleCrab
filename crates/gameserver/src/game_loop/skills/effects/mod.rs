@@ -1137,14 +1137,14 @@ fn clan_hall_escape(world: &World, player_oid: i32) -> Option<(i32, i32, i32)> {
 /// `CastleManager.getCastleByOwner(clan)`, falling back to "standing on the
 /// ground of a castle my clan is *defending* in a live siege" — Java accepts
 /// both. The point itself is the residence zone's `getSpawnLoc()`, or
-/// `getChaoticSpawnLoc()` for a player with negative reputation.
+/// `getChaoticSpawnLoc()` for a player with karma.
 fn castle_escape(world: &mut World, player_oid: i32) -> Option<(i32, i32, i32)> {
     use crate::model::siege::SiegeClanType;
 
-    let (clan_id, reputation) = world
+    let (clan_id, karma) = world
         .objects
         .get_component::<crate::model::Player>(&player_oid)
-        .map(|p| (p.clan_id, p.reputation))?;
+        .map(|p| (p.clan_id, p.karma))?;
     if clan_id == 0 {
         return None;
     }
@@ -1176,7 +1176,7 @@ fn castle_escape(world: &mut World, player_oid: i32) -> Option<(i32, i32, i32)> 
         .data
         .castle_restart_points
         .get(&castle_id)?
-        .pick(reputation < 0, pick)
+        .pick(karma > 0, pick)
 }
 
 /// The recursion terminates: the servitor is an NPC, so the re-applied cast

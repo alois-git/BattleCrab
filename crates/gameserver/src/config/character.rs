@@ -65,7 +65,7 @@ pub struct CharacterConfig {
     /// period's crops would fit.
     pub warehouse_slots_clan: i32,
     /// `AltKarmaPlayerCanUseWareHouse` (**True** here, Java's default) —
-    /// whether a negative-reputation character may use the warehouse/freight.
+    /// whether a character with karma may use the warehouse/freight.
     pub alt_karma_player_can_use_warehouse: bool,
     /// `FreightPrice` (**1000** here) — adena charged per item *slot* sent
     /// through the freight (Java `Config.ALT_FREIGHT_PRICE`).
@@ -350,11 +350,11 @@ pub struct CharacterConfig {
     /// `MaxFreeTeleportLevel`: gatekeeper NORMAL/HUNTING teleports are free at
     /// or below this level (40 on this dist, Java default 99).
     pub max_free_teleport_level: i32,
-    /// `AltKarmaPlayerCanUseGK`: whether a negative-reputation character may
+    /// `AltKarmaPlayerCanUseGK`: whether a character with karma may
     /// use gatekeepers (False — Java default and this dist).
     pub alt_karma_player_can_use_gk: bool,
-    /// `AltKarmaPlayerCanShop` (**False** here) — whether a player with
-    /// negative reputation may open a merchant's or fisherman's dialog at all.
+    /// `AltKarmaPlayerCanShop` (**True** on CT_0) — whether a player with
+    /// karma may open a merchant's or fisherman's dialog at all.
     /// Java refuses by showing `<npcId>-pk.htm` in place of the normal page,
     /// so it only bites where that file exists: 92 merchants and one fisherman
     /// on this dist.
@@ -369,7 +369,7 @@ pub struct CharacterConfig {
     /// behaviour.
     pub alt_karma_player_can_be_killed_in_peace_zone: bool,
     /// `AltKarmaPlayerCanTeleport` — **True**, and Java's guards are all
-    /// `if (!ALT_GAME_KARMA_PLAYER_CAN_TELEPORT && reputation < 0)`, so with it
+    /// `if (!ALT_GAME_KARMA_PLAYER_CAN_TELEPORT && getKarma() > 0)`, so with it
     /// on a criminal teleports freely. Inert at this value; carried beside its
     /// two siblings so the trio reads as one rule.
     pub alt_karma_player_can_teleport: bool,
@@ -836,7 +836,7 @@ impl Default for CharacterConfig {
             dance_cancel_buff: false,
             max_free_teleport_level: 99,
             alt_karma_player_can_use_gk: false,
-            alt_karma_player_can_shop: false,
+            alt_karma_player_can_shop: true,
             alt_karma_player_can_be_killed_in_peace_zone: false,
             alt_karma_player_can_teleport: true,
             alt_karma_player_can_trade: true,

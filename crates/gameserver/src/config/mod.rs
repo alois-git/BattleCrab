@@ -72,7 +72,7 @@ pub struct CombatConfig {
     pub character: CharacterConfig,
     pub npc: NpcConfig,
     pub rates: RatesConfig,
-    /// `PVP.ini` — flag timers, reputation bounds, the (inert) anti-feed block.
+    /// `PVP.ini` — flag timers, `AwardPKKillPVPPoint`, the (inert) anti-feed block.
     pub pvp: PvpConfig,
     /// `Olympiad.ini` — the season clock, point economy and match rules.
     pub olympiad: OlympiadConfig,

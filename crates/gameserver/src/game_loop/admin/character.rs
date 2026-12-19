@@ -203,7 +203,7 @@ pub(super) fn admin_change_level(
 /// The integer `Player` fields `//editchar` can set directly.
 #[derive(Clone, Copy)]
 pub(super) enum IntField {
-    Reputation,
+    Karma,
     Fame,
     Pk,
     Pvp,
@@ -212,7 +212,7 @@ pub(super) enum IntField {
 impl IntField {
     fn label(self) -> &'static str {
         match self {
-            IntField::Reputation => "Reputation",
+            IntField::Karma => "Karma",
             IntField::Fame => "Fame",
             IntField::Pk => "PK count",
             IntField::Pvp => "PvP count",
@@ -220,7 +220,7 @@ impl IntField {
     }
 }
 
-/// `//setreputation`/`//setfame`/`//setpk`/`//setpvp <n>` — set an integer field
+/// `//setkarma`/`//setfame`/`//setpk`/`//setpvp <n>` — set an integer field
 /// on the target player (or self).
 pub(super) fn set_int_field(
     world: &mut World,
@@ -248,10 +248,14 @@ pub(super) fn set_field_value(
     value: i32,
 ) {
     let target = target_player(world, object_id);
+    if let IntField::Karma = field {
+        set_target_karma(world, client_id, target, value);
+        return;
+    }
     let fame_ceiling = world.cfg.character.max_personal_fame_points.max(0);
     if let Some(p) = world.objects.get_component_mut::<Player>(&target) {
         match field {
-            IntField::Reputation => p.reputation = value,
+            IntField::Karma => unreachable!("handled by set_target_karma"),
             // Clamped like every other fame write (`Player.setFame`);
             // `//set fame` cannot exceed `MaxPersonalFamePoints` either.
             IntField::Fame => {
@@ -266,6 +270,39 @@ pub(super) fn set_field_value(
         world,
         client_id,
         &format!("{} set to {value}.", field.label()),
+    );
+}
+
+/// CT_0 `AdminEditChar.setTargetKarma` (`//setkarma <n>`, `//nokarma`): a
+/// negative value is refused; otherwise `setKarma`, the target is told with
+/// `YOUR_KARMA_HAS_BEEN_CHANGED_TO_S1` and the GM sees old and new values.
+fn set_target_karma(world: &mut World, client_id: u32, target: i32, value: i32) {
+    if value < 0 {
+        helpers::send_message(
+            world,
+            client_id,
+            "You must enter a value for karma greater than or equal to 0.",
+        );
+        return;
+    }
+    let Some((old, name)) = world
+        .objects
+        .get_component::<Player>(&target)
+        .map(|p| (p.karma, p.name.clone()))
+    else {
+        return;
+    };
+    crate::game_loop::combat::pvp::set_karma(world, target, value);
+    helpers::send_sm_to_player(
+        world,
+        target,
+        crate::network::server_packets::sm_ids::YOUR_KARMA_HAS_BEEN_CHANGED_TO_S1,
+        &[crate::network::server_packets::SmParam::Int(value)],
+    );
+    helpers::send_message(
+        world,
+        client_id,
+        &format!("Successfully Changed karma for {name} from ({old}) to ({value})."),
     );
 }
 

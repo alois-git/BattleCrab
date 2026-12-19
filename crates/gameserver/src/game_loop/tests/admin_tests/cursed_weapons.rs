@@ -23,11 +23,7 @@ fn admin_cursed_weapons_info_add_remove() {
     world.id_pool = 0x3000_0000..0x3000_0100;
     let mut rx = ingame_player_access(&mut world, 1, 7001, 100);
     drain(&mut rx);
-    let original_rep = world
-        .objects
-        .get_component::<Player>(&7001)
-        .unwrap()
-        .reputation;
+    let original_rep = world.objects.get_component::<Player>(&7001).unwrap().karma;
 
     // //cw_info — both weapons inactive.
     on_packet(
@@ -82,10 +78,7 @@ fn admin_cursed_weapons_info_add_remove() {
     let add_pkts = drain(&mut rx);
     let p = world.objects.get_component::<Player>(&7001).unwrap();
     assert_eq!(p.cursed_weapon_equipped_id, 8190, "cursed-weapon flag set");
-    assert_eq!(
-        p.reputation, -9_999_999,
-        "karma slammed to the cursed value"
-    );
+    assert_eq!(p.karma, 9_999_999, "karma slammed to the cursed value");
     let cw = world
         .cursed_weapons
         .iter()
@@ -96,7 +89,7 @@ fn admin_cursed_weapons_info_add_remove() {
         "weapon activated on the wielder"
     );
     assert_eq!(
-        cw.player_reputation, original_rep,
+        cw.player_karma, original_rep,
         "saved the wielder's real karma"
     );
     let cmds = drain_db(&mut db_rx);
@@ -146,7 +139,7 @@ fn admin_cursed_weapons_info_add_remove() {
     let rm_pkts = drain(&mut rx);
     let p = world.objects.get_component::<Player>(&7001).unwrap();
     assert_eq!(p.cursed_weapon_equipped_id, 0, "flag cleared");
-    assert_eq!(p.reputation, original_rep, "karma restored");
+    assert_eq!(p.karma, original_rep, "karma restored");
     let cw = world
         .cursed_weapons
         .iter()

@@ -1024,17 +1024,20 @@ pub(crate) fn give_item(world: &mut World, player_oid: i32, item_id: i32, count:
 // XP/SP gain and level-ups (`PlayableStat.addExp` / `PlayerStat.addLevel`)
 // ---------------------------------------------------------------------------
 
-/// `Player.onDieDropItem` — scatter part of the victim's inventory.
+/// CT_0 `Player.onDieDropItem` — scatter part of the victim's inventory.
 ///
-/// Two rate sets, per Java:
-/// * a **playable** killer only triggers drops when the victim is a PK past
-///   `MinimumPKRequiredToDrop` — this is the karma penalty, not a general
-///   looting mechanic;
-/// * a **monster** killer uses the (much gentler) player rates, which is why an
-///   ordinary death to a mob can still cost an item.
+/// Gates, in Java's order:
+/// * a clean victim (karma 0) killed by a player whose clan is at war with
+///   theirs drops nothing;
+/// * inside an active siege zone only a victim with karma drops, at a quarter
+///   of the gate rate;
+/// * a death to a player inside a PVP zone drops nothing (unless that zone is
+///   also a siege zone), and neither does a GM unless `CanGMDropEquipment`.
 ///
-/// Nothing drops inside a PVP zone when a player did the killing (arena deaths
-/// are free), and GMs are exempt.
+/// Two rate sets: the **karma** one for a victim with karma and at least
+/// `MinimumPKRequiredToDrop` PKs — whoever killed them, a guard included — and
+/// the gentler **player** one when a monster killed anyone else above level
+/// 4. Nothing else drops.
 ///
 /// Items the datapack marks `is_dropable="false"` and time-limited items are
 /// skipped, per Java's filter.
@@ -1048,74 +1051,70 @@ pub(crate) fn give_item(world: &mut World, player_oid: i32, item_id: i32, count:
 /// `_pet.getControlObjectId()` (an *object* id) against `itemDrop.getId()` (an
 /// *item* id), a comparison that cannot match, so porting it would add a
 /// branch that never fires; revisit only if a capture ever shows a summoned
-/// pet's collar surviving a karma drop through some other guard. Nor
-/// the `KarmaListNonDroppableItems`/`..._PET_ITEMS` whitelists (neither is
-/// populated on this dist). The clan-war exemption — a clean victim killed by
-/// a war enemy drops nothing — is the first gate below.
+/// pet's collar surviving a karma drop through some other guard.
 pub(crate) fn on_die_drop_item(world: &mut World, victim_oid: i32, killer_oid: i32) {
     use crate::data::item_data;
 
-    // `onDieDropItem`'s first gate: a clean (reputation >= 0) victim whose
-    // clan is at war with the killer's drops nothing — war deaths are free.
-    {
-        let pk = crate::game_loop::combat::pvp::acting_player(world, killer_oid);
-        let vc = world
-            .objects
-            .get_component::<Player>(&victim_oid)
-            .map(|p| (p.reputation, p.clan_id));
-        let kc = clan_of_or_zero(world, pk);
-        if let Some((rep, victim_clan)) = vc
-            && rep >= 0
-            && crate::game_loop::clans::at_war_between(world, kc, victim_clan)
-        {
-            return;
-        }
-    }
-    let killer_is_player = world.objects.has_component::<Player>(&killer_oid);
-    // Arena deaths cost nothing when another player did it.
-    if killer_is_player
-        && crate::game_loop::space::zones::has_zone_flag(
-            world,
-            victim_oid,
-            crate::data::zone_data::ZoneKind::Pvp,
-        )
-    {
-        return;
-    }
-    let Some(victim) = world.objects.get_component::<Player>(&victim_oid) else {
+    let pk = crate::game_loop::combat::pvp::acting_player(world, killer_oid);
+    let pk_is_player = world.objects.has_component::<Player>(&pk);
+    let Some((karma, pk_kills, level, victim_clan)) = world
+        .objects
+        .get_component::<Player>(&victim_oid)
+        .map(|p| (p.karma, p.pk_kills, p.level, p.clan_id))
+    else {
         return;
     };
+    // A clean victim whose clan the killer's clan is at war with drops
+    // nothing — war deaths are free.
+    if karma <= 0
+        && pk_is_player
+        && crate::game_loop::clans::at_war_between(world, clan_of_or_zero(world, pk), victim_clan)
+    {
+        return;
+    }
+    // Only chaotic players drop items during sieges, at a quarter of the
+    // normal rate.
+    let inside_siege_zone =
+        crate::game_loop::combat::pvp::active_siege_castle(world, victim_oid).is_some();
+    if inside_siege_zone && karma <= 0 {
+        return;
+    }
+    // Arena deaths to a player cost nothing.
+    if pk_is_player
+        && !inside_siege_zone
+        && crate::game_loop::combat::pvp::in_pvp_zone(world, victim_oid)
+    {
+        return;
+    }
     // `!isGM() || Config.KARMA_DROP_GM` — a GM's corpse drops only when the
     // config says it may. False on this dist, so a GM never drops.
-    if victim.is_gm(&world.data) && !world.cfg.pvp.karma_drop_gm {
+    if crate::game_loop::helpers::is_gm(world, victim_oid) && !world.cfg.pvp.karma_drop_gm {
         return;
     }
-    let (reputation, pk_kills) = (victim.reputation, victim.pk_kills);
 
     let r = &world.cfg.rates;
-    let (rate, item_pct, equip_pct, weapon_pct, limit) = if killer_is_player {
-        // Karma drops only once the victim is a repeat PK.
-        if reputation >= 0 || pk_kills < r.karma_pk_limit {
+    let (rate, item_pct, equip_pct, weapon_pct, limit) =
+        if karma > 0 && pk_kills >= r.karma_pk_limit {
+            (
+                r.karma_rate_drop,
+                r.karma_rate_drop_item,
+                r.karma_rate_drop_equip,
+                r.karma_rate_drop_equip_weapon,
+                r.karma_drop_limit,
+            )
+        } else if crate::game_loop::combat::is_npc_oid(killer_oid) && level > 4 {
+            // Java's `!isFestivalParticipant()` leg waits for the festival port.
+            (
+                r.player_rate_drop,
+                r.player_rate_drop_item,
+                r.player_rate_drop_equip,
+                r.player_rate_drop_equip_weapon,
+                r.player_drop_limit,
+            )
+        } else {
             return;
-        }
-        (
-            r.karma_rate_drop,
-            r.karma_rate_drop_item,
-            r.karma_rate_drop_equip,
-            r.karma_rate_drop_equip_weapon,
-            r.karma_drop_limit,
-        )
-    } else if crate::game_loop::combat::is_npc_oid(killer_oid) {
-        (
-            r.player_rate_drop,
-            r.player_rate_drop_item,
-            r.player_rate_drop_equip,
-            r.player_rate_drop_equip_weapon,
-            r.player_drop_limit,
-        )
-    } else {
-        return;
-    };
+        };
+    let rate = if inside_siege_zone { rate / 4 } else { rate };
 
     if rate <= 0 || world.roll(100) >= rate {
         return;

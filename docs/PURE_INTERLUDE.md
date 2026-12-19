@@ -158,6 +158,41 @@ along with the loader:
   computed, it cannot stall) and the NPC-dialog movement block
   (`PLAYER_MOVEMENT_BLOCK_TIME`) in `RequestMoveToLocationInVehicle`.
 
+## Karma / PvP (backlog #7)
+
+Classic's signed *reputation* is gone; the CT_0 karma model replaces it end to
+end (`Player.karma`, never negative, > 0 = PK):
+
+- **Storage** — `characters.reputation` → `karma` and
+  `cursed_weapons.playerReputation` → `playerKarma`, values converted to
+  `max(0, -reputation)` (migration `m20261219_000001_ct0_karma`). Packets
+  (UserInfo, CharInfo, CharSelectionInfo, RelationChanged, GMViewCharacterInfo,
+  summon/pet info) carry the stored karma; the dashboard JSON key is `karma`.
+- **`Player.setKarma`** (`combat::pvp::set_karma`) — clamp at 0,
+  `StatusUpdate(KARMA)` to self, per-viewer `RelationChanged`, UserInfo when it
+  drops to 0. Guards are not woken explicitly: their PK scan runs every think.
+- **Kills** (`onKillUpdatePvPKarma`) — cursed weapon kill / olympiad / duel /
+  siege zone or siege enemies / PVP zone bail out; flagged victim or mutual war
+  = pvp kill; victim with karma = nothing (`AwardPKKillPVPPoint`); clean victim
+  = karma (`calculateKarmaGain`, summon arm included) + PK. Summon deaths run
+  the same path (karma, no PK). Classic's "first offence" reset and
+  `MaxReputation` / `ReputationIncrease` are removed.
+- **Karma decay** — exp gain (`PlayerStat.addExp`, no GM arena exception, SM
+  `YOUR_KARMA_HAS_BEEN_CHANGED_TO_S1`); death (`< 200 → 0`, else `-karma/4`).
+- **Death drop** (`onDieDropItem`) — karma rates for a PK past
+  `MinimumPKRequiredToDrop` whoever killed them; player rates only for a
+  monster kill above level 4; siege zones: only PKs drop, at a quarter rate;
+  no drop to a cursed-weapon killer.
+- **Config** — PVP.ini mirrors CT_0 (`AwardPKKillPVPPoint`,
+  `MinimumPKRequiredToDrop = 6`, CT_0 non-droppable list);
+  `AltKarmaPlayerCanShop = True` (CT_0 Player.ini).
+- **Admin** — `//setkarma <n>` (refuses negatives) / `//nokarma` as CT_0
+  `AdminEditChar`; `%karma%` in charinfo/charedit/petinfo pages.
+- Not ported: `FriendlyMob` aggression on karma players (5 quest NPCs), the
+  clan siege kill/death counters a siege kill moves, Java's festival-participant
+  drop exemption (no festival yet). Death exp penalty still skips siege zones
+  (CT_0 applies it there, quartered) — death-penalty work, not karma.
+
 ## Engine follow-ups (not done here)
 
 Found while moving the tests; each is a CT_0 rule the engine does not have yet:

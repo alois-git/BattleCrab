@@ -144,7 +144,7 @@ pub enum SkillCondition {
     /// `OpCompanion` — the target is a pet, or a servitor of the caster.
     Companion { kind: CompanionKind },
     /// `OpAlignment` — caster's or target's karma standing. `LAWFUL` is
-    /// `reputation >= 0`, `CHAOTIC` is `reputation < 0`.
+    /// `karma == 0`, `CHAOTIC` is `karma > 0`.
     Alignment { affect: AffectType, chaotic: bool },
     /// `OpSkill` — the caster **knows** (or does not know) exactly this skill
     /// at exactly this level.

@@ -23,7 +23,7 @@ use crate::model::components::space::Position;
 use crate::network::server_packets::{self, SmParam, sm_ids};
 use crate::world::World;
 
-use crate::game_loop::combat::pvp::get_killer_rep_and_pk;
+use crate::game_loop::combat::pvp::get_karma_and_pk;
 use crate::game_loop::combat::target;
 // Re-exported rather than redefined: `cursed_weapon.rs` imports `now_millis`
 // from here alongside the rest of this module's surface.
@@ -38,7 +38,7 @@ pub(crate) fn save_data(world: &World, idx: usize) {
     let _ = world.db.send(DbCommand::StoreCursedWeapon {
         item_id: cw.item_id,
         char_id: cw.player_id,
-        reputation: cw.player_reputation,
+        karma: cw.player_karma,
         pk_kills: cw.player_pk_kills,
         nb_kills: cw.nb_kills,
         end_time: cw.end_time,
@@ -85,7 +85,7 @@ pub(super) fn admin_cw_info(world: &mut World, client_id: u32) {
                     .map(|p| p.name.clone())
                     .unwrap_or_else(|| "null".to_string());
                 out.push(format!("  Player holding: {holder}"));
-                out.push(format!("    Player Reputation: {}", cw.player_reputation));
+                out.push(format!("    Player Karma: {}", cw.player_karma));
                 out.push(format!(
                     "    Time Remaining: {} min.",
                     cw.time_left(now) / 60000
@@ -137,7 +137,7 @@ pub(super) fn admin_cw_info_menu(world: &mut World, client_id: u32) {
             body.push_str(&format!("<tr><td>Weilder:</td><td>{holder}</td></tr>"));
             body.push_str(&format!(
                 "<tr><td>Karma:</td><td>{}</td></tr>",
-                cw.player_reputation
+                cw.player_karma
             ));
             body.push_str(&format!(
                 "<tr><td>Kills:</td><td>{}/{}</td></tr>",
@@ -320,8 +320,8 @@ pub(crate) fn activate(world: &mut World, idx: usize, target: i32) {
     };
     let target_client = super::helpers::client_for_player(world, target);
 
-    // Save the wielder's current reputation/pk-kills (restored on end-of-life).
-    let Some((saved_rep, saved_pk)) = get_killer_rep_and_pk(world, target) else {
+    // Save the wielder's current karma/pk-kills (restored on end-of-life).
+    let Some((saved_karma, saved_pk)) = get_karma_and_pk(world, target) else {
         return;
     };
     // addItem — give the weapon.
@@ -330,9 +330,9 @@ pub(crate) fn activate(world: &mut World, idx: usize, target: i32) {
     };
     let item_oid = item_oids[0];
 
-    // Change wielder stats (Java: reputation = -9999999, pkKills = 0).
+    // Change wielder stats (Java: karma = 9999999, pkKills = 0).
     if let Some(p) = world.objects.get_component_mut::<Player>(&target) {
-        p.reputation = -9_999_999;
+        p.karma = 9_999_999;
         p.pk_kills = 0;
         p.cursed_weapon_equipped_id = item_id;
     }
@@ -393,7 +393,7 @@ pub(crate) fn activate(world: &mut World, idx: usize, target: i32) {
         cw.is_activated = true;
         cw.is_dropped = false;
         cw.player_id = target;
-        cw.player_reputation = saved_rep;
+        cw.player_karma = saved_karma;
         cw.player_pk_kills = saved_pk;
         cw.nb_kills = 0;
     }
@@ -420,23 +420,23 @@ pub(crate) fn activate(world: &mut World, idx: usize, target: i32) {
 /// weapon: restore the wielder, strip the weapon, announce, clear the DB row,
 /// and reset the state.
 pub(crate) fn end_of_life(world: &mut World, idx: usize) {
-    let (item_id, name, is_activated, player_id, saved_rep, saved_pk) = {
+    let (item_id, name, is_activated, player_id, saved_karma, saved_pk) = {
         let cw = &world.cursed_weapons[idx];
         (
             cw.item_id,
             cw.name.clone(),
             cw.is_activated,
             cw.player_id,
-            cw.player_reputation,
+            cw.player_karma,
             cw.player_pk_kills,
         )
     };
 
     if is_activated && world.objects.has_component::<Player>(&player_id) {
         let target_client = super::helpers::client_for_player(world, player_id);
-        // Restore reputation/pk-kills, clear the cursed-weapon flag.
+        // Restore karma/pk-kills, clear the cursed-weapon flag.
         if let Some(p) = world.objects.get_component_mut::<Player>(&player_id) {
-            p.reputation = saved_rep;
+            p.karma = saved_karma;
             p.pk_kills = saved_pk;
             p.cursed_weapon_equipped_id = 0;
         }
@@ -468,7 +468,7 @@ pub(crate) fn end_of_life(world: &mut World, idx: usize) {
     } else if is_activated {
         // Java's offline branch of `endOfLife`: the wielder isn't logged in, so
         // the restore happens straight in the database — otherwise they come
-        // back still holding the sword with reputation pinned at -9999999,
+        // back still holding the sword with karma pinned at 9999999,
         // which nothing later would ever undo. Reachable since the expiry task
         // is armed at boot, so a curse really can run out while its owner is
         // away.
@@ -482,7 +482,7 @@ pub(crate) fn end_of_life(world: &mut World, idx: usize) {
         let _ = world.db.send(DbCommand::RestoreOfflineCursedOwner {
             char_id: player_id,
             item_id,
-            reputation: saved_rep,
+            karma: saved_karma,
             pk_kills: saved_pk,
             skill_ids,
         });

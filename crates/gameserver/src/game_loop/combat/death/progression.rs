@@ -188,54 +188,46 @@ pub(crate) fn add_exp_and_sp(
     apply_level_change(world, player_oid, old_level, new_level);
 }
 
-/// Java `PlayerStat.addExp`'s karma block: earning experience works a PK's
-/// reputation back toward 0.
+/// CT_0 `PlayerStat.addExp`'s karma block: earning experience works a PK's
+/// karma off.
 ///
 /// ```java
-/// if (!player.isCursedWeaponEquipped() && (player.getReputation() < 0)
-///     && (player.isGM() || !player.isInsideZone(ZoneId.PVP)))
+/// if (!player.isCursedWeaponEquipped() && (player.getKarma() > 0) && !player.isInsideZone(ZoneId.PVP))
 /// {
 ///     final int karmaLost = Formulas.calculateKarmaLost(player, value);
-///     if (karmaLost > 0) player.setReputation(Math.min(reputation + karmaLost, 0));
+///     if (karmaLost > 0) { player.setKarma(karma - karmaLost); sendPacket(YOUR_KARMA_HAS_BEEN_CHANGED_TO_S1); }
 /// }
 /// ```
 ///
-/// The three gates are all exemptions, and the middle one is the reason this is
-/// cheap to call unconditionally: only a player with **negative** reputation —
-/// a PK — has anything to work off. A cursed-weapon bearer is exempt because
-/// their karma is the weapon's, not theirs, and it is cleared when the weapon
-/// leaves. The arena gate exempts an *ordinary* player grinding inside a PvP
-/// zone, but not a GM — Java's `isGM() ||` short-circuits ahead of it.
+/// A cursed-weapon bearer is exempt because their karma is the weapon's, not
+/// theirs, and it is restored when the weapon leaves; experience earned inside
+/// a PVP zone works nothing off.
 fn reduce_karma_for_exp(world: &mut World, player_oid: i32, exp: i64) {
-    let Some((reputation, level, cursed)) = world
+    let Some((karma, level, cursed)) = world
         .objects
         .get_component::<Player>(&player_oid)
-        .map(|p| (p.reputation, p.level, p.cursed_weapon_equipped_id != 0))
+        .map(|p| (p.karma, p.level, p.cursed_weapon_equipped_id != 0))
     else {
         return;
     };
-    if cursed || reputation >= 0 {
-        return;
-    }
-    if !crate::game_loop::helpers::is_gm(world, player_oid)
-        && crate::game_loop::combat::pvp::in_pvp_zone(world, player_oid)
-    {
+    if cursed || karma <= 0 || crate::game_loop::combat::pvp::in_pvp_zone(world, player_oid) {
         return;
     }
     let karma_lost = calculate_karma_lost(world, level, exp as f64);
     if karma_lost <= 0 {
         return;
     }
-    // `Player.setReputation`'s ceiling (`Config.MAX_REPUTATION`, 0 here) — a
-    // PK working their karma off stops at it rather than going positive.
-    let max_reputation = world.cfg.pvp.max_reputation;
-    if let Some(p) = world.objects.get_component_mut::<Player>(&player_oid) {
-        p.reputation = (p.reputation + karma_lost).min(max_reputation);
-    }
-    // The karma flag and name colour other clients draw come off the
-    // reputation sign, so a PK crossing back to 0 has to be redrawn.
-    crate::game_loop::combat::pvp::update_pvp_title_and_color(world, player_oid, false);
-    crate::game_loop::character::player_info::broadcast_user_info(world, player_oid);
+    let new_karma = (karma - karma_lost).max(0);
+    crate::game_loop::combat::pvp::set_karma(world, player_oid, new_karma);
+    // Java fills S1 with the karma *before* the change (`msg.addInt(karma)`
+    // reads the local captured ahead of `setKarma`), so its message reports
+    // the old value; the text says "changed to", so this sends the new one.
+    crate::game_loop::helpers::send_sm_to_player(
+        world,
+        player_oid,
+        crate::network::server_packets::sm_ids::YOUR_KARMA_HAS_BEEN_CHANGED_TO_S1,
+        &[crate::network::server_packets::SmParam::Int(new_karma)],
+    );
 }
 
 /// Java `Formulas.calculateKarmaLost(player, finalExp)`:
@@ -252,9 +244,8 @@ fn reduce_karma_for_exp(world: &mut World, player_oid: i32, exp: i64) {
 /// deliberate in Java — the alternative would make karma trivial on a high-rate
 /// server.
 ///
-/// The negative branch exists because Java calls this from the death path too,
-/// where `finalExp` is the experience *lost*; nothing in this port reaches it
-/// yet, and it is ported for shape rather than left to surprise the next caller.
+/// The negative branch is ported for shape: CT_0 never calls this with a
+/// negative amount (death exp loss goes through `removeExp`).
 pub(crate) fn calculate_karma_lost(world: &World, level: i32, final_exp: f64) -> i32 {
     let Some(mul) = world.data.karma.multiplier(level) else {
         return 0;

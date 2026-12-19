@@ -95,7 +95,7 @@ pub(crate) fn handle_parse_command(world: &mut World, client_id: u32, command: &
     }
 
     // `HomeBoard.KARMA_CHECK`.
-    if world.cfg.community_board.karma_disabled && reputation(world, object_id) < 0 {
+    if world.cfg.community_board.karma_disabled && karma(world, object_id) > 0 {
         send_message(
             world,
             client_id,
@@ -217,7 +217,7 @@ pub(crate) use scheme::apply_scheme;
 use scheme::{do_scheme, render_scheme_names};
 use util::{
     account_of, charge, charge_item, finalize_custom, first_token, is_busy, is_custom_action,
-    read_html, reputation, serve_page,
+    karma, read_html, serve_page,
 };
 
 /// Port of `Util.sendCBHtml`: split the html into ≤3 chunks tagged 101/102/103

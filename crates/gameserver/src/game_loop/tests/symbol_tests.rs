@@ -162,7 +162,7 @@ fn day_of_doom_parses_with_its_totem_and_gate() {
 /// bystander a hostile AoE could otherwise sweep up:
 ///
 /// ```java
-/// return (targetPlayer.getPvpFlag() > 0) || (targetPlayer.getReputation() < 0);
+/// return (targetPlayer.getPvpFlag() > 0) || (targetPlayer.getKarma() > 0);
 /// ```
 ///
 /// Falling out of every other leg — not party, not clan, not allied, no duel,
@@ -174,7 +174,7 @@ fn day_of_doom_parses_with_its_totem_and_gate() {
 fn a_hostile_aura_spares_a_neutral_bystander_and_catches_a_flagged_one() {
     use crate::model::Player;
 
-    let cursed_at = |flag: u8, reputation: i32| -> bool {
+    let cursed_at = |flag: u8, karma: i32| -> bool {
         let (mut world, _db, _l) = cast_test_world();
         let _out = ingame_caster(&mut world, CID, CASTER, 400, 0);
         let _out2 = ingame_caster(&mut world, BID, BYSTANDER, 520, 0);
@@ -182,7 +182,7 @@ fn a_hostile_aura_spares_a_neutral_bystander_and_catches_a_flagged_one() {
             flag_for_pvp(&mut world, BYSTANDER);
         }
         if let Some(p) = world.objects.get_component_mut::<Player>(&BYSTANDER) {
-            p.reputation = reputation;
+            p.karma = karma;
         }
         register_totem_template(&mut world);
         world.data.skill_data.insert_for_test(aura_skill());
@@ -201,10 +201,10 @@ fn a_hostile_aura_spares_a_neutral_bystander_and_catches_a_flagged_one() {
         "a neutral, unflagged, non-PK bystander is not a valid NOT_FRIEND target"
     );
     assert!(cursed_at(1, 0), "a flagged one is");
-    assert!(cursed_at(0, -1), "and so is a PK, unflagged or not");
+    assert!(cursed_at(0, 1), "and so is a PK, unflagged or not");
 }
 
-/// Java's `NotFriend` fallthrough is `(pvpFlag > 0) || (reputation < 0)`, so a
+/// Java's `NotFriend` fallthrough is `(pvpFlag > 0) || (karma > 0)`, so a
 /// **neutral** player is not a valid target for a hostile aura at all. These
 /// fixtures flag their bystander to make them one; the neutral case is asserted
 /// on its own below.

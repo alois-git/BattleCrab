@@ -60,12 +60,12 @@ fn guard_world() -> (World, db::CmdRx, UnboundedReceiver<LoginLinkCommand>) {
     (world, db, l)
 }
 
-fn set_reputation(world: &mut World, oid: i32, rep: i32) {
+fn set_karma(world: &mut World, oid: i32, karma: i32) {
     world
         .objects
         .get_component_mut::<Player>(&oid)
         .unwrap()
-        .reputation = rep;
+        .karma = karma;
 }
 
 // ---------------------------------------------------------------------------
@@ -76,7 +76,7 @@ fn guard_aggros_a_pk_in_range() {
     let (mut world, _db, _l) = guard_world();
     let _out = ingame_caster(&mut world, CID, PLAYER, 0, 0);
     add_test_npc(&mut world, GUARD_OID, GUARD_ID, "Guard", 20, 300, 0, 0);
-    set_reputation(&mut world, PLAYER, -500);
+    set_karma(&mut world, PLAYER, 500);
 
     advance_world(&mut world, 20);
 
@@ -88,11 +88,11 @@ fn guard_aggros_a_pk_in_range() {
 
 #[test]
 fn guard_ignores_a_lawful_player_at_the_same_distance() {
-    // The distinguishing case: same guard, same spot, clean reputation.
+    // The distinguishing case: same guard, same spot, clean karma.
     let (mut world, _db, _l) = guard_world();
     let _out = ingame_caster(&mut world, CID, PLAYER, 0, 0);
     add_test_npc(&mut world, GUARD_OID, GUARD_ID, "Guard", 20, 300, 0, 0);
-    set_reputation(&mut world, PLAYER, 0);
+    set_karma(&mut world, PLAYER, 0);
 
     advance_world(&mut world, 20);
 
@@ -109,7 +109,7 @@ fn guard_ignores_a_pk_beyond_500_units() {
     let _out = ingame_caster(&mut world, CID, PLAYER, 0, 0);
     // 700 away: outside the hardcoded 500 guard range.
     add_test_npc(&mut world, GUARD_OID, GUARD_ID, "Guard", 20, 700, 0, 0);
-    set_reputation(&mut world, PLAYER, -500);
+    set_karma(&mut world, PLAYER, 500);
 
     advance_world(&mut world, 20);
 
@@ -130,7 +130,7 @@ fn guard_ignores_a_lawful_player_standing_point_blank() {
     let (mut world, _db, _l) = guard_world();
     let _out = ingame_caster(&mut world, CID, PLAYER, 0, 0);
     add_test_npc(&mut world, GUARD_OID, GUARD_ID, "Guard", 20, 40, 0, 0);
-    set_reputation(&mut world, PLAYER, 0);
+    set_karma(&mut world, PLAYER, 0);
     // `global_aggro` starts at -10 and only climbs one step per think, so the
     // generic aggro scan is suppressed for the first ten thinks. Clear it, or
     // the guard sits inert for the whole test and it proves nothing.
@@ -155,14 +155,14 @@ fn a_plain_monster_does_not_inherit_the_pk_rule() {
     let (mut world, _db, _l) = guard_world();
     let _out = ingame_caster(&mut world, CID, PLAYER, 0, 0);
     add_test_npc(&mut world, GUARD_OID, LONER_ID, "Monster", 10, 300, 0, 0);
-    set_reputation(&mut world, PLAYER, -500);
+    set_karma(&mut world, PLAYER, 500);
 
     advance_world(&mut world, 20);
 
     assert_eq!(
         hate_on(&world, GUARD_OID, PLAYER),
         0.0,
-        "a non-Guard monster ignores reputation"
+        "a non-Guard monster ignores karma"
     );
 }
 

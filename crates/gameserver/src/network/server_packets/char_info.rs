@@ -121,11 +121,11 @@ pub fn char_info(v: &crate::model::PlayerView, state: &CharInfoState) -> Vec<u8>
         w.write_i16(0);
     }
     w.write_i32(v.pvp_flag as i32);
-    w.write_i32(p.karma());
+    w.write_i32(p.karma);
     w.write_i32(combat.m_atk_spd);
     w.write_i32(combat.p_atk_spd);
     w.write_i32(v.pvp_flag as i32);
-    w.write_i32(p.karma());
+    w.write_i32(p.karma);
     write_speeds(&mut w, p, speeds);
     w.write_f64(speeds.client_move_multiplier());
     w.write_f64(state.atk_speed_multiplier);

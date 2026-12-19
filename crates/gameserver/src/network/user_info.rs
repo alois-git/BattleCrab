@@ -123,7 +123,7 @@ pub fn user_info(v: &crate::model::PlayerView, data: &GameData, state: &CharInfo
     w.write_i32(combat.p_atk_spd);
     w.write_i32(combat.m_def as i32);
     w.write_i32(v.pvp_flag as i32);
-    w.write_i32(p.karma());
+    w.write_i32(p.karma);
     write_speeds(&mut w, p, speeds);
     w.write_f64(speeds.client_move_multiplier());
     w.write_f64(state.atk_speed_multiplier);

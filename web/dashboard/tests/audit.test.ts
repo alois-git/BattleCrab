@@ -148,7 +148,7 @@ const HERO = client({
       accessLevel: 0,
       hero: false,
       noble: true,
-      reputation: 0,
+      karma: 0,
       pvpKills: 12,
       pkKills: 0,
       position: { x: 83_400, y: 147_900, z: -3_400 },

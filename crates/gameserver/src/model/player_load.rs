@@ -324,7 +324,7 @@ impl Player {
             is_female: c.sex != 0,
             exp: c.exp,
             sp: c.sp,
-            reputation: c.reputation,
+            karma: c.karma,
             pk_kills: c.pk_kills,
             raidboss_points: c.raidboss_points,
             pvp_kills: c.pvp_kills,

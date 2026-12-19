@@ -1,5 +1,5 @@
-//! `PVP.ini` — the flag timers, the reputation bounds, and the anti-feed
-//! block.
+//! `PVP.ini` (CT_0 `PvpConfig`) — the flag timers, `AwardPKKillPVPPoint`,
+//! `CanGMDropEquipment` and the anti-feed block.
 //!
 //! Three of this file's keys were already read elsewhere and stay where they
 //! are (`VampiricAttackAffectsPvP` / `MpVampiricAttackAffectsPvP` in
@@ -27,12 +27,9 @@ pub struct PvpConfig {
     /// `PvPVsPvPTime` (ms) — the shorter flag when the target is already a PK
     /// or flagged (`checkIfPvP`).
     pub pvp_pvp_time_ms: i32,
-    /// `MaxReputation` — the ceiling `Player.setReputation` clamps to. **0 on
-    /// this dist**, which is why reputation can never go positive here.
-    pub max_reputation: i32,
-    /// `ReputationIncrease` — what killing a PK within ±10 levels pays back.
-    /// **0 on this dist**, so the reward is currently nothing.
-    pub reputation_increase: i32,
+    /// `AwardPKKillPVPPoint` (Java `KARMA_AWARD_PK_KILL`) — whether killing a
+    /// player with karma counts as a pvp kill. False on CT_0.
+    pub karma_award_pk_kill: bool,
     /// `CanGMDropEquipment` (Java `KARMA_DROP_GM`) — whether a GM's corpse
     /// drops like anyone else's. False here, so a GM never drops.
     pub karma_drop_gm: bool,
@@ -52,8 +49,7 @@ impl Default for PvpConfig {
         Self {
             pvp_normal_time_ms: 120_000,
             pvp_pvp_time_ms: 60_000,
-            max_reputation: 0,
-            reputation_increase: 0,
+            karma_award_pk_kill: false,
             karma_drop_gm: false,
             antifeed_enable: false,
             antifeed_dualbox: true,
@@ -70,8 +66,7 @@ impl PvpConfig {
         Self {
             pvp_normal_time_ms: p.get_int("PvPVsNormalTime", d.pvp_normal_time_ms),
             pvp_pvp_time_ms: p.get_int("PvPVsPvPTime", d.pvp_pvp_time_ms),
-            max_reputation: p.get_int("MaxReputation", d.max_reputation),
-            reputation_increase: p.get_int("ReputationIncrease", d.reputation_increase),
+            karma_award_pk_kill: p.get_bool("AwardPKKillPVPPoint", d.karma_award_pk_kill),
             karma_drop_gm: p.get_bool("CanGMDropEquipment", d.karma_drop_gm),
             antifeed_enable: p.get_bool("AntiFeedEnable", d.antifeed_enable),
             antifeed_dualbox: p.get_bool("AntiFeedDualbox", d.antifeed_dualbox),
@@ -104,8 +99,7 @@ mod tests {
     fn default_config_matches_the_shipped_ini() {
         let loaded = PvpConfig::load_from(crate::data::DIST_GAME);
         assert_eq!(loaded, PvpConfig::default());
-        // The two that decide observable behaviour today.
-        assert_eq!(loaded.max_reputation, 0, "reputation cannot go positive");
+        assert!(!loaded.karma_award_pk_kill, "killing a PK is no pvp kill");
         assert!(
             !loaded.antifeed_enable,
             "the anti-feed manager is inert here"

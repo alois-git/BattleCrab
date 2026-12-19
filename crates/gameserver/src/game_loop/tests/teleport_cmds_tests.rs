@@ -647,8 +647,8 @@ fn town_gatekeeper_is_not_on_castle_ground() {
     );
 }
 
-/// `Npc.showChatWindow`'s reputation gate: a criminal gets `<npcId>-pk.htm`
-/// instead of the shop, and an `ActionFailed` so the client stops waiting.
+/// `Npc.showChatWindow`'s karma gate: with `AltKarmaPlayerCanShop = False` a
+/// criminal gets `<npcId>-pk.htm` instead of the shop, and an `ActionFailed` so the client stops waiting.
 ///
 /// The gate only bites where the datapack wrote a refusal — Java's
 /// `showPkDenyChatWindow` returns false for a missing file and falls through
@@ -676,7 +676,7 @@ fn a_criminal_is_refused_by_merchants_that_have_a_pk_page() {
         drain(rx).iter().find_map(|p| decode_npc_html(p))
     };
 
-    // Clean reputation: the ordinary dialog, not the refusal.
+    // Clean karma: the ordinary dialog, not the refusal.
     let clean = page(&mut world, &mut rx, lector).expect("a page");
     assert!(
         !clean.contains("scoundrel"),
@@ -688,7 +688,14 @@ fn a_criminal_is_refused_by_merchants_that_have_a_pk_page() {
         .objects
         .get_component_mut::<Player>(&3001)
         .unwrap()
-        .reputation = -500;
+        .karma = 500;
+    // CT_0 ships `AltKarmaPlayerCanShop = True`: a criminal still shops.
+    let ct0 = page(&mut world, &mut rx, lector).expect("a page");
+    assert!(
+        !ct0.contains("scoundrel"),
+        "AltKarmaPlayerCanShop = True serves the criminal: {ct0}"
+    );
+    world.cfg.character.alt_karma_player_can_shop = false;
     let refused = page(&mut world, &mut rx, lector).expect("a page");
     assert!(
         refused.contains("scoundrel"),

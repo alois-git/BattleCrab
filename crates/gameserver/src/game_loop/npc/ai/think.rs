@@ -256,7 +256,7 @@ pub(super) fn think_active(world: &mut World, npc_oid: i32) {
         // and `Player.isAutoAttackable` only returns true for an NPC attacker via
         // `attacker.isMonster()` — a `Guard` is an `Attackable`, not a `Monster`,
         // so it falls through the playable branches and returns false. The only
-        // thing that makes a guard aggro a player is the `reputation < 0`
+        // thing that makes a guard aggro a player is the `karma > 0`
         // early-return in `isAggressiveTowards`, handled by `guard_aggro_scan`.
         // Town guards *are* `isAggressive="true"` in the datapack (all 186 of
         // them), so without this check every guard seeds hate on every lawful
@@ -336,7 +336,7 @@ pub(super) fn think_active(world: &mut World, npc_oid: i32) {
     }
 
     // Town guards hunt PKs (`isAggressiveTowards`, the `me instanceof Guard`
-    // branch): a guard aggros a player with **negative reputation** inside a
+    // branch): a guard aggros a player with **karma** inside a
     // *hardcoded* 500 units — Java uses the literal, not the template's
     // `aggroRange` (which is 450 on the stock guards), and does it regardless of
     // the `isAggressive` flag. A lawful player is ignored, which is what makes

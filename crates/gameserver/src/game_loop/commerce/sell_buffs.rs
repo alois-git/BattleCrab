@@ -165,7 +165,7 @@ fn can_start(world: &World, client_id: u32, player_oid: i32) -> bool {
     if p.registered_on_event {
         return refuse("You can't sell buffs while registered in an event!");
     }
-    if p.cursed_weapon_equipped_id != 0 || p.reputation < 0 {
+    if p.cursed_weapon_equipped_id != 0 || p.karma > 0 {
         return refuse("You can't sell buffs in Chaotic state!");
     }
     if duel::is_in_duel(world, player_oid) {

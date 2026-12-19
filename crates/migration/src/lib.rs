@@ -26,6 +26,7 @@ mod m20260908_000001_grandboss_real_hp;
 mod m20261007_000001_ip_bans;
 mod m20261218_000001_ct0_interlude_schema;
 mod m20261218_000002_ct0_interlude_seed;
+mod m20261219_000001_ct0_karma;
 
 pub struct Migrator;
 
@@ -40,6 +41,7 @@ impl MigratorTrait for Migrator {
             Box::new(m20261007_000001_ip_bans::Migration),
             Box::new(m20261218_000001_ct0_interlude_schema::Migration),
             Box::new(m20261218_000002_ct0_interlude_seed::Migration),
+            Box::new(m20261219_000001_ct0_karma::Migration),
         ]
     }
 }

@@ -171,13 +171,13 @@ pub(crate) async fn run(
             DbCommand::StoreCursedWeapon {
                 item_id,
                 char_id,
-                reputation,
+                karma,
                 pk_kills,
                 nb_kills,
                 end_time,
             } => {
                 residences::store_cursed_weapon(
-                    &db, item_id, char_id, reputation, pk_kills, nb_kills, end_time,
+                    &db, item_id, char_id, karma, pk_kills, nb_kills, end_time,
                 )
                 .await
             }
@@ -232,12 +232,12 @@ pub(crate) async fn run(
             DbCommand::RestoreOfflineCursedOwner {
                 char_id,
                 item_id,
-                reputation,
+                karma,
                 pk_kills,
                 skill_ids,
             } => {
                 residences::restore_offline_cursed_owner(
-                    &db, char_id, item_id, reputation, pk_kills, skill_ids,
+                    &db, char_id, item_id, karma, pk_kills, skill_ids,
                 )
                 .await
             }
