@@ -1,33 +1,30 @@
-//! Test of the Lord (232) — `quests/Q00232_TestOfTheLord`. The Overlord
-//! 2nd-class proof (Orc race, Orc Shaman, level 39+). Flame Lord Kakai sends the
-//! aspirant to the five Orc clan chiefs (Varkees, Tantus, Hatos, Takuna,
-//! Chianta), each of whom hands out a charm, takes a gathered pile of trophies,
-//! and forges a ceremonial artifact. With all five, Kakai forges the Bear Fang
-//! Necklace; Ancestor Martankus then sends the aspirant to slay the Ragna Orc
-//! chief for the Immortal Flame, and the Mark of the Lord.
+//! Test of the Lord (232) — CT_0 port of
+//! `dist/game/data/scripts/quests/Q00232_TestOfTheLord/Q00232_TestOfTheLord.java`.
 //!
-//! Pure item-gate (cond 1..7). The five crafting legs complete in any order —
-//! cond 2 fires when the fifth ceremonial artifact is forged.
+//! The Java's static `_firstOrc` is an [`AtomicI32`] on the script (0 = null),
+//! shared by every player as in CT_0. Like CT_0, the registered quest items
+//! list Ragna Orc Head twice and leave out the Ordeal Necklace and the Ragna
+//! Chief Notice, so those two stay with a player who aborts the quest.
 
-use crate::game_loop::quests::{QuestCtx, QuestScript};
-use crate::network::server_packets::quest_sounds;
+use std::sync::atomic::{AtomicI32, Ordering};
+
+use crate::game_loop::quests::{QuestCtx, QuestScript, QuestSound};
+use crate::model::quest::state;
 
 // NPCs
-const SEER_SOMAK: i32 = 30510;
-const SEER_MANAKIA: i32 = 30515;
-const TRADER_JAKAL: i32 = 30558;
-const BLACKSMITH_SUMARI: i32 = 30564;
-const FLAME_LORD_KAKAI: i32 = 30565;
-const ATUBA_CHIEF_VARKEES: i32 = 30566;
-const NERUGA_CHIEF_TANTUS: i32 = 30567;
-const URUTU_CHIEF_HATOS: i32 = 30568;
-const DUDA_MARA_CHIEF_TAKUNA: i32 = 30641;
-const GANDI_CHIEF_CHIANTA: i32 = 30642;
+const SOMAK: i32 = 30510;
+const MANAKIA: i32 = 30515;
+const JAKAL: i32 = 30558;
+const SUMARI: i32 = 30564;
+const KAKAI: i32 = 30565;
+const VARKEES: i32 = 30566;
+const TANTUS: i32 = 30567;
+const HATOS: i32 = 30568;
+const TAKUNA: i32 = 30641;
+const CHIANTA: i32 = 30642;
 const FIRST_ORC: i32 = 30643;
 const ANCESTOR_MARTANKUS: i32 = 30649;
 // Items
-const ADENA: i32 = 57;
-const BONE_ARROW: i32 = 1341;
 const ORDEAL_NECKLACE: i32 = 3391;
 const VARKEES_CHARM: i32 = 3392;
 const TANTUS_CHARM: i32 = 3393;
@@ -47,88 +44,75 @@ const AXE_OF_CEREMONY: i32 = 3406;
 const MARSH_SPIDER_FEELER: i32 = 3407;
 const MARSH_SPIDER_FEET: i32 = 3408;
 const HANDIWORK_SPIDER_BROOCH: i32 = 3409;
-const ENCHANTED_MONSTER_CORNEA: i32 = 3410;
-const MONSTER_EYE_WOODCARVING: i32 = 3411;
+const MONSTEREYE_CORNEA: i32 = 3410;
+const MONSTEREYE_WOODCARVING: i32 = 3411;
 const BEAR_FANG_NECKLACE: i32 = 3412;
 const MARTANKUS_CHARM: i32 = 3413;
 const RAGNA_ORC_HEAD: i32 = 3414;
 const RAGNA_CHIEF_NOTICE: i32 = 3415;
+const BONE_ARROW: i32 = 1341;
 const IMMORTAL_FLAME: i32 = 3416;
-// Reward
-const MARK_OF_LORD: i32 = 3390;
-// Monsters
-const MARSH_SPIDER: i32 = 20233;
-const BREKA_ORC_SHAMAN: i32 = 20269;
-const BREKA_ORC_OVERLORD: i32 = 20270;
-const ENCHANTED_MONSTEREYE: i32 = 20564;
-const TIMAK_ORC: i32 = 20583;
-const TIMAK_ORC_ARCHER: i32 = 20584;
-const TIMAK_ORC_SOLDIER: i32 = 20585;
-const TIMAK_ORC_WARRIOR: i32 = 20586;
-const TIMAK_ORC_SHAMAN: i32 = 20587;
-const TIMAK_ORC_OVERLORD: i32 = 20588;
-const RAGNA_ORC_OVERLORD: i32 = 20778;
-const RAGNA_ORC_SEER: i32 = 20779;
-// Misc
-const MIN_LEVEL: i32 = 39;
-const RACE_ORC: i32 = 3;
+const ADENA: i32 = 57;
+// Rewards
+const MARK_LORD: i32 = 3390;
+// Race / PlayerClass ordinals
+const ORC: i32 = 3;
 const ORC_SHAMAN: i32 = 50;
 
-fn has(ctx: &QuestCtx, item: i32) -> bool {
-    ctx.quest_items_count(item) > 0
+/// The six tokens Kakai wants back at cond 2.
+const TOKENS: [i32; 6] = [
+    SWORD_INTO_SKULL,
+    AXE_OF_CEREMONY,
+    MONSTEREYE_WOODCARVING,
+    HANDIWORK_SPIDER_BROOCH,
+    ORDEAL_NECKLACE,
+    HUGE_ORC_FANG,
+];
+
+pub struct Q00232TestOfTheLord {
+    /// Used to avoid to spawn multiple instances.
+    first_orc: AtomicI32,
 }
 
-/// Once the fifth ceremonial artifact is forged, advance to cond 2. Called from
-/// each chief with the *other four* artifacts as arguments.
-fn maybe_cond2(ctx: &mut QuestCtx, a: i32, b: i32, c: i32, d: i32) {
-    if has(ctx, a) && has(ctx, b) && has(ctx, c) && has(ctx, d) {
+impl Q00232TestOfTheLord {
+    pub fn new() -> Self {
+        Self { first_orc: AtomicI32::new(0) }
+    }
+}
+
+impl Default for Q00232TestOfTheLord {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+/// A token earned: cond 2 once the other five are in hand.
+fn token(ctx: &mut QuestCtx, item: i32) {
+    ctx.give_items(item, 1);
+    let others: Vec<i32> = TOKENS.into_iter().filter(|&t| t != item).collect();
+    if ctx.has_quest_items(&others) {
         ctx.set_cond(2, true);
-    }
-}
-
-/// Hand over `amount` of a hunt material, chiming MIDDLE on the drop that
-/// fills the stack.
-fn collect(ctx: &mut QuestCtx, item: i32, amount: i64, cap: i64) {
-    ctx.give_items(item, amount);
-    ctx.play_sound(if ctx.quest_items_count(item) >= cap {
-        quest_sounds::MIDDLE
     } else {
-        quest_sounds::ITEMGET
-    });
-}
-
-/// One charm leg: while the ordeal necklace and everything in `held` are
-/// carried and none of `blockers` has been turned in yet, each kill drops
-/// `amount` of `item` up to `cap`.
-fn charm_kill(
-    ctx: &mut QuestCtx,
-    held: &[i32],
-    blockers: &[i32],
-    item: i32,
-    amount: i64,
-    cap: i64,
-) {
-    if has(ctx, ORDEAL_NECKLACE)
-        && held.iter().all(|&i| has(ctx, i))
-        && blockers.iter().all(|&i| !has(ctx, i))
-        && ctx.quest_items_count(item) < cap
-    {
-        collect(ctx, item, amount, cap);
+        ctx.play_sound(QuestSound::ITEMSOUND_QUEST_ITEMGET);
     }
 }
 
-/// A two-material spider leg: 2 feelers up to 10, then 2 feet up to 10.
-fn spider_kill(ctx: &mut QuestCtx) {
-    if has(ctx, ORDEAL_NECKLACE) && has(ctx, TAKUNA_CHARM) && !has(ctx, HANDIWORK_SPIDER_BROOCH) {
-        if ctx.quest_items_count(MARSH_SPIDER_FEELER) < 10 {
-            collect(ctx, MARSH_SPIDER_FEELER, 2, 10);
-        } else if ctx.quest_items_count(MARSH_SPIDER_FEET) < 10 {
-            collect(ctx, MARSH_SPIDER_FEET, 2, 10);
-        }
+/// A charm handed out once by its giver.
+fn charm(ctx: &mut QuestCtx, item: i32) {
+    if ctx.is_started() && !ctx.has_quest_items(&[item]) {
+        ctx.give_items(item, 1);
+        ctx.play_sound(QuestSound::ITEMSOUND_QUEST_ITEMGET);
     }
 }
 
-pub struct Q00232TestOfTheLord;
+/// A drop on `getRandom(100) < chance` (100 = always, no roll) while
+/// `needed` is held, below `cap`.
+fn loot(ctx: &mut QuestCtx, needed: i32, chance: i32, item: i32, cap: i64) {
+    if ctx.has_quest_items(&[needed]) && (chance >= 100 || ctx.roll(100) < chance) && ctx.quest_items_count(item) < cap {
+        ctx.give_items(item, 1);
+        ctx.play_sound(QuestSound::ITEMSOUND_QUEST_ITEMGET);
+    }
+}
 
 impl QuestScript for Q00232TestOfTheLord {
     fn id(&self) -> i32 {
@@ -137,47 +121,23 @@ impl QuestScript for Q00232TestOfTheLord {
     fn name(&self) -> &'static str {
         "Q00232_TestOfTheLord"
     }
+    fn description(&self) -> &'static str {
+        "Test of the Lord"
+    }
     fn html_dir(&self) -> &'static str {
         "quests/Q00232_TestOfTheLord"
     }
     fn start_npcs(&self) -> &[i32] {
-        &[FLAME_LORD_KAKAI]
+        &[KAKAI]
     }
     fn talk_npcs(&self) -> &[i32] {
-        &[
-            FLAME_LORD_KAKAI,
-            SEER_SOMAK,
-            SEER_MANAKIA,
-            TRADER_JAKAL,
-            BLACKSMITH_SUMARI,
-            ATUBA_CHIEF_VARKEES,
-            NERUGA_CHIEF_TANTUS,
-            URUTU_CHIEF_HATOS,
-            DUDA_MARA_CHIEF_TAKUNA,
-            GANDI_CHIEF_CHIANTA,
-            FIRST_ORC,
-            ANCESTOR_MARTANKUS,
-        ]
+        &[KAKAI, CHIANTA, HATOS, SOMAK, SUMARI, TAKUNA, TANTUS, JAKAL, VARKEES, MANAKIA, ANCESTOR_MARTANKUS, FIRST_ORC]
     }
     fn kill_npcs(&self) -> &[i32] {
-        &[
-            MARSH_SPIDER,
-            BREKA_ORC_SHAMAN,
-            BREKA_ORC_OVERLORD,
-            ENCHANTED_MONSTEREYE,
-            TIMAK_ORC,
-            TIMAK_ORC_ARCHER,
-            TIMAK_ORC_SOLDIER,
-            TIMAK_ORC_WARRIOR,
-            TIMAK_ORC_SHAMAN,
-            TIMAK_ORC_OVERLORD,
-            RAGNA_ORC_OVERLORD,
-            RAGNA_ORC_SEER,
-        ]
+        &[20233, 20269, 20270, 20564, 20583, 20584, 20585, 20586, 20587, 20588, 20778, 20779]
     }
     fn quest_items(&self) -> &[i32] {
         &[
-            ORDEAL_NECKLACE,
             VARKEES_CHARM,
             TANTUS_CHARM,
             HATOS_CHARM,
@@ -196,129 +156,298 @@ impl QuestScript for Q00232TestOfTheLord {
             MARSH_SPIDER_FEELER,
             MARSH_SPIDER_FEET,
             HANDIWORK_SPIDER_BROOCH,
-            ENCHANTED_MONSTER_CORNEA,
-            MONSTER_EYE_WOODCARVING,
+            MONSTEREYE_CORNEA,
+            MONSTEREYE_WOODCARVING,
             BEAR_FANG_NECKLACE,
             MARTANKUS_CHARM,
             RAGNA_ORC_HEAD,
-            RAGNA_CHIEF_NOTICE,
             IMMORTAL_FLAME,
         ]
     }
 
-    fn on_talk(&self, ctx: &mut QuestCtx) -> Option<String> {
-        ctx.ensure_qs();
-        if ctx.is_created() {
-            if ctx.npc_id == FLAME_LORD_KAKAI {
-                if ctx.player_race() != RACE_ORC {
-                    return Some("30565-01.html".to_string());
-                } else if ctx.player_class_id() != ORC_SHAMAN {
-                    return Some("30565-02.html".to_string());
-                } else if ctx.player_level() < MIN_LEVEL {
-                    return Some("30565-03.html".to_string());
-                }
-                return Some("30565-04.htm".to_string());
-            }
-            return Some(ctx.no_quest_html());
-        }
-        if ctx.is_completed() {
-            if ctx.npc_id == FLAME_LORD_KAKAI {
-                return Some(ctx.already_completed_html());
-            }
-            return Some(ctx.no_quest_html());
-        }
-        match ctx.npc_id {
-            FLAME_LORD_KAKAI => Some(kakai_talk(ctx)),
-            SEER_SOMAK => Some(somak_talk(ctx)),
-            SEER_MANAKIA => Some(manakia_talk(ctx)),
-            TRADER_JAKAL => Some(jakal_talk(ctx)),
-            BLACKSMITH_SUMARI => Some(sumari_talk(ctx)),
-            ATUBA_CHIEF_VARKEES => Some(varkees_talk(ctx)),
-            NERUGA_CHIEF_TANTUS => Some(tantus_talk(ctx)),
-            URUTU_CHIEF_HATOS => Some(hatos_talk(ctx)),
-            DUDA_MARA_CHIEF_TAKUNA => Some(takuna_talk(ctx)),
-            GANDI_CHIEF_CHIANTA => Some(chianta_talk(ctx)),
-            FIRST_ORC => {
-                if has(ctx, MARTANKUS_CHARM) || has(ctx, IMMORTAL_FLAME) {
-                    ctx.set_cond(7, true);
-                    Some("30643-01.html".to_string())
-                } else {
-                    Some(ctx.no_quest_html())
-                }
-            }
-            ANCESTOR_MARTANKUS => Some(martankus_talk(ctx)),
-            _ => Some(ctx.no_quest_html()),
-        }
-    }
-
     fn on_event(&self, ctx: &mut QuestCtx, event: &str) -> Option<String> {
+        let htmltext = event.to_string();
         if !ctx.has_qs() {
-            return None;
+            return Some(htmltext);
         }
         match event {
-            "ACCEPT" => {
-                if ctx.is_created() {
+            "30565-05.htm" => {
+                if ctx.is_created() && ctx.player_level() >= 39 {
                     ctx.start_quest();
                     ctx.give_items(ORDEAL_NECKLACE, 1);
                 }
-                None
             }
-            "30565-05a.html" | "30558-03a.html" | "30643-02.html" | "30643-03.html"
-            | "30649-02.html" | "30649-03.html" => Some(event.to_string()),
-            "30565-08.html" => {
-                if has(ctx, HUGE_ORC_FANG) {
-                    ctx.take_items(ORDEAL_NECKLACE, 1);
-                    ctx.take_items(HUGE_ORC_FANG, 1);
-                    ctx.take_items(SWORD_INTO_SKULL, 1);
-                    ctx.take_items(AXE_OF_CEREMONY, 1);
-                    ctx.take_items(HANDIWORK_SPIDER_BROOCH, 1);
-                    ctx.take_items(MONSTER_EYE_WOODCARVING, 1);
-                    ctx.give_items(BEAR_FANG_NECKLACE, 1);
+            "30565-08.htm" => {
+                if ctx.is_cond(2) && ctx.has_quest_items(&TOKENS) {
                     ctx.set_cond(3, true);
-                    return Some(event.to_string());
+                    for item in TOKENS {
+                        ctx.take_items(item, -1);
+                    }
+                    ctx.give_items(BEAR_FANG_NECKLACE, 1);
                 }
-                None
             }
-            "30558-02.html" => {
-                if ctx.quest_items_count(ADENA) >= 1000 {
+            "30566-02.htm" => charm(ctx, VARKEES_CHARM),
+            "30567-02.htm" => charm(ctx, TANTUS_CHARM),
+            "30558-02.htm" => {
+                if ctx.is_started()
+                    && ctx.quest_items_count(ADENA) >= 1000
+                    && !ctx.has_quest_items(&[NERUGA_AXE_BLADE])
+                {
                     ctx.take_items(ADENA, 1000);
                     ctx.give_items(NERUGA_AXE_BLADE, 1);
-                    return Some(event.to_string());
+                    ctx.play_sound(QuestSound::ITEMSOUND_QUEST_ITEMGET);
                 }
-                None
             }
-            "30566-02.html" => {
-                ctx.give_items(VARKEES_CHARM, 1);
-                Some(event.to_string())
-            }
-            "30567-02.html" => {
-                ctx.give_items(TANTUS_CHARM, 1);
-                Some(event.to_string())
-            }
-            "30568-02.html" => {
-                ctx.give_items(HATOS_CHARM, 1);
-                Some(event.to_string())
-            }
-            "30641-02.html" => {
-                ctx.give_items(TAKUNA_CHARM, 1);
-                Some(event.to_string())
-            }
-            "30642-02.html" => {
-                ctx.give_items(CHIANTA_CHARM, 1);
-                Some(event.to_string())
-            }
-            "30649-04.html" => ctx
-                .swap_quest_item(BEAR_FANG_NECKLACE, MARTANKUS_CHARM, 4)
-                .then(|| event.to_string()),
-            "30649-07.html" => {
-                // `if (npc.getSummonedNpcCount() < 1)`.
-                if ctx.summoned_npc_count() < 1 {
-                    ctx.spawn_near_npc(FIRST_ORC, false);
+            "30568-02.htm" => charm(ctx, HATOS_CHARM),
+            "30641-02.htm" => charm(ctx, TAKUNA_CHARM),
+            "30642-02.htm" => charm(ctx, CHIANTA_CHARM),
+            "30643-02.htm" => {
+                if ctx.is_cond(6) {
+                    ctx.set_cond(7, true);
+                    let player = ctx.player;
+                    ctx.start_script_timer("f_orc_despawn", 10_000, 0, player, false);
                 }
-                Some(event.to_string())
             }
-            _ => None,
+            "30649-04.htm" => {
+                if ctx.is_cond(3) && ctx.has_quest_items(&[BEAR_FANG_NECKLACE]) {
+                    ctx.set_cond(4, true);
+                    ctx.take_items(BEAR_FANG_NECKLACE, -1);
+                    ctx.give_items(MARTANKUS_CHARM, 1);
+                }
+            }
+            "30649-07.htm" => {
+                if self.first_orc.load(Ordering::Relaxed) == 0 {
+                    let oid = ctx.add_spawn(FIRST_ORC, 21036, -107690, -3038, 200_000, false, 0);
+                    self.first_orc.store(oid.unwrap_or(0), Ordering::Relaxed);
+                }
+            }
+            _ => {}
         }
+        Some(htmltext)
+    }
+
+    fn on_timer(&self, ctx: &mut QuestCtx, name: &str) {
+        if name == "f_orc_despawn" {
+            let first_orc = self.first_orc.swap(0, Ordering::Relaxed);
+            if first_orc != 0 {
+                ctx.delete_npc_oid(first_orc);
+            }
+        }
+    }
+
+    fn on_talk(&self, ctx: &mut QuestCtx) -> Option<String> {
+        let mut htmltext = ctx.no_quest_html();
+        ctx.ensure_qs();
+        match ctx.state() {
+            state::CREATED => {
+                htmltext = if ctx.player_race() != ORC {
+                    "30565-01.htm"
+                } else if ctx.player_class_id() != ORC_SHAMAN {
+                    "30565-02.htm"
+                } else if ctx.player_level() < 39 {
+                    "30565-03.htm"
+                } else {
+                    "30565-04.htm"
+                }
+                .into();
+            }
+            state::STARTED => {
+                let cond = ctx.cond();
+                match ctx.npc_id {
+                    VARKEES => {
+                        if ctx.has_quest_items(&[HUGE_ORC_FANG]) {
+                            htmltext = "30566-05.htm".into();
+                        } else if ctx.has_quest_items(&[VARKEES_CHARM]) {
+                            if ctx.has_quest_items(&[MANAKIAS_AMULET]) {
+                                htmltext = "30566-04.htm".into();
+                                ctx.take_items(VARKEES_CHARM, -1);
+                                ctx.take_items(MANAKIAS_AMULET, -1);
+                                token(ctx, HUGE_ORC_FANG);
+                            } else {
+                                htmltext = "30566-03.htm".into();
+                            }
+                        } else {
+                            htmltext = "30566-01.htm".into();
+                        }
+                    }
+                    MANAKIA => {
+                        if ctx.has_quest_items(&[HUGE_ORC_FANG]) {
+                            htmltext = "30515-05.htm".into();
+                        } else if ctx.has_quest_items(&[MANAKIAS_AMULET]) {
+                            htmltext = "30515-04.htm".into();
+                        } else if ctx.has_quest_items(&[MANAKIAS_ORDERS]) {
+                            if ctx.quest_items_count(BREKA_ORC_FANG) >= 20 {
+                                htmltext = "30515-03.htm".into();
+                                ctx.take_items(MANAKIAS_ORDERS, -1);
+                                ctx.take_items(BREKA_ORC_FANG, -1);
+                                ctx.give_items(MANAKIAS_AMULET, 1);
+                                ctx.play_sound(QuestSound::ITEMSOUND_QUEST_ITEMGET);
+                            } else {
+                                htmltext = "30515-02.htm".into();
+                            }
+                        } else {
+                            htmltext = "30515-01.htm".into();
+                            ctx.give_items(MANAKIAS_ORDERS, 1);
+                            ctx.play_sound(QuestSound::ITEMSOUND_QUEST_ITEMGET);
+                        }
+                    }
+                    TANTUS => {
+                        if ctx.has_quest_items(&[AXE_OF_CEREMONY]) {
+                            htmltext = "30567-05.htm".into();
+                        } else if ctx.has_quest_items(&[TANTUS_CHARM]) {
+                            if ctx.quest_items_count(BONE_ARROW) >= 1000 {
+                                htmltext = "30567-04.htm".into();
+                                ctx.take_items(BONE_ARROW, 1000);
+                                ctx.take_items(NERUGA_AXE_BLADE, -1);
+                                ctx.take_items(TANTUS_CHARM, -1);
+                                token(ctx, AXE_OF_CEREMONY);
+                            } else {
+                                htmltext = "30567-03.htm".into();
+                            }
+                        } else {
+                            htmltext = "30567-01.htm".into();
+                        }
+                    }
+                    JAKAL => {
+                        if ctx.has_quest_items(&[AXE_OF_CEREMONY]) {
+                            htmltext = "30558-05.htm".into();
+                        } else if ctx.has_quest_items(&[NERUGA_AXE_BLADE]) {
+                            htmltext = "30558-04.htm".into();
+                        } else if ctx.has_quest_items(&[TANTUS_CHARM]) {
+                            htmltext = if ctx.quest_items_count(ADENA) >= 1000 {
+                                "30558-01.htm"
+                            } else {
+                                "30558-03.htm"
+                            }
+                            .into();
+                        }
+                    }
+                    HATOS => {
+                        if ctx.has_quest_items(&[SWORD_INTO_SKULL]) {
+                            htmltext = "30568-05.htm".into();
+                        } else if ctx.has_quest_items(&[HATOS_CHARM]) {
+                            if ctx.has_quest_items(&[URUTU_BLADE]) && ctx.quest_items_count(TIMAK_ORC_SKULL) >= 10 {
+                                htmltext = "30568-04.htm".into();
+                                ctx.take_items(HATOS_CHARM, -1);
+                                ctx.take_items(URUTU_BLADE, -1);
+                                ctx.take_items(TIMAK_ORC_SKULL, -1);
+                                token(ctx, SWORD_INTO_SKULL);
+                            } else {
+                                htmltext = "30568-03.htm".into();
+                            }
+                        } else {
+                            htmltext = "30568-01.htm".into();
+                        }
+                    }
+                    SUMARI => {
+                        if ctx.has_quest_items(&[URUTU_BLADE]) {
+                            htmltext = "30564-03.htm".into();
+                        } else if ctx.has_quest_items(&[SUMARIS_LETTER]) {
+                            htmltext = "30564-02.htm".into();
+                        } else if ctx.has_quest_items(&[HATOS_CHARM]) {
+                            htmltext = "30564-01.htm".into();
+                            ctx.give_items(SUMARIS_LETTER, 1);
+                            ctx.play_sound(QuestSound::ITEMSOUND_QUEST_ITEMGET);
+                        }
+                    }
+                    SOMAK => {
+                        if ctx.has_quest_items(&[SWORD_INTO_SKULL]) {
+                            htmltext = "30510-03.htm".into();
+                        } else if ctx.has_quest_items(&[URUTU_BLADE]) {
+                            htmltext = "30510-02.htm".into();
+                        } else if ctx.has_quest_items(&[SUMARIS_LETTER]) {
+                            htmltext = "30510-01.htm".into();
+                            ctx.take_items(SUMARIS_LETTER, -1);
+                            ctx.give_items(URUTU_BLADE, 1);
+                            ctx.play_sound(QuestSound::ITEMSOUND_QUEST_ITEMGET);
+                        }
+                    }
+                    TAKUNA => {
+                        if ctx.has_quest_items(&[HANDIWORK_SPIDER_BROOCH]) {
+                            htmltext = "30641-05.htm".into();
+                        } else if ctx.has_quest_items(&[TAKUNA_CHARM]) {
+                            if ctx.quest_items_count(MARSH_SPIDER_FEELER) >= 10
+                                && ctx.quest_items_count(MARSH_SPIDER_FEET) >= 10
+                            {
+                                htmltext = "30641-04.htm".into();
+                                ctx.take_items(MARSH_SPIDER_FEELER, -1);
+                                ctx.take_items(MARSH_SPIDER_FEET, -1);
+                                ctx.take_items(TAKUNA_CHARM, -1);
+                                token(ctx, HANDIWORK_SPIDER_BROOCH);
+                            } else {
+                                htmltext = "30641-03.htm".into();
+                            }
+                        } else {
+                            htmltext = "30641-01.htm".into();
+                        }
+                    }
+                    CHIANTA => {
+                        if ctx.has_quest_items(&[MONSTEREYE_WOODCARVING]) {
+                            htmltext = "30642-05.htm".into();
+                        } else if ctx.has_quest_items(&[CHIANTA_CHARM]) {
+                            if ctx.quest_items_count(MONSTEREYE_CORNEA) >= 20 {
+                                htmltext = "30642-04.htm".into();
+                                ctx.take_items(MONSTEREYE_CORNEA, -1);
+                                ctx.take_items(CHIANTA_CHARM, -1);
+                                token(ctx, MONSTEREYE_WOODCARVING);
+                            } else {
+                                htmltext = "30642-03.htm".into();
+                            }
+                        } else {
+                            htmltext = "30642-01.htm".into();
+                        }
+                    }
+                    KAKAI => {
+                        if cond == 1 {
+                            htmltext = "30565-06.htm".into();
+                        } else if cond == 2 {
+                            htmltext = "30565-07.htm".into();
+                        } else if cond == 3 {
+                            htmltext = "30565-09.htm".into();
+                        } else if cond > 3 && cond < 7 {
+                            htmltext = "30565-10.htm".into();
+                        } else if cond == 7 {
+                            htmltext = "30565-11.htm".into();
+                            ctx.take_items(IMMORTAL_FLAME, -1);
+                            ctx.give_items(MARK_LORD, 1);
+                            ctx.add_exp_and_sp(92955, 16250);
+                            let player = ctx.player;
+                            ctx.broadcast_social_action(player, 3);
+                            ctx.exit_quest(false, true);
+                        }
+                    }
+                    ANCESTOR_MARTANKUS => {
+                        if cond == 3 {
+                            htmltext = "30649-01.htm".into();
+                        } else if cond == 4 {
+                            htmltext = "30649-05.htm".into();
+                        } else if cond == 5 {
+                            htmltext = "30649-06.htm".into();
+                            ctx.set_cond(6, true);
+                            ctx.take_items(MARTANKUS_CHARM, -1);
+                            ctx.take_items(RAGNA_ORC_HEAD, -1);
+                            ctx.take_items(RAGNA_CHIEF_NOTICE, -1);
+                            ctx.give_items(IMMORTAL_FLAME, 1);
+                        } else if cond == 6 {
+                            htmltext = "30649-07.htm".into();
+                        } else if cond == 7 {
+                            htmltext = "30649-08.htm".into();
+                        }
+                    }
+                    FIRST_ORC => {
+                        if cond == 6 {
+                            htmltext = "30643-01.htm".into();
+                        } else if cond == 7 {
+                            htmltext = "30643-03.htm".into();
+                        }
+                    }
+                    _ => {}
+                }
+            }
+            state::COMPLETED => htmltext = ctx.already_completed_html(),
+            _ => {}
+        }
+        Some(htmltext)
     }
 
     fn on_kill(&self, ctx: &mut QuestCtx) {
@@ -326,347 +455,34 @@ impl QuestScript for Q00232TestOfTheLord {
             return;
         }
         match ctx.npc_id {
-            MARSH_SPIDER => spider_kill(ctx),
-            BREKA_ORC_SHAMAN | BREKA_ORC_OVERLORD => charm_kill(
-                ctx,
-                &[VARKEES_CHARM, MANAKIAS_ORDERS],
-                &[HUGE_ORC_FANG, MANAKIAS_AMULET],
-                BREKA_ORC_FANG,
-                2,
-                20,
-            ),
-            ENCHANTED_MONSTEREYE => charm_kill(
-                ctx,
-                &[CHIANTA_CHARM],
-                &[MONSTER_EYE_WOODCARVING],
-                ENCHANTED_MONSTER_CORNEA,
-                1,
-                20,
-            ),
-            TIMAK_ORC | TIMAK_ORC_ARCHER | TIMAK_ORC_SOLDIER | TIMAK_ORC_WARRIOR
-            | TIMAK_ORC_SHAMAN | TIMAK_ORC_OVERLORD => charm_kill(
-                ctx,
-                &[HATOS_CHARM],
-                &[SWORD_INTO_SKULL],
-                TIMAK_ORC_SKULL,
-                1,
-                10,
-            ),
-            RAGNA_ORC_OVERLORD | RAGNA_ORC_SEER => {
-                // The notice first; the head only once the notice is in hand.
-                #[allow(clippy::collapsible_match)]
-                if has(ctx, MARTANKUS_CHARM)
-                    && !ctx.award_once(RAGNA_CHIEF_NOTICE)
-                    && !has(ctx, RAGNA_ORC_HEAD)
-                {
-                    ctx.give_items(RAGNA_ORC_HEAD, 1);
-                    ctx.set_cond(5, true);
+            20564 => loot(ctx, CHIANTA_CHARM, 100, MONSTEREYE_CORNEA, 20),
+            20583..=20585 => loot(ctx, HATOS_CHARM, 71, TIMAK_ORC_SKULL, 10),
+            20586 => loot(ctx, HATOS_CHARM, 81, TIMAK_ORC_SKULL, 10),
+            20587 | 20588 => loot(ctx, HATOS_CHARM, 100, TIMAK_ORC_SKULL, 10),
+            20233 => {
+                if ctx.has_quest_items(&[TAKUNA_CHARM]) {
+                    if ctx.quest_items_count(MARSH_SPIDER_FEELER) >= 10 {
+                        ctx.give_items(MARSH_SPIDER_FEET, 1);
+                    } else {
+                        ctx.give_items(MARSH_SPIDER_FEELER, 1);
+                    }
+                    ctx.play_sound(QuestSound::ITEMSOUND_QUEST_ITEMGET);
+                }
+            }
+            20269 => loot(ctx, MANAKIAS_ORDERS, 41, BREKA_ORC_FANG, 20),
+            20270 => loot(ctx, MANAKIAS_ORDERS, 51, BREKA_ORC_FANG, 20),
+            20778 | 20779 => {
+                if ctx.has_quest_items(&[MARTANKUS_CHARM]) {
+                    if !ctx.has_quest_items(&[RAGNA_CHIEF_NOTICE]) {
+                        ctx.play_sound(QuestSound::ITEMSOUND_QUEST_MIDDLE);
+                        ctx.give_items(RAGNA_CHIEF_NOTICE, 1);
+                    } else if !ctx.has_quest_items(&[RAGNA_ORC_HEAD]) {
+                        ctx.set_cond(5, true);
+                        ctx.give_items(RAGNA_ORC_HEAD, 1);
+                    }
                 }
             }
             _ => {}
         }
-    }
-}
-
-fn kakai_talk(ctx: &mut QuestCtx) -> String {
-    if has(ctx, ORDEAL_NECKLACE) {
-        if has(ctx, HUGE_ORC_FANG)
-            && has(ctx, SWORD_INTO_SKULL)
-            && has(ctx, AXE_OF_CEREMONY)
-            && has(ctx, MONSTER_EYE_WOODCARVING)
-            && has(ctx, HANDIWORK_SPIDER_BROOCH)
-        {
-            "30565-07.html".to_string()
-        } else {
-            "30565-06.html".to_string()
-        }
-    } else if has(ctx, BEAR_FANG_NECKLACE) {
-        "30565-09.html".to_string()
-    } else if has(ctx, MARTANKUS_CHARM) {
-        "30565-10.html".to_string()
-    } else if has(ctx, IMMORTAL_FLAME) {
-        ctx.give_adena(161806, true);
-        ctx.give_items(MARK_OF_LORD, 1);
-        ctx.add_exp_and_sp(894888, 61408);
-        ctx.exit_quest(false, true);
-        ctx.social_action(3);
-        "30565-11.html".to_string()
-    } else {
-        ctx.no_quest_html()
-    }
-}
-
-fn somak_talk(ctx: &mut QuestCtx) -> String {
-    if has(ctx, ORDEAL_NECKLACE)
-        && has(ctx, HATOS_CHARM)
-        && has(ctx, SUMARIS_LETTER)
-        && !has(ctx, SWORD_INTO_SKULL)
-        && !has(ctx, URUTU_BLADE)
-    {
-        ctx.take_items(SUMARIS_LETTER, 1);
-        ctx.give_items(URUTU_BLADE, 1);
-        "30510-01.html".to_string()
-    } else if has(ctx, ORDEAL_NECKLACE) && has(ctx, HATOS_CHARM) && has(ctx, URUTU_BLADE) {
-        "30510-02.html".to_string()
-    } else if has(ctx, ORDEAL_NECKLACE) && has(ctx, SWORD_INTO_SKULL) {
-        "30510-03.html".to_string()
-    } else {
-        ctx.no_quest_html()
-    }
-}
-
-fn manakia_talk(ctx: &mut QuestCtx) -> String {
-    if has(ctx, ORDEAL_NECKLACE)
-        && has(ctx, VARKEES_CHARM)
-        && !has(ctx, HUGE_ORC_FANG)
-        && !has(ctx, MANAKIAS_AMULET)
-        && !has(ctx, MANAKIAS_ORDERS)
-    {
-        ctx.give_items(MANAKIAS_ORDERS, 1);
-        "30515-01.html".to_string()
-    } else if has(ctx, VARKEES_CHARM)
-        && has(ctx, ORDEAL_NECKLACE)
-        && has(ctx, MANAKIAS_ORDERS)
-        && !has(ctx, HUGE_ORC_FANG)
-        && !has(ctx, MANAKIAS_AMULET)
-    {
-        if ctx.quest_items_count(BREKA_ORC_FANG) < 20 {
-            "30515-02.html".to_string()
-        } else {
-            ctx.take_items(MANAKIAS_ORDERS, 1);
-            ctx.take_items(BREKA_ORC_FANG, -1);
-            ctx.give_items(MANAKIAS_AMULET, 1);
-            "30515-03.html".to_string()
-        }
-    } else if has(ctx, ORDEAL_NECKLACE) && has(ctx, VARKEES_CHARM) && has(ctx, MANAKIAS_AMULET) {
-        "30515-04.html".to_string()
-    } else if has(ctx, ORDEAL_NECKLACE) && has(ctx, HUGE_ORC_FANG) {
-        "30515-05.html".to_string()
-    } else {
-        ctx.no_quest_html()
-    }
-}
-
-fn jakal_talk(ctx: &mut QuestCtx) -> String {
-    if has(ctx, ORDEAL_NECKLACE)
-        && has(ctx, TANTUS_CHARM)
-        && !has(ctx, AXE_OF_CEREMONY)
-        && !has(ctx, NERUGA_AXE_BLADE)
-    {
-        if ctx.quest_items_count(ADENA) >= 1000 {
-            "30558-01.html".to_string()
-        } else {
-            "30558-03.html".to_string()
-        }
-    } else if has(ctx, ORDEAL_NECKLACE)
-        && has(ctx, TANTUS_CHARM)
-        && has(ctx, NERUGA_AXE_BLADE)
-        && !has(ctx, AXE_OF_CEREMONY)
-    {
-        "30558-04.html".to_string()
-    } else if has(ctx, ORDEAL_NECKLACE) && has(ctx, AXE_OF_CEREMONY) && !has(ctx, TANTUS_CHARM) {
-        "30558-05.html".to_string()
-    } else {
-        ctx.no_quest_html()
-    }
-}
-
-fn sumari_talk(ctx: &mut QuestCtx) -> String {
-    if has(ctx, HATOS_CHARM)
-        && has(ctx, ORDEAL_NECKLACE)
-        && !has(ctx, SWORD_INTO_SKULL)
-        && !has(ctx, URUTU_BLADE)
-        && !has(ctx, SUMARIS_LETTER)
-    {
-        ctx.give_items(SUMARIS_LETTER, 1);
-        "30564-01.html".to_string()
-    } else if has(ctx, ORDEAL_NECKLACE) && has(ctx, HATOS_CHARM) && has(ctx, SUMARIS_LETTER) {
-        "30564-02.html".to_string()
-    } else if has(ctx, ORDEAL_NECKLACE) && has(ctx, HATOS_CHARM) && has(ctx, URUTU_BLADE) {
-        "30564-03.html".to_string()
-    } else if has(ctx, ORDEAL_NECKLACE) && has(ctx, SWORD_INTO_SKULL) {
-        "30564-04.html".to_string()
-    } else {
-        ctx.no_quest_html()
-    }
-}
-
-fn varkees_talk(ctx: &mut QuestCtx) -> String {
-    if has(ctx, ORDEAL_NECKLACE) && !has(ctx, HUGE_ORC_FANG) && !has(ctx, VARKEES_CHARM) {
-        "30566-01.html".to_string()
-    } else if has(ctx, ORDEAL_NECKLACE)
-        && has(ctx, VARKEES_CHARM)
-        && !has(ctx, HUGE_ORC_FANG)
-        && !has(ctx, MANAKIAS_AMULET)
-    {
-        "30566-03.html".to_string()
-    } else if has(ctx, ORDEAL_NECKLACE)
-        && has(ctx, VARKEES_CHARM)
-        && has(ctx, MANAKIAS_AMULET)
-        && !has(ctx, HUGE_ORC_FANG)
-    {
-        ctx.take_items(VARKEES_CHARM, 1);
-        ctx.take_items(MANAKIAS_AMULET, 1);
-        ctx.give_items(HUGE_ORC_FANG, 1);
-        maybe_cond2(
-            ctx,
-            AXE_OF_CEREMONY,
-            SWORD_INTO_SKULL,
-            HANDIWORK_SPIDER_BROOCH,
-            MONSTER_EYE_WOODCARVING,
-        );
-        "30566-04.html".to_string()
-    } else if has(ctx, ORDEAL_NECKLACE) && has(ctx, HUGE_ORC_FANG) && !has(ctx, VARKEES_CHARM) {
-        "30566-05.html".to_string()
-    } else {
-        ctx.no_quest_html()
-    }
-}
-
-fn tantus_talk(ctx: &mut QuestCtx) -> String {
-    if has(ctx, ORDEAL_NECKLACE) && !has(ctx, AXE_OF_CEREMONY) && !has(ctx, TANTUS_CHARM) {
-        "30567-01.html".to_string()
-    } else if has(ctx, ORDEAL_NECKLACE) && has(ctx, TANTUS_CHARM) && !has(ctx, AXE_OF_CEREMONY) {
-        if !has(ctx, NERUGA_AXE_BLADE) || ctx.quest_items_count(BONE_ARROW) < 1000 {
-            "30567-03.html".to_string()
-        } else {
-            ctx.take_items(BONE_ARROW, 1000);
-            ctx.take_items(TANTUS_CHARM, 1);
-            ctx.take_items(NERUGA_AXE_BLADE, 1);
-            ctx.give_items(AXE_OF_CEREMONY, 1);
-            maybe_cond2(
-                ctx,
-                HUGE_ORC_FANG,
-                SWORD_INTO_SKULL,
-                HANDIWORK_SPIDER_BROOCH,
-                MONSTER_EYE_WOODCARVING,
-            );
-            "30567-04.html".to_string()
-        }
-    } else if has(ctx, ORDEAL_NECKLACE) && has(ctx, AXE_OF_CEREMONY) && !has(ctx, TANTUS_CHARM) {
-        "30567-05.html".to_string()
-    } else {
-        ctx.no_quest_html()
-    }
-}
-
-fn hatos_talk(ctx: &mut QuestCtx) -> String {
-    if has(ctx, ORDEAL_NECKLACE) && !has(ctx, SWORD_INTO_SKULL) && !has(ctx, HATOS_CHARM) {
-        "30568-01.html".to_string()
-    } else if has(ctx, ORDEAL_NECKLACE) && has(ctx, HATOS_CHARM) && !has(ctx, SWORD_INTO_SKULL) {
-        if has(ctx, URUTU_BLADE) && ctx.quest_items_count(TIMAK_ORC_SKULL) >= 10 {
-            ctx.take_items(HATOS_CHARM, 1);
-            ctx.take_items(URUTU_BLADE, 1);
-            ctx.take_items(TIMAK_ORC_SKULL, -1);
-            ctx.give_items(SWORD_INTO_SKULL, 1);
-            maybe_cond2(
-                ctx,
-                HUGE_ORC_FANG,
-                AXE_OF_CEREMONY,
-                HANDIWORK_SPIDER_BROOCH,
-                MONSTER_EYE_WOODCARVING,
-            );
-            "30568-04.html".to_string()
-        } else {
-            "30568-03.html".to_string()
-        }
-    } else if has(ctx, ORDEAL_NECKLACE) && has(ctx, SWORD_INTO_SKULL) && !has(ctx, HATOS_CHARM) {
-        "30568-05.html".to_string()
-    } else {
-        ctx.no_quest_html()
-    }
-}
-
-fn takuna_talk(ctx: &mut QuestCtx) -> String {
-    if has(ctx, ORDEAL_NECKLACE) && !has(ctx, HANDIWORK_SPIDER_BROOCH) && !has(ctx, TAKUNA_CHARM) {
-        "30641-01.html".to_string()
-    } else if has(ctx, ORDEAL_NECKLACE)
-        && has(ctx, TAKUNA_CHARM)
-        && !has(ctx, HANDIWORK_SPIDER_BROOCH)
-    {
-        if ctx.quest_items_count(MARSH_SPIDER_FEELER) >= 10
-            && ctx.quest_items_count(MARSH_SPIDER_FEET) >= 10
-        {
-            ctx.take_items(TAKUNA_CHARM, 1);
-            ctx.take_items(MARSH_SPIDER_FEELER, -1);
-            ctx.take_items(MARSH_SPIDER_FEET, -1);
-            ctx.give_items(HANDIWORK_SPIDER_BROOCH, 1);
-            maybe_cond2(
-                ctx,
-                HUGE_ORC_FANG,
-                AXE_OF_CEREMONY,
-                SWORD_INTO_SKULL,
-                MONSTER_EYE_WOODCARVING,
-            );
-            "30641-04.html".to_string()
-        } else {
-            "30641-03.html".to_string()
-        }
-    } else if has(ctx, ORDEAL_NECKLACE)
-        && has(ctx, HANDIWORK_SPIDER_BROOCH)
-        && !has(ctx, TAKUNA_CHARM)
-    {
-        "30641-05.html".to_string()
-    } else {
-        ctx.no_quest_html()
-    }
-}
-
-fn chianta_talk(ctx: &mut QuestCtx) -> String {
-    if has(ctx, ORDEAL_NECKLACE) && !has(ctx, MONSTER_EYE_WOODCARVING) && !has(ctx, CHIANTA_CHARM) {
-        "30642-01.html".to_string()
-    } else if has(ctx, ORDEAL_NECKLACE)
-        && has(ctx, CHIANTA_CHARM)
-        && !has(ctx, MONSTER_EYE_WOODCARVING)
-    {
-        if ctx.quest_items_count(ENCHANTED_MONSTER_CORNEA) < 20 {
-            "30642-03.html".to_string()
-        } else {
-            ctx.take_items(CHIANTA_CHARM, 1);
-            ctx.take_items(ENCHANTED_MONSTER_CORNEA, -1);
-            ctx.give_items(MONSTER_EYE_WOODCARVING, 1);
-            maybe_cond2(
-                ctx,
-                HUGE_ORC_FANG,
-                AXE_OF_CEREMONY,
-                SWORD_INTO_SKULL,
-                HANDIWORK_SPIDER_BROOCH,
-            );
-            "30642-04.html".to_string()
-        }
-    } else if has(ctx, ORDEAL_NECKLACE)
-        && has(ctx, MONSTER_EYE_WOODCARVING)
-        && !has(ctx, CHIANTA_CHARM)
-    {
-        "30642-05.html".to_string()
-    } else {
-        ctx.no_quest_html()
-    }
-}
-
-fn martankus_talk(ctx: &mut QuestCtx) -> String {
-    if has(ctx, BEAR_FANG_NECKLACE) {
-        "30649-01.html".to_string()
-    } else if has(ctx, MARTANKUS_CHARM)
-        && !has(ctx, RAGNA_CHIEF_NOTICE)
-        && !has(ctx, RAGNA_ORC_HEAD)
-    {
-        "30649-05.html".to_string()
-    } else if has(ctx, MARTANKUS_CHARM) && has(ctx, RAGNA_CHIEF_NOTICE) && has(ctx, RAGNA_ORC_HEAD)
-    {
-        ctx.take_items(MARTANKUS_CHARM, 1);
-        ctx.take_items(RAGNA_ORC_HEAD, 1);
-        ctx.take_items(RAGNA_CHIEF_NOTICE, 1);
-        ctx.give_items(IMMORTAL_FLAME, 1);
-        ctx.set_cond(6, true);
-        "30649-06.html".to_string()
-    } else if has(ctx, IMMORTAL_FLAME) {
-        // `if (npc.getSummonedNpcCount() < 1)`.
-        if ctx.summoned_npc_count() < 1 {
-            ctx.spawn_near_npc(FIRST_ORC, false);
-        }
-        "30649-08.html".to_string()
-    } else {
-        ctx.no_quest_html()
     }
 }

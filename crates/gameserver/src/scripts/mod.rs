@@ -645,7 +645,7 @@ pub fn build_registry(soul_crystal_npc_ids: Vec<i32>) -> QuestRegistry {
         Arc::new(q00228_test_of_magus::Q00228TestOfMagus),
         Arc::new(q00229_test_of_witchcraft::Q00229TestOfWitchcraft::new()),
         Arc::new(q00230_test_of_the_summoner::Q00230TestOfTheSummoner::new()),
-        Arc::new(q00232_test_of_the_lord::Q00232TestOfTheLord),
+        Arc::new(q00232_test_of_the_lord::Q00232TestOfTheLord::new()),
         Arc::new(q00233_test_of_the_war_spirit::Q00233TestOfTheWarSpirit),
         Arc::new(q00234_fates_whisper::Q00234FatesWhisper),
         Arc::new(q00401_path_of_the_warrior::Q00401PathOfTheWarrior),

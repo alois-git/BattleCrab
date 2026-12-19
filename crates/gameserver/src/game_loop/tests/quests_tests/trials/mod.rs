@@ -83,6 +83,5 @@ macro_rules! event_page {
 
 mod first_class;
 mod testimonies;
-mod tests_of_craft;
 mod tests_of_summoning;
 mod third_class_gear;
