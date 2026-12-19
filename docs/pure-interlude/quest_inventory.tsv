@@ -94,77 +94,77 @@ num	dir	description	java_loc	htm	features	rust_file	status	batch
 112	Q00112_WalkOfFate	Walk of Fate	105	6		q00112_walk_of_fate.rs	ported	-
 113	Q00113_StatusOfTheBeaconTower	Status of the Beacon Tower	108	6		q00113_status_of_the_beacon_tower.rs	ported	-
 114	Q00114_ResurrectionOfAnOldManager	Resurrection of an Old Manager	719	106	kill,timer,spawn,say	q00114_resurrection_of_an_old_manager.rs	ported	-
-115	Q00115_TheOtherSideOfTruth	The Other Side of Truth	453	39	timer,spawn,say		new	1
-116	Q00116_BeyondTheHillsOfWinter	Beyond the Hills of Winter	165	9			new	1
-117	Q00117_TheOceanOfDistantStars	The Ocean of Distant Stars	296	24	kill,party,dropRandomly		new	1
-118	Q00118_ToLeadAndBeLed	To Lead and Be Led	384	31	kill,dropRandomly,memo,sponsor		new	1
-119	Q00119_LastImperialPrince	Last Imperial Prince	154	16			new	1
-120	Q00120_PavelsLastResearch	Pavel's Research	746	177	cast		new	1
-121	Q00121_PavelTheGiant	Pavel the Giant	98	6			new	1
-122	Q00122_OminousNews	Ominous News	98	5			new	1
-123	Q00123_TheLeaderAndTheFollower	The Leader and the Follower	380	31	kill,dropRandomly,memo,sponsor		new	1
-124	Q00124_MeetingTheElroki	Meeting the Elroki	223	23		q00124_meeting_the_elroki.rs	replace	1
-125	Q00125_TheNameOfEvil1	The Name of Evil - 1	315	80	kill,party,cast	q00125_the_name_of_evil_1.rs	replace	1
-126	Q00126_TheNameOfEvil2	The Name of Evil - 2	658	155		q00126_the_name_of_evil_2.rs	replace	1
-127	Q00127_KamaelAWindowToTheFuture	Kamael: A Window to the Future	261	36			new	1
-151	Q00151_CureForFever	Cure for Fever Disease	133	8	kill		new	1
-152	Q00152_ShardsOfGolem	Shards of Golem	160	10	kill		new	1
-153	Q00153_DeliverGoods	Deliver Goods	189	11			new	1
-154	Q00154_SacrificeToTheSea	Sacrifice to the Sea	168	15	kill,party,dropRandomly		new	1
-155	Q00155_FindSirWindawood	Find Sir Windawood	104	7			new	1
-156	Q00156_MillenniumLove	Millennium Love	146	11			new	1
-157	Q00157_RecoverSmuggledGoods	Recover Smuggled Goods	113	6	kill		new	1
-158	Q00158_SeedOfEvil	Seed of Evil	106	5	kill,say		new	1
-159	Q00159_ProtectTheWaterSource	Protect the Water Source	159	8	kill		new	1
-160	Q00160_NerupasRequest	Nerupa's Request	176	14			new	1
-161	Q00161_FruitOfTheMotherTree	Fruit of the Mothertree	132	9			new	1
-162	Q00162_CurseOfTheUndergroundFortress	Curse of the Underground Fortress	169	7	kill		new	1
-163	Q00163_LegacyOfThePoet	Legacy of the Poet	173	8	kill		new	1
-164	Q00164_BloodFiend	Blood Fiend	116	6	kill,say		new	1
-165	Q00165_ShilensHunt	Shilen's Hunt	135	6	kill		new	1
-166	Q00166_MassOfDarkness	Mass of Darkness	188	12			new	1
-167	Q00167_DwarvenKinship	Dwarven Kinship	160	11			new	1
-168	Q00168_DeliverSupplies	Deliver Supplies	198	14			new	1
-169	Q00169_OffspringOfNightmares	Offspring of Nightmares	139	8	kill		new	1
-170	Q00170_DangerousSeduction	Dangerous Seduction	116	6	kill,say		new	1
-171	Q00171_ActsOfEvil	Acts of Evil	409	34	kill,party,spawn		new	1
-211	Q00211_TrialOfTheChallenger	Trial of the Challenger	352	34	kill,spawn,radar	q00211_trial_of_the_challenger.rs	replace	1
-212	Q00212_TrialOfDuty	Trial of Duty	406	34	kill,spawn	q00212_trial_of_duty.rs	replace	1
-213	Q00213_TrialOfTheSeeker	Trial of the Seeker	611	58	kill	q00213_trial_of_the_seeker.rs	replace	1
-214	Q00214_TrialOfTheScholar	Trial of the Scholar	1022	132	kill	q00214_trial_of_the_scholar.rs	replace	1
-215	Q00215_TrialOfThePilgrim	Trial of the Pilgrim	438	47	kill	q00215_trial_of_the_pilgrim.rs	replace	1
-216	Q00216_TrialOfTheGuildsman	Trial of the Guildsman	508	52	kill,dropRandomly	q00216_trial_of_the_guildsman.rs	replace	1
-217	Q00217_TestimonyOfTrust	Testimony of Trust	653	52	kill,spawn	q00217_testimony_of_trust.rs	replace	1
-218	Q00218_TestimonyOfLife	Testimony of Life	626	70	kill	q00218_testimony_of_life.rs	replace	1
-219	Q00219_TestimonyOfFate	Testimony of Fate	692	59	kill,spawn	q00219_testimony_of_fate.rs	replace	1
-220	Q00220_TestimonyOfGlory	Testimony of Glory	1035	87	kill,attack,spawn,say,radar	q00220_testimony_of_glory.rs	replace	1
-221	Q00221_TestimonyOfProsperity	Testimony of Prosperity	984	109	kill	q00221_testimony_of_prosperity.rs	replace	1
-222	Q00222_TestOfTheDuelist	Test of the Duelist	470	19	kill	q00222_test_of_the_duelist.rs	replace	2
-223	Q00223_TestOfTheChampion	Test of the Champion	528	40	kill,attack,spawn,pet	q00223_test_of_the_champion.rs	replace	2
-224	Q00224_TestOfSagittarius	Test of Sagittarius	474	31	kill,spawn	q00224_test_of_sagittarius.rs	replace	2
-225	Q00225_TestOfTheSearcher	Test of the Searcher	552	54	kill,attack,timer,spawn	q00225_test_of_the_searcher.rs	replace	2
-226	Q00226_TestOfTheHealer	Test of the Healer	584	58	kill,timer,spawn	q00226_test_of_the_healer.rs	replace	2
-227	Q00227_TestOfTheReformer	Test of the Reformer	666	33	kill,attack,timer,spawn,say	q00227_test_of_the_reformer.rs	replace	2
-228	Q00228_TestOfMagus	Test of Magus	629	42	kill,say	q00228_test_of_magus.rs	replace	2
-229	Q00229_TestOfWitchcraft	Test of Witchcraft	816	72	kill,attack,timer,spawn,say	q00229_test_of_witchcraft.rs	replace	2
-230	Q00230_TestOfTheSummoner	Test of the Summoner	1215	91	kill,attack,death,say,cast,pet	q00230_test_of_the_summoner.rs	replace	2
-231	Q00231_TestOfTheMaestro	Test of the Maestro	474	40	kill,timer,spawn,teleport	q00231_test_of_the_maestro.rs	replace	2
-232	Q00232_TestOfTheLord	Test of the Lord	717	67	kill,timer,spawn	q00232_test_of_the_lord.rs	replace	2
-233	Q00233_TestOfTheWarSpirit	Test of the War Spirit	652	52	kill	q00233_test_of_the_war_spirit.rs	replace	2
-234	Q00234_FatesWhisper	Fate's Whisper	409	58	kill,attack,spawn,htmReplace	q00234_fates_whisper.rs	replace	2
-235	Q00235_MimirsElixir	Mimir's Elixir	289	34	kill,cast	q00235_mimirs_elixir.rs	replace	2
-241	Q00241_PossessorOfAPreciousSoul1	Possessor of a Precious Soul - 1	510	59	kill,party,subclass		new	2
-242	Q00242_PossessorOfAPreciousSoul2	Possessor of a Precious Soul - 2	438	37	kill,party,timer,spawn,subclass		new	2
-246	Q00246_PossessorOfAPreciousSoul3	Possessor of a Precious Soul - 3	290	15	kill,subclass		new	2
-247	Q00247_PossessorOfAPreciousSoul4	Possessor of a Precious Soul - 4	147	12	subclass,noble,teleport		new	2
-255	Q00255_Tutorial	Tutorial	747	106	timer,tutorial,radar	tutorial.rs	replace	2
-257	Q00257_TheGuardIsBusy	The Guard is Busy	196	7	kill,tutorial,playerVars,newbie	q00257_the_guard_is_busy.rs	replace	2
-258	Q00258_BringWolfPelts	Bring Wolf Pelts	141	5	kill	q00258_bring_wolf_pelts.rs	replace	2
-259	Q00259_RequestFromTheFarmOwner	Rancher's Plea	207	18	kill	q00259_request_from_the_farm_owner.rs	replace	2
-260	Q00260_OrcHunting	Hunt the Orcs	183	8	kill,tutorial,playerVars,newbie	q00260_orc_hunting.rs	replace	2
-261	Q00261_CollectorsDream	Collector's Dream	112	5	kill	q00261_collectors_dream.rs	replace	2
-262	Q00262_TradeWithTheIvoryTower	Trade with the Ivory Tower	109	5	kill	q00262_trade_with_the_ivory_tower.rs	replace	2
-263	Q00263_OrcSubjugation	Orc Subjugation	127	8	kill	q00263_orc_subjugation.rs	replace	2
+115	Q00115_TheOtherSideOfTruth	The Other Side of Truth	453	39	timer,spawn,say	q00115_the_other_side_of_truth.rs	ported	-
+116	Q00116_BeyondTheHillsOfWinter	Beyond the Hills of Winter	165	9		q00116_beyond_the_hills_of_winter.rs	ported	-
+117	Q00117_TheOceanOfDistantStars	The Ocean of Distant Stars	296	24	kill,party,dropRandomly	q00117_the_ocean_of_distant_stars.rs	ported	-
+118	Q00118_ToLeadAndBeLed	To Lead and Be Led	384	31	kill,dropRandomly,memo,sponsor	q00118_to_lead_and_be_led.rs	ported	-
+119	Q00119_LastImperialPrince	Last Imperial Prince	154	16		q00119_last_imperial_prince.rs	ported	-
+120	Q00120_PavelsLastResearch	Pavel's Research	746	177	cast	q00120_pavels_last_research.rs	ported	-
+121	Q00121_PavelTheGiant	Pavel the Giant	98	6		q00121_pavel_the_giant.rs	ported	-
+122	Q00122_OminousNews	Ominous News	98	5		q00122_ominous_news.rs	ported	-
+123	Q00123_TheLeaderAndTheFollower	The Leader and the Follower	380	31	kill,dropRandomly,memo,sponsor	q00123_the_leader_and_the_follower.rs	ported	-
+124	Q00124_MeetingTheElroki	Meeting the Elroki	223	23		q00124_meeting_the_elroki.rs	ported	-
+125	Q00125_TheNameOfEvil1	The Name of Evil - 1	315	80	kill,party,cast	q00125_the_name_of_evil_1.rs	ported	-
+126	Q00126_TheNameOfEvil2	The Name of Evil - 2	658	155		q00126_the_name_of_evil_2.rs	ported	-
+127	Q00127_KamaelAWindowToTheFuture	Kamael: A Window to the Future	261	36		q00127_kamael_a_window_to_the_future.rs	ported	-
+151	Q00151_CureForFever	Cure for Fever Disease	133	8	kill	q00151_cure_for_fever.rs	ported	-
+152	Q00152_ShardsOfGolem	Shards of Golem	160	10	kill	q00152_shards_of_golem.rs	ported	-
+153	Q00153_DeliverGoods	Deliver Goods	189	11		q00153_deliver_goods.rs	ported	-
+154	Q00154_SacrificeToTheSea	Sacrifice to the Sea	168	15	kill,party,dropRandomly	q00154_sacrifice_to_the_sea.rs	ported	-
+155	Q00155_FindSirWindawood	Find Sir Windawood	104	7		q00155_find_sir_windawood.rs	ported	-
+156	Q00156_MillenniumLove	Millennium Love	146	11		q00156_millennium_love.rs	ported	-
+157	Q00157_RecoverSmuggledGoods	Recover Smuggled Goods	113	6	kill	q00157_recover_smuggled_goods.rs	ported	-
+158	Q00158_SeedOfEvil	Seed of Evil	106	5	kill,say	q00158_seed_of_evil.rs	ported	-
+159	Q00159_ProtectTheWaterSource	Protect the Water Source	159	8	kill	q00159_protect_the_water_source.rs	ported	-
+160	Q00160_NerupasRequest	Nerupa's Request	176	14		q00160_nerupas_request.rs	ported	-
+161	Q00161_FruitOfTheMotherTree	Fruit of the Mothertree	132	9		q00161_fruit_of_the_mother_tree.rs	ported	-
+162	Q00162_CurseOfTheUndergroundFortress	Curse of the Underground Fortress	169	7	kill	q00162_curse_of_the_underground_fortress.rs	ported	-
+163	Q00163_LegacyOfThePoet	Legacy of the Poet	173	8	kill	q00163_legacy_of_the_poet.rs	ported	-
+164	Q00164_BloodFiend	Blood Fiend	116	6	kill,say	q00164_blood_fiend.rs	ported	-
+165	Q00165_ShilensHunt	Shilen's Hunt	135	6	kill	q00165_shilens_hunt.rs	ported	-
+166	Q00166_MassOfDarkness	Mass of Darkness	188	12		q00166_mass_of_darkness.rs	ported	-
+167	Q00167_DwarvenKinship	Dwarven Kinship	160	11		q00167_dwarven_kinship.rs	ported	-
+168	Q00168_DeliverSupplies	Deliver Supplies	198	14		q00168_deliver_supplies.rs	ported	-
+169	Q00169_OffspringOfNightmares	Offspring of Nightmares	139	8	kill	q00169_offspring_of_nightmares.rs	ported	-
+170	Q00170_DangerousSeduction	Dangerous Seduction	116	6	kill,say	q00170_dangerous_seduction.rs	ported	-
+171	Q00171_ActsOfEvil	Acts of Evil	409	34	kill,party,spawn	q00171_acts_of_evil.rs	ported	-
+211	Q00211_TrialOfTheChallenger	Trial of the Challenger	352	34	kill,spawn,radar	q00211_trial_of_the_challenger.rs	ported	-
+212	Q00212_TrialOfDuty	Trial of Duty	406	34	kill,spawn	q00212_trial_of_duty.rs	ported	-
+213	Q00213_TrialOfTheSeeker	Trial of the Seeker	611	58	kill	q00213_trial_of_the_seeker.rs	ported	-
+214	Q00214_TrialOfTheScholar	Trial of the Scholar	1022	132	kill	q00214_trial_of_the_scholar.rs	ported	-
+215	Q00215_TrialOfThePilgrim	Trial of the Pilgrim	438	47	kill	q00215_trial_of_the_pilgrim.rs	ported	-
+216	Q00216_TrialOfTheGuildsman	Trial of the Guildsman	508	52	kill,dropRandomly	q00216_trial_of_the_guildsman.rs	ported	-
+217	Q00217_TestimonyOfTrust	Testimony of Trust	653	52	kill,spawn	q00217_testimony_of_trust.rs	ported	-
+218	Q00218_TestimonyOfLife	Testimony of Life	626	70	kill	q00218_testimony_of_life.rs	ported	-
+219	Q00219_TestimonyOfFate	Testimony of Fate	692	59	kill,spawn	q00219_testimony_of_fate.rs	ported	-
+220	Q00220_TestimonyOfGlory	Testimony of Glory	1035	87	kill,attack,spawn,say,radar	q00220_testimony_of_glory.rs	ported	-
+221	Q00221_TestimonyOfProsperity	Testimony of Prosperity	984	109	kill	q00221_testimony_of_prosperity.rs	ported	-
+222	Q00222_TestOfTheDuelist	Test of the Duelist	470	19	kill	q00222_test_of_the_duelist.rs	replace	1
+223	Q00223_TestOfTheChampion	Test of the Champion	528	40	kill,attack,spawn,pet	q00223_test_of_the_champion.rs	replace	1
+224	Q00224_TestOfSagittarius	Test of Sagittarius	474	31	kill,spawn	q00224_test_of_sagittarius.rs	replace	1
+225	Q00225_TestOfTheSearcher	Test of the Searcher	552	54	kill,attack,timer,spawn	q00225_test_of_the_searcher.rs	replace	1
+226	Q00226_TestOfTheHealer	Test of the Healer	584	58	kill,timer,spawn	q00226_test_of_the_healer.rs	replace	1
+227	Q00227_TestOfTheReformer	Test of the Reformer	666	33	kill,attack,timer,spawn,say	q00227_test_of_the_reformer.rs	replace	1
+228	Q00228_TestOfMagus	Test of Magus	629	42	kill,say	q00228_test_of_magus.rs	replace	1
+229	Q00229_TestOfWitchcraft	Test of Witchcraft	816	72	kill,attack,timer,spawn,say	q00229_test_of_witchcraft.rs	replace	1
+230	Q00230_TestOfTheSummoner	Test of the Summoner	1215	91	kill,attack,death,say,cast,pet	q00230_test_of_the_summoner.rs	replace	1
+231	Q00231_TestOfTheMaestro	Test of the Maestro	474	40	kill,timer,spawn,teleport	q00231_test_of_the_maestro.rs	replace	1
+232	Q00232_TestOfTheLord	Test of the Lord	717	67	kill,timer,spawn	q00232_test_of_the_lord.rs	replace	1
+233	Q00233_TestOfTheWarSpirit	Test of the War Spirit	652	52	kill	q00233_test_of_the_war_spirit.rs	replace	1
+234	Q00234_FatesWhisper	Fate's Whisper	409	58	kill,attack,spawn,htmReplace	q00234_fates_whisper.rs	replace	1
+235	Q00235_MimirsElixir	Mimir's Elixir	289	34	kill,cast	q00235_mimirs_elixir.rs	replace	1
+241	Q00241_PossessorOfAPreciousSoul1	Possessor of a Precious Soul - 1	510	59	kill,party,subclass		new	1
+242	Q00242_PossessorOfAPreciousSoul2	Possessor of a Precious Soul - 2	438	37	kill,party,timer,spawn,subclass		new	1
+246	Q00246_PossessorOfAPreciousSoul3	Possessor of a Precious Soul - 3	290	15	kill,subclass		new	1
+247	Q00247_PossessorOfAPreciousSoul4	Possessor of a Precious Soul - 4	147	12	subclass,noble,teleport		new	1
+255	Q00255_Tutorial	Tutorial	747	106	timer,tutorial,radar	tutorial.rs	replace	1
+257	Q00257_TheGuardIsBusy	The Guard is Busy	196	7	kill,tutorial,playerVars,newbie	q00257_the_guard_is_busy.rs	replace	1
+258	Q00258_BringWolfPelts	Bring Wolf Pelts	141	5	kill	q00258_bring_wolf_pelts.rs	replace	1
+259	Q00259_RequestFromTheFarmOwner	Rancher's Plea	207	18	kill	q00259_request_from_the_farm_owner.rs	replace	1
+260	Q00260_OrcHunting	Hunt the Orcs	183	8	kill,tutorial,playerVars,newbie	q00260_orc_hunting.rs	replace	1
+261	Q00261_CollectorsDream	Collector's Dream	112	5	kill	q00261_collectors_dream.rs	replace	1
+262	Q00262_TradeWithTheIvoryTower	Trade with the Ivory Tower	109	5	kill	q00262_trade_with_the_ivory_tower.rs	replace	1
+263	Q00263_OrcSubjugation	Orc Subjugation	127	8	kill	q00263_orc_subjugation.rs	replace	1
 264	Q00264_KeenClaws	Keen Claws	144	5	kill	q00264_keen_claws.rs	replace	2
 265	Q00265_BondsOfSlavery	Chains of Slavery	151	8	kill,tutorial,playerVars,newbie	q00265_bonds_of_slavery.rs	replace	2
 266	Q00266_PleasOfPixies	Pleas of Pixies	192	6	kill	q00266_pleas_of_pixies.rs	replace	2
@@ -184,32 +184,32 @@ num	dir	description	java_loc	htm	features	rust_file	status	batch
 296	Q00296_TarantulasSpiderSilk	Tarantula's Spider Silk	166	11	kill	q00296_tarantulas_spider_silk.rs	replace	2
 297	Q00297_GatekeepersFavor	Gatekeeper's Favor	111	5	kill	q00297_gatekeepers_favor.rs	replace	2
 298	Q00298_LizardmensConspiracy	Lizardmen's Conspiracy	216	10	kill,party		new	2
-299	Q00299_GatherIngredientsForPie	Gather Ingredients for Pie	249	21	kill,party		new	3
+299	Q00299_GatherIngredientsForPie	Gather Ingredients for Pie	249	21	kill,party		new	2
 300	Q00300_HuntingLetoLizardman	Hunting Leto Lizardman	137	7	kill,party	q00300_hunting_leto_lizardman.rs	ported	-
-303	Q00303_CollectArrowheads	Collect Arrowheads	110	5	kill	q00303_collect_arrowheads.rs	replace	3
-306	Q00306_CrystalOfFireAndIce	Crystals of Fire and Ice	131	7	kill	q00306_crystal_of_fire_and_ice.rs	replace	3
-313	Q00313_CollectSpores	Collect Spores	109	6	kill	q00313_collect_spores.rs	replace	3
-316	Q00316_DestroyPlagueCarriers	Destroy Plague Carriers	148	8	kill	q00316_destroy_plague_carriers.rs	replace	3
-317	Q00317_CatchTheWind	Catch the Wind	112	7	kill	q00317_catch_the_wind.rs	replace	3
-319	Q00319_ScentOfDeath	Scent of Death	110	5	kill	q00319_scent_of_death.rs	replace	3
-320	Q00320_BonesTellTheFuture	Bones Tell the Future	121	6	kill	q00320_bones_tell_the_future.rs	replace	3
-324	Q00324_SweetestVenom	Sweetest Venom	119	5	kill	q00324_sweetest_venom.rs	replace	3
-325	Q00325_GrimCollector	Grim Collector	271	18	kill	q00325_grim_collector.rs	replace	3
-326	Q00326_VanquishRemnants	Vanquish Remnants	162	9	kill	q00326_vanquish_remnants.rs	replace	3
-327	Q00327_RecoverTheFarmland	Recover the Farmland	455	41	kill	q00327_recover_the_farmland.rs	replace	3
-328	Q00328_SenseForBusiness	Sense for Business	137	7	kill	q00328_sense_for_business.rs	replace	3
-329	Q00329_CuriosityOfADwarf	Curiosity of a Dwarf	114	7	kill	q00329_curiosity_of_a_dwarf.rs	replace	3
-330	Q00330_AdeptOfTaste	Adept of Taste	608	56	kill		new	3
-331	Q00331_ArrowOfVengeance	Arrow of Vengeance	136	7	kill	q00331_arrow_of_vengeance.rs	replace	3
-333	Q00333_HuntOfTheBlackLion	Hunt of the Black Lion	791	95	kill	q00333_hunt_of_the_black_lion.rs	replace	3
-334	Q00334_TheWishingPotion	The Wishing Potion	584	29	kill,spawn		new	3
-335	Q00335_TheSongOfTheHunter	Song of the Hunter	984	102	kill,spawn,say		new	3
-336	Q00336_CoinsOfMagic	Coins of Magic	1819	487	kill,dropRandomly,memo		new	3
-337	Q00337_AudienceWithTheLandDragon	Audience with the Land Dragon	642	49	kill,attack,spawn		new	3
-338	Q00338_AlligatorHunter	Alligator Hunter	119	10	kill,party		new	3
-340	Q00340_SubjugationOfLizardmen	Subjugation of Lizardmen	291	27	kill,party,spawn		new	3
-341	Q00341_HuntingForWildBeasts	Hunting for Wild Beasts	114	6	kill,party		new	3
-343	Q00343_UnderTheShadowOfTheIvoryTower	Under the Shadow of the Ivory Tower	490	68	kill,party		new	3
+303	Q00303_CollectArrowheads	Collect Arrowheads	110	5	kill	q00303_collect_arrowheads.rs	replace	2
+306	Q00306_CrystalOfFireAndIce	Crystals of Fire and Ice	131	7	kill	q00306_crystal_of_fire_and_ice.rs	replace	2
+313	Q00313_CollectSpores	Collect Spores	109	6	kill	q00313_collect_spores.rs	replace	2
+316	Q00316_DestroyPlagueCarriers	Destroy Plague Carriers	148	8	kill	q00316_destroy_plague_carriers.rs	replace	2
+317	Q00317_CatchTheWind	Catch the Wind	112	7	kill	q00317_catch_the_wind.rs	replace	2
+319	Q00319_ScentOfDeath	Scent of Death	110	5	kill	q00319_scent_of_death.rs	replace	2
+320	Q00320_BonesTellTheFuture	Bones Tell the Future	121	6	kill	q00320_bones_tell_the_future.rs	replace	2
+324	Q00324_SweetestVenom	Sweetest Venom	119	5	kill	q00324_sweetest_venom.rs	replace	2
+325	Q00325_GrimCollector	Grim Collector	271	18	kill	q00325_grim_collector.rs	replace	2
+326	Q00326_VanquishRemnants	Vanquish Remnants	162	9	kill	q00326_vanquish_remnants.rs	replace	2
+327	Q00327_RecoverTheFarmland	Recover the Farmland	455	41	kill	q00327_recover_the_farmland.rs	replace	2
+328	Q00328_SenseForBusiness	Sense for Business	137	7	kill	q00328_sense_for_business.rs	replace	2
+329	Q00329_CuriosityOfADwarf	Curiosity of a Dwarf	114	7	kill	q00329_curiosity_of_a_dwarf.rs	replace	2
+330	Q00330_AdeptOfTaste	Adept of Taste	608	56	kill		new	2
+331	Q00331_ArrowOfVengeance	Arrow of Vengeance	136	7	kill	q00331_arrow_of_vengeance.rs	replace	2
+333	Q00333_HuntOfTheBlackLion	Hunt of the Black Lion	791	95	kill	q00333_hunt_of_the_black_lion.rs	replace	2
+334	Q00334_TheWishingPotion	The Wishing Potion	584	29	kill,spawn		new	2
+335	Q00335_TheSongOfTheHunter	Song of the Hunter	984	102	kill,spawn,say		new	2
+336	Q00336_CoinsOfMagic	Coins of Magic	1819	487	kill,dropRandomly,memo		new	2
+337	Q00337_AudienceWithTheLandDragon	Audience with the Land Dragon	642	49	kill,attack,spawn		new	2
+338	Q00338_AlligatorHunter	Alligator Hunter	119	10	kill,party		new	2
+340	Q00340_SubjugationOfLizardmen	Subjugation of Lizardmen	291	27	kill,party,spawn		new	2
+341	Q00341_HuntingForWildBeasts	Hunting for Wild Beasts	114	6	kill,party		new	2
+343	Q00343_UnderTheShadowOfTheIvoryTower	Under the Shadow of the Ivory Tower	490	68	kill,party		new	2
 344	Q00344_1000YearsTheEndOfLamentation	1000 years, the End of Lamentation	425	25	kill,memo	q00344_1000_years_the_end_of_lamentation.rs	replace	3
 345	Q00345_MethodToRaiseTheDead	Method to Raise the Dead	272	29	kill,party		new	3
 347	Q00347_GoGetTheCalculator	Go Get the Calculator	208	26	kill,party		new	3
@@ -235,25 +235,25 @@ num	dir	description	java_loc	htm	features	rust_file	status	batch
 369	Q00369_CollectorOfJewels	Collector of Jewels	168	10	kill,party,dropRandomly,memo	q00369_collector_of_jewels.rs	replace	3
 370	Q00370_AnElderSowsSeeds	An Elder Sows Seeds	150	11	kill,party,dropRandomly	q00370_an_elder_sows_seeds.rs	ported	-
 371	Q00371_ShrieksOfGhosts	Shriek of Ghosts	226	18	kill,party,dropRandomly		new	3
-372	Q00372_LegacyOfInsolence	Legacy of Insolence	614	26	kill,party		new	4
-373	Q00373_SupplierOfReagents	Supplier of Reagents	301	57	kill,party	q00373_supplier_of_reagents.rs	replace	4
-374	Q00374_WhisperOfDreamsPart1	Whisper of Dreams, Part 1	222	13	kill,party	q00374_whisper_of_dreams_part1.rs	replace	4
-375	Q00375_WhisperOfDreamsPart2	Whisper of Dreams, Part 2	146	7	kill,party	q00375_whisper_of_dreams_part2.rs	replace	4
-376	Q00376_ExplorationOfTheGiantsCavePart1	Exploration of the Giants Cave, Part 1	222	12	kill,party,dropRandomly		new	4
-377	Q00377_ExplorationOfTheGiantsCavePart2	Exploration of the Giants Cave, Part 2	162	7	kill,party,dropRandomly		new	4
-378	Q00378_GrandFeast	Magnificent Feast	242	20			new	4
-379	Q00379_FantasyWine	Fantasy Wine	186	13	kill		new	4
-380	Q00380_BringOutTheFlavorOfIngredients	Bring Out the Flavor of Ingredients!	222	14	kill		new	4
-381	Q00381_LetsBecomeARoyalMember	Let's Become a Royal Member!	165	11	kill		new	4
-382	Q00382_KailsMagicCoin	Kail's Magic Coin	134	6	kill		new	4
-383	Q00383_TreasureHunt	Searching for Treasure	286	16			new	4
-384	Q00384_WarehouseKeepersPastime	Warehouse Keeper's Pastime	902	47	kill,dropRandomly,htmReplace,memo,tutorial,bingo		new	4
-385	Q00385_YokeOfThePast	Yoke of the Past	191	11	kill,party		new	4
-386	Q00386_StolenDignity	Stolen Dignity	887	24	kill,dropRandomly,htmReplace,memo,tutorial,bingo		new	4
+372	Q00372_LegacyOfInsolence	Legacy of Insolence	614	26	kill,party		new	3
+373	Q00373_SupplierOfReagents	Supplier of Reagents	301	57	kill,party	q00373_supplier_of_reagents.rs	replace	3
+374	Q00374_WhisperOfDreamsPart1	Whisper of Dreams, Part 1	222	13	kill,party	q00374_whisper_of_dreams_part1.rs	replace	3
+375	Q00375_WhisperOfDreamsPart2	Whisper of Dreams, Part 2	146	7	kill,party	q00375_whisper_of_dreams_part2.rs	replace	3
+376	Q00376_ExplorationOfTheGiantsCavePart1	Exploration of the Giants Cave, Part 1	222	12	kill,party,dropRandomly		new	3
+377	Q00377_ExplorationOfTheGiantsCavePart2	Exploration of the Giants Cave, Part 2	162	7	kill,party,dropRandomly		new	3
+378	Q00378_GrandFeast	Magnificent Feast	242	20			new	3
+379	Q00379_FantasyWine	Fantasy Wine	186	13	kill		new	3
+380	Q00380_BringOutTheFlavorOfIngredients	Bring Out the Flavor of Ingredients!	222	14	kill		new	3
+381	Q00381_LetsBecomeARoyalMember	Let's Become a Royal Member!	165	11	kill		new	3
+382	Q00382_KailsMagicCoin	Kail's Magic Coin	134	6	kill		new	3
+383	Q00383_TreasureHunt	Searching for Treasure	286	16			new	3
+384	Q00384_WarehouseKeepersPastime	Warehouse Keeper's Pastime	902	47	kill,dropRandomly,htmReplace,memo,tutorial,bingo		new	3
+385	Q00385_YokeOfThePast	Yoke of the Past	191	11	kill,party		new	3
+386	Q00386_StolenDignity	Stolen Dignity	887	24	kill,dropRandomly,htmReplace,memo,tutorial,bingo		new	3
 401	Q00401_PathOfTheWarrior	Path to a Warrior	237	20	kill	q00401_path_of_the_warrior.rs	ported	-
-402	Q00402_PathOfTheHumanKnight	Path to a Human Knight	530	50	kill	q00402_path_of_the_human_knight.rs	replace	4
-403	Q00403_PathOfTheRogue	Path to a Rogue	290	20	kill	q00403_path_of_the_rogue.rs	replace	4
-404	Q00404_PathOfTheHumanWizard	Path to a Human Wizard	307	28	kill	q00404_path_of_the_human_wizard.rs	replace	4
+402	Q00402_PathOfTheHumanKnight	Path to a Human Knight	530	50	kill	q00402_path_of_the_human_knight.rs	replace	3
+403	Q00403_PathOfTheRogue	Path to a Rogue	290	20	kill	q00403_path_of_the_rogue.rs	replace	3
+404	Q00404_PathOfTheHumanWizard	Path to a Human Wizard	307	28	kill	q00404_path_of_the_human_wizard.rs	replace	3
 405	Q00405_PathOfTheCleric	Path to a Cleric	278	25	kill	q00405_path_of_the_cleric.rs	replace	4
 406	Q00406_PathOfTheElvenKnight	Path to an Elven Knight	233	18	kill	q00406_path_of_the_elven_knight.rs	replace	4
 407	Q00407_PathOfTheElvenScout	Path to an Elven Scout	253	22	kill	q00407_path_of_the_elven_scout.rs	replace	4
@@ -276,20 +276,20 @@ num	dir	description	java_loc	htm	features	rust_file	status	batch
 431	Q00431_WeddingMarch	Wedding March	130	7	kill,party		new	4
 432	Q00432_BirthdayPartySong	Birthday Party Song	114	7	kill,party		new	4
 501	Q00501_ProofOfClanAlliance	Proof of Clan Alliance	580	40	kill,timer,spawn,say,clan,cast,bingo		new	4
-503	Q00503_PursuitOfClanAmbition	Pursuit of Clan Ambition!	925	86	kill,attack,dropRandomly,spawn,say,clan,playerVars		new	5
-504	Q00504_CompetitionForTheBanditStronghold	Competition for the Bandit Stronghold	161	8	kill,htmReplace,clan,siege		new	5
-505	Q00505_BloodOffering	Blood Offering	169	4	sevenSigns,teleport		new	5
-508	Q00508_AClansReputation	A Clan's Reputation	200	29	kill,clan,radar		new	5
-509	Q00509_AClansFame	The Clan's Prestige	189	23	kill,clan,radar		new	5
-510	Q00510_AClansPrestige	A Clan's Reputation	138	8	kill,clan		new	5
-601	Q00601_WatchingEyes	Watching Eyes	149	7	kill,party		new	5
-602	Q00602_ShadowOfLight	Shadow of Light	147	7	kill,party		new	5
-603	Q00603_DaimonTheWhiteEyedPart1	Daimon the White-Eyed - Part 1	296	26	kill,party		new	5
-604	Q00604_DaimonTheWhiteEyedPart2	Daimon the White-Eyed - Part 2	290	14	kill,timer,spawn,spawnId,say,memo,forEach		new	5
-605	Q00605_AllianceWithKetraOrcs	Alliance with Ketra Orcs	356	28	kill,party	alliance.rs	replace	5
-606	Q00606_BattleAgainstVarkaSilenos	War with Varka Silenos	149	9	kill,party	q00606_battle_against_varka_silenos.rs	replace	5
-607	Q00607_ProveYourCourageKetra	Prove your courage!	126	7	kill,forEach		new	5
-608	Q00608_SlayTheEnemyCommanderKetra	Slay the enemy commander!	126	7	kill,forEach		new	5
+503	Q00503_PursuitOfClanAmbition	Pursuit of Clan Ambition!	925	86	kill,attack,dropRandomly,spawn,say,clan,playerVars		new	4
+504	Q00504_CompetitionForTheBanditStronghold	Competition for the Bandit Stronghold	161	8	kill,htmReplace,clan,siege		new	4
+505	Q00505_BloodOffering	Blood Offering	169	4	sevenSigns,teleport		new	4
+508	Q00508_AClansReputation	A Clan's Reputation	200	29	kill,clan,radar		new	4
+509	Q00509_AClansFame	The Clan's Prestige	189	23	kill,clan,radar		new	4
+510	Q00510_AClansPrestige	A Clan's Reputation	138	8	kill,clan		new	4
+601	Q00601_WatchingEyes	Watching Eyes	149	7	kill,party		new	4
+602	Q00602_ShadowOfLight	Shadow of Light	147	7	kill,party		new	4
+603	Q00603_DaimonTheWhiteEyedPart1	Daimon the White-Eyed - Part 1	296	26	kill,party		new	4
+604	Q00604_DaimonTheWhiteEyedPart2	Daimon the White-Eyed - Part 2	290	14	kill,timer,spawn,spawnId,say,memo,forEach		new	4
+605	Q00605_AllianceWithKetraOrcs	Alliance with Ketra Orcs	356	28	kill,party	alliance.rs	replace	4
+606	Q00606_BattleAgainstVarkaSilenos	War with Varka Silenos	149	9	kill,party	q00606_battle_against_varka_silenos.rs	replace	4
+607	Q00607_ProveYourCourageKetra	Prove your courage!	126	7	kill,forEach		new	4
+608	Q00608_SlayTheEnemyCommanderKetra	Slay the enemy commander!	126	7	kill,forEach		new	4
 609	Q00609_MagicalPowerOfWaterPart1	Magical Power of Water - Part 1	242	13	attack,timer,spawn,say,cast		new	5
 610	Q00610_MagicalPowerOfWaterPart2	Magical Power of Water - Part 2	231	14	kill,timer,spawn,say,forEach		new	5
 611	Q00611_AllianceWithVarkaSilenos	Alliance with Varka Silenos	356	28	kill,party	alliance.rs	replace	5

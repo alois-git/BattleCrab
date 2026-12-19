@@ -331,6 +331,15 @@ the archon itself (not ones aimed at its owner); Q024's
 `getAttackByList().remove(player)` has no engine counterpart
 (`TODO(attack-by-list)`).
 
+Batch 2 (Q115–Q221) ported, tests in `quests_tests/ct0_batch2.rs` and, for
+the trials and testimonies Q211–Q221, `quests_tests/trials/{first_class,
+testimonies}.rs`; batch helpers in `game_loop/quests/ctx_batch2.rs`. Kept
+CT_0 bug: Q214 Casian — a player who already holds the three scripture
+chapters (with Poitan's notes) on the first visit at cond 26 is shown
+`30612-02.htm`, whose `30612-04.htm` button needs cond 27, which only
+`30612-01.htm` sets; that player stays at cond 26 (pinned by
+`q00214_casian_with_every_chapter_on_the_first_visit_stays_at_cond_26`).
+
 Open points: Seven Signs (Q505), CT_0 fishing tables (Q426), quest 255
 excluded from the chooser until Q255 is re-ported.
 
