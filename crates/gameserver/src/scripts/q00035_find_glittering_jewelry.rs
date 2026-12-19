@@ -1,37 +1,27 @@
-//! Find Glittering Jewelry (35) — `quests/Q00035_FindGlitteringJewelry`,
-//! restored to **authentic Interlude** (level 60; the shipped datapack is the
-//! level-85 Grand Crusade version). A [`Make Formal Wear`](super::q00037_make_formal_wear)
-//! component quest: Jeweler Ellie sends the player (via Wharf Manager Felton) to
-//! collect ten Rough Jewels from Alligators, then 5 Oriharukon, 500 Silver
-//! Nuggets and 150 Thons, to craft the Jewel Box.
+//! Find Glittering Jewelry (35) — CT_0 port of
+//! `dist/game/data/scripts/quests/Q00035_FindGlitteringJewelry/Q00035_FindGlitteringJewelry.java`.
+//!
+//! One of the four Formal Wear sub-quests: it only opens while
+//! `Q00037_MakeFormalWear` is at cond 6.
 
-use crate::game_loop::quests::{QuestCtx, QuestScript};
-use crate::network::server_packets::quest_sounds;
+use crate::game_loop::quests::{QuestCtx, QuestScript, QuestSound};
+use crate::model::quest::state;
 
 // NPCs
 const ELLIE: i32 = 30091;
 const FELTON: i32 = 30879;
+
 // Monster
 const ALLIGATOR: i32 = 20135;
+
 // Items
 const ROUGH_JEWEL: i32 = 7162;
 const ORIHARUKON: i32 = 1893;
 const SILVER_NUGGET: i32 = 1873;
 const THONS: i32 = 4044;
-const JEWEL_BOX: i32 = 7077;
-// Misc
-const MIN_LEVEL: i32 = 60;
-const JEWEL_COUNT: i64 = 10;
-const ORIHARUKON_COUNT: i64 = 5;
-const SILVER_NUGGET_COUNT: i64 = 500;
-const THONS_COUNT: i64 = 150;
-const PARENT: &str = "Q00037_MakeFormalWear";
 
-fn has_mats(ctx: &QuestCtx) -> bool {
-    ctx.quest_items_count(ORIHARUKON) >= ORIHARUKON_COUNT
-        && ctx.quest_items_count(SILVER_NUGGET) >= SILVER_NUGGET_COUNT
-        && ctx.quest_items_count(THONS) >= THONS_COUNT
-}
+// Reward
+const JEWEL_BOX: i32 = 7077;
 
 pub struct Q00035FindGlitteringJewelry;
 
@@ -39,117 +29,149 @@ impl QuestScript for Q00035FindGlitteringJewelry {
     fn id(&self) -> i32 {
         35
     }
+
     fn name(&self) -> &'static str {
         "Q00035_FindGlitteringJewelry"
     }
+
+    fn description(&self) -> &'static str {
+        "Find Glittering Jewelry"
+    }
+
     fn html_dir(&self) -> &'static str {
         "quests/Q00035_FindGlitteringJewelry"
     }
+
     fn start_npcs(&self) -> &[i32] {
         &[ELLIE]
     }
+
     fn talk_npcs(&self) -> &[i32] {
         &[ELLIE, FELTON]
     }
+
     fn kill_npcs(&self) -> &[i32] {
         &[ALLIGATOR]
     }
+
     fn quest_items(&self) -> &[i32] {
         &[ROUGH_JEWEL]
     }
 
-    fn on_talk(&self, ctx: &mut QuestCtx) -> Option<String> {
-        ctx.ensure_qs();
-        let cond = ctx.cond();
-        let html = match ctx.npc_id {
-            ELLIE => {
-                if ctx.is_created() {
-                    if ctx.other_quest_cond(PARENT) < 6 {
-                        ctx.no_quest_html()
-                    } else if ctx.player_level() >= MIN_LEVEL {
-                        "30091-01.htm".to_string()
+    fn on_event(&self, ctx: &mut QuestCtx, event: &str) -> Option<String> {
+        let mut htmltext = event.to_string();
+        if !ctx.has_qs() {
+            return Some(htmltext);
+        }
+
+        match event {
+            "30091-1.htm" => {
+                if ctx.is_created() && ctx.player_level() >= 60 {
+                    ctx.start_quest();
+                }
+            }
+            "30879-1.htm" => {
+                if ctx.is_cond(1) {
+                    ctx.set_cond(2, true);
+                }
+            }
+            "30091-3.htm" => {
+                if ctx.is_cond(3) && ctx.quest_items_count(ROUGH_JEWEL) >= 10 {
+                    ctx.set_cond(4, true);
+                    ctx.take_items(ROUGH_JEWEL, 10);
+                }
+            }
+            "30091-5.htm" => {
+                if ctx.is_cond(4) {
+                    if ctx.quest_items_count(ORIHARUKON) >= 5
+                        && ctx.quest_items_count(SILVER_NUGGET) >= 500
+                        && ctx.quest_items_count(THONS) >= 150
+                    {
+                        ctx.take_items(ORIHARUKON, 5);
+                        ctx.take_items(SILVER_NUGGET, 500);
+                        ctx.take_items(THONS, 150);
+                        ctx.give_items(JEWEL_BOX, 1);
+                        ctx.exit_quest(false, true);
                     } else {
-                        "30091-02.html".to_string()
-                    }
-                } else if ctx.is_completed() {
-                    ctx.already_completed_html()
-                } else {
-                    match cond {
-                        1 => "30091-04.html".to_string(),
-                        3 => {
-                            if ctx.quest_items_count(ROUGH_JEWEL) >= JEWEL_COUNT {
-                                "30091-06.html".to_string()
-                            } else {
-                                "30091-05.html".to_string()
-                            }
-                        }
-                        4 => {
-                            if has_mats(ctx) {
-                                "30091-09.html".to_string()
-                            } else {
-                                "30091-10.html".to_string()
-                            }
-                        }
-                        _ => ctx.no_quest_html(),
+                        htmltext = "30091-4a.htm".into();
                     }
                 }
             }
-            FELTON if ctx.is_started() => match cond {
-                1 => "30879-01.html".to_string(),
-                2 => "30879-03.html".to_string(),
-                _ => ctx.no_quest_html(),
-            },
-            _ => ctx.no_quest_html(),
-        };
-        Some(html)
+            _ => {}
+        }
+
+        Some(htmltext)
     }
 
-    fn on_event(&self, ctx: &mut QuestCtx, event: &str) -> Option<String> {
-        if !ctx.has_qs() {
-            return None;
-        }
-        match event {
-            "30091-03.htm" => {
-                ctx.start_quest();
-                Some(event.to_string())
-            }
-            "30879-02.html" => {
-                ctx.set_cond(2, true);
-                Some(event.to_string())
-            }
-            "30091-07.html" => {
-                if ctx.quest_items_count(ROUGH_JEWEL) < JEWEL_COUNT {
-                    return Some("30091-08.html".to_string());
-                }
-                ctx.take_items(ROUGH_JEWEL, -1);
-                ctx.set_cond(4, true);
-                Some(event.to_string())
-            }
-            "30091-11.html" => {
-                if has_mats(ctx) {
-                    ctx.take_items(ORIHARUKON, ORIHARUKON_COUNT);
-                    ctx.take_items(SILVER_NUGGET, SILVER_NUGGET_COUNT);
-                    ctx.take_items(THONS, THONS_COUNT);
-                    ctx.give_items(JEWEL_BOX, 1);
-                    ctx.exit_quest(false, true);
-                    Some(event.to_string())
+    fn on_talk(&self, ctx: &mut QuestCtx) -> Option<String> {
+        let mut htmltext = ctx.no_quest_html();
+        ctx.ensure_qs();
+
+        match ctx.state() {
+            state::CREATED => {
+                htmltext = if ctx.player_level() >= 60 {
+                    if ctx.other_quest_cond("Q00037_MakeFormalWear") == 6 {
+                        "30091-0.htm"
+                    } else {
+                        "30091-0a.htm"
+                    }
                 } else {
-                    Some("30091-12.html".to_string())
+                    "30091-0b.htm"
+                }
+                .into();
+            }
+            state::STARTED => {
+                let cond = ctx.cond();
+                match ctx.npc_id {
+                    ELLIE => {
+                        if cond == 1 || cond == 2 {
+                            htmltext = "30091-1a.htm".into();
+                        } else if cond == 3 {
+                            htmltext = "30091-2.htm".into();
+                        } else if cond == 4 {
+                            htmltext = if ctx.quest_items_count(ORIHARUKON) >= 5
+                                && ctx.quest_items_count(SILVER_NUGGET) >= 500
+                                && ctx.quest_items_count(THONS) >= 150
+                            {
+                                "30091-4.htm"
+                            } else {
+                                "30091-4a.htm"
+                            }
+                            .into();
+                        }
+                    }
+                    FELTON => {
+                        if cond == 1 {
+                            htmltext = "30879-0.htm".into();
+                        } else if cond > 1 {
+                            htmltext = "30879-1a.htm".into();
+                        }
+                    }
+                    _ => {}
                 }
             }
-            _ => None,
+            state::COMPLETED => {
+                htmltext = ctx.already_completed_html();
+            }
+            _ => {}
         }
+
+        Some(htmltext)
     }
 
     fn on_kill(&self, ctx: &mut QuestCtx) {
-        if !ctx.has_qs() || !ctx.is_cond(2) || ctx.roll(2) != 0 {
+        // getRandomPartyMember(player, 2)
+        let Some(member) = ctx.random_party_member_cond(2) else {
             return;
-        }
-        ctx.give_items(ROUGH_JEWEL, 1);
-        if ctx.quest_items_count(ROUGH_JEWEL) >= JEWEL_COUNT {
-            ctx.set_cond(3, true);
-        } else {
-            ctx.play_sound(quest_sounds::ITEMGET);
+        };
+        if ctx.roll_bool() {
+            ctx.retarget(member);
+            ctx.give_items(ROUGH_JEWEL, 1);
+            if ctx.quest_items_count(ROUGH_JEWEL) >= 10 {
+                ctx.set_cond(3, true);
+            } else {
+                ctx.play_sound(QuestSound::ITEMSOUND_QUEST_ITEMGET);
+            }
         }
     }
 }

@@ -1,40 +1,24 @@
-//! Make a Pair of Dress Shoes (33) — `quests/Q00033_MakeAPairOfDressShoes`,
-//! restored to **authentic Interlude** (level 60 and Interlude leather/thread;
-//! the shipped datapack is the level-85 Grand Crusade version keyed on GoD
-//! crafting items). The final [`Make Formal Wear`](super::q00037_make_formal_wear)
-//! component: Trader Woodley sends the player to Maid Leikar, then Ian sells the
-//! Worn Leather and Thread (for 300,000 Adena), which Woodley crafts into the
-//! Dress Shoes Box for a further 200,000 Adena.
+//! Make a Pair of Dress Shoes (33) — CT_0 port of
+//! `dist/game/data/scripts/quests/Q00033_MakeAPairOfDressShoes/Q00033_MakeAPairOfDressShoes.java`.
+//!
+//! One of the four Formal Wear sub-quests: it only opens while
+//! `Q00037_MakeFormalWear` is at cond 7.
 
 use crate::game_loop::quests::{QuestCtx, QuestScript};
+use crate::model::quest::state;
 
 // NPCs
-const IAN: i32 = 30164;
 const WOODLEY: i32 = 30838;
+const IAN: i32 = 30164;
 const LEIKAR: i32 = 31520;
-// Items (authentic Interlude ids)
+
+// Items
 const LEATHER: i32 = 1882;
 const THREAD: i32 = 1868;
 const ADENA: i32 = 57;
+
+// Rewards
 const DRESS_SHOES_BOX: i32 = 7113;
-// Misc
-const MIN_LEVEL: i32 = 60;
-const LEATHER_COUNT: i64 = 360;
-const THREAD_COUNT: i64 = 90;
-const IAN_FEE: i64 = 300_000;
-const WOODLEY_FEE: i64 = 200_000;
-const PARENT: &str = "Q00037_MakeFormalWear";
-
-fn count(ctx: &QuestCtx, item: i32) -> i64 {
-    ctx.quest_items_count(item)
-}
-
-/// Whether the crafted leather/thread and Woodley's fee are all in hand.
-fn ready_for_woodley(ctx: &QuestCtx) -> bool {
-    count(ctx, LEATHER) >= LEATHER_COUNT
-        && count(ctx, THREAD) >= THREAD_COUNT
-        && count(ctx, ADENA) >= WOODLEY_FEE
-}
 
 pub struct Q00033MakeAPairOfDressShoes;
 
@@ -42,106 +26,150 @@ impl QuestScript for Q00033MakeAPairOfDressShoes {
     fn id(&self) -> i32 {
         33
     }
+
     fn name(&self) -> &'static str {
         "Q00033_MakeAPairOfDressShoes"
     }
+
+    fn description(&self) -> &'static str {
+        "Make a Pair of Dress Shoes"
+    }
+
     fn html_dir(&self) -> &'static str {
         "quests/Q00033_MakeAPairOfDressShoes"
     }
+
     fn start_npcs(&self) -> &[i32] {
         &[WOODLEY]
     }
+
     fn talk_npcs(&self) -> &[i32] {
         &[WOODLEY, IAN, LEIKAR]
     }
 
-    fn on_talk(&self, ctx: &mut QuestCtx) -> Option<String> {
-        ctx.ensure_qs();
-        let cond = ctx.cond();
-        let html = match ctx.npc_id {
-            WOODLEY => {
-                if ctx.is_created() {
-                    if ctx.other_quest_cond(PARENT) < 7 {
-                        ctx.no_quest_html()
-                    } else if ctx.player_level() >= MIN_LEVEL {
-                        "30838-01.htm".to_string()
+    fn on_event(&self, ctx: &mut QuestCtx, event: &str) -> Option<String> {
+        let mut htmltext = event.to_string();
+        if !ctx.has_qs() {
+            return Some(htmltext);
+        }
+
+        match event {
+            "30838-1.htm" => {
+                if ctx.is_created() && ctx.player_level() >= 60 {
+                    ctx.start_quest();
+                }
+            }
+            "31520-1.htm" => {
+                if ctx.is_cond(1) {
+                    ctx.set_cond(2, true);
+                }
+            }
+            "30838-3.htm" => {
+                if ctx.is_cond(2) {
+                    ctx.set_cond(3, true);
+                }
+            }
+            "30838-5.htm" => {
+                if ctx.is_cond(3) {
+                    if ctx.quest_items_count(LEATHER) >= 200
+                        && ctx.quest_items_count(THREAD) >= 600
+                        && ctx.quest_items_count(ADENA) >= 200_000
+                    {
+                        ctx.set_cond(4, true);
+                        ctx.take_items(ADENA, 200_000);
+                        ctx.take_items(LEATHER, 200);
+                        ctx.take_items(THREAD, 600);
                     } else {
-                        "30838-02.html".to_string()
-                    }
-                } else if ctx.is_completed() {
-                    ctx.already_completed_html()
-                } else {
-                    match cond {
-                        1 => "30838-04.html".to_string(),
-                        2 => "30838-05.html".to_string(),
-                        3 => {
-                            if ready_for_woodley(ctx) {
-                                "30838-07.html".to_string()
-                            } else {
-                                "30838-08.html".to_string()
-                            }
-                        }
-                        5 => "30838-07.html".to_string(),
-                        _ => ctx.no_quest_html(),
+                        htmltext = "30838-4a.htm".into();
                     }
                 }
             }
-            LEIKAR if ctx.is_started() => match cond {
-                1 => "31520-01.html".to_string(),
-                2 => "31520-03.html".to_string(),
-                _ => ctx.no_quest_html(),
-            },
-            IAN if ctx.is_started() => match cond {
-                3 => "30164-01.html".to_string(),
-                5 => "30164-04.html".to_string(),
-                _ => ctx.no_quest_html(),
-            },
-            _ => ctx.no_quest_html(),
-        };
-        Some(html)
+            "30164-1.htm" => {
+                if ctx.is_cond(4) {
+                    if ctx.quest_items_count(ADENA) >= 300_000 {
+                        ctx.set_cond(5, true);
+                        ctx.take_items(ADENA, 300_000);
+                    } else {
+                        htmltext = "30164-1a.htm".into();
+                    }
+                }
+            }
+            "30838-7.htm" => {
+                if ctx.is_cond(5) {
+                    ctx.give_items(DRESS_SHOES_BOX, 1);
+                    ctx.exit_quest(false, true);
+                }
+            }
+            _ => {}
+        }
+
+        Some(htmltext)
     }
 
-    fn on_event(&self, ctx: &mut QuestCtx, event: &str) -> Option<String> {
-        if !ctx.has_qs() {
-            return None;
-        }
-        match event {
-            "30838-03.htm" => {
-                ctx.start_quest();
-                Some(event.to_string())
-            }
-            "31520-02.html" => {
-                ctx.set_cond(2, true);
-                Some(event.to_string())
-            }
-            "30838-06.html" => {
-                ctx.set_cond(3, true);
-                Some(event.to_string())
-            }
-            // Ian sells the leather and thread for his fee.
-            "30164-02.html" => {
-                if count(ctx, ADENA) < IAN_FEE {
-                    return Some("30164-03.html".to_string());
+    fn on_talk(&self, ctx: &mut QuestCtx) -> Option<String> {
+        let mut htmltext = ctx.no_quest_html();
+        ctx.ensure_qs();
+
+        match ctx.state() {
+            state::CREATED => {
+                htmltext = if ctx.player_level() >= 60 {
+                    if ctx.other_quest_cond("Q00037_MakeFormalWear") == 7 {
+                        "30838-0.htm"
+                    } else {
+                        "30838-0a.htm"
+                    }
+                } else {
+                    "30838-0b.htm"
                 }
-                ctx.give_items(LEATHER, LEATHER_COUNT);
-                ctx.give_items(THREAD, THREAD_COUNT);
-                ctx.take_items(ADENA, IAN_FEE);
-                ctx.set_cond(5, true);
-                Some(event.to_string())
+                .into();
             }
-            // Woodley makes the shoes for his fee.
-            "30838-13.html" => {
-                if count(ctx, ADENA) < WOODLEY_FEE {
-                    return Some("30838-10.html".to_string());
+            state::STARTED => {
+                let cond = ctx.cond();
+                match ctx.npc_id {
+                    WOODLEY => {
+                        if cond == 1 {
+                            htmltext = "30838-1.htm".into();
+                        } else if cond == 2 {
+                            htmltext = "30838-2.htm".into();
+                        } else if cond == 3 {
+                            htmltext = if ctx.quest_items_count(LEATHER) >= 200
+                                && ctx.quest_items_count(THREAD) >= 600
+                                && ctx.quest_items_count(ADENA) >= 200_000
+                            {
+                                "30838-4.htm"
+                            } else {
+                                "30838-4a.htm"
+                            }
+                            .into();
+                        } else if cond == 4 {
+                            htmltext = "30838-5a.htm".into();
+                        } else if cond == 5 {
+                            htmltext = "30838-6.htm".into();
+                        }
+                    }
+                    LEIKAR => {
+                        if cond == 1 {
+                            htmltext = "31520-0.htm".into();
+                        } else if cond > 1 {
+                            htmltext = "31520-1a.htm".into();
+                        }
+                    }
+                    IAN => {
+                        if cond == 4 {
+                            htmltext = "30164-0.htm".into();
+                        } else if cond == 5 {
+                            htmltext = "30164-2.htm".into();
+                        }
+                    }
+                    _ => {}
                 }
-                ctx.take_items(LEATHER, LEATHER_COUNT);
-                ctx.take_items(THREAD, THREAD_COUNT);
-                ctx.take_items(ADENA, WOODLEY_FEE);
-                ctx.give_items(DRESS_SHOES_BOX, 1);
-                ctx.exit_quest(false, true);
-                Some(event.to_string())
             }
-            _ => None,
+            state::COMPLETED => {
+                htmltext = ctx.already_completed_html();
+            }
+            _ => {}
         }
+
+        Some(htmltext)
     }
 }

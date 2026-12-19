@@ -2547,11 +2547,6 @@ fn served_any_html(rx: &mut UnboundedReceiver<bytes::Bytes>) -> Option<String> {
     drain(rx).iter().find_map(|p| decode_any_html(p))
 }
 
-/// [`served_any_html`], empty when none was sent.
-fn any_html(rx: &mut UnboundedReceiver<bytes::Bytes>) -> String {
-    served_any_html(rx).unwrap_or_default()
-}
-
 /// The first `NpcHtmlMessage` on `rx` read as text the crude way: the whole
 /// packet taken as UTF-8 with the zero bytes dropped, which leaves the UTF-16LE
 /// body readable behind a few junk characters from the header. Only good for

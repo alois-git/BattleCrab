@@ -53,4 +53,38 @@ impl QuestCtx<'_> {
             .get_component::<crate::model::Player>(&oid)
             .is_some()
     }
+
+    /// `World.getFirstVisibleObject(origin, Creature.class, it -> it == target)
+    /// != null` — `target` is a living creature in `origin`'s region
+    /// neighbourhood (Java's "visible").
+    pub fn is_visible_from(&mut self, origin: i32, target: i32) -> bool {
+        crate::game_loop::space::visibility::visible_creatures(self.world, origin).contains(&target)
+    }
+
+    /// `npc.setScriptValue(value)` on any NPC (a spawned one, not the ctx
+    /// NPC — that is [`set_npc_script_value`](Self::set_npc_script_value)).
+    pub fn set_script_value_of(&mut self, npc_oid: i32, value: i32) {
+        if self.simulated {
+            return;
+        }
+        if let Some(n) = self
+            .world
+            .objects
+            .get_component_mut::<crate::model::npc::Npc>(&npc_oid)
+        {
+            n.script_value = value;
+        }
+    }
+
+    /// `Quest.showResult(player, res, npc)` outside a talk/event reply —
+    /// e.g. from `onTimerEvent`: `.htm` → the quest's page, `<html…>` →
+    /// inline, other text → `sendMessage`. Sent to the ctx player, the page
+    /// bound to the ctx NPC (0 when Java passes a null npc).
+    pub fn show_result(&mut self, res: &str) {
+        if self.simulated {
+            return;
+        }
+        let script = self.script.clone();
+        super::show_result(self.world, self.client_id, self.npc, &script, Some(res.to_string()));
+    }
 }

@@ -510,7 +510,10 @@ fn deferral_markers_match_the_recorded_inventory() {
     // `newbie-flag`: CT_0 `Player.isNewbie()` reads a `characters.newbie`
     // column (first character on the account) the engine does not have;
     // `QuestCtx::is_newbie` answers true meanwhile (quest newbie rewards).
-    let expected: &[(&str, usize)] = &[("antharas-cc", 1), ("newbie-flag", 1)];
+    //
+    // `attack-by-list`: CT_0 `npc.getAttackByList().remove(player)` (Q024's
+    // aggro hook); the engine has no attack-by list apart from the hate list.
+    let expected: &[(&str, usize)] = &[("antharas-cc", 1), ("attack-by-list", 1), ("newbie-flag", 1)];
     let actual: Vec<(String, usize)> = counts.into_iter().collect();
     let expected: Vec<(String, usize)> = expected
         .iter()

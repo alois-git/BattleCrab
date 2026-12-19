@@ -1,33 +1,22 @@
-//! Help the Sister! (43) — `quests/Q00043_HelpTheSister`. The level-26 sibling
-//! of [`Q00042`](super::q00042_help_the_uncle): Cooper wants a Crafted Dagger,
-//! then 30 map pieces from a wide roster of Dion-area mobs to rebuild the map
-//! Galladucci reads, for a Pet Ticket.
+//! Help the Sister! (43) — CT_0 port of
+//! `dist/game/data/scripts/quests/Q00043_HelpTheSister/Q00043_HelpTheSister.java`.
 
-use crate::game_loop::quests::{QuestCtx, QuestScript};
+use crate::game_loop::quests::{QuestCtx, QuestScript, QuestSound};
+use crate::model::quest::state;
 
 // NPCs
 const COOPER: i32 = 30829;
 const GALLADUCCI: i32 = 30097;
+
 // Monsters
-const HOBGOBLIN: i32 = 20147;
-const DION_GRIZZLY: i32 = 20203;
-const DIRE_WOLF: i32 = 20205;
-const OL_MAHUM_RANGER: i32 = 20224;
-const MONSTER_EYE_SEARCHER: i32 = 20265;
-const MONSTER_EYE_GAZER: i32 = 20266;
-const ENKU_ORC_HERO: i32 = 20291;
-const ENKU_ORC_SHAMAN: i32 = 20292;
+const SPECTER: i32 = 20171;
+const SORROW_MAIDEN: i32 = 20197;
+
 // Items
 const CRAFTED_DAGGER: i32 = 220;
 const MAP_PIECE: i32 = 7550;
 const MAP: i32 = 7551;
 const PET_TICKET: i32 = 7584;
-// Misc
-const MIN_LEVEL: i32 = 26;
-
-fn has(ctx: &QuestCtx, item: i32) -> bool {
-    ctx.quest_items_count(item) > 0
-}
 
 pub struct Q00043HelpTheSister;
 
@@ -35,121 +24,139 @@ impl QuestScript for Q00043HelpTheSister {
     fn id(&self) -> i32 {
         43
     }
+
     fn name(&self) -> &'static str {
         "Q00043_HelpTheSister"
     }
+
+    fn description(&self) -> &'static str {
+        "Help the Sister!"
+    }
+
     fn html_dir(&self) -> &'static str {
         "quests/Q00043_HelpTheSister"
     }
+
     fn start_npcs(&self) -> &[i32] {
         &[COOPER]
     }
+
     fn talk_npcs(&self) -> &[i32] {
         &[COOPER, GALLADUCCI]
     }
+
     fn kill_npcs(&self) -> &[i32] {
-        &[
-            DION_GRIZZLY,
-            HOBGOBLIN,
-            DIRE_WOLF,
-            OL_MAHUM_RANGER,
-            MONSTER_EYE_SEARCHER,
-            MONSTER_EYE_GAZER,
-            ENKU_ORC_HERO,
-            ENKU_ORC_SHAMAN,
-        ]
-    }
-    fn quest_items(&self) -> &[i32] {
-        &[MAP, MAP_PIECE]
+        &[SPECTER, SORROW_MAIDEN]
     }
 
-    fn on_talk(&self, ctx: &mut QuestCtx) -> Option<String> {
-        ctx.ensure_qs();
-        let html = match ctx.npc_id {
-            COOPER => {
-                if ctx.is_created() {
-                    if ctx.player_level() >= MIN_LEVEL {
-                        "30829-00.htm".to_string()
-                    } else {
-                        "30829-00a.html".to_string()
-                    }
-                } else if ctx.is_completed() {
-                    ctx.already_completed_html()
-                } else {
-                    match ctx.cond() {
-                        1 => {
-                            if has(ctx, CRAFTED_DAGGER) {
-                                "30829-02.html"
-                            } else {
-                                "30829-02a.html"
-                            }
-                        }
-                        2 => "30829-04.html",
-                        3 => "30829-05.html",
-                        4 => "30829-07.html",
-                        5 => "30829-08.html",
-                        _ => return Some(ctx.no_quest_html()),
-                    }
-                    .to_string()
-                }
-            }
-            GALLADUCCI if ctx.is_started() => match ctx.cond() {
-                4 => "30097-01.html".to_string(),
-                5 => "30097-03.html".to_string(),
-                _ => ctx.no_quest_html(),
-            },
-            _ => ctx.no_quest_html(),
-        };
-        Some(html)
+    fn quest_items(&self) -> &[i32] {
+        &[MAP_PIECE, MAP]
     }
 
     fn on_event(&self, ctx: &mut QuestCtx, event: &str) -> Option<String> {
+        let htmltext = event.to_string();
         if !ctx.has_qs() {
-            return Some(ctx.no_quest_html());
+            return Some(htmltext);
         }
+
         match event {
             "30829-01.htm" => {
-                ctx.start_quest();
-                Some(event.to_string())
+                if ctx.is_created() && ctx.player_level() >= 26 {
+                    ctx.start_quest();
+                }
             }
-            "30829-03.html" => {
-                if has(ctx, CRAFTED_DAGGER) {
-                    ctx.take_items(CRAFTED_DAGGER, 1);
+            "30829-03.htm" => {
+                if ctx.is_cond(1) && ctx.has_quest_items(&[CRAFTED_DAGGER]) {
                     ctx.set_cond(2, true);
-                    Some(event.to_string())
-                } else {
-                    Some(ctx.no_quest_html())
+                    ctx.take_items(CRAFTED_DAGGER, 1);
                 }
             }
-            "30829-06.html" => {
-                if ctx.quest_items_count(MAP_PIECE) == 30 {
-                    ctx.take_items(MAP_PIECE, -1);
-                    ctx.give_items(MAP, 1);
+            "30829-05.htm" => {
+                if ctx.is_cond(3) && ctx.quest_items_count(MAP_PIECE) >= 30 {
                     ctx.set_cond(4, true);
-                    Some(event.to_string())
-                } else {
-                    Some("30829-06a.html".to_string())
+                    ctx.take_items(MAP_PIECE, 30);
+                    ctx.give_items(MAP, 1);
                 }
             }
-            "30097-02.html" => {
-                if has(ctx, MAP) {
-                    ctx.take_items(MAP, -1);
+            "30097-06.htm" => {
+                if ctx.is_cond(4) && ctx.has_quest_items(&[MAP]) {
                     ctx.set_cond(5, true);
-                    Some(event.to_string())
-                } else {
-                    Some("30097-02a.html".to_string())
+                    ctx.take_items(MAP, -1);
                 }
             }
-            "30829-09.html" => {
-                ctx.give_items(PET_TICKET, 1);
-                ctx.exit_quest(false, true);
-                Some(event.to_string())
+            "30829-07.htm" => {
+                if ctx.is_cond(5) {
+                    ctx.give_items(PET_TICKET, 1);
+                    ctx.exit_quest(false, true);
+                }
             }
-            _ => Some(event.to_string()),
+            _ => {}
         }
+
+        Some(htmltext)
+    }
+
+    fn on_talk(&self, ctx: &mut QuestCtx) -> Option<String> {
+        let mut htmltext = ctx.no_quest_html();
+        ctx.ensure_qs();
+
+        match ctx.state() {
+            state::CREATED => {
+                htmltext = if ctx.player_level() < 26 {
+                    "30829-00a.htm"
+                } else {
+                    "30829-00.htm"
+                }
+                .into();
+            }
+            state::STARTED => {
+                let cond = ctx.cond();
+                match ctx.npc_id {
+                    COOPER => {
+                        if cond == 1 {
+                            htmltext = if !ctx.has_quest_items(&[CRAFTED_DAGGER]) {
+                                "30829-01a.htm"
+                            } else {
+                                "30829-02.htm"
+                            }
+                            .into();
+                        } else if cond == 2 {
+                            htmltext = "30829-03a.htm".into();
+                        } else if cond == 3 {
+                            htmltext = "30829-04.htm".into();
+                        } else if cond == 4 {
+                            htmltext = "30829-05a.htm".into();
+                        } else if cond == 5 {
+                            htmltext = "30829-06.htm".into();
+                        }
+                    }
+                    GALLADUCCI => {
+                        if cond == 4 {
+                            htmltext = "30097-05.htm".into();
+                        } else if cond == 5 {
+                            htmltext = "30097-06a.htm".into();
+                        }
+                    }
+                    _ => {}
+                }
+            }
+            state::COMPLETED => {
+                htmltext = ctx.already_completed_html();
+            }
+            _ => {}
+        }
+
+        Some(htmltext)
     }
 
     fn on_kill(&self, ctx: &mut QuestCtx) {
-        ctx.collect_toward_on_cond(2, MAP_PIECE, 30, 3);
+        if ctx.has_qs() && ctx.is_cond(2) {
+            ctx.give_items(MAP_PIECE, 1);
+            if ctx.quest_items_count(MAP_PIECE) >= 30 {
+                ctx.set_cond(3, true);
+            } else {
+                ctx.play_sound(QuestSound::ITEMSOUND_QUEST_ITEMGET);
+            }
+        }
     }
 }
