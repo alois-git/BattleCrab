@@ -6,8 +6,8 @@ to BattleCrab (`crates/gameserver/src/scripts/qNNNNN_snake_name.rs`). Written
 so that an agent with no other context can port a batch of ~60 quests.
 
 - What to port, and in which batch: [`quest_inventory.md`](quest_inventory.md)
-  and [`quest_inventory.tsv`](quest_inventory.tsv). The `status` column says
-  whether the Rust file is `new`, or `replace` (a Classic port exists — rewrite it).
+  and [`quest_inventory.tsv`](quest_inventory.tsv). Every Classic quest script
+  was deleted on 2026-12-19, so each quest left to port is `new`.
 - Reference ports to copy from (all in `crates/gameserver/src/scripts/`):
 
 | Shape | Quest | File |
@@ -26,15 +26,13 @@ Their tests are in `crates/gameserver/src/game_loop/tests/quests_tests/ct0_refer
 
 - **The CT_0 Java is the spec.** Port it line by line: same branches, same
   order of operations, same html file names, same constants. Don't "fix" it.
-  Don't read the old Classic Rust file for behaviour: it comes from another
-  code line (different pages, conds, rewards). Read it only for its file name.
+  Don't look up the deleted Classic Rust files in git history: they come from
+  another code line (different pages, conds, rewards).
 - One quest = one file `scripts/qNNNNN_<snake_case>.rs`, struct
   `QNNNNN<CamelName>`, `name()` = the CT_0 folder name exactly
   (`"Q00037_MakeFormalWear"`). That name is the DB key, the bypass key
   (`Script Q00037_MakeFormalWear …`) and how other quests look it up. The file
-  name is the snake case of the folder name; if a Classic file with that
-  number already exists, keep its file name (and struct name) and replace the
-  contents.
+  name is the snake case of the folder name.
 - Start the file with the header the inventory uses to detect finished ports:
   ```rust
   //! Make Formal Wear (37) — CT_0 port of
@@ -62,11 +60,6 @@ Their tests are in `crates/gameserver/src/game_loop/tests/quests_tests/ct0_refer
   test. Don't edit the shared `ctx*.rs` files, so parallel batches don't
   conflict. Writes must respect `self.simulated` (return early), as the
   existing helpers do.
-- Same number, different quest: some Classic files share a number with an
-  unrelated CT_0 quest (`q00127_fishing_specialists_request.rs` vs CT_0
-  `Q00127_KamaelAWindowToTheFuture`). Delete the Classic file and its tests,
-  and create the CT_0 one under its own name. The inventory's stale list
-  names them.
 - No `cargo fmt` on files you don't otherwise change. Run
   `cargo clippy --workspace --tests` (no new warnings) and
   `cargo nextest run -p gameserver` before committing.
@@ -76,14 +69,15 @@ Their tests are in `crates/gameserver/src/game_loop/tests/quests_tests/ct0_refer
 1. Read the Java (and `AbstractSagaQuest.java` for sagas). List its NPCs,
    items, monsters, registration calls, events, pages.
 2. Write/overwrite `scripts/qNNNNN_*.rs` from the skeleton below.
-3. Register it in `scripts/mod.rs` (if new): `pub mod qNNNNN_x;` in the
+3. Register it in `scripts/mod.rs`: `pub mod qNNNNN_x;` in the
    sorted module list and `Arc::new(qNNNNN_x::QNNNNNx),` in `build_registry`
    (keep number order). Scripts with fields use `QNNNNNx::new()`.
-4. If it replaced a Classic file: delete the tests that pinned the Classic
-   behaviour (grep the quest name and number in
-   `crates/gameserver/src/game_loop/tests/`), and remove their rows from the
-   ignored-test table in `docs/PURE_INTERLUDE.md`. Some Classic tests are
-   `#[ignore = "pure-interlude: … re-port QNNN from CT_0"]`; delete them too.
+4. Re-enable tests that wait for the quest: grep its name and number in
+   `crates/gameserver/src/game_loop/tests/` for `#[ignore]`d tests (the two
+   `quest_window` tests wait for Q00404), adapt them to the CT_0 port, and
+   remove their rows from the ignored-test table in `docs/PURE_INTERLUDE.md`.
+   Q00350 gets the soul-crystal NPC ids through `build_registry`'s
+   `_soul_crystal_npc_ids_for_q350` parameter.
 5. Write at least one test per quest (see "Tests").
 6. Cross-check every html name your code returns exists in the quest folder
    (`ls dist/game/data/scripts/quests/<Folder>/`).

@@ -46,6 +46,12 @@ Merged into `pure-interlude` (each from an agent worktree branch, then verified:
   core events, `AltVillagesRepQuestReward`): clippy clean, 3814 pass / 70 skipped. 171/344 quests ported;
   inventory re-split the rest (new Batch 1 = Q264–Q336). Kept CT_0 bugs and the Q999/NewbieHelper gap are
   in `docs/PURE_INTERLUDE.md`. Classic `q00261::give_newbie_reward` goes with Q276's re-port.
+- Classic quest cleanup (branch `quests-classic-cleanup`, user's request "start fresh"): every remaining
+  Classic quest script deleted (79 Classic versions of CT_0 quests, 32 Classic-only Q10866/Q10993–Q11023,
+  `alliance.rs`, `newbie_chain.rs`, `q00261::give_newbie_reward`) with their tests. Engine tests that used a
+  deleted quest now use CT_0 Q154 (champion quest drop, party kill credit); the two `quest_window` tests
+  are ignored until Q404 is re-ported. Q021's tests now take a lock (its Duke/Page statics raced under
+  `cargo test`'s parallel threads). Inventory: 171 ported, 173 `new`, no `replace` left.
 - Next: remaining quest batches from the inventory, one agent at a time; consider Q999 Tutorial +
   `ai/others/NewbieHelper` early (the tutorial's NPC half).
 Later idea (user): a C4 (protocol 660) variant — Mobius C4 is CT_0 minus augmentation/duels/cursed weapons/

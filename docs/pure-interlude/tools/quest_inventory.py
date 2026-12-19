@@ -90,6 +90,9 @@ def rust_index():
     return name_files, ported
 
 
+AI_SCRIPTS_READING_QUEST_STATE = {"four_sepulchers.rs", "tribe_support.rs"}
+
+
 def main():
     quests = sorted(d for d in os.listdir(CT0)
                     if os.path.isdir(os.path.join(CT0, d)) and re.match(r"Q\d{5}_", d))
@@ -111,10 +114,12 @@ def main():
                    if f.endswith((".htm", ".html"))])
         # The owner is the `qNNNNN_*.rs` file; other files only mention the
         # name (a chain's PARENT, a start gate). Non-q files (saga.rs,
-        # alliance.rs, tutorial.rs …) own a name only when no q file does.
+        # tutorial.rs …) own a name only when no q file does, and AI scripts
+        # that only read a quest's state never own it.
         mentions = sorted(name_files.get(q, []))
         rust = [f for f in mentions if f.startswith(q[:6].lower())] or \
-            [f for f in mentions if not re.match(r"q\d{5}_", f)]
+            [f for f in mentions
+             if not re.match(r"q\d{5}_", f) and f not in AI_SCRIPTS_READING_QUEST_STATE]
         status = "ported" if any(f in ported for f in rust) else (
             "replace" if rust else "new")
         rows.append(dict(num=num, dir=q, desc=desc, loc=loc, htm=htm,
@@ -254,13 +259,15 @@ def write_md(rows, saga_base_loc, deletable, odd, stale, batches):
     w("")
     w("## Rust quest files with no CT_0 counterpart (delete)")
     w("")
-    w("Every quest name these files register is absent from CT_0. Delete the "
-      "file, its `pub mod` + `Arc::new` lines in `scripts/mod.rs`, and its tests "
-      "(and their ignored-test ledger rows). Do this in the batch whose range "
-      "covers the number, or in a final cleanup pass.")
-    w("")
-    for f in deletable:
-        w(f"- `{f}` — {', '.join(sorted(stale[f]))}")
+    if deletable:
+        w("Every quest name these files register is absent from CT_0. Delete the "
+          "file, its `pub mod` + `Arc::new` lines in `scripts/mod.rs`, and its tests "
+          "(and their ignored-test ledger rows).")
+        w("")
+        for f in deletable:
+            w(f"- `{f}` — {', '.join(sorted(stale[f]))}")
+    else:
+        w("None: the Classic quest scripts were deleted on 2026-12-19.")
     if odd:
         w("")
         w("Files that register a CT_0 quest **and** a non-CT_0 name (a stray "
@@ -269,11 +276,10 @@ def write_md(rows, saga_base_loc, deletable, odd, stale, batches):
         for f in odd:
             w(f"- `{f}` — {', '.join(sorted(stale[f]))}")
     w("")
-    w("Quest scripts implemented outside `q*.rs` (re-port them in the batch "
-      "covering their numbers): `saga.rs` (`SagaQuest`, Q070–Q100 with data in "
-      "`q000NN_saga_*.rs`), `alliance.rs` (Q605/Q611), "
-      "`newbie_chain.rs`, `tribe_support.rs`, `four_sepulchers.rs` (Q620 name "
-      "reference).")
+    w("Quest code outside `q*.rs`: `saga.rs` (`SagaQuest`, the CT_0 port of "
+      "Q070–Q100, with data in `q000NN_saga_*.rs`). The AI scripts "
+      "`tribe_support.rs` and `four_sepulchers.rs` only read the state of "
+      "Q605/Q611 and Q620.")
     w("")
     with open(os.path.join(OUT, "quest_inventory.md"), "w", encoding="utf-8") as out:
         out.write("\n".join(L))

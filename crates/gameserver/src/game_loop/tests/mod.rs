@@ -2496,39 +2496,13 @@ fn ships(path: &str) -> bool {
     std::path::Path::new(path).exists()
 }
 
-/// Whether a quest page a script returns is *served*: it ships, or — for a
-/// Classic `.html` name — CT_0 ships its `.htm` twin, which is what
-/// `quests::render::load_quest_html` reads in its place.
-fn serves(path: &str) -> bool {
-    ships(path)
-        || path
-            .strip_suffix(".html")
-            .is_some_and(|s| ships(&format!("{s}.htm")))
-}
-
-/// Whether a CT_0 quest folder ships any `.html` page. CT_0 Interlude ships
-/// quest pages as `.htm` only, so the Classic `.htm`/`.html` window split
-/// the class-quest tests used to pin does not exist in this datapack.
-fn ships_any_html(dir: &str) -> bool {
-    std::fs::read_dir(dir)
-        .unwrap_or_else(|_| panic!("quest folder {dir}"))
-        .any(|e| e.unwrap().path().extension().is_some_and(|x| x == "html"))
-}
-
-/// The html of a quest page. CT_0 sends every page — quest or not — as a plain
-/// `NpcHtmlMessage`, so this is [`decode_npc_html`] under the quest-flavoured
-/// name the call sites use.
-fn decode_quest_html(pkt: &[u8]) -> Option<String> {
-    decode_npc_html(pkt)
-}
-
 /// The html of whichever packet carried it — a `.html` page rides
 /// `NpcHtmlMessage`, a `.htm` one the quest window — so a test that only cares
 /// *what* was said can ask once instead of branching on the wrapper.
 ///
 /// The `EX` branch reads the body of **any** extended packet as
 /// `(sub-opcode, npc oid, string)`, which is what the call sites this replaced
-/// did; [`decode_quest_html`] is the strict form that checks the sub-opcode.
+/// did.
 fn decode_any_html(pkt: &[u8]) -> Option<String> {
     if pkt[0] == server_packets::opcodes::NPC_HTML_MESSAGE {
         return decode_npc_html(pkt);
@@ -2551,15 +2525,6 @@ fn raw_html(rx: &mut UnboundedReceiver<bytes::Bytes>) -> Option<String> {
         .into_iter()
         .find(|p| p[0] == server_packets::opcodes::NPC_HTML_MESSAGE)
         .map(|p| String::from_utf8_lossy(&p).replace('\0', ""))
-}
-
-/// The first quest-window html waiting on `rx`, empty when none was sent —
-/// [`served_html`]'s counterpart for the quest window. Drains the queue.
-fn quest_html(rx: &mut UnboundedReceiver<bytes::Bytes>) -> String {
-    drain(rx)
-        .iter()
-        .find_map(|p| decode_quest_html(p))
-        .unwrap_or_default()
 }
 
 fn decode_npc_html(pkt: &[u8]) -> Option<String> {

@@ -102,8 +102,17 @@ fn npc_says(pkts: &[Vec<u8>]) -> Vec<String> {
 
 const Q21: &str = "Q00021_HiddenTruth";
 
+/// Q021 keeps its Duke and Page in process-wide statics, as Java does, so its
+/// tests must not run at the same time on parallel test threads.
+static Q21_STATICS: std::sync::Mutex<()> = std::sync::Mutex::new(());
+
+fn lock_q21_statics() -> std::sync::MutexGuard<'static, ()> {
+    Q21_STATICS.lock().unwrap_or_else(std::sync::PoisonError::into_inner)
+}
+
 #[test]
 fn q00021_level_gate_and_start() {
+    let _q21_statics = lock_q21_statics();
     let (mut world, mut rx) = world_with_player(62);
     add_test_npc(&mut world, NPC_OID, 31522, "Folk", 70, 50, 0, 0);
     assert_eq!(talk(&mut world, &mut rx, NPC_OID, Q21), Some(page(Q21, "31522-03.htm", NPC_OID)));
@@ -126,6 +135,7 @@ fn q00021_level_gate_and_start() {
 /// bookcase; the bookshelf removes both and their timers.
 #[test]
 fn q00021_duke_page_walk_and_bookshelf() {
+    let _q21_statics = lock_q21_statics();
     const TOMBSTONE: i32 = 31523;
     const DUKE: i32 = 31524;
     const PAGE: i32 = 31525;
@@ -194,6 +204,7 @@ fn q00021_duke_page_walk_and_bookshelf() {
 /// The Page walk's chat: the greeting on spawn and the bookcase line.
 #[test]
 fn q00021_page_chat() {
+    let _q21_statics = lock_q21_statics();
     const PAGE: i32 = 31525;
     // Stand where the Page spawns, so its chat reaches the player.
     let (mut world, mut db_rx, _link_rx) = quest_test_world();
@@ -223,6 +234,7 @@ fn q00021_page_chat() {
 
 #[test]
 fn q00021_bishops_then_innocentin_complete() {
+    let _q21_statics = lock_q21_statics();
     let (mut world, mut rx) = world_with_player(63);
     add_quest_items(
         &mut world,

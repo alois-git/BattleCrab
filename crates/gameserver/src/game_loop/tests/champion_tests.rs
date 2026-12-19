@@ -593,25 +593,25 @@ fn a_champion_pays_multiplied_adena_plus_the_reward_item() {
 /// the champion arm inside `giveItemRandomly`. Without it a champion is a pure
 /// penalty on a collection quest — ten times the HP for the same payout.
 ///
-/// Driven end to end through a real quest (`Q00358`, which asks for one snake
-/// scale per kill) rather than the helper in isolation, so the `self.npc`
+/// Driven end to end through a real quest (`Q00154`, which drops one fox fur
+/// per keltir kill) rather than the helper in isolation, so the `self.npc`
 /// lookup that resolves the champion flag is exercised on the live kill path.
 #[test]
 fn a_champion_multiplies_the_quest_item_payout() {
-    const SNAKE_SCALE: i32 = 5868;
-    const SNAKE: i32 = 20672;
+    const FOX_FUR: i32 = 1032;
+    const KELTIR: i32 = 20481;
     const PLAYER: i32 = 3001;
-    let quest = "Q00358_IllegitimateChildOfTheGoddess";
+    let quest = "Q00154_SacrificeToTheSea";
 
     // One kill of a plain mob, then of a champion, from identical worlds.
-    let scales_from_one_kill = |champion: bool| -> i64 {
+    let furs_from_one_kill = |champion: bool| -> i64 {
         let (mut world, _db, _l) = quest_test_world();
-        add_quest_items(&mut world, &[(SNAKE_SCALE, "Snake Scale", true)]);
+        add_quest_items(&mut world, &[(FOX_FUR, "Fox Fur", true)]);
         world.cfg.champion = champion_on();
         // Pin the quest rate so the assertion reads the champion factor alone.
         world.cfg.rates.rate_quest_drop = 1.0;
 
-        add_test_npc(&mut world, NPC_OID, 30862, "Folk", 60, 100, 0, 0);
+        add_test_npc(&mut world, NPC_OID, 30312, "Folk", 60, 100, 0, 0);
         let _rx = ingame_player(&mut world, 1, PLAYER, 0, 0, 0);
         world
             .objects
@@ -626,12 +626,12 @@ fn a_champion_multiplies_the_quest_item_payout() {
         handle_request_bypass_to_server(
             &mut world,
             1,
-            &bypass_body(&format!("npc_{NPC_OID}_Quest {quest} 30862-04.htm")),
+            &bypass_body(&format!("npc_{NPC_OID}_Quest {quest} 30312-04.htm")),
         );
         assert_eq!(quest_cond(&world, PLAYER, quest), Some(1), "quest started");
 
         let mob = NPC_OID + 1;
-        add_test_npc(&mut world, mob, SNAKE, "Monster", 65, 30, 0, 0);
+        add_test_npc(&mut world, mob, KELTIR, "Monster", 65, 30, 0, 0);
         world
             .objects
             .get_component_mut::<Npc>(&mob)
@@ -639,12 +639,12 @@ fn a_champion_multiplies_the_quest_item_payout() {
             .champion = champion;
         world.force_roll(0); // give_item_randomly roll_f64 → hit
         crate::game_loop::npc::npc_do_die(&mut world, mob, PLAYER);
-        item_count(&world, PLAYER, SNAKE_SCALE)
+        item_count(&world, PLAYER, FOX_FUR)
     };
 
-    let plain = scales_from_one_kill(false);
-    let champ = scales_from_one_kill(true);
-    assert_eq!(plain, 1, "a plain kill pays the script's flat 1 scale");
+    let plain = furs_from_one_kill(false);
+    let champ = furs_from_one_kill(true);
+    assert_eq!(plain, 1, "a plain kill pays the script's flat 1 fur");
     assert_eq!(
         champ, 5,
         "a champion kill pays ChampionRewardsAmount (5.0) times as much"
@@ -655,20 +655,20 @@ fn a_champion_multiplies_the_quest_item_payout() {
 /// flagged from before `ChampionEnable` was turned off pays the plain amount.
 #[test]
 fn the_quest_item_multiplier_respects_the_master_gate() {
-    const SNAKE_SCALE: i32 = 5868;
-    const SNAKE: i32 = 20672;
+    const FOX_FUR: i32 = 1032;
+    const KELTIR: i32 = 20481;
     const PLAYER: i32 = 3001;
-    let quest = "Q00358_IllegitimateChildOfTheGoddess";
+    let quest = "Q00154_SacrificeToTheSea";
 
     let (mut world, _db, _l) = quest_test_world();
-    add_quest_items(&mut world, &[(SNAKE_SCALE, "Snake Scale", true)]);
+    add_quest_items(&mut world, &[(FOX_FUR, "Fox Fur", true)]);
     world.cfg.champion = ChampionConfig {
         enable: false,
         ..champion_on()
     };
     world.cfg.rates.rate_quest_drop = 1.0;
 
-    add_test_npc(&mut world, NPC_OID, 30862, "Folk", 60, 100, 0, 0);
+    add_test_npc(&mut world, NPC_OID, 30312, "Folk", 60, 100, 0, 0);
     let _rx = ingame_player(&mut world, 1, PLAYER, 0, 0, 0);
     world
         .objects
@@ -683,11 +683,11 @@ fn the_quest_item_multiplier_respects_the_master_gate() {
     handle_request_bypass_to_server(
         &mut world,
         1,
-        &bypass_body(&format!("npc_{NPC_OID}_Quest {quest} 30862-04.htm")),
+        &bypass_body(&format!("npc_{NPC_OID}_Quest {quest} 30312-04.htm")),
     );
 
     let mob = NPC_OID + 1;
-    add_test_npc(&mut world, mob, SNAKE, "Monster", 65, 30, 0, 0);
+    add_test_npc(&mut world, mob, KELTIR, "Monster", 65, 30, 0, 0);
     world
         .objects
         .get_component_mut::<Npc>(&mob)
@@ -696,7 +696,7 @@ fn the_quest_item_multiplier_respects_the_master_gate() {
     world.force_roll(0);
     crate::game_loop::npc::npc_do_die(&mut world, mob, PLAYER);
     assert_eq!(
-        item_count(&world, PLAYER, SNAKE_SCALE),
+        item_count(&world, PLAYER, FOX_FUR),
         1,
         "ChampionEnable = False → no multiplier, even on a flagged mob"
     );
