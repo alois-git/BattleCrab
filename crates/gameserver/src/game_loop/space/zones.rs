@@ -110,20 +110,7 @@ pub(crate) fn revalidate_zone(world: &mut World, object_id: i32, force: bool) {
             speeds.swimming = swimming;
         }
         if swimming {
-            // `onEnter`: a transform that can't swim is cancelled instead of
-            // being rebroadcast — `stopTransformation` sends its own UserInfo,
-            // which is why Java's `else` skips the broadcast on that branch.
-            let cant_swim = world
-                .objects
-                .get_component::<crate::model::Player>(&object_id)
-                .map(|p| p.transform_id)
-                .filter(|&id| id != 0)
-                .is_some_and(|id| world.data.transforms.get(id).is_some_and(|tf| !tf.can_swim));
-            if cant_swim {
-                crate::game_loop::admin::transforms::remove_transform(world, object_id);
-            } else {
-                crate::game_loop::character::player_info::broadcast_user_info(world, object_id);
-            }
+            crate::game_loop::character::player_info::broadcast_user_info(world, object_id);
         } else {
             // `onExit`: Java skips the broadcast mid-teleport (the arrival
             // sends a full UserInfo anyway).
@@ -282,11 +269,8 @@ pub(crate) fn refresh_siege_zone_flag(world: &mut World, object_id: i32) {
     }
 }
 
-/// `SiegeZone.onEnter`'s two mount legs, both gated on
-/// `AllowRideMountsDuringSiege` (**False** on this dist): a mounted player is
-/// **dismounted**, and one wearing a `RIDING_MODE` transformation (the
-/// horse/bike rides) is **untransformed**. Silent in Java — neither sends a
-/// message.
+/// `SiegeZone.onEnter`'s mount leg, gated on `AllowRideMountsDuringSiege`
+/// (**False** on this dist): a mounted player is **dismounted**, silently.
 ///
 /// The wyvern leg above them is gated on `AllowRideWyvernDuringSiege`, True
 /// here, so it never fires.
@@ -294,21 +278,12 @@ pub(crate) fn dismount_for_siege(world: &mut World, object_id: i32) {
     if world.cfg.feature.allow_ride_mounts_during_siege {
         return;
     }
-    let (mounted, transform_id) = world
+    let mounted = world
         .objects
         .get_component::<crate::model::Player>(&object_id)
-        .map_or((false, 0), |p| (p.is_mounted(), p.transform_id));
+        .is_some_and(|p| p.is_mounted());
     if mounted {
         crate::game_loop::admin::mounts::dismount(world, object_id);
-    }
-    if transform_id != 0
-        && world
-            .data
-            .transforms
-            .get(transform_id)
-            .is_some_and(|t| t.riding)
-    {
-        crate::game_loop::admin::transforms::remove_transform(world, object_id);
     }
 }
 

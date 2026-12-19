@@ -834,7 +834,7 @@ fn a_zero_cap_means_unlimited() {
 }
 
 /// The `canRegister` gates that only became expressible once their subsystems
-/// landed — duel, instance, siege zone, transformed, flying, and an olympiad
+/// landed — duel, instance, siege zone, flying, and an olympiad
 /// bout already in progress.
 ///
 /// Table-driven because the failure that matters is a *missing* clause, and one
@@ -857,12 +857,6 @@ fn can_register_honours_every_ported_busy_gate() {
                 .get_component_mut::<model::components::space::ZoneFlags>(&100)
                 .unwrap()
                 .mask |= crate::data::zone_data::ZoneKind::Siege.bit();
-        }),
-        ("transformed", |w| {
-            w.objects
-                .get_component_mut::<Player>(&100)
-                .unwrap()
-                .transform_id = 111;
         }),
         ("flying", |w| {
             w.objects

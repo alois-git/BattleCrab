@@ -63,7 +63,6 @@ pub mod spawn_data;
 pub mod stat_bonus;
 pub mod static_object_data;
 pub mod teleporter_data;
-pub mod transform_data;
 pub mod xml;
 pub mod xp_lost;
 pub mod zone_data;
@@ -103,7 +102,6 @@ pub use spawn_data::SpawnData;
 pub use stat_bonus::StatBonus;
 pub use static_object_data::StaticObjectData;
 pub use teleporter_data::TeleporterData;
-pub use transform_data::TransformData;
 pub use xp_lost::PlayerXpPercentLostData;
 pub use zone_data::ZoneData;
 
@@ -291,7 +289,6 @@ pub struct GameData {
     pub residence_functions: residence_function_data::ResidenceFunctionData,
     /// Gatekeeper teleport lists (G15.5), see [`TeleporterData`].
     pub teleporters: TeleporterData,
-    pub transforms: TransformData,
     pub armor_sets: armor_set_data::ArmorSetData,
     /// Enchant chance engine (rate groups + branded scrolls), see [`EnchantData`].
     pub enchant: EnchantData,
@@ -463,7 +460,6 @@ impl GameData {
                 file_path,
             ),
             teleporters: TeleporterData::load_from(file_path),
-            transforms: TransformData::load_from(file_path),
             armor_sets: armor_set_data::ArmorSetData::load_from(file_path),
             enchant: EnchantData::load_from(file_path),
             enchant_skill_tree: enchant_skill_tree_data::EnchantSkillTreeData::load_from(file_path),
@@ -553,7 +549,6 @@ impl GameData {
             castle_siege_guards: castle_siege_guards::CastleSiegeGuards::empty(),
             residence_functions: residence_function_data::ResidenceFunctionData::default(),
             teleporters: TeleporterData::empty(),
-            transforms: TransformData::empty(),
             armor_sets: armor_set_data::ArmorSetData::empty(),
             enchant: EnchantData::empty(),
             enchant_skill_tree: enchant_skill_tree_data::EnchantSkillTreeData::empty(),

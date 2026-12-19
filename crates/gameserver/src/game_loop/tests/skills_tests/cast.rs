@@ -269,49 +269,6 @@ fn broadcast_is_scoped_to_surrounding_regions() {
     );
 }
 
-/// **A non-combat transform cannot walk into range to cast** — Java's "while
-/// flying there is no move to cast" (`checkTransformed(t -> !t.isCombat())` →
-/// SM 748 + `ActionFailed`, `maybeMoveToPawn` returning true).
-///
-/// The discrimination is the point: a COMBAT form walks as normal. Asserting
-/// only the refusal would pass just as well if the gate ignored the flag and
-/// refused everyone.
-#[test]
-#[ignore = "pure-interlude: CT_0 Interlude has no transformation system (no stats/transformations, no Transformation effect in its skills)"]
-fn a_non_combat_transform_is_refused_a_walk_to_cast() {
-    use model::Player;
-
-    let refused_for = |transform_id: i32| -> bool {
-        let (mut world, ..) = cast_test_world();
-        world.data.transforms = crate::data::TransformData::load_from(crate::data::DIST_GAME);
-        let mut rx = ingame_caster(&mut world, 1, 3001, 0, 0);
-        // A target far enough that the cast needs a walk.
-        let _target_rx = ingame_caster(&mut world, 2, 3002, 5000, 0);
-        world
-            .objects
-            .get_component_mut::<Player>(&3001)
-            .unwrap()
-            .transform_id = transform_id;
-        set_target(&mut world, 1, 3001, Some(3002));
-        drain(&mut rx);
-        handle_request_magic_skill_use(&mut world, 1, &magic_skill_use_body(1015, false));
-        ids_after_opcode(&drain(&mut rx), server_packets::opcodes::SYSTEM_MESSAGE).contains(
-            &server_packets::sm_ids::THE_DISTANCE_IS_TOO_FAR_AND_SO_THE_CASTING_HAS_BEEN_STOPPED,
-        )
-    };
-
-    // Transform 101 is NON_COMBAT on this dist; 1 is COMBAT.
-    assert!(
-        refused_for(101),
-        "a non-combat form is refused the walk-to-cast"
-    );
-    assert!(
-        !refused_for(1),
-        "a COMBAT form walks as normal — the gate reads the flag, not merely 'is transformed'"
-    );
-    assert!(!refused_for(0), "and an untransformed player is unaffected");
-}
-
 /// **Spiritshots speed the cast up**: `calcSkillTimeFactor`'s
 /// `spiritshotHitTime` is 0.4, so a charged mage casts at `matkSpdMul × 1.4`.
 /// The port had no shot term in the factor at all, so a spiritshot bought

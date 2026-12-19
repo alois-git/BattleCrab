@@ -648,11 +648,6 @@ pub struct CharacterConfig {
     /// is **True**) but empty-handed: this dist's base-class trees carry no
     /// forgotten-scroll entries for it to include.
     pub auto_learn_fs_skills: bool,
-    /// `AltTransformationWithoutQuest` — **False**, so Java requires
-    /// `Q00136_MoreThanMeetsTheEye` completed before a transformation skill can
-    /// be learned. The port parses no `transformSkillTree.xml`, so no
-    /// transformation skill is learnable and the gate has nothing to guard.
-    pub allow_transform_without_quest: bool,
 
     // --- The last of Character.ini ----------------------------------------
     /// `MaxPersonalFamePoints` — the ceiling `Player.setFame` clamps to
@@ -900,7 +895,6 @@ impl Default for CharacterConfig {
             base_dualclass_level: 80,
             alt_game_subclass_everywhere: true,
             auto_learn_fs_skills: true,
-            allow_transform_without_quest: false,
             max_personal_fame_points: 0,
             fortress_zone_fame_task_frequency: 300,
             fortress_zone_fame_acquire_points: 0,
@@ -1363,10 +1357,6 @@ impl CharacterConfig {
                 .get_bool("AltSubclassEverywhere", d.alt_game_subclass_everywhere),
             auto_learn_fs_skills: p
                 .get_bool("AutoLearnForgottenScrollSkills", d.auto_learn_fs_skills),
-            allow_transform_without_quest: p.get_bool(
-                "AltTransformationWithoutQuest",
-                d.allow_transform_without_quest,
-            ),
             max_personal_fame_points: p
                 .get_int("MaxPersonalFamePoints", d.max_personal_fame_points),
             fortress_zone_fame_task_frequency: p.get_int(

@@ -859,7 +859,6 @@ async fn character_create_inserts_into_real_schema() {
         castle_siege_guards: crate::data::castle_siege_guards::CastleSiegeGuards::empty(),
         residence_functions: crate::data::residence_function_data::ResidenceFunctionData::default(),
         teleporters: crate::data::TeleporterData::empty(),
-        transforms: crate::data::TransformData::empty(),
         armor_sets: crate::data::armor_set_data::ArmorSetData::empty(),
         enchant: crate::data::EnchantData::empty(),
         enchant_skill_tree: crate::data::enchant_skill_tree_data::EnchantSkillTreeData::empty(),

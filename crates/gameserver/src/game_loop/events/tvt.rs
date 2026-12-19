@@ -961,23 +961,15 @@ fn can_register(world: &mut World, client_id: u32, player: i32) -> bool {
         );
         return false;
     }
-    let (flying, transformed) = world
+    let flying = world
         .objects
         .get_component::<Player>(&player)
-        .map_or((false, false), |p| (p.is_flying(), p.transform_id != 0));
+        .is_some_and(|p| p.is_flying());
     if flying {
         helpers::send_message(
             world,
             client_id,
             "You cannot register on the event while flying.",
-        );
-        return false;
-    }
-    if transformed {
-        helpers::send_message(
-            world,
-            client_id,
-            "You cannot register on the event while on a transformed state.",
         );
         return false;
     }

@@ -693,36 +693,6 @@ fn maybe_move_to_pawn(
         return true;
     }
 
-    // "while flying there is no move to cast": a player who would have to walk
-    // into range to finish a cast is refused outright while transformed into a
-    // **non-combat** form, rather than walked there. `checkTransformed(t ->
-    // !t.isCombat())` in Java — so an untransformed player, or one in a COMBAT
-    // form (89 of the 174 templates on this dist), is unaffected.
-    if matches!(
-        world
-            .objects
-            .get_component::<components::combat::Intent>(&object_id),
-        Some(components::combat::Intent(PlayerIntent::Cast { .. }))
-    ) {
-        let non_combat_form = world
-            .objects
-            .get_component::<crate::model::Player>(&object_id)
-            .filter(|p| p.transform_id != 0)
-            .and_then(|p| world.data.transforms.get(p.transform_id))
-            .is_some_and(|tr| !tr.combat);
-        if non_combat_form {
-            if let Some(cid) = helpers::client_for_player(world, object_id) {
-                crate::game_loop::helpers::send_sm_and_action_failed(
-                    world,
-                    cid,
-                    sm_ids::THE_DISTANCE_IS_TOO_FAR_AND_SO_THE_CASTING_HAS_BEEN_STOPPED,
-                    &[],
-                );
-            }
-            return true;
-        }
-    }
-
     let mut offset = offset_value;
     if followable {
         // `startFollow(target, offset)`. A moving pawn is chased 100 units

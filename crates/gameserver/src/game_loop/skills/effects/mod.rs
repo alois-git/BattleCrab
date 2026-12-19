@@ -91,7 +91,7 @@ pub(crate) use ticks::{
 pub(crate) use traits::pvp_pve_bonus_for_test;
 pub(crate) use traits::{
     buff_level, calc_attack_trait_bonus, calc_general_trait_bonus, calc_weakness_bonus,
-    calc_weapon_trait_bonus, caster_display_name, caster_str_bonus, maybe_buff_level,
+    calc_weapon_trait_bonus, caster_display_name, caster_str_bonus,
     merge_attack_traits, merge_defence_traits, merge_skill_rates, mp_consume_for,
     player_or_npc_level, pvp_pve_bonus, refresh_passive_skill_rates, remove_attack_traits,
     remove_defence_traits, remove_skill_rates, reuse_time_for,
@@ -966,16 +966,6 @@ pub(crate) fn apply_skill_effects(
                 rebalance_party_hp(world, caster_oid, skill);
             }
             SkillEffect::Cp { amount, percent } => cp(world, target_oid, *amount, *percent),
-            // `Transformation.instant` — the state mutation half of
-            // `//transform` (display id, collision, granted transform skills,
-            // recomputed speed); no broadcast here, since the buff landing
-            // below sends `UserInfo`/`CharInfo` and the transform-specific
-            // extras (self AVE + SkillList refresh). The cast-time gate in
-            // `skills::cast` already refuses a second transform, so this is
-            // never reached while `transform_id != 0`.
-            SkillEffect::Transform { transformation_id } => {
-                crate::game_loop::admin::transforms::apply_transform_state(world, target_oid, *transformation_id);
-            }
             SkillEffect::ProtectionBlessing => {}
             // DefenceTrait (Mental Shield / Resist Shock), VampiricAttack
             // (Vampiric Rage), and AttackTrait ("Detect <Category> Weakness"):

@@ -483,7 +483,6 @@ fn a_gm_granted_cursed_weapon_arms_its_expiry() {
 // Login restore + the equip locks it depends on
 // ---------------------------------------------------------------------------
 
-const DIST: &str = crate::data::DIST_GAME;
 const AKAMANAH: i32 = 8689; // Blood Sword Akamanah
 /// Squire's Sword — an ordinary one-hand weapon to try swapping to. CT_0
 /// numbers it 2369 (`stats/items/02300-02399.xml`, `rhand`); its 7816 is a
@@ -491,11 +490,9 @@ const AKAMANAH: i32 = 8689; // Blood Sword Akamanah
 const SQUIRES_SWORD: i32 = 2369;
 
 /// Load the data the login restore actually reads: skills (the cursed skill and
-/// its max level), transforms (none on CT_0) and items (body parts for the equip
-/// gates).
+/// its max level) and items (body parts for the equip gates).
 fn load_curse_data(world: &mut World) {
     world.data.skill_data = dist::skills_owned();
-    world.data.transforms = crate::data::TransformData::load_from(DIST);
     world.data.item_data = dist::items_owned();
     // After the skills, so the weapons resolve their real `skill_max_level`
     // on the first pass.
@@ -547,7 +544,6 @@ fn relog_restores_the_curse() {
         p.cursed_weapon_equipped_id, ZARICHE,
         "the curse flag every gate reads is back"
     );
-    assert_eq!(p.transform_id, 0, "CT_0 cursed weapons do not transform");
     let book = &world
         .objects
         .get_component::<SkillBook>(&PICKER_OID)
@@ -606,7 +602,6 @@ fn relog_of_a_bystander_restores_nothing() {
 
     let p = world.objects.get_component::<Player>(&PICKER_OID).unwrap();
     assert_eq!(p.cursed_weapon_equipped_id, 0, "not this character's curse");
-    assert_eq!(p.transform_id, 0, "and no transform");
 }
 
 /// `EnterWorld`'s "Remove demonic weapon if character is not cursed weapon
@@ -918,7 +913,6 @@ fn wielder_death_drops_the_weapon() {
     assert_eq!(p.cursed_weapon_equipped_id, 0, "curse lifted");
     assert_eq!(p.reputation, 1234, "saved reputation restored");
     assert_eq!(p.pk_kills, 5, "saved pk-kills restored");
-    assert_eq!(p.transform_id, 0, "back to their own body");
     let cw = &world.cursed_weapons[idx];
     assert!(
         cw.is_dropped && !cw.is_activated,

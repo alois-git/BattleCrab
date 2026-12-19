@@ -197,8 +197,7 @@ fn admin_geo_pos_no_geodata() {
     );
 }
 
-/// `//event_trigger` fans the 0xCF packet out (self included). (`//playmovie`
-/// has no Interlude scene player.)
+/// `//event_trigger` fans the 0xCF packet out (self included).
 #[test]
 fn admin_event_trigger_sends_its_packet() {
     let (mut world, ..) = admin_world();

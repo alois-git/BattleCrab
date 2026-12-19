@@ -20,10 +20,8 @@
 //! 4. on failure sends `S1_CANNOT_BE_USED_DUE_TO_UNSUITABLE_TERMS` — **except**
 //!    when the caster targeted themselves with a bad skill, which is silent.
 //!
-//! Individual handlers may send their *own* message first (the transform family
-//! is the loudest), and Java sends **both**: the specific one, then the generic
-//! one. The port previously sent only the specific one from its inline
-//! transform block, which is why folding that block in here changes two tests.
+//! Individual handlers may send their *own* message first, and Java sends
+//! **both**: the specific one, then the generic one.
 //!
 //! # Fail-open is still the default for unported names
 //!
@@ -62,6 +60,9 @@ pub(crate) struct Refusal(pub Option<RefusalLine>);
 /// string.
 pub(crate) enum RefusalLine {
     Sm(i16),
+    // No ported CT_0 condition sends a plain-text line since the transform
+    // gates went; kept for the handlers that do (`sendMessage`).
+    #[allow(dead_code)]
     Text(&'static str),
 }
 
@@ -324,22 +325,11 @@ fn eval(
                 .and_then(|oid| helpers::level_of(world, oid))
                 .is_some_and(|lvl| lvl >= *min && lvl <= *max))
         }
-        skill::condition::SkillCondition::CanTransform => can_transform(world, caster),
         skill::condition::SkillCondition::CanSummon => ok(can_summon(world, caster)),
         skill::condition::SkillCondition::CanSummonPet => can_summon_pet(world, caster),
         // `caster.isPlayer() && !isSubClassActive()`.
         skill::condition::SkillCondition::OpMainjob => {
             ok(helpers::player(world, caster).is_some_and(|p| p.class_index == 0))
-        }
-        // `transformId > 0 ? getTransformationId() != transformId : !isTransformed()`.
-        skill::condition::SkillCondition::CannotUseInTransform { transform_id } => {
-            ok(helpers::player(world, caster).is_some_and(|p| {
-                if *transform_id > 0 {
-                    p.transform_id != *transform_id
-                } else {
-                    p.transform_id == 0
-                }
-            }))
         }
         skill::condition::SkillCondition::OpPledge { level } => ok(helpers::player(world, caster)
             .and_then(|p| world.clans.get(&p.clan_id))
@@ -538,7 +528,6 @@ fn eval(
             possess_holything(world, caster, skill, target)
         }
         skill::condition::SkillCondition::CallPc => call_pc(world, caster),
-        skill::condition::SkillCondition::CanUntransform => can_untransform(world, caster),
         // ---- target state --------------------------------------------------
         skill::condition::SkillCondition::TargetPc => ok(is_player(world, target)),
         skill::condition::SkillCondition::TargetRace { race } => {
@@ -870,58 +859,6 @@ fn is_clan_leader(world: &World, p: &Player) -> bool {
             .is_some_and(|c| c.leader_id == p.object_id)
 }
 
-/// `CanTransformSkillCondition`, in Java's own order. Each leg has its own
-/// message; the generic refusal follows it, which is the behaviour change from
-/// the inline block this replaces (that one sent only the specific message).
-fn can_transform(world: &World, caster: i32) -> Result<(), Refusal> {
-    let Some(p) = helpers::player(world, caster) else {
-        return Err(Refusal(None));
-    };
-    // `isAlikeDead() || isCursedWeaponEquipped()` — silent.
-    if helpers::is_dead(world, caster) || p.cursed_weapon_equipped_id != 0 {
-        return Err(Refusal(None));
-    }
-    if p.sitting {
-        return Err(Refusal(Some(RefusalLine::Text(
-            "You cannot transform while sitting.",
-        ))));
-    }
-    if p.transform_id != 0 {
-        return Err(Refusal(Some(RefusalLine::Text(
-            "You already polymorphed and cannot polymorph again.",
-        ))));
-    }
-    if world
-        .objects
-        .get_component::<components::stats::Speeds>(&caster)
-        .is_some_and(|s| s.swimming)
-    {
-        return Err(Refusal(Some(RefusalLine::Text(
-            "You cannot polymorph into the desired form in water.",
-        ))));
-    }
-    if p.is_mounted() {
-        return Err(Refusal(Some(RefusalLine::Text(
-            "You cannot transform while riding a pet.",
-        ))));
-    }
-    // **Deliberate deviation, carried over from the inline block this replaces.**
-    // Java has *two* transform gates: `ConditionPlayerCanTransform` (the
-    // `DocumentBase` item-condition system) ends with this
-    // registered-on-an-event leg, while `CanTransformSkillCondition` — the one
-    // a `<skill><conditions>` block actually resolves to — does not. Java would
-    // therefore let a TvT entrant transform via a skill. The port keeps the
-    // stricter leg on the skill path too rather than silently opening it up;
-    // the divergence is here, in one place, instead of implied by a merged
-    // block. Java's own text line, not a SystemMessageId.
-    if world.events.tvt.player_list.contains(&caster) {
-        return Err(Refusal(Some(RefusalLine::Text(
-            "You cannot transform while registered on an event.",
-        ))));
-    }
-    Ok(())
-}
-
 /// `CanSummonSkillCondition` minus the airship leg (no airships on this dist).
 /// Java's `isSpawnProtected`/`isTeleportProtected` are the post-login and
 /// post-teleport grace windows; the port models the teleport half only.
@@ -1156,36 +1093,6 @@ fn possess_holything(
         || !is_leader
     {
         return Err(Refusal(None));
-    }
-    Ok(())
-}
-
-/// `CanUntransformSkillCondition` — may this caster drop their transform?
-///
-/// Two of Java's three legs refuse silently (dead, or holding a cursed weapon).
-/// The third is the one the `LandingZone` kind exists for: a wyvern rider has
-/// to be low enough, and the 69 landing zones are where "low enough" is.
-fn can_untransform(world: &World, caster: i32) -> Result<(), Refusal> {
-    let Some(p) = helpers::player(world, caster) else {
-        return Err(Refusal(None));
-    };
-    // `isAlikeDead() || isCursedWeaponEquipped()`.
-    if helpers::is_dead(world, caster)
-        || flags_of(world, caster) & skill::effect_flag::FAKE_DEATH != 0
-        || p.cursed_weapon_equipped_id != 0
-    {
-        return Err(Refusal(None));
-    }
-    // `isFlyingMounted()` — the wyvern, the one flying mount on this chronicle.
-    const MOUNT_WYVERN: u8 = 2;
-    if p.mount_type == MOUNT_WYVERN {
-        let over_landing = maybe_position(world, caster)
-            .is_some_and(|pos| world.data.zone_data.in_landing_zone(pos.x, pos.y, pos.z));
-        if !over_landing {
-            return Err(Refusal(Some(RefusalLine::Text(
-                "You are too high to perform this action.",
-            ))));
-        }
     }
     Ok(())
 }

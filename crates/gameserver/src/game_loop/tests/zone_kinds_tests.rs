@@ -9,8 +9,6 @@
 use super::*;
 
 use crate::data::zone_data::{MotherTreeParams, Zone, ZoneKind};
-use crate::model::Player;
-use crate::model::components::space::Position;
 
 const PLAYER: i32 = 9701;
 const CID: u32 = 1;
@@ -150,60 +148,14 @@ fn a_no_summon_friend_zone_blocks_summon_friend() {
 // LandingZone
 // ---------------------------------------------------------------------------
 
-/// `CanUntransformSkillCondition`'s altitude leg — the only reason
-/// `LandingZone` exists. A wyvern rider may drop their transform over one of
-/// the 69 landing zones and nowhere else; anyone on foot is unaffected.
-#[test]
-fn a_wyvern_rider_may_only_untransform_over_a_landing_zone() {
-    use crate::model::skill::condition::SkillCondition;
-    let (mut world, ..) = test_world();
-    let _rx = ingame_player(&mut world, CID, PLAYER, 0, 0, 0);
-    let ok = |w: &World| {
-        conditions::check_for_test(w, PLAYER, PLAYER, &[SkillCondition::CanUntransform])
-    };
-    assert!(ok(&world), "on foot, anywhere");
-
-    const MOUNT_WYVERN: u8 = 2;
-    world
-        .objects
-        .get_component_mut::<Player>(&PLAYER)
-        .unwrap()
-        .mount_type = MOUNT_WYVERN;
-    assert!(!ok(&world), "in the air, outside a landing zone");
-
-    world
-        .data
-        .zone_data
-        .insert(zone_at_origin(ZoneKind::Landing, None));
-    assert!(ok(&world), "and permitted once over one");
-}
-
-/// The zone is a *place*, not a flag on the player: stepping out of its cuboid
-/// is what changes the answer.
+/// The zone is a *place*: its cuboid decides the answer.
 #[test]
 fn the_landing_zone_is_geometric() {
-    use crate::model::skill::condition::SkillCondition;
     let (mut world, ..) = test_world();
-    let _rx = ingame_player(&mut world, CID, PLAYER, 0, 0, 0);
-    const MOUNT_WYVERN: u8 = 2;
-    world
-        .objects
-        .get_component_mut::<Player>(&PLAYER)
-        .unwrap()
-        .mount_type = MOUNT_WYVERN;
     world
         .data
         .zone_data
         .insert(zone_at_origin(ZoneKind::Landing, None));
-    let ok = |w: &World| {
-        conditions::check_for_test(w, PLAYER, PLAYER, &[SkillCondition::CanUntransform])
-    };
-    assert!(ok(&world), "inside");
-
-    world
-        .objects
-        .get_component_mut::<Position>(&PLAYER)
-        .unwrap()
-        .x = 5000;
-    assert!(!ok(&world), "outside");
+    assert!(world.data.zone_data.in_landing_zone(0, 0, 0), "inside");
+    assert!(!world.data.zone_data.in_landing_zone(5000, 0, 0), "outside");
 }

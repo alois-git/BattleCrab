@@ -495,37 +495,6 @@ fn op_mainjob_wants_the_base_class() {
     );
 }
 
-/// `CannotUseInTransform` — with no id it means "not transformed at all"; with
-/// one it bars only that transformation.
-#[test]
-fn cannot_use_in_transform_reads_the_id_when_it_has_one() {
-    let (mut world, ..) = dist_world();
-    let _rx = ingame_caster(&mut world, CID, CASTER, 0, 0);
-    let any = [SkillCondition::CannotUseInTransform { transform_id: 0 }];
-    let one = [SkillCondition::CannotUseInTransform { transform_id: 111 }];
-
-    assert!(check_for_test(&world, CASTER, CASTER, &any));
-    assert!(check_for_test(&world, CASTER, CASTER, &one));
-
-    world
-        .objects
-        .get_component_mut::<Player>(&CASTER)
-        .expect("player")
-        .transform_id = 111;
-    assert!(!check_for_test(&world, CASTER, CASTER, &any), "transformed");
-    assert!(!check_for_test(&world, CASTER, CASTER, &one), "that one");
-
-    world
-        .objects
-        .get_component_mut::<Player>(&CASTER)
-        .expect("player")
-        .transform_id = 112;
-    assert!(
-        check_for_test(&world, CASTER, CASTER, &one),
-        "a different transformation passes the id-scoped gate"
-    );
-}
-
 /// `OpPledge` — a clan of at least the given level.
 #[test]
 fn op_pledge_wants_a_clan_of_that_level() {

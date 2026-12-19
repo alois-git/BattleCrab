@@ -601,7 +601,7 @@ fn admin_ave_abnormal_toggles_a_pinned_visual() {
 
 // ---------------------------------------------------------------------------
 // AdminEffects' G19 tail: //setteam, //para, //settargetable, //event_trigger,
-// //playmovie, //bighead.
+// //bighead.
 // ---------------------------------------------------------------------------
 
 /// `//setteam blue` colors the aura (self when untargeted); `//setteam none`
@@ -919,15 +919,13 @@ fn setinvis_toggles_the_targeted_player() {
     );
 }
 
-/// **`//ave_abnormal` with no argument opens the effect list.** Java's
-/// `AdminEffects` treats a missing (or numeric) first token as "show the menu"
-/// and pages `AbnormalVisualEffect.values()` 100 at a time into
-/// `data/html/admin/ave_abnormal.htm`; only a non-numeric token toggles an
-/// effect. The port only printed a usage line, so the Game panel's "Abnormal
-/// Visual Effects" button opened nothing.
+/// **`//ave_abnormal` serves CT_0's static page.** CT_0 `AdminEffects` answers
+/// a bare `//ave_abnormal` with the usage line and, like every `ave_` command,
+/// ends in `showMainPage` → `html/admin/ave_abnormal.htm`: a fixed set of
+/// named buttons (`admin_ave_abnormal DOT_BLEEDING $qbox`, …), not Classic's
+/// generated, paged `AbnormalVisualEffect.values()` list.
 #[test]
-#[ignore = "pure-interlude: CT_0 AdminEffects answers a bare //ave_abnormal with a usage line and serves a static html/admin/ave_abnormal.htm (named buttons, no PageBuilder list) — the handler still follows Classic and needs porting"]
-fn ave_abnormal_without_args_serves_the_paged_effect_list() {
+fn ave_abnormal_serves_the_static_ct0_page() {
     const ROOT: &str = crate::data::DIST_GAME;
     let (mut world, ..) = admin_world();
     world.data.root = ROOT.to_string();
@@ -935,32 +933,33 @@ fn ave_abnormal_without_args_serves_the_paged_effect_list() {
     drain(&mut rx);
 
     on_packet(&mut world, 1, build_admin("ave_abnormal"));
-    let page0 = drain(&mut rx)
+    let pkts = drain(&mut rx);
+    let page = pkts
         .iter()
         .filter_map(|p| decode_npc_html(p))
         .next()
         .expect("the menu html is served");
+    assert!(page.contains("Abnormal Visual Effects"), "ave_abnormal.htm");
     assert!(
-        page0.contains("Abnormal Visual Effects"),
-        "ave_abnormal.htm was loaded"
+        page.contains("admin_ave_abnormal DOT_BLEEDING $qbox"),
+        "the htm's own buttons, unfilled"
     );
     assert!(
-        page0.contains("admin_ave_abnormal STUN") && page0.contains("STUN(64)"),
-        "each effect is a button that re-enters the command by name (CT_0 mask)"
-    );
-    // CT_0's `AbnormalVisualEffect` list fits on one 100-entry page: no pager.
-    assert!(
-        !page0.contains("bypass -h admin_ave_abnormal 1"),
-        "a single page needs no pager"
+        !page.contains("%abnormals%") && !page.contains("icon=teleport"),
+        "no generated list"
     );
 
-    // A name still toggles, so the buttons work.
+    // A name toggles the effect on the target and re-serves the page.
     world.objects.add_components(&7501, TargetRef(Some(7501)));
     on_packet(&mut world, 1, build_admin("ave_abnormal STUN"));
     let stun = crate::model::skill::abnormal::abnormal_visual_index("STUN").unwrap();
     assert!(
         abnormal::visual_effects(&world, 7501).contains(&stun),
         "clicking a button applies the effect"
+    );
+    assert!(
+        drain(&mut rx).iter().any(|p| decode_npc_html(p).is_some()),
+        "and the page comes back"
     );
 }
 
@@ -969,8 +968,7 @@ fn ave_abnormal_without_args_serves_the_paged_effect_list() {
 /// showMainPage(...)`, which re-serves `effects_menu.htm` — or `social.htm`
 /// for the social commands, the panel's own sub-page. The port ran the action
 /// and sent nothing, so every button press dropped the panel and "Social"
-/// opened nothing at all. `//transform_menu` belongs to `AdminTransform` and
-/// has its own page (`transform.htm`), not the main GM menu the port served.
+/// opened nothing at all.
 #[test]
 fn effects_panel_menu_commands_reserve_their_pages() {
     const ROOT: &str = crate::data::DIST_GAME;

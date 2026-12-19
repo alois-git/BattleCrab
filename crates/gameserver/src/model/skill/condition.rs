@@ -18,11 +18,6 @@ pub enum SkillCondition {
     EquipWeapon { mask: u32 },
     /// `EquipShield` — the secondary slot holds an `ArmorType.SHIELD`.
     EquipShield,
-    /// `CanUntransform` — may this caster drop their transform? The only leg
-    /// that ever refuses on this dist is the altitude one: a **flying-mounted**
-    /// player (a wyvern rider) must be standing over a `LandingZone`, which is
-    /// what those 69 zones exist for.
-    CanUntransform,
     /// `Op1hWeapon` / `Op2hWeapon` — the equipped weapon is of a listed type
     /// **and** its body part is (or is not) `SLOT_LR_HAND`. Java returns on the
     /// first type match rather than continuing, so a weapon of a listed type
@@ -69,9 +64,6 @@ pub enum SkillCondition {
     TargetPc,
     /// `OpCallPc` — Summon Friend's caster-side gate.
     CallPc,
-    /// `CanTransform` — the transform scroll family's gate. Replaces the
-    /// ad-hoc block that used to sit inline in `cast.rs`.
-    CanTransform,
     /// `CanSummonPet` — the **pet** summon gate (collars), which is a
     /// different chain from `CanSummon`'s servitor one: already has a pet,
     /// mid-trade or private store, in combat, mounted, observing or
@@ -80,9 +72,6 @@ pub enum SkillCondition {
     /// `OpMainjob` — the caster must be on their **base** class. The summon
     /// spellbooks and Lyn Draco carry it.
     OpMainjob,
-    /// `CannotUseInTransform` — refused while transformed; with a
-    /// `transformId`, refused only while wearing *that* transformation.
-    CannotUseInTransform { transform_id: i32 },
     /// `OpPledge` — the caster's clan must be at least this level.
     OpPledge { level: i32 },
     /// `OpCheckResidence` — the caster's clan owns (`is_within`) or does not

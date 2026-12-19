@@ -53,7 +53,6 @@ pub(crate) mod premium;
 mod skills;
 mod spawn;
 mod teleport;
-pub(crate) mod transforms;
 pub(crate) mod vitals;
 mod world_cmds;
 
@@ -93,7 +92,6 @@ use premium::*;
 use skills::*;
 use spawn::*;
 use teleport::*;
-use transforms::*;
 use vitals::*;
 use world_cmds::*;
 
@@ -345,22 +343,12 @@ fn dispatch(world: &mut World, client_id: u32, object_id: i32, command: &str, fu
         "admin_show_moves" | "admin_show_moves_other" | "admin_show_teleport" | "admin_tele" => {
             admin_teleport_menu(world, client_id, command)
         }
-        // AdminRide — strider/wolf/wyvern are mounts; horse/bike are transforms.
+        // CT_0 AdminRide — strider and wyvern only.
         "admin_ride_strider" => admin_ride(world, client_id, object_id, Mount::Strider),
-        "admin_ride_wolf" => admin_ride(world, client_id, object_id, Mount::Wolf),
         "admin_ride_wyvern" => admin_ride(world, client_id, object_id, Mount::Wyvern),
-        "admin_ride_horse" => admin_ride_transform(world, client_id, object_id, 106),
-        "admin_ride_bike" => admin_ride_transform(world, client_id, object_id, 20001),
-        "admin_unride" | "admin_unride_strider" | "admin_unride_wolf" | "admin_unride_wyvern" => {
-            admin_dismount_or_untransform(world, object_id)
+        "admin_unride" | "admin_unride_strider" | "admin_unride_wyvern" => {
+            admin_unride(world, object_id)
         }
-        // AdminTransform.
-        "admin_transform" => admin_transform(world, client_id, object_id, &args),
-        "admin_untransform" => admin_untransform(world, object_id),
-        // `AdminTransform`: the Effects panel's "Transform" button opens the
-        // transform sub-page, not the main GM menu (Java
-        // `AdminHtml.showAdminHtml(activeChar, "transform.htm")`).
-        "admin_transform_menu" => show_admin_html(world, client_id, "transform.htm"),
         // "Teleport" main-menu button: coords → teleport, empty → teleports.htm.
         "admin_move_to" => admin_move_to(world, client_id, object_id, &args),
         // Self-teleport to explicit coordinates.
@@ -893,7 +881,6 @@ fn dispatch(world: &mut World, client_id: u32, object_id: i32, command: &str, fu
         }
         "admin_bighead" => admin_bighead(world, client_id, object_id, true),
         "admin_shrinkhead" => admin_bighead(world, client_id, object_id, false),
-        "admin_playmovie" => admin_playmovie(world, client_id, &args),
         "admin_event_trigger" => admin_event_trigger(world, client_id, object_id, &args),
         "admin_set_displayeffect" | "admin_set_displayeffect_menu" => {
             admin_set_displayeffect(world, client_id, object_id, &args)
@@ -938,11 +925,6 @@ fn dispatch(world: &mut World, client_id: u32, object_id: i32, command: &str, fu
             super::olympiad::save_all(world);
             send_message(world, client_id, "Olympiad system saved.");
         }
-        // Java `settruehero` is NOT a synonym for `sethero`: it toggles
-        // `Player._trueHero`, a separate flag with its own `100 : 0` byte in
-        // both CharInfo and UserInfo (`isTrueHero()`), and touches neither the
-        // hero skill tree nor the `isHero()` glow byte.
-        "admin_settruehero" => admin_settruehero(world, client_id, object_id),
         // Quest admin. Two *different* Java handlers, aliased here until the
         // shift-click NPC window's `Quests` button exposed the difference:
         // `AdminShowQuests`' `//charquestmenu` edits a **player's** quest

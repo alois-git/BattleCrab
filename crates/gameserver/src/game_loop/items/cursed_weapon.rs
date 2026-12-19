@@ -205,7 +205,7 @@ pub(crate) fn try_pickup(
         return;
     }
 
-    // Curse the picker (equip + transform + skill + full heal + announce).
+    // Curse the picker (equip + skill + full heal + announce).
     // `activate` leaves `end_time` alone, so the picker inherits what is left of
     // the deadline the drop armed — on-ground plus wielded time is one
     // `duration`, as in Java.
@@ -340,12 +340,11 @@ fn drop_from_wielder(world: &mut World, idx: usize, victim_oid: i32, killer_oid:
     }
     // `removeSkill()` — drop the weapon skill (with the passive stat pumps it
     // landed: taking only the book entry leaves the wielder with the cursed CP
-    // bar) and revert the transform.
+    // bar).
     crate::game_loop::skills::remove_player_skill(world, victim_oid, skill_id);
     for void in VOID_SKILLS {
         crate::game_loop::skills::remove_player_skill(world, victim_oid, void);
     }
-    crate::game_loop::admin::transforms::remove_transform(world, victim_oid);
     crate::game_loop::admin::refresh_skill_list(world, victim_oid);
     if let Some(cid) = crate::game_loop::helpers::client_for_player(world, victim_oid) {
         inventory::send_inventory_item_list(world, victim_oid);
@@ -399,12 +398,12 @@ fn drop_from_wielder(world: &mut World, idx: usize, victim_oid: i32, killer_oid:
 /// `Player.restore` → `CursedWeaponsManager.checkPlayer` re-binds the weapon to
 /// the freshly loaded character (`cursedWeaponEquippedId` + `giveSkill` + the
 /// time-left notice), and `EnterWorld.runImpl` → `CursedWeapon.cursedOnLogin`
-/// then re-applies the transform, re-grants the skill and announces the login.
+/// then re-grants the skill and announces the login.
 /// Both halves land here, at Java's `EnterWorld` position — right after
 /// `spawnMe`.
 ///
 /// Without it a relog quietly *lifted* the curse: the character came back
-/// holding an ordinary-looking sword, un-transformed and without the cursed
+/// holding an ordinary-looking sword without the cursed
 /// skill, and every `isCursedWeaponEquipped()` gate downstream (weapon swap,
 /// party join, Olympiad, mounts, support magic) read `false`.
 ///
@@ -427,8 +426,7 @@ pub(crate) fn on_enter_world(world: &mut World, client_id: u32, object_id: i32) 
     if let Some(p) = world.objects.get_component_mut::<Player>(&object_id) {
         p.cursed_weapon_equipped_id = item_id;
     }
-    // `cursedOnLogin`: doTransform + giveSkill.
-    do_transform(world, object_id, item_id);
+    // `cursedOnLogin`: giveSkill.
     give_skill(world, idx, object_id);
 
     // "$s2's owner has logged into the $s1 region." to everyone — the region
@@ -455,28 +453,9 @@ pub(crate) fn on_enter_world(world: &mut World, client_id: u32, object_id: i32) 
     );
 }
 
-/// `CursedWeapon.doTransform` — Zariche (8190) becomes transform 301, Akamanah
-/// (8689) transform 302. Java stops an existing transform and re-transforms
-/// 500 ms later (the client needs the two model swaps separated); the state
-/// swap here is synchronous, so the revert runs inline and the apply's own
-/// delayed visual refresh carries the new model.
-pub(crate) fn do_transform(world: &mut World, target: i32, item_id: i32) {
-    let transform_id = if item_id == 8689 { 302 } else { 301 };
-    if world
-        .objects
-        .get_component::<Player>(&target)
-        .is_some_and(|p| p.transform_id != 0)
-    {
-        crate::game_loop::admin::transforms::remove_transform(world, target);
-    }
-    crate::game_loop::admin::transforms::apply_transform(world, target, transform_id);
-}
-
 /// Void Burst / Void Flow (CT_0 `CommonSkill.VOID_BURST` / `VOID_FLOW`, level
 /// 1): CT_0 Interlude's `CursedWeapon.giveSkill` adds both as ordinary skills
-/// next to the weapon's own, and `removeSkill` takes all three away. (Classic
-/// granted them through the 301/302 transform templates, which CT_0 has no
-/// equivalent of.)
+/// next to the weapon's own, and `removeSkill` takes all three away.
 pub(crate) const VOID_SKILLS: [i32; 2] = [3630, 3631];
 
 /// `CursedWeapon.giveSkill` — the weapon's own skill at Java's
@@ -524,7 +503,7 @@ pub(crate) fn give_skill(world: &mut World, idx: usize, target: i32) {
 ///
 /// The **skill** half has no Java counterpart, for the same reason
 /// `RestoreOfflineCursedOwner` carries a skill list: Java grants the cursed and
-/// transform skills with `addSkill(…, false)` / `addTransformSkill`, which never
+/// skills with `addSkill(…, false)`, which never
 /// touch the DB, whereas this port persists the whole `SkillBook`. Any row that
 /// escaped into `character_skills` — from an older build, or a crash between the
 /// removal and the next flush — would otherwise re-arm the curse's passive pumps
@@ -533,10 +512,7 @@ pub(crate) fn give_skill(world: &mut World, idx: usize, target: i32) {
 /// character is not cursed.
 fn destroy_stray_cursed_items(world: &mut World, client_id: u32, object_id: i32) {
     let stale_skills: Vec<i32> = (0..world.cursed_weapons.len())
-        .flat_map(|idx| {
-            let item_id = world.cursed_weapons[idx].item_id;
-            crate::game_loop::admin::cursed_weapons::curse_granted_skill_ids(world, idx, item_id)
-        })
+        .flat_map(|idx| crate::game_loop::admin::cursed_weapons::curse_granted_skill_ids(world, idx))
         .filter(|id| {
             world
                 .objects

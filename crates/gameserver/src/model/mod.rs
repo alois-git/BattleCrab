@@ -248,12 +248,6 @@ pub struct Player {
     /// `//sethero` toggles it by hand (grant/remove the hero skill tree +
     /// refresh the aura).
     pub is_hero: bool,
-    /// Java `Player._trueHero` — a *second*, independent hero flag with its own
-    /// `100 : 0` byte in both `CharInfo` and `UserInfo`, separate from the
-    /// `hero_aura` byte above. Java only ever sets it from `//settruehero`
-    /// (`AdminAdmin`) and never persists it, so it is transient here too.
-    /// The port had the byte hard-coded to 0, which made the flag untestable.
-    pub true_hero: bool,
     /// Java `Player._teleportType` — the GM click-to-move latch armed from the
     /// "Additional Movement Options" window (`//instant_move`, `//teleto
     /// sayune|charge|end`). Consumed by `MoveBackwardToLocation`. Transient,
@@ -545,14 +539,6 @@ pub struct Player {
     /// Java's enum; `SEE_ALL_PLAYERS` (13) is consumed by the visibility
     /// describe path. Transient (Java re-grants per access level on login).
     pub cond_overrides: u64,
-    /// `Player._transformation` id (0 = not transformed). Drives the transform
-    /// speed/collision override in `recalculate_stats` and the untransform
-    /// logic (`AdminRide` checks the id). Transient (admin `//transform`).
-    pub transform_id: i32,
-    /// The transform's display id (Java `getTransformationDisplayId()`) — the
-    /// model shown in UserInfo/CharInfo. Equals `transform_id` on this dist (no
-    /// template overrides `displayId`); 0 when not transformed.
-    pub transform_display_id: i32,
 
     /// `Player._privateStoreType` (Java `PrivateStoreType`): 0 none, 1 sell,
     /// 3 buy, … The CharInfo/UserInfo store byte; a non-zero value makes the

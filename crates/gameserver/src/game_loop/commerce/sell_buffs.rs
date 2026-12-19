@@ -181,9 +181,6 @@ fn can_start(world: &World, client_id: u32, player_oid: i32) -> bool {
     if p.is_mounted() {
         return refuse("You can't sell buffs in Mount state!");
     }
-    if p.transform_id != 0 {
-        return refuse("You can't sell buffs in Transform state!");
-    }
     // `isInsideZone(NO_STORE) || !isInsideZone(PEACE) || isJailed()` — all
     // three answer with the same line.
     let no_store = crate::game_loop::commerce::private_store::in_no_store_zone(world, player_oid);
