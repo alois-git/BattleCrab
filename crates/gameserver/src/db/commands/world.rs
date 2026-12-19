@@ -45,6 +45,27 @@ pub(super) async fn delete_pet_row(db: &DatabaseConnection, collar_object_id: i3
     );
 }
 
+pub(super) async fn move_pet_row(
+    db: &DatabaseConnection,
+    from_collar_object_id: i32,
+    to_collar_object_id: i32,
+    cur_hp: f64,
+    cur_mp: f64,
+    fed: i32,
+) {
+    use entity::pets::Column;
+    warn_err(
+        entity::pets::Entity::update_many()
+            .col_expr(Column::ItemObjId, to_collar_object_id.into())
+            .col_expr(Column::CurHp, cur_hp.into())
+            .col_expr(Column::CurMp, cur_mp.into())
+            .col_expr(Column::Fed, fed.into())
+            .filter(Column::ItemObjId.eq(from_collar_object_id))
+            .exec(db)
+            .await,
+    );
+}
+
 pub(super) async fn store_npc_respawn(
     db: &DatabaseConnection,
     npc_id: i32,

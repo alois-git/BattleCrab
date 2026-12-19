@@ -38,6 +38,16 @@ pub enum DbCommand {
     DeletePetRow {
         collar_object_id: i32,
     },
+    /// Q421's strider: the `pets` row of the old collar moves to the new one,
+    /// keeping name, level and experience, with full HP/MP and food (Java's
+    /// `UPDATE pets SET item_obj_id=?, curHp=?, curMp=?, fed=? WHERE item_obj_id=?`).
+    MovePetRow {
+        from_collar_object_id: i32,
+        to_collar_object_id: i32,
+        cur_hp: f64,
+        cur_mp: f64,
+        fed: i32,
+    },
     /// Write a grand boss's state back (Java `GrandBossManager.setStatus` +
     /// `setStatSet`, which both hit `grandboss_data`). Sent when a boss dies
     /// and when it respawns, so the respawn window survives a restart —

@@ -124,6 +124,9 @@ pub(crate) async fn run(
             DbCommand::DeletePetRow { collar_object_id } => {
                 world::delete_pet_row(&db, collar_object_id).await
             }
+            DbCommand::MovePetRow { from_collar_object_id, to_collar_object_id, cur_hp, cur_mp, fed } => {
+                world::move_pet_row(&db, from_collar_object_id, to_collar_object_id, cur_hp, cur_mp, fed).await
+            }
             DbCommand::CountCharacters { account } => {
                 characters::send_char_count(&db, &event_tx, account).await
             }

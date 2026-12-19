@@ -218,8 +218,8 @@ num	dir	description	java_loc	htm	features	rust_file	status	batch
 351	Q00351_BlackSwan	Black Swan	172	16	kill		new	2
 352	Q00352_HelpRoodRaiseANewPet	Help Rood Raise A New Pet!	136	11	kill		new	2
 353	Q00353_PowerOfDarkness	Power of Darkness	102	8	kill		new	2
-354	Q00354_ConquestOfAlligatorIsland	Conquest of Alligator Island	171	13	kill,party,dropRandomly		new	2
-355	Q00355_FamilyHonor	Family Honor	219	19	kill,dropRandomly		new	2
+354	Q00354_ConquestOfAlligatorIsland	Conquest of Alligator Island	171	13	kill,party,dropRandomly		new	3
+355	Q00355_FamilyHonor	Family Honor	219	19	kill,dropRandomly		new	3
 356	Q00356_DigUpTheSeaOfSpores	Dig Up the Sea of Spores!	205	17	kill		new	3
 357	Q00357_WarehouseKeepersAmbition	Warehouse Keeper's Ambition	138	10	kill,party,dropRandomly		new	3
 358	Q00358_IllegitimateChildOfTheGoddess	Illegitimate Child of A Goddess	121	7	kill		new	3
@@ -268,10 +268,10 @@ num	dir	description	java_loc	htm	features	rust_file	status	batch
 416	Q00416_PathOfTheOrcShaman	Path to an Orc Shaman	547	51	kill,spawn,say	q00416_path_of_the_orc_shaman.rs	ported	-
 417	Q00417_PathOfTheScavenger	Path to become a Scavenger	541	53	kill,spawn	q00417_path_of_the_scavenger.rs	ported	-
 418	Q00418_PathOfTheArtisan	Path to an Artisan	422	65	kill	q00418_path_of_the_artisan.rs	ported	-
-419	Q00419_GetAPet	Get a Pet	358	37	kill		new	3
-420	Q00420_LittleWing	Little Wing	963	77	kill,say,teleport		new	4
-421	Q00421_LittleWingsBigAdventure	Little Wing's Big Adventure	391	25	kill,attack,spawn,say,cast,pet		new	4
-422	Q00422_RepentYourSins	Repent Your Sins	471	40	kill,party,subclass,pet		new	4
+419	Q00419_GetAPet	Get a Pet	358	37	kill	q00419_get_a_pet.rs	ported	-
+420	Q00420_LittleWing	Little Wing	963	77	kill,say,teleport	q00420_little_wing.rs	ported	-
+421	Q00421_LittleWingsBigAdventure	Little Wing's Big Adventure	391	25	kill,attack,spawn,say,cast,pet	q00421_little_wings_big_adventure.rs	ported	-
+422	Q00422_RepentYourSins	Repent Your Sins	471	40	kill,party,subclass,pet	q00422_repent_your_sins.rs	ported	-
 426	Q00426_QuestForFishingShot	Quest for Fishing Shot	410	47	kill,party,fishing		new	4
 431	Q00431_WeddingMarch	Wedding March	130	7	kill,party		new	4
 432	Q00432_BirthdayPartySong	Birthday Party Song	114	7	kill,party		new	4
@@ -302,11 +302,11 @@ num	dir	description	java_loc	htm	features	rust_file	status	batch
 618	Q00618_IntoTheFlame	Into the Flame	179	11	kill,party		new	4
 619	Q00619_RelicsOfTheOldEmpire	Relics of the Old Empire	932	9	kill,party,dropRandomly		new	4
 620	Q00620_FourGoblets	Four Goblets	618	60	kill,party,teleport		new	4
-621	Q00621_EggDelivery	Egg Delivery	284	25			new	5
-622	Q00622_SpecialtyLiquorDelivery	Specialty Liquor Delivery	272	23			new	5
-623	Q00623_TheFinestFood	The Finest Food	202	7	kill,party		new	5
-624	Q00624_TheFinestIngredientsPart1	The Finest Ingredients - Part 1	187	7	kill,party		new	5
-625	Q00625_TheFinestIngredientsPart2	The Finest Ingredients - Part 2	318	14	kill,timer,spawn,spawnId,say,forEach		new	5
+621	Q00621_EggDelivery	Egg Delivery	284	25			new	4
+622	Q00622_SpecialtyLiquorDelivery	Specialty Liquor Delivery	272	23			new	4
+623	Q00623_TheFinestFood	The Finest Food	202	7	kill,party		new	4
+624	Q00624_TheFinestIngredientsPart1	The Finest Ingredients - Part 1	187	7	kill,party		new	4
+625	Q00625_TheFinestIngredientsPart2	The Finest Ingredients - Part 2	318	14	kill,timer,spawn,spawnId,say,forEach		new	4
 626	Q00626_ADarkTwilight	A Dark Twilight	179	8	kill,party		new	5
 627	Q00627_HeartInSearchOfPower	Heart in Search of Power	214	14	kill		new	5
 628	Q00628_HuntGoldenRam	Hunt of the Golden Ram Mercenary Force	219	13	kill,party		new	5

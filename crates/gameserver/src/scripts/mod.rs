@@ -252,6 +252,10 @@ pub mod q00415_path_of_the_orc_monk;
 pub mod q00416_path_of_the_orc_shaman;
 pub mod q00417_path_of_the_scavenger;
 pub mod q00418_path_of_the_artisan;
+pub mod q00419_get_a_pet;
+pub mod q00420_little_wing;
+pub mod q00421_little_wings_big_adventure;
+pub mod q00422_repent_your_sins;
 pub mod q00501_proof_of_clan_alliance;
 pub mod q00503_pursuit_of_clan_ambition;
 pub mod q00504_competition_for_the_bandit_stronghold;
@@ -493,6 +497,10 @@ pub fn build_registry(_soul_crystal_npc_ids_for_q350: Vec<i32>) -> QuestRegistry
         Arc::new(q00416_path_of_the_orc_shaman::Q00416PathOfTheOrcShaman),
         Arc::new(q00417_path_of_the_scavenger::Q00417PathOfTheScavenger),
         Arc::new(q00418_path_of_the_artisan::Q00418PathOfTheArtisan),
+        Arc::new(q00419_get_a_pet::Q00419GetAPet),
+        Arc::new(q00420_little_wing::Q00420LittleWing),
+        Arc::new(q00421_little_wings_big_adventure::Q00421LittleWingsBigAdventure),
+        Arc::new(q00422_repent_your_sins::Q00422RepentYourSins),
         Arc::new(q00501_proof_of_clan_alliance::Q00501ProofOfClanAlliance),
         Arc::new(q00503_pursuit_of_clan_ambition::Q00503PursuitOfClanAmbition),
         Arc::new(q00504_competition_for_the_bandit_stronghold::Q00504CompetitionForTheBanditStronghold),
