@@ -165,11 +165,40 @@ pub mod q00111_elrokian_hunters_proof;
 pub mod q00112_walk_of_fate;
 pub mod q00113_status_of_the_beacon_tower;
 pub mod q00114_resurrection_of_an_old_manager;
+pub mod q00115_the_other_side_of_truth;
+pub mod q00116_beyond_the_hills_of_winter;
+pub mod q00117_the_ocean_of_distant_stars;
+pub mod q00118_to_lead_and_be_led;
+pub mod q00119_last_imperial_prince;
+pub mod q00120_pavels_last_research;
+pub mod q00121_pavel_the_giant;
+pub mod q00122_ominous_news;
+pub mod q00123_the_leader_and_the_follower;
 pub mod q00124_meeting_the_elroki;
 pub mod q00125_the_name_of_evil_1;
 pub mod q00126_the_name_of_evil_2;
-pub mod q00127_fishing_specialists_request;
-pub mod q00210_obtain_a_wolf_pet;
+pub mod q00127_kamael_a_window_to_the_future;
+pub mod q00151_cure_for_fever;
+pub mod q00152_shards_of_golem;
+pub mod q00153_deliver_goods;
+pub mod q00154_sacrifice_to_the_sea;
+pub mod q00155_find_sir_windawood;
+pub mod q00156_millennium_love;
+pub mod q00157_recover_smuggled_goods;
+pub mod q00158_seed_of_evil;
+pub mod q00159_protect_the_water_source;
+pub mod q00160_nerupas_request;
+pub mod q00161_fruit_of_the_mother_tree;
+pub mod q00162_curse_of_the_underground_fortress;
+pub mod q00163_legacy_of_the_poet;
+pub mod q00164_blood_fiend;
+pub mod q00165_shilens_hunt;
+pub mod q00166_mass_of_darkness;
+pub mod q00167_dwarven_kinship;
+pub mod q00168_deliver_supplies;
+pub mod q00169_offspring_of_nightmares;
+pub mod q00170_dangerous_seduction;
+pub mod q00171_acts_of_evil;
 pub mod q00211_trial_of_the_challenger;
 pub mod q00212_trial_of_duty;
 pub mod q00213_trial_of_the_seeker;
@@ -454,7 +483,37 @@ pub fn build_registry(soul_crystal_npc_ids: Vec<i32>) -> QuestRegistry {
         Arc::new(q00107_merciless_punishment::Q00107MercilessPunishment),
         Arc::new(q00108_jumble_tumble_diamond_fuss::Q00108JumbleTumbleDiamondFuss),
         Arc::new(q00109_in_search_of_the_nest::Q00109InSearchOfTheNest),
-        Arc::new(q00210_obtain_a_wolf_pet::Q00210ObtainAWolfPet),
+        Arc::new(q00115_the_other_side_of_truth::Q00115TheOtherSideOfTruth),
+        Arc::new(q00116_beyond_the_hills_of_winter::Q00116BeyondTheHillsOfWinter),
+        Arc::new(q00117_the_ocean_of_distant_stars::Q00117TheOceanOfDistantStars),
+        Arc::new(q00118_to_lead_and_be_led::Q00118ToLeadAndBeLed),
+        Arc::new(q00119_last_imperial_prince::Q00119LastImperialPrince),
+        Arc::new(q00120_pavels_last_research::Q00120PavelsLastResearch),
+        Arc::new(q00121_pavel_the_giant::Q00121PavelTheGiant),
+        Arc::new(q00122_ominous_news::Q00122OminousNews),
+        Arc::new(q00123_the_leader_and_the_follower::Q00123TheLeaderAndTheFollower),
+        Arc::new(q00127_kamael_a_window_to_the_future::Q00127KamaelAWindowToTheFuture),
+        Arc::new(q00151_cure_for_fever::Q00151CureForFever),
+        Arc::new(q00152_shards_of_golem::Q00152ShardsOfGolem),
+        Arc::new(q00153_deliver_goods::Q00153DeliverGoods),
+        Arc::new(q00154_sacrifice_to_the_sea::Q00154SacrificeToTheSea),
+        Arc::new(q00155_find_sir_windawood::Q00155FindSirWindawood),
+        Arc::new(q00156_millennium_love::Q00156MillenniumLove),
+        Arc::new(q00157_recover_smuggled_goods::Q00157RecoverSmuggledGoods),
+        Arc::new(q00158_seed_of_evil::Q00158SeedOfEvil),
+        Arc::new(q00159_protect_the_water_source::Q00159ProtectTheWaterSource),
+        Arc::new(q00160_nerupas_request::Q00160NerupasRequest),
+        Arc::new(q00161_fruit_of_the_mother_tree::Q00161FruitOfTheMotherTree),
+        Arc::new(q00162_curse_of_the_underground_fortress::Q00162CurseOfTheUndergroundFortress),
+        Arc::new(q00163_legacy_of_the_poet::Q00163LegacyOfThePoet),
+        Arc::new(q00164_blood_fiend::Q00164BloodFiend),
+        Arc::new(q00165_shilens_hunt::Q00165ShilensHunt),
+        Arc::new(q00166_mass_of_darkness::Q00166MassOfDarkness),
+        Arc::new(q00167_dwarven_kinship::Q00167DwarvenKinship),
+        Arc::new(q00168_deliver_supplies::Q00168DeliverSupplies),
+        Arc::new(q00169_offspring_of_nightmares::Q00169OffspringOfNightmares),
+        Arc::new(q00170_dangerous_seduction::Q00170DangerousSeduction),
+        Arc::new(q00171_acts_of_evil::Q00171ActsOfEvil),
         Arc::new(q00257_the_guard_is_busy::Q00257TheGuardIsBusy),
         Arc::new(q00258_bring_wolf_pelts::Q00258BringWolfPelts),
         Arc::new(q00259_request_from_the_farm_owner::Q00259RequestFromTheFarmOwner),
@@ -546,7 +605,6 @@ pub fn build_registry(soul_crystal_npc_ids: Vec<i32>) -> QuestRegistry {
         Arc::new(q00110_to_the_primeval_isle::Q00110ToThePrimevalIsle),
         Arc::new(q00374_whisper_of_dreams_part1::Q00374WhisperOfDreamsPart1),
         Arc::new(q00628_hunt_golden_ram::Q00628HuntGoldenRam),
-        Arc::new(q00127_fishing_specialists_request::Q00127FishingSpecialistsRequest),
         Arc::new(q00306_crystal_of_fire_and_ice::Q00306CrystalOfFireAndIce),
         Arc::new(q00375_whisper_of_dreams_part2::Q00375WhisperOfDreamsPart2),
         Arc::new(q00606_battle_against_varka_silenos::Q00606BattleAgainstVarkaSilenos),
@@ -580,7 +638,7 @@ pub fn build_registry(soul_crystal_npc_ids: Vec<i32>) -> QuestRegistry {
         Arc::new(q00217_testimony_of_trust::Q00217TestimonyOfTrust),
         Arc::new(q00218_testimony_of_life::Q00218TestimonyOfLife),
         Arc::new(q00219_testimony_of_fate::Q00219TestimonyOfFate),
-        Arc::new(q00220_testimony_of_glory::Q00220TestimonyOfGlory),
+        Arc::new(q00220_testimony_of_glory::Q00220TestimonyOfGlory::new()),
         Arc::new(q00221_testimony_of_prosperity::Q00221TestimonyOfProsperity),
         Arc::new(q00226_test_of_the_healer::Q00226TestOfTheHealer),
         Arc::new(q00227_test_of_the_reformer::Q00227TestOfTheReformer),

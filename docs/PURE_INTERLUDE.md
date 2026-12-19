@@ -331,6 +331,15 @@ the archon itself (not ones aimed at its owner); Q024's
 `getAttackByList().remove(player)` has no engine counterpart
 (`TODO(attack-by-list)`).
 
+Batch 2 (Q115–Q221) ported, tests in `quests_tests/ct0_batch2.rs` and, for
+the trials and testimonies Q211–Q221, `quests_tests/trials/{first_class,
+testimonies}.rs`; batch helpers in `game_loop/quests/ctx_batch2.rs`. Kept
+CT_0 bug: Q214 Casian — a player who already holds the three scripture
+chapters (with Poitan's notes) on the first visit at cond 26 is shown
+`30612-02.htm`, whose `30612-04.htm` button needs cond 27, which only
+`30612-01.htm` sets; that player stays at cond 26 (pinned by
+`q00214_casian_with_every_chapter_on_the_first_visit_stays_at_cond_26`).
+
 Open points: Seven Signs (Q505), CT_0 fishing tables (Q426), quest 255
 excluded from the chooser until Q255 is re-ported.
 
@@ -345,7 +354,7 @@ Found while moving the tests; each is a CT_0 rule the engine does not have yet:
 - Classic NPC scripts whose html folder does not exist in CT_0 (their NPCs are
   silent): NewbieGuide, OlyManager, OlyBuffer, CastleDoorManager,
   ClanHallAuctioneer, ClanHallDoorManager, ClanHallManager, the Mammons,
-  DenOfEvil, DragonValley, LairOfAntharas, Q00127, Q00210,
+  DenOfEvil, DragonValley, LairOfAntharas,
   Q10866, Q10993–Q11023. Ketra/Varka teleport answers `Teleport`, CT_0 sends
   `TELEPORT`.
 - Admin pages missing in CT_0: castlemanage, cond_override, getbuffs,
@@ -418,7 +427,6 @@ the CT_0 source.
 | `game_loop::tests::quests_tests::class_quests::orc::orc_shaman_dead_branch_is_dead_at_both_ends` | CT_0 Q00416_PathOfTheOrcShaman.java registers 31979, so the Classic dead branch is live; re-port Q00416 from CT_0 | re-port the quest script from CT_0 Java |
 | `game_loop::tests::quests_tests::class_quests::orc::orc_shaman_quest_pages_exist_in_dist` | Q00416 script returns 30585-14, which CT_0 neither ships nor names; re-port Q00416 from CT_0 | re-port the quest script from CT_0 Java |
 | `game_loop::tests::quests_tests::high_level::quest_q11000_moon_knight_stalls_where_java_does` | Q11000_MoonKnight is a Classic-only quest; CT_0 ships no scripts/quests/Q11000_MoonKnight | remove with the Classic-only quest scripts |
-| `game_loop::tests::quests_tests::trials::pet_quest::quest_q00210_refused_below_level_15` | Q00210_ObtainAWolfPet is Classic-only; CT_0's wolf-pet quest is Q00419_GetAPet | remove with the Classic-only quest scripts |
 | `game_loop::tests::quests_tests::tutorial::newbie_guide_advice_pages_follow_the_class_suffix` | CT_0 has no NewbieGuide script; 30598-30602 are driven by ai/others/NewbieHelper (different flow and pages) | port CT_0 `ai/others/NewbieHelper` |
 | `game_loop::tests::quests_tests::tutorial::newbie_guide_first_talk_replaces_the_default_chat_window` | CT_0 has no NewbieGuide script; 30598-30602 are driven by ai/others/NewbieHelper (different flow and pages) | port CT_0 `ai/others/NewbieHelper` |
 | `game_loop::tests::quests_tests::tutorial::newbie_guide_turns_away_other_races` | CT_0 has no NewbieGuide script; 30598-30602 are driven by ai/others/NewbieHelper (different flow and pages) | port CT_0 `ai/others/NewbieHelper` |
