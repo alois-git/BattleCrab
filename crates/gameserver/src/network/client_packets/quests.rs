@@ -46,6 +46,21 @@ impl RequestTutorialQuestionMark {
     }
 }
 
+/// Port of CT_0 `clientpackets/RequestTutorialClientEvent` (`d`): the event
+/// id the server enabled with `TutorialEnableClientEvent`.
+pub struct RequestTutorialClientEvent {
+    pub event_id: i32,
+}
+
+impl RequestTutorialClientEvent {
+    pub fn read(body_after_opcode: &[u8]) -> Option<Self> {
+        let mut r = PacketReader::new(body_after_opcode);
+        Some(Self {
+            event_id: r.read_i32()?,
+        })
+    }
+}
+
 /// Port of CT_0 `clientpackets/RequestQuestAbort` — the quest UI's Abandon
 /// button.
 pub struct RequestQuestAbort {

@@ -1,81 +1,104 @@
-//! Test of the Champion (223) — `quests/Q00223_TestOfTheChampion`. The Warlord
-//! (and Orc Raider) 2nd-class proof: Veteran Ascalon sends a level-39 Warrior or
-//! Orc Raider on a long relay of letters between four NPCs, interleaved with four
-//! hunt-and-collect legs, ending with the Mark of the Champion.
+//! Test of the Champion (223) — CT_0 port of
+//! `dist/game/data/scripts/quests/Q00223_TestOfTheChampion/Q00223_TestOfTheChampion.java`.
 //!
-//! The quest is a pure item-gated state machine — every `cond` is cosmetic
-//! progress, and each turn-in is gated on which letter/insignia the player is
-//! carrying, exactly as Java's `hasQuestItems` chain. Three of the hunt legs
-//! (Bloody Axe Elite, Harpy, Road Scavenger) additionally spring an `onAttack`
-//! ambush: the first hit on a mob rolls a chance to conjure one or two quest
-//! monsters (`HARPY_MATRIARCH`/`ROAD_COLLECTOR`, or an extra elite) that also
-//! drop the leg's quest item, gated by `scriptValue` so it fires only once.
+//! CT_0 bug kept: the Leto lizardmen (cond 12) give a Road Ratman Head
+//! instead of a Leto Lizardman Fang, so the fang count never reaches 100 and
+//! cond 13 is never set.
 
-use crate::game_loop::quests::{QuestCtx, QuestScript};
-use crate::network::server_packets::quest_sounds;
+use crate::game_loop::quests::{QuestCtx, QuestScript, QuestSound};
+use crate::model::quest::state;
 
 // NPCs
-const TRADER_GROOT: i32 = 30093;
-const CAPTAIN_MOUEN: i32 = 30196;
-const VETERAN_ASCALON: i32 = 30624;
+const ASCALON: i32 = 30624;
+const GROOT: i32 = 30093;
+const MOUEN: i32 = 30196;
 const MASON: i32 = 30625;
-// Items
-const ASCALONS_1ST_LETTER: i32 = 3277;
-const MASONS_LETTER: i32 = 3278;
-const IRON_ROSE_RING: i32 = 3279;
-const ASCALONS_2ND_LETTER: i32 = 3280;
-const WHITE_ROSE_INSIGNIA: i32 = 3281;
-const GROOTS_LETTER: i32 = 3282;
-const ASCALONS_3RD_LETTER: i32 = 3283;
-const MOUENS_1ST_ORDER: i32 = 3284;
-const MOUENS_2ND_ORDER: i32 = 3285;
-const MOUENS_LETTER: i32 = 3286;
-const HARPYS_EGG: i32 = 3287;
-const MEDUSA_VENOM: i32 = 3288;
-const WINDSUS_BILE: i32 = 3289;
-const BLOODY_AXE_HEAD: i32 = 3290;
-const ROAD_RATMAN_HEAD: i32 = 3291;
-const LETO_LIZARDMAN_FANG: i32 = 3292;
-// Reward
-const MARK_OF_CHAMPION: i32 = 3276;
 // Monsters
 const HARPY: i32 = 20145;
+const HARPY_MATRIARCH: i32 = 27088;
 const MEDUSA: i32 = 20158;
-const ROAD_SCAVENGER: i32 = 20551;
 const WINDSUS: i32 = 20553;
+const ROAD_COLLECTOR: i32 = 27089;
+const ROAD_SCAVENGER: i32 = 20551;
 const LETO_LIZARDMAN: i32 = 20577;
 const LETO_LIZARDMAN_ARCHER: i32 = 20578;
 const LETO_LIZARDMAN_SOLDIER: i32 = 20579;
 const LETO_LIZARDMAN_WARRIOR: i32 = 20580;
 const LETO_LIZARDMAN_SHAMAN: i32 = 20581;
-const LETO_LIZARDMAN_OCERLORD: i32 = 20582;
+const LETO_LIZARDMAN_OVERLORD: i32 = 20582;
 const BLOODY_AXE_ELITE: i32 = 20780;
-// Quest monsters (ambush spawns)
-const HARPY_MATRIARCH: i32 = 27088;
-const ROAD_COLLECTOR: i32 = 27089;
-// Misc
-const MIN_LEVEL: i32 = 39;
+// Items
+const ASCALON_LETTER_1: i32 = 3277;
+const MASON_LETTER: i32 = 3278;
+const IRON_ROSE_RING: i32 = 3279;
+const ASCALON_LETTER_2: i32 = 3280;
+const WHITE_ROSE_INSIGNIA: i32 = 3281;
+const GROOT_LETTER: i32 = 3282;
+const ASCALON_LETTER_3: i32 = 3283;
+const MOUEN_ORDER_1: i32 = 3284;
+const MOUEN_ORDER_2: i32 = 3285;
+const MOUEN_LETTER: i32 = 3286;
+const HARPY_EGG: i32 = 3287;
+const MEDUSA_VENOM: i32 = 3288;
+const WINDSUS_BILE: i32 = 3289;
+const BLOODY_AXE_HEAD: i32 = 3290;
+const ROAD_RATMAN_HEAD: i32 = 3291;
+const LETO_LIZARDMAN_FANG: i32 = 3292;
+// Rewards
+const MARK_OF_CHAMPION: i32 = 3276;
+// PlayerClass ordinals
 const WARRIOR: i32 = 1;
 const ORC_RAIDER: i32 = 45;
-const LAST_ATTACKER: &str = "lastAttacker";
-
-const KILL_NPCS: &[i32] = &[
-    HARPY,
-    MEDUSA,
-    WINDSUS,
-    ROAD_SCAVENGER,
-    LETO_LIZARDMAN,
-    LETO_LIZARDMAN_ARCHER,
-    LETO_LIZARDMAN_SOLDIER,
-    LETO_LIZARDMAN_WARRIOR,
-    LETO_LIZARDMAN_SHAMAN,
-    LETO_LIZARDMAN_OCERLORD,
-    BLOODY_AXE_ELITE,
-    HARPY_MATRIARCH,
-    ROAD_COLLECTOR,
-];
 
 pub struct Q00223TestOfTheChampion;
+
+/// Spawn `npc_id` on the attacked NPC and set it running at the attacker
+/// (`originalKiller`: the summon when a summon hit).
+fn call_help(ctx: &mut QuestCtx, npc_id: i32) {
+    let original_killer = ctx.killing_playable();
+    let npc = ctx.npc;
+    if let Some(helper) = ctx.add_spawn_at_object(npc_id, npc, true, 0) {
+        ctx.npc_set_running(helper);
+        ctx.npc_attack(helper, original_killer);
+    }
+}
+
+/// `for (int i = 1; i < ((getRandom(10) < 7) ? 2 : 3); i++)`: the bound is
+/// rolled again before every iteration, so one or two helpers spawn.
+fn call_one_or_two(ctx: &mut QuestCtx, npc_id: i32) {
+    let mut i = 1;
+    while i < if ctx.roll(10) < 7 { 2 } else { 3 } {
+        call_help(ctx, npc_id);
+        i += 1;
+    }
+}
+
+/// The cond-6 trophies: below 30, one more; all three at 30 → cond 7.
+fn cond6_trophy(ctx: &mut QuestCtx, item: i32) {
+    if ctx.is_cond(6) && ctx.roll_bool() && ctx.quest_items_count(item) < 30 {
+        ctx.give_items(item, 1);
+        if [HARPY_EGG, MEDUSA_VENOM, WINDSUS_BILE]
+            .iter()
+            .all(|&id| ctx.quest_items_count(id) >= 30)
+        {
+            ctx.set_cond(7, true);
+        } else {
+            ctx.play_sound(QuestSound::ITEMSOUND_QUEST_ITEMGET);
+        }
+    }
+}
+
+/// An uncapped 100-piece collection on `cond` → `next_cond`.
+fn hundred(ctx: &mut QuestCtx, cond: i32, item: i32, next_cond: i32) {
+    if ctx.is_cond(cond) {
+        ctx.give_items(item, 1);
+        if ctx.quest_items_count(item) >= 100 {
+            ctx.set_cond(next_cond, true);
+        } else {
+            ctx.play_sound(QuestSound::ITEMSOUND_QUEST_ITEMGET);
+        }
+    }
+}
 
 impl QuestScript for Q00223TestOfTheChampion {
     fn id(&self) -> i32 {
@@ -84,107 +107,261 @@ impl QuestScript for Q00223TestOfTheChampion {
     fn name(&self) -> &'static str {
         "Q00223_TestOfTheChampion"
     }
+    fn description(&self) -> &'static str {
+        "Test of the Champion"
+    }
     fn html_dir(&self) -> &'static str {
         "quests/Q00223_TestOfTheChampion"
     }
     fn start_npcs(&self) -> &[i32] {
-        &[VETERAN_ASCALON]
+        &[ASCALON]
     }
     fn talk_npcs(&self) -> &[i32] {
-        &[VETERAN_ASCALON, TRADER_GROOT, CAPTAIN_MOUEN, MASON]
-    }
-    fn kill_npcs(&self) -> &[i32] {
-        KILL_NPCS
+        &[ASCALON, GROOT, MOUEN, MASON]
     }
     fn attack_npcs(&self) -> &[i32] {
         &[HARPY, ROAD_SCAVENGER, BLOODY_AXE_ELITE]
     }
+    fn kill_npcs(&self) -> &[i32] {
+        &[
+            HARPY,
+            MEDUSA,
+            HARPY_MATRIARCH,
+            ROAD_COLLECTOR,
+            ROAD_SCAVENGER,
+            WINDSUS,
+            LETO_LIZARDMAN,
+            LETO_LIZARDMAN_ARCHER,
+            LETO_LIZARDMAN_SOLDIER,
+            LETO_LIZARDMAN_WARRIOR,
+            LETO_LIZARDMAN_SHAMAN,
+            LETO_LIZARDMAN_OVERLORD,
+            BLOODY_AXE_ELITE,
+        ]
+    }
     fn quest_items(&self) -> &[i32] {
         &[
-            ASCALONS_1ST_LETTER,
-            MASONS_LETTER,
-            IRON_ROSE_RING,
-            ASCALONS_2ND_LETTER,
-            WHITE_ROSE_INSIGNIA,
-            GROOTS_LETTER,
-            ASCALONS_3RD_LETTER,
-            MOUENS_1ST_ORDER,
-            MOUENS_2ND_ORDER,
-            MOUENS_LETTER,
-            HARPYS_EGG,
+            MASON_LETTER,
             MEDUSA_VENOM,
             WINDSUS_BILE,
+            WHITE_ROSE_INSIGNIA,
+            HARPY_EGG,
+            GROOT_LETTER,
+            MOUEN_LETTER,
+            ASCALON_LETTER_1,
+            IRON_ROSE_RING,
             BLOODY_AXE_HEAD,
+            ASCALON_LETTER_2,
+            ASCALON_LETTER_3,
+            MOUEN_ORDER_1,
             ROAD_RATMAN_HEAD,
+            MOUEN_ORDER_2,
             LETO_LIZARDMAN_FANG,
         ]
     }
 
-    fn on_talk(&self, ctx: &mut QuestCtx) -> Option<String> {
-        ctx.ensure_qs();
-        if ctx.is_created() {
-            if ctx.npc_id == VETERAN_ASCALON {
-                let class = ctx.player_class_id();
-                if class == WARRIOR || class == ORC_RAIDER {
-                    if ctx.player_level() >= MIN_LEVEL {
-                        return Some(if class == WARRIOR {
-                            "30624-03.htm".to_string()
-                        } else {
-                            "30624-04.html".to_string()
-                        });
-                    }
-                    return Some("30624-01.html".to_string());
-                }
-                return Some("30624-02.html".to_string());
-            }
-            return Some(ctx.no_quest_html());
-        }
-        if ctx.is_completed() {
-            if ctx.npc_id == VETERAN_ASCALON {
-                return Some(ctx.already_completed_html());
-            }
-            return Some(ctx.no_quest_html());
-        }
-        // Started.
-        match ctx.npc_id {
-            VETERAN_ASCALON => Some(ascalon_talk(ctx)),
-            TRADER_GROOT => Some(groot_talk(ctx)),
-            CAPTAIN_MOUEN => Some(mouen_talk(ctx)),
-            MASON => Some(mason_talk(ctx)),
-            _ => Some(ctx.no_quest_html()),
-        }
-    }
-
     fn on_event(&self, ctx: &mut QuestCtx, event: &str) -> Option<String> {
+        let htmltext = event.to_string();
         if !ctx.has_qs() {
-            return None;
+            return Some(htmltext);
         }
         match event {
-            "ACCEPT" => {
-                if ctx.is_created() {
+            "30624-06.htm" => {
+                if ctx.is_created() && ctx.player_level() >= 39 {
                     ctx.start_quest();
-                    ctx.play_sound(quest_sounds::MIDDLE);
-                    ctx.give_items(ASCALONS_1ST_LETTER, 1);
+                    ctx.give_items(ASCALON_LETTER_1, 1);
                 }
-                None
             }
-            "30624-05.htm" | "30196-02.html" | "30625-02.html" => Some(event.to_string()),
-            "30624-10.html" => hand_off(ctx, event, MASONS_LETTER, ASCALONS_2ND_LETTER, 5),
-            "30624-14.html" => hand_off(ctx, event, GROOTS_LETTER, ASCALONS_3RD_LETTER, 9),
-            "30093-02.html" => hand_off(ctx, event, ASCALONS_2ND_LETTER, WHITE_ROSE_INSIGNIA, 6),
-            "30196-03.html" => hand_off(ctx, event, ASCALONS_3RD_LETTER, MOUENS_1ST_ORDER, 10),
-            "30625-03.html" => hand_off(ctx, event, ASCALONS_1ST_LETTER, IRON_ROSE_RING, 2),
-            "30196-06.html" => {
-                if ctx.quest_items_count(ROAD_RATMAN_HEAD) >= 10 {
-                    ctx.take_items(MOUENS_1ST_ORDER, 1);
-                    ctx.give_items(MOUENS_2ND_ORDER, 1);
-                    ctx.take_items(ROAD_RATMAN_HEAD, -1);
+            "30624-10.htm" => {
+                if ctx.is_started() && ctx.has_quest_items(&[MASON_LETTER]) {
+                    ctx.set_cond(5, true);
+                    ctx.take_items(MASON_LETTER, -1);
+                    ctx.give_items(ASCALON_LETTER_2, 1);
+                }
+            }
+            "30624-14.htm" => {
+                if ctx.is_started() && ctx.has_quest_items(&[GROOT_LETTER]) {
+                    ctx.set_cond(9, true);
+                    ctx.take_items(GROOT_LETTER, -1);
+                    ctx.give_items(ASCALON_LETTER_3, 1);
+                }
+            }
+            "30625-03.htm" => {
+                if ctx.is_cond(1) && ctx.has_quest_items(&[ASCALON_LETTER_1]) {
+                    ctx.set_cond(2, true);
+                    ctx.take_items(ASCALON_LETTER_1, -1);
+                    ctx.give_items(IRON_ROSE_RING, 1);
+                }
+            }
+            "30093-02.htm" => {
+                if ctx.is_cond(5) && ctx.has_quest_items(&[ASCALON_LETTER_2]) {
+                    ctx.set_cond(6, true);
+                    ctx.take_items(ASCALON_LETTER_2, -1);
+                    ctx.give_items(WHITE_ROSE_INSIGNIA, 1);
+                }
+            }
+            "30196-03.htm" => {
+                if ctx.is_cond(9) && ctx.has_quest_items(&[ASCALON_LETTER_3]) {
+                    ctx.set_cond(10, true);
+                    ctx.take_items(ASCALON_LETTER_3, -1);
+                    ctx.give_items(MOUEN_ORDER_1, 1);
+                }
+            }
+            "30196-06.htm" => {
+                if ctx.is_cond(11) && ctx.has_quest_items(&[MOUEN_ORDER_1, ROAD_RATMAN_HEAD]) {
                     ctx.set_cond(12, true);
-                    return Some(event.to_string());
+                    ctx.take_items(MOUEN_ORDER_1, -1);
+                    ctx.take_items(ROAD_RATMAN_HEAD, 1);
+                    ctx.give_items(MOUEN_ORDER_2, 1);
                 }
-                None
             }
-            _ => None,
+            _ => {}
+        }
+        Some(htmltext)
+    }
+
+    fn on_talk(&self, ctx: &mut QuestCtx) -> Option<String> {
+        let mut htmltext = ctx.no_quest_html();
+        ctx.ensure_qs();
+        match ctx.state() {
+            state::CREATED => {
+                let player_class = ctx.player_class_id();
+                htmltext = if player_class != WARRIOR && player_class != ORC_RAIDER {
+                    "30624-01.htm"
+                } else if ctx.player_level() < 39 {
+                    "30624-02.htm"
+                } else if player_class == WARRIOR {
+                    "30624-03.htm"
+                } else {
+                    "30624-04.htm"
+                }
+                .into();
+            }
+            state::STARTED => {
+                let cond = ctx.cond();
+                match ctx.npc_id {
+                    ASCALON => {
+                        if cond == 1 {
+                            htmltext = "30624-07.htm".into();
+                        } else if cond < 4 {
+                            htmltext = "30624-08.htm".into();
+                        } else if cond == 4 {
+                            htmltext = "30624-09.htm".into();
+                        } else if cond == 5 {
+                            htmltext = "30624-11.htm".into();
+                        } else if cond > 5 && cond < 8 {
+                            htmltext = "30624-12.htm".into();
+                        } else if cond == 8 {
+                            htmltext = "30624-13.htm".into();
+                        } else if cond == 9 {
+                            htmltext = "30624-15.htm".into();
+                        } else if cond > 9 && cond < 14 {
+                            htmltext = "30624-16.htm".into();
+                        } else if cond == 14 {
+                            htmltext = "30624-17.htm".into();
+                            ctx.take_items(MOUEN_LETTER, -1);
+                            ctx.give_items(MARK_OF_CHAMPION, 1);
+                            ctx.add_exp_and_sp(117454, 25000);
+                            let player = ctx.player;
+                            ctx.broadcast_social_action(player, 3);
+                            ctx.exit_quest(false, true);
+                        }
+                    }
+                    MASON => {
+                        if cond == 1 {
+                            htmltext = "30625-01.htm".into();
+                        } else if cond == 2 {
+                            htmltext = "30625-04.htm".into();
+                        } else if cond == 3 {
+                            htmltext = "30625-05.htm".into();
+                            ctx.set_cond(4, true);
+                            ctx.take_items(BLOODY_AXE_HEAD, -1);
+                            ctx.take_items(IRON_ROSE_RING, -1);
+                            ctx.give_items(MASON_LETTER, 1);
+                        } else if cond == 4 {
+                            htmltext = "30625-06.htm".into();
+                        } else if cond > 4 {
+                            htmltext = "30625-07.htm".into();
+                        }
+                    }
+                    GROOT => {
+                        if cond == 5 {
+                            htmltext = "30093-01.htm".into();
+                        } else if cond == 6 {
+                            htmltext = "30093-03.htm".into();
+                        } else if cond == 7 {
+                            htmltext = "30093-04.htm".into();
+                            ctx.set_cond(8, true);
+                            ctx.take_items(WHITE_ROSE_INSIGNIA, -1);
+                            ctx.take_items(HARPY_EGG, -1);
+                            ctx.take_items(MEDUSA_VENOM, -1);
+                            ctx.take_items(WINDSUS_BILE, -1);
+                            ctx.give_items(GROOT_LETTER, 1);
+                        } else if cond == 8 {
+                            htmltext = "30093-05.htm".into();
+                        } else if cond > 8 {
+                            htmltext = "30093-06.htm".into();
+                        }
+                    }
+                    MOUEN => {
+                        if cond == 9 {
+                            htmltext = "30196-01.htm".into();
+                        } else if cond == 10 {
+                            htmltext = "30196-04.htm".into();
+                        } else if cond == 11 {
+                            htmltext = "30196-05.htm".into();
+                        } else if cond == 12 {
+                            htmltext = "30196-07.htm".into();
+                        } else if cond == 13 {
+                            htmltext = "30196-08.htm".into();
+                            ctx.set_cond(14, true);
+                            ctx.take_items(LETO_LIZARDMAN_FANG, -1);
+                            ctx.take_items(MOUEN_ORDER_2, -1);
+                            ctx.give_items(MOUEN_LETTER, 1);
+                        } else if cond > 13 {
+                            htmltext = "30196-09.htm".into();
+                        }
+                    }
+                    _ => {}
+                }
+            }
+            state::COMPLETED => htmltext = ctx.already_completed_html(),
+            _ => {}
+        }
+        Some(htmltext)
+    }
+
+    fn on_attack(&self, ctx: &mut QuestCtx) {
+        if !ctx.has_qs() {
+            return;
+        }
+        match ctx.npc_id {
+            // Possibility to call another Bloody Axe Elite on the first hit.
+            BLOODY_AXE_ELITE => {
+                if ctx.is_cond(2) && ctx.npc_script_value() != 1 {
+                    if ctx.roll_bool() {
+                        call_help(ctx, BLOODY_AXE_ELITE);
+                    }
+                    ctx.set_npc_script_value(1);
+                }
+            }
+            // Possibility to spawn an HARPY _MATRIARCH.
+            HARPY => {
+                if ctx.is_cond(6) && ctx.roll_bool() && ctx.npc_script_value() != 1 {
+                    // Spawn one or two matriarchs.
+                    call_one_or_two(ctx, HARPY_MATRIARCH);
+                    ctx.set_npc_script_value(1);
+                }
+            }
+            // Possibility to spawn a Road Collector.
+            ROAD_SCAVENGER => {
+                if ctx.is_cond(10) && ctx.roll_bool() && ctx.npc_script_value() != 1 {
+                    // Spawn one or two collectors.
+                    call_one_or_two(ctx, ROAD_COLLECTOR);
+                    ctx.set_npc_script_value(1);
+                }
+            }
+            _ => {}
         }
     }
 
@@ -192,246 +369,33 @@ impl QuestScript for Q00223TestOfTheChampion {
         if !ctx.has_qs() || !ctx.is_started() {
             return;
         }
-        match ctx.npc_id {
-            HARPY | HARPY_MATRIARCH => insignia_kill(ctx, HARPYS_EGG, 2),
-            MEDUSA => insignia_kill(ctx, MEDUSA_VENOM, 3),
-            WINDSUS => insignia_kill(ctx, WINDSUS_BILE, 3),
-            ROAD_SCAVENGER | ROAD_COLLECTOR => {
-                order_kill(ctx, MOUENS_1ST_ORDER, ROAD_RATMAN_HEAD, 10, 11)
-            }
+        let npc_id = ctx.npc_id;
+        match npc_id {
+            BLOODY_AXE_ELITE => hundred(ctx, 2, BLOODY_AXE_HEAD, 3),
+            HARPY | HARPY_MATRIARCH => cond6_trophy(ctx, HARPY_EGG),
+            MEDUSA => cond6_trophy(ctx, MEDUSA_VENOM),
+            WINDSUS => cond6_trophy(ctx, WINDSUS_BILE),
+            ROAD_COLLECTOR | ROAD_SCAVENGER => hundred(ctx, 10, ROAD_RATMAN_HEAD, 11),
             LETO_LIZARDMAN
             | LETO_LIZARDMAN_ARCHER
             | LETO_LIZARDMAN_SOLDIER
             | LETO_LIZARDMAN_WARRIOR
             | LETO_LIZARDMAN_SHAMAN
-            | LETO_LIZARDMAN_OCERLORD => {
-                order_kill(ctx, MOUENS_2ND_ORDER, LETO_LIZARDMAN_FANG, 10, 13)
+            | LETO_LIZARDMAN_OVERLORD => {
+                if ctx.is_cond(12)
+                    && ctx.quest_items_count(LETO_LIZARDMAN_FANG) < 100
+                    && ctx.roll(1_000_000) < 500_000 + 100_000 * (npc_id - 20577)
+                {
+                    // CT_0 gives the ratman head here (see the module doc).
+                    ctx.give_items(ROAD_RATMAN_HEAD, 1);
+                    if ctx.quest_items_count(LETO_LIZARDMAN_FANG) >= 100 {
+                        ctx.set_cond(13, true);
+                    } else {
+                        ctx.play_sound(QuestSound::ITEMSOUND_QUEST_ITEMGET);
+                    }
+                }
             }
-            BLOODY_AXE_ELITE => order_kill(ctx, IRON_ROSE_RING, BLOODY_AXE_HEAD, 10, 3),
             _ => {}
         }
-    }
-
-    fn on_attack(&self, ctx: &mut QuestCtx) {
-        if !ctx.has_qs() || !ctx.is_started() {
-            return;
-        }
-        match ctx.npc_id {
-            HARPY => ambush(
-                ctx,
-                WHITE_ROSE_INSIGNIA,
-                HARPYS_EGG,
-                30,
-                HARPY_MATRIARCH,
-                true,
-            ),
-            ROAD_SCAVENGER => ambush(
-                ctx,
-                MOUENS_1ST_ORDER,
-                ROAD_RATMAN_HEAD,
-                10,
-                ROAD_COLLECTOR,
-                true,
-            ),
-            BLOODY_AXE_ELITE => ambush(
-                ctx,
-                IRON_ROSE_RING,
-                BLOODY_AXE_HEAD,
-                10,
-                BLOODY_AXE_ELITE,
-                false,
-            ),
-            _ => {}
-        }
-    }
-}
-
-/// One relay hand-off: swap `from` for `to` and advance, but only while the
-/// player still carries the letter this NPC is waiting on — otherwise the page
-/// is refused, as in Java's `hasQuestItems` gate.
-fn hand_off(ctx: &mut QuestCtx, event: &str, from: i32, to: i32, cond: i32) -> Option<String> {
-    if ctx.quest_items_count(from) == 0 {
-        return None;
-    }
-    ctx.take_items(from, 1);
-    ctx.give_items(to, 1);
-    ctx.set_cond(cond, true);
-    Some(event.to_string())
-}
-
-/// The first hit on an ambush mob marks its attacker and, on a coin flip,
-/// calls in reinforcements while the leg's collection is unfinished. `pair`
-/// legs roll a further 30% for a second spawn.
-fn ambush(ctx: &mut QuestCtx, order: i32, drop: i32, cap: i64, spawn: i32, pair: bool) {
-    if ctx.npc_script_value() == 0 {
-        let player = ctx.player;
-        ctx.set_npc_var_int(LAST_ATTACKER, player);
-        if ctx.quest_items_count(order) > 0 && ctx.quest_items_count(drop) < cap && ctx.roll(2) == 0
-        {
-            ctx.spawn_attacker(spawn, false);
-            if pair && ctx.roll(10) >= 7 {
-                ctx.spawn_attacker(spawn, false);
-            }
-        }
-        ctx.set_npc_script_value(1);
-    } else if ctx.npc_script_value() == 1 {
-        ctx.set_npc_script_value(2);
-    }
-}
-
-/// One of the three insignia legs: `amount` per kill up to 30, chiming MIDDLE
-/// on the stack that fills.
-fn insignia_kill(ctx: &mut QuestCtx, item: i32, amount: i64) {
-    if ctx.quest_items_count(WHITE_ROSE_INSIGNIA) > 0 && ctx.quest_items_count(item) < 30 {
-        let at_end = ctx.quest_items_count(item) >= 30 - amount;
-        ctx.give_items(item, amount);
-        if at_end {
-            ctx.play_sound(quest_sounds::MIDDLE);
-            maybe_finish_insignia(ctx);
-        } else {
-            ctx.play_sound(quest_sounds::ITEMGET);
-        }
-    }
-}
-
-/// One of the order legs: one drop per kill while `order` is held, advancing to
-/// `done_cond` on the kill that fills the stack.
-fn order_kill(ctx: &mut QuestCtx, order: i32, item: i32, cap: i64, done_cond: i32) {
-    if ctx.quest_items_count(order) > 0 && ctx.quest_items_count(item) < cap {
-        let at_end = ctx.quest_items_count(item) >= cap - 1;
-        ctx.give_items(item, 1);
-        if at_end {
-            ctx.set_cond(done_cond, true);
-        } else {
-            ctx.play_sound(quest_sounds::ITEMGET);
-        }
-    }
-}
-
-/// The three insignia hunt legs share one completion check: once all three
-/// stacks reach 30, advance to cond 7.
-fn maybe_finish_insignia(ctx: &mut QuestCtx) {
-    if ctx.quest_items_count(HARPYS_EGG) >= 30
-        && ctx.quest_items_count(MEDUSA_VENOM) >= 30
-        && ctx.quest_items_count(WINDSUS_BILE) >= 30
-    {
-        ctx.set_cond(7, false);
-    }
-}
-
-fn ascalon_talk(ctx: &mut QuestCtx) -> String {
-    if ctx.quest_items_count(ASCALONS_1ST_LETTER) > 0 {
-        "30624-07.html".to_string()
-    } else if ctx.quest_items_count(IRON_ROSE_RING) > 0 {
-        "30624-08.html".to_string()
-    } else if ctx.quest_items_count(MASONS_LETTER) > 0 {
-        "30624-09.html".to_string()
-    } else if ctx.quest_items_count(ASCALONS_2ND_LETTER) > 0 {
-        "30624-11.html".to_string()
-    } else if ctx.quest_items_count(WHITE_ROSE_INSIGNIA) > 0 {
-        "30624-12.html".to_string()
-    } else if ctx.quest_items_count(GROOTS_LETTER) > 0 {
-        "30624-13.html".to_string()
-    } else if ctx.quest_items_count(ASCALONS_3RD_LETTER) > 0 {
-        "30624-15.html".to_string()
-    } else if ctx.quest_items_count(MOUENS_1ST_ORDER) > 0
-        || ctx.quest_items_count(MOUENS_2ND_ORDER) > 0
-    {
-        "30624-16.html".to_string()
-    } else if ctx.quest_items_count(MOUENS_LETTER) > 0 {
-        ctx.give_adena(229764, true);
-        ctx.give_items(MARK_OF_CHAMPION, 1);
-        ctx.add_exp_and_sp(1270742, 87200);
-        ctx.exit_quest(false, true);
-        ctx.social_action(3);
-        "30624-17.html".to_string()
-    } else {
-        ctx.no_quest_html()
-    }
-}
-
-fn groot_talk(ctx: &mut QuestCtx) -> String {
-    if ctx.quest_items_count(ASCALONS_2ND_LETTER) > 0 {
-        "30093-01.html".to_string()
-    } else if ctx.quest_items_count(WHITE_ROSE_INSIGNIA) > 0 {
-        if ctx.quest_items_count(HARPYS_EGG) >= 30
-            && ctx.quest_items_count(MEDUSA_VENOM) >= 30
-            && ctx.quest_items_count(WINDSUS_BILE) >= 30
-        {
-            ctx.take_items(WHITE_ROSE_INSIGNIA, 1);
-            ctx.give_items(GROOTS_LETTER, 1);
-            ctx.take_items(HARPYS_EGG, -1);
-            ctx.take_items(MEDUSA_VENOM, -1);
-            ctx.take_items(WINDSUS_BILE, -1);
-            ctx.set_cond(8, true);
-            "30093-04.html".to_string()
-        } else {
-            "30093-03.html".to_string()
-        }
-    } else if ctx.quest_items_count(GROOTS_LETTER) > 0 {
-        "30093-05.html".to_string()
-    } else if ctx.quest_items_count(ASCALONS_3RD_LETTER) > 0
-        || ctx.quest_items_count(MOUENS_1ST_ORDER) > 0
-        || ctx.quest_items_count(MOUENS_2ND_ORDER) > 0
-        || ctx.quest_items_count(MOUENS_LETTER) > 0
-    {
-        "30093-06.html".to_string()
-    } else {
-        ctx.no_quest_html()
-    }
-}
-
-fn mouen_talk(ctx: &mut QuestCtx) -> String {
-    if ctx.quest_items_count(ASCALONS_3RD_LETTER) > 0 {
-        "30196-01.html".to_string()
-    } else if ctx.quest_items_count(MOUENS_1ST_ORDER) > 0 {
-        if ctx.quest_items_count(ROAD_RATMAN_HEAD) < 10 {
-            "30196-04.html".to_string()
-        } else {
-            "30196-05.html".to_string()
-        }
-    } else if ctx.quest_items_count(MOUENS_2ND_ORDER) > 0 {
-        if ctx.quest_items_count(LETO_LIZARDMAN_FANG) < 10 {
-            "30196-07.html".to_string()
-        } else {
-            ctx.take_items(MOUENS_2ND_ORDER, 1);
-            ctx.give_items(MOUENS_LETTER, 1);
-            ctx.take_items(LETO_LIZARDMAN_FANG, -1);
-            ctx.set_cond(14, true);
-            "30196-08.html".to_string()
-        }
-    } else if ctx.quest_items_count(MOUENS_LETTER) > 0 {
-        "30196-09.html".to_string()
-    } else {
-        ctx.no_quest_html()
-    }
-}
-
-fn mason_talk(ctx: &mut QuestCtx) -> String {
-    if ctx.quest_items_count(ASCALONS_1ST_LETTER) > 0 {
-        "30625-01.html".to_string()
-    } else if ctx.quest_items_count(IRON_ROSE_RING) > 0 {
-        if ctx.quest_items_count(BLOODY_AXE_HEAD) < 10 {
-            "30625-04.html".to_string()
-        } else {
-            ctx.give_items(MASONS_LETTER, 1);
-            ctx.take_items(IRON_ROSE_RING, 1);
-            ctx.take_items(BLOODY_AXE_HEAD, -1);
-            ctx.set_cond(4, true);
-            "30625-05.html".to_string()
-        }
-    } else if ctx.quest_items_count(MASONS_LETTER) > 0 {
-        "30625-06.html".to_string()
-    } else if ctx.quest_items_count(ASCALONS_2ND_LETTER) > 0
-        || ctx.quest_items_count(WHITE_ROSE_INSIGNIA) > 0
-        || ctx.quest_items_count(GROOTS_LETTER) > 0
-        || ctx.quest_items_count(ASCALONS_3RD_LETTER) > 0
-        || ctx.quest_items_count(MOUENS_1ST_ORDER) > 0
-        || ctx.quest_items_count(MOUENS_2ND_ORDER) > 0
-        || ctx.quest_items_count(MOUENS_LETTER) > 0
-    {
-        "30625-07.html".to_string()
-    } else {
-        ctx.no_quest_html()
     }
 }

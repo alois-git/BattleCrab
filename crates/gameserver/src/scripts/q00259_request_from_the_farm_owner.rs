@@ -1,35 +1,40 @@
-//! Request from the Farm Owner (259) — port of
-//! `dist/game/data/scripts/quests/Q00259_RequestFromTheFarmOwner/`. Edmond
-//! (30497) pays 25a per spider skin (+250 for 10+), and **Marius (30405)** will
-//! instead trade **10 skins** for a batch of consumables — the player's choice
-//! of Greater Healing Potions, arrows, soulshots or spiritshots. Repeatable,
-//! level 15–21. The skin drops unrolled (one per kill).
+//! Rancher's Plea (259) — CT_0 port of
+//! `dist/game/data/scripts/quests/Q00259_RequestFromTheFarmOwner/Q00259_RequestFromTheFarmOwner.java`.
 
-use crate::game_loop::quests::{QuestCtx, QuestScript};
-use crate::network::server_packets::quest_sounds;
+use crate::game_loop::quests::{QuestCtx, QuestScript, QuestSound};
+use crate::model::quest::state;
 
+// NPCs
 const EDMOND: i32 = 30497;
 const MARIUS: i32 = 30405;
-const MONSTERS: [i32; 3] = [20103, 20106, 20108]; // Giant / Talon / Blade Spider
-const SPIDER_SKIN: i32 = 1495;
-const MIN_LEVEL: i32 = 15;
-const SKIN_COUNT: i64 = 10;
-const SKIN_REWARD: i64 = 25;
-const SKIN_BONUS: i64 = 250;
+// Monsters
+const GIANT_SPIDER: i32 = 20103;
+const TALON_SPIDER: i32 = 20106;
+const BLADE_SPIDER: i32 = 20108;
+// Items
+const GIANT_SPIDER_SKIN: i32 = 1495;
+// Rewards
+const ADENA: i32 = 57;
+const HEALING_POTION: i32 = 1061;
+const WOODEN_ARROW: i32 = 17;
+const SOULSHOT_NO_GRADE: i32 = 1835;
+const SPIRITSHOT_NO_GRADE: i32 = 2509;
 
-/// Marius's consumable menu: the trade-page event → `(item, count)`. Each costs
-/// `SKIN_COUNT` skins.
-fn consumable(event: &str) -> Option<(i32, i64)> {
-    match event {
-        "30405-04.html" => Some((1061, 2)),   // Greater Healing Potion
-        "30405-05.html" => Some((17, 250)),   // Wooden Arrow
-        "30405-05a.html" => Some((1835, 60)), // Soulshot: No Grade
-        "30405-05c.html" => Some((2509, 30)), // Spiritshot: No Grade
-        _ => None,
-    }
-}
+const INCORRECT_ITEM_COUNT: &str = "<html><body>Incorrect item count</body></html>";
 
 pub struct Q00259RequestFromTheFarmOwner;
+
+/// Marius' trade: 10 skins for `reward`, or the inline "Incorrect item
+/// count" page.
+fn trade_skins(ctx: &mut QuestCtx, event: &str, reward: i32, count: i64) -> String {
+    if ctx.quest_items_count(GIANT_SPIDER_SKIN) >= 10 {
+        ctx.take_items(GIANT_SPIDER_SKIN, 10);
+        ctx.reward_items(reward, count);
+        event.into()
+    } else {
+        INCORRECT_ITEM_COUNT.into()
+    }
+}
 
 impl QuestScript for Q00259RequestFromTheFarmOwner {
     fn id(&self) -> i32 {
@@ -37,6 +42,9 @@ impl QuestScript for Q00259RequestFromTheFarmOwner {
     }
     fn name(&self) -> &'static str {
         "Q00259_RequestFromTheFarmOwner"
+    }
+    fn description(&self) -> &'static str {
+        "Rancher's Plea"
     }
     fn html_dir(&self) -> &'static str {
         "quests/Q00259_RequestFromTheFarmOwner"
@@ -48,100 +56,81 @@ impl QuestScript for Q00259RequestFromTheFarmOwner {
         &[EDMOND, MARIUS]
     }
     fn kill_npcs(&self) -> &[i32] {
-        &MONSTERS
+        &[GIANT_SPIDER, TALON_SPIDER, BLADE_SPIDER]
     }
     fn quest_items(&self) -> &[i32] {
-        &[SPIDER_SKIN]
-    }
-
-    /// `addCondMaxLevel(21, getNoQuestMsg(null))`.
-    fn start_condition_html(&self, ctx: &mut QuestCtx) -> Option<String> {
-        (ctx.player_level() > 21).then(|| ctx.no_quest_html())
-    }
-
-    fn on_talk(&self, ctx: &mut QuestCtx) -> Option<String> {
-        ctx.ensure_qs();
-        match ctx.npc_id {
-            EDMOND => {
-                if ctx.is_created() {
-                    return Some(
-                        if ctx.player_level() >= MIN_LEVEL {
-                            "30497-02.htm"
-                        } else {
-                            "30497-01.html"
-                        }
-                        .to_string(),
-                    );
-                }
-                if ctx.is_started() {
-                    let skins = ctx.quest_items_count(SPIDER_SKIN);
-                    if skins > 0 {
-                        let bonus = if skins >= SKIN_COUNT { SKIN_BONUS } else { 0 };
-                        ctx.give_adena(skins * SKIN_REWARD + bonus, true);
-                        ctx.take_items(SPIDER_SKIN, -1);
-                        return Some("30497-05.html".to_string());
-                    }
-                    return Some("30497-04.html".to_string());
-                }
-                Some(ctx.no_quest_html())
-            }
-            MARIUS => Some(
-                if ctx.quest_items_count(SPIDER_SKIN) >= SKIN_COUNT {
-                    "30405-02.html"
-                } else {
-                    "30405-01.html"
-                }
-                .to_string(),
-            ),
-            _ => Some(ctx.no_quest_html()),
-        }
+        &[GIANT_SPIDER_SKIN]
     }
 
     fn on_event(&self, ctx: &mut QuestCtx, event: &str) -> Option<String> {
+        let mut htmltext = event.to_string();
         if !ctx.has_qs() {
-            return None;
+            return Some(htmltext);
         }
         match event {
-            // Plain pages.
-            "30405-03.html" | "30405-05b.html" | "30405-05d.html" | "30497-07.html" => {
-                Some(event.to_string())
-            }
-            // Consumable trades — 10 skins for the batch.
-            "30405-04.html" | "30405-05.html" | "30405-05a.html" | "30405-05c.html" => {
-                if ctx.quest_items_count(SPIDER_SKIN) >= SKIN_COUNT {
-                    if let Some((item, count)) = consumable(event) {
-                        ctx.give_items(item, count);
-                        ctx.take_items(SPIDER_SKIN, SKIN_COUNT);
-                    }
-                    return Some(event.to_string());
+            "30497-03.htm" => {
+                if ctx.is_created() && ctx.player_level() >= 15 {
+                    ctx.start_quest();
                 }
-                None
             }
-            // Marius's menu opens only with a full batch.
-            "30405-06.html" => Some(
-                if ctx.quest_items_count(SPIDER_SKIN) >= SKIN_COUNT {
-                    "30405-06.html"
-                } else {
-                    "30405-07.html"
+            "30497-06.htm" => {
+                if ctx.is_started() {
+                    ctx.exit_quest(true, true);
                 }
-                .to_string(),
-            ),
-            "30497-03.html" => {
-                ctx.start_quest();
-                Some(event.to_string())
             }
-            "30497-06.html" => {
-                ctx.exit_quest(true, true);
-                Some(event.to_string())
+            "30405-04.htm" => htmltext = trade_skins(ctx, event, HEALING_POTION, 2),
+            "30405-05.htm" => htmltext = trade_skins(ctx, event, WOODEN_ARROW, 250),
+            "30405-05a.htm" => htmltext = trade_skins(ctx, event, SOULSHOT_NO_GRADE, 60),
+            "30405-05c.htm" => htmltext = trade_skins(ctx, event, SPIRITSHOT_NO_GRADE, 30),
+            "30405-07.htm" => {
+                if ctx.quest_items_count(GIANT_SPIDER_SKIN) >= 10 {
+                    htmltext = "30405-06.htm".into();
+                }
             }
-            _ => None,
+            _ => {}
         }
+        Some(htmltext)
+    }
+
+    fn on_talk(&self, ctx: &mut QuestCtx) -> Option<String> {
+        let mut htmltext = ctx.no_quest_html();
+        ctx.ensure_qs();
+        match ctx.state() {
+            state::CREATED => {
+                htmltext = if ctx.player_level() < 15 { "30497-01.htm" } else { "30497-02.htm" }.into();
+            }
+            state::STARTED => {
+                let count = ctx.quest_items_count(GIANT_SPIDER_SKIN);
+                match ctx.npc_id {
+                    EDMOND => {
+                        if count == 0 {
+                            htmltext = "30497-04.htm".into();
+                        } else {
+                            htmltext = "30497-05.htm".into();
+                            ctx.take_items(GIANT_SPIDER_SKIN, -1);
+                            let mut reward = count * 25;
+                            if !ctx.alt_villages_rep_quest_reward() && count >= 10 {
+                                reward += 250;
+                            }
+                            ctx.reward_items(ADENA, reward);
+                        }
+                    }
+                    MARIUS => {
+                        htmltext = if count < 10 { "30405-01.htm" } else { "30405-02.htm" }.into();
+                    }
+                    _ => {}
+                }
+            }
+            _ => {}
+        }
+        Some(htmltext)
     }
 
     fn on_kill(&self, ctx: &mut QuestCtx) {
-        if ctx.has_qs() {
-            ctx.give_items(SPIDER_SKIN, 1);
-            ctx.play_sound(quest_sounds::ITEMGET);
+        if !ctx.has_qs() || !ctx.is_cond(1) {
+            return;
         }
+        ctx.give_items(GIANT_SPIDER_SKIN, 1);
+        ctx.play_sound(QuestSound::ITEMSOUND_QUEST_ITEMGET);
     }
 }

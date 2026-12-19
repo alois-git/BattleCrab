@@ -150,6 +150,12 @@ pub(crate) fn handle_character_create(world: &mut World, client_id: u32, body: &
         } else {
             0
         },
+        // CT_0 `CharacterCreate`: `startTutorialQuest` unless `DisableTutorial`.
+        started_quests: if world.cfg.character.disable_tutorial {
+            Vec::new()
+        } else {
+            vec![crate::scripts::tutorial::QUEST_NAME]
+        },
     };
     let _ = world
         .db

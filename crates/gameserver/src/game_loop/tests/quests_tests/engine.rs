@@ -68,7 +68,7 @@ fn quest_abort_wipes_state_and_items() {
         &mut world,
         1,
         &bypass_body(&format!(
-            "npc_{NPC_OID}_Quest Q00258_BringWolfPelts 30001-03.html"
+            "npc_{NPC_OID}_Quest Q00258_BringWolfPelts 30001-03.htm"
         )),
     );
     inventory::add_inventory_item(&mut world, 3001, 702, 5).unwrap();
@@ -363,10 +363,6 @@ fn request_quest_list_resends_the_journal() {
         "QuestList resent on journal open"
     );
 }
-
-// ---------------------------------------------------------------------------
-// Q255 Tutorial (the newbie starting quest)
-// ---------------------------------------------------------------------------
 
 /// `getRandomPartyMember`: the kill credit can land on a party mate — a
 /// killer who never took the quest still feeds a started cond-1 member in

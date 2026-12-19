@@ -56,6 +56,10 @@ pub struct NewCharacter {
     /// when `EnableVitality`, else the column default (0). Resolved on the game
     /// thread, which owns the config.
     pub vitality_points: i32,
+    /// Quest states created STARTED with the character (CT_0
+    /// `CharacterCreate.startTutorialQuest`: `Q00255_Tutorial` unless
+    /// `DisableTutorial`).
+    pub started_quests: Vec<&'static str>,
 }
 
 /// The persistable slice of a `Player`, snapshotted on the game thread when the

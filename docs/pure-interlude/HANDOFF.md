@@ -152,8 +152,8 @@ login crypto pinned to Mobius; datapack loaders in parallel.
 - #8 CT_0 fishing minigame (ExFishingStartCombat/HpRegen; Classic fishing toggle removed)
 - #9 CT_0 RequestEnchantItem flow  · #10 remove transformations · #11 RequestEvaluate (handler exists,
   no per-day list) · #12 CT_0 clan wars · #13 CT_0 skill enchanting (currently a stub)
-- #14 core follow-ups: RequestActionUse still on Classic ActionData; ShortBuffStatusUpdate; tutorial client
-  events → Q255; Classic NpcString screen msgs in scripts; SkillCoolTime reuse key; Die fixed-res; boss records
+- #14 core follow-ups: RequestActionUse still on Classic ActionData; ShortBuffStatusUpdate; Classic
+  NpcString screen msgs in scripts; SkillCoolTime reuse key; Die fixed-res; boss records
 - #15 commerce follow-ups: max_adena default 2bn; MerchantPriceConfig tax; augment engine still Classic;
   freight isCollectableAt; Manor Manager htmls missing
 - #16 world/npc follow-ups: PetStatusShow on click; PetInventoryUpdate; olympiad spelled info; door

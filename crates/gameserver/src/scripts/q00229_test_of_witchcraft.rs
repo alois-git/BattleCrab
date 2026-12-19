@@ -1,64 +1,27 @@
-//! Test of Witchcraft (229) — `quests/Q00229_TestOfWitchcraft`. The Warlock /
-//! Spellsinger… actually the Necromancer/Warlock-leaning proof (Wizard, Knight
-//! or Palus Knight, level 39+). Shadow Orim sends the aspirant to gather the six
-//! Gems of Aklantoth (from Iker, Kaira, Lara's revenant, Nestle/Leopold's
-//! mercenary), forge the Sword of Binding and a Soultrap Crystal, and bind the
-//! Drevanul Prince Zeruel — struck down with that very sword — for the Mark of
-//! Witchcraft.
+//! Test of Witchcraft (229) — CT_0 port of
+//! `dist/game/data/scripts/quests/Q00229_TestOfWitchcraft/Q00229_TestOfWitchcraft.java`.
 //!
-//! Item-gated (cond 1..10). Zeruel is first driven off (attacked while holding
-//! the First Brimstone → he flees, cond 5) and later bound: only a killing blow
-//! from the Sword of Binding yields the Zeruel Bind Crystal (Java
-//! `getKillingBlowWeapon`, approximated by the killer's equipped weapon).
+//! The Java's static flags `_drevanulPrinceZeruel` / `_swordOfBinding` are
+//! [`AtomicBool`]s on the script, shared by every player as in CT_0.
 
-use crate::game_loop::quests::{QuestCtx, QuestScript};
-use crate::network::server_packets::quest_sounds;
+use std::sync::atomic::{AtomicBool, Ordering};
+
+use crate::game_loop::quests::{QuestCtx, QuestScript, QuestSound};
+use crate::model::quest::state;
 
 // NPCs
-const GROCER_LARA: i32 = 30063;
-const TRADER_ALEXANDRIA: i32 = 30098;
-const MAGISTER_IKER: i32 = 30110;
-const PRIEST_VADIN: i32 = 30188;
-const TRADER_NESTLE: i32 = 30314;
+const LARA: i32 = 30063;
+const ALEXANDRIA: i32 = 30098;
+const IKER: i32 = 30110;
+const VADIN: i32 = 30188;
+const NESTLE: i32 = 30314;
 const SIR_KLAUS_VASPER: i32 = 30417;
 const LEOPOLD: i32 = 30435;
-const MAGISTER_KAIRA: i32 = 30476;
-const SHADOW_ORIM: i32 = 30630;
-const WARDEN_RODERIK: i32 = 30631;
-const WARDEN_ENDRIGO: i32 = 30632;
-const FISHER_EVERT: i32 = 30633;
-// Items
-const SWORD_OF_BINDING: i32 = 3029;
-const ORIMS_DIAGRAM: i32 = 3308;
-const ALEXANDRIAS_BOOK: i32 = 3309;
-const IKERS_LIST: i32 = 3310;
-const DIRE_WYRM_FANG: i32 = 3311;
-const LETO_LIZARDMAN_CHARM: i32 = 3312;
-const ENCHANTED_STONE_GOLEM_HEARTSTONE: i32 = 3313;
-const LARAS_MEMO: i32 = 3314;
-const NESTLES_MEMO: i32 = 3315;
-const LEOPOLDS_JOURNAL: i32 = 3316;
-const AKLANTOTH_1ST_GEM: i32 = 3317;
-const AKLANTOTH_2ND_GEM: i32 = 3318;
-const AKLANTOTH_3RD_GEM: i32 = 3319;
-const AKLANTOTH_4TH_GEM: i32 = 3320;
-const AKLANTOTH_5TH_GEM: i32 = 3321;
-const AKLANTOTH_6TH_GEM: i32 = 3322;
-const BRIMSTONE_1ST: i32 = 3323;
-const ORIMS_INSTRUCTIONS: i32 = 3324;
-const ORIMS_1ST_LETTER: i32 = 3325;
-const ORIMS_2ND_LETTER: i32 = 3326;
-const SIR_VASPERS_LETTER: i32 = 3327;
-const VADINS_CRUCIFIX: i32 = 3328;
-const TAMLIN_ORC_AMULET: i32 = 3329;
-const VADINS_SANCTIONS: i32 = 3330;
-const IKERS_AMULET: i32 = 3331;
-const SOULTRAP_CRYSTAL: i32 = 3332;
-const PURGATORY_KEY: i32 = 3333;
-const ZERUEL_BIND_CRYSTAL: i32 = 3334;
-const BRIMSTONE_2ND: i32 = 3335;
-// Reward
-const MARK_OF_WITCHCRAFT: i32 = 3307;
+const KAIRA: i32 = 30476;
+const ORIM: i32 = 30630;
+const RODERIK: i32 = 30631;
+const ENDRIGO: i32 = 30632;
+const EVERT: i32 = 30633;
 // Monsters
 const DIRE_WYRM: i32 = 20557;
 const ENCHANTED_STONE_GOLEM: i32 = 20565;
@@ -73,38 +36,82 @@ const TAMLIN_ORC_ARCHER: i32 = 20602;
 const NAMELESS_REVENANT: i32 = 27099;
 const SKELETAL_MERCENARY: i32 = 27100;
 const DREVANUL_PRINCE_ZERUEL: i32 = 27101;
-// Misc
-const MIN_LEVEL: i32 = 39;
-const WIZARD: i32 = 11;
+// Items
+const ORIM_DIAGRAM: i32 = 3308;
+const ALEXANDRIA_BOOK: i32 = 3309;
+const IKER_LIST: i32 = 3310;
+const DIRE_WYRM_FANG: i32 = 3311;
+const LETO_LIZARDMAN_CHARM: i32 = 3312;
+const EN_GOLEM_HEARTSTONE: i32 = 3313;
+const LARA_MEMO: i32 = 3314;
+const NESTLE_MEMO: i32 = 3315;
+const LEOPOLD_JOURNAL: i32 = 3316;
+const AKLANTOTH_GEM_1: i32 = 3317;
+const AKLANTOTH_GEM_2: i32 = 3318;
+const AKLANTOTH_GEM_3: i32 = 3319;
+const AKLANTOTH_GEM_4: i32 = 3320;
+const AKLANTOTH_GEM_5: i32 = 3321;
+const AKLANTOTH_GEM_6: i32 = 3322;
+const BRIMSTONE_1: i32 = 3323;
+const ORIM_INSTRUCTIONS: i32 = 3324;
+const ORIM_LETTER_1: i32 = 3325;
+const ORIM_LETTER_2: i32 = 3326;
+const SIR_VASPER_LETTER: i32 = 3327;
+const VADIN_CRUCIFIX: i32 = 3328;
+const TAMLIN_ORC_AMULET: i32 = 3329;
+const VADIN_SANCTIONS: i32 = 3330;
+const IKER_AMULET: i32 = 3331;
+const SOULTRAP_CRYSTAL: i32 = 3332;
+const PURGATORY_KEY: i32 = 3333;
+const ZERUEL_BIND_CRYSTAL: i32 = 3334;
+const BRIMSTONE_2: i32 = 3335;
+const SWORD_OF_BINDING: i32 = 3029;
+// Rewards
+const MARK_OF_WITCHCRAFT: i32 = 3307;
+// PlayerClass ordinals
 const KNIGHT: i32 = 4;
+const WIZARD: i32 = 11;
 const PALUS_KNIGHT: i32 = 32;
 
-fn has(ctx: &QuestCtx, item: i32) -> bool {
-    ctx.quest_items_count(item) > 0
+pub struct Q00229TestOfWitchcraft {
+    drevanul_prince_zeruel: AtomicBool,
+    sword_of_binding: AtomicBool,
 }
 
-fn all_six_gems(ctx: &QuestCtx) -> bool {
-    has(ctx, AKLANTOTH_1ST_GEM)
-        && has(ctx, AKLANTOTH_2ND_GEM)
-        && has(ctx, AKLANTOTH_3RD_GEM)
-        && has(ctx, AKLANTOTH_4TH_GEM)
-        && has(ctx, AKLANTOTH_5TH_GEM)
-        && has(ctx, AKLANTOTH_6TH_GEM)
-}
+impl Q00229TestOfWitchcraft {
+    pub fn new() -> Self {
+        Self {
+            drevanul_prince_zeruel: AtomicBool::new(false),
+            sword_of_binding: AtomicBool::new(false),
+        }
+    }
 
-/// A capped reagent leg gated on the book + Iker's list.
-fn ingredient(ctx: &mut QuestCtx, item: i32) {
-    if has(ctx, ALEXANDRIAS_BOOK) && has(ctx, IKERS_LIST) && ctx.quest_items_count(item) < 20 {
-        ctx.give_items(item, 1);
-        ctx.play_sound(if ctx.quest_items_count(item) >= 20 {
-            quest_sounds::MIDDLE
-        } else {
-            quest_sounds::ITEMGET
-        });
+    /// Evert's Zeruel: spawned once, the flag reset after five minutes.
+    fn spawn_zeruel(&self, ctx: &mut QuestCtx) {
+        if !self.drevanul_prince_zeruel.load(Ordering::Relaxed) {
+            ctx.add_spawn(DREVANUL_PRINCE_ZERUEL, 13395, 169807, -3708, 0, false, 299_000);
+            self.drevanul_prince_zeruel.store(true, Ordering::Relaxed);
+            // Resets Drevanul Prince Zeruel
+            let player = ctx.player;
+            ctx.start_script_timer("zeruel_cleanup", 300_000, 0, player, false);
+        }
     }
 }
 
-pub struct Q00229TestOfWitchcraft;
+impl Default for Q00229TestOfWitchcraft {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+/// An Iker list drop: on `getRandom(10) < chance` (10 = always, no roll),
+/// below 20.
+fn iker_drop(ctx: &mut QuestCtx, chance: i32, item: i32) {
+    if ctx.has_quest_items(&[IKER_LIST]) && (chance >= 10 || ctx.roll(10) < chance) && ctx.quest_items_count(item) < 20 {
+        ctx.give_items(item, 1);
+        ctx.play_sound(QuestSound::ITEMSOUND_QUEST_ITEMGET);
+    }
+}
 
 impl QuestScript for Q00229TestOfWitchcraft {
     fn id(&self) -> i32 {
@@ -113,27 +120,20 @@ impl QuestScript for Q00229TestOfWitchcraft {
     fn name(&self) -> &'static str {
         "Q00229_TestOfWitchcraft"
     }
+    fn description(&self) -> &'static str {
+        "Test of Witchcraft"
+    }
     fn html_dir(&self) -> &'static str {
         "quests/Q00229_TestOfWitchcraft"
     }
     fn start_npcs(&self) -> &[i32] {
-        &[SHADOW_ORIM]
+        &[ORIM]
     }
     fn talk_npcs(&self) -> &[i32] {
-        &[
-            SHADOW_ORIM,
-            GROCER_LARA,
-            TRADER_ALEXANDRIA,
-            MAGISTER_IKER,
-            PRIEST_VADIN,
-            TRADER_NESTLE,
-            SIR_KLAUS_VASPER,
-            LEOPOLD,
-            MAGISTER_KAIRA,
-            WARDEN_RODERIK,
-            WARDEN_ENDRIGO,
-            FISHER_EVERT,
-        ]
+        &[LARA, ALEXANDRIA, IKER, VADIN, NESTLE, SIR_KLAUS_VASPER, LEOPOLD, KAIRA, ORIM, RODERIK, ENDRIGO, EVERT]
+    }
+    fn attack_npcs(&self) -> &[i32] {
+        &[NAMELESS_REVENANT, SKELETAL_MERCENARY, DREVANUL_PRINCE_ZERUEL]
     }
     fn kill_npcs(&self) -> &[i32] {
         &[
@@ -152,314 +152,381 @@ impl QuestScript for Q00229TestOfWitchcraft {
             DREVANUL_PRINCE_ZERUEL,
         ]
     }
-    fn attack_npcs(&self) -> &[i32] {
-        &[
-            NAMELESS_REVENANT,
-            SKELETAL_MERCENARY,
-            DREVANUL_PRINCE_ZERUEL,
-        ]
-    }
     fn quest_items(&self) -> &[i32] {
         &[
-            SWORD_OF_BINDING,
-            ORIMS_DIAGRAM,
-            ALEXANDRIAS_BOOK,
-            IKERS_LIST,
+            ORIM_DIAGRAM,
+            ALEXANDRIA_BOOK,
+            IKER_LIST,
             DIRE_WYRM_FANG,
             LETO_LIZARDMAN_CHARM,
-            ENCHANTED_STONE_GOLEM_HEARTSTONE,
-            LARAS_MEMO,
-            NESTLES_MEMO,
-            LEOPOLDS_JOURNAL,
-            AKLANTOTH_1ST_GEM,
-            AKLANTOTH_2ND_GEM,
-            AKLANTOTH_3RD_GEM,
-            AKLANTOTH_4TH_GEM,
-            AKLANTOTH_5TH_GEM,
-            AKLANTOTH_6TH_GEM,
-            BRIMSTONE_1ST,
-            ORIMS_INSTRUCTIONS,
-            ORIMS_1ST_LETTER,
-            ORIMS_2ND_LETTER,
-            SIR_VASPERS_LETTER,
-            VADINS_CRUCIFIX,
+            EN_GOLEM_HEARTSTONE,
+            LARA_MEMO,
+            NESTLE_MEMO,
+            LEOPOLD_JOURNAL,
+            AKLANTOTH_GEM_1,
+            AKLANTOTH_GEM_2,
+            AKLANTOTH_GEM_3,
+            AKLANTOTH_GEM_4,
+            AKLANTOTH_GEM_5,
+            AKLANTOTH_GEM_6,
+            BRIMSTONE_1,
+            ORIM_INSTRUCTIONS,
+            ORIM_LETTER_1,
+            ORIM_LETTER_2,
+            SIR_VASPER_LETTER,
+            VADIN_CRUCIFIX,
             TAMLIN_ORC_AMULET,
-            VADINS_SANCTIONS,
-            IKERS_AMULET,
+            VADIN_SANCTIONS,
+            IKER_AMULET,
             SOULTRAP_CRYSTAL,
             PURGATORY_KEY,
             ZERUEL_BIND_CRYSTAL,
-            BRIMSTONE_2ND,
+            BRIMSTONE_2,
+            SWORD_OF_BINDING,
         ]
     }
 
-    fn on_talk(&self, ctx: &mut QuestCtx) -> Option<String> {
-        ctx.ensure_qs();
-        if ctx.is_created() {
-            if ctx.npc_id == SHADOW_ORIM {
-                let class = ctx.player_class_id();
-                if class == WIZARD || class == KNIGHT || class == PALUS_KNIGHT {
-                    if ctx.player_level() >= MIN_LEVEL {
-                        return Some(if class == WIZARD {
-                            "30630-03.htm".to_string()
-                        } else {
-                            "30630-05.htm".to_string()
-                        });
-                    }
-                    return Some("30630-02.htm".to_string());
-                }
-                return Some("30630-01.htm".to_string());
-            }
-            return Some(ctx.no_quest_html());
-        }
-        if ctx.is_completed() {
-            if ctx.npc_id == SHADOW_ORIM {
-                return Some(ctx.already_completed_html());
-            }
-            return Some(ctx.no_quest_html());
-        }
-        match ctx.npc_id {
-            SHADOW_ORIM => Some(orim_talk(ctx)),
-            GROCER_LARA => Some(lara_talk(ctx)),
-            TRADER_ALEXANDRIA => Some(alexandria_talk(ctx)),
-            MAGISTER_IKER => Some(iker_talk(ctx)),
-            PRIEST_VADIN => Some(vadin_talk(ctx)),
-            TRADER_NESTLE => Some(nestle_talk(ctx)),
-            SIR_KLAUS_VASPER => Some(vasper_talk(ctx)),
-            LEOPOLD => Some(leopold_talk(ctx)),
-            MAGISTER_KAIRA => Some(kaira_talk(ctx)),
-            WARDEN_RODERIK => {
-                if has(ctx, ALEXANDRIAS_BOOK)
-                    && (has(ctx, LARAS_MEMO) || has(ctx, AKLANTOTH_3RD_GEM))
-                {
-                    Some("30631-01.htm".to_string())
-                } else {
-                    Some(ctx.no_quest_html())
-                }
-            }
-            WARDEN_ENDRIGO => {
-                if has(ctx, ALEXANDRIAS_BOOK)
-                    && (has(ctx, LARAS_MEMO) || has(ctx, AKLANTOTH_3RD_GEM))
-                {
-                    Some("30632-01.htm".to_string())
-                } else {
-                    Some(ctx.no_quest_html())
-                }
-            }
-            FISHER_EVERT => Some(evert_talk(ctx)),
-            _ => Some(ctx.no_quest_html()),
-        }
-    }
-
     fn on_event(&self, ctx: &mut QuestCtx, event: &str) -> Option<String> {
+        let htmltext = event.to_string();
         if !ctx.has_qs() {
-            return None;
+            return Some(htmltext);
         }
         match event {
-            "ACCEPT" => {
-                if ctx.is_created() {
+            "30630-08.htm" => {
+                if ctx.is_created() && ctx.player_level() >= 39 {
                     ctx.start_quest();
-                    ctx.play_sound(quest_sounds::MIDDLE);
-                    ctx.give_items(ORIMS_DIAGRAM, 1);
+                    ctx.give_items(ORIM_DIAGRAM, 1);
                 }
-                None
             }
-            "30630-04.htm" | "30630-06.htm" | "30630-07.htm" | "30630-12.htm" | "30630-13.htm"
-            | "30630-20.htm" | "30630-21.htm" | "30098-02.htm" | "30110-02.htm"
-            | "30417-02.htm" => Some(event.to_string()),
             "30630-14.htm" => {
-                if has(ctx, ALEXANDRIAS_BOOK) {
-                    ctx.take_items(ALEXANDRIAS_BOOK, 1);
-                    for g in [
-                        AKLANTOTH_1ST_GEM,
-                        AKLANTOTH_2ND_GEM,
-                        AKLANTOTH_3RD_GEM,
-                        AKLANTOTH_4TH_GEM,
-                        AKLANTOTH_5TH_GEM,
-                        AKLANTOTH_6TH_GEM,
-                    ] {
-                        ctx.take_items(g, 1);
-                    }
-                    ctx.give_items(BRIMSTONE_1ST, 1);
+                if ctx.is_cond(3)
+                    && ctx.has_quest_items(&[
+                        AKLANTOTH_GEM_1,
+                        AKLANTOTH_GEM_2,
+                        AKLANTOTH_GEM_3,
+                        AKLANTOTH_GEM_4,
+                        AKLANTOTH_GEM_5,
+                        AKLANTOTH_GEM_6,
+                        ALEXANDRIA_BOOK,
+                    ])
+                {
                     ctx.set_cond(4, true);
-                    ctx.spawn_attacker(DREVANUL_PRINCE_ZERUEL, true);
-                    return Some(event.to_string());
+                    ctx.unset("gem456");
+                    for id in [
+                        AKLANTOTH_GEM_1,
+                        AKLANTOTH_GEM_2,
+                        AKLANTOTH_GEM_3,
+                        AKLANTOTH_GEM_4,
+                        AKLANTOTH_GEM_5,
+                        AKLANTOTH_GEM_6,
+                        ALEXANDRIA_BOOK,
+                    ] {
+                        ctx.take_items(id, -1);
+                    }
+                    ctx.give_items(BRIMSTONE_1, 1);
+                    ctx.add_spawn(DREVANUL_PRINCE_ZERUEL, 70381, 109638, -3726, 0, false, 120_000);
                 }
-                None
             }
             "30630-16.htm" => {
-                if has(ctx, BRIMSTONE_1ST) {
-                    ctx.take_items(BRIMSTONE_1ST, 1);
-                    ctx.give_items(ORIMS_INSTRUCTIONS, 1);
-                    ctx.give_items(ORIMS_1ST_LETTER, 1);
-                    ctx.give_items(ORIMS_2ND_LETTER, 1);
+                if ctx.is_cond(5) && ctx.has_quest_items(&[BRIMSTONE_1]) {
                     ctx.set_cond(6, true);
-                    return Some(event.to_string());
+                    ctx.take_items(BRIMSTONE_1, -1);
+                    ctx.give_items(ORIM_INSTRUCTIONS, 1);
+                    ctx.give_items(ORIM_LETTER_1, 1);
+                    ctx.give_items(ORIM_LETTER_2, 1);
                 }
-                None
             }
             "30630-22.htm" => {
-                if has(ctx, ZERUEL_BIND_CRYSTAL) {
-                    ctx.give_adena(372154, true);
+                if ctx.is_started()
+                    && ctx.has_quest_items(&[
+                        IKER_AMULET,
+                        ORIM_INSTRUCTIONS,
+                        PURGATORY_KEY,
+                        SWORD_OF_BINDING,
+                        ZERUEL_BIND_CRYSTAL,
+                    ])
+                {
+                    ctx.take_items(IKER_AMULET, -1);
+                    ctx.take_items(ORIM_INSTRUCTIONS, -1);
+                    ctx.take_items(PURGATORY_KEY, -1);
+                    ctx.take_items(SWORD_OF_BINDING, 1);
+                    ctx.take_items(ZERUEL_BIND_CRYSTAL, -1);
                     ctx.give_items(MARK_OF_WITCHCRAFT, 1);
-                    ctx.add_exp_and_sp(2058244, 141240);
+                    ctx.add_exp_and_sp(139796, 40000);
+                    let player = ctx.player;
+                    ctx.broadcast_social_action(player, 3);
                     ctx.exit_quest(false, true);
-                    ctx.social_action(3);
-                    return Some(event.to_string());
                 }
-                None
             }
-            "30063-02.htm" => {
-                ctx.give_items(LARAS_MEMO, 1);
-                Some(event.to_string())
+            "30098-03.htm" => {
+                if ctx.is_cond(1) && ctx.has_quest_items(&[ORIM_DIAGRAM]) {
+                    ctx.set_cond(2, true);
+                    ctx.set_var("gem456", "1");
+                    ctx.take_items(ORIM_DIAGRAM, -1);
+                    ctx.give_items(ALEXANDRIA_BOOK, 1);
+                }
             }
-            "30098-03.htm" => ctx
-                .swap_quest_item(ORIMS_DIAGRAM, ALEXANDRIAS_BOOK, 2)
-                .then(|| event.to_string()),
             "30110-03.htm" => {
-                ctx.give_items(IKERS_LIST, 1);
-                Some(event.to_string())
+                if ctx.is_started() && !ctx.has_quest_items(&[IKER_LIST]) {
+                    ctx.play_sound(QuestSound::ITEMSOUND_QUEST_ITEMGET);
+                    ctx.give_items(IKER_LIST, 1);
+                }
             }
+            // Java gates the next two on nothing but the page name.
             "30110-08.htm" => {
-                ctx.take_items(ORIMS_2ND_LETTER, 1);
-                ctx.give_items(IKERS_AMULET, 1);
+                ctx.take_items(ORIM_LETTER_2, -1);
+                ctx.give_items(IKER_AMULET, 1);
                 ctx.give_items(SOULTRAP_CRYSTAL, 1);
-                if has(ctx, SWORD_OF_BINDING) {
+                if ctx.has_quest_items(&[SWORD_OF_BINDING]) {
                     ctx.set_cond(7, true);
+                } else {
+                    ctx.play_sound(QuestSound::ITEMSOUND_QUEST_ITEMGET);
                 }
-                Some(event.to_string())
-            }
-            "30314-02.htm" => {
-                ctx.give_items(NESTLES_MEMO, 1);
-                Some(event.to_string())
-            }
-            "30417-03.htm" => {
-                if has(ctx, ORIMS_1ST_LETTER) {
-                    ctx.take_items(ORIMS_1ST_LETTER, 1);
-                    ctx.give_items(SIR_VASPERS_LETTER, 1);
-                    return Some(event.to_string());
-                }
-                None
-            }
-            "30435-02.htm" => {
-                if has(ctx, NESTLES_MEMO) {
-                    ctx.take_items(NESTLES_MEMO, 1);
-                    ctx.give_items(LEOPOLDS_JOURNAL, 1);
-                    return Some(event.to_string());
-                }
-                None
             }
             "30476-02.htm" => {
-                ctx.give_items(AKLANTOTH_2ND_GEM, 1);
-                if has(ctx, AKLANTOTH_1ST_GEM)
-                    && has(ctx, AKLANTOTH_3RD_GEM)
-                    && has(ctx, AKLANTOTH_4TH_GEM)
-                    && has(ctx, AKLANTOTH_5TH_GEM)
-                    && has(ctx, AKLANTOTH_6TH_GEM)
-                {
+                ctx.give_items(AKLANTOTH_GEM_2, 1);
+                if ctx.has_quest_items(&[AKLANTOTH_GEM_1, AKLANTOTH_GEM_3]) && ctx.get_int("gem456") == 6 {
                     ctx.set_cond(3, true);
+                } else {
+                    ctx.play_sound(QuestSound::ITEMSOUND_QUEST_ITEMGET);
                 }
-                Some(event.to_string())
+            }
+            "30063-02.htm" => {
+                if ctx.is_started() && !ctx.has_quest_items(&[LARA_MEMO]) {
+                    ctx.play_sound(QuestSound::ITEMSOUND_QUEST_ITEMGET);
+                    ctx.give_items(LARA_MEMO, 1);
+                }
+            }
+            "30314-02.htm" => {
+                if ctx.is_started() && !ctx.has_quest_items(&[NESTLE_MEMO]) {
+                    ctx.set_var("gem456", "2");
+                    ctx.play_sound(QuestSound::ITEMSOUND_QUEST_ITEMGET);
+                    ctx.give_items(NESTLE_MEMO, 1);
+                }
+            }
+            "30435-02.htm" => {
+                if ctx.is_started() && ctx.has_quest_items(&[NESTLE_MEMO]) {
+                    ctx.set_var("gem456", "3");
+                    ctx.play_sound(QuestSound::ITEMSOUND_QUEST_ITEMGET);
+                    ctx.take_items(NESTLE_MEMO, -1);
+                    ctx.give_items(LEOPOLD_JOURNAL, 1);
+                }
+            }
+            "30417-03.htm" => {
+                if ctx.is_started() && ctx.has_quest_items(&[ORIM_LETTER_1]) {
+                    ctx.play_sound(QuestSound::ITEMSOUND_QUEST_ITEMGET);
+                    ctx.take_items(ORIM_LETTER_1, -1);
+                    ctx.give_items(SIR_VASPER_LETTER, 1);
+                }
             }
             "30633-02.htm" => {
-                ctx.give_items(BRIMSTONE_2ND, 1);
-                ctx.set_cond(9, true);
-                // `if (npc.getSummonedNpcCount() < 1)` — one Zeruel at a
-                // time, however often the dialog is re-entered.
-                if ctx.summoned_npc_count() < 1 {
-                    ctx.spawn_attacker(DREVANUL_PRINCE_ZERUEL, true);
+                if ctx.is_cond(8) && !ctx.has_quest_items(&[BRIMSTONE_2]) {
+                    ctx.set_cond(9, true);
+                    ctx.give_items(BRIMSTONE_2, 1);
+                    self.spawn_zeruel(ctx);
                 }
-                Some(event.to_string())
-            }
-            _ => None,
-        }
-    }
-
-    fn on_kill(&self, ctx: &mut QuestCtx) {
-        if !ctx.has_qs() || !ctx.is_started() {
-            return;
-        }
-        match ctx.npc_id {
-            DIRE_WYRM => ingredient(ctx, DIRE_WYRM_FANG),
-            ENCHANTED_STONE_GOLEM => ingredient(ctx, ENCHANTED_STONE_GOLEM_HEARTSTONE),
-            LETO_LIZARDMAN
-            | LETO_LIZARDMAN_ARCHER
-            | LETO_LIZARDMAN_SOLDIER
-            | LETO_LIZARDMAN_WARRIOR
-            | LETO_LIZARDMAN_SHAMAN
-            | LETO_LIZARDMAN_OVERLORD => ingredient(ctx, LETO_LIZARDMAN_CHARM),
-            TAMLIN_ORC | TAMLIN_ORC_ARCHER => {
-                if has(ctx, VADINS_CRUCIFIX)
-                    && ctx.roll(100) < 50
-                    && ctx.quest_items_count(TAMLIN_ORC_AMULET) < 20
-                {
-                    ctx.give_items(TAMLIN_ORC_AMULET, 1);
-                    ctx.play_sound(if ctx.quest_items_count(TAMLIN_ORC_AMULET) >= 20 {
-                        quest_sounds::MIDDLE
-                    } else {
-                        quest_sounds::ITEMGET
-                    });
-                }
-            }
-            NAMELESS_REVENANT => {
-                if has(ctx, ALEXANDRIAS_BOOK)
-                    && has(ctx, LARAS_MEMO)
-                    && !has(ctx, AKLANTOTH_3RD_GEM)
-                {
-                    ctx.take_items(LARAS_MEMO, 1);
-                    ctx.give_items(AKLANTOTH_3RD_GEM, 1);
-                    ctx.play_sound(quest_sounds::ITEMGET);
-                    if has(ctx, AKLANTOTH_1ST_GEM)
-                        && has(ctx, AKLANTOTH_2ND_GEM)
-                        && has(ctx, AKLANTOTH_4TH_GEM)
-                        && has(ctx, AKLANTOTH_5TH_GEM)
-                        && has(ctx, AKLANTOTH_6TH_GEM)
-                    {
-                        ctx.set_cond(3, false);
-                    }
-                }
-            }
-            SKELETAL_MERCENARY => {
-                if has(ctx, LEOPOLDS_JOURNAL)
-                    && !(has(ctx, AKLANTOTH_4TH_GEM)
-                        && has(ctx, AKLANTOTH_5TH_GEM)
-                        && has(ctx, AKLANTOTH_6TH_GEM))
-                {
-                    if !has(ctx, AKLANTOTH_4TH_GEM) {
-                        ctx.give_items(AKLANTOTH_4TH_GEM, 1);
-                        ctx.play_sound(quest_sounds::ITEMGET);
-                    } else if !has(ctx, AKLANTOTH_5TH_GEM) {
-                        ctx.give_items(AKLANTOTH_5TH_GEM, 1);
-                        ctx.play_sound(quest_sounds::ITEMGET);
-                    } else if !has(ctx, AKLANTOTH_6TH_GEM) {
-                        ctx.take_items(LEOPOLDS_JOURNAL, 1);
-                        ctx.give_items(AKLANTOTH_6TH_GEM, 1);
-                        ctx.play_sound(quest_sounds::ITEMGET);
-                        if has(ctx, AKLANTOTH_1ST_GEM)
-                            && has(ctx, AKLANTOTH_2ND_GEM)
-                            && has(ctx, AKLANTOTH_3RD_GEM)
-                        {
-                            ctx.set_cond(3, false);
-                        }
-                    }
-                }
-            }
-            DREVANUL_PRINCE_ZERUEL
-                if has(ctx, ORIMS_INSTRUCTIONS)
-                    && has(ctx, BRIMSTONE_2ND)
-                    && has(ctx, SWORD_OF_BINDING)
-                    && has(ctx, SOULTRAP_CRYSTAL)
-                    && ctx.equipped_weapon_id() == SWORD_OF_BINDING =>
-            {
-                ctx.take_items(SOULTRAP_CRYSTAL, 1);
-                ctx.give_items(PURGATORY_KEY, 1);
-                ctx.give_items(ZERUEL_BIND_CRYSTAL, 1);
-                ctx.take_items(BRIMSTONE_2ND, 1);
-                ctx.play_sound(quest_sounds::ITEMGET);
-                ctx.set_cond(10, false);
             }
             _ => {}
         }
+        Some(htmltext)
+    }
+
+    fn on_timer(&self, ctx: &mut QuestCtx, name: &str) {
+        match name {
+            "zeruel_despawn" => {
+                let npc = ctx.npc;
+                ctx.abort_attack_of(npc);
+                ctx.delete_npc_oid(npc);
+            }
+            "zeruel_cleanup" => self.drevanul_prince_zeruel.store(false, Ordering::Relaxed),
+            _ => {}
+        }
+    }
+
+    fn on_talk(&self, ctx: &mut QuestCtx) -> Option<String> {
+        let mut htmltext = ctx.no_quest_html();
+        ctx.ensure_qs();
+        match ctx.state() {
+            state::CREATED => {
+                let class_id = ctx.player_class_id();
+                htmltext = if class_id != KNIGHT && class_id != WIZARD && class_id != PALUS_KNIGHT {
+                    "30630-01.htm"
+                } else if ctx.player_level() < 39 {
+                    "30630-02.htm"
+                } else if class_id == WIZARD {
+                    "30630-03.htm"
+                } else {
+                    "30630-05.htm"
+                }
+                .into();
+            }
+            state::STARTED => {
+                let cond = ctx.cond();
+                let gem456 = ctx.get_int("gem456");
+                match ctx.npc_id {
+                    ORIM => {
+                        if cond == 1 {
+                            htmltext = "30630-09.htm".into();
+                        } else if cond == 2 {
+                            htmltext = "30630-10.htm".into();
+                        } else if cond == 3 {
+                            htmltext = "30630-11.htm".into();
+                        } else if cond == 4 {
+                            htmltext = "30630-14.htm".into();
+                        } else if cond == 5 {
+                            htmltext = "30630-15.htm".into();
+                        } else if cond == 6 {
+                            htmltext = "30630-17.htm".into();
+                        } else if cond == 7 {
+                            htmltext = "30630-18.htm".into();
+                            ctx.set_cond(8, true);
+                        } else if cond == 8 || cond == 9 {
+                            htmltext = "30630-18.htm".into();
+                        } else if cond == 10 {
+                            htmltext = "30630-19.htm".into();
+                        }
+                    }
+                    ALEXANDRIA => {
+                        htmltext = if cond == 1 {
+                            "30098-01.htm"
+                        } else if cond == 2 {
+                            "30098-04.htm"
+                        } else {
+                            "30098-05.htm"
+                        }
+                        .into();
+                    }
+                    KAIRA => {
+                        if ctx.has_quest_items(&[AKLANTOTH_GEM_2]) {
+                            htmltext = "30476-03.htm".into();
+                        } else if cond == 2 {
+                            htmltext = "30476-01.htm".into();
+                        } else if cond > 3 {
+                            htmltext = "30476-04.htm".into();
+                        }
+                    }
+                    IKER => {
+                        if ctx.has_quest_items(&[AKLANTOTH_GEM_1]) {
+                            htmltext = "30110-06.htm".into();
+                        } else if ctx.has_quest_items(&[IKER_LIST]) {
+                            if ctx.quest_items_count_sum(&[DIRE_WYRM_FANG, LETO_LIZARDMAN_CHARM, EN_GOLEM_HEARTSTONE]) < 60 {
+                                htmltext = "30110-04.htm".into();
+                            } else {
+                                htmltext = "30110-05.htm".into();
+                                ctx.take_items(IKER_LIST, -1);
+                                ctx.take_items(DIRE_WYRM_FANG, -1);
+                                ctx.take_items(EN_GOLEM_HEARTSTONE, -1);
+                                ctx.take_items(LETO_LIZARDMAN_CHARM, -1);
+                                ctx.give_items(AKLANTOTH_GEM_1, 1);
+                                if ctx.has_quest_items(&[AKLANTOTH_GEM_2, AKLANTOTH_GEM_3]) && gem456 == 6 {
+                                    ctx.set_cond(3, true);
+                                } else {
+                                    ctx.play_sound(QuestSound::ITEMSOUND_QUEST_ITEMGET);
+                                }
+                            }
+                        } else if cond == 2 {
+                            htmltext = "30110-01.htm".into();
+                        } else if cond == 6 && !ctx.has_quest_items(&[SOULTRAP_CRYSTAL]) {
+                            htmltext = "30110-07.htm".into();
+                        } else if (6..10).contains(&cond) {
+                            htmltext = "30110-09.htm".into();
+                        } else if cond == 10 {
+                            htmltext = "30110-10.htm".into();
+                        }
+                    }
+                    LARA => {
+                        if ctx.has_quest_items(&[AKLANTOTH_GEM_3]) {
+                            htmltext = "30063-04.htm".into();
+                        } else if ctx.has_quest_items(&[LARA_MEMO]) {
+                            htmltext = "30063-03.htm".into();
+                        } else if cond == 2 {
+                            htmltext = "30063-01.htm".into();
+                        } else if cond > 2 {
+                            htmltext = "30063-05.htm".into();
+                        }
+                    }
+                    RODERIK | ENDRIGO => {
+                        if ctx.has_at_least_one_quest_item(&[LARA_MEMO, AKLANTOTH_GEM_3]) {
+                            htmltext = format!("{}-01.htm", ctx.npc_id);
+                        }
+                    }
+                    NESTLE => {
+                        if gem456 == 1 {
+                            htmltext = "30314-01.htm".into();
+                        } else if gem456 == 2 {
+                            htmltext = "30314-03.htm".into();
+                        } else if gem456 > 2 {
+                            htmltext = "30314-04.htm".into();
+                        }
+                    }
+                    LEOPOLD => {
+                        if gem456 == 2 {
+                            htmltext = "30435-01.htm".into();
+                        } else if gem456 > 2 && gem456 < 6 {
+                            htmltext = "30435-03.htm".into();
+                        } else if gem456 == 6 {
+                            htmltext = "30435-04.htm".into();
+                        } else if cond > 3 {
+                            htmltext = "30435-05.htm".into();
+                        }
+                    }
+                    SIR_KLAUS_VASPER => {
+                        if ctx.has_at_least_one_quest_item(&[SIR_VASPER_LETTER, VADIN_CRUCIFIX]) {
+                            htmltext = "30417-04.htm".into();
+                        } else if ctx.has_quest_items(&[VADIN_SANCTIONS]) {
+                            htmltext = "30417-05.htm".into();
+                            ctx.take_items(VADIN_SANCTIONS, -1);
+                            ctx.give_items(SWORD_OF_BINDING, 1);
+                            if ctx.has_quest_items(&[SOULTRAP_CRYSTAL]) {
+                                ctx.set_cond(7, true);
+                            } else {
+                                ctx.play_sound(QuestSound::ITEMSOUND_QUEST_ITEMGET);
+                            }
+                        } else if cond == 6 {
+                            htmltext = "30417-01.htm".into();
+                        } else if cond > 6 {
+                            htmltext = "30417-06.htm".into();
+                        }
+                    }
+                    VADIN => {
+                        if ctx.has_quest_items(&[SIR_VASPER_LETTER]) {
+                            htmltext = "30188-01.htm".into();
+                            ctx.play_sound(QuestSound::ITEMSOUND_QUEST_ITEMGET);
+                            ctx.take_items(SIR_VASPER_LETTER, -1);
+                            ctx.give_items(VADIN_CRUCIFIX, 1);
+                        } else if ctx.has_quest_items(&[VADIN_CRUCIFIX]) {
+                            if ctx.quest_items_count(TAMLIN_ORC_AMULET) < 20 {
+                                htmltext = "30188-02.htm".into();
+                            } else {
+                                htmltext = "30188-03.htm".into();
+                                ctx.play_sound(QuestSound::ITEMSOUND_QUEST_ITEMGET);
+                                ctx.take_items(TAMLIN_ORC_AMULET, -1);
+                                ctx.take_items(VADIN_CRUCIFIX, -1);
+                                ctx.give_items(VADIN_SANCTIONS, 1);
+                            }
+                        } else if ctx.has_quest_items(&[VADIN_SANCTIONS]) {
+                            htmltext = "30188-04.htm".into();
+                        } else if cond > 6 {
+                            htmltext = "30188-05.htm".into();
+                        }
+                    }
+                    EVERT => {
+                        if cond == 7 || cond == 8 {
+                            htmltext = "30633-01.htm".into();
+                        } else if cond == 9 {
+                            htmltext = "30633-02.htm".into();
+                            self.spawn_zeruel(ctx);
+                        } else if cond == 10 {
+                            htmltext = "30633-03.htm".into();
+                        }
+                    }
+                    _ => {}
+                }
+            }
+            state::COMPLETED => htmltext = ctx.already_completed_html(),
+            _ => {}
+        }
+        Some(htmltext)
     }
 
     fn on_attack(&self, ctx: &mut QuestCtx) {
@@ -468,266 +535,109 @@ impl QuestScript for Q00229TestOfWitchcraft {
         }
         match ctx.npc_id {
             NAMELESS_REVENANT => {
-                if ctx.npc_script_value() == 0
-                    && has(ctx, ALEXANDRIAS_BOOK)
-                    && has(ctx, LARAS_MEMO)
-                    && !has(ctx, AKLANTOTH_3RD_GEM)
-                {
+                if ctx.has_quest_items(&[LARA_MEMO]) && ctx.npc_script_value() != 1 {
                     ctx.set_npc_script_value(1);
+                    ctx.npc_say_text("I absolutely cannot give it to you! It is my precious jewel!");
                 }
             }
             SKELETAL_MERCENARY => {
-                if ctx.npc_script_value() == 0
-                    && has(ctx, LEOPOLDS_JOURNAL)
-                    && !has(ctx, AKLANTOTH_4TH_GEM)
-                    && !has(ctx, AKLANTOTH_5TH_GEM)
-                    && !has(ctx, AKLANTOTH_6TH_GEM)
-                {
+                let gem456 = ctx.get_int("gem456");
+                if gem456 > 2 && gem456 < 6 && ctx.npc_script_value() != 1 {
                     ctx.set_npc_script_value(1);
+                    ctx.npc_say_text("I absolutely cannot give it to you! It is my precious jewel!");
                 }
             }
             DREVANUL_PRINCE_ZERUEL => {
-                if has(ctx, BRIMSTONE_1ST) {
-                    ctx.delete_npc();
+                if ctx.is_cond(4) && ctx.npc_script_value() != 1 {
                     ctx.set_cond(5, true);
-                } else if has(ctx, ORIMS_INSTRUCTIONS)
-                    && has(ctx, BRIMSTONE_2ND)
-                    && has(ctx, SWORD_OF_BINDING)
-                    && has(ctx, SOULTRAP_CRYSTAL)
-                    && ctx.npc_script_value() == 0
-                    && ctx.equipped_weapon_id() == SWORD_OF_BINDING
-                {
                     ctx.set_npc_script_value(1);
+                    ctx.npc_say_text("I'll take your lives later!!");
+                    let (npc, player) = (ctx.npc, ctx.player);
+                    ctx.start_script_timer("zeruel_despawn", 1000, npc, player, false);
+                } else if ctx.is_cond(9) && self.drevanul_prince_zeruel.load(Ordering::Relaxed) {
+                    if ctx.equipped_weapon_id() == SWORD_OF_BINDING {
+                        self.sword_of_binding.store(true, Ordering::Relaxed);
+                        if ctx.npc_script_value() != 1 {
+                            ctx.set_npc_script_value(1);
+                            ctx.npc_say_text("That sword is really...!");
+                        }
+                    } else {
+                        self.sword_of_binding.store(false, Ordering::Relaxed);
+                    }
                 }
             }
             _ => {}
         }
     }
-}
 
-fn orim_talk(ctx: &mut QuestCtx) -> String {
-    if has(ctx, ORIMS_DIAGRAM) {
-        "30630-09.htm".to_string()
-    } else if has(ctx, ALEXANDRIAS_BOOK) {
-        if all_six_gems(ctx) {
-            "30630-11.htm".to_string()
-        } else {
-            "30630-10.htm".to_string()
+    fn on_kill(&self, ctx: &mut QuestCtx) {
+        if !ctx.has_qs() || !ctx.is_started() {
+            return;
         }
-    } else if has(ctx, BRIMSTONE_1ST) {
-        "30630-15.htm".to_string()
-    } else if has(ctx, SWORD_OF_BINDING) && has(ctx, SOULTRAP_CRYSTAL) {
-        ctx.set_cond(8, true);
-        "30630-18.htm".to_string()
-    } else if has(ctx, SWORD_OF_BINDING) && has(ctx, ZERUEL_BIND_CRYSTAL) {
-        "30630-19.htm".to_string()
-    } else if has(ctx, ORIMS_INSTRUCTIONS) {
-        "30630-17.htm".to_string()
-    } else {
-        ctx.no_quest_html()
-    }
-}
-
-fn lara_talk(ctx: &mut QuestCtx) -> String {
-    if has(ctx, ALEXANDRIAS_BOOK) {
-        if !has(ctx, LARAS_MEMO) && !has(ctx, AKLANTOTH_3RD_GEM) {
-            "30063-01.htm".to_string()
-        } else if !has(ctx, AKLANTOTH_3RD_GEM) && has(ctx, LARAS_MEMO) {
-            "30063-03.htm".to_string()
-        } else {
-            "30063-04.htm".to_string()
-        }
-    } else if has(ctx, BRIMSTONE_1ST) || has(ctx, ORIMS_INSTRUCTIONS) {
-        "30063-05.htm".to_string()
-    } else {
-        ctx.no_quest_html()
-    }
-}
-
-fn alexandria_talk(ctx: &mut QuestCtx) -> String {
-    if has(ctx, ORIMS_DIAGRAM) {
-        "30098-01.htm".to_string()
-    } else if has(ctx, ALEXANDRIAS_BOOK) {
-        "30098-04.htm".to_string()
-    } else if has(ctx, ORIMS_INSTRUCTIONS) && has(ctx, BRIMSTONE_1ST) {
-        "30098-05.htm".to_string()
-    } else {
-        ctx.no_quest_html()
-    }
-}
-
-fn iker_talk(ctx: &mut QuestCtx) -> String {
-    if has(ctx, ALEXANDRIAS_BOOK) {
-        if !has(ctx, IKERS_LIST) && !has(ctx, AKLANTOTH_1ST_GEM) {
-            "30110-01.htm".to_string()
-        } else if has(ctx, IKERS_LIST) {
-            if ctx.quest_items_count(DIRE_WYRM_FANG) >= 20
-                && ctx.quest_items_count(LETO_LIZARDMAN_CHARM) >= 20
-                && ctx.quest_items_count(ENCHANTED_STONE_GOLEM_HEARTSTONE) >= 20
-            {
-                ctx.take_items(IKERS_LIST, 1);
-                ctx.take_items(DIRE_WYRM_FANG, -1);
-                ctx.take_items(LETO_LIZARDMAN_CHARM, -1);
-                ctx.take_items(ENCHANTED_STONE_GOLEM_HEARTSTONE, -1);
-                ctx.give_items(AKLANTOTH_1ST_GEM, 1);
-                if has(ctx, AKLANTOTH_2ND_GEM)
-                    && has(ctx, AKLANTOTH_3RD_GEM)
-                    && has(ctx, AKLANTOTH_4TH_GEM)
-                    && has(ctx, AKLANTOTH_5TH_GEM)
-                    && has(ctx, AKLANTOTH_6TH_GEM)
-                {
-                    ctx.set_cond(3, true);
+        match ctx.npc_id {
+            DIRE_WYRM => iker_drop(ctx, 10, DIRE_WYRM_FANG),
+            ENCHANTED_STONE_GOLEM => iker_drop(ctx, 10, EN_GOLEM_HEARTSTONE),
+            LETO_LIZARDMAN | LETO_LIZARDMAN_ARCHER => iker_drop(ctx, 5, LETO_LIZARDMAN_CHARM),
+            LETO_LIZARDMAN_SOLDIER | LETO_LIZARDMAN_WARRIOR => iker_drop(ctx, 6, LETO_LIZARDMAN_CHARM),
+            LETO_LIZARDMAN_SHAMAN | LETO_LIZARDMAN_OVERLORD => iker_drop(ctx, 7, LETO_LIZARDMAN_CHARM),
+            NAMELESS_REVENANT => {
+                if ctx.has_quest_items(&[LARA_MEMO]) {
+                    ctx.take_items(LARA_MEMO, -1);
+                    ctx.give_items(AKLANTOTH_GEM_3, 1);
+                    if ctx.has_quest_items(&[AKLANTOTH_GEM_1, AKLANTOTH_GEM_2]) && ctx.get_int("gem456") == 6 {
+                        ctx.set_cond(3, true);
+                    } else {
+                        ctx.play_sound(QuestSound::ITEMSOUND_QUEST_ITEMGET);
+                    }
                 }
-                "30110-05.htm".to_string()
-            } else {
-                "30110-04.htm".to_string()
             }
-        } else {
-            "30110-06.htm".to_string()
+            SKELETAL_MERCENARY => {
+                let gem456 = ctx.get_int("gem456");
+                if gem456 == 3 {
+                    ctx.set_var("gem456", "4");
+                    ctx.play_sound(QuestSound::ITEMSOUND_QUEST_ITEMGET);
+                    ctx.give_items(AKLANTOTH_GEM_4, 1);
+                } else if gem456 == 4 {
+                    ctx.set_var("gem456", "5");
+                    ctx.play_sound(QuestSound::ITEMSOUND_QUEST_ITEMGET);
+                    ctx.give_items(AKLANTOTH_GEM_5, 1);
+                } else if gem456 == 5 {
+                    ctx.set_var("gem456", "6");
+                    ctx.take_items(LEOPOLD_JOURNAL, -1);
+                    ctx.give_items(AKLANTOTH_GEM_6, 1);
+                    if ctx.has_quest_items(&[AKLANTOTH_GEM_1, AKLANTOTH_GEM_2, AKLANTOTH_GEM_3]) {
+                        ctx.set_cond(3, true);
+                    } else {
+                        ctx.play_sound(QuestSound::ITEMSOUND_QUEST_ITEMGET);
+                    }
+                }
+            }
+            TAMLIN_ORC | TAMLIN_ORC_ARCHER => {
+                if ctx.has_quest_items(&[VADIN_CRUCIFIX])
+                    && ctx.roll(10) < 5
+                    && ctx.quest_items_count(TAMLIN_ORC_AMULET) < 20
+                {
+                    ctx.give_items(TAMLIN_ORC_AMULET, 1);
+                    ctx.play_sound(QuestSound::ITEMSOUND_QUEST_ITEMGET);
+                }
+            }
+            DREVANUL_PRINCE_ZERUEL => {
+                if ctx.is_cond(9) && self.drevanul_prince_zeruel.load(Ordering::Relaxed) {
+                    if self.sword_of_binding.load(Ordering::Relaxed) {
+                        ctx.set_cond(10, false);
+                        ctx.play_sound(QuestSound::ITEMSOUND_QUEST_ITEMGET);
+                        ctx.take_items(BRIMSTONE_2, -1);
+                        ctx.take_items(SOULTRAP_CRYSTAL, -1);
+                        ctx.give_items(PURGATORY_KEY, 1);
+                        ctx.give_items(ZERUEL_BIND_CRYSTAL, 1);
+                        ctx.npc_say_text("No! I haven't completely finished the command for destruction and slaughter yet!!!");
+                    }
+                    let player = ctx.player;
+                    ctx.cancel_script_timer("zeruel_cleanup", 0, player);
+                    self.drevanul_prince_zeruel.store(false, Ordering::Relaxed);
+                }
+            }
+            _ => {}
         }
-    } else if has(ctx, ORIMS_INSTRUCTIONS) {
-        if !has(ctx, SOULTRAP_CRYSTAL) && !has(ctx, ZERUEL_BIND_CRYSTAL) {
-            "30110-07.htm".to_string()
-        } else if !has(ctx, ZERUEL_BIND_CRYSTAL) && has(ctx, SOULTRAP_CRYSTAL) {
-            "30110-09.htm".to_string()
-        } else {
-            "30110-10.htm".to_string()
-        }
-    } else {
-        ctx.no_quest_html()
-    }
-}
-
-fn vadin_talk(ctx: &mut QuestCtx) -> String {
-    if has(ctx, ORIMS_INSTRUCTIONS) && has(ctx, SIR_VASPERS_LETTER) {
-        ctx.take_items(SIR_VASPERS_LETTER, 1);
-        ctx.give_items(VADINS_CRUCIFIX, 1);
-        "30188-01.htm".to_string()
-    } else if has(ctx, VADINS_CRUCIFIX) {
-        if ctx.quest_items_count(TAMLIN_ORC_AMULET) < 20 {
-            "30188-02.htm".to_string()
-        } else {
-            ctx.take_items(VADINS_CRUCIFIX, 1);
-            ctx.take_items(TAMLIN_ORC_AMULET, -1);
-            ctx.give_items(VADINS_SANCTIONS, 1);
-            "30188-03.htm".to_string()
-        }
-    } else if has(ctx, ORIMS_INSTRUCTIONS) {
-        if has(ctx, VADINS_SANCTIONS) {
-            "30188-04.htm".to_string()
-        } else if has(ctx, SWORD_OF_BINDING) {
-            "30188-05.htm".to_string()
-        } else {
-            ctx.no_quest_html()
-        }
-    } else {
-        ctx.no_quest_html()
-    }
-}
-
-fn nestle_talk(ctx: &mut QuestCtx) -> String {
-    if !has(ctx, ALEXANDRIAS_BOOK) {
-        return ctx.no_quest_html();
-    }
-    if !has(ctx, LEOPOLDS_JOURNAL)
-        && !has(ctx, NESTLES_MEMO)
-        && !has(ctx, AKLANTOTH_4TH_GEM)
-        && !has(ctx, AKLANTOTH_5TH_GEM)
-        && !has(ctx, AKLANTOTH_6TH_GEM)
-    {
-        "30314-01.htm".to_string()
-    } else if has(ctx, NESTLES_MEMO) && !has(ctx, LEOPOLDS_JOURNAL) {
-        "30314-03.htm".to_string()
-    } else if !has(ctx, NESTLES_MEMO)
-        && (has(ctx, LEOPOLDS_JOURNAL)
-            || has(ctx, AKLANTOTH_4TH_GEM)
-            || has(ctx, AKLANTOTH_5TH_GEM)
-            || has(ctx, AKLANTOTH_6TH_GEM))
-    {
-        "30314-04.htm".to_string()
-    } else {
-        ctx.no_quest_html()
-    }
-}
-
-fn vasper_talk(ctx: &mut QuestCtx) -> String {
-    if !has(ctx, ORIMS_INSTRUCTIONS) {
-        return ctx.no_quest_html();
-    }
-    if has(ctx, ORIMS_1ST_LETTER) {
-        "30417-01.htm".to_string()
-    } else if has(ctx, SIR_VASPERS_LETTER) {
-        "30417-04.htm".to_string()
-    } else if has(ctx, VADINS_SANCTIONS) {
-        ctx.give_items(SWORD_OF_BINDING, 1);
-        ctx.take_items(VADINS_SANCTIONS, 1);
-        if has(ctx, SOULTRAP_CRYSTAL) {
-            ctx.set_cond(7, true);
-        }
-        "30417-05.htm".to_string()
-    } else if has(ctx, SWORD_OF_BINDING) {
-        "30417-06.htm".to_string()
-    } else {
-        ctx.no_quest_html()
-    }
-}
-
-fn leopold_talk(ctx: &mut QuestCtx) -> String {
-    if has(ctx, ALEXANDRIAS_BOOK) {
-        if has(ctx, NESTLES_MEMO) && !has(ctx, LEOPOLDS_JOURNAL) {
-            "30435-01.htm".to_string()
-        } else if has(ctx, LEOPOLDS_JOURNAL) && !has(ctx, NESTLES_MEMO) {
-            "30435-03.htm".to_string()
-        } else if has(ctx, AKLANTOTH_4TH_GEM)
-            && has(ctx, AKLANTOTH_5TH_GEM)
-            && has(ctx, AKLANTOTH_6TH_GEM)
-        {
-            "30435-04.htm".to_string()
-        } else {
-            ctx.no_quest_html()
-        }
-    } else if has(ctx, BRIMSTONE_1ST) || has(ctx, ORIMS_INSTRUCTIONS) {
-        "30435-05.htm".to_string()
-    } else {
-        ctx.no_quest_html()
-    }
-}
-
-fn kaira_talk(ctx: &mut QuestCtx) -> String {
-    if has(ctx, ALEXANDRIAS_BOOK) {
-        if !has(ctx, AKLANTOTH_2ND_GEM) {
-            "30476-01.htm".to_string()
-        } else {
-            "30476-03.htm".to_string()
-        }
-    } else if has(ctx, BRIMSTONE_1ST) || has(ctx, ORIMS_INSTRUCTIONS) {
-        "30476-04.htm".to_string()
-    } else {
-        ctx.no_quest_html()
-    }
-}
-
-fn evert_talk(ctx: &mut QuestCtx) -> String {
-    if !has(ctx, ORIMS_INSTRUCTIONS) {
-        return ctx.no_quest_html();
-    }
-    if has(ctx, SOULTRAP_CRYSTAL) && has(ctx, SWORD_OF_BINDING) && !has(ctx, BRIMSTONE_2ND) {
-        "30633-01.htm".to_string()
-    } else if has(ctx, SOULTRAP_CRYSTAL)
-        && has(ctx, BRIMSTONE_2ND)
-        && !has(ctx, ZERUEL_BIND_CRYSTAL)
-    {
-        // `if (npc.getSummonedNpcCount() < 1)`.
-        if ctx.summoned_npc_count() < 1 {
-            ctx.spawn_attacker(DREVANUL_PRINCE_ZERUEL, true);
-        }
-        "30633-02.htm".to_string()
-    } else if has(ctx, ZERUEL_BIND_CRYSTAL)
-        && !has(ctx, SOULTRAP_CRYSTAL)
-        && !has(ctx, BRIMSTONE_2ND)
-    {
-        "30633-03.htm".to_string()
-    } else {
-        ctx.no_quest_html()
     }
 }

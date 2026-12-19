@@ -2542,12 +2542,6 @@ fn decode_any_html(pkt: &[u8]) -> Option<String> {
     r.read_string()
 }
 
-/// The first html of either kind waiting on `rx` — [`served_html`] that also
-/// takes the quest window.
-fn served_any_html(rx: &mut UnboundedReceiver<bytes::Bytes>) -> Option<String> {
-    drain(rx).iter().find_map(|p| decode_any_html(p))
-}
-
 /// The first `NpcHtmlMessage` on `rx` read as text the crude way: the whole
 /// packet taken as UTF-8 with the zero bytes dropped, which leaves the UTF-16LE
 /// body readable behind a few junk characters from the header. Only good for

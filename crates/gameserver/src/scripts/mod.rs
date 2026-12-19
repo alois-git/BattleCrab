@@ -62,7 +62,6 @@ pub mod nobless_master;
 pub mod npc_location_info;
 pub mod oly_buffer;
 mod oly_manager;
-pub mod orc_amulet_hunt;
 pub mod orc_change1;
 pub mod orc_dark_elf_change2;
 mod pagan_keys;
@@ -224,6 +223,10 @@ pub mod q00232_test_of_the_lord;
 pub mod q00233_test_of_the_war_spirit;
 pub mod q00234_fates_whisper;
 pub mod q00235_mimirs_elixir;
+pub mod q00241_possessor_of_a_precious_soul_1;
+pub mod q00242_possessor_of_a_precious_soul_2;
+pub mod q00246_possessor_of_a_precious_soul_3;
+pub mod q00247_possessor_of_a_precious_soul_4;
 pub mod q00257_the_guard_is_busy;
 pub mod q00258_bring_wolf_pelts;
 pub mod q00259_request_from_the_farm_owner;
@@ -517,18 +520,14 @@ pub fn build_registry(soul_crystal_npc_ids: Vec<i32>) -> QuestRegistry {
         Arc::new(q00257_the_guard_is_busy::Q00257TheGuardIsBusy),
         Arc::new(q00258_bring_wolf_pelts::Q00258BringWolfPelts),
         Arc::new(q00259_request_from_the_farm_owner::Q00259RequestFromTheFarmOwner),
-        Arc::new(orc_amulet_hunt::OrcAmuletHunt::new(
-            q00260_orc_hunting::data(),
-        )),
+        Arc::new(q00260_orc_hunting::Q00260OrcHunting),
         Arc::new(q00261_collectors_dream::Q00261CollectorsDream),
         Arc::new(q00262_trade_with_the_ivory_tower::Q00262TradeWithTheIvoryTower),
         Arc::new(q00264_keen_claws::Q00264KeenClaws),
         Arc::new(q00319_scent_of_death::Q00319ScentOfDeath),
         Arc::new(q00329_curiosity_of_a_dwarf::Q00329CuriosityOfADwarf),
         Arc::new(q00360_plunder_their_supplies::Q00360PlunderTheirSupplies),
-        Arc::new(orc_amulet_hunt::OrcAmuletHunt::new(
-            q00263_orc_subjugation::data(),
-        )),
+        Arc::new(q00263_orc_subjugation::Q00263OrcSubjugation),
         Arc::new(q00265_bonds_of_slavery::Q00265BondsOfSlavery),
         Arc::new(q00266_pleas_of_pixies::Q00266PleasOfPixies),
         Arc::new(q00267_wrath_of_verdure::Q00267WrathOfVerdure),
@@ -627,7 +626,7 @@ pub fn build_registry(soul_crystal_npc_ids: Vec<i32>) -> QuestRegistry {
         Arc::new(q00222_test_of_the_duelist::Q00222TestOfTheDuelist),
         Arc::new(q00223_test_of_the_champion::Q00223TestOfTheChampion),
         Arc::new(q00224_test_of_sagittarius::Q00224TestOfSagittarius),
-        Arc::new(q00225_test_of_the_searcher::Q00225TestOfTheSearcher),
+        Arc::new(q00225_test_of_the_searcher::Q00225TestOfTheSearcher::new()),
         Arc::new(q00231_test_of_the_maestro::Q00231TestOfTheMaestro),
         Arc::new(q00211_trial_of_the_challenger::Q00211TrialOfTheChallenger),
         Arc::new(q00212_trial_of_duty::Q00212TrialOfDuty),
@@ -640,14 +639,18 @@ pub fn build_registry(soul_crystal_npc_ids: Vec<i32>) -> QuestRegistry {
         Arc::new(q00219_testimony_of_fate::Q00219TestimonyOfFate),
         Arc::new(q00220_testimony_of_glory::Q00220TestimonyOfGlory::new()),
         Arc::new(q00221_testimony_of_prosperity::Q00221TestimonyOfProsperity),
-        Arc::new(q00226_test_of_the_healer::Q00226TestOfTheHealer),
-        Arc::new(q00227_test_of_the_reformer::Q00227TestOfTheReformer),
+        Arc::new(q00226_test_of_the_healer::Q00226TestOfTheHealer::new()),
+        Arc::new(q00227_test_of_the_reformer::Q00227TestOfTheReformer::new()),
         Arc::new(q00228_test_of_magus::Q00228TestOfMagus),
-        Arc::new(q00229_test_of_witchcraft::Q00229TestOfWitchcraft),
-        Arc::new(q00230_test_of_the_summoner::Q00230TestOfTheSummoner),
-        Arc::new(q00232_test_of_the_lord::Q00232TestOfTheLord),
+        Arc::new(q00229_test_of_witchcraft::Q00229TestOfWitchcraft::new()),
+        Arc::new(q00230_test_of_the_summoner::Q00230TestOfTheSummoner::new()),
+        Arc::new(q00232_test_of_the_lord::Q00232TestOfTheLord::new()),
         Arc::new(q00233_test_of_the_war_spirit::Q00233TestOfTheWarSpirit),
         Arc::new(q00234_fates_whisper::Q00234FatesWhisper),
+        Arc::new(q00241_possessor_of_a_precious_soul_1::Q00241PossessorOfAPreciousSoul1),
+        Arc::new(q00242_possessor_of_a_precious_soul_2::Q00242PossessorOfAPreciousSoul2::new()),
+        Arc::new(q00246_possessor_of_a_precious_soul_3::Q00246PossessorOfAPreciousSoul3),
+        Arc::new(q00247_possessor_of_a_precious_soul_4::Q00247PossessorOfAPreciousSoul4),
         Arc::new(q00401_path_of_the_warrior::Q00401PathOfTheWarrior),
         Arc::new(q00402_path_of_the_human_knight::Q00402PathOfTheHumanKnight),
         Arc::new(q00403_path_of_the_rogue::Q00403PathOfTheRogue),

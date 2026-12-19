@@ -301,7 +301,7 @@ pub const SET_PRIVATE_STORE_MSG_SELL: u8 = 0x77;
 /// States: IN_GAME.
 pub const REQUEST_PRIVATE_STORE_BUY: u8 = 0x79;
 /// Tutorial windows (Q255): a `link` click, a `bypass` press, a shown
-/// question-mark click, and the dead client-event echo.
+/// question-mark click, and the client-event echo.
 /// (Java `RequestTutorialLinkHtml`.)
 /// States: IN_GAME.
 pub const REQUEST_TUTORIAL_LINK_HTML: u8 = 0x7B;

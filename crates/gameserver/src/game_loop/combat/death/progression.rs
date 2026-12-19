@@ -490,6 +490,10 @@ pub(crate) fn set_level(world: &mut World, player_oid: i32, new_level: i32) {
         helpers::send_to_client(world, client_id, user_info);
         refresh_skill_list(world, player_oid);
     }
+    // CT_0 `PlayerStat.addLevel`: a level gained tells the tutorial (`CE40`).
+    if leveled_up && !world.cfg.character.disable_tutorial {
+        crate::game_loop::quests::notify_tutorial_event(world, player_oid, "CE40");
+    }
 }
 
 /// Java `Player.rewardSkills` skill selection: with `AutoLearnSkills` on,

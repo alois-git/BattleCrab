@@ -384,8 +384,7 @@ pub(crate) fn on_packet(world: &mut World, client_id: u32, data: Vec<u8>) {
         }
         // Tutorial windows (Q255): link clicks and bypass presses share the
         // same router; question-mark clicks fire the global mark event; the
-        // client-event echo is dead in this build (its Java handler looks the
-        // quest up under a wrong name and always misses) — consumed silently.
+        // client-event echo goes to Q255 as `CE<id>`.
         cop::REQUEST_TUTORIAL_LINK_HTML => {
             if let Some(pkt) = cp::quests::RequestTutorialLinkHtml::read(body) {
                 crate::game_loop::quests::handle_tutorial_bypass(world, client_id, &pkt.bypass);
@@ -406,7 +405,18 @@ pub(crate) fn on_packet(world: &mut World, client_id: u32, data: Vec<u8>) {
                 );
             }
         }
-        cop::REQUEST_TUTORIAL_CLIENT_EVENT => {}
+        cop::REQUEST_TUTORIAL_CLIENT_EVENT => {
+            if let Some(pkt) = cp::quests::RequestTutorialClientEvent::read(body)
+                && let Some(ClientSession::InGame(s)) = world.clients.get(&client_id)
+            {
+                let player = s.player_object_id();
+                crate::game_loop::quests::notify_tutorial_event(
+                    world,
+                    player,
+                    &format!("CE{}", pkt.event_id),
+                );
+            }
+        }
         cop::REQUEST_PLEDGE_INFO => {
             crate::game_loop::clans::handle_request_pledge_info(world, client_id, body)
         }

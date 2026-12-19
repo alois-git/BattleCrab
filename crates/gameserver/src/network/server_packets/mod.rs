@@ -138,7 +138,8 @@ pub use private_store::{
 };
 pub use quest::{
     ex_show_quest_mark, play_music, play_sound, play_sound_at, play_tutorial_voice, quest_sounds,
-    tutorial_close_html, tutorial_show_html, tutorial_show_question_mark,
+    tutorial_close_html, tutorial_enable_client_event, tutorial_show_html,
+    tutorial_show_question_mark,
 };
 pub use recipe::{
     recipe_book_item_list, recipe_item_make_info, recipe_shop_item_info, recipe_shop_manage_list,

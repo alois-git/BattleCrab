@@ -109,6 +109,15 @@ pub fn tutorial_show_question_mark(mark_id: i32) -> Vec<u8> {
     w.into_bytes()
 }
 
+/// Port of CT_0 `serverpackets/TutorialEnableClientEvent`: ask the client
+/// to report `event_id` back (`RequestTutorialClientEvent`) when it happens.
+pub fn tutorial_enable_client_event(event_id: i32) -> Vec<u8> {
+    let mut w = PacketWriter::new();
+    w.write_u8(opcodes::TUTORIAL_ENABLE_CLIENT_EVENT);
+    w.write_i32(event_id);
+    w.into_bytes()
+}
+
 /// Port of CT_0 `serverpackets/TutorialCloseHtml`. No body.
 pub fn tutorial_close_html() -> Vec<u8> {
     let mut w = PacketWriter::new();

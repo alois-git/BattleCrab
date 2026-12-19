@@ -284,6 +284,21 @@ pub(crate) async fn create_character(
     for m in &data.macros {
         upsert_macro(db, char_id as i32, m).await;
     }
+    // Quests started at creation (CT_0 `CharacterCreate.startTutorialQuest`):
+    // `newQuestState(player).setState(STARTED)` stores the `<state>` row only.
+    for name in &data.started_quests {
+        use crate::model::quest::{STATE_VAR, state};
+        insert_or_warn(
+            db,
+            entity::character_quests::Entity::insert(entity::character_quests::ActiveModel {
+                char_id: Set(char_id as i32),
+                name: Set(name.to_string()),
+                var: Set(STATE_VAR.to_string()),
+                value: Set(Some(state::name(state::STARTED).to_string())),
+            }),
+        )
+        .await;
+    }
     info!(
         "Created character '{}' ({}) for account {} with {} initial skill(s), {} item(s).",
         data.name,
