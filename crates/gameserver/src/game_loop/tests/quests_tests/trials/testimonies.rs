@@ -6,325 +6,8 @@ use super::*;
 const HUMAN: i32 = 0;
 const ELF: i32 = 1;
 const DARK_ELF: i32 = 2;
-
-#[test]
-fn quest_q00220_testimony_of_glory() {
-    let (mut world, _db, _l) = quest_test_world();
-    let mut items: Vec<(i32, &str, bool)> = (3204..=3237).map(|id| (id, "Q220", true)).collect();
-    items.push((3203, "Mark of Glory", false));
-    add_quest_items(&mut world, &items);
-    for id in [
-        20563, 20192, 20550, 20583, 20601, 20778, 27080, 27081, 27082, 27083, 27086,
-    ] {
-        register_npc_hp(&mut world, id, "Monster", 40, 100_000.0);
-    }
-    let vokian = NPC_OID;
-    let chianta = NPC_OID + 1;
-    let kasman = NPC_OID + 2;
-    let manakia = NPC_OID + 3;
-    let driko = NPC_OID + 4;
-    let burai = NPC_OID + 5;
-    let harak = NPC_OID + 6;
-    let voltar = NPC_OID + 7;
-    let kepra = NPC_OID + 8;
-    let tanapi = NPC_OID + 9;
-    let kakai = NPC_OID + 10;
-    for (oid, npc) in [
-        (vokian, 30514),
-        (chianta, 30642),
-        (kasman, 30501),
-        (manakia, 30515),
-        (driko, 30619),
-        (burai, 30617),
-        (harak, 30618),
-        (voltar, 30615),
-        (kepra, 30616),
-        (tanapi, 30571),
-        (kakai, 30565),
-    ] {
-        add_test_npc(&mut world, oid, npc, "Folk", 40, 100, 0, 0);
-    }
-    let _rx = ingame_player(&mut world, 1, 3001, 0, 0, 0);
-    {
-        let p = world.objects.get_component_mut::<Player>(&3001).unwrap();
-        p.level = 40;
-        p.class_id = 45; // Orc Raider
-        p.race = 3; // Orc
-    }
-    world
-        .data
-        .categories
-        .insert_for_test("ORC_2ND_GROUP", &[45]);
-    let q = "Q00220_TestimonyOfGlory";
-    let ev = |w: &mut World, npc: i32, e: &str| {
-        handle_request_bypass_to_server(w, 1, &bypass_body(&format!("npc_{npc}_Quest {q} {e}")));
-    };
-    let talk = |w: &mut World, npc: i32| {
-        handle_request_bypass_to_server(w, 1, &bypass_body(&format!("npc_{npc}_Quest {q}")));
-    };
-    let mut kill = mob_killer(NPC_OID + 40, 40, 3001, 30, 0);
-    talk(&mut world, vokian);
-    ev(&mut world, vokian, "ACCEPT");
-    assert_eq!(quest_cond(&world, 3001, q), Some(1));
-    // Vokian's three subjugation reagents → cond 2.
-    inject(&mut world, 3001, 0x0220_0000, 3205, 9);
-    kill(&mut world, 20563); // Manashen shard → 10
-    inject(&mut world, 3001, 0x0220_0001, 3206, 9);
-    kill(&mut world, 20192); // Tyrant talon → 10
-    inject(&mut world, 3001, 0x0220_0002, 3207, 9);
-    kill(&mut world, 20550); // Basilisk fang → 10, cond 2
-    assert_eq!(quest_cond(&world, 3001, q), Some(2));
-    talk(&mut world, vokian); // → Order2 + Necklace of Authority, cond 3
-    assert_eq!(item_count(&world, 3001, 3209), 1, "Necklace of Authority");
-    assert_eq!(quest_cond(&world, 3001, q), Some(3));
-    talk(&mut world, chianta);
-    ev(&mut world, chianta, "30642-03.html"); // → Chianta's 1st Order, cond 4
-    assert_eq!(quest_cond(&world, 3001, q), Some(4));
-    // --- Five scepter legs ---
-    // Vuku (Driko): letter → contract → 30 husks
-    ev(&mut world, kasman, "30501-02.html"); // Kasman's 1st Letter
-    ev(&mut world, driko, "30619-03.html"); // → Driko's Contract
-    inject(&mut world, 3001, 0x0220_0003, 3234, 30); // 30 stakato drone husks
-    talk(&mut world, driko); // → Scepter of Vuku
-    assert_eq!(item_count(&world, 3001, 3213), 1, "Scepter of Vuku");
-    // Turek (Burai): letter → glove → 2 makum heads
-    ev(&mut world, kasman, "30501-05.html"); // Kasman's 2nd Letter
-    ev(&mut world, burai, "30617-03.html"); // → Glove of Burai
-    kill(&mut world, 27083); // Makum head 1
-    kill(&mut world, 27083); // Makum head 2
-    talk(&mut world, burai); // → Scepter of Turek
-    assert_eq!(item_count(&world, 3001, 3214), 1, "Scepter of Turek");
-    // Tunath (Harak): letter → scepter directly
-    ev(&mut world, kasman, "30501-08.html"); // Kasman's 3rd Letter
-    ev(&mut world, harak, "30618-03.html"); // → Scepter of Tunath
-    assert_eq!(item_count(&world, 3001, 3215), 1, "Scepter of Tunath");
-    // Breka (Voltar): letter → glove → Pashika + Vultus heads
-    ev(&mut world, manakia, "30515-04.html"); // Manakia's 1st Letter
-    ev(&mut world, voltar, "30615-04.html"); // → Glove of Voltar
-    kill(&mut world, 27080); // Pashika's Head
-    kill(&mut world, 27081); // Vultus's Head
-    talk(&mut world, voltar); // → Scepter of Breka
-    assert_eq!(item_count(&world, 3001, 3211), 1, "Scepter of Breka");
-    // Enku (Kepra): letter → glove → 4 Enku heads (fifth scepter → cond 5)
-    ev(&mut world, manakia, "30515-05.html"); // Manakia's 2nd Letter
-    ev(&mut world, kepra, "30616-04.html"); // → Glove of Kepra
-    for _ in 0..4 {
-        kill(&mut world, 27082); // Enku overlord heads
-    }
-    talk(&mut world, kepra); // → Scepter of Enku, cond 5
-    assert_eq!(item_count(&world, 3001, 3212), 1, "Scepter of Enku");
-    assert_eq!(quest_cond(&world, 3001, q), Some(5));
-    // Chianta assembles the scepters → 3rd Order.
-    talk(&mut world, chianta);
-    ev(&mut world, chianta, "30642-07.html"); // scepters → Chianta's 3rd Order, cond 6
-    assert_eq!(item_count(&world, 3001, 3217), 1, "Chianta's 3rd Order");
-    assert_eq!(quest_cond(&world, 3001, q), Some(6));
-    // Timak heads + Tamlin skulls → cond 7 (via Tamlin, per the faithful bug).
-    inject(&mut world, 3001, 0x0220_0004, 3219, 19); // timak heads
-    kill(&mut world, 20583); // → 20
-    inject(&mut world, 3001, 0x0220_0005, 3218, 19); // tamlin skulls
-    kill(&mut world, 20601); // → 20, cond 7
-    assert_eq!(quest_cond(&world, 3001, q), Some(7));
-    talk(&mut world, chianta); // → Scepter Box, cond 8
-    assert_eq!(item_count(&world, 3001, 3220), 1, "Scepter Box");
-    assert_eq!(quest_cond(&world, 3001, q), Some(8));
-    talk(&mut world, tanapi);
-    ev(&mut world, tanapi, "30571-03.html"); // → Tanapi's Order, cond 9
-    assert_eq!(quest_cond(&world, 3001, q), Some(9));
-    // Ragna summons the Revenant; slay it for the Scepter of Tantos.
-    kill(&mut world, 20778); // Ragna → spawns Revenant
-    assert!(
-        !npcs_of(&mut world, 27086).is_empty(),
-        "Revenant of Tantos conjured"
-    );
-    kill(&mut world, 27086); // Revenant → Scepter of Tantos, cond 10
-    assert_eq!(item_count(&world, 3001, 3236), 1, "Scepter of Tantos");
-    assert_eq!(quest_cond(&world, 3001, q), Some(10));
-    talk(&mut world, tanapi); // → Ritual Box, cond 11
-    assert_eq!(item_count(&world, 3001, 3237), 1, "Ritual Box");
-    assert_eq!(quest_cond(&world, 3001, q), Some(11));
-    // --- Completion at Kakai ---
-    let a = item_count(&world, 3001, 57);
-    talk(&mut world, kakai);
-    assert_eq!(item_count(&world, 3001, 3203), 1, "Mark of Glory awarded");
-    assert_eq!(
-        item_count(&world, 3001, 57),
-        a + 262720,
-        "final adena reward"
-    );
-    assert_ne!(
-        quest_cond(&world, 3001, q),
-        Some(11),
-        "one-time quest finished"
-    );
-}
-
-#[test]
-fn quest_q00221_testimony_of_prosperity() {
-    let (mut world, _db, _l) = quest_test_world();
-    let mut items: Vec<(i32, &str, bool)> = (3239..=3275).map(|id| (id, "Q221", true)).collect();
-    items.push((3023, "Recipe Titan Key", true));
-    items.push((3030, "Key of Titan", true));
-    items.push((3428, "Crystal Brooch", true));
-    items.push((3238, "Mark of Prosperity", false));
-    items.push((1867, "Animal Skin", false));
-    add_quest_items(&mut world, &items);
-    for id in [20154, 20228, 20157, 20231, 20233] {
-        register_npc(&mut world, id, "Monster", 40);
-    }
-    let n = |i| NPC_OID + i;
-    let (parman, wilford, lilith, bright, lockirin, shari, mion, toma) =
-        (n(0), n(1), n(2), n(3), n(4), n(5), n(6), n(7));
-    let (spiron, balanki, keef, filaur, arin, maryse, bolter, torocco) =
-        (n(8), n(9), n(10), n(11), n(12), n(13), n(14), n(15));
-    let (piotur, emily, nikola, boxt) = (n(16), n(17), n(18), n(19));
-    for (oid, npc) in [
-        (parman, 30104),
-        (wilford, 30005),
-        (lilith, 30368),
-        (bright, 30466),
-        (lockirin, 30531),
-        (shari, 30517),
-        (mion, 30519),
-        (toma, 30556),
-        (spiron, 30532),
-        (balanki, 30533),
-        (keef, 30534),
-        (filaur, 30535),
-        (arin, 30536),
-        (maryse, 30553),
-        (bolter, 30554),
-        (torocco, 30555),
-        (piotur, 30597),
-        (emily, 30620),
-        (nikola, 30621),
-        (boxt, 30622),
-    ] {
-        add_test_npc(&mut world, oid, npc, "Folk", 40, 100, 0, 0);
-    }
-    let _rx = ingame_player(&mut world, 1, 3001, 0, 0, 0);
-    {
-        let p = world.objects.get_component_mut::<Player>(&3001).unwrap();
-        p.level = 40;
-        p.class_id = 54; // Scavenger
-        p.race = 4; // Dwarf
-    }
-    world
-        .data
-        .categories
-        .insert_for_test("DWARF_2ND_GROUP", &[54]);
-    let q = "Q00221_TestimonyOfProsperity";
-    let ev = |w: &mut World, npc: i32, e: &str| {
-        handle_request_bypass_to_server(w, 1, &bypass_body(&format!("npc_{npc}_Quest {q} {e}")));
-    };
-    let talk = |w: &mut World, npc: i32| {
-        handle_request_bypass_to_server(w, 1, &bypass_body(&format!("npc_{npc}_Quest {q}")));
-    };
-    let mut kill = mob_killer(NPC_OID + 40, 40, 3001, 30, 0);
-    talk(&mut world, parman);
-    ev(&mut world, parman, "ACCEPT");
-    assert_eq!(quest_cond(&world, 3001, q), Some(1));
-    // --- Proof 1: Blessed Seed ---
-    ev(&mut world, piotur, "30597-02.html");
-    assert_eq!(item_count(&world, 3001, 3242), 1, "Blessed Seed");
-    // --- Proof 2: Lilith's Elven Wafer ---
-    ev(&mut world, wilford, "30005-04.html"); // Crystal Brooch
-    ev(&mut world, lilith, "30368-03.html"); // → Lilith's Elven Wafer
-    assert_eq!(item_count(&world, 3001, 3244), 1, "Lilith's Elven Wafer");
-    // --- Proof 3: Emily's Recipe ---
-    ev(&mut world, bright, "30466-03.html"); // Bright's List
-    inject(&mut world, 3001, 0x0221_0000, 3265, 19);
-    kill(&mut world, 20154); // Mandragora petal → 20
-    inject(&mut world, 3001, 0x0221_0001, 3266, 9);
-    kill(&mut world, 20228); // Crimson moss → 10
-    talk(&mut world, bright); // → Mandragora Bouquet
-    assert_eq!(item_count(&world, 3001, 3267), 1, "Mandragora Bouquet");
-    ev(&mut world, emily, "30620-03.html"); // → Emily's Recipe
-    assert_eq!(item_count(&world, 3001, 3243), 1, "Emily's Recipe");
-    // --- Proof 4: Old Account Book (five guild contributions) ---
-    ev(&mut world, lockirin, "30531-03.html"); // license + 5 notices
-    // Receipt 1 (Spiron/Shari)
-    talk(&mut world, spiron); // takes 1st notice
-    talk(&mut world, shari); // Contribution of Shari
-    talk(&mut world, spiron); // → Receipt 1st
-    assert_eq!(item_count(&world, 3001, 3258), 1, "Receipt 1st");
-    // Receipt 2 (Balanki/Mion+Maryse)
-    talk(&mut world, balanki); // takes 2nd notice
-    talk(&mut world, mion); // Contribution of Mion
-    talk(&mut world, maryse); // Maryse's Request
-    inject(&mut world, 3001, 0x0221_0002, 1867, 10); // 10 animal skin
-    talk(&mut world, maryse); // → Contribution of Maryse
-    talk(&mut world, balanki); // → Receipt 2nd
-    assert_eq!(item_count(&world, 3001, 3259), 1, "Receipt 2nd");
-    // Receipt 3 (Keef/Torocco, 5000 adena)
-    talk(&mut world, keef); // takes 3rd notice
-    ev(&mut world, torocco, "30555-02.html"); // Procuration of Torocco
-    inject(&mut world, 3001, 0x0221_0003, 57, 5000);
-    ev(&mut world, keef, "30534-03a.html"); // 5000 adena → Receipt 3rd
-    assert_eq!(item_count(&world, 3001, 3260), 1, "Receipt 3rd");
-    // Receipt 4 (Filaur/Bolter)
-    talk(&mut world, filaur); // takes 4th notice
-    talk(&mut world, bolter); // Receipt of Bolter
-    talk(&mut world, filaur); // → Receipt 4th
-    assert_eq!(item_count(&world, 3001, 3261), 1, "Receipt 4th");
-    // Receipt 5 (Arin/Toma)
-    talk(&mut world, arin); // takes 5th notice
-    talk(&mut world, toma); // Contribution of Toma
-    talk(&mut world, arin); // → Receipt 5th
-    assert_eq!(item_count(&world, 3001, 3262), 1, "Receipt 5th");
-    talk(&mut world, lockirin); // 5 receipts → Old Account Book, cond 2
-    assert_eq!(item_count(&world, 3001, 3241), 1, "Old Account Book");
-    assert_eq!(quest_cond(&world, 3001, q), Some(2));
-    // --- Parman: First Ring → Second Ring ---
-    talk(&mut world, parman);
-    ev(&mut world, parman, "30104-08.html"); // → Ring 2nd + Parman's Letter, cond 4
-    assert_eq!(
-        item_count(&world, 3001, 3240),
-        1,
-        "Second Ring of Testimony"
-    );
-    assert_eq!(quest_cond(&world, 3001, q), Some(4));
-    // --- Phase 2: Key of Titan ---
-    talk(&mut world, nikola);
-    ev(&mut world, nikola, "30621-04.html"); // → Clay Dough, cond 5
-    assert_eq!(quest_cond(&world, 3001, q), Some(5));
-    talk(&mut world, boxt);
-    ev(&mut world, boxt, "30622-02.html"); // → Pattern of Keyhole, cond 6
-    assert_eq!(quest_cond(&world, 3001, q), Some(6));
-    talk(&mut world, nikola); // → Recipe + Nikola's List, cond 7
-    assert_eq!(item_count(&world, 3001, 3272), 1, "Nikola's List");
-    assert_eq!(quest_cond(&world, 3001, q), Some(7));
-    inject(&mut world, 3001, 0x0221_0004, 3273, 19);
-    kill(&mut world, 20157); // Stakato shell → 20
-    inject(&mut world, 3001, 0x0221_0005, 3274, 9);
-    kill(&mut world, 20231); // Toad lord sac → 10
-    inject(&mut world, 3001, 0x0221_0006, 3275, 9);
-    kill(&mut world, 20233); // Marsh spider thorn → 10, cond 8
-    assert_eq!(quest_cond(&world, 3001, q), Some(8));
-    inject(&mut world, 3001, 0x0221_0007, 3030, 1); // crafted Key of Titan
-    talk(&mut world, boxt);
-    ev(&mut world, boxt, "30622-04.html"); // key → Maphr's Tablet Fragment, cond 9
-    assert_eq!(item_count(&world, 3001, 3245), 1, "Maphr's Tablet Fragment");
-    assert_eq!(quest_cond(&world, 3001, q), Some(9));
-    // --- Completion at Parman ---
-    let a = item_count(&world, 3001, 57);
-    talk(&mut world, parman);
-    assert_eq!(
-        item_count(&world, 3001, 3238),
-        1,
-        "Mark of Prosperity awarded"
-    );
-    assert_eq!(
-        item_count(&world, 3001, 57),
-        a + 217682,
-        "final adena reward"
-    );
-    assert_ne!(
-        quest_cond(&world, 3001, q),
-        Some(9),
-        "one-time quest finished"
-    );
-}
+const ORC: i32 = 3;
+const DWARF: i32 = 4;
 
 #[test]
 fn q00217_testimony_of_trust() {
@@ -578,6 +261,265 @@ fn q00219_testimony_of_fate() {
     assert_eq!(quest_cond(&w, PLAYER, Q), Some(18));
     talk_page!(w, rx, thifiell, Q, "30358-04.htm");
     assert_eq!(item_count(&w, PLAYER, 3172), 1);
+    assert_eq!(item_count(&w, PLAYER, 7562), 16);
+    assert!(quest_completed(&w, PLAYER, Q));
+}
+
+#[test]
+fn q00220_testimony_of_glory() {
+    const Q: &str = "Q00220_TestimonyOfGlory";
+    let mut items = quest_rows(&(3204..=3237).collect::<Vec<_>>());
+    items.extend([(3203, "Mark of Glory", false), (7562, "Dimensional Diamond", false)]);
+    let (mut w, mut rx, n) = setup(
+        36,
+        &items,
+        &[30514, 30642, 30501, 30515, 30615, 30616, 30617, 30618, 30619, 30571, 30565],
+    );
+    let [vokian, chianta, kasman, manakia, voltar, kepra, burai, harak, driko, tanapi, kakai] = n[..] else {
+        unreachable!()
+    };
+    talk_page!(w, rx, vokian, Q, "30514-01.htm");
+    set_race(&mut w, ORC);
+    talk_page!(w, rx, vokian, Q, "30514-02.htm");
+    set_level(&mut w, 37);
+    talk_page!(w, rx, vokian, Q, "30514-01a.htm");
+    set_first_occupation(&mut w, 45); // ORC_RAIDER
+    talk_page!(w, rx, vokian, Q, "30514-03.htm");
+    event_page!(w, rx, vokian, Q, "30514-05.htm", "30514-05.htm");
+    // Vokian's trophies: a tyrant talon on getRandom(10) < 5.
+    give(&mut w, 3206, 9);
+    give(&mut w, 3207, 10);
+    give(&mut w, 3205, 10);
+    kill_with(&mut w, 20192, &[5]);
+    assert_eq!(item_count(&w, PLAYER, 3206), 9);
+    kill_with(&mut w, 20192, &[4]);
+    assert_eq!(quest_cond(&w, PLAYER, Q), Some(2));
+    talk_page!(w, rx, vokian, Q, "30514-08.htm");
+    talk_page!(w, rx, chianta, Q, "30642-01.htm");
+    event_page!(w, rx, chianta, Q, "30642-03.htm", "30642-03.htm");
+    assert_eq!(quest_cond(&w, PLAYER, Q), Some(4));
+    // The letters from Kasman and Manakia.
+    talk_page!(w, rx, kasman, Q, "30501-01.htm");
+    event_page!(w, rx, kasman, Q, "30501-02.htm", "30501-03.htm");
+    event_page!(w, rx, kasman, Q, "30501-02.htm", "30501-04.htm");
+    event_page!(w, rx, kasman, Q, "30501-05.htm", "30501-06.htm");
+    event_page!(w, rx, kasman, Q, "30501-08.htm", "30501-09.htm");
+    talk_page!(w, rx, manakia, Q, "30515-01.htm");
+    event_page!(w, rx, manakia, Q, "30515-02.htm", "30515-03.htm");
+    event_page!(w, rx, manakia, Q, "30515-05.htm", "30515-06.htm");
+    // Breka: Voltar calls his two sons.
+    for id in [27080, 27081, 27082, 27083, 27086] {
+        register_npc(&mut w, id, "Monster", 40);
+    }
+    talk_page!(w, rx, voltar, Q, "30615-02.htm");
+    event_page!(w, rx, voltar, Q, "30615-04.htm", "30615-04.htm");
+    assert_eq!((npcs_of(&mut w, 27080).len(), npcs_of(&mut w, 27081).len()), (1, 1));
+    talk_page!(w, rx, voltar, Q, "30615-05.htm");
+    assert_eq!(npcs_of(&mut w, 27080).len(), 1, "no second group while the first lives");
+    kill_with(&mut w, 27080, &[]);
+    kill_with(&mut w, 27081, &[]);
+    assert_eq!(item_count(&w, PLAYER, 3223), 0, "glove of Voltar handed back");
+    talk_page!(w, rx, voltar, Q, "30615-06.htm");
+    // Enku: Kepra's four overlords.
+    talk_page!(w, rx, kepra, Q, "30616-02.htm");
+    event_page!(w, rx, kepra, Q, "30616-05.htm", "30616-05.htm");
+    let overlords = npcs_of(&mut w, 27082);
+    assert_eq!(overlords.len(), 4);
+    for _ in 0..4 {
+        kill_with(&mut w, 27082, &[]);
+    }
+    assert_eq!(item_count(&w, PLAYER, 3225), 0);
+    talk_page!(w, rx, kepra, Q, "30616-06.htm");
+    // Turek: Burai's two thugs.
+    talk_page!(w, rx, burai, Q, "30617-02.htm");
+    event_page!(w, rx, burai, Q, "30617-04.htm", "30617-04.htm");
+    assert_eq!(npcs_of(&mut w, 27083).len(), 2);
+    kill_with(&mut w, 27083, &[]);
+    kill_with(&mut w, 27083, &[]);
+    talk_page!(w, rx, burai, Q, "30617-05.htm");
+    // Tunath and Vuku.
+    talk_page!(w, rx, harak, Q, "30618-02.htm");
+    event_page!(w, rx, harak, Q, "30618-03.htm", "30618-03.htm");
+    talk_page!(w, rx, driko, Q, "30619-02.htm");
+    event_page!(w, rx, driko, Q, "30619-03.htm", "30619-03.htm");
+    talk_page!(w, rx, driko, Q, "30619-04.htm");
+    give(&mut w, 3234, 29);
+    kill_with(&mut w, 20234, &[75]);
+    assert_eq!(item_count(&w, PLAYER, 3234), 29);
+    kill_with(&mut w, 20234, &[74]);
+    talk_page!(w, rx, driko, Q, "30619-05.htm");
+    assert_eq!(quest_cond(&w, PLAYER, Q), Some(5));
+    talk_page!(w, rx, chianta, Q, "30642-05.htm");
+    event_page!(w, rx, chianta, Q, "30642-07.htm", "30642-07.htm");
+    assert_eq!(quest_cond(&w, PLAYER, Q), Some(6));
+    assert_eq!(item_count(&w, PLAYER, 3211), 0, "scepters handed in");
+    // Timak heads: 500000 + (id - 20583) * 100000 per million.
+    give(&mut w, 3218, 20);
+    give(&mut w, 3219, 19);
+    kill_with(&mut w, 20583, &[500_000]);
+    assert_eq!(item_count(&w, PLAYER, 3219), 19);
+    kill_with(&mut w, 20588, &[999_999]);
+    assert_eq!(quest_cond(&w, PLAYER, Q), Some(7));
+    talk_page!(w, rx, chianta, Q, "30642-11.htm");
+    talk_page!(w, rx, tanapi, Q, "30571-01.htm");
+    event_page!(w, rx, tanapi, Q, "30571-03.htm", "30571-03.htm");
+    assert_eq!(quest_cond(&w, PLAYER, Q), Some(9));
+    // A Ragna orc raises the Revenant of the Tantos chief.
+    kill_with(&mut w, 20778, &[]);
+    assert_eq!(npcs_of(&mut w, 27086).len(), 1);
+    kill_with(&mut w, 27086, &[]);
+    assert_eq!(quest_cond(&w, PLAYER, Q), Some(10));
+    talk_page!(w, rx, tanapi, Q, "30571-05.htm");
+    talk_page!(w, rx, kakai, Q, "30565-02.htm");
+    assert_eq!(item_count(&w, PLAYER, 3203), 1);
+    assert_eq!(item_count(&w, PLAYER, 7562), 16);
+    assert!(quest_completed(&w, PLAYER, Q));
+}
+
+#[test]
+fn q00220_revenant_complains_once_then_below_a_third() {
+    const Q: &str = "Q00220_TestimonyOfGlory";
+    let (mut w, _rx, _n) = setup(37, &[], &[]);
+    seed_started(&mut w, PLAYER, Q, 9);
+    let revenant = NPC_OID + 50;
+    add_test_npc(&mut w, revenant, 27086, "Monster", 40, 30, 0, 0);
+    let script = w.quests.clone().by_name(Q).unwrap();
+    let script_value = |w: &World| w.objects.get_component::<model::npc::Npc>(&revenant).unwrap().script_value;
+    for _ in 0..2 {
+        let mut ctx = quests::QuestCtx::new_for_test(&mut w, 1, PLAYER, revenant, script.clone());
+        script.on_attack(&mut ctx);
+    }
+    assert_eq!(script_value(&w), 1, "full HP: only the first line");
+    w.objects
+        .get_component_mut::<crate::model::components::stats::Vitals>(&revenant)
+        .unwrap()
+        .cur_hp = 1.0;
+    let mut ctx = quests::QuestCtx::new_for_test(&mut w, 1, PLAYER, revenant, script.clone());
+    script.on_attack(&mut ctx);
+    assert_eq!(script_value(&w), 2);
+}
+
+#[test]
+fn q00221_testimony_of_prosperity() {
+    const Q: &str = "Q00221_TestimonyOfProsperity";
+    let mut items = quest_rows(&(3239..=3275).chain([3428]).collect::<Vec<_>>());
+    items.extend([
+        (3238, "Mark of Prosperity", false),
+        (7562, "Dimensional Diamond", false),
+        (1867, "Animal Skin", false),
+        (3023, "Recipe: Titan Key", false),
+        (3030, "Key of Titan", false),
+    ]);
+    let (mut w, mut rx, n) = setup(
+        36,
+        &items,
+        &[
+            30104, 30531, 30532, 30517, 30533, 30519, 30553, 30534, 30555, 30535, 30554, 30536, 30556, 30005,
+            30368, 30597, 30466, 30620, 30621, 30622,
+        ],
+    );
+    let [parman, lockirin, spiron, shari, balanki, mion, maryse, keef, torocco, filaur, bolter, arin, toma, wilford, lilith, piotur, bright, emily, nikola, titan_box] =
+        n[..]
+    else {
+        unreachable!()
+    };
+    talk_page!(w, rx, parman, Q, "30104-01.htm");
+    set_race(&mut w, DWARF);
+    talk_page!(w, rx, parman, Q, "30104-02.htm");
+    set_level(&mut w, 37);
+    talk_page!(w, rx, parman, Q, "30104-01a.htm");
+    set_first_occupation(&mut w, 54); // SCAVENGER
+    talk_page!(w, rx, parman, Q, "30104-03.htm");
+    event_page!(w, rx, parman, Q, "30104-04.htm", "30104-04.htm");
+    // Lockirin's collection: five notices, five receipts.
+    talk_page!(w, rx, lockirin, Q, "30531-01.htm");
+    event_page!(w, rx, lockirin, Q, "30531-02.htm", "30531-02.htm");
+    event_page!(w, rx, lockirin, Q, "30531-03.htm", "30531-03.htm");
+    event_page!(w, rx, lockirin, Q, "30531-02.htm", "30531-04.htm");
+    // Shari gives nothing while Spiron's notice is still unread.
+    assert_ne!(talk(&mut w, &mut rx, shari, Q), Some(page(Q, "30517-01.htm", shari)));
+    talk_page!(w, rx, spiron, Q, "30532-01.htm");
+    talk_page!(w, rx, spiron, Q, "30532-02.htm");
+    talk_page!(w, rx, shari, Q, "30517-01.htm");
+    talk_page!(w, rx, shari, Q, "30517-02.htm");
+    talk_page!(w, rx, spiron, Q, "30532-03.htm");
+    talk_page!(w, rx, spiron, Q, "30532-04.htm");
+    talk_page!(w, rx, balanki, Q, "30533-01.htm");
+    talk_page!(w, rx, mion, Q, "30519-01.htm");
+    talk_page!(w, rx, maryse, Q, "30553-01.htm");
+    talk_page!(w, rx, maryse, Q, "30553-02.htm");
+    give(&mut w, 1867, 100);
+    talk_page!(w, rx, maryse, Q, "30553-03.htm");
+    talk_page!(w, rx, balanki, Q, "30533-03.htm");
+    talk_page!(w, rx, keef, Q, "30534-01.htm");
+    talk_page!(w, rx, torocco, Q, "30555-01.htm");
+    event_page!(w, rx, torocco, Q, "30555-02.htm", "30555-02.htm");
+    talk_page!(w, rx, keef, Q, "30534-03.htm");
+    let adena = item_count(&w, PLAYER, 57);
+    inventory::take_items(&mut w, 1, PLAYER, 57, adena);
+    event_page!(w, rx, keef, Q, "30534-03a.htm", "30534-03a.htm");
+    give(&mut w, 57, 5000);
+    event_page!(w, rx, keef, Q, "30534-03a.htm", "30534-03b.htm");
+    assert_eq!(item_count(&w, PLAYER, 57), 0);
+    talk_page!(w, rx, filaur, Q, "30535-01.htm");
+    talk_page!(w, rx, bolter, Q, "30554-01.htm");
+    talk_page!(w, rx, filaur, Q, "30535-03.htm");
+    talk_page!(w, rx, arin, Q, "30536-01.htm");
+    talk_page!(w, rx, toma, Q, "30556-01.htm");
+    talk_page!(w, rx, arin, Q, "30536-03.htm");
+    talk_page!(w, rx, lockirin, Q, "30531-05.htm");
+    assert_eq!(item_count(&w, PLAYER, 3241), 1, "old account book");
+    // Lilith's wafer for Wilford's brooch, Piotur's seed, Emily's recipe.
+    talk_page!(w, rx, wilford, Q, "30005-01.htm");
+    event_page!(w, rx, wilford, Q, "30005-04.htm", "30005-04.htm");
+    talk_page!(w, rx, lilith, Q, "30368-01.htm");
+    event_page!(w, rx, lilith, Q, "30368-03.htm", "30368-03.htm");
+    talk_page!(w, rx, piotur, Q, "30597-01.htm");
+    event_page!(w, rx, piotur, Q, "30597-02.htm", "30597-02.htm");
+    talk_page!(w, rx, bright, Q, "30466-01.htm");
+    event_page!(w, rx, bright, Q, "30466-03.htm", "30466-03.htm");
+    give(&mut w, 3265, 19);
+    give(&mut w, 3266, 10);
+    talk_page!(w, rx, bright, Q, "30466-04.htm");
+    kill_with(&mut w, 20223, &[3]);
+    assert_eq!(item_count(&w, PLAYER, 3265), 19);
+    kill_with(&mut w, 20223, &[2]);
+    assert_eq!(item_count(&w, PLAYER, 3265), 20);
+    talk_page!(w, rx, bright, Q, "30466-05.htm");
+    talk_page!(w, rx, emily, Q, "30620-01.htm");
+    event_page!(w, rx, emily, Q, "30620-03.htm", "30620-03.htm");
+    assert_eq!(quest_cond(&w, PLAYER, Q), Some(2));
+    talk_page!(w, rx, parman, Q, "30104-06.htm");
+    // Below 38 Parman hands out instructions first.
+    event_page!(w, rx, parman, Q, "30104-07.htm", "30104-07.htm");
+    assert_eq!(quest_cond(&w, PLAYER, Q), Some(3));
+    talk_page!(w, rx, parman, Q, "30104-09.htm");
+    set_level(&mut w, 38);
+    talk_page!(w, rx, parman, Q, "30104-10.htm");
+    assert_eq!(quest_cond(&w, PLAYER, Q), Some(4));
+    // Nikola and the Box of Titan.
+    talk_page!(w, rx, nikola, Q, "30621-01.htm");
+    event_page!(w, rx, nikola, Q, "30621-04.htm", "30621-04.htm");
+    talk_page!(w, rx, titan_box, Q, "30622-01.htm");
+    event_page!(w, rx, titan_box, Q, "30622-02.htm", "30622-02.htm");
+    talk_page!(w, rx, nikola, Q, "30621-06.htm");
+    assert_eq!(quest_cond(&w, PLAYER, Q), Some(7));
+    give(&mut w, 3273, 20);
+    give(&mut w, 3274, 10);
+    give(&mut w, 3275, 9);
+    kill_with(&mut w, 20233, &[2]);
+    assert_eq!(item_count(&w, PLAYER, 3275), 9);
+    kill_with(&mut w, 20233, &[1]);
+    assert_eq!(quest_cond(&w, PLAYER, Q), Some(8));
+    talk_page!(w, rx, nikola, Q, "30621-07.htm");
+    give(&mut w, 3030, 1); // crafted from the recipe
+    talk_page!(w, rx, nikola, Q, "30621-08.htm");
+    talk_page!(w, rx, titan_box, Q, "30622-03.htm");
+    event_page!(w, rx, titan_box, Q, "30622-04.htm", "30622-04.htm");
+    assert_eq!(quest_cond(&w, PLAYER, Q), Some(9));
+    assert_eq!((item_count(&w, PLAYER, 3030), item_count(&w, PLAYER, 3023)), (0, 0));
+    talk_page!(w, rx, parman, Q, "30104-13.htm");
+    assert_eq!(item_count(&w, PLAYER, 3238), 1);
     assert_eq!(item_count(&w, PLAYER, 7562), 16);
     assert!(quest_completed(&w, PLAYER, Q));
 }

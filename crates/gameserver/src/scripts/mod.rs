@@ -638,7 +638,7 @@ pub fn build_registry(soul_crystal_npc_ids: Vec<i32>) -> QuestRegistry {
         Arc::new(q00217_testimony_of_trust::Q00217TestimonyOfTrust),
         Arc::new(q00218_testimony_of_life::Q00218TestimonyOfLife),
         Arc::new(q00219_testimony_of_fate::Q00219TestimonyOfFate),
-        Arc::new(q00220_testimony_of_glory::Q00220TestimonyOfGlory),
+        Arc::new(q00220_testimony_of_glory::Q00220TestimonyOfGlory::new()),
         Arc::new(q00221_testimony_of_prosperity::Q00221TestimonyOfProsperity),
         Arc::new(q00226_test_of_the_healer::Q00226TestOfTheHealer),
         Arc::new(q00227_test_of_the_reformer::Q00227TestOfTheReformer),

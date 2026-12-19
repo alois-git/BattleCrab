@@ -71,4 +71,11 @@ impl<'w> QuestCtx<'w> {
         w.write_i16(opcodes::EX_SHOW_SLIDESHOW_KAMAEL);
         self.send(w.into_bytes());
     }
+
+    /// CT_0 `removeRadar(player, x, y, z)` → `Radar.removeMarker`:
+    /// `RadarControl(1, 1, x, y, z)` (Q220).
+    pub fn remove_radar(&mut self, x: i32, y: i32, z: i32) {
+        let pkt = crate::network::server_packets::radar_control(1, 1, x, y, z);
+        self.send(pkt);
+    }
 }
