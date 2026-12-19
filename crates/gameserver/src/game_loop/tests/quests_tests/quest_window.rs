@@ -1,11 +1,11 @@
-//! Quest-window (`QuestLink`) tests. They use the Q00404 fixture, so they stay
-//! ignored until Q00404 is re-ported from CT_0.
+//! Quest-window (`QuestLink`) tests, driven through Q00404 Path to a Human
+//! Wizard at Parina.
 
 use super::*;
 
 const Q404: &str = "Q00404_PathOfTheHumanWizard";
 
-/// A mage at Parina with Q00404 accepted.
+/// A mage at Parina with Q00404 accepted (cond 1).
 fn q404_world() -> (World, UnboundedReceiver<bytes::Bytes>) {
     let (mut world, mut db_rx, _link_rx) = quest_test_world();
     let mut items: Vec<(i32, &str, bool)> = vec![(1292, "Bead of Season", false)];
@@ -28,7 +28,7 @@ fn q404_world() -> (World, UnboundedReceiver<bytes::Bytes>) {
     handle_request_bypass_to_server(
         &mut world,
         1,
-        &bypass_body(&format!("npc_{NPC_OID}_Quest {Q404} ACCEPT")),
+        &bypass_body(&format!("npc_{NPC_OID}_Quest {Q404} 30391-08.htm")),
     );
     drain(&mut rx);
     (world, rx)
@@ -44,7 +44,6 @@ fn q404_world() -> (World, UnboundedReceiver<bytes::Bytes>) {
 /// answered `noquest.htm` when clicked. Java probes `onTalk` first and drops
 /// every quest with nothing to say here, leaving the plain no-quest html.
 #[test]
-#[ignore = "pure-interlude: Classic Q00404 deleted; re-enable with the CT_0 re-port of Q00404"]
 fn quest_window_drops_a_finished_quest_with_nothing_to_say() {
     // Other quests may list Parina too: the assertion is about Q404 alone.
     let (mut world, mut rx) = q404_world();
@@ -70,18 +69,15 @@ fn quest_window_drops_a_finished_quest_with_nothing_to_say() {
     );
 }
 
-/// The same probe must not *cost* the player anything. Java leaves
-/// `AbstractScript.takeItems`/`giveItems` unguarded under simulation, so the
-/// filter's `onTalk` probe strips all four trinkets and hands out the Bead
-/// while the swallowed `exitQuest` leaves the quest started — and the real
-/// `onTalk` that follows then finds an empty inventory and answers "go
-/// collect them" (30391-05). The simulated context here is inert, so
-/// clicking Parina's `Quest` link with the four trinkets in hand completes
-/// the quest exactly as talking to her directly does.
+/// The same probe must not *cost* the player anything. If the filter's
+/// `onTalk` probe took the four trinkets and handed out the Bead, the real
+/// `onTalk` that follows would find them gone. The simulated context is
+/// inert, so clicking Parina's `Quest` link at cond 13 with the four trinkets
+/// in hand ends the quest exactly as talking to her directly does.
 #[test]
-#[ignore = "pure-interlude: Classic Q00404 deleted; re-enable with the CT_0 re-port of Q00404"]
 fn quest_window_probe_does_not_consume_the_turn_in_items() {
     let (mut world, mut rx) = q404_world();
+    set_quest_cond(&mut world, 3001, Q404, 13);
     for id in TRINKETS_Q404 {
         inventory::add_inventory_item(&mut world, 3001, id, 1);
     }
@@ -95,21 +91,16 @@ fn quest_window_probe_does_not_consume_the_turn_in_items() {
         .find_map(|p| decode_npc_html(p))
         .unwrap_or_default();
     assert!(
-        !html.contains("30391-05"),
-        "the probe did not eat the trinkets, got: {html}"
+        html.contains("bead of four seasons"),
+        "the real talk still found the trinkets, got: {html}"
     );
     assert_eq!(item_count(&world, 3001, 1292), 1, "Bead of Season awarded");
     for id in TRINKETS_Q404 {
         assert_eq!(item_count(&world, 3001, id), 0, "trinket {id} handed in");
     }
-    let state = world
-        .objects
-        .get_component::<model::components::social::Quests>(&3001)
-        .and_then(|q| q.0.get(Q404).map(|qs| qs.state));
-    assert_eq!(
-        state,
-        Some(model::quest::state::COMPLETED),
-        "quest finished"
+    assert!(
+        quest_of(&world, 3001, Q404).is_none(),
+        "CT_0 ends 404 with a repeatable exit"
     );
 }
 
