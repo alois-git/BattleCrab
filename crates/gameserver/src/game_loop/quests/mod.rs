@@ -18,6 +18,13 @@ pub trait QuestScript: Send + Sync {
     fn id(&self) -> i32;
     /// Registry/DB/bypass key (Java: the class simple name).
     fn name(&self) -> &'static str;
+    /// CT_0 `Quest.getDescription()` — the title passed to `super(id,
+    /// "…")`, shown by the multi-quest chooser (`[Letters of Love (In
+    /// Progress)]`). Defaults to [`name`](Self::name) for scripts that predate
+    /// the CT_0 ports.
+    fn description(&self) -> &'static str {
+        self.name()
+    }
     /// Directory under `data/scripts/` holding this script's htmls
     /// (Java `Quest.getPath()`).
     fn html_dir(&self) -> &'static str;
@@ -119,8 +126,18 @@ pub trait QuestScript: Send + Sync {
     fn on_spawn(&self, ctx: &mut QuestCtx) {
         let _ = ctx;
     }
+    /// A timer fired. Classic `start_quest_timer` timers and CT_0
+    /// `start_script_timer` timers (`onTimerEvent(event, npc, player)`) both
+    /// land here; for the CT_0 kind `ctx.npc` / `ctx.player` are the timer's
+    /// bound npc / player (0 = Java's null). Nothing is rendered.
     fn on_timer(&self, ctx: &mut QuestCtx, name: &str) {
         let _ = (ctx, name);
+    }
+    /// Runs once at boot after the world spawns (the script constructor's
+    /// side effects in Java, e.g. Q652's `addSpawn(TANTAN, …)`). `ctx.player`
+    /// and `ctx.npc` are 0.
+    fn on_load(&self, ctx: &mut QuestCtx) {
+        let _ = ctx;
     }
     /// A registered NPC witnessed `skill_id` being cast (`onSkillSee`).
     /// `ctx.npc` is the witnessing NPC and `ctx.player` the caster.
@@ -171,20 +188,29 @@ pub trait QuestScript: Send + Sync {
 }
 
 mod ctx;
+mod ctx_ct0;
 mod ctx_items;
 mod ctx_npc;
+mod ctx_party;
 mod ctx_player;
+mod ctx_timers;
 mod ctx_ui;
 pub(crate) mod dispatch;
 mod registry;
 mod render;
+mod sound;
 
 pub(crate) use ctx::{QuestCtx, add_quest_exp_and_sp};
+pub(crate) use ctx_timers::handle_script_timer;
 pub(crate) use dispatch::{
     handle_creature_see_sweep, handle_quest_timer, handle_request_quest_abort,
-    handle_request_quest_list, handle_tutorial_bypass, notify_aggro_range_enter, notify_attack,
-    notify_first_talk, notify_item_pickup, notify_kill, notify_login, notify_skill_see,
-    notify_spawn, notify_spell_finished, notify_tutorial_mark, quest_link,
+    handle_request_quest_list, handle_tutorial_bypass, notify_aggro_range_enter,
+    notify_attack_with_damage, notify_first_talk, notify_item_pickup, notify_kill, notify_load,
+    notify_login, notify_skill_see, notify_spawn, notify_spell_finished, notify_tutorial_mark,
+    quest_link,
 };
+#[cfg(test)]
+pub(crate) use dispatch::notify_attack;
+pub(crate) use sound::QuestSound;
 pub(crate) use registry::{QuestRegistry, echoed_page};
 use render::{load_quest_html, no_quest_html, send_no_quest_html, show_result};

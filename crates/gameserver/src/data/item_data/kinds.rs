@@ -435,6 +435,12 @@ pub enum EtcItemType {
     GiantEnchtAttrIncPropEnchtAm,
     BlessedGiantEnchtAttrIncPropEnchtWp,
     BlessedGiantEnchtAttrIncPropEnchtAm,
+    /// `POTION` / `SCROLL` / `RECIPE` / `MATERIAL` — read only by quest
+    /// `rewardItems`' per-type multipliers (`UseQuestRewardMultipliers`).
+    Potion,
+    Scroll,
+    Recipe,
+    Material,
 }
 
 impl EtcItemType {
@@ -476,6 +482,10 @@ impl EtcItemType {
             Some("BLESSED_GIANT_ENCHT_ATTR_INC_PROP_ENCHT_AM") => {
                 EtcItemType::BlessedGiantEnchtAttrIncPropEnchtAm
             }
+            Some("POTION") => EtcItemType::Potion,
+            Some("SCROLL") => EtcItemType::Scroll,
+            Some("RECIPE") => EtcItemType::Recipe,
+            Some("MATERIAL") => EtcItemType::Material,
             _ => EtcItemType::Other,
         }
     }
@@ -483,7 +493,17 @@ impl EtcItemType {
     /// Any of the enchant-scroll kinds (Java `AbstractEnchantItem.isEnchantScroll`,
     /// narrowed to the scroll — not the support — types).
     pub fn is_enchant_scroll(self) -> bool {
-        self != EtcItemType::Other && !self.is_enchant_support()
+        !matches!(
+            self,
+            EtcItemType::Other
+                | EtcItemType::Arrow
+                | EtcItemType::Bolt
+                | EtcItemType::CastleGuard
+                | EtcItemType::Potion
+                | EtcItemType::Scroll
+                | EtcItemType::Recipe
+                | EtcItemType::Material
+        ) && !self.is_enchant_support()
     }
 
     /// An `EnchantSupportItem` type (the `INC_PROP` family).

@@ -3,6 +3,11 @@
 //! script is a module registering a `QuestScript` trait object in
 //! [`build_registry`]). Framework in `game_loop/quests.rs`; this module is
 //! only the content.
+//!
+//! `collapsible_match` is allowed tree-wide: quest ports mirror CT_0's
+//! `case X: if (guard) { … } break;` one-to-one (a match arm holding an
+//! `if`), which keeps them diffable against the Java.
+#![allow(clippy::collapsible_match)]
 
 pub mod alliance;
 
@@ -65,6 +70,7 @@ mod pagan_teleporters;
 mod plains_of_dion;
 pub mod primeval_isle;
 mod pytan;
+pub mod q00001_letters_of_love;
 pub mod q00032_an_obvious_lie;
 pub mod q00033_make_a_pair_of_dress_shoes;
 pub mod q00034_in_search_of_cloth;
@@ -224,6 +230,7 @@ pub mod q00628_hunt_golden_ram;
 pub mod q00634_in_search_of_fragments_of_dimension;
 pub mod q00640_the_zero_hour;
 pub mod q00641_attack_sailren;
+pub mod q00652_an_aged_ex_adventurer;
 pub mod q00642_a_powerful_primeval_creature;
 pub mod q00643_rise_and_fall_of_the_elroki_tribe;
 pub mod q00662_a_game_of_cards;
@@ -284,6 +291,7 @@ use crate::game_loop::quests::{QuestRegistry, QuestScript};
 /// constructor self-registration, collapsed into one boot-time list.
 pub fn build_registry(soul_crystal_npc_ids: Vec<i32>) -> QuestRegistry {
     let scripts: Vec<Arc<dyn QuestScript>> = vec![
+        Arc::new(q00001_letters_of_love::Q00001LettersOfLove),
         Arc::new(q00032_an_obvious_lie::Q00032AnObviousLie),
         Arc::new(q00033_make_a_pair_of_dress_shoes::Q00033MakeAPairOfDressShoes),
         Arc::new(q00034_in_search_of_cloth::Q00034InSearchOfCloth),
@@ -434,6 +442,7 @@ pub fn build_registry(soul_crystal_npc_ids: Vec<i32>) -> QuestRegistry {
         Arc::new(q11022_red_gem_necklace2::QUEST),
         Arc::new(q11023_red_gem_necklace3::QUEST),
         Arc::new(q00641_attack_sailren::Q00641AttackSailren),
+        Arc::new(q00652_an_aged_ex_adventurer::Q00652AnAgedExAdventurer::new()),
         Arc::new(q00642_a_powerful_primeval_creature::Q00642APowerfulPrimevalCreature),
         Arc::new(q00110_to_the_primeval_isle::Q00110ToThePrimevalIsle),
         Arc::new(q00374_whisper_of_dreams_part1::Q00374WhisperOfDreamsPart1),

@@ -465,6 +465,16 @@ pub(crate) fn apply_due_tasks(world: &mut World) {
             }
             ScheduledTask::DuelCountdown { duel_id } => duel::handle_countdown(world, duel_id),
             ScheduledTask::DuelTick { duel_id } => duel::handle_tick(world, duel_id),
+            ScheduledTask::ScriptTimer {
+                quest,
+                name,
+                npc,
+                player,
+                seq,
+                period_ms,
+            } => {
+                quests::handle_script_timer(world, quest, name, npc, player, seq, period_ms);
+            }
             ScheduledTask::QuestTimer {
                 quest,
                 name,

@@ -112,6 +112,12 @@ pub struct RatesConfig {
     /// `RateQuestDrop` — multiplies quest-kill drop chance *and* amount
     /// (`AbstractScript.giveItemRandomly`). **10** on this dist.
     pub rate_quest_drop: f64,
+    /// CT_0 `QuestItemDropAmountMultiplier` — multiplies the *amount* of a
+    /// quest item handed out by `giveItems` (quest items only) and by
+    /// `giveItemRandomly` (every item). CT_0 has no drop-*chance* multiplier
+    /// for quest drops; `RateQuestDrop` above only feeds the Classic scripts
+    /// still being replaced.
+    pub quest_item_drop_amount_multiplier: f64,
     /// `RateQuestReward` / `RateQuestRewardAdena` — turn-in reward
     /// multipliers (`rewardItems`; the per-EtcItem-type multipliers behind
     /// `RateQuestRewardUseMultipliers = False` are not ported). Both **10**.
@@ -214,6 +220,7 @@ impl Default for RatesConfig {
             raid_drop_amount_multiplier: 1.0,
             drop_max_occurrences_normal: 2,
             rate_quest_drop: 1.0,
+            quest_item_drop_amount_multiplier: 1.0,
             rate_quest_reward: 1.0,
             rate_quest_reward_adena: 1.0,
             rate_quest_reward_xp: 1.0,
@@ -322,6 +329,9 @@ impl RatesConfig {
             drop_max_occurrences_normal: p
                 .get_int("DropMaxOccurrencesNormal", d.drop_max_occurrences_normal),
             rate_quest_drop: p.get_float("RateQuestDrop", 1.0) as f64,
+            quest_item_drop_amount_multiplier: f64::from(
+                p.get_float("QuestItemDropAmountMultiplier", 1.0),
+            ),
             rate_quest_reward: p.get_float("RateQuestReward", 1.0) as f64,
             rate_quest_reward_adena: p.get_float("RateQuestRewardAdena", 1.0) as f64,
             rate_quest_reward_xp: p.get_float("RateQuestRewardXP", 1.0) as f64,

@@ -23,9 +23,14 @@ fn quest_q00258_accept_collect_turn_in() {
         .level = 3;
     drain_db(&mut db_rx);
 
-    // Talk: the single talk-quest short-circuits the chooser; CREATED at
-    // level 3 → 30001-02.htm → `NpcHtmlMessage`.
-    handle_request_bypass_to_server(&mut world, 1, &bypass_body(&format!("npc_{NPC_OID}_Quest")));
+    // Talk (CT_0 `ScriptLink`: Lector starts several quests, so the bare
+    // link is a chooser; talk to the quest by name): CREATED at level 3 →
+    // 30001-02.htm → `NpcHtmlMessage`.
+    handle_request_bypass_to_server(
+        &mut world,
+        1,
+        &bypass_body(&format!("npc_{NPC_OID}_Quest Q00258_BringWolfPelts")),
+    );
     let pkts = drain(&mut rx);
     assert!(
         pkts.iter()

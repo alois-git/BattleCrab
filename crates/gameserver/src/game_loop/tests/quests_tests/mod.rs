@@ -4,6 +4,7 @@
 mod class_quests;
 mod class_transfer;
 mod collection;
+mod ct0_reference;
 mod engine;
 mod high_level;
 mod hunting;

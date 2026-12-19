@@ -568,6 +568,17 @@ pub enum ScheduledTask {
         npc: i32,
         seq: u64,
     },
+    /// A CT_0 `Quest.startScriptTimer` firing → `onTimerEvent`. Keyed in
+    /// `World.script_timers` by `(quest, name, npc, player)`; `seq` must still
+    /// match there. `period_ms > 0` re-arms it (repeating timer).
+    ScriptTimer {
+        quest: &'static str,
+        name: String,
+        npc: i32,
+        player: i32,
+        seq: u64,
+        period_ms: u64,
+    },
     /// `ai/areas` Toma: the 30-minute beat that despawns Toma and respawns
     /// him at one of his three haunts (Java `RESPAWN_TOMA`); reschedules
     /// itself.
