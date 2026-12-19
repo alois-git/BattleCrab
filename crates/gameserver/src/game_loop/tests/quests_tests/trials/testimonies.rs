@@ -1,427 +1,11 @@
 //! Q00217-Q00221 — the second class testimonies: Trust, Life, Fate, Glory
 //! and Prosperity.
 
-use super::super::*;
+use super::*;
 
-#[test]
-fn quest_q00217_testimony_of_trust() {
-    let (mut world, _db, _l) = quest_test_world();
-    let mut items: Vec<(i32, &str, bool)> = (2735..=2761).map(|id| (id, "Q217", true)).collect();
-    items.push((2734, "Mark of Trust", false));
-    add_quest_items(&mut world, &items);
-    for id in [
-        20013, 27121, 20036, 27120, 20550, 20082, 20157, 20553, 20213,
-    ] {
-        register_npc_hp(&mut world, id, "Monster", 40, 100_000.0);
-    }
-    let hollint = NPC_OID;
-    let biotin = NPC_OID + 1;
-    let asterios = NPC_OID + 2;
-    let thifiell = NPC_OID + 3;
-    let clayton = NPC_OID + 4;
-    let manakia = NPC_OID + 5;
-    let lockirin = NPC_OID + 6;
-    let kakai = NPC_OID + 7;
-    let nikola = NPC_OID + 8;
-    let seresin = NPC_OID + 9;
-    for (oid, npc) in [
-        (hollint, 30191),
-        (biotin, 30031),
-        (asterios, 30154),
-        (thifiell, 30358),
-        (clayton, 30464),
-        (manakia, 30515),
-        (lockirin, 30531),
-        (kakai, 30565),
-        (nikola, 30621),
-        (seresin, 30657),
-    ] {
-        add_test_npc(&mut world, oid, npc, "Folk", 40, 100, 0, 0);
-    }
-    let _rx = ingame_player(&mut world, 1, 3001, 0, 0, 0);
-    {
-        let p = world.objects.get_component_mut::<Player>(&3001).unwrap();
-        p.level = 40;
-        p.class_id = 1; // Warrior (Human, HUMAN_2ND_GROUP)
-        p.race = 0; // Human
-    }
-    world
-        .data
-        .categories
-        .insert_for_test("HUMAN_2ND_GROUP", &[1]);
-    let q = "Q00217_TestimonyOfTrust";
-    let ev = |w: &mut World, npc: i32, e: &str| {
-        handle_request_bypass_to_server(w, 1, &bypass_body(&format!("npc_{npc}_Quest {q} {e}")));
-    };
-    let talk = |w: &mut World, npc: i32| {
-        handle_request_bypass_to_server(w, 1, &bypass_body(&format!("npc_{npc}_Quest {q}")));
-    };
-    let mut kill = mob_killer(NPC_OID + 40, 40, 3001, 30, 0);
-    talk(&mut world, hollint);
-    ev(&mut world, hollint, "ACCEPT");
-    assert_eq!(quest_memo(&world, 3001, q), 1);
-    talk(&mut world, asterios);
-    ev(&mut world, asterios, "30154-03.html"); // → Order of Asterios, memo 2, cond 2
-    assert_eq!(quest_cond(&world, 3001, q), Some(2));
-    // --- Elf leg: conjure and slay Actea and Luell ---
-    world.force_roll(0); // roll(100)=0 < 33 → spawn Actea
-    kill(&mut world, 20013); // Dryad
-    assert_eq!(npcs_of(&mut world, 27121).len(), 1, "Actea conjured");
-    kill(&mut world, 27121); // Actea → Seed of Verdure
-    assert_eq!(item_count(&world, 3001, 2747), 1, "Seed of Verdure");
-    world.force_roll(0);
-    kill(&mut world, 20036); // Lirein → spawn Luell
-    kill(&mut world, 27120); // Luell → Breath of Winds, memo 3, cond 3
-    assert_eq!(item_count(&world, 3001, 2746), 1, "Breath of Winds");
-    assert_eq!(quest_cond(&world, 3001, q), Some(3));
-    talk(&mut world, asterios); // → Scroll of Elf Trust, memo 4, cond 4
-    assert_eq!(item_count(&world, 3001, 2741), 1, "Scroll of Elf Trust");
-    assert_eq!(quest_cond(&world, 3001, q), Some(4));
-    // --- Dark Elf leg: Thifiell → Clayton → three reagents ---
-    talk(&mut world, thifiell);
-    ev(&mut world, thifiell, "30358-02.html"); // → Letter of Thifiell, memo 5, cond 5
-    assert_eq!(quest_cond(&world, 3001, q), Some(5));
-    talk(&mut world, clayton); // → Order of Clayton, memo 6, cond 6
-    assert_eq!(item_count(&world, 3001, 2755), 1, "Order of Clayton");
-    assert_eq!(quest_cond(&world, 3001, q), Some(6));
-    inject(&mut world, 3001, 0x0217_0000, 2749, 4); // 4 basilisk blood
-    kill(&mut world, 20550); // 5th → Basilisk Plasma
-    inject(&mut world, 3001, 0x0217_0001, 2750, 4); // 4 giant aphid
-    kill(&mut world, 20082); // 5th → Honey Dew
-    inject(&mut world, 3001, 0x0217_0002, 2751, 4); // 4 stakato fluids
-    kill(&mut world, 20157); // 5th → Stakato Ichor, cond 7
-    assert_eq!(quest_cond(&world, 3001, q), Some(7));
-    talk(&mut world, clayton); // cond 8
-    assert_eq!(quest_cond(&world, 3001, q), Some(8));
-    talk(&mut world, thifiell); // → Scroll of Dark Elf Trust, memo 7, cond 9
-    assert_eq!(
-        item_count(&world, 3001, 2740),
-        1,
-        "Scroll of Dark Elf Trust"
-    );
-    assert_eq!(quest_cond(&world, 3001, q), Some(9));
-    talk(&mut world, hollint); // → Letter to Seresin, memo 8, cond 10
-    assert_eq!(quest_cond(&world, 3001, q), Some(10));
-    talk(&mut world, seresin);
-    ev(&mut world, seresin, "30657-03.html"); // → Letters to Dwarf + Orc, memo 9, cond 12
-    assert_eq!(quest_cond(&world, 3001, q), Some(12));
-    // --- Orc leg: Kakai → Manakia → windsus parasites ---
-    talk(&mut world, kakai);
-    ev(&mut world, kakai, "30565-02.html"); // → Letter to Manakia, memo 10, cond 13
-    assert_eq!(quest_cond(&world, 3001, q), Some(13));
-    talk(&mut world, manakia);
-    ev(&mut world, manakia, "30515-02.html"); // memo 11, cond 14
-    assert_eq!(quest_cond(&world, 3001, q), Some(14));
-    inject(&mut world, 3001, 0x0217_0003, 2756, 8); // 8 parasites
-    kill(&mut world, 20553); // +2 → 10, memo 12, cond 15
-    assert_eq!(quest_cond(&world, 3001, q), Some(15));
-    talk(&mut world, manakia); // → Letter of Manakia, memo 13, cond 16
-    assert_eq!(quest_cond(&world, 3001, q), Some(16));
-    talk(&mut world, kakai); // → Scroll of Orc Trust, memo 14, cond 17
-    assert_eq!(item_count(&world, 3001, 2743), 1, "Scroll of Orc Trust");
-    assert_eq!(quest_cond(&world, 3001, q), Some(17));
-    // --- Dwarf leg: Lockirin → Nikola → Porta heart ---
-    talk(&mut world, lockirin);
-    ev(&mut world, lockirin, "30531-02.html"); // → Letter to Nichola, memo 15, cond 18
-    assert_eq!(quest_cond(&world, 3001, q), Some(18));
-    talk(&mut world, nikola);
-    ev(&mut world, nikola, "30621-02.html"); // → Order of Nichola, memo 16, cond 19
-    assert_eq!(quest_cond(&world, 3001, q), Some(19));
-    kill(&mut world, 20213); // Porta → Heart of Porta, cond 20
-    assert_eq!(quest_cond(&world, 3001, q), Some(20));
-    talk(&mut world, nikola); // heart → memo 17, cond 21
-    assert_eq!(quest_cond(&world, 3001, q), Some(21));
-    talk(&mut world, lockirin); // → Scroll of Dwarf Trust, memo 18, cond 22
-    assert_eq!(item_count(&world, 3001, 2742), 1, "Scroll of Dwarf Trust");
-    assert_eq!(quest_cond(&world, 3001, q), Some(22));
-    talk(&mut world, hollint); // → Recommendation of Hollin, memo 19, cond 23
-    assert_eq!(
-        item_count(&world, 3001, 2744),
-        1,
-        "Recommendation of Hollin"
-    );
-    assert_eq!(quest_cond(&world, 3001, q), Some(23));
-    // --- Completion at Biotin ---
-    let a = item_count(&world, 3001, 57);
-    talk(&mut world, biotin);
-    assert_eq!(item_count(&world, 3001, 2734), 1, "Mark of Trust awarded");
-    assert_eq!(
-        item_count(&world, 3001, 57),
-        a + 252212,
-        "final adena reward"
-    );
-    assert_ne!(
-        quest_cond(&world, 3001, q),
-        Some(23),
-        "one-time quest finished"
-    );
-}
-
-#[test]
-fn quest_q00219_testimony_of_fate() {
-    let (mut world, _db, _l) = quest_test_world();
-    let mut items: Vec<(i32, &str, bool)> = (3173..=3202).map(|id| (id, "Q219", true)).collect();
-    items.push((3172, "Mark of Fate", false));
-    add_quest_items(&mut world, &items);
-    for id in [
-        20144, 20158, 20233, 20202, 20192, 20157, 20270, 20554, 20582, 20600, 27079,
-    ] {
-        register_npc(&mut world, id, "Monster", 40);
-    }
-    let kaira = NPC_OID;
-    let metheus = NPC_OID + 1;
-    let ixia = NPC_OID + 2;
-    let roa = NPC_OID + 3;
-    let norman = NPC_OID + 4;
-    let thifiell = NPC_OID + 5;
-    let arkenia = NPC_OID + 6;
-    let pixy = NPC_OID + 7;
-    let treant = NPC_OID + 8;
-    for (oid, npc) in [
-        (kaira, 30476),
-        (metheus, 30614),
-        (ixia, 30463),
-        (roa, 30114),
-        (norman, 30210),
-        (thifiell, 30358),
-        (arkenia, 30419),
-        (pixy, 31845),
-        (treant, 31850),
-    ] {
-        add_test_npc(&mut world, oid, npc, "Folk", 40, 100, 0, 0);
-    }
-    let _rx = ingame_player(&mut world, 1, 3001, 0, 0, 0);
-    {
-        let p = world.objects.get_component_mut::<Player>(&3001).unwrap();
-        p.level = 40;
-        p.class_id = 32; // Palus Knight (Dark Elf, DELF_2ND_GROUP)
-        p.race = 2; // Dark Elf
-    }
-    world
-        .data
-        .categories
-        .insert_for_test("DELF_2ND_GROUP", &[32]);
-    let q = "Q00219_TestimonyOfFate";
-    let ev = |w: &mut World, npc: i32, e: &str| {
-        handle_request_bypass_to_server(w, 1, &bypass_body(&format!("npc_{npc}_Quest {q} {e}")));
-    };
-    let talk = |w: &mut World, npc: i32| {
-        handle_request_bypass_to_server(w, 1, &bypass_body(&format!("npc_{npc}_Quest {q}")));
-    };
-    let mut kill = mob_killer(NPC_OID + 40, 40, 3001, 30, 0);
-    talk(&mut world, kaira);
-    ev(&mut world, kaira, "ACCEPT");
-    assert_eq!(quest_cond(&world, 3001, q), Some(1));
-    talk(&mut world, metheus); // → Metheus's Funeral Jar, cond 2
-    assert_eq!(quest_cond(&world, 3001, q), Some(2));
-    kill(&mut world, 20144); // Hangman → Kasandra's Remains, cond 3
-    assert_eq!(quest_cond(&world, 3001, q), Some(3));
-    talk(&mut world, metheus); // → Herbalism Textbook, cond 4
-    assert_eq!(quest_cond(&world, 3001, q), Some(4));
-    talk(&mut world, ixia); // textbook → Ixia's List, cond 6
-    assert_eq!(item_count(&world, 3001, 3177), 1, "Ixia's List");
-    assert_eq!(quest_cond(&world, 3001, q), Some(6));
-    // Five poison reagents, each to 10 → cond 7.
-    inject(&mut world, 3001, 0x0219_0000, 3178, 9);
-    kill(&mut world, 20158); // Medusa's Ichor → 10
-    inject(&mut world, 3001, 0x0219_0001, 3179, 9);
-    kill(&mut world, 20233); // Marsh Spider Fluids → 10
-    inject(&mut world, 3001, 0x0219_0002, 3180, 9);
-    kill(&mut world, 20202); // Dead Seeker Dung → 10
-    inject(&mut world, 3001, 0x0219_0003, 3181, 9);
-    kill(&mut world, 20192); // Tyrant's Blood → 10
-    inject(&mut world, 3001, 0x0219_0004, 3182, 9);
-    kill(&mut world, 20157); // Nightshade Root → 10, cond 7
-    assert_eq!(quest_cond(&world, 3001, q), Some(7));
-    talk(&mut world, ixia); // reagents → Belladonna, cond 8
-    assert_eq!(item_count(&world, 3001, 3183), 1, "Belladonna");
-    assert_eq!(quest_cond(&world, 3001, q), Some(8));
-    talk(&mut world, metheus); // Belladonna → Alder's Skull 1, cond 9
-    assert_eq!(quest_cond(&world, 3001, q), Some(9));
-    talk(&mut world, kaira); // → Alder's Skull 2, cond 10
-    assert_eq!(item_count(&world, 3001, 3185), 1, "Alder's Skull 2");
-    assert_eq!(quest_cond(&world, 3001, q), Some(10));
-    talk(&mut world, kaira); // cond 11
-    assert_eq!(quest_cond(&world, 3001, q), Some(11));
-    talk(&mut world, roa);
-    ev(&mut world, roa, "30114-04.html"); // → Alder's Receipt, cond 12
-    assert_eq!(quest_cond(&world, 3001, q), Some(12));
-    talk(&mut world, norman); // receipt → Revelations Manuscript, cond 13
-    assert_eq!(quest_cond(&world, 3001, q), Some(13));
-    talk(&mut world, kaira);
-    ev(&mut world, kaira, "30476-12.html"); // → Kaira's Recommendation, cond 15
-    assert_eq!(item_count(&world, 3001, 3189), 1, "Kaira's Recommendation");
-    assert_eq!(quest_cond(&world, 3001, q), Some(15));
-    talk(&mut world, thifiell); // → Palus Charm + Thifiell's Letter, cond 16
-    assert_eq!(item_count(&world, 3001, 3190), 1, "Palus Charm");
-    assert_eq!(quest_cond(&world, 3001, q), Some(16));
-    talk(&mut world, arkenia);
-    ev(&mut world, arkenia, "30419-02.html"); // → Arkenia's Note, cond 17
-    assert_eq!(quest_cond(&world, 3001, q), Some(17));
-    // --- Alchemy: Red Fairy Dust from four overlord skulls ---
-    ev(&mut world, pixy, "31845-02.html"); // Pixy Garnet
-    kill(&mut world, 20554); // Grandis's Skull
-    kill(&mut world, 20600); // Karul Bugbear Skull
-    kill(&mut world, 20270); // Breka Overlord Skull
-    kill(&mut world, 20582); // Leto Overlord Skull
-    talk(&mut world, pixy); // skulls → Red Fairy Dust
-    assert_eq!(item_count(&world, 3001, 3198), 1, "Red Fairy Dust");
-    // --- Alchemy: Blight Treant Sap ---
-    ev(&mut world, treant, "31850-02.html"); // Timiriran Seed
-    kill(&mut world, 27079); // Black Willow Lurker → Black Willow Leaf
-    talk(&mut world, treant); // → Blight Treant Sap
-    assert_eq!(item_count(&world, 3001, 3201), 1, "Blight Treant Sap");
-    // --- Arkenia's Letter, cond 18 ---
-    talk(&mut world, arkenia);
-    ev(&mut world, arkenia, "30419-05.html"); // dust + sap → Arkenia's Letter, cond 18
-    assert_eq!(item_count(&world, 3001, 3202), 1, "Arkenia's Letter");
-    assert_eq!(quest_cond(&world, 3001, q), Some(18));
-    // --- Completion at Thifiell ---
-    let a = item_count(&world, 3001, 57);
-    talk(&mut world, thifiell);
-    assert_eq!(item_count(&world, 3001, 3172), 1, "Mark of Fate awarded");
-    assert_eq!(
-        item_count(&world, 3001, 57),
-        a + 247708,
-        "final adena reward"
-    );
-    assert_ne!(
-        quest_cond(&world, 3001, q),
-        Some(18),
-        "one-time quest finished"
-    );
-}
-
-#[test]
-fn quest_q00218_testimony_of_life() {
-    let (mut world, _db, _l) = quest_test_world();
-    let mut items: Vec<(i32, &str, bool)> = (3141..=3171).map(|id| (id, "Q218", true)).collect();
-    items.push((3026, "Talin's Spear", true));
-    items.push((3140, "Mark of Life", false));
-    add_quest_items(&mut world, &items);
-    for id in [20550, 20082, 20176, 20145, 20233, 20581, 27077] {
-        register_npc_hp(&mut world, id, "Monster", 40, 100_000.0);
-    }
-    let cardien = NPC_OID;
-    let asterios = NPC_OID + 1;
-    let pushkin = NPC_OID + 2;
-    let thalia = NPC_OID + 3;
-    let arkenia = NPC_OID + 4;
-    let adonius = NPC_OID + 5;
-    let isael = NPC_OID + 6;
-    for (oid, npc) in [
-        (cardien, 30460),
-        (asterios, 30154),
-        (pushkin, 30300),
-        (thalia, 30371),
-        (arkenia, 30419),
-        (adonius, 30375),
-        (isael, 30655),
-    ] {
-        add_test_npc(&mut world, oid, npc, "Folk", 40, 100, 0, 0);
-    }
-    let _rx = ingame_player(&mut world, 1, 3001, 0, 0, 0);
-    {
-        let p = world.objects.get_component_mut::<Player>(&3001).unwrap();
-        p.level = 40;
-        p.class_id = 19; // Elven Knight (ELF_2ND_GROUP)
-        p.race = 1; // Elf
-    }
-    world
-        .data
-        .categories
-        .insert_for_test("ELF_2ND_GROUP", &[19]);
-    let q = "Q00218_TestimonyOfLife";
-    let ev = |w: &mut World, npc: i32, e: &str| {
-        handle_request_bypass_to_server(w, 1, &bypass_body(&format!("npc_{npc}_Quest {q} {e}")));
-    };
-    let talk = |w: &mut World, npc: i32| {
-        handle_request_bypass_to_server(w, 1, &bypass_body(&format!("npc_{npc}_Quest {q}")));
-    };
-    let mut kill = mob_killer(NPC_OID + 40, 40, 3001, 30, 0);
-    talk(&mut world, cardien);
-    ev(&mut world, cardien, "ACCEPT");
-    assert_eq!(quest_cond(&world, 3001, q), Some(1));
-    talk(&mut world, asterios);
-    ev(&mut world, asterios, "30154-07.html"); // → Hierarch's Letter + Moonflower Charm, cond 2
-    assert_eq!(quest_cond(&world, 3001, q), Some(2));
-    talk(&mut world, thalia);
-    ev(&mut world, thalia, "30371-03.html"); // → Grail Diagram, cond 3
-    assert_eq!(quest_cond(&world, 3001, q), Some(3));
-    talk(&mut world, pushkin);
-    ev(&mut world, pushkin, "30300-06.html"); // → Pushkin's List, cond 4
-    assert_eq!(quest_cond(&world, 3001, q), Some(4));
-    inject(&mut world, 3001, 0x0218_0000, 3161, 8); // mithril ore
-    kill(&mut world, 20550); // Basilisk +2 → 10
-    inject(&mut world, 3001, 0x0218_0001, 3162, 18); // ant acid
-    kill(&mut world, 20082); // Ant +2 → 20
-    inject(&mut world, 3001, 0x0218_0002, 3163, 16); // wyrm talon
-    kill(&mut world, 20176); // Wyrm +4 → 20, cond 5
-    assert_eq!(quest_cond(&world, 3001, q), Some(5));
-    talk(&mut world, pushkin);
-    ev(&mut world, pushkin, "30300-10.html"); // → Pure Mithril Cup, cond 6
-    assert_eq!(quest_cond(&world, 3001, q), Some(6));
-    talk(&mut world, thalia); // cup → Thalia's 1st Letter, cond 7
-    assert_eq!(quest_cond(&world, 3001, q), Some(7));
-    talk(&mut world, arkenia);
-    ev(&mut world, arkenia, "30419-04.html"); // → Arkenia's Contract + Instructions, cond 8
-    assert_eq!(quest_cond(&world, 3001, q), Some(8));
-    talk(&mut world, adonius);
-    ev(&mut world, adonius, "30375-02.html"); // → Adonius's List, cond 9
-    assert_eq!(quest_cond(&world, 3001, q), Some(9));
-    inject(&mut world, 3001, 0x0218_0003, 3165, 16); // harpy down
-    kill(&mut world, 20145); // Harpy +4 → 20
-    inject(&mut world, 3001, 0x0218_0004, 3164, 16); // spider ichor
-    kill(&mut world, 20233); // Spider +4 → 20, cond 10
-    assert_eq!(quest_cond(&world, 3001, q), Some(10));
-    talk(&mut world, adonius); // → Andariel Scripture Copy, cond 11
-    assert_eq!(quest_cond(&world, 3001, q), Some(11));
-    talk(&mut world, arkenia); // → Stardust, cond 12
-    assert_eq!(quest_cond(&world, 3001, q), Some(12));
-    talk(&mut world, thalia);
-    ev(&mut world, thalia, "30371-11.html"); // → Thalia's 2nd Letter, cond 14
-    assert_eq!(quest_cond(&world, 3001, q), Some(14));
-    talk(&mut world, isael);
-    ev(&mut world, isael, "30655-02.html"); // → Isael's Instructions, cond 15
-    assert_eq!(quest_cond(&world, 3001, q), Some(15));
-    for _ in 0..6 {
-        kill(&mut world, 20581); // Leto → six spear parts
-    }
-    talk(&mut world, isael); // parts → Talin's Spear + Isael's Letter, cond 17
-    assert_eq!(item_count(&world, 3001, 3026), 1, "Talin's Spear assembled");
-    assert_eq!(quest_cond(&world, 3001, q), Some(17));
-    talk(&mut world, thalia); // spear + letter → Grail of Purity, cond 18
-    assert_eq!(item_count(&world, 3001, 3158), 1, "Grail of Purity");
-    assert_eq!(quest_cond(&world, 3001, q), Some(18));
-    // Slay the Unicorn with Talin's Spear equipped.
-    equip_weapon_row(&mut world, 3001, 3026);
-    inject(&mut world, 3001, 0x0218_0005, 3144, 1); // re-supply moonflower/spear/grail
-    inject(&mut world, 3001, 0x0218_0006, 3026, 1);
-    inject(&mut world, 3001, 0x0218_0007, 3158, 1);
-    kill(&mut world, 27077); // Unicorn (spear-struck) → Tears of Unicorn, cond 19
-    assert_eq!(item_count(&world, 3001, 3159), 1, "Tears of Unicorn");
-    assert_eq!(quest_cond(&world, 3001, q), Some(19));
-    talk(&mut world, thalia); // tears → Water of Life, cond 20
-    assert_eq!(item_count(&world, 3001, 3160), 1, "Water of Life");
-    assert_eq!(quest_cond(&world, 3001, q), Some(20));
-    talk(&mut world, asterios); // moonflower + water → Camomile Charm, cond 21
-    assert_eq!(item_count(&world, 3001, 3142), 1, "Camomile Charm");
-    assert_eq!(quest_cond(&world, 3001, q), Some(21));
-    // --- Completion at Cardien ---
-    let a = item_count(&world, 3001, 57);
-    talk(&mut world, cardien);
-    assert_eq!(item_count(&world, 3001, 3140), 1, "Mark of Life awarded");
-    assert_eq!(
-        item_count(&world, 3001, 57),
-        a + 342288,
-        "final adena reward"
-    );
-    assert_ne!(
-        quest_cond(&world, 3001, q),
-        Some(21),
-        "one-time quest finished"
-    );
-}
+const HUMAN: i32 = 0;
+const ELF: i32 = 1;
+const DARK_ELF: i32 = 2;
 
 #[test]
 fn quest_q00220_testimony_of_glory() {
@@ -740,4 +324,260 @@ fn quest_q00221_testimony_of_prosperity() {
         Some(9),
         "one-time quest finished"
     );
+}
+
+#[test]
+fn q00217_testimony_of_trust() {
+    const Q: &str = "Q00217_TestimonyOfTrust";
+    let mut items = quest_rows(&(2735..=2761).collect::<Vec<_>>());
+    items.extend([(2734, "Mark of Trust", false), (7562, "Dimensional Diamond", false)]);
+    let (mut w, mut rx, n) = setup(
+        36,
+        &items,
+        &[30191, 30154, 30358, 30464, 30657, 30565, 30515, 30531, 30621, 30031],
+    );
+    let [hollint, asterios, thifiell, clayton, seresin, kakai, manakia, lockirin, nikola, biotin] = n[..] else {
+        unreachable!()
+    };
+    talk_page!(w, rx, hollint, Q, "30191-01a.htm");
+    set_first_occupation(&mut w, 4); // KNIGHT
+    set_race(&mut w, ELF);
+    talk_page!(w, rx, hollint, Q, "30191-02.htm");
+    set_race(&mut w, HUMAN);
+    talk_page!(w, rx, hollint, Q, "30191-01.htm");
+    set_level(&mut w, 37);
+    talk_page!(w, rx, hollint, Q, "30191-03.htm");
+    event_page!(w, rx, hollint, Q, "30191-04.htm", "30191-04.htm");
+    assert_eq!((item_count(&w, PLAYER, 2735), item_count(&w, PLAYER, 2736)), (1, 1));
+    talk_page!(w, rx, asterios, Q, "30154-01.htm");
+    event_page!(w, rx, asterios, Q, "30154-03.htm", "30154-03.htm");
+    assert_eq!(quest_cond(&w, PLAYER, Q), Some(2));
+    // A Dryad calls Actea 33 % of the time (spawned with a random offset).
+    register_npc(&mut w, 27121, "Monster", 40);
+    kill_with(&mut w, 20013, &[33]);
+    assert!(npcs_of(&mut w, 27121).is_empty());
+    drain(&mut rx);
+    kill_with(&mut w, 20013, &[32, 0, 0, 0, 0]);
+    assert_eq!(npcs_of(&mut w, 27121).len(), 1);
+    assert!(sound_names(&drain(&mut rx)).iter().any(|s| s == "ItemSound.quest_before_battle"));
+    kill_with(&mut w, 27121, &[]);
+    assert_eq!(item_count(&w, PLAYER, 2747), 1, "seed of verdure");
+    kill_with(&mut w, 27120, &[]);
+    assert_eq!(quest_cond(&w, PLAYER, Q), Some(3));
+    talk_page!(w, rx, asterios, Q, "30154-05.htm");
+    assert_eq!(item_count(&w, PLAYER, 2741), 1, "scroll of elf trust");
+    talk_page!(w, rx, thifiell, Q, "30358-01.htm");
+    event_page!(w, rx, thifiell, Q, "30358-02.htm", "30358-02.htm");
+    talk_page!(w, rx, clayton, Q, "30464-01.htm");
+    assert_eq!(quest_cond(&w, PLAYER, Q), Some(6));
+    // Ten of each part turn into the product; the third product → cond 7.
+    for (part, mob, product) in [(2751, 20157, 2754), (2750, 20082, 2753), (2749, 20550, 2752)] {
+        give(&mut w, part, 9);
+        kill_with(&mut w, mob, &[]);
+        assert_eq!((item_count(&w, PLAYER, part), item_count(&w, PLAYER, product)), (0, 1));
+    }
+    assert_eq!(quest_cond(&w, PLAYER, Q), Some(7));
+    talk_page!(w, rx, clayton, Q, "30464-03.htm");
+    talk_page!(w, rx, thifiell, Q, "30358-03.htm");
+    talk_page!(w, rx, hollint, Q, "30191-05.htm");
+    assert_eq!(quest_cond(&w, PLAYER, Q), Some(10));
+    // Seresin wants level 38.
+    talk_page!(w, rx, seresin, Q, "30657-01.htm");
+    event_page!(w, rx, seresin, Q, "30657-03.htm", "30657-02.htm");
+    assert_eq!(quest_cond(&w, PLAYER, Q), Some(11));
+    set_level(&mut w, 38);
+    event_page!(w, rx, seresin, Q, "30657-03.htm", "30657-03.htm");
+    assert_eq!(quest_cond(&w, PLAYER, Q), Some(12));
+    talk_page!(w, rx, kakai, Q, "30565-01.htm");
+    event_page!(w, rx, kakai, Q, "30565-02.htm", "30565-02.htm");
+    talk_page!(w, rx, manakia, Q, "30515-01.htm");
+    event_page!(w, rx, manakia, Q, "30515-02.htm", "30515-02.htm");
+    give(&mut w, 2756, 9);
+    kill_with(&mut w, 20553, &[1]);
+    assert_eq!(quest_cond(&w, PLAYER, Q), Some(14));
+    kill_with(&mut w, 20553, &[0]);
+    assert_eq!(quest_cond(&w, PLAYER, Q), Some(15));
+    talk_page!(w, rx, manakia, Q, "30515-04.htm");
+    talk_page!(w, rx, kakai, Q, "30565-04.htm");
+    talk_page!(w, rx, lockirin, Q, "30531-01.htm");
+    event_page!(w, rx, lockirin, Q, "30531-02.htm", "30531-02.htm");
+    talk_page!(w, rx, nikola, Q, "30621-01.htm");
+    event_page!(w, rx, nikola, Q, "30621-02.htm", "30621-02.htm");
+    give(&mut w, 2761, 9);
+    kill_with(&mut w, 20213, &[]);
+    assert_eq!(quest_cond(&w, PLAYER, Q), Some(20));
+    talk_page!(w, rx, nikola, Q, "30621-04.htm");
+    talk_page!(w, rx, lockirin, Q, "30531-04.htm");
+    talk_page!(w, rx, hollint, Q, "30191-06.htm");
+    assert_eq!(quest_cond(&w, PLAYER, Q), Some(23));
+    talk_page!(w, rx, biotin, Q, "30031-01.htm");
+    assert_eq!(item_count(&w, PLAYER, 2734), 1);
+    assert_eq!(item_count(&w, PLAYER, 7562), 16);
+    assert!(quest_completed(&w, PLAYER, Q));
+}
+
+#[test]
+fn q00218_testimony_of_life() {
+    const Q: &str = "Q00218_TestimonyOfLife";
+    let mut items = quest_rows(&(3141..=3171).chain([3026]).collect::<Vec<_>>());
+    items.extend([(3140, "Mark of Life", false), (7562, "Dimensional Diamond", false)]);
+    let (mut w, mut rx, n) = setup(36, &items, &[30460, 30154, 30371, 30300, 30419, 30375, 30655]);
+    let [cardien, asterios, thalia, pushkin, arkenia, adonius, isael] = n[..] else { unreachable!() };
+    talk_page!(w, rx, cardien, Q, "30460-01.htm");
+    set_race(&mut w, ELF);
+    talk_page!(w, rx, cardien, Q, "30460-02.htm");
+    set_level(&mut w, 37);
+    set_class(&mut w, 18); // ELVEN_FIGHTER: no occupation yet
+    talk_page!(w, rx, cardien, Q, "30460-02.htm");
+    event(&mut w, &mut rx, Q, "30460-04.htm");
+    assert!(!quest_started(&w, PLAYER, Q));
+    set_first_occupation(&mut w, 19); // ELVEN_KNIGHT
+    talk_page!(w, rx, cardien, Q, "30460-03.htm");
+    event_page!(w, rx, cardien, Q, "30460-04.htm", "30460-04.htm");
+    assert_eq!(quest_cond(&w, PLAYER, Q), Some(1));
+    talk_page!(w, rx, asterios, Q, "30154-01.htm");
+    event_page!(w, rx, asterios, Q, "30154-07.htm", "30154-07.htm");
+    talk_page!(w, rx, thalia, Q, "30371-01.htm");
+    event_page!(w, rx, thalia, Q, "30371-03.htm", "30371-03.htm");
+    talk_page!(w, rx, pushkin, Q, "30300-01.htm");
+    event_page!(w, rx, pushkin, Q, "30300-06.htm", "30300-06.htm");
+    assert_eq!(quest_cond(&w, PLAYER, Q), Some(4));
+    give(&mut w, 3161, 9);
+    give(&mut w, 3163, 20);
+    give(&mut w, 3162, 20);
+    kill_with(&mut w, 20550, &[1]);
+    assert_eq!(item_count(&w, PLAYER, 3161), 9, "getRandomBoolean missed");
+    kill_with(&mut w, 20550, &[0]);
+    assert_eq!(quest_cond(&w, PLAYER, Q), Some(5));
+    talk_page!(w, rx, pushkin, Q, "30300-08.htm");
+    event_page!(w, rx, pushkin, Q, "30300-10.htm", "30300-10.htm");
+    talk_page!(w, rx, thalia, Q, "30371-06.htm");
+    talk_page!(w, rx, arkenia, Q, "30419-01.htm");
+    event_page!(w, rx, arkenia, Q, "30419-04.htm", "30419-04.htm");
+    talk_page!(w, rx, adonius, Q, "30375-01.htm");
+    event_page!(w, rx, adonius, Q, "30375-02.htm", "30375-02.htm");
+    give(&mut w, 3164, 20);
+    give(&mut w, 3165, 19);
+    kill_with(&mut w, 20145, &[0]);
+    assert_eq!(quest_cond(&w, PLAYER, Q), Some(10));
+    talk_page!(w, rx, adonius, Q, "30375-04.htm");
+    talk_page!(w, rx, arkenia, Q, "30419-06.htm");
+    talk_page!(w, rx, thalia, Q, "30371-09.htm");
+    // Below 38, Thalia keeps the player waiting with her instructions.
+    event_page!(w, rx, thalia, Q, "30371-11.htm", "30371-10.htm");
+    assert_eq!(quest_cond(&w, PLAYER, Q), Some(13));
+    talk_page!(w, rx, thalia, Q, "30371-12.htm");
+    set_level(&mut w, 38);
+    talk_page!(w, rx, thalia, Q, "30371-13.htm");
+    talk_page!(w, rx, isael, Q, "30655-01.htm");
+    event_page!(w, rx, isael, Q, "30655-02.htm", "30655-02.htm");
+    // Leto warriors hand out Talin's pieces in order; with all six → cond 16.
+    for id in 3166..=3170 {
+        give(&mut w, id, 1);
+    }
+    kill_with(&mut w, 20581, &[0]);
+    assert_eq!(item_count(&w, PLAYER, 3171), 1);
+    assert_eq!(quest_cond(&w, PLAYER, Q), Some(15));
+    kill_with(&mut w, 20582, &[0]);
+    assert_eq!(quest_cond(&w, PLAYER, Q), Some(16));
+    talk_page!(w, rx, isael, Q, "30655-04.htm");
+    assert_eq!(item_count(&w, PLAYER, 3026), 1, "Talin's spear");
+    talk_page!(w, rx, thalia, Q, "30371-16.htm");
+    // The unicorn only yields its tears to Talin's spear.
+    kill_with(&mut w, 27077, &[]);
+    assert_eq!(quest_cond(&w, PLAYER, Q), Some(18));
+    equip_weapon_row(&mut w, PLAYER, 3026);
+    kill_with(&mut w, 27077, &[]);
+    assert_eq!(quest_cond(&w, PLAYER, Q), Some(19));
+    assert_eq!(item_count(&w, PLAYER, 3159), 1);
+    talk_page!(w, rx, thalia, Q, "30371-18.htm");
+    talk_page!(w, rx, asterios, Q, "30154-09.htm");
+    talk_page!(w, rx, cardien, Q, "30460-07.htm");
+    assert_eq!(item_count(&w, PLAYER, 3140), 1);
+    assert_eq!(item_count(&w, PLAYER, 7562), 16);
+    assert!(quest_completed(&w, PLAYER, Q));
+}
+
+#[test]
+fn q00219_testimony_of_fate() {
+    const Q: &str = "Q00219_TestimonyOfFate";
+    let mut items = quest_rows(&(3173..=3202).collect::<Vec<_>>());
+    items.extend([(3172, "Mark of Fate", false), (7562, "Dimensional Diamond", false)]);
+    let (mut w, mut rx, n) = setup(
+        37,
+        &items,
+        &[30476, 30614, 30463, 30114, 30210, 30358, 30419, 31845, 31850],
+    );
+    let [kaira, metheus, ixia, roa, norman, thifiell, arkenia, pixy, treant] = n[..] else { unreachable!() };
+    talk_page!(w, rx, kaira, Q, "30476-02.htm");
+    set_race(&mut w, DARK_ELF);
+    talk_page!(w, rx, kaira, Q, "30476-01.htm");
+    set_first_occupation(&mut w, 32); // PALUS_KNIGHT
+    talk_page!(w, rx, kaira, Q, "30476-03.htm");
+    event_page!(w, rx, kaira, Q, "30476-05.htm", "30476-05.htm");
+    talk_page!(w, rx, metheus, Q, "30614-01.htm");
+    kill_with(&mut w, 20144, &[]);
+    assert_eq!(quest_cond(&w, PLAYER, Q), Some(3));
+    talk_page!(w, rx, metheus, Q, "30614-03.htm");
+    assert_eq!(quest_cond(&w, PLAYER, Q), Some(5));
+    talk_page!(w, rx, ixia, Q, "30463-01.htm");
+    // Ixia's ingredients: getRandom(1000000) < CHANCES (Tyrant Kingpin 60 %).
+    for id in [3180, 3178, 3182, 3179] {
+        give(&mut w, id, 10);
+    }
+    give(&mut w, 3181, 9);
+    kill_with(&mut w, 20193, &[600_000]);
+    assert_eq!(item_count(&w, PLAYER, 3181), 9);
+    kill_with(&mut w, 20193, &[599_999]);
+    assert_eq!(quest_cond(&w, PLAYER, Q), Some(7));
+    talk_page!(w, rx, ixia, Q, "30463-03.htm");
+    talk_page!(w, rx, metheus, Q, "30614-05.htm");
+    assert_eq!(quest_cond(&w, PLAYER, Q), Some(9));
+    // Kaira raises Alder's spirit where the player stands (off the origin).
+    register_npc(&mut w, 30613, "Folk", 40);
+    crate::game_loop::space::position::set_position(&mut w, PLAYER, (1, 0, 0));
+    talk_page!(w, rx, kaira, Q, "30476-09.htm");
+    let spirit = *npcs_of(&mut w, 30613).first().expect("Alder's spirit");
+    talk_page!(w, rx, spirit, Q, "30613-01.htm");
+    assert!(npcs_of(&mut w, 30613).is_empty());
+    assert_eq!(quest_cond(&w, PLAYER, Q), Some(11));
+    talk_page!(w, rx, roa, Q, "30114-01.htm");
+    event_page!(w, rx, roa, Q, "30114-04.htm", "30114-04.htm");
+    talk_page!(w, rx, norman, Q, "30210-01.htm");
+    talk_page!(w, rx, kaira, Q, "30476-11.htm");
+    // Level 37: Kaira's instructions first.
+    event_page!(w, rx, kaira, Q, "30476-12.htm", "30476-13.htm");
+    assert_eq!(quest_cond(&w, PLAYER, Q), Some(14));
+    talk_page!(w, rx, kaira, Q, "30476-14.htm");
+    set_level(&mut w, 38);
+    talk_page!(w, rx, kaira, Q, "30476-12.htm");
+    assert_eq!(quest_cond(&w, PLAYER, Q), Some(15));
+    talk_page!(w, rx, thifiell, Q, "30358-01.htm");
+    talk_page!(w, rx, arkenia, Q, "30419-01.htm");
+    event_page!(w, rx, arkenia, Q, "30419-02.htm", "30419-02.htm");
+    assert_eq!(quest_cond(&w, PLAYER, Q), Some(17));
+    // The pixy's garnet and skulls → red fairy dust.
+    talk_page!(w, rx, pixy, Q, "31845-01.htm");
+    event_page!(w, rx, pixy, Q, "31845-02.htm", "31845-02.htm");
+    talk_page!(w, rx, pixy, Q, "31845-03.htm");
+    for (skull, mob) in [(3194, 20554), (3195, 20600), (3196, 20270), (3197, 20582)] {
+        give(&mut w, skull, 9);
+        kill_with(&mut w, mob, &[]);
+        assert_eq!(item_count(&w, PLAYER, skull), 10);
+    }
+    talk_page!(w, rx, pixy, Q, "31845-04.htm");
+    assert_eq!(item_count(&w, PLAYER, 3198), 1);
+    // The treant's seed and a black willow leaf → sap.
+    talk_page!(w, rx, treant, Q, "31850-01.htm");
+    event_page!(w, rx, treant, Q, "31850-02.htm", "31850-02.htm");
+    talk_page!(w, rx, treant, Q, "31850-03.htm");
+    kill_with(&mut w, 27079, &[]);
+    talk_page!(w, rx, treant, Q, "31850-04.htm");
+    talk_page!(w, rx, arkenia, Q, "30419-04.htm");
+    event_page!(w, rx, arkenia, Q, "30419-05.htm", "30419-05.htm");
+    assert_eq!(quest_cond(&w, PLAYER, Q), Some(18));
+    talk_page!(w, rx, thifiell, Q, "30358-04.htm");
+    assert_eq!(item_count(&w, PLAYER, 3172), 1);
+    assert_eq!(item_count(&w, PLAYER, 7562), 16);
+    assert!(quest_completed(&w, PLAYER, Q));
 }

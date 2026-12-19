@@ -1,62 +1,20 @@
-//! Testimony of Fate (219) — `quests/Q00219_TestimonyOfFate`. The Dark Elf
-//! 2nd-class prerequisite (Dark Elf race, `DELF_2ND_GROUP`, level 37+). Magister
-//! Kaira sends the aspirant to lay Kasandra's spirit to rest (Metheus, a herb
-//! hunt for Master Ixia's belladonna, and Alder's skull), then earn Tetrarch
-//! Thifiell's Palus Charm and complete Arkenia's alchemy — four overlord skulls
-//! into Red Fairy Dust, a Black Willow Leaf into Blight Treant Sap — for the
-//! Mark of Fate.
-//!
-//! Item-gated (cond 1..18). Two order-independent collections: five poison
-//! reagents (each to 10 → cond 7) and four overlord skulls the Bloody Pixy
-//! transmutes into Red Fairy Dust.
+//! Testimony of Fate (219) — CT_0 port of
+//! `dist/game/data/scripts/quests/Q00219_TestimonyOfFate/Q00219_TestimonyOfFate.java`.
 
-use crate::game_loop::quests::{QuestCtx, QuestScript};
-use crate::network::server_packets::quest_sounds;
+use crate::game_loop::quests::{QuestCtx, QuestScript, QuestSound};
+use crate::model::quest::state;
 
 // NPCs
-const MAGISTER_ROA: i32 = 30114;
-const WAREHOUSE_KEEPER_NORMAN: i32 = 30210;
-const TETRARCH_THIFIELL: i32 = 30358;
+const KAIRA: i32 = 30476;
+const METHEUS: i32 = 30614;
+const IXIA: i32 = 30463;
+const ALDER_SPIRIT: i32 = 30613;
+const ROA: i32 = 30114;
+const NORMAN: i32 = 30210;
+const THIFIELL: i32 = 30358;
 const ARKENIA: i32 = 30419;
-const MASTER_IXIA: i32 = 30463;
-const MAGISTER_KAIRA: i32 = 30476;
-const ALDERS_SPIRIT: i32 = 30613;
-const BROTHER_METHEUS: i32 = 30614;
 const BLOODY_PIXY: i32 = 31845;
 const BLIGHT_TREANT: i32 = 31850;
-// Items
-const KAIRAS_LETTER: i32 = 3173;
-const METHEUSS_FUNERAL_JAR: i32 = 3174;
-const KASANDRAS_REMAINS: i32 = 3175;
-const HERBALISM_TEXTBOOK: i32 = 3176;
-const IXIAS_LIST: i32 = 3177;
-const MEDUSAS_ICHOR: i32 = 3178;
-const MARSH_SPIDER_FLUIDS: i32 = 3179;
-const DEAD_SEEKER_DUNG: i32 = 3180;
-const TYRANTS_BLOOD: i32 = 3181;
-const NIGHTSHADE_ROOT: i32 = 3182;
-const BELLADONNA: i32 = 3183;
-const ALDERS_SKULL1: i32 = 3184;
-const ALDERS_SKULL2: i32 = 3185;
-const ALDERS_RECEIPT: i32 = 3186;
-const REVELATIONS_MANUSCRIPT: i32 = 3187;
-const KAIRAS_RECOMMENDATION: i32 = 3189;
-const KAIRAS_INSTRUCTIONS: i32 = 3188;
-const PALUS_CHARM: i32 = 3190;
-const THIFIELLS_LETTER: i32 = 3191;
-const ARKENIAS_NOTE: i32 = 3192;
-const PIXY_GARNET: i32 = 3193;
-const GRANDISS_SKULL: i32 = 3194;
-const KARUL_BUGBEAR_SKULL: i32 = 3195;
-const BREKA_OVERLORD_SKULL: i32 = 3196;
-const LETO_OVERLORD_SKULL: i32 = 3197;
-const RED_FAIRY_DUST: i32 = 3198;
-const TIMIRIRAN_SEED: i32 = 3199;
-const BLACK_WILLOW_LEAF: i32 = 3200;
-const BLIGHT_TREANT_SAP: i32 = 3201;
-const ARKENIAS_LETTER: i32 = 3202;
-// Reward
-const MARK_OF_FATE: i32 = 3172;
 // Monsters
 const HANGMAN_TREE: i32 = 20144;
 const MARSH_STAKATO: i32 = 20157;
@@ -73,39 +31,89 @@ const GRANDIS: i32 = 20554;
 const LETO_LIZARDMAN_OVERLORD: i32 = 20582;
 const KARUL_BUGBEAR: i32 = 20600;
 const BLACK_WILLOW_LURKER: i32 = 27079;
-// Misc
-const MIN_LEVEL: i32 = 37;
-const RACE_DARK_ELF: i32 = 2;
+// Items
+const KAIRA_LETTER: i32 = 3173;
+const METHEUS_FUNERAL_JAR: i32 = 3174;
+const KASANDRA_REMAINS: i32 = 3175;
+const HERBALISM_TEXTBOOK: i32 = 3176;
+const IXIA_LIST: i32 = 3177;
+const MEDUSA_ICHOR: i32 = 3178;
+const MARSH_SPIDER_FLUIDS: i32 = 3179;
+const DEAD_SEEKER_DUNG: i32 = 3180;
+const TYRANT_BLOOD: i32 = 3181;
+const NIGHTSHADE_ROOT: i32 = 3182;
+const BELLADONNA: i32 = 3183;
+const ALDER_SKULL_1: i32 = 3184;
+const ALDER_SKULL_2: i32 = 3185;
+const ALDER_RECEIPT: i32 = 3186;
+const REVELATIONS_MANUSCRIPT: i32 = 3187;
+const KAIRA_RECOMMENDATION: i32 = 3189;
+const KAIRA_INSTRUCTIONS: i32 = 3188;
+const PALUS_CHARM: i32 = 3190;
+const THIFIELL_LETTER: i32 = 3191;
+const ARKENIA_NOTE: i32 = 3192;
+const PIXY_GARNET: i32 = 3193;
+const GRANDIS_SKULL: i32 = 3194;
+const KARUL_BUGBEAR_SKULL: i32 = 3195;
+const BREKA_OVERLORD_SKULL: i32 = 3196;
+const LETO_OVERLORD_SKULL: i32 = 3197;
+const RED_FAIRY_DUST: i32 = 3198;
+const BLIGHT_TREANT_SEED: i32 = 3199;
+const BLACK_WILLOW_LEAF: i32 = 3200;
+const BLIGHT_TREANT_SAP: i32 = 3201;
+const ARKENIA_LETTER: i32 = 3202;
+// Rewards
+const MARK_OF_FATE: i32 = 3172;
+const DIMENSIONAL_DIAMOND: i32 = 7562;
+/// CT_0 `Race.DARK_ELF` ordinal.
+const DARK_ELF: i32 = 2;
 
-fn has(ctx: &QuestCtx, item: i32) -> bool {
-    ctx.quest_items_count(item) > 0
+/// Cond 6 drop chances.
+fn chances(npc_id: i32) -> i32 {
+    match npc_id {
+        DEAD_SEEKER => 500000,
+        TYRANT => 500000,
+        TYRANT_KINGPIN => 600000,
+        MEDUSA => 500000,
+        MARSH_STAKATO => 400000,
+        MARSH_STAKATO_WORKER => 300000,
+        MARSH_STAKATO_SOLDIER => 500000,
+        MARSH_STAKATO_DRONE => 600000,
+        MARSH_SPIDER => 500000,
+        _ => 0,
+    }
 }
 
-/// A poison-reagent leg: collect `own` up to 10, and once all five reagents are
-/// at 10 advance to cond 7. `others` are the other four reagents.
-fn herb_kill(ctx: &mut QuestCtx, own: i32, others: [i32; 4]) {
-    if has(ctx, IXIAS_LIST) && ctx.quest_items_count(own) < 10 {
-        if ctx.quest_items_count(own) == 9 {
-            ctx.give_items(own, 1);
-            ctx.play_sound(quest_sounds::MIDDLE);
-            if others.iter().all(|&o| ctx.quest_items_count(o) >= 10) {
-                ctx.set_cond(7, false);
-            }
+/// Ixia's five ingredients, ten of each.
+const IXIA_INGREDIENTS: [i32; 5] = [
+    DEAD_SEEKER_DUNG,
+    TYRANT_BLOOD,
+    MEDUSA_ICHOR,
+    NIGHTSHADE_ROOT,
+    MARSH_SPIDER_FLUIDS,
+];
+
+pub struct Q00219TestimonyOfFate;
+
+/// A cond 6 kill: below 10 and on `getRandom(1000000) < CHANCES`, one
+/// `item`; all five at 10 → cond 7, else ITEMGET.
+fn ixia_ingredient(ctx: &mut QuestCtx, item: i32) {
+    if ctx.is_cond(6) && ctx.quest_items_count(item) < 10 && ctx.roll(1_000_000) < chances(ctx.npc_id) {
+        ctx.give_items(item, 1);
+        if IXIA_INGREDIENTS.iter().all(|&id| ctx.quest_items_count(id) >= 10) {
+            ctx.set_cond(7, true);
         } else {
-            ctx.give_items(own, 1);
-            ctx.play_sound(quest_sounds::ITEMGET);
+            ctx.play_sound(QuestSound::ITEMSOUND_QUEST_ITEMGET);
         }
     }
 }
 
-/// An overlord-skull leg for the Bloody Pixy's Red Fairy Dust.
-fn skull_kill(ctx: &mut QuestCtx, skull: i32) {
-    if has(ctx, PALUS_CHARM) && has(ctx, ARKENIAS_NOTE) && has(ctx, PIXY_GARNET) {
-        ctx.award_once(skull);
+/// The Bloody Pixy's skulls: with her garnet, one skull below 10.
+fn pixy_skull(ctx: &mut QuestCtx, skull: i32) {
+    if ctx.has_quest_items(&[PIXY_GARNET]) && ctx.quest_items_count(skull) < 10 {
+        ctx.give_items(skull, 1);
     }
 }
-
-pub struct Q00219TestimonyOfFate;
 
 impl QuestScript for Q00219TestimonyOfFate {
     fn id(&self) -> i32 {
@@ -114,22 +122,25 @@ impl QuestScript for Q00219TestimonyOfFate {
     fn name(&self) -> &'static str {
         "Q00219_TestimonyOfFate"
     }
+    fn description(&self) -> &'static str {
+        "Testimony of Fate"
+    }
     fn html_dir(&self) -> &'static str {
         "quests/Q00219_TestimonyOfFate"
     }
     fn start_npcs(&self) -> &[i32] {
-        &[MAGISTER_KAIRA]
+        &[KAIRA]
     }
     fn talk_npcs(&self) -> &[i32] {
         &[
-            MAGISTER_KAIRA,
-            MAGISTER_ROA,
-            WAREHOUSE_KEEPER_NORMAN,
-            TETRARCH_THIFIELL,
+            KAIRA,
+            METHEUS,
+            IXIA,
+            ALDER_SPIRIT,
+            ROA,
+            NORMAN,
+            THIFIELL,
             ARKENIA,
-            MASTER_IXIA,
-            ALDERS_SPIRIT,
-            BROTHER_METHEUS,
             BLOODY_PIXY,
             BLIGHT_TREANT,
         ]
@@ -155,129 +166,333 @@ impl QuestScript for Q00219TestimonyOfFate {
     }
     fn quest_items(&self) -> &[i32] {
         &[
-            KAIRAS_LETTER,
-            METHEUSS_FUNERAL_JAR,
-            KASANDRAS_REMAINS,
+            KAIRA_LETTER,
+            METHEUS_FUNERAL_JAR,
+            KASANDRA_REMAINS,
             HERBALISM_TEXTBOOK,
-            IXIAS_LIST,
-            MEDUSAS_ICHOR,
+            IXIA_LIST,
+            MEDUSA_ICHOR,
             MARSH_SPIDER_FLUIDS,
             DEAD_SEEKER_DUNG,
-            TYRANTS_BLOOD,
+            TYRANT_BLOOD,
             NIGHTSHADE_ROOT,
             BELLADONNA,
-            ALDERS_SKULL1,
-            ALDERS_SKULL2,
-            ALDERS_RECEIPT,
+            ALDER_SKULL_1,
+            ALDER_SKULL_2,
+            ALDER_RECEIPT,
             REVELATIONS_MANUSCRIPT,
-            KAIRAS_RECOMMENDATION,
-            KAIRAS_INSTRUCTIONS,
+            KAIRA_RECOMMENDATION,
+            KAIRA_INSTRUCTIONS,
             PALUS_CHARM,
-            THIFIELLS_LETTER,
-            ARKENIAS_NOTE,
+            THIFIELL_LETTER,
+            ARKENIA_NOTE,
             PIXY_GARNET,
-            GRANDISS_SKULL,
+            GRANDIS_SKULL,
             KARUL_BUGBEAR_SKULL,
             BREKA_OVERLORD_SKULL,
             LETO_OVERLORD_SKULL,
             RED_FAIRY_DUST,
-            TIMIRIRAN_SEED,
+            BLIGHT_TREANT_SEED,
             BLACK_WILLOW_LEAF,
             BLIGHT_TREANT_SAP,
-            ARKENIAS_LETTER,
+            ARKENIA_LETTER,
         ]
     }
 
-    fn on_talk(&self, ctx: &mut QuestCtx) -> Option<String> {
-        ctx.ensure_qs();
-        if ctx.is_created() {
-            if ctx.npc_id == MAGISTER_KAIRA {
-                if ctx.player_race() != RACE_DARK_ELF {
-                    return Some("30476-01.html".to_string());
-                } else if ctx.player_level() < MIN_LEVEL {
-                    return Some("30476-02.html".to_string());
-                } else if ctx.is_in_category("DELF_2ND_GROUP") {
-                    return Some("30476-03.htm".to_string());
-                }
-                return Some("30476-01a.html".to_string());
-            }
-            return Some(ctx.no_quest_html());
-        }
-        if ctx.is_completed() {
-            if ctx.npc_id == MAGISTER_KAIRA {
-                return Some(ctx.already_completed_html());
-            }
-            return Some(ctx.no_quest_html());
-        }
-        match ctx.npc_id {
-            MAGISTER_KAIRA => Some(kaira_talk(ctx)),
-            BROTHER_METHEUS => Some(metheus_talk(ctx)),
-            MASTER_IXIA => Some(ixia_talk(ctx)),
-            MAGISTER_ROA => Some(roa_talk(ctx)),
-            WAREHOUSE_KEEPER_NORMAN => Some(norman_talk(ctx)),
-            TETRARCH_THIFIELL => Some(thifiell_talk(ctx)),
-            ARKENIA => Some(arkenia_talk(ctx)),
-            ALDERS_SPIRIT => {
-                if has(ctx, ALDERS_SKULL1) || has(ctx, ALDERS_SKULL2) {
-                    Some("30613-01.html".to_string())
-                } else {
-                    Some(ctx.no_quest_html())
-                }
-            }
-            BLOODY_PIXY => Some(pixy_talk(ctx)),
-            BLIGHT_TREANT => Some(treant_talk(ctx)),
-            _ => Some(ctx.no_quest_html()),
-        }
-    }
-
     fn on_event(&self, ctx: &mut QuestCtx, event: &str) -> Option<String> {
+        let mut htmltext = event.to_string();
         if !ctx.has_qs() {
-            return None;
+            return Some(htmltext);
         }
         match event {
-            "ACCEPT" => {
-                if ctx.is_created() {
+            "30476-05.htm" => {
+                if ctx.is_created() && ctx.player_level() >= 37 && ctx.player_class_level() == 1 {
                     ctx.start_quest();
-                    ctx.play_sound(quest_sounds::MIDDLE);
-                    ctx.give_items(KAIRAS_LETTER, 1);
+                    ctx.give_items(KAIRA_LETTER, 1);
                 }
-                None
             }
-            "30476-04.htm" | "30476-13.html" | "30476-14.html" | "30114-02.html"
-            | "30114-03.html" | "30463-02a.html" => Some(event.to_string()),
-            "30476-12.html" => ctx
-                .swap_quest_item(REVELATIONS_MANUSCRIPT, KAIRAS_RECOMMENDATION, 15)
-                .then(|| event.to_string()),
-            "30114-04.html" => ctx
-                .swap_quest_item(ALDERS_SKULL2, ALDERS_RECEIPT, 12)
-                .then(|| event.to_string()),
-            "30419-02.html" => ctx
-                .swap_quest_item(THIFIELLS_LETTER, ARKENIAS_NOTE, 17)
-                .then(|| event.to_string()),
-            "30419-05.html" => {
-                if has(ctx, ARKENIAS_NOTE)
-                    && has(ctx, RED_FAIRY_DUST)
-                    && has(ctx, BLIGHT_TREANT_SAP)
+            "30114-04.htm" => {
+                if ctx.is_started() && ctx.has_quest_items(&[ALDER_SKULL_2]) {
+                    ctx.set_cond(12, true);
+                    ctx.take_items(ALDER_SKULL_2, -1);
+                    ctx.give_items(ALDER_RECEIPT, 1);
+                }
+            }
+            "30476-12.htm" => {
+                if ctx.is_started() {
+                    if ctx.player_level() < 38 {
+                        htmltext = "30476-13.htm".into();
+                        ctx.set_cond(14, true);
+                        ctx.give_items(KAIRA_INSTRUCTIONS, 1);
+                    } else {
+                        ctx.set_cond(15, true);
+                        ctx.take_items(REVELATIONS_MANUSCRIPT, -1);
+                        ctx.give_items(KAIRA_RECOMMENDATION, 1);
+                    }
+                }
+            }
+            "30419-02.htm" => {
+                if ctx.is_started() && ctx.has_quest_items(&[THIFIELL_LETTER]) {
+                    ctx.set_cond(17, true);
+                    ctx.take_items(THIFIELL_LETTER, -1);
+                    ctx.give_items(ARKENIA_NOTE, 1);
+                }
+            }
+            "31845-02.htm" => {
+                if ctx.is_started()
+                    && ctx.has_quest_items(&[ARKENIA_NOTE])
+                    && !ctx.has_quest_items(&[PIXY_GARNET])
                 {
-                    ctx.take_items(ARKENIAS_NOTE, 1);
-                    ctx.take_items(RED_FAIRY_DUST, 1);
-                    ctx.take_items(BLIGHT_TREANT_SAP, 1);
-                    ctx.give_items(ARKENIAS_LETTER, 1);
-                    ctx.set_cond(18, true);
-                    return Some(event.to_string());
+                    ctx.play_sound(QuestSound::ITEMSOUND_QUEST_ITEMGET);
+                    ctx.give_items(PIXY_GARNET, 1);
                 }
-                None
             }
-            "31845-02.html" => {
-                ctx.give_items(PIXY_GARNET, 1);
-                Some(event.to_string())
+            "31850-02.htm" => {
+                if ctx.is_started()
+                    && ctx.has_quest_items(&[ARKENIA_NOTE])
+                    && !ctx.has_quest_items(&[BLIGHT_TREANT_SEED])
+                {
+                    ctx.play_sound(QuestSound::ITEMSOUND_QUEST_ITEMGET);
+                    ctx.give_items(BLIGHT_TREANT_SEED, 1);
+                }
             }
-            "31850-02.html" => {
-                ctx.give_items(TIMIRIRAN_SEED, 1);
-                Some(event.to_string())
+            "30419-05.htm" => {
+                if ctx.is_cond(17)
+                    && ctx.has_quest_items(&[ARKENIA_NOTE, BLIGHT_TREANT_SAP, RED_FAIRY_DUST])
+                {
+                    ctx.set_cond(18, true);
+                    ctx.take_items(ARKENIA_NOTE, -1);
+                    ctx.take_items(BLIGHT_TREANT_SAP, -1);
+                    ctx.take_items(RED_FAIRY_DUST, -1);
+                    ctx.give_items(ARKENIA_LETTER, 1);
+                }
             }
-            _ => None,
+            _ => {}
         }
+        Some(htmltext)
+    }
+
+    fn on_talk(&self, ctx: &mut QuestCtx) -> Option<String> {
+        let mut htmltext = ctx.no_quest_html();
+        ctx.ensure_qs();
+        match ctx.state() {
+            state::CREATED => {
+                htmltext = if ctx.player_race() != DARK_ELF {
+                    "30476-02.htm"
+                } else if ctx.player_level() < 37 || ctx.player_class_level() != 1 {
+                    "30476-01.htm"
+                } else {
+                    "30476-03.htm"
+                }
+                .into();
+            }
+            state::STARTED => {
+                let cond = ctx.cond();
+                match ctx.npc_id {
+                    KAIRA => {
+                        if cond == 1 {
+                            htmltext = "30476-06.htm".into();
+                        } else if cond == 2 || cond == 3 {
+                            htmltext = "30476-07.htm".into();
+                        } else if cond > 3 && cond < 9 {
+                            htmltext = "30476-08.htm".into();
+                        } else if cond == 9 {
+                            htmltext = "30476-09.htm".into();
+                            ctx.set_cond(10, true);
+                            ctx.take_items(ALDER_SKULL_1, -1);
+                            let player = ctx.player;
+                            ctx.add_spawn_at_object(ALDER_SPIRIT, player, false, 0);
+                        } else if cond > 9 && cond < 13 {
+                            htmltext = "30476-10.htm".into();
+                        } else if cond == 13 {
+                            htmltext = "30476-11.htm".into();
+                        } else if cond == 14 {
+                            if ctx.player_level() < 38 {
+                                htmltext = "30476-14.htm".into();
+                            } else {
+                                htmltext = "30476-12.htm".into();
+                                ctx.set_cond(15, true);
+                                ctx.take_items(KAIRA_INSTRUCTIONS, -1);
+                                ctx.take_items(REVELATIONS_MANUSCRIPT, -1);
+                                ctx.give_items(KAIRA_RECOMMENDATION, 1);
+                            }
+                        } else if cond == 15 {
+                            htmltext = "30476-16.htm".into();
+                        } else if cond > 15 {
+                            htmltext = "30476-17.htm".into();
+                        }
+                    }
+                    METHEUS => {
+                        if cond == 1 {
+                            htmltext = "30614-01.htm".into();
+                            ctx.set_cond(2, true);
+                            ctx.take_items(KAIRA_LETTER, -1);
+                            ctx.give_items(METHEUS_FUNERAL_JAR, 1);
+                        } else if cond == 2 {
+                            htmltext = "30614-02.htm".into();
+                        } else if cond == 3 {
+                            htmltext = "30614-03.htm".into();
+                            ctx.set_cond(4, false);
+                            ctx.set_cond(5, true);
+                            ctx.take_items(KASANDRA_REMAINS, -1);
+                            ctx.give_items(HERBALISM_TEXTBOOK, 1);
+                        } else if cond > 3 && cond < 8 {
+                            htmltext = "30614-04.htm".into();
+                        } else if cond == 8 {
+                            htmltext = "30614-05.htm".into();
+                            ctx.set_cond(9, true);
+                            ctx.take_items(BELLADONNA, -1);
+                            ctx.give_items(ALDER_SKULL_1, 1);
+                        } else if cond > 8 {
+                            htmltext = "30614-06.htm".into();
+                        }
+                    }
+                    IXIA => {
+                        if cond == 5 {
+                            htmltext = "30463-01.htm".into();
+                            ctx.set_cond(6, true);
+                            ctx.take_items(HERBALISM_TEXTBOOK, -1);
+                            ctx.give_items(IXIA_LIST, 1);
+                        } else if cond == 6 {
+                            htmltext = "30463-02.htm".into();
+                        } else if cond == 7 {
+                            htmltext = "30463-03.htm".into();
+                            ctx.set_cond(8, true);
+                            ctx.take_items(IXIA_LIST, -1);
+                            ctx.take_items(DEAD_SEEKER_DUNG, -1);
+                            ctx.take_items(MARSH_SPIDER_FLUIDS, -1);
+                            ctx.take_items(MEDUSA_ICHOR, -1);
+                            ctx.take_items(NIGHTSHADE_ROOT, -1);
+                            ctx.take_items(TYRANT_BLOOD, -1);
+                            ctx.give_items(BELLADONNA, 1);
+                        } else if cond == 8 {
+                            htmltext = "30463-04.htm".into();
+                        } else if cond > 8 {
+                            htmltext = "30463-05.htm".into();
+                        }
+                    }
+                    ALDER_SPIRIT => {
+                        if cond == 10 {
+                            htmltext = "30613-01.htm".into();
+                            ctx.set_cond(11, true);
+                            ctx.give_items(ALDER_SKULL_2, 1);
+                            ctx.delete_npc();
+                        }
+                    }
+                    ROA => {
+                        if cond == 11 {
+                            htmltext = "30114-01.htm".into();
+                        } else if cond == 12 {
+                            htmltext = "30114-05.htm".into();
+                        } else if cond > 12 {
+                            htmltext = "30114-06.htm".into();
+                        }
+                    }
+                    NORMAN => {
+                        if cond == 12 {
+                            htmltext = "30210-01.htm".into();
+                            ctx.set_cond(13, true);
+                            ctx.take_items(ALDER_RECEIPT, -1);
+                            ctx.give_items(REVELATIONS_MANUSCRIPT, 1);
+                        } else if cond > 12 {
+                            htmltext = "30210-02.htm".into();
+                        }
+                    }
+                    THIFIELL => {
+                        if cond == 15 {
+                            htmltext = "30358-01.htm".into();
+                            ctx.set_cond(16, true);
+                            ctx.take_items(KAIRA_RECOMMENDATION, -1);
+                            ctx.give_items(PALUS_CHARM, 1);
+                            ctx.give_items(THIFIELL_LETTER, 1);
+                        } else if cond == 16 {
+                            htmltext = "30358-02.htm".into();
+                        } else if cond == 17 {
+                            htmltext = "30358-03.htm".into();
+                        } else if cond == 18 {
+                            htmltext = "30358-04.htm".into();
+                            ctx.take_items(PALUS_CHARM, -1);
+                            ctx.take_items(ARKENIA_LETTER, -1);
+                            ctx.give_items(MARK_OF_FATE, 1);
+                            ctx.add_exp_and_sp(68183, 1750);
+                            ctx.give_items(DIMENSIONAL_DIAMOND, 16);
+                            let player = ctx.player;
+                            ctx.broadcast_social_action(player, 3);
+                            ctx.exit_quest(false, true);
+                        }
+                    }
+                    ARKENIA => {
+                        if cond == 16 {
+                            htmltext = "30419-01.htm".into();
+                        } else if cond == 17 {
+                            htmltext = if ctx.has_quest_items(&[BLIGHT_TREANT_SAP])
+                                && ctx.has_quest_items(&[RED_FAIRY_DUST])
+                            {
+                                "30419-04.htm"
+                            } else {
+                                "30419-03.htm"
+                            }
+                            .into();
+                        } else if cond == 18 {
+                            htmltext = "30419-06.htm".into();
+                        }
+                    }
+                    BLOODY_PIXY => {
+                        if cond == 17 {
+                            if ctx.has_quest_items(&[PIXY_GARNET]) {
+                                if ctx.quest_items_count(GRANDIS_SKULL) >= 10
+                                    && ctx.quest_items_count(KARUL_BUGBEAR_SKULL) >= 10
+                                    && ctx.quest_items_count(BREKA_OVERLORD_SKULL) >= 10
+                                    && ctx.quest_items_count(LETO_OVERLORD_SKULL) >= 10
+                                {
+                                    htmltext = "31845-04.htm".into();
+                                    ctx.play_sound(QuestSound::ITEMSOUND_QUEST_ITEMGET);
+                                    ctx.take_items(BREKA_OVERLORD_SKULL, -1);
+                                    ctx.take_items(GRANDIS_SKULL, -1);
+                                    ctx.take_items(KARUL_BUGBEAR_SKULL, -1);
+                                    ctx.take_items(LETO_OVERLORD_SKULL, -1);
+                                    ctx.take_items(PIXY_GARNET, -1);
+                                    ctx.give_items(RED_FAIRY_DUST, 1);
+                                } else {
+                                    htmltext = "31845-03.htm".into();
+                                }
+                            } else if ctx.has_quest_items(&[RED_FAIRY_DUST]) {
+                                htmltext = "31845-05.htm".into();
+                            } else {
+                                htmltext = "31845-01.htm".into();
+                            }
+                        } else if cond == 18 {
+                            htmltext = "31845-05.htm".into();
+                        }
+                    }
+                    BLIGHT_TREANT => {
+                        if cond == 17 {
+                            if ctx.has_quest_items(&[BLIGHT_TREANT_SEED]) {
+                                if ctx.has_quest_items(&[BLACK_WILLOW_LEAF]) {
+                                    htmltext = "31850-04.htm".into();
+                                    ctx.play_sound(QuestSound::ITEMSOUND_QUEST_ITEMGET);
+                                    ctx.take_items(BLACK_WILLOW_LEAF, 1);
+                                    ctx.take_items(BLIGHT_TREANT_SEED, -1);
+                                    ctx.give_items(BLIGHT_TREANT_SAP, 1);
+                                } else {
+                                    htmltext = "31850-03.htm".into();
+                                }
+                            } else if ctx.has_quest_items(&[BLIGHT_TREANT_SAP]) {
+                                htmltext = "31850-05.htm".into();
+                            } else {
+                                htmltext = "31850-01.htm".into();
+                            }
+                        } else if cond == 18 {
+                            htmltext = "31850-05.htm".into();
+                        }
+                    }
+                    _ => {}
+                }
+            }
+            state::COMPLETED => htmltext = ctx.already_completed_html(),
+            _ => {}
+        }
+        Some(htmltext)
     }
 
     fn on_kill(&self, ctx: &mut QuestCtx) {
@@ -286,316 +501,31 @@ impl QuestScript for Q00219TestimonyOfFate {
         }
         match ctx.npc_id {
             HANGMAN_TREE => {
-                if has(ctx, METHEUSS_FUNERAL_JAR) && !has(ctx, KASANDRAS_REMAINS) {
-                    ctx.take_items(METHEUSS_FUNERAL_JAR, 1);
-                    ctx.give_items(KASANDRAS_REMAINS, 1);
+                if ctx.is_cond(2) {
                     ctx.set_cond(3, true);
+                    ctx.take_items(METHEUS_FUNERAL_JAR, -1);
+                    ctx.give_items(KASANDRA_REMAINS, 1);
                 }
             }
+            DEAD_SEEKER => ixia_ingredient(ctx, DEAD_SEEKER_DUNG),
+            TYRANT | TYRANT_KINGPIN => ixia_ingredient(ctx, TYRANT_BLOOD),
+            MEDUSA => ixia_ingredient(ctx, MEDUSA_ICHOR),
             MARSH_STAKATO | MARSH_STAKATO_WORKER | MARSH_STAKATO_SOLDIER | MARSH_STAKATO_DRONE => {
-                herb_kill(
-                    ctx,
-                    NIGHTSHADE_ROOT,
-                    [
-                        MEDUSAS_ICHOR,
-                        MARSH_SPIDER_FLUIDS,
-                        DEAD_SEEKER_DUNG,
-                        TYRANTS_BLOOD,
-                    ],
-                );
+                ixia_ingredient(ctx, NIGHTSHADE_ROOT);
             }
-            MEDUSA => herb_kill(
-                ctx,
-                MEDUSAS_ICHOR,
-                [
-                    MARSH_SPIDER_FLUIDS,
-                    DEAD_SEEKER_DUNG,
-                    TYRANTS_BLOOD,
-                    NIGHTSHADE_ROOT,
-                ],
-            ),
-            TYRANT | TYRANT_KINGPIN => herb_kill(
-                ctx,
-                TYRANTS_BLOOD,
-                [
-                    MEDUSAS_ICHOR,
-                    MARSH_SPIDER_FLUIDS,
-                    DEAD_SEEKER_DUNG,
-                    NIGHTSHADE_ROOT,
-                ],
-            ),
-            DEAD_SEEKER => herb_kill(
-                ctx,
-                DEAD_SEEKER_DUNG,
-                [
-                    MEDUSAS_ICHOR,
-                    MARSH_SPIDER_FLUIDS,
-                    TYRANTS_BLOOD,
-                    NIGHTSHADE_ROOT,
-                ],
-            ),
-            MARSH_SPIDER => herb_kill(
-                ctx,
-                MARSH_SPIDER_FLUIDS,
-                [
-                    MEDUSAS_ICHOR,
-                    DEAD_SEEKER_DUNG,
-                    TYRANTS_BLOOD,
-                    NIGHTSHADE_ROOT,
-                ],
-            ),
-            BREKA_ORC_OVERLORD => skull_kill(ctx, BREKA_OVERLORD_SKULL),
-            GRANDIS => skull_kill(ctx, GRANDISS_SKULL),
-            LETO_LIZARDMAN_OVERLORD => skull_kill(ctx, LETO_OVERLORD_SKULL),
-            KARUL_BUGBEAR => skull_kill(ctx, KARUL_BUGBEAR_SKULL),
-            BLACK_WILLOW_LURKER
-                if has(ctx, PALUS_CHARM)
-                    && has(ctx, ARKENIAS_NOTE)
-                    && has(ctx, TIMIRIRAN_SEED)
-                    && !has(ctx, BLIGHT_TREANT_SAP) =>
-            {
-                ctx.award_once(BLACK_WILLOW_LEAF);
+            MARSH_SPIDER => ixia_ingredient(ctx, MARSH_SPIDER_FLUIDS),
+            GRANDIS => pixy_skull(ctx, GRANDIS_SKULL),
+            LETO_LIZARDMAN_OVERLORD => pixy_skull(ctx, LETO_OVERLORD_SKULL),
+            BREKA_ORC_OVERLORD => pixy_skull(ctx, BREKA_OVERLORD_SKULL),
+            KARUL_BUGBEAR => pixy_skull(ctx, KARUL_BUGBEAR_SKULL),
+            BLACK_WILLOW_LURKER => {
+                if ctx.has_quest_items(&[BLIGHT_TREANT_SEED])
+                    && ctx.quest_items_count(BLACK_WILLOW_LEAF) < 1
+                {
+                    ctx.give_items(BLACK_WILLOW_LEAF, 1);
+                }
             }
             _ => {}
         }
-    }
-}
-
-fn kaira_talk(ctx: &mut QuestCtx) -> String {
-    if has(ctx, KAIRAS_LETTER) {
-        "30476-06.html".to_string()
-    } else if has(ctx, METHEUSS_FUNERAL_JAR) || has(ctx, KASANDRAS_REMAINS) {
-        "30476-07.html".to_string()
-    } else if has(ctx, HERBALISM_TEXTBOOK) || has(ctx, IXIAS_LIST) {
-        ctx.set_cond(5, true);
-        "30476-08.html".to_string()
-    } else if has(ctx, ALDERS_SKULL1) {
-        ctx.take_items(ALDERS_SKULL1, 1);
-        ctx.give_items(ALDERS_SKULL2, 1);
-        ctx.set_cond(10, true);
-        "30476-09.html".to_string()
-    } else if has(ctx, ALDERS_SKULL2) || has(ctx, ALDERS_RECEIPT) {
-        ctx.set_cond(11, true);
-        "30476-10.html".to_string()
-    } else if has(ctx, REVELATIONS_MANUSCRIPT) {
-        "30476-11.html".to_string()
-    } else if has(ctx, KAIRAS_INSTRUCTIONS) {
-        ctx.give_items(KAIRAS_RECOMMENDATION, 1);
-        ctx.take_items(KAIRAS_INSTRUCTIONS, 1);
-        ctx.set_cond(15, true);
-        "30476-15.html".to_string()
-    } else if has(ctx, KAIRAS_RECOMMENDATION) {
-        "30476-16.html".to_string()
-    } else if has(ctx, PALUS_CHARM) {
-        "30476-17.html".to_string()
-    } else {
-        ctx.no_quest_html()
-    }
-}
-
-fn metheus_talk(ctx: &mut QuestCtx) -> String {
-    if has(ctx, KAIRAS_LETTER) {
-        ctx.take_items(KAIRAS_LETTER, 1);
-        ctx.give_items(METHEUSS_FUNERAL_JAR, 1);
-        ctx.set_cond(2, true);
-        "30614-01.html".to_string()
-    } else if has(ctx, METHEUSS_FUNERAL_JAR) && !has(ctx, KASANDRAS_REMAINS) {
-        "30614-02.html".to_string()
-    } else if has(ctx, KASANDRAS_REMAINS) && !has(ctx, METHEUSS_FUNERAL_JAR) {
-        ctx.take_items(KASANDRAS_REMAINS, 1);
-        ctx.give_items(HERBALISM_TEXTBOOK, 1);
-        ctx.set_cond(4, true);
-        "30614-03.html".to_string()
-    } else if has(ctx, HERBALISM_TEXTBOOK) || has(ctx, IXIAS_LIST) {
-        ctx.set_cond(5, true);
-        "30614-04.html".to_string()
-    } else if has(ctx, BELLADONNA) {
-        ctx.take_items(BELLADONNA, 1);
-        ctx.give_items(ALDERS_SKULL1, 1);
-        ctx.set_cond(9, true);
-        "30614-05.html".to_string()
-    } else if has(ctx, ALDERS_SKULL1)
-        || has(ctx, ALDERS_SKULL2)
-        || has(ctx, ALDERS_RECEIPT)
-        || has(ctx, REVELATIONS_MANUSCRIPT)
-        || has(ctx, KAIRAS_INSTRUCTIONS)
-        || has(ctx, KAIRAS_RECOMMENDATION)
-    {
-        "30614-06.html".to_string()
-    } else {
-        ctx.no_quest_html()
-    }
-}
-
-fn ixia_talk(ctx: &mut QuestCtx) -> String {
-    if has(ctx, HERBALISM_TEXTBOOK) {
-        ctx.take_items(HERBALISM_TEXTBOOK, 1);
-        ctx.give_items(IXIAS_LIST, 1);
-        ctx.set_cond(6, true);
-        "30463-01.html".to_string()
-    } else if has(ctx, IXIAS_LIST) {
-        if ctx.quest_items_count(MEDUSAS_ICHOR) >= 10
-            && ctx.quest_items_count(MARSH_SPIDER_FLUIDS) >= 10
-            && ctx.quest_items_count(DEAD_SEEKER_DUNG) >= 10
-            && ctx.quest_items_count(TYRANTS_BLOOD) >= 10
-            && ctx.quest_items_count(NIGHTSHADE_ROOT) >= 10
-        {
-            ctx.take_items(IXIAS_LIST, 1);
-            ctx.take_items(MEDUSAS_ICHOR, -1);
-            ctx.take_items(MARSH_SPIDER_FLUIDS, -1);
-            ctx.take_items(DEAD_SEEKER_DUNG, -1);
-            ctx.take_items(TYRANTS_BLOOD, -1);
-            ctx.take_items(NIGHTSHADE_ROOT, -1);
-            ctx.give_items(BELLADONNA, 1);
-            ctx.set_cond(8, true);
-            "30463-03.html".to_string()
-        } else {
-            "30463-02.html".to_string()
-        }
-    } else if has(ctx, BELLADONNA) {
-        "30463-04.html".to_string()
-    } else if has(ctx, ALDERS_SKULL1)
-        || has(ctx, ALDERS_SKULL2)
-        || has(ctx, ALDERS_RECEIPT)
-        || has(ctx, REVELATIONS_MANUSCRIPT)
-        || has(ctx, KAIRAS_INSTRUCTIONS)
-        || has(ctx, KAIRAS_RECOMMENDATION)
-    {
-        "30463-05.html".to_string()
-    } else {
-        ctx.no_quest_html()
-    }
-}
-
-fn roa_talk(ctx: &mut QuestCtx) -> String {
-    if has(ctx, ALDERS_SKULL2) {
-        "30114-01.html".to_string()
-    } else if has(ctx, ALDERS_RECEIPT) {
-        "30114-05.html".to_string()
-    } else if has(ctx, REVELATIONS_MANUSCRIPT)
-        || has(ctx, KAIRAS_INSTRUCTIONS)
-        || has(ctx, KAIRAS_RECOMMENDATION)
-    {
-        "30114-06.html".to_string()
-    } else {
-        ctx.no_quest_html()
-    }
-}
-
-fn norman_talk(ctx: &mut QuestCtx) -> String {
-    if has(ctx, ALDERS_RECEIPT) {
-        ctx.take_items(ALDERS_RECEIPT, 1);
-        ctx.give_items(REVELATIONS_MANUSCRIPT, 1);
-        ctx.set_cond(13, true);
-        "30210-01.html".to_string()
-    } else if has(ctx, REVELATIONS_MANUSCRIPT) {
-        "30210-02.html".to_string()
-    } else {
-        ctx.no_quest_html()
-    }
-}
-
-fn thifiell_talk(ctx: &mut QuestCtx) -> String {
-    if has(ctx, KAIRAS_RECOMMENDATION) {
-        ctx.take_items(KAIRAS_RECOMMENDATION, 1);
-        ctx.give_items(PALUS_CHARM, 1);
-        ctx.give_items(THIFIELLS_LETTER, 1);
-        ctx.set_cond(16, true);
-        "30358-01.html".to_string()
-    } else if has(ctx, PALUS_CHARM) {
-        if has(ctx, THIFIELLS_LETTER) {
-            "30358-02.html".to_string()
-        } else if has(ctx, ARKENIAS_NOTE) {
-            "30358-03.html".to_string()
-        } else if has(ctx, ARKENIAS_LETTER) {
-            ctx.give_adena(247708, true);
-            ctx.give_items(MARK_OF_FATE, 1);
-            ctx.add_exp_and_sp(1365470, 91124);
-            ctx.exit_quest(false, true);
-            ctx.social_action(3);
-            "30358-04.html".to_string()
-        } else {
-            ctx.no_quest_html()
-        }
-    } else {
-        ctx.no_quest_html()
-    }
-}
-
-fn arkenia_talk(ctx: &mut QuestCtx) -> String {
-    if !has(ctx, PALUS_CHARM) {
-        return ctx.no_quest_html();
-    }
-    if has(ctx, THIFIELLS_LETTER) {
-        "30419-01.html".to_string()
-    } else if has(ctx, ARKENIAS_NOTE) && !has(ctx, RED_FAIRY_DUST) && !has(ctx, BLIGHT_TREANT_SAP) {
-        "30419-03.html".to_string()
-    } else if has(ctx, ARKENIAS_NOTE) && has(ctx, RED_FAIRY_DUST) && has(ctx, BLIGHT_TREANT_SAP) {
-        "30419-04.html".to_string()
-    } else if has(ctx, ARKENIAS_LETTER) {
-        "30419-06.html".to_string()
-    } else {
-        ctx.no_quest_html()
-    }
-}
-
-fn pixy_talk(ctx: &mut QuestCtx) -> String {
-    if !has(ctx, PALUS_CHARM) || !has(ctx, ARKENIAS_NOTE) {
-        return ctx.no_quest_html();
-    }
-    if !has(ctx, RED_FAIRY_DUST) && !has(ctx, PIXY_GARNET) {
-        "31845-01.html".to_string()
-    } else if !has(ctx, RED_FAIRY_DUST)
-        && has(ctx, PIXY_GARNET)
-        && !has(ctx, GRANDISS_SKULL)
-        && !has(ctx, KARUL_BUGBEAR_SKULL)
-        && !has(ctx, BREKA_OVERLORD_SKULL)
-        && !has(ctx, LETO_OVERLORD_SKULL)
-    {
-        "31845-03.html".to_string()
-    } else if !has(ctx, RED_FAIRY_DUST)
-        && has(ctx, PIXY_GARNET)
-        && has(ctx, GRANDISS_SKULL)
-        && has(ctx, KARUL_BUGBEAR_SKULL)
-        && has(ctx, BREKA_OVERLORD_SKULL)
-        && has(ctx, LETO_OVERLORD_SKULL)
-    {
-        ctx.take_items(PIXY_GARNET, 1);
-        ctx.take_items(GRANDISS_SKULL, 1);
-        ctx.take_items(KARUL_BUGBEAR_SKULL, 1);
-        ctx.take_items(BREKA_OVERLORD_SKULL, 1);
-        ctx.take_items(LETO_OVERLORD_SKULL, 1);
-        ctx.give_items(RED_FAIRY_DUST, 1);
-        "31845-04.html".to_string()
-    } else if !has(ctx, PIXY_GARNET) && has(ctx, RED_FAIRY_DUST) {
-        "31845-05.html".to_string()
-    } else {
-        ctx.no_quest_html()
-    }
-}
-
-fn treant_talk(ctx: &mut QuestCtx) -> String {
-    if !has(ctx, PALUS_CHARM) || !has(ctx, ARKENIAS_NOTE) {
-        return ctx.no_quest_html();
-    }
-    if !has(ctx, BLIGHT_TREANT_SAP) && !has(ctx, TIMIRIRAN_SEED) {
-        "31850-01.html".to_string()
-    } else if has(ctx, TIMIRIRAN_SEED)
-        && !has(ctx, BLIGHT_TREANT_SAP)
-        && !has(ctx, BLACK_WILLOW_LEAF)
-    {
-        "31850-03.html".to_string()
-    } else if has(ctx, TIMIRIRAN_SEED)
-        && has(ctx, BLACK_WILLOW_LEAF)
-        && !has(ctx, BLIGHT_TREANT_SAP)
-    {
-        ctx.take_items(TIMIRIRAN_SEED, 1);
-        ctx.take_items(BLACK_WILLOW_LEAF, 1);
-        ctx.give_items(BLIGHT_TREANT_SAP, 1);
-        "31850-04.html".to_string()
-    } else if has(ctx, BLIGHT_TREANT_SAP) && !has(ctx, TIMIRIRAN_SEED) {
-        "31850-05.html".to_string()
-    } else {
-        ctx.no_quest_html()
     }
 }

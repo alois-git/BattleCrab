@@ -1,108 +1,63 @@
-//! Testimony of Life (218) — `quests/Q00218_TestimonyOfLife`. The Elf 2nd-class
-//! prerequisite (Elf race, `ELF_2ND_GROUP`, level 37+). Master Cardien starts a
-//! long alchemical errand to brew the Water of Life: forge a Pure Mithril Cup
-//! (Pushkin), copy Andariel's scripture (Arkenia/Adonius), reassemble Talin's
-//! Spear from six pieces (Isael), and slay the Unicorn of Eva *with that spear*
-//! for its tears — distilled by Thalia and blessed by Asterios into the Camomile
-//! Charm and the Mark of Life.
-//!
-//! Item-gated (cond 1..21). Several capped gather legs cross-gate their cond;
-//! the Unicorn only yields its tears to a killing blow struck with Talin's Spear
-//! (Java `getKillingBlowWeapon`, approximated by the killer's equipped weapon).
+//! Testimony of Life (218) — CT_0 port of
+//! `dist/game/data/scripts/quests/Q00218_TestimonyOfLife/Q00218_TestimonyOfLife.java`.
 
-use crate::game_loop::quests::{QuestCtx, QuestScript};
-use crate::network::server_packets::quest_sounds;
+use crate::game_loop::quests::{QuestCtx, QuestScript, QuestSound};
+use crate::model::quest::state;
 
 // NPCs
-const HIERARCH_ASTERIOS: i32 = 30154;
-const BLACKSMITH_PUSHKIN: i32 = 30300;
+const ASTERIOS: i32 = 30154;
+const PUSHKIN: i32 = 30300;
 const THALIA: i32 = 30371;
-const PRIEST_ADONIUS: i32 = 30375;
+const ADONIUS: i32 = 30375;
 const ARKENIA: i32 = 30419;
-const MASTER_CARDIEN: i32 = 30460;
-const ISAEL_SILVERSHADOW: i32 = 30655;
+const CARDIEN: i32 = 30460;
+const ISAEL: i32 = 30655;
 // Items
 const TALINS_SPEAR: i32 = 3026;
-const CARDIENS_LETTER: i32 = 3141;
+const CARDIEN_LETTER: i32 = 3141;
 const CAMOMILE_CHARM: i32 = 3142;
-const HIERARCHS_LETTER: i32 = 3143;
+const HIERARCH_LETTER: i32 = 3143;
 const MOONFLOWER_CHARM: i32 = 3144;
 const GRAIL_DIAGRAM: i32 = 3145;
-const THALIAS_1ST_LETTER: i32 = 3146;
-const THALIAS_2ND_LETTER: i32 = 3147;
-const THALIAS_INSTRUCTIONS: i32 = 3148;
-const PUSHKINS_LIST: i32 = 3149;
+const THALIA_LETTER_1: i32 = 3146;
+const THALIA_LETTER_2: i32 = 3147;
+const THALIA_INSTRUCTIONS: i32 = 3148;
+const PUSHKIN_LIST: i32 = 3149;
 const PURE_MITHRIL_CUP: i32 = 3150;
-const ARKENIAS_CONTRACT: i32 = 3151;
-const ARKENIAS_INSTRUCTIONS: i32 = 3152;
+const ARKENIA_CONTRACT: i32 = 3151;
+const ARKENIA_INSTRUCTIONS: i32 = 3152;
 const ADONIUS_LIST: i32 = 3153;
 const ANDARIEL_SCRIPTURE_COPY: i32 = 3154;
 const STARDUST: i32 = 3155;
-const ISAELS_INSTRUCTIONS: i32 = 3156;
-const ISAELS_LETTER: i32 = 3157;
+const ISAEL_INSTRUCTIONS: i32 = 3156;
+const ISAEL_LETTER: i32 = 3157;
 const GRAIL_OF_PURITY: i32 = 3158;
 const TEARS_OF_UNICORN: i32 = 3159;
 const WATER_OF_LIFE: i32 = 3160;
 const PURE_MITHRIL_ORE: i32 = 3161;
 const ANT_SOLDIER_ACID: i32 = 3162;
-const WYRMS_TALON: i32 = 3163;
+const WYRM_TALON: i32 = 3163;
 const SPIDER_ICHOR: i32 = 3164;
-const HARPYS_DOWN: i32 = 3165;
-const TALINS_SPEAR_BLADE: i32 = 3166;
-const TALINS_SPEAR_SHAFT: i32 = 3167;
-const TALINS_RUBY: i32 = 3168;
-const TALINS_AQUAMARINE: i32 = 3169;
-const TALINS_AMETHYST: i32 = 3170;
-const TALINS_PERIDOT: i32 = 3171;
-// Reward
+const HARPY_DOWN: i32 = 3165;
+const TALINS_PIECES: [i32; 6] = [3166, 3167, 3168, 3169, 3170, 3171];
+// Rewards
 const MARK_OF_LIFE: i32 = 3140;
-// Monsters
-const ANT_RECRUIT: i32 = 20082;
-const ANT_PATROL: i32 = 20084;
-const ANT_GUARD: i32 = 20086;
-const ANT_SOLDIER: i32 = 20087;
-const ANT_WARRIOR_CAPTAIN: i32 = 20088;
-const HARPY: i32 = 20145;
-const WYRM: i32 = 20176;
-const MARSH_SPIDER: i32 = 20233;
-const GUARDIAN_BASILISK: i32 = 20550;
-const LETO_LIZARDMAN_SHAMAN: i32 = 20581;
-const LETO_LIZARDMAN_OVERLORD: i32 = 20582;
-const UNICORN_OF_EVA: i32 = 27077;
-// Misc
-const MIN_LEVEL: i32 = 37;
-const LEVEL: i32 = 38;
-const RACE_ELF: i32 = 1;
-
-fn has(ctx: &QuestCtx, item: i32) -> bool {
-    ctx.quest_items_count(item) > 0
-}
-
-/// A capped gather leg gated on `list`: give `amount` of `own` up to `cap`, and
-/// once `own` and both `others` reach their caps advance to `cond`.
-fn gather(
-    ctx: &mut QuestCtx,
-    list: i32,
-    own: i32,
-    amount: i64,
-    cap: i64,
-    others: &[(i32, i64)],
-    cond: i32,
-) {
-    if has(ctx, MOONFLOWER_CHARM) && has(ctx, list) && ctx.quest_items_count(own) < cap {
-        ctx.give_items(own, amount);
-        if ctx.quest_items_count(own) == cap {
-            ctx.play_sound(quest_sounds::MIDDLE);
-            if others.iter().all(|&(o, c)| ctx.quest_items_count(o) >= c) {
-                ctx.set_cond(cond, false);
-            }
-        } else {
-            ctx.play_sound(quest_sounds::ITEMGET);
-        }
-    }
-}
+const DIMENSIONAL_DIAMOND: i32 = 7562;
+/// CT_0 `Race.ELF` ordinal.
+const ELF: i32 = 1;
 
 pub struct Q00218TestimonyOfLife;
+
+/// The collection kills: one `item` (already gated on its limit); once every
+/// `(id, count)` of `full` is reached → `cond`, else ITEMGET.
+fn collect(ctx: &mut QuestCtx, item: i32, full: &[(i32, i64)], cond: i32) {
+    ctx.give_items(item, 1);
+    if full.iter().all(|&(id, n)| ctx.quest_items_count(id) >= n) {
+        ctx.set_cond(cond, true);
+    } else {
+        ctx.play_sound(QuestSound::ITEMSOUND_QUEST_ITEMGET);
+    }
+}
 
 impl QuestScript for Q00218TestimonyOfLife {
     fn id(&self) -> i32 {
@@ -111,176 +66,318 @@ impl QuestScript for Q00218TestimonyOfLife {
     fn name(&self) -> &'static str {
         "Q00218_TestimonyOfLife"
     }
+    fn description(&self) -> &'static str {
+        "Testimony of Life"
+    }
     fn html_dir(&self) -> &'static str {
         "quests/Q00218_TestimonyOfLife"
     }
     fn start_npcs(&self) -> &[i32] {
-        &[MASTER_CARDIEN]
+        &[CARDIEN]
     }
     fn talk_npcs(&self) -> &[i32] {
-        &[
-            MASTER_CARDIEN,
-            HIERARCH_ASTERIOS,
-            BLACKSMITH_PUSHKIN,
-            THALIA,
-            PRIEST_ADONIUS,
-            ARKENIA,
-            ISAEL_SILVERSHADOW,
-        ]
+        &[ASTERIOS, PUSHKIN, THALIA, ADONIUS, ARKENIA, CARDIEN, ISAEL]
     }
     fn kill_npcs(&self) -> &[i32] {
         &[
-            ANT_RECRUIT,
-            ANT_PATROL,
-            ANT_GUARD,
-            ANT_SOLDIER,
-            ANT_WARRIOR_CAPTAIN,
-            HARPY,
-            WYRM,
-            MARSH_SPIDER,
-            GUARDIAN_BASILISK,
-            LETO_LIZARDMAN_SHAMAN,
-            LETO_LIZARDMAN_OVERLORD,
-            UNICORN_OF_EVA,
+            20145, 20176, 20233, 27077, 20550, 20581, 20582, 20082, 20084, 20086, 20087, 20088,
         ]
     }
     fn quest_items(&self) -> &[i32] {
         &[
             TALINS_SPEAR,
-            CARDIENS_LETTER,
+            CARDIEN_LETTER,
             CAMOMILE_CHARM,
-            HIERARCHS_LETTER,
+            HIERARCH_LETTER,
             MOONFLOWER_CHARM,
             GRAIL_DIAGRAM,
-            THALIAS_1ST_LETTER,
-            THALIAS_2ND_LETTER,
-            THALIAS_INSTRUCTIONS,
-            PUSHKINS_LIST,
+            THALIA_LETTER_1,
+            THALIA_LETTER_2,
+            THALIA_INSTRUCTIONS,
+            PUSHKIN_LIST,
             PURE_MITHRIL_CUP,
-            ARKENIAS_CONTRACT,
-            ARKENIAS_INSTRUCTIONS,
+            ARKENIA_CONTRACT,
+            ARKENIA_INSTRUCTIONS,
             ADONIUS_LIST,
             ANDARIEL_SCRIPTURE_COPY,
             STARDUST,
-            ISAELS_INSTRUCTIONS,
-            ISAELS_LETTER,
+            ISAEL_INSTRUCTIONS,
+            ISAEL_LETTER,
             GRAIL_OF_PURITY,
             TEARS_OF_UNICORN,
             WATER_OF_LIFE,
             PURE_MITHRIL_ORE,
             ANT_SOLDIER_ACID,
-            WYRMS_TALON,
+            WYRM_TALON,
             SPIDER_ICHOR,
-            HARPYS_DOWN,
-            TALINS_SPEAR_BLADE,
-            TALINS_SPEAR_SHAFT,
-            TALINS_RUBY,
-            TALINS_AQUAMARINE,
-            TALINS_AMETHYST,
-            TALINS_PERIDOT,
+            HARPY_DOWN,
+            3166,
+            3167,
+            3168,
+            3169,
+            3170,
+            3171,
         ]
     }
 
-    fn on_talk(&self, ctx: &mut QuestCtx) -> Option<String> {
-        ctx.ensure_qs();
-        if ctx.is_created() {
-            if ctx.npc_id == MASTER_CARDIEN {
-                if ctx.player_race() != RACE_ELF {
-                    return Some("30460-01.html".to_string());
-                } else if ctx.player_level() < MIN_LEVEL {
-                    return Some("30460-02.html".to_string());
-                } else if ctx.is_in_category("ELF_2ND_GROUP") {
-                    return Some("30460-03.htm".to_string());
-                }
-                return Some("30460-01a.html".to_string());
-            }
-            return Some(ctx.no_quest_html());
-        }
-        if ctx.is_completed() {
-            if ctx.npc_id == MASTER_CARDIEN {
-                return Some(ctx.already_completed_html());
-            }
-            return Some(ctx.no_quest_html());
-        }
-        match ctx.npc_id {
-            MASTER_CARDIEN => Some(cardien_talk(ctx)),
-            HIERARCH_ASTERIOS => Some(asterios_talk(ctx)),
-            BLACKSMITH_PUSHKIN => Some(pushkin_talk(ctx)),
-            THALIA => Some(thalia_talk(ctx)),
-            ARKENIA => Some(arkenia_talk(ctx)),
-            PRIEST_ADONIUS => Some(adonius_talk(ctx)),
-            ISAEL_SILVERSHADOW => Some(isael_talk(ctx)),
-            _ => Some(ctx.no_quest_html()),
-        }
-    }
-
     fn on_event(&self, ctx: &mut QuestCtx, event: &str) -> Option<String> {
+        let mut htmltext = event.to_string();
         if !ctx.has_qs() {
-            return None;
+            return Some(htmltext);
         }
         match event {
-            "ACCEPT" => ctx
-                .accept_with_item(CARDIENS_LETTER)
-                .then(|| "30460-04.htm".to_string()),
-            "30154-02.html" | "30154-03.html" | "30154-04.html" | "30154-05.html"
-            | "30154-06.html" | "30300-02.html" | "30300-03.html" | "30300-04.html"
-            | "30300-05.html" | "30300-09.html" | "30300-07a.html" | "30371-02.html"
-            | "30371-10.html" | "30419-02.html" | "30419-03.html" => Some(event.to_string()),
-            "30154-07.html" => {
-                if has(ctx, CARDIENS_LETTER) {
-                    ctx.take_items(CARDIENS_LETTER, 1);
-                    ctx.give_items(HIERARCHS_LETTER, 1);
-                    ctx.give_items(MOONFLOWER_CHARM, 1);
+            "30460-04.htm" => {
+                if ctx.is_created() && ctx.player_level() >= 37 && ctx.player_class_level() == 1 {
+                    ctx.start_quest();
+                    ctx.give_items(CARDIEN_LETTER, 1);
+                }
+            }
+            "30154-07.htm" => {
+                if ctx.is_cond(1) && ctx.has_quest_items(&[CARDIEN_LETTER]) {
                     ctx.set_cond(2, true);
-                    return Some(event.to_string());
+                    ctx.take_items(CARDIEN_LETTER, -1);
+                    ctx.give_items(HIERARCH_LETTER, 1);
+                    ctx.give_items(MOONFLOWER_CHARM, 1);
                 }
-                None
             }
-            "30300-06.html" => ctx
-                .swap_quest_item(GRAIL_DIAGRAM, PUSHKINS_LIST, 4)
-                .then(|| event.to_string()),
-            "30300-10.html" => {
-                if has(ctx, PUSHKINS_LIST) {
-                    ctx.take_items(PUSHKINS_LIST, 1);
-                    ctx.give_items(PURE_MITHRIL_CUP, 1);
-                    ctx.take_items(PURE_MITHRIL_ORE, -1);
-                    ctx.take_items(ANT_SOLDIER_ACID, -1);
-                    ctx.take_items(WYRMS_TALON, -1);
+            "30371-03.htm" => {
+                if ctx.is_cond(2) && ctx.has_quest_items(&[HIERARCH_LETTER]) {
+                    ctx.set_cond(3, true);
+                    ctx.take_items(HIERARCH_LETTER, -1);
+                    ctx.give_items(GRAIL_DIAGRAM, 1);
+                }
+            }
+            "30371-11.htm" => {
+                if ctx.is_started() && ctx.has_quest_items(&[STARDUST]) {
+                    ctx.take_items(STARDUST, -1);
+                    if ctx.player_level() < 38 {
+                        htmltext = "30371-10.htm".into();
+                        ctx.set_cond(13, true);
+                        ctx.give_items(THALIA_INSTRUCTIONS, 1);
+                    } else {
+                        ctx.set_cond(14, true);
+                        ctx.give_items(THALIA_LETTER_2, 1);
+                    }
+                }
+            }
+            "30300-06.htm" => {
+                if ctx.is_cond(3) && ctx.has_quest_items(&[GRAIL_DIAGRAM]) {
+                    ctx.set_cond(4, true);
+                    ctx.take_items(GRAIL_DIAGRAM, -1);
+                    ctx.give_items(PUSHKIN_LIST, 1);
+                }
+            }
+            "30300-10.htm" => {
+                if ctx.is_cond(5) && ctx.has_quest_items(&[PUSHKIN_LIST]) {
                     ctx.set_cond(6, true);
-                    return Some(event.to_string());
+                    ctx.take_items(PUSHKIN_LIST, -1);
+                    ctx.take_items(ANT_SOLDIER_ACID, -1);
+                    ctx.take_items(PURE_MITHRIL_ORE, -1);
+                    ctx.take_items(WYRM_TALON, -1);
+                    ctx.give_items(PURE_MITHRIL_CUP, 1);
                 }
-                None
             }
-            "30371-03.html" => ctx
-                .swap_quest_item(HIERARCHS_LETTER, GRAIL_DIAGRAM, 3)
-                .then(|| event.to_string()),
-            "30371-11.html" => {
-                if has(ctx, STARDUST) {
-                    ctx.give_items(THALIAS_2ND_LETTER, 1);
-                    ctx.take_items(STARDUST, 1);
-                    ctx.set_cond(14, true);
-                    return Some(event.to_string());
-                }
-                None
-            }
-            "30419-04.html" => {
-                if has(ctx, THALIAS_1ST_LETTER) {
-                    ctx.take_items(THALIAS_1ST_LETTER, 1);
-                    ctx.give_items(ARKENIAS_CONTRACT, 1);
-                    ctx.give_items(ARKENIAS_INSTRUCTIONS, 1);
+            "30419-04.htm" => {
+                if ctx.is_started() && ctx.has_quest_items(&[THALIA_LETTER_1]) {
                     ctx.set_cond(8, true);
-                    return Some(event.to_string());
+                    ctx.take_items(THALIA_LETTER_1, -1);
+                    ctx.give_items(ARKENIA_CONTRACT, 1);
+                    ctx.give_items(ARKENIA_INSTRUCTIONS, 1);
                 }
-                None
             }
-            "30375-02.html" => ctx
-                .swap_quest_item(ARKENIAS_INSTRUCTIONS, ADONIUS_LIST, 9)
-                .then(|| event.to_string()),
-            "30655-02.html" => ctx
-                .swap_quest_item(THALIAS_2ND_LETTER, ISAELS_INSTRUCTIONS, 15)
-                .then(|| event.to_string()),
-            _ => None,
+            "30375-02.htm" => {
+                if ctx.is_started() && ctx.has_quest_items(&[ARKENIA_INSTRUCTIONS]) {
+                    ctx.set_cond(9, true);
+                    ctx.take_items(ARKENIA_INSTRUCTIONS, -1);
+                    ctx.give_items(ADONIUS_LIST, 1);
+                }
+            }
+            "30655-02.htm" => {
+                if ctx.is_started() && ctx.has_quest_items(&[THALIA_LETTER_2]) {
+                    ctx.set_cond(15, true);
+                    ctx.take_items(THALIA_LETTER_2, -1);
+                    ctx.give_items(ISAEL_INSTRUCTIONS, 1);
+                }
+            }
+            _ => {}
         }
+        Some(htmltext)
+    }
+
+    fn on_talk(&self, ctx: &mut QuestCtx) -> Option<String> {
+        let mut htmltext = ctx.no_quest_html();
+        ctx.ensure_qs();
+        match ctx.state() {
+            state::CREATED => {
+                htmltext = if ctx.player_race() != ELF {
+                    "30460-01.htm"
+                } else if ctx.player_level() < 37 || ctx.player_class_level() != 1 {
+                    "30460-02.htm"
+                } else {
+                    "30460-03.htm"
+                }
+                .into();
+            }
+            state::STARTED => {
+                let cond = ctx.cond();
+                match ctx.npc_id {
+                    ASTERIOS => {
+                        if cond == 1 {
+                            htmltext = "30154-01.htm".into();
+                        } else if cond == 2 {
+                            htmltext = "30154-08.htm".into();
+                        } else if cond == 20 {
+                            htmltext = "30154-09.htm".into();
+                            ctx.set_cond(21, true);
+                            ctx.take_items(MOONFLOWER_CHARM, -1);
+                            ctx.take_items(WATER_OF_LIFE, -1);
+                            ctx.give_items(CAMOMILE_CHARM, 1);
+                        } else if cond == 21 {
+                            htmltext = "30154-10.htm".into();
+                        }
+                    }
+                    PUSHKIN => {
+                        if cond == 3 {
+                            htmltext = "30300-01.htm".into();
+                        } else if cond == 4 {
+                            htmltext = "30300-07.htm".into();
+                        } else if cond == 5 {
+                            htmltext = "30300-08.htm".into();
+                        } else if cond == 6 {
+                            htmltext = "30300-11.htm".into();
+                        } else if cond > 6 {
+                            htmltext = "30300-12.htm".into();
+                        }
+                    }
+                    THALIA => {
+                        if cond == 2 {
+                            htmltext = "30371-01.htm".into();
+                        } else if cond == 3 {
+                            htmltext = "30371-04.htm".into();
+                        } else if cond > 3 && cond < 6 {
+                            htmltext = "30371-05.htm".into();
+                        } else if cond == 6 {
+                            htmltext = "30371-06.htm".into();
+                            ctx.set_cond(7, true);
+                            ctx.take_items(PURE_MITHRIL_CUP, -1);
+                            ctx.give_items(THALIA_LETTER_1, 1);
+                        } else if cond == 7 {
+                            htmltext = "30371-07.htm".into();
+                        } else if cond > 7 && cond < 12 {
+                            htmltext = "30371-08.htm".into();
+                        } else if cond == 12 {
+                            htmltext = "30371-09.htm".into();
+                        } else if cond == 13 {
+                            if ctx.player_level() < 38 {
+                                htmltext = "30371-12.htm".into();
+                            } else {
+                                htmltext = "30371-13.htm".into();
+                                ctx.set_cond(14, true);
+                                ctx.take_items(THALIA_INSTRUCTIONS, -1);
+                                ctx.give_items(THALIA_LETTER_2, 1);
+                            }
+                        } else if cond == 14 {
+                            htmltext = "30371-14.htm".into();
+                        } else if cond > 14 && cond < 17 {
+                            htmltext = "30371-15.htm".into();
+                        } else if cond == 17 {
+                            htmltext = "30371-16.htm".into();
+                            ctx.set_cond(18, true);
+                            ctx.take_items(ISAEL_LETTER, -1);
+                            ctx.give_items(GRAIL_OF_PURITY, 1);
+                        } else if cond == 18 {
+                            htmltext = "30371-17.htm".into();
+                        } else if cond == 19 {
+                            htmltext = "30371-18.htm".into();
+                            ctx.set_cond(20, true);
+                            ctx.take_items(TEARS_OF_UNICORN, -1);
+                            ctx.give_items(WATER_OF_LIFE, 1);
+                        } else if cond > 19 {
+                            htmltext = "30371-19.htm".into();
+                        }
+                    }
+                    ADONIUS => {
+                        if cond == 8 {
+                            htmltext = "30375-01.htm".into();
+                        } else if cond == 9 {
+                            htmltext = "30375-03.htm".into();
+                        } else if cond == 10 {
+                            htmltext = "30375-04.htm".into();
+                            ctx.set_cond(11, true);
+                            ctx.take_items(ADONIUS_LIST, -1);
+                            ctx.take_items(HARPY_DOWN, -1);
+                            ctx.take_items(SPIDER_ICHOR, -1);
+                            ctx.give_items(ANDARIEL_SCRIPTURE_COPY, 1);
+                        } else if cond == 11 {
+                            htmltext = "30375-05.htm".into();
+                        } else if cond > 11 {
+                            htmltext = "30375-06.htm".into();
+                        }
+                    }
+                    ARKENIA => {
+                        if cond == 7 {
+                            htmltext = "30419-01.htm".into();
+                        } else if cond > 7 && cond < 11 {
+                            htmltext = "30419-05.htm".into();
+                        } else if cond == 11 {
+                            htmltext = "30419-06.htm".into();
+                            ctx.set_cond(12, true);
+                            ctx.take_items(ANDARIEL_SCRIPTURE_COPY, -1);
+                            ctx.take_items(ARKENIA_CONTRACT, -1);
+                            ctx.give_items(STARDUST, 1);
+                        } else if cond == 12 {
+                            htmltext = "30419-07.htm".into();
+                        } else if cond > 12 {
+                            htmltext = "30419-08.htm".into();
+                        }
+                    }
+                    CARDIEN => {
+                        if cond == 1 {
+                            htmltext = "30460-05.htm".into();
+                        } else if cond > 1 && cond < 21 {
+                            htmltext = "30460-06.htm".into();
+                        } else if cond == 21 {
+                            htmltext = "30460-07.htm".into();
+                            ctx.take_items(CAMOMILE_CHARM, -1);
+                            ctx.give_items(MARK_OF_LIFE, 1);
+                            ctx.add_exp_and_sp(104591, 11250);
+                            ctx.give_items(DIMENSIONAL_DIAMOND, 16);
+                            let player = ctx.player;
+                            ctx.broadcast_social_action(player, 3);
+                            ctx.exit_quest(false, true);
+                        }
+                    }
+                    ISAEL => {
+                        if cond == 14 {
+                            htmltext = "30655-01.htm".into();
+                        } else if cond == 15 {
+                            htmltext = "30655-03.htm".into();
+                        } else if cond == 16 {
+                            if ctx.has_quest_items(&TALINS_PIECES) {
+                                htmltext = "30655-04.htm".into();
+                                ctx.set_cond(17, true);
+                                for item_id in TALINS_PIECES {
+                                    ctx.take_items(item_id, 1);
+                                }
+                                ctx.take_items(ISAEL_INSTRUCTIONS, -1);
+                                ctx.give_items(ISAEL_LETTER, 1);
+                                ctx.give_items(TALINS_SPEAR, 1);
+                            } else {
+                                htmltext = "30655-03.htm".into();
+                            }
+                        } else if cond == 17 {
+                            htmltext = "30655-05.htm".into();
+                        } else if cond > 17 {
+                            htmltext = "30655-06.htm".into();
+                        }
+                    }
+                    _ => {}
+                }
+            }
+            state::COMPLETED => htmltext = ctx.already_completed_html(),
+            _ => {}
+        }
+        Some(htmltext)
     }
 
     fn on_kill(&self, ctx: &mut QuestCtx) {
@@ -288,276 +385,67 @@ impl QuestScript for Q00218TestimonyOfLife {
             return;
         }
         match ctx.npc_id {
-            ANT_RECRUIT | ANT_PATROL | ANT_GUARD | ANT_SOLDIER | ANT_WARRIOR_CAPTAIN => gather(
-                ctx,
-                PUSHKINS_LIST,
-                ANT_SOLDIER_ACID,
-                2,
-                20,
-                &[(PURE_MITHRIL_ORE, 10), (WYRMS_TALON, 20)],
-                5,
-            ),
-            WYRM => gather(
-                ctx,
-                PUSHKINS_LIST,
-                WYRMS_TALON,
-                4,
-                20,
-                &[(PURE_MITHRIL_ORE, 10), (ANT_SOLDIER_ACID, 20)],
-                5,
-            ),
-            GUARDIAN_BASILISK => gather(
-                ctx,
-                PUSHKINS_LIST,
-                PURE_MITHRIL_ORE,
-                2,
-                10,
-                &[(WYRMS_TALON, 20), (ANT_SOLDIER_ACID, 20)],
-                5,
-            ),
-            HARPY => gather(
-                ctx,
-                ADONIUS_LIST,
-                HARPYS_DOWN,
-                4,
-                20,
-                &[(SPIDER_ICHOR, 20)],
-                10,
-            ),
-            MARSH_SPIDER => gather(
-                ctx,
-                ADONIUS_LIST,
-                SPIDER_ICHOR,
-                4,
-                20,
-                &[(HARPYS_DOWN, 20)],
-                10,
-            ),
-            LETO_LIZARDMAN_SHAMAN | LETO_LIZARDMAN_OVERLORD => {
-                if has(ctx, ISAELS_INSTRUCTIONS) {
-                    for part in [
-                        TALINS_SPEAR_BLADE,
-                        TALINS_SPEAR_SHAFT,
-                        TALINS_RUBY,
-                        TALINS_AQUAMARINE,
-                        TALINS_AMETHYST,
-                        TALINS_PERIDOT,
-                    ] {
-                        if ctx.award_once(part) {
-                            break;
-                        }
-                    }
+            20550 => {
+                if ctx.is_cond(4) && ctx.quest_items_count(PURE_MITHRIL_ORE) < 10 && ctx.roll_bool() {
+                    collect(
+                        ctx,
+                        PURE_MITHRIL_ORE,
+                        &[(PURE_MITHRIL_ORE, 10), (WYRM_TALON, 20), (ANT_SOLDIER_ACID, 20)],
+                        5,
+                    );
                 }
             }
-            UNICORN_OF_EVA
-                if !has(ctx, TEARS_OF_UNICORN)
-                    && has(ctx, MOONFLOWER_CHARM)
-                    && has(ctx, TALINS_SPEAR)
-                    && has(ctx, GRAIL_OF_PURITY)
-                    && ctx.equipped_weapon_id() == TALINS_SPEAR =>
-            {
-                ctx.take_items(TALINS_SPEAR, 1);
-                ctx.take_items(GRAIL_OF_PURITY, 1);
-                ctx.give_items(TEARS_OF_UNICORN, 1);
-                ctx.set_cond(19, true);
+            20176 => {
+                if ctx.is_cond(4) && ctx.quest_items_count(WYRM_TALON) < 20 && ctx.roll_bool() {
+                    collect(
+                        ctx,
+                        WYRM_TALON,
+                        &[(WYRM_TALON, 20), (PURE_MITHRIL_ORE, 10), (ANT_SOLDIER_ACID, 20)],
+                        5,
+                    );
+                }
+            }
+            20082 | 20084 | 20086 | 20087 | 20088 => {
+                if ctx.is_cond(4) && ctx.quest_items_count(ANT_SOLDIER_ACID) < 20 && ctx.roll(10) < 8 {
+                    collect(
+                        ctx,
+                        ANT_SOLDIER_ACID,
+                        &[(ANT_SOLDIER_ACID, 20), (PURE_MITHRIL_ORE, 10), (WYRM_TALON, 20)],
+                        5,
+                    );
+                }
+            }
+            20233 => {
+                if ctx.is_cond(9) && ctx.quest_items_count(SPIDER_ICHOR) < 20 && ctx.roll_bool() {
+                    collect(ctx, SPIDER_ICHOR, &[(SPIDER_ICHOR, 20), (HARPY_DOWN, 20)], 10);
+                }
+            }
+            20145 => {
+                if ctx.is_cond(9) && ctx.quest_items_count(HARPY_DOWN) < 20 && ctx.roll_bool() {
+                    collect(ctx, HARPY_DOWN, &[(HARPY_DOWN, 20), (SPIDER_ICHOR, 20)], 10);
+                }
+            }
+            27077 => {
+                if ctx.is_cond(18) && ctx.equipped_weapon_id() == TALINS_SPEAR {
+                    ctx.set_cond(19, true);
+                    ctx.take_items(GRAIL_OF_PURITY, -1);
+                    ctx.take_items(TALINS_SPEAR, 1);
+                    ctx.give_items(TEARS_OF_UNICORN, 1);
+                }
+            }
+            20581 | 20582 => {
+                if ctx.is_cond(15) && ctx.roll_bool() {
+                    for item_id in TALINS_PIECES {
+                        if !ctx.has_quest_items(&[item_id]) {
+                            ctx.play_sound(QuestSound::ITEMSOUND_QUEST_ITEMGET);
+                            ctx.give_items(item_id, 1);
+                            return;
+                        }
+                    }
+                    ctx.set_cond(16, true);
+                }
             }
             _ => {}
         }
-    }
-}
-
-fn cardien_talk(ctx: &mut QuestCtx) -> String {
-    if has(ctx, CARDIENS_LETTER) {
-        "30460-05.html".to_string()
-    } else if has(ctx, MOONFLOWER_CHARM) {
-        "30460-06.html".to_string()
-    } else if has(ctx, CAMOMILE_CHARM) {
-        ctx.give_adena(342288, true);
-        ctx.give_items(MARK_OF_LIFE, 1);
-        ctx.add_exp_and_sp(1886832, 125918);
-        ctx.exit_quest(false, true);
-        ctx.social_action(3);
-        "30460-07.html".to_string()
-    } else {
-        ctx.no_quest_html()
-    }
-}
-
-fn asterios_talk(ctx: &mut QuestCtx) -> String {
-    if has(ctx, CARDIENS_LETTER) {
-        "30154-01.html".to_string()
-    } else if has(ctx, MOONFLOWER_CHARM) {
-        if !has(ctx, WATER_OF_LIFE) {
-            "30154-08.html".to_string()
-        } else {
-            ctx.give_items(CAMOMILE_CHARM, 1);
-            ctx.take_items(MOONFLOWER_CHARM, 1);
-            ctx.take_items(WATER_OF_LIFE, 1);
-            ctx.set_cond(21, true);
-            "30154-09.html".to_string()
-        }
-    } else if has(ctx, CAMOMILE_CHARM) {
-        "30154-10.html".to_string()
-    } else {
-        ctx.no_quest_html()
-    }
-}
-
-fn pushkin_talk(ctx: &mut QuestCtx) -> String {
-    if !has(ctx, MOONFLOWER_CHARM) {
-        return ctx.no_quest_html();
-    }
-    if has(ctx, GRAIL_DIAGRAM) {
-        "30300-01.html".to_string()
-    } else if has(ctx, PUSHKINS_LIST) {
-        if ctx.quest_items_count(PURE_MITHRIL_ORE) >= 10
-            && ctx.quest_items_count(ANT_SOLDIER_ACID) >= 20
-            && ctx.quest_items_count(WYRMS_TALON) >= 20
-        {
-            "30300-08.html".to_string()
-        } else {
-            "30300-07.html".to_string()
-        }
-    } else if has(ctx, PURE_MITHRIL_CUP) {
-        "30300-11.html".to_string()
-    } else {
-        "30300-12.html".to_string()
-    }
-}
-
-fn thalia_talk(ctx: &mut QuestCtx) -> String {
-    if !has(ctx, MOONFLOWER_CHARM) {
-        return ctx.no_quest_html();
-    }
-    if has(ctx, HIERARCHS_LETTER) {
-        "30371-01.html".to_string()
-    } else if has(ctx, GRAIL_DIAGRAM) {
-        "30371-04.html".to_string()
-    } else if has(ctx, PUSHKINS_LIST) {
-        "30371-05.html".to_string()
-    } else if has(ctx, PURE_MITHRIL_CUP) {
-        ctx.give_items(THALIAS_1ST_LETTER, 1);
-        ctx.take_items(PURE_MITHRIL_CUP, 1);
-        ctx.set_cond(7, true);
-        "30371-06.html".to_string()
-    } else if has(ctx, THALIAS_1ST_LETTER) {
-        "30371-07.html".to_string()
-    } else if has(ctx, ARKENIAS_CONTRACT) {
-        "30371-08.html".to_string()
-    } else if has(ctx, STARDUST) {
-        "30371-09.html".to_string()
-    } else if has(ctx, THALIAS_INSTRUCTIONS) {
-        if ctx.player_level() >= LEVEL {
-            ctx.take_items(THALIAS_INSTRUCTIONS, 1);
-            ctx.give_items(THALIAS_2ND_LETTER, 1);
-            ctx.set_cond(14, true);
-            "30371-13.html".to_string()
-        } else {
-            "30371-12.html".to_string()
-        }
-    } else if has(ctx, THALIAS_2ND_LETTER) {
-        "30371-14.html".to_string()
-    } else if has(ctx, ISAELS_INSTRUCTIONS) {
-        "30371-15.html".to_string()
-    } else if has(ctx, TALINS_SPEAR) && has(ctx, ISAELS_LETTER) {
-        ctx.take_items(ISAELS_LETTER, 1);
-        ctx.give_items(GRAIL_OF_PURITY, 1);
-        ctx.set_cond(18, true);
-        "30371-16.html".to_string()
-    } else if has(ctx, TALINS_SPEAR) && has(ctx, GRAIL_OF_PURITY) {
-        "30371-17.html".to_string()
-    } else if has(ctx, TEARS_OF_UNICORN) {
-        ctx.take_items(TEARS_OF_UNICORN, 1);
-        ctx.give_items(WATER_OF_LIFE, 1);
-        ctx.set_cond(20, true);
-        "30371-18.html".to_string()
-    } else if has(ctx, CAMOMILE_CHARM) || has(ctx, WATER_OF_LIFE) {
-        "30371-19.html".to_string()
-    } else {
-        ctx.no_quest_html()
-    }
-}
-
-fn arkenia_talk(ctx: &mut QuestCtx) -> String {
-    if !has(ctx, MOONFLOWER_CHARM) {
-        return ctx.no_quest_html();
-    }
-    if has(ctx, THALIAS_1ST_LETTER) {
-        "30419-01.html".to_string()
-    } else if has(ctx, ARKENIAS_INSTRUCTIONS) || has(ctx, ADONIUS_LIST) {
-        "30419-05.html".to_string()
-    } else if has(ctx, ANDARIEL_SCRIPTURE_COPY) {
-        ctx.take_items(ARKENIAS_CONTRACT, 1);
-        ctx.take_items(ANDARIEL_SCRIPTURE_COPY, 1);
-        ctx.give_items(STARDUST, 1);
-        ctx.set_cond(12, true);
-        "30419-06.html".to_string()
-    } else if has(ctx, STARDUST) {
-        "30419-07.html".to_string()
-    } else if !has(ctx, ARKENIAS_CONTRACT) {
-        "30419-08.html".to_string()
-    } else {
-        ctx.no_quest_html()
-    }
-}
-
-fn adonius_talk(ctx: &mut QuestCtx) -> String {
-    if !has(ctx, MOONFLOWER_CHARM) {
-        return ctx.no_quest_html();
-    }
-    if has(ctx, ARKENIAS_INSTRUCTIONS) {
-        "30375-01.html".to_string()
-    } else if has(ctx, ADONIUS_LIST) {
-        if ctx.quest_items_count(SPIDER_ICHOR) >= 20 && ctx.quest_items_count(HARPYS_DOWN) >= 20 {
-            ctx.take_items(ADONIUS_LIST, 1);
-            ctx.give_items(ANDARIEL_SCRIPTURE_COPY, 1);
-            ctx.take_items(SPIDER_ICHOR, -1);
-            ctx.take_items(HARPYS_DOWN, -1);
-            ctx.set_cond(11, true);
-            "30375-04.html".to_string()
-        } else {
-            "30375-03.html".to_string()
-        }
-    } else if has(ctx, ANDARIEL_SCRIPTURE_COPY) {
-        "30375-05.html".to_string()
-    } else {
-        "30375-06.html".to_string()
-    }
-}
-
-fn isael_talk(ctx: &mut QuestCtx) -> String {
-    if !has(ctx, MOONFLOWER_CHARM) {
-        return ctx.no_quest_html();
-    }
-    if has(ctx, THALIAS_2ND_LETTER) {
-        "30655-01.html".to_string()
-    } else if has(ctx, ISAELS_INSTRUCTIONS) {
-        if has(ctx, TALINS_SPEAR_BLADE)
-            && has(ctx, TALINS_SPEAR_SHAFT)
-            && has(ctx, TALINS_RUBY)
-            && has(ctx, TALINS_AQUAMARINE)
-            && has(ctx, TALINS_AMETHYST)
-            && has(ctx, TALINS_PERIDOT)
-        {
-            ctx.give_items(TALINS_SPEAR, 1);
-            ctx.take_items(ISAELS_INSTRUCTIONS, 1);
-            ctx.give_items(ISAELS_LETTER, 1);
-            ctx.take_items(TALINS_SPEAR_BLADE, 1);
-            ctx.take_items(TALINS_SPEAR_SHAFT, 1);
-            ctx.take_items(TALINS_RUBY, 1);
-            ctx.take_items(TALINS_AQUAMARINE, 1);
-            ctx.take_items(TALINS_AMETHYST, 1);
-            ctx.take_items(TALINS_PERIDOT, 1);
-            ctx.set_cond(17, true);
-            "30655-04.html".to_string()
-        } else {
-            "30655-03.html".to_string()
-        }
-    } else if has(ctx, TALINS_SPEAR) && has(ctx, ISAELS_LETTER) {
-        "30655-05.html".to_string()
-    } else if has(ctx, GRAIL_OF_PURITY) || has(ctx, WATER_OF_LIFE) || has(ctx, CAMOMILE_CHARM) {
-        "30655-06.html".to_string()
-    } else {
-        ctx.no_quest_html()
     }
 }

@@ -1,6 +1,7 @@
 //! Quest helpers added by the CT_0 quest re-port, batch 2 (Q115–Q227):
 //! the academy sponsor/apprentice reads of Q118/Q123 and
-//! the online-player lookup (`World.getPlayer`), the sweep read of Q216.
+//! the online-player lookup (`World.getPlayer`), the sweep read of Q216,
+//! the class tier of the testimonies (Q217–Q221).
 //! Tested in
 //! `game_loop/tests/quests_tests/ct0_batch2.rs`.
 
@@ -44,6 +45,12 @@ impl<'w> QuestCtx<'w> {
             .get_component::<Quests>(&self.player)
             .and_then(|q| q.0.get(quest_name))
             .map(|qs| qs.state)
+    }
+
+    /// CT_0 `player.getPlayerClass().level()` — 0 for a base class, 1 after
+    /// the first transfer, 2 after the second, 3 after the third.
+    pub fn player_class_level(&self) -> i32 {
+        helpers::class_level(self.world, self.player_class_id())
     }
 
     /// CT_0 `Attackable.isSweepActive()` of the involved NPC — a spoiled

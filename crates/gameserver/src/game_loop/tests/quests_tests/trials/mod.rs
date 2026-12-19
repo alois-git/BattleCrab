@@ -33,6 +33,18 @@ fn set_level(world: &mut World, level: i32) {
     world.objects.get_component_mut::<Player>(&PLAYER).unwrap().level = level;
 }
 
+/// Make the player a first-occupation `class_id` (`PlayerClass.level() == 1`):
+/// the test world has no `CategoryData`, so register the class in
+/// `SECOND_CLASS_GROUP` as the datapack does.
+fn set_first_occupation(world: &mut World, class_id: i32) {
+    world.data.categories.insert_for_test("SECOND_CLASS_GROUP", &[class_id]);
+    set_class(world, class_id);
+}
+
+fn set_race(world: &mut World, race: i32) {
+    world.objects.get_component_mut::<Player>(&PLAYER).unwrap().race = race;
+}
+
 /// Kill a fresh `npc_id` for the player with the forced `rolls`. The mob
 /// takes the next free NPC object id, so it never lands on an NPC a quest
 /// spawned.
