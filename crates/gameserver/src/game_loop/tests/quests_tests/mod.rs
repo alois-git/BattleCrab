@@ -12,6 +12,7 @@ mod ct0_class_change;
 mod ct0_clan;
 mod ct0_pets;
 mod ct0_q264_q299;
+mod ct0_q303_q331;
 mod ct0_q222_q263;
 mod ct0_reference;
 mod engine;
