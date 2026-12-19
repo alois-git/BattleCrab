@@ -28,21 +28,18 @@ Merged into `pure-interlude` (each from an agent worktree branch, then verified:
 - Quest batch 1 (Q002–Q114, incl. 31 sagas) merged `1f9d8e4b7`: 3753 pass / 72 skipped. Open: CT_0 bug in Q021
   (`31328-05.htm` checks cond 6, Innocentin only offers it at cond 7 → Q021/Q022/Q023 uncompletable) kept
   faithful pending the user's decision.
-- Batches 2–5 were started then interrupted by a crash; their partial, UNCOMMITTED work is in
-  `.claude/worktrees/agent-{ae341df57c5d611cb (b2), a017f10a38e1781af (b3), aaff5d71ee7d63f9b +
-  a16be699d1ae9f1b2 + aa607cdc0f6ef3043 + aedb83b894dc93cff (b4), aae74bb5c58b40c3b (b5, scaffolding commit)}`.
-  User preference: run them ONE at a time, medium effort, agents must not spawn sub-agents.
+- Batches 2–5 were interrupted by a crash; their untested drafts were DELETED 2026-12-19 at the user's
+  request ("redo from CT_0 Java"). Remaining quest batches (inventory numbering) 2–5 start fresh from
+  `pure-interlude`. Run them ONE at a time, medium effort, agents must not spawn sub-agents.
 - History rewritten 2026-12-19 (commit author identity changed at the user's request, force-pushed;
-  pre-rewrite tip kept locally as `refs/backup/pure-interlude-before-author-rewrite`). The paused batch
-  branches were based on the OLD `0de56cc8d`, now `ebc175976`: before merging one, run
-  `git rebase --onto ebc175976 0de56cc8d <branch>` (else the old commits come back).
+  pre-rewrite tip kept locally as `refs/backup/pure-interlude-before-author-rewrite`).
 - Newbie flag ported (`characters.newbie`, `AltNewCharAlwaysIsNewbie`, newbie-buffer gate). Known flaky
   (timing) tests seen once each: `effect_zone_tests::the_zone_fires_on_its_own_reuse_not_every_sweep`,
   `skills_tests::targeting::queued_skill_on_far_retarget_walks_into_range_after_cast`.
 - 2026-12-19 (later): resumed the paused quest batch covering Q115–Q221 (inventory "Batch 1") in
   `.claude/worktrees/agent-ae341df57c5d611cb`: WIP committed and rebased onto `dd3bdde73` (tip `fb5eecf58`;
   story.rs tests moved to `ct0_batch2.rs`, duplicate `is_in_party` dropped). One agent is fixing the 5
-  failing tests and re-porting Q211–Q221. Old b3/b4/b5 worktrees still unrebased (base `0de56cc8d`).
+  failing tests and re-porting Q211–Q221. All other agent worktrees/branches removed (merged or deleted).
 Later idea (user): a C4 (protocol 660) variant — Mobius C4 is CT_0 minus augmentation/duels/cursed weapons/
 academy/pledge skills, ~40 packet layouts differ; do it as a chronicle setting after Interlude parity.
 
