@@ -252,6 +252,11 @@ pub mod q00415_path_of_the_orc_monk;
 pub mod q00416_path_of_the_orc_shaman;
 pub mod q00417_path_of_the_scavenger;
 pub mod q00418_path_of_the_artisan;
+pub mod q00504_competition_for_the_bandit_stronghold;
+pub mod q00505_blood_offering;
+pub mod q00508_a_clans_reputation;
+pub mod q00509_a_clans_fame;
+pub mod q00510_a_clans_prestige;
 pub mod q00641_attack_sailren;
 pub mod q00652_an_aged_ex_adventurer;
 pub mod quest_common;
@@ -486,6 +491,11 @@ pub fn build_registry(_soul_crystal_npc_ids_for_q350: Vec<i32>) -> QuestRegistry
         Arc::new(q00416_path_of_the_orc_shaman::Q00416PathOfTheOrcShaman),
         Arc::new(q00417_path_of_the_scavenger::Q00417PathOfTheScavenger),
         Arc::new(q00418_path_of_the_artisan::Q00418PathOfTheArtisan),
+        Arc::new(q00504_competition_for_the_bandit_stronghold::Q00504CompetitionForTheBanditStronghold),
+        Arc::new(q00505_blood_offering::Q00505BloodOffering),
+        Arc::new(q00508_a_clans_reputation::Q00508AClansReputation),
+        Arc::new(q00509_a_clans_fame::Q00509AClansFame),
+        Arc::new(q00510_a_clans_prestige::Q00510AClansPrestige),
         Arc::new(q00370_an_elder_sows_seeds::Q00370AnElderSowsSeeds),
         Arc::new(alliance_master::AllianceMaster),
         Arc::new(clan_master::ClanMaster),

@@ -509,7 +509,12 @@ fn deferral_markers_match_the_recorded_inventory() {
     //
     // `attack-by-list`: CT_0 `npc.getAttackByList().remove(player)` (Q024's
     // aggro hook); the engine has no attack-by list apart from the hate list.
-    let expected: &[(&str, usize)] = &[("antharas-cc", 1), ("attack-by-list", 1)];
+    let expected: &[(&str, usize)] = &[
+        ("antharas-cc", 1),
+        ("attack-by-list", 1),
+        ("clanhall-siege", 1),
+        ("seven-signs", 1),
+    ];
     let actual: Vec<(String, usize)> = counts.into_iter().collect();
     let expected: Vec<(String, usize)> = expected
         .iter()
