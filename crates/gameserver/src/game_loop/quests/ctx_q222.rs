@@ -80,4 +80,10 @@ impl QuestCtx<'_> {
         }
         crate::game_loop::npc::npc_do_die(self.world, oid, oid);
     }
+
+    /// CT_0 `npc.getX()`, `getY()`, `getZ()`, `getHeading()` of any creature
+    /// (Q234's boss chest, spawned where and as the boss fell).
+    pub fn npc_location(&self, oid: i32) -> Option<(i32, i32, i32, i32)> {
+        crate::game_loop::space::position::maybe_position(self.world, oid).map(|p| (p.x, p.y, p.z, p.heading))
+    }
 }

@@ -1380,3 +1380,191 @@ fn q00233_gates() {
     talk_page!(w, rx, n[1], Q, "30630-06.htm");
     assert_eq!(item_count(&w, PLAYER, 2884), 20);
 }
+
+// ---------------------------------------------------------------------------
+// Q234 Fate's Whisper
+// ---------------------------------------------------------------------------
+
+fn q234_items() -> Vec<(i32, &'static str, bool)> {
+    let mut items = quest_rows(4665..=4673);
+    items.extend([
+        (5011, "Star of Destiny", false),
+        (1460, "Crystal: B-Grade", false),
+        (79, "Sword of Damascus", false),
+        (80, "Tallum Blade", false),
+    ]);
+    items
+}
+
+/// The chest a boss leaves, talked to where it stands.
+fn chest_of(w: &mut World, boss: i32, chest: i32) -> i32 {
+    kill_with(w, boss, &[]);
+    let chests = npcs_of(w, chest);
+    assert_eq!(chests.len(), 1, "chest {chest}");
+    bring(w, chests[0]);
+    chests[0]
+}
+
+#[test]
+fn q00234_fates_whisper() {
+    const Q: &str = "Q00234_FatesWhisper";
+    // Reorin, Cliff, Ferris, Zenkin, Kaspar.
+    let (mut w, mut rx, n) = setup(75, &q234_items(), &[31002, 30182, 30847, 30178, 30833]);
+    for chest in 31027..=31030 {
+        register_npc(&mut w, chest, "Folk", 40);
+    }
+    talk_page!(w, rx, n[0], Q, "31002-02.htm");
+    event_page!(w, rx, n[0], Q, "31002-03.htm", "31002-03.htm");
+    talk_page!(w, rx, n[0], Q, "31002-04b.htm");
+    // Reiria's soul orb, from Kernon's chest.
+    let chest = chest_of(&mut w, 25035, 31027);
+    talk_page!(w, rx, chest, Q, "31027-01.htm");
+    talk_page!(w, rx, chest, Q, "31027-02.htm");
+    talk_page!(w, rx, n[0], Q, "31002-05.htm");
+    talk_page!(w, rx, n[0], Q, "31002-05c.htm");
+    // The three scepters, from the other chests.
+    for (boss, chest, scepter) in [(25054, 31028, 4667), (25126, 31029, 4668), (25220, 31030, 4669)] {
+        let oid = chest_of(&mut w, boss, chest);
+        talk_page!(w, rx, oid, Q, &format!("{chest}-01.htm"));
+        assert_eq!(item_count(&w, PLAYER, scepter), 1);
+        talk_page!(w, rx, oid, Q, &format!("{chest}-02.htm"));
+    }
+    talk_page!(w, rx, n[0], Q, "31002-06.htm");
+    talk_page!(w, rx, n[0], Q, "31002-06b.htm");
+    talk_page!(w, rx, n[1], Q, "30182-01.htm");
+    event_page!(w, rx, n[1], Q, "30182-01c.htm", "30182-01c.htm");
+    talk_page!(w, rx, n[1], Q, "30182-02.htm");
+    talk_page!(w, rx, n[0], Q, "31002-07.htm");
+    talk_page!(w, rx, n[0], Q, "31002-07b.htm");
+    talk_page!(w, rx, n[2], Q, "30847-01.htm");
+    talk_page!(w, rx, n[2], Q, "30847-02.htm");
+    talk_page!(w, rx, n[0], Q, "31002-08.htm");
+    talk_page!(w, rx, n[0], Q, "31002-08b.htm");
+    talk_page!(w, rx, n[3], Q, "30178-01.htm");
+    event_page!(w, rx, n[3], Q, "30178-01a.htm", "30178-01a.htm");
+    talk_page!(w, rx, n[3], Q, "30178-02.htm");
+    talk_page!(w, rx, n[4], Q, "30833-01.htm");
+    event_page!(w, rx, n[4], Q, "30833-01b.htm", "30833-01b.htm");
+    assert_eq!((quest_cond(&w, PLAYER, Q), item_count(&w, PLAYER, 4665)), (Some(7), 1));
+    talk_page!(w, rx, n[4], Q, "30833-02.htm");
+    // Baium's blood, with the pipette knife in hand.
+    let baium = NPC_OID + 50;
+    add_test_npc(&mut w, baium, 29020, "Monster", 80, 120, 0, 0);
+    quests::notify_attack(&mut w, PLAYER, baium, 29020, None, false);
+    assert_eq!(item_count(&w, PLAYER, 4673), 0);
+    equip_weapon_row(&mut w, PLAYER, 4665);
+    quests::notify_attack(&mut w, PLAYER, baium, 29020, None, false);
+    assert_eq!((item_count(&w, PLAYER, 4665), item_count(&w, PLAYER, 4673)), (0, 1));
+    talk_page!(w, rx, n[4], Q, "30833-03.htm");
+    talk_page!(w, rx, n[4], Q, "30833-04.htm");
+    talk_page!(w, rx, n[0], Q, "31002-09.htm");
+    talk_page!(w, rx, n[0], Q, "31002-09b.htm");
+    give(&mut w, 1460, 984);
+    talk_page!(w, rx, n[0], Q, "31002-BGradeList.htm");
+    assert_eq!((quest_cond(&w, PLAYER, Q), item_count(&w, PLAYER, 1460)), (Some(10), 0));
+    talk_page!(w, rx, n[0], Q, "31002-BGradeList.htm");
+    // The B-grade weapon: an unknown id gets no page.
+    assert_eq!(event(&mut w, &mut rx, Q, "selectBGrade_80"), None);
+    let html = event(&mut w, &mut rx, Q, "selectBGrade_79").unwrap();
+    assert!(html.contains("Sword of Damascus"));
+    let html = event(&mut w, &mut rx, Q, "confirmWeapon").unwrap();
+    assert!(html.contains("Sword of Damascus"));
+    assert_eq!(event(&mut w, &mut rx, Q, "selectBGrade_97"), None);
+    // Not in the bag yet: Reorin asks for it.
+    let html = talk(&mut w, &mut rx, n[0], Q).unwrap();
+    assert_eq!(html, page(Q, "31002-15.htm", n[0]).replace("%weaponname%", "Sword of Damascus"));
+    give(&mut w, 79, 1);
+    let html = talk(&mut w, &mut rx, n[0], Q).unwrap();
+    assert_eq!(html, page(Q, "31002-AGradeList.htm", n[0]).replace("%weaponname%", "Sword of Damascus"));
+    assert_eq!(event(&mut w, &mut rx, Q, "selectAGrade_79"), None);
+    let html = event(&mut w, &mut rx, Q, "selectAGrade_80").unwrap();
+    assert!(html.contains("Tallum Blade"));
+    assert_eq!((item_count(&w, PLAYER, 79), item_count(&w, PLAYER, 80), item_count(&w, PLAYER, 5011)), (0, 1, 1));
+    assert!(quest_completed(&w, PLAYER, Q));
+}
+
+/// CT_0 bug kept: the weapon bypasses check no cond — straight from cond 1
+/// to the A-grade weapon and the Star of Destiny.
+#[test]
+fn q00234_gates_and_the_weapon_bypass_at_any_cond() {
+    const Q: &str = "Q00234_FatesWhisper";
+    let (mut w, mut rx, n) = setup(74, &q234_items(), &[31002]);
+    register_npc(&mut w, 31027, "Folk", 40);
+    talk_page!(w, rx, n[0], Q, "31002-01.htm");
+    event_page!(w, rx, n[0], Q, "31002-03.htm", "31002-03.htm");
+    assert!(!quest_started(&w, PLAYER, Q));
+    // A chest falls whether or not anyone has the quest.
+    kill_with(&mut w, 25035, &[]);
+    assert_eq!(npcs_of(&mut w, 31027).len(), 1);
+    set_level(&mut w, 75);
+    event_page!(w, rx, n[0], Q, "31002-03.htm", "31002-03.htm");
+    event_page!(w, rx, n[0], Q, "selectAGrade_80", "31002-16.htm");
+    event(&mut w, &mut rx, Q, "selectBGrade_79");
+    event(&mut w, &mut rx, Q, "confirmWeapon");
+    give(&mut w, 79, 1);
+    event(&mut w, &mut rx, Q, "selectAGrade_80");
+    assert_eq!((item_count(&w, PLAYER, 80), item_count(&w, PLAYER, 5011)), (1, 1));
+    assert!(quest_completed(&w, PLAYER, Q));
+}
+
+// ---------------------------------------------------------------------------
+// Q235 Mimir's Elixir
+// ---------------------------------------------------------------------------
+
+#[test]
+fn q00235_mimirs_elixir() {
+    const Q: &str = "Q00235_MimirsElixir";
+    let mut items = quest_rows([6318, 6319, 6320, 6321, 6322, 5905]);
+    items.extend([(5011, "Star of Destiny", false), (729, "Scroll: Enchant Weapon (A)", false)]);
+    // Ladd, Joan, the Mixing Urn.
+    let (mut w, mut rx, n) = setup(75, &items, &[30721, 30718, 31149]);
+    talk_page!(w, rx, n[0], Q, "30721-01a.htm");
+    give(&mut w, 5011, 1);
+    talk_page!(w, rx, n[0], Q, "30721-01.htm");
+    event_page!(w, rx, n[0], Q, "30721-06.htm", "30721-06.htm");
+    talk_page!(w, rx, n[0], Q, "30721-07.htm");
+    give(&mut w, 6320, 1);
+    talk_page!(w, rx, n[0], Q, "30721-08.htm");
+    talk_page!(w, rx, n[0], Q, "30721-10.htm");
+    talk_page!(w, rx, n[1], Q, "30718-01.htm");
+    event_page!(w, rx, n[1], Q, "30718-03.htm", "30718-03.htm");
+    talk_page!(w, rx, n[1], Q, "30718-04.htm");
+    kill_with(&mut w, 20965, &[2]);
+    assert_eq!(quest_cond(&w, PLAYER, Q), Some(3));
+    kill_with(&mut w, 20965, &[1]);
+    assert_eq!(quest_cond(&w, PLAYER, Q), Some(4));
+    talk_page!(w, rx, n[1], Q, "30718-05.htm");
+    talk_page!(w, rx, n[1], Q, "30718-06.htm");
+    talk_page!(w, rx, n[0], Q, "30721-11.htm");
+    event_page!(w, rx, n[0], Q, "30721-12.htm", "30721-12.htm");
+    talk_page!(w, rx, n[0], Q, "30721-13.htm");
+    kill_with(&mut w, 21090, &[0]);
+    assert_eq!(quest_cond(&w, PLAYER, Q), Some(7));
+    talk_page!(w, rx, n[2], Q, "31149-01.htm");
+    for step in ["31149-02.htm", "31149-03.htm", "31149-05.htm", "31149-07.htm", "31149-success.htm"] {
+        event_page!(w, rx, n[2], Q, step, step);
+    }
+    assert_eq!((quest_cond(&w, PLAYER, Q), item_count(&w, PLAYER, 6319)), (Some(8), 1));
+    talk_page!(w, rx, n[0], Q, "30721-14.htm");
+    event_page!(w, rx, n[0], Q, "30721-16.htm", "30721-16.htm");
+    assert_eq!((item_count(&w, PLAYER, 729), item_count(&w, PLAYER, 5011)), (1, 0));
+    assert!(quest_completed(&w, PLAYER, Q));
+}
+
+#[test]
+fn q00235_gates() {
+    const Q: &str = "Q00235_MimirsElixir";
+    let (mut w, mut rx, n) = setup(74, &quest_rows([6318, 6319, 6320, 6321, 6322, 5905]), &[30721, 30718, 31149]);
+    talk_page!(w, rx, n[0], Q, "30721-01b.htm");
+    event_page!(w, rx, n[0], Q, "30721-06.htm", "30721-06.htm");
+    assert!(!quest_started(&w, PLAYER, Q));
+    set_level(&mut w, 75);
+    event_page!(w, rx, n[0], Q, "30721-06.htm", "30721-06.htm");
+    // The urn wants its ingredients; Joan's sage stone waits for cond 3.
+    event_page!(w, rx, n[2], Q, "31149-02.htm", "31149-havent.htm");
+    event_page!(w, rx, n[2], Q, "31149-success.htm", "31149-havent.htm");
+    kill_with(&mut w, 20965, &[0]);
+    assert_eq!(item_count(&w, PLAYER, 6322), 0);
+    event_page!(w, rx, n[1], Q, "30718-03.htm", "30718-03.htm");
+    assert_eq!(quest_cond(&w, PLAYER, Q), Some(1));
+}
