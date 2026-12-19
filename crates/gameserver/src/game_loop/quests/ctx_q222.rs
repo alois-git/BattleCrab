@@ -51,4 +51,33 @@ impl QuestCtx<'_> {
         }
         crate::game_loop::combat::abort_attack(self.world, oid);
     }
+
+    /// CT_0 `otherPlayer.getQuestState(getName()).set(var, value)` — a var on
+    /// this quest's state of *another* player (Q230's foul, charged to the
+    /// duel's owner). `false`, and nothing written, when that player has no
+    /// state for this quest (Java's `st != null`).
+    pub fn set_var_of(&mut self, player_oid: i32, var: &str, value: impl Into<String>) -> bool {
+        let name = self.script.name();
+        match self
+            .world
+            .objects
+            .get_component_mut::<crate::model::components::social::Quests>(&player_oid)
+            .and_then(|q| q.0.get_mut(name))
+        {
+            Some(qs) => {
+                qs.vars.insert(var.to_string(), value.into());
+                true
+            }
+            None => false,
+        }
+    }
+
+    /// CT_0 `npc.doDie(npc)` — an NPC killed by itself, so no player gets
+    /// the kill (Q230's foul).
+    pub fn npc_do_die_self(&mut self, oid: i32) {
+        if self.simulated {
+            return;
+        }
+        crate::game_loop::npc::npc_do_die(self.world, oid, oid);
+    }
 }

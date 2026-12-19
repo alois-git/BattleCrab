@@ -906,3 +906,147 @@ fn q00229_zeruel_without_the_sword_gives_nothing() {
     talk_page!(w, rx, n[1], Q, "30633-02.htm");
     assert_eq!(npcs_of(&mut w, 27101).len(), 2);
 }
+
+// ---------------------------------------------------------------------------
+// Q230 Test of the Summoner
+// ---------------------------------------------------------------------------
+
+fn set_var(world: &mut World, quest: &str, var: &str, value: &str) {
+    let q = world.objects.get_component_mut::<model::components::social::Quests>(&PLAYER).unwrap();
+    q.0.entry(quest.to_string()).or_default().vars.insert(var.into(), value.into());
+}
+
+/// A Servitor template and a summoned servitor for the player.
+fn summon(w: &mut World) -> i32 {
+    const SERVITOR_NPC: i32 = 14100;
+    let mut sv = crate::data::npc_data::default_template(SERVITOR_NPC);
+    sv.type_name = "Servitor".into();
+    sv.base_hp_max = 400.0;
+    sv.collision_radius = 10.0;
+    w.data.npc_data.insert_for_test(sv);
+    crate::game_loop::servitor::summon_servitor(w, PLAYER, SERVITOR_NPC, 283, 1200, 0, 0).expect("servitor summoned")
+}
+
+#[test]
+fn q00230_test_of_the_summoner() {
+    const Q: &str = "Q00230_TestOfTheSummoner";
+    let mut items = quest_rows(3337..=3389);
+    items.push((3336, "Mark of Summoner", false));
+    // Galatea, Lara, Almors, Camoniell, Belthus, Basilla, Celestiel, Brynthea.
+    let (mut w, mut rx, n) = setup(39, &items, &[30634, 30063, 30635, 30636, 30637, 30638, 30639, 30640]);
+    set_class(&mut w, 11); // Wizard
+    talk_page!(w, rx, n[0], Q, "30634-03.htm");
+    event_page!(w, rx, n[0], Q, "30634-08.htm", "30634-08.htm");
+    assert_eq!(quest_var_int(&w, PLAYER, Q, "Almors"), 1);
+    talk_page!(w, rx, n[0], Q, "30634-09.htm");
+    talk_page!(w, rx, n[1], Q, "30063-01.htm");
+    w.force_roll(0);
+    event_page!(w, rx, n[1], Q, "30063-02.htm", "30063-02.htm");
+    assert_eq!((item_count(&w, PLAYER, 3347), quest_var_int(&w, PLAYER, Q, "Lara")), (1, 1));
+    // List 1: the fungus at 80%, the archer lizardman at 25%.
+    kill_with(&mut w, 20555, &[80]);
+    kill_with(&mut w, 20555, &[79]);
+    kill_with(&mut w, 20578, &[24]);
+    assert_eq!((item_count(&w, PLAYER, 3338), item_count(&w, PLAYER, 3337)), (1, 1));
+    // Another list's monster drops nothing.
+    kill_with(&mut w, 20600, &[0]);
+    assert_eq!(item_count(&w, PLAYER, 3339), 0);
+    talk_page!(w, rx, n[1], Q, "30063-05.htm");
+    give(&mut w, 3338, 29);
+    give(&mut w, 3337, 29);
+    talk_page!(w, rx, n[1], Q, "30063-06.htm");
+    assert_eq!((quest_cond(&w, PLAYER, Q), item_count(&w, PLAYER, 3353)), (Some(3), 2));
+    talk_page!(w, rx, n[1], Q, "30063-03.htm");
+    talk_page!(w, rx, n[0], Q, "30634-11.htm");
+
+    // Almors' duel: Pako, fought by the servitor and won.
+    talk_page!(w, rx, n[2], Q, "30635-01.htm");
+    event_page!(w, rx, n[2], Q, "30635-02.htm", "30635-03.htm");
+    event_page!(w, rx, n[2], Q, "30635-04.htm", "30635-04.htm");
+    assert_eq!((item_count(&w, PLAYER, 3360), item_count(&w, PLAYER, 3353)), (1, 1));
+    talk_page!(w, rx, n[2], Q, "30635-08.htm");
+    let servitor = summon(&mut w);
+    register_npc_hp(&mut w, 27102, "Monster", 40, 100_000.0);
+    let pako = NPC_OID + 60;
+    add_test_npc(&mut w, pako, 27102, "Monster", 40, 120, 0, 0);
+    drain(&mut rx);
+    combat::npc_receive_damage(&mut w, pako, servitor, 10.0, false);
+    assert!(said(&drain(&mut rx), "Whhiisshh!"));
+    assert_eq!((item_count(&w, PLAYER, 3360), item_count(&w, PLAYER, 3361)), (0, 1));
+    talk_page!(w, rx, n[2], Q, "30635-09.htm");
+    // Later blows by the same servitor are fair.
+    combat::npc_receive_damage(&mut w, pako, servitor, 10.0, false);
+    assert_eq!(quest_var_int(&w, PLAYER, Q, "Almors"), 3);
+    npc::npc_do_die(&mut w, pako, servitor);
+    assert_eq!((item_count(&w, PLAYER, 3361), item_count(&w, PLAYER, 3364)), (0, 1));
+    talk_page!(w, rx, n[2], Q, "30635-07.htm");
+    assert_eq!((item_count(&w, PLAYER, 3364), item_count(&w, PLAYER, 3354)), (0, 1));
+    talk_page!(w, rx, n[2], Q, "30635-10.htm");
+
+    // Camoniell's duel: the player strikes the Unicorn Racer, a foul.
+    event_page!(w, rx, n[3], Q, "30636-04.htm", "30636-04.htm");
+    register_npc_hp(&mut w, 27103, "Monster", 40, 100_000.0);
+    let racer = NPC_OID + 61;
+    add_test_npc(&mut w, racer, 27103, "Monster", 40, 120, 0, 0);
+    combat::npc_receive_damage(&mut w, racer, servitor, 10.0, false);
+    assert_eq!(quest_var_int(&w, PLAYER, Q, "Camoniell"), 3);
+    drain(&mut rx);
+    combat::npc_receive_damage(&mut w, racer, PLAYER, 10.0, false);
+    assert!(said(&drain(&mut rx), "RULE VIOLATION"));
+    assert_eq!(quest_var_int(&w, PLAYER, Q, "Camoniell"), 5);
+    assert_eq!((item_count(&w, PLAYER, 3366), item_count(&w, PLAYER, 3367)), (0, 1));
+    assert!(w.objects.get_component::<crate::model::components::stats::Vitals>(&racer).is_some_and(|v| v.dead));
+    talk_page!(w, rx, n[3], Q, "30636-06.htm");
+    // Restarting drops the foul crystal (no arcana left: give one back).
+    give(&mut w, 3353, 1);
+    event_page!(w, rx, n[3], Q, "30636-04.htm", "30636-04.htm");
+    assert_eq!((item_count(&w, PLAYER, 3367), item_count(&w, PLAYER, 3365)), (0, 1));
+
+    // The last arcana: four in hand, Brynthea's victory turned in → cond 4.
+    for arcana in [3355, 3356, 3357, 3358] {
+        give(&mut w, arcana, 1);
+    }
+    set_var(&mut w, Q, "Brynthea", "6");
+    give(&mut w, 3389, 1);
+    talk_page!(w, rx, n[7], Q, "30640-07.htm");
+    assert_eq!(quest_cond(&w, PLAYER, Q), Some(4));
+    talk_page!(w, rx, n[0], Q, "30634-12.htm");
+    assert_eq!(item_count(&w, PLAYER, 3336), 1);
+    assert!(quest_completed(&w, PLAYER, Q));
+}
+
+#[test]
+fn q00230_gates() {
+    const Q: &str = "Q00230_TestOfTheSummoner";
+    let (mut w, mut rx, n) = setup(38, &quest_rows(3337..=3389), &[30634, 30063, 30635]);
+    talk_page!(w, rx, n[0], Q, "30634-01.htm");
+    set_class(&mut w, 26); // Elven Wizard
+    talk_page!(w, rx, n[0], Q, "30634-02.htm");
+    event_page!(w, rx, n[0], Q, "30634-08.htm", "30634-08.htm");
+    assert!(!quest_started(&w, PLAYER, Q));
+    set_level(&mut w, 39);
+    talk_page!(w, rx, n[0], Q, "30634-03.htm");
+    event_page!(w, rx, n[0], Q, "30634-08.htm", "30634-08.htm");
+    // No arcana: Almors' offer stays on -02 and the duel cannot start.
+    event_page!(w, rx, n[2], Q, "30635-02.htm", "30635-02.htm");
+    event_page!(w, rx, n[2], Q, "30635-04.htm", "30635-04.htm");
+    assert_eq!(item_count(&w, PLAYER, 3360), 0);
+    // Lara: a fresh list at cond 2 (getRandom(5) = 4 → the fifth).
+    w.force_roll(2);
+    event_page!(w, rx, n[1], Q, "30063-02.htm", "30063-02.htm");
+    w.force_roll(4);
+    event_page!(w, rx, n[1], Q, "30063-04.htm", "30063-04.htm");
+    assert_eq!((item_count(&w, PLAYER, 3351), quest_var_int(&w, PLAYER, Q, "Lara")), (1, 5));
+    kill_with(&mut w, 20176, &[49]);
+    assert_eq!(item_count(&w, PLAYER, 3346), 1);
+    // A servitor's first blow on a hurt opponent does not open the duel.
+    give(&mut w, 3353, 1);
+    event_page!(w, rx, n[2], Q, "30635-04.htm", "30635-04.htm");
+    let servitor = summon(&mut w);
+    register_npc_hp(&mut w, 27102, "Monster", 40, 100_000.0);
+    let pako = NPC_OID + 60;
+    add_test_npc(&mut w, pako, 27102, "Monster", 40, 120, 0, 0);
+    combat::npc_receive_damage(&mut w, pako, PLAYER, 10.0, false);
+    combat::npc_receive_damage(&mut w, pako, servitor, 10.0, false);
+    assert_eq!(quest_var_int(&w, PLAYER, Q, "Almors"), 2);
+}
