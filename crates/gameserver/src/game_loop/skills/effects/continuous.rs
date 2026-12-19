@@ -119,9 +119,6 @@ pub(crate) fn apply_continuous_effects(
     // `BlockAbnormalSlot`'s blocked-type set. Both must survive the
     // empty-effects guard or the buff is dropped whole and never lands.
     let has_state_flag = skill.effect_flags() != 0 || !skill.blocked_abnormals().is_empty();
-    // `Transformation` also carries no stat modifier of its own (the transform
-    // template's stat/speed overrides apply separately) but must still land as
-    // a timed `TRANSFORM` buff — that buff's expiry is what drives the revert.
     let has_iconless_buff = skill.effects.iter().any(|e| {
         matches!(
             e,
@@ -131,7 +128,6 @@ pub(crate) fn apply_continuous_effects(
                 | SkillEffect::MagicMpCost { .. }
                 | SkillEffect::Reuse { .. }
                 | SkillEffect::DamageShield { .. }
-                | SkillEffect::Transform { .. }
                 | SkillEffect::AttackTrait { .. }
                 // `TargetMe` carries no stat modifier and stamps no
                 // `effect_flag` — its whole mechanic is the `LockedTarget`
@@ -555,19 +551,6 @@ pub(crate) fn apply_continuous_effects(
         // changed anything, so it sends nothing.
         if !skill.abnormal_visuals.is_empty() {
             refresh_abnormal_visuals(world, target_oid);
-        }
-        // `Transformation` landed: the `UserInfo`/`CharInfo` broadcast above
-        // already carries the new display id, but the client also needs the
-        // self-only `ExUserInfoAbnormalVisualEffect` (transform display id) and
-        // a refreshed `SkillList` for the transform's granted skills to show up
-        // — the two extras `admin::transforms::apply_transform`'s broadcast
-        // sends on top of `broadcast_user_info`.
-        if skill
-            .effects
-            .iter()
-            .any(|e| matches!(e, SkillEffect::Transform { .. }))
-        {
-            crate::game_loop::admin::transforms::refresh_transform_visuals(world, target_oid);
         }
     }
     true

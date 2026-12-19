@@ -37,17 +37,10 @@ fn instance(object_id: i32, item_id: i32, count: i64, enchant: i32) -> ItemInsta
 
 /// `RequestPrivateStoreManageSell` / the `PrivateStore` player action:
 /// open the setup window — the owner's sellable inventory items plus any
-/// already in the store. `packaged` opens it in **package** mode
-/// (`/packagesale`, action 61), which the client renders differently and
-/// echoes back in `SetPrivateStoreListSell`.
+/// already in the store (CT_0 `tryOpenPrivateSellStore(false)`; CT_0 never
+/// opens it in package mode).
 pub(crate) fn open_manage(world: &mut World, client_id: u32) {
     open_manage_kind(world, client_id, false);
-}
-
-/// The package-sell manage window (Java `PrivateStoreManageListSell(player,
-/// true)`).
-pub(crate) fn open_manage_package(world: &mut World, client_id: u32) {
-    open_manage_kind(world, client_id, true);
 }
 
 fn open_manage_kind(world: &mut World, client_id: u32, packaged: bool) {

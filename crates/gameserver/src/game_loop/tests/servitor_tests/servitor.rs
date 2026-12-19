@@ -610,16 +610,6 @@ fn a_summon_swing_puts_its_owner_in_combat_stance() {
     );
 }
 
-fn action_use_body(action_id: i32) -> Vec<u8> {
-    let mut w = PacketWriter::new();
-    w.write_i32(action_id);
-    w.write_i32(0);
-    w.write_i32(0);
-    w.write_i32(0);
-    w.write_u8(0);
-    w.into_bytes()
-}
-
 /// **Betray (1380)** turns somebody's servitor against them. Three things have
 /// to happen and a port that only did the first would look plausible: the AI
 /// points at the **owner**, the servitor stops taking orders ("your servitor is
@@ -674,19 +664,7 @@ fn betray_turns_a_servitor_against_its_owner_and_it_stops_obeying() {
     );
     // 3. It no longer obeys.
     drain(&mut out);
-    // The order dispatches through `ActionData.xml`'s handler table, which the
-    // fixture world ships empty — without the row the refusal below would be
-    // "no handler found" rather than "the servitor is unresponsive".
-    world.data.action_data.insert_row_for_test(
-        crate::game_loop::client::actions::action::SERVITOR_STOP,
-        "ServitorStop",
-        0,
-    );
-    crate::game_loop::client::actions::handle_request_action_use(
-        &mut world,
-        CID,
-        &action_use_body(crate::game_loop::client::actions::action::SERVITOR_STOP),
-    );
+    press(&mut world, crate::game_loop::client::actions::action::SERVITOR_STOP);
     let pkts = drain(&mut out);
     assert!(
         has_system_message(
@@ -698,8 +676,9 @@ fn betray_turns_a_servitor_against_its_owner_and_it_stops_obeying() {
 }
 
 /// **A summon does not fight back on its own.** Java's `Summon` is not an
-/// `Attackable`: `SummonAI.onEvtAttacked` retaliates only in the `ServitorMode`
-/// defending stance, and a fresh summon starts passive. The port used to run
+/// `Attackable`: `SummonAI.notifyActionAttacked` retaliates only in the
+/// defending stance, and a summon starts passive (CT_0 has no action that
+/// switches it). The port used to run
 /// every summon through the ordinary monster reaction, so it always retaliated
 /// — this is the gate that stops it.
 #[test]
@@ -734,48 +713,6 @@ fn a_passive_summon_does_not_fight_back() {
     );
 }
 
-/// `ServitorMode` option 2 — the defending stance. Now the same hit produces
-/// the retaliation Java's `defendAttack` does.
-#[test]
-fn servitor_mode_defending_makes_it_fight_back() {
-    let (mut world, _db, _l) = servitor_world();
-    let _rx = ingame_caster(&mut world, CID, OWNER, 0, 0);
-    let oid = summon_servitor(&mut world, OWNER, PANTHER, 283, 0, 0, 0).unwrap();
-    add_test_npc(&mut world, FOE, PANTHER, "Monster", 20, 200, 0, 0);
-
-    handle_servitor_action(&mut world, CID, OWNER, "ServitorMode", 2);
-    assert!(
-        world
-            .objects
-            .get_component::<ServitorOf>(&oid)
-            .unwrap()
-            .defending,
-        "the stance is set"
-    );
-
-    hit(&mut world, oid, FOE);
-
-    assert!(hate_for(&world, oid, FOE) > 0.0, "it takes the attacker");
-    assert_eq!(
-        world
-            .objects
-            .get_component::<NpcAi>(&oid)
-            .unwrap()
-            .intention,
-        NpcIntention::Attack
-    );
-
-    // Option 1 puts it back to passive.
-    handle_servitor_action(&mut world, CID, OWNER, "ServitorMode", 1);
-    assert!(
-        !world
-            .objects
-            .get_component::<ServitorOf>(&oid)
-            .unwrap()
-            .defending
-    );
-}
-
 /// `defendAttack`'s `owner != attacker` guard: a defending summon does not turn
 /// on its own master, however it got hit by them.
 #[test]
@@ -783,7 +720,13 @@ fn a_defending_summon_never_turns_on_its_owner() {
     let (mut world, _db, _l) = servitor_world();
     let _rx = ingame_caster(&mut world, CID, OWNER, 0, 0);
     let oid = summon_servitor(&mut world, OWNER, PANTHER, 283, 0, 0, 0).unwrap();
-    handle_servitor_action(&mut world, CID, OWNER, "ServitorMode", 2);
+    // CT_0 has no action that sets `SummonAI.setDefending`; the stance is set
+    // directly to exercise the guard.
+    world
+        .objects
+        .get_component_mut::<ServitorOf>(&oid)
+        .unwrap()
+        .defending = true;
 
     hit(&mut world, oid, OWNER);
 

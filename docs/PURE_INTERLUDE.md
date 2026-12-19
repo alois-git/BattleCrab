@@ -31,7 +31,7 @@ independently from the XML (comments stripped) and CT_0's Java loader.
 | SkillTreeData | `stats/players/skillTrees/**` | 89 classes, 13777 levels; 5 hero, 8 noble; no common tree in CT_0 | was 0 |
 | PledgeSkillTree | `stats/players/skillTrees/pledgeSkillTree.xml` | 64 levels, no sub-pledge tree | `<item>` costs now charged; was 0 |
 | KarmaData / XpLost | `stats/players/karmaLoss.xml`, `experienceLoss.xml` | 80 / 80 levels | |
-| ActionData | compiled from CT_0 `RequestActionUse` | 68 rows | CT_0 has no `ActionData.xml` |
+| PetSkillData (new) | `PetSkillData.xml` | servitor/pet skill rows | CT_0 has no `ActionData.xml`: `RequestActionUse` is ported as CT_0's action-id switch (`game_loop/client/actions.rs`); summon skill buttons resolve by AI parameter name or by id through this table |
 | EnchantSkillTreeData (new) | `EnchantSkillGroups.xml`, `EnchantSkillTreeData.xml` | 2 groups, 14551 rows | drives skill enchanting (`game_loop/skills/enchant.rs`); the Classic `EnchantSkillGroups` loader is removed |
 | SkillLearnData (new) | `SkillLearn.xml` | 217 trainers | `canTeach` for the enchant window and requests |
 | AugmentationData (new) | `stats/augmentation/*` | 22640 chances, 1780 skills | drives the refine flow (`game_loop::items::augment`); replaced the Classic `VariationData`. Augments persist in `item_augmentations` |
@@ -59,7 +59,8 @@ A boot on this datapack against a freshly migrated SQLite database spawns
 were made spawnable), 189 raid bosses, 9 grand bosses, 9 castles with 3689
 siege guards and 44 clan halls. The Classic loaders whose files CT_0 does not
 ship load nothing: `FishingData` (warns that `Fishing.xml` is missing),
-`TransformData`, `ItemAuctionData`.
+`ItemAuctionData`. The Classic `TransformData` loader is removed together with
+the transformation system (CT_0 has none).
 
 CT_0-only files with no loader (their system does not exist here yet):
 `DimensionalRift.xml` (Dimensional Rift), `MerchantPriceConfig.xml`,
@@ -183,6 +184,30 @@ along with the loader:
   computed, it cannot stall) and the NPC-dialog movement block
   (`PLAYER_MOVEMENT_BLOCK_TIME`) in `RequestMoveToLocationInVehicle`.
 
+- **RequestActionUse** — CT_0's action-id switch replaces the Classic
+  `ActionData` shim: sit/stand (queued sit on arrival, castle-lord throne
+  `ChairSit`), run/walk, private stores and manufacture (10/28/37/51),
+  pet/servitor follow/attack/stop/move/
+  unsummon (CT_0 `validateSummon`, uncontrollable/betrayed, level-gap
+  `canControl`), mount/dismount (38, CT_0 `mountPlayer`), social actions,
+  siege-weapon and summon skills (by AI parameter name or by id via
+  `PetSkillData`). Unknown ids are silent. Not ported: siege-golem mode (32),
+  the baby-pet aux mode, and `Summon.canAttack`'s olympiad/siege-friend/
+  locked-target legs.
+- **No transformations** — CT_0 has no transformation system: the
+  `Transformation` effect, `CanTransform`/`CanUntransform`/
+  `CannotUseInTransform` conditions, `TransformData`, `//transform*`,
+  `//ride_horse|bike|wolf`, transform stat/speed overrides, the water/siege
+  untransform legs and the TvT/sell-buff/mount transform refusals are gone.
+  Cursed weapons grant their skill plus Void Burst/Flow (CT_0). The
+  `characters.transform_id` column is left in the schema (unused).
+  `AltTransformationWithoutQuest` is dropped from `Character.ini`.
+- **Classic admin leftovers removed** — `//playmovie` (Interlude has no scene
+  player) with its `InMovie` state, `//settruehero` and `Player.true_hero`
+  (no `isTrueHero` in CT_0). `//ave_abnormal` follows CT_0: a toggle that
+  re-serves the static `html/admin/ave_abnormal.htm` (no generated, paged
+  list).
+
 ## Karma / PvP (backlog #7)
 
 Classic's signed *reputation* is gone; the CT_0 karma model replaces it end to
@@ -242,7 +267,7 @@ Found while moving the tests; each is a CT_0 rule the engine does not have yet:
   Q10866, Q10993–Q11023. Ketra/Varka teleport answers `Teleport`, CT_0 sends
   `TELEPORT`.
 - Admin pages missing in CT_0: castlemanage, cond_override, getbuffs,
-  mobgroup, primepoints, skills.htm, tele/other.html, transform.
+  mobgroup, primepoints, skills.htm, tele/other.html.
 
 ## Datapack migration
 
@@ -261,17 +286,9 @@ the CT_0 source.
 | `game_loop::tests::abnormal_tests::lifecycle::a_next_action_attack_skill_leaves_the_caster_swinging` | no CT_0 skill declares <nextAction> (CT_0 Skill.java reads only nextAction; the 51 <nextActionAttack> tags are read by no CT_0 code), so the parse has no real carrier — the behaviour stays covered by finishing_a_next_action_cast_starts_the_attack_intent | none — the content does not exist in CT_0; the mechanism stays covered by synthetic tests where they exist |
 | `game_loop::tests::abnormal_tests::targeting::the_others_target_type_refuses_the_caster_with_its_own_message` | no CT_0 skill uses targetType OTHERS (CT_0 Battle Stance 426 is SELF, stats/skills/00400-00499.xml) | none — the content does not exist in CT_0; the mechanism stays covered by synthetic tests where they exist |
 | `game_loop::tests::admin_tests::castle::admin_castlemanage_ownership_and_side` | CT_0 has no //castlemanage (Classic AdminCastle, castle sides) — no handler in scripts/handlers and no page in html/admin | port the CT_0 admin handler/page |
-| `game_loop::tests::admin_tests::effects::ave_abnormal_without_args_serves_the_paged_effect_list` | CT_0 AdminEffects answers a bare //ave_abnormal with a usage line and serves a static html/admin/ave_abnormal.htm (named buttons, no PageBuilder list) — the handler still follows Classic and needs porting | port the CT_0 admin handler/page |
-| `game_loop::tests::admin_tests::effects::ave_menu_pager_is_the_numbered_default_handler` | CT_0 AdminEffects answers a bare //ave_abnormal with a usage line and serves a static html/admin/ave_abnormal.htm (named buttons, no PageBuilder list) — the handler still follows Classic and needs porting | port the CT_0 admin handler/page |
 | `game_loop::tests::admin_tests::skills::admin_getbuffs_lists_active_buffs` | CT_0 AdminBuffs renders html/admin/getbuff_skills.htm / getbuff_effects.htm with its own pager; Classic getbuffs.htm does not exist in CT_0 — the handler still follows Classic and needs porting | port the CT_0 admin handler/page |
 | `game_loop::tests::admin_tests::skills::admin_getbuffs_pages_at_three` | CT_0 AdminBuffs renders html/admin/getbuff_skills.htm / getbuff_effects.htm with its own pager; Classic getbuffs.htm does not exist in CT_0 — the handler still follows Classic and needs porting | port the CT_0 admin handler/page |
 | `game_loop::tests::admin_tests::skills::getbuffs_follows_an_npc_target_and_a_name_argument` | CT_0 AdminBuffs renders html/admin/getbuff_skills.htm / getbuff_effects.htm with its own pager; Classic getbuffs.htm does not exist in CT_0 — the handler still follows Classic and needs porting | port the CT_0 admin handler/page |
-| `game_loop::tests::admin_tests::transforms::admin_ride_bike_transforms_and_reverts` | CT_0 Interlude has no transformation system (no stats/transformations, no Transformation effect in its skills) | none — Classic-only system; drop with the Classic-feature cleanup |
-| `game_loop::tests::admin_tests::transforms::admin_transform_refused_in_water` | CT_0 Interlude has no transformation system (no stats/transformations, no Transformation effect in its skills) | none — Classic-only system; drop with the Classic-feature cleanup |
-| `game_loop::tests::admin_tests::transforms::admin_transform_swaps_and_restores_the_action_bar` | CT_0 Interlude has no transformation system (no stats/transformations, no Transformation effect in its skills) | none — Classic-only system; drop with the Classic-feature cleanup |
-| `game_loop::tests::admin_tests::transforms::dismount_skill_reverts_gm_ride_transform` | CT_0 Interlude has no transformation system (no stats/transformations, no Transformation effect in its skills) | none — Classic-only system; drop with the Classic-feature cleanup |
-| `game_loop::tests::admin_tests::transforms::transform_base_replaces_the_weapon_only_for_non_combat_forms` | CT_0 Interlude has no transformation system (no stats/transformations, no Transformation effect in its skills) | none — Classic-only system; drop with the Classic-feature cleanup |
-| `game_loop::tests::admin_tests::transforms::transform_skills_never_persist` | CT_0 Interlude has no transformation system (no stats/transformations, no Transformation effect in its skills) | none — Classic-only system; drop with the Classic-feature cleanup |
 | `game_loop::tests::area_scripts_tests::ketra_teleporter_serves_only_level_four_allies` | CT_0 KetraOrcSupport.java answers TELEPORT with TeleporterData list<allianceLevel> (Ketra.xml has list1/list2); the Classic script answers Teleport with 31376-04/05.html, which CT_0 does not ship | re-port `KetraOrcSupport` / `VarkaSilenosSupport` from CT_0 |
 | `game_loop::tests::basic_property_tests::a_landed_stun_accrues_and_a_resisted_one_does_not` | CT_0 has no basic-property resist accrual, and its <basicProperty> is a BaseStat (CON/MEN/WIT/DEX) feeding Formulas.calcEffectSuccess, not Classic PHYSICAL/MAGIC — Stun Attack 100 is CON (stats/skills/00100-00199.xml) | port CT_0 `Formulas.calcEffectSuccess` |
 | `game_loop::tests::clan_hall_tests::a_function_id_is_found_by_its_type_name` | CT_0 ships no ResidenceFunctions.xml — its clan-hall functions are ClanHall config + ClanHallManager.java — so the Classic function catalogue loads empty | port CT_0 clan-hall functions (`ClanHallManager`) |
@@ -311,7 +328,6 @@ the CT_0 source.
 | `game_loop::tests::others_scripts_tests::castle_teleporter_serves_defenders_during_a_siege` | CT_0 CastleTeleporter.java only drives the mass teleporters (teleporter-01..03.html); 35092-35546 are `CastleDoorman` npcs in CT_0, so the Classic siege-post teleporter flow does not exist | port CT_0 `CastleDoorman` / `CastleTeleporter` |
 | `game_loop::tests::others_scripts_tests::castle_warehouse_pays_out_blood_alliances_once` | CT_0 ships no Blood Alliance item 9911 (no stats/items/09900-09999.xml), so the payout has nothing to give | none — the content does not exist in CT_0; the mechanism stays covered by synthetic tests where they exist |
 | `game_loop::tests::others_scripts_tests::doorman_first_talk_needs_the_open_door_privilege` | CT_0 has no CastleDoorManager script: castle doormen are the `CastleDoorman` instance class serving `html/doorman/*.htm` | port CT_0 `CastleDoorman` / `CastleTeleporter` |
-| `game_loop::tests::player_actions_tests::the_real_action_data_binds_all_eight_tactical_rows` | CT_0's RequestActionUse has no tactical-sign actions (ids 78..=85) — a post-Interlude feature | none — the content does not exist in CT_0; the mechanism stays covered by synthetic tests where they exist |
 | `game_loop::tests::quests_tests::class_quests::dwarf::artisan_dead_branch_is_dead_at_both_ends` | CT_0 Q00418_PathOfTheArtisan.java registers 31956, so the Classic dead branch is live; re-port Q00418 from CT_0 | re-port the quest script from CT_0 Java |
 | `game_loop::tests::quests_tests::class_quests::elf::elven_wizard_quest_pages_exist_in_dist` | Q00408 script returns 30414-12, which CT_0 neither ships nor names; re-port Q00408 from CT_0 | re-port the quest script from CT_0 Java |
 | `game_loop::tests::quests_tests::class_quests::human_fighter::warrior_rogue_quest_pages_exist_in_dist` | Q00401 script returns 30010-02a.htm, which CT_0 neither ships nor names; re-port Q00401 from CT_0 | re-port the quest script from CT_0 Java |
@@ -330,8 +346,6 @@ the CT_0 source.
 | `game_loop::tests::quests_tests::tutorial::newbie_guide_first_talk_replaces_the_default_chat_window` | CT_0 has no NewbieGuide script; 30598-30602 are driven by ai/others/NewbieHelper (different flow and pages) | port CT_0 `ai/others/NewbieHelper` |
 | `game_loop::tests::quests_tests::tutorial::newbie_guide_turns_away_other_races` | CT_0 has no NewbieGuide script; 30598-30602 are driven by ai/others/NewbieHelper (different flow and pages) | port CT_0 `ai/others/NewbieHelper` |
 | `game_loop::tests::skills_tests::buffs::mp_consume_per_level_toggle_drains_mp_and_self_deactivates` | CT_0 MpConsumePerLevel drains power x ticksMultiplier x (level-1)/7.5; the engine drains Classic's power x ticksMultiplier | port CT_0 `MpConsumePerLevel` formula |
-| `game_loop::tests::skills_tests::buffs::transformation_skill_polymorphs_and_reverts_on_expiry` | CT_0 Interlude has no transformation system (no stats/transformations, no Transformation effect in its skills) | none — Classic-only system; drop with the Classic-feature cleanup |
-| `game_loop::tests::skills_tests::cast::a_non_combat_transform_is_refused_a_walk_to_cast` | CT_0 Interlude has no transformation system (no stats/transformations, no Transformation effect in its skills) | none — Classic-only system; drop with the Classic-feature cleanup |
 | `game_loop::tests::skills_tests::learning::delevel_filter_on_select_keeps_passive_stats` | asserts Spellcraft -50% casting speed (166); the engine keeps Classic's 0.7 MAttackSpeed floor (233), CT_0 has none | port CT_0 stat finalizers (`MAttackSpeedFinalizer`, `PAccuracyFinalizer`, …) |
 | `game_loop::tests::skills_tests::learning::live_delevel_removes_passive_and_recomputes_stats` | asserts Spellcraft -50% casting speed (166); the engine keeps Classic's 0.7 MAttackSpeed floor (233), CT_0 has none | port CT_0 stat finalizers (`MAttackSpeedFinalizer`, `PAccuracyFinalizer`, …) |
 | `game_loop::tests::skills_tests::passives::human_mystic_lvl1_full_loadout_matches_java_client` | the panel numbers are Classic finalizer outputs; CT_0's finalizers differ (PAccuracyFinalizer is sqrt(DEX)*6 + level, and CT_0 Spellcraft 163 is a -50% non-robe penalty, not a robe bonus) — re-derive once the stat finalizers are ported | port CT_0 stat finalizers (`MAttackSpeedFinalizer`, `PAccuracyFinalizer`, …) |

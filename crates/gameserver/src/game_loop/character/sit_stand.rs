@@ -1,5 +1,5 @@
-//! Sitting — `Player.sitDown()` / `standUp()` plus the `SitStand` player
-//! action (`ActionData.xml` id 0, the `/sit` and `/stand` commands).
+//! Sitting — `Player.sitDown()` / `standUp()` plus CT_0 `RequestActionUse`
+//! 0's `useSit` (the `/sit` and `/stand` commands), thrones included.
 //!
 //! The port had no seated state at all, which left a trail of TODOs across five
 //! milestones: the regen bonus (`MoveType::Sitting`), the `/mount` refusal, the
@@ -15,10 +15,9 @@
 //! the cast/mount refusals) follows the **flag**; anything asking "may they
 //! act" follows the block.
 //!
-//! Not ported: the **chair** branch (`ChairSit` on a type-1 `StaticObject`) —
-//! `SitStand` only takes it when the player has such an object targeted and in
-//! range, and no throne/bench is interactive on this dist; and the queued
-//! sit-on-arrival `NextAction`, which needs an AI next-action slot.
+//! Thrones: a castle-owning clan member who targets their castle's throne
+//! (`StaticObjects.xml` type 1, within 150) sits *on* it (`ChairSit`); a
+//! second sitter just sits beside it.
 
 use crate::game_loop::helpers::is_dead;
 use crate::game_loop::helpers::send_sm_to_player;
@@ -62,9 +61,12 @@ pub(crate) fn is_resting(world: &World, object_id: i32) -> bool {
     is_sitting(world, object_id)
 }
 
-/// The `SitStand` player action (id 0) — Java's `useSit`, minus the chair
-/// branch: toggle between seated and standing.
-pub(crate) fn handle_sit_stand(world: &mut World, object_id: i32) {
+/// CT_0 `StaticObject.INTERACTION_DISTANCE`.
+const THRONE_INTERACTION_DISTANCE: f64 = 150.0;
+
+/// CT_0 `RequestActionUse.useSit(player, target)` — action 0: toggle between
+/// seated and standing, sitting on a throne when one is targeted.
+pub(crate) fn handle_sit_stand(world: &mut World, object_id: i32, target: Option<i32>) {
     // `if (player.getMountType() != MountType.NONE) return false;` — a rider
     // cannot sit, and the toggle does nothing at all rather than dismounting.
     if world
@@ -72,6 +74,21 @@ pub(crate) fn handle_sit_stand(world: &mut World, object_id: i32) {
         .get_component::<Player>(&object_id)
         .is_some_and(Player::is_mounted)
     {
+        return;
+    }
+    if !is_sitting(world, object_id)
+        && let Some(throne_id) = target.and_then(|t| throne_in_reach(world, object_id, t))
+        && is_own_throne(world, object_id, target.unwrap_or(0))
+        && !is_throne_taken(world, object_id, target.unwrap_or(0), throne_id)
+    {
+        let cs = server_packets::chair_sit(object_id, throne_id);
+        crate::game_loop::helpers::send_to_player(world, object_id, cs.clone());
+        sit_down(world, object_id);
+        world.objects.add_components(
+            &object_id,
+            crate::model::components::player::ThroneSeat(throne_id),
+        );
+        broadcast::broadcast_to_others(world, object_id, &cs);
         return;
     }
     // `if (player.isFakeDeath()) stopEffects(FAKE_DEATH)` — the toggle is how
@@ -88,6 +105,78 @@ pub(crate) fn handle_sit_stand(world: &mut World, object_id: i32) {
     } else {
         sit_down(world, object_id);
     }
+}
+
+/// The throne's template id when `target` is a type-1 static object inside a
+/// castle and within reach (2D) of the player.
+pub(crate) fn throne_in_reach(world: &World, object_id: i32, target: i32) -> Option<i32> {
+    let static_id = world
+        .objects
+        .get_component::<crate::model::static_object::StaticObj>(&target)?
+        .static_id;
+    let is_throne = world
+        .data
+        .static_object_data
+        .objects
+        .iter()
+        .any(|t| t.id == static_id && t.kind == 1);
+    if !is_throne {
+        return None;
+    }
+    let (me, it) = (maybe_position(world, object_id)?, maybe_position(world, target)?);
+    let (dx, dy) = ((me.x - it.x) as f64, (me.y - it.y) as f64);
+    if dx * dx + dy * dy > THRONE_INTERACTION_DISTANCE * THRONE_INTERACTION_DISTANCE {
+        return None;
+    }
+    world.data.zone_data.siege_castle_at(it.x, it.y, it.z)?;
+    Some(static_id)
+}
+
+/// CT_0 `isOwnThrone`: the throne stands in a castle owned by the player's
+/// clan.
+fn is_own_throne(world: &World, object_id: i32, throne_oid: i32) -> bool {
+    let Some(pos) = maybe_position(world, throne_oid) else {
+        return false;
+    };
+    let Some(castle_id) = world.data.zone_data.siege_castle_at(pos.x, pos.y, pos.z) else {
+        return false;
+    };
+    let clan_id = world
+        .objects
+        .get_component::<Player>(&object_id)
+        .map_or(0, |p| p.clan_id);
+    clan_id > 0 && crate::game_loop::manor::castle_owner_clan_id(world, castle_id) == Some(clan_id)
+}
+
+/// CT_0 `isThroneTaken`: a seated player near the throne already holds it.
+fn is_throne_taken(world: &World, object_id: i32, throne_oid: i32, throne_id: i32) -> bool {
+    let Some(region) = world
+        .objects
+        .get_component::<crate::model::components::space::RegionCell>(&throne_oid)
+        .map(|r| r.0)
+    else {
+        return false;
+    };
+    world.players_visible_from(region).any(|oid| {
+        oid != object_id
+            && is_sitting(world, oid)
+            && world
+                .objects
+                .get_component::<crate::model::components::player::ThroneSeat>(&oid)
+                .is_some_and(|seat| seat.0 == throne_id)
+    })
+}
+
+/// CT_0 `RequestActionUse` 0's queued branch: the player pressed Sit while
+/// moving, so `useSit` runs once they arrive. Called from the movement tick.
+pub(crate) fn on_player_arrived(world: &mut World, object_id: i32) {
+    let Some(pending) = world
+        .objects
+        .remove_component::<crate::model::components::player::SitOnArrival>(&object_id)
+    else {
+        return;
+    };
+    handle_sit_stand(world, object_id, pending.target);
 }
 
 /// Java `Player.sitDown(checkCast = true)`.
@@ -191,6 +280,9 @@ pub(crate) fn stand_up(world: &mut World, object_id: i32) {
     // gate would also catch this, but not until the next tick fires: without
     // this the player keeps paying MP upkeep for up to a full interval after
     // standing, and the buff icon lingers that long too.
+    world
+        .objects
+        .remove_component::<crate::model::components::player::ThroneSeat>(&object_id);
     stop_relaxing(world, object_id);
     broadcast_wait_type(world, object_id, WT_STANDING);
     // The flag clears only when the animation finishes, not now.

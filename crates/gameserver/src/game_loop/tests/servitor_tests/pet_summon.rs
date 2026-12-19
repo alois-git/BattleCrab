@@ -350,10 +350,12 @@ fn the_pet_window_orders_reach_the_pet() {
     let collar = give_collar(&mut world);
     park_collar(&mut world, collar);
     let pet = summon_pet(&mut world, OWNER).expect("summoned");
-    add_test_npc(&mut world, FOE, PANTHER, "Monster", 20, 200, 0, 0);
+    // A real monster template: `Summon.canAttack` needs an auto-attackable
+    // target when Ctrl is not held.
+    add_test_npc(&mut world, FOE, 20120, "Monster", 20, 200, 0, 0);
     world.objects.add_components(&OWNER, TargetRef(Some(FOE)));
 
-    handle_pet_action(&mut world, CID, OWNER, "PetAttack", 0);
+    press(&mut world, 16); // PetAttack
     assert!(
         hate_for(&world, pet, FOE) > 0.0,
         "PetAttack takes the target"
@@ -367,7 +369,7 @@ fn the_pet_window_orders_reach_the_pet() {
         "and stops trailing"
     );
 
-    handle_pet_action(&mut world, CID, OWNER, "PetStop", 0);
+    press(&mut world, 17); // PetStop
     assert_eq!(hate_for(&world, pet, FOE), 0.0, "PetStop drops the target");
     assert!(
         world
@@ -378,7 +380,7 @@ fn the_pet_window_orders_reach_the_pet() {
         "and resumes following"
     );
 
-    handle_pet_action(&mut world, CID, OWNER, "PetHold", 0);
+    press(&mut world, 15); // PetHold
     assert!(
         !world
             .objects
@@ -405,7 +407,7 @@ fn unsummoning_a_pet_refuses_in_combat_and_otherwise_stores_it() {
         .get_component_mut::<model::components::combat::AttackState>(&pet)
         .unwrap()
         .stance_until_tick = world.tick + 100;
-    handle_pet_action(&mut world, CID, OWNER, "UnsummonPet", 0);
+    press(&mut world, 19); // UnsummonPet
     assert!(pet_of(&world, OWNER).is_some(), "refused mid-fight");
 
     // Out of combat → gone, and the fed value reached the owner's saved row.
@@ -417,7 +419,7 @@ fn unsummoning_a_pet_refuses_in_combat_and_otherwise_stores_it() {
     // Above the wolf's 55 % hunger limit — below it the *hungry* refusal fires
     // first, which is a different branch and a different message.
     world.objects.get_component_mut::<PetOf>(&pet).unwrap().fed = 200;
-    handle_pet_action(&mut world, CID, OWNER, "UnsummonPet", 0);
+    press(&mut world, 19); // UnsummonPet
 
     assert!(pet_of(&world, OWNER).is_none(), "the pet is put away");
     assert_eq!(

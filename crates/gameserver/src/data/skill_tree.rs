@@ -47,16 +47,11 @@ pub const NOBLE_SKILL_TREE_FILE: &str = "data/stats/players/skillTrees/nobleSkil
 pub const GM_SKILL_TREE_FILE: &str = "data/stats/players/skillTrees/gameMasterSkillTree.xml";
 pub const GM_AURA_SKILL_TREE_FILE: &str =
     "data/stats/players/skillTrees/gameMasterAuraSkillTree.xml";
-/// The two trees that exist only to feed `isSkillAllowed`'s allow-list here.
-/// Neither is teachable in this port — there is no `RequestAcquireSkill`
-/// `FISHING` path and no transformation learning — but Java's check consults
-/// them, so a row from either must survive it. Parsing them is what makes the
-/// check correct by construction instead of by argument.
+/// The tree that exists only to feed `isSkillAllowed`'s allow-list here. It
+/// is not teachable in this port — there is no `RequestAcquireSkill` `FISHING`
+/// path — but Java's check consults it, so a row from it must survive. Parsing
+/// it is what makes the check correct by construction instead of by argument.
 pub const FISHING_SKILL_TREE_FILE: &str = "data/stats/players/skillTrees/fishingSkillTree.xml";
-/// Classic's transformation tree. CT_0 (Interlude) has no transformations and
-/// ships no such file; kept as a probe so the allow-list stays a union of
-/// whatever trees the datapack carries.
-pub const TRANSFORM_SKILL_TREE_FILE: &str = "data/stats/players/skillTrees/transformSkillTree.xml";
 
 /// Java `CommonSkill.EXPERTISE` (239): the one skill `checkPlayerSkills`
 /// verifies with no level grace — its level *is* the wearable grade, so it may
@@ -127,11 +122,10 @@ pub struct SkillTreeData {
     /// learn condition and grants outright.
     gm_skills: Vec<Skill>,
     gm_aura_skills: Vec<Skill>,
-    /// `(skill_id, skill_level, races)` from `fishingSkillTree.xml` and
-    /// `transformSkillTree.xml` — the input to Java's `_skillsByRaceHashCodes`
+    /// `(skill_id, skill_level, races)` from `fishingSkillTree.xml` — the input to Java's `_skillsByRaceHashCodes`
     /// (entries that name races) and the race-less part of
     /// `_allSkillsHashCodes`. Read by [`Self::is_skill_allowed`] and nothing
-    /// else: this port teaches neither tree.
+    /// else: this port does not teach it.
     check_only_entries: Vec<(i32, i32, Vec<crate::enums::Race>)>,
 }
 
@@ -160,11 +154,8 @@ impl SkillTreeData {
         let gm_aura_skills = parse_hero_tree(&format!("{file_path}{GM_AURA_SKILL_TREE_FILE}"));
         // Same flat `<skill id level/>` shape as the hero tree.
         let noble_skills = parse_hero_tree(&format!("{file_path}{NOBLE_SKILL_TREE_FILE}"));
-        let mut check_only_entries =
+        let check_only_entries =
             parse_check_only_tree(&format!("{file_path}{FISHING_SKILL_TREE_FILE}"));
-        check_only_entries.extend(parse_check_only_tree(&format!(
-            "{file_path}{TRANSFORM_SKILL_TREE_FILE}"
-        )));
         let total: usize = trees.values().map(|v| v.len()).sum();
         info!(
             "SkillTreeData: Loaded skill trees for {} classes ({total} skill levels), {} common + {} hero skills.",
@@ -269,8 +260,8 @@ impl SkillTreeData {
     /// 3. `_loading` — a reload guard with no counterpart here: the port's trees
     ///    are built once at boot, before any character loads.
     /// 4. The complete class tree (class chain ∪ commons).
-    /// 5. The race-scoped fishing/transform entries.
-    /// 6. The race-less fishing/transform/commons entries, plus the collect,
+    /// 5. The race-scoped fishing entries.
+    /// 6. The race-less fishing/commons entries, plus the collect,
     ///    ability and alchemy trees — **none of which ship on this dist**, so 5
     ///    and 6 collapse onto [`Self::check_only_entries`] plus the commons the
     ///    class tree already carries.
@@ -675,7 +666,7 @@ fn push_learn(
 }
 
 /// Parse `heroSkillTree.xml` (Java `getHeroSkillTree`): a flat `<skill>` list.
-/// `fishingSkillTree.xml` / `transformSkillTree.xml` → `(id, level, races)`.
+/// `fishingSkillTree.xml` → `(id, level, races)`.
 /// Only the three things `isSkillAllowed` reads; the `<item>`, `getLevel` and
 /// `preRequisiteSkill` children are deliberately dropped, because nothing here
 /// ever *teaches* these.

@@ -44,7 +44,6 @@ async fn user_info_test() {
 
         base_sp: 0,
         is_hero: false,
-        true_hero: false,
         tele_mode: Default::default(),
         blink_active: false,
         falling_until_tick: 0,
@@ -119,8 +118,6 @@ async fn user_info_test() {
         char_info_pending: false,
         trade_refusal: false,
         cond_overrides: 0,
-        transform_id: 0,
-        transform_display_id: 0,
         store_type: 0,
         spawn_protect_end_tick: 0,
         lost_exp_on_death: 0,

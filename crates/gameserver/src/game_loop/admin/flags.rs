@@ -310,66 +310,6 @@ pub(super) fn toggle_flag_on_target(
     );
 }
 
-/// Entries per page of the effect list — Java's `PageBuilder.newBuilder(…, 100,
-/// …)`. The 206 effects page as 100/100/6, and a full page of Java's markup
-/// renders to ~11k characters, clear of the ~17k a `NpcHtmlMessage` may not
-/// exceed.
-const AVE_PAGE_SIZE: usize = 100;
-
-/// The `//ave_abnormal` menu — `data/html/admin/ave_abnormal.htm` filled with a
-/// button per `AbnormalVisualEffect` (Java pages `AbnormalVisualEffect.values()`
-/// through `PageBuilder` + `DefaultPageHandler`/`ButtonsStyle`). Each button
-/// re-enters the command with the effect name, which toggles it.
-///
-/// `AdminEffects` never calls `PageBuilder.pageHandler()`, so the pager is the
-/// builder's default — **numbered** page buttons, not the `<< < > >>` strip of
-/// `NextPrevPageHandler`, which this page never uses.
-fn show_ave_menu(world: &World, client_id: u32, page: i32) {
-    let all = crate::model::skill::abnormal::ABNORMAL_VISUAL_EFFECTS;
-    // Java `PageBuilder.build()`: pages = ceil(n / size), render the pager only
-    // past a single page, then clamp the page.
-    let pages =
-        (all.len() / AVE_PAGE_SIZE + usize::from(!all.len().is_multiple_of(AVE_PAGE_SIZE))) as i32;
-    let pager = if pages > 1 {
-        super::spawn::default_pager("bypass -h admin_ave_abnormal", page, pages)
-    } else {
-        String::new()
-    };
-    // Faithful to Java's `if (_currentPage > pages) _currentPage = pages - 1`:
-    // the clamp tests `>`, not `>=`, so a hand-typed page *equal* to the count
-    // (`//ave_abnormal 3` of 3) runs off the end and lists nothing. No pager
-    // button can reach it — they only ever link 0..pages-1.
-    let current = if page > pages { pages - 1 } else { page.max(0) };
-    let start = (AVE_PAGE_SIZE as i32 * current).max(0) as usize;
-
-    // Java's body handler: one full-width button per effect, no table around
-    // them — the htm's own `<center>` lays them out.
-    let mut body = String::new();
-    for (name, mask, _kind) in all.iter().skip(start).take(AVE_PAGE_SIZE) {
-        body.push_str(&format!(
-            "<button action=\"bypass admin_ave_abnormal {name}\" align=left icon=teleport>\
-             {name}({mask})</button>"
-        ));
-    }
-    // Java wraps the pager whenever the list is non-empty (`getPages() > 0`).
-    let pages_html = if pages > 0 {
-        format!("<table width=280 cellspacing=0><tr>{pager}</tr></table>")
-    } else {
-        String::new()
-    };
-    super::menu::show_admin_html_replace(
-        world,
-        client_id,
-        "ave_abnormal.htm",
-        &[("abnormals", body), ("pages", pages_html)],
-    );
-    helpers::send_message(
-        world,
-        client_id,
-        "Usage: //ave_abnormal <AbnormalVisualEffect> [radius]",
-    );
-}
-
 /// Java `Creature.updateAbnormalVisualEffects()` for a GM-pinned effect: on
 /// Interlude the masks ride `UserInfo`/`CharInfo`, so a `broadcastUserInfo`
 /// covers the owner and everyone around.
@@ -383,25 +323,23 @@ pub(super) fn push_admin_visuals(world: &mut World, target: i32) {
 /// effect when absent and stops it when present, which is what makes the
 /// command a toggle.
 ///
-/// Now that the visual runtime exists (G19), this is just a pinned entry in
-/// `AdminVisuals` folded alongside the buff-derived ones.
+/// CT_0 then re-serves the static `html/admin/ave_abnormal.htm` (Java's
+/// `if (command.contains("menu") || command.contains("ave_")) showMainPage`) —
+/// a fixed button page, not a generated list. A bare `//ave_abnormal` answers
+/// with the usage line and the same page; an unknown name returns `false`
+/// before the page is shown.
 pub(super) fn admin_ave_abnormal(world: &mut World, client_id: u32, object_id: i32, args: &[&str]) {
     use crate::model::components::player::AdminVisuals;
 
-    // Java: `if ((param1 != null) && !Util.isDigit(param1))` applies the
-    // effect; anything else — no argument at all, or a page number from the
-    // pager — opens the menu. The port only ever printed a usage line, so the
-    // Game panel's "Abnormal Visual Effects" button led to a dead end.
-    let first = args.first().copied();
-    let page = match first {
-        None => Some(0),
-        Some(a) => a.parse::<i32>().ok(),
-    };
-    if let Some(page) = page {
-        show_ave_menu(world, client_id, page);
+    let Some(&name) = args.first() else {
+        helpers::send_message(
+            world,
+            client_id,
+            "Usage: //ave_abnormal <AbnormalVisualEffect> [radius]",
+        );
+        super::menu::show_admin_html(world, client_id, "ave_abnormal.htm");
         return;
-    }
-    let name = first.unwrap_or_default();
+    };
     let Some(ave) = crate::model::skill::abnormal::abnormal_visual_index(&name.to_uppercase())
     else {
         helpers::send_message(
@@ -433,38 +371,35 @@ pub(super) fn admin_ave_abnormal(world: &mut World, client_id: u32, object_id: i
         vec![target::current(world, object_id).unwrap_or(object_id)]
     };
 
-    let mut toggled_on = 0;
     for target in &targets {
-        let now_on = {
+        {
             let entry = world.objects.get_component_mut::<AdminVisuals>(target);
             match entry {
                 Some(v) => {
                     if let Some(pos) = v.0.iter().position(|&x| x == ave) {
                         v.0.remove(pos);
-                        false
                     } else {
                         v.0.push(ave);
-                        true
                     }
                 }
                 None => {
                     world
                         .objects
                         .add_components(target, AdminVisuals(vec![ave]));
-                    true
                 }
             }
-        };
-        toggled_on += i32::from(now_on);
+        }
         push_admin_visuals(world, *target);
     }
-    helpers::send_message(
-        world,
-        client_id,
-        &format!(
-            "{name}: enabled on {toggled_on}, disabled on {} of {} target(s).",
-            targets.len() as i32 - toggled_on,
-            targets.len()
-        ),
-    );
+    let line = if radius > 0 {
+        format!("Affected all characters in radius {radius} by {name} abnormal visual effect.")
+    } else {
+        let who = targets
+            .first()
+            .map(|&t| crate::game_loop::helpers::object_name(world, t))
+            .unwrap_or_default();
+        format!("{who} affected by {name} abnormal visual effect.")
+    };
+    helpers::send_message(world, client_id, &line);
+    super::menu::show_admin_html(world, client_id, "ave_abnormal.htm");
 }

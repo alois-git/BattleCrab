@@ -1143,16 +1143,9 @@ pub(crate) fn build_condition(c: &ParsedCondition, level: i32, sub: i32) -> Opti
         "OpUnlock" => Some(SkillCondition::Unlock),
         "OpTargetPc" => Some(SkillCondition::TargetPc),
         "OpCallPc" => Some(SkillCondition::CallPc),
-        "CanTransform" => Some(SkillCondition::CanTransform),
-        "CanUntransform" => Some(SkillCondition::CanUntransform),
         "CanSummon" => Some(SkillCondition::CanSummon),
         "CanSummonPet" => Some(SkillCondition::CanSummonPet),
         "OpMainjob" => Some(SkillCondition::OpMainjob),
-        "CannotUseInTransform" => Some(SkillCondition::CannotUseInTransform {
-            // Java `params.getInt("transformId", 0)`: 0 means "any
-            // transformation", a positive id means that one only.
-            transform_id: num("transformId").unwrap_or(0),
-        }),
         "OpPledge" => Some(SkillCondition::OpPledge {
             level: num("level").unwrap_or(0),
         }),

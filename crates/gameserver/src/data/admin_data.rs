@@ -321,7 +321,7 @@ mod tests {
         assert_eq!(data.access_levels.len(), 10);
         assert_eq!(data.highest_level(), 100);
         // AdminCommands.xml command count (verified against the raw file).
-        assert_eq!(data.command_rights.len(), 458);
+        assert_eq!(data.command_rights.len(), 449);
     }
 
     #[test]

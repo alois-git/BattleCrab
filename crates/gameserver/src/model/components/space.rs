@@ -231,21 +231,6 @@ pub struct FallingDamage {
     pub damage: i32,
 }
 
-/// Java `Player._movieHolder` — a client cinematic is playing for this
-/// player. On this dist the only route in is the GM's `//playmovie` (no
-/// quest or boss script calls `playMovie`). Present from `ExStartScenePlayer`
-/// until the client's own `EndScenePlayer` notice, or until a
-/// `RequestExEscapeScene` vote when the movie is escapable; a second
-/// `playMovie` while one is running is refused, as in Java.
-#[derive(Component, Debug, Clone, Copy)]
-pub struct InMovie {
-    /// The `Movie` enum's client id — echoed back by `EndScenePlayer` and
-    /// written into `ExStopScenePlayer`.
-    pub movie_id: i32,
-    /// `Movie.isEscapable()` — whether Esc (`RequestExEscapeScene`) may end it.
-    pub escapable: bool,
-}
-
 /// `AdminDebug`'s per-GM visualizer state (`//debug doors|geodata|movement`):
 /// which draw loops are on, the anchor the last frame was drawn from (redraw
 /// after moving > 15 units, like Java's `PLAYER_*_LOCATIONS`), the door ids

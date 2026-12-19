@@ -152,19 +152,6 @@ pub(super) fn build(cx: &Cx<'_>) -> Option<Vec<skill::effects::SkillEffect>> {
             }
             vec![skill::effects::SkillEffect::BlockAbnormalSlot { slots }]
         }
-        // "Transform <Monster>" scroll family (541-558, 617-674):
-        // polymorph the caster into `transformationId`. No stat
-        // modifier of its own — the transform template's own
-        // stat/speed/skill overrides apply via
-        // `admin::transforms::apply_transform_state` — so without
-        // this arm the effect fell through to `EFFECT_REGISTRY`,
-        // wasn't found, and the buff was dropped whole.
-        "Transformation" => match param("transformationId") {
-            Some(id) if id != 0.0 => vec![skill::effects::SkillEffect::Transform {
-                transformation_id: id as i32,
-            }],
-            _ => Vec::new(),
-        },
         _ => return None,
     })
 }

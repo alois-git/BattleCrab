@@ -27,7 +27,6 @@ use crate::game_loop::servitor::{
     servitor_of, servitor_stop, servitor_toggle_follow, summon_pet, summon_servitor,
     unsummon_servitor,
 };
-use crate::game_loop::servitor::{handle_pet_action, handle_servitor_action};
 use crate::game_loop::skills::skill_by_id;
 use crate::model::components::summons::ServitorOf;
 use crate::model::components::summons::{PetOf, PlayerPets};
@@ -62,12 +61,13 @@ fn teach_summon_skill(world: &mut World, skill_id: i32) {
         .insert(skill_id, 1);
 }
 
-/// Add `skill_id` at level 1 to [`PANTHER`]'s template, so the servitor
-/// summoned from it can cast the skill.
-fn give_panther_skill(world: &mut World, skill_id: i32) {
-    let mut tpl = world.data.npc_data.get(PANTHER).unwrap().clone();
-    tpl.skill_list.push((skill_id, 1));
-    world.data.npc_data.insert_for_test(tpl);
+/// Press a `RequestActionUse` button as [`OWNER`] (CT_0 action ids).
+fn press(world: &mut World, action_id: i32) {
+    crate::game_loop::client::actions::handle_request_action_use(
+        world,
+        CID,
+        &action_use_body(action_id),
+    );
 }
 
 /// A distinct object id for the sparring dummy.

@@ -211,16 +211,9 @@ fn stamp_equip_reuse(world: &mut World, oid: i32, granted: &[(i32, i32)]) {
         .iter()
         .filter_map(|&(id, level)| {
             let skill = world.data.skill_data.get(id, level)?;
-            // Java: `!isBad() && !isTransformation()`. A passive can pass this
-            // test in Java too — the stamp is simply never consulted for one.
-            if skill.is_bad()
-                || skill.effects.iter().any(|e| {
-                    matches!(
-                        e,
-                        crate::model::skill::effects::SkillEffect::Transform { .. }
-                    )
-                })
-            {
+            // Java: `!isBad()`. A passive can pass this test in Java too — the
+            // stamp is simply never consulted for one.
+            if skill.is_bad() {
                 return None;
             }
             let delay = if skill.reuse_delay > 0 {

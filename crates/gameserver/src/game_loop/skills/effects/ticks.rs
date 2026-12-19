@@ -7,7 +7,6 @@ use super::buffs_snapshot;
 use super::dot_interval_ticks;
 use super::dot_tick_damage;
 use super::fear_action;
-use super::maybe_buff_level;
 use super::recompute_max_vitals;
 use super::recompute_npc_buffed_stats;
 use super::refresh_abnormal_visuals;
@@ -615,22 +614,6 @@ fn handle_buff_expire_inner(world: &mut World, player_object_id: i32, skill_id: 
         refresh_summon_info(world, player_object_id);
         return;
     }
-    // `Transformation` buffs carry no stat modifier — `remove_buff` below is a
-    // no-op for them — so the revert lives here: drop the display id/collision/
-    // granted skills before the generic removal, and defer the extra self
-    // packets (AVE + SkillList) to piggyback on the `broadcast_user_info` call
-    // a few lines down rather than sending a second `UserInfo`.
-    let skill_level = maybe_buff_level(world, player_object_id, skill_id);
-    let is_transform = skill_level.is_some_and(|lvl| {
-        world.data.skill_data.get(skill_id, lvl).is_some_and(|s| {
-            s.effects
-                .iter()
-                .any(|e| matches!(e, SkillEffect::Transform { .. }))
-        })
-    });
-    if is_transform {
-        crate::game_loop::admin::transforms::remove_transform_state(world, player_object_id);
-    }
     // `FakeDeath.onExit` — stand back up. Read the flag off the *expiring buff*
     // (not the skill template) so this fires only for fake death, and keeps
     // working for a buff whose skill row is no longer loadable — the same
@@ -653,9 +636,6 @@ fn handle_buff_expire_inner(world: &mut World, player_object_id: i32, skill_id: 
     // Removing the buff reverted its stat contribution — rebroadcast so the
     // client (and nearby players, for speed) see the stats return to normal.
     crate::game_loop::character::player_info::broadcast_user_info(world, player_object_id);
-    if is_transform {
-        crate::game_loop::admin::transforms::refresh_transform_visuals(world, player_object_id);
-    }
     if had_visuals {
         refresh_abnormal_visuals(world, player_object_id);
     }

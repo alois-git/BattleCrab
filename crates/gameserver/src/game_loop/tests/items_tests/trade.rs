@@ -518,8 +518,8 @@ fn private_buy_store_enforces_the_slot_limit() {
     );
 }
 
-/// **A package store sells its whole list as one lot.** `/packagesale` (player
-/// action 61) opens the manage window in package mode; the store then reports
+/// **A package store sells its whole list as one lot.** A store set up with
+/// the package flag (`SetPrivateStoreListSell`) reports
 /// `PACKAGE_SELL` (8), and a buyer who asks for fewer lines than it holds is
 /// refused outright — Java's anti-bot check. Taking every line goes through.
 #[test]
@@ -540,17 +540,12 @@ fn package_store_is_all_or_nothing() {
     drain(&mut seller_rx);
     drain(&mut buyer_rx);
 
-    // `/packagesale` → the manage window opens with the package flag set.
-    // The press dispatches through `ActionData.xml`'s handler table, which the
-    // fixture world ships empty: without the row the packet finds no handler
-    // and no window opens at all.
-    world
-        .data
-        .action_data
-        .insert_row_for_test(61, "PrivateStore", 8);
+    // CT_0 has no `/packagesale` action: the manage window opens through
+    // `RequestActionUse` 10 (`tryOpenPrivateSellStore(false)`), and the package
+    // flag rides on the client's `SetPrivateStoreListSell`.
     let mut act = PacketWriter::new();
     act.write_u8(cop::REQUEST_ACTION_USE);
-    act.write_i32(61);
+    act.write_i32(10);
     act.write_i32(0);
     act.write_u8(0);
     on_packet(&mut world, 1, act.into_bytes());
@@ -560,8 +555,8 @@ fn package_store_is_all_or_nothing() {
         .expect("the manage window");
     assert_eq!(
         i32::from_le_bytes([manage[5], manage[6], manage[7], manage[8]]),
-        1,
-        "the window is flagged as a package sale"
+        0,
+        "CT_0 opens the plain sell window"
     );
 
     // Open the package store with both lines.

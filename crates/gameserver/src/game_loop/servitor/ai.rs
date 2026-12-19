@@ -1,8 +1,6 @@
 //! Servitor AI and owner commands: the follow tick, attack/stop orders, the
 //! action-bar packet, and ordered skill use.
 
-use super::is_hungry;
-use super::is_uncontrollable;
 use super::npc_template_id;
 use super::pet_of;
 use super::servitor_of;
@@ -162,7 +160,8 @@ pub(crate) fn servitor_attack(world: &mut World, owner_oid: i32, target_oid: i32
     summon_attack(world, servitor_oid, target_oid)
 }
 
-/// `ServitorStop` (action 23) — the servitor half of [`summon_stop`].
+/// The servitor half of [`summon_stop`].
+#[cfg(test)]
 pub(crate) fn servitor_stop(world: &mut World, owner_oid: i32) -> bool {
     let Some(servitor_oid) = servitor_of(world, owner_oid) else {
         return false;
@@ -170,43 +169,65 @@ pub(crate) fn servitor_stop(world: &mut World, owner_oid: i32) -> bool {
     summon_stop(world, servitor_oid)
 }
 
-/// `ServitorHold` (action 21) — the servitor half of [`summon_toggle_follow`].
+/// The servitor half of [`summon_toggle_follow`].
+#[cfg(test)]
 pub(crate) fn servitor_toggle_follow(world: &mut World, owner_oid: i32) -> Option<bool> {
     let servitor_oid = servitor_of(world, owner_oid)?;
     summon_toggle_follow(world, servitor_oid)
 }
+/// Java `Player.getSummon()` — the pet if one is out, else the servitor
+/// (Interlude allows one summon at a time).
+pub(crate) fn summon_of(world: &World, owner_oid: i32) -> Option<i32> {
+    pet_of(world, owner_oid).or_else(|| servitor_of(world, owner_oid))
+}
 
-/// `ServitorHold` / `ServitorAttack` / `ServitorStop` / `ServitorSkillUse` —
-/// the four `handlers/playeractions/*` entries that order a summon.
+/// `summon.isAttackingNow() || summon.isInCombat()` — the "busy fighting"
+/// refusal of both unsummon actions (CT_0 `RequestActionUse` 19 and 52).
+pub(crate) fn is_attacking_or_in_combat(world: &World, summon_oid: i32) -> bool {
+    let mid_swing = world
+        .objects
+        .get_component::<crate::model::components::combat::AttackState>(&summon_oid)
+        .is_some_and(|st| st.attack_end_tick > world.tick);
+    mid_swing || crate::game_loop::client::user_commands::in_combat(world, summon_oid)
+}
+
+/// CT_0 `Summon.PASSIVE_SUMMONS` — Sin Eater, Big Boom, the wyverns and the
+/// siege-weapon family: the Attack button does nothing for them.
+const PASSIVE_SUMMONS: [i32; 37] = [
+    12564, 12621, 14702, 14703, 14704, 14705, 14706, 14707, 14708, 14709, 14710, 14711, 14712,
+    14713, 14714, 14715, 14716, 14717, 14718, 14719, 14720, 14721, 14722, 14723, 14724, 14725,
+    14726, 14727, 14728, 14729, 14730, 14731, 14732, 14733, 14734, 14735, 14736,
+];
+
+/// CT_0 `Summon.canAttack(target, ctrlPressed)` — the gate `RequestActionUse`
+/// 16/22 runs before `doAttack`. Messages go to the owner (a summon's
+/// `sendPacket` forwards to its owner).
 ///
-/// Routed here by handler **name** from `game_loop::client::actions`, which owns
-/// `RequestActionUse` and its guards; this function is only the servitor half.
-/// It used to *be* the packet handler, with an allow-list of ids that silently
-/// dropped every other action in the file — see that module's header.
-///
-/// All four share the same two refusals, which is why they share an entry
-/// point: no servitor at all, and a servitor under Betray (1380) that obeys
-/// nothing.
-pub(crate) fn handle_servitor_action(
+/// SKIP: the Olympiad "match not started" leg, the siege-ally leg
+/// (`isSiegeFriend`) and `isLockedTarget` have no state on the summon side
+/// here; the peace-zone leg ignores the GM `allowPeaceAttack` override.
+pub(crate) fn summon_can_attack(
     world: &mut World,
     client_id: u32,
     owner_oid: i32,
-    handler: &str,
-    option: i32,
-) {
+    summon_oid: i32,
+    target_oid: Option<i32>,
+    ctrl_pressed: bool,
+) -> bool {
     use crate::network::server_packets::sm_ids;
-
-    // Every handler opens with the same "do you even have one" check.
-    if servitor_of(world, owner_oid).is_none() {
-        helpers::send_message(world, client_id, "You do not have a servitor.");
-        return;
+    let Some(target_oid) = target_oid else {
+        return false;
+    };
+    if target_oid == summon_oid || target_oid == owner_oid {
+        return false;
     }
-    // `Summon.canAttack`'s `isBetrayed()` gate — a servitor under Betray
-    // (1380) obeys nothing at all, and says so.
-    if let Some(servitor) = servitor_of(world, owner_oid)
-        && crate::game_loop::abnormal::flags_of(world, servitor)
-            & crate::model::skill::effect_flag::BETRAYED
-            != 0
+    if npc_template_id(world, summon_oid).is_some_and(|id| PASSIVE_SUMMONS.contains(&id)) {
+        helpers::send_action_failed(world, client_id);
+        return false;
+    }
+    if crate::game_loop::abnormal::flags_of(world, summon_oid)
+        & crate::model::skill::effect_flag::BETRAYED
+        != 0
     {
         helpers::send_sm_and_action_failed(
             world,
@@ -214,344 +235,194 @@ pub(crate) fn handle_servitor_action(
             sm_ids::YOUR_PET_SERVITOR_IS_UNRESPONSIVE_AND_WILL_NOT_OBEY_ANY_ORDERS,
             &[],
         );
-        return;
+        return false;
     }
-    match handler {
-        // `option` is the skill id the row binds; the level comes from what
-        // this particular servitor knows.
-        "ServitorSkillUse" => use_servitor_skill(world, owner_oid, option),
-        "ServitorAttack" => {
-            // `player.getTarget()` — no target, nothing to order.
-            let Some(target_oid) = target::current(world, owner_oid) else {
-                return;
-            };
-            servitor_attack(world, owner_oid, target_oid);
-        }
-        "ServitorStop" => {
-            servitor_stop(world, owner_oid);
-        }
-        // `ServitorMove` — walk to the owner's target. Java skips a summon
-        // that *is* the target and one that cannot move.
-        "ServitorMove" => {
-            let Some(servitor_oid) = servitor_of(world, owner_oid) else {
-                return;
-            };
-            let Some(target_oid) = target::current(world, owner_oid) else {
-                return;
-            };
-            if target_oid == servitor_oid
-                || crate::game_loop::abnormal::is_movement_disabled(world, servitor_oid)
-            {
-                return;
-            }
-            summon_move_to_target(world, servitor_oid, target_oid);
-        }
-        // `ServitorMode` — option 1 passive, option 2 defending
-        // (`SummonAI.setDefending`). What the flag then does is in
-        // `combat::damage::npc_receive_damage`.
-        "ServitorMode" => {
-            let Some(servitor_oid) = servitor_of(world, owner_oid) else {
-                return;
-            };
-            let defending = match option {
-                1 => false,
-                2 => true,
-                // Java's switch has no default: an unknown option changes
-                // nothing.
-                _ => return,
-            };
-            if let Some(l) = world.objects.get_component_mut::<ServitorOf>(&servitor_oid) {
-                l.defending = defending;
-            }
-        }
-        // `UnsummonServitor` — "Removes shackles from the Servitor and sets him
-        // free."
-        "UnsummonServitor" => {
-            let Some(servitor_oid) = servitor_of(world, owner_oid) else {
-                return;
-            };
-            if is_engaged(world, servitor_oid) {
-                helpers::send_sm_and_action_failed(
-                    world,
-                    client_id,
-                    sm_ids::A_SERVITOR_WHOM_IS_ENGAGED_IN_BATTLE_CANNOT_BE_DE_ACTIVATED,
-                    &[],
-                );
-                return;
-            }
-            unsummon_servitor(world, owner_oid);
-        }
-        "ServitorHold" => {
-            // `notifyFollowStatusChange()`.
-            servitor_toggle_follow(world, owner_oid);
-        }
-        // Explicit rather than a catch-all: `player_actions` routes by handler
-        // name, and a name added there but not here must be as visible as one
-        // with no arm at all — silently toggling follow is the one outcome
-        // that would look like it worked.
-        other => tracing::warn!("servitor action: no arm for handler {other}"),
-    }
-}
-
-/// Java's shared "busy fighting" test for the two unsummon handlers:
-/// `isAttackingNow() || isInCombat() || isMovementDisabled()`.
-fn is_engaged(world: &World, summon_oid: i32) -> bool {
-    let mid_swing = world
-        .objects
-        .get_component::<crate::model::components::combat::AttackState>(&summon_oid)
-        .is_some_and(|st| st.attack_end_tick > world.tick);
-    mid_swing
-        || crate::game_loop::client::user_commands::in_combat(world, summon_oid)
-        || crate::game_loop::abnormal::is_movement_disabled(world, summon_oid)
-}
-
-/// `PetHold` / `PetAttack` / `PetStop` / `PetMove` / `UnsummonPet` /
-/// `PetSkillUse` — the pet window's orders.
-///
-/// The servitor twin is [`handle_servitor_action`]; the primitives underneath
-/// are shared (see [`summon_attack`]) and only the *guards* differ. A pet can
-/// starve, which is what `isUncontrollable()` reads — a hunger gauge at 0 makes
-/// it ignore its owner — and `UnsummonPet` additionally refuses on death,
-/// combat and hunger, because putting a pet back in its collar persists it.
-pub(crate) fn handle_pet_action(
-    world: &mut World,
-    client_id: u32,
-    owner_oid: i32,
-    handler: &str,
-    option: i32,
-) {
-    use crate::network::server_packets::sm_ids;
-
-    // `player.getPet() == null || !player.getPet().isPet()`. A skill-summoned
-    // servitor is not a pet, and these buttons do not reach it.
-    let Some(pet_oid) = pet_of(world, owner_oid) else {
-        helpers::send_message(world, client_id, "You do not have a pet.");
-        helpers::send_action_failed(world, client_id);
-        return;
-    };
-    // `Pet.isUncontrollable()` — the hunger gauge is at 0.
-    if is_uncontrollable(world, pet_oid) {
-        helpers::send_sm_and_action_failed(
-            world,
-            client_id,
-            sm_ids::YOUR_PET_SERVITOR_IS_UNRESPONSIVE_AND_WILL_NOT_OBEY_ANY_ORDERS,
-            &[],
-        );
-        return;
-    }
-    let betrayed = crate::game_loop::abnormal::flags_of(world, pet_oid)
-        & crate::model::skill::effect_flag::BETRAYED
-        != 0;
-    if betrayed {
-        // Java's `UnsummonPet` sends the *hunger* message on this branch — a
-        // copy-paste slip in the reference, ported as-is rather than corrected,
-        // because a client that sees a different string here has diverged from
-        // the server it is meant to match. Every other pet handler sends the
-        // unresponsive one.
-        let _ = handler;
-        let msg = sm_ids::YOUR_PET_SERVITOR_IS_UNRESPONSIVE_AND_WILL_NOT_OBEY_ANY_ORDERS;
-        helpers::send_sm_and_action_failed(world, client_id, msg, &[]);
-        return;
-    }
-
-    match handler {
-        "PetAttack" => {
-            let Some(target_oid) = target::current(world, owner_oid) else {
-                return;
-            };
-            summon_attack(world, pet_oid, target_oid);
-        }
-        "PetStop" => {
-            summon_stop(world, pet_oid);
-        }
-        "PetMove" => {
-            let Some(target_oid) = target::current(world, owner_oid) else {
-                return;
-            };
-            if target_oid == pet_oid
-                || crate::game_loop::abnormal::is_movement_disabled(world, pet_oid)
-            {
-                return;
-            }
-            summon_move_to_target(world, pet_oid, target_oid);
-        }
-        "UnsummonPet" => unsummon_pet(world, client_id, owner_oid, pet_oid),
-        "PetSkillUse" => use_pet_skill(world, client_id, owner_oid, pet_oid, option),
-        "PetHold" => {
-            // `notifyFollowStatusChange()`.
-            summon_toggle_follow(world, pet_oid);
-        }
-        other => tracing::warn!("pet action: no arm for handler {other}"),
-    }
-}
-
-/// `UnsummonPet.useAction`'s tail — the three refusals past the shared guards,
-/// then `Pet.unSummon`.
-fn unsummon_pet(world: &mut World, client_id: u32, owner_oid: i32, pet_oid: i32) {
-    use crate::network::server_packets::sm_ids;
-    if helpers::is_dead(world, pet_oid) {
-        helpers::send_sm_and_action_failed(
-            world,
-            client_id,
-            sm_ids::A_DEAD_PET_CANNOT_BE_SENT_BACK,
-            &[],
-        );
-        return;
-    }
-    if is_engaged(world, pet_oid) {
-        helpers::send_sm_and_action_failed(
-            world,
-            client_id,
-            sm_ids::A_PET_CANNOT_BE_SENT_BACK_DURING_BATTLE,
-            &[],
-        );
-        return;
-    }
-    if is_hungry(world, pet_oid) {
-        helpers::send_sm_and_action_failed(
-            world,
-            client_id,
-            sm_ids::YOU_MAY_NOT_RESTORE_A_HUNGRY_PET,
-            &[],
-        );
-        return;
-    }
-    // `Pet.unSummon` stores the pet before the entity goes away — without this
-    // the session's hp/exp/fed deltas are lost, the same trap the `/mount` path
-    // documents.
-    sync_pet_row(world, owner_oid);
-    unsummon_servitor(world, owner_oid);
-}
-
-/// `handlers/playeractions/PetSkillUse` — the owner presses one of the pet's
-/// action-bar buttons and the **pet** casts it.
-///
-/// Unlike `ServitorSkillUse`, the level is not the one the NPC template
-/// declares: a pet levels independently of its species, so `PetData` resolves
-/// `(skillId, petLevel) → level` (see
-/// [`PetTemplate::available_level`](crate::data::pet_data::PetTemplate::available_level)).
-/// Level 0 back means this is not this pet's skill, and Java casts nothing.
-fn use_pet_skill(world: &mut World, client_id: u32, owner_oid: i32, pet_oid: i32, skill_id: i32) {
-    use crate::network::server_packets::sm_ids;
-
-    // Java checks the target *first*, before it even looks at the pet.
-    let Some(owner_target) = target::current(world, owner_oid) else {
-        return;
-    };
-    let (pet_level, owner_level) = (
-        world
-            .objects
-            .get_component::<crate::model::components::summons::PetOf>(&pet_oid)
-            .map(|p| p.level)
-            .unwrap_or(0),
-        world
-            .objects
-            .get_component::<crate::model::Player>(&owner_oid)
-            .map(|p| p.level)
-            .unwrap_or(0),
-    );
-    // "Your pet is too high level to control." — a pet more than 20 levels
-    // above its owner stops taking orders.
-    if pet_level - owner_level > 20 {
+    if pet_too_high_level(world, owner_oid, summon_oid) {
         helpers::send_sm_and_action_failed(
             world,
             client_id,
             sm_ids::YOUR_PET_IS_TOO_HIGH_LEVEL_TO_CONTROL,
             &[],
         );
-        return;
+        return false;
     }
-
-    let max_skill_level = world.data.skill_data.max_level(skill_id);
-    let level = npc_template_id(world, pet_oid)
-        .and_then(|id| world.data.pet_data.get(id))
-        .map(|t| t.available_level(skill_id, pet_level, max_skill_level))
-        .unwrap_or(0);
-    if level > 0
-        && let Some(skill) = skills::skill_by_id(world, skill_id, level)
-    {
-        // `pet.setTarget(player.getTarget())` then `useMagic` — a self-targeted
-        // skill still resolves onto the pet, exactly as the servitor path does.
-        let target_oid = if matches!(
-            skill.target_type,
-            crate::model::skill::target::TargetType::Self_
-                | crate::model::skill::target::TargetType::None_
-        ) {
-            pet_oid
-        } else if skill.target_type == crate::model::skill::target::TargetType::OwnerPet {
-            owner_oid
-        } else {
-            owner_target
-        };
-        crate::game_loop::npc::cast::cast_ordered_by_owner(world, pet_oid, target_oid, &skill);
+    if crate::game_loop::space::zones::is_inside_peace_zone(world, summon_oid, target_oid) {
+        helpers::send_sm_bare_to_client(
+            world,
+            client_id,
+            sm_ids::YOU_MAY_NOT_ATTACK_THIS_TARGET_IN_A_PEACEFUL_ZONE,
+        );
+        return false;
     }
-
-    // SKIP(census): `if (optionId == PET_SWITCH_STANCE) pet.switchMode()`.
-    // Skill 6054 is declared only by npcs 1601–1603 (the "Super … Z" cats),
-    // which no skill on this dist summons and no collar produces — the stance
-    // toggle has no carrier here.
+    if !ctrl_pressed && !target::is_auto_attackable(world, owner_oid, target_oid) {
+        // `setFollowStatus(false)` + `setIntentionFollow(target)`.
+        summon_move_to_target(world, summon_oid, target_oid);
+        helpers::send_sm_bare_to_client(world, client_id, sm_ids::INVALID_TARGET);
+        return false;
+    }
+    let too_far = crate::geo::distance::distance_3d(world, owner_oid, target_oid)
+        .is_none_or(|d| d > 3000.0);
+    if too_far {
+        set_following(world, summon_oid, true);
+        helpers::send_sm_bare_to_client(world, client_id, sm_ids::YOUR_TARGET_IS_OUT_OF_RANGE);
+        return false;
+    }
+    let (Some(a), Some(b)) = (
+        maybe_position(world, summon_oid),
+        maybe_position(world, target_oid),
+    ) else {
+        return false;
+    };
+    if !world.geo.can_see_target(a.x, a.y, a.z, b.x, b.y, b.z) {
+        set_following(world, summon_oid, true);
+        helpers::send_sm_bare_to_client(world, client_id, sm_ids::CANNOT_SEE_TARGET);
+        return false;
+    }
+    true
 }
 
-/// `handlers/actionhandlers/ServitorSkillUse` — the owner presses one of the
-/// summon's action-bar buttons and the **servitor** casts it.
-///
-/// The skill must be one the servitor actually knows: the bindings in
-/// `ActionData.xml` cover every summon in the game, so most of the 105 rows
-/// name a skill this particular servitor has never had. Casting one anyway
-/// would let any summon use any other summon's abilities.
-///
-/// The cast itself goes through `npc_cast::start_cast`, the same path the AI
-/// uses, so an ordered skill obeys the same MP cost, mute gates and cooldowns
-/// as one the servitor chose itself.
-pub(crate) fn use_servitor_skill(world: &mut World, owner_oid: i32, skill_id: i32) {
-    use crate::network::server_packets::sm_ids;
-    let Some(servitor_oid) = servitor_of(world, owner_oid) else {
-        return;
+/// CT_0 `canControl`: a pet more than 20 levels above its owner stops taking
+/// orders. Servitors are exempt.
+pub(crate) fn pet_too_high_level(world: &World, owner_oid: i32, summon_oid: i32) -> bool {
+    let Some(pet) = world
+        .objects
+        .get_component::<crate::model::components::summons::PetOf>(&summon_oid)
+    else {
+        return false;
     };
+    let owner_level = world
+        .objects
+        .get_component::<crate::model::Player>(&owner_oid)
+        .map_or(0, |p| p.level);
+    pet.level - owner_level > 20
+}
 
-    let known_level = npc_template_id(world, servitor_oid)
+fn set_following(world: &mut World, summon_oid: i32, following: bool) {
+    if let Some(l) = world.objects.get_component_mut::<ServitorOf>(&summon_oid) {
+        l.following = following;
+    }
+}
+
+/// CT_0 `Summon.doAttack(target)`: a siege weapon only attacks doors and HQ
+/// flags (`canSiegeWeaponTarget`), anything else attacks the target.
+pub(crate) fn summon_do_attack(world: &mut World, client_id: u32, summon_oid: i32, target_oid: i32) {
+    use crate::network::server_packets::sm_ids;
+    let siege_weapon = npc_template_id(world, summon_oid)
         .and_then(|id| world.data.npc_data.get(id))
-        .and_then(|t| {
-            t.skill_list
-                .iter()
-                .find(|(sid, _)| *sid == skill_id)
-                .map(|(_, lvl)| *lvl)
-        });
-    let Some(level) = known_level else {
-        // Not this summon's skill — Java's handler simply finds nothing to
-        // cast. Silent, as it is: the client only shows buttons the summon has.
+        .and_then(|t| t.race)
+        .is_some_and(|r| r == crate::enums::Race::SiegeWeapon as i32);
+    if siege_weapon && !is_door_or_siege_flag(world, target_oid) {
+        helpers::send_sm_bare_to_client(world, client_id, sm_ids::INVALID_TARGET);
         return;
+    }
+    set_following(world, summon_oid, false);
+    force_attack_target(world, summon_oid, target_oid);
+}
+
+/// `target.isDoor() || (target instanceof SiegeFlag)`.
+pub(crate) fn is_door_or_siege_flag(world: &World, target_oid: i32) -> bool {
+    world
+        .objects
+        .has_component::<crate::model::door::Door>(&target_oid)
+        || world
+            .sieges
+            .values()
+            .any(|s| s.flags.iter().any(|&(_, oid)| oid == target_oid))
+}
+
+/// `summon.unSummon(player)` for either kind. A pet is stored first, so the
+/// session's hp/exp/fed deltas survive (`Pet.unSummon`).
+pub(crate) fn unsummon_summon(world: &mut World, owner_oid: i32, summon_oid: i32) {
+    if world
+        .objects
+        .has_component::<crate::model::components::summons::PetOf>(&summon_oid)
+    {
+        sync_pet_row(world, owner_oid);
+    }
+    unsummon_servitor(world, owner_oid);
+}
+
+/// The fed bar as a percentage (`getCurrentFed() / getPetMaxFeed() * 100`).
+pub(crate) fn pet_fed_percent(world: &World, pet_oid: i32) -> Option<f32> {
+    let pet = world
+        .objects
+        .get_component::<crate::model::components::summons::PetOf>(&pet_oid)?;
+    Some(if pet.max_fed > 0 {
+        pet.fed as f32 / pet.max_fed as f32 * 100.0
+    } else {
+        100.0
+    })
+}
+
+/// The skill level a summon casts `skill_id` at, for CT_0
+/// `useSkill(player, skillId, …)`: a pet resolves through `PetData`
+/// (`getAvailableLevel(skillId, petLevel)`), a servitor through
+/// `PetSkillData`. 0 = not this summon's skill.
+pub(crate) fn summon_skill_level(world: &World, summon_oid: i32, skill_id: i32) -> i32 {
+    let Some(npc_id) = npc_template_id(world, summon_oid) else {
+        return 0;
     };
+    let max_skill_level = world.data.skill_data.max_level(skill_id);
+    if let Some(pet) = world
+        .objects
+        .get_component::<crate::model::components::summons::PetOf>(&summon_oid)
+    {
+        return world
+            .data
+            .pet_data
+            .get(npc_id)
+            .map_or(0, |t| t.available_level(skill_id, pet.level, max_skill_level));
+    }
+    let level = crate::game_loop::helpers::level_of(world, summon_oid).unwrap_or(0);
+    world
+        .data
+        .pet_skill_data
+        .available_level(npc_id, level, skill_id, max_skill_level)
+}
+
+/// The skill a summon's template binds to an AI parameter name
+/// (`summon.getTemplate().getParameters().getSkillHolder(name)`).
+pub(crate) fn summon_param_skill(world: &World, summon_oid: i32, name: &str) -> Option<(i32, i32)> {
+    let npc_id = npc_template_id(world, summon_oid)?;
+    world
+        .data
+        .npc_data
+        .get(npc_id)?
+        .ai_skill_params
+        .get(name)
+        .copied()
+}
+
+/// `summon.setTarget(target); summon.useMagic(skill, …)` — the owner orders
+/// the summon to cast. Target resolution follows `Summon.useMagic`: a
+/// self-targeted skill lands on the summon, `OWNER_PET` on the owner, anything
+/// else on `target` (no target → "invalid target").
+///
+/// The cast goes through `npc_cast::cast_ordered_by_owner`, the same checks
+/// the AI's own casts run (MP, mute, reuse, skill conditions).
+pub(crate) fn summon_use_skill(
+    world: &mut World,
+    owner_oid: i32,
+    summon_oid: i32,
+    skill_id: i32,
+    level: i32,
+    target_oid: Option<i32>,
+) {
+    use crate::model::skill::target::TargetType;
+    use crate::network::server_packets::sm_ids;
     let Some(skill) = skills::skill_by_id(world, skill_id, level) else {
         return;
     };
-
-    // A self/support skill targets the servitor; anything else needs the
-    // owner's current target, exactly like the attack command.
-    //
-    // `OWNER_PET` is the exception Java writes out by hand ahead of target
-    // resolution (`Summon.useMagic`: `if (targetType == OWNER_PET) target =
-    // _owner`) — the skill aims at the owner whatever they have selected.
-    // Master Recharge (4025) is the carrier: without this branch a Baby
-    // Kookaburra recharged whatever mob its owner had clicked, and refused
-    // with "invalid target" when they had clicked nothing at all.
-    let target_oid = if matches!(
-        skill.target_type,
-        crate::model::skill::target::TargetType::Self_
-            | crate::model::skill::target::TargetType::None_
-    ) {
-        servitor_oid
-    } else if skill.target_type == crate::model::skill::target::TargetType::OwnerPet {
-        owner_oid
-    } else {
-        match target::current(world, owner_oid) {
+    let target_oid = match skill.target_type {
+        TargetType::Self_ | TargetType::None_ => summon_oid,
+        TargetType::OwnerPet => owner_oid,
+        _ => match target_oid {
             Some(t) => t,
             None => {
                 helpers::send_sm_bare_to_player(world, owner_oid, sm_ids::INVALID_TARGET);
                 return;
             }
-        }
+        },
     };
-
-    crate::game_loop::npc::cast::cast_ordered_by_owner(world, servitor_oid, target_oid, &skill);
+    crate::game_loop::npc::cast::cast_ordered_by_owner(world, summon_oid, target_oid, &skill);
 }

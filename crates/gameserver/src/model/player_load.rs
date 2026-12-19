@@ -313,7 +313,6 @@ impl Player {
             base_exp: c.exp,
             base_sp: c.sp,
             is_hero: false,
-            true_hero: false,
             tele_mode: crate::enums::AdminTeleportType::Normal,
             blink_active: false,
             falling_until_tick: 0,
@@ -407,8 +406,6 @@ impl Player {
             } else {
                 0
             },
-            transform_id: 0,
-            transform_display_id: 0,
             store_type: 0,
             spawn_protect_end_tick: 0,
         };
@@ -429,11 +426,6 @@ impl Player {
         // armor-conditioned passives (Spellcraft/Magician's Movement) into the
         // stat maps now, so the enter-world `UserInfo` burst already carries them
         // (no separate post-spawn resend). Timed buffs aren't restored yet.
-        // Transform-granted skills are session-only and are filtered out of
-        // every flush (`net::build_save_data`), but rows written before that
-        // filter existed can still be in the DB — drop them here too, since a
-        // fresh login is never transformed (Dissonance 5437's Accuracy -50
-        // otherwise follows the character across relogs).
         let skills = SkillBook(
             c.skills
                 .iter()
@@ -441,10 +433,7 @@ impl Player {
                 // are dropped here too; the worn set re-grants them a few lines
                 // below, so a character who logs in wearing one keeps the bonus
                 // while one who logged out and sold the set does not.
-                .filter(|&&(id, _, _)| {
-                    !data.transforms.is_transform_skill(id)
-                        && !data.armor_sets.is_armor_set_skill(id)
-                })
+                .filter(|&&(id, _, _)| !data.armor_sets.is_armor_set_skill(id))
                 .map(|&(id, lvl, _)| (id, lvl))
                 .collect(),
         );

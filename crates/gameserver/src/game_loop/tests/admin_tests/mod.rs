@@ -10,7 +10,6 @@ mod items;
 mod skills;
 mod spawn;
 mod teleport;
-mod transforms;
 mod world;
 
 use super::*;

@@ -259,7 +259,6 @@ fn cursed_weapon_skill_not_persisted_after_removal() {
     let (mut world, _db_tx, mut db_rx, _link) = admin_world();
     world.data.root = ROOT.to_string();
     world.data.skill_data = dist::skills_owned();
-    world.data.transforms = crate::data::TransformData::load_from(ROOT);
     world.data.cursed_weapons = crate::data::CursedWeaponData::load_from(ROOT);
     world.cursed_weapons = game_loop::items::cursed_weapon::from_config(&world.data);
     // CT_0's 3629 pumps MaxCp by `PER` only (`stats/skills/03600-03699.xml`,

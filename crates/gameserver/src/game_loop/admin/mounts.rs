@@ -1,7 +1,5 @@
-//! `AdminRide` mount commands — `//ride_strider`/`//ride_wolf`/`//ride_wyvern`
-//! and `//unride`. Java's `//ride_horse`/`//ride_bike` are *transformations*
-//! (not mounts) and stay on the deferred transform subsystem, as does
-//! `AdminTransform`.
+//! CT_0 `AdminRide` mount commands — `//ride_strider`/`//ride_wyvern` and
+//! `//unride`.
 //!
 //! A mount is durable state on the `Player` (`mount_type` + `mount_npc_id` +
 //! `mount_level`) that the UserInfo/CharInfo builders serialize, so it renders
@@ -26,10 +24,9 @@ use crate::network::server_packets::{self, SmParam, sm_ids};
 use crate::world::World;
 
 /// The fixed npc ids `AdminRide` mounts (Java `petRideId`), with their
-/// `MountType` ordinal (1 strider, 2 wyvern, 3 wolf).
+/// `MountType` ordinal (1 strider, 2 wyvern).
 pub(super) enum Mount {
     Strider,
-    Wolf,
     Wyvern,
 }
 
@@ -37,7 +34,6 @@ impl Mount {
     fn npc_id(&self) -> i32 {
         match self {
             Mount::Strider => 12526,
-            Mount::Wolf => 16041,
             Mount::Wyvern => 12621,
         }
     }
@@ -46,14 +42,12 @@ impl Mount {
         match self {
             Mount::Strider => 1,
             Mount::Wyvern => 2,
-            Mount::Wolf => 3,
         }
     }
 }
 
 /// Java `AdminRide.getRideTarget` — the current target if it's a *different*
-/// player, else the GM. Shared with [`super::transforms`], whose `//transform`
-/// commands pick their subject the same way.
+/// player, else the GM.
 pub(super) fn ride_target(world: &World, object_id: i32) -> i32 {
     target::current(world, object_id)
         .filter(|&oid| oid != object_id && world.objects.has_component::<Player>(&oid))
@@ -72,10 +66,9 @@ pub(super) fn admin_ride(world: &mut World, client_id: u32, object_id: i32, moun
 }
 
 /// Java `AdminRide`'s shared refusal gate — `player.isMounted() ||
-/// player.hasSummon()` runs before *every* `//ride_*` branch, including the
-/// transform-based horse/bike rides, so a strider rider can't stack a horse on
-/// top. `hasSummon()` is either kind of summon: servitor or pet.
-pub(super) fn has_mount_or_summon(world: &World, target: i32) -> bool {
+/// player.hasSummon()` runs before every `//ride_*` branch. `hasSummon()` is
+/// either kind of summon: servitor or pet.
+fn has_mount_or_summon(world: &World, target: i32) -> bool {
     world
         .objects
         .get_component::<Player>(&target)
@@ -89,7 +82,7 @@ pub(super) fn has_mount_or_summon(world: &World, target: i32) -> bool {
 /// set the mount fields (mount level = the *rider's* level on this path),
 /// swap collision and speeds to the mount's, and broadcast `Ride` +
 /// UserInfo/CharInfo. Returns whether the mount happened (Java returns false
-/// when the weapon can't be removed or the rider is transformed).
+/// when the weapon can't be removed).
 ///
 /// Java also starts the feed clock here ([`start_feed`]) — the gauge that
 /// drains every 10 s and force-dismounts at zero.
@@ -100,18 +93,11 @@ pub(crate) fn mount_player(world: &mut World, target: i32, npc_id: i32, mount_ty
     if !world.cfg.feature.allow_ride_mounts_during_siege && in_active_siege(world, target) {
         return false;
     }
-    // Java: `if (!disarmWeapons() || !disarmShield() || isTransformed())
-    // return false;` — then `getEffectList().stopAllToggles()`. The disarm is
-    // load-bearing for the client, not cosmetic: a mounted paperdoll that
-    // still carries a weapon is a state retail never produces, and the client
-    // renders it as a ghostly, non-animated mount.
-    if world
-        .objects
-        .get_component::<Player>(&target)
-        .is_some_and(|p| p.transform_id != 0)
-    {
-        return false;
-    }
+    // Java: `if (!disarmWeapons() || !disarmShield()) return false;` — then
+    // `getEffectList().stopAllToggles()`. The disarm is load-bearing for the
+    // client, not cosmetic: a mounted paperdoll that still carries a weapon is
+    // a state retail never produces, and the client renders it as a ghostly,
+    // non-animated mount.
     if !disarm_hands(world, target) {
         return false;
     }
@@ -221,8 +207,7 @@ fn stop_all_toggles(world: &mut World, target: i32) {
 
 /// Java `Player.dismount()` — refuse mid-air/over-water dismounts, then clear
 /// the mount, restore the class collision/speeds, and broadcast. No-op if not
-/// mounted. The `//unride*` commands route here through the transform module's
-/// combined dismount-or-untransform path.
+/// mounted. The `//unride*` commands route here.
 ///
 /// Java also clears the feed gauge and stops its task here; the port's task
 /// self-cancels on the next tick once `is_mounted()` is false, so only the
@@ -314,7 +299,7 @@ pub(crate) fn dismount(world: &mut World, target: i32) {
         target,
         server_packets::setup_gauge_range(target, GAUGE_GREEN, 0, 0),
     );
-    super::transforms::restore_class_collision(world, target);
+    restore_class_collision(world, target);
     crate::game_loop::helpers::recalculate_player_stats_and_vitals(world, target);
     broadcast_ride(world, target, false);
     crate::game_loop::character::player_info::broadcast_user_info(world, target);
@@ -323,6 +308,36 @@ pub(crate) fn dismount(world: &mut World, target: i32) {
     // visuals, so a GM who dismounts stays invisible with no STEALTH glow and
     // any other abnormal visual silently missing from their own view.
     crate::game_loop::abnormal::schedule_visual_refresh(world, target);
+}
+
+/// `AdminRide`'s `//unride*` — `player.dismount()` on the ride target.
+pub(super) fn admin_unride(world: &mut World, object_id: i32) {
+    let target = ride_target(world, object_id);
+    dismount(world, target);
+}
+
+/// Put the player's own collision box back, from their class template — the
+/// undo half of the mount collision override. Falls back to the base class's
+/// template when a subclass has none.
+fn restore_class_collision(world: &mut World, target: i32) {
+    let (class_id, base_class_id) = world
+        .objects
+        .get_component::<Player>(&target)
+        .map(|p| (p.class_id, p.base_class_id))
+        .unwrap_or((0, 0));
+    if let Some(t) = world
+        .data
+        .player_templates
+        .get_or_base(class_id, base_class_id)
+    {
+        world.objects.add_components(
+            &target,
+            Collision {
+                radius: t.collision_radius,
+                height: t.collision_height,
+            },
+        );
+    }
 }
 
 /// Broadcast the `Ride` packet (mount/dismount) to the rider and everyone

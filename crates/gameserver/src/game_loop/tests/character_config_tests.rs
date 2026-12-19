@@ -899,7 +899,6 @@ fn the_subclass_keys_parse_to_the_shipped_values() {
     assert_eq!(c.base_dualclass_level, 80, "Ertheia, unreachable here");
     assert!(c.alt_game_subclass_everywhere);
     assert!(c.auto_learn_fs_skills);
-    assert!(!c.allow_transform_without_quest);
 }
 
 /// `SubClassHolder.MAX_LEVEL` — a subclass has its own ceiling,

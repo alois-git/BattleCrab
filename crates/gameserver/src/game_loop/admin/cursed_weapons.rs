@@ -353,11 +353,9 @@ pub(crate) fn activate(world: &mut World, idx: usize, target: i32) {
         );
     }
 
-    // doTransform + giveSkill — shared with the login restore
-    // (`cursed_weapon::on_enter_world`), which runs the same two Java calls.
+    // giveSkill — shared with the login restore (`cursed_weapon::on_enter_world`).
     // `nb_kills` is still whatever the caller left on the weapon (0 on a fresh
     // grant), so `give_skill` picks Java's level for it either way.
-    crate::game_loop::items::cursed_weapon::do_transform(world, target, item_id);
     crate::game_loop::items::cursed_weapon::give_skill(world, idx, target);
 
     // Equip the weapon (recalc + broadcast) — the freshly-added item is
@@ -440,7 +438,7 @@ pub(crate) fn end_of_life(world: &mut World, idx: usize) {
             p.pk_kills = saved_pk;
             p.cursed_weapon_equipped_id = 0;
         }
-        // removeSkill: drop the cursed-weapon skill + untransform. The skill is
+        // removeSkill: drop the cursed-weapon skill. The skill is
         // a passive, so Java's `removeSkill` unmerges its stat pumps through
         // `EffectList.stopSkillEffects` — take the book entry alone and the
         // freed player keeps the curse's `MaxCp`/`PAtk`/defence bonuses (the
@@ -450,7 +448,6 @@ pub(crate) fn end_of_life(world: &mut World, idx: usize) {
         for void in crate::game_loop::items::cursed_weapon::VOID_SKILLS {
             crate::game_loop::skills::remove_player_skill(world, player_id, void);
         }
-        super::transforms::remove_transform(world, player_id);
         super::skills::refresh_skill_list(world, player_id);
 
         // Destroy the weapon item and refresh the inventory. The weapon is
@@ -474,11 +471,11 @@ pub(crate) fn end_of_life(world: &mut World, idx: usize) {
         // away.
         //
         // The skill list is a Rust-only addition to Java's two statements:
-        // Java grants the cursed and transform skills with `addSkill(…, false)`
-        // / `addTransformSkill`, which never touch the DB, whereas here the
+        // Java grants the cursed skills with `addSkill(…, false)`, which never
+        // touches the DB, whereas here the
         // `SkillBook` is persisted wholesale — so they have to be deleted or
         // the freed character keeps the weapon's skill and Void Burst forever.
-        let skill_ids = curse_granted_skill_ids(world, idx, item_id);
+        let skill_ids = curse_granted_skill_ids(world, idx);
         let _ = world.db.send(DbCommand::RestoreOfflineCursedOwner {
             char_id: player_id,
             item_id,
@@ -500,21 +497,11 @@ pub(crate) fn end_of_life(world: &mut World, idx: usize) {
     world.cursed_weapons[idx].reset();
 }
 
-/// Every skill wearing the curse hands out: the weapon's own skill, Void Burst /
-/// Void Flow (CT_0 `giveSkill`), plus — on a Classic datapack — the 301/302
-/// transform template's (the demon attacks),
-/// both genders since only the wielder's is granted but either may be stored.
-pub(crate) fn curse_granted_skill_ids(world: &World, idx: usize, item_id: i32) -> Vec<i32> {
+/// Every skill wearing the curse hands out: the weapon's own skill and Void
+/// Burst / Void Flow (CT_0 `CursedWeapon.giveSkill`).
+pub(crate) fn curse_granted_skill_ids(world: &World, idx: usize) -> Vec<i32> {
     let mut ids = vec![world.cursed_weapons[idx].skill_id];
     ids.extend(crate::game_loop::items::cursed_weapon::VOID_SKILLS);
-    let transform_id = if item_id == 8689 { 302 } else { 301 };
-    if let Some(tf) = world.data.transforms.get(transform_id) {
-        for female in [false, true] {
-            ids.extend(tf.template(female).skills.iter().map(|(id, _)| *id));
-        }
-    }
-    ids.sort_unstable();
-    ids.dedup();
     ids
 }
 

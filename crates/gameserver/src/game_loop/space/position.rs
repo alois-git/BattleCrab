@@ -36,6 +36,11 @@ pub(crate) fn handle_move_backward_to_location(world: &mut World, client_id: u32
     if world.objects.get_component::<Player>(&object_id).is_none() {
         return;
     }
+    // A new MOVE_TO drops a queued sit (`NextAction(ARRIVED, MOVE_TO, …)` is
+    // removed by the MOVE_TO intention).
+    world
+        .objects
+        .remove_component::<crate::model::components::player::SitOnArrival>(&object_id);
     let Some(cur) = maybe_position(world, object_id) else {
         return;
     };
@@ -334,37 +339,6 @@ pub(crate) fn slide_to(
         super::visibility::update_npc_region(world, object_id);
     }
     super::zones::revalidate_zone(world, object_id, false);
-}
-
-/// Port of `clientpackets/RequestStopMove.runImpl`:
-/// `player.stopMove(player.getLocation())`. Deletes the in-flight move (Java
-/// `_move = null`) — and any pending path-worker request, so a still-in-flight
-/// reply lands stale in `handle_path_result` rather than restarting the walk —
-/// keeps the player at its current (tick-advanced) location, then broadcasts
-/// `StopMove` (`Player.broadcastPacket` includes self). The `setXYZ`/
-/// `revalidateZone` in Java are no-ops here: the location passed is the
-/// player's own current position, so nothing moves and no zone boundary is
-/// crossed.
-pub(crate) fn handle_request_stop_move(world: &mut World, client_id: u32) {
-    let Some(object_id) = world.player_oid(client_id) else {
-        return;
-    };
-    let Some(cur) = maybe_position(world, object_id) else {
-        return;
-    };
-
-    world
-        .objects
-        .remove_component::<components::space::Movement>(&object_id);
-    world
-        .objects
-        .remove_component::<components::space::PathWait>(&object_id);
-
-    broadcast::broadcast_including_self(
-        world,
-        object_id,
-        &server_packets::stop_move(object_id, cur.x, cur.y, cur.z, cur.heading),
-    );
 }
 
 /// Java `Creature.moveToLocation`'s `isInWater` local:

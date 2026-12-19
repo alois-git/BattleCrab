@@ -46,50 +46,6 @@ fn request_skill_list_resends_skill_list() {
     );
 }
 
-/// `RequestStopMove` (`player.stopMove(getLocation())`): the in-flight move
-/// and any pending path request are dropped, and `StopMove` is broadcast to
-/// the mover (Player `broadcastPacket` includes self) at the current spot.
-#[test]
-fn request_stop_move_clears_movement_and_pending_path() {
-    use crate::model::components::space::PathWait;
-    use crate::model::movement::MoveData;
-
-    let (mut world, ..) = test_world();
-    let mut rx = ingame_player(&mut world, 1, 5001, 700, 800, 0);
-
-    // Simulate an in-flight move plus a still-outstanding path request.
-    world.objects.add_components(
-        &5001,
-        Movement(MoveData {
-            start_x: 700,
-            start_y: 800,
-            start_z: 0,
-            dest_x: 2000,
-            dest_y: 800,
-            dest_z: 0,
-            start_tick: world.tick,
-            total_ticks: 100,
-            geo_path: None,
-        }),
-    );
-    world.objects.add_components(&5001, PathWait { seq: 42 });
-
-    handle_request_stop_move(&mut world, 1);
-
-    assert!(
-        !world.objects.has_component::<Movement>(&5001),
-        "move data deleted"
-    );
-    assert!(
-        !world.objects.has_component::<PathWait>(&5001),
-        "pending path dropped"
-    );
-    assert_eq!(
-        rx.try_recv().unwrap()[0],
-        server_packets::opcodes::STOP_MOVE
-    );
-}
-
 /// The quest UI's Abandon button (`RequestQuestAbort` 0x63): repeatable
 /// exit without the finish sound — state forgotten, quest items destroyed.
 #[test]
