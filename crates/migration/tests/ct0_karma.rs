@@ -59,7 +59,8 @@ async fn reputation_becomes_karma() {
     assert_eq!(cw, 77);
 
     // Down and up again round-trips a PK's karma.
-    migration::Migrator::down(&db, Some(1)).await.unwrap();
+    // Step back over the later migrations (newbie) and the karma one.
+    migration::Migrator::down(&db, Some(2)).await.unwrap();
     let rep: i32 = sqlx::query("SELECT reputation FROM characters WHERE charId = 1")
         .fetch_one(&pool)
         .await

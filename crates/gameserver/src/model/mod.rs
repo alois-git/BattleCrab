@@ -315,6 +315,10 @@ pub struct Player {
     pub vitality_points: i32,
     /// `characters.pccafe_points` — PC-cafe loyalty points (`//pccafepoints`).
     pub pccafe_points: i32,
+    /// CT_0 `Player._newbie` (`characters.newbie`): the first character
+    /// created on its account. Read through `is_newbie` (which also honours
+    /// `AltNewCharAlwaysIsNewbie`); never changes after creation.
+    pub newbie: bool,
     /// Account-scoped NCoin balance (`account_gsdata` "PRIME_POINTS",
     /// `//primepoints`). Mirror of the account var, loaded at enter-world.
     pub prime_points: i32,

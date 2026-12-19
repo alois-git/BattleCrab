@@ -96,6 +96,9 @@ pub struct CharacterConfig {
     /// `DisableTutorial`: skips the Q255 newbie tutorial login hook (False on
     /// this dist).
     pub disable_tutorial: bool,
+    /// `AltNewCharAlwaysIsNewbie` (CT_0 Player.ini, retail False): every
+    /// character counts as a newbie, not only the first of its account.
+    pub alt_new_char_always_is_newbie: bool,
     /// `RaidLootRightsInterval` (seconds): how long a raid drop stays owned by
     /// the privileged command channel's leader.
     pub raid_loot_rights_interval: u64,
@@ -718,6 +721,7 @@ impl Default for CharacterConfig {
             auto_loot: false,
             auto_loot_raids: false,
             disable_tutorial: false,
+            alt_new_char_always_is_newbie: false,
             raid_loot_rights_interval: 900,
             raid_loot_rights_cc_size: 45,
             respawn_restore_cp: 0.0,
@@ -1025,6 +1029,10 @@ impl CharacterConfig {
             auto_loot: p.get_bool("AutoLoot", d.auto_loot),
             auto_loot_raids: p.get_bool("AutoLootRaids", d.auto_loot_raids),
             disable_tutorial: p.get_bool("DisableTutorial", d.disable_tutorial),
+            alt_new_char_always_is_newbie: p.get_bool(
+                "AltNewCharAlwaysIsNewbie",
+                d.alt_new_char_always_is_newbie,
+            ),
             raid_loot_rights_interval: p.get_int("RaidLootRightsInterval", 900) as u64,
             raid_loot_rights_cc_size: p.get_int("RaidLootRightsCCSize", 45),
             respawn_restore_cp: p.get_float("RespawnRestoreCP", 0.0) as f64,

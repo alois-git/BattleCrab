@@ -182,6 +182,10 @@ pub(crate) async fn create_character(
         last_access: Set(now_millis()),
         create_date: Set(today()),
         vitality_points: Set(data.vitality_points),
+        // CT_0 `Player.create`: newbie when the account had no character yet
+        // (`accountCharNumber == 0`; `AltNewCharAlwaysIsNewbie` is applied
+        // at read time, as in `isNewbie()`).
+        newbie: Set(i32::from(count == 0)),
         ..Default::default()
     };
     if let Err(e) = entity::characters::Entity::insert(row).exec(db).await {

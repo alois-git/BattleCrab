@@ -280,6 +280,28 @@ fn q00102_newbie_shots_stop_after_two_rewards() {
     assert!(quest_completed(&world, PLAYER, Q102));
 }
 
+/// CT_0 `isNewbie()`: a second character on the account (`newbie` false)
+/// gets the quest reward but no beginner shots — unless
+/// `AltNewCharAlwaysIsNewbie` makes everyone a newbie.
+#[test]
+fn q00102_non_newbie_gets_no_beginner_shots() {
+    for always in [false, true] {
+        let (mut world, mut rx, n) = q102_world(12, ELF);
+        world
+            .objects
+            .get_component_mut::<model::Player>(&PLAYER)
+            .unwrap()
+            .newbie = false;
+        world.cfg.character.alt_new_char_always_is_newbie = always;
+        q102_to_cond_6(&mut world, &mut rx, &n);
+        assert_eq!(talk(&mut world, &mut rx, n[0], Q102), Some(page(Q102, "30284-06.htm", n[0])));
+        assert_eq!(item_count(&world, PLAYER, 743), 1, "fighter sword");
+        let shots = if always { 7000 } else { 0 };
+        assert_eq!(item_count(&world, PLAYER, SOULSHOT_FOR_BEGINNERS), shots, "always={always}");
+        assert!(quest_completed(&world, PLAYER, Q102));
+    }
+}
+
 #[test]
 fn q00102_only_elves_from_level_12() {
     let (mut world, mut rx, n) = q102_world(12, HUMAN);

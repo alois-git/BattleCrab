@@ -217,12 +217,8 @@ impl<'w> QuestCtx<'w> {
     /// `_newbie` being "first character created on the account" (the
     /// `characters.newbie` column).
     ///
-    /// TODO(newbie-flag): no newbie column yet. Deviation until it lands: every
-    /// character is a newbie (CT_0 with `AltNewCharAlwaysIsNewbie = True`).
-    /// The quests' newbie rewards stay capped per character by their
-    /// `NEWBIE_SHOTS_RECEIVED`-style player variables.
     pub fn is_newbie(&self) -> bool {
-        true
+        crate::game_loop::character::is_newbie(self.world, self.player)
     }
 
     /// `quest.getDescription()` — the `super(id, "…")` title.

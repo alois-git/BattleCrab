@@ -331,9 +331,7 @@ the archon itself (not ones aimed at its owner); Q024's
 `getAttackByList().remove(player)` has no engine counterpart
 (`TODO(attack-by-list)`).
 
-Open points: `isNewbie()` (no `characters.newbie` column — `ctx.is_newbie()`
-is always true), Seven Signs (Q505), CT_0 fishing tables (Q426), quest 255
-excluded from the chooser until Q255 is re-ported.
+Open points: excluded from the chooser until Q255 is re-ported.
 
 ## Engine follow-ups (not done here)
 
@@ -427,3 +425,13 @@ the CT_0 source.
 | `game_loop::tests::skills_tests::targeting::queued_far_retarget_with_real_datapack_timings` | CT_0 Wind Strike reuse is 6000 ms > its 4000 ms cast, and no CT_0 player TARGET magic skill reuses faster than it casts; the queue flow stays covered by the synthetic-timing test above | none — the content does not exist in CT_0; the mechanism stays covered by synthetic tests where they exist |
 | `game_loop::tests::trigger_skill_tests::real_dist_carriers_parse` | CT_0 has no TriggerSkillByAttack carrier (205/209 carry none) and no skills 5603/5604 | none — the content does not exist in CT_0; the mechanism stays covered by synthetic tests where they exist |
 | `game_loop::tests::trigger_skill_tests::the_triggered_skills_carry_real_effects` | skill 5603 (Dagger Mastery trigger buff) does not exist in CT_0 | none — the content does not exist in CT_0; the mechanism stays covered by synthetic tests where they exist |
+
+## Newbie flag
+
+CT_0 `Player._newbie` is ported: `characters.newbie` (migration
+`m20261219_000002_ct0_newbie`, which marks each account's oldest character), set
+at creation when the account has no character yet, loaded into `Player.newbie`.
+`game_loop::character::is_newbie` = `AltNewCharAlwaysIsNewbie` (Character.ini,
+retail False) or the flag; it gates the quests' beginner shots and the newbie
+buffer (`SupportMagicNovice.htm`). The rest of CT_0 `SupportMagic` (per-level
+buff ranges) is not re-ported yet.

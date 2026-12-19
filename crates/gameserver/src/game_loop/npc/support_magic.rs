@@ -121,6 +121,15 @@ pub(crate) fn support_magic(
     if player.cursed_weapon_equipped_id != 0 {
         return;
     }
+    // CT_0 `SupportMagic`: only a newbie (first character of its account, or
+    // everyone with `AltNewCharAlwaysIsNewbie`) is buffed.
+    if !crate::game_loop::character::is_newbie(world, object_id) {
+        send_default_html(world, client_id, npc_object_id, "SupportMagicNovice.htm");
+        return;
+    }
+    let Some(player) = world.objects.get_component::<Player>(&object_id) else {
+        return;
+    };
     let level = player.level;
     let class_id = player.class_id;
 

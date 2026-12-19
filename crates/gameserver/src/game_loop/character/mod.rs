@@ -14,3 +14,14 @@ pub(in crate::game_loop) mod reco;
 pub(in crate::game_loop) mod sit_stand;
 pub(crate) mod subclass;
 pub(in crate::game_loop) mod vitality;
+
+/// CT_0 `Player.isNewbie()`: `AltNewCharAlwaysIsNewbie || _newbie`, where
+/// `_newbie` (`characters.newbie`) marks the first character created on its
+/// account. Gates the starting quests' beginner shots and the newbie buffer.
+pub(crate) fn is_newbie(world: &crate::world::World, object_id: i32) -> bool {
+    world.cfg.character.alt_new_char_always_is_newbie
+        || world
+            .objects
+            .get_component::<crate::model::Player>(&object_id)
+            .is_some_and(|p| p.newbie)
+}

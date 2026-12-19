@@ -1611,3 +1611,59 @@ async fn ids_resume_above_the_stored_ones_after_a_restart() {
         .unwrap();
     test_db.remove().await;
 }
+
+/// CT_0 `Player.create`: only the first character created on an account is a
+/// newbie (`accountCharNumber == 0`), and the flag survives a reload.
+#[tokio::test]
+async fn only_the_first_character_of_an_account_is_a_newbie() {
+    let test_db = commons::db::testing::TestDb::new("newbie").await;
+    let url = test_db.url.clone();
+    migrate(&url).await;
+    let (cmd_tx, cmd_rx) = tokio::sync::mpsc::unbounded_channel();
+    let (event_tx, event_rx) = std::sync::mpsc::channel();
+    let handle = db::spawn(
+        url.clone(),
+        1,
+        7,
+        false,
+        db::GroundItemBootConfig {
+            save_dropped_item: false,
+            clear_dropped_item_table: false,
+            empty_dropped_item_table_after_load: false,
+        },
+        cmd_rx,
+        db::EventTx(event_tx),
+    );
+    for name in ["First", "Second"] {
+        cmd_tx
+            .send(DbCommand::CreateCharacter {
+                client_id: 1,
+                data: new_char(name),
+            })
+            .unwrap();
+        assert!(matches!(recv(&event_rx), DbEvent::CharactersLoaded { .. }));
+        match recv(&event_rx) {
+            DbEvent::CharacterCreated { result, .. } => assert_eq!(result, CreateResult::Ok),
+            _ => panic!("expected CharacterCreated"),
+        }
+    }
+    cmd_tx
+        .send(DbCommand::LoadCharacters {
+            client_id: 1,
+            account: "acc".into(),
+        })
+        .unwrap();
+    match recv(&event_rx) {
+        DbEvent::CharactersLoaded { chars, .. } => {
+            let flag = |n: &str| chars.iter().find(|c| c.name == n).unwrap().newbie;
+            assert!(flag("First"), "first character of the account");
+            assert!(!flag("Second"), "a second character is not a newbie");
+        }
+        _ => panic!("expected CharactersLoaded"),
+    }
+    cmd_tx.send(DbCommand::Shutdown).unwrap();
+    tokio::task::spawn_blocking(move || handle.join())
+        .await
+        .unwrap()
+        .unwrap();
+}

@@ -74,6 +74,8 @@ pub struct Model {
     pub language: Option<String>,
     pub faction: i32,
     pub pccafe_points: i32,
+    /// CT_0 `characters.newbie`: 1 for the first character of its account.
+    pub newbie: i32,
 }
 
 #[derive(Copy, Clone, Debug, EnumIter, DeriveRelation)]

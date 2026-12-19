@@ -289,7 +289,7 @@ All randomness goes through `ctx.roll*` so tests can force it (`world.force_roll
 | `player.isMageClass()` | `ctx.is_mage_class()` |
 | `player.isSubClassActive()` | `ctx.is_subclass_active()` |
 | `player.isNoble()` | `ctx.is_noble()` |
-| `player.isNewbie()` | `ctx.is_newbie()` (see the deviation note) |
+| `player.isNewbie()` | `ctx.is_newbie()` |
 | `player.getPkKills()` | `ctx.pk_kills()` |
 | `player.getClan() != null` / `isClanLeader()` | `ctx.has_clan()` / `ctx.is_clan_leader()` |
 | `getClanLeaderQuestState(player, npc)` | `ctx.clan_leader_quest_holder()` → `Option<oid>`, then `retarget` |
@@ -480,10 +480,8 @@ Look at `ct0_reference.rs` for one of each.
 
 ## Known deviations / open points
 
-- `ctx.is_newbie()` is always true until the engine has the
-  `characters.newbie` column (CT_0: first character on the account).
-  Quests that give newbie rewards still cap them per character with player
-  variables.
+- `ctx.is_newbie()` reads `characters.newbie` (first character of the
+  account, set at creation) or `AltNewCharAlwaysIsNewbie`.
 - The chooser lists quests in registry order with duplicates removed (CT_0
   iterates a `HashSet`, so its order is arbitrary anyway).
   `OrderQuestListByQuestId` sorts by id.

@@ -334,6 +334,7 @@ impl Player {
             charges_seq: 0,
             vitality_points: c.vitality_points,
             pccafe_points: c.pccafe_points,
+            newbie: c.newbie,
             prime_points: c.prime_points,
             fame: 0,
             // `character_reco_bonus` row (Java `Player.loadRecommendations`).
