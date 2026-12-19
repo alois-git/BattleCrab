@@ -25,6 +25,13 @@ Merged into `pure-interlude` (each from an agent worktree branch, then verified:
   `quest_inventory.md/.tsv`, 7 reference ports (Q001 Q037 Q300 Q370 Q401 Q641 Q652).
 **Decision (user):** port all CT_0 quests fresh, delete Classic quest ports; same later for AI/NPC scripts
 (CT_0 `scripts/ai`). Next: quest batches 1–5 (see inventory), then AI/NPC scripts.
+- Quest batch 1 (Q002–Q114, incl. 31 sagas) merged `1f9d8e4b7`: 3753 pass / 72 skipped. Open: CT_0 bug in Q021
+  (`31328-05.htm` checks cond 6, Innocentin only offers it at cond 7 → Q021/Q022/Q023 uncompletable) kept
+  faithful pending the user's decision.
+- Batches 2–5 were started then interrupted by a crash; their partial, UNCOMMITTED work is in
+  `.claude/worktrees/agent-{ae341df57c5d611cb (b2), a017f10a38e1781af (b3), aaff5d71ee7d63f9b +
+  a16be699d1ae9f1b2 + aa607cdc0f6ef3043 + aedb83b894dc93cff (b4), aae74bb5c58b40c3b (b5, scaffolding commit)}`.
+  User preference: run them ONE at a time, medium effort, agents must not spawn sub-agents.
 Later idea (user): a C4 (protocol 660) variant — Mobius C4 is CT_0 minus augmentation/duels/cursed weapons/
 academy/pledge skills, ~40 packet layouts differ; do it as a chronicle setting after Interlude parity.
 
