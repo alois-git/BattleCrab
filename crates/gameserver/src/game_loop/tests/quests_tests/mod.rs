@@ -1,9 +1,7 @@
 //! Quest and quest-adjacent tests, split by the dist's own quest-number
 //! blocks; the helpers every block needs live here.
 
-mod class_quests;
 mod class_transfer;
-mod collection;
 mod ct0_batch1_sagas;
 mod ct0_batch1a;
 mod ct0_batch1b;
@@ -13,8 +11,7 @@ mod ct0_batch2;
 mod ct0_q222_q263;
 mod ct0_reference;
 mod engine;
-mod high_level;
-mod hunting;
+mod quest_window;
 mod shops;
 mod trials;
 mod tutorial;
@@ -112,16 +109,6 @@ fn equip_weapon_row(world: &mut World, player: i32, item_id: i32) {
     world
         .objects
         .add_components(&player, Inventory::from_rows(&[row]));
-}
-
-fn quest_memo(world: &World, player: i32, quest: &str) -> i32 {
-    world
-        .objects
-        .get_component::<model::components::social::Quests>(&player)
-        .and_then(|q| q.0.get(quest))
-        .and_then(|qs| qs.vars.get("memoState"))
-        .and_then(|v| v.parse::<i32>().ok())
-        .unwrap_or(0)
 }
 
 /// Force a quest's cond directly — used to jump into a mid-quest stage without

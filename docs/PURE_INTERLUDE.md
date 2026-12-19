@@ -293,7 +293,10 @@ half-duration and `DebuffDurationUsesResists` (False on CT_0).
 
 Decision: the Classic quest scripts are not updated; every CT_0 quest
 (`dist/game/data/scripts/quests/*`, 344) is ported fresh from the CT_0 Java
-and Classic-only quests are deleted. Guide:
+and Classic-only quests are deleted. On 2026-12-19 every remaining Classic
+quest script was deleted (the 79 Classic versions of CT_0 quests, the 32
+Classic-only quests, `alliance.rs`, `newbie_chain.rs`) with their tests, so
+each quest left is a new file ported from the CT_0 Java. Guide:
 [`pure-interlude/quest_port_brief.md`](pure-interlude/quest_port_brief.md);
 per-quest status, batches, stale files and engine gaps:
 [`pure-interlude/quest_inventory.md`](pure-interlude/quest_inventory.md)
@@ -358,9 +361,7 @@ covered: CT_0 also sends `CE45` from regeneration and from any other HP set;
 here only damage does. Its NPC half (helpers, supervisors, the gremlin) is
 `Q00999_Tutorial`, not ported yet (batch 5), so the Classic helper dialogue
 is gone until then; `newbie_guide.rs` (Classic) still reads Q255's
-`memoState`, which CT_0's Q255 no longer writes. Classic
-`q00261_collectors_dream::give_newbie_reward` stays only for Classic Q276
-(batch 2); delete it with Q276's re-port.
+`memoState`, which CT_0's Q255 no longer writes.
 
 Kept CT_0 bugs:
 
@@ -465,15 +466,8 @@ the CT_0 source.
 | `game_loop::tests::others_scripts_tests::castle_teleporter_serves_defenders_during_a_siege` | CT_0 CastleTeleporter.java only drives the mass teleporters (teleporter-01..03.html); 35092-35546 are `CastleDoorman` npcs in CT_0, so the Classic siege-post teleporter flow does not exist | port CT_0 `CastleDoorman` / `CastleTeleporter` |
 | `game_loop::tests::others_scripts_tests::castle_warehouse_pays_out_blood_alliances_once` | CT_0 ships no Blood Alliance item 9911 (no stats/items/09900-09999.xml), so the payout has nothing to give | none — the content does not exist in CT_0; the mechanism stays covered by synthetic tests where they exist |
 | `game_loop::tests::others_scripts_tests::doorman_first_talk_needs_the_open_door_privilege` | CT_0 has no CastleDoorManager script: castle doormen are the `CastleDoorman` instance class serving `html/doorman/*.htm` | port CT_0 `CastleDoorman` / `CastleTeleporter` |
-| `game_loop::tests::quests_tests::class_quests::dwarf::artisan_dead_branch_is_dead_at_both_ends` | CT_0 Q00418_PathOfTheArtisan.java registers 31956, so the Classic dead branch is live; re-port Q00418 from CT_0 | re-port the quest script from CT_0 Java |
-| `game_loop::tests::quests_tests::class_quests::elf::elven_wizard_quest_pages_exist_in_dist` | Q00408 script returns 30414-12, which CT_0 neither ships nor names; re-port Q00408 from CT_0 | re-port the quest script from CT_0 Java |
-| `game_loop::tests::quests_tests::class_quests::human_mystic::wizard_cleric_quest_pages_exist_in_dist` | Q00404 script returns 30391-07, which CT_0 neither ships nor names; re-port Q00404 from CT_0 | re-port the quest script from CT_0 Java |
-| `game_loop::tests::quests_tests::class_quests::orc::orc_monk_alternate_ending_is_dead_at_both_ends` | CT_0 Q00415_PathOfTheOrcMonk.java registers 31979, so the Classic dead ending is live; re-port Q00415 from CT_0 | re-port the quest script from CT_0 Java |
-| `game_loop::tests::quests_tests::class_quests::orc::orc_monk_quest_pages_exist_in_dist` | Q00415 script returns 30587-09c, which CT_0 neither ships nor names; re-port Q00415 from CT_0 | re-port the quest script from CT_0 Java |
-| `game_loop::tests::quests_tests::class_quests::orc::orc_raider_dead_branch_is_dead_at_both_ends` | CT_0 offers 30570-07b (Q00414_PathOfTheOrcRaider.java), so the Classic dead branch is live; re-port Q00414 from CT_0 | re-port the quest script from CT_0 Java |
-| `game_loop::tests::quests_tests::class_quests::orc::orc_shaman_dead_branch_is_dead_at_both_ends` | CT_0 Q00416_PathOfTheOrcShaman.java registers 31979, so the Classic dead branch is live; re-port Q00416 from CT_0 | re-port the quest script from CT_0 Java |
-| `game_loop::tests::quests_tests::class_quests::orc::orc_shaman_quest_pages_exist_in_dist` | Q00416 script returns 30585-14, which CT_0 neither ships nor names; re-port Q00416 from CT_0 | re-port the quest script from CT_0 Java |
-| `game_loop::tests::quests_tests::high_level::quest_q11000_moon_knight_stalls_where_java_does` | Q11000_MoonKnight is a Classic-only quest; CT_0 ships no scripts/quests/Q11000_MoonKnight | remove with the Classic-only quest scripts |
+| `game_loop::tests::quests_tests::quest_window::quest_window_drops_a_finished_quest_with_nothing_to_say` | Classic Q00404 deleted on 2026-12-19 with the other Classic quest scripts; the test drives the engine's `QuestLink` filter through Q00404 | re-enable with the CT_0 re-port of Q00404 |
+| `game_loop::tests::quests_tests::quest_window::quest_window_probe_does_not_consume_the_turn_in_items` | Classic Q00404 deleted on 2026-12-19 with the other Classic quest scripts; the test drives the engine's `QuestLink` filter through Q00404 | re-enable with the CT_0 re-port of Q00404 |
 | `game_loop::tests::quests_tests::tutorial::newbie_guide_advice_pages_follow_the_class_suffix` | CT_0 has no NewbieGuide script; 30598-30602 are driven by ai/others/NewbieHelper (different flow and pages) | port CT_0 `ai/others/NewbieHelper` |
 | `game_loop::tests::quests_tests::tutorial::newbie_guide_first_talk_replaces_the_default_chat_window` | CT_0 has no NewbieGuide script; 30598-30602 are driven by ai/others/NewbieHelper (different flow and pages) | port CT_0 `ai/others/NewbieHelper` |
 | `game_loop::tests::quests_tests::tutorial::newbie_guide_turns_away_other_races` | CT_0 has no NewbieGuide script; 30598-30602 are driven by ai/others/NewbieHelper (different flow and pages) | port CT_0 `ai/others/NewbieHelper` |

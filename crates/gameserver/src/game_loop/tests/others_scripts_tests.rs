@@ -860,10 +860,8 @@ fn an_elpy_flees_from_its_attacker() {
     );
 }
 
-/// Felling a fairy tree from close up releases 20 guardians — on top of the
-/// 20 that quest 421 (`Little Wing's Big Adventure`) swarms the killer with,
-/// since Java registers **both** scripts on the same kill and this port now
-/// does too. Beyond 1500 units neither reacts.
+/// Felling a fairy tree from close up releases 20 guardians. Beyond 1500
+/// units the script does not react.
 #[test]
 fn a_felled_fairy_tree_releases_its_guardians() {
     const FAIRY_TREE: i32 = 27185;
@@ -878,8 +876,8 @@ fn a_felled_fairy_tree_releases_its_guardians() {
     quests::notify_kill(&mut world, 8835, NPC_OID, FAIRY_TREE, false);
     assert_eq!(
         npc_count(&mut world, SOUL_GUARDIAN),
-        40,
-        "20 guardians from this script + quest 421's own 20"
+        20,
+        "20 guardians from this script"
     );
 }
 
