@@ -69,29 +69,6 @@ pub(crate) fn has_buff(world: &World, object_id: i32, skill_id: i32) -> bool {
         .is_some_and(|b| b.0.iter().any(|e| e.skill_id == skill_id))
 }
 
-/// Java `Formulas.calcShldUse`'s `degreeside`: 360° instead of the usual 120°
-/// frontal arc, so a back attack can be shield-blocked too (Aegis). CT_0
-/// writes it as a stat — `degreeside = getValue(SHIELD_DEFENCE_ANGLE, 0) +
-/// 120`, every angle once that reaches 360 ([`shield_defence_angle`]); the
-/// Classic `PhysicalShieldAngleAll` flag is kept for item skills that still
-/// carry it.
-pub(crate) fn shields_from_all_angles(world: &World, object_id: i32) -> bool {
-    flags_of(world, object_id) & effect_flag::PHYSICAL_SHIELD_ANGLE_ALL != 0
-        || shield_defence_angle(world, object_id) >= 360
-}
-
-/// CT_0 `calcShldUse`'s `degreeside`: the shield arc in degrees, 120 plus
-/// `SHIELD_DEFENCE_ANGLE` (`(int)` truncated, like Java).
-pub(crate) fn shield_defence_angle(world: &World, object_id: i32) -> i32 {
-    // Base 0, so `mul × 0 + add` is the additive part alone.
-    let value = crate::game_loop::helpers::stat_add(
-        world,
-        object_id,
-        crate::model::stats::Stat::ShieldDefenceAngle,
-    );
-    value as i32 + 120
-}
-
 /// Java `Monster.isAggressive()`'s second term — a pacified monster does not
 /// aggro, whatever its template says.
 pub(crate) fn is_pacified(world: &World, object_id: i32) -> bool {

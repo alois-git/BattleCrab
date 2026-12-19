@@ -680,20 +680,17 @@ async fn full_login_to_character_create() {
             .map(|(_, v)| *v)
             .sum()
     };
-    let expected_hp = (gameserver::model::max_vitals::calc_max_hp(
+    // CT_0 `MaxHpFinalizer` reads no item `maxHp`; `MaxMpFinalizer` adds the
+    // worn items' `maxMp` to the base *before* the MEN bonus.
+    let expected_hp = gameserver::model::max_vitals::calc_max_hp(
         &data,
         mystic,
         1,
         None,
         &gameserver::model::components::stats::StatModifiers::default(),
-    ) + gear_bonus(gameserver::model::stats::Stat::MaxHp)) as i32;
-    let expected_mp = (gameserver::model::max_vitals::calc_max_mp(
-        &data,
-        mystic,
-        1,
-        None,
-        &gameserver::model::components::stats::StatModifiers::default(),
-    ) + gear_bonus(gameserver::model::stats::Stat::MaxMp)) as i32;
+    ) as i32;
+    let expected_mp = ((mystic.base_mp_max(1) + gear_bonus(gameserver::model::stats::Stat::MaxMp))
+        * data.stat_bonus.men_bonus(mystic.base_men)) as i32;
     assert_eq!(
         max_hp, expected_hp,
         "UserInfo max HP matches the calc ({expected_hp})"

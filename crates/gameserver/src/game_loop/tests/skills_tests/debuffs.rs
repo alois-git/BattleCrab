@@ -6,7 +6,7 @@ use super::*;
 /// A single-target debuff (Decrease Speed 1160) that passes its landing roll
 /// slows the mob server-side (base 120 × 0.80 = 96) and shows the caster the
 /// computed landing chance. Against the level-5 test mob the rate constrains to
-/// the 90 cap; the forced roll (0) is below it, so the debuff lands. The first
+/// CT_0's 25 cap; the forced roll (0) is below it, so the debuff lands. The first
 /// forced value feeds the unconditional magic-crit roll, the second the land roll.
 #[test]
 fn single_target_debuff_lands_and_reports_chance() {
@@ -23,7 +23,7 @@ fn single_target_debuff_lands_and_reports_chance() {
         .expect("Decrease Speed")
         .clone();
     assert!(skill.is_bad() && skill.affect_scope == AffectScope::Single);
-    world.force_rolls([0, 0]); // magic-crit roll, then land roll (0 < 90 → lands)
+    world.force_rolls([0, 0]); // magic-crit roll, then land roll (0 < 25 → lands)
     effects::apply_skill_effects(&mut world, 3001, npc_oid, &skill);
 
     // Debuff applied to the mob: run speed recomputed to base 120 × 0.80 = 96.
@@ -49,8 +49,8 @@ fn single_target_debuff_lands_and_reports_chance() {
 }
 
 /// The same cast that fails its landing roll leaves the mob unslowed and sends
-/// the caster the "<target> has resisted <skill>: X%" line. The land roll is
-/// forced to 90, which is not below the 90 rate, so it resists.
+/// the caster the "<target> has resisted <skill>" line. The land roll is
+/// forced to 90, which is not below the 25 cap, so it resists.
 #[test]
 fn single_target_debuff_resisted_leaves_target_and_reports() {
     use model::components::stats::Speeds;
@@ -65,7 +65,7 @@ fn single_target_debuff_resisted_leaves_target_and_reports() {
         .get(1160, 1)
         .expect("Decrease Speed")
         .clone();
-    world.force_rolls([0, 90]); // magic-crit roll, then land roll (90 >= 90 → resisted)
+    world.force_rolls([0, 90]); // magic-crit roll, then land roll (90 >= 25 → resisted)
     effects::apply_skill_effects(&mut world, 3001, npc_oid, &skill);
 
     // No debuff: run speed stays at the mob's base 120.
@@ -92,7 +92,7 @@ fn single_target_debuff_resisted_leaves_target_and_reports() {
 /// stuns (Stun Attack 100, Shield Bash 352, …) declare `<trait>SHOCK`, which
 /// the parse test above pins; here the fixture debuff borrows that trait so the
 /// *consumption* side is visible. Against an unprotected mob the rate
-/// constrains to the 90 cap, but a target made invulnerable to SHOCK drags the
+/// constrains to the 25 cap, but a target made invulnerable to SHOCK drags the
 /// same cast down to **0** — invulnerability skips the clamp, so the reported
 /// chance drops all the way out of the retail range. That number is the proof
 /// that `calcGeneralTraitBonus` reaches the landing roll.
@@ -113,24 +113,25 @@ fn a_shock_debuff_is_scaled_by_the_targets_shock_defence() {
         .clone();
     skill.trait_type = TraitType::Shock;
 
-    // CT_0 no longer reports the chance, so probe the rate with a mid roll:
-    // unprotected, (35 - 5 + 3)·30 + 80 + 30 clamps to the 90 cap and a roll
-    // of 50 lands (no resist line).
+    // CT_0 no longer reports the chance, so probe the rate with a low roll:
+    // unprotected, the rate clamps to the 25 cap and a roll of 0 lands (no
+    // resist line).
     let resisted = |msgs: &[Vec<u8>]| {
         msgs.iter()
             .any(|p| sysmsg_id(p) == Some(server_packets::sm_ids::S1_HAS_RESISTED_YOUR_S2))
     };
-    world.force_rolls([0, 50]); // magic-crit roll, then the land roll
+    world.force_rolls([0, 0]); // magic-crit roll, then the land roll
     effects::apply_skill_effects(&mut world, 3001, npc_oid, &skill);
     let msgs = drain(&mut a_rx);
     assert!(
         !resisted(&msgs),
-        "unprotected, the stun lands at the 90 cap"
+        "unprotected, the stun lands under the 25 cap"
     );
 
-    // Invulnerable to SHOCK: the rate drops to 0, so the same roll resists.
+    // Invulnerable to SHOCK: the rate drops to 0, so the same roll resists
+    // (`finalRate <= Rnd.get(100)`).
     merge_defence_traits(&mut world, npc_oid, &[(TraitType::Shock, 1.0)]);
-    world.force_rolls([0, 50]);
+    world.force_rolls([0, 0]);
     effects::apply_skill_effects(&mut world, 3001, npc_oid, &skill);
     let msgs = drain(&mut a_rx);
     assert!(
@@ -187,7 +188,7 @@ fn a_magic_crit_dot_bursts_only_when_the_debuff_lands() {
     make_critter(&mut world);
     normalise(&mut world, npc_oid);
     let before = hp(&world, npc_oid);
-    world.force_rolls([0, 90]); // crit, then 90 >= the 90 rate -> resisted
+    world.force_rolls([0, 90]); // crit, then 90 >= the 25 cap -> resisted
     effects::apply_skill_effects(&mut world, 3001, npc_oid, &skill);
     assert_eq!(
         hp(&world, npc_oid),
@@ -203,7 +204,7 @@ fn a_magic_crit_dot_bursts_only_when_the_debuff_lands() {
     make_critter(&mut world);
     normalise(&mut world, npc_oid);
     let before = hp(&world, npc_oid);
-    world.force_rolls([0, 0]); // crit, then 0 < 90 -> lands
+    world.force_rolls([0, 0]); // crit, then 0 < 25 -> lands
     effects::apply_skill_effects(&mut world, 3001, npc_oid, &skill);
     assert_eq!(
         before - hp(&world, npc_oid),
@@ -364,9 +365,9 @@ fn a_trait_resistance_lowers_the_lethal_chance() {
         if resist {
             effects::merge_defence_traits(&mut world, npc_oid, &[(TraitType::Shock, 0.5)]);
         }
-        // magic-crit throwaway, then the full-lethal roll: 60 is under the
-        // unresisted 100 but over the halved 50.
-        world.force_rolls([0, 60]);
+        // magic-crit throwaway, then the full-lethal roll (`Rnd.get(1000000)
+        // / 10000.0`): 60 % is under the unresisted 100 but over the halved 50.
+        world.force_rolls([0, 600_000]);
         effects::apply_skill_effects(&mut world, 3001, npc_oid, &skill);
         world
             .objects

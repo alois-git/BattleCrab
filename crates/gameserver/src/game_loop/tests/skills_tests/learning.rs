@@ -19,7 +19,6 @@ use super::*;
 /// trigger and nothing to assert. Strict is the cheapest way to produce one;
 /// the refold path is identical either way.
 #[test]
-#[ignore = "pure-interlude: asserts Spellcraft -50% casting speed (166); the engine keeps Classic's 0.7 MAttackSpeed floor (233), CT_0 has none"]
 fn delevel_filter_on_select_keeps_passive_stats() {
     const DIST: &str = crate::data::DIST_GAME;
     let (link_tx, _link_rx) = tokio::sync::mpsc::unbounded_channel();
@@ -85,7 +84,6 @@ fn delevel_filter_on_select_keeps_passive_stats() {
 /// `delevel_filter_on_select_keeps_passive_stats`: the shipped 9-level grace
 /// never strips a getLevel-7 skill, so it would leave this test no trigger.
 #[test]
-#[ignore = "pure-interlude: asserts Spellcraft -50% casting speed (166); the engine keeps Classic's 0.7 MAttackSpeed floor (233), CT_0 has none"]
 fn live_delevel_removes_passive_and_recomputes_stats() {
     const DIST: &str = crate::data::DIST_GAME;
     let (link_tx, _link_rx) = tokio::sync::mpsc::unbounded_channel();

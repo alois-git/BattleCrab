@@ -243,19 +243,56 @@ end (`Player.karma`, never negative, > 0 = PK):
   drop exemption (no festival yet). Death exp penalty still skips siege zones
   (CT_0 applies it there, quartered) — death-penalty work, not karma.
 
+## Combat and stat formulas (CT_0)
+
+Ported from CT_0 `Formulas`, the stat finalizers, `IStatFunction` and the
+damage effect handlers; `crates/tools/tests/formula_parity.rs` sweeps each
+against a transcription of the CT_0 source.
+
+- **Finalizers** — CT_0 P/M attack, defence, speed (no Classic 0.7 floor),
+  accuracy/evasion/crit, enchant bonus (`enchant ≤ 3` + 3× overenchant), max
+  HP (enchanted-armour bonus after the modifiers, no `MaxHP` cap — the key is
+  gone) and max MP (item `maxMp` before the MEN bonus); regen per
+  `calcHp/Mp/CpRegen` (config, residence and movement multipliers applied
+  after `REGENERATE_*_RATE`, floor of 1 on the base).
+- **Damage** — `calcPhysDam` (auto-attack and `PhysicalDamage`; no ranged
+  154/70 mod, level mod or split bow crit), `calcMagicDam` (91·√mAtk, ×4 crit,
+  NPC failures leave damage untouched), `calcManaDam`, `calcBlowDamage` /
+  `calcBackstabDamage`, `EnergyDamage`, `Lethal` (one roll against
+  full/half thresholds), `Heal` (no magic crit, no shots bonus). Traits use
+  CT_0's clamps (general/attack `[0.05, 2]`, weapon `1 − defence` with no
+  floor); Classic `calcWeaknessBonus`, `calculatePvpPveBonus` and the NPC
+  level-gap damage/land penalties (and their `NPC.ini` keys) are gone.
+- **Rolls** — `calcHitMiss`, `calcCrit` (skill `baseCritRate·10·STR`,
+  auto-attack positional `CRITICAL_RATE`, defender `DEFENCE_CRITICAL_RATE`),
+  `calcShldUse` (`SHIELD_RATE`×DEX, 120°+`shieldDefAngle` arc, bow ×1.3, crit
+  ×3, `AltPerfectShieldBlockRate`), `calcBlowSuccess` (skill `<blowChance>` ×
+  DEX × side, `BLOW_RATE`), `calcPhysicalSkillEvasion` (`pSkillEvas`, never
+  for magic or debuffs), `calcMagicSuccess`, `calcMagicAffected`,
+  `calcEffectSuccess` (`<basicProperty>` as the target's base stat,
+  `debuffVuln`, mAtk mod; config bounds 0/25), `calcProbability` (target INT),
+  `calcCancelEffects` / `calcCancelSuccess` (`cancelVuln`), `calcSkillMastery`.
+- **Timing** — `calcSkillTiming` (×0.6 with a spiritshot, 550/500 floors),
+  `calcAtkSpd`, `calculateTimeToHit` per weapon type, bow reuse
+  (`reuse_delay·333/pAtkSpd`).
+- **On-hit** — reflect and HP/MP absorb only on an auto-attack hit, never with
+  a bow, no chance roll (the Classic vampiric chance, `VampiricAttack*` and
+  `*ReflectPercentLimit` keys are gone).
+- **MP** — `MpConsumePerLevel` drains `power·(level − 1)/7.5` per tick;
+  `DanceConsumeAdditionalMP` defaults to True; a static skill's MP cost takes
+  the physical rate.
+- `EquipArmor` delegates to `ConditionUsingItemType`.
+
+Not modelled: NPC shields (NPCs have no inventory), the summon spiritshot
+×0.6 in NPC cast timing, a dual weapon's second-hit delay, the
+`ClassBalanceConfig` tables (all 1 on CT_0), `PVE_BOW_*` stats (no CT_0
+carrier — the engine's PvE physical stats stand in), the servitor herb
+half-duration and `DebuffDurationUsesResists` (False on CT_0).
+
 ## Engine follow-ups (not done here)
 
 Found while moving the tests; each is a CT_0 rule the engine does not have yet:
 
-- Stat finalizers: Classic's 0.7 floor on attack/cast speed multipliers
-  (`model/stat_finalize.rs::finalize_speed`), Classic accuracy formula.
-- `MpConsumePerLevel` misses CT_0's `(level-1)/7.5` factor.
-- Blow landing: CT_0 `calcBlowSuccess` is `blowChance × DEX bonus × side`
-  (`<blowChance>` per skill); the engine keeps Classic's crit-rate-based roll.
-- `Lethal` rolls; `absorbDam` vampiric chance; `basicProperty` as a BaseStat
-  in `calcEffectSuccess`.
-- `wears_armor_of` (the `EquipArmor` skill condition) still requires the chest
-  type to match.
 - Raid points (CT_0 `RaidBossPointsManager`), clan-hall functions and auction,
   clan-hall item buylists (`npcId + level*100000`), fishing,
   multisell `isTaxIngredient`, pets with several foods, 40 STR/CON/INT/MEN
@@ -290,7 +327,6 @@ the CT_0 source.
 | `game_loop::tests::admin_tests::skills::admin_getbuffs_pages_at_three` | CT_0 AdminBuffs renders html/admin/getbuff_skills.htm / getbuff_effects.htm with its own pager; Classic getbuffs.htm does not exist in CT_0 — the handler still follows Classic and needs porting | port the CT_0 admin handler/page |
 | `game_loop::tests::admin_tests::skills::getbuffs_follows_an_npc_target_and_a_name_argument` | CT_0 AdminBuffs renders html/admin/getbuff_skills.htm / getbuff_effects.htm with its own pager; Classic getbuffs.htm does not exist in CT_0 — the handler still follows Classic and needs porting | port the CT_0 admin handler/page |
 | `game_loop::tests::area_scripts_tests::ketra_teleporter_serves_only_level_four_allies` | CT_0 KetraOrcSupport.java answers TELEPORT with TeleporterData list<allianceLevel> (Ketra.xml has list1/list2); the Classic script answers Teleport with 31376-04/05.html, which CT_0 does not ship | re-port `KetraOrcSupport` / `VarkaSilenosSupport` from CT_0 |
-| `game_loop::tests::basic_property_tests::a_landed_stun_accrues_and_a_resisted_one_does_not` | CT_0 has no basic-property resist accrual, and its <basicProperty> is a BaseStat (CON/MEN/WIT/DEX) feeding Formulas.calcEffectSuccess, not Classic PHYSICAL/MAGIC — Stun Attack 100 is CON (stats/skills/00100-00199.xml) | port CT_0 `Formulas.calcEffectSuccess` |
 | `game_loop::tests::clan_hall_tests::a_function_id_is_found_by_its_type_name` | CT_0 ships no ResidenceFunctions.xml — its clan-hall functions are ClanHall config + ClanHallManager.java — so the Classic function catalogue loads empty | port CT_0 clan-hall functions (`ClanHallManager`) |
 | `game_loop::tests::clan_hall_tests::a_member_in_their_own_hall_is_boosted` | CT_0 ships no ResidenceFunctions.xml — its clan-hall functions are ClanHall config + ClanHallManager.java — so the Classic function catalogue loads empty | port CT_0 clan-hall functions (`ClanHallManager`) |
 | `game_loop::tests::clan_hall_tests::an_active_functions_value_is_reported` | CT_0 ships no ResidenceFunctions.xml — its clan-hall functions are ClanHall config + ClanHallManager.java — so the Classic function catalogue loads empty | port CT_0 clan-hall functions (`ClanHallManager`) |
@@ -346,10 +382,6 @@ the CT_0 source.
 | `game_loop::tests::quests_tests::tutorial::newbie_guide_first_talk_replaces_the_default_chat_window` | CT_0 has no NewbieGuide script; 30598-30602 are driven by ai/others/NewbieHelper (different flow and pages) | port CT_0 `ai/others/NewbieHelper` |
 | `game_loop::tests::quests_tests::tutorial::newbie_guide_turns_away_other_races` | CT_0 has no NewbieGuide script; 30598-30602 are driven by ai/others/NewbieHelper (different flow and pages) | port CT_0 `ai/others/NewbieHelper` |
 | `game_loop::tests::skills_tests::buffs::mp_consume_per_level_toggle_drains_mp_and_self_deactivates` | CT_0 MpConsumePerLevel drains power x ticksMultiplier x (level-1)/7.5; the engine drains Classic's power x ticksMultiplier | port CT_0 `MpConsumePerLevel` formula |
-| `game_loop::tests::skills_tests::learning::delevel_filter_on_select_keeps_passive_stats` | asserts Spellcraft -50% casting speed (166); the engine keeps Classic's 0.7 MAttackSpeed floor (233), CT_0 has none | port CT_0 stat finalizers (`MAttackSpeedFinalizer`, `PAccuracyFinalizer`, …) |
-| `game_loop::tests::skills_tests::learning::live_delevel_removes_passive_and_recomputes_stats` | asserts Spellcraft -50% casting speed (166); the engine keeps Classic's 0.7 MAttackSpeed floor (233), CT_0 has none | port CT_0 stat finalizers (`MAttackSpeedFinalizer`, `PAccuracyFinalizer`, …) |
-| `game_loop::tests::skills_tests::passives::human_mystic_lvl1_full_loadout_matches_java_client` | the panel numbers are Classic finalizer outputs; CT_0's finalizers differ (PAccuracyFinalizer is sqrt(DEX)*6 + level, and CT_0 Spellcraft 163 is a -50% non-robe penalty, not a robe bonus) — re-derive once the stat finalizers are ported | port CT_0 stat finalizers (`MAttackSpeedFinalizer`, `PAccuracyFinalizer`, …) |
-| `game_loop::tests::skills_tests::passives::spellcraft_penalises_mystic_cast_speed_out_of_a_robe` | CT_0 MAttackSpeedFinalizer uses Stat.defaultValue with no 0.7 floor on the multiplier; the engine keeps Classic's floor, so Spellcraft -50% yields 233 not 166 | port CT_0 stat finalizers (`MAttackSpeedFinalizer`, `PAccuracyFinalizer`, …) |
 | `game_loop::tests::skills_tests::targeting::queued_far_retarget_with_real_datapack_timings` | CT_0 Wind Strike reuse is 6000 ms > its 4000 ms cast, and no CT_0 player TARGET magic skill reuses faster than it casts; the queue flow stays covered by the synthetic-timing test above | none — the content does not exist in CT_0; the mechanism stays covered by synthetic tests where they exist |
 | `game_loop::tests::trigger_skill_tests::real_dist_carriers_parse` | CT_0 has no TriggerSkillByAttack carrier (205/209 carry none) and no skills 5603/5604 | none — the content does not exist in CT_0; the mechanism stays covered by synthetic tests where they exist |
 | `game_loop::tests::trigger_skill_tests::the_triggered_skills_carry_real_effects` | skill 5603 (Dagger Mastery trigger buff) does not exist in CT_0 | none — the content does not exist in CT_0; the mechanism stays covered by synthetic tests where they exist |

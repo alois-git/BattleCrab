@@ -83,21 +83,22 @@ pub(crate) fn recompute_npc_stats(
     }
 }
 
-/// `NpcStat`'s finalizer outputs for a template — the finalizer *bases* that
-/// [`crate::model::npc_stats::npc_finalized_stats`] then folds passive template skills and
-/// buffs into (via `Stat.defaultValue`'s mul/add). Ports each Java finalizer:
-/// - `p_atk`: `PAttackFinalizer` — base × STR bonus × level mod (linear).
-/// - `m_atk`: `MAttackFinalizer` — base × (INT bonus × level mod)^2.2072 (a
-///   power, *not* linear — a mob's m.atk is well above its raw `<attack
-///   magical>` base).
+/// `NpcStat`'s finalizer outputs for a template (CT_0 finalizers) — the
+/// finalizer *bases* that [`crate::model::npc_stats::npc_finalized_stats`]
+/// then folds passive template skills and buffs into (via
+/// `Stat.defaultValue`'s mul/add):
+/// - `p_atk`: `PAttackFinalizer` — base × STR bonus × level mod.
+/// - `m_atk`: `MAttackFinalizer` — base × INT bonus² × level mod².
 /// - `p_def`/`m_def`: `P/MDefenseFinalizer` — base × level mod (m_def also
 ///   × MEN bonus).
-/// - `p_atk_spd`/`m_atk_spd`: `P/MAttackSpeedFinalizer` — base × DEX/WIT bonus.
+/// - `p_atk_spd`: `PAttackSpeedFinalizer` — base × DEX bonus. `m_atk_spd`:
+///   `MAttackSpeedFinalizer` keeps the template value, because CT_0's
+///   `NpcSpeedsWithoutStatBonus = True` skips the WIT bonus for NPCs.
 /// - `crit_hit`: `PCriticalRateFinalizer` — base × DEX bonus × 10.
-/// - accuracy: `PAccuracyFinalizer` — `sqrt(DEX)·5 + level` + the full tier
-///   ladder. evasion: `PEvasionRateFinalizer`'s NPC branch — same base but a
-///   single `>69` tier of `(level-69)+2` (the NPC XML `accuracy`/`evasion`
-///   attributes themselves are unimplemented in Java too).
+///   `m_crit_hit`: `MCritRateFinalizer` — 1 × WIT bonus × 10.
+/// - accuracy: `PAccuracyFinalizer` — `sqrt(DEX)·6 + level`, `+ level−76`
+///   past 77 and `+ level−69` past 69. evasion: `PEvasionRateFinalizer`'s NPC
+///   branch — `sqrt(DEX)·6 + level` and `(level−69)+2` past 69.
 pub fn npc_combat_stats(
     t: &NpcTemplate,
     sb: &crate::data::stat_bonus::StatBonus,
@@ -105,69 +106,51 @@ pub fn npc_combat_stats(
     use crate::model::stats::BaseStat;
     let level_mod = (t.level as f64 + 89.0) / 100.0;
     let level = t.level as f64;
-    // `PAccuracyFinalizer`: `sqrt(DEX)·5 + level`, plus the full high-level tier
-    // ladder (same for players and NPCs).
-    let mut accuracy = (t.base_dex as f64).sqrt() * 5.0 + level;
+    let mut accuracy = (t.base_dex as f64).sqrt() * 6.0 + level;
+    if t.level > 77 {
+        accuracy += (t.level - 76) as f64;
+    }
     if t.level > 69 {
         accuracy += (t.level - 69) as f64;
     }
-    if t.level > 77 {
-        accuracy += 1.0;
-    }
-    if t.level > 80 {
-        accuracy += 2.0;
-    }
-    if t.level > 87 {
-        accuracy += 2.0;
-    }
-    if t.level > 92 {
-        accuracy += 1.0;
-    }
-    if t.level > 97 {
-        accuracy += 1.0;
-    }
     let accuracy = accuracy.round() as i32;
-    // `PEvasionRateFinalizer` NPC (`else`) branch: `sqrt(DEX)·5 + level` with a
-    // *single* `>69` tier of `(level-69)+2` — NOT the accuracy ladder. The
-    // EvasionRate skill effects (e.g. 4414 Heavy Armor Type -10, 4789 +3) then
-    // fold in via `npc_finalized_stats`.
-    let mut evasion = (t.base_dex as f64).sqrt() * 5.0 + level;
+    let mut evasion = (t.base_dex as f64).sqrt() * 6.0 + level;
     if t.level > 69 {
         evasion += (t.level - 69) as f64 + 2.0;
     }
     let evasion = evasion.round() as i32;
-    // `P/MAttackSpeedFinalizer`: base × {DEX,WIT} bonus (`getX() > 0 ? bonus : 1`).
-    let dex_bonus = if t.base_dex > 0 {
-        sb.bonus(BaseStat::Dex, t.base_dex)
-    } else {
-        1.0
-    };
-    let wit_bonus = if t.base_wit > 0 {
-        sb.bonus(BaseStat::Wit, t.base_wit)
-    } else {
-        1.0
-    };
+    let int_bonus = sb.bonus(BaseStat::Int, t.base_int);
     crate::model::components::stats::CombatStats {
-        p_atk: t.base_p_atk * sb.bonus(BaseStat::Str, t.base_str) * level_mod,
-        // `MAttackFinalizer`: `base × (INT bonus × levelMod)^2.2072` — a power,
-        // not the linear `× INT × levelMod` p.atk uses. (This is why a mob's
-        // m.atk is far above its raw `<attack magical>` base.)
-        m_atk: t.base_m_atk * (sb.bonus(BaseStat::Int, t.base_int) * level_mod).powf(2.2072),
-        p_def: t.base_p_def * level_mod,
-        m_def: t.base_m_def * sb.bonus(BaseStat::Men, t.base_men) * level_mod,
-        p_atk_spd: (t.base_p_atk_spd as f64 * dex_bonus).round() as i32,
-        m_atk_spd: (t.base_m_atk_spd as f64 * wit_bonus).round() as i32,
+        // Each finalizer ends in `validateValue(…, 1, …)`: never below 1.
+        p_atk: (t.base_p_atk * sb.bonus(BaseStat::Str, t.base_str) * level_mod).max(1.0),
+        m_atk: (t.base_m_atk * (int_bonus * int_bonus) * (level_mod * level_mod)).max(1.0),
+        p_def: (t.base_p_def * level_mod).max(1.0),
+        m_def: (t.base_m_def * sb.bonus(BaseStat::Men, t.base_men) * level_mod).max(1.0),
+        p_atk_spd: ((t.base_p_atk_spd as f64 * sb.bonus(BaseStat::Dex, t.base_dex)).round()
+            as i32)
+            .max(1),
+        m_atk_spd: t.base_m_atk_spd.max(1),
         crit_hit: t.base_crit_rate * sb.bonus(BaseStat::Dex, t.base_dex) * 10.0,
-        m_crit_hit: 0.0,
+        m_crit_hit: sb.bonus(BaseStat::Wit, t.base_wit) * 10.0,
         evasion,
         accuracy,
         magic_evasion: 0,
         magic_accuracy: 0,
-        // `ShotsBonusFinalizer` bails on a null `getActingPlayer()`, which is
-        // every plain NPC — a flat 1, i.e. no increment.
         shots_bonus_add: 0.0,
         atk_range: t.base_atk_range,
-        random_dmg: t.base_rnd_dam,
+        random_dmg: npc_random_damage(t),
+    }
+}
+
+/// CT_0 `Creature.getRandomDamageMultiplier`'s spread for an NPC: with a
+/// right-hand weapon it is `getValue(RANDOM_DAMAGE, 0)` — and NPCs carry no
+/// item stats, so 0 (no spread); bare-handed it is `5 + (int) sqrt(level)`.
+/// The template's `baseRndDam` is never read.
+pub(crate) fn npc_random_damage(t: &NpcTemplate) -> i32 {
+    if t.rhand > 0 {
+        0
+    } else {
+        5 + (t.level as f64).sqrt() as i32
     }
 }
 

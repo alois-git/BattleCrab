@@ -115,7 +115,6 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     data.combat_caps = gameserver::data::CombatCaps {
         run_spd_boost: config.character.run_spd_boost,
         max_run_speed_summon: config.character.max_run_speed_summon,
-        max_hp: config.character.max_hp,
         max_p_atk: config.character.max_p_atk,
         max_m_atk: config.character.max_m_atk,
         max_p_crit_rate: config.character.max_p_crit_rate,

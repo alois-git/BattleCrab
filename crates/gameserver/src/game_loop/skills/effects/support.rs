@@ -4,12 +4,11 @@ use super::creature_level;
 use super::creature_name;
 use super::player_or_npc_level;
 use crate::game_loop::character::inventory;
+use crate::game_loop::helpers;
 pub(crate) use crate::game_loop::helpers::{
     send_sm_bare_to_player as send_sm, send_sm_to_player as send_sm_with,
 };
 use crate::game_loop::net::broadcast;
-use crate::game_loop::{helpers, npc};
-use crate::model::components::stats::CombatStats;
 use crate::model::formulas;
 use crate::model::skill::Skill;
 use crate::model::skill::effects::RestorationGroup;
@@ -146,73 +145,37 @@ pub(crate) fn broadcast_social_action(world: &mut World, oid: i32, action_id: i3
     broadcast::broadcast_from(world, oid, &pkt);
 }
 
-/// Resolve `Formulas.calcMagicSuccess`' inputs for a cast. `penalty` is the
-/// caller-owned backing store for the config penalty table (the struct borrows
-/// it), since `world` is re-borrowed mutably for the roll.
-pub(crate) fn magic_success_input<'a>(
-    world: &World,
+/// CT_0 `Formulas.calcMagicSuccess(attacker, target, skill)` against world
+/// state (its `power == -1` shortcut has no carrier on this datapack):
+/// `Rnd.get(100) <
+/// 100 − round(1.3^(targetLevel − level) × MAGIC_SUCCESS_RES)`, `level` being
+/// the skill's magic level (under `CalculateMagicSuccessBySkillMagicLevel`)
+/// or the caster's.
+pub(crate) fn roll_magic_success(
+    world: &mut World,
     caster_oid: i32,
     target_oid: i32,
     skill: &Skill,
-    penalty: &'a [f64],
-) -> formulas::magic::MagicSuccess<'a> {
-    // Java `attacker.isAttackable() || target.isAttackable()`. `isAttackable()`
-    // is the `Attackable` class test (monsters, guards, defenders), not
-    // `isAutoAttackable` — a peaceful Folk on either side takes the PvP branch.
-    let is_attackable = |oid: i32| {
-        crate::game_loop::combat::is_npc_oid(oid)
-            && npc::npc_template(world, oid).is_some_and(|t| t.is_attackable_class())
+) -> bool {
+    let effective_level = if world
+        .cfg
+        .character
+        .calculate_magic_success_by_skill_magic_level
+        && skill.magic_level > 0
+    {
+        skill.magic_level
+    } else {
+        player_or_npc_level(world, caster_oid)
     };
-
-    let caster_player_level = world
-        .objects
-        .get_component::<crate::model::Player>(&caster_oid)
-        .map(|p| p.level);
-
-    // `target.isRaid() || target.isRaidMinion()` — a minion counts as a raid
-    // only when its leader is one (Java sets `_isRaidMinion` from the spawning
-    // raid boss, not from the minion's own template).
-    let target_is_raid = npc::is_raid_npc(world, target_oid)
-        || world
-            .objects
-            .get_component::<npc::minions::MinionOf>(&target_oid)
-            .is_some_and(|leader| npc::is_raid_npc(world, leader.0));
-
-    formulas::magic::MagicSuccess {
-        pve: is_attackable(caster_oid) || is_attackable(target_oid),
-        target_level: creature_level(world, target_oid),
-        effective_level: if world
-            .cfg
-            .character
-            .calculate_magic_success_by_skill_magic_level
-            && skill.magic_level > 0
-        {
-            skill.magic_level
-        } else {
-            player_or_npc_level(world, caster_oid)
-        },
-        caster_player_level,
-        target_is_raid,
-        min_npc_level_for_magic_penalty: world.cfg.npc.min_npc_level_for_magic_penalty,
-        skill_chance_penalty: penalty,
-        // `target.getStat().getMul(MAGIC_SUCCESS_RES, 1)` — read off the
-        // *target*, and 1.0 for anyone without Anti Magic / M. Def.
-        res_modifier: helpers::stat_mul(
-            world,
-            target_oid,
-            crate::model::stats::Stat::MagicSuccessRes,
-        ),
-        magic_accuracy: world
-            .objects
-            .get_component::<CombatStats>(&caster_oid)
-            .map(|c| c.magic_accuracy)
-            .unwrap_or(0),
-        magic_evasion: world
-            .objects
-            .get_component::<CombatStats>(&target_oid)
-            .map(|c| c.magic_evasion)
-            .unwrap_or(0),
-    }
+    let target_level = creature_level(world, target_oid);
+    let res = helpers::stat_value(
+        world,
+        target_oid,
+        crate::model::stats::Stat::MagicSuccessRes,
+        1.0,
+    );
+    let roll = world.roll(100);
+    formulas::magic::calc_magic_success(target_level, effective_level, res, roll)
 }
 
 /// `Formulas.calcMagicDam`'s `ALT_GAME_MAGICFAILURES` block: roll
@@ -238,13 +201,7 @@ pub(crate) fn roll_magic_failure(
         return formulas::magic::MagicFailure::None;
     }
 
-    let penalty = world
-        .cfg
-        .npc
-        .skill_chance_penalty_for_lvl_differences
-        .clone();
-    let input = magic_success_input(world, caster_oid, target_oid, skill, &penalty);
-    if formulas::magic::calc_magic_success(&input, world.roll(100)) {
+    if roll_magic_success(world, caster_oid, target_oid, skill) {
         return formulas::magic::MagicFailure::None;
     }
 
@@ -259,9 +216,10 @@ pub(crate) fn roll_magic_failure(
 
     let outcome = if caster_is_player {
         // Java re-runs `calcMagicSuccess` here — an independent second roll,
-        // not a reuse of the first one's result.
-        let input = magic_success_input(world, caster_oid, target_oid, skill, &penalty);
-        if formulas::magic::calc_magic_success(&input, world.roll(100)) {
+        // not a reuse of the first one's result — and only halves within 9
+        // levels of the target (`target.getLevel() − attacker.getLevel() <= 9`).
+        let level_gap = creature_level(world, target_oid) - player_or_npc_level(world, caster_oid);
+        if roll_magic_success(world, caster_oid, target_oid, skill) && level_gap <= 9 {
             if is_drain {
                 // A drain keeps its own retail line, which says the same thing
                 // in the terms of the skill that caused it.
@@ -293,8 +251,9 @@ pub(crate) fn roll_magic_failure(
             formulas::magic::MagicFailure::Resisted
         }
     } else {
-        // NPC caster: Java leaves `damage` untouched.
-        formulas::magic::MagicFailure::None
+        // NPC caster: Java leaves `damage` untouched — but the `else if
+        // (mcrit)` branch is still skipped.
+        formulas::magic::MagicFailure::Unchanged
     };
 
     if target_is_player {

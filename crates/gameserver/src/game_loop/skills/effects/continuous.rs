@@ -5,7 +5,6 @@ use super::attribute_mod;
 use super::buffs_snapshot;
 use super::calc_general_trait_bonus;
 use super::calc_skill_mastery;
-use super::casting_resists_abnormal;
 use super::creature_level;
 use super::creature_name;
 use super::expire_buffs_where;
@@ -170,129 +169,18 @@ pub(crate) fn apply_continuous_effects(
         return false;
     }
 
-    // Debuff landing roll — Java `Formulas.calcEffectSuccess`. A bad skill with
-    // an `activateRate` (≠ -1) can be resisted: compute the chance, roll it, and
-    // report the outcome to the caster with the computed chance baked in — a
-    // "landed with X% chance on <target>" line on success, or a
-    // "<target> has resisted <skill>: X%" line on a failed roll (which also skips
-    // the buff and its DoT ticks). Self-targeted casts never resist (Java's
-    // `target != attacker`). Buffs and always-land debuffs (`-1`) fall straight
-    // through. `activateRate == -1` is filtered here so those consume no roll
-    // (keeps the ordering of the remaining rolls stable). Both lines are
-    // single-target only so an AoE debuff doesn't spam one line per target.
-    // `calcEffectSuccess`'s first resist clause, ahead of the roll: a target
-    // that is **casting** a skill whose `<abnormalResists>` names this skill's
-    // `abnormalType` shrugs it off outright. That is what makes the long-ritual
-    // skills uninterruptible — 176 skills declare a list, 146 of them the full
-    // crowd-control set.
-    if skill.is_debuff
-        && caster_oid != target_oid
-        && casting_resists_abnormal(world, target_oid, &skill.abnormal_type)
+    // CT_0 `Formulas.calcEffectSuccess`, run by `Skill.applyEffects` for
+    // every continuous (non-toggle) skill — self-casts included.
+    if skill.operate_type != crate::model::skill::target::OperateType::Toggle
+        && !effect_success(world, caster_oid, target_oid, skill)
     {
         return false;
-    }
-    // Java gates this on **`activateRate != -1` alone** — not on `isBad()`.
-    // `Skill.applyEffects` runs `_operateType.isContinuous() && calcEffectSuccess(…)`
-    // for every continuous skill, and `calcEffectSuccess` returns early only for
-    // the `-1` sentinel. Three learnable skills on this dist fall in the gap an
-    // `isBad()` gate would open:
-    //
-    // - **Veil (106)** — `isDebuff`, `activateRate 70`, trait `DERANGEMENT`, and
-    //   *no* `<effectPoint>` at all, so `effectPoint < 0` is false. Gated on
-    //   `isBad()` it would be an unresistable mesmerize.
-    // - **Greater Heal (1217)** / **Greater Group Heal (1219)** — `activateRate 0`
-    //   with no `<lvlBonusRate>`, so `baseMod` is a flat 30 and the
-    //   `LIFE_FORCE_OTHERS` regeneration rides along only ~30 % of the time when
-    //   the heal is cast on *someone else*. The instant heal is a separate
-    //   (non-continuous) effect and always lands; it is the over-time half that
-    //   rolls. Surprising, but it is what the formula says.
-    if caster_oid != target_oid && skill.activate_rate != -1 {
-        let target_level = creature_level(world, target_oid);
-        // Java: `skill.isDebuff() ? target.getStat().getValue(RESIST_ABNORMAL_DEBUFF, 1) : 1`.
-        let debuff_resist_mod = if skill.is_debuff {
-            helpers::stat_mul(
-                world,
-                target_oid,
-                crate::model::stats::Stat::ResistAbnormalDebuff,
-            )
-        } else {
-            1.0
-        };
-        let rate = formulas::land_rate::calc_effect_land_rate(
-            skill.magic_level,
-            skill.activate_rate,
-            skill.lvl_bonus_rate,
-            target_level,
-            debuff_resist_mod,
-            // `calcEffectSuccess`'s `elementMod` — an elemental debuff lands
-            // more easily on a target weak to its element.
-            attribute_mod(world, caster_oid, target_oid, skill),
-            calc_general_trait_bonus(world, caster_oid, target_oid, skill.trait_type, false),
-            // The two `<basicProperty>` terms — a stat subtracted inside
-            // `baseMod`, and the mesmerizing-debuff chain multiplied after the
-            // clamp (G34 S2, `game_loop::stats::basic_property`).
-            crate::game_loop::stats::basic_property::abnormal_resist(
-                world,
-                target_oid,
-                skill.basic_property,
-            ),
-            crate::game_loop::stats::basic_property::resist_bonus(
-                world,
-                target_oid,
-                skill.basic_property,
-            ),
-            formulas::land_rate::LandRateBounds::of(&world.cfg.character),
-        );
-        // Java: resisted when `finalRate <= Rnd.get(100)` (0-99). Roll before the
-        // message so the outcome line reflects it and the roll order stays stable.
-        let resisted = rate <= world.roll(100) as f64;
-        // CT_0 `Formulas.calcEffectSuccess`: only a resist is reported, to the
-        // caster, as `S1_HAS_RESISTED_YOUR_S2` (target name + skill).
-        if resisted {
-            let target_name = creature_name(world, target_oid);
-            helpers::send_to_player(
-                world,
-                caster_oid,
-                server_packets::system_message_with(
-                    server_packets::sm_ids::S1_HAS_RESISTED_YOUR_S2,
-                    &[
-                        server_packets::SmParam::Text(target_name),
-                        server_packets::SmParam::SkillName {
-                            id: skill.id,
-                            level: skill.level,
-                        },
-                    ],
-                ),
-            );
-        }
-        if resisted {
-            return false;
-        }
     }
     // Java `EffectList` only schedules a stop task when the effect's time is
     // positive; a toggle or a 0-`abnormalTime` buff (e.g. Super Haste 7029,
     // `operateType=T`) persists until it's toggled/removed. Model that as a
     // sentinel expiry with no `BuffExpire` schedule, else it would vanish the
     // same tick it lands.
-    // `Formulas.calcMagicAffected`: a target under `DEBUFF_BLOCK` (Mystic
-    // Immunity, Celestial Shield) refuses every incoming debuff outright — no
-    // roll, no partial landing. Self-cast is exempt for the same reason the
-    // resist roll is: Java compares `target != attacker`.
-    if skill.is_debuff
-        && caster_oid != target_oid
-        && crate::game_loop::abnormal::is_debuff_blocked(world, target_oid)
-    {
-        return false;
-    }
-    // The mirror image, from `EffectList.add`:
-    // `if (info.getEffected().isBuffBlocked() && !skill.isBad()) return;`.
-    // Note it keys on `isBad()` (effectPoint < 0) rather than `isDebuff()`, and
-    // has **no self-cast exemption** — Dance of Medusa stops the victim
-    // buffing themselves too, which is the point of it (G34 S3).
-    if !skill.is_bad() && crate::game_loop::abnormal::is_buff_blocked(world, target_oid) {
-        return false;
-    }
-
     // `EffectList.addActive`'s blocked-slot gate: a buff whose abnormal type is
     // in the target's blocked set (from a live `BlockAbnormalSlot`) can't land
     // at all. This is what keeps two Prophecies off the same character.
@@ -393,26 +281,6 @@ pub(crate) fn apply_continuous_effects(
         abnormal_visuals: skill.abnormal_visuals.clone(),
         effects: buff_effects,
     };
-
-    // Java `Skill.applyEffects`, inside the `if (addContinuousEffects)` branch
-    // and immediately after `EffectList.add(info)`: "Check for mesmerizing
-    // debuffs and increase resist level." Position matters — it is on the
-    // *landed* path, past the resist roll, so a debuff that keeps failing never
-    // builds the resistance that would lock it out (G34 S2).
-    //
-    // `addContinuousEffects` is `isToggle() || (isContinuous() && …)`, so an
-    // instant-only debuff does not accrue; `increase_resist_level` filters the
-    // `NONE` property and the can't-accrue targets (every player on this dist).
-    if skill.is_debuff
-        && (skill.is_continuous
-            || skill.operate_type == crate::model::skill::target::OperateType::Toggle)
-    {
-        crate::game_loop::stats::basic_property::increase_resist_level(
-            world,
-            target_oid,
-            skill.basic_property,
-        );
-    }
 
     // Arm the poison/bleed damage-over-time ticks (Java `BuffInfo.
     // scheduleEffects` → `scheduleAtFixedRate`). The recurring `DamOverTimeTick`
@@ -625,4 +493,101 @@ pub(crate) fn stop_fake_death(world: &mut World, object_id: i32) {
     broadcast_change_wait_type(world, object_id, server_packets::wait_type::STOP_FAKEDEATH);
     let pkt = server_packets::revive(object_id);
     broadcast::broadcast_including_self(world, object_id, &pkt);
+}
+
+/// CT_0 `Formulas.calcEffectSuccess(attacker, target, skill)` — the landing
+/// gate of a continuous skill, messages included:
+///
+/// - a debuff on a `DEBUFF_IMMUNITY` target is refused with
+///   `S1_HAS_RESISTED_YOUR_S2`; another's buff on a `BUFF_IMMUNITY` target is
+///   refused silently;
+/// - `activateRate == -1`, `> 99` or `<basicProperty>NONE` land outright;
+/// - otherwise `baseMod = (mLvl − tLvl + 3)·lvlBonusRate + activateRate + 30
+///   − target's <basicProperty> stat`, times the element, trait, magic-attack
+///   and `DEBUFF_VULN` terms, clamped to [Min, Max]AbnormalStateSuccessRate
+///   (0 / 25), and resisted when `finalRate <= Rnd.get(100)`.
+pub(crate) fn effect_success(
+    world: &mut World,
+    caster_oid: i32,
+    target_oid: i32,
+    skill: &Skill,
+) -> bool {
+    let resisted = |world: &mut World| {
+        let target_name = creature_name(world, target_oid);
+        helpers::send_to_player(
+            world,
+            caster_oid,
+            server_packets::system_message_with(
+                server_packets::sm_ids::S1_HAS_RESISTED_YOUR_S2,
+                &[
+                    server_packets::SmParam::Text(target_name),
+                    server_packets::SmParam::SkillName {
+                        id: skill.id,
+                        level: skill.level,
+                    },
+                ],
+            ),
+        );
+    };
+    if helpers::is_dead(world, target_oid) {
+        return false;
+    }
+    if skill.is_debuff && crate::game_loop::abnormal::is_debuff_blocked(world, target_oid) {
+        resisted(world);
+        return false;
+    }
+    if !skill.is_debuff
+        && caster_oid != target_oid
+        && crate::game_loop::abnormal::is_buff_blocked(world, target_oid)
+    {
+        return false;
+    }
+    let Some(stat) = skill.basic_property.base_stat() else {
+        return true;
+    };
+    if skill.activate_rate == -1 || skill.activate_rate > 99 {
+        return true;
+    }
+    // `getValue(DEBUFF_VULN, 1)` — `BUFF_VULN` has no source on this dist.
+    let vuln = if skill.is_debuff {
+        helpers::stat_value(
+            world,
+            target_oid,
+            crate::model::stats::Stat::ResistAbnormalDebuff,
+            1.0,
+        )
+    } else {
+        1.0
+    };
+    let m_atk_mod = if skill.magic_type == 1 {
+        let bss = world
+            .objects
+            .get_component::<crate::model::Player>(&caster_oid)
+            .is_some_and(|p| p.is_charged_shot(crate::model::ShotType::BlessedSpiritshots));
+        formulas::land_rate::effect_m_atk_mod(
+            super::caster_m_atk(world, caster_oid),
+            bss,
+            super::target_m_def(world, target_oid),
+        )
+    } else {
+        1.0
+    };
+    let rate = formulas::land_rate::calc_effect_land_rate(&formulas::land_rate::EffectSuccess {
+        magic_level: skill.magic_level,
+        activate_rate: skill.activate_rate,
+        lvl_bonus_rate: skill.lvl_bonus_rate,
+        has_basic_property: true,
+        target_level: creature_level(world, target_oid),
+        target_base_stat: super::base_stat(world, target_oid, stat),
+        element_mod: attribute_mod(world, caster_oid, target_oid, skill),
+        trait_mod: calc_general_trait_bonus(world, caster_oid, target_oid, skill.trait_type, false),
+        vuln,
+        m_atk_mod,
+        bounds: formulas::land_rate::LandRateBounds::of(&world.cfg.character),
+    });
+    if rate <= world.roll(100) as f64 {
+        resisted(world);
+        return false;
+    }
+    true
 }

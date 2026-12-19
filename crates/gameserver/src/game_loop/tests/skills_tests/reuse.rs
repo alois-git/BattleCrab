@@ -61,8 +61,9 @@ fn cast_enemy_nuke_deals_damage_and_enforces_reuse() {
     assert!(b_rx.try_recv().is_err());
     assert_eq!(pvit(&world, 3001).cur_mp, 48.0, "50 - mpInitialConsume(2)");
 
-    // Launch at hit = 4000/1.0 − 500 = 3500 ms = 35 ticks.
-    world.tick += 35;
+    // CT_0 `calcCastTime`: (int)(4000·333/333) = 3999 ms, of which the last
+    // 400 are the cancel window — launch at 3599 ms = 36 ticks.
+    world.tick += 36;
     apply_due_tasks(&mut world);
     assert_eq!(
         a_rx.try_recv().unwrap()[0],
@@ -73,28 +74,31 @@ fn cast_enemy_nuke_deals_damage_and_enforces_reuse() {
         server_packets::opcodes::MAGIC_SKILL_LAUNCHED
     );
 
-    // Finish 500 ms later: MP consume, damage, messages, status updates.
+    // Finish 400 ms later: MP consume, damage, messages, status updates.
     // Pin the two rolls the finish consumes: the magic crit (d1000) and the
     // `MagicFailures` success roll. PvP takes `calcMagicSuccess`' magic-accuracy
     // branch (both sides players, neither `isAttackable()`), which is only a
     // 98 % rate — left unforced, the nuke would be resisted ~2 % of runs and the
     // exact-damage assertions below would flake.
     world.force_rolls([999, 0]);
-    world.tick += 5;
+    world.tick += 4;
     apply_due_tasks(&mut world);
 
     let m_atk = pcs(&world, 3001).m_atk;
     let m_def = pcs(&world, 3002).m_def;
-    let damage = formulas::magic::calc_magic_dam(
+    let damage = formulas::magic::calc_magic_dam(&formulas::magic::MagicDam {
         m_atk,
         m_def,
-        12.0,
-        false,
-        2.0,
-        1.0,
-        formulas::magic::MagicFailure::None,
-        1.0,
-    );
+        power: 12.0,
+        shots_mul: 1.0,
+        failure: formulas::magic::MagicFailure::None,
+        mcrit: false,
+        mcrit_dmg: 1.0,
+        random_mul: 1.0,
+        pvp_dmg: 1.0,
+        attribute: 1.0,
+        pve_dmg: 1.0,
+    });
     assert!(
         damage > 100.0,
         "sanity: the nuke must overflow B's CP ({damage})"

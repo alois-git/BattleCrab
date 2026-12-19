@@ -165,7 +165,11 @@ fn energy_attack_spends_charges_for_bonus_damage() {
     world.objects.add_components(&npc_oid, cs);
     let npc_hp_before = pvit(&world, npc_oid).cur_hp;
     let p_atk = pcs(&world, 5511).p_atk;
-    let p_def = combat::combatant(&world, npc_oid).unwrap().p_def;
+    let p_def = world
+        .objects
+        .get_component::<crate::model::components::stats::CombatStats>(&npc_oid)
+        .unwrap()
+        .p_def;
 
     handle_action(&mut world, 1, &action_body(npc_oid, 0));
     drain(&mut a_rx);
@@ -181,15 +185,13 @@ fn energy_attack_spends_charges_for_bonus_damage() {
         3,
         "5 - chargeConsume(2)"
     );
-    // `77 * ((pAtk * levelMod) + power) / pDef * energyChargesBoost(1 + 2×0.1)`,
-    // times 2 on a crit. The crit roll isn't pinned here: `advance_world`
-    // also runs the spawned NPC's periodic AI think tick, which draws from
-    // the same `forced_rolls` queue as the cast's own crit check, so which
-    // one actually consumes a pushed value depends on tick timing rather
-    // than cast order — tolerate either outcome instead of fighting that.
-    let level = world.objects.get_component::<Player>(&5511).unwrap().level;
-    let level_mod = formulas::physical::level_mod(level);
-    let base = (77.0 * ((p_atk * level_mod) + 369.0) / p_def.max(1.0)) * 1.2;
+    // CT_0 `EnergyDamage`: `77 · (pAtk + power) · energyChargesBoost / pDef`,
+    // the boost counting the charges held *before* the cast:
+    // `((3 + 2) − 1) · 0.2 + 1 = 1.8`; times 2 on a crit. The crit roll isn't
+    // pinned here: `advance_world` also runs the spawned NPC's periodic AI
+    // think tick, which draws from the same `forced_rolls` queue, so tolerate
+    // either outcome.
+    let base = 77.0 * (p_atk + 369.0) * 1.8 / p_def.max(1.0);
     let actual_damage = npc_hp_before - pvit(&world, npc_oid).cur_hp;
     assert!(
         (actual_damage - base).abs() < 1e-6 || (actual_damage - base * 2.0).abs() < 1e-6,

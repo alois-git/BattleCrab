@@ -704,6 +704,7 @@ mod tests {
             mp_consume: 0,
             reduced_mp_consume: 0,
             reduced_mp_consume_chance: 0,
+            reuse_delay: 0,
             body_part,
             weight: 0,
             is_stackable: false,

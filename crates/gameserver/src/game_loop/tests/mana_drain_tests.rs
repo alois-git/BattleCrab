@@ -7,7 +7,6 @@
 //! landed but did none of the up-front damage.
 
 use crate::model::formulas;
-use crate::model::formulas::magic::MagicFailure;
 use crate::model::skill::effects::SkillEffect;
 
 // ---------------------------------------------------------------------------
@@ -19,18 +18,7 @@ use crate::model::skill::effects::SkillEffect;
 #[test]
 fn mana_dam_follows_the_java_formula() {
     // sqrt(100)=10, ×power 20 = 200, ×(970/97 = 10) = 2000, ÷mDef 50 = 40.
-    let d = formulas::magic::calc_mana_dam(
-        100.0,
-        50.0,
-        970.0,
-        20.0,
-        1.0,
-        MagicFailure::None,
-        false,
-        7000.0,
-        1.0,
-        1.0,
-    );
+    let d = formulas::magic::calc_mana_dam(100.0, 50.0, 970.0, 20.0, 1.0, false, false, 1.0, 1.0);
     assert!((d - 40.0).abs() < 1e-9, "expected 40, got {d}");
 }
 
@@ -39,83 +27,23 @@ fn mana_dam_follows_the_java_formula() {
 /// the effect feel different from an HP nuke.
 #[test]
 fn a_bigger_mp_pool_is_drained_harder() {
-    let small = formulas::magic::calc_mana_dam(
-        100.0,
-        50.0,
-        500.0,
-        20.0,
-        1.0,
-        MagicFailure::None,
-        false,
-        7000.0,
-        1.0,
-        1.0,
-    );
-    let big = formulas::magic::calc_mana_dam(
-        100.0,
-        50.0,
-        1000.0,
-        20.0,
-        1.0,
-        MagicFailure::None,
-        false,
-        7000.0,
-        1.0,
-        1.0,
-    );
+    let small =
+        formulas::magic::calc_mana_dam(100.0, 50.0, 500.0, 20.0, 1.0, false, false, 1.0, 1.0);
+    let big =
+        formulas::magic::calc_mana_dam(100.0, 50.0, 1000.0, 20.0, 1.0, false, false, 1.0, 1.0);
     assert!(
         (big - small * 2.0).abs() < 1e-9,
         "double the pool, double the drain: {small} -> {big}"
     );
 }
 
-/// A crit triples the drain and then clamps to the skill's own
-/// `criticalLimit` — a cap with no equivalent in any HP formula.
+/// A crit triples the drain (CT_0 has no per-skill `criticalLimit`).
 #[test]
-fn a_crit_triples_the_drain_and_then_clamps_to_the_limit() {
-    let base = formulas::magic::calc_mana_dam(
-        100.0,
-        50.0,
-        970.0,
-        20.0,
-        1.0,
-        MagicFailure::None,
-        false,
-        7000.0,
-        1.0,
-        1.0,
-    );
-    let crit = formulas::magic::calc_mana_dam(
-        100.0,
-        50.0,
-        970.0,
-        20.0,
-        1.0,
-        MagicFailure::None,
-        true,
-        7000.0,
-        1.0,
-        1.0,
-    );
-    assert!((crit - base * 3.0).abs() < 1e-9, "×3 when under the cap");
-
-    // Same crit against a 100 cap: clamped, not tripled.
-    let capped = formulas::magic::calc_mana_dam(
-        100.0,
-        50.0,
-        970.0,
-        20.0,
-        1.0,
-        MagicFailure::None,
-        true,
-        100.0,
-        1.0,
-        1.0,
-    );
-    assert!(
-        (capped - 100.0).abs() < 1e-9,
-        "clamped to criticalLimit, got {capped}"
-    );
+fn a_crit_triples_the_drain() {
+    let base =
+        formulas::magic::calc_mana_dam(100.0, 50.0, 970.0, 20.0, 1.0, false, false, 1.0, 1.0);
+    let crit = formulas::magic::calc_mana_dam(100.0, 50.0, 970.0, 20.0, 1.0, false, true, 1.0, 1.0);
+    assert!((crit - base * 3.0).abs() < 1e-9, "×3");
 }
 
 /// Spiritshots scale `mAtk` **before** the square root, so the drain grows by
@@ -123,59 +51,23 @@ fn a_crit_triples_the_drain_and_then_clamps_to_the_limit() {
 /// `calc_magic_dam` applies them.
 #[test]
 fn spiritshots_scale_matk_before_the_square_root() {
-    let plain = formulas::magic::calc_mana_dam(
-        100.0,
-        50.0,
-        970.0,
-        20.0,
-        1.0,
-        MagicFailure::None,
-        false,
-        7000.0,
-        1.0,
-        1.0,
-    );
-    let sps = formulas::magic::calc_mana_dam(
-        100.0,
-        50.0,
-        970.0,
-        20.0,
-        2.0,
-        MagicFailure::None,
-        false,
-        7000.0,
-        1.0,
-        1.0,
-    );
+    let plain =
+        formulas::magic::calc_mana_dam(100.0, 50.0, 970.0, 20.0, 1.0, false, false, 1.0, 1.0);
+    let sps = formulas::magic::calc_mana_dam(100.0, 50.0, 970.0, 20.0, 2.0, false, false, 1.0, 1.0);
     assert!(
         (sps - plain * 2.0_f64.sqrt()).abs() < 1e-9,
         "×sqrt(2), not ×2: {plain} -> {sps}"
     );
 }
 
-/// Java's failure block here only ever *halves* — unlike `calcMagicDam` there
-/// is no `damage = 1` floor on a full resist, so both verdicts do the same
-/// thing. Ported as written.
+/// CT_0's failure block here only ever *halves* — there is no `damage = 1`
+/// floor on a full resist.
 #[test]
 fn a_resisted_drain_is_halved_not_floored() {
-    let full = formulas::magic::calc_mana_dam(
-        100.0,
-        50.0,
-        970.0,
-        20.0,
-        1.0,
-        MagicFailure::None,
-        false,
-        7000.0,
-        1.0,
-        1.0,
-    );
-    for failure in [MagicFailure::Half, MagicFailure::Resisted] {
-        let d = formulas::magic::calc_mana_dam(
-            100.0, 50.0, 970.0, 20.0, 1.0, failure, false, 7000.0, 1.0, 1.0,
-        );
-        assert!((d - full / 2.0).abs() < 1e-9, "{failure:?} halves, got {d}");
-    }
+    let full =
+        formulas::magic::calc_mana_dam(100.0, 50.0, 970.0, 20.0, 1.0, false, false, 1.0, 1.0);
+    let d = formulas::magic::calc_mana_dam(100.0, 50.0, 970.0, 20.0, 1.0, true, false, 1.0, 1.0);
+    assert!((d - full / 2.0).abs() < 1e-9, "a failure halves, got {d}");
 }
 
 // ---------------------------------------------------------------------------
@@ -189,17 +81,17 @@ fn a_resisted_drain_is_halved_not_floored() {
 fn magic_affected_compares_attack_against_defence() {
     // attack = 2*mAtk = 200 vs defence 200 → d = 0, refused (strict >).
     assert!(
-        !formulas::magic::calc_magic_affected(100.0, 200.0, 0.0),
+        !formulas::magic::calc_magic_affected(100.0, 200.0, 1.0, 0.0),
         "a dead heat does not land"
     );
     // A clear mAtk edge lands.
     assert!(
-        formulas::magic::calc_magic_affected(100.0, 50.0, 0.0),
+        formulas::magic::calc_magic_affected(100.0, 50.0, 1.0, 0.0),
         "more attack than defence lands"
     );
     // And a clear deficit does not.
     assert!(
-        !formulas::magic::calc_magic_affected(10.0, 500.0, 0.0),
+        !formulas::magic::calc_magic_affected(10.0, 500.0, 1.0, 0.0),
         "far more defence than attack fails"
     );
 }
@@ -210,20 +102,20 @@ fn magic_affected_compares_attack_against_defence() {
 fn the_gaussian_can_flip_the_verdict_either_way() {
     // Overwhelming attack, but a bad enough draw still fails.
     assert!(
-        formulas::magic::calc_magic_affected(100.0, 0.0, 0.0),
+        formulas::magic::calc_magic_affected(100.0, 0.0, 1.0, 0.0),
         "baseline lands"
     );
     assert!(
-        !formulas::magic::calc_magic_affected(100.0, 0.0, -4.0),
+        !formulas::magic::calc_magic_affected(100.0, 0.0, 1.0, -4.0),
         "a bad draw loses it"
     );
     // Overwhelming defence, but a good enough draw lands it.
     assert!(
-        !formulas::magic::calc_magic_affected(10.0, 500.0, 0.0),
+        !formulas::magic::calc_magic_affected(10.0, 500.0, 1.0, 0.0),
         "baseline fails"
     );
     assert!(
-        formulas::magic::calc_magic_affected(10.0, 500.0, 4.0),
+        formulas::magic::calc_magic_affected(10.0, 500.0, 1.0, 4.0),
         "a good draw wins it"
     );
 }
@@ -233,7 +125,7 @@ fn the_gaussian_can_flip_the_verdict_either_way() {
 #[test]
 fn a_zero_attack_actor_never_lands_the_drain() {
     assert!(
-        !formulas::magic::calc_magic_affected(0.0, 0.0, 5.0),
+        !formulas::magic::calc_magic_affected(0.0, 0.0, 1.0, 5.0),
         "no attack, no drain, whatever the roll"
     );
 }

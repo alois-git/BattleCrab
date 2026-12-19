@@ -55,42 +55,44 @@ const BUFFBLOCK_ID: i32 = 9321;
 
 const PACIFY_ID: i32 = 9322;
 
-/// `BUFF_BLOCK` is the mirror of `DEBUFF_BLOCK`, and the asymmetry matters:
-/// Java's `EffectList.add` refuses on `isBuffBlocked() && !skill.isBad()`, so a
-/// **buff** is stopped and a **debuff** still lands. It also has **no
-/// self-cast exemption**, unlike the debuff-block gate — Dance of Medusa stops
-/// its victim buffing themselves, which is the whole point of it.
+/// `BUFF_BLOCK` is the mirror of `DEBUFF_BLOCK`: CT_0 `calcEffectSuccess`
+/// refuses a buff **from someone else** (`!isDebuff && attacker != target &&
+/// BUFF_IMMUNITY`), while the bearer's own buffs and every debuff still land.
 #[test]
-fn buff_block_refuses_buffs_and_lets_debuffs_through() {
+fn buff_block_refuses_others_buffs_and_lets_debuffs_through() {
     let (mut world, _db, _l) = cc2_world();
     world.data.skill_data.insert_for_test(cc_skill(
         BUFFBLOCK_ID,
         SkillEffect::BuffBlock,
         "BUFF_BLOCK",
     ));
-    // A plain good skill (effectPoint ≥ 0) to be refused, and a bad one to
-    // prove debuffs are unaffected.
+    // A plain good skill to be refused, and a bad one to prove debuffs are
+    // unaffected.
     let mut good = cc_skill(9324, SkillEffect::SilentMove, "SILENT_MOVE");
     good.effect_point = 100;
     good.is_debuff = false;
-    world.data.skill_data.insert_for_test(good);
+    world.data.skill_data.insert_for_test(good.clone());
 
     let _out = ingame_caster(&mut world, CID, CASTER, 0, 0);
-    land(&mut world, BUFFBLOCK_ID, CASTER);
-    assert!(abnormal::is_buff_blocked(&world, CASTER), "the flag is up");
+    let _v = ingame_caster(&mut world, VICTIM_CID, VICTIM, 50, 0);
+    land(&mut world, BUFFBLOCK_ID, VICTIM);
+    assert!(abnormal::is_buff_blocked(&world, VICTIM), "the flag is up");
 
-    land(&mut world, 9324, CASTER);
+    land(&mut world, 9324, VICTIM);
     assert!(
-        !has_buff(&world, CASTER, 9324),
-        "a buff cannot land on a buff-blocked target — not even their own"
+        !has_buff(&world, VICTIM, 9324),
+        "another's buff cannot land on a buff-blocked target"
+    );
+
+    effects::apply_skill_effects(&mut world, VICTIM, VICTIM, &good);
+    assert!(
+        has_buff(&world, VICTIM, 9324),
+        "the bearer's own buff still lands (`attacker != target`)"
     );
 
     // A debuff is explicitly *not* blocked by this flag.
-    land(&mut world, ROOT_ID, CASTER);
-    assert!(
-        has_buff(&world, CASTER, ROOT_ID),
-        "a debuff still lands — `!skill.isBad()` is the gate, not `isDebuff()`"
-    );
+    land(&mut world, ROOT_ID, VICTIM);
+    assert!(has_buff(&world, VICTIM, ROOT_ID), "a debuff still lands");
 }
 
 /// `PASSIVE` — Java `Monster.isAggressive()` is
@@ -123,40 +125,20 @@ fn the_passive_flag_pacifies_an_aggressive_monster() {
     );
 }
 
-/// `PHYSICAL_SHIELD_ANGLE_ALL` (Aegis) widens Java's `degreeside` from 120° to
-/// 360°, which in practice means the back-attack exemption in `calcShldUse`
-/// simply stops applying — a shield can block a backstab.
+/// CT_0 Aegis (316/318) raises `SHIELD_DEFENCE_ANGLE`, widening the blocked
+/// arc from 120°; an attacker outside the arc can never be blocked.
 #[test]
-fn the_shield_angle_flag_lets_a_shield_block_from_behind() {
-    let (mut world, _db, _l) = cc2_world();
-    world.data.skill_data.insert_for_test(cc_skill(
-        9327,
-        SkillEffect::PhysicalShieldAngleAll,
-        "SHIELD_ANGLE",
-    ));
-    let _out = ingame_caster(&mut world, CID, CASTER, 0, 0);
-
-    assert!(!abnormal::shields_from_all_angles(&world, CASTER));
-    land(&mut world, 9327, CASTER);
-    assert!(
-        abnormal::shields_from_all_angles(&world, CASTER),
-        "the 360° arc is up while the stance holds"
-    );
-
-    // The formula's own behaviour, which the flag feeds: a back attack is
-    // unblockable, and that is the *only* thing the flag changes.
+fn an_attacker_outside_the_shield_arc_is_never_blocked() {
     use crate::model::formulas::physical::{SHIELD_NONE, SHIELD_SUCCEED, calc_shield_use};
     assert_eq!(
-        calc_shield_use(90.0, 1.0, false, true, 0, 99),
+        calc_shield_use(90.0, false, false, true, 10.0, 0, 0),
         SHIELD_NONE,
-        "from behind, no block"
+        "outside the arc, no block"
     );
-    // `perfect_roll` 0 keeps it an ordinary block: the perfect-block test is
-    // `100 − 2×con_bonus < perfect_roll`, i.e. 98 < 0 here.
     assert_eq!(
-        calc_shield_use(90.0, 1.0, false, false, 0, 0),
+        calc_shield_use(90.0, false, false, false, 10.0, 0, 0),
         SHIELD_SUCCEED,
-        "from the front, the same roll blocks"
+        "inside it, the same roll blocks"
     );
 }
 

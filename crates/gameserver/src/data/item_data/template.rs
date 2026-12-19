@@ -120,6 +120,9 @@ pub struct ItemTemplate {
     /// faithfulness (Java: `Rnd.get(100) < chance` swaps in the cheaper cost).
     pub reduced_mp_consume: i32,
     pub reduced_mp_consume_chance: i32,
+    /// `<set name="reuse_delay"/>` — a ranged weapon's reload base, ms
+    /// (CT_0 `Formulas.calculateReuseTime`: `reuseDelay × 333 / pAtkSpd`).
+    pub reuse_delay: i32,
     pub body_part: i32,
     pub weight: i32,
     pub is_stackable: bool,

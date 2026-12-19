@@ -290,11 +290,12 @@ fn ending_clears_the_duel_state() {
 fn duel_end_restores_the_preduel_snapshot() {
     let (mut world, ..) = test_world();
     let (_a_rx, _b_rx) = duelists(&mut world);
-    // A stands at 60 % HP / 40 % MP before accepting.
-    let (hp60, mp40) = {
+    // A stands at 60 % HP / 70 % MP before accepting (a duel needs half of
+    // each — the fixture's 1-point floors make that check bite).
+    let (hp60, mp70) = {
         let v = world.objects.get_component_mut::<Vitals>(&A).unwrap();
         v.cur_hp = v.max_hp as f64 * 0.6;
-        v.cur_mp = v.max_mp as f64 * 0.4;
+        v.cur_mp = v.max_mp as f64 * 0.7;
         (v.cur_hp, v.cur_mp)
     };
     challenge(&mut world, A_CID, B);
@@ -311,7 +312,7 @@ fn duel_end_restores_the_preduel_snapshot() {
 
     let v = world.objects.get_component::<Vitals>(&A).unwrap();
     assert_eq!(v.cur_hp, hp60, "A is back at the 60 % HP they accepted at");
-    assert_eq!(v.cur_mp, mp40, "…and the 40 % MP");
+    assert_eq!(v.cur_mp, mp70, "…and the 70 % MP");
     let vb = world.objects.get_component::<Vitals>(&B).unwrap();
     assert_eq!(
         vb.cur_hp, vb.max_hp as f64,

@@ -184,8 +184,9 @@ fn regen_rate_tracks_the_move_type() {
 // ---------------------------------------------------------------------------
 
 /// The gap this slice closes on the way past: `regen_player` never consulted
-/// `StatModifiers`, so a flat `HpRegen` buff changed nothing. Java ends every
-/// regen finalizer in `Stat.defaultValue` = `mul*base + add + moveTypeValue`.
+/// `StatModifiers`, so a flat `HpRegen` buff changed nothing. CT_0
+/// `calcHpRegen` returns `getValue(REGENERATE_HP_RATE, max(1, init)) ·
+/// multiplier`, so the flat term is scaled by the standing ×1.1 too.
 #[test]
 fn hp_regen_stat_modifiers_now_reach_the_regen_tick() {
     let (mut world, _db, _l) = regen_world();
@@ -198,8 +199,8 @@ fn hp_regen_stat_modifiers_now_reach_the_regen_tick() {
     set_add_modifier(&mut world, PLAYER, Stat::RegenerateHpRate, 10.0);
     let buffed = hp_gain_per_tick(&mut world);
     assert!(
-        (buffed - bare - 10.0).abs() < 1e-6,
-        "a flat +10 adds exactly 10: {bare} -> {buffed}"
+        (buffed - bare - 10.0 * 1.1).abs() < 1e-6,
+        "a flat +10 adds 10 × the standing 1.1: {bare} -> {buffed}"
     );
 
     // And a `Per` modifier multiplies the base, not the already-added flat.
@@ -229,8 +230,8 @@ fn mp_regen_stat_modifiers_now_reach_the_regen_tick() {
     set_add_modifier(&mut world, PLAYER, Stat::RegenerateMpRate, 7.0);
     let buffed = mp_gain_per_tick(&mut world);
     assert!(
-        (buffed - bare - 7.0).abs() < 1e-6,
-        "a flat +7 MP regen lands: {bare} -> {buffed}"
+        (buffed - bare - 7.0 * 1.1).abs() < 1e-6,
+        "a flat +7 MP regen lands, × the standing 1.1: {bare} -> {buffed}"
     );
 }
 
@@ -300,8 +301,9 @@ fn stat_by_move_type_applies_only_in_its_own_state() {
     set_moving(&mut world, PLAYER, false, false);
     let standing_buffed = hp_gain_per_tick(&mut world);
 
+    // Scaled by the running ×0.7 like the rest of the regen value.
     assert!(
-        (running_buffed - running_bare - 50.0).abs() < 1e-6,
+        (running_buffed - running_bare - 50.0 * 0.7).abs() < 1e-6,
         "the RUNNING bonus applies while running"
     );
     assert!(

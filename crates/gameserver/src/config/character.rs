@@ -126,9 +126,9 @@ pub struct CharacterConfig {
     pub random_respawn_in_town: bool,
     /// `AltPartyMaxMembers` (9 on this dist, Java default 7).
     pub alt_party_max_members: usize,
-    /// `BlowRateChanceLimit`: the cap (%) on a dagger blow's land chance
-    /// (`Formulas.calcBlowSuccess`). 100 on this dist, Java default 80.
-    pub blow_rate_chance_limit: f64,
+    /// CT_0 `AltPerfectShieldBlockRate` (10): the percent chance of a
+    /// perfect shield block (`Formulas.calcShldUse`).
+    pub alt_perfect_shield_block_rate: f64,
     /// `AltLeavePartyLeader`: leader leaving transfers lead instead of
     /// disbanding (True on this dist).
     pub alt_leave_party_leader: bool,
@@ -269,9 +269,6 @@ pub struct CharacterConfig {
     /// player's — Java's comment at the site: *"In retail maximum run speed is
     /// 350 for summons and 300 for players"*.
     pub max_run_speed_summon: f64,
-    /// `MaxHP`: `MaxHpFinalizer`'s player HP ceiling (`min(maxHp,
-    /// MAX_HP * mul + add)`). NPCs are uncapped — that branch is player-only.
-    pub max_hp: f64,
     /// `MaxSp`: `PlayableStat.addExpAndSp`'s SP ceiling. Java reads it as
     /// `getLong(...) >= 0 ? value : Long.MAX_VALUE`, so a **negative value
     /// means unlimited** rather than "no SP allowed"; [`Self::sp_ceiling`]
@@ -309,34 +306,9 @@ pub struct CharacterConfig {
     /// `MaxDanceAmount`: the dance/song slot cap (Java `DANCES_MAX_AMOUNT`; 12
     /// on this dist). Dances/songs are counted separately from buffs.
     pub max_dance_count: i32,
-    /// `VampiricAttackWorkWithSkills` (**False** on this dist) — whether the
-    /// `VampiricAttack` HP absorb fires on skill damage as well as melee. Java
-    /// gates it as `skill == null || VAMPIRIC_ATTACK_WORKS_WITH_SKILLS`, so with
-    /// it off Vampiric Rage only feeds off auto-attacks.
-    pub vampiric_attack_works_with_skills: bool,
-    /// `VampiricAttackAffectsPvP` — lives in **PVP.ini**, not Character.ini
-    /// (**True** here). With it off, `isPlayable()` attacker + playable target
-    /// absorbs nothing.
-    pub vampiric_attack_affects_pvp: bool,
-    /// `MpVampiricAttackWorkWithMelee` (**False** on this dist) — the MP twin
-    /// of `VampiricAttackWorkWithSkills`, and note it is the *inverse* shape:
-    /// Java's gate is `(skill != null) || MP_VAMPIRIC_ATTACK_WORKS_WITH_MELEE`,
-    /// so MP vampirism works with **skills** by default and only reaches melee
-    /// when this is on.
-    pub mp_vampiric_attack_work_with_melee: bool,
-    /// `MpVampiricAttackAffectsPvP` (PvP.ini; **false** default, and unset on
-    /// this dist).
-    pub mp_vampiric_attack_affects_pvp: bool,
-    /// `PlayerReflectPercentLimit` / `NonPlayerReflectPercentLimit` (**100**
-    /// each) — the ceiling `Creature.doAttack` clamps
-    /// `REFLECT_DAMAGE_PERCENT` to, chosen by whether the *reflecting* side is
-    /// a player.
-    pub player_reflect_percent_limit: f64,
-    pub non_player_reflect_percent_limit: f64,
     /// `DanceConsumeAdditionalMP` (Java `DANCE_CONSUME_ADDITIONAL_MP`): each
     /// dance already running adds `ceil(mpConsume / 2)` to the next dance's MP
-    /// cost. **False on this dist**, so the surcharge is off — but
-    /// `CreatureStat.getMpConsume` reads the flag, so the port does too.
+    /// cost. **True** on CT_0; `CreatureStat.getMpConsume` reads the flag.
     pub dance_consume_additional_mp: bool,
     /// `StoreSkillCooltime`: persist active buffs *and* skill reuse cooldowns to
     /// `character_skills_save` on flush and restore them on login (Java
@@ -760,7 +732,7 @@ impl Default for CharacterConfig {
             delevel_minimum: 85,
             random_respawn_in_town: true,
             alt_party_max_members: 7,
-            blow_rate_chance_limit: 80.0,
+            alt_perfect_shield_block_rate: 10.0,
             alt_leave_party_leader: false,
             // Java `Config` defaults: vitality off, but full points when it is
             // switched on.
@@ -802,7 +774,7 @@ impl Default for CharacterConfig {
             // behaviour change for every test world, not just a fallback tweak.
             strict_delevel_skill_removal: false,
             character_data_store_interval_ticks: 15 * 600,
-            run_spd_boost: 35.0,
+            run_spd_boost: 0.0,
             max_p_atk: 999_999.0,
             max_m_atk: 999_999.0,
             max_p_crit_rate: 500.0,
@@ -810,12 +782,11 @@ impl Default for CharacterConfig {
             max_p_atk_speed: 1500.0,
             max_m_atk_speed: 1999.0,
             max_evasion: 250.0,
-            max_run_speed: 300.0,
+            max_run_speed: 250.0,
             max_run_speed_summon: 350.0,
-            max_hp: 150_000.0,
             max_sp: 50_000_000_000,
-            min_abnormal_state_success_rate: 10.0,
-            max_abnormal_state_success_rate: 90.0,
+            min_abnormal_state_success_rate: 0.0,
+            max_abnormal_state_success_rate: 25.0,
             warehouse_slots_dwarf: 120,
             warehouse_slots_no_dwarf: 100,
             max_num_of_clans_in_ally: 3,
@@ -824,13 +795,7 @@ impl Default for CharacterConfig {
             max_buff_count: 24,
             max_subclass: 5,
             max_dance_count: 12,
-            vampiric_attack_works_with_skills: true,
-            vampiric_attack_affects_pvp: false,
-            mp_vampiric_attack_work_with_melee: false,
-            mp_vampiric_attack_affects_pvp: false,
-            player_reflect_percent_limit: 100.0,
-            non_player_reflect_percent_limit: 100.0,
-            dance_consume_additional_mp: false,
+            dance_consume_additional_mp: true,
             store_skill_cooltime: true,
             alt_store_dances: false,
             dance_cancel_buff: false,
@@ -1079,7 +1044,7 @@ impl CharacterConfig {
             random_respawn_in_town: p
                 .get_bool("RandomRespawnInTownEnabled", d.random_respawn_in_town),
             alt_party_max_members: p.get_int("AltPartyMaxMembers", 7).max(2) as usize,
-            blow_rate_chance_limit: p.get_int("BlowRateChanceLimit", 80) as f64,
+            alt_perfect_shield_block_rate: f64::from(p.get_int("AltPerfectShieldBlockRate", 10)),
             alt_leave_party_leader: p.get_bool("AltLeavePartyLeader", d.alt_leave_party_leader),
             petitioning_allowed: p.get_bool("PetitioningAllowed", d.petitioning_allowed),
             max_petitions_per_player: p
@@ -1144,7 +1109,7 @@ impl CharacterConfig {
                 .get_int("CharacterDataStoreInterval", 15)
                 .max(1) as u64
                 * 600,
-            run_spd_boost: p.get_float("RunSpeedBoost", 35.0) as f64,
+            run_spd_boost: p.get_float("RunSpeedBoost", 0.0) as f64,
             max_p_atk: p.get_float("MaxPAtk", 999_999.0) as f64,
             max_m_atk: p.get_float("MaxMAtk", 999_999.0) as f64,
             max_p_crit_rate: p.get_float("MaxPCritRate", 500.0) as f64,
@@ -1152,16 +1117,13 @@ impl CharacterConfig {
             max_p_atk_speed: p.get_float("MaxPAtkSpeed", 1500.0) as f64,
             max_m_atk_speed: p.get_float("MaxMAtkSpeed", 1999.0) as f64,
             max_evasion: p.get_float("MaxEvasion", 250.0) as f64,
-            max_run_speed: p.get_float("MaxRunSpeed", 300.0) as f64,
+            max_run_speed: p.get_float("MaxRunSpeed", 250.0) as f64,
             max_run_speed_summon: p.get_float("MaxRunSpeedSummon", 350.0) as f64,
-            max_hp: f64::from(p.get_int("MaxHP", 150_000)),
             // Java: `getLong(..) >= 0 ? value : Long.MAX_VALUE`.
             max_sp: p.get_long("MaxSp", 50_000_000_000),
-            min_abnormal_state_success_rate: f64::from(
-                p.get_int("MinAbnormalStateSuccessRate", 10),
-            ),
+            min_abnormal_state_success_rate: f64::from(p.get_int("MinAbnormalStateSuccessRate", 0)),
             max_abnormal_state_success_rate: f64::from(
-                p.get_int("MaxAbnormalStateSuccessRate", 90),
+                p.get_int("MaxAbnormalStateSuccessRate", 25),
             ),
             warehouse_slots_dwarf: p.get_int("MaximumWarehouseSlotsForDwarf", 120),
             warehouse_slots_no_dwarf: p.get_int("MaximumWarehouseSlotsForNoDwarf", 100),
@@ -1174,31 +1136,6 @@ impl CharacterConfig {
             max_buff_count: p.get_int("MaxBuffAmount", 24),
             max_subclass: p.get_int("MaxSubclass", 5),
             max_dance_count: p.get_int("MaxDanceAmount", 12),
-            vampiric_attack_works_with_skills: p.get_bool(
-                "VampiricAttackWorkWithSkills",
-                d.vampiric_attack_works_with_skills,
-            ),
-            // Java reads this one out of PVP.ini (`pvpConfig`), not the
-            // character block — same split `karma_pk_limit` already lives with.
-            vampiric_attack_affects_pvp: PropertiesParser::load_rel(root, "config/PVP.ini")
-                .get_bool("VampiricAttackAffectsPvP", d.vampiric_attack_affects_pvp),
-            mp_vampiric_attack_work_with_melee: p.get_bool(
-                "MpVampiricAttackWorkWithMelee",
-                d.mp_vampiric_attack_work_with_melee,
-            ),
-            mp_vampiric_attack_affects_pvp: PropertiesParser::load_rel(root, "config/PVP.ini")
-                .get_bool(
-                    "MpVampiricAttackAffectsPvP",
-                    d.mp_vampiric_attack_affects_pvp,
-                ),
-            player_reflect_percent_limit: p.get_float(
-                "PlayerReflectPercentLimit",
-                d.player_reflect_percent_limit as f32,
-            ) as f64,
-            non_player_reflect_percent_limit: p.get_float(
-                "NonPlayerReflectPercentLimit",
-                d.non_player_reflect_percent_limit as f32,
-            ) as f64,
             dance_consume_additional_mp: p
                 .get_bool("DanceConsumeAdditionalMP", d.dance_consume_additional_mp),
             store_skill_cooltime: p.get_bool("StoreSkillCooltime", d.store_skill_cooltime),

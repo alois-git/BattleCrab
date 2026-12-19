@@ -25,34 +25,10 @@ pub fn calc_resurrect_restore_percent(base: f64, wit_bonus: f64) -> f64 {
     restore.max(base).min(90.0)
 }
 
-/// `Formulas.calcEffectSuccess` — a continuous skill's landing chance in percent.
-///
-/// ```java
-/// if (activateRate == -1) return true;
-/// int magicLevel = skill.getMagicLevel();
-/// if (magicLevel <= -1) magicLevel = target.getLevel() + 3;
-/// final double targetBasicProperty = getAbnormalResist(skill.getBasicProperty(), target);
-/// final double baseMod = ((((((magicLevel - target.getLevel()) + 3) * skill.getLvlBonusRate()) + activateRate) + 30.0) - targetBasicProperty);
-/// final double rate = baseMod * elementMod * traitMod * buffDebuffMod;
-/// final double finalRate = traitMod > 0 ? CommonUtil.constrain(rate, skill.getMinChance(), skill.getMaxChance()) * basicPropertyResist : 0;
-/// ```
-///
-/// Everything up to `+ 30.0` is **integer** arithmetic in Java and is kept so
-/// here; the four mods multiply in Java's left-to-right order, which is not
-/// interchangeable in floating point.
-///
-/// `skill.getMinChance()`/`getMaxChance()` default to `Config.MIN_/MAX_ABNORMAL_
-/// STATE_SUCCESS_RATE` and are overridden by no skill this dist can reach — the
-/// 15 that declare their own bounds are all id ≥ 11537 and none is learnable —
-/// so [`LandRateBounds`] carries the config pair alone.
-/// `Character.ini`'s `MinAbnormalStateSuccessRate` / `MaxAbnormalStateSuccessRate`
-/// — the `constrain(rate, minChance, maxChance)` bounds in
-/// `Formulas.calcEffectLandRate`. Carried as a struct for the same reason
-/// [`crate::model::npc_stats::NpcStatMods`] is: the formula stays a pure function of its
-/// inputs, and `World` (which owns the config) is not reachable from here.
-///
-/// `Default` is this dist's 10/90, so a test that is not about the clamp does
-/// not have to name it.
+/// `skill.getMinChance()` / `getMaxChance()` — per skill, defaulting to
+/// `Character.ini`'s `MinAbnormalStateSuccessRate` /
+/// `MaxAbnormalStateSuccessRate` (CT_0: 0 / 25). Carried as a struct so the
+/// formula stays a pure function of its inputs.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct LandRateBounds {
     pub min: f64,
@@ -61,8 +37,8 @@ pub struct LandRateBounds {
 impl Default for LandRateBounds {
     fn default() -> Self {
         Self {
-            min: 10.0,
-            max: 90.0,
+            min: 0.0,
+            max: 25.0,
         }
     }
 }
@@ -73,64 +49,147 @@ impl LandRateBounds {
             max: cfg.max_abnormal_state_success_rate,
         }
     }
+
+    /// The skill's own `<minChance>`/`<maxChance>`, falling back to the
+    /// config pair.
+    pub fn for_skill(
+        cfg: &crate::config::CharacterConfig,
+        min: Option<i32>,
+        max: Option<i32>,
+    ) -> Self {
+        let d = Self::of(cfg);
+        Self {
+            min: min.map_or(d.min, f64::from),
+            max: max.map_or(d.max, f64::from),
+        }
+    }
 }
 
-pub fn calc_effect_land_rate(
-    magic_level: i32,
-    activate_rate: i32,
-    lvl_bonus_rate: i32,
-    target_level: i32,
-    // The target's `Stat.RESIST_ABNORMAL_DEBUFF` (Java's `buffDebuffMod`):
-    // 1.0 with no resistance, < 1 when resistant (Guts), > 1 when made
-    // vulnerable (Touch of Death). Callers pass 1.0 for a non-debuff skill,
-    // which is what Java's `skill.isDebuff() ? … : 1` does.
-    debuff_resist_mod: f64,
-    // `calcAttributeBonus` for the skill's element (Java's `elementMod`) —
-    // an elemental debuff lands more easily on a target weak to its element.
-    // 1.0 when neither side carries the element.
-    element_mod: f64,
-    // `calcGeneralTraitBonus` — 1.0 with no matching resistance, `< 1` when the
-    // target resists this debuff's trait, `> 1` when the trait is a
-    // *vulnerability*, and **0** when they are invulnerable to it.
-    trait_mod: f64,
-    // `getAbnormalResist(skill.getBasicProperty(), target)` — the target's
-    // `ABNORMAL_RESIST_PHYSICAL`/`_MAGICAL` **stat**, *subtracted* inside
-    // `baseMod`. 0 with no such stat.
-    target_basic_property: f64,
-    // `getBasicPropertyResistBonus(skill.getBasicProperty(), target)` — the
-    // mesmerizing-debuff accrual chain (1.0 / 0.6 / 0.3 / 0), multiplied
-    // **after** the clamp, which is why level 3 is a hard immunity rather than
-    // a rate the 10 floor rescues. See `game_loop::stats::basic_property`.
-    basic_property_resist: f64,
-    // `Config.MIN_/MAX_ABNORMAL_STATE_SUCCESS_RATE`, the `constrain` bounds.
-    bounds: LandRateBounds,
-) -> f64 {
-    if activate_rate == -1 {
+/// Inputs of [`calc_effect_land_rate`], one per term of CT_0's
+/// `Formulas.calcEffectSuccess`.
+#[derive(Debug, Clone, Copy)]
+pub struct EffectSuccess {
+    pub magic_level: i32,
+    pub activate_rate: i32,
+    pub lvl_bonus_rate: i32,
+    /// The skill's `<basicProperty>` is a base stat; `false` for `NONE`.
+    pub has_basic_property: bool,
+    pub target_level: i32,
+    /// The target's value of that base stat (`target.getMEN()`, …).
+    pub target_base_stat: i32,
+    /// `calcAttributeBonus(attacker, target, skill)`.
+    pub element_mod: f64,
+    /// `calcGeneralTraitBonus(attacker, target, traitType, false)`.
+    pub trait_mod: f64,
+    /// `getValue(isDebuff ? DEBUFF_VULN : BUFF_VULN, 1)` — the stat itself;
+    /// the formula turns it into `1 + value/100`.
+    pub vuln: f64,
+    /// Magic skills only: `(sqrt(mAtk [+ 3·mAtk with a blessed spiritshot]) /
+    /// target mDef) · 11`; 1 for a physical skill.
+    pub m_atk_mod: f64,
+    pub bounds: LandRateBounds,
+}
+
+/// CT_0 `Formulas.calcEffectSuccess` — a continuous skill's landing chance
+/// in percent (the caller rolls `rate <= Rnd.get(100)` → resisted):
+///
+/// ```java
+/// if ((activateRate == -1) || (activateRate > 99) || (basicProperty == BaseStat.NONE)) return true;
+/// int magicLevel = skill.getMagicLevel();
+/// if (magicLevel <= -1) magicLevel = target.getLevel() + 3;
+/// final double baseMod = ((((((magicLevel - target.getLevel()) + 3) * skill.getLvlBonusRate())
+///     + activateRate) + 30.0) - targetBaseStat);
+/// final double buffDebuffMod = 1 + (target.getStat().getValue(isDebuff ? DEBUFF_VULN : BUFF_VULN, 1) / 100);
+/// final double rate = baseMod * elementMod * traitMod * mAtkMod * buffDebuffMod;
+/// final double finalRate = traitMod > 0 ? Math.clamp(rate, minChance, maxChance) : 0;
+/// ```
+///
+/// The base stat named by `<basicProperty>` is subtracted from the base
+/// rate — a high-MEN target shrugs off a MEN-keyed debuff. Note the
+/// `buffDebuffMod` quirk: an unmodified target reads `1 + 1/100 = 1.01`.
+pub fn calc_effect_land_rate(i: &EffectSuccess) -> f64 {
+    if i.activate_rate == -1 || i.activate_rate > 99 || !i.has_basic_property {
         return 100.0;
     }
-    let magic_level = if magic_level <= -1 {
-        target_level + 3
+    let magic_level = if i.magic_level <= -1 {
+        i.target_level + 3
     } else {
-        magic_level
+        i.magic_level
     };
-    let base_mod = ((magic_level - target_level + 3) * lvl_bonus_rate + activate_rate + 30) as f64
-        - target_basic_property;
-    // Invulnerability is *not* clamped: Java's
-    // `finalRate = traitMod > 0 ? constrain(rate, min, max) : 0` short-circuits
-    // past the 10 floor, so an immune target refuses the debuff outright rather
-    // than taking it one roll in ten.
-    if trait_mod <= 0.0 {
-        return 0.0;
+    let base_mod =
+        ((((magic_level - i.target_level) + 3) * i.lvl_bonus_rate) + i.activate_rate) as f64 + 30.0
+            - i.target_base_stat as f64;
+    let buff_debuff_mod = 1.0 + (i.vuln / 100.0);
+    let rate = base_mod * i.element_mod * i.trait_mod * i.m_atk_mod * buff_debuff_mod;
+    if i.trait_mod > 0.0 {
+        rate.clamp(i.bounds.min, i.bounds.max)
+    } else {
+        0.0
     }
-    // Otherwise Java multiplies the raw rate by the mods and clamps *after*
-    // (`constrain(baseMod * elementMod * … * buffDebuffMod, minChance,
-    // maxChance)`), so heavy resistance can pull an otherwise-capped debuff
-    // below the 90 ceiling but never under the 10 floor — **except** through
-    // `basicPropertyResist`, which Java multiplies in after the clamp and which
-    // therefore *can* reach 0.
-    // Java's order: `baseMod * elementMod * traitMod * buffDebuffMod`.
-    (base_mod * element_mod * trait_mod * debuff_resist_mod).clamp(bounds.min, bounds.max)
-        * basic_property_resist
+}
+
+/// The `mAtkMod` term of [`calc_effect_land_rate`]: `(sqrt(mAtk [+ 3·mAtk
+/// with a blessed spiritshot]) / target.getMDef(null, null)) · 11`.
+pub fn effect_m_atk_mod(m_atk: f64, blessed_spiritshot: bool, target_m_def: f64) -> f64 {
+    let mut val = 0.0;
+    if blessed_spiritshot {
+        val = m_atk * 3.0;
+    }
+    val += m_atk;
+    (val.sqrt() / target_m_def) * 11.0
+}
+
+/// CT_0 `Formulas.calcLvlBonusMod`:
+/// `(1 + lvlBonusRate/100) · (1 + (attackerLvl − targetLvl)/100)`, where the
+/// attacker level is the skill's magic level when positive.
+pub fn calc_lvl_bonus_mod(attacker_level: i32, target_level: i32, lvl_bonus_rate: i32) -> f64 {
+    (1.0 + (lvl_bonus_rate as f64 / 100.0))
+        * (1.0 + ((attacker_level - target_level) as f64 / 100.0))
+}
+
+/// CT_0 `Formulas.calcCancelSuccess`:
+///
+/// ```java
+/// final int chance = (int) (rate * (magicLevel > 0 ? 1 + ((cancelMagicLvl - magicLevel) / 100.) : 1));
+/// return Rnd.get(100) < Math.clamp(chance, skill.getMinChance(), skill.getMaxChance());
+/// ```
+///
+/// `rate` is the already-resisted `(int) (rate / resMod)`; `buff_magic_level`
+/// is the dispelled buff's skill magic level.
+pub fn calc_cancel_success(
+    rate: i32,
+    cancel_magic_level: i32,
+    buff_magic_level: i32,
+    bounds: LandRateBounds,
+    roll: i32,
+) -> bool {
+    let chance = if buff_magic_level > 0 {
+        (rate as f64 * (1.0 + ((cancel_magic_level - buff_magic_level) as f64 / 100.0))) as i32
+    } else {
+        rate
+    };
+    (roll as f64) < (chance as f64).clamp(bounds.min, bounds.max)
+}
+
+/// CT_0 `calcCancelEffects`' BUFF resistance:
+/// `rate / (1 + ((CANCEL_VULN + CANCEL_PROF) · −1) / 100)`, truncated.
+pub fn cancel_rate_after_resist(rate: i32, cancel_vuln: f64, cancel_prof: f64) -> i32 {
+    let res_mod = 1.0 - ((cancel_vuln + cancel_prof) / 100.0);
+    (rate as f64 / res_mod) as i32
+}
+
+/// CT_0 `Formulas.calcEffectAbnormalTime`'s debuff tail (only with
+/// `DebuffDurationUsesResists`, off on this dist):
+/// `ceil(clamp(time · resMod · lvlBonusMod · elementMod / statMod, time/2, time))`.
+pub fn debuff_time_after_resists(
+    time: i32,
+    stat_mod: f64,
+    res_mod: f64,
+    lvl_bonus_mod: f64,
+    element_mod: f64,
+) -> i32 {
+    let t = time as f64;
+    (((t * res_mod * lvl_bonus_mod * element_mod) / stat_mod).clamp(t * 0.5, t)).ceil() as i32
 }
 
 /// `Formulas.calcAttributeBonus`'s arithmetic tail (PLAN_G19_ATTRIBUTES.md):
@@ -153,91 +212,60 @@ pub fn calc_attribute_bonus(attack: f64, defence: f64) -> f64 {
 mod tests {
     use super::*;
 
-    /// Decrease Speed 1 (magicLevel 35, activateRate 80, lvlBonusRate 30): the
-    /// steep lvlBonusRate caps the chance at 90 vs a low-level mob and floors it
-    /// at 10 vs a much higher-level one. `activateRate == -1` always lands (100),
-    /// and a skill with no magic level uses `targetLevel + 3`.
-    #[test]
-    fn effect_land_rate_clamps_and_special_cases() {
-        // (35 - 5 + 3)·30 + 80 + 30 = 1100 → clamp to 90.
-        assert!(
-            (calc_effect_land_rate(35, 80, 30, 5, 1.0, 1.0, 1.0, 0.0, 1.0, Default::default())
-                - 90.0)
-                .abs()
-                < 1e-9
-        );
-        // (35 - 80 + 3)·30 + 80 + 30 = -1150 → clamp to 10.
-        assert!(
-            (calc_effect_land_rate(35, 80, 30, 80, 1.0, 1.0, 1.0, 0.0, 1.0, Default::default())
-                - 10.0)
-                .abs()
-                < 1e-9
-        );
-        // activateRate -1 → guaranteed.
-        assert!(
-            (calc_effect_land_rate(35, -1, 30, 5, 1.0, 1.0, 1.0, 0.0, 1.0, Default::default())
-                - 100.0)
-                .abs()
-                < 1e-9
-        );
-        // magicLevel <= -1 falls back to targetLevel + 3, so the level term is
-        // (23 - 20 + 3) = 6: 6·5 + 10 + 30 = 70.
-        assert!(
-            (calc_effect_land_rate(-1, 10, 5, 20, 1.0, 1.0, 1.0, 0.0, 1.0, Default::default())
-                - 70.0)
-                .abs()
-                < 1e-9
-        );
+    fn input(activate_rate: i32, target_level: i32, target_base_stat: i32) -> EffectSuccess {
+        EffectSuccess {
+            magic_level: 40,
+            activate_rate,
+            lvl_bonus_rate: 2,
+            has_basic_property: true,
+            target_level,
+            target_base_stat,
+            element_mod: 1.0,
+            trait_mod: 1.0,
+            vuln: 0.0,
+            m_atk_mod: 1.0,
+            bounds: LandRateBounds {
+                min: 0.0,
+                max: 90.0,
+            },
+        }
     }
 
-    /// The trait multiplier is folded in **before** the clamp, alongside the
-    /// element and debuff-resist mods, so Stun Resistance 3 (30 %) takes a
-    /// mid-range stun from 50 to 35. **Invulnerability is the exception**: it
-    /// skips the clamp entirely (`traitMod > 0 ? constrain(…) : 0`), so an
-    /// immune target refuses the debuff outright instead of taking it at the
-    /// 10 % floor. And a *negative* defence trait is a vulnerability, which
-    /// pushes the rate up into the ceiling.
+    /// `((40 − 40 + 3)·2 + 50) + 30 − MEN 25 = 61`.
     #[test]
-    fn effect_land_rate_folds_the_trait_bonus_in_before_clamping() {
-        // (20 - 20 + 3)·5 + 5 + 30 = 50 unresisted.
-        assert!(
-            (calc_effect_land_rate(20, 5, 5, 20, 1.0, 1.0, 1.0, 0.0, 1.0, Default::default())
-                - 50.0)
-                .abs()
-                < 1e-9
-        );
-        // 30 % trait resistance → 0.70 → 35.
-        assert!(
-            (calc_effect_land_rate(20, 5, 5, 20, 1.0, 1.0, 0.70, 0.0, 1.0, Default::default())
-                - 35.0)
-                .abs()
-                < 1e-9
-        );
-        // Invulnerable → 0, not the 10 floor.
-        assert_eq!(
-            calc_effect_land_rate(20, 5, 5, 20, 1.0, 1.0, 0.0, 0.0, 1.0, Default::default()),
-            0.0
-        );
-        // A vulnerability (defence -15 → 1.15) raises it: 50 · 1.15 = 57.5.
-        assert!(
-            (calc_effect_land_rate(20, 5, 5, 20, 1.0, 1.0, 1.15, 0.0, 1.0, Default::default())
-                - 57.5)
-                .abs()
-                < 1e-9
-        );
-        // It composes with the other two mods rather than replacing them.
-        assert!(
-            (calc_effect_land_rate(20, 5, 5, 20, 0.8, 1.25, 0.70, 0.0, 1.0, Default::default())
-                - 35.0)
-                .abs()
-                < 1e-9
-        );
-        // The always-lands escape hatch is checked first, so even immunity
-        // cannot stop an `activateRate == -1` debuff (Java returns true before
-        // computing any mod).
-        assert_eq!(
-            calc_effect_land_rate(20, -1, 5, 20, 1.0, 1.0, 0.0, 0.0, 1.0, Default::default()),
-            100.0
-        );
+    fn effect_land_rate_subtracts_the_basic_property_stat() {
+        assert!((calc_effect_land_rate(&input(50, 40, 25)) - 61.0).abs() < 1e-9);
+        assert!((calc_effect_land_rate(&input(50, 40, 40)) - 46.0).abs() < 1e-9);
+        // Unmodified vuln stat reads 1 → ×1.01.
+        let mut v = input(50, 40, 25);
+        v.vuln = 1.0;
+        assert!((calc_effect_land_rate(&v) - 61.0 * 1.01).abs() < 1e-9);
+    }
+
+    #[test]
+    fn effect_land_rate_special_cases() {
+        assert_eq!(calc_effect_land_rate(&input(-1, 40, 25)), 100.0);
+        assert_eq!(calc_effect_land_rate(&input(100, 40, 25)), 100.0);
+        let mut none = input(50, 40, 25);
+        none.has_basic_property = false;
+        assert_eq!(calc_effect_land_rate(&none), 100.0);
+        // Clamp, and immunity short-circuits the floor.
+        let mut immune = input(50, 40, 25);
+        immune.bounds.min = 10.0;
+        immune.trait_mod = 0.0;
+        assert_eq!(calc_effect_land_rate(&immune), 0.0);
+        assert_eq!(calc_effect_land_rate(&input(50, 10, 0)), 90.0);
+    }
+
+    #[test]
+    fn cancel_success_scales_by_magic_level_gap() {
+        let b = LandRateBounds {
+            min: 25.0,
+            max: 75.0,
+        };
+        // 50 × (1 + (60 − 40)/100) = 60.
+        assert!(calc_cancel_success(50, 60, 40, b, 59));
+        assert!(!calc_cancel_success(50, 60, 40, b, 60));
+        assert_eq!(cancel_rate_after_resist(50, -30.0, 0.0), 38);
     }
 }

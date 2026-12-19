@@ -98,64 +98,6 @@ fn finishing_a_next_action_cast_starts_the_attack_intent() {
     );
 }
 
-/// **`<abnormalResists>`** — `calcEffectSuccess`'s first resist clause: a
-/// target part-way through a cast whose skill names this abnormal type shrugs
-/// the debuff off outright, before any roll. That is what makes the long-ritual
-/// skills uninterruptible; 176 skills on this dist declare a list.
-#[test]
-fn a_caster_shrugs_off_an_abnormal_its_own_cast_resists() {
-    let (mut world, _db, _l) = cc2_world();
-    let _out = ingame_caster(&mut world, CID, CASTER, 0, 0);
-    let victim = CASTER + 1;
-    let _v = ingame_player(&mut world, CID + 1, victim, 40, 0, 0);
-
-    // The ritual the victim is casting: immune to STUN while it runs.
-    let mut ritual = cc_skill(9451, SkillEffect::Root, "NONE");
-    ritual.abnormal_resists = vec!["STUN".into()];
-    world.data.skill_data.insert_for_test(ritual);
-    // The stun aimed at them.
-    let mut stun = cc_skill(
-        9452,
-        SkillEffect::BlockActions { conditional: false },
-        "STUN",
-    );
-    stun.is_debuff = true;
-    stun.activate_rate = 100;
-    world.data.skill_data.insert_for_test(stun.clone());
-
-    let stunned = |world: &World| has_buff(world, victim, 9452);
-
-    // Not casting: the stun lands.
-    world.clear_forced_rolls();
-    world.force_rolls([0; 8]);
-    effects::apply_skill_effects(&mut world, CASTER, victim, &stun);
-    assert!(stunned(&world), "an idle target takes the stun");
-
-    // Mid-ritual: shrugged off before any roll.
-    effects::handle_buff_expire(&mut world, victim, 9452);
-    world.objects.add_components(
-        &victim,
-        Casting(model::CastState {
-            skill_id: 9451,
-            skill_level: 1,
-            skill_sub_level: 0,
-            target_object_id: victim,
-            seq: 1,
-            launched: false,
-            cancel_ms: 0,
-            cool_ms: 0,
-            trigger_item_object_id: 0,
-        }),
-    );
-    world.clear_forced_rolls();
-    world.force_rolls([0; 8]);
-    effects::apply_skill_effects(&mut world, CASTER, victim, &stun);
-    assert!(
-        !stunned(&world),
-        "mid-ritual the same stun is resisted outright"
-    );
-}
-
 /// **Anchor (1170) was doing half its job.** Its own description promises the
 /// body goes "completely rigid for 5 seconds **and** causes paralysis for 5
 /// seconds" — and that second half is an `<endEffects>` block firing

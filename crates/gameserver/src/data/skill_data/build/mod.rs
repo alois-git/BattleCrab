@@ -411,6 +411,10 @@ pub(crate) fn build_skill(
             basic_property: value_at(values, "basicProperty", level)
                 .map(skill::BasicProperty::from_xml)
                 .unwrap_or_default(),
+            soulshot_power_boost: value_at(values, "soulshotPowerBoost", level)
+                .is_some_and(|v| v.eq_ignore_ascii_case("true")),
+            ignore_shield: value_at(values, "ignoreShld", level)
+                .is_some_and(|v| v.eq_ignore_ascii_case("true")),
             conditions: cond_scope(CondScope::General),
             target_conditions: cond_scope(CondScope::Target),
             passive_conditions: cond_scope(CondScope::Passive),

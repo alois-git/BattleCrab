@@ -39,6 +39,12 @@ fn learn_and_cast_buff_skill_applies_and_expires() {
         mp_table,
         cp_table,
         base_p_def: 80, // naked P.Def, matches the real HumanFighter.xml sum
+        // `CreatureTemplate`'s defaults: CT_0's cast timing divides by the
+        // live speed, which has no floor above 1.
+        base_p_atk_spd: 300,
+        base_m_atk_spd: 333,
+        base_walk_spd: 80,
+        base_run_spd: 115,
         ..Default::default()
     };
 
@@ -52,6 +58,8 @@ fn learn_and_cast_buff_skill_applies_and_expires() {
         necessary_toggle: false,
         fly: None,
         basic_property: model::skill::BasicProperty::None,
+        soulshot_power_boost: false,
+        ignore_shield: false,
         conditions: Vec::new(),
         target_conditions: Vec::new(),
         passive_conditions: Vec::new(),

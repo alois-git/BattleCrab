@@ -17,16 +17,6 @@ use crate::network::server_packets::sm_ids;
 const CID: u32 = 1;
 const PLAYER: i32 = 7101;
 
-fn add_stat(world: &mut World, oid: i32, stat: Stat, value: f64) {
-    let mut mods = world
-        .objects
-        .get_component::<StatModifiers>(&oid)
-        .cloned()
-        .unwrap_or_default();
-    mods.add.insert(stat, value);
-    world.objects.add_components(&oid, mods);
-}
-
 fn mul_stat(world: &mut World, oid: i32, stat: Stat, value: f64) {
     let mut mods = world
         .objects
@@ -204,18 +194,6 @@ fn mp_by_level_restores_the_casters_mp() {
     ct0::mp_by_level(&mut world, PLAYER, 30.0);
     assert_eq!(pvit(&world, PLAYER).cur_mp, 100.0, "clamped to max");
     assert!(has_sm(&drain(&mut rx), sm_ids::S1_MP_HAS_BEEN_RESTORED));
-}
-
-/// A `shieldDefAngle` of 360 (Aegis Stance 318 and friends) makes every
-/// angle a front angle.
-#[test]
-fn shield_def_angle_360_blocks_from_every_side() {
-    let (mut world, _db, _l) = cast_test_world();
-    let _rx = ingame_caster(&mut world, CID, PLAYER, 0, 0);
-    assert_eq!(crate::game_loop::abnormal::shield_defence_angle(&world, PLAYER), 120);
-    assert!(!crate::game_loop::abnormal::shields_from_all_angles(&world, PLAYER));
-    add_stat(&mut world, PLAYER, Stat::ShieldDefenceAngle, 360.0);
-    assert!(crate::game_loop::abnormal::shields_from_all_angles(&world, PLAYER));
 }
 
 // ---------------------------------------------------------------------------

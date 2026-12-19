@@ -30,10 +30,6 @@ enum Target {
     One(Stat),
     /// Several stats at once (CT_0's single `runSpd` = every move speed).
     Stats(&'static [Stat]),
-    /// CT_0 adds this to a base-0 *vulnerability* that its formula reads as
-    /// `1 + v/100`; the Classic stat is the multiplier itself, so a `DIFF`
-    /// amount becomes a `PER` one. A `PER` amount has no equivalent.
-    VulnAsMultiplier(Stat),
     /// `pReuse`/`mReuse`/`dReuse` and the three MP-consume rates: CT_0 keys
     /// them per skill kind, as the engine's `Reuse`/`MagicMpCost` do by
     /// `magicType` (0 physical, 1 magic, 3 dance). `PER` only.
@@ -61,7 +57,6 @@ enum Target {
 fn ct0_stat(name: &str) -> Option<Target> {
     use Target::{
         BuffBlock, DebuffBlock, Inert, MpCost, One, Reuse, SkillEvasion, SkillMastery, Stats,
-        VulnAsMultiplier,
     };
     const MOVE: &[Stat] = &[
         Stat::RunSpeed,
@@ -134,8 +129,10 @@ fn ct0_stat(name: &str) -> Option<Target> {
         "earthRes" => One(Stat::EarthRes),
         "holyRes" => One(Stat::HolyRes),
         "darkRes" => One(Stat::DarkRes),
-        "debuffVuln" => VulnAsMultiplier(Stat::ResistAbnormalDebuff),
-        "cancelVuln" => VulnAsMultiplier(Stat::ResistDispelBuff),
+        // `getValue(DEBUFF_VULN, 1)` / `getValue(CANCEL_VULN, 0)` read the
+        // plain add/mul pair (`calcEffectSuccess`, `calcCancelEffects`).
+        "debuffVuln" => One(Stat::ResistAbnormalDebuff),
+        "cancelVuln" => One(Stat::ResistDispelBuff),
         "pReuse" => Reuse(0),
         "mReuse" => Reuse(1),
         "dReuse" => Reuse(3),
@@ -205,17 +202,6 @@ pub(super) fn build(cx: &Cx<'_>) -> Option<Vec<SkillEffect>> {
             match target {
                 Target::One(stat) => vec![cx.stat_mod(stat, amount)],
                 Target::Stats(stats) => stats.iter().map(|&s| cx.stat_mod(s, amount)).collect(),
-                Target::VulnAsMultiplier(stat) if !per => {
-                    vec![cx.fixed_stat_mod(stat, StatModifierType::Per, amount, None)]
-                }
-                // `calcEffectSuccess` reads `1 + getValue(DEBUFF_VULN, 1)/100`
-                // with a **base of 1**, so a `PER` amount scales that 1, not
-                // the multiplier: Prophecy of Water's `-10` moves the
-                // multiplier from 1.01 to 1.009 — a 0.1 % change, ported as
-                // the `amount / 100` percent it is.
-                Target::VulnAsMultiplier(stat) => {
-                    vec![cx.fixed_stat_mod(stat, StatModifierType::Per, amount / 100.0, None)]
-                }
                 Target::Reuse(magic_type) if per => {
                     vec![SkillEffect::Reuse { magic_type, amount }]
                 }
@@ -305,12 +291,13 @@ pub(super) fn build(cx: &Cx<'_>) -> Option<Vec<SkillEffect>> {
         "PhysicalAttack" => vec![cx.stat_mod(Stat::PhysicalAttack, param("amount").unwrap_or(0.0))],
         // `FatalBlow`/`Backstab.java` take no params: `calcBlowDamage` reads
         // the skill-level `<power>`, the crit roll is the skill's
-        // `<baseCritRate>`. (The land roll is CT_0's
-        // `blowChance × DEX × side`, which the engine's Classic
-        // `calc_blow_success` does not reproduce — `docs/PURE_INTERLUDE.md`.)
+        // `<baseCritRate>`, and the land roll (`calcBlowSuccess`) is the
+        // skill-level `<blowChance>` × DEX bonus × side.
         "FatalBlow" | "Backstab" => vec![SkillEffect::Blow {
             power: param("power").unwrap_or_else(|| skill_power(cx)),
-            chance_boost: 0.0,
+            blow_chance: value_at(cx.values, "blowChance", cx.level)
+                .and_then(|v| v.parse().ok())
+                .unwrap_or(0.0),
             critical_chance: Some(base_crit_rate(cx)),
             backstab: cx.xml_name == "Backstab",
         }],

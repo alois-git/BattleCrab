@@ -90,25 +90,26 @@ fn cast(
 // The chance gate
 // ---------------------------------------------------------------------------
 
-/// `magicLevel + chance - targetLevel`, compared unclamped against a d100 —
+/// `magicLevel + chance - targetLevel + 30 - INT`, compared unclamped against a d100 —
 /// so a high-level target can push the threshold to zero or below and the
 /// effect simply never lands.
 #[test]
 fn calc_probability_is_magic_level_plus_chance_minus_target_level() {
+    // A target INT of 30 cancels CT_0's `+ 30`, leaving the level terms.
     // 40 + 80 - 20 = 100 → every roll 0..99 lands.
     assert!(formulas::magic::calc_probability(
-        40, 80, 20, 0.0, 1.0, 1.0, 99
+        40, 80, 20, 30, 1.0, 1.0, 99
     ));
     // 40 + 80 - 120 = 0 → nothing lands, not even roll 0.
     assert!(!formulas::magic::calc_probability(
-        40, 80, 120, 0.0, 1.0, 1.0, 0
+        40, 80, 120, 30, 1.0, 1.0, 0
     ));
     // Boundary: threshold 50, roll 49 lands and 50 does not (strict `<`).
     assert!(formulas::magic::calc_probability(
-        30, 40, 20, 0.0, 1.0, 1.0, 49
+        30, 40, 20, 30, 1.0, 1.0, 49
     ));
     assert!(!formulas::magic::calc_probability(
-        30, 40, 20, 0.0, 1.0, 1.0, 50
+        30, 40, 20, 30, 1.0, 1.0, 50
     ));
 }
 
@@ -119,21 +120,21 @@ fn calc_probability_is_magic_level_plus_chance_minus_target_level() {
 fn calc_probability_scales_by_the_attribute_and_trait_bonuses() {
     // Threshold 50. A 1.25 attribute bonus lifts it to 62.5, so roll 62 lands…
     assert!(formulas::magic::calc_probability(
-        30, 40, 20, 0.0, 1.25, 1.0, 62
+        30, 40, 20, 30, 1.25, 1.0, 62
     ));
     assert!(!formulas::magic::calc_probability(
-        30, 40, 20, 0.0, 1.25, 1.0, 63
+        30, 40, 20, 30, 1.25, 1.0, 63
     ));
     // …and a 0.5 trait resistance halves it to 25.
     assert!(formulas::magic::calc_probability(
-        30, 40, 20, 0.0, 1.0, 0.5, 24
+        30, 40, 20, 30, 1.0, 0.5, 24
     ));
     assert!(!formulas::magic::calc_probability(
-        30, 40, 20, 0.0, 1.0, 0.5, 25
+        30, 40, 20, 30, 1.0, 0.5, 25
     ));
     // They compose, and an invulnerable trait (0) means nothing ever lands.
     assert!(!formulas::magic::calc_probability(
-        30, 40, 20, 0.0, 1.25, 0.0, 0
+        30, 40, 20, 30, 1.25, 0.0, 0
     ));
 }
 
@@ -461,38 +462,36 @@ fn confuse_skills_have_no_real_abnormal_time() {
     }
 }
 
-/// **`calcProbability` subtracts the target's abnormal resistance** —
-/// `getAbnormalResist(skill.getBasicProperty(), target)`, inside the
-/// parenthesis and ahead of both multipliers. The same stat the debuff
-/// land-rate already honoured; Confuse and Randomize Hate had been ignoring it.
+/// **CT_0 `calcProbability` subtracts the target's INT**, inside the
+/// parenthesis and ahead of both multipliers.
 #[test]
-fn abnormal_resistance_lowers_the_confuse_chance() {
+fn target_int_lowers_the_confuse_chance() {
     use crate::model::formulas;
 
     // magicLevel 30 + chance 40 − targetLevel 20 = 50, so a roll of 49 lands
     // and 50 does not.
     assert!(formulas::magic::calc_probability(
-        30, 40, 20, 0.0, 1.0, 1.0, 49
+        30, 40, 20, 30, 1.0, 1.0, 49
     ));
     assert!(!formulas::magic::calc_probability(
-        30, 40, 20, 0.0, 1.0, 1.0, 50
+        30, 40, 20, 30, 1.0, 1.0, 50
     ));
 
-    // 20 points of abnormal resistance take the threshold to 30.
+    // 20 more INT (50 against the `+ 30`) takes the threshold to 30.
     assert!(formulas::magic::calc_probability(
-        30, 40, 20, 20.0, 1.0, 1.0, 29
+        30, 40, 20, 50, 1.0, 1.0, 29
     ));
     assert!(
-        !formulas::magic::calc_probability(30, 40, 20, 20.0, 1.0, 1.0, 30),
-        "the resistance is subtracted before the multipliers, not after"
+        !formulas::magic::calc_probability(30, 40, 20, 50, 1.0, 1.0, 30),
+        "INT is subtracted before the multipliers, not after"
     );
 
     // …and it is inside the parenthesis: with an attribute bonus of 2 the
     // resisted threshold is (50 − 20)·2 = 60, not 50·2 − 20 = 80.
     assert!(formulas::magic::calc_probability(
-        30, 40, 20, 20.0, 2.0, 1.0, 59
+        30, 40, 20, 50, 2.0, 1.0, 59
     ));
     assert!(!formulas::magic::calc_probability(
-        30, 40, 20, 20.0, 2.0, 1.0, 60
+        30, 40, 20, 50, 2.0, 1.0, 60
     ));
 }

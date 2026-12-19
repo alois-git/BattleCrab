@@ -303,12 +303,21 @@ fn max_vitals_finalizers_apply_buff_modifiers() {
         (hp - (1.5 * hp_base + 100.0)).abs() < 1e-6,
         "MaxHp = mul*base + add"
     );
-    assert!((mp - (2.0 * mp_base)).abs() < 1e-6, "MaxMp = mul*base");
-    assert!((cp - (1.2 * cp_base)).abs() < 1e-6, "MaxCp = mul*base");
+    // CT_0's MaxMp/MaxCp finalizers floor at 1 (`Math.max(1, …)`), which a
+    // fixture template with an empty level table sits on.
+    assert!(
+        (mp - (2.0 * mp_base).max(1.0)).abs() < 1e-6,
+        "MaxMp = mul*base"
+    );
+    assert!(
+        (cp - (1.2 * cp_base).max(1.0)).abs() < 1e-6,
+        "MaxCp = mul*base"
+    );
     // Empty mods leave the base untouched (mul=1, add=0).
     let none = StatModifiers::default();
     assert!(
-        (model::max_vitals::calc_max_hp(&world.data, &t, 80, None, &none) - hp_base).abs() < 1e-6
+        (model::max_vitals::calc_max_hp(&world.data, &t, 80, None, &none) - hp_base.max(1.0)).abs()
+            < 1e-6
     );
 }
 

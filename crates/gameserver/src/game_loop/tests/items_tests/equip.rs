@@ -49,6 +49,7 @@ fn equip_click_during_cast_is_deferred_to_cast_end() {
             mp_consume: 0,
             reduced_mp_consume: 0,
             reduced_mp_consume_chance: 0,
+            reuse_delay: 0,
             capsuled_items: Vec::new(),
             extractable_count_min: 0,
             extractable_count_max: 0,
@@ -152,6 +153,7 @@ fn equip_swap_resends_ex_user_info_equip_slot_with_correct_slots() {
                 mp_consume: 0,
                 reduced_mp_consume: 0,
                 reduced_mp_consume_chance: 0,
+                reuse_delay: 0,
                 capsuled_items: Vec::new(),
                 extractable_count_min: 0,
                 extractable_count_max: 0,
@@ -276,6 +278,7 @@ fn destroying_an_equipped_quest_item_repaints_the_paperdoll() {
         mp_consume: 0,
         reduced_mp_consume: 0,
         reduced_mp_consume_chance: 0,
+        reuse_delay: 0,
         capsuled_items: Vec::new(),
         extractable_count_min: 0,
         extractable_count_max: 0,
@@ -366,6 +369,7 @@ fn equipping_gear_updates_combat_stats() {
         mp_consume: 0,
         reduced_mp_consume: 0,
         reduced_mp_consume_chance: 0,
+        reuse_delay: 0,
         capsuled_items: Vec::new(),
         extractable_count_min: 0,
         extractable_count_max: 0,
@@ -440,15 +444,10 @@ fn equipping_gear_updates_combat_stats() {
     );
 }
 
-/// `P/MEvasionRateFinalizer` end on
-/// `validateValue(creature, …, Double.NEGATIVE_INFINITY, Config.MAX_EVASION)` —
-/// a **ceiling with no floor**.
-///
-/// Both halves matter here. Evasion may go **negative**: 309 skills on this dist
-/// carry a `PhysicalEvasion` effect and the largest is −60, more than a
-/// low-level character's entire base, so a 0 floor would hand them evasion the
-/// debuff was supposed to take. And **magic** evasion runs through the same
-/// ceiling as the physical one, which a buffed level-80 caster can reach.
+/// CT_0 evasion has a **ceiling (`MaxEvasion`) and no floor**: it may go
+/// negative, since a `PhysicalEvasion` debuff can be larger than a low-level
+/// character's entire base, and a 0 floor would hand them evasion the debuff
+/// was supposed to take. CT_0 has no magic evasion stat.
 #[test]
 fn evasion_may_go_negative_but_never_past_the_ceiling() {
     use crate::model::components::stats::StatModifiers;
@@ -458,17 +457,15 @@ fn evasion_may_go_negative_but_never_past_the_ceiling() {
     let _a_rx = ingame_caster(&mut world, 1, 3001, 0, 0);
 
     let base_evasion = pcs(&world, 3001).evasion;
-    let base_magic_evasion = pcs(&world, 3001).magic_evasion;
     assert!(base_evasion > 0, "the fixture starts with some evasion");
 
-    let set_mods = |world: &mut World, evasion: f64, magic: f64| {
+    let set_mods = |world: &mut World, evasion: f64| {
         let mut mods = world
             .objects
             .get_component::<StatModifiers>(&3001)
             .cloned()
             .unwrap_or_default();
         mods.add.insert(Stat::EvasionRate, evasion);
-        mods.add.insert(Stat::MagicEvasionRate, magic);
         world.objects.add_components(&3001, mods);
         crate::game_loop::helpers::recalculate_player_stats(world, 3001);
     };
@@ -477,35 +474,30 @@ fn evasion_may_go_negative_but_never_past_the_ceiling() {
     // The exact landing point is ±1 because the *stored* base is truncated
     // toward zero (`as i32`) while the finalizer works in f64, so this asserts
     // the band rather than a single number — the point is the sign.
-    set_mods(&mut world, -(base_evasion as f64) - 40.0, 0.0);
+    set_mods(&mut world, -(base_evasion as f64) - 40.0);
     let sunk = pcs(&world, 3001).evasion;
     assert!(
         (-41..=-39).contains(&sunk),
         "no floor — Java's minValue is NEGATIVE_INFINITY, got {sunk}"
     );
 
-    // And both stats stop at `MaxEvasion` (250 on this dist).
-    set_mods(&mut world, 10_000.0, 10_000.0);
+    // And it stops at `MaxEvasion` (250 on this dist).
+    set_mods(&mut world, 10_000.0);
     assert_eq!(pcs(&world, 3001).evasion, 250, "the physical ceiling holds");
-    assert_eq!(
-        pcs(&world, 3001).magic_evasion,
-        250,
-        "and the magic one runs through the same `validateValue`"
-    );
 
-    set_mods(&mut world, 0.0, 0.0);
+    set_mods(&mut world, 0.0);
     assert_eq!(pcs(&world, 3001).evasion, base_evasion);
-    assert_eq!(pcs(&world, 3001).magic_evasion, base_magic_evasion);
 }
 
-/// `IStatFunction.calcEnchantedItemBonus` — **enchanting gear raises its stats**,
-/// on a curve that pays triple past +3:
+/// CT_0 `IStatFunction.calcEnchantedItemBonus` — **enchanting gear raises its
+/// stats**, on a curve that pays double (weapons) or triple (armour) past +3:
 ///
 /// ```java
-/// // calcEnchantedPAtkBonus, S-grade, two-handed non-polearm melee
-/// return (6 * enchant) + (12 * Math.max(0, enchant - 3));
-/// // calcEnchantDefBonus, every grade Interlude ships
-/// return enchant + (3 * Math.max(0, enchant - 3));
+/// if (enchant > 3) { overenchant = enchant - 3; enchant = 3; }
+/// // POWER_ATTACK, S-grade, two-handed non-polearm melee
+/// value += (6 * enchant) + (12 * overenchant);
+/// // armour
+/// value += enchant + (3 * overenchant);
 /// ```
 ///
 /// Java folds it into the weapon base *before* STR and the level mod, so this
@@ -563,6 +555,7 @@ fn enchanting_gear_raises_attack_and_defence() {
         mp_consume: 0,
         reduced_mp_consume: 0,
         reduced_mp_consume_chance: 0,
+        reuse_delay: 0,
         capsuled_items: Vec::new(),
         extractable_count_min: 0,
         extractable_count_max: 0,
@@ -636,25 +629,21 @@ fn enchanting_gear_raises_attack_and_defence() {
         "+3 armour adds a flat 3 P.Def"
     );
 
-    // +6 crosses the +3 wall: 6·6 + 12·3 = 72 P.Atk, 6 + 3·3 = 15 P.Def.
+    // +6 crosses the +3 wall: 6·3 + 12·3 = 54 P.Atk, 3 + 3·3 = 12 P.Def.
     enchant_to(&mut world, 6);
     assert!(
-        ((pcs(&world, 3001).p_atk / plain_p_atk) - (WEAPON_P_ATK + 72.0) / WEAPON_P_ATK).abs()
+        ((pcs(&world, 3001).p_atk / plain_p_atk) - (WEAPON_P_ATK + 54.0) / WEAPON_P_ATK).abs()
             < 1e-9,
-        "past +3 each level pays triple — 6·6 + 12·3 = 72"
+        "past +3 each level pays double — 6·3 + 12·3 = 54"
     );
     assert!(
-        ((pcs(&world, 3001).p_def / plain_p_def) - (ARMOUR_P_DEF + 15.0) / ARMOUR_P_DEF).abs()
+        ((pcs(&world, 3001).p_def / plain_p_def) - (ARMOUR_P_DEF + 12.0) / ARMOUR_P_DEF).abs()
             < 1e-9,
-        "and the defence curve steps the same way — 6 + 3·3 = 15"
+        "and the defence curve triples — 3 + 3·3 = 12"
     );
 
-    // `ShotsBonusFinalizer` rides the same enchant: `1 + level·0.003`.
-    assert!(
-        (pcs(&world, 3001).shots_bonus() - 1.018).abs() < 1e-12,
-        "a +6 weapon lifts every soulshot by 1.8 %, got {}",
-        pcs(&world, 3001).shots_bonus()
-    );
+    // CT_0 has no `ShotsBonusFinalizer`: the enchant never touches a soulshot.
+    assert_eq!(pcs(&world, 3001).shots_bonus(), 1.0);
 
     // Unenchanted again → both fall back exactly.
     enchant_to(&mut world, 0);
@@ -712,6 +701,7 @@ fn equipping_gear_updates_max_hp_mp() {
         mp_consume: 0,
         reduced_mp_consume: 0,
         reduced_mp_consume_chance: 0,
+        reuse_delay: 0,
         capsuled_items: Vec::new(),
         extractable_count_min: 0,
         extractable_count_max: 0,

@@ -35,7 +35,6 @@ use crate::network::server_packets;
 
 use crate::world::World;
 
-use crate::game_loop::helpers::stat_mul;
 
 mod attack;
 mod damage;
@@ -49,7 +48,7 @@ pub(in crate::game_loop) mod target;
 
 pub(crate) use attack::{abort_attack, attacker_display_name, do_auto_attack, handle_attack_hit};
 #[cfg(test)]
-pub(crate) use damage::player_receive_damage;
+pub(crate) use damage::{player_receive_damage, reflected_damage};
 pub(crate) use damage::{
     ATTACK_TIMEOUT_TICKS, apply_attack_damage, apply_physical_damage, npc_receive_damage,
     npc_wake_on_attacked, player_receive_damage_ex,
@@ -102,21 +101,10 @@ pub(crate) struct Combatant {
     pub collision_radius: f64,
     pub dead: bool,
     pub p_atk: f64,
-    pub p_def: f64,
-    pub crit_stat: f64,
     pub accuracy: i32,
     pub evasion: i32,
     pub p_atk_spd: i32,
-    pub random_dmg: i32,
     pub atk_range: i32,
-    /// Shield block defence (`getShldDef`, added to pDef on a normal block) —
-    /// 0 when no shield is equipped in the left hand.
-    pub shield_def: f64,
-    /// Shield block *rate* already multiplied by this actor's CON bonus
-    /// (`SHIELD_DEFENCE_RATE × CON.calcBonus`); 0 when no shield.
-    pub shield_rate: f64,
-    /// This actor's CON bonus (for the perfect-block roll).
-    pub con_bonus: f64,
 }
 
 /// Stand-in collision radius for a siege door's extent (the gate carries no
@@ -136,12 +124,6 @@ pub(crate) fn combatant(world: &World, object_id: i32) -> Option<Combatant> {
         .get_component::<crate::model::door::Door>(&object_id)
     {
         let pos = world.objects.get_component::<Position>(&object_id)?;
-        let p_def = world
-            .data
-            .door_data
-            .get(door.door_id)
-            .map(|t| t.p_def as f64)
-            .unwrap_or(0.0);
         return Some(Combatant {
             x: pos.x,
             y: pos.y,
@@ -150,16 +132,10 @@ pub(crate) fn combatant(world: &World, object_id: i32) -> Option<Combatant> {
             collision_radius: DOOR_COLLISION_RADIUS,
             dead: door.current_hp <= 0,
             p_atk: 0.0,
-            p_def,
-            crit_stat: 0.0,
             accuracy: 0,
             evasion: 0,
             p_atk_spd: 0,
-            random_dmg: 0,
             atk_range: 0,
-            shield_def: 0.0,
-            shield_rate: 0.0,
-            con_bonus: 1.0,
         });
     }
     // One component-shaped path for both kinds — NPC stats are memoized
@@ -169,7 +145,6 @@ pub(crate) fn combatant(world: &World, object_id: i32) -> Option<Combatant> {
     let collision = world.objects.get_component::<Collision>(&object_id)?;
     let vitals = world.objects.get_component::<Vitals>(&object_id)?;
     let cs = world.objects.get_component::<CombatStats>(&object_id)?;
-    let (shield_def, shield_rate, con_bonus) = shield_stats(world, object_id);
     Some(Combatant {
         x: pos.x,
         y: pos.y,
@@ -178,8 +153,6 @@ pub(crate) fn combatant(world: &World, object_id: i32) -> Option<Combatant> {
         collision_radius: collision.radius,
         dead: vitals.dead,
         p_atk: cs.p_atk,
-        p_def: cs.p_def,
-        crit_stat: cs.crit_hit,
         accuracy: cs.accuracy,
         // `EvasionRateFinalizer` ends in `Stat.defaultValue`, whose move-type
         // term is read against the creature's *live* move type — so it belongs
@@ -188,51 +161,27 @@ pub(crate) fn combatant(world: &World, object_id: i32) -> Option<Combatant> {
         // value would need invalidating on every start and stop of movement).
         evasion: cs.evasion + move_type_evasion_bonus(world, object_id),
         p_atk_spd: cs.p_atk_spd,
-        random_dmg: cs.random_dmg,
         atk_range: cs.atk_range,
-        shield_def,
-        shield_rate,
-        con_bonus,
     })
 }
 
-/// The defender's `DEFENCE_CRITICAL_RATE` multiplier and `_ADD` term, both at
-/// Java's identity defaults when nothing grants them.
+/// The defender's side of CT_0 `calcCrit`: `getValue(DEFENCE_CRITICAL_RATE,
+/// rate) + getValue(DEFENCE_CRITICAL_RATE_ADD, 0)` as `(mul, add)` — the
+/// add carries both `DEFENCE_CRITICAL_RATE`'s own flat term and `_ADD`'s.
 pub(crate) fn defence_crit_rate(world: &World, target_oid: i32) -> (f64, f64) {
-    use crate::model::components::stats::StatModifiers;
+    use crate::game_loop::helpers::{stat_add, stat_mul};
     use crate::model::stats::Stat;
-    let Some(m) = world.objects.get_component::<StatModifiers>(&target_oid) else {
-        return (1.0, 0.0);
-    };
     (
-        m.mul
-            .get(&Stat::DefenceCriticalRate)
-            .copied()
-            .unwrap_or(1.0),
-        m.add
-            .get(&Stat::DefenceCriticalRateAdd)
-            .copied()
-            .unwrap_or(0.0),
+        stat_mul(world, target_oid, Stat::DefenceCriticalRate),
+        stat_add(world, target_oid, Stat::DefenceCriticalRate)
+            + stat_add(world, target_oid, Stat::DefenceCriticalRateAdd),
     )
 }
 
-/// `Formulas.calcCritDamage` / `calcCritDamageAdd`, **autoattack branch**
-/// (`skill == null`) — the crit-damage stats for one attacker/target pair at a
-/// given attack position:
-///
-/// ```java
-/// criticalDamage = getValue(CRITICAL_DAMAGE, 1) * getPositionTypeValue(CRITICAL_DAMAGE, position);
-/// defenceCriticalDamage = target.getValue(DEFENCE_CRITICAL_DAMAGE, 1);
-/// return 2 * criticalDamage * defenceCriticalDamage * balanceMod;   // balanceMod 1
-/// ```
-///
-/// This is where Death Whisper 1242, Focus Attack 317, Vicious Stance 312,
-/// Frenzy 176, Dance of Fire 274 and the rest of the 18 learnable
-/// `CriticalDamage` skills finally land — every one was inert before, pumping
-/// a stat with no reader anywhere. The position term is
-/// `getPositionTypeValue(Stat.CRITICAL_RATE, position)` — Focus Chance 356's
-/// per-position crit-*rate* multiplier. Identity 1.0 for anyone without it,
-/// which is what `calcCriticalPositionBonus` hard-coded before G34 S4.
+/// The attacker's positional `CRITICAL_RATE` multiplier
+/// (`getPositionTypeValue(Stat.CRITICAL_RATE, position)` — Focus Chance
+/// 356), identity 1.0 for anyone without it. CT_0 `calcCrit` multiplies the
+/// auto-attack rate by it.
 pub(crate) fn crit_rate_position_mul(
     world: &World,
     object_id: i32,
@@ -249,112 +198,33 @@ pub(crate) fn crit_rate_position_mul(
         .unwrap_or(1.0)
 }
 
-/// `CriticalDamagePosition` (Focus Death 355, Focus Power 357), read *only*
-/// here, matching Java.
-pub(crate) fn crit_damage_auto(
+/// The critical-damage stats CT_0's `calcPhysDam`, `calcBlowDamage` and
+/// `calcBackstabDamage` read for one attacker/target pair at a position:
+/// `getValue(CRITICAL_DAMAGE, 1)`, `getPositionTypeValue(CRITICAL_DAMAGE,
+/// position)` (`CriticalDamagePosition` — Focus Death 355, Focus Power 357),
+/// the target's `getValue(DEFENCE_CRITICAL_DAMAGE, 1)`, and the attacker's
+/// `CRITICAL_DAMAGE_ADD` / target's `DEFENCE_CRITICAL_DAMAGE_ADD` (`getValue(…, 0)`).
+pub(crate) fn crit_damage(
     world: &World,
     attacker_oid: i32,
     target_oid: i32,
     position: movement::Position,
 ) -> formulas::physical::CritDamage {
+    use crate::game_loop::helpers::stat_value;
     use crate::model::components::stats::StatModifiers;
     use crate::model::stats::Stat;
-    let attacker = world.objects.get_component::<StatModifiers>(&attacker_oid);
-    let target = world.objects.get_component::<StatModifiers>(&target_oid);
-    // `getValue(stat, 1)` / `getValue(stat, 0)`: the mul map defaults to 1.0
-    // and the add map to 0.0, so an actor with no `StatModifiers` at all (most
-    // NPCs) yields Java's stat-free `2.0` / `0.0` — what the whole port
-    // hard-coded before this slice.
-    let mul_of =
-        |m: Option<&StatModifiers>, s: Stat| m.and_then(|m| m.mul.get(&s).copied()).unwrap_or(1.0);
-    let add_of =
-        |m: Option<&StatModifiers>, s: Stat| m.and_then(|m| m.add.get(&s).copied()).unwrap_or(0.0);
-    let position_mul = attacker
+    let position_mul = world
+        .objects
+        .get_component::<StatModifiers>(&attacker_oid)
         .map(|m| m.position_value(Stat::CriticalDamage, position))
         .unwrap_or(1.0);
     formulas::physical::CritDamage {
-        mul: 2.0
-            * mul_of(attacker, Stat::CriticalDamage)
-            * position_mul
-            * mul_of(target, Stat::DefenceCriticalDamage),
-        add: add_of(attacker, Stat::CriticalDamageAdd)
-            + add_of(target, Stat::DefenceCriticalDamageAdd),
+        crit_dmg: stat_value(world, attacker_oid, Stat::CriticalDamage, 1.0),
+        position_mul,
+        defence_crit_dmg: stat_value(world, target_oid, Stat::DefenceCriticalDamage, 1.0),
+        crit_dmg_add: stat_value(world, attacker_oid, Stat::CriticalDamageAdd, 0.0),
+        defence_crit_dmg_add: stat_value(world, target_oid, Stat::DefenceCriticalDamageAdd, 0.0),
     }
-}
-
-/// `calcBlowDamage`'s crit-damage block — the dagger-only shape: the position
-/// and vulnerability multipliers count **half** (`((v−1)/2)+1`), and the
-/// additive pair is scaled by `calcCritDamage(skill)/2` before entering the
-/// bracket at ×6.
-pub(crate) fn blow_crit_damage(
-    world: &World,
-    attacker_oid: i32,
-    target_oid: i32,
-    position: movement::Position,
-) -> formulas::physical::BlowCritDamage {
-    use crate::model::components::stats::StatModifiers;
-    use crate::model::stats::Stat;
-    let attacker = world.objects.get_component::<StatModifiers>(&attacker_oid);
-    let target = world.objects.get_component::<StatModifiers>(&target_oid);
-    let mul_of =
-        |m: Option<&StatModifiers>, s: Stat| m.and_then(|m| m.mul.get(&s).copied()).unwrap_or(1.0);
-    let add_of =
-        |m: Option<&StatModifiers>, s: Stat| m.and_then(|m| m.add.get(&s).copied()).unwrap_or(0.0);
-    let position_mul = attacker
-        .map(|m| m.position_value(Stat::CriticalDamage, position))
-        .unwrap_or(1.0);
-    let vuln = mul_of(target, Stat::DefenceCriticalDamage);
-    formulas::physical::BlowCritDamage {
-        mult: mul_of(attacker, Stat::CriticalDamage)
-            * (((position_mul - 1.0) / 2.0) + 1.0)
-            * (((vuln - 1.0) / 2.0) + 1.0),
-        // `criticalSkillMod` is `calcCritDamage(attacker, target, skill) / 2`,
-        // and a blow is a physical skill — so the physical-skill crit pair,
-        // halved out of the `2 ·` the helper bakes in.
-        p_atk_add: (add_of(attacker, Stat::CriticalDamageAdd)
-            + add_of(target, Stat::DefenceCriticalDamageAdd))
-            * (crit_damage_skill(world, attacker_oid, target_oid, false) / 2.0),
-    }
-}
-
-/// `calcCritDamage`'s **skill** branches, which take neither the position term
-/// nor any additive one (`PhysicalAttack` and `calcMagicDam` apply only
-/// `critMod`).
-///
-/// Both halves are real and both are read. `PHYSICAL_SKILL_CRITICAL_DAMAGE` has
-/// 40 carriers and **one of them is learnable** — Heroic Berserker (396), which
-/// grants it `PER 30` alongside its `CriticalDamage` and `MagicCriticalDamage`
-/// twins. The magic half is Prophecy of Wind (1357) and Victories of Pa'agrio
-/// (1414).
-///
-/// (This paragraph used to say the physical stat had no learnable source and
-/// that the branch was therefore a flat 2.0. The branch was fixed in G34 S4 —
-/// see the note inside the function — and the claim above it was not. Left as a
-/// marker: a doc comment and the body comment six lines below it disagreed for
-/// two slices.)
-pub(crate) fn crit_damage_skill(
-    world: &World,
-    attacker_oid: i32,
-    target_oid: i32,
-    magic: bool,
-) -> f64 {
-    use crate::model::stats::Stat;
-    let mul_of = |oid: i32, s: Stat| stat_mul(world, oid, s);
-    // `Formulas.calcCritDamage`: with a skill involved the *skill* crit stats
-    // are read, not `CRITICAL_DAMAGE` — the magic pair for a magic skill, the
-    // physical-skill pair otherwise. The physical branch used to be a flat
-    // 2.0, i.e. both its stats pinned at identity (G34 S4).
-    // `balanceMod` stays 1: its `Config.PV*_*_CRITICAL_DAMAGE_MULTIPLIERS`
-    // tables are per-class and default to 1f, and this dist sets none of them.
-    let (attack_stat, defence_stat) = if magic {
-        (Stat::MagicCriticalDamage, Stat::DefenceMagicCriticalDamage)
-    } else {
-        (
-            Stat::PhysicalSkillCriticalDamage,
-            Stat::DefencePhysicalSkillCriticalDamage,
-        )
-    };
-    2.0 * mul_of(attacker_oid, attack_stat) * mul_of(target_oid, defence_stat)
 }
 
 /// The `StatByMoveType` contribution to evasion for whoever is being snapshot
@@ -373,42 +243,45 @@ fn move_type_evasion_bonus(world: &World, object_id: i32) -> i32 {
     mods.move_type_value(crate::model::stats::Stat::EvasionRate, move_type) as i32
 }
 
-/// A creature's shield block stats: `(shieldDef, shieldRate×CON, conBonus)`.
-/// Only players carry an inventory/shield here; NPCs return no shield with a
-/// neutral CON bonus.
-pub(crate) fn shield_stats(world: &World, object_id: i32) -> (f64, f64, f64) {
+/// A creature's shield block stats for CT_0 `calcShldUse`: `(getShldDef(),
+/// SHIELD_RATE × DEX bonus)`. `(0, 0)` without an armor piece in the left
+/// hand — Java bails on `!(secondaryWeaponItem instanceof Armor)` before
+/// reading either stat, so a sDef buff does nothing shieldless.
+///
+/// `ShieldDefenceFinalizer` is `defaultValue(calcWeaponPlusBaseValue +
+/// calcEnchantedItemBonus)` — the shield's own sDef plus its enchant bonus
+/// (`enchant + 3·overenchant`); `ShieldDefenceRateFinalizer` is
+/// `defaultValue(rShld)`.
+pub(crate) fn shield_stats(world: &World, object_id: i32) -> (f64, f64) {
     use crate::model::components::stats::{BaseStats, StatModifiers};
     use crate::model::inventory::{Inventory, PaperdollSlot};
     use crate::model::stats::Stat;
     let Some(base) = world.objects.get_component::<BaseStats>(&object_id) else {
-        return (0.0, 0.0, 1.0);
+        return (0.0, 0.0);
     };
-    let con_bonus = world.data.stat_bonus.bonus(BaseStat::Con, base.con);
-    let shield = world
+    let Some(item) = world
         .objects
         .get_component::<Inventory>(&object_id)
-        .and_then(|inv| {
-            inv.paperdoll_item(PaperdollSlot::LHand)
-                .map(|it| it.item_id)
-        })
-        .and_then(|id| world.data.item_data.item_stats(id));
-    // Java `Formulas.calcShldUse` bails on `!(secondaryWeaponItem instanceof
-    // Armor)` *before* ever reading `Stat.SHIELD_DEFENCE`/`_RATE` — so a buff
-    // like Residence Shield Defense (+225 DIFF) contributes nothing without an
-    // actual shield equipped, matching the early return here.
-    let Some(shield) = shield else {
-        return (0.0, 0.0, con_bonus);
+        .and_then(|inv| inv.paperdoll_item(PaperdollSlot::LHand))
+    else {
+        return (0.0, 0.0);
     };
-    let (def, rate) = (
-        shield.shield_def.unwrap_or(0) as f64,
-        shield.shield_rate.unwrap_or(0) as f64,
-    );
-    // `ShieldDefenceFinalizer`/`ShieldDefenceRateFinalizer`: `Stat.defaultValue`
-    // (`base * mul + add`) over `calcWeaponPlusBaseValue` — the shield's own
-    // sDef/rShld *is* that base value (no other item contributes to either
-    // stat), so folding the buff mods here reproduces `getShldDef()`/
-    // `getValue(SHIELD_DEFENCE_RATE)` exactly. The CON multiply on the rate
-    // happens after, in `calcShldUse` itself — not baked into the stat.
+    let is_armor = world
+        .data
+        .item_data
+        .get(item.item_id)
+        .is_some_and(|t| t.kind == crate::data::item_data::kinds::ItemKind::Armor);
+    if !is_armor {
+        return (0.0, 0.0);
+    }
+    let stats = world.data.item_data.item_stats(item.item_id);
+    let def = stats.and_then(|s| s.shield_def).unwrap_or(0) as f64
+        + if item.enchant_level > 0 {
+            crate::model::enchant_bonus::enchant_def_bonus(item.enchant_level)
+        } else {
+            0.0
+        };
+    let rate = stats.and_then(|s| s.shield_rate).unwrap_or(0) as f64;
     let (def, rate) = match world.objects.get_component::<StatModifiers>(&object_id) {
         Some(mods) => (
             crate::model::stat_finalize::finalize(mods, Stat::ShieldDefence, def),
@@ -416,31 +289,272 @@ pub(crate) fn shield_stats(world: &World, object_id: i32) -> (f64, f64, f64) {
         ),
         None => (def, rate),
     };
-    (def, rate * con_bonus, con_bonus)
+    (def, rate * world.data.stat_bonus.bonus(BaseStat::Dex, base.dex))
 }
 
-/// `Stat.SHOTS_BONUS` for whoever is swinging — Java reads it live off
-/// `creature.getStat()`, and `ShotsBonusFinalizer` resolves it through
-/// `getActingPlayer()`.
-///
-/// That indirection is the whole reason this is a lookup rather than a field
-/// read: `Summon.getActingPlayer()` returns the **owner**, so a servitor's
-/// soulshots ride its master's weapon enchant, and they follow the master
-/// swapping weapons without any recompute on the summon. `Npc.getActingPlayer()`
-/// is null, which leaves a plain monster at a flat 1.
-pub(crate) fn shots_bonus_of(world: &World, object_id: i32) -> f64 {
-    use crate::model::components::stats::CombatStats;
-    let owner = crate::game_loop::servitor::owner_of(world, object_id);
-    let read = |oid: i32| {
-        world
-            .objects
-            .get_component::<CombatStats>(&oid)
-            .map(|cs| cs.shots_bonus())
+/// CT_0 `Formulas.calcShldUse(attacker, target, skill, sendSysMsg, crit)` —
+/// the whole roll against world state, messages included. `ignore_shield`
+/// is the skill's `<ignoreShld>`; `crit` triples the block rate (auto-attack
+/// crits). The block only covers an arc of `120 + SHIELD_DEFENCE_ANGLE`
+/// degrees centred on the defender's heading (Aegis adds 360: all sides);
+/// like Java, the bearing difference is not wrapped at 360.
+pub(crate) fn roll_shield(
+    world: &mut World,
+    attacker_oid: i32,
+    target_oid: i32,
+    ignore_shield: bool,
+    crit: bool,
+) -> u8 {
+    if ignore_shield {
+        return formulas::physical::SHIELD_NONE;
+    }
+    let (_, rate) = shield_stats(world, target_oid);
+    if rate <= 1e-6 {
+        return formulas::physical::SHIELD_NONE;
+    }
+    let degree_side = crate::game_loop::helpers::stat_value(
+        world,
+        target_oid,
+        crate::model::stats::Stat::ShieldDefenceAngle,
+        0.0,
+    ) as i32
+        + 120;
+    let out_of_arc = match (
+        world.objects.get_component::<Position>(&attacker_oid),
+        world.objects.get_component::<Position>(&target_oid),
+    ) {
+        (Some(a), Some(t)) if degree_side < 360 => {
+            let mut bearing = ((a.y - t.y) as f64).atan2((a.x - t.x) as f64).to_degrees();
+            if bearing < 0.0 {
+                bearing += 360.0;
+            }
+            let facing = crate::game_loop::skills::affect::heading_to_degree(t.heading);
+            (bearing - facing).abs() > (degree_side / 2) as f64
+        }
+        _ => false,
     };
-    owner
-        .and_then(read)
-        .or_else(|| read(object_id))
-        .unwrap_or(1.0)
+    let bow = ranged::equipped_weapon_type(world, attacker_oid)
+        == Some(crate::data::item_data::kinds::WeaponType::Bow);
+    let perfect_rate = world.cfg.character.alt_perfect_shield_block_rate;
+    let (perfect_roll, rate_roll) = (world.roll(100), world.roll(100));
+    let shield = formulas::physical::calc_shield_use(
+        rate,
+        bow,
+        crit,
+        out_of_arc,
+        perfect_rate,
+        perfect_roll,
+        rate_roll,
+    );
+    match shield {
+        formulas::physical::SHIELD_SUCCEED => crate::game_loop::helpers::send_sm_bare_to_player(
+            world,
+            target_oid,
+            crate::network::server_packets::sm_ids::YOUR_SHIELD_DEFENSE_HAS_SUCCEEDED,
+        ),
+        formulas::physical::SHIELD_PERFECT => crate::game_loop::helpers::send_sm_bare_to_player(
+            world,
+            target_oid,
+            crate::network::server_packets::sm_ids::YOUR_EXCELLENT_SHIELD_DEFENSE_WAS_A_SUCCESS,
+        ),
+        _ => {}
+    }
+    shield
+}
+
+/// `Position.getPosition(attacker, target)` from the two world positions
+/// (`Front` when either is missing).
+pub(crate) fn position_of(world: &World, attacker_oid: i32, target_oid: i32) -> movement::Position {
+    match (
+        world.objects.get_component::<Position>(&attacker_oid),
+        world.objects.get_component::<Position>(&target_oid),
+    ) {
+        (Some(a), Some(t)) => movement::get_position(a.x, a.y, t.x, t.y, t.heading),
+        _ => movement::Position::Front,
+    }
+}
+
+/// CT_0 `Formulas.calcCrit(attacker, target, skill)`. A skill rolls
+/// `baseCritRate × 10 × STR bonus`; an auto-attack rolls `getCriticalHit()`
+/// × the positional `CRITICAL_RATE`. The target's `DEFENCE_CRITICAL_RATE`
+/// (`getValue(…, rate)`) and `_ADD` decide against `Rnd.get(1000)`.
+pub(crate) fn roll_crit(
+    world: &mut World,
+    attacker_oid: i32,
+    target_oid: i32,
+    skill_base_crit_rate: Option<f64>,
+) -> bool {
+    use crate::model::components::stats::CombatStats;
+    let rate = match skill_base_crit_rate {
+        Some(base) => formulas::physical::skill_crit_rate(
+            base,
+            crate::game_loop::skills::effects::caster_str_bonus(world, attacker_oid),
+        ),
+        None => {
+            let crit_hit = world
+                .objects
+                .get_component::<CombatStats>(&attacker_oid)
+                .map(|c| c.crit_hit)
+                .unwrap_or(0.0);
+            let position = position_of(world, attacker_oid, target_oid);
+            formulas::physical::auto_attack_crit_rate(
+                crit_hit,
+                crit_rate_position_mul(world, attacker_oid, position),
+            )
+        }
+    };
+    let (def_mul, def_add) = defence_crit_rate(world, target_oid);
+    let roll = world.roll(1000);
+    formulas::physical::calc_crit(rate, def_mul, def_add, roll)
+}
+
+/// CT_0 `Formulas.calcPhysDam(attacker, target, skill, shld, crit, ss)`
+/// against world state. `skill` is `None` for an auto-attack, else the skill
+/// and its `power`. Rolls the attacker's random-damage spread.
+pub(crate) fn calc_phys_dam(
+    world: &mut World,
+    attacker_oid: i32,
+    target_oid: i32,
+    skill: Option<(&crate::model::skill::Skill, f64)>,
+    shield: u8,
+    crit: bool,
+    ss: bool,
+) -> f64 {
+    use crate::model::stats::Stat;
+    if shield == formulas::physical::SHIELD_PERFECT {
+        return 1.0;
+    }
+    let p_atk = world
+        .objects
+        .get_component::<crate::model::components::stats::CombatStats>(&attacker_oid)
+        .map(|c| c.p_atk)
+        .unwrap_or(0.0);
+    let mut defence = crate::game_loop::skills::effects::target_p_def(world, target_oid);
+    defence *= pvp_def(
+        world,
+        attacker_oid,
+        target_oid,
+        if skill.is_none() {
+            Stat::PvpPhysicalAttackDefence
+        } else {
+            Stat::PvpPhysicalSkillDefence
+        },
+    );
+    if shield == formulas::physical::SHIELD_SUCCEED {
+        defence += shield_stats(world, target_oid).0;
+    }
+    let position = position_of(world, attacker_oid, target_oid);
+    let random_mul =
+        crate::game_loop::skills::effects::random_damage_multiplier_of(world, attacker_oid);
+    // `PVE_BOW_DMG`/`PVE_BOW_SKILL_DMG`/`PVE_PHYSICAL_DMG`: no CT_0 skill or
+    // item pumps any of them; the engine's PvE physical stats stand in, so an
+    // option that does still reaches the hit.
+    let pve_stat = if skill.is_none() {
+        Stat::PvePhysicalAttackDamage
+    } else {
+        Stat::PvePhysicalSkillDamage
+    };
+    formulas::physical::calc_phys_dam(&formulas::physical::PhysDam {
+        p_atk,
+        defence,
+        skill_power: skill.map(|(_, p)| p),
+        soulshot_power_boost: skill.is_some_and(|(s, _)| s.soulshot_power_boost),
+        ss,
+        crit,
+        position,
+        cd: crit_damage(world, attacker_oid, target_oid, position),
+        attack_trait: crate::game_loop::skills::effects::calc_attack_trait_bonus(
+            world,
+            attacker_oid,
+            target_oid,
+        ),
+        random_mul,
+        pvp_dmg: pvp_dmg(
+            world,
+            attacker_oid,
+            target_oid,
+            if skill.is_none() {
+                Stat::PvpPhysicalAttackDamage
+            } else {
+                Stat::PvpPhysicalSkillDamage
+            },
+        ),
+        skill_power_stat: (
+            crate::game_loop::helpers::stat_mul(world, attacker_oid, Stat::PhysicalSkillPower),
+            crate::game_loop::helpers::stat_add(world, attacker_oid, Stat::PhysicalSkillPower),
+        ),
+        attribute: match skill {
+            Some((s, _)) => {
+                crate::game_loop::skills::effects::attribute_mod(world, attacker_oid, target_oid, s)
+            }
+            None => crate::game_loop::skills::effects::attribute_mod_no_skill(
+                world,
+                attacker_oid,
+                target_oid,
+            ),
+        },
+        pve_dmg: pve_dmg(world, attacker_oid, target_oid, pve_stat),
+    })
+}
+
+/// CT_0's inline PvP damage bonus: `attacker.getValue(stat, 1)` when both
+/// sides are playable, 1 otherwise.
+pub(crate) fn pvp_dmg(
+    world: &World,
+    attacker_oid: i32,
+    target_oid: i32,
+    stat: crate::model::stats::Stat,
+) -> f64 {
+    if is_pvp(world, attacker_oid, target_oid) {
+        crate::game_loop::helpers::stat_value(world, attacker_oid, stat, 1.0)
+    } else {
+        1.0
+    }
+}
+
+/// CT_0's inline PvP defence bonus: `target.getValue(stat, 1)` when both
+/// sides are playable, 1 otherwise.
+pub(crate) fn pvp_def(
+    world: &World,
+    attacker_oid: i32,
+    target_oid: i32,
+    stat: crate::model::stats::Stat,
+) -> f64 {
+    if is_pvp(world, attacker_oid, target_oid) {
+        crate::game_loop::helpers::stat_value(world, target_oid, stat, 1.0)
+    } else {
+        1.0
+    }
+}
+
+/// `attacker.isPlayable() && target.isPlayable()`.
+pub(crate) fn is_pvp(world: &World, attacker_oid: i32, target_oid: i32) -> bool {
+    crate::game_loop::helpers::is_playable(world, attacker_oid)
+        && crate::game_loop::helpers::is_playable(world, target_oid)
+}
+
+/// CT_0's inline PvE damage bonus: `attacker.getValue(stat, 1)` when the
+/// target is an `Attackable`, 1 otherwise.
+pub(crate) fn pve_dmg(
+    world: &World,
+    attacker_oid: i32,
+    target_oid: i32,
+    stat: crate::model::stats::Stat,
+) -> f64 {
+    if is_attackable(world, target_oid) {
+        crate::game_loop::helpers::stat_value(world, attacker_oid, stat, 1.0)
+    } else {
+        1.0
+    }
+}
+
+/// Java `isAttackable()` — a monster/guard-class NPC.
+pub(crate) fn is_attackable(world: &World, oid: i32) -> bool {
+    world
+        .objects
+        .get_component::<crate::model::npc::Npc>(&oid)
+        .and_then(|n| world.data.npc_data.get(n.npc_id))
+        .is_some_and(|t| t.is_attackable_class())
 }
 
 /// 2D center-to-center distance between two combat actors.

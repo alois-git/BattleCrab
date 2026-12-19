@@ -1,12 +1,7 @@
 use super::calc_general_trait_bonus;
-use super::calc_weakness_bonus;
 use super::calc_weapon_trait_bonus;
 use super::caster_display_name;
-use super::caster_str_bonus;
 use super::creature_name;
-use super::player_or_npc_level;
-use super::pvp_pve_bonus;
-use super::skill_power_mul;
 use crate::game_loop::{helpers, npc, skills};
 use crate::model::components;
 use crate::model::components::stats::Vitals;
@@ -18,48 +13,6 @@ use crate::model::skill::effects::SkillEffect;
 use crate::network::server_packets;
 use crate::scheduler::ScheduledTask;
 use crate::world::World;
-
-/// `calcShldUse` applied to a **skill's** defence term (Java's
-/// `PhysicalAttack`/`EnergyAttack`/`calcBlowDamage` all share this shape).
-///
-/// Returns `None` on a **perfect block**, which the callers turn into a flat
-/// **1** damage — Java expresses it as `defence = -1` and then skips the whole
-/// damage branch, or `return 1` in `calcBlowDamage`. Otherwise the (possibly
-/// shield-augmented) defence.
-///
-/// The two rolls are consumed even when the target has no shield, matching
-/// `calc_shield_use`'s own early return — it is the *rate* that is zero, not
-/// the roll that is skipped.
-pub(crate) fn defence_after_shield(
-    world: &mut World,
-    attacker_oid: i32,
-    target_oid: i32,
-    base_defence: f64,
-    ignore_shield_defence: bool,
-) -> Option<f64> {
-    if ignore_shield_defence {
-        return Some(base_defence);
-    }
-    let (shield_def, shield_rate, con_bonus) =
-        crate::game_loop::combat::shield_stats(world, target_oid);
-    // `calcShldUse` reads the *attacker's* weapon: a bow raises the block rate
-    // by 30 %, on skills exactly as on plain swings — Java takes the flag off
-    // `attacker.getAttackType()` with no skill involved either way.
-    let ranged = crate::game_loop::combat::ranged::attacker_is_ranged(world, attacker_oid);
-    let (rate_roll, perfect_roll) = (world.roll(100), world.roll(100));
-    match formulas::physical::calc_shield_use(
-        shield_rate,
-        con_bonus,
-        ranged,
-        false,
-        rate_roll,
-        perfect_roll,
-    ) {
-        formulas::physical::SHIELD_PERFECT => None,
-        formulas::physical::SHIELD_SUCCEED => Some(base_defence + shield_def),
-        _ => Some(base_defence),
-    }
-}
 
 /// The target-side `mDef` for the magic damage formula — players through
 /// their stat pipeline, NPCs through the `MDefenseFinalizer` shape
@@ -77,32 +30,6 @@ pub(crate) fn target_p_def(world: &World, target_oid: i32) -> f64 {
         .and_then(|d| world.data.door_data.get(d.door_id))
         .map(|t| (t.p_def as f64).max(1.0))
         .unwrap_or(1.0)
-}
-
-/// The trait term every damage formula multiplies in, as one call.
-///
-/// Java spells it out per handler as three separate factors —
-/// `weaponTraitMod · (generalTraitMod == 0 ? 1 : generalTraitMod) · weaknessMod`
-/// — and the **`== 0 ? 1`** guard is not decoration: an invulnerable trait
-/// zeroes `calcGeneralTraitBonus`, and the damage formulas deliberately treat
-/// that as "no modifier" rather than "no damage" (the landing roll is where
-/// invulnerability actually bites). `physical` picks whether the weapon term
-/// applies: the magic formulas (`calcMagicDam`) have no weapon trait at all.
-pub(crate) fn skill_trait_mod(
-    world: &World,
-    caster_oid: i32,
-    target_oid: i32,
-    skill: &Skill,
-    physical: bool,
-) -> f64 {
-    let weapon = if physical {
-        calc_weapon_trait_bonus(world, caster_oid, target_oid)
-    } else {
-        1.0
-    };
-    let general = calc_general_trait_bonus(world, caster_oid, target_oid, skill.trait_type, true);
-    let general = if general == 0.0 { 1.0 } else { general };
-    weapon * general * calc_weakness_bonus(world, caster_oid, target_oid, skill.trait_type)
 }
 
 /// `Formulas.calcAttributeBonus(attacker, target, skill)` — the elemental
@@ -692,11 +619,20 @@ pub(crate) fn broadcast_vitals(world: &World, target_oid: i32) {
     crate::game_loop::party::notify_party_vitals(world, target_oid);
 }
 
-/// `PhysicalAttack.instant()` — crit is rolled here (per-effect in Java), not
-/// the once-per-cast magic roll. `hp_link` is `PhysicalAttackHpLink`'s tail:
-/// the same formula with one extra multiplier at the end, keyed on the
-/// **caster's** missing HP — at full health the multiplier is 0, so Fatal
-/// Counter fired by a healthy archer does nothing at all.
+/// CT_0 `PhysicalDamage.instant()` / `PhysicalDamageHpLink.instant()`:
+///
+/// ```java
+/// final boolean ss = skill.isPhysical() && effector.isChargedShot(SOULSHOTS);
+/// final byte shld = Formulas.calcShldUse(effector, effected, skill);
+/// boolean crit = false;
+/// if (skill.getBaseCritRate() > 0) crit = Formulas.calcCrit(effector, effected, skill);
+/// damage = (int) Formulas.calcPhysDam(effector, effected, skill, shld, crit, ss);
+/// ```
+///
+/// `hp_link` is `PhysicalDamageHpLink`: the skill power scaled by the
+/// target's missing HP (`Skill.getPower(creature, target, …)`). The
+/// Classic `pAtkMod`/`pDefMod` params have no CT_0 counterpart (the CT_0
+/// builder writes 1.0); they are not read.
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn physical_attack(
     world: &mut World,
@@ -705,88 +641,52 @@ pub(crate) fn physical_attack(
     skill: &Skill,
     ss: bool,
     power: f64,
-    p_atk_mod: f64,
-    p_def_mod: f64,
+    _p_atk_mod: f64,
+    _p_def_mod: f64,
     critical_chance: f64,
     ignore_shield_defence: bool,
     hp_link: bool,
 ) {
-    let (p_atk, level, str_bonus, random_dmg, caster_name) = {
-        let cs = world
-            .objects
-            .get_component::<components::stats::CombatStats>(&caster_oid);
-        let p_atk = cs.map(|c| c.p_atk).unwrap_or(0.0);
-        let random_dmg = cs.map(|c| c.random_dmg).unwrap_or(0);
-        let str_bonus = caster_str_bonus(world, caster_oid);
-        (
-            p_atk,
-            player_or_npc_level(world, caster_oid),
-            str_bonus,
-            random_dmg,
-            caster_display_name(world, caster_oid),
-        )
-    };
-    // Java folds `pDefMod` in *before* the shield add, so the shield's own
-    // sDef is never scaled by it.
-    let base_defence = target_p_def(world, target_oid) * p_def_mod;
-    let defence = defence_after_shield(
+    let caster_name = caster_display_name(world, caster_oid);
+    let shield = crate::game_loop::combat::roll_shield(
         world,
         caster_oid,
         target_oid,
-        base_defence,
         ignore_shield_defence,
+        false,
     );
-    let crit =
-        formulas::physical::calc_physical_skill_crit(critical_chance, str_bonus, world.roll(100));
-    let rand_roll = if random_dmg > 0 {
-        world.roll(2 * random_dmg + 1) - random_dmg
-    } else {
-        0
-    };
-    // A perfect block is a flat 1, whatever the rest would say.
-    let damage = match defence {
-        None => 1.0,
-        Some(defence) => {
-            // `weaponMod` is **70 with a `+pAtk+power` bonus term** for a
-            // ranged weapon, 77 for melee — the difference between an
-            // archer's skill and a swordsman's.
-            let ranged = crate::game_loop::combat::ranged::is_ranged(
-                crate::game_loop::combat::ranged::equipped_weapon_type(world, caster_oid)
-                    .unwrap_or_default(),
-            );
-            formulas::physical::calc_physical_skill_damage(
-                p_atk,
-                p_atk_mod,
-                defence,
-                1.0, // already folded into `defence` above
-                power,
-                formulas::physical::level_mod(level),
-                formulas::physical::random_damage_multiplier(rand_roll),
-                crit,
-                crate::game_loop::combat::crit_damage_skill(world, caster_oid, target_oid, false),
-                ss,
-                // `Stat.SHOTS_BONUS` — the enchant-scaled shot multiplier
-                // (`ShotsBonusFinalizer`), read live off the attacker.
-                crate::game_loop::combat::shots_bonus_of(world, caster_oid),
-                ranged,
-            ) * attribute_mod(world, caster_oid, target_oid, skill)
-                * skill_trait_mod(world, caster_oid, target_oid, skill, true)
-                * skill_power_mul(world, caster_oid, false)
-                * pvp_pve_bonus(world, caster_oid, target_oid, Some(skill))
-        }
-    };
-    let damage = if hp_link {
-        let v = world
+    let crit = critical_chance > 0.0
+        && crate::game_loop::combat::roll_crit(
+            world,
+            caster_oid,
+            target_oid,
+            Some(critical_chance),
+        );
+    // CT_0 `Skill.getPower(creature, target, …)`: a `PHYSICAL_ATTACK_HP_LINK`
+    // skill scales its power by the **target's** missing HP.
+    let power = if hp_link {
+        match world
             .objects
-            .get_component::<components::stats::Vitals>(&caster_oid)
-            .copied();
-        match v {
-            Some(v) if v.max_hp > 0 => damage * (-((v.cur_hp * 2.0) / v.max_hp as f64) + 2.0),
-            _ => damage,
+            .get_component::<components::stats::Vitals>(&target_oid)
+            .copied()
+        {
+            Some(v) if v.max_hp > 0 => power * (-((v.cur_hp * 2.0) / v.max_hp as f64) + 2.0),
+            _ => power,
         }
     } else {
-        damage
+        power
     };
+    let damage = crate::game_loop::combat::calc_phys_dam(
+        world,
+        caster_oid,
+        target_oid,
+        Some((skill, power)),
+        shield,
+        crit,
+        ss,
+    );
+    // `(int) calcPhysDam(…)`.
+    let damage = damage.trunc();
     apply_skill_damage(
         world,
         caster_oid,

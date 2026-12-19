@@ -66,7 +66,6 @@ mod auto_play_tests;
 mod auto_potions_tests;
 mod baby_pets_tests;
 mod baium_tests;
-mod basic_property_tests;
 mod block_list_tests;
 mod boats_tests;
 mod boss_respawn_tests;
@@ -763,6 +762,12 @@ fn human_fighter_template() -> crate::data::player_template::PlayerTemplate {
         // Every one of the 89 dist class templates declares 4; the blow
         // formula reads it bare-handed (`weaponCritical` fallback).
         base_crit_rate: 4,
+        // CT_0 has no `RunSpeedBoost` and no speed floor, so a template with
+        // no `<baseMoveSpd>` could not move at all (HumanFighter.xml values).
+        base_walk_spd: 80,
+        base_run_spd: 115,
+        base_swim_walk_spd: 50,
+        base_swim_run_spd: 50,
         ..Default::default()
     }
 }
@@ -1046,6 +1051,11 @@ fn cast_test_world() -> (World, db::CmdRx, UnboundedReceiver<LoginLinkCommand>) 
         cp_table,
         // The dist-universal 4 — the blow formula's bare-hand `weaponCritical`.
         base_crit_rate: 4,
+        // CT_0 has no `RunSpeedBoost` and no speed floor (HumanFighter.xml).
+        base_walk_spd: 80,
+        base_run_spd: 115,
+        base_swim_walk_spd: 50,
+        base_swim_run_spd: 50,
         ..Default::default()
     };
     let mut data = GameData::for_test();
@@ -1057,6 +1067,8 @@ fn cast_test_world() -> (World, db::CmdRx, UnboundedReceiver<LoginLinkCommand>) 
         necessary_toggle: false,
         fly: None,
         basic_property: model::skill::BasicProperty::None,
+        soulshot_power_boost: false,
+        ignore_shield: false,
         conditions: Vec::new(),
         target_conditions: Vec::new(),
         passive_conditions: Vec::new(),
@@ -1181,16 +1193,18 @@ fn cast_test_world() -> (World, db::CmdRx, UnboundedReceiver<LoginLinkCommand>) 
         ..base.clone()
     });
     // Decrease Speed 1160 — a single-target debuff: Speed -20% (PER) on an
-    // enemy. `effect_point` negative → `is_bad`. The magic-level/activate/
-    // lvl-bonus trio matches dist level 1 so the landing-rate roll and its
-    // caster-facing chance line compute the real 90 (constrained) vs a low-level mob.
+    // enemy. `effect_point` negative → `is_bad`. The landing inputs match CT_0
+    // level 1 (activateRate 80, lvlBonusRate 2, basicProperty MEN), so the
+    // land roll clamps to CT_0's 25 ceiling against a low-level mob.
     data.skill_data.insert_for_test(Skill {
         id: 1160,
         name: "Decrease Speed".into(),
         target_type: TargetType::EnemyOnly,
         magic_level: 35,
         activate_rate: 80,
-        lvl_bonus_rate: 30,
+        lvl_bonus_rate: 2,
+        basic_property: model::skill::BasicProperty::Men,
+        is_debuff: true,
         effect_point: -331,
         hit_time: 1000,
         abnormal_time: 60,
@@ -1241,7 +1255,7 @@ fn cast_test_world() -> (World, db::CmdRx, UnboundedReceiver<LoginLinkCommand>) 
         hit_time: 1000,
         effects: vec![SkillEffect::Blow {
             power: 1107.0,
-            chance_boost: 400.0,
+            blow_chance: 400.0,
             critical_chance: Some(5.0),
             backstab: true,
         }],
@@ -1258,7 +1272,7 @@ fn cast_test_world() -> (World, db::CmdRx, UnboundedReceiver<LoginLinkCommand>) 
         hit_time: 1000,
         effects: vec![SkillEffect::Blow {
             power: 73.0,
-            chance_boost: 200.0,
+            blow_chance: 200.0,
             critical_chance: Some(0.0),
             backstab: false,
         }],
@@ -2281,6 +2295,8 @@ fn passive_clan_test_skill(id: i32) -> Skill {
         necessary_toggle: false,
         fly: None,
         basic_property: model::skill::BasicProperty::None,
+        soulshot_power_boost: false,
+        ignore_shield: false,
         conditions: Vec::new(),
         target_conditions: Vec::new(),
         passive_conditions: Vec::new(),
@@ -2371,6 +2387,8 @@ fn clan_advent_test_skill() -> Skill {
         necessary_toggle: false,
         fly: None,
         basic_property: model::skill::BasicProperty::None,
+        soulshot_power_boost: false,
+        ignore_shield: false,
         conditions: Vec::new(),
         target_conditions: Vec::new(),
         passive_conditions: Vec::new(),

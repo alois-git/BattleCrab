@@ -181,6 +181,15 @@ pub(crate) fn stat_add(world: &World, object_id: i32, stat: Stat) -> f64 {
         .unwrap_or(0.0)
 }
 
+/// Java `getStat().getValue(stat, base)` — `mul · base + add` (or a fixed
+/// value), with the identity defaults when nothing touches the stat.
+pub(crate) fn stat_value(world: &World, object_id: i32, stat: Stat, base: f64) -> f64 {
+    match world.objects.get_component::<StatModifiers>(&object_id) {
+        Some(m) => crate::model::stat_finalize::finalize(m, stat, base),
+        None => base,
+    }
+}
+
 /// The multiplicative modifier standing on `stat`, defaulting to the
 /// multiplicative identity — the [`stat_add`] counterpart, and the reason the
 /// two cannot share one function: 0.0 and 1.0 are not interchangeable defaults.

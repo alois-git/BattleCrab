@@ -282,25 +282,19 @@ fn shot_mp_cost(world: &mut World, object_id: i32) -> f64 {
     }
 }
 
-/// Java `Formulas.calculateReuseTime`: ranged weapons only, `900000 / pAtkSpd`.
+/// CT_0 `Formulas.calculateReuseTime`: a ranged weapon's
+/// `reuseDelay × 333 / getPAtkSpd()`.
 fn reuse_time_ms(world: &World, object_id: i32) -> i32 {
     let p_atk_spd = world
         .objects
         .get_component::<crate::model::components::stats::CombatStats>(&object_id)
         .map(|c| c.p_atk_spd)
-        .unwrap_or(1)
-        .max(1);
-    900_000 / p_atk_spd
-}
-
-/// Java `Creature.getAttackType().isRanged()` — the **attacker**-side ranged
-/// flag that `Formulas.calcShldUse` (+30 % block rate against a bow) and
-/// `calcAutoAttackDamage` (the 154 vs 77 weapon coefficient) both read.
-///
-/// Java falls back to `_template.getBaseAttackType()` when nothing is equipped,
-/// which is how a *monster* can count as ranged. NPCs here carry no paperdoll
-/// and no `baseAttackType` is modelled, so that branch is always melee — the
-/// player-attacker case, which is the one the shield bonus is about, is exact.
-pub(crate) fn attacker_is_ranged(world: &World, object_id: i32) -> bool {
-    equipped_weapon_type(world, object_id).is_some_and(is_ranged)
+        .unwrap_or(1);
+    let reuse_delay = world
+        .objects
+        .get_component::<crate::model::inventory::Inventory>(&object_id)
+        .map(|inv| inv.paperdoll_item_id(crate::model::inventory::PaperdollSlot::RHand))
+        .and_then(|id| world.data.item_data.get(id))
+        .map_or(0, |t| t.reuse_delay);
+    crate::model::formulas::timing::calculate_reuse_time(reuse_delay, p_atk_spd)
 }

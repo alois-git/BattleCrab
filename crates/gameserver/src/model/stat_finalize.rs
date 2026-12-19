@@ -1,14 +1,11 @@
 //! Turning accumulated `StatModifiers` into a final stat value — Java's
 //! `Stat.getValue` and the finalizers that deviate from it.
 
-use crate::data::GameData;
-
 use crate::game_loop;
 
 use super::Player;
 use super::components;
 use super::components::stats::{BaseStats, StatModifiers};
-use super::inventory::Inventory;
 use super::skill::effects::StatModifierEffect;
 use super::stats::{Stat, StatModifierType};
 
@@ -40,30 +37,6 @@ pub(crate) fn finalize(mods: &StatModifiers, stat: Stat, base: f64) -> f64 {
         return fixed;
     }
     let mul = mods.mul.get(&stat).copied().unwrap_or(1.0);
-    let add = mods.add.get(&stat).copied().unwrap_or(0.0);
-    base * mul + add
-}
-
-/// `P/MDefenseFinalizer.defaultValue`: `mul` floors at 0.5, and the result is
-/// floored at `base × 0.2` (the class template's naked defense × 0.2) so a
-/// heavy defense debuff can't drop below a fifth of the naked value.
-pub(super) fn finalize_def(mods: &StatModifiers, stat: Stat, base: f64, floor: f64) -> f64 {
-    if let Some(&fixed) = mods.fixed.get(&stat) {
-        return fixed;
-    }
-    let mul = mods.mul.get(&stat).copied().unwrap_or(1.0).max(0.5);
-    let add = mods.add.get(&stat).copied().unwrap_or(0.0);
-    (base * mul + add).max(floor)
-}
-
-/// `P/MAttackSpeedFinalizer.defaultValue`: same shape, but `mul` floors at
-/// 0.7 instead of applying whatever's in the map directly (so an absent or
-/// tiny buff doesn't produce a slower-than-0.7x cast/attack speed).
-pub(super) fn finalize_speed(mods: &StatModifiers, stat: Stat, base: f64) -> f64 {
-    if let Some(&fixed) = mods.fixed.get(&stat) {
-        return fixed;
-    }
-    let mul = mods.mul.get(&stat).copied().unwrap_or(1.0).max(0.7);
     let add = mods.add.get(&stat).copied().unwrap_or(0.0);
     base * mul + add
 }
@@ -166,24 +139,4 @@ pub(crate) fn apply_modifier(mods: &mut StatModifiers, effect: &StatModifierEffe
             *entry *= (effect.amount / 100.0) + 1.0;
         }
     }
-}
-
-/// Java `Stat.weaponBaseValue` → `IStatFunction.calcWeaponBaseValue`: for a
-/// player, the **right-hand weapon's** own declaration of a stat *replaces* the
-/// class-template base (a two-handed weapon lives in RHand too). `None`
-/// bare-handed, or when the weapon declares nothing for that stat, which is
-/// the caller's cue to keep the template value.
-///
-/// The stat recompute inlines this rule for the five weapon-replace stats it
-/// finalizes; this is the same read for callers outside that pass —
-/// `calcAtkSpdMultiplier` needs the attack-speed one to scale a physical
-/// skill's cast time, and used to take the class base instead.
-pub(crate) fn weapon_base_stat(inventory: &Inventory, data: &GameData, stat: Stat) -> Option<f64> {
-    let weapon = inventory.paperdoll_item(crate::model::inventory::PaperdollSlot::RHand)?;
-    let stats = data.item_data.item_stats(weapon.item_id)?;
-    stats
-        .bonuses
-        .iter()
-        .find(|&&(s, _)| s == stat)
-        .map(|&(_, v)| v)
 }

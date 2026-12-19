@@ -58,7 +58,7 @@ pub(crate) use continuous::{
 };
 pub(crate) use control::{
     apply_block_actions_interrupt, apply_mute_interrupt, blink, bluff, break_fake_death_on_damage,
-    casting_resists_abnormal, confuse_chance_passes, fake_death, fear_action, fear_can_start,
+    confuse_chance_passes, fake_death, fear_action, fear_can_start,
     knock_back, random_bystander, retarget_onto, skill_turning, stop_effects_on_damage,
     try_break_stun,
 };
@@ -67,9 +67,9 @@ pub(crate) use creature::creature_level_for_test;
 pub(crate) use creature::{creature_level, creature_name};
 pub(crate) use damage::{
     SkillHit, apply_buff_to_npc, apply_skill_damage, attribute_mod, attribute_mod_no_skill,
-    broadcast_vitals, caster_m_atk, defence_after_shield, dot_interval_ticks, dot_tick_damage,
+    broadcast_vitals, caster_m_atk, dot_interval_ticks, dot_tick_damage,
     physical_attack, recompute_max_vitals, recompute_npc_buffed_stats, refresh_summon_info,
-    schedule_dam_over_time, skill_trait_mod, target_m_def, target_p_def,
+    schedule_dam_over_time, target_m_def, target_p_def,
 };
 pub(crate) use dispel::{dispel_all, dispel_by_category, dispel_by_slot_myself};
 pub(crate) use gathering::{
@@ -82,19 +82,17 @@ pub(crate) use summoning::{call_party, call_pc, call_pc_player, teleport_to_targ
 pub(crate) use support::send_sm;
 pub(crate) use support::{
     broadcast_social_action, change_appearance, focus_momentum, give_item, give_item_random,
-    give_sp, grant_and_notify, magic_success_input, open_recipe_book, random_damage_multiplier_of,
-    roll_magic_failure, send_system_message_to_clan,
+    give_sp, grant_and_notify, open_recipe_book, random_damage_multiplier_of, roll_magic_failure,
+    roll_magic_success, send_system_message_to_clan,
 };
 pub(crate) use ticks::{
     expire_active_buffs, expire_buffs_where, handle_buff_expire, handle_dam_over_time_tick,
 };
-#[cfg(test)]
-pub(crate) use traits::pvp_pve_bonus_for_test;
 pub(crate) use traits::{
-    buff_level, calc_attack_trait_bonus, calc_general_trait_bonus, calc_weakness_bonus,
+    base_stat, base_stat_bonus, buff_level, calc_attack_trait_bonus, calc_general_trait_bonus,
     calc_weapon_trait_bonus, caster_display_name, caster_str_bonus,
     merge_attack_traits, merge_defence_traits, merge_skill_rates, mp_consume_for,
-    player_or_npc_level, pvp_pve_bonus, refresh_passive_skill_rates, remove_attack_traits,
+    player_or_npc_level, refresh_passive_skill_rates, remove_attack_traits,
     remove_defence_traits, remove_skill_rates, reuse_time_for,
 };
 pub(crate) use triggers::{
@@ -104,32 +102,6 @@ pub(crate) use triggers::{
 #[cfg(test)]
 pub(crate) use vitals::recharge_level_penalty;
 pub(crate) use vitals::{ManaHealKind, cp, hp_by_level, mana_heal, mp_restore, rebalance_party_hp};
-
-/// The `callSkill` → `activateSkill` → effect-handler chain for the effect
-/// kinds ported so far. Continuous stat modifiers land as an `ActiveBuff` on
-/// the target; `MagicalAttack`/`Heal` are instant.
-/// Java's `damage *= getValue(Stat.PHYSICAL_SKILL_POWER, 1)` /
-/// `MAGICAL_SKILL_POWER` — the last multiplier a skill's damage passes
-/// through. The physical one is applied by every `PhysicalAttack`-family
-/// *effect handler* rather than by the shared formula, and the magical one
-/// inside `calcMagicDam`; both land at the same point in the arithmetic, so
-/// they share this reader (G34 S4).
-pub(crate) fn skill_power_mul(world: &World, caster_oid: i32, magic: bool) -> f64 {
-    use crate::model::stats::Stat;
-    let stat = if magic {
-        Stat::MagicalSkillPower
-    } else {
-        Stat::PhysicalSkillPower
-    };
-    world
-        .objects
-        .get_component::<StatModifiers>(&caster_oid)
-        .map(|m| {
-            (1.0 + m.add.get(&stat).copied().unwrap_or(0.0))
-                * m.mul.get(&stat).copied().unwrap_or(1.0)
-        })
-        .unwrap_or(1.0)
-}
 
 /// Snapshot the target's buff list through `f` (`None` filters an entry out),
 /// collecting up front so the caller's loop can take `&mut World` — the
@@ -147,37 +119,36 @@ pub(crate) fn buffs_snapshot<T>(
         .unwrap_or_default()
 }
 
-/// The effects whose Java handler gates on `Formulas.calcSkillEvasion` in its
+/// The effects whose CT_0 handler gates on `Formulas.calcPhysicalSkillEvasion` in its
 /// `calcSuccess` — i.e. the damage-dealing family. Kept as an explicit list
 /// rather than "anything with a power" so adding a damage effect has to make a
 /// deliberate choice about dodging.
 fn is_damage_effect(effect: &SkillEffect) -> bool {
     matches!(
         effect,
-        SkillEffect::MagicalAttack { .. }
-            | SkillEffect::PhysicalAttack { .. }
+        SkillEffect::PhysicalAttack { .. }
             | SkillEffect::PhysicalAttackHpLink { .. }
             | SkillEffect::Blow { .. }
             | SkillEffect::EnergyAttack { .. }
-            | SkillEffect::HpDrain { .. }
     )
 }
 
-/// `Formulas.calcSkillEvasion` — a flat per-`magicType` dodge chance
-/// (`Rnd.get(100) < getSkillEvasionTypeValue(skill.getMagicType())`), granted
-/// by `SkillEvasion` (Ultimate Evasion 111, Evasion 446 — both bucket 0, the
-/// physical-skill one). Both sides get a message, which is what makes a dodge
-/// legible rather than a silent miss.
+/// CT_0 `Formulas.calcPhysicalSkillEvasion`: magic skills and debuffs are
+/// never dodged; anything else is with `Rnd.get(100) < P_SKILL_EVASION`
+/// (`pSkillEvas`, stored in the physical bucket 0). Both sides get a message.
 fn skill_evasion_dodges(
     world: &mut World,
     caster_oid: i32,
     target_oid: i32,
     skill: &Skill,
 ) -> bool {
+    if skill.magic_type == 1 || skill.is_debuff {
+        return false;
+    }
     let chance = world
         .objects
         .get_component::<StatModifiers>(&target_oid)
-        .and_then(|m| m.skill_evasion.get(&skill.magic_type).copied())
+        .and_then(|m| m.skill_evasion.get(&0).copied())
         .unwrap_or(0.0);
     if chance <= 0.0 || (world.roll(100) as f64) >= chance {
         return false;
@@ -243,17 +214,9 @@ pub(crate) fn calc_skill_mastery(world: &mut World, caster_oid: i32) -> bool {
         return false;
     };
     let chance = world.data.stat_bonus.bonus(base_stat, base) * rate;
-    // Java draws a **continuous** value, not a 0-99 integer:
-    //
-    // ```java
-    // return ((Rnd.nextDouble() * 100.) < (chance * Config.SKILL_MASTERY_CHANCE_MULTIPLIERS[…]));
-    // ```
-    //
-    // `roll(100) < chance` rounds every fractional chance *up* — a 30.2 %
-    // mastery lands on 31 of 100 integers. The base-stat bonus table is full of
-    // fractions (it is a per-point curve, not a per-point step), so almost every
-    // real chance here has one.
-    (world.roll_f64() * 100.0) < chance
+    // CT_0: `Rnd.get(100) < chance · SKILL_MASTERY_CHANCE_MULTIPLIERS[class]`
+    // (an integer draw; the class multipliers default to 1).
+    (world.roll(100) as f64) < chance
 }
 
 /// Java `CreatureStat.getMaxRecoverableHp()` / `getMaxRecoverableCp()` —
@@ -345,18 +308,9 @@ pub(crate) fn apply_skill_effects(
         .get_component::<CombatStats>(&caster_oid)
         .map(|c| c.m_crit_hit)
         .unwrap_or(0.0);
-    let crit_roll = world.roll(1000);
-    // The bad-skill cap lifts from 200%o to 320%o once **both** sides are 78 or
-    // over, which the 80-level cap here makes reachable (Java's own level
-    // branch, `calcCrit`'s magic arm).
-    let mcrit = skill.magic_type == 1
-        && formulas::magic::calc_magic_crit(
-            m_crit_rate,
-            skill.is_bad(),
-            creature_level(world, caster_oid),
-            creature_level(world, target_oid),
-            crit_roll,
-        );
+    // CT_0 `Formulas.calcMCrit(getMCriticalHit(target, skill))`:
+    // `mRate > Rnd.get(1000)`, the rate already capped by `MaxMCritRate`.
+    let mcrit = formulas::magic::calc_magic_crit(m_crit_rate, world.roll(1000));
 
     // Spiritshots (magic skills only, `useSpiritShot() == _magic == 1`): read
     // the charged flag once per cast for the damage/heal bonus; the shot is
@@ -413,14 +367,11 @@ pub(crate) fn apply_skill_effects(
             })
             .unwrap_or((false, false))
     };
-    // Java: `bss ? 4 * shotsBonus : sps ? 2 * shotsBonus : 1` — the shotless
-    // arm takes no `SHOTS_BONUS`, so an enchanted weapon only pays while a
-    // spiritshot is actually charged (`ShotsBonusFinalizer`).
-    let shots_bonus = crate::game_loop::combat::shots_bonus_of(world, caster_oid);
+    // CT_0: `mAtk *= bss ? 4 : sps ? 2 : 1` (no `SHOTS_BONUS`).
     let magic_shots_bonus = if bss {
-        4.0 * shots_bonus
+        4.0
     } else if sps {
-        2.0 * shots_bonus
+        2.0
     } else {
         1.0
     };
@@ -666,7 +617,7 @@ pub(crate) fn apply_skill_effects(
             SkillEffect::CallParty => {
                 call_party(world, caster_oid);
             }
-            SkillEffect::Blow { power, chance_boost, critical_chance, backstab } => instant::blow(world, &ctx, skill, *power, *chance_boost, *critical_chance, *backstab),
+            SkillEffect::Blow { power, blow_chance, critical_chance, backstab } => instant::blow(world, &ctx, skill, *power, *blow_chance, *critical_chance, *backstab),
             SkillEffect::Lethal { full_lethal, half_lethal } => instant::lethal(world, &ctx, skill, *full_lethal, *half_lethal),
             SkillEffect::HpDrain { power, percentage } => instant::hp_drain(world, &ctx, skill, *power, *percentage),
             // `CpHealPercent.instant` — a share of the target's **max CP**,

@@ -476,8 +476,8 @@ mod tests {
     /// Regression for the NPC stat-parity fix: a retail mob's finalized stats
     /// are its `<vitals>`/`<attack>` base run through the CON/MEN bonus *and*
     /// its passive template skills (HP Increase, Strong P.Atk/Def, …), plus the
-    /// `npc_combat_stats` finalizer shapes (m.atk power, atk-speed DEX/WIT,
-    /// accuracy tier ladder). Values cross-checked against the Java Mobius
+    /// `npc_combat_stats` finalizer shapes (CT_0: m.atk INT²·levelMod²,
+    /// atk-speed DEX, accuracy `sqrt(DEX)·6`). Values cross-checked against the Java Mobius
     /// finalizers for NPC 22109 (level 74 Male Spiked Stakato); without the fix
     /// each was the raw base (HP 2632, m.atk 697, p.def 512, atk-spd 253, …).
     ///
@@ -506,20 +506,22 @@ mod tests {
         // p.atk: 773.8 base × 1.2 STR × 1.63 levelMod × 1.33 (skill 4410). The
         // live client can read higher when the pack applies Clan Might etc.
         assert_eq!(combat.p_atk as i32, 2013, "p.atk (unbuffed base)");
-        // m.atk: 528.4 base × (0.81 INT × 1.63 levelMod)^2.2072.
-        assert_eq!(combat.m_atk as i32, 975, "m.atk (power finalizer)");
+        // m.atk: 528.4 base × 0.81² INT × 1.63² levelMod (CT_0
+        // `MAttackFinalizer`).
+        assert_eq!(combat.m_atk as i32, 921, "m.atk (INT² · levelMod²)");
         // p.def: 314.7 base × 1.63 × 1.33 (4412) × 1.15 (4414 Heavy Armor Type).
         assert_eq!(combat.p_def as i32, 784, "p.def");
         // m.def: 230.3 base × 1.11 MEN × 1.63 levelMod.
         assert_eq!(combat.m_def as i32, 416, "m.def");
         // atk-spd: 253 base × 1.1 DEX bonus.
         assert_eq!(combat.p_atk_spd, 278, "p.atk speed (DEX bonus)");
-        // accuracy: sqrt(30)·5 + 74 + (74-69) high-level tier bonus.
-        assert_eq!(combat.accuracy, 106, "accuracy (level tier ladder)");
-        // evasion: [sqrt(30)·5 + 74 + (74-69)+2 NPC tier] − 10 (4414 Heavy Armor
-        // Type) = 98. Distinct tier ladder from accuracy.
+        // accuracy: sqrt(30)·6 + 74 + (74-69), rounded (CT_0
+        // `PAccuracyFinalizer`).
+        assert_eq!(combat.accuracy, 112, "accuracy (level tier)");
+        // evasion: [sqrt(30)·6 + 74 + (74-69)+2 NPC tier] − 10 (4414 Heavy Armor
+        // Type) = 103.9, rounded. Distinct tier from accuracy.
         assert_eq!(
-            combat.evasion, 98,
+            combat.evasion, 104,
             "evasion (NPC tier + EvasionRate skills)"
         );
     }

@@ -1,10 +1,7 @@
-use super::creature_level;
 use crate::game_loop::npc::npc_name_or_empty;
 use crate::game_loop::npc::npc_template;
 use crate::model::components::skills::Buffs;
 use crate::model::components::stats::BaseStats;
-use crate::model::components::stats::StatModifiers;
-use crate::model::formulas;
 use crate::model::skill::BuffSlot;
 use crate::model::skill::Skill;
 use crate::model::skill::effects::SkillEffect;
@@ -35,20 +32,43 @@ pub(crate) fn player_or_npc_level(world: &World, oid: i32) -> i32 {
     npc_template(world, oid).map(|t| t.level).unwrap_or(1)
 }
 
-/// The caster's STR bonus for `calcPhysicalSkillCrit`'s `critical_chance ×
-/// STR bonus`. A caster without `BaseStats` (nothing in the dist, but the
-/// component is optional) falls back to the neutral 1.0.
-pub(crate) fn caster_str_bonus(world: &World, oid: i32) -> f64 {
-    world
-        .objects
-        .get_component::<BaseStats>(&oid)
-        .map(|b| {
-            world
-                .data
-                .stat_bonus
-                .bonus(crate::model::stats::BaseStat::Str, b.str_)
+/// Java `getSTR()`/`getDEX()`/… — a creature's composed base stat: a
+/// player's `BaseStats`, an NPC's template value.
+pub(crate) fn base_stat(world: &World, oid: i32, stat: crate::model::stats::BaseStat) -> i32 {
+    use crate::model::stats::BaseStat;
+    if let Some(b) = world.objects.get_component::<BaseStats>(&oid) {
+        return match stat {
+            BaseStat::Str => b.str_,
+            BaseStat::Dex => b.dex,
+            BaseStat::Con => b.con,
+            BaseStat::Int => b.int_,
+            BaseStat::Wit => b.wit,
+            BaseStat::Men => b.men,
+        };
+    }
+    npc_template(world, oid)
+        .map(|t| match stat {
+            BaseStat::Str => t.base_str,
+            BaseStat::Dex => t.base_dex,
+            BaseStat::Con => t.base_con,
+            BaseStat::Int => t.base_int,
+            BaseStat::Wit => t.base_wit,
+            BaseStat::Men => t.base_men,
         })
-        .unwrap_or(1.0)
+        .unwrap_or(0)
+}
+
+/// Java `BaseStat.X.calcBonus(creature)` for any creature.
+pub(crate) fn base_stat_bonus(world: &World, oid: i32, stat: crate::model::stats::BaseStat) -> f64 {
+    world
+        .data
+        .stat_bonus
+        .bonus(stat, base_stat(world, oid, stat))
+}
+
+/// The caster's STR bonus (`BaseStat.STR.calcBonus`).
+pub(crate) fn caster_str_bonus(world: &World, oid: i32) -> f64 {
+    base_stat_bonus(world, oid, crate::model::stats::BaseStat::Str)
 }
 
 /// Java `Formulas.calcGeneralTraitBonus(attacker, target, traitType, false)` —
@@ -120,9 +140,11 @@ pub(crate) fn calc_general_trait_bonus(
     let defence = traits
         .and_then(|t| t.resist.get(&trait_type).copied())
         .unwrap_or(0.0);
-    // A *negative* defence trait is a vulnerability (4416's -15), so this can
-    // legitimately exceed 1.0 — Java only floors it.
-    (attack_trait(world, attacker_oid, trait_type) - defence).max(0.05)
+    // CT_0 keeps the defence table at 1-based values (`(attack − defence) + 1`);
+    // the engine stores defence 0-based, so this is `attack − defence`. A
+    // negative defence trait is a vulnerability (4416's -15) — CT_0 clamps
+    // the result to [0.05, 2.0].
+    (attack_trait(world, attacker_oid, trait_type) - defence).clamp(0.05, 2.0)
 }
 
 /// Java `getAttackTrait` — **1.0** for anyone without a matching `AttackTrait`
@@ -154,13 +176,13 @@ fn has_attack_trait(
         .is_some_and(|at| at.values.contains_key(&trait_type))
 }
 
-/// `Formulas.calcWeaponTraitBonus` — `max(0.22, 1 − defenceTrait(weaponType))`.
+/// CT_0 `Formulas.calcWeaponTraitBonus` — `1 − (defenceTrait(weaponType) − 1)`
+/// on CT_0's 1-based table, i.e. `1 − defence` on the engine's 0-based one,
+/// with **no floor** (Classic's `max(0.22, …)` is gone).
 ///
 /// The attacker's *weapon type* is itself a `TraitType` (SWORD, DAGGER, BOW …),
-/// and the dist's armour buffs really do grant those defence traits (19 skills
-/// name SWORD, 24 DAGGER, 45 BOW…). The 0.22 floor is Java's, and note there is
-/// no `hasDefenceTrait` gate here — the raw table value is read, so an absent
-/// entry is a clean 1.0.
+/// and the dist's armour buffs grant those defence traits. There is no
+/// `hasDefenceTrait` gate — an absent entry is a clean 1.0.
 pub(crate) fn calc_weapon_trait_bonus(world: &World, attacker_oid: i32, target_oid: i32) -> f64 {
     let weapon_trait = crate::model::skill::traits::TraitType::of_weapon(
         crate::game_loop::combat::ranged::equipped_weapon_type(world, attacker_oid)
@@ -171,165 +193,11 @@ pub(crate) fn calc_weapon_trait_bonus(world: &World, attacker_oid: i32, target_o
         .get_component::<crate::model::components::stats::DefenceTraits>(&target_oid)
         .and_then(|d| d.resist.get(&weapon_trait).copied())
         .unwrap_or(0.0);
-    (1.0 - defence).max(0.22)
+    1.0 - defence
 }
 
-/// `Formulas.calcWeaknessBonus` — the product over every `*_WEAKNESS` trait the
-/// attacker carries *and* the target is weak to, **excluding the skill's own**
-/// trait (that one is already counted by `calcGeneralTraitBonus`).
-///
-/// Java's invulnerability test in here reads `isInvulnerableTrait(traitType)` —
-/// the **skill's** trait, not the loop variable. That looks like a slip, but it
-/// is what the reference server does, so it is reproduced.
-pub(crate) fn calc_weakness_bonus(
-    world: &World,
-    attacker_oid: i32,
-    target_oid: i32,
-    skill_trait: crate::model::skill::traits::TraitType,
-) -> f64 {
-    use crate::model::components::stats::DefenceTraits;
-    let Some(defence) = world.objects.get_component::<DefenceTraits>(&target_oid) else {
-        return 1.0;
-    };
-    if defence.invulnerable.contains(&skill_trait) {
-        return 1.0;
-    }
-    let mut result = 1.0;
-    for weakness in crate::model::skill::traits::TraitType::ALL_WEAKNESS {
-        if weakness == skill_trait {
-            continue;
-        }
-        let Some(def) = defence.resist.get(&weakness).copied() else {
-            continue;
-        };
-        if !has_attack_trait(world, attacker_oid, weakness) {
-            continue;
-        }
-        result *= (attack_trait(world, attacker_oid, weakness) - def).max(0.05);
-    }
-    result
-}
-
-/// `Formulas.calcAttackTraitBonus` — the auto-attack's whole trait term: the
-/// weapon bonus times every group-2 weakness, floored at 0.05.
-/// Test hook for [`pvp_pve_bonus`], which is private to this module.
-#[cfg(test)]
-pub(crate) fn pvp_pve_bonus_for_test(
-    world: &World,
-    attacker_oid: i32,
-    target_oid: i32,
-    skill: Option<&Skill>,
-) -> f64 {
-    pvp_pve_bonus(world, attacker_oid, target_oid, skill)
-}
-
-/// `Formulas.calculatePvpPveBonus`, resolved against world state.
-///
-/// `skill = None` is Java's auto-attack branch (its `skill == null`), which
-/// reads the `*_PHYSICAL_ATTACK_*` pair rather than either skill pair.
-///
-/// Returns 1.0 for any pairing that is neither playable-vs-playable nor
-/// involves an `Attackable` — two non-attackable NPCs, or a door.
-pub(crate) fn pvp_pve_bonus(
-    world: &World,
-    attacker_oid: i32,
-    target_oid: i32,
-    skill: Option<&Skill>,
-) -> f64 {
-    use crate::model::stats::Stat;
-
-    let mul = |oid: i32, stat: Stat| -> f64 {
-        world
-            .objects
-            .get_component::<StatModifiers>(&oid)
-            .map(|m| crate::model::stat_finalize::finalize(m, stat, 1.0))
-            .unwrap_or(1.0)
-    };
-
-    // `isPlayable()` — a player or their summon (Java's `Playable` subtree).
-    let is_playable = |oid: i32| crate::game_loop::helpers::is_playable(world, oid);
-    let template = |oid: i32| {
-        world
-            .objects
-            .get_component::<crate::model::npc::Npc>(&oid)
-            .and_then(|n| world.data.npc_data.get(n.npc_id))
-    };
-    let is_attackable = |oid: i32| template(oid).is_some_and(|t| t.is_attackable_class());
-
-    // PvP: both sides playable.
-    if is_playable(attacker_oid) && is_playable(target_oid) {
-        let (atk_stat, def_stat) = match skill {
-            None => (
-                Stat::PvpPhysicalAttackDamage,
-                Stat::PvpPhysicalAttackDefence,
-            ),
-            // `Skill.isMagic()` — `magicType == 1`.
-            Some(s) if s.magic_type == 1 => {
-                (Stat::PvpMagicalSkillDamage, Stat::PvpMagicalSkillDefence)
-            }
-            Some(_) => (Stat::PvpPhysicalSkillDamage, Stat::PvpPhysicalSkillDefence),
-        };
-        // Java folds in the class-balance config multipliers and a dragon
-        // weapon's `DRAGON_WEAPON_DEFENCE` here; the former are blank on this
-        // dist (every class 1.0) and dragon weapons post-date Interlude.
-        return formulas::progression::calculate_pvp_pve_bonus(
-            mul(attacker_oid, atk_stat),
-            mul(target_oid, def_stat),
-            1.0,
-            1.0,
-            1.0,
-        )
-        .max(0.05);
-    }
-
-    // PvE: either side is an `Attackable`.
-    if is_attackable(target_oid) || is_attackable(attacker_oid) {
-        let (atk_stat, def_stat, raid_def_stat) = match skill {
-            None => (
-                Stat::PvePhysicalAttackDamage,
-                Stat::PvePhysicalAttackDefence,
-                Stat::PveRaidPhysicalAttackDefence,
-            ),
-            Some(s) if s.magic_type == 1 => (
-                Stat::PveMagicalSkillDamage,
-                Stat::PveMagicalSkillDefence,
-                Stat::PveRaidMagicalSkillDefence,
-            ),
-            Some(_) => (
-                Stat::PvePhysicalSkillDamage,
-                Stat::PvePhysicalSkillDefence,
-                Stat::PveRaidPhysicalSkillDefence,
-            ),
-        };
-        // Java reads the raid pair off the **attacker** for both halves; there
-        // is no `PVE_RAID_*_DAMAGE` source on this dist, so only the defence
-        // half can ever move, and only while the attacker is a raid.
-        let attacker_is_raid = template(attacker_oid).is_some_and(|t| t.is_raid());
-        let raid_defence = if attacker_is_raid {
-            mul(attacker_oid, raid_def_stat)
-        } else {
-            1.0
-        };
-        let penalty = formulas::progression::npc_level_damage_penalty(
-            &world.cfg.npc.skill_dmg_penalty_for_lvl_differences,
-            creature_level(world, target_oid),
-            creature_level(world, attacker_oid),
-            template(target_oid).is_some_and(|t| t.is_raid()),
-            world.cfg.npc.min_npc_level_for_dmg_penalty,
-        );
-        return formulas::progression::calculate_pvp_pve_bonus(
-            mul(attacker_oid, atk_stat),
-            mul(target_oid, def_stat),
-            1.0,
-            raid_defence,
-            penalty,
-        )
-        .max(0.05);
-    }
-
-    1.0
-}
-
+/// CT_0 `Formulas.calcAttackTraitBonus` — the weapon bonus times every
+/// group-2 weakness, clamped to [0.05, 2.0] (0 when either factor is 0).
 pub(crate) fn calc_attack_trait_bonus(world: &World, attacker_oid: i32, target_oid: i32) -> f64 {
     let weapon = calc_weapon_trait_bonus(world, attacker_oid, target_oid);
     if weapon == 0.0 {
@@ -342,7 +210,7 @@ pub(crate) fn calc_attack_trait_bonus(world: &World, attacker_oid: i32, target_o
             return 0.0;
         }
     }
-    (weapon * weakness).max(0.05)
+    (weapon * weakness).clamp(0.05, 2.0)
 }
 
 /// `DefenceTrait.onStart` — merge this buff's resistances into the bearer.
@@ -635,9 +503,8 @@ fn skill_rate_factors(skill: &Skill) -> Vec<(RateKind, i32, f64)> {
 /// Java's `(int)` cast does.
 ///
 /// The dance-stacking surcharge is the other half of Java's method: each dance
-/// already running adds `ceil(mpConsume / 2)`. It is gated on
-/// `DanceConsumeAdditionalMP`, which this dist sets to **False**, so it stays
-/// off here — but it is wired to the config rather than assumed away.
+/// already running adds `ceil(mpConsume / 2)`, gated on
+/// `DanceConsumeAdditionalMP` (CT_0: **True**).
 pub(crate) fn mp_consume_for(world: &World, caster_oid: i32, skill: &Skill) -> i32 {
     let mut mp_consume = skill.mp_consume as f64;
     if skill.is_dance() && world.cfg.character.dance_consume_additional_mp {
@@ -650,7 +517,13 @@ pub(crate) fn mp_consume_for(world: &World, caster_oid: i32, skill: &Skill) -> i
             mp_consume += dances as f64 * (skill.mp_consume as f64 / 2.0).ceil();
         }
     }
-    (mp_consume * skill_rate(world, caster_oid, skill, RateKind::MpConsume)) as i32
+    let mut rate = skill_rate(world, caster_oid, skill.magic_type, RateKind::MpConsume);
+    // CT_0 then applies DANCE/MAGICAL/PHYSICAL_MP_CONSUME_RATE (engine buckets
+    // 3/1/0): a static skill (magicType 2) falls in the physical one.
+    if skill.magic_type == 2 {
+        rate *= skill_rate(world, caster_oid, 0, RateKind::MpConsume);
+    }
+    (mp_consume * rate) as i32
 }
 
 /// Java `CreatureStat.getReuseTime(skill)` — the raw delay scaled by the
@@ -661,12 +534,13 @@ pub(crate) fn reuse_time_for(world: &World, caster_oid: i32, skill: &Skill) -> i
     if skill.static_reuse || skill.is_static() {
         return skill.reuse_delay;
     }
-    (skill.reuse_delay as f64 * skill_rate(world, caster_oid, skill, RateKind::Reuse)) as i32
+    (skill.reuse_delay as f64 * skill_rate(world, caster_oid, skill.magic_type, RateKind::Reuse))
+        as i32
 }
 
 /// `getMpConsumeTypeValue` / `getReuseTypeValue`: the bearer's factor for the
 /// bucket this skill belongs to, defaulting to 1.
-fn skill_rate(world: &World, caster_oid: i32, skill: &Skill, kind: RateKind) -> f64 {
+fn skill_rate(world: &World, caster_oid: i32, magic_type: i32, kind: RateKind) -> f64 {
     world
         .objects
         .get_component::<crate::model::components::stats::SkillRateStats>(&caster_oid)
@@ -677,8 +551,8 @@ fn skill_rate(world: &World, caster_oid: i32, skill: &Skill, kind: RateKind) -> 
             };
             // Passive and buff contributions compound, as Java's stacked
             // effects on the same stat do.
-            buffs.get(&skill.magic_type).copied().unwrap_or(1.0)
-                * passives.get(&skill.magic_type).copied().unwrap_or(1.0)
+            buffs.get(&magic_type).copied().unwrap_or(1.0)
+                * passives.get(&magic_type).copied().unwrap_or(1.0)
         })
         .unwrap_or(1.0)
 }

@@ -199,9 +199,10 @@ fn a_pet_regenerates_from_its_pet_row() {
 
     let v = world.objects.get_component::<Vitals>(&pet_oid).unwrap();
     assert_eq!(v.cur_hp, 12.0, "regen_hp 2.0 from the pet row");
+    // CT_0 `calcMpRegen` floors the base: `getValue(…, Math.max(1, init))`.
     assert!(
-        (v.cur_mp - 1.9).abs() < 1e-6,
-        "regen_mp 0.9 from the pet row ({})",
+        (v.cur_mp - 2.0).abs() < 1e-6,
+        "regen_mp 0.9 from the pet row, floored at 1 ({})",
         v.cur_mp
     );
 }
@@ -236,8 +237,9 @@ fn pet_regen_stops_at_full() {
     );
 }
 
-/// The pet multipliers are separate from the NPC ones — a server that retunes
-/// monster regen must not accidentally retune pets, and vice versa.
+/// A pet's regen takes `PetHpRegenMultiplier` on its row (`init`) **and**, like
+/// every non-raid creature in CT_0 `calcHpRegen`, the shared
+/// `HpRegenMultiplier` on the result.
 #[test]
 fn pet_regen_uses_the_pet_multiplier() {
     let (mut world, _db, _l) = servitor_world();
@@ -248,10 +250,7 @@ fn pet_regen_uses_the_pet_multiplier() {
         .get_component_mut::<Vitals>(&pet_oid)
         .unwrap()
         .cur_hp = 10.0;
-    // Double pets, and set the *monster* multiplier to something absurd that
-    // must not apply.
     world.cfg.npc.pet_hp_regen_multiplier = 2.0;
-    world.cfg.npc.hp_regen_multiplier = 100.0;
 
     crate::game_loop::stats::regen::run_npc_regen_tick(&mut world);
     assert_eq!(
@@ -261,7 +260,24 @@ fn pet_regen_uses_the_pet_multiplier() {
             .unwrap()
             .cur_hp,
         14.0,
-        "2.0 regen × the pet multiplier, untouched by the monster one"
+        "2.0 regen × the pet multiplier"
+    );
+
+    world.cfg.npc.hp_regen_multiplier = 1.5;
+    world
+        .objects
+        .get_component_mut::<Vitals>(&pet_oid)
+        .unwrap()
+        .cur_hp = 10.0;
+    crate::game_loop::stats::regen::run_npc_regen_tick(&mut world);
+    assert_eq!(
+        world
+            .objects
+            .get_component::<Vitals>(&pet_oid)
+            .unwrap()
+            .cur_hp,
+        16.0,
+        "and × the shared HpRegenMultiplier"
     );
 }
 

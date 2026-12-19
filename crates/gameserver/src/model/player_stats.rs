@@ -8,7 +8,7 @@ use crate::data::player_template::PlayerTemplate;
 use super::Player;
 use super::components::stats::{BaseStats, CombatStats, Speeds, StatModifiers};
 use super::inventory::Inventory;
-use super::stat_finalize::{finalize, finalize_def, finalize_speed};
+use super::stat_finalize::finalize;
 use super::stats::{BaseStat, Stat};
 
 /// Equipped-gear contributions to the combat finalizers, summarized from the
@@ -24,15 +24,12 @@ struct EquippedBonuses {
     weapon_m_atk: Option<f64>,
     weapon_p_atk_spd: Option<f64>,
     weapon_crit: Option<f64>,
-    weapon_m_crit: Option<f64>,
     weapon_atk_range: Option<i32>,
     weapon_random_dmg: Option<i32>,
     p_def: f64,
     m_def: f64,
     accuracy: f64,
-    magic_accuracy: f64,
     evasion: f64,
-    magic_evasion: f64,
     /// Sum of `getBaseDefBySlot` over the *occupied* pDef/mDef slots — the naked
     /// slot defenses the P/MDefenseFinalizer subtracts so worn gear replaces
     /// (not stacks on) the class base. See the finalizer loops in Java's
@@ -47,12 +44,8 @@ struct EquippedBonuses {
     enchant_m_atk: f64,
     enchant_p_def: f64,
     enchant_m_def: f64,
-    /// `ShotsBonusFinalizer` — `1 + enchantLevel·0.003` off the equipped weapon.
-    shots_bonus: f64,
 }
 
-/// Hand-written rather than derived: `shots_bonus`'s identity is **1**, and a
-/// derived `0.0` would silently delete every soulshot's damage bonus.
 impl Default for EquippedBonuses {
     fn default() -> Self {
         Self {
@@ -60,22 +53,18 @@ impl Default for EquippedBonuses {
             weapon_m_atk: None,
             weapon_p_atk_spd: None,
             weapon_crit: None,
-            weapon_m_crit: None,
             weapon_atk_range: None,
             weapon_random_dmg: None,
             p_def: 0.0,
             m_def: 0.0,
             accuracy: 0.0,
-            magic_accuracy: 0.0,
             evasion: 0.0,
-            magic_evasion: 0.0,
             p_def_slot_sub: 0.0,
             m_def_slot_sub: 0.0,
             enchant_p_atk: 0.0,
             enchant_m_atk: 0.0,
             enchant_p_def: 0.0,
             enchant_m_def: 0.0,
-            shots_bonus: 1.0,
         }
     }
 }
@@ -102,7 +91,6 @@ impl EquippedBonuses {
             PaperdollSlot::Gloves,
             PaperdollSlot::Under,
             PaperdollSlot::Cloak,
-            PaperdollSlot::Hair,
         ] {
             if occupied(slot) {
                 eq.p_def_slot_sub += t.base_def_by_slot(slot as usize) as f64;
@@ -123,17 +111,11 @@ impl EquippedBonuses {
             }
         }
 
-        // `ShotsBonusFinalizer`: `1 + enchantLevel·0.003`, read off the active
-        // weapon instance. Java's `getActiveWeaponInstance()` is the right hand.
-        if let Some(weapon) = inventory.paperdoll_item(PaperdollSlot::RHand) {
-            eq.shots_bonus = crate::model::enchant_bonus::shots_bonus(weapon.enchant_level);
-        }
-
-        // `calcEnchantedItemBonus`, run once over the paperdoll instead of once
-        // per finalizer: Java calls it from `PAttackFinalizer`,
-        // `MAttackFinalizer`, `PDefenseFinalizer` and `MDefenseFinalizer`, each
-        // asking about its own stat, and the per-item gate differs by stat only
-        // through `enchant_bonus_applies`.
+        // CT_0 `IStatFunction.calcEnchantedItemBonus`, run once over the
+        // paperdoll instead of once per finalizer. Unlike Classic there is no
+        // "the item must declare the stat" gate: an enchanted shield adds to
+        // sDef, an enchanted jewel to mDef, every other armor piece to pDef,
+        // and a weapon to pAtk and mAtk.
         for item in inventory
             .equipped_items()
             .into_iter()
@@ -142,35 +124,36 @@ impl EquippedBonuses {
             let Some(tpl) = data.item_data.get(item.item_id) else {
                 continue;
             };
-            let declares = |stat: Stat| {
-                data.item_data
-                    .item_stats(item.item_id)
-                    .is_some_and(|st| st.bonuses.iter().any(|&(s, v)| s == stat && v > 0.0))
-            };
-            let body_part = tpl.body_part;
+            use crate::data::item_data::kinds::{ArmorType, ItemKind};
             use crate::model::enchant_bonus::{
-                enchant_bonus_applies, enchant_def_bonus, enchant_m_atk_bonus, enchant_p_atk_bonus,
+                enchant_def_bonus, enchant_m_atk_bonus, enchant_p_atk_bonus,
             };
-            // `stat == PHYSICAL_ATTACK && equippedItem.isWeapon()` — the extra
-            // weapon test Java applies only on this arm.
-            if tpl.kind == crate::data::item_data::kinds::ItemKind::Weapon
-                && enchant_bonus_applies(body_part, declares(Stat::PhysicalAttack), false)
-            {
-                eq.enchant_p_atk += enchant_p_atk_bonus(
-                    tpl.crystal_type,
-                    body_part,
-                    data.item_data.weapon_type(item.item_id),
-                    item.enchant_level,
-                );
-            }
-            if enchant_bonus_applies(body_part, declares(Stat::MagicalAttack), false) {
-                eq.enchant_m_atk += enchant_m_atk_bonus(tpl.crystal_type, item.enchant_level);
-            }
-            if enchant_bonus_applies(body_part, declares(Stat::PhysicalDefence), true) {
-                eq.enchant_p_def += enchant_def_bonus(tpl.crystal_type, item.enchant_level);
-            }
-            if enchant_bonus_applies(body_part, declares(Stat::MagicalDefence), true) {
-                eq.enchant_m_def += enchant_def_bonus(tpl.crystal_type, item.enchant_level);
+            match tpl.kind {
+                ItemKind::Armor => {
+                    // A shield's share goes to sDef, finalized with the
+                    // shield itself in `combat::shield_stats`.
+                    if data.item_data.armor_type(item.item_id) == ArmorType::Shield {
+                        continue;
+                    }
+                    let bonus = enchant_def_bonus(item.enchant_level);
+                    if tpl.type1 == crate::data::item_data::TYPE1_WEAPON_RING_EARRING_NECKLACE
+                        && tpl.type2 == crate::data::item_data::TYPE2_ACCESSORY
+                    {
+                        eq.enchant_m_def += bonus;
+                    } else {
+                        eq.enchant_p_def += bonus;
+                    }
+                }
+                ItemKind::Weapon => {
+                    eq.enchant_m_atk += enchant_m_atk_bonus(tpl.crystal_type, item.enchant_level);
+                    eq.enchant_p_atk += enchant_p_atk_bonus(
+                        tpl.crystal_type,
+                        tpl.body_part,
+                        data.item_data.weapon_type(item.item_id),
+                        item.enchant_level,
+                    );
+                }
+                _ => {}
             }
         }
 
@@ -185,7 +168,6 @@ impl EquippedBonuses {
                     Stat::MagicalAttack => eq.weapon_m_atk = Some(val),
                     Stat::PhysicalAttackSpeed => eq.weapon_p_atk_spd = Some(val),
                     Stat::CriticalRate => eq.weapon_crit = Some(val),
-                    Stat::MagicCriticalRate => eq.weapon_m_crit = Some(val),
                     _ => {}
                 }
             }
@@ -205,9 +187,7 @@ impl EquippedBonuses {
                     Stat::PhysicalDefence => eq.p_def += val,
                     Stat::MagicalDefence => eq.m_def += val,
                     Stat::AccuracyCombat => eq.accuracy += val,
-                    Stat::AccuracyMagic => eq.magic_accuracy += val,
                     Stat::EvasionRate => eq.evasion += val,
-                    Stat::MagicEvasionRate => eq.magic_evasion += val,
                     // maxHp/maxMp item bonuses are folded in by
                     // `calc_max_hp`/`calc_max_mp` themselves
                     // (`equipped_stat_sum`) — adding them here would count
@@ -218,6 +198,12 @@ impl EquippedBonuses {
         }
         eq
     }
+}
+
+/// Java's `(int) (value + .5)` — `CreatureStat.getCriticalHit`'s rounding,
+/// which truncates toward zero after the half is added.
+pub(crate) fn java_round_half_up(value: f64) -> f64 {
+    (value + 0.5).trunc()
 }
 
 impl Player {
@@ -245,7 +231,16 @@ impl Player {
             .player_templates
             .get_or_base(self.class_id, self.base_class_id)
             .cloned()
-            .unwrap_or_default();
+            // No template: `CreatureTemplate`'s constructor defaults for the
+            // move speeds (`baseRunSpd` 120, `baseWalkSpd` 50, swim = land),
+            // since CT_0 has no speed floor and no run boost to lift a zero.
+            .unwrap_or_else(|| crate::data::player_template::PlayerTemplate {
+                base_run_spd: 120,
+                base_walk_spd: 50,
+                base_swim_run_spd: 120,
+                base_swim_walk_spd: 50,
+                ..Default::default()
+            });
         let eq = EquippedBonuses::from_inventory(inventory, data, &t);
         let level_mod = (self.level as f64 + 89.0) / 100.0;
         let sb = &data.stat_bonus;
@@ -264,177 +259,144 @@ impl Player {
         let p_atk_base = eq.weapon_p_atk.unwrap_or(t.base_p_atk as f64);
         let m_atk_base = eq.weapon_m_atk.unwrap_or(t.base_m_atk as f64);
         let caps = &data.combat_caps;
-        // Every max cap below goes through Java's `validateValue`, which skips
-        // the ceiling for creatures with the MAX_STATS_VALUE cond override —
-        // granted to GMs on login (Player.restore). Floors still apply.
-        let cap = |max: f64| if self.is_gm(data) { f64::MAX } else { max };
-        // Java adds `calcEnchantedItemBonus` to the weapon base *before* the
-        // stat bonus and level mod, so an enchant on a level-80 character is
-        // worth far more than the flat table suggests.
+        // CT_0 `validateValue` has no GM override: the finalizer bounds apply
+        // to everyone. Only two getters skip their cap for a GM —
+        // `PlayerStat.getPAtkSpd` and `getRunSpeed`/`getWalkSpeed`.
+        let gm = self.is_gm(data);
+        // `PAttackFinalizer`: (weapon base + enchant bonus) × STR × levelMod,
+        // `validateValue(1, MAX_PATK)`.
         combat.p_atk = finalize(
             mods,
             Stat::PhysicalAttack,
             (p_atk_base + eq.enchant_p_atk) * str_bonus * level_mod,
         )
-        .clamp(0.0, cap(caps.max_p_atk));
+        .clamp(1.0, caps.max_p_atk);
+        // `MAttackFinalizer`: `INT bonus² × levelMod²` (Classic raised the
+        // product to 2.2072), `validateValue(1, MAX_MATK)`.
         combat.m_atk = finalize(
             mods,
             Stat::MagicalAttack,
-            (m_atk_base + eq.enchant_m_atk) * (int_bonus * level_mod).powf(2.2072),
+            (m_atk_base + eq.enchant_m_atk) * (int_bonus * int_bonus) * (level_mod * level_mod),
         )
-        .clamp(0.0, cap(caps.max_m_atk));
+        .clamp(1.0, caps.max_m_atk);
 
         // P/MDefenseFinalizer: (naked base + summed gear def − the naked defense
-        // of every occupied slot) × levelMod (mDef also × MEN bonus), then the
-        // `defaultValue` mul(≥0.5)/add and the `base × 0.2` floor.
+        // of every occupied slot + enchant bonus) × levelMod (mDef also × MEN
+        // bonus), then `defaultValue` and `validateValue(1, MAX)`. CT_0 has
+        // neither Classic's 0.5 floor on the multiplier nor the `base × 0.2`
+        // floor on the result.
         let p_def_pre =
-            (t.base_p_def as f64 + eq.enchant_p_def + eq.p_def - eq.p_def_slot_sub) * level_mod;
-        combat.p_def = finalize_def(
-            mods,
-            Stat::PhysicalDefence,
-            p_def_pre,
-            t.base_p_def as f64 * 0.2,
-        );
-        let men_bonus = if base.men > 0 {
-            sb.bonus(BaseStat::Men, base.men)
-        } else {
-            1.0
-        };
-        let m_def_pre = (t.base_m_def as f64 + eq.enchant_m_def + eq.m_def - eq.m_def_slot_sub)
+            (t.base_p_def as f64 + eq.p_def - eq.p_def_slot_sub + eq.enchant_p_def) * level_mod;
+        combat.p_def = finalize(mods, Stat::PhysicalDefence, p_def_pre).max(1.0);
+        let men_bonus = sb.bonus(BaseStat::Men, base.men);
+        let m_def_pre = (t.base_m_def as f64 + eq.m_def - eq.m_def_slot_sub + eq.enchant_m_def)
             * men_bonus
             * level_mod;
-        combat.m_def = finalize_def(
-            mods,
-            Stat::MagicalDefence,
-            m_def_pre,
-            t.base_m_def as f64 * 0.2,
-        );
+        combat.m_def = finalize(mods, Stat::MagicalDefence, m_def_pre).max(1.0);
 
-        // P/MAttackSpeedFinalizer: weapon replaces base; `mul` floors at 0.7.
+        // `PAttackSpeedFinalizer`: weapon replaces base, × DEX bonus, plain
+        // `defaultValue` (no Classic 0.7 floor on the multiplier), at least 1.
+        // `CreatureStat.getPAtkSpd` rounds it and `PlayerStat.getPAtkSpd` caps
+        // it at `MaxPAtkSpeed` for anyone but a GM.
         let p_atk_spd_base = eq.weapon_p_atk_spd.unwrap_or(t.base_p_atk_spd as f64);
-        combat.p_atk_spd =
-            finalize_speed(mods, Stat::PhysicalAttackSpeed, p_atk_spd_base * dex_bonus)
-                .clamp(1.0, cap(caps.max_p_atk_speed)) as i32;
-        combat.m_atk_spd = finalize_speed(
+        let p_atk_spd = finalize(mods, Stat::PhysicalAttackSpeed, p_atk_spd_base * dex_bonus)
+            .max(1.0)
+            .round();
+        combat.p_atk_spd = if gm {
+            p_atk_spd
+        } else {
+            p_atk_spd.min(caps.max_p_atk_speed)
+        } as i32;
+        // `MAttackSpeedFinalizer` (× WIT bonus, at least 1); `getMAtkSpd` is
+        // `(int) min(value, MaxMAtkSpeed)` for everyone.
+        combat.m_atk_spd = finalize(
             mods,
             Stat::MagicAttackSpeed,
             t.base_m_atk_spd as f64 * wit_bonus,
         )
-        .clamp(1.0, cap(caps.max_m_atk_speed)) as i32;
+        .max(1.0)
+        .min(caps.max_m_atk_speed) as i32;
 
-        // P/MCritRateFinalizer (in per-mille, ×10): weapon replaces base crit.
-        // Only the *physical* rate goes through `calcWeaponBaseValue`; Java's
-        // `MCritRateFinalizer` uses `calcWeaponPlusBaseValue`.
+        // `PCriticalRateFinalizer`: weapon replaces base, × DEX bonus × 10;
+        // `getCriticalHit` is `(int) (min(value, MaxPCritRate) + .5)`.
         let crit_base = eq.weapon_crit.unwrap_or(t.base_crit_rate as f64);
-        let m_crit_base = eq.weapon_m_crit.unwrap_or(t.base_m_crit_rate as f64);
-        combat.crit_hit = finalize(mods, Stat::CriticalRate, crit_base * dex_bonus * 10.0)
-            .clamp(0.0, cap(caps.max_p_crit_rate));
-        combat.m_crit_hit = finalize(
-            mods,
-            Stat::MagicCriticalRate,
-            m_crit_base * wit_bonus * 10.0,
-        )
-        .clamp(0.0, cap(caps.max_m_crit_rate));
-
-        // P/MAccuracyFinalizer, P/MEvasionRateFinalizer. Gear accuracy/evasion
-        // sums add on top (`calcWeaponPlusBaseValue`). `as i32` truncates toward
-        // zero, matching Java's `(int)` display getter. The high-level +N steps
-        // above level 69 apply only to the *physical* P{Accuracy,EvasionRate}
-        // finalizers for players (the M-variants for players have no steps).
-        let level = self.level as f64;
-        // High-level bonus steps from P{Accuracy,EvasionRate}Finalizer: at lv 80
-        // this sums to +12 (11 for >69, +1 for >77).
-        let hi_level_step = |lvl: i32| -> f64 {
-            let mut b = 0.0;
-            if lvl > 69 {
-                b += (lvl - 69) as f64;
-            }
-            if lvl > 77 {
-                b += 1.0;
-            }
-            if lvl > 80 {
-                b += 2.0;
-            }
-            if lvl > 87 {
-                b += 2.0;
-            }
-            if lvl > 92 {
-                b += 1.0;
-            }
-            if lvl > 97 {
-                b += 1.0;
-            }
-            b
+        combat.crit_hit = java_round_half_up(
+            finalize(mods, Stat::CriticalRate, crit_base * dex_bonus * 10.0)
+                .min(caps.max_p_crit_rate),
+        );
+        // `MCritRateFinalizer`: no template or weapon base at all — a base of
+        // 1, × WIT bonus × 10 only while a weapon is equipped (a bare-handed
+        // player keeps the 1). `getMCriticalHit` truncates and caps.
+        let m_crit_base = if inventory
+            .paperdoll_item(crate::model::inventory::PaperdollSlot::RHand)
+            .is_some()
+        {
+            wit_bonus * 10.0
+        } else {
+            1.0
         };
-        let acc_ev_step = hi_level_step(self.level);
-        combat.accuracy = finalize(
-            mods,
-            Stat::AccuracyCombat,
-            (base.dex as f64).sqrt() * 5.0 + level + acc_ev_step + eq.accuracy,
-        ) as i32;
-        combat.magic_accuracy = finalize(
-            mods,
-            Stat::AccuracyMagic,
-            (base.wit as f64).sqrt() * 3.0 + level * 2.0 + eq.magic_accuracy,
-        ) as i32;
-        // `PEvasionRateFinalizer` ends on `validateValue(…, Double.NEGATIVE_INFINITY,
-        // MAX_EVASION)` — a **ceiling only**. Evasion is allowed to go negative,
-        // and 309 skills on this dist carry a `PhysicalEvasion` effect reaching
-        // −60, which is more than a low-level character's whole base; flooring
-        // it at 0 would hand them evasion they should not have.
-        combat.evasion = finalize(
-            mods,
-            Stat::EvasionRate,
-            (base.dex as f64).sqrt() * 5.0 + level + acc_ev_step + eq.evasion,
-        )
-        .min(cap(caps.max_evasion)) as i32;
-        // `MEvasionRateFinalizer` runs the **same** `validateValue` ceiling as its
-        // physical twin — `MAX_EVASION` (250 here), which a level-80 caster's
-        // `sqrt(WIT)·3 + level·2` base can pass once buffs pile on.
-        combat.magic_evasion = finalize(
-            mods,
-            Stat::MagicEvasionRate,
-            (base.wit as f64).sqrt() * 3.0 + level * 2.0 + eq.magic_evasion,
-        )
-        .min(cap(caps.max_evasion)) as i32;
+        combat.m_crit_hit = (finalize(mods, Stat::MagicCriticalRate, m_crit_base) as i32)
+            .min(caps.max_m_crit_rate as i32) as f64;
 
-        // Weapon range / damage spread replace the class template constants
-        // while a weapon is equipped (`PRangeFinalizer` / `RandomDamageFinalizer`).
-        // `PRangeFinalizer` is a plain `defaultValue(base*mul+add)` finalizer —
+        // `PAccuracyFinalizer` / `PEvasionRateFinalizer`: `sqrt(DEX)·6 + level`
+        // plus gear (`calcWeaponPlusBaseValue`). Accuracy adds `level − 76`
+        // past 77 and `level − 69` past 69; a player's evasion adds
+        // `(level − 69)`, ×1.2 from 78. `getAccuracy`/`getEvasionRate` round,
+        // and evasion is capped at `MaxEvasion` for everyone.
+        let level = self.level as f64;
+        let mut acc = (base.dex as f64).sqrt() * 6.0 + level + eq.accuracy;
+        if self.level > 77 {
+            acc += (self.level - 76) as f64;
+        }
+        if self.level > 69 {
+            acc += (self.level - 69) as f64;
+        }
+        combat.accuracy = finalize(mods, Stat::AccuracyCombat, acc).round() as i32;
+        let mut ev = (base.dex as f64).sqrt() * 6.0 + level + eq.evasion;
+        if self.level >= 70 {
+            let diff = (self.level - 69) as f64;
+            ev += if self.level >= 78 { diff * 1.2 } else { diff };
+        }
+        combat.evasion =
+            (finalize(mods, Stat::EvasionRate, ev).round() as i32).min(caps.max_evasion as i32);
+        // CT_0 has no magic accuracy or magic evasion stat; nothing reads them.
+        combat.magic_accuracy = 0;
+        combat.magic_evasion = 0;
+
+        // `PRangeFinalizer`: the weapon's range while one is equipped, the
+        // class template's `baseAttackRange` bare-handed.
         // Archery 431/Long Shot 113/Rapid Fire 413/Snipe 972 (`PhysicalAttackRange`,
-        // all `<weaponType>BOW</weaponType>`-conditioned) previously had no stat
-        // to land on here at all.
+        // all `<weaponType>BOW</weaponType>`-conditioned) land here.
         combat.atk_range = finalize(
             mods,
             Stat::PhysicalAttackRange,
             eq.weapon_atk_range.map(|r| r as f64).unwrap_or(t.base_atk_range as f64),
         ) as i32;
-        // `RandomDamageFinalizer` is `calcWeaponBaseValue` too. The bare `10`
-        // is the class-template stand-in Java reads from the player template's
-        // own RANDOM_DAMAGE default.
-        combat.random_dmg = eq.weapon_random_dmg.map(|d| d as f64).unwrap_or(10.0) as i32;
-        // `ShotsBonusFinalizer`. Nothing on this dist declares a `shotBonus`
-        // stat modifier, so `Stat.defaultValue`'s mul/add pair is the identity
-        // and the weapon enchant is the whole of it.
-        combat.shots_bonus_add = eq.shots_bonus - 1.0;
+        // CT_0 `getRandomDamageMultiplier`: armed → `getValue(RANDOM_DAMAGE, 0)`
+        // (the weapon's own `randomDamage`; no skill pumps it), bare-handed →
+        // `5 + (int) sqrt(level)`.
+        combat.random_dmg = match eq.weapon_random_dmg.map(|d| d as f64).unwrap_or(-1.0) {
+            r if r >= 0.0 => r as i32,
+            _ => 5 + (self.level as f64).sqrt() as i32,
+        };
+        // CT_0 has no `SHOTS_BONUS` stat: a soulshot is a flat ×2.
+        combat.shots_bonus_add = 0.0;
 
-        // SpeedFinalizer: every player speed stat gets `Config.RUN_SPD_BOOST`
-        // added in `getBaseSpeed` (35 on this dist — see `CombatCaps`).
-        // Buffs (Speed effect) apply through the add/mul maps like the combat
-        // stats above; stored as f64 (Speeds is shared with NPCs, whose
-        // templates don't take the player boost). The `as i16` in `user_info`
-        // truncates for display, matching Java's `(int)` getter.
-        // `SpeedFinalizer.getBaseSpeed`: a mounted player's base speeds are the
-        // mount's `speed_on_ride` row (looked up at the *mount's* level),
-        // halved when the mount is 10+ levels above the rider — the class
-        // template only stands in when the species has no row (Java gets null
-        // back and keeps `calcWeaponPlusBaseValue`).
+        // CT_0 movement speed. `SpeedFinalizer` is `base × DEX bonus`, then
+        // `defaultValue` (one `MOVE_SPEED` stat pumps all four; the skill
+        // parser fans `runSpd` out to them). `PlayableStat.getRunSpeed`
+        // scales a swamp on top, and `PlayerStat.getRunSpeed`/`getWalkSpeed`
+        // add `RUN_SPD_BOOST` *after* the finalizer and cap at
+        // `MaxRunSpeed` for anyone but a GM. The swim speeds are the bare
+        // finalizer (`CreatureStat.getSwimRunSpeed`).
         //
-        // Java halves again on `player.isHungry()`, which is **inert** for a
-        // rider — the predicate requires `hasPet()` and `mount()` unsummons the
-        // pet a line after starting the feed, so it can never be true. See
-        // `game_loop::admin::mounts::is_hungry`; omitted here deliberately
-        // rather than "not ported".
+        // A mount on land skips the finalizer: its `speed_on_ride` row (at
+        // the *mount's* level) plus the boost, capped, then halved when the
+        // mount is 10+ levels above the rider. Java halves again on
+        // `player.isHungry()`, which is **inert** for a rider — the predicate
+        // requires `hasPet()` and `mount()` unsummons the pet a line after
+        // starting the feed, so it can never be true. See
+        // `game_loop::admin::mounts::is_hungry`.
         let ride = if self.is_mounted() {
             data.pet_data
                 .get(self.mount_npc_id)
@@ -442,61 +404,46 @@ impl Player {
         } else {
             None
         };
-        let level_gap_penalty = if self.mount_level - self.level >= 10 {
+        let mount_penalty = if self.mount_level - self.level >= 10 {
             0.5
         } else {
             1.0
         };
-        let base_speed = |ride_spd: Option<f64>, class_base: f64| {
-            ride_spd.map_or(class_base, |s| s * level_gap_penalty) + caps.run_spd_boost
+        let speed_cap = if gm { f64::MAX } else { caps.max_run_speed };
+        let swamp = speeds.swamp_multiplier;
+        let land_speed = |stat: Stat, ride_spd: Option<f64>, class_base: f64| match ride_spd {
+            Some(r) => (r + caps.run_spd_boost).min(speed_cap) * mount_penalty,
+            None => (finalize(mods, stat, class_base * dex_bonus) * swamp + caps.run_spd_boost)
+                .min(speed_cap),
         };
-        speeds.run_spd = finalize(
-            mods,
+        speeds.run_spd = land_speed(
             Stat::RunSpeed,
-            base_speed(ride.map(|r| r.ride_run_spd), t.base_run_spd as f64),
+            ride.map(|r| r.ride_run_spd),
+            t.base_run_spd as f64,
         );
-        speeds.walk_spd = finalize(
-            mods,
+        speeds.walk_spd = land_speed(
             Stat::WalkSpeed,
-            base_speed(ride.map(|r| r.ride_walk_spd), t.base_walk_spd as f64),
+            ride.map(|r| r.ride_walk_spd),
+            t.base_walk_spd as f64,
         );
         speeds.swim_run_spd = finalize(
             mods,
             Stat::SwimRunSpeed,
-            base_speed(
-                ride.map(|r| r.ride_fast_swim_spd),
-                t.base_swim_run_spd as f64,
-            ),
+            ride.map_or(t.base_swim_run_spd as f64, |r| r.ride_fast_swim_spd) * dex_bonus,
         );
         speeds.swim_walk_spd = finalize(
             mods,
             Stat::SwimWalkSpeed,
-            base_speed(
-                ride.map(|r| r.ride_slow_swim_spd),
-                t.base_swim_walk_spd as f64,
-            ),
+            ride.map_or(t.base_swim_walk_spd as f64, |r| r.ride_slow_swim_spd) * dex_bonus,
         );
 
-        // `SpeedFinalizer`: a playable inside a `SwampZone` has every speed
-        // scaled, after the boost and before the clamp.
-        if speeds.swamp_multiplier != 1.0 {
-            let m = speeds.swamp_multiplier;
-            speeds.run_spd *= m;
-            speeds.walk_spd *= m;
-            speeds.swim_run_spd *= m;
-            speeds.swim_walk_spd *= m;
-        }
-
-        // SpeedFinalizer's `validateValue`: players clamp to [1, MaxRunSpeed]
-        // (300 on this dist).
-        let speed_cap = cap(caps.max_run_speed);
         for spd in [
             &mut speeds.run_spd,
             &mut speeds.walk_spd,
             &mut speeds.swim_run_spd,
             &mut speeds.swim_walk_spd,
         ] {
-            *spd = spd.clamp(1.0, speed_cap);
+            *spd = spd.max(0.0);
         }
     }
 }

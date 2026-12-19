@@ -56,6 +56,10 @@ fn zero_chance_target_cancel_does_nothing() {
         .get_component_mut::<TargetRef>(&VICTIM)
         .unwrap()
         .0 = Some(NPC_OID);
+    // CT_0 `calcProbability` is `Rnd.get(100) < magicLevel + chance - level +
+    // 30 - INT`: the `+30 - INT` margin leaves a few percent even here, so
+    // force the roll to the top of its range.
+    world.force_rolls(std::iter::repeat_n(99, 8));
     land(&mut world, 9315, VICTIM);
     assert_eq!(
         world.objects.get_component::<TargetRef>(&VICTIM).unwrap().0,
@@ -128,6 +132,10 @@ fn target_cancel_slides_off_a_much_higher_level_target() {
         .unwrap()
         .level = 100;
 
+    // CT_0 `calcProbability` is `Rnd.get(100) < magicLevel + chance - level +
+    // 30 - INT`: the `+30 - INT` margin leaves a few percent even here, so
+    // force the roll to the top of its range.
+    world.force_rolls(std::iter::repeat_n(99, 8));
     land(&mut world, TCANCEL_ID, VICTIM);
     assert_eq!(
         world.objects.get_component::<TargetRef>(&VICTIM).unwrap().0,

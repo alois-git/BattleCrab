@@ -39,53 +39,20 @@ pub(crate) fn start_casting(
     let Some(player) = world.objects.get_component::<Player>(&object_id) else {
         return;
     };
-    let Some(base) = world
-        .objects
-        .get_component::<crate::model::components::stats::BaseStats>(&object_id)
-    else {
-        return;
-    };
-    let Some(mods) = world
-        .objects
-        .get_component::<crate::model::components::stats::StatModifiers>(&object_id)
-    else {
-        return;
-    };
     let Some(combat) = world
         .objects
         .get_component::<crate::model::components::stats::CombatStats>(&object_id)
     else {
         return;
     };
-    // `calcSkillTimeFactor`'s `spiritshotHitTime`: a charged mage casts at
-    // ×1.4. Java reads the flag *before* `rechargeShots` below, so a cast that
-    // charges its own shot only speeds up from the **next** one — which is
-    // where this read sits too.
+    // CT_0 `SkillCaster.calcSkillTiming`: a magic skill cast with a charged
+    // (blessed) spiritshot takes 0.6 of its time. Java reads the flag
+    // *before* `rechargeShots` below, so a cast that charges its own shot
+    // only speeds up from the **next** one — which is where this read sits.
     let spiritshot_charged = player.is_charged_shot(crate::model::ShotType::Spiritshots)
         || player.is_charged_shot(crate::model::ShotType::BlessedSpiritshots);
-    // `calcAtkSpdMultiplier` reads `Stat.weaponBaseValue(PHYSICAL_ATTACK_SPEED)`
-    // — the equipped weapon's speed, not the class base — so a physical skill
-    // swung with a dagger casts faster than the same skill bare-handed.
-    let weapon_p_atk_spd = world
-        .objects
-        .get_component::<crate::model::inventory::Inventory>(&object_id)
-        .and_then(|inv| {
-            crate::model::stat_finalize::weapon_base_stat(
-                inv,
-                &world.data,
-                crate::model::stats::Stat::PhysicalAttackSpeed,
-            )
-        });
-    let (hit_ms, cancel_ms, cool_ms) = formulas::timing::calc_cast_times(
-        player,
-        base,
-        mods,
-        combat,
-        &world.data,
-        skill,
-        spiritshot_charged,
-        weapon_p_atk_spd,
-    );
+    let (hit_ms, cancel_ms, cool_ms) =
+        formulas::timing::calc_cast_times(combat, skill, spiritshot_charged);
     let displayed_cast_time = hit_ms + cancel_ms;
 
     // `SkillCaster`: recharge shots before the cast so the spiritshot bonus is

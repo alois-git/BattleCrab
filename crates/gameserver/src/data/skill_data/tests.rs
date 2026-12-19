@@ -389,8 +389,8 @@ fn loads_real_dist_files() {
         .expect("debuffVuln");
     assert_eq!(
         (resist.mode, resist.amount),
-        (StatModifierType::Per, -30.0),
-        "DIFF debuffVuln is a multiplier"
+        (StatModifierType::Diff, -30.0),
+        "CT_0 `calcEffectSuccess` reads debuffVuln as a percent: `1 + vuln / 100`"
     );
     // Ultimate Defense 110 resists *dispel* (`cancelVuln` -60).
     assert!(

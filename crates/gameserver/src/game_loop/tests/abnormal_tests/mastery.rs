@@ -40,12 +40,9 @@ fn skill_mastery_collapses_the_cooldown_and_reads_the_right_base_stat() {
         int_chance > dex_chance + 2.0,
         "the fixture has to separate the two stats: INT {int_chance}, DEX {dex_chance}"
     );
-    // `calcSkillMastery` draws `Rnd.nextDouble() * 100`, which the port spells
-    // `roll_f64() * 100` — and `roll_f64` quantizes a forced value as
-    // `v / 1_000_000`, so a forced `v` reads as the percentage `v / 10_000`.
-    // Forcing the *midpoint* of the two chances therefore needs that scale, and
-    // gets to keep the fraction the old `as i32` was throwing away.
-    let roll = (((int_chance + dex_chance) / 2.0) * 10_000.0) as i32;
+    // CT_0 `calcSkillMastery` draws `Rnd.get(100)`: force the whole percent
+    // midway between the two chances.
+    let roll = ((int_chance + dex_chance) / 2.0) as i32;
 
     let mastery_fires = |world: &mut World, stat: BaseStat| {
         let mut mods = world
@@ -132,21 +129,23 @@ fn a_continuous_skill_rolls_to_land_even_when_its_effect_point_is_not_negative()
     veil.lvl_bonus_rate = 0;
     veil.magic_level = 40;
     veil.abnormal_time = 120;
+    veil.basic_property = model::skill::BasicProperty::Men;
     world.data.skill_data.insert_for_test(veil.clone());
 
-    // `baseMod = (magicLevel - targetLevel + 3) * 0 + 70 + 30 = 100`, clamped to
-    // the config ceiling of 90. Java resists on `finalRate <= Rnd.get(100)`.
+    // `baseMod = (magicLevel - targetLevel + 3) * 0 + 70 + 30 - MEN`, times the
+    // mAtk mod, clamped to CT_0's config ceiling of 25. Java resists on
+    // `finalRate <= Rnd.get(100)`.
     world.clear_forced_rolls();
-    world.force_roll(89);
+    world.force_roll(24);
     assert!(
         effects::apply_continuous_effects(&mut world, CASTER, TARGET, &veil, None),
-        "89 < 90 — it lands"
+        "24 < 25 — it lands"
     );
     world.clear_forced_rolls();
-    world.force_roll(90);
+    world.force_roll(25);
     assert!(
         !effects::apply_continuous_effects(&mut world, CASTER, TARGET, &veil, None),
-        "90 is not below 90 — resisted, which an `isBad()` gate would never allow"
+        "25 is not below 25 — resisted, which an `isBad()` gate would never allow"
     );
 
     // The `-1` sentinel still short-circuits, and consumes no roll.
@@ -232,22 +231,15 @@ fn only_a_mage_class_gets_the_spiritshot_heal_bonus() {
     );
 }
 
-/// `calcSkillMastery` draws a **continuous** value, not a 0-99 integer:
+/// CT_0 `calcSkillMastery` draws a **whole percent**:
 ///
 /// ```java
-/// final double chance = BaseStat.values()[val].calcBonus(actor) * actor.getStat().getMul(Stat.SKILL_MASTERY_RATE, 1);
-/// return ((Rnd.nextDouble() * 100.) < (chance * Config.SKILL_MASTERY_CHANCE_MULTIPLIERS[…]));
+/// return (Rnd.get(100) < (chance * ClassBalanceConfig.SKILL_MASTERY_CHANCE_MULTIPLIERS[…]));
 /// ```
 ///
-/// `roll(100) < chance` — the shape the port used — rounds every fractional
-/// chance **up**, because there is no integer strictly between 30 and 31 to
-/// lose on a 30.5. And fractions are the normal case here: the chance is a
-/// base-stat *bonus* off a per-point curve, times a rate multiplier.
-///
-/// The fixture picks 30.5 % and rolls 30.4, the one draw the two shapes
-/// disagree about.
+/// so a 30.5 % chance procs on a roll of 30 and not on 31.
 #[test]
-fn skill_mastery_draws_a_continuous_chance_not_a_whole_percent() {
+fn skill_mastery_draws_a_whole_percent() {
     use crate::model::components::stats::StatModifiers;
     use crate::model::stats::{BaseStat, Stat};
 
@@ -266,18 +258,13 @@ fn skill_mastery_draws_a_continuous_chance_not_a_whole_percent() {
     mods.mul.insert(Stat::SkillMasteryRate, 30.5);
     world.objects.add_components(&CASTER, mods);
 
-    // A forced roll reads as `v / 10_000` percent (`roll_f64` quantizes by
-    // 1e-6, and the formula scales by 100).
-    for (forced, expected, why) in [
-        (304_000, true, "30.4 % is below the 30.5 % chance"),
-        (306_000, false, "30.6 % is above it"),
-    ] {
+    for (forced, expected) in [(30, true), (31, false)] {
         world.clear_forced_rolls();
         world.force_roll(forced);
         assert_eq!(
             effects::calc_skill_mastery(&mut world, CASTER),
             expected,
-            "{why} — an integer roll could not tell these apart"
+            "roll {forced} against 30.5 %"
         );
     }
 }

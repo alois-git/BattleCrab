@@ -5,7 +5,6 @@
 use super::buffs_snapshot;
 use super::handle_buff_expire;
 use crate::game_loop::helpers::is_dead;
-use crate::model::components::stats::StatModifiers;
 use crate::model::skill::BuffSlot;
 use crate::model::skill::Skill;
 use crate::model::skill::effects::DispelSlot;
@@ -93,20 +92,23 @@ pub(crate) fn dispel_by_category(
     let mut to_dispel: Vec<i32> = Vec::new();
     match slot {
         DispelSlot::Buff => {
-            // `Formulas.calcCancelSuccess`'s only consumer of
-            // `Stat.RESIST_DISPEL_BUFF` — pumped by `ResistDispelByCategory`
-            // since an earlier slice but unread until now.
-            let resist = world
-                .objects
-                .get_component::<StatModifiers>(&target_oid)
-                .map(|m| {
-                    crate::model::stat_finalize::finalize(
-                        m,
-                        crate::model::stats::Stat::ResistDispelBuff,
-                        1.0,
-                    )
-                })
-                .unwrap_or(1.0);
+            // CT_0 `Formulas.calcCancelEffects` (BUFF): the target's
+            // `CANCEL_VULN` (`getValue(stat, 0)`, this engine's
+            // `ResistDispelBuff`) scales the rate as
+            // `rate / (1 + (vuln + prof)·−1/100)`; no CT_0 skill carries
+            // `CANCEL_PROF`, so it is 0. Each candidate then rolls
+            // `calcCancelSuccess` with the buff's magic-level gap, clamped to
+            // the skill's min/max chance.
+            let vuln = crate::game_loop::helpers::stat_value(
+                world,
+                target_oid,
+                crate::model::stats::Stat::ResistDispelBuff,
+                0.0,
+            );
+            let final_rate =
+                crate::model::formulas::land_rate::cancel_rate_after_resist(rate, vuln, 0.0);
+            let bounds =
+                crate::model::formulas::land_rate::LandRateBounds::of(&world.cfg.character);
             for want in [BuffSlot::Dance, BuffSlot::Buff] {
                 for &(sid, slvl, _) in candidates.iter().filter(|&&(_, _, s)| s == want) {
                     if to_dispel.len() >= max as usize {
@@ -116,19 +118,19 @@ pub(crate) fn dispel_by_category(
                         continue;
                     };
                     // `canBeStolen()`: passive/toggle/debuff are already
-                    // excluded by the `Dance`/`Buff` slot filter above.
-                    // `isIrreplacableBuff()`/hero/GM/static-skill exclusions
-                    // aren't modeled.
-                    if !bs.can_be_dispelled {
+                    // excluded by the slot filter; static skills and
+                    // non-dispellable ones are spared here.
+                    if !bs.can_be_dispelled || bs.magic_type == 2 {
                         continue;
                     }
-                    let hit = rate >= 100 || {
-                        let chance = rate as f64
-                            + ((skill.magic_level - bs.magic_level) as f64 * 2.0)
-                            + ((bs.abnormal_time / 120) as f64 * resist);
-                        world.roll(100) < (chance as i32).clamp(25, 75)
-                    };
-                    if hit {
+                    let roll = world.roll(100);
+                    if crate::model::formulas::land_rate::calc_cancel_success(
+                        final_rate,
+                        skill.magic_level,
+                        bs.magic_level,
+                        bounds,
+                        roll,
+                    ) {
                         to_dispel.push(sid);
                     }
                 }

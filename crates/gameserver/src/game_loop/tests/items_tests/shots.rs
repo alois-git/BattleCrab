@@ -171,8 +171,8 @@ fn soulshot_consumed_on_hit_doubles_melee_damage() {
     );
 }
 
-/// A charged spiritshot doubles a magic attack's damage and is spent
-/// (`calcMagicDam` `sps` bonus + `Skill` uncharge).
+/// A charged spiritshot raises a magic attack's damage (mAtk ×2 under the
+/// root) and is spent (`calcMagicDam` `sps` bonus + `Skill` uncharge).
 #[test]
 fn spiritshot_doubles_magic_damage_and_is_consumed() {
     use crate::game_loop;
@@ -230,9 +230,11 @@ fn spiritshot_doubles_magic_damage_and_is_consumed() {
     effects::apply_skill_effects(&mut world, 3001, npc_oid, &skill);
     let ss = start_hp - nvit(&world, npc_oid).cur_hp;
 
+    // CT_0 `calcMagicDam`: the shot doubles mAtk *under* the square root, so
+    // the nuke grows by √2 (each side truncated to an int).
     assert!(
-        (ss - base * 2.0).abs() < 1e-6,
-        "spiritshot doubles magic damage ({ss} vs {base})"
+        (ss - base * std::f64::consts::SQRT_2).abs() < 1.5,
+        "spiritshot scales magic damage by √2 ({ss} vs {base})"
     );
     assert!(
         !world
@@ -246,7 +248,7 @@ fn spiritshot_doubles_magic_damage_and_is_consumed() {
 
 /// A `PhysicalAttack` skill (Power Strike 3) deals damage end-to-end — the
 /// regression guard for the whole family of physical skills that used to cast
-/// but no-op — and a charged soulshot doubles it and is spent.
+/// but no-op — and a charged soulshot raises it and is spent.
 #[test]
 fn physical_skill_damages_monster_and_soulshot_doubles() {
     use crate::game_loop;
@@ -318,9 +320,11 @@ fn physical_skill_damages_monster_and_soulshot_doubles() {
     effects::apply_skill_effects(&mut world, 3001, npc_oid, &skill);
     let ss = start_hp - nvit(&world, npc_oid).cur_hp;
 
+    // CT_0 `calcPhysDam`: `damage · ssBoost + power` — the shot doubles the
+    // pAtk term but not the skill's power, so the hit grows by less than ×2.
     assert!(
-        (ss - base * 2.0).abs() < 1e-6,
-        "soulshot doubles physical skill damage ({ss} vs {base})"
+        ss > base && ss < base * 2.0,
+        "soulshot doubles the pAtk half of a physical skill ({ss} vs {base})"
     );
     assert!(
         !world

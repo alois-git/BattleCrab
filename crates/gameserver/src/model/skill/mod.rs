@@ -295,43 +295,60 @@ pub struct Skill {
     /// — it is recorded by `SkillGaps` instead and the skill behaves as if it
     /// weren't declared, which is what the port did for every condition before
     /// G34 S1. See PLAN_G34_SKILL_PARITY.md §S1.
-    /// Java `<basicProperty>` (390 learnable skills declare one). See
-    /// [`BasicProperty`] — this is what ties a debuff into the stun-lock
-    /// resistance chain.
+    /// CT_0 `<basicProperty>` — the target base stat (`CON`, `MEN`, `WIT`,
+    /// `DEX`…) subtracted from the skill's landing chance in
+    /// `Formulas.calcEffectSuccess`; `NONE` lands outright.
     pub basic_property: BasicProperty,
+    /// CT_0 `<soulshotPowerBoost>` — `calcPhysDam` doubles the skill power
+    /// together with P.Atk under a soulshot, instead of adding it after.
+    pub soulshot_power_boost: bool,
+    /// CT_0 `<ignoreShld>` — `calcShldUse(skill)` never blocks this skill.
+    pub ignore_shield: bool,
     pub conditions: Vec<SkillCondition>,
     pub target_conditions: Vec<SkillCondition>,
     pub passive_conditions: Vec<SkillCondition>,
 }
 
-/// Java `BasicProperty` — the "mesmerizing debuff" family a skill belongs to.
-///
-/// Quoting Java's own enum docs (from Juji): **PHYSICAL** is Stun, Paralyze,
-/// Knockback, Knock Down, Hold, Disarm, Petrify; **MAGIC** is Sleep, Mutate,
-/// Fear, Aerial Yoke, Silence. Everything else is `NONE`.
-///
-/// Two independent mechanics read it, and conflating them is how the port
-/// missed both (see [`crate::game_loop::stats::basic_property`]):
-///
-/// 1. `Formulas.getAbnormalResist` — a *stat* lookup
-///    (`ABNORMAL_RESIST_PHYSICAL` / `_MAGICAL`), subtracted inside `baseMod`.
-/// 2. `Formulas.getBasicPropertyResistBonus` — the **accrual chain**, a
-///    multiplier applied *after* the min/max clamp.
+/// CT_0 `Skill.getBasicProperty()` — a `BaseStat`. `calcEffectSuccess`
+/// subtracts the target's value of it from the landing chance, and
+/// `calcEffectAbnormalTime` divides a debuff's duration by its bonus.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
 pub enum BasicProperty {
     #[default]
     None,
-    Physical,
-    Magic,
+    Str,
+    Dex,
+    Con,
+    Int,
+    Wit,
+    Men,
 }
 
 impl BasicProperty {
     pub fn from_xml(name: &str) -> Self {
-        match name {
-            "PHYSICAL" => Self::Physical,
-            "MAGIC" => Self::Magic,
+        match name.trim() {
+            "STR" => Self::Str,
+            "DEX" => Self::Dex,
+            "CON" => Self::Con,
+            "INT" => Self::Int,
+            "WIT" => Self::Wit,
+            "MEN" => Self::Men,
             _ => Self::None,
         }
+    }
+
+    /// The base stat it names; `None` for `NONE`.
+    pub fn base_stat(self) -> Option<crate::model::stats::BaseStat> {
+        use crate::model::stats::BaseStat;
+        Some(match self {
+            Self::None => return None,
+            Self::Str => BaseStat::Str,
+            Self::Dex => BaseStat::Dex,
+            Self::Con => BaseStat::Con,
+            Self::Int => BaseStat::Int,
+            Self::Wit => BaseStat::Wit,
+            Self::Men => BaseStat::Men,
+        })
     }
 }
 
@@ -475,6 +492,8 @@ impl Default for Skill {
             channeling_tick_ms: 0,
             channeling_start_ms: 0,
             basic_property: BasicProperty::default(),
+            soulshot_power_boost: false,
+            ignore_shield: false,
             conditions: Vec::new(),
             target_conditions: Vec::new(),
             passive_conditions: Vec::new(),

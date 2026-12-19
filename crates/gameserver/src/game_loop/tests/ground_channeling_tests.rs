@@ -351,50 +351,41 @@ fn shift_refuses_a_far_ground_point() {
 // Static cast time
 // ---------------------------------------------------------------------------
 
-/// Channeling cast time ignores casting speed: doubling `mAtkSpd` halves an
-/// Active cast's hit phase but leaves the CA1 channel at its full length —
-/// Java skips the time factor entirely for channeling.
+/// Channeling cast time ignores casting speed: CT_0 `calcSkillTiming` skips
+/// the speed scaling for a channeling skill that names a channeling skill id,
+/// so doubling `mAtkSpd` shortens an Active cast but not the channel.
 #[test]
 fn channeling_cast_time_is_static() {
     let (mut world, _db, _l) = cast_test_world();
     let _out = ingame_caster(&mut world, CID, CASTER, 0, 0);
 
-    let channel = volcano_like(9206);
+    let channel = Skill {
+        channeling_skill_id: 9206,
+        ..volcano_like(9206)
+    };
     let active = Skill {
         operate_type: OperateType::Active,
         ..volcano_like(9207)
     };
 
-    let hit_of = |world: &World, skill: &Skill| {
-        let p = world.objects.get_component::<Player>(&CASTER).unwrap();
-        let base = world
-            .objects
-            .get_component::<model::components::stats::BaseStats>(&CASTER)
-            .unwrap();
-        let mods = world
-            .objects
-            .get_component::<model::components::stats::StatModifiers>(&CASTER)
-            .unwrap();
-        let combat = world.objects.get_component::<CombatStats>(&CASTER).unwrap();
-        formulas::timing::calc_cast_times(p, base, mods, combat, &world.data, skill, false, None)
+    let mut combat = *world.objects.get_component::<CombatStats>(&CASTER).unwrap();
+    combat.m_atk_spd = 333;
+    let total = |combat: &CombatStats, skill: &Skill| {
+        let (hit, cancel, _) = formulas::timing::calc_cast_times(combat, skill, false);
+        hit + cancel
     };
+    let channel_slow = total(&combat, &channel);
+    let active_slow = total(&combat, &active);
+    assert_eq!(channel_slow, 1500, "the channel keeps its raw hit time");
 
-    let (channel_slow, cancel, _) = hit_of(&world, &channel);
-    let (active_slow, _, _) = hit_of(&world, &active);
+    combat.m_atk_spd = 666;
     assert_eq!(
-        cancel, 2866,
-        "channeling pins the launch→finish phase at 2866 ms"
+        total(&combat, &channel),
+        channel_slow,
+        "the channel never shortens"
     );
-
-    // Double the casting speed (the time factor reads
-    // `StatModifiers.mul[MagicAttackSpeed]`).
-    set_mul_modifier(&mut world, CASTER, Stat::MagicAttackSpeed, 2.0);
-    let (channel_fast, _, _) = hit_of(&world, &channel);
-    let (active_fast, _, _) = hit_of(&world, &active);
-
-    assert_eq!(channel_fast, channel_slow, "the channel never shortens");
     assert!(
-        active_fast < active_slow,
+        total(&combat, &active) < active_slow,
         "sanity: the same shape as Active does"
     );
 }
