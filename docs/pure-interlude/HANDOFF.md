@@ -39,6 +39,10 @@ Merged into `pure-interlude` (each from an agent worktree branch, then verified:
 - Newbie flag ported (`characters.newbie`, `AltNewCharAlwaysIsNewbie`, newbie-buffer gate). Known flaky
   (timing) tests seen once each: `effect_zone_tests::the_zone_fires_on_its_own_reuse_not_every_sweep`,
   `skills_tests::targeting::queued_skill_on_far_retarget_walks_into_range_after_cast`.
+- 2026-12-19 (later): resumed the paused quest batch covering Q115–Q221 (inventory "Batch 1") in
+  `.claude/worktrees/agent-ae341df57c5d611cb`: WIP committed and rebased onto `dd3bdde73` (tip `fb5eecf58`;
+  story.rs tests moved to `ct0_batch2.rs`, duplicate `is_in_party` dropped). One agent is fixing the 5
+  failing tests and re-porting Q211–Q221. Old b3/b4/b5 worktrees still unrebased (base `0de56cc8d`).
 Later idea (user): a C4 (protocol 660) variant — Mobius C4 is CT_0 minus augmentation/duels/cursed weapons/
 academy/pledge skills, ~40 packet layouts differ; do it as a chronicle setting after Interlude parity.
 
