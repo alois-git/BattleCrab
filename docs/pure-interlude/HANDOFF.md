@@ -36,10 +36,13 @@ Merged into `pure-interlude` (each from an agent worktree branch, then verified:
 - Newbie flag ported (`characters.newbie`, `AltNewCharAlwaysIsNewbie`, newbie-buffer gate). Known flaky
   (timing) tests seen once each: `effect_zone_tests::the_zone_fires_on_its_own_reuse_not_every_sweep`,
   `skills_tests::targeting::queued_skill_on_far_retarget_walks_into_range_after_cast`.
-- 2026-12-19 (later): resumed the paused quest batch covering Q115–Q221 (inventory "Batch 1") in
-  `.claude/worktrees/agent-ae341df57c5d611cb`: WIP committed and rebased onto `dd3bdde73` (tip `fb5eecf58`;
-  story.rs tests moved to `ct0_batch2.rs`, duplicate `is_in_party` dropped). One agent is fixing the 5
-  failing tests and re-porting Q211–Q221. All other agent worktrees/branches removed (merged or deleted).
+- Quest batch Q115–Q221 merged `6cb16c081` (all of Q115–Q171 + Q211–Q221 from CT_0): clippy clean,
+  `cargo nextest run --workspace` 3790 pass / 71 skipped. 145/344 quests ported; inventory re-split the rest
+  (new Batch 1 = Q222–Q263…). Open CT_0 bug kept faithful pending the user's decision: Q214 at cond 26, a
+  player who already holds scripture chapters 1–3 + Poitan's notes gets `30612-02.htm`, whose button leads to
+  `30612-04.htm` (needs cond 27, only set by `30612-01.htm`) → stuck. All agent worktrees removed.
+- Next: remaining quest batches from the inventory, one agent at a time (Q222+ may run on another machine
+  on its own branch, e.g. `quests-q222-q298`).
 Later idea (user): a C4 (protocol 660) variant — Mobius C4 is CT_0 minus augmentation/duels/cursed weapons/
 academy/pledge skills, ~40 packet layouts differ; do it as a chronicle setting after Interlude parity.
 
