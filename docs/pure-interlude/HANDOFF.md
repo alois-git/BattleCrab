@@ -32,6 +32,13 @@ Merged into `pure-interlude` (each from an agent worktree branch, then verified:
   `.claude/worktrees/agent-{ae341df57c5d611cb (b2), a017f10a38e1781af (b3), aaff5d71ee7d63f9b +
   a16be699d1ae9f1b2 + aa607cdc0f6ef3043 + aedb83b894dc93cff (b4), aae74bb5c58b40c3b (b5, scaffolding commit)}`.
   User preference: run them ONE at a time, medium effort, agents must not spawn sub-agents.
+- History rewritten 2026-12-19 (commit author identity changed at the user's request, force-pushed;
+  pre-rewrite tip kept locally as `refs/backup/pure-interlude-before-author-rewrite`). The paused batch
+  branches were based on the OLD `0de56cc8d`, now `ebc175976`: before merging one, run
+  `git rebase --onto ebc175976 0de56cc8d <branch>` (else the old commits come back).
+- Newbie flag ported (`characters.newbie`, `AltNewCharAlwaysIsNewbie`, newbie-buffer gate). Known flaky
+  (timing) tests seen once each: `effect_zone_tests::the_zone_fires_on_its_own_reuse_not_every_sweep`,
+  `skills_tests::targeting::queued_skill_on_far_retarget_walks_into_range_after_cast`.
 Later idea (user): a C4 (protocol 660) variant — Mobius C4 is CT_0 minus augmentation/duels/cursed weapons/
 academy/pledge skills, ~40 packet layouts differ; do it as a chronicle setting after Interlude parity.
 
