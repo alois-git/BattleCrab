@@ -108,4 +108,17 @@ impl QuestCtx<'_> {
         }
         crate::game_loop::admin::hero::set_noble(self.world, self.player, noble);
     }
+
+    /// CT_0 `GeneralConfig.ALT_VILLAGES_REPEATABLE_QUEST_REWARD`
+    /// (`AltVillagesRepQuestReward`): no extra adena for 10+ items at the
+    /// starter villages' repeatable quests.
+    pub fn alt_villages_rep_quest_reward(&self) -> bool {
+        self.world.cfg.general.alt_villages_rep_quest_reward
+    }
+
+    /// CT_0 `QuestState.onTutorialClientEvent(number)` —
+    /// `TutorialEnableClientEvent`.
+    pub fn tutorial_enable_client_event(&mut self, event_id: i32) {
+        self.send(crate::network::server_packets::tutorial_enable_client_event(event_id));
+    }
 }

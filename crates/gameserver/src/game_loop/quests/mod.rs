@@ -209,7 +209,8 @@ pub(crate) use dispatch::{
     handle_creature_see_sweep, handle_quest_timer, handle_request_quest_abort,
     handle_request_quest_list, handle_tutorial_bypass, notify_aggro_range_enter,
     notify_attack_with_damage, notify_first_talk, notify_item_pickup, notify_kill, notify_load,
-    notify_login, notify_skill_see, notify_spawn, notify_spell_finished, notify_tutorial_mark,
+    notify_login, notify_skill_see, notify_spawn, notify_spell_finished, notify_tutorial_event,
+    notify_tutorial_mark,
     quest_link,
 };
 #[cfg(test)]

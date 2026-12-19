@@ -678,7 +678,19 @@ pub(crate) fn player_receive_damage_ex(
 
     if died {
         crate::game_loop::death::player_do_die(world, player_oid, attacker_oid);
+        // CT_0 `PlayerStatus.reduceHp`: after `doDie`, the tutorial's `CE30`.
+        if !world.cfg.character.disable_tutorial {
+            crate::game_loop::quests::notify_tutorial_event(world, player_oid, "CE30");
+        }
         return;
+    }
+    // CT_0 `PlayerStatus.setCurrentHp`: at or under 30 % HP, the tutorial's
+    // `CE45`.
+    if !world.cfg.character.disable_tutorial
+        && let Some(vitals) = world.objects.get_component::<Vitals>(&player_oid)
+        && vitals.cur_hp <= f64::from(vitals.max_hp) * 0.3
+    {
+        crate::game_loop::quests::notify_tutorial_event(world, player_oid, "CE45");
     }
 
     // Cast break on hit (`Formulas.calcAtkBreak`, same roll as the magic

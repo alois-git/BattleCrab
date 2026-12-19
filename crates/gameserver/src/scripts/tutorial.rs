@@ -1,121 +1,178 @@
-//! Q255 Tutorial — port of
-//! `dist/game/data/scripts/quests/Q00255_Tutorial/Q00255_Tutorial.java`, the
-//! newbie starting quest. Login (level ≤ 6, first-occupation class) queues a
-//! 5 s timer that starts the quest and opens the tutorial window; the
-//! memoState machine then walks: intro (1) → Newbie Helper briefing (2) →
-//! Blue Gemstone from gremlins (3) → helper hands out shots (4) → supervisor
-//! reward (5) → Newbie Guide's second batch (6, in `newbie_guide.rs`).
+//! Tutorial (255) — CT_0 port of
+//! `dist/game/data/scripts/quests/Q00255_Tutorial/Q00255_Tutorial.java`.
 //!
-//! The quest never exits — memoState 6 (or outgrowing level 6) is simply
-//! where it stops reacting.
+//! A script (`super(-1, …)`), not a journal quest: character creation starts
+//! its state, and the core feeds it events by name — `UC` at enter-world,
+//! `TEn` tutorial-window links, `QMn` question-mark clicks, `CEn` client
+//! events (the `RequestTutorialClientEvent` packet, level-up `CE40`, death
+//! `CE30`, HP under 30 % `CE45`, picking up adena or a Blue Gemstone). The
+//! NPC half of the tutorial (helpers, supervisors, the gremlin) is
+//! `Q00999_Tutorial`, which reads and writes this state's `Ex`/`ucMemo`.
 
 use crate::game_loop::quests::{QuestCtx, QuestScript};
 
 pub const QUEST_NAME: &str = "Q00255_Tutorial";
 
-/// Race ordinal for the orc-mystic special cases.
-const ORC: i32 = 3;
+const TUTORIAL_SOUND: &str = "ItemSound.quest_tutorial";
 
-/// Newbie Helpers per starter village (the supervisors are the other half of
-/// `talk_npcs`; `on_first_talk` branches on membership here).
-const NEWBIE_HELPERS: &[i32] = &[30009, 30019, 30400, 30131, 30575, 30530];
-
-/// Helpers + supervisors — Java's `addTalkId`/`addFirstTalkId` on both groups.
-const HELPERS_AND_SUPERVISORS: [i32; 12] = [
-    30009, 30019, 30400, 30131, 30575, 30530, //
-    30008, 30017, 30370, 30129, 30573, 30528,
+/// Quest Timer (`Ex == -2`): `[classId, voice, html]`.
+const QTEXMTWO: [(i32, &str, &str); 9] = [
+    (0, "tutorial_voice_001a", "tutorial_human_fighter001.htm"),
+    (10, "tutorial_voice_001b", "tutorial_human_mage001.htm"),
+    (18, "tutorial_voice_001c", "tutorial_elven_fighter001.htm"),
+    (25, "tutorial_voice_001d", "tutorial_elven_mage001.htm"),
+    (31, "tutorial_voice_001e", "tutorial_delf_fighter001.htm"),
+    (38, "tutorial_voice_001f", "tutorial_delf_mage001.htm"),
+    (44, "tutorial_voice_001g", "tutorial_orc_fighter001.htm"),
+    (49, "tutorial_voice_001h", "tutorial_orc_mage001.htm"),
+    (53, "tutorial_voice_001i", "tutorial_dwarven_fighter001.htm"),
 ];
-const GREMLINS: &[i32] = &[18342, 20001];
 
-const BLUE_GEM: i32 = 6353;
-const SOULSHOT_NO_GRADE: i32 = 5789;
-const SPIRITSHOT_NO_GRADE: i32 = 5790;
+/// Client Event Enable (8): `[classId, html, x, y, z]`.
+const CEEA: [(i32, &str, i32, i32, i32); 9] = [
+    (0, "tutorial_human_fighter007.htm", -71424, 258336, -3109),
+    (10, "tutorial_human_mage007.htm", -91036, 248044, -3568),
+    (18, "tutorial_elf007.htm", 46112, 41200, -3504),
+    (25, "tutorial_elf007.htm", 46112, 41200, -3504),
+    (31, "tutorial_delf007.htm", 28384, 11056, -4233),
+    (38, "tutorial_delf007.htm", 28384, 11056, -4233),
+    (44, "tutorial_orc007.htm", -56736, -113680, -672),
+    (49, "tutorial_orc007.htm", -56736, -113680, -672),
+    (53, "tutorial_dwarven_fighter007.htm", 108567, -173994, -406),
+];
 
-/// Per first-occupation class id: `(voice, intro html, helper loc, complete
-/// loc)` — Java's `STARTING_VOICE_HTML` / `HELPER_LOCATION` /
-/// `COMPLETE_LOCATION` tables.
-type ClassRow = (&'static str, &'static str, (i32, i32, i32), (i32, i32, i32));
+/// Question Mark Clicked (9 & 11), learning skills: `[classId, html, x, y, z]`.
+const QMCA: [(i32, &str, i32, i32, i32); 9] = [
+    (0, "tutorial_fighter017.htm", -83165, 242711, -3720),
+    (10, "tutorial_mage017.htm", -85247, 244718, -3720),
+    (18, "tutorial_fighter017.htm", 45610, 52206, -2792),
+    (25, "tutorial_mage017.htm", 45610, 52206, -2792),
+    (31, "tutorial_fighter017.htm", 10344, 14445, -4242),
+    (38, "tutorial_mage017.htm", 10344, 14445, -4242),
+    (44, "tutorial_fighter017.htm", -46324, -114384, -200),
+    (49, "tutorial_fighter017.htm", -46305, -112763, -200),
+    (53, "tutorial_fighter017.htm", 115447, -182672, -1440),
+];
 
-fn class_row(class_id: i32) -> Option<ClassRow> {
+/// Question Mark Clicked (24), newbie level.
+fn qmcb(class_id: i32) -> Option<&'static str> {
     Some(match class_id {
-        0 => (
-            "tutorial_voice_001a",
-            "tutorial_human_fighter001.html",
-            (-71424, 258336, -3109),
-            (-84081, 243227, -3723),
-        ),
-        10 => (
-            "tutorial_voice_001b",
-            "tutorial_human_mage001.html",
-            (-91036, 248044, -3568),
-            (-84081, 243227, -3723),
-        ),
-        18 => (
-            "tutorial_voice_001c",
-            "tutorial_elven_fighter001.html",
-            (46112, 41200, -3504),
-            (45475, 48359, -3060),
-        ),
-        25 => (
-            "tutorial_voice_001d",
-            "tutorial_elven_mage001.html",
-            (46112, 41200, -3504),
-            (45475, 48359, -3060),
-        ),
-        31 => (
-            "tutorial_voice_001e",
-            "tutorial_delf_fighter001.html",
-            (28384, 11056, -4233),
-            (12111, 16686, -4582),
-        ),
-        38 => (
-            "tutorial_voice_001f",
-            "tutorial_delf_mage001.html",
-            (28384, 11056, -4233),
-            (12111, 16686, -4582),
-        ),
-        44 => (
-            "tutorial_voice_001g",
-            "tutorial_orc_fighter001.html",
-            (-56736, -113680, -672),
-            (-45032, -113598, -192),
-        ),
-        49 => (
-            "tutorial_voice_001h",
-            "tutorial_orc_mage001.html",
-            (-56736, -113680, -672),
-            (-45032, -113598, -192),
-        ),
-        53 => (
-            "tutorial_voice_001i",
-            "tutorial_dwarven_fighter001.html",
-            (108567, -173994, -406),
-            (115632, -177996, -905),
-        ),
+        0 | 10 => "tutorial_human009.htm",
+        18 | 25 => "tutorial_elf009.htm",
+        31 | 38 => "tutorial_delf009.htm",
+        44 | 49 => "tutorial_orc009.htm",
+        53 => "tutorial_dwarven009.htm",
         _ => return None,
     })
 }
 
-/// Mage-and-not-orc gets spiritshots, everyone else soulshots (an orc mystic
-/// fights with soulshot-fed fists).
-fn give_shots(ctx: &mut QuestCtx) {
-    if ctx.is_in_category("MAGE_GROUP") && ctx.player_race() != ORC {
-        ctx.give_items(SPIRITSHOT_NO_GRADE, 100);
-        ctx.play_tutorial_voice("tutorial_voice_027");
-    } else {
-        ctx.give_items(SOULSHOT_NO_GRADE, 200);
-        ctx.play_tutorial_voice("tutorial_voice_026");
-    }
+/// Question Mark Clicked (35), 1st class transfer.
+fn qmcc(class_id: i32) -> Option<&'static str> {
+    Some(match class_id {
+        0 => "tutorial_21.htm",
+        10 => "tutorial_21a.htm",
+        18 => "tutorial_21b.htm",
+        25 => "tutorial_21c.htm",
+        31 => "tutorial_21g.htm",
+        38 => "tutorial_21h.htm",
+        44 => "tutorial_21d.htm",
+        49 => "tutorial_21e.htm",
+        53 => "tutorial_21f.htm",
+        _ => return None,
+    })
+}
+
+/// Tutorial Close Link (26), 2nd class transfer.
+fn tcla(class_id: i32) -> Option<&'static str> {
+    Some(match class_id {
+        1 => "tutorial_22w.htm",
+        4 => "tutorial_22.htm",
+        7 => "tutorial_22b.htm",
+        11 => "tutorial_22c.htm",
+        15 => "tutorial_22d.htm",
+        19 => "tutorial_22e.htm",
+        22 => "tutorial_22f.htm",
+        26 => "tutorial_22g.htm",
+        29 => "tutorial_22h.htm",
+        32 => "tutorial_22n.htm",
+        35 => "tutorial_22o.htm",
+        39 => "tutorial_22p.htm",
+        42 => "tutorial_22q.htm",
+        45 => "tutorial_22i.htm",
+        47 => "tutorial_22j.htm",
+        50 => "tutorial_22k.htm",
+        54 => "tutorial_22l.htm",
+        56 => "tutorial_22m.htm",
+        _ => return None,
+    })
+}
+
+/// Tutorial Close Link (23), 2nd class transfer.
+fn tclb(class_id: i32) -> Option<&'static str> {
+    Some(match class_id {
+        4 => "tutorial_22aa.htm",
+        7 => "tutorial_22ba.htm",
+        11 => "tutorial_22ca.htm",
+        15 => "tutorial_22da.htm",
+        19 => "tutorial_22ea.htm",
+        22 => "tutorial_22fa.htm",
+        26 => "tutorial_22ga.htm",
+        32 => "tutorial_22na.htm",
+        35 => "tutorial_22oa.htm",
+        39 => "tutorial_22pa.htm",
+        50 => "tutorial_22ka.htm",
+        _ => return None,
+    })
+}
+
+/// Tutorial Close Link (24), 2nd class transfer.
+fn tclc(class_id: i32) -> Option<&'static str> {
+    Some(match class_id {
+        4 => "tutorial_22ab.htm",
+        7 => "tutorial_22bb.htm",
+        11 => "tutorial_22cb.htm",
+        15 => "tutorial_22db.htm",
+        19 => "tutorial_22eb.htm",
+        22 => "tutorial_22fb.htm",
+        26 => "tutorial_22gb.htm",
+        32 => "tutorial_22nb.htm",
+        35 => "tutorial_22ob.htm",
+        39 => "tutorial_22pb.htm",
+        50 => "tutorial_22kb.htm",
+        _ => return None,
+    })
+}
+
+/// The last row of `table` for `class_id`, as Java's loop (no `break`)
+/// leaves it: `(html, x, y, z)`, or `("", 0, 0, 0)` when none matches.
+fn location_row(
+    table: &[(i32, &'static str, i32, i32, i32)],
+    class_id: i32,
+) -> (&'static str, i32, i32, i32) {
+    table
+        .iter()
+        .rev()
+        .find(|row| row.0 == class_id)
+        .map_or(("", 0, 0, 0), |row| (row.1, row.2, row.3, row.4))
+}
+
+/// Java's `Integer.parseInt(event.substring(2))` with the up-front
+/// malformed-bypass guard.
+fn event_number(event: &str) -> Option<i32> {
+    event.get(2..)?.parse().ok()
 }
 
 pub struct Tutorial;
 
 impl QuestScript for Tutorial {
     fn id(&self) -> i32 {
-        255
+        -1
     }
     fn name(&self) -> &'static str {
         QUEST_NAME
+    }
+    fn description(&self) -> &'static str {
+        "Tutorial"
     }
     fn html_dir(&self) -> &'static str {
         "quests/Q00255_Tutorial"
@@ -124,152 +181,262 @@ impl QuestScript for Tutorial {
         &[]
     }
     fn talk_npcs(&self) -> &[i32] {
-        &HELPERS_AND_SUPERVISORS
+        &[]
     }
-    fn kill_npcs(&self) -> &[i32] {
-        GREMLINS
-    }
-    fn first_talk_npcs(&self) -> &[i32] {
-        // The same set: the script owns both groups' chat windows.
-        &HELPERS_AND_SUPERVISORS
-    }
-    fn quest_items(&self) -> &[i32] {
-        &[BLUE_GEM]
-    }
+
     fn on_talk(&self, _ctx: &mut QuestCtx) -> Option<String> {
-        // The chat window is fully owned by `on_first_talk`.
         None
     }
 
-    /// `onFirstTalk` — the helpers/supervisors own their chat windows.
-    fn on_first_talk(&self, ctx: &mut QuestCtx) -> Option<String> {
-        let npc_id = ctx.npc_id;
-        ctx.ensure_qs();
-        if NEWBIE_HELPERS.contains(&npc_id) {
-            // Holding the gem forces the turn-in step even if the pickup
-            // event was missed.
-            if ctx.quest_items_count(BLUE_GEM) > 0 && ctx.memo_state() < 3 {
-                ctx.set_memo_state(3);
-            }
-            let mystic = ctx.is_in_category("MAGE_GROUP");
-            let orc = ctx.player_race() == ORC;
-            match ctx.memo_state() {
-                0 | 1 => {
-                    ctx.tutorial_close_html();
-                    ctx.set_memo_state(2);
-                    Some(
-                        match (mystic, orc) {
-                            (false, _) => "tutorial_05_fighter.html",
-                            (true, true) => "tutorial_05_mystic_orc.html",
-                            (true, false) => "tutorial_05_mystic.html",
-                        }
-                        .to_string(),
-                    )
-                }
-                2 => Some(
-                    match (mystic, orc) {
-                        (false, _) => "tutorial_05_fighter_back.html",
-                        (true, true) => "tutorial_05_mystic_orc_back.html",
-                        (true, false) => "tutorial_05_mystic_back.html",
-                    }
-                    .to_string(),
-                ),
-                3 => {
-                    ctx.tutorial_close_html();
-                    ctx.set_memo_state(4);
-                    ctx.take_items(BLUE_GEM, -1);
-                    give_shots(ctx);
-                    if mystic && !orc {
-                        Some(format!("{npc_id}-3.html"))
-                    } else {
-                        Some(format!("{npc_id}-2.html"))
-                    }
-                }
-                4 => Some(format!("{npc_id}-4.html")),
-                _ => Some(format!("{npc_id}-5.html")),
-            }
-        } else {
-            // Supervisors.
-            match ctx.memo_state() {
-                0..=3 => Some(format!("{npc_id}-1.html")),
-                4 => Some(format!("{npc_id}-2.html")),
-                _ => Some(format!("{npc_id}-4.html")),
-            }
-        }
-    }
-
     fn on_event(&self, ctx: &mut QuestCtx, event: &str) -> Option<String> {
-        match event {
-            "start_newbie_tutorial" => {
-                if ctx.memo_state() < 4
-                    && let Some((voice, html, _, _)) = class_row(ctx.player_class_id())
-                {
-                    ctx.start_quest();
-                    ctx.set_memo_state(1);
-                    ctx.play_tutorial_voice(voice);
-                    ctx.tutorial_show_html_file(html);
-                }
-                None
-            }
-            "tutorial_02.html" | "tutorial_03.html" => {
-                if ctx.is_memo_state(1) {
-                    ctx.tutorial_show_html_file(event);
-                }
-                None
-            }
-            "question_mark_1" => {
-                if ctx.is_memo_state(1) {
-                    ctx.tutorial_show_question_mark(1);
-                    ctx.tutorial_close_html();
-                }
-                None
-            }
-            "reward_2" => {
-                if !ctx.is_memo_state(4) {
-                    return None;
-                }
-                ctx.set_memo_state(5);
-                give_shots(ctx);
-                // Java derives the html's npc id from the packet npc or —
-                // on the npc-less bypass path — the player's target.
-                let npc_id = if ctx.npc_id != 0 {
-                    ctx.npc_id
-                } else {
-                    ctx.player_target_npc_id()
-                };
-                ctx.tutorial_show_question_mark(28);
-                if npc_id != 0 {
-                    Some(format!("{npc_id}-3.html"))
-                } else {
-                    None
-                }
-            }
-            "close_tutorial" => {
-                ctx.tutorial_close_html();
-                None
-            }
-            _ => None,
+        if ctx.world.cfg.character.disable_tutorial {
+            return Some(String::new());
         }
-    }
-
-    /// `onKill`: a gremlin has a 30% chance to toss a Blue Gemstone, capped
-    /// at 10 gems lying within 1500 units.
-    fn on_kill(&self, ctx: &mut QuestCtx) {
-        if !ctx.is_memo_state(2) || ctx.quest_items_count(BLUE_GEM) > 0 {
-            return;
+        // Tutorial bypasses come from the client, so malformed values are
+        // ignored instead of throwing.
+        if ((event.starts_with("TE") && !event.eq_ignore_ascii_case("TE"))
+            || event.starts_with("CE")
+            || event.starts_with("QM"))
+            && event_number(event).is_none()
+        {
+            return None;
         }
-        if ctx.world.roll(100) >= 30 {
-            return;
+        if !ctx.has_qs() {
+            return None;
         }
-        if ctx.count_ground_items_near_npc(BLUE_GEM, 1500.0) >= 10 {
-            return;
+        let mut html = "";
+        let class_id = ctx.player_class_id();
+        let ex = ctx.get_int("Ex");
+        let player = ctx.player;
+        if event.starts_with("UC") {
+            if ctx.player_level() < 6 && ctx.get_int("onlyone") == 0 {
+                match ctx.get_int("ucMemo") {
+                    0 => {
+                        ctx.set_var("ucMemo", "0");
+                        ctx.start_script_timer("QT", 10_000, 0, player, false);
+                        ctx.set_var("Ex", "-2");
+                    }
+                    1 => {
+                        ctx.tutorial_show_question_mark(1);
+                        ctx.play_tutorial_voice("tutorial_voice_006");
+                        ctx.play_sound(TUTORIAL_SOUND);
+                    }
+                    2 => {
+                        if ex == 2 {
+                            ctx.tutorial_show_question_mark(3);
+                        } else if ctx.quest_items_count(6353) > 0 {
+                            ctx.tutorial_show_question_mark(5);
+                        }
+                        ctx.play_sound(TUTORIAL_SOUND);
+                    }
+                    3 => {
+                        ctx.tutorial_show_question_mark(12);
+                        ctx.play_sound(TUTORIAL_SOUND);
+                        ctx.tutorial_enable_client_event(0);
+                    }
+                    _ => {}
+                }
+            }
         }
-        ctx.drop_item_from_npc(BLUE_GEM, 1);
+        // Tutorial close
+        else if event.starts_with("TE") {
+            ctx.cancel_script_timers("TE");
+            if !event.eq_ignore_ascii_case("TE") {
+                match event_number(event).unwrap_or(-1) {
+                    0 => ctx.tutorial_close_html(),
+                    1 => {
+                        ctx.tutorial_close_html();
+                        ctx.play_tutorial_voice("tutorial_voice_006");
+                        ctx.tutorial_show_question_mark(1);
+                        ctx.play_sound(TUTORIAL_SOUND);
+                        ctx.start_script_timer("QT", 30_000, 0, player, false);
+                        ctx.set_var("Ex", "-4");
+                    }
+                    2 => {
+                        ctx.play_tutorial_voice("tutorial_voice_003");
+                        html = "tutorial_02.htm";
+                        ctx.tutorial_enable_client_event(1);
+                        ctx.set_var("Ex", "-5");
+                    }
+                    3 => {
+                        html = "tutorial_03.htm";
+                        ctx.tutorial_enable_client_event(2);
+                    }
+                    5 => {
+                        html = "tutorial_05.htm";
+                        ctx.tutorial_enable_client_event(8);
+                    }
+                    7 => {
+                        html = "tutorial_100.htm";
+                        ctx.tutorial_enable_client_event(0);
+                    }
+                    8 => {
+                        html = "tutorial_101.htm";
+                        ctx.tutorial_enable_client_event(0);
+                    }
+                    10 => {
+                        html = "tutorial_103.htm";
+                        ctx.tutorial_enable_client_event(0);
+                    }
+                    12 => ctx.tutorial_close_html(),
+                    23 => html = tclb(class_id).unwrap_or(html),
+                    24 => html = tclc(class_id).unwrap_or(html),
+                    25 => html = "tutorial_22cc.htm",
+                    26 => html = tcla(class_id).unwrap_or(html),
+                    27 => html = "tutorial_29.htm",
+                    28 => html = "tutorial_28.htm",
+                    _ => {}
+                }
+            }
+        }
+        // Client Event
+        else if event.starts_with("CE") {
+            let event_id = event_number(event).unwrap_or(-1);
+            let level = ctx.player_level();
+            if event_id == 1 && level < 6 {
+                ctx.play_tutorial_voice("tutorial_voice_004");
+                html = "tutorial_03.htm";
+                ctx.play_sound(TUTORIAL_SOUND);
+                ctx.tutorial_enable_client_event(2);
+            } else if event_id == 2 && level < 6 {
+                ctx.play_tutorial_voice("tutorial_voice_005");
+                html = "tutorial_05.htm";
+                ctx.play_sound(TUTORIAL_SOUND);
+                ctx.tutorial_enable_client_event(8);
+            } else if event_id == 8 && level < 6 {
+                let (page, x, y, z) = location_row(&CEEA, class_id);
+                html = page;
+                if x != 0 {
+                    ctx.play_sound(TUTORIAL_SOUND);
+                    ctx.add_radar(x, y, z);
+                    ctx.play_tutorial_voice("tutorial_voice_007");
+                    ctx.set_var("ucMemo", "1");
+                    ctx.set_var("Ex", "-5");
+                }
+            } else if event_id == 30 && level < 10 && ctx.get_int("Die") == 0 {
+                ctx.play_tutorial_voice("tutorial_voice_016");
+                ctx.play_sound(TUTORIAL_SOUND);
+                ctx.set_var("Die", "1");
+                ctx.tutorial_show_question_mark(8);
+                ctx.tutorial_enable_client_event(0);
+            } else if event_id == 800000 && level < 6 && ctx.get_int("sit") == 0 {
+                ctx.play_tutorial_voice("tutorial_voice_018");
+                ctx.play_sound(TUTORIAL_SOUND);
+                ctx.set_var("sit", "1");
+                ctx.tutorial_enable_client_event(0);
+                html = "tutorial_21z.htm";
+            } else if event_id == 40 {
+                self.level_up(ctx, level, class_id);
+            } else if event_id == 45 && level < 10 && ctx.get_int("HP") == 0 {
+                ctx.play_tutorial_voice("tutorial_voice_017");
+                ctx.play_sound(TUTORIAL_SOUND);
+                ctx.set_var("HP", "1");
+                ctx.tutorial_show_question_mark(10);
+                ctx.tutorial_enable_client_event(800000);
+            } else if event_id == 57 && level < 6 && ctx.get_int("Adena") == 0 {
+                ctx.play_tutorial_voice("tutorial_voice_012");
+                ctx.play_sound(TUTORIAL_SOUND);
+                ctx.set_var("Adena", "1");
+                ctx.tutorial_show_question_mark(23);
+            } else if event_id == 6353 && level < 6 && ctx.get_int("Gemstone") == 0 {
+                ctx.play_tutorial_voice("tutorial_voice_013");
+                ctx.play_sound(TUTORIAL_SOUND);
+                ctx.set_var("Gemstone", "1");
+                ctx.tutorial_show_question_mark(5);
+            } else if event_id == 1048576 && level < 6 {
+                ctx.tutorial_show_question_mark(5);
+                ctx.play_tutorial_voice("tutorial_voice_013");
+                ctx.play_sound(TUTORIAL_SOUND);
+            }
+        }
+        // Question mark clicked
+        else if event.starts_with("QM") {
+            match event_number(event).unwrap_or(-1) {
+                1 => {
+                    ctx.play_tutorial_voice("tutorial_voice_007");
+                    ctx.set_var("Ex", "-5");
+                    let (page, x, y, z) = location_row(&CEEA, class_id);
+                    html = page;
+                    ctx.add_radar(x, y, z);
+                }
+                3 => {
+                    html = "tutorial_09.htm";
+                    ctx.tutorial_enable_client_event(1048576);
+                }
+                5 => {
+                    let (_, x, y, z) = location_row(&CEEA, class_id);
+                    ctx.add_radar(x, y, z);
+                    html = "tutorial_11.htm";
+                }
+                7 => {
+                    html = "tutorial_15.htm";
+                    ctx.set_var("ucMemo", "3");
+                }
+                8 => html = "tutorial_18.htm",
+                9 | 11 => {
+                    let (page, x, y, z) = location_row(&QMCA, class_id);
+                    html = page;
+                    if x != 0 {
+                        ctx.add_radar(x, y, z);
+                    }
+                }
+                10 => html = "tutorial_19.htm",
+                12 => {
+                    html = "tutorial_15.htm";
+                    ctx.set_var("ucMemo", "4");
+                }
+                17 => html = "tutorial_30.htm",
+                23 => html = "tutorial_24.htm",
+                24 => html = qmcb(class_id).unwrap_or(html),
+                26 => {
+                    html = if ctx.is_mage_class() && class_id != 49 {
+                        "tutorial_newbie004b.htm"
+                    } else {
+                        "tutorial_newbie004a.htm"
+                    };
+                }
+                33 => html = "tutorial_27.htm",
+                34 => html = "tutorial_28.htm",
+                35 => html = qmcc(class_id).unwrap_or(html),
+                _ => {}
+            }
+        }
+        if !html.is_empty() {
+            ctx.tutorial_show_html_file(html);
+        }
+        None
     }
 
     fn on_timer(&self, ctx: &mut QuestCtx, name: &str) {
-        if name == "start_newbie_tutorial" {
-            self.on_event(ctx, "start_newbie_tutorial");
+        if ctx.world.cfg.character.disable_tutorial || !ctx.has_qs() {
+            return;
+        }
+        let mut html = "";
+        let class_id = ctx.player_class_id();
+        let ex = ctx.get_int("Ex");
+        if name.starts_with("QT") {
+            if ex == -2 {
+                let mut voice = "";
+                // Java's loop has no `break`: the last matching row wins.
+                if let Some(row) = QTEXMTWO.iter().rev().find(|row| row.0 == class_id) {
+                    voice = row.1;
+                    html = row.2;
+                }
+                ctx.play_tutorial_voice(voice);
+                ctx.set_var("Ex", "-3");
+                ctx.cancel_script_timers("QT");
+                let player = ctx.player;
+                ctx.start_script_timer("QT", 30_000, 0, player, false);
+            } else if ex == -3 {
+                ctx.play_tutorial_voice("tutorial_voice_002");
+                ctx.set_var("Ex", "0");
+            } else if ex == -4 {
+                ctx.play_tutorial_voice("tutorial_voice_008");
+                ctx.set_var("Ex", "-5");
+            }
+        }
+        if !html.is_empty() {
+            ctx.tutorial_show_html_file(html);
         }
     }
 
@@ -277,49 +444,91 @@ impl QuestScript for Tutorial {
         true
     }
 
-    /// `onPlayerLogin`: a fresh (or still-early) newbie queues the intro.
+    /// CT_0 `EnterWorld.loadTutorial`: `notifyEvent("UC")` when the player
+    /// has a state.
     fn on_login(&self, ctx: &mut QuestCtx) {
-        if ctx.world.cfg.character.disable_tutorial || ctx.player_level() > 6 {
-            return;
-        }
-        // Java `getQuestState(player, true)` — materialize the CREATED state.
-        ctx.ensure_qs();
-        if ctx.memo_state() < 4 && class_row(ctx.player_class_id()).is_some() {
-            ctx.start_quest_timer("start_newbie_tutorial", 5000);
+        if ctx.has_qs() {
+            self.on_event(ctx, "UC");
         }
     }
 
-    /// `ON_PLAYER_PRESS_TUTORIAL_MARK` — marks 1/5/28 belong to this quest.
+    /// CT_0 `RequestTutorialQuestionMark`: `notifyEvent("QM" + number)`.
     fn on_tutorial_mark(&self, ctx: &mut QuestCtx, mark_id: i32) {
-        let Some((_, _, helper_loc, complete_loc)) = class_row(ctx.player_class_id()) else {
-            return;
-        };
-        match mark_id {
-            1 if ctx.is_memo_state(1) => {
-                ctx.show_screen_message("Speak with the Newbie Helper", 2, 5000);
-                ctx.add_radar(helper_loc.0, helper_loc.1, helper_loc.2);
-                ctx.tutorial_show_html_file("tutorial_04.html");
+        if ctx.has_qs() {
+            self.on_event(ctx, &format!("QM{mark_id}"));
+        }
+    }
+
+    /// CT_0 `Item.pickupMe`: picking up adena or a Blue Gemstone sends
+    /// `notifyEvent("CE" + itemId)`.
+    fn on_item_pickup(&self, ctx: &mut QuestCtx, item_id: i32) {
+        if (item_id == 57 || item_id == 6353) && ctx.has_qs() {
+            self.on_event(ctx, &format!("CE{item_id}"));
+        }
+    }
+}
+
+impl Tutorial {
+    /// `CE40` — sent by every level-up.
+    fn level_up(&self, ctx: &mut QuestCtx, level: i32, class_id: i32) {
+        let lvl = ctx.get_int("lvl");
+        let class_level = ctx.player_class_level();
+        match level {
+            5 => {
+                if (lvl < 5 && !ctx.is_mage_class()) || class_id == 49 {
+                    ctx.play_tutorial_voice("tutorial_voice_014");
+                    ctx.tutorial_show_question_mark(9);
+                    ctx.play_sound(TUTORIAL_SOUND);
+                    ctx.set_var("lvl", "5");
+                }
             }
-            5 if ctx.is_memo_state(3) => {
-                ctx.add_radar(helper_loc.0, helper_loc.1, helper_loc.2);
-                ctx.tutorial_show_html_file("tutorial_06.html");
+            6 => {
+                if lvl < 6 && class_level == 0 {
+                    ctx.play_tutorial_voice("tutorial_voice_020");
+                    ctx.play_sound(TUTORIAL_SOUND);
+                    ctx.tutorial_show_question_mark(24);
+                    ctx.set_var("lvl", "6");
+                }
             }
-            28 if ctx.is_memo_state(5) => {
-                ctx.add_radar(complete_loc.0, complete_loc.1, complete_loc.2);
-                ctx.play_sound("ItemSound.quest_tutorial");
+            7 => {
+                if lvl < 7 && ctx.is_mage_class() && class_id != 49 && class_level == 0 {
+                    ctx.play_tutorial_voice("tutorial_voice_019");
+                    ctx.play_sound(TUTORIAL_SOUND);
+                    ctx.set_var("lvl", "7");
+                    ctx.tutorial_show_question_mark(11);
+                }
+            }
+            15 => {
+                if lvl < 15 {
+                    ctx.play_sound(TUTORIAL_SOUND);
+                    ctx.set_var("lvl", "15");
+                    ctx.tutorial_show_question_mark(33);
+                }
+            }
+            19 => {
+                if lvl < 19
+                    && class_level == 0
+                    && matches!(class_id, 0 | 10 | 18 | 25 | 31 | 38 | 44 | 49 | 53)
+                {
+                    ctx.play_sound(TUTORIAL_SOUND);
+                    ctx.set_var("lvl", "19");
+                    ctx.tutorial_show_question_mark(35);
+                }
+            }
+            35 => {
+                if lvl < 35
+                    && class_level == 1
+                    && matches!(
+                        class_id,
+                        1 | 4 | 7 | 11 | 15 | 19 | 22 | 26 | 29 | 32 | 35 | 39 | 42 | 45 | 47 | 50 | 54 | 56
+                    )
+                {
+                    ctx.play_sound(TUTORIAL_SOUND);
+                    ctx.set_var("lvl", "35");
+                    ctx.tutorial_show_question_mark(34);
+                }
             }
             _ => {}
         }
-    }
-
-    /// `ON_PLAYER_ITEM_PICKUP` on the Blue Gemstone.
-    fn on_item_pickup(&self, ctx: &mut QuestCtx, item_id: i32) {
-        if item_id != BLUE_GEM || ctx.memo_state() >= 3 || !ctx.is_started() {
-            return;
-        }
-        ctx.set_memo_state(3);
-        ctx.play_sound("ItemSound.quest_tutorial");
-        ctx.play_tutorial_voice("tutorial_voice_013");
-        ctx.tutorial_show_question_mark(5);
     }
 }

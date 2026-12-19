@@ -1905,3 +1905,693 @@ fn q00247_gates() {
     event_page!(w, rx, n[0], Q, "31740-03.htm", "31740-03.htm");
     assert!(!quest_started(&w, PLAYER, Q));
 }
+
+// ---------------------------------------------------------------------------
+// Q255 Tutorial
+// ---------------------------------------------------------------------------
+
+const TUTORIAL: &str = "Q00255_Tutorial";
+
+/// `isMageClass()` reads CategoryData's MAGE_GROUP: load the real one.
+fn load_categories(world: &mut World) {
+    world.data.categories = crate::data::CategoryData::load_from(crate::data::DIST_GAME);
+}
+
+/// The state character creation gives (`<state>` STARTED, no vars).
+fn seed_tutorial(world: &mut World) {
+    let q = world
+        .objects
+        .get_component_mut::<model::components::social::Quests>(&PLAYER)
+        .unwrap();
+    q.0.entry(TUTORIAL.to_string()).or_default().state = model::quest::state::STARTED;
+}
+
+fn tutorial_var(world: &World, var: &str) -> i32 {
+    quest_var_int(world, PLAYER, TUTORIAL, var)
+}
+
+/// A tutorial client packet (`opcode` + `body`), then what it sent back.
+fn tutorial_packet(world: &mut World, rx: &mut Rx, opcode: u8, body: PacketWriter) -> Vec<Vec<u8>> {
+    drain(rx);
+    on_packet(world, 1, [vec![opcode], body.into_bytes()].concat());
+    drain(rx)
+}
+
+/// A tutorial-window `link`.
+fn tutorial_link(world: &mut World, rx: &mut Rx, bypass: &str) -> Vec<Vec<u8>> {
+    let mut body = PacketWriter::new();
+    body.write_string(bypass);
+    tutorial_packet(world, rx, cp::opcodes::REQUEST_TUTORIAL_LINK_HTML, body)
+}
+
+/// `RequestTutorialClientEvent`.
+fn tutorial_client_event(world: &mut World, rx: &mut Rx, event_id: i32) -> Vec<Vec<u8>> {
+    let mut body = PacketWriter::new();
+    body.write_i32(event_id);
+    tutorial_packet(world, rx, cp::opcodes::REQUEST_TUTORIAL_CLIENT_EVENT, body)
+}
+
+/// `RequestTutorialQuestionMark`.
+fn tutorial_mark_click(world: &mut World, rx: &mut Rx, mark: i32) -> Vec<Vec<u8>> {
+    let mut body = PacketWriter::new();
+    body.write_i32(mark);
+    tutorial_packet(world, rx, cp::opcodes::REQUEST_TUTORIAL_QUESTION_MARK, body)
+}
+
+/// The tutorial window's html, as the shipped file.
+fn tutorial_html(pkts: &[Vec<u8>]) -> Option<String> {
+    pkts.iter()
+        .find(|p| p[0] == server_packets::opcodes::TUTORIAL_SHOW_HTML)
+        .and_then(|p| commons::network::PacketReader::new(&p[1..]).read_string())
+}
+
+fn tutorial_page(file: &str) -> Option<String> {
+    Some(page(TUTORIAL, file, 0))
+}
+
+/// The ints of every packet with `opcode` (question marks, client events).
+fn int_args(pkts: &[Vec<u8>], opcode: u8) -> Vec<i32> {
+    pkts.iter()
+        .filter(|p| p[0] == opcode)
+        .map(|p| i32::from_le_bytes(p[1..5].try_into().unwrap()))
+        .collect()
+}
+
+fn marks(pkts: &[Vec<u8>]) -> Vec<i32> {
+    int_args(pkts, server_packets::opcodes::TUTORIAL_SHOW_QUESTION_MARK)
+}
+
+fn client_events(pkts: &[Vec<u8>]) -> Vec<i32> {
+    int_args(pkts, server_packets::opcodes::TUTORIAL_ENABLE_CLIENT_EVENT)
+}
+
+fn has_opcode(pkts: &[Vec<u8>], opcode: u8) -> bool {
+    pkts.iter().any(|p| p[0] == opcode)
+}
+
+/// Login → `UC` → the intro timers; then the window links (`TEn`), the
+/// client events they enable (`CEn`) and the question marks (`QMn`).
+#[test]
+fn q00255_tutorial_intro_links_and_client_events() {
+    let (mut w, mut rx) = world_with_player(1);
+    seed_tutorial(&mut w);
+
+    // `UC`, ucMemo 0: the 10 s timer, Ex -2. Nothing is sent yet.
+    quests::notify_login(&mut w, 1, PLAYER);
+    assert!(drain(&mut rx).is_empty());
+    assert_eq!(tutorial_var(&w, "Ex"), -2);
+    advance_ticks(&mut w, 100);
+    let pkts = drain(&mut rx);
+    assert!(said(&pkts, "tutorial_voice_001a"));
+    assert_eq!(tutorial_html(&pkts), tutorial_page("tutorial_human_fighter001.htm"));
+    assert_eq!(tutorial_var(&w, "Ex"), -3);
+    // 30 s later: voice 002, Ex 0.
+    advance_ticks(&mut w, 300);
+    assert!(said(&drain(&mut rx), "tutorial_voice_002"));
+    assert_eq!(tutorial_var(&w, "Ex"), 0);
+
+    // The pages' `link TE02` → tutorial_02, client event 1 enabled.
+    let pkts = tutorial_link(&mut w, &mut rx, "TE02");
+    assert!(said(&pkts, "tutorial_voice_003"));
+    assert_eq!(tutorial_html(&pkts), tutorial_page("tutorial_02.htm"));
+    assert_eq!(client_events(&pkts), [1]);
+    assert_eq!(tutorial_var(&w, "Ex"), -5);
+    // The client reports event 1 → tutorial_03, then 2 → tutorial_05.
+    let pkts = tutorial_client_event(&mut w, &mut rx, 1);
+    assert_eq!(tutorial_html(&pkts), tutorial_page("tutorial_03.htm"));
+    assert_eq!(client_events(&pkts), [2]);
+    let pkts = tutorial_client_event(&mut w, &mut rx, 2);
+    assert_eq!(tutorial_html(&pkts), tutorial_page("tutorial_05.htm"));
+    assert_eq!(client_events(&pkts), [8]);
+    // Event 8: the class page, the radar to the Newbie Helper, ucMemo 1.
+    let pkts = tutorial_client_event(&mut w, &mut rx, 8);
+    assert_eq!(tutorial_html(&pkts), tutorial_page("tutorial_human_fighter007.htm"));
+    assert!(has_opcode(&pkts, server_packets::opcodes::RADAR_CONTROL));
+    assert!(said(&pkts, "tutorial_voice_007"));
+    assert_eq!(tutorial_var(&w, "ucMemo"), 1);
+
+    // The next login shows question mark 1; clicking it is the same page.
+    drain(&mut rx);
+    quests::notify_login(&mut w, 1, PLAYER);
+    let pkts = drain(&mut rx);
+    assert_eq!(marks(&pkts), [1]);
+    assert!(said(&pkts, "tutorial_voice_006"));
+    let pkts = tutorial_mark_click(&mut w, &mut rx, 1);
+    assert_eq!(tutorial_html(&pkts), tutorial_page("tutorial_human_fighter007.htm"));
+    assert!(has_opcode(&pkts, server_packets::opcodes::RADAR_CONTROL));
+
+    // TE00 closes; TE01 closes, shows mark 1, and voice 008 comes 30 s later.
+    let pkts = tutorial_link(&mut w, &mut rx, "TE00");
+    assert!(has_opcode(&pkts, server_packets::opcodes::TUTORIAL_CLOSE_HTML));
+    let pkts = tutorial_link(&mut w, &mut rx, "TE01");
+    assert!(has_opcode(&pkts, server_packets::opcodes::TUTORIAL_CLOSE_HTML));
+    assert_eq!(marks(&pkts), [1]);
+    assert_eq!(tutorial_var(&w, "Ex"), -4);
+    advance_ticks(&mut w, 300);
+    assert!(said(&drain(&mut rx), "tutorial_voice_008"));
+    assert_eq!(tutorial_var(&w, "Ex"), -5);
+
+    // Fixed pages, and a malformed number is ignored.
+    for (link, file) in [("TE025", "tutorial_22cc.htm"), ("TE027", "tutorial_29.htm"), ("TE028", "tutorial_28.htm")] {
+        assert_eq!(tutorial_html(&tutorial_link(&mut w, &mut rx, link)), tutorial_page(file));
+    }
+    assert!(tutorial_link(&mut w, &mut rx, "TEx").is_empty());
+    assert!(tutorial_link(&mut w, &mut rx, "TE").is_empty());
+    // At level 6 the newbie client events stop.
+    set_level(&mut w, 6);
+    assert!(tutorial_client_event(&mut w, &mut rx, 1).is_empty());
+}
+
+/// The core's events: level-up `CE40`, HP under 30 % `CE45`, death `CE30`,
+/// picking up adena or a Blue Gemstone; and the class-keyed pages.
+#[test]
+fn q00255_tutorial_core_events_and_class_pages() {
+    let (mut w, mut rx) = world_with_player(4);
+    load_categories(&mut w);
+    seed_tutorial(&mut w);
+
+    // Level 5, a fighter: mark 9 once.
+    drain(&mut rx);
+    crate::game_loop::death::set_level(&mut w, PLAYER, 5);
+    assert_eq!(marks(&drain(&mut rx)), [9]);
+    assert_eq!(tutorial_var(&w, "lvl"), 5);
+    let pkts = tutorial_mark_click(&mut w, &mut rx, 9);
+    assert_eq!(tutorial_html(&pkts), tutorial_page("tutorial_fighter017.htm"));
+    assert!(has_opcode(&pkts, server_packets::opcodes::RADAR_CONTROL));
+    crate::game_loop::death::set_level(&mut w, PLAYER, 6);
+    assert_eq!(marks(&drain(&mut rx)), [24]);
+    assert_eq!(tutorial_html(&tutorial_mark_click(&mut w, &mut rx, 24)), tutorial_page("tutorial_human009.htm"));
+    // Level 7 speaks only to mages.
+    crate::game_loop::death::set_level(&mut w, PLAYER, 7);
+    assert!(marks(&drain(&mut rx)).is_empty());
+
+    // Adena and the Blue Gemstone, picked up under level 6, once each.
+    set_level(&mut w, 5);
+    drain(&mut rx);
+    quests::notify_item_pickup(&mut w, 1, PLAYER, 57);
+    assert_eq!(marks(&drain(&mut rx)), [23]);
+    quests::notify_item_pickup(&mut w, 1, PLAYER, 57);
+    assert!(drain(&mut rx).is_empty());
+    quests::notify_item_pickup(&mut w, 1, PLAYER, 6353);
+    assert_eq!(marks(&drain(&mut rx)), [5]);
+    let pkts = tutorial_mark_click(&mut w, &mut rx, 5);
+    assert_eq!(tutorial_html(&pkts), tutorial_page("tutorial_11.htm"));
+    // Other items say nothing.
+    quests::notify_item_pickup(&mut w, 1, PLAYER, 1);
+    assert!(drain(&mut rx).is_empty());
+
+    // HP under 30 %: mark 10 and client event 800000 (sitting), once.
+    let max_hp = w.objects.get_component::<Vitals>(&PLAYER).unwrap().max_hp;
+    let attacker = NPC_OID;
+    add_test_npc(&mut w, attacker, 20001, "Monster", 5, 30, 0, 0);
+    drain(&mut rx);
+    combat::player_receive_damage(&mut w, PLAYER, attacker, f64::from(max_hp) * 0.75);
+    let pkts = drain(&mut rx);
+    assert_eq!(marks(&pkts), [10]);
+    assert_eq!(client_events(&pkts), [800000]);
+    combat::player_receive_damage(&mut w, PLAYER, attacker, 1.0);
+    assert!(marks(&drain(&mut rx)).is_empty());
+    let pkts = tutorial_client_event(&mut w, &mut rx, 800000);
+    assert_eq!(tutorial_html(&pkts), tutorial_page("tutorial_21z.htm"));
+    // Death: mark 8.
+    combat::player_receive_damage(&mut w, PLAYER, attacker, f64::from(max_hp));
+    assert_eq!(marks(&drain(&mut rx)), [8]);
+    assert_eq!(tutorial_var(&w, "Die"), 1);
+
+    // Class tables: a Knight (4) gets the 2nd-transfer pages; 26 picks the
+    // fighter or mystic newbie page (CT_0's two pages have their shots
+    // swapped: the fighter's names spiritshots).
+    set_class(&mut w, 4);
+    for (link, file) in [("TE023", "tutorial_22aa.htm"), ("TE024", "tutorial_22ab.htm"), ("TE026", "tutorial_22.htm")] {
+        assert_eq!(tutorial_html(&tutorial_link(&mut w, &mut rx, link)), tutorial_page(file));
+    }
+    assert_eq!(tutorial_html(&tutorial_mark_click(&mut w, &mut rx, 26)), tutorial_page("tutorial_newbie004a.htm"));
+    set_class(&mut w, 10);
+    assert_eq!(tutorial_html(&tutorial_mark_click(&mut w, &mut rx, 26)), tutorial_page("tutorial_newbie004b.htm"));
+    assert_eq!(tutorial_html(&tutorial_mark_click(&mut w, &mut rx, 35)), tutorial_page("tutorial_21a.htm"));
+    // No row for the class: nothing.
+    set_class(&mut w, 1);
+    assert!(tutorial_html(&tutorial_link(&mut w, &mut rx, "TE023")).is_none());
+}
+
+/// Without a state, or with `DisableTutorial`, nothing happens.
+#[test]
+fn q00255_tutorial_needs_its_state_and_the_config() {
+    let (mut w, mut rx) = world_with_player(1);
+    quests::notify_login(&mut w, 1, PLAYER);
+    assert!(tutorial_link(&mut w, &mut rx, "TE02").is_empty());
+    assert!(tutorial_client_event(&mut w, &mut rx, 1).is_empty());
+    assert!(tutorial_mark_click(&mut w, &mut rx, 1).is_empty());
+    seed_tutorial(&mut w);
+    w.cfg.character.disable_tutorial = true;
+    quests::notify_login(&mut w, 1, PLAYER);
+    assert!(tutorial_link(&mut w, &mut rx, "TE02").is_empty());
+    assert!(tutorial_client_event(&mut w, &mut rx, 1).is_empty());
+    assert_eq!(tutorial_var(&w, "Ex"), 0);
+}
+
+// ---------------------------------------------------------------------------
+// Q257–Q263 starter village quests
+// ---------------------------------------------------------------------------
+
+/// The full Q258 loop through the engine: talk, accept (accept sound,
+/// QuestList), pelts on kills (earned SM, `InventoryUpdate` add then modify,
+/// itemget), the 40th pelt's cond 2 (`ExShowQuestMark`, middle sound), and
+/// the turn-in (reward roll, pelts removed, repeatable exit).
+#[test]
+fn q00258_bring_wolf_pelts_engine_loop() {
+    let (mut world, mut db_rx, _link_rx) = quest_test_world();
+    add_quest_items(&mut world, &[(390, "Cotton Shirt", false)]);
+    add_test_npc(&mut world, NPC_OID, 30001, "Folk", 5, 100, 0, 0);
+    let mut rx = ingame_player(&mut world, 1, 3001, 0, 0, 0);
+    world
+        .objects
+        .get_component_mut::<Player>(&3001)
+        .unwrap()
+        .level = 3;
+    drain_db(&mut db_rx);
+
+    // Talk (CT_0 `ScriptLink`: Lector starts several quests, so the bare
+    // link is a chooser; talk to the quest by name): CREATED at level 3 →
+    // 30001-02.htm → `NpcHtmlMessage`.
+    handle_request_bypass_to_server(
+        &mut world,
+        1,
+        &bypass_body(&format!("npc_{NPC_OID}_Quest Q00258_BringWolfPelts")),
+    );
+    let pkts = drain(&mut rx);
+    assert!(
+        pkts.iter()
+            .any(|p| p[0] == server_packets::opcodes::NPC_HTML_MESSAGE),
+        "quest window html"
+    );
+
+    // Accept.
+    handle_request_bypass_to_server(
+        &mut world,
+        1,
+        &bypass_body(&format!(
+            "npc_{NPC_OID}_Quest Q00258_BringWolfPelts 30001-03.htm"
+        )),
+    );
+    let pkts = drain(&mut rx);
+    {
+        let quests = world
+            .objects
+            .get_component::<model::components::social::Quests>(&3001)
+            .unwrap();
+        let qs = &quests.0["Q00258_BringWolfPelts"];
+        assert_eq!(qs.state, model::quest::state::STARTED);
+        assert_eq!(qs.cond(), 1);
+    }
+    assert!(
+        pkts.iter()
+            .any(|p| p[0] == server_packets::opcodes::QUEST_LIST),
+        "QuestList after accept"
+    );
+    assert!(
+        sound_names(&pkts).contains(&"ItemSound.quest_accept".to_string()),
+        "accept sound"
+    );
+    assert!(
+        pkts.iter()
+            .any(|p| p[0] == server_packets::opcodes::NPC_HTML_MESSAGE),
+        "the accept page"
+    );
+    // Memory-first: cond + state land in the Quests component (they persist on
+    // the next flush, not per set).
+    {
+        let quests = world
+            .objects
+            .get_component::<model::components::social::Quests>(&3001)
+            .unwrap();
+        let qs = &quests.0["Q00258_BringWolfPelts"];
+        assert_eq!(qs.cond(), 1, "cond set in memory");
+        assert_eq!(
+            qs.state,
+            model::quest::state::STARTED,
+            "state Started in memory"
+        );
+    }
+
+    // First wolf kill: one pelt, earned-SM, `InventoryUpdate`, itemget sound.
+    let wolf = NPC_OID + 1;
+    add_test_npc(&mut world, wolf, 20120, "Monster", 5, 30, 0, 0);
+    npc::npc_do_die(&mut world, wolf, 3001);
+    let pkts = drain(&mut rx);
+    let inv_count = |world: &World| {
+        world
+            .objects
+            .get_component::<Inventory>(&3001)
+            .unwrap()
+            .count_of(702)
+    };
+    assert_eq!(inv_count(&world), 1);
+    assert!(
+        ids_after_opcode(&pkts, server_packets::opcodes::SYSTEM_MESSAGE)
+            .contains(&server_packets::sm_ids::YOU_HAVE_EARNED_S1),
+        "earned SM"
+    );
+    // Java refreshes the client purely through `InventoryUpdate`, and a
+    // first-time item is change type 1 (add) — `PlayerInventory.addItem`'s
+    // `addNewItem` arm. A brand-new stack announced as 2 (modify) names an
+    // object id the client has no slot for.
+    let iu = pkts
+        .iter()
+        .find(|p| p[0] == server_packets::opcodes::INVENTORY_UPDATE)
+        .expect("InventoryUpdate for the first pelt");
+    assert_eq!(
+        i16::from_le_bytes(iu[1..3].try_into().unwrap()),
+        1,
+        "one entry"
+    );
+    assert_eq!(
+        i16::from_le_bytes(iu[3..5].try_into().unwrap()),
+        1,
+        "change type 1 (add) for a newly created stack"
+    );
+    assert!(sound_names(&pkts).contains(&"ItemSound.quest_itemget".to_string()));
+
+    // 38 more pelts, then the 40th kill flips cond 2 (+ mark + middle).
+    inventory::add_inventory_item(&mut world, 3001, 702, 38).unwrap();
+    let wolf2 = NPC_OID + 2;
+    add_test_npc(&mut world, wolf2, 20442, "Monster", 5, 30, 0, 0);
+    npc::npc_do_die(&mut world, wolf2, 3001);
+    let pkts = drain(&mut rx);
+    assert_eq!(inv_count(&world), 40);
+    {
+        let quests = world
+            .objects
+            .get_component::<model::components::social::Quests>(&3001)
+            .unwrap();
+        assert_eq!(quests.0["Q00258_BringWolfPelts"].cond(), 2);
+    }
+    let mark = pkts
+        .iter()
+        .find(|p| is_ex(p, server_packets::opcodes::EX_SHOW_QUEST_MARK))
+        .expect("quest mark");
+    // CT_0 `ExShowQuestMark` carries only the quest id.
+    assert_eq!(i32::from_le_bytes(mark[3..7].try_into().unwrap()), 258);
+    assert!(sound_names(&pkts).contains(&"ItemSound.quest_middle".to_string()));
+    // The mirror of the first kill: this pelt merged into a stack the client
+    // already has, so change type 2 (modify) — Java's `addModifiedItem` arm.
+    let iu = pkts
+        .iter()
+        .find(|p| p[0] == server_packets::opcodes::INVENTORY_UPDATE)
+        .expect("InventoryUpdate for the 40th pelt");
+    assert_eq!(
+        i16::from_le_bytes(iu[3..5].try_into().unwrap()),
+        2,
+        "change type 2 (modify) when the stack already existed"
+    );
+
+    // Turn-in: roll 0 → Cotton Shirt + jackpot; pelts destroyed; repeatable exit.
+    drain_db(&mut db_rx);
+    world.force_roll(0);
+    handle_request_bypass_to_server(
+        &mut world,
+        1,
+        &bypass_body(&format!("npc_{NPC_OID}_Quest Q00258_BringWolfPelts")),
+    );
+    let pkts = drain(&mut rx);
+    assert_eq!(inv_count(&world), 0, "pelts destroyed on exit");
+    // `takeItems` retires the row with a change-type-3 `InventoryUpdate` entry.
+    assert_eq!(
+        world
+            .objects
+            .get_component::<Inventory>(&3001)
+            .unwrap()
+            .count_of(390),
+        1,
+        "Cotton Shirt rewarded on roll 0"
+    );
+    assert!(
+        !world
+            .objects
+            .get_component::<model::components::social::Quests>(&3001)
+            .unwrap()
+            .0
+            .contains_key("Q00258_BringWolfPelts"),
+        "repeatable exit forgets the quest"
+    );
+    assert!(sound_names(&pkts).contains(&"ItemSound.quest_jackpot".to_string()));
+    // The removal reaches the client as a removed-type InventoryUpdate.
+    assert!(
+        pkts.iter()
+            .any(|p| p[0] == server_packets::opcodes::INVENTORY_UPDATE
+                && i16::from_le_bytes([p[3], p[4]]) == 3),
+        "InventoryUpdate with change type 3 (removed)"
+    );
+    // Memory-first: the pelts are gone from the Inventory component and the
+    // quest from the Quests component (both asserted above); the flush reconcile
+    // deletes their rows — no per-action DB write.
+
+    // Re-talk: the quest is takeable again (CREATED intro window).
+    handle_request_bypass_to_server(&mut world, 1, &bypass_body(&format!("npc_{NPC_OID}_Quest")));
+    let pkts = drain(&mut rx);
+    assert!(
+        pkts.iter()
+            .any(|p| p[0] == server_packets::opcodes::NPC_HTML_MESSAGE),
+        "repeatable re-offer"
+    );
+}
+
+/// Q00261 Collector's Dream: accept → kill spiders for 8 legs → 700 adena,
+/// repeatable. The max-level gate (21) refuses an over-levelled starter.
+
+#[test]
+fn q00258_rewards_and_gates() {
+    const Q: &str = "Q00258_BringWolfPelts";
+    let mut items = quest_rows([702]);
+    items.extend([29, 22, 1119, 426].map(|id| (id, "Reward", false)));
+    let (mut w, mut rx, n) = setup(2, &items, &[30001]);
+    talk_page!(w, rx, n[0], Q, "30001-01.htm");
+    event_page!(w, rx, n[0], Q, "30001-03.htm", "30001-03.htm");
+    assert!(!quest_started(&w, PLAYER, Q));
+    set_level(&mut w, 3);
+    event_page!(w, rx, n[0], Q, "30001-03.htm", "30001-03.htm");
+    talk_page!(w, rx, n[0], Q, "30001-05.htm");
+    // 1D16: 1–5 pants, 6–8 shirt, 9–12 gloves, 13–15 tunic.
+    for (roll, reward) in [(5, 29), (6, 22), (12, 1119), (13, 426)] {
+        seed_started(&mut w, PLAYER, Q, 2);
+        give(&mut w, 702, 40);
+        w.force_roll(roll);
+        talk_page!(w, rx, n[0], Q, "30001-06.htm");
+        assert_eq!(item_count(&w, PLAYER, reward), 1, "roll {roll}");
+        assert!(!quest_started(&w, PLAYER, Q));
+    }
+}
+
+#[test]
+fn q00257_the_guard_is_busy() {
+    const Q: &str = "Q00257_TheGuardIsBusy";
+    let mut items = quest_rows([1084, 752, 1085, 1086]);
+    items.extend([(5789, "Soulshot", false), (5790, "Spiritshot", false)]);
+    let (mut w, mut rx, n) = setup(5, &items, &[30039]);
+    talk_page!(w, rx, n[0], Q, "30039-01.htm");
+    set_level(&mut w, 6);
+    talk_page!(w, rx, n[0], Q, "30039-02.htm");
+    event_page!(w, rx, n[0], Q, "30039-03.htm", "30039-03.htm");
+    assert_eq!(item_count(&w, PLAYER, 1084), 1);
+    talk_page!(w, rx, n[0], Q, "30039-04.htm");
+    // Amulets and necklaces at 5/10, fangs at 2, 4 or 5/10 by werewolf.
+    for (mob, hit, miss) in [(20006, 4, 5), (20093, 4, 5), (20342, 1, 2), (20343, 3, 4), (20132, 4, 5)] {
+        kill_with(&mut w, mob, &[hit]);
+        kill_with(&mut w, mob, &[miss]);
+    }
+    assert_eq!([752, 1085, 1086].map(|i| item_count(&w, PLAYER, i)), [1, 1, 3]);
+    // 10 + 20 + 3 × 20 adena; a newbie fighter's first turn-in adds 6000 shots.
+    let adena = adena_of(&w, PLAYER);
+    drain(&mut rx);
+    talk_page!(w, rx, n[0], Q, "30039-07.htm");
+    assert_eq!(adena_of(&w, PLAYER) - adena, 90);
+    assert_eq!(item_count(&w, PLAYER, 5789), 6000);
+    // Ten items or more: +1000; the shots came once.
+    give(&mut w, 752, 10);
+    let adena = adena_of(&w, PLAYER);
+    talk_page!(w, rx, n[0], Q, "30039-07.htm");
+    assert_eq!(adena_of(&w, PLAYER) - adena, 1100);
+    assert_eq!(item_count(&w, PLAYER, 5789), 6000);
+    // Quitting takes the mark; a new run gives no shots again
+    // (`NEWBIE_SHOTS_RECEIVED` is a player variable).
+    event_page!(w, rx, n[0], Q, "30039-05.htm", "30039-05.htm");
+    assert_eq!((item_count(&w, PLAYER, 1084), quest_started(&w, PLAYER, Q)), (0, false));
+    talk_page!(w, rx, n[0], Q, "30039-02.htm");
+    event_page!(w, rx, n[0], Q, "30039-03.htm", "30039-03.htm");
+    give(&mut w, 752, 1);
+    talk_page!(w, rx, n[0], Q, "30039-07.htm");
+    assert_eq!(item_count(&w, PLAYER, 5789), 6000);
+}
+
+/// The newbie shots by class: a human mystic gets spiritshots, an orc
+/// mystic soulshots.
+#[test]
+fn q00257_newbie_shots_by_class() {
+    const Q: &str = "Q00257_TheGuardIsBusy";
+    for (race, class, item, count) in [(HUMAN, 10, 5790, 3000), (ORC, 49, 5789, 6000)] {
+        let mut items = quest_rows([1084, 752, 1085, 1086]);
+        items.extend([(5789, "Soulshot", false), (5790, "Spiritshot", false)]);
+        let (mut w, mut rx, n) = setup(6, &items, &[30039]);
+        load_categories(&mut w);
+        set_race(&mut w, race);
+        set_class(&mut w, class);
+        seed_started(&mut w, PLAYER, Q, 1);
+        give(&mut w, 752, 1);
+        drain(&mut rx);
+        talk_page!(w, rx, n[0], Q, "30039-07.htm");
+        assert_eq!(item_count(&w, PLAYER, item), count, "class {class}");
+    }
+}
+
+#[test]
+fn q00259_request_from_the_farm_owner() {
+    const Q: &str = "Q00259_RequestFromTheFarmOwner";
+    const INCORRECT: &str = "<html><body>Incorrect item count</body></html>";
+    let mut items = quest_rows([1495]);
+    items.extend([(1061, "Healing Potion", false), (17, "Wooden Arrow", false)]);
+    // Edmond, Marius.
+    let (mut w, mut rx, n) = setup(14, &items, &[30497, 30405]);
+    talk_page!(w, rx, n[0], Q, "30497-01.htm");
+    set_level(&mut w, 15);
+    talk_page!(w, rx, n[0], Q, "30497-02.htm");
+    event_page!(w, rx, n[0], Q, "30497-03.htm", "30497-03.htm");
+    talk_page!(w, rx, n[0], Q, "30497-04.htm");
+    for mob in [20103, 20106, 20108] {
+        kill_with(&mut w, mob, &[]);
+    }
+    assert_eq!(item_count(&w, PLAYER, 1495), 3);
+    talk_page!(w, rx, n[1], Q, "30405-01.htm");
+    give(&mut w, 1495, 7);
+    talk_page!(w, rx, n[1], Q, "30405-02.htm");
+    event_page!(w, rx, n[1], Q, "30405-07.htm", "30405-06.htm");
+    event_page!(w, rx, n[1], Q, "30405-04.htm", "30405-04.htm");
+    assert_eq!((item_count(&w, PLAYER, 1495), item_count(&w, PLAYER, 1061)), (0, 2));
+    assert_eq!(event(&mut w, &mut rx, Q, "30405-05.htm"), Some(INCORRECT.to_string()));
+    event_page!(w, rx, n[1], Q, "30405-07.htm", "30405-07.htm");
+    give(&mut w, 1495, 10);
+    event_page!(w, rx, n[1], Q, "30405-05.htm", "30405-05.htm");
+    assert_eq!(item_count(&w, PLAYER, 17), 250);
+    // Edmond pays 25 a skin, +250 for ten or more.
+    give(&mut w, 1495, 12);
+    let adena = adena_of(&w, PLAYER);
+    talk_page!(w, rx, n[0], Q, "30497-05.htm");
+    assert_eq!(adena_of(&w, PLAYER) - adena, 12 * 25 + 250);
+    give(&mut w, 1495, 9);
+    let adena = adena_of(&w, PLAYER);
+    talk_page!(w, rx, n[0], Q, "30497-05.htm");
+    assert_eq!(adena_of(&w, PLAYER) - adena, 9 * 25);
+    event_page!(w, rx, n[0], Q, "30497-06.htm", "30497-06.htm");
+    assert!(!quest_started(&w, PLAYER, Q));
+}
+
+#[test]
+fn q00260_orc_hunting() {
+    const Q: &str = "Q00260_OrcHunting";
+    let mut items = quest_rows([1114, 1115]);
+    items.extend([(5789, "Soulshot", false), (5790, "Spiritshot", false)]);
+    let (mut w, mut rx, n) = setup(6, &items, &[30221]);
+    load_categories(&mut w);
+    talk_page!(w, rx, n[0], Q, "30221-00.htm");
+    event_page!(w, rx, n[0], Q, "30221-03.htm", "30221-03.htm");
+    assert!(!quest_started(&w, PLAYER, Q));
+    set_race(&mut w, 1);
+    set_level(&mut w, 5);
+    talk_page!(w, rx, n[0], Q, "30221-01.htm");
+    set_level(&mut w, 6);
+    talk_page!(w, rx, n[0], Q, "30221-02.htm");
+    event_page!(w, rx, n[0], Q, "30221-03.htm", "30221-03.htm");
+    talk_page!(w, rx, n[0], Q, "30221-04.htm");
+    kill_with(&mut w, 20468, &[4]);
+    kill_with(&mut w, 20469, &[5]);
+    kill_with(&mut w, 20473, &[4]);
+    assert_eq!([1114, 1115].map(|i| item_count(&w, PLAYER, i)), [1, 1]);
+    // An elven mystic's first turn-in: 12 + 30 adena and 3000 spiritshots.
+    set_class(&mut w, 25);
+    let adena = adena_of(&w, PLAYER);
+    talk_page!(w, rx, n[0], Q, "30221-05.htm");
+    assert_eq!(adena_of(&w, PLAYER) - adena, 42);
+    assert_eq!(item_count(&w, PLAYER, 5790), 3000);
+    give(&mut w, 1115, 10);
+    let adena = adena_of(&w, PLAYER);
+    talk_page!(w, rx, n[0], Q, "30221-05.htm");
+    assert_eq!(adena_of(&w, PLAYER) - adena, 300 + 1000);
+    event_page!(w, rx, n[0], Q, "30221-06.htm", "30221-06.htm");
+    assert!(!quest_started(&w, PLAYER, Q));
+}
+
+#[test]
+fn q00261_collectors_dream() {
+    const Q: &str = "Q00261_CollectorsDream";
+    let (mut w, mut rx, n) = setup(14, &quest_rows([1087]), &[30222]);
+    talk_page!(w, rx, n[0], Q, "30222-01.htm");
+    set_level(&mut w, 15);
+    talk_page!(w, rx, n[0], Q, "30222-02.htm");
+    event_page!(w, rx, n[0], Q, "30222-03.htm", "30222-03.htm");
+    give(&mut w, 1087, 6);
+    kill_with(&mut w, 20308, &[]);
+    assert_eq!(quest_cond(&w, PLAYER, Q), Some(1));
+    talk_page!(w, rx, n[0], Q, "30222-04.htm");
+    kill_with(&mut w, 20460, &[]);
+    assert_eq!(quest_cond(&w, PLAYER, Q), Some(2));
+    let (adena, exp) = (adena_of(&w, PLAYER), w.objects.get_component::<Player>(&PLAYER).unwrap().exp);
+    talk_page!(w, rx, n[0], Q, "30222-05.htm");
+    assert_eq!(adena_of(&w, PLAYER) - adena, 1000);
+    assert_eq!(w.objects.get_component::<Player>(&PLAYER).unwrap().exp - exp, 2000);
+    assert_eq!(item_count(&w, PLAYER, 1087), 0);
+    assert!(!quest_started(&w, PLAYER, Q));
+}
+
+#[test]
+fn q00262_trade_with_the_ivory_tower() {
+    const Q: &str = "Q00262_TradeWithTheIvoryTower";
+    let (mut w, mut rx, n) = setup(7, &quest_rows([707]), &[30137]);
+    talk_page!(w, rx, n[0], Q, "30137-01.htm");
+    set_level(&mut w, 8);
+    talk_page!(w, rx, n[0], Q, "30137-02.htm");
+    event_page!(w, rx, n[0], Q, "30137-03.htm", "30137-03.htm");
+    // 4/10 from 20400, 3/10 from 20007.
+    kill_with(&mut w, 20400, &[3]);
+    kill_with(&mut w, 20400, &[4]);
+    kill_with(&mut w, 20007, &[3]);
+    kill_with(&mut w, 20007, &[2]);
+    assert_eq!(item_count(&w, PLAYER, 707), 2);
+    talk_page!(w, rx, n[0], Q, "30137-04.htm");
+    give(&mut w, 707, 7);
+    kill_with(&mut w, 20007, &[0]);
+    assert_eq!(quest_cond(&w, PLAYER, Q), Some(2));
+    let adena = adena_of(&w, PLAYER);
+    talk_page!(w, rx, n[0], Q, "30137-05.htm");
+    assert_eq!(adena_of(&w, PLAYER) - adena, 3000);
+    assert!(!quest_started(&w, PLAYER, Q));
+}
+
+/// Also `AltVillagesRepQuestReward`: with it on, no +1000 for ten items.
+#[test]
+fn q00263_orc_subjugation() {
+    const Q: &str = "Q00263_OrcSubjugation";
+    let (mut w, mut rx, n) = setup(8, &quest_rows([1116, 1117]), &[30346]);
+    talk_page!(w, rx, n[0], Q, "30346-00.htm");
+    set_race(&mut w, 2);
+    set_level(&mut w, 7);
+    talk_page!(w, rx, n[0], Q, "30346-01.htm");
+    set_level(&mut w, 8);
+    talk_page!(w, rx, n[0], Q, "30346-02.htm");
+    event_page!(w, rx, n[0], Q, "30346-03.htm", "30346-03.htm");
+    talk_page!(w, rx, n[0], Q, "30346-04.htm");
+    // Half the kills drop: an amulet from 20385, a necklace from the rest.
+    kill_with(&mut w, 20385, &[0]);
+    kill_with(&mut w, 20386, &[0]);
+    kill_with(&mut w, 20387, &[1]);
+    assert_eq!([1116, 1117].map(|i| item_count(&w, PLAYER, i)), [1, 1]);
+    give(&mut w, 1116, 8);
+    let adena = adena_of(&w, PLAYER);
+    talk_page!(w, rx, n[0], Q, "30346-05.htm");
+    assert_eq!(adena_of(&w, PLAYER) - adena, 9 * 20 + 30 + 1000);
+    w.cfg.general.alt_villages_rep_quest_reward = true;
+    give(&mut w, 1116, 10);
+    let adena = adena_of(&w, PLAYER);
+    talk_page!(w, rx, n[0], Q, "30346-05.htm");
+    assert_eq!(adena_of(&w, PLAYER) - adena, 200);
+    event_page!(w, rx, n[0], Q, "30346-06.htm", "30346-06.htm");
+    assert!(!quest_started(&w, PLAYER, Q));
+}

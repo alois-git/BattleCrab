@@ -1,37 +1,103 @@
-//! Orc Subjugation (263) — port of
-//! `dist/game/data/scripts/quests/Q00263_OrcSubjugation/`. Dark Elf only:
-//! Kayleen buys Balor Orc amulets (8a) and necklaces (10a, +1100 for 10+
-//! total); each registered monster drops its own item at 50%.
+//! Orc Subjugation (263) — CT_0 port of
+//! `dist/game/data/scripts/quests/Q00263_OrcSubjugation/Q00263_OrcSubjugation.java`.
 
-use super::orc_amulet_hunt::OrcAmuletHuntData;
+use crate::game_loop::quests::{QuestCtx, QuestScript, QuestSound};
+use crate::model::quest::state;
 
-const KAYLEEN: i32 = 30346;
+// Items
 const ORC_AMULET: i32 = 1116;
 const ORC_NECKLACE: i32 = 1117;
-/// monster id → dropped item.
-const MONSTERS: [(i32, i32); 4] = [
-    (20385, ORC_AMULET),
-    (20386, ORC_NECKLACE),
-    (20387, ORC_NECKLACE),
-    (20388, ORC_NECKLACE),
-];
+
+const KAYLEEN: i32 = 30346;
+const MONSTERS: [i32; 4] = [20385, 20386, 20387, 20388];
 const RACE_DARK_ELF: i32 = 2;
 
-pub fn data() -> OrcAmuletHuntData {
-    OrcAmuletHuntData {
-        id: 263,
-        name: "Q00263_OrcSubjugation",
-        html_dir: "quests/Q00263_OrcSubjugation",
-        npc: KAYLEEN,
-        amulet: ORC_AMULET,
-        necklace: ORC_NECKLACE,
-        monsters: &MONSTERS,
-        min_level: 8,
-        race: RACE_DARK_ELF,
-        amulet_price: 8,
-        necklace_price: 10,
-        bulk_bonus: 1100,
-        wrong_race_page: "30346-01.htm",
-        too_low_page: "30346-02.htm",
+pub struct Q00263OrcSubjugation;
+
+impl QuestScript for Q00263OrcSubjugation {
+    fn id(&self) -> i32 {
+        263
+    }
+    fn name(&self) -> &'static str {
+        "Q00263_OrcSubjugation"
+    }
+    fn description(&self) -> &'static str {
+        "Orc Subjugation"
+    }
+    fn html_dir(&self) -> &'static str {
+        "quests/Q00263_OrcSubjugation"
+    }
+    fn start_npcs(&self) -> &[i32] {
+        &[KAYLEEN]
+    }
+    fn talk_npcs(&self) -> &[i32] {
+        &[KAYLEEN]
+    }
+    fn kill_npcs(&self) -> &[i32] {
+        &MONSTERS
+    }
+    fn quest_items(&self) -> &[i32] {
+        &[ORC_AMULET, ORC_NECKLACE]
+    }
+
+    fn on_event(&self, ctx: &mut QuestCtx, event: &str) -> Option<String> {
+        if !ctx.has_qs() {
+            return Some(event.to_string());
+        }
+        if event == "30346-03.htm"
+            && ctx.is_created()
+            && ctx.player_race() == RACE_DARK_ELF
+            && ctx.player_level() >= 8
+        {
+            ctx.start_quest();
+        } else if event == "30346-06.htm" && ctx.is_started() {
+            ctx.exit_quest(true, true);
+        }
+        Some(event.to_string())
+    }
+
+    fn on_talk(&self, ctx: &mut QuestCtx) -> Option<String> {
+        let mut htmltext = ctx.no_quest_html();
+        ctx.ensure_qs();
+        match ctx.state() {
+            state::CREATED => {
+                htmltext = if ctx.player_race() != RACE_DARK_ELF {
+                    "30346-00.htm"
+                } else if ctx.player_level() < 8 {
+                    "30346-01.htm"
+                } else {
+                    "30346-02.htm"
+                }
+                .into();
+            }
+            state::STARTED => {
+                let amulet = ctx.quest_items_count(ORC_AMULET);
+                let necklace = ctx.quest_items_count(ORC_NECKLACE);
+                if amulet == 0 && necklace == 0 {
+                    htmltext = "30346-04.htm".into();
+                } else {
+                    htmltext = "30346-05.htm".into();
+                    ctx.take_items(ORC_AMULET, -1);
+                    ctx.take_items(ORC_NECKLACE, -1);
+                    let mut reward = amulet * 20 + necklace * 30;
+                    if !ctx.alt_villages_rep_quest_reward() && amulet + necklace >= 10 {
+                        reward += 1000;
+                    }
+                    ctx.give_adena(reward, true);
+                }
+            }
+            _ => {}
+        }
+        Some(htmltext)
+    }
+
+    fn on_kill(&self, ctx: &mut QuestCtx) {
+        if !ctx.has_qs() || !ctx.is_cond(1) {
+            return;
+        }
+        if ctx.roll_bool() {
+            ctx.give_items(if ctx.npc_id == 20385 { ORC_AMULET } else { ORC_NECKLACE }, 1);
+            ctx.play_sound(QuestSound::ITEMSOUND_QUEST_ITEMGET);
+        }
     }
 }

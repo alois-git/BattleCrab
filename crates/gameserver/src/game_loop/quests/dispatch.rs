@@ -70,7 +70,7 @@ fn show_quest_window_all(world: &mut World, client_id: u32, player: i32, npc_oid
             return;
         }
     }
-    let real = |q: &Arc<dyn QuestScript>| q.id() > 0 && q.id() < 20000 && q.id() != 255;
+    let real = |q: &Arc<dyn QuestScript>| q.id() > 0 && q.id() < 20000;
     let has_state = |world: &World, q: &Arc<dyn QuestScript>| {
         world
             .objects
@@ -560,7 +560,30 @@ pub(crate) fn handle_tutorial_bypass(world: &mut World, client_id: u32, bypass: 
             None => (rest, ""),
         };
         process_quest_event(world, client_id, player, 0, name, event);
+    } else {
+        // CT_0: a bypass no handler owns goes to Q255 as an event (the
+        // tutorial pages' `link TEnn`).
+        notify_tutorial_event(world, player, bypass);
     }
+}
+
+/// CT_0's core → tutorial calls: `player.getQuestState("Q00255_Tutorial")`,
+/// then `qs.getQuest().notifyEvent(event, null, player)` when it exists.
+/// Used by the client-event packet, level-up (`CE40`), death (`CE30`) and
+/// low HP (`CE45`).
+pub(crate) fn notify_tutorial_event(world: &mut World, player: i32, event: &str) {
+    let name = crate::scripts::tutorial::QUEST_NAME;
+    let has_state = world
+        .objects
+        .get_component::<Quests>(&player)
+        .is_some_and(|q| q.0.contains_key(name));
+    if !has_state {
+        return;
+    }
+    let Some(client_id) = helpers::client_for_player(world, player) else {
+        return;
+    };
+    process_quest_event(world, client_id, player, 0, name, event);
 }
 
 /// The `onSpawn` notification: a registered NPC just (re)spawned. No player

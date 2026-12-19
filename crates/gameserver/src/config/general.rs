@@ -138,6 +138,10 @@ pub struct GeneralConfig {
     /// on. Java's own default is `false` too, so nothing changes unless an
     /// operator turns it on.
     pub jail_disable_transaction: bool,
+    /// `AltVillagesRepQuestReward` (dist `False`): when on, the starter
+    /// villages' repeatable quests (Q257–Q263…) skip their extra adena for a
+    /// turn-in of 10+ items.
+    pub alt_villages_rep_quest_reward: bool,
     /// `JailDisableChat` (dist `True`): a jailed character without
     /// `PlayerCondOverride.CHAT_CONDITIONS` is refused chat.
     ///
@@ -693,6 +697,7 @@ impl GeneralConfig {
                 .collect(),
             jail_disable_transaction: p
                 .get_bool("JailDisableTransaction", d.jail_disable_transaction),
+            alt_villages_rep_quest_reward: p.get_bool("AltVillagesRepQuestReward", false),
             // Java's code default is `true`, not the derived `Default`'s false.
             jail_disable_chat: p.get_bool("JailDisableChat", true),
             // Java's code default is `true` (not `d.allow_water`, which the
