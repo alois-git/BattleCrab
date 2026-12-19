@@ -1,412 +1,215 @@
 //! Q00211-Q00216 — the first class trials: Challenger, Duty, Seeker,
 //! Scholar, Pilgrim and Guildsman.
 
-use super::super::*;
+use super::*;
 
 #[test]
-fn quest_q00211_trial_of_the_challenger() {
-    let (mut world, _db, _l) = quest_test_world();
-    let mut items: Vec<(i32, &str, bool)> = [2628, 2629, 2630, 2631, 2632]
-        .iter()
-        .map(|&id| (id, "Q211", true))
-        .collect();
-    for id in [2627, 1904, 1936, 1940, 1943, 1946, 2918, 2927, 2030] {
-        items.push((id, "reward", false));
-    }
-    add_quest_items(&mut world, &items);
-    for id in [27110, 27112, 27113, 27114] {
-        register_npc(&mut world, id, "Monster", 40);
-    }
-    world
-        .data
-        .npc_data
-        .insert_for_test(crate::data::npc_data::default_template(30647));
-    world
-        .data
-        .npc_data
-        .insert_for_test(crate::data::npc_data::default_template(30646));
-    let kash = NPC_OID;
-    let martian = NPC_OID + 1;
-    let raldo = NPC_OID + 2;
-    let filaur = NPC_OID + 3;
-    let chest = NPC_OID + 4;
-    for (oid, npc) in [
-        (kash, 30644),
-        (martian, 30645),
-        (raldo, 30646),
-        (filaur, 30535),
-        (chest, 30647),
-    ] {
-        add_test_npc(&mut world, oid, npc, "Folk", 40, 100, 0, 0);
-    }
-    let _rx = ingame_player(&mut world, 1, 3001, 0, 0, 0);
-    {
-        let p = world.objects.get_component_mut::<Player>(&3001).unwrap();
-        p.level = 40;
-        p.class_id = 1; // Warrior (WARRIOR_GROUP)
-    }
-    let q = "Q00211_TrialOfTheChallenger";
-    let ev = |w: &mut World, npc: i32, e: &str| {
-        handle_request_bypass_to_server(w, 1, &bypass_body(&format!("npc_{npc}_Quest {q} {e}")));
-    };
-    let talk = |w: &mut World, npc: i32| {
-        handle_request_bypass_to_server(w, 1, &bypass_body(&format!("npc_{npc}_Quest {q}")));
-    };
-    let mut kill = mob_killer(NPC_OID + 30, 40, 3001, 30, 0);
-    talk(&mut world, kash);
-    ev(&mut world, kash, "30644-06.htm"); // startQuest, cond 1
-    assert_eq!(quest_cond(&world, 3001, q), Some(1));
-    kill(&mut world, 27110); // Shyslassys → Scroll + Broken Key + chest, cond 2
-    assert_eq!(item_count(&world, 3001, 2631), 1, "Scroll of Shyslassys");
-    assert_eq!(item_count(&world, 3001, 2632), 1, "Broken Key");
-    assert_eq!(quest_cond(&world, 3001, q), Some(2));
-    assert!(
-        !npcs_of(&mut world, 30647).is_empty(),
-        "Shyslassys conjures a chest"
-    );
-    // Chest gamble: force the jackpot (roll(10) < 2), then the top reward tier (roll > 90).
-    world.force_roll(0); // roll(10) = 0 → jackpot
-    world.force_roll(95); // roll(100) = 95 → top tier
-    talk(&mut world, chest);
-    ev(&mut world, chest, "30647-02.html");
-    assert_eq!(
-        item_count(&world, 3001, 2918),
-        1,
-        "jackpot: Mithril Scale Gaiters Material"
-    );
-    assert_eq!(
-        item_count(&world, 3001, 2927),
-        1,
-        "jackpot: Brigamdine Gauntlet Pattern"
-    );
-    assert_eq!(
-        item_count(&world, 3001, 2632),
-        0,
-        "Broken Key consumed by the gamble"
-    );
-    talk(&mut world, kash); // Scroll → Letter of Kash, cond 3
-    assert_eq!(item_count(&world, 3001, 2628), 1, "Letter of Kash");
-    assert_eq!(quest_cond(&world, 3001, q), Some(3));
-    talk(&mut world, martian);
-    ev(&mut world, martian, "30645-02.html"); // cond 4
-    assert_eq!(quest_cond(&world, 3001, q), Some(4));
-    kill(&mut world, 27112); // Gorr → Watcher's Eye 1, cond 5
-    assert_eq!(item_count(&world, 3001, 2629), 1, "Watcher's Eye 1");
-    assert_eq!(quest_cond(&world, 3001, q), Some(5));
-    talk(&mut world, martian); // Eye 1 → cond 6
-    assert_eq!(quest_cond(&world, 3001, q), Some(6));
-    kill(&mut world, 27113); // Baraham → Watcher's Eye 2 + Raldo, cond 7
-    assert_eq!(item_count(&world, 3001, 2630), 1, "Watcher's Eye 2");
-    assert_eq!(quest_cond(&world, 3001, q), Some(7));
-    talk(&mut world, raldo);
-    ev(&mut world, raldo, "30646-04.html"); // Eye 2 → cond 8
-    assert_eq!(quest_cond(&world, 3001, q), Some(8));
-    talk(&mut world, filaur); // cond 9
-    assert_eq!(quest_cond(&world, 3001, q), Some(9));
-    kill(&mut world, 27114); // Queen of Succubus → cond 10
-    assert_eq!(quest_cond(&world, 3001, q), Some(10));
-    // Completion at Raldo.
-    let a = item_count(&world, 3001, 57);
-    talk(&mut world, raldo);
-    assert_eq!(
-        item_count(&world, 3001, 2627),
-        1,
-        "Mark of the Challenger awarded"
-    );
-    assert_eq!(
-        item_count(&world, 3001, 57),
-        a + 194556,
-        "final adena reward"
-    );
-    assert_ne!(
-        quest_cond(&world, 3001, q),
-        Some(10),
-        "one-time quest finished"
-    );
+fn q00211_trial_of_the_challenger() {
+    const Q: &str = "Q00211_TrialOfTheChallenger";
+    let mut items = quest_rows(&[2628, 2629, 2630, 2631, 2632]);
+    items.extend([(2627, "Mark of Challenger", false), (7562, "Dimensional Diamond", false), (1940, "Iron Boots Design", false)]);
+    // Kash, Martien, Raldo, Filaur.
+    let (mut w, mut rx, n) = setup(35, &items, &[30644, 30645, 30646, 30535]);
+    talk_page!(w, rx, n[0], Q, "30644-02.htm");
+    set_class(&mut w, 1); // WARRIOR
+    set_level(&mut w, 34);
+    talk_page!(w, rx, n[0], Q, "30644-01.htm");
+    set_level(&mut w, 35);
+    talk_page!(w, rx, n[0], Q, "30644-03.htm");
+    event_page!(w, rx, n[0], Q, "30644-05.htm", "30644-05.htm");
+    assert_eq!(quest_cond(&w, PLAYER, Q), Some(1));
+    // Shyslassys: scroll + broken key, and the chest appears where it fell.
+    register_npc(&mut w, 30647, "Folk", 40);
+    kill_with(&mut w, 27110, &[]);
+    assert_eq!(quest_cond(&w, PLAYER, Q), Some(2));
+    assert_eq!(item_count(&w, PLAYER, 2632), 1);
+    let chest = *npcs_of(&mut w, 30647).first().expect("chest spawned");
+    talk_page!(w, rx, n[0], Q, "30644-07.htm");
+    assert_eq!(quest_cond(&w, PLAYER, Q), Some(3));
+    assert_eq!(item_count(&w, PLAYER, 2631), 0);
+    talk_page!(w, rx, n[1], Q, "30645-01.htm");
+    event_page!(w, rx, n[1], Q, "30645-02.htm", "30645-02.htm");
+    assert_eq!(item_count(&w, PLAYER, 2628), 0, "letter handed over");
+    kill_with(&mut w, 27112, &[]);
+    assert_eq!(quest_cond(&w, PLAYER, Q), Some(5));
+    talk_page!(w, rx, n[1], Q, "30645-04.htm");
+    assert_eq!(quest_cond(&w, PLAYER, Q), Some(6));
+    // Baraham: the second eye, and Raldo shows up.
+    register_npc(&mut w, 30646, "Folk", 40);
+    kill_with(&mut w, 27113, &[]);
+    assert_eq!(quest_cond(&w, PLAYER, Q), Some(7));
+    assert_eq!(npcs_of(&mut w, 30646).len(), 2, "Raldo spawned");
+    talk_page!(w, rx, n[2], Q, "30646-01.htm");
+    event_page!(w, rx, n[2], Q, "30646-04.htm", "30646-04.htm");
+    assert_eq!(quest_cond(&w, PLAYER, Q), Some(8));
+    talk_page!(w, rx, n[3], Q, "30535-03.htm");
+    set_level(&mut w, 36);
+    talk_page!(w, rx, n[3], Q, "30535-01.htm");
+    talk_page!(w, rx, n[3], Q, "30535-02.htm");
+    kill_with(&mut w, 27114, &[]);
+    assert_eq!(quest_cond(&w, PLAYER, Q), Some(10));
+    // The chest: getRandom(10) = 2 is no jackpot → 1 + getRandom(1000) adena.
+    talk_page!(w, rx, chest, Q, "30647-01.htm");
+    let adena = item_count(&w, PLAYER, 57);
+    w.force_rolls([2, 499]);
+    event_page!(w, rx, chest, Q, "30647-04.htm", "30647-02.htm");
+    assert_eq!(item_count(&w, PLAYER, 57) - adena, 500);
+    assert_eq!(item_count(&w, PLAYER, 2632), 0);
+    // Jackpot (1 < 2), getRandom(100) = 40 → the Iron Boots Design.
+    give(&mut w, 2632, 1);
+    w.force_rolls([1, 40]);
+    event_page!(w, rx, chest, Q, "30647-04.htm", "30647-03.htm");
+    assert_eq!(item_count(&w, PLAYER, 1940), 1);
+    // No key: the page as is, nothing changes.
+    event_page!(w, rx, chest, Q, "30647-04.htm", "30647-04.htm");
+    talk_page!(w, rx, n[2], Q, "30646-07.htm");
+    assert_eq!(item_count(&w, PLAYER, 2627), 1);
+    assert_eq!(item_count(&w, PLAYER, 7562), 8);
+    assert!(quest_completed(&w, PLAYER, Q));
 }
 
 #[test]
-fn quest_q00212_trial_of_duty() {
-    let (mut world, _db, _l) = quest_test_world();
-    let mut items: Vec<(i32, &str, bool)> = [
-        2634, 2635, 2636, 2637, 2638, 2639, 2640, 2641, 2643, 2644, 2645, 2646, 3027,
-    ]
-    .iter()
-    .map(|&id| (id, "Q212", true))
-    .collect();
-    items.push((2633, "Mark of Duty", false));
-    add_quest_items(&mut world, &items);
-    for id in [20190, 27119, 20200, 20144, 20577, 20270, 30656] {
-        register_npc_hp(&mut world, id, "Monster", 40, 100_000.0);
+fn q00212_trial_of_duty() {
+    const Q: &str = "Q00212_TrialOfDuty";
+    let mut items = quest_rows(&(2634..=2646).chain([3027]).collect::<Vec<_>>());
+    items.extend([(2633, "Mark of Duty", false), (7562, "Dimensional Diamond", false)]);
+    // Hannavalt, Aron, Kiel, Silvershadow, Dustin, Collin.
+    let (mut w, mut rx, n) = setup(35, &items, &[30109, 30653, 30654, 30655, 30116, 30311]);
+    talk_page!(w, rx, n[0], Q, "30109-02.htm");
+    set_class(&mut w, 4); // KNIGHT
+    talk_page!(w, rx, n[0], Q, "30109-03.htm");
+    event_page!(w, rx, n[0], Q, "30109-04.htm", "30109-04.htm");
+    talk_page!(w, rx, n[0], Q, "30109-04a.htm");
+    talk_page!(w, rx, n[1], Q, "30653-01.htm");
+    assert_eq!(item_count(&w, PLAYER, 3027), 1, "Old Knight's Sword");
+    // A Skeleton calls Hatus' spirit 1 time in 10.
+    register_npc(&mut w, 27119, "Monster", 40);
+    kill_with(&mut w, 20190, &[1]);
+    assert!(npcs_of(&mut w, 27119).is_empty());
+    drain(&mut rx);
+    kill_with(&mut w, 20190, &[0]);
+    assert_eq!(npcs_of(&mut w, 27119).len(), 1);
+    assert!(sound_names(&drain(&mut rx)).iter().any(|s| s == "ItemSound.quest_before_battle"));
+    // The tear only falls to the Old Knight's Sword.
+    kill_with(&mut w, 27119, &[]);
+    assert_eq!(quest_cond(&w, PLAYER, Q), Some(2));
+    equip_weapon_row(&mut w, PLAYER, 3027);
+    kill_with(&mut w, 27119, &[]);
+    assert_eq!(quest_cond(&w, PLAYER, Q), Some(3));
+    talk_page!(w, rx, n[1], Q, "30653-03.htm");
+    assert_eq!(item_count(&w, PLAYER, 2635), 0);
+    talk_page!(w, rx, n[2], Q, "30654-01.htm");
+    give(&mut w, 2638, 9);
+    kill_with(&mut w, 20200, &[]);
+    assert_eq!(quest_cond(&w, PLAYER, Q), Some(6));
+    assert_eq!((item_count(&w, PLAYER, 2638), item_count(&w, PLAYER, 2639)), (0, 1));
+    talk_page!(w, rx, n[2], Q, "30654-03.htm");
+    // Talianus' spirit: 33 %.
+    register_npc(&mut w, 30656, "Folk", 40);
+    kill_with(&mut w, 20144, &[33]);
+    assert_eq!(quest_cond(&w, PLAYER, Q), Some(7));
+    kill_with(&mut w, 20144, &[32]);
+    assert_eq!(quest_cond(&w, PLAYER, Q), Some(8));
+    let spirit = *npcs_of(&mut w, 30656).first().expect("spirit spawned");
+    talk_page!(w, rx, spirit, Q, "30656-01.htm");
+    assert_eq!(quest_cond(&w, PLAYER, Q), Some(9));
+    assert!(npcs_of(&mut w, 30656).is_empty(), "the spirit leaves");
+    talk_page!(w, rx, n[2], Q, "30654-05.htm");
+    talk_page!(w, rx, n[3], Q, "30655-02.htm");
+    give(&mut w, 2641, 19);
+    kill_with(&mut w, 20580, &[]);
+    assert_eq!(quest_cond(&w, PLAYER, Q), Some(12));
+    talk_page!(w, rx, n[3], Q, "30655-04.htm");
+    talk_page!(w, rx, n[4], Q, "30116-01.htm");
+    event_page!(w, rx, n[4], Q, "30116-05.htm", "30116-05.htm");
+    assert_eq!(quest_cond(&w, PLAYER, Q), Some(14));
+    // Breka Orc Overlords: getRandomBoolean, skull → ribs → shin.
+    kill_with(&mut w, 20270, &[1]);
+    assert_eq!(item_count(&w, PLAYER, 2643), 0);
+    for i in 0..3 {
+        kill_with(&mut w, 20270, &[0]);
     }
-    let hanna = NPC_OID;
-    let aron = NPC_OID + 1;
-    let kiel = NPC_OID + 2;
-    let isael = NPC_OID + 3;
-    let dustin = NPC_OID + 4;
-    let collin = NPC_OID + 5;
-    let talianus = NPC_OID + 6;
-    for (oid, npc) in [
-        (hanna, 30109),
-        (aron, 30653),
-        (kiel, 30654),
-        (isael, 30655),
-        (dustin, 30116),
-        (collin, 30311),
-        (talianus, 30656),
-    ] {
-        add_test_npc(&mut world, oid, npc, "Folk", 40, 100, 0, 0);
-    }
-    let _rx = ingame_player(&mut world, 1, 3001, 0, 0, 0);
-    {
-        let p = world.objects.get_component_mut::<Player>(&3001).unwrap();
-        p.level = 40;
-        p.class_id = 4; // Knight (KNIGHT_GROUP)
-    }
-    world.data.categories.insert_for_test("KNIGHT_GROUP", &[4]);
-    let q = "Q00212_TrialOfDuty";
-    let ev = |w: &mut World, npc: i32, e: &str| {
-        handle_request_bypass_to_server(w, 1, &bypass_body(&format!("npc_{npc}_Quest {q} {e}")));
-    };
-    let talk = |w: &mut World, npc: i32| {
-        handle_request_bypass_to_server(w, 1, &bypass_body(&format!("npc_{npc}_Quest {q}")));
-    };
-    let mut kill = mob_killer(NPC_OID + 30, 40, 3001, 30, 0);
-    talk(&mut world, hanna);
-    ev(&mut world, hanna, "quest_accept");
-    assert_eq!(quest_memo(&world, 3001, q), 1, "accepted → memo 1");
-    talk(&mut world, aron); // Old Knight's Sword, memo 2, cond 2
-    assert_eq!(item_count(&world, 3001, 3027), 1, "Old Knight's Sword");
-    assert_eq!(quest_cond(&world, 3001, q), Some(2));
-    // Escalating flag conjures Sir Herod's spirit off skeletons.
-    kill(&mut world, 20190); // flag 0 → 1 (threshold 0, no spawn)
-    assert!(
-        npcs_of(&mut world, 27119).is_empty(),
-        "flag 0: no spawn yet"
-    );
-    world.force_roll(5); // roll(100)=5 < flag(1)*10 → spawn
-    kill(&mut world, 20190);
-    assert_eq!(
-        npcs_of(&mut world, 27119).len(),
-        1,
-        "flag 1: Sir Herod conjured"
-    );
-    // Only the Old Knight's Sword yields the Knight's Tear.
-    equip_weapon_row(&mut world, 3001, 3027);
-    kill(&mut world, 27119); // memo 2 + sword → Knight's Tear, memo 3, cond 3
-    assert_eq!(item_count(&world, 3001, 2635), 1, "Knight's Tear");
-    assert_eq!(quest_cond(&world, 3001, q), Some(3));
-    talk(&mut world, aron); // tear + sword → memo 4, cond 4
-    assert_eq!(quest_cond(&world, 3001, q), Some(4));
-    talk(&mut world, kiel); // memo 5, cond 5
-    assert_eq!(quest_cond(&world, 3001, q), Some(5));
-    // 10 report pieces via giveItemRandomly.
-    inject(&mut world, 3001, 0x0212_0000, 2638, 9);
-    kill(&mut world, 20200); // Strain: 10th piece → Talianus's Report, cond 6
-    assert_eq!(item_count(&world, 3001, 2639), 1, "Talianus's Report");
-    assert_eq!(quest_cond(&world, 3001, q), Some(6));
-    talk(&mut world, kiel); // report → Mirror of Orpic, memo 6, cond 7
-    assert_eq!(item_count(&world, 3001, 2636), 1, "Mirror of Orpic");
-    assert_eq!(quest_cond(&world, 3001, q), Some(7));
-    // Escalating flag conjures Sir Talianus's spirit off Hangman Trees (needs flag >= 4).
-    for _ in 0..4 {
-        kill(&mut world, 20144); // flags 0..3, thresholds <= 0: no spawn
-    }
-    assert!(
-        npcs_of(&mut world, 30656).len() <= 1,
-        "spirit not conjured below flag 4"
-    );
-    world.force_roll(10); // roll(100)=10 < (flag(4)-3)*33=33 → spawn
-    kill(&mut world, 20144);
-    assert_eq!(
-        quest_cond(&world, 3001, q),
-        Some(8),
-        "Sir Talianus conjured → cond 8"
-    );
-    talk(&mut world, talianus); // mirror + report → Tear of Confession, memo 7, cond 9
-    assert_eq!(item_count(&world, 3001, 2637), 1, "Tear of Confession");
-    assert_eq!(quest_cond(&world, 3001, q), Some(9));
-    talk(&mut world, kiel); // confession → memo 8, cond 10
-    assert_eq!(quest_cond(&world, 3001, q), Some(10));
-    talk(&mut world, isael); // memo 9, cond 11
-    assert_eq!(quest_cond(&world, 3001, q), Some(11));
-    // 20 militia articles via giveItemRandomly.
-    inject(&mut world, 3001, 0x0212_0001, 2641, 19);
-    kill(&mut world, 20577); // Leto: 20th article → cond 12
-    assert_eq!(quest_cond(&world, 3001, q), Some(12));
-    talk(&mut world, isael); // 20 articles → Tear of Loyalty, memo 10, cond 13
-    assert_eq!(item_count(&world, 3001, 2640), 1, "Tear of Loyalty");
-    assert_eq!(
-        item_count(&world, 3001, 2641),
-        0,
-        "militia articles consumed"
-    );
-    assert_eq!(quest_cond(&world, 3001, q), Some(13));
-    talk(&mut world, dustin);
-    ev(&mut world, dustin, "30116-05.html"); // loyalty → memo 11, cond 14
-    assert_eq!(quest_cond(&world, 3001, q), Some(14));
-    // Athebaldt's three bones off Breka Orc Prefects.
-    kill(&mut world, 20270); // skull
-    kill(&mut world, 20270); // ribs
-    kill(&mut world, 20270); // shin → cond 15
-    assert_eq!(item_count(&world, 3001, 2645), 1, "Athebaldt's Shin");
-    assert_eq!(quest_cond(&world, 3001, q), Some(15));
-    talk(&mut world, dustin); // bones → Saint's Ashes Urn, memo 12, cond 16
-    assert_eq!(
-        item_count(&world, 3001, 2641),
-        1,
-        "Saint's Ashes Urn (shares id 2641)"
-    );
-    assert_eq!(quest_cond(&world, 3001, q), Some(16));
-    talk(&mut world, collin); // urn → Letter of Windawood, memo 13, cond 17
-    assert_eq!(item_count(&world, 3001, 2646), 1, "Letter of Windawood");
-    assert_eq!(quest_cond(&world, 3001, q), Some(17));
-    talk(&mut world, dustin); // Windawood → Letter of Dustin, memo 14, cond 18
-    assert_eq!(item_count(&world, 3001, 2634), 1, "Letter of Dustin");
-    assert_eq!(quest_cond(&world, 3001, q), Some(18));
-    // Completion at Hannavalt.
-    let a = item_count(&world, 3001, 57);
-    talk(&mut world, hanna);
-    assert_eq!(item_count(&world, 3001, 2633), 1, "Mark of Duty awarded");
-    assert_eq!(
-        item_count(&world, 3001, 57),
-        a + 138968,
-        "final adena reward"
-    );
-    assert_ne!(
-        quest_cond(&world, 3001, q),
-        Some(18),
-        "one-time quest finished"
-    );
+    assert_eq!(quest_cond(&w, PLAYER, Q), Some(15));
+    talk_page!(w, rx, n[4], Q, "30116-07.htm");
+    talk_page!(w, rx, n[5], Q, "30311-01.htm");
+    talk_page!(w, rx, n[4], Q, "30116-08.htm");
+    assert_eq!(quest_cond(&w, PLAYER, Q), Some(18));
+    talk_page!(w, rx, n[0], Q, "30109-05.htm");
+    assert_eq!(item_count(&w, PLAYER, 2633), 1);
+    assert_eq!(item_count(&w, PLAYER, 7562), 8);
+    assert!(quest_completed(&w, PLAYER, Q));
 }
 
 #[test]
-fn quest_q00213_trial_of_the_seeker() {
-    let (mut world, _db, _l) = quest_test_world();
-    let mut items: Vec<(i32, &str, bool)> = (2647..=2672).map(|id| (id, "Q213", true)).collect();
-    items.push((2673, "Mark of Seeker", false));
-    add_quest_items(&mut world, &items);
-    for id in [
-        20198, 20211, 20495, 20080, 20249, 20158, 20234, 20270, 20088, 20580,
-    ] {
-        register_npc(&mut world, id, "Monster", 40);
+fn q00213_trial_of_the_seeker() {
+    const Q: &str = "Q00213_TrialOfTheSeeker";
+    let mut items = quest_rows(&(2647..=2672).collect::<Vec<_>>());
+    items.extend([(2673, "Mark of Seeker", false), (7562, "Dimensional Diamond", false)]);
+    // Dufner, Terry, Viktor, Marina, Brunon.
+    let (mut w, mut rx, n) = setup(35, &items, &[30106, 30064, 30684, 30715, 30526]);
+    talk_page!(w, rx, n[0], Q, "30106-00.htm");
+    set_class(&mut w, 7); // ROGUE
+    talk_page!(w, rx, n[0], Q, "30106-03.htm");
+    event_page!(w, rx, n[0], Q, "30106-05.htm", "30106-05.htm");
+    assert_eq!(item_count(&w, PLAYER, 2647), 1);
+    talk_page!(w, rx, n[1], Q, "30064-01.htm");
+    event_page!(w, rx, n[1], Q, "30064-03.htm", "30064-03.htm");
+    kill_with(&mut w, 20198, &[10]);
+    assert_eq!(quest_cond(&w, PLAYER, Q), Some(2));
+    kill_with(&mut w, 20198, &[9]);
+    assert_eq!(quest_cond(&w, PLAYER, Q), Some(3));
+    talk_page!(w, rx, n[1], Q, "30064-05.htm");
+    event_page!(w, rx, n[1], Q, "30064-06.htm", "30064-06.htm");
+    // The four runestones, 25 % each; the last one → cond 5.
+    kill_with(&mut w, 20080, &[25]);
+    assert_eq!(item_count(&w, PLAYER, 2656), 0);
+    for (i, mob) in [20080, 20211, 20249].into_iter().enumerate() {
+        kill_with(&mut w, mob, &[24]);
     }
-    let dufner = NPC_OID;
-    let terry = NPC_OID + 1;
-    let viktor = NPC_OID + 2;
-    let marina = NPC_OID + 3;
-    let brunon = NPC_OID + 4;
-    for (oid, npc) in [
-        (dufner, 30106),
-        (terry, 30064),
-        (viktor, 30684),
-        (marina, 30715),
-        (brunon, 30526),
-    ] {
-        add_test_npc(&mut world, oid, npc, "Folk", 40, 100, 0, 0);
+    assert_eq!(quest_cond(&w, PLAYER, Q), Some(4));
+    kill_with(&mut w, 20495, &[0]);
+    assert_eq!(quest_cond(&w, PLAYER, Q), Some(5));
+    talk_page!(w, rx, n[1], Q, "30064-09.htm");
+    event_page!(w, rx, n[1], Q, "30064-10.htm", "30064-10.htm");
+    assert_eq!(quest_cond(&w, PLAYER, Q), Some(6));
+    talk_page!(w, rx, n[2], Q, "30684-01.htm");
+    event_page!(w, rx, n[2], Q, "30684-05.htm", "30684-05.htm");
+    talk_page!(w, rx, n[1], Q, "30064-12.htm");
+    talk_page!(w, rx, n[2], Q, "30684-12.htm");
+    event_page!(w, rx, n[2], Q, "30684-11.htm", "30684-11.htm");
+    assert_eq!(quest_cond(&w, PLAYER, Q), Some(9));
+    for id in [2650, 2651, 2652, 2658] {
+        assert_eq!(item_count(&w, PLAYER, id), 0, "{id} taken");
     }
-    let _rx = ingame_player(&mut world, 1, 3001, 0, 0, 0);
-    {
-        let p = world.objects.get_component_mut::<Player>(&3001).unwrap();
-        p.level = 40;
-        p.class_id = 7; // Rogue
+    give(&mut w, 2660, 9);
+    kill_with(&mut w, 20158, &[29]);
+    assert_eq!(quest_cond(&w, PLAYER, Q), Some(10));
+    talk_page!(w, rx, n[2], Q, "30684-14.htm");
+    event_page!(w, rx, n[2], Q, "30684-15.htm", "30684-15.htm");
+    assert_eq!(item_count(&w, PLAYER, 2660), 0);
+    talk_page!(w, rx, n[3], Q, "30715-01.htm");
+    event_page!(w, rx, n[3], Q, "30715-02.htm", "30715-02.htm");
+    talk_page!(w, rx, n[4], Q, "30526-01.htm");
+    talk_page!(w, rx, n[3], Q, "30715-04.htm");
+    event_page!(w, rx, n[3], Q, "30715-05.htm", "30715-05.htm");
+    assert_eq!(quest_cond(&w, PLAYER, Q), Some(14));
+    // Below 36 Terry keeps the result and hands out his third order.
+    talk_page!(w, rx, n[1], Q, "30064-15.htm");
+    event_page!(w, rx, n[1], Q, "30064-18.htm", "30064-17.htm");
+    assert_eq!(item_count(&w, PLAYER, 2666), 1);
+    talk_page!(w, rx, n[1], Q, "30064-20.htm");
+    set_level(&mut w, 36);
+    talk_page!(w, rx, n[1], Q, "30064-21.htm");
+    assert_eq!(quest_cond(&w, PLAYER, Q), Some(15));
+    for (i, mob) in [20234, 20270, 20088, 20580].into_iter().enumerate() {
+        kill_with(&mut w, mob, &[0]);
     }
-    let q = "Q00213_TrialOfTheSeeker";
-    let ev = |w: &mut World, npc: i32, e: &str| {
-        handle_request_bypass_to_server(w, 1, &bypass_body(&format!("npc_{npc}_Quest {q} {e}")));
-    };
-    let talk = |w: &mut World, npc: i32| {
-        handle_request_bypass_to_server(w, 1, &bypass_body(&format!("npc_{npc}_Quest {q}")));
-    };
-    let mut kill = mob_killer(NPC_OID + 30, 40, 3001, 30, 0);
-    talk(&mut world, dufner);
-    ev(&mut world, dufner, "ACCEPT");
-    assert_eq!(quest_cond(&world, 3001, q), Some(1));
-    assert_eq!(item_count(&world, 3001, 2647), 1, "Dufner's Letter");
-    talk(&mut world, terry);
-    ev(&mut world, terry, "30064-03.html"); // Dufner's Letter → 1st Order, cond 2
-    assert_eq!(quest_cond(&world, 3001, q), Some(2));
-    world.force_roll(0); // getRandomBoolean → true
-    kill(&mut world, 20198); // Neer Ghoul → Mysterious Spirit Ore, cond 3
-    assert_eq!(item_count(&world, 3001, 2653), 1, "Mysterious Spirit Ore");
-    assert_eq!(quest_cond(&world, 3001, q), Some(3));
-    talk(&mut world, terry);
-    ev(&mut world, terry, "30064-06.html"); // 1st Order → 2nd Order, cond 4
-    assert_eq!(quest_cond(&world, 3001, q), Some(4));
-    // Four class spirit ores (set completes in order; last → cond 5).
-    kill(&mut world, 20211); // Ol Mahum
-    kill(&mut world, 20495); // Turek
-    kill(&mut world, 20080); // Ant
-    assert_ne!(
-        quest_cond(&world, 3001, q),
-        Some(5),
-        "three ores is not the set"
-    );
-    kill(&mut world, 20249); // Turak Bugbear → set complete, cond 5
-    assert_eq!(quest_cond(&world, 3001, q), Some(5));
-    talk(&mut world, terry);
-    ev(&mut world, terry, "30064-10.html"); // ores → Terry's Letter + Box, cond 6
-    assert_eq!(item_count(&world, 3001, 2650), 1, "Terry's Letter");
-    assert_eq!(quest_cond(&world, 3001, q), Some(6));
-    talk(&mut world, viktor);
-    ev(&mut world, viktor, "30684-05.html"); // Terry's Letter → Viktor's Letter, cond 7
-    assert_eq!(quest_cond(&world, 3001, q), Some(7));
-    talk(&mut world, terry); // Viktor's Letter → Hawkeye's Letter, cond 8
-    assert_eq!(item_count(&world, 3001, 2652), 1, "Hawkeye's Letter");
-    assert_eq!(quest_cond(&world, 3001, q), Some(8));
-    talk(&mut world, viktor);
-    ev(&mut world, viktor, "30684-11.html"); // → Viktor's Request, cond 9
-    assert_eq!(item_count(&world, 3001, 2659), 1, "Viktor's Request");
-    assert_eq!(quest_cond(&world, 3001, q), Some(9));
-    inject(&mut world, 3001, 0x0213_0000, 2660, 9); // 9 Medusa Scales
-    kill(&mut world, 20158); // 10th scale → cond 10
-    assert_eq!(quest_cond(&world, 3001, q), Some(10));
-    talk(&mut world, viktor);
-    ev(&mut world, viktor, "30684-15.html"); // → Shilen's Ore + Analysis Request, cond 11
-    assert_eq!(item_count(&world, 3001, 2661), 1, "Shilen's Spirit Ore");
-    assert_eq!(quest_cond(&world, 3001, q), Some(11));
-    talk(&mut world, marina);
-    ev(&mut world, marina, "30715-02.html"); // → Marina's Letter, cond 12
-    assert_eq!(item_count(&world, 3001, 2663), 1, "Marina's Letter");
-    assert_eq!(quest_cond(&world, 3001, q), Some(12));
-    talk(&mut world, brunon); // Marina's Letter → Experiment Tools, cond 13
-    assert_eq!(item_count(&world, 3001, 2664), 1, "Experiment Tools");
-    assert_eq!(quest_cond(&world, 3001, q), Some(13));
-    talk(&mut world, marina);
-    ev(&mut world, marina, "30715-05.html"); // → Analysis Result, cond 14
-    assert_eq!(item_count(&world, 3001, 2665), 1, "Analysis Result");
-    assert_eq!(quest_cond(&world, 3001, q), Some(14));
-    talk(&mut world, terry);
-    ev(&mut world, terry, "30064-18.html"); // → List of Host, cond 15
-    assert_eq!(item_count(&world, 3001, 2667), 1, "List of Host");
-    assert_eq!(quest_cond(&world, 3001, q), Some(15));
-    // Four Abyss spirit ores.
-    kill(&mut world, 20234); // Marsh Stakato Drone
-    kill(&mut world, 20270); // Breka Orc Overlord
-    kill(&mut world, 20088); // Ant Warrior Captain
-    kill(&mut world, 20580); // Leto Lizardman Warrior → set complete, cond 16
-    assert_eq!(quest_cond(&world, 3001, q), Some(16));
-    talk(&mut world, terry); // abyss ores → Terry's Report, cond 17
-    assert_eq!(item_count(&world, 3001, 2672), 1, "Terry's Report");
-    assert_eq!(quest_cond(&world, 3001, q), Some(17));
-    // Completion at Dufner.
-    let a = item_count(&world, 3001, 57);
-    talk(&mut world, dufner);
-    assert_eq!(
-        item_count(&world, 3001, 2673),
-        1,
-        "Mark of the Seeker awarded"
-    );
-    assert_eq!(
-        item_count(&world, 3001, 57),
-        a + 187606,
-        "final adena reward"
-    );
-    assert_ne!(
-        quest_cond(&world, 3001, q),
-        Some(17),
-        "one-time quest finished"
-    );
+    assert_eq!(quest_cond(&w, PLAYER, Q), Some(17));
+    talk_page!(w, rx, n[1], Q, "30064-23.htm");
+    talk_page!(w, rx, n[1], Q, "30064-24.htm");
+    talk_page!(w, rx, n[0], Q, "30106-08.htm");
+    assert_eq!(item_count(&w, PLAYER, 2673), 1);
+    assert!(quest_completed(&w, PLAYER, Q));
 }
 
 #[test]
