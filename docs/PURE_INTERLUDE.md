@@ -376,6 +376,10 @@ Kept CT_0 bugs:
 - Q234: the weapon-exchange bypasses check no cond, so any quest state can
   trade a B-grade weapon for an A-grade one plus a Star of Destiny (pinned
   by a test).
+- Q420: Mimyu's hatching bypasses (`30747-12/13/14`) check no quest step.
+  Java only accepts bypasses from pages it served, but this port does not
+  check that, so any player with the quest window open (CREATED state) can
+  send `30747-13` and get a Dragonflute of Twilight (pinned by a test).
 - Q241: Caradine's cond-21 page links `31740-05`, which acts only at cond
   19, so the quest cannot be finished through the dialogue.
 - Q255: `tutorial_newbie004a.htm` (fighters) names spiritshots and
@@ -408,6 +412,9 @@ Q503 Imperial Gravekeeper times its Dark Heal on the game clock, not the wall
 clock, and its other cast conditions are the NPC cast's own checks.
 Q508–Q510 and Q503 skip Java's second "leader within 1500" check on kill,
 which the leader lookup already makes.
+Q421 moves the hatchling's pet row to the strider bugle in memory too
+(`PlayerPets`), since this port keeps the rows loaded from login. Q422's
+`Pk` bypass with the Penitent Manacles gone serves no page (Java throws).
 
 Open points: Seven Signs (Q505: the rift posts answer "no cabal" until it
 exists), clan-hall sieges (Q504: the Bandit Stronghold never opens its

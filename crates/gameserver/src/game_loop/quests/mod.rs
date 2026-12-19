@@ -191,6 +191,7 @@ mod ctx;
 mod ctx_batch1;
 mod ctx_batch2;
 mod ctx_clan;
+mod ctx_pets;
 mod ctx_ct0;
 mod ctx_items;
 mod ctx_npc;

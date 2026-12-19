@@ -10,6 +10,7 @@ mod ct0_batch1d;
 mod ct0_batch2;
 mod ct0_class_change;
 mod ct0_clan;
+mod ct0_pets;
 mod ct0_q222_q263;
 mod ct0_reference;
 mod engine;
