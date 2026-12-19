@@ -86,4 +86,26 @@ impl QuestCtx<'_> {
     pub fn npc_location(&self, oid: i32) -> Option<(i32, i32, i32, i32)> {
         crate::game_loop::space::position::maybe_position(self.world, oid).map(|p| (p.x, p.y, p.z, p.heading))
     }
+
+    /// CT_0 `player.getParty().getMembers()` for the ctx player: `None` when
+    /// solo or the party is empty (Q246's Barakiel kill).
+    pub fn party_members(&self) -> Option<Vec<i32>> {
+        crate::game_loop::party::party_members(self.world, self.player).filter(|m| !m.is_empty())
+    }
+
+    /// CT_0 `member.calculateDistance3D(npc) <= PlayerConfig.ALT_PARTY_RANGE`
+    /// against the in-context NPC, centre to centre.
+    pub fn within_party_range_of_npc(&self, member: i32) -> bool {
+        let range = f64::from(self.world.cfg.character.alt_party_range);
+        crate::geo::distance::within_3d(self.world, member, self.npc, range)
+    }
+
+    /// CT_0 `player.setNoble(noble)`: the flag, the noble skills, the
+    /// refreshed skill list and UserInfo (Q247).
+    pub fn set_noble(&mut self, noble: bool) {
+        if self.simulated {
+            return;
+        }
+        crate::game_loop::admin::hero::set_noble(self.world, self.player, noble);
+    }
 }

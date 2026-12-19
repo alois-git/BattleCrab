@@ -224,6 +224,10 @@ pub mod q00232_test_of_the_lord;
 pub mod q00233_test_of_the_war_spirit;
 pub mod q00234_fates_whisper;
 pub mod q00235_mimirs_elixir;
+pub mod q00241_possessor_of_a_precious_soul_1;
+pub mod q00242_possessor_of_a_precious_soul_2;
+pub mod q00246_possessor_of_a_precious_soul_3;
+pub mod q00247_possessor_of_a_precious_soul_4;
 pub mod q00257_the_guard_is_busy;
 pub mod q00258_bring_wolf_pelts;
 pub mod q00259_request_from_the_farm_owner;
@@ -648,6 +652,10 @@ pub fn build_registry(soul_crystal_npc_ids: Vec<i32>) -> QuestRegistry {
         Arc::new(q00232_test_of_the_lord::Q00232TestOfTheLord::new()),
         Arc::new(q00233_test_of_the_war_spirit::Q00233TestOfTheWarSpirit),
         Arc::new(q00234_fates_whisper::Q00234FatesWhisper),
+        Arc::new(q00241_possessor_of_a_precious_soul_1::Q00241PossessorOfAPreciousSoul1),
+        Arc::new(q00242_possessor_of_a_precious_soul_2::Q00242PossessorOfAPreciousSoul2::new()),
+        Arc::new(q00246_possessor_of_a_precious_soul_3::Q00246PossessorOfAPreciousSoul3),
+        Arc::new(q00247_possessor_of_a_precious_soul_4::Q00247PossessorOfAPreciousSoul4),
         Arc::new(q00401_path_of_the_warrior::Q00401PathOfTheWarrior),
         Arc::new(q00402_path_of_the_human_knight::Q00402PathOfTheHumanKnight),
         Arc::new(q00403_path_of_the_rogue::Q00403PathOfTheRogue),
