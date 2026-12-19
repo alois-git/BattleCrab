@@ -9,6 +9,25 @@ Last updated: 2026-12-18 (after the datapack merge). Read this first when resumi
 
 > **To run the server locally (no Postgres; SQLite) and the test bot, see [`RUNNING.md`](RUNNING.md).**
 
+## Session 2026-12-19 (Linux machine, /home/alo/git/lineage2/BattleCrab)
+Merged into `pure-interlude` (each from an agent worktree branch, then verified: clippy clean,
+`cargo nextest run --workspace` 3649 pass / 73 skipped at `b8250609e`):
+- Karma/PvP `b8ee4fa80` (#7 done): Classic reputation → CT_0 karma (migration `m20261219_000001_ct0_karma`).
+- Skill gaps `ecabbac42`: every learnable CT_0 skill handled except fishing 1312–1315; new Death Penalty system
+  (skill 5076, Black Judge 30981). Not ported: CT_0 GetAgro (chance + faction + forced player attack).
+- Actions + transformations `e5a6c4699`/`0fbb13cee` (#10 done, #14 RequestActionUse done, #17 mostly done):
+  CT_0 RequestActionUse switch, PetSkillData loader, transformations removed, //playmovie, //settruehero removed.
+- Combat formulas `4b5a9af78`: CT_0 Formulas/finalizers/rolls/timing (see ledger "Combat and stat formulas").
+  Merge notes: B's VulnAsMultiplier dropped in favour of A's debuffVuln reader; B's shield-angle helpers
+  dropped (A's `roll_shield` reads `ShieldDefenceAngle`); two target-cancel tests made deterministic (CT_0
+  `calcProbability` has a +30−INT margin).
+- Quest groundwork (Q1) `54be66cdf`/`22df06e4b`: framework at CT_0 parity, `quest_port_brief.md`,
+  `quest_inventory.md/.tsv`, 7 reference ports (Q001 Q037 Q300 Q370 Q401 Q641 Q652).
+**Decision (user):** port all CT_0 quests fresh, delete Classic quest ports; same later for AI/NPC scripts
+(CT_0 `scripts/ai`). Next: quest batches 1–5 (see inventory), then AI/NPC scripts.
+Later idea (user): a C4 (protocol 660) variant — Mobius C4 is CT_0 minus augmentation/duels/cursed weapons/
+academy/pledge skills, ~40 packet layouts differ; do it as a chronicle setting after Interlude parity.
+
 ## Goal (user's words, condensed)
 Adapt the Rust server **BattleCrab** (a port of Mobius *Classic* Interlude,
 protocol 110) into a **pure Interlude** server for the stock Interlude client (protocol 746), as complete as
