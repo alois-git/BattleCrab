@@ -25,10 +25,6 @@ fn set_race(world: &mut World, race: i32) {
     world.objects.get_component_mut::<Player>(&PLAYER).unwrap().race = race;
 }
 
-fn set_level(world: &mut World, level: i32) {
-    world.objects.get_component_mut::<Player>(&PLAYER).unwrap().level = level;
-}
-
 fn give(world: &mut World, item: i32, count: i64) {
     inventory::add_inventory_item(world, PLAYER, item, count).unwrap();
 }
@@ -173,11 +169,11 @@ fn q00154_sacrifice_to_the_sea() {
     talk_page!(w, rx, n[0], Q, "30312-03.htm");
     event_page!(w, rx, n[0], Q, "30312-04.htm", "30312-04.htm");
     talk_page!(w, rx, n[1], Q, "30051-01a.htm");
-    // giveItemRandomly 40 %: 400_000 misses, 399_999 hits; the 10th → cond 2.
-    kill_mob(&mut w, NPC_OID + 100, 20481, 5, 400_000);
+    // giveItemRandomly 40 % (`chance >= random`): 400_001 misses, 400_000 hits; the 10th → cond 2.
+    kill_mob(&mut w, NPC_OID + 100, 20481, 5, 400_001);
     assert_eq!(item_count(&w, PLAYER, 1032), 0);
     give(&mut w, 1032, 9);
-    kill_mob(&mut w, NPC_OID + 101, 20481, 5, 399_999);
+    kill_mob(&mut w, NPC_OID + 101, 20481, 5, 400_000);
     assert_eq!(item_count(&w, PLAYER, 1032), 10);
     assert_eq!(quest_cond(&w, PLAYER, Q), Some(2));
     talk_page!(w, rx, n[0], Q, "30312-08.htm");
@@ -475,6 +471,9 @@ fn q00171_acts_of_evil() {
     talk_page!(w, rx, n[1], Q, "30207-01.htm");
     event_page!(w, rx, n[1], Q, "30207-02.htm", "30207-02.htm");
     // Turek Orc 20496: 530000 / 1e6; the fifth mold brings a support troop.
+    register_npc_vitals(&mut w, 27190, "Monster", 27, 100.0, 50.0);
+    // `addSpawn` refuses (0, 0): step the player off the origin.
+    crate::game_loop::space::position::set_position(&mut w, PLAYER, (1, 0, 0));
     give(&mut w, 4239, 4);
     kill_mob(&mut w, NPC_OID + 100, 20496, 27, 530_000);
     assert_eq!(item_count(&w, PLAYER, 4239), 4);
@@ -556,14 +555,14 @@ fn q00115_the_other_side_of_truth() {
     talk_then(&mut w, &mut rx, n[1], Q, "32018-04.htm");
     assert_eq!(quest_cond(&w, PLAYER, Q), Some(7));
     talk_page!(w, rx, n[2], Q, "Sculpture-03.htm");
-    // The sculpture spawns the suspicious man, who speaks at once and again
-    // on his 3.7 s timer; the tablet is handed over.
-    drain(&mut rx);
+    // The sculpture spawns the suspicious man (at a fixed spot, out of the
+    // player's sight here) for 4 s; the tablet is handed over.
+    register_npc_vitals(&mut w, 32019, "Folk", 70, 100.0, 50.0);
     event_page!(w, rx, n[2], Q, "Sculpture-04a.htm", "Sculpture-04.htm");
     assert_eq!(npcs_of(&mut w, 32019).len(), 1);
     assert_eq!(item_count(&w, PLAYER, 8081), 1, "tablet");
-    advance_ticks(&mut w, 40);
-    assert!(said(&drain(&mut rx), "I see someone. Is this fate?"));
+    advance_ticks(&mut w, 45);
+    assert!(npcs_of(&mut w, 32019).is_empty(), "despawned after 4 s");
     assert_eq!(quest_cond(&w, PLAYER, Q), Some(8));
     talk_page!(w, rx, n[3], Q, "32022-01.htm");
     event(&mut w, &mut rx, Q, "32022-02.htm");
@@ -627,10 +626,10 @@ fn q00117_the_ocean_of_distant_stars() {
     talk_then(&mut w, &mut rx, n[0], Q, "32053-06.htm");
     talk_then(&mut w, &mut rx, n[2], Q, "32052-04.htm");
     assert_eq!(quest_cond(&w, PLAYER, Q), Some(7));
-    // 20 %: 200_000 misses, 199_999 hits (and is the limit of 1).
-    kill_mob(&mut w, NPC_OID + 100, 22023, 40, 200_000);
+    // 20 % (`chance >= random`): 200_001 misses, 200_000 hits (and is the limit of 1).
+    kill_mob(&mut w, NPC_OID + 100, 22023, 40, 200_001);
     assert_eq!(item_count(&w, PLAYER, 8495), 0);
-    kill_mob(&mut w, NPC_OID + 101, 22023, 40, 199_999);
+    kill_mob(&mut w, NPC_OID + 101, 22023, 40, 200_000);
     assert_eq!(item_count(&w, PLAYER, 8495), 1);
     assert_eq!(quest_cond(&w, PLAYER, Q), Some(8));
     talk_then(&mut w, &mut rx, n[2], Q, "32052-06.htm");
@@ -737,10 +736,10 @@ fn q00123_the_leader_and_the_follower_robe_set() {
     talk_page!(w, rx, newyear, Q, "31961-01.htm");
     event(&mut w, &mut rx, Q, "31961-03.htm");
     give(&mut w, 8549, 9);
-    // 70 %: 700_000 misses.
-    kill_mob(&mut w, NPC_OID + 100, 27321, 20, 700_000);
+    // 70 % (`chance >= random`): 700_001 misses, 700_000 hits.
+    kill_mob(&mut w, NPC_OID + 100, 27321, 20, 700_001);
     assert_eq!(quest_cond(&w, PLAYER, Q), Some(1));
-    kill_mob(&mut w, NPC_OID + 101, 27321, 20, 699_999);
+    kill_mob(&mut w, NPC_OID + 101, 27321, 20, 700_000);
     assert_eq!(quest_cond(&w, PLAYER, Q), Some(2));
     talk(&mut w, &mut rx, newyear, Q);
     event_page!(w, rx, newyear, Q, "31961-05f.html", "31961-05f.html");
