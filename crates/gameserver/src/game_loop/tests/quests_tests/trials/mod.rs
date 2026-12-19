@@ -2,7 +2,6 @@
 //! chain each quest belongs to.
 
 mod first_class;
-mod pet_quest;
 mod testimonies;
 mod tests_of_arms;
 mod tests_of_craft;

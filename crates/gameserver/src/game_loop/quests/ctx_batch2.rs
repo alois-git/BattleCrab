@@ -1,0 +1,63 @@
+//! Quest helpers added by the CT_0 quest re-port, batch 2 (Q115–Q227):
+//! the academy sponsor/apprentice reads of Q118/Q123, party membership and
+//! the online-player lookup (`World.getPlayer`). Tested in
+//! `game_loop/tests/quests_tests/ct0_batch2.rs`.
+
+use super::QuestCtx;
+use crate::game_loop::helpers;
+use crate::model::Player;
+use crate::model::components::social::Quests;
+
+impl<'w> QuestCtx<'w> {
+    fn player_component(&self) -> Option<&Player> {
+        self.world.objects.get_component::<Player>(&self.player)
+    }
+
+    /// CT_0 `player.getApprentice()` — the object id of the academy member
+    /// this player sponsors, 0 when none.
+    pub fn apprentice(&self) -> i32 {
+        self.player_component().map_or(0, |p| p.apprentice)
+    }
+
+    /// CT_0 `player.getSponsor()` — the object id of this academy member's
+    /// sponsor, 0 when none.
+    pub fn sponsor(&self) -> i32 {
+        self.player_component().map_or(0, |p| p.sponsor)
+    }
+
+    /// CT_0 `player.getPledgeType()` (`-1` = academy).
+    pub fn pledge_type(&self) -> i32 {
+        self.player_component().map_or(0, |p| p.pledge_type)
+    }
+
+    /// CT_0 `World.getPlayer(objectId) != null` — the player is online.
+    pub fn online_player(&self, oid: i32) -> Option<i32> {
+        (oid > 0 && helpers::client_for_player(self.world, oid).is_some()).then_some(oid)
+    }
+
+    /// CT_0 `player.isInParty()`.
+    pub fn is_in_party(&self) -> bool {
+        crate::game_loop::party::party_members(self.world, self.player)
+            .is_some_and(|m| !m.is_empty())
+    }
+
+    /// CT_0 `player.getQuestState(name)` of another quest, as its state
+    /// (`State.CREATED/STARTED/COMPLETED`); `None` when the player has none.
+    pub fn other_quest_state(&self, quest_name: &str) -> Option<u8> {
+        self.world
+            .objects
+            .get_component::<Quests>(&self.player)
+            .and_then(|q| q.0.get(quest_name))
+            .map(|qs| qs.state)
+    }
+
+    /// CT_0 `player.sendPacket(ExShowSlideshowKamael.STATIC_PACKET)` (Q127):
+    /// `FE 5B 00`, no body.
+    pub fn send_slideshow_kamael(&self) {
+        use crate::network::server_packets::opcodes;
+        let mut w = commons::network::PacketWriter::new();
+        w.write_u8(opcodes::EX);
+        w.write_i16(opcodes::EX_SHOW_SLIDESHOW_KAMAEL);
+        self.send(w.into_bytes());
+    }
+}

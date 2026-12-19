@@ -1,16 +1,17 @@
-//! Meeting the Elroki (124) — `quests/Q00124_MeetingTheElroki`. The Primeval
-//! Isle follow-up to [`Q00110`](super::q00110_to_the_primeval_isle): Marquez
-//! (32113, level 75+) sends the player around the Elroki village — Mushika →
-//! Asamah → Karakawei → Mantarasa — a pure dialog chain (`cond` 1 → 6, no
-//! kills) that ends with a Mantarasa Egg and Asamah's 100013-adena reward.
-use crate::game_loop::quests::{QuestCtx, QuestScript};
+//! Meeting the Elroki (124) — CT_0 port of
+//! `dist/game/data/scripts/quests/Q00124_MeetingTheElroki/Q00124_MeetingTheElroki.java`.
 
+use crate::game_loop::quests::{QuestCtx, QuestScript};
+use crate::model::quest::state;
+
+// NPCs
 const MARQUEZ: i32 = 32113;
 const MUSHIKA: i32 = 32114;
 const ASAMAH: i32 = 32115;
 const KARAKAWEI: i32 = 32117;
 const MANTARASA: i32 = 32118;
-const MANTARASA_EGG: i32 = 8778;
+/// Egg.
+const EGG: i32 = 8778;
 
 pub struct Q00124MeetingTheElroki;
 
@@ -21,6 +22,9 @@ impl QuestScript for Q00124MeetingTheElroki {
     fn name(&self) -> &'static str {
         "Q00124_MeetingTheElroki"
     }
+    fn description(&self) -> &'static str {
+        "Meeting the Elroki"
+    }
     fn html_dir(&self) -> &'static str {
         "quests/Q00124_MeetingTheElroki"
     }
@@ -30,128 +34,122 @@ impl QuestScript for Q00124MeetingTheElroki {
     fn talk_npcs(&self) -> &[i32] {
         &[MARQUEZ, MUSHIKA, ASAMAH, KARAKAWEI, MANTARASA]
     }
-    fn quest_items(&self) -> &[i32] {
-        &[MANTARASA_EGG]
-    }
-
-    fn on_talk(&self, ctx: &mut QuestCtx) -> Option<String> {
-        ctx.ensure_qs();
-        match ctx.npc_id {
-            MARQUEZ => {
-                if ctx.is_created() {
-                    return Some(
-                        if ctx.player_level() < 75 {
-                            "32113-01a.htm"
-                        } else {
-                            "32113-01.htm"
-                        }
-                        .to_string(),
-                    );
-                }
-                if ctx.is_completed() {
-                    return Some(ctx.already_completed_html());
-                }
-                if ctx.is_started() {
-                    return Some(
-                        match ctx.cond() {
-                            1 => "32113-05.html",
-                            2 => "32113-06.html",
-                            3..=5 => "32113-07.html",
-                            _ => return Some(ctx.no_quest_html()),
-                        }
-                        .to_string(),
-                    );
-                }
-                Some(ctx.no_quest_html())
-            }
-            MUSHIKA => {
-                if ctx.is_started() {
-                    return Some(
-                        match ctx.cond() {
-                            1 => "32114-01.html",
-                            2 => "32114-02.html",
-                            _ => "32114-03.html",
-                        }
-                        .to_string(),
-                    );
-                }
-                Some(ctx.no_quest_html())
-            }
-            ASAMAH => {
-                if ctx.is_started() {
-                    match ctx.cond() {
-                        1 | 2 => return Some("32115-01.html".to_string()),
-                        3 => return Some("32115-02.html".to_string()),
-                        4 => return Some("32115-07.html".to_string()),
-                        5 => return Some("32115-08.html".to_string()),
-                        6 if ctx.quest_items_count(MANTARASA_EGG) > 0 => {
-                            ctx.give_adena(100013, true);
-                            ctx.add_exp_and_sp(301922, 30294);
-                            ctx.exit_quest(false, true);
-                            return Some("32115-09.html".to_string());
-                        }
-                        _ => {}
-                    }
-                }
-                Some(ctx.no_quest_html())
-            }
-            KARAKAWEI => {
-                if ctx.is_started() {
-                    return Some(
-                        match ctx.cond() {
-                            1..=3 => "32117-01.html",
-                            4 => "32117-02.html",
-                            5 => "32117-07.html",
-                            6 => "32117-06.html",
-                            _ => return Some(ctx.no_quest_html()),
-                        }
-                        .to_string(),
-                    );
-                }
-                Some(ctx.no_quest_html())
-            }
-            MANTARASA => {
-                if ctx.is_started() {
-                    return Some(
-                        match ctx.cond() {
-                            1..=4 => "32118-01.html",
-                            5 => "32118-03.html",
-                            6 => "32118-02.html",
-                            _ => return Some(ctx.no_quest_html()),
-                        }
-                        .to_string(),
-                    );
-                }
-                Some(ctx.no_quest_html())
-            }
-            _ => Some(ctx.no_quest_html()),
-        }
-    }
 
     fn on_event(&self, ctx: &mut QuestCtx, event: &str) -> Option<String> {
+        let htmltext = event.to_string();
         if !ctx.has_qs() {
-            return Some(ctx.no_quest_html());
+            return Some(htmltext);
         }
         match event {
-            "32113-03.html" => ctx.start_quest(),
-            "32113-04.html" if ctx.is_cond(1) => {
-                ctx.set_cond(2, true);
+            "32113-03.htm" => {
+                if ctx.is_created() && ctx.player_level() >= 75 {
+                    ctx.start_quest();
+                }
             }
-            "32114-04.html" if ctx.is_cond(2) => {
-                ctx.set_cond(3, true);
+            "32113-04.htm" => {
+                if ctx.is_cond(1) {
+                    ctx.set_cond(2, true);
+                }
             }
-            "32115-06.html" if ctx.is_cond(3) => {
-                ctx.set_cond(4, true);
+            "32114-02.htm" => {
+                if ctx.is_cond(2) {
+                    ctx.set_cond(3, true);
+                }
             }
-            "32117-05.html" if ctx.is_cond(4) => {
-                ctx.set_cond(5, true);
+            "32115-04.htm" => {
+                if ctx.is_cond(3) {
+                    ctx.set_cond(4, true);
+                }
             }
-            "32118-04.html" if ctx.is_cond(5) => {
-                ctx.give_items(MANTARASA_EGG, 1);
-                ctx.set_cond(6, true);
+            "32117-02.htm" => {
+                if ctx.is_cond(4) {
+                    ctx.set_var("progress", "1");
+                }
+            }
+            "32117-03.htm" => {
+                if ctx.is_cond(4) {
+                    ctx.set_cond(5, true);
+                }
+            }
+            "32118-02.htm" => {
+                if ctx.is_cond(5) {
+                    ctx.set_cond(6, true);
+                    ctx.give_items(EGG, 1);
+                }
             }
             _ => {}
         }
-        Some(event.to_string())
+        Some(htmltext)
+    }
+
+    fn on_talk(&self, ctx: &mut QuestCtx) -> Option<String> {
+        let mut htmltext = ctx.no_quest_html();
+        ctx.ensure_qs();
+        match ctx.state() {
+            state::CREATED => {
+                htmltext = if ctx.player_level() < 75 {
+                    "32113-01a.htm"
+                } else {
+                    "32113-01.htm"
+                }
+                .into();
+            }
+            state::STARTED => {
+                let cond = ctx.cond();
+                match ctx.npc_id {
+                    MARQUEZ => {
+                        if cond == 1 {
+                            htmltext = "32113-03.htm".into();
+                        } else if cond > 1 {
+                            htmltext = "32113-04a.htm".into();
+                        }
+                    }
+                    MUSHIKA => {
+                        if cond == 2 {
+                            htmltext = "32114-01.htm".into();
+                        } else if cond > 2 {
+                            htmltext = "32114-03.htm".into();
+                        }
+                    }
+                    ASAMAH => {
+                        if cond == 3 {
+                            htmltext = "32115-01.htm".into();
+                        } else if cond == 6 {
+                            htmltext = "32115-05.htm".into();
+                            ctx.take_items(EGG, -1);
+                            ctx.give_adena(71318, true);
+                            ctx.exit_quest(false, true);
+                        }
+                    }
+                    KARAKAWEI => {
+                        if cond == 4 {
+                            htmltext = "32117-01.htm".into();
+                            if ctx.get_int("progress") == 1 {
+                                htmltext = "32117-02.htm".into();
+                            }
+                        } else if cond > 4 {
+                            htmltext = "32117-04.htm".into();
+                        }
+                    }
+                    MANTARASA => {
+                        if cond == 5 {
+                            htmltext = "32118-01.htm".into();
+                        } else if cond > 5 {
+                            htmltext = "32118-03.htm".into();
+                        }
+                    }
+                    _ => {}
+                }
+            }
+            state::COMPLETED => {
+                htmltext = if ctx.npc_id == ASAMAH {
+                    "32115-06.htm".into()
+                } else {
+                    ctx.already_completed_html()
+                };
+            }
+            _ => {}
+        }
+        Some(htmltext)
     }
 }
