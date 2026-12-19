@@ -52,8 +52,14 @@ Merged into `pure-interlude` (each from an agent worktree branch, then verified:
   deleted quest now use CT_0 Q154 (champion quest drop, party kill credit); the two `quest_window` tests
   are ignored until Q404 is re-ported. Q021's tests now take a lock (its Duke/Page statics raced under
   `cargo test`'s parallel threads). Inventory: 171 ported, 173 `new`, no `replace` left.
-- Next: remaining quest batches from the inventory, one agent at a time; consider Q999 Tutorial +
-  `ai/others/NewbieHelper` early (the tutorial's NPC half).
+- First class change Q402–Q418 (branch `quests-q402-q418`): all 17 "Path to…" quests ported from CT_0,
+  41 tests in `quests_tests/ct0_class_change.rs`; the two `quest_window` tests are back on (Q404).
+  188/344 quests ported, 156 left. Kept CT_0 bugs (in `docs/PURE_INTERLUDE.md`): the second ending of
+  Q414 (Tazeer), Q416 (Umos), Q417 (Yasheni) and Q418 (Obi–Hitchi) can never finish; the other ending
+  of each works, so every first class can still be earned.
+- Next, in the user's order: clan quests Q501–Q510 (Q505 needs Seven Signs), then pets Q419–Q422, then
+  the rest of the inventory, one agent at a time. Q999 Tutorial + `ai/others/NewbieHelper` is the
+  tutorial's missing NPC half.
 Later idea (user): a C4 (protocol 660) variant — Mobius C4 is CT_0 minus augmentation/duels/cursed weapons/
 academy/pledge skills, ~40 packet layouts differ; do it as a chronicle setting after Interlude parity.
 

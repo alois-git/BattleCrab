@@ -384,6 +384,15 @@ Kept CT_0 bugs:
 - Q414: Karukia's `30570-07b` (the Tazeer ending) acts only at cond 4 with
   the goblin map, but cond 4 comes from `30570-07a`, which takes the map, so
   the Tazeer ending never starts (pinned by a test).
+- Q416: Umos's ritual `30502-07` acts only at cond 21, but his ending stops
+  at cond 11, so only Moira's ending gives the Mask of Medium (pinned by a
+  test).
+- Q417: Toma's `30556-06b` (Yasheni's ending) acts only at cond 11, which
+  comes from Raut's branch after the Tarantula picture is taken, so only
+  Raut's ending can finish (pinned by a test).
+- Q418: the Obi–Hitchi ending (cond 8–12) finishes only with the first and
+  second pass certificates and the secret box, which that branch never
+  gives, so only Kluto's ending can finish (pinned by a test).
 
 Deviations: Q225, Q226 and Q227 guard Java's null-dereference paths. Q230's
 `onDeath` is not ported (no quest death hook; CT_0 throws there anyway, as
