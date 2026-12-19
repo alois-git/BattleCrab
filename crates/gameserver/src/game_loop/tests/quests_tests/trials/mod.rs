@@ -33,10 +33,6 @@ fn set_level(world: &mut World, level: i32) {
     world.objects.get_component_mut::<Player>(&PLAYER).unwrap().level = level;
 }
 
-fn set_race(world: &mut World, race: i32) {
-    world.objects.get_component_mut::<Player>(&PLAYER).unwrap().race = race;
-}
-
 /// Kill a fresh `npc_id` for the player with the forced `rolls`. The mob
 /// takes the next free NPC object id, so it never lands on an NPC a quest
 /// spawned.
