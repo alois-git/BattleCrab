@@ -487,7 +487,7 @@ Look at `ct0_reference.rs` for one of each.
   `OrderQuestListByQuestId` sorts by id.
 - Seven Signs is missing (Q505), and the CT_0 fishing tables aren't wired
   (Q426). See the inventory's engine table.
-- Quest id 255 (Tutorial) is excluded from the chooser (`dispatch.rs`,
-  `real`): the Classic `scripts/tutorial.rs` registers talk NPCs that CT_0's
-  Q00255 does not. CT_0 has no such exclusion. Remove the `!= 255` when Q255
-  is re-ported (batch 3).
+- Q255 (Tutorial) is a script with id -1, as in CT_0; the core sends it
+  its `UC` / `TEn` / `QMn` / `CEn` events (`quests::notify_tutorial_event`
+  and the global login / mark / pickup hooks). `Q00999_Tutorial` (its NPC
+  half) reads and writes the same state's `Ex` and `ucMemo`.

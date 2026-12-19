@@ -340,8 +340,55 @@ chapters (with Poitan's notes) on the first visit at cond 26 is shown
 `30612-01.htm` sets; that player stays at cond 26 (pinned by
 `q00214_casian_with_every_chapter_on_the_first_visit_stays_at_cond_26`).
 
-Open points: Seven Signs (Q505), CT_0 fishing tables (Q426), quest 255
-excluded from the chooser until Q255 is re-ported.
+Q222–Q263 (inventory batch 1 after the re-split, 26 quests) ported, tests in
+`quests_tests/ct0_q222_q263.rs`; batch helpers in
+`game_loop/quests/ctx_q222.rs`. New: Q241, Q242, Q246, Q247. Q260 and Q263
+no longer share `orc_amulet_hunt.rs` (deleted). New config key
+`AltVillagesRepQuestReward` (`General.ini`, CT_0 default False): on, the
+starter villages' repeatable quests drop their +N adena for 10+ items.
+
+Q255 Tutorial is a script (id -1) as in CT_0, so the chooser's `!= 255`
+exclusion is gone. Its core plumbing is in: character creation stores the
+STARTED state (`NewCharacter::started_quests`), enter-world sends `UC`,
+tutorial links go to it when no handler owns them (`TEnn`),
+`RequestTutorialClientEvent` is live (`CEn`), `TutorialEnableClientEvent`
+is sent, and level-up (`CE40`), damage death (`CE30`), damage to 30 % HP or
+less (`CE45`) and picking up adena or a Blue Gemstone notify it. Not
+covered: CT_0 also sends `CE45` from regeneration and from any other HP set;
+here only damage does. Its NPC half (helpers, supervisors, the gremlin) is
+`Q00999_Tutorial`, not ported yet (batch 5), so the Classic helper dialogue
+is gone until then; `newbie_guide.rs` (Classic) still reads Q255's
+`memoState`, which CT_0's Q255 no longer writes. Classic
+`q00261_collectors_dream::give_newbie_reward` stays only for Classic Q276
+(batch 2); delete it with Q276's re-port.
+
+Kept CT_0 bugs:
+
+- Q223: the Leto lizardmen give the wrong item, so the quest cannot be
+  completed through them.
+- Q230: the foul branch charges the duel owner's var but swaps the current
+  attacker's crystals.
+- Q232: the quest-item list registers Ragna Orc Head twice and leaves out the
+  Ordeal Necklace and the Ragna Chief Notice.
+- Q233: Orim checks the sum of the three trophies (>= 30) but takes 10 of
+  each.
+- Q234: the weapon-exchange bypasses check no cond, so any quest state can
+  trade a B-grade weapon for an A-grade one plus a Star of Destiny (pinned
+  by a test).
+- Q241: Caradine's cond-21 page links `31740-05`, which acts only at cond
+  19, so the quest cannot be finished through the dialogue.
+- Q255: `tutorial_newbie004a.htm` (fighters) names spiritshots and
+  `tutorial_newbie004b.htm` (mystics) "Soulshot for Novice": the two pages
+  are swapped in CT_0's data.
+
+Deviations: Q225, Q226 and Q227 guard Java's null-dereference paths. Q230's
+`onDeath` is not ported (no quest death hook; CT_0 throws there anyway, as
+`killer.asPlayer()` is null right after it sets var 4). Q242 starts its
+`spu` timer with no NPC, because a timer bound to a deleted NPC never fires
+here (CT_0 fires it), and `stopRespawn`/`startRespawn` have no counterpart.
+Q235's Pure Silver comes only from Q373.
+
+Open points: Seven Signs (Q505), CT_0 fishing tables (Q426).
 
 ## Engine follow-ups (not done here)
 

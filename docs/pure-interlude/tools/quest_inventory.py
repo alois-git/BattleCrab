@@ -271,9 +271,9 @@ def write_md(rows, saga_base_loc, deletable, odd, stale, batches):
     w("")
     w("Quest scripts implemented outside `q*.rs` (re-port them in the batch "
       "covering their numbers): `saga.rs` (`SagaQuest`, Q070–Q100 with data in "
-      "`q000NN_saga_*.rs`), `alliance.rs` (Q605/Q611), `orc_amulet_hunt.rs`, "
+      "`q000NN_saga_*.rs`), `alliance.rs` (Q605/Q611), "
       "`newbie_chain.rs`, `tribe_support.rs`, `four_sepulchers.rs` (Q620 name "
-      "reference), `tutorial.rs` (Q255).")
+      "reference).")
     w("")
     with open(os.path.join(OUT, "quest_inventory.md"), "w", encoding="utf-8") as out:
         out.write("\n".join(L))
