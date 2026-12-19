@@ -380,6 +380,9 @@ Kept CT_0 bugs:
   Java only accepts bypasses from pages it served, but this port does not
   check that, so any player with the quest window open (CREATED state) can
   send `30747-13` and get a Dragonflute of Twilight (pinned by a test).
+- Q298: the kill picks a party member at cond 2 but gives the gem to the
+  killer, who may not even have the quest; cond 3 is then set on the member
+  (pinned by a test). Solo it is the same player.
 - Q241: Caradine's cond-21 page links `31740-05`, which acts only at cond
   19, so the quest cannot be finished through the dialogue.
 - Q255: `tutorial_newbie004a.htm` (fighters) names spiritshots and
