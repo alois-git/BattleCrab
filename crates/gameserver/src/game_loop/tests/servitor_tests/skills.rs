@@ -341,22 +341,22 @@ fn a_servitors_buffs_survive_a_relog() {
     );
 }
 
-/// The owner presses one of the summon's action-bar buttons and the
-/// **servitor** casts it. 105 `ServitorSkillUse` rows ship in `ActionData.xml`;
-/// the port handled only hold/attack/stop, so every one of them was dead.
+/// Bind `name` → `(skill_id, 1)` in [`PANTHER`]'s `<parameters>` — how CT_0
+/// summon templates carry the skills their buttons cast.
+fn give_panther_param_skill(world: &mut World, name: &str, skill_id: i32) {
+    let mut tpl = world.data.npc_data.get(PANTHER).unwrap().clone();
+    tpl.ai_skill_params.insert(name.into(), (skill_id, 1));
+    world.data.npc_data.insert_for_test(tpl);
+}
+
+/// CT_0 `RequestActionUse` 43..48 call `useSkill(player, "DDMagic", false)`:
+/// the skill is the one the summon's template binds to that AI parameter.
 #[test]
-fn a_servitor_casts_the_skill_its_action_button_names() {
+fn a_servitor_casts_the_skill_its_template_binds_to_the_button() {
     let (mut world, _db, _l) = servitor_world();
     let _rx = ingame_caster(&mut world, CID, OWNER, 0, 0);
-    const ACTION: i32 = 1000;
-    const SKILL: i32 = 4079;
-    world
-        .data
-        .action_data
-        .insert_servitor_skill_for_test(ACTION, SKILL);
-
-    // Give the servitor template the skill, and register it.
-    give_panther_skill(&mut world, SKILL);
+    const SKILL: i32 = 4261;
+    give_panther_param_skill(&mut world, "DDMagic", SKILL);
     world.data.skill_data.insert_for_test(Skill {
         id: SKILL,
         effects: vec![SkillEffect::Heal { power: 100.0 }],
@@ -370,8 +370,7 @@ fn a_servitor_casts_the_skill_its_action_button_names() {
         .unwrap()
         .cur_hp = 10.0;
 
-    crate::game_loop::servitor::use_servitor_skill(&mut world, OWNER, SKILL);
-    // `start_cast` schedules the finish; run the scheduler out to land it.
+    press(&mut world, 46); // Mew the Cat - Mega Storm Strike ("DDMagic")
     for _ in 0..40 {
         advance_ticks(&mut world, 1);
     }
@@ -387,20 +386,15 @@ fn a_servitor_casts_the_skill_its_action_button_names() {
     );
 }
 
-/// `OWNER_PET` aims at the **owner**, whatever they have selected.
-///
-/// Java writes this out by hand ahead of target resolution (`Summon.useMagic`:
-/// `if (targetType == OWNER_PET) target = _owner`). The port collapsed the type
-/// into `TargetType::Other`, which took the owner's *current selection*
-/// instead — so Master Recharge (4025), the skill every Baby Kookaburra
-/// carries, recharged whatever mob its owner had clicked, and refused with
-/// "invalid target" when they had clicked nothing.
+/// `OWNER_PET` aims at the **owner**, whatever they have selected
+/// (`Summon.useMagic`: `if (targetType == OWNER_PET) target = _owner`).
+/// CT_0 action 45 (Boxer the Unicorn - Master Recharge, "HealMagic").
 #[test]
 fn an_owner_pet_skill_targets_the_owner_not_their_selection() {
     let (mut world, _db, _l) = servitor_world();
     let _rx = ingame_caster(&mut world, CID, OWNER, 0, 0);
     const SKILL: i32 = 4025;
-    give_panther_skill(&mut world, SKILL);
+    give_panther_param_skill(&mut world, "HealMagic", SKILL);
     world.data.skill_data.insert_for_test(Skill {
         id: SKILL,
         level: 1,
@@ -413,8 +407,6 @@ fn an_owner_pet_skill_targets_the_owner_not_their_selection() {
     });
     let servitor = summon_servitor(&mut world, OWNER, PANTHER, 1, 1200, 0, 0).unwrap();
 
-    // The owner is short on MP and — the part that used to break it — has
-    // something else entirely selected.
     world
         .objects
         .get_component_mut::<Vitals>(&OWNER)
@@ -429,7 +421,7 @@ fn an_owner_pet_skill_targets_the_owner_not_their_selection() {
         .objects
         .add_components(&OWNER, TargetRef(Some(servitor)));
 
-    crate::game_loop::servitor::use_servitor_skill(&mut world, OWNER, SKILL);
+    press(&mut world, 45);
     for _ in 0..40 {
         advance_ticks(&mut world, 1);
     }
@@ -445,21 +437,20 @@ fn an_owner_pet_skill_targets_the_owner_not_their_selection() {
     );
 }
 
-/// **A summon may only use skills it actually has.** `ActionData.xml` binds
-/// buttons for every summon in the game, so most rows name a skill this
-/// particular servitor has never had — casting one anyway would let any summon
-/// borrow another's abilities.
+/// **A summon only casts what its own template binds.** A button whose
+/// parameter the summon does not carry (CT_0 `getSkillHolder(name) == null`)
+/// and an id-based button with no `PetSkillData` row (level 0) both cast
+/// nothing.
 #[test]
 fn a_servitor_refuses_a_skill_it_does_not_have() {
     let (mut world, _db, _l) = servitor_world();
     let _rx = ingame_caster(&mut world, CID, OWNER, 0, 0);
-    const SKILL: i32 = 4079;
+    const SKILL: i32 = 5110;
     world.data.skill_data.insert_for_test(Skill {
         id: SKILL,
         effects: vec![SkillEffect::Heal { power: 100.0 }],
         ..Default::default()
     });
-    // The Panther template is left without the skill.
     let servitor = summon_servitor(&mut world, OWNER, PANTHER, 1, 1200, 0, 0).unwrap();
     world
         .objects
@@ -467,11 +458,11 @@ fn a_servitor_refuses_a_skill_it_does_not_have() {
         .unwrap()
         .cur_hp = 10.0;
 
-    crate::game_loop::servitor::use_servitor_skill(&mut world, OWNER, SKILL);
+    press(&mut world, 43); // "DDMagic" — not on the Panther
+    press(&mut world, 1039); // Swoop Cannon - Cannon Fodder (5110) — no PetSkillData row
     for _ in 0..40 {
         advance_ticks(&mut world, 1);
     }
-
     assert_eq!(
         world
             .objects
@@ -481,32 +472,127 @@ fn a_servitor_refuses_a_skill_it_does_not_have() {
         10.0,
         "nothing was cast"
     );
+
+    // With the row, the id-based button casts at the PetSkillData level.
+    world.data.pet_skill_data.insert_for_test(PANTHER, SKILL, 1);
+    press(&mut world, 1039);
+    for _ in 0..40 {
+        advance_ticks(&mut world, 1);
+    }
+    assert!(
+        world
+            .objects
+            .get_component::<Vitals>(&servitor)
+            .unwrap()
+            .cur_hp
+            > 10.0,
+        "the PetSkillData row makes it castable"
+    );
 }
 
-/// The real `ActionData.xml` binds servitor skills — a fixture cannot catch a
-/// parse regression, so read the shipped file.
+/// CT_0 1000 (Siege Hammer) and 41 (Wild Hog Cannon): only a door or an HQ
+/// flag is a valid target; anything else is "invalid target" and no cast.
 #[test]
-fn the_real_action_data_binds_servitor_skills() {
-    let data = crate::data::ActionData::load_from(DIST);
-    // Action 1000 → skill 4079, one of the 13 reachable on this dist.
-    assert_eq!(data.servitor_skill(1000), Some(4079));
-    // CT_0 `RequestActionUse`: 41 is "Wild Hog Cannon - Attack" (skill 4230);
-    // 32 is its mode change, which calls `switchSiegeMode()` and binds no skill.
-    assert_eq!(
-        data.servitor_skill(41),
-        Some(4230),
-        "the Wild Hog Cannon attack"
+fn siege_weapon_buttons_need_a_door_or_flag() {
+    let (mut world, _db, _l) = servitor_world();
+    let mut rx = ingame_caster(&mut world, CID, OWNER, 0, 0);
+    world.data.pet_skill_data.insert_for_test(PANTHER, 4079, 1);
+    let _servitor = summon_servitor(&mut world, OWNER, PANTHER, 1, 1200, 0, 0).unwrap();
+    add_test_npc(&mut world, FOE, PANTHER + 1, "Monster", 20, 50, 0, 0);
+    world
+        .objects
+        .add_components(&OWNER, TargetRef(Some(FOE)));
+    drain(&mut rx);
+
+    press(&mut world, 1000);
+
+    assert!(
+        has_system_message(&drain(&mut rx), server_packets::sm_ids::INVALID_TARGET),
+        "a monster is not a siege target"
     );
-    assert_eq!(
-        data.servitor_skill(32),
-        None,
-        "the Wild Hog Cannon mode change binds no skill on CT_0"
+}
+
+/// `validateSummon`: no summon → a plain message naming what is missing.
+#[test]
+fn summon_buttons_without_a_summon_say_so() {
+    let (mut world, _db, _l) = servitor_world();
+    let mut rx = ingame_caster(&mut world, CID, OWNER, 0, 0);
+    drain(&mut rx);
+
+    press(&mut world, 22);
+    press(&mut world, 16);
+
+    let pkts = drain(&mut rx);
+    let texts: Vec<String> = pkts.iter().filter_map(|p| system_message_text(p)).collect();
+    assert!(
+        texts.iter().any(|t| t == "You do not have a servitor."),
+        "{texts:?}"
     );
-    assert_eq!(
-        data.servitor_skill(0),
-        None,
-        "a non-servitor action binds nothing"
+    assert!(
+        texts.iter().any(|t| t == "You do not have a pet."),
+        "{texts:?}"
     );
+}
+
+/// `validateSummon(…, checkPet = true)` also accepts a **servitor**: the pet
+/// window's buttons drive whichever summon is out.
+#[test]
+fn pet_buttons_drive_a_servitor_too() {
+    let (mut world, _db, _l) = servitor_world();
+    let _rx = ingame_caster(&mut world, CID, OWNER, 0, 0);
+    let servitor = summon_servitor(&mut world, OWNER, PANTHER, 1, 1200, 0, 0).unwrap();
+    let following = |w: &World| w.objects.get_component::<ServitorOf>(&servitor).unwrap().following;
+    let before = following(&world);
+
+    press(&mut world, 15); // Change Movement Mode (Pets)
+    assert_ne!(following(&world), before, "the pet button toggled the servitor");
+    press(&mut world, 21); // Change Movement Mode (Servitors)
+    assert_eq!(following(&world), before, "and the servitor button toggles it back");
+}
+
+/// CT_0 52 (Unsummon Servitor): refused while the servitor is in combat, then
+/// dismissed; 19 (Unsummon Pet) on a servitor refuses with the
+/// hunting-helper line instead.
+#[test]
+fn unsummon_buttons_follow_ct0() {
+    let (mut world, _db, _l) = servitor_world();
+    let mut rx = ingame_caster(&mut world, CID, OWNER, 0, 0);
+    let servitor = summon_servitor(&mut world, OWNER, PANTHER, 1, 1200, 0, 0).unwrap();
+    drain(&mut rx);
+
+    press(&mut world, 19);
+    let texts: Vec<String> = drain(&mut rx)
+        .iter()
+        .filter_map(|p| system_message_text(p))
+        .collect();
+    assert!(
+        texts.iter().any(|t| t.starts_with("The hunting helper pet cannot be returned")),
+        "{texts:?}"
+    );
+    assert!(servitor_of(&world, OWNER).is_some());
+
+    world
+        .objects
+        .get_component_mut::<model::components::combat::AttackState>(&servitor)
+        .unwrap()
+        .stance_until_tick = world.tick + 100;
+    press(&mut world, 52);
+    assert!(
+        has_system_message(
+            &drain(&mut rx),
+            server_packets::sm_ids::A_SERVITOR_WHOM_IS_ENGAGED_IN_BATTLE_CANNOT_BE_DE_ACTIVATED
+        ),
+        "refused mid-fight"
+    );
+    assert!(servitor_of(&world, OWNER).is_some());
+
+    world
+        .objects
+        .get_component_mut::<model::components::combat::AttackState>(&servitor)
+        .unwrap()
+        .stance_until_tick = 0;
+    press(&mut world, 52);
+    assert!(servitor_of(&world, OWNER).is_none(), "dismissed");
 }
 
 // ---------------------------------------------------------------------------

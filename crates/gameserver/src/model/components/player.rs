@@ -225,3 +225,18 @@ pub struct OlympiadObserver {
 /// all say it should do.
 #[derive(Component, Debug, Clone, Copy, PartialEq, Eq)]
 pub struct AdvancedHeadquarter;
+
+/// CT_0 `Player._throneId` — the throne (`StaticObjects.xml` type 1) this
+/// player sat down on through `RequestActionUse` 0. Present only while seated
+/// there; `standUp` clears it. Late arrivals are shown the `ChairSit` again
+/// (`Player.sendInfo`).
+#[derive(Component, Debug, Clone, Copy)]
+pub struct ThroneSeat(pub i32);
+
+/// CT_0 `RequestActionUse` 0's `NextAction(ARRIVED, MOVE_TO, useSit)`: a
+/// player who pressed Sit while walking sits down on arrival. `target` is the
+/// object they had selected when they pressed it. A new move request drops it.
+#[derive(Component, Debug, Clone, Copy)]
+pub struct SitOnArrival {
+    pub target: Option<i32>,
+}

@@ -33,10 +33,13 @@ use crate::model::components::summons::ServitorOf;
 use crate::network::server_packets;
 use crate::world::World;
 pub(crate) use ai::{
-    handle_pet_action, handle_servitor_action, servitor_attack, servitor_follow_tick,
+    is_attacking_or_in_combat, is_door_or_siege_flag, pet_fed_percent, pet_too_high_level,
+    servitor_attack, servitor_follow_tick, summon_can_attack, summon_do_attack, summon_move_to_target,
+    summon_of, summon_param_skill, summon_skill_level, summon_stop, summon_toggle_follow,
+    summon_use_skill, unsummon_summon,
 };
 #[cfg(test)]
-pub(crate) use ai::{servitor_stop, servitor_toggle_follow, use_servitor_skill};
+pub(crate) use ai::{servitor_stop, servitor_toggle_follow};
 pub(crate) use death::{pet_decay, pet_do_die, pet_restore_exp};
 pub(crate) use exp::{add_pet_exp, split_exp_with_pet, sync_collar_enchant};
 #[cfg(test)]

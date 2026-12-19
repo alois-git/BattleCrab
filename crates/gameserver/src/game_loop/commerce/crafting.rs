@@ -345,27 +345,13 @@ pub(crate) fn handle_make_self(world: &mut World, client_id: u32, id: i32) {
 
 // --- manufacture store -----------------------------------------------------
 
-/// `RequestRecipeShopManageList` — open the manufacture-store setup window.
-/// Java always passes `isDwarven = true`; the packet builder falls back to the
-/// common book when the seller has no dwarven craft.
-pub(crate) fn open_manage(world: &mut World, client_id: u32) {
-    let Some(oid) = player_of(world, client_id) else {
-        return;
-    };
-    if is_dead(world, oid) {
-        crate::game_loop::helpers::send_action_failed(world, client_id);
-        return;
-    }
-    // Leaving a different store type when opening the manage window: close it,
-    // refresh, and stand the owner back up.
-    if store_type(world, oid) != 0 {
-        set_store_type(world, oid, 0);
-        crate::game_loop::character::player_info::broadcast_user_info(world, oid);
-        crate::game_loop::character::sit_stand::stand_up(world, oid);
-    }
-    // `_isDwarven && hasDwarvenCraft()` selects the book.
-    let is_dwarven = craft_skill_level(world, oid, true) >= 1;
-    let recipes = book_ids(world, oid, is_dwarven);
+/// CT_0 `new RecipeShopManageList(player, isDwarven)` as `RequestActionUse`
+/// sends it (37 Dwarven Manufacture → `true`, 51 General Manufacture →
+/// `false`): the flag is the caller's, the book is the dwarven one only when
+/// the flag is set **and** the player has Create Item, else the common one.
+pub(crate) fn send_manage_list(world: &World, client_id: u32, oid: i32, is_dwarven: bool) {
+    let dwarven_book = is_dwarven && craft_skill_level(world, oid, true) >= 1;
+    let recipes = book_ids(world, oid, dwarven_book);
     let store = active_store_items(world, oid, is_dwarven);
     send_to_client(
         world,

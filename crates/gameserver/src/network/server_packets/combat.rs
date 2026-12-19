@@ -185,6 +185,16 @@ pub fn dice(object_id: i32, item_id: i32, number: i32, x: i32, y: i32, z: i32) -
     w.into_bytes()
 }
 
+/// Port of CT_0 `serverpackets/ChairSit` — a player seated on a throne
+/// (`StaticObjects.xml` type 1); `static_object_id` is the template id.
+pub fn chair_sit(object_id: i32, static_object_id: i32) -> Vec<u8> {
+    let mut w = PacketWriter::new();
+    w.write_u8(opcodes::CHAIR_SIT);
+    w.write_i32(object_id);
+    w.write_i32(static_object_id);
+    w.into_bytes()
+}
+
 /// Port of `serverpackets/SocialAction` (also carries the level-up effect,
 /// `SocialAction.LEVEL_UP` = 15).
 pub const SOCIAL_ACTION_LEVEL_UP: i32 = 15;

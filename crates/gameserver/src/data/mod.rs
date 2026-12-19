@@ -2,7 +2,7 @@
 //! `dist/game/data` XML. Added per milestone; G3 covers the character-creation
 //! set (experience table + player templates).
 
-pub mod action_data;
+pub mod pet_skill_data;
 pub mod admin_data;
 pub mod armor_set_data;
 pub mod augmentation_data;
@@ -68,7 +68,7 @@ pub mod xml;
 pub mod xp_lost;
 pub mod zone_data;
 
-pub use action_data::ActionData;
+pub use pet_skill_data::PetSkillData;
 pub use admin_data::AdminData;
 pub use buy_list_data::BuyListData;
 pub use category_data::CategoryData;
@@ -226,7 +226,8 @@ pub struct GameData {
     /// Clan (pledge/sub-pledge) skill trees — see [`PledgeSkillTreeData`].
     pub pledge_skill_trees: PledgeSkillTreeData,
     pub stat_bonus: StatBonus,
-    pub action_data: ActionData,
+    /// CT_0 `PetSkillData.xml` — servitor skill levels for `RequestActionUse`.
+    pub pet_skill_data: PetSkillData,
     pub item_data: ItemData,
     pub initial_equipment: InitialEquipmentData,
     pub initial_shortcuts: InitialShortcutData,
@@ -421,7 +422,7 @@ impl GameData {
             sell_buff_data: sell_buff_data::SellBuffData::load_from(file_path),
             pledge_skill_trees: PledgeSkillTreeData::load_from(file_path),
             stat_bonus: StatBonus::load_from(file_path),
-            action_data: ActionData::load_from(file_path),
+            pet_skill_data: PetSkillData::load_from(file_path),
             item_data,
             initial_equipment: InitialEquipmentData::load_from(file_path),
             initial_shortcuts: InitialShortcutData::load_from(file_path),
@@ -513,7 +514,7 @@ impl GameData {
             sell_buff_data: sell_buff_data::SellBuffData::default(),
             pledge_skill_trees: PledgeSkillTreeData::empty(),
             stat_bonus: StatBonus::empty(),
-            action_data: ActionData::empty(),
+            pet_skill_data: PetSkillData::empty(),
             item_data: ItemData::empty(),
             initial_equipment: InitialEquipmentData::empty(),
             initial_shortcuts: InitialShortcutData::empty(),

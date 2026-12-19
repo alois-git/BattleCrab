@@ -634,30 +634,32 @@ fn olympiad_stat(world: &World, client_id: u32, object_id: i32) {
     );
 }
 
-/// Port of `usercommandhandlers/Mount.java` → `Player.mountPlayer(getPet())`:
-/// ride the summoned pet. The gate ladder is Java's, in order; each refusal has
-/// its own "strider" message. A player who is *already* mounted dismounts
-/// instead (Java's `else if (isMounted())` branch), minus its NO_LANDING /
-/// hungry guards — no landing zones are loaded and mount feeding is unported.
+/// CT_0 `Player.mountPlayer(getSummon())` — the `/mount` user command and
+/// `RequestActionUse` 38 (Mount/Dismount). With a mountable pet out and not
+/// riding: the gate ladder below, in Java's order, then mount. Already riding:
+/// dismount, unless a wyvern is over a no-landing zone or the mount is hungry.
 pub(crate) fn mount(world: &mut World, client_id: u32, object_id: i32) {
     use crate::model::Player;
 
-    if world
+    let mounted = world
         .objects
         .get_component::<Player>(&object_id)
-        .is_some_and(Player::is_mounted)
-    {
-        crate::game_loop::admin::mounts::dismount(world, object_id);
+        .is_some_and(Player::is_mounted);
+    // `pet != null && pet.isMountable() && !isMounted() && !isBetrayed()`.
+    let mountable = crate::game_loop::servitor::summon_of(world, object_id).and_then(|pet| {
+        let npc_id = npc::npc_id_of(world, pet)?;
+        let mount_type = mount_type_of(world, npc_id)?;
+        Some((pet, npc_id, mount_type))
+    });
+    let player_betrayed = crate::game_loop::abnormal::flags_of(world, object_id)
+        & crate::model::skill::effect_flag::BETRAYED
+        != 0;
+    let Some((pet, pet_npc_id, mount_type)) = mountable.filter(|_| !mounted && !player_betrayed)
+    else {
+        if mounted {
+            dismount_checked(world, client_id, object_id);
+        }
         return;
-    }
-    let Some(pet) = crate::game_loop::servitor::pet_of(world, object_id) else {
-        return; // Java: no pet → the whole branch is skipped
-    };
-    let Some(pet_npc_id) = npc::npc_id_of(world, pet) else {
-        return;
-    };
-    let Some(mount_type) = mount_type_of(world, pet_npc_id) else {
-        return; // `!pet.isMountable()`
     };
 
     let refuse = |world: &World, sm: i16| {
@@ -673,7 +675,8 @@ pub(crate) fn mount(world: &mut World, client_id: u32, object_id: i32) {
         refuse(world, sm_ids::A_DEAD_STRIDER_CANNOT_BE_RIDDEN);
         return;
     }
-    if in_combat(world, pet) {
+    // `pet.isInCombat() || pet.isRooted()`.
+    if in_combat(world, pet) || crate::game_loop::abnormal::is_movement_disabled(world, pet) {
         refuse(world, sm_ids::A_STRIDER_IN_BATTLE_CANNOT_BE_RIDDEN);
         return;
     }
@@ -681,22 +684,28 @@ pub(crate) fn mount(world: &mut World, client_id: u32, object_id: i32) {
         refuse(world, sm_ids::A_STRIDER_CANNOT_BE_RIDDEN_WHILE_IN_BATTLE);
         return;
     }
-    // A seated rider is refused with its own message.
     if crate::game_loop::character::sit_stand::is_sitting(world, object_id) {
         refuse(world, sm_ids::A_STRIDER_CAN_BE_RIDDEN_ONLY_WHEN_STANDING);
         return;
     }
-    //
-    // Fishing and transformation refuse with a bare `ActionFailed`, as in Java.
     if world
         .objects
         .has_component::<crate::model::components::player::FishingSession>(&object_id)
-        || world
-            .objects
-            .get_component::<Player>(&object_id)
-            .is_some_and(|p| p.transform_id != 0)
+    {
+        refuse(world, sm_ids::YOU_CANNOT_DO_THAT_WHILE_FISHING_2);
+        return;
+    }
+    // "No message needed, player while transformed doesn't have mount action."
+    if world
+        .objects
+        .get_component::<Player>(&object_id)
+        .is_some_and(|p| p.cursed_weapon_equipped_id != 0)
     {
         helpers::send_action_failed(world, client_id);
+        return;
+    }
+    if crate::game_loop::servitor::is_hungry(world, pet) {
+        refuse(world, sm_ids::A_HUNGRY_STRIDER_CANNOT_BE_MOUNTED_OR_DISMOUNTED);
         return;
     }
     if !crate::geo::distance::within_3d(world, object_id, pet, MOUNT_RANGE) {
@@ -724,6 +733,42 @@ pub(crate) fn mount(world: &mut World, client_id: u32, object_id: i32) {
         crate::game_loop::servitor::sync_pet_row(world, object_id);
         crate::game_loop::servitor::unsummon_servitor(world, object_id);
     }
+}
+
+/// `mountPlayer`'s `else if (isMounted())` branch: a wyvern rider over a
+/// NO_LANDING zone (the airspace around the grand-boss lairs) stays up, a
+/// hungry mount cannot be dismounted, anything else dismounts.
+fn dismount_checked(world: &mut World, client_id: u32, object_id: i32) {
+    const MOUNT_WYVERN: u8 = 2;
+    let over_no_landing = world
+        .objects
+        .get_component::<crate::model::components::space::Position>(&object_id)
+        .is_some_and(|p| world.data.zone_data.in_no_landing_zone(p.x, p.y, p.z));
+    let wyvern = world
+        .objects
+        .get_component::<crate::model::Player>(&object_id)
+        .is_some_and(|p| p.mount_type == MOUNT_WYVERN);
+    if wyvern && over_no_landing && !helpers::is_gm(world, object_id) {
+        helpers::send_action_failed(world, client_id);
+        send_sm(
+            world,
+            client_id,
+            sm_ids::YOU_ARE_NOT_ALLOWED_TO_DISMOUNT_AT_THIS_LOCATION,
+            &[],
+        );
+        return;
+    }
+    if crate::game_loop::admin::mounts::is_hungry(world, object_id) {
+        helpers::send_action_failed(world, client_id);
+        send_sm(
+            world,
+            client_id,
+            sm_ids::A_HUNGRY_STRIDER_CANNOT_BE_MOUNTED_OR_DISMOUNTED,
+            &[],
+        );
+        return;
+    }
+    crate::game_loop::admin::mounts::dismount(world, object_id);
 }
 
 /// Java `MountType.findByNpcId` — the pet template's mount category

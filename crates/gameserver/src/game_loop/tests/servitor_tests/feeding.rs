@@ -391,7 +391,9 @@ fn dismount_stores_the_drained_feed_on_the_collar_row() {
         .categories
         .insert_for_test("WOLF_GROUP", &[WOLF_NPC]);
     let pet = summon_pet(&mut world, OWNER).expect("summoned");
-    world.objects.get_component_mut::<PetOf>(&pet).unwrap().fed = 100;
+    // Above the wolf's 55 % hunger limit: CT_0 `mountPlayer` refuses a
+    // hungry pet.
+    world.objects.get_component_mut::<PetOf>(&pet).unwrap().fed = 200;
 
     crate::game_loop::client::user_commands::mount(&mut world, CID, OWNER);
     {
@@ -401,7 +403,7 @@ fn dismount_stores_the_drained_feed_on_the_collar_row() {
             p.mount_collar_object_id, collar,
             "the collar link rides along"
         );
-        assert_eq!(p.mount_feed, 100, "the pet's food carried onto the gauge");
+        assert_eq!(p.mount_feed, 200, "the pet's food carried onto the gauge");
     }
 
     // The ride drains the gauge…
@@ -440,7 +442,7 @@ fn a_starving_pet_ignores_its_owner() {
     world.objects.get_component_mut::<PetOf>(&pet).unwrap().fed = 0;
     drain(&mut rx);
 
-    handle_pet_action(&mut world, CID, OWNER, "PetAttack", 0);
+    press(&mut world, 16); // PetAttack
 
     assert_eq!(hate_for(&world, pet, FOE), 0.0, "the order is refused");
     assert!(

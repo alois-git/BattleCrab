@@ -997,14 +997,6 @@ fn sit_action_body(action_id: i32) -> Vec<u8> {
 #[test]
 fn sitting_down_and_standing_up_each_take_an_animation() {
     let (mut world, ..) = cast_test_world();
-    // `RequestActionUse` dispatches through `ActionData.xml`'s handler table,
-    // and the fixture world ships an empty one — without the row the packet
-    // finds no handler and the assertions below would pass against a player
-    // who never sat down.
-    world
-        .data
-        .action_data
-        .insert_row_for_test(actions::action::SIT_STAND, "SitStand", 0);
     let mut rx = ingame_caster(&mut world, 1, 3001, 0, 0);
     drain(&mut rx);
     let seated = |w: &World| crate::game_loop::character::sit_stand::is_sitting(w, 3001);

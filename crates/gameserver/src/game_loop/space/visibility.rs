@@ -135,6 +135,15 @@ fn send_char_info_with(
             v.seat_z,
         ));
     }
+    // CT_0 `Player.sendInfo`: "Show a late arrival the player seated on the
+    // throne."
+    if let Some(seat) = world
+        .objects
+        .get_component::<crate::model::components::player::ThroneSeat>(&player_id)
+        && crate::game_loop::character::sit_stand::is_sitting(world, player_id)
+    {
+        observer.send(server_packets::chair_sit(player_id, seat.0));
+    }
     // Java `Player.sendInfo` pairs each CharInfo with a RelationChanged, so the
     // viewer learns the relation bits CharInfo can't carry — notably the
     // clan-leader crown (`RELATION_LEADER`). Without it a leader shows no crown
@@ -830,6 +839,14 @@ pub(crate) fn movement_tick(world: &mut World) {
     // closed on its target swing immediately: the chase destination is already
     // shortened to attack range, so arrival means "in range".
     for id in &outcome.arrived {
+        // CT_0 `RequestActionUse` 0 pressed mid-walk: sit on arrival.
+        if world
+            .objects
+            .has_component::<crate::model::components::player::SitOnArrival>(id)
+        {
+            crate::game_loop::character::sit_stand::on_player_arrived(world, *id);
+            continue;
+        }
         let Some(ai) = world
             .objects
             .get_component_mut::<crate::model::npc::NpcAi>(id)

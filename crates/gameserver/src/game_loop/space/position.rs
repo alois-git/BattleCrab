@@ -36,6 +36,11 @@ pub(crate) fn handle_move_backward_to_location(world: &mut World, client_id: u32
     if world.objects.get_component::<Player>(&object_id).is_none() {
         return;
     }
+    // A new MOVE_TO drops a queued sit (`NextAction(ARRIVED, MOVE_TO, …)` is
+    // removed by the MOVE_TO intention).
+    world
+        .objects
+        .remove_component::<crate::model::components::player::SitOnArrival>(&object_id);
     let Some(cur) = maybe_position(world, object_id) else {
         return;
     };
