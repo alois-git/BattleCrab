@@ -85,7 +85,7 @@ pub(crate) fn calculate(world: &mut World, player_oid: i32, killer_oid: i32) {
     let karma = world
         .objects
         .get_component::<Player>(&player_oid)
-        .map_or(0, Player::karma);
+        .map_or(0, |p| p.karma);
     // `Rnd.get(1, 100) <= chance × percent` — drawn only when karma does not
     // already decide it, like Java's short-circuit.
     let rolls = karma > 0 || {
