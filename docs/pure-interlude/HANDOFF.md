@@ -3,9 +3,10 @@
 Last updated: 2026-12-18 (after the datapack merge). Read this first when resuming (any account / session).
 
 > Lives in git at `docs/pure-interlude/HANDOFF.md` on branch `pure-interlude`, with the agent briefs
-> (`audit_brief.md`, `test_fix_brief.md`) and the protocol tools (`tools/`: `extract.py`, `gen_tables.py`,
-> `apply_renames.py`, `drop_arms.py`, `rm.py`, `inventory.py`, `ct0_protocol.json`). The old `_work/` folder
-> from the first machine is not needed.
+> (`agent_common.md` = general rules for any agent, `quest_port_brief.md`; older finished ones: `audit_brief.md`,
+> `test_fix_brief.md`) and the protocol tools (`tools/`: `extract.py`, `gen_tables.py`,
+> `apply_renames.py`, `drop_arms.py`, `rm.py`, `inventory.py`, `ct0_protocol.json`). The `_work/` folder outside the
+> repo is not needed (old `_work` paths in the finished briefs are historical).
 
 > **To run the server locally (no Postgres; SQLite) and the test bot, see [`RUNNING.md`](RUNNING.md).**
 
