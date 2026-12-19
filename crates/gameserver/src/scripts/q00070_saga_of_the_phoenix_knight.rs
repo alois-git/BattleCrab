@@ -1,7 +1,6 @@
-//! Saga of the Phoenix Knight (70) — Paladin (5) → Phoenix Knight (90). A thin
-//! [`SagaData`](SagaData) table over the shared
-//! [`SagaQuest`](super::saga::SagaQuest) engine; authentic Interlude data from
-//! the C6 datapack (the dist ships the off-chronicle Classic version).
+//! Saga of the Phoenix Knight (70) — CT_0 port of
+//! `dist/game/data/scripts/quests/Q00070_SagaOfThePhoenixKnight/Q00070_SagaOfThePhoenixKnight.java`: the per-class
+//! data of one saga; the quest itself is [`AbstractSagaQuest`](super::saga::SagaQuest).
 
 use super::saga::SagaData;
 
@@ -9,20 +8,35 @@ pub fn saga() -> SagaData {
     SagaData {
         id: 70,
         name: "Q00070_SagaOfThePhoenixKnight",
+        description: "Saga of the Phoenix Knight",
         html_dir: "quests/Q00070_SagaOfThePhoenixKnight",
-        npc: [
-            30849, 31624, 31277, 30849, 31631, 31646, 31647, 31650, 31654, 31655, 31657, 31277,
-        ],
-        items: [
-            7080, 7534, 7081, 7485, 7268, 7299, 7330, 7361, 7392, 7423, 7093, 6482,
-        ],
+        npc: [30849, 31624, 31277, 30849, 31631, 31646, 31647, 31650, 31654, 31655, 31657, 31277],
+        items: [7080, 7534, 7081, 7485, 7268, 7299, 7330, 7361, 7392, 7423, 7093, 6482],
         mob: [27286, 27219, 27278],
         class_id: 90,
         prev_class: 5,
-        spawn: [
-            (191046, -40640, -3042),
-            (46087, -36372, -1685),
-            (46066, -36396, -1685),
+        x: [191046, 46087, 46066],
+        y: [-40640, -36372, -36396],
+        z: [-3042, -1685, -1685],
+        text: [
+            "PLAYERNAME! Pursued to here! However, I jumped out of the Banshouren boundaries! You look at the giant as the sign of power!",
+            "... Oh ... good! So it was ... let's begin!",
+            "I do not have the patience ..! I have been a giant force ...! Cough chatter ah ah ah!",
+            "Paying homage to those who disrupt the orderly will be PLAYERNAME's death!",
+            "Now, my soul freed from the shackles of the millennium, Halixia, to the back side I come ...",
+            "Why do you interfere others' battles?",
+            "This is a waste of time.. Say goodbye...!",
+            "...That is the enemy",
+            "...Goodness! PLAYERNAME you are still looking?",
+            "PLAYERNAME ... Not just to whom the victory. Only personnel involved in the fighting are eligible to share in the victory.",
+            "Your sword is not an ornament. Don't you think, PLAYERNAME?",
+            "Goodness! I no longer sense a battle there now.",
+            "let...",
+            "Only engaged in the battle to bar their choice. Perhaps you should regret.",
+            "The human nation was foolish to try and fight a giant's strength.",
+            "Must...Retreat... Too...Strong.",
+            "PLAYERNAME. Defeat...by...retaining...and...Mo...Hacker",
+            "....! Fight...Defeat...It...Fight...Defeat...It...",
         ],
     }
 }
