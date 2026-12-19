@@ -56,6 +56,42 @@ impl<'w> QuestCtx<'w> {
         }
     }
 
+    /// Java `qs2.setState(State.STARTED); qs2.setCond(cond)` on another
+    /// quest's state (Q505 sending the player into Q635's rift). No-op when
+    /// the player has no state for that quest.
+    pub fn start_other_quest_at_cond(&mut self, quest_name: &str, cond: i32) {
+        if self.simulated {
+            return;
+        }
+        let Some(qs) = self
+            .world
+            .objects
+            .get_component_mut::<Quests>(&self.player)
+            .and_then(|q| q.0.get_mut(quest_name))
+        else {
+            return;
+        };
+        qs.state = quest::state::STARTED;
+        qs.vars.insert(quest::COND_VAR.to_string(), cond.to_string());
+        self.send_quest_list();
+    }
+
+    /// Java `qs2.unset(var)` on another quest's state. No-op when the player
+    /// has no state for that quest.
+    pub fn unset_other_quest_var(&mut self, quest_name: &str, var: &str) {
+        if self.simulated {
+            return;
+        }
+        if let Some(qs) = self
+            .world
+            .objects
+            .get_component_mut::<Quests>(&self.player)
+            .and_then(|q| q.0.get_mut(quest_name))
+        {
+            qs.vars.remove(var);
+        }
+    }
+
     /// `TutorialShowHtml` with the content of a file from the script's html
     /// dir (Java `showTutorialHtml(getHtm(player, file))`).
     pub fn tutorial_show_html_file(&mut self, filename: &str) {

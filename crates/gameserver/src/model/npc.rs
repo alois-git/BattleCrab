@@ -57,6 +57,10 @@ pub struct Npc {
     /// because runtime spawns (minions, quest/admin spawns) carry a placeholder
     /// `(0, 0, 0)` ref that would otherwise resolve to an unrelated spawn line.
     pub chase_range: i32,
+    /// Java `Attackable._canReturnToSpawnPoint`: `false` stops the idle walk
+    /// back to the spawn point (and the random walk after it). Q503's
+    /// Imperial Gravekeeper clears it when it teleports away.
+    pub can_return_to_spawn_point: bool,
     /// Java `Npc._scriptValue` — per-instance scratch slot for scripts
     /// (fresh instance on respawn resets it, like Java).
     pub script_value: i32,
@@ -342,6 +346,7 @@ impl Npc {
             spawn_loc: (x, y, z),
             spawn_ref: (0, 0, 0),
             chase_range: 0,
+            can_return_to_spawn_point: true,
             script_value: 0,
             vars: std::collections::HashMap::new(),
             title_override: None,

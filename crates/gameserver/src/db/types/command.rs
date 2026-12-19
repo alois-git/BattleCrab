@@ -77,6 +77,14 @@ pub enum DbCommand {
         char_id: i32,
         quest_names: Vec<String>,
     },
+    /// The offline half of CT_0 `Quest.setQuestToClanMembers` (Q503): a
+    /// `<state>` = `1` (STARTED) row of `quest_name` for each of `char_ids`.
+    /// A member who already has the row keeps it (Java's plain `INSERT`
+    /// fails on the duplicate).
+    InsertStartedQuestState {
+        char_ids: Vec<i32>,
+        quest_name: String,
+    },
     StorePlayer {
         /// Boxed: this is the one large variant, and every *other* `DbCommand`
         /// queued on the channel would otherwise be padded to its size. A

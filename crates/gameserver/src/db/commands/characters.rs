@@ -73,6 +73,30 @@ pub(super) async fn delete_quest_rows(
     );
 }
 
+pub(super) async fn insert_started_quest_state(db: &DatabaseConnection, char_ids: Vec<i32>, quest_name: String) {
+    for char_id in char_ids {
+        warn_err(
+            entity::character_quests::Entity::insert(entity::character_quests::ActiveModel {
+                char_id: Set(char_id),
+                name: Set(quest_name.clone()),
+                var: Set("<state>".to_string()),
+                value: Set(Some("1".to_string())),
+            })
+            .on_conflict(
+                OnConflict::columns([
+                    entity::character_quests::Column::CharId,
+                    entity::character_quests::Column::Name,
+                    entity::character_quests::Column::Var,
+                ])
+                .do_nothing()
+                .to_owned(),
+            )
+            .exec_without_returning(db)
+            .await,
+        );
+    }
+}
+
 pub(super) async fn wipe_subclass_slot(
     db: &DatabaseConnection,
     char_id: i32,
