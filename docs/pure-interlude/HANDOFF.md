@@ -42,8 +42,12 @@ Merged into `pure-interlude` (each from an agent worktree branch, then verified:
   (new Batch 1 = Q222–Q263…). Open CT_0 bug kept faithful pending the user's decision: Q214 at cond 26, a
   player who already holds scripture chapters 1–3 + Poitan's notes gets `30612-02.htm`, whose button leads to
   `30612-04.htm` (needs cond 27, only set by `30612-01.htm`) → stuck. All agent worktrees removed.
-- Next: remaining quest batches from the inventory, one agent at a time (Q222+ may run on another machine
-  on its own branch, e.g. `quests-q222-q298`).
+- Quest batch Q222–Q263 merged `89eead54e` (26 quests incl. new Q241/Q242/Q246/Q247, Q255 Tutorial with its
+  core events, `AltVillagesRepQuestReward`): clippy clean, 3814 pass / 70 skipped. 171/344 quests ported;
+  inventory re-split the rest (new Batch 1 = Q264–Q336). Kept CT_0 bugs and the Q999/NewbieHelper gap are
+  in `docs/PURE_INTERLUDE.md`. Classic `q00261::give_newbie_reward` goes with Q276's re-port.
+- Next: remaining quest batches from the inventory, one agent at a time; consider Q999 Tutorial +
+  `ai/others/NewbieHelper` early (the tutorial's NPC half).
 Later idea (user): a C4 (protocol 660) variant — Mobius C4 is CT_0 minus augmentation/duels/cursed weapons/
 academy/pledge skills, ~40 packet layouts differ; do it as a chronicle setting after Interlude parity.
 
