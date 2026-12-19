@@ -323,9 +323,9 @@ Batch 1 (Q002–Q114, 93 quests) ported, tests in
 `quests_tests/ct0_batch1{a,b,c,d,_sagas}.rs`: the 31 sagas run on
 `scripts/saga.rs` (`AbstractSagaQuest`, per-saga pages and `_text` lines, the
 `SPAWN_LIST` kept per saga); batch helpers in `game_loop/quests/ctx_batch1.rs`.
-Kept CT_0 quirks: Q021's `31328-05.htm` completes only at cond 6 while
-Innocentin offers it at cond 7 (so Q021, and the Q022/Q023 chain behind it,
-cannot be finished as shipped); Q008 returns `30144-03.htm`, which CT_0 does
+Fixed CT_0 bug: Q021's `31328-05.htm` checked cond 6 while Innocentin offers
+it at cond 7, so Q021 (and the Q022/Q023 chain behind it) could never finish;
+the port checks cond 7. Kept CT_0 quirk: Q008 returns `30144-03.htm`, which CT_0 does
 not ship. Gaps: the saga archon's `onSkillSee` only sees skills that target
 the archon itself (not ones aimed at its owner); Q024's
 `getAttackByList().remove(player)` has no engine counterpart

@@ -260,21 +260,12 @@ fn q00021_bishops_then_innocentin_complete() {
         talk(&mut world, &mut rx, innocentin, Q21),
         Some(page(Q21, "31328-01.htm", innocentin))
     );
-    // CT_0 quirk, kept: Innocentin offers the pages at cond 7, but the
-    // "31328-05.htm" event only completes the quest at cond 6, so the page
-    // shows and nothing happens.
+    // Fixed CT_0 bug: the page Innocentin offers at cond 7 completes the
+    // quest (Java checked cond 6, which made Q021 uncompletable).
     assert_eq!(
         event(&mut world, &mut rx, Q21, "31328-05.htm"),
         Some(page(Q21, "31328-05.htm", innocentin))
     );
-    assert!(!quest_completed(&world, PLAYER, Q21));
-    assert_eq!(quest_cond(&world, PLAYER, Q21), Some(7));
-    assert_eq!(item_count(&world, PLAYER, 7140), 1);
-    assert_eq!(item_count(&world, PLAYER, 7141), 0);
-
-    // At cond 6 (reachable only by sending the event early) it completes.
-    set_quest_cond(&mut world, PLAYER, Q21, 6);
-    event(&mut world, &mut rx, Q21, "31328-05.htm");
     assert!(quest_completed(&world, PLAYER, Q21));
     assert_eq!(item_count(&world, PLAYER, 7140), 0);
     assert_eq!(item_count(&world, PLAYER, 7141), 1);

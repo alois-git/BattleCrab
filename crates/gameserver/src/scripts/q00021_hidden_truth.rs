@@ -161,7 +161,11 @@ impl QuestScript for Q00021HiddenTruth {
                 }
             }
             "31328-05.htm" => {
-                if ctx.is_cond(6) && ctx.has_quest_items(&[CROSS_OF_EINHASAD]) {
+                // Deliberate fix to CT_0: Java checks `isCond(6)` here, but
+                // Innocentin only offers this page at cond 7 (set once all
+                // three priests are visited), so the quest could never
+                // complete and the Q022/Q023 chain stayed blocked.
+                if ctx.is_cond(7) && ctx.has_quest_items(&[CROSS_OF_EINHASAD]) {
                     ctx.take_items(CROSS_OF_EINHASAD, -1);
                     ctx.give_items(CROSS_OF_EINHASAD_NEXT_QUEST, 1);
                     ctx.exit_quest(false, true);
