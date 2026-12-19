@@ -241,6 +241,11 @@ pub struct World {
     /// Priest of Mammon (33511) also has seven *static* spawns in the dist —
     /// searching by id would relocate one of those instead.
     pub mammon_spawns: HashMap<i32, i32>,
+    /// CT_0 `Quest._scriptTimers`: `(script, timer name, npc oid, player oid)`
+    /// → live seq (0 = Java's null npc/player). A scheduled
+    /// `ScriptTimer` task whose seq no longer matches was cancelled. See
+    /// `game_loop::quests::ctx_timers`.
+    pub script_timers: HashMap<(&'static str, String, i32, i32), u64>,
     /// Four Sepulchers per-hall run state (progress, entry clock, tracked
     /// wave spawns).
     pub four_sepulchers: crate::game_loop::activities::four_sepulchers::FsState,
@@ -630,6 +635,7 @@ impl World {
             minions_placed: 0,
             fog_kill_count: 0,
             mammon_spawns: HashMap::new(),
+            script_timers: HashMap::new(),
             four_sepulchers: Default::default(),
             pending_boss_spawns: Vec::new(),
             boss_spawn_refs: HashMap::new(),

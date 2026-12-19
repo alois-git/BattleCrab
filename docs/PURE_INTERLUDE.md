@@ -289,6 +289,40 @@ Not modelled: NPC shields (NPCs have no inventory), the summon spiritshot
 carrier — the engine's PvE physical stats stand in), the servitor herb
 half-duration and `DebuffDurationUsesResists` (False on CT_0).
 
+## Quests (CT_0 re-port)
+
+Decision: the Classic quest scripts are not updated; every CT_0 quest
+(`dist/game/data/scripts/quests/*`, 344) is ported fresh from the CT_0 Java
+and Classic-only quests are deleted. Guide:
+[`pure-interlude/quest_port_brief.md`](pure-interlude/quest_port_brief.md);
+per-quest status, batches, stale files and engine gaps:
+[`pure-interlude/quest_inventory.md`](pure-interlude/quest_inventory.md)
+(regenerate with `python3 -I docs/pure-interlude/tools/quest_inventory.py`).
+
+Framework brought to CT_0 (`game_loop/quests/`):
+
+- `ScriptLink` quest link: description-labelled chooser with
+  `(In Progress)/(Done)`, Q118/Q123 sponsor links, inventory (90 % / weight)
+  and 25-active-quest gates, start condition only without a state;
+  `showResult` plain text → `sendMessage`; echoed page names confined to the
+  quest folder.
+- Script timers (`startScriptTimer` family → `on_timer`), `on_load` boot
+  hook, `onAttack` damage, `QuestSound` constants.
+- Item rates: `giveItems` × `QuestItemDropAmountMultiplier` (new Rates.ini
+  key) on quest items, `rewardItems` per-EtcItem-type rates (EtcItemType
+  gained Potion/Scroll/Recipe/Material), CT_0 `giveItemRandomly`.
+- Party pickers (`getRandomPartyMemberState`, `getRandomPartyMember` forms,
+  `executeForEachPlayer`, `getClanLeaderQuestState`), NPC spawn/move/attack/
+  say/cast helpers, memo-state gates, `exitQuest` FINISH sound when not
+  started.
+
+Ported (reference ports, tests in `quests_tests/ct0_reference.rs`): Q001,
+Q037, Q300, Q370, Q401, Q641, Q652. Remaining: 337 quests in 5 batches.
+
+Open points: `isNewbie()` (no `characters.newbie` column — `ctx.is_newbie()`
+is always true), Seven Signs (Q505), CT_0 fishing tables (Q426), quest 255
+excluded from the chooser until Q255 is re-ported.
+
 ## Engine follow-ups (not done here)
 
 Found while moving the tests; each is a CT_0 rule the engine does not have yet:
@@ -366,17 +400,14 @@ the CT_0 source.
 | `game_loop::tests::others_scripts_tests::doorman_first_talk_needs_the_open_door_privilege` | CT_0 has no CastleDoorManager script: castle doormen are the `CastleDoorman` instance class serving `html/doorman/*.htm` | port CT_0 `CastleDoorman` / `CastleTeleporter` |
 | `game_loop::tests::quests_tests::class_quests::dwarf::artisan_dead_branch_is_dead_at_both_ends` | CT_0 Q00418_PathOfTheArtisan.java registers 31956, so the Classic dead branch is live; re-port Q00418 from CT_0 | re-port the quest script from CT_0 Java |
 | `game_loop::tests::quests_tests::class_quests::elf::elven_wizard_quest_pages_exist_in_dist` | Q00408 script returns 30414-12, which CT_0 neither ships nor names; re-port Q00408 from CT_0 | re-port the quest script from CT_0 Java |
-| `game_loop::tests::quests_tests::class_quests::human_fighter::warrior_rogue_quest_pages_exist_in_dist` | Q00401 script returns 30010-02a.htm, which CT_0 neither ships nor names; re-port Q00401 from CT_0 | re-port the quest script from CT_0 Java |
 | `game_loop::tests::quests_tests::class_quests::human_mystic::wizard_cleric_quest_pages_exist_in_dist` | Q00404 script returns 30391-07, which CT_0 neither ships nor names; re-port Q00404 from CT_0 | re-port the quest script from CT_0 Java |
 | `game_loop::tests::quests_tests::class_quests::orc::orc_monk_alternate_ending_is_dead_at_both_ends` | CT_0 Q00415_PathOfTheOrcMonk.java registers 31979, so the Classic dead ending is live; re-port Q00415 from CT_0 | re-port the quest script from CT_0 Java |
 | `game_loop::tests::quests_tests::class_quests::orc::orc_monk_quest_pages_exist_in_dist` | Q00415 script returns 30587-09c, which CT_0 neither ships nor names; re-port Q00415 from CT_0 | re-port the quest script from CT_0 Java |
 | `game_loop::tests::quests_tests::class_quests::orc::orc_raider_dead_branch_is_dead_at_both_ends` | CT_0 offers 30570-07b (Q00414_PathOfTheOrcRaider.java), so the Classic dead branch is live; re-port Q00414 from CT_0 | re-port the quest script from CT_0 Java |
 | `game_loop::tests::quests_tests::class_quests::orc::orc_shaman_dead_branch_is_dead_at_both_ends` | CT_0 Q00416_PathOfTheOrcShaman.java registers 31979, so the Classic dead branch is live; re-port Q00416 from CT_0 | re-port the quest script from CT_0 Java |
 | `game_loop::tests::quests_tests::class_quests::orc::orc_shaman_quest_pages_exist_in_dist` | Q00416 script returns 30585-14, which CT_0 neither ships nor names; re-port Q00416 from CT_0 | re-port the quest script from CT_0 Java |
-| `game_loop::tests::quests_tests::high_level::quest_q00641_attack_sailren` | CT_0 Q00641 has different pages (32109-1..8.htm; the Classic script returns 32109-0/0a/0b/1a/2a) | re-port the quest script from CT_0 Java |
 | `game_loop::tests::quests_tests::high_level::quest_q11000_moon_knight_stalls_where_java_does` | Q11000_MoonKnight is a Classic-only quest; CT_0 ships no scripts/quests/Q11000_MoonKnight | remove with the Classic-only quest scripts |
 | `game_loop::tests::quests_tests::sagas::saga_shared_htmls_substitute_questname` | CT_0 ships no quests/_SagaShared; each saga has its own htmls with the quest name written in (no %questname%) | re-port the saga quests from CT_0 Java |
-| `game_loop::tests::quests_tests::story::quest_q00037_make_formal_wear` | CT_0 Q00037 has different pages (30842-0.htm, 31520-0..7.htm; the Classic script returns 30842-01..04, 31520-01...) | re-port the quest script from CT_0 Java |
 | `game_loop::tests::quests_tests::trials::pet_quest::quest_q00210_refused_below_level_15` | Q00210_ObtainAWolfPet is Classic-only; CT_0's wolf-pet quest is Q00419_GetAPet | remove with the Classic-only quest scripts |
 | `game_loop::tests::quests_tests::tutorial::newbie_guide_advice_pages_follow_the_class_suffix` | CT_0 has no NewbieGuide script; 30598-30602 are driven by ai/others/NewbieHelper (different flow and pages) | port CT_0 `ai/others/NewbieHelper` |
 | `game_loop::tests::quests_tests::tutorial::newbie_guide_first_talk_replaces_the_default_chat_window` | CT_0 has no NewbieGuide script; 30598-30602 are driven by ai/others/NewbieHelper (different flow and pages) | port CT_0 `ai/others/NewbieHelper` |

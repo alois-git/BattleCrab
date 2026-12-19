@@ -59,7 +59,11 @@ fn quest_abort_wipes_state_and_items() {
         .unwrap()
         .level = 3;
 
-    handle_request_bypass_to_server(&mut world, 1, &bypass_body(&format!("npc_{NPC_OID}_Quest")));
+    handle_request_bypass_to_server(
+        &mut world,
+        1,
+        &bypass_body(&format!("npc_{NPC_OID}_Quest Q00258_BringWolfPelts")),
+    );
     handle_request_bypass_to_server(
         &mut world,
         1,

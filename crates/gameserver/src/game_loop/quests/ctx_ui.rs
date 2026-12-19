@@ -10,8 +10,11 @@ impl<'w> QuestCtx<'w> {
     // --- Tutorial window / global-event helpers (Q255) ---------------------
 
     /// `QuestState.isMemoState`.
+    ///
+    /// CT_0 compares the raw `memoState` var — no STARTED gate, unlike
+    /// [`memo_state`](Self::memo_state).
     pub fn is_memo_state(&self, value: i32) -> bool {
-        self.memo_state() == value
+        self.get_int(crate::model::quest::MEMO_VAR) == value
     }
 
     /// Another quest's `getMemoState` (with Java's STARTED gate).

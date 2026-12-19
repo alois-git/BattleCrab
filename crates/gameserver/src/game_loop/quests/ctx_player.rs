@@ -283,7 +283,15 @@ impl<'w> QuestCtx<'w> {
     /// `memoState` (`QuestState.MEMO_VAR`), a second progress axis alongside
     /// `cond`: `cond` drives the client's quest window, `memoState` is the
     /// script's own bookkeeping and is never shown.
+    ///
+    /// CT_0 gates the read on STARTED (0 otherwise); [`is_memo_state`] does
+    /// not.
+    ///
+    /// [`is_memo_state`]: QuestCtx::is_memo_state
     pub fn memo_state(&self) -> i32 {
+        if !self.is_started() {
+            return 0;
+        }
         self.get_int("memoState")
     }
 
@@ -296,7 +304,15 @@ impl<'w> QuestCtx<'w> {
     /// (`QuestState.MEMO_EX_VAR + slot`), independent of `memoState`. Quest
     /// 417 packs two counters into one slot via tens/units arithmetic.
     pub fn memo_state_ex(&self, slot: i32) -> i32 {
+        if !self.is_started() {
+            return 0;
+        }
         self.get_int(&format!("memoStateEx{slot}"))
+    }
+
+    /// `QuestState.isMemoStateEx(slot, value)`.
+    pub fn is_memo_state_ex(&self, slot: i32, value: i32) -> bool {
+        self.memo_state_ex(slot) == value
     }
 
     /// `QuestState.setMemoStateEx(slot, value)`.

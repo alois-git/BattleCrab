@@ -8,8 +8,7 @@ use crate::world::World;
 use std::sync::Arc;
 use tracing::warn;
 /// `Quest.showResult`: `.htm`/`.html` → html file; inline `<html>` → plain
-/// window; other non-empty strings are Java `sendMessage` (unported — none
-/// of the shipped scripts return one; logged).
+/// window; any other non-empty string → `player.sendMessage(res)`.
 pub(super) fn show_result(
     world: &mut World,
     client_id: u32,
@@ -23,7 +22,7 @@ pub(super) fn show_result(
     }
     if res.ends_with(".htm") || res.ends_with(".html") {
         show_html_file(world, client_id, npc_oid, script, &res);
-    } else if res.starts_with("<html>") {
+    } else if res.starts_with("<html") {
         let player_name = player_name_of_client(world, client_id);
         let content = res
             .replace("%objectId%", &npc_oid.to_string())
@@ -36,10 +35,8 @@ pub(super) fn show_result(
         );
         send_action_failed(world, client_id);
     } else {
-        warn!(
-            "Quest {}: plain-message result [{res}] (sendMessage unported).",
-            script.name()
-        );
+        // `player.sendMessage(res)`.
+        crate::game_loop::helpers::send_message(world, client_id, &res);
     }
 }
 
@@ -94,6 +91,13 @@ pub(super) fn load_quest_html(
     script: &Arc<dyn QuestScript>,
     filename: &str,
 ) -> Option<String> {
+    // CT_0 scripts echo the client's bypass event back as the page name
+    // (`String htmltext = event;`), so the name is client-controlled: refuse
+    // anything that would climb out of the script's folder.
+    if filename.contains("..") || filename.starts_with('/') || filename.contains('\\') {
+        warn!("Quest {}: refused html path [{filename}].", script.name());
+        return None;
+    }
     load_quest_html_exact(world, viewer_oid, script, filename).or_else(|| {
         let htm = filename.strip_suffix(".html")?;
         load_quest_html_exact(world, viewer_oid, script, &format!("{htm}.htm"))

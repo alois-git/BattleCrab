@@ -3,102 +3,6 @@
 
 use super::super::*;
 
-/// Accept Q00401 and return the world to "quest started".
-fn accept_q401(world: &mut World) {
-    handle_request_bypass_to_server(
-        world,
-        1,
-        &bypass_body(&format!("npc_{NPC_OID}_Quest Q00401_PathOfTheWarrior")),
-    );
-    handle_request_bypass_to_server(
-        world,
-        1,
-        &bypass_body(&format!(
-            "npc_{NPC_OID}_Quest Q00401_PathOfTheWarrior ACCEPT"
-        )),
-    );
-    handle_request_bypass_to_server(
-        world,
-        1,
-        &bypass_body(&format!(
-            "npc_{NPC_OID}_Quest Q00401_PathOfTheWarrior 30010-06.htm"
-        )),
-    );
-}
-
-/// Q00401's spider legs are gated purely on the weapon/solo tag — there is no
-/// chance roll — so an unarmed kill pays nothing and a kill with Auron's
-/// sharpened sword always pays.
-#[test]
-fn quest_q00401_spider_legs_require_the_quest_sword() {
-    for (equip_sword, expected) in [(false, 0), (true, 1)] {
-        let (mut world, mut db_rx, _link_rx) = quest_test_world();
-        add_quest_items(
-            &mut world,
-            &[
-                (1138, "Auron Letter", true),
-                (1142, "Rusted Sword 3", true),
-                (1144, "Spider Leg", true),
-            ],
-        );
-        register_npc_hp(&mut world, 20038, "Monster", 20, 1000.0);
-        add_test_npc(&mut world, NPC_OID, 30010, "Folk", 5, 100, 0, 0);
-        let mut rx = ingame_player(&mut world, 1, 3001, 0, 0, 0);
-        set_level_class(&mut world, 3001, 19, 0); // Human Fighter
-        if equip_sword {
-            equip_weapon_row(&mut world, 3001, 1142);
-        }
-        drain_db(&mut db_rx);
-        accept_q401(&mut world);
-        drain(&mut rx);
-
-        let spider = NPC_OID + 1;
-        add_test_npc(&mut world, spider, 20038, "Monster", 20, 30, 0, 0);
-        combat::npc_receive_damage(&mut world, spider, 3001, 10.0, false);
-        npc::npc_do_die(&mut world, spider, 3001);
-
-        assert_eq!(
-            item_count(&world, 3001, 1144),
-            expected,
-            "sword equipped = {equip_sword}: the tag is the only gate"
-        );
-    }
-}
-
-/// Q00401's rusted-sword drop is `getRandom(10) < 4`. Forcing the roll to 4
-/// must *not* drop — if it were read as `getRandom(100) < 40` it would.
-#[test]
-fn quest_q00401_rusted_sword_chance_is_out_of_ten() {
-    for (forced, expected) in [(3, 1), (4, 0)] {
-        let (mut world, mut db_rx, _link_rx) = quest_test_world();
-        add_quest_items(
-            &mut world,
-            &[
-                (1138, "Auron Letter", true),
-                (1139, "Guild Mark", true),
-                (1140, "Rusted Sword 1", true),
-            ],
-        );
-        register_npc(&mut world, 20035, "Monster", 20);
-        add_test_npc(&mut world, NPC_OID, 30010, "Folk", 5, 100, 0, 0);
-        let mut rx = ingame_player(&mut world, 1, 3001, 0, 0, 0);
-        set_level_class(&mut world, 3001, 19, 0);
-        drain_db(&mut db_rx);
-        accept_q401(&mut world);
-        inventory::add_inventory_item(&mut world, 3001, 1139, 1); // guild mark
-        drain(&mut rx);
-
-        let mob = NPC_OID + 1;
-        kill_mob(&mut world, mob, 20035, 20, forced);
-
-        assert_eq!(
-            item_count(&world, 3001, 1140),
-            expected,
-            "roll {forced} against `getRandom(10) < 4`"
-        );
-    }
-}
-
 /// Q00403's drop table is the same `ItemChanceHolder` type quest 406 uses with
 /// `getRandom(100)`, but this quest rolls `getRandom(REQUIRED_ITEM_COUNT)` —
 /// out of **10**. A forced roll can't tell the two apart (the forced value
@@ -237,44 +141,26 @@ fn quest_q00403_cats_eye_bandit_taunts_then_drops_loot() {
     );
 }
 
-/// Both quests' pages exist, with the same mixed `.htm`/`.html` split as the
-/// elven pair.
+/// Q00403's pages exist (Q00401's are pinned by the CT_0 reference port's
+/// own test in `quests_tests::ct0_reference`).
 #[test]
-#[ignore = "pure-interlude: Q00401 script returns 30010-02a.htm, which CT_0 neither ships nor names; re-port Q00401 from CT_0"]
-fn warrior_rogue_quest_pages_exist_in_dist() {
+fn rogue_quest_pages_exist_in_dist() {
     const DIST: &str = concat!(
         env!("CARGO_MANIFEST_DIR"),
         "/../../dist/game/data/scripts/quests/"
     );
-    let htm: [(&str, &str, &[&str]); 2] = [
-        (
-            "Q00401_PathOfTheWarrior",
-            "30010",
-            &["01", "02", "02a", "03", "04", "05", "06"],
-        ),
-        (
-            "Q00403_PathOfTheRogue",
-            "30379",
-            &["01", "02", "02a", "03", "04", "05", "06"],
-        ),
-    ];
+    let htm: [(&str, &str, &[&str]); 1] = [(
+        "Q00403_PathOfTheRogue",
+        "30379",
+        &["01", "02", "02a", "03", "04", "05", "06"],
+    )];
     for (dir, npc, pages) in htm {
         for p in pages {
             let path = format!("{DIST}{dir}/{npc}-{p}.htm");
             assert!(serves(&path), "missing {dir}/{npc}-{p}.htm");
         }
     }
-    let html: [(&str, &str, &[&str]); 4] = [
-        (
-            "Q00401_PathOfTheWarrior",
-            "30010",
-            &["07", "08", "09", "10", "11", "12", "13"],
-        ),
-        (
-            "Q00401_PathOfTheWarrior",
-            "30253",
-            &["01", "02", "03", "04", "05", "06"],
-        ),
+    let html: [(&str, &str, &[&str]); 2] = [
         (
             "Q00403_PathOfTheRogue",
             "30379",

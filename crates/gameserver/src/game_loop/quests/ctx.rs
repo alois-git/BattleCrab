@@ -36,6 +36,9 @@ pub struct QuestCtx<'w> {
     /// `onAttack` only: whether the blow came from the player's servitor/pet
     /// (Java's `boolean isSummon`). `false` in every other callback.
     pub(super) attack_is_summon: bool,
+    /// `onAttack` only: the damage of the blow (Java's `int damage`), already
+    /// subtracted from the NPC's HP. 0 in every other callback.
+    pub(super) attack_damage: f64,
     /// Java's `QuestState.setSimulated` / `Player.setSimulatedTalking`: this
     /// context only *probes* what a callback would return — the quest-window
     /// filter runs `on_talk` purely to learn whether the quest has anything
@@ -91,8 +94,21 @@ impl<'w> QuestCtx<'w> {
             script,
             attack_skill_id: None,
             attack_is_summon: false,
+            attack_damage: 0.0,
             simulated: false,
         }
+    }
+
+    /// A live context for tests that call quest helpers directly.
+    #[cfg(test)]
+    pub(crate) fn new_for_test(
+        world: &'w mut World,
+        client_id: u32,
+        player: i32,
+        npc: i32,
+        script: Arc<dyn QuestScript>,
+    ) -> Self {
+        Self::new(world, client_id, player, npc, script)
     }
 
     /// `Quest.onTalk(npc, player, true)`: a context whose writes are all
@@ -134,6 +150,12 @@ impl<'w> QuestCtx<'w> {
         self.attack_is_summon
     }
 
+    /// `onAttack` context: the blow's damage (Java's `int damage`). Q230 /
+    /// Q337 test `npc.getCurrentHp() + damage` (the HP before the hit).
+    pub fn attack_damage(&self) -> f64 {
+        self.attack_damage
+    }
+
     pub fn quest_id(&self) -> i32 {
         self.script.id()
     }
@@ -171,6 +193,7 @@ impl<'w> QuestCtx<'w> {
         self.state() == state::COMPLETED
     }
 
+    /// `QuestState.getCond()` — 0 unless STARTED (CT_0 and the model agree).
     pub fn cond(&self) -> i32 {
         self.qs().map(|qs| qs.cond()).unwrap_or(0)
     }
@@ -197,8 +220,19 @@ impl<'w> QuestCtx<'w> {
             .is_some_and(|qs| qs.state == state::COMPLETED)
     }
 
+    /// `QuestState.isCond(n)`.
     pub fn is_cond(&self, cond: i32) -> bool {
         self.cond() == cond
+    }
+
+    /// `QuestState.isSet(var)` — the var exists (even empty).
+    pub fn is_set(&self, var: &str) -> bool {
+        self.qs().is_some_and(|qs| qs.vars.contains_key(var))
+    }
+
+    /// `QuestState.set(var, int)`.
+    pub fn set_int(&mut self, var: &str, value: i32) {
+        self.set_var(var, value.to_string());
     }
 
     pub fn get_var(&self, var: &str) -> Option<String> {
@@ -323,7 +357,16 @@ impl<'w> QuestCtx<'w> {
     pub fn exit_quest(&mut self, repeatable: bool, play_exit_quest: bool) {
         // Java guards the whole of `QuestState.exitQuest` with `_simulated`,
         // registered quest items included.
-        if self.simulated || !self.is_started() {
+        if self.simulated {
+            return;
+        }
+        // CT_0 `exitQuest(repeatable, playExitQuest)`: the inner
+        // `exitQuest(repeatable)` is a no-op unless STARTED, but the finish
+        // sound is sent regardless.
+        if !self.is_started() {
+            if play_exit_quest {
+                self.play_sound(quest_sounds::FINISH);
+            }
             return;
         }
         let quest_items: Vec<i32> = self.script.quest_items().to_vec();

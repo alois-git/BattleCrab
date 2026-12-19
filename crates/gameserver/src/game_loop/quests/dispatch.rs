@@ -11,7 +11,6 @@ use crate::game_loop::{helpers, npc};
 use crate::model::components::player::LastFolkNpc;
 use crate::model::components::social::QuestTimerSeqs;
 use crate::model::components::social::Quests;
-use crate::model::quest::state;
 use crate::network::enter_world as ew;
 use crate::network::server_packets;
 use crate::scheduler::ScheduledTask;
@@ -43,11 +42,15 @@ pub(crate) fn quest_link(
     }
 }
 
-/// `QuestLink.showQuestWindow(player, npc)`: gather the NPC's talk quests →
-/// chooser when several, straight to the single one, `noquest.htm` when
-/// none. Quests whose simulated `onTalk` would only show the no-quest
-/// message are dropped first, exactly as Java does — see
-/// [`talk_shows_no_quest`].
+/// CT_0 `ScriptLink.showQuestWindow(player, npc)`: the options are the
+/// npc's talk quests the player already holds a state for, plus every quest
+/// this npc starts (ids 1..19999). Nothing startable (`canStartQuest` false
+/// for all — only scripts with a `start_condition_html` gate can say so) →
+/// the no-quest page; several → the text-link chooser; one → straight to it.
+///
+/// Deviation: Java collects the options in a `HashSet` (identity-hash order);
+/// here they keep registry order, or quest-id order under
+/// `OrderQuestListByQuestId` (a Classic key CT_0 dropped; on in this dist).
 fn show_quest_window_all(world: &mut World, client_id: u32, player: i32, npc_oid: i32) {
     let npc_id = npc::npc_id_of(world, npc_oid).unwrap_or(0);
     let registry = world.quests.clone();
@@ -67,43 +70,69 @@ fn show_quest_window_all(world: &mut World, client_id: u32, player: i32, npc_oid
             return;
         }
     }
-    let candidates: Vec<_> = registry
+    let real = |q: &Arc<dyn QuestScript>| q.id() > 0 && q.id() < 20000 && q.id() != 255;
+    let has_state = |world: &World, q: &Arc<dyn QuestScript>| {
+        world
+            .objects
+            .get_component::<Quests>(&player)
+            .is_some_and(|qs| qs.0.contains_key(q.name()))
+    };
+    let mut options: Vec<Arc<dyn QuestScript>> = registry
         .talk_quests(npc_id)
         .into_iter()
-        .filter(|q| q.id() > 0 && q.id() < 20000 && q.id() != 255)
+        .filter(|q| real(q) && has_state(world, q))
+        .chain(
+            registry
+                .start_quests(npc_id)
+                .into_iter()
+                .filter(|q| real(q)),
+        )
         .collect();
-    let mut quests = Vec::with_capacity(candidates.len());
-    for q in candidates {
-        if !talk_shows_no_quest(world, client_id, player, npc_oid, &q) {
-            quests.push(q);
-        }
-    }
-    order_quest_list(&mut quests, world.cfg.general.order_quest_list_by_quest_id);
-    match quests.len() {
-        0 => send_no_quest_html(world, client_id, npc_oid),
-        1 => show_quest_window(world, client_id, player, npc_oid, quests[0].name()),
-        _ => show_quest_choose_window(world, client_id, player, npc_oid, &quests),
+    let mut seen = std::collections::HashSet::new();
+    options.retain(|q| seen.insert(q.name()));
+    order_quest_list(&mut options, world.cfg.general.order_quest_list_by_quest_id);
+    let condition_meet = options.iter().any(|q| {
+        let mut ctx = QuestCtx::new_simulated(world, client_id, player, npc_oid, q.clone());
+        q.start_condition_html(&mut ctx).is_none()
+    });
+    let sponsor_quest = apprentice_online(world, player)
+        && options
+            .iter()
+            .any(|q| q.id() == TO_LEAD_AND_BE_LED);
+    if !condition_meet || options.is_empty() {
+        send_no_quest_html(world, client_id, npc_oid);
+        helpers::send_action_failed(world, client_id);
+    } else if options.len() > 1 || sponsor_quest {
+        show_quest_choose_window(world, client_id, player, npc_oid, &options);
+    } else {
+        let name = options[0].name();
+        show_quest_window(world, client_id, player, npc_oid, name);
     }
 }
 
+/// CT_0 `ScriptLink.TO_LEAD_AND_BE_LED` / `THE_LEADER_AND_THE_FOLLOWER`.
+const TO_LEAD_AND_BE_LED: i32 = 118;
+const THE_LEADER_AND_THE_FOLLOWER: i32 = 123;
+
+/// `player.getApprentice() > 0 && World.getPlayer(apprentice) != null`.
+fn apprentice_online(world: &World, player: i32) -> bool {
+    world
+        .objects
+        .get_component::<crate::model::Player>(&player)
+        .map(|p| p.apprentice)
+        .filter(|&a| a > 0)
+        .is_some_and(|a| helpers::client_for_player(world, a).is_some())
+}
+
 /// Java's `Quest.getNoQuestMsg(player).equals(quest.onTalk(npc, player,
-/// true))` probe: run the script's talk handler on a [simulated] context and
-/// report whether all it would produce is `noquest.htm`. Both quest-window
-/// routes drop such quests — a quest that has nothing to say at this NPC is
-/// not listed at all.
-///
-/// This is not cosmetic. The chooser labels its buttons with the client
-/// strings `<questId>01/02/03`, and the one-time class-change quests only
-/// ship `01` ("Path of the Human Wizard") and `02` ("… (In Progress)") —
-/// there is no `40403` for the completed state. Listing a finished Q404 at
-/// Parina therefore rendered a *blank* grey button that answered
-/// `noquest.htm` when clicked. Java never reaches that button because this
-/// filter removes the quest first.
-///
-/// A script returning `None` is kept, matching Java: `equals(null)` is false.
+/// true))` probe (Classic `QuestLink`): run the script's talk handler on a
+/// [simulated] context and report whether all it would produce is
+/// `noquest.htm`. CT_0's `ScriptLink` no longer filters on it; it is kept
+/// for tests and tooling.
 ///
 /// [simulated]: QuestCtx::new_simulated
-fn talk_shows_no_quest(
+#[allow(dead_code)]
+pub(crate) fn talk_shows_no_quest(
     world: &mut World,
     client_id: u32,
     player: i32,
@@ -120,17 +149,8 @@ fn talk_shows_no_quest(
     }
 }
 
-/// `Config.ORDER_QUEST_LIST_BY_QUESTID` (**True** here).
-///
-/// Java builds a `TreeMap<Integer, Quest>` keyed by id and takes its
-/// `values()`, so the list comes out sorted **and de-duplicated by id** — two
-/// scripts sharing an id collapse to one entry. The dedup is not incidental to
-/// the ordering: it is what a map keyed by id does, and a sort alone would keep
-/// both.
-///
-/// A named function rather than four lines inline so a test can drive the real
-/// ordering with real scripts; the first version of that test sorted a local
-/// `Vec<i32>` and proved nothing about this code at all.
+/// `Config.ORDER_QUEST_LIST_BY_QUESTID` ordering (Classic `QuestLink`): sorted
+/// **and de-duplicated by id** (Java's `TreeMap<Integer, Quest>`).
 pub(crate) fn order_quest_list(quests: &mut Vec<Arc<dyn QuestScript>>, enabled: bool) {
     if !enabled {
         return;
@@ -139,9 +159,10 @@ pub(crate) fn order_quest_list(quests: &mut Vec<Arc<dyn QuestScript>>, enabled: 
     quests.dedup_by_key(|q| q.id());
 }
 
-/// `QuestLink.showQuestChooseWindow`: one `<button>` per quest, colored and
-/// labeled by state (`<fstring>{questId}01/02/03</fstring>` — client-side
-/// strings). A single *available* quest short-circuits straight to it.
+/// CT_0 `ScriptLink.showQuestChooseWindow`: one text link per quest,
+/// `[<description><state>]` with the state suffix `" (In Progress)"` /
+/// `" (Done)"`, plus the sponsor links of quests 118/123 when the player's
+/// apprentice is online. Sent through `insertObjectIdAndShowChatWindow`.
 fn show_quest_choose_window(
     world: &mut World,
     client_id: u32,
@@ -149,93 +170,56 @@ fn show_quest_choose_window(
     npc_oid: i32,
     quests: &[Arc<dyn QuestScript>],
 ) {
-    let npc_id = npc::npc_id_of(world, npc_oid).unwrap_or(0);
-    let registry = world.quests.clone();
-    let mut started = String::new();
-    let mut can_start = String::new();
-    let mut cant_start = String::new();
-    let mut completed = String::new();
-
-    let mut start_count = 0;
-    let mut start_quest: Option<&'static str> = None;
+    let mut sb = String::with_capacity(128);
+    sb.push_str("<html><body>");
+    let sponsor = apprentice_online(world, player);
+    let mut state = "";
     for q in quests {
-        let button = |sb: &mut String, color: &str, suffix: &str| {
-            sb.push_str(&format!(
-                "<font color=\"{color}\"><button icon=\"quest\" align=\"left\" \
-                 action=\"bypass npc_{npc_oid}_Quest {}\"><fstring>{}{suffix}</fstring></button></font>",
-                q.name(),
-                q.id(),
-            ));
-        };
-        let qstate = world
+        match world
             .objects
             .get_component::<Quests>(&player)
             .and_then(|qs| qs.0.get(q.name()))
-            .map(|qs| (qs.state, qs.is_started()));
-        match qstate {
-            None | Some((state::CREATED, _)) => {
-                if !registry.is_start_npc(q.name(), npc_id) {
-                    continue;
-                }
-                let eligible = {
-                    let mut ctx = QuestCtx::new(world, client_id, player, npc_oid, q.clone());
-                    q.start_condition_html(&mut ctx).is_none()
-                };
-                if eligible {
-                    start_count += 1;
-                    start_quest = Some(q.name());
-                    button(&mut can_start, "bbaa88", "01");
-                } else {
-                    button(&mut cant_start, "a62f31", "01");
-                }
+        {
+            None => state = "",
+            Some(qs) if qs.is_created() => state = "",
+            Some(qs) if qs.is_started() => state = " (In Progress)",
+            Some(qs) if qs.is_completed() => state = " (Done)",
+            // Java leaves `state` as it was for any other value.
+            Some(_) => {}
+        }
+        sb.push_str(&format!(
+            "<a action=\"bypass npc_{npc_oid}_Script {}\">[{}{state}]</a><br>",
+            q.name(),
+            q.description(),
+        ));
+        if sponsor {
+            let link = match q.id() {
+                TO_LEAD_AND_BE_LED => Some("Q00118_ToLeadAndBeLed"),
+                THE_LEADER_AND_THE_FOLLOWER => Some("Q00123_TheLeaderAndTheFollower"),
+                _ => None,
+            };
+            if let Some(name) = link {
+                sb.push_str(&format!(
+                    "<a action=\"bypass Script {name} sponsor\">[{}{state} (Sponsor)]</a><br>",
+                    q.description(),
+                ));
             }
-            // Java's `else if (getNoQuestMsg(player).equals(quest.onTalk(npc,
-            // player, true))) continue;` sits ahead of both remaining arms: a
-            // quest with nothing to say at this NPC gets no button at all.
-            _ if talk_shows_no_quest(world, client_id, player, npc_oid, q) => continue,
-            Some((_, true)) => {
-                start_count += 1;
-                start_quest = Some(q.name());
-                button(&mut started, "ffdd66", "02");
-            }
-            Some((state::COMPLETED, _)) => button(&mut completed, "787878", "03"),
-            _ => {}
         }
     }
-
-    if start_count == 1 {
-        show_quest_window(
-            world,
-            client_id,
-            player,
-            npc_oid,
-            start_quest.expect("count == 1"),
-        );
-        return;
-    }
-
-    let content = if started.is_empty()
-        && can_start.is_empty()
-        && cant_start.is_empty()
-        && completed.is_empty()
-    {
-        no_quest_html(world, world.player_oid(client_id).unwrap_or(0))
-    } else {
-        format!("<html><body>{started}{can_start}{cant_start}{completed}</body></html>")
-    };
-    let content = content.replace("%objectId%", &npc_oid.to_string());
+    sb.push_str("</body></html>");
+    let content = sb.replace("%objectId%", &npc_oid.to_string());
     helpers::send_to_client(
         world,
         client_id,
         server_packets::npc_html_message(npc_oid, &content),
     );
-    helpers::send_action_failed(world, client_id);
 }
 
-/// `QuestLink.showQuestWindow(player, npc, questId)` → `Quest.notifyTalk`:
-/// the start-condition gate (only when this NPC starts the quest), else
-/// `on_talk`. (The weight-penalty / 40-quest guards are unported — no
-/// weight model.)
+/// CT_0 `ScriptLink.showQuestWindow(player, npc, questId)`: the inventory
+/// gate (weight penalty ≥ 3 or bag over 90 % → SM 1118), the 25-active-quest
+/// gate for a quest not yet held (→ `data/html/fullquest.html`), then
+/// `Quest.notifyTalk` — the start-condition page while the player holds no
+/// state for the quest, else `on_talk` — then `showResult` + ActionFailed.
 fn show_quest_window(
     world: &mut World,
     client_id: u32,
@@ -249,14 +233,44 @@ fn show_quest_window(
         helpers::send_action_failed(world, client_id);
         return;
     };
+    let real = script.id() >= 1 && script.id() < 20000;
+    if real && inventory_blocks_quest(world, player) {
+        helpers::send_to_client(
+            world,
+            client_id,
+            server_packets::system_message_with(
+                server_packets::sm_ids::PROGRESS_IN_A_QUEST_IS_POSSIBLE_ONLY_WHEN_YOUR_INVENTORY_S_WEIGHT_AND_VOLUME_ARE_LESS_THAN_80_PERCENT_OF_CAPACITY,
+                &[],
+            ),
+        );
+        return;
+    }
+    let has_state = world
+        .objects
+        .get_component::<Quests>(&player)
+        .is_some_and(|q| q.0.contains_key(quest_name));
+    if !has_state && real && active_quest_count(world, player) > 25 {
+        let viewer = player;
+        let html = crate::data::htm_cache::read_htm_for(
+            world,
+            viewer,
+            format!("{}data/html/fullquest.html", world.data.root),
+        )
+        .unwrap_or_default();
+        helpers::send_to_client(
+            world,
+            client_id,
+            server_packets::npc_html_message(npc_oid, &html),
+        );
+        return;
+    }
     world.objects.add_components(&player, LastFolkNpc(npc_oid));
-    let npc_id = npc::npc_id_of(world, npc_oid).unwrap_or(0);
     let res = {
         let mut ctx = QuestCtx::new(world, client_id, player, npc_oid, script.clone());
-        let gate = if registry.is_start_npc(quest_name, npc_id) && ctx.is_created() {
-            script.start_condition_html(&mut ctx)
-        } else {
+        let gate = if has_state {
             None
+        } else {
+            script.start_condition_html(&mut ctx)
         };
         match gate {
             Some(html) => Some(html),
@@ -264,6 +278,38 @@ fn show_quest_window(
         }
     };
     show_result(world, client_id, npc_oid, &script, res);
+    helpers::send_action_failed(world, client_id);
+}
+
+/// `player.getWeightPenalty() >= 3 || !player.isInventoryUnder90(true)`.
+fn inventory_blocks_quest(world: &World, player: i32) -> bool {
+    use crate::game_loop::stats::weight;
+    if weight::current_penalty(world, player) >= 3 {
+        return true;
+    }
+    let size = world
+        .objects
+        .get_component::<crate::model::inventory::Inventory>(&player)
+        .map_or(0, |inv| inv.non_quest_size(&world.data.item_data) + inv.quest_size(&world.data.item_data));
+    size as f64 > f64::from(weight::inventory_limit(world, player)) * 0.9
+}
+
+/// `player.getAllActiveQuests().size()` — STARTED quests with ids 1..19999.
+fn active_quest_count(world: &World, player: i32) -> usize {
+    let Some(quests) = world.objects.get_component::<Quests>(&player) else {
+        return 0;
+    };
+    quests
+        .0
+        .iter()
+        .filter(|(name, qs)| {
+            qs.is_started()
+                && world
+                    .quests
+                    .quest_id(name)
+                    .is_some_and(|id| (1..20000).contains(&id))
+        })
+        .count()
 }
 
 /// `Player.processQuestEvent` → `Quest.notifyEvent` → `onEvent`.
@@ -398,6 +444,7 @@ pub(crate) fn notify_kill(
 /// servitor's owner. `skill_id` is the striking skill (`None` for melee) and
 /// `is_summon` marks a servitor/pet blow, both surfaced to `on_attack` (Java's
 /// `onAttack(npc, player, damage, isSummon, skill)`).
+#[cfg(test)]
 pub(crate) fn notify_attack(
     world: &mut World,
     player_oid: i32,
@@ -405,6 +452,20 @@ pub(crate) fn notify_attack(
     npc_id: i32,
     skill_id: Option<i32>,
     is_summon: bool,
+) {
+    notify_attack_with_damage(world, player_oid, npc_oid, npc_id, skill_id, is_summon, 0.0);
+}
+
+/// [`notify_attack`] carrying the blow's damage (CT_0 `onAttack(npc,
+/// attacker, damage, isSummon)`), surfaced as `ctx.attack_damage()`.
+pub(crate) fn notify_attack_with_damage(
+    world: &mut World,
+    player_oid: i32,
+    npc_oid: i32,
+    npc_id: i32,
+    skill_id: Option<i32>,
+    is_summon: bool,
+    damage: f64,
 ) {
     let registry = world.quests.clone();
     let scripts = registry.attack_quests(npc_id);
@@ -418,6 +479,7 @@ pub(crate) fn notify_attack(
         let mut ctx = QuestCtx::new(world, client_id, player_oid, npc_oid, script.clone());
         ctx.attack_skill_id = skill_id;
         ctx.attack_is_summon = is_summon;
+        ctx.attack_damage = damage;
         script.on_attack(&mut ctx);
     }
 }
@@ -610,6 +672,18 @@ pub(crate) fn handle_creature_see_sweep(world: &mut World) {
     world
         .scheduler
         .schedule(world.tick + 10, ScheduledTask::CreatureSeeSweep);
+}
+
+/// Boot: every script's [`QuestScript::on_load`] (Java's constructor side
+/// effects), once the static spawns are in place.
+pub(crate) fn notify_load(world: &mut World) {
+    let registry = world.quests.clone();
+    for name in registry.names() {
+        if let Some(script) = registry.by_name(name) {
+            let mut ctx = QuestCtx::new(world, 0, 0, 0, script.clone());
+            script.on_load(&mut ctx);
+        }
+    }
 }
 
 pub(crate) fn notify_spawn(world: &mut World, npc_oid: i32, npc_id: i32) {

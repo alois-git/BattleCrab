@@ -178,6 +178,14 @@ impl QuestRegistry {
             .unwrap_or_default()
     }
 
+    /// Scripts listing `npc_id` as a start NPC (`addStartNpc`).
+    pub fn start_quests(&self, npc_id: i32) -> Vec<Arc<dyn QuestScript>> {
+        self.start
+            .get(&npc_id)
+            .map(|v| v.iter().map(|&i| self.scripts[i].clone()).collect())
+            .unwrap_or_default()
+    }
+
     /// Scripts listing `npc_id` as a kill NPC.
     pub fn kill_quests(&self, npc_id: i32) -> Vec<Arc<dyn QuestScript>> {
         self.kill

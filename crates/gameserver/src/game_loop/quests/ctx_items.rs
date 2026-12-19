@@ -23,49 +23,91 @@ impl<'w> QuestCtx<'w> {
             .unwrap_or(0)
     }
 
-    /// `AbstractScript.giveItems(player, id, count, playSound=false)`.
+    /// CT_0 `Quest.giveItems(player, id, count)` — no rate, except that a
+    /// **quest item** is scaled by `QuestItemDropAmountMultiplier` (truncated
+    /// like Java's `(int)` cast). Unknown ids give nothing (Java returns on a
+    /// null template).
     pub fn give_items(&mut self, item_id: i32, count: i64) {
+        self.give_items_enchanted(item_id, count, 0);
+    }
+
+    /// CT_0 `Quest.giveItems(player, id, count, enchantLevel)` — the enchant
+    /// is stamped on the created item unless it is adena.
+    pub fn give_items_enchanted(&mut self, item_id: i32, count: i64, enchant: i32) {
         if self.simulated || count <= 0 {
             return;
         }
-        // `ItemContainer.addItem` logs `Invalid ItemId` and returns null when
-        // the datapack declares no template, so the player receives nothing.
-        // The port's shared add path is lenient and would mint the item, which
-        // matters whenever a script *checks* for what it just gave: `Q11000`'s
-        // Rolento hands over two ids this dist does not define, and it is
-        // precisely their absence that strands the quest at cond 8. Validating
-        // here keeps quest scripts honest without touching the other give
-        // paths (loot, admin, lottery…), whose fixtures rely on the leniency.
-        if self.world.data.item_data.get(item_id).is_none() {
+        let Some(template) = self.world.data.item_data.get(item_id) else {
             warn!("Invalid ItemId ({item_id}) requested by quest give_items");
             return;
+        };
+        let count = if template.is_quest_item {
+            (count as f64 * self.world.cfg.rates.quest_item_drop_amount_multiplier) as i64
+        } else {
+            count
+        };
+        if count <= 0 {
+            return;
         }
-        give_item_with_earned_message(self.world, self.client_id, self.player, item_id, count);
+        let enchant = if item_id == ADENA_ID { 0 } else { enchant };
+        crate::game_loop::character::inventory::give_item_with_earned_message_enchanted(
+            self.world,
+            self.client_id,
+            self.player,
+            item_id,
+            count,
+            enchant,
+        );
     }
 
-    /// `AbstractScript.rewardItems` — the turn-in variant with the reward
-    /// multipliers (`RateQuestRewardAdena` for adena, `RateQuestReward`
-    /// otherwise; the per-EtcItem-type multiplier split is unported).
+    /// CT_0 `Quest.rewardItems(player, id, count)` — the turn-in variant with
+    /// the reward rates: adena × `RateQuestRewardAdena`; otherwise, with
+    /// `UseQuestRewardMultipliers` on, an EtcItem is scaled by its type's rate
+    /// (potion / scroll / recipe / material, else `RateQuestReward`) and a
+    /// non-Etc item is **not** scaled at all; with it off, × `RateQuestReward`.
     pub fn reward_items(&mut self, item_id: i32, count: i64) {
+        use crate::data::item_data::kinds::{EtcItemType, ItemKind};
         if self.simulated || count <= 0 {
             return;
         }
+        let Some(template) = self.world.data.item_data.get(item_id) else {
+            return;
+        };
+        let rates = &self.world.cfg.rates;
         let rate = if item_id == ADENA_ID {
-            self.world.cfg.rates.rate_quest_reward_adena
+            rates.rate_quest_reward_adena
+        } else if rates.use_quest_reward_multipliers {
+            if template.kind == ItemKind::Etc {
+                match template.etc_item_type {
+                    EtcItemType::Potion => rates.rate_quest_reward_potion,
+                    EtcItemType::EnchtWp | EtcItemType::EnchtAm | EtcItemType::Scroll => {
+                        rates.rate_quest_reward_scroll
+                    }
+                    EtcItemType::Recipe => rates.rate_quest_reward_recipe,
+                    EtcItemType::Material => rates.rate_quest_reward_material,
+                    _ => rates.rate_quest_reward,
+                }
+            } else {
+                1.0
+            }
         } else {
-            self.world.cfg.rates.rate_quest_reward
+            rates.rate_quest_reward
         };
         let count = (count as f64 * rate) as i64;
+        if count <= 0 {
+            return;
+        }
         give_item_with_earned_message(self.world, self.client_id, self.player, item_id, count);
     }
 
-    /// `Config.RATE_QUEST_DROP` — the drop-rate multiplier some quests fold
-    /// into their own roll threshold (rather than through `give_item_randomly`).
+    /// `Config.RATE_QUEST_DROP` — Classic only (CT_0 has no quest drop-chance
+    /// rate). Kept for the Classic scripts still awaiting their CT_0 port;
+    /// CT_0 ports must not call it.
     pub fn rate_quest_drop(&self) -> f64 {
         self.world.cfg.rates.rate_quest_drop
     }
 
-    /// `AbstractScript.giveAdena`.
+    /// CT_0 `Quest.giveAdena(player, count, applyRates)`.
     pub fn give_adena(&mut self, count: i64, apply_rates: bool) {
         if apply_rates {
             self.reward_items(ADENA_ID, count);
@@ -74,18 +116,13 @@ impl<'w> QuestCtx<'w> {
         }
     }
 
-    /// The champion arm of `AbstractScript.giveItemRandomly` as a
-    /// `(chance multiplier, amount multiplier)` pair — `(1.0, 1.0)` whenever
-    /// the notifying NPC is absent, is not a champion, or the master gate is
-    /// off. Adena and ancient adena take the `ADENAS_` pair, everything else
-    /// the plain one; Java splits them because a 10× adena rate on a normal
-    /// item would dwarf the intended reward.
+    /// The champion arm of `giveItemRandomly` as a `(chance multiplier, amount
+    /// multiplier)` pair — `(1.0, 1.0)` whenever the notifying NPC is absent,
+    /// is not a champion, or the master gate is off. Adena and ancient adena
+    /// take the `ADENAS_` pair, everything else the plain one.
     fn champion_quest_drop_mods(&self, item_id: i32) -> (f64, f64) {
         const ANCIENT_ADENA_ID: i32 = 5575;
         let cfg = &self.world.cfg.champion;
-        // `npc != null` — `self.npc` is 0 for the script-driven calls that
-        // have no NPC (timers, bypass handlers), and the component lookup also
-        // fails once the corpse has decayed.
         let is_champion = cfg.enable
             && self
                 .world
@@ -102,20 +139,34 @@ impl<'w> QuestCtx<'w> {
         }
     }
 
-    /// `AbstractScript.giveItemRandomly(player, npc, id, amount, limit,
-    /// chance, playSound)`: chance and amount ×`RateQuestDrop`, capped at
-    /// `limit`; returns true when the limit is (already) reached — the
-    /// "collection finished" signal quests key `setCond` off.
-    ///
-    /// A champion kill multiplies both on top of the quest rate, exactly as
-    /// the death-drop path does — Java repeats the whole champion arm here
-    /// because quest items never pass through `NpcTemplate.calculateDrops`.
-    /// Without it a champion was a pure penalty on a collection quest: ten
-    /// times the HP for the same drop rate.
+    /// CT_0 `Quest.giveItemRandomly(player, npc, id, amount, limit, chance,
+    /// playSound)` — see [`give_item_randomly_range`](Self::give_item_randomly_range).
     pub fn give_item_randomly(
         &mut self,
         item_id: i32,
         amount: i64,
+        limit: i64,
+        chance: f64,
+        play_sound: bool,
+    ) -> bool {
+        self.give_item_randomly_range(item_id, amount, amount, limit, chance, play_sound)
+    }
+
+    /// CT_0 `Quest.giveItemRandomly(player, npc, id, min, max, limit, chance,
+    /// playSound)`; the in-context NPC is Java's `npc` (champion bonus).
+    ///
+    /// - returns `true` at once when `limit > 0` is already reached;
+    /// - amounts × `QuestItemDropAmountMultiplier` (truncated), **no** chance
+    ///   rate (CT_0 has no `RateQuestDrop`); champion NPCs scale both;
+    /// - `Rnd.nextDouble() <= chance` (forced by `world.force_roll`), and the
+    ///   inventory must have room for the item;
+    /// - capped at `limit`; reaching it plays `MIDDLE` and returns `true`,
+    ///   otherwise `ITEMGET` and returns `limit <= 0`.
+    pub fn give_item_randomly_range(
+        &mut self,
+        item_id: i32,
+        min_amount: i64,
+        max_amount: i64,
         limit: i64,
         chance: f64,
         play_sound: bool,
@@ -127,29 +178,33 @@ impl<'w> QuestCtx<'w> {
         if limit > 0 && current >= limit {
             return true;
         }
-        let rate = self.world.cfg.rates.rate_quest_drop;
-        // Java truncates to `long` *before* the champion multiply and again
-        // after (`long *= double` is a narrowing compound assignment), so the
-        // two casts below are both load-bearing for byte-parity on the amount.
-        let mut amount_to_give = (amount as f64 * rate) as i64;
-        let mut chance_with_bonus = chance * rate;
-        // `(npc != null) && Config.CHAMPION_ENABLE && npc.isChampion()`.
+        let mult = self.world.cfg.rates.quest_item_drop_amount_multiplier;
+        let mut min = (min_amount as f64 * mult) as i64;
+        let mut max = (max_amount as f64 * mult) as i64;
         let (champ_chance, champ_amount) = self.champion_quest_drop_mods(item_id);
-        chance_with_bonus *= champ_chance;
-        amount_to_give = (amount_to_give as f64 * champ_amount) as i64;
+        let chance = chance * champ_chance;
+        min = (min as f64 * champ_amount) as i64;
+        max = (max as f64 * champ_amount) as i64;
+        let mut amount = if min == max {
+            min
+        } else {
+            min + i64::from(self.world.roll((max - min + 1) as i32))
+        };
         let random = self.world.roll_f64();
-        if chance_with_bonus >= random && amount_to_give > 0 {
-            if limit > 0 && current + amount_to_give > limit {
-                amount_to_give = limit - current;
+        let has_room = self.world.data.item_data.get(item_id).is_none_or(|t| {
+            t.is_quest_item
+                || crate::game_loop::stats::weight::validate_capacity(
+                    self.world,
+                    self.player,
+                    crate::game_loop::stats::weight::slots_needed(self.world, self.player, item_id, 1),
+                )
+        });
+        if chance >= random && amount > 0 && has_room {
+            if limit > 0 && current + amount > limit {
+                amount = limit - current;
             }
-            give_item_with_earned_message(
-                self.world,
-                self.client_id,
-                self.player,
-                item_id,
-                amount_to_give,
-            );
-            if current + amount_to_give == limit {
+            give_item_with_earned_message(self.world, self.client_id, self.player, item_id, amount);
+            if current + amount == limit {
                 if play_sound {
                     self.play_sound(quest_sounds::MIDDLE);
                 }
@@ -161,6 +216,33 @@ impl<'w> QuestCtx<'w> {
             return limit <= 0;
         }
         false
+    }
+
+    /// CT_0 `Quest.hasQuestItems(player, ids...)` — holds **every** id.
+    pub fn has_quest_items(&self, item_ids: &[i32]) -> bool {
+        item_ids.iter().all(|&id| self.quest_items_count(id) > 0)
+    }
+
+    /// CT_0 `Quest.hasAtLeastOneQuestItem(player, ids...)`.
+    pub fn has_at_least_one_quest_item(&self, item_ids: &[i32]) -> bool {
+        item_ids.iter().any(|&id| self.quest_items_count(id) > 0)
+    }
+
+    /// CT_0 `Quest.getQuestItemsCount(player, ids...)` — the sum.
+    pub fn quest_items_count_sum(&self, item_ids: &[i32]) -> i64 {
+        item_ids.iter().map(|&id| self.quest_items_count(id)).sum()
+    }
+
+    /// CT_0 `Quest.takeItems(player, amount, ids...)` (negative = all).
+    pub fn take_items_multi(&mut self, count: i64, item_ids: &[i32]) {
+        for &id in item_ids {
+            self.take_items(id, count);
+        }
+    }
+
+    /// CT_0 `Quest.getEnchantLevel(player, itemId)` — 0 when not held.
+    pub fn enchant_level_of(&self, item_id: i32) -> i32 {
+        self.item_enchant_level(item_id).unwrap_or(0)
     }
 
     /// `AbstractScript.takeItems` (negative count = all). Returns whether

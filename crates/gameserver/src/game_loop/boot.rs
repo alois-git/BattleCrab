@@ -39,6 +39,8 @@ pub(super) fn boot(world: &mut World) {
     // Script-owned area NPCs (Toma is not in the spawn data — his script
     // places and relocates him).
     area::spawn_at_boot(world);
+    // Quest scripts' constructor side effects (CT_0 Q652 places Tantan).
+    crate::game_loop::quests::notify_load(world);
     // Each event's `config.xml` cron schedule (Java's per-event `loadConfig`).
     events::schedule_at_boot(world);
     // Java `CreatureSeeTaskManager`: the 1 s creature-see scan behind
