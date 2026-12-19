@@ -71,15 +71,55 @@ mod plains_of_dion;
 pub mod primeval_isle;
 mod pytan;
 pub mod q00001_letters_of_love;
+pub mod q00002_what_women_want;
+pub mod q00003_will_the_seal_be_broken;
+pub mod q00004_long_live_the_paagrio_lord;
+pub mod q00005_miners_favor;
+pub mod q00006_step_into_the_future;
+pub mod q00007_a_trip_begins;
+pub mod q00008_an_adventure_begins;
+pub mod q00009_into_the_city_of_humans;
+pub mod q00010_into_the_world;
+pub mod q00011_secret_meeting_with_ketra_orcs;
+pub mod q00012_secret_meeting_with_varka_silenos;
+pub mod q00013_parcel_delivery;
+pub mod q00014_whereabouts_of_the_archaeologist;
+pub mod q00015_sweet_whispers;
+pub mod q00016_the_coming_darkness;
+pub mod q00017_light_and_darkness;
+pub mod q00018_meeting_with_the_golden_ram;
+pub mod q00019_go_to_the_pastureland;
+pub mod q00020_bring_up_with_love;
+pub mod q00021_hidden_truth;
+pub mod q00022_tragedy_in_von_hellmann_forest;
+pub mod q00023_lidias_heart;
+pub mod q00024_inhabitants_of_the_forest_of_the_dead;
+pub mod q00025_hiding_behind_the_truth;
+pub mod q00027_chest_caught_with_a_bait_of_wind;
+pub mod q00028_chest_caught_with_a_bait_of_icy_air;
+pub mod q00029_chest_caught_with_a_bait_of_earth;
+pub mod q00030_chest_caught_with_a_bait_of_fire;
+pub mod q00031_secret_buried_in_the_swamp;
 pub mod q00032_an_obvious_lie;
 pub mod q00033_make_a_pair_of_dress_shoes;
 pub mod q00034_in_search_of_cloth;
 pub mod q00035_find_glittering_jewelry;
 pub mod q00036_make_a_sewing_kit;
 pub mod q00037_make_formal_wear;
+pub mod q00038_dragon_fangs;
+pub mod q00039_red_eyed_invaders;
 pub mod q00042_help_the_uncle;
 pub mod q00043_help_the_sister;
 pub mod q00044_help_the_son;
+pub mod q00045_to_talking_island;
+pub mod q00046_once_more_in_the_arms_of_the_mother_tree;
+pub mod q00047_into_the_dark_elven_forest;
+pub mod q00048_to_the_immortal_plateau;
+pub mod q00049_the_road_home;
+pub mod q00050_lanoscos_special_bait;
+pub mod q00051_o_fulles_special_bait;
+pub mod q00052_willies_special_bait;
+pub mod q00053_linnaeus_special_bait;
 pub mod q00070_saga_of_the_phoenix_knight;
 pub mod q00071_saga_of_evas_templar;
 pub mod q00072_saga_of_the_sword_muse;
@@ -111,9 +151,20 @@ pub mod q00097_saga_of_the_shillien_templar;
 pub mod q00098_saga_of_the_shillien_saint;
 pub mod q00099_saga_of_the_fortune_seeker;
 pub mod q00100_saga_of_the_maestro;
+pub mod q00101_sword_of_solidarity;
+pub mod q00102_sea_of_spores_fever;
+pub mod q00103_spirit_of_craftsman;
+pub mod q00104_spirit_of_mirrors;
+pub mod q00105_skirmish_with_orcs;
+pub mod q00106_forgotten_truth;
+pub mod q00107_merciless_punishment;
+pub mod q00108_jumble_tumble_diamond_fuss;
 pub mod q00109_in_search_of_the_nest;
 pub mod q00110_to_the_primeval_isle;
 pub mod q00111_elrokian_hunters_proof;
+pub mod q00112_walk_of_fate;
+pub mod q00113_status_of_the_beacon_tower;
+pub mod q00114_resurrection_of_an_old_manager;
 pub mod q00124_meeting_the_elroki;
 pub mod q00125_the_name_of_evil_1;
 pub mod q00126_the_name_of_evil_2;
@@ -292,15 +343,55 @@ use crate::game_loop::quests::{QuestRegistry, QuestScript};
 pub fn build_registry(soul_crystal_npc_ids: Vec<i32>) -> QuestRegistry {
     let scripts: Vec<Arc<dyn QuestScript>> = vec![
         Arc::new(q00001_letters_of_love::Q00001LettersOfLove),
+        Arc::new(q00002_what_women_want::Q00002WhatWomenWant),
+        Arc::new(q00003_will_the_seal_be_broken::Q00003WillTheSealBeBroken),
+        Arc::new(q00004_long_live_the_paagrio_lord::Q00004LongLiveThePaagrioLord),
+        Arc::new(q00005_miners_favor::Q00005MinersFavor),
+        Arc::new(q00006_step_into_the_future::Q00006StepIntoTheFuture),
+        Arc::new(q00007_a_trip_begins::Q00007ATripBegins),
+        Arc::new(q00008_an_adventure_begins::Q00008AnAdventureBegins),
+        Arc::new(q00009_into_the_city_of_humans::Q00009IntoTheCityOfHumans),
+        Arc::new(q00010_into_the_world::Q00010IntoTheWorld),
+        Arc::new(q00011_secret_meeting_with_ketra_orcs::Q00011SecretMeetingWithKetraOrcs),
+        Arc::new(q00012_secret_meeting_with_varka_silenos::Q00012SecretMeetingWithVarkaSilenos),
+        Arc::new(q00013_parcel_delivery::Q00013ParcelDelivery),
+        Arc::new(q00014_whereabouts_of_the_archaeologist::Q00014WhereaboutsOfTheArchaeologist),
+        Arc::new(q00015_sweet_whispers::Q00015SweetWhispers),
+        Arc::new(q00016_the_coming_darkness::Q00016TheComingDarkness),
+        Arc::new(q00017_light_and_darkness::Q00017LightAndDarkness),
+        Arc::new(q00018_meeting_with_the_golden_ram::Q00018MeetingWithTheGoldenRam),
+        Arc::new(q00019_go_to_the_pastureland::Q00019GoToThePastureland),
+        Arc::new(q00020_bring_up_with_love::Q00020BringUpWithLove),
+        Arc::new(q00021_hidden_truth::Q00021HiddenTruth),
+        Arc::new(q00022_tragedy_in_von_hellmann_forest::Q00022TragedyInVonHellmannForest),
+        Arc::new(q00023_lidias_heart::Q00023LidiasHeart),
+        Arc::new(q00024_inhabitants_of_the_forest_of_the_dead::Q00024InhabitantsOfTheForestOfTheDead),
+        Arc::new(q00025_hiding_behind_the_truth::Q00025HidingBehindTheTruth),
+        Arc::new(q00027_chest_caught_with_a_bait_of_wind::Q00027ChestCaughtWithABaitOfWind),
+        Arc::new(q00028_chest_caught_with_a_bait_of_icy_air::Q00028ChestCaughtWithABaitOfIcyAir),
+        Arc::new(q00029_chest_caught_with_a_bait_of_earth::Q00029ChestCaughtWithABaitOfEarth),
+        Arc::new(q00030_chest_caught_with_a_bait_of_fire::Q00030ChestCaughtWithABaitOfFire),
+        Arc::new(q00031_secret_buried_in_the_swamp::Q00031SecretBuriedInTheSwamp),
         Arc::new(q00032_an_obvious_lie::Q00032AnObviousLie),
         Arc::new(q00033_make_a_pair_of_dress_shoes::Q00033MakeAPairOfDressShoes),
         Arc::new(q00034_in_search_of_cloth::Q00034InSearchOfCloth),
         Arc::new(q00035_find_glittering_jewelry::Q00035FindGlitteringJewelry),
         Arc::new(q00036_make_a_sewing_kit::Q00036MakeASewingKit),
         Arc::new(q00037_make_formal_wear::Q00037MakeFormalWear),
+        Arc::new(q00038_dragon_fangs::Q00038DragonFangs),
+        Arc::new(q00039_red_eyed_invaders::Q00039RedEyedInvaders),
         Arc::new(q00042_help_the_uncle::Q00042HelpTheUncle),
         Arc::new(q00043_help_the_sister::Q00043HelpTheSister),
         Arc::new(q00044_help_the_son::Q00044HelpTheSon),
+        Arc::new(q00045_to_talking_island::Q00045ToTalkingIsland),
+        Arc::new(q00046_once_more_in_the_arms_of_the_mother_tree::Q00046OnceMoreInTheArmsOfTheMotherTree),
+        Arc::new(q00047_into_the_dark_elven_forest::Q00047IntoTheDarkElvenForest),
+        Arc::new(q00048_to_the_immortal_plateau::Q00048ToTheImmortalPlateau),
+        Arc::new(q00049_the_road_home::Q00049TheRoadHome),
+        Arc::new(q00050_lanoscos_special_bait::Q00050LanoscosSpecialBait),
+        Arc::new(q00051_o_fulles_special_bait::Q00051OFullesSpecialBait),
+        Arc::new(q00052_willies_special_bait::Q00052WilliesSpecialBait),
+        Arc::new(q00053_linnaeus_special_bait::Q00053LinnaeusSpecialBait),
         Arc::new(saga::SagaQuest::new(
             q00070_saga_of_the_phoenix_knight::saga(),
         )),
@@ -354,6 +445,14 @@ pub fn build_registry(soul_crystal_npc_ids: Vec<i32>) -> QuestRegistry {
             q00099_saga_of_the_fortune_seeker::saga(),
         )),
         Arc::new(saga::SagaQuest::new(q00100_saga_of_the_maestro::saga())),
+        Arc::new(q00101_sword_of_solidarity::Q00101SwordOfSolidarity),
+        Arc::new(q00102_sea_of_spores_fever::Q00102SeaOfSporesFever),
+        Arc::new(q00103_spirit_of_craftsman::Q00103SpiritOfCraftsman),
+        Arc::new(q00104_spirit_of_mirrors::Q00104SpiritOfMirrors),
+        Arc::new(q00105_skirmish_with_orcs::Q00105SkirmishWithOrcs),
+        Arc::new(q00106_forgotten_truth::Q00106ForgottenTruth),
+        Arc::new(q00107_merciless_punishment::Q00107MercilessPunishment),
+        Arc::new(q00108_jumble_tumble_diamond_fuss::Q00108JumbleTumbleDiamondFuss),
         Arc::new(q00109_in_search_of_the_nest::Q00109InSearchOfTheNest),
         Arc::new(q00210_obtain_a_wolf_pet::Q00210ObtainAWolfPet),
         Arc::new(q00257_the_guard_is_busy::Q00257TheGuardIsBusy),
@@ -461,6 +560,9 @@ pub fn build_registry(soul_crystal_npc_ids: Vec<i32>) -> QuestRegistry {
             q00643_rise_and_fall_of_the_elroki_tribe::Q00643RiseAndFallOfTheElrokiTribe::new(),
         ),
         Arc::new(q00111_elrokian_hunters_proof::Q00111ElrokianHuntersProof),
+        Arc::new(q00112_walk_of_fate::Q00112WalkOfFate),
+        Arc::new(q00113_status_of_the_beacon_tower::Q00113StatusOfTheBeaconTower),
+        Arc::new(q00114_resurrection_of_an_old_manager::Q00114ResurrectionOfAnOldManager),
         Arc::new(q00373_supplier_of_reagents::Q00373SupplierOfReagents),
         Arc::new(q00344_1000_years_the_end_of_lamentation::Q003441000YearsTheEndOfLamentation),
         Arc::new(q00235_mimirs_elixir::Q00235MimirsElixir),

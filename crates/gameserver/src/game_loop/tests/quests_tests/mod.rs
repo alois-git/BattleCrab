@@ -4,11 +4,15 @@
 mod class_quests;
 mod class_transfer;
 mod collection;
+mod ct0_batch1_sagas;
+mod ct0_batch1a;
+mod ct0_batch1b;
+mod ct0_batch1c;
+mod ct0_batch1d;
 mod ct0_reference;
 mod engine;
 mod high_level;
 mod hunting;
-mod sagas;
 mod shops;
 mod story;
 mod trials;
