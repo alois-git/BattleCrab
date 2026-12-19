@@ -187,6 +187,7 @@ pub(crate) fn build_skill(
             Some("SQUARE_PB") => skill::target::AffectScope::SquarePointBlank,
             Some("RING_RANGE") => skill::target::AffectScope::RingRange,
             Some("PARTY_PLEDGE") => skill::target::AffectScope::PartyPledge,
+            Some("PARTY_PLEDGE_ALLY") => skill::target::AffectScope::PartyPledgeAlly,
             Some("DEAD_PARTY_PLEDGE") => skill::target::AffectScope::DeadPartyPledge,
             Some("RANGE_SORT_BY_HP") => skill::target::AffectScope::RangeSortByHp,
             Some("SUMMON_EXCEPT_MASTER") => skill::target::AffectScope::SummonExceptMaster,
@@ -266,8 +267,7 @@ pub(crate) fn build_skill(
                 .collect::<Vec<_>>()
         };
         // Java keeps one effect list per `EffectScope`; the port carries the
-        // ones it can act on. `START`/`END` parse as `Other` and are dropped —
-        // they hang off lifecycle hooks this port doesn't have.
+        // ones it can act on; any other block parses as `Other` and is dropped.
         let mut skill_effects = build_scope(EffectScope::General);
         // CT_0 Interlude has no `Feed` effect: the food value is the
         // skill-level `<feed>` (`Skill.getFeed()`, 5 skills), which
@@ -292,6 +292,7 @@ pub(crate) fn build_skill(
         let pvp_effects = build_scope(EffectScope::Pvp);
         let channeling_effects = build_scope(EffectScope::Channeling);
         let end_effects = build_scope(EffectScope::End);
+        let start_effects = build_scope(EffectScope::Start);
 
         // Effect names present in the XML but not in `EFFECT_REGISTRY` are
         // silently dropped (see module docs) — expected for the vast majority
@@ -406,6 +407,7 @@ pub(crate) fn build_skill(
             pvp_effects,
             channeling_effects,
             end_effects,
+            start_effects,
             basic_property: value_at(values, "basicProperty", level)
                 .map(skill::BasicProperty::from_xml)
                 .unwrap_or_default(),

@@ -127,6 +127,10 @@ pub(crate) fn player_do_die(world: &mut World, player_oid: i32, killer_oid: i32)
         apply_death_exp_penalty_ex(world, player_oid, at_war, Some(killer_oid));
     }
 
+    // `Player.doDie`: "calculate death penalty buff" — CT_0's Death Penalty
+    // (skill 5076), which runs its own zone/Lucky/GM exemptions.
+    super::death_penalty::calculate(world, player_oid, killer_oid);
+
     let opts = die_options(world, player_oid);
     broadcast::broadcast_including_self(world, player_oid, &server_packets::die(player_oid, opts));
     broadcast::broadcast_including_self(

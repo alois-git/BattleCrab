@@ -514,6 +514,22 @@ pub(super) fn think_attack(world: &mut World, npc_oid: i32) {
         return;
     }
 
+    // CT_0 `DistrustAI.thinkAttack` (Curse Discord 1163): while the debuff
+    // holds, the forced target is the only one — kept on top of the hate list
+    // so the swing/chase tail below goes for it; once it is dead the monster
+    // drops back to active.
+    if let Some(forced) = world
+        .objects
+        .get_component::<game_loop::skills::effects::ct0::DistrustTarget>(&npc_oid)
+        .map(|d| d.0)
+    {
+        if helpers::is_dead(world, forced) {
+            set_active(world, npc_oid);
+            return;
+        }
+        super::intentions::set_top_hate(world, npc_oid, forced);
+    }
+
     check_hate(world, npc_oid);
     let target = world
         .objects

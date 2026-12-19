@@ -245,6 +245,12 @@ pub struct Skill {
     /// end-effect fires skill 6091 for the paralysis its own description
     /// promises. Without it Anchor did half its job.
     pub end_effects: Vec<SkillEffect>,
+    /// Java `EffectScope.START` (`<startEffects>`) — applied to the primary
+    /// target once the cast has paid its costs (`SkillCaster.startCasting`),
+    /// before the cast bar runs. CT_0's carriers: the corpse summons'
+    /// `ConsumeBody` (1129, 1154) and the channelled symbols' `SummonNpc`
+    /// (Volcano 1419 and friends).
+    pub start_effects: Vec<SkillEffect>,
     /// Java `mpPerChanneling` — MP drained per channeling tick, **defaulting
     /// to `mpConsume`** (`set.getInt("mpPerChanneling", _mpConsume)`), so a
     /// channeling skill without the tag still drains. Running dry aborts the
@@ -463,6 +469,7 @@ impl Default for Skill {
             pvp_effects: Vec::new(),
             channeling_effects: Vec::new(),
             end_effects: Vec::new(),
+            start_effects: Vec::new(),
             mp_per_channeling: 0,
             channeling_skill_id: 0,
             channeling_tick_ms: 0,

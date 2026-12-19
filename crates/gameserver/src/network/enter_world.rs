@@ -274,8 +274,8 @@ pub fn class_acquire_skill_list(
     acquire_skill_list(acquire_skill_type::CLASS, &rows)
 }
 
-/// `EtcStatusUpdate` (0xF9). Death-penalty and charged-souls are still 0 (not
-/// modeled); `charges` (G19, `Player.charges` — the Force resource), the
+/// `EtcStatusUpdate` (0xF9). `death_penalty_level` is CT_0's
+/// `DeathPenalty.getLevel()` (skill 5076); `charges` (G19, `Player.charges` — the Force resource), the
 /// weight penalty (`refresh_weight_penalty`) and the weapon/armor grade-penalty
 /// bytes (`refresh_expertise_penalty`) all carry real state.
 pub fn etc_status_update(
@@ -284,6 +284,7 @@ pub fn etc_status_update(
     weapon_grade_penalty: i32,
     armor_grade_penalty: i32,
     message_refusal: bool,
+    death_penalty_level: i32,
 ) -> Vec<u8> {
     // CT_0 `EtcStatusUpdate`: seven ints — charges, weight penalty, chat
     // block, danger area, grade penalty (any), charm of courage, death penalty.
@@ -295,7 +296,7 @@ pub fn etc_status_update(
     w.write_i32(0); // danger area
     w.write_i32((weapon_grade_penalty > 0 || armor_grade_penalty > 0) as i32);
     w.write_i32(0); // charm of courage
-    w.write_i32(0); // death penalty level
+    w.write_i32(death_penalty_level);
     w.into_bytes()
 }
 

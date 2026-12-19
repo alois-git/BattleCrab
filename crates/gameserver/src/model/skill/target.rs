@@ -209,6 +209,10 @@ pub enum AffectScope {
     /// `PARTY_PLEDGE` (the Pa'agrio buffs 1534-1563): `PLEDGE` widened to
     /// "the target's clan **or** party".
     PartyPledge,
+    /// `PARTY_PLEDGE_ALLY` (CT_0's Prophet/Elder/Warcryer group buffs —
+    /// Pa'agrio's Wisdom 1004 and friends): `PARTY_PLEDGE` widened once more
+    /// to the target's **alliance** (`PartyPledgeAlly.java`).
+    PartyPledgeAlly,
     /// `DEAD_PARTY_PLEDGE` (Party Resurrection 11785): `DEAD_PARTY` widened
     /// to clan mates' corpses.
     DeadPartyPledge,

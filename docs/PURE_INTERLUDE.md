@@ -84,31 +84,56 @@ move types, enchant sub-levels 101+/141+).
 
 What has **no engine equivalent** is listed in
 `data::skill_data::RECORDED_OUT_OF_SCOPE` (learnable skills) and pinned by
-`crates/tools/tests/coverage_census.rs`. Every gap below is reachable from a
-CT_0 skill tree:
+`crates/tools/tests/coverage_census.rs`. Only CT_0's fishing minigame is left:
 
 | Gap | Kind | Learnable skills |
 |---|---|---|
-| `PARTY_PLEDGE_ALLY` | affect scope | 1004, 1005, 1008, 1249, 1250, 1256, 1260, 1261, 1305, 1364, 1365 |
-| `OpElementSeed` | condition | 1288–1294, 1326, 1327 |
-| `OpInZoneList` | condition | 1050, 1255, 1403, 1429 |
-| `OpSweeper` | condition | 42 |
-| `TargetNotAffectedBySkill` | condition | 1013 |
-| `ConsumeBody` | effect scope | 1129, 1154 |
-| `SummonNpc` (`startEffects`) | effect scope | 1419–1421, 1423 |
-| `CpDamPercent` | effect | 320, 342 |
-| `Distrust` | effect | 1163 |
-| `ElementSeed` | effect | 1285–1287 |
-| `MpByLevel` | effect | 42 |
-| `RunAway` | effect | 405, 450, 1381, 1400 |
-| `StatModify/debuffVuln/PER` | effect | 1355–1357, 1363 |
-| `StatModify/reduceDeathPenaltyByRaid` | effect | 1325 |
-| `StatModify/reduceDeathPenaltyByMob`, `…ByPvp` | effect | 390 |
-| `StatModify/shieldDefAngle` | effect | 316, 318 |
-| `StatModify/skillCritical` | effect | 330, 331 |
-| `StatModify/skillCriticalProbability` | effect | 334 |
-| `Fishing`, `Pumping`, `Reeling`, `StatModify/fishingExpertise` | effect | 1312–1315 |
-| `StatModify/freightLimit` | effect | 1371 |
+| `Fishing`, `Pumping`, `Reeling`, `StatModify/fishingExpertise` | effect | 1312–1315 (fishing tree) |
+
+The CT_0 handlers that used to be on that list are ported
+(`game_loop::tests::skill_gap_ct0_tests`):
+
+| CT_0 handler | Kind | Learnable skills | Engine |
+|---|---|---|---|
+| `PARTY_PLEDGE_ALLY` | affect scope | 1004, 1005, 1008, 1249, 1250, 1256, 1260, 1261, 1305, 1364, 1365 | `AffectScope::PartyPledgeAlly`: party, clan or alliance |
+| `OpElementSeed` / `ElementSeed` | condition / effect | 1288–1294, 1326, 1327 / 1285–1287 | `effects::ct0::ElementSeeds`: per-element counts, 5 s window |
+| `OpInZoneList` | condition | 1050, 1255, 1403, 1429 | `SkillCondition::InZoneList` (zone ids from `zone_data`) |
+| `OpSweeper` | condition | 42 | `SkillCondition::Sweeper`; the `NPC_BODY` spoil gate keys off it |
+| `TargetNotAffectedBySkill` | condition | 1013 | buff or known skill on the target, optional level floor |
+| `ConsumeBody`, `SummonNpc` in `startEffects` | effect scope | 1129, 1154 / 1419–1421, 1423 | `Skill::start_effects`, run when the cast begins (`SkillCaster.startCasting`); the corpse decays after the cast time |
+| `CpDamPercent` | effect | 320, 342 | % of current CP; breaks fake death and casts |
+| `Distrust` | effect | 1163 | `DistrustTarget`: the monster attacks a random monster within 1100 until the debuff ends |
+| `MpByLevel` | effect | 42 (enchant route) | flat MP restore on the caster |
+| `RunAway` | effect | 405, 450, 1381, 1400 | `power`% chance of one `fearAction` flight |
+| `StatModify/debuffVuln/PER` | effect | 1355–1357, 1363 | CT_0 reads `1 + getValue(DEBUFF_VULN, 1)/100`, so PER scales a base of 1: PER −10 is worth 0.1 %. Ported as is |
+| `StatModify/reduceDeathPenaltyBy{Raid,Mob,Pvp}` | effect | 1325, 390 | the Death Penalty chance (below) |
+| `StatModify/shieldDefAngle` | effect | 316, 318 | `calcShldUse` `degreeside`: 360 blocks from every side |
+| `StatModify/skillCritical` | effect | 330, 331 | `calcSkillMastery` selector: 1 = STR, 4 = INT, anything else 0 %. CT_0 writes 2 on both, so **Skill Mastery never procs in CT_0**. Ported as is |
+| `StatModify/skillCriticalProbability` | effect | 334 | `SkillMasteryRate` |
+| `StatModify/freightLimit` | effect | 1371 | parsed to nothing: in CT_0 only an owner-ful `PlayerFreight.validateCapacity` reads it, and `RequestPackageSend` builds the freight with a null owner, so the stat is dead |
+
+Found by the same census, in handlers the parser already knew:
+
+- `CubicMastery` (143): CT_0 reads `cubicCount` and `SummonCubic` honours it
+  (`getMaxCubicCount`), dropping the oldest cubic at the cap. It is now the
+  player's cubic allowance (`Stat::MaxCubic`); Classic parsed it to nothing.
+- `SilentMove` (221): CT_0's handler also charges `power` MP per tick and
+  drops the toggle when MP runs out. It now carries a `ManaDamOverTime`.
+- `Recovery` (Scroll: Recovery 2286): CT_0 lowers the Death Penalty one level
+  (the Classic handler was empty).
+
+**Death Penalty** (CT_0 `DeathPenalty`, new): `Player.doDie` →
+`death_penalty::calculate`. No penalty with an auto-resurrect, Lucky, on an
+event, in a PvP or siege zone, or for a GM. Otherwise the chance is
+`DeathPenaltyChance` (Character.ini, default 20) × the victim's
+`reduceDeathPenaltyBy*` for the killer's kind; karma always takes it, and a
+playable killer only penalises a player with karma. Each level up to 15 swaps
+skill 5076's pump, sends `YOUR_DEATH_PENALTY_IS_NOW_LEVEL_S1` and an
+`EtcStatusUpdate` whose last int is now the level. The Black Judge (30981,
+`scripts/black_judge.rs`) sells levels off by expertise grade. Deviations: the
+level is stored in `PlayerVariables` (`DEATH_PENALTY_LEVEL`), not CT_0's
+`characters.death_penalty_level` column, and 5076 is not added to the client
+skill list.
 
 ## Static database data
 

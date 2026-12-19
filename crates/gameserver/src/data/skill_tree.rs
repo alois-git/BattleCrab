@@ -753,11 +753,11 @@ mod tests {
     /// is the whole point of the report, so it is asserted against the real
     /// dist rather than left to the log to state.
     ///
-    /// On CT_0's datapack that set is **42 Sweeper** (`OpSweeper`, enforced at
-    /// apply time; plus CT_0's `MpByLevel` half) and the pure-interlude gap
-    /// report: the CT_0 effects, conditions and scopes with no engine
-    /// equivalent (`docs/PURE_INTERLUDE.md`, "Skill effect gaps"). Every one is
-    /// on `skill_data::RECORDED_OUT_OF_SCOPE`, which the census holds to it.
+    /// On CT_0's datapack that set is **empty**: every effect, condition and
+    /// scope a class tree reaches is ported. (The fishing skills 1312–1315,
+    /// still unported, come from the fishing tree, which `all_learnable_skill_ids`
+    /// does not walk; the census holds them on `RECORDED_OUT_OF_SCOPE`.)
+    /// Anything that does appear must be on that list.
     ///
     /// A new name appearing here means a parser gap became reachable, which is
     /// exactly the moment someone should look — the count alone would not say
@@ -790,27 +790,7 @@ mod tests {
         reachable.sort();
         assert_eq!(
             reachable,
-            [
-                "affectScope/PARTY_PLEDGE_ALLY [1004, 1005, 1008, 1249, 1250, 1256, 1260, 1261, 1305, 1364, 1365]",
-                "condition/conditions/OpElementSeed [1288, 1289, 1290, 1291, 1292, 1293, 1294, 1326, 1327]",
-                "condition/conditions/OpInZoneList [1050, 1255, 1403, 1429]",
-                "condition/conditions/OpSweeper [42]",
-                "condition/conditions/TargetNotAffectedBySkill [1013]",
-                "effect-scope/startEffects/ConsumeBody [1129, 1154]",
-                "effect-scope/startEffects/SummonNpc [1419, 1420, 1421, 1423]",
-                "effect/CpDamPercent [320, 342]",
-                "effect/Distrust [1163]",
-                "effect/ElementSeed [1285, 1286, 1287]",
-                "effect/MpByLevel [42]",
-                "effect/RunAway [405, 450, 1381, 1400]",
-                "effect/StatModify/debuffVuln/PER [1355, 1356, 1357, 1363]",
-                "effect/StatModify/reduceDeathPenaltyByRaid [1325]",
-                "effect/StatModify/shieldDefAngle [316, 318]",
-                "effect/StatModify/skillCritical [330, 331]",
-                "effect/StatModify/skillCriticalProbability [334]",
-            ]
-            .map(String::from)
-            .to_vec(),
+            Vec::<String>::new(),
             "the set of parser gaps reachable from a skill tree changed"
         );
         for line in &reachable {

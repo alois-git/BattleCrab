@@ -627,6 +627,9 @@ pub(crate) fn handle_enter_world(world: &mut World, client_id: u32) {
     // EtcStatusUpdate + UserInfo only when there's an actual penalty.
     expertise::refresh_expertise_penalty(world, object_id);
     crate::game_loop::stats::weight::refresh_weight_penalty(world, object_id);
+    // `Player.onPlayerEnter` → `_deathPenalty.restore()`: the saved Death
+    // Penalty level's skill 5076 goes back on.
+    crate::game_loop::combat::death::death_penalty::restore(world, object_id);
     // Java gets its augment bonuses back the same way it gets the expertise
     // penalty: `restoreCharData` re-runs the equip listeners, and
     // `VariationInstance.applyBonus` fires for every item already in a paperdoll

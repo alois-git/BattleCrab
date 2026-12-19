@@ -98,7 +98,7 @@ pub(super) fn build(cx: &Cx<'_>) -> Option<Vec<skill::effects::SkillEffect>> {
             power: param("power").unwrap_or(0.0),
         }],
         "RebalanceHP" => vec![skill::effects::SkillEffect::RebalanceHp],
-        // Empty in Java — see the variant.
+        // CT_0: lowers the Death Penalty — see the variant.
         "Recovery" => vec![skill::effects::SkillEffect::Recovery],
         // Pet food (Wolf Food 2048, etc.). Without this arm the
         // food item was consumed and restored nothing.

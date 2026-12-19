@@ -526,6 +526,7 @@ fn restore_one(world: &mut World, row: db::OfflineTraderRow, store_type: u8) -> 
     // stats, and `restoreEffects` is in Java's restore path too.
     expertise::refresh_expertise_penalty(world, object_id);
     crate::game_loop::stats::weight::refresh_weight_penalty(world, object_id);
+    crate::game_loop::combat::death::death_penalty::restore(world, object_id);
     crate::game_loop::stats::passive_skills::refresh_conditioned_passives(world, object_id);
     crate::game_loop::skills::effects::restore_persisted_buffs(world, object_id, &pending_buffs);
     crate::game_loop::space::zones::revalidate_zone(world, object_id, true);

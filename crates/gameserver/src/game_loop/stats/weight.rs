@@ -230,6 +230,7 @@ pub(crate) fn refresh_weight_penalty(world: &mut World, object_id: i32) {
                 ep.weapon,
                 ep.armor,
                 flags.silence,
+                crate::game_loop::combat::death::death_penalty::level(world, object_id),
             ),
         );
         crate::game_loop::character::player_info::send_user_info(world, object_id);

@@ -495,6 +495,52 @@ fn eval(
                     e.skill_id == *skill_id && (*skill_level <= 0 || e.skill_level >= *skill_level)
                 })
             })),
+        // `TargetNotAffectedBySkillSkillCondition`: neither the buff
+        // (`getBuffInfoBySkillId`) nor the skill itself (`getKnownSkill`) on
+        // the target — or, with a level, neither at that level or above.
+        skill::condition::SkillCondition::TargetNotAffectedBySkill {
+            skill_id,
+            skill_level,
+        } => {
+            let buff_level = world
+                .objects
+                .get_component::<components::skills::Buffs>(&target)
+                .and_then(|b| b.0.iter().find(|e| e.skill_id == *skill_id))
+                .map(|e| e.skill_level);
+            let known_level = known_skill_level(world, target, *skill_id);
+            ok(if *skill_level > 0 {
+                buff_level.is_none_or(|l| l < *skill_level)
+                    && known_level.is_none_or(|l| l < *skill_level)
+            } else {
+                buff_level.is_none() && known_level.is_none()
+            })
+        }
+        // `OpElementSeedSkillCondition`: a player only.
+        skill::condition::SkillCondition::ElementSeed { element, amount } => ok(is_player(
+            world, caster,
+        ) && crate::game_loop::skills::effects::ct0::element_seed_count(world, caster, *element)
+            >= *amount),
+        // `OpInZoneListSkillCondition`: the first listed zone the caster is in
+        // answers `isWithin`; none of them answers its opposite. An unknown
+        // id is skipped, like Java's `zone != null`.
+        skill::condition::SkillCondition::InZoneList {
+            zone_ids,
+            is_within,
+        } => {
+            let inside = maybe_position(world, caster).is_some_and(|p| {
+                zone_ids.iter().any(|&id| {
+                    world
+                        .data
+                        .zone_data
+                        .by_id(id)
+                        .is_some_and(|z| z.contains(p.x, p.y, p.z))
+                })
+            });
+            ok(inside == *is_within)
+        }
+        // Enforced while the target resolves (`cast::target`, `NpcBody`), with
+        // Java's per-corpse messages; nothing left to ask here.
+        skill::condition::SkillCondition::Sweeper => Ok(()),
         skill::condition::SkillCondition::CheckCrtEffect => {
             ok(crate::game_loop::npc::npc_template(world, target).is_some_and(|t| t.ex_crt_effect))
         }
@@ -849,6 +895,19 @@ fn is_chest(world: &World, target: i32) -> bool {
                 .get(npc.npc_id)
                 .is_some_and(|t| t.type_name == "Chest")
         })
+}
+
+/// Java `Creature.getKnownSkill(id)`'s level: the template's skill list for an
+/// NPC, the skill book (or a transient option grant) for a player.
+fn known_skill_level(world: &World, target: i32, skill_id: i32) -> Option<i32> {
+    if let Some(t) = crate::game_loop::npc::npc_template(world, target) {
+        return t
+            .skill_list
+            .iter()
+            .find(|&&(id, _)| id == skill_id)
+            .map(|&(_, level)| level);
+    }
+    crate::game_loop::skills::cast::known_skill_level(world, target, skill_id)
 }
 
 fn knows_skill(world: &World, target: i32, skill_id: i32) -> bool {

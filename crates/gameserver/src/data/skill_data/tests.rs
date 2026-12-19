@@ -1289,26 +1289,24 @@ fn every_datapack_abnormal_visual_name_resolves() {
     assert_eq!(abnormal_visual_index("INVINCIBILITY"), Some(34));
 }
 
-/// **A recorded decision is not an alarm.** `OpSweeper` on Sweeper (42) is the
-/// port's one deliberate unenforced cast condition, so the boot report must
-/// treat it as a decision rather than re-raising it as parity debt on every
-/// datapack load — which is what it did until this split existed.
+/// **A recorded decision is not an alarm.** A gap on a recorded skill (the
+/// CT_0 fishing skills, 1312–1315) is reported as a decision rather than
+/// re-raised as parity debt on every datapack load — which is what happened
+/// to `OpSweeper` until this split existed.
 #[test]
-fn the_recorded_out_of_scope_list_demotes_sweeper() {
+fn the_recorded_out_of_scope_list_demotes_a_recorded_gap() {
     use super::is_recorded_decision;
 
-    let learnable = BTreeSet::from([42, 1325, 4242]);
+    let learnable = BTreeSet::from([1312, 1313, 4242]);
 
-    // Sweeper alone: recorded, so `log_gaps` reports it at `info` with a reason.
-    assert!(is_recorded_decision(&BTreeSet::from([42]), &learnable));
-    // So is a CT_0 decision: Fortune of Noblesse 1325's `StatModify
-    // reduceDeathPenaltyByRaid` has no engine stat.
-    assert!(is_recorded_decision(&BTreeSet::from([1325]), &learnable));
+    // Fishing alone: recorded, so `log_gaps` reports it at `info` with a reason.
+    assert!(is_recorded_decision(&BTreeSet::from([1312]), &learnable));
+    assert!(is_recorded_decision(&BTreeSet::from([1312, 1313]), &learnable));
     // An id nobody has decided about stays a warning.
     assert!(!is_recorded_decision(&BTreeSet::from([4242]), &learnable));
     // Mixed: one decided carrier must not excuse the undecided one.
     assert!(!is_recorded_decision(
-        &BTreeSet::from([42, 4242]),
+        &BTreeSet::from([1312, 4242]),
         &learnable
     ));
     // Carriers no tree can reach are not this report's business either way —

@@ -18,14 +18,17 @@ use crate::game_loop::time::TICKS_PER_SECOND;
 use crate::geo::distance::within_3d;
 use crate::model::components::space::Position;
 use crate::model::components::stats::Vitals;
+use crate::model::stats::Stat;
 use crate::world::World;
 
-/// Java `Stat.MAX_CUBIC`'s default. **Nothing in this datapack sets
-/// `cubicCount`** — Cubic Mastery does not exist on Interlude Classic — so the
-/// allowance is always 1 and a second cubic always displaces the first.
-/// Not a deferral — there is no work pending behind this. Read the stat if a
-/// `cubicCount` carrier is ever added to the datapack.
-const MAX_CUBIC: usize = 1;
+/// CT_0 `SummonCubic.instant`'s `Math.max(1, getMaxCubicCount())`: one cubic
+/// unless Cubic Mastery (143, CT_0 `CubicMastery` → `setMaxCubicCount`) is
+/// learned, which raises it to its `cubicCount` (2, then 3). The engine
+/// carries that count as the additive `MaxCubic` stat; 143 is its only source.
+fn max_cubic(world: &World, owner_oid: i32) -> usize {
+    let count = crate::game_loop::helpers::stat_add(world, owner_oid, Stat::MaxCubic) as usize;
+    count.max(1)
+}
 
 /// One live cubic on a player.
 #[derive(Debug, Clone, Copy)]
@@ -104,21 +107,18 @@ pub(crate) fn summon_cubic(world: &mut World, owner_oid: i32, cubic_id: i32, cub
         }
         remove_cubic(world, owner_oid, cubic_id);
     } else {
-        // At the cap, Java drops a *random* existing cubic. With MAX_CUBIC == 1
-        // on this dist that is always "the only one", but keep the shape.
-        let count = world
-            .objects
-            .get_component::<Cubics>(&owner_oid)
-            .map(|c| c.0.len())
-            .unwrap_or(0);
-        if count >= MAX_CUBIC {
-            let victim = world
+        // At the cap, CT_0 drops the **oldest** cubics until one fits
+        // (`while (size >= allowed) removeFirst()`).
+        let allowed = max_cubic(world, owner_oid);
+        loop {
+            let (count, victim) = world
                 .objects
                 .get_component::<Cubics>(&owner_oid)
-                .and_then(|c| c.0.first().map(|c| c.id));
-            if let Some(v) = victim {
-                remove_cubic(world, owner_oid, v);
-            }
+                .map_or((0, None), |c| (c.0.len(), c.0.first().map(|c| c.id)));
+            let Some(v) = victim.filter(|_| count >= allowed) else {
+                break;
+            };
+            remove_cubic(world, owner_oid, v);
         }
     }
 

@@ -161,9 +161,15 @@ pub(crate) fn send_etc_status_update(world: &World, client_id: u32, object_id: i
         .objects
         .get_component::<model::components::stats::WeightPenalty>(&object_id)
         .map_or(0, |w| w.level);
+    let death_penalty = crate::game_loop::combat::death::death_penalty::level(world, object_id);
     if let Some(cs) = world.clients.get(&client_id) {
         cs.send(crate::network::enter_world::etc_status_update(
-            charges, wp, ep.weapon, ep.armor, silence,
+            charges,
+            wp,
+            ep.weapon,
+            ep.armor,
+            silence,
+            death_penalty,
         ));
     }
 }

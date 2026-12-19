@@ -499,6 +499,30 @@ pub enum SkillEffect {
     Confuse {
         chance: i32,
     },
+    /// CT_0 `Distrust.java` — Curse Discord (1163): once the debuff lands, a
+    /// monster turns on another random monster within 1100 for the buff's
+    /// life (CT_0 `DistrustAI`), and goes back to its own AI when it ends.
+    Distrust,
+    /// CT_0 `ElementSeed.java` — Seed of Fire/Water/Wind (1285–1287): one
+    /// seed of `element` on the effected player, read back by `OpElementSeed`.
+    ElementSeed {
+        element: crate::model::stats::Element,
+    },
+    /// CT_0 `CpDamPercent.java` — Wrath (320), Touch of Death (342): take
+    /// `power` % of the victim's **current** CP.
+    CpDamPercent {
+        power: f64,
+    },
+    /// CT_0 `MpByLevel.java` — a flat MP restore on the **effector**
+    /// (Sweeper's enchant route), the MP twin of [`Self::HpByLevel`].
+    MpByLevel {
+        power: f64,
+    },
+    /// CT_0 `RunAway.java` — an attackable NPC flees 500 units from the caster
+    /// unless `Rnd.get(100) > power` (the Banish/Turn Undead line, Mass Fear).
+    RunAway {
+        power: i32,
+    },
     /// `handlers/effecthandlers/RandomizeHate.java` — move the caster's hate
     /// onto a random bystander (Confusion 2, Switch 12). Confusion carries only
     /// this effect. Same chance gate as [`Self::Confuse`].
@@ -1036,11 +1060,9 @@ pub enum SkillEffect {
     SendSystemMessageToClan {
         message_id: i16,
     },
-    /// `handlers/effecthandlers/Recovery.java` — **an empty instant**: the
-    /// whole body of Java's `instant()` is commented out, so the effect exists
-    /// and does nothing. Registered rather than dropped so the census stops
-    /// reporting Scroll: Recovery (2286) as a skill that lost something —
-    /// it did not; there was nothing to lose.
+    /// `Recovery.java` — Scroll: Recovery (2286). Empty in Classic; CT_0's
+    /// `instant()` lowers a player's Death Penalty one level
+    /// (`getDeathPenalty().decrease()`).
     Recovery,
     /// `handlers/effecthandlers/GiveSp.java` — a flat SP grant.
     ///

@@ -76,6 +76,36 @@ fn summoning_attaches_a_cubic() {
     assert_eq!(cubics(&world), vec![CUBIC_ID]);
 }
 
+/// CT_0 Cubic Mastery (143): `cubicCount 2` lets a second cubic sit beside
+/// the first instead of displacing it; at the cap the oldest goes.
+#[test]
+fn cubic_mastery_raises_the_cubic_allowance() {
+    let (mut world, _db, _l) = combat_test_world();
+    let _rx = ingame_caster(&mut world, CID, OWNER, 0, 0);
+    register(&mut world, attack_template(1));
+    for id in [2, 3] {
+        let mut t = attack_template(1);
+        t.id = id;
+        world.data.cubic_data.insert_for_test(t);
+    }
+
+    summon_cubic(&mut world, OWNER, CUBIC_ID, 1);
+    summon_cubic(&mut world, OWNER, 2, 1);
+    assert_eq!(cubics(&world), vec![2], "one cubic without the mastery");
+
+    let mut mods = world
+        .objects
+        .get_component::<model::components::stats::StatModifiers>(&OWNER)
+        .cloned()
+        .unwrap_or_default();
+    mods.add.insert(model::stats::Stat::MaxCubic, 2.0);
+    world.objects.add_components(&OWNER, mods);
+    summon_cubic(&mut world, OWNER, CUBIC_ID, 1);
+    assert_eq!(cubics(&world), vec![2, CUBIC_ID]);
+    summon_cubic(&mut world, OWNER, 3, 1);
+    assert_eq!(cubics(&world), vec![CUBIC_ID, 3], "the oldest makes room");
+}
+
 /// A cubic is not a world object — it must not appear in the NPC store, or it
 /// would be targetable, attackable and visible as a creature.
 #[test]

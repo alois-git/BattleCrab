@@ -143,11 +143,6 @@ pub(crate) const EFFECT_REGISTRY: &[(&str, Stat)] = &[
     // physical branch.
     // G34 S4 sub-slice 4 — the mitigation/counter family.
     ("SkillMasteryRate", Stat::SkillMasteryRate),
-    // `CubicMastery` → `Stat.MAX_CUBIC`, which **nothing in Java reads** (the
-    // cubic limit is `Config.ALLOWED_CUBIC_COUNT`). Registered so the skill
-    // parses rather than losing its buff to the empty-effects guard; there is
-    // deliberately no consumer, because Java has none either.
-    ("CubicMastery", Stat::MaxCubic),
     ("LimitHp", Stat::MaxRecoverableHp),
     // The PvP/PvE balance family — every one an `AbstractStatPercentEffect`,
     // all consumed by `formulas::progression::calculate_pvp_pve_bonus`.
@@ -280,9 +275,8 @@ pub struct SkillGaps {
 ///
 /// `parse::log_gaps` warns about a reachable gap because a skill a
 /// player can learn is wrong in game. That is the right alarm for a gap nobody
-/// has looked at, and the wrong one for a decision — Sweeper's `OpSweeper`
-/// cast condition is *deliberately* left to apply time, and re-deciding it once
-/// per datapack load teaches operators to ignore the whole category.
+/// has looked at, and the wrong one for a decision — re-deciding one once per
+/// datapack load teaches operators to ignore the whole category.
 ///
 /// So the list lives here rather than only in the census, and both readers take
 /// it from one place:
@@ -298,159 +292,9 @@ pub struct SkillGaps {
 /// is the property the census was built for; what changes is only that the
 /// running server can now tell a decision from an unrecorded gap.
 pub const RECORDED_OUT_OF_SCOPE: &[(i32, &str)] = &[
-    // `OpSweeper` — Sweeper (42), deliberate: Java's cast condition re-runs
-    // the whole per-corpse sweep that `effects::sweep` already does at apply
-    // time, with the right per-corpse messages. Gating the cast on it too
-    // would double every one of them.
-    (
-        42,
-        "OpSweeper: Sweeper — enforced at apply time instead; pure-interlude: \
-         CT_0's MpByLevel half has no engine effect",
-    ),
-    // pure-interlude: the CT_0 effects, conditions and scopes that reach a
-    // player skill tree and have no engine equivalent (the gap report in
-    // `docs/PURE_INTERLUDE.md`). Not decisions to keep them out — follow-ups,
-    // recorded so the census can tell them from a new, unexamined gap.
-    (
-        316,
-        "pure-interlude: StatModify shieldDefAngle: the engine has no shield-angle stat",
-    ),
-    (
-        318,
-        "pure-interlude: StatModify shieldDefAngle: the engine has no shield-angle stat",
-    ),
-    (
-        320,
-        "pure-interlude: CpDamPercent: a share of current CP; the engine's Cp effect scales max CP",
-    ),
-    (
-        330,
-        "pure-interlude: StatModify skillCritical: no skill-critical stat in the engine",
-    ),
-    (
-        331,
-        "pure-interlude: StatModify skillCritical: no skill-critical stat in the engine",
-    ),
-    (
-        334,
-        "pure-interlude: StatModify skillCriticalProbability: no skill-critical stat in the engine",
-    ),
-    (
-        342,
-        "pure-interlude: CpDamPercent: a share of current CP; the engine's Cp effect scales max CP",
-    ),
-    (
-        390,
-        "pure-interlude: StatModify reduceDeathPenaltyByMob/Pvp (Clan Luck, pledge tree): no Interlude death-penalty stat in the engine",
-    ),
-    (
-        405,
-        "pure-interlude: RunAway: CT_0's one-shot flee roll; the engine's Fear is a timed flight",
-    ),
-    (
-        450,
-        "pure-interlude: RunAway: CT_0's one-shot flee roll; the engine's Fear is a timed flight",
-    ),
-    (
-        1004,
-        "pure-interlude: affectScope PARTY_PLEDGE_ALLY (party+clan+alliance) has no engine scope",
-    ),
-    (
-        1005,
-        "pure-interlude: affectScope PARTY_PLEDGE_ALLY (party+clan+alliance) has no engine scope",
-    ),
-    (
-        1008,
-        "pure-interlude: affectScope PARTY_PLEDGE_ALLY (party+clan+alliance) has no engine scope",
-    ),
-    (
-        1013,
-        "pure-interlude: TargetNotAffectedBySkill: no negated affected-by-skill condition (unenforced)",
-    ),
-    (
-        1050,
-        "pure-interlude: OpInZoneList: no zone-list cast condition in the engine (unenforced)",
-    ),
-    (
-        1129,
-        "pure-interlude: startEffects/ConsumeBody: the engine builds no startEffects scope",
-    ),
-    (
-        1154,
-        "pure-interlude: startEffects/ConsumeBody: the engine builds no startEffects scope",
-    ),
-    (
-        1163,
-        "pure-interlude: Distrust: monster-on-monster aggro AI has no engine equivalent",
-    ),
-    (
-        1249,
-        "pure-interlude: affectScope PARTY_PLEDGE_ALLY (party+clan+alliance) has no engine scope",
-    ),
-    (
-        1250,
-        "pure-interlude: affectScope PARTY_PLEDGE_ALLY (party+clan+alliance) has no engine scope",
-    ),
-    (
-        1255,
-        "pure-interlude: OpInZoneList: no zone-list cast condition in the engine (unenforced)",
-    ),
-    (
-        1256,
-        "pure-interlude: affectScope PARTY_PLEDGE_ALLY (party+clan+alliance) has no engine scope",
-    ),
-    (
-        1260,
-        "pure-interlude: affectScope PARTY_PLEDGE_ALLY (party+clan+alliance) has no engine scope",
-    ),
-    (
-        1261,
-        "pure-interlude: affectScope PARTY_PLEDGE_ALLY (party+clan+alliance) has no engine scope",
-    ),
-    (
-        1285,
-        "pure-interlude: ElementSeed: the CT_0 elemental-seed combo has no engine equivalent",
-    ),
-    (
-        1286,
-        "pure-interlude: ElementSeed: the CT_0 elemental-seed combo has no engine equivalent",
-    ),
-    (
-        1287,
-        "pure-interlude: ElementSeed: the CT_0 elemental-seed combo has no engine equivalent",
-    ),
-    (
-        1288,
-        "pure-interlude: OpElementSeed: the CT_0 elemental-seed combo has no engine equivalent",
-    ),
-    (
-        1289,
-        "pure-interlude: OpElementSeed: the CT_0 elemental-seed combo has no engine equivalent",
-    ),
-    (
-        1290,
-        "pure-interlude: OpElementSeed: the CT_0 elemental-seed combo has no engine equivalent",
-    ),
-    (
-        1291,
-        "pure-interlude: OpElementSeed: the CT_0 elemental-seed combo has no engine equivalent",
-    ),
-    (
-        1292,
-        "pure-interlude: OpElementSeed: the CT_0 elemental-seed combo has no engine equivalent",
-    ),
-    (
-        1293,
-        "pure-interlude: OpElementSeed: the CT_0 elemental-seed combo has no engine equivalent",
-    ),
-    (
-        1294,
-        "pure-interlude: OpElementSeed: the CT_0 elemental-seed combo has no engine equivalent",
-    ),
-    (
-        1305,
-        "pure-interlude: affectScope PARTY_PLEDGE_ALLY (party+clan+alliance) has no engine scope",
-    ),
+    // pure-interlude: CT_0's fishing minigame (the fishing skill tree) — a
+    // low-priority follow-up (`docs/PURE_INTERLUDE.md`, "Skill data"),
+    // recorded so the census can tell it from a new, unexamined gap.
     (
         1312,
         "pure-interlude: Fishing (fishing tree): CT_0's fishing minigame start has no engine effect",
@@ -466,78 +310,6 @@ pub const RECORDED_OUT_OF_SCOPE: &[(i32, &str)] = &[
     (
         1315,
         "pure-interlude: StatModify fishingExpertise (fishing tree): CT_0's fishing minigame stat has no engine equivalent",
-    ),
-    (
-        1325,
-        "pure-interlude: StatModify reduceDeathPenaltyByRaid: no Interlude death-penalty stat in the engine",
-    ),
-    (
-        1326,
-        "pure-interlude: OpElementSeed: the CT_0 elemental-seed combo has no engine equivalent",
-    ),
-    (
-        1327,
-        "pure-interlude: OpElementSeed: the CT_0 elemental-seed combo has no engine equivalent",
-    ),
-    (
-        1355,
-        "pure-interlude: StatModify debuffVuln PER: no equivalent of a multiplied vulnerability",
-    ),
-    (
-        1356,
-        "pure-interlude: StatModify debuffVuln PER: no equivalent of a multiplied vulnerability",
-    ),
-    (
-        1357,
-        "pure-interlude: StatModify debuffVuln PER: no equivalent of a multiplied vulnerability",
-    ),
-    (
-        1363,
-        "pure-interlude: StatModify debuffVuln PER: no equivalent of a multiplied vulnerability",
-    ),
-    (
-        1364,
-        "pure-interlude: affectScope PARTY_PLEDGE_ALLY (party+clan+alliance) has no engine scope",
-    ),
-    (
-        1365,
-        "pure-interlude: affectScope PARTY_PLEDGE_ALLY (party+clan+alliance) has no engine scope",
-    ),
-    (
-        1371,
-        "pure-interlude: StatModify freightLimit: the engine has no freight-slot stat",
-    ),
-    (
-        1381,
-        "pure-interlude: RunAway: CT_0's one-shot flee roll; the engine's Fear is a timed flight",
-    ),
-    (
-        1400,
-        "pure-interlude: RunAway: CT_0's one-shot flee roll; the engine's Fear is a timed flight",
-    ),
-    (
-        1403,
-        "pure-interlude: OpInZoneList: no zone-list cast condition in the engine (unenforced)",
-    ),
-    (
-        1419,
-        "pure-interlude: startEffects/SummonNpc: the engine builds no startEffects scope",
-    ),
-    (
-        1420,
-        "pure-interlude: startEffects/SummonNpc: the engine builds no startEffects scope",
-    ),
-    (
-        1421,
-        "pure-interlude: startEffects/SummonNpc: the engine builds no startEffects scope",
-    ),
-    (
-        1423,
-        "pure-interlude: startEffects/SummonNpc: the engine builds no startEffects scope",
-    ),
-    (
-        1429,
-        "pure-interlude: OpInZoneList: no zone-list cast condition in the engine (unenforced)",
     ),
 ];
 
@@ -879,7 +651,7 @@ pub(crate) fn record_unported_condition(gaps: &mut SkillGaps, c: &ParsedConditio
 }
 
 /// Coverage record for an effect declared in an `<*Effects>` block this port
-/// never builds (`startEffects`/`endEffects`). The name may well be handled
+/// never builds (none on this dist since `startEffects` landed). The name may well be handled
 /// elsewhere — it is the *scope* that drops it here, so this is its own
 /// category rather than a false entry in [`SkillGaps::effects`].
 pub(crate) fn record_dropped_scope(
@@ -904,8 +676,9 @@ pub(crate) fn record_dropped_scope(
 /// first stage holds the body rigid, the end-effect fires skill 6091 for the
 /// paralysis its own description promises.
 ///
-/// `START` is still parsed as [`Self::Other`] and dropped — no reachable skill
-/// on this dist declares one. `CHANNELING` feeds `Skill.channeling_effects`,
+/// `START` feeds `Skill.start_effects`, applied at cast start
+/// (`SkillCaster.startCasting`'s `applyEffectScope(EffectScope.START, …)`).
+/// `CHANNELING` feeds `Skill.channeling_effects`,
 /// applied per `ChannelingTick` (PLAN_G19_GROUND_CHANNELING.md).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum EffectScope {
@@ -915,6 +688,7 @@ pub(crate) enum EffectScope {
     Pvp,
     Channeling,
     End,
+    Start,
     Other,
 }
 
@@ -927,6 +701,7 @@ impl EffectScope {
             "pvpEffects" => Self::Pvp,
             "channelingEffects" => Self::Channeling,
             "endEffects" => Self::End,
+            "startEffects" => Self::Start,
             _ => Self::Other,
         }
     }
@@ -1578,6 +1353,23 @@ pub(crate) fn build_condition(c: &ParsedCondition, level: i32, sub: i32) -> Opti
             skill_id: num("skillId").unwrap_or(-1),
             skill_level: num("skillLevel").unwrap_or(-1),
         }),
+        "TargetNotAffectedBySkill" => Some(SkillCondition::TargetNotAffectedBySkill {
+            skill_id: num("skillId").unwrap_or(-1),
+            skill_level: num("skillLevel").unwrap_or(-1),
+        }),
+        // `OpElementSeedSkillCondition`: `element` (absent = every element),
+        // `amount` default 1.
+        "OpElementSeed" => Some(SkillCondition::ElementSeed {
+            element: value_at(&params, "element", level)
+                .and_then(crate::model::stats::Element::from_xml),
+            amount: num("amount").unwrap_or(1),
+        }),
+        // `OpInZoneListSkillCondition`: `zoneIds`, `isWithin` default true.
+        "OpInZoneList" => Some(SkillCondition::InZoneList {
+            zone_ids: id_list(c, "zoneIds"),
+            is_within: flag("isWithin", true),
+        }),
+        "OpSweeper" => Some(SkillCondition::Sweeper),
         "OpCheckCrtEffect" => Some(SkillCondition::CheckCrtEffect),
         "OpInSiege" => Some(SkillCondition::InSiege {
             residence_ids: id_list(c, "residenceIds"),

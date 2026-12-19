@@ -387,7 +387,7 @@ fn real_dist_skills_parse_with_their_chances() {
     // skill on this dist.
     // CT_0 (`stats/skills/01100-01199.xml`, `01200-01299.xml`): Seal of Mirage
     // 1213 is 20 (Classic 60), and Curse Discord 1163 is a `Distrust` skill on
-    // CT_0 — a recorded `pure-interlude` effect gap — not a Confuse one.
+    // CT_0 (`skill_gap_ct0_tests`), not a Confuse one.
     for (id, chance) in [(1105, 20), (1213, 20)] {
         let skill = skills
             .get(id, 1)

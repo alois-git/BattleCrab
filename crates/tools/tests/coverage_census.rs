@@ -192,46 +192,37 @@ fn affected(map: &GapMap, scope: &BTreeSet<i32>) -> BTreeSet<i32> {
 /// and what has no engine equivalent is listed here and recorded in
 /// `skill_data::RECORDED_OUT_OF_SCOPE` / `docs/PURE_INTERLUDE.md`.
 /// `StatModify/<stat>[/<mode>]` names a `StatModify` the mapping cannot carry.
+///
+/// pure-interlude, skill-gap pass: 23 names / 27 learnable / 33 reachable →
+/// 10 / 4 / 9. Ported: `CpDamPercent`, `Distrust`, `ElementSeed`, `MpByLevel`,
+/// `RunAway`, and `StatModify` `debuffVuln` PER, `reduceDeathPenaltyBy*`,
+/// `shieldDefAngle`, `skillCritical`, `skillCriticalProbability`,
+/// `freightLimit` (a no-op, as in CT_0). Only CT_0's fishing minigame is left
+/// on a learnable skill (1312–1315, the fishing tree).
 const EFFECTS: &[(&str, usize)] = &[
-    ("RunAway", 4),
-    ("StatModify/debuffVuln/PER", 4),
-    ("ElementSeed", 3),
-    ("CpDamPercent", 2),
-    ("StatModify/shieldDefAngle", 2),
-    ("StatModify/skillCritical", 2),
-    ("Distrust", 1),
     ("Fishing", 1),
-    ("MpByLevel", 1),
     ("Pumping", 1),
     ("Reeling", 1),
     ("StatModify/fishingExpertise", 1),
-    ("StatModify/freightLimit", 1),
-    ("StatModify/reduceDeathPenaltyByMob", 1),
-    ("StatModify/reduceDeathPenaltyByPvp", 1),
-    ("StatModify/reduceDeathPenaltyByRaid", 1),
-    ("StatModify/skillCriticalProbability", 1),
 ];
 
 /// `<effect-scope>` names with at least one **learnable** skill behind them —
-/// the work list, worst first. Category totals: 5 name(s), 1 learnable
-/// skill(s) affected, 10 reachable.
+/// the work list, worst first. Category totals: 0 name(s), 0 learnable
+/// skill(s) affected, 0 reachable.
 ///
-/// pure-interlude: CT_0's summon-NPC and corpse-consuming start effects.
-const EFFECT_SCOPES: &[(&str, usize)] = &[
-    ("startEffects/SummonNpc", 4),
-    ("startEffects/ConsumeBody", 2),
-];
+/// pure-interlude: CT_0's `startEffects` (SummonNpc 1419–1421/1423,
+/// ConsumeBody 1129/1154) now run at cast start (`EffectScope::Start`).
+const EFFECT_SCOPES: &[(&str, usize)] = &[];
 
 /// `<condition>` names with at least one **learnable** skill behind them —
-/// the work list, worst first. Category totals: 1 name(s), 1 learnable
-/// skill(s) affected, 1 reachable.
+/// the work list, worst first. Category totals: 0 name(s), 0 learnable
+/// skill(s) affected, 0 reachable.
 ///
-/// **G34 S1 took this from 111 names / 215 learnable skills down to this.**
-/// The single learnable hold-out is `OpSweeper`, left out on purpose: Java's
-/// version re-runs the skill's whole affect-scope sweep and asks each corpse
-/// about spoil ownership, corpse age and the sweeper's free inventory — all
-/// of which `effects::sweep` already does at *apply* time with the right
-/// per-corpse messages. Gating the cast on it too would double every one.
+/// **G34 S1 took this from 111 names / 215 learnable skills down to one**,
+/// `OpSweeper`. pure-interlude: it now parses to `SkillCondition::Sweeper`,
+/// which gates Sweeper's (42) corpse targeting as CT_0's condition does; the
+/// per-corpse spoil/age/inventory checks still run at apply time (CT_0's
+/// enchant route also carries `MpByLevel`, now ported).
 ///
 /// 60 → 55 names at row 18: `CanSummonPet` (the collar gate, a different
 /// chain from `CanSummon`'s servitor one), `OpMainjob`, `CannotUseInTransform`,
@@ -245,14 +236,10 @@ const EFFECT_SCOPES: &[(&str, usize)] = &[
 /// race-village scrolls) and `OpSkill` (the Ancient Books). Reachable
 /// 916 → 734.
 ///
-/// pure-interlude: CT_0 adds three learnable cast conditions with no engine
-/// equivalent (the element-seed combo, zone lists, a not-affected check).
-const CONDITIONS: &[(&str, usize)] = &[
-    ("conditions/OpElementSeed", 9),
-    ("conditions/OpInZoneList", 4),
-    ("conditions/OpSweeper", 1),
-    ("conditions/TargetNotAffectedBySkill", 1),
-];
+/// pure-interlude: CT_0's three learnable cast conditions are ported —
+/// `OpElementSeed`, `OpInZoneList`, `TargetNotAffectedBySkill` (4 names /
+/// 15 learnable / 35 reachable → 0, with `OpSweeper`).
+const CONDITIONS: &[(&str, usize)] = &[];
 
 /// `<targetType>` names with at least one **learnable** skill behind them —
 /// the work list, worst first. Category totals: 0 name(s), 0 learnable
@@ -268,9 +255,9 @@ const TARGET_TYPES: &[(&str, usize)] = &[];
 /// the work list, worst first. Category totals: 0 name(s), 0 learnable
 /// skill(s) affected, 0 reachable.
 ///
-/// pure-interlude: CT_0's party + clan + alliance scope (the Prophet/Elder
-/// clan-wide buffs) has no engine scope.
-const AFFECT_SCOPES: &[(&str, usize)] = &[("PARTY_PLEDGE_ALLY", 11)];
+/// pure-interlude: CT_0's party + clan + alliance scope (`PARTY_PLEDGE_ALLY`,
+/// 11 learnable skills) is ported as `AffectScope::PartyPledgeAlly`.
+const AFFECT_SCOPES: &[(&str, usize)] = &[];
 
 /// `<affectObject>` names with at least one **learnable** skill behind them —
 /// the work list, worst first. Category totals: 0 name(s), 0 learnable
@@ -315,11 +302,11 @@ fn datapack_skill_coverage_census() {
         // (Porta 20213 / skill 4161) and the player prompt (Summon Friend
         // 1403 and its siblings) — so counting it as handled no longer
         // overstates anything. It did until 2026-08-06.
-        ("effect", &gaps.effects, EFFECTS, 23, 27, 33),
-        ("effect-scope", &gaps.effect_scopes, EFFECT_SCOPES, 2, 6, 6),
-        ("condition", &gaps.conditions, CONDITIONS, 4, 15, 35),
+        ("effect", &gaps.effects, EFFECTS, 10, 4, 9),
+        ("effect-scope", &gaps.effect_scopes, EFFECT_SCOPES, 0, 0, 0),
+        ("condition", &gaps.conditions, CONDITIONS, 0, 0, 0),
         ("targetType", &gaps.target_types, TARGET_TYPES, 0, 0, 0),
-        ("affectScope", &gaps.affect_scopes, AFFECT_SCOPES, 1, 11, 11),
+        ("affectScope", &gaps.affect_scopes, AFFECT_SCOPES, 0, 0, 0),
         (
             "affectObject",
             &gaps.affect_objects,
@@ -360,11 +347,7 @@ fn datapack_skill_coverage_census() {
     wrong.extend(affected(&gaps.effect_scopes, &learn));
     wrong.extend(affected(&gaps.conditions, &learn));
     // pure-interlude: an unhandled `<affectScope>` is wrong in the same sense
-    // (the skill reaches the wrong set of creatures). Classic had none on a
-    // learnable skill, so the gate never needed it; CT_0's `PARTY_PLEDGE_ALLY`
-    // (11 learnable skills) is recorded out of scope, and without this line
-    // those entries would read as stale while the quiet-boot check below
-    // still requires them.
+    // (the skill reaches the wrong set of creatures), so it counts too.
     wrong.extend(affected(&gaps.affect_scopes, &learn));
     //
     // **G34's close-out gate (S8).** Counting the residue is not enough —
@@ -375,7 +358,7 @@ fn datapack_skill_coverage_census() {
     // The list itself lives in the server (`skill_data::RECORDED_OUT_OF_SCOPE`)
     // rather than here, because the running server needs it too: without it
     // `parse::log_gaps` cannot tell a decision from an unrecorded gap and
-    // re-warns about Sweeper on every datapack load. Sharing it does not
+    // re-warns about it on every datapack load. Sharing it does not
     // weaken this gate — the gate is that `wrong`, measured from the raw XML,
     // has no id the list fails to explain, and that no entry has gone stale.
     let out_of_scope = gameserver::data::skill_data::RECORDED_OUT_OF_SCOPE;

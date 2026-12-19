@@ -9,7 +9,6 @@ use crate::model::components::space::Collision;
 use crate::model::components::space::Position;
 use crate::model::components::stats::Vitals;
 use crate::model::skill::Skill;
-use crate::model::skill::effects::SkillEffect;
 use crate::model::skill::target::TargetType;
 use crate::network::server_packets;
 use crate::scheduler::ms_to_ticks;
@@ -180,11 +179,10 @@ pub(crate) fn resolve_cast_target(
         // Festival 444 has it stripped and is in no skill tree anyway). The
         // learnable corpse skills sharing this target type — Life Scavenge 46,
         // Corpse Plague 103, Corpse Life Drain 1151, Corpse Burst 1155 — carry
-        // no condition and must cast on any dead NPC, spoiled or not. Since
-        // there's no condition-handler layer, the `OpSweeper` gate keys off
-        // the `Sweeper` effect (same carrier set on this dist) so a failed
-        // sweep still blocks the whole cast (no MP spent, no `ConsumeBody`
-        // corpse-decay), matching Java's `canUse` refusal.
+        // no condition and must cast on any dead NPC, spoiled or not. The
+        // `OpSweeper` gate runs here, keyed off the parsed condition, so a
+        // failed sweep blocks the whole cast (no MP spent, no `ConsumeBody`
+        // corpse-decay) with Java's per-corpse messages.
         TargetType::NpcBody => {
             let t = caster_target.ok_or(sm_ids::INVALID_TARGET)?;
             let is_dead_npc = world
@@ -198,10 +196,12 @@ pub(crate) fn resolve_cast_target(
             if !is_dead_npc {
                 return Err(sm_ids::INVALID_TARGET);
             }
+            // `OpSweeperSkillCondition` — the condition, not the effect, is
+            // what gates the cast (Sweeper 42 carries both).
             let is_sweep = skill
-                .effects
+                .conditions
                 .iter()
-                .any(|e| matches!(e, SkillEffect::Sweeper));
+                .any(|c| matches!(c, crate::model::skill::condition::SkillCondition::Sweeper));
             if is_sweep {
                 let spoiler = world
                     .objects
