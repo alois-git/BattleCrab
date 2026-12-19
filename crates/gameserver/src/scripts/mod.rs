@@ -253,6 +253,20 @@ pub mod q00297_gatekeepers_favor;
 pub mod q00298_lizardmens_conspiracy;
 pub mod q00299_gather_ingredients_for_pie;
 pub mod q00300_hunting_leto_lizardman;
+pub mod q00303_collect_arrowheads;
+pub mod q00306_crystal_of_fire_and_ice;
+pub mod q00313_collect_spores;
+pub mod q00316_destroy_plague_carriers;
+pub mod q00317_catch_the_wind;
+pub mod q00319_scent_of_death;
+pub mod q00320_bones_tell_the_future;
+pub mod q00324_sweetest_venom;
+pub mod q00325_grim_collector;
+pub mod q00326_vanquish_remnants;
+pub mod q00327_recover_the_farmland;
+pub mod q00328_sense_for_business;
+pub mod q00329_curiosity_of_a_dwarf;
+pub mod q00331_arrow_of_vengeance;
 pub mod q00370_an_elder_sows_seeds;
 pub mod q00401_path_of_the_warrior;
 pub mod q00402_path_of_the_human_knight;
@@ -480,6 +494,20 @@ pub fn build_registry(_soul_crystal_npc_ids_for_q350: Vec<i32>) -> QuestRegistry
         Arc::new(q00298_lizardmens_conspiracy::Q00298LizardmensConspiracy),
         Arc::new(q00299_gather_ingredients_for_pie::Q00299GatherIngredientsForPie),
         Arc::new(q00300_hunting_leto_lizardman::Q00300HuntingLetoLizardman),
+        Arc::new(q00303_collect_arrowheads::Q00303CollectArrowheads),
+        Arc::new(q00306_crystal_of_fire_and_ice::Q00306CrystalOfFireAndIce),
+        Arc::new(q00313_collect_spores::Q00313CollectSpores),
+        Arc::new(q00316_destroy_plague_carriers::Q00316DestroyPlagueCarriers),
+        Arc::new(q00317_catch_the_wind::Q00317CatchTheWind),
+        Arc::new(q00319_scent_of_death::Q00319ScentOfDeath),
+        Arc::new(q00320_bones_tell_the_future::Q00320BonesTellTheFuture),
+        Arc::new(q00324_sweetest_venom::Q00324SweetestVenom),
+        Arc::new(q00325_grim_collector::Q00325GrimCollector),
+        Arc::new(q00326_vanquish_remnants::Q00326VanquishRemnants),
+        Arc::new(q00327_recover_the_farmland::Q00327RecoverTheFarmland),
+        Arc::new(q00328_sense_for_business::Q00328SenseForBusiness),
+        Arc::new(q00329_curiosity_of_a_dwarf::Q00329CuriosityOfADwarf),
+        Arc::new(q00331_arrow_of_vengeance::Q00331ArrowOfVengeance),
         Arc::new(q00641_attack_sailren::Q00641AttackSailren),
         Arc::new(q00652_an_aged_ex_adventurer::Q00652AnAgedExAdventurer::new()),
         Arc::new(q00110_to_the_primeval_isle::Q00110ToThePrimevalIsle),

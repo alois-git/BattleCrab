@@ -186,29 +186,29 @@ num	dir	description	java_loc	htm	features	rust_file	status	batch
 298	Q00298_LizardmensConspiracy	Lizardmen's Conspiracy	216	10	kill,party	q00298_lizardmens_conspiracy.rs	ported	-
 299	Q00299_GatherIngredientsForPie	Gather Ingredients for Pie	249	21	kill,party	q00299_gather_ingredients_for_pie.rs	ported	-
 300	Q00300_HuntingLetoLizardman	Hunting Leto Lizardman	137	7	kill,party	q00300_hunting_leto_lizardman.rs	ported	-
-303	Q00303_CollectArrowheads	Collect Arrowheads	110	5	kill		new	1
-306	Q00306_CrystalOfFireAndIce	Crystals of Fire and Ice	131	7	kill		new	1
-313	Q00313_CollectSpores	Collect Spores	109	6	kill		new	1
-316	Q00316_DestroyPlagueCarriers	Destroy Plague Carriers	148	8	kill		new	1
-317	Q00317_CatchTheWind	Catch the Wind	112	7	kill		new	1
-319	Q00319_ScentOfDeath	Scent of Death	110	5	kill		new	1
-320	Q00320_BonesTellTheFuture	Bones Tell the Future	121	6	kill		new	1
-324	Q00324_SweetestVenom	Sweetest Venom	119	5	kill		new	1
-325	Q00325_GrimCollector	Grim Collector	271	18	kill		new	1
-326	Q00326_VanquishRemnants	Vanquish Remnants	162	9	kill		new	1
-327	Q00327_RecoverTheFarmland	Recover the Farmland	455	41	kill		new	1
-328	Q00328_SenseForBusiness	Sense for Business	137	7	kill		new	1
-329	Q00329_CuriosityOfADwarf	Curiosity of a Dwarf	114	7	kill		new	1
+303	Q00303_CollectArrowheads	Collect Arrowheads	110	5	kill	q00303_collect_arrowheads.rs	ported	-
+306	Q00306_CrystalOfFireAndIce	Crystals of Fire and Ice	131	7	kill	q00306_crystal_of_fire_and_ice.rs	ported	-
+313	Q00313_CollectSpores	Collect Spores	109	6	kill	q00313_collect_spores.rs	ported	-
+316	Q00316_DestroyPlagueCarriers	Destroy Plague Carriers	148	8	kill	q00316_destroy_plague_carriers.rs	ported	-
+317	Q00317_CatchTheWind	Catch the Wind	112	7	kill	q00317_catch_the_wind.rs	ported	-
+319	Q00319_ScentOfDeath	Scent of Death	110	5	kill	q00319_scent_of_death.rs	ported	-
+320	Q00320_BonesTellTheFuture	Bones Tell the Future	121	6	kill	q00320_bones_tell_the_future.rs	ported	-
+324	Q00324_SweetestVenom	Sweetest Venom	119	5	kill	q00324_sweetest_venom.rs	ported	-
+325	Q00325_GrimCollector	Grim Collector	271	18	kill	q00325_grim_collector.rs	ported	-
+326	Q00326_VanquishRemnants	Vanquish Remnants	162	9	kill	q00326_vanquish_remnants.rs	ported	-
+327	Q00327_RecoverTheFarmland	Recover the Farmland	455	41	kill	q00327_recover_the_farmland.rs	ported	-
+328	Q00328_SenseForBusiness	Sense for Business	137	7	kill	q00328_sense_for_business.rs	ported	-
+329	Q00329_CuriosityOfADwarf	Curiosity of a Dwarf	114	7	kill	q00329_curiosity_of_a_dwarf.rs	ported	-
 330	Q00330_AdeptOfTaste	Adept of Taste	608	56	kill		new	1
-331	Q00331_ArrowOfVengeance	Arrow of Vengeance	136	7	kill		new	1
+331	Q00331_ArrowOfVengeance	Arrow of Vengeance	136	7	kill	q00331_arrow_of_vengeance.rs	ported	-
 333	Q00333_HuntOfTheBlackLion	Hunt of the Black Lion	791	95	kill		new	1
 334	Q00334_TheWishingPotion	The Wishing Potion	584	29	kill,spawn		new	1
 335	Q00335_TheSongOfTheHunter	Song of the Hunter	984	102	kill,spawn,say		new	1
 336	Q00336_CoinsOfMagic	Coins of Magic	1819	487	kill,dropRandomly,memo		new	1
-337	Q00337_AudienceWithTheLandDragon	Audience with the Land Dragon	642	49	kill,attack,spawn		new	2
-338	Q00338_AlligatorHunter	Alligator Hunter	119	10	kill,party		new	2
-340	Q00340_SubjugationOfLizardmen	Subjugation of Lizardmen	291	27	kill,party,spawn		new	2
-341	Q00341_HuntingForWildBeasts	Hunting for Wild Beasts	114	6	kill,party		new	2
+337	Q00337_AudienceWithTheLandDragon	Audience with the Land Dragon	642	49	kill,attack,spawn		new	1
+338	Q00338_AlligatorHunter	Alligator Hunter	119	10	kill,party		new	1
+340	Q00340_SubjugationOfLizardmen	Subjugation of Lizardmen	291	27	kill,party,spawn		new	1
+341	Q00341_HuntingForWildBeasts	Hunting for Wild Beasts	114	6	kill,party		new	1
 343	Q00343_UnderTheShadowOfTheIvoryTower	Under the Shadow of the Ivory Tower	490	68	kill,party		new	2
 344	Q00344_1000YearsTheEndOfLamentation	1000 years, the End of Lamentation	425	25	kill,memo		new	2
 345	Q00345_MethodToRaiseTheDead	Method to Raise the Dead	272	29	kill,party		new	2
@@ -230,11 +230,11 @@ num	dir	description	java_loc	htm	features	rust_file	status	batch
 364	Q00364_JovialAccordion	Jovial Accordion	242	24			new	2
 365	Q00365_DevilsLegacy	Devil's Legacy	216	13	kill,party,dropRandomly		new	2
 366	Q00366_SilverHairedShaman	Silver Haired Shaman	114	7	kill,party,dropRandomly		new	2
-367	Q00367_ElectrifyingRecharge	Electrifying Recharge!	202	9	spellFin		new	3
-368	Q00368_TrespassingIntoTheHolyGround	Trespassing into the Sacred Area	120	7	kill,party		new	3
-369	Q00369_CollectorOfJewels	Collector of Jewels	168	10	kill,party,dropRandomly,memo		new	3
+367	Q00367_ElectrifyingRecharge	Electrifying Recharge!	202	9	spellFin		new	2
+368	Q00368_TrespassingIntoTheHolyGround	Trespassing into the Sacred Area	120	7	kill,party		new	2
+369	Q00369_CollectorOfJewels	Collector of Jewels	168	10	kill,party,dropRandomly,memo		new	2
 370	Q00370_AnElderSowsSeeds	An Elder Sows Seeds	150	11	kill,party,dropRandomly	q00370_an_elder_sows_seeds.rs	ported	-
-371	Q00371_ShrieksOfGhosts	Shriek of Ghosts	226	18	kill,party,dropRandomly		new	3
+371	Q00371_ShrieksOfGhosts	Shriek of Ghosts	226	18	kill,party,dropRandomly		new	2
 372	Q00372_LegacyOfInsolence	Legacy of Insolence	614	26	kill,party		new	3
 373	Q00373_SupplierOfReagents	Supplier of Reagents	301	57	kill,party		new	3
 374	Q00374_WhisperOfDreamsPart1	Whisper of Dreams, Part 1	222	13	kill,party		new	3
@@ -284,7 +284,7 @@ num	dir	description	java_loc	htm	features	rust_file	status	batch
 510	Q00510_AClansPrestige	A Clan's Reputation	138	8	kill,clan	q00510_a_clans_prestige.rs	ported	-
 601	Q00601_WatchingEyes	Watching Eyes	149	7	kill,party		new	3
 602	Q00602_ShadowOfLight	Shadow of Light	147	7	kill,party		new	3
-603	Q00603_DaimonTheWhiteEyedPart1	Daimon the White-Eyed - Part 1	296	26	kill,party		new	4
+603	Q00603_DaimonTheWhiteEyedPart1	Daimon the White-Eyed - Part 1	296	26	kill,party		new	3
 604	Q00604_DaimonTheWhiteEyedPart2	Daimon the White-Eyed - Part 2	290	14	kill,timer,spawn,spawnId,say,memo,forEach		new	4
 605	Q00605_AllianceWithKetraOrcs	Alliance with Ketra Orcs	356	28	kill,party		new	4
 606	Q00606_BattleAgainstVarkaSilenos	War with Varka Silenos	149	9	kill,party		new	4
@@ -308,7 +308,7 @@ num	dir	description	java_loc	htm	features	rust_file	status	batch
 624	Q00624_TheFinestIngredientsPart1	The Finest Ingredients - Part 1	187	7	kill,party		new	4
 625	Q00625_TheFinestIngredientsPart2	The Finest Ingredients - Part 2	318	14	kill,timer,spawn,spawnId,say,forEach		new	4
 626	Q00626_ADarkTwilight	A Dark Twilight	179	8	kill,party		new	4
-627	Q00627_HeartInSearchOfPower	Heart in Search of Power	214	14	kill		new	4
+627	Q00627_HeartInSearchOfPower	Heart in Search of Power	214	14	kill		new	5
 628	Q00628_HuntGoldenRam	Hunt of the Golden Ram Mercenary Force	219	13	kill,party		new	5
 629	Q00629_CleanUpTheSwampOfScreams	Clean up the Swamp of Screams	162	10	kill,party		new	5
 631	Q00631_DeliciousTopChoiceMeat	Delicious Top Choice Meat	191	8	kill,party		new	5
