@@ -1,5 +1,5 @@
 //! Quest helpers added by the CT_0 quest re-port, batch 2 (Q115–Q227):
-//! the academy sponsor/apprentice reads of Q118/Q123, party membership and
+//! the academy sponsor/apprentice reads of Q118/Q123 and
 //! the online-player lookup (`World.getPlayer`). Tested in
 //! `game_loop/tests/quests_tests/ct0_batch2.rs`.
 
@@ -33,12 +33,6 @@ impl<'w> QuestCtx<'w> {
     /// CT_0 `World.getPlayer(objectId) != null` — the player is online.
     pub fn online_player(&self, oid: i32) -> Option<i32> {
         (oid > 0 && helpers::client_for_player(self.world, oid).is_some()).then_some(oid)
-    }
-
-    /// CT_0 `player.isInParty()`.
-    pub fn is_in_party(&self) -> bool {
-        crate::game_loop::party::party_members(self.world, self.player)
-            .is_some_and(|m| !m.is_empty())
     }
 
     /// CT_0 `player.getQuestState(name)` of another quest, as its state
