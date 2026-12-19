@@ -331,7 +331,8 @@ the archon itself (not ones aimed at its owner); Q024's
 `getAttackByList().remove(player)` has no engine counterpart
 (`TODO(attack-by-list)`).
 
-Open points: excluded from the chooser until Q255 is re-ported.
+Open points: Seven Signs (Q505), CT_0 fishing tables (Q426), quest 255
+excluded from the chooser until Q255 is re-ported.
 
 ## Engine follow-ups (not done here)
 
