@@ -116,6 +116,14 @@ impl<'w> QuestCtx<'w> {
         crate::game_loop::npc::ai::set_move_to_intention(self.world, npc_oid, x, y, z);
     }
 
+    /// `npc.setRunning()` — switch `npc_oid` to its run speed.
+    pub fn npc_set_running(&mut self, npc_oid: i32) {
+        if self.simulated {
+            return;
+        }
+        crate::game_loop::npc::ai::set_running(self.world, npc_oid);
+    }
+
     /// `addAttackDesire(npc, target)` / `npc.getAI().setIntentionAttack(target)`
     /// / `npc.asAttackable().addDamageHate(target, 0, n)` — set `npc_oid` on
     /// `target_oid`.
@@ -185,6 +193,36 @@ impl<'w> QuestCtx<'w> {
             .objects
             .get_component::<crate::model::Player>(&self.player)
             .map_or(0, |p| p.pk_kills)
+    }
+
+    /// `getRandom(min, max)` — `Rnd.get(min, max)`, both ends inclusive.
+    /// Under a forced test roll the forced value is added to `min`.
+    pub fn roll_range(&self, min: i32, max: i32) -> i32 {
+        min + self.roll(max - min + 1)
+    }
+
+    /// `getRandomBoolean()`.
+    pub fn roll_bool(&self) -> bool {
+        self.roll(2) == 0
+    }
+
+    /// `Util.checkIfInRange(PlayerConfig.ALT_PARTY_RANGE, npc, oid, includeZ)`
+    /// against `ctx.npc` — the range check CT_0 quests apply to party members.
+    pub fn in_party_range(&self, oid: i32, include_z: bool) -> bool {
+        let range = self.world.cfg.character.alt_party_range;
+        self.in_range_of_npc(oid, range, include_z)
+    }
+
+    /// `player.isNewbie()` — CT_0: `AltNewCharAlwaysIsNewbie || _newbie`,
+    /// `_newbie` being "first character created on the account" (the
+    /// `characters.newbie` column).
+    ///
+    /// TODO(newbie-flag): no newbie column yet. Deviation until it lands: every
+    /// character is a newbie (CT_0 with `AltNewCharAlwaysIsNewbie = True`).
+    /// The quests' newbie rewards stay capped per character by their
+    /// `NEWBIE_SHOTS_RECEIVED`-style player variables.
+    pub fn is_newbie(&self) -> bool {
+        true
     }
 
     /// `quest.getDescription()` — the `super(id, "…")` title.

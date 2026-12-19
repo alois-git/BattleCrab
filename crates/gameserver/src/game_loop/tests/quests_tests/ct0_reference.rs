@@ -9,66 +9,6 @@
 
 use super::*;
 
-const DIST_Q: &str = concat!(
-    env!("CARGO_MANIFEST_DIR"),
-    "/../../dist/game/data/scripts/quests/"
-);
-const PLAYER: i32 = 3001;
-
-/// The shipped page as the client must receive it.
-fn page(quest: &str, file: &str, npc_oid: i32) -> String {
-    crate::data::htm_cache::read_htm(format!("{DIST_Q}{quest}/{file}"))
-        .unwrap_or_else(|| panic!("missing {quest}/{file}"))
-        .replace("%objectId%", &npc_oid.to_string())
-        .replace("%playername%", &format!("P{PLAYER}"))
-}
-
-fn last_html(pkts: &[Vec<u8>]) -> Option<String> {
-    pkts.iter().rev().find_map(|p| decode_npc_html(p))
-}
-
-/// Talk to `quest` at `npc_oid` the way the CT_0 chooser link does
-/// (`npc_<oid>_Script <Name>`); the served html, if any.
-fn talk(world: &mut World, rx: &mut Rx, npc_oid: i32, quest: &str) -> Option<String> {
-    drain(rx);
-    handle_request_bypass_to_server(
-        world,
-        1,
-        &bypass_body(&format!("npc_{npc_oid}_Script {quest}")),
-    );
-    last_html(&drain(rx))
-}
-
-/// A quest-page button: the bare `Script <Name> <event>` bypass, routed to
-/// the last NPC talked to.
-fn event(world: &mut World, rx: &mut Rx, quest: &str, ev: &str) -> Option<String> {
-    drain(rx);
-    handle_request_bypass_to_server(world, 1, &bypass_body(&format!("Script {quest} {ev}")));
-    last_html(&drain(rx))
-}
-
-type Rx = tokio::sync::mpsc::UnboundedReceiver<bytes::Bytes>;
-
-fn world_with_player(level: i32) -> (World, Rx) {
-    let (mut world, mut db_rx, _link_rx) = quest_test_world();
-    let rx = ingame_player(&mut world, 1, PLAYER, 0, 0, 0);
-    world
-        .objects
-        .get_component_mut::<Player>(&PLAYER)
-        .unwrap()
-        .level = level;
-    drain_db(&mut db_rx);
-    (world, rx)
-}
-
-fn set_class(world: &mut World, class_id: i32) {
-    world
-        .objects
-        .get_component_mut::<Player>(&PLAYER)
-        .unwrap()
-        .class_id = class_id;
-}
-
 // ---------------------------------------------------------------------------
 // Q00001 Letters of Love — plain talk chain
 // ---------------------------------------------------------------------------
@@ -222,15 +162,7 @@ fn q00300_party_member_with_the_quest_is_credited_for_the_killers_kill() {
     add_quest_items(&mut world, &[(7139, "Bracelet of Lizardman", true)]);
     let _rx2 = ingame_player(&mut world, 2, 3002, 10, 0, 0);
     make_party(&mut world, &[PLAYER, 3002], LootRule::FindersKeepers);
-    {
-        let q = world
-            .objects
-            .get_component_mut::<model::components::social::Quests>(&3002)
-            .unwrap();
-        let qs = q.0.entry(Q.to_string()).or_default();
-        qs.state = model::quest::state::STARTED;
-        qs.vars.insert("cond".into(), "1".into());
-    }
+    seed_started(&mut world, 3002, Q, 1);
     // Killer 3001 has no quest; the only candidate is 3002 (one roll for the
     // pick), then the drop roll: 299_999 < 300_000.
     add_test_npc(&mut world, NPC_OID, 20577, "Monster", 36, 30, 0, 0);
@@ -525,15 +457,7 @@ fn q00652_sara_pays_out_and_the_quest_repeats() {
     let (mut world, mut rx) = world_with_player(46);
     add_quest_items(&mut world, &[(956, "Enchant Armor (D)", false)]);
     add_test_npc(&mut world, NPC_OID, 30180, "Folk", 5, 50, 0, 0);
-    {
-        let q = world
-            .objects
-            .get_component_mut::<model::components::social::Quests>(&PLAYER)
-            .unwrap();
-        let qs = q.0.entry(Q.to_string()).or_default();
-        qs.state = model::quest::state::STARTED;
-        qs.vars.insert("cond".into(), "1".into());
-    }
+    seed_started(&mut world, PLAYER, Q, 1);
     let adena = item_count(&world, PLAYER, 57);
     world.force_roll(10); // < 50
     assert_eq!(talk(&mut world, &mut rx, NPC_OID, Q), Some(page(Q, "30180-01.htm", NPC_OID)));
@@ -546,47 +470,35 @@ fn q00652_sara_pays_out_and_the_quest_repeats() {
 // Framework: CT_0 semantics the ports rely on
 // ---------------------------------------------------------------------------
 
-/// CT_0 `ScriptLink.showQuestChooseWindow`: text links labelled with the
-/// quest description and the state suffix.
+/// CT_0 `ScriptLink.showQuestChooseWindow`: with more than one option, one
+/// text link per quest, labelled with its description and state suffix.
+/// Leikar (31520) talks for Q033 and Q037; both started → a two-row chooser,
+/// and a row leads straight into that quest's talk.
 #[test]
 fn ct0_chooser_lists_descriptions_with_state_suffixes() {
     let (mut world, mut rx) = world_with_player(60);
-    // Sara (30180) talks for Q652 only; give her a second option by having
-    // Q652 started — talk npcs with a state + start npcs.
-    add_test_npc(&mut world, NPC_OID, 31520, "Folk", 5, 50, 0, 0); // Leikar: Q037 talk
-    {
-        let q = world
-            .objects
-            .get_component_mut::<model::components::social::Quests>(&PLAYER)
-            .unwrap();
-        let qs = q.0.entry("Q00037_MakeFormalWear".to_string()).or_default();
-        qs.state = model::quest::state::STARTED;
-        qs.vars.insert("cond".into(), "1".into());
-    }
-    let registry = world.quests.clone();
-    let options: Vec<_> = registry
-        .start_quests(31520)
-        .into_iter()
-        .chain(registry.talk_quests(31520).into_iter().filter(|q| q.name() == "Q00037_MakeFormalWear"))
-        .filter(|q| q.id() > 0)
-        .map(|q| q.name())
-        .collect::<std::collections::BTreeSet<_>>()
-        .into_iter()
-        .collect();
+    add_test_npc(&mut world, NPC_OID, 31520, "Folk", 5, 50, 0, 0);
+    seed_started(&mut world, PLAYER, "Q00037_MakeFormalWear", 1);
+    seed_started(&mut world, PLAYER, "Q00033_MakeAPairOfDressShoes", 1);
+
     drain(&mut rx);
     handle_request_bypass_to_server(&mut world, 1, &bypass_body(&format!("npc_{NPC_OID}_Quest")));
     let html = last_html(&drain(&mut rx)).unwrap();
-    if options.len() > 1 {
-        assert!(
-            html.contains(&format!(
-                "<a action=\"bypass npc_{NPC_OID}_Script Q00037_MakeFormalWear\">[Make Formal Wear (In Progress)]</a><br>"
-            )),
-            "{html}"
-        );
-    } else {
-        // Only Q037 → straight into its talk.
-        assert_eq!(html, page("Q00037_MakeFormalWear", "31520-0.htm", NPC_OID));
-    }
+    assert!(
+        html.contains(&format!(
+            "<a action=\"bypass npc_{NPC_OID}_Script Q00037_MakeFormalWear\">[Make Formal Wear (In Progress)]</a><br>"
+        )),
+        "{html}"
+    );
+    assert!(
+        html.contains(&format!("bypass npc_{NPC_OID}_Script Q00033_MakeAPairOfDressShoes\">")),
+        "{html}"
+    );
+
+    assert_eq!(
+        talk(&mut world, &mut rx, NPC_OID, "Q00037_MakeFormalWear"),
+        Some(page("Q00037_MakeFormalWear", "31520-0.htm", NPC_OID))
+    );
 }
 
 /// `showResult`: a result that is neither a file nor `<html…>` is
