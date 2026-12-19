@@ -1575,7 +1575,7 @@ fn q00235_gates() {
 // ---------------------------------------------------------------------------
 
 /// `getNoQuestMsg(player)` as served.
-fn no_quest(world: &World) -> String {
+pub(super) fn no_quest(world: &World) -> String {
     crate::data::htm_cache::read_htm_for(world, PLAYER, format!("{}data/html/noquest.htm", world.data.root)).unwrap()
 }
 

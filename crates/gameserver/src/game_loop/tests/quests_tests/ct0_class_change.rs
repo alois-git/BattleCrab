@@ -1,7 +1,9 @@
 //! Tests of the CT_0 first class-change quests (Q402–Q418). Same patterns as
 //! `ct0_q222_q263.rs`: real bypasses, pages compared with the shipped files.
 
-use super::ct0_q222_q263::{event_page, give, kill_with, quest_rows, set_level, setup, talk_page};
+use super::ct0_q222_q263::{
+    event_page, give, kill_with, no_quest, quest_rows, set_level, setup, talk_page,
+};
 use super::*;
 
 /// The `PlayerClass` ordinals the gates check.
@@ -655,4 +657,494 @@ fn q00409_lizardmen_and_tamato() {
     talk_page!(w, rx, manuel, Q409, "30293-08.htm");
     assert_eq!(item_count(&w, PLAYER, LEAF_OF_ORACLE), 1);
     assert!(quest_of(&w, PLAYER, Q409).is_none());
+}
+
+// ---------------------------------------------------------------------------
+// Q410 Path to a Palus Knight
+// ---------------------------------------------------------------------------
+
+const Q410: &str = "Q00410_PathOfThePalusKnight";
+const DARK_FIGHTER: i32 = 31;
+const PALUS_KNIGHT: i32 = 32;
+const GAZE_OF_ABYSS: i32 = 1244;
+
+fn q410_items() -> Vec<(i32, &'static str, bool)> {
+    let mut items = quest_rows(1237..=1243);
+    items.push((GAZE_OF_ABYSS, "Gaze of Abyss", false));
+    items
+}
+
+#[test]
+fn q00410_class_and_level_gates() {
+    let (mut w, mut rx, n) = setup(19, &q410_items(), &[30329]);
+    for (class, level, expect) in [
+        (PALUS_KNIGHT, 19, "30329-02a.htm"),
+        (FIGHTER, 19, "30329-03.htm"),
+        (DARK_FIGHTER, 18, "30329-02.htm"),
+        (DARK_FIGHTER, 19, "30329-05.htm"),
+    ] {
+        set_class(&mut w, class);
+        set_level(&mut w, level);
+        talk_page!(w, rx, n[0], Q410, "30329-01.htm");
+        event_page!(w, rx, n[0], Q410, "30329-05.htm", expect);
+    }
+    give(&mut w, GAZE_OF_ABYSS, 1);
+    event_page!(w, rx, n[0], Q410, "30329-05.htm", "30329-04.htm");
+}
+
+#[test]
+fn q00410_skulls_silk_and_carapace() {
+    let (mut w, mut rx, n) = setup(19, &q410_items(), &[30329, 30422]);
+    let (virgil, kalinta) = (n[0], n[1]);
+    set_class(&mut w, DARK_FIGHTER);
+    talk(&mut w, &mut rx, virgil, Q410);
+    event(&mut w, &mut rx, Q410, "30329-06.htm");
+    talk_page!(w, rx, virgil, Q410, "30329-07.htm");
+    for _ in 0..13 {
+        kill_with(&mut w, 20049, &[]);
+    }
+    assert_eq!(quest_cond(&w, PLAYER, Q410), Some(2));
+    talk_page!(w, rx, virgil, Q410, "30329-09.htm");
+    event_page!(w, rx, virgil, Q410, "30329-10.htm", "30329-10.htm");
+    talk_page!(w, rx, kalinta, Q410, "30422-01.htm");
+    event_page!(w, rx, kalinta, Q410, "30422-02.htm", "30422-02.htm");
+    // Five silks without the carapace stay at cond 4; the carapace then ends it.
+    for _ in 0..6 {
+        kill_with(&mut w, 20043, &[]);
+    }
+    assert_eq!(item_count(&w, PLAYER, 1242), 5);
+    assert_eq!(quest_cond(&w, PLAYER, Q410), Some(4));
+    talk_page!(w, rx, kalinta, Q410, "30422-03.htm");
+    kill_with(&mut w, 20038, &[]);
+    assert_eq!(quest_cond(&w, PLAYER, Q410), Some(5));
+    talk_page!(w, rx, kalinta, Q410, "30422-05.htm");
+    event_page!(w, rx, kalinta, Q410, "30422-06.htm", "30422-06.htm");
+    talk_page!(w, rx, virgil, Q410, "30329-11.htm");
+    assert_eq!(item_count(&w, PLAYER, GAZE_OF_ABYSS), 1);
+    assert!(quest_of(&w, PLAYER, Q410).is_none());
+}
+
+// ---------------------------------------------------------------------------
+// Q411 Path to an Assassin
+// ---------------------------------------------------------------------------
+
+const Q411: &str = "Q00411_PathOfTheAssassin";
+const ASSASSIN: i32 = 35;
+const IRON_HEART: i32 = 1252;
+
+fn q411_items() -> Vec<(i32, &'static str, bool)> {
+    let mut items = quest_rows([1245, 1246, 1247, 1248, 1250, 1251]);
+    items.push((IRON_HEART, "Iron Heart", false));
+    items
+}
+
+#[test]
+fn q00411_class_and_level_gates() {
+    let (mut w, mut rx, n) = setup(19, &q411_items(), &[30416]);
+    for (class, level, expect) in [
+        (ASSASSIN, 19, "30416-02a.htm"),
+        (FIGHTER, 19, "30416-02.htm"),
+        (DARK_FIGHTER, 18, "30416-03.htm"),
+    ] {
+        set_class(&mut w, class);
+        set_level(&mut w, level);
+        talk_page!(w, rx, n[0], Q411, "30416-01.htm");
+        event_page!(w, rx, n[0], Q411, "30416-05.htm", expect);
+        assert!(!quest_started(&w, PLAYER, Q411));
+    }
+    set_level(&mut w, 19);
+    give(&mut w, IRON_HEART, 1);
+    event_page!(w, rx, n[0], Q411, "30416-05.htm", "30416-04.htm");
+}
+
+#[test]
+fn q00411_molars_and_shilens_tears() {
+    let (mut w, mut rx, n) = setup(19, &q411_items(), &[30416, 30419, 30382]);
+    let (triskel, arkenia, leikan) = (n[0], n[1], n[2]);
+    set_class(&mut w, DARK_FIGHTER);
+    talk(&mut w, &mut rx, triskel, Q411);
+    event_page!(w, rx, triskel, Q411, "30416-05.htm", "30416-05.htm");
+    talk_page!(w, rx, triskel, Q411, "30416-11.htm");
+    talk_page!(w, rx, arkenia, Q411, "30419-01.htm");
+    event_page!(w, rx, arkenia, Q411, "30419-05.htm", "30419-05.htm");
+    talk_page!(w, rx, leikan, Q411, "30382-01.htm");
+    event_page!(w, rx, leikan, Q411, "30382-03.htm", "30382-03.htm");
+    talk_page!(w, rx, leikan, Q411, "30382-05.htm");
+    for _ in 0..10 {
+        kill_with(&mut w, 20369, &[]);
+    }
+    assert_eq!(quest_cond(&w, PLAYER, Q411), Some(4));
+    talk_page!(w, rx, leikan, Q411, "30382-07.htm");
+    talk_page!(w, rx, triskel, Q411, "30416-09.htm");
+    kill_with(&mut w, 27036, &[]);
+    assert_eq!(quest_cond(&w, PLAYER, Q411), Some(6));
+    talk_page!(w, rx, arkenia, Q411, "30419-08.htm");
+    talk_page!(w, rx, triskel, Q411, "30416-06.htm");
+    assert_eq!(item_count(&w, PLAYER, IRON_HEART), 1);
+    assert!(quest_of(&w, PLAYER, Q411).is_none());
+}
+
+// ---------------------------------------------------------------------------
+// Q412 Path to a Dark Wizard
+// ---------------------------------------------------------------------------
+
+const Q412: &str = "Q00412_PathOfTheDarkWizard";
+const DARK_MAGE: i32 = 38;
+const DARK_WIZARD: i32 = 39;
+const JEWEL_OF_DARKNESS: i32 = 1261;
+
+fn q412_items() -> Vec<(i32, &'static str, bool)> {
+    let mut items = quest_rows([1253, 1254, 1255, 1256, 1257, 1258, 1259, 1260, 1277, 1278, 1279]);
+    items.push((JEWEL_OF_DARKNESS, "Jewel of Darkness", false));
+    items
+}
+
+#[test]
+fn q00412_class_and_level_gates() {
+    let (mut w, mut rx, n) = setup(19, &q412_items(), &[30421]);
+    for (class, level, expect) in [
+        (DARK_WIZARD, 19, "30421-02a.htm"),
+        (MAGE, 19, "30421-03.htm"),
+        (DARK_MAGE, 18, "30421-02.htm"),
+    ] {
+        set_class(&mut w, class);
+        set_level(&mut w, level);
+        talk_page!(w, rx, n[0], Q412, "30421-01.htm");
+        event_page!(w, rx, n[0], Q412, "30421-05.htm", expect);
+        assert!(!quest_started(&w, PLAYER, Q412));
+    }
+    set_level(&mut w, 19);
+    give(&mut w, JEWEL_OF_DARKNESS, 1);
+    event_page!(w, rx, n[0], Q412, "30421-05.htm", "30421-04.htm");
+}
+
+/// The three seeds, in any order; the third ends the quest at Varika.
+#[test]
+fn q00412_three_seeds() {
+    let (mut w, mut rx, n) = setup(19, &q412_items(), &[30421, 30415, 30418, 30419]);
+    let (varika, charkeren, annika, arkenia) = (n[0], n[1], n[2], n[3]);
+    set_class(&mut w, DARK_MAGE);
+    talk(&mut w, &mut rx, varika, Q412);
+    event_page!(w, rx, varika, Q412, "30421-05.htm", "30421-05.htm");
+    talk_page!(w, rx, varika, Q412, "30421-17.htm");
+
+    // Seed of Anger: Charkeren's key, 3 family remains.
+    talk_page!(w, rx, charkeren, Q412, "30415-01.htm");
+    event_page!(w, rx, charkeren, Q412, "30415-03.htm", "30415-03.htm");
+    event_page!(w, rx, varika, Q412, "30421-07.htm", "30421-08.htm");
+    kill_with(&mut w, 20015, &[5]);
+    assert_eq!(item_count(&w, PLAYER, 1257), 0, "roll 5 misses");
+    for _ in 0..3 {
+        kill_with(&mut w, 20015, &[4]);
+    }
+    talk_page!(w, rx, charkeren, Q412, "30415-05.htm");
+    event_page!(w, rx, varika, Q412, "30421-07.htm", "30421-06.htm");
+
+    // Seed of Horror: Annika's candle, 2 knee bones.
+    event_page!(w, rx, annika, Q412, "30418-02.htm", "30418-02.htm");
+    kill_with(&mut w, 20517, &[0]);
+    talk_page!(w, rx, annika, Q412, "30418-03.htm");
+    kill_with(&mut w, 20022, &[0]);
+    talk_page!(w, rx, annika, Q412, "30418-04.htm");
+    assert_eq!(item_count(&w, PLAYER, 1255), 1, "Seed of Horror");
+
+    // Seed of Lunacy: Arkenia's scent, 3 hearts.
+    talk_page!(w, rx, arkenia, Q412, "30419-01.htm");
+    for _ in 0..3 {
+        kill_with(&mut w, 20045, &[0]);
+    }
+    talk_page!(w, rx, arkenia, Q412, "30419-03.htm");
+
+    talk_page!(w, rx, varika, Q412, "30421-16.htm");
+    assert_eq!(item_count(&w, PLAYER, JEWEL_OF_DARKNESS), 1);
+    assert!(quest_of(&w, PLAYER, Q412).is_none());
+}
+
+// ---------------------------------------------------------------------------
+// Q413 Path to a Shillien Oracle
+// ---------------------------------------------------------------------------
+
+const Q413: &str = "Q00413_PathOfTheShillienOracle";
+const SHILLIEN_ORACLE: i32 = 42;
+const ORB_OF_ABYSS: i32 = 1270;
+
+fn q413_items() -> Vec<(i32, &'static str, bool)> {
+    let mut items = quest_rows(1262..=1269);
+    items.push((ORB_OF_ABYSS, "Orb of Abyss", false));
+    items
+}
+
+#[test]
+fn q00413_class_and_level_gates() {
+    let (mut w, mut rx, n) = setup(19, &q413_items(), &[30330]);
+    for (class, level, expect) in [
+        (SHILLIEN_ORACLE, 19, "30330-02a.htm"),
+        (MAGE, 19, "30330-03.htm"),
+        (DARK_MAGE, 18, "30330-02.htm"),
+        (DARK_MAGE, 19, "30330-05.htm"),
+    ] {
+        set_class(&mut w, class);
+        set_level(&mut w, level);
+        talk_page!(w, rx, n[0], Q413, "30330-01.htm");
+        event_page!(w, rx, n[0], Q413, "30330-05.htm", expect);
+    }
+    give(&mut w, ORB_OF_ABYSS, 1);
+    event_page!(w, rx, n[0], Q413, "30330-05.htm", "30330-04.htm");
+}
+
+#[test]
+fn q00413_runes_and_ashen_bones() {
+    let (mut w, mut rx, n) = setup(19, &q413_items(), &[30330, 30377, 30375]);
+    let (sidra, talbot, adonius) = (n[0], n[1], n[2]);
+    set_class(&mut w, DARK_MAGE);
+    talk(&mut w, &mut rx, sidra, Q413);
+    event_page!(w, rx, sidra, Q413, "30330-06.htm", "30330-06.htm");
+    talk_page!(w, rx, talbot, Q413, "30377-01.htm");
+    event_page!(w, rx, talbot, Q413, "30377-02.htm", "30377-02.htm");
+    assert_eq!(item_count(&w, PLAYER, 1263), 5, "blank sheets");
+    talk_page!(w, rx, talbot, Q413, "30377-03.htm");
+    // Each Zombie Soldier kill turns a blank sheet into a bloody rune.
+    for _ in 0..5 {
+        kill_with(&mut w, 20776, &[]);
+    }
+    assert_eq!(item_count(&w, PLAYER, 1263), 0);
+    assert_eq!(quest_cond(&w, PLAYER, Q413), Some(3));
+    talk_page!(w, rx, talbot, Q413, "30377-05.htm");
+    talk_page!(w, rx, adonius, Q413, "30375-01.htm");
+    event_page!(w, rx, adonius, Q413, "30375-04.htm", "30375-04.htm");
+    talk_page!(w, rx, adonius, Q413, "30375-06.htm");
+    for _ in 0..10 {
+        kill_with(&mut w, 20457, &[]);
+    }
+    assert_eq!(quest_cond(&w, PLAYER, Q413), Some(6));
+    talk_page!(w, rx, adonius, Q413, "30375-07.htm");
+    talk_page!(w, rx, sidra, Q413, "30330-10.htm");
+    assert_eq!(item_count(&w, PLAYER, ORB_OF_ABYSS), 1);
+    assert!(quest_of(&w, PLAYER, Q413).is_none());
+}
+
+// ---------------------------------------------------------------------------
+// Q414 Path to an Orc Raider
+// ---------------------------------------------------------------------------
+
+const Q414: &str = "Q00414_PathOfTheOrcRaider";
+const ORC_FIGHTER: i32 = 44;
+const ORC_RAIDER: i32 = 45;
+const GREEN_BLOOD: i32 = 1578;
+const MARK_OF_RAIDER: i32 = 1592;
+
+fn q414_items() -> Vec<(i32, &'static str, bool)> {
+    let mut items = quest_rows([1578, 1579, 1580, 1589, 1590, 1591, 8544]);
+    items.push((MARK_OF_RAIDER, "Mark of Raider", false));
+    items
+}
+
+#[test]
+fn q00414_class_and_level_gates() {
+    let (mut w, mut rx, n) = setup(19, &q414_items(), &[30570]);
+    for (class, level, expect) in [
+        (ORC_RAIDER, 19, "30570-02a.htm"),
+        (FIGHTER, 19, "30570-03.htm"),
+        (ORC_FIGHTER, 18, "30570-02.htm"),
+    ] {
+        set_class(&mut w, class);
+        set_level(&mut w, level);
+        talk_page!(w, rx, n[0], Q414, "30570-01.htm");
+        event_page!(w, rx, n[0], Q414, "30570-05.htm", expect);
+        assert!(!quest_started(&w, PLAYER, Q414));
+    }
+    set_level(&mut w, 19);
+    give(&mut w, MARK_OF_RAIDER, 1);
+    event_page!(w, rx, n[0], Q414, "30570-05.htm", "30570-04.htm");
+}
+
+/// Green blood piles up until `count <= getRandom(20)` fails; then it is
+/// spilled and a Kuruka Ratman Leader appears where the goblin fell.
+#[test]
+fn q00414_green_blood_summons_the_ratman_leader() {
+    let (mut w, mut rx, n) = setup(19, &q414_items(), &[30570]);
+    register_npc(&mut w, 27045, "Monster", 20);
+    set_class(&mut w, ORC_FIGHTER);
+    talk(&mut w, &mut rx, n[0], Q414);
+    event(&mut w, &mut rx, Q414, "30570-05.htm");
+    kill_with(&mut w, 20320, &[0]);
+    assert_eq!(item_count(&w, PLAYER, GREEN_BLOOD), 1, "0 <= roll 0");
+    kill_with(&mut w, 20320, &[1]);
+    assert_eq!(item_count(&w, PLAYER, GREEN_BLOOD), 2, "1 <= roll 1");
+    assert!(npcs_of(&mut w, 27045).is_empty());
+    kill_with(&mut w, 20320, &[1]);
+    assert_eq!(item_count(&w, PLAYER, GREEN_BLOOD), 0, "2 > roll 1 spills it");
+    assert_eq!(npcs_of(&mut w, 27045).len(), 1, "Kuruka Ratman Leader");
+}
+
+/// The Kasman ending, and the Tazeer ending that CT_0 never lets start.
+#[test]
+fn q00414_kasman_ending_and_the_dead_tazeer_branch() {
+    let (mut w, mut rx, n) = setup(19, &q414_items(), &[30570, 30501, 31978]);
+    let (karukia, kasman, tazeer) = (n[0], n[1], n[2]);
+    set_class(&mut w, ORC_FIGHTER);
+    talk(&mut w, &mut rx, karukia, Q414);
+    event_page!(w, rx, karukia, Q414, "30570-05.htm", "30570-05.htm");
+    for _ in 0..10 {
+        kill_with(&mut w, 27045, &[]);
+    }
+    assert_eq!(quest_cond(&w, PLAYER, Q414), Some(2));
+    talk_page!(w, rx, karukia, Q414, "30570-07.htm");
+    // The Tazeer button shows its page but changes nothing at cond 2.
+    event_page!(w, rx, karukia, Q414, "30570-07b.htm", "30570-07b.htm");
+    assert_eq!(quest_cond(&w, PLAYER, Q414), Some(2));
+    assert_eq!(talk(&mut w, &mut rx, tazeer, Q414), Some(no_quest(&w)));
+
+    event_page!(w, rx, karukia, Q414, "30570-07a.htm", "30570-07a.htm");
+    assert_eq!(quest_cond(&w, PLAYER, Q414), Some(3));
+    talk_page!(w, rx, kasman, Q414, "30501-01.htm");
+    kill_with(&mut w, 27054, &[2]);
+    talk_page!(w, rx, kasman, Q414, "30501-01.htm");
+    kill_with(&mut w, 27054, &[1]);
+    talk_page!(w, rx, kasman, Q414, "30501-02.htm");
+    kill_with(&mut w, 27054, &[1]);
+    assert_eq!(quest_cond(&w, PLAYER, Q414), Some(4));
+    // At cond 4 the map is gone, so the Tazeer button still does nothing.
+    event(&mut w, &mut rx, Q414, "30570-07b.htm");
+    assert_eq!(quest_cond(&w, PLAYER, Q414), Some(4));
+    talk_page!(w, rx, kasman, Q414, "30501-03.htm");
+    assert_eq!(item_count(&w, PLAYER, MARK_OF_RAIDER), 1);
+    assert!(quest_of(&w, PLAYER, Q414).is_none());
+}
+
+// ---------------------------------------------------------------------------
+// Q415 Path to a Monk
+// ---------------------------------------------------------------------------
+
+const Q415: &str = "Q00415_PathOfTheOrcMonk";
+const ORC_MONK: i32 = 47;
+const KHAVATARI_TOTEM: i32 = 1615;
+
+fn q415_items() -> Vec<(i32, &'static str, bool)> {
+    let mut items = quest_rows((1593..=1614).chain([8545, 8546]));
+    items.push((KHAVATARI_TOTEM, "Khavatari Totem", false));
+    items
+}
+
+fn q415_started(npcs: &[i32]) -> (World, Rx, Vec<i32>) {
+    let (mut w, mut rx, n) = setup(19, &q415_items(), npcs);
+    set_class(&mut w, ORC_FIGHTER);
+    talk(&mut w, &mut rx, n[0], Q415);
+    event(&mut w, &mut rx, Q415, "30587-06.htm");
+    (w, rx, n)
+}
+
+#[test]
+fn q00415_class_and_level_gates() {
+    let (mut w, mut rx, n) = setup(19, &q415_items(), &[30587]);
+    for (class, level, expect) in [
+        (ORC_MONK, 19, "30587-02a.htm"),
+        (FIGHTER, 19, "30587-02.htm"),
+        (ORC_FIGHTER, 18, "30587-03.htm"),
+        (ORC_FIGHTER, 19, "30587-05.htm"),
+    ] {
+        set_class(&mut w, class);
+        set_level(&mut w, level);
+        talk_page!(w, rx, n[0], Q415, "30587-01.htm");
+        event_page!(w, rx, n[0], Q415, "30587-05.htm", expect);
+    }
+    give(&mut w, KHAVATARI_TOTEM, 1);
+    event_page!(w, rx, n[0], Q415, "30587-05.htm", "30587-04.htm");
+}
+
+/// A kill with a sword in hand abandons the quest; fist weapons are fine.
+#[test]
+fn q00415_only_fists() {
+    const SWORD: i32 = 1;
+    const FIST: i32 = 4789;
+    let (mut w, mut rx, n) = q415_started(&[30587, 30590]);
+    w.data
+        .item_data
+        .set_weapon_type_for_test(SWORD, crate::data::item_data::kinds::WeaponType::Sword);
+    w.data
+        .item_data
+        .set_weapon_type_for_test(FIST, crate::data::item_data::kinds::WeaponType::DualFist);
+    talk_page!(w, rx, n[1], Q415, "30590-01.htm");
+    equip_weapon_row(&mut w, PLAYER, FIST);
+    kill_with(&mut w, 20479, &[]);
+    assert_eq!(item_count(&w, PLAYER, 1600), 1, "a Kasha Bear claw");
+    equip_weapon_row(&mut w, PLAYER, SWORD);
+    drain(&mut rx);
+    kill_with(&mut w, 20479, &[]);
+    assert!(sound_names(&drain(&mut rx)).iter().any(|s| s == "ItemSound.quest_giveup"));
+    assert!(quest_of(&w, PLAYER, Q415).is_none(), "abandoned");
+    assert_eq!(item_count(&w, PLAYER, 1600), 0, "quest items taken");
+}
+
+/// Rosheek's three pouches, then Gantaki's choice: Kasman's ending.
+#[test]
+fn q00415_pouches_and_the_kasman_ending() {
+    let (mut w, mut rx, n) = q415_started(&[30587, 30590, 30501, 30591]);
+    let (gantaki, rosheek, kasman, toruku) = (n[0], n[1], n[2], n[3]);
+    talk_page!(w, rx, gantaki, Q415, "30587-07.htm");
+    talk_page!(w, rx, rosheek, Q415, "30590-01.htm");
+    for _ in 0..5 {
+        kill_with(&mut w, 20479, &[]);
+    }
+    assert_eq!(quest_cond(&w, PLAYER, Q415), Some(3));
+    assert_eq!(item_count(&w, PLAYER, 1597), 1, "1st full pouch");
+    talk_page!(w, rx, rosheek, Q415, "30590-03.htm");
+    for _ in 0..5 {
+        kill_with(&mut w, 20478, &[]);
+    }
+    talk_page!(w, rx, rosheek, Q415, "30590-05.htm");
+    for _ in 0..5 {
+        kill_with(&mut w, 20415, &[]);
+    }
+    talk_page!(w, rx, rosheek, Q415, "30590-07.htm");
+    assert_eq!(quest_cond(&w, PLAYER, Q415), Some(8));
+    talk_page!(w, rx, gantaki, Q415, "30587-09.htm");
+    event_page!(w, rx, gantaki, Q415, "30587-09a.htm", "30587-09a.htm");
+    assert_eq!(quest_cond(&w, PLAYER, Q415), Some(9));
+    talk_page!(w, rx, kasman, Q415, "30501-01.htm");
+    talk_page!(w, rx, toruku, Q415, "30591-01.htm");
+    for mob in [20014, 20017, 20024] {
+        for _ in 0..3 {
+            kill_with(&mut w, mob, &[]);
+        }
+    }
+    assert_eq!(quest_cond(&w, PLAYER, Q415), Some(11));
+    for _ in 0..3 {
+        kill_with(&mut w, 20359, &[]);
+    }
+    assert_eq!(quest_cond(&w, PLAYER, Q415), Some(12));
+    talk_page!(w, rx, toruku, Q415, "30591-03.htm");
+    talk_page!(w, rx, kasman, Q415, "30501-04.htm");
+    assert_eq!(item_count(&w, PLAYER, KHAVATARI_TOTEM), 1);
+    assert!(quest_of(&w, PLAYER, Q415).is_none());
+}
+
+/// Gantaki's other choice: Aren's errands and Moira's ending.
+#[test]
+fn q00415_the_aren_and_moira_ending() {
+    let (mut w, mut rx, n) = q415_started(&[30587, 32056, 31979]);
+    let (gantaki, aren, moira) = (n[0], n[1], n[2]);
+    set_quest_cond(&mut w, PLAYER, Q415, 8);
+    give(&mut w, 1603, 1); // Fiery Spirit Scroll
+    give(&mut w, 1604, 1); // Rosheek's letter
+    event_page!(w, rx, gantaki, Q415, "30587-09b.htm", "30587-09b.htm");
+    assert_eq!(quest_cond(&w, PLAYER, Q415), Some(14));
+    talk_page!(w, rx, aren, Q415, "32056-01.htm");
+    event_page!(w, rx, aren, Q415, "32056-03.htm", "32056-03.htm");
+    // Kasha spider teeth drop on getRandomBoolean() (roll 0 of 2).
+    kill_with(&mut w, 20476, &[1]);
+    assert_eq!(item_count(&w, PLAYER, 8545), 0, "roll 1 misses");
+    for _ in 0..6 {
+        kill_with(&mut w, 20476, &[0]);
+    }
+    assert_eq!(quest_cond(&w, PLAYER, Q415), Some(16));
+    talk_page!(w, rx, aren, Q415, "32056-05.htm");
+    kill_with(&mut w, 21118, &[]);
+    assert_eq!(quest_cond(&w, PLAYER, Q415), Some(18));
+    talk_page!(w, rx, aren, Q415, "32056-07.htm");
+    event_page!(w, rx, aren, Q415, "32056-08.htm", "32056-08.htm");
+    talk_page!(w, rx, moira, Q415, "31979-01.htm");
+    event_page!(w, rx, moira, Q415, "31979-03.htm", "31979-03.htm");
+    assert_eq!(item_count(&w, PLAYER, KHAVATARI_TOTEM), 1);
+    assert!(quest_of(&w, PLAYER, Q415).is_none());
 }

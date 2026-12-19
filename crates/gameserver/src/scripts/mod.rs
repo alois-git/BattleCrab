@@ -243,6 +243,12 @@ pub mod q00406_path_of_the_elven_knight;
 pub mod q00407_path_of_the_elven_scout;
 pub mod q00408_path_of_the_elven_wizard;
 pub mod q00409_path_of_the_elven_oracle;
+pub mod q00410_path_of_the_palus_knight;
+pub mod q00411_path_of_the_assassin;
+pub mod q00412_path_of_the_dark_wizard;
+pub mod q00413_path_of_the_shillien_oracle;
+pub mod q00414_path_of_the_orc_raider;
+pub mod q00415_path_of_the_orc_monk;
 pub mod q00641_attack_sailren;
 pub mod q00652_an_aged_ex_adventurer;
 pub mod quest_common;
@@ -468,6 +474,12 @@ pub fn build_registry(_soul_crystal_npc_ids_for_q350: Vec<i32>) -> QuestRegistry
         Arc::new(q00407_path_of_the_elven_scout::Q00407PathOfTheElvenScout),
         Arc::new(q00408_path_of_the_elven_wizard::Q00408PathOfTheElvenWizard),
         Arc::new(q00409_path_of_the_elven_oracle::Q00409PathOfTheElvenOracle),
+        Arc::new(q00410_path_of_the_palus_knight::Q00410PathOfThePalusKnight),
+        Arc::new(q00411_path_of_the_assassin::Q00411PathOfTheAssassin),
+        Arc::new(q00412_path_of_the_dark_wizard::Q00412PathOfTheDarkWizard),
+        Arc::new(q00413_path_of_the_shillien_oracle::Q00413PathOfTheShillienOracle),
+        Arc::new(q00414_path_of_the_orc_raider::Q00414PathOfTheOrcRaider),
+        Arc::new(q00415_path_of_the_orc_monk::Q00415PathOfTheOrcMonk),
         Arc::new(q00370_an_elder_sows_seeds::Q00370AnElderSowsSeeds),
         Arc::new(alliance_master::AllianceMaster),
         Arc::new(clan_master::ClanMaster),

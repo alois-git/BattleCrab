@@ -381,6 +381,9 @@ Kept CT_0 bugs:
 - Q255: `tutorial_newbie004a.htm` (fighters) names spiritshots and
   `tutorial_newbie004b.htm` (mystics) "Soulshot for Novice": the two pages
   are swapped in CT_0's data.
+- Q414: Karukia's `30570-07b` (the Tazeer ending) acts only at cond 4 with
+  the goblin map, but cond 4 comes from `30570-07a`, which takes the map, so
+  the Tazeer ending never starts (pinned by a test).
 
 Deviations: Q225, Q226 and Q227 guard Java's null-dereference paths. Q230's
 `onDeath` is not ported (no quest death hook; CT_0 throws there anyway, as
