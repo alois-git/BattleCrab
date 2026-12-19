@@ -51,6 +51,7 @@ fn etc_template(item_id: i32, name: &str, stackable: bool, handler: ItemHandler)
         mp_consume: 0,
         reduced_mp_consume: 0,
         reduced_mp_consume_chance: 0,
+        reuse_delay: 0,
         capsuled_items: Vec::new(),
         extractable_count_min: 0,
         extractable_count_max: 0,

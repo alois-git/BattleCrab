@@ -16,10 +16,9 @@ use crate::data::item_data::kinds::CrystalType;
 fn the_cap_keys_parse_to_the_shipped_values() {
     let c = CharacterConfig::load_from(crate::data::DIST_GAME);
     assert_eq!(c.max_run_speed_summon, 350.0, "MaxRunSpeedSummon");
-    assert_eq!(c.max_hp, 150_000.0, "MaxHP");
     assert_eq!(c.max_sp, 50_000_000_000, "MaxSp");
-    assert_eq!(c.min_abnormal_state_success_rate, 10.0);
-    assert_eq!(c.max_abnormal_state_success_rate, 90.0);
+    assert_eq!(c.min_abnormal_state_success_rate, 0.0);
+    assert_eq!(c.max_abnormal_state_success_rate, 25.0);
     assert_eq!(c.warehouse_slots_dwarf, 120);
     assert_eq!(c.warehouse_slots_no_dwarf, 100);
     assert_eq!(c.max_num_of_clans_in_ally, 3);
@@ -112,20 +111,31 @@ fn the_grade_filter_follows_the_config_key() {
     );
 }
 
-/// `Formulas.calcEffectLandRate`'s `constrain(rate, minChance, maxChance)`.
-/// The 10/90 pair is what stops any debuff on this dist being a certainty or
-/// an impossibility.
+/// CT_0 `Formulas.calcEffectSuccess`'s `clamp(rate, minChance, maxChance)`,
+/// the 0/25 config pair by default.
 #[test]
 fn the_debuff_land_rate_clamp_follows_the_config_keys() {
-    use crate::model::formulas::land_rate::{LandRateBounds, calc_effect_land_rate};
+    use crate::model::formulas::land_rate::{EffectSuccess, LandRateBounds, calc_effect_land_rate};
     // A wildly favourable matchup clamps down to the ceiling, a hopeless one
     // up to the floor.
     let rate = |b: LandRateBounds, target_level: i32| {
-        calc_effect_land_rate(35, 80, 30, target_level, 1.0, 1.0, 1.0, 0.0, 1.0, b)
+        calc_effect_land_rate(&EffectSuccess {
+            magic_level: 35,
+            activate_rate: 80,
+            lvl_bonus_rate: 30,
+            has_basic_property: true,
+            target_level,
+            target_base_stat: 0,
+            element_mod: 1.0,
+            trait_mod: 1.0,
+            vuln: 0.0,
+            m_atk_mod: 1.0,
+            bounds: b,
+        })
     };
     let shipped = LandRateBounds::default();
-    assert_eq!(rate(shipped, 5), 90.0, "the dist ceiling");
-    assert_eq!(rate(shipped, 80), 10.0, "the dist floor");
+    assert_eq!(rate(shipped, 5), 25.0, "the dist ceiling");
+    assert_eq!(rate(shipped, 80), 0.0, "the dist floor");
 
     let widened = LandRateBounds {
         min: 0.0,
@@ -143,38 +153,12 @@ fn the_debuff_land_rate_clamp_follows_the_config_keys() {
     assert_eq!(rate(from_cfg, 5), 75.0);
 }
 
-/// `MaxHpFinalizer`'s HP_LIMIT arm: the finalized total is capped at `MaxHP`.
-#[test]
-fn player_max_hp_is_capped_by_the_config_key() {
-    let mut data = dist::game_data_owned();
-    let t = data
-        .player_templates
-        .get(0)
-        .expect("a human fighter template")
-        .clone();
-    let mods = model::components::stats::StatModifiers::default();
-
-    // Uncapped: raise the ceiling far above anything a level-80 can reach.
-    data.combat_caps.max_hp = 10_000_000.0;
-    let uncapped = model::max_vitals::calc_max_hp(&data, &t, 80, None, &mods);
-    assert!(uncapped > 0.0);
-
-    // Now drop the ceiling under it and the total lands exactly on the cap.
-    data.combat_caps.max_hp = uncapped / 2.0;
-    let capped = model::max_vitals::calc_max_hp(&data, &t, 80, None, &mods);
-    assert_eq!(
-        capped,
-        uncapped / 2.0,
-        "MaxHP is the ceiling MaxHpFinalizer clamps to"
-    );
-}
-
-/// `SummonStat`'s ceiling is its own — 350, not the player's 300 — and the
+/// `SummonStat`'s ceiling is its own — 350, not the player's 250 — and the
 /// shared NPC finalizer applies neither, because a plain NPC is uncapped.
 #[test]
 fn the_summon_speed_cap_is_separate_from_the_players() {
     let c = CharacterConfig::load_from(crate::data::DIST_GAME);
-    assert_eq!(c.max_run_speed, 300.0, "players");
+    assert_eq!(c.max_run_speed, 250.0, "players (CT_0 Player.ini)");
     assert_eq!(c.max_run_speed_summon, 350.0, "summons");
     assert!(
         c.max_run_speed_summon > c.max_run_speed,

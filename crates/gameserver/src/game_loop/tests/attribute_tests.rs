@@ -79,30 +79,36 @@ fn attribute_bonus_curve_and_caps() {
 
     // The land-rate element factor: a fire debuff vs a fire-weak target
     // (element_mod > 1) lands more often than vs a resistant one.
-    let weak = formulas::land_rate::calc_effect_land_rate(
-        40,
-        50,
-        0,
-        40,
-        1.0,
-        1.2,
-        1.0,
-        0.0,
-        1.0,
-        Default::default(),
-    );
-    let strong = formulas::land_rate::calc_effect_land_rate(
-        40,
-        50,
-        0,
-        40,
-        1.0,
-        0.8,
-        1.0,
-        0.0,
-        1.0,
-        Default::default(),
-    );
+    let wide = formulas::land_rate::LandRateBounds {
+        min: 0.0,
+        max: 100.0,
+    };
+    let weak = formulas::land_rate::calc_effect_land_rate(&formulas::land_rate::EffectSuccess {
+        magic_level: 40,
+        activate_rate: 50,
+        lvl_bonus_rate: 0,
+        has_basic_property: true,
+        target_level: 40,
+        target_base_stat: 0,
+        element_mod: 1.2,
+        trait_mod: 1.0,
+        vuln: 0.0,
+        m_atk_mod: 1.0,
+        bounds: wide,
+    });
+    let strong = formulas::land_rate::calc_effect_land_rate(&formulas::land_rate::EffectSuccess {
+        magic_level: 40,
+        activate_rate: 50,
+        lvl_bonus_rate: 0,
+        has_basic_property: true,
+        target_level: 40,
+        target_base_stat: 0,
+        element_mod: 0.8,
+        trait_mod: 1.0,
+        vuln: 0.0,
+        m_atk_mod: 1.0,
+        bounds: wide,
+    });
     assert!(weak > strong);
 }
 

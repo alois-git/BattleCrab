@@ -17,132 +17,95 @@ pub enum HealCaster {
     Npc,
 }
 
-/// `handlers/effecthandlers/Heal.java` `instant()`, the amount half.
-/// `HEAL_EFFECT`/`HEAL_EFFECT_ADD` and the healing-skill config multiplier are
-/// the caller's, as is the overheal clamp; a magic crit triples the result.
+/// CT_0 `handlers/skill/effects/Heal.java` `instant()`, the amount half.
+/// `HEAL_EFFECT` and the overheal clamp are the caller's.
 ///
 /// ```java
 /// double staticShotBonus = 0;
-/// double mAtkMul = 1;
-/// final double shotsBonus = effector.getStat().getValue(Stat.SHOTS_BONUS);
-/// if (((sps || bss) && (effector.isPlayer() && effector.getActingPlayer().isMageClass())) || effector.isSummon())
-/// {
+/// int mAtkMul = 1;
+/// if (((sps || bss) && (effector.isPlayer() && effector.asPlayer().isMageClass())) || effector.isSummon()) {
 ///     staticShotBonus = skill.getMpConsume();
-///     mAtkMul = bss ? 4 * shotsBonus : 2 * shotsBonus;
+///     mAtkMul = bss ? 4 : 2;
 ///     staticShotBonus *= bss ? 2.4 : 1.0;
-/// }
-/// else if ((sps || bss) && effector.isNpc())
-/// {
+/// } else if ((sps || bss) && effector.isNpc()) {
 ///     staticShotBonus = 2.4 * skill.getMpConsume();
-///     mAtkMul = 4 * shotsBonus;
-/// }
-/// else
-/// {
-///     if (weaponInst != null) mAtkMul = S84 ? 4 : S80 ? 2 : 1;
+///     mAtkMul = 4;
+/// } else {
 ///     mAtkMul = bss ? mAtkMul * 4 : mAtkMul + 1;
 /// }
-/// amount += staticShotBonus + Math.sqrt(mAtkMul * effector.getMAtk());
+/// if (!skill.isStatic()) amount += staticShotBonus + Math.sqrt(mAtkMul * effector.getMAtk());
 /// ```
 ///
-/// Three things separate the arms, and all three were collapsed here before:
-///
-/// * the **NPC** arm reaches `4 · shotsBonus` on *plain* spiritshots, where the
-///   others need blessed ones, and pays `2.4 × mpConsume` unconditionally —
-///   Java's comment calls it "always blessed spiritshots";
-/// * the **summon** arm fires with **no shot charged at all**, so a servitor's
-///   heal always takes the static bonus;
-/// * the `else` arm reaches the same 4/2 by the *grade* road (no Interlude
-///   weapon is S80/S84, so its `mAtkMul` starts at 1) and takes **no**
-///   `shotsBonus` — which is what made it look interchangeable with the mage
-///   arm for as long as `SHOTS_BONUS` was hard-coded to 1.
+/// No magic crit (Classic tripled a critical heal) and no `SHOTS_BONUS`;
+/// a static skill heals its bare power. The summon arm fires with **no
+/// shot charged**, and the NPC arm reaches ×4 on a plain spiritshot.
 pub fn calc_heal(
     power: f64,
     m_atk: f64,
-    mcrit: bool,
     sps: bool,
     bss: bool,
     mp_consume: i32,
     caster: HealCaster,
-    shots_bonus: f64,
+    is_static: bool,
 ) -> f64 {
+    if is_static {
+        return power;
+    }
     let shot = sps || bss;
     let (static_bonus, m_atk_mul) =
         if (shot && caster == HealCaster::PlayerMage) || caster == HealCaster::Summon {
             (
                 mp_consume as f64 * if bss { 2.4 } else { 1.0 },
-                if bss { 4.0 } else { 2.0 } * shots_bonus,
+                if bss { 4.0 } else { 2.0 },
             )
         } else if shot && caster == HealCaster::Npc {
-            (2.4 * mp_consume as f64, 4.0 * shots_bonus)
+            (2.4 * mp_consume as f64, 4.0)
         } else {
-            // `mAtkMul` starts at the weapon's crystal grade, which is 1 for
-            // everything this chronicle ships (S80/S84 are post-Interlude), so
-            // `bss ? 1 * 4 : 1 + 1`.
             (0.0, if bss { 4.0 } else { 2.0 })
         };
-    (power + static_bonus + (m_atk_mul * m_atk).sqrt()) * if mcrit { 3.0 } else { 1.0 }
+    power + static_bonus + (m_atk_mul * m_atk).sqrt()
 }
-
-// ---------------------------------------------------------------------------
-// Physical auto-attack formulas (G9). Dropped terms, all identity for the
-// actors that exist (unarmed/starting-gear players without parsed item
-// `<stats>`, plain monsters): soulshots (`ss = false`, `SHOTS_BONUS`),
-// shield defence (`calcShldUse` needs the un-parsed shield `sDef` stat —
-// always 0/no-block), ranged/dual weapon branches, `ATTACK_COUNT_MAX`
-// polearm sweeps, trait/attribute/pvp-pve multipliers, `CRITICAL_DAMAGE`/
-// `CRITICAL_DAMAGE_ADD` stats (base 1/0), `HitConditionBonus`'s night/rain
-// terms (no game clock/weather).
-// ---------------------------------------------------------------------------
 
 #[cfg(test)]
 mod tests {
     use super::*;
 
-    /// Heal: power 83, mAtk 50 → 83 + √100 = 93; crit triples.
+    /// Heal: power 83, mAtk 50 → 83 + √100 = 93.
     #[test]
     fn heal_matches_java_formula() {
         use HealCaster::{Npc, PlayerFighter, PlayerMage, Summon};
+        assert!((calc_heal(83.0, 50.0, false, false, 0, PlayerMage, false) - 93.0).abs() < 1e-9);
+        // Spiritshot on a mage caster adds the MP-consume static bonus.
+        assert!((calc_heal(83.0, 50.0, true, false, 40, PlayerMage, false) - 133.0).abs() < 1e-9);
+        // Blessed spiritshot: sqrt term ×4 (√200) and static ×2.4.
         assert!(
-            (calc_heal(83.0, 50.0, false, false, false, 0, PlayerMage, 1.0) - 93.0).abs() < 1e-9
-        );
-        assert!(
-            (calc_heal(83.0, 50.0, true, false, false, 0, PlayerMage, 1.0) - 279.0).abs() < 1e-9
-        );
-        // Spiritshot on a mage caster adds the MP-consume static bonus (sqrt
-        // term unchanged at ×2): 83 + 40 + √100 = 133.
-        assert!(
-            (calc_heal(83.0, 50.0, false, true, false, 40, PlayerMage, 1.0) - 133.0).abs() < 1e-9
-        );
-        // Blessed spiritshot: sqrt term ×4 (√200) and static ×2.4: 83 + 96 + √200.
-        assert!(
-            (calc_heal(83.0, 50.0, false, false, true, 40, PlayerMage, 1.0)
+            (calc_heal(83.0, 50.0, false, true, 40, PlayerMage, false)
                 - (83.0 + 96.0 + 200.0_f64.sqrt()))
             .abs()
                 < 1e-9
         );
-
-        // The three arms Java keeps apart, on the same inputs (plain
-        // spiritshot, mpConsume 40, `SHOTS_BONUS` 1.03):
-        // - a **fighter** falls through to the grade arm: no static bonus, ×2,
-        //   and no shots bonus at all;
-        let grade_arm = 83.0 + (2.0 * 50.0f64).sqrt();
+        // A fighter falls through to the grade arm: no static bonus, ×2.
         assert!(
-            (calc_heal(83.0, 50.0, false, true, false, 40, PlayerFighter, 1.03) - grade_arm).abs()
-                < 1e-9
-        );
-        // - an **NPC** gets `2.4 × mpConsume` and ×4 even on a *plain* shot;
-        assert!(
-            (calc_heal(83.0, 50.0, false, true, false, 40, Npc, 1.03)
-                - (83.0 + 96.0 + (4.0 * 1.03 * 50.0f64).sqrt()))
+            (calc_heal(83.0, 50.0, true, false, 40, PlayerFighter, false)
+                - (83.0 + 100.0f64.sqrt()))
             .abs()
                 < 1e-9
         );
-        // - a **summon** takes the mage arm **with no shot charged**.
+        // An NPC gets `2.4 × mpConsume` and ×4 even on a plain shot.
         assert!(
-            (calc_heal(83.0, 50.0, false, false, false, 40, Summon, 1.03)
-                - (83.0 + 40.0 + (2.0 * 1.03 * 50.0f64).sqrt()))
-            .abs()
+            (calc_heal(83.0, 50.0, true, false, 40, Npc, false) - (83.0 + 96.0 + 200.0f64.sqrt()))
+                .abs()
                 < 1e-9
+        );
+        // A summon takes the mage arm with no shot charged.
+        assert!(
+            (calc_heal(83.0, 50.0, false, false, 40, Summon, false) - (83.0 + 40.0 + 10.0)).abs()
+                < 1e-9
+        );
+        // A static skill heals its bare power.
+        assert_eq!(
+            calc_heal(83.0, 50.0, true, true, 40, PlayerMage, true),
+            83.0
         );
     }
 }

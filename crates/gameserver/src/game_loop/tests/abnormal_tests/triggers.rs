@@ -105,6 +105,8 @@ fn skill_evasion_dodges_only_its_own_magic_type() {
         "NONE",
     );
     nuke.magic_type = 0; // the bucket the buff covers
+    // CT_0 `calcPhysicalSkillEvasion` never dodges a debuff.
+    nuke.is_debuff = false;
     world.data.skill_data.insert_for_test(nuke);
     let hp_before = hp_of(&world, NPC_OID);
     land(&mut world, 9343, NPC_OID);
@@ -265,15 +267,14 @@ fn counter_physical_skill_answers_melee_skills_only() {
     );
 }
 
-/// **`PhysicalAttackHpLink`** (Fatal Counter 314, Fatal Arrow 10905) — the
-/// physical twin of `DeathLink`: the same `−(curHp·2 / maxHp) + 2` multiplier
-/// on the **caster's** missing HP, so a healthy archer's Fatal Counter does
-/// nothing and a dying one's hits for double. The skill's own description says
-/// as much ("the power of the attack increases as your HP decreases"), and a
-/// port that shared `PhysicalAttack`'s arm without the tail would look right at
-/// every HP except the two ends.
+/// **`PhysicalDamageHpLink`** (Fatal Counter 314) — CT_0 `Skill.getPower(
+/// creature, target, …)` scales a `PHYSICAL_ATTACK_HP_LINK` skill's power by
+/// the **target's** missing HP, `−(curHp·2 / maxHp) + 2`: nothing extra on a
+/// healthy target, double power on a dying one. The power is added after the
+/// pAtk term (`calcPhysDam`'s `damage · ssBoost + power`), so a full-HP target
+/// still takes the plain swing.
 #[test]
-fn fatal_counter_scales_with_the_archers_missing_hp() {
+fn fatal_counter_scales_with_the_targets_missing_hp() {
     let (mut world, _db, _l) = cc2_world();
     let _out = ingame_caster(&mut world, CID, CASTER, 0, 0);
     add_test_npc(&mut world, NPC_OID, 20001, "Monster", 20, 100, 0, 0);
@@ -290,29 +291,29 @@ fn fatal_counter_scales_with_the_archers_missing_hp() {
     ));
 
     let damage_at = |world: &mut World, hp_fraction: f64| -> f64 {
-        if let Some(v) = world.objects.get_component_mut::<Vitals>(&CASTER) {
-            v.max_hp = 1000;
-            v.cur_hp = 1000.0 * hp_fraction;
-        }
+        let start = 1_000_000.0 * hp_fraction;
         if let Some(v) = world.objects.get_component_mut::<Vitals>(&NPC_OID) {
             v.max_hp = 1_000_000;
-            v.cur_hp = 1_000_000.0;
+            v.cur_hp = start;
             v.dead = false;
         }
         world.clear_forced_rolls();
         world.force_rolls([50; 12]);
         land(world, 9413, NPC_OID);
-        1_000_000.0 - hp_of(world, NPC_OID)
+        start - hp_of(world, NPC_OID)
     };
 
     let at_full = damage_at(&mut world, 1.0);
     let at_half = damage_at(&mut world, 0.5);
-    let at_death = damage_at(&mut world, 0.01);
+    // 20 % rather than nearly dead: the hit must not run out of HP to take.
+    let at_death = damage_at(&mut world, 0.2);
 
-    assert_eq!(at_full, 0.0, "at full HP the multiplier is 0 — no damage");
-    assert!(at_half > 0.0, "half HP: {at_half}");
     assert!(
-        at_death > at_half * 1.5,
+        at_half > at_full,
+        "a wounded target takes more ({at_full} -> {at_half})"
+    );
+    assert!(
+        at_death > at_half,
         "the closer to death the harder it hits ({at_half} -> {at_death})"
     );
 }

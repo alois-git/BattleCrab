@@ -11,8 +11,8 @@ use super::*;
 use crate::game_loop;
 
 use crate::game_loop::skills::effects::{
-    calc_attack_trait_bonus, calc_general_trait_bonus, calc_weakness_bonus,
-    calc_weapon_trait_bonus, merge_attack_traits, merge_defence_traits, remove_attack_traits,
+    calc_attack_trait_bonus, calc_general_trait_bonus, calc_weapon_trait_bonus,
+    merge_attack_traits, merge_defence_traits, remove_attack_traits,
 };
 use crate::model::skill::effects::SkillEffect;
 use crate::model::skill::traits::{TraitType, WeaknessTrait, WeaponTrait};
@@ -42,7 +42,7 @@ fn attack_traits_merge_onto_an_identity_of_one() {
     // Unbuffed: the *value* is already 1.0, but `hasAttackTrait` is false — and
     // several formulas gate on the latter, not the former.
     assert_eq!(
-        calc_weakness_bonus(&world, ATTACKER, TARGET, TraitType::None),
+        calc_general_trait_bonus(&world, ATTACKER, TARGET, beast, true),
         1.0
     );
 
@@ -104,7 +104,7 @@ fn the_detect_weakness_skills_parse_their_traits() {
 
 /// **Deflect Arrow really deflects arrows now.** The attacker's *weapon type* is
 /// itself a trait, and the target's matching `DefenceTrait` softens the hit:
-/// `max(0.22, 1 − defence)`.
+/// `1 − defence`.
 #[test]
 fn a_weapon_defence_trait_softens_that_weapons_hits() {
     let mut world = two_players();
@@ -137,10 +137,10 @@ fn a_weapon_defence_trait_softens_that_weapons_hits() {
 }
 
 /// A **negative** weapon defence trait is a vulnerability — Provoke (286) takes
-/// POLE −10, i.e. the taunt makes pole hits land *harder*. And the whole term
-/// floors at Java's 0.22, however much resistance is stacked.
+/// POLE −10, i.e. the taunt makes pole hits land *harder*. CT_0 has no floor:
+/// stacked resistance past 100 % goes negative.
 #[test]
-fn a_negative_weapon_trait_is_a_vulnerability_and_the_floor_is_0_22() {
+fn a_negative_weapon_trait_is_a_vulnerability_and_there_is_no_floor() {
     let mut world = two_players();
     world.data.item_data = dist::items_owned();
     {
@@ -157,21 +157,21 @@ fn a_negative_weapon_trait_is_a_vulnerability_and_the_floor_is_0_22() {
         "a negative trait multiplies damage up"
     );
 
-    // Pile on resistance past 100 % and the floor holds. Note it takes *two*
+    // Pile on resistance past 100 %: no floor (CT_0). Note it takes *two*
     // sub-1.0 grants to get there: a single value ≥ 1.0 is not 100 % resistance
     // but outright invulnerability, which `merge_defence_traits` routes to a
     // different table entirely.
     merge_defence_traits(&mut world, TARGET, &[(bow, 0.9)]);
     merge_defence_traits(&mut world, TARGET, &[(bow, 0.9)]);
     assert!(
-        (calc_weapon_trait_bonus(&world, ATTACKER, TARGET) - 0.22).abs() < 1e-9,
-        "1 - 1.7 floors at 0.22, got {}",
+        (calc_weapon_trait_bonus(&world, ATTACKER, TARGET) + 0.7).abs() < 1e-9,
+        "1 - 1.7 = -0.7, got {}",
         calc_weapon_trait_bonus(&world, ATTACKER, TARGET)
     );
 }
 
 // ---------------------------------------------------------------------------
-// calcWeaknessBonus / calcAttackTraitBonus
+// Weakness traits / calcAttackTraitBonus
 // ---------------------------------------------------------------------------
 
 /// A weakness needs **both sides**: the attacker's `AttackTrait` and the
@@ -185,7 +185,7 @@ fn a_weakness_needs_both_the_attack_and_the_defence_trait() {
     let mut world = two_players();
     merge_attack_traits(&mut world, ATTACKER, &[(beast, 0.30)]);
     assert_eq!(
-        calc_weakness_bonus(&world, ATTACKER, TARGET, TraitType::None),
+        calc_general_trait_bonus(&world, ATTACKER, TARGET, beast, true),
         1.0
     );
 
@@ -193,33 +193,15 @@ fn a_weakness_needs_both_the_attack_and_the_defence_trait() {
     let mut world = two_players();
     merge_defence_traits(&mut world, TARGET, &[(beast, -0.15)]);
     assert_eq!(
-        calc_weakness_bonus(&world, ATTACKER, TARGET, TraitType::None),
+        calc_general_trait_bonus(&world, ATTACKER, TARGET, beast, true),
         1.0
     );
 
     // Both: `max(attackTrait - defenceTrait, 0.05)` = 1.30 - (-0.15) = 1.45.
     merge_attack_traits(&mut world, ATTACKER, &[(beast, 0.30)]);
     assert!(
-        (calc_weakness_bonus(&world, ATTACKER, TARGET, TraitType::None) - 1.45).abs() < 1e-9,
+        (calc_general_trait_bonus(&world, ATTACKER, TARGET, beast, true) - 1.45).abs() < 1e-9,
         "the race skill's -15 vulnerability plus the Hunter's +30"
-    );
-}
-
-/// `calcWeaknessBonus` **excludes the skill's own trait** — that one is already
-/// counted by `calcGeneralTraitBonus`, and double-counting it would square the
-/// bonus.
-#[test]
-fn the_skills_own_trait_is_excluded_from_the_weakness_product() {
-    let beast = TraitType::Weakness(WeaknessTrait::Beast);
-    let mut world = two_players();
-    merge_attack_traits(&mut world, ATTACKER, &[(beast, 0.30)]);
-    merge_defence_traits(&mut world, TARGET, &[(beast, -0.15)]);
-
-    assert!((calc_weakness_bonus(&world, ATTACKER, TARGET, TraitType::None) - 1.45).abs() < 1e-9);
-    assert_eq!(
-        calc_weakness_bonus(&world, ATTACKER, TARGET, beast),
-        1.0,
-        "a BEAST_WEAKNESS skill does not count BEAST_WEAKNESS twice"
     );
 }
 
@@ -517,8 +499,9 @@ fn a_physical_skill_is_softened_by_the_weapon_trait_too() {
     let plain = hit(false);
     let deflected = hit(true);
     assert!(plain > 0.0, "the skill landed: {plain}");
+    // Both hits are `(int) calcPhysDam(…)`, so compare within the truncation.
     assert!(
-        (deflected - plain * 0.60).abs() < 1e-6,
+        (deflected - plain * 0.60).abs() < 1.0,
         "the weapon trait multiplied it by 0.60: {deflected} vs {plain}"
     );
 }

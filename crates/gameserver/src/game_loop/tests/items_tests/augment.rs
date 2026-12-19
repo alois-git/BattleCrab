@@ -514,7 +514,9 @@ fn refine_cancel_on_a_worn_weapon_unequips_it_and_drops_its_option_bonuses() {
     let base_p_def = pcs(&world, PLAYER).p_def;
     items::handle_use_item(&mut world, 1, &use_item_body(weapon));
     assert!(
-        pcs(&world, PLAYER).p_def >= base_p_def + 200.0,
+        // The template-less fixture's naked P.Def sits on CT_0's floor of 1
+        // (`validateValue(…, 1, …)`), which the +200 lifts it off.
+        pcs(&world, PLAYER).p_def >= base_p_def + 199.0,
         "worn: bonus on"
     );
     drain(&mut rx);
@@ -592,12 +594,14 @@ fn augment_options_apply_while_the_item_is_equipped() {
     items::handle_use_item(&mut world, 1, &use_item_body(9500));
     let equipped_p_def = pcs(&world, 3001).p_def;
     let equipped_p_atk = pcs(&world, 3001).p_atk;
+    // The template-less fixture's naked P.Def/P.Atk sit on CT_0's floor of 1
+    // (`validateValue(…, 1, …)`), which the options lift them off.
     assert!(
-        equipped_p_def >= base_p_def + 200.0,
+        equipped_p_def >= base_p_def + 199.0,
         "the +200 P.Def option applied (was {base_p_def}, now {equipped_p_def})"
     );
     assert!(
-        equipped_p_atk >= base_p_atk + 100.0,
+        equipped_p_atk >= base_p_atk + 99.0,
         "…and the +100 P.Atk one (was {base_p_atk}, now {equipped_p_atk})"
     );
 

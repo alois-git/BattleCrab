@@ -803,9 +803,7 @@ mod tests {
                 "effect/ElementSeed [1285, 1286, 1287]",
                 "effect/MpByLevel [42]",
                 "effect/RunAway [405, 450, 1381, 1400]",
-                "effect/StatModify/debuffVuln/PER [1355, 1356, 1357, 1363]",
                 "effect/StatModify/reduceDeathPenaltyByRaid [1325]",
-                "effect/StatModify/shieldDefAngle [316, 318]",
                 "effect/StatModify/skillCritical [330, 331]",
                 "effect/StatModify/skillCriticalProbability [334]",
             ]

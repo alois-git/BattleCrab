@@ -273,7 +273,13 @@ fn raid_multipliers_scale_only_raids_and_are_neutral_at_the_shipped_value() {
     let ratio = |a: f64, b: f64| (a / b).round() as i32;
     assert_eq!(ratio(boosted_raid.p_atk, shipped_raid.p_atk), 2, "p.atk ×2");
     assert_eq!(ratio(boosted_raid.m_atk, shipped_raid.m_atk), 3, "m.atk ×3");
-    assert_eq!(ratio(boosted_raid.p_def, shipped_raid.p_def), 4, "p.def ×4");
+    // CT_0 `PDefenseFinalizer` has no raid pass: `RaidPDefenceMultiplier`
+    // is loaded and read by nothing.
+    assert_eq!(
+        ratio(boosted_raid.p_def, shipped_raid.p_def),
+        1,
+        "p.def untouched"
+    );
     assert_eq!(ratio(boosted_raid.m_def, shipped_raid.m_def), 5, "m.def ×5");
 }
 

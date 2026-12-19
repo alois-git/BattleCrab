@@ -312,13 +312,11 @@ fn a_non_combat_transform_is_refused_a_walk_to_cast() {
     assert!(!refused_for(0), "and an untransformed player is unaffected");
 }
 
-/// **Spiritshots speed the cast up**: `calcSkillTimeFactor`'s
-/// `spiritshotHitTime` is 0.4, so a charged mage casts at `matkSpdMul × 1.4`.
-/// The port had no shot term in the factor at all, so a spiritshot bought
-/// damage and nothing else.
+/// **Spiritshots speed the cast up**: CT_0 `calcSkillTiming` takes 60 % of a
+/// magic skill's speed-scaled hit time while a spiritshot is charged.
 #[test]
 fn a_charged_spiritshot_shortens_the_cast() {
-    use crate::model::components::stats::{BaseStats, StatModifiers};
+    use crate::model::components::stats::CombatStats;
     use crate::model::formulas;
 
     let (mut world, _db, _l) = cast_test_world();
@@ -329,57 +327,24 @@ fn a_charged_spiritshot_shortens_the_cast() {
         .get(1177, 1)
         .expect("Wind Strike loads");
     assert_eq!(skill.magic_type, 1, "the fixture skill must be magic");
+    let combat = *world
+        .objects
+        .get_component::<CombatStats>(&3001)
+        .expect("combat");
 
-    let factor = |charged: bool, world: &World| {
-        let p = world
-            .objects
-            .get_component::<Player>(&3001)
-            .expect("player");
-        let base = world
-            .objects
-            .get_component::<BaseStats>(&3001)
-            .expect("base");
-        let mods = world
-            .objects
-            .get_component::<StatModifiers>(&3001)
-            .expect("mods");
-        formulas::timing::calc_skill_time_factor(p, base, mods, &world.data, skill, charged, None)
+    let total = |charged: bool| {
+        let (hit, cancel, _) = formulas::timing::calc_cast_times(&combat, skill, charged);
+        hit + cancel
     };
-
-    let plain = factor(false, &world);
-    let charged = factor(true, &world);
-    assert!(
-        (charged - plain * 1.4).abs() < 1e-9,
-        "a charged spiritshot is worth ×1.4 on the cast-time factor ({charged} vs {plain})"
-    );
-
-    // …and a **channeled** skill ignores both: Java's factor is a flat 1, so
-    // its cancel time is not divided by cast speed either.
-    let mut channeled = skill.clone();
-    channeled.operate_type = crate::model::skill::target::OperateType::Channeling;
-    let p = world
-        .objects
-        .get_component::<Player>(&3001)
-        .expect("player");
-    let base = world
-        .objects
-        .get_component::<BaseStats>(&3001)
-        .expect("base");
-    let mods = world
-        .objects
-        .get_component::<StatModifiers>(&3001)
-        .expect("mods");
+    let plain = total(false);
+    let charged = total(true);
+    let expected = ((0.6 * plain as f64) as i32).max(if skill.hit_time + skill.cool_time > 550 {
+        550
+    } else {
+        0
+    });
     assert_eq!(
-        formulas::timing::calc_skill_time_factor(
-            p,
-            base,
-            mods,
-            &world.data,
-            &channeled,
-            true,
-            None
-        ),
-        1.0,
-        "a channeling skill's timing is static"
+        charged, expected,
+        "a charged spiritshot casts in 60 % ({plain} → {charged})"
     );
 }

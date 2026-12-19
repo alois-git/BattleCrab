@@ -30,7 +30,7 @@ use crate::model::stats::Stat;
 mod java {
     use crate::model::skill::traits::TraitType;
 
-    /// `Formulas.calcGeneralTraitBonus`:
+    /// CT_0 `Formulas.calcGeneralTraitBonus`:
     ///
     /// ```java
     /// if (traitType == TraitType.NONE) return 1.0;
@@ -41,8 +41,12 @@ mod java {
     ///     case 3: if (ignoreResistance) return 1.0; break;
     ///     default: return 1.0;
     /// }
-    /// return Math.max(attacker.getStat().getAttackTrait(traitType) - target.getStat().getDefenceTrait(traitType), 0.05);
+    /// final double result = (attacker.getStat().getAttackTrait(traitType) - target.getStat().getDefenceTrait(traitType)) + 1.0;
+    /// return Math.clamp(result, 0.05, 2.0);
     /// ```
+    ///
+    /// (CT_0's defence table starts at 1; the engine's at 0, so `+ 1.0`
+    /// drops out below.)
     ///
     /// `attack`/`defence` are the *table* values — `None` meaning the trait is
     /// not in that side's set, which is Java's `hasAttackTrait` /
@@ -74,59 +78,23 @@ mod java {
             }
             _ => return 1.0,
         }
-        (attack.unwrap_or(1.0) - defence.unwrap_or(0.0)).max(0.05)
+        (attack.unwrap_or(1.0) - defence.unwrap_or(0.0)).clamp(0.05, 2.0)
     }
 
-    /// `Formulas.calcWeaknessBonus`:
+    /// CT_0 `Formulas.calcWeaponTraitBonus`:
     ///
     /// ```java
-    /// double result = 1;
-    /// for (TraitType trait : TraitType.getAllWeakness())
-    /// {
-    ///     if ((traitType != trait) && target.getStat().hasDefenceTrait(trait) && attacker.getStat().hasAttackTrait(trait) && !target.getStat().isInvulnerableTrait(traitType))
-    ///     {
-    ///         result *= Math.max(attacker.getStat().getAttackTrait(trait) - target.getStat().getDefenceTrait(trait), 0.05);
-    ///     }
-    /// }
-    /// return result;
-    /// ```
-    ///
-    /// The invulnerability test reads the **skill's** trait, not the loop
-    /// variable — that is Java's, and it makes an immunity to the skill's own
-    /// trait suppress the whole product.
-    pub fn weakness_bonus(
-        skill_trait: TraitType,
-        invulnerable_to_skill_trait: bool,
-        attack: &dyn Fn(TraitType) -> Option<f64>,
-        defence: &dyn Fn(TraitType) -> Option<f64>,
-    ) -> f64 {
-        let mut result = 1.0;
-        for trait_type in TraitType::ALL_WEAKNESS {
-            if trait_type != skill_trait
-                && defence(trait_type).is_some()
-                && attack(trait_type).is_some()
-                && !invulnerable_to_skill_trait
-            {
-                result *= (attack(trait_type).unwrap_or(1.0) - defence(trait_type).unwrap_or(0.0))
-                    .max(0.05);
-            }
-        }
-        result
-    }
-
-    /// `Formulas.calcWeaponTraitBonus`:
-    ///
-    /// ```java
-    /// return Math.max(0.22, 1.0 - target.getStat().getDefenceTrait(attacker.getAttackType().getTraitType()));
+    /// final double result = target.getStat().getDefenceTrait(type) - 1.0;
+    /// return 1.0 - result;
     /// ```
     ///
     /// No membership gate on this one — the raw table value is read, so an
     /// absent entry is a clean 1.0.
     pub fn weapon_trait_bonus(defence: Option<f64>) -> f64 {
-        (1.0 - defence.unwrap_or(0.0)).max(0.22)
+        1.0 - defence.unwrap_or(0.0)
     }
 
-    /// `Formulas.calcAttackTraitBonus`:
+    /// CT_0 `Formulas.calcAttackTraitBonus`:
     ///
     /// ```java
     /// final double weaponTraitBonus = calcWeaponTraitBonus(attacker, target);
@@ -140,7 +108,7 @@ mod java {
     ///         if (weaknessBonus == 0) return 0;
     ///     }
     /// }
-    /// return Math.max(weaponTraitBonus * weaknessBonus, 0.05);
+    /// return Math.clamp((weaponTraitBonus * weaknessBonus), 0.05, 2.0);
     /// ```
     pub fn attack_trait_bonus(
         weapon_defence: Option<f64>,
@@ -165,7 +133,7 @@ mod java {
                 return 0.0;
             }
         }
-        (weapon * weakness).max(0.05)
+        (weapon * weakness).clamp(0.05, 2.0)
     }
 }
 
@@ -313,50 +281,6 @@ fn an_attack_trait_still_counts_against_an_untraited_target() {
     );
 }
 
-/// **The weakness sweep.** Java's loop needs *both* sides in their sets, skips
-/// the skill's own trait, and tests invulnerability against that skill trait
-/// rather than the loop variable.
-#[test]
-fn weakness_bonus_matches_java_across_the_grid() {
-    let (mut world, attacker, target) = world_with_two_actors();
-    let dragon = TraitType::Weakness(WeaknessTrait::Dragon);
-    let giant = TraitType::Weakness(WeaknessTrait::Giant);
-    let mut cases = 0usize;
-    for &attack in ATTACK_VALUES {
-        for &defence in DEFENCE_VALUES {
-            for invulnerable in [false, true] {
-                for skill_trait in [dragon, giant, TraitType::Shock] {
-                    // The tables carry DRAGON only, so a skill whose own trait
-                    // is DRAGON must skip it and one that isn't must count it.
-                    set_tables(
-                        &mut world,
-                        attacker,
-                        target,
-                        &[(dragon, attack)],
-                        &[(dragon, defence)],
-                        invulnerable.then_some(skill_trait),
-                    );
-                    let ours = port::calc_weakness_bonus(&world, attacker, target, skill_trait);
-                    let theirs = java::weakness_bonus(
-                        skill_trait,
-                        invulnerable,
-                        &|t| if t == dragon { attack } else { None },
-                        &|t| if t == dragon { defence } else { None },
-                    );
-                    assert!(
-                        (ours - theirs).abs() < 1e-9,
-                        "weakness bonus diverged — skill trait {skill_trait:?}, attack \
-                         {attack:?}, defence {defence:?}, invulnerable {invulnerable}: {ours} \
-                         vs {theirs}"
-                    );
-                    cases += 1;
-                }
-            }
-        }
-    }
-    assert!(cases > 100, "the grid collapsed to {cases} cases");
-}
-
 /// **The weapon and auto-attack trait sweep.** `calcWeaponTraitBonus` reads the
 /// raw table with no membership gate and floors at 0.22;
 /// `calcAttackTraitBonus` multiplies it by every group-2 trait at
@@ -410,113 +334,6 @@ fn weapon_and_attack_trait_bonuses_match_java_across_the_grid() {
         }
     }
     assert!(cases > 100, "the grid collapsed to {cases} cases");
-}
-
-/// **`Stat.weaponBaseValue`, the input the timing formulas were missing.**
-///
-/// `Formulas.calcAtkSpdMultiplier` opens on
-/// `Stat.weaponBaseValue(creature, PHYSICAL_ATTACK_SPEED)`, and
-/// `IStatFunction.calcWeaponBaseValue` resolves that to the **equipped
-/// weapon's** declared attack speed for a player holding one — the class
-/// template base is only the fallback. The port's finalizer honoured that for
-/// the displayed `pAtkSpd` but the skill-timing path did not: it read
-/// `template.base_p_atk_spd` and so gave a physical skill the same cast time
-/// bare-handed as with a weapon.
-#[test]
-fn a_physical_skill_casts_at_the_weapons_attack_speed() {
-    /// Short Sword — `<stat name="pAtkSpd">379</stat>` in the real item data.
-    const SHORT_SWORD: i32 = 1;
-    let (mut world, _db_tx, _db_rx, _link_rx) = test_world();
-    world.data.item_data = dist::items_owned();
-    world.data.player_templates = dist::player_templates_owned();
-
-    let oid = 3001;
-    let chr = dummy_char(oid, "Swinger");
-    Player::from_char(&world.data, &chr).spawn_into(&mut world);
-
-    let template_base = {
-        let p = world.objects.get_component::<Player>(&oid).expect("player");
-        world
-            .data
-            .player_templates
-            .get_or_base(p.class_id, p.base_class_id)
-            .expect("class template")
-            .base_p_atk_spd as f64
-    };
-
-    // Bare-handed: no weapon value, so the formula keeps the class base.
-    {
-        let inv = world
-            .objects
-            .get_component::<crate::model::inventory::Inventory>(&oid)
-            .expect("inventory");
-        assert_eq!(
-            crate::model::stat_finalize::weapon_base_stat(
-                inv,
-                &world.data,
-                crate::model::stats::Stat::PhysicalAttackSpeed
-            ),
-            None
-        );
-    }
-
-    // …and with the sword in hand, the weapon's own 379.
-    {
-        let World { objects, data, .. } = &mut world;
-        let inv = objects
-            .get_component_mut::<crate::model::inventory::Inventory>(&oid)
-            .expect("inventory");
-        inv.add_item(&data.item_data, 0x5100_0001, SHORT_SWORD, 1);
-        inv.equip_item(&data.item_data, 0x5100_0001);
-    }
-    let weapon_speed = {
-        let inv = world
-            .objects
-            .get_component::<crate::model::inventory::Inventory>(&oid)
-            .expect("inventory");
-        crate::model::stat_finalize::weapon_base_stat(
-            inv,
-            &world.data,
-            crate::model::stats::Stat::PhysicalAttackSpeed,
-        )
-    };
-    assert_eq!(
-        weapon_speed,
-        Some(379.0),
-        "the Short Sword's declared speed"
-    );
-    assert_ne!(
-        weapon_speed,
-        Some(template_base),
-        "the fixture is only meaningful while the two differ"
-    );
-
-    let p = world.objects.get_component::<Player>(&oid).expect("player");
-    let base = world
-        .objects
-        .get_component::<crate::model::components::stats::BaseStats>(&oid)
-        .expect("base stats");
-    let mods = world
-        .objects
-        .get_component::<crate::model::components::stats::StatModifiers>(&oid)
-        .expect("stat modifiers");
-    let bare =
-        crate::model::formulas::timing::calc_atk_spd_multiplier(p, base, mods, &world.data, None);
-    let armed = crate::model::formulas::timing::calc_atk_spd_multiplier(
-        p,
-        base,
-        mods,
-        &world.data,
-        weapon_speed,
-    );
-    assert!(
-        (armed / bare - 379.0 / template_base).abs() < 1e-9,
-        "the multiplier scales by weapon/template ({armed} vs {bare}, base {template_base})"
-    );
-    assert!(
-        armed > bare,
-        "and a 379-speed sword is faster than the {template_base} class base"
-    );
 }
 
 /// **`calcCounterAttack` reads its bonuses in Java's orientation.**

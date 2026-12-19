@@ -35,11 +35,10 @@ fn equipped_stat_sum(inventory: &Inventory, data: &GameData, stat: Stat) -> f64 
         .sum()
 }
 
-/// `MaxHpFinalizer`: `mul·(baseHpMax(level)·CON bonus) + add`, plus each
-/// equipped item's flat `maxHp` bonus (added *after* the buff `mul`, per Java —
-/// items aren't scaled by the buff). `inventory = None` for the pre-equip
-/// char-creation preview. The `mul`/`add` come from the buff modifier maps —
-/// HP-boosting clan skills / buffs move the stat through here.
+/// CT_0 `MaxHpFinalizer`: `mul·(baseHpMax(level)·CON bonus) + add`, plus
+/// the enchanted-armour HP bonus *after* the modifiers, floored at 1 — no
+/// `MaxHP` cap and no item `maxHp` add (CT_0's finalizer reads neither).
+/// `inventory = None` for the pre-equip char-creation preview.
 pub fn calc_max_hp(
     data: &GameData,
     t: &PlayerTemplate,
@@ -50,50 +49,41 @@ pub fn calc_max_hp(
     let base = t.base_hp_max(level) * data.stat_bonus.con_bonus(t.base_con);
     let mul = mods.mul.get(&Stat::MaxHp).copied().unwrap_or(1.0);
     let add = mods.add.get(&Stat::MaxHp).copied().unwrap_or(0.0);
-    let item = inventory
-        .map(|inv| equipped_stat_sum(inv, data, Stat::MaxHp))
-        .unwrap_or(0.0);
     let enchant = inventory
         .map(|inv| enchanted_armour_hp(inv, data))
         .unwrap_or(0.0);
-    let total = mul * base + add + item + enchant;
-    // `MaxHpFinalizer`'s HP_LIMIT arm: `min(maxHp, MAX_HP * mul + add)`. No
-    // skill on this dist grants `hpLimit`, so the mul/add stay at 1/0 and the
-    // ceiling is the flat config figure. Java lifts it outright for a
-    // cursed-weapon wielder — Zariche and Akamanah, both Interlude weapons —
-    // and for a dragon weapon, which is post-Interlude and unequippable here.
-    let cursed = inventory.is_some_and(|inv| {
-        inv.equipped_items().iter().any(|it| {
-            data.cursed_weapons
-                .weapons
-                .iter()
-                .any(|cw| cw.item_id == it.item_id)
-        })
-    });
-    if cursed {
-        total
-    } else {
-        total.min(data.combat_caps.max_hp)
-    }
+    (mul * base + add + enchant).max(1.0)
 }
 
-/// `MaxHpFinalizer`'s "Apply enchanted item bonus HP" arm: every equipped
-/// **armour** piece that is enchanted adds a flat figure from
-/// `enchantHPBonus.xml`, on top of its own `maxHp` stat.
-///
-/// Java excludes three slots by body part — necklace, earrings and rings —
-/// which is why the test is on the slot rather than on "is it a jewel":
-/// `ItemKind::Armor` covers jewellery too.
+/// CT_0 `MaxHpFinalizer`'s enchant loop: every enchanted armour piece worn on
+/// CHEST, FEET, GLOVES, HEAD, LEGS, BACK, FULL_ARMOR, UNDERWEAR or L_HAND
+/// (a shield) adds its `EnchantItemHPBonusData` value.
 fn enchanted_armour_hp(inventory: &Inventory, data: &GameData) -> f64 {
     use crate::data::item_data::kinds::ItemKind;
-    use crate::data::item_data::{SLOT_LR_EAR, SLOT_LR_FINGER, SLOT_NECK};
+    use crate::data::item_data::{
+        SLOT_BACK, SLOT_CHEST, SLOT_FEET, SLOT_FULL_ARMOR, SLOT_GLOVES, SLOT_HEAD, SLOT_L_HAND,
+        SLOT_LEGS, SLOT_UNDERWEAR,
+    };
     inventory
         .equipped_items()
         .iter()
         .filter(|item| item.enchant_level > 0)
         .filter_map(|item| data.item_data.get(item.item_id).map(|t| (item, t)))
         .filter(|(_, t)| t.kind == ItemKind::Armor)
-        .filter(|(_, t)| !matches!(t.body_part, SLOT_NECK | SLOT_LR_EAR | SLOT_LR_FINGER))
+        .filter(|(_, t)| {
+            matches!(
+                t.body_part,
+                SLOT_CHEST
+                    | SLOT_FEET
+                    | SLOT_GLOVES
+                    | SLOT_HEAD
+                    | SLOT_LEGS
+                    | SLOT_BACK
+                    | SLOT_FULL_ARMOR
+                    | SLOT_UNDERWEAR
+                    | SLOT_L_HAND
+            )
+        })
         .map(|(item, t)| {
             data.enchant_hp_bonus
                 .bonus(t.crystal_type, item.enchant_level, t.body_part)
@@ -101,7 +91,9 @@ fn enchanted_armour_hp(inventory: &Inventory, data: &GameData) -> f64 {
         .sum()
 }
 
-/// `MaxMpFinalizer`: `mul·(baseMpMax(level)·MEN bonus) + add` + equipped `maxMp`.
+/// CT_0 `MaxMpFinalizer`: `defaultValue((baseMpMax(level) + paperdoll maxMp) ·
+/// MEN bonus)`, floored at 1 — the items' `maxMp` is scaled by MEN and the
+/// buffs alike.
 pub fn calc_max_mp(
     data: &GameData,
     t: &PlayerTemplate,
@@ -109,13 +101,13 @@ pub fn calc_max_mp(
     inventory: Option<&Inventory>,
     mods: &StatModifiers,
 ) -> f64 {
-    let base = t.base_mp_max(level) * data.stat_bonus.men_bonus(t.base_men);
-    let mul = mods.mul.get(&Stat::MaxMp).copied().unwrap_or(1.0);
-    let add = mods.add.get(&Stat::MaxMp).copied().unwrap_or(0.0);
     let item = inventory
         .map(|inv| equipped_stat_sum(inv, data, Stat::MaxMp))
         .unwrap_or(0.0);
-    mul * base + add + item
+    let base = (t.base_mp_max(level) + item) * data.stat_bonus.men_bonus(t.base_men);
+    let mul = mods.mul.get(&Stat::MaxMp).copied().unwrap_or(1.0);
+    let add = mods.add.get(&Stat::MaxMp).copied().unwrap_or(0.0);
+    (mul * base + add).max(1.0)
 }
 
 /// `MaxCpFinalizer`: `mul·(baseCpMax(level)·CON bonus) + add`. No item bonus —
@@ -125,5 +117,5 @@ pub fn calc_max_cp(data: &GameData, t: &PlayerTemplate, level: i32, mods: &StatM
     let base = t.base_cp_max(level) * data.stat_bonus.con_bonus(t.base_con);
     let mul = mods.mul.get(&Stat::MaxCp).copied().unwrap_or(1.0);
     let add = mods.add.get(&Stat::MaxCp).copied().unwrap_or(0.0);
-    mul * base + add
+    (mul * base + add).max(1.0)
 }

@@ -113,16 +113,6 @@ pub(crate) fn handle_dam_over_time_tick(
                 }
                 broadcast_vitals(world, target_oid);
             }
-            // `ManaDamOverTime.onActionTime` — MP upkeep. Shares this arm with
-            // `MpConsumePerLevel` (the fighter-toggle upkeep effect): Java's
-            // formula for the latter is `power * getTicksMultiplier()` whenever
-            // the skill has no `abnormalTime`, which is every instance in this
-            // datapack (all 19 are toggles/`AU` skills), so the two are
-            // computed identically here. Split them out if a skill ever pairs
-            // `MpConsumePerLevel` with an `abnormalTime` (the level-scaled
-            // `((level-1)/7.5) * base * abnormalTime` branch) — no skill in
-            // this datapack does, so that branch is unreachable rather than
-            // pending.
             // `Fear.onActionTime` — keep running. Java passes `null` for the
             // effector here (not the caster it had at `onStart`), so every
             // repeat steers by the victim's current heading: they keep going
@@ -243,8 +233,25 @@ pub(crate) fn handle_dam_over_time_tick(
                 helpers::spend_mp(world, target_oid, drain);
                 broadcast_vitals(world, target_oid);
             }
+            // CT_0 `MpConsumePerLevel.onActionTime` — the fighter-toggle
+            // upkeep, scaled by the bearer's level:
+            // `power · ticksMultiplier · ((level − 1) / 7.5)`. Running dry
+            // switches the toggle off (every carrier is a toggle).
+            SkillEffect::MpConsumePerLevel { power, ticks } if *ticks > 0 => {
+                interval = dot_interval_ticks(*ticks, ratio_ms);
+                let Some(v) = world.objects.get_component::<Vitals>(&target_oid).copied() else { continue };
+                let level = super::player_or_npc_level(world, target_oid);
+                let drain = mp_consume_per_level(dot_tick_damage(*power, *ticks, ratio_ms), level);
+                if drain > v.cur_mp {
+                    helpers::send_sm_bare_to_player(world, target_oid, server_packets::sm_ids::YOUR_SKILL_WAS_REMOVED_DUE_TO_A_LACK_OF_MP);
+                    deactivate_toggle |= is_toggle;
+                    continue;
+                }
+                helpers::spend_mp(world, target_oid, drain);
+                broadcast_vitals(world, target_oid);
+            }
+            // `ManaDamOverTime.onActionTime` — MP upkeep.
             SkillEffect::ManaDamOverTime { power, ticks }
-            | SkillEffect::MpConsumePerLevel { power, ticks }
             // `FakeDeath.onActionTime` is the same `power * getTicksMultiplier()`
             // MP drain, with the same toggle self-deactivate on empty MP.
             | SkillEffect::FakeDeath { power, ticks }
@@ -656,4 +663,9 @@ fn handle_buff_expire_inner(world: &mut World, player_object_id: i32, skill_id: 
             crate::network::enter_world::abnormal_status_update(buffs, now),
         );
     }
+}
+
+/// CT_0 `MpConsumePerLevel`'s level factor: `base · ((level − 1) / 7.5)`.
+pub(crate) fn mp_consume_per_level(base: f64, level: i32) -> f64 {
+    base * ((level - 1) as f64 / 7.5)
 }

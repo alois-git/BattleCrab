@@ -6,12 +6,13 @@ use super::*;
 /// Real-data stat parity: a level-1 Human Mystic loaded with the *real* class
 /// starting gear (`initialEquipment.xml`, replayed through the equip-slot logic)
 /// and *all* the class's level-1 autoGet skills (`skillTrees`), computed the
-/// same way enter-world does, must show exactly the numbers the Java client
-/// draws — including the Spellcraft-boosted casting speed of 499. Locks in the
-/// finalizer fixes (pDef levelMod + slot-sub, mDef MEN×levelMod, RunSpeedBoost,
-/// `(int)` truncation) *and* the armor-conditioned passives end to end.
+/// same way enter-world does, must show the numbers CT_0's finalizers give
+/// (re-derived by hand from `stats/finalizers/*` and the dist's
+/// `statBonus.xml`: STR 22 → 0.63, INT 41 → 1.21, DEX 21 → 1.01, WIT 20 → 1;
+/// levelMod 0.9; Apprentice's Wand pAtk 5 / mAtk 7 / critRate 4 /
+/// accCombat 4.75 / pAtkSpd 379). In a robe Spellcraft's −50 % stays
+/// dormant, so the cast speed is the plain 333.
 #[test]
-#[ignore = "pure-interlude: the panel numbers are Classic finalizer outputs; CT_0's finalizers differ (PAccuracyFinalizer is sqrt(DEX)*6 + level, and CT_0 Spellcraft 163 is a -50% non-robe penalty, not a robe bonus) — re-derive once the stat finalizers are ported"]
 fn human_mystic_lvl1_full_loadout_matches_java_client() {
     const DIST: &str = crate::data::DIST_GAME;
     let mut data = GameData::for_test();
@@ -51,26 +52,21 @@ fn human_mystic_lvl1_full_loadout_matches_java_client() {
     let b = Player::from_char(&data, &chr);
     let c = &b.combat;
     // Displayed via `(int)`/`as i32` truncation, matching the Java client panel.
-    assert_eq!(c.p_atk as i32, 2, "p.atk");
-    assert_eq!(c.m_atk as i32, 8, "m.atk");
+    assert_eq!(c.p_atk as i32, 2, "p.atk: 5 · 0.63 · 0.9 = 2.835");
+    assert_eq!(c.m_atk as i32, 8, "m.atk: 7 · 1.21² · 0.9² = 8.30");
     assert_eq!(c.p_def as i32, 52, "p.def");
-    assert_eq!(c.accuracy, 31, "p.accuracy");
-    assert_eq!(c.evasion, 23, "p.evasion");
-    assert_eq!(c.crit_hit as i32, 60, "p.critical");
-    assert_eq!(c.p_atk_spd, 384, "atk speed");
-    assert_eq!(b.speeds.run_spd as i32, 159, "run speed");
+    assert_eq!(c.accuracy, 33, "p.accuracy: round(√21·6 + 1 + 4.75)");
+    assert_eq!(c.evasion, 28, "p.evasion: round(√21·6 + 1)");
+    assert_eq!(c.crit_hit as i32, 40, "p.critical: 4 · 1.01 · 10");
+    assert_eq!(c.p_atk_spd, 383, "atk speed: round(379 · 1.01)");
+    assert_eq!(b.speeds.run_spd as i32, 121, "run speed: 120 · 1.01");
     assert_eq!(c.m_def as i32, 54, "m.def");
-    assert_eq!(c.magic_accuracy, 15, "m.accuracy");
-    assert_eq!(c.magic_evasion, 15, "m.evasion");
-    assert_eq!(c.m_crit_hit as i32, 50, "m.critical");
-    assert_eq!(
-        c.m_atk_spd, 499,
-        "cast speed (333 × Spellcraft 1.5 in a robe)"
-    );
+    assert_eq!(c.m_crit_hit as i32, 10, "m.critical: 1 · WIT 1 · 10, armed");
+    assert_eq!(c.m_atk_spd, 333, "cast speed (333 · WIT 1, robe)");
 
     // --- Now drive the real enter-world refresh tail (expertise + conditioned
     // passives, in the order `handle_enter_world` runs them) and confirm the
-    // in-world stats still match — this is where the reported 349 shows up. ---
+    // in-world stats still match. ---
     let (link_tx, _link_rx) = tokio::sync::mpsc::unbounded_channel();
     let (db_tx, _db_rx) = tokio::sync::mpsc::unbounded_channel();
     let mut world = World::new(link_tx, 7, 3, 0, data, db_tx);
@@ -79,7 +75,7 @@ fn human_mystic_lvl1_full_loadout_matches_java_client() {
     passive_skills::refresh_conditioned_passives(&mut world, 4212);
     assert_eq!(
         pcs(&world, 4212).m_atk_spd,
-        499,
+        333,
         "cast speed after enter-world refresh tail"
     );
     assert_eq!(
@@ -96,7 +92,6 @@ fn human_mystic_lvl1_full_loadout_matches_java_client() {
 /// stays inert in a robe (its −20% atk-speed penalty is gated to non-robe
 /// armor too).
 #[test]
-#[ignore = "pure-interlude: CT_0 MAttackSpeedFinalizer uses Stat.defaultValue with no 0.7 floor on the multiplier; the engine keeps Classic's floor, so Spellcraft -50% yields 233 not 166"]
 fn spellcraft_penalises_mystic_cast_speed_out_of_a_robe() {
     const DIST: &str = crate::data::DIST_GAME;
     let (link_tx, _link_rx) = tokio::sync::mpsc::unbounded_channel();
@@ -291,27 +286,24 @@ fn shield_mastery_passive_raises_shield_block_stats() {
     bare.items = vec![paperdoll_row(1, 628, 7)];
     let bare_bundle = Player::from_char(&world.data, &bare);
     bare_bundle.spawn_into(&mut world);
-    let bare_shield = combat::combatant(&world, 5201).expect("bare combatant");
-    assert_eq!(
-        bare_shield.shield_def, 128.0,
-        "no skill: raw sDef unchanged"
-    );
+    let (bare_def, bare_rate) = combat::shield_stats(&world, 5201);
+    assert_eq!(bare_def, 128.0, "no skill: raw sDef unchanged");
 
     let mut masted = dummy_char(5202, "Masted");
     masted.items = vec![paperdoll_row(2, 628, 7)];
     masted.skills = vec![(153, 4, 0)];
     let masted_bundle = Player::from_char(&world.data, &masted);
     masted_bundle.spawn_into(&mut world);
-    let masted_shield = combat::combatant(&world, 5202).expect("masted combatant");
+    let (masted_def, masted_rate) = combat::shield_stats(&world, 5202);
     assert_eq!(
-        masted_shield.shield_def, 128.0,
+        masted_def, 128.0,
         "CT_0 Shield Mastery lvl4 has no sDef effect"
     );
     assert!(
-        (masted_shield.shield_rate - bare_shield.shield_rate * 2.0).abs() < 1e-9,
-        "Shield Mastery lvl4: rShld × 2.0 (+100% PER), CON bonus cancels in the ratio: {} vs {}",
-        masted_shield.shield_rate,
-        bare_shield.shield_rate
+        (masted_rate - bare_rate * 2.0).abs() < 1e-9,
+        "Shield Mastery lvl4: rShld × 2.0 (+100% PER), DEX bonus cancels in the ratio: {} vs {}",
+        masted_rate,
+        bare_rate
     );
 }
 

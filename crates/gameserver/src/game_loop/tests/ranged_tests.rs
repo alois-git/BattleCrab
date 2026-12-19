@@ -37,6 +37,7 @@ fn template(item_id: i32, name: &str, kind: ItemKind, body_part: i32) -> ItemTem
         mp_consume: 0,
         reduced_mp_consume: 0,
         reduced_mp_consume_chance: 0,
+        reuse_delay: 0,
         body_part,
         weight: 0,
         is_stackable: kind == ItemKind::Etc,
@@ -70,6 +71,9 @@ fn bow_world() -> (World, db::CmdRx, UnboundedReceiver<LoginLinkCommand>) {
         crate::data::item_data::SLOT_LR_HAND,
     );
     bow.mp_consume = 1;
+    // CT_0 `calculateReuseTime` reads the weapon's own `reuse_delay`
+    // (`reuseDelay · 333 / pAtkSpd`); a Bow of Peril declares 1500.
+    bow.reuse_delay = 1500;
     world.data.item_data.insert_for_test(bow);
     world
         .data
@@ -393,114 +397,4 @@ fn the_last_arrow_unequips_the_empty_quiver() {
             .any(|p| p[0] == server_packets::opcodes::ITEM_LIST),
         "the emptied left hand is pushed to the client"
     );
-}
-
-/// **A bow swings on Java's `154` weapon mod, a sword on `77`** — the term
-/// `calcAutoAttackDamage` picks from `weapon.getItemType().isRanged()`, and
-/// the one the port had been leaving at the melee value. Against the same
-/// target with the same pAtk, the arrow lands for twice the sword's hit.
-#[test]
-fn a_bow_hits_for_twice_the_melee_coefficient() {
-    /// The **mean** damage of `tries` swings, misses included as the zeroes
-    /// they are.
-    ///
-    /// Three rolls sit between a swing and its number, and none can be
-    /// switched off from here: Java caps the hit chance at 98 %
-    /// (`clamp(200, 980)`), so a swing can always miss; crits fire off the
-    /// character's own rate; and the ±10 % random spread applies to every hit.
-    /// Re-equipping recomputes the character's stats, which puts all three
-    /// back however they were zeroed. Averaging is what turns that into a
-    /// measurement — the effect under test is a **factor of two**, an order of
-    /// magnitude above the noise.
-    fn mean_damage(world: &mut World, attacker: i32, target: i32, tries: usize) -> f64 {
-        let mut total = 0.0;
-        for _ in 0..tries {
-            total += swing(world, attacker, target);
-            advance_ticks(world, 200);
-        }
-        total / tries as f64
-    }
-
-    /// One swing's damage, read off the target's HP.
-    fn swing(world: &mut World, attacker: i32, target: i32) -> f64 {
-        let before = world
-            .objects
-            .get_component::<Vitals>(&target)
-            .expect("target")
-            .cur_hp;
-        combat::do_auto_attack(world, attacker, target);
-        // The swing lands on the scheduled `AttackHit`, not on the call.
-        advance_ticks(world, 60);
-        let after = world
-            .objects
-            .get_component::<Vitals>(&target)
-            .expect("target")
-            .cur_hp;
-        before - after
-    }
-
-    let (mut world, _db, _l) = bow_world();
-    let _out = ingame_caster(&mut world, CID, ARCHER, 0, 0);
-    // Enough arrows for the whole sample — a dry quiver reads as zero
-    // damage and would drag the mean down instead of the weapon mod.
-    arm_archer(&mut world, 500, ARROW_ID);
-    // The two hits must differ only by the weapon mod. Note this does *not*
-    // buy "no miss" — see the helper; the mean over 60 swings below is what
-    // absorbs the 2 % the formula will not give up.
-    pin_swing_damage(&mut world, ARCHER);
-    // A target each, so the second swing is not measured against a mob the
-    // first one left mid-AI — and both need enough HP to survive the hit, or
-    // the "damage" measured is just their health bar running out.
-    add_test_npc(&mut world, NPC_OID, 20001, "Monster", 5, 0, 0, 0);
-    add_test_npc(&mut world, NPC_OID + 1, 20001, "Monster", 5, 40, 0, 0);
-    for oid in [NPC_OID, NPC_OID + 1] {
-        let v = world
-            .objects
-            .get_component_mut::<Vitals>(&oid)
-            .expect("target");
-        v.max_hp = 1_000_000;
-        v.cur_hp = 1_000_000.0;
-    }
-
-    let ranged = mean_damage(&mut world, ARCHER, NPC_OID, 60);
-    assert!(ranged > 0.0, "the shot landed");
-
-    // Same archer, same pAtk, sword in hand. The reload/attack-end gates are
-    // per-swing, so let them lapse first.
-    advance_ticks(&mut world, 200);
-    unequip_bow(&mut world);
-    let melee = mean_damage(&mut world, ARCHER, NPC_OID + 1, 60);
-    assert!(melee > 0.0, "the swing landed");
-
-    // The formula's factor is exactly 154/77 = 2, and
-    // `the_ranged_weapon_mod_doubles_and_its_crit_splits` in the parity sweep
-    // pins it to the digit. What this test can show is that the term reaches
-    // the **game**: through the real swing path the archer also pays MP per
-    // shot, spends arrows and waits out a reload beat, so some samples are
-    // zero and the observed ratio sits below the formula's. A materially
-    // heavier bow is the wiring being live; before the fix this ratio was 1.
-    let ratio = ranged / melee;
-    assert!(
-        ratio > 1.4,
-        "a bow should hit materially harder than the same character's sword \
-         (154 vs 77), got {ratio} ({ranged} vs {melee})"
-    );
-}
-
-/// Take the bow off so the same character swings bare-handed-ish: the weapon
-/// slot decides `isRanged`, and pAtk is unchanged because these fixtures carry
-/// their attack on the character, not the weapon.
-fn unequip_bow(world: &mut World) {
-    let bow_oid = world
-        .objects
-        .get_component::<Inventory>(&ARCHER)
-        .expect("inventory")
-        .paperdoll_object_id(PaperdollSlot::RHand);
-    if bow_oid != 0 {
-        world
-            .objects
-            .get_component_mut::<Inventory>(&ARCHER)
-            .expect("inventory")
-            .unequip_item(bow_oid);
-    }
 }

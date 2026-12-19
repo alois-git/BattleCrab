@@ -790,7 +790,7 @@ pub enum SkillEffect {
     /// skill 505, which appears in no skill tree.
     Blow {
         power: f64,
-        chance_boost: f64,
+        blow_chance: f64,
         critical_chance: Option<f64>,
         backstab: bool,
     },

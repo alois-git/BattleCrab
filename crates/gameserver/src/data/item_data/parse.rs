@@ -344,6 +344,10 @@ fn make_template(
             .get("reduced_mp_consume_chance")
             .and_then(|v| v.parse().ok())
             .unwrap_or(0),
+        reuse_delay: attrs
+            .get("reuse_delay")
+            .and_then(|v| v.parse().ok())
+            .unwrap_or(0),
         crystal_count: attrs
             .get("crystal_count")
             .and_then(|s| s.parse().ok())

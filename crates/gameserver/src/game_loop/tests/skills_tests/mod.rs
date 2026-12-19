@@ -61,6 +61,8 @@ fn synthetic_buff(
         necessary_toggle: false,
         fly: None,
         basic_property: model::skill::BasicProperty::None,
+        soulshot_power_boost: false,
+        ignore_shield: false,
         conditions: Vec::new(),
         target_conditions: Vec::new(),
         passive_conditions: Vec::new(),

@@ -627,28 +627,18 @@ pub(crate) fn start_cast(world: &mut World, npc_oid: i32, target_oid: i32, skill
         return;
     };
 
-    // Cast timing from the NPC's own finalized speeds. The player path routes
-    // through `calc_skill_time_factor` (class template + DEX/WIT bonuses);
-    // an NPC's `CombatStats` already hold the finalized values, so the factor
-    // is Java's plain `getMAtkSpd() / 333` (or `getPAtkSpd() / 300`).
+    // Cast timing from the NPC's own finalized speeds — CT_0
+    // `SkillCaster.calcSkillTiming`, shared with players. NPCs carry no
+    // cancel window of their own here: the whole cast is the hit phase.
     let Some(combat) = world
         .objects
         .get_component::<crate::model::components::stats::CombatStats>(&npc_oid)
     else {
         return;
     };
-    let factor = if skill.magic_type == 1 {
-        (combat.m_atk_spd.max(1) as f64 / 333.0).max(0.01)
-    } else {
-        (combat.p_atk_spd.max(1) as f64 / 300.0).max(0.01)
-    };
-    let hit_ms = if skill.magic_type == 2 || skill.magic_type == 4 || skill.magic_type == 21 {
-        skill.hit_time
-    } else {
-        (skill.hit_time as f64 / factor) as i32
-    };
-    let cool_ms =
-        crate::model::formulas::timing::calc_atk_spd(combat, skill, skill.cool_time as f64);
+    let (hit, cancel, cool_ms) =
+        crate::model::formulas::timing::calc_cast_times(combat, skill, false);
+    let hit_ms = hit + cancel;
 
     // Face the target.
     let heading = crate::model::movement::calculate_heading((tx - cx) as f64, (ty - cy) as f64);

@@ -93,43 +93,44 @@ fn resist_buff_pumps_a_multiplier() {
     assert!((mul - 0.5).abs() < 1e-9, "-50 PER → x0.5, got {mul}");
 }
 
-/// The multiplier reaches the landing formula: the same debuff is half as
-/// likely to land on a resistant target, and the clamp is applied *after* the
-/// multiply (Java's `constrain(baseMod * buffDebuffMod, min, max)`).
+/// A trait resistance (`calcGeneralTraitBonus`) reaches the CT_0 landing
+/// formula: the same debuff is half as likely to land on a resistant target,
+/// and the clamp is applied *after* the multiply.
 #[test]
 fn resist_multiplier_lowers_the_landing_rate() {
-    use crate::model::formulas::land_rate::calc_effect_land_rate;
+    use crate::model::formulas::land_rate::{EffectSuccess, LandRateBounds, calc_effect_land_rate};
 
-    // magic_level 40 vs target level 40, activate_rate 50, lvl_bonus 0
-    // → base_mod = 3*0 + 50 + 30 = 80.
-    let unresisted =
-        calc_effect_land_rate(40, 50, 0, 40, 1.0, 1.0, 1.0, 0.0, 1.0, Default::default());
-    assert!((unresisted - 80.0).abs() < 1e-9, "got {unresisted}");
-
-    // Guts (x0.5): 80 * 0.5 = 40.
-    let resisted =
-        calc_effect_land_rate(40, 50, 0, 40, 0.5, 1.0, 1.0, 0.0, 1.0, Default::default());
-    assert!((resisted - 40.0).abs() < 1e-9, "got {resisted}");
-
-    // Touch of Death (x1.3): 80 * 1.3 = 104, clamped down to the 90 ceiling.
-    let vulnerable =
-        calc_effect_land_rate(40, 50, 0, 40, 1.3, 1.0, 1.0, 0.0, 1.0, Default::default());
-    assert!(
-        (vulnerable - 90.0).abs() < 1e-9,
-        "clamped after the multiply, got {vulnerable}"
-    );
-
-    // The 10 floor still holds under a crushing resistance.
-    let crushed =
-        calc_effect_land_rate(40, 50, 0, 40, 0.01, 1.0, 1.0, 0.0, 1.0, Default::default());
-    assert!((crushed - 10.0).abs() < 1e-9, "got {crushed}");
-
-    // An always-lands debuff (`activate_rate == -1`) ignores resistance
-    // entirely, as in Java (the early return precedes the whole formula).
-    assert_eq!(
-        calc_effect_land_rate(40, -1, 0, 40, 0.01, 1.0, 1.0, 0.0, 1.0, Default::default()),
-        100.0
-    );
+    let bounds = LandRateBounds {
+        min: 10.0,
+        max: 90.0,
+    };
+    let rate = |activate_rate: i32, trait_mod: f64| {
+        calc_effect_land_rate(&EffectSuccess {
+            magic_level: 40,
+            activate_rate,
+            lvl_bonus_rate: 0,
+            has_basic_property: true,
+            target_level: 40,
+            target_base_stat: 0,
+            element_mod: 1.0,
+            trait_mod,
+            vuln: 0.0,
+            m_atk_mod: 1.0,
+            bounds,
+        })
+    };
+    // activate_rate 50, lvl_bonus 0, target stat 0 → base_mod = 50 + 30 = 80.
+    assert!((rate(50, 1.0) - 80.0).abs() < 1e-9);
+    // A 0.5 trait: 80 · 0.5 = 40.
+    assert!((rate(50, 0.5) - 40.0).abs() < 1e-9);
+    // A vulnerability (1.3): 104, clamped down to the 90 ceiling.
+    assert!((rate(50, 1.3) - 90.0).abs() < 1e-9);
+    // The floor holds under a crushing resistance …
+    assert!((rate(50, 0.01) - 10.0).abs() < 1e-9);
+    // … but a full immunity (0) is 0, not the floor.
+    assert_eq!(rate(50, 0.0), 0.0);
+    // An always-lands debuff (`activate_rate == -1`) ignores resistance.
+    assert_eq!(rate(-1, 0.01), 100.0);
 }
 
 // ---------------------------------------------------------------------------

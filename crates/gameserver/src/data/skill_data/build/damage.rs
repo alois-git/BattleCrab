@@ -101,19 +101,19 @@ pub(super) fn build(cx: &Cx<'_>) -> Option<Vec<skill::effects::SkillEffect>> {
         // separate `<effect>` block, parsed in its own arm below.
         "FatalBlow" => vec![skill::effects::SkillEffect::Blow {
             power: param("power").unwrap_or(0.0),
-            chance_boost: param("chanceBoost").unwrap_or(0.0),
+            blow_chance: param("chanceBoost").unwrap_or(0.0),
             critical_chance: Some(param("criticalChance").unwrap_or(0.0)),
             backstab: false,
         }],
         "Backstab" => vec![skill::effects::SkillEffect::Blow {
             power: param("power").unwrap_or(0.0),
-            chance_boost: param("chanceBoost").unwrap_or(0.0),
+            blow_chance: param("chanceBoost").unwrap_or(0.0),
             critical_chance: Some(param("criticalChance").unwrap_or(0.0)),
             backstab: true,
         }],
         "SoulBlow" => vec![skill::effects::SkillEffect::Blow {
             power: param("power").unwrap_or(0.0),
-            chance_boost: param("chanceBoost").unwrap_or(0.0),
+            blow_chance: param("chanceBoost").unwrap_or(0.0),
             critical_chance: None,
             backstab: false,
         }],

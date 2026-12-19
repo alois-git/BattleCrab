@@ -30,10 +30,9 @@ fn heal_on_other_restores_hp_with_formula() {
         pcs(&world, 3001).m_atk,
         false,
         false,
-        false,
         0,
         formulas::heal::HealCaster::PlayerMage,
-        1.0,
+        false,
     );
     assert!(
         heal > 50.0,

@@ -14,7 +14,6 @@ use crate::model::stats::Stat;
 
 const ATTACKER: i32 = 4001;
 const CID: u32 = 1;
-const DIST: &str = crate::data::DIST_GAME;
 
 fn hp(world: &World, oid: i32) -> f64 {
     world.objects.get_component::<Vitals>(&oid).unwrap().cur_hp
@@ -108,41 +107,23 @@ fn vampiric_attack_grants_both_of_its_stats() {
 #[test]
 fn a_melee_hit_absorbs_hp_for_the_attacker() {
     let (mut world, mob) = onhit_world();
-    add_stat(&mut world, ATTACKER, Stat::AbsorbDamagePercent, 0.5);
-    add_stat(&mut world, ATTACKER, Stat::VampiricSum, 5_000.0); // chance 1.0
+    add_stat(&mut world, ATTACKER, Stat::AbsorbDamagePercent, 50.0);
     set_hp(&mut world, ATTACKER, 10.0);
 
-    // The absorb rolls `roll_f64` (< chance); 0 always wins.
-    world.force_rolls([0]);
     combat::apply_attack_damage(&mut world, ATTACKER, mob, 40.0, false, None);
     assert_eq!(hp(&world, ATTACKER), 30.0, "50% of 40 damage came back");
 }
 
-/// The two terms of Java's vampiric block that the port used to drop:
-///
-/// ```java
-/// int absorbDamage = (int) Math.min(absorbHpPercent * damage, _stat.getMaxRecoverableHp() - _status.getCurrentHp());
-/// absorbDamage = Math.min(absorbDamage, (int) target.getCurrentHp());
-/// absorbDamage *= target.getStat().getValue(Stat.ABSORB_DAMAGE_DEFENCE, 1);
-/// ```
-///
-/// The first `min` reads **`getMaxRecoverableHp()`** — so a Noblesse Harmony
-/// aura caps what a vampire can drain back, exactly as it caps a heal. And the
-/// victim's `ABSORB_DAMAGE_DEFENCE` multiplies the result; its only carrier is
-/// *Blood Siphon Resistance* (14765), which sits on four spawned raid bosses.
-///
-/// Note the direction of that multiplier: a skill named "resistance" makes the
-/// target **better** to drain, because Java multiplies rather than divides.
-/// That is the shipped behaviour and it is what is ported.
+/// CT_0 `Creature.onHitTimer` caps the absorb at
+/// `getMaxRecoverableHp() − currentHp` — so a Noblesse Harmony aura caps what a
+/// vampire can drain back, exactly as it caps a heal.
 #[test]
-fn the_vampiric_cap_is_recoverable_hp_and_the_victim_scales_it() {
+fn the_vampiric_cap_is_recoverable_hp() {
     let (mut world, mob) = onhit_world();
-    add_stat(&mut world, ATTACKER, Stat::AbsorbDamagePercent, 0.5);
-    add_stat(&mut world, ATTACKER, Stat::VampiricSum, 5_000.0); // chance 1.0
+    add_stat(&mut world, ATTACKER, Stat::AbsorbDamagePercent, 50.0);
 
     // Baseline: 50 % of 40 damage, uncapped.
     set_hp(&mut world, ATTACKER, 10.0);
-    world.force_rolls([0]);
     combat::apply_attack_damage(&mut world, ATTACKER, mob, 40.0, false, None);
     assert_eq!(hp(&world, ATTACKER), 30.0, "20 absorbed");
 
@@ -163,41 +144,20 @@ fn the_vampiric_cap_is_recoverable_hp_and_the_victim_scales_it() {
         .expect("attacker");
     let ceiling = (max_hp * 0.7).floor();
     set_hp(&mut world, ATTACKER, ceiling - 9.0);
-    world.force_rolls([0]);
     combat::apply_attack_damage(&mut world, ATTACKER, mob, 40.0, false, None);
     assert_eq!(
         hp(&world, ATTACKER),
         ceiling,
         "the drain stops at the recoverable ceiling ({ceiling} of {max_hp}), not at max HP"
     );
-
-    // The victim's `ABSORB_DAMAGE_DEFENCE` scales the result — ×1.5 here.
-    if let Some(m) = world
-        .objects
-        .get_component_mut::<crate::model::components::stats::StatModifiers>(&ATTACKER)
-    {
-        m.mul.remove(&Stat::MaxRecoverableHp);
-    }
-    if let Some(m) = world
-        .objects
-        .get_component_mut::<crate::model::components::stats::StatModifiers>(&mob)
-    {
-        m.mul.insert(Stat::AbsorbDamageDefence, 1.5);
-    }
-    set_hp(&mut world, ATTACKER, 10.0);
-    world.force_rolls([0]);
-    combat::apply_attack_damage(&mut world, ATTACKER, mob, 40.0, false, None);
-    assert_eq!(hp(&world, ATTACKER), 40.0, "20 x 1.5 = 30 absorbed");
 }
 
-/// **A bow drains nothing** — Java's "Do not absorb if weapon is ranged" is the
-/// first gate, ahead of the chance roll.
+/// **A bow drains nothing** — CT_0's `if (!isBow)` wraps the absorb block.
 #[test]
 fn a_ranged_weapon_absorbs_nothing() {
     let (mut world, mob) = onhit_world();
     world.data.item_data = dist::items_owned();
-    add_stat(&mut world, ATTACKER, Stat::AbsorbDamagePercent, 0.5);
-    add_stat(&mut world, ATTACKER, Stat::VampiricSum, 5_000.0);
+    add_stat(&mut world, ATTACKER, Stat::AbsorbDamagePercent, 50.0);
     set_hp(&mut world, ATTACKER, 10.0);
     {
         let World { objects, data, .. } = &mut world;
@@ -206,43 +166,15 @@ fn a_ranged_weapon_absorbs_nothing() {
         inv.equip_item(&data.item_data, oid);
     }
 
-    world.force_rolls([0]);
     combat::apply_attack_damage(&mut world, ATTACKER, mob, 40.0, false, None);
     assert_eq!(hp(&world, ATTACKER), 10.0, "a bow feeds no vampire");
 }
 
-/// `VampiricAttackWorkWithSkills` is **False** on this dist, so a *skill* hit
-/// absorbs nothing however big the buff.
+/// The absorb never overheals: CT_0 clamps it by the healer's missing HP.
 #[test]
-fn a_skill_hit_absorbs_nothing_on_this_dists_config() {
+fn the_absorb_never_overheals() {
     let (mut world, mob) = onhit_world();
-    world.cfg.character.vampiric_attack_works_with_skills = false;
-    add_stat(&mut world, ATTACKER, Stat::AbsorbDamagePercent, 0.5);
-    add_stat(&mut world, ATTACKER, Stat::VampiricSum, 5_000.0);
-    set_hp(&mut world, ATTACKER, 10.0);
-
-    world.force_rolls([0]);
-    combat::apply_attack_damage(&mut world, ATTACKER, mob, 40.0, false, Some(false));
-    assert_eq!(hp(&world, ATTACKER), 10.0);
-
-    // Flip the config and the same skill hit does feed.
-    world.cfg.character.vampiric_attack_works_with_skills = true;
-    world.force_rolls([0]);
-    combat::apply_attack_damage(&mut world, ATTACKER, mob, 40.0, false, Some(false));
-    assert_eq!(hp(&world, ATTACKER), 30.0);
-}
-
-/// The absorb never overheals, and **never takes more than the victim has
-/// left** — you cannot drain more blood than is in the body.
-///
-/// (Java clamps by the healer's missing HP as well; here that clamp is
-/// belt-and-braces, because the HP write clamps to `max_hp` too. It is kept
-/// because it is Java's, not because it is separately observable.)
-#[test]
-fn the_absorb_never_overheals_and_is_capped_by_the_victim() {
-    let (mut world, mob) = onhit_world();
-    add_stat(&mut world, ATTACKER, Stat::AbsorbDamagePercent, 1.0);
-    add_stat(&mut world, ATTACKER, Stat::VampiricSum, 10_000.0);
+    add_stat(&mut world, ATTACKER, Stat::AbsorbDamagePercent, 100.0);
 
     // Nearly full: only 3 HP missing, so only 3 come back from a 100 drain.
     let max = world
@@ -251,16 +183,8 @@ fn the_absorb_never_overheals_and_is_capped_by_the_victim() {
         .unwrap()
         .max_hp as f64;
     set_hp(&mut world, ATTACKER, max - 3.0);
-    world.force_rolls([0]);
     combat::apply_attack_damage(&mut world, ATTACKER, mob, 100.0, false, None);
     assert_eq!(hp(&world, ATTACKER), max, "no overheal");
-
-    // Victim down to 2 HP: a 100-damage swing can only take those 2.
-    set_hp(&mut world, ATTACKER, 10.0);
-    set_hp(&mut world, mob, 2.0);
-    world.force_rolls([0]);
-    combat::apply_attack_damage(&mut world, ATTACKER, mob, 100.0, false, None);
-    assert_eq!(hp(&world, ATTACKER), 12.0, "capped at the victim's HP");
 }
 
 // ---------------------------------------------------------------------------
@@ -324,113 +248,38 @@ fn a_reflected_hit_does_not_bounce_back() {
     );
 }
 
-/// **A killing blow is not reflected** ("when killing blow is made, the target
-/// doesn't reflect"), and neither is a DoT tick.
+/// Reflect and absorb are CT_0 `onHitTimer` reactions: a DoT tick or a
+/// skill hit triggers neither.
 #[test]
-fn a_dead_target_and_a_dot_reflect_nothing() {
+fn a_dot_or_a_skill_hit_reflects_nothing() {
     let (mut world, mob) = onhit_world();
     add_stat(&mut world, mob, Stat::ReflectDamagePercent, 50.0);
-
-    // DoT: no bounce.
-    let before = hp(&world, ATTACKER);
-    combat::apply_attack_damage(&mut world, ATTACKER, mob, 20.0, true, None);
-    assert_eq!(hp(&world, ATTACKER), before, "a DoT tick never reflects");
-
-    // Killing blow: no bounce either.
-    combat::apply_attack_damage(&mut world, ATTACKER, mob, 1_000_000.0, false, None);
-    assert!(
-        world.objects.get_component::<Vitals>(&mob).unwrap().dead,
-        "the mob died"
-    );
-    assert_eq!(
-        hp(&world, ATTACKER),
-        before,
-        "a corpse reflects nothing, however big the blow"
-    );
-}
-
-/// The bounce is capped by the reflector's own defence: `pDef` for a melee or
-/// physical-skill hit, `mDef · 1.5` for a magic one.
-#[test]
-fn the_reflected_amount_is_capped_by_the_reflectors_defence() {
-    use crate::model::components::stats::CombatStats;
-
-    let (mut world, mob) = onhit_world();
-    add_stat(&mut world, mob, Stat::ReflectDamagePercent, 100.0);
-    let (p_def, m_def) = {
-        let cs = world.objects.get_component::<CombatStats>(&mob).unwrap();
-        (cs.p_def, cs.m_def)
-    };
-    assert!(
-        p_def > 0.0 && m_def > 0.0,
-        "the mob has defences to cap with"
-    );
-
-    // A huge physical hit bounces back at most `pDef`.
-    let before = hp(&world, ATTACKER);
-    combat::apply_attack_damage(&mut world, ATTACKER, mob, 100_000.0, false, None);
-    assert_eq!(before - hp(&world, ATTACKER), p_def.trunc());
-
-    // The same through a *magic* skill caps at `mDef * 1.5` instead.
-    let (mut world, mob) = onhit_world();
-    add_stat(&mut world, mob, Stat::ReflectDamagePercent, 100.0);
-    let before = hp(&world, ATTACKER);
-    combat::apply_attack_damage(&mut world, ATTACKER, mob, 100_000.0, false, Some(true));
-    assert_eq!(before - hp(&world, ATTACKER), (m_def * 1.5).trunc());
-}
-
-/// `PlayerReflectPercentLimit` / `NonPlayerReflectPercentLimit` clamp the
-/// percentage before it is applied — 100 each on this dist, and the *mob*
-/// branch is the non-player one.
-#[test]
-fn the_reflect_percentage_is_clamped_by_its_config_limit() {
-    let (mut world, mob) = onhit_world();
-    add_stat(&mut world, mob, Stat::ReflectDamagePercent, 400.0);
-    world.cfg.character.non_player_reflect_percent_limit = 50.0;
-    let before = hp(&world, ATTACKER);
-
-    combat::apply_attack_damage(&mut world, ATTACKER, mob, 40.0, false, None);
-    assert_eq!(
-        before - hp(&world, ATTACKER),
-        20.0,
-        "400% was clamped to the 50% limit"
-    );
-}
-
-/// The dist's own config values, so a change to either ini shows up here.
-#[test]
-fn the_vampiric_and_reflect_config_is_read_from_the_dist() {
-    let cfg = crate::config::character::CharacterConfig::load_from(DIST);
-    assert!(
-        !cfg.vampiric_attack_works_with_skills,
-        "VampiricAttackWorkWithSkills = False"
-    );
-    assert!(
-        cfg.vampiric_attack_affects_pvp,
-        "VampiricAttackAffectsPvP = True — and it lives in PVP.ini"
-    );
-    assert_eq!(cfg.player_reflect_percent_limit, 100.0);
-    assert_eq!(cfg.non_player_reflect_percent_limit, 100.0);
-}
-
-/// The absorb is a **roll**, not a certainty: `VampiricChanceFinalizer` turns
-/// the buff pair into a chance and `Rnd.nextDouble() < chance` decides. Vampiric
-/// Rage's own 80 % is what a single buff produces.
-#[test]
-fn the_absorb_rolls_its_chance() {
-    let (mut world, mob) = onhit_world();
-    // absorb 0.5, sum 2500 → chance = 2500 / 50 / 100 = 0.5.
-    add_stat(&mut world, ATTACKER, Stat::AbsorbDamagePercent, 0.5);
-    add_stat(&mut world, ATTACKER, Stat::VampiricSum, 2_500.0);
+    add_stat(&mut world, ATTACKER, Stat::AbsorbDamagePercent, 50.0);
     set_hp(&mut world, ATTACKER, 10.0);
 
-    // `roll_f64` reads a forced value as `v / 1_000_000`: 0.6 loses the 0.5 roll.
-    world.force_rolls([600_000]);
-    combat::apply_attack_damage(&mut world, ATTACKER, mob, 40.0, false, None);
-    assert_eq!(hp(&world, ATTACKER), 10.0, "the roll was lost");
+    combat::apply_attack_damage(&mut world, ATTACKER, mob, 20.0, true, None);
+    assert_eq!(
+        hp(&world, ATTACKER),
+        10.0,
+        "a DoT tick never reflects or feeds"
+    );
+    combat::apply_attack_damage(&mut world, ATTACKER, mob, 20.0, false, Some(false));
+    assert_eq!(hp(&world, ATTACKER), 10.0, "nor does a skill hit");
+}
 
-    // 0.4 wins it.
-    world.force_rolls([400_000]);
-    combat::apply_attack_damage(&mut world, ATTACKER, mob, 40.0, false, None);
-    assert_eq!(hp(&world, ATTACKER), 30.0, "and won on the next swing");
+/// The bounce is capped at the reflector's max HP.
+#[test]
+fn the_reflected_amount_is_capped_by_the_reflectors_max_hp() {
+    let (mut world, mob) = onhit_world();
+    add_stat(&mut world, mob, Stat::ReflectDamagePercent, 100.0);
+    let mob_max = world.objects.get_component::<Vitals>(&mob).unwrap().max_hp as f64;
+    assert_eq!(
+        combat::reflected_damage(&world, ATTACKER, mob, mob_max * 3.0),
+        mob_max
+    );
+    assert_eq!(
+        combat::reflected_damage(&world, ATTACKER, mob, 41.0),
+        41.0,
+        "under the cap the whole (truncated) percentage comes back"
+    );
 }

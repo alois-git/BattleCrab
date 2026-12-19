@@ -248,29 +248,24 @@ fn do_door_swing(world: &mut World, attacker_oid: i32, door_oid: i32) {
 
     // Damage: pAtk vs the door's pDef (front, no crit, no shot).
     let door_pdef = target_p_def(world, door_oid);
-    let damage = formulas::physical::calc_auto_attack_damage(
-        attacker.p_atk,
-        1.0,
-        movement::Position::Front,
-        door_pdef,
-        false,
-        // A door swing never crits, so the crit stats are never read.
-        formulas::physical::CritDamage::default(),
-        false,
-        // No shot is spent on a door, so `SHOTS_BONUS` never multiplies
-        // anything — Java's `ssBonus` is a flat 1 on the `ss == false` arm.
-        1.0,
-        // Doors are hit with whatever is in hand; the weapon mod still
-        // applies, so a bow batters a gate on 154 like it does anything else.
-        super::ranged::is_ranged(
-            super::ranged::equipped_weapon_type(world, attacker_oid).unwrap_or_default(),
-        ),
-        // A door is not a creature: it carries no traits, no elements and no
-        // pvp/pve side, so all three multipliers are their identity.
-        1.0,
-        1.0,
-        1.0,
-    ) as i32;
+    // CT_0 `calcPhysDam` with the identity terms a gate carries (no crit,
+    // no shot, no traits/elements/pvp side): `76 · pAtk · proximity / pDef`.
+    let damage = formulas::physical::calc_phys_dam(&formulas::physical::PhysDam {
+        p_atk: attacker.p_atk,
+        defence: door_pdef,
+        skill_power: None,
+        soulshot_power_boost: false,
+        ss: false,
+        crit: false,
+        position: movement::Position::Front,
+        cd: formulas::physical::CritDamage::default(),
+        attack_trait: 1.0,
+        random_mul: 1.0,
+        pvp_dmg: 1.0,
+        skill_power_stat: (1.0, 0.0),
+        attribute: 1.0,
+        pve_dmg: 1.0,
+    }) as i32;
 
     // Face the gate (Java `doAttack` `setHeading`).
     let heading =
@@ -304,7 +299,9 @@ fn do_door_swing(world: &mut World, attacker_oid: i32, door_oid: i32) {
     // schedules `onHitTimeNotDual`); the shared `AttackHit` task carries the
     // door branch, and the seq guard drops it if the swing is aborted.
     let two_handed = wields_two_handed(world, attacker_oid);
-    let time_to_hit = formulas::timing::calculate_time_to_hit(time_atk, two_handed);
+    let weapon_type = super::ranged::equipped_weapon_type(world, attacker_oid).unwrap_or_default();
+    let time_to_hit =
+        formulas::timing::calculate_time_to_hit(time_atk, weapon_type, two_handed, false);
     world.scheduler.schedule(
         now + ms_to_ticks(time_to_hit),
         ScheduledTask::AttackHit {
@@ -1233,16 +1230,10 @@ pub(crate) fn stationary_pawn(pos: components::space::Position) -> Combatant {
         collision_radius: 0.0,
         dead: false,
         p_atk: 0.0,
-        p_def: 0.0,
-        crit_stat: 0.0,
         accuracy: 0,
         evasion: 0,
         p_atk_spd: 0,
-        random_dmg: 0,
         atk_range: 0,
-        shield_def: 0.0,
-        shield_rate: 0.0,
-        con_bonus: 1.0,
     }
 }
 

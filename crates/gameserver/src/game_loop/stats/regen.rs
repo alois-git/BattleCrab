@@ -307,23 +307,31 @@ pub(crate) fn regen_player(
     let con_bonus = data.stat_bonus.bonus(BaseStat::Con, base.con);
     let men_bonus = data.stat_bonus.bonus(BaseStat::Men, base.men);
 
+    // CT_0 `Formulas.calcHpRegen` / `calcMpRegen` / `calcCpRegen`:
+    //
+    //   init  = template regen(level) · levelMod · CON|MEN bonus
+    //   value = getValue(REGENERATE_*_RATE, max(1, init)) · multiplier + bonus
+    //
+    // `multiplier` is the config rate × the residence function × the
+    // movement term (sit ×1.5, stand ×1.1, run ×0.7) — applied *after* the
+    // stat, so a flat regen buff is scaled by them too; `bonus` is the
+    // Mother Tree's flat add, outside everything.
     let movement = movement_regen_multiplier(move_type);
-    // `Stat.defaultValue(creature, stat, baseValue)`: the buff `mul`/`add` and
-    // the move-type term wrap the finalizer's own base computation.
     let finalize = |stat: Stat, base_value: f64| -> f64 {
         let mul = mods.mul.get(&stat).copied().unwrap_or(1.0);
         let add = mods.add.get(&stat).copied().unwrap_or(0.0);
-        (mul * base_value) + add + mods.move_type_value(stat, move_type)
+        (mul * base_value.max(1.0)) + add + mods.move_type_value(stat, move_type)
     };
 
     let mut updates = Vec::new();
     if vitals.cur_hp < vitals.max_hp as f64 {
         let regen = finalize(
             Stat::RegenerateHpRate,
-            (t.base_hp_regen(p.level) * cfg_mult.0 * level_mod * con_bonus * hall_hp_mult
-                + mother_tree.0)
-                * movement,
-        );
+            t.base_hp_regen(p.level) * level_mod * con_bonus,
+        ) * cfg_mult.0
+            * hall_hp_mult
+            * movement
+            + mother_tree.0;
         vitals.cur_hp = (vitals.cur_hp + regen).min(vitals.max_hp as f64);
         updates.push((
             server_packets::status_update_type::CUR_HP,
@@ -333,10 +341,11 @@ pub(crate) fn regen_player(
     if vitals.cur_mp < vitals.max_mp as f64 {
         let regen = finalize(
             Stat::RegenerateMpRate,
-            (t.base_mp_regen(p.level) * cfg_mult.1 * level_mod * men_bonus * hall_mp_mult
-                + mother_tree.1)
-                * movement,
-        );
+            t.base_mp_regen(p.level) * level_mod * men_bonus,
+        ) * cfg_mult.1
+            * hall_mp_mult
+            * movement
+            + mother_tree.1;
         vitals.cur_mp = (vitals.cur_mp + regen).min(vitals.max_mp as f64);
         updates.push((
             server_packets::status_update_type::CUR_MP,
@@ -346,8 +355,9 @@ pub(crate) fn regen_player(
     if pvitals.cur_cp < pvitals.max_cp as f64 {
         let regen = finalize(
             Stat::RegenerateCpRate,
-            t.base_cp_regen(p.level) * cfg_mult.2 * level_mod * con_bonus * movement,
-        );
+            t.base_cp_regen(p.level) * level_mod * con_bonus,
+        ) * cfg_mult.2
+            * movement;
         pvitals.cur_cp = (pvitals.cur_cp + regen).min(pvitals.max_cp as f64);
         updates.push((
             server_packets::status_update_type::CUR_CP,
@@ -429,12 +439,17 @@ pub(crate) fn run_npc_regen_tick(world: &mut World) {
                     .get(npc_id)
                     .and_then(|pt| pt.levels.get(&p.level))
             });
+        // CT_0 `calcHpRegen`/`calcMpRegen`: `max(1, init) · multiplier`, the
+        // pet's `init` already carrying the pet multiplier.
         let (hp_regen, mp_regen) = match pet_row {
             Some(row) => (
-                row.regen_hp * world.cfg.npc.pet_hp_regen_multiplier,
-                row.regen_mp * world.cfg.npc.pet_mp_regen_multiplier,
+                (row.regen_hp * world.cfg.npc.pet_hp_regen_multiplier).max(1.0) * hp_mul,
+                (row.regen_mp * world.cfg.npc.pet_mp_regen_multiplier).max(1.0) * mp_mul,
             ),
-            None => (t.base_hp_reg * hp_mul, t.base_mp_reg * mp_mul),
+            None => (
+                t.base_hp_reg.max(1.0) * hp_mul,
+                t.base_mp_reg.max(1.0) * mp_mul,
+            ),
         };
 
         // Scoped so the mutable borrow ends before the broadcast reads the

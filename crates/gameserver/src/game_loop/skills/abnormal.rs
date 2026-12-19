@@ -69,12 +69,6 @@ pub(crate) fn has_buff(world: &World, object_id: i32, skill_id: i32) -> bool {
         .is_some_and(|b| b.0.iter().any(|e| e.skill_id == skill_id))
 }
 
-/// Java `Formulas.calcShldUse`'s `degreeside`: 360° instead of the usual 120°
-/// frontal arc, so a back attack can be shield-blocked too (Aegis).
-pub(crate) fn shields_from_all_angles(world: &World, object_id: i32) -> bool {
-    flags_of(world, object_id) & effect_flag::PHYSICAL_SHIELD_ANGLE_ALL != 0
-}
-
 /// Java `Monster.isAggressive()`'s second term — a pacified monster does not
 /// aggro, whatever its template says.
 pub(crate) fn is_pacified(world: &World, object_id: i32) -> bool {

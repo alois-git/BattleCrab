@@ -20,7 +20,9 @@ fn item_skill_potion_heals_and_enforces_reuse() {
     world.data.skill_data.insert_for_test(Skill {
         id: 2031,
         name: "Lesser Healing Potion".into(),
-        magic_type: 1,
+        // Static, like every CT_0 potion (`<isMagic>2</isMagic>`): `Heal`
+        // adds no `sqrt(mAtk)` term to a static skill.
+        magic_type: 2,
         effect_point: 100,
         reuse_delay: 6000,
         effects: vec![SkillEffect::Heal { power: 30.0 }],
@@ -59,6 +61,7 @@ fn item_skill_potion_heals_and_enforces_reuse() {
         mp_consume: 0,
         reduced_mp_consume: 0,
         reduced_mp_consume_chance: 0,
+        reuse_delay: 0,
         capsuled_items: Vec::new(),
         extractable_count_min: 0,
         extractable_count_max: 0,
@@ -182,6 +185,7 @@ fn non_immediate_item_skill_casts_instead_of_firing_instantly() {
         mp_consume: 0,
         reduced_mp_consume: 0,
         reduced_mp_consume_chance: 0,
+        reuse_delay: 0,
         capsuled_items: Vec::new(),
         extractable_count_min: 0,
         extractable_count_max: 0,
@@ -303,6 +307,7 @@ fn skill_reduce_on_success_item_is_spent_only_when_the_cast_lands() {
         mp_consume: 0,
         reduced_mp_consume: 0,
         reduced_mp_consume_chance: 0,
+        reuse_delay: 0,
         capsuled_items: Vec::new(),
         extractable_count_min: 0,
         extractable_count_max: 0,

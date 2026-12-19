@@ -280,16 +280,19 @@ fn nuke_on_a_same_level_monster_deals_full_damage() {
     add_test_npc(&mut world, npc_oid, 40098, "Monster", 5, 100, 0, 0);
     let m_atk = pcs(&world, 3001).m_atk;
     let m_def = pcs(&world, npc_oid).m_def; // `pcs` reads any object's CombatStats
-    let unresisted = formulas::magic::calc_magic_dam(
+    let unresisted = formulas::magic::calc_magic_dam(&formulas::magic::MagicDam {
         m_atk,
         m_def,
-        12.0,
-        false,
-        2.0,
-        1.0,
-        formulas::magic::MagicFailure::None,
-        1.0,
-    );
+        power: 12.0,
+        shots_mul: 1.0,
+        failure: formulas::magic::MagicFailure::None,
+        mcrit: false,
+        mcrit_dmg: 1.0,
+        random_mul: 1.0,
+        pvp_dmg: 1.0,
+        attribute: 1.0,
+        pve_dmg: 1.0,
+    });
     assert!(
         unresisted > 100.0,
         "sanity: an unresisted nuke overkills a 100 HP mob ({unresisted})"
@@ -557,7 +560,14 @@ fn lethal_half_kill_sets_player_cp_to_1() {
 
     handle_action(&mut world, 1, &action_body(5602, 0));
     drain(&mut a_rx);
-    world.force_rolls(std::iter::repeat_n(5, 30));
+    // Low rolls everywhere, except the fifth draw — `Lethal.instant`'s
+    // `Rnd.get(1000000)/10000.0` — which lands at 5.0: past Lethal Blow's
+    // fullLethal 2, inside full + halfLethal (2 + 8).
+    world.force_rolls(
+        std::iter::repeat_n(5, 4)
+            .chain([50_000])
+            .chain(std::iter::repeat_n(5, 25)),
+    );
     handle_request_magic_skill_use(&mut world, 1, &magic_skill_use_body(344, true)); // ctrl: force a clean player target
     advance_world(&mut world, 30); // hitTime 1080 ms
 
@@ -732,22 +742,14 @@ fn lethal_spares_a_raid_boss() {
     );
 }
 
-/// G34 S4 sub-slice 2 — `PHYSICAL_SKILL_POWER` / `MAGICAL_SKILL_POWER`, the
-/// last multiplier a skill's damage passes through. Focus Skill Mastery (334)
-/// is the learnable physical source; the magical one is item-only here.
+/// G34 S4 sub-slice 2 — `PHYSICAL_SKILL_POWER`, the last multiplier a
+/// physical skill's damage passes through (Focus Skill Mastery 334 is the
+/// learnable source). CT_0 `calcMagicDam` has no `MAGICAL_SKILL_POWER` term,
+/// so a magical skill is left as it is: the nuke half asserts that.
 ///
-/// Java applies the physical stat from each `PhysicalAttack`-family *effect
-/// handler* but the magical one from **inside `calcMagicDam`** — so every
-/// caller of that function gets it, HpDrain included, even though HpDrain's own
-/// handler never mentions the stat. Both damage paths are asserted for that
-/// reason.
-///
-/// **One world, four measurements.** An earlier version built a fresh dist-
-/// loaded world per case; four `GameData::load_from` calls made it the slowest
-/// test in the suite and it started timing out under parallel load. The mob's
-/// HP is reset between measurements instead, and its pool is far deeper than
-/// any hit under test — otherwise the clamp, not the multiplier, is what the
-/// assertion measures.
+/// The mob's HP is reset between measurements, and its pool is far deeper
+/// than any hit under test — otherwise the clamp, not the multiplier, is what
+/// the assertion measures.
 #[test]
 fn the_skill_power_stats_scale_finished_skill_damage() {
     use crate::game_loop;
@@ -807,8 +809,8 @@ fn the_skill_power_stats_scale_finished_skill_damage() {
     );
     assert!(plain_m > 0.0, "the nuke deals damage at all: {plain_m}");
     assert!(
-        (boosted_m - plain_m * 2.0).abs() < 1.0,
-        "MAGICAL_SKILL_POWER ×2 doubles it ({plain_m} → {boosted_m})"
+        (boosted_m - plain_m).abs() < 1.0,
+        "CT_0 has no MAGICAL_SKILL_POWER term ({plain_m} → {boosted_m})"
     );
 }
 
@@ -825,16 +827,19 @@ fn magic_damage_varies_with_the_casters_random_spread() {
 
     // The formula's own term first: ±10 % around the deterministic value.
     let at = |random_mul: f64| {
-        formulas::magic::calc_magic_dam(
-            100.0,
-            60.0,
-            12.0,
-            false,
-            2.0,
-            1.0,
-            MagicFailure::None,
+        formulas::magic::calc_magic_dam(&formulas::magic::MagicDam {
+            m_atk: 100.0,
+            m_def: 60.0,
+            power: 12.0,
+            shots_mul: 1.0,
+            failure: MagicFailure::None,
+            mcrit: false,
+            mcrit_dmg: 1.0,
             random_mul,
-        )
+            pvp_dmg: 1.0,
+            attribute: 1.0,
+            pve_dmg: 1.0,
+        })
     };
     let base = at(1.0);
     assert!((at(1.1) - base * 1.1).abs() < 1e-9, "the high end");

@@ -95,10 +95,12 @@ fn insert_effect_zone(world: &mut World, p: EffectZoneParams) {
 
 fn zone_world() -> (World, db::CmdRx, UnboundedReceiver<LoginLinkCommand>) {
     let (mut world, db, l) = combat_test_world();
-    // A flat 50-damage burn, and a stat buff with an abnormal type.
+    // A light burn (CT_0 `91·√mAtk/mDef·power` — small enough that a few
+    // casts do not kill the fixture player), and a stat buff with an abnormal
+    // type.
     world.data.skill_data.insert_for_test(zone_skill(
         BURN_ID,
-        vec![SkillEffect::MagicalAttack { power: 50.0 }],
+        vec![SkillEffect::MagicalAttack { power: 1.0 }],
         "",
     ));
     world.data.skill_data.insert_for_test(zone_skill(

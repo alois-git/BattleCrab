@@ -13,8 +13,8 @@ use crate::model::skill::Skill;
 use crate::network::server_packets;
 use crate::world::World;
 
-/// `Formulas.calcProbability` against the *effected* creature's level — the
-/// shared chance gate on `Confuse` and `RandomizeHate`.
+/// CT_0 `Formulas.calcProbability` against the *effected* creature's level
+/// and INT — the shared chance gate on `Confuse`, `RandomizeHate`, … .
 pub(crate) fn confuse_chance_passes(
     world: &mut World,
     caster_oid: i32,
@@ -26,17 +26,13 @@ pub(crate) fn confuse_chance_passes(
     let attribute = attribute_mod(world, caster_oid, target_oid, skill);
     let trait_mod =
         calc_general_trait_bonus(world, caster_oid, target_oid, skill.trait_type, false);
-    let abnormal_resist = crate::game_loop::stats::basic_property::abnormal_resist(
-        world,
-        target_oid,
-        skill.basic_property,
-    );
+    let target_int = super::base_stat(world, target_oid, crate::model::stats::BaseStat::Int);
     let roll = world.roll(100);
     formulas::magic::calc_probability(
         skill.magic_level,
         chance,
         level,
-        abnormal_resist,
+        target_int,
         attribute,
         trait_mod,
         roll,
@@ -331,37 +327,6 @@ pub(crate) fn apply_block_actions_interrupt(world: &mut World, target_oid: i32) 
     }
     // Monsters additionally lose their chase leg; `think` will no-op while the
     // flag is up, and the AI resumes on its own once it expires.
-}
-
-/// `target.isCastingNow(s -> s.getSkill().getAbnormalResists().contains(
-/// skill.getAbnormalType()))` — is the target part-way through a cast that
-/// declares immunity to this abnormal type?
-///
-/// Empty `abnormal_type` never matches: Java compares against an
-/// `AbnormalType` enum whose `NONE` is not in any resist list.
-pub(crate) fn casting_resists_abnormal(
-    world: &World,
-    target_oid: i32,
-    abnormal_type: &str,
-) -> bool {
-    if abnormal_type.is_empty() {
-        return false;
-    }
-    let Some(casting) = world
-        .objects
-        .get_component::<crate::model::components::combat::Casting>(&target_oid)
-    else {
-        return false;
-    };
-    world
-        .data
-        .skill_data
-        .get(casting.0.skill_id, casting.0.skill_level)
-        .is_some_and(|s| {
-            s.abnormal_resists
-                .iter()
-                .any(|t| t.eq_ignore_ascii_case(abnormal_type))
-        })
 }
 
 /// `Bluff.instant` — spin the target to face the caster's heading. Raid

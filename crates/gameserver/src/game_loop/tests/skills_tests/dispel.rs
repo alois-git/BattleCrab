@@ -28,6 +28,8 @@ fn cure_poison_dispels_matching_poison_debuff() {
         necessary_toggle: false,
         fly: None,
         basic_property: model::skill::BasicProperty::None,
+        soulshot_power_boost: false,
+        ignore_shield: false,
         conditions: Vec::new(),
         target_conditions: Vec::new(),
         passive_conditions: Vec::new(),
@@ -104,6 +106,8 @@ fn cure_poison_dispels_matching_poison_debuff() {
         necessary_toggle: false,
         fly: None,
         basic_property: model::skill::BasicProperty::None,
+        soulshot_power_boost: false,
+        ignore_shield: false,
         conditions: Vec::new(),
         target_conditions: Vec::new(),
         passive_conditions: Vec::new(),
@@ -238,6 +242,8 @@ mod dispel_by_category {
             necessary_toggle: false,
             fly: None,
             basic_property: model::skill::BasicProperty::None,
+            soulshot_power_boost: false,
+            ignore_shield: false,
             conditions: Vec::new(),
             target_conditions: Vec::new(),
             passive_conditions: Vec::new(),
@@ -365,6 +371,10 @@ mod dispel_by_category {
             "all three landed"
         );
 
+        // CT_0 `calcCancelSuccess` clamps even a rate-100 cancel to the
+        // skill's maxChance (the config's 25), so force the rolls: the
+        // cast's magic-crit throwaway, then the first candidate's roll.
+        world.force_rolls([999, 0]);
         effects::apply_skill_effects(&mut world, 3001, npc_oid, &cancel);
 
         let remaining = all_buff_ids(&world, npc_oid);

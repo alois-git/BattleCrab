@@ -96,7 +96,7 @@ pub enum Stat {
     AttackCancel,
     /// Java `Stat.SHIELD_DEFENCE_RATE` ("rShld") — the shield block chance.
     /// Blessed Shield (`ShieldDefenceRate`) and Shield Mastery (153) raise it;
-    /// folded into `game_loop::combat::shield_stats` before the CON-bonus
+    /// folded into `game_loop::combat::shield_stats` before the DEX-bonus
     /// multiply, matching `ShieldDefenceRateFinalizer`'s `defaultValue(base *
     /// mul + add)` over the shield's own `rShld`.
     ShieldDefenceRate,
@@ -107,6 +107,10 @@ pub enum Stat {
     /// over the shield's own `sDef` (`ShieldDefenceFinalizer`'s
     /// `calcWeaponPlusBaseValue`).
     ShieldDefence,
+    /// CT_0 `Stat.SHIELD_DEFENCE_ANGLE` ("shieldDefAngle") — degrees added to
+    /// the 120° shield arc in `calcShldUse`; Aegis (316) / Aegis Stance (318)
+    /// add 360, blocking from every side.
+    ShieldDefenceAngle,
     /// Java `Stat.ATTACK_COUNT_MAX` ("atkCountMax") — how many creatures one
     /// swing may hit. 1 by default; Polearm Mastery 216 (`HitNumber`) raises it
     /// to 5, which is what turns a polearm into a sweep weapon.

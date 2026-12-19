@@ -20,23 +20,15 @@ use crate::network::server_packets::SmParam;
 use crate::network::server_packets::sm_ids;
 use crate::world::World;
 
-/// Damage application shared by auto-attacks (and reusable by future physical
-/// skills): route to the right victim kind, waking NPC AI / breaking player
-/// casts / killing at 0 HP. `is_dot` is Java `CreatureStatus.reduceHp`'s
-/// `isDOT` — the one exemption from `HP_BLOCK` (Celestial Shield, …) besides
-/// a skill's own HP cost, which never reaches this shared path at all.
-/// Java `Creature.doAttack`'s tail — the on-hit reactions that wrap the plain
-/// HP reduction: the attacker's **vampiric absorb** before the damage lands,
-/// and the target's **damage reflect** after.
-///
-/// Separate from [`apply_physical_damage`] because that is the
-/// `reduceCurrentHp` analog, and Java's own non-attack damage sources (a
-/// `DamageZone` tick) call *that* directly — a lava pool neither feeds a
-/// vampire nor gets reflected.
+/// Damage application shared by auto-attacks and skill hits: route to the
+/// right victim kind, waking NPC AI / breaking player casts / killing at 0 HP.
+/// `is_dot` is Java `CreatureStatus.reduceHp`'s `isDOT` — the one exemption
+/// from `HP_BLOCK` (Celestial Shield, …).
 ///
 /// `skill_magic` is `None` for an auto-attack and `Some(is_magic)` for a skill
-/// hit; both gates need it (`skill == null` for the absorb,
-/// `skill.isMagic()` for the reflect's defence cap).
+/// hit. CT_0 `Creature.onHitTimer` — the auto-attack hit only — wraps the HP
+/// reduction with the target's **damage reflect** and the attacker's
+/// **vampiric absorb**; skill damage gets neither.
 pub(crate) fn apply_attack_damage(
     world: &mut World,
     attacker: i32,
@@ -45,8 +37,16 @@ pub(crate) fn apply_attack_damage(
     is_dot: bool,
     skill_magic: Option<bool>,
 ) {
-    absorb_damage_to_hp(world, attacker, target, damage, is_dot, skill_magic);
-    absorb_damage_to_mp(world, attacker, target, damage, is_dot, skill_magic);
+    let on_hit = skill_magic.is_none() && !is_dot && damage > 0.0;
+    let is_bow = on_hit
+        && super::ranged::is_ranged(
+            super::ranged::equipped_weapon_type(world, attacker).unwrap_or_default(),
+        );
+    let reflected = if on_hit && !is_bow {
+        reflected_damage(world, attacker, target, damage)
+    } else {
+        0.0
+    };
     apply_physical_damage(
         world,
         attacker,
@@ -55,7 +55,12 @@ pub(crate) fn apply_attack_damage(
         is_dot,
         skill_magic.is_some(),
     );
-    reflect_damage(world, attacker, target, damage, is_dot, skill_magic);
+    if reflected > 0.0 {
+        apply_physical_damage(world, target, attacker, reflected, false, false);
+    }
+    if on_hit && !is_bow {
+        absorb_damage(world, attacker, damage);
+    }
     // Java `OnCreatureDamageReceived`, fired from `reduceCurrentHp` alongside
     // `OnCreatureDamageDealt` — so unlike the attack-side twin (which the
     // autoattack path fires, since `allowSkillAttack` defaults false) this one
@@ -69,242 +74,75 @@ pub(crate) fn apply_attack_damage(
     );
 }
 
-/// `Creature.doAttack`'s "Absorb HP from the damage inflicted" block.
-///
-/// Java's gates, in order: **not with a ranged weapon** ("Do not absorb if
-/// weapon is ranged"), not in PvP unless `VampiricAttackAffectsPvP`, and not on
-/// a skill unless `VampiricAttackWorkWithSkills` — **False** on this dist, so
-/// Vampiric Rage feeds off auto-attacks only.
-///
-/// The absorbed amount is clamped three times: by the healer's missing HP, by
-/// the victim's *current* HP (you cannot drain more than is there), and by the
-/// victim's `ABSORB_DAMAGE_DEFENCE` multiplier.
-fn absorb_damage_to_hp(
-    world: &mut World,
-    attacker: i32,
-    target: i32,
-    damage: f64,
-    is_dot: bool,
-    skill_magic: Option<bool>,
-) {
-    use crate::model::components::stats::{StatModifiers, Vitals};
+/// CT_0 `Creature.onHitTimer`'s absorb block: `ABSORB_DAMAGE_PERCENT` (and
+/// `ABSORB_MANA_DAMAGE_PERCENT`) of the hit, truncated, capped by the
+/// attacker's missing recoverable HP (MP). No chance roll, no PvP gate.
+fn absorb_damage(world: &mut World, attacker: i32, damage: f64) {
     use crate::model::stats::Stat;
-    if is_dot || damage <= 0.0 {
-        return;
-    }
-    if skill_magic.is_some() && !world.cfg.character.vampiric_attack_works_with_skills {
-        return;
-    }
-    // "Do not absorb if weapon is ranged" — a bow drains nothing.
-    if super::ranged::is_ranged(
-        super::ranged::equipped_weapon_type(world, attacker).unwrap_or_default(),
-    ) {
-        return;
-    }
-    // `isPvP` here is Java's narrow one: a *playable* hitting a *playable*.
-    let is_pvp = !is_npc_oid(attacker) && !is_npc_oid(target);
-    if is_pvp && !world.cfg.character.vampiric_attack_affects_pvp {
-        return;
-    }
-
-    let Some(mods) = world.objects.get_component::<StatModifiers>(&attacker) else {
+    let Some(v) = world.objects.get_component::<Vitals>(&attacker).copied() else {
         return;
     };
-    let absorb_percent =
-        crate::model::stat_finalize::finalize(mods, Stat::AbsorbDamagePercent, 0.0);
-    if absorb_percent <= 0.0 {
-        return;
+    let hp_percent = helpers::stat_value(world, attacker, Stat::AbsorbDamagePercent, 0.0);
+    if hp_percent > 0.0 {
+        let recoverable = crate::game_loop::skills::effects::max_recoverable(
+            world,
+            attacker,
+            Stat::MaxRecoverableHp,
+            v.max_hp as f64,
+        );
+        let max_can_absorb = (recoverable - v.cur_hp).trunc();
+        let absorbed = ((hp_percent / 100.0) * damage).trunc().min(max_can_absorb);
+        if absorbed > 0.0 {
+            helpers::absorb_into_hp(world, attacker, absorbed);
+        }
     }
-    let vampiric_sum = crate::model::stat_finalize::finalize(mods, Stat::VampiricSum, 0.0);
-    // `VampiricChanceFinalizer`: `min(1, vampiricSum / (absorbPercent·100) / 100)`.
-    let chance = (vampiric_sum / (absorb_percent * 100.0) / 100.0).min(1.0);
-    if world.roll_f64() >= chance {
-        return;
+    let mp_percent = helpers::stat_value(world, attacker, Stat::AbsorbManaDamagePercent, 0.0);
+    if mp_percent > 0.0 {
+        let max_can_absorb = (v.max_mp as f64 - v.cur_mp).trunc();
+        let absorbed = ((mp_percent / 100.0) * damage).trunc().min(max_can_absorb);
+        if absorbed > 0.0
+            && let Some(vm) = world.objects.get_component_mut::<Vitals>(&attacker)
+        {
+            vm.cur_mp = (vm.cur_mp + absorbed).min(vm.max_mp as f64);
+        }
     }
+    if hp_percent > 0.0 || mp_percent > 0.0 {
+        crate::game_loop::skills::effects::broadcast_vitals(world, attacker);
+    }
+}
 
-    let Some(healer) = world.objects.get_component::<Vitals>(&attacker) else {
-        return;
-    };
-    // Java's first `min` uses **`getMaxRecoverableHp()`**, not `getMaxHp()`:
-    // `Math.min(absorbHpPercent * damage, _stat.getMaxRecoverableHp() - _status.getCurrentHp())`.
-    // `LimitHp`'s learnable carriers (Noblesse Harmony 1326, Noblesse Symphony
-    // 1327) therefore cap what a vampiric swing can drain back, the same way
-    // they cap a heal. (`HpDrain.instant` is the exception that proves it — that
-    // handler reads plain `getMaxHp()`, and the asymmetry is Java's.)
-    let recoverable = crate::game_loop::skills::effects::max_recoverable(
-        world,
-        attacker,
-        Stat::MaxRecoverableHp,
-        healer.max_hp as f64,
-    );
-    let missing = recoverable - healer.cur_hp;
-    let victim_hp = world
-        .objects
-        .get_component::<Vitals>(&target)
-        .map(|v| v.cur_hp)
-        .unwrap_or(0.0);
-    // Java truncates to `int` at each step, so the two `min`s are integer ones.
-    let mut absorbed = (absorb_percent * damage).min(missing).trunc();
-    absorbed = absorbed.min(victim_hp.trunc());
-    // `absorbDamage *= target.getStat().getValue(ABSORB_DAMAGE_DEFENCE, 1)` —
-    // read off the **victim**, after both `min`s. It is live: *Blood Siphon
-    // Resistance* (14765) grants it and sits on 891 templates, four of them
-    // spawned (Queen Shyeed, Plague Golem, Flamestone Giant, Uruka). See
-    // [`Stat::AbsorbDamageDefence`] for why a "resistance" makes the target
-    // *better* to drain — that direction is Java's, not a porting slip.
-    absorbed *= crate::model::stat_finalize::finalize(
-        world
+/// CT_0 `Creature.onHitTimer`'s reflect block: unless the target is
+/// invulnerable, or a raid hit by a player more than 8 levels above it,
+/// `(int)(REFLECT_DAMAGE_PERCENT / 100 · damage)` capped at the target's
+/// max HP comes back at the attacker.
+pub(crate) fn reflected_damage(world: &World, attacker: i32, target: i32, damage: f64) -> f64 {
+    use crate::model::stats::Stat;
+    if helpers::is_dead(world, target)
+        || crate::game_loop::skills::abnormal::is_hp_blocked(world, target)
+        || world
             .objects
-            .get_component::<StatModifiers>(&target)
-            .unwrap_or(&StatModifiers::default()),
-        Stat::AbsorbDamageDefence,
-        1.0,
-    );
-    if absorbed <= 0.0 {
-        return;
+            .get_component::<crate::model::components::player::AdminFlags>(&target)
+            .is_some_and(|f| f.invul)
+    {
+        return 0.0;
     }
-    helpers::absorb_into_hp(world, attacker, absorbed);
-    crate::game_loop::skills::effects::broadcast_vitals(world, attacker);
-}
-
-/// `Creature.reduceCurrentHp`'s "Absorb MP from the damage inflicted" block —
-/// `MpVampiricAttack` (Weapon Mastery 250), the MP twin of
-/// [`absorb_damage_to_hp`].
-///
-/// **The two gates are shaped opposite ways and that is not a typo.** HP
-/// vampirism asks `skill == null || VAMPIRIC_ATTACK_WORKS_WITH_SKILLS` — it
-/// works with *melee* and needs a config to reach skills. MP vampirism asks
-/// `skill != null || MP_VAMPIRIC_ATTACK_WORKS_WITH_MELEE` — it works with
-/// *skills* and needs a config to reach melee. Both configs are off on this
-/// dist, so Weapon Mastery drains MP on skill hits only.
-///
-/// Unlike the HP twin there is **no ranged-weapon exclusion**: Java's "Do not
-/// absorb if weapon is ranged" guard wraps only the HP block.
-fn absorb_damage_to_mp(
-    world: &mut World,
-    attacker: i32,
-    target: i32,
-    damage: f64,
-    is_dot: bool,
-    skill_magic: Option<bool>,
-) {
-    use crate::model::components::stats::{StatModifiers, Vitals};
-    use crate::model::stats::Stat;
-    if is_dot || damage <= 0.0 {
-        return;
+    if npc::is_raid_npc(world, target) && !is_npc_oid(attacker) {
+        let attacker_level = helpers::level_of(world, attacker).unwrap_or(0);
+        let target_level = helpers::level_of(world, target).unwrap_or(0);
+        if attacker_level > target_level + 8 {
+            return 0.0;
+        }
     }
-    if skill_magic.is_none() && !world.cfg.character.mp_vampiric_attack_work_with_melee {
-        return;
+    let percent = helpers::stat_value(world, target, Stat::ReflectDamagePercent, 0.0);
+    if percent <= 0.0 {
+        return 0.0;
     }
-    let is_pvp = !is_npc_oid(attacker) && !is_npc_oid(target);
-    if is_pvp && !world.cfg.character.mp_vampiric_attack_affects_pvp {
-        return;
-    }
-    let Some(mods) = world.objects.get_component::<StatModifiers>(&attacker) else {
-        return;
-    };
-    let absorb_percent =
-        crate::model::stat_finalize::finalize(mods, Stat::AbsorbManaDamagePercent, 0.0);
-    if absorb_percent <= 0.0 {
-        return;
-    }
-    let vampiric_sum = crate::model::stat_finalize::finalize(mods, Stat::MpVampiricSum, 0.0);
-    // `MpVampiricChanceFinalizer`: `min(1, sum / (percent·100) / 100)`.
-    let chance = (vampiric_sum / (absorb_percent * 100.0) / 100.0).min(1.0);
-    if world.roll_f64() >= chance {
-        return;
-    }
-    let Some(drainer) = world.objects.get_component::<Vitals>(&attacker) else {
-        return;
-    };
-    // Java caps at `getMaxRecoverableMp() - getCurrentMp()`. Two skills declare
-    // `LimitMp` (Seal of Limit 1509, Mass Restriction 11603) but **neither is
-    // reachable** — 1509 is on no skill tree, NPC or item, and 11603 is
-    // post-Interlude — so `MAX_RECOVERABLE_MP` is identity and this is
-    // `getMaxMp()`.
-    let missing = drainer.max_mp as f64 - drainer.cur_mp;
-    let victim_mp = world
+    let max_hp = world
         .objects
         .get_component::<Vitals>(&target)
-        .map(|v| v.cur_mp)
+        .map(|v| v.max_hp as f64)
         .unwrap_or(0.0);
-    let mut absorbed = (absorb_percent * damage).min(missing).trunc();
-    absorbed = absorbed.min(victim_mp.trunc());
-    if absorbed <= 0.0 {
-        return;
-    }
-    if let Some(v) = world.objects.get_component_mut::<Vitals>(&attacker) {
-        v.cur_mp = (v.cur_mp + absorbed).min(v.max_mp as f64);
-    }
-    crate::game_loop::skills::effects::broadcast_vitals(world, attacker);
-}
-
-/// `Creature.doAttack`'s reflect block: the target bounces
-/// `REFLECT_DAMAGE_PERCENT`% of what it just took back at the attacker.
-///
-/// **"When killing blow is made, the target doesn't reflect"** — Java skips the
-/// whole block when the target died, and skips DoT ticks and reflected damage
-/// itself (no infinite ping-pong). The bounced amount is capped by the target's
-/// max HP and then by its own defence: `mDef · 1.5` for a magic skill, `pDef`
-/// otherwise.
-fn reflect_damage(
-    world: &mut World,
-    attacker: i32,
-    target: i32,
-    damage: f64,
-    is_dot: bool,
-    skill_magic: Option<bool>,
-) {
-    use crate::model::components::stats::{CombatStats, StatModifiers, Vitals};
-    use crate::model::stats::Stat;
-    if is_dot || damage <= 0.0 {
-        return;
-    }
-    if helpers::is_dead(world, target) {
-        return;
-    }
-    let target_is_player = !is_npc_oid(target);
-    let limit = if target_is_player {
-        world.cfg.character.player_reflect_percent_limit
-    } else {
-        world.cfg.character.non_player_reflect_percent_limit
-    };
-    let Some(mods) = world.objects.get_component::<StatModifiers>(&target) else {
-        return;
-    };
-    let percent = crate::model::stat_finalize::finalize(mods, Stat::ReflectDamagePercent, 0.0);
-    // Java subtracts the *attacker's* `REFLECT_DAMAGE_PERCENT_DEFENSE` before
-    // the clamp; no skill on this dist grants it, so it is the 0 default.
-    let percent = percent.min(limit);
-    if percent <= 0.0 {
-        return;
-    }
-    let mut reflected = ((percent / 100.0) * damage).trunc();
-    let (max_hp, p_def, m_def) = {
-        let v = world.objects.get_component::<Vitals>(&target);
-        let cs = world.objects.get_component::<CombatStats>(&target);
-        (
-            v.map(|v| v.max_hp as f64).unwrap_or(0.0),
-            cs.map(|c| c.p_def).unwrap_or(0.0),
-            cs.map(|c| c.m_def).unwrap_or(0.0),
-        )
-    };
-    reflected = reflected.min(max_hp);
-    // Java holds `reflectedDamage` in an `int`, so the magic cap's
-    // `(int) Math.min(reflectedDamage, mDef * 1.5)` truncates the fractional
-    // half — a 25.06 mDef caps at 37, not 37.59.
-    reflected = if skill_magic == Some(true) {
-        reflected.min(m_def * 1.5)
-    } else {
-        reflected.min(p_def)
-    }
-    .trunc();
-    if reflected <= 0.0 {
-        return;
-    }
-    // `target.doAttack(reflectedDamage, this, …, reflect = true)` — the
-    // `reflect` flag is what stops this from bouncing back again.
-    apply_physical_damage(world, target, attacker, reflected, false, false);
+    ((percent / 100.0) * damage).trunc().min(max_hp)
 }
 
 /// `from_skill` is Java's `skill != null` at the `reduceCurrentHp` call — the

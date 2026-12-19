@@ -194,10 +194,8 @@ fn affected(map: &GapMap, scope: &BTreeSet<i32>) -> BTreeSet<i32> {
 /// `StatModify/<stat>[/<mode>]` names a `StatModify` the mapping cannot carry.
 const EFFECTS: &[(&str, usize)] = &[
     ("RunAway", 4),
-    ("StatModify/debuffVuln/PER", 4),
     ("ElementSeed", 3),
     ("CpDamPercent", 2),
-    ("StatModify/shieldDefAngle", 2),
     ("StatModify/skillCritical", 2),
     ("Distrust", 1),
     ("Fishing", 1),
@@ -315,7 +313,7 @@ fn datapack_skill_coverage_census() {
         // (Porta 20213 / skill 4161) and the player prompt (Summon Friend
         // 1403 and its siblings) — so counting it as handled no longer
         // overstates anything. It did until 2026-08-06.
-        ("effect", &gaps.effects, EFFECTS, 23, 27, 33),
+        ("effect", &gaps.effects, EFFECTS, 21, 21, 27),
         ("effect-scope", &gaps.effect_scopes, EFFECT_SCOPES, 2, 6, 6),
         ("condition", &gaps.conditions, CONDITIONS, 4, 15, 35),
         ("targetType", &gaps.target_types, TARGET_TYPES, 0, 0, 0),

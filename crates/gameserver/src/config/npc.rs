@@ -110,29 +110,6 @@ pub struct NpcConfig {
     /// have CP. Java applies it in `RegenCPFinalizer` exactly as its HP/MP
     /// siblings do; it was the one of the three this port never parsed.
     pub cp_regen_multiplier: f64,
-    /// `MinNPCLevelForMagicPenalty` (78) — the Gracia rule "when a character is
-    /// 3+ levels below a level-78+ monster, that monster resists magic more
-    /// often". Below this NPC level `Formulas.calcMagicSuccess` leaves its
-    /// `targetModifier` at 1.0, so on Interlude content the bare
-    /// `1.3^levelDiff` term is the whole penalty.
-    pub min_npc_level_for_magic_penalty: i32,
-    /// `SkillChancePenaltyForLvLDifferences` — multiplier on the magic-failure
-    /// term for -3 … -6 level differences, indexed by
-    /// `targetLevel - casterLevel - 2` and clamped to the last entry.
-    pub skill_chance_penalty_for_lvl_differences: Vec<f64>,
-    /// `MinNPCLevelForDmgPenalty` / `SkillDmgPenaltyForLvLDifferences` — the
-    /// **damage** counterpart, read by `Formulas.calculatePvpPveBonus`'s PvE
-    /// branch: hitting a non-raid NPC of at least this level that is 2+ levels
-    /// above you multiplies the damage by the table entry at
-    /// `levelDiff - 1` (clamped to the last).
-    ///
-    /// This dist ships an eight-entry table running down to **×0.25**, much
-    /// steeper than Mobius' four-entry default. Its two siblings —
-    /// `DmgPenaltyForLvLDifferences` and `CritDmgPenaltyForLvLDifferences` —
-    /// are parsed by Java's `Config` and then read by nothing at all, so they
-    /// are deliberately not modelled here.
-    pub min_npc_level_for_dmg_penalty: i32,
-    pub skill_dmg_penalty_for_lvl_differences: Vec<f64>,
     /// `AnnounceMammonSpawn` — shout a server-wide line naming the nearest
     /// castle each time one of the three Mammon merchants relocates
     /// (`ai/others/Mammons/*`). **True** on this dist; Java defaults it false.
@@ -234,13 +211,6 @@ impl Default for NpcConfig {
             hp_regen_multiplier: 1.0,
             mp_regen_multiplier: 1.0,
             vitality_consume_by_boss: 1125,
-            min_npc_level_for_magic_penalty: 78,
-            // Java's `Config` default for this key is the string "unknown",
-            // which `parseConfigLine` turns into an empty array; this dist sets
-            // it explicitly, so mirror the dist value as the default.
-            skill_chance_penalty_for_lvl_differences: vec![2.5, 3.0, 3.25, 3.5],
-            min_npc_level_for_dmg_penalty: 78,
-            skill_dmg_penalty_for_lvl_differences: vec![0.8, 0.7, 0.65, 0.62],
             announce_mammon_spawn: false,
             // These thirteen match the dist as well as Java's own fallbacks.
             inventory_maximum_pet: 12,
@@ -322,20 +292,6 @@ impl NpcConfig {
             hp_regen_multiplier: c.get_int("HpRegenMultiplier", 100) as f64 / 100.0,
             mp_regen_multiplier: c.get_int("MpRegenMultiplier", 100) as f64 / 100.0,
             cp_regen_multiplier: c.get_int("CpRegenMultiplier", 100) as f64 / 100.0,
-            min_npc_level_for_magic_penalty: p.get_int(
-                "MinNPCLevelForMagicPenalty",
-                d.min_npc_level_for_magic_penalty,
-            ),
-            skill_chance_penalty_for_lvl_differences: parse_config_line(
-                &p.get_string("SkillChancePenaltyForLvLDifferences", ""),
-                d.skill_chance_penalty_for_lvl_differences,
-            ),
-            min_npc_level_for_dmg_penalty: p
-                .get_int("MinNPCLevelForDmgPenalty", d.min_npc_level_for_dmg_penalty),
-            skill_dmg_penalty_for_lvl_differences: parse_config_line(
-                &p.get_string("SkillDmgPenaltyForLvLDifferences", ""),
-                d.skill_dmg_penalty_for_lvl_differences,
-            ),
             announce_mammon_spawn: p.get_bool("AnnounceMammonSpawn", d.announce_mammon_spawn),
             inventory_maximum_pet: p
                 .get_int("MaximumSlotsForPet", d.inventory_maximum_pet as i32)
@@ -369,18 +325,6 @@ impl NpcConfig {
             guard_attack_aggro_mob: p.get_bool("GuardAttackAggroMob", d.guard_attack_aggro_mob),
         }
     }
-}
-
-/// Java `Config.parseConfigLine` — a comma-separated float list. An unparseable
-/// or empty value falls back to the default rather than failing the boot (Java
-/// would hand back an empty array; an empty penalty table is indistinguishable
-/// from "no penalty", which is the same outcome as the fallback on this dist).
-fn parse_config_line(raw: &str, fallback: Vec<f64>) -> Vec<f64> {
-    let parsed: Vec<f64> = raw
-        .split(',')
-        .filter_map(|v| v.trim().parse().ok())
-        .collect();
-    if parsed.is_empty() { fallback } else { parsed }
 }
 
 #[cfg(test)]

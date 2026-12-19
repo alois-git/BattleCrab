@@ -35,8 +35,8 @@ fn admin_ride_wyvern_flies_at_ride_speed_and_gates_dismount() {
             .get_component::<Speeds>(&8920)
             .unwrap()
             .run_spd,
-        285.0,
-        "speed_on_ride 250 + RunSpdBoost 35 replaces the class run speed"
+        250.0,
+        "speed_on_ride 250 (CT_0 RunSpeedBoost 0, MaxRunSpeed 250) replaces the class run speed"
     );
     assert!(
         drain(&mut gm_rx)
@@ -399,8 +399,8 @@ fn wyvern_manager_exchanges_strider_and_crystals_for_wyvern() {
     );
     assert_eq!(
         world.objects.get_component::<Speeds>(&100).unwrap().run_spd,
-        285.0,
-        "wyvern ride speed applied (250 + 35 boost, under the 300 cap)"
+        250.0,
+        "wyvern ride speed applied (250, no boost, at the 250 cap)"
     );
     let pkts = drain(&mut rx);
     assert!(

@@ -1061,21 +1061,11 @@ fn wears_any(world: &World, oid: i32, item_ids: &[i32]) -> bool {
         })
 }
 
-/// `EquipArmorSkillCondition`: the chest must be of a listed type; a full-body
-/// chest settles it, otherwise the legs must match too.
+/// `EquipArmor`: CT_0 has no such skill condition (no CT_0 skill declares
+/// one); the armour test is CT_0's `ConditionUsingItemType`, shared with the
+/// passive `<armorType>` gates.
 fn wears_armor_of(inv: &Inventory, items: &crate::data::item_data::ItemData, mask: u8) -> bool {
-    let chest = inv.paperdoll_item_id(PaperdollSlot::Chest);
-    if chest == 0 || items.armor_type(chest).mask_bit() & mask == 0 {
-        return false;
-    }
-    if items
-        .get(chest)
-        .is_some_and(|t| t.body_part == crate::data::item_data::SLOT_FULL_ARMOR)
-    {
-        return true;
-    }
-    let legs = inv.paperdoll_item_id(PaperdollSlot::Legs);
-    legs != 0 && items.armor_type(legs).mask_bit() & mask != 0
+    crate::model::equip_conditions::armor_condition_passes(mask, inv, items)
 }
 
 /// `caster.getSecondaryWeaponItem().getItemType() == ArmorType.SIGIL`.

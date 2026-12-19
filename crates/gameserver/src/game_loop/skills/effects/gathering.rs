@@ -1,11 +1,10 @@
 use super::grant_and_notify;
-use super::magic_success_input;
+use super::roll_magic_success;
 use crate::game_loop::helpers::send_sm_bare_to_player as send_sm;
 use crate::game_loop::helpers::send_sm_bare_to_player;
 use crate::game_loop::helpers::send_to_player;
 use crate::game_loop::npc::npc_template;
 use crate::model::components::stats::Vitals;
-use crate::model::formulas;
 use crate::model::skill::Skill;
 use crate::network::server_packets;
 use crate::world::World;
@@ -43,13 +42,7 @@ pub(crate) fn apply_spoil(world: &mut World, caster_oid: i32, target_oid: i32, s
     }
     // `calcSuccess` = `Formulas.calcMagicSuccess`, unconditional here — Spoil's
     // own handler calls it directly, so `MagicFailures` doesn't gate it.
-    let penalty = world
-        .cfg
-        .npc
-        .skill_chance_penalty_for_lvl_differences
-        .clone();
-    let input = magic_success_input(world, caster_oid, target_oid, skill, &penalty);
-    if !formulas::magic::calc_magic_success(&input, world.roll(100)) {
+    if !roll_magic_success(world, caster_oid, target_oid, skill) {
         // Magic resisted: `applyEffectScope` skips `instant()` — no effect,
         // and Java sends no message on a failed `calcSuccess`.
         return;

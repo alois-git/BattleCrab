@@ -7,7 +7,7 @@ use crate::game_loop;
 
 use super::components::skills::Buffs;
 use super::components::stats::{CombatStats, Speeds, StatModifiers, Vitals};
-use super::stat_finalize::{apply_modifier, finalize, finalize_def, finalize_speed};
+use super::stat_finalize::{apply_modifier, finalize};
 use super::stats::Stat;
 
 /// The permanent stat modifiers an NPC's *passive* template skills contribute.
@@ -67,9 +67,9 @@ pub(crate) struct NpcStatMods {
     /// in `P|MAttackFinalizer`, applied *after* the champion one.
     pub raid_p_atk: f64,
     pub raid_m_atk: f64,
-    /// `RaidPDefenceMultiplier` / `RaidMDefenceMultiplier` — same, in
-    /// `P|MDefenseFinalizer`. All four are 1.0 on this dist.
-    pub raid_p_def: f64,
+    /// `RaidMDefenceMultiplier` — same, in `MDefenseFinalizer`. CT_0's
+    /// `PDefenseFinalizer` has no raid pass, so `RaidPDefenceMultiplier` is
+    /// read by nothing.
     pub raid_m_def: f64,
 }
 
@@ -80,7 +80,6 @@ impl Default for NpcStatMods {
             spd_atk: 1.0,
             raid_p_atk: 1.0,
             raid_m_atk: 1.0,
-            raid_p_def: 1.0,
             raid_m_def: 1.0,
         }
     }
@@ -106,7 +105,6 @@ impl NpcStatMods {
         if is_raid {
             m.raid_p_atk = cfg.npc.raid_p_atk_multiplier;
             m.raid_m_atk = cfg.npc.raid_m_atk_multiplier;
-            m.raid_p_def = cfg.npc.raid_p_def_multiplier;
             m.raid_m_def = cfg.npc.raid_m_def_multiplier;
         }
         m
@@ -136,11 +134,13 @@ pub(crate) fn npc_finalized_stats(
     // clamp last exactly like `validateValue`.
     base.p_atk *= mods_in.atk * mods_in.raid_p_atk;
     base.m_atk *= mods_in.atk * mods_in.raid_m_atk;
-    base.p_atk_spd = (base.p_atk_spd as f64 * mods_in.spd_atk) as i32;
-    base.m_atk_spd = (base.m_atk_spd as f64 * mods_in.spd_atk) as i32;
-    // `P|MDefenseFinalizer`'s raid pass. There is no champion equivalent —
+    // Unrounded: `getPAtkSpd` rounds once, after the finalizer.
+    let p_atk_spd = t.base_p_atk_spd as f64
+        * mods_in.spd_atk
+        * sb.bonus(crate::model::stats::BaseStat::Dex, t.base_dex);
+    let m_atk_spd = base.m_atk_spd as f64 * mods_in.spd_atk;
+    // `MDefenseFinalizer`'s raid pass. There is no champion equivalent —
     // a champion hits harder but is no tougher.
-    base.p_def *= mods_in.raid_p_def;
     base.m_def *= mods_in.raid_m_def;
     // Template passive skills are the NPC's innate stat base; player-cast buffs
     // (buffs.0) stack on top through the same maps.
@@ -150,31 +150,37 @@ pub(crate) fn npc_finalized_stats(
             apply_modifier(&mut mods, effect);
         }
     }
+    // CT_0 finalizer bounds (`validateValue`) and getters: P/M.Atk in
+    // [1, MaxPAtk/MaxMAtk], defences and attack speeds at least 1, the P.Atk
+    // speed rounded (`getPAtkSpd`, uncapped for an NPC), the M.Atk speed and
+    // both crit rates capped by the player config ceilings (`getMAtkSpd`,
+    // `getCriticalHit`, `getMCriticalHit` apply them to every creature),
+    // evasion capped at `MaxEvasion`.
     let combat = CombatStats {
-        p_atk: finalize(&mods, Stat::PhysicalAttack, base.p_atk).clamp(0.0, caps.max_p_atk),
-        m_atk: finalize(&mods, Stat::MagicalAttack, base.m_atk).clamp(0.0, caps.max_m_atk),
-        // NPCs carry no naked-base/gear split, so the defense floor is a fifth
-        // of the template value (mirrors the player's `base × 0.2`).
-        p_def: finalize_def(&mods, Stat::PhysicalDefence, base.p_def, base.p_def * 0.2),
-        m_def: finalize_def(&mods, Stat::MagicalDefence, base.m_def, base.m_def * 0.2),
-        p_atk_spd: finalize_speed(&mods, Stat::PhysicalAttackSpeed, base.p_atk_spd as f64)
-            .clamp(1.0, caps.max_p_atk_speed) as i32,
-        m_atk_spd: finalize_speed(&mods, Stat::MagicAttackSpeed, base.m_atk_spd as f64)
-            .clamp(1.0, caps.max_m_atk_speed) as i32,
-        crit_hit: finalize(&mods, Stat::CriticalRate, base.crit_hit)
-            .clamp(0.0, caps.max_p_crit_rate),
-        m_crit_hit: base.m_crit_hit,
-        accuracy: finalize(&mods, Stat::AccuracyCombat, base.accuracy as f64) as i32,
-        evasion: finalize(&mods, Stat::EvasionRate, base.evasion as f64)
-            .clamp(0.0, caps.max_evasion) as i32,
-        magic_evasion: base.magic_evasion,
-        magic_accuracy: base.magic_accuracy,
+        p_atk: finalize(&mods, Stat::PhysicalAttack, base.p_atk).clamp(1.0, caps.max_p_atk),
+        m_atk: finalize(&mods, Stat::MagicalAttack, base.m_atk).clamp(1.0, caps.max_m_atk),
+        p_def: finalize(&mods, Stat::PhysicalDefence, base.p_def).max(1.0),
+        m_def: finalize(&mods, Stat::MagicalDefence, base.m_def).max(1.0),
+        p_atk_spd: finalize(&mods, Stat::PhysicalAttackSpeed, p_atk_spd)
+            .max(1.0)
+            .round() as i32,
+        m_atk_spd: finalize(&mods, Stat::MagicAttackSpeed, m_atk_spd)
+            .max(1.0)
+            .min(caps.max_m_atk_speed) as i32,
+        crit_hit: super::player_stats::java_round_half_up(
+            finalize(&mods, Stat::CriticalRate, base.crit_hit).min(caps.max_p_crit_rate),
+        ),
+        m_crit_hit: (finalize(&mods, Stat::MagicCriticalRate, base.m_crit_hit) as i32)
+            .min(caps.max_m_crit_rate as i32) as f64,
+        accuracy: finalize(&mods, Stat::AccuracyCombat, base.accuracy as f64).round() as i32,
+        evasion: (finalize(&mods, Stat::EvasionRate, base.evasion as f64).round() as i32)
+            .min(caps.max_evasion as i32),
+        magic_evasion: 0,
+        magic_accuracy: 0,
         // Range / random-damage aren't buffable here — keep the template values.
         atk_range: base.atk_range,
         random_dmg: base.random_dmg,
-        // Buffs cannot move it: no skill on this dist declares a `shotBonus`
-        // modifier, so an NPC's stays at the template's flat 1.
-        shots_bonus_add: base.shots_bonus_add,
+        shots_bonus_add: 0.0,
     };
     let speeds = Speeds {
         // No `RUN_SPD_BOOST` for NPCs (that's a player-only base add).

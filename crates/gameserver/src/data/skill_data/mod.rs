@@ -312,14 +312,6 @@ pub const RECORDED_OUT_OF_SCOPE: &[(i32, &str)] = &[
     // `docs/PURE_INTERLUDE.md`). Not decisions to keep them out — follow-ups,
     // recorded so the census can tell them from a new, unexamined gap.
     (
-        316,
-        "pure-interlude: StatModify shieldDefAngle: the engine has no shield-angle stat",
-    ),
-    (
-        318,
-        "pure-interlude: StatModify shieldDefAngle: the engine has no shield-angle stat",
-    ),
-    (
         320,
         "pure-interlude: CpDamPercent: a share of current CP; the engine's Cp effect scales max CP",
     ),
@@ -478,22 +470,6 @@ pub const RECORDED_OUT_OF_SCOPE: &[(i32, &str)] = &[
     (
         1327,
         "pure-interlude: OpElementSeed: the CT_0 elemental-seed combo has no engine equivalent",
-    ),
-    (
-        1355,
-        "pure-interlude: StatModify debuffVuln PER: no equivalent of a multiplied vulnerability",
-    ),
-    (
-        1356,
-        "pure-interlude: StatModify debuffVuln PER: no equivalent of a multiplied vulnerability",
-    ),
-    (
-        1357,
-        "pure-interlude: StatModify debuffVuln PER: no equivalent of a multiplied vulnerability",
-    ),
-    (
-        1363,
-        "pure-interlude: StatModify debuffVuln PER: no equivalent of a multiplied vulnerability",
     ),
     (
         1364,
