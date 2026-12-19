@@ -252,6 +252,7 @@ pub mod q00415_path_of_the_orc_monk;
 pub mod q00416_path_of_the_orc_shaman;
 pub mod q00417_path_of_the_scavenger;
 pub mod q00418_path_of_the_artisan;
+pub mod q00501_proof_of_clan_alliance;
 pub mod q00504_competition_for_the_bandit_stronghold;
 pub mod q00505_blood_offering;
 pub mod q00508_a_clans_reputation;
@@ -491,6 +492,7 @@ pub fn build_registry(_soul_crystal_npc_ids_for_q350: Vec<i32>) -> QuestRegistry
         Arc::new(q00416_path_of_the_orc_shaman::Q00416PathOfTheOrcShaman),
         Arc::new(q00417_path_of_the_scavenger::Q00417PathOfTheScavenger),
         Arc::new(q00418_path_of_the_artisan::Q00418PathOfTheArtisan),
+        Arc::new(q00501_proof_of_clan_alliance::Q00501ProofOfClanAlliance),
         Arc::new(q00504_competition_for_the_bandit_stronghold::Q00504CompetitionForTheBanditStronghold),
         Arc::new(q00505_blood_offering::Q00505BloodOffering),
         Arc::new(q00508_a_clans_reputation::Q00508AClansReputation),

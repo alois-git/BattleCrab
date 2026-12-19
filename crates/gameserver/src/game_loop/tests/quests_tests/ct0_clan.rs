@@ -1,7 +1,7 @@
 //! Tests of the CT_0 clan quests (Q501–Q510). Same patterns as
 //! `ct0_q222_q263.rs`: real bypasses, pages compared with the shipped files.
 
-use super::ct0_q222_q263::{event_page, kill_with, quest_rows, setup, talk_page};
+use super::ct0_q222_q263::{event_page, give, kill_with, quest_rows, setup, talk_page};
 use super::*;
 use crate::model::clan::Clan;
 
@@ -80,6 +80,12 @@ fn seed_quest(world: &mut World, quest: &str, started: bool, vars: &[(&str, &str
 fn player_xy(world: &World) -> (i32, i32) {
     let p = world.objects.get_component::<Position>(&PLAYER).unwrap();
     (p.x, p.y)
+}
+
+/// `npc_id` killed by `killer`, with forced `rolls`.
+fn killed_by_with(world: &mut World, npc_id: i32, killer: i32, rolls: &[i32]) {
+    world.force_rolls(rolls.iter().copied());
+    killed_by(world, npc_id, killer);
 }
 
 fn reputation(world: &World) -> i32 {
@@ -264,4 +270,156 @@ fn q00505_teleports() {
     let (mut w, mut rx, n) = setup(40, &[], &[31488]);
     talk_page!(w, rx, n[0], Q505, "riftpost-2.htm");
     assert_eq!(player_xy(&w), (0, 0), "no cabal, no teleport");
+}
+
+// ---------------------------------------------------------------------------
+// Q501 Proof of Clan Alliance
+// ---------------------------------------------------------------------------
+
+const Q501: &str = "Q00501_ProofOfClanAlliance";
+const SYMBOL_OF_LOYALTY: i32 = 3837;
+const BLOOD_OF_EVA: i32 = 3835;
+const PROOF_OF_ALLIANCE: i32 = 3874;
+const HERBS: [i32; 3] = [3832, 3833, 3834];
+
+/// What `MEMBER` (client 2) is served talking to `npc_oid`.
+fn member_talk(world: &mut World, rx: &mut Rx, npc_oid: i32, quest: &str) -> Option<String> {
+    drain(rx);
+    handle_request_bypass_to_server(world, 2, &bypass_body(&format!("npc_{npc_oid}_Script {quest}")));
+    last_html(&drain(rx))
+}
+
+/// `MEMBER`'s quest-page button.
+fn member_event(world: &mut World, rx: &mut Rx, quest: &str, ev: &str) -> Option<String> {
+    drain(rx);
+    handle_request_bypass_to_server(world, 2, &bypass_body(&format!("Script {quest} {ev}")));
+    last_html(&drain(rx))
+}
+
+fn q501_items() -> Vec<(i32, &'static str, bool)> {
+    let mut items = quest_rows([3832, 3833, 3834, 3835, 3836, 3837, 3872, 3873]);
+    items.extend([(PROOF_OF_ALLIANCE, "Proof of Alliance", false), (3889, "Potion of Recovery", false)]);
+    items
+}
+
+#[test]
+fn q00501_rodemai_gates() {
+    let (mut w, mut rx, n) = setup(40, &q501_items(), &[30756]);
+    make_clan(&mut w, 3, false);
+    talk_page!(w, rx, n[0], Q501, "30756-05.htm");
+    make_clan(&mut w, 2, true);
+    talk_page!(w, rx, n[0], Q501, "30756-01.htm");
+    make_clan(&mut w, 4, true);
+    talk_page!(w, rx, n[0], Q501, "30756-02.htm");
+    event(&mut w, &mut rx, Q501, "30756-07.htm");
+    assert!(!quest_started(&w, PLAYER, Q501), "level 3 only");
+    make_clan(&mut w, 3, true);
+    give(&mut w, PROOF_OF_ALLIANCE, 1);
+    talk_page!(w, rx, n[0], Q501, "30756-03.htm");
+}
+
+/// The whole proof: the member's symbols, the leader's poison and Kalis's
+/// herbs, Athrea's chests and the Blood of Eva, the cure and the proof. The
+/// members' items reach the leader by trade, done here with `give`.
+#[test]
+fn q00501_full_proof() {
+    let (mut w, mut rx, n) = setup(40, &q501_items(), &[30756, 30757, 30759, 30758]);
+    let (rodemai, statue, kalis, athrea) = (n[0], n[1], n[2], n[3]);
+    let poison = crate::data::skill_data::SkillData::load_from(crate::data::DIST_GAME)
+        .get(4082, 1)
+        .cloned()
+        .expect("Poison of Death");
+    w.data.skill_data.insert_for_test(poison);
+    for chest in 27173..=27177 {
+        register_npc(&mut w, chest, "Monster", 40);
+    }
+    make_clan(&mut w, 3, true);
+    let mut member_rx = add_member(&mut w);
+    w.objects.get_component_mut::<Player>(&MEMBER).unwrap().level = 40;
+
+    talk_page!(w, rx, rodemai, Q501, "30756-04.htm");
+    event_page!(w, rx, rodemai, Q501, "30756-07.htm", "30756-07.htm");
+    talk_page!(w, rx, kalis, Q501, "30759-01.htm");
+    event_page!(w, rx, kalis, Q501, "30759-03.htm", "30759-03.htm");
+    talk_page!(w, rx, kalis, Q501, "30759-05.htm");
+
+    // A member's lucky offering (roll > 5) at the statue.
+    assert_eq!(member_talk(&mut w, &mut member_rx, statue, Q501), Some(page(Q501, "30757-01.htm", statue)));
+    w.force_rolls([6]);
+    assert_eq!(
+        member_event(&mut w, &mut member_rx, Q501, "30757-03.htm"),
+        Some(page(Q501, "30757-04.htm", statue))
+    );
+    assert_eq!(item_count(&w, MEMBER, SYMBOL_OF_LOYALTY), 1);
+    assert_eq!(member_talk(&mut w, &mut member_rx, statue, Q501), Some(page(Q501, "30757-01b.htm", statue)));
+
+    give(&mut w, SYMBOL_OF_LOYALTY, 3);
+    talk_page!(w, rx, kalis, Q501, "30759-06.htm");
+    event_page!(w, rx, kalis, Q501, "30759-07.htm", "30759-07.htm");
+    assert_eq!(quest_cond(&w, PLAYER, Q501), Some(3));
+    assert!(
+        w.objects
+            .get_component::<model::components::skills::Buffs>(&PLAYER)
+            .unwrap()
+            .0
+            .iter()
+            .any(|b| b.abnormal_type == "FATAL_POISON"),
+        "Kalis poisons the leader"
+    );
+    talk_page!(w, rx, kalis, Q501, "30759-10.htm");
+
+    // The herbs drop to the member at 1 in 10, once each.
+    for (mob, herb) in [(20644, 3832), (20685, 3833), (20576, 3834)] {
+        killed_by_with(&mut w, mob, MEMBER, &[0]);
+        assert_eq!(item_count(&w, MEMBER, herb), 0, "roll 0 misses");
+        killed_by_with(&mut w, mob, MEMBER, &[1]);
+        killed_by_with(&mut w, mob, MEMBER, &[1]);
+        assert_eq!(item_count(&w, MEMBER, herb), 1, "only while the leader needs it");
+        assert_eq!(w.forced_rolls_front(), Some(1), "no roll once the herb is found");
+        w.clear_forced_rolls();
+    }
+
+    // Athrea's chests: four bingos win the Blood of Eva.
+    assert_eq!(member_talk(&mut w, &mut member_rx, athrea, Q501), Some(page(Q501, "30758-01.htm", athrea)));
+    w.force_rolls([0; 16]);
+    assert_eq!(
+        member_event(&mut w, &mut member_rx, Q501, "30758-03.htm"),
+        Some(page(Q501, "30758-03.htm", athrea))
+    );
+    w.clear_forced_rolls();
+    let chests = npcs_of(&mut w, 27173);
+    assert_eq!(chests.len(), 16);
+    assert_eq!(member_talk(&mut w, &mut member_rx, athrea, Q501), Some(page(Q501, "30758-05.htm", athrea)));
+    let leader_var = |w: &World, var: &str| quest_of(w, PLAYER, Q501).unwrap().vars.get(var).cloned();
+    for (i, &chest) in chests.iter().take(4).enumerate() {
+        w.force_rolls([0]);
+        npc::npc_do_die(&mut w, chest, MEMBER);
+        assert_eq!(leader_var(&w, "bingo"), Some((i + 1).to_string()), "chest {i}");
+    }
+    assert_eq!(leader_var(&w, "chests").as_deref(), Some("4"));
+    assert_eq!(member_talk(&mut w, &mut member_rx, athrea, Q501), Some(page(Q501, "30758-08.htm", athrea)));
+    assert_eq!(item_count(&w, MEMBER, BLOOD_OF_EVA), 1);
+
+    // The member trades the herbs and the blood to the leader.
+    for item in HERBS.into_iter().chain([BLOOD_OF_EVA]) {
+        give(&mut w, item, 1);
+    }
+    talk_page!(w, rx, kalis, Q501, "30759-08.htm");
+    assert_eq!(quest_cond(&w, PLAYER, Q501), Some(4));
+    talk_page!(w, rx, kalis, Q501, "30759-11.htm");
+    talk_page!(w, rx, rodemai, Q501, "30756-09.htm");
+    assert_eq!(item_count(&w, PLAYER, PROOF_OF_ALLIANCE), 1);
+    assert!(quest_of(&w, PLAYER, Q501).is_none());
+}
+
+/// Without the poison, Kalis sends the leader back to state 1.
+#[test]
+fn q00501_kalis_restarts_an_unpoisoned_leader() {
+    let (mut w, mut rx, n) = setup(40, &q501_items(), &[30759]);
+    make_clan(&mut w, 3, true);
+    seed_quest(&mut w, Q501, true, &[("cond", "3"), ("state", "3"), ("need_harit", "1")]);
+    give(&mut w, 3872, 1);
+    talk_page!(w, rx, n[0], Q501, "30759-09.htm");
+    assert_eq!(quest_cond(&w, PLAYER, Q501), Some(1));
+    assert_eq!(item_count(&w, PLAYER, 3872), 0, "antidote recipe list taken");
 }
