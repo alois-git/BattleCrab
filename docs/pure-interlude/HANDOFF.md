@@ -66,7 +66,9 @@ Merged into `pure-interlude` (each from an agent worktree branch, then verified:
 - Pet quests Q419–Q422 (branch `quests-q419-q422`): all 4 ported, 11 tests in
   `quests_tests/ct0_pets.rs`. Helpers in `game_loop/quests/ctx_pets.rs` (pet row hand-over to a new
   collar, live minions, summon npc id, PK setter) and `DbCommand::MovePetRow`. 199/344 ported.
-- Next, in the user's order: the rest of the inventory, one agent at a time. Q999 Tutorial + `ai/others/NewbieHelper` is the
+- Village quests Q264–Q299 (branch `quests-q264-q299`): all 20 ported, 20 tests in
+  `quests_tests/ct0_q264_q299.rs`. No new helpers. 219/344 ported.
+- Next: the rest of the inventory in number order (Q303 on), one agent at a time. Q999 Tutorial + `ai/others/NewbieHelper` is the
   tutorial's missing NPC half.
 Later idea (user): a C4 (protocol 660) variant — Mobius C4 is CT_0 minus augmentation/duels/cursed weapons/
 academy/pledge skills, ~40 packet layouts differ; do it as a chronicle setting after Interlude parity.

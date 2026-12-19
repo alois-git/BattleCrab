@@ -232,6 +232,26 @@ pub mod q00260_orc_hunting;
 pub mod q00261_collectors_dream;
 pub mod q00262_trade_with_the_ivory_tower;
 pub mod q00263_orc_subjugation;
+pub mod q00264_keen_claws;
+pub mod q00265_bonds_of_slavery;
+pub mod q00266_pleas_of_pixies;
+pub mod q00267_wrath_of_verdure;
+pub mod q00271_proof_of_valor;
+pub mod q00272_wrath_of_ancestors;
+pub mod q00273_invaders_of_the_holy_land;
+pub mod q00274_skirmish_with_the_werewolves;
+pub mod q00275_dark_winged_spies;
+pub mod q00276_totem_of_the_hestui;
+pub mod q00277_gatekeepers_offering;
+pub mod q00291_revenge_of_the_redbonnet;
+pub mod q00292_brigands_sweep;
+pub mod q00293_the_hidden_veins;
+pub mod q00294_covert_business;
+pub mod q00295_dreaming_of_the_skies;
+pub mod q00296_tarantulas_spider_silk;
+pub mod q00297_gatekeepers_favor;
+pub mod q00298_lizardmens_conspiracy;
+pub mod q00299_gather_ingredients_for_pie;
 pub mod q00300_hunting_leto_lizardman;
 pub mod q00370_an_elder_sows_seeds;
 pub mod q00401_path_of_the_warrior;
@@ -439,6 +459,26 @@ pub fn build_registry(_soul_crystal_npc_ids_for_q350: Vec<i32>) -> QuestRegistry
         Arc::new(q00261_collectors_dream::Q00261CollectorsDream),
         Arc::new(q00262_trade_with_the_ivory_tower::Q00262TradeWithTheIvoryTower),
         Arc::new(q00263_orc_subjugation::Q00263OrcSubjugation),
+        Arc::new(q00264_keen_claws::Q00264KeenClaws),
+        Arc::new(q00265_bonds_of_slavery::Q00265BondsOfSlavery),
+        Arc::new(q00266_pleas_of_pixies::Q00266PleasOfPixies),
+        Arc::new(q00267_wrath_of_verdure::Q00267WrathOfVerdure),
+        Arc::new(q00271_proof_of_valor::Q00271ProofOfValor),
+        Arc::new(q00272_wrath_of_ancestors::Q00272WrathOfAncestors),
+        Arc::new(q00273_invaders_of_the_holy_land::Q00273InvadersOfTheHolyLand),
+        Arc::new(q00274_skirmish_with_the_werewolves::Q00274SkirmishWithTheWerewolves),
+        Arc::new(q00275_dark_winged_spies::Q00275DarkWingedSpies),
+        Arc::new(q00276_totem_of_the_hestui::Q00276TotemOfTheHestui),
+        Arc::new(q00277_gatekeepers_offering::Q00277GatekeepersOffering),
+        Arc::new(q00291_revenge_of_the_redbonnet::Q00291RevengeOfTheRedbonnet),
+        Arc::new(q00292_brigands_sweep::Q00292BrigandsSweep),
+        Arc::new(q00293_the_hidden_veins::Q00293TheHiddenVeins),
+        Arc::new(q00294_covert_business::Q00294CovertBusiness),
+        Arc::new(q00295_dreaming_of_the_skies::Q00295DreamingOfTheSkies),
+        Arc::new(q00296_tarantulas_spider_silk::Q00296TarantulasSpiderSilk),
+        Arc::new(q00297_gatekeepers_favor::Q00297GatekeepersFavor),
+        Arc::new(q00298_lizardmens_conspiracy::Q00298LizardmensConspiracy),
+        Arc::new(q00299_gather_ingredients_for_pie::Q00299GatherIngredientsForPie),
         Arc::new(q00300_hunting_leto_lizardman::Q00300HuntingLetoLizardman),
         Arc::new(q00641_attack_sailren::Q00641AttackSailren),
         Arc::new(q00652_an_aged_ex_adventurer::Q00652AnAgedExAdventurer::new()),

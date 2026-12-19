@@ -165,26 +165,26 @@ num	dir	description	java_loc	htm	features	rust_file	status	batch
 261	Q00261_CollectorsDream	Collector's Dream	112	5	kill	q00261_collectors_dream.rs	ported	-
 262	Q00262_TradeWithTheIvoryTower	Trade with the Ivory Tower	109	5	kill	q00262_trade_with_the_ivory_tower.rs	ported	-
 263	Q00263_OrcSubjugation	Orc Subjugation	127	8	kill	q00263_orc_subjugation.rs	ported	-
-264	Q00264_KeenClaws	Keen Claws	144	5	kill		new	1
-265	Q00265_BondsOfSlavery	Chains of Slavery	151	8	kill,tutorial,playerVars,newbie		new	1
-266	Q00266_PleasOfPixies	Pleas of Pixies	192	6	kill		new	1
-267	Q00267_WrathOfVerdure	Wrath of Verdure	125	8	kill		new	1
-271	Q00271_ProofOfValor	Proof of Valor	125	8	kill		new	1
-272	Q00272_WrathOfAncestors	Wrath of Ancestors	118	6	kill		new	1
-273	Q00273_InvadersOfTheHolyLand	Invaders of the Holy Land	163	9	kill,tutorial,playerVars,newbie		new	1
-274	Q00274_SkirmishWithTheWerewolves	Skirmish with the Werewolves	132	8	kill		new	1
-275	Q00275_DarkWingedSpies	Dark Winged Spies	156	6	kill,spawn		new	1
-276	Q00276_TotemOfTheHestui	Totem of the Hestui	143	6	kill,spawn		new	1
-277	Q00277_GatekeepersOffering	Gatekeeper's Offering	110	5	kill		new	1
-291	Q00291_RevengeOfTheRedbonnet	Revenge of the Redbonnet	130	5	kill		new	1
-292	Q00292_BrigandsSweep	Brigands Sweep	225	13	kill		new	1
-293	Q00293_TheHiddenVeins	The Hidden Veins	211	13	kill,tutorial,playerVars,newbie		new	1
-294	Q00294_CovertBusiness	Covert Business	144	7	kill		new	1
-295	Q00295_DreamingOfTheSkies	Dreaming of the Skies	117	6	kill		new	1
-296	Q00296_TarantulasSpiderSilk	Tarantula's Spider Silk	166	11	kill		new	1
-297	Q00297_GatekeepersFavor	Gatekeeper's Favor	111	5	kill		new	1
-298	Q00298_LizardmensConspiracy	Lizardmen's Conspiracy	216	10	kill,party		new	1
-299	Q00299_GatherIngredientsForPie	Gather Ingredients for Pie	249	21	kill,party		new	1
+264	Q00264_KeenClaws	Keen Claws	144	5	kill	q00264_keen_claws.rs	ported	-
+265	Q00265_BondsOfSlavery	Chains of Slavery	151	8	kill,tutorial,playerVars,newbie	q00265_bonds_of_slavery.rs	ported	-
+266	Q00266_PleasOfPixies	Pleas of Pixies	192	6	kill	q00266_pleas_of_pixies.rs	ported	-
+267	Q00267_WrathOfVerdure	Wrath of Verdure	125	8	kill	q00267_wrath_of_verdure.rs	ported	-
+271	Q00271_ProofOfValor	Proof of Valor	125	8	kill	q00271_proof_of_valor.rs	ported	-
+272	Q00272_WrathOfAncestors	Wrath of Ancestors	118	6	kill	q00272_wrath_of_ancestors.rs	ported	-
+273	Q00273_InvadersOfTheHolyLand	Invaders of the Holy Land	163	9	kill,tutorial,playerVars,newbie	q00273_invaders_of_the_holy_land.rs	ported	-
+274	Q00274_SkirmishWithTheWerewolves	Skirmish with the Werewolves	132	8	kill	q00274_skirmish_with_the_werewolves.rs	ported	-
+275	Q00275_DarkWingedSpies	Dark Winged Spies	156	6	kill,spawn	q00275_dark_winged_spies.rs	ported	-
+276	Q00276_TotemOfTheHestui	Totem of the Hestui	143	6	kill,spawn	q00276_totem_of_the_hestui.rs	ported	-
+277	Q00277_GatekeepersOffering	Gatekeeper's Offering	110	5	kill	q00277_gatekeepers_offering.rs	ported	-
+291	Q00291_RevengeOfTheRedbonnet	Revenge of the Redbonnet	130	5	kill	q00291_revenge_of_the_redbonnet.rs	ported	-
+292	Q00292_BrigandsSweep	Brigands Sweep	225	13	kill	q00292_brigands_sweep.rs	ported	-
+293	Q00293_TheHiddenVeins	The Hidden Veins	211	13	kill,tutorial,playerVars,newbie	q00293_the_hidden_veins.rs	ported	-
+294	Q00294_CovertBusiness	Covert Business	144	7	kill	q00294_covert_business.rs	ported	-
+295	Q00295_DreamingOfTheSkies	Dreaming of the Skies	117	6	kill	q00295_dreaming_of_the_skies.rs	ported	-
+296	Q00296_TarantulasSpiderSilk	Tarantula's Spider Silk	166	11	kill	q00296_tarantulas_spider_silk.rs	ported	-
+297	Q00297_GatekeepersFavor	Gatekeeper's Favor	111	5	kill	q00297_gatekeepers_favor.rs	ported	-
+298	Q00298_LizardmensConspiracy	Lizardmen's Conspiracy	216	10	kill,party	q00298_lizardmens_conspiracy.rs	ported	-
+299	Q00299_GatherIngredientsForPie	Gather Ingredients for Pie	249	21	kill,party	q00299_gather_ingredients_for_pie.rs	ported	-
 300	Q00300_HuntingLetoLizardman	Hunting Leto Lizardman	137	7	kill,party	q00300_hunting_leto_lizardman.rs	ported	-
 303	Q00303_CollectArrowheads	Collect Arrowheads	110	5	kill		new	1
 306	Q00306_CrystalOfFireAndIce	Crystals of Fire and Ice	131	7	kill		new	1
@@ -203,8 +203,8 @@ num	dir	description	java_loc	htm	features	rust_file	status	batch
 331	Q00331_ArrowOfVengeance	Arrow of Vengeance	136	7	kill		new	1
 333	Q00333_HuntOfTheBlackLion	Hunt of the Black Lion	791	95	kill		new	1
 334	Q00334_TheWishingPotion	The Wishing Potion	584	29	kill,spawn		new	1
-335	Q00335_TheSongOfTheHunter	Song of the Hunter	984	102	kill,spawn,say		new	2
-336	Q00336_CoinsOfMagic	Coins of Magic	1819	487	kill,dropRandomly,memo		new	2
+335	Q00335_TheSongOfTheHunter	Song of the Hunter	984	102	kill,spawn,say		new	1
+336	Q00336_CoinsOfMagic	Coins of Magic	1819	487	kill,dropRandomly,memo		new	1
 337	Q00337_AudienceWithTheLandDragon	Audience with the Land Dragon	642	49	kill,attack,spawn		new	2
 338	Q00338_AlligatorHunter	Alligator Hunter	119	10	kill,party		new	2
 340	Q00340_SubjugationOfLizardmen	Subjugation of Lizardmen	291	27	kill,party,spawn		new	2
@@ -218,18 +218,18 @@ num	dir	description	java_loc	htm	features	rust_file	status	batch
 351	Q00351_BlackSwan	Black Swan	172	16	kill		new	2
 352	Q00352_HelpRoodRaiseANewPet	Help Rood Raise A New Pet!	136	11	kill		new	2
 353	Q00353_PowerOfDarkness	Power of Darkness	102	8	kill		new	2
-354	Q00354_ConquestOfAlligatorIsland	Conquest of Alligator Island	171	13	kill,party,dropRandomly		new	3
-355	Q00355_FamilyHonor	Family Honor	219	19	kill,dropRandomly		new	3
-356	Q00356_DigUpTheSeaOfSpores	Dig Up the Sea of Spores!	205	17	kill		new	3
-357	Q00357_WarehouseKeepersAmbition	Warehouse Keeper's Ambition	138	10	kill,party,dropRandomly		new	3
-358	Q00358_IllegitimateChildOfTheGoddess	Illegitimate Child of A Goddess	121	7	kill		new	3
-359	Q00359_ForASleeplessDeadman	For Sleepless Deadmen	144	10	kill		new	3
-360	Q00360_PlunderTheirSupplies	Plunder Their Supplies	137	8	kill		new	3
-362	Q00362_BardsMandolin	Bard's Mandolin	161	16			new	3
-363	Q00363_SorrowfulSoundOfFlute	Sorrowful Sound of Flute	198	18			new	3
-364	Q00364_JovialAccordion	Jovial Accordion	242	24			new	3
-365	Q00365_DevilsLegacy	Devil's Legacy	216	13	kill,party,dropRandomly		new	3
-366	Q00366_SilverHairedShaman	Silver Haired Shaman	114	7	kill,party,dropRandomly		new	3
+354	Q00354_ConquestOfAlligatorIsland	Conquest of Alligator Island	171	13	kill,party,dropRandomly		new	2
+355	Q00355_FamilyHonor	Family Honor	219	19	kill,dropRandomly		new	2
+356	Q00356_DigUpTheSeaOfSpores	Dig Up the Sea of Spores!	205	17	kill		new	2
+357	Q00357_WarehouseKeepersAmbition	Warehouse Keeper's Ambition	138	10	kill,party,dropRandomly		new	2
+358	Q00358_IllegitimateChildOfTheGoddess	Illegitimate Child of A Goddess	121	7	kill		new	2
+359	Q00359_ForASleeplessDeadman	For Sleepless Deadmen	144	10	kill		new	2
+360	Q00360_PlunderTheirSupplies	Plunder Their Supplies	137	8	kill		new	2
+362	Q00362_BardsMandolin	Bard's Mandolin	161	16			new	2
+363	Q00363_SorrowfulSoundOfFlute	Sorrowful Sound of Flute	198	18			new	2
+364	Q00364_JovialAccordion	Jovial Accordion	242	24			new	2
+365	Q00365_DevilsLegacy	Devil's Legacy	216	13	kill,party,dropRandomly		new	2
+366	Q00366_SilverHairedShaman	Silver Haired Shaman	114	7	kill,party,dropRandomly		new	2
 367	Q00367_ElectrifyingRecharge	Electrifying Recharge!	202	9	spellFin		new	3
 368	Q00368_TrespassingIntoTheHolyGround	Trespassing into the Sacred Area	120	7	kill,party		new	3
 369	Q00369_CollectorOfJewels	Collector of Jewels	168	10	kill,party,dropRandomly,memo		new	3
@@ -272,9 +272,9 @@ num	dir	description	java_loc	htm	features	rust_file	status	batch
 420	Q00420_LittleWing	Little Wing	963	77	kill,say,teleport	q00420_little_wing.rs	ported	-
 421	Q00421_LittleWingsBigAdventure	Little Wing's Big Adventure	391	25	kill,attack,spawn,say,cast,pet	q00421_little_wings_big_adventure.rs	ported	-
 422	Q00422_RepentYourSins	Repent Your Sins	471	40	kill,party,subclass,pet	q00422_repent_your_sins.rs	ported	-
-426	Q00426_QuestForFishingShot	Quest for Fishing Shot	410	47	kill,party,fishing		new	4
-431	Q00431_WeddingMarch	Wedding March	130	7	kill,party		new	4
-432	Q00432_BirthdayPartySong	Birthday Party Song	114	7	kill,party		new	4
+426	Q00426_QuestForFishingShot	Quest for Fishing Shot	410	47	kill,party,fishing		new	3
+431	Q00431_WeddingMarch	Wedding March	130	7	kill,party		new	3
+432	Q00432_BirthdayPartySong	Birthday Party Song	114	7	kill,party		new	3
 501	Q00501_ProofOfClanAlliance	Proof of Clan Alliance	580	40	kill,timer,spawn,say,clan,cast,bingo	q00501_proof_of_clan_alliance.rs	ported	-
 503	Q00503_PursuitOfClanAmbition	Pursuit of Clan Ambition!	925	86	kill,attack,dropRandomly,spawn,say,clan,playerVars	q00503_pursuit_of_clan_ambition.rs	ported	-
 504	Q00504_CompetitionForTheBanditStronghold	Competition for the Bandit Stronghold	161	8	kill,htmReplace,clan,siege	q00504_competition_for_the_bandit_stronghold.rs	ported	-
@@ -282,8 +282,8 @@ num	dir	description	java_loc	htm	features	rust_file	status	batch
 508	Q00508_AClansReputation	A Clan's Reputation	200	29	kill,clan,radar	q00508_a_clans_reputation.rs	ported	-
 509	Q00509_AClansFame	The Clan's Prestige	189	23	kill,clan,radar	q00509_a_clans_fame.rs	ported	-
 510	Q00510_AClansPrestige	A Clan's Reputation	138	8	kill,clan	q00510_a_clans_prestige.rs	ported	-
-601	Q00601_WatchingEyes	Watching Eyes	149	7	kill,party		new	4
-602	Q00602_ShadowOfLight	Shadow of Light	147	7	kill,party		new	4
+601	Q00601_WatchingEyes	Watching Eyes	149	7	kill,party		new	3
+602	Q00602_ShadowOfLight	Shadow of Light	147	7	kill,party		new	3
 603	Q00603_DaimonTheWhiteEyedPart1	Daimon the White-Eyed - Part 1	296	26	kill,party		new	4
 604	Q00604_DaimonTheWhiteEyedPart2	Daimon the White-Eyed - Part 2	290	14	kill,timer,spawn,spawnId,say,memo,forEach		new	4
 605	Q00605_AllianceWithKetraOrcs	Alliance with Ketra Orcs	356	28	kill,party		new	4
@@ -307,8 +307,8 @@ num	dir	description	java_loc	htm	features	rust_file	status	batch
 623	Q00623_TheFinestFood	The Finest Food	202	7	kill,party		new	4
 624	Q00624_TheFinestIngredientsPart1	The Finest Ingredients - Part 1	187	7	kill,party		new	4
 625	Q00625_TheFinestIngredientsPart2	The Finest Ingredients - Part 2	318	14	kill,timer,spawn,spawnId,say,forEach		new	4
-626	Q00626_ADarkTwilight	A Dark Twilight	179	8	kill,party		new	5
-627	Q00627_HeartInSearchOfPower	Heart in Search of Power	214	14	kill		new	5
+626	Q00626_ADarkTwilight	A Dark Twilight	179	8	kill,party		new	4
+627	Q00627_HeartInSearchOfPower	Heart in Search of Power	214	14	kill		new	4
 628	Q00628_HuntGoldenRam	Hunt of the Golden Ram Mercenary Force	219	13	kill,party		new	5
 629	Q00629_CleanUpTheSwampOfScreams	Clean up the Swamp of Screams	162	10	kill,party		new	5
 631	Q00631_DeliciousTopChoiceMeat	Delicious Top Choice Meat	191	8	kill,party		new	5
