@@ -203,7 +203,7 @@ num	dir	description	java_loc	htm	features	rust_file	status	batch
 331	Q00331_ArrowOfVengeance	Arrow of Vengeance	136	7	kill		new	1
 333	Q00333_HuntOfTheBlackLion	Hunt of the Black Lion	791	95	kill		new	1
 334	Q00334_TheWishingPotion	The Wishing Potion	584	29	kill,spawn		new	1
-335	Q00335_TheSongOfTheHunter	Song of the Hunter	984	102	kill,spawn,say		new	1
+335	Q00335_TheSongOfTheHunter	Song of the Hunter	984	102	kill,spawn,say		new	2
 336	Q00336_CoinsOfMagic	Coins of Magic	1819	487	kill,dropRandomly,memo		new	2
 337	Q00337_AudienceWithTheLandDragon	Audience with the Land Dragon	642	49	kill,attack,spawn		new	2
 338	Q00338_AlligatorHunter	Alligator Hunter	119	10	kill,party		new	2
@@ -220,15 +220,15 @@ num	dir	description	java_loc	htm	features	rust_file	status	batch
 353	Q00353_PowerOfDarkness	Power of Darkness	102	8	kill		new	2
 354	Q00354_ConquestOfAlligatorIsland	Conquest of Alligator Island	171	13	kill,party,dropRandomly		new	2
 355	Q00355_FamilyHonor	Family Honor	219	19	kill,dropRandomly		new	2
-356	Q00356_DigUpTheSeaOfSpores	Dig Up the Sea of Spores!	205	17	kill		new	2
-357	Q00357_WarehouseKeepersAmbition	Warehouse Keeper's Ambition	138	10	kill,party,dropRandomly		new	2
-358	Q00358_IllegitimateChildOfTheGoddess	Illegitimate Child of A Goddess	121	7	kill		new	2
-359	Q00359_ForASleeplessDeadman	For Sleepless Deadmen	144	10	kill		new	2
-360	Q00360_PlunderTheirSupplies	Plunder Their Supplies	137	8	kill		new	2
-362	Q00362_BardsMandolin	Bard's Mandolin	161	16			new	2
-363	Q00363_SorrowfulSoundOfFlute	Sorrowful Sound of Flute	198	18			new	2
-364	Q00364_JovialAccordion	Jovial Accordion	242	24			new	2
-365	Q00365_DevilsLegacy	Devil's Legacy	216	13	kill,party,dropRandomly		new	2
+356	Q00356_DigUpTheSeaOfSpores	Dig Up the Sea of Spores!	205	17	kill		new	3
+357	Q00357_WarehouseKeepersAmbition	Warehouse Keeper's Ambition	138	10	kill,party,dropRandomly		new	3
+358	Q00358_IllegitimateChildOfTheGoddess	Illegitimate Child of A Goddess	121	7	kill		new	3
+359	Q00359_ForASleeplessDeadman	For Sleepless Deadmen	144	10	kill		new	3
+360	Q00360_PlunderTheirSupplies	Plunder Their Supplies	137	8	kill		new	3
+362	Q00362_BardsMandolin	Bard's Mandolin	161	16			new	3
+363	Q00363_SorrowfulSoundOfFlute	Sorrowful Sound of Flute	198	18			new	3
+364	Q00364_JovialAccordion	Jovial Accordion	242	24			new	3
+365	Q00365_DevilsLegacy	Devil's Legacy	216	13	kill,party,dropRandomly		new	3
 366	Q00366_SilverHairedShaman	Silver Haired Shaman	114	7	kill,party,dropRandomly		new	3
 367	Q00367_ElectrifyingRecharge	Electrifying Recharge!	202	9	spellFin		new	3
 368	Q00368_TrespassingIntoTheHolyGround	Trespassing into the Sacred Area	120	7	kill,party		new	3
@@ -269,19 +269,19 @@ num	dir	description	java_loc	htm	features	rust_file	status	batch
 417	Q00417_PathOfTheScavenger	Path to become a Scavenger	541	53	kill,spawn	q00417_path_of_the_scavenger.rs	ported	-
 418	Q00418_PathOfTheArtisan	Path to an Artisan	422	65	kill	q00418_path_of_the_artisan.rs	ported	-
 419	Q00419_GetAPet	Get a Pet	358	37	kill		new	3
-420	Q00420_LittleWing	Little Wing	963	77	kill,say,teleport		new	3
-421	Q00421_LittleWingsBigAdventure	Little Wing's Big Adventure	391	25	kill,attack,spawn,say,cast,pet		new	3
-422	Q00422_RepentYourSins	Repent Your Sins	471	40	kill,party,subclass,pet		new	3
-426	Q00426_QuestForFishingShot	Quest for Fishing Shot	410	47	kill,party,fishing		new	3
+420	Q00420_LittleWing	Little Wing	963	77	kill,say,teleport		new	4
+421	Q00421_LittleWingsBigAdventure	Little Wing's Big Adventure	391	25	kill,attack,spawn,say,cast,pet		new	4
+422	Q00422_RepentYourSins	Repent Your Sins	471	40	kill,party,subclass,pet		new	4
+426	Q00426_QuestForFishingShot	Quest for Fishing Shot	410	47	kill,party,fishing		new	4
 431	Q00431_WeddingMarch	Wedding March	130	7	kill,party		new	4
 432	Q00432_BirthdayPartySong	Birthday Party Song	114	7	kill,party		new	4
-501	Q00501_ProofOfClanAlliance	Proof of Clan Alliance	580	40	kill,timer,spawn,say,clan,cast,bingo		new	4
-503	Q00503_PursuitOfClanAmbition	Pursuit of Clan Ambition!	925	86	kill,attack,dropRandomly,spawn,say,clan,playerVars		new	4
-504	Q00504_CompetitionForTheBanditStronghold	Competition for the Bandit Stronghold	161	8	kill,htmReplace,clan,siege		new	4
-505	Q00505_BloodOffering	Blood Offering	169	4	sevenSigns,teleport		new	4
-508	Q00508_AClansReputation	A Clan's Reputation	200	29	kill,clan,radar		new	4
-509	Q00509_AClansFame	The Clan's Prestige	189	23	kill,clan,radar		new	4
-510	Q00510_AClansPrestige	A Clan's Reputation	138	8	kill,clan		new	4
+501	Q00501_ProofOfClanAlliance	Proof of Clan Alliance	580	40	kill,timer,spawn,say,clan,cast,bingo	q00501_proof_of_clan_alliance.rs	ported	-
+503	Q00503_PursuitOfClanAmbition	Pursuit of Clan Ambition!	925	86	kill,attack,dropRandomly,spawn,say,clan,playerVars	q00503_pursuit_of_clan_ambition.rs	ported	-
+504	Q00504_CompetitionForTheBanditStronghold	Competition for the Bandit Stronghold	161	8	kill,htmReplace,clan,siege	q00504_competition_for_the_bandit_stronghold.rs	ported	-
+505	Q00505_BloodOffering	Blood Offering	169	4	sevenSigns,teleport	q00505_blood_offering.rs	ported	-
+508	Q00508_AClansReputation	A Clan's Reputation	200	29	kill,clan,radar	q00508_a_clans_reputation.rs	ported	-
+509	Q00509_AClansFame	The Clan's Prestige	189	23	kill,clan,radar	q00509_a_clans_fame.rs	ported	-
+510	Q00510_AClansPrestige	A Clan's Reputation	138	8	kill,clan	q00510_a_clans_prestige.rs	ported	-
 601	Q00601_WatchingEyes	Watching Eyes	149	7	kill,party		new	4
 602	Q00602_ShadowOfLight	Shadow of Light	147	7	kill,party		new	4
 603	Q00603_DaimonTheWhiteEyedPart1	Daimon the White-Eyed - Part 1	296	26	kill,party		new	4
@@ -302,7 +302,7 @@ num	dir	description	java_loc	htm	features	rust_file	status	batch
 618	Q00618_IntoTheFlame	Into the Flame	179	11	kill,party		new	4
 619	Q00619_RelicsOfTheOldEmpire	Relics of the Old Empire	932	9	kill,party,dropRandomly		new	4
 620	Q00620_FourGoblets	Four Goblets	618	60	kill,party,teleport		new	4
-621	Q00621_EggDelivery	Egg Delivery	284	25			new	4
+621	Q00621_EggDelivery	Egg Delivery	284	25			new	5
 622	Q00622_SpecialtyLiquorDelivery	Specialty Liquor Delivery	272	23			new	5
 623	Q00623_TheFinestFood	The Finest Food	202	7	kill,party		new	5
 624	Q00624_TheFinestIngredientsPart1	The Finest Ingredients - Part 1	187	7	kill,party		new	5

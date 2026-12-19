@@ -423,3 +423,175 @@ fn q00501_kalis_restarts_an_unpoisoned_leader() {
     assert_eq!(quest_cond(&w, PLAYER, Q501), Some(1));
     assert_eq!(item_count(&w, PLAYER, 3872), 0, "antidote recipe list taken");
 }
+
+// ---------------------------------------------------------------------------
+// Q503 Pursuit of Clan Ambition!
+// ---------------------------------------------------------------------------
+
+const Q503: &str = "Q00503_PursuitOfClanAmbition";
+const SEAL_OF_ASPIRATION: i32 = 3870;
+const SCEPTER_OF_JUDGMENT: i32 = 3869;
+const IMPERIAL_KEY: i32 = 3847;
+
+fn q503_items() -> Vec<(i32, &'static str, bool)> {
+    let mut items = quest_rows([3838, 3839, 3840, 3841, 3842, 3843, 3844, 3845, 3846, 3847, 3866, 3867, 3868, 3869, 3871]);
+    items.push((SEAL_OF_ASPIRATION, "Seal of Aspiration", false));
+    items
+}
+
+#[test]
+fn q00503_gustav_gates() {
+    let (mut w, mut rx, n) = setup(40, &q503_items(), &[30760]);
+    talk_page!(w, rx, n[0], Q503, "30760-01.htm");
+    make_clan(&mut w, 4, false);
+    talk_page!(w, rx, n[0], Q503, "30760-04t.htm");
+    make_clan(&mut w, 3, true);
+    talk_page!(w, rx, n[0], Q503, "30760-02.htm");
+    make_clan(&mut w, 4, true);
+    give(&mut w, SEAL_OF_ASPIRATION, 1);
+    talk_page!(w, rx, n[0], Q503, "30760-03.htm");
+}
+
+/// The three parts, with a clan member online who gets the leader's quest
+/// and whose kills count for the leader.
+#[test]
+fn q00503_full_pursuit() {
+    let npcs = [30760, 30645, 30763, 30762, 30761, 30512, 30764, 30868, 30766];
+    let (mut w, mut rx, n) = setup(40, &q503_items(), &npcs);
+    let (gustav, martien, kurtz, lutz, fritz, kusto, balthazar, rodemai, cleo) =
+        (n[0], n[1], n[2], n[3], n[4], n[5], n[6], n[7], n[8]);
+    for (id, kind) in [(27178, "Monster"), (27179, "Monster"), (30765, "Folk"), (30759, "Folk"), (30758, "Folk")] {
+        register_npc(&mut w, id, kind, 40);
+    }
+    make_clan(&mut w, 4, true);
+    let mut member_rx = add_member(&mut w);
+    w.clans.get_mut(&CLAN_ID).unwrap().members = [PLAYER, MEMBER]
+        .into_iter()
+        .map(|char_id| crate::model::clan::ClanMember {
+            char_id,
+            name: format!("P{char_id}"),
+            level: 40,
+            class_id: 0,
+            sex: 0,
+            race: 0,
+            power_grade: 5,
+            title: String::new(),
+            pledge_type: 0,
+            apprentice: 0,
+            sponsor: 0,
+        })
+        .collect();
+
+    // Part 1: the eggs.
+    talk_page!(w, rx, gustav, Q503, "30760-04.htm");
+    event_page!(w, rx, gustav, Q503, "30760-08.htm", "30760-08.htm");
+    talk_page!(w, rx, martien, Q503, "30645-02.htm");
+    event_page!(w, rx, martien, Q503, "30645-03.htm", "30645-03.htm");
+    assert_eq!(quest_cond(&w, PLAYER, Q503), Some(2));
+    assert_eq!(quest_cond(&w, MEMBER, Q503), Some(2), "the member gets the leader's quest");
+    assert_eq!(member_talk(&mut w, &mut member_rx, martien, Q503), Some(page(Q503, "30645-01.htm", martien)));
+    talk_page!(w, rx, kurtz, Q503, "30763-01.htm");
+    event_page!(w, rx, kurtz, Q503, "30763-02.htm", "30763-02.htm");
+    talk_page!(w, rx, lutz, Q503, "30762-01.htm");
+    event_page!(w, rx, lutz, Q503, "30762-02.htm", "30762-02.htm");
+    talk_page!(w, rx, fritz, Q503, "30761-01.htm");
+    event_page!(w, rx, fritz, Q503, "30761-02.htm", "30761-02.htm");
+    assert_eq!(npcs_of(&mut w, 27178).len(), 4, "two Blitz Wyrms from each corpse");
+    for _ in 0..4 {
+        killed_by(&mut w, 27178, MEMBER);
+    }
+    assert_eq!(item_count(&w, PLAYER, 3840), 10, "Blitz Wyrm eggs, to the leader");
+    assert_eq!(item_count(&w, PLAYER, 3839), 10, "Mist Drake eggs from the corpses");
+    // Ten Mist Drake eggs already: that drop stops before its roll.
+    killed_by_with(&mut w, 20137, MEMBER, &[0]);
+    assert_eq!(item_count(&w, PLAYER, 3841), 1, "a drake egg");
+    assert_eq!(w.forced_rolls_front(), None);
+    give(&mut w, 3841, 9);
+    give(&mut w, 3842, 10);
+    talk_page!(w, rx, martien, Q503, "30645-05.htm");
+    assert_eq!(quest_cond(&w, PLAYER, Q503), Some(3));
+
+    // Part 2: the Titan's powerstones.
+    assert_eq!(member_talk(&mut w, &mut member_rx, gustav, Q503), Some(page(Q503, "30760-11t.htm", gustav)));
+    talk_page!(w, rx, gustav, Q503, "30760-11.htm");
+    event_page!(w, rx, gustav, Q503, "30760-12.htm", "30760-12.htm");
+    talk_page!(w, rx, kusto, Q503, "30512-02.htm");
+    event_page!(w, rx, kusto, Q503, "30512-03.htm", "30512-03.htm");
+    talk_page!(w, rx, balthazar, Q503, "30764-04.htm");
+    event_page!(w, rx, balthazar, Q503, "30764-05.htm", "30764-05.htm");
+    event_page!(w, rx, balthazar, Q503, "30764-06.htm", "30764-06.htm");
+    assert_eq!(item_count(&w, PLAYER, 3838), 1, "the powerstone recipe");
+    killed_by_with(&mut w, 20654, MEMBER, &[9]);
+    killed_by_with(&mut w, 20656, MEMBER, &[29]);
+    killed_by_with(&mut w, 20656, MEMBER, &[79]);
+    killed_by_with(&mut w, 20656, MEMBER, &[80]);
+    assert_eq!((item_count(&w, PLAYER, 3846), item_count(&w, PLAYER, 3844), item_count(&w, PLAYER, 3845)), (1, 1, 1));
+    give(&mut w, 3846, 9);
+    give(&mut w, 3844, 9);
+    talk_page!(w, rx, balthazar, Q503, "30764-08.htm");
+    assert_eq!(quest_cond(&w, PLAYER, Q503), Some(6));
+
+    // Part 3: the Imperial Tomb.
+    talk_page!(w, rx, gustav, Q503, "30760-15.htm");
+    event_page!(w, rx, gustav, Q503, "30760-16.htm", "30760-16.htm");
+    talk_page!(w, rx, rodemai, Q503, "30868-02.htm");
+    event_page!(w, rx, rodemai, Q503, "30868-04.htm", "30868-04.htm");
+    talk_page!(w, rx, cleo, Q503, "30766-02.htm");
+    event_page!(w, rx, cleo, Q503, "30766-04.htm", "30766-04.htm");
+    assert_eq!((npcs_of(&mut w, 30759).len(), npcs_of(&mut w, 30758).len()), (1, 1), "Kalis and Athrea");
+    talk_page!(w, rx, rodemai, Q503, "30868-06.htm");
+    event_page!(w, rx, rodemai, Q503, "30868-06a.htm", "30868-06a.htm");
+    assert_eq!(quest_cond(&w, PLAYER, Q503), Some(10));
+    for _ in 0..4 {
+        killed_by(&mut w, 20668, MEMBER);
+    }
+    killed_by_with(&mut w, 20668, MEMBER, &[50]);
+    assert!(npcs_of(&mut w, 27179).is_empty(), "5th guard: 50 misses");
+    killed_by_with(&mut w, 20668, MEMBER, &[49]);
+    assert_eq!(npcs_of(&mut w, 27179).len(), 1, "a Grave Keymaster");
+    for _ in 0..7 {
+        killed_by(&mut w, 27179, MEMBER);
+    }
+    assert_eq!(item_count(&w, PLAYER, IMPERIAL_KEY), 6, "never more than 6");
+    killed_by(&mut w, 27181, MEMBER);
+    let coffer = npcs_of(&mut w, 30765);
+    assert_eq!(coffer.len(), 1, "the Imperial Coffer");
+    assert_eq!(member_talk(&mut w, &mut member_rx, coffer[0], Q503), Some(page(Q503, "30765-02.htm", coffer[0])));
+    talk_page!(w, rx, coffer[0], Q503, "30765-01.htm");
+    event_page!(w, rx, coffer[0], Q503, "OPEN", "30765-03.htm");
+    assert_eq!(item_count(&w, PLAYER, SCEPTER_OF_JUDGMENT), 1);
+    talk_page!(w, rx, gustav, Q503, "30760-19.htm");
+    event_page!(w, rx, gustav, Q503, "30760-20.htm", "30760-20.htm");
+    assert_eq!(item_count(&w, PLAYER, SEAL_OF_ASPIRATION), 1);
+    assert!(quest_of(&w, PLAYER, Q503).is_some_and(|q| q.state == crate::model::quest::state::COMPLETED));
+    assert!(quest_of(&w, MEMBER, Q503).is_none(), "finishQuestToClan");
+}
+
+/// The Imperial Gravekeeper calls 4 slaves at 80/40/20% HP and teleports at
+/// 50/30%, while the leader is at cond 10.
+#[test]
+fn q00503_imperial_gravekeeper() {
+    let (mut w, _rx, _n) = setup(40, &q503_items(), &[]);
+    register_npc(&mut w, 27180, "Monster", 40);
+    make_clan(&mut w, 4, true);
+    seed_quest(&mut w, Q503, true, &[("cond", "10")]);
+    let keeper = 9100;
+    add_test_npc(&mut w, keeper, 27181, "Monster", 40, 30, 0, 0);
+    let set_hp = |w: &mut World, hp: f64| {
+        w.objects.get_component_mut::<model::components::stats::Vitals>(&keeper).unwrap().cur_hp = hp;
+    };
+    let max_hp = f64::from(w.objects.get_component::<model::components::stats::Vitals>(&keeper).unwrap().max_hp);
+    set_hp(&mut w, max_hp * 0.9);
+    quests::notify_attack(&mut w, PLAYER, keeper, 27181, None, false);
+    assert!(npcs_of(&mut w, 27180).is_empty());
+    set_hp(&mut w, max_hp * 0.8);
+    quests::notify_attack(&mut w, PLAYER, keeper, 27181, None, false);
+    assert_eq!(npcs_of(&mut w, 27180).len(), 4);
+    quests::notify_attack(&mut w, PLAYER, keeper, 27181, None, false);
+    assert_eq!(npcs_of(&mut w, 27180).len(), 4, "once per threshold");
+    set_hp(&mut w, max_hp * 0.5);
+    quests::notify_attack(&mut w, PLAYER, keeper, 27181, None, false);
+    let p = w.objects.get_component::<Position>(&keeper).unwrap();
+    assert_eq!((p.x, p.y), (179520, 6464), "teleported");
+    assert!(!w.objects.get_component::<crate::model::npc::Npc>(&keeper).unwrap().can_return_to_spawn_point);
+}

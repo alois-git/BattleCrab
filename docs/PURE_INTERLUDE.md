@@ -400,8 +400,20 @@ Deviations: Q225, Q226 and Q227 guard Java's null-dereference paths. Q230's
 `spu` timer with no NPC, because a timer bound to a deleted NPC never fires
 here (CT_0 fires it), and `stopRespawn`/`startRespawn` have no counterpart.
 Q235's Pure Silver comes only from Q373.
+Q501's statue offering and its `die` timer skip the whole step when the clan
+leader is offline (Java throws halfway through it). Q503 gives the online
+members a copy of the leader's quest state, where Java shares the one
+object; the members' pages read the leader's cond, so nothing shows it. The
+Q503 Imperial Gravekeeper times its Dark Heal on the game clock, not the wall
+clock, and its other cast conditions are the NPC cast's own checks.
+Q508–Q510 and Q503 skip Java's second "leader within 1500" check on kill,
+which the leader lookup already makes.
 
-Open points: Seven Signs (Q505), CT_0 fishing tables (Q426).
+Open points: Seven Signs (Q505: the rift posts answer "no cabal" until it
+exists), clan-hall sieges (Q504: the Bandit Stronghold never opens its
+tryouts until they exist), CT_0 fishing tables (Q426). Both are stubbed
+behind a `TODO` marker in the quest file and counted in
+`crates/tools/tests/coverage_census.rs`.
 
 ## Engine follow-ups (not done here)
 

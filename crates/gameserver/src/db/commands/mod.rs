@@ -132,6 +132,9 @@ pub(crate) async fn run(
                 char_id,
                 quest_names,
             } => characters::delete_quest_rows(&db, char_id, quest_names).await,
+            DbCommand::InsertStartedQuestState { char_ids, quest_name } => {
+                characters::insert_started_quest_state(&db, char_ids, quest_name).await
+            }
             DbCommand::ClearGroundItems => clear_ground_items(&db).await,
             DbCommand::StorePlayer { save } => store_player(&db, &save).await,
             DbCommand::ReserveIds { count } => {

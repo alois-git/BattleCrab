@@ -450,6 +450,14 @@ pub(super) fn think_active(world: &mut World, npc_oid: i32) {
     if !can_move || moving {
         return;
     }
+    // `if (!npc.canReturnToSpawnPoint()) return;`
+    if world
+        .objects
+        .get_component::<npc::Npc>(&npc_oid)
+        .is_some_and(|n| !n.can_return_to_spawn_point)
+    {
+        return;
+    }
     let dist_sq = ((spawn.0 - x) as f64).powi(2) + ((spawn.1 - y) as f64).powi(2);
     if dist_sq > max_drift * max_drift {
         // Drifted out of range with nothing to chase: walk back home.

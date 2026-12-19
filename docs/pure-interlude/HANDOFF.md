@@ -57,8 +57,13 @@ Merged into `pure-interlude` (each from an agent worktree branch, then verified:
   188/344 quests ported, 156 left. Kept CT_0 bugs (in `docs/PURE_INTERLUDE.md`): the second ending of
   Q414 (Tazeer), Q416 (Umos), Q417 (Yasheni) and Q418 (Obi–Hitchi) can never finish; the other ending
   of each works, so every first class can still be earned.
-- Next, in the user's order: clan quests Q501–Q510 (Q505 needs Seven Signs), then pets Q419–Q422, then
-  the rest of the inventory, one agent at a time. Q999 Tutorial + `ai/others/NewbieHelper` is the
+- Clan quests Q501–Q510 (branch `quests-q501-q510`): all 7 ported from CT_0, 15 tests in
+  `quests_tests/ct0_clan.rs`. New `QuestCtx` helpers in `game_loop/quests/ctx_clan.rs` (clan level,
+  clan-quest reputation, clan-wide quest copy/removal, NPC teleport, skill effects, abnormal check),
+  a `DbCommand::InsertStartedQuestState` for offline members, and CT_0's `canReturnToSpawnPoint` on
+  NPCs. Q504 waits on clan-hall sieges and Q505 on the Seven Signs (stubs with `TODO` markers).
+  195/344 quests ported.
+- Next, in the user's order: pets Q419–Q422, then the rest of the inventory, one agent at a time. Q999 Tutorial + `ai/others/NewbieHelper` is the
   tutorial's missing NPC half.
 Later idea (user): a C4 (protocol 660) variant — Mobius C4 is CT_0 minus augmentation/duels/cursed weapons/
 academy/pledge skills, ~40 packet layouts differ; do it as a chronicle setting after Interlude parity.

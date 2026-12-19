@@ -166,7 +166,7 @@ impl<'w> QuestCtx<'w> {
 
     // --- QuestState reads -------------------------------------------------
 
-    fn qs(&self) -> Option<&QuestState> {
+    pub(super) fn qs(&self) -> Option<&QuestState> {
         self.world
             .objects
             .get_component::<Quests>(&self.player)?
