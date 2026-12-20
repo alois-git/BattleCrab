@@ -1,6 +1,6 @@
 //! CT_0 `ai/others` monster behaviours (`scripts/monster_ais.rs`).
 
-use super::ct0_q222_q263::{give, kill_with, quest_rows, said, setup};
+use super::ct0_q222_q263::{give, kill_with, quest_rows, said, set_level, setup};
 use super::*;
 use crate::game_loop::npc::minions::MinionOf;
 use crate::game_loop::quests;
@@ -202,4 +202,82 @@ fn ketra_spares_its_allies_and_punishes_a_traitor() {
     assert_eq!(item_count(&w, PLAYER, MARK_2), 0);
     assert_eq!(item_count(&w, PLAYER, MARK_1), 1, "one level down");
     assert!(quest_of(&w, PLAYER, Q605).is_none(), "the alliance quest is dropped");
+}
+
+fn add_chest(w: &mut World, oid: i32, id: i32) {
+    let mut t = monster_template(id, &[]);
+    t.type_name = "Chest".into();
+    w.data.npc_data.insert_for_test(t);
+    add_test_npc(w, oid, id, "Chest", 40, 50, 0, 0);
+}
+
+fn npc_var(w: &World, oid: i32, key: &str) -> i32 {
+    w.objects.get_component::<Npc>(&oid).unwrap().vars.get(key).copied().unwrap_or(0)
+}
+
+#[test]
+fn a_treasure_box_blows_up_on_the_first_touch_and_then_vanishes() {
+    let (mut w, _rx, _) = setup(40, &[], &[]);
+    let chest = NPC_OID + 10;
+    add_chest(&mut w, chest, 18265);
+    // A skill that merely sees the box, aimed elsewhere, does not set it off.
+    quests::notify_skill_see(&mut w, PLAYER, chest, 18265, 1177, false);
+    assert_eq!(npc_var(&w, chest, "interacted"), 0);
+    quests::notify_attack(&mut w, PLAYER, chest, 18265, None, false);
+    assert_eq!(npc_var(&w, chest, "interacted"), 1);
+
+    quests::notify_spell_finished(&mut w, chest, 18265, 4143, 0);
+    assert!(w.objects.get_component::<Npc>(&chest).is_none(), "the box is gone after its blast");
+}
+
+#[test]
+fn a_mimic_is_left_to_the_monster_ai() {
+    let (mut w, _rx, _) = setup(40, &[], &[]);
+    let mimic = NPC_OID + 10;
+    add_chest(&mut w, mimic, 21671);
+    quests::notify_skill_see(&mut w, PLAYER, mimic, 21671, 1177, true);
+    quests::notify_attack(&mut w, PLAYER, mimic, 21671, None, false);
+    quests::notify_spell_finished(&mut w, mimic, 21671, 4143, 0);
+    assert_eq!(npc_var(&w, mimic, "interacted"), 0);
+    assert!(w.objects.get_component::<Npc>(&mimic).is_some());
+}
+
+fn area_page(dir: &str, file: &str, oid: i32) -> String {
+    crate::data::htm_cache::read_htm(format!("{}data/scripts/ai/areas/{dir}/{file}", crate::data::DIST_GAME))
+        .unwrap_or_else(|| panic!("missing {dir}/{file}"))
+        .replace("%objectId%", &oid.to_string())
+}
+
+#[test]
+fn mozella_lets_only_level_55_and_below_into_cruma_tower() {
+    let (mut w, mut rx, n) = setup(60, &[], &[30483]);
+    drain(&mut rx);
+    assert!(quests::notify_first_talk(&mut w, 1, PLAYER, n[0], 30483));
+    assert_eq!(last_html(&drain(&mut rx)), Some(area_page("CrumaTower", "30483.html", n[0])));
+    w.objects.add_components(&PLAYER, LastFolkNpc(n[0]));
+    assert_eq!(event(&mut w, &mut rx, "CrumaTower", "ENTER"), Some(area_page("CrumaTower", "30483-1.html", n[0])));
+
+    set_level(&mut w, 55);
+    event(&mut w, &mut rx, "CrumaTower", "ENTER");
+    let pos = *w.objects.get_component::<Position>(&PLAYER).unwrap();
+    assert!([17776, 17680].contains(&pos.x) && pos.y == 113968, "teleported into the tower: {pos:?}");
+}
+
+#[test]
+fn the_corpse_of_deadman_spawns_dead() {
+    let (mut w, _rx, _) = setup(40, &[], &[]);
+    add_monster(&mut w, NPC_OID + 10, monster_template(18119, &[]), 50, 0);
+    quests::notify_spawn(&mut w, NPC_OID + 10, 18119);
+    assert!(w.objects.get_component::<Vitals>(&(NPC_OID + 10)).unwrap().dead);
+}
+
+#[test]
+fn the_altar_gatekeeper_announces_once_per_30_seconds() {
+    let (mut w, mut rx, _) = setup(40, &[], &[32051, 32051]);
+    let line = "The door to the 3rd floor of the altar is now open.";
+    drain(&mut rx);
+    quests::notify_spawn(&mut w, NPC_OID, 32051);
+    assert!(said(&drain(&mut rx), line));
+    quests::notify_spawn(&mut w, NPC_OID + 1, 32051);
+    assert!(!said(&drain(&mut rx), line), "the second gatekeeper keeps quiet");
 }

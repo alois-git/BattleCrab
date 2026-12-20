@@ -11,7 +11,7 @@ Status:
 - **missing**: nothing in BattleCrab yet.
 - **custom**: CT_0 custom/event content, off by default; lowest priority.
 
-Counts: classic 69, ct0 22, custom 21, missing 40.
+Counts: classic 69, ct0 26, custom 21, missing 36.
 
 BattleCrab scripts with **no CT_0 counterpart** (Classic-only, their html is
 not in the CT_0 dist, so their NPCs are silent; HuntingGroundsTeleport,
@@ -28,10 +28,10 @@ CT_0), `baby_pets.rs` (core in CT_0), the CastleDoorManager part of
 | `ai/areas/BeastFarm/FeedableBeasts.java` | 622 | classic | `game_loop/servitor/tamed_beast.rs`, `scripts/feedable_beasts.rs` |
 | `ai/areas/BeastFarm/PastureRaiders.java` | 92 | missing |  |
 | `ai/areas/BeastFarm/Tunatun/Tunatun.java` | 110 | classic | `scripts/tunatun.rs`, `scripts/q00020_bring_up_with_love.rs` |
-| `ai/areas/CrumaTower/CrumaTower.java` | 105 | missing |  |
+| `ai/areas/CrumaTower/CrumaTower.java` | 105 | ct0 | `scripts/cruma_tower.rs` |
 | `ai/areas/CrumaTower/SummonPc.java` | 123 | missing |  |
 | `ai/areas/DwarvenVillage/Toma/Toma.java` | 133 | classic | `scheduler.rs`, `game_loop/boot.rs` |
-| `ai/areas/ForestOfTheDead/CorpseOfDeadman.java` | 67 | missing |  |
+| `ai/areas/ForestOfTheDead/CorpseOfDeadman.java` | 67 | ct0 | `scripts/area_spawn_ais.rs` |
 | `ai/areas/ForestOfTheDead/EilhalderVonHellmann.java` | 118 | missing |  |
 | `ai/areas/ForgeOfTheGods/Rooney.java` | 165 | missing | `scripts/q00617_gather_the_flames.rs` |
 | `ai/areas/FrozenLabyrinth/FrozenLabyrinth.java` | 86 | classic | `scripts/frozen_labyrinth.rs` |
@@ -42,7 +42,7 @@ CT_0), `baby_pets.rs` (core in CT_0), the CastleDoorManager part of
 | `ai/areas/ImperialTomb/ImperialTombRooms.java` | 346 | missing |  |
 | `ai/areas/KetraOrcOutpust/KetraOrcSupport/KetraOrcSupport.java` | 278 | classic | `scripts/tribe_support.rs` |
 | `ai/areas/MonasteryOfSilence/MonasteryOfSilence.java` | 262 | missing |  |
-| `ai/areas/PaganTemple/AltarGatekeeper.java` | 77 | missing |  |
+| `ai/areas/PaganTemple/AltarGatekeeper.java` | 77 | ct0 | `scripts/area_spawn_ais.rs` |
 | `ai/areas/PaganTemple/AndreasVanHalter.java` | 489 | missing |  |
 | `ai/areas/PaganTemple/GatekeeperZombie.java` | 109 | missing |  |
 | `ai/areas/PaganTemple/PaganKeys.java` | 129 | classic | `scripts/pagan_keys.rs` |
@@ -78,7 +78,7 @@ CT_0), `baby_pets.rs` (core in CT_0), the CastleDoorManager part of
 | `ai/others/CastleSiegeManager/CastleSiegeManager.java` | 124 | classic | `game_loop/siege/packets.rs`, `scripts/castle_services.rs` |
 | `ai/others/CastleTeleporter/CastleTeleporter.java` | 138 | classic | `scheduler.rs`, `game_loop/npc/area.rs` |
 | `ai/others/CastleWarehouse/CastleWarehouse.java` | 154 | classic | `scripts/castle_services.rs` |
-| `ai/others/Chests.java` | 161 | missing | `scripts/q00501_proof_of_clan_alliance.rs` |
+| `ai/others/Chests.java` | 161 | ct0 | `scripts/chests.rs` |
 | `ai/others/ClanTrader/ClanTrader.java` | 165 | ct0 | `scripts/clan_trader.rs` |
 | `ai/others/ClassMaster/ClassMaster.java` | 1231 | missing | `data/spawn_data.rs` |
 | `ai/others/CoupleMonsters.java` | 134 | ct0 | `scripts/monster_ais.rs` |
