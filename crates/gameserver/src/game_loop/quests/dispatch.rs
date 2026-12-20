@@ -287,11 +287,7 @@ fn inventory_blocks_quest(world: &World, player: i32) -> bool {
     if weight::current_penalty(world, player) >= 3 {
         return true;
     }
-    let size = world
-        .objects
-        .get_component::<crate::model::inventory::Inventory>(&player)
-        .map_or(0, |inv| inv.non_quest_size(&world.data.item_data) + inv.quest_size(&world.data.item_data));
-    size as f64 > f64::from(weight::inventory_limit(world, player)) * 0.9
+    !weight::is_inventory_under_90(world, player)
 }
 
 /// `player.getAllActiveQuests().size()` — STARTED quests with ids 1..19999.
