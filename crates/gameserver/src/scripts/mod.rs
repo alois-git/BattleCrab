@@ -55,6 +55,7 @@ mod mammons;
 mod misc_npcs;
 mod mob_behaviours;
 pub mod monument_of_heroes;
+pub mod guild_master;
 pub mod newbie_helper;
 pub mod newbie_travel_token;
 pub mod nobless_master;
@@ -803,6 +804,7 @@ pub fn build_registry(soul_crystal_npc_ids: Vec<i32>) -> QuestRegistry {
         Arc::new(q00386_stolen_dignity::Q00386StolenDignity),
         Arc::new(alliance_master::AllianceMaster),
         Arc::new(clan_master::ClanMaster),
+        Arc::new(guild_master::GuildMaster::new()),
         Arc::new(newbie_helper::NewbieHelper),
         Arc::new(newbie_travel_token::NewbieTravelToken),
         Arc::new(q00999_tutorial::Q00999Tutorial),

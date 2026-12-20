@@ -402,67 +402,72 @@ fn the_save_carries_hennas_and_shortcuts_for_every_slot() {
 }
 
 // ---------------------------------------------------------------------------
-// The village-master flow (slice 5).
+// The village-master flow: CT_0 `GuildMaster` (`Script GuildMaster Subclass`).
 
-use crate::game_loop::character::subclass::{
-    SUBCLASS_MIN_LEVEL, available_subclasses, can_add_subclass,
-};
+use crate::game_loop::character::subclass::SUBCLASS_MIN_LEVEL;
 
-#[test]
-fn adding_a_subclass_needs_level_75() {
-    let (mut world, _db, _l) = sub_world();
-    let _out = ingame_caster(&mut world, CID, PLAYER, 0, 0);
+const FIGHTER_MASTER: i32 = 30026; // Bitz, Talking Island (human)
+const MASTER_OID: i32 = 9100;
 
-    crate::game_loop::death::set_level(&mut world, PLAYER, SUBCLASS_MIN_LEVEL - 1);
-    assert!(!can_add_subclass(&world, PLAYER), "74 is not enough");
-
-    crate::game_loop::death::set_level(&mut world, PLAYER, SUBCLASS_MIN_LEVEL);
-    assert!(can_add_subclass(&world, PLAYER), "75 is the gate");
-}
-
-#[test]
-fn a_full_slot_list_blocks_adding_even_at_level_75() {
-    let (mut world, _db, _l) = sub_world();
-    world.cfg.character.max_subclass = 1;
-    let _out = ingame_caster(&mut world, CID, PLAYER, 0, 0);
-    crate::game_loop::death::set_level(&mut world, PLAYER, SUBCLASS_MIN_LEVEL);
-    add_subclass(&mut world, PLAYER, 3).unwrap();
-
-    assert!(!can_add_subclass(&world, PLAYER));
-}
-
-#[test]
-fn the_available_list_excludes_the_base_lineage_and_held_classes() {
-    // Against the real datapack, so the class hierarchy and category groups
-    // are the shipped ones rather than a fixture's guess.
+/// A level-75 Gladiator next to a human fighter master, on the real datapack.
+fn guild_master_world() -> (World, tokio::sync::mpsc::UnboundedReceiver<bytes::Bytes>) {
     let (mut world, _db, _l) = combat_test_world();
     world.data = dist::game_data_owned();
-    let _out = ingame_caster(&mut world, CID, PLAYER, 0, 0);
-    // Human Fighter line: base class 0.
-    let avail = available_subclasses(&world, PLAYER);
-    assert!(
-        !avail.is_empty(),
-        "a human fighter has subclasses available"
-    );
-
-    // Every offering is a third-class group entry...
-    for c in &avail {
-        assert!(
-            world.data.categories.contains("THIRD_CLASS_GROUP", *c),
-            "class {c} is not a 3rd-class group entry"
-        );
+    // CT_0's `AltSubclassEverywhere = False`: each master teaches its own kind.
+    world.cfg.character.alt_game_subclass_everywhere = false;
+    world.cfg.character.alt_sub_class_without_quests = true;
+    let mut rx = ingame_player(&mut world, 1, PLAYER, 0, 0, 0);
+    {
+        let p = world.objects.get_component_mut::<Player>(&PLAYER).unwrap();
+        p.class_id = 2;
+        p.base_class_id = 2;
     }
-    // ...and none is Overlord or Warsmith.
-    assert!(!avail.contains(&91), "Overlord is never subclassable");
-    assert!(!avail.contains(&99), "Warsmith is never subclassable");
+    crate::game_loop::death::set_level(&mut world, PLAYER, SUBCLASS_MIN_LEVEL);
+    add_test_npc(&mut world, MASTER_OID, FIGHTER_MASTER, "VillageMaster", 70, 20, 0, 0);
+    world.objects.add_components(&PLAYER, LastFolkNpc(MASTER_OID));
+    drain(&mut rx);
+    (world, rx)
+}
 
-    // Taking one removes it (and its lineage) from the next offering.
-    let taken = avail[0];
-    add_subclass(&mut world, PLAYER, taken).unwrap();
-    assert!(
-        !available_subclasses(&world, PLAYER).contains(&taken),
-        "a held class is not offered again"
-    );
+fn guild_master(world: &mut World, rx: &mut tokio::sync::mpsc::UnboundedReceiver<bytes::Bytes>, args: &str) -> Option<String> {
+    drain(rx);
+    handle_request_bypass_to_server(world, 1, &bypass_body(&format!("Script GuildMaster Subclass {args}")));
+    drain(rx).iter().rev().find_map(|p| decode_npc_html(p))
+}
+
+#[test]
+fn guild_master_offers_its_own_kind_and_adds_the_subclass() {
+    let (mut world, mut rx) = guild_master_world();
+    let html = guild_master(&mut world, &mut rx, "1").expect("add list");
+    // A human fighter master offers Human/Elf fighter third classes only…
+    assert!(html.contains("Subclass 4 3\""), "Warlord: {html}");
+    assert!(html.contains("Subclass 4 20\""), "Temple Knight: {html}");
+    assert!(!html.contains("Subclass 4 2\""), "not the base class: {html}");
+    assert!(!html.contains("Subclass 4 12\""), "no mystics: {html}");
+    assert!(!html.contains("Subclass 4 33\""), "no dark elves: {html}");
+    assert!(!html.contains("Subclass 4 57\""), "never Warsmith: {html}");
+
+    // …and adding one switches to it.
+    let html = guild_master(&mut world, &mut rx, "4 3").expect("added");
+    assert!(html.contains("Congratulations"), "SubClass_AddOk.htm: {html}");
+    let p = world.objects.get_component::<Player>(&PLAYER).unwrap();
+    assert_eq!(p.subclasses.len(), 1);
+    assert_eq!(p.class_id, 3);
+    assert_eq!(p.class_index, 1);
+}
+
+#[test]
+fn guild_master_refuses_below_level_75_and_switches_back() {
+    let (mut world, mut rx) = guild_master_world();
+    crate::game_loop::death::set_level(&mut world, PLAYER, SUBCLASS_MIN_LEVEL - 1);
+    guild_master(&mut world, &mut rx, "4 3");
+    assert!(world.objects.get_component::<Player>(&PLAYER).unwrap().subclasses.is_empty(), "74 is not enough");
+
+    crate::game_loop::death::set_level(&mut world, PLAYER, SUBCLASS_MIN_LEVEL);
+    guild_master(&mut world, &mut rx, "4 3");
+    guild_master(&mut world, &mut rx, "5 0");
+    let p = world.objects.get_component::<Player>(&PLAYER).unwrap();
+    assert_eq!((p.class_id, p.class_index), (2, 0), "back on the base class");
 }
 
 // ---------------------------------------------------------------------------

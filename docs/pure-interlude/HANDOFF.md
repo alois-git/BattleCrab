@@ -124,8 +124,17 @@ Merged into `pure-interlude` (each from an agent worktree branch, then verified:
   `ai/others/NewbieHelper` and `NewbieTravelToken` replacing the Classic
   `newbie_guide.rs`. 4 tests in `quests_tests/ct0_q999.rs`. **All 344 CT_0
   quests ported.**
-- Next: the rest of the backlog below (NPC/AI scripts from CT_0
-  `scripts/ai`, missing systems), one agent at a time.
+- AI/NPC scripts: inventory in `docs/pure-interlude/ai_inventory.md`
+  (CT_0 script → BattleCrab status). First port: CT_0
+  `VillageMaster/GuildMaster` (branch `npc-guild-master`), every village
+  master's chat window and the subclass desk (`Script GuildMaster
+  Subclass`); the Classic `npc_<oid>_Subclass` handler and its inline pages
+  are gone. New data: `ClassListData` (`classList.xml` names) and
+  `model::player_class` (CT_0 `PlayerClass` hierarchy).
+- Next: the rest of the AI inventory (missing first, then re-ports of the
+  Classic ones), then the missing systems below, one agent at a time.
+  `dist/game/config` is still BattleCrab's Classic set: e.g.
+  `AltSubclassEverywhere = True` where CT_0's `Player.ini` says False.
 Later idea (user): a C4 (protocol 660) variant — Mobius C4 is CT_0 minus augmentation/duels/cursed weapons/
 academy/pledge skills, ~40 packet layouts differ; do it as a chronicle setting after Interlude parity.
 
