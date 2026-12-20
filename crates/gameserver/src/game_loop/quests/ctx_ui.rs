@@ -43,6 +43,25 @@ impl<'w> QuestCtx<'w> {
             .map_or(0, |qs| qs.get_int(var))
     }
 
+    /// Another quest's `setCond(cond, playSound)` — only on a STARTED state,
+    /// like Java (Dorian breaking Q024's Silver Cross).
+    pub fn set_other_quest_cond(&mut self, quest_name: &str, cond: i32, play_quest_middle: bool) {
+        let started = self
+            .world
+            .objects
+            .get_component::<Quests>(&self.player)
+            .and_then(|q| q.0.get(quest_name))
+            .is_some_and(|qs| qs.is_started());
+        if !started {
+            return;
+        }
+        self.set_other_quest_var(quest_name, quest::COND_VAR, cond.to_string());
+        if play_quest_middle {
+            self.play_sound(crate::network::server_packets::quest_sounds::MIDDLE);
+        }
+        self.send_quest_list();
+    }
+
     /// Whether the player has a quest state for another quest at all (Java
     /// `player.getQuestState(name) != null`).
     pub fn has_other_quest_state(&self, quest_name: &str) -> bool {
