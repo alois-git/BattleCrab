@@ -310,6 +310,13 @@ pub mod q00376_exploration_of_the_giants_cave_part1;
 pub mod q00377_exploration_of_the_giants_cave_part2;
 pub mod q00378_grand_feast;
 pub mod q00379_fantasy_wine;
+pub mod q00380_bring_out_the_flavor_of_ingredients;
+pub mod q00381_lets_become_a_royal_member;
+pub mod q00382_kails_magic_coin;
+pub mod q00383_treasure_hunt;
+pub mod q00384_warehouse_keepers_pastime;
+pub mod q00385_yoke_of_the_past;
+pub mod q00386_stolen_dignity;
 pub mod q00401_path_of_the_warrior;
 pub mod q00402_path_of_the_human_knight;
 pub mod q00403_path_of_the_rogue;
@@ -332,6 +339,9 @@ pub mod q00419_get_a_pet;
 pub mod q00420_little_wing;
 pub mod q00421_little_wings_big_adventure;
 pub mod q00422_repent_your_sins;
+pub mod q00426_quest_for_fishing_shot;
+pub mod q00431_wedding_march;
+pub mod q00432_birthday_party_song;
 pub mod q00501_proof_of_clan_alliance;
 pub mod q00503_pursuit_of_clan_ambition;
 pub mod q00504_competition_for_the_bandit_stronghold;
@@ -341,6 +351,7 @@ pub mod q00509_a_clans_fame;
 pub mod q00510_a_clans_prestige;
 pub mod q00641_attack_sailren;
 pub mod q00652_an_aged_ex_adventurer;
+pub mod quest_bingo;
 pub mod quest_common;
 pub mod saga;
 pub mod sailren_altar;
@@ -644,6 +655,9 @@ pub fn build_registry(soul_crystal_npc_ids: Vec<i32>) -> QuestRegistry {
         Arc::new(q00420_little_wing::Q00420LittleWing),
         Arc::new(q00421_little_wings_big_adventure::Q00421LittleWingsBigAdventure),
         Arc::new(q00422_repent_your_sins::Q00422RepentYourSins),
+        Arc::new(q00426_quest_for_fishing_shot::Q00426QuestForFishingShot),
+        Arc::new(q00431_wedding_march::Q00431WeddingMarch),
+        Arc::new(q00432_birthday_party_song::Q00432BirthdayPartySong),
         Arc::new(q00501_proof_of_clan_alliance::Q00501ProofOfClanAlliance),
         Arc::new(q00503_pursuit_of_clan_ambition::Q00503PursuitOfClanAmbition),
         Arc::new(q00504_competition_for_the_bandit_stronghold::Q00504CompetitionForTheBanditStronghold),
@@ -661,6 +675,13 @@ pub fn build_registry(soul_crystal_npc_ids: Vec<i32>) -> QuestRegistry {
         Arc::new(q00377_exploration_of_the_giants_cave_part2::Q00377ExplorationOfTheGiantsCavePart2),
         Arc::new(q00378_grand_feast::Q00378GrandFeast),
         Arc::new(q00379_fantasy_wine::Q00379FantasyWine),
+        Arc::new(q00380_bring_out_the_flavor_of_ingredients::Q00380BringOutTheFlavorOfIngredients),
+        Arc::new(q00381_lets_become_a_royal_member::Q00381LetsBecomeARoyalMember),
+        Arc::new(q00382_kails_magic_coin::Q00382KailsMagicCoin),
+        Arc::new(q00383_treasure_hunt::Q00383TreasureHunt),
+        Arc::new(q00384_warehouse_keepers_pastime::Q00384WarehouseKeepersPastime),
+        Arc::new(q00385_yoke_of_the_past::Q00385YokeOfThePast),
+        Arc::new(q00386_stolen_dignity::Q00386StolenDignity),
         Arc::new(alliance_master::AllianceMaster),
         Arc::new(clan_master::ClanMaster),
         Arc::new(newbie_guide::NewbieGuide),

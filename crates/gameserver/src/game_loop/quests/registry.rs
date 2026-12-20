@@ -63,7 +63,12 @@ impl QuestRegistry {
                 talk.entry(id).or_default().push(idx);
             }
             for &id in s.kill_npcs() {
-                kill.entry(id).or_default().push(idx);
+                // An id listed twice (Q426 has 21263 in two drop tables)
+                // still dispatches the kill once.
+                let scripts = kill.entry(id).or_default();
+                if scripts.last() != Some(&idx) {
+                    scripts.push(idx);
+                }
             }
             for &id in s.attack_npcs() {
                 attack.entry(id).or_default().push(idx);

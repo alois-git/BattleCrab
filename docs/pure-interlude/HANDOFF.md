@@ -96,7 +96,14 @@ Merged into `pure-interlude` (each from an agent worktree branch, then verified:
   its lamp on Catherok's spell (`spell_finished_npcs`). Q379 cannot be
   finished in CT_0 (wine at cond 1, kills set cond 2); fixed to cond 2. Q369
   kept as CT_0 has it (the 50-shard round never comes). 275/344 ported.
-- Next: the rest of the inventory in number order (Q380 on), one agent at a
+- Quests Q380–Q432 (branch `quests-q380-q432`): all 10 ported (Q380–Q386,
+  Q426, Q431, Q432), 8 tests in `quests_tests/ct0_q380_q432.rs`. The bingo
+  board of Q384 and Q386 is shared in `scripts/quest_bingo.rs`. New helper:
+  `QuestCtx::random_party_member_started_weighted` (their killer-twice party
+  pick). The quest registry now dispatches a kill once for an id a script
+  lists twice (Q426's 21263). Q432 fixed (cond 2, like Q379); Q380's recipe
+  link and Q383's chest check their step. 285/344 ported.
+- Next: the rest of the inventory in number order (Q601 on), one agent at a
   time. Q999 Tutorial + `ai/others/NewbieHelper` is the
   tutorial's missing NPC half.
 Later idea (user): a C4 (protocol 660) variant — Mobius C4 is CT_0 minus augmentation/duels/cursed weapons/

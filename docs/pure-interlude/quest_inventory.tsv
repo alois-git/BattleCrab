@@ -243,13 +243,13 @@ num	dir	description	java_loc	htm	features	rust_file	status	batch
 377	Q00377_ExplorationOfTheGiantsCavePart2	Exploration of the Giants Cave, Part 2	162	7	kill,party,dropRandomly	q00377_exploration_of_the_giants_cave_part2.rs	ported	-
 378	Q00378_GrandFeast	Magnificent Feast	242	20		q00378_grand_feast.rs	ported	-
 379	Q00379_FantasyWine	Fantasy Wine	186	13	kill	q00379_fantasy_wine.rs	ported	-
-380	Q00380_BringOutTheFlavorOfIngredients	Bring Out the Flavor of Ingredients!	222	14	kill		new	1
-381	Q00381_LetsBecomeARoyalMember	Let's Become a Royal Member!	165	11	kill		new	1
-382	Q00382_KailsMagicCoin	Kail's Magic Coin	134	6	kill		new	1
-383	Q00383_TreasureHunt	Searching for Treasure	286	16			new	1
-384	Q00384_WarehouseKeepersPastime	Warehouse Keeper's Pastime	902	47	kill,dropRandomly,htmReplace,memo,tutorial,bingo		new	1
-385	Q00385_YokeOfThePast	Yoke of the Past	191	11	kill,party		new	1
-386	Q00386_StolenDignity	Stolen Dignity	887	24	kill,dropRandomly,htmReplace,memo,tutorial,bingo		new	1
+380	Q00380_BringOutTheFlavorOfIngredients	Bring Out the Flavor of Ingredients!	222	14	kill	q00380_bring_out_the_flavor_of_ingredients.rs	ported	-
+381	Q00381_LetsBecomeARoyalMember	Let's Become a Royal Member!	165	11	kill	q00381_lets_become_a_royal_member.rs	ported	-
+382	Q00382_KailsMagicCoin	Kail's Magic Coin	134	6	kill	q00382_kails_magic_coin.rs	ported	-
+383	Q00383_TreasureHunt	Searching for Treasure	286	16		q00383_treasure_hunt.rs	ported	-
+384	Q00384_WarehouseKeepersPastime	Warehouse Keeper's Pastime	902	47	kill,dropRandomly,htmReplace,memo,tutorial,bingo	q00384_warehouse_keepers_pastime.rs	ported	-
+385	Q00385_YokeOfThePast	Yoke of the Past	191	11	kill,party	q00385_yoke_of_the_past.rs	ported	-
+386	Q00386_StolenDignity	Stolen Dignity	887	24	kill,dropRandomly,htmReplace,memo,tutorial,bingo	q00386_stolen_dignity.rs	ported	-
 401	Q00401_PathOfTheWarrior	Path to a Warrior	237	20	kill	q00401_path_of_the_warrior.rs	ported	-
 402	Q00402_PathOfTheHumanKnight	Path to a Human Knight	530	50	kill	q00402_path_of_the_human_knight.rs	ported	-
 403	Q00403_PathOfTheRogue	Path to a Rogue	290	20	kill	q00403_path_of_the_rogue.rs	ported	-
@@ -272,9 +272,9 @@ num	dir	description	java_loc	htm	features	rust_file	status	batch
 420	Q00420_LittleWing	Little Wing	963	77	kill,say,teleport	q00420_little_wing.rs	ported	-
 421	Q00421_LittleWingsBigAdventure	Little Wing's Big Adventure	391	25	kill,attack,spawn,say,cast,pet	q00421_little_wings_big_adventure.rs	ported	-
 422	Q00422_RepentYourSins	Repent Your Sins	471	40	kill,party,subclass,pet	q00422_repent_your_sins.rs	ported	-
-426	Q00426_QuestForFishingShot	Quest for Fishing Shot	410	47	kill,party,fishing		new	1
-431	Q00431_WeddingMarch	Wedding March	130	7	kill,party		new	1
-432	Q00432_BirthdayPartySong	Birthday Party Song	114	7	kill,party		new	2
+426	Q00426_QuestForFishingShot	Quest for Fishing Shot	410	47	kill,party,fishing	q00426_quest_for_fishing_shot.rs	ported	-
+431	Q00431_WeddingMarch	Wedding March	130	7	kill,party	q00431_wedding_march.rs	ported	-
+432	Q00432_BirthdayPartySong	Birthday Party Song	114	7	kill,party	q00432_birthday_party_song.rs	ported	-
 501	Q00501_ProofOfClanAlliance	Proof of Clan Alliance	580	40	kill,timer,spawn,say,clan,cast,bingo	q00501_proof_of_clan_alliance.rs	ported	-
 503	Q00503_PursuitOfClanAmbition	Pursuit of Clan Ambition!	925	86	kill,attack,dropRandomly,spawn,say,clan,playerVars	q00503_pursuit_of_clan_ambition.rs	ported	-
 504	Q00504_CompetitionForTheBanditStronghold	Competition for the Bandit Stronghold	161	8	kill,htmReplace,clan,siege	q00504_competition_for_the_bandit_stronghold.rs	ported	-
@@ -282,39 +282,39 @@ num	dir	description	java_loc	htm	features	rust_file	status	batch
 508	Q00508_AClansReputation	A Clan's Reputation	200	29	kill,clan,radar	q00508_a_clans_reputation.rs	ported	-
 509	Q00509_AClansFame	The Clan's Prestige	189	23	kill,clan,radar	q00509_a_clans_fame.rs	ported	-
 510	Q00510_AClansPrestige	A Clan's Reputation	138	8	kill,clan	q00510_a_clans_prestige.rs	ported	-
-601	Q00601_WatchingEyes	Watching Eyes	149	7	kill,party		new	2
-602	Q00602_ShadowOfLight	Shadow of Light	147	7	kill,party		new	2
-603	Q00603_DaimonTheWhiteEyedPart1	Daimon the White-Eyed - Part 1	296	26	kill,party		new	2
-604	Q00604_DaimonTheWhiteEyedPart2	Daimon the White-Eyed - Part 2	290	14	kill,timer,spawn,spawnId,say,memo,forEach		new	2
-605	Q00605_AllianceWithKetraOrcs	Alliance with Ketra Orcs	356	28	kill,party		new	2
-606	Q00606_BattleAgainstVarkaSilenos	War with Varka Silenos	149	9	kill,party		new	2
-607	Q00607_ProveYourCourageKetra	Prove your courage!	126	7	kill,forEach		new	2
-608	Q00608_SlayTheEnemyCommanderKetra	Slay the enemy commander!	126	7	kill,forEach		new	2
-609	Q00609_MagicalPowerOfWaterPart1	Magical Power of Water - Part 1	242	13	attack,timer,spawn,say,cast		new	2
-610	Q00610_MagicalPowerOfWaterPart2	Magical Power of Water - Part 2	231	14	kill,timer,spawn,say,forEach		new	2
-611	Q00611_AllianceWithVarkaSilenos	Alliance with Varka Silenos	356	28	kill,party		new	2
-612	Q00612_BattleAgainstKetraOrcs	War with Ketra Orcs	149	9	kill,party		new	2
+601	Q00601_WatchingEyes	Watching Eyes	149	7	kill,party		new	1
+602	Q00602_ShadowOfLight	Shadow of Light	147	7	kill,party		new	1
+603	Q00603_DaimonTheWhiteEyedPart1	Daimon the White-Eyed - Part 1	296	26	kill,party		new	1
+604	Q00604_DaimonTheWhiteEyedPart2	Daimon the White-Eyed - Part 2	290	14	kill,timer,spawn,spawnId,say,memo,forEach		new	1
+605	Q00605_AllianceWithKetraOrcs	Alliance with Ketra Orcs	356	28	kill,party		new	1
+606	Q00606_BattleAgainstVarkaSilenos	War with Varka Silenos	149	9	kill,party		new	1
+607	Q00607_ProveYourCourageKetra	Prove your courage!	126	7	kill,forEach		new	1
+608	Q00608_SlayTheEnemyCommanderKetra	Slay the enemy commander!	126	7	kill,forEach		new	1
+609	Q00609_MagicalPowerOfWaterPart1	Magical Power of Water - Part 1	242	13	attack,timer,spawn,say,cast		new	1
+610	Q00610_MagicalPowerOfWaterPart2	Magical Power of Water - Part 2	231	14	kill,timer,spawn,say,forEach		new	1
+611	Q00611_AllianceWithVarkaSilenos	Alliance with Varka Silenos	356	28	kill,party		new	1
+612	Q00612_BattleAgainstKetraOrcs	War with Ketra Orcs	149	9	kill,party		new	1
 613	Q00613_ProveYourCourageVarka	Prove your courage!	126	7	kill,forEach		new	2
 614	Q00614_SlayTheEnemyCommanderVarka	Slay the enemy commander!	126	7	kill,forEach		new	2
 615	Q00615_MagicalPowerOfFirePart1	Magical Power of Fire - Part 1	242	13	attack,timer,spawn,say,cast		new	2
-616	Q00616_MagicalPowerOfFirePart2	Magical Power of Fire - Part 2	231	14	kill,timer,spawn,say,forEach		new	3
-617	Q00617_GatherTheFlames	Gather the Flames	187	15	kill,party,dropRandomly		new	3
-618	Q00618_IntoTheFlame	Into the Flame	179	11	kill,party		new	3
-619	Q00619_RelicsOfTheOldEmpire	Relics of the Old Empire	932	9	kill,party,dropRandomly		new	3
-620	Q00620_FourGoblets	Four Goblets	618	60	kill,party,teleport		new	3
+616	Q00616_MagicalPowerOfFirePart2	Magical Power of Fire - Part 2	231	14	kill,timer,spawn,say,forEach		new	2
+617	Q00617_GatherTheFlames	Gather the Flames	187	15	kill,party,dropRandomly		new	2
+618	Q00618_IntoTheFlame	Into the Flame	179	11	kill,party		new	2
+619	Q00619_RelicsOfTheOldEmpire	Relics of the Old Empire	932	9	kill,party,dropRandomly		new	2
+620	Q00620_FourGoblets	Four Goblets	618	60	kill,party,teleport		new	2
 621	Q00621_EggDelivery	Egg Delivery	284	25			new	3
 622	Q00622_SpecialtyLiquorDelivery	Specialty Liquor Delivery	272	23			new	3
 623	Q00623_TheFinestFood	The Finest Food	202	7	kill,party		new	3
 624	Q00624_TheFinestIngredientsPart1	The Finest Ingredients - Part 1	187	7	kill,party		new	3
 625	Q00625_TheFinestIngredientsPart2	The Finest Ingredients - Part 2	318	14	kill,timer,spawn,spawnId,say,forEach		new	3
-626	Q00626_ADarkTwilight	A Dark Twilight	179	8	kill,party		new	4
-627	Q00627_HeartInSearchOfPower	Heart in Search of Power	214	14	kill		new	4
-628	Q00628_HuntGoldenRam	Hunt of the Golden Ram Mercenary Force	219	13	kill,party		new	4
-629	Q00629_CleanUpTheSwampOfScreams	Clean up the Swamp of Screams	162	10	kill,party		new	4
-631	Q00631_DeliciousTopChoiceMeat	Delicious Top Choice Meat	191	8	kill,party		new	4
-632	Q00632_NecromancersRequest	Necromancer's Request	161	9	kill,party		new	4
-633	Q00633_InTheForgottenVillage	In the Forgotten Village	198	9	kill,party		new	4
-634	Q00634_InSearchOfFragmentsOfDimension	In Search of Fragments of Dimension	104	7	kill,party		new	4
+626	Q00626_ADarkTwilight	A Dark Twilight	179	8	kill,party		new	3
+627	Q00627_HeartInSearchOfPower	Heart in Search of Power	214	14	kill		new	3
+628	Q00628_HuntGoldenRam	Hunt of the Golden Ram Mercenary Force	219	13	kill,party		new	3
+629	Q00629_CleanUpTheSwampOfScreams	Clean up the Swamp of Screams	162	10	kill,party		new	3
+631	Q00631_DeliciousTopChoiceMeat	Delicious Top Choice Meat	191	8	kill,party		new	3
+632	Q00632_NecromancersRequest	Necromancer's Request	161	9	kill,party		new	3
+633	Q00633_InTheForgottenVillage	In the Forgotten Village	198	9	kill,party		new	3
+634	Q00634_InSearchOfFragmentsOfDimension	In Search of Fragments of Dimension	104	7	kill,party		new	3
 635	Q00635_IntoTheDimensionalRift	In the Dimensional Rift	155	8	teleport		new	4
 636	Q00636_TruthBeyondTheGate	Truth Beyond the Gate	129	8	zone		new	4
 637	Q00637_ThroughOnceMore	Through the Gate Once More	142	11	kill		new	4
@@ -328,10 +328,10 @@ num	dir	description	java_loc	htm	features	rust_file	status	batch
 645	Q00645_GhostsOfBatur	Ghosts of Batur	147	7	kill,party		new	4
 646	Q00646_SignsOfRevolt	Signs of Revolt	161	7	kill,party		new	4
 647	Q00647_InfluxOfMachines	Influx of Machines	177	6	kill,party		new	4
-648	Q00648_AnIceMerchantsDream	An Ice Merchant's Dream	292	32	kill,party		new	5
-649	Q00649_ALooterAndARailroadMan	A Looter and a Railroad Man	138	7	kill,party		new	5
-650	Q00650_ABrokenDream	A Broken Dream	130	8	kill,party		new	5
-651	Q00651_RunawayYouth	Runaway Youth	132	7	timer,spawn,cast		new	5
+648	Q00648_AnIceMerchantsDream	An Ice Merchant's Dream	292	32	kill,party		new	4
+649	Q00649_ALooterAndARailroadMan	A Looter and a Railroad Man	138	7	kill,party		new	4
+650	Q00650_ABrokenDream	A Broken Dream	130	8	kill,party		new	4
+651	Q00651_RunawayYouth	Runaway Youth	132	7	timer,spawn,cast		new	4
 652	Q00652_AnAgedExAdventurer	An Aged Ex-Adventurer	144	9	timer,spawn	q00652_an_aged_ex_adventurer.rs	ported	-
 653	Q00653_WildMaiden	Wild Maiden	133	7	timer,spawn,cast		new	5
 654	Q00654_JourneyToASettlement	Journey to a Settlement	143	7	kill		new	5
