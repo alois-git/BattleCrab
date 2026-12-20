@@ -99,6 +99,39 @@ impl<'w> QuestCtx<'w> {
         self.near_npc(pick).then_some(pick)
     }
 
+    /// Q336's own `getRandomPlayerFromParty(Coin)`: the killer counts twice
+    /// when started on `memo_state`, with no range check; then every party
+    /// member (the killer again among them) on `memo_state` within
+    /// `AltPartyRange` of the NPC counts once. `without_item` drops anyone
+    /// holding that item. One `getRandom(size)` picks among them.
+    pub fn random_party_member_memo_weighted(&self, memo_state: i32, without_item: Option<i32>) -> Option<i32> {
+        let ok = |oid: i32| {
+            let on_memo = self.qs_of(oid).is_some_and(|qs| {
+                qs.is_started()
+                    && qs.vars.get("memoState").and_then(|v| v.parse::<i32>().ok()).unwrap_or(0) == memo_state
+            });
+            let holds = without_item.is_some_and(|item| {
+                self.world
+                    .objects
+                    .get_component::<crate::model::inventory::Inventory>(&oid)
+                    .is_some_and(|inv| inv.count_of(item) > 0)
+            });
+            on_memo && !holds
+        };
+        let me = self.player;
+        let mut candidates = Vec::new();
+        if ok(me) {
+            candidates.extend([me, me]);
+        }
+        if let Some(members) = self.party_of(me) {
+            candidates.extend(members.into_iter().filter(|&m| ok(m) && self.near_npc(m)));
+        }
+        if candidates.is_empty() {
+            return None;
+        }
+        Some(candidates[self.roll(candidates.len() as i32) as usize])
+    }
+
     /// CT_0 `getRandomPartyMember(player, var, value)`: solo — the player if
     /// their var equals `value` (case-insensitive); in a party — a random
     /// member whose var matches, standing within `AltPartyRange` (3D) of the

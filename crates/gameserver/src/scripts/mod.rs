@@ -267,6 +267,10 @@ pub mod q00327_recover_the_farmland;
 pub mod q00328_sense_for_business;
 pub mod q00329_curiosity_of_a_dwarf;
 pub mod q00331_arrow_of_vengeance;
+pub mod q00333_hunt_of_the_black_lion;
+pub mod q00334_the_wishing_potion;
+pub mod q00335_the_song_of_the_hunter;
+pub mod q00336_coins_of_magic;
 pub mod q00370_an_elder_sows_seeds;
 pub mod q00401_path_of_the_warrior;
 pub mod q00402_path_of_the_human_knight;
@@ -508,6 +512,10 @@ pub fn build_registry(_soul_crystal_npc_ids_for_q350: Vec<i32>) -> QuestRegistry
         Arc::new(q00328_sense_for_business::Q00328SenseForBusiness),
         Arc::new(q00329_curiosity_of_a_dwarf::Q00329CuriosityOfADwarf),
         Arc::new(q00331_arrow_of_vengeance::Q00331ArrowOfVengeance),
+        Arc::new(q00333_hunt_of_the_black_lion::Q00333HuntOfTheBlackLion),
+        Arc::new(q00334_the_wishing_potion::Q00334TheWishingPotion),
+        Arc::new(q00335_the_song_of_the_hunter::Q00335TheSongOfTheHunter),
+        Arc::new(q00336_coins_of_magic::Q00336CoinsOfMagic),
         Arc::new(q00641_attack_sailren::Q00641AttackSailren),
         Arc::new(q00652_an_aged_ex_adventurer::Q00652AnAgedExAdventurer::new()),
         Arc::new(q00110_to_the_primeval_isle::Q00110ToThePrimevalIsle),
