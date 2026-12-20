@@ -367,6 +367,11 @@ but never registers (30011, 30012, 30018, 30020, 30021, 30056, 30574), and
 shows the chat window only when it has no page of its own, where Java shows
 both and the page wins.
 
+OracleTeleport (`scripts/oracle_teleport.rs`) does not set the Seven Signs
+dungeon flag (`setIn7sDungeon`): the Seven Signs system is not ported. Its
+`Festival` link keeps CT_0's slip of testing the stored teleporter index
+against the priests' npc ids, so it always answers `oracle1.htm`.
+
 Kept CT_0 bugs:
 
 - Q223: the Leto lizardmen give the wrong item, so the quest cannot be

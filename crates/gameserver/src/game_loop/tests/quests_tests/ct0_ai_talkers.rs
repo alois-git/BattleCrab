@@ -103,3 +103,41 @@ fn town_pets_wander_near_their_spawn() {
     let seq2 = *w.script_timers.get(&key).expect("rescheduled");
     assert_ne!(seq, seq2, "the next move is queued");
 }
+
+fn pos(w: &World) -> (i32, i32) {
+    let p = w.objects.get_component::<Position>(&PLAYER).unwrap();
+    (p.x, p.y)
+}
+
+fn move_back(w: &mut World) {
+    *w.objects.get_component_mut::<Position>(&PLAYER).unwrap() = Position { x: 0, y: 0, z: 0, heading: 0 };
+}
+
+#[test]
+fn oracle_teleport_dawn_priest_and_temple_return() {
+    // Priest of Dawn 31080 (index 2 in TELEPORTERS) and a temple priest.
+    let (mut w, mut rx, n) = setup(40, &[], &[31080, 31127]);
+    talk(&mut w, &mut rx, n[0], "OracleTeleport");
+    assert_eq!(pos(&w), (-80157, 111344), "to the Oracle of Dawn");
+    assert_eq!(quest_var_int(&w, PLAYER, "OracleTeleport", "id"), 2);
+
+    move_back(&mut w);
+    talk(&mut w, &mut rx, n[1], "OracleTeleport");
+    event(&mut w, &mut rx, "OracleTeleport", "Return");
+    assert_eq!(pos(&w), (16354, 142820), "back to RETURN_LOCS[2]");
+    assert!(quest_of(&w, PLAYER, "OracleTeleport").is_none(), "state exited");
+}
+
+#[test]
+fn oracle_teleport_ziggurat_takes_the_fee() {
+    let (mut w, mut rx, n) = setup(45, &quest_rows([7079]), &[31095]);
+    assert_eq!(talk(&mut w, &mut rx, n[0], "OracleTeleport"), Some(ai_page("OracleTeleport", "ziggurat_nofrag.htm", n[0])));
+    give(&mut w, 7079, 1);
+    give(&mut w, 57, 7999);
+    assert_eq!(talk(&mut w, &mut rx, n[0], "OracleTeleport"), Some(ai_page("OracleTeleport", "ziggurat_noadena.htm", n[0])));
+    give(&mut w, 57, 1);
+    assert_eq!(talk(&mut w, &mut rx, n[0], "OracleTeleport"), Some(ai_page("OracleTeleport", "ziggurat.htm", n[0])));
+    event(&mut w, &mut rx, "OracleTeleport", "zigurratDimensional");
+    assert_eq!(item_count(&w, PLAYER, 57), 0);
+    assert_eq!(pos(&w), (-114755, -179466), "into the rift entrance");
+}

@@ -11,7 +11,7 @@ Status:
 - **missing**: nothing in BattleCrab yet.
 - **custom**: CT_0 custom/event content, off by default; lowest priority.
 
-Counts: classic 69, ct0 10, custom 21, missing 52.
+Counts: classic 69, ct0 11, custom 21, missing 51.
 
 BattleCrab scripts with **no CT_0 counterpart** (Classic-only, their html is
 not in the CT_0 dist, so their NPCs are silent; HuntingGroundsTeleport,
@@ -103,7 +103,7 @@ CT_0), `baby_pets.rs` (core in CT_0), the CastleDoorManager part of
 | `ai/others/NpcBuffers/NpcBuffers.java` | 98 | missing |  |
 | `ai/others/NpcBuffers/NpcBuffersData.java` | 144 | missing |  |
 | `ai/others/NpcBuffers/NpcBufferSkillData.java` | 101 | missing |  |
-| `ai/others/OracleTeleport/OracleTeleport.java` | 437 | missing |  |
+| `ai/others/OracleTeleport/OracleTeleport.java` | 437 | ct0 | `scripts/oracle_teleport.rs` |
 | `ai/others/PolymorphingAngel.java` | 81 | classic | `scripts/mob_behaviours.rs` |
 | `ai/others/PolymorphingOnAttack.java` | 159 | classic | `scripts/mob_behaviours.rs` |
 | `ai/others/SeeThroughSilentMove.java` | 71 | missing |  |
