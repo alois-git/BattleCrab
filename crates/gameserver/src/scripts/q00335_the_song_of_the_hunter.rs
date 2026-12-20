@@ -1,14 +1,12 @@
 //! Song of the Hunter (335) — CT_0 port of
 //! `dist/game/data/scripts/quests/Q00335_TheSongOfTheHunter/Q00335_TheSongOfTheHunter.java`.
 //!
-//! Kept CT_0 bugs: the quest cannot be started. Its `onTalk` and `onEvent`
-//! read the state with `player.getQuestState(name)`, which never creates
-//! one, and nothing else does either, so Grey only ever shows the no-quest
-//! page. The script also tests the raw state numbers of an older L2J, where
-//! 1 meant created and 2 meant started. On CT_0, 1 is STARTED and 2 is
-//! COMPLETED. The port keeps CT_0's numbers (`state::STARTED` where Java
-//! says 1, `state::COMPLETED` where it says 2). A fix would create the state
-//! in `on_talk` and move every test one state down.
+//! Fixed deviation from CT_0: there the quest cannot be started. Its
+//! `onTalk` and `onEvent` read the state with `player.getQuestState(name)`,
+//! which never creates one, and they test the raw state numbers of an older
+//! L2J, where 1 meant created and 2 meant started (on CT_0, 1 is STARTED and
+//! 2 is COMPLETED). The port creates the state on talk and reads Java's 1 as
+//! CREATED and 2 as STARTED, which is what the script was written for.
 
 use crate::game_loop::quests::{QuestCtx, QuestScript, QuestSound};
 use crate::model::quest::state;
@@ -425,10 +423,10 @@ impl QuestScript for Q00335TheSongOfTheHunter {
         }
         let mut htmltext = event.to_string();
         let qs_state = ctx.state();
-        let level2 = qs_state == state::COMPLETED;
+        let level2 = qs_state == state::STARTED;
         match event {
             "30744_03.htm" => {
-                if qs_state == state::STARTED {
+                if qs_state == state::CREATED {
                     if !has(ctx, TEST_INSTRUCTIONS1) {
                         ctx.give_items(TEST_INSTRUCTIONS1, 1);
                     }
@@ -523,13 +521,11 @@ impl QuestScript for Q00335TheSongOfTheHunter {
 
     fn on_talk(&self, ctx: &mut QuestCtx) -> Option<String> {
         let htmltext = ctx.no_quest_html();
-        // Kept CT_0 bug: no state is ever created, see the module doc.
-        if !ctx.has_qs() {
-            return Some(htmltext);
-        }
+        // CT_0 never creates the state here, see the module doc.
+        ctx.ensure_qs();
         let qs_state = ctx.state();
         let npc_id = ctx.npc_id;
-        if qs_state == state::STARTED {
+        if qs_state == state::CREATED {
             if npc_id != GREY {
                 return Some(htmltext);
             }
@@ -541,7 +537,7 @@ impl QuestScript for Q00335TheSongOfTheHunter {
             ctx.unset("list");
             return Some("30744_02.htm".into());
         }
-        if qs_state != state::COMPLETED {
+        if qs_state != state::STARTED {
             return Some(htmltext);
         }
         let license1 = has(ctx, CIRCLE_HUNTER_LICENSE1);
@@ -625,8 +621,7 @@ impl QuestScript for Q00335TheSongOfTheHunter {
     }
 
     fn on_kill(&self, ctx: &mut QuestCtx) {
-        // Kept CT_0 bug: STARTED and COMPLETED at once, never true.
-        if !ctx.has_qs() || !ctx.is_started() || ctx.state() != state::COMPLETED {
+        if !ctx.has_qs() || !ctx.is_started() {
             return;
         }
         let npc_id = ctx.npc_id;

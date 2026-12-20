@@ -144,21 +144,58 @@ fn q00334_wishes_summon_monsters() {
     assert_eq!(item_count(&w, PLAYER, 3683), 1, "a forbidden love scroll");
 }
 
-/// Kept CT_0 bug: nothing creates the quest state, so Grey never offers it.
+/// CT_0 never creates Q335's state; the port does, see its module doc.
 #[test]
-fn q00335_kept_bug_the_quest_cannot_be_started() {
+fn q00335_the_song_of_the_hunter() {
     const Q: &str = "Q00335_TheSongOfTheHunter";
-    let (mut w, mut rx, n) = setup(40, &items([3695], &[]), &[30744, 30745]);
-    let html = talk(&mut w, &mut rx, n[0], Q).expect("a page");
-    assert_ne!(html, page(Q, "30744_02.htm", n[0]), "no quest offer");
-    event(&mut w, &mut rx, Q, "30744_03.htm");
-    assert!(quest_of(&w, PLAYER, Q).is_none());
-    assert_eq!(item_count(&w, PLAYER, 3695), 0);
-    // Even a started state is useless: kills want STARTED and COMPLETED.
-    seed_started(&mut w, PLAYER, Q, 1);
-    talk_page!(w, rx, n[0], Q, "30744_02.htm");
-    give(&mut w, 3695, 1);
-    kill_with(&mut w, 20550, &[]);
+    let goals = [3695, 3692, 3709, 3710, 3716, 3729, 3771, 3694, 3697, 3471, 3698];
+    let (mut w, mut rx, n) = setup(35, &items(goals, &[]), &[30744, 30745, 30746]);
+    let (grey, tor, cybellin) = (n[0], n[1], n[2]);
+    talk_page!(w, rx, grey, Q, "30744_02.htm");
+    event_page!(w, rx, grey, Q, "30744_03.htm", "30744_03.htm");
+    assert_eq!((item_count(&w, PLAYER, 3695), quest_cond(&w, PLAYER, Q)), (1, Some(1)));
+    talk_page!(w, rx, grey, Q, "30744_05.htm");
+    kill_with(&mut w, 20550, &[74]);
+    kill_with(&mut w, 20550, &[75]);
+    assert_eq!(item_count(&w, PLAYER, 3709), 1, "a basilisk scale at 75%");
+    // Three of the six goals pass the first circle.
+    give(&mut w, 3709, 39);
+    give(&mut w, 3710, 20);
+    give(&mut w, 3716, 30);
+    talk_page!(w, rx, grey, Q, "30744_06.htm");
+    assert_eq!((item_count(&w, PLAYER, 3692), quest_cond(&w, PLAYER, Q)), (1, Some(2)));
+    assert_eq!(item_count(&w, PLAYER, 3709), 0);
+    // Tor's requests.
+    talk_page!(w, rx, tor, Q, "30745_01b.htm");
+    w.force_rolls([4, 0, 2, 1, 3]);
+    let list = event(&mut w, &mut rx, Q, "30745-list1").expect("Tor's list");
+    assert!(list.contains("30745-request-3727") && list.contains("30745-request-3731"), "{list}");
+    event_page!(w, rx, tor, Q, "30745-request-3729", "30745-3729.htm");
+    kill_with(&mut w, 20565, &[99]);
+    assert_eq!(item_count(&w, PLAYER, 3771), 1, "golem shards at 100%");
+    talk_page!(w, rx, tor, Q, "30745_05.htm");
+    give(&mut w, 3771, 49);
+    let adena = adena_of(&w, PLAYER);
+    talk_page!(w, rx, tor, Q, "30745_06a.htm");
+    assert_eq!((adena_of(&w, PLAYER) - adena, item_count(&w, PLAYER, 3694)), (9480, 1), "paid and a laurel pin");
+    // Cybellin's blood crystals.
+    talk_page!(w, rx, cybellin, Q, "30746_02.htm");
+    event_page!(w, rx, cybellin, Q, "30746_03.htm", "30746_03.htm");
+    assert_eq!((item_count(&w, PLAYER, 3471), item_count(&w, PLAYER, 3698)), (1, 1));
+    talk_page!(w, rx, cybellin, Q, "30746_04.htm");
+}
+
+/// Kept CT_0 bug: Tor hands out any request id, listed or not (Java only
+/// accepts the links of a page it served).
+#[test]
+fn q00335_kept_bug_any_request_is_handed_out() {
+    const Q: &str = "Q00335_TheSongOfTheHunter";
+    let (mut w, mut rx, n) = setup(45, &items([3692, 3747], &[]), &[30745]);
+    seed_started(&mut w, PLAYER, Q, 2);
+    give(&mut w, 3692, 1);
+    talk(&mut w, &mut rx, n[0], Q);
+    event_page!(w, rx, n[0], Q, "30745-request-3747", "30745-3747.htm");
+    assert_eq!(item_count(&w, PLAYER, 3747), 1, "an A-grade request without a list");
 }
 
 #[test]

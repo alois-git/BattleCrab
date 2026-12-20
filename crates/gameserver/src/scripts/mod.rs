@@ -271,6 +271,14 @@ pub mod q00333_hunt_of_the_black_lion;
 pub mod q00334_the_wishing_potion;
 pub mod q00335_the_song_of_the_hunter;
 pub mod q00336_coins_of_magic;
+pub mod q00337_audience_with_the_land_dragon;
+pub mod q00338_alligator_hunter;
+pub mod q00340_subjugation_of_lizardmen;
+pub mod q00341_hunting_for_wild_beasts;
+pub mod q00343_under_the_shadow_of_the_ivory_tower;
+pub mod q00344_1000_years_the_end_of_lamentation;
+pub mod q00345_method_to_raise_the_dead;
+pub mod q00347_go_get_the_calculator;
 pub mod q00370_an_elder_sows_seeds;
 pub mod q00401_path_of_the_warrior;
 pub mod q00402_path_of_the_human_knight;
@@ -516,6 +524,14 @@ pub fn build_registry(_soul_crystal_npc_ids_for_q350: Vec<i32>) -> QuestRegistry
         Arc::new(q00334_the_wishing_potion::Q00334TheWishingPotion),
         Arc::new(q00335_the_song_of_the_hunter::Q00335TheSongOfTheHunter),
         Arc::new(q00336_coins_of_magic::Q00336CoinsOfMagic),
+        Arc::new(q00337_audience_with_the_land_dragon::Q00337AudienceWithTheLandDragon),
+        Arc::new(q00338_alligator_hunter::Q00338AlligatorHunter),
+        Arc::new(q00340_subjugation_of_lizardmen::Q00340SubjugationOfLizardmen),
+        Arc::new(q00341_hunting_for_wild_beasts::Q00341HuntingForWildBeasts),
+        Arc::new(q00343_under_the_shadow_of_the_ivory_tower::Q00343UnderTheShadowOfTheIvoryTower),
+        Arc::new(q00344_1000_years_the_end_of_lamentation::Q00344TheEndOfLamentation),
+        Arc::new(q00345_method_to_raise_the_dead::Q00345MethodToRaiseTheDead),
+        Arc::new(q00347_go_get_the_calculator::Q00347GoGetTheCalculator),
         Arc::new(q00641_attack_sailren::Q00641AttackSailren),
         Arc::new(q00652_an_aged_ex_adventurer::Q00652AnAgedExAdventurer::new()),
         Arc::new(q00110_to_the_primeval_isle::Q00110ToThePrimevalIsle),
