@@ -11,7 +11,7 @@ Status:
 - **missing**: nothing in BattleCrab yet.
 - **custom**: CT_0 custom/event content, off by default; lowest priority.
 
-Counts: classic 69, ct0 7, custom 21, missing 55.
+Counts: classic 69, ct0 9, custom 21, missing 53.
 
 BattleCrab scripts with **no CT_0 counterpart** (Classic-only, their html is
 not in the CT_0 dist, so their NPCs are silent): `cave_maiden.rs`
@@ -78,7 +78,7 @@ CT_0), `baby_pets.rs` (core in CT_0), the CastleDoorManager part of
 | `ai/others/CastleTeleporter/CastleTeleporter.java` | 138 | classic | `scheduler.rs`, `game_loop/npc/area.rs` |
 | `ai/others/CastleWarehouse/CastleWarehouse.java` | 154 | classic | `scripts/castle_services.rs` |
 | `ai/others/Chests.java` | 161 | missing | `scripts/q00501_proof_of_clan_alliance.rs` |
-| `ai/others/ClanTrader/ClanTrader.java` | 165 | missing |  |
+| `ai/others/ClanTrader/ClanTrader.java` | 165 | ct0 | `scripts/clan_trader.rs` |
 | `ai/others/ClassMaster/ClassMaster.java` | 1231 | missing | `data/spawn_data.rs` |
 | `ai/others/CoupleMonsters.java` | 134 | missing |  |
 | `ai/others/DaggerBackAttack.java` | 100 | missing |  |
@@ -107,7 +107,7 @@ CT_0), `baby_pets.rs` (core in CT_0), the CastleDoorManager part of
 | `ai/others/PolymorphingOnAttack.java` | 159 | classic | `scripts/mob_behaviours.rs` |
 | `ai/others/SeeThroughSilentMove.java` | 71 | missing |  |
 | `ai/others/SelfExplosionMonsters.java` | 95 | missing |  |
-| `ai/others/Selina/Selina.java` | 170 | missing |  |
+| `ai/others/Selina/Selina.java` | 170 | ct0 | `scripts/selina.rs` |
 | `ai/others/Servitors/Servitors.java` | 147 | classic | `scheduler.rs`, `game_loop/servitor/ai.rs` |
 | `ai/others/Servitors/SinEater.java` | 215 | classic | `scheduler.rs`, `game_loop/servitor/pet.rs` |
 | `ai/others/SevenSignsDungeonGuard.java` | 227 | missing |  |

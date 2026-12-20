@@ -68,3 +68,26 @@ fn dorian_breaks_the_silver_cross_on_sight() {
     assert_eq!(item_count(&w, PLAYER, 7154), 1);
     assert_eq!(quest_var_int(&w, PLAYER, "Q00024_InhabitantsOfTheForestOfTheDead", "cond"), 4);
 }
+
+#[test]
+fn selina_sells_buffs_for_golden_ram_coins() {
+    let (mut w, mut rx, n) = setup(40, &quest_rows([7246, 7247, 7251]), &[31556]);
+    assert_eq!(first_talk(&mut w, &mut rx, n[0], 31556), Some(ai_page("Selina", "31556-09.html", n[0])));
+    give(&mut w, 7247, 1);
+    assert_eq!(first_talk(&mut w, &mut rx, n[0], 31556), Some(ai_page("Selina", "31556-08.html", n[0])));
+    // Haste costs 6 coins: 5 is not enough.
+    give(&mut w, 7251, 5);
+    assert_eq!(event(&mut w, &mut rx, "Selina", "4357"), Some(ai_page("Selina", "31556-02.html", n[0])));
+    give(&mut w, 7251, 1);
+    event(&mut w, &mut rx, "Selina", "4357");
+    assert_eq!(item_count(&w, PLAYER, 7251), 6, "paid when the cast lands, not before");
+    quests::notify_spell_finished(&mut w, n[0], 31556, 4357, PLAYER);
+    assert_eq!(item_count(&w, PLAYER, 7251), 0);
+}
+
+#[test]
+fn clan_trader_needs_a_clan() {
+    let (mut w, mut rx, n) = setup(40, &[], &[32024]);
+    assert_eq!(first_talk(&mut w, &mut rx, n[0], 32024), Some(ai_page("ClanTrader", "32024-01.html", n[0])));
+    assert_eq!(event(&mut w, &mut rx, "ClanTrader", "repinfo"), None, "clanless");
+}

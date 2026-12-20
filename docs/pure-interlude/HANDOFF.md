@@ -131,6 +131,13 @@ Merged into `pure-interlude` (each from an agent worktree branch, then verified:
   Subclass`); the Classic `npc_<oid>_Subclass` handler and its inline pages
   are gone. New data: `ClassListData` (`classList.xml` names) and
   `model::player_class` (CT_0 `PlayerClass` hierarchy).
+- AI/NPC: Abercrombie, Asamah, Dorian, Kier, Selina, ClanTrader ported
+  (tests in `quests_tests/ct0_ai_talkers.rs`; new `QuestCtx::
+  set_other_quest_cond`, `send_sm_int`; Feature config gains the Clan
+  Trader reputation keys). Intermittent under the parallel run, passing
+  alone: `effect_zone_tests::the_zone_fires_on_its_own_reuse_not_every_sweep`,
+  `confuse_tests::a_far_higher_level_target_is_never_confused`,
+  `ct0_clan::q00501_full_proof` (seen once).
 - Next: the rest of the AI inventory (missing first, then re-ports of the
   Classic ones), then the missing systems below, one agent at a time.
   `dist/game/config` is still BattleCrab's Classic set: e.g.
