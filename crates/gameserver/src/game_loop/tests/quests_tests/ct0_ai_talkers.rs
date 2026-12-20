@@ -1,0 +1,70 @@
+//! CT_0 `ai/others` talk/see scripts: Abercrombie, Asamah, Kier, Dorian.
+
+use super::ct0_q222_q263::{give, quest_rows, setup};
+use super::*;
+use crate::game_loop::quests;
+
+fn ai_page(dir: &str, file: &str, oid: i32) -> String {
+    crate::data::htm_cache::read_htm(format!("{}data/scripts/ai/others/{dir}/{file}", crate::data::DIST_GAME))
+        .unwrap_or_else(|| panic!("missing {dir}/{file}"))
+        .replace("%objectId%", &oid.to_string())
+}
+
+fn first_talk(world: &mut World, rx: &mut Rx, oid: i32, npc_id: i32) -> Option<String> {
+    drain(rx);
+    assert!(quests::notify_first_talk(world, 1, PLAYER, oid, npc_id));
+    world.objects.add_components(&PLAYER, LastFolkNpc(oid));
+    last_html(&drain(rx))
+}
+
+fn complete(world: &mut World, quest: &str) {
+    let q = world.objects.get_component_mut::<model::components::social::Quests>(&PLAYER).unwrap();
+    q.0.entry(quest.to_string()).or_default().state = model::quest::state::COMPLETED;
+}
+
+#[test]
+fn abercrombie_greets_by_badge() {
+    let (mut w, mut rx, n) = setup(40, &quest_rows([7246, 7247]), &[31555]);
+    assert_eq!(first_talk(&mut w, &mut rx, n[0], 31555), Some(ai_page("Abercrombie", "31555-09.html", n[0])));
+    give(&mut w, 7246, 1);
+    assert_eq!(first_talk(&mut w, &mut rx, n[0], 31555), Some(ai_page("Abercrombie", "31555-01.html", n[0])));
+    give(&mut w, 7247, 1);
+    assert_eq!(first_talk(&mut w, &mut rx, n[0], 31555), Some(ai_page("Abercrombie", "31555-07.html", n[0])));
+}
+
+#[test]
+fn asamah_deals_after_q111() {
+    let (mut w, mut rx, n) = setup(75, &[], &[32115]);
+    assert_eq!(first_talk(&mut w, &mut rx, n[0], 32115), Some(ai_page("Asamah", "32115-02.htm", n[0])));
+    complete(&mut w, "Q00111_ElrokianHuntersProof");
+    assert_eq!(first_talk(&mut w, &mut rx, n[0], 32115), Some(ai_page("Asamah", "32115-01.htm", n[0])));
+    assert_eq!(event(&mut w, &mut rx, "Asamah", "32115-03.htm"), Some(ai_page("Asamah", "32115-03.htm", n[0])));
+    assert_eq!(event(&mut w, &mut rx, "Asamah", "32115-02.htm"), None, "only 03 and 04");
+}
+
+#[test]
+fn kier_talks_until_q115_is_done() {
+    let (mut w, mut rx, n) = setup(50, &[], &[32022]);
+    assert_eq!(first_talk(&mut w, &mut rx, n[0], 32022), Some(ai_page("Kier", "32022-02.html", n[0])));
+    seed_started(&mut w, PLAYER, "Q00115_TheOtherSideOfTruth", 1);
+    assert_eq!(first_talk(&mut w, &mut rx, n[0], 32022), Some(ai_page("Kier", "32022-01.html", n[0])));
+    complete(&mut w, "Q00115_TheOtherSideOfTruth");
+    assert_eq!(first_talk(&mut w, &mut rx, n[0], 32022), None);
+}
+
+#[test]
+fn dorian_breaks_the_silver_cross_on_sight() {
+    let (mut w, _rx, _) = setup(65, &quest_rows([7153, 7154]), &[]);
+    let mut t = crate::data::npc_data::default_template(25332);
+    t.type_name = "Monster".into();
+    t.aggro_range = 500;
+    w.data.npc_data.insert_for_test(t);
+    add_test_npc(&mut w, NPC_OID + 50, 25332, "Monster", 66, 100, 0, 0);
+    seed_started(&mut w, PLAYER, "Q00024_InhabitantsOfTheForestOfTheDead", 3);
+    give(&mut w, 7153, 1);
+
+    quests::handle_creature_see_sweep(&mut w);
+    assert_eq!(item_count(&w, PLAYER, 7153), 0);
+    assert_eq!(item_count(&w, PLAYER, 7154), 1);
+    assert_eq!(quest_var_int(&w, PLAYER, "Q00024_InhabitantsOfTheForestOfTheDead", "cond"), 4);
+}

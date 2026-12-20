@@ -11,7 +11,7 @@ Status:
 - **missing**: nothing in BattleCrab yet.
 - **custom**: CT_0 custom/event content, off by default; lowest priority.
 
-Counts: classic 69, ct0 3, custom 21, missing 59.
+Counts: classic 69, ct0 7, custom 21, missing 55.
 
 BattleCrab scripts with **no CT_0 counterpart** (Classic-only, their html is
 not in the CT_0 dist, so their NPCs are silent): `cave_maiden.rs`
@@ -64,9 +64,9 @@ CT_0), `baby_pets.rs` (core in CT_0), the CastleDoorManager part of
 | `ai/bosses/Sailren/Sailren.java` | 612 | classic | `scheduler.rs`, `game_loop/quests/ctx.rs` |
 | `ai/bosses/Valakas/Valakas.java` | 1067 | classic | `world.rs`, `scheduler.rs` |
 | `ai/bosses/Zaken/Zaken.java` | 1368 | classic | `config/grand_boss.rs`, `game_loop/npc/bosses/grand_boss.rs` |
-| `ai/others/Abercrombie/Abercrombie.java` | 83 | missing |  |
+| `ai/others/Abercrombie/Abercrombie.java` | 83 | ct0 | `scripts/abercrombie.rs` |
 | `ai/others/ArenaManager/ArenaManager.java` | 126 | classic | `scripts/misc_npcs.rs` |
-| `ai/others/Asamah/Asamah.java` | 91 | missing |  |
+| `ai/others/Asamah/Asamah.java` | 91 | ct0 | `scripts/asamah.rs` |
 | `ai/others/AttackLowLevelMonsters.java` | 104 | missing |  |
 | `ai/others/BerserkerMonsters/BerserkerMonsters.java` | 141 | missing |  |
 | `ai/others/BlackJudge/BlackJudge.java` | 130 | classic | `scripts/black_judge.rs` |
@@ -82,7 +82,7 @@ CT_0), `baby_pets.rs` (core in CT_0), the CastleDoorManager part of
 | `ai/others/ClassMaster/ClassMaster.java` | 1231 | missing | `data/spawn_data.rs` |
 | `ai/others/CoupleMonsters.java` | 134 | missing |  |
 | `ai/others/DaggerBackAttack.java` | 100 | missing |  |
-| `ai/others/Dorian/Dorian.java` | 89 | missing |  |
+| `ai/others/Dorian/Dorian.java` | 89 | ct0 | `scripts/dorian.rs` |
 | `ai/others/FairyTrees.java` | 110 | classic | `scripts/mob_behaviours.rs` |
 | `ai/others/FleeMonsters.java` | 102 | classic | `scripts/mob_behaviours.rs` |
 | `ai/others/GatekeeperSpirit/GatekeeperSpirit.java` | 181 | missing |  |
@@ -90,7 +90,7 @@ CT_0), `baby_pets.rs` (core in CT_0), the CastleDoorManager part of
 | `ai/others/HealerTrainer/HealerTrainer.java` | 157 | missing | `game_loop/skills/enchant.rs` |
 | `ai/others/HelpHero.java` | 89 | missing |  |
 | `ai/others/HuntingGroundsTeleport/HuntingGroundsTeleport.java` | 164 | missing |  |
-| `ai/others/Kier/Kier.java` | 80 | missing |  |
+| `ai/others/Kier/Kier.java` | 80 | ct0 | `scripts/kier.rs` |
 | `ai/others/ManorManager/ManorManager.java` | 211 | missing | `game_loop/manor/mod.rs` |
 | `ai/others/MonumentOfHeroes/MonumentOfHeroes.java` | 162 | classic | `scripts/monument_of_heroes.rs` |
 | `ai/others/NewbieHelper/NewbieHelper.java` | 141 | ct0 | `scripts/newbie_helper.rs` |

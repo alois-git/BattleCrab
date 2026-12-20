@@ -55,7 +55,11 @@ mod mammons;
 mod misc_npcs;
 mod mob_behaviours;
 pub mod monument_of_heroes;
+pub mod abercrombie;
+pub mod asamah;
+pub mod dorian;
 pub mod guild_master;
+pub mod kier;
 pub mod newbie_helper;
 pub mod newbie_travel_token;
 pub mod nobless_master;
@@ -805,6 +809,10 @@ pub fn build_registry(soul_crystal_npc_ids: Vec<i32>) -> QuestRegistry {
         Arc::new(alliance_master::AllianceMaster),
         Arc::new(clan_master::ClanMaster),
         Arc::new(guild_master::GuildMaster::new()),
+        Arc::new(abercrombie::Abercrombie),
+        Arc::new(asamah::Asamah),
+        Arc::new(dorian::Dorian),
+        Arc::new(kier::Kier),
         Arc::new(newbie_helper::NewbieHelper),
         Arc::new(newbie_travel_token::NewbieTravelToken),
         Arc::new(q00999_tutorial::Q00999Tutorial),
