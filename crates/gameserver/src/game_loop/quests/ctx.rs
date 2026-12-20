@@ -39,6 +39,9 @@ pub struct QuestCtx<'w> {
     /// `onAttack` only: the damage of the blow (Java's `int damage`), already
     /// subtracted from the NPC's HP. 0 in every other callback.
     pub(super) attack_damage: f64,
+    /// `onSkillSee` only: whether the witnessing NPC was one of the skill's
+    /// targets (Java's `targets` list). `false` in every other callback.
+    pub(super) skill_see_targeted: bool,
     /// Java's `QuestState.setSimulated` / `Player.setSimulatedTalking`: this
     /// context only *probes* what a callback would return — the quest-window
     /// filter runs `on_talk` purely to learn whether the quest has anything
@@ -95,6 +98,7 @@ impl<'w> QuestCtx<'w> {
             attack_skill_id: None,
             attack_is_summon: false,
             attack_damage: 0.0,
+            skill_see_targeted: false,
             simulated: false,
         }
     }
@@ -148,6 +152,12 @@ impl<'w> QuestCtx<'w> {
     /// [`QuestScript::on_attack`].
     pub fn attack_is_summon(&self) -> bool {
         self.attack_is_summon
+    }
+
+    /// `onSkillSee` context: whether the in-context NPC is among the skill's
+    /// targets (Java's `targets.contains(npc)`).
+    pub fn skill_see_targeted(&self) -> bool {
+        self.skill_see_targeted
     }
 
     /// `onAttack` context: the blow's damage (Java's `int damage`). Q230 /

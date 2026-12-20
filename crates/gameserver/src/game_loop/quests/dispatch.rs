@@ -498,14 +498,17 @@ pub(crate) fn notify_attack_with_damage(
 }
 
 /// The `onSkillSee` notification: a registered NPC witnessed a skill cast by
-/// `caster_oid`. Fired from the skill-finish path per affected NPC target
-/// (quest 350's Soul Crystal absorb is a self-targeted read of the mob).
+/// `caster_oid`. Fired from the skill-finish path for every NPC that saw the
+/// cast (quest 350's Soul Crystal absorb reads the targeted mob).
+///
+/// `npc_is_target`: whether the witness is one of the skill's targets.
 pub(crate) fn notify_skill_see(
     world: &mut World,
     caster_oid: i32,
     npc_oid: i32,
     npc_id: i32,
     skill_id: i32,
+    npc_is_target: bool,
 ) {
     let registry = world.quests.clone();
     let scripts = registry.skill_see_quests(npc_id);
@@ -517,6 +520,7 @@ pub(crate) fn notify_skill_see(
     };
     for script in scripts {
         let mut ctx = QuestCtx::new(world, client_id, caster_oid, npc_oid, script.clone());
+        ctx.skill_see_targeted = npc_is_target;
         script.on_skill_see(&mut ctx, skill_id);
     }
 }

@@ -164,26 +164,26 @@ fn q00350_enhance_your_weapon() {
     assert_eq!(item_count(&w, PLAYER, RED0), 1);
     // Absorbed at full HP: refused too.
     let m = mob(&mut w);
-    quests::notify_skill_see(&mut w, PLAYER, m, MOB, 2096);
+    quests::notify_skill_see(&mut w, PLAYER, m, MOB, 2096, true);
     npc::npc_do_die(&mut w, m, PLAYER);
     assert_eq!(item_count(&w, PLAYER, RED0), 1);
     // Absorbed below half HP, a failed roll, then a good one.
     let m = mob(&mut w);
     set_hp(&mut w, m, 1.0);
-    quests::notify_skill_see(&mut w, PLAYER, m, MOB, 2096);
+    quests::notify_skill_see(&mut w, PLAYER, m, MOB, 2096, true);
     w.force_rolls([51]);
     npc::npc_do_die(&mut w, m, PLAYER);
     assert_eq!(item_count(&w, PLAYER, RED0), 1, "the roll failed");
     let m = mob(&mut w);
     set_hp(&mut w, m, 1.0);
-    quests::notify_skill_see(&mut w, PLAYER, m, MOB, 2096);
+    quests::notify_skill_see(&mut w, PLAYER, m, MOB, 2096, true);
     w.force_rolls([50]);
     npc::npc_do_die(&mut w, m, PLAYER);
     assert_eq!((item_count(&w, PLAYER, RED0), item_count(&w, PLAYER, RED1)), (0, 1), "stage 1");
     // The stage-1 crystal is refused by this monster.
     let m = mob(&mut w);
     set_hp(&mut w, m, 1.0);
-    quests::notify_skill_see(&mut w, PLAYER, m, MOB, 2096);
+    quests::notify_skill_see(&mut w, PLAYER, m, MOB, 2096, true);
     npc::npc_do_die(&mut w, m, PLAYER);
     assert_eq!(item_count(&w, PLAYER, RED1), 1);
     let exit = event(&mut w, &mut rx, Q, "exit.htm").unwrap();

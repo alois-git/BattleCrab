@@ -759,13 +759,13 @@ fn spice_grows_the_beast_and_wrong_spice_does_not() {
     for r in [1, 0, 0] {
         world.force_roll(r);
     }
-    quests::notify_skill_see(&mut world, 5001, NPC_OID + 900, HATCHLING, 2188);
+    quests::notify_skill_see(&mut world, 5001, NPC_OID + 900, HATCHLING, 2188, true);
     assert_eq!(npc_count(&mut world, HATCHLING), 0, "hatchling grew up");
     assert_eq!(npc_count(&mut world, GOLD_STAGE_1), 1, "into stage one");
 
     // Stage one eats ONLY golden spice — crystal is consumed with no effect.
     let grown = find_npc_object_id(&mut world, GOLD_STAGE_1).unwrap_or(0);
-    quests::notify_skill_see(&mut world, 5001, grown, GOLD_STAGE_1, 2189);
+    quests::notify_skill_see(&mut world, 5001, grown, GOLD_STAGE_1, 2189, true);
     assert_eq!(
         npc_count(&mut world, GOLD_STAGE_1),
         1,
@@ -793,7 +793,7 @@ fn top_stage_feeding_tames_a_beast_that_starves_without_spice() {
     for r in [1, 0, 0, 1] {
         world.force_roll(r);
     }
-    quests::notify_skill_see(&mut world, 5001, NPC_OID + 900, TOP, 2188);
+    quests::notify_skill_see(&mut world, 5001, NPC_OID + 900, TOP, 2188, true);
     assert_eq!(npc_count(&mut world, TOP), 0, "the wild one is gone");
     let beast = {
         let mut found = None;
@@ -822,7 +822,7 @@ fn top_stage_feeding_tames_a_beast_that_starves_without_spice() {
         .unwrap()
         .remaining_ticks = 5000;
     world.force_roll(7); // bark pick (2031, no $s1)
-    quests::notify_skill_see(&mut world, 5001, beast_oid, TAMED_FIGHTER, 2188);
+    quests::notify_skill_see(&mut world, 5001, beast_oid, TAMED_FIGHTER, 2188, true);
     assert_eq!(
         world
             .objects
