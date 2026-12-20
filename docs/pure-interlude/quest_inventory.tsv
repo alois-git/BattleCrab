@@ -201,24 +201,24 @@ num	dir	description	java_loc	htm	features	rust_file	status	batch
 329	Q00329_CuriosityOfADwarf	Curiosity of a Dwarf	114	7	kill	q00329_curiosity_of_a_dwarf.rs	ported	-
 330	Q00330_AdeptOfTaste	Adept of Taste	608	56	kill		new	1
 331	Q00331_ArrowOfVengeance	Arrow of Vengeance	136	7	kill	q00331_arrow_of_vengeance.rs	ported	-
-333	Q00333_HuntOfTheBlackLion	Hunt of the Black Lion	791	95	kill		new	1
-334	Q00334_TheWishingPotion	The Wishing Potion	584	29	kill,spawn		new	1
-335	Q00335_TheSongOfTheHunter	Song of the Hunter	984	102	kill,spawn,say		new	1
-336	Q00336_CoinsOfMagic	Coins of Magic	1819	487	kill,dropRandomly,memo		new	1
+333	Q00333_HuntOfTheBlackLion	Hunt of the Black Lion	791	95	kill	q00333_hunt_of_the_black_lion.rs	ported	-
+334	Q00334_TheWishingPotion	The Wishing Potion	584	29	kill,spawn	q00334_the_wishing_potion.rs	ported	-
+335	Q00335_TheSongOfTheHunter	Song of the Hunter	984	102	kill,spawn,say	q00335_the_song_of_the_hunter.rs	ported	-
+336	Q00336_CoinsOfMagic	Coins of Magic	1819	487	kill,dropRandomly,memo	q00336_coins_of_magic.rs	ported	-
 337	Q00337_AudienceWithTheLandDragon	Audience with the Land Dragon	642	49	kill,attack,spawn		new	1
 338	Q00338_AlligatorHunter	Alligator Hunter	119	10	kill,party		new	1
 340	Q00340_SubjugationOfLizardmen	Subjugation of Lizardmen	291	27	kill,party,spawn		new	1
 341	Q00341_HuntingForWildBeasts	Hunting for Wild Beasts	114	6	kill,party		new	1
-343	Q00343_UnderTheShadowOfTheIvoryTower	Under the Shadow of the Ivory Tower	490	68	kill,party		new	2
-344	Q00344_1000YearsTheEndOfLamentation	1000 years, the End of Lamentation	425	25	kill,memo		new	2
-345	Q00345_MethodToRaiseTheDead	Method to Raise the Dead	272	29	kill,party		new	2
-347	Q00347_GoGetTheCalculator	Go Get the Calculator	208	26	kill,party		new	2
-348	Q00348_AnArrogantSearch	An Arrogant Search	1073	97	kill,attack,spawn,spawnId,say,memo,radar		new	2
-350	Q00350_EnhanceYourWeapon	Enhance Your Weapon	410	67	kill,skillSee,soulCrystal		new	2
-351	Q00351_BlackSwan	Black Swan	172	16	kill		new	2
-352	Q00352_HelpRoodRaiseANewPet	Help Rood Raise A New Pet!	136	11	kill		new	2
-353	Q00353_PowerOfDarkness	Power of Darkness	102	8	kill		new	2
-354	Q00354_ConquestOfAlligatorIsland	Conquest of Alligator Island	171	13	kill,party,dropRandomly		new	2
+343	Q00343_UnderTheShadowOfTheIvoryTower	Under the Shadow of the Ivory Tower	490	68	kill,party		new	1
+344	Q00344_1000YearsTheEndOfLamentation	1000 years, the End of Lamentation	425	25	kill,memo		new	1
+345	Q00345_MethodToRaiseTheDead	Method to Raise the Dead	272	29	kill,party		new	1
+347	Q00347_GoGetTheCalculator	Go Get the Calculator	208	26	kill,party		new	1
+348	Q00348_AnArrogantSearch	An Arrogant Search	1073	97	kill,attack,spawn,spawnId,say,memo,radar		new	1
+350	Q00350_EnhanceYourWeapon	Enhance Your Weapon	410	67	kill,skillSee,soulCrystal		new	1
+351	Q00351_BlackSwan	Black Swan	172	16	kill		new	1
+352	Q00352_HelpRoodRaiseANewPet	Help Rood Raise A New Pet!	136	11	kill		new	1
+353	Q00353_PowerOfDarkness	Power of Darkness	102	8	kill		new	1
+354	Q00354_ConquestOfAlligatorIsland	Conquest of Alligator Island	171	13	kill,party,dropRandomly		new	1
 355	Q00355_FamilyHonor	Family Honor	219	19	kill,dropRandomly		new	2
 356	Q00356_DigUpTheSeaOfSpores	Dig Up the Sea of Spores!	205	17	kill		new	2
 357	Q00357_WarehouseKeepersAmbition	Warehouse Keeper's Ambition	138	10	kill,party,dropRandomly		new	2
@@ -235,17 +235,17 @@ num	dir	description	java_loc	htm	features	rust_file	status	batch
 369	Q00369_CollectorOfJewels	Collector of Jewels	168	10	kill,party,dropRandomly,memo		new	2
 370	Q00370_AnElderSowsSeeds	An Elder Sows Seeds	150	11	kill,party,dropRandomly	q00370_an_elder_sows_seeds.rs	ported	-
 371	Q00371_ShrieksOfGhosts	Shriek of Ghosts	226	18	kill,party,dropRandomly		new	2
-372	Q00372_LegacyOfInsolence	Legacy of Insolence	614	26	kill,party		new	3
-373	Q00373_SupplierOfReagents	Supplier of Reagents	301	57	kill,party		new	3
-374	Q00374_WhisperOfDreamsPart1	Whisper of Dreams, Part 1	222	13	kill,party		new	3
-375	Q00375_WhisperOfDreamsPart2	Whisper of Dreams, Part 2	146	7	kill,party		new	3
-376	Q00376_ExplorationOfTheGiantsCavePart1	Exploration of the Giants Cave, Part 1	222	12	kill,party,dropRandomly		new	3
-377	Q00377_ExplorationOfTheGiantsCavePart2	Exploration of the Giants Cave, Part 2	162	7	kill,party,dropRandomly		new	3
-378	Q00378_GrandFeast	Magnificent Feast	242	20			new	3
-379	Q00379_FantasyWine	Fantasy Wine	186	13	kill		new	3
-380	Q00380_BringOutTheFlavorOfIngredients	Bring Out the Flavor of Ingredients!	222	14	kill		new	3
-381	Q00381_LetsBecomeARoyalMember	Let's Become a Royal Member!	165	11	kill		new	3
-382	Q00382_KailsMagicCoin	Kail's Magic Coin	134	6	kill		new	3
+372	Q00372_LegacyOfInsolence	Legacy of Insolence	614	26	kill,party		new	2
+373	Q00373_SupplierOfReagents	Supplier of Reagents	301	57	kill,party		new	2
+374	Q00374_WhisperOfDreamsPart1	Whisper of Dreams, Part 1	222	13	kill,party		new	2
+375	Q00375_WhisperOfDreamsPart2	Whisper of Dreams, Part 2	146	7	kill,party		new	2
+376	Q00376_ExplorationOfTheGiantsCavePart1	Exploration of the Giants Cave, Part 1	222	12	kill,party,dropRandomly		new	2
+377	Q00377_ExplorationOfTheGiantsCavePart2	Exploration of the Giants Cave, Part 2	162	7	kill,party,dropRandomly		new	2
+378	Q00378_GrandFeast	Magnificent Feast	242	20			new	2
+379	Q00379_FantasyWine	Fantasy Wine	186	13	kill		new	2
+380	Q00380_BringOutTheFlavorOfIngredients	Bring Out the Flavor of Ingredients!	222	14	kill		new	2
+381	Q00381_LetsBecomeARoyalMember	Let's Become a Royal Member!	165	11	kill		new	2
+382	Q00382_KailsMagicCoin	Kail's Magic Coin	134	6	kill		new	2
 383	Q00383_TreasureHunt	Searching for Treasure	286	16			new	3
 384	Q00384_WarehouseKeepersPastime	Warehouse Keeper's Pastime	902	47	kill,dropRandomly,htmReplace,memo,tutorial,bingo		new	3
 385	Q00385_YokeOfThePast	Yoke of the Past	191	11	kill,party		new	3
@@ -285,14 +285,14 @@ num	dir	description	java_loc	htm	features	rust_file	status	batch
 601	Q00601_WatchingEyes	Watching Eyes	149	7	kill,party		new	3
 602	Q00602_ShadowOfLight	Shadow of Light	147	7	kill,party		new	3
 603	Q00603_DaimonTheWhiteEyedPart1	Daimon the White-Eyed - Part 1	296	26	kill,party		new	3
-604	Q00604_DaimonTheWhiteEyedPart2	Daimon the White-Eyed - Part 2	290	14	kill,timer,spawn,spawnId,say,memo,forEach		new	4
-605	Q00605_AllianceWithKetraOrcs	Alliance with Ketra Orcs	356	28	kill,party		new	4
-606	Q00606_BattleAgainstVarkaSilenos	War with Varka Silenos	149	9	kill,party		new	4
-607	Q00607_ProveYourCourageKetra	Prove your courage!	126	7	kill,forEach		new	4
-608	Q00608_SlayTheEnemyCommanderKetra	Slay the enemy commander!	126	7	kill,forEach		new	4
-609	Q00609_MagicalPowerOfWaterPart1	Magical Power of Water - Part 1	242	13	attack,timer,spawn,say,cast		new	4
-610	Q00610_MagicalPowerOfWaterPart2	Magical Power of Water - Part 2	231	14	kill,timer,spawn,say,forEach		new	4
-611	Q00611_AllianceWithVarkaSilenos	Alliance with Varka Silenos	356	28	kill,party		new	4
+604	Q00604_DaimonTheWhiteEyedPart2	Daimon the White-Eyed - Part 2	290	14	kill,timer,spawn,spawnId,say,memo,forEach		new	3
+605	Q00605_AllianceWithKetraOrcs	Alliance with Ketra Orcs	356	28	kill,party		new	3
+606	Q00606_BattleAgainstVarkaSilenos	War with Varka Silenos	149	9	kill,party		new	3
+607	Q00607_ProveYourCourageKetra	Prove your courage!	126	7	kill,forEach		new	3
+608	Q00608_SlayTheEnemyCommanderKetra	Slay the enemy commander!	126	7	kill,forEach		new	3
+609	Q00609_MagicalPowerOfWaterPart1	Magical Power of Water - Part 1	242	13	attack,timer,spawn,say,cast		new	3
+610	Q00610_MagicalPowerOfWaterPart2	Magical Power of Water - Part 2	231	14	kill,timer,spawn,say,forEach		new	3
+611	Q00611_AllianceWithVarkaSilenos	Alliance with Varka Silenos	356	28	kill,party		new	3
 612	Q00612_BattleAgainstKetraOrcs	War with Ketra Orcs	149	9	kill,party		new	4
 613	Q00613_ProveYourCourageVarka	Prove your courage!	126	7	kill,forEach		new	4
 614	Q00614_SlayTheEnemyCommanderVarka	Slay the enemy commander!	126	7	kill,forEach		new	4
@@ -308,12 +308,12 @@ num	dir	description	java_loc	htm	features	rust_file	status	batch
 624	Q00624_TheFinestIngredientsPart1	The Finest Ingredients - Part 1	187	7	kill,party		new	4
 625	Q00625_TheFinestIngredientsPart2	The Finest Ingredients - Part 2	318	14	kill,timer,spawn,spawnId,say,forEach		new	4
 626	Q00626_ADarkTwilight	A Dark Twilight	179	8	kill,party		new	4
-627	Q00627_HeartInSearchOfPower	Heart in Search of Power	214	14	kill		new	5
-628	Q00628_HuntGoldenRam	Hunt of the Golden Ram Mercenary Force	219	13	kill,party		new	5
-629	Q00629_CleanUpTheSwampOfScreams	Clean up the Swamp of Screams	162	10	kill,party		new	5
-631	Q00631_DeliciousTopChoiceMeat	Delicious Top Choice Meat	191	8	kill,party		new	5
-632	Q00632_NecromancersRequest	Necromancer's Request	161	9	kill,party		new	5
-633	Q00633_InTheForgottenVillage	In the Forgotten Village	198	9	kill,party		new	5
+627	Q00627_HeartInSearchOfPower	Heart in Search of Power	214	14	kill		new	4
+628	Q00628_HuntGoldenRam	Hunt of the Golden Ram Mercenary Force	219	13	kill,party		new	4
+629	Q00629_CleanUpTheSwampOfScreams	Clean up the Swamp of Screams	162	10	kill,party		new	4
+631	Q00631_DeliciousTopChoiceMeat	Delicious Top Choice Meat	191	8	kill,party		new	4
+632	Q00632_NecromancersRequest	Necromancer's Request	161	9	kill,party		new	4
+633	Q00633_InTheForgottenVillage	In the Forgotten Village	198	9	kill,party		new	4
 634	Q00634_InSearchOfFragmentsOfDimension	In Search of Fragments of Dimension	104	7	kill,party		new	5
 635	Q00635_IntoTheDimensionalRift	In the Dimensional Rift	155	8	teleport		new	5
 636	Q00636_TruthBeyondTheGate	Truth Beyond the Gate	129	8	zone		new	5

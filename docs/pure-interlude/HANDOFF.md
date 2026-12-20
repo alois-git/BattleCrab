@@ -70,8 +70,13 @@ Merged into `pure-interlude` (each from an agent worktree branch, then verified:
   `quests_tests/ct0_q264_q299.rs`. No new helpers. 219/344 ported.
 - Hunting quests Q303–Q331 (branch `quests-q303-q331`): all 14 ported, 15 tests in
   `quests_tests/ct0_q303_q331.rs`. No new helpers. 233/344 ported.
-- Next: the rest of the inventory in number order (Q333 on, starting with the
-  long ones Q333–Q336), one agent at a time. Q999 Tutorial + `ai/others/NewbieHelper` is the
+- Long quests Q333–Q336 (branch `quests-q333-q336`): all 4 ported, 7 tests in
+  `quests_tests/ct0_q333_q336.rs`. New helper
+  `QuestCtx::random_party_member_memo_weighted` (Q336's own party pick, the
+  killer counted twice). Q335 is a kept CT_0 bug: it cannot be started.
+  237/344 ported.
+- Next: the rest of the inventory in number order (Q337 on), one agent at a
+  time. Q999 Tutorial + `ai/others/NewbieHelper` is the
   tutorial's missing NPC half.
 Later idea (user): a C4 (protocol 660) variant — Mobius C4 is CT_0 minus augmentation/duels/cursed weapons/
 academy/pledge skills, ~40 packet layouts differ; do it as a chronicle setting after Interlude parity.

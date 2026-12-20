@@ -380,6 +380,11 @@ Kept CT_0 bugs:
   Java only accepts bypasses from pages it served, but this port does not
   check that, so any player with the quest window open (CREATED state) can
   send `30747-13` and get a Dragonflute of Twilight (pinned by a test).
+- Q335 (Song of the Hunter) cannot be started: CT_0's script reads its state
+  with `player.getQuestState(name)`, which never creates one, and it tests the
+  raw state numbers of an older L2J (1 = created, 2 = started; on CT_0 they
+  are STARTED and COMPLETED). Ported as is and pinned by a test; the module
+  doc says what a fix needs.
 - Q298: the kill picks a party member at cond 2 but gives the gem to the
   killer, who may not even have the quest; cond 3 is then set on the member
   (pinned by a test). Solo it is the same player.
