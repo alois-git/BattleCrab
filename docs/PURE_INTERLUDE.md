@@ -383,6 +383,17 @@ Kept CT_0 bugs:
 - Q335: Tor hands out any request id sent as a bypass, listed or not, as
   often as asked (pinned by a test). Java only accepts links of a page it
   served.
+- Q354: the kill picks a started party member (the killer counted three
+  times) but gives the teeth and map fragments to the killer, who may not
+  have the quest (pinned by a test).
+- Q362: Java's `event.equals("30957-7.htm") || event.equals("30957-8.htm")
+  && st.isCond(5)` checks cond 5 only for `-8`, so the `30957-7` link pays
+  10,000 adena and the Theme of Journey in any state, as often as it is sent
+  (pinned by a test).
+- Q355, Q360: any quest state counts for the kill drops, even a merely
+  created one (the player has only talked to the NPC).
+- Q348: one Angel Killer, Elberoth and Shadow Fang at a time, shared by every
+  player, as in Java's fields.
 - Q337: the jewels' "may call guardians" flags are static, shared by every
   player and every jewel of a kind, as in Java.
 - Q298: the kill picks a party member at cond 2 but gives the gem to the

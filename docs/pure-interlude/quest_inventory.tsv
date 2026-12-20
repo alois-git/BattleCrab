@@ -213,43 +213,43 @@ num	dir	description	java_loc	htm	features	rust_file	status	batch
 344	Q00344_1000YearsTheEndOfLamentation	1000 years, the End of Lamentation	425	25	kill,memo	q00344_1000_years_the_end_of_lamentation.rs	ported	-
 345	Q00345_MethodToRaiseTheDead	Method to Raise the Dead	272	29	kill,party	q00345_method_to_raise_the_dead.rs	ported	-
 347	Q00347_GoGetTheCalculator	Go Get the Calculator	208	26	kill,party	q00347_go_get_the_calculator.rs	ported	-
-348	Q00348_AnArrogantSearch	An Arrogant Search	1073	97	kill,attack,spawn,spawnId,say,memo,radar		new	1
-350	Q00350_EnhanceYourWeapon	Enhance Your Weapon	410	67	kill,skillSee,soulCrystal		new	1
-351	Q00351_BlackSwan	Black Swan	172	16	kill		new	1
-352	Q00352_HelpRoodRaiseANewPet	Help Rood Raise A New Pet!	136	11	kill		new	1
-353	Q00353_PowerOfDarkness	Power of Darkness	102	8	kill		new	1
-354	Q00354_ConquestOfAlligatorIsland	Conquest of Alligator Island	171	13	kill,party,dropRandomly		new	1
-355	Q00355_FamilyHonor	Family Honor	219	19	kill,dropRandomly		new	1
-356	Q00356_DigUpTheSeaOfSpores	Dig Up the Sea of Spores!	205	17	kill		new	1
-357	Q00357_WarehouseKeepersAmbition	Warehouse Keeper's Ambition	138	10	kill,party,dropRandomly		new	1
-358	Q00358_IllegitimateChildOfTheGoddess	Illegitimate Child of A Goddess	121	7	kill		new	1
-359	Q00359_ForASleeplessDeadman	For Sleepless Deadmen	144	10	kill		new	1
-360	Q00360_PlunderTheirSupplies	Plunder Their Supplies	137	8	kill		new	1
-362	Q00362_BardsMandolin	Bard's Mandolin	161	16			new	1
+348	Q00348_AnArrogantSearch	An Arrogant Search	1073	97	kill,attack,spawn,spawnId,say,memo,radar	q00348_an_arrogant_search.rs	ported	-
+350	Q00350_EnhanceYourWeapon	Enhance Your Weapon	410	67	kill,skillSee,soulCrystal	q00350_enhance_your_weapon.rs	ported	-
+351	Q00351_BlackSwan	Black Swan	172	16	kill	q00351_black_swan.rs	ported	-
+352	Q00352_HelpRoodRaiseANewPet	Help Rood Raise A New Pet!	136	11	kill	q00352_help_rood_raise_a_new_pet.rs	ported	-
+353	Q00353_PowerOfDarkness	Power of Darkness	102	8	kill	q00353_power_of_darkness.rs	ported	-
+354	Q00354_ConquestOfAlligatorIsland	Conquest of Alligator Island	171	13	kill,party,dropRandomly	q00354_conquest_of_alligator_island.rs	ported	-
+355	Q00355_FamilyHonor	Family Honor	219	19	kill,dropRandomly	q00355_family_honor.rs	ported	-
+356	Q00356_DigUpTheSeaOfSpores	Dig Up the Sea of Spores!	205	17	kill	q00356_dig_up_the_sea_of_spores.rs	ported	-
+357	Q00357_WarehouseKeepersAmbition	Warehouse Keeper's Ambition	138	10	kill,party,dropRandomly	q00357_warehouse_keepers_ambition.rs	ported	-
+358	Q00358_IllegitimateChildOfTheGoddess	Illegitimate Child of A Goddess	121	7	kill	q00358_illegitimate_child_of_the_goddess.rs	ported	-
+359	Q00359_ForASleeplessDeadman	For Sleepless Deadmen	144	10	kill	q00359_for_a_sleepless_deadman.rs	ported	-
+360	Q00360_PlunderTheirSupplies	Plunder Their Supplies	137	8	kill	q00360_plunder_their_supplies.rs	ported	-
+362	Q00362_BardsMandolin	Bard's Mandolin	161	16		q00362_bards_mandolin.rs	ported	-
 363	Q00363_SorrowfulSoundOfFlute	Sorrowful Sound of Flute	198	18			new	1
 364	Q00364_JovialAccordion	Jovial Accordion	242	24			new	1
 365	Q00365_DevilsLegacy	Devil's Legacy	216	13	kill,party,dropRandomly		new	1
 366	Q00366_SilverHairedShaman	Silver Haired Shaman	114	7	kill,party,dropRandomly		new	1
 367	Q00367_ElectrifyingRecharge	Electrifying Recharge!	202	9	spellFin		new	1
-368	Q00368_TrespassingIntoTheHolyGround	Trespassing into the Sacred Area	120	7	kill,party		new	2
-369	Q00369_CollectorOfJewels	Collector of Jewels	168	10	kill,party,dropRandomly,memo		new	2
+368	Q00368_TrespassingIntoTheHolyGround	Trespassing into the Sacred Area	120	7	kill,party		new	1
+369	Q00369_CollectorOfJewels	Collector of Jewels	168	10	kill,party,dropRandomly,memo		new	1
 370	Q00370_AnElderSowsSeeds	An Elder Sows Seeds	150	11	kill,party,dropRandomly	q00370_an_elder_sows_seeds.rs	ported	-
-371	Q00371_ShrieksOfGhosts	Shriek of Ghosts	226	18	kill,party,dropRandomly		new	2
-372	Q00372_LegacyOfInsolence	Legacy of Insolence	614	26	kill,party		new	2
-373	Q00373_SupplierOfReagents	Supplier of Reagents	301	57	kill,party		new	2
-374	Q00374_WhisperOfDreamsPart1	Whisper of Dreams, Part 1	222	13	kill,party		new	2
-375	Q00375_WhisperOfDreamsPart2	Whisper of Dreams, Part 2	146	7	kill,party		new	2
-376	Q00376_ExplorationOfTheGiantsCavePart1	Exploration of the Giants Cave, Part 1	222	12	kill,party,dropRandomly		new	2
-377	Q00377_ExplorationOfTheGiantsCavePart2	Exploration of the Giants Cave, Part 2	162	7	kill,party,dropRandomly		new	2
-378	Q00378_GrandFeast	Magnificent Feast	242	20			new	2
-379	Q00379_FantasyWine	Fantasy Wine	186	13	kill		new	2
+371	Q00371_ShrieksOfGhosts	Shriek of Ghosts	226	18	kill,party,dropRandomly		new	1
+372	Q00372_LegacyOfInsolence	Legacy of Insolence	614	26	kill,party		new	1
+373	Q00373_SupplierOfReagents	Supplier of Reagents	301	57	kill,party		new	1
+374	Q00374_WhisperOfDreamsPart1	Whisper of Dreams, Part 1	222	13	kill,party		new	1
+375	Q00375_WhisperOfDreamsPart2	Whisper of Dreams, Part 2	146	7	kill,party		new	1
+376	Q00376_ExplorationOfTheGiantsCavePart1	Exploration of the Giants Cave, Part 1	222	12	kill,party,dropRandomly		new	1
+377	Q00377_ExplorationOfTheGiantsCavePart2	Exploration of the Giants Cave, Part 2	162	7	kill,party,dropRandomly		new	1
+378	Q00378_GrandFeast	Magnificent Feast	242	20			new	1
+379	Q00379_FantasyWine	Fantasy Wine	186	13	kill		new	1
 380	Q00380_BringOutTheFlavorOfIngredients	Bring Out the Flavor of Ingredients!	222	14	kill		new	2
 381	Q00381_LetsBecomeARoyalMember	Let's Become a Royal Member!	165	11	kill		new	2
 382	Q00382_KailsMagicCoin	Kail's Magic Coin	134	6	kill		new	2
 383	Q00383_TreasureHunt	Searching for Treasure	286	16			new	2
 384	Q00384_WarehouseKeepersPastime	Warehouse Keeper's Pastime	902	47	kill,dropRandomly,htmReplace,memo,tutorial,bingo		new	2
 385	Q00385_YokeOfThePast	Yoke of the Past	191	11	kill,party		new	2
-386	Q00386_StolenDignity	Stolen Dignity	887	24	kill,dropRandomly,htmReplace,memo,tutorial,bingo		new	3
+386	Q00386_StolenDignity	Stolen Dignity	887	24	kill,dropRandomly,htmReplace,memo,tutorial,bingo		new	2
 401	Q00401_PathOfTheWarrior	Path to a Warrior	237	20	kill	q00401_path_of_the_warrior.rs	ported	-
 402	Q00402_PathOfTheHumanKnight	Path to a Human Knight	530	50	kill	q00402_path_of_the_human_knight.rs	ported	-
 403	Q00403_PathOfTheRogue	Path to a Rogue	290	20	kill	q00403_path_of_the_rogue.rs	ported	-
@@ -272,9 +272,9 @@ num	dir	description	java_loc	htm	features	rust_file	status	batch
 420	Q00420_LittleWing	Little Wing	963	77	kill,say,teleport	q00420_little_wing.rs	ported	-
 421	Q00421_LittleWingsBigAdventure	Little Wing's Big Adventure	391	25	kill,attack,spawn,say,cast,pet	q00421_little_wings_big_adventure.rs	ported	-
 422	Q00422_RepentYourSins	Repent Your Sins	471	40	kill,party,subclass,pet	q00422_repent_your_sins.rs	ported	-
-426	Q00426_QuestForFishingShot	Quest for Fishing Shot	410	47	kill,party,fishing		new	3
-431	Q00431_WeddingMarch	Wedding March	130	7	kill,party		new	3
-432	Q00432_BirthdayPartySong	Birthday Party Song	114	7	kill,party		new	3
+426	Q00426_QuestForFishingShot	Quest for Fishing Shot	410	47	kill,party,fishing		new	2
+431	Q00431_WeddingMarch	Wedding March	130	7	kill,party		new	2
+432	Q00432_BirthdayPartySong	Birthday Party Song	114	7	kill,party		new	2
 501	Q00501_ProofOfClanAlliance	Proof of Clan Alliance	580	40	kill,timer,spawn,say,clan,cast,bingo	q00501_proof_of_clan_alliance.rs	ported	-
 503	Q00503_PursuitOfClanAmbition	Pursuit of Clan Ambition!	925	86	kill,attack,dropRandomly,spawn,say,clan,playerVars	q00503_pursuit_of_clan_ambition.rs	ported	-
 504	Q00504_CompetitionForTheBanditStronghold	Competition for the Bandit Stronghold	161	8	kill,htmReplace,clan,siege	q00504_competition_for_the_bandit_stronghold.rs	ported	-
@@ -282,9 +282,9 @@ num	dir	description	java_loc	htm	features	rust_file	status	batch
 508	Q00508_AClansReputation	A Clan's Reputation	200	29	kill,clan,radar	q00508_a_clans_reputation.rs	ported	-
 509	Q00509_AClansFame	The Clan's Prestige	189	23	kill,clan,radar	q00509_a_clans_fame.rs	ported	-
 510	Q00510_AClansPrestige	A Clan's Reputation	138	8	kill,clan	q00510_a_clans_prestige.rs	ported	-
-601	Q00601_WatchingEyes	Watching Eyes	149	7	kill,party		new	3
-602	Q00602_ShadowOfLight	Shadow of Light	147	7	kill,party		new	3
-603	Q00603_DaimonTheWhiteEyedPart1	Daimon the White-Eyed - Part 1	296	26	kill,party		new	3
+601	Q00601_WatchingEyes	Watching Eyes	149	7	kill,party		new	2
+602	Q00602_ShadowOfLight	Shadow of Light	147	7	kill,party		new	2
+603	Q00603_DaimonTheWhiteEyedPart1	Daimon the White-Eyed - Part 1	296	26	kill,party		new	2
 604	Q00604_DaimonTheWhiteEyedPart2	Daimon the White-Eyed - Part 2	290	14	kill,timer,spawn,spawnId,say,memo,forEach		new	3
 605	Q00605_AllianceWithKetraOrcs	Alliance with Ketra Orcs	356	28	kill,party		new	3
 606	Q00606_BattleAgainstVarkaSilenos	War with Varka Silenos	149	9	kill,party		new	3
@@ -298,9 +298,9 @@ num	dir	description	java_loc	htm	features	rust_file	status	batch
 614	Q00614_SlayTheEnemyCommanderVarka	Slay the enemy commander!	126	7	kill,forEach		new	3
 615	Q00615_MagicalPowerOfFirePart1	Magical Power of Fire - Part 1	242	13	attack,timer,spawn,say,cast		new	3
 616	Q00616_MagicalPowerOfFirePart2	Magical Power of Fire - Part 2	231	14	kill,timer,spawn,say,forEach		new	3
-617	Q00617_GatherTheFlames	Gather the Flames	187	15	kill,party,dropRandomly		new	4
-618	Q00618_IntoTheFlame	Into the Flame	179	11	kill,party		new	4
-619	Q00619_RelicsOfTheOldEmpire	Relics of the Old Empire	932	9	kill,party,dropRandomly		new	4
+617	Q00617_GatherTheFlames	Gather the Flames	187	15	kill,party,dropRandomly		new	3
+618	Q00618_IntoTheFlame	Into the Flame	179	11	kill,party		new	3
+619	Q00619_RelicsOfTheOldEmpire	Relics of the Old Empire	932	9	kill,party,dropRandomly		new	3
 620	Q00620_FourGoblets	Four Goblets	618	60	kill,party,teleport		new	4
 621	Q00621_EggDelivery	Egg Delivery	284	25			new	4
 622	Q00622_SpecialtyLiquorDelivery	Specialty Liquor Delivery	272	23			new	4
@@ -316,10 +316,10 @@ num	dir	description	java_loc	htm	features	rust_file	status	batch
 633	Q00633_InTheForgottenVillage	In the Forgotten Village	198	9	kill,party		new	4
 634	Q00634_InSearchOfFragmentsOfDimension	In Search of Fragments of Dimension	104	7	kill,party		new	4
 635	Q00635_IntoTheDimensionalRift	In the Dimensional Rift	155	8	teleport		new	4
-636	Q00636_TruthBeyondTheGate	Truth Beyond the Gate	129	8	zone		new	5
-637	Q00637_ThroughOnceMore	Through the Gate Once More	142	11	kill		new	5
-638	Q00638_SeekersOfTheHolyGrail	Seekers of the Holy Grail	125	7	kill,dropRandomly		new	5
-639	Q00639_GuardiansOfTheHolyGrail	Guardians of the Holy Grail	259	25	kill,dropRandomly		new	5
+636	Q00636_TruthBeyondTheGate	Truth Beyond the Gate	129	8	zone		new	4
+637	Q00637_ThroughOnceMore	Through the Gate Once More	142	11	kill		new	4
+638	Q00638_SeekersOfTheHolyGrail	Seekers of the Holy Grail	125	7	kill,dropRandomly		new	4
+639	Q00639_GuardiansOfTheHolyGrail	Guardians of the Holy Grail	259	25	kill,dropRandomly		new	4
 640	Q00640_TheZeroHour	The Zero Hour	144	11	kill,dropRandomly		new	5
 641	Q00641_AttackSailren	Attack Sailren!	141	8	kill,party,cast	q00641_attack_sailren.rs	ported	-
 642	Q00642_APowerfulPrimevalCreature	A Powerful Primeval Creature	168	9	kill		new	5
