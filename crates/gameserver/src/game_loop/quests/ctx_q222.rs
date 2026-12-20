@@ -93,6 +93,17 @@ impl QuestCtx<'_> {
         crate::game_loop::party::party_members(self.world, self.player).filter(|m| !m.is_empty())
     }
 
+    /// `player.isInParty() ? party.getMembers() : List.of(player)` for the
+    /// ctx player (Q637, Q638).
+    pub fn party_or_self(&self) -> Vec<i32> {
+        self.party_members().unwrap_or_else(|| vec![self.player])
+    }
+
+    /// `member.isInsideRadius3D(npc, radius)` against the in-context NPC.
+    pub fn within_3d_of_npc(&self, member: i32, radius: i32) -> bool {
+        crate::geo::distance::within_3d(self.world, member, self.npc, f64::from(radius))
+    }
+
     /// CT_0 `member.calculateDistance3D(npc) <= PlayerConfig.ALT_PARTY_RANGE`
     /// against the in-context NPC, centre to centre.
     pub fn within_party_range_of_npc(&self, member: i32) -> bool {

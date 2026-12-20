@@ -301,45 +301,45 @@ num	dir	description	java_loc	htm	features	rust_file	status	batch
 617	Q00617_GatherTheFlames	Gather the Flames	187	15	kill,party,dropRandomly	q00617_gather_the_flames.rs	ported	-
 618	Q00618_IntoTheFlame	Into the Flame	179	11	kill,party	q00618_into_the_flame.rs	ported	-
 619	Q00619_RelicsOfTheOldEmpire	Relics of the Old Empire	932	9	kill,party,dropRandomly	q00619_relics_of_the_old_empire.rs	ported	-
-620	Q00620_FourGoblets	Four Goblets	618	60	kill,party,teleport		new	1
-621	Q00621_EggDelivery	Egg Delivery	284	25			new	1
-622	Q00622_SpecialtyLiquorDelivery	Specialty Liquor Delivery	272	23			new	1
-623	Q00623_TheFinestFood	The Finest Food	202	7	kill,party		new	1
-624	Q00624_TheFinestIngredientsPart1	The Finest Ingredients - Part 1	187	7	kill,party		new	1
-625	Q00625_TheFinestIngredientsPart2	The Finest Ingredients - Part 2	318	14	kill,timer,spawn,spawnId,say,forEach		new	2
-626	Q00626_ADarkTwilight	A Dark Twilight	179	8	kill,party		new	2
-627	Q00627_HeartInSearchOfPower	Heart in Search of Power	214	14	kill		new	2
-628	Q00628_HuntGoldenRam	Hunt of the Golden Ram Mercenary Force	219	13	kill,party		new	2
-629	Q00629_CleanUpTheSwampOfScreams	Clean up the Swamp of Screams	162	10	kill,party		new	2
-631	Q00631_DeliciousTopChoiceMeat	Delicious Top Choice Meat	191	8	kill,party		new	2
-632	Q00632_NecromancersRequest	Necromancer's Request	161	9	kill,party		new	2
-633	Q00633_InTheForgottenVillage	In the Forgotten Village	198	9	kill,party		new	2
-634	Q00634_InSearchOfFragmentsOfDimension	In Search of Fragments of Dimension	104	7	kill,party		new	2
-635	Q00635_IntoTheDimensionalRift	In the Dimensional Rift	155	8	teleport		new	3
-636	Q00636_TruthBeyondTheGate	Truth Beyond the Gate	129	8	zone		new	3
-637	Q00637_ThroughOnceMore	Through the Gate Once More	142	11	kill		new	3
-638	Q00638_SeekersOfTheHolyGrail	Seekers of the Holy Grail	125	7	kill,dropRandomly		new	3
-639	Q00639_GuardiansOfTheHolyGrail	Guardians of the Holy Grail	259	25	kill,dropRandomly		new	3
-640	Q00640_TheZeroHour	The Zero Hour	144	11	kill,dropRandomly		new	3
+620	Q00620_FourGoblets	Four Goblets	618	60	kill,party,teleport	q00620_four_goblets.rs	ported	-
+621	Q00621_EggDelivery	Egg Delivery	284	25		q00621_egg_delivery.rs	ported	-
+622	Q00622_SpecialtyLiquorDelivery	Specialty Liquor Delivery	272	23		q00622_specialty_liquor_delivery.rs	ported	-
+623	Q00623_TheFinestFood	The Finest Food	202	7	kill,party	q00623_the_finest_food.rs	ported	-
+624	Q00624_TheFinestIngredientsPart1	The Finest Ingredients - Part 1	187	7	kill,party	q00624_the_finest_ingredients_part1.rs	ported	-
+625	Q00625_TheFinestIngredientsPart2	The Finest Ingredients - Part 2	318	14	kill,timer,spawn,spawnId,say,forEach	q00625_the_finest_ingredients_part2.rs	ported	-
+626	Q00626_ADarkTwilight	A Dark Twilight	179	8	kill,party	q00626_a_dark_twilight.rs	ported	-
+627	Q00627_HeartInSearchOfPower	Heart in Search of Power	214	14	kill	q00627_heart_in_search_of_power.rs	ported	-
+628	Q00628_HuntGoldenRam	Hunt of the Golden Ram Mercenary Force	219	13	kill,party	q00628_hunt_golden_ram.rs	ported	-
+629	Q00629_CleanUpTheSwampOfScreams	Clean up the Swamp of Screams	162	10	kill,party	q00629_clean_up_the_swamp_of_screams.rs	ported	-
+631	Q00631_DeliciousTopChoiceMeat	Delicious Top Choice Meat	191	8	kill,party	q00631_delicious_top_choice_meat.rs	ported	-
+632	Q00632_NecromancersRequest	Necromancer's Request	161	9	kill,party	q00632_necromancers_request.rs	ported	-
+633	Q00633_InTheForgottenVillage	In the Forgotten Village	198	9	kill,party	q00633_in_the_forgotten_village.rs	ported	-
+634	Q00634_InSearchOfFragmentsOfDimension	In Search of Fragments of Dimension	104	7	kill,party	q00634_in_search_of_fragments_of_dimension.rs	ported	-
+635	Q00635_IntoTheDimensionalRift	In the Dimensional Rift	155	8	teleport	q00635_into_the_dimensional_rift.rs	ported	-
+636	Q00636_TruthBeyondTheGate	Truth Beyond the Gate	129	8	zone	q00636_truth_beyond_the_gate.rs	ported	-
+637	Q00637_ThroughOnceMore	Through the Gate Once More	142	11	kill	q00637_through_once_more.rs	ported	-
+638	Q00638_SeekersOfTheHolyGrail	Seekers of the Holy Grail	125	7	kill,dropRandomly	q00638_seekers_of_the_holy_grail.rs	ported	-
+639	Q00639_GuardiansOfTheHolyGrail	Guardians of the Holy Grail	259	25	kill,dropRandomly	q00639_guardians_of_the_holy_grail.rs	ported	-
+640	Q00640_TheZeroHour	The Zero Hour	144	11	kill,dropRandomly	q00640_the_zero_hour.rs	ported	-
 641	Q00641_AttackSailren	Attack Sailren!	141	8	kill,party,cast	q00641_attack_sailren.rs	ported	-
-642	Q00642_APowerfulPrimevalCreature	A Powerful Primeval Creature	168	9	kill		new	3
-643	Q00643_RiseAndFallOfTheElrokiTribe	Rise and Fall of the Elroki Tribe	148	17	kill,party		new	3
-644	Q00644_GraveRobberAnnihilation	Grave Robber Annihilation	148	7	kill,party		new	3
-645	Q00645_GhostsOfBatur	Ghosts of Batur	147	7	kill,party		new	3
-646	Q00646_SignsOfRevolt	Signs of Revolt	161	7	kill,party		new	3
-647	Q00647_InfluxOfMachines	Influx of Machines	177	6	kill,party		new	4
-648	Q00648_AnIceMerchantsDream	An Ice Merchant's Dream	292	32	kill,party		new	4
-649	Q00649_ALooterAndARailroadMan	A Looter and a Railroad Man	138	7	kill,party		new	4
-650	Q00650_ABrokenDream	A Broken Dream	130	8	kill,party		new	4
-651	Q00651_RunawayYouth	Runaway Youth	132	7	timer,spawn,cast		new	4
+642	Q00642_APowerfulPrimevalCreature	A Powerful Primeval Creature	168	9	kill	q00642_a_powerful_primeval_creature.rs	ported	-
+643	Q00643_RiseAndFallOfTheElrokiTribe	Rise and Fall of the Elroki Tribe	148	17	kill,party	q00643_rise_and_fall_of_the_elroki_tribe.rs	ported	-
+644	Q00644_GraveRobberAnnihilation	Grave Robber Annihilation	148	7	kill,party	q00644_grave_robber_annihilation.rs	ported	-
+645	Q00645_GhostsOfBatur	Ghosts of Batur	147	7	kill,party	q00645_ghosts_of_batur.rs	ported	-
+646	Q00646_SignsOfRevolt	Signs of Revolt	161	7	kill,party	q00646_signs_of_revolt.rs	ported	-
+647	Q00647_InfluxOfMachines	Influx of Machines	177	6	kill,party	q00647_influx_of_machines.rs	ported	-
+648	Q00648_AnIceMerchantsDream	An Ice Merchant's Dream	292	32	kill,party	q00648_an_ice_merchants_dream.rs	ported	-
+649	Q00649_ALooterAndARailroadMan	A Looter and a Railroad Man	138	7	kill,party	q00649_a_looter_and_a_railroad_man.rs	ported	-
+650	Q00650_ABrokenDream	A Broken Dream	130	8	kill,party	q00650_a_broken_dream.rs	ported	-
+651	Q00651_RunawayYouth	Runaway Youth	132	7	timer,spawn,cast	q00651_runaway_youth.rs	ported	-
 652	Q00652_AnAgedExAdventurer	An Aged Ex-Adventurer	144	9	timer,spawn	q00652_an_aged_ex_adventurer.rs	ported	-
-653	Q00653_WildMaiden	Wild Maiden	133	7	timer,spawn,cast		new	4
-654	Q00654_JourneyToASettlement	Journey to a Settlement	143	7	kill		new	4
-655	Q00655_AGrandPlanForTamingWildBeasts	A Grand Plan for Taming Wild Beasts	136	8	clan,siege		new	4
-659	Q00659_IdRatherBeCollectingFairyBreath	I'd Rather Be Collecting Fairy Breath	136	8	kill,party		new	4
-660	Q00660_AidingTheFloranVillage	Aiding the Floran Village	371	29	kill,party		new	4
-661	Q00661_MakingTheHarvestGroundsSafe	Making the Harvest Grounds Safe	132	8	kill,party		new	5
-662	Q00662_AGameOfCards	A Game of Cards	561	25	kill,party,htmReplace		new	5
-663	Q00663_SeductiveWhispers	Seductive Whispers	550	36	kill,party,htmReplace		new	5
-688	Q00688_DefeatTheElrokianRaiders	Defeat the Elrokian Raiders!	137	9	kill,party		new	5
-999	Q00999_Tutorial		399	48	kill,timer,firstTalk,tutorial,radar		new	5
+653	Q00653_WildMaiden	Wild Maiden	133	7	timer,spawn,cast	q00653_wild_maiden.rs	ported	-
+654	Q00654_JourneyToASettlement	Journey to a Settlement	143	7	kill	q00654_journey_to_a_settlement.rs	ported	-
+655	Q00655_AGrandPlanForTamingWildBeasts	A Grand Plan for Taming Wild Beasts	136	8	clan,siege	q00655_a_grand_plan_for_taming_wild_beasts.rs	ported	-
+659	Q00659_IdRatherBeCollectingFairyBreath	I'd Rather Be Collecting Fairy Breath	136	8	kill,party	q00659_id_rather_be_collecting_fairy_breath.rs	ported	-
+660	Q00660_AidingTheFloranVillage	Aiding the Floran Village	371	29	kill,party	q00660_aiding_the_floran_village.rs	ported	-
+661	Q00661_MakingTheHarvestGroundsSafe	Making the Harvest Grounds Safe	132	8	kill,party	q00661_making_the_harvest_grounds_safe.rs	ported	-
+662	Q00662_AGameOfCards	A Game of Cards	561	25	kill,party,htmReplace		new	1
+663	Q00663_SeductiveWhispers	Seductive Whispers	550	36	kill,party,htmReplace		new	2
+688	Q00688_DefeatTheElrokianRaiders	Defeat the Elrokian Raiders!	137	9	kill,party	q00688_defeat_the_elrokian_raiders.rs	ported	-
+999	Q00999_Tutorial		399	48	kill,timer,firstTalk,tutorial,radar		new	3
