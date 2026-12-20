@@ -408,6 +408,12 @@ Kept CT_0 bugs:
 - Q369: nothing sets the memo state, so the shards always count to 200 each
   (cond 4) and cond 2's 50-shard round with its 12,500 adena never comes
   (pinned by a test).
+- Q627: choosing a reward without the Gem of Saints serves `31518-7.htm`,
+  which CT_0 does not ship.
+- Q635: the way back reads `COORD[id]` with `id` = gatekeeper − 31493
+  (1–15) over a 14-row table, so a player returns to the necropolis after
+  theirs, and the last two gatekeepers' players are not sent back (Java
+  throws; the port does nothing).
 
 Deviations: Q225, Q226 and Q227 guard Java's null-dereference paths. Q230's
 `onDeath` is not ported (no quest death hook; CT_0 throws there anyway, as
@@ -415,6 +421,13 @@ Deviations: Q225, Q226 and Q227 guard Java's null-dereference paths. Q230's
 `spu` timer with no NPC, because a timer bound to a deleted NPC never fires
 here (CT_0 fires it), and `stopRespawn`/`startRespawn` have no counterpart.
 Q235's Pure Silver comes only from Q373.
+Q624 checks the party member's own three counts for cond 2 (Java reads the
+killer's other two). Q635 sends nothing for `TELEPORT` (Java sends the word
+as a chat message). Q640 and Q642 ignore a reward index past their table
+(Java throws, Q642 after taking the items). Q620's chest boxes, Q636's mark
+and Q651/Q653's runaways are as in Java; Q636's zone entry needed a quest
+`on_enter_zone` hook (`QuestScript::enter_zones`, fired edge-triggered from
+`revalidate_zone`).
 Q501's statue offering and its `die` timer skip the whole step when the clan
 leader is offline (Java throws halfway through it). Q503 gives the online
 members a copy of the leader's quest state, where Java shares the one
@@ -433,7 +446,9 @@ The port creates the state on talk and reads 1 as CREATED and 2 as STARTED.
 
 Open points: Seven Signs (Q505: the rift posts answer "no cabal" until it
 exists), clan-hall sieges (Q504: the Bandit Stronghold never opens its
-tryouts until they exist), CT_0 fishing tables (Q426). Both are stubbed
+tryouts until they exist; Q655: the Wild Beast Reserve never opens
+registration, and CT_0's `checkCrystalofPurity` stone drop has no caller),
+CT_0 fishing tables (Q426). Both are stubbed
 behind a `TODO` marker in the quest file and counted in
 `crates/tools/tests/coverage_census.rs`.
 

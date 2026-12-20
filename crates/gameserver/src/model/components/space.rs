@@ -172,6 +172,9 @@ pub struct ZoneFlags {
     /// the zone mask is per *kind*, so a named-zone transition needs its own
     /// field.
     pub tvt_hq_zone: u8,
+    /// The quest script zone (`addEnterZoneId`) the player last stood in,
+    /// 0 for none: quest `onEnterZone` hooks are edge-triggered off it.
+    pub quest_zone: i32,
 }
 
 impl Default for ZoneFlags {
@@ -184,6 +187,7 @@ impl Default for ZoneFlags {
             last_compass: 0,
             in_active_siege: false,
             tvt_hq_zone: 0,
+            quest_zone: 0,
             fishing_available: false,
         }
     }

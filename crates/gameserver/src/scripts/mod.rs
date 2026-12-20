@@ -368,8 +368,45 @@ pub mod q00616_magical_power_of_fire_part2;
 pub mod q00617_gather_the_flames;
 pub mod q00618_into_the_flame;
 pub mod q00619_relics_of_the_old_empire;
+pub mod q00620_four_goblets;
+pub mod q00621_egg_delivery;
+pub mod q00622_specialty_liquor_delivery;
+pub mod q00623_the_finest_food;
+pub mod q00624_the_finest_ingredients_part1;
+pub mod q00625_the_finest_ingredients_part2;
+pub mod q00626_a_dark_twilight;
+pub mod q00627_heart_in_search_of_power;
+pub mod q00628_hunt_golden_ram;
+pub mod q00629_clean_up_the_swamp_of_screams;
+pub mod q00631_delicious_top_choice_meat;
+pub mod q00632_necromancers_request;
+pub mod q00633_in_the_forgotten_village;
+pub mod q00634_in_search_of_fragments_of_dimension;
+pub mod q00635_into_the_dimensional_rift;
+pub mod q00636_truth_beyond_the_gate;
+pub mod q00637_through_once_more;
+pub mod q00638_seekers_of_the_holy_grail;
+pub mod q00639_guardians_of_the_holy_grail;
+pub mod q00640_the_zero_hour;
 pub mod q00641_attack_sailren;
+pub mod q00642_a_powerful_primeval_creature;
+pub mod q00643_rise_and_fall_of_the_elroki_tribe;
+pub mod q00644_grave_robber_annihilation;
+pub mod q00645_ghosts_of_batur;
+pub mod q00646_signs_of_revolt;
+pub mod q00647_influx_of_machines;
+pub mod q00648_an_ice_merchants_dream;
+pub mod q00649_a_looter_and_a_railroad_man;
+pub mod q00650_a_broken_dream;
+pub mod q00651_runaway_youth;
 pub mod q00652_an_aged_ex_adventurer;
+pub mod q00653_wild_maiden;
+pub mod q00654_journey_to_a_settlement;
+pub mod q00655_a_grand_plan_for_taming_wild_beasts;
+pub mod q00659_id_rather_be_collecting_fairy_breath;
+pub mod q00660_aiding_the_floran_village;
+pub mod q00661_making_the_harvest_grounds_safe;
+pub mod q00688_defeat_the_elrokian_raiders;
 pub mod ketra_varka_quests;
 pub mod quest_bingo;
 pub mod quest_common;
@@ -615,7 +652,24 @@ pub fn build_registry(soul_crystal_npc_ids: Vec<i32>) -> QuestRegistry {
         Arc::new(q00368_trespassing_into_the_holy_ground::Q00368TrespassingIntoTheHolyGround),
         Arc::new(q00369_collector_of_jewels::Q00369CollectorOfJewels),
         Arc::new(q00641_attack_sailren::Q00641AttackSailren),
+        Arc::new(q00642_a_powerful_primeval_creature::Q00642APowerfulPrimevalCreature),
+        Arc::new(q00643_rise_and_fall_of_the_elroki_tribe::Q00643RiseAndFallOfTheElrokiTribe),
+        Arc::new(q00644_grave_robber_annihilation::Q00644GraveRobberAnnihilation),
+        Arc::new(q00645_ghosts_of_batur::Q00645GhostsOfBatur),
+        Arc::new(q00646_signs_of_revolt::Q00646SignsOfRevolt),
+        Arc::new(q00647_influx_of_machines::Q00647InfluxOfMachines),
+        Arc::new(q00648_an_ice_merchants_dream::Q00648AnIceMerchantsDream),
+        Arc::new(q00649_a_looter_and_a_railroad_man::Q00649ALooterAndARailroadMan),
+        Arc::new(q00650_a_broken_dream::Q00650ABrokenDream),
+        Arc::new(q00651_runaway_youth::Q00651RunawayYouth),
         Arc::new(q00652_an_aged_ex_adventurer::Q00652AnAgedExAdventurer::new()),
+        Arc::new(q00653_wild_maiden::Q00653WildMaiden),
+        Arc::new(q00654_journey_to_a_settlement::Q00654JourneyToASettlement),
+        Arc::new(q00655_a_grand_plan_for_taming_wild_beasts::Q00655AGrandPlanForTamingWildBeasts),
+        Arc::new(q00659_id_rather_be_collecting_fairy_breath::Q00659IdRatherBeCollectingFairyBreath),
+        Arc::new(q00660_aiding_the_floran_village::Q00660AidingTheFloranVillage),
+        Arc::new(q00661_making_the_harvest_grounds_safe::Q00661MakingTheHarvestGroundsSafe),
+        Arc::new(q00688_defeat_the_elrokian_raiders::Q00688DefeatTheElrokianRaiders),
         Arc::new(q00110_to_the_primeval_isle::Q00110ToThePrimevalIsle),
         Arc::new(q00124_meeting_the_elroki::Q00124MeetingTheElroki),
         Arc::new(q00125_the_name_of_evil_1::Q00125TheNameOfEvil1),
@@ -704,6 +758,26 @@ pub fn build_registry(soul_crystal_npc_ids: Vec<i32>) -> QuestRegistry {
         Arc::new(q00617_gather_the_flames::Q00617GatherTheFlames),
         Arc::new(q00618_into_the_flame::Q00618IntoTheFlame),
         Arc::new(q00619_relics_of_the_old_empire::Q00619RelicsOfTheOldEmpire),
+        Arc::new(q00620_four_goblets::Q00620FourGoblets),
+        Arc::new(q00621_egg_delivery::Q00621EggDelivery),
+        Arc::new(q00622_specialty_liquor_delivery::Q00622SpecialtyLiquorDelivery),
+        Arc::new(q00623_the_finest_food::Q00623TheFinestFood),
+        Arc::new(q00624_the_finest_ingredients_part1::Q00624TheFinestIngredientsPart1),
+        Arc::new(q00625_the_finest_ingredients_part2::Q00625TheFinestIngredientsPart2),
+        Arc::new(q00626_a_dark_twilight::Q00626ADarkTwilight),
+        Arc::new(q00627_heart_in_search_of_power::Q00627HeartInSearchOfPower),
+        Arc::new(q00628_hunt_golden_ram::Q00628HuntGoldenRam),
+        Arc::new(q00629_clean_up_the_swamp_of_screams::Q00629CleanUpTheSwampOfScreams),
+        Arc::new(q00631_delicious_top_choice_meat::Q00631DeliciousTopChoiceMeat),
+        Arc::new(q00632_necromancers_request::Q00632NecromancersRequest),
+        Arc::new(q00633_in_the_forgotten_village::Q00633InTheForgottenVillage),
+        Arc::new(q00634_in_search_of_fragments_of_dimension::Q00634InSearchOfFragmentsOfDimension),
+        Arc::new(q00635_into_the_dimensional_rift::Q00635IntoTheDimensionalRift),
+        Arc::new(q00636_truth_beyond_the_gate::Q00636TruthBeyondTheGate),
+        Arc::new(q00637_through_once_more::Q00637ThroughOnceMore),
+        Arc::new(q00638_seekers_of_the_holy_grail::Q00638SeekersOfTheHolyGrail),
+        Arc::new(q00639_guardians_of_the_holy_grail::Q00639GuardiansOfTheHolyGrail),
+        Arc::new(q00640_the_zero_hour::Q00640TheZeroHour),
         Arc::new(q00370_an_elder_sows_seeds::Q00370AnElderSowsSeeds),
         Arc::new(q00371_shrieks_of_ghosts::Q00371ShrieksOfGhosts),
         Arc::new(q00372_legacy_of_insolence::Q00372LegacyOfInsolence),

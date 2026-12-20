@@ -47,4 +47,9 @@ impl<'w> QuestCtx<'w> {
         self.set_global(respawn_var, at);
         delay
     }
+
+    /// `player.getAllActiveQuests().size()`: the player's started quests.
+    pub fn active_quest_count(&self) -> usize {
+        super::dispatch::active_quest_count(self.world, self.player)
+    }
 }

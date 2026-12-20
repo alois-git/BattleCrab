@@ -33,6 +33,8 @@ pub struct QuestRegistry {
     /// Scripts with `handles_global_events()` (login / tutorial-mark /
     /// item-pickup listeners).
     global_events: Vec<usize>,
+    /// `addEnterZoneId`: script zone id → its listeners.
+    enter_zone: HashMap<i32, Vec<usize>>,
 }
 
 impl QuestRegistry {
@@ -51,7 +53,11 @@ impl QuestRegistry {
         // window, so two scripts claiming the same NPC is a bug, not a fan-out.
         let mut first_talk: HashMap<i32, usize> = HashMap::new();
         let mut global_events: Vec<usize> = Vec::new();
+        let mut enter_zone: HashMap<i32, Vec<usize>> = HashMap::new();
         for (idx, s) in scripts.iter().enumerate() {
+            for &zone in s.enter_zones() {
+                enter_zone.entry(zone).or_default().push(idx);
+            }
             by_name.insert(s.name(), idx);
             if s.handles_global_events() {
                 global_events.push(idx);
@@ -114,7 +120,23 @@ impl QuestRegistry {
             spell_finished,
             first_talk,
             global_events,
+            enter_zone,
         }
+    }
+
+    /// The script zones some quest listens on (`addEnterZoneId`).
+    pub fn enter_zone_ids(&self) -> impl Iterator<Item = i32> + '_ {
+        self.enter_zone.keys().copied()
+    }
+
+    /// The scripts listening on entry to `zone_id`.
+    pub fn enter_zone_quests(&self, zone_id: i32) -> Vec<Arc<dyn QuestScript>> {
+        self.enter_zone
+            .get(&zone_id)
+            .into_iter()
+            .flatten()
+            .map(|&i| self.scripts[i].clone())
+            .collect()
     }
 
     /// Scripts subscribed to the GLOBAL_PLAYERS event stream.

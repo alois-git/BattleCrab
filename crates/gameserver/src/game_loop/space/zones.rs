@@ -167,6 +167,29 @@ pub(crate) fn revalidate_zone(world: &mut World, object_id: i32, force: bool) {
         crate::game_loop::events::tvt::on_hq_zone_change(world, object_id, flags.tvt_hq_zone, hq);
     }
 
+    // Quest `onEnterZone` (`addEnterZoneId`): edge-triggered off the quest
+    // zone the player stands in. Few zones are listened on, so the scan is
+    // short.
+    let quest_zone = world
+        .quests
+        .enter_zone_ids()
+        .find(|&id| {
+            world
+                .data
+                .zone_data
+                .by_id(id)
+                .is_some_and(|zone| zone.contains(pos.x, pos.y, pos.z))
+        })
+        .unwrap_or(0);
+    if quest_zone != flags.quest_zone {
+        if let Some(f) = world.objects.get_component_mut::<ZoneFlags>(&object_id) {
+            f.quest_zone = quest_zone;
+        }
+        if quest_zone != 0 {
+            crate::game_loop::quests::notify_enter_zone(world, object_id, quest_zone);
+        }
+    }
+
     // SiegeZone.onEnter/onExit — see `refresh_siege_zone_flag`.
     refresh_siege_zone_flag(world, object_id);
 

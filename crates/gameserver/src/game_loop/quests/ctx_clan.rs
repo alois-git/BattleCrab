@@ -32,6 +32,12 @@ impl QuestCtx<'_> {
         owns_castle || self.world.clan_halls.values().any(|h| h.owner_id == clan_id)
     }
 
+    /// `clan.getHideoutId() > 0`: the player's clan owns a clan hall.
+    pub fn clan_owns_hall(&self) -> bool {
+        self.player_clan_id()
+            .is_some_and(|clan_id| self.world.clan_halls.values().any(|h| h.owner_id == clan_id))
+    }
+
     /// The clan-quest reward (Q508–Q510): `clan.addReputationScore(points)`,
     /// `YOU_HAVE_SUCCESSFULLY_COMPLETED_A_CLAN_QUEST_S1_POINTS...` with the
     /// points, and `PledgeShowInfoUpdate` to the clan's online members.

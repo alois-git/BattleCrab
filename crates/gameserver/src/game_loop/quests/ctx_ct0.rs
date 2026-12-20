@@ -161,6 +161,20 @@ impl<'w> QuestCtx<'w> {
         broadcast::broadcast_from(self.world, object_id, &pkt);
     }
 
+    /// `npc.broadcastPacket(new MagicSkillUse(npc, npc, skill, level,
+    /// hitTime, 0))`: the NPC plays a cast animation on itself (Q651/Q653's
+    /// escape scroll).
+    pub fn broadcast_npc_self_cast(&mut self, npc_oid: i32, skill_id: i32, skill_level: i32, hit_time_ms: i32) {
+        if self.simulated {
+            return;
+        }
+        let Some((x, y, z)) = self.object_pos(npc_oid) else {
+            return;
+        };
+        let pkt = server_packets::magic_skill_use_raw((npc_oid, x, y, z), (npc_oid, x, y, z), skill_id, skill_level, hit_time_ms);
+        broadcast::broadcast_from(self.world, npc_oid, &pkt);
+    }
+
     /// `player.sendMessage(text)` — also what `showResult` does with a result
     /// that is neither a file name nor `<html…>`.
     pub fn send_message(&self, text: &str) {

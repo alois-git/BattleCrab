@@ -111,7 +111,14 @@ Merged into `pure-interlude` (each from an agent worktree branch, then verified:
   Nastron): `global_i64`/`set_global` (GlobalVariablesManager),
   `wall_clock_ms`, `quest_raid_present`, `set_quest_raid_respawn`. 304/344
   ported.
-- Next: the rest of the inventory in number order (Q620 on), one agent at a
+- Quests Q620–Q661 and Q688 (branch `quests-q620-q688`): 37 ported, 15
+  tests in `quests_tests/ct0_q620_q688.rs`. New engine pieces: a quest
+  `on_enter_zone` hook (`QuestScript::enter_zones`, edge-triggered from
+  `revalidate_zone` via `ZoneFlags::quest_zone`; Q636's Pagan mark),
+  `active_quest_count`, `party_or_self`/`within_3d_of_npc`,
+  `broadcast_npc_self_cast`, `clan_owns_hall`. Q655 waits for clan-hall
+  sieges (`TODO(clanhall-siege)`). 341/344 ported.
+- Next: Q662 and Q663 (card games), then Q999 Tutorial, one agent at a
   time. Q999 Tutorial + `ai/others/NewbieHelper` is the
   tutorial's missing NPC half.
 Later idea (user): a C4 (protocol 660) variant — Mobius C4 is CT_0 minus augmentation/duels/cursed weapons/

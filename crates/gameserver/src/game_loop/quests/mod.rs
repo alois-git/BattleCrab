@@ -185,6 +185,16 @@ pub trait QuestScript: Send + Sync {
     fn on_item_pickup(&self, ctx: &mut QuestCtx, item_id: i32) {
         let _ = (ctx, item_id);
     }
+    /// `addEnterZoneId`: the script zones whose entry fires
+    /// [`on_enter_zone`](Self::on_enter_zone).
+    fn enter_zones(&self) -> &'static [i32] {
+        &[]
+    }
+    /// `onEnterZone` for a player: they just stepped into script zone
+    /// `zone_id`. `ctx.npc` is 0.
+    fn on_enter_zone(&self, ctx: &mut QuestCtx, zone_id: i32) {
+        let _ = (ctx, zone_id);
+    }
 }
 
 mod ctx;
@@ -212,7 +222,7 @@ pub(crate) use dispatch::{
     handle_creature_see_sweep, handle_quest_timer, handle_request_quest_abort,
     handle_request_quest_list, handle_tutorial_bypass, notify_aggro_range_enter,
     notify_attack_with_damage, notify_first_talk, notify_item_pickup, notify_kill, notify_load,
-    notify_login, notify_skill_see, notify_spawn, notify_spell_finished, notify_tutorial_event,
+    notify_enter_zone, notify_login, notify_skill_see, notify_spawn, notify_spell_finished, notify_tutorial_event,
     notify_tutorial_mark,
     quest_link,
 };

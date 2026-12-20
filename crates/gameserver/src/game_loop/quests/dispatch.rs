@@ -295,7 +295,7 @@ fn inventory_blocks_quest(world: &World, player: i32) -> bool {
 }
 
 /// `player.getAllActiveQuests().size()` — STARTED quests with ids 1..19999.
-fn active_quest_count(world: &World, player: i32) -> usize {
+pub(super) fn active_quest_count(world: &World, player: i32) -> usize {
     let Some(quests) = world.objects.get_component::<Quests>(&player) else {
         return 0;
     };
@@ -536,6 +536,19 @@ pub(crate) fn notify_item_pickup(world: &mut World, client_id: u32, player: i32,
     for script in registry.global_event_quests() {
         let mut ctx = QuestCtx::new(world, client_id, player, 0, script.clone());
         script.on_item_pickup(&mut ctx, item_id);
+    }
+}
+
+/// The `ON_CREATURE_ZONE_ENTER` notification for a player who just stepped
+/// into script zone `zone_id` (fired from `revalidate_zone`).
+pub(crate) fn notify_enter_zone(world: &mut World, player: i32, zone_id: i32) {
+    let registry = world.quests.clone();
+    let Some(client_id) = helpers::client_for_player(world, player) else {
+        return;
+    };
+    for script in registry.enter_zone_quests(zone_id) {
+        let mut ctx = QuestCtx::new(world, client_id, player, 0, script.clone());
+        script.on_enter_zone(&mut ctx, zone_id);
     }
 }
 
