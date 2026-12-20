@@ -72,9 +72,3 @@ pub fn roll_drop_table<T: Copy>(ctx: &mut QuestCtx, table: &[(T, i32)]) -> Optio
         .map(|&(payload, _)| payload)
 }
 
-/// The Olympiad participation gate the Grand Olympiad Manager and the Monument
-/// of Heroes both apply: 3rd/4th class group and level ≥ 55.
-pub fn olympiad_eligible(ctx: &QuestCtx) -> bool {
-    (ctx.is_in_category("THIRD_CLASS_GROUP") || ctx.is_in_category("FOURTH_CLASS_GROUP"))
-        && ctx.player_level() >= 55
-}

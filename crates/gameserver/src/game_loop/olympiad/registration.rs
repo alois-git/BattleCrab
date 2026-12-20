@@ -1,107 +1,88 @@
-//! Registration: `NobleInfo`, the eligibility and waiting-list gates, and
-//! `register`/`unregister` with their refusal messages.
+//! Registration (CT_0 `Olympiad.registerNoble` / `unRegisterNoble` /
+//! `removeDisconnectedCompetitor`) and the waiting-list counts.
 
+use crate::game_loop::helpers::send_message_to_player;
 use crate::game_loop::helpers::send_sm_bare_to_player as send_sm;
 use crate::game_loop::helpers::send_sm_to_player;
 use crate::model::Player;
+use crate::model::components::player::FishingSession;
 use crate::model::olympiad::CompetitionType;
 use crate::model::olympiad::NobleStats;
-use crate::model::olympiad::OlympiadState;
-use crate::model::olympiad::REG_CLOSE_BEFORE_END_MS;
 use crate::network::server_packets::SmParam;
 use crate::network::server_packets::sm_ids;
 use crate::world::World;
-/// The player fields the registration gates and the noble record need.
-struct NobleInfo {
-    name: String,
-    /// The active class (for the eligibility category + level check).
-    class_id: i32,
-    /// The main class the noble competes on (Java `getBaseClass`).
-    base_class_id: i32,
-    level: i32,
-}
 
-fn noble_info(world: &World, object_id: i32) -> Option<NobleInfo> {
-    let p = world.objects.get_component::<Player>(&object_id)?;
-    Some(NobleInfo {
-        name: p.name.clone(),
-        class_id: p.class_id,
-        base_class_id: p.base_class_id,
-        level: p.level,
-    })
-}
+/// Registration closes this long before the competition window ends.
+const REGISTRATION_CLOSES_BEFORE_END_MS: u64 = 600_000;
+/// The points a noble needs to join each list.
+const MIN_POINTS_CLASSED: i32 = 3;
+const MIN_POINTS_NON_CLASSED: i32 = 5;
+/// The weight penalty level at which a noble is refused.
+const MAX_WEIGHT_PENALTY: i32 = 3;
 
-/// Java `OlympiadManager`'s "Classic noble equivalent" gate: the character must
-/// be in the 3rd- or 4th-class group **and** at least level 55.
-fn is_eligible(world: &World, info: &NobleInfo) -> bool {
-    let cats = &world.data.categories;
-    let class_ok = cats.contains("THIRD_CLASS_GROUP", info.class_id)
-        || cats.contains("FOURTH_CLASS_GROUP", info.class_id);
-    class_ok && info.level >= 55
-}
-
-/// The checks `registerNoble` and `unRegisterNoble` open with, in Java's order:
-/// the character must be a noble, the competition period must be running, and
-/// they must still meet the class/level conditions. `None` means one failed and
-/// its system message has already gone out; `Some` carries the noble row both
-/// callers go on to use.
-fn waiting_list_gate(world: &mut World, object_id: i32) -> Option<NobleInfo> {
-    let info = noble_info(world, object_id)?;
-
-    // Only during the competition period.
+/// `Olympiad.registerNoble`: join the classed or non-classed waiting list.
+/// Returns whether the noble is now registered; every refusal sends its own
+/// message.
+pub(crate) fn register(world: &mut World, object_id: i32, kind: CompetitionType) -> bool {
+    let Some((name, class_id, base_class_id, is_noble, cursed_weapon_id, on_event)) = world
+        .objects
+        .get_component::<Player>(&object_id)
+        .map(|p| {
+            (
+                p.name.clone(),
+                p.class_id,
+                p.base_class_id,
+                p.is_noble,
+                p.cursed_weapon_equipped_id,
+                p.registered_on_event,
+            )
+        })
+    else {
+        return false;
+    };
     if !world.olympiad.in_comp_period {
+        send_sm(world, object_id, sm_ids::THE_GRAND_OLYMPIAD_GAMES_ARE_NOT_CURRENTLY_IN_PROGRESS);
+        return false;
+    }
+    let fishing = world
+        .objects
+        .get_component::<FishingSession>(&object_id)
+        .is_some_and(|f| f.is_fishing);
+    if fishing {
+        send_sm(world, object_id, sm_ids::YOU_CANNOT_DO_THAT_WHILE_FISHING);
+        return false;
+    }
+    if !is_noble {
+        send_sm(world, object_id, sm_ids::ONLY_NOBLESSE_CAN_PARTICIPATE_IN_THE_OLYMPIAD);
+        return false;
+    }
+    if base_class_id != class_id {
         send_sm(
             world,
             object_id,
-            sm_ids::THE_GRAND_OLYMPIAD_GAMES_ARE_NOT_CURRENTLY_IN_PROGRESS,
+            sm_ids::YOU_CANNOT_PARTICIPATE_IN_THE_GRAND_OLYMPIAD_GAMES_WITH_A_CHARACTER_IN_THEIR_SUBCLASS,
         );
-        return None;
-    }
-
-    // Eligibility (3rd/4th class + level 55).
-    if !is_eligible(world, &info) {
-        send_sm_c1(
-            world,
-            object_id,
-            sm_ids::ONLY_NOBLESSE_CAN_PARTICIPATE_IN_THE_OLYMPIAD,
-            &info.name,
-        );
-        return None;
-    }
-    Some(info)
-}
-
-/// `OlympiadManager.registerNoble` — join a match waiting list. Returns whether
-/// the character is now registered, sending the appropriate system message
-/// either way (Java's behaviour).
-pub(crate) fn register(world: &mut World, object_id: i32, kind: CompetitionType) -> bool {
-    let Some(info) = waiting_list_gate(world, object_id) else {
         return false;
-    };
-
-    // Java `AbstractOlympiadGame.checkPlayer`: the owner of a cursed weapon is
-    // refused — "$c1 does not meet the participation requirements. The owner of
-    // $s2 cannot participate in the Olympiad."
-    let cursed_id = world
-        .objects
-        .get_component::<Player>(&object_id)
-        .map_or(0, |p| p.cursed_weapon_equipped_id);
-    if cursed_id != 0 {
+    }
+    if cursed_weapon_id != 0 {
         send_sm_to_player(
             world,
             object_id,
             sm_ids::IF_YOU_POSSESS_S1_YOU_CANNOT_PARTICIPATE_IN_THE_OLYMPIAD,
-            &[
-                SmParam::PlayerName(info.name.clone()),
-                SmParam::ItemName(cursed_id),
-            ],
+            &[SmParam::ItemName(cursed_weapon_id)],
         );
         return false;
     }
-
-    // Registration closes 20 minutes before the window ends.
+    if !has_room_to_fight(world, object_id) {
+        send_sm(
+            world,
+            object_id,
+            sm_ids::YOU_CAN_T_JOIN_A_GRAND_OLYMPIAD_GAME_MATCH_WITH_THAT_MUCH_STUFF_ON_YOU_REDUCE_YOUR_WEIGHT_TO_BELOW_80_PERCENT_FULL_AND_REQUEST_TO_JOIN_AGAIN,
+        );
+        return false;
+    }
     let ms_to_end = world.olympiad.comp_end_tick.saturating_sub(world.tick) * 100;
-    if ms_to_end < REG_CLOSE_BEFORE_END_MS {
+    if ms_to_end < REGISTRATION_CLOSES_BEFORE_END_MS {
         send_sm(
             world,
             object_id,
@@ -109,38 +90,42 @@ pub(crate) fn register(world: &mut World, object_id: i32, kind: CompetitionType)
         );
         return false;
     }
-
-    // Already fighting a match, or already waiting (Java reports which list).
-    if world.olympiad.is_in_competition(object_id) {
+    if on_event {
+        send_message_to_player(world, object_id, "You can't join olympiad while participating on events.");
         return false;
     }
-    if world.olympiad.is_registered(object_id) {
-        let sm = if world.olympiad.non_class_registers.contains(&object_id) {
-            sm_ids::YOU_HAVE_ALREADY_JOINED_THE_WAITING_LIST_FOR_A_NON_CLASS_SPECIFIC_MATCH
-        } else {
-            sm_ids::YOU_HAVE_ALREADY_JOINED_THE_WAITING_LIST_FOR_A_CLASS_SPECIFIC_MATCH
-        };
-        send_sm_c1(world, object_id, sm, &info.name);
+    if world
+        .olympiad
+        .class_registers
+        .get(&class_id)
+        .is_some_and(|list| list.contains(&object_id))
+    {
+        send_sm(world, object_id, sm_ids::YOU_HAVE_ALREADY_JOINED_THE_WAITING_LIST_FOR_A_CLASS_SPECIFIC_MATCH);
         return false;
     }
-
-    // First-ever registration creates the noble's record with
-    // `AltOlyStartPoints`.
+    // `isRegisteredInComp`: on a list, or already picked for a game.
+    if world.olympiad.is_registered(object_id) || world.olympiad.is_in_competition(object_id) {
+        send_sm(
+            world,
+            object_id,
+            sm_ids::YOU_HAVE_ALREADY_JOINED_THE_WAITING_LIST_FOR_A_NON_CLASS_SPECIFIC_MATCH,
+        );
+        return false;
+    }
     let start_points = world.cfg.olympiad.start_points;
-    world
+    let points = world
         .olympiad
         .nobles
         .entry(object_id)
-        .or_insert_with(|| NobleStats::fresh(info.base_class_id, info.name.clone(), start_points));
-
+        .or_insert_with(|| NobleStats::fresh(class_id, name, start_points))
+        .points;
     match kind {
         CompetitionType::Classed => {
-            world
-                .olympiad
-                .class_registers
-                .entry(OlympiadState::class_group(info.base_class_id))
-                .or_default()
-                .insert(object_id);
+            if points < MIN_POINTS_CLASSED {
+                send_message_to_player(world, object_id, "Cannot register when you have less than 3 points");
+                return false;
+            }
+            world.olympiad.class_registers.entry(class_id).or_default().push(object_id);
             send_sm(
                 world,
                 object_id,
@@ -148,7 +133,11 @@ pub(crate) fn register(world: &mut World, object_id: i32, kind: CompetitionType)
             );
         }
         CompetitionType::NonClassed => {
-            world.olympiad.non_class_registers.insert(object_id);
+            if points < MIN_POINTS_NON_CLASSED {
+                send_message_to_player(world, object_id, "Cannot register when you have less than 5 points");
+                return false;
+            }
+            world.olympiad.non_class_registers.push(object_id);
             send_sm(
                 world,
                 object_id,
@@ -159,12 +148,32 @@ pub(crate) fn register(world: &mut World, object_id: i32, kind: CompetitionType)
     true
 }
 
-/// `OlympiadManager.unRegisterNoble` — leave the waiting list.
+/// `(getInventoryLimit() * 0.8) <= getInventory().getSize() || getWeightPenalty() >= 3`,
+/// inverted: the noble has room to fight.
+pub(super) fn has_room_to_fight(world: &World, object_id: i32) -> bool {
+    use crate::game_loop::stats::weight;
+    let items = world
+        .objects
+        .get_component::<crate::model::inventory::Inventory>(&object_id)
+        .map_or(0, |inv| inv.items().len());
+    (items as f64) < f64::from(weight::inventory_limit(world, object_id)) * 0.8
+        && weight::current_penalty(world, object_id) < MAX_WEIGHT_PENALTY
+}
+
+/// `Olympiad.unRegisterNoble`: leave the waiting list.
 pub(crate) fn unregister(world: &mut World, object_id: i32) -> bool {
-    if waiting_list_gate(world, object_id).is_none() {
+    let is_noble = world
+        .objects
+        .get_component::<Player>(&object_id)
+        .is_some_and(|p| p.is_noble);
+    if !world.olympiad.in_comp_period {
+        send_sm(world, object_id, sm_ids::THE_GRAND_OLYMPIAD_GAMES_ARE_NOT_CURRENTLY_IN_PROGRESS);
         return false;
     }
-
+    if !is_noble {
+        send_sm(world, object_id, sm_ids::ONLY_NOBLESSE_CAN_PARTICIPATE_IN_THE_OLYMPIAD);
+        return false;
+    }
     if !world.olympiad.is_registered(object_id) {
         send_sm(
             world,
@@ -173,33 +182,42 @@ pub(crate) fn unregister(world: &mut World, object_id: i32) -> bool {
         );
         return false;
     }
-
-    // Java refuses to unregister a noble already pulled into a running match.
     if world.olympiad.is_in_competition(object_id) {
+        send_message_to_player(world, object_id, "Can't deregister whilst you are already selected for a game");
         return false;
     }
+    world.olympiad.remove_registration(object_id);
+    send_sm(world, object_id, sm_ids::YOU_HAVE_BEEN_REMOVED_FROM_THE_GRAND_OLYMPIAD_GAMES_WAITING_LIST);
+    true
+}
 
-    if world.olympiad.remove_registration(object_id).is_some() {
-        send_sm(
-            world,
-            object_id,
-            sm_ids::YOU_HAVE_BEEN_REMOVED_FROM_THE_GRAND_OLYMPIAD_GAMES_WAITING_LIST,
-        );
-        return true;
+/// `Olympiad.removeDisconnectedCompetitor`, run when a player leaves the
+/// world: a fighter already in the stadium is marked disconnected, and the
+/// player leaves any waiting list without a message.
+pub(crate) fn remove_disconnected_competitor(world: &mut World, object_id: i32) {
+    for m in &mut world.olympiad.matches {
+        if m.in_arena {
+            if m.player_a == object_id {
+                m.disconnected_a = true;
+            } else if m.player_b == object_id {
+                m.disconnected_b = true;
+            }
+        }
     }
-    false
+    world.olympiad.remove_registration(object_id);
+}
+
+/// `Olympiad.getWaitingList`: `[classed, non-classed]` waiting counts, or
+/// `None` outside the competition period.
+pub(crate) fn waiting_list(world: &World) -> Option<(usize, usize)> {
+    if !world.olympiad.in_comp_period {
+        return None;
+    }
+    let classed = world.olympiad.class_registers.values().map(Vec::len).sum();
+    Some((classed, world.olympiad.non_class_registers.len()))
 }
 
 /// Send a system message with a single integer argument (the countdown seconds).
 pub(super) fn send_sm_int(world: &World, object_id: i32, sm_id: i16, value: i32) {
     send_sm_to_player(world, object_id, sm_id, &[SmParam::Int(value)]);
-}
-
-pub(super) fn send_sm_c1(world: &World, object_id: i32, sm_id: i16, name: &str) {
-    send_sm_to_player(
-        world,
-        object_id,
-        sm_id,
-        &[SmParam::PlayerName(name.to_string())],
-    );
 }

@@ -1,11 +1,19 @@
-//! Grand Olympiad (G25) slice 1: noble registration into the 1v1 waiting list
-//! and its eligibility/timing gates.
+//! The Grand Olympiad, ported from CT_0: registration, the window and the
+//! weekly points, the matches, the round end, and the Grand Olympiad
+//! Manager's links.
 
 use super::*;
 
 use crate::model::Player;
-use crate::model::olympiad::{CompetitionType, DEFAULT_POINTS};
-use crate::network::server_packets::opcodes;
+use crate::model::olympiad::{CompetitionType, NobleStats};
+use crate::network::server_packets::{opcodes, sm_ids};
+
+/// `Olympiad.ini`'s `OlympiadStartPoints`.
+const START_POINTS: i32 = 18;
+/// The Duelist, a 3rd class (`FOURTH_CLASS_GROUP`) and a hero class.
+const DUELIST: i32 = 88;
+/// The Olympiad Gate Pass, the battle reward and the round's payout.
+const GATE_PASS: i32 = 6651;
 
 /// True if a `SystemMessage` (0x62) with `id` was sent.
 fn got_sm(packets: &[Vec<u8>], id: i16) -> bool {
@@ -14,20 +22,19 @@ fn got_sm(packets: &[Vec<u8>], id: i16) -> bool {
     })
 }
 
-/// An Olympiad-eligible character: 3rd class (Gladiator, id 2), level 55.
-fn make_noble(
-    world: &mut World,
-    client_id: u32,
-    object_id: i32,
-) -> UnboundedReceiver<bytes::Bytes> {
-    // Gladiator (class 2) is in the 3rd-class group; the test data has no
-    // categories, so seed the one the eligibility gate reads.
-    world
-        .data
-        .categories
-        .insert_for_test("THIRD_CLASS_GROUP", &[2]);
+/// True if a plain-text `SystemMessage` carrying `text` was sent (CT_0's
+/// `sendMessage`).
+fn got_text(packets: &[Vec<u8>], text: &str) -> bool {
+    let utf16: Vec<u8> = text.encode_utf16().flat_map(u16::to_le_bytes).collect();
+    packets.iter().any(|p| p.windows(utf16.len()).any(|w| w == utf16.as_slice()))
+}
+
+/// A noble Duelist, level 76, on the main class.
+fn make_noble(world: &mut World, client_id: u32, object_id: i32) -> UnboundedReceiver<bytes::Bytes> {
+    world.data.categories.insert_for_test("FOURTH_CLASS_GROUP", &[DUELIST]);
     let rx = ingame_player(world, client_id, object_id, 0, 0, 0);
-    set_level_class(world, object_id, 55, 2);
+    set_level_class(world, object_id, 76, DUELIST);
+    world.objects.get_component_mut::<Player>(&object_id).unwrap().is_noble = true;
     rx
 }
 
@@ -37,251 +44,117 @@ fn open_games(world: &mut World) {
     world.olympiad.comp_end_tick = world.tick + 100_000; // ~2.7h at 100ms/tick
 }
 
-#[test]
-fn noble_registers_for_the_1v1_list() {
-    let (mut world, _tx, _db, _l) = test_world();
-    open_games(&mut world);
-    let mut rx = make_noble(&mut world, 1, 100);
-
-    assert!(crate::game_loop::olympiad::register(
-        &mut world,
-        100,
-        CompetitionType::NonClassed
-    ));
-    assert!(
-        world.olympiad.non_class_registers.contains(&100),
-        "queued in the non-class list"
-    );
-    let noble = world
-        .olympiad
-        .nobles
-        .get(&100)
-        .expect("noble record created");
-    assert_eq!(
-        noble.points, DEFAULT_POINTS,
-        "starts with the default points"
-    );
-    assert_eq!(noble.comp_done_week, 0);
-    assert!(
-        got_sm(
-            &drain(&mut rx),
-            server_packets::sm_ids::YOU_HAVE_BEEN_REGISTERED_IN_THE_GRAND_OLYMPIAD_GAMES_WAITING_LIST_FOR_A_NON_CLASS_SPECIFIC_MATCH
-        ),
-        "confirmation message sent"
-    );
+fn register(world: &mut World, oid: i32, kind: CompetitionType) -> bool {
+    crate::game_loop::olympiad::register(world, oid, kind)
 }
 
 #[test]
-fn registration_gates_reject_the_ineligible() {
-    use crate::network::server_packets::sm_ids;
+fn a_noble_registers_for_a_non_classed_match_with_the_start_points() {
+    let (mut world, _tx, _db, _l) = test_world();
+    open_games(&mut world);
+    let mut rx = make_noble(&mut world, 1, 100);
+
+    assert!(register(&mut world, 100, CompetitionType::NonClassed));
+    assert_eq!(world.olympiad.non_class_registers, vec![100]);
+    assert_eq!(world.olympiad.nobles[&100].points, START_POINTS);
+    assert!(got_sm(
+        &drain(&mut rx),
+        sm_ids::YOU_HAVE_BEEN_REGISTERED_IN_THE_GRAND_OLYMPIAD_GAMES_WAITING_LIST_FOR_A_NON_CLASS_SPECIFIC_MATCH
+    ));
+}
+
+#[test]
+fn a_classed_registration_joins_the_list_of_the_class() {
+    let (mut world, _tx, _db, _l) = test_world();
+    open_games(&mut world);
+    let mut rx = make_noble(&mut world, 1, 100);
+
+    assert!(register(&mut world, 100, CompetitionType::Classed));
+    assert_eq!(world.olympiad.class_registers[&DUELIST], vec![100]);
+    let _ = drain(&mut rx);
+    assert!(!register(&mut world, 100, CompetitionType::Classed));
+    assert!(got_sm(&drain(&mut rx), sm_ids::YOU_HAVE_ALREADY_JOINED_THE_WAITING_LIST_FOR_A_CLASS_SPECIFIC_MATCH));
+    // CT_0 checks the class list first, whatever the kind asked for.
+    assert!(!register(&mut world, 100, CompetitionType::NonClassed));
+    assert!(got_sm(&drain(&mut rx), sm_ids::YOU_HAVE_ALREADY_JOINED_THE_WAITING_LIST_FOR_A_CLASS_SPECIFIC_MATCH));
+}
+
+#[test]
+fn registration_checks_run_in_ct0_order() {
     let (mut world, _tx, _db, _l) = test_world();
     let mut rx = make_noble(&mut world, 1, 100);
 
-    // Games not running yet.
-    assert!(!crate::game_loop::olympiad::register(
-        &mut world,
-        100,
-        CompetitionType::NonClassed
-    ));
-    assert!(got_sm(
-        &drain(&mut rx),
-        sm_ids::THE_GRAND_OLYMPIAD_GAMES_ARE_NOT_CURRENTLY_IN_PROGRESS
-    ));
-
+    assert!(!register(&mut world, 100, CompetitionType::NonClassed));
+    assert!(got_sm(&drain(&mut rx), sm_ids::THE_GRAND_OLYMPIAD_GAMES_ARE_NOT_CURRENTLY_IN_PROGRESS));
     open_games(&mut world);
 
-    // Under level 55 → does-not-meet-conditions.
-    world
-        .objects
-        .get_component_mut::<Player>(&100)
-        .unwrap()
-        .level = 54;
-    assert!(!crate::game_loop::olympiad::register(
-        &mut world,
-        100,
-        CompetitionType::NonClassed
-    ));
+    world.objects.get_component_mut::<Player>(&100).unwrap().is_noble = false;
+    assert!(!register(&mut world, 100, CompetitionType::NonClassed));
+    assert!(got_sm(&drain(&mut rx), sm_ids::ONLY_NOBLESSE_CAN_PARTICIPATE_IN_THE_OLYMPIAD));
+    world.objects.get_component_mut::<Player>(&100).unwrap().is_noble = true;
+
+    world.objects.get_component_mut::<Player>(&100).unwrap().class_id = 2;
+    assert!(!register(&mut world, 100, CompetitionType::NonClassed));
     assert!(got_sm(
         &drain(&mut rx),
-        sm_ids::ONLY_NOBLESSE_CAN_PARTICIPATE_IN_THE_OLYMPIAD
+        sm_ids::YOU_CANNOT_PARTICIPATE_IN_THE_GRAND_OLYMPIAD_GAMES_WITH_A_CHARACTER_IN_THEIR_SUBCLASS
     ));
-    world
-        .objects
-        .get_component_mut::<Player>(&100)
-        .unwrap()
-        .level = 55;
+    world.objects.get_component_mut::<Player>(&100).unwrap().class_id = DUELIST;
 
-    // Registration window closed (<20 min to comp end).
-    world.olympiad.comp_end_tick = world.tick + 10; // 1 s left
-    assert!(!crate::game_loop::olympiad::register(
-        &mut world,
-        100,
-        CompetitionType::NonClassed
-    ));
+    // Registration closes ten minutes before the window does.
+    world.olympiad.comp_end_tick = world.tick + 5_000; // 8m20s left
+    assert!(!register(&mut world, 100, CompetitionType::NonClassed));
     assert!(got_sm(
         &drain(&mut rx),
         sm_ids::THE_REQUEST_TO_PARTICIPATE_IN_THE_GAME_CANNOT_BE_MADE_STARTING_FROM_10_MINUTES_BEFORE_THE_END_OF_THE_GAME
     ));
-    // CT_0 has no weekly match cap (Classic `comp_done_week >= 30`).
+    open_games(&mut world);
+
+    // A classed match needs 3 points, a non-classed one 5.
+    world.olympiad.nobles.insert(100, NobleStats::fresh(DUELIST, "P100".into(), 4));
+    assert!(!register(&mut world, 100, CompetitionType::NonClassed));
+    assert!(got_text(&drain(&mut rx), "Cannot register when you have less than 5 points"));
+    assert!(register(&mut world, 100, CompetitionType::Classed), "4 points are enough for a classed match");
 }
 
 #[test]
-fn double_registration_is_rejected() {
-    use crate::network::server_packets::sm_ids;
+fn a_noble_unregisters_unless_already_picked_for_a_game() {
     let (mut world, _tx, _db, _l) = test_world();
     open_games(&mut world);
     let mut rx = make_noble(&mut world, 1, 100);
 
-    assert!(crate::game_loop::olympiad::register(
-        &mut world,
-        100,
-        CompetitionType::NonClassed
-    ));
-    let _ = drain(&mut rx);
-    assert!(!crate::game_loop::olympiad::register(
-        &mut world,
-        100,
-        CompetitionType::NonClassed
-    ));
-    assert!(got_sm(
-        &drain(&mut rx),
-        sm_ids::YOU_HAVE_ALREADY_JOINED_THE_WAITING_LIST_FOR_A_NON_CLASS_SPECIFIC_MATCH
-    ));
-}
-
-#[test]
-fn noble_unregisters_from_the_list() {
-    use crate::network::server_packets::sm_ids;
-    let (mut world, _tx, _db, _l) = test_world();
-    open_games(&mut world);
-    let mut rx = make_noble(&mut world, 1, 100);
-
-    // Nothing to leave yet.
     assert!(!crate::game_loop::olympiad::unregister(&mut world, 100));
     assert!(got_sm(
         &drain(&mut rx),
         sm_ids::YOU_ARE_NOT_CURRENTLY_REGISTERED_ON_ANY_GRAND_OLYMPIAD_GAMES_WAITING_LIST
     ));
-
-    crate::game_loop::olympiad::register(&mut world, 100, CompetitionType::NonClassed);
-    let _ = drain(&mut rx);
+    register(&mut world, 100, CompetitionType::NonClassed);
+    world.olympiad.in_competition.insert(100);
+    assert!(!crate::game_loop::olympiad::unregister(&mut world, 100));
+    assert!(got_text(&drain(&mut rx), "Can't deregister whilst you are already selected for a game"));
+    world.olympiad.in_competition.clear();
     assert!(crate::game_loop::olympiad::unregister(&mut world, 100));
-    assert!(!world.olympiad.is_registered(100), "left the queue");
-    assert!(got_sm(
-        &drain(&mut rx),
-        sm_ids::YOU_HAVE_BEEN_REMOVED_FROM_THE_GRAND_OLYMPIAD_GAMES_WAITING_LIST
-    ));
+    assert!(!world.olympiad.is_registered(100));
+    assert!(got_sm(&drain(&mut rx), sm_ids::YOU_HAVE_BEEN_REMOVED_FROM_THE_GRAND_OLYMPIAD_GAMES_WAITING_LIST));
 }
 
-/// The Grand Olympiad Manager (31688) end-to-end through its `Quest OlyManager`
-/// bypasses: the join page, register, and unregister.
+/// The boot load clamps each noble's points to `10 × matches + 12`, and the
+/// shutdown save writes the record back.
 #[test]
-#[ignore = "pure-interlude: CT_0 has no OlyManager script: the Grand Olympiad Manager is the `OlympiadManager` instance class serving `html/olympiad/noble_*.htm`"]
-fn oly_manager_dialog_registers_via_bypass() {
-    use crate::network::server_packets::sm_ids;
-    let (mut world, _db_rx, _link) = quest_test_world();
-    add_test_npc(&mut world, 700, 31688, "Folk", 70, 0, 0, 0);
-    world
-        .data
-        .categories
-        .insert_for_test("THIRD_CLASS_GROUP", &[2]);
-    open_games(&mut world);
-    let mut rx = ingame_player(&mut world, 1, 100, 0, 0, 0);
-    set_level_class(&mut world, 100, 55, 2);
-
-    // The join page substitutes the round / week / participant placeholders.
-    handle_request_bypass_to_server(
-        &mut world,
-        1,
-        &bypass_body("npc_700_Quest OlyManager joinMatch"),
-    );
-    let html = drain(&mut rx)
-        .iter()
-        .find_map(|p| decode_npc_html(p))
-        .expect("join page served");
-    assert!(
-        !html.contains("%olympiad_participant%"),
-        "placeholders were substituted"
-    );
-
-    // The register button enrolls the player and confirms.
-    handle_request_bypass_to_server(
-        &mut world,
-        1,
-        &bypass_body("npc_700_Quest OlyManager register1v1"),
-    );
-    assert!(
-        world.olympiad.non_class_registers.contains(&100),
-        "registered via the NPC"
-    );
-    assert!(got_sm(
-        &drain(&mut rx),
-        sm_ids::YOU_HAVE_BEEN_REGISTERED_IN_THE_GRAND_OLYMPIAD_GAMES_WAITING_LIST_FOR_A_NON_CLASS_SPECIFIC_MATCH
-    ));
-
-    // The unregister button removes the player.
-    handle_request_bypass_to_server(
-        &mut world,
-        1,
-        &bypass_body("npc_700_Quest OlyManager unregister"),
-    );
-    assert!(
-        !world.olympiad.is_registered(100),
-        "unregistered via the NPC"
-    );
-    assert!(got_sm(
-        &drain(&mut rx),
-        sm_ids::YOU_HAVE_BEEN_REMOVED_FROM_THE_GRAND_OLYMPIAD_GAMES_WAITING_LIST
-    ));
-}
-
-/// A subclass-active character is turned away at the register button.
-#[test]
-#[ignore = "pure-interlude: CT_0 has no OlyManager script: the Grand Olympiad Manager is the `OlympiadManager` instance class serving `html/olympiad/noble_*.htm`"]
-fn oly_manager_rejects_subclass() {
-    let (mut world, _db_rx, _link) = quest_test_world();
-    add_test_npc(&mut world, 700, 31688, "Folk", 70, 0, 0, 0);
-    world
-        .data
-        .categories
-        .insert_for_test("THIRD_CLASS_GROUP", &[2]);
-    open_games(&mut world);
-    let mut rx = ingame_player(&mut world, 1, 100, 0, 0, 0);
-    {
-        let p = world.objects.get_component_mut::<Player>(&100).unwrap();
-        p.class_id = 2;
-        p.base_class_id = 2;
-        p.level = 55;
-        p.class_index = 1; // on a subclass
-    }
-
-    handle_request_bypass_to_server(
-        &mut world,
-        1,
-        &bypass_body("npc_700_Quest OlyManager register1v1"),
-    );
-    assert!(
-        !world.olympiad.is_registered(100),
-        "subclass character not registered"
-    );
-    let html = drain(&mut rx)
-        .iter()
-        .find_map(|p| decode_npc_html(p))
-        .expect("a page was served");
-    assert!(
-        html.contains("While you have a subclass"),
-        "the subclass page was served"
-    );
-}
-
-/// The boot load populates the state, and the shutdown save emits the same
-/// noble record back to the DB.
-#[test]
-fn olympiad_persistence_round_trips() {
+fn olympiad_persistence_round_trips_and_clamps_the_points() {
     use crate::db::{DbCommand, OlympiadNobleRow};
     let (mut world, _tx, mut db_rx, _l) = test_world();
-
-    // Boot load: period 1 of cycle 3, one noble with earned points.
+    let row = |char_id: i32, points: i32, comp_done: i32| OlympiadNobleRow {
+        char_id,
+        name: format!("N{char_id}"),
+        class_id: DUELIST,
+        points,
+        comp_done,
+        comp_won: 4,
+        comp_lost: 3,
+        comp_drawn: 0,
+        comp_done_week: 0,
+    };
     crate::game_loop::olympiad::apply_loaded(
         &mut world,
         3,
@@ -289,395 +162,346 @@ fn olympiad_persistence_round_trips() {
         111,
         222,
         333,
-        vec![OlympiadNobleRow {
-            char_id: 500,
-            class_id: 2,
-            points: 45,
-            comp_done: 7,
-            comp_won: 4,
-            comp_lost: 3,
-            comp_drawn: 0,
-            comp_done_week: 2,
-        }],
+        vec![row(500, 45, 7), row(501, 45, 0)],
         Vec::new(),
     );
-    assert_eq!(world.olympiad.current_cycle, 3);
-    assert_eq!(world.olympiad.period, 1);
-    assert_eq!(world.olympiad.next_weekly_change, 333);
-    let n = world.olympiad.nobles.get(&500).expect("noble loaded");
-    assert_eq!(n.points, 45);
-    assert_eq!(n.comp_won, 4);
-    assert_eq!(n.comp_done_week, 2);
+    assert_eq!((world.olympiad.current_cycle, world.olympiad.period), (3, 1));
+    assert_eq!(world.olympiad.nobles[&500].points, 45, "under 10 × 7 + 12");
+    assert_eq!(world.olympiad.nobles[&501].points, 12, "no match yet: at most 12");
+    assert_eq!(world.olympiad.nobles[&500].name, "N500");
 
-    // Shutdown save: the SaveOlympiad command carries the loaded state back.
     crate::game_loop::olympiad::save_all(&world);
-    let (cycle, period, nobles) = drain_db(&mut db_rx)
+    let nobles = drain_db(&mut db_rx)
         .into_iter()
         .find_map(|c| match c {
-            DbCommand::SaveOlympiad {
-                current_cycle,
-                period,
-                nobles,
-                ..
-            } => Some((current_cycle, period, nobles)),
+            DbCommand::SaveOlympiad { nobles, .. } => Some(nobles),
             _ => None,
         })
         .expect("SaveOlympiad emitted");
-    assert_eq!((cycle, period), (3, 1));
-    assert_eq!(nobles.len(), 1);
-    assert_eq!(nobles[0].char_id, 500);
-    assert_eq!(nobles[0].points, 45);
-    assert_eq!(nobles[0].comp_won, 4);
+    let saved = nobles.iter().find(|n| n.char_id == 500).unwrap();
+    assert_eq!((saved.points, saved.comp_won), (45, 4));
 }
 
-// Epoch day 2 (1970-01-03) was a Saturday; day 4 a Monday. 18:00 UTC on each.
+// Epoch day 2 (1970-01-03) was a Saturday; day 4 a Monday.
 const MS_PER_DAY: i64 = 86_400_000;
-const SAT_1800: i64 = 2 * MS_PER_DAY + 18 * 3600 * 1000;
-const MON_1800: i64 = 4 * MS_PER_DAY + 18 * 3600 * 1000;
+const HOUR_MS: i64 = 3_600_000;
+const SAT: i64 = 2 * MS_PER_DAY;
+const MON: i64 = 4 * MS_PER_DAY;
 
 #[test]
-fn competition_window_is_weekends_at_1800() {
+fn the_window_opens_every_day_at_2000_for_four_hours() {
     use crate::game_loop::olympiad::{in_comp_window, next_comp_start_delay_ms};
-    // The shipped `Olympiad.ini`: 18:00, six hours, Saturday and Sunday.
     let cfg = crate::config::OlympiadConfig::default();
-
-    // Saturday inside the 18:00–00:00 window is open; before/after is not.
-    assert!(
-        in_comp_window(&cfg, SAT_1800 + 30 * 60 * 1000),
-        "Sat 18:30 open"
-    );
-    assert!(
-        !in_comp_window(&cfg, SAT_1800 - 3600 * 1000),
-        "Sat 17:00 closed"
-    );
-    assert!(
-        !in_comp_window(&cfg, SAT_1800 + 7 * 3600 * 1000),
-        "Sun 01:00 (past the 6 h window) closed"
-    );
-    // A weekday is never a competition day.
-    assert!(
-        !in_comp_window(&cfg, MON_1800 + 30 * 60 * 1000),
-        "Mon 18:30 closed"
-    );
-
-    // From Monday 18:00 the next start is Saturday 18:00 — five days off.
-    assert_eq!(next_comp_start_delay_ms(&cfg, MON_1800), 5 * MS_PER_DAY);
-    // Just before Saturday's window, the next start is a few hours away.
-    assert_eq!(
-        next_comp_start_delay_ms(&cfg, SAT_1800 - 3600 * 1000),
-        3600 * 1000,
-        "one hour to Saturday 18:00"
-    );
+    assert!(in_comp_window(&cfg, MON + 20 * HOUR_MS + 1), "Mon 20:00 open");
+    assert!(in_comp_window(&cfg, SAT + 23 * HOUR_MS), "Sat 23:00 open");
+    assert!(!in_comp_window(&cfg, MON + 19 * HOUR_MS), "Mon 19:00 closed");
+    assert!(!in_comp_window(&cfg, MON + 24 * HOUR_MS + 1), "past midnight closed");
+    assert_eq!(next_comp_start_delay_ms(&cfg, MON + 19 * HOUR_MS), HOUR_MS);
+    assert_eq!(next_comp_start_delay_ms(&cfg, MON + 21 * HOUR_MS), 23 * HOUR_MS, "tomorrow at 20:00");
 }
 
+/// The round ends on the 1st of next month at noon.
 #[test]
-fn olympiad_period_ends_at_noon_after_13_days() {
+fn the_round_ends_on_the_first_of_next_month_at_noon() {
     use crate::game_loop::olympiad::next_olympiad_end;
     let cfg = crate::config::OlympiadConfig::default();
-    // From Saturday 18:00, the round ends at noon 13 days on (14-day period, the
-    // last day reserved for validation).
-    let end = next_olympiad_end(&cfg, SAT_1800);
-    assert_eq!(end, 15 * MS_PER_DAY + 12 * 3600 * 1000, "noon, 13 days out");
-    assert!(end > SAT_1800, "always in the future");
+    // 1970-01-03 → 1970-02-01 12:00 (day 31).
+    assert_eq!(next_olympiad_end(&cfg, SAT), 31 * MS_PER_DAY + 12 * HOUR_MS);
+    // 1970-12-15 → 1971-01-01 12:00 (day 365).
+    assert_eq!(next_olympiad_end(&cfg, 348 * MS_PER_DAY), 365 * MS_PER_DAY + 12 * HOUR_MS);
+}
+
+/// With `OlympiadUseCustomPeriodSettings` the window follows
+/// `OlympiadCompetitionDays` (Sunday = 1) and the round its period.
+#[test]
+fn the_custom_period_settings_move_the_window_and_the_round() {
+    use crate::config::olympiad::OlympiadPeriod;
+    use crate::game_loop::olympiad::{in_comp_window, next_comp_start_delay_ms, next_olympiad_end};
+    let mut cfg = crate::config::OlympiadConfig::default();
+    cfg.use_custom_period_settings = true;
+    cfg.competition_days = vec![2]; // Monday
+    cfg.start_minute = 30;
+    cfg.comp_period_ms = 2 * HOUR_MS;
+    assert!(in_comp_window(&cfg, MON + 20 * HOUR_MS + 31 * 60_000), "Mon 20:31 open");
+    assert!(!in_comp_window(&cfg, SAT + 20 * HOUR_MS + 31 * 60_000), "Saturday is not a day");
+    assert_eq!(next_comp_start_delay_ms(&cfg, SAT), 2 * MS_PER_DAY + 20 * HOUR_MS + 30 * 60_000);
+    cfg.period = OlympiadPeriod::Week;
+    cfg.period_multiplier = 1;
+    assert_eq!(next_olympiad_end(&cfg, SAT), SAT + 6 * MS_PER_DAY + 12 * HOUR_MS, "a week less the validation day");
 }
 
 #[test]
-fn comp_start_opens_and_comp_end_closes_the_window() {
+fn the_window_close_clears_the_lists_but_lets_matches_finish() {
     let (mut world, _tx, _db, _l) = test_world();
-    world.olympiad.period = 0;
-
+    let mut rx = ingame_player(&mut world, 1, 100, 0, 0, 0);
     crate::game_loop::olympiad::handle_comp_start(&mut world);
-    assert!(world.olympiad.in_comp_period, "window opened");
-
-    // A registrant, then the window closes and the queue is cleared.
-    world.olympiad.non_class_registers.insert(42);
+    assert!(world.olympiad.in_comp_period);
+    assert!(got_sm(
+        &drain(&mut rx),
+        sm_ids::SHARPEN_YOUR_SWORDS_TIGHTEN_THE_STITCHINGS_IN_YOUR_ARMOR_AND_MAKE_HASTE_TO_A_GRAND_OLYMPIAD_MANAGER_BATTLES_IN_THE_GRAND_OLYMPIAD_GAMES_ARE_NOW_TAKING_PLACE
+    ));
+    world.olympiad.non_class_registers.push(42);
+    stage_match(&mut world, 300, 400, 20, 20);
     crate::game_loop::olympiad::handle_comp_end(&mut world);
-    assert!(!world.olympiad.in_comp_period, "window closed");
-    assert!(
-        world.olympiad.non_class_registers.is_empty(),
-        "waiting list cleared at comp end"
-    );
-}
+    assert!(!world.olympiad.in_comp_period);
+    assert!(world.olympiad.non_class_registers.is_empty());
+    assert_eq!(world.olympiad.matches.len(), 1, "the running match plays out");
 
-#[test]
-fn comp_start_does_nothing_in_the_validation_period() {
-    let (mut world, _tx, _db, _l) = test_world();
-    world.olympiad.period = 1; // validation
-    crate::game_loop::olympiad::handle_comp_start(&mut world);
-    assert!(
-        !world.olympiad.in_comp_period,
-        "no competition during validation"
-    );
-}
-
-#[test]
-fn weekly_change_adds_points_and_resets_matches() {
-    use crate::model::olympiad::NobleStats;
-    let (mut world, _tx, _db, _l) = test_world();
-    world.olympiad.period = 0;
-    let mut noble = NobleStats::fresh(2, "N".into(), DEFAULT_POINTS); // 10 points
-    noble.comp_done_week = 7;
-    world.olympiad.nobles.insert(500, noble);
-
-    crate::game_loop::olympiad::handle_weekly_change(&mut world);
-    let n = &world.olympiad.nobles[&500];
-    assert_eq!(n.points, 20, "weekly points added");
-    assert_eq!(n.comp_done_week, 0, "weekly matches reset");
-
-    // During validation the refresh is skipped.
     world.olympiad.period = 1;
-    world.olympiad.nobles.get_mut(&500).unwrap().comp_done_week = 5;
-    crate::game_loop::olympiad::handle_weekly_change(&mut world);
-    let n = &world.olympiad.nobles[&500];
-    assert_eq!(n.points, 20, "no points during validation");
-    assert_eq!(n.comp_done_week, 5, "not reset during validation");
+    crate::game_loop::olympiad::handle_comp_start(&mut world);
+    assert!(!world.olympiad.in_comp_period, "no window during validation");
 }
 
-/// Queue `count` online players (object ids 1000..) into the non-class list.
-fn queue_online(world: &mut World, count: i32) {
+#[test]
+fn the_weekly_points_are_clamped_and_skip_the_validation_period() {
+    let (mut world, _tx, _db, _l) = test_world();
+    world.olympiad.nobles.insert(500, NobleStats::fresh(DUELIST, "N".into(), 10));
+    world.olympiad.nobles.insert(501, NobleStats::fresh(DUELIST, "N".into(), 18));
+    world.olympiad.nobles.get_mut(&501).unwrap().comp_done = 0;
+    crate::game_loop::olympiad::handle_weekly_change(&mut world);
+    assert_eq!(world.olympiad.nobles[&500].points, 12, "10 + 3, clamped to 12 with no match played");
+    assert_eq!(world.olympiad.nobles[&501].points, 12);
+    world.olympiad.nobles.get_mut(&500).unwrap().comp_done = 3;
+    crate::game_loop::olympiad::handle_weekly_change(&mut world);
+    assert_eq!(world.olympiad.nobles[&500].points, 15);
+    world.olympiad.period = 1;
+    crate::game_loop::olympiad::handle_weekly_change(&mut world);
+    assert_eq!(world.olympiad.nobles[&500].points, 15, "nothing during validation");
+}
+
+/// Queue `count` online nobles (object ids 1000..) for a non-classed match.
+fn queue_non_classed(world: &mut World, count: i32) {
     for oid in 1000..1000 + count {
         let _ = ingame_player(world, oid as u32, oid, 0, 0, 0);
-        world.olympiad.non_class_registers.insert(oid);
+        world.olympiad.nobles.insert(oid, NobleStats::fresh(DUELIST, format!("N{oid}"), 20));
+        world.olympiad.non_class_registers.push(oid);
     }
 }
 
 #[test]
-fn game_manager_pairs_waiting_nobles_into_arenas() {
+fn the_match_maker_needs_nine_non_classed_nobles_then_pairs_them_all() {
     let (mut world, _tx, _db, _l) = test_world();
     world.olympiad.in_comp_period = true;
-    queue_online(&mut world, 20);
-
+    queue_non_classed(&mut world, 8);
     crate::game_loop::olympiad::handle_game_manager(&mut world);
+    assert!(world.olympiad.matches.is_empty(), "eight are not enough");
+    assert_eq!(world.olympiad.idle_sweeps, 1);
 
-    // Four stadiums → four 1v1 matches; 8 fighters pulled out, 12 left waiting.
-    assert_eq!(world.olympiad.matches.len(), 4, "one match per arena");
-    assert_eq!(world.olympiad.in_competition.len(), 8);
-    assert_eq!(world.olympiad.non_class_registers.len(), 12);
-    let arenas: std::collections::HashSet<usize> =
-        world.olympiad.matches.iter().map(|m| m.arena).collect();
-    assert_eq!(arenas.len(), 4, "each match took a distinct arena");
-    for m in &world.olympiad.matches {
-        assert_ne!(m.player_a, m.player_b, "two distinct fighters");
-        assert!(world.olympiad.is_in_competition(m.player_a));
-        assert!(world.olympiad.is_in_competition(m.player_b));
-        assert!(!world.olympiad.non_class_registers.contains(&m.player_a));
-        assert!(!world.olympiad.non_class_registers.contains(&m.player_b));
-    }
+    world.olympiad.non_class_registers.push(1008);
+    let _ = ingame_player(&mut world, 1008, 1008, 0, 0, 0);
+    world.olympiad.nobles.insert(1008, NobleStats::fresh(DUELIST, "N1008".into(), 20));
+    crate::game_loop::olympiad::handle_game_manager(&mut world);
+    assert_eq!(world.olympiad.matches.len(), 4, "nine nobles, four matches");
+    let arenas: Vec<usize> = world.olympiad.matches.iter().map(|m| m.arena).collect();
+    assert_eq!(arenas, vec![0, 1, 2, 3]);
+    assert_eq!(world.olympiad.non_class_registers.len(), 1, "the odd one waits");
+    world.olympiad.non_class_registers.clear();
+    assert!(world.olympiad.matches.iter().all(|m| m.kind == CompetitionType::NonClassed));
 }
 
 #[test]
-fn game_manager_needs_the_minimum_before_making_matches() {
+fn the_match_maker_pairs_a_ready_class() {
     let (mut world, _tx, _db, _l) = test_world();
     world.olympiad.in_comp_period = true;
-    queue_online(&mut world, 10); // below the 20 threshold
-
+    for oid in 1000..1005 {
+        let _ = ingame_player(&mut world, oid as u32, oid, 0, 0, 0);
+        world.olympiad.nobles.insert(oid, NobleStats::fresh(DUELIST, format!("N{oid}"), 20));
+        world.olympiad.class_registers.entry(DUELIST).or_default().push(oid);
+    }
     crate::game_loop::olympiad::handle_game_manager(&mut world);
-    assert!(
-        world.olympiad.matches.is_empty(),
-        "no matches below the minimum"
-    );
-    assert_eq!(
-        world.olympiad.non_class_registers.len(),
-        10,
-        "queue untouched"
-    );
+    assert_eq!(world.olympiad.matches.len(), 2, "five Duelists, two matches");
+    assert!(world.olympiad.matches.iter().all(|m| m.kind == CompetitionType::Classed));
+    assert_eq!(world.olympiad.class_registers[&DUELIST].len(), 1);
 }
 
-/// Stage a running match between two nobles with the given points; returns
-/// player A's outbound packet receiver.
-fn stage_match(
-    world: &mut World,
-    a: i32,
-    b: i32,
-    pts_a: i32,
-    pts_b: i32,
-) -> UnboundedReceiver<bytes::Bytes> {
-    use crate::model::olympiad::{NobleStats, OlympiadMatch};
+#[test]
+fn ten_idle_sweeps_warn_the_waiting_nobles() {
+    let (mut world, _tx, _db, _l) = test_world();
+    world.olympiad.in_comp_period = true;
+    queue_non_classed(&mut world, 1);
+    let mut rx = ingame_player(&mut world, 1000, 1000, 0, 0, 0);
+    for _ in 0..9 {
+        crate::game_loop::olympiad::handle_game_manager(&mut world);
+    }
+    assert!(!got_sm(&drain(&mut rx), sm_ids::THE_GAMES_MAY_BE_DELAYED_DUE_TO_AN_INSUFFICIENT_NUMBER_OF_PLAYERS_WAITING));
+    crate::game_loop::olympiad::handle_game_manager(&mut world);
+    assert!(got_sm(&drain(&mut rx), sm_ids::THE_GAMES_MAY_BE_DELAYED_DUE_TO_AN_INSUFFICIENT_NUMBER_OF_PLAYERS_WAITING));
+}
+
+/// Two online nobles with the given points, in a non-classed match in
+/// stadium 0 that has not started its countdown. Returns A's receiver.
+fn stage_match(world: &mut World, a: i32, b: i32, points_a: i32, points_b: i32) -> UnboundedReceiver<bytes::Bytes> {
     let rx_a = ingame_player(world, a as u32, a, 500, 500, 0);
-    let _rb = ingame_player(world, b as u32, b, 600, 600, 0);
-    for (oid, pts, name) in [(a, pts_a, "A"), (b, pts_b, "B")] {
-        let mut n = NobleStats::fresh(2, name.into(), DEFAULT_POINTS);
-        n.points = pts;
-        world.olympiad.nobles.insert(oid, n);
-        world.olympiad.in_competition.insert(oid);
+    let _rx_b = ingame_player(world, b as u32, b, 600, 600, 0);
+    for (oid, points) in [(a, points_a), (b, points_b)] {
+        world.olympiad.nobles.insert(oid, NobleStats::fresh(DUELIST, format!("N{oid}"), points));
     }
-    world.olympiad.matches.push(OlympiadMatch {
-        arena: 0,
-        player_a: a,
-        player_b: b,
-        instance_id: 0,
-        deadline_tick: world.tick + 100_000,
-        return_a: (500, 500, 0),
-        return_b: (600, 600, 0),
-    });
+    crate::game_loop::olympiad::start_match(world, 0, CompetitionType::NonClassed, a, b, 0);
     rx_a
 }
 
-#[test]
-fn pre_fight_countdown_announces_then_teleports_then_fights() {
-    use crate::model::components::space::Position;
-    use crate::model::components::stats::Vitals;
-    use crate::model::olympiad::NobleStats;
-    let (mut world, _tx, _db, _l) = test_world();
-    world.olympiad.in_comp_period = true;
-    let mut rx_a = ingame_player(&mut world, 1, 100, 500, 500, 0);
-    let _rx_b = ingame_player(&mut world, 2, 200, 600, 600, 0);
-    for oid in [100, 200] {
-        world
-            .olympiad
-            .nobles
-            .insert(oid, NobleStats::fresh(2, "N".into(), DEFAULT_POINTS));
-        world.olympiad.in_competition.insert(oid);
-    }
-
-    crate::game_loop::olympiad::start_match(&mut world, 0, 100, 200);
-
-    // The fighters aren't moved while the countdown runs.
-    {
-        let p = world.objects.get_component::<Position>(&100).unwrap();
-        assert_eq!(
-            (p.x, p.y),
-            (500, 500),
-            "not teleported during the countdown"
-        );
-    }
-    // The first step announces the move to the stadium.
-    advance_ticks(&mut world, 1);
-    assert!(
-        got_sm(&drain(&mut rx_a), 1492),
-        "\"moved to the stadium\" announcement"
-    );
-
-    // Through the whole ~180 s ceremony: teleported in, then the fight begins.
-    advance_ticks(&mut world, 1810);
-    {
-        let p = world.objects.get_component::<Position>(&100).unwrap();
-        assert_eq!(
-            (p.x, p.y),
-            (-89597, -252841),
-            "teleported to the arena at the end of the wait countdown"
-        );
-    }
-    assert!(
-        world.olympiad.matches[0].deadline_tick > 0,
-        "the battle has started"
-    );
-    // The bout runs in its own instance (both fighters moved into it).
-    let inst = world.olympiad.matches[0].instance_id;
-    assert!(
-        inst >= 1 && world.instances.contains(inst),
-        "private instance"
-    );
-    for oid in [100, 200] {
-        assert_eq!(
-            crate::game_loop::helpers::instance_of(&world, oid),
-            inst,
-            "fighter is in the match instance"
-        );
-    }
-
-    // A death now resolves the match — the fighters return to the overworld.
-    world
-        .objects
-        .get_component_mut::<Vitals>(&200)
-        .unwrap()
-        .dead = true;
-    advance_ticks(&mut world, 11);
-    assert!(world.olympiad.matches.is_empty(), "match resolved");
-    assert_eq!(world.olympiad.nobles[&100].comp_won, 1, "the survivor won");
-    assert!(!world.instances.contains(inst), "instance torn down");
-    assert_eq!(
-        crate::game_loop::helpers::instance_of(&world, 100),
-        0,
-        "winner back in the overworld"
-    );
+/// Declare the gate pass and give the world item ids to mint it with.
+fn with_gate_passes(world: &mut World) {
+    add_quest_items(world, &[(GATE_PASS, "Olympiad Gate Pass", false)]);
+    world.id_pool = 0x2000_0000..0x2000_1000;
 }
 
+fn position(world: &World, oid: i32) -> (i32, i32) {
+    let p = world.objects.get_component::<crate::model::components::space::Position>(&oid).unwrap();
+    (p.x, p.y)
+}
+
+fn kill(world: &mut World, oid: i32) {
+    world.objects.get_component_mut::<crate::model::components::stats::Vitals>(&oid).unwrap().dead = true;
+}
+
+/// The whole match: 30 s to the port, 5 s then the 45 s battle countdown, the
+/// fight, the result, 40 s to the trip home.
 #[test]
-fn a_match_resolves_on_death_with_scoring() {
-    use crate::model::components::stats::Vitals;
+fn a_match_runs_from_the_countdown_to_the_trip_home() {
     let (mut world, _tx, _db, _l) = test_world();
+    with_gate_passes(&mut world);
     let mut rx = stage_match(&mut world, 100, 200, 30, 20);
 
-    // Player 200 dies → 100 wins. pointDiff = min(30,20)/5 = 4.
-    world
-        .objects
-        .get_component_mut::<Vitals>(&200)
-        .unwrap()
-        .dead = true;
-    crate::game_loop::olympiad::handle_match_tick(&mut world, 0);
+    advance_ticks(&mut world, 1);
+    assert!(got_sm(&drain(&mut rx), sm_ids::YOU_WILL_BE_MOVED_TO_THE_OLYMPIAD_STADIUM_IN_S1_SECOND_S));
+    assert_eq!(position(&world, 100), (500, 500), "still home during the countdown");
 
-    let win = &world.olympiad.nobles[&100];
-    assert_eq!(win.points, 34, "winner gains the transfer");
-    assert_eq!((win.comp_won, win.comp_done, win.comp_done_week), (1, 1, 1));
-    let lose = &world.olympiad.nobles[&200];
-    assert_eq!(lose.points, 16, "loser loses the transfer");
-    assert_eq!(
-        (lose.comp_lost, lose.comp_done, lose.comp_done_week),
-        (1, 1, 1)
-    );
+    advance_ticks(&mut world, 300);
+    assert_eq!(position(&world, 100), (-20814 + 900, -21189), "fighter one stands east of the centre");
+    assert_eq!(position(&world, 200), (-20814 - 900, -21189));
+    assert!(crate::game_loop::olympiad::in_match(&world, 100));
+    assert!(!crate::game_loop::combat::pvp::is_player_auto_attackable(&world, 100, 200), "not before the fight");
 
-    assert!(
-        !world.olympiad.is_in_competition(100),
-        "match freed the winner"
-    );
-    assert!(!world.olympiad.is_in_competition(200));
-    assert!(world.olympiad.matches.is_empty(), "match cleared");
-    assert!(
-        got_sm(
-            &drain(&mut rx),
-            server_packets::sm_ids::CONGRATULATIONS_S1_YOU_WIN_THE_MATCH
-        ),
-        "winner congratulated"
-    );
+    advance_ticks(&mut world, 510);
+    assert!(world.olympiad.matches[0].started, "the fight is on");
+    let out = drain(&mut rx);
+    assert!(got_sm(&out, sm_ids::THE_GRAND_OLYMPIAD_MATCH_WILL_START_IN_S1_SECOND_S));
+    assert!(got_sm(&out, sm_ids::THE_MATCH_HAS_STARTED_FIGHT));
+    assert!(crate::game_loop::combat::pvp::is_player_auto_attackable(&world, 100, 200));
+
+    // B dies: A wins min(30, 20) / 5 = 4 points and 30 gate passes.
+    kill(&mut world, 200);
+    advance_ticks(&mut world, 101);
+    let (a, b) = (&world.olympiad.nobles[&100], &world.olympiad.nobles[&200]);
+    assert_eq!((a.points, a.comp_won, a.comp_done), (34, 1, 1));
+    assert_eq!((b.points, b.comp_lost, b.comp_done), (16, 1, 1));
+    assert_eq!(inv_count(&world, GATE_PASS), 30, "a non-classed win pays 30 gate passes");
+    let out = drain(&mut rx);
+    assert!(got_sm(&out, sm_ids::CONGRATULATIONS_S1_YOU_WIN_THE_MATCH));
+    assert!(got_sm(&out, sm_ids::S1_HAS_EARNED_S2_POINTS_IN_THE_GRAND_OLYMPIAD_GAMES));
+
+    advance_ticks(&mut world, 405);
+    assert!(world.olympiad.matches.is_empty(), "the stadium is free");
+    assert_eq!(position(&world, 100), (500, 500), "home again");
+    assert!(!crate::game_loop::helpers::is_dead(&world, 200), "the loser is revived");
+    assert!(got_sm(&drain(&mut rx), sm_ids::YOU_WILL_BE_MOVED_BACK_TO_TOWN_IN_S1_SECOND_S));
+}
+
+/// Fast-forward a staged match to its fight.
+fn start_fight(world: &mut World) {
+    advance_ticks(world, 811);
+    assert!(world.olympiad.matches[0].started);
 }
 
 #[test]
-fn a_timed_out_match_is_a_draw() {
+fn a_fight_that_runs_out_is_a_draw_and_both_lose_a_fifth() {
     let (mut world, _tx, _db, _l) = test_world();
-    stage_match(&mut world, 100, 200, 30, 20);
-    // Force the deadline into the past; both stay alive.
+    let _rx = stage_match(&mut world, 100, 200, 30, 20);
+    start_fight(&mut world);
     world.olympiad.matches[0].deadline_tick = 0;
-
-    crate::game_loop::olympiad::handle_match_tick(&mut world, 0);
-
-    for oid in [100, 200] {
-        let n = &world.olympiad.nobles[&oid];
-        assert_eq!(n.comp_drawn, 1, "both drew");
-        assert_eq!(n.comp_done, 1);
-    }
-    assert_eq!(
-        world.olympiad.nobles[&100].points, 30,
-        "no points on a draw"
-    );
-    assert_eq!(world.olympiad.nobles[&200].points, 20);
-    assert!(world.olympiad.matches.is_empty());
-    assert!(world.olympiad.in_competition.is_empty());
+    advance_ticks(&mut world, 101);
+    let (a, b) = (&world.olympiad.nobles[&100], &world.olympiad.nobles[&200]);
+    assert_eq!((a.points, a.comp_drawn, a.comp_done), (24, 1, 1));
+    assert_eq!((b.points, b.comp_drawn, b.comp_done), (16, 1, 1));
 }
 
 #[test]
-fn point_transfer_is_clamped() {
-    use crate::model::components::stats::Vitals;
+fn a_noble_gone_before_the_port_forfeits_a_third() {
     let (mut world, _tx, _db, _l) = test_world();
-    // Both nearly broke → min/5 rounds to 0, clamped up to 1.
-    stage_match(&mut world, 100, 200, 3, 3);
-    world
+    let mut rx = stage_match(&mut world, 100, 200, 30, 20);
+    world.objects.despawn(&200);
+    advance_ticks(&mut world, 302);
+    assert!(world.olympiad.matches.is_empty(), "the match is cancelled");
+    assert_eq!(world.olympiad.nobles[&200].points, 14, "20 - 20 / 3");
+    assert_eq!(world.olympiad.nobles[&100].points, 30);
+    assert_eq!(world.olympiad.nobles[&100].comp_done, 0, "a forfeit counts for nobody");
+    assert_eq!(position(&world, 100), (500, 500), "never ported");
+    assert!(got_sm(
+        &drain(&mut rx),
+        sm_ids::YOUR_OPPONENT_DOES_NOT_MEET_THE_REQUIREMENTS_TO_DO_BATTLE_THE_MATCH_HAS_BEEN_CANCELLED
+    ));
+}
+
+#[test]
+fn a_fighter_who_logs_out_in_the_stadium_loses() {
+    let (mut world, _tx, _db, _l) = test_world();
+    with_gate_passes(&mut world);
+    let _rx = stage_match(&mut world, 100, 200, 30, 20);
+    start_fight(&mut world);
+    crate::game_loop::olympiad::remove_disconnected_competitor(&mut world, 200);
+    world.objects.despawn(&200);
+    advance_ticks(&mut world, 102);
+    assert!(world.olympiad.matches.is_empty(), "no trip-home countdown after a crash");
+    assert_eq!(world.olympiad.nobles[&100].points, 34);
+    assert_eq!(world.olympiad.nobles[&200].points, 16);
+    assert_eq!(position(&world, 100), (500, 500));
+    let passes = world
         .objects
-        .get_component_mut::<Vitals>(&200)
+        .get_component::<crate::model::inventory::Inventory>(&100)
         .unwrap()
-        .dead = true;
-    crate::game_loop::olympiad::handle_match_tick(&mut world, 0);
-    assert_eq!(
-        world.olympiad.nobles[&100].points, 4,
-        "transfer floors at 1"
-    );
-    assert_eq!(world.olympiad.nobles[&200].points, 2);
+        .count_of(GATE_PASS);
+    assert_eq!(passes, 0, "a crash win pays no gate passes");
+}
+
+#[test]
+fn a_classed_match_moves_a_third_of_the_points() {
+    let (mut world, _tx, _db, _l) = test_world();
+    with_gate_passes(&mut world);
+    let _rx = stage_match(&mut world, 100, 200, 30, 21);
+    world.olympiad.matches[0].kind = CompetitionType::Classed;
+    start_fight(&mut world);
+    kill(&mut world, 200);
+    advance_ticks(&mut world, 101);
+    assert_eq!(world.olympiad.nobles[&100].points, 37, "+ min(10, 21 / 3)");
+    let passes = world
+        .objects
+        .get_component::<crate::model::inventory::Inventory>(&100)
+        .unwrap()
+        .count_of(GATE_PASS);
+    assert_eq!(passes, 50, "a classed win pays 50");
+}
+
+#[test]
+fn only_the_opponent_is_attackable_and_only_in_the_fight() {
+    let (mut world, _tx, _db, _l) = test_world();
+    let _rx = stage_match(&mut world, 100, 200, 30, 20);
+    let _rx_c = ingame_player(&mut world, 3, 300, 0, 0, 0);
+    start_fight(&mut world);
+    use crate::game_loop::combat::pvp::is_player_auto_attackable;
+    assert!(is_player_auto_attackable(&world, 100, 200));
+    assert!(!is_player_auto_attackable(&world, 100, 300), "a bystander is not");
+}
+
+/// `sortHerosToBe`: the exact class, at least 5 matches and a win; a tie with
+/// the runner-up on points, wins and matches crowns nobody.
+#[test]
+fn heroes_follow_ct0s_rules() {
+    let (mut world, _tx, _db, _l) = test_world();
+    insert_noble(&mut world, 100, 88, 50, 5, 1);
+    insert_noble(&mut world, 101, 88, 40, 20, 10);
+    insert_noble(&mut world, 102, 88, 99, 4, 4); // too few matches
+    insert_noble(&mut world, 103, 2, 99, 20, 20); // the 2nd-class parent does not count
+    insert_noble(&mut world, 200, 89, 30, 6, 3);
+    insert_noble(&mut world, 201, 89, 30, 6, 3); // tied: no hero
+    let mut heroes = crate::game_loop::olympiad::compute_heroes(&world);
+    heroes.sort_unstable();
+    assert_eq!(heroes, vec![(100, 88)]);
 }
 
 /// Insert a noble record with the given competition record.
 fn insert_noble(world: &mut World, oid: i32, class: i32, points: i32, done: i32, won: i32) {
-    use crate::model::olympiad::NobleStats;
-    let mut n = NobleStats::fresh(class, format!("N{oid}"), DEFAULT_POINTS);
+    let mut n = NobleStats::fresh(class, format!("N{oid}"), START_POINTS);
     n.points = points;
     n.comp_done = done;
     n.comp_won = won;
@@ -685,61 +509,277 @@ fn insert_noble(world: &mut World, oid: i32, class: i32, points: i32, done: i32,
 }
 
 #[test]
-fn heroes_are_the_top_eligible_noble_per_class() {
+fn the_round_end_crowns_then_the_validation_end_starts_a_new_round() {
     let (mut world, _tx, _db, _l) = test_world();
-    world
-        .data
-        .categories
-        .insert_for_test("FOURTH_CLASS_GROUP", &[88]);
-    // Gladiator (2) is the parent 3rd class of Duelist (88).
-    world.data.skill_trees.set_parent_for_test(88, 2);
+    let mut rx = ingame_player(&mut world, 1, 100, 0, 0, 0);
+    insert_noble(&mut world, 100, 88, 50, 15, 5);
+    world.olympiad.current_cycle = 3;
+    crate::game_loop::olympiad::handle_olympiad_end(&mut world);
+    assert_eq!(world.olympiad.period, 1);
+    assert_eq!(world.olympiad.heroes, vec![(100, 88)]);
+    assert!(!world.objects.get_component::<Player>(&100).unwrap().is_hero, "unclaimed");
+    let out = drain(&mut rx);
+    assert!(got_sm(&out, sm_ids::PERIOD_S1_OF_THE_GRAND_OLYMPIAD_GAMES_HAS_NOW_ENDED));
 
-    insert_noble(&mut world, 100, 88, 50, 15, 5); // eligible, most points
-    insert_noble(&mut world, 200, 2, 30, 12, 3); // parent-class competitor, fewer points
-    insert_noble(&mut world, 300, 88, 100, 5, 2); // too few matches (< 10)
-    insert_noble(&mut world, 400, 88, 100, 15, 0); // no wins
+    crate::game_loop::olympiad::handle_validation_end(&mut world);
+    assert_eq!((world.olympiad.period, world.olympiad.current_cycle), (0, 4));
+    assert!(world.olympiad.nobles.is_empty());
+    assert!(got_sm(&drain(&mut rx), sm_ids::PERIOD_S1_OF_THE_GRAND_OLYMPIAD_GAMES_HAS_STARTED));
+}
 
-    assert_eq!(
-        crate::game_loop::olympiad::compute_heroes(&world),
-        vec![(100, 88)],
-        "the eligible class/parent competitor with the most points is hero"
-    );
+/// `loadNoblesRank` + `getNoblessePasses`: a noble with 9+ matches banks their
+/// points as gate-pass points (no hero bonus: a new crown is unclaimed) and
+/// their round points drop to 0; an offline noble's go to the database.
+#[test]
+fn the_round_end_banks_gate_pass_points() {
+    use crate::db::DbCommand;
+    use crate::model::components::player::PlayerVariables;
+    let (mut world, _tx, mut db_rx, _l) = test_world();
+    let _rx = ingame_player(&mut world, 1, 100, 0, 0, 0);
+    insert_noble(&mut world, 100, 88, 50, 9, 5);
+    insert_noble(&mut world, 101, 90, 40, 8, 5); // 8 matches: nothing
+    insert_noble(&mut world, 102, 91, 30, 12, 5); // offline
+    crate::game_loop::olympiad::handle_olympiad_end(&mut world);
+
+    let banked = world
+        .objects
+        .get_component::<PlayerVariables>(&100)
+        .unwrap()
+        .get_int(crate::game_loop::olympiad::UNCLAIMED_POINTS_VAR, 0);
+    assert_eq!(banked, 50);
+    assert_eq!(world.olympiad.nobles[&100].points, 0);
+    assert_eq!(world.olympiad.nobles[&101].points, 40);
+    let offline = drain_db(&mut db_rx).into_iter().find_map(|c| match c {
+        DbCommand::StoreCharVar { char_id: 102, value, .. } => Some(value),
+        _ => None,
+    });
+    assert_eq!(offline.as_deref(), Some("30"));
+}
+
+/// `getClassLeaderBoard`: last round's nobles of the class with 4+ matches,
+/// ten names plus any tied with the tenth, sorted by name.
+#[test]
+fn the_ranking_shows_last_rounds_class_sorted_by_name() {
+    let (mut world, _tx, _db, _l) = test_world();
+    insert_noble(&mut world, 100, 88, 90, 4, 1);
+    insert_noble(&mut world, 101, 88, 120, 11, 9);
+    insert_noble(&mut world, 102, 88, 500, 3, 3); // 3 matches
+    insert_noble(&mut world, 103, 89, 999, 20, 20);
+    assert!(crate::game_loop::olympiad::class_leader_board(&world, 88).is_empty(), "nothing before a round end");
+    crate::game_loop::olympiad::handle_olympiad_end(&mut world);
+    assert_eq!(crate::game_loop::olympiad::class_leader_board(&world, 88), vec!["N100", "N101"]);
+
+    world.olympiad.eom_nobles.clear();
+    for i in 0..12 {
+        world.olympiad.eom_nobles.push(crate::db::OlympiadEomRow {
+            class_id: 88,
+            name: format!("Z{i:02}"),
+            points: if i < 9 { 100 - i } else { 50 },
+            comp_done: 10,
+            comp_won: 5,
+        });
+    }
+    let board = crate::game_loop::olympiad::class_leader_board(&world, 88);
+    assert_eq!(board.len(), 12, "the three tied for tenth all show");
+}
+
+// ---------------------------------------------------------------------------
+// The Grand Olympiad Manager (31688)
+// ---------------------------------------------------------------------------
+
+fn manager_world() -> (World, db::CmdRx, UnboundedReceiver<LoginLinkCommand>, UnboundedReceiver<bytes::Bytes>) {
+    let (mut world, db_rx, link) = quest_test_world();
+    add_test_npc(&mut world, 700, 31688, "OlympiadManager", 70, 0, 0, 0);
+    open_games(&mut world);
+    let rx = make_noble(&mut world, 1, 100);
+    (world, db_rx, link, rx)
+}
+
+fn bypass(world: &mut World, command: &str) {
+    handle_request_bypass_to_server(world, 1, &bypass_body(&format!("npc_700_{command}")));
+}
+
+fn page(rx: &mut UnboundedReceiver<bytes::Bytes>) -> String {
+    drain(rx).iter().find_map(|p| decode_npc_html(p)).unwrap_or_default()
 }
 
 #[test]
-fn olympiad_end_crowns_heroes_then_validation_starts_a_new_cycle() {
-    let (mut world, _tx, _db, _l) = test_world();
-    world
-        .data
-        .categories
-        .insert_for_test("FOURTH_CLASS_GROUP", &[88]);
-    let _rx = ingame_player(&mut world, 1, 100, 0, 0, 0);
-    insert_noble(&mut world, 100, 88, 50, 15, 5);
-    world.olympiad.current_cycle = 3;
-    world.olympiad.period = 0;
-
-    // Round ends → validation period, the hero is crowned (online).
-    crate::game_loop::olympiad::handle_olympiad_end(&mut world);
-    assert_eq!(world.olympiad.period, 1, "entered validation");
-    assert_eq!(world.olympiad.heroes, vec![(100, 88)]);
-    // The crown alone grants nothing — Java's `computeNewHeroes` never calls
-    // `setHero(true)`; the title comes from claiming it at the monument.
-    assert!(
-        !world.objects.get_component::<Player>(&100).unwrap().is_hero,
-        "crowned but unclaimed carries no status"
-    );
-    crate::game_loop::olympiad::claim_hero(&mut world, 100);
-    assert!(
-        world.objects.get_component::<Player>(&100).unwrap().is_hero,
-        "claiming grants it"
-    );
-
-    // Validation ends → new cycle, clean noble table.
-    crate::game_loop::olympiad::handle_validation_end(&mut world);
-    assert_eq!(world.olympiad.period, 0, "back to competition");
-    assert_eq!(world.olympiad.current_cycle, 4, "cycle advanced");
-    assert!(world.olympiad.nobles.is_empty(), "noble table reset");
+fn the_manager_serves_the_noble_pages() {
+    let (mut world, _db, _l, mut rx) = manager_world();
+    bypass(&mut world, "OlympiadDesc 0");
+    assert_eq!(page(&mut rx), dist_page("data/html/olympiad/noble_main.htm", 700));
+    bypass(&mut world, "OlympiadDesc 1a");
+    assert_eq!(page(&mut rx), dist_page("data/html/olympiad/noble_desc1a.htm", 700));
+    bypass(&mut world, "OlympiadNoble 4");
+    drain(&mut rx);
+    bypass(&mut world, "OlympiadNoble 3");
+    let points = page(&mut rx);
+    assert!(points.contains("18") && !points.contains("%points%"), "the noble's points");
 }
+
+#[test]
+fn the_manager_refuses_a_subclass_and_a_non_noble() {
+    let (mut world, _db, _l, mut rx) = manager_world();
+    world.objects.get_component_mut::<Player>(&100).unwrap().class_id = 2;
+    bypass(&mut world, "OlympiadNoble 4");
+    assert_eq!(page(&mut rx), dist_page("data/html/olympiad/noble_desc5.htm", 700));
+    world.objects.get_component_mut::<Player>(&100).unwrap().class_id = DUELIST;
+    world.objects.get_component_mut::<Player>(&100).unwrap().is_noble = false;
+    bypass(&mut world, "OlympiadNoble 4");
+    assert_eq!(page(&mut rx), dist_page("data/html/olympiad/noble_desc6.htm", 700));
+    assert!(!world.olympiad.is_registered(100));
+}
+
+#[test]
+fn the_manager_registers_and_unregisters() {
+    let (mut world, _db, _l, _rx) = manager_world();
+    bypass(&mut world, "OlympiadNoble 5");
+    assert_eq!(world.olympiad.class_registers[&DUELIST], vec![100]);
+    bypass(&mut world, "OlympiadNoble 1");
+    assert!(!world.olympiad.is_registered(100));
+    bypass(&mut world, "OlympiadNoble 4");
+    assert_eq!(world.olympiad.non_class_registers, vec![100]);
+}
+
+#[test]
+fn the_manager_pays_the_banked_points_in_gate_passes() {
+    use crate::model::components::player::PlayerVariables;
+    let (mut world, _db, _l, mut rx) = manager_world();
+    with_gate_passes(&mut world);
+    bypass(&mut world, "OlympiadNoble 6");
+    assert_eq!(page(&mut rx), dist_page("data/html/olympiad/noble_nopoints.htm", 700));
+    world
+        .objects
+        .get_component_mut::<PlayerVariables>(&100)
+        .unwrap()
+        .set_int(crate::game_loop::olympiad::UNCLAIMED_POINTS_VAR, 7);
+    bypass(&mut world, "OlympiadNoble 6");
+    assert_eq!(page(&mut rx), dist_page("data/html/olympiad/noble_settle.htm", 700));
+    bypass(&mut world, "OlympiadNoble 10");
+    assert_eq!(inv_count(&world, GATE_PASS), 7000, "1000 passes a point");
+    bypass(&mut world, "OlympiadNoble 10");
+    assert_eq!(inv_count(&world, GATE_PASS), 7000, "paid once");
+}
+
+#[test]
+fn the_manager_lists_the_matches_and_the_ranking() {
+    let (mut world, _db, _l, mut rx) = manager_world();
+    insert_noble(&mut world, 300, 88, 90, 5, 1);
+    crate::game_loop::olympiad::handle_olympiad_end(&mut world);
+    world.olympiad.period = 0;
+    drain(&mut rx);
+    bypass(&mut world, "Olympiad 2_88");
+    let html = page(&mut rx);
+    assert!(html.contains("N300") && !html.contains("%rank1%") && !html.contains("%place15%"));
+    bypass(&mut world, "Olympiad 1");
+    let html = page(&mut rx);
+    assert!(!html.contains("%title1%") && html.contains("&$906;"));
+}
+
+#[test]
+fn the_manager_sends_the_hero_list() {
+    let (mut world, _db, _l, mut rx) = manager_world();
+    world.olympiad.heroes.push((555, 88));
+    world.olympiad.hero_counts.insert(555, 3);
+    world.olympiad.hero_info.insert(
+        555,
+        model::olympiad::HeroInfo { name: "Aragorn".into(), clan_id: 0, message: String::new() },
+    );
+    bypass(&mut world, "Olympiad 4");
+    let pkt = drain(&mut rx)
+        .into_iter()
+        .find(|p| is_ex(p, server_packets::opcodes::EX_HERO_LIST))
+        .expect("ExHeroList was sent");
+    assert_eq!(i32::from_le_bytes(pkt[3..7].try_into().unwrap()), 1);
+}
+
+// ---------------------------------------------------------------------------
+// Observer mode
+// ---------------------------------------------------------------------------
+
+/// A spectator goes to the stadium's centre as a hidden observer and comes
+/// back to where they stood.
+#[test]
+fn olympiad_observer_round_trip() {
+    use crate::model::components::player::OlympiadObserver;
+    let (mut world, _tx, _db, _l) = test_world();
+    world.olympiad.in_comp_period = true;
+    let mut rx = ingame_player(&mut world, 3, 300, 1000, 1000, 0);
+    drain(&mut rx);
+
+    crate::game_loop::olympiad::enter_observer(&mut world, 3, 300, 4);
+    assert!(crate::game_loop::olympiad::is_observing(&world, 300));
+    assert_eq!(world.objects.get_component::<OlympiadObserver>(&300).unwrap().return_pos, (1000, 1000, 0));
+    assert_eq!(position(&world, 300), (-87628, -225021), "stadium 5's centre");
+    assert!(drain(&mut rx)
+        .iter()
+        .any(|p| is_ex(p, server_packets::opcodes::EX_OLYMPIAD_MODE) && p.get(3) == Some(&3)));
+
+    crate::game_loop::olympiad::leave_observer(&mut world, 3, 300);
+    assert!(!crate::game_loop::olympiad::is_observing(&world, 300));
+    let offset = world.cfg.character.teleport_offset();
+    let (x, y) = position(&world, 300);
+    assert!((x - 1000).abs() <= offset && (y - 1000).abs() <= offset);
+}
+
+/// `OlympiadArenaChange` moves an observer between stadiums and does nothing
+/// for anyone else.
+#[test]
+fn the_arena_change_link_only_moves_an_observer() {
+    let (mut world, _tx, _db, _l) = test_world();
+    world.olympiad.in_comp_period = true;
+    let _rx = ingame_player(&mut world, 3, 300, 1000, 1000, 0);
+    handle_request_bypass_to_server(&mut world, 3, &bypass_body("OlympiadArenaChange 4"));
+    assert!(!crate::game_loop::olympiad::is_observing(&world, 300), "not an observer");
+    assert_eq!(position(&world, 300), (1000, 1000));
+
+    crate::game_loop::olympiad::enter_observer(&mut world, 3, 300, 0);
+    handle_request_bypass_to_server(&mut world, 3, &bypass_body("OlympiadArenaChange 4"));
+    assert_eq!(position(&world, 300), (-87628, -225021), "moved to stadium 5");
+}
+
+#[test]
+fn a_waiting_noble_cannot_observe() {
+    let (mut world, _tx, _db, _l) = test_world();
+    world.olympiad.in_comp_period = true;
+    let mut rx = ingame_player(&mut world, 3, 300, 0, 0, 0);
+    world.olympiad.non_class_registers.push(300);
+    crate::game_loop::olympiad::enter_observer(&mut world, 3, 300, 0);
+    assert!(!crate::game_loop::olympiad::is_observing(&world, 300));
+    assert!(got_sm(
+        &drain(&mut rx),
+        sm_ids::YOU_MAY_NOT_OBSERVE_A_GRAND_OLYMPIAD_GAMES_MATCH_WHILE_YOU_ARE_ON_THE_WAITING_LIST
+    ));
+}
+
+#[test]
+fn match_start_strips_active_buffs() {
+    use crate::model::components::skills::Buffs;
+    use crate::model::skill::active_buff::ActiveBuff;
+    let (mut world, _tx, _db, _l) = test_world();
+    let _rx = ingame_player(&mut world, 1, 100, 0, 0, 0);
+    let buff = ActiveBuff {
+        skill_id: 1204, // Wind Walk
+        abnormal_type: "SPEED_UP_SHORT".into(),
+        abnormal_level: 1,
+        ..test_buff()
+    };
+    world.objects.add_components(&100, Buffs(vec![buff]));
+
+    crate::game_loop::olympiad::strip_buffs(&mut world, 100);
+
+    assert!(
+        world
+            .objects
+            .get_component::<Buffs>(&100)
+            .unwrap()
+            .0
+            .iter()
+            .all(|b| b.passive),
+        "no active buffs survive entering the arena"
+    );
+}
+
 
 #[test]
 fn heroes_persist_and_apply_on_login() {
@@ -800,247 +840,6 @@ fn heroes_persist_and_apply_on_login() {
     );
 }
 
-#[test]
-fn round_end_banks_trade_points() {
-    use crate::model::components::player::PlayerVariables;
-    let (mut world, _tx, _db, _l) = test_world();
-    world
-        .data
-        .categories
-        .insert_for_test("FOURTH_CLASS_GROUP", &[88]);
-    let _rx = ingame_player(&mut world, 1, 100, 0, 0, 0);
-    // The sole classified noble → rank 1, and crowned hero.
-    insert_noble(&mut world, 100, 88, 50, 15, 5);
-    world.olympiad.period = 0;
-
-    crate::game_loop::olympiad::handle_olympiad_end(&mut world);
-
-    let banked = world
-        .objects
-        .get_component::<PlayerVariables>(&100)
-        .unwrap()
-        .get_int(crate::game_loop::olympiad::UNCLAIMED_POINTS_VAR, 0);
-    assert_eq!(banked, 500, "hero (300) + rank-1 (200) trade points");
-}
-
-#[test]
-fn round_end_banks_offline_nobles_to_the_db() {
-    use crate::db::DbCommand;
-    let (mut world, _tx, mut db_rx, _l) = test_world();
-    world
-        .data
-        .categories
-        .insert_for_test("FOURTH_CLASS_GROUP", &[88]);
-    // An offline noble (no player object) — classified, will be hero + rank 1.
-    insert_noble(&mut world, 200, 88, 50, 15, 5);
-    world.olympiad.period = 0;
-
-    crate::game_loop::olympiad::handle_olympiad_end(&mut world);
-
-    let (char_id, value) = drain_db(&mut db_rx)
-        .into_iter()
-        .find_map(|c| match c {
-            DbCommand::StoreCharVar {
-                char_id,
-                var,
-                value,
-            } if var == crate::game_loop::olympiad::UNCLAIMED_POINTS_VAR => Some((char_id, value)),
-            _ => None,
-        })
-        .expect("offline noble's points written to character_variables");
-    assert_eq!(char_id, 200);
-    assert_eq!(value, "500", "hero (300) + rank-1 (200)");
-}
-
-#[test]
-fn point_mark_exchange_gives_marks_of_battle() {
-    use crate::model::components::player::PlayerVariables;
-    use crate::model::inventory::Inventory;
-    let (mut world, _db_rx, _link) = quest_test_world();
-    add_test_npc(&mut world, 700, 31688, "Folk", 70, 0, 0, 0);
-    let _rx = ingame_player(&mut world, 1, 100, 0, 0, 0);
-    world
-        .objects
-        .get_component_mut::<PlayerVariables>(&100)
-        .unwrap()
-        .set_int(crate::game_loop::olympiad::UNCLAIMED_POINTS_VAR, 10);
-
-    add_quest_items(&mut world, &[(45584, "Mark of Battle", true)]);
-    handle_request_bypass_to_server(
-        &mut world,
-        1,
-        &bypass_body("npc_700_Quest OlyManager calculatePointsDone"),
-    );
-
-    // 10 points × 20 marks = 200 Marks of Battle (45584); the bank is cleared.
-    assert_eq!(
-        world
-            .objects
-            .get_component::<Inventory>(&100)
-            .unwrap()
-            .count_of(world.cfg.olympiad.comp_reward_item),
-        200
-    );
-    assert_eq!(
-        world
-            .objects
-            .get_component::<PlayerVariables>(&100)
-            .unwrap()
-            .get_int(crate::game_loop::olympiad::UNCLAIMED_POINTS_VAR, 0),
-        0,
-        "banked points consumed"
-    );
-}
-
-#[test]
-fn match_start_strips_active_buffs() {
-    use crate::model::components::skills::Buffs;
-    use crate::model::skill::active_buff::ActiveBuff;
-    let (mut world, _tx, _db, _l) = test_world();
-    let _rx = ingame_player(&mut world, 1, 100, 0, 0, 0);
-    let buff = ActiveBuff {
-        skill_id: 1204, // Wind Walk
-        abnormal_type: "SPEED_UP_SHORT".into(),
-        abnormal_level: 1,
-        ..test_buff()
-    };
-    world.objects.add_components(&100, Buffs(vec![buff]));
-
-    crate::game_loop::olympiad::strip_buffs(&mut world, 100);
-
-    assert!(
-        world
-            .objects
-            .get_component::<Buffs>(&100)
-            .unwrap()
-            .0
-            .iter()
-            .all(|b| b.passive),
-        "no active buffs survive entering the arena"
-    );
-}
-
-#[test]
-fn equipment_reward_opens_the_multisell() {
-    let (mut world, _db_rx, _link) = quest_test_world();
-    world
-        .data
-        .multisells
-        .insert_for_test(crate::data::multisell_data::MultisellList {
-            list_id: 3168801,
-            is_chance_multisell: false,
-            apply_taxes: false,
-            maintain_enchantment: false,
-            ingredient_multiplier: 1.0,
-            product_multiplier: 1.0,
-            entries: Vec::new(),
-            npcs_allowed: None,
-        });
-    add_test_npc(&mut world, 700, 31688, "Folk", 70, 0, 0, 0);
-    let mut rx = ingame_player(&mut world, 1, 100, 0, 0, 0);
-
-    handle_request_bypass_to_server(
-        &mut world,
-        1,
-        &bypass_body("npc_700_Quest OlyManager showEquipmentReward"),
-    );
-
-    assert!(
-        drain(&mut rx)
-            .iter()
-            .any(|p| p.first() == Some(&opcodes::MULTI_SELL_LIST)),
-        "the Olympiad reward multisell opened"
-    );
-}
-
-#[test]
-fn round_end_announces_to_online_players() {
-    let (mut world, _tx, _db, _l) = test_world();
-    world
-        .data
-        .categories
-        .insert_for_test("FOURTH_CLASS_GROUP", &[88]);
-    let mut rx = ingame_player(&mut world, 1, 100, 0, 0, 0);
-    world.olympiad.period = 0;
-    world.olympiad.current_cycle = 7;
-
-    crate::game_loop::olympiad::handle_olympiad_end(&mut world);
-
-    assert!(
-        got_sm(
-            &drain(&mut rx),
-            server_packets::sm_ids::PERIOD_S1_OF_THE_GRAND_OLYMPIAD_GAMES_HAS_NOW_ENDED
-        ),
-        "the round-ended announcement reaches online players"
-    );
-}
-
-#[test]
-fn point_exchange_refused_when_inventory_over_80_percent() {
-    use crate::model::components::player::PlayerVariables;
-    use crate::model::inventory::Inventory;
-    let (mut world, _db_rx, _link) = quest_test_world();
-    add_test_npc(&mut world, 700, 31688, "Folk", 70, 0, 0, 0);
-    let mut rx = ingame_player(&mut world, 1, 100, 0, 0, 0);
-    // A one-slot bag, then one item in it → over the 80 % threshold.
-    world.cfg.character.inventory_max_no_dwarf = 1;
-    {
-        let World { data, objects, .. } = &mut world;
-        objects
-            .get_component_mut::<Inventory>(&100)
-            .unwrap()
-            .add_item(&data.item_data, 9_000_100, 57, 1000); // adena (one slot)
-    }
-    world
-        .objects
-        .get_component_mut::<PlayerVariables>(&100)
-        .unwrap()
-        .set_int(crate::game_loop::olympiad::UNCLAIMED_POINTS_VAR, 10);
-
-    handle_request_bypass_to_server(
-        &mut world,
-        1,
-        &bypass_body("npc_700_Quest OlyManager calculatePointsDone"),
-    );
-
-    // Refused: no marks, points untouched, the weight/slot message sent.
-    assert_eq!(
-        world
-            .objects
-            .get_component::<Inventory>(&100)
-            .unwrap()
-            .count_of(world.cfg.olympiad.comp_reward_item),
-        0,
-        "no marks while the bag is full"
-    );
-    assert_eq!(
-        world
-            .objects
-            .get_component::<PlayerVariables>(&100)
-            .unwrap()
-            .get_int(crate::game_loop::olympiad::UNCLAIMED_POINTS_VAR, 0),
-        10,
-        "banked points preserved"
-    );
-    assert!(got_sm(
-        &drain(&mut rx),
-        server_packets::sm_ids::PROGRESS_IN_A_QUEST_IS_POSSIBLE_ONLY_WHEN_YOUR_INVENTORY_S_WEIGHT_AND_VOLUME_ARE_LESS_THAN_80_PERCENT_OF_CAPACITY
-    ));
-}
-
-#[test]
-fn a_fighting_noble_cannot_register() {
-    let (mut world, _tx, _db, _l) = test_world();
-    open_games(&mut world);
-    let _rx = make_noble(&mut world, 1, 100);
-    world.olympiad.in_competition.insert(100);
-
-    assert!(
-        !crate::game_loop::olympiad::register(&mut world, 100, CompetitionType::NonClassed),
-        "a fighter cannot re-register"
-    );
-    assert!(!world.olympiad.is_registered(100));
-}
 
 // ---------------------------------------------------------------------------
 // Monument of Heroes (31690) — hero reward claims
@@ -1162,135 +961,6 @@ fn monument_hero_claim_needs_level_76() {
     assert!(world.olympiad.is_hero(100), "the crown is claimed");
 }
 
-// ---------------------------------------------------------------------------
-// Observer mode (spectating matches)
-// ---------------------------------------------------------------------------
-
-/// **The observer round-trip** — a spectator enters an arena (teleported in,
-/// scoped to the match's instance, `ExOlympiadMode(3)`), then leaves (teleported
-/// back, `ExOlympiadMode(0)`, observer state dropped).
-#[test]
-fn olympiad_observer_round_trip() {
-    use crate::model::components::player::OlympiadObserver;
-    use crate::model::components::space::{InstanceId, Position};
-    let (mut world, _tx, _db, _l) = test_world();
-    world.olympiad.in_comp_period = true;
-    let _fighters = stage_match(&mut world, 100, 200, 10, 10);
-    world.olympiad.matches[0].instance_id = 7; // a real instance to scope into
-
-    // The spectator, standing at a known return point, not in the match.
-    let mut rx = ingame_player(&mut world, 3, 300, 1000, 1000, 0);
-    drain(&mut rx);
-
-    crate::game_loop::olympiad::enter_observer(&mut world, 3, 300, 0);
-    assert!(
-        crate::game_loop::olympiad::is_observing(&world, 300),
-        "now observing"
-    );
-    assert_eq!(
-        world
-            .objects
-            .get_component::<OlympiadObserver>(&300)
-            .unwrap()
-            .return_pos,
-        (1000, 1000, 0),
-        "the return point was saved"
-    );
-    assert_eq!(
-        world.objects.get_component::<InstanceId>(&300).map(|i| i.0),
-        Some(7),
-        "scoped into the match's instance"
-    );
-    let pos = world.objects.get_component::<Position>(&300).unwrap();
-    assert_eq!((pos.x, pos.y), (-88070, -252843), "teleported to the stand");
-    assert!(
-        drain(&mut rx)
-            .iter()
-            .any(|p| is_ex(p, server_packets::opcodes::EX_OLYMPIAD_MODE) && p.get(3) == Some(&3)),
-        "ExOlympiadMode(3) was sent"
-    );
-
-    crate::game_loop::olympiad::leave_observer(&mut world, 3, 300);
-    assert!(
-        !crate::game_loop::olympiad::is_observing(&world, 300),
-        "no longer observing"
-    );
-    assert!(
-        world.objects.get_component::<InstanceId>(&300).is_none(),
-        "back on the overworld"
-    );
-    // `exitOlympiadObserverMode` → `teleToLocation(_lastLoc, true)`: the return
-    // is one of Java's four *scattering* teleports, so it lands within
-    // `MaxOffsetOnTeleport` of where the spectator left rather than on it.
-    let offset = world.cfg.character.teleport_offset();
-    let pos = world.objects.get_component::<Position>(&300).unwrap();
-    assert!(
-        (pos.x - 1000).abs() <= offset && (pos.y - 1000).abs() <= offset,
-        "teleported back within {offset} of (1000, 1000), got ({}, {})",
-        pos.x,
-        pos.y
-    );
-    assert!(
-        drain(&mut rx)
-            .iter()
-            .any(|p| is_ex(p, server_packets::opcodes::EX_OLYMPIAD_MODE) && p.get(3) == Some(&0)),
-        "ExOlympiadMode(0) was sent"
-    );
-}
-
-/// A competitor (or a queued noble) can't observe.
-#[test]
-fn a_competitor_cannot_observe() {
-    let (mut world, _tx, _db, _l) = test_world();
-    world.olympiad.in_comp_period = true;
-    let _fighters = stage_match(&mut world, 100, 200, 10, 10);
-    // Player 100 is one of the fighters (in `in_competition`).
-    let _rx = ingame_player(&mut world, 100, 100, 500, 500, 0);
-
-    crate::game_loop::olympiad::enter_observer(&mut world, 100, 100, 0);
-    assert!(
-        !crate::game_loop::olympiad::is_observing(&world, 100),
-        "a competitor is refused observer mode"
-    );
-}
-
-/// **The Monument's hero list sends `ExHeroList`** with each crowned hero's name
-/// and count — even for an offline hero (resolved from `hero_info`).
-#[test]
-#[ignore = "pure-interlude: in CT_0 the hero list is the Olympiad manager NPC type's `Olympiad 4` link, not a MonumentOfHeroes event"]
-fn monument_hero_list_sends_ex_hero_list() {
-    let (mut world, _db, _l, mut rx) = monument_world();
-    // Crown one hero (offline: no Player object, name comes from hero_info).
-    world.olympiad.heroes.push((555, 88));
-    world.olympiad.hero_counts.insert(555, 3);
-    world.olympiad.hero_info.insert(
-        555,
-        model::olympiad::HeroInfo {
-            name: "Aragorn".into(),
-            clan_id: 0,
-            message: String::new(),
-        },
-    );
-
-    handle_request_bypass_to_server(
-        &mut world,
-        1,
-        &bypass_body("npc_701_Quest MonumentOfHeroes heroList"),
-    );
-
-    let pkt = drain(&mut rx)
-        .into_iter()
-        .find(|p| is_ex(p, server_packets::opcodes::EX_HERO_LIST))
-        .expect("ExHeroList was sent");
-    // Layout: opcode(1) + subop(2) → the hero count at offset 3.
-    let count = i32::from_le_bytes(pkt[3..7].try_into().unwrap());
-    assert_eq!(count, 1, "one hero is listed");
-    // The name is written UTF-16LE, so 'A' (0x41 0x00) appears in the row.
-    assert!(
-        pkt.windows(2).any(|w| w == [0x41, 0x00]),
-        "the hero's name is in the packet"
-    );
-}
 
 #[test]
 fn hero_diary_window_renders_with_the_deed_list() {
@@ -1435,177 +1105,3 @@ fn hero_clan(world: &mut World, member: i32, level: i32) -> i32 {
     clan_id
 }
 
-/// `Olympiad.updateMonthlyData` + `getClassLeaderBoard`: the round end freezes
-/// the nobles into `olympiad_nobles_eom`, and the Olympiad Manager's rank page
-/// reads *that* snapshot — `AltOlyShowMonthlyWinners = True` on this dist, so
-/// the board shows the last completed cycle rather than the live one.
-#[test]
-fn the_round_end_snapshots_the_class_leaderboard() {
-    use crate::db::DbCommand;
-    let (mut world, _tx, mut db_rx, _l) = test_world();
-    world
-        .data
-        .categories
-        .insert_for_test("FOURTH_CLASS_GROUP", &[88]);
-
-    // Four class-88 nobles: two qualify (≥ 10 matches), ranked by points; one is
-    // short of the match minimum; one is a different class.
-    insert_noble(&mut world, 100, 88, 90, 12, 8);
-    insert_noble(&mut world, 101, 88, 120, 11, 9);
-    insert_noble(&mut world, 102, 88, 500, 9, 9); // 9 matches — not ranked
-    insert_noble(&mut world, 103, 89, 999, 20, 20); // another class
-    world.olympiad.period = 0;
-
-    // Before the round ends the board is empty — the snapshot is the source.
-    assert!(crate::game_loop::olympiad::class_leader_board(&world, 88).is_empty());
-
-    crate::game_loop::olympiad::handle_olympiad_end(&mut world);
-
-    assert_eq!(
-        crate::game_loop::olympiad::class_leader_board(&world, 88),
-        vec!["N101".to_string(), "N100".to_string()],
-        "ranked by points, descending; the sub-minimum noble is excluded"
-    );
-    assert_eq!(
-        crate::game_loop::olympiad::class_leader_board(&world, 89),
-        vec!["N103".to_string()],
-        "each class has its own board"
-    );
-    assert!(
-        drain_db(&mut db_rx)
-            .iter()
-            .any(|c| matches!(c, DbCommand::SnapshotOlympiadEom)),
-        "the snapshot is persisted too"
-    );
-}
-
-/// An observer watching a stadium slot follows it into the NEXT match's
-/// instance — Java's per-slot instance is permanent, ours is per-match, so
-/// `start_match` re-scopes the slot's spectators or they would be stranded
-/// watching a destroyed instance.
-#[test]
-fn an_observer_follows_the_arena_into_the_next_match() {
-    use crate::model::components::player::OlympiadObserver;
-    use crate::model::components::stats::Vitals;
-    use crate::model::olympiad::NobleStats;
-    let (mut world, _tx, _db, _l) = test_world();
-    world.olympiad.in_comp_period = true;
-    let _rx_a = stage_match(&mut world, 100, 200, 50, 50);
-    let first = world.instances.create(0);
-    world.olympiad.matches[0].instance_id = first;
-
-    // A spectator scoped to the running match.
-    let _rx_o = ingame_player(&mut world, 3, 300, 0, 0, 0);
-    crate::game_loop::olympiad::enter_observer(&mut world, 3, 300, 0);
-    assert_eq!(crate::game_loop::helpers::instance_of(&world, 300), first);
-
-    // The match resolves; its instance dies but the spectator stays put.
-    world
-        .objects
-        .get_component_mut::<Vitals>(&200)
-        .unwrap()
-        .dead = true;
-    crate::game_loop::olympiad::handle_match_tick(&mut world, 0);
-    assert!(world.olympiad.matches.is_empty(), "match resolved");
-    assert!(!world.instances.contains(first), "old instance torn down");
-    assert!(
-        world.objects.has_component::<OlympiadObserver>(&300),
-        "still an observer"
-    );
-
-    // The next bout on the same slot picks the spectator up.
-    let _rx_c = ingame_player(&mut world, 4, 400, 500, 500, 0);
-    let _rx_d = ingame_player(&mut world, 5, 500, 600, 600, 0);
-    for oid in [400, 500] {
-        world
-            .olympiad
-            .nobles
-            .insert(oid, NobleStats::fresh(2, "N".into(), DEFAULT_POINTS));
-        world.olympiad.in_competition.insert(oid);
-    }
-    crate::game_loop::olympiad::start_match(&mut world, 0, 400, 500);
-    let second = world.olympiad.matches[0].instance_id;
-    assert_ne!(second, first);
-    assert_eq!(
-        crate::game_loop::helpers::instance_of(&world, 300),
-        second,
-        "the spectator was re-scoped into the new match's instance"
-    );
-}
-
-// ---------------------------------------------------------------------------
-// Olympiad.ini, wired (row 14)
-// ---------------------------------------------------------------------------
-
-/// **The season clock follows the config, not constants.** Start hour, window
-/// length and competition days were all `const`; an operator moving the
-/// Olympiad to weekday evenings changed nothing.
-#[test]
-fn the_competition_window_follows_the_configured_clock() {
-    use crate::game_loop::olympiad::{in_comp_window, next_comp_start_delay_ms};
-    let mut cfg = crate::config::OlympiadConfig::default();
-    // Move it to Monday, 20:30, for two hours.
-    cfg.competition_days = vec![1];
-    cfg.start_hour = 20;
-    cfg.start_minute = 30;
-    cfg.comp_period_ms = 2 * 3600 * 1000;
-
-    let mon_2030 = MON_1800 + 2 * 3600 * 1000 + 30 * 60 * 1000;
-    assert!(in_comp_window(&cfg, mon_2030 + 60_000), "Mon 20:31 open");
-    assert!(!in_comp_window(&cfg, mon_2030 - 60_000), "Mon 20:29 closed");
-    assert!(
-        !in_comp_window(&cfg, mon_2030 + 3 * 3600 * 1000),
-        "Mon 23:30 past the two-hour window"
-    );
-    // Saturday is no longer a competition day at all.
-    assert!(!in_comp_window(&cfg, SAT_1800 + 3 * 3600 * 1000));
-    // From Saturday 18:00 the next start is Monday 20:30.
-    assert_eq!(
-        next_comp_start_delay_ms(&cfg, SAT_1800),
-        2 * MS_PER_DAY + 2 * 3600 * 1000 + 30 * 60 * 1000
-    );
-}
-
-/// **The round length follows `AltOlyPeriod` × `AltOlyPeriodMultiplier`.**
-#[test]
-fn the_round_length_follows_the_configured_period() {
-    use crate::game_loop::olympiad::next_olympiad_end;
-    let mut cfg = crate::config::OlympiadConfig::default();
-    // A one-week round instead of fourteen days.
-    cfg.period_unit_days = 7;
-    cfg.period_multiplier = 1;
-    assert_eq!(cfg.period_days(), 7);
-    assert_eq!(
-        next_olympiad_end(&cfg, SAT_1800),
-        8 * MS_PER_DAY + 12 * 3600 * 1000,
-        "noon, six days out"
-    );
-}
-
-/// **A fresh noble starts on `AltOlyStartPoints`, and the weekly cap is
-/// `AltOlyMaxWeeklyMatches`.** Both were constants in `model::olympiad`.
-#[test]
-fn start_points_and_weekly_cap_follow_the_config() {
-    use crate::model::olympiad::NobleStats;
-    let n = NobleStats::fresh(2, "N".into(), 42);
-    assert_eq!(
-        n.points, 42,
-        "the record is created with the configured points"
-    );
-
-    let mut state = model::olympiad::OlympiadState::default();
-    state
-        .nobles
-        .insert(700, NobleStats::fresh(2, "N".into(), 10));
-    state.nobles.get_mut(&700).unwrap().comp_done_week = 4;
-    assert_eq!(
-        state.remaining_weekly_matches(700, 30),
-        26,
-        "the shipped cap of 30"
-    );
-    assert_eq!(
-        state.remaining_weekly_matches(700, 5),
-        1,
-        "and it is the caller's number, not a constant"
-    );
-}

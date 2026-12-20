@@ -473,7 +473,7 @@ Found while moving the tests; each is a CT_0 rule the engine does not have yet:
   multisell `isTaxIngredient`, pets with several foods, 40 STR/CON/INT/MEN
   augment options (no engine stat).
 - Classic NPC scripts whose html folder does not exist in CT_0 (their NPCs are
-  silent): OlyManager, OlyBuffer, CastleDoorManager,
+  silent): OlyBuffer, CastleDoorManager,
   ClanHallAuctioneer, ClanHallDoorManager, ClanHallManager, the Mammons,
   DenOfEvil, DragonValley, LairOfAntharas,
   Q10866, Q10993–Q11023. Ketra/Varka teleport answers `Teleport`, CT_0 sends
@@ -532,9 +532,6 @@ the CT_0 source.
 | `game_loop::tests::items_tests::enchant::enchant_support_item_bonus_and_consume` | CT_0 ships no enchant support items — EnchantItemData.xml has no <support>, and Lucky Enchant Stone 12362 is not an item there | none — the content does not exist in CT_0; the mechanism stays covered by synthetic tests where they exist |
 | `game_loop::tests::magic_resist_tests::anti_magic_folds_a_raising_multiplier` | no CT_0 skill carries a magic-success-resist stat (CT_0 Anti Magic 146 and Magic Resistance 147 are plain mDef StatModify, stats/skills/00100-00199.xml) | none — the content does not exist in CT_0; the mechanism stays covered by synthetic tests where they exist |
 | `game_loop::tests::magic_resist_tests::real_dist_carriers_parse` | no CT_0 skill carries a magic-success-resist stat (CT_0 Anti Magic 146 and Magic Resistance 147 are plain mDef StatModify, stats/skills/00100-00199.xml) | none — the content does not exist in CT_0; the mechanism stays covered by synthetic tests where they exist |
-| `game_loop::tests::olympiad_tests::monument_hero_list_sends_ex_hero_list` | in CT_0 the hero list is the Olympiad manager NPC type's `Olympiad 4` link, not a MonumentOfHeroes event | port CT_0 `OlympiadManager` |
-| `game_loop::tests::olympiad_tests::oly_manager_dialog_registers_via_bypass` | CT_0 has no OlyManager script: the Grand Olympiad Manager is the `OlympiadManager` instance class serving `html/olympiad/noble_*.htm` | port CT_0 `OlympiadManager` / `MonumentOfHeroes` |
-| `game_loop::tests::olympiad_tests::oly_manager_rejects_subclass` | CT_0 has no OlyManager script: the Grand Olympiad Manager is the `OlympiadManager` instance class serving `html/olympiad/noble_*.htm` | port CT_0 `OlympiadManager` / `MonumentOfHeroes` |
 | `game_loop::tests::others_scripts_tests::castle_teleporter_serves_defenders_during_a_siege` | CT_0 CastleTeleporter.java only drives the mass teleporters (teleporter-01..03.html); 35092-35546 are `CastleDoorman` npcs in CT_0, so the Classic siege-post teleporter flow does not exist | port CT_0 `CastleDoorman` / `CastleTeleporter` |
 | `game_loop::tests::others_scripts_tests::castle_warehouse_pays_out_blood_alliances_once` | CT_0 ships no Blood Alliance item 9911 (no stats/items/09900-09999.xml), so the payout has nothing to give | none — the content does not exist in CT_0; the mechanism stays covered by synthetic tests where they exist |
 | `game_loop::tests::others_scripts_tests::doorman_first_talk_needs_the_open_door_privilege` | CT_0 has no CastleDoorManager script: castle doormen are the `CastleDoorman` instance class serving `html/doorman/*.htm` | port CT_0 `CastleDoorman` / `CastleTeleporter` |

@@ -121,29 +121,41 @@ pub(crate) fn claim_hero(world: &mut World, object_id: i32) {
     });
 }
 
-/// `Olympiad.sortHerosToBe`: for each hero-title class (the `FOURTH_CLASS_GROUP`
-/// category), the eligible noble with the most points becomes its hero. Eligible
-/// = competitor on that class **or its parent 3rd class**, ≥ 10 matches, ≥ 1 win.
+/// The classes that crown a hero (CT_0 `Olympiad.HERO_IDS`, Interlude's
+/// 4th classes; the Kamael ids it also lists do not exist here).
+const HERO_CLASS_IDS: std::ops::RangeInclusive<i32> = 88..=118;
+/// Matches a noble needs to be crowned.
+const MIN_MATCHES_FOR_HERO: i32 = 5;
+
+/// `Olympiad.sortHerosToBe` (`OLYMPIAD_GET_HEROS`): for each hero class, the
+/// noble on exactly that class with at least 5 matches and a win, ordered by
+/// points, wins, then win ratio. When the next noble ties on points, wins and
+/// matches, the class has no hero this round.
 pub(crate) fn compute_heroes(world: &World) -> Vec<(i32, i32)> {
     let mut heroes = Vec::new();
-    for hero_class in world.data.categories.ids("FOURTH_CLASS_GROUP") {
-        let parent = world.data.skill_trees.parent_class(hero_class);
-        let best = world
+    for hero_class in HERO_CLASS_IDS {
+        let mut candidates: Vec<(i32, &crate::model::olympiad::NobleStats)> = world
             .olympiad
             .nobles
             .iter()
-            .filter(|(_, n)| {
-                (n.class_id == hero_class || Some(n.class_id) == parent)
-                    && n.comp_done >= world.cfg.olympiad.min_matches_for_points
-                    && n.comp_won > 0
-            })
-            .max_by(|(_, a), (_, b)| {
-                a.points
-                    .cmp(&b.points)
-                    .then(a.comp_done.cmp(&b.comp_done))
-                    .then(a.comp_won.cmp(&b.comp_won))
-            });
-        if let Some((&char_id, _)) = best {
+            .filter(|(_, n)| n.class_id == hero_class && n.comp_done >= MIN_MATCHES_FOR_HERO && n.comp_won > 0)
+            .map(|(&id, n)| (id, n))
+            .collect();
+        // The win ratio is compared as fractions: a/b > c/d ⇔ a·d > c·b.
+        candidates.sort_by(|(ia, a), (ib, b)| {
+            b.points
+                .cmp(&a.points)
+                .then(b.comp_won.cmp(&a.comp_won))
+                .then((i64::from(b.comp_won) * i64::from(a.comp_done)).cmp(&(i64::from(a.comp_won) * i64::from(b.comp_done))))
+                .then(ia.cmp(ib))
+        });
+        let Some(&(char_id, first)) = candidates.first() else {
+            continue;
+        };
+        let tied = candidates.get(1).is_some_and(|(_, next)| {
+            next.points == first.points && next.comp_won == first.comp_won && next.comp_done == first.comp_done
+        });
+        if !tied {
             heroes.push((char_id, hero_class));
         }
     }
@@ -269,7 +281,6 @@ fn diary_date(millis: i64) -> String {
 /// Java `ExHeroList` (`Hero.getHeroes`): send the current heroes' roll — name,
 /// class, and (resolved from the live clan registry) clan/ally names + crests +
 /// the times-been-a-hero count.
-#[expect(dead_code, reason = "called again by the CT_0 OlympiadManager `Olympiad 4` link, ported next")]
 pub(crate) fn send_hero_list(world: &World, client_id: u32) {
     let rows: Vec<sp::HeroListRow> = world
         .olympiad

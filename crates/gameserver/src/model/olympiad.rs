@@ -1,11 +1,5 @@
-//! Grand Olympiad (G25) — the state model and noble registry.
-//! Java `model/olympiad/{Olympiad, OlympiadManager}`.
-//!
-//! Slices 1–2 cover the noble records, the registration queues and the Grand
-//! Olympiad Manager NPC dialog (`scripts/oly_manager.rs`). The daily
-//! competition-window / weekly / monthly period scheduling, DB persistence,
-//! match execution and hero calculation are later slices (see
-//! `PLAN_G25_OLYMPIAD.md`).
+//! Grand Olympiad — the state model and noble registry (CT_0
+//! `mechanics/olympiad/{Olympiad, OlympiadManager, OlympiadGame}`).
 
 use std::collections::{HashMap, HashSet};
 
@@ -18,22 +12,47 @@ pub enum CompetitionType {
     NonClassed,
 }
 
-/// A running 1v1 match (Java an `OlympiadGameNormal` attached to a stadium).
+/// A running 1v1 match (CT_0 `OlympiadGame` in one of the 22 stadiums).
 #[derive(Debug, Clone)]
 pub struct OlympiadMatch {
-    /// The stadium index the match runs in (Java the `OlympiadGameTask` slot).
+    /// The stadium index (CT_0 `_stadiumID`, 0-based).
     pub arena: usize,
+    pub kind: CompetitionType,
     pub player_a: i32,
     pub player_b: i32,
-    /// The private instance this bout runs in (G27), so concurrent matches at
-    /// the same arena coordinates don't see each other.
-    pub instance_id: i32,
-    /// Game tick at which an undecided battle is called a draw (Java
-    /// `ALT_OLY_BATTLE`).
+    pub name_a: String,
+    pub name_b: String,
+    /// The fighters' base classes, for the fight log.
+    pub class_a: i32,
+    pub class_b: i32,
+    /// `_gamestarted`: both fighters were ported into the stadium.
+    pub in_arena: bool,
+    /// `isOlympiadStart`: the fight is on and the two may attack each other.
+    pub started: bool,
+    /// `_playerOneDisconnected` / `_playerTwoDisconnected`: logged out after
+    /// being ported in.
+    pub disconnected_a: bool,
+    pub disconnected_b: bool,
+    /// `_aborted`: the port in failed, so no result is recorded.
+    pub aborted: bool,
+    /// Wall-clock start of the fight, for the fight log.
+    pub start_ms: i64,
+    /// Game tick at which an undecided fight ends (`OlympiadBattle`).
     pub deadline_tick: u64,
-    /// Where each fighter was before the match, to port them back afterward.
+    /// Where each fighter stood before the port in, to send them back.
     pub return_a: (i32, i32, i32),
     pub return_b: (i32, i32, i32),
+}
+
+impl OlympiadMatch {
+    pub fn has(&self, object_id: i32) -> bool {
+        self.player_a == object_id || self.player_b == object_id
+    }
+
+    /// CT_0 `getTitle`: "one / two", the match list's player column.
+    pub fn title(&self) -> String {
+        format!("{} / {}", self.name_a, self.name_b)
+    }
 }
 
 /// A noble's persistent Olympiad record (Java `Olympiad.NOBLES` `StatSet`).
@@ -46,7 +65,6 @@ pub struct NobleStats {
     pub comp_won: i32,
     pub comp_lost: i32,
     pub comp_drawn: i32,
-    pub comp_done_week: i32,
 }
 
 impl NobleStats {
@@ -61,31 +79,11 @@ impl NobleStats {
             comp_won: 0,
             comp_lost: 0,
             comp_drawn: 0,
-            comp_done_week: 0,
         }
     }
 }
 
-// Tunables — dist `config/Olympiad.ini` (authoritative). Hard-coded here in
-// slice 1; live-config plumbing is a later concern.
-/// `OlympiadEnabled` — **True** on this dist. Java's `Config.OLYMPIAD_ENABLED`
-/// gates `/olympiadstat` (and the manager's registration menus).
-pub const OLYMPIAD_ENABLED: bool = true;
-
-/// `AltOlyStartPoints` — a noble's starting Olympiad points.
-/// `AltOlyStartPoints`'s shipped value, kept for the tests that assert a fresh
-/// noble's balance without loading a config.
-pub const DEFAULT_POINTS: i32 = 10;
-/// `AltOlyMaxWeeklyMatches` — matches a noble may enter per week.
-/// `AltOlyClassedParticipants` — cap per class-based queue.
-pub const CLASSED_PARTICIPANTS: usize = 20;
-/// `AltOlyNonClassedParticipants` — cap on the non-class queue.
-pub const NONCLASSED_PARTICIPANTS: usize = 20;
-/// Registration closes this long before the competition window ends (Java
-/// `getMillisToCompEnd() < 1_200_000`, i.e. 20 minutes).
-pub const REG_CLOSE_BEFORE_END_MS: u64 = 1_200_000;
-
-/// The Grand Olympiad Manager NPC (`ai/others/OlyManager` `MANAGER`).
+/// The Grand Olympiad Manager NPC, which shouts the match announcements.
 pub const OLYMPIAD_MANAGER_NPC: i32 = 31688;
 
 /// The Olympiad's live state (Java `Olympiad` singleton fields + the
@@ -110,13 +108,15 @@ pub struct OlympiadState {
     pub next_weekly_change: i64,
     /// Every noble who has ever registered, by character object id.
     pub nobles: HashMap<i32, NobleStats>,
-    /// Object ids waiting in the class-irrelevant queue.
-    pub non_class_registers: HashSet<i32>,
-    /// Object ids waiting in each class-group queue, keyed by class group.
-    pub class_registers: HashMap<i32, HashSet<i32>>,
+    /// Object ids waiting for a non-classed match, in join order.
+    pub non_class_registers: Vec<i32>,
+    /// Object ids waiting for a classed match, by class id, in join order.
+    pub class_registers: HashMap<i32, Vec<i32>>,
     /// The matches currently running, one per busy stadium (Java the
     /// `OlympiadGameManager._tasks` with an attached game).
     pub matches: Vec<OlympiadMatch>,
+    /// Match-maker sweeps in a row without enough nobles waiting.
+    pub idle_sweeps: u32,
     /// Everyone currently in a running match (Java `isInCompetition`): they
     /// can't register or unregister while fighting.
     pub in_competition: HashSet<i32>,
@@ -186,46 +186,6 @@ impl OlympiadState {
 }
 
 impl OlympiadState {
-    /// The class-group key a player competes within (Java
-    /// `OlympiadManager.getClassGroup`). The later-chronicle `SIXTH_*` /
-    /// `ERTHEIA_*` category branches are unreachable in Interlude, so this is
-    /// always the base class id.
-    pub fn class_group(base_class_id: i32) -> i32 {
-        base_class_id
-    }
-
-    /// A noble's points, creating the record with the starting points if this
-    /// is the first time it is asked for (Java `getNoblePoints`).
-    /// `start_points` is `AltOlyStartPoints`, used only when the record has to
-    /// be created.
-    pub fn noble_points_or_create(
-        &mut self,
-        object_id: i32,
-        base_class_id: i32,
-        name: &str,
-        start_points: i32,
-    ) -> i32 {
-        self.nobles
-            .entry(object_id)
-            .or_insert_with(|| NobleStats::fresh(base_class_id, name.to_string(), start_points))
-            .points
-    }
-
-    /// Java `OlympiadManager.getCountOpponents` — the non-class registrants plus
-    /// the number of populated class groups (Java sums a Set size and a Map size;
-    /// this build only uses the non-class list, so it is that count).
-    pub fn count_opponents(&self) -> usize {
-        self.non_class_registers.len() + self.class_registers.len()
-    }
-
-    /// Matches a noble may still enter this week (Java
-    /// `getRemainingWeeklyMatches`). An unknown noble has the full allowance.
-    /// `max` is `AltOlyMaxWeeklyMatches`.
-    pub fn remaining_weekly_matches(&self, object_id: i32, max: i32) -> i32 {
-        let done = self.nobles.get(&object_id).map_or(0, |n| n.comp_done_week);
-        (max - done).max(0)
-    }
-
     /// Whether `object_id` is currently fighting a match (Java
     /// `OlympiadManager.isInCompetition`).
     pub fn is_in_competition(&self, object_id: i32) -> bool {
@@ -245,11 +205,13 @@ impl OlympiadState {
     /// Drop `object_id` from whichever queue holds it; returns the queue it was
     /// removed from, or `None` if it was not registered.
     pub fn remove_registration(&mut self, object_id: i32) -> Option<CompetitionType> {
-        if self.non_class_registers.remove(&object_id) {
+        if let Some(i) = self.non_class_registers.iter().position(|&o| o == object_id) {
+            self.non_class_registers.remove(i);
             return Some(CompetitionType::NonClassed);
         }
-        for set in self.class_registers.values_mut() {
-            if set.remove(&object_id) {
+        for list in self.class_registers.values_mut() {
+            if let Some(i) = list.iter().position(|&o| o == object_id) {
+                list.remove(i);
                 return Some(CompetitionType::Classed);
             }
         }

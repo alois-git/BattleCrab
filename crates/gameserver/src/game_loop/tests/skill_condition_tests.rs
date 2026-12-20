@@ -324,7 +324,7 @@ fn the_recall_gate_refuses_each_state_with_javas_message_and_order() {
 
     // Merely *registered* is a different message from being in a match.
     let mut world = world_with_member();
-    world.olympiad.non_class_registers.insert(MEMBER);
+    world.olympiad.non_class_registers.push(MEMBER);
     let (id, params) = check_summon_target_status(&world, MEMBER).expect("refused");
     assert_eq!(id, sm_ids::S1_IS_IN_A_STATE_WHICH_PREVENTS_SUMMONING);
     assert!(

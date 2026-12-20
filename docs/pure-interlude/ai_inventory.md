@@ -19,8 +19,7 @@ GatekeeperSpirit and the Seven Signs NPCs wait for the Seven Signs system): `cav
 (DragonValley), `den_of_evil.rs`, `pytan.rs` (LairOfAntharas),
 `clan_hall_auctioneer.rs`, `clan_hall_door_manager.rs`,
 `clan_hall_manager.rs` (CT_0 does these in core instance classes),
-`mammons.rs`, `oly_buffer.rs`, `oly_manager.rs` (core instance class in
-CT_0), `baby_pets.rs` (core in CT_0), the CastleDoorManager part of
+`mammons.rs`, `oly_buffer.rs`, `baby_pets.rs` (core in CT_0), the CastleDoorManager part of
 `castle_services.rs`. Delete each when its CT_0 replacement lands.
 
 | CT_0 script | Lines | Status | BattleCrab |

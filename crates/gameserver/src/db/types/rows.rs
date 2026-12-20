@@ -169,6 +169,8 @@ pub struct ResidenceFunctionRow {
 #[derive(Debug, Clone)]
 pub struct OlympiadNobleRow {
     pub char_id: i32,
+    /// The character's name, joined from `characters` on load; not saved.
+    pub name: String,
     pub class_id: i32,
     pub points: i32,
     pub comp_done: i32,

@@ -410,6 +410,18 @@ pub enum DbCommand {
     SaveHeroes {
         heroes: Vec<HeroRow>,
     },
+    /// `OlympiadGame.saveResults` — one finished fight, for the hero
+    /// fight history. `winner` is 1 or 2 for the side that won, 0 for a draw.
+    SaveOlympiadFight {
+        char_one_id: i32,
+        char_two_id: i32,
+        char_one_class: i32,
+        char_two_class: i32,
+        winner: i32,
+        start_ms: i64,
+        duration_ms: i64,
+        classed: bool,
+    },
     /// `Hero.claimHero`'s persistence half (Java re-runs `updateHeroes`, which
     /// rewrites the row): flip `heroes.claimed` for one crowned character.
     ClaimHero {

@@ -17,6 +17,8 @@ pub(crate) fn store_and_remove_player(world: &mut World, player_object_id: i32) 
     // deleteMe → leaveParty (DISCONNECTED semantics: leadership transfers)
     // + pending party/friend request cleanup on both sides.
     crate::game_loop::party::on_player_leave_world(world, player_object_id);
+    // deleteMe → `Olympiad.removeDisconnectedCompetitor`.
+    crate::game_loop::olympiad::remove_disconnected_competitor(world, player_object_id);
     crate::game_loop::party::rooms::on_player_leave_world(world, player_object_id);
     // deleteMe → notifyFriends(MODE_OFFLINE).
     crate::game_loop::social::friends::on_leave_world(world, player_object_id);

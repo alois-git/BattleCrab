@@ -1,18 +1,14 @@
 //! Observer mode (spectating): the match list, enter/leave observer and the
 //! spectator flags.
 
-use crate::game_loop::helpers::player_name_or_empty;
+use super::matches::{STADIUMS, olympiad_user_info};
+use crate::game_loop::helpers::send_sm_bare_to_client;
 use crate::game_loop::helpers::send_to_client;
 use crate::game_loop::space::position::pos_of;
 use crate::model::components::player::OlympiadObserver;
 use crate::model::olympiad::OlympiadMatch;
-use crate::network::server_packets as sp;
+use crate::network::server_packets::{self as sp, sm_ids};
 use crate::world::World;
-/// The spectator stand — midway between the two arena spawns. (Java draws a
-/// random point from the zone's `spectatorSpawns`; the port has one arena, so a
-/// fixed vantage point suffices — matches are instance-scoped anyway.)
-const OBSERVE_SPAWN: (i32, i32, i32) = (-88070, -252843, -3320);
-
 /// The ongoing match at arena `arena` (its index), if any.
 fn arena_match(world: &World, arena: i32) -> Option<&OlympiadMatch> {
     world
@@ -22,14 +18,9 @@ fn arena_match(world: &World, arena: i32) -> Option<&OlympiadMatch> {
         .find(|m| m.arena as i32 == arena)
 }
 
-/// CT_0 `OlympiadManager.STADIUMS.length` — the arena rows the observe page
-/// carries placeholders for.
-const STADIUM_COUNT: i32 = 22;
-
-/// CT_0 `Olympiad.sendMatchList` (the `watchmatch` bypass and
-/// `RequestOlympiadMatchList`): Interlude has no match-list packet, so the
-/// arena picker is `olympiad_observe2.htm` with each arena's `%stateN%` /
-/// `%playersN%` filled in.
+/// CT_0 `Olympiad.sendMatchList` (`RequestOlympiadMatchList`): Interlude has
+/// no match-list packet, so the arena picker is `olympiad_observe2.htm` with
+/// each arena's `%stateN%` / `%playersN%` filled in.
 pub(crate) fn send_match_list(world: &World, client_id: u32) {
     let Some(player) = world.player_oid(client_id) else {
         return;
@@ -44,19 +35,13 @@ pub(crate) fn send_match_list(world: &World, client_id: u32) {
     ) else {
         return;
     };
-    for i in 0..STADIUM_COUNT {
+    for i in 0..STADIUMS.len() as i32 {
         let arena_id = i + 1;
         let (state, players) = match arena_match(world, i) {
-            // A match in the live list is under way (CT_0 `_gameIsStarted`).
-            Some(m) => (
-                "Playing",
-                format!(
-                    "{} / {}",
-                    player_name_or_empty(world, m.player_a),
-                    player_name_or_empty(world, m.player_b)
-                ),
-            ),
-            None => ("Initial State", "&nbsp;".to_string()),
+            // `getMatchList` lists the matches whose fighters are in the
+            // stadium; "Playing" once their fight is on.
+            Some(m) if m.in_arena => (if m.started { "Playing" } else { "Standby" }, m.title()),
+            _ => ("Initial State", "&nbsp;".to_string()),
         };
         html = html
             .replace(&format!("%state{arena_id}%"), state)
@@ -65,55 +50,59 @@ pub(crate) fn send_match_list(world: &World, client_id: u32) {
     send_to_client(world, client_id, sp::npc_html_message(0, &html));
 }
 
-/// Java `OlyManager.arenachange` → `Player.enterOlympiadObserverMode`: teleport
-/// the viewer into the chosen arena's instance as a hidden spectator. Refused
-/// outside the competition period, or while registered / competing.
+/// CT_0 `Olympiad.addSpectator` + `handleSpectatorEnter`: put the viewer in
+/// the stadium as a hidden spectator, switching stadiums if already watching
+/// one (`bypassChangeArena`).
 pub(crate) fn enter_observer(world: &mut World, client_id: u32, player_oid: i32, arena: i32) {
-    if !world.olympiad.in_comp_period
-        || world.olympiad.is_registered(player_oid)
-        || world.olympiad.is_in_competition(player_oid)
-    {
+    let Some(&(x, y, z)) = usize::try_from(arena).ok().and_then(|a| STADIUMS.get(a)) else {
+        return;
+    };
+    if !world.olympiad.in_comp_period {
+        send_sm_bare_to_client(world, client_id, sm_ids::THE_GRAND_OLYMPIAD_GAMES_ARE_NOT_CURRENTLY_IN_PROGRESS);
         return;
     }
-    let Some(instance_id) = arena_match(world, arena).map(|m| m.instance_id) else {
-        return; // no match at that arena
-    };
-
-    // On first entry, remember where to return to (Java `setLastLocation`).
+    if world.olympiad.is_registered(player_oid) || world.olympiad.is_in_competition(player_oid) {
+        send_sm_bare_to_client(
+            world,
+            client_id,
+            sm_ids::YOU_MAY_NOT_OBSERVE_A_GRAND_OLYMPIAD_GAMES_MATCH_WHILE_YOU_ARE_ON_THE_WAITING_LIST,
+        );
+        return;
+    }
+    if world
+        .objects
+        .get_component::<crate::model::Player>(&player_oid)
+        .is_some_and(|p| p.registered_on_event)
+    {
+        send_sm_bare_to_client(world, client_id, sm_ids::YOU_HAVE_ALREADY_BEEN_REGISTERED_IN_A_WAITING_LIST_OF_AN_EVENT);
+        return;
+    }
+    // On first entry, remember where to return to (Java `setLastLocation`);
+    // a switch tells the client the old stadium's match is over for it.
     let already = world.objects.has_component::<OlympiadObserver>(&player_oid);
     if !already {
-        let return_pos = pos_of(world, player_oid).unwrap_or(OBSERVE_SPAWN);
+        let return_pos = pos_of(world, player_oid).unwrap_or((x, y, z));
         world
             .objects
             .add_components(&player_oid, OlympiadObserver { return_pos, arena });
-    } else if let Some(o) = world
-        .objects
-        .get_component_mut::<OlympiadObserver>(&player_oid)
-    {
-        o.arena = arena; // switching arenas
+    } else {
+        send_to_client(world, client_id, sp::ex_olympiad_match_end());
+        if let Some(o) = world.objects.get_component_mut::<OlympiadObserver>(&player_oid) {
+            o.arena = arena;
+        }
     }
-    // Scope the viewer to the match's instance so they see only that fight.
-    world.objects.add_components(
-        &player_oid,
-        crate::model::components::space::InstanceId(instance_id),
-    );
-    crate::game_loop::death::teleport_player(
-        world,
-        player_oid,
-        OBSERVE_SPAWN.0,
-        OBSERVE_SPAWN.1,
-        OBSERVE_SPAWN.2,
-    );
-    send_to_client(
-        world,
-        client_id,
-        sp::ex_olympiad_mode(sp::olympiad_mode::SPECTATOR),
-    );
-    // Java `enterOlympiadObserverMode` also makes the spectator invulnerable +
-    // invisible so a stray AoE can't touch them and they don't clutter the
-    // arena. Set the two flags (adding the component if absent), leaving any
-    // other admin flag untouched.
+    crate::game_loop::death::teleport_player(world, player_oid, x, y, z);
+    send_to_client(world, client_id, sp::ex_olympiad_mode(sp::olympiad_mode::SPECTATOR));
+    // The observer mode makes the spectator invulnerable and invisible.
     set_observer_flags(world, player_oid, true);
+    // `handleSpectatorEnter`: show both fighters if their fight is on.
+    if let Some(m) = arena_match(world, arena).filter(|m| m.started).cloned() {
+        for (oid, side) in [(m.player_a, 1), (m.player_b, 2)] {
+            if let Some(pkt) = olympiad_user_info(world, oid, side) {
+                send_to_client(world, client_id, pkt);
+            }
+        }
+    }
 }
 
 /// Toggle the spectator's invulnerable + invisible flags (Java the observer
@@ -139,9 +128,6 @@ pub(crate) fn leave_observer(world: &mut World, client_id: u32, player_oid: i32)
     world
         .objects
         .remove_component::<OlympiadObserver>(&player_oid);
-    world
-        .objects
-        .remove_component::<crate::model::components::space::InstanceId>(&player_oid);
     // Clear the spectator's invul + invisible (Java restores the normal state).
     set_observer_flags(world, player_oid, false);
     send_to_client(

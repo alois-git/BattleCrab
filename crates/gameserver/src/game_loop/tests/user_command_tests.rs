@@ -190,35 +190,21 @@ fn clan_penalty_lists_active_penalties() {
     );
 }
 
-/// **`/olympiadstat` needs a 2nd-class target.** Without one the client is told
-/// to complete the transfer first; with one it gets the record (CT_0 has no
-/// weekly-allowance line).
+/// **`/olympiadstat` is a noble's own record** (CT_0 `OlympiadStat`): anyone
+/// else is told it is for nobles.
 #[test]
-fn olympiad_stat_needs_a_second_class_target() {
+fn olympiad_stat_shows_a_nobles_own_record() {
     let (mut world, ..) = test_world();
     let mut rx = ingame_player(&mut world, 1, 3001, 0, 0, 0);
     drain(&mut rx);
 
-    // No target at all.
     cmd(&mut world, 1, 109);
     assert_eq!(
         ids_after_opcode(&drain(&mut rx), server_packets::opcodes::SYSTEM_MESSAGE),
         vec![server_packets::sm_ids::THIS_COMMAND_CAN_ONLY_BE_USED_BY_A_NOBLESSE]
     );
 
-    // Target a 2nd-class player. Java's `ClassId.level() >= 2` is the port's
-    // `THIRD_CLASS_GROUP` membership (base 0 → 1st transfer 1 → 2nd 2).
-    world
-        .data
-        .categories
-        .insert_for_test("THIRD_CLASS_GROUP", &[88]);
-    let _rx2 = ingame_player(&mut world, 2, 3002, 0, 0, 0);
-    world
-        .objects
-        .get_component_mut::<Player>(&3002)
-        .unwrap()
-        .class_id = 88;
-    world.objects.add_components(&3001, TargetRef(Some(3002)));
+    world.objects.get_component_mut::<Player>(&3001).unwrap().is_noble = true;
     cmd(&mut world, 1, 109);
     assert_eq!(
         ids_after_opcode(&drain(&mut rx), server_packets::opcodes::SYSTEM_MESSAGE),

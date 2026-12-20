@@ -112,25 +112,13 @@ pub(crate) fn handle_request_bypass_to_server(world: &mut World, client_id: u32,
         // Community-board buttons (`RequestBypassToServer`'s
         // `isCommunityBoardCommand` branch) — home, buffs, heal, teleport, …
         crate::game_loop::community_board::handle_parse_command(world, client_id, &command);
-    } else if command == "watchmatch" {
-        // Olympiad spectate: the OlyManager's "watch a match" → the arena list.
-        crate::game_loop::olympiad::send_match_list(world, client_id);
     } else if let Some(arg) = command.strip_prefix("OlympiadArenaChange ") {
         // CT_0 `Olympiad.bypassChangeArena`: the observe page's arena links
-        // carry the 0-based stadium index.
-        if let Ok(arena) = arg.trim().parse::<i32>() {
+        // carry the 0-based stadium index, and only move an observer.
+        if crate::game_loop::olympiad::is_observing(world, object_id)
+            && let Ok(arena) = arg.trim().parse::<i32>()
+        {
             crate::game_loop::olympiad::enter_observer(world, client_id, object_id, arena);
-        }
-    } else if let Some(arg) = command.strip_prefix("arenachange ") {
-        // Jump to (or between) an arena's spectator stand.
-        if let Ok(arena) = arg.trim().parse::<i32>() {
-            crate::game_loop::olympiad::enter_observer(world, client_id, object_id, arena);
-        }
-    } else if let Some(field) = command.strip_prefix("_olympiad?command=move_op_field&field=") {
-        // The match-list window's arena buttons (Java translates `field N` to
-        // `arenachange N-1`).
-        if let Ok(n) = field.trim().parse::<i32>() {
-            crate::game_loop::olympiad::enter_observer(world, client_id, object_id, n - 1);
         }
     } else if let Some(args) = command.strip_prefix("_diary") {
         // The hero-diary window (Java `Hero.showHeroDiary`): a hero-list link
@@ -423,6 +411,13 @@ fn npc_bypass(
                 npc_object_id,
                 value,
             );
+        }
+        // CT_0 `OlympiadManager.onBypassFeedback`: the Grand Olympiad
+        // Manager's own links.
+        "OlympiadDesc" | "OlympiadNoble" | "Olympiad"
+            if crate::game_loop::olympiad::manager::is_olympiad_manager(world, npc_object_id) =>
+        {
+            crate::game_loop::olympiad::manager::npc_bypass(world, client_id, object_id, npc_object_id, command);
         }
         // `VillageMaster.onBypassFeedback` verbs — gated on the instance
         // class like Java's subclass override (`type_name` check stands in

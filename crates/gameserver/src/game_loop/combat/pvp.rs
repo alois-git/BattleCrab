@@ -173,6 +173,11 @@ pub(crate) fn is_player_auto_attackable(world: &World, attacker_oid: i32, target
     if combat::is_npc_oid(attacker_oid) {
         return true;
     }
+    // `Player.isAutoAttackable`: an attacker in an Olympiad stadium may only
+    // attack the opponent, and only once the fight has started.
+    if let Some(allowed) = crate::game_loop::olympiad::matches::match_attack_rule(world, attacker_oid, target_oid) {
+        return allowed;
+    }
     // A target standing in a peace zone is never auto-attackable.
     if in_peace(world, target_oid) {
         return false;

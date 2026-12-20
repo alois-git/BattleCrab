@@ -33,13 +33,21 @@ pub(crate) async fn load_olympiad(db: &DatabaseConnection) -> DbEvent {
         // Java's defaults for a database with no olympiad row yet.
         None => (1, 0, 0, 0, 0),
     };
-    let nobles = entity::olympiad_nobles::Entity::find()
+    let noble_rows = entity::olympiad_nobles::Entity::find()
         .all(db)
         .await
-        .unwrap_or_default()
+        .unwrap_or_default();
+    // CT_0 reads each noble's name through a join on `characters`.
+    let chars = characters_by_id(db, noble_rows.iter().map(|r| r.char_id)).await;
+    let nobles = noble_rows
         .into_iter()
         .map(|r| OlympiadNobleRow {
             char_id: r.char_id,
+            name: chars
+                .iter()
+                .find(|c| c.char_id == r.char_id)
+                .map(|c| c.char_name.clone())
+                .unwrap_or_default(),
             class_id: r.class_id,
             points: r.olympiad_points,
             comp_done: r.competitions_done,
