@@ -212,7 +212,7 @@ mod registration;
 mod season;
 
 pub(crate) use heroes::{
-    apply_heroes_loaded, claim_hero, compute_heroes, on_enter_world, send_hero_list,
+    apply_heroes_loaded, claim_hero, compute_heroes, on_enter_world,
     show_hero_diary,
 };
 use matches::is_online;

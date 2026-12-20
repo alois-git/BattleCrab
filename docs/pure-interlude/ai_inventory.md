@@ -11,7 +11,7 @@ Status:
 - **missing**: nothing in BattleCrab yet.
 - **custom**: CT_0 custom/event content, off by default; lowest priority.
 
-Counts: classic 39, ct0 62, custom 21, missing 30.
+Counts: classic 34, ct0 67, custom 21, missing 30.
 
 BattleCrab scripts with **no CT_0 counterpart** (Classic-only, their html is
 not in the CT_0 dist, so their NPCs are silent; HuntingGroundsTeleport,
@@ -93,7 +93,7 @@ CT_0), `baby_pets.rs` (core in CT_0), the CastleDoorManager part of
 | `ai/others/HuntingGroundsTeleport/HuntingGroundsTeleport.java` | 164 | missing |  |
 | `ai/others/Kier/Kier.java` | 80 | ct0 | `scripts/kier.rs` |
 | `ai/others/ManorManager/ManorManager.java` | 211 | missing | `game_loop/manor/mod.rs` |
-| `ai/others/MonumentOfHeroes/MonumentOfHeroes.java` | 162 | classic | `scripts/monument_of_heroes.rs` |
+| `ai/others/MonumentOfHeroes/MonumentOfHeroes.java` | 162 | ct0 | `scripts/monument_of_heroes.rs` |
 | `ai/others/NewbieHelper/NewbieHelper.java` | 141 | ct0 | `scripts/newbie_helper.rs` |
 | `ai/others/NewbieTravelToken/NewbieTravelToken.java` | 127 | ct0 | `scripts/newbie_travel_token.rs` |
 | `ai/others/NonLethalableNpcs.java` | 70 | ct0 | `game_loop/skills/instant.rs`, `scripts/mob_behaviours.rs` |
@@ -118,7 +118,7 @@ CT_0), `baby_pets.rs` (core in CT_0), the CastleDoorManager part of
 | `ai/others/SpecialSkillMonsters.java` | 75 | ct0 | `scripts/monster_ais.rs` |
 | `ai/others/SummonPrivatesOnDeath.java` | 79 | ct0 | `scripts/monster_ais.rs` |
 | `ai/others/SymbolMaker/SymbolMaker.java` | 118 | classic | `game_loop/character/henna.rs`, `game_loop/client/bypass.rs` |
-| `ai/others/TeleportToRaceTrack/TeleportToRaceTrack.java` | 127 | classic | `game_loop/quests/ctx_player.rs`, `scripts/teleport_to_race_track.rs` |
+| `ai/others/TeleportToRaceTrack/TeleportToRaceTrack.java` | 127 | ct0 | `game_loop/quests/ctx_player.rs`, `scripts/teleport_to_race_track.rs` |
 | `ai/others/TeleportWithCharm/TeleportWithCharm.java` | 105 | classic | `game_loop/quests/dispatch.rs`, `game_loop/quests/mod.rs` |
 | `ai/others/TimakOrcTroopLeader.java` | 99 | ct0 | `scripts/mob_behaviours.rs` |
 | `ai/others/TownPets/TownPets.java` | 129 | ct0 | `scripts/town_pets.rs` |
@@ -167,12 +167,12 @@ CT_0), `baby_pets.rs` (core in CT_0), the CastleDoorManager part of
 | `custom/FakePlayers/RandomFakePlayerGenerator.java` | 499 | custom |  |
 | `custom/FakePlayers/RandomNameGenerator.java` | 139 | custom |  |
 | `custom/MissQueen/MissQueen.java` | 161 | custom |  |
-| `custom/NoblessMaster/NoblessMaster.java` | 128 | classic | `config/mod.rs`, `config/custom_pvp.rs` |
-| `custom/NpcLocationInfo/NpcLocationInfo.java` | 297 | classic | `scripts/npc_location_info.rs` |
+| `custom/NoblessMaster/NoblessMaster.java` | 128 | ct0 | `config/mod.rs`, `config/custom_pvp.rs` |
+| `custom/NpcLocationInfo/NpcLocationInfo.java` | 297 | ct0 | `scripts/npc_location_info.rs` |
 | `custom/RaidbossInfo/RaidbossInfo.java` | 126 | custom |  |
 | `custom/SellBuff/SellBuffBypassHandler.java` | 604 | custom |  |
 | `custom/SellBuff/SellBuffCommandHandler.java` | 96 | custom |  |
-| `custom/ShadowWeapons/ShadowWeapons.java` | 103 | classic | `scripts/shadow_weapons.rs` |
+| `custom/ShadowWeapons/ShadowWeapons.java` | 103 | ct0 | `scripts/shadow_weapons.rs` |
 | `custom/Transmog/Transmog.java` | 479 | custom |  |
 | `events/Christmas/Christmas.java` | 167 | custom |  |
 | `events/HeavyMedal/HeavyMedal.java` | 179 | custom |  |

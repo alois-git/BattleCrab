@@ -88,7 +88,16 @@ impl QuestScript for TeleportToRaceTrack {
         TALK_NPCS
     }
 
-    fn on_talk(&self, ctx: &mut QuestCtx) -> Option<String> {
+    fn on_talk(&self, _ctx: &mut QuestCtx) -> Option<String> {
+        None
+    }
+
+    /// The gatekeepers' `TELEPORT` link: to the track, remembering who
+    /// sent the player; the race manager sends them back (Dion by default).
+    fn on_event(&self, ctx: &mut QuestCtx, event: &str) -> Option<String> {
+        if !event.eq_ignore_ascii_case("TELEPORT") {
+            return None;
+        }
         if ctx.npc_id == RACE_MANAGER {
             // Java guards with `> 30000` for "old script compatibility" —
             // the variable used to hold something else. Keep the guard so a

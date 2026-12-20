@@ -69,6 +69,16 @@ impl QuestScript for NoblessMaster {
         if level < ctx.world.cfg.custom_npc.nobless_master_level {
             return Some("1003000-2.htm".to_string());
         }
+        let (price_id, price_count) =
+            (ctx.world.cfg.custom_npc.nobless_master_item_id, ctx.world.cfg.custom_npc.nobless_master_item_count);
+        if price_count > 0 {
+            if ctx.quest_items_count(price_id) < price_count {
+                let item_name = ctx.world.data.item_data.get(price_id).map(|t| t.name.clone()).unwrap_or_default();
+                ctx.send_message(&format!("{price_count} unit(s) of the item {item_name} is/are required."));
+                return Some("1003000-4.htm".to_string());
+            }
+            ctx.take_items(price_id, price_count);
+        }
         if ctx.world.cfg.custom_npc.nobless_master_tiara {
             ctx.give_items(NOBLESS_TIARA, 1);
         }
