@@ -339,7 +339,7 @@ num	dir	description	java_loc	htm	features	rust_file	status	batch
 659	Q00659_IdRatherBeCollectingFairyBreath	I'd Rather Be Collecting Fairy Breath	136	8	kill,party	q00659_id_rather_be_collecting_fairy_breath.rs	ported	-
 660	Q00660_AidingTheFloranVillage	Aiding the Floran Village	371	29	kill,party	q00660_aiding_the_floran_village.rs	ported	-
 661	Q00661_MakingTheHarvestGroundsSafe	Making the Harvest Grounds Safe	132	8	kill,party	q00661_making_the_harvest_grounds_safe.rs	ported	-
-662	Q00662_AGameOfCards	A Game of Cards	561	25	kill,party,htmReplace		new	1
-663	Q00663_SeductiveWhispers	Seductive Whispers	550	36	kill,party,htmReplace		new	2
+662	Q00662_AGameOfCards	A Game of Cards	561	25	kill,party,htmReplace	q00662_a_game_of_cards.rs	ported	-
+663	Q00663_SeductiveWhispers	Seductive Whispers	550	36	kill,party,htmReplace	q00663_seductive_whispers.rs	ported	-
 688	Q00688_DefeatTheElrokianRaiders	Defeat the Elrokian Raiders!	137	9	kill,party	q00688_defeat_the_elrokian_raiders.rs	ported	-
-999	Q00999_Tutorial		399	48	kill,timer,firstTalk,tutorial,radar		new	3
+999	Q00999_Tutorial		399	48	kill,timer,firstTalk,tutorial,radar		new	1

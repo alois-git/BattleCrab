@@ -421,6 +421,9 @@ Deviations: Q225, Q226 and Q227 guard Java's null-dereference paths. Q230's
 `spu` timer with no NPC, because a timer bound to a deleted NPC never fires
 here (CT_0 fires it), and `stopRespawn`/`startRespawn` have no counterpart.
 Q235's Pure Silver comes only from Q373.
+Q663 keeps CT_0's slips in its card arithmetic: Wilbert's same-suit draw
+adds his suit, not his number, and the practice game's other-suit five
+tests the held suit, not the held number.
 Q624 checks the party member's own three counts for cond 2 (Java reads the
 killer's other two). Q635 sends nothing for `TELEPORT` (Java sends the word
 as a chat message). Q640 and Q642 ignore a reward index past their table
