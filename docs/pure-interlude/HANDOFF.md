@@ -103,7 +103,15 @@ Merged into `pure-interlude` (each from an agent worktree branch, then verified:
   pick). The quest registry now dispatches a kill once for an id a script
   lists twice (Q426's 21263). Q432 fixed (cond 2, like Q379); Q380's recipe
   link and Q383's chest check their step. 285/344 ported.
-- Next: the rest of the inventory in number order (Q601 on), one agent at a
+- Quests Q601–Q619 (branch `quests-q601-q619`): all 19 ported, 10 tests in
+  `quests_tests/ct0_q601_q619.rs`. Each Ketra quest (Q605–Q610) and its
+  Varka mirror (Q611–Q616) share one implementation in
+  `scripts/ketra_varka_quests.rs`; the `qNNNNN` files hold one side's data.
+  New `ctx_raid.rs` helpers for the quest-summoned raids (Daimon, Ashutar,
+  Nastron): `global_i64`/`set_global` (GlobalVariablesManager),
+  `wall_clock_ms`, `quest_raid_present`, `set_quest_raid_respawn`. 304/344
+  ported.
+- Next: the rest of the inventory in number order (Q620 on), one agent at a
   time. Q999 Tutorial + `ai/others/NewbieHelper` is the
   tutorial's missing NPC half.
 Later idea (user): a C4 (protocol 660) variant — Mobius C4 is CT_0 minus augmentation/duels/cursed weapons/

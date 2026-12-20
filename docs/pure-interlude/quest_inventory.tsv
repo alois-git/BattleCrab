@@ -282,62 +282,62 @@ num	dir	description	java_loc	htm	features	rust_file	status	batch
 508	Q00508_AClansReputation	A Clan's Reputation	200	29	kill,clan,radar	q00508_a_clans_reputation.rs	ported	-
 509	Q00509_AClansFame	The Clan's Prestige	189	23	kill,clan,radar	q00509_a_clans_fame.rs	ported	-
 510	Q00510_AClansPrestige	A Clan's Reputation	138	8	kill,clan	q00510_a_clans_prestige.rs	ported	-
-601	Q00601_WatchingEyes	Watching Eyes	149	7	kill,party		new	1
-602	Q00602_ShadowOfLight	Shadow of Light	147	7	kill,party		new	1
-603	Q00603_DaimonTheWhiteEyedPart1	Daimon the White-Eyed - Part 1	296	26	kill,party		new	1
-604	Q00604_DaimonTheWhiteEyedPart2	Daimon the White-Eyed - Part 2	290	14	kill,timer,spawn,spawnId,say,memo,forEach		new	1
-605	Q00605_AllianceWithKetraOrcs	Alliance with Ketra Orcs	356	28	kill,party		new	1
-606	Q00606_BattleAgainstVarkaSilenos	War with Varka Silenos	149	9	kill,party		new	1
-607	Q00607_ProveYourCourageKetra	Prove your courage!	126	7	kill,forEach		new	1
-608	Q00608_SlayTheEnemyCommanderKetra	Slay the enemy commander!	126	7	kill,forEach		new	1
-609	Q00609_MagicalPowerOfWaterPart1	Magical Power of Water - Part 1	242	13	attack,timer,spawn,say,cast		new	1
-610	Q00610_MagicalPowerOfWaterPart2	Magical Power of Water - Part 2	231	14	kill,timer,spawn,say,forEach		new	1
-611	Q00611_AllianceWithVarkaSilenos	Alliance with Varka Silenos	356	28	kill,party		new	1
-612	Q00612_BattleAgainstKetraOrcs	War with Ketra Orcs	149	9	kill,party		new	1
-613	Q00613_ProveYourCourageVarka	Prove your courage!	126	7	kill,forEach		new	2
-614	Q00614_SlayTheEnemyCommanderVarka	Slay the enemy commander!	126	7	kill,forEach		new	2
-615	Q00615_MagicalPowerOfFirePart1	Magical Power of Fire - Part 1	242	13	attack,timer,spawn,say,cast		new	2
-616	Q00616_MagicalPowerOfFirePart2	Magical Power of Fire - Part 2	231	14	kill,timer,spawn,say,forEach		new	2
-617	Q00617_GatherTheFlames	Gather the Flames	187	15	kill,party,dropRandomly		new	2
-618	Q00618_IntoTheFlame	Into the Flame	179	11	kill,party		new	2
-619	Q00619_RelicsOfTheOldEmpire	Relics of the Old Empire	932	9	kill,party,dropRandomly		new	2
-620	Q00620_FourGoblets	Four Goblets	618	60	kill,party,teleport		new	2
-621	Q00621_EggDelivery	Egg Delivery	284	25			new	3
-622	Q00622_SpecialtyLiquorDelivery	Specialty Liquor Delivery	272	23			new	3
-623	Q00623_TheFinestFood	The Finest Food	202	7	kill,party		new	3
-624	Q00624_TheFinestIngredientsPart1	The Finest Ingredients - Part 1	187	7	kill,party		new	3
-625	Q00625_TheFinestIngredientsPart2	The Finest Ingredients - Part 2	318	14	kill,timer,spawn,spawnId,say,forEach		new	3
-626	Q00626_ADarkTwilight	A Dark Twilight	179	8	kill,party		new	3
-627	Q00627_HeartInSearchOfPower	Heart in Search of Power	214	14	kill		new	3
-628	Q00628_HuntGoldenRam	Hunt of the Golden Ram Mercenary Force	219	13	kill,party		new	3
-629	Q00629_CleanUpTheSwampOfScreams	Clean up the Swamp of Screams	162	10	kill,party		new	3
-631	Q00631_DeliciousTopChoiceMeat	Delicious Top Choice Meat	191	8	kill,party		new	3
-632	Q00632_NecromancersRequest	Necromancer's Request	161	9	kill,party		new	3
-633	Q00633_InTheForgottenVillage	In the Forgotten Village	198	9	kill,party		new	3
-634	Q00634_InSearchOfFragmentsOfDimension	In Search of Fragments of Dimension	104	7	kill,party		new	3
-635	Q00635_IntoTheDimensionalRift	In the Dimensional Rift	155	8	teleport		new	4
-636	Q00636_TruthBeyondTheGate	Truth Beyond the Gate	129	8	zone		new	4
-637	Q00637_ThroughOnceMore	Through the Gate Once More	142	11	kill		new	4
-638	Q00638_SeekersOfTheHolyGrail	Seekers of the Holy Grail	125	7	kill,dropRandomly		new	4
-639	Q00639_GuardiansOfTheHolyGrail	Guardians of the Holy Grail	259	25	kill,dropRandomly		new	4
-640	Q00640_TheZeroHour	The Zero Hour	144	11	kill,dropRandomly		new	4
+601	Q00601_WatchingEyes	Watching Eyes	149	7	kill,party	q00601_watching_eyes.rs	ported	-
+602	Q00602_ShadowOfLight	Shadow of Light	147	7	kill,party	q00602_shadow_of_light.rs	ported	-
+603	Q00603_DaimonTheWhiteEyedPart1	Daimon the White-Eyed - Part 1	296	26	kill,party	q00603_daimon_the_white_eyed_part1.rs	ported	-
+604	Q00604_DaimonTheWhiteEyedPart2	Daimon the White-Eyed - Part 2	290	14	kill,timer,spawn,spawnId,say,memo,forEach	q00604_daimon_the_white_eyed_part2.rs	ported	-
+605	Q00605_AllianceWithKetraOrcs	Alliance with Ketra Orcs	356	28	kill,party	q00605_alliance_with_ketra_orcs.rs	ported	-
+606	Q00606_BattleAgainstVarkaSilenos	War with Varka Silenos	149	9	kill,party	q00606_battle_against_varka_silenos.rs	ported	-
+607	Q00607_ProveYourCourageKetra	Prove your courage!	126	7	kill,forEach	q00607_prove_your_courage_ketra.rs	ported	-
+608	Q00608_SlayTheEnemyCommanderKetra	Slay the enemy commander!	126	7	kill,forEach	q00608_slay_the_enemy_commander_ketra.rs	ported	-
+609	Q00609_MagicalPowerOfWaterPart1	Magical Power of Water - Part 1	242	13	attack,timer,spawn,say,cast	q00609_magical_power_of_water_part1.rs	ported	-
+610	Q00610_MagicalPowerOfWaterPart2	Magical Power of Water - Part 2	231	14	kill,timer,spawn,say,forEach	q00610_magical_power_of_water_part2.rs	ported	-
+611	Q00611_AllianceWithVarkaSilenos	Alliance with Varka Silenos	356	28	kill,party	q00611_alliance_with_varka_silenos.rs	ported	-
+612	Q00612_BattleAgainstKetraOrcs	War with Ketra Orcs	149	9	kill,party	q00612_battle_against_ketra_orcs.rs	ported	-
+613	Q00613_ProveYourCourageVarka	Prove your courage!	126	7	kill,forEach	q00613_prove_your_courage_varka.rs	ported	-
+614	Q00614_SlayTheEnemyCommanderVarka	Slay the enemy commander!	126	7	kill,forEach	q00614_slay_the_enemy_commander_varka.rs	ported	-
+615	Q00615_MagicalPowerOfFirePart1	Magical Power of Fire - Part 1	242	13	attack,timer,spawn,say,cast	q00615_magical_power_of_fire_part1.rs	ported	-
+616	Q00616_MagicalPowerOfFirePart2	Magical Power of Fire - Part 2	231	14	kill,timer,spawn,say,forEach	q00616_magical_power_of_fire_part2.rs	ported	-
+617	Q00617_GatherTheFlames	Gather the Flames	187	15	kill,party,dropRandomly	q00617_gather_the_flames.rs	ported	-
+618	Q00618_IntoTheFlame	Into the Flame	179	11	kill,party	q00618_into_the_flame.rs	ported	-
+619	Q00619_RelicsOfTheOldEmpire	Relics of the Old Empire	932	9	kill,party,dropRandomly	q00619_relics_of_the_old_empire.rs	ported	-
+620	Q00620_FourGoblets	Four Goblets	618	60	kill,party,teleport		new	1
+621	Q00621_EggDelivery	Egg Delivery	284	25			new	1
+622	Q00622_SpecialtyLiquorDelivery	Specialty Liquor Delivery	272	23			new	1
+623	Q00623_TheFinestFood	The Finest Food	202	7	kill,party		new	1
+624	Q00624_TheFinestIngredientsPart1	The Finest Ingredients - Part 1	187	7	kill,party		new	1
+625	Q00625_TheFinestIngredientsPart2	The Finest Ingredients - Part 2	318	14	kill,timer,spawn,spawnId,say,forEach		new	2
+626	Q00626_ADarkTwilight	A Dark Twilight	179	8	kill,party		new	2
+627	Q00627_HeartInSearchOfPower	Heart in Search of Power	214	14	kill		new	2
+628	Q00628_HuntGoldenRam	Hunt of the Golden Ram Mercenary Force	219	13	kill,party		new	2
+629	Q00629_CleanUpTheSwampOfScreams	Clean up the Swamp of Screams	162	10	kill,party		new	2
+631	Q00631_DeliciousTopChoiceMeat	Delicious Top Choice Meat	191	8	kill,party		new	2
+632	Q00632_NecromancersRequest	Necromancer's Request	161	9	kill,party		new	2
+633	Q00633_InTheForgottenVillage	In the Forgotten Village	198	9	kill,party		new	2
+634	Q00634_InSearchOfFragmentsOfDimension	In Search of Fragments of Dimension	104	7	kill,party		new	2
+635	Q00635_IntoTheDimensionalRift	In the Dimensional Rift	155	8	teleport		new	3
+636	Q00636_TruthBeyondTheGate	Truth Beyond the Gate	129	8	zone		new	3
+637	Q00637_ThroughOnceMore	Through the Gate Once More	142	11	kill		new	3
+638	Q00638_SeekersOfTheHolyGrail	Seekers of the Holy Grail	125	7	kill,dropRandomly		new	3
+639	Q00639_GuardiansOfTheHolyGrail	Guardians of the Holy Grail	259	25	kill,dropRandomly		new	3
+640	Q00640_TheZeroHour	The Zero Hour	144	11	kill,dropRandomly		new	3
 641	Q00641_AttackSailren	Attack Sailren!	141	8	kill,party,cast	q00641_attack_sailren.rs	ported	-
-642	Q00642_APowerfulPrimevalCreature	A Powerful Primeval Creature	168	9	kill		new	4
-643	Q00643_RiseAndFallOfTheElrokiTribe	Rise and Fall of the Elroki Tribe	148	17	kill,party		new	4
-644	Q00644_GraveRobberAnnihilation	Grave Robber Annihilation	148	7	kill,party		new	4
-645	Q00645_GhostsOfBatur	Ghosts of Batur	147	7	kill,party		new	4
-646	Q00646_SignsOfRevolt	Signs of Revolt	161	7	kill,party		new	4
+642	Q00642_APowerfulPrimevalCreature	A Powerful Primeval Creature	168	9	kill		new	3
+643	Q00643_RiseAndFallOfTheElrokiTribe	Rise and Fall of the Elroki Tribe	148	17	kill,party		new	3
+644	Q00644_GraveRobberAnnihilation	Grave Robber Annihilation	148	7	kill,party		new	3
+645	Q00645_GhostsOfBatur	Ghosts of Batur	147	7	kill,party		new	3
+646	Q00646_SignsOfRevolt	Signs of Revolt	161	7	kill,party		new	3
 647	Q00647_InfluxOfMachines	Influx of Machines	177	6	kill,party		new	4
 648	Q00648_AnIceMerchantsDream	An Ice Merchant's Dream	292	32	kill,party		new	4
 649	Q00649_ALooterAndARailroadMan	A Looter and a Railroad Man	138	7	kill,party		new	4
 650	Q00650_ABrokenDream	A Broken Dream	130	8	kill,party		new	4
 651	Q00651_RunawayYouth	Runaway Youth	132	7	timer,spawn,cast		new	4
 652	Q00652_AnAgedExAdventurer	An Aged Ex-Adventurer	144	9	timer,spawn	q00652_an_aged_ex_adventurer.rs	ported	-
-653	Q00653_WildMaiden	Wild Maiden	133	7	timer,spawn,cast		new	5
-654	Q00654_JourneyToASettlement	Journey to a Settlement	143	7	kill		new	5
-655	Q00655_AGrandPlanForTamingWildBeasts	A Grand Plan for Taming Wild Beasts	136	8	clan,siege		new	5
-659	Q00659_IdRatherBeCollectingFairyBreath	I'd Rather Be Collecting Fairy Breath	136	8	kill,party		new	5
-660	Q00660_AidingTheFloranVillage	Aiding the Floran Village	371	29	kill,party		new	5
+653	Q00653_WildMaiden	Wild Maiden	133	7	timer,spawn,cast		new	4
+654	Q00654_JourneyToASettlement	Journey to a Settlement	143	7	kill		new	4
+655	Q00655_AGrandPlanForTamingWildBeasts	A Grand Plan for Taming Wild Beasts	136	8	clan,siege		new	4
+659	Q00659_IdRatherBeCollectingFairyBreath	I'd Rather Be Collecting Fairy Breath	136	8	kill,party		new	4
+660	Q00660_AidingTheFloranVillage	Aiding the Floran Village	371	29	kill,party		new	4
 661	Q00661_MakingTheHarvestGroundsSafe	Making the Harvest Grounds Safe	132	8	kill,party		new	5
 662	Q00662_AGameOfCards	A Game of Cards	561	25	kill,party,htmReplace		new	5
 663	Q00663_SeductiveWhispers	Seductive Whispers	550	36	kill,party,htmReplace		new	5
