@@ -27,7 +27,7 @@ fn attacking_creature(ctx: &QuestCtx) -> i32 {
 }
 
 /// `addAttackDesire(npc, target)`: running, 999 hate, attacking.
-fn add_attack_desire(ctx: &mut QuestCtx, npc: i32, target: i32) {
+pub(crate) fn add_attack_desire(ctx: &mut QuestCtx, npc: i32, target: i32) {
     ctx.npc_set_running(npc);
     attack(ctx.world, npc, target, 999.0);
 }

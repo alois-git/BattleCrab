@@ -8,8 +8,8 @@ const ORAHOCHIN: i32 = 32111;
 const GARIACHIN: i32 = 32112;
 
 /// `TELEPORT_ORAHOCIN` / `TELEPORT_GARIACHIN`.
-const TELEPORT_ORAHOCHIN: (i32, i32, i32) = (4990, -1879, -3178);
-const TELEPORT_GARIACHIN: (i32, i32, i32) = (7557, -5513, -3221);
+const TELEPORT_ORAHOCHIN: (i32, i32, i32) = (5361, -2638, -3176);
+const TELEPORT_GARIACHIN: (i32, i32, i32) = (7327, -5501, -3232);
 
 pub struct ElrokiTeleporters;
 
@@ -33,8 +33,15 @@ impl QuestScript for ElrokiTeleporters {
         &[ORAHOCHIN, GARIACHIN]
     }
 
-    fn on_talk(&self, ctx: &mut QuestCtx) -> Option<String> {
-        // Java `talker.isInCombat()` — the attack stance is still running.
+    fn on_talk(&self, _ctx: &mut QuestCtx) -> Option<String> {
+        None
+    }
+
+    /// The page's `TELEPORT` button: across the chasm unless in combat.
+    fn on_event(&self, ctx: &mut QuestCtx, event: &str) -> Option<String> {
+        if event != "TELEPORT" {
+            return None;
+        }
         let in_combat = ctx
             .world
             .objects
@@ -43,11 +50,7 @@ impl QuestScript for ElrokiTeleporters {
         if in_combat {
             return Some(format!("{}-no.html", ctx.npc_id));
         }
-        let (x, y, z) = if ctx.npc_id == ORAHOCHIN {
-            TELEPORT_ORAHOCHIN
-        } else {
-            TELEPORT_GARIACHIN
-        };
+        let (x, y, z) = if ctx.npc_id == ORAHOCHIN { TELEPORT_ORAHOCHIN } else { TELEPORT_GARIACHIN };
         ctx.teleport_to(x, y, z);
         None
     }

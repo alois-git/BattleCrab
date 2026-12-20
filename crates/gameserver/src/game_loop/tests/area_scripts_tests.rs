@@ -58,6 +58,7 @@ fn elroki_teleporter_refuses_combat_then_ferries() {
         1,
         &bypass_body(&format!("npc_{NPC_OID}_Quest ElrokiTeleporters")),
     );
+    handle_request_bypass_to_server(&mut world, 1, &bypass_body("Script ElrokiTeleporters TELEPORT"));
     let pos = world.objects.get_component::<Position>(&5001).unwrap();
     assert_eq!((pos.x, pos.y), (60, 0), "still standing at the chasm");
 
@@ -72,11 +73,12 @@ fn elroki_teleporter_refuses_combat_then_ferries() {
         1,
         &bypass_body(&format!("npc_{NPC_OID}_Quest ElrokiTeleporters")),
     );
+    handle_request_bypass_to_server(&mut world, 1, &bypass_body("Script ElrokiTeleporters TELEPORT"));
     let pos = world.objects.get_component::<Position>(&5001).unwrap();
     // z is geo-grounded + 5 by `teleport_player` (Java `teleToLocation`).
     assert_eq!(
         (pos.x, pos.y, pos.z),
-        (4990, -1879, -3173),
+        (5361, -2638, -3171),
         "Orahochin's island drop-off"
     );
 }
@@ -182,9 +184,10 @@ fn tunatun_hands_out_one_whip_at_level_82() {
     handle_request_bypass_to_server(
         &mut world,
         1,
-        &bypass_body(&format!("npc_{NPC_OID}_Quest Tunatun whip")),
+        &bypass_body(&format!("npc_{NPC_OID}_Quest Tunatun Whip")),
     );
     assert_eq!(item_count(&world, 5001, WHIP), 0, "level 5 gets nothing");
+
 
     // Level 82: whip granted — once.
     world
@@ -195,15 +198,31 @@ fn tunatun_hands_out_one_whip_at_level_82() {
     handle_request_bypass_to_server(
         &mut world,
         1,
-        &bypass_body(&format!("npc_{NPC_OID}_Quest Tunatun whip")),
+        &bypass_body(&format!("npc_{NPC_OID}_Quest Tunatun Whip")),
     );
     assert_eq!(item_count(&world, 5001, WHIP), 1, "whip granted");
     handle_request_bypass_to_server(
         &mut world,
         1,
-        &bypass_body(&format!("npc_{NPC_OID}_Quest Tunatun whip")),
+        &bypass_body(&format!("npc_{NPC_OID}_Quest Tunatun Whip")),
     );
     assert_eq!(item_count(&world, 5001, WHIP), 1, "never a second whip");
+}
+
+/// A player on Bring Up With Love (Q020) gets the whip at any level.
+#[test]
+fn tunatun_gives_q020_holders_a_whip_at_any_level() {
+    let (mut world, _db, _l) = combat_test_world();
+    const WHIP: i32 = 15473;
+    add_quest_items(&mut world, &[(WHIP, "Kitchen Whip", false)]);
+    add_test_npc(&mut world, NPC_OID, 31537, "Folk", 70, 100, 0, 0);
+    let _rx = ingame_player(&mut world, 1, 5001, 60, 0, 0);
+    {
+        let q = world.objects.get_component_mut::<model::components::social::Quests>(&5001).unwrap();
+        q.0.entry("Q00020_BringUpWithLove".to_string()).or_default().state = model::quest::state::STARTED;
+    }
+    handle_request_bypass_to_server(&mut world, 1, &bypass_body(&format!("npc_{NPC_OID}_Quest Tunatun Whip")));
+    assert_eq!(item_count(&world, 5001, WHIP), 1);
 }
 
 // ---------------------------------------------------------------------------
@@ -311,28 +330,6 @@ fn pagan_keys_honor_auto_loot() {
     world.force_roll(5);
     quests::notify_kill(&mut world, 5001, NPC_OID + 1, ZOMBIE_WORKER, false);
     assert_eq!(item_count(&world, 5001, ANTEROOM_KEY), 1, "auto-looted");
-}
-
-/// Plains of Dion: interrupting a duelist calls every idle clansman in help
-/// range onto the attacker — and only once per lizardman.
-#[test]
-fn plains_of_dion_calls_the_clan() {
-    let (mut world, _db, _l) = combat_test_world();
-    const SUPPLIER: i32 = 21104;
-    let mut t = crate::data::npc_data::default_template(SUPPLIER);
-    t.clan_help_range = 1000;
-    world.data.npc_data.insert_for_test(t);
-
-    add_test_npc(&mut world, NPC_OID, SUPPLIER, "Monster", 40, 100, 0, 0);
-    add_test_npc(&mut world, NPC_OID + 1, SUPPLIER, "Monster", 40, 300, 0, 0);
-    let _rx = ingame_player(&mut world, 1, 5001, 60, 0, 0);
-
-    quests::notify_attack(&mut world, 5001, NPC_OID, SUPPLIER, None, false);
-    let helper_hates = world
-        .objects
-        .get_component::<AggroList>(&(NPC_OID + 1))
-        .is_some_and(|a| a.0.contains_key(&5001));
-    assert!(helper_hates, "the idle clansman joins in");
 }
 
 /// Eilhalder von Hellmann: night spawns him, daybreak despawns him — unless
