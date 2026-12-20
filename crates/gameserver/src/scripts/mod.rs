@@ -65,6 +65,7 @@ pub mod monster_ais;
 pub mod oracle_teleport;
 pub mod selina;
 pub mod town_pets;
+pub mod varka_ketra;
 pub mod newbie_helper;
 pub mod newbie_travel_token;
 pub mod nobless_master;
@@ -831,6 +832,8 @@ pub fn build_registry(soul_crystal_npc_ids: Vec<i32>, berserker_kill_ids: Vec<i3
         Arc::new(monster_ais::HelpHero),
         Arc::new(monster_ais::DaggerBackAttack),
         Arc::new(monster_ais::AttackLowLevelMonsters),
+        Arc::new(monster_ais::WarriorShouts),
+        Arc::new(varka_ketra::VarkaKetra),
         Arc::new(newbie_helper::NewbieHelper),
         Arc::new(newbie_travel_token::NewbieTravelToken),
         Arc::new(q00999_tutorial::Q00999Tutorial),

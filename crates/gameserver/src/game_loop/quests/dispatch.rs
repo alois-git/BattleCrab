@@ -373,6 +373,23 @@ pub(crate) fn notify_aggro_range_enter(
     }
 }
 
+/// `ON_NPC_HATE`, asked by the aggro scan before a monster takes a first
+/// interest in a player: `false` when a registered script vetoes it.
+pub(crate) fn npc_hate_allows(world: &mut World, npc_oid: i32, npc_id: i32, player_oid: i32) -> bool {
+    let registry = world.quests.clone();
+    let scripts = registry.npc_hate_quests(npc_id);
+    if scripts.is_empty() {
+        return true;
+    }
+    let Some(client_id) = helpers::client_for_player(world, player_oid) else {
+        return true;
+    };
+    scripts.into_iter().all(|script| {
+        let mut ctx = QuestCtx::new(world, client_id, player_oid, npc_oid, script.clone());
+        script.on_npc_hate(&mut ctx)
+    })
+}
+
 /// `onSpellFinished`: a registered NPC's cast completed. The in-context
 /// player is the cast's target when that target is a player (Java passes it
 /// along); handlers that only touch the NPC work either way.

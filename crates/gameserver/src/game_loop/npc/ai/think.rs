@@ -314,6 +314,17 @@ pub(super) fn think_active(world: &mut World, npc_oid: i32) {
         let mut in_range = players_in_range_los(world, region, nx, ny, nz, aggro_range as f64);
         // Stealth / fake death (`isAggressiveTowards`).
         in_range.retain(|&pid| notices_target(world, npc_oid, pid));
+        // `ON_NPC_HATE`: a script may keep the monster calm (Varka/Ketra
+        // allies). Asked only before the first hate, like Java's `return`
+        // ahead of `addDamageHate(t, 0, 0)`.
+        let npc_id = npc::npc_id_of(world, npc_oid).unwrap_or(0);
+        in_range.retain(|&pid| {
+            let already_hated = world
+                .objects
+                .get_component::<AggroList>(&npc_oid)
+                .is_some_and(|a| a.0.get(&pid).is_some_and(|i| i.hate > 0.0));
+            already_hated || game_loop::quests::npc_hate_allows(world, npc_oid, npc_id, pid)
+        });
         let mut newly_seen: Vec<i32> = Vec::new();
         if let Some(aggro) = world.objects.get_component_mut::<AggroList>(&npc_oid) {
             for player_oid in in_range {

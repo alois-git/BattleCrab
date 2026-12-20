@@ -1,6 +1,6 @@
 //! CT_0 `ai/others` monster behaviours (`scripts/monster_ais.rs`).
 
-use super::ct0_q222_q263::{kill_with, said, setup};
+use super::ct0_q222_q263::{give, kill_with, quest_rows, said, setup};
 use super::*;
 use crate::game_loop::npc::minions::MinionOf;
 use crate::game_loop::quests;
@@ -161,4 +161,45 @@ fn a_beetle_avenges_its_fallen_partner() {
     crate::game_loop::npc::minions::add_hate(&mut w, leader, PLAYER, 5.0);
     npc::npc_do_die(&mut w, partner, PLAYER);
     assert_eq!(hate_on(&w, leader, PLAYER), 1000.0, "aggro cleared, then 1000 on its target");
+}
+
+#[test]
+fn a_bandit_leader_shouts_on_spawn_and_as_it_dies() {
+    let (mut w, mut rx, _) = setup(40, &[], &[]);
+    let oid = NPC_OID + 10;
+    let mut t = monster_template(20376, &[]);
+    for (i, id) in [1000154, 1000155, 1000156, 1000157].into_iter().enumerate() {
+        t.ai_params.insert(format!("ShoutMsg{}", i + 1), id.to_string());
+    }
+    add_monster(&mut w, oid, t, 50, 0);
+    drain(&mut rx);
+    quests::notify_spawn(&mut w, oid, 20376);
+    assert!(said(&drain(&mut rx), "Hail Varika!!"));
+    let key = ("WarriorShouts", "SHOUT".to_string(), oid, 0);
+    assert!(w.script_timers.contains_key(&key), "ShoutMsg2/3 start the shout timer");
+
+    w.force_rolls([0]);
+    npc::npc_do_die(&mut w, oid, PLAYER);
+    assert!(said(&drain(&mut rx), "Varika! Go first!"));
+    assert!(!w.script_timers.contains_key(&key));
+}
+
+#[test]
+fn ketra_spares_its_allies_and_punishes_a_traitor() {
+    const MARK_1: i32 = 7211;
+    const MARK_2: i32 = 7212;
+    const Q605: &str = "Q00605_AllianceWithKetraOrcs";
+    let (mut w, _rx, _) = setup(74, &quest_rows([MARK_1, MARK_2]), &[]);
+    let footman = NPC_OID + 10;
+    add_monster(&mut w, footman, monster_template(21324, &[]), 50, 0);
+    assert!(quests::npc_hate_allows(&mut w, footman, 21324, PLAYER), "no mark: fair game");
+
+    give(&mut w, MARK_2, 1);
+    seed_started(&mut w, PLAYER, Q605, 2);
+    assert!(!quests::npc_hate_allows(&mut w, footman, 21324, PLAYER), "an ally is left alone");
+
+    kill_with(&mut w, 21324, &[]);
+    assert_eq!(item_count(&w, PLAYER, MARK_2), 0);
+    assert_eq!(item_count(&w, PLAYER, MARK_1), 1, "one level down");
+    assert!(quest_of(&w, PLAYER, Q605).is_none(), "the alliance quest is dropped");
 }
