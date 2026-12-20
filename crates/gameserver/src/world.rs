@@ -616,6 +616,7 @@ impl World {
         // Quest 350's Soul Crystal kill/skill-see NPCs come from data, not a
         // compile-time table, so gather them before `data` moves into the struct.
         let soul_crystal_npc_ids: Vec<i32> = data.soul_crystal_data.leveling_npc_ids().collect();
+        let berserker_kill_ids = crate::scripts::monster_ais::berserker_kill_ids(&data.npc_data);
         Self {
             tick: 0,
             scheduler: Scheduler::new(),
@@ -660,7 +661,7 @@ impl World {
             shutdown_signal: None,
             pending_shutdown: None,
             cfg: crate::config::CombatConfig::default(),
-            quests: std::sync::Arc::new(crate::scripts::build_registry(soul_crystal_npc_ids)),
+            quests: std::sync::Arc::new(crate::scripts::build_registry(soul_crystal_npc_ids, berserker_kill_ids)),
             region_activation: std::collections::HashMap::new(),
             clans: HashMap::new(),
             clan_wars: Vec::new(),

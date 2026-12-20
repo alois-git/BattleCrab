@@ -135,9 +135,8 @@ pub(super) fn aggro_range_candidates(world: &mut World, npc_oid: i32) -> Vec<i32
 ///
 /// - **`SILENT_MOVE`** (Silent Move 221, Stealth 411, Dance of Shadows 366):
 ///   `!me.isRaid() && !me.canSeeThroughSilentMove() && target.isSilentMovingAffected()`.
-///   Raid bosses see through stealth; `canSeeThroughSilentMove` is always false
-///   on this dist (`setSeeThroughSilentMove` has no callers in the whole Java
-///   tree), so only the raid exemption is ported.
+///   Raid bosses see through stealth, and so do the NPCs the
+///   `SeeThroughSilentMove` script flags on spawn.
 /// - **`FAKE_DEATH`** via `isAlikeDead()`, which `Player` overrides to include
 ///   it — the very first check in the method.
 ///
@@ -169,7 +168,11 @@ pub(crate) fn notices_target(world: &World, npc_oid: i32, target_oid: i32) -> bo
     }
     if flags & effect_flag::SILENT_MOVE != 0 {
         let is_raid = is_raid_npc(world, npc_oid);
-        if !is_raid {
+        let sees_through = world
+            .objects
+            .get_component::<crate::model::npc::Npc>(&npc_oid)
+            .is_some_and(|n| n.see_through_silent_move);
+        if !is_raid && !sees_through {
             return false;
         }
     }

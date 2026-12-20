@@ -14,5 +14,6 @@ pub(crate) mod instances;
 pub(crate) mod observation;
 pub(crate) mod position;
 pub(in crate::game_loop) mod visibility;
+pub(crate) use visibility::visible_creatures;
 pub(crate) mod water;
 pub(crate) mod zones;

@@ -516,6 +516,7 @@ fn spawn_npc_entity(
         spawn_ref,
         chase_range,
         can_return_to_spawn_point: true,
+        see_through_silent_move: false,
         script_value: 0,
         vars: std::collections::HashMap::new(),
         title_override: None,

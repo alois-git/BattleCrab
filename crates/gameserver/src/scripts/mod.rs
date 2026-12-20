@@ -61,6 +61,7 @@ pub mod clan_trader;
 pub mod dorian;
 pub mod guild_master;
 pub mod kier;
+pub mod monster_ais;
 pub mod oracle_teleport;
 pub mod selina;
 pub mod town_pets;
@@ -444,7 +445,7 @@ use crate::game_loop::quests::{QuestRegistry, QuestScript};
 
 /// Java's `ScriptEngineManager.executeScriptList()` + the `Quest`
 /// constructor self-registration, collapsed into one boot-time list.
-pub fn build_registry(soul_crystal_npc_ids: Vec<i32>) -> QuestRegistry {
+pub fn build_registry(soul_crystal_npc_ids: Vec<i32>, berserker_kill_ids: Vec<i32>) -> QuestRegistry {
     let scripts: Vec<Arc<dyn QuestScript>> = vec![
         Arc::new(q00001_letters_of_love::Q00001LettersOfLove),
         Arc::new(q00002_what_women_want::Q00002WhatWomenWant),
@@ -821,6 +822,15 @@ pub fn build_registry(soul_crystal_npc_ids: Vec<i32>) -> QuestRegistry {
         Arc::new(clan_trader::ClanTrader),
         Arc::new(town_pets::TownPets),
         Arc::new(oracle_teleport::OracleTeleport::new()),
+        Arc::new(monster_ais::CoupleMonsters),
+        Arc::new(monster_ais::BerserkerMonsters::new(berserker_kill_ids)),
+        Arc::new(monster_ais::SelfExplosionMonsters),
+        Arc::new(monster_ais::SummonPrivatesOnDeath),
+        Arc::new(monster_ais::SpecialSkillMonsters),
+        Arc::new(monster_ais::SeeThroughSilentMove),
+        Arc::new(monster_ais::HelpHero),
+        Arc::new(monster_ais::DaggerBackAttack),
+        Arc::new(monster_ais::AttackLowLevelMonsters),
         Arc::new(newbie_helper::NewbieHelper),
         Arc::new(newbie_travel_token::NewbieTravelToken),
         Arc::new(q00999_tutorial::Q00999Tutorial),
