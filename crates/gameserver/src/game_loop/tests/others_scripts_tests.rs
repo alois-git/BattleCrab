@@ -1209,40 +1209,9 @@ fn arena_manager_charges_for_cp_recovery() {
         1,
         &bypass_body(&format!("npc_{NPC_OID}_Quest ArenaManager CPrecovery")),
     );
-    assert_eq!(
-        adena_of(&mut world, 8850),
-        4_000,
-        "1000 adena for the CP recovery"
-    );
-}
-
-/// The buff package costs 2000 adena and casts all six arena buffs.
-#[test]
-#[ignore = "pure-interlude: CT_0 ArenaManager.java has no Buff package (CPrecovery only) and the arena buff skills 6804-6812 do not ship"]
-fn arena_manager_sells_the_buff_package() {
-    const ARENA_MANAGER: i32 = 31225;
-    let (mut world, _db, _l) = quest_test_world();
-    world.data.skill_data = dist::skills_owned();
-    add_test_npc(&mut world, NPC_OID, ARENA_MANAGER, "Folk", 70, 100, 0, 0);
-    let mut rx = ingame_player(&mut world, 1, 8851, 60, 0, 0);
-    give_adena(&mut world, 8851, 5_000);
-    drain(&mut rx);
-
-    handle_request_bypass_to_server(
-        &mut world,
-        1,
-        &bypass_body(&format!("npc_{NPC_OID}_Quest ArenaManager Buff")),
-    );
-    assert_eq!(
-        adena_of(&mut world, 8851),
-        3_000,
-        "2000 adena for the package"
-    );
-    let casts = drain(&mut rx)
-        .iter()
-        .filter(|p| p[0] == server_packets::opcodes::MAGIC_SKILL_USE)
-        .count();
-    assert!(casts >= 6, "all six buffs are cast, saw {casts}");
+    assert_eq!(adena_of(&mut world, 8850), 4_900, "100 adena for the CP recovery");
+    let key = ("ArenaManager", "CPrecovery_delay".to_string(), NPC_OID, 8850);
+    assert!(world.script_timers.contains_key(&key), "the recovery comes two seconds later");
 }
 
 /// The Tower of Insolence vortex eats one dimension stone per ride, and turns
@@ -1250,7 +1219,7 @@ fn arena_manager_sells_the_buff_package() {
 #[test]
 fn toi_vortex_trades_a_stone_for_a_ride() {
     const VORTEX: i32 = 30952;
-    const GREEN_STONE: i32 = 4404;
+    const GREEN_STONE: i32 = 4401;
     let (mut world, _db, _l) = quest_test_world();
     add_test_npc(&mut world, NPC_OID, VORTEX, "Folk", 70, 100, 0, 0);
     let mut rx = ingame_player(&mut world, 1, 8852, 60, 0, 0);
@@ -1299,7 +1268,7 @@ fn toi_vortex_trades_a_stone_for_a_ride() {
 #[test]
 fn toi_vortex_sells_dimension_stones() {
     const KEPLON: i32 = 30949;
-    const GREEN_STONE: i32 = 4404;
+    const GREEN_STONE: i32 = 4401;
     let (mut world, _db, _l) = quest_test_world();
     add_test_npc(&mut world, NPC_OID, KEPLON, "Folk", 70, 100, 0, 0);
     let mut rx = ingame_player(&mut world, 1, 8853, 60, 0, 0);

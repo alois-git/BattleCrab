@@ -75,18 +75,33 @@ impl QuestScript for HotSprings {
         None
     }
 
+    fn skill_see_npcs(&self) -> &[i32] {
+        self.attack_npcs()
+    }
+
     fn on_attack(&self, ctx: &mut QuestCtx) {
-        if ctx.roll(100) < DISEASE_CHANCE {
-            infect(ctx, MALARIA);
+        spread_disease(ctx);
+    }
+
+    /// Only a spell that has the monster among its targets.
+    fn on_skill_see(&self, ctx: &mut QuestCtx, _skill_id: i32) {
+        if ctx.skill_see_targeted() {
+            spread_disease(ctx);
         }
-        if ctx.roll(100) < DISEASE_CHANCE {
-            let disease = match ctx.npc_id {
-                BANDERSNATCHLING | ATROX => RHEUMATISM,
-                FLAVA | NEPENTHES => CHOLERA,
-                ATROXSPAWN | BANDERSNATCH => FLU,
-                _ => return,
-            };
-            infect(ctx, disease);
-        }
+    }
+}
+
+fn spread_disease(ctx: &mut QuestCtx) {
+    if ctx.roll(100) < DISEASE_CHANCE {
+        infect(ctx, MALARIA);
+    }
+    if ctx.roll(100) < DISEASE_CHANCE {
+        let disease = match ctx.npc_id {
+            BANDERSNATCHLING | ATROX => RHEUMATISM,
+            FLAVA | NEPENTHES => CHOLERA,
+            ATROXSPAWN | BANDERSNATCH => FLU,
+            _ => return,
+        };
+        infect(ctx, disease);
     }
 }

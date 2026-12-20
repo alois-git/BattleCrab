@@ -1,14 +1,13 @@
-//! `ai/areas/PlainsOfDion` — the Delu Lizardmen near Floran duel among
-//! themselves; interrupt one and it calls every idle clansman in help range
-//! onto you, with the appropriate indignation.
+//! `ai/areas/PlainsOfDion` — CT_0 port. The Delu Lizardmen near Floran
+//! challenge a player of about their level on sight. Strike one that is
+//! already fighting someone else and it cries foul: for 20 seconds every
+//! idle monster within 600 joins in on the intruder.
 
-use crate::game_loop::npc::ai;
-use crate::game_loop::npc::say::npc_say_param;
+use super::mob_behaviours::add_attack_desire;
+use super::monster_ais::{creatures_in_range, is_dead};
 use crate::game_loop::quests::{QuestCtx, QuestScript};
-use crate::game_loop::space::position::maybe_position;
-use crate::model::components::space::Position;
-use crate::model::components::stats::Vitals;
-use crate::model::npc::AggroList;
+use crate::model::npc::{AggroList, NpcAi, NpcIntention};
+use crate::world::World;
 
 const DELU_LIZARDMEN: [i32; 3] = [
     21104, // Delu Lizardman Supplier
@@ -16,23 +15,53 @@ const DELU_LIZARDMEN: [i32; 3] = [
     21107, // Delu Lizardman Commander
 ];
 
-/// `MONSTERS_MSG` — indices 0/1 carry the attacker's name as `$s1`.
-const MONSTERS_MSG: [i32; 5] = [
-    1000288, // $s1! How dare you interrupt our fight! Hey guys, help!
-    1000388, // $s1! Hey! We're having a duel here!
-    1000389, // The duel is over! Attack!
-    1000390, // Foul! Kill the coward!
-    1000391, // How dare you interrupt a sacred duel! ...
+const DUEL_OVER_TIMER: &str = "DUEL_OVER";
+const DUEL_MS: u64 = 20_000;
+const ASSIST_RANGE: f64 = 600.0;
+/// A player this many levels away (or more) is not challenged.
+const CHALLENGE_LEVEL_GAP: i32 = 2;
+
+const CHALLENGE_MSG: [&str; 5] = [
+    "$s1! Come on, I'll take you on!",
+    "$s1! I'll deal with you myself!",
+    "$s1! This is personal!",
+    "$s1! Leave us alone! This is between us!",
+    "$s1! Killing you will be a pleasure!",
 ];
 
-/// `MONSTERS_ASSIST_MSG`.
-const ASSIST_MSG: [i32; 3] = [
-    1000392, // Die, you coward!
-    1000394, // Kill the coward!
-    99702,   // What are you looking at?
+const MONSTERS_MSG: [&str; 5] = [
+    "$s1! How dare you interrupt our fight! Hey guys, help!",
+    "$s1! Hey! We're having a duel here!",
+    "The duel is over! Attack!",
+    "Foul! Kill the coward!",
+    "How dare you interrupt a sacred duel! You must be taught a lesson!",
 ];
+
+const MONSTERS_ASSIST_MSG: [&str; 3] = ["Die, you coward!", "What are you looking at?", "Kill the coward!"];
 
 pub struct PlainsOfDion;
+
+fn player_name(world: &World, oid: i32) -> Option<String> {
+    world.objects.get_component::<crate::model::Player>(&oid).map(|p| p.name.clone())
+}
+
+fn player_level(world: &World, oid: i32) -> Option<i32> {
+    world.objects.get_component::<crate::model::Player>(&oid).map(|p| p.level)
+}
+
+/// `getAI().getIntention()` is ATTACK or CAST.
+fn is_attacking_or_casting(world: &World, oid: i32) -> bool {
+    is_attacking(world, oid) || world.objects.has_component::<crate::model::components::combat::Casting>(&oid)
+}
+
+fn is_attacking(world: &World, oid: i32) -> bool {
+    world.objects.get_component::<NpcAi>(&oid).is_some_and(|ai| ai.intention == NpcIntention::Attack)
+}
+
+/// `npc.getTarget()`: an NPC aims at the top of its aggro list.
+fn npc_target(world: &World, oid: i32) -> Option<i32> {
+    world.objects.get_component::<AggroList>(&oid).and_then(|a| a.most_hated())
+}
 
 impl QuestScript for PlainsOfDion {
     fn id(&self) -> i32 {
@@ -53,82 +82,68 @@ impl QuestScript for PlainsOfDion {
     fn attack_npcs(&self) -> &[i32] {
         &DELU_LIZARDMEN
     }
-
+    fn creature_see_npcs(&self) -> &[i32] {
+        &DELU_LIZARDMEN
+    }
     fn on_talk(&self, _ctx: &mut QuestCtx) -> Option<String> {
         None
     }
 
-    fn on_attack(&self, ctx: &mut QuestCtx) {
-        if ctx.npc_script_value() != 0 {
-            return;
+    fn on_timer(&self, ctx: &mut QuestCtx, name: &str) {
+        if name == DUEL_OVER_TIMER && ctx.npc != 0 {
+            ctx.set_npc_script_value(0);
         }
-        let attacker_name = ctx
-            .world
-            .objects
-            .get_component::<crate::model::Player>(&ctx.player)
-            .map(|p| p.name.clone())
-            .unwrap_or_default();
-        let i = ctx.roll(5) as usize;
-        if i < 2 {
-            npc_say_param(ctx.world, ctx.npc, MONSTERS_MSG[i], Some(&attacker_name));
-        } else {
-            npc_say_param(ctx.world, ctx.npc, MONSTERS_MSG[i], None);
-        }
+    }
 
-        let help_range = ctx
-            .world
-            .data
-            .npc_data
-            .get(ctx.npc_id)
-            .map(|t| t.clan_help_range)
-            .unwrap_or(0);
-        let Some(origin) = ctx
-            .world
-            .objects
-            .get_component::<Position>(&ctx.npc)
-            .copied()
-        else {
+    fn on_creature_see(&self, ctx: &mut QuestCtx, creature: i32) {
+        let npc = ctx.npc;
+        let Some(level) = player_level(ctx.world, creature) else {
             return;
         };
-        // `forEachVisibleObjectInRange(npc, Monster, clanHelpRange)`: every
-        // idle, living Delu in range and line of sight joins in.
-        let self_oid = ctx.npc;
-        let mut helpers: Vec<i32> = Vec::new();
-        ctx.world
-            .objects
-            .for_each_mut::<(&crate::model::npc::Npc, &Position, &Vitals)>(|(n, p, v)| {
-                if n.object_id != self_oid
-                    && DELU_LIZARDMEN.contains(&n.npc_id)
-                    && !v.dead
-                    && origin.distance_2d(p) <= help_range as f64
-                {
-                    helpers.push(n.object_id);
-                }
-            });
-        for helper in helpers {
-            let idle = ctx
+        if is_dead(ctx.world, npc) || (level - ctx.npc_level()).abs() >= CHALLENGE_LEVEL_GAP {
+            return;
+        }
+        if is_attacking_or_casting(ctx.world, npc) {
+            return;
+        }
+        let name = player_name(ctx.world, creature).unwrap_or_default();
+        let line = CHALLENGE_MSG[ctx.roll(CHALLENGE_MSG.len() as i32) as usize].replace("$s1", &name);
+        ctx.broadcast_npc_text(npc, &line);
+        add_attack_desire(ctx, npc, creature);
+    }
+
+    fn on_attack(&self, ctx: &mut QuestCtx) {
+        let npc = ctx.npc;
+        let attacker = ctx.player;
+        let opponent = npc_target(ctx.world, npc);
+        if ctx.attack_is_summon() || opponent.is_none() || opponent == Some(attacker) || ctx.npc_script_value() != 0 {
+            return;
+        }
+        let i = ctx.roll(MONSTERS_MSG.len() as i32) as usize;
+        let line = if i < 2 {
+            MONSTERS_MSG[i].replace("$s1", &player_name(ctx.world, attacker).unwrap_or_default())
+        } else {
+            MONSTERS_MSG[i].to_string()
+        };
+        ctx.broadcast_npc_text(npc, &line);
+        ctx.set_npc_script_value(attacker);
+        ctx.start_script_timer(DUEL_OVER_TIMER, DUEL_MS, npc, 0, false);
+
+        for monster in creatures_in_range(ctx.world, npc, ASSIST_RANGE) {
+            let Some(template) = ctx
                 .world
                 .objects
-                .get_component::<AggroList>(&helper)
-                .is_none_or(|a| a.0.is_empty());
-            if !idle {
+                .get_component::<crate::model::npc::Npc>(&monster)
+                .and_then(|n| ctx.world.data.npc_data.get(n.npc_id))
+            else {
                 continue;
-            }
-            let sees = {
-                let (hp, op) = (maybe_position(ctx.world, helper), origin);
-                hp.is_some_and(|hp| {
-                    ctx.world
-                        .geo
-                        .can_see_target(op.x, op.y, op.z, hp.x, hp.y, hp.z)
-                })
             };
-            if !sees {
+            if !template.is_monster() || template.is_raid() || is_dead(ctx.world, monster) || is_attacking(ctx.world, monster) {
                 continue;
             }
-            ai::seed_attack(ctx.world, helper, ctx.player);
-            let assist = ASSIST_MSG[ctx.roll(3) as usize];
-            npc_say_param(ctx.world, helper, assist, None);
+            let line = MONSTERS_ASSIST_MSG[ctx.roll(MONSTERS_ASSIST_MSG.len() as i32) as usize];
+            ctx.broadcast_npc_text(monster, line);
+            add_attack_desire(ctx, monster, attacker);
         }
-        ctx.set_npc_script_value(1);
     }
 }

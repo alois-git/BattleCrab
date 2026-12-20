@@ -75,7 +75,10 @@ impl QuestScript for FrozenLabyrinth {
             } else {
                 pos.1
             };
-            ctx.spawn_attacker_at(spawn_id, x, y, pos.2);
+            let attacker = ctx.player;
+            if let Some(monster) = ctx.add_spawn(spawn_id, x, y, pos.2, pos.3, false, 0) {
+                super::mob_behaviours::add_attack_desire(ctx, monster, attacker);
+            }
             diff += 20;
         }
         ctx.set_npc_script_value(1);

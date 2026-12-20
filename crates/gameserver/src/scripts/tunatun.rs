@@ -6,6 +6,7 @@ use crate::game_loop::quests::{QuestCtx, QuestScript};
 const TUNATUN: i32 = 31537;
 const BEAST_HANDLERS_WHIP: i32 = 15473;
 const MIN_LEVEL: i32 = 82;
+const BRING_UP_WITH_LOVE: &str = "Q00020_BringUpWithLove";
 
 pub struct Tunatun;
 
@@ -37,20 +38,21 @@ impl QuestScript for Tunatun {
         Some("31537.html".into())
     }
 
+    /// Java returns any other event unchanged, so the story pages
+    /// (`31537-04…06.html`) open by link.
     fn on_event(&self, ctx: &mut QuestCtx, event: &str) -> Option<String> {
-        match event {
-            "31537-04.html" | "31537-05.html" | "31537-06.html" => Some(event.into()),
-            "whip" => {
-                if ctx.item_object_id(BEAST_HANDLERS_WHIP).is_some() {
-                    Some("31537-01.html".into())
-                } else if ctx.player_level() >= MIN_LEVEL {
-                    ctx.give_items(BEAST_HANDLERS_WHIP, 1);
-                    Some("31537-03.html".into())
-                } else {
-                    Some("31537-02.html".into())
-                }
-            }
-            _ => Some(ctx.no_quest_html()),
+        if event != "Whip" {
+            return Some(event.to_string());
         }
+        if ctx.item_object_id(BEAST_HANDLERS_WHIP).is_some() {
+            return Some("31537-01.html".into());
+        }
+        // Anyone who has Bring Up With Love, done or not, gets one too.
+        let has_q020 = ctx.other_quest_state(BRING_UP_WITH_LOVE).is_some();
+        if !has_q020 && ctx.player_level() < MIN_LEVEL {
+            return Some("31537-02.html".into());
+        }
+        ctx.give_items(BEAST_HANDLERS_WHIP, 1);
+        Some("31537-03.html".into())
     }
 }

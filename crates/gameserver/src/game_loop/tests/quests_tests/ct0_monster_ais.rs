@@ -366,3 +366,77 @@ fn gordon_hunts_a_cursed_weapon_wielder() {
     quests::handle_creature_see_sweep(&mut w);
     assert_eq!(hate_on(&w, NPC_OID + 10, PLAYER), 999.0);
 }
+
+const DELU_SUPPLIER: i32 = 21104;
+const OTHER_DUELIST: i32 = 7777;
+
+/// A Delu Lizardman already fighting someone else who is struck by a third
+/// party cries foul: the idle monsters around join in on the intruder, and
+/// the 20-second duel timer clears the flag.
+#[test]
+fn a_delu_duel_interrupted_calls_the_neighbours() {
+    let (mut w, mut rx, _) = setup(40, &[], &[]);
+    let delu = NPC_OID + 10;
+    let neighbour = NPC_OID + 11;
+    add_monster(&mut w, delu, monster_template(DELU_SUPPLIER, &[]), 50, 0);
+    add_monster(&mut w, neighbour, monster_template(20001, &[]), 300, 0);
+    crate::game_loop::npc::minions::add_hate(&mut w, delu, OTHER_DUELIST, 100.0);
+    drain(&mut rx);
+    w.force_rolls([3, 0]);
+    quests::notify_attack(&mut w, PLAYER, delu, DELU_SUPPLIER, None, false);
+    let pkts = drain(&mut rx);
+    assert!(said(&pkts, "Foul! Kill the coward!"));
+    assert!(said(&pkts, "Die, you coward!"));
+    assert_eq!(hate_on(&w, neighbour, PLAYER), 999.0);
+    assert_eq!(script_value(&w, delu), PLAYER);
+
+    let key = ("PlainsOfDion", "DUEL_OVER".to_string(), delu, 0);
+    let seq = *w.script_timers.get(&key).expect("the duel timer runs");
+    quests::handle_script_timer(&mut w, "PlainsOfDion", "DUEL_OVER".into(), delu, 0, seq, 0);
+    assert_eq!(script_value(&w, delu), 0, "the duel is over");
+}
+
+/// The opponent of the duel striking back is no interruption.
+#[test]
+fn a_delu_duel_opponent_is_no_intruder() {
+    let (mut w, _rx, _) = setup(40, &[], &[]);
+    let delu = NPC_OID + 10;
+    add_monster(&mut w, delu, monster_template(DELU_SUPPLIER, &[]), 50, 0);
+    crate::game_loop::npc::minions::add_hate(&mut w, delu, PLAYER, 100.0);
+    quests::notify_attack(&mut w, PLAYER, delu, DELU_SUPPLIER, None, false);
+    assert_eq!(script_value(&w, delu), 0);
+}
+
+/// A Delu Lizardman challenges a player within a level of its own on sight,
+/// and ignores one two levels away.
+#[test]
+fn a_delu_challenges_a_player_of_its_level() {
+    for (level, challenged) in [(41, true), (42, false)] {
+        let (mut w, mut rx, _) = setup(level, &[], &[]);
+        let delu = NPC_OID + 10;
+        let mut t = monster_template(DELU_SUPPLIER, &[]);
+        t.aggro_range = 500;
+        add_monster(&mut w, delu, t, 50, 0);
+        drain(&mut rx);
+        w.force_rolls([2]);
+        quests::handle_creature_see_sweep(&mut w);
+        assert_eq!(said(&drain(&mut rx), "This is personal!"), challenged, "level {level}");
+        assert_eq!(hate_on(&w, delu, PLAYER) == 999.0, challenged, "level {level}");
+    }
+}
+
+/// Hot Springs monsters spread disease to a caster only when they are among
+/// the spell's targets: an untargeted spell leaves the disease rolls unused.
+#[test]
+fn hot_springs_disease_needs_the_monster_as_a_target() {
+    let (mut w, _rx, _) = setup(40, &[], &[]);
+    let flava = NPC_OID + 10;
+    add_monster(&mut w, flava, monster_template(21316, &[]), 50, 0);
+    w.force_rolls([77, 78]);
+    quests::notify_skill_see(&mut w, PLAYER, flava, 21316, 1177, false);
+    assert_eq!(w.roll(100), 77, "no disease roll for a spell aimed elsewhere");
+    w.clear_forced_rolls();
+    w.force_rolls([77, 78]);
+    quests::notify_skill_see(&mut w, PLAYER, flava, 21316, 1177, true);
+    assert_ne!(w.roll(100), 77, "a targeted spell rolls for disease");
+}

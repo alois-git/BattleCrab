@@ -1,8 +1,7 @@
 //! The `ai/others` tail — the small talk/utility NPCs that belong to no larger
 //! system:
 //!
-//! - `ArenaManager` — the Coliseum/MDT attendants' paid CP/HP recovery and buff
-//!   package.
+//! - `ArenaManager` — the Coliseum/MDT attendants' paid CP recovery.
 //! - `ToIVortex` — the Tower of Insolence floor teleports and the dimension
 //!   stone trade.
 //! - `SymbolMaker` — the dye NPCs' chat window (their `Draw`/`Remove` buttons
@@ -21,27 +20,14 @@ use crate::game_loop::skills::skill_by_id;
 pub struct ArenaManager;
 
 const ARENA_MANAGERS: &[i32] = &[
-    31225, // Arena Director (Monster Derby Track)
-    31226, // Arena Manager (Coliseum)
+    31225, // Arena Manager (Monster Race Track)
+    31226, // Arena Director (Coliseum)
 ];
 
-/// Java's `BUFFS` — the six arena buffs, all level 1.
-const ARENA_BUFFS: &[i32] = &[
-    6805, // Arena Empower
-    6806, // Arena Acumen
-    6807, // Arena Concentration
-    6808, // Arena Might
-    6804, // Arena Wind Walk
-    6812, // Arena Berserker Spirit
-];
-/// `CP_RECOVERY` / `HP_RECOVERY`.
+/// Arena: CP Recovery.
 const CP_RECOVERY: i32 = 4380;
-const HP_RECOVERY: i32 = 6817;
-
-const CP_COST: i64 = 1000;
-const HP_COST: i64 = 1000;
-const BUFF_COST: i64 = 2000;
-/// Java's `startQuestTimer(…, 2000, …)` before the recovery cast.
+const CP_COST: i64 = 100;
+const CP_RECOVERY_TIMER: &str = "CPrecovery_delay";
 const RECOVERY_DELAY_MS: u64 = 2000;
 
 impl QuestScript for ArenaManager {
@@ -68,55 +54,28 @@ impl QuestScript for ArenaManager {
         None
     }
 
-    /// `AbstractNpcAI.onFirstTalk` — `<npcId>.html`.
     fn on_first_talk(&self, ctx: &mut QuestCtx) -> Option<String> {
         Some(format!("{}.html", ctx.npc_id))
     }
 
+    /// Paid up front; the recovery is cast two seconds later.
     fn on_event(&self, ctx: &mut QuestCtx, event: &str) -> Option<String> {
-        match event {
-            // Both recoveries are paid up front and cast two seconds later, so
-            // the attendant can't be milked by walking off mid-cast.
-            "CPrecovery" | "HPrecovery" => {
-                let cost = if event == "CPrecovery" {
-                    CP_COST
-                } else {
-                    HP_COST
-                };
-                if ctx.quest_items_count(ADENA_ID) < cost {
-                    send_no_adena(ctx);
-                    return None;
-                }
-                ctx.take_items(ADENA_ID, cost);
-                ctx.start_quest_timer(&format!("{event}_delay"), RECOVERY_DELAY_MS);
-                None
+        if event == "CPrecovery" {
+            if ctx.quest_items_count(ADENA_ID) >= CP_COST {
+                ctx.take_items(ADENA_ID, CP_COST);
+                let (npc, player) = (ctx.npc, ctx.player);
+                ctx.start_script_timer(CP_RECOVERY_TIMER, RECOVERY_DELAY_MS, npc, player, false);
+            } else {
+                send_no_adena(ctx);
             }
-            "Buff" => {
-                if ctx.quest_items_count(ADENA_ID) < BUFF_COST {
-                    send_no_adena(ctx);
-                    return None;
-                }
-                ctx.take_items(ADENA_ID, BUFF_COST);
-                for &skill_id in ARENA_BUFFS {
-                    trigger_cast(ctx, skill_id);
-                }
-                None
-            }
-            // The delayed halves: Java re-checks that the buyer hasn't stepped
-            // into a PVP zone (an arena) in the meantime.
-            "CPrecovery_delay" | "HPrecovery_delay" => {
-                if in_pvp_zone(ctx) {
-                    return None;
-                }
-                let skill_id = if event.starts_with("CP") {
-                    CP_RECOVERY
-                } else {
-                    HP_RECOVERY
-                };
-                trigger_cast(ctx, skill_id);
-                None
-            }
-            _ => None,
+        }
+        None
+    }
+
+    /// Not inside a PvP zone (the arena itself).
+    fn on_timer(&self, ctx: &mut QuestCtx, name: &str) {
+        if name == CP_RECOVERY_TIMER && ctx.player != 0 && !in_pvp_zone(ctx) {
+            trigger_cast(ctx, CP_RECOVERY);
         }
     }
 }
@@ -171,10 +130,10 @@ const TOI_NPCS: &[i32] = &[
     30954, // Dimension Vortex 3
 ];
 
-/// Dimension stones (Java flags a `4401` mismatch and keeps these anyway).
-const GREEN_DIMENSION_STONE: i32 = 4404;
-const BLUE_DIMENSION_STONE: i32 = 4405;
-const RED_DIMENSION_STONE: i32 = 4406;
+/// Dimension stones.
+const GREEN_DIMENSION_STONE: i32 = 4401;
+const BLUE_DIMENSION_STONE: i32 = 4402;
+const RED_DIMENSION_STONE: i32 = 4403;
 /// What one stone costs at the trade counter.
 const STONE_PRICE: i64 = 100_000;
 
