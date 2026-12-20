@@ -282,7 +282,7 @@ pub(crate) fn on_npc_arrived(world: &mut World, npc_oid: i32) {
 /// `WorldRegion.areNeighborsActive()`: a region is active exactly while some
 /// player's 3×3 block covers it, which is the same test `npc_ai_tick` builds
 /// its active set from.
-fn region_active(world: &World, npc_oid: i32) -> bool {
+pub(crate) fn region_active(world: &World, npc_oid: i32) -> bool {
     let Some(region) = region_cell_of(world, npc_oid) else {
         return false;
     };

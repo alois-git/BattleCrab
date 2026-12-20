@@ -11,10 +11,11 @@ Status:
 - **missing**: nothing in BattleCrab yet.
 - **custom**: CT_0 custom/event content, off by default; lowest priority.
 
-Counts: classic 69, ct0 9, custom 21, missing 53.
+Counts: classic 69, ct0 10, custom 21, missing 52.
 
 BattleCrab scripts with **no CT_0 counterpart** (Classic-only, their html is
-not in the CT_0 dist, so their NPCs are silent): `cave_maiden.rs`
+not in the CT_0 dist, so their NPCs are silent; HuntingGroundsTeleport,
+GatekeeperSpirit and the Seven Signs NPCs wait for the Seven Signs system): `cave_maiden.rs`
 (DragonValley), `den_of_evil.rs`, `pytan.rs` (LairOfAntharas),
 `clan_hall_auctioneer.rs`, `clan_hall_door_manager.rs`,
 `clan_hall_manager.rs` (CT_0 does these in core instance classes),
@@ -120,7 +121,7 @@ CT_0), `baby_pets.rs` (core in CT_0), the CastleDoorManager part of
 | `ai/others/TeleportToRaceTrack/TeleportToRaceTrack.java` | 127 | classic | `game_loop/quests/ctx_player.rs`, `scripts/teleport_to_race_track.rs` |
 | `ai/others/TeleportWithCharm/TeleportWithCharm.java` | 105 | classic | `game_loop/quests/dispatch.rs`, `game_loop/quests/mod.rs` |
 | `ai/others/TimakOrcTroopLeader.java` | 99 | classic | `scripts/mob_behaviours.rs` |
-| `ai/others/TownPets/TownPets.java` | 129 | missing |  |
+| `ai/others/TownPets/TownPets.java` | 129 | ct0 | `scripts/town_pets.rs` |
 | `ai/others/TurekOrcs.java` | 218 | missing |  |
 | `ai/others/ValakasTeleporters/ValakasTeleporters.java` | 240 | classic | `world.rs`, `game_loop/npc/bosses/valakas.rs` |
 | `ai/others/VarkaKetra.java` | 267 | missing |  |
