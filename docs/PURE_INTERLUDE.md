@@ -405,6 +405,9 @@ Kept CT_0 bugs:
 - Q418: the Obi–Hitchi ending (cond 8–12) finishes only with the first and
   second pass certificates and the secret box, which that branch never
   gives, so only Kluto's ending can finish (pinned by a test).
+- Q369: nothing sets the memo state, so the shards always count to 200 each
+  (cond 4) and cond 2's 50-shard round with its 12,500 adena never comes
+  (pinned by a test).
 
 Deviations: Q225, Q226 and Q227 guard Java's null-dereference paths. Q230's
 `onDeath` is not ported (no quest death hook; CT_0 throws there anyway, as
@@ -423,7 +426,7 @@ which the leader lookup already makes.
 Q421 moves the hatchling's pet row to the strider bugle in memory too
 (`PlayerPets`), since this port keeps the rows loaded from login. Q422's
 `Pk` bypass with the Penitent Manacles gone serves no page (Java throws).
-Q234 is fixed (on the user's word): the weapon-exchange links need cond 10; CT_0 checks no cond, so any quest state could trade a B-grade weapon for an A-grade one and a Star of Destiny. Q420 is fixed (on the user's word): Mimyu's hatching links (`30747-12/13/14`) need cond 7; CT_0 checks no step, so any player could send `30747-13` for a free Dragonflute. Q362 is fixed (on the user's word): Swan's `30957-7` reward link needs cond 5, like `30957-8`; CT_0's `a || b && c` let it pay in any state. Q347 is fixed too (on the user's word): Brunon pays at cond 6, when the calculator is actually held, not CT_0's unreachable cond 4. Q335 is fixed where CT_0 is broken: its script never creates a quest state
+Q379 is fixed where CT_0 is broken: Harlan's wine page checks cond 1, but the last leaf or stone sets cond 2, so the quest could not be finished; the port checks cond 2. Q234 is fixed (on the user's word): the weapon-exchange links need cond 10; CT_0 checks no cond, so any quest state could trade a B-grade weapon for an A-grade one and a Star of Destiny. Q420 is fixed (on the user's word): Mimyu's hatching links (`30747-12/13/14`) need cond 7; CT_0 checks no step, so any player could send `30747-13` for a free Dragonflute. Q362 is fixed (on the user's word): Swan's `30957-7` reward link needs cond 5, like `30957-8`; CT_0's `a || b && c` let it pay in any state. Q347 is fixed too (on the user's word): Brunon pays at cond 6, when the calculator is actually held, not CT_0's unreachable cond 4. Q335 is fixed where CT_0 is broken: its script never creates a quest state
 and tests the state numbers of an older L2J (1 = created, 2 = started; on
 CT_0 they mean STARTED and COMPLETED), so CT_0's quest cannot be started.
 The port creates the state on talk and reads 1 as CREATED and 2 as STARTED.

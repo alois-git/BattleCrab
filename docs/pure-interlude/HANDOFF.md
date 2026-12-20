@@ -90,7 +90,13 @@ Merged into `pure-interlude` (each from an agent worktree branch, then verified:
   links and Q234's weapon exchange now check their quest step (CT_0 relies
   on Java accepting only bypasses from pages it served, which this port does
   not check).
-- Next: the rest of the inventory in number order (Q363 on), one agent at a
+- Quests Q330, Q363–Q379 (branch `quests-q363-q379`): all 17 ported (Q330,
+  Q363–Q369, Q371–Q379), 13 tests in `quests_tests/ct0_q363_q379.rs`. New
+  helper: `QuestCtx::is_affected_by_skill` (Q365's chest poison). Q367 charges
+  its lamp on Catherok's spell (`spell_finished_npcs`). Q379 cannot be
+  finished in CT_0 (wine at cond 1, kills set cond 2); fixed to cond 2. Q369
+  kept as CT_0 has it (the 50-shard round never comes). 275/344 ported.
+- Next: the rest of the inventory in number order (Q380 on), one agent at a
   time. Q999 Tutorial + `ai/others/NewbieHelper` is the
   tutorial's missing NPC half.
 Later idea (user): a C4 (protocol 660) variant — Mobius C4 is CT_0 minus augmentation/duels/cursed weapons/

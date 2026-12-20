@@ -266,6 +266,7 @@ pub mod q00326_vanquish_remnants;
 pub mod q00327_recover_the_farmland;
 pub mod q00328_sense_for_business;
 pub mod q00329_curiosity_of_a_dwarf;
+pub mod q00330_adept_of_taste;
 pub mod q00331_arrow_of_vengeance;
 pub mod q00333_hunt_of_the_black_lion;
 pub mod q00334_the_wishing_potion;
@@ -292,7 +293,23 @@ pub mod q00358_illegitimate_child_of_the_goddess;
 pub mod q00359_for_a_sleepless_deadman;
 pub mod q00360_plunder_their_supplies;
 pub mod q00362_bards_mandolin;
+pub mod q00363_sorrowful_sound_of_flute;
+pub mod q00364_jovial_accordion;
+pub mod q00365_devils_legacy;
+pub mod q00366_silver_haired_shaman;
+pub mod q00367_electrifying_recharge;
+pub mod q00368_trespassing_into_the_holy_ground;
+pub mod q00369_collector_of_jewels;
 pub mod q00370_an_elder_sows_seeds;
+pub mod q00371_shrieks_of_ghosts;
+pub mod q00372_legacy_of_insolence;
+pub mod q00373_supplier_of_reagents;
+pub mod q00374_whisper_of_dreams_part1;
+pub mod q00375_whisper_of_dreams_part2;
+pub mod q00376_exploration_of_the_giants_cave_part1;
+pub mod q00377_exploration_of_the_giants_cave_part2;
+pub mod q00378_grand_feast;
+pub mod q00379_fantasy_wine;
 pub mod q00401_path_of_the_warrior;
 pub mod q00402_path_of_the_human_knight;
 pub mod q00403_path_of_the_rogue;
@@ -532,6 +549,7 @@ pub fn build_registry(soul_crystal_npc_ids: Vec<i32>) -> QuestRegistry {
         Arc::new(q00327_recover_the_farmland::Q00327RecoverTheFarmland),
         Arc::new(q00328_sense_for_business::Q00328SenseForBusiness),
         Arc::new(q00329_curiosity_of_a_dwarf::Q00329CuriosityOfADwarf),
+        Arc::new(q00330_adept_of_taste::Q00330AdeptOfTaste),
         Arc::new(q00331_arrow_of_vengeance::Q00331ArrowOfVengeance),
         Arc::new(q00333_hunt_of_the_black_lion::Q00333HuntOfTheBlackLion),
         Arc::new(q00334_the_wishing_potion::Q00334TheWishingPotion),
@@ -558,6 +576,13 @@ pub fn build_registry(soul_crystal_npc_ids: Vec<i32>) -> QuestRegistry {
         Arc::new(q00359_for_a_sleepless_deadman::Q00359ForASleeplessDeadman),
         Arc::new(q00360_plunder_their_supplies::Q00360PlunderTheirSupplies),
         Arc::new(q00362_bards_mandolin::Q00362BardsMandolin),
+        Arc::new(q00363_sorrowful_sound_of_flute::Q00363SorrowfulSoundOfFlute),
+        Arc::new(q00364_jovial_accordion::Q00364JovialAccordion),
+        Arc::new(q00365_devils_legacy::Q00365DevilsLegacy),
+        Arc::new(q00366_silver_haired_shaman::Q00366SilverHairedShaman),
+        Arc::new(q00367_electrifying_recharge::Q00367ElectrifyingRecharge),
+        Arc::new(q00368_trespassing_into_the_holy_ground::Q00368TrespassingIntoTheHolyGround),
+        Arc::new(q00369_collector_of_jewels::Q00369CollectorOfJewels),
         Arc::new(q00641_attack_sailren::Q00641AttackSailren),
         Arc::new(q00652_an_aged_ex_adventurer::Q00652AnAgedExAdventurer::new()),
         Arc::new(q00110_to_the_primeval_isle::Q00110ToThePrimevalIsle),
@@ -627,6 +652,15 @@ pub fn build_registry(soul_crystal_npc_ids: Vec<i32>) -> QuestRegistry {
         Arc::new(q00509_a_clans_fame::Q00509AClansFame),
         Arc::new(q00510_a_clans_prestige::Q00510AClansPrestige),
         Arc::new(q00370_an_elder_sows_seeds::Q00370AnElderSowsSeeds),
+        Arc::new(q00371_shrieks_of_ghosts::Q00371ShrieksOfGhosts),
+        Arc::new(q00372_legacy_of_insolence::Q00372LegacyOfInsolence),
+        Arc::new(q00373_supplier_of_reagents::Q00373SupplierOfReagents),
+        Arc::new(q00374_whisper_of_dreams_part1::Q00374WhisperOfDreamsPart1),
+        Arc::new(q00375_whisper_of_dreams_part2::Q00375WhisperOfDreamsPart2),
+        Arc::new(q00376_exploration_of_the_giants_cave_part1::Q00376ExplorationOfTheGiantsCavePart1),
+        Arc::new(q00377_exploration_of_the_giants_cave_part2::Q00377ExplorationOfTheGiantsCavePart2),
+        Arc::new(q00378_grand_feast::Q00378GrandFeast),
+        Arc::new(q00379_fantasy_wine::Q00379FantasyWine),
         Arc::new(alliance_master::AllianceMaster),
         Arc::new(clan_master::ClanMaster),
         Arc::new(newbie_guide::NewbieGuide),
