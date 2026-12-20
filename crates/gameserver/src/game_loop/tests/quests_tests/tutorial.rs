@@ -1,5 +1,6 @@
-//! The newbie guide's chat window and the NPC radar the guide points at (the
-//! CT_0 Q255 tutorial's tests are in `ct0_q222_q263.rs`).
+//! The NPC radar the newbie guide points at (the CT_0 Q255 tutorial's tests
+//! are in `ct0_q222_q263.rs`, Q999 and the guide's own scripts in
+//! `ct0_q999.rs`).
 
 use super::*;
 
@@ -12,101 +13,6 @@ fn add_newbie_guide(world: &mut World) {
     t.race = Some(0); // HUMAN
     world.data.npc_data.insert_for_test(t);
     add_test_npc(world, NPC_OID, 30598, "Folk", 70, 0, 0, 0);
-}
-
-/// `NewbieGuide.onFirstTalk`: an `addFirstTalkId` script owns the whole chat
-/// window. Without the first-talk route the guide has no
-/// `data/html/default/30598.htm`, so it degrades to `npcdefault.htm`'s lone
-/// "Quest" button — the four-entry menu below is the regression guard.
-#[test]
-#[ignore = "pure-interlude: CT_0 has no NewbieGuide script; 30598-30602 are driven by ai/others/NewbieHelper (different flow and pages)"]
-fn newbie_guide_first_talk_replaces_the_default_chat_window() {
-    let (mut world, ..) = quest_test_world();
-    add_newbie_guide(&mut world);
-    let mut rx = ingame_player(&mut world, 1, 3001, 0, 0, 0);
-    drain(&mut rx);
-
-    // First click targets, second interacts (Java `Player.doInteract`).
-    handle_action(&mut world, 1, &action_body(NPC_OID, 0));
-    handle_action(&mut world, 1, &action_body(NPC_OID, 0));
-    let html = drain(&mut rx)
-        .iter()
-        .find_map(|p| decode_npc_html(p))
-        .expect("guide window");
-    assert!(html.contains("Ask for an advice"), "advice entry: {html}");
-    assert!(
-        html.contains("Quest NpcLocationInfo"),
-        "npc-location entry: {html}"
-    );
-    assert!(
-        html.contains("Link default/SupportMagic.htm"),
-        "support-magic entry: {html}"
-    );
-    assert!(
-        html.contains("action=\"bypass -h Quest\">Quest"),
-        "quest entry: {html}"
-    );
-    assert!(
-        !html.contains("I have nothing to say"),
-        "not the npcdefault fallback: {html}"
-    );
-}
-
-/// The race gate: a guide only advises its own race (`npc.getRace() !=
-/// player.getRace()` → `-no.htm`).
-#[test]
-#[ignore = "pure-interlude: CT_0 has no NewbieGuide script; 30598-30602 are driven by ai/others/NewbieHelper (different flow and pages)"]
-fn newbie_guide_turns_away_other_races() {
-    let (mut world, ..) = quest_test_world();
-    add_newbie_guide(&mut world);
-    let mut rx = ingame_player(&mut world, 1, 3001, 0, 0, 0);
-    world
-        .objects
-        .get_component_mut::<Player>(&3001)
-        .unwrap()
-        .race = 1; // ELF
-    drain(&mut rx);
-
-    handle_action(&mut world, 1, &action_body(NPC_OID, 0));
-    handle_action(&mut world, 1, &action_body(NPC_OID, 0));
-    let html = drain(&mut rx)
-        .iter()
-        .find_map(|p| decode_npc_html(p))
-        .expect("refusal window");
-    assert!(!html.contains("Ask for an advice"), "menu withheld: {html}");
-}
-
-/// The advice pages: `Quest NewbieGuide <n>` picks `<npcId>-<n><m|f>.htm`,
-/// `f` for the fighter class this test's player carries. Event `0` returns
-/// to the menu.
-#[test]
-#[ignore = "pure-interlude: CT_0 has no NewbieGuide script; 30598-30602 are driven by ai/others/NewbieHelper (different flow and pages)"]
-fn newbie_guide_advice_pages_follow_the_class_suffix() {
-    let (mut world, ..) = quest_test_world();
-    add_newbie_guide(&mut world);
-    let mut rx = ingame_player(&mut world, 1, 3001, 0, 0, 0);
-    world.objects.add_components(&3001, LastFolkNpc(NPC_OID));
-    drain(&mut rx);
-
-    handle_request_bypass_to_server(&mut world, 1, &bypass_body("Quest NewbieGuide 1"));
-    let html = drain(&mut rx)
-        .iter()
-        .find_map(|p| decode_npc_html(p))
-        .expect("advice page");
-    assert!(
-        html.contains("What should I do now?"),
-        "30598-1f.htm: {html}"
-    );
-
-    handle_request_bypass_to_server(&mut world, 1, &bypass_body("Quest NewbieGuide 0"));
-    let html = drain(&mut rx)
-        .iter()
-        .find_map(|p| decode_npc_html(p))
-        .expect("menu");
-    assert!(
-        html.contains("Ask for an advice"),
-        "back to the menu: {html}"
-    );
 }
 
 /// `NpcLocationInfo`: the bare bypass opens the profession list, a page name

@@ -342,4 +342,4 @@ num	dir	description	java_loc	htm	features	rust_file	status	batch
 662	Q00662_AGameOfCards	A Game of Cards	561	25	kill,party,htmReplace	q00662_a_game_of_cards.rs	ported	-
 663	Q00663_SeductiveWhispers	Seductive Whispers	550	36	kill,party,htmReplace	q00663_seductive_whispers.rs	ported	-
 688	Q00688_DefeatTheElrokianRaiders	Defeat the Elrokian Raiders!	137	9	kill,party	q00688_defeat_the_elrokian_raiders.rs	ported	-
-999	Q00999_Tutorial		399	48	kill,timer,firstTalk,tutorial,radar		new	1
+999	Q00999_Tutorial		399	48	kill,timer,firstTalk,tutorial,radar	q00999_tutorial.rs	ported	-

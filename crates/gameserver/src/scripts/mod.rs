@@ -55,7 +55,8 @@ mod mammons;
 mod misc_npcs;
 mod mob_behaviours;
 pub mod monument_of_heroes;
-pub mod newbie_guide;
+pub mod newbie_helper;
+pub mod newbie_travel_token;
 pub mod nobless_master;
 pub mod npc_location_info;
 pub mod oly_buffer;
@@ -409,6 +410,7 @@ pub mod q00661_making_the_harvest_grounds_safe;
 pub mod q00662_a_game_of_cards;
 pub mod q00663_seductive_whispers;
 pub mod q00688_defeat_the_elrokian_raiders;
+pub mod q00999_tutorial;
 pub mod ketra_varka_quests;
 pub mod quest_bingo;
 pub mod quest_common;
@@ -801,7 +803,9 @@ pub fn build_registry(soul_crystal_npc_ids: Vec<i32>) -> QuestRegistry {
         Arc::new(q00386_stolen_dignity::Q00386StolenDignity),
         Arc::new(alliance_master::AllianceMaster),
         Arc::new(clan_master::ClanMaster),
-        Arc::new(newbie_guide::NewbieGuide),
+        Arc::new(newbie_helper::NewbieHelper),
+        Arc::new(newbie_travel_token::NewbieTravelToken),
+        Arc::new(q00999_tutorial::Q00999Tutorial),
         Arc::new(tutorial::Tutorial),
         Arc::new(wyvern_manager::WyvernManager),
         Arc::new(oly_buffer::OlyBuffer),

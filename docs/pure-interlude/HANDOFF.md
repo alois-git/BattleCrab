@@ -120,9 +120,12 @@ Merged into `pure-interlude` (each from an agent worktree branch, then verified:
   sieges (`TODO(clanhall-siege)`). 341/344 ported.
 - Quests Q662–Q663 (branch `quests-q662-q663`): Klump's and Wilbert's card
   games ported, 2 tests in `quests_tests/ct0_q662_q663.rs`. 343/344 ported.
-- Next: Q999 Tutorial (with CT_0's newbie helpers), one agent at a
-  time. Q999 Tutorial + `ai/others/NewbieHelper` is the
-  tutorial's missing NPC half.
+- Q999 Tutorial (branch `quests-q999`): the tutorial's NPC half, plus CT_0
+  `ai/others/NewbieHelper` and `NewbieTravelToken` replacing the Classic
+  `newbie_guide.rs`. 4 tests in `quests_tests/ct0_q999.rs`. **All 344 CT_0
+  quests ported.**
+- Next: the rest of the backlog below (NPC/AI scripts from CT_0
+  `scripts/ai`, missing systems), one agent at a time.
 Later idea (user): a C4 (protocol 660) variant — Mobius C4 is CT_0 minus augmentation/duels/cursed weapons/
 academy/pledge skills, ~40 packet layouts differ; do it as a chronicle setting after Interlude parity.
 

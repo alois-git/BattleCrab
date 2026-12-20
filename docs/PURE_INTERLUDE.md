@@ -358,10 +358,14 @@ tutorial links go to it when no handler owns them (`TEnn`),
 is sent, and level-up (`CE40`), damage death (`CE30`), damage to 30 % HP or
 less (`CE45`) and picking up adena or a Blue Gemstone notify it. Not
 covered: CT_0 also sends `CE45` from regeneration and from any other HP set;
-here only damage does. Its NPC half (helpers, supervisors, the gremlin) is
-`Q00999_Tutorial`, not ported yet (batch 5), so the Classic helper dialogue
-is gone until then; `newbie_guide.rs` (Classic) still reads Q255's
-`memoState`, which CT_0's Q255 no longer writes.
+here only damage does. Its NPC half (helpers, grand masters, the gremlin)
+is `Q00999_Tutorial` (`q00999_tutorial.rs`), and the Newbie Guides
+(30598–30602) are CT_0's `ai/others/NewbieHelper` and `NewbieTravelToken`
+(`newbie_helper.rs`, `newbie_travel_token.rs`); the Classic `NewbieGuide`
+script is gone. Q999 leaves out the seven helpers CT_0 lists in its table
+but never registers (30011, 30012, 30018, 30020, 30021, 30056, 30574), and
+shows the chat window only when it has no page of its own, where Java shows
+both and the page wins.
 
 Kept CT_0 bugs:
 
@@ -464,7 +468,7 @@ Found while moving the tests; each is a CT_0 rule the engine does not have yet:
   multisell `isTaxIngredient`, pets with several foods, 40 STR/CON/INT/MEN
   augment options (no engine stat).
 - Classic NPC scripts whose html folder does not exist in CT_0 (their NPCs are
-  silent): NewbieGuide, OlyManager, OlyBuffer, CastleDoorManager,
+  silent): OlyManager, OlyBuffer, CastleDoorManager,
   ClanHallAuctioneer, ClanHallDoorManager, ClanHallManager, the Mammons,
   DenOfEvil, DragonValley, LairOfAntharas,
   Q10866, Q10993–Q11023. Ketra/Varka teleport answers `Teleport`, CT_0 sends
@@ -530,9 +534,6 @@ the CT_0 source.
 | `game_loop::tests::others_scripts_tests::castle_teleporter_serves_defenders_during_a_siege` | CT_0 CastleTeleporter.java only drives the mass teleporters (teleporter-01..03.html); 35092-35546 are `CastleDoorman` npcs in CT_0, so the Classic siege-post teleporter flow does not exist | port CT_0 `CastleDoorman` / `CastleTeleporter` |
 | `game_loop::tests::others_scripts_tests::castle_warehouse_pays_out_blood_alliances_once` | CT_0 ships no Blood Alliance item 9911 (no stats/items/09900-09999.xml), so the payout has nothing to give | none — the content does not exist in CT_0; the mechanism stays covered by synthetic tests where they exist |
 | `game_loop::tests::others_scripts_tests::doorman_first_talk_needs_the_open_door_privilege` | CT_0 has no CastleDoorManager script: castle doormen are the `CastleDoorman` instance class serving `html/doorman/*.htm` | port CT_0 `CastleDoorman` / `CastleTeleporter` |
-| `game_loop::tests::quests_tests::tutorial::newbie_guide_advice_pages_follow_the_class_suffix` | CT_0 has no NewbieGuide script; 30598-30602 are driven by ai/others/NewbieHelper (different flow and pages) | port CT_0 `ai/others/NewbieHelper` |
-| `game_loop::tests::quests_tests::tutorial::newbie_guide_first_talk_replaces_the_default_chat_window` | CT_0 has no NewbieGuide script; 30598-30602 are driven by ai/others/NewbieHelper (different flow and pages) | port CT_0 `ai/others/NewbieHelper` |
-| `game_loop::tests::quests_tests::tutorial::newbie_guide_turns_away_other_races` | CT_0 has no NewbieGuide script; 30598-30602 are driven by ai/others/NewbieHelper (different flow and pages) | port CT_0 `ai/others/NewbieHelper` |
 | `game_loop::tests::skills_tests::buffs::mp_consume_per_level_toggle_drains_mp_and_self_deactivates` | CT_0 MpConsumePerLevel drains power x ticksMultiplier x (level-1)/7.5; the engine drains Classic's power x ticksMultiplier | port CT_0 `MpConsumePerLevel` formula |
 | `game_loop::tests::skills_tests::targeting::queued_far_retarget_with_real_datapack_timings` | CT_0 Wind Strike reuse is 6000 ms > its 4000 ms cast, and no CT_0 player TARGET magic skill reuses faster than it casts; the queue flow stays covered by the synthetic-timing test above | none — the content does not exist in CT_0; the mechanism stays covered by synthetic tests where they exist |
 | `game_loop::tests::trigger_skill_tests::real_dist_carriers_parse` | CT_0 has no TriggerSkillByAttack carrier (205/209 carry none) and no skills 5603/5604 | none — the content does not exist in CT_0; the mechanism stays covered by synthetic tests where they exist |

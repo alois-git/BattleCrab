@@ -33,6 +33,16 @@ impl<'w> QuestCtx<'w> {
             .unwrap_or(0)
     }
 
+    /// Another quest's `getInt(var)`, whatever its state (0 without one) —
+    /// Q999 and the Newbie Helper reading Q255's `Ex`.
+    pub fn other_quest_int(&self, quest_name: &str, var: &str) -> i32 {
+        self.world
+            .objects
+            .get_component::<Quests>(&self.player)
+            .and_then(|q| q.0.get(quest_name))
+            .map_or(0, |qs| qs.get_int(var))
+    }
+
     /// Whether the player has a quest state for another quest at all (Java
     /// `player.getQuestState(name) != null`).
     pub fn has_other_quest_state(&self, quest_name: &str) -> bool {

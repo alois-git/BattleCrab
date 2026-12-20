@@ -19,6 +19,15 @@ impl QuestCtx<'_> {
         crate::game_loop::combat::target::show_chat_window(self.world, self.client_id, self.npc, 0);
     }
 
+    /// `npc.showChatWindow(player, value)`: the NPC's `<id>-<value>.htm`
+    /// page (0 is its landing page).
+    pub fn show_npc_chat_page(&mut self, value: i32) {
+        if self.simulated {
+            return;
+        }
+        crate::game_loop::combat::target::show_chat_window(self.world, self.client_id, self.npc, value);
+    }
+
     /// `player.isInParty()`.
     pub fn is_in_party(&self) -> bool {
         crate::game_loop::party::party_members(self.world, self.player).is_some()
