@@ -242,5 +242,5 @@ pub(crate) use dispatch::{
 #[cfg(test)]
 pub(crate) use dispatch::notify_attack;
 pub(crate) use sound::QuestSound;
-pub(crate) use registry::{QuestRegistry, echoed_page};
+pub(crate) use registry::QuestRegistry;
 use render::{load_quest_html, no_quest_html, send_no_quest_html, show_result};

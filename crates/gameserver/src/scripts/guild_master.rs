@@ -25,6 +25,16 @@ const MYSTIC_MASTERS: [i32; 10] = [30115, 30174, 30175, 30176, 30694, 30854, 313
 const ORC_MASTERS: [i32; 14] = [30500, 30505, 30508, 30513, 30565, 30681, 30704, 30865, 30913, 31288, 31326, 31336, 31977, 32097];
 const PRIEST_MASTERS: [i32; 13] = [30031, 30037, 30070, 30120, 30154, 30191, 30289, 30857, 30905, 31279, 31328, 31968, 32095];
 
+/// `GuildMaster.FIGHTER_MASTERS.contains(npc)`.
+pub(crate) fn is_fighter_master(npc_id: i32) -> bool {
+    FIGHTER_MASTERS.contains(&npc_id)
+}
+
+/// `GuildMaster.PRIEST_MASTERS.contains(npc)`.
+pub(crate) fn is_priest_master(npc_id: i32) -> bool {
+    PRIEST_MASTERS.contains(&npc_id)
+}
+
 const CLASS_CHANGE_SKILL: i32 = 5103;
 const HUMAN: i32 = 0;
 const ELF: i32 = 1;

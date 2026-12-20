@@ -597,7 +597,7 @@ fn first_class_transfer_talk_picks_the_page_by_race_and_progress() {
     ];
     for (npc_id, race, is_mage, class_level, expected) in cases {
         let (mut world, _db_rx, _link_rx) = quest_test_world();
-        // class 0 = base fighter, 1 = a first occupation, 4 = a second.
+        // class 0 = base fighter, 1 = a first occupation, 2 = a second.
         let class_id = match class_level {
             0 => {
                 if is_mage {
@@ -607,7 +607,7 @@ fn first_class_transfer_talk_picks_the_page_by_race_and_progress() {
                 }
             }
             1 => 1,
-            _ => 4,
+            _ => 2,
         };
         world.data.categories.insert_for_test("MAGE_GROUP", &[10]);
         world
@@ -617,7 +617,7 @@ fn first_class_transfer_talk_picks_the_page_by_race_and_progress() {
         world
             .data
             .categories
-            .insert_for_test("SECOND_CLASS_GROUP", &[4]);
+            .insert_for_test("SECOND_CLASS_GROUP", &[2]);
         world
             .data
             .categories
@@ -970,10 +970,9 @@ fn orc_change2_transfer_pays_coupons() {
     );
 }
 
-/// DarkElfChange2 takes the **row index**, and — unlike every other Change2 —
-/// pays **no coupon at all**.
+/// DarkElfChange2 takes the **row index** and pays 15 C-grade coupons.
 #[test]
-fn dark_elf_change2_uses_row_index_and_pays_nothing() {
+fn dark_elf_change2_uses_row_index_and_pays_coupons() {
     let (mut world, mut db_rx, _link_rx) = quest_test_world();
     add_quest_items(
         &mut world,
@@ -1013,11 +1012,7 @@ fn dark_elf_change2_uses_row_index_and_pays_nothing() {
     for id in [2633, 3172, 3307] {
         assert_eq!(item_count(&world, 3001, id), 0, "mark {id} consumed");
     }
-    assert_eq!(
-        item_count(&world, 3001, 8870),
-        0,
-        "the Dark Elf script pays NO coupon"
-    );
+    assert_eq!(item_count(&world, 3001, 8870), 15, "15 C-grade coupons");
 }
 
 /// Both scripts need all three marks.
@@ -1540,4 +1535,62 @@ fn alliance_master_pages_exist_in_dist() {
         let p = format!("{DIST}{npc}-01.htm");
         assert!(!ships(&p), "pages are 9001-*, not per-NPC");
     }
+}
+
+/// Talk to a village master and return the html it opens.
+fn talk_page(world: &mut World, rx: &mut Rx, script: &str) -> String {
+    handle_request_bypass_to_server(world, 1, &bypass_body(&format!("npc_{NPC_OID}_Quest {script}")));
+    drain(rx).iter().find_map(|p| decode_npc_html(p)).unwrap_or_default()
+}
+
+/// Fairen (30175) is one of CT_0's eleven Dark Elf second-transfer masters,
+/// and a Dark Elf with a first class but not one of the four the script
+/// knows (here an elf Knight id, never a Dark Elf one, so the race check
+/// fails) gets page 56; a Dark Elf already past the second gets 54.
+#[test]
+fn dark_elf_change2_talk_pages_and_fairen() {
+    for (class_id, race, want) in [(32, 2, "30474-01.html"), (36, 2, "30474-54.html"), (4, 0, "30474-56.html")] {
+        let (mut world, _db_rx, _link_rx) = quest_test_world();
+        add_test_npc(&mut world, NPC_OID, 30175, "VillageMaster", 70, 100, 0, 0);
+        let mut rx = ingame_player(&mut world, 1, 3001, 0, 0, 0);
+        set_level_race_class(&mut world, 3001, 40, race, class_id);
+        drain(&mut rx);
+        let html = talk_page(&mut world, &mut rx, "DarkElfChange2");
+        let expected = dist_page(&format!("data/scripts/ai/others/VillageMaster/DarkElfChange2/{want}"), NPC_OID);
+        assert_eq!(html, expected, "class {class_id}: wanted {want}");
+    }
+}
+
+/// The Dark Elf first transfer plays the fanfare and pays D-grade coupons.
+#[test]
+fn dark_elf_change1_plays_the_fanfare() {
+    let (mut world, _db_rx, _link_rx) = quest_test_world();
+    add_quest_items(&mut world, &[(1244, "Gaze of Abyss", true), (8869, "Coupon D", false)]);
+    add_test_npc(&mut world, NPC_OID, 30290, "VillageMaster", 70, 100, 0, 0);
+    let mut rx = ingame_player(&mut world, 1, 3001, 0, 0, 0);
+    set_level_race_class(&mut world, 3001, 20, 2, 31); // Dark Fighter
+    inventory::add_inventory_item(&mut world, 3001, 1244, 1);
+    drain(&mut rx);
+    handle_request_bypass_to_server(&mut world, 1, &bypass_body(&format!("npc_{NPC_OID}_Quest DarkElfChange1 0")));
+    let pkts = drain(&mut rx);
+    assert_eq!(world.objects.get_component::<Player>(&3001).unwrap().class_id, 32, "Palus Knight");
+    assert_eq!(item_count(&world, 3001, 8869), 15);
+    assert!(sound_names(&pkts).iter().any(|s| s == "ItemSound.quest_fanfare_2"), "fanfare played");
+}
+
+/// Only the pages CT_0 lists open by link; another page of the same master
+/// gets no answer, and a class id the script does not teach does nothing.
+#[test]
+fn village_master_links_open_only_the_listed_pages() {
+    let (mut world, _db_rx, _link_rx) = quest_test_world();
+    add_test_npc(&mut world, NPC_OID, 30500, "VillageMaster", 70, 100, 0, 0);
+    let mut rx = ingame_player(&mut world, 1, 3001, 0, 0, 0);
+    set_level_race_class(&mut world, 3001, 20, 3, 44); // Orc Fighter
+    drain(&mut rx);
+    talk_page(&mut world, &mut rx, "OrcChange1");
+    let listed = event(&mut world, &mut rx, "OrcChange1", "30500-02.htm");
+    assert!(listed.is_some(), "a listed page opens");
+    assert_eq!(event(&mut world, &mut rx, "OrcChange1", "30500-14.htm"), None, "the success page is not a link");
+    assert_eq!(event(&mut world, &mut rx, "OrcChange1", "46"), None, "Destroyer is not a first transfer");
+    assert_eq!(world.objects.get_component::<Player>(&3001).unwrap().class_id, 44);
 }

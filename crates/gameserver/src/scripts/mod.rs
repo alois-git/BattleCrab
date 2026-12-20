@@ -36,16 +36,10 @@ pub mod clan_hall_auctioneer;
 pub mod clan_hall_door_manager;
 pub mod clan_hall_manager;
 pub mod clan_master;
-pub mod dark_elf_change1;
 mod den_of_evil;
 mod dr_chaos_talk;
-pub mod dwarf_change1;
-pub mod dwarf_change2;
-pub mod elf_human_change1;
-pub mod elf_human_change2;
 mod elroki_teleporters;
 pub mod feedable_beasts;
-pub mod first_class_transfer_talk;
 mod forge_of_the_gods;
 pub mod four_sepulchers;
 mod frozen_labyrinth;
@@ -70,14 +64,13 @@ pub mod oracle_teleport;
 pub mod selina;
 pub mod town_pets;
 pub mod varka_ketra;
+pub mod village_master;
 pub mod newbie_helper;
 pub mod newbie_travel_token;
 pub mod nobless_master;
 pub mod npc_location_info;
 pub mod oly_buffer;
 mod oly_manager;
-pub mod orc_change1;
-pub mod orc_dark_elf_change2;
 mod pagan_keys;
 mod pagan_teleporters;
 mod plains_of_dion;
@@ -858,20 +851,20 @@ pub fn build_registry(soul_crystal_npc_ids: Vec<i32>, berserker_kill_ids: Vec<i3
         Arc::new(nobless_master::NoblessMaster),
         Arc::new(shadow_weapons::ShadowWeapons),
         Arc::new(npc_location_info::NpcLocationInfo),
-        Arc::new(dark_elf_change1::DarkElfChange1),
-        Arc::new(first_class_transfer_talk::FirstClassTransferTalk),
-        Arc::new(elf_human_change1::ElfHumanChange1::fighter()),
-        Arc::new(elf_human_change1::ElfHumanChange1::wizard()),
-        Arc::new(elf_human_change2::ElfHumanChange2::fighter()),
-        Arc::new(elf_human_change2::ElfHumanChange2::wizard()),
-        Arc::new(elf_human_change2::ElfHumanChange2::cleric()),
-        Arc::new(dwarf_change2::DwarfChange2::blacksmith()),
-        Arc::new(dwarf_change2::DwarfChange2::warehouse()),
-        Arc::new(dwarf_change1::DwarfChange1::blacksmith()),
-        Arc::new(dwarf_change1::DwarfChange1::warehouse()),
-        Arc::new(orc_change1::OrcChange1),
-        Arc::new(orc_dark_elf_change2::Change2::orc()),
-        Arc::new(orc_dark_elf_change2::Change2::dark_elf()),
+        Arc::new(village_master::DARK_ELF_CHANGE1),
+        Arc::new(village_master::DARK_ELF_CHANGE2),
+        Arc::new(village_master::FirstClassTransferTalk),
+        Arc::new(village_master::DWARF_BLACKSMITH_CHANGE1_SCRIPT),
+        Arc::new(village_master::DWARF_WAREHOUSE_CHANGE1_SCRIPT),
+        Arc::new(village_master::ORC_CHANGE1_SCRIPT),
+        Arc::new(village_master::ELF_HUMAN_FIGHTER_CHANGE1_SCRIPT),
+        Arc::new(village_master::ELF_HUMAN_WIZARD_CHANGE1_SCRIPT),
+        Arc::new(village_master::DWARF_BLACKSMITH_CHANGE2_SCRIPT),
+        Arc::new(village_master::DWARF_WAREHOUSE_CHANGE2_SCRIPT),
+        Arc::new(village_master::ELF_HUMAN_CLERIC_CHANGE2_SCRIPT),
+        Arc::new(village_master::ELF_HUMAN_FIGHTER_CHANGE2_SCRIPT),
+        Arc::new(village_master::ELF_HUMAN_WIZARD_CHANGE2_SCRIPT),
+        Arc::new(village_master::ORC_CHANGE2_SCRIPT),
         Arc::new(teleport_to_race_track::TeleportToRaceTrack),
         Arc::new(antharas_heart::AntharasHeart),
         Arc::new(last_imperial_tomb::LastImperialTomb),
