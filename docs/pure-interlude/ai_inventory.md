@@ -11,7 +11,7 @@ Status:
 - **missing**: nothing in BattleCrab yet.
 - **custom**: CT_0 custom/event content, off by default; lowest priority.
 
-Counts: classic 69, ct0 26, custom 21, missing 36.
+Counts: classic 63, ct0 38, custom 21, missing 30.
 
 BattleCrab scripts with **no CT_0 counterpart** (Classic-only, their html is
 not in the CT_0 dist, so their NPCs are silent; HuntingGroundsTeleport,
@@ -26,13 +26,13 @@ CT_0), `baby_pets.rs` (core in CT_0), the CastleDoorManager part of
 | CT_0 script | Lines | Status | BattleCrab |
 |---|---|---|---|
 | `ai/areas/BeastFarm/FeedableBeasts.java` | 622 | classic | `game_loop/servitor/tamed_beast.rs`, `scripts/feedable_beasts.rs` |
-| `ai/areas/BeastFarm/PastureRaiders.java` | 92 | missing |  |
+| `ai/areas/BeastFarm/PastureRaiders.java` | 92 | ct0 | `scripts/area_ais.rs` |
 | `ai/areas/BeastFarm/Tunatun/Tunatun.java` | 110 | classic | `scripts/tunatun.rs`, `scripts/q00020_bring_up_with_love.rs` |
 | `ai/areas/CrumaTower/CrumaTower.java` | 105 | ct0 | `scripts/cruma_tower.rs` |
-| `ai/areas/CrumaTower/SummonPc.java` | 123 | missing |  |
+| `ai/areas/CrumaTower/SummonPc.java` | 123 | ct0 | `scripts/area_ais.rs` |
 | `ai/areas/DwarvenVillage/Toma/Toma.java` | 133 | classic | `scheduler.rs`, `game_loop/boot.rs` |
 | `ai/areas/ForestOfTheDead/CorpseOfDeadman.java` | 67 | ct0 | `scripts/area_spawn_ais.rs` |
-| `ai/areas/ForestOfTheDead/EilhalderVonHellmann.java` | 118 | missing |  |
+| `ai/areas/ForestOfTheDead/EilhalderVonHellmann.java` | 118 | ct0 | `game_loop/npc/area.rs` |
 | `ai/areas/ForgeOfTheGods/Rooney.java` | 165 | missing | `scripts/q00617_gather_the_flames.rs` |
 | `ai/areas/FrozenLabyrinth/FrozenLabyrinth.java` | 86 | classic | `scripts/frozen_labyrinth.rs` |
 | `ai/areas/FrozenLabyrinth/IceQueensCastle/IceQueensCastle.java` | 425 | missing |  |
@@ -44,7 +44,7 @@ CT_0), `baby_pets.rs` (core in CT_0), the CastleDoorManager part of
 | `ai/areas/MonasteryOfSilence/MonasteryOfSilence.java` | 262 | missing |  |
 | `ai/areas/PaganTemple/AltarGatekeeper.java` | 77 | ct0 | `scripts/area_spawn_ais.rs` |
 | `ai/areas/PaganTemple/AndreasVanHalter.java` | 489 | missing |  |
-| `ai/areas/PaganTemple/GatekeeperZombie.java` | 109 | missing |  |
+| `ai/areas/PaganTemple/GatekeeperZombie.java` | 109 | ct0 | `scripts/area_ais.rs` |
 | `ai/areas/PaganTemple/PaganKeys.java` | 129 | classic | `scripts/pagan_keys.rs` |
 | `ai/areas/PaganTemple/PaganTeleporters/PaganTeleporters.java` | 178 | classic | `scripts/pagan_teleporters.rs` |
 | `ai/areas/PlainsOfDion/PlainsOfDion.java` | 139 | classic | `scripts/plains_of_dion.rs` |
@@ -52,7 +52,7 @@ CT_0), `baby_pets.rs` (core in CT_0), the CastleDoorManager part of
 | `ai/areas/PrimevalIsle/PrimevalIsle.java` | 412 | classic | `scripts/primeval_isle.rs`, `scripts/elroki_teleporters.rs` |
 | `ai/areas/PrimevalIsle/Vervato/Vervato.java` | 201 | missing |  |
 | `ai/areas/Rune/RuneCastle/Venom/Venom.java` | 520 | missing | `scripts/q00324_sweetest_venom.rs`, `scripts/q00335_the_song_of_the_hunter.rs` |
-| `ai/areas/Rune/ValleyOfSaints/SplendorNinjas.java` | 138 | missing |  |
+| `ai/areas/Rune/ValleyOfSaints/SplendorNinjas.java` | 138 | ct0 | `scripts/area_ais.rs` |
 | `ai/areas/TowerOfInsolence/ToIVortex/ToIVortex.java` | 162 | classic | `scripts/misc_npcs.rs` |
 | `ai/areas/VarkaSilenosBarracks/VarkaSilenosSupport/VarkaSilenosSupport.java` | 279 | classic | `scripts/tribe_support.rs` |
 | `ai/bosses/Antharas/Antharas.java` | 1192 | classic | `scheduler.rs`, `config/grand_boss.rs` |
@@ -84,10 +84,10 @@ CT_0), `baby_pets.rs` (core in CT_0), the CastleDoorManager part of
 | `ai/others/CoupleMonsters.java` | 134 | ct0 | `scripts/monster_ais.rs` |
 | `ai/others/DaggerBackAttack.java` | 100 | ct0 | `scripts/monster_ais.rs` |
 | `ai/others/Dorian/Dorian.java` | 89 | ct0 | `scripts/dorian.rs` |
-| `ai/others/FairyTrees.java` | 110 | classic | `scripts/mob_behaviours.rs` |
-| `ai/others/FleeMonsters.java` | 102 | classic | `scripts/mob_behaviours.rs` |
+| `ai/others/FairyTrees.java` | 110 | ct0 | `scripts/mob_behaviours.rs` |
+| `ai/others/FleeMonsters.java` | 102 | ct0 | `scripts/mob_behaviours.rs` |
 | `ai/others/GatekeeperSpirit/GatekeeperSpirit.java` | 181 | missing |  |
-| `ai/others/Gordon.java` | 78 | missing | `game_loop/npc/walkers.rs`, `data/route_data.rs` |
+| `ai/others/Gordon.java` | 78 | ct0 | `scripts/area_ais.rs` (route in `game_loop/npc/walkers.rs`) |
 | `ai/others/HealerTrainer/HealerTrainer.java` | 157 | missing | `game_loop/skills/enchant.rs` |
 | `ai/others/HelpHero.java` | 89 | ct0 | `scripts/monster_ais.rs` |
 | `ai/others/HuntingGroundsTeleport/HuntingGroundsTeleport.java` | 164 | missing |  |
@@ -96,7 +96,7 @@ CT_0), `baby_pets.rs` (core in CT_0), the CastleDoorManager part of
 | `ai/others/MonumentOfHeroes/MonumentOfHeroes.java` | 162 | classic | `scripts/monument_of_heroes.rs` |
 | `ai/others/NewbieHelper/NewbieHelper.java` | 141 | ct0 | `scripts/newbie_helper.rs` |
 | `ai/others/NewbieTravelToken/NewbieTravelToken.java` | 127 | ct0 | `scripts/newbie_travel_token.rs` |
-| `ai/others/NonLethalableNpcs.java` | 70 | classic | `game_loop/skills/instant.rs`, `scripts/mob_behaviours.rs` |
+| `ai/others/NonLethalableNpcs.java` | 70 | ct0 | `game_loop/skills/instant.rs`, `scripts/mob_behaviours.rs` |
 | `ai/others/NpcBuffers/impl/CabaleBuffer.java` | 330 | missing |  |
 | `ai/others/NpcBuffers/NpcBufferAI.java` | 242 | missing |  |
 | `ai/others/NpcBuffers/NpcBufferData.java` | 71 | missing |  |
@@ -104,8 +104,8 @@ CT_0), `baby_pets.rs` (core in CT_0), the CastleDoorManager part of
 | `ai/others/NpcBuffers/NpcBuffersData.java` | 144 | missing |  |
 | `ai/others/NpcBuffers/NpcBufferSkillData.java` | 101 | missing |  |
 | `ai/others/OracleTeleport/OracleTeleport.java` | 437 | ct0 | `scripts/oracle_teleport.rs` |
-| `ai/others/PolymorphingAngel.java` | 81 | classic | `scripts/mob_behaviours.rs` |
-| `ai/others/PolymorphingOnAttack.java` | 159 | classic | `scripts/mob_behaviours.rs` |
+| `ai/others/PolymorphingAngel.java` | 81 | ct0 | `scripts/mob_behaviours.rs` |
+| `ai/others/PolymorphingOnAttack.java` | 159 | ct0 | `scripts/mob_behaviours.rs` |
 | `ai/others/SeeThroughSilentMove.java` | 71 | ct0 | `scripts/monster_ais.rs` |
 | `ai/others/SelfExplosionMonsters.java` | 95 | ct0 | `scripts/monster_ais.rs` |
 | `ai/others/Selina/Selina.java` | 170 | ct0 | `scripts/selina.rs` |
@@ -120,7 +120,7 @@ CT_0), `baby_pets.rs` (core in CT_0), the CastleDoorManager part of
 | `ai/others/SymbolMaker/SymbolMaker.java` | 118 | classic | `game_loop/character/henna.rs`, `game_loop/client/bypass.rs` |
 | `ai/others/TeleportToRaceTrack/TeleportToRaceTrack.java` | 127 | classic | `game_loop/quests/ctx_player.rs`, `scripts/teleport_to_race_track.rs` |
 | `ai/others/TeleportWithCharm/TeleportWithCharm.java` | 105 | classic | `game_loop/quests/dispatch.rs`, `game_loop/quests/mod.rs` |
-| `ai/others/TimakOrcTroopLeader.java` | 99 | classic | `scripts/mob_behaviours.rs` |
+| `ai/others/TimakOrcTroopLeader.java` | 99 | ct0 | `scripts/mob_behaviours.rs` |
 | `ai/others/TownPets/TownPets.java` | 129 | ct0 | `scripts/town_pets.rs` |
 | `ai/others/TurekOrcs.java` | 218 | missing | needs onMoveFinished, onEventReceived/broadcastEvent and disableCoreAI |
 | `ai/others/ValakasTeleporters/ValakasTeleporters.java` | 240 | classic | `world.rs`, `game_loop/npc/bosses/valakas.rs` |

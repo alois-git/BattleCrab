@@ -700,8 +700,15 @@ fn castle_teleporter_serves_defenders_during_a_siege() {
 
 use crate::game_loop::quests;
 
-/// An Ol Mahum Transcender sheds into its next stage on the chance roll, and
-/// the new form is already hating whoever was hitting the old one.
+/// Puts `oid` at `percent` of its HP.
+fn wound(world: &mut World, oid: i32, percent: f64) {
+    let v = world.objects.get_component_mut::<Vitals>(&oid).unwrap();
+    v.cur_hp = f64::from(v.max_hp) * percent / 100.0;
+}
+
+/// An Ol Mahum Transcender between 50% and 70% HP sheds into its next stage
+/// on the chance roll, and the new form is already hating whoever was hitting
+/// the old one.
 #[test]
 fn a_wounded_mob_polymorphs_into_its_next_form() {
     const TRANSCENDER_1: i32 = 21261;
@@ -713,7 +720,14 @@ fn a_wounded_mob_polymorphs_into_its_next_form() {
     add_test_npc(&mut world, NPC_OID, TRANSCENDER_1, "Monster", 40, 100, 0, 0);
     let _rx = ingame_player(&mut world, 1, 8830, 60, 0, 0);
 
-    // 20% chance → a roll of 0 fires it; the bark group rolls next.
+    // At full HP it keeps its form whatever the roll.
+    world.force_rolls([0, 0]);
+    quests::notify_attack(&mut world, 8830, NPC_OID, TRANSCENDER_1, None, false);
+    assert_eq!(npc_count(&mut world, TRANSCENDER_2), 0, "outside the 50-70% band");
+    world.clear_forced_rolls();
+
+    // 30% chance: a roll of 0 fires it; the line rolls next.
+    wound(&mut world, NPC_OID, 60.0);
     world.force_rolls([0, 0]);
     quests::notify_attack(&mut world, 8830, NPC_OID, TRANSCENDER_1, None, false);
 
@@ -751,9 +765,10 @@ fn a_failed_chance_roll_leaves_the_mob_alone() {
     let (mut world, _db, _l) = combat_test_world();
     add_test_npc(&mut world, NPC_OID, TRANSCENDER_1, "Monster", 40, 100, 0, 0);
     let _rx = ingame_player(&mut world, 1, 8831, 60, 0, 0);
+    wound(&mut world, NPC_OID, 60.0);
 
-    // chance is 20 — a roll of 20 misses.
-    world.force_roll(20);
+    // The chance is 30: a roll of 30 misses.
+    world.force_roll(30);
     quests::notify_attack(&mut world, 8831, NPC_OID, TRANSCENDER_1, None, false);
 
     assert_eq!(
@@ -781,10 +796,9 @@ fn killing_an_angel_raises_its_twin() {
     assert_eq!(npc_count(&mut world, TWIN), 1, "the twin rose");
 }
 
-/// The Timak leader calls in one private per successful roll, and stops at
-/// three (Java's `countSpawnedMinions() < 3`).
+/// The Timak leader calls its whole troop on a successful roll, once.
 #[test]
-fn timak_leader_calls_privates_one_at_a_time() {
+fn timak_leader_calls_its_troop_once() {
     const LEADER: i32 = 20767;
     const PRIVATE_A: i32 = 20768;
     const PRIVATE_B: i32 = 20769;
@@ -809,23 +823,15 @@ fn timak_leader_calls_privates_one_at_a_time() {
     add_test_npc(&mut world, NPC_OID, LEADER, "Monster", 40, 100, 0, 0);
     let _rx = ingame_player(&mut world, 1, 8833, 60, 0, 0);
 
-    // rate 100 always passes; the second roll picks the bark.
+    // rate 100 always passes; the second roll picks the line.
     world.force_rolls([0, 0]);
     quests::notify_attack(&mut world, 8833, NPC_OID, LEADER, None, false);
-    assert_eq!(npc_count(&mut world, PRIVATE_A), 1, "one private answered");
-    assert_eq!(
-        npc_count(&mut world, PRIVATE_B),
-        0,
-        "only one per swing — not the whole group"
-    );
+    assert_eq!(npc_count(&mut world, PRIVATE_A), 1);
+    assert_eq!(npc_count(&mut world, PRIVATE_B), 1, "the whole troop answers");
 
     world.force_rolls([0, 0]);
     quests::notify_attack(&mut world, 8833, NPC_OID, LEADER, None, false);
-    assert_eq!(
-        npc_count(&mut world, PRIVATE_B),
-        1,
-        "the next swing calls the other private"
-    );
+    assert_eq!(npc_count(&mut world, PRIVATE_A), 1, "only once per life");
 }
 
 /// An Elpy runs directly away from whoever hit it, roughly 500 units, and

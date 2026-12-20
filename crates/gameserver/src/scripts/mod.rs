@@ -56,6 +56,7 @@ mod misc_npcs;
 mod mob_behaviours;
 pub mod monument_of_heroes;
 pub mod abercrombie;
+pub mod area_ais;
 pub mod area_spawn_ais;
 pub mod asamah;
 pub mod chests;
@@ -841,6 +842,11 @@ pub fn build_registry(soul_crystal_npc_ids: Vec<i32>, berserker_kill_ids: Vec<i3
         Arc::new(cruma_tower::CrumaTower),
         Arc::new(area_spawn_ais::CorpseOfDeadman),
         Arc::new(area_spawn_ais::AltarGatekeeper::default()),
+        Arc::new(area_ais::SummonPc),
+        Arc::new(area_ais::GatekeeperZombie),
+        Arc::new(area_ais::PastureRaiders),
+        Arc::new(area_ais::SplendorNinjas),
+        Arc::new(area_ais::Gordon),
         Arc::new(newbie_helper::NewbieHelper),
         Arc::new(newbie_travel_token::NewbieTravelToken),
         Arc::new(q00999_tutorial::Q00999Tutorial),

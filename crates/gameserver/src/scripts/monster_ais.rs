@@ -35,7 +35,7 @@ fn vitals(world: &World, oid: i32) -> Option<Vitals> {
     world.objects.get_component::<Vitals>(&oid).cloned()
 }
 
-fn is_dead(world: &World, oid: i32) -> bool {
+pub(crate) fn is_dead(world: &World, oid: i32) -> bool {
     vitals(world, oid).is_none_or(|v| v.dead)
 }
 
@@ -43,7 +43,7 @@ fn pos(world: &World, oid: i32) -> Option<(f64, f64, f64)> {
     world.objects.get_component::<Position>(&oid).map(|p| (f64::from(p.x), f64::from(p.y), f64::from(p.z)))
 }
 
-fn distance_3d(world: &World, a: i32, b: i32) -> f64 {
+pub(crate) fn distance_3d(world: &World, a: i32, b: i32) -> f64 {
     match (pos(world, a), pos(world, b)) {
         (Some((ax, ay, az)), Some((bx, by, bz))) => ((ax - bx).powi(2) + (ay - by).powi(2) + (az - bz).powi(2)).sqrt(),
         _ => f64::MAX,
@@ -57,7 +57,7 @@ fn distance_2d(world: &World, a: i32, b: i32) -> f64 {
     }
 }
 
-fn npc_id_of(world: &World, oid: i32) -> Option<i32> {
+pub(crate) fn npc_id_of(world: &World, oid: i32) -> Option<i32> {
     world.objects.get_component::<Npc>(&oid).map(|n| n.npc_id)
 }
 
@@ -84,7 +84,7 @@ fn is_fighting(world: &World, oid: i32) -> bool {
 }
 
 /// `World.getVisibleObjectsInRange(npc, ..., range)`: live creatures around.
-fn creatures_in_range(world: &mut World, oid: i32, range: f64) -> Vec<i32> {
+pub(crate) fn creatures_in_range(world: &mut World, oid: i32, range: f64) -> Vec<i32> {
     crate::game_loop::space::visible_creatures(world, oid)
         .into_iter()
         .filter(|&c| distance_3d(world, oid, c) <= range)
@@ -97,7 +97,7 @@ fn is_player(world: &World, oid: i32) -> bool {
 
 /// `addDamageHate(target, 0, hate)` + `setIntentionAttack(target)`: an NPC
 /// here attacks the top of its aggro list.
-fn attack(world: &mut World, npc: i32, target: i32, hate: f64) {
+pub(crate) fn attack(world: &mut World, npc: i32, target: i32, hate: f64) {
     crate::game_loop::npc::minions::add_hate(world, npc, target, hate);
     crate::game_loop::npc::ai::set_attack_intention(world, npc);
 }
@@ -699,7 +699,9 @@ impl QuestScript for AttackLowLevelMonsters {
                 .is_some_and(|p| p.level + LEVEL_GAP < npc_level)
         });
         if let Some(target) = target {
+            // `clearAggroList(); addAttackDesire(npc, nearby, 700)`.
             crate::game_loop::npc::ai::clear_aggro(ctx.world, npc);
+            ctx.npc_set_running(npc);
             attack(ctx.world, npc, target, 700.0);
         }
         ctx.start_script_timer(LOOK_AROUND, LOOK_AROUND_MS, npc, 0, false);
