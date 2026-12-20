@@ -138,6 +138,10 @@ Merged into `pure-interlude` (each from an agent worktree branch, then verified:
   alone: `effect_zone_tests::the_zone_fires_on_its_own_reuse_not_every_sweep`,
   `confuse_tests::a_far_higher_level_target_is_never_confused`,
   `ct0_clan::q00501_full_proof` (seen once).
+- AI/NPC: TownPets and OracleTeleport ported (OracleTeleport leaves out
+  the Seven Signs dungeon flag). HuntingGroundsTeleport, GatekeeperSpirit,
+  SevenSignsDungeonGuard and the NpcBuffers/CabaleBuffer need the Seven
+  Signs system first.
 - Next: the rest of the AI inventory (missing first, then re-ports of the
   Classic ones), then the missing systems below, one agent at a time.
   `dist/game/config` is still BattleCrab's Classic set: e.g.
