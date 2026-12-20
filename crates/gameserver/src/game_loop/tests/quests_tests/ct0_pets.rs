@@ -166,15 +166,17 @@ fn q00420_plain_stone_to_a_dragonflute() {
     assert!(quest_of(&w, PLAYER, Q420).is_none());
 }
 
-/// Kept CT_0 bug: `30747-13` checks no quest step, so a player who only
-/// opened Cooper's window gets a Dragonflute of Twilight.
+/// CT_0 checks no quest step on the hatching links; the port needs cond 7,
+/// so a player who only opened Cooper's window gets nothing.
 #[test]
-fn q00420_kept_bug_the_hatching_bypass_checks_no_step() {
+fn q00420_the_hatching_links_need_cond_7() {
     let (mut w, mut rx, n) = setup(35, &q420_items(), &[30829]);
     talk_page!(w, rx, n[0], Q420, "30829-01.htm");
-    w.force_rolls([0]);
-    event_page!(w, rx, n[0], Q420, "30747-13.htm", "30747-13.htm");
-    assert_eq!(item_count(&w, PLAYER, DRAGONFLUTE_OF_TWILIGHT), 1);
+    for link in ["30747-12.htm", "30747-13.htm", "30747-14.htm"] {
+        w.force_rolls([0]);
+        assert_eq!(event(&mut w, &mut rx, Q420, link), None, "{link}");
+    }
+    assert_eq!(item_count(&w, PLAYER, DRAGONFLUTE_OF_TWILIGHT), 0);
 }
 
 #[test]

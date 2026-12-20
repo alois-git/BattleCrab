@@ -50,11 +50,11 @@ impl QuestScript for Q00362BardsMandolin {
         if !ctx.has_qs() {
             return Some(event.to_string());
         }
-        // Kept CT_0 bug: Java's `a || b && c` checks cond 5 only for "-8",
-        // so "30957-7.htm" pays in any state, as often as it is sent.
+        // CT_0 writes `a || b && c`, which checks cond 5 only for "-8" and
+        // lets "30957-7.htm" pay in any state; fixed to need cond 5 for both.
         if event == "30957-3.htm" && ctx.is_created() && ctx.player_level() >= MIN_LEVEL {
             ctx.start_quest();
-        } else if event == "30957-7.htm" || (event == "30957-8.htm" && ctx.is_cond(5)) {
+        } else if (event == "30957-7.htm" || event == "30957-8.htm") && ctx.is_cond(5) {
             ctx.give_adena(10000, true);
             ctx.give_items(THEME_OF_JOURNEY, 1);
             ctx.exit_quest(true, true);

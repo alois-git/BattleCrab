@@ -71,6 +71,15 @@ impl QuestCtx<'_> {
         crate::game_loop::skills::effects::apply_skill_effects(self.world, caster_oid, target_oid, &skill);
     }
 
+    /// `player.isAffectedBySkill(skillId)`: an effect of that skill is on
+    /// `oid`.
+    pub fn is_affected_by_skill(&self, oid: i32, skill_id: i32) -> bool {
+        self.world
+            .objects
+            .get_component::<crate::model::components::skills::Buffs>(&oid)
+            .is_some_and(|b| b.0.iter().any(|e| e.skill_id == skill_id))
+    }
+
     /// `getEffectList().getFirstBuffInfoByAbnormalType(type) != null`.
     pub fn has_abnormal_type(&self, oid: i32, abnormal_type: &str) -> bool {
         self.world

@@ -384,14 +384,14 @@ fn q00362_bards_mandolin() {
     assert!(done(&w, Q));
 }
 
-/// Kept CT_0 bug: `30957-7.htm` pays in any state, again and again.
+/// CT_0 lets `30957-7.htm` pay in any state; the port needs cond 5.
 #[test]
-fn q00362_kept_bug_the_reward_link_pays_any_time() {
+fn q00362_the_reward_link_needs_cond_5() {
     const Q: &str = "Q00362_BardsMandolin";
     let (mut w, mut rx, n) = setup(15, &items([4316, 4317], &[4410]), &[30957]);
     talk_page!(w, rx, n[0], Q, "30957-1.htm");
-    for _ in 0..2 {
-        event_page!(w, rx, n[0], Q, "30957-7.htm", "30957-7.htm");
-    }
-    assert_eq!(item_count(&w, PLAYER, 4410), 2);
+    event_page!(w, rx, n[0], Q, "30957-7.htm", "30957-7.htm");
+    event_page!(w, rx, n[0], Q, "30957-3.htm", "30957-3.htm");
+    event_page!(w, rx, n[0], Q, "30957-7.htm", "30957-7.htm");
+    assert_eq!((item_count(&w, PLAYER, 4410), adena_of(&w, PLAYER)), (0, 0), "nothing before cond 5");
 }
