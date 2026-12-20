@@ -73,7 +73,7 @@ Merged into `pure-interlude` (each from an agent worktree branch, then verified:
 - Long quests Q333–Q336 (branch `quests-q333-q336`): all 4 ported, 7 tests in
   `quests_tests/ct0_q333_q336.rs`. New helper
   `QuestCtx::random_party_member_memo_weighted` (Q336's own party pick, the
-  killer counted twice). Q335 is a kept CT_0 bug: it cannot be started.
+  killer counted twice). Q335 cannot be started in CT_0; on the user's word the port fixes it (create the state on talk, state numbers moved down one).
   237/344 ported.
 - Next: the rest of the inventory in number order (Q337 on), one agent at a
   time. Q999 Tutorial + `ai/others/NewbieHelper` is the
