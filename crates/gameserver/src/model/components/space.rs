@@ -175,6 +175,9 @@ pub struct ZoneFlags {
     /// The quest script zone (`addEnterZoneId`) the player last stood in,
     /// 0 for none: quest `onEnterZone` hooks are edge-triggered off it.
     pub quest_zone: i32,
+    /// Whether the player stood in an Olympiad stadium at the last
+    /// revalidate: `OlympiadStadiumZone.onEnter`/`onExit` fire on the change.
+    pub in_olympiad_stadium: bool,
 }
 
 impl Default for ZoneFlags {
@@ -189,6 +192,7 @@ impl Default for ZoneFlags {
             tvt_hq_zone: 0,
             quest_zone: 0,
             fishing_available: false,
+            in_olympiad_stadium: false,
         }
     }
 }

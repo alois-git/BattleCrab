@@ -953,7 +953,7 @@ fn can_register(world: &mut World, client_id: u32, player: i32) -> bool {
     }
     // `isInOlympiadMode()` — Java ORs this with the registration check above;
     // a noble already *fighting* a bout is not in the waiting list.
-    if world.olympiad.in_competition.contains(&player) {
+    if crate::game_loop::olympiad::in_match(world, player) {
         helpers::send_message(
             world,
             client_id,

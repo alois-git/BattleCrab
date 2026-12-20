@@ -128,8 +128,8 @@ pub(crate) fn handle_request_friend_invite(world: &mut World, client_id: u32, bo
         );
         return;
     }
-    if world.olympiad.in_competition.contains(&player)
-        || world.olympiad.in_competition.contains(&friend)
+    if crate::game_loop::olympiad::in_match(world, player)
+        || crate::game_loop::olympiad::in_match(world, friend)
     {
         send_message(
             world,

@@ -472,6 +472,37 @@ fn a_classed_match_moves_a_third_of_the_points() {
     assert_eq!(passes, 50, "a classed win pays 50");
 }
 
+/// `removals` / `PlayersStatusBack`: a hero fights without the hero skills
+/// and the auto-shots, and gets the skills back after the match.
+#[test]
+fn a_hero_fights_without_hero_skills_and_auto_shots() {
+    use crate::model::components::skills::SkillBook;
+    let (mut world, _tx, _db, _l) = test_world();
+    world.data.skill_trees.set_hero_skills_for_test(vec![(395, 1)]);
+    let mut rx = stage_match(&mut world, 100, 200, 30, 20);
+    {
+        let p = world.objects.get_component_mut::<Player>(&100).unwrap();
+        p.is_hero = true;
+        p.auto_shots.push(1835);
+        p.charge_shot(crate::model::ShotType::Soulshots);
+    }
+    world.objects.get_component_mut::<SkillBook>(&100).unwrap().0.insert(395, 1);
+    let has_hero_skill = |world: &World| world.objects.get_component::<SkillBook>(&100).unwrap().0.contains_key(&395);
+
+    advance_ticks(&mut world, 302);
+    assert!(crate::game_loop::olympiad::in_match(&world, 100));
+    assert!(!has_hero_skill(&world), "no hero skills in the stadium");
+    let p = world.objects.get_component::<Player>(&100).unwrap();
+    assert!(p.auto_shots.is_empty() && !p.is_charged_shot(crate::model::ShotType::Soulshots));
+    assert!(got_sm(&drain(&mut rx), sm_ids::THE_AUTOMATIC_USE_OF_S1_HAS_BEEN_DEACTIVATED));
+
+    advance_ticks(&mut world, 510);
+    kill(&mut world, 200);
+    advance_ticks(&mut world, 101 + 405);
+    assert!(world.olympiad.matches.is_empty());
+    assert!(has_hero_skill(&world), "the hero skills come back");
+}
+
 #[test]
 fn only_the_opponent_is_attackable_and_only_in_the_fight() {
     let (mut world, _tx, _db, _l) = test_world();
@@ -720,6 +751,35 @@ fn olympiad_observer_round_trip() {
     let offset = world.cfg.character.teleport_offset();
     let (x, y) = position(&world, 300);
     assert!((x - 1000).abs() <= offset && (y - 1000).abs() <= offset);
+}
+
+/// `OlympiadStadiumZone`: a fighter stays and is told it is a combat zone,
+/// anyone else who walks in is sent to town; the stadium is no-restart, no
+/// landing and no Summon Friend.
+#[test]
+fn the_stadium_keeps_only_fighters_and_observers() {
+    use crate::data::zone_data::ZoneKind;
+    use crate::model::components::space::ZoneFlags;
+    let (mut world, _tx, _db, _l) = test_world();
+    world.data.zone_data = crate::data::zone_data::ZoneData::load_from(crate::data::DIST_GAME);
+    world.data.map_region = crate::data::MapRegionData::load_from(crate::data::DIST_GAME);
+    let (x, y, z) = crate::game_loop::olympiad::matches::STADIUMS[0];
+    assert!(world.data.zone_data.in_no_landing_zone(x, y, z));
+    assert!(world.data.zone_data.in_no_summon_friend_zone(x, y, z));
+
+    let mut rx = stage_match(&mut world, 100, 200, 30, 20);
+    advance_ticks(&mut world, 302);
+    assert_eq!(position(&world, 100), (x + 900, y));
+    crate::game_loop::death::handle_appearing(&mut world, 100);
+    let flags = *world.objects.get_component::<ZoneFlags>(&100).unwrap();
+    assert!(flags.contains(ZoneKind::Pvp) && flags.contains(ZoneKind::NoRestart));
+    assert!(got_sm(&drain(&mut rx), sm_ids::YOU_HAVE_ENTERED_A_COMBAT_ZONE));
+
+    let _rx_c = ingame_player(&mut world, 3, 300, 0, 0, 0);
+    crate::game_loop::death::teleport_player(&mut world, 300, x, y, z);
+    crate::game_loop::death::handle_appearing(&mut world, 3);
+    let (ox, oy) = position(&world, 300);
+    assert!((ox - x).abs() > 5000 || (oy - y).abs() > 5000, "an outsider is sent to town, got ({ox}, {oy})");
 }
 
 /// `OlympiadArenaChange` moves an observer between stadiums and does nothing

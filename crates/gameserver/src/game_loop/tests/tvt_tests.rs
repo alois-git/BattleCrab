@@ -865,7 +865,7 @@ fn can_register_honours_every_ported_busy_gate() {
                 .mount_type = 2;
         }),
         ("fighting an olympiad bout", |w| {
-            w.olympiad.in_competition.insert(100);
+            start_olympiad_match(w, 100, 101);
         }),
     ];
 

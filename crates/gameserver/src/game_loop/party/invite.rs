@@ -241,7 +241,7 @@ pub(crate) fn handle_request_join_party(world: &mut World, client_id: u32, body:
     }
     // CT_0 only lets two players of the same game *and side* group; Interlude
     // matches are 1-vs-1, so any participant is refused.
-    let in_olympiad = |oid: i32| world.olympiad.in_competition.contains(&oid);
+    let in_olympiad = |oid: i32| crate::game_loop::olympiad::in_match(world, oid);
     if in_olympiad(target) || in_olympiad(requestor) {
         crate::game_loop::helpers::send_message_to_player(
             world,
