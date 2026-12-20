@@ -27,6 +27,7 @@ mod engine;
 mod quest_window;
 mod shops;
 mod trials;
+mod ct0_q999;
 mod tutorial;
 
 use super::*;
