@@ -373,23 +373,12 @@ Kept CT_0 bugs:
   Ordeal Necklace and the Ragna Chief Notice.
 - Q233: Orim checks the sum of the three trophies (>= 30) but takes 10 of
   each.
-- Q234: the weapon-exchange bypasses check no cond, so any quest state can
-  trade a B-grade weapon for an A-grade one plus a Star of Destiny (pinned
-  by a test).
-- Q420: Mimyu's hatching bypasses (`30747-12/13/14`) check no quest step.
-  Java only accepts bypasses from pages it served, but this port does not
-  check that, so any player with the quest window open (CREATED state) can
-  send `30747-13` and get a Dragonflute of Twilight (pinned by a test).
 - Q335: Tor hands out any request id sent as a bypass, listed or not, as
   often as asked (pinned by a test). Java only accepts links of a page it
   served.
 - Q354: the kill picks a started party member (the killer counted three
   times) but gives the teeth and map fragments to the killer, who may not
   have the quest (pinned by a test).
-- Q362: Java's `event.equals("30957-7.htm") || event.equals("30957-8.htm")
-  && st.isCond(5)` checks cond 5 only for `-8`, so the `30957-7` link pays
-  10,000 adena and the Theme of Journey in any state, as often as it is sent
-  (pinned by a test).
 - Q355, Q360: any quest state counts for the kill drops, even a merely
   created one (the player has only talked to the NPC).
 - Q348: one Angel Killer, Elberoth and Shadow Fang at a time, shared by every
@@ -434,7 +423,7 @@ which the leader lookup already makes.
 Q421 moves the hatchling's pet row to the strider bugle in memory too
 (`PlayerPets`), since this port keeps the rows loaded from login. Q422's
 `Pk` bypass with the Penitent Manacles gone serves no page (Java throws).
-Q347 is fixed too (on the user's word): Brunon pays at cond 6, when the calculator is actually held, not CT_0's unreachable cond 4. Q335 is fixed where CT_0 is broken: its script never creates a quest state
+Q234 is fixed (on the user's word): the weapon-exchange links need cond 10; CT_0 checks no cond, so any quest state could trade a B-grade weapon for an A-grade one and a Star of Destiny. Q420 is fixed (on the user's word): Mimyu's hatching links (`30747-12/13/14`) need cond 7; CT_0 checks no step, so any player could send `30747-13` for a free Dragonflute. Q362 is fixed (on the user's word): Swan's `30957-7` reward link needs cond 5, like `30957-8`; CT_0's `a || b && c` let it pay in any state. Q347 is fixed too (on the user's word): Brunon pays at cond 6, when the calculator is actually held, not CT_0's unreachable cond 4. Q335 is fixed where CT_0 is broken: its script never creates a quest state
 and tests the state numbers of an older L2J (1 = created, 2 = started; on
 CT_0 they mean STARTED and COMPLETED), so CT_0's quest cannot be started.
 The port creates the state on talk and reads 1 as CREATED and 2 as STARTED.

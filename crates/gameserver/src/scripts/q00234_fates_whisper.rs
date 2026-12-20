@@ -1,11 +1,10 @@
 //! Fate's Whisper (234) — CT_0 port of
 //! `dist/game/data/scripts/quests/Q00234_FatesWhisper/Q00234_FatesWhisper.java`.
 //!
-//! CT_0 bug kept: the `selectBGrade_` / `confirmWeapon` / `selectAGrade_`
-//! bypasses check no cond, only that a quest state exists. A player who has
-//! talked to Maestro Reorin can pick and confirm a B-grade weapon at any
-//! cond and trade it for the A-grade one and the Star of Destiny, which
-//! ends the quest.
+//! Fixed on the user's word: CT_0's `selectBGrade_` / `confirmWeapon` /
+//! `selectAGrade_` bypasses check no cond, so a player who had only talked
+//! to Maestro Reorin could trade a B-grade weapon for an A-grade one and the
+//! Star of Destiny. The port needs cond 10, where Reorin offers the lists.
 
 use crate::game_loop::quests::{QuestCtx, QuestScript, QuestSound};
 use crate::model::quest::state;
@@ -105,6 +104,12 @@ impl QuestScript for Q00234FatesWhisper {
         } else if event == "30833-01b.htm" && ctx.is_cond(6) {
             ctx.set_cond(7, true);
             ctx.give_items(PIPETTE_KNIFE, 1);
+        } else if (event.starts_with("selectBGrade_")
+            || event.starts_with("confirmWeapon")
+            || event.starts_with("selectAGrade_"))
+            && !ctx.is_cond(10)
+        {
+            return None;
         } else if let Some(b_grade_id) = event.strip_prefix("selectBGrade_") {
             if ctx.get_int("bypass") == 1 {
                 return None;

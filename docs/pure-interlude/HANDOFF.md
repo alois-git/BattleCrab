@@ -86,6 +86,10 @@ Merged into `pure-interlude` (each from an agent worktree branch, then verified:
   `npc_is_absorbed`, `reset_absorbers`, `npc_name`,
   `within_party_range_of_player`. Q347 made finishable on the user's word.
   258/344 ported.
+- Exploits closed on the user's word: Q362's reward link, Q420's hatching
+  links and Q234's weapon exchange now check their quest step (CT_0 relies
+  on Java accepting only bypasses from pages it served, which this port does
+  not check).
 - Next: the rest of the inventory in number order (Q363 on), one agent at a
   time. Q999 Tutorial + `ai/others/NewbieHelper` is the
   tutorial's missing NPC half.

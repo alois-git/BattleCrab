@@ -210,6 +210,12 @@ impl QuestScript for Q00420LittleWing {
         if !ctx.has_qs() {
             return Some(htmltext);
         }
+        // CT_0 checks no quest step on the hatching links, so any player who
+        // sent one got a Dragonflute; fixed to need cond 7, where Mimyu
+        // offers them.
+        if matches!(event, "30747-12.htm" | "30747-13.htm" | "30747-14.htm") && !ctx.is_cond(7) {
+            return None;
+        }
         match event {
             "30829-02.htm" => {
                 if ctx.is_created() && ctx.player_level() >= MIN_LEVEL {

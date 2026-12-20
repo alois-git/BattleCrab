@@ -1484,10 +1484,10 @@ fn q00234_fates_whisper() {
     assert!(quest_completed(&w, PLAYER, Q));
 }
 
-/// CT_0 bug kept: the weapon bypasses check no cond — straight from cond 1
-/// to the A-grade weapon and the Star of Destiny.
+/// CT_0's weapon bypasses check no cond; the port needs cond 10, so nothing
+/// is traded at cond 1.
 #[test]
-fn q00234_gates_and_the_weapon_bypass_at_any_cond() {
+fn q00234_gates_and_the_weapon_bypass_needs_cond_10() {
     const Q: &str = "Q00234_FatesWhisper";
     let (mut w, mut rx, n) = setup(74, &q234_items(), &[31002]);
     register_npc(&mut w, 31027, "Folk", 40);
@@ -1499,13 +1499,13 @@ fn q00234_gates_and_the_weapon_bypass_at_any_cond() {
     assert_eq!(npcs_of(&mut w, 31027).len(), 1);
     set_level(&mut w, 75);
     event_page!(w, rx, n[0], Q, "31002-03.htm", "31002-03.htm");
-    event_page!(w, rx, n[0], Q, "selectAGrade_80", "31002-16.htm");
-    event(&mut w, &mut rx, Q, "selectBGrade_79");
-    event(&mut w, &mut rx, Q, "confirmWeapon");
+    assert_eq!(quest_cond(&w, PLAYER, Q), Some(1));
     give(&mut w, 79, 1);
-    event(&mut w, &mut rx, Q, "selectAGrade_80");
-    assert_eq!((item_count(&w, PLAYER, 80), item_count(&w, PLAYER, 5011)), (1, 1));
-    assert!(quest_completed(&w, PLAYER, Q));
+    for link in ["selectAGrade_80", "selectBGrade_79", "confirmWeapon", "selectAGrade_80"] {
+        assert_eq!(event(&mut w, &mut rx, Q, link), None, "{link}");
+    }
+    assert_eq!((item_count(&w, PLAYER, 79), item_count(&w, PLAYER, 80), item_count(&w, PLAYER, 5011)), (1, 0, 0));
+    assert!(!quest_completed(&w, PLAYER, Q));
 }
 
 // ---------------------------------------------------------------------------
