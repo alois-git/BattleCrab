@@ -349,8 +349,28 @@ pub mod q00505_blood_offering;
 pub mod q00508_a_clans_reputation;
 pub mod q00509_a_clans_fame;
 pub mod q00510_a_clans_prestige;
+pub mod q00601_watching_eyes;
+pub mod q00602_shadow_of_light;
+pub mod q00603_daimon_the_white_eyed_part1;
+pub mod q00604_daimon_the_white_eyed_part2;
+pub mod q00605_alliance_with_ketra_orcs;
+pub mod q00606_battle_against_varka_silenos;
+pub mod q00607_prove_your_courage_ketra;
+pub mod q00608_slay_the_enemy_commander_ketra;
+pub mod q00609_magical_power_of_water_part1;
+pub mod q00610_magical_power_of_water_part2;
+pub mod q00611_alliance_with_varka_silenos;
+pub mod q00612_battle_against_ketra_orcs;
+pub mod q00613_prove_your_courage_varka;
+pub mod q00614_slay_the_enemy_commander_varka;
+pub mod q00615_magical_power_of_fire_part1;
+pub mod q00616_magical_power_of_fire_part2;
+pub mod q00617_gather_the_flames;
+pub mod q00618_into_the_flame;
+pub mod q00619_relics_of_the_old_empire;
 pub mod q00641_attack_sailren;
 pub mod q00652_an_aged_ex_adventurer;
+pub mod ketra_varka_quests;
 pub mod quest_bingo;
 pub mod quest_common;
 pub mod saga;
@@ -665,6 +685,25 @@ pub fn build_registry(soul_crystal_npc_ids: Vec<i32>) -> QuestRegistry {
         Arc::new(q00508_a_clans_reputation::Q00508AClansReputation),
         Arc::new(q00509_a_clans_fame::Q00509AClansFame),
         Arc::new(q00510_a_clans_prestige::Q00510AClansPrestige),
+        Arc::new(q00601_watching_eyes::Q00601WatchingEyes),
+        Arc::new(q00602_shadow_of_light::Q00602ShadowOfLight),
+        Arc::new(q00603_daimon_the_white_eyed_part1::Q00603DaimonTheWhiteEyedPart1),
+        Arc::new(q00604_daimon_the_white_eyed_part2::Q00604DaimonTheWhiteEyedPart2),
+        Arc::new(q00605_alliance_with_ketra_orcs::QUEST),
+        Arc::new(q00606_battle_against_varka_silenos::QUEST),
+        Arc::new(q00607_prove_your_courage_ketra::QUEST),
+        Arc::new(q00608_slay_the_enemy_commander_ketra::QUEST),
+        Arc::new(q00609_magical_power_of_water_part1::QUEST),
+        Arc::new(q00610_magical_power_of_water_part2::QUEST),
+        Arc::new(q00611_alliance_with_varka_silenos::QUEST),
+        Arc::new(q00612_battle_against_ketra_orcs::QUEST),
+        Arc::new(q00613_prove_your_courage_varka::QUEST),
+        Arc::new(q00614_slay_the_enemy_commander_varka::QUEST),
+        Arc::new(q00615_magical_power_of_fire_part1::QUEST),
+        Arc::new(q00616_magical_power_of_fire_part2::QUEST),
+        Arc::new(q00617_gather_the_flames::Q00617GatherTheFlames),
+        Arc::new(q00618_into_the_flame::Q00618IntoTheFlame),
+        Arc::new(q00619_relics_of_the_old_empire::Q00619RelicsOfTheOldEmpire),
         Arc::new(q00370_an_elder_sows_seeds::Q00370AnElderSowsSeeds),
         Arc::new(q00371_shrieks_of_ghosts::Q00371ShrieksOfGhosts),
         Arc::new(q00372_legacy_of_insolence::Q00372LegacyOfInsolence),
