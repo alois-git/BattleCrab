@@ -406,6 +406,8 @@ pub mod q00655_a_grand_plan_for_taming_wild_beasts;
 pub mod q00659_id_rather_be_collecting_fairy_breath;
 pub mod q00660_aiding_the_floran_village;
 pub mod q00661_making_the_harvest_grounds_safe;
+pub mod q00662_a_game_of_cards;
+pub mod q00663_seductive_whispers;
 pub mod q00688_defeat_the_elrokian_raiders;
 pub mod ketra_varka_quests;
 pub mod quest_bingo;
@@ -669,6 +671,8 @@ pub fn build_registry(soul_crystal_npc_ids: Vec<i32>) -> QuestRegistry {
         Arc::new(q00659_id_rather_be_collecting_fairy_breath::Q00659IdRatherBeCollectingFairyBreath),
         Arc::new(q00660_aiding_the_floran_village::Q00660AidingTheFloranVillage),
         Arc::new(q00661_making_the_harvest_grounds_safe::Q00661MakingTheHarvestGroundsSafe),
+        Arc::new(q00662_a_game_of_cards::Q00662AGameOfCards),
+        Arc::new(q00663_seductive_whispers::Q00663SeductiveWhispers),
         Arc::new(q00688_defeat_the_elrokian_raiders::Q00688DefeatTheElrokianRaiders),
         Arc::new(q00110_to_the_primeval_isle::Q00110ToThePrimevalIsle),
         Arc::new(q00124_meeting_the_elroki::Q00124MeetingTheElroki),

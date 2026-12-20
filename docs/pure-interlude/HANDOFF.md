@@ -118,7 +118,9 @@ Merged into `pure-interlude` (each from an agent worktree branch, then verified:
   `active_quest_count`, `party_or_self`/`within_3d_of_npc`,
   `broadcast_npc_self_cast`, `clan_owns_hall`. Q655 waits for clan-hall
   sieges (`TODO(clanhall-siege)`). 341/344 ported.
-- Next: Q662 and Q663 (card games), then Q999 Tutorial, one agent at a
+- Quests Q662–Q663 (branch `quests-q662-q663`): Klump's and Wilbert's card
+  games ported, 2 tests in `quests_tests/ct0_q662_q663.rs`. 343/344 ported.
+- Next: Q999 Tutorial (with CT_0's newbie helpers), one agent at a
   time. Q999 Tutorial + `ai/others/NewbieHelper` is the
   tutorial's missing NPC half.
 Later idea (user): a C4 (protocol 660) variant — Mobius C4 is CT_0 minus augmentation/duels/cursed weapons/
