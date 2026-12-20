@@ -91,3 +91,15 @@ fn clan_trader_needs_a_clan() {
     assert_eq!(first_talk(&mut w, &mut rx, n[0], 32024), Some(ai_page("ClanTrader", "32024-01.html", n[0])));
     assert_eq!(event(&mut w, &mut rx, "ClanTrader", "repinfo"), None, "clanless");
 }
+
+#[test]
+fn town_pets_wander_near_their_spawn() {
+    let (mut w, _rx, n) = setup(10, &[], &[31205]); // Katz, at (50, 0)
+    let key = ("TownPets", "move".to_string(), n[0], 0);
+    quests::notify_spawn(&mut w, n[0], 31205);
+    let seq = *w.script_timers.get(&key).expect("move timer on spawn");
+    w.force_rolls([100, 0]); // spawn + (50, -50)
+    quests::handle_script_timer(&mut w, "TownPets", "move".into(), n[0], 0, seq, 0);
+    let seq2 = *w.script_timers.get(&key).expect("rescheduled");
+    assert_ne!(seq, seq2, "the next move is queued");
+}

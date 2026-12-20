@@ -62,6 +62,7 @@ pub mod dorian;
 pub mod guild_master;
 pub mod kier;
 pub mod selina;
+pub mod town_pets;
 pub mod newbie_helper;
 pub mod newbie_travel_token;
 pub mod nobless_master;
@@ -817,6 +818,7 @@ pub fn build_registry(soul_crystal_npc_ids: Vec<i32>) -> QuestRegistry {
         Arc::new(kier::Kier),
         Arc::new(selina::Selina),
         Arc::new(clan_trader::ClanTrader),
+        Arc::new(town_pets::TownPets),
         Arc::new(newbie_helper::NewbieHelper),
         Arc::new(newbie_travel_token::NewbieTravelToken),
         Arc::new(q00999_tutorial::Q00999Tutorial),
