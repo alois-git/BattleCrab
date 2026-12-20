@@ -72,10 +72,6 @@ const UNWRITTEN_TABLES: &[(&str, &str)] = &[
     ("item_variables", "the port has no per-item variable store"),
     ("mods_wedding", "the wedding mod is custom content"),
     (
-        "olympiad_fights",
-        "per-match history rows; the port keeps no fight log",
-    ),
-    (
         "party_matching_history",
         "party-matching history is post-Interlude",
     ),

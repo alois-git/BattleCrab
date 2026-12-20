@@ -1,7 +1,6 @@
 //! Season transitions: noble ranks, trade points, the olympiad-end crowning,
 //! the end-of-month snapshot, leaderboards and the validation-day end.
 
-use super::LEADER_BOARD_LIMIT;
 use super::UNCLAIMED_POINTS_VAR;
 use super::arm_comp_schedule;
 use super::compute_heroes;
@@ -18,94 +17,38 @@ use crate::network::server_packets::SmParam;
 use crate::network::server_packets::sm_ids;
 use crate::scheduler::ScheduledTask;
 use crate::world::World;
-/// `Olympiad.loadNoblesRank`: rank the classified nobles (≥ 10 matches) by points
-/// into percentile tiers — 1 (top 1 %), 2 (10 %), 3 (25 %), 4 (50 %), 5 (rest).
-fn compute_noble_ranks(world: &World) -> std::collections::HashMap<i32, u8> {
-    let mut classified: Vec<(i32, i32)> = world
+/// Matches a noble needs in the round to be ranked and paid gate passes
+/// (`GET_ALL_CLASSIFIED_NOBLESS`).
+const MIN_MATCHES_FOR_PASSES: i32 = 9;
+/// Matches a noble needs to appear on the ranking page.
+const MIN_MATCHES_FOR_LEADER_BOARD: i32 = 4;
+/// The ranking page shows ten names, more while the points tie, never past
+/// the query's `LIMIT 15`.
+const LEADER_BOARD_NAMES: usize = 10;
+const LEADER_BOARD_ROWS: usize = 15;
+
+/// `Olympiad.loadNoblesRank` + `getNoblessePasses`: every noble with at least
+/// 9 matches and some points banks them as gate-pass points on the
+/// `UNCLAIMED_OLYMPIAD_POINTS` variable (a claimed hero adds
+/// `OlympiadHeroPoints`), and their round points drop to 0. The 1–5 rank
+/// tiers CT_0 computes only gate who is paid, so they are not kept.
+fn store_noblesse_passes(world: &mut World) {
+    let classified: Vec<i32> = world
         .olympiad
         .nobles
         .iter()
-        .filter(|(_, n)| n.comp_done >= world.cfg.olympiad.min_matches_for_points)
-        .map(|(&id, n)| (id, n.points))
+        .filter(|(_, n)| n.comp_done >= MIN_MATCHES_FOR_PASSES && n.points > 0)
+        .map(|(&id, _)| id)
         .collect();
-    // Highest points first (Java orders the query by points DESC).
-    classified.sort_by_key(|b| std::cmp::Reverse(b.1));
-
-    let total = classified.len() as f64;
-    let mut r1 = (total * 0.01).round() as usize;
-    let mut r2 = (total * 0.10).round() as usize;
-    let mut r3 = (total * 0.25).round() as usize;
-    let mut r4 = (total * 0.50).round() as usize;
-    if r1 == 0 {
-        r1 = 1;
-        r2 += 1;
-        r3 += 1;
-        r4 += 1;
-    }
-
-    let mut ranks = std::collections::HashMap::new();
-    for (i, (id, _)) in classified.iter().enumerate() {
-        let place = i + 1; // 1-based, like Java's `place++`
-        let rank = if place <= r1 {
-            1
-        } else if place <= r2 {
-            2
-        } else if place <= r3 {
-            3
-        } else if place <= r4 {
-            4
-        } else {
-            5
-        };
-        ranks.insert(*id, rank);
-    }
-    ranks
-}
-
-/// `Olympiad.getOlympiadTradePoint`: the points a noble may exchange for marks —
-/// a hero bonus plus a rank bonus. Zero for the unranked or point-less.
-fn olympiad_trade_point(
-    world: &World,
-    ranks: &std::collections::HashMap<i32, u8>,
-    object_id: i32,
-) -> i32 {
-    let Some(&rank) = ranks.get(&object_id) else {
-        return 0;
-    };
-    if world
-        .olympiad
-        .nobles
-        .get(&object_id)
-        .map_or(0, |n| n.points)
-        == 0
-    {
-        return 0;
-    }
-    // Java `isHero(objectId) || isUnclaimedHero(objectId)` — the trade bonus
-    // rides the crown, not the claim, so a hero who has not been to the monument
-    // yet still exchanges at the hero rate.
-    let hero = if world.olympiad.is_crowned(object_id) {
-        world.cfg.olympiad.hero_points
-    } else {
-        0
-    };
-    hero + world.cfg.olympiad.rank_points[(rank as usize) - 1]
-}
-
-/// After a round ends, bank each noble's exchangeable points on their
-/// `UNCLAIMED_OLYMPIAD_POINTS` variable (Java `loadNoblesRank`'s reward loop) —
-/// on the live component for online nobles, straight to `character_variables`
-/// for offline ones.
-fn store_trade_points(world: &mut World) {
-    let ranks = compute_noble_ranks(world);
-    let ids: Vec<i32> = world.olympiad.nobles.keys().copied().collect();
-    for oid in ids {
-        let points = olympiad_trade_point(world, &ranks, oid);
-        if points <= 0 {
+    let hero_points = world.cfg.olympiad.hero_points;
+    for oid in classified {
+        let hero = world.olympiad.is_hero(oid);
+        let Some(noble) = world.olympiad.nobles.get_mut(&oid) else {
             continue;
-        }
-        if !crate::game_loop::helpers::set_player_var_int(world, oid, UNCLAIMED_POINTS_VAR, points)
-        {
+        };
+        let points = noble.points + if hero { hero_points } else { 0 };
+        noble.points = 0;
+        if !crate::game_loop::helpers::set_player_var_int(world, oid, UNCLAIMED_POINTS_VAR, points) {
             let _ = world.db.send(DbCommand::StoreCharVar {
                 char_id: oid,
                 var: UNCLAIMED_POINTS_VAR.to_string(),
@@ -121,6 +64,12 @@ pub(crate) fn handle_olympiad_end(world: &mut World) {
     if world.olympiad.period != 0 {
         return;
     }
+    let ended = sp::system_message_with(
+        sm_ids::PERIOD_S1_OF_THE_GRAND_OLYMPIAD_GAMES_HAS_NOW_ENDED,
+        &[SmParam::Int(world.olympiad.current_cycle)],
+    );
+    world.broadcast_to_all_online(&ended);
+    crate::game_loop::helpers::announce_to_all_online(world, "Olympiad Validation Period has began");
     world.olympiad.period = 1;
 
     // Uncrown the previous cycle's (online) heroes, then crown the new ones.
@@ -197,15 +146,6 @@ pub(crate) fn handle_olympiad_end(world: &mut World) {
     world.olympiad.claimed_heroes.clear();
     let _ = world.db.send(DbCommand::SaveHeroes { heroes: hero_rows });
 
-    // Bank each noble's exchangeable points for the mark exchange at the manager.
-    store_trade_points(world);
-    // Announce the round's end to everyone online.
-    let announce = sp::system_message_with(
-        sm_ids::PERIOD_S1_OF_THE_GRAND_OLYMPIAD_GAMES_HAS_NOW_ENDED,
-        &[SmParam::Int(world.olympiad.current_cycle)],
-    );
-    world.broadcast_to_all_online(&announce);
-
     let now = commons::util::now_millis();
     let validation_period = world.cfg.olympiad.validation_period_ms;
     world.olympiad.validation_end = now + validation_period;
@@ -215,6 +155,7 @@ pub(crate) fn handle_olympiad_end(world: &mut World) {
     // until the next round ends. The DB half rides the same channel behind
     // `save_all`'s `SaveOlympiad`, so it copies rows that are already written.
     snapshot_eom(world);
+    store_noblesse_passes(world);
     world.scheduler.schedule(
         fire_at(world, validation_period),
         ScheduledTask::OlympiadValidationEnd,
@@ -239,39 +180,63 @@ fn snapshot_eom(world: &mut World) {
     let _ = world.db.send(DbCommand::SnapshotOlympiadEom);
 }
 
-/// Java `Olympiad.getClassLeaderBoard(classId)` — the top ten of the last
-/// completed cycle for one class: at least `AltOlyMinMatchesForPoints` matches,
-/// ordered by points, then matches played, then wins, all descending. The
-/// Soulhound branch (class 132/133) is Kamael-only and unreachable here.
+/// `Olympiad.getClassLeaderBoard`: the class's nobles of the last completed
+/// round (`OlympiadShowMonthlyWinners`, else the live round) with at least 4
+/// matches, by points, matches and wins; ten names, more while the points
+/// tie, then sorted by name.
 pub(crate) fn class_leader_board(world: &World, class_id: i32) -> Vec<String> {
-    let mut rows: Vec<&OlympiadEomRow> = world
-        .olympiad
-        .eom_nobles
-        .iter()
-        .filter(|n| {
-            n.class_id == class_id && n.comp_done >= world.cfg.olympiad.min_matches_for_points
-        })
-        .collect();
+    let mut rows: Vec<OlympiadEomRow> = if world.cfg.olympiad.show_monthly_winners {
+        world.olympiad.eom_nobles.iter().filter(|n| n.class_id == class_id).cloned().collect()
+    } else {
+        world
+            .olympiad
+            .nobles
+            .values()
+            .filter(|n| n.class_id == class_id)
+            .map(|n| OlympiadEomRow {
+                class_id: n.class_id,
+                name: n.name.clone(),
+                points: n.points,
+                comp_done: n.comp_done,
+                comp_won: n.comp_won,
+            })
+            .collect()
+    };
+    rows.retain(|n| n.comp_done >= MIN_MATCHES_FOR_LEADER_BOARD);
     rows.sort_by(|a, b| {
         b.points
             .cmp(&a.points)
             .then(b.comp_done.cmp(&a.comp_done))
             .then(b.comp_won.cmp(&a.comp_won))
     });
-    rows.into_iter()
-        .take(LEADER_BOARD_LIMIT)
-        .map(|n| n.name.clone())
-        .collect()
+    let mut names: Vec<String> = Vec::new();
+    let mut last_points = 0;
+    for row in rows.into_iter().take(LEADER_BOARD_ROWS) {
+        if names.len() >= LEADER_BOARD_NAMES && row.points != last_points {
+            break;
+        }
+        last_points = row.points;
+        names.push(row.name);
+    }
+    names.sort_by_key(|n| n.to_lowercase());
+    names
 }
 
 /// `ValidationEndTask`: the validation period ends — start a new cycle's
 /// competition period with a clean noble table.
 pub(crate) fn handle_validation_end(world: &mut World) {
+    crate::game_loop::helpers::announce_to_all_online(world, "Olympiad Validation Period has ended");
     world.olympiad.period = 0;
     world.olympiad.current_cycle += 1;
     world.olympiad.nobles.clear(); // `deleteNobles` (TRUNCATE olympiad_nobles)
     let now = commons::util::now_millis();
     world.olympiad.olympiad_end = next_olympiad_end(&world.cfg.olympiad, now);
+    world.olympiad.next_weekly_change = now + world.cfg.olympiad.weekly_period_ms;
+    let started = sp::system_message_with(
+        sm_ids::PERIOD_S1_OF_THE_GRAND_OLYMPIAD_GAMES_HAS_STARTED,
+        &[SmParam::Int(world.olympiad.current_cycle)],
+    );
+    world.broadcast_to_all_online(&started);
     save_all(world);
     tracing::info!(
         "Olympiad: validation ended; cycle {} begins.",

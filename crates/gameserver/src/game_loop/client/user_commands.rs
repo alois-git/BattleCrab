@@ -585,11 +585,10 @@ fn clan_penalty(world: &World, client_id: u32, object_id: i32) {
     helpers::send_to_client(world, client_id, server_packets::npc_html_message(0, &html));
 }
 
-/// Port of `usercommandhandlers/OlympiadStat.java`: the *target's* Olympiad
-/// record (Java reads the command user's own match counts but the **target's**
-/// points — a quirk kept), plus this week's remaining matches.
+/// CT_0 `handlers/chat/commands/user/OlympiadStat` (command 109): the noble's
+/// own record this round.
 fn olympiad_stat(world: &World, client_id: u32, object_id: i32) {
-    if !crate::model::olympiad::OLYMPIAD_ENABLED {
+    if !world.cfg.olympiad.enabled {
         send_sm(
             world,
             client_id,
@@ -598,14 +597,11 @@ fn olympiad_stat(world: &World, client_id: u32, object_id: i32) {
         );
         return;
     }
-    // Java: the target must be a player who has completed the 2nd class transfer.
-    let target = crate::game_loop::combat::target::current(world, object_id).filter(|oid| {
-        world
-            .objects
-            .get_component::<crate::model::Player>(oid)
-            .is_some_and(|p| helpers::class_level(world, p.class_id) >= 2)
-    });
-    let Some(target) = target else {
+    let is_noble = world
+        .objects
+        .get_component::<crate::model::Player>(&object_id)
+        .is_some_and(|p| p.is_noble);
+    if !is_noble {
         send_sm(
             world,
             client_id,
@@ -613,14 +609,12 @@ fn olympiad_stat(world: &World, client_id: u32, object_id: i32) {
             &[],
         );
         return;
-    };
-    let stats = world.olympiad.nobles.get(&object_id);
-    let (done, won, lost) = stats.map_or((0, 0, 0), |n| (n.comp_done, n.comp_won, n.comp_lost));
-    let points = world
+    }
+    let (done, won, lost, points) = world
         .olympiad
         .nobles
-        .get(&target)
-        .map_or(world.cfg.olympiad.start_points, |n| n.points);
+        .get(&object_id)
+        .map_or((0, 0, 0, 0), |n| (n.comp_done, n.comp_won, n.comp_lost, n.points));
     send_sm(
         world,
         client_id,

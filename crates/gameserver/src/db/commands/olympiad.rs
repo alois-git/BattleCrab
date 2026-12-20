@@ -7,7 +7,7 @@ use models::entity;
 use models::sea_orm::ActiveValue::Set;
 use models::sea_orm::DatabaseConnection;
 use models::sea_orm::sea_query::OnConflict;
-use models::sea_orm::{ColumnTrait, EntityTrait, QueryFilter};
+use models::sea_orm::{ColumnTrait, EntityTrait, IntoActiveModel, QueryFilter};
 
 pub(super) async fn save_olympiad(
     db: &DatabaseConnection,
@@ -156,5 +156,13 @@ pub(super) async fn save_hero_diary(
         })
         .exec(db)
         .await,
+    );
+}
+
+pub(super) async fn save_olympiad_fight(db: &DatabaseConnection, fight: entity::olympiad_fights::Model) {
+    warn_err(
+        entity::olympiad_fights::Entity::insert(fight.into_active_model())
+            .exec(db)
+            .await,
     );
 }

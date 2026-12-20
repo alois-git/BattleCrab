@@ -387,6 +387,31 @@ pub(crate) async fn run(
             DbCommand::SaveHeroes { heroes } => olympiad::save_heroes(&db, heroes).await,
             DbCommand::SnapshotOlympiadEom => olympiad::snapshot_olympiad_eom(&db).await,
             DbCommand::ClaimHero { char_id } => olympiad::claim_hero(&db, char_id).await,
+            DbCommand::SaveOlympiadFight {
+                char_one_id,
+                char_two_id,
+                char_one_class,
+                char_two_class,
+                winner,
+                start_ms,
+                duration_ms,
+                classed,
+            } => {
+                olympiad::save_olympiad_fight(
+                    &db,
+                    entity::olympiad_fights::Model {
+                        char_one_id,
+                        char_two_id,
+                        char_one_class,
+                        char_two_class,
+                        winner,
+                        start: start_ms,
+                        time: duration_ms,
+                        classed: i32::from(classed),
+                    },
+                )
+                .await
+            }
             DbCommand::SaveHeroDiary {
                 char_id,
                 time,

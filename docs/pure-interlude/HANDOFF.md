@@ -142,12 +142,11 @@ Merged into `pure-interlude` (each from an agent worktree branch, then verified:
   the Seven Signs dungeon flag). HuntingGroundsTeleport, GatekeeperSpirit,
   SevenSignsDungeonGuard and the NpcBuffers/CabaleBuffer need the Seven
   Signs system first.
-- Olympiad: still the Classic port (non-classed only, `AltOly*` config with
-  Classic values, the `OlyManager` script whose `OlyManager-*.html` pages
-  CT_0 does not ship). CT_0 has classed + non-classed lists with 3/5 point
-  gates, the `OlympiadManager` NPC type (`OlympiadDesc`, `OlympiadNoble 1-10`,
-  `Olympiad 1-4`, `html/olympiad/*`), gate passes (6651) and `Olympiad.ini`
-  keys `Olympiad*`. Being re-ported next.
+- Olympiad: re-ported from CT_0 (`Olympiad.ini` keys, classed and
+  non-classed lists, the 22 stadiums, the `OlympiadManager` NPC type,
+  gate passes). What is still missing is listed in
+  `docs/pure-interlude/olympiad_port.md` (stadium zone rules, skill and item
+  restrictions on the port, `_match` hero fights, dualbox checks).
 - Next: the rest of the AI inventory (missing first, then re-ports of the
   Classic ones), then the missing systems below, one agent at a time.
   `dist/game/config` is still BattleCrab's Classic set: e.g.

@@ -285,6 +285,9 @@ pub enum ScheduledTask {
     OlympiadMatchTick {
         arena: usize,
     },
+    /// Olympiad: ten minutes before the window closes, tell everyone the
+    /// registration period has ended.
+    OlympiadRegistrationEnd,
     /// Olympiad: the monthly round ends (Java `OlympiadEndTask`) — enter the
     /// validation period and crown the new heroes.
     OlympiadEnd,

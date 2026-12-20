@@ -1098,10 +1098,10 @@ fn not_friend(world: &World, caster_oid: i32, candidate: i32) -> bool {
     if matches!((duel_of(caster), duel_of(target)), (Some(a), Some(b)) if a == b) {
         return true;
     }
-    // `isInOlympiadMode() && sameGameId` — one running match holds exactly two
-    // players here, so "both in a match" and "in the same match" coincide.
-    if crate::game_loop::olympiad::matches::same_match(world, caster, target) {
-        return true;
+    // `isInOlympiadMode() && sameGameId`, and no hostile skill before the
+    // fight starts (`SkillCaster`'s `isOlympiadStart` gate).
+    if let Some(allowed) = crate::game_loop::olympiad::matches::match_attack_rule(world, caster, target) {
+        return allowed;
     }
     if same_clan(world, caster, target) {
         return false;

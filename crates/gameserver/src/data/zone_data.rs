@@ -375,10 +375,13 @@ impl ZoneData {
             ("elven_mother_tree.xml", ZoneKind::MotherTree),
             ("custom_no_store.xml", ZoneKind::NoStore),
             ("no_summon_friend.xml", ZoneKind::NoSummonFriend),
+            // `olympiad_stadium.xml` is uniformly `OlympiadStadiumZone`, the
+            // 22 arenas, loaded as PvP zones.
+            ("olympiad_stadium.xml", ZoneKind::Pvp),
             // CT_0 ships no `landing.xml`; the `LandingZone` kind stays for
             // the test/synthetic hook. Not loaded either, because their kind
             // is not ported (see `docs/PURE_INTERLUDE.md`): `custom_town.xml`
-            // (`TownZone`), `no_pvp.xml` (`NoPvPZone`), `olympiad_stadium.xml`,
+            // (`TownZone`), `no_pvp.xml` (`NoPvPZone`),
             // `clanhall_teleport.xml` (`ResidenceHallTeleportZone`), and the
             // clan-hall siege files `clan_hall_hq.xml`/`clan_hall_siege.xml`,
             // which belong to the absent clan-hall siege system.
@@ -644,6 +647,10 @@ fn kind_from_type(ty: &str) -> Option<ZoneKind> {
         "FishingZone" => ZoneKind::Fishing,
         "NoRestartZone" => ZoneKind::NoRestart,
         "ArenaZone" => ZoneKind::Pvp,
+        // CT_0 `OlympiadStadiumZone` sets `ZoneId.PVP` on whoever enters; its
+        // no-restart / no-bookmark / no-landing / no-summon-friend flags and
+        // the oust of outsiders are not ported (see `olympiad_port.md`).
+        "OlympiadStadiumZone" => ZoneKind::Pvp,
         "SiegeZone" => ZoneKind::Siege,
         "EffectZone" => ZoneKind::Effect,
         "DamageZone" => ZoneKind::Damage,
@@ -923,8 +930,8 @@ mod tests {
         // + 20 swamp + 40 script (custom_script 5, custom_boss 10 `BossZone`,
         // dummy 24, zone 1) + 43 clan hall + 8 derby + 3 jail + 9 residence
         // teleport + 121 tax + 19 hq + 9 castle + 7 condition + 6 mother tree
-        // + 28 no_store + 28 no_summon_friend = 1178.
-        assert_eq!(data.zones.len(), 1178);
+        // + 28 no_store + 28 no_summon_friend + 22 olympiad stadium (pvp) = 1200.
+        assert_eq!(data.zones.len(), 1200);
         let count = |k: ZoneKind| data.zones.iter().filter(|z| z.kind == k).count();
         assert_eq!(count(ZoneKind::MotherTree), 6);
         assert_eq!(count(ZoneKind::NoStore), 28);
@@ -995,7 +1002,7 @@ mod tests {
         assert_eq!(count(ZoneKind::Water), 440);
         assert_eq!(count(ZoneKind::Fishing), 43, "fishing.xml");
         assert_eq!(count(ZoneKind::NoRestart), 39);
-        assert_eq!(count(ZoneKind::Pvp), 8);
+        assert_eq!(count(ZoneKind::Pvp), 30, "arenas 8 + olympiad stadiums 22");
         assert_eq!(count(ZoneKind::Siege), 9);
         assert_eq!(count(ZoneKind::Effect), 153);
         assert_eq!(count(ZoneKind::Damage), 36);

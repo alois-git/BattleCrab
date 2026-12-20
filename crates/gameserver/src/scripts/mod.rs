@@ -70,7 +70,6 @@ pub mod newbie_travel_token;
 pub mod nobless_master;
 pub mod npc_location_info;
 pub mod oly_buffer;
-mod oly_manager;
 mod pagan_keys;
 mod pagan_teleporters;
 mod plains_of_dion;
@@ -846,7 +845,6 @@ pub fn build_registry(soul_crystal_npc_ids: Vec<i32>, berserker_kill_ids: Vec<i3
         Arc::new(tutorial::Tutorial),
         Arc::new(wyvern_manager::WyvernManager),
         Arc::new(oly_buffer::OlyBuffer),
-        Arc::new(oly_manager::OlyManager),
         Arc::new(monument_of_heroes::MonumentOfHeroes),
         Arc::new(nobless_master::NoblessMaster),
         Arc::new(shadow_weapons::ShadowWeapons),
