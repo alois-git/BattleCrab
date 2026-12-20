@@ -40,6 +40,11 @@ pub enum ZoneKind {
     /// Java `ArenaZone` → `ZoneId.PVP`: free-for-all areas where players are
     /// auto-attackable and hostile actions don't raise a flag.
     Pvp,
+    /// Java `OlympiadStadiumZone` (`olympiad_stadium.xml`): one of the 22
+    /// stadiums. It is a PvP and no-restart zone (both bits), no landing and
+    /// no Summon Friend (asked by geometry), and only fighters, observers and
+    /// GMs may stay in it.
+    OlympiadStadium,
     /// Java `SiegeZone` → `ZoneId.SIEGE`: a castle's battlefield. Only "active"
     /// (auto-attackable) while that castle's siege is in progress; the
     /// [`Zone::castle_id`] ties the zone to its siege.
@@ -131,6 +136,7 @@ impl ZoneKind {
             ZoneKind::Water => 2,
             ZoneKind::NoRestart => 4,
             ZoneKind::Pvp => 8,
+            ZoneKind::OlympiadStadium => ZoneKind::Pvp.bit() | ZoneKind::NoRestart.bit(),
             ZoneKind::Siege => 16,
             // `ZoneId.ALTERED` — Java sets it on any player inside an
             // EffectZone. Nothing reads it yet, but the bit keeps the
@@ -376,8 +382,8 @@ impl ZoneData {
             ("custom_no_store.xml", ZoneKind::NoStore),
             ("no_summon_friend.xml", ZoneKind::NoSummonFriend),
             // `olympiad_stadium.xml` is uniformly `OlympiadStadiumZone`, the
-            // 22 arenas, loaded as PvP zones.
-            ("olympiad_stadium.xml", ZoneKind::Pvp),
+            // 22 stadiums.
+            ("olympiad_stadium.xml", ZoneKind::OlympiadStadium),
             // CT_0 ships no `landing.xml`; the `LandingZone` kind stays for
             // the test/synthetic hook. Not loaded either, because their kind
             // is not ported (see `docs/PURE_INTERLUDE.md`): `custom_town.xml`
@@ -563,7 +569,7 @@ impl ZoneData {
     /// here.
     pub fn in_no_landing_zone(&self, x: i32, y: i32, z: i32) -> bool {
         self.zones_at(x, y, z)
-            .any(|zn| zn.kind == ZoneKind::NoLanding)
+            .any(|zn| matches!(zn.kind, ZoneKind::NoLanding | ZoneKind::OlympiadStadium))
     }
 
     /// Whether `(x, y, z)` is inside a `JailZone` (Java `isInsideZone(ZoneId
@@ -609,10 +615,15 @@ impl ZoneData {
             .any(|zn| zn.kind == ZoneKind::NoStore)
     }
 
+    /// Whether `(x, y, z)` is inside an Olympiad stadium.
+    pub fn in_olympiad_stadium(&self, x: i32, y: i32, z: i32) -> bool {
+        self.zones_at(x, y, z).any(|zn| zn.kind == ZoneKind::OlympiadStadium)
+    }
+
     /// Java `isInsideZone(ZoneId.NO_SUMMON_FRIEND)`.
     pub fn in_no_summon_friend_zone(&self, x: i32, y: i32, z: i32) -> bool {
         self.zones_at(x, y, z)
-            .any(|zn| zn.kind == ZoneKind::NoSummonFriend)
+            .any(|zn| matches!(zn.kind, ZoneKind::NoSummonFriend | ZoneKind::OlympiadStadium))
     }
 
     /// Java `isInsideZone(ZoneId.LANDING)`.
@@ -647,10 +658,7 @@ fn kind_from_type(ty: &str) -> Option<ZoneKind> {
         "FishingZone" => ZoneKind::Fishing,
         "NoRestartZone" => ZoneKind::NoRestart,
         "ArenaZone" => ZoneKind::Pvp,
-        // CT_0 `OlympiadStadiumZone` sets `ZoneId.PVP` on whoever enters; its
-        // no-restart / no-bookmark / no-landing / no-summon-friend flags and
-        // the oust of outsiders are not ported (see `olympiad_port.md`).
-        "OlympiadStadiumZone" => ZoneKind::Pvp,
+        "OlympiadStadiumZone" => ZoneKind::OlympiadStadium,
         "SiegeZone" => ZoneKind::Siege,
         "EffectZone" => ZoneKind::Effect,
         "DamageZone" => ZoneKind::Damage,
@@ -930,7 +938,7 @@ mod tests {
         // + 20 swamp + 40 script (custom_script 5, custom_boss 10 `BossZone`,
         // dummy 24, zone 1) + 43 clan hall + 8 derby + 3 jail + 9 residence
         // teleport + 121 tax + 19 hq + 9 castle + 7 condition + 6 mother tree
-        // + 28 no_store + 28 no_summon_friend + 22 olympiad stadium (pvp) = 1200.
+        // + 28 no_store + 28 no_summon_friend + 22 olympiad stadium = 1200.
         assert_eq!(data.zones.len(), 1200);
         let count = |k: ZoneKind| data.zones.iter().filter(|z| z.kind == k).count();
         assert_eq!(count(ZoneKind::MotherTree), 6);
@@ -1002,7 +1010,8 @@ mod tests {
         assert_eq!(count(ZoneKind::Water), 440);
         assert_eq!(count(ZoneKind::Fishing), 43, "fishing.xml");
         assert_eq!(count(ZoneKind::NoRestart), 39);
-        assert_eq!(count(ZoneKind::Pvp), 30, "arenas 8 + olympiad stadiums 22");
+        assert_eq!(count(ZoneKind::Pvp), 8);
+        assert_eq!(count(ZoneKind::OlympiadStadium), 22);
         assert_eq!(count(ZoneKind::Siege), 9);
         assert_eq!(count(ZoneKind::Effect), 153);
         assert_eq!(count(ZoneKind::Damage), 36);
@@ -1116,6 +1125,7 @@ mod effect_zone_tests {
                     ZoneKind::Script
                         | ZoneKind::Peace
                         | ZoneKind::Water
+                        | ZoneKind::OlympiadStadium
                         | ZoneKind::NoRestart
                         | ZoneKind::NoLanding
                         | ZoneKind::MotherTree

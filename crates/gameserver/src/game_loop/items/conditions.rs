@@ -437,7 +437,7 @@ pub(crate) fn is_hero_item(item_id: i32) -> bool {
 }
 
 fn in_olympiad_mode(world: &World, player_oid: i32) -> bool {
-    world.olympiad.is_in_competition(player_oid)
+    crate::game_loop::olympiad::in_match(world, player_oid)
 }
 
 fn on_event(world: &World, player_oid: i32) -> bool {

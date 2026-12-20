@@ -60,13 +60,12 @@ config and pages. This file records the re-port, done on the
 
 ## Not ported, or not like CT_0
 
-- **The stadium zone** (`OlympiadStadiumZone`) is loaded as a PvP zone. Its
-  other rules are missing: no restart point inside, no bookmark teleport, no
-  landing, no Summon Friend, and outsiders are not sent away.
-- **On the port** CT_0 also takes away clan, castle and hero skills for the
-  match, removes cubics, unequips the restricted items
-  (`OlympiadRestrictedItems`) and the over-enchanted ones
-  (`OlympiadEnchantLimit`), and resets soulshots. None of this is done yet.
+- **The stadium zone**: PvP, no restart, no landing, no Summon Friend, the
+  combat-zone messages, and anyone but a fighter, an observer or a GM is
+  sent to town. A summon walking in alone is not unsummoned (the zone check
+  runs for players only), and there is no bookmark teleport to block.
+- **`OlympiadEnchantLimit`** (a stat cap on enchanted gear during a match) is
+  not ported; the shipped value is -1, no limit.
 - **Dualbox / anti-feed** checks are not ported.
 - **The `_match` link** (a hero's fight history, `Hero.showHeroFights`) is
   not ported; `_diary` is.

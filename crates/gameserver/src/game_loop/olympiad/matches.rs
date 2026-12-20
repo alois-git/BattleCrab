@@ -13,6 +13,7 @@ use crate::game_loop::helpers::send_sm_to_player;
 use crate::game_loop::helpers::send_to_player;
 use crate::game_loop::space::position::pos_of;
 use crate::model::Player;
+use crate::model::ShotType;
 use crate::model::components::player::OlympiadObserver;
 use crate::model::olympiad::CompetitionType;
 use crate::model::olympiad::OLYMPIAD_MANAGER_NPC;
@@ -474,11 +475,11 @@ fn port_in(world: &mut World, arena: usize) {
 
 /// `OlympiadGame.removals`: strip and reset a fighter on the way in.
 ///
-/// Not ported: removing clan, castle and hero skills for the match, cubics,
-/// agathions, the item restriction check and the soulshot reset (see
-/// `docs/pure-interlude/olympiad_port.md`).
+/// CT_0 also stops the cubics other players gave and takes off an agathion;
+/// Interlude has neither (every cubic is the caster's own).
 fn removals(world: &mut World, oid: i32) {
     strip_buffs(world, oid);
+    take_match_skills(world, oid);
     crate::game_loop::skills::cast::abort_cast(world, oid);
     heal_fully(world, oid);
     let summons = world
@@ -501,11 +502,71 @@ fn removals(world: &mut World, oid: i32) {
     {
         crate::game_loop::party::remove_party_member(world, party, oid, crate::game_loop::party::LeaveType::Disconnected);
     }
+    crate::game_loop::items::check_item_restriction(world, oid);
+    disable_shots(world, oid);
     if let Some(reuses) = crate::game_loop::helpers::reuses_mut(world, oid) {
         reuses.0.retain(|_, r| r.total_ms > MAX_RESET_REUSE_MS);
     }
     if let Some(pkt) = crate::game_loop::helpers::skill_list_packet(world, oid) {
         send_to_player(world, oid, pkt);
+    }
+}
+
+/// The clan, castle and hero skills a fighter loses for the match.
+fn take_match_skills(world: &mut World, oid: i32) {
+    let Some((clan_id, is_hero)) = world.objects.get_component::<Player>(&oid).map(|p| (p.clan_id, p.is_hero)) else {
+        return;
+    };
+    if clan_id != 0 {
+        // The residential skills ride the clan-skill channel, so this takes
+        // the castle's as well.
+        crate::game_loop::clans::clan_skills::remove_clan_skills_from_member(world, oid);
+    }
+    if is_hero {
+        let hero_skills: Vec<i32> = world.data.skill_trees.hero_skills().iter().map(|&(id, _)| id).collect();
+        if let Some(book) = world.objects.get_component_mut::<crate::model::components::skills::SkillBook>(&oid) {
+            for id in hero_skills {
+                book.0.remove(&id);
+            }
+        }
+    }
+}
+
+/// `PlayersStatusBack`: the clan, castle and hero skills come back.
+fn give_match_skills_back(world: &mut World, oid: i32) {
+    let Some((clan_id, is_hero)) = world.objects.get_component::<Player>(&oid).map(|p| (p.clan_id, p.is_hero)) else {
+        return;
+    };
+    if clan_id != 0 {
+        crate::game_loop::clans::clan_skills::apply_clan_skills_to_member(world, clan_id, oid);
+    }
+    if is_hero {
+        let hero_skills: Vec<(i32, i32)> = world.data.skill_trees.hero_skills().to_vec();
+        if let Some(book) = world.objects.get_component_mut::<crate::model::components::skills::SkillBook>(&oid) {
+            for (id, level) in hero_skills {
+                book.0.insert(id, level);
+            }
+        }
+    }
+}
+
+/// `disableAutoShotsAll` and `unChargeAllShots`: every auto-shot is switched
+/// off with its message, and the weapon's charged shots are spent.
+fn disable_shots(world: &mut World, oid: i32) {
+    for item_id in crate::game_loop::items::auto_shots(world, oid) {
+        send_to_player(world, oid, crate::network::enter_world::ex_auto_soul_shot(item_id, false));
+        send_sm_to_player(
+            world,
+            oid,
+            sm_ids::THE_AUTOMATIC_USE_OF_S1_HAS_BEEN_DEACTIVATED,
+            &[SmParam::ItemName(item_id)],
+        );
+    }
+    if let Some(p) = world.objects.get_component_mut::<Player>(&oid) {
+        p.auto_shots.clear();
+        for shot in [ShotType::Soulshots, ShotType::Spiritshots, ShotType::BlessedSpiritshots] {
+            p.uncharge_shot(shot);
+        }
     }
 }
 
@@ -849,6 +910,9 @@ fn finish(world: &mut World, arena: usize) {
             heal_fully(world, oid);
         }
         send_to_player(world, oid, sp::ex_olympiad_mode(sp::olympiad_mode::NONE));
+        if m.in_arena {
+            give_match_skills_back(world, oid);
+        }
         if let Some(pkt) = crate::game_loop::helpers::skill_list_packet(world, oid) {
             send_to_player(world, oid, pkt);
         }

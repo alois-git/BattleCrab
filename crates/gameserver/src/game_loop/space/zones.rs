@@ -193,6 +193,14 @@ pub(crate) fn revalidate_zone(world: &mut World, object_id: i32, force: bool) {
     // SiegeZone.onEnter/onExit — see `refresh_siege_zone_flag`.
     refresh_siege_zone_flag(world, object_id);
 
+    let in_stadium = world.data.zone_data.in_olympiad_stadium(pos.x, pos.y, pos.z);
+    if in_stadium != flags.in_olympiad_stadium {
+        if let Some(f) = world.objects.get_component_mut::<ZoneFlags>(&object_id) {
+            f.in_olympiad_stadium = in_stadium;
+        }
+        on_olympiad_stadium_change(world, object_id, in_stadium);
+    }
+
     // FishingZone.onEnter/onExit → `ExAutoFishAvailable` (G32): light the
     // client's auto-fish button when the player can fish here, dim it on exit.
     // Peace/NoRestart have no enter/exit side effects — membership itself is
@@ -202,6 +210,24 @@ pub(crate) fn revalidate_zone(world: &mut World, object_id: i32, force: bool) {
     // JailZone.onExit (G31): a jailed player who has wandered out of the prison
     // is teleported straight back. Geometry-queried (jail claims no mask bit).
     crate::game_loop::moderation::punishment::enforce_jail_keep_in(world, object_id);
+}
+
+/// `OlympiadStadiumZone.onEnter`/`onExit`: the combat-zone messages, and only
+/// a fighter, an observer or a GM may stay; anyone else is sent to town.
+fn on_olympiad_stadium_change(world: &mut World, object_id: i32, entered: bool) {
+    let message = if entered {
+        server_packets::sm_ids::YOU_HAVE_ENTERED_A_COMBAT_ZONE
+    } else {
+        server_packets::sm_ids::YOU_HAVE_LEFT_A_COMBAT_ZONE
+    };
+    send_sm_bare_to_player(world, object_id, message);
+    if entered
+        && !crate::game_loop::helpers::is_gm(world, object_id)
+        && !crate::game_loop::olympiad::in_match(world, object_id)
+        && !crate::game_loop::olympiad::is_observing(world, object_id)
+    {
+        crate::game_loop::death::teleport_to_town(world, object_id, 0);
+    }
 }
 
 /// `PeaceZone`/`NoPvPZone`'s `Config.PEACE_ZONE_MODE` branches and

@@ -693,7 +693,8 @@ pub(crate) fn on_kill_update_pvp_karma(world: &mut World, killer_oid: i32, targe
         return;
     }
     // Olympiad support.
-    if world.olympiad.is_in_competition(killer_oid) || world.olympiad.is_in_competition(victim_oid)
+    if crate::game_loop::olympiad::in_match(world, killer_oid)
+        || crate::game_loop::olympiad::in_match(world, victim_oid)
     {
         return;
     }

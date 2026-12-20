@@ -415,7 +415,7 @@ fn eval(
             ok(can_blink(world, caster, *angle, *range))
         }
         skill::condition::SkillCondition::NotOlympiad => {
-            ok(is_player(world, caster) && !world.olympiad.is_in_competition(caster))
+            ok(is_player(world, caster) && !crate::game_loop::olympiad::in_match(world, caster))
         }
         skill::condition::SkillCondition::NotCursed => {
             ok(helpers::player(world, caster).is_some_and(|p| p.cursed_weapon_equipped_id == 0))
