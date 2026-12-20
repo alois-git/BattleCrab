@@ -118,6 +118,18 @@ impl<'w> QuestCtx<'w> {
             });
             on_memo && !holds
         };
+        self.killer_weighted_pick(ok)
+    }
+
+    /// Q384's and Q386's own `getRandomPlayerFromParty`: as
+    /// [`Self::random_party_member_memo_weighted`], on any started quest.
+    pub fn random_party_member_started_weighted(&self) -> Option<i32> {
+        self.killer_weighted_pick(|oid| self.qs_of(oid).is_some_and(|qs| qs.is_started()))
+    }
+
+    /// The killer twice if `ok`, then every `ok` party member (the killer
+    /// again among them) near the NPC once; one `getRandom(size)` picks.
+    fn killer_weighted_pick(&self, ok: impl Fn(i32) -> bool) -> Option<i32> {
         let me = self.player;
         let mut candidates = Vec::new();
         if ok(me) {
