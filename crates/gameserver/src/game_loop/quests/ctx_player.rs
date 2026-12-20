@@ -115,6 +115,11 @@ impl<'w> QuestCtx<'w> {
         self.send(server_packets::system_message_with(message_id, &[]));
     }
 
+    /// `SystemMessage(id).addInt(value)` to the player.
+    pub fn send_sm_int(&self, message_id: i16, value: i32) {
+        self.send(server_packets::system_message_with(message_id, &[server_packets::SmParam::Int(value)]));
+    }
+
     /// `RadarControl(0, 2, x, y, z)` — the *quest* marker, as Q211 sends it
     /// raw in Java. Same packet as [`add_radar`] but radar type 2, which the
     /// client renders as the quest pin rather than the red flag.
