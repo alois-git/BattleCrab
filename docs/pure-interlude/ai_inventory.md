@@ -11,7 +11,7 @@ Status:
 - **missing**: nothing in BattleCrab yet.
 - **custom**: CT_0 custom/event content, off by default; lowest priority.
 
-Counts: classic 69, ct0 20, custom 21, missing 42.
+Counts: classic 69, ct0 22, custom 21, missing 40.
 
 BattleCrab scripts with **no CT_0 counterpart** (Classic-only, their html is
 not in the CT_0 dist, so their NPCs are silent; HuntingGroundsTeleport,
@@ -122,9 +122,9 @@ CT_0), `baby_pets.rs` (core in CT_0), the CastleDoorManager part of
 | `ai/others/TeleportWithCharm/TeleportWithCharm.java` | 105 | classic | `game_loop/quests/dispatch.rs`, `game_loop/quests/mod.rs` |
 | `ai/others/TimakOrcTroopLeader.java` | 99 | classic | `scripts/mob_behaviours.rs` |
 | `ai/others/TownPets/TownPets.java` | 129 | ct0 | `scripts/town_pets.rs` |
-| `ai/others/TurekOrcs.java` | 218 | missing |  |
+| `ai/others/TurekOrcs.java` | 218 | missing | needs onMoveFinished, onEventReceived/broadcastEvent and disableCoreAI |
 | `ai/others/ValakasTeleporters/ValakasTeleporters.java` | 240 | classic | `world.rs`, `game_loop/npc/bosses/valakas.rs` |
-| `ai/others/VarkaKetra.java` | 267 | missing |  |
+| `ai/others/VarkaKetra.java` | 267 | ct0 | `scripts/varka_ketra.rs` |
 | `ai/others/VillageMaster/AllianceMaster/AllianceMaster.java` | 130 | classic | `game_loop/quests/ctx_player.rs`, `scripts/alliance_master.rs` |
 | `ai/others/VillageMaster/ClanMaster/ClanMaster.java` | 664 | classic | `game_loop/quests/mod.rs`, `game_loop/quests/ctx_player.rs` |
 | `ai/others/VillageMaster/DarkElfChange1/DarkElfChange1.java` | 185 | classic | `scripts/dark_elf_change1.rs` |
@@ -142,8 +142,8 @@ CT_0), `baby_pets.rs` (core in CT_0), the CastleDoorManager part of
 | `ai/others/VillageMaster/GuildMaster/GuildMaster.java` | 785 | ct0 |  |
 | `ai/others/VillageMaster/OrcChange1/OrcChange1.java` | 279 | classic | `scripts/orc_change1.rs` |
 | `ai/others/VillageMaster/OrcChange2/OrcChange2.java` | 318 | classic | `scripts/orc_dark_elf_change2.rs` |
-| `ai/others/WarriorFishingBlock.java` | 173 | missing |  |
-| `ai/others/WarriorShouts.java` | 149 | missing |  |
+| `ai/others/WarriorFishingBlock.java` | 173 | missing | waits on fishing (the caught-fish monsters are never spawned) |
+| `ai/others/WarriorShouts.java` | 149 | ct0 | `scripts/monster_ais.rs` |
 | `ai/others/WyvernManager/WyvernManager.java` | 408 | classic | `config/mod.rs`, `scripts/wyvern_manager.rs` |
 | `conquerablehalls/BanditStronghold/BanditStronghold.java` | 1285 | missing |  |
 | `conquerablehalls/DevastatedCastle/DevastatedCastle.java` | 186 | missing |  |

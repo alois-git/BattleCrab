@@ -42,6 +42,15 @@ pub(crate) fn npc_say_text(world: &World, npc_oid: i32, text: &str) {
     broadcast::broadcast_from(world, npc_oid, &pkt);
 }
 
+/// `World.broadcastToVisiblePlayers(npc, new NpcSay(npc, NPC_SHOUT, text))`.
+pub(crate) fn npc_shout_text(world: &World, npc_oid: i32, text: &str) {
+    let Some(npc) = world.objects.get_component::<Npc>(&npc_oid) else {
+        return;
+    };
+    let pkt = server_packets::npc_say(npc_oid, server_packets::CHAT_NPC_SHOUT, npc.npc_id, text);
+    broadcast::broadcast_from(world, npc_oid, &pkt);
+}
+
 /// The `NpcSay` for an `NpcStringId` line: its English text with `$s1`
 /// replaced by `param`. `None` (and a debug log) for an id this table does not
 /// carry — sending the raw id would print garbage on an Interlude client.

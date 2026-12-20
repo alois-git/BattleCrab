@@ -54,6 +54,12 @@ pub trait QuestScript: Send + Sync {
         &[]
     }
 
+    /// Monsters that ask this script before they aggro a player
+    /// (`addNpcHateId`).
+    fn npc_hate_npcs(&self) -> &[i32] {
+        &[]
+    }
+
     fn skill_see_npcs(&self) -> &[i32] {
         &[]
     }
@@ -147,6 +153,13 @@ pub trait QuestScript: Send + Sync {
         let _ = ctx;
     }
 
+    /// `onNpcHate`: whether this monster may aggro the in-context player
+    /// (`false` keeps it calm towards them).
+    fn on_npc_hate(&self, ctx: &mut QuestCtx) -> bool {
+        let _ = ctx;
+        true
+    }
+
     /// `onSpellFinished` — this NPC finished casting `skill_id` (fires at
     /// Java's `EVT_FINISH_CASTING`, after the cast bar completes).
     fn on_spell_finished(&self, ctx: &mut QuestCtx, skill_id: i32) {
@@ -220,7 +233,7 @@ pub(crate) use ctx::{QuestCtx, add_quest_exp_and_sp};
 pub(crate) use ctx_timers::handle_script_timer;
 pub(crate) use dispatch::{
     handle_creature_see_sweep, handle_quest_timer, handle_request_quest_abort,
-    handle_request_quest_list, handle_tutorial_bypass, notify_aggro_range_enter,
+    handle_request_quest_list, handle_tutorial_bypass, notify_aggro_range_enter, npc_hate_allows,
     notify_attack_with_damage, notify_first_talk, notify_item_pickup, notify_kill, notify_load,
     notify_enter_zone, notify_login, notify_skill_see, notify_spawn, notify_spell_finished, notify_tutorial_event,
     notify_tutorial_mark,

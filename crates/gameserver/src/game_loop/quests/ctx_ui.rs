@@ -121,6 +121,20 @@ impl<'w> QuestCtx<'w> {
         }
     }
 
+    /// Java `player.getQuestState(name).exitQuest(repeatable)` on another
+    /// quest: only a STARTED state is touched, and that quest's own
+    /// registered items go with it. No sound.
+    pub fn exit_other_quest(&mut self, quest_name: &str, repeatable: bool) {
+        let Some(other) = self.world.quests.by_name(quest_name) else {
+            return;
+        };
+        let own = std::mem::replace(&mut self.script, other);
+        if self.is_started() {
+            self.exit_quest(repeatable, false);
+        }
+        self.script = own;
+    }
+
     /// `TutorialShowHtml` with the content of a file from the script's html
     /// dir (Java `showTutorialHtml(getHtm(player, file))`).
     pub fn tutorial_show_html_file(&mut self, filename: &str) {

@@ -17,6 +17,8 @@
 //! - `DaggerBackAttack` — scouts strike a player who shows them their back.
 //! - `AttackLowLevelMonsters` — fighting mobs switch to a nearby player 15+
 //!   levels below them.
+//! - `WarriorShouts` — a few named bandits shout on spawn, now and then
+//!   while alive, and sometimes as they die.
 //!
 //! In Java these monsters keep their old target after a self-cast
 //! (`setTarget(target)`); an NPC's target here is its aggro list, which a
@@ -707,6 +709,121 @@ impl QuestScript for AttackLowLevelMonsters {
         let npc = ctx.npc;
         if !ctx.world.script_timers.contains_key(&(self.name(), LOOK_AROUND.to_string(), npc, 0)) {
             ctx.start_script_timer(LOOK_AROUND, LOOK_AROUND_MS, npc, 0, false);
+        }
+    }
+}
+
+// ---------------------------------------------------------------------------
+// WarriorShouts
+// ---------------------------------------------------------------------------
+
+const SHOUTERS: [i32; 5] = [20376, 20398, 20520, 20522, 20738];
+const SHOUT_TIMER: &str = "SHOUT";
+const SHOUT_PERIOD_MS: u64 = 10000;
+/// The `ShoutMsg1`..`ShoutMsg4` npc parameters name these lines.
+const SHOUT_TEXTS: [(i32, &str); 20] = [
+    (1000092, "The sparkling mithril of the midget Dwarfs and their pretty treasures! I'll get them all!"),
+    (1000093, "Where are all the fearful midgets and sparkling things?"),
+    (1000094, "Hand over your pretty treasures!"),
+    (1000095, "Hey! You should have run away!"),
+    (1000099, "Ta-da! Utanka has returned!"),
+    (1000100, "Wah, ha, ha, ha! Utanka has taken over this island today!"),
+    (1000101, "Whew! He's quite a guy!"),
+    (1000102, "How exasperating and unfair to have things happen in such a meaningless way like this..."),
+    (1000103, "This world should be filled with fear and sadness..."),
+    (1000104, "I won't forgive the world that cursed me!"),
+    (1000105, "I'll make everyone feel the same suffering as me!"),
+    (1000106, "I'll give you a curse that you'll never be able to remove forever!"),
+    (1000142, "I will never forgive the Pixy Murika... that is trying to... kill us!"),
+    (1000143, "Attack all the dull and stupid followers of Murika!"),
+    (1000144, "I didn't have any idea about such ambitions!"),
+    (1000145, "This is not the end... It's just the beginning."),
+    (1000154, "Hail Varika!!"),
+    (1000155, "Nobody can stop us!"),
+    (1000156, "You move slowly!"),
+    (1000157, "Varika! Go first!"),
+];
+
+fn shout_param(world: &World, npc: i32, parameter: &str) -> i32 {
+    npc_id_of(world, npc)
+        .and_then(|id| world.data.npc_data.get(id))
+        .map_or(0, |t| t.ai_param_i32(parameter, 0))
+}
+
+fn shout(world: &World, npc: i32, parameter: &str) {
+    let id = shout_param(world, npc, parameter);
+    if let Some((_, text)) = SHOUT_TEXTS.iter().find(|t| t.0 == id) {
+        crate::game_loop::npc::say::npc_shout_text(world, npc, text);
+    }
+}
+
+/// `Creature.isInCombat()`: the attack stance is still up.
+fn in_combat(world: &World, oid: i32) -> bool {
+    world
+        .objects
+        .get_component::<crate::model::components::combat::AttackState>(&oid)
+        .is_some_and(|a| a.stance_until_tick > world.tick)
+}
+
+pub struct WarriorShouts;
+
+impl QuestScript for WarriorShouts {
+    fn id(&self) -> i32 {
+        -1
+    }
+    fn name(&self) -> &'static str {
+        "WarriorShouts"
+    }
+    fn html_dir(&self) -> &'static str {
+        "ai/others/WarriorShouts"
+    }
+    fn start_npcs(&self) -> &[i32] {
+        &[]
+    }
+    fn talk_npcs(&self) -> &[i32] {
+        &[]
+    }
+    fn spawn_npcs(&self) -> &[i32] {
+        &SHOUTERS
+    }
+    fn kill_npcs(&self) -> &[i32] {
+        &SHOUTERS
+    }
+    fn on_talk(&self, _ctx: &mut QuestCtx) -> Option<String> {
+        None
+    }
+
+    fn on_timer(&self, ctx: &mut QuestCtx, name: &str) {
+        let npc = ctx.npc;
+        if name != SHOUT_TIMER || npc == 0 {
+            return;
+        }
+        if is_dead(ctx.world, npc) {
+            ctx.cancel_script_timer(SHOUT_TIMER, npc, 0);
+            return;
+        }
+        if in_combat(ctx.world, npc) {
+            if ctx.roll(100) < 10 {
+                shout(ctx.world, npc, "ShoutMsg3");
+            }
+        } else if ctx.roll(1000) < 17 {
+            shout(ctx.world, npc, "ShoutMsg2");
+        }
+    }
+
+    fn on_spawn(&self, ctx: &mut QuestCtx) {
+        let npc = ctx.npc;
+        shout(ctx.world, npc, "ShoutMsg1");
+        if shout_param(ctx.world, npc, "ShoutMsg2") > 0 || shout_param(ctx.world, npc, "ShoutMsg3") > 0 {
+            ctx.start_script_timer(SHOUT_TIMER, SHOUT_PERIOD_MS, npc, 0, true);
+        }
+    }
+
+    fn on_kill(&self, ctx: &mut QuestCtx) {
+        let npc = ctx.npc;
+        ctx.cancel_script_timer(SHOUT_TIMER, npc, 0);
+        if ctx.roll(100) < 30 {
+            shout(ctx.world, npc, "ShoutMsg4");
         }
     }
 }
