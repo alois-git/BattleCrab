@@ -74,17 +74,17 @@ impl QuestScript for Q00347GoGetTheCalculator {
             "30532-02.htm" => {
                 ctx.set_cond(if ctx.is_cond(2) { 4 } else { 3 }, true);
             }
-            // Kept CT_0 bug: the calculator comes at cond 6, so these two
-            // only show their page.
+            // CT_0 checks cond 4 here, but Silvera hands the calculator over
+            // at cond 6, so the quest could never end; fixed to cond 6.
             "30526-08.htm" => {
-                if ctx.is_cond(4) && ctx.has_quest_items(&[CALCULATOR_QUEST]) {
+                if ctx.is_cond(6) && ctx.has_quest_items(&[CALCULATOR_QUEST]) {
                     ctx.take_items(CALCULATOR_QUEST, -1);
                     ctx.give_items(CALCULATOR_REAL, 1);
                     ctx.exit_quest(true, true);
                 }
             }
             "30526-09.htm" => {
-                if ctx.is_cond(4) && ctx.has_quest_items(&[CALCULATOR_QUEST]) {
+                if ctx.is_cond(6) && ctx.has_quest_items(&[CALCULATOR_QUEST]) {
                     ctx.take_items(CALCULATOR_QUEST, -1);
                     ctx.give_adena(1000, true);
                     ctx.exit_quest(true, true);

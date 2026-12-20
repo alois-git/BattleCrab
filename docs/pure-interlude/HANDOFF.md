@@ -77,7 +77,7 @@ Merged into `pure-interlude` (each from an agent worktree branch, then verified:
   237/344 ported.
 - Quests Q337–Q347 (branch `quests-q337-q347`): all 8 ported (Q337, Q338,
   Q340, Q341, Q343, Q344, Q345, Q347), 8 tests in `quests_tests/ct0_q337_q347.rs`.
-  No new helpers. Q347 cannot be finished in CT_0 (kept). 245/344 ported.
+  No new helpers. Q347 cannot be finished in CT_0; fixed on the user's word (Brunon pays at cond 6). 245/344 ported.
 - Next: the rest of the inventory in number order (Q348 on), one agent at a
   time. Q999 Tutorial + `ai/others/NewbieHelper` is the
   tutorial's missing NPC half.

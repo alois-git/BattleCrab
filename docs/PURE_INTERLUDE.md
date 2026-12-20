@@ -383,9 +383,6 @@ Kept CT_0 bugs:
 - Q335: Tor hands out any request id sent as a bypass, listed or not, as
   often as asked (pinned by a test). Java only accepts links of a page it
   served.
-- Q347: Brunon pays only at cond 4 with the calculator in hand, but
-  Silvera gives it at cond 6, so the reward pages pay nothing and the quest
-  cannot be finished (pinned by a test).
 - Q337: the jewels' "may call guardians" flags are static, shared by every
   player and every jewel of a kind, as in Java.
 - Q298: the kill picks a party member at cond 2 but gives the gem to the
@@ -426,7 +423,7 @@ which the leader lookup already makes.
 Q421 moves the hatchling's pet row to the strider bugle in memory too
 (`PlayerPets`), since this port keeps the rows loaded from login. Q422's
 `Pk` bypass with the Penitent Manacles gone serves no page (Java throws).
-Q335 is fixed where CT_0 is broken: its script never creates a quest state
+Q347 is fixed too (on the user's word): Brunon pays at cond 6, when the calculator is actually held, not CT_0's unreachable cond 4. Q335 is fixed where CT_0 is broken: its script never creates a quest state
 and tests the state numbers of an older L2J (1 = created, 2 = started; on
 CT_0 they mean STARTED and COMPLETED), so CT_0's quest cannot be started.
 The port creates the state on talk and reads 1 as CREATED and 2 as STARTED.
