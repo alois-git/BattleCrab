@@ -188,6 +188,10 @@ pub struct CustomNpcConfig {
     pub nobless_master_enabled: bool,
     pub nobless_master_npc_id: i32,
     pub nobless_master_level: i32,
+    /// `ItemId` / `ItemCount` — the price of the nobless (none when the
+    /// count is 0).
+    pub nobless_master_item_id: i32,
+    pub nobless_master_item_count: i64,
     /// `RewardTiara` — also hand over the Noblesse Tiara (7694).
     pub nobless_master_tiara: bool,
 }
@@ -199,6 +203,8 @@ impl Default for CustomNpcConfig {
             nobless_master_enabled: false,
             nobless_master_npc_id: 1003000,
             nobless_master_level: 80,
+            nobless_master_item_id: 57,
+            nobless_master_item_count: 0,
             nobless_master_tiara: true,
         }
     }
@@ -214,6 +220,8 @@ impl CustomNpcConfig {
             nobless_master_enabled: nobless.get_bool("Enabled", d.nobless_master_enabled),
             nobless_master_npc_id: nobless.get_int("NpcId", d.nobless_master_npc_id),
             nobless_master_level: nobless.get_int("LevelRequirement", d.nobless_master_level),
+            nobless_master_item_id: nobless.get_int("ItemId", d.nobless_master_item_id),
+            nobless_master_item_count: i64::from(nobless.get_int("ItemCount", d.nobless_master_item_count as i32)),
             nobless_master_tiara: nobless.get_bool("RewardTiara", d.nobless_master_tiara),
         }
     }

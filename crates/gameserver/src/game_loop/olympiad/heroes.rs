@@ -72,20 +72,24 @@ pub(crate) fn on_enter_world(world: &mut World, object_id: i32) {
 /// The caller is responsible for the eligibility gate
 /// ([`OlympiadState::is_unclaimed_hero`]); Java's `claimHero` itself would
 /// happily crown a non-hero, and both of its call sites check first.
+/// A clan of this level or above earns `HeroPoints` when a member claims the
+/// hero status.
+const HERO_POINTS_MIN_CLAN_LEVEL: i32 = 5;
+
 pub(crate) fn claim_hero(world: &mut World, object_id: i32) {
     world.olympiad.claimed_heroes.insert(object_id);
     let _ = world.db.send(DbCommand::ClaimHero { char_id: object_id });
 
     // "Clan member $c1 was named a hero. $s2 points have been added to your Clan
-    // Reputation." — clan level 3+ only, and the reputation is the clan's, not
-    // the hero's.
+    // Reputation." — CT_0 pays clans of level 5 and up only, and the
+    // reputation is the clan's, not the hero's.
     let (clan_id, name) = world
         .objects
         .get_component::<Player>(&object_id)
         .map(|p| (p.clan_id, p.name.clone()))
         .unwrap_or((0, String::new()));
     let points = world.cfg.feature.hero_points;
-    if clan_id != 0 && world.clans.get(&clan_id).is_some_and(|c| c.level >= 3) {
+    if clan_id != 0 && world.clans.get(&clan_id).is_some_and(|c| c.level >= HERO_POINTS_MIN_CLAN_LEVEL) {
         crate::game_loop::clans::add_clan_reputation(world, clan_id, points);
         // CT_0 `Hero` sends this as a literal line ("Retail system message
         // is bugged?").
@@ -265,6 +269,7 @@ fn diary_date(millis: i64) -> String {
 /// Java `ExHeroList` (`Hero.getHeroes`): send the current heroes' roll — name,
 /// class, and (resolved from the live clan registry) clan/ally names + crests +
 /// the times-been-a-hero count.
+#[expect(dead_code, reason = "called again by the CT_0 OlympiadManager `Olympiad 4` link, ported next")]
 pub(crate) fn send_hero_list(world: &World, client_id: u32) {
     let rows: Vec<sp::HeroListRow> = world
         .olympiad

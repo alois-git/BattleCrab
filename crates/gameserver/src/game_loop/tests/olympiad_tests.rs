@@ -1087,7 +1087,7 @@ fn monument_hero_claims_rewards() {
     handle_request_bypass_to_server(
         &mut world,
         1,
-        &bypass_body("npc_701_Quest MonumentOfHeroes give_6611"),
+        &bypass_body("npc_701_Quest MonumentOfHeroes 6611"),
     );
     assert_eq!(
         inv_count(&world, 6611),
@@ -1098,7 +1098,7 @@ fn monument_hero_claims_rewards() {
     handle_request_bypass_to_server(
         &mut world,
         1,
-        &bypass_body("npc_701_Quest MonumentOfHeroes give_9999"),
+        &bypass_body("npc_701_Quest MonumentOfHeroes 9999"),
     );
     assert_eq!(inv_count(&world, 9999), 0, "a non-list id gives nothing");
 
@@ -1106,40 +1106,60 @@ fn monument_hero_claims_rewards() {
     handle_request_bypass_to_server(
         &mut world,
         1,
-        &bypass_body("npc_701_Quest MonumentOfHeroes heroCirclet"),
+        &bypass_body("npc_701_Quest MonumentOfHeroes HeroCirclet"),
     );
     assert_eq!(inv_count(&world, 6842), 1, "hero received the circlet");
     handle_request_bypass_to_server(
         &mut world,
         1,
-        &bypass_body("npc_701_Quest MonumentOfHeroes heroCirclet"),
+        &bypass_body("npc_701_Quest MonumentOfHeroes HeroCirclet"),
     );
     assert_eq!(inv_count(&world, 6842), 1, "the circlet is not duplicated");
     drain(&mut rx);
 }
 
-/// **A non-hero is refused the hero rewards** — the circlet menu serves the
+/// **A non-hero is refused the hero rewards** — the circlet link serves the
 /// "not a hero" page and grants nothing.
 #[test]
-#[ignore = "pure-interlude: CT_0 MonumentOfHeroes.java uses different events (HeroClaim/HeroWeapon/HeroCirclet) and pages (not_a_hero.htm …) than the Classic script"]
 fn monument_non_hero_is_refused() {
     let (mut world, _db, _l, mut rx) = monument_world();
-    // Not pushed into `olympiad.heroes` → not a hero.
-
-    handle_request_bypass_to_server(
-        &mut world,
-        1,
-        &bypass_body("npc_701_Quest MonumentOfHeroes heroCirclet"),
-    );
+    handle_request_bypass_to_server(&mut world, 1, &bypass_body("npc_701_Quest MonumentOfHeroes HeroCirclet"));
     assert_eq!(inv_count(&world, 6842), 0, "a non-hero gets no circlet");
-    let html = drain(&mut rx)
-        .iter()
-        .find_map(|p| decode_npc_html(p))
-        .expect("a page was served");
-    assert!(
-        html.contains("circletNo") || !html.is_empty(),
-        "the not-a-hero circlet page is served"
-    );
+    let html = drain(&mut rx).iter().find_map(|p| decode_npc_html(p)).expect("a page was served");
+    let want = dist_page("data/scripts/ai/others/MonumentOfHeroes/not_a_hero.htm", 701);
+    assert_eq!(html, want);
+}
+
+/// **A hero picks one Infinity weapon** — a second pick, of any weapon,
+/// gives nothing.
+#[test]
+fn monument_gives_only_one_weapon() {
+    let (mut world, _db, _l, _rx) = monument_world();
+    world.olympiad.heroes.push((100, 2));
+    world.olympiad.claimed_heroes.insert(100);
+    add_quest_items(&mut world, &[(6611, "Infinity Blade", false), (6612, "Infinity Cleaver", false)]);
+    handle_request_bypass_to_server(&mut world, 1, &bypass_body("npc_701_Quest MonumentOfHeroes 6611"));
+    handle_request_bypass_to_server(&mut world, 1, &bypass_body("npc_701_Quest MonumentOfHeroes 6612"));
+    assert_eq!((inv_count(&world, 6611), inv_count(&world, 6612)), (1, 0));
+}
+
+/// **Claiming the crown** needs level 76: below it the "no hero status"
+/// page; at 76 the claim page, and `HeroReceive` grants the status.
+#[test]
+fn monument_hero_claim_needs_level_76() {
+    let (mut world, _db, _l, mut rx) = monument_world();
+    world.olympiad.heroes.push((100, 2));
+    drain(&mut rx);
+    handle_request_bypass_to_server(&mut world, 1, &bypass_body("npc_701_Quest MonumentOfHeroes HeroClaim"));
+    let html = drain(&mut rx).iter().find_map(|p| decode_npc_html(p)).unwrap_or_default();
+    assert_eq!(html, dist_page("data/scripts/ai/others/MonumentOfHeroes/no_hero_status.htm", 701));
+
+    set_level_class(&mut world, 100, 76, 2);
+    handle_request_bypass_to_server(&mut world, 1, &bypass_body("npc_701_Quest MonumentOfHeroes HeroClaim"));
+    let html = drain(&mut rx).iter().find_map(|p| decode_npc_html(p)).unwrap_or_default();
+    assert_eq!(html, dist_page("data/scripts/ai/others/MonumentOfHeroes/receive_hero.htm", 701));
+    handle_request_bypass_to_server(&mut world, 1, &bypass_body("npc_701_Quest MonumentOfHeroes HeroReceive"));
+    assert!(world.olympiad.is_hero(100), "the crown is claimed");
 }
 
 // ---------------------------------------------------------------------------
@@ -1237,6 +1257,7 @@ fn a_competitor_cannot_observe() {
 /// **The Monument's hero list sends `ExHeroList`** with each crowned hero's name
 /// and count — even for an offline hero (resolved from `hero_info`).
 #[test]
+#[ignore = "pure-interlude: in CT_0 the hero list is the Olympiad manager NPC type's `Olympiad 4` link, not a MonumentOfHeroes event"]
 fn monument_hero_list_sends_ex_hero_list() {
     let (mut world, _db, _l, mut rx) = monument_world();
     // Crown one hero (offline: no Player object, name comes from hero_info).
@@ -1337,8 +1358,8 @@ fn a_crowned_hero_has_no_status_until_they_claim_it() {
         "an unclaimed crown carries no hero status"
     );
 
-    // A clan of level 3+ is paid the hero reputation on the claim.
-    let clan_id = hero_clan(&mut world, 100, 3);
+    // A clan of level 5+ is paid the hero reputation on the claim.
+    let clan_id = hero_clan(&mut world, 100, 5);
     let before = world.clans[&clan_id].reputation_score;
     drain(&mut rx);
     drain_db(&mut db_rx);

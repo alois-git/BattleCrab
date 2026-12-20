@@ -1663,3 +1663,25 @@ fn mercenary_ticket_pickup_needs_the_privilege() {
         "the privileged owner walks to the ticket"
     );
 }
+
+/// The Nobless Master charges its configured price: without it the
+/// "item required" page, with it the nobless (and the price is taken).
+#[test]
+fn nobless_master_charges_its_price() {
+    let (mut world, _db, _l) = quest_test_world();
+    world.cfg.custom_npc.nobless_master_enabled = true;
+    world.cfg.custom_npc.nobless_master_tiara = false;
+    world.cfg.custom_npc.nobless_master_item_count = 1_000;
+    add_test_npc(&mut world, NPC_OID, 1003000, "Folk", 70, 100, 0, 0);
+    let mut rx = ingame_player(&mut world, 1, 8852, 60, 0, 0);
+    world.objects.get_component_mut::<Player>(&8852).unwrap().level = 80;
+    drain(&mut rx);
+
+    handle_request_bypass_to_server(&mut world, 1, &bypass_body(&format!("npc_{NPC_OID}_Quest NoblessMaster noblesse")));
+    assert!(!world.objects.get_component::<Player>(&8852).unwrap().is_noble, "no adena, no nobless");
+
+    give_adena(&mut world, 8852, 1_500);
+    handle_request_bypass_to_server(&mut world, 1, &bypass_body(&format!("npc_{NPC_OID}_Quest NoblessMaster noblesse")));
+    assert!(world.objects.get_component::<Player>(&8852).unwrap().is_noble);
+    assert_eq!(adena_of(&mut world, 8852), 500);
+}
