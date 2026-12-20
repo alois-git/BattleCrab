@@ -11,7 +11,7 @@ Status:
 - **missing**: nothing in BattleCrab yet.
 - **custom**: CT_0 custom/event content, off by default; lowest priority.
 
-Counts: classic 63, ct0 38, custom 21, missing 30.
+Counts: classic 49, ct0 52, custom 21, missing 30.
 
 BattleCrab scripts with **no CT_0 counterpart** (Classic-only, their html is
 not in the CT_0 dist, so their NPCs are silent; HuntingGroundsTeleport,
@@ -127,21 +127,21 @@ CT_0), `baby_pets.rs` (core in CT_0), the CastleDoorManager part of
 | `ai/others/VarkaKetra.java` | 267 | ct0 | `scripts/varka_ketra.rs` |
 | `ai/others/VillageMaster/AllianceMaster/AllianceMaster.java` | 130 | classic | `game_loop/quests/ctx_player.rs`, `scripts/alliance_master.rs` |
 | `ai/others/VillageMaster/ClanMaster/ClanMaster.java` | 664 | classic | `game_loop/quests/mod.rs`, `game_loop/quests/ctx_player.rs` |
-| `ai/others/VillageMaster/DarkElfChange1/DarkElfChange1.java` | 185 | classic | `scripts/dark_elf_change1.rs` |
-| `ai/others/VillageMaster/DarkElfChange2/DarkElfChange2.java` | 224 | classic | `scripts/orc_dark_elf_change2.rs` |
-| `ai/others/VillageMaster/DwarfBlacksmithChange1/DwarfBlacksmithChange1.java` | 195 | classic | `scripts/dwarf_change1.rs` |
-| `ai/others/VillageMaster/DwarfBlacksmithChange2/DwarfBlacksmithChange2.java` | 192 | classic | `scripts/dwarf_change2.rs` |
-| `ai/others/VillageMaster/DwarfWarehouseChange1/DwarfWarehouseChange1.java` | 195 | classic | `scripts/dwarf_change1.rs` |
-| `ai/others/VillageMaster/DwarfWarehouseChange2/DwarfWarehouseChange2.java` | 192 | classic | `scripts/dwarf_change2.rs` |
-| `ai/others/VillageMaster/ElfHumanClericChange2/ElfHumanClericChange2.java` | 274 | classic | `scripts/elf_human_change2.rs` |
-| `ai/others/VillageMaster/ElfHumanFighterChange1/ElfHumanFighterChange1.java` | 386 | classic | `scripts/dark_elf_change1.rs`, `scripts/q00401_path_of_the_warrior.rs` |
-| `ai/others/VillageMaster/ElfHumanFighterChange2/ElfHumanFighterChange2.java` | 547 | classic | `scripts/elf_human_change2.rs` |
-| `ai/others/VillageMaster/ElfHumanWizardChange1/ElfHumanWizardChange1.java` | 356 | classic | `scripts/elf_human_change1.rs` |
-| `ai/others/VillageMaster/ElfHumanWizardChange2/ElfHumanWizardChange2.java` | 347 | classic | `scripts/elf_human_change2.rs` |
-| `ai/others/VillageMaster/FirstClassTransferTalk/FirstClassTransferTalk.java` | 194 | classic | `scripts/first_class_transfer_talk.rs` |
+| `ai/others/VillageMaster/DarkElfChange1/DarkElfChange1.java` | 185 | ct0 | `scripts/village_master.rs` |
+| `ai/others/VillageMaster/DarkElfChange2/DarkElfChange2.java` | 224 | ct0 | `scripts/village_master.rs` |
+| `ai/others/VillageMaster/DwarfBlacksmithChange1/DwarfBlacksmithChange1.java` | 195 | ct0 | `scripts/village_master.rs` |
+| `ai/others/VillageMaster/DwarfBlacksmithChange2/DwarfBlacksmithChange2.java` | 192 | ct0 | `scripts/village_master.rs` |
+| `ai/others/VillageMaster/DwarfWarehouseChange1/DwarfWarehouseChange1.java` | 195 | ct0 | `scripts/village_master.rs` |
+| `ai/others/VillageMaster/DwarfWarehouseChange2/DwarfWarehouseChange2.java` | 192 | ct0 | `scripts/village_master.rs` |
+| `ai/others/VillageMaster/ElfHumanClericChange2/ElfHumanClericChange2.java` | 274 | ct0 | `scripts/village_master.rs` |
+| `ai/others/VillageMaster/ElfHumanFighterChange1/ElfHumanFighterChange1.java` | 386 | ct0 | `scripts/village_master.rs` |
+| `ai/others/VillageMaster/ElfHumanFighterChange2/ElfHumanFighterChange2.java` | 547 | ct0 | `scripts/village_master.rs` |
+| `ai/others/VillageMaster/ElfHumanWizardChange1/ElfHumanWizardChange1.java` | 356 | ct0 | `scripts/village_master.rs` |
+| `ai/others/VillageMaster/ElfHumanWizardChange2/ElfHumanWizardChange2.java` | 347 | ct0 | `scripts/village_master.rs` |
+| `ai/others/VillageMaster/FirstClassTransferTalk/FirstClassTransferTalk.java` | 194 | ct0 | `scripts/village_master.rs` |
 | `ai/others/VillageMaster/GuildMaster/GuildMaster.java` | 785 | ct0 |  |
-| `ai/others/VillageMaster/OrcChange1/OrcChange1.java` | 279 | classic | `scripts/orc_change1.rs` |
-| `ai/others/VillageMaster/OrcChange2/OrcChange2.java` | 318 | classic | `scripts/orc_dark_elf_change2.rs` |
+| `ai/others/VillageMaster/OrcChange1/OrcChange1.java` | 279 | ct0 | `scripts/village_master.rs` |
+| `ai/others/VillageMaster/OrcChange2/OrcChange2.java` | 318 | ct0 | `scripts/village_master.rs` |
 | `ai/others/WarriorFishingBlock.java` | 173 | missing | waits on fishing (the caught-fish monsters are never spawned) |
 | `ai/others/WarriorShouts.java` | 149 | ct0 | `scripts/monster_ais.rs` |
 | `ai/others/WyvernManager/WyvernManager.java` | 408 | classic | `config/mod.rs`, `scripts/wyvern_manager.rs` |
