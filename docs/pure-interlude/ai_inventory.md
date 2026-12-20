@@ -11,7 +11,7 @@ Status:
 - **missing**: nothing in BattleCrab yet.
 - **custom**: CT_0 custom/event content, off by default; lowest priority.
 
-Counts: classic 69, ct0 11, custom 21, missing 51.
+Counts: classic 69, ct0 20, custom 21, missing 42.
 
 BattleCrab scripts with **no CT_0 counterpart** (Classic-only, their html is
 not in the CT_0 dist, so their NPCs are silent; HuntingGroundsTeleport,
@@ -68,8 +68,8 @@ CT_0), `baby_pets.rs` (core in CT_0), the CastleDoorManager part of
 | `ai/others/Abercrombie/Abercrombie.java` | 83 | ct0 | `scripts/abercrombie.rs` |
 | `ai/others/ArenaManager/ArenaManager.java` | 126 | classic | `scripts/misc_npcs.rs` |
 | `ai/others/Asamah/Asamah.java` | 91 | ct0 | `scripts/asamah.rs` |
-| `ai/others/AttackLowLevelMonsters.java` | 104 | missing |  |
-| `ai/others/BerserkerMonsters/BerserkerMonsters.java` | 141 | missing |  |
+| `ai/others/AttackLowLevelMonsters.java` | 104 | ct0 | `scripts/monster_ais.rs` |
+| `ai/others/BerserkerMonsters/BerserkerMonsters.java` | 141 | ct0 | `scripts/monster_ais.rs` |
 | `ai/others/BlackJudge/BlackJudge.java` | 130 | classic | `scripts/black_judge.rs` |
 | `ai/others/CastleBlacksmith/CastleBlacksmith.java` | 106 | classic | `scripts/castle_services.rs` |
 | `ai/others/CastleChamberlain/CastleChamberlain.java` | 1545 | classic | `game_loop/manor/mod.rs`, `scripts/castle_chamberlain.rs` |
@@ -81,15 +81,15 @@ CT_0), `baby_pets.rs` (core in CT_0), the CastleDoorManager part of
 | `ai/others/Chests.java` | 161 | missing | `scripts/q00501_proof_of_clan_alliance.rs` |
 | `ai/others/ClanTrader/ClanTrader.java` | 165 | ct0 | `scripts/clan_trader.rs` |
 | `ai/others/ClassMaster/ClassMaster.java` | 1231 | missing | `data/spawn_data.rs` |
-| `ai/others/CoupleMonsters.java` | 134 | missing |  |
-| `ai/others/DaggerBackAttack.java` | 100 | missing |  |
+| `ai/others/CoupleMonsters.java` | 134 | ct0 | `scripts/monster_ais.rs` |
+| `ai/others/DaggerBackAttack.java` | 100 | ct0 | `scripts/monster_ais.rs` |
 | `ai/others/Dorian/Dorian.java` | 89 | ct0 | `scripts/dorian.rs` |
 | `ai/others/FairyTrees.java` | 110 | classic | `scripts/mob_behaviours.rs` |
 | `ai/others/FleeMonsters.java` | 102 | classic | `scripts/mob_behaviours.rs` |
 | `ai/others/GatekeeperSpirit/GatekeeperSpirit.java` | 181 | missing |  |
 | `ai/others/Gordon.java` | 78 | missing | `game_loop/npc/walkers.rs`, `data/route_data.rs` |
 | `ai/others/HealerTrainer/HealerTrainer.java` | 157 | missing | `game_loop/skills/enchant.rs` |
-| `ai/others/HelpHero.java` | 89 | missing |  |
+| `ai/others/HelpHero.java` | 89 | ct0 | `scripts/monster_ais.rs` |
 | `ai/others/HuntingGroundsTeleport/HuntingGroundsTeleport.java` | 164 | missing |  |
 | `ai/others/Kier/Kier.java` | 80 | ct0 | `scripts/kier.rs` |
 | `ai/others/ManorManager/ManorManager.java` | 211 | missing | `game_loop/manor/mod.rs` |
@@ -106,8 +106,8 @@ CT_0), `baby_pets.rs` (core in CT_0), the CastleDoorManager part of
 | `ai/others/OracleTeleport/OracleTeleport.java` | 437 | ct0 | `scripts/oracle_teleport.rs` |
 | `ai/others/PolymorphingAngel.java` | 81 | classic | `scripts/mob_behaviours.rs` |
 | `ai/others/PolymorphingOnAttack.java` | 159 | classic | `scripts/mob_behaviours.rs` |
-| `ai/others/SeeThroughSilentMove.java` | 71 | missing |  |
-| `ai/others/SelfExplosionMonsters.java` | 95 | missing |  |
+| `ai/others/SeeThroughSilentMove.java` | 71 | ct0 | `scripts/monster_ais.rs` |
+| `ai/others/SelfExplosionMonsters.java` | 95 | ct0 | `scripts/monster_ais.rs` |
 | `ai/others/Selina/Selina.java` | 170 | ct0 | `scripts/selina.rs` |
 | `ai/others/Servitors/Servitors.java` | 147 | classic | `scheduler.rs`, `game_loop/servitor/ai.rs` |
 | `ai/others/Servitors/SinEater.java` | 215 | classic | `scheduler.rs`, `game_loop/servitor/pet.rs` |
@@ -115,8 +115,8 @@ CT_0), `baby_pets.rs` (core in CT_0), the CastleDoorManager part of
 | `ai/others/SiegeGuards.java` | 287 | missing |  |
 | `ai/others/Spawns/DayNightSpawns.java` | 135 | classic | `game_loop/upkeep/game_time.rs`, `game_loop/admin/spawn.rs` |
 | `ai/others/Spawns/NoRandomActivity.java` | 80 | classic | `game_loop/npc/mod.rs`, `game_loop/npc/spawn_scripts.rs` |
-| `ai/others/SpecialSkillMonsters.java` | 75 | missing |  |
-| `ai/others/SummonPrivatesOnDeath.java` | 79 | missing |  |
+| `ai/others/SpecialSkillMonsters.java` | 75 | ct0 | `scripts/monster_ais.rs` |
+| `ai/others/SummonPrivatesOnDeath.java` | 79 | ct0 | `scripts/monster_ais.rs` |
 | `ai/others/SymbolMaker/SymbolMaker.java` | 118 | classic | `game_loop/character/henna.rs`, `game_loop/client/bypass.rs` |
 | `ai/others/TeleportToRaceTrack/TeleportToRaceTrack.java` | 127 | classic | `game_loop/quests/ctx_player.rs`, `scripts/teleport_to_race_track.rs` |
 | `ai/others/TeleportWithCharm/TeleportWithCharm.java` | 105 | classic | `game_loop/quests/dispatch.rs`, `game_loop/quests/mod.rs` |

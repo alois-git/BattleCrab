@@ -141,7 +141,7 @@ fn q00350_enhance_your_weapon() {
         0,
         LevelingInfo { absorb_type: AbsorbType::LastHit, skill_needed: true, chance: 50 },
     );
-    w.quests = std::sync::Arc::new(crate::scripts::build_registry(vec![MOB]));
+    w.quests = std::sync::Arc::new(crate::scripts::build_registry(vec![MOB], Vec::new()));
     talk_page!(w, rx, rolento, Q, "30115-lvl.htm");
     set_level(&mut w, 40);
     talk_page!(w, rx, rolento, Q, "30115-01.htm");

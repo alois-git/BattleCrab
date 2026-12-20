@@ -424,6 +424,11 @@ impl NpcData {
         }
     }
 
+    /// Every loaded template, in no particular order.
+    pub fn iter(&self) -> impl Iterator<Item = &NpcTemplate> {
+        self.by_id.values()
+    }
+
     pub fn get(&self, npc_id: i32) -> Option<&NpcTemplate> {
         self.by_id.get(&npc_id)
     }

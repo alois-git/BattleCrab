@@ -374,7 +374,7 @@ fn saga_every_quest_ships_the_engine_pages() {
         "10-03.htm", "10-04.htm", "10-05.htm", "10-06.htm", "10-07.htm", "11-01.htm",
         "11-02.htm", "11-03.htm",
     ];
-    let registry = crate::scripts::build_registry(Vec::new());
+    let registry = crate::scripts::build_registry(Vec::new(), Vec::new());
     let mut sagas = 0;
     for id in 70..=100 {
         let script = registry.by_id(id).unwrap_or_else(|| panic!("saga {id} registered"));

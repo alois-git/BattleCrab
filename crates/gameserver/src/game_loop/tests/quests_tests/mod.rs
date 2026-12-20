@@ -29,6 +29,7 @@ mod shops;
 mod trials;
 mod ct0_ai_talkers;
 mod ct0_q999;
+mod ct0_monster_ais;
 mod tutorial;
 
 use super::*;
