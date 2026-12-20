@@ -281,3 +281,88 @@ fn the_altar_gatekeeper_announces_once_per_30_seconds() {
     quests::notify_spawn(&mut w, NPC_OID + 1, 32051);
     assert!(!said(&drain(&mut rx), line), "the second gatekeeper keeps quiet");
 }
+
+fn player_pos(w: &World) -> (i32, i32, i32) {
+    let p = w.objects.get_component::<Position>(&PLAYER).unwrap();
+    (p.x, p.y, p.z)
+}
+
+#[test]
+fn porta_pulls_its_attacker_in_when_the_summon_lands() {
+    let (mut w, _rx, _) = setup(40, &[], &[]);
+    let porta = NPC_OID + 10;
+    add_monster(&mut w, porta, monster_template(20213, &[]), 400, 0);
+    w.objects.get_component_mut::<Npc>(&porta).unwrap().vars.insert("attacked".into(), 1);
+    quests::notify_spell_finished(&mut w, porta, 20213, 4161, PLAYER);
+    assert_eq!(player_pos(&w).0, 400);
+    assert_eq!(npc_var(&w, porta, "attacked"), 0);
+}
+
+#[test]
+fn the_pagan_gatekeeper_sends_unmarked_low_levels_to_rune() {
+    let (mut w, _rx, _) = setup(60, &quest_rows([8067]), &[]);
+    let mut t = monster_template(22136, &[]);
+    t.aggro_range = 500;
+    add_monster(&mut w, NPC_OID + 10, t, 50, 0);
+    give(&mut w, 8067, 1);
+    quests::handle_creature_see_sweep(&mut w);
+    assert_eq!(player_pos(&w), (0, 0, 0), "a Pagan's Mark lets them through");
+
+    let (mut w, _rx, _) = setup(60, &[], &[]);
+    let mut t = monster_template(22136, &[]);
+    t.aggro_range = 500;
+    add_monster(&mut w, NPC_OID + 10, t, 50, 0);
+    quests::handle_creature_see_sweep(&mut w);
+    let (x, y, _) = player_pos(&w);
+    assert_eq!((x, y), (43797, -48141), "sent to Rune Township");
+}
+
+#[test]
+fn pasture_raiders_flee_when_a_clan_mate_falls() {
+    let (mut w, _rx, _) = setup(40, &[], &[]);
+    let raider = NPC_OID + 10;
+    add_monster(&mut w, raider, monster_template(21443, &[]), 130, 0);
+    w.data.npc_data.insert_for_test(monster_template(21444, &[]));
+    kill_with(&mut w, 21444, &[]);
+    let ai = w.objects.get_component::<NpcAi>(&raider).unwrap();
+    assert_eq!(ai.intention, NpcIntention::MoveTo);
+}
+
+#[test]
+fn a_struck_splendor_ninja_splits_off_its_other_self() {
+    let (mut w, _rx, _) = setup(40, &[], &[]);
+    let ninja = NPC_OID + 10;
+    add_monster(&mut w, ninja, monster_template(21524, &[]), 50, 0);
+    w.data.npc_data.insert_for_test(monster_template(21525, &[]));
+    quests::notify_spawn(&mut w, ninja, 21524);
+    assert!(w.script_timers.contains_key(&("SplendorNinjas", "TELEPORT".to_string(), ninja, 0)));
+    assert!(!w.script_timers.contains_key(&("SplendorNinjas", "DESPAWN".to_string(), ninja, 0)), "the main form stays");
+
+    w.force_rolls([0, 5, 5]);
+    quests::notify_attack(&mut w, PLAYER, ninja, 21524, None, false);
+    let selves = w.npcs_by_id.get(&21525).cloned().unwrap_or_default();
+    assert_eq!(selves.len(), 1);
+    assert_eq!(hate_on(&w, selves[0], PLAYER), 999.0);
+    quests::notify_attack(&mut w, PLAYER, ninja, 21524, None, false);
+    assert_eq!(w.npcs_by_id.get(&21525).map_or(0, Vec::len), 1, "only once");
+}
+
+#[test]
+fn gordon_hunts_a_cursed_weapon_wielder() {
+    let (mut w, _rx, _) = setup(40, &[], &[]);
+    let mut t = monster_template(29095, &[]);
+    t.aggro_range = 500;
+    add_monster(&mut w, NPC_OID + 10, t, 50, 0);
+    quests::notify_spawn(&mut w, NPC_OID + 10, 29095);
+    assert!(!w.objects.get_component::<Npc>(&(NPC_OID + 10)).unwrap().can_return_to_spawn_point);
+    quests::handle_creature_see_sweep(&mut w);
+    assert_eq!(hate_on(&w, NPC_OID + 10, PLAYER), 0.0, "an ordinary player is ignored");
+
+    let (mut w, _rx, _) = setup(40, &[], &[]);
+    let mut t = monster_template(29095, &[]);
+    t.aggro_range = 500;
+    add_monster(&mut w, NPC_OID + 10, t, 50, 0);
+    w.objects.get_component_mut::<Player>(&PLAYER).unwrap().cursed_weapon_equipped_id = 8190;
+    quests::handle_creature_see_sweep(&mut w);
+    assert_eq!(hate_on(&w, NPC_OID + 10, PLAYER), 999.0);
+}

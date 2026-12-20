@@ -93,18 +93,6 @@ pub(crate) fn add_minion(world: &mut World, master_oid: i32, npc_id: i32) -> boo
     spawn_one_minion(world, master_oid, npc_id)
 }
 
-/// `MinionList.countSpawnedMinions()` — how much of the leader's escort is
-/// alive right now.
-pub(crate) fn count_spawned_minions(world: &World, master_oid: i32) -> usize {
-    live_pack(world, master_oid).len()
-}
-
-/// Whether a minion of `npc_id` is currently out with this leader — Java's
-/// `for (Monster minion : getSpawnedMinions()) if (minion.getId() == id)` scan.
-pub(crate) fn minion_of_id_alive(world: &World, master_oid: i32, npc_id: i32) -> bool {
-    count_alive_minions(world, master_oid, npc_id) > 0
-}
-
 /// `MinionList.countSpawnedMinionsById`, over the leader's own roster.
 ///
 /// **Not** a world scan: this runs once per minion spawned, and a full

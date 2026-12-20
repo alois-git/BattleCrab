@@ -33,6 +33,11 @@ impl<'w> QuestCtx<'w> {
             .get(self.script.name())
     }
 
+    /// `player.getParty().getMembers()`: `None` when the player is solo.
+    pub fn party_members_of(&self, player: i32) -> Option<Vec<i32>> {
+        self.party_of(player)
+    }
+
     /// The party (or `None` when solo / the party is empty).
     fn party_of(&self, player: i32) -> Option<Vec<i32>> {
         crate::game_loop::party::party_members(self.world, player).filter(|m| !m.is_empty())
