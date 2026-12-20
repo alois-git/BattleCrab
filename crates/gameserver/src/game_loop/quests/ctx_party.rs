@@ -132,6 +132,32 @@ impl<'w> QuestCtx<'w> {
         Some(candidates[self.roll(candidates.len() as i32) as usize])
     }
 
+    /// Q348's own party pick (`getRandomFabricHolder`): every party member
+    /// (or the player alone) whose quest is started on one of `memo_states`,
+    /// who holds `item` and stands within `range` (3D, no collision radii)
+    /// of the NPC; one roll picks among them.
+    pub fn random_party_member_memo_holding(&self, memo_states: &[i32], item: i32, range: f64) -> Option<i32> {
+        let ok = |oid: i32| {
+            let on_memo = self.qs_of(oid).is_some_and(|qs| {
+                qs.is_started()
+                    && memo_states
+                        .contains(&qs.vars.get("memoState").and_then(|v| v.parse::<i32>().ok()).unwrap_or(0))
+            });
+            let holds = self
+                .world
+                .objects
+                .get_component::<crate::model::inventory::Inventory>(&oid)
+                .is_some_and(|inv| inv.count_of(item) > 0);
+            on_memo && holds && crate::geo::distance::within_3d(self.world, oid, self.npc, range)
+        };
+        let me = self.player;
+        let candidates: Vec<i32> = self.party_of(me).unwrap_or_else(|| vec![me]).into_iter().filter(|&m| ok(m)).collect();
+        if candidates.is_empty() {
+            return None;
+        }
+        Some(candidates[self.roll(candidates.len() as i32) as usize])
+    }
+
     /// CT_0 `getRandomPartyMember(player, var, value)`: solo — the player if
     /// their var equals `value` (case-insensitive); in a party — a random
     /// member whose var matches, standing within `AltPartyRange` (3D) of the

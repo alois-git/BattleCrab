@@ -251,8 +251,8 @@ fn q00345_method_to_raise_the_dead() {
     assert!(done(&w, Q));
 }
 
-/// Kept CT_0 bug: Brunon pays only at cond 4, but the calculator comes at
-/// cond 6, so his reward pages pay nothing.
+/// CT_0 has Brunon pay only at cond 4, but the calculator comes at cond 6;
+/// the port pays at cond 6 so the quest can end.
 #[test]
 fn q00347_go_get_the_calculator() {
     const Q: &str = "Q00347_GoGetTheCalculator";
@@ -280,6 +280,6 @@ fn q00347_go_get_the_calculator() {
     assert_eq!((item_count(&w, PLAYER, 4285), quest_cond(&w, PLAYER, Q)), (1, Some(6)));
     talk_page!(w, rx, brunon, Q, "30526-07.htm");
     event_page!(w, rx, brunon, Q, "30526-08.htm", "30526-08.htm");
-    assert_eq!(item_count(&w, PLAYER, 4393), 0, "no calculator at cond 6");
-    assert!(!done(&w, Q));
+    assert_eq!((item_count(&w, PLAYER, 4393), item_count(&w, PLAYER, 4285)), (1, 0), "the real calculator");
+    assert!(done(&w, Q));
 }

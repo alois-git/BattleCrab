@@ -279,6 +279,19 @@ pub mod q00343_under_the_shadow_of_the_ivory_tower;
 pub mod q00344_1000_years_the_end_of_lamentation;
 pub mod q00345_method_to_raise_the_dead;
 pub mod q00347_go_get_the_calculator;
+pub mod q00348_an_arrogant_search;
+pub mod q00350_enhance_your_weapon;
+pub mod q00351_black_swan;
+pub mod q00352_help_rood_raise_a_new_pet;
+pub mod q00353_power_of_darkness;
+pub mod q00354_conquest_of_alligator_island;
+pub mod q00355_family_honor;
+pub mod q00356_dig_up_the_sea_of_spores;
+pub mod q00357_warehouse_keepers_ambition;
+pub mod q00358_illegitimate_child_of_the_goddess;
+pub mod q00359_for_a_sleepless_deadman;
+pub mod q00360_plunder_their_supplies;
+pub mod q00362_bards_mandolin;
 pub mod q00370_an_elder_sows_seeds;
 pub mod q00401_path_of_the_warrior;
 pub mod q00402_path_of_the_human_knight;
@@ -333,7 +346,7 @@ use crate::game_loop::quests::{QuestRegistry, QuestScript};
 
 /// Java's `ScriptEngineManager.executeScriptList()` + the `Quest`
 /// constructor self-registration, collapsed into one boot-time list.
-pub fn build_registry(_soul_crystal_npc_ids_for_q350: Vec<i32>) -> QuestRegistry {
+pub fn build_registry(soul_crystal_npc_ids: Vec<i32>) -> QuestRegistry {
     let scripts: Vec<Arc<dyn QuestScript>> = vec![
         Arc::new(q00001_letters_of_love::Q00001LettersOfLove),
         Arc::new(q00002_what_women_want::Q00002WhatWomenWant),
@@ -532,6 +545,19 @@ pub fn build_registry(_soul_crystal_npc_ids_for_q350: Vec<i32>) -> QuestRegistry
         Arc::new(q00344_1000_years_the_end_of_lamentation::Q00344TheEndOfLamentation),
         Arc::new(q00345_method_to_raise_the_dead::Q00345MethodToRaiseTheDead),
         Arc::new(q00347_go_get_the_calculator::Q00347GoGetTheCalculator),
+        Arc::new(q00348_an_arrogant_search::Q00348AnArrogantSearch),
+        Arc::new(q00350_enhance_your_weapon::Q00350EnhanceYourWeapon::new(soul_crystal_npc_ids)),
+        Arc::new(q00351_black_swan::Q00351BlackSwan),
+        Arc::new(q00352_help_rood_raise_a_new_pet::Q00352HelpRoodRaiseANewPet),
+        Arc::new(q00353_power_of_darkness::Q00353PowerOfDarkness),
+        Arc::new(q00354_conquest_of_alligator_island::Q00354ConquestOfAlligatorIsland),
+        Arc::new(q00355_family_honor::Q00355FamilyHonor),
+        Arc::new(q00356_dig_up_the_sea_of_spores::Q00356DigUpTheSeaOfSpores),
+        Arc::new(q00357_warehouse_keepers_ambition::Q00357WarehouseKeepersAmbition),
+        Arc::new(q00358_illegitimate_child_of_the_goddess::Q00358IllegitimateChildOfTheGoddess),
+        Arc::new(q00359_for_a_sleepless_deadman::Q00359ForASleeplessDeadman),
+        Arc::new(q00360_plunder_their_supplies::Q00360PlunderTheirSupplies),
+        Arc::new(q00362_bards_mandolin::Q00362BardsMandolin),
         Arc::new(q00641_attack_sailren::Q00641AttackSailren),
         Arc::new(q00652_an_aged_ex_adventurer::Q00652AnAgedExAdventurer::new()),
         Arc::new(q00110_to_the_primeval_isle::Q00110ToThePrimevalIsle),

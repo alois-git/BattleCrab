@@ -241,6 +241,37 @@ impl<'w> QuestCtx<'w> {
             .is_some_and(|hp| hp <= max_hp as f64 / 2.0)
     }
 
+    /// `Attackable.isAbsorbed()`: someone cast the Soul Crystal skill on the
+    /// in-context NPC.
+    pub fn npc_is_absorbed(&self) -> bool {
+        self.world
+            .objects
+            .get_component::<crate::model::npc::Absorbers>(&self.npc)
+            .is_some_and(|a| !a.0.is_empty())
+    }
+
+    /// `Attackable.resetAbsorbList()` for the in-context NPC.
+    pub fn reset_absorbers(&mut self) {
+        if self.simulated {
+            return;
+        }
+        if let Some(a) = self.world.objects.get_component_mut::<crate::model::npc::Absorbers>(&self.npc) {
+            a.0.clear();
+        }
+    }
+
+    /// `npc.getName()` of the in-context NPC (its template name).
+    pub fn npc_name(&self) -> String {
+        crate::game_loop::npc::npc_template_name(self.world, self.npc_id)
+    }
+
+    /// `player.calculateDistance3D(killer) <= ALT_PARTY_RANGE`, centre to
+    /// centre, between `member` and the acting player.
+    pub fn within_party_range_of_player(&self, member: i32) -> bool {
+        let range = f64::from(self.world.cfg.character.alt_party_range);
+        crate::geo::distance::within_3d(self.world, member, self.player, range)
+    }
+
     /// The Soul Crystal data table (`LevelUpCrystalData.xml`).
     pub fn soul_crystal_data(&self) -> &crate::data::SoulCrystalData {
         &self.world.data.soul_crystal_data

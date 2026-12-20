@@ -77,8 +77,16 @@ Merged into `pure-interlude` (each from an agent worktree branch, then verified:
   237/344 ported.
 - Quests Q337–Q347 (branch `quests-q337-q347`): all 8 ported (Q337, Q338,
   Q340, Q341, Q343, Q344, Q345, Q347), 8 tests in `quests_tests/ct0_q337_q347.rs`.
-  No new helpers. Q347 cannot be finished in CT_0 (kept). 245/344 ported.
-- Next: the rest of the inventory in number order (Q348 on), one agent at a
+  No new helpers. Q347 cannot be finished in CT_0; fixed on the user's word (Brunon pays at cond 6). 245/344 ported.
+- Quests Q348–Q362 (branch `quests-q348-q362`): all 13 ported (Q348, Q350–Q360,
+  Q362), 12 tests in `quests_tests/ct0_q348_q362.rs`. Q350 is the full soul
+  crystal quest again, with CT_0's party absorb types (one random member,
+  33% each, whole party, last hit). New helpers:
+  `QuestCtx::random_party_member_memo_holding` (Q348's fabric holder pick),
+  `npc_is_absorbed`, `reset_absorbers`, `npc_name`,
+  `within_party_range_of_player`. Q347 made finishable on the user's word.
+  258/344 ported.
+- Next: the rest of the inventory in number order (Q363 on), one agent at a
   time. Q999 Tutorial + `ai/others/NewbieHelper` is the
   tutorial's missing NPC half.
 Later idea (user): a C4 (protocol 660) variant — Mobius C4 is CT_0 minus augmentation/duels/cursed weapons/
