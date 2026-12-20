@@ -75,7 +75,10 @@ Merged into `pure-interlude` (each from an agent worktree branch, then verified:
   `QuestCtx::random_party_member_memo_weighted` (Q336's own party pick, the
   killer counted twice). Q335 cannot be started in CT_0; on the user's word the port fixes it (create the state on talk, state numbers moved down one).
   237/344 ported.
-- Next: the rest of the inventory in number order (Q337 on), one agent at a
+- Quests Q337–Q347 (branch `quests-q337-q347`): all 8 ported (Q337, Q338,
+  Q340, Q341, Q343, Q344, Q345, Q347), 8 tests in `quests_tests/ct0_q337_q347.rs`.
+  No new helpers. Q347 cannot be finished in CT_0 (kept). 245/344 ported.
+- Next: the rest of the inventory in number order (Q348 on), one agent at a
   time. Q999 Tutorial + `ai/others/NewbieHelper` is the
   tutorial's missing NPC half.
 Later idea (user): a C4 (protocol 660) variant — Mobius C4 is CT_0 minus augmentation/duels/cursed weapons/

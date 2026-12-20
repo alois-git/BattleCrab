@@ -383,6 +383,11 @@ Kept CT_0 bugs:
 - Q335: Tor hands out any request id sent as a bypass, listed or not, as
   often as asked (pinned by a test). Java only accepts links of a page it
   served.
+- Q347: Brunon pays only at cond 4 with the calculator in hand, but
+  Silvera gives it at cond 6, so the reward pages pay nothing and the quest
+  cannot be finished (pinned by a test).
+- Q337: the jewels' "may call guardians" flags are static, shared by every
+  player and every jewel of a kind, as in Java.
 - Q298: the kill picks a party member at cond 2 but gives the gem to the
   killer, who may not even have the quest; cond 3 is then set on the member
   (pinned by a test). Solo it is the same player.
