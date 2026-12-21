@@ -1,11 +1,13 @@
 //! `ai/bosses/QueenAnt/QueenAnt`. When the queen comes and goes is handled in
 //! [`crate::game_loop::grand_boss`].
 
+use crate::game_loop::combat::death;
 use crate::game_loop::npc::bosses::common::in_boss_zone;
 use crate::game_loop::npc::bosses::raid_curse;
 use crate::game_loop::npc::{self, ai, cast, minions};
 use crate::game_loop::quests::{QuestCtx, QuestScript};
 use crate::game_loop::skills::abnormal;
+use crate::game_loop::space::zones::players_in_zone;
 use crate::geo::distance::within_2d;
 use crate::model::components::combat::Immobilized;
 use crate::model::components::player::AdminFlags;
@@ -21,6 +23,11 @@ const ANTS: [i32; 5] = [QUEEN_ANT, LARVA, NURSE_ANT, GUARD_ANT, ROYAL_GUARD_ANT]
 
 const NEST_ZONE: i32 = 12012;
 pub(crate) const NEST: (i32, i32, i32) = (-21610, 181594, -5734);
+const OUTSIDE_NEST: [(i32, i32, i32); 3] = [
+    (-19480, 187344, -5600),
+    (-17928, 180912, -5520),
+    (-23808, 182368, -5600),
+];
 const LARVA_SPAWN: (i32, i32, i32) = (-21600, 179482, -5846);
 
 const HEAL_MS: u64 = 1000;
@@ -35,18 +42,31 @@ const NURSE_HEAL_2: i32 = 4024;
 const NURSE_HEAL_RANGE: f64 = 600.0;
 
 /// `spawnBoss`.
-///
-/// CT_0 also wants to move the players out of the nest. That moves nobody: the
-/// zone is disabled in the datapack, and a disabled zone knows no players.
 pub(crate) fn on_boss_spawned(world: &mut World, queen: i32) {
     let Some(mut ctx) = QuestCtx::for_npc(world, queen, QueenAnt.name()) else {
         return;
     };
+    move_players_out_of_nest(&mut ctx);
     ctx.start_script_timer("action", ACTION_MS, queen, 0, true);
     ctx.start_script_timer("heal", HEAL_MS, queen, 0, true);
     let (x, y, z) = LARVA_SPAWN;
     let heading = ctx.roll(360);
     ctx.world.queen_ant_larva = ctx.add_spawn(LARVA, x, y, z, heading, false, 0);
+}
+
+/// CT_0 calls this too, but there it moves nobody: the zone of the nest is
+/// disabled in the datapack, and a disabled zone knows no players.
+fn move_players_out_of_nest(ctx: &mut QuestCtx) {
+    let (x, y, z) = if ctx.roll(100) < 33 {
+        OUTSIDE_NEST[0]
+    } else if ctx.roll(100) < 50 {
+        OUTSIDE_NEST[1]
+    } else {
+        OUTSIDE_NEST[2]
+    };
+    for player in players_in_zone(ctx.world, NEST_ZONE) {
+        death::teleport_player(ctx.world, player, x, y, z);
+    }
 }
 
 pub(crate) fn is_in_nest(world: &World, (x, y, z): (i32, i32, i32)) -> bool {

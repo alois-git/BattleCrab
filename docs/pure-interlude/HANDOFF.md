@@ -230,7 +230,6 @@ Merged into `pure-interlude` (each from an agent worktree branch, then verified:
   brings back itself, not all the others that are missing.
   CT_0 bugs, kept:
   - Riba Iren never heals Orfen because she herself is wounded.
-  - Queen Ant does not move the players out of her nest when she appears.
   - Zaken never comes to help his crew.
 - CT_0 bugs fixed on purpose, at the user's request (branch
   `npc-fix-ct0-bugs`). Keep these differences when comparing with the Java:
@@ -242,6 +241,8 @@ Merged into `pure-interlude` (each from an agent worktree branch, then verified:
   - A tamed beast eats one of its spice a minute and then stays 30 minutes
     instead of 6. It buffs, heals and recharges its owner, and weakens those
     who attack a healthy owner.
+  - Queen Ant moves the players out of her nest when she appears (CT_0: the
+    zone is disabled in the datapack, so it finds no players).
   Fixed in the port itself: a script now also hears of the end of a cast that
   has no cool time (`on_spell_finished`).
 - Next: the rest of the AI inventory (missing first, then re-ports of the
