@@ -15,6 +15,8 @@ use crate::world::World;
 
 const SKILL_GOLDEN_SPICE: i32 = 2188;
 const SKILL_CRYSTAL_SPICE: i32 = 2189;
+const GOLDEN_SPICE: i32 = 6643;
+const CRYSTAL_SPICE: i32 = 6644;
 
 const TAMED_BEASTS: [i32; 9] = [
     16013, 16014, 16015, 16016, 16017, 16018, // Buffalo, Cougar, Kookaburra
@@ -223,12 +225,12 @@ impl QuestScript for FeedableBeasts {
             ctx.npc_say_text(line);
         }
         if ctx.roll(100) < growth.chance {
-            grow(ctx, &next);
+            grow(ctx, &next, skill_id);
         }
     }
 }
 
-fn grow(ctx: &mut QuestCtx, next: &NextBeasts) {
+fn grow(ctx: &mut QuestCtx, next: &NextBeasts, spice_skill: i32) {
     let Some(place) = maybe_position(ctx.world, ctx.npc) else {
         return;
     };
@@ -242,15 +244,22 @@ fn grow(ctx: &mut QuestCtx, next: &NextBeasts) {
 
     npc::remove_and_respawn(ctx.world, ctx.npc);
     if TAMED_BEASTS.contains(&next_id) {
-        tame(ctx, next_id, place);
+        tame(ctx, next_id, place, spice_item(spice_skill));
     } else {
         spawn_attacking_feeder(ctx.world, next_id, place, ctx.player);
     }
 }
 
-fn tame(ctx: &mut QuestCtx, tamed_id: i32, place: Position) {
+fn spice_item(spice_skill: i32) -> i32 {
+    match spice_skill {
+        SKILL_GOLDEN_SPICE => GOLDEN_SPICE,
+        _ => CRYSTAL_SPICE,
+    }
+}
+
+fn tame(ctx: &mut QuestCtx, tamed_id: i32, place: Position, spice: i32) {
     let player = ctx.player;
-    tamed_beast::spawn(ctx.world, tamed_id, player, place);
+    tamed_beast::spawn(ctx.world, tamed_id, player, place, spice);
     super::q00020_bring_up_with_love::on_beast_tamed(ctx.world, player);
     super::q00655_a_grand_plan_for_taming_wild_beasts::on_beast_tamed(ctx.world, player);
 

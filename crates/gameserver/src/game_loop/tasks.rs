@@ -175,8 +175,11 @@ pub(crate) fn apply_due_tasks(world: &mut World) {
                 area::handle_eilhalder_despawn_retry(world);
             }
             ScheduledTask::FogRefresh => area::handle_fog_refresh(world),
-            ScheduledTask::TamedBeastLeaves { beast_oid } => {
-                tamed_beast::handle_leave(world, beast_oid);
+            ScheduledTask::TamedBeastMeal { beast_oid } => {
+                tamed_beast::handle_meal(world, beast_oid);
+            }
+            ScheduledTask::TamedBeastBuff { beast_oid } => {
+                tamed_beast::handle_buff(world, beast_oid);
             }
             ScheduledTask::TamedBeastFollow { beast_oid } => {
                 tamed_beast::handle_follow(world, beast_oid);

@@ -151,10 +151,34 @@ fn zaken_scatters_and_forgets_an_enemy() {
     assert_eq!(hate_of(&world, zaken, PLAYER), 0.0);
 }
 
-/// CT_0 bug, kept.
 #[test]
-fn zaken_does_not_move_when_his_instant_move_ends() {
+fn zaken_arrives_where_his_instant_move_takes_him_and_stays_there() {
     let ((mut world, _db, _link), zaken) = zaken_world();
-    quests::notify_spell_finished(&mut world, zaken, ZAKEN, INSTANT_MOVE, zaken);
-    assert_eq!(place_of(&world, zaken), ZAKEN_SPAWN);
+    let _rx = player_near_zaken(&mut world);
+    set_hp_ratio(&mut world, zaken, 0.7);
+    // No skill, no attack on the target, then the first room.
+    world.force_rolls([9, 0, 0, 0]);
+    hit_zaken(&mut world, zaken, DAY);
+    world.clear_forced_rolls();
+    assert_eq!(cast_of(&world, zaken), Some((INSTANT_MOVE, zaken)));
+
+    advance_ticks(&mut world, 100);
+
+    let (x, y, _) = place_of(&world, zaken);
+    let from_room = f64::from(x - 53950).hypot(f64::from(y - 219860));
+    assert!(from_room < 400.0, "he is at {x} {y}");
+}
+
+#[test]
+fn the_crew_leaves_when_zaken_dies() {
+    let ((mut world, _db, _link), zaken) = zaken_world();
+    let _rx = player_near_zaken(&mut world);
+    advance_ticks(&mut world, 17 * 8);
+    let zombie = npcs_of(&mut world, 29027)[0];
+    kill(&mut world, zombie, PLAYER);
+    advance_ticks(&mut world, 901);
+    assert_eq!(crew_size(&mut world), 94);
+
+    kill(&mut world, zaken, PLAYER);
+    assert_eq!(crew_size(&mut world), 0);
 }

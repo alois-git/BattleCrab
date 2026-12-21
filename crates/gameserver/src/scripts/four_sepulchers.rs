@@ -2,12 +2,10 @@
 //! sepulchers between minute 55 and the full hour, fights through its rooms
 //! and is thrown out at minute 50 of the next hour.
 //!
-//! Two bugs of CT_0 are kept. Together they let a sepulcher be played only
-//! once per server start:
-//! - `enter` prepares the sepulcher its leader stands in, but the leader is
-//!   still outside at that point. The progress, the doors and the effect zones
-//!   of the last run stay as they were.
-//! - A hall gatekeeper who opened his gate never opens it again.
+//! In CT_0 a sepulcher can be played only once per server start, because it
+//! prepares the sepulcher the leader stands in while the leader is still
+//! outside, and never lets a gatekeeper open his gate again. Fixed here:
+//! [`prepare_for_new_run`] resets the sepulcher the party goes to.
 
 use crate::game_loop::character::inventory;
 use crate::game_loop::combat::death;
@@ -38,6 +36,7 @@ const KEY_CHEST: i32 = 31467;
 const TELEPORTER: i32 = 31452;
 const FIRST_HALL_GATEKEEPER: i32 = 31925;
 const LAST_HALL_GATEKEEPER: i32 = 31944;
+const GATEKEEPERS_PER_SEPULCHER: i32 = 5;
 
 const ROOM_3_VICTIM: i32 = 18150;
 const ROOM_3_CHEST_REWARDER: i32 = 18158;
@@ -382,16 +381,7 @@ pub(crate) fn enter(ctx: &mut QuestCtx, now_ms: i64) -> Option<String> {
         }
     }
 
-    remove_leftovers(ctx.world, target.zone);
-
-    // Always 0, because the sepulcher is empty here: see the module comment.
-    let prepared = sepulcher_id(ctx.world, leader);
-    disable_effect_zones_of_room_4(ctx.world, prepared);
-    for (sepulcher, _, door) in DOORS {
-        if sepulcher == prepared {
-            npc::doors::set_door_by_id(ctx.world, door, false);
-        }
-    }
+    prepare_for_new_run(ctx.world, target);
 
     let nearby: Vec<i32> = members
         .into_iter()
@@ -416,8 +406,32 @@ pub(crate) fn enter(ctx: &mut QuestCtx, now_ms: i64) -> Option<String> {
         0,
         false,
     );
-    ctx.world.sepulcher_runs.progress[prepared as usize] = 1;
     page("OK")
+}
+
+fn prepare_for_new_run(world: &mut World, target: &Sepulcher) {
+    remove_leftovers(world, target.zone);
+    disable_effect_zones_of_room_4(world, target.id);
+    for (sepulcher, _, door) in DOORS {
+        if sepulcher == target.id {
+            npc::doors::set_door_by_id(world, door, false);
+        }
+    }
+    for gatekeeper_id in gatekeepers_of(target.id) {
+        for gatekeeper in world.npcs_with_id(gatekeeper_id).to_vec() {
+            if let Some(npc) = world.objects.get_component_mut::<Npc>(&gatekeeper) {
+                npc.script_value = 0;
+            }
+        }
+    }
+    let slot = target.id as usize;
+    world.sepulcher_runs.progress[slot] = 1;
+    world.sepulcher_runs.wave_monsters[slot].clear();
+}
+
+fn gatekeepers_of(sepulcher: i32) -> std::ops::Range<i32> {
+    let first = FIRST_HALL_GATEKEEPER + (sepulcher - 1) * GATEKEEPERS_PER_SEPULCHER;
+    first..first + GATEKEEPERS_PER_SEPULCHER
 }
 
 fn remove_leftovers(world: &mut World, zone_id: i32) {

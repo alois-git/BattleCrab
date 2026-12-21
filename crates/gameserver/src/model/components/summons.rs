@@ -160,7 +160,14 @@ pub struct SummonedNpcs(pub Vec<i32>);
 #[derive(Component, Debug, Clone, Copy)]
 pub struct TamedBeastOf {
     pub owner: i32,
+    /// The item it was tamed with, and keeps eating.
+    pub spice: i32,
+    pub remaining_secs: i32,
 }
+
+/// The beast a player has tamed. It may be gone already.
+#[derive(Component, Debug, Clone, Copy)]
+pub struct TamedBeast(pub i32);
 
 /// Marks an NPC as part of the active Sailren wave encounter (its
 /// velociraptors, pterosaur, trex, and Sailren himself). The wave mobs also

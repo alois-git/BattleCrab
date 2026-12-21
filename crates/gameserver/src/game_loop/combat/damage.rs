@@ -61,6 +61,7 @@ pub(crate) fn apply_attack_damage(
     if on_hit && !is_bow {
         absorb_damage(world, attacker, damage);
     }
+    crate::game_loop::servitor::tamed_beast::on_owner_attacked(world, target, attacker);
     // Java `OnCreatureDamageReceived`, fired from `reduceCurrentHp` alongside
     // `OnCreatureDamageDealt` — so unlike the attack-side twin (which the
     // autoattack path fires, since `allowSkillAttack` defaults false) this one

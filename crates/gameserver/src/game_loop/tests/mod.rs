@@ -203,6 +203,7 @@ mod tvt_tests;
 mod two_handed_tests;
 mod user_command_tests;
 mod zaken_tests;
+mod tamed_beast_tests;
 mod valakas_tests;
 mod visibility_tests;
 mod walker_tests;

@@ -457,18 +457,35 @@ fn a_statue_guard_is_stone_for_five_minutes() {
     assert!(!is_stone(&world));
 }
 
-/// CT_0 resets the sepulcher its leader stands in, which is none, because the
-/// leader is still at the manager.
 #[test]
-fn a_second_run_starts_where_the_first_one_ended() {
+fn a_sepulcher_can_be_played_again() {
+    const GATEKEEPER_OF_NEXT_SEPULCHER: i32 = 31930;
     let (mut world, _rx) = sepulcher_world();
-    world.sepulcher_runs.progress[1] = 8;
+    register_npc_kind(&mut world, GATEKEEPER_OF_NEXT_SEPULCHER, "Folk");
+    let (x, y, z) = ROOM_1;
+    let gatekeepers = [
+        (GATEKEEPER_OID, GATEKEEPER),
+        (GATEKEEPER_OID + 1, GATEKEEPER_OF_NEXT_SEPULCHER),
+    ];
+    for (oid, npc_id) in gatekeepers {
+        add_test_npc(&mut world, oid, npc_id, "Folk", 70, x + 100, y, z);
+        let npc = world.objects.get_component_mut::<model::npc::Npc>(&oid);
+        npc.unwrap().script_value = 1;
+    }
+    world.sepulcher_runs.progress = [1, 8, 5, 1, 1];
+    world.sepulcher_runs.wave_monsters[1].push(1);
 
     enter_at(&mut world, LEADER, ENTRY_TIME_MS);
-    advance_ticks(&mut world, 3 * TICKS_PER_MINUTE);
+    advance_ticks(&mut world, 6 * TICKS_PER_MINUTE);
 
-    assert_eq!(world.sepulcher_runs.progress[1], 8);
-    assert_eq!(npc_count(&mut world, MYSTERIOUS_CHEST), 0);
+    assert_eq!(world.sepulcher_runs.progress, [1, 1, 5, 1, 1]);
+    assert!(world.sepulcher_runs.wave_monsters[1].is_empty());
+    assert_eq!(npc_count(&mut world, MYSTERIOUS_CHEST), 1);
+    let script_values = gatekeepers.map(|(oid, _)| {
+        let npc = world.objects.get_component::<model::npc::Npc>(&oid);
+        npc.unwrap().script_value
+    });
+    assert_eq!(script_values, [0, 1], "the other sepulcher is left alone");
 }
 
 #[test]
