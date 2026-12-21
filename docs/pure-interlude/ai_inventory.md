@@ -11,7 +11,7 @@ Status:
 - **missing**: nothing in BattleCrab yet.
 - **custom**: CT_0 custom/event content, off by default; lowest priority.
 
-Counts: classic 12, ct0 89, custom 21, missing 30.
+Counts: classic 10, ct0 91, custom 21, missing 30.
 
 BattleCrab scripts with **no CT_0 counterpart** (Classic-only, their html is
 not in the CT_0 dist, so their NPCs are silent; HuntingGroundsTeleport,
@@ -55,8 +55,8 @@ GatekeeperSpirit and the Seven Signs NPCs wait for the Seven Signs system): `cav
 | `ai/areas/VarkaSilenosBarracks/VarkaSilenosSupport/VarkaSilenosSupport.java` | 279 | ct0 | `scripts/tribe_support.rs` |
 | `ai/bosses/Antharas/Antharas.java` | 1192 | classic | `scheduler.rs`, `config/grand_boss.rs` |
 | `ai/bosses/Baium/Baium.java` | 1060 | classic | `scheduler.rs`, `config/grand_boss.rs` |
-| `ai/bosses/Core/Core.java` | 395 | classic | `world.rs`, `scheduler.rs` |
-| `ai/bosses/DrChaos/DrChaos.java` | 447 | classic | `game_loop/npc/bosses/dr_chaos.rs`, `scripts/dr_chaos_talk.rs` |
+| `ai/bosses/Core/Core.java` | 395 | ct0 | `scripts/core_boss.rs`, `game_loop/npc/bosses/grand_boss.rs` |
+| `ai/bosses/DrChaos/DrChaos.java` | 447 | ct0 | `scripts/dr_chaos.rs` |
 | `ai/bosses/Frintezza/Frintezza.java` | 1784 | classic | `scheduler.rs`, `game_loop/npc/bosses/frintezza.rs` |
 | `ai/bosses/Orfen/Orfen.java` | 505 | classic | `scheduler.rs`, `config/grand_boss.rs` |
 | `ai/bosses/QueenAnt/QueenAnt.java` | 572 | classic | `config/grand_boss.rs`, `game_loop/npc/bosses/queen_ant.rs` |

@@ -164,12 +164,21 @@ fn spawn_one_minion(world: &mut World, master_oid: i32, minion_npc_id: i32) -> b
         master_pos.y - new_y + min_radius
     };
 
-    match crate::game_loop::npc::spawn_minion_npc_at(
-        world,
-        minion_npc_id,
+    // The point may be behind a wall or over a hole.
+    let (x, y, z) = world.geo.get_valid_location(
+        master_pos.x,
+        master_pos.y,
+        master_pos.z,
         new_x,
         new_y,
         master_pos.z,
+    );
+    match crate::game_loop::npc::spawn_minion_npc_at(
+        world,
+        minion_npc_id,
+        x,
+        y,
+        z,
         master_pos.heading,
     ) {
         Some(oid) => {

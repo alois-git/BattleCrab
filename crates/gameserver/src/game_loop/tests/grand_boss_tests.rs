@@ -340,13 +340,7 @@ fn zaken_world() -> (World, db::CmdRx, UnboundedReceiver<LoginLinkCommand>) {
 }
 
 /// Zaken's full lifecycle on the generic machinery: boot spawns him on his
-/// deck, the kill arms his 168 h ± 48 h window, the timer brings him back.
-///
-/// The bound tracked `GrandBossConfig::default()`, which had drifted to
-/// 60 h ± 20 h — neither Java's default nor the shipped `GrandBoss.ini`, both
-/// of which say 168/48. It is stated as the shipped numbers here rather than
-/// "whatever the default holds", so the two can only agree on purpose;
-/// `default_config_matches_the_shipped_ini` guards the other direction.
+/// deck, the kill arms his 60 h ± 8 h window, the timer brings him back.
 #[test]
 fn zaken_lives_and_dies_on_the_generic_lifecycle() {
     let (mut world, _db, _l) = zaken_world();
@@ -367,8 +361,8 @@ fn zaken_lives_and_dies_on_the_generic_lifecycle() {
     assert_eq!(b.status, DEAD);
     let hours = (b.respawn_time - commons::util::now_millis()) as f64 / 3_600_000.0;
     assert!(
-        (120.0..=216.5).contains(&hours),
-        "respawn within 168 h ± 48 h ({hours:.1} h)"
+        (51.9..=68.1).contains(&hours),
+        "respawn within 60 h ± 8 h ({hours:.1} h)"
     );
 
     crate::game_loop::grand_boss::handle_grand_boss_respawn(&mut world, ZAKEN);
@@ -432,28 +426,14 @@ fn the_real_grand_boss_config_loads() {
     let q = cfg
         .window_for(QUEEN)
         .expect("Queen Ant has a configured window");
-    assert_eq!((q.interval_hours, q.random_hours), (36, 17));
-    // Baium ships no `RandomOfBaiumSpawn`, so its spread must default to 0
-    // rather than being assumed symmetric with the others.
-    assert_eq!(
-        cfg.baium.random_hours, 0,
-        "Baium has no random spread on this dist"
-    );
+    assert_eq!((q.interval_hours, q.random_hours), (36, 8));
     assert!(
         cfg.window_for(12077).is_none(),
         "an ordinary npc has no window"
     );
 }
 
-/// `GrandBossConfig::default()` claims to hold "the dist's own values, so a
-/// test world matches production without reading the file". Nothing checked
-/// that, and two entries had drifted off it: Baium's interval read 121 against
-/// the shipped 168, and Zaken's whole window read 60/20 against the shipped
-/// 168/48 — so every test built on the default config respawned Zaken in a
-/// third of production's time.
-///
-/// Comparing the *whole* struct rather than a per-boss list means a boss added
-/// to one side and not the other fails here too.
+/// Test worlds use the default configuration, so it has to match the file.
 #[test]
 fn default_config_matches_the_shipped_ini() {
     let from_file = crate::config::GrandBossConfig::load_from(crate::data::DIST_GAME);

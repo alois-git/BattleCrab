@@ -7,15 +7,10 @@
 //! (`AutoCreateAccounts` defaults to `true`), and the warning scrolls past at
 //! boot among hundreds of other lines.
 //!
-//! Two such warnings had been printing at every boot for some time before
-//! anyone read them:
-//!
-//! * `StrictDelevelSkillRemoval` — a port-invented deviation knob, defaulting
-//!   to the *non*-retail branch, that was never written into `Character.ini`.
-//! * `RandomOfBaiumSpawn` — the opposite case, a key correctly absent (Java
-//!   reads no such key either) that the generic per-boss lookup asked for
-//!   anyway. Fixed by `PropertiesParser::get_int_opt` rather than by inventing
-//!   a key, so the warning keeps its meaning everywhere else.
+//! One such warning had been printed at every boot for some time before anyone
+//! read it: `StrictDelevelSkillRemoval`, a port-invented deviation knob,
+//! defaulting to the *non*-retail branch, that was never written into
+//! `Character.ini`.
 //!
 //! This test turns that class of drift from a log line into a build failure:
 //! add a `get_*` call for a key the dist does not ship, and it fails here.

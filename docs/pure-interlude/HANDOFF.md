@@ -220,6 +220,16 @@ Merged into `pure-interlude` (each from an agent worktree branch, then verified:
   gate only once. To fix it, use the sepulcher of the manager in `enter` and
   reset the script value of its gatekeepers. New: `Npc::core_ai_disabled`
   (CT_0's `disableCoreAI`).
+- AI/NPC: the bosses Core and Dr. Chaos re-ported (branch `npc-core-dr-chaos`).
+  Core has its 17 minions (it had 3), brings back those that leave its room,
+  and leaves two cubes that teleport out when it dies. A monster that a script
+  or `//spawn` places now brings the "Privates" of its template, as in CT_0's
+  `Spawn`, and minions no longer appear behind walls. `GrandBoss.ini` is
+  CT_0's now: other respawn times for every grand boss. Its keys
+  `*RecognizeHero`, `DisableRaidBoss*FromPlayers` and those of Frintezza are
+  not read yet. Core and the golem are stored every five minutes and at
+  shutdown; add a boss to `STORED_WHILE_ALIVE` in `grand_boss.rs` when it is
+  re-ported, once it no longer respawns at its stored place.
 - Next: the rest of the AI inventory (missing first, then re-ports of the
   Classic ones), then the missing systems below, one agent at a time.
   `dist/game/config` is still BattleCrab's Classic set: e.g.

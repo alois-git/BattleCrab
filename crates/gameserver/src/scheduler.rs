@@ -173,22 +173,6 @@ pub enum ScheduledTask {
     },
     /// `remove_players` — 15 min after the death cubes appear, the lair empties.
     ValakasRemovePlayers,
-    /// Dr. Chaos's paranoia tick (1 s while NORMAL) — drains the timer by the
-    /// nearby-player count and transforms at ≤0 (G23 slice 22).
-    DrChaosParanoia {
-        dr_chaos_oid: i32,
-    },
-    /// One beat of Dr. Chaos's transformation cinematic (beat 5 spawns golem).
-    DrChaosTransform {
-        dr_chaos_oid: i32,
-        step: u8,
-    },
-    /// The golem's 60 s idle check — reverts to Dr. Chaos after 30 idle min.
-    DrChaosGolemDespawn {
-        golem_oid: i32,
-    },
-    /// `reset_drchaos` — the golem's death window elapsed; Dr. Chaos returns.
-    DrChaosReset,
     /// One of Antharas's five-minute minion waves.
     AntharasMinionWave {
         antharas_oid: i32,
@@ -244,12 +228,8 @@ pub enum ScheduledTask {
     AntharasCheckAttack {
         antharas_oid: i32,
     },
-    /// A Core minion's 60 s respawn.
-    CoreMinionRespawn {
-        npc_id: i32,
-    },
-    /// Clearing Core's minions 20 s after it dies.
-    CoreDespawnMinions,
+    /// Writes the grand bosses to the database every five minutes.
+    StoreGrandBosses,
     /// A one-shot "delete this NPC after N ms" — Java's
     /// `startQuestTimer("DESPAWN…", delay, npc, null)` / `deleteMe` pattern for
     /// quest-spawned actors on a lifespan (quest 421's Soul of Tree Guardian

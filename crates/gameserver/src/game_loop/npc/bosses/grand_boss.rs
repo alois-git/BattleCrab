@@ -15,6 +15,8 @@ use crate::db::DbCommand;
 use crate::game_loop::net::broadcast;
 use crate::game_loop::npc::area::find_by_npc_id;
 use crate::scheduler::ScheduledTask;
+use crate::scripts::core_boss::{CORE, CORE_SPAWN};
+use crate::scripts::dr_chaos::CHAOS_GOLEM;
 use crate::world::World;
 
 /// Java's `ALIVE`/`DEAD` for the simple bosses (Queen Ant, Orfen, Core).
@@ -35,7 +37,7 @@ pub(crate) const ZAKEN: i32 = 29022;
 /// Valakas `B03_D` from theirs) and spawn silently, DORMANT.
 fn plays_stock_roars(boss_id: i32) -> bool {
     boss_id == crate::game_loop::queen_ant::QUEEN
-        || boss_id == crate::game_loop::core_boss::CORE
+        || boss_id == CORE
         || boss_id == crate::game_loop::orfen::ORFEN
         || boss_id == ZAKEN
 }
@@ -145,9 +147,6 @@ pub(crate) fn leash_to_home(
 
 /// A grand boss died: mark it dead, roll the respawn window, persist, and arm
 /// the timer.
-///
-/// The window is Java's `(interval + getRandom(-random, random)) * 3600000`, so
-/// a boss is never up at a predictable hour — the whole point of the spread.
 pub(crate) fn on_grand_boss_killed(world: &mut World, boss_id: i32) {
     let Some(window) = world.cfg.grand_boss.window_for(boss_id) else {
         return;
@@ -158,25 +157,11 @@ pub(crate) fn on_grand_boss_killed(world: &mut World, boss_id: i32) {
     {
         roar(world, oid, "BS02_D");
     }
-    // `getRandom(-r, r)` is inclusive on both ends.
-    let spread = if window.random_hours > 0 {
-        world.roll(window.random_hours * 2 + 1) - window.random_hours
-    } else {
-        0
-    };
-    let hours = (window.interval_hours + spread).max(1);
-    let respawn_millis = hours as i64 * MILLIS_PER_HOUR;
-
-    let dead = dead_status(boss_id);
-    if let Some(b) = world.grand_bosses.get_mut(&boss_id) {
-        b.status = dead;
-        b.respawn_time = now_millis() + respawn_millis;
-        // Java stores the *stored* HP/MP as full so a restored boss comes back
-        // whole; a dead boss's live HP is meaningless.
-        b.current_hp = 0.0;
-        b.current_mp = 0.0;
-    }
-    persist(world, boss_id);
+    let spread_millis = window.random_hours * MILLIS_PER_HOUR as i32;
+    let spread = i64::from(world.roll(spread_millis * 2 + 1) - spread_millis);
+    let interval_millis = i64::from(window.interval_hours) * MILLIS_PER_HOUR;
+    let respawn_millis = (interval_millis + spread).max(0);
+    mark_dead(world, boss_id, dead_status(boss_id), respawn_millis);
 
     // Per-boss death tails. Queen Ant removes her immortal larva; Baium drops
     // the exit cube and roars.
@@ -203,6 +188,10 @@ pub(crate) fn handle_grand_boss_respawn(world: &mut World, boss_id: i32) {
     if let Some(b) = world.grand_bosses.get_mut(&boss_id) {
         b.status = ALIVE;
         b.respawn_time = 0;
+        if boss_id == CORE {
+            (b.loc_x, b.loc_y, b.loc_z) = CORE_SPAWN;
+            b.heading = 0;
+        }
     }
     persist(world, boss_id);
     spawn_from_record(world, boss_id);
@@ -219,6 +208,10 @@ pub(crate) fn handle_grand_boss_respawn(world: &mut World, boss_id: i32) {
 /// missing: a boss whose window elapsed during downtime would otherwise stay
 /// dead until someone killed it again, which cannot happen.
 pub(crate) fn resolve_at_boot(world: &mut World) {
+    world.scheduler.schedule(
+        world.tick + STORE_PERIOD_TICKS,
+        ScheduledTask::StoreGrandBosses,
+    );
     let ids: Vec<i32> = world.grand_bosses.keys().copied().collect();
     for boss_id in ids {
         if world.cfg.grand_boss.window_for(boss_id).is_none() {
@@ -272,9 +265,6 @@ fn spawn_from_record(world: &mut World, boss_id: i32) {
     if boss_id == crate::game_loop::queen_ant::QUEEN {
         crate::game_loop::queen_ant::on_queen_spawned(world, oid);
     }
-    if boss_id == crate::game_loop::core_boss::CORE {
-        crate::game_loop::core_boss::on_core_spawned(world, oid);
-    }
     if boss_id == crate::game_loop::orfen::ORFEN {
         crate::game_loop::orfen::on_orfen_spawned(world, oid);
     }
@@ -296,6 +286,54 @@ fn spawn_from_record(world: &mut World, boss_id: i32) {
         v.cur_hp = b.current_hp.min(v.max_hp as f64);
         v.cur_mp = b.current_mp.min(v.max_mp as f64);
     }
+}
+
+pub(crate) fn mark_dead(world: &mut World, boss_id: i32, dead_status: i32, respawn_millis: i64) {
+    if let Some(boss) = world.grand_bosses.get_mut(&boss_id) {
+        boss.status = dead_status;
+        boss.respawn_time = now_millis() + respawn_millis;
+        // 0 stands for "full" when the boss spawns again.
+        boss.current_hp = 0.0;
+        boss.current_mp = 0.0;
+    }
+    persist(world, boss_id);
+}
+
+/// The bosses whose place and health are stored while they live. The others
+/// still spawn again at the stored place, so it must not change for them.
+const STORED_WHILE_ALIVE: [i32; 2] = [CORE, CHAOS_GOLEM];
+const STORE_PERIOD_TICKS: u64 = 5 * 60 * TICKS_PER_SECOND;
+
+/// `GrandBossManager.storeMe`.
+pub(crate) fn store_all(world: &mut World) {
+    use crate::model::components::space::Position;
+    use crate::model::components::stats::Vitals;
+    for boss_id in STORED_WHILE_ALIVE {
+        let Some(oid) = find_alive(world, boss_id) else {
+            continue;
+        };
+        let place = world.objects.get_component::<Position>(&oid).copied();
+        let health = world
+            .objects
+            .get_component::<Vitals>(&oid)
+            .map(|v| (v.cur_hp, v.cur_mp));
+        if let (Some(place), Some((hp, mp)), Some(boss)) =
+            (place, health, world.grand_bosses.get_mut(&boss_id))
+        {
+            (boss.loc_x, boss.loc_y, boss.loc_z) = (place.x, place.y, place.z);
+            boss.heading = place.heading;
+            (boss.current_hp, boss.current_mp) = (hp, mp);
+        }
+        persist(world, boss_id);
+    }
+}
+
+pub(crate) fn handle_store(world: &mut World) {
+    store_all(world);
+    world.scheduler.schedule(
+        world.tick + STORE_PERIOD_TICKS,
+        ScheduledTask::StoreGrandBosses,
+    );
 }
 
 pub(crate) fn persist(world: &mut World, boss_id: i32) {

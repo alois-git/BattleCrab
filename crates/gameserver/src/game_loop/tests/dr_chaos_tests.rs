@@ -1,326 +1,228 @@
-//! Dr. Chaos — the paranoia transformation into the Gigantic Chaos Golem.
+//! `ai/bosses/DrChaos`.
 
 use super::*;
 
-use crate::game_loop::dr_chaos::{self, CHAOS_GOLEM, CRAZY, DEAD, DOCTOR_CHAOS, NORMAL};
 use crate::game_loop::grand_boss::find_spawned;
-use crate::model::components::summons::{DrChaosGolem, DrChaosState};
+use crate::game_loop::quests;
+use crate::game_loop::space::position::pos_of;
+use crate::scripts::dr_chaos::{self, CHAOS_GOLEM, status};
 
+const DOCTOR: i32 = 32033;
+const DOCTOR_LOC: (i32, i32, i32) = (96320, -110912, -3328);
 const CID: u32 = 1;
 const PLAYER: i32 = 9970;
+const SECOND: u64 = 10;
+const MINUTE: u64 = 60 * SECOND;
 
-fn chaos_world() -> (World, db::CmdRx, UnboundedReceiver<LoginLinkCommand>) {
-    let (mut world, db, l) = combat_test_world();
-    for (id, kind) in [(DOCTOR_CHAOS, "Folk"), (CHAOS_GOLEM, "GrandBoss")] {
-        register_npc_hp(&mut world, id, kind, 70, 100_000.0);
-    }
+fn chaos_world(golem_status: i32) -> (World, db::CmdRx, UnboundedReceiver<LoginLinkCommand>) {
+    let (mut world, db, link) = quest_test_world();
+    register_npc_hp(&mut world, DOCTOR, "Folk", 70, 1000.0);
+    register_npc_hp(&mut world, CHAOS_GOLEM, "GrandBoss", 52, 100_000.0);
     world.grand_bosses.insert(
         CHAOS_GOLEM,
         model::grand_boss::GrandBoss {
             boss_id: CHAOS_GOLEM,
-            loc_x: 96_080,
-            loc_y: -110_822,
-            loc_z: -3_343,
+            loc_x: 96080,
+            loc_y: -110822,
+            loc_z: -3343,
             heading: 0,
             respawn_time: 0,
             current_hp: 0.0,
             current_mp: 0.0,
-            status: NORMAL,
+            status: golem_status,
         },
     );
-    (world, db, l)
+    (world, db, link)
 }
 
-/// Boot: NORMAL spawns Dr. Chaos (paranoia armed); CRAZY spawns the golem;
-/// DEAD with an elapsed window brings Dr. Chaos back.
-#[test]
-fn boot_resolves_each_status() {
-    // NORMAL → Dr. Chaos.
-    let (mut world, _db, _l) = chaos_world();
-    dr_chaos::resolve_at_boot(&mut world);
-    let dc = find_spawned(&world, DOCTOR_CHAOS).expect("Dr. Chaos stands");
-    assert!(
-        world.objects.get_component::<DrChaosState>(&dc).is_some(),
-        "paranoia armed"
-    );
-    assert!(find_spawned(&world, CHAOS_GOLEM).is_none(), "no golem yet");
-
-    // CRAZY → the golem.
-    let (mut world, _db, _l) = chaos_world();
-    world.grand_bosses.get_mut(&CHAOS_GOLEM).unwrap().status = CRAZY;
-    dr_chaos::resolve_at_boot(&mut world);
-    assert!(
-        find_spawned(&world, CHAOS_GOLEM).is_some(),
-        "golem restored"
-    );
-    assert!(
-        find_spawned(&world, DOCTOR_CHAOS).is_none(),
-        "Dr. Chaos not up while the golem is"
-    );
-
-    // DEAD, window already elapsed → Dr. Chaos returns now.
-    let (mut world, _db, _l) = chaos_world();
-    {
-        let b = world.grand_bosses.get_mut(&CHAOS_GOLEM).unwrap();
-        b.status = DEAD;
-        b.respawn_time = 1; // in the past
-    }
-    dr_chaos::resolve_at_boot(&mut world);
-    assert_eq!(dr_chaos_status(&world), NORMAL, "reset to NORMAL");
-    assert!(
-        find_spawned(&world, DOCTOR_CHAOS).is_some(),
-        "Dr. Chaos back after downtime"
-    );
+fn player_near_doctor(world: &mut World) -> UnboundedReceiver<bytes::Bytes> {
+    let (x, y, z) = DOCTOR_LOC;
+    ingame_player(world, CID, PLAYER, x + 100, y, z)
 }
 
-fn dr_chaos_status(world: &World) -> i32 {
-    world.grand_bosses.get(&CHAOS_GOLEM).unwrap().status
+fn golem_status(world: &World) -> i32 {
+    world.grand_bosses[&CHAOS_GOLEM].status
 }
 
-/// A player lingering in range drains the timer; at ≤0 Dr. Chaos becomes the
-/// golem (status CRAZY, Dr. Chaos gone).
-#[test]
-fn a_lingering_player_triggers_the_transformation() {
-    let (mut world, _db, _l) = chaos_world();
-    dr_chaos::resolve_at_boot(&mut world);
-    let dc = find_spawned(&world, DOCTOR_CHAOS).unwrap();
-    let dc_pos = world
-        .objects
-        .get_component::<Position>(&dc)
-        .copied()
-        .unwrap();
-    let _rx = ingame_caster(&mut world, CID, PLAYER, dc_pos.x + 100, dc_pos.y);
-    // Wind the timer down to 1 so one tick tips him over.
+fn patience(world: &World) -> i32 {
+    let doctor = find_spawned(world, DOCTOR).unwrap();
     world
         .objects
-        .get_component_mut::<DrChaosState>(&dc)
+        .get_component::<model::npc::Npc>(&doctor)
         .unwrap()
-        .pissed_off = 1;
-
-    dr_chaos::handle_paranoia(&mut world, dc);
-
-    assert_eq!(dr_chaos_status(&world), CRAZY, "transformed");
-    // Dr. Chaos lingers through the 17 s cinematic (Java deletes him on beat
-    // 5); the golem replaces him only when the beats run out.
-    assert!(
-        find_spawned(&world, DOCTOR_CHAOS).is_some(),
-        "still on-screen mid-cinematic"
-    );
-    assert!(
-        find_spawned(&world, CHAOS_GOLEM).is_none(),
-        "golem not up yet"
-    );
-    advance_ticks(&mut world, 18 * 10);
-    assert!(
-        find_spawned(&world, DOCTOR_CHAOS).is_none(),
-        "Dr. Chaos gone after beat 5"
-    );
-    assert!(
-        find_spawned(&world, CHAOS_GOLEM).is_some(),
-        "the golem stands after the cinematic"
-    );
+        .vars["patience"]
 }
 
-/// No nearby player → no drain, no transform (he stays paranoid but calm).
+fn talk_to_doctor(world: &mut World) -> Option<String> {
+    let doctor = find_spawned(world, DOCTOR).unwrap();
+    let script = world.quests.by_name("DrChaos").unwrap();
+    let mut ctx = quests::QuestCtx::new_for_test(world, CID, PLAYER, doctor, script.clone());
+    script.on_first_talk(&mut ctx)
+}
+
 #[test]
-fn nobody_near_leaves_the_timer_alone() {
-    let (mut world, _db, _l) = chaos_world();
+fn the_stored_status_decides_who_is_there_after_a_restart() {
+    let (mut world, _db, _link) = chaos_world(status::NORMAL);
     dr_chaos::resolve_at_boot(&mut world);
-    let dc = find_spawned(&world, DOCTOR_CHAOS).unwrap();
-    world
-        .objects
-        .get_component_mut::<DrChaosState>(&dc)
-        .unwrap()
-        .pissed_off = 5;
+    assert!(find_spawned(&world, DOCTOR).is_some());
+    assert!(find_spawned(&world, CHAOS_GOLEM).is_none());
 
-    dr_chaos::handle_paranoia(&mut world, dc);
-
+    let (mut world, _db, _link) = chaos_world(status::CRAZY);
+    world.grand_bosses.get_mut(&CHAOS_GOLEM).unwrap().current_hp = 4321.0;
+    dr_chaos::resolve_at_boot(&mut world);
+    assert!(find_spawned(&world, DOCTOR).is_none());
+    let golem = find_spawned(&world, CHAOS_GOLEM).expect("the golem is back");
     assert_eq!(
         world
             .objects
-            .get_component::<DrChaosState>(&dc)
+            .get_component::<Vitals>(&golem)
             .unwrap()
-            .pissed_off,
-        5,
-        "no drain"
+            .cur_hp,
+        4321.0
     );
-    assert_eq!(dr_chaos_status(&world), NORMAL, "still Dr. Chaos");
+
+    let (mut world, _db, _link) = chaos_world(status::DEAD);
+    dr_chaos::resolve_at_boot(&mut world);
+    assert!(find_spawned(&world, DOCTOR).is_some(), "his time is over");
+    assert_eq!(golem_status(&world), status::NORMAL);
+
+    let (mut world, _db, _link) = chaos_world(status::DEAD);
+    world
+        .grand_bosses
+        .get_mut(&CHAOS_GOLEM)
+        .unwrap()
+        .respawn_time = commons::util::now_millis() + 60_000;
+    dr_chaos::resolve_at_boot(&mut world);
+    assert!(find_spawned(&world, DOCTOR).is_none(), "one more minute");
+    advance_ticks(&mut world, MINUTE);
+    assert!(find_spawned(&world, DOCTOR).is_some());
 }
 
-/// A dead player standing on top of Dr. Chaos does not drain him.
 #[test]
-fn a_dead_player_does_not_drain() {
-    let (mut world, _db, _l) = chaos_world();
+fn a_player_who_stays_near_him_wakes_the_golem() {
+    let (mut world, _db, _link) = chaos_world(status::NORMAL);
     dr_chaos::resolve_at_boot(&mut world);
-    let dc = find_spawned(&world, DOCTOR_CHAOS).unwrap();
-    let dc_pos = world
-        .objects
-        .get_component::<Position>(&dc)
-        .copied()
-        .unwrap();
-    let _rx = ingame_caster(&mut world, CID, PLAYER, dc_pos.x, dc_pos.y);
+    let _rx = player_near_doctor(&mut world);
+
+    advance_ticks(&mut world, 29 * SECOND);
+    assert_eq!(golem_status(&world), status::NORMAL);
+    assert_eq!(patience(&world), 1);
+    advance_ticks(&mut world, SECOND);
+    assert_eq!(golem_status(&world), status::CRAZY);
+    assert!(
+        find_spawned(&world, CHAOS_GOLEM).is_none(),
+        "he plays his scene first"
+    );
+
+    advance_ticks(&mut world, 17 * SECOND);
+    assert!(find_spawned(&world, DOCTOR).is_none());
+    let golem = find_spawned(&world, CHAOS_GOLEM).expect("the golem");
+    assert_eq!(pos_of(&world, golem), Some((96080, -110822, -3343)));
+}
+
+#[test]
+fn he_warns_when_half_his_patience_is_gone() {
+    let (mut world, _db, _link) = chaos_world(status::NORMAL);
+    dr_chaos::resolve_at_boot(&mut world);
+    let mut rx = player_near_doctor(&mut world);
+    drain(&mut rx);
+
+    advance_ticks(&mut world, 14 * SECOND);
+    assert_eq!(drain_count(&mut rx, server_packets::opcodes::NPC_SAY), 0);
+    advance_ticks(&mut world, SECOND);
+    assert_eq!(drain_count(&mut rx, server_packets::opcodes::NPC_SAY), 1);
+}
+
+#[test]
+fn the_dead_and_the_distant_do_not_bother_him() {
+    let (mut world, _db, _link) = chaos_world(status::NORMAL);
+    dr_chaos::resolve_at_boot(&mut world);
+    let _corpse_rx = player_near_doctor(&mut world);
     world
         .objects
         .get_component_mut::<Vitals>(&PLAYER)
         .unwrap()
         .dead = true;
-    world
-        .objects
-        .get_component_mut::<DrChaosState>(&dc)
-        .unwrap()
-        .pissed_off = 5;
+    let (x, y, z) = DOCTOR_LOC;
+    let _distant_rx = ingame_player(&mut world, 2, PLAYER + 1, x + 600, y, z);
 
-    dr_chaos::handle_paranoia(&mut world, dc);
-    assert_eq!(
+    advance_ticks(&mut world, 10 * SECOND);
+
+    assert_eq!(patience(&world), 30);
+}
+
+#[test]
+fn talking_to_him_makes_him_angrier() {
+    let (mut world, _db, _link) = chaos_world(status::NORMAL);
+    dr_chaos::resolve_at_boot(&mut world);
+    let _rx = player_near_doctor(&mut world);
+    let talk = |world: &mut World| {
+        world.force_roll(4);
+        let page = talk_to_doctor(world);
+        world.clear_forced_rolls();
+        page.unwrap_or_default()
+    };
+
+    assert!(talk(&mut world).contains("What?! Who are you?"));
+    assert!(talk(&mut world).contains("Why are you standing here?"));
+    talk(&mut world);
+    assert!(talk(&mut world).contains("I know why you are here, traitor!"));
+    talk(&mut world);
+    assert_eq!(talk(&mut world), "");
+    assert_eq!(golem_status(&world), status::CRAZY);
+}
+
+#[test]
+fn the_golem_leaves_after_30_minutes_without_an_attack() {
+    let (mut world, _db, _link) = chaos_world(status::CRAZY);
+    dr_chaos::resolve_at_boot(&mut world);
+    let (x, y, z) = (0, 0, 0);
+    let _rx = ingame_player(&mut world, CID, PLAYER, x, y, z);
+    let golem = find_spawned(&world, CHAOS_GOLEM).unwrap();
+
+    advance_ticks(&mut world, 20 * MINUTE);
+    quests::notify_attack(&mut world, PLAYER, golem, CHAOS_GOLEM, None, false);
+    advance_ticks(&mut world, 30 * MINUTE);
+    assert!(find_spawned(&world, CHAOS_GOLEM).is_some());
+
+    advance_ticks(&mut world, MINUTE);
+    assert!(find_spawned(&world, CHAOS_GOLEM).is_none());
+    assert!(find_spawned(&world, DOCTOR).is_some());
+    assert_eq!(golem_status(&world), status::NORMAL);
+}
+
+#[test]
+fn a_golem_led_too_far_away_is_brought_back() {
+    let (mut world, _db, _link) = chaos_world(status::NORMAL);
+    dr_chaos::resolve_at_boot(&mut world);
+    let _rx = player_near_doctor(&mut world);
+    advance_ticks(&mut world, 48 * SECOND);
+    let golem = find_spawned(&world, CHAOS_GOLEM).expect("the golem");
+
+    crate::game_loop::npc::relocate_npc(&mut world, golem, 80_000, -110822, -3343, 0);
+    advance_ticks(&mut world, 10 * SECOND);
+
+    assert_eq!(pos_of(&world, golem), Some((96080, -110822, -3343)));
+}
+
+#[test]
+fn the_doctor_returns_12_to_60_hours_after_the_golem_died() {
+    let (mut world, _db, _link) = chaos_world(status::CRAZY);
+    dr_chaos::resolve_at_boot(&mut world);
+    let _rx = player_near_doctor(&mut world);
+    let golem = find_spawned(&world, CHAOS_GOLEM).unwrap();
+
+    crate::game_loop::npc::npc_do_die(&mut world, golem, PLAYER);
+
+    assert_eq!(golem_status(&world), status::DEAD);
+    let respawn_ms = world.grand_bosses[&CHAOS_GOLEM].respawn_time - commons::util::now_millis();
+    let hours = respawn_ms as f64 / 3_600_000.0;
+    assert!((11.9..=60.1).contains(&hours), "{hours} h");
+    let has_reset_timer = |world: &World| {
         world
-            .objects
-            .get_component::<DrChaosState>(&dc)
-            .unwrap()
-            .pissed_off,
-        5,
-        "the corpse doesn't count"
-    );
-}
-
-/// Talking drains 1–5 and, once the timer is spent, transforms.
-#[test]
-fn talking_drains_and_eventually_transforms() {
-    let (mut world, _db, _l) = chaos_world();
-    dr_chaos::resolve_at_boot(&mut world);
-    let dc = find_spawned(&world, DOCTOR_CHAOS).unwrap();
-    let before = world
-        .objects
-        .get_component::<DrChaosState>(&dc)
-        .unwrap()
-        .pissed_off;
-
-    let html = dr_chaos::on_first_talk(&mut world, dc);
-    assert!(html.is_some(), "a paranoid line while he's still calm");
-    let after = world
-        .objects
-        .get_component::<DrChaosState>(&dc)
-        .unwrap()
-        .pissed_off;
-    assert!(
-        (before - after) >= 1 && (before - after) <= 5,
-        "drained 1-5: {before} -> {after}"
-    );
-
-    // Spend the rest → transform on the talk itself.
-    world
-        .objects
-        .get_component_mut::<DrChaosState>(&dc)
-        .unwrap()
-        .pissed_off = 1;
-    let html = dr_chaos::on_first_talk(&mut world, dc);
-    assert!(html.is_none(), "no html — he transforms");
-    assert_eq!(dr_chaos_status(&world), CRAZY, "transformed on the talk");
-}
-
-/// Idle despawn: 30 minutes with no attack reverts to Dr. Chaos; an attack
-/// inside the window refreshes the clock and keeps the golem.
-#[test]
-fn the_golem_despawns_after_idle_but_an_attack_refreshes_it() {
-    let (mut world, _db, _l) = chaos_world();
-    world.grand_bosses.get_mut(&CHAOS_GOLEM).unwrap().status = CRAZY;
-    dr_chaos::resolve_at_boot(&mut world);
-    let golem = find_spawned(&world, CHAOS_GOLEM).unwrap();
-
-    // 29 minutes idle, then an attack — the despawn check must NOT fire.
-    world
-        .objects
-        .get_component_mut::<DrChaosGolem>(&golem)
-        .unwrap()
-        .last_attack_tick = world.tick;
-    world.tick += 29 * 60 * 10;
-    dr_chaos::on_golem_attacked(&mut world, golem);
-    dr_chaos::handle_golem_despawn(&mut world, golem);
-    assert!(
-        find_spawned(&world, CHAOS_GOLEM).is_some(),
-        "the attack refreshed the clock"
-    );
-    assert_eq!(dr_chaos_status(&world), CRAZY);
-
-    // Now 31 idle minutes → revert.
-    world.tick += 31 * 60 * 10;
-    dr_chaos::handle_golem_despawn(&mut world, golem);
-    assert!(
-        find_spawned(&world, CHAOS_GOLEM).is_none(),
-        "idle golem despawned"
-    );
-    assert_eq!(dr_chaos_status(&world), NORMAL, "back to Dr. Chaos");
-    assert!(find_spawned(&world, DOCTOR_CHAOS).is_some());
-}
-
-/// Killing the golem sets DEAD + a reset window; the reset respawns Dr. Chaos.
-#[test]
-fn killing_the_golem_arms_a_reset_that_brings_dr_chaos_back() {
-    let (mut world, _db, _l) = chaos_world();
-    world.grand_bosses.get_mut(&CHAOS_GOLEM).unwrap().status = CRAZY;
-    dr_chaos::resolve_at_boot(&mut world);
-    let golem = find_spawned(&world, CHAOS_GOLEM).unwrap();
-
-    dr_chaos::on_golem_killed(&mut world, golem);
-    assert_eq!(dr_chaos_status(&world), DEAD, "dead");
-    assert!(
-        world.grand_bosses.get(&CHAOS_GOLEM).unwrap().respawn_time > commons::util::now_millis(),
-        "window set"
-    );
-
-    // The reset fires (elapsed) → Dr. Chaos at NORMAL.
-    world
-        .grand_bosses
-        .get_mut(&CHAOS_GOLEM)
-        .unwrap()
-        .respawn_time = 1;
-    dr_chaos::handle_reset(&mut world);
-    assert_eq!(dr_chaos_status(&world), NORMAL);
-    assert!(
-        find_spawned(&world, DOCTOR_CHAOS).is_some(),
-        "Dr. Chaos returns"
-    );
-}
-
-/// The kill runs through the real death path (the slice-20 lesson: a direct
-/// `on_golem_killed` call passes even if the `death.rs` hook is unwired).
-#[test]
-fn killing_the_golem_through_the_death_path_marks_it_dead() {
-    let (mut world, _db, _l) = chaos_world();
-    world.grand_bosses.get_mut(&CHAOS_GOLEM).unwrap().status = CRAZY;
-    dr_chaos::resolve_at_boot(&mut world);
-    let golem = find_spawned(&world, CHAOS_GOLEM).unwrap();
-
-    crate::game_loop::npc::npc_do_die(&mut world, golem, 0);
-
-    assert_eq!(
-        dr_chaos_status(&world),
-        DEAD,
-        "the death hook fired through npc_do_die"
-    );
-    assert!(
-        world.grand_bosses.get(&CHAOS_GOLEM).unwrap().respawn_time > commons::util::now_millis()
-    );
-}
-
-/// CT_0 `NpcSay` (DrChaos's literal barks): opcode, objId, chat type,
-/// 1_000_000+npcId, then the UTF-16 string — no NpcString slot.
-#[test]
-fn npc_say_writes_the_literal_string() {
-    let pkt = server_packets::npc_say(
-        500,
-        server_packets::CHAT_NPC_GENERAL,
-        DOCTOR_CHAOS,
-        "Fools!",
-    );
-    let npc_id = i32::from_le_bytes([pkt[9], pkt[10], pkt[11], pkt[12]]);
-    assert_eq!(npc_id, 1_000_000 + DOCTOR_CHAOS, "npc id slot");
-    let text: Vec<u8> = "Fools!"
-        .encode_utf16()
-        .flat_map(|u| u.to_le_bytes())
-        .collect();
-    assert_eq!(
-        &pkt[13..13 + text.len()],
-        &text[..],
-        "the line follows the npc id"
-    );
+            .script_timers
+            .keys()
+            .any(|(_, name, ..)| name == "reset_drchaos")
+    };
+    assert!(has_reset_timer(&world));
 }
