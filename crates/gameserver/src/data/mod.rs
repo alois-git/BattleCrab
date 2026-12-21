@@ -2,7 +2,6 @@
 //! `dist/game/data` XML. Added per milestone; G3 covers the character-creation
 //! set (experience table + player templates).
 
-pub mod pet_skill_data;
 pub mod admin_data;
 pub mod armor_set_data;
 pub mod augmentation_data;
@@ -11,8 +10,8 @@ pub mod buy_list_data;
 pub mod castle_siege_guards;
 pub mod castle_zone_data;
 pub mod category_data;
-pub mod class_list_data;
 pub mod clan_hall_data;
+pub mod class_list_data;
 pub mod cubic_data;
 pub mod cursed_weapon_data;
 /// The real datapack, loaded once per test process — the fixture every test
@@ -38,11 +37,13 @@ pub mod item_data;
 pub mod karma_data;
 pub mod manor_data;
 pub mod map_region;
+pub mod merchant_price_config;
 pub mod multisell_data;
 pub mod npc_ai_skills;
 pub mod npc_data;
 pub mod option_data;
 pub mod pet_data;
+pub mod pet_skill_data;
 pub mod player_template;
 pub mod pledge_skill_tree;
 pub mod recipe_data;
@@ -68,7 +69,6 @@ pub mod xml;
 pub mod xp_lost;
 pub mod zone_data;
 
-pub use pet_skill_data::PetSkillData;
 pub use admin_data::AdminData;
 pub use buy_list_data::BuyListData;
 pub use category_data::CategoryData;
@@ -91,6 +91,7 @@ pub use multisell_data::MultisellData;
 pub use npc_ai_skills::{AiSkillScope, NpcAiSkillIndex, NpcAiSkills};
 pub use npc_data::NpcData;
 pub use option_data::OptionData;
+pub use pet_skill_data::PetSkillData;
 pub use player_template::PlayerTemplateData;
 pub use pledge_skill_tree::PledgeSkillTreeData;
 pub use recipe_data::RecipeData;
@@ -287,6 +288,7 @@ pub struct GameData {
     pub castle_siege_guards: castle_siege_guards::CastleSiegeGuards,
     /// The clan-hall function upgrade catalogue (`data/ResidenceFunctions.xml`).
     pub residence_functions: residence_function_data::ResidenceFunctionData,
+    pub merchant_prices: merchant_price_config::MerchantPriceTable,
     /// Gatekeeper teleport lists (G15.5), see [`TeleporterData`].
     pub teleporters: TeleporterData,
     pub armor_sets: armor_set_data::ArmorSetData,
@@ -460,6 +462,7 @@ impl GameData {
             residence_functions: residence_function_data::ResidenceFunctionData::load_from(
                 file_path,
             ),
+            merchant_prices: merchant_price_config::MerchantPriceTable::load_from(file_path),
             teleporters: TeleporterData::load_from(file_path),
             armor_sets: armor_set_data::ArmorSetData::load_from(file_path),
             enchant: EnchantData::load_from(file_path),
@@ -550,6 +553,7 @@ impl GameData {
             clan_halls: std::collections::HashMap::new(),
             castle_siege_guards: castle_siege_guards::CastleSiegeGuards::empty(),
             residence_functions: residence_function_data::ResidenceFunctionData::default(),
+            merchant_prices: Default::default(),
             teleporters: TeleporterData::empty(),
             armor_sets: armor_set_data::ArmorSetData::empty(),
             enchant: EnchantData::empty(),

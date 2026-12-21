@@ -88,8 +88,10 @@ pub enum ZoneKind {
     /// castle's treasury. Its `<stat name="domainId">` is the castle id, held in
     /// [`Zone::castle_id`]. Java latches the zone onto every NPC standing in it
     /// (`Npc.setTaxZone`) and reads it back at sale time; the port queries it by
-    /// geometry (`tax_castle_at`), so it claims no membership bit.
+    /// geometry     /// geometry (`tax_castle_at`), so it claims no membership bit.
     Tax,
+    /// `TownZone`: a town. [`Zone::castle_id`] is the castle that taxes it.
+    Town,
     /// Java `ResidenceTeleportZone` (`castle_teleport.xml`): the castle's
     /// owner-restart territory, whose `<spawn>` is where
     /// `Castle.oustAllPlayers` (the mass gatekeeper's `MASS_TELEPORT`) drops
@@ -173,6 +175,7 @@ impl ZoneKind {
             ZoneKind::ResidenceTeleport => 0,
             // Queried by geometry (`hq_castle_at`), no membership bit (mask full).
             ZoneKind::Hq => 0,
+            ZoneKind::Town => 0,
             // Queried by geometry (`tax_castle_at`), no bit (mask full).
             ZoneKind::Tax => 0,
             // Queried by geometry (`in_castle_zone`), no bit (mask full).
@@ -358,6 +361,8 @@ impl ZoneData {
             // `tax.xml` is uniformly `TaxZone` — the trade territory whose
             // purchases pay tax into `domainId`'s castle treasury.
             ("tax.xml", ZoneKind::Tax),
+            // The towns; `taxById` names the castle that taxes them.
+            ("custom_town.xml", ZoneKind::Town),
             // `castle_hq.xml` is uniformly `HqZone` — the patches of each
             // battlefield where an attacker may plant its headquarters.
             // (`fortress_hq.xml` and `territory_war_hq.xml` are the fort-siege
@@ -386,8 +391,8 @@ impl ZoneData {
             ("olympiad_stadium.xml", ZoneKind::OlympiadStadium),
             // CT_0 ships no `landing.xml`; the `LandingZone` kind stays for
             // the test/synthetic hook. Not loaded either, because their kind
-            // is not ported (see `docs/PURE_INTERLUDE.md`): `custom_town.xml`
-            // (`TownZone`), `no_pvp.xml` (`NoPvPZone`),
+            // is not ported (see `docs/PURE_INTERLUDE.md`): `no_pvp.xml`
+            // (`NoPvPZone`),
             // `clanhall_teleport.xml` (`ResidenceHallTeleportZone`), and the
             // clan-hall siege files `clan_hall_hq.xml`/`clan_hall_siege.xml`,
             // which belong to the absent clan-hall siege system.
@@ -592,6 +597,11 @@ impl ZoneData {
             .unwrap_or(0)
     }
 
+    /// `TownManager.getTown(x, y, z)`.
+    pub fn town_at(&self, x: i32, y: i32, z: i32) -> Option<&Zone> {
+        self.zones_at(x, y, z).find(|zn| zn.kind == ZoneKind::Town)
+    }
+
     /// The castle whose `TaxZone` covers `(x, y, z)` — Java `Npc.getTaxCastle()`
     /// via the zone the NPC stands in. `None` outside every tax zone, which is
     /// where most of the map is (only the nine castle territories are covered).
@@ -617,13 +627,18 @@ impl ZoneData {
 
     /// Whether `(x, y, z)` is inside an Olympiad stadium.
     pub fn in_olympiad_stadium(&self, x: i32, y: i32, z: i32) -> bool {
-        self.zones_at(x, y, z).any(|zn| zn.kind == ZoneKind::OlympiadStadium)
+        self.zones_at(x, y, z)
+            .any(|zn| zn.kind == ZoneKind::OlympiadStadium)
     }
 
     /// Java `isInsideZone(ZoneId.NO_SUMMON_FRIEND)`.
     pub fn in_no_summon_friend_zone(&self, x: i32, y: i32, z: i32) -> bool {
-        self.zones_at(x, y, z)
-            .any(|zn| matches!(zn.kind, ZoneKind::NoSummonFriend | ZoneKind::OlympiadStadium))
+        self.zones_at(x, y, z).any(|zn| {
+            matches!(
+                zn.kind,
+                ZoneKind::NoSummonFriend | ZoneKind::OlympiadStadium
+            )
+        })
     }
 
     /// Java `isInsideZone(ZoneId.LANDING)`.
@@ -680,6 +695,7 @@ fn kind_from_type(ty: &str) -> Option<ZoneKind> {
         "ResidenceTeleportZone" => ZoneKind::ResidenceTeleport,
         "CastleZone" => ZoneKind::Castle,
         "TaxZone" => ZoneKind::Tax,
+        "TownZone" => ZoneKind::Town,
         "HqZone" => ZoneKind::Hq,
         "ConditionZone" => ZoneKind::Condition,
         "MotherTreeZone" => ZoneKind::MotherTree,
@@ -896,6 +912,7 @@ fn parse_file(
                     "domainId" if p.kind == ZoneKind::Tax => {
                         p.castle_id = val.parse().unwrap_or(0);
                     }
+                    "taxById" => p.castle_id = val.parse().unwrap_or(0),
                     "clanHallId" => p.clan_hall_id = val.parse().unwrap_or(0),
                     "skillIdLvl" => p.skills = parse_skill_id_lvl(&val),
                     "chance" => p.chance = val.parse().unwrap_or(p.chance),
@@ -938,8 +955,9 @@ mod tests {
         // + 20 swamp + 40 script (custom_script 5, custom_boss 10 `BossZone`,
         // dummy 24, zone 1) + 43 clan hall + 8 derby + 3 jail + 9 residence
         // teleport + 121 tax + 19 hq + 9 castle + 7 condition + 6 mother tree
-        // + 28 no_store + 28 no_summon_friend + 22 olympiad stadium = 1200.
-        assert_eq!(data.zones.len(), 1200);
+        // + 28 no_store + 28 no_summon_friend + 22 olympiad stadium + 18 town
+        // = 1218.
+        assert_eq!(data.zones.len(), 1218);
         let count = |k: ZoneKind| data.zones.iter().filter(|z| z.kind == k).count();
         assert_eq!(count(ZoneKind::MotherTree), 6);
         assert_eq!(count(ZoneKind::NoStore), 28);
@@ -1135,6 +1153,7 @@ mod effect_zone_tests {
                         | ZoneKind::Hq
                         | ZoneKind::Pvp
                         | ZoneKind::Siege
+                        | ZoneKind::Town
                         | ZoneKind::Effect
                         | ZoneKind::Damage
                         | ZoneKind::Swamp
@@ -1174,6 +1193,17 @@ impl ZoneData {
 }
 
 impl Zone {
+    /// Whether the zone is registered in the `ZoneManager` region (one map
+    /// tile) that holds `(x, y)`.
+    pub fn touches_tile_of(&self, x: i32, y: i32) -> bool {
+        const TILE_SHIFT: i32 = 15;
+        const TILE_SIZE: i32 = 1 << TILE_SHIFT;
+        let left = (x >> TILE_SHIFT) << TILE_SHIFT;
+        let top = (y >> TILE_SHIFT) << TILE_SHIFT;
+        self.territory
+            .intersects_rect((left, left + TILE_SIZE), (top, top + TILE_SIZE))
+    }
+
     /// Java `ZoneType.isInsideZone(x, y, z)`.
     pub fn contains(&self, x: i32, y: i32, z: i32) -> bool {
         z >= self.territory.min_z && z <= self.territory.max_z && self.territory.contains_2d(x, y)

@@ -61,16 +61,16 @@ pub(crate) fn separate_and_send(
             .get_component::<crate::model::npc::Npc>(&oid)
             .map_or(0, |n| n.npc_id)
     });
-    // Java `PreparedMultisellListHolder`: the rate is captured when the window
-    // opens and reused for the exchange, so a castle changing hands mid-window
-    // can't change the price the player was quoted.
-    let tax_rate = npc_oid.map_or(0.0, |oid| {
-        crate::game_loop::siege::treasury::npc_tax_rate(world, oid)
-    });
     let Some(list) = world.data.multisells.get(list_id) else {
         warn!("Multisell: list {list_id} not found (player {player}).");
         return;
     };
+    // The rate is fixed when the window opens, so the player pays the price
+    // shown even if the castle changes hands meanwhile.
+    let tax_rate = npc_oid
+        .filter(|_| list.apply_taxes)
+        .and_then(|oid| crate::game_loop::siege::treasury::town_tax_rate(world, oid))
+        .unwrap_or(0.0);
 
     // `!isNpcAllowed(-1) && (((npc != null) && !isNpcAllowed(npc.getId())) ||
     // ((npc == null) && isNpcOnly()))` — a list without the `-1` sentinel is
@@ -220,8 +220,9 @@ pub(crate) fn handle_multi_sell_choose(world: &mut World, client_id: u32, body: 
         world.objects.remove_component::<ActiveMultisell>(&player);
         return;
     };
-    let entry: MultisellEntry = entry.clone();
-    let (ing_mult, prod_mult, apply_taxes, maintain_enchantment) = world
+    let tax_per_exchange = entry.tax_amount(active.tax_rate);
+    let entry: MultisellEntry = entry.priced(active.tax_rate);
+    let (ing_mult, prod_mult, maintain_enchantment) = world
         .data
         .multisells
         .get(active.list_id)
@@ -229,14 +230,10 @@ pub(crate) fn handle_multi_sell_choose(world: &mut World, client_id: u32, body: 
             (
                 l.ingredient_multiplier,
                 l.product_multiplier,
-                l.apply_taxes,
                 l.maintain_enchantment,
             )
         })
-        .unwrap_or((1.0, 1.0, false, false));
-    // Java `PreparedMultisellListHolder.getTaxRate()`: 0 unless the list applies
-    // taxes. The rate itself was latched when the window opened.
-    let tax_rate = if apply_taxes { active.tax_rate } else { 0.0 };
+        .unwrap_or((1.0, 1.0, false));
 
     // A row bound to one item instance consumes exactly that instance, so it
     // can only be exchanged once at a time (the port's pairing model; CT_0
@@ -347,12 +344,7 @@ pub(crate) fn handle_multi_sell_choose(world: &mut World, client_id: u32, body: 
         // list 1235, both of whose NPCs spawn), so it is the only one
         // implemented; the rest refuse rather than trade for nothing.
         if ing.id < 0 {
-            // Not an item, so no tax leg — Java's tax only ever applies to
-            // the adena ingredient.
-            let Some(total) = mul(
-                ingredient_count(ing.id, ing.count, ing_mult, 0.0),
-                pkt.amount,
-            ) else {
+            let Some(total) = mul(ingredient_count(ing.count, ing_mult), pkt.amount) else {
                 return;
             };
             if !check_special_ingredient(world, client_id, player, ing.id, total) {
@@ -377,10 +369,7 @@ pub(crate) fn handle_multi_sell_choose(world: &mut World, client_id: u32, body: 
         if ing.maintain {
             continue; // not consumed, so no presence requirement
         }
-        let Some(total) = mul(
-            ingredient_count(ing.id, ing.count, ing_mult, tax_rate),
-            pkt.amount,
-        ) else {
+        let Some(total) = mul(ingredient_count(ing.count, ing_mult), pkt.amount) else {
             send_sm(
                 world,
                 client_id,
@@ -537,25 +526,12 @@ pub(crate) fn handle_multi_sell_choose(world: &mut World, client_id: u32, body: 
         send_to_client(world, client_id, load);
     }
 
-    // "Finally, give the tax to the castle": the tax slice of every adena
-    // ingredient, times the amount exchanged. Only the *tax* part is paid —
-    // the rest of the price is the exchange's own cost and simply vanishes.
-    if active.npc_oid != 0 && tax_rate > 0.0 {
-        let tax_paid: i64 = entry
-            .ingredients
-            .iter()
-            .filter(|ing| ing.id == crate::data::item_data::ADENA_ID)
-            .map(|ing| {
-                ((ing.count as f64 * ing_mult * tax_rate).round() as i64).saturating_mul(pkt.amount)
-            })
-            .sum();
-        crate::game_loop::siege::treasury::handle_tax_payment(world, active.npc_oid, tax_paid);
+    if tax_per_exchange > 0 {
+        let tax_paid = tax_per_exchange.saturating_mul(pkt.amount);
+        crate::game_loop::siege::treasury::pay_castle_of_npc(world, active.npc_oid, tax_paid);
     }
 }
 
-/// `PreparedMultisellListHolder.getIngredientCount` — the castle tax rides on
-/// the adena ingredient only. `tax_rate` has already been zeroed for a list
-/// that doesn't apply taxes.
 /// `MultiSellChoose.checkIngredients`' special-item leg, plus the deduction
 /// `SpecialItemType.CLAN_REPUTATION` performs when the trade goes through.
 ///
@@ -631,12 +607,8 @@ fn check_special_ingredient(
     true
 }
 
-fn ingredient_count(item_id: i32, count: i64, multiplier: f64, tax_rate: f64) -> i64 {
-    if item_id == crate::data::item_data::ADENA_ID {
-        (count as f64 * multiplier * (1.0 + tax_rate)).round() as i64
-    } else {
-        (count as f64 * multiplier).round() as i64
-    }
+fn ingredient_count(count: i64, multiplier: f64) -> i64 {
+    (count as f64 * multiplier).round() as i64
 }
 
 /// `PreparedMultisellListHolder.getProductCount`.

@@ -23,7 +23,7 @@ use crate::game_loop::helpers;
 use crate::game_loop::helpers::send_message;
 use crate::model::inventory::Inventory;
 use crate::network::client_packets as cp;
-use crate::network::server_packets::sm_ids;
+use crate::network::server_packets::{SmParam, sm_ids};
 use crate::network::trade;
 use crate::scheduler::ScheduledTask;
 use crate::world::World;
@@ -31,7 +31,7 @@ use crate::world::World;
 use crate::game_loop::combat::target;
 use crate::game_loop::helpers::send_sm_and_action_failed;
 use crate::game_loop::npc::npc_id_of;
-use crate::game_loop::siege::treasury::{handle_tax_payment, npc_tax_rate as merchant_tax_rate};
+use crate::game_loop::siege::treasury::{merchant_tax, pay_castle_of_npc};
 
 /// CT_0 `Inventory.MAX_ADENA` (`MaxAdena` default 2 000 000 000 — Interlude
 /// adena amounts are `int` on the wire).
@@ -186,18 +186,16 @@ pub(crate) fn show_buy_window(
     show_buy_window_taxed(world, client_id, player, npc_oid, list_id, true);
 }
 
-/// `Merchant.showBuyWindow(player, listId, applyCastleTax)` — the mercenary
-/// manager opens its ticket lists with `applyCastleTax = false` ("baseTax is 20%
-/// (done in merchant buylists)"). Note Java only skips the tax in the *window*:
-/// `RequestBuyItem` still charges (and pays out) the castle rate, so an untaxed
-/// display does not mean an untaxed purchase. Kept as-is.
+/// `Merchant.showBuyWindow(player, listId, applyTax)`. The mercenary manager
+/// opens its ticket lists without tax, but CT_0 still charges it on the
+/// purchase, so the player pays more than the window shows.
 pub(crate) fn show_buy_window_taxed(
     world: &mut World,
     client_id: u32,
     player: i32,
     npc_oid: i32,
     list_id: i32,
-    apply_castle_tax: bool,
+    apply_tax: bool,
 ) {
     let npc_id = npc_id_of(world, npc_oid).unwrap_or(0);
     let Some(list) = world.data.buy_lists.get(list_id) else {
@@ -210,8 +208,8 @@ pub(crate) fn show_buy_window_taxed(
         send_action_failed(world, client_id);
         return;
     }
-    let tax_rate = if apply_castle_tax {
-        merchant_tax_rate(world, npc_oid)
+    let tax_rate = if apply_tax {
+        merchant_tax(world, npc_oid).total_rate()
     } else {
         0.0
     };
@@ -323,8 +321,8 @@ pub(crate) fn handle_request_buy_item(world: &mut World, client_id: u32, body: &
         return;
     }
 
-    // 0 outside a tax zone.
-    let castle_tax_rate = merchant_tax_rate(world, merchant_oid);
+    let tax = merchant_tax(world, merchant_oid);
+    let taxed = |price: i64| (price as f64 * (1.0 + tax.castle_rate() + tax.base_rate())) as i64;
 
     // Validate every line and total the price (Java's first pass).
     let mut sub_total: i64 = 0;
@@ -411,10 +409,7 @@ pub(crate) fn handle_request_buy_item(world: &mut World, client_id: u32, body: &
             return;
         }
         // Java: per-item price with tax first, then multiply by the count.
-        let price = (unit_price as f64
-            * (1.0 + castle_tax_rate + f64::from(product.base_tax) / 100.0))
-            as i64;
-        sub_total += line.count * price;
+        sub_total += line.count * taxed(unit_price);
         if sub_total > MAX_ADENA {
             crate::game_loop::moderation::punishment::illegal_action(
                 world,
@@ -501,17 +496,25 @@ pub(crate) fn handle_request_buy_item(world: &mut World, client_id: u32, body: &
         };
         if product.has_limited_stock() && !decrease_count(world, pkt.list_id, &product, line.count)
         {
+            // Sold out since the check, for example by an earlier line of this
+            // same purchase. CT_0 refunds without the mercenary ticket rate.
+            let refund = taxed(product.price) * line.count;
+            sub_total -= refund;
+            inventory::add_inventory_item_changes(world, player, ADENA_ID, refund);
+            helpers::send_sm_to_client(
+                world,
+                client_id,
+                sm_ids::YOU_HAVE_EARNED_S1_ADENA,
+                &[SmParam::Long(refund)],
+            );
             continue;
         }
         inventory::add_inventory_item_changes(world, player, line.item_id, line.count);
     }
-    // Java `merchant.handleTaxPayment(subTotal * castleTaxRate)` — the castle
-    // whose tax zone the merchant stands in takes its cut, after the buyer has
-    // already paid the taxed price.
-    handle_tax_payment(
+    pay_castle_of_npc(
         world,
         merchant_oid,
-        (sub_total as f64 * castle_tax_rate) as i64,
+        (sub_total as f64 * tax.castle_rate()) as i64,
     );
 
     send_transaction_complete(world, client_id, player);

@@ -63,12 +63,12 @@ ship load nothing: `FishingData` (warns that `Fishing.xml` is missing),
 the transformation system (CT_0 has none).
 
 CT_0-only files with no loader (their system does not exist here yet):
-`DimensionalRift.xml` (Dimensional Rift), `MerchantPriceConfig.xml`,
+`DimensionalRift.xml` (Dimensional Rift),
 `stats/players/classList.xml`, and the Seven Signs data
 (html under `html/seven_signs`, festival/status tables in SQL).
 
 ZoneData does not load these CT_0 zone files, because their zone kinds are not
-ported here: `town.xml` (TownZone), `peace_zone`-style `NoPvPZone`s, the
+ported here: `peace_zone`-style `NoPvPZone`s, the
 olympiad stadiums, the clan-hall teleport zones, the clan-hall siege files and
 `ssq.xml` (Seven Signs). CT_0's grand-boss lairs (`BossZone` in
 `custom_boss.xml`) load as id-addressable script zones.

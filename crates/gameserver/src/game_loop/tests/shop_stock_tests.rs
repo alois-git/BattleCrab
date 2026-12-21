@@ -86,8 +86,6 @@ fn a_line_with_no_declared_price_sells_at_the_reference_price() {
     shop::handle_request_buy_item(&mut world, 1, &buy_body(COOPER_LIST, &[(IRON_CANINE, 1)]));
 
     assert_eq!(count_of_item(&world, 3001, IRON_CANINE), 1, "delivered");
-    // The 14000 reference price; CT_0's `buylists/3082900.xml` declares no
-    // `baseTax` (Classic's did, 20 %).
     assert_eq!(before - adena_of(&world, 3001), 14_000, "reference price");
 }
 
