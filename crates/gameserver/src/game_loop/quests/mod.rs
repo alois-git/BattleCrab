@@ -78,16 +78,6 @@ pub trait QuestScript: Send + Sync {
     fn first_talk_npcs(&self) -> &[i32] {
         &[]
     }
-    /// Utility scripts (id ≤ 0) opting in to run `on_talk` from the bare
-    /// `Quest` (quest-window) bypass — the `ai/others` behaviors whose talk
-    /// *is* the behavior (TeleportWithCharm). Deliberate deviation: this
-    /// Mobius build's chooser short-circuits utility scripts out
-    /// (`getId() > 0 && … && onTalk(...)`), leaving them unreachable even
-    /// though the dist htmls point their buttons at the bare `Quest`
-    /// bypass.
-    fn bare_talk(&self) -> bool {
-        false
-    }
     /// Items removed from the inventory when the quest exits
     /// (`registerQuestItems`).
     fn quest_items(&self) -> &[i32] {
@@ -214,11 +204,11 @@ mod ctx;
 mod ctx_batch1;
 mod ctx_batch2;
 mod ctx_clan;
-mod ctx_pets;
 mod ctx_ct0;
 mod ctx_items;
 mod ctx_npc;
 mod ctx_party;
+mod ctx_pets;
 mod ctx_player;
 mod ctx_q222;
 mod ctx_raid;
@@ -231,16 +221,15 @@ mod sound;
 
 pub(crate) use ctx::{QuestCtx, add_quest_exp_and_sp};
 pub(crate) use ctx_timers::handle_script_timer;
-pub(crate) use dispatch::{
-    handle_creature_see_sweep, handle_quest_timer, handle_request_quest_abort,
-    handle_request_quest_list, handle_tutorial_bypass, notify_aggro_range_enter, npc_hate_allows,
-    notify_attack_with_damage, notify_first_talk, notify_item_pickup, notify_kill, notify_load,
-    notify_enter_zone, notify_login, notify_skill_see, notify_spawn, notify_spell_finished, notify_tutorial_event,
-    notify_tutorial_mark,
-    quest_link,
-};
 #[cfg(test)]
 pub(crate) use dispatch::notify_attack;
-pub(crate) use sound::QuestSound;
+pub(crate) use dispatch::{
+    handle_creature_see_sweep, handle_quest_timer, handle_request_quest_abort,
+    handle_request_quest_list, handle_tutorial_bypass, notify_aggro_range_enter,
+    notify_attack_with_damage, notify_enter_zone, notify_first_talk, notify_item_pickup,
+    notify_kill, notify_load, notify_login, notify_skill_see, notify_spawn, notify_spell_finished,
+    notify_tutorial_event, notify_tutorial_mark, npc_hate_allows, quest_link,
+};
 pub(crate) use registry::QuestRegistry;
 use render::{load_quest_html, no_quest_html, send_no_quest_html, show_result};
+pub(crate) use sound::QuestSound;

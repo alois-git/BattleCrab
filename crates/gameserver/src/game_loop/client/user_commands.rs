@@ -614,7 +614,9 @@ fn olympiad_stat(world: &World, client_id: u32, object_id: i32) {
         .olympiad
         .nobles
         .get(&object_id)
-        .map_or((0, 0, 0, 0), |n| (n.comp_done, n.comp_won, n.comp_lost, n.points));
+        .map_or((0, 0, 0, 0), |n| {
+            (n.comp_done, n.comp_won, n.comp_lost, n.points)
+        });
     send_sm(
         world,
         client_id,
@@ -699,7 +701,10 @@ pub(crate) fn mount(world: &mut World, client_id: u32, object_id: i32) {
         return;
     }
     if crate::game_loop::servitor::is_hungry(world, pet) {
-        refuse(world, sm_ids::A_HUNGRY_STRIDER_CANNOT_BE_MOUNTED_OR_DISMOUNTED);
+        refuse(
+            world,
+            sm_ids::A_HUNGRY_STRIDER_CANNOT_BE_MOUNTED_OR_DISMOUNTED,
+        );
         return;
     }
     if !crate::geo::distance::within_3d(world, object_id, pet, MOUNT_RANGE) {
@@ -717,6 +722,10 @@ pub(crate) fn mount(world: &mut World, client_id: u32, object_id: i32) {
         .objects
         .get_component::<crate::model::components::summons::PetOf>(&pet)
         .map_or(0, |p| p.collar_object_id);
+    if crate::game_loop::admin::mounts::siege_forbids_mounting(world, object_id, mount_type) {
+        helpers::send_message(world, client_id, "You cannot mount during a siege.");
+        return;
+    }
     if crate::game_loop::admin::mounts::mount_player(world, object_id, pet_npc_id, mount_type) {
         if let Some(p) = world.objects.get_component_mut::<Player>(&object_id) {
             p.mount_collar_object_id = collar;

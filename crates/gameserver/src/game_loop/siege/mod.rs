@@ -382,6 +382,12 @@ fn owner_clan_id(world: &World, castle_id: i32) -> i32 {
     owner_clan_id_opt(world, castle_id).unwrap_or(0)
 }
 
+/// Whether the player leads the clan that owns the castle.
+pub(crate) fn is_castle_lord(world: &World, player: i32, castle_id: i32) -> bool {
+    let led_clan = crate::game_loop::clans::led_clan_id(world, player);
+    led_clan.is_some() && led_clan == owner_clan_id_opt(world, castle_id)
+}
+
 pub(crate) fn owner_clan_id_opt(world: &World, castle_id: i32) -> Option<i32> {
     world
         .clans

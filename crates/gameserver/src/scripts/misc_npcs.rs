@@ -4,13 +4,12 @@
 //! - `ArenaManager` — the Coliseum/MDT attendants' paid CP recovery.
 //! - `ToIVortex` — the Tower of Insolence floor teleports and the dimension
 //!   stone trade.
-//! - `SymbolMaker` — the dye NPCs' chat window (their `Draw`/`Remove` buttons
-//!   were already wired to `game_loop::character::henna`; without this the window that
-//!   holds the buttons never opened).
+//! - `SymbolMaker` — the dye NPCs, who open the henna windows.
 //! - `RandomWalkingGuards` — the five village guards Java lets wander even
 //!   though `Guard`s have random walking off by default.
 
 use crate::data::item_data::ADENA_ID;
+use crate::game_loop::character::henna;
 use crate::game_loop::quests::{QuestCtx, QuestScript};
 use crate::game_loop::skills::skill_by_id;
 // ---------------------------------------------------------------------------
@@ -212,9 +211,6 @@ const SYMBOL_MAKERS: &[i32] = &[
     31046, 31047, 31048, 31049, 31050, 31051, 31052, 31053, 31264, 31308, 31953,
 ];
 
-/// The pages the window navigates between (Java's pass-through `case`s). The
-/// `Draw`/`Remove` buttons on them are handled by the bypass router
-/// (`game_loop::character::henna`).
 const SYMBOL_PAGES: &[&str] = &[
     "symbol_maker.htm",
     "symbol_maker-1.htm",
@@ -250,7 +246,12 @@ impl QuestScript for SymbolMaker {
         Some("symbol_maker.htm".to_string())
     }
 
-    fn on_event(&self, _ctx: &mut QuestCtx, event: &str) -> Option<String> {
+    fn on_event(&self, ctx: &mut QuestCtx, event: &str) -> Option<String> {
+        match event {
+            "Draw" => henna::handle_item_list(ctx.world, ctx.client_id),
+            "Remove" => henna::handle_remove_list(ctx.world, ctx.client_id),
+            _ => {}
+        }
         SYMBOL_PAGES.contains(&event).then(|| event.to_string())
     }
 }

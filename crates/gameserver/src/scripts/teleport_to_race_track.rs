@@ -11,7 +11,7 @@
 //!
 //! All twelve htmls (`html/teleporter/<id>.htm`, plus `html/default/`
 //! 30995 and 31210) point their button at the *named* `Quest
-//! TeleportToRaceTrack` bypass, so `bare_talk` stays false like Java: the
+//! TeleportToRaceTrack` bypass: the
 //! script is reached by name, never through the quest-window chooser
 //! (which filters `id() > 0` on both sides).
 

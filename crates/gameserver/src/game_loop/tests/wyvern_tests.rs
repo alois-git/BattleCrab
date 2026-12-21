@@ -4,6 +4,8 @@
 
 use super::*;
 
+use crate::data::spawn_data::{Territory, ZoneForm};
+use crate::data::zone_data::{Zone, ZoneKind};
 use crate::model::Player;
 use crate::model::inventory::{Inventory, PaperdollSlot};
 use crate::network::server_packets::sm_ids;
@@ -270,150 +272,184 @@ fn validate_position_trusts_flying_client_z() {
 // WyvernManager NPC script
 // ---------------------------------------------------------------------------
 
-/// Player 100 + the Gludio castle wyvern manager (35101) as npc oid 701.
+/// Player 100 and Gludio's wyvern manager (object 701) on Gludio's battlefield.
 fn wyvern_manager_world() -> (World, UnboundedReceiver<bytes::Bytes>) {
     let (mut world, _db, _link) = quest_test_world();
-    add_test_npc(&mut world, 701, 35101, "Merchant", 75, 0, 0, 0);
+    add_test_npc(&mut world, 701, 35101, "Folk", 75, 0, 0, 0);
+    insert_square_zone(&mut world, ZoneKind::Siege, 1, 0);
+    world.castles = vec![castle_row(1, "Gludio")];
+    world.data.pet_data = dist::pets_owned();
     let rx = ingame_player(&mut world, 1, 100, 0, 0, 0);
     (world, rx)
 }
 
-/// **Only the owning clan's leader is served, and the default config keeps
-/// castle wyverns behind the Seal of Strife block.** A clanless player gets
-/// the turn-away page; the castle lord on this dist's config
-/// (`AllowRideWyvernAlways = False`) gets the Dusk page — the same dead end
-/// Java serves — never the ride console.
-#[test]
-fn wyvern_manager_gates_on_ownership_and_seal_of_strife() {
-    let (mut world, mut rx) = wyvern_manager_world();
-
-    handle_request_bypass_to_server(
-        &mut world,
-        1,
-        &bypass_body("npc_701_Quest WyvernManager Return"),
-    );
-    let html = served_html(&mut rx).expect("a page for the non-owner");
-    assert!(
-        html.contains("Only you, my lord"),
-        "non-owner sees wyvernmanager-02, got: {html}"
-    );
-
-    own_castle(&mut world, 1); // Gludio — 35101's castle
-    handle_request_bypass_to_server(
-        &mut world,
-        1,
-        &bypass_body("npc_701_Quest WyvernManager Return"),
-    );
-    let html = served_html(&mut rx).expect("a page for the lord");
-    assert!(
-        html.contains("Seal of Strife"),
-        "castle lord on default config sees the Dusk block, got: {html}"
-    );
-
-    // The lord of a *different* castle is still a non-owner here.
-    world.clans.get_mut(&500).unwrap().castle_id = 2;
-    handle_request_bypass_to_server(
-        &mut world,
-        1,
-        &bypass_body("npc_701_Quest WyvernManager Return"),
-    );
-    let html = served_html(&mut rx).expect("a page for the wrong lord");
-    assert!(
-        html.contains("Only you, my lord"),
-        "Dion's lord is refused at Gludio, got: {html}"
-    );
+fn insert_square_zone(world: &mut World, kind: ZoneKind, castle_id: i32, clan_hall_id: i32) {
+    world.data.zone_data.insert(Zone {
+        id: 0,
+        name: "test".into(),
+        kind,
+        territory: Territory {
+            form: ZoneForm::Cuboid {
+                x1: -300,
+                x2: 300,
+                y1: -300,
+                y2: 300,
+            },
+            min_z: -1000,
+            max_z: 1000,
+        },
+        castle_id,
+        clan_hall_id,
+        effect: None,
+        damage: None,
+        swamp: None,
+        condition: None,
+        mother_tree: None,
+    });
 }
 
-/// **The full exchange: strider + 25 B-crystals → wyvern.** With the config
-/// gate open, RideWyvern refuses a lord who isn't riding a level-55 strider,
-/// then — once riding one with the fee in the bags — takes the crystals,
-/// swaps the strider for the wyvern (flying, ride speed), and serves the
-/// success page.
-#[test]
-fn wyvern_manager_exchanges_strider_and_crystals_for_wyvern() {
-    let (mut world, mut rx) = wyvern_manager_world();
-    world.cfg.feature.allow_ride_wyvern_always = true;
-    world.data.pet_data = dist::pets_owned();
-    own_castle(&mut world, 1);
+fn wyvern_manager(world: &mut World, event: &str) {
+    let link = format!("npc_701_Script WyvernManager {event}");
+    handle_request_bypass_to_server(world, 1, &bypass_body(&link));
+}
 
-    // Not riding a strider → wyvernmanager-05 with the placeholders filled.
-    handle_request_bypass_to_server(
-        &mut world,
-        1,
-        &bypass_body("npc_701_Quest WyvernManager RideWyvern"),
-    );
-    let html = served_html(&mut rx).expect("the strider-requirement page");
-    assert!(
-        html.contains("Strider of at least level 55") && html.contains("25 Crystals"),
-        "wyvernmanager-05 with %strider_level%/%wyvern_fee% replaced, got: {html}"
-    );
+fn sit_on_strider(world: &mut World, level: i32) {
+    let p = world.objects.get_component_mut::<Player>(&100).unwrap();
+    p.mount_type = 1;
+    p.mount_npc_id = 12526;
+    p.mount_level = level;
+}
 
-    // Riding a level-55 strider but without the fee → wyvernmanager-06.
-    {
-        let p = world.objects.get_component_mut::<Player>(&100).unwrap();
-        p.mount_type = 1;
-        p.mount_npc_id = 12526;
-        p.mount_level = 55;
-    }
-    handle_request_bypass_to_server(
-        &mut world,
-        1,
-        &bypass_body("npc_701_Quest WyvernManager RideWyvern"),
-    );
-    assert!(
-        world
-            .objects
-            .get_component::<Player>(&100)
-            .unwrap()
-            .mount_type
-            == 1,
-        "no crystals, still on the strider"
-    );
-    drain(&mut rx);
+fn give_wyvern_fee(world: &mut World) {
+    crate::game_loop::character::inventory::add_inventory_item(world, 100, CRYSTAL_B, 25);
+}
 
-    // With the 25 crystals: the exchange goes through.
+fn mount_type_of(world: &World, player: i32) -> u8 {
     world
         .objects
-        .get_component_mut::<Inventory>(&100)
+        .get_component::<Player>(&player)
         .unwrap()
-        .add_item(&world.data.item_data, 999_001, CRYSTAL_B, 25);
-    handle_request_bypass_to_server(
-        &mut world,
-        1,
-        &bypass_body("npc_701_Quest WyvernManager RideWyvern"),
+        .mount_type
+}
+
+#[test]
+fn a_castle_wyvern_manager_serves_only_the_castle_lord() {
+    let (mut world, mut rx) = wyvern_manager_world();
+
+    wyvern_manager(&mut world, "Return");
+    let html = served_html(&mut rx).expect("a page for the clanless");
+    assert!(html.contains("Only you, my lord"), "{html}");
+
+    own_castle(&mut world, 1);
+    wyvern_manager(&mut world, "Return");
+    let html = served_html(&mut rx).expect("a page for the lord");
+    assert!(html.contains("Greetings, my lord Gludio"), "{html}");
+
+    world.clans.get_mut(&500).unwrap().castle_id = 2;
+    wyvern_manager(&mut world, "Return");
+    let html = served_html(&mut rx).expect("a page for another castle's lord");
+    assert!(html.contains("Only you, my lord"), "{html}");
+}
+
+#[test]
+fn a_wyvern_costs_a_grown_strider_and_25_crystals() {
+    let (mut world, mut rx) = wyvern_manager_world();
+    own_castle(&mut world, 1);
+
+    wyvern_manager(&mut world, "RideWyvern");
+    let packets = drain(&mut rx);
+    assert!(
+        ids_after_opcode(&packets, server_packets::opcodes::SYSTEM_MESSAGE).contains(
+            &server_packets::sm_ids::YOU_MAY_ONLY_RIDE_A_WYVERN_WHILE_YOU_RE_RIDING_A_STRIDER
+        )
     );
-    {
-        let p = world.objects.get_component::<Player>(&100).unwrap();
-        assert_eq!(p.mount_type, 2, "now on the wyvern");
-        assert_eq!(p.mount_npc_id, 12621);
-        assert!(p.is_flying());
-    }
-    assert_eq!(
-        world
-            .objects
-            .get_component::<Inventory>(&100)
-            .unwrap()
-            .count_of(CRYSTAL_B),
-        0,
-        "the 25-crystal fee was taken"
-    );
+    let html = packets.iter().find_map(|p| decode_npc_html(p)).unwrap();
+    assert!(html.contains("Strider of at least level 55"), "{html}");
+
+    give_wyvern_fee(&mut world);
+    sit_on_strider(&mut world, 54);
+    wyvern_manager(&mut world, "RideWyvern");
+    assert_eq!(mount_type_of(&world, 100), 1, "the strider is too young");
+
+    sit_on_strider(&mut world, 55);
+    drain(&mut rx);
+    wyvern_manager(&mut world, "RideWyvern");
+    let p = world.objects.get_component::<Player>(&100).unwrap();
+    assert_eq!((p.mount_type, p.mount_npc_id), (2, 12621));
+    assert!(p.is_flying());
+    assert_eq!(item_count(&world, 100, CRYSTAL_B), 0, "the fee was taken");
     assert_eq!(
         world.objects.get_component::<Speeds>(&100).unwrap().run_spd,
         250.0,
         "wyvern ride speed applied (250, no boost, at the 250 cap)"
     );
-    let pkts = drain(&mut rx);
+    let packets = drain(&mut rx);
     assert!(
-        pkts.iter().any(|pk| pk[0] == server_packets::opcodes::RIDE),
-        "Ride broadcast"
+        packets
+            .iter()
+            .any(|p| p[0] == server_packets::opcodes::RIDE)
     );
-    assert!(
-        pkts.iter()
-            .filter_map(|p| decode_npc_html(p))
-            // CT_0 wording: dist/game/data/scripts/ai/others/WyvernManager/wyvernmanager-04.html
-            .any(|h| h.contains("You have ridden the wyvern!")),
-        "wyvernmanager-04 (success) served"
-    );
+    let html = packets.iter().find_map(|p| decode_npc_html(p)).unwrap();
+    assert!(html.contains("You have ridden the wyvern!"), "{html}");
+
+    sit_on_strider(&mut world, 55);
+    wyvern_manager(&mut world, "RideWyvern");
+    assert_eq!(mount_type_of(&world, 100), 1, "no crystals left");
+}
+
+/// The lord of the besieged castle still gets a wyvern. The leader of an
+/// attacking clan is told that there are none during a siege.
+#[test]
+fn only_the_lord_gets_a_wyvern_during_the_siege() {
+    let (mut world, mut rx) = wyvern_manager_world();
+    own_castle(&mut world, 1);
+    let mut siege = crate::model::siege::Siege::new(1);
+    siege.in_progress = true;
+    world.sieges.insert(1, siege);
+    give_wyvern_fee(&mut world);
+    sit_on_strider(&mut world, 55);
+
+    world.clans.get_mut(&500).unwrap().castle_id = 0;
+    drain(&mut rx);
+    wyvern_manager(&mut world, "RideWyvern");
+    assert_eq!(mount_type_of(&world, 100), 1);
+    assert!(served_html(&mut rx).is_none(), "a chat line, no page");
+
+    world.clans.get_mut(&500).unwrap().castle_id = 1;
+    wyvern_manager(&mut world, "RideWyvern");
+    assert_eq!(mount_type_of(&world, 100), 2);
+}
+
+/// Hephaeston serves the owner of the siegable hall nearby, the Aden gatekeepers
+/// the owner of their own hall.
+#[test]
+fn clan_hall_wyvern_managers_serve_the_owner_of_their_hall() {
+    const DEVASTATED_CASTLE: i32 = 34;
+    const ADEN_HALL: i32 = 42;
+    for (npc_id, kind, hall_id) in [
+        (35419, ZoneKind::SiegableHall, DEVASTATED_CASTLE),
+        (35440, ZoneKind::ClanHall, ADEN_HALL),
+    ] {
+        let (mut world, _db, _link) = quest_test_world();
+        add_test_npc(&mut world, 701, npc_id, "Folk", 75, 0, 0, 0);
+        insert_square_zone(&mut world, kind, 0, hall_id);
+        let halls = crate::data::clan_hall_data::load_clan_halls(crate::data::DIST_GAME);
+        let mut hall = halls[&hall_id].clone();
+        hall.owner_id = 500;
+        let greeting = format!("Greetings, my lord {}", hall.name);
+        world.clan_halls.insert(hall_id, hall);
+        let mut rx = ingame_player(&mut world, 1, 100, 0, 0, 0);
+        own_castle(&mut world, 0);
+
+        wyvern_manager(&mut world, "Return");
+        let html = served_html(&mut rx).expect("the owner's page");
+        assert!(html.contains(&greeting), "{npc_id}: {html}");
+
+        world.clan_halls.get_mut(&hall_id).unwrap().owner_id = 0;
+        wyvern_manager(&mut world, "Return");
+        let html = served_html(&mut rx).expect("the refusal");
+        assert!(html.contains("Only you, my lord"), "{npc_id}: {html}");
+    }
 }
 
 /// The hero-glow byte's offset in a captured packet, found by clearing the
@@ -694,66 +730,60 @@ fn mounting_and_dismounting_resend_the_visual_effects() {
     }
 }
 
-/// `AllowRideMountsDuringSiege = False` (this dist) has three consumers, two of
-/// which are reachable here: `Player.mount` refuses inside a live siege zone,
-/// and `SiegeZone.onEnter` dismounts a rider who walks in. Both are silent.
-#[test]
-fn a_siege_zone_refuses_and_strips_mounts() {
-    use crate::model::components::space::ZoneFlags;
-
-    let (mut world, _tx, _db, _l) = test_world();
-    world.cfg.feature.allow_ride_mounts_during_siege = false;
-    let _rx = ingame_player(&mut world, 1, 3001, 0, 0, 0);
-    // Give the strider a template so the mount's collision swap resolves.
+/// Player 100 on Gludio's battlefield while the siege runs.
+fn battlefield_world() -> (World, UnboundedReceiver<bytes::Bytes>) {
+    let (mut world, rx) = wyvern_manager_world();
+    let mut siege = crate::model::siege::Siege::new(1);
+    siege.in_progress = true;
+    world.sieges.insert(1, siege);
     register_npc(&mut world, 12526, "Npc", 55);
+    zones::refresh_siege_zone_flag(&mut world, 100);
+    (world, rx)
+}
 
-    // Inside a live siege zone the mount is simply refused.
-    world
-        .objects
-        .get_component_mut::<ZoneFlags>(&3001)
-        .unwrap()
-        .in_active_siege = true;
-    assert!(
-        !crate::game_loop::admin::mounts::mount_player(&mut world, 3001, 12526, 1),
-        "no mounting inside a siege"
-    );
-    assert!(
-        !world
-            .objects
-            .get_component::<Player>(&3001)
-            .unwrap()
-            .is_mounted(),
-        "and nothing was applied"
-    );
+#[test]
+fn only_the_lord_mounts_a_strider_on_a_battlefield() {
+    use crate::game_loop::admin::mounts::siege_forbids_mounting;
+    const STRIDER: u8 = 1;
+    const OTHER_MOUNT: u8 = 3;
 
-    // Outside it, the same mount works…
-    world
-        .objects
-        .get_component_mut::<ZoneFlags>(&3001)
-        .unwrap()
-        .in_active_siege = false;
-    assert!(crate::game_loop::admin::mounts::mount_player(
-        &mut world, 3001, 12526, 1
-    ));
-    assert!(
-        world
-            .objects
-            .get_component::<Player>(&3001)
-            .unwrap()
-            .is_mounted()
-    );
+    let (mut world, _rx) = battlefield_world();
+    assert!(siege_forbids_mounting(&world, 100, STRIDER));
 
-    // …until the siege catches up with the rider, which dismounts them
-    // (`SiegeZone.onEnter`, reached from `refresh_siege_zone_flag`).
-    zones::dismount_for_siege(&mut world, 3001);
+    own_castle(&mut world, 1);
+    assert!(!siege_forbids_mounting(&world, 100, STRIDER));
+    assert!(siege_forbids_mounting(&world, 100, OTHER_MOUNT));
+
+    world.cfg.feature.allow_ride_mounts_during_siege = true;
+    assert!(!siege_forbids_mounting(&world, 100, OTHER_MOUNT));
+}
+
+#[test]
+fn entering_a_battlefield_dismounts_everyone_but_the_lord() {
+    use crate::game_loop::admin::mounts::{enter_battlefield, mount_player};
+
+    let (mut world, mut rx) = battlefield_world();
+    mount_player(&mut world, 100, 12526, 1);
+    enter_battlefield(&mut world, 100);
+    assert_eq!(mount_type_of(&world, 100), 0, "off the strider at once");
+
+    mount_player(&mut world, 100, 12621, 2);
+    drain(&mut rx);
+    enter_battlefield(&mut world, 100);
     assert!(
-        !world
-            .objects
-            .get_component::<Player>(&3001)
-            .unwrap()
-            .is_mounted(),
-        "SiegeZone.onEnter dismounts"
+        ids_after_opcode(&drain(&mut rx), server_packets::opcodes::SYSTEM_MESSAGE).contains(
+            &server_packets::sm_ids::THIS_AREA_CANNOT_BE_ENTERED_WHILE_MOUNTED_ATOP_OF_A_WYVERN_YOU_WILL_BE_DISMOUNTED_FROM_YOUR_WYVERN_IF_YOU_DO_NOT_LEAVE
+        )
     );
+    advance_ticks(&mut world, 45);
+    assert_eq!(mount_type_of(&world, 100), 2, "5 seconds to leave");
+    advance_ticks(&mut world, 10);
+    assert_eq!(mount_type_of(&world, 100), 0);
+
+    own_castle(&mut world, 1);
+    mount_player(&mut world, 100, 12526, 1);
+    enter_battlefield(&mut world, 100);
+    assert_eq!(mount_type_of(&world, 100), 1, "the lord rides on");
 }
 
 /// A strider template with a feed row, so the mount feed clock has data.

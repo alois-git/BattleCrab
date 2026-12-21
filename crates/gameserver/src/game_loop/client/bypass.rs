@@ -314,7 +314,7 @@ fn npc_bypass(
     // is case-insensitive in Java — and the dist leans on it. Fold any casing
     // back onto the spelling the arms below use; verbs answered by an NPC
     // subclass override (`Teleporter`, `PetManager`,
-    // `RaceManager`, `SymbolMaker`) are deliberately absent from the table
+    // `RaceManager`) are deliberately absent from the table
     // because Java matches those with a case-sensitive `startsWith`.
     let verb = canonical_handler_verb(raw_verb).unwrap_or(raw_verb);
     // Re-case the whole command too: the arms below (and the handlers they call)
@@ -594,10 +594,6 @@ fn npc_bypass(
             object_id,
             npc_object_id,
         ),
-        // `ai/others/SymbolMaker`: the dye-symbol NPC's "Draw"/"Remove" buttons
-        // (only that script's htms emit these verbs).
-        "Draw" => crate::game_loop::character::henna::handle_item_list(world, client_id),
-        "Remove" => crate::game_loop::character::henna::handle_remove_list(world, client_id),
         // Same treatment as the top-level router's fallback: an unrecognised
         // verb is a client statement, deduped and bounded per connection.
         _ => super::dispatch::report_probe(world, client_id, super::probes::Probe::Bypass(command)),

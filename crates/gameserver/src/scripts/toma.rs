@@ -18,10 +18,10 @@ impl QuestScript for Toma {
         "ai/areas/DwarvenVillage/Toma"
     }
     fn start_npcs(&self) -> &[i32] {
-        &[TOMA]
+        &[]
     }
     fn talk_npcs(&self) -> &[i32] {
-        &[TOMA]
+        &[]
     }
     fn first_talk_npcs(&self) -> &[i32] {
         &[TOMA]

@@ -55,12 +55,6 @@ impl QuestScript for NpcLocationInfo {
     fn talk_npcs(&self) -> &[i32] {
         NPC
     }
-    /// The Newbie Guide's menu button posts the bare `Quest NpcLocationInfo`
-    /// bypass, so this script has to run from the quest-window route.
-    fn bare_talk(&self) -> bool {
-        true
-    }
-
     fn on_talk(&self, ctx: &mut QuestCtx) -> Option<String> {
         NPC.contains(&ctx.npc_id)
             .then(|| format!("{}.htm", ctx.npc_id))

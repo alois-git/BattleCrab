@@ -194,8 +194,8 @@ fn quest_timer_fires_once_and_cancels() {
     );
 }
 
-/// TeleportWithCharm: the bare `Quest` click consumes the token and
-/// teleports; without a token it shows the "come back with one" page.
+/// The gatekeeper's own link consumes the token and teleports; without a token
+/// it shows the "come back with one" page. The Quest link leaves the token alone.
 #[test]
 fn teleport_with_charm_consumes_token() {
     let (mut world, mut db_rx, _link_rx) = quest_test_world();
@@ -205,7 +205,11 @@ fn teleport_with_charm_consumes_token() {
     drain_db(&mut db_rx);
 
     // No token: the explain page.
-    handle_request_bypass_to_server(&mut world, 1, &bypass_body(&format!("npc_{NPC_OID}_Quest")));
+    handle_request_bypass_to_server(
+        &mut world,
+        1,
+        &bypass_body(&format!("npc_{NPC_OID}_Script TeleportWithCharm")),
+    );
     let html = drain(&mut rx)
         .iter()
         .find_map(|p| decode_npc_html(p))
@@ -217,7 +221,17 @@ fn teleport_with_charm_consumes_token() {
 
     // With a token: teleport + consumption.
     inventory::add_inventory_item(&mut world, 3001, 1659, 1);
-    handle_request_bypass_to_server(&mut world, 1, &bypass_body(&format!("npc_{NPC_OID}_Quest")));
+    handle_request_bypass_to_server(
+        &mut world,
+        1,
+        &bypass_body(&format!("npc_{NPC_OID}_Script")),
+    );
+    assert_eq!(item_count(&world, 3001, 1659), 1);
+    handle_request_bypass_to_server(
+        &mut world,
+        1,
+        &bypass_body(&format!("npc_{NPC_OID}_Script TeleportWithCharm")),
+    );
     assert_eq!(item_count(&world, 3001, 1659), 0, "token consumed");
     let pos = world.objects.get_component::<Position>(&3001).unwrap();
     assert_eq!(
@@ -300,7 +314,10 @@ fn teleport_to_race_track_round_trips_via_monster_return() {
     handle_request_bypass_to_server(
         &mut world,
         1,
-        &bypass_body(&format!("npc_{}_Quest TeleportToRaceTrack TELEPORT", NPC_OID + 1)),
+        &bypass_body(&format!(
+            "npc_{}_Quest TeleportToRaceTrack TELEPORT",
+            NPC_OID + 1
+        )),
     );
     let pos = world.objects.get_component::<Position>(&3001).unwrap();
     assert_eq!(
