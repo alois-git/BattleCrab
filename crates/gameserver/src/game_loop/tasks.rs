@@ -42,8 +42,6 @@ use crate::game_loop::npc::bosses::baium;
 use crate::game_loop::npc::bosses::boss_respawn;
 use crate::game_loop::npc::bosses::frintezza;
 use crate::game_loop::npc::bosses::grand_boss;
-use crate::game_loop::npc::bosses::orfen;
-use crate::game_loop::npc::bosses::queen_ant;
 use crate::game_loop::npc::bosses::sailren;
 use crate::game_loop::npc::bosses::valakas;
 use crate::game_loop::npc::doors;
@@ -154,9 +152,6 @@ pub(crate) fn apply_due_tasks(world: &mut World) {
             ScheduledTask::GrandBossRespawn { boss_id } => {
                 grand_boss::handle_grand_boss_respawn(world, boss_id);
             }
-            ScheduledTask::QueenAntHeal { queen_oid } => {
-                queen_ant::handle_heal_tick(world, queen_oid);
-            }
             ScheduledTask::TomaRelocate => area::relocate_toma(world),
             ScheduledTask::AuthDeadline { client_id } => {
                 crate::game_loop::net::auth_guard::on_deadline(world, client_id);
@@ -207,12 +202,6 @@ pub(crate) fn apply_due_tasks(world: &mut World) {
             }
             ScheduledTask::TyrannosaurusGhostDespawn { npc_oid } => {
                 crate::scripts::primeval_isle::handle_ghost_despawn(world, npc_oid);
-            }
-            ScheduledTask::QueenAntDistanceCheck { queen_oid } => {
-                queen_ant::handle_distance_check(world, queen_oid);
-            }
-            ScheduledTask::OrfenDistanceCheck { orfen_oid } => {
-                orfen::handle_distance_check(world, orfen_oid);
             }
             ScheduledTask::BaiumSelectTarget => baium::handle_select_target(world),
             ScheduledTask::BaiumCinematic { step } => baium::handle_cinematic_step(world, step),

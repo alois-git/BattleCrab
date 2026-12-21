@@ -1,0 +1,160 @@
+//! `ai/bosses/Zaken`.
+
+use super::grand_boss_fixtures::*;
+use super::*;
+
+use crate::game_loop::npc::minions::add_hate;
+use crate::game_loop::quests::{self, QuestCtx};
+use crate::scripts::zaken::{self, ZAKEN, ZAKEN_SPAWN};
+
+const CREW: [i32; 4] = [29023, 29024, 29026, 29027];
+const PLAYER: i32 = 9992;
+const CID: u32 = 1;
+const NIGHT: i32 = 0;
+const DAY: i32 = 12;
+const INSTANT_MOVE: i32 = 4222;
+const FACE_OF_DAY: i32 = 4223;
+const NIGHT_REGENERATION: i32 = 4227;
+
+fn zaken_world() -> (BossWorld, i32) {
+    world_with_boss(ZAKEN, ZAKEN_SPAWN)
+}
+
+fn player_near_zaken(world: &mut World) -> UnboundedReceiver<bytes::Bytes> {
+    let (x, y, z) = ZAKEN_SPAWN;
+    ingame_player(world, CID, PLAYER, x + 50, y, z)
+}
+
+fn crew_size(world: &mut World) -> usize {
+    CREW.iter().map(|&npc_id| npc_count(world, npc_id)).sum()
+}
+
+fn check(world: &mut World, zaken: i32, hour: i32) {
+    let mut ctx = QuestCtx::for_npc(world, zaken, "Zaken").unwrap();
+    zaken::check(&mut ctx, hour);
+}
+
+fn hit_zaken(world: &mut World, zaken: i32, hour: i32) {
+    let script = world.quests.by_name("Zaken").unwrap();
+    let mut ctx = QuestCtx::new_for_test(world, CID, PLAYER, zaken, script);
+    zaken::on_attack_at(&mut ctx, hour);
+}
+
+fn stop_cast(world: &mut World, zaken: i32) {
+    use crate::model::components::combat::Casting;
+    world.objects.remove_component::<Casting>(&zaken);
+}
+
+#[test]
+fn the_crew_boards_in_seven_waves() {
+    let ((mut world, _db, _link), _zaken) = zaken_world();
+    let mut sizes = Vec::new();
+    for _ in 0..8 {
+        advance_ticks(&mut world, 17);
+        sizes.push(crew_size(&mut world));
+    }
+    assert_eq!(sizes, [1, 2, 4, 9, 37, 65, 94, 94]);
+}
+
+#[test]
+fn a_dead_crew_member_returns_to_its_place_within_90_seconds() {
+    let ((mut world, _db, _link), zaken) = zaken_world();
+    let _rx = player_near_zaken(&mut world);
+    advance_ticks(&mut world, 17 * 8);
+    let zombie = npcs_of(&mut world, 29027)[0];
+    let place = place_of(&world, zombie);
+    let is_back = |world: &mut World| {
+        npcs_of(world, 29027)
+            .iter()
+            .any(|&oid| oid != zombie && place_of(world, oid) == place)
+    };
+
+    kill(&mut world, zombie, PLAYER);
+    advance_ticks(&mut world, 290);
+    assert!(!is_back(&mut world));
+    advance_ticks(&mut world, 611);
+    assert!(is_back(&mut world));
+
+    let next = npcs_of(&mut world, 29027)[1];
+    kill(&mut world, next, PLAYER);
+    kill(&mut world, zaken, PLAYER);
+    assert!(
+        world
+            .script_timers
+            .keys()
+            .all(|(script, ..)| *script != "Zaken"),
+        "nobody returns once Zaken is dead"
+    );
+}
+
+#[test]
+fn zaken_changes_his_face_with_the_hour() {
+    let ((mut world, _db, _link), zaken) = zaken_world();
+    check(&mut world, zaken, DAY);
+    assert_eq!(cast_of(&world, zaken), Some((FACE_OF_DAY, zaken)));
+    stop_cast(&mut world, zaken);
+    check(&mut world, zaken, NIGHT);
+    assert_eq!(cast_of(&world, zaken), Some((NIGHT_REGENERATION, zaken)));
+}
+
+#[test]
+fn at_night_zaken_drops_a_target_after_six_checks() {
+    let ((mut world, _db, _link), zaken) = zaken_world();
+    let _rx = player_near_zaken(&mut world);
+    add_hate(&mut world, zaken, PLAYER, 100.0);
+
+    for _ in 0..5 {
+        check(&mut world, zaken, NIGHT);
+    }
+    assert_eq!(hate_of(&world, zaken, PLAYER), 100.0);
+    check(&mut world, zaken, NIGHT);
+    assert_eq!(hate_of(&world, zaken, PLAYER), 0.0);
+}
+
+#[test]
+fn by_day_zaken_wants_to_leave_at_each_quarter_of_his_health() {
+    let ((mut world, _db, _link), zaken) = zaken_world();
+    let _rx = player_near_zaken(&mut world);
+    let wants_to_leave = |world: &mut World, hp_ratio: f64, hour: i32| {
+        stop_cast(world, zaken);
+        set_hp_ratio(world, zaken, hp_ratio);
+        world.force_roll(9);
+        hit_zaken(world, zaken, hour);
+        world.clear_forced_rolls();
+        cast_of(world, zaken).is_some_and(|(skill, _)| skill == INSTANT_MOVE)
+    };
+
+    assert!(!wants_to_leave(&mut world, 0.8, DAY));
+    assert!(!wants_to_leave(&mut world, 0.7, NIGHT));
+    assert!(wants_to_leave(&mut world, 0.7, DAY));
+    assert!(!wants_to_leave(&mut world, 0.7, DAY));
+    assert!(wants_to_leave(&mut world, 0.4, DAY));
+    assert!(wants_to_leave(&mut world, 0.2, DAY));
+    assert!(!wants_to_leave(&mut world, 0.1, DAY));
+}
+
+#[test]
+fn zaken_scatters_and_forgets_an_enemy() {
+    let ((mut world, _db, _link), zaken) = zaken_world();
+    let _rx = player_near_zaken(&mut world);
+    add_hate(&mut world, zaken, PLAYER, 100.0);
+
+    world.force_rolls([0, 0]);
+    hit_zaken(&mut world, zaken, NIGHT);
+    world.clear_forced_rolls();
+    assert_eq!(cast_of(&world, zaken), Some((4216, PLAYER)));
+
+    world.force_rolls([0, 0, 0]);
+    quests::notify_spell_finished(&mut world, zaken, ZAKEN, 4216, PLAYER);
+    let (x, y, _) = place_of(&world, PLAYER);
+    assert_eq!((x, y), (53950, 219860));
+    assert_eq!(hate_of(&world, zaken, PLAYER), 0.0);
+}
+
+/// CT_0 bug, kept.
+#[test]
+fn zaken_does_not_move_when_his_instant_move_ends() {
+    let ((mut world, _db, _link), zaken) = zaken_world();
+    quests::notify_spell_finished(&mut world, zaken, ZAKEN, INSTANT_MOVE, zaken);
+    assert_eq!(place_of(&world, zaken), ZAKEN_SPAWN);
+}

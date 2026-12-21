@@ -355,6 +355,31 @@ pub(crate) fn notify_aggro_range_enter(
     }
 }
 
+/// `onFactionCall`: a monster answers the call of `caller`, which the player or
+/// their summon attacked.
+pub(crate) fn notify_faction_call(
+    world: &mut World,
+    npc_oid: i32,
+    caller: i32,
+    player_oid: i32,
+    is_summon: bool,
+) {
+    let registry = world.quests.clone();
+    let npc_id = crate::game_loop::npc::npc_id_of(world, npc_oid).unwrap_or(0);
+    let scripts = registry.faction_call_quests(npc_id);
+    if scripts.is_empty() {
+        return;
+    }
+    let Some(client_id) = helpers::client_for_player(world, player_oid) else {
+        return;
+    };
+    for script in scripts {
+        let mut ctx = QuestCtx::new(world, client_id, player_oid, npc_oid, script.clone());
+        ctx.attack_is_summon = is_summon;
+        script.on_faction_call(&mut ctx, caller);
+    }
+}
+
 /// `ON_NPC_HATE`, asked by the aggro scan before a monster takes a first
 /// interest in a player: `false` when a registered script vetoes it.
 pub(crate) fn npc_hate_allows(

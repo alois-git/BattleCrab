@@ -42,6 +42,9 @@ pub mod clan_master;
 mod den_of_evil;
 pub(crate) mod core_boss;
 pub(crate) mod dr_chaos;
+pub(crate) mod orfen;
+pub(crate) mod queen_ant;
+pub(crate) mod zaken;
 mod elroki_teleporters;
 pub mod feedable_beasts;
 mod forge_of_the_gods;
@@ -880,6 +883,9 @@ pub fn build_registry(soul_crystal_npc_ids: Vec<i32>, berserker_kill_ids: Vec<i3
         Arc::new(valakas_teleporters::ValakasTeleporters),
         Arc::new(core_boss::Core),
         Arc::new(dr_chaos::DrChaos),
+        Arc::new(orfen::Orfen),
+        Arc::new(queen_ant::QueenAnt),
+        Arc::new(zaken::Zaken),
         Arc::new(teleport_with_charm::TeleportWithCharm),
         Arc::new(tvt::Tvt),
         // ai/areas — slice 1: talk/teleporter NPCs.

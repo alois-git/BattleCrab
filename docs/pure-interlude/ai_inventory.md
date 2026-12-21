@@ -11,7 +11,7 @@ Status:
 - **missing**: nothing in BattleCrab yet.
 - **custom**: CT_0 custom/event content, off by default; lowest priority.
 
-Counts: classic 10, ct0 91, custom 21, missing 30.
+Counts: classic 7, ct0 94, custom 21, missing 30.
 
 BattleCrab scripts with **no CT_0 counterpart** (Classic-only, their html is
 not in the CT_0 dist, so their NPCs are silent; HuntingGroundsTeleport,
@@ -58,11 +58,11 @@ GatekeeperSpirit and the Seven Signs NPCs wait for the Seven Signs system): `cav
 | `ai/bosses/Core/Core.java` | 395 | ct0 | `scripts/core_boss.rs`, `game_loop/npc/bosses/grand_boss.rs` |
 | `ai/bosses/DrChaos/DrChaos.java` | 447 | ct0 | `scripts/dr_chaos.rs` |
 | `ai/bosses/Frintezza/Frintezza.java` | 1784 | classic | `scheduler.rs`, `game_loop/npc/bosses/frintezza.rs` |
-| `ai/bosses/Orfen/Orfen.java` | 505 | classic | `scheduler.rs`, `config/grand_boss.rs` |
-| `ai/bosses/QueenAnt/QueenAnt.java` | 572 | classic | `config/grand_boss.rs`, `game_loop/npc/bosses/queen_ant.rs` |
+| `ai/bosses/Orfen/Orfen.java` | 505 | ct0 | `scripts/orfen.rs`, `game_loop/npc/bosses/grand_boss.rs` |
+| `ai/bosses/QueenAnt/QueenAnt.java` | 572 | ct0 | `scripts/queen_ant.rs`, `game_loop/npc/bosses/grand_boss.rs` |
 | `ai/bosses/Sailren/Sailren.java` | 612 | classic | `scheduler.rs`, `game_loop/quests/ctx.rs` |
 | `ai/bosses/Valakas/Valakas.java` | 1067 | classic | `world.rs`, `scheduler.rs` |
-| `ai/bosses/Zaken/Zaken.java` | 1368 | classic | `config/grand_boss.rs`, `game_loop/npc/bosses/grand_boss.rs` |
+| `ai/bosses/Zaken/Zaken.java` | 1368 | ct0 | `scripts/zaken.rs`, `game_loop/npc/bosses/grand_boss.rs` |
 | `ai/others/Abercrombie/Abercrombie.java` | 83 | ct0 | `scripts/abercrombie.rs` |
 | `ai/others/ArenaManager/ArenaManager.java` | 126 | ct0 | `scripts/misc_npcs.rs` |
 | `ai/others/Asamah/Asamah.java` | 91 | ct0 | `scripts/asamah.rs` |

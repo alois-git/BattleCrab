@@ -141,6 +141,15 @@ pub(crate) fn on_forget_object(world: &mut World, npc_oid: i32, object_id: i32) 
     }
 }
 
+/// `Attackable.stopHating`.
+pub(crate) fn stop_hating(world: &mut World, npc_oid: i32, target: i32) {
+    if let Some(aggro) = world.objects.get_component_mut::<AggroList>(&npc_oid)
+        && let Some(info) = aggro.0.get_mut(&target)
+    {
+        info.hate = 0.0;
+    }
+}
+
 /// `Attackable.clearAggroList()` — forget everyone. A no-op for an NPC with
 /// no aggro table.
 pub(crate) fn clear_aggro(world: &mut World, npc_oid: i32) {

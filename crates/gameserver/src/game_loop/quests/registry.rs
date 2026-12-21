@@ -18,6 +18,7 @@ pub struct QuestRegistry {
     skill_see: HashMap<i32, Vec<usize>>,
     aggro_enter: HashMap<i32, Vec<usize>>,
     npc_hate: HashMap<i32, Vec<usize>>,
+    faction_call: HashMap<i32, Vec<usize>>,
     spell_finished: HashMap<i32, Vec<usize>>,
     creature_see: HashMap<i32, Vec<usize>>,
     first_talk: HashMap<i32, usize>,
@@ -39,6 +40,7 @@ impl QuestRegistry {
         let mut skill_see: HashMap<i32, Vec<usize>> = HashMap::new();
         let mut aggro_enter: HashMap<i32, Vec<usize>> = HashMap::new();
         let mut npc_hate: HashMap<i32, Vec<usize>> = HashMap::new();
+        let mut faction_call: HashMap<i32, Vec<usize>> = HashMap::new();
         let mut spell_finished: HashMap<i32, Vec<usize>> = HashMap::new();
         let mut creature_see: HashMap<i32, Vec<usize>> = HashMap::new();
         // One entry per NPC: the first-talk listener owns the whole chat
@@ -83,6 +85,9 @@ impl QuestRegistry {
             for &id in s.npc_hate_npcs() {
                 npc_hate.entry(id).or_default().push(idx);
             }
+            for &id in s.faction_call_npcs() {
+                faction_call.entry(id).or_default().push(idx);
+            }
             for &id in s.spell_finished_npcs() {
                 spell_finished.entry(id).or_default().push(idx);
             }
@@ -112,6 +117,7 @@ impl QuestRegistry {
             skill_see,
             aggro_enter,
             npc_hate,
+            faction_call,
             creature_see,
             spell_finished,
             first_talk,
@@ -244,6 +250,14 @@ impl QuestRegistry {
     /// Scripts listing `npc_id` as an npc-hate NPC.
     pub fn npc_hate_quests(&self, npc_id: i32) -> Vec<Arc<dyn QuestScript>> {
         self.npc_hate
+            .get(&npc_id)
+            .map(|v| v.iter().map(|&i| self.scripts[i].clone()).collect())
+            .unwrap_or_default()
+    }
+
+    /// Scripts listing `npc_id` as a faction-call NPC.
+    pub fn faction_call_quests(&self, npc_id: i32) -> Vec<Arc<dyn QuestScript>> {
+        self.faction_call
             .get(&npc_id)
             .map(|v| v.iter().map(|&i| self.scripts[i].clone()).collect())
             .unwrap_or_default()

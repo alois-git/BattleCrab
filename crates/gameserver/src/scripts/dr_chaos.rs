@@ -58,7 +58,7 @@ pub(crate) fn resolve_at_boot(world: &mut World) {
     let Some(golem) = world.grand_bosses.get(&CHAOS_GOLEM).cloned() else {
         return;
     };
-    let Some(mut ctx) = QuestCtx::without_actors(world, DrChaos.name()) else {
+    let Some(mut ctx) = QuestCtx::for_npc(world, 0, DrChaos.name()) else {
         return;
     };
     match golem.status {
