@@ -9,11 +9,6 @@ pub(crate) fn maybe_distance_too_far(world: &World, player_object_id: i32) {
     );
 }
 
-/// Object ids of the online players standing in the lair zone.
-pub fn players_in_lair_oids(world: &World, zone: i32) -> Vec<i32> {
-    crate::game_loop::space::zones::players_in_zone(world, zone)
-}
-
 /// Is the object inside a boss zone? Falls **open** when the zone table isn't
 /// loaded (minimal test worlds) — the dist always carries these zones, so the
 /// gates keyed on this never misfire in production.

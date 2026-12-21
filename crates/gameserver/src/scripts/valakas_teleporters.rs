@@ -4,7 +4,7 @@
 
 use crate::game_loop::npc::doors::open_door_by_id;
 use crate::game_loop::quests::{QuestCtx, QuestScript};
-use crate::game_loop::valakas;
+use crate::scripts::valakas;
 
 const KLEIN: i32 = 31540;
 const HEART_OF_VOLCANO: i32 = 31385;
@@ -23,6 +23,12 @@ const NPCS: &[i32] = &[
 
 const VACUALITE_FLOATING_STONE: i32 = 7267;
 const HALL_OF_FLAMES: (i32, i32, i32) = (183_813, -115_157, -3_303);
+/// Players land up to 600 from here in x and y.
+const LAIR_ENTRY: (i32, i32, i32) = (204_328, -111_874, 70);
+/// Players land up to 500 from here in x and y.
+const LAIR_EXIT: (i32, i32, i32) = (150_037, -57_720, -2_976);
+/// Players who may enter the lair before Valakas dies or gives up the fight.
+const MAX_PLAYERS: u32 = 200;
 /// Set by Klein, used up by the Heart of Volcano.
 const ALLOW_ENTER: &str = "allowEnter";
 
@@ -49,11 +55,11 @@ impl QuestScript for ValakasTeleporters {
         if ctx.npc_id != KLEIN {
             return Some(format!("{}.htm", ctx.npc_id));
         }
-        let page = match ctx.world.valakas_entry_count {
+        let page = match ctx.world.valakas.players_entered {
             0..50 => "31540-01.htm",
             50..100 => "31540-02.htm",
             100..150 => "31540-03.htm",
-            150..valakas::MAX_ENTRIES => "31540-04.htm",
+            150..MAX_PLAYERS => "31540-04.htm",
             _ => "31540-05.htm",
         };
         Some(page.to_string())
@@ -69,7 +75,7 @@ impl QuestScript for ValakasTeleporters {
             (GATEKEEPER_2, "OPEN_DOOR_2") => open_door(ctx, 24210005),
             (GATEKEEPER_3, "OPEN_DOOR_3") => open_door(ctx, 24210006),
             (TELEPORT_CUBIC, "EXIT") => {
-                valakas::teleport_out(ctx.world, ctx.player);
+                teleport_near(ctx, LAIR_EXIT, 500);
                 None
             }
             _ => None,
@@ -102,10 +108,19 @@ fn enter_lair(ctx: &mut QuestCtx) -> Option<&'static str> {
             "31385-04.htm"
         });
     }
-    if ctx.world.valakas_entry_count >= valakas::MAX_ENTRIES {
+    if ctx.world.valakas.players_entered >= MAX_PLAYERS {
         return Some("31385-03.htm");
     }
     ctx.unset(ALLOW_ENTER);
-    valakas::enter_lair(ctx.world, ctx.player);
+    teleport_near(ctx, LAIR_ENTRY, 600);
+    ctx.world.valakas.players_entered += 1;
+    if !valakas::is_fighting(ctx.world) && !valakas::is_waiting(ctx.world) {
+        valakas::start_waiting(ctx.world);
+    }
     None
+}
+
+fn teleport_near(ctx: &mut QuestCtx, (x, y, z): (i32, i32, i32), spread: i32) {
+    let (dx, dy) = (ctx.roll(spread), ctx.roll(spread));
+    ctx.teleport_to(x + dx, y + dy, z);
 }

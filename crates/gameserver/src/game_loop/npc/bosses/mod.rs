@@ -5,7 +5,7 @@
 //! helpers in [`common`]).
 //!
 //! Submodules are re-exported from [`crate::game_loop`] (`game_loop`), so callers keep
-//! addressing them as `game_loop::valakas`, etc.
+//! addressing them as `game_loop::grand_boss`, etc.
 
 pub(crate) mod boss_respawn;
 pub(crate) mod combat;
@@ -13,4 +13,3 @@ pub(crate) mod common;
 pub(crate) mod grand_boss;
 pub(crate) mod raid_curse;
 pub(crate) mod threats;
-pub(crate) mod valakas;

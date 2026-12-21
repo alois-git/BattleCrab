@@ -11,7 +11,7 @@ Status:
 - **missing**: nothing in BattleCrab yet.
 - **custom**: CT_0 custom/event content, off by default; lowest priority.
 
-Counts: classic 3, ct0 98, custom 21, missing 30.
+Counts: classic 2, ct0 99, custom 21, missing 30.
 
 BattleCrab scripts with **no CT_0 counterpart** (Classic-only, their html is
 not in the CT_0 dist, so their NPCs are silent; HuntingGroundsTeleport,
@@ -61,7 +61,7 @@ GatekeeperSpirit and the Seven Signs NPCs wait for the Seven Signs system): `cav
 | `ai/bosses/Orfen/Orfen.java` | 505 | ct0 | `scripts/orfen.rs`, `game_loop/npc/bosses/grand_boss.rs` |
 | `ai/bosses/QueenAnt/QueenAnt.java` | 572 | ct0 | `scripts/queen_ant.rs`, `game_loop/npc/bosses/grand_boss.rs` |
 | `ai/bosses/Sailren/Sailren.java` | 612 | ct0 | `scripts/sailren.rs` |
-| `ai/bosses/Valakas/Valakas.java` | 1067 | classic | `world.rs`, `scheduler.rs` |
+| `ai/bosses/Valakas/Valakas.java` | 1067 | ct0 | `scripts/valakas.rs`, `game_loop/npc/bosses/grand_boss.rs` |
 | `ai/bosses/Zaken/Zaken.java` | 1368 | ct0 | `scripts/zaken.rs`, `game_loop/npc/bosses/grand_boss.rs` |
 | `ai/others/Abercrombie/Abercrombie.java` | 83 | ct0 | `scripts/abercrombie.rs` |
 | `ai/others/ArenaManager/ArenaManager.java` | 126 | ct0 | `scripts/misc_npcs.rs` |
@@ -121,7 +121,7 @@ GatekeeperSpirit and the Seven Signs NPCs wait for the Seven Signs system): `cav
 | `ai/others/TimakOrcTroopLeader.java` | 99 | ct0 | `scripts/mob_behaviours.rs` |
 | `ai/others/TownPets/TownPets.java` | 129 | ct0 | `scripts/town_pets.rs` |
 | `ai/others/TurekOrcs.java` | 218 | missing | needs onMoveFinished, onEventReceived/broadcastEvent and disableCoreAI |
-| `ai/others/ValakasTeleporters/ValakasTeleporters.java` | 240 | ct0 | `scripts/valakas_teleporters.rs`, `game_loop/npc/bosses/valakas.rs` |
+| `ai/others/ValakasTeleporters/ValakasTeleporters.java` | 240 | ct0 | `scripts/valakas_teleporters.rs` |
 | `ai/others/VarkaKetra.java` | 267 | ct0 | `scripts/varka_ketra.rs` |
 | `ai/others/VillageMaster/AllianceMaster/AllianceMaster.java` | 130 | ct0 | `scripts/alliance_master.rs`, `game_loop/clans/alliance.rs` |
 | `ai/others/VillageMaster/ClanMaster/ClanMaster.java` | 664 | ct0 | `scripts/clan_master.rs`, `game_loop/clans/` |

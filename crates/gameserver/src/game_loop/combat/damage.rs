@@ -338,10 +338,6 @@ pub(crate) fn npc_receive_damage(
         }
         (vitals.cur_hp as i32, vitals.max_hp)
     };
-    if npc::npc_id_of(world, npc_oid) == Some(crate::game_loop::valakas::VALAKAS) {
-        crate::game_loop::valakas::on_valakas_attacked(world, npc_oid, attacker_oid);
-    }
-
     // `Attackable.reduceCurrentHp`'s raid-curse check, and Java's own comment
     // is the reason it sits **here** rather than before the damage block:
     // "In retail you deal damage to raid before curse." The hit that earns the

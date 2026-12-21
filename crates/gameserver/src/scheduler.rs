@@ -113,32 +113,6 @@ pub enum ScheduledTask {
     GrandBossRespawn {
         boss_id: i32,
     },
-    /// Valakas's `skill_task` beat: pick a target and a breath/AoE/utility
-    /// skill by his HP band and how surrounded he is, then cast or give chase.
-    ValakasSkillTask {
-        valakas_oid: i32,
-    },
-    /// One beat of Valakas's entry cinematic.
-    ValakasCinematic {
-        valakas_oid: i32,
-        step: u8,
-    },
-    /// `"beginning"` — Valakas's wait window elapsed after the first entry;
-    /// the boss takes the lair and the entry cinematic runs (G23 slice 21).
-    ValakasBeginning,
-    /// One beat of Valakas's death cinematic (`die_1`..`die_8`); the last beat
-    /// spawns the exit cubes and arms `ValakasRemovePlayers`.
-    ValakasDeathCinematic {
-        valakas_oid: i32,
-        step: u8,
-    },
-    /// Valakas's 60 s regen tick: escalating self-heal, and a 15-min-idle reset
-    /// that sends him home and empties the lair.
-    ValakasRegen {
-        valakas_oid: i32,
-    },
-    /// `remove_players` — 15 min after the death cubes appear, the lair empties.
-    ValakasRemovePlayers,
     /// `BuyListTaskManager`'s restock beat for one limited-stock buy-list line:
     /// back to `count`. Armed by the first sale after a restock, not by each.
     BuyListRestock {

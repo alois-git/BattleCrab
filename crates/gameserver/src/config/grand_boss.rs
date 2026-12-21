@@ -26,6 +26,8 @@ pub struct GrandBossConfig {
     /// `ValakasWaitTime` — minutes between the first player entering the lair
     /// (WAITING) and the `"beginning"` cinematic/spawn.
     pub valakas_wait_minutes: i32,
+    /// `ValakasRecognizeHero`: Valakas mocks a hero in his lair.
+    pub valakas_recognizes_hero: bool,
     pub baium: RespawnWindow,
     /// `BaiumRecognizeHero`: Baium mocks a hero on his roof.
     pub baium_recognizes_hero: bool,
@@ -50,6 +52,7 @@ impl Default for GrandBossConfig {
                 random_hours: 8,
             },
             valakas_wait_minutes: 20,
+            valakas_recognizes_hero: true,
             baium: RespawnWindow {
                 interval_hours: 120,
                 random_hours: 8,
@@ -98,6 +101,8 @@ impl GrandBossConfig {
                 .get_bool("AntharasRecognizeHero", d.antharas_recognizes_hero),
             valakas: w("Valakas", d.valakas),
             valakas_wait_minutes: p.get_int("ValakasWaitTime", d.valakas_wait_minutes),
+            valakas_recognizes_hero: p
+                .get_bool("ValakasRecognizeHero", d.valakas_recognizes_hero),
             baium: w("Baium", d.baium),
             baium_recognizes_hero: p.get_bool("BaiumRecognizeHero", d.baium_recognizes_hero),
             core: w("Core", d.core),

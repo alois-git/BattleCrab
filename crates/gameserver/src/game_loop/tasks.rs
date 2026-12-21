@@ -39,7 +39,6 @@ use crate::game_loop::items::item_mana;
 use crate::game_loop::npc::area;
 use crate::game_loop::npc::bosses::boss_respawn;
 use crate::game_loop::npc::bosses::grand_boss;
-use crate::game_loop::npc::bosses::valakas;
 use crate::game_loop::npc::doors;
 use crate::game_loop::npc::minions;
 use crate::scheduler::ScheduledTask;
@@ -201,24 +200,6 @@ pub(crate) fn apply_due_tasks(world: &mut World) {
             }
             ScheduledTask::TyrannosaurusGhostDespawn { npc_oid } => {
                 crate::scripts::primeval_isle::handle_ghost_despawn(world, npc_oid);
-            }
-            ScheduledTask::ValakasCinematic { valakas_oid, step } => {
-                valakas::handle_cinematic_step(world, valakas_oid, step);
-            }
-            ScheduledTask::ValakasBeginning => {
-                valakas::handle_beginning_timer(world);
-            }
-            ScheduledTask::ValakasDeathCinematic { valakas_oid, step } => {
-                valakas::handle_death_cinematic_step(world, valakas_oid, step);
-            }
-            ScheduledTask::ValakasRemovePlayers => {
-                valakas::handle_remove_players(world);
-            }
-            ScheduledTask::ValakasRegen { valakas_oid } => {
-                valakas::handle_regen(world, valakas_oid);
-            }
-            ScheduledTask::ValakasSkillTask { valakas_oid } => {
-                valakas::handle_skill_task(world, valakas_oid);
             }
             ScheduledTask::BuyListRestock { list_id, item_id } => {
                 shop::handle_restock(world, list_id, item_id);
