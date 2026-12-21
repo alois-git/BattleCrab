@@ -18,7 +18,7 @@ use crate::model::components::stats::Vitals;
 use crate::model::npc::{AggroList, Npc, NpcAi};
 use crate::network::server_packets;
 use crate::scheduler::ScheduledTask;
-use crate::scripts::antharas;
+use crate::scripts::{antharas, baium};
 use crate::world::{World, region_of};
 use commons::util::rnd;
 
@@ -810,6 +810,9 @@ pub(crate) fn npc_do_die(world: &mut World, npc_oid: i32, killer_oid: i32) {
         }
         if npc_id == antharas::ANTHARAS {
             antharas::on_boss_killed(world, npc_oid);
+        }
+        if npc_id == baium::BAIUM {
+            baium::on_boss_killed(world, npc_oid);
         }
         // Valakas's `onKill` tail: the death cinematic, the exit cubes, and the
         // 15-minute lair clear — like Antharas's.

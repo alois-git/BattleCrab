@@ -6,10 +6,11 @@ use super::*;
 use crate::game_loop::client::user_commands;
 use crate::game_loop::death::teleport_player;
 use crate::game_loop::grand_boss;
+use crate::game_loop::npc::bosses::common::AdminOrder;
 use crate::game_loop::npc::{relocate_npc, spawn_npc_at};
 use crate::game_loop::quests::{self, QuestCtx};
 use crate::model::components::combat::Casting;
-use crate::scripts::antharas::{self, ANTHARAS, AdminOrder, RESTING_PLACE, status};
+use crate::scripts::antharas::{self, ANTHARAS, RESTING_PLACE, status};
 
 const BEHEMOTH: i32 = 29069;
 const HEART_OF_WARDING: i32 = 13001;

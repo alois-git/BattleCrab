@@ -113,25 +113,11 @@ pub enum ScheduledTask {
     GrandBossRespawn {
         boss_id: i32,
     },
-    /// Baium's archangels re-pick a target every 5 s (engage a nearby player, or
-    /// regroup on Baium); they despawn once he falls.
-    BaiumSelectTarget,
     /// Valakas's `skill_task` beat: pick a target and a breath/AoE/utility
     /// skill by his HP band and how surrounded he is, then cast or give chase.
     ValakasSkillTask {
         valakas_oid: i32,
     },
-    /// One beat of Baium's wakeUp cinematic (stone → live boss): earthquake,
-    /// the social-action poses, porting the waker in and the gift-skill kill.
-    BaiumCinematic {
-        step: u8,
-    },
-    /// Baium's 60 s CHECK_ATTACK beat: 30-min-idle reset (revert to stone +
-    /// clear the zone) or a `<75%`-HP self-heal after 5 min without a hit.
-    BaiumCheckAttack,
-    /// 15 minutes after Baium dies: despawn the exit cube and oust any
-    /// stragglers still in the lair (Java's post-kill `CLEAR_ZONE`).
-    BaiumClearZone,
     /// The first Velociraptors enter, 60 s after the party is admitted.
     SailrenBeginFight,
     /// Sailren enters, 3 minutes after the Tyrannosaurus falls.

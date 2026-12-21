@@ -37,7 +37,6 @@ use crate::game_loop::combat::duel;
 use crate::game_loop::items::ground_items;
 use crate::game_loop::items::item_mana;
 use crate::game_loop::npc::area;
-use crate::game_loop::npc::bosses::baium;
 use crate::game_loop::npc::bosses::boss_respawn;
 use crate::game_loop::npc::bosses::frintezza;
 use crate::game_loop::npc::bosses::grand_boss;
@@ -205,10 +204,6 @@ pub(crate) fn apply_due_tasks(world: &mut World) {
             ScheduledTask::TyrannosaurusGhostDespawn { npc_oid } => {
                 crate::scripts::primeval_isle::handle_ghost_despawn(world, npc_oid);
             }
-            ScheduledTask::BaiumSelectTarget => baium::handle_select_target(world),
-            ScheduledTask::BaiumCinematic { step } => baium::handle_cinematic_step(world, step),
-            ScheduledTask::BaiumCheckAttack => baium::handle_check_attack(world),
-            ScheduledTask::BaiumClearZone => baium::clear_zone(world),
             ScheduledTask::SailrenBeginFight => sailren::begin_fight(world),
             ScheduledTask::SailrenSpawn => sailren::handle_spawn_sailren(world),
             ScheduledTask::SailrenAttackEnable { sailren_oid } => {

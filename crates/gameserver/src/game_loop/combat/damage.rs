@@ -330,23 +330,8 @@ pub(crate) fn npc_receive_damage(
         }
         (vitals.cur_hp as i32, vitals.max_hp)
     };
-    // What the big bosses do about a hit that has landed.
-    if let Some(npc_id) = npc::npc_id_of(world, npc_oid) {
-        if npc_id == crate::game_loop::baium::BAIUM {
-            npc::bosses::combat::anti_strider(world, npc_oid, attacker_oid);
-            // A physical swing is Java's `skill == null` branch — the ×1000
-            // melee weighting.
-            crate::game_loop::baium::on_baium_damage(
-                world,
-                npc_oid,
-                attacker_oid,
-                damage as i32,
-                true,
-            );
-        }
-        if npc_id == crate::game_loop::valakas::VALAKAS {
-            crate::game_loop::valakas::on_valakas_attacked(world, npc_oid, attacker_oid);
-        }
+    if npc::npc_id_of(world, npc_oid) == Some(crate::game_loop::valakas::VALAKAS) {
+        crate::game_loop::valakas::on_valakas_attacked(world, npc_oid, attacker_oid);
     }
 
     // `Attackable.reduceCurrentHp`'s raid-curse check, and Java's own comment

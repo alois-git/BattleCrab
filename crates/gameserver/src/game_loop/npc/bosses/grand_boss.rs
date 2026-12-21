@@ -16,6 +16,7 @@ use crate::game_loop::net::broadcast;
 use crate::game_loop::npc::area::find_by_npc_id;
 use crate::scheduler::ScheduledTask;
 use crate::scripts::antharas::{self, ANTHARAS};
+use crate::scripts::baium::{self, BAIUM};
 use crate::scripts::core_boss::{CORE, CORE_SPAWN};
 use crate::scripts::dr_chaos::CHAOS_GOLEM;
 use crate::scripts::orfen::{self, ORFEN};
@@ -57,7 +58,7 @@ fn roar(world: &World, boss_oid: i32, sound: &str) {
 pub(crate) fn dead_status(boss_id: i32) -> i32 {
     if boss_id == ANTHARAS
         || boss_id == crate::game_loop::valakas::VALAKAS
-        || boss_id == crate::game_loop::baium::BAIUM
+        || boss_id == BAIUM
     {
         3
     } else {
@@ -125,10 +126,6 @@ pub(crate) fn on_grand_boss_killed(world: &mut World, boss_id: i32) {
     let interval_millis = i64::from(window.interval_hours) * MILLIS_PER_HOUR;
     let respawn_millis = (interval_millis + spread).max(0);
     mark_dead(world, boss_id, dead_status(boss_id), respawn_millis);
-
-    if boss_id == crate::game_loop::baium::BAIUM {
-        crate::game_loop::baium::on_baium_killed(world);
-    }
 
     world.scheduler.schedule(
         world.tick + (respawn_millis / 1000) as u64 * TICKS_PER_SECOND,
@@ -224,11 +221,8 @@ fn spawn_from_record(world: &mut World, boss_id: i32) {
     let Some(b) = world.grand_bosses.get(&boss_id).cloned() else {
         return;
     };
-    // Baium at rest is a **stone statue** (29025), not the live boss — the live
-    // boss only exists mid-fight (or on crash-recovery of one). His script owns
-    // the whole spawn, so hand off before the generic live-NPC spawn below.
-    if boss_id == crate::game_loop::baium::BAIUM {
-        crate::game_loop::baium::spawn_from_record(world, &b);
+    if boss_id == BAIUM && b.status != baium::status::IN_FIGHT {
+        baium::spawn_statue(world);
         return;
     }
     let mut place = (b.loc_x, b.loc_y, b.loc_z);
@@ -249,6 +243,7 @@ fn spawn_from_record(world: &mut World, boss_id: i32) {
     }
     match boss_id {
         ANTHARAS => antharas::on_boss_spawned(world, oid),
+        BAIUM => baium::resume_fight(world, oid),
         QUEEN_ANT => queen_ant::on_boss_spawned(world, oid),
         ORFEN => orfen::on_boss_spawned(world, oid),
         ZAKEN => zaken::on_boss_spawned(world, oid),
@@ -279,7 +274,15 @@ pub(crate) fn mark_dead(world: &mut World, boss_id: i32, dead_status: i32, respa
 
 /// The bosses whose place and health are stored while they live. The others
 /// still spawn again at the stored place, so it must not change for them.
-const STORED_WHILE_ALIVE: [i32; 6] = [ANTHARAS, CORE, CHAOS_GOLEM, ORFEN, QUEEN_ANT, ZAKEN];
+const STORED_WHILE_ALIVE: [i32; 7] = [
+    ANTHARAS,
+    BAIUM,
+    CORE,
+    CHAOS_GOLEM,
+    ORFEN,
+    QUEEN_ANT,
+    ZAKEN,
+];
 const STORE_PERIOD_TICKS: u64 = 5 * 60 * TICKS_PER_SECOND;
 
 /// `GrandBossManager.storeMe`.
