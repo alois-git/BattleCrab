@@ -9,11 +9,9 @@ mod subunits;
 mod war;
 
 use super::*;
-use crate::game_loop::abnormal::has_buff;
 use crate::game_loop::character::inventory;
 use crate::game_loop::character::subclass;
 use crate::game_loop::clans::academy;
-use crate::game_loop::clans::clan_skills::reapply_clan_advent_on_profession_change;
 use crate::game_loop::combat::pvp;
 use crate::game_loop::commerce::warehouse;
 use crate::game_loop::social::chat;

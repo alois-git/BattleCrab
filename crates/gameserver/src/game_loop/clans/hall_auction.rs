@@ -85,7 +85,7 @@ pub(crate) fn is_bidding_elsewhere(world: &World, hall_id: i32, clan_id: i32) ->
 }
 
 /// Whether this clan already owns any hall (Java `getClanHallByClan != null`).
-fn owns_a_hall(world: &World, clan_id: i32) -> bool {
+pub(crate) fn owns_a_hall(world: &World, clan_id: i32) -> bool {
     world.clan_halls.values().any(|h| h.owner_id == clan_id)
 }
 

@@ -28,6 +28,7 @@ pub(crate) use mercenaries::handle_confirm as handle_mercenary_confirm;
 pub(crate) use mercenaries::use_ticket as use_mercenary_ticket;
 mod packets;
 mod registration;
+pub(crate) use registration::SIEGE_CLAN_MIN_LEVEL;
 mod schedule;
 pub(crate) mod treasury;
 

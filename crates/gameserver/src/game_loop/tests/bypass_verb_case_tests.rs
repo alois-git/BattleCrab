@@ -98,40 +98,22 @@ fn a_registered_handler_verb_routes_whatever_its_casing() {
     }
 }
 
-/// A verb an NPC subclass answers is *not* in that map: only
-/// `VillageMaster.onBypassFeedback` handles `create_clan`, and it compares with
-/// a case-sensitive `startsWith`. Folding case there would be a deviation, not
-/// a fix — so the pair must disagree.
+/// A verb an NPC class answers itself (`Teleporter.onBypassFeedback`) is not
+/// in that map, so its case matters.
 #[test]
 fn an_npc_instance_verb_stays_case_sensitive() {
-    let (mut world, _db_rx, _link_rx) = quest_test_world();
-    add_test_npc(&mut world, NPC_OID, 30026, "VillageMaster", 5, 100, 0, 0);
-    let mut rx = ingame_player(&mut world, 1, PLAYER_OID, 0, 0, 0);
-    drain(&mut rx);
-
-    // Level < 10 — the first guard in `ClanTable.createClan`, and proof the
-    // verb reached the handler at all.
-    handle_request_bypass_to_server(
-        &mut world,
-        1,
-        &bypass_body(&format!("npc_{NPC_OID}_create_clan Myclan")),
-    );
-    assert!(
-        ids_after_opcode(&drain(&mut rx), server_packets::opcodes::SYSTEM_MESSAGE).contains(
-            &server_packets::sm_ids::YOU_DO_NOT_MEET_THE_CRITERIA_IR_ORDER_TO_CREATE_A_CLAN
-        ),
-        "the exact spelling routes"
-    );
-
-    handle_request_bypass_to_server(
-        &mut world,
-        1,
-        &bypass_body(&format!("npc_{NPC_OID}_Create_Clan Myclan")),
-    );
-    assert!(
-        ids_after_opcode(&drain(&mut rx), server_packets::opcodes::SYSTEM_MESSAGE).is_empty(),
-        "a re-cased instance verb is unhandled, like Java's startsWith"
-    );
+    let (mut world, mut rx) = teleporter_world(10_000);
+    let gatekeeper = super::NPC_OID;
+    let mut html_count = |world: &mut World, verb: &str| {
+        let bypass = bypass_body(&format!("npc_{gatekeeper}_{verb}"));
+        handle_request_bypass_to_server(world, 1, &bypass);
+        drain(&mut rx)
+            .iter()
+            .filter(|p| p[0] == server_packets::opcodes::NPC_HTML_MESSAGE)
+            .count()
+    };
+    assert_eq!(html_count(&mut world, "showTeleports"), 1);
+    assert_eq!(html_count(&mut world, "ShowTeleports"), 0);
 }
 
 // ---------------------------------------------------------------------------

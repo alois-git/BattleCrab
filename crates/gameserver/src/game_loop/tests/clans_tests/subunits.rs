@@ -16,7 +16,7 @@ fn create_academy_bypass(world: &mut World, client: u32, name: &str) {
     handle_request_bypass_to_server(
         world,
         client,
-        &bypass_body(&format!("npc_{NPC_OID}_create_academy {name}")),
+        &bypass_body(&format!("npc_{NPC_OID}_Script ClanMaster create_academy {name}")),
     );
 }
 
@@ -24,7 +24,7 @@ fn create_royal_bypass(world: &mut World, client: u32, name: &str, leader: &str)
     handle_request_bypass_to_server(
         world,
         client,
-        &bypass_body(&format!("npc_{NPC_OID}_create_royal {name} {leader}")),
+        &bypass_body(&format!("npc_{NPC_OID}_Script ClanMaster create_royal {name} {leader}")),
     );
 }
 
@@ -32,7 +32,7 @@ fn create_knight_bypass(world: &mut World, client: u32, name: &str, leader: &str
     handle_request_bypass_to_server(
         world,
         client,
-        &bypass_body(&format!("npc_{NPC_OID}_create_knight {name} {leader}")),
+        &bypass_body(&format!("npc_{NPC_OID}_Script ClanMaster create_knight {name} {leader}")),
     );
 }
 
@@ -226,7 +226,7 @@ fn rename_assign_reorganize_and_vacate_on_leave() {
     handle_request_bypass_to_server(
         &mut world,
         1,
-        &bypass_body(&format!("npc_{NPC_OID}_rename_pledge 100 Sentinels")),
+        &bypass_body(&format!("npc_{NPC_OID}_Script ClanMaster rename_pledge 100 Sentinels")),
     );
     assert_eq!(world.clans[&5000].sub_pledges[&100].name, "Sentinels");
     assert!(drain_db(&mut db_rx).iter().any(|c| matches!(
@@ -243,7 +243,7 @@ fn rename_assign_reorganize_and_vacate_on_leave() {
         &mut world,
         1,
         &bypass_body(&format!(
-            "npc_{NPC_OID}_assign_subpl_leader Sentinels P3005"
+            "npc_{NPC_OID}_Script ClanMaster assign_subpl_leader Sentinels P3005"
         )),
     );
     assert_eq!(world.clans[&5000].sub_pledges[&100].leader_id, 3005);

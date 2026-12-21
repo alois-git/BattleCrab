@@ -536,12 +536,12 @@ fn clan_skills_move_max_hp_mp_cp() {
 }
 
 /// Siege/leader skills (Java `SiegeManager.addSiegeSkills`): a clan leader gains
-/// Build Headquarters (247) + Imprint of Light/Darkness (19034/19035) once the
-/// clan reaches level 5, the two Outpost skills (844/845) only with a castle;
+/// Seal of Ruler (246) + Build Headquarters (247) once the
+/// clan reaches level 4, the two Outpost skills (844/845) only with a castle;
 /// regular members get none. Delivered through the transient [`ClanSkills`]
 /// channel so they show in the merged SkillList without persisting.
 #[test]
-fn siege_skills_granted_to_level5_clan_leader_only() {
+fn siege_skills_granted_to_level4_clan_leader_only() {
     use crate::model::clan::Clan;
 
     let (mut world, _db_rx, _link_rx) = quest_test_world();
@@ -554,7 +554,7 @@ fn siege_skills_granted_to_level5_clan_leader_only() {
             id: clan_id,
             name: "SiegeClan".into(),
             leader_id: 3001,
-            level: 4,
+            level: 3,
             reputation_score: 0,
             castle_id: 0,
             members: vec![clan_member_p(3001), clan_member_p(3002)],
@@ -583,19 +583,19 @@ fn siege_skills_granted_to_level5_clan_leader_only() {
             .clan_id = clan_id;
     }
 
-    // Level 4: below the siege min level — the leader gets no siege skills.
+    // Level 3: below the siege min level — the leader gets no siege skills.
     clans::on_enter_world(&mut world, 1, 3001);
     assert!(
         !has_clan_skill(&world, 3001, 247),
-        "no siege skills below clan level 5"
+        "no siege skills below clan level 4"
     );
 
-    // Reaching level 5 grants the three core siege skills to the online leader.
-    clans::set_clan_level(&mut world, clan_id, 5);
-    for id in [247, 19034, 19035] {
+    // Reaching level 4 grants the two core siege skills to the online leader.
+    clans::set_clan_level(&mut world, clan_id, 4);
+    for id in [246, 247] {
         assert!(
             has_clan_skill(&world, 3001, id),
-            "leader gains siege skill {id} at clan level 5"
+            "leader gains siege skill {id} at clan level 4"
         );
     }
     // No castle yet → no Outpost skills.
@@ -617,6 +617,13 @@ fn siege_skills_granted_to_level5_clan_leader_only() {
         has_clan_skill(&world, 3001, 844) && has_clan_skill(&world, 3001, 845),
         "castle owner gets Outpost skills"
     );
+
+    // A new leader takes them over; falling below level 4 removes them.
+    assert!(clans::force_new_leader(&mut world, clan_id, 3002));
+    assert!(!has_clan_skill(&world, 3001, 246) && !has_clan_skill(&world, 3001, 844));
+    assert!(has_clan_skill(&world, 3002, 246) && has_clan_skill(&world, 3002, 844));
+    clans::set_clan_level(&mut world, clan_id, 3);
+    assert!(!has_clan_skill(&world, 3002, 246), "level 3 has no siege skills");
 }
 
 /// A member logging in re-derives the clan's skills (Java `addSkillEffects` on
@@ -741,7 +748,7 @@ fn pledge_skill_learning_spends_reputation() {
     handle_request_bypass_to_server(
         &mut world,
         2,
-        &bypass_body(&format!("npc_{NPC_OID}_learn_clan_skills")),
+        &bypass_body(&format!("npc_{NPC_OID}_Script ClanMaster learn_clan_skills")),
     );
     assert!(
         drain(&mut b_rx)
@@ -754,7 +761,7 @@ fn pledge_skill_learning_spends_reputation() {
     handle_request_bypass_to_server(
         &mut world,
         1,
-        &bypass_body(&format!("npc_{NPC_OID}_learn_clan_skills")),
+        &bypass_body(&format!("npc_{NPC_OID}_Script ClanMaster learn_clan_skills")),
     );
     let pkts = drain(&mut a_rx);
     let list = pkts

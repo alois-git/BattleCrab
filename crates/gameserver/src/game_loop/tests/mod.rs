@@ -223,14 +223,14 @@ fn test_world() -> (
     let (link_tx, link_rx) = tokio::sync::mpsc::unbounded_channel();
     let (db_tx, db_rx) = tokio::sync::mpsc::unbounded_channel();
     let mut world = World::new(link_tx, 7, 3, 0, GameData::for_test(), db_tx.clone());
-    apply_dist_general_config(&mut world);
+    apply_dist_config(&mut world);
     // See `FloodProtectorsConfig::disabled`: fixtures drive a whole interaction
     // from a single game tick, which the shipped 1 s `Transaction` window would
     // refuse. `flood_tests` turns the protector back on to exercise it.
     world.cfg.flood_protector = crate::config::FloodProtectorsConfig::disabled();
     (world, db_tx, db_rx, link_rx)
 }
-/// The `General.ini` values a test world must carry.
+/// The `General.ini` and `Server.ini` values a test world must carry.
 ///
 /// `GeneralConfig` derives `Default`, so every bool starts **false** — and for
 /// a key whose shipped value is `True`, that silently exercises the disabled
@@ -242,7 +242,8 @@ fn test_world() -> (
 /// fixtures and only one used to set any of this. `MultipleItemDrop` is the key
 /// that proved the point: wiring it broke two tests through the one path that
 /// had the block, and a third through a path that did not.
-fn apply_dist_general_config(world: &mut World) {
+fn apply_dist_config(world: &mut World) {
+    world.cfg.server.clan_name_template = ".*".to_string();
     // `GeneralConfig` derives `Default`, so every bool starts false; these two
     // are `True` on the dist *and* default true in Java, so a test world that
     // left them off would silently exercise the disabled path (G30).
@@ -881,7 +882,7 @@ async fn character_create_inserts_into_real_schema() {
         default_access_level: 0,
     };
     let mut world = World::new(link_tx, 7, 3, 0, data, db_tx);
-    apply_dist_general_config(&mut world);
+    apply_dist_config(&mut world);
 
     let (out_tx, _out_rx) = tokio::sync::mpsc::unbounded_channel();
     let account = format!("acct{}", std::process::id());
@@ -1323,7 +1324,7 @@ fn cast_test_world() -> (World, db::CmdRx, UnboundedReceiver<LoginLinkCommand>) 
     });
 
     let mut world = World::new(link_tx, 7, 3, 0, data, db_tx.clone());
-    apply_dist_general_config(&mut world);
+    apply_dist_config(&mut world);
     (world, db_rx, link_rx)
 }
 /// A session authenticated as `account` and sitting in the lobby with `chars`
@@ -2385,98 +2386,6 @@ fn passive_clan_test_skill(id: i32) -> Skill {
     }
 }
 
-/// A stand-in for `CommonSkill.CLAN_ADVENT` (skill 19009 lv.1). The real skill
-/// lives in the dist `stats/skills` set, which the synthetic test `SkillData`
-/// doesn't load — register this so the clan login/logout path has something to
-/// apply. Permanent (`abnormal_time = -1`), one +5% PAtk stat modifier standing
-/// in for the full six-effect aura.
-fn clan_advent_test_skill() -> Skill {
-    use crate::model::skill::effects::{SkillEffect, StatModifierEffect};
-    use crate::model::stats::{Stat, StatModifierType};
-    Skill {
-        self_continuous: false,
-        not_broadcastable: false,
-        necessary_toggle: false,
-        fly: None,
-        basic_property: model::skill::BasicProperty::None,
-        soulshot_power_boost: false,
-        ignore_shield: false,
-        conditions: Vec::new(),
-        target_conditions: Vec::new(),
-        passive_conditions: Vec::new(),
-        without_action: false,
-        is_suicide_attack: false,
-        icon: String::from("icon.skill0000"),
-        trait_type: model::skill::traits::TraitType::None,
-        static_reuse: false,
-        item_consume_id: 0,
-        item_consume_count: 0,
-        id: 19009,
-        level: 1,
-        name: "Clan Advent".into(),
-        operate_type: OperateType::Other,
-        is_continuous: false,
-        target_type: TargetType::Self_,
-        magic_type: 2,
-        magic_level: 0,
-        effect_point: 100,
-        cast_range: 0,
-        effect_range: 0,
-        hit_time: 0,
-        next_action: Default::default(),
-        abnormal_resists: Vec::new(),
-        hit_cancel_time: 0.0,
-        cool_time: 0,
-        reuse_delay: 0,
-        reuse_delay_group: -1,
-        mp_consume: 0,
-        mp_initial_consume: 0,
-        hp_consume: 0,
-        abnormal_time: -1,
-        abnormal_level: 1,
-        abnormal_type: "CLAN_ADVENT".into(),
-        activate_rate: -1,
-        lvl_bonus_rate: 0,
-        over_hit: false,
-        abnormal_visuals: Vec::new(),
-        toggle_group_id: 0,
-        affect_scope: AffectScope::Single,
-        affect_object: AffectObject::All,
-        affect_range: 0,
-        affect_limit: (0, 0),
-        fan_range: [0; 4],
-        attribute_type: None,
-        sub_level: 0,
-        attribute_value: 0,
-        end_effects: Vec::new(),
-        start_effects: Vec::new(),
-        channeling_effects: Vec::new(),
-        mp_per_channeling: 0,
-        channeling_skill_id: 0,
-        channeling_tick_ms: 0,
-        channeling_start_ms: 0,
-        can_be_dispelled: true,
-        is_debuff: false,
-        excluded_from_check: false,
-        shared_with_summon: true,
-        stay_after_death: false,
-        removed_on_damage: false,
-        self_effects: Vec::new(),
-        pve_effects: Vec::new(),
-        pvp_effects: Vec::new(),
-        effects: vec![SkillEffect::StatModifier(StatModifierEffect {
-            stat: Stat::PhysicalAttack,
-            mode: StatModifierType::Per,
-            amount: 5.0,
-            armor_condition: 0,
-            weapon_condition: 0,
-            qualifier: None,
-            two_handed: false,
-            hp_percent: 0,
-        })],
-    }
-}
-
 /// Decode a `PlaySound` (0x9E) packet's sound-file string.
 fn play_sound_name(pkt: &[u8]) -> Option<String> {
     if pkt[0] != server_packets::opcodes::PLAY_SOUND {
@@ -3184,8 +3093,7 @@ fn teleporter_world(adena: i64) -> (World, UnboundedReceiver<bytes::Bytes>) {
                 x: 1000,
                 y: 2000,
                 z: -30,
-                name: None,
-                npc_string_id: 1010004,
+                name: Some("Dion".into()),
                 fee_id: 57,
                 fee_count: 9400,
                 castle_ids: Vec::new(),

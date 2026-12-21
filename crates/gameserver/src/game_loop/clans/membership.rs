@@ -1,6 +1,5 @@
 use super::MS_PER_TICK;
 use super::academy;
-use super::apply_clan_advent;
 use super::apply_clan_skills_to_member;
 use super::broadcast_to_clan;
 use super::clan_create_cooldown_ms;
@@ -10,11 +9,11 @@ use super::clan_join_penalty_ms;
 use super::clan_leader_of;
 use super::clan_name_or_empty;
 use super::destroy_clan;
+use super::hall_auction::owns_a_hall;
 use super::in_siege_zone;
 use super::online_members;
 use super::refuse_if_busy;
 use super::refuse_if_clanless;
-use super::remove_clan_advent;
 use super::remove_clan_skills_from_member;
 use super::send_to_member;
 use super::sync_clan_insignia;
@@ -368,16 +367,6 @@ pub(crate) fn add_clan_member(world: &mut World, clan_id: i32, player_oid: i32, 
     // clan's castle residential skills, so a member who joins mid-ownership
     // gets them now rather than only at their next login.
     apply_clan_skills_to_member(world, clan_id, player_oid);
-    // Clan Advent — Java fires ON_PLAYER_CLAN_JOIN, the ClanMaster script
-    // lights the aura on the joiner when the leader is online.
-    let leader_online = world
-        .clans
-        .get(&clan_id)
-        .map(|c| c.leader_id)
-        .is_some_and(|lid| client_for_player(world, lid).is_some());
-    if leader_online {
-        apply_clan_advent(world, player_oid);
-    }
 
     let add = server_packets::pledge_show_member_list_add(&member, true);
     let info = super::pledge_show_info_update_of(world, clan_id).expect("inserted above");
@@ -488,9 +477,8 @@ pub(crate) fn remove_clan_member(
 
     let online = world.objects.get_component::<Player>(&member_oid).is_some();
     if online {
-        // Java: title cleared unless noble, clan skills + Clan Advent stripped,
+        // Java: title cleared unless noble, clan skills stripped,
         // clan fields zeroed, join penalty stamped, window closed.
-        remove_clan_advent(world, member_oid);
         remove_clan_skills_from_member(world, member_oid);
         if let Some(p) = world.objects.get_component_mut::<Player>(&member_oid) {
             if !p.is_noble {
@@ -668,7 +656,9 @@ pub(crate) fn handle_request_oust_pledge_member(world: &mut World, client_id: u3
     }
 }
 
-/// `VillageMaster.dissolveClan` (the `dissolve_clan` bypass): guard chain,
+const MIN_DISSOLVE_DELAY_MS: i64 = 300_000;
+
+/// `ClanMaster.dissolveClan` (`dissolve_clan`): guard chain,
 /// then stamp `dissolving_expiry_time`, hit the leader with a full death-XP
 /// penalty, and schedule the delayed removal.
 pub(crate) fn handle_dissolve_clan(world: &mut World, client_id: u32, player_oid: i32) {
@@ -695,8 +685,7 @@ pub(crate) fn handle_dissolve_clan(world: &mut World, client_id: u32, player_oid
         );
         return;
     }
-    if clan.castle_id != 0 {
-        // Java folds castle/clan-hall/fort ownership into SM 266.
+    if clan.castle_id != 0 || owns_a_hall(world, clan_id) {
         send_sm(
             world,
             client_id,
@@ -744,7 +733,7 @@ pub(crate) fn handle_dissolve_clan(world: &mut World, client_id: u32, player_oid
     schedule_clan_dissolve(world, clan_id, due);
 }
 
-/// `VillageMaster.recoverClan` (the `recover_clan` bypass): the leader cancels
+/// `ClanMaster.recoverClan` (`recover_clan`): the leader cancels
 /// a pending dissolution — the stamp is zeroed, the scheduled removal no-ops.
 pub(crate) fn handle_recover_clan(world: &mut World, client_id: u32, player_oid: i32) {
     let Some(clan_id) = clan_leader_of(world, player_oid) else {
@@ -755,6 +744,10 @@ pub(crate) fn handle_recover_clan(world: &mut World, client_id: u32, player_oid:
         let Some(c) = world.clans.get_mut(&clan_id) else {
             return;
         };
+        if c.dissolving_expiry_time == 0 {
+            send_sm(world, client_id, sm_ids::THERE_ARE_NO_REQUESTS_TO_DISPERSE);
+            return;
+        }
         c.dissolving_expiry_time = 0;
         c.char_penalty_expiry_time
     };
@@ -766,10 +759,11 @@ pub(crate) fn handle_recover_clan(world: &mut World, client_id: u32, player_oid:
 }
 
 /// Arm the `ClanDissolve` task for `due` (wall clock) — used by the dissolve
-/// bypass and re-armed at boot for persisted stamps (`ClanTable`'s constructor
-/// schedules past-due dissolutions to fire immediately).
+/// command and re-armed at boot for persisted stamps. CT_0
+/// `ClanTable.scheduleRemoveClan` waits at least five minutes, so a clan
+/// already due at boot is not removed at once.
 pub(crate) fn schedule_clan_dissolve(world: &mut World, clan_id: i32, due: i64) {
-    let delay_ticks = ((due - now_millis()).max(0) / MS_PER_TICK) as u64;
+    let delay_ticks = ((due - now_millis()).max(MIN_DISSOLVE_DELAY_MS) / MS_PER_TICK) as u64;
     world.scheduler.schedule(
         world.tick + delay_ticks,
         crate::scheduler::ScheduledTask::ClanDissolve { clan_id },

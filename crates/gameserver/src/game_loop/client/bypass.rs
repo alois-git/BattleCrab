@@ -20,7 +20,6 @@ use crate::game_loop::combat::target::can_interact;
 use crate::game_loop::helpers::send_action_failed;
 use crate::game_loop::helpers::send_to_client;
 use crate::game_loop::items::augment;
-use crate::game_loop::npc::npc_template;
 use crate::game_loop::npc::{teleporter, view};
 use crate::game_loop::space::position;
 use crate::model::components::player::LastFolkNpc;
@@ -303,7 +302,7 @@ fn handle_territory_status(world: &mut World, client_id: u32, npc_object_id: i32
     );
 }
 
-/// Port of `Npc.onBypassFeedback` + the `VillageMaster` override: route an
+/// Port of `Npc.onBypassFeedback`: route an
 /// NPC-scoped command by its first token. The caller has already verified
 /// the NPC exists and is within `INTERACTION_DISTANCE`.
 fn npc_bypass(
@@ -318,7 +317,7 @@ fn npc_bypass(
     // the incoming one before the map lookup, so the whole `bypasshandlers/` set
     // is case-insensitive in Java — and the dist leans on it. Fold any casing
     // back onto the spelling the arms below use; verbs answered by an NPC
-    // subclass override (`VillageMaster`, `Teleporter`, `PetManager`,
+    // subclass override (`Teleporter`, `PetManager`,
     // `RaceManager`, `SymbolMaker`) are deliberately absent from the table
     // because Java matches those with a case-sensitive `startsWith`.
     let verb = canonical_handler_verb(raw_verb).unwrap_or(raw_verb);
@@ -418,89 +417,6 @@ fn npc_bypass(
             if crate::game_loop::olympiad::manager::is_olympiad_manager(world, npc_object_id) =>
         {
             crate::game_loop::olympiad::manager::npc_bypass(world, client_id, object_id, npc_object_id, command);
-        }
-        // `VillageMaster.onBypassFeedback` verbs — gated on the instance
-        // class like Java's subclass override (`type_name` check stands in
-        // for `instanceof VillageMaster`).
-        "create_clan" if is_village_master(world, npc_object_id) => {
-            let args = command.strip_prefix("create_clan").unwrap_or("").trim();
-            crate::game_loop::clans::handle_create_clan(world, client_id, object_id, args);
-        }
-        // `VillageMaster.onBypassFeedback`: leader-requested clan dissolution
-        // (delayed 7 days) and its cancellation.
-        "dissolve_clan" if is_village_master(world, npc_object_id) => {
-            crate::game_loop::clans::handle_dissolve_clan(world, client_id, object_id);
-        }
-        "recover_clan" if is_village_master(world, npc_object_id) => {
-            crate::game_loop::clans::handle_recover_clan(world, client_id, object_id);
-        }
-        // `VillageMaster`: clan level-up (SP + adena/Blood Mark ladder) and the
-        // leader's learnable pledge-skill window.
-        "increase_clan_level" if is_village_master(world, npc_object_id) => {
-            crate::game_loop::clans::handle_increase_clan_level(world, client_id, object_id);
-        }
-        "learn_clan_skills" if is_village_master(world, npc_object_id) => {
-            crate::game_loop::clans::show_pledge_skill_list(world, client_id, object_id);
-        }
-        // `VillageMaster`: the delegated leader transfer and its cancellation.
-        // Delivery is `daily_tasks::clan_leader_apply`, gated on the weekly
-        // (Wednesday) reset like Java's `DailyTaskManager.onReset`.
-        "change_clan_leader" if is_village_master(world, npc_object_id) => {
-            let args = command
-                .strip_prefix("change_clan_leader")
-                .unwrap_or("")
-                .trim();
-            crate::game_loop::clans::handle_change_clan_leader(
-                world,
-                client_id,
-                object_id,
-                npc_object_id,
-                args,
-            );
-        }
-        "cancel_clan_leader_change" if is_village_master(world, npc_object_id) => {
-            crate::game_loop::clans::handle_cancel_clan_leader_change(
-                world,
-                client_id,
-                object_id,
-                npc_object_id,
-            );
-        }
-        // `VillageMaster`: alliance creation/dissolution (`Clan.createAlly`/
-        // `dissolveAlly`).
-        "create_ally" if is_village_master(world, npc_object_id) => {
-            let args = command.strip_prefix("create_ally").unwrap_or("").trim();
-            crate::game_loop::clans::handle_create_ally(world, client_id, object_id, args);
-        }
-        "dissolve_ally" if is_village_master(world, npc_object_id) => {
-            crate::game_loop::clans::handle_dissolve_ally(world, client_id, object_id);
-        }
-        // `VillageMaster`: sub-pledge (academy/royal-guard/knight-order)
-        // creation, renaming, and captain assignment.
-        "create_academy" if is_village_master(world, npc_object_id) => {
-            let args = command.strip_prefix("create_academy").unwrap_or("").trim();
-            crate::game_loop::clans::handle_create_academy(world, client_id, object_id, args);
-        }
-        "create_royal" if is_village_master(world, npc_object_id) => {
-            let args = command.strip_prefix("create_royal").unwrap_or("").trim();
-            crate::game_loop::clans::handle_create_royal(world, client_id, object_id, args);
-        }
-        "create_knight" if is_village_master(world, npc_object_id) => {
-            let args = command.strip_prefix("create_knight").unwrap_or("").trim();
-            crate::game_loop::clans::handle_create_knight(world, client_id, object_id, args);
-        }
-        "rename_pledge" if is_village_master(world, npc_object_id) => {
-            let args = command.strip_prefix("rename_pledge").unwrap_or("").trim();
-            crate::game_loop::clans::handle_rename_pledge(world, client_id, object_id, args);
-        }
-        "assign_subpl_leader" if is_village_master(world, npc_object_id) => {
-            let args = command
-                .strip_prefix("assign_subpl_leader")
-                .unwrap_or("")
-                .trim();
-            crate::game_loop::clans::handle_assign_subpledge_leader(
-                world, client_id, object_id, args,
-            );
         }
         // `bypasshandlers/PrivateWarehouse.java` / `ClanWarehouse.java`: all
         // four open with `if (!Config.ALLOW_WAREHOUSE) return false;`, which
@@ -716,10 +632,6 @@ fn canonical_handler_verb(verb: &str) -> Option<&'static str> {
         .iter()
         .find(|v| v.eq_ignore_ascii_case(verb))
         .copied()
-}
-
-fn is_village_master(world: &World, npc_object_id: i32) -> bool {
-    npc_template(world, npc_object_id).is_some_and(|t| t.type_name.starts_with("VillageMaster"))
 }
 
 /// `RequestLinkHtml` (0x22) — an html `<a action="link ...">`, which serves a

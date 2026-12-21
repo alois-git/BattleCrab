@@ -2,7 +2,7 @@
 //!
 //! All of them ship **on**, so none changes behaviour today. What the tests pin
 //! is the off branch, which is the one an operator reaches and the one nothing
-//! else in the suite exercises: `apply_dist_general_config` turns them on for
+//! else in the suite exercises: `apply_dist_config` turns them on for
 //! every other fixture precisely so those fixtures do not measure a disabled
 //! server by accident.
 

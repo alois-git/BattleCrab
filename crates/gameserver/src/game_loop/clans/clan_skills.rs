@@ -1,12 +1,10 @@
-use super::CLAN_ADVENT_SKILL_ID;
-use super::CLAN_ADVENT_SKILL_LEVEL;
+use super::broadcast_clan_status;
 use crate::db::DbCommand;
-use crate::game_loop::abnormal::has_buff;
 use crate::game_loop::admin::refresh_skill_list;
-use crate::game_loop::clans::clan_of;
 use crate::game_loop::helpers;
-use crate::game_loop::skills::skill_by_id;
+use crate::game_loop::siege::SIEGE_CLAN_MIN_LEVEL;
 use crate::model::Player;
+use crate::model::clan::ALL_CLAN_PRIVILEGES;
 use crate::model::components::skills::ClanSkills;
 use crate::model::skill::active_buff::ActiveBuff;
 use crate::network::server_packets;
@@ -24,76 +22,6 @@ pub(crate) fn online_members(world: &World, clan_id: i32) -> Vec<i32> {
         .map(|m| m.char_id)
         .filter(|&oid| helpers::client_for_player(world, oid).is_some())
         .collect()
-}
-
-/// Java `ClanMaster`'s `CommonSkill.CLAN_ADVENT.getSkill().applyEffects(p, p)`:
-/// self-cast Clan Advent onto one online member. Skipped when already present —
-/// the buff is permanent and `irreplacableBuff` (a single abnormal slot), so a
-/// re-trigger must not stack a second copy (Java's `EffectList` replaces in
-/// place; skipping the identical permanent buff is equivalent).
-pub(crate) fn apply_clan_advent(world: &mut World, object_id: i32) {
-    let already = has_buff(world, object_id, CLAN_ADVENT_SKILL_ID);
-    if already {
-        return;
-    }
-    let Some(skill) = skill_by_id(world, CLAN_ADVENT_SKILL_ID, CLAN_ADVENT_SKILL_LEVEL) else {
-        return;
-    };
-    crate::game_loop::skills::effects::apply_skill_effects(world, object_id, object_id, &skill);
-}
-
-/// Java `getEffectList().stopSkillEffects(REMOVED, CommonSkill.CLAN_ADVENT)`:
-/// strip Clan Advent from one player (no-op if absent). Reuses the buff-expiry
-/// path, which drops the buff, reverts its stat contribution, and rebroadcasts
-/// UserInfo + the abnormal-status row.
-pub(crate) fn remove_clan_advent(world: &mut World, object_id: i32) {
-    crate::game_loop::skills::effects::handle_buff_expire(world, object_id, CLAN_ADVENT_SKILL_ID);
-}
-
-/// Java `ClanMaster.onPlayerLogin`: the leader's login lights the Clan Advent
-/// aura on every online member; a plain member's login lights it on themselves
-/// only if the leader is already online.
-///
-/// All four of `ClanMaster`'s listeners are ported. The other three:
-/// `ON_PLAYER_CLAN_JOIN` and `ON_PLAYER_CLAN_LEFT` in
-/// [`membership`](membership), and `ON_PLAYER_PROFESSION_CHANGE`
-/// through [`reapply_clan_advent_on_profession_change`].
-pub(crate) fn apply_clan_advent_on_login(world: &mut World, clan_id: i32, object_id: i32) {
-    let is_leader = world
-        .clans
-        .get(&clan_id)
-        .is_some_and(|c| c.leader_id == object_id);
-    if is_leader {
-        for oid in online_members(world, clan_id) {
-            apply_clan_advent(world, oid);
-        }
-    } else {
-        let leader_online = world
-            .clans
-            .get(&clan_id)
-            .map(|c| c.leader_id)
-            .is_some_and(|lid| helpers::client_for_player(world, lid).is_some());
-        if leader_online {
-            apply_clan_advent(world, object_id);
-        }
-    }
-}
-
-/// Java `ClanMaster.onProfessionChange` (`ON_PLAYER_PROFESSION_CHANGE`).
-///
-/// Gate is Java's: `isClanLeader() || clan.getLeader().isOnline()`. Note the
-/// leader qualifies with **no** online check of their own — they are plainly
-/// online to have changed profession at all. Clanless is a no-op.
-pub(crate) fn reapply_clan_advent_on_profession_change(world: &mut World, object_id: i32) {
-    let Some(clan_id) = clan_of(world, object_id) else {
-        return;
-    };
-    let Some(leader_id) = world.clans.get(&clan_id).map(|c| c.leader_id) else {
-        return;
-    };
-    if leader_id == object_id || helpers::client_for_player(world, leader_id).is_some() {
-        apply_clan_advent(world, object_id);
-    }
 }
 
 // --- Clan skills (pledge skill tree): `//give_clan_skills` + login re-apply ---
@@ -211,23 +139,16 @@ pub(crate) fn apply_clan_skills_to_member(world: &mut World, clan_id: i32, membe
     }
 }
 
-/// Java `SiegeManager.getSiegeClanMinLevel()` (siege.config default): a clan
-/// leader gets the siege/leader skills once the clan reaches this level.
-const SIEGE_CLAN_MIN_LEVEL: i32 = 5;
+/// CT_0 `SkillData.getSiegeSkills(noble, hasCastle)`.
+const SEAL_OF_RULER: i32 = 246;
+const BUILD_HEADQUARTERS: i32 = 247;
+const BUILD_ADVANCED_HEADQUARTERS: i32 = 326;
+const OUTPOST_CONSTRUCTION: i32 = 844;
+const OUTPOST_DEMOLITION: i32 = 845;
 
-/// Port of `SiegeManager.addSiegeSkills` — the clan-leader-only skills the
-/// client files under the "Clan" skill tab: Imprint of Light/Darkness and Build
-/// Headquarters, plus the two Outpost skills once the clan owns a castle. Java
-/// adds them with `addSkill(sk, false)` (transient, not persisted); we mirror
-/// that through the [`ClanSkills`] channel — they're active skills with no stat
-/// effects, so this only registers them for the merged `SkillList`.
-///
-/// Advanced Headquarters (326) is noble-only and comes from the *noble* skill
-/// tree (G17), not from this clan-siege set, so it is still skipped here.
-/// The cast behaviour behind them has since landed: Build Headquarters plants
-/// a siege flag (`siege::build_headquarters`, reached from the
-/// `CreateHeadquarter` effect) and the two Imprints engrave the throne-room
-/// artifact to take the castle (`siege::engrave`, reached from `TakeCastle`).
+/// CT_0 `SiegeManager.addSiegeSkills(leader)`, for a clan of at least
+/// [`SIEGE_CLAN_MIN_LEVEL`]. Added like `addSkill(sk, false)`: never saved, so
+/// they live in [`ClanSkills`].
 pub(crate) fn apply_siege_skills_to_leader(world: &mut World, clan_id: i32, member_oid: i32) {
     let Some(clan) = world.clans.get(&clan_id) else {
         return;
@@ -236,17 +157,37 @@ pub(crate) fn apply_siege_skills_to_leader(world: &mut World, clan_id: i32, memb
         return;
     }
     let has_castle = clan.castle_id > 0;
-    let mut ids = vec![
-        19034, // Imprint of Light
-        19035, // Imprint of Darkness
-        247,   // Build Headquarters
-    ];
+    let is_noble = world
+        .objects
+        .get_component::<Player>(&member_oid)
+        .is_some_and(|p| p.is_noble);
+    let mut ids = vec![SEAL_OF_RULER, BUILD_HEADQUARTERS];
+    if is_noble {
+        ids.push(BUILD_ADVANCED_HEADQUARTERS);
+    }
     if has_castle {
-        ids.push(844); // Outpost Construction
-        ids.push(845); // Outpost Demolition
+        ids.extend([OUTPOST_CONSTRUCTION, OUTPOST_DEMOLITION]);
     }
     for id in ids {
         apply_clan_skill_to_member(world, member_oid, id, 1);
+    }
+    refresh_skill_list(world, member_oid);
+}
+
+/// CT_0 `SiegeManager.removeSiegeSkills(leader)`: the clan fell below the
+/// siege level, or has a new leader.
+pub(crate) fn remove_siege_skills_from_leader(world: &mut World, member_oid: i32) {
+    let Some(skills) = world.objects.get_component_mut::<ClanSkills>(&member_oid) else {
+        return;
+    };
+    for id in [
+        SEAL_OF_RULER,
+        BUILD_HEADQUARTERS,
+        BUILD_ADVANCED_HEADQUARTERS,
+        OUTPOST_CONSTRUCTION,
+        OUTPOST_DEMOLITION,
+    ] {
+        skills.0.remove(&id);
     }
     refresh_skill_list(world, member_oid);
 }
@@ -355,10 +296,8 @@ pub(crate) fn strip_residential_skills_from_clan(
     }
 }
 
-/// Java `Clan.setNewLeader` as `//clan_changeleader` forces it: swap the
-/// leader id, move the full-privilege mask, refresh both players' flags and
-/// UserInfo, tell the clan, and persist. (The player-initiated deliberate
-/// transfer flow stays unported; this is the GM override.)
+/// CT_0 `Clan.setNewLeader`: the clan master's instant transfer, the daily
+/// task's delayed one and `//clan_changeleader`.
 pub(crate) fn force_new_leader(world: &mut World, clan_id: i32, new_leader: i32) -> bool {
     let Some(old_leader) = world.clans.get(&clan_id).map(|c| c.leader_id) else {
         return false;
@@ -366,6 +305,14 @@ pub(crate) fn force_new_leader(world: &mut World, clan_id: i32, new_leader: i32)
     if old_leader == new_leader {
         return false;
     }
+    if world
+        .objects
+        .get_component::<Player>(&old_leader)
+        .is_some_and(Player::is_flying)
+    {
+        crate::game_loop::admin::mounts::dismount(world, old_leader);
+    }
+    remove_siege_skills_from_leader(world, old_leader);
     if let Some(c) = world.clans.get_mut(&clan_id) {
         c.leader_id = new_leader;
         c.new_leader_id = 0;
@@ -384,8 +331,14 @@ pub(crate) fn force_new_leader(world: &mut World, clan_id: i32, new_leader: i32)
             .map_or(0, |c| c.pledge_class_of(oid));
         if let Some(p) = world.objects.get_component_mut::<Player>(&oid) {
             p.clan_leader = is_leader;
-            p.clan_privs = if is_leader { i32::MAX } else { 0 };
+            p.clan_privs = if is_leader { ALL_CLAN_PRIVILEGES } else { 0 };
             p.pledge_class = pledge_class;
+        } else {
+            let _ = world.db.send(DbCommand::UpdateCharClan {
+                char_id: oid,
+                clan_id,
+                clan_privs: if is_leader { ALL_CLAN_PRIVILEGES } else { 0 },
+            });
         }
         if world.objects.has_component::<Player>(&oid) {
             // `setPledgeClass` → `checkItemRestriction()`, which Java also
@@ -394,7 +347,13 @@ pub(crate) fn force_new_leader(world: &mut World, clan_id: i32, new_leader: i32)
             crate::game_loop::character::player_info::broadcast_user_info(world, oid);
         }
     }
-    let name = helpers::player_name_or_empty(world, new_leader);
+    apply_siege_skills_to_leader(world, clan_id, new_leader);
+    broadcast_clan_status(world, clan_id);
+    let name = world
+        .clans
+        .get(&clan_id)
+        .map(|c| c.leader_name().to_string())
+        .unwrap_or_default();
     for oid in online_members(world, clan_id) {
         helpers::send_sm_to_player(
             world,

@@ -147,6 +147,16 @@ Merged into `pure-interlude` (each from an agent worktree branch, then verified:
   gate passes). What is still missing is listed in
   `docs/pure-interlude/olympiad_port.md` (stadium zone rules, skill and item
   restrictions on the port, `_match` hero fights, dualbox checks).
+- AI/NPC: ClanMaster, AllianceMaster, KetraOrcSupport and
+  VarkaSilenosSupport re-ported (branch `npc-clan-masters`). The clan and
+  alliance commands are now events of the two scripts (`Script ClanMaster
+  create_clan <name>`), not `npc_` verbs, and both serve CT_0's 90 village
+  masters. CT_0 clan level prices (levels 6 to 8 cost reputation and
+  members), siege skills (246, 247, 326 for nobles, 844/845 with a castle)
+  and `SiegeClanMinLevel` 4. The Classic Clan Advent aura is gone.
+  Teleport lists are plain links without client strings. Kept from CT_0: the
+  Ketra/Varka teleporters open nothing at alliance levels 4 and 5, because
+  the data only has `list1` and `list2`.
 - Next: the rest of the AI inventory (missing first, then re-ports of the
   Classic ones), then the missing systems below, one agent at a time.
   `dist/game/config` is still BattleCrab's Classic set: e.g.

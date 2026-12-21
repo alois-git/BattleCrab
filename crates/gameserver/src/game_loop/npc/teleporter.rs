@@ -30,7 +30,7 @@ use crate::game_loop::siege;
 use crate::network::server_packets::{self, sm_ids};
 use crate::world::World;
 
-/// `instanceof Teleporter` stand-in (same pattern as `is_village_master`).
+/// `instanceof Teleporter` stand-in.
 pub(crate) fn is_teleporter(world: &World, npc_object_id: i32) -> bool {
     npc_template(world, npc_object_id).is_some_and(|t| t.type_name == "Teleporter")
 }
@@ -202,21 +202,14 @@ fn any_siege_in_progress(world: &World, castle_ids: &[i32]) -> bool {
         .any(|id| world.sieges.get(id).is_some_and(|s| s.in_progress))
 }
 
-/// `TeleportHolder.getItemName(feeId, fstring)` — the fee suffix on the list
-/// buttons. Adena/ancient adena use client fstrings like Java; anything else
-/// falls back to the template name.
+/// `TeleportHolder.getItemName(feeId)`: the fee suffix on the list links.
 fn fee_item_name(world: &World, fee_id: i32) -> String {
-    const ANCIENT_ADENA_ID: i32 = 5575;
-    match fee_id {
-        ADENA_ID => "<fstring>1000308</fstring>".to_string(),
-        ANCIENT_ADENA_ID => "<fstring>1000309</fstring>".to_string(),
-        _ => world
-            .data
-            .item_data
-            .get(fee_id)
-            .map(|t| t.name.clone())
-            .unwrap_or_else(|| format!("Unknown item: {fee_id}")),
-    }
+    world
+        .data
+        .item_data
+        .get(fee_id)
+        .map(|t| t.name.clone())
+        .unwrap_or_else(|| format!("Unknown item: {fee_id}"))
 }
 
 /// `TeleportHolder.showTeleportList`: build the button list into
@@ -251,15 +244,8 @@ pub(crate) fn show_teleport_list(
 
     let mut buttons = String::new();
     for (i, loc) in holder.locations.iter().enumerate() {
-        let (mut final_name, confirm_desc) = if loc.npc_string_id >= 0 {
-            (
-                format!("<fstring>{}</fstring>", loc.npc_string_id),
-                format!("F;{}", loc.npc_string_id),
-            )
-        } else {
-            let name = loc.name.clone().unwrap_or_default();
-            (name.clone(), name)
-        };
+        let confirm_desc = loc.name.clone().unwrap_or_default();
+        let mut final_name = confirm_desc.clone();
         if should_pay_fee(world, level, object_id, holder, loc) {
             let fee = calculate_fee(world, level, object_id, holder, loc);
             if fee != 0 {
@@ -267,8 +253,7 @@ pub(crate) fn show_teleport_list(
             }
         }
         buttons.push_str(&format!(
-            "<button align=left icon=\"teleport\" action=\"bypass -h {bypass} {} {i}\" \
-             msg=\"811;{confirm_desc}\">{final_name}</button>",
+            "<a action=\"bypass -h {bypass} {} {i}\" msg=\"811;{confirm_desc}\">{final_name}</a><br1>",
             holder.name
         ));
     }
