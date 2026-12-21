@@ -521,6 +521,7 @@ fn spawn_npc_entity(
         script_value: 0,
         vars: std::collections::HashMap::new(),
         title_override: None,
+        looks: crate::model::npc::NpcLooks::default(),
         special_drop: false,
         must_reward_exp_sp: true,
         spoiler_object_id: 0,

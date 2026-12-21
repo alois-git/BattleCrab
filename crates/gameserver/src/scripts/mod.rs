@@ -49,9 +49,9 @@ mod elroki_teleporters;
 pub mod feedable_beasts;
 mod forge_of_the_gods;
 pub mod four_sepulchers;
+pub mod frintezza;
 mod frozen_labyrinth;
 mod hot_springs;
-pub mod last_imperial_tomb;
 mod mammons;
 mod misc_npcs;
 mod mob_behaviours;
@@ -873,7 +873,7 @@ pub fn build_registry(soul_crystal_npc_ids: Vec<i32>, berserker_kill_ids: Vec<i3
         Arc::new(village_master::ORC_CHANGE2_SCRIPT),
         Arc::new(teleport_to_race_track::TeleportToRaceTrack),
         Arc::new(antharas::Antharas),
-        Arc::new(last_imperial_tomb::LastImperialTomb),
+        Arc::new(frintezza::Frintezza),
         Arc::new(sailren_altar::SailrenAltar),
         Arc::new(baium::Baium),
         Arc::new(castle_chamberlain::CastleChamberlain),

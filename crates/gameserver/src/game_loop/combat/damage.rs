@@ -281,6 +281,12 @@ pub(crate) fn npc_receive_damage(
         Some(link) => link.defending && link.owner_object_id != attacker_oid,
         None => true,
     };
+    // CT_0 `setInvul`: the hit still counts for hate and scripts, only the HP
+    // stays.
+    let is_invulnerable = world
+        .objects
+        .get_component::<crate::model::components::player::AdminFlags>(&npc_oid)
+        .is_some_and(|flags| flags.invul);
     let (cur_hp, max_hp) = {
         let Some((mut aggro, mut ai, mut vitals, mut speeds)) =
             world
@@ -323,7 +329,9 @@ pub(crate) fn npc_receive_damage(
         // deliberately computed from the *undivided* damage, as in Java, where
         // `Attackable.reduceCurrentHp` calls `addDamageHate` before delegating
         // the HP cut to `super`.
-        vitals.cur_hp -= damage / champion_divisor;
+        if !is_invulnerable {
+            vitals.cur_hp -= damage / champion_divisor;
+        }
         if vitals.cur_hp <= 0.0 {
             vitals.cur_hp = 0.0;
             died = true;

@@ -10,6 +10,13 @@ use crate::game_loop::space::position::pos_of;
 use crate::network::server_packets;
 
 impl<'w> QuestCtx<'w> {
+    /// CT_0 `player.setTarget(null)`.
+    pub fn clear_target_of(&mut self, player: i32) {
+        if let Some(client) = crate::game_loop::helpers::client_for_player(self.world, player) {
+            crate::game_loop::combat::target::set_target(self.world, client, player, None);
+        }
+    }
+
     /// CT_0 `Quest.addSpawn(npcId, x, y, z, heading, randomOffset,
     /// despawnDelay)` — a fresh, non-respawning NPC. `random_offset` moves x
     /// and y each by ±`Rnd.get(50, 100)`; `despawn_ms > 0` schedules its

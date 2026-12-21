@@ -219,7 +219,7 @@ Merged into `pure-interlude` (each from an agent worktree branch, then verified:
   or `//spawn` places now brings the "Privates" of its template, as in CT_0's
   `Spawn`, and minions no longer appear behind walls. `GrandBoss.ini` is
   CT_0's now: other respawn times for every grand boss. Its keys
-  `*RecognizeHero` (except those of Antharas and Baium), `DisableRaidBoss*FromPlayers` and those of Frintezza are
+  `*RecognizeHero` (except those of Antharas and Baium) and `DisableRaidBoss*FromPlayers` are
   not read yet. Core and the golem are stored every five minutes and at
   shutdown; add a boss to `STORED_WHILE_ALIVE` in `grand_boss.rs` when it is
   re-ported, once it no longer respawns at its stored place.
@@ -270,6 +270,34 @@ Merged into `pure-interlude` (each from an agent worktree branch, then verified:
   - His death always counts. In CT_0 nothing happens when the killer stands
     outside the roof: no cube, no respawn time.
   - The fight begins even if the player who woke him logs out.
+- AI/NPC: the boss Frintezza re-ported (branch `npc-frintezza`, 19 tests in
+  `game_loop/tests/frintezza_tests.rs`). The Classic port ran him in an
+  instance; CT_0 runs him in the world, in the zone of the tomb (12011). A
+  command channel of 4 or 5 parties enters with the scroll, clears two rooms
+  within 35 minutes, then fights Scarlet van Halisha while Frintezza plays his
+  songs. A GM alone enters without a scroll. `GrandBoss.ini`'s Frintezza keys
+  are read now. Engine changes: an invulnerable NPC (CT_0 `setInvul`) now
+  keeps its health, though hits still count for hate and scripts; `Npc.looks`
+  holds a script's weapon and size changes (CT_0 `setRHandId`,
+  `setCollisionRadius`). CT_0 has three more waves for the first room that
+  nothing starts; they are left out.
+  Differences from CT_0 (the first two chosen by the user):
+  - After a win, the tomb is cleaned and the players sent out after 15
+    minutes. In CT_0 those timers hang on Scarlet, whose corpse is gone after
+    7 seconds, so they never come: the hall stays as it is and the next
+    Scarlet never changes form.
+  - A group that runs out of time in the rooms no longer starts the boss scene
+    3 minutes later in an empty hall, which in CT_0 keeps the tomb closed until
+    a restart.
+  - Scarlet's last form appears after the second change. Its timer hangs on
+    no NPC: on the dying Scarlet, which is deleted at the same moment, it can be
+    dropped.
+  - After a restart the tomb opens again when Frintezza's time is over (the
+    shared grand-boss timer), not by a script timer.
+  - CT_0 watches Scarlet's last form for her death every 10 ms for 3 seconds;
+    here every tick (100 ms).
+  Kept from CT_0: the zone does not keep out players who were not let in
+  (`BossZone` permissions are not ported).
 - Next: the rest of the AI inventory (missing first, then re-ports of the
   Classic ones), then the missing systems below, one agent at a time.
   `dist/game/config` is still BattleCrab's Classic set: e.g.

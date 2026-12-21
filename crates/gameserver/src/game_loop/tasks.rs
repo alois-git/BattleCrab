@@ -38,7 +38,6 @@ use crate::game_loop::items::ground_items;
 use crate::game_loop::items::item_mana;
 use crate::game_loop::npc::area;
 use crate::game_loop::npc::bosses::boss_respawn;
-use crate::game_loop::npc::bosses::frintezza;
 use crate::game_loop::npc::bosses::grand_boss;
 use crate::game_loop::npc::bosses::sailren;
 use crate::game_loop::npc::bosses::valakas;
@@ -268,24 +267,6 @@ pub(crate) fn apply_due_tasks(world: &mut World) {
             }
             ScheduledTask::InstanceEmptyCheck { instance_id } => {
                 instances::handle_empty_check(world, instance_id)
-            }
-            ScheduledTask::FrintezzaIntro { instance_id, step } => {
-                frintezza::handle_intro_step(world, instance_id, step)
-            }
-            ScheduledTask::FrintezzaFight { instance_id, step } => {
-                frintezza::handle_fight_step(world, instance_id, step)
-            }
-            ScheduledTask::FrintezzaSong { instance_id } => {
-                frintezza::handle_song(world, instance_id)
-            }
-            ScheduledTask::FrintezzaDemons { instance_id } => {
-                frintezza::handle_demon_spawn(world, instance_id)
-            }
-            ScheduledTask::FrintezzaFinish { instance_id, step } => {
-                frintezza::handle_finish_step(world, instance_id, step)
-            }
-            ScheduledTask::ScarletSkill { instance_id } => {
-                frintezza::handle_scarlet_skill(world, instance_id)
             }
             ScheduledTask::FishingReel {
                 player_object_id,

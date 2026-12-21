@@ -303,6 +303,22 @@ impl<'w> QuestCtx<'w> {
         vec![me]
     }
 
+    /// The parties of the command channel `player` leads, each as its
+    /// members. `None` unless `player` leads both a party and its command
+    /// channel.
+    pub fn led_command_channel(&self, player: i32) -> Option<Vec<Vec<i32>>> {
+        use crate::game_loop::party::command_channel as cc;
+        let party = cc::party_id_of(self.world, player)?;
+        let leads_party = self.world.parties.get(&party).is_some_and(|p| p.leader() == player);
+        let channel = cc::cc_id_of_party(self.world, party)?;
+        let channel = self.world.command_channels.get(&channel)?;
+        if !leads_party || channel.leader != player {
+            return None;
+        }
+        let members = |party: &u32| self.world.parties.get(party).map(|p| p.members.clone());
+        Some(channel.parties.iter().filter_map(members).collect())
+    }
+
     /// CT_0 `getClanLeaderQuestState(player, npc)` as the oid whose state to
     /// use: the player when they lead their clan and stand within
     /// `AltPartyRange` of `ctx.npc`; otherwise their clan leader, if online,

@@ -10,7 +10,6 @@
 pub(crate) mod boss_respawn;
 pub(crate) mod combat;
 pub(crate) mod common;
-pub(crate) mod frintezza;
 pub(crate) mod grand_boss;
 pub(crate) mod raid_curse;
 pub(crate) mod sailren;
