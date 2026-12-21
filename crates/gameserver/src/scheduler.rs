@@ -79,6 +79,10 @@ pub enum ScheduledTask {
     DismountWaterUserInfo {
         object_id: i32,
     },
+    /// Takes a wyvern rider down who stays on a battlefield.
+    SiegeWyvernDismount {
+        object_id: i32,
+    },
     /// `//debug doors|geodata|movement` redraw beats (Java `AdminDebug`'s
     /// per-player fixed-rate tasks: 3000/1500/100 ms).
     DebugDoorTick {

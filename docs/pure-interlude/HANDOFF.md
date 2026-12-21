@@ -185,6 +185,16 @@ Merged into `pure-interlude` (each from an agent worktree branch, then verified:
   mercenary managers show their tickets without the tax and charge it, and the
   refund of a ticket ignores `RateSiegeGuardsPrice` (it refunds too much if
   that rate is set below 1; it ships as 1).
+- AI/NPC: SymbolMaker, TeleportWithCharm, Toma and WyvernManager re-ported
+  (branch `npc-small-classic`). The symbol makers' Draw and Remove links work
+  again. The plain Quest link no longer runs TeleportWithCharm (it used up the
+  gatekeeper token) or NpcLocationInfo. Castle wyvern managers now give
+  wyverns, because the Seal of Strife block needs the Seven Signs. With them
+  come CT_0's siege rules for riders: during a siege only the castle's lord may
+  mount a strider or get a wyvern, a GM may ride anything, and any other wyvern
+  rider has 5 seconds to leave the battlefield. `AllowRideWyvernDuringSiege`
+  is now False, as in CT_0. Not ported: the same forced dismount in no-landing
+  zones (`NoLandingZone.onEnter`).
 - Next: the rest of the AI inventory (missing first, then re-ports of the
   Classic ones), then the missing systems below, one agent at a time.
   `dist/game/config` is still BattleCrab's Classic set: e.g.

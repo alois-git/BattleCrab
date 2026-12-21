@@ -357,8 +357,7 @@ const DOORMAN_POSTERN: i32 = 19_210_099;
 fn doorman_world(player: i32) -> (World, PktRx) {
     use crate::data::door_data::DoorOpenMethod;
     let (mut world, _db, _l) = castle_world(GLUDIO_DOORMAN_OUTER, DOORMAN_POS);
-    world.data.teleporters =
-        crate::data::teleporter_data::TeleporterData::load_from(DIST);
+    world.data.teleporters = crate::data::teleporter_data::TeleporterData::load_from(DIST);
     let mut template = crate::data::npc_data::default_template(GLUDIO_DOORMAN_OUTER);
     template.type_name = "CastleDoorman".into();
     world.data.npc_data.insert_for_test(template);
@@ -392,7 +391,10 @@ fn castle_doorman_opens_the_gates_except_during_a_siege() {
     let (mut world, mut rx) = doorman_world(8811);
 
     doorman_link(&mut world, OPEN_GATES);
-    assert!(!world.geo.doors.is_open(19_210_001), "a stranger opens nothing");
+    assert!(
+        !world.geo.doors.is_open(19_210_001),
+        "a stranger opens nothing"
+    );
 
     make_castle_lord(&mut world, 8811);
     doorman_link(&mut world, OPEN_GATES);
@@ -406,7 +408,10 @@ fn castle_doorman_opens_the_gates_except_during_a_siege() {
     doorman_link(&mut world, OPEN_GATES);
     assert!(!world.geo.doors.is_open(19_210_001), "shut during a siege");
     let html = drain(&mut rx).iter().find_map(|p| decode_npc_html(p));
-    assert!(html.is_some_and(|h| h.contains("being attacked")), "the busy page");
+    assert!(
+        html.is_some_and(|h| h.contains("being attacked")),
+        "the busy page"
+    );
 }
 
 /// A link the doorman's page does not carry is ignored.
@@ -428,7 +433,11 @@ fn castle_doorman_teleports_the_owner_through_the_gate() {
     assert_eq!(x_of(&world), start, "a stranger stays put");
     make_castle_lord(&mut world, 8820);
     doorman_link(&mut world, "tele 1");
-    assert_eq!(x_of(&world), -18395, "teleporters/doorman/35096.xml, location 1");
+    assert_eq!(
+        x_of(&world),
+        -18395,
+        "teleporters/doorman/35096.xml, location 1"
+    );
 }
 
 /// The doorman's page needs the right to open the gates, which the leader
@@ -480,10 +489,7 @@ fn mercenary_manager_limit_page_names_the_castle() {
         .iter()
         .find_map(|p| decode_npc_html(p))
         .expect("limit page");
-    assert!(
-        html.contains("[Gludio Castle"),
-        "the castle's name: {html}"
-    );
+    assert!(html.contains("[Gludio Castle"), "the castle's name: {html}");
     assert!(!html.contains("%feud_name%"), "no leftover placeholder");
 }
 
@@ -517,7 +523,9 @@ fn mercenary_manager_needs_its_privilege() {
     handle_request_bypass_to_server(
         &mut world,
         1,
-        &bypass_body(&format!("npc_{NPC_OID}_Script CastleMercenaryManager limit")),
+        &bypass_body(&format!(
+            "npc_{NPC_OID}_Script CastleMercenaryManager limit"
+        )),
     );
     let limit = drain(&mut rx).iter().find_map(|p| decode_npc_html(p));
     assert!(
@@ -582,7 +590,10 @@ fn mass_gatekeeper_starts_one_countdown() {
     assert!(waiting.contains("Stand by"), "{waiting}");
 
     area::handle_castle_mass_teleport(&mut world, NPC_OID);
-    let gatekeeper = world.objects.get_component::<crate::model::npc::Npc>(&NPC_OID).unwrap();
+    let gatekeeper = world
+        .objects
+        .get_component::<crate::model::npc::Npc>(&NPC_OID)
+        .unwrap();
     assert_eq!(gatekeeper.script_value, 0, "it can be used again");
 }
 
@@ -658,7 +669,11 @@ fn a_wounded_mob_polymorphs_into_its_next_form() {
     // At full HP it keeps its form whatever the roll.
     world.force_rolls([0, 0]);
     quests::notify_attack(&mut world, 8830, NPC_OID, TRANSCENDER_1, None, false);
-    assert_eq!(npc_count(&mut world, TRANSCENDER_2), 0, "outside the 50-70% band");
+    assert_eq!(
+        npc_count(&mut world, TRANSCENDER_2),
+        0,
+        "outside the 50-70% band"
+    );
     world.clear_forced_rolls();
 
     // 30% chance: a roll of 0 fires it; the line rolls next.
@@ -762,7 +777,11 @@ fn timak_leader_calls_its_troop_once() {
     world.force_rolls([0, 0]);
     quests::notify_attack(&mut world, 8833, NPC_OID, LEADER, None, false);
     assert_eq!(npc_count(&mut world, PRIVATE_A), 1);
-    assert_eq!(npc_count(&mut world, PRIVATE_B), 1, "the whole troop answers");
+    assert_eq!(
+        npc_count(&mut world, PRIVATE_B),
+        1,
+        "the whole troop answers"
+    );
 
     world.force_rolls([0, 0]);
     quests::notify_attack(&mut world, 8833, NPC_OID, LEADER, None, false);
@@ -1144,9 +1163,21 @@ fn arena_manager_charges_for_cp_recovery() {
         1,
         &bypass_body(&format!("npc_{NPC_OID}_Quest ArenaManager CPrecovery")),
     );
-    assert_eq!(adena_of(&mut world, 8850), 4_900, "100 adena for the CP recovery");
-    let key = ("ArenaManager", "CPrecovery_delay".to_string(), NPC_OID, 8850);
-    assert!(world.script_timers.contains_key(&key), "the recovery comes two seconds later");
+    assert_eq!(
+        adena_of(&mut world, 8850),
+        4_900,
+        "100 adena for the CP recovery"
+    );
+    let key = (
+        "ArenaManager",
+        "CPrecovery_delay".to_string(),
+        NPC_OID,
+        8850,
+    );
+    assert!(
+        world.script_timers.contains_key(&key),
+        "the recovery comes two seconds later"
+    );
 }
 
 /// The Tower of Insolence vortex eats one dimension stone per ride, and turns
@@ -1227,10 +1258,8 @@ fn toi_vortex_sells_dimension_stones() {
     );
 }
 
-/// The dye NPC's window opens at all — its `Draw`/`Remove` buttons were wired
-/// long ago, but nothing served the page that carries them.
 #[test]
-fn symbol_maker_opens_the_dye_window() {
+fn symbol_maker_opens_the_dye_windows() {
     const MARSDEN: i32 = 31046;
     let (mut world, _db, _l) = quest_test_world();
     add_test_npc(&mut world, NPC_OID, MARSDEN, "Folk", 70, 100, 0, 0);
@@ -1247,6 +1276,15 @@ fn symbol_maker_opens_the_dye_window() {
         html.contains("Draw") || html.contains("symbol_maker"),
         "the dye page, not the default chat window: {html}"
     );
+
+    for (event, window) in [
+        ("Draw", server_packets::opcodes::HENNA_EQUIP_LIST),
+        ("Remove", server_packets::opcodes::HENNA_REMOVE_LIST),
+    ] {
+        let link = bypass_body(&format!("Script SymbolMaker {event}"));
+        handle_request_bypass_to_server(&mut world, 1, &link);
+        assert!(drain(&mut rx).iter().any(|p| p[0] == window), "{event}");
+    }
 }
 
 /// A village guard strolls around its post and keeps the beat going. (`Guard`
@@ -1609,14 +1647,39 @@ fn nobless_master_charges_its_price() {
     world.cfg.custom_npc.nobless_master_item_count = 1_000;
     add_test_npc(&mut world, NPC_OID, 1003000, "Folk", 70, 100, 0, 0);
     let mut rx = ingame_player(&mut world, 1, 8852, 60, 0, 0);
-    world.objects.get_component_mut::<Player>(&8852).unwrap().level = 80;
+    world
+        .objects
+        .get_component_mut::<Player>(&8852)
+        .unwrap()
+        .level = 80;
     drain(&mut rx);
 
-    handle_request_bypass_to_server(&mut world, 1, &bypass_body(&format!("npc_{NPC_OID}_Quest NoblessMaster noblesse")));
-    assert!(!world.objects.get_component::<Player>(&8852).unwrap().is_noble, "no adena, no nobless");
+    handle_request_bypass_to_server(
+        &mut world,
+        1,
+        &bypass_body(&format!("npc_{NPC_OID}_Quest NoblessMaster noblesse")),
+    );
+    assert!(
+        !world
+            .objects
+            .get_component::<Player>(&8852)
+            .unwrap()
+            .is_noble,
+        "no adena, no nobless"
+    );
 
     give_adena(&mut world, 8852, 1_500);
-    handle_request_bypass_to_server(&mut world, 1, &bypass_body(&format!("npc_{NPC_OID}_Quest NoblessMaster noblesse")));
-    assert!(world.objects.get_component::<Player>(&8852).unwrap().is_noble);
+    handle_request_bypass_to_server(
+        &mut world,
+        1,
+        &bypass_body(&format!("npc_{NPC_OID}_Quest NoblessMaster noblesse")),
+    );
+    assert!(
+        world
+            .objects
+            .get_component::<Player>(&8852)
+            .unwrap()
+            .is_noble
+    );
     assert_eq!(adena_of(&mut world, 8852), 500);
 }

@@ -8,20 +8,14 @@ pub const FEATURE_CONFIG_FILE: &str = "config/Feature.ini";
 
 #[derive(Debug, Clone)]
 pub struct FeatureConfig {
-    /// `AllowRideWyvernAlways` — ride wyvern ignoring the Seven Signs Seal of
-    /// Strife. **False** on this dist, which means every *castle* wyvern
-    /// manager serves the Dusk-block page (`wyvernmanager-dusk.html`) and only
-    /// a clan-hall manager can hand out wyverns — exactly Java's behavior
-    /// with Seven Signs removed from the codebase but the flag kept.
+    /// `AllowRideWyvernAlways`: the wyvern managers ignore the Seven Signs and
+    /// any siege.
     pub allow_ride_wyvern_always: bool,
-    /// `AllowRideWyvernDuringSiege` — when false, the manager refuses while
-    /// its residence's siege is active or the player is inside an active siege
-    /// zone. **True** on this dist.
+    /// `AllowRideWyvernDuringSiege`: when false, only the castle's lord gets a
+    /// wyvern during a siege.
     pub allow_ride_wyvern_during_siege: bool,
-    /// `AllowRideMountsDuringSiege` (**False** here) — the strider/wolf
-    /// equivalent, read by `Player.mount` (which refuses inside a live siege
-    /// zone) and by `SiegeZone.onEnter` (which dismounts / untransforms a rider
-    /// who walks in).
+    /// `AllowRideMountsDuringSiege`: when false, only the castle's lord and GMs
+    /// ride on a battlefield.
     pub allow_ride_mounts_during_siege: bool,
     /// `CompleteAcademyMinPoints` (190) / `CompleteAcademyMaxPoints` (650) —
     /// the clan-reputation reward for graduating an academy member, scaled by
@@ -97,7 +91,7 @@ impl Default for FeatureConfig {
         // Java's config defaults (== this dist's ini values).
         Self {
             allow_ride_wyvern_always: false,
-            allow_ride_wyvern_during_siege: true,
+            allow_ride_wyvern_during_siege: false,
             allow_ride_mounts_during_siege: false,
             complete_academy_min_points: 190,
             complete_academy_max_points: 650,
@@ -305,7 +299,8 @@ impl FeatureConfig {
                 .get_int("FortressBloodOathCount", d.fortress_blood_oath_count),
             blood_alliance_points: p.get_int("BloodAlliancePoints", d.blood_alliance_points),
             blood_oath_points: p.get_int("BloodOathPoints", d.blood_oath_points),
-            knights_epaulette_points: p.get_int("KnightsEpaulettePoints", d.knights_epaulette_points),
+            knights_epaulette_points: p
+                .get_int("KnightsEpaulettePoints", d.knights_epaulette_points),
         }
     }
 }

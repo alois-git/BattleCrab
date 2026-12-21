@@ -54,22 +54,6 @@ pub(crate) fn quest_link(
 fn show_quest_window_all(world: &mut World, client_id: u32, player: i32, npc_oid: i32) {
     let npc_id = npc::npc_id_of(world, npc_oid).unwrap_or(0);
     let registry = world.quests.clone();
-    // Opted-in utility scripts (`bare_talk`, e.g. TeleportWithCharm) run
-    // their `on_talk` from the bare quest-window route; a returned html
-    // ends the interaction (see the trait method's deviation note).
-    for script in registry.talk_quests(npc_id) {
-        if script.id() > 0 || !script.bare_talk() {
-            continue;
-        }
-        let html = {
-            let mut ctx = QuestCtx::new(world, client_id, player, npc_oid, script.clone());
-            script.on_talk(&mut ctx)
-        };
-        if let Some(html) = html {
-            show_result(world, client_id, npc_oid, &script, Some(html));
-            return;
-        }
-    }
     let real = |q: &Arc<dyn QuestScript>| q.id() > 0 && q.id() < 20000;
     let has_state = |world: &World, q: &Arc<dyn QuestScript>| {
         world
@@ -95,10 +79,8 @@ fn show_quest_window_all(world: &mut World, client_id: u32, player: i32, npc_oid
         let mut ctx = QuestCtx::new_simulated(world, client_id, player, npc_oid, q.clone());
         q.start_condition_html(&mut ctx).is_none()
     });
-    let sponsor_quest = apprentice_online(world, player)
-        && options
-            .iter()
-            .any(|q| q.id() == TO_LEAD_AND_BE_LED);
+    let sponsor_quest =
+        apprentice_online(world, player) && options.iter().any(|q| q.id() == TO_LEAD_AND_BE_LED);
     if !condition_meet || options.is_empty() {
         send_no_quest_html(world, client_id, npc_oid);
         helpers::send_action_failed(world, client_id);
@@ -375,7 +357,12 @@ pub(crate) fn notify_aggro_range_enter(
 
 /// `ON_NPC_HATE`, asked by the aggro scan before a monster takes a first
 /// interest in a player: `false` when a registered script vetoes it.
-pub(crate) fn npc_hate_allows(world: &mut World, npc_oid: i32, npc_id: i32, player_oid: i32) -> bool {
+pub(crate) fn npc_hate_allows(
+    world: &mut World,
+    npc_oid: i32,
+    npc_id: i32,
+    player_oid: i32,
+) -> bool {
     let registry = world.quests.clone();
     let scripts = registry.npc_hate_quests(npc_id);
     if scripts.is_empty() {

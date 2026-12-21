@@ -11,9 +11,12 @@
 //! feeds the movement pipeline's geodata exemptions and the packet fly
 //! fields.
 
-use crate::game_loop::combat::target;
-use crate::game_loop::helpers::{send_message, send_sm_bare_to_client};
+use crate::game_loop::combat::{pvp, target};
+use crate::game_loop::helpers::{
+    is_gm, send_message, send_sm_bare_to_client, send_sm_bare_to_player,
+};
 use crate::game_loop::net::broadcast;
+use crate::game_loop::siege;
 use crate::game_loop::space::position::maybe_position;
 use crate::game_loop::time::TICKS_PER_SECOND;
 use crate::model::Player;
@@ -22,6 +25,10 @@ use crate::model::inventory::{Inventory, PaperdollSlot};
 use crate::model::skill::target::OperateType;
 use crate::network::server_packets::{self, SmParam, sm_ids};
 use crate::world::World;
+
+/// `MountType` ordinals.
+pub(crate) const STRIDER: u8 = 1;
+pub(crate) const WYVERN: u8 = 2;
 
 /// The fixed npc ids `AdminRide` mounts (Java `petRideId`), with their
 /// `MountType` ordinal (1 strider, 2 wyvern).
@@ -87,12 +94,6 @@ fn has_mount_or_summon(world: &World, target: i32) -> bool {
 /// Java also starts the feed clock here ([`start_feed`]) — the gauge that
 /// drains every 10 s and force-dismounts at zero.
 pub(crate) fn mount_player(world: &mut World, target: i32, npc_id: i32, mount_type: u8) -> bool {
-    // Java's first gate: `if (!ALLOW_MOUNTS_DURING_SIEGE && isInsideZone(SIEGE))
-    // return false;` — silent, no message. **False** on this dist, so a rider
-    // standing in a live siege zone simply cannot mount.
-    if !world.cfg.feature.allow_ride_mounts_during_siege && in_active_siege(world, target) {
-        return false;
-    }
     // Java: `if (!disarmWeapons() || !disarmShield()) return false;` — then
     // `getEffectList().stopAllToggles()`. The disarm is load-bearing for the
     // client, not cosmetic: a mounted paperdoll that still carries a weapon is
@@ -359,6 +360,69 @@ fn broadcast_ride(world: &World, target: i32, mounted: bool) {
         pos.z,
     );
     broadcast::broadcast_including_self(world, target, &packet);
+}
+
+/// The siege rule of `Player.mount(pet)`: with `AllowRideMountsDuringSiege` off,
+/// nobody mounts a pet on a battlefield except the castle's lord, on a strider.
+pub(crate) fn siege_forbids_mounting(world: &World, player: i32, mount_type: u8) -> bool {
+    if world.cfg.feature.allow_ride_mounts_during_siege || !in_active_siege(world, player) {
+        return false;
+    }
+    let is_lord = maybe_position(world, player)
+        .and_then(|p| world.data.zone_data.siege_castle_at(p.x, p.y, p.z))
+        .is_some_and(|castle_id| siege::is_castle_lord(world, player, castle_id));
+    !(mount_type == STRIDER && is_lord)
+}
+
+const SIEGE_WYVERN_DISMOUNT_TICKS: u64 = 5 * 10;
+
+/// The mount rules of `SiegeZone.onEnter`, with `AllowRideMountsDuringSiege`
+/// off. The castle's lord may stay on a strider or a wyvern and a GM on any
+/// mount. Everyone else is dismounted, from a wyvern after 5 seconds.
+pub(crate) fn enter_battlefield(world: &mut World, player: i32) {
+    if world.cfg.feature.allow_ride_mounts_during_siege {
+        return;
+    }
+    if is_gm(world, player) {
+        if let Some(client_id) = super::helpers::client_for_player(world, player) {
+            let text = "You have entered a siege zone. GM dismount restrictions are ignored.";
+            send_message(world, client_id, text);
+        }
+        return;
+    }
+    let mount_type = world
+        .objects
+        .get_component::<Player>(&player)
+        .map_or(0, |p| p.mount_type);
+    if mount_type == 0 || !siege_forbids_riding(world, player, mount_type) {
+        return;
+    }
+    if mount_type == WYVERN {
+        send_sm_bare_to_player(world, player, sm_ids::THIS_AREA_CANNOT_BE_ENTERED_WHILE_MOUNTED_ATOP_OF_A_WYVERN_YOU_WILL_BE_DISMOUNTED_FROM_YOUR_WYVERN_IF_YOU_DO_NOT_LEAVE);
+        world.scheduler.schedule(
+            world.tick + SIEGE_WYVERN_DISMOUNT_TICKS,
+            crate::scheduler::ScheduledTask::SiegeWyvernDismount { object_id: player },
+        );
+    } else {
+        dismount(world, player);
+    }
+}
+
+fn siege_forbids_riding(world: &World, player: i32, mount_type: u8) -> bool {
+    let is_lord = pvp::active_siege_castle(world, player)
+        .is_some_and(|castle_id| siege::is_castle_lord(world, player, castle_id));
+    !(is_lord && matches!(mount_type, STRIDER | WYVERN))
+}
+
+/// Leaving the battlefield in time cancels the dismount.
+pub(crate) fn handle_siege_wyvern_dismount(world: &mut World, player: i32) {
+    let on_wyvern = world
+        .objects
+        .get_component::<Player>(&player)
+        .is_some_and(|p| p.mount_type == WYVERN);
+    if on_wyvern && in_active_siege(world, player) {
+        dismount(world, player);
+    }
 }
 
 /// Java `isInsideZone(ZoneId.SIEGE)` for a player — the zone flag the

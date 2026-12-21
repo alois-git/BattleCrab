@@ -193,7 +193,10 @@ pub(crate) fn revalidate_zone(world: &mut World, object_id: i32, force: bool) {
     // SiegeZone.onEnter/onExit — see `refresh_siege_zone_flag`.
     refresh_siege_zone_flag(world, object_id);
 
-    let in_stadium = world.data.zone_data.in_olympiad_stadium(pos.x, pos.y, pos.z);
+    let in_stadium = world
+        .data
+        .zone_data
+        .in_olympiad_stadium(pos.x, pos.y, pos.z);
     if in_stadium != flags.in_olympiad_stadium {
         if let Some(f) = world.objects.get_component_mut::<ZoneFlags>(&object_id) {
             f.in_olympiad_stadium = in_stadium;
@@ -307,7 +310,7 @@ pub(crate) fn refresh_siege_zone_flag(world: &mut World, object_id: i32) {
     };
     send_sm_bare_to_player(world, object_id, msg);
     if now_active_siege {
-        dismount_for_siege(world, object_id);
+        crate::game_loop::admin::mounts::enter_battlefield(world, object_id);
     }
     // UserInfo — the in-siege crown bit (0x80) toggles with zone presence.
     crate::game_loop::character::player_info::broadcast_user_info(world, object_id);
@@ -315,24 +318,6 @@ pub(crate) fn refresh_siege_zone_flag(world: &mut World, object_id: i32) {
     pvp::broadcast_siege_relation(world, object_id);
     if !now_active_siege {
         pvp::start_pvp_flag_on_siege_exit(world, object_id);
-    }
-}
-
-/// `SiegeZone.onEnter`'s mount leg, gated on `AllowRideMountsDuringSiege`
-/// (**False** on this dist): a mounted player is **dismounted**, silently.
-///
-/// The wyvern leg above them is gated on `AllowRideWyvernDuringSiege`, True
-/// here, so it never fires.
-pub(crate) fn dismount_for_siege(world: &mut World, object_id: i32) {
-    if world.cfg.feature.allow_ride_mounts_during_siege {
-        return;
-    }
-    let mounted = world
-        .objects
-        .get_component::<crate::model::Player>(&object_id)
-        .is_some_and(|p| p.is_mounted());
-    if mounted {
-        crate::game_loop::admin::mounts::dismount(world, object_id);
     }
 }
 

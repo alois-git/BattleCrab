@@ -143,6 +143,9 @@ pub(crate) fn apply_due_tasks(world: &mut World) {
             ScheduledTask::ServitorLifeTick { servitor_oid } => {
                 servitor::handle_life_tick(world, servitor_oid);
             }
+            ScheduledTask::SiegeWyvernDismount { object_id } => {
+                crate::game_loop::admin::mounts::handle_siege_wyvern_dismount(world, object_id);
+            }
             ScheduledTask::DismountWaterUserInfo { object_id } => {
                 // `if (isInWater()) broadcastUserInfo()` — the drowning task is
                 // Java's predicate here, so a rider who landed on the bank

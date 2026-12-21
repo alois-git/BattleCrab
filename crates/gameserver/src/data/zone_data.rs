@@ -67,6 +67,8 @@ pub enum ZoneKind {
     /// `clanHallId` (banish scope, owner-member regen). Queried by geometry
     /// (`clan_hall_at`), never by membership mask, so it claims no bit.
     ClanHall,
+    /// `SiegableHallZone`: one of the six clan halls won in a siege.
+    SiegableHall,
     /// Java `DerbyTrackZone`: the Monster Race Track spectator area (G26.5). The
     /// race manager broadcasts board/animation packets to everyone standing in
     /// it. Queried by geometry (`zones_at`), never by membership mask — the u8
@@ -167,6 +169,7 @@ impl ZoneKind {
             | ZoneKind::Landing => 0,
             // Queried by geometry (`clan_hall_at`), no membership bit.
             ZoneKind::ClanHall => 0,
+            ZoneKind::SiegableHall => 0,
             // Queried by geometry (`zones_at`), no membership bit (u8 mask full).
             ZoneKind::DerbyTrack => 0,
             // Queried by geometry (`jail_zone_at`), no membership bit (mask full).
@@ -552,6 +555,16 @@ impl ZoneData {
             .map(|zn| zn.clan_hall_id)
     }
 
+    /// The clan halls of `kind` closer than `range`, by
+    /// `ZoneForm.getDistanceToZone`.
+    pub fn clan_halls_near(&self, kind: ZoneKind, x: i32, y: i32, range: f64) -> Vec<i32> {
+        self.zones
+            .iter()
+            .filter(|zn| zn.kind == kind && zn.territory.distance_to_zone_2d(x, y) < range)
+            .map(|zn| zn.clan_hall_id)
+            .collect()
+    }
+
     /// Whether `(x, y, z)` is inside a `CastleZone` (Java
     /// `isInsideZone(ZoneId.CASTLE)`). Read by the movement code as the
     /// exception to the water branch: `isInWater = WATER && !CASTLE`, so a
@@ -690,6 +703,7 @@ fn kind_from_type(ty: &str) -> Option<ZoneKind> {
         // in `docs/PURE_INTERLUDE.md`).
         "BossZone" => ZoneKind::Script,
         "ClanHallZone" => ZoneKind::ClanHall,
+        "SiegableHallZone" => ZoneKind::SiegableHall,
         "DerbyTrackZone" => ZoneKind::DerbyTrack,
         "JailZone" => ZoneKind::Jail,
         "ResidenceTeleportZone" => ZoneKind::ResidenceTeleport,
@@ -956,8 +970,8 @@ mod tests {
         // dummy 24, zone 1) + 43 clan hall + 8 derby + 3 jail + 9 residence
         // teleport + 121 tax + 19 hq + 9 castle + 7 condition + 6 mother tree
         // + 28 no_store + 28 no_summon_friend + 22 olympiad stadium + 18 town
-        // = 1218.
-        assert_eq!(data.zones.len(), 1218);
+        // + 6 siegable hall = 1224.
+        assert_eq!(data.zones.len(), 1224);
         let count = |k: ZoneKind| data.zones.iter().filter(|z| z.kind == k).count();
         assert_eq!(count(ZoneKind::MotherTree), 6);
         assert_eq!(count(ZoneKind::NoStore), 28);
@@ -1015,8 +1029,18 @@ mod tests {
         // second (`servitor`'s Ride action).
         assert!(data.in_no_landing_zone(210000, -115000, 0));
         assert!(!data.in_no_landing_zone(-14000, 123000, -3100));
-        // The 6 `SiegableHallZone`s of clan_hall.xml are a kind not ported.
         assert_eq!(count(ZoneKind::ClanHall), 43, "clan_hall.xml");
+        assert_eq!(count(ZoneKind::SiegableHall), 6, "clan_hall.xml");
+        // The wyvern managers Hephaeston (Devastated Castle) and Valens
+        // (Fortress of the Dead) at their spawn points.
+        let siegable_near = |x, y| data.clan_halls_near(ZoneKind::SiegableHall, x, y, 10_000.0);
+        assert_eq!(siegable_near(177408, -17904), [34]);
+        assert_eq!(siegable_near(56755, -26505), [64]);
+        // Daniel, the gatekeeper of an Aden clan hall.
+        assert_eq!(
+            data.clan_halls_near(ZoneKind::ClanHall, 149494, 23219, 500.0),
+            [36]
+        );
         assert_eq!(count(ZoneKind::Script), 40, "script + boss zones");
         // Queen Ant's lair is CT_0 `BossZone` 12012, addressable by id.
         assert!(
@@ -1159,6 +1183,7 @@ mod effect_zone_tests {
                         | ZoneKind::Swamp
                         | ZoneKind::Fishing
                         | ZoneKind::ClanHall
+                        | ZoneKind::SiegableHall
                         | ZoneKind::DerbyTrack
                         | ZoneKind::Jail
                         | ZoneKind::ResidenceTeleport

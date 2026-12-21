@@ -11,7 +11,7 @@ Status:
 - **missing**: nothing in BattleCrab yet.
 - **custom**: CT_0 custom/event content, off by default; lowest priority.
 
-Counts: classic 24, ct0 77, custom 21, missing 30.
+Counts: classic 20, ct0 81, custom 21, missing 30.
 
 BattleCrab scripts with **no CT_0 counterpart** (Classic-only, their html is
 not in the CT_0 dist, so their NPCs are silent; HuntingGroundsTeleport,
@@ -28,7 +28,7 @@ GatekeeperSpirit and the Seven Signs NPCs wait for the Seven Signs system): `cav
 | `ai/areas/BeastFarm/Tunatun/Tunatun.java` | 110 | ct0 | `scripts/tunatun.rs`, `scripts/q00020_bring_up_with_love.rs` |
 | `ai/areas/CrumaTower/CrumaTower.java` | 105 | ct0 | `scripts/cruma_tower.rs` |
 | `ai/areas/CrumaTower/SummonPc.java` | 123 | ct0 | `scripts/area_ais.rs` |
-| `ai/areas/DwarvenVillage/Toma/Toma.java` | 133 | classic | `scheduler.rs`, `game_loop/boot.rs` |
+| `ai/areas/DwarvenVillage/Toma/Toma.java` | 133 | ct0 | `scripts/toma.rs`, `game_loop/npc/area.rs` |
 | `ai/areas/ForestOfTheDead/CorpseOfDeadman.java` | 67 | ct0 | `scripts/area_spawn_ais.rs` |
 | `ai/areas/ForestOfTheDead/EilhalderVonHellmann.java` | 118 | ct0 | `game_loop/npc/area.rs` |
 | `ai/areas/ForgeOfTheGods/Rooney.java` | 165 | missing | `scripts/q00617_gather_the_flames.rs` |
@@ -115,9 +115,9 @@ GatekeeperSpirit and the Seven Signs NPCs wait for the Seven Signs system): `cav
 | `ai/others/Spawns/NoRandomActivity.java` | 80 | classic | `game_loop/npc/mod.rs`, `game_loop/npc/spawn_scripts.rs` |
 | `ai/others/SpecialSkillMonsters.java` | 75 | ct0 | `scripts/monster_ais.rs` |
 | `ai/others/SummonPrivatesOnDeath.java` | 79 | ct0 | `scripts/monster_ais.rs` |
-| `ai/others/SymbolMaker/SymbolMaker.java` | 118 | classic | `game_loop/character/henna.rs`, `game_loop/client/bypass.rs` |
+| `ai/others/SymbolMaker/SymbolMaker.java` | 118 | ct0 | `scripts/misc_npcs.rs` |
 | `ai/others/TeleportToRaceTrack/TeleportToRaceTrack.java` | 127 | ct0 | `game_loop/quests/ctx_player.rs`, `scripts/teleport_to_race_track.rs` |
-| `ai/others/TeleportWithCharm/TeleportWithCharm.java` | 105 | classic | `game_loop/quests/dispatch.rs`, `game_loop/quests/mod.rs` |
+| `ai/others/TeleportWithCharm/TeleportWithCharm.java` | 105 | ct0 | `scripts/teleport_with_charm.rs` |
 | `ai/others/TimakOrcTroopLeader.java` | 99 | ct0 | `scripts/mob_behaviours.rs` |
 | `ai/others/TownPets/TownPets.java` | 129 | ct0 | `scripts/town_pets.rs` |
 | `ai/others/TurekOrcs.java` | 218 | missing | needs onMoveFinished, onEventReceived/broadcastEvent and disableCoreAI |
@@ -142,7 +142,7 @@ GatekeeperSpirit and the Seven Signs NPCs wait for the Seven Signs system): `cav
 | `ai/others/VillageMaster/OrcChange2/OrcChange2.java` | 318 | ct0 | `scripts/village_master.rs` |
 | `ai/others/WarriorFishingBlock.java` | 173 | missing | waits on fishing (the caught-fish monsters are never spawned) |
 | `ai/others/WarriorShouts.java` | 149 | ct0 | `scripts/monster_ais.rs` |
-| `ai/others/WyvernManager/WyvernManager.java` | 408 | classic | `config/mod.rs`, `scripts/wyvern_manager.rs` |
+| `ai/others/WyvernManager/WyvernManager.java` | 408 | ct0 | `scripts/wyvern_manager.rs` |
 | `conquerablehalls/BanditStronghold/BanditStronghold.java` | 1285 | missing |  |
 | `conquerablehalls/DevastatedCastle/DevastatedCastle.java` | 186 | missing |  |
 | `conquerablehalls/FortressOfResistance/FortressOfResistance.java` | 234 | missing |  |

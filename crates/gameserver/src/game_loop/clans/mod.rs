@@ -55,10 +55,10 @@ pub(crate) use alliance::{
 pub(crate) use crests::refresh_clan_crest_on_members_for_test;
 
 pub(crate) use clan_skills::{
-    add_clan_skill, apply_clan_skills_to_member,
-    apply_siege_skills_to_leader, clan_skill_pairs, force_new_leader, give_clan_skills,
-    grant_residential_skills_to_clan, online_members,
-    remove_clan_skills_from_member, remove_siege_skills_from_leader, strip_residential_skills_from_clan,
+    add_clan_skill, apply_clan_skills_to_member, apply_siege_skills_to_leader, clan_skill_pairs,
+    force_new_leader, give_clan_skills, grant_residential_skills_to_clan, online_members,
+    remove_clan_skills_from_member, remove_siege_skills_from_leader,
+    strip_residential_skills_from_clan,
 };
 #[cfg(test)]
 pub(crate) use clan_skills::{give_residential_skills, remove_residential_skills};
@@ -789,6 +789,13 @@ pub(crate) fn clan_and_privs(world: &World, player_object_id: i32) -> Option<(i3
         .objects
         .get_component::<Player>(&player_object_id)
         .map(|p| (p.clan_id, p.clan_privs))
+}
+
+/// The clan the player leads.
+pub(crate) fn led_clan_id(world: &World, player_object_id: i32) -> Option<i32> {
+    let (clan_id, _) = clan_and_privs(world, player_object_id)?;
+    let clan = world.clans.get(&clan_id)?;
+    (clan.leader_id == player_object_id).then_some(clan_id)
 }
 
 /// The player's clan id with Java's `0` sentinel for clanless, for the call
