@@ -17,6 +17,9 @@ use crate::game_loop::npc::area::find_by_npc_id;
 use crate::scheduler::ScheduledTask;
 use crate::scripts::core_boss::{CORE, CORE_SPAWN};
 use crate::scripts::dr_chaos::CHAOS_GOLEM;
+use crate::scripts::orfen::{self, ORFEN};
+use crate::scripts::queen_ant::{self, QUEEN_ANT};
+use crate::scripts::zaken::{self, ZAKEN, ZAKEN_SPAWN};
 use crate::world::World;
 
 /// Java's `ALIVE`/`DEAD` for the simple bosses (Queen Ant, Orfen, Core).
@@ -25,21 +28,12 @@ use crate::world::World;
 pub const ALIVE: i32 = 0;
 pub const DEAD: i32 = 1;
 
-/// Zaken (29022). His entire Java script is the shared lifecycle plus the two
-/// stock roars — the file's own comments leave the actual AI unwritten ("Skill cast?
-/// Day/Night spawn?") — so there is no `zaken` module; this constant and the
-/// roar hooks below are the whole boss.
-pub(crate) const ZAKEN: i32 = 29022;
-
 /// The bosses whose scripts play the stock roars — `BS01_A` on spawn, `BS02_D`
 /// on death: Queen Ant, Core, Orfen, Zaken. The cinematic bosses voice
 /// themselves (Baium roars `BS01_D` from his death tail, Antharas `BS01_D` and
 /// Valakas `B03_D` from theirs) and spawn silently, DORMANT.
 fn plays_stock_roars(boss_id: i32) -> bool {
-    boss_id == crate::game_loop::queen_ant::QUEEN
-        || boss_id == CORE
-        || boss_id == crate::game_loop::orfen::ORFEN
-        || boss_id == ZAKEN
+    [QUEEN_ANT, CORE, ORFEN, ZAKEN].contains(&boss_id)
 }
 
 /// `npc.broadcastPacket(new PlaySound(1, sound, 1, oid, x, y, z))` — the roar,
@@ -109,40 +103,8 @@ pub(crate) fn find_spawned(world: &World, npc_id: i32) -> Option<i32> {
     world.npcs_with_id(npc_id).first().copied()
 }
 
-/// The body of Java's `DISTANCE_CHECK` timer, shared by the scripts that arm
-/// one (Queen Ant, Orfen): a boss dragged more than `leash` from `home` drops
-/// its hate and walks back — the anti-drag rule.
-///
-/// Returns whether the timer should keep beating: `false` once the boss is
-/// dead, matching Java's `cancelQuestTimer` on death. A boss with no
-/// [`Position`] is *not* treated as far away — it has left the world, and
-/// leashing a ghost would only queue a move for an object that cannot receive
-/// it.
-pub(crate) fn leash_to_home(
-    world: &mut World,
-    boss_oid: i32,
-    home: (i32, i32, i32),
-    leash: f64,
-) -> bool {
-    use crate::model::components::space::Position;
-    use crate::model::components::stats::Vitals;
-
-    let alive = world
-        .objects
-        .get_component::<Vitals>(&boss_oid)
-        .is_some_and(|v| !v.dead);
-    if !alive {
-        return false;
-    }
-    let far = world
-        .objects
-        .get_component::<Position>(&boss_oid)
-        .is_some_and(|p| crate::geo::distance::distance_2d_xy(p.x, p.y, home.0, home.1) > leash);
-    if far {
-        crate::game_loop::ai::clear_aggro(world, boss_oid);
-        crate::game_loop::ai::move_npc_to(world, boss_oid, home.0, home.1, home.2);
-    }
-    true
+pub(crate) fn is_alive(world: &World, boss_id: i32) -> bool {
+    status(world, boss_id) == Some(ALIVE)
 }
 
 /// A grand boss died: mark it dead, roll the respawn window, persist, and arm
@@ -163,11 +125,6 @@ pub(crate) fn on_grand_boss_killed(world: &mut World, boss_id: i32) {
     let respawn_millis = (interval_millis + spread).max(0);
     mark_dead(world, boss_id, dead_status(boss_id), respawn_millis);
 
-    // Per-boss death tails. Queen Ant removes her immortal larva; Baium drops
-    // the exit cube and roars.
-    if boss_id == crate::game_loop::queen_ant::QUEEN {
-        crate::game_loop::queen_ant::on_queen_killed(world);
-    }
     if boss_id == crate::game_loop::baium::BAIUM {
         crate::game_loop::baium::on_baium_killed(world);
     }
@@ -185,11 +142,18 @@ pub(crate) fn handle_grand_boss_respawn(world: &mut World, boss_id: i32) {
     if status(world, boss_id) == Some(ALIVE) {
         return;
     }
+    let respawn_place = match boss_id {
+        CORE => Some(CORE_SPAWN),
+        ORFEN => Some(orfen::random_lair(world)),
+        QUEEN_ANT => Some(queen_ant::NEST),
+        ZAKEN => Some(ZAKEN_SPAWN),
+        _ => None,
+    };
     if let Some(b) = world.grand_bosses.get_mut(&boss_id) {
         b.status = ALIVE;
         b.respawn_time = 0;
-        if boss_id == CORE {
-            (b.loc_x, b.loc_y, b.loc_z) = CORE_SPAWN;
+        if let Some(place) = respawn_place {
+            (b.loc_x, b.loc_y, b.loc_z) = place;
             b.heading = 0;
         }
     }
@@ -251,22 +215,23 @@ fn spawn_from_record(world: &mut World, boss_id: i32) {
         crate::game_loop::baium::spawn_from_record(world, &b);
         return;
     }
-    let Some(oid) =
-        crate::game_loop::npc::spawn_npc_at(world, boss_id, b.loc_x, b.loc_y, b.loc_z, b.heading)
-    else {
+    let mut place = (b.loc_x, b.loc_y, b.loc_z);
+    if boss_id == QUEEN_ANT && !queen_ant::is_in_nest(world, place) {
+        place = queen_ant::NEST;
+    }
+    let (x, y, z) = place;
+    let Some(oid) = crate::game_loop::npc::spawn_npc_at(world, boss_id, x, y, z, b.heading) else {
         return;
     };
     // The stock spawn roar, common to the four simple scripts' `spawnBoss`.
     if plays_stock_roars(boss_id) {
         roar(world, oid, "BS01_A");
     }
-    // Per-boss script hooks. Queen Ant brings out her larva and starts the
-    // nurse rotation.
-    if boss_id == crate::game_loop::queen_ant::QUEEN {
-        crate::game_loop::queen_ant::on_queen_spawned(world, oid);
-    }
-    if boss_id == crate::game_loop::orfen::ORFEN {
-        crate::game_loop::orfen::on_orfen_spawned(world, oid);
+    match boss_id {
+        QUEEN_ANT => queen_ant::on_boss_spawned(world, oid),
+        ORFEN => orfen::on_boss_spawned(world, oid),
+        ZAKEN => zaken::on_boss_spawned(world, oid),
+        _ => {}
     }
     // Antharas spawns DORMANT and stays wherever `grandboss_data` puts it —
     // the cinematic (and the minion waves its tail starts) fire from
@@ -301,7 +266,7 @@ pub(crate) fn mark_dead(world: &mut World, boss_id: i32, dead_status: i32, respa
 
 /// The bosses whose place and health are stored while they live. The others
 /// still spawn again at the stored place, so it must not change for them.
-const STORED_WHILE_ALIVE: [i32; 2] = [CORE, CHAOS_GOLEM];
+const STORED_WHILE_ALIVE: [i32; 5] = [CORE, CHAOS_GOLEM, ORFEN, QUEEN_ANT, ZAKEN];
 const STORE_PERIOD_TICKS: u64 = 5 * 60 * TICKS_PER_SECOND;
 
 /// `GrandBossManager.storeMe`.

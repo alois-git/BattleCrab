@@ -247,6 +247,9 @@ pub struct World {
     /// `game_loop::quests::ctx_timers`.
     pub script_timers: HashMap<(&'static str, String, i32, i32), u64>,
     pub sepulcher_runs: crate::scripts::four_sepulchers::SepulcherRuns,
+    pub orfen: crate::scripts::orfen::OrfenState,
+    pub queen_ant_larva: Option<i32>,
+    pub zaken: crate::scripts::zaken::ZakenState,
     pub pending_boss_spawns: Vec<(usize, usize, usize)>,
     /// npc id → its `dbSave` spawn definition, for the death/respawn writes
     /// (Java's `DBSpawnManager._spawns`).
@@ -636,6 +639,9 @@ impl World {
             mammon_spawns: HashMap::new(),
             script_timers: HashMap::new(),
             sepulcher_runs: Default::default(),
+            orfen: Default::default(),
+            queen_ant_larva: None,
+            zaken: Default::default(),
             pending_boss_spawns: Vec::new(),
             boss_spawn_refs: HashMap::new(),
             door_regions: HashMap::new(),

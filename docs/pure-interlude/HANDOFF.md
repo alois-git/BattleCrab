@@ -230,6 +230,18 @@ Merged into `pure-interlude` (each from an agent worktree branch, then verified:
   not read yet. Core and the golem are stored every five minutes and at
   shutdown; add a boss to `STORED_WHILE_ALIVE` in `grand_boss.rs` when it is
   re-ported, once it no longer respawns at its stored place.
+- AI/NPC: the bosses Orfen, Queen Ant and Zaken re-ported (branch
+  `npc-orfen-queen-ant-zaken`). Zaken had no script at all before. New hook for
+  scripts: `faction_call_npcs` / `on_faction_call`. An NPC that is teleported
+  now stops walking; before, it went on along its old path. A dead minion only
+  brings back itself, not all the others that are missing.
+  CT_0 bugs, kept:
+  - Zaken's own teleport (skill 4222) never moves him, by day or by night.
+  - The Raikel Leos that Orfen brings do not come back when they are killed.
+  - Riba Iren never heals Orfen because she herself is wounded.
+  - Queen Ant does not move the players out of her nest when she appears.
+  - Zaken never comes to help his crew, and his crew stays when he dies, so
+    each respawn adds up to 94 more.
 - Next: the rest of the AI inventory (missing first, then re-ports of the
   Classic ones), then the missing systems below, one agent at a time.
   `dist/game/config` is still BattleCrab's Classic set: e.g.

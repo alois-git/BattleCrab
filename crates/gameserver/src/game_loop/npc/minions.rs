@@ -205,10 +205,14 @@ fn spawn_one_minion(world: &mut World, master_oid: i32, minion_npc_id: i32) -> b
 /// between the two points (it has not been introduced to any client yet), so
 /// this is the same outcome, including the team aura the roll would have set.
 fn clear_champion_for_raid_minion(world: &mut World, master_oid: i32, minion_oid: i32) {
-    let master_is_raid = is_raid_npc(world, master_oid);
-    if !master_is_raid {
-        return;
+    if is_raid_npc(world, master_oid) {
+        make_raid_minion(world, minion_oid);
     }
+}
+
+/// `setIsRaidMinion(true)`, also for a monster without a leader.
+pub(crate) fn make_raid_minion(world: &mut World, minion_oid: i32) {
+    world.objects.add_components(&minion_oid, RaidMinion);
     let Some(npc_id) = world
         .objects
         .get_component_mut::<npc::Npc>(&minion_oid)
@@ -266,10 +270,19 @@ pub(crate) fn on_minion_die(world: &mut World, minion_oid: i32) {
         None if master_is_raid => world.cfg.npc.raid_minion_respawn_time,
         None => 0,
     };
-    if delay_ms <= 0 {
-        return;
+    if delay_ms > 0 {
+        respawn_minion_after(world, minion_oid, delay_ms);
     }
+}
 
+/// `MinionList.onMinionDie` with the respawn time of a script.
+pub(crate) fn respawn_minion_after(world: &mut World, minion_oid: i32, delay_ms: i32) {
+    let Some(MinionOf(master_oid)) = world.objects.get_component(&minion_oid).copied() else {
+        return;
+    };
+    let Some(minion_npc_id) = npc_id_of(world, minion_oid) else {
+        return;
+    };
     world.scheduler.schedule(
         world.tick + ms_to_ticks(delay_ms).max(1),
         ScheduledTask::MinionRespawn {
@@ -279,11 +292,22 @@ pub(crate) fn on_minion_die(world: &mut World, minion_oid: i32) {
     );
 }
 
-/// `ScheduledTask::MinionRespawn` — one minion's return. Routed through
-/// [`spawn_minions`] so it re-counts first: if the leader died, was despawned,
-/// or the pack refilled some other way, nothing is over-spawned.
-pub(crate) fn handle_minion_respawn(world: &mut World, master_object_id: i32, _minion_npc_id: i32) {
-    let _ = spawn_minions(world, master_object_id);
+/// `ScheduledTask::MinionRespawn` — one minion's return, unless its leader is
+/// gone or the pack is complete again.
+pub(crate) fn handle_minion_respawn(world: &mut World, master_object_id: i32, minion_npc_id: i32) {
+    if is_dead(world, master_object_id) {
+        return;
+    }
+    let full_count: i32 = npc_template(world, master_object_id).map_or(0, |t| {
+        t.minions
+            .iter()
+            .filter(|m| m.group == "Privates" && m.npc_id == minion_npc_id)
+            .map(|m| m.count)
+            .sum()
+    });
+    if count_alive_minions(world, master_object_id, minion_npc_id) < full_count {
+        spawn_one_minion(world, master_object_id, minion_npc_id);
+    }
 }
 
 /// `MinionList.onMasterDie`: a **raid** leader takes its escort with it
@@ -378,6 +402,10 @@ pub(crate) fn add_hate(world: &mut World, npc_oid: i32, attacker_oid: i32, hate:
 #[derive(Debug, Clone, Copy, bevy_ecs::component::Component)]
 pub struct MinionOf(pub i32);
 
+/// Java `Attackable._isRaidMinion`.
+#[derive(Debug, Clone, Copy, bevy_ecs::component::Component)]
+pub struct RaidMinion;
+
 /// The leader's side of the link (Java `MinionList._spawnedMinions`): the
 /// object ids it has spawned. Dead entries are tolerated and filtered on read,
 /// so nothing has to prune it from the death path.
@@ -391,6 +419,9 @@ pub struct Minions(pub Vec<i32>);
 /// component written when the master spawns its group, which is why this is a
 /// lookup rather than a template flag.
 pub(crate) fn is_raid_minion(world: &World, npc_oid: i32) -> bool {
+    if world.objects.has_component::<RaidMinion>(&npc_oid) {
+        return true;
+    }
     let Some(MinionOf(master)) = world.objects.get_component::<MinionOf>(&npc_oid).copied() else {
         return false;
     };

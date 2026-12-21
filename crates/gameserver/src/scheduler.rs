@@ -113,18 +113,6 @@ pub enum ScheduledTask {
     GrandBossRespawn {
         boss_id: i32,
     },
-    /// Queen Ant's 1 s nurse-heal beat.
-    QueenAntHeal {
-        queen_oid: i32,
-    },
-    /// Queen Ant's 5 s leash check — drag her too far and she returns home.
-    QueenAntDistanceCheck {
-        queen_oid: i32,
-    },
-    /// Orfen's 5 s leash check — dragged past 10000 from her spawn, she resets.
-    OrfenDistanceCheck {
-        orfen_oid: i32,
-    },
     /// Baium's archangels re-pick a target every 5 s (engage a nearby player, or
     /// regroup on Baium); they despawn once he falls.
     BaiumSelectTarget,

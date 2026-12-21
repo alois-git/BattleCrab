@@ -15,8 +15,6 @@ pub(crate) mod combat;
 pub(crate) mod common;
 pub(crate) mod frintezza;
 pub(crate) mod grand_boss;
-pub(crate) mod orfen;
-pub(crate) mod queen_ant;
 pub(crate) mod raid_curse;
 pub(crate) mod sailren;
 pub(crate) mod valakas;

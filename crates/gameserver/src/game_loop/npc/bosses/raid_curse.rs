@@ -19,9 +19,9 @@ use crate::model::Player;
 use crate::world::World;
 
 /// `CommonSkill.RAID_CURSE` — silence, for helping from a distance.
-const RAID_CURSE: i32 = 4215;
+pub(crate) const RAID_CURSE: i32 = 4215;
 /// `CommonSkill.RAID_CURSE2` — petrification, for laying hands on the boss.
-const RAID_CURSE2: i32 = 4515;
+pub(crate) const RAID_CURSE2: i32 = 4515;
 
 /// Java's `> 8`, i.e. nine levels above. Written as Java writes it so the
 /// off-by-one is not reintroduced by "improving" it to `>= 9`.
@@ -38,6 +38,12 @@ pub(crate) fn gives_raid_curse(world: &World, npc_oid: i32) -> bool {
         return false;
     };
     if is_raid_template(world, npc.npc_id) {
+        return true;
+    }
+    if world
+        .objects
+        .has_component::<crate::game_loop::npc::minions::RaidMinion>(&npc_oid)
+    {
         return true;
     }
     // A raid minion defers to its master, so a boss's adds curse too.
@@ -62,7 +68,12 @@ fn should_curse(world: &World, npc_oid: i32, player_oid: i32) -> bool {
     if world.cfg.npc.disable_raid_curse {
         return false;
     }
-    if !gives_raid_curse(world, npc_oid) {
+    gives_raid_curse(world, npc_oid) && is_too_strong_for(world, npc_oid, player_oid)
+}
+
+/// More than 8 levels above the NPC, while raids curse such players.
+pub(crate) fn is_too_strong_for(world: &World, npc_oid: i32, player_oid: i32) -> bool {
+    if world.cfg.npc.disable_raid_curse {
         return false;
     }
     let Some(p) = world.objects.get_component::<Player>(&player_oid) else {
@@ -133,7 +144,7 @@ fn in_combat(world: &World, npc_oid: i32) -> bool {
 /// `curse.getSkill().applyEffects(attackable, player)` — the **boss** is the
 /// caster, so the debuff cannot be resisted as if the victim had cast it on
 /// themselves, and its landing rate reads the boss's level.
-fn apply_curse(world: &mut World, npc_oid: i32, player_oid: i32, skill_id: i32) {
+pub(crate) fn apply_curse(world: &mut World, npc_oid: i32, player_oid: i32, skill_id: i32) {
     let Some(skill) = skill_by_id(world, skill_id, 1) else {
         return;
     };

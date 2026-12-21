@@ -1109,6 +1109,10 @@ pub(crate) fn relocate_npc(world: &mut World, npc_oid: i32, x: i32, y: i32, z: i
     let Some(old_region) = region_cell_of(world, npc_oid) else {
         return;
     };
+    // Or the NPC goes on with its walk, away from the old place.
+    world
+        .objects
+        .remove_component::<crate::model::components::space::Movement>(&npc_oid);
     let new_region = region_of(x, y);
     // `decayMe()`: release every holder's selection, then un-spawn the NPC for
     // the players around its old position. NPCs hold no `TargetRef` here (an

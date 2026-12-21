@@ -329,9 +329,7 @@ pub(crate) fn npc_receive_damage(
         }
         (vitals.cur_hp as i32, vitals.max_hp)
     };
-    // Orfen's `onAttack`: the half-HP relocation and the mid-range drag. Both
-    // react to a hit that has already landed, so they sit alongside the raid
-    // curse below. No-op for every other NPC.
+    // What the big bosses do about a hit that has landed.
     if let Some(npc_id) = npc::npc_id_of(world, npc_oid) {
         if npc_id == crate::game_loop::baium::BAIUM {
             npc::bosses::combat::anti_strider(world, npc_oid, attacker_oid);
@@ -358,11 +356,6 @@ pub(crate) fn npc_receive_damage(
         }
         if npc_id == crate::game_loop::valakas::VALAKAS {
             crate::game_loop::valakas::on_valakas_attacked(world, npc_oid, attacker_oid);
-        }
-        if npc_id == crate::game_loop::orfen::ORFEN {
-            crate::game_loop::orfen::on_orfen_attacked(world, npc_oid, attacker_oid);
-        } else if npc_id == crate::game_loop::orfen::RIBA_IREN {
-            crate::game_loop::orfen::on_riba_iren_attacked(world, npc_oid);
         }
     }
 

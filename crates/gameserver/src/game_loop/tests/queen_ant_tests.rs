@@ -1,334 +1,208 @@
-//! Queen Ant — the larva and the nurse rotation.
+//! `ai/bosses/QueenAnt`.
 
+use super::grand_boss_fixtures::*;
 use super::*;
-use crate::game_loop::queen_ant;
 
-use crate::game_loop::queen_ant::{LARVA, NURSE, QUEEN};
+use crate::game_loop::quests;
+use crate::scripts::queen_ant::{NEST, QUEEN_ANT};
 
-const QUEEN_OID: i32 = NPC_OID + 70;
-/// Both heal skills are "Recovery"; the larva gets either, the Queen only 4020.
-const HEAL1: i32 = 4020;
-const HEAL2: i32 = 4024;
+const LARVA: i32 = 29002;
+const NURSE_ANT: i32 = 29003;
+const GUARD_ANT: i32 = 29004;
+const ROYAL_GUARD_ANT: i32 = 29005;
+const PLAYER: i32 = 9991;
+const CID: u32 = 1;
+const SECOND: u64 = 10;
 
-fn queen_world() -> (World, db::CmdRx, UnboundedReceiver<LoginLinkCommand>) {
-    let (mut world, db, l) = combat_test_world();
-    for (id, kind, hp) in [
-        (QUEEN, "GrandBoss", 100_000.0),
-        (LARVA, "Monster", 50_000.0),
-        (NURSE, "Monster", 5_000.0),
-    ] {
-        register_npc_vitals(&mut world, id, kind, 40, hp, 10_000.0);
-    }
-    for id in [HEAL1, HEAL2] {
-        world.data.skill_data.insert_for_test(Skill {
-            id,
-            level: 1,
-            magic_type: 1,
-            effects: vec![model::skill::effects::SkillEffect::Heal { power: 1000.0 }],
-            ..Default::default()
-        });
-    }
-    (world, db, l)
+fn queen_world() -> (BossWorld, i32) {
+    world_with_boss(QUEEN_ANT, NEST)
 }
 
-fn spawn_nurse(world: &mut World, oid: i32, master: i32) {
-    add_test_npc(world, oid, NURSE, "Monster", 40, 20, 0, 0);
-    world
+fn player_in_nest(world: &mut World) -> UnboundedReceiver<bytes::Bytes> {
+    let (x, y, z) = NEST;
+    ingame_player(world, CID, PLAYER, x + 100, y, z)
+}
+
+fn patients_of_nurses(world: &mut World) -> Vec<i32> {
+    let nurses = npcs_of(world, NURSE_ANT);
+    let casts = nurses.iter().filter_map(|&nurse| cast_of(world, nurse));
+    casts.map(|(_, patient)| patient).collect()
+}
+
+fn walk_target(world: &World, npc_oid: i32) -> Option<(i32, i32)> {
+    let walk = world
         .objects
-        .add_components(&oid, crate::game_loop::npc::minions::MinionOf(master));
-    if let Some(v) = world.objects.get_component_mut::<Vitals>(&oid) {
-        v.max_mp = 10_000;
-        v.cur_mp = 10_000.0;
+        .get_component::<model::components::space::Movement>(&npc_oid)?;
+    Some((walk.0.dest_x, walk.0.dest_y))
+}
+
+fn bring_nurses_to(world: &mut World, (x, y, z): (i32, i32, i32)) {
+    for nurse in npcs_of(world, NURSE_ANT) {
+        crate::game_loop::npc::relocate_npc(world, nurse, x + 50, y, z, 0);
     }
 }
 
-/// `add_test_npc` gives every NPC 100 HP regardless of its template, so a test
-/// that sets an absolute `cur_hp` can silently set it **above** max — which
-/// reads as "not wounded" and makes the whole assertion vacuous. Wound by
-/// fraction instead.
-fn wound_to_half(world: &mut World, oid: i32) -> f64 {
-    let v = world.objects.get_component_mut::<Vitals>(&oid).unwrap();
-    v.cur_hp = v.max_hp as f64 / 2.0;
-    v.cur_hp
-}
-
-fn hp(world: &World, oid: i32) -> f64 {
-    world.objects.get_component::<Vitals>(&oid).unwrap().cur_hp
-}
-
-/// The Queen brings out her larva when she spawns — it is script-spawned, not
-/// a minion, so nothing else would place it.
 #[test]
-fn the_queen_spawns_her_larva() {
-    let (mut world, _db, _l) = queen_world();
-    add_test_npc(&mut world, QUEEN_OID, QUEEN, "GrandBoss", 40, 0, 0, 0);
+fn the_queen_has_nurses_guards_and_a_larva_that_cannot_move_or_die() {
+    let ((mut world, _db, _link), _queen) = queen_world();
+    assert_eq!(npc_count(&mut world, NURSE_ANT), 3);
+    assert_eq!(npc_count(&mut world, ROYAL_GUARD_ANT), 4);
 
-    queen_ant::on_queen_spawned(&mut world, QUEEN_OID);
-    assert!(
-        find_npc_object_id(&mut world, LARVA).is_some(),
-        "the larva is out"
-    );
-}
-
-/// Regression: the Queen must bring her **escort** — Java `spawnMinions
-/// ("Privates")` = six nurses + eight royal guards. The grand-boss spawn path
-/// skips a leader's `<minions>`, so without the script hook she stood alone
-/// (the "only guards, no Queen fight" bug).
-#[test]
-fn the_queen_spawns_her_nurses_and_royal_guards() {
-    const ROYAL_GUARD: i32 = 29005;
-    let (mut world, _db, _l) = queen_world();
-    // Declare the Queen's Privates and register the guard template.
-    let mut queen = crate::data::npc_data::default_template(QUEEN);
-    queen.type_name = "GrandBoss".into();
-    queen.base_hp_max = 100_000.0;
-    queen.minions = vec![
-        crate::data::npc_data::MinionHolder {
-            npc_id: NURSE,
-            count: 6,
-            group: "Privates".into(),
-        },
-        crate::data::npc_data::MinionHolder {
-            npc_id: ROYAL_GUARD,
-            count: 8,
-            group: "Privates".into(),
-        },
-    ];
-    world.data.npc_data.insert_for_test(queen);
-    let mut guard = crate::data::npc_data::default_template(ROYAL_GUARD);
-    guard.type_name = "Monster".into();
-    guard.base_hp_max = 5_000.0;
-    world.data.npc_data.insert_for_test(guard);
-
-    add_test_npc(&mut world, QUEEN_OID, QUEEN, "GrandBoss", 40, 0, 0, 0);
-    queen_ant::on_queen_spawned(&mut world, QUEEN_OID);
-
-    assert_eq!(npc_count(&mut world, NURSE), 6, "six nurses at her side");
-    assert_eq!(npc_count(&mut world, ROYAL_GUARD), 8, "eight royal guards");
-
-    // The nurses are the Queen's minions, so the heal rotation finds them.
-    let a_nurse = find_npc_object_id(&mut world, NURSE).unwrap();
-    assert_eq!(
-        world
-            .objects
-            .get_component::<crate::game_loop::npc::minions::MinionOf>(&a_nurse)
-            .map(|m| m.0),
-        Some(QUEEN_OID),
-        "the nurses belong to the Queen"
-    );
-}
-
-/// A wounded Queen is healed by her nurses.
-#[test]
-fn nurses_heal_a_wounded_queen() {
-    let (mut world, _db, _l) = queen_world();
-    add_test_npc(&mut world, QUEEN_OID, QUEEN, "GrandBoss", 40, 0, 0, 0);
-    spawn_nurse(&mut world, QUEEN_OID + 1, QUEEN_OID);
-    let wounded = wound_to_half(&mut world, QUEEN_OID);
-
-    queen_ant::handle_heal_tick(&mut world, QUEEN_OID);
-    for _ in 0..60 {
-        advance_ticks(&mut world, 1);
-    }
-
-    assert!(hp(&world, QUEEN_OID) > wounded, "the Queen was healed");
-}
-
-/// **The larva takes priority.** With both wounded, the nurses heal the larva
-/// and the Queen goes untended — which is the fight: leave the larva up and
-/// you are fighting a Queen whose healers are busy.
-#[test]
-fn the_larva_takes_priority_over_the_queen() {
-    let (mut world, _db, _l) = queen_world();
-    add_test_npc(&mut world, QUEEN_OID, QUEEN, "GrandBoss", 40, 0, 0, 0);
-    spawn_nurse(&mut world, QUEEN_OID + 1, QUEEN_OID);
-    queen_ant::on_queen_spawned(&mut world, QUEEN_OID);
-    let larva = find_npc_object_id(&mut world, LARVA).unwrap();
-
-    let queen_before = wound_to_half(&mut world, QUEEN_OID);
-    let larva_before = wound_to_half(&mut world, larva);
-
-    queen_ant::handle_heal_tick(&mut world, QUEEN_OID);
-    for _ in 0..60 {
-        advance_ticks(&mut world, 1);
-    }
-
-    assert!(hp(&world, larva) > larva_before, "the larva was healed");
-    assert_eq!(hp(&world, QUEEN_OID), queen_before, "and the Queen was not");
-}
-
-/// With the larva dead, the nurses switch to the Queen — the same rotation,
-/// different target, which is what killing the larva buys the party.
-#[test]
-fn killing_the_larva_frees_the_nurses_for_the_queen() {
-    let (mut world, _db, _l) = queen_world();
-    add_test_npc(&mut world, QUEEN_OID, QUEEN, "GrandBoss", 40, 0, 0, 0);
-    spawn_nurse(&mut world, QUEEN_OID + 1, QUEEN_OID);
-    queen_ant::on_queen_spawned(&mut world, QUEEN_OID);
-    let larva = find_npc_object_id(&mut world, LARVA).unwrap();
-
-    let wounded = wound_to_half(&mut world, QUEEN_OID);
-    world
-        .objects
-        .get_component_mut::<Vitals>(&larva)
-        .unwrap()
-        .dead = true;
-
-    queen_ant::handle_heal_tick(&mut world, QUEEN_OID);
-    for _ in 0..60 {
-        advance_ticks(&mut world, 1);
-    }
-
-    assert!(
-        hp(&world, QUEEN_OID) > wounded,
-        "the nurses turned to the Queen"
-    );
-}
-
-/// A nurse belonging to a *different* master is not part of this Queen's
-/// rotation — the lookup is by master, not by npc id.
-#[test]
-fn a_nurse_of_another_master_does_not_heal_this_queen() {
-    let (mut world, _db, _l) = queen_world();
-    add_test_npc(&mut world, QUEEN_OID, QUEEN, "GrandBoss", 40, 0, 0, 0);
-    // Nurse owned by someone else entirely.
-    spawn_nurse(&mut world, QUEEN_OID + 1, QUEEN_OID + 999);
-    let wounded = wound_to_half(&mut world, QUEEN_OID);
-
-    queen_ant::handle_heal_tick(&mut world, QUEEN_OID);
-    for _ in 0..60 {
-        advance_ticks(&mut world, 1);
-    }
-
-    assert_eq!(
-        hp(&world, QUEEN_OID),
-        wounded,
-        "not this Queen's nurse, no heal"
-    );
-}
-
-/// The larva is spawned immortal and rooted — you cannot kill it or move it, so
-/// the nurses always have it to heal. That is the fight.
-#[test]
-fn the_larva_is_immobilized_and_undying() {
-    let (mut world, _db, _l) = queen_world();
-    add_test_npc(&mut world, QUEEN_OID, QUEEN, "GrandBoss", 40, 0, 0, 0);
-    queen_ant::on_queen_spawned(&mut world, QUEEN_OID);
-    let larva = find_npc_object_id(&mut world, LARVA).unwrap();
+    let larva = find_npc_object_id(&mut world, LARVA).expect("a larva");
+    assert_eq!(place_of(&world, larva), (-21600, 179482, -5846));
+    assert!(abnormal::is_movement_disabled(&world, larva));
     let flags = world
         .objects
-        .get_component::<AdminFlags>(&larva)
-        .expect("larva has admin flags");
-    assert!(flags.undying, "the larva cannot be killed");
-    assert!(flags.paralyzed, "the larva cannot move");
+        .get_component::<model::components::player::AdminFlags>(&larva)
+        .unwrap();
+    assert!(flags.undying);
 }
 
-/// When the Queen dies, her immortal larva is finally removed with her.
 #[test]
-fn the_larva_is_removed_when_the_queen_dies() {
-    let (mut world, _db, _l) = queen_world();
-    add_test_npc(&mut world, QUEEN_OID, QUEEN, "GrandBoss", 40, 0, 0, 0);
-    queen_ant::on_queen_spawned(&mut world, QUEEN_OID);
-    assert!(
-        find_npc_object_id(&mut world, LARVA).is_some(),
-        "larva out during the fight"
-    );
-
-    queen_ant::on_queen_killed(&mut world);
-    assert!(
-        find_npc_object_id(&mut world, LARVA).is_none(),
-        "the larva fell with its mistress"
-    );
+fn a_queen_stored_outside_her_nest_wakes_up_in_it() {
+    let ((world, _db, _link), queen) = world_with_boss(QUEEN_ANT, (0, 0, 0));
+    assert_eq!(place_of(&world, queen), NEST);
 }
 
-/// Drag the Queen far from home and the leash check drops her hate (and sends
-/// her back); keep her near and it leaves her alone.
 #[test]
-fn the_leash_resets_a_dragged_queen() {
-    use crate::model::npc::AggroList;
+fn the_nurses_heal_the_queen_before_the_larva() {
+    let ((mut world, _db, _link), queen) = queen_world();
+    let _rx = player_in_nest(&mut world);
+    let larva = find_npc_object_id(&mut world, LARVA).unwrap();
+    bring_nurses_to(&mut world, NEST);
 
-    let has_hate = |world: &World, oid: i32| {
-        !world
-            .objects
-            .get_component::<AggroList>(&oid)
-            .unwrap()
-            .0
-            .is_empty()
+    set_hp_ratio(&mut world, larva, 0.5);
+    set_hp_ratio(&mut world, queen, 0.5);
+    advance_ticks(&mut world, SECOND + 1);
+    assert_eq!(patients_of_nurses(&mut world), [queen; 3]);
+}
+
+#[test]
+fn the_nurses_heal_the_larva_of_a_healthy_queen() {
+    let ((mut world, _db, _link), _queen) = queen_world();
+    let _rx = player_in_nest(&mut world);
+    let larva = find_npc_object_id(&mut world, LARVA).unwrap();
+    let larva_place = place_of(&world, larva);
+
+    set_hp_ratio(&mut world, larva, 0.5);
+    advance_ticks(&mut world, SECOND + 1);
+    assert_eq!(patients_of_nurses(&mut world), [0; 0], "too far, they walk");
+    let nurse = npcs_of(&mut world, NURSE_ANT)[0];
+    assert_eq!(
+        walk_target(&world, nurse),
+        Some((larva_place.0, larva_place.1))
+    );
+
+    bring_nurses_to(&mut world, larva_place);
+    advance_ticks(&mut world, SECOND);
+    assert_eq!(patients_of_nurses(&mut world), [larva; 3]);
+}
+
+#[test]
+fn a_teleported_npc_stops_walking() {
+    let ((mut world, _db, _link), queen) = queen_world();
+    crate::game_loop::npc::ai::move_npc_to(&mut world, queen, NEST.0 + 500, NEST.1, NEST.2);
+    assert!(walk_target(&world, queen).is_some());
+    crate::game_loop::npc::relocate_npc(&mut world, queen, NEST.0, NEST.1, NEST.2, 0);
+    assert_eq!(walk_target(&world, queen), None);
+}
+
+#[test]
+fn a_nurse_only_answers_the_queen_and_the_larva() {
+    let ((mut world, _db, _link), queen) = queen_world();
+    let _rx = player_in_nest(&mut world);
+    bring_nurses_to(&mut world, NEST);
+    let nurse = npcs_of(&mut world, NURSE_ANT)[0];
+    let guard = npcs_of(&mut world, ROYAL_GUARD_ANT)[0];
+    set_hp_ratio(&mut world, guard, 0.5);
+
+    quests::notify_faction_call(&mut world, nurse, guard, PLAYER, false);
+    assert_eq!(cast_of(&world, nurse), None);
+    quests::notify_faction_call(&mut world, nurse, queen, PLAYER, false);
+    assert_eq!(cast_of(&world, nurse), None, "the queen is healthy");
+
+    set_hp_ratio(&mut world, queen, 0.5);
+    quests::notify_faction_call(&mut world, nurse, queen, PLAYER, false);
+    assert_eq!(cast_of(&world, nurse), Some((4020, queen)));
+}
+
+#[test]
+fn a_nurse_returns_after_10_seconds_and_a_royal_guard_after_5_minutes() {
+    let ((mut world, _db, _link), _queen) = queen_world();
+    let _rx = player_in_nest(&mut world);
+    let nurse = npcs_of(&mut world, NURSE_ANT)[0];
+    let guard = npcs_of(&mut world, ROYAL_GUARD_ANT)[0];
+    let alive = |world: &mut World, npc_id: i32| {
+        let ants = npcs_of(world, npc_id);
+        ants.iter()
+            .filter(|&&ant| !crate::game_loop::helpers::is_dead(world, ant))
+            .count()
     };
 
-    // Far from home (0,0,0 vs ~-21610,181594): the leash fires.
-    let (mut world, _db, _l) = queen_world();
-    add_test_npc(&mut world, QUEEN_OID, QUEEN, "GrandBoss", 40, 0, 0, 0);
-    add_hate(&mut world, QUEEN_OID, 500, 100.0, 0.0);
-    queen_ant::handle_distance_check(&mut world, QUEEN_OID);
-    assert!(
-        !has_hate(&world, QUEEN_OID),
-        "a dragged Queen drops her hate"
-    );
+    kill(&mut world, nurse, PLAYER);
+    kill(&mut world, guard, PLAYER);
+    assert_eq!(alive(&mut world, NURSE_ANT), 2);
+    advance_ticks(&mut world, 10 * SECOND + 1);
+    assert_eq!(alive(&mut world, NURSE_ANT), 3);
+    assert_eq!(alive(&mut world, ROYAL_GUARD_ANT), 3);
 
-    // At home: the leash leaves her be.
-    let (mut world, _db, _l) = queen_world();
-    add_test_npc(
-        &mut world,
-        QUEEN_OID,
-        QUEEN,
-        "GrandBoss",
-        40,
-        -21610,
-        181594,
-        -5734,
-    );
-    add_hate(&mut world, QUEEN_OID, 500, 100.0, 0.0);
-    queen_ant::handle_distance_check(&mut world, QUEEN_OID);
+    // The usual 5 minutes of raid minions come before the script's 6.
+    advance_ticks(&mut world, 290 * SECOND);
+    assert_eq!(alive(&mut world, ROYAL_GUARD_ANT), 4);
+}
+
+#[test]
+fn a_queen_and_a_guard_that_left_the_nest_return() {
+    let ((mut world, _db, _link), queen) = queen_world();
+    let guard_home = (-21562, 179041, -5846);
+    let (x, y, z) = guard_home;
+    let guard = crate::game_loop::npc::spawn_npc_at(&mut world, GUARD_ANT, x, y, z, 0).unwrap();
+    let outside = (-15_000, 181_594, -5734);
+    let _rx = ingame_player(&mut world, CID, PLAYER, outside.0, outside.1, outside.2);
+    for ant in [queen, guard] {
+        crate::game_loop::npc::relocate_npc(&mut world, ant, outside.0, outside.1, outside.2, 0);
+    }
+
+    advance_ticks(&mut world, 5 * SECOND + 5);
+    assert_eq!(walk_target(&world, queen), Some((NEST.0, NEST.1)));
+    advance_ticks(&mut world, 5 * SECOND);
+    assert_eq!(place_of(&world, guard), guard_home);
+}
+
+#[test]
+fn ants_curse_and_ignore_players_that_are_too_strong() {
+    let ((mut world, _db, _link), queen) = queen_world();
+    let _rx = player_in_nest(&mut world);
+    let notice = |world: &mut World, level: i32| {
+        world
+            .objects
+            .get_component_mut::<Player>(&PLAYER)
+            .unwrap()
+            .level = level;
+        crate::game_loop::npc::minions::add_hate(world, queen, PLAYER, 1.0);
+        world.force_roll(0);
+        quests::notify_aggro_range_enter(world, queen, QUEEN_ANT, PLAYER);
+        world.clear_forced_rolls();
+        hate_of(world, queen, PLAYER)
+    };
+
+    assert_eq!(notice(&mut world, 48), 1.0);
+    assert!(!abnormal::is_blocked_from_actions(&world, PLAYER));
+    assert_eq!(notice(&mut world, 49), 0.0);
     assert!(
-        has_hate(&world, QUEEN_OID),
-        "a Queen at home keeps fighting"
+        abnormal::is_blocked_from_actions(&world, PLAYER),
+        "a fighter is paralyzed"
     );
 }
 
-/// A dead Queen ends the beat rather than rescheduling forever.
 #[test]
-fn the_heal_beat_stops_when_the_queen_dies() {
-    let (mut world, _db, _l) = queen_world();
-    add_test_npc(&mut world, QUEEN_OID, QUEEN, "GrandBoss", 40, 0, 0, 0);
-    world
-        .objects
-        .get_component_mut::<Vitals>(&QUEEN_OID)
-        .unwrap()
-        .dead = true;
+fn the_larva_and_the_escort_leave_with_the_queen() {
+    let ((mut world, _db, _link), queen) = queen_world();
+    let _rx = player_in_nest(&mut world);
 
-    let before = world.scheduler.len();
-    queen_ant::handle_heal_tick(&mut world, QUEEN_OID);
-    assert_eq!(world.scheduler.len(), before, "nothing rescheduled");
-}
+    kill(&mut world, queen, PLAYER);
 
-/// `OnAttackableFactionCall`'s Queen Ant listener: a nurse recruited by a
-/// faction call heals the hurt caller at once (Recovery 4020) and ignores a
-/// caller at full health — the opportunistic heal on top of the periodic
-/// rotation.
-#[test]
-fn nurse_faction_call_heals_the_hurt_caller() {
-    use crate::model::components::combat::Casting;
-
-    let (mut world, _db, _l) = queen_world();
-    let queen = NPC_OID;
-    add_test_npc(&mut world, queen, QUEEN, "GrandBoss", 40, 0, 0, 0);
-    let nurse = NPC_OID + 1;
-    spawn_nurse(&mut world, nurse, queen);
-    let _rx = ingame_caster(&mut world, 1, 3001, 200, 0);
-
-    // Caller at full HP: the listener does nothing.
-    ai::on_faction_call_script_for_test(&mut world, nurse, queen, 3001);
-    assert!(
-        !world.objects.has_component::<Casting>(&nurse),
-        "a healthy caller gets no heal"
-    );
-
-    // Wound the queen: the recruited nurse opens with Recovery.
-    wound_to_half(&mut world, queen);
-    ai::on_faction_call_script_for_test(&mut world, nurse, queen, 3001);
-    assert!(
-        world.objects.has_component::<Casting>(&nurse),
-        "the faction-called nurse heals the hurt queen"
-    );
+    for ant in [LARVA, NURSE_ANT, ROYAL_GUARD_ANT] {
+        assert_eq!(npc_count(&mut world, ant), 0);
+    }
 }
