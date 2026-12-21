@@ -329,6 +329,19 @@ Merged into `pure-interlude` (each from an agent worktree branch, then verified:
   Kept from CT_0: after a fight nobody finished he waits at his resting place,
   not invulnerable; like any monster he cannot cast while he walks, so a
   regeneration tick can pass without a cast.
+- Events: the Race ported (branch `npc-race`, 9 tests in
+  `game_loop/tests/race_tests.rs`). It did not exist before: the inventory
+  row pointed at the Monster Race. A GM (`//event_start Race`) or the
+  schedule in its `config.xml` (none in the dist) opens sign-up with a manager
+  in Dion; five minutes later the players near him ride striders to a finish
+  NPC at one of four places, and the first to talk to it mounted wins a
+  reward. The event engine now knows two events, reads each one's schedule
+  and passes `//event_bypass <name> <bypass>` (the Race's admin menu) on.
+  Kept from CT_0: the fifth reward (Blessed Scroll of Escape) is never drawn;
+  anyone mounted can finish, signed up or not; the started page's quit
+  button names a script that does not exist (`eventmodRace`); sign-up stays
+  open during the race. Different: a scheduled start with the custom NPC
+  table off only logs (CT_0 throws on the missing GM).
 - Next: the rest of the AI inventory (missing first, then re-ports of the
   Classic ones), then the missing systems below, one agent at a time.
   `dist/game/config` is still BattleCrab's Classic set: e.g.

@@ -315,6 +315,7 @@ fn dispatch(world: &mut World, client_id: u32, object_id: i32, command: &str, fu
         "admin_instancedestroy" => admin_instance_destroy(world, client_id, &args),
         "admin_event_start" => events::admin_event_start(world, client_id, &args),
         "admin_event_stop" => events::admin_event_stop(world, client_id, &args),
+        "admin_event_bypass" => events::admin_event_bypass(world, client_id, object_id, &args),
         "admin_heal" => admin_heal(world, client_id, object_id, &args),
         "admin_kill" => admin_kill(world, client_id, object_id, &args, false),
         "admin_kill_monster" => admin_kill(world, client_id, object_id, &args, true),

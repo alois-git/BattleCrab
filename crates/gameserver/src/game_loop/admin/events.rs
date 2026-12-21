@@ -47,3 +47,12 @@ pub(super) fn admin_event_stop(world: &mut World, client_id: u32, args: &[&str])
         );
     }
 }
+
+/// `//event_bypass <name> <bypass>` — the buttons of an event's admin menu.
+pub(super) fn admin_event_bypass(world: &mut World, client_id: u32, gm: i32, args: &[&str]) {
+    let (Some(&name), bypass) = (args.first(), args.get(1).copied().unwrap_or("")) else {
+        send_message(world, client_id, "Usage: //event_bypass <eventname> <bypass>");
+        return;
+    };
+    events::bypass(world, client_id, gm, name, bypass);
+}

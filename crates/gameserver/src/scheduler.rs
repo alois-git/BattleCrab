@@ -618,6 +618,7 @@ pub enum ScheduledTask {
     /// event and re-arm the slot for its next occurrence. The pattern rides the
     /// task so the re-arm needs no registry lookup.
     EventSchedule {
+        name: &'static str,
         index: usize,
         pattern: String,
     },

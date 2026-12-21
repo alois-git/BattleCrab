@@ -429,6 +429,7 @@ pub mod ketra_varka_quests;
 pub mod quest_bingo;
 pub mod quest_common;
 pub mod saga;
+pub mod race;
 pub mod sailren;
 pub mod shadow_weapons;
 pub(crate) mod servitors;
@@ -875,6 +876,7 @@ pub fn build_registry(soul_crystal_npc_ids: Vec<i32>, berserker_kill_ids: Vec<i3
         Arc::new(teleport_to_race_track::TeleportToRaceTrack),
         Arc::new(antharas::Antharas),
         Arc::new(frintezza::Frintezza),
+        Arc::new(race::Race),
         Arc::new(sailren::Sailren),
         Arc::new(baium::Baium),
         Arc::new(castle_chamberlain::CastleChamberlain),
