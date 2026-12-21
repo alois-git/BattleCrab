@@ -65,6 +65,32 @@ fn a_queen_stored_outside_her_nest_wakes_up_in_it() {
 }
 
 #[test]
+fn a_queen_who_returns_moves_the_players_out_of_her_nest() {
+    const BYSTANDER: i32 = 9992;
+    for (rolls, outside) in [
+        (&[32][..], (-19480, 187344)),
+        (&[33, 49], (-17928, 180912)),
+        (&[33, 50], (-23808, 182368)),
+    ] {
+        let ((mut world, _db, _link), queen) = queen_world();
+        let _rx = player_in_nest(&mut world);
+        let bystander_place = (NEST.0 + 5000, NEST.1, NEST.2);
+        let (x, y, z) = bystander_place;
+        let _bystander_rx = ingame_player(&mut world, CID + 1, BYSTANDER, x, y, z);
+        kill(&mut world, queen, PLAYER);
+        assert_eq!(place_of(&world, PLAYER).0, NEST.0 + 100, "still there");
+
+        world.force_rolls(rolls.iter().copied());
+        crate::game_loop::grand_boss::handle_grand_boss_respawn(&mut world, QUEEN_ANT);
+        world.clear_forced_rolls();
+
+        let (x, y, _) = place_of(&world, PLAYER);
+        assert_eq!((x, y), outside);
+        assert_eq!(place_of(&world, BYSTANDER), bystander_place);
+    }
+}
+
+#[test]
 fn the_nurses_heal_the_queen_before_the_larva() {
     let ((mut world, _db, _link), queen) = queen_world();
     let _rx = player_in_nest(&mut world);
