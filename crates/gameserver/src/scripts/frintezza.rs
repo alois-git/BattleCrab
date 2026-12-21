@@ -9,7 +9,7 @@ use crate::game_loop::combat::death;
 use crate::game_loop::grand_boss;
 use crate::game_loop::helpers::{self, is_dead};
 use crate::game_loop::net::broadcast;
-use crate::game_loop::npc::bosses::common::in_boss_zone_strict;
+use crate::game_loop::npc::bosses::common::{in_boss_zone_strict, send_to_town};
 use crate::game_loop::npc::{self, ai, cast};
 use crate::game_loop::quests::{QuestCtx, QuestScript};
 use crate::game_loop::space::zones::{broadcast_to_zone, players_in_zone};
@@ -395,15 +395,6 @@ fn is_monster(world: &World, oid: i32) -> bool {
     let npc = world.objects.get_component::<Npc>(&oid);
     let template = npc.and_then(|npc| npc.template(world));
     template.is_some_and(|t| t.is_auto_attackable())
-}
-
-fn send_to_town(world: &mut World, player: i32) {
-    let pick = if world.cfg.character.random_respawn_in_town {
-        world.roll(64) as usize
-    } else {
-        0
-    };
-    death::teleport_to_town(world, player, pick);
 }
 
 /// `BossZone.oustAllPlayers`.

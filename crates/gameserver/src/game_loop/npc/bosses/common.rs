@@ -1,21 +1,12 @@
 use crate::game_loop::helpers::send_sm_bare_to_player;
 use crate::network::server_packets::sm_ids;
 use crate::world::World;
-/// Gather range for the leader's party (Java `isInsideRadius3D(npc, 1000)`).
-const GATHER_RANGE: f64 = 1000.0;
 pub(crate) fn maybe_distance_too_far(world: &World, player_object_id: i32) {
     send_sm_bare_to_player(
         world,
         player_object_id,
         sm_ids::THE_DISTANCE_IS_TOO_FAR_AND_SO_THE_CASTING_HAS_BEEN_STOPPED,
     );
-}
-
-pub fn near_leader(world: &World, leader: i32, member: i32) -> bool {
-    if leader == member {
-        return true;
-    }
-    crate::geo::distance::within_2d(world, leader, member, GATHER_RANGE)
 }
 
 /// Object ids of the online players standing in the lair zone.
@@ -66,4 +57,14 @@ pub(crate) enum AdminOrder {
     Respawn,
     DespawnMinions,
     AbortFight,
+}
+
+/// CT_0 `teleToLocation(TeleportWhereType.TOWN)`.
+pub(crate) fn send_to_town(world: &mut World, player: i32) {
+    let pick = if world.cfg.character.random_respawn_in_town {
+        world.roll(64) as usize
+    } else {
+        0
+    };
+    crate::game_loop::combat::death::teleport_to_town(world, player, pick);
 }

@@ -118,14 +118,6 @@ pub enum ScheduledTask {
     ValakasSkillTask {
         valakas_oid: i32,
     },
-    /// The first Velociraptors enter, 60 s after the party is admitted.
-    SailrenBeginFight,
-    /// Sailren enters, 3 minutes after the Tyrannosaurus falls.
-    SailrenSpawn,
-    /// Sailren's intro invulnerability lifts — the fight begins.
-    SailrenAttackEnable {
-        sailren_oid: i32,
-    },
     /// One beat of Valakas's entry cinematic.
     ValakasCinematic {
         valakas_oid: i32,
