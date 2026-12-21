@@ -4,13 +4,12 @@
 //! The Wild Beast Reserve (clan hall 63) registration quest.
 //!
 //! Gap: this server has no clan-hall sieges yet, so registration is never
-//! open and a qualifying clan leader always gets `35627-07.htm`; CT_0's
-//! `checkCrystalofPurity` (the stone drop for the leader, called from the
-//! beast farm) has no caller either. Both wait for the clan-hall siege
-//! system (see Q504).
+//! open and a qualifying clan leader always gets `35627-07.htm` (see Q504).
 
 use crate::game_loop::quests::{QuestCtx, QuestScript};
+use crate::geo::distance;
 use crate::model::quest::state;
+use crate::world::World;
 
 // NPC
 const MESSENGER: i32 = 35627;
@@ -24,6 +23,27 @@ const MIN_CLAN_LEVEL: i32 = 4;
 /// clan-hall sieges exist registration is never open.
 fn is_registration_open() -> bool {
     false
+}
+
+/// When a clan member tames a beast, their leader gets a stone if they are near.
+pub(crate) fn on_beast_tamed(world: &mut World, tamer: i32) {
+    let leader = world
+        .objects
+        .get_component::<crate::model::Player>(&tamer)
+        .and_then(|player| world.clans.get(&player.clan_id))
+        .filter(|clan| clan.level >= MIN_CLAN_LEVEL)
+        .map(|clan| clan.leader_id);
+    let Some(leader) = leader.filter(|&l| distance::within_3d_collision(world, l, tamer, 2000.0))
+    else {
+        return;
+    };
+    let quest = Q00655AGrandPlanForTamingWildBeasts.name();
+    let Some(mut ctx) = QuestCtx::for_player(world, leader, quest) else {
+        return;
+    };
+    if ctx.is_cond(1) && ctx.quest_items_count(STONE) < 10 {
+        ctx.give_items(STONE, 1);
+    }
 }
 
 pub struct Q00655AGrandPlanForTamingWildBeasts;

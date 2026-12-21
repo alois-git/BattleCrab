@@ -628,9 +628,8 @@ pub enum ScheduledTask {
     /// Forge of the Gods: the 15 s `"refresh"` beat that resets the
     /// Lavasaurus escalation counter; reschedules itself.
     FogRefresh,
-    /// A tamed beast's 60 s spice clock (Java `CheckDuration`): consume the
-    /// owner's spice to stay, starve out otherwise. Reschedules itself.
-    TamedBeastDuration {
+    /// A tamed beast's time with its owner is over.
+    TamedBeastLeaves {
         beast_oid: i32,
     },
     /// A tamed beast's 1 s follow beat — trot after the tamer, vanish if
@@ -648,12 +647,6 @@ pub enum ScheduledTask {
     SkillsReenable {
         object_id: i32,
     },
-    /// A tamed beast's 5 s `CheckOwnerBuffs` beat — when the tamer is
-    /// missing more than a third of the beast's template buffs, sit-cast a
-    /// random one on them. Reschedules itself.
-    TamedBeastBuffCheck {
-        beast_oid: i32,
-    },
     /// Beast Farm: a "mad cow" reverts to the plain top-stage animal 10 s
     /// after emerging, keeping its grudge against the feeder.
     MadCowPolymorph {
@@ -665,11 +658,9 @@ pub enum ScheduledTask {
     SprigantTrap {
         npc_oid: i32,
     },
-    /// The Tyrannosaurus finished sizing a wanderer up (Java `TREX_ATTACK`,
-    /// 6 s after `onAggroRangeEnter`): still close → stun + charge.
-    TrexAttack {
-        trex_oid: i32,
-        player_oid: i32,
+    /// A ghost Tyrannosaurus on Primeval Isle leaves, unless it is fighting.
+    TyrannosaurusGhostDespawn {
+        npc_oid: i32,
     },
     /// Four Sepulchers: the 3-minute entry delay elapsed — the first
     /// mysterious chest appears in the hall.

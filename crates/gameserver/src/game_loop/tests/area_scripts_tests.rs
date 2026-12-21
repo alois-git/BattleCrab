@@ -6,6 +6,7 @@ use crate::game_loop;
 
 use crate::game_loop::npc::area::{self, TOMA};
 use crate::game_loop::quests;
+use crate::scheduler::ScheduledTask;
 
 const TOMA_LOCS: [(i32, i32, i32); 3] = [
     (151680, -174891, -1782),
@@ -58,7 +59,11 @@ fn elroki_teleporter_refuses_combat_then_ferries() {
         1,
         &bypass_body(&format!("npc_{NPC_OID}_Quest ElrokiTeleporters")),
     );
-    handle_request_bypass_to_server(&mut world, 1, &bypass_body("Script ElrokiTeleporters TELEPORT"));
+    handle_request_bypass_to_server(
+        &mut world,
+        1,
+        &bypass_body("Script ElrokiTeleporters TELEPORT"),
+    );
     let pos = world.objects.get_component::<Position>(&5001).unwrap();
     assert_eq!((pos.x, pos.y), (60, 0), "still standing at the chasm");
 
@@ -73,7 +78,11 @@ fn elroki_teleporter_refuses_combat_then_ferries() {
         1,
         &bypass_body(&format!("npc_{NPC_OID}_Quest ElrokiTeleporters")),
     );
-    handle_request_bypass_to_server(&mut world, 1, &bypass_body("Script ElrokiTeleporters TELEPORT"));
+    handle_request_bypass_to_server(
+        &mut world,
+        1,
+        &bypass_body("Script ElrokiTeleporters TELEPORT"),
+    );
     let pos = world.objects.get_component::<Position>(&5001).unwrap();
     // z is geo-grounded + 5 by `teleport_player` (Java `teleToLocation`).
     assert_eq!(
@@ -188,7 +197,6 @@ fn tunatun_hands_out_one_whip_at_level_82() {
     );
     assert_eq!(item_count(&world, 5001, WHIP), 0, "level 5 gets nothing");
 
-
     // Level 82: whip granted — once.
     world
         .objects
@@ -218,10 +226,19 @@ fn tunatun_gives_q020_holders_a_whip_at_any_level() {
     add_test_npc(&mut world, NPC_OID, 31537, "Folk", 70, 100, 0, 0);
     let _rx = ingame_player(&mut world, 1, 5001, 60, 0, 0);
     {
-        let q = world.objects.get_component_mut::<model::components::social::Quests>(&5001).unwrap();
-        q.0.entry("Q00020_BringUpWithLove".to_string()).or_default().state = model::quest::state::STARTED;
+        let q = world
+            .objects
+            .get_component_mut::<model::components::social::Quests>(&5001)
+            .unwrap();
+        q.0.entry("Q00020_BringUpWithLove".to_string())
+            .or_default()
+            .state = model::quest::state::STARTED;
     }
-    handle_request_bypass_to_server(&mut world, 1, &bypass_body(&format!("npc_{NPC_OID}_Quest Tunatun Whip")));
+    handle_request_bypass_to_server(
+        &mut world,
+        1,
+        &bypass_body(&format!("npc_{NPC_OID}_Quest Tunatun Whip")),
+    );
     assert_eq!(item_count(&world, 5001, WHIP), 1);
 }
 
@@ -715,290 +732,327 @@ fn an_expiring_lavasaurus_dies_rather_than_vanishing() {
 }
 
 // ---------------------------------------------------------------------------
-// Slice 6 — the Beast Farm feeding chain
+// Beast farm
 // ---------------------------------------------------------------------------
 
-/// Golden spice on a hatchling: it grows into the next stage (level 0 grows
-/// on every meal), and the wrong spice does nothing.
-#[test]
-fn spice_grows_the_beast_and_wrong_spice_does_not() {
+const GOLDEN_SPICE_SKILL: i32 = 2188;
+const CRYSTAL_SPICE_SKILL: i32 = 2189;
+const WILD_BEAST: i32 = NPC_OID + 900;
+
+fn beast_farm(beast_id: i32, others: &[i32]) -> (World, UnboundedReceiver<bytes::Bytes>) {
     let (mut world, _db, _l) = combat_test_world();
-    const HATCHLING: i32 = 21451; // level 0
-    const GOLD_STAGE_1: i32 = 21452; // eats golden only
-    for id in [HATCHLING, GOLD_STAGE_1, 21453, 21454, 21455, 21460, 21462] {
-        world
-            .data
-            .npc_data
-            .insert_for_test(crate::data::npc_data::default_template(id));
+    for &id in others.iter().chain([&beast_id]) {
+        let template = crate::data::npc_data::default_template(id);
+        world.data.npc_data.insert_for_test(template);
     }
-    add_test_npc(
-        &mut world,
-        NPC_OID + 900,
-        HATCHLING,
-        "Monster",
-        40,
-        100,
-        0,
-        0,
-    );
-    let _rx = ingame_player(&mut world, 1, 5001, 60, 0, 0);
-
-    // talk roll (miss), growth roll (hit), stage pick (index 0 = 21452).
-    for r in [1, 0, 0] {
-        world.force_roll(r);
-    }
-    quests::notify_skill_see(&mut world, 5001, NPC_OID + 900, HATCHLING, 2188, true);
-    assert_eq!(npc_count(&mut world, HATCHLING), 0, "hatchling grew up");
-    assert_eq!(npc_count(&mut world, GOLD_STAGE_1), 1, "into stage one");
-
-    // Stage one eats ONLY golden spice — crystal is consumed with no effect.
-    let grown = find_npc_object_id(&mut world, GOLD_STAGE_1).unwrap_or(0);
-    quests::notify_skill_see(&mut world, 5001, grown, GOLD_STAGE_1, 2189, true);
-    assert_eq!(
-        npc_count(&mut world, GOLD_STAGE_1),
-        1,
-        "crystal does nothing"
-    );
+    add_test_npc(&mut world, WILD_BEAST, beast_id, "Monster", 40, 100, 0, 0);
+    let rx = ingame_player(&mut world, 1, 5001, 60, 0, 0);
+    (world, rx)
 }
 
-/// The top of the chain: a level-2 beast fed by a fighter tames into that
-/// species' fighter beast, which follows its owner on a spice clock.
-#[test]
-fn top_stage_feeding_tames_a_beast_that_starves_without_spice() {
-    let (mut world, _db, _l) = combat_test_world();
-    const TOP: i32 = 21460; // kookaburra level 2, golden
-    const TAMED_FIGHTER: i32 = 16017;
-    for id in [TOP, TAMED_FIGHTER] {
-        world
-            .data
-            .npc_data
-            .insert_for_test(crate::data::npc_data::default_template(id));
-    }
-    add_test_npc(&mut world, NPC_OID + 900, TOP, "Monster", 40, 100, 0, 0);
-    let _rx = ingame_player(&mut world, 1, 5001, 60, 0, 0);
-
-    // talk (miss), growth 0<25 (hit), tame coin 0 (tamed), rare chat (miss).
-    for r in [1, 0, 0, 1] {
-        world.force_roll(r);
-    }
-    quests::notify_skill_see(&mut world, 5001, NPC_OID + 900, TOP, 2188, true);
-    assert_eq!(npc_count(&mut world, TOP), 0, "the wild one is gone");
-    let beast = {
-        let mut found = None;
-        world
-            .objects
-            .for_each_mut::<(&model::npc::Npc, &model::components::summons::TamedBeastOf)>(
-                |(n, t)| {
-                    if n.npc_id == TAMED_FIGHTER {
-                        found = Some((n.object_id, t.owner, t.food_skill));
-                    }
-                },
-            );
-        found
-    };
-    let (beast_oid, owner, food) = beast.expect("a tamed beast spawned");
-    assert_eq!(
-        (owner, food),
-        (5001, 2188),
-        "owned by the feeder, eats golden"
-    );
-
-    // Feeding the tamed beast extends its stay (capped at 20 min).
-    world
+fn feed(world: &mut World, beast: i32, skill_id: i32) {
+    let npc_id = world
         .objects
-        .get_component_mut::<model::components::summons::TamedBeastOf>(&beast_oid)
+        .get_component::<model::npc::Npc>(&beast)
         .unwrap()
-        .remaining_ticks = 5000;
-    world.force_roll(7); // bark pick (2031, no $s1)
-    quests::notify_skill_see(&mut world, 5001, beast_oid, TAMED_FIGHTER, 2188, true);
-    assert_eq!(
-        world
-            .objects
-            .get_component::<model::components::summons::TamedBeastOf>(&beast_oid)
-            .unwrap()
-            .remaining_ticks,
-        5200,
-        "a meal buys 20 more seconds"
-    );
-
-    // With spice in the bag the duration check consumes one and feeds.
-    give_test_item(&mut world, 5001, 6643, 1);
-    crate::game_loop::servitor::tamed_beast::handle_duration(&mut world, beast_oid);
-    assert_eq!(item_count(&world, 5001, 6643), 0, "one spice consumed");
-    assert_eq!(
-        world
-            .objects
-            .get_component::<model::components::summons::TamedBeastOf>(&beast_oid)
-            .unwrap()
-            .remaining_ticks,
-        5000 - 600 + 200 + 200,
-        "minute down, meal back"
-    );
-
-    // Pouch empty and past the newcomer grace: the beast leaves.
-    crate::game_loop::servitor::tamed_beast::handle_duration(&mut world, beast_oid);
-    assert_eq!(npc_count(&mut world, TAMED_FIGHTER), 0, "starved out");
+        .npc_id;
+    quests::notify_skill_see(world, 5001, beast, npc_id, skill_id, true);
 }
 
-// ---------------------------------------------------------------------------
-// Slice 7 — Primeval Isle (the aggro-enter / spell-finished hooks)
-// ---------------------------------------------------------------------------
-
-fn trex_template() -> crate::data::npc_data::NpcTemplate {
-    let mut t = crate::data::npc_data::default_template(22215);
-    t.type_name = "Monster".into();
-    t.level = 76;
-    t.base_hp_max = 50_000.0;
-    t.is_aggressive = true;
-    t.aggro_range = 450;
-    t.collision_radius = 10.0;
-    t
-}
-
-/// A wanderer entering the Tyrannosaurus's range triggers the curiosity
-/// pause (the new aggro-range-enter hook), and only after the 6 s
-/// `TREX_ATTACK` does it charge.
 #[test]
-fn trex_sizes_you_up_before_charging() {
-    let (mut world, _db, _l) = combat_test_world();
-    world.data.npc_data.insert_for_test(trex_template());
-    let mut stun = passive_clan_test_skill(5120);
-    stun.operate_type = OperateType::Active;
-    world.data.skill_data.insert_for_test(stun);
-    add_test_npc(&mut world, NPC_OID + 700, 22215, "Monster", 76, 100, 0, 0);
-    let _rx = ingame_player(&mut world, 1, 5001, 200, 0, 0);
-
-    // The scan warms up (global_aggro -10 → 0) and notices the player: the
-    // curiosity gate trips instead of an immediate charge.
-    advance_world(&mut world, 130);
-    let sv = world
+fn a_young_beast_grows_on_spice_and_its_spawn_replaces_it() {
+    const YOUNG: i32 = 21451;
+    const EATS_GOLDEN: i32 = 21452;
+    let (mut world, _rx) = beast_farm(YOUNG, &[EATS_GOLDEN]);
+    let npc = world
         .objects
-        .get_component::<model::npc::Npc>(&(NPC_OID + 700))
-        .unwrap()
-        .script_value;
-    assert_eq!(sv, 1, "noticed — and paused, not charging");
-
-    // Six seconds later the sizing-up ends: state resets and he commits.
-    advance_world(&mut world, 100);
-    let (sv, hate) = {
-        let n = world
-            .objects
-            .get_component::<model::npc::Npc>(&(NPC_OID + 700))
-            .unwrap();
-        let h = world
-            .objects
-            .get_component::<AggroList>(&(NPC_OID + 700))
-            .and_then(|a| a.0.get(&5001).map(|i| i.hate))
-            .unwrap_or(0.0);
-        (n.script_value, h)
-    };
-    assert_eq!(sv, 0, "the pause is over");
-    assert!(hate > 0.0, "and the charge is on");
-}
-
-/// The spell-finished hook: a Berserk that lands under 60% HP locks the
-/// ladder (script value 3) and slams 555 hate onto the most hated.
-#[test]
-fn trex_berserk_locks_the_ladder() {
-    let (mut world, _db, _l) = combat_test_world();
-    world.data.npc_data.insert_for_test(trex_template());
-    add_test_npc(&mut world, NPC_OID + 700, 22215, "Monster", 76, 100, 0, 0);
-    let _rx = ingame_player(&mut world, 1, 5001, 200, 0, 0);
-    {
-        let v = world
-            .objects
-            .get_component_mut::<Vitals>(&(NPC_OID + 700))
-            .unwrap();
-        v.cur_hp = v.max_hp as f64 * 0.4;
-    }
-    let mut aggro = AggroList::default();
-    aggro.0.insert(
-        5001,
-        model::npc::AggroInfo {
-            hate: 100.0,
-            damage: 0.0,
-        },
-    );
-    world.objects.add_components(&(NPC_OID + 700), aggro);
-
-    quests::notify_spell_finished(&mut world, NPC_OID + 700, 22215, 5087, NPC_OID + 700);
-    let n = world
-        .objects
-        .get_component::<model::npc::Npc>(&(NPC_OID + 700))
+        .get_component_mut::<model::npc::Npc>(&WILD_BEAST)
         .unwrap();
-    assert_eq!(n.script_value, 3, "ladder locked");
-    // The +555 lands, then `seed_attack` (the port's addAttackPlayerDesire)
-    // stacks its own attack-desire hate on top — the floor is what matters.
-    let hate = world
+    npc.respawn_secs = 60;
+
+    // No words, it grows, into the first beast of the list.
+    world.force_rolls([1, 0, 0]);
+    feed(&mut world, WILD_BEAST, GOLDEN_SPICE_SKILL);
+    assert_eq!(npc_count(&mut world, YOUNG), 0);
+    let respawns = world.scheduler.pending_tasks_for_test();
+    let respawns = respawns
+        .iter()
+        .filter(|t| matches!(t, ScheduledTask::NpcRespawn { .. }));
+    assert_eq!(respawns.count(), 1);
+
+    let grown = find_npc_object_id(&mut world, EATS_GOLDEN).expect("grown");
+    let aggro = world.objects.get_component::<AggroList>(&grown).unwrap();
+    assert!(aggro.0.contains_key(&5001), "it attacks its feeder");
+    feed(&mut world, grown, CRYSTAL_SPICE_SKILL);
+    assert_eq!(npc_count(&mut world, EATS_GOLDEN), 1, "the wrong spice");
+}
+
+#[test]
+fn a_tame_beast_stays_six_minutes_or_until_a_teleport() {
+    const GROWN: i32 = 21460;
+    const FIGHTERS_BEAST: i32 = 16017;
+    let (mut world, _rx) = beast_farm(GROWN, &[FIGHTERS_BEAST]);
+    // No words, it grows, it is tamed, no farewell.
+    world.force_rolls([1, 0, 0, 19]);
+    feed(&mut world, WILD_BEAST, GOLDEN_SPICE_SKILL);
+    let beast = find_npc_object_id(&mut world, FIGHTERS_BEAST).expect("tamed");
+    let npc = world
         .objects
-        .get_component::<AggroList>(&(NPC_OID + 700))
-        .unwrap()
-        .0[&5001]
-        .hate;
-    assert!(hate >= 655.0, "hate slammed on the most hated ({hate})");
-}
+        .get_component::<model::npc::Npc>(&beast)
+        .unwrap();
+    assert!(npc.title_override.is_some(), "it carries its owner's name");
 
-/// Striking an Ancient Egg wakes the jungle — nearby monsters coin-flip
-/// onto the striker.
-#[test]
-fn ancient_egg_wakes_the_jungle() {
-    let (mut world, _db, _l) = combat_test_world();
-    const EGG: i32 = 18344;
-    for id in [EGG, 22198] {
-        world
-            .data
-            .npc_data
-            .insert_for_test(crate::data::npc_data::default_template(id));
-    }
-    add_test_npc(&mut world, NPC_OID + 700, EGG, "Monster", 40, 100, 0, 0);
-    add_test_npc(&mut world, NPC_OID + 701, 22198, "Monster", 40, 300, 0, 0);
-    add_test_npc(&mut world, NPC_OID + 702, 22198, "Monster", 40, 5000, 0, 0);
-    let _rx = ingame_player(&mut world, 1, 5001, 60, 0, 0);
+    advance_world(&mut world, 6 * 60 * 10 - 10);
+    assert_eq!(npc_count(&mut world, FIGHTERS_BEAST), 1);
+    advance_world(&mut world, 20);
+    assert_eq!(npc_count(&mut world, FIGHTERS_BEAST), 0);
 
-    // 80% roll hits; the one near raptor flips heads, the far one is out of
-    // range entirely.
-    world.force_roll(10);
-    world.force_roll(0);
-    quests::notify_attack(&mut world, 5001, NPC_OID + 700, EGG, None, false);
-    let hates = |world: &World, oid: i32| {
-        world
-            .objects
-            .get_component::<AggroList>(&oid)
-            .is_some_and(|a| a.0.contains_key(&5001))
+    let place = Position {
+        x: 60,
+        y: 0,
+        z: 0,
+        heading: 0,
     };
-    assert!(hates(&world, NPC_OID + 701), "the jungle answers");
-    assert!(!hates(&world, NPC_OID + 702), "but not from a screen away");
+    crate::game_loop::servitor::tamed_beast::spawn(&mut world, FIGHTERS_BEAST, 5001, place);
+    crate::game_loop::death::teleport_player(&mut world, 5001, 500, 0, 0);
+    assert_eq!(npc_count(&mut world, FIGHTERS_BEAST), 0);
 }
 
-/// Sprigants cast their trap on a 15 s cycle.
 #[test]
-fn sprigant_casts_its_trap() {
-    let (mut world, _db, _l) = combat_test_world();
-    const SPRIGANT: i32 = 18345;
+fn taming_a_beast_may_give_the_jewel_of_bring_up_with_love() {
+    const JEWEL: i32 = 7185;
+    const QUEST: &str = "Q00020_BringUpWithLove";
+    let (mut world, _rx) = beast_farm(21460, &[]);
     world
         .data
-        .npc_data
-        .insert_for_test(crate::data::npc_data::default_template(SPRIGANT));
-    let mut trap = passive_clan_test_skill(5085);
-    trap.operate_type = OperateType::Active;
-    world.data.skill_data.insert_for_test(trap);
+        .item_data
+        .insert_for_test(crate::data::item_data::template::ItemTemplate {
+            item_id: JEWEL,
+            is_stackable: true,
+            ..Default::default()
+        });
+    let tame = crate::scripts::q00020_bring_up_with_love::on_beast_tamed;
+    world.force_roll(4);
+    tame(&mut world, 5001);
+    assert_eq!(item_count(&world, 5001, JEWEL), 0, "not on the quest");
+
+    world.clear_forced_rolls();
+    let quests = world
+        .objects
+        .get_component_mut::<model::components::social::Quests>(&5001)
+        .unwrap();
+    let quest = quests.0.entry(QUEST.into()).or_default();
+    quest.state = model::quest::state::STARTED;
+    world.force_rolls([5, 4]);
+    tame(&mut world, 5001);
+    assert_eq!(item_count(&world, 5001, JEWEL), 0);
+    tame(&mut world, 5001);
+    assert_eq!(item_count(&world, 5001, JEWEL), 1);
+}
+
+#[test]
+fn a_mad_cow_calms_down_after_ten_seconds() {
+    const GROWN: i32 = 21460;
+    const MAD_COW: i32 = 21824;
+    const CALM: i32 = 21468;
+    let (mut world, _rx) = beast_farm(GROWN, &[MAD_COW, CALM]);
+    // No words, it grows, it stays wild, it goes mad.
+    world.force_rolls([1, 0, 1, 0]);
+    feed(&mut world, WILD_BEAST, GOLDEN_SPICE_SKILL);
+    assert_eq!(npc_count(&mut world, MAD_COW), 1);
+    advance_world(&mut world, 101);
+    assert_eq!(
+        (npc_count(&mut world, MAD_COW), npc_count(&mut world, CALM)),
+        (0, 1)
+    );
+}
+
+// ---------------------------------------------------------------------------
+// Primeval Isle
+// ---------------------------------------------------------------------------
+
+const ISLAND_NPC: i32 = NPC_OID + 700;
+
+fn primeval_isle(npc_id: i32, skills: &[(i32, i32)]) -> (World, UnboundedReceiver<bytes::Bytes>) {
+    let (mut world, _db, _l) = combat_test_world();
+    for &(id, level) in skills {
+        let mut skill = passive_clan_test_skill(id);
+        skill.level = level;
+        skill.operate_type = OperateType::Active;
+        world.data.skill_data.insert_for_test(skill);
+    }
+    let real = crate::data::NpcData::load_from(crate::data::DIST_GAME);
+    let template = real.get(npc_id).expect("in the datapack").clone();
+    world.data.npc_data.insert_for_test(template);
+    add_test_npc(&mut world, ISLAND_NPC, npc_id, "Monster", 78, 30, 0, 0);
+    let rx = ingame_player(&mut world, 1, 5001, 0, 0, 0);
+    (world, rx)
+}
+
+fn casting(world: &World, oid: i32) -> Option<i32> {
+    world
+        .objects
+        .get_component::<Casting>(&oid)
+        .map(|c| c.0.skill_id)
+}
+
+fn hates(world: &World, npc: i32, target: i32) -> bool {
+    let aggro = world.objects.get_component::<AggroList>(&npc);
+    aggro.is_some_and(|a| a.0.contains_key(&target))
+}
+
+#[test]
+fn a_tyrannosaurus_uses_its_skills_when_attacked() {
+    const TYRANNOSAURUS: i32 = 22215;
+    let skills = [(5081, 4), (5083, 4), (5082, 4), (5080, 1)];
+    for (roll, skill) in [
+        (1, Some(5081)),
+        (3, Some(5083)),
+        (6, Some(5082)),
+        (32, Some(5080)),
+        (33, None),
+    ] {
+        let (mut world, _rx) = primeval_isle(TYRANNOSAURUS, &skills);
+        world.force_roll(roll);
+        quests::notify_attack(&mut world, 5001, ISLAND_NPC, TYRANNOSAURUS, None, false);
+        assert_eq!(casting(&world, ISLAND_NPC), skill, "roll {roll}");
+    }
+}
+
+#[test]
+fn a_tyrannosaurus_hunts_other_dinosaurs() {
+    const ORNITHOMIMUS: i32 = 22202;
+    let (mut world, _rx) = primeval_isle(22215, &[]);
+    register_npc(&mut world, ORNITHOMIMUS, "Monster", 74);
     add_test_npc(
         &mut world,
-        NPC_OID + 700,
-        SPRIGANT,
+        NPC_OID + 701,
+        ORNITHOMIMUS,
         "Monster",
-        40,
-        100,
+        74,
+        200,
         0,
         0,
     );
+    quests::handle_creature_see_sweep(&mut world);
+    assert!(hates(&world, ISLAND_NPC, NPC_OID + 701));
+}
 
-    crate::scripts::primeval_isle::handle_sprigant_trap(&mut world, NPC_OID + 700);
-    let cast = world
+#[test]
+fn a_capture_skill_may_stop_a_tyrannosaurus() {
+    let (mut world, _rx) = primeval_isle(22215, &[(7037, 1)]);
+    world.force_roll(50);
+    quests::notify_skill_see(&mut world, 5001, ISLAND_NPC, 22215, 3626, true);
+    assert_eq!(casting(&world, ISLAND_NPC), None);
+    world.force_roll(49);
+    quests::notify_skill_see(&mut world, 5001, ISLAND_NPC, 22215, 3626, true);
+    assert_eq!(casting(&world, ISLAND_NPC), Some(7037));
+}
+
+#[test]
+fn a_ghost_tyrannosaurus_leaves_when_it_is_not_fighting() {
+    const GHOST: i32 = 22216;
+    let (mut world, _rx) = primeval_isle(GHOST, &[]);
+    quests::notify_spawn(&mut world, ISLAND_NPC, GHOST);
+    let pending = world.scheduler.pending_tasks_for_test();
+    let despawns = pending
+        .iter()
+        .filter(|t| matches!(t, ScheduledTask::TyrannosaurusGhostDespawn { .. }));
+    assert_eq!(despawns.count(), 1);
+
+    world.objects.add_components(
+        &ISLAND_NPC,
+        model::components::combat::AttackState {
+            attack_end_tick: 0,
+            stance_until_tick: world.tick + 10,
+            swing_seq: 0,
+        },
+    );
+    crate::scripts::primeval_isle::handle_ghost_despawn(&mut world, ISLAND_NPC);
+    assert_eq!(npc_count(&mut world, GHOST), 1);
+    world.tick += 10;
+    crate::scripts::primeval_isle::handle_ghost_despawn(&mut world, ISLAND_NPC);
+    assert_eq!(npc_count(&mut world, GHOST), 0);
+}
+
+#[test]
+fn an_egg_calls_the_monsters_near_it() {
+    const VELOCIRAPTOR: i32 = 22198;
+    const EGG: i32 = 18344;
+    let (mut world, _rx) = primeval_isle(EGG, &[]);
+    register_npc(&mut world, VELOCIRAPTOR, "Monster", 74);
+    let (near, far) = (NPC_OID + 701, NPC_OID + 702);
+    add_test_npc(&mut world, near, VELOCIRAPTOR, "Monster", 74, 300, 0, 0);
+    add_test_npc(&mut world, far, VELOCIRAPTOR, "Monster", 74, 5000, 0, 0);
+    world.force_rolls([80, 0]);
+    quests::notify_attack(&mut world, 5001, ISLAND_NPC, EGG, None, false);
+    assert!(hates(&world, near, 5001));
+    assert!(!hates(&world, far, 5001));
+}
+
+#[test]
+fn a_sprigant_needs_a_target_for_anesthesia_only() {
+    for (npc_id, skill, before_a_fight) in [(18345, 5085, None), (18346, 5086, Some(5086))] {
+        let (mut world, _rx) = primeval_isle(npc_id, &[(skill, 1)]);
+        if npc_id == 18345 {
+            let mut anesthesia = passive_clan_test_skill(skill);
+            anesthesia.operate_type = OperateType::Active;
+            anesthesia.target_type = model::skill::target::TargetType::Target;
+            world.data.skill_data.insert_for_test(anesthesia);
+        }
+        crate::scripts::primeval_isle::handle_sprigant_trap(&mut world, ISLAND_NPC);
+        assert_eq!(casting(&world, ISLAND_NPC), before_a_fight);
+
+        ai::seed_attack(&mut world, ISLAND_NPC, 5001);
+        world.objects.remove_component::<Movement>(&ISLAND_NPC);
+        crate::scripts::primeval_isle::handle_sprigant_trap(&mut world, ISLAND_NPC);
+        assert_eq!(casting(&world, ISLAND_NPC), Some(skill));
+    }
+}
+
+#[test]
+fn an_ornithomimus_flees_from_the_first_player_it_sees() {
+    const ORNITHOMIMUS: i32 = 22202;
+    let (mut world, _rx) = primeval_isle(ORNITHOMIMUS, &[]);
+    quests::handle_creature_see_sweep(&mut world);
+    let movement = world.objects.get_component::<Movement>(&ISLAND_NPC);
+    assert!(movement.is_some(), "it runs");
+    let speeds = world.objects.get_component::<Speeds>(&ISLAND_NPC).unwrap();
+    assert!(speeds.running);
+
+    let npc = world
         .objects
-        .get_component::<Casting>(&(NPC_OID + 700))
-        .map(|c| c.0.skill_id);
-    assert_eq!(cast, Some(5085), "the trap fires");
+        .get_component_mut::<model::npc::Npc>(&ISLAND_NPC)
+        .unwrap();
+    assert_eq!(npc.script_value, 1);
+    npc.script_value = 0;
+    quests::handle_creature_see_sweep(&mut world);
+    let npc = world
+        .objects
+        .get_component::<model::npc::Npc>(&ISLAND_NPC)
+        .unwrap();
+    assert_eq!(npc.script_value, 0, "a player is new only once");
+}
+
+#[test]
+fn a_weak_dinosaur_buffs_itself_once() {
+    const VELOCIRAPTOR: i32 = 22196;
+    let (mut world, _rx) = primeval_isle(VELOCIRAPTOR, &[(5079, 1), (5081, 1), (5082, 1)]);
+    let vitals = world
+        .objects
+        .get_component_mut::<Vitals>(&ISLAND_NPC)
+        .unwrap();
+    vitals.cur_hp = f64::from(vitals.max_hp) * 0.25;
+    ai::seed_attack(&mut world, ISLAND_NPC, 5001);
+    world.objects.remove_component::<Movement>(&ISLAND_NPC);
+    world.objects.remove_component::<Casting>(&ISLAND_NPC);
+
+    world.force_rolls([99, 99]);
+    quests::notify_attack(&mut world, 5001, ISLAND_NPC, VELOCIRAPTOR, None, false);
+    assert_eq!(casting(&world, ISLAND_NPC), Some(5079));
+    world.objects.remove_component::<Casting>(&ISLAND_NPC);
+    quests::notify_attack(&mut world, 5001, ISLAND_NPC, VELOCIRAPTOR, None, false);
+    assert_eq!(casting(&world, ISLAND_NPC), None);
 }
 
 // ---------------------------------------------------------------------------
@@ -1353,189 +1407,4 @@ fn the_sepulcher_entry_stamps_round_trip_through_global_variables() {
         [stamp + 1, stamp + 2, stamp + 3, stamp + 4],
         "each hall recovers its own stamp, in hall order"
     );
-}
-
-/// The 5 s `CheckOwnerBuffs` beat: a tamer missing more than a third of the
-/// beast's `<skillList>` buffs gets one cast on them; a sufficiently buffed
-/// tamer is left alone. (Java's threshold is `(numBuffs * 2) / 3 >
-/// totalBuffsOnOwner` — with two buffs that means "cast only when the owner
-/// has neither".)
-#[test]
-fn tamed_beast_buffs_its_underbuffed_owner() {
-    use crate::model::components::combat::Casting;
-    use crate::model::components::skills::Buffs;
-    use crate::model::skill::BuffSlot;
-    use crate::model::skill::active_buff::ActiveBuff;
-
-    let (mut world, _db, _l) = combat_test_world();
-    const TAMED: i32 = 16013;
-    const HASTE: i32 = 5186;
-    const REGEN: i32 = 5188;
-
-    let mut t = crate::data::npc_data::default_template(TAMED);
-    t.type_name = "TamedBeast".into();
-    t.skill_list = vec![(HASTE, 2), (REGEN, 3)];
-    world.data.npc_data.insert_for_test(t);
-    for (id, lvl) in [(HASTE, 2), (REGEN, 3)] {
-        let mut s = passive_clan_test_skill(id);
-        s.level = lvl;
-        s.operate_type = OperateType::Active;
-        s.is_continuous = true;
-        world.data.skill_data.insert_for_test(s);
-    }
-    let _rx = ingame_player(&mut world, 1, 5001, 0, 0, 0);
-    let beast_oid = crate::game_loop::servitor::tamed_beast::spawn_tamed_beast(
-        &mut world, TAMED, 5001, 2188, 30, 0, 0,
-    )
-    .expect("beast spawned");
-
-    // Unbuffed owner: 0 of 2 template buffs → the beast starts a cast.
-    world.force_roll(0); // the random pick
-    crate::game_loop::servitor::tamed_beast::handle_buff_check(&mut world, beast_oid);
-    assert!(
-        world.objects.has_component::<Casting>(&beast_oid),
-        "an under-buffed tamer gets a buff cast"
-    );
-
-    // Owner carrying one of the two: 1 ≥ (2*2)/3 → left alone.
-    world.objects.remove_component::<Casting>(&beast_oid);
-    world.objects.add_components(
-        &5001,
-        Buffs(vec![ActiveBuff {
-            skill_id: HASTE,
-            skill_level: 2,
-            slot: BuffSlot::Uncapped,
-            ..test_buff()
-        }]),
-    );
-    world.force_roll(0);
-    crate::game_loop::servitor::tamed_beast::handle_buff_check(&mut world, beast_oid);
-    assert!(
-        !world.objects.has_component::<Casting>(&beast_oid),
-        "a sufficiently buffed tamer is left alone"
-    );
-}
-
-// ---------------------------------------------------------------------------
-// Creature-see (G22) — Java `CreatureSeeTaskManager` + `addCreatureSeeId`
-// ---------------------------------------------------------------------------
-
-/// A player walking into an Ornithomimus's sight spooks it exactly once: the
-/// herd-flee arm clears aggro, marks the script value and sends it running —
-/// and the seen-set keeps the second sweep from firing again.
-#[test]
-fn creature_see_spooks_the_ornithomimus_once() {
-    let (mut world, _db, _l) = combat_test_world();
-    let mut t = crate::data::npc_data::default_template(22742);
-    t.type_name = "Monster".into();
-    t.level = 75;
-    t.aggro_range = 500;
-    world.data.npc_data.insert_for_test(t);
-    add_test_npc(&mut world, NPC_OID + 700, 22742, "Monster", 75, 100, 0, 0);
-    let _rx = ingame_player(&mut world, 1, 5001, 0, 0, 0);
-
-    quests::handle_creature_see_sweep(&mut world);
-    let sv = |world: &World| {
-        world
-            .objects
-            .get_component::<model::npc::Npc>(&(NPC_OID + 700))
-            .unwrap()
-            .script_value
-    };
-    assert_eq!(sv(&world), 1, "the Ornit spooked on first sight");
-    assert!(
-        world
-            .objects
-            .get_component::<Speeds>(&(NPC_OID + 700))
-            .unwrap()
-            .running,
-        "and it runs"
-    );
-
-    // Same player, second sweep: already seen — the flee arm must not re-fire.
-    if let Some(n) = world
-        .objects
-        .get_component_mut::<model::npc::Npc>(&(NPC_OID + 700))
-    {
-        n.script_value = 0;
-    }
-    quests::handle_creature_see_sweep(&mut world);
-    assert_eq!(sv(&world), 0, "a creature is only ever seen once");
-}
-
-/// A Tyrannosaurus sighting a herbivore hunts it — the charge is seeded on
-/// the prey, not on any player.
-#[test]
-fn trex_hunts_a_herbivore_on_sight() {
-    let (mut world, _db, _l) = combat_test_world();
-    world.data.npc_data.insert_for_test(trex_template());
-    register_npc(&mut world, 22202, "Monster", 74);
-    add_test_npc(&mut world, NPC_OID + 700, 22215, "Monster", 76, 0, 0, 0);
-    add_test_npc(&mut world, NPC_OID + 701, 22202, "Monster", 74, 200, 0, 0);
-
-    quests::handle_creature_see_sweep(&mut world);
-    assert!(
-        world
-            .objects
-            .get_component::<AggroList>(&(NPC_OID + 700))
-            .is_some_and(|a| a.0.contains_key(&(NPC_OID + 701))),
-        "the Trex charges the herbivore"
-    );
-}
-
-/// The ordinary dinosaurs' parameter block on attack: the HP band writes
-/// `SKILL_MULTIPLER`, and dropping under 30% pops the one-shot self range
-/// buff (aggro cleared, most hated re-seeded).
-#[test]
-fn dinosaur_low_hp_pops_the_selfbuff_once() {
-    let (mut world, _db, _l) = combat_test_world();
-    let mut t = crate::data::npc_data::default_template(22198);
-    t.type_name = "Monster".into();
-    t.level = 75;
-    t.base_hp_max = 1000.0;
-    t.ai_params
-        .insert("ProbPhysicalSpecial1".into(), "10".into());
-    t.ai_params
-        .insert("ProbPhysicalSpecial2".into(), "20".into());
-    t.ai_skill_params.insert("SelfRangeBuff1".into(), (5079, 1));
-    t.ai_skill_params
-        .insert("PhysicalSpecial1".into(), (5081, 2));
-    t.ai_skill_params
-        .insert("PhysicalSpecial2".into(), (5082, 2));
-    world.data.npc_data.insert_for_test(t);
-    let mut buff = passive_clan_test_skill(5079);
-    buff.operate_type = OperateType::Active;
-    world.data.skill_data.insert_for_test(buff);
-    add_test_npc(&mut world, NPC_OID + 700, 22198, "Monster", 75, 100, 0, 0);
-    let _rx = ingame_player(&mut world, 1, 5001, 0, 0, 0);
-    if let Some(v) = world.objects.get_component_mut::<Vitals>(&(NPC_OID + 700)) {
-        v.max_hp = 1000;
-        v.cur_hp = 250.0; // 25% — under both bands
-    }
-    // Seed some hate so `getMostHated` resolves to the striker.
-    ai::seed_attack(&mut world, NPC_OID + 700, 5001);
-
-    // Both specials miss their rolls (99 > prob × 2).
-    world.force_roll(99);
-    world.force_roll(99);
-    quests::notify_attack(&mut world, 5001, NPC_OID + 700, 22198, None, false);
-
-    let var = |world: &World, name: &str| {
-        world
-            .objects
-            .get_component::<model::npc::Npc>(&(NPC_OID + 700))
-            .and_then(|n| n.vars.get(name).copied())
-            .unwrap_or(0)
-    };
-    assert_eq!(
-        var(&world, "SKILL_MULTIPLER"),
-        2,
-        "under 50% doubles the odds"
-    );
-    assert_eq!(var(&world, "SELFBUFF_USED"), 1, "the self buff popped");
-
-    // A second hit must not re-pop the one-shot buff (no specials roll either
-    // — Java only rolls them on the hit that popped the buff).
-    quests::notify_attack(&mut world, 5001, NPC_OID + 700, 22198, None, false);
-    assert_eq!(var(&world, "SELFBUFF_USED"), 1);
 }

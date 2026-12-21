@@ -11,7 +11,7 @@ Status:
 - **missing**: nothing in BattleCrab yet.
 - **custom**: CT_0 custom/event content, off by default; lowest priority.
 
-Counts: classic 15, ct0 86, custom 21, missing 30.
+Counts: classic 13, ct0 88, custom 21, missing 30.
 
 BattleCrab scripts with **no CT_0 counterpart** (Classic-only, their html is
 not in the CT_0 dist, so their NPCs are silent; HuntingGroundsTeleport,
@@ -23,7 +23,7 @@ GatekeeperSpirit and the Seven Signs NPCs wait for the Seven Signs system): `cav
 
 | CT_0 script | Lines | Status | BattleCrab |
 |---|---|---|---|
-| `ai/areas/BeastFarm/FeedableBeasts.java` | 622 | classic | `game_loop/servitor/tamed_beast.rs`, `scripts/feedable_beasts.rs` |
+| `ai/areas/BeastFarm/FeedableBeasts.java` | 622 | ct0 | `scripts/feedable_beasts.rs`, `game_loop/servitor/tamed_beast.rs` |
 | `ai/areas/BeastFarm/PastureRaiders.java` | 92 | ct0 | `scripts/area_ais.rs` |
 | `ai/areas/BeastFarm/Tunatun/Tunatun.java` | 110 | ct0 | `scripts/tunatun.rs`, `scripts/q00020_bring_up_with_love.rs` |
 | `ai/areas/CrumaTower/CrumaTower.java` | 105 | ct0 | `scripts/cruma_tower.rs` |
@@ -47,7 +47,7 @@ GatekeeperSpirit and the Seven Signs NPCs wait for the Seven Signs system): `cav
 | `ai/areas/PaganTemple/PaganTeleporters/PaganTeleporters.java` | 178 | ct0 | `scripts/pagan_teleporters.rs` |
 | `ai/areas/PlainsOfDion/PlainsOfDion.java` | 139 | ct0 | `scripts/plains_of_dion.rs` |
 | `ai/areas/PrimevalIsle/ElrokiTeleporters/ElrokiTeleporters.java` | 103 | ct0 | `scripts/elroki_teleporters.rs` |
-| `ai/areas/PrimevalIsle/PrimevalIsle.java` | 412 | classic | `scripts/primeval_isle.rs`, `scripts/elroki_teleporters.rs` |
+| `ai/areas/PrimevalIsle/PrimevalIsle.java` | 412 | ct0 | `scripts/primeval_isle.rs` |
 | `ai/areas/PrimevalIsle/Vervato/Vervato.java` | 201 | missing |  |
 | `ai/areas/Rune/RuneCastle/Venom/Venom.java` | 520 | missing | `scripts/q00324_sweetest_venom.rs`, `scripts/q00335_the_song_of_the_hunter.rs` |
 | `ai/areas/Rune/ValleyOfSaints/SplendorNinjas.java` | 138 | ct0 | `scripts/area_ais.rs` |

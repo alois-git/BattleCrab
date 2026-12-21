@@ -7,11 +7,23 @@
 
 use crate::game_loop::quests::{QuestCtx, QuestScript};
 use crate::model::quest::state;
+use crate::world::World;
 
 // NPC
 const TUNATUN: i32 = 31537;
 // Item
 const JEWEL_OF_INNOCENCE: i32 = 7185;
+
+/// Taming a beast may give the jewel to a player who has the quest.
+pub(crate) fn on_beast_tamed(world: &mut World, player: i32) {
+    let Some(mut ctx) = QuestCtx::for_player(world, player, Q00020BringUpWithLove.name()) else {
+        return;
+    };
+    if ctx.has_qs() && ctx.roll(100) < 5 && ctx.quest_items_count(JEWEL_OF_INNOCENCE) == 0 {
+        ctx.give_items(JEWEL_OF_INNOCENCE, 1);
+        ctx.set_cond(2, false);
+    }
+}
 
 pub struct Q00020BringUpWithLove;
 

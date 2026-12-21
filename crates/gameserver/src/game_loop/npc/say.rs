@@ -76,36 +76,6 @@ pub(crate) fn npc_string_packet(
 /// the Classic `NpcStringId` table the port was written against).
 pub(crate) fn npc_string_text(npc_string_id: i32) -> Option<&'static str> {
     Some(match npc_string_id {
-        2005 => "Are you trying to tame me? Don't do that!",
-        2006 => "Don't give such a thing. You can endanger yourself!",
-        2007 => "Yuck! What is this? It tastes terrible!",
-        2008 => "I'm hungry. Give me a little more, please.",
-        2009 => "What is this? Is this edible?",
-        2010 => "Don't worry about me.",
-        2011 => "Thank you. That was delicious!",
-        2012 => "I think I am starting to like you!",
-        2013 => "Eeeeek! Eeeeek!",
-        2014 => "Don't keep trying to tame me. I don't want to be tamed.",
-        2015 => "It is just food to me. Although it may also be your hand.",
-        2016 => "If I keep eating like this, won't I become fat? *chomp chomp*",
-        2017 => "Why do you keep feeding me?",
-        2018 => "Don't trust me. I'm afraid I may betray you later.",
-        2019 => "Grrrrr....",
-        2020 => "You brought this upon yourself...!",
-        2021 => "I feel strange...! I keep having these evil thoughts...!",
-        2022 => "Alas... so this is how it all ends...",
-        2023 => "I don't feel so good... Oh, my mind is very troubled...!",
-        2024 => "$s1, so what do you think it is like to be tamed?",
-        2025 => {
-            "$s1, whenever I see spice, I think I will miss your hand that used to feed it to me."
-        }
-        2026 => "$s1, don't go to the village. I don't have the strength to follow you.",
-        2027 => "Thank you for trusting me, $s1. I hope I will be helpful to you.",
-        2028 => "$s1, will I be able to help you?",
-        2029 => "I guess it's just my animal magnetism.",
-        2030 => "Too much spicy food makes me sweat like a beast.",
-        2031 => "Animals need love too.",
-        2114 => "What did you just do to me?",
         8058 => "Help me!",
         8059 => "Don't miss!",
         8060 => "Keep pushing!",

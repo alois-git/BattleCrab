@@ -760,7 +760,7 @@ fn shout(world: &World, npc: i32, parameter: &str) {
 }
 
 /// `Creature.isInCombat()`: the attack stance is still up.
-fn in_combat(world: &World, oid: i32) -> bool {
+pub(super) fn in_combat(world: &World, oid: i32) -> bool {
     world
         .objects
         .get_component::<crate::model::components::combat::AttackState>(&oid)

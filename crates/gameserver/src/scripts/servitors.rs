@@ -3,7 +3,7 @@
 
 use crate::game_loop::npc::npc_id_of;
 use crate::game_loop::quests::{QuestCtx, QuestSound};
-use crate::game_loop::{helpers, servitor};
+use crate::game_loop::servitor;
 use crate::geo::distance;
 use crate::world::World;
 
@@ -52,14 +52,10 @@ pub(crate) fn on_killed(world: &mut World, servitor: i32, killer: i32) {
     let Some(master) = servitor::owner_of(world, servitor) else {
         return;
     };
-    let Some(client_id) = helpers::client_for_player(world, master) else {
-        return;
-    };
-    let Some(quest) = world.quests.by_name(TEST_OF_THE_SUMMONER) else {
-        return;
-    };
     let (in_progress, defeat) = (starting + 1, starting + 3);
-    let mut ctx = QuestCtx::new(world, client_id, master, killer, quest);
+    let Some(mut ctx) = QuestCtx::for_player(world, master, TEST_OF_THE_SUMMONER) else {
+        return;
+    };
     if !ctx.has_qs() || ctx.quest_items_count(CRYSTAL_OF_INPROGRESS_3RD) == 0 {
         return;
     }
