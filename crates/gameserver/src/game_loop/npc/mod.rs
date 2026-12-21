@@ -7,10 +7,8 @@ use crate::game_loop::items::cursed_weapon;
 use crate::game_loop::net::broadcast;
 use crate::game_loop::space::position::{maybe_position, region_cell_of, set_position_heading};
 use crate::game_loop::space::visibility;
-use crate::game_loop::valakas::VALAKAS;
 use crate::game_loop::{
     boss_respawn, grand_boss, quests, servitor, siege,
-    valakas,
 };
 use crate::model::Player;
 use crate::model::components::space::{Movement, RegionCell};
@@ -805,11 +803,6 @@ pub(crate) fn npc_do_die(world: &mut World, npc_oid: i32, killer_oid: i32) {
         }
         if npc_id == baium::BAIUM {
             baium::on_boss_killed(world, npc_oid);
-        }
-        // Valakas's `onKill` tail: the death cinematic, the exit cubes, and the
-        // 15-minute lair clear — like Antharas's.
-        if npc_id == VALAKAS {
-            valakas::on_valakas_killed(world, npc_oid);
         }
     }
 

@@ -20,6 +20,7 @@ use crate::scripts::baium::{self, BAIUM};
 use crate::scripts::core_boss::{CORE, CORE_SPAWN};
 use crate::scripts::dr_chaos::CHAOS_GOLEM;
 use crate::scripts::frintezza::FRINTEZZA;
+use crate::scripts::valakas::{self, VALAKAS};
 use crate::scripts::orfen::{self, ORFEN};
 use crate::scripts::queen_ant::{self, QUEEN_ANT};
 use crate::scripts::zaken::{self, ZAKEN, ZAKEN_SPAWN};
@@ -58,7 +59,7 @@ fn roar(world: &World, boss_oid: i32, sound: &str) {
 /// ever set WAITING before.
 pub(crate) fn dead_status(boss_id: i32) -> i32 {
     if boss_id == ANTHARAS
-        || boss_id == crate::game_loop::valakas::VALAKAS
+        || boss_id == VALAKAS
         || boss_id == BAIUM
         || boss_id == FRINTEZZA
     {
@@ -266,6 +267,7 @@ fn spawn_from_record(world: &mut World, boss_id: i32) {
     match boss_id {
         ANTHARAS => antharas::on_boss_spawned(world, oid),
         BAIUM => baium::resume_fight(world, oid),
+        VALAKAS => valakas::on_boss_spawned(world, oid),
         QUEEN_ANT => queen_ant::on_boss_spawned(world, oid),
         ORFEN => orfen::on_boss_spawned(world, oid),
         ZAKEN => zaken::on_boss_spawned(world, oid),

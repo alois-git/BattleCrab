@@ -441,6 +441,7 @@ mod tribe_support;
 mod tunatun;
 pub mod tutorial;
 pub mod tvt;
+pub mod valakas;
 mod valakas_teleporters;
 pub mod wyvern_manager;
 
@@ -880,6 +881,7 @@ pub fn build_registry(soul_crystal_npc_ids: Vec<i32>, berserker_kill_ids: Vec<i3
         Arc::new(clan_hall_auctioneer::ClanHallAuctioneer),
         Arc::new(clan_hall_door_manager::ClanHallDoorManager),
         Arc::new(clan_hall_manager::ClanHallManager),
+        Arc::new(valakas::Valakas),
         Arc::new(valakas_teleporters::ValakasTeleporters),
         Arc::new(core_boss::Core),
         Arc::new(dr_chaos::DrChaos),

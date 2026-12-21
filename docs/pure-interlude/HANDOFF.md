@@ -219,7 +219,7 @@ Merged into `pure-interlude` (each from an agent worktree branch, then verified:
   or `//spawn` places now brings the "Privates" of its template, as in CT_0's
   `Spawn`, and minions no longer appear behind walls. `GrandBoss.ini` is
   CT_0's now: other respawn times for every grand boss. Its keys
-  `*RecognizeHero` (except those of Antharas and Baium) and `DisableRaidBoss*FromPlayers` are
+  `*RecognizeHero` (except those of Antharas, Baium and Valakas) and `DisableRaidBoss*FromPlayers` are
   not read yet. Core and the golem are stored every five minutes and at
   shutdown; add a boss to `STORED_WHILE_ALIVE` in `grand_boss.rs` when it is
   re-ported, once it no longer respawns at its stored place.
@@ -312,6 +312,23 @@ Merged into `pure-interlude` (each from an agent worktree branch, then verified:
   the nest the 10-minute check stops and only the 53-minute limit ends the
   attempt; the bypass `Script Sailren TIME_OUT` ends a fight for anyone who
   can send it from the statue or cube.
+- AI/NPC: the boss Valakas re-ported (branch `npc-valakas`, 13 tests in
+  `game_loop/tests/valakas_tests.rs`). Between fights he waits invulnerable in
+  a hidden place; the first player through the Heart of Volcano starts the
+  wait (`ValakasWaitTime`), then he flies into the lair with CT_0's scene and
+  fights with his skill AI (a target among the players and servitors he sees,
+  Lava Skin, crowd skills when 20 players are near) and his regeneration.
+  `ValakasRecognizeHero` is read now. The script is `scripts/valakas.rs`; the
+  teleporter keeps its own entry count.
+  Differences from CT_0:
+  - The count of players let in (at most 200) starts again when Valakas comes
+    back or gives up a fight. CT_0 never resets it, so after 200 entries the
+    lair stays closed until a restart.
+  - He follows a target out of reach by walking to where it stands, again at
+    each skill tick, instead of CT_0's follow intention.
+  Kept from CT_0: after a fight nobody finished he waits at his resting place,
+  not invulnerable; like any monster he cannot cast while he walks, so a
+  regeneration tick can pass without a cast.
 - Next: the rest of the AI inventory (missing first, then re-ports of the
   Classic ones), then the missing systems below, one agent at a time.
   `dist/game/config` is still BattleCrab's Classic set: e.g.

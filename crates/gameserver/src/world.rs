@@ -251,6 +251,7 @@ pub struct World {
     pub baium: crate::scripts::baium::BaiumState,
     pub frintezza: crate::scripts::frintezza::FrintezzaState,
     pub sailren: crate::scripts::sailren::SailrenState,
+    pub valakas: crate::scripts::valakas::ValakasState,
     pub orfen: crate::scripts::orfen::OrfenState,
     pub queen_ant_larva: Option<i32>,
     pub zaken: crate::scripts::zaken::ZakenState,
@@ -356,7 +357,6 @@ pub struct World {
     /// spawn/death/window — so after 200 entries the lair locks until restart.
     /// Ported faithfully (the Core-minions precedent); the 200 cap and the
     /// Klein crowding htmls both read it.
-    pub valakas_entry_count: u32,
 
     /// The cursed weapons (Java `CursedWeaponsManager._cursedWeapons`), built at
     /// boot from `CursedWeapons.xml` config + the `cursed_weapons` state table
@@ -647,6 +647,7 @@ impl World {
             baium: Default::default(),
             frintezza: Default::default(),
             sailren: Default::default(),
+            valakas: Default::default(),
             orfen: Default::default(),
             queen_ant_larva: None,
             zaken: Default::default(),
@@ -680,7 +681,6 @@ impl World {
             crests: HashMap::new(),
             next_crest_id: 1,
             grand_bosses: HashMap::new(),
-            valakas_entry_count: 0,
             cursed_weapons: Vec::new(),
             castles: Vec::new(),
             sieges: HashMap::new(),

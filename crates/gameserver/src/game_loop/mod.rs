@@ -20,7 +20,7 @@ pub mod bench_api;
 // (scripts, death, net, scheduler dispatch) address them through this re-export.
 pub(crate) use npc::bosses::{
     boss_respawn, common, grand_boss,
-    raid_curse, valakas,
+    raid_curse,
 };
 mod boot;
 pub(crate) mod character;
