@@ -275,15 +275,21 @@ fn the_beats_keep_their_uneven_spacing() {
 }
 
 // ---------------------------------------------------------------------------
-// Slice 21: the entry flow wired — Klein → Heart of Volcano → beginning.
+// `ValakasTeleporters`: the way in, up to the start of the fight.
 // ---------------------------------------------------------------------------
 
-use crate::game_loop::valakas::{DORMANT, MAX_PEOPLE, VACUALITE};
+use crate::game_loop::valakas::{DORMANT, MAX_ENTRIES};
 use crate::scheduler::ScheduledTask;
+
+const VACUALITE: i32 = 7267;
+const KLEIN: i32 = 31540;
+const HEART_OF_VOLCANO: i32 = 31385;
+const TELEPORT_NPC_OID: i32 = NPC_OID + 101;
 
 /// A world with a DORMANT, spawned Valakas and the item template registered.
 fn entry_world() -> (World, db::CmdRx, UnboundedReceiver<LoginLinkCommand>) {
     let (mut world, db, l) = valakas_world();
+    world.data.root = crate::data::DIST_GAME.to_string();
     world.grand_bosses.get_mut(&VALAKAS).unwrap().status = DORMANT;
     add_test_npc(
         &mut world,
@@ -311,154 +317,141 @@ fn give_stone(world: &mut World, oid: i32) {
         .add_item(&data.item_data, 8_100_000 + oid, VACUALITE, 1);
 }
 
-/// Klein refuses a stoneless visitor (`31540-06`); with the stone, the player
-/// is teleported to the Hall of Flames and gains the `allowEnter` flag.
-#[test]
-fn klein_gates_the_antechamber_on_the_vacualite_stone() {
-    let (mut world, _db, _l) = entry_world();
-    let _rx = ingame_caster(&mut world, CID, PLAYER, 0, 0);
-
-    assert_eq!(
-        crate::game_loop::valakas::enter_hall_of_flames(&mut world, PLAYER),
-        Some("31540-06.htm"),
-        "no stone, no antechamber"
+/// The player's last page after sending `Script ValakasTeleporters <event>` to
+/// `npc_id`, next to the player.
+fn teleporter(
+    world: &mut World,
+    rx: &mut UnboundedReceiver<bytes::Bytes>,
+    npc_id: i32,
+    event: &str,
+) -> Option<String> {
+    let pos = *world.objects.get_component::<Position>(&PLAYER).unwrap();
+    add_test_npc(
+        world,
+        TELEPORT_NPC_OID,
+        npc_id,
+        "Folk",
+        70,
+        pos.x,
+        pos.y,
+        pos.z,
     );
+    drain(rx);
+    let link = format!("npc_{TELEPORT_NPC_OID}_Script ValakasTeleporters {event}");
+    handle_request_bypass_to_server(world, CID, &bypass_body(link.trim()));
+    served_html(rx)
+}
+
+fn allow_enter(world: &mut World, player: i32) {
+    set_quest_var(world, player, "ValakasTeleporters", "allowEnter", "1");
+}
+
+fn set_quest_var(world: &mut World, player: i32, quest: &str, var: &str, value: &str) {
+    world
+        .objects
+        .get_component_mut::<model::components::social::Quests>(&player)
+        .unwrap()
+        .0
+        .entry(quest.to_string())
+        .or_default()
+        .vars
+        .insert(var.to_string(), value.to_string());
+}
+
+fn status_of_valakas(world: &World) -> Option<i32> {
+    crate::game_loop::grand_boss::status(world, VALAKAS)
+}
+
+#[test]
+fn klein_takes_a_floating_stone_for_the_hall_of_flames() {
+    let (mut world, _db, _l) = entry_world();
+    let mut rx = ingame_caster(&mut world, CID, PLAYER, 0, 0);
+
+    let page = teleporter(&mut world, &mut rx, KLEIN, "ENTER").expect("the refusal");
+    assert!(page.contains("you'll need a Floating Stone"), "{page}");
 
     give_stone(&mut world, PLAYER);
-    assert_eq!(
-        crate::game_loop::valakas::enter_hall_of_flames(&mut world, PLAYER),
-        None,
-        "admitted"
-    );
-    let p = world
-        .objects
-        .get_component::<Position>(&PLAYER)
-        .copied()
-        .unwrap();
-    assert_eq!(
-        (p.x, p.y),
-        (183_813, -115_157),
-        "teleported to the Hall of Flames"
-    );
-    assert!((p.z - -3_303).abs() < 50, "z near the Hall floor: {}", p.z);
+    teleporter(&mut world, &mut rx, KLEIN, "ENTER");
+    assert_eq!(count_of_item(&world, PLAYER, VACUALITE), 0);
+    let p = *world.objects.get_component::<Position>(&PLAYER).unwrap();
+    assert_eq!((p.x, p.y), (183_813, -115_157), "in the Hall of Flames");
+
+    let page = teleporter(&mut world, &mut rx, HEART_OF_VOLCANO, "ENTER_LAIR");
+    assert_eq!(page, None, "Klein allowed the entry");
+    assert_eq!(world.valakas_entry_count, 1);
 }
 
-/// Klein's crowding html tracks the lifetime count across the thresholds.
 #[test]
-fn klein_shows_the_crowding_html_by_count() {
+fn klein_tells_how_many_have_entered() {
     let (mut world, _db, _l) = entry_world();
-    for (count, html) in [
-        (0, "31540-01.htm"),
-        (50, "31540-02.htm"),
-        (150, "31540-04.htm"),
-        (200, "31540-05.htm"),
+    let mut rx = ingame_caster(&mut world, CID, PLAYER, 0, 0);
+    for (count, text) in [
+        (0, "less than 50"),
+        (50, "between 50 and 100"),
+        (150, "between 150 and 200"),
+        (200, "over 200"),
     ] {
         world.valakas_entry_count = count;
-        assert_eq!(
-            crate::game_loop::valakas::klein_status_html(&world),
-            html,
-            "at {count}"
-        );
+        let page = teleporter(&mut world, &mut rx, KLEIN, "").expect("Klein's page");
+        assert!(page.contains(text), "at {count}: {page}");
     }
 }
 
-/// The Heart of Volcano refuses without the antechamber flag (`31385-04`),
-/// while fighting (`-02`), and at the cap (`-03`).
 #[test]
-fn the_heart_refuses_without_the_flag_or_when_locked() {
+fn the_heart_of_volcano_refuses() {
     let (mut world, _db, _l) = entry_world();
-    let _rx = ingame_caster(&mut world, CID, PLAYER, 0, 0);
+    let mut rx = ingame_caster(&mut world, CID, PLAYER, 0, 0);
 
-    assert_eq!(
-        crate::game_loop::valakas::heart_enter(&mut world, PLAYER),
-        Some("31385-04.htm"),
-        "no allowEnter flag"
+    let page = teleporter(&mut world, &mut rx, HEART_OF_VOLCANO, "ENTER_LAIR").unwrap();
+    assert!(
+        page.contains("You cannot enter"),
+        "not sent by Klein: {page}"
     );
 
+    allow_enter(&mut world, PLAYER);
     world.grand_bosses.get_mut(&VALAKAS).unwrap().status = FIGHTING;
-    assert_eq!(
-        crate::game_loop::valakas::heart_enter(&mut world, PLAYER),
-        Some("31385-02.htm"),
-        "fighting"
-    );
+    let page = teleporter(&mut world, &mut rx, HEART_OF_VOLCANO, "ENTER_LAIR").unwrap();
+    assert!(page.contains("The nest is full"), "fighting: {page}");
 
     world.grand_bosses.get_mut(&VALAKAS).unwrap().status = DORMANT;
-    world.valakas_entry_count = MAX_PEOPLE;
-    assert_eq!(
-        crate::game_loop::valakas::heart_enter(&mut world, PLAYER),
-        Some("31385-03.htm"),
-        "full"
-    );
+    world.valakas_entry_count = MAX_ENTRIES;
+    let page = teleporter(&mut world, &mut rx, HEART_OF_VOLCANO, "ENTER_LAIR").unwrap();
+    assert!(page.contains("Too many have entered"), "{page}");
+
+    let page = teleporter(&mut world, &mut rx, KLEIN, "ENTER_LAIR");
+    assert_eq!(page, None, "not on Klein's page");
 }
 
-/// The full first-entry arc: admitted into the lair, the count ticks, the
-/// FIRST entry arms `beginning` + WAITING, and a second entrant during the
-/// window does NOT re-arm the clock — the boss begins exactly once, on the
-/// first deadline.
+/// The first player to enter starts the 30 minutes until the fight. The second
+/// one does not start them again.
 #[test]
-fn the_first_entry_arms_beginning_and_the_second_does_not() {
+fn the_first_entry_starts_the_wait_for_valakas() {
     let (mut world, _db, _l) = entry_world();
-    let _rx = ingame_caster(&mut world, CID, PLAYER, 0, 0);
-    let _rx2 = ingame_caster(&mut world, 2, PLAYER + 1, 10, 0);
-    // Both have the antechamber flag (from Klein).
-    for oid in [PLAYER, PLAYER + 1] {
-        world
-            .objects
-            .get_component_mut::<model::components::player::PlayerVariables>(&oid)
-            .unwrap()
-            .0
-            .insert("VALAKAS_ALLOW_ENTER".into(), "1".into());
-    }
+    let mut rx = ingame_caster(&mut world, CID, PLAYER, 0, 0);
+    allow_enter(&mut world, PLAYER);
 
     let before = world.scheduler.len();
-    assert_eq!(
-        crate::game_loop::valakas::heart_enter(&mut world, PLAYER),
-        None,
-        "first admitted"
-    );
-    assert_eq!(world.valakas_entry_count, 1);
-    assert_eq!(
-        crate::game_loop::grand_boss::status(&world, VALAKAS),
-        Some(WAITING),
-        "WAITING"
-    );
-    assert_eq!(world.scheduler.len() - before, 1, "beginning armed once");
-    let pos = world
-        .objects
-        .get_component::<Position>(&PLAYER)
-        .copied()
-        .unwrap();
-    assert!((204_328..=204_928).contains(&pos.x), "in the lair: {pos:?}");
-    // The flag was consumed — a re-talk without a fresh Klein visit is refused.
-    assert_eq!(
-        crate::game_loop::valakas::heart_enter(&mut world, PLAYER),
-        Some("31385-04.htm"),
-        "flag consumed"
+    teleporter(&mut world, &mut rx, HEART_OF_VOLCANO, "ENTER_LAIR");
+    assert_eq!(status_of_valakas(&world), Some(WAITING));
+    assert_eq!(world.scheduler.len() - before, 1);
+    let pos = *world.objects.get_component::<Position>(&PLAYER).unwrap();
+    assert!((204_328..204_928).contains(&pos.x), "in the lair: {pos:?}");
+
+    let page = teleporter(&mut world, &mut rx, HEART_OF_VOLCANO, "ENTER_LAIR").unwrap();
+    assert!(
+        page.contains("You cannot enter"),
+        "Klein's leave is used up"
     );
 
-    // Second player enters mid-window: count ticks, no new timer.
-    let mid = world.scheduler.len();
-    assert_eq!(
-        crate::game_loop::valakas::heart_enter(&mut world, PLAYER + 1),
-        None,
-        "second admitted"
-    );
+    allow_enter(&mut world, PLAYER);
+    let waiting = world.scheduler.len();
+    teleporter(&mut world, &mut rx, HEART_OF_VOLCANO, "ENTER_LAIR");
     assert_eq!(world.valakas_entry_count, 2);
-    assert_eq!(world.scheduler.len(), mid, "the clock is NOT restarted");
+    assert_eq!(world.scheduler.len(), waiting);
 
-    // The window elapses → beginning fires → the cinematic runs (boss on the
-    // lair coords, ten beats scheduled).
-    let before_beats = world.scheduler.len();
     advance_ticks(&mut world, 30 * 60 * 10 + 5);
-    // begin_cinematic teleported the boss to the lair and armed the beats;
-    // running them out flips FIGHTING.
     advance_ticks(&mut world, 300);
-    assert_eq!(
-        crate::game_loop::grand_boss::status(&world, VALAKAS),
-        Some(FIGHTING),
-        "the fight began"
-    );
-    let _ = before_beats;
+    assert_eq!(status_of_valakas(&world), Some(FIGHTING));
 }
 
 /// The count NEVER resets across a kill+respawn cycle — Java's static
@@ -475,43 +468,6 @@ fn the_entry_count_never_resets() {
     assert_eq!(
         world.valakas_entry_count, 7,
         "a respawn does not reset the lifetime count"
-    );
-}
-
-/// The router e2e (the slice-20 lesson): the Heart of Volcano's dist-html
-/// `Quest ValakasTeleporters` bypass reaches the entry through the real bypass
-/// router and registered script — not a direct call.
-#[test]
-fn the_bypass_reaches_the_entry_through_the_router() {
-    let (mut world, _db, _l) = entry_world();
-    let _rx = ingame_caster(&mut world, CID, PLAYER, 0, 0);
-    world
-        .objects
-        .get_component_mut::<model::components::player::PlayerVariables>(&PLAYER)
-        .unwrap()
-        .0
-        .insert("VALAKAS_ALLOW_ENTER".into(), "1".into());
-    let heart_oid = NPC_OID + 101;
-    world.data.npc_data.insert_for_test({
-        let mut t = crate::data::npc_data::default_template(31385);
-        t.type_name = "Folk".into();
-        t
-    });
-    add_test_npc(&mut world, heart_oid, 31385, "Folk", 70, 20, 0, 0);
-    world
-        .objects
-        .add_components(&PLAYER, LastFolkNpc(heart_oid));
-
-    handle_request_bypass_to_server(&mut world, CID, &bypass_body("Quest ValakasTeleporters"));
-
-    assert_eq!(
-        world.valakas_entry_count, 1,
-        "the bypass admitted through the router"
-    );
-    assert_eq!(
-        crate::game_loop::grand_boss::status(&world, VALAKAS),
-        Some(WAITING),
-        "WAITING set"
     );
 }
 

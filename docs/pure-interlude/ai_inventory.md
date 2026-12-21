@@ -11,7 +11,7 @@ Status:
 - **missing**: nothing in BattleCrab yet.
 - **custom**: CT_0 custom/event content, off by default; lowest priority.
 
-Counts: classic 20, ct0 81, custom 21, missing 30.
+Counts: classic 15, ct0 86, custom 21, missing 30.
 
 BattleCrab scripts with **no CT_0 counterpart** (Classic-only, their html is
 not in the CT_0 dist, so their NPCs are silent; HuntingGroundsTeleport,
@@ -107,12 +107,12 @@ GatekeeperSpirit and the Seven Signs NPCs wait for the Seven Signs system): `cav
 | `ai/others/SeeThroughSilentMove.java` | 71 | ct0 | `scripts/monster_ais.rs` |
 | `ai/others/SelfExplosionMonsters.java` | 95 | ct0 | `scripts/monster_ais.rs` |
 | `ai/others/Selina/Selina.java` | 170 | ct0 | `scripts/selina.rs` |
-| `ai/others/Servitors/Servitors.java` | 147 | classic | `scheduler.rs`, `game_loop/servitor/ai.rs` |
-| `ai/others/Servitors/SinEater.java` | 215 | classic | `scheduler.rs`, `game_loop/servitor/pet.rs` |
+| `ai/others/Servitors/Servitors.java` | 147 | ct0 | `scripts/servitors.rs` |
+| `ai/others/Servitors/SinEater.java` | 215 | ct0 | `scripts/sin_eater.rs` |
 | `ai/others/SevenSignsDungeonGuard.java` | 227 | missing |  |
 | `ai/others/SiegeGuards.java` | 287 | missing |  |
-| `ai/others/Spawns/DayNightSpawns.java` | 135 | classic | `game_loop/upkeep/game_time.rs`, `game_loop/admin/spawn.rs` |
-| `ai/others/Spawns/NoRandomActivity.java` | 80 | classic | `game_loop/npc/mod.rs`, `game_loop/npc/spawn_scripts.rs` |
+| `ai/others/Spawns/DayNightSpawns.java` | 135 | ct0 | `game_loop/npc/spawn_scripts.rs` |
+| `ai/others/Spawns/NoRandomActivity.java` | 80 | ct0 | `game_loop/npc/spawn_scripts.rs` |
 | `ai/others/SpecialSkillMonsters.java` | 75 | ct0 | `scripts/monster_ais.rs` |
 | `ai/others/SummonPrivatesOnDeath.java` | 79 | ct0 | `scripts/monster_ais.rs` |
 | `ai/others/SymbolMaker/SymbolMaker.java` | 118 | ct0 | `scripts/misc_npcs.rs` |
@@ -121,7 +121,7 @@ GatekeeperSpirit and the Seven Signs NPCs wait for the Seven Signs system): `cav
 | `ai/others/TimakOrcTroopLeader.java` | 99 | ct0 | `scripts/mob_behaviours.rs` |
 | `ai/others/TownPets/TownPets.java` | 129 | ct0 | `scripts/town_pets.rs` |
 | `ai/others/TurekOrcs.java` | 218 | missing | needs onMoveFinished, onEventReceived/broadcastEvent and disableCoreAI |
-| `ai/others/ValakasTeleporters/ValakasTeleporters.java` | 240 | classic | `world.rs`, `game_loop/npc/bosses/valakas.rs` |
+| `ai/others/ValakasTeleporters/ValakasTeleporters.java` | 240 | ct0 | `scripts/valakas_teleporters.rs`, `game_loop/npc/bosses/valakas.rs` |
 | `ai/others/VarkaKetra.java` | 267 | ct0 | `scripts/varka_ketra.rs` |
 | `ai/others/VillageMaster/AllianceMaster/AllianceMaster.java` | 130 | ct0 | `scripts/alliance_master.rs`, `game_loop/clans/alliance.rs` |
 | `ai/others/VillageMaster/ClanMaster/ClanMaster.java` | 664 | ct0 | `scripts/clan_master.rs`, `game_loop/clans/` |

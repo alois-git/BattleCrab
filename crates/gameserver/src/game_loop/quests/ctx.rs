@@ -80,7 +80,7 @@ pub(crate) fn add_quest_exp_and_sp(world: &mut World, player: i32, exp: i64, sp:
 }
 
 impl<'w> QuestCtx<'w> {
-    pub(super) fn new(
+    pub(crate) fn new(
         world: &'w mut World,
         client_id: u32,
         player: i32,

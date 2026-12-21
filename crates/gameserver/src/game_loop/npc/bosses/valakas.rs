@@ -14,7 +14,6 @@
 //! the 60 s `regen_task` (escalating self-heal + a 15-min-idle reset) and the
 //! 2 s `skill_task` combat-skill AI (his breath/AoE/utility skills) are ported.
 
-use crate::game_loop::character::inventory;
 use crate::game_loop::common::players_in_lair_oids;
 use crate::game_loop::space::position;
 use crate::game_loop::space::position::maybe_position;
@@ -610,77 +609,37 @@ fn broadcast_to_lair(world: &World, pkt: &[u8]) {
 }
 
 // ---------------------------------------------------------------------------
-// The entry flow (Java `ai/others/ValakasTeleporters`), reached through
-// `scripts::valakas_teleporters`. Slice 15 built the cinematic and never wired
-// a caller; this is the caller.
+// The way in and out, used by `scripts::valakas_teleporters`
 // ---------------------------------------------------------------------------
 
-/// The 200-player lifetime cap (Java `playerCount >= 200`).
-pub const MAX_PEOPLE: u32 = 200;
-/// `VACUALITE_FLOATING_STONE` — Klein's entry ticket.
-pub const VACUALITE: i32 = 7267;
-/// Java `qs.set("allowEnter", "1")` — the antechamber → lair gate flag.
-const ALLOW_ENTER: &str = "VALAKAS_ALLOW_ENTER";
+/// Players who may enter the lair until the server restarts.
+pub const MAX_ENTRIES: u32 = 200;
 
-const HALL_OF_FLAMES: (i32, i32, i32) = (183_813, -115_157, -3_303);
-/// `TELEPORT_INTO_VALAKAS_LAIR` — the base, offset by `rnd(600)` in x/y.
+/// Players land up to 600 from here in x and y.
 const LAIR_ENTRY: (i32, i32, i32) = (204_328, -111_874, 70);
-/// `TELEPORT_OUT_OF_VALAKAS_LAIR` — the base, offset by `rnd(500)` in x/y.
+/// Players land up to 500 from here in x and y.
 const LAIR_EXIT: (i32, i32, i32) = (150_037, -57_720, -2_976);
 
-/// The live Valakas NPC, if one stands in the world.
 pub(crate) fn find_valakas(world: &World) -> Option<i32> {
     crate::game_loop::grand_boss::find_spawned(world, VALAKAS)
 }
 
-/// Watcher Klein's `on_talk` — the crowding message by lifetime entry count
-/// (Java's `31540-01`..`-05` ladder). No teleport here; the antechamber
-/// teleport is the `31540` sub-event.
-pub(crate) fn klein_status_html(world: &World) -> &'static str {
-    match world.valakas_entry_count {
-        n if n < 50 => "31540-01.htm",
-        n if n < 100 => "31540-02.htm",
-        n if n < 150 => "31540-03.htm",
-        n if n < MAX_PEOPLE => "31540-04.htm",
-        _ => "31540-05.htm",
-    }
+pub(crate) fn is_lair_open(world: &World) -> bool {
+    matches!(
+        crate::game_loop::grand_boss::status(world, VALAKAS),
+        Some(DORMANT | WAITING)
+    )
 }
 
-/// Klein's `31540` sub-event — the Vacualite check, the Hall of Flames
-/// teleport, and the `allowEnter` grant. Returns the refusal html, or `None`
-/// when teleported (Java returns `""`, i.e. close the window).
-pub(crate) fn enter_hall_of_flames(world: &mut World, player_oid: i32) -> Option<&'static str> {
-    if inventory::count_of(world, player_oid, VACUALITE) < 1 {
-        return Some("31540-06.htm");
-    }
-    teleport_player_rand(world, player_oid, HALL_OF_FLAMES, 0);
-    helpers::set_player_var_int(world, player_oid, ALLOW_ENTER, 1);
-    None
+pub(crate) fn is_fighting(world: &World) -> bool {
+    crate::game_loop::grand_boss::status(world, VALAKAS) == Some(FIGHTING)
 }
 
-/// Heart of Volcano's `on_talk` — the lair door. Returns the refusal html, or
-/// `None` when admitted (the teleport is the reply).
-pub(crate) fn heart_enter(world: &mut World, player_oid: i32) -> Option<&'static str> {
-    match crate::game_loop::grand_boss::status(world, VALAKAS) {
-        // DORMANT / WAITING — entry open.
-        Some(DORMANT) | Some(WAITING) => {}
-        Some(FIGHTING) => return Some("31385-02.htm"),
-        // DEAD (or no record) — the regen/dead window.
-        _ => return Some("31385-01.htm"),
-    }
-    if world.valakas_entry_count >= MAX_PEOPLE {
-        return Some("31385-03.htm");
-    }
-    if helpers::player_var_int(world, player_oid, ALLOW_ENTER, 0) != 1 {
-        return Some("31385-04.htm");
-    }
-    // Admitted: consume the flag, teleport in, and count the entry.
-    helpers::unset_player_var(world, player_oid, ALLOW_ENTER);
+/// Takes the player into the lair. The first one starts the wait for Valakas.
+pub(crate) fn enter_lair(world: &mut World, player_oid: i32) {
     teleport_player_rand(world, player_oid, LAIR_ENTRY, 600);
     world.valakas_entry_count += 1;
 
-    // The FIRST entry (DORMANT) starts the 30-minute window; a later entrant
-    // during WAITING must not re-arm it (Java only arms on `status == 0`).
     if crate::game_loop::grand_boss::status(world, VALAKAS) == Some(DORMANT) {
         crate::game_loop::grand_boss::set_status(world, VALAKAS, WAITING);
         let wait_secs = world.cfg.grand_boss.valakas_wait_minutes.max(1) as u64 * 60;
@@ -689,7 +648,6 @@ pub(crate) fn heart_enter(world: &mut World, player_oid: i32) -> Option<&'static
             ScheduledTask::ValakasBeginning,
         );
     }
-    None
 }
 
 /// `"beginning"` — the window elapsed: Valakas takes the lair and the entry

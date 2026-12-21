@@ -167,8 +167,8 @@ pub(crate) fn apply_due_tasks(world: &mut World) {
             ScheduledTask::MammonRelocate { npc_id } => {
                 area::relocate_mammon(world, npc_id);
             }
-            ScheduledTask::SinEaterTalk { pet_oid } => {
-                crate::scripts::sin_eater::handle_talk_beat(world, pet_oid);
+            ScheduledTask::SinEaterTalk { owner } => {
+                crate::scripts::sin_eater::handle_chatter(world, owner);
             }
             ScheduledTask::GuardRandomWalk { npc_oid } => {
                 area::handle_guard_random_walk(world, npc_oid);

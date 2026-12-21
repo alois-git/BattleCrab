@@ -1,127 +1,116 @@
-//! `ai/others/Servitors/SinEater` — the Sin Eater's running commentary.
-//!
-//! Pure flavour, but it is the one pet in the game with a voice, and the
-//! hooks are all one-liners on paths that already exist: the pet summon, the
-//! damage entry, the pet-death penalty, plus a 60 s chatter beat.
-//!
-//! Java hangs these off `addSummonSpawnId` / `ON_CREATURE_ATTACKED` /
-//! `ON_CREATURE_DEATH` / `onSummonTalk`; this port has no summon-event
-//! registry, so each site calls in directly.
+//! `ai/others/Servitors/SinEater`: the Sin Eater comments on everything its
+//! owner does.
 
-use crate::game_loop::net::broadcast;
-use crate::game_loop::space::position::region_cell_of;
-use crate::model::npc::Npc;
-use crate::network::server_packets;
+use crate::game_loop::npc::npc_id_of;
+use crate::game_loop::npc::say::npc_say_text;
+use crate::game_loop::servitor;
 use crate::scheduler::ScheduledTask;
 use crate::world::World;
 
-/// The Sin Eater's npc/display id.
-pub(crate) const SIN_EATER: i32 = 12564;
+const SIN_EATER: i32 = 12564;
+const CHATTER_TICKS: u64 = 60 * 10;
 
-/// `startQuestTimer("TALK", 60000, …)`, in ticks.
-const TALK_BEAT_TICKS: u64 = 600;
-
-/// `onSummonSpawn` — one of two greetings, then the chatter beat starts.
-pub(crate) fn on_spawn(world: &mut World, pet_oid: i32) {
-    if !is_sin_eater(world, pet_oid) {
-        return;
-    }
-    let line = if world.roll(2) == 0 { 42231 } else { 42232 };
-    say(world, pet_oid, line);
-    world.scheduler.schedule(
-        world.tick + TALK_BEAT_TICKS,
-        ScheduledTask::SinEaterTalk { pet_oid },
-    );
+/// On the owner while the chatter timer runs.
+#[derive(Debug, Clone, Copy, bevy_ecs::component::Component)]
+pub(crate) struct SinEaterChatter {
+    next_tick: u64,
 }
 
-/// The `"TALK"` beat: a 30 % chance of one of five gripes, then re-arm. Stops
-/// when the pet is gone (Java cancels the timer when the owner has no pet).
-pub(crate) fn handle_talk_beat(world: &mut World, pet_oid: i32) {
-    if !is_sin_eater(world, pet_oid) {
-        return;
-    }
-    if world.roll(100) < 30 {
-        let line = match world.roll(100) {
-            0..=19 => 42243,
-            20..=39 => 42244,
-            40..=59 => 42245,
-            60..=79 => 42246,
-            _ => 42247,
-        };
-        say(world, pet_oid, line);
-    }
-    world.scheduler.schedule(
-        world.tick + TALK_BEAT_TICKS,
-        ScheduledTask::SinEaterTalk { pet_oid },
-    );
+pub(crate) fn is_sin_eater(world: &World, pet: i32) -> bool {
+    npc_id_of(world, pet) == Some(SIN_EATER)
 }
 
-/// `ON_CREATURE_ATTACKED` — a 30 % chance of complaining about the hit.
-pub(crate) fn on_attacked(world: &mut World, pet_oid: i32) {
-    if !is_sin_eater(world, pet_oid) || world.roll(100) >= 30 {
+pub(crate) fn on_spawn(world: &mut World, pet: i32) {
+    if !is_sin_eater(world, pet) {
         return;
     }
-    let line = match world.roll(100) {
-        0..=34 => 42233,
-        35..=69 => 42234,
-        _ => 42235,
+    let greeting = if world.roll(2) == 0 {
+        "Hey, it seems like you need my help, doesn't it?"
+    } else {
+        "Almost got it... Ouch! Stop! Damn these bloody manacles!"
     };
-    say(world, pet_oid, line);
+    npc_say_text(world, pet, greeting);
+    if let Some(owner) = servitor::owner_of(world, pet)
+        && !world.objects.has_component::<SinEaterChatter>(&owner)
+    {
+        schedule_chatter(world, owner);
+    }
 }
 
-/// `ON_CREATURE_DEATH` — always one of three parting shots.
-pub(crate) fn on_death(world: &mut World, pet_oid: i32) {
-    if !is_sin_eater(world, pet_oid) {
-        return;
-    }
-    let line = match world.roll(100) {
-        0..=29 => 42236,
-        30..=69 => 42237,
-        _ => 42238,
-    };
-    say(world, pet_oid, line);
-}
-
-/// Java's `onSummonTalk` — the owner interacting with their own Sin Eater
-/// has a 10 % chance of one of four more lines, 25 % each (strings
-/// 42239–42242). Reached from `interact_with_npc`'s own-summon branch, the
-/// port's `ON_PLAYER_SUMMON_TALK`.
-pub(crate) fn on_summon_talk(world: &mut World, pet_oid: i32) {
-    if !is_sin_eater(world, pet_oid) {
-        return;
-    }
-    if world.roll(100) >= 10 {
-        return;
-    }
-    let line = match world.roll(100) {
-        0..=24 => 42239,
-        25..=49 => 42240,
-        50..=74 => 42241,
-        _ => 42242,
-    };
-    say(world, pet_oid, line);
-}
-
-pub(crate) fn is_sin_eater(world: &World, pet_oid: i32) -> bool {
+fn schedule_chatter(world: &mut World, owner: i32) {
+    let next_tick = world.tick + CHATTER_TICKS;
     world
         .objects
-        .get_component::<Npc>(&pet_oid)
-        .is_some_and(|n| n.npc_id == SIN_EATER)
+        .add_components(&owner, SinEaterChatter { next_tick });
+    world
+        .scheduler
+        .schedule(next_tick, ScheduledTask::SinEaterTalk { owner });
 }
 
-/// `summon.broadcastPacket(new NpcSay(objectId, NPC_GENERAL, id, string))`.
-fn say(world: &World, pet_oid: i32, npc_string_id: i32) {
-    let Some(region) = region_cell_of(world, pet_oid) else {
+/// The chatter goes on for as long as the owner has any summon. CT_0 does not
+/// check which one, so a summon that replaces the Sin Eater takes over its lines.
+pub(crate) fn handle_chatter(world: &mut World, owner: i32) {
+    let is_current_timer = world
+        .objects
+        .get_component::<SinEaterChatter>(&owner)
+        .is_some_and(|c| c.next_tick == world.tick);
+    if !is_current_timer {
+        return;
+    }
+    let summon = servitor::servitor_of(world, owner).or_else(|| servitor::pet_of(world, owner));
+    let Some(summon) = summon else {
+        world.objects.remove_component::<SinEaterChatter>(&owner);
         return;
     };
-    let Some(pkt) = crate::game_loop::npc::say::npc_string_packet(
-        pet_oid,
-        SIN_EATER,
-        server_packets::CHAT_NPC_GENERAL,
-        npc_string_id,
-        None,
-    ) else {
+    if world.roll(100) < 30 {
+        let line = match world.roll(100) {
+            0..20 => "Yawwwwn! It's so boring here. We should go and find some action!",
+            20..40 => "Hey, if you continue to waste time you will never finish your penance!",
+            40..60 => "I know you don't like me. The feeling is mutual!",
+            60..80 => "I need a drink.",
+            _ => {
+                "Oh, this is dragging on too long... At this rate I won't make it home before the seven seals are broken."
+            }
+        };
+        npc_say_text(world, summon, line);
+    }
+    schedule_chatter(world, owner);
+}
+
+pub(crate) fn on_attacked(world: &mut World, pet: i32) {
+    if !is_sin_eater(world, pet) || world.roll(100) >= 30 {
         return;
+    }
+    let line = match world.roll(100) {
+        0..35 => "Oh, that smarts!",
+        35..70 => "Hey, master! Pay attention! I'm dying over here!",
+        _ => "What have I done to deserve this?",
     };
-    broadcast::broadcast_near_region(world, region, &pkt);
+    npc_say_text(world, pet, line);
+}
+
+pub(crate) fn on_death(world: &mut World, pet: i32) {
+    if !is_sin_eater(world, pet) {
+        return;
+    }
+    let line = match world.roll(100) {
+        0..30 => "Oh, this is just great! What are you going to do now?",
+        30..70 => "You inconsiderate moron! Can't you even take care of little old me?!",
+        _ => "Oh no! The man who eats one's sins has died! Penitence is further away~!",
+    };
+    npc_say_text(world, pet, line);
+}
+
+/// The owner talks to the Sin Eater.
+pub(crate) fn on_summon_talk(world: &mut World, pet: i32) {
+    if !is_sin_eater(world, pet) || world.roll(100) >= 10 {
+        return;
+    }
+    let line = match world.roll(100) {
+        0..25 => "Using a special skill here could trigger a bloodbath!",
+        25..50 => "Hey, what do you expect of me?",
+        50..75 => "Ugggggh! Push! It's not coming out!",
+        _ => "Ah, I missed the mark!",
+    };
+    npc_say_text(world, pet, line);
 }

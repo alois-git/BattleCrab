@@ -612,9 +612,9 @@ pub enum ScheduledTask {
     GuardRandomWalk {
         npc_oid: i32,
     },
-    /// `ai/others/Servitors/SinEater`: the pet's 60 s chatter beat.
+    /// The Sin Eater's chatter, once a minute.
     SinEaterTalk {
-        pet_oid: i32,
+        owner: i32,
     },
     /// The in-game day/night watch (Java `OnDayNightChange` listeners):
     /// fires the transition scripts when the flag flips. Reschedules itself,

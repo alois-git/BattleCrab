@@ -195,6 +195,13 @@ Merged into `pure-interlude` (each from an agent worktree branch, then verified:
   rider has 5 seconds to leave the battlefield. `AllowRideWyvernDuringSiege`
   is now False, as in CT_0. Not ported: the same forced dismount in no-landing
   zones (`NoLandingZone.onEnter`).
+- AI/NPC: DayNightSpawns, NoRandomActivity, Servitors, SinEater and
+  ValakasTeleporters re-ported (branch `npc-spawns-servitors`). The links to
+  the Hall of Flames, the lair of Valakas and out of it work again, and Klein
+  takes the Floating Stone. Kept from CT_0: a servitor killed in a duel of
+  quest 230 costs crystals only while its master holds crystal 3371, and four
+  of the six opponents take the crystals of another duel. Not ported: the
+  30 seconds a player gets to enter the zone of Valakas (`BossZone`).
 - Next: the rest of the AI inventory (missing first, then re-ports of the
   Classic ones), then the missing systems below, one agent at a time.
   `dist/game/config` is still BattleCrab's Classic set: e.g.
