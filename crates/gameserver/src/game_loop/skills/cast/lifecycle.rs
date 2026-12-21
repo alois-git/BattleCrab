@@ -379,10 +379,10 @@ pub(crate) fn handle_skill_finish(world: &mut World, player_object_id: i32, cast
     }
 
     // Hold the cast slot for the cool phase (`stopCasting(false)` after
-    // `_coolTime`), freeing inline when there's nothing to wait out.
+    // `_coolTime`), ending inline when there's nothing to wait out.
     let cool_ticks = ms_to_ticks(cast.cool_ms);
     if cool_ticks == 0 {
-        stop_casting(world, player_object_id);
+        handle_cast_end(world, player_object_id, cast_seq);
     } else {
         world.scheduler.schedule(
             world.tick + cool_ticks,
@@ -394,7 +394,8 @@ pub(crate) fn handle_skill_finish(world: &mut World, player_object_id: i32, cast
     }
 }
 
-/// `SkillCaster.run`'s terminal `stopCasting(false)` — the cool phase ended.
+/// `SkillCaster.run`'s terminal `stopCasting(false)` — the cool phase ended, or
+/// there was none.
 pub(crate) fn handle_cast_end(world: &mut World, player_object_id: i32, cast_seq: u64) {
     let Some(cast) = live_cast(world, player_object_id, cast_seq) else {
         return;

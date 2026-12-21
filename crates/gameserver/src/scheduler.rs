@@ -596,8 +596,12 @@ pub enum ScheduledTask {
     /// Forge of the Gods: the 15 s `"refresh"` beat that resets the
     /// Lavasaurus escalation counter; reschedules itself.
     FogRefresh,
-    /// A tamed beast's time with its owner is over.
-    TamedBeastLeaves {
+    /// Every minute a tamed beast eats spice, or leaves after a while.
+    TamedBeastMeal {
+        beast_oid: i32,
+    },
+    /// Every 5 s a tamed beast looks whether its owner needs a buff.
+    TamedBeastBuff {
         beast_oid: i32,
     },
     /// A tamed beast's 1 s follow beat — trot after the tamer, vanish if

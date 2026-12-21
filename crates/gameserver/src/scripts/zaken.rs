@@ -5,14 +5,14 @@ use std::collections::HashMap;
 
 use crate::game_loop::combat::death;
 use crate::game_loop::npc::bosses::common::in_boss_zone;
-use crate::game_loop::npc::{ai, cast, doors, minions};
+use crate::game_loop::npc::{self, ai, cast, doors, minions};
 use crate::game_loop::quests::{QuestCtx, QuestScript};
 use crate::game_loop::skills::abnormal::has_buff;
 use crate::game_loop::space::position::pos_of;
 use crate::game_loop::upkeep::game_time::game_time_minutes;
 use crate::geo::distance::{distance_2d_xy, distance_3d, within_2d};
 use crate::model::Player;
-use crate::model::npc::{AggroList, NpcAi, NpcIntention};
+use crate::model::npc::{AggroList, Npc, NpcAi, NpcIntention};
 use crate::world::World;
 
 pub(crate) const ZAKEN: i32 = 29022;
@@ -179,6 +179,7 @@ struct DeadMinion {
 pub struct ZakenState {
     zaken: Option<i32>,
     next_wave: usize,
+    crew: Vec<i32>,
     dead_minions: HashMap<i32, DeadMinion>,
     /// Where Zaken moves to, or where he was at the last check.
     destination: (i32, i32, i32),
@@ -222,19 +223,25 @@ fn random_place(ctx: &QuestCtx) -> (i32, i32, i32) {
     (x + ctx.roll(ROOM_SIZE), y + ctx.roll(ROOM_SIZE), z)
 }
 
+fn spawn_crew_member(ctx: &mut QuestCtx, npc_id: i32, (x, y, z): (i32, i32, i32), heading: i32) {
+    if let Some(member) = ctx.add_spawn(npc_id, x, y, z, heading, false, 0) {
+        ctx.world.zaken.crew.push(member);
+    }
+}
+
 fn spawn_next_wave(ctx: &mut QuestCtx) {
     let wave = ctx.world.zaken.next_wave;
     ctx.world.zaken.next_wave += 1;
     if let Some(&(npc_id, count)) = RANDOM_WAVES.get(wave) {
         for _ in 0..count {
-            let (x, y, z) = random_place(ctx);
+            let place = random_place(ctx);
             let heading = ctx.roll(FULL_TURN);
-            ctx.add_spawn(npc_id, x, y, z, heading, false, 0);
+            spawn_crew_member(ctx, npc_id, place, heading);
         }
     } else if let Some(deck) = DECK_WAVES.get(wave - RANDOM_WAVES.len()) {
         for &(npc_id, x, y, z) in deck.iter() {
             let heading = ctx.roll(FULL_TURN);
-            ctx.add_spawn(npc_id, x, y, z, heading, false, 0);
+            spawn_crew_member(ctx, npc_id, (x, y, z), heading);
         }
     } else {
         let zaken = ctx.npc;
@@ -279,6 +286,18 @@ fn stay_here(ctx: &mut QuestCtx) {
 fn move_to_random_place(ctx: &mut QuestCtx) {
     ctx.world.zaken.destination = random_place(ctx);
     cast_on_self(ctx, INSTANT_MOVE);
+}
+
+fn arrive_at_destination(ctx: &mut QuestCtx) {
+    let zaken = ctx.npc;
+    let (x, y, z) = ctx.world.zaken.destination;
+    let z = ctx.world.geo.get_height(x, y, z);
+    // Or he walks back to where he was as soon as he has no enemy.
+    if let Some(npc) = ctx.world.objects.get_component_mut::<Npc>(&zaken) {
+        npc.spawn_loc = (x, y, z);
+    }
+    npc::relocate_npc(ctx.world, zaken, x, y, z, 0);
+    ai::set_active_intention(ctx.world, zaken);
 }
 
 /// `TIMER_MAIN`.
@@ -445,17 +464,20 @@ impl QuestScript for Zaken {
                     .and_then(|oid| oid.parse().ok())
                     .and_then(|oid: i32| ctx.world.zaken.dead_minions.remove(&oid));
                 if let Some(minion) = dead_minion {
-                    let (x, y, z) = minion.place;
-                    ctx.add_spawn(minion.npc_id, x, y, z, minion.heading, false, 0);
+                    spawn_crew_member(ctx, minion.npc_id, minion.place, minion.heading);
                 }
             }
         }
     }
 
     fn on_spell_finished(&self, ctx: &mut QuestCtx, skill_id: i32) {
+        // CT_0's script hears nothing of the skills Zaken casts on himself, so
+        // there he never moves.
+        if skill_id == INSTANT_MOVE {
+            arrive_at_destination(ctx);
+            return;
+        }
         let player = ctx.player;
-        // CT_0 bug, kept: the script hears nothing of the skills Zaken casts on
-        // himself, so INSTANT_MOVE never takes him to `destination`.
         if player == 0 {
             return;
         }
@@ -483,6 +505,10 @@ impl QuestScript for Zaken {
             for minion in state.dead_minions.keys() {
                 ctx.cancel_script_timer(&format!("RESPAWN_MINION:{minion}"), npc_oid, 0);
             }
+            // CT_0 leaves the crew aboard, and the next Zaken brings a new one.
+            for member in state.crew {
+                ctx.delete_npc_oid(member);
+            }
             return;
         }
         let (Some(zaken), Some((x, y, z, heading))) =
@@ -495,6 +521,7 @@ impl QuestScript for Zaken {
             place: (x, y, z),
             heading,
         };
+        ctx.world.zaken.crew.retain(|&member| member != npc_oid);
         ctx.world.zaken.dead_minions.insert(npc_oid, minion);
         let delay_ms = (30 + ctx.roll(60)) as u64 * 1000;
         ctx.start_script_timer(

@@ -205,20 +205,13 @@ Merged into `pure-interlude` (each from an agent worktree branch, then verified:
 - AI/NPC: FeedableBeasts and PrimevalIsle re-ported (branch
   `npc-beasts-primeval`). A wild beast that grows now comes back later at its
   spawn (it was lost before), and taming one counts for quests 20 and 655.
-  Kept from CT_0: a tamed beast only follows its owner, for six minutes. Two
-  bugs stop it from eating spice (which would let it stay up to 20 minutes)
-  and from buffing, healing or recharging its owner; they are described in
-  `servitor/tamed_beast.rs`. The Anesthesia Sprigant only casts in a fight,
+  The Anesthesia Sprigant only casts in a fight,
   because its skill needs a target. New: `npc/cast.rs::do_cast`, with the
   target and range checks of CT_0's `doCast`.
 - AI/NPC: FourSepulchers re-ported (branch `npc-four-sepulchers`). A party now
   enters between minute 55 and the full hour, and is sent to town at minute 50
   of the next hour. Before, it could enter at any time and had 60 minutes.
-  Kept from CT_0: each sepulcher can only be played once per server start.
-  Its progress is never reset, because CT_0 resets the sepulcher the leader
-  stands in while the leader is still outside, and a hall gatekeeper opens his
-  gate only once. To fix it, use the sepulcher of the manager in `enter` and
-  reset the script value of its gatekeepers. New: `Npc::core_ai_disabled`
+  New: `Npc::core_ai_disabled`
   (CT_0's `disableCoreAI`).
 - AI/NPC: the bosses Core and Dr. Chaos re-ported (branch `npc-core-dr-chaos`).
   Core has its 17 minions (it had 3), brings back those that leave its room,
@@ -236,12 +229,21 @@ Merged into `pure-interlude` (each from an agent worktree branch, then verified:
   now stops walking; before, it went on along its old path. A dead minion only
   brings back itself, not all the others that are missing.
   CT_0 bugs, kept:
-  - Zaken's own teleport (skill 4222) never moves him, by day or by night.
-  - The Raikel Leos that Orfen brings do not come back when they are killed.
   - Riba Iren never heals Orfen because she herself is wounded.
   - Queen Ant does not move the players out of her nest when she appears.
-  - Zaken never comes to help his crew, and his crew stays when he dies, so
-    each respawn adds up to 94 more.
+  - Zaken never comes to help his crew.
+- CT_0 bugs fixed on purpose, at the user's request (branch
+  `npc-fix-ct0-bugs`). Keep these differences when comparing with the Java:
+  - Each of the Four Sepulchers can be played again (CT_0: once per server
+    start).
+  - Zaken's own teleport (skill 4222) moves him, and his spawn point with him.
+  - Zaken's crew leaves when he dies.
+  - Orfen's Raikel Leos return six minutes after they are killed.
+  - A tamed beast eats one of its spice a minute and then stays 30 minutes
+    instead of 6. It buffs, heals and recharges its owner, and weakens those
+    who attack a healthy owner.
+  Fixed in the port itself: a script now also hears of the end of a cast that
+  has no cool time (`on_spell_finished`).
 - Next: the rest of the AI inventory (missing first, then re-ports of the
   Classic ones), then the missing systems below, one agent at a time.
   `dist/game/config` is still BattleCrab's Classic set: e.g.

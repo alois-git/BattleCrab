@@ -813,7 +813,7 @@ fn a_tame_beast_stays_six_minutes_or_until_a_teleport() {
         z: 0,
         heading: 0,
     };
-    crate::game_loop::servitor::tamed_beast::spawn(&mut world, FIGHTERS_BEAST, 5001, place);
+    crate::game_loop::servitor::tamed_beast::spawn(&mut world, FIGHTERS_BEAST, 5001, place, 6643);
     crate::game_loop::death::teleport_player(&mut world, 5001, 500, 0, 0);
     assert_eq!(npc_count(&mut world, FIGHTERS_BEAST), 0);
 }

@@ -41,6 +41,29 @@ fn orfen_brings_four_raikel_leos_that_leave_with_her() {
 }
 
 #[test]
+fn a_killed_raikel_leos_returns_after_six_minutes_while_orfen_lives() {
+    let ((mut world, _db, _link), orfen) = orfen_world();
+    let _rx = player_from_orfen(&mut world, 100);
+    let minions = npcs_of(&mut world, RAIKEL_LEOS);
+    let fell_at = place_of(&world, minions[0]);
+
+    kill(&mut world, minions[0], PLAYER);
+    advance_ticks(&mut world, 3590);
+    assert_eq!(npc_count(&mut world, RAIKEL_LEOS), 3);
+    advance_ticks(&mut world, 11);
+    let returned = npcs_of(&mut world, RAIKEL_LEOS)
+        .into_iter()
+        .find(|oid| !minions.contains(oid))
+        .expect("a new one");
+    assert_eq!(place_of(&world, returned), fell_at);
+
+    kill(&mut world, returned, PLAYER);
+    kill(&mut world, orfen, PLAYER);
+    advance_ticks(&mut world, 3700);
+    assert_eq!(npc_count(&mut world, RAIKEL_LEOS), 0);
+}
+
+#[test]
 fn a_raikel_leos_that_strays_is_brought_back() {
     let ((mut world, _db, _link), orfen) = orfen_world();
     let minion = npcs_of(&mut world, RAIKEL_LEOS)[0];

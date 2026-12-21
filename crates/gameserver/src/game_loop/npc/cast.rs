@@ -558,15 +558,14 @@ pub(crate) fn resolve_npc_cast_target(
         // casting one of these aims at the player who owns it, never at
         // whatever the caster happens to have selected.
         //
-        // The tamed-beast buffs (5186-5201) reach here with the tamer already
-        // selected, so they resolved correctly even while this arm was folded
-        // into `Other` — Master Recharge (4025, every Baby Kookaburra) did
-        // not, which is what put this arm here.
+        // A tamed beast (5186-5201) aims at its owner too. In CT_0 it finds
+        // nobody, so it never helps its owner.
         // Read straight off `ServitorOf` rather than through `acting_player`,
         // whose "not a servitor → itself" fallback would let a plain monster
         // self-target. Java has no such fallback: `getActingPlayer()` is null
         // for a bare `Npc`, so the cast finds no target and dies.
-        TargetType::OwnerPet => crate::game_loop::servitor::owner_of(world, npc_oid)?,
+        TargetType::OwnerPet => crate::game_loop::servitor::owner_of(world, npc_oid)
+            .or_else(|| servitor::tamed_beast::owner_of(world, npc_oid))?,
         // A name with no Java handler; nothing on this dist reads as this.
         TargetType::Other => selected_oid,
         // The four selection-testing handlers, as on the player path. The one

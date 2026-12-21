@@ -1,6 +1,8 @@
 //! `ai/bosses/Orfen/Orfen`. When Orfen comes and goes is handled in
 //! [`crate::game_loop::grand_boss`].
 
+use std::collections::HashMap;
+
 use crate::game_loop::combat::death;
 use crate::game_loop::npc::bosses::common::in_boss_zone;
 use crate::game_loop::npc::{self, ai, cast, minions};
@@ -31,6 +33,7 @@ const POSITION_CHECK_MS: u64 = 10_000;
 const MINION_CHECK_MS: u64 = 10_000;
 const MINION_DESPAWN_DELAY_MS: u64 = 20_000;
 const MINION_RESPAWN_DELAY_MS: u64 = 360_000;
+const MINION_RESPAWN_TIMER: &str = "spawn_minion:";
 
 const MINION_MAX_DISTANCE: f64 = 3000.0;
 const PULL_MAX_RANGE: f64 = 1000.0;
@@ -41,6 +44,8 @@ pub struct OrfenState {
     /// Orfen fled to her nest, where she stays until she is healed.
     is_in_nest: bool,
     minions: Vec<i32>,
+    /// Where each killed minion fell.
+    dead_minions: HashMap<i32, (i32, i32, i32)>,
 }
 
 pub(crate) fn random_lair(world: &World) -> (i32, i32, i32) {
@@ -182,13 +187,15 @@ impl QuestScript for Orfen {
                     ctx.delete_npc_oid(minion);
                 }
             }
-            "spawn_minion" => {
-                let minion = ctx.npc;
-                if let Some((x, y, z)) = ctx.object_pos(minion) {
+            _ => {
+                let fell_at = name
+                    .strip_prefix(MINION_RESPAWN_TIMER)
+                    .and_then(|oid| oid.parse().ok())
+                    .and_then(|oid: i32| ctx.world.orfen.dead_minions.remove(&oid));
+                if let Some((x, y, z)) = fell_at {
                     spawn_minion(ctx, x, y, z);
                 }
             }
-            _ => {}
         }
     }
 
@@ -247,12 +254,18 @@ impl QuestScript for Orfen {
             ctx.cancel_script_timer("check_minion_loc", npc_oid, 0);
             ctx.cancel_script_timer("check_orfen_pos", npc_oid, 0);
             ctx.start_script_timer("despawn_minions", MINION_DESPAWN_DELAY_MS, 0, 0, false);
-            ctx.cancel_script_timers("spawn_minion");
+            ctx.world.orfen.dead_minions.clear();
         } else if crate::game_loop::grand_boss::is_alive(ctx.world, ORFEN) {
             ctx.world.orfen.minions.retain(|&minion| minion != npc_oid);
-            // CT_0 bug, kept: this never fires. The timer of an NPC stops when
-            // its corpse disappears, which is long before.
-            ctx.start_script_timer("spawn_minion", MINION_RESPAWN_DELAY_MS, npc_oid, 0, false);
+            let orfen = ctx.world.npcs_with_id(ORFEN).first().copied();
+            let (Some(orfen), Some(fell_at)) = (orfen, ctx.object_pos(npc_oid)) else {
+                return;
+            };
+            ctx.world.orfen.dead_minions.insert(npc_oid, fell_at);
+            // CT_0 gives this timer to the dead minion, so it stops with the
+            // corpse and the minion never returns. Here it belongs to Orfen.
+            let timer = format!("{MINION_RESPAWN_TIMER}{npc_oid}");
+            ctx.start_script_timer(&timer, MINION_RESPAWN_DELAY_MS, orfen, 0, false);
         }
     }
 }
