@@ -44,26 +44,20 @@ fn castle_door_oids(world: &World, castle_id: i32) -> Vec<i32> {
         .collect()
 }
 
-/// Java `Castle.spawnDoor(isDoorWeak)`: revive breached doors to full (or half)
-/// HP and close any open ones. Called at siege start/end (full) and on capture
+/// `Castle.restoreDoors(isDoorWeak)`: bring every door to full (or half) HP and
+/// close the open ones. Called at siege start/end (full) and on capture
 /// (weak, 50%).
 pub(super) fn spawn_castle_doors(world: &mut World, castle_id: i32, weak: bool) {
     for oid in castle_door_oids(world, castle_id) {
-        let (door_id, dead) = match world.objects.get_component::<Door>(&oid) {
-            Some(d) => (d.door_id, d.current_hp <= 0),
-            None => continue,
+        let Some(door) = world.objects.get_component_mut::<Door>(&oid) else {
+            continue;
         };
-        if dead {
-            let max_hp = world
-                .data
-                .door_data
-                .get(door_id)
-                .map(|t| t.hp_max)
-                .unwrap_or(1);
-            if let Some(d) = world.objects.get_component_mut::<Door>(&oid) {
-                d.current_hp = if weak { (max_hp / 2).max(1) } else { max_hp };
-            }
-        }
+        door.current_hp = if weak {
+            (door.max_hp / 2).max(1)
+        } else {
+            door.max_hp
+        };
+        let door_id = door.door_id;
         if world.geo.doors.is_open(door_id) {
             crate::game_loop::npc::doors::close_door(world, oid);
         }

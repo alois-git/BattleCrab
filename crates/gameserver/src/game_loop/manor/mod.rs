@@ -52,21 +52,18 @@ pub(crate) fn castle_owner_clan_id(world: &World, castle_id: i32) -> Option<i32>
     super::siege::owner_clan_id_opt(world, castle_id)
 }
 
-/// Chamberlain (of Light / of Darkness) NPC template id → the castle it serves.
-/// Java resolves `npc.getCastle()` by zone; every chamberlain id belongs to
-/// exactly one castle, so the mapping from `CastleChamberlain.NPC` (the paired
-/// light/dark ids per castle) is exact.
+/// The castle a chamberlain serves (`npc.getCastle()`), by NPC id.
 pub(crate) fn chamberlain_castle_id(npc_id: i32) -> Option<i32> {
     Some(match npc_id {
-        35100 | 36653 => 1, // Gludio
-        35142 | 36654 => 2, // Dion
-        35184 | 36655 => 3, // Giran
-        35226 | 36656 => 4, // Oren
-        35274 | 36657 => 5, // Aden
-        35316 | 36658 => 6, // Innadril
-        35363 | 36659 => 7, // Goddard
-        35509 | 36660 => 8, // Rune
-        35555 | 36661 => 9, // Schuttgart
+        35100 => 1, // Gludio
+        35142 => 2, // Dion
+        35184 => 3, // Giran
+        35226 => 4, // Oren
+        35274 => 5, // Aden
+        35316 => 6, // Innadril
+        35363 => 7, // Goddard
+        35509 => 8, // Rune
+        35555 => 9, // Schuttgart
         _ => return None,
     })
 }
@@ -399,11 +396,8 @@ mod tests {
 
     #[test]
     fn maps_every_chamberlain_to_its_castle() {
-        // Both the light and the dark chamberlain of each castle resolve to it.
         assert_eq!(chamberlain_castle_id(35100), Some(1));
-        assert_eq!(chamberlain_castle_id(36653), Some(1));
         assert_eq!(chamberlain_castle_id(35555), Some(9));
-        assert_eq!(chamberlain_castle_id(36661), Some(9));
         assert_eq!(chamberlain_castle_id(30001), None);
     }
 

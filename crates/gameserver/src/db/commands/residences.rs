@@ -182,6 +182,60 @@ pub(super) async fn update_castle_treasury(db: &DatabaseConnection, castle_id: i
     .await;
 }
 
+pub(super) async fn update_castle_tax_percent(
+    db: &DatabaseConnection,
+    castle_id: i32,
+    tax_percent: i32,
+) {
+    set_castle_col(
+        db,
+        castle_id,
+        entity::castle::Column::TaxPercent,
+        tax_percent.into(),
+    )
+    .await;
+}
+
+pub(super) async fn save_castle_function(
+    db: &DatabaseConnection,
+    castle_id: i32,
+    func_type: i32,
+    function: crate::model::castle::CastleFunc,
+) {
+    use entity::castle_functions::Column;
+    warn_err(
+        entity::castle_functions::Entity::insert(entity::castle_functions::ActiveModel {
+            castle_id: Set(castle_id),
+            r#type: Set(func_type),
+            lvl: Set(function.level),
+            lease: Set(function.lease as i32),
+            rate: Set(function.rate_ms),
+            end_time: Set(function.end_time),
+        })
+        .on_conflict(
+            OnConflict::columns([Column::CastleId, Column::Type])
+                .update_columns([Column::Lvl, Column::Lease, Column::Rate, Column::EndTime])
+                .to_owned(),
+        )
+        .exec(db)
+        .await,
+    );
+}
+
+pub(super) async fn remove_castle_function(
+    db: &DatabaseConnection,
+    castle_id: i32,
+    func_type: i32,
+) {
+    warn_err(
+        entity::castle_functions::Entity::delete_many()
+            .filter(entity::castle_functions::Column::CastleId.eq(castle_id))
+            .filter(entity::castle_functions::Column::Type.eq(func_type))
+            .exec(db)
+            .await,
+    );
+}
+
 pub(super) async fn update_castle_siege_time(
     db: &DatabaseConnection,
     castle_id: i32,

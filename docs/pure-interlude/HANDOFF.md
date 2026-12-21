@@ -166,6 +166,21 @@ Merged into `pure-interlude` (each from an agent worktree branch, then verified:
   siegable halls' doormen and siege managers, and the mercenary manager's
   Seven Signs pages (it sells at any time until the Seven Signs exist). Kept
   from CT_0: Aden and Rune show the common mercenary limit page.
+- AI/NPC: CastleChamberlain re-ported (branch `npc-castle-chamberlain`),
+  and with it what its pages change. The castle tax is the owner's rate
+  (`castle.taxPercent`, 0 to 15 %), applied at midnight UTC, instead of
+  Classic's rate per castle side; the `BuyTaxFor…`/`SellTaxFor…` keys are gone
+  from `Feature.ini`. Rented functions are saved in `castle_functions`. A
+  castle captured in a siege loses its reinforced doors, traps and functions,
+  and every door is restored at siege start and end, not only broken ones.
+  Unlike CT_0, a negative tax rate from a forged packet is ignored. Waiting on
+  the Seven Signs: tax limit and prices by seal, the seal validation period and
+  the Dawn tickets.
+- Found on the way, not ported: CT_0 merchants take their price from
+  `data/MerchantPriceConfig.xml` (10 to 50 % base tax by town, plus the
+  castle's rate). This port only adds the castle's rate, by tax zone, so shop
+  prices are too low. CT_0 also taxes a multisell only in a town whose castle
+  has an owner.
 - Next: the rest of the AI inventory (missing first, then re-ports of the
   Classic ones), then the missing systems below, one agent at a time.
   `dist/game/config` is still BattleCrab's Classic set: e.g.

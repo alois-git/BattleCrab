@@ -11,7 +11,6 @@ use super::opcodes;
 /// is under way — which the caller resolves (it needs the world).
 pub fn door_status_update(
     door: &crate::model::door::Door,
-    t: &crate::data::door_data::DoorTemplate,
     open: bool,
     enemy: bool,
 ) -> Vec<u8> {
@@ -20,10 +19,10 @@ pub fn door_status_update(
     w.write_i32(door.object_id);
     w.write_i32(i32::from(!open)); // isClosed
     // `getDamage()` — the 0..6 crack grade the client draws on the gate mesh.
-    w.write_i32(damage_grade(door.current_hp, t.hp_max));
+    w.write_i32(damage_grade(door.current_hp, door.max_hp));
     w.write_i32(i32::from(enemy));
     w.write_i32(door.door_id);
-    w.write_i32(t.hp_max);
+    w.write_i32(door.max_hp);
     w.write_i32(door.current_hp);
     w.into_bytes()
 }
@@ -33,7 +32,6 @@ pub fn door_status_update(
 /// 1/0/0 regardless of the template.
 pub fn door_info(
     door: &crate::model::door::Door,
-    t: &crate::data::door_data::DoorTemplate,
     open: bool,
     enemy: bool,
 ) -> Vec<u8> {
@@ -44,7 +42,7 @@ pub fn door_info(
     w.write_i32(i32::from(enemy));
     w.write_i32(1); // can target
     w.write_i32(i32::from(!open)); // isClosed
-    w.write_i32(t.hp_max);
+    w.write_i32(door.max_hp);
     w.write_i32(door.current_hp);
     w.write_i32(0); // show HP
     w.write_i32(0); // damage

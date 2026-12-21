@@ -126,6 +126,7 @@ fn recv(rx: &std::sync::mpsc::Receiver<gameserver::events::GameEvent>) -> DbEven
             | DbEvent::GrandBossesLoaded { .. }
             | DbEvent::CursedWeaponsLoaded { .. }
             | DbEvent::CastlesLoaded { .. }
+            | DbEvent::CastleFunctionsLoaded { .. }
             | DbEvent::SiegesLoaded { .. }
             | DbEvent::ManorLoaded { .. }
             | DbEvent::ClanHallsLoaded { .. }
@@ -1720,4 +1721,75 @@ async fn quests_started_at_creation_load_back_started() {
         .await
         .unwrap()
         .unwrap();
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn castle_tax_and_functions_survive_a_restart() {
+    let test_db = commons::db::testing::TestDb::new("castlefuncs").await;
+    let url = test_db.url.clone();
+    migrate(&url).await;
+    let function = |level| gameserver::model::castle::CastleFunc {
+        level,
+        lease: 12_000,
+        rate_ms: 604_800_000,
+        end_time: 1_800_000_000_000,
+    };
+    let save = |func_type, level| DbCommand::SaveCastleFunction {
+        castle_id: 1,
+        func_type,
+        function: function(level),
+    };
+
+    let (cmd_tx, _event_rx, handle, _) = boot_db_thread(&url);
+    for command in [
+        save(2, 300),
+        save(2, 400),
+        save(3, 40),
+        DbCommand::RemoveCastleFunction {
+            castle_id: 1,
+            func_type: 3,
+        },
+        DbCommand::UpdateCastleTaxPercent {
+            castle_id: 1,
+            tax_percent: 7,
+        },
+        DbCommand::Shutdown,
+    ] {
+        cmd_tx.send(command).unwrap();
+    }
+    tokio::task::spawn_blocking(move || handle.join())
+        .await
+        .unwrap()
+        .unwrap();
+
+    let (cmd_tx, event_rx, handle, _) = boot_db_thread(&url);
+    let (mut tax, mut functions) = (None, None);
+    while tax.is_none() || functions.is_none() {
+        let gameserver::events::GameEvent::Db(event) = event_rx
+            .recv_timeout(Duration::from_secs(5))
+            .expect("the boot events")
+        else {
+            unreachable!("the DB thread only sends DB events");
+        };
+        match event {
+            DbEvent::CastlesLoaded { castles } => {
+                tax = castles.iter().find(|c| c.id == 1).map(|c| c.tax_percent);
+            }
+            DbEvent::CastleFunctionsLoaded { functions: rows } => functions = Some(rows),
+            _ => {}
+        }
+    }
+    assert_eq!(tax, Some(7));
+    let functions = functions.unwrap();
+    assert_eq!(functions.len(), 1, "the removed one is gone");
+    let (castle_id, func_type, loaded) = functions[0];
+    assert_eq!((castle_id, func_type, loaded.level), (1, 2, 400));
+    assert_eq!(loaded.end_time, 1_800_000_000_000);
+
+    cmd_tx.send(DbCommand::Shutdown).unwrap();
+    tokio::task::spawn_blocking(move || handle.join())
+        .await
+        .unwrap()
+        .unwrap();
+    test_db.remove().await;
 }

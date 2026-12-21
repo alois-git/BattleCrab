@@ -27,8 +27,8 @@ pub(crate) fn send_door_info(world: &World, session: &ClientSession, door_oid: i
     };
     let open = door_open_state(world, door_oid, door.door_id);
     let enemy = door_is_enemy(world, door_oid, t);
-    session.send(server_packets::door_info(door, t, open, enemy));
-    session.send(server_packets::door_status_update(door, t, open, enemy));
+    session.send(server_packets::door_info(door, open, enemy));
+    session.send(server_packets::door_status_update(door, open, enemy));
 }
 
 /// Java `Door.isEnemy()`: the door shows its HP and stands in a castle whose
@@ -75,12 +75,12 @@ pub(crate) fn broadcast_status(world: &World, door_oid: i32) {
     broadcast::broadcast_near_region(
         world,
         region.0,
-        &server_packets::door_info(door, t, open, enemy),
+        &server_packets::door_info(door, open, enemy),
     );
     broadcast::broadcast_near_region(
         world,
         region.0,
-        &server_packets::door_status_update(door, t, open, enemy),
+        &server_packets::door_status_update(door, open, enemy),
     );
 }
 

@@ -2625,6 +2625,7 @@ fn castle_row(id: i32, name: &str) -> model::castle::Castle {
         siege_time_registration_end: 0,
         siege_date: 0,
         treasury: 0,
+        tax_percent: 0,
     }
 }
 

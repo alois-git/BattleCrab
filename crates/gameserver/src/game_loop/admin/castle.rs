@@ -228,6 +228,7 @@ fn take_castle(world: &mut World, client_id: u32, idx: usize) {
             super::super::clans::strip_residential_skills_from_clan(world, clan_id, castle_id);
             // `removeOwner` also calls `removeCirclet(clan, residenceId)`.
             super::super::siege::treasury::remove_circlets_from_clan(world, clan_id, castle_id);
+            super::super::siege::treasury::remove_functions(world, castle_id);
         }
         None => helpers::send_message(world, client_id, "Error during removing castle!"),
     }

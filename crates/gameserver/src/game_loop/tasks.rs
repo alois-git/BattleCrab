@@ -509,6 +509,9 @@ pub(crate) fn apply_due_tasks(world: &mut World) {
             ScheduledTask::DailyReset => {
                 daily_tasks::handle_daily_reset(world);
             }
+            ScheduledTask::CastleTaxChange => {
+                daily_tasks::handle_castle_tax_change(world);
+            }
             ScheduledTask::SiegeEnd { castle_id } => {
                 siege::end_siege(world, castle_id);
             }

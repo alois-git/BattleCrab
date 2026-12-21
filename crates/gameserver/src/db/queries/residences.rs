@@ -182,6 +182,28 @@ pub(crate) async fn load_castles(db: &DatabaseConnection) -> Vec<crate::model::c
             siege_time_registration_end: r.reg_time_end,
             siege_date: r.siege_date,
             treasury: r.treasury,
+            tax_percent: r.tax_percent,
+        })
+        .collect()
+}
+
+/// The `castle_functions` table, as `(castle id, function type, function)`.
+pub(crate) async fn load_castle_functions(
+    db: &DatabaseConnection,
+) -> Vec<(i32, i32, crate::model::castle::CastleFunc)> {
+    entity::castle_functions::Entity::find()
+        .all(db)
+        .await
+        .unwrap_or_default()
+        .into_iter()
+        .map(|r| {
+            let function = crate::model::castle::CastleFunc {
+                level: r.lvl,
+                lease: i64::from(r.lease),
+                rate_ms: r.rate,
+                end_time: r.end_time,
+            };
+            (r.castle_id, r.r#type, function)
         })
         .collect()
 }
