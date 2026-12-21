@@ -1,11 +1,14 @@
 //! `ai/bosses/Antharas`. When Antharas dies and comes back is handled in
 //! [`crate::game_loop::grand_boss`].
 
-use crate::game_loop::combat::{COMBAT_STANCE_TICKS, death, has_attack_stance};
+use crate::game_loop::combat::death;
 use crate::game_loop::grand_boss;
-use crate::game_loop::helpers::{is_dead, is_gm};
+use crate::game_loop::helpers::is_gm;
 use crate::game_loop::npc::bosses::combat::{ANTI_STRIDER, strider_needs_debuff};
-use crate::game_loop::npc::bosses::common::in_boss_zone;
+use crate::game_loop::npc::bosses::common::{AdminOrder, in_boss_zone};
+use crate::game_loop::npc::bosses::threats::{
+    Threats, is_in_combat, lost_quarters, weighted_damage,
+};
 use crate::game_loop::npc::{self, ai, cast, minions};
 use crate::game_loop::quests::{QuestCtx, QuestScript};
 use crate::game_loop::skills::abnormal::has_buff;
@@ -60,7 +63,6 @@ const MINUTE_MS: u64 = 60_000;
 const CUBE_LIFETIME_MS: u64 = 15 * MINUTE_MS;
 const MAX_TICKS_WITHOUT_ATTACK: u64 = 15 * 60 * TICKS_PER_SECOND;
 const TICKS_BETWEEN_BEHEMOTHS: u64 = 90 * 60 * TICKS_PER_SECOND;
-const MAX_TARGET_DISTANCE: f64 = 9000.0;
 const HERO_SIGHT_RANGE: f64 = 4000.0;
 
 /// The fight timers. They stop when the raid gives up and when Antharas dies.
@@ -117,18 +119,12 @@ const CAMERA_SHOTS: [(&str, CameraShot); 5] = [
 ];
 const DEATH_VIEW: [i32; 6] = [1200, 20, -10, 0, 10000, 13000];
 
-#[derive(Debug, Clone, Copy, Default)]
-struct Threat {
-    player: i32,
-    hate: i64,
-}
-
 /// Antharas picks his targets from the three most dangerous attackers.
 #[derive(Debug, Default)]
 pub struct AntharasState {
     last_attack_tick: u64,
     next_behemoth_tick: u64,
-    threats: [Threat; 3],
+    threats: Threats,
 }
 
 #[derive(Debug, Clone, Copy)]
@@ -311,15 +307,6 @@ fn regenerate(ctx: &mut QuestCtx) {
     ctx.start_script_timer("SET_REGEN", MINUTE_MS, antharas, 0, false);
 }
 
-/// 0 from 75 % of his health up, 3 below 25 %.
-fn lost_quarters(ctx: &QuestCtx) -> usize {
-    let (hp, max_hp) = (ctx.npc_current_hp(ctx.npc), ctx.npc_max_hp(ctx.npc));
-    [0.75, 0.5, 0.25]
-        .iter()
-        .filter(|&&ratio| hp < max_hp * ratio)
-        .count()
-}
-
 fn check_attack(ctx: &mut QuestCtx) {
     let antharas = ctx.npc;
     let ticks_without_attack = ctx.world.tick - ctx.world.antharas.last_attack_tick;
@@ -327,9 +314,9 @@ fn check_attack(ctx: &mut QuestCtx) {
         give_up_fight(ctx, players_in_zone(ctx.world, NEST_ZONE));
         return;
     }
-    for slot in 0..ctx.world.antharas.threats.len() {
-        if ctx.world.antharas.threats[slot].hate > 10 {
-            ctx.world.antharas.threats[slot].hate -= i64::from(ctx.roll(10));
+    for slot in 0..ctx.world.antharas.threats.0.len() {
+        if ctx.world.antharas.threats.0[slot].hate > 10 {
+            ctx.world.antharas.threats.0[slot].hate -= i64::from(ctx.roll(10));
         }
     }
     cast_next_skill(ctx);
@@ -380,60 +367,20 @@ fn clear_zone(ctx: &mut QuestCtx) {
 
 /// `refreshAiParams`.
 fn remember_attacker(ctx: &mut QuestCtx, damage: i64) {
-    let player = ctx.player;
     let hate = damage + i64::from(ctx.roll(3000));
     let threats = &mut ctx.world.antharas.threats;
-    if let Some(threat) = threats.iter_mut().find(|t| t.player == player) {
-        if threat.hate < damage + 1000 {
-            threat.hate = hate;
-        }
-    } else if let Some(smallest) = threats.iter_mut().min_by_key(|t| t.hate) {
-        *smallest = Threat { player, hate };
-    }
-}
-
-fn weighted_damage(ctx: &QuestCtx) -> i64 {
-    let damage = ctx.attack_damage() as i64;
-    if ctx.attack_skill_id().is_none() {
-        return damage * 1000;
-    }
-    match lost_quarters(ctx) {
-        0 => damage / 3 * 20,
-        1 => damage * 10,
-        2 => damage * 20,
-        _ => damage / 3 * 100,
-    }
-}
-
-/// `isInCombat`: he was attacked in the last 15 seconds, or he fights.
-fn is_in_combat(world: &World, antharas: i32) -> bool {
-    world.tick - world.antharas.last_attack_tick < COMBAT_STANCE_TICKS
-        || has_attack_stance(world, antharas)
+    threats.remember(ctx.player, hate, damage + 1000);
 }
 
 fn pick_target(ctx: &mut QuestCtx) -> Option<i32> {
-    let antharas = ctx.npc;
     let mut threats = ctx.world.antharas.threats;
-    for threat in &mut threats {
-        let is_reachable = threat.player != 0
-            && !is_dead(ctx.world, threat.player)
-            && within_3d(ctx.world, antharas, threat.player, MAX_TARGET_DISTANCE);
-        if !is_reachable {
-            threat.hate = 0;
-        }
+    threats.forget_unreachable(ctx.world, ctx.npc);
+    let [first, second, third] = threats.0;
+    let mut most_hated = if first.hate > second.hate { 0 } else { 1 };
+    if third.hate > threats.0[most_hated].hate {
+        most_hated = 2;
     }
-    let mut picked = if threats[0].hate > threats[1].hate {
-        0
-    } else {
-        1
-    };
-    if threats[2].hate > threats[picked].hate {
-        picked = 2;
-    }
-    let target = (threats[picked].hate > 0).then_some(threats[picked].player);
-    if target.is_some() && ctx.roll(100) < 70 {
-        threats[picked].hate = 500;
-    }
+    let target = threats.take_target(ctx.world, most_hated);
     ctx.world.antharas.threats = threats;
     target
 }
@@ -448,7 +395,7 @@ pub(crate) fn cast_next_skill(ctx: &mut QuestCtx) {
         .is_some_and(|npc| !npc.core_ai_disabled);
     if !has_core_ai
         || ctx.world.objects.has_component::<Casting>(&antharas)
-        || !is_in_combat(ctx.world, antharas)
+        || !is_in_combat(ctx.world, antharas, ctx.world.antharas.last_attack_tick)
     {
         return;
     }
@@ -525,17 +472,7 @@ fn direction_to(ctx: &QuestCtx, target: i32) -> f64 {
         .rem_euclid(360.0)
 }
 
-/// The buttons of `//grandboss`. CT_0 also accepts them from players, as events
-/// of this script.
-#[derive(Debug, Clone, Copy)]
-pub(crate) enum AdminOrder {
-    SkipWaiting,
-    Respawn,
-    DespawnMinions,
-    AbortFight,
-}
-
-/// Returns what the GM is told.
+/// The buttons of `//grandboss`. Returns what the GM is told.
 pub(crate) fn obey_admin(world: &mut World, order: AdminOrder) -> &'static str {
     let status = status_of(world);
     let antharas = grand_boss::find_alive(world, ANTHARAS).unwrap_or(0);

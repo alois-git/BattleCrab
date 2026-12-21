@@ -57,3 +57,13 @@ pub(crate) fn in_boss_zone_strict(world: &World, zone_id: i32, oid: i32) -> bool
         .by_id(zone_id)
         .is_some_and(|z| z.contains(pos.x, pos.y, pos.z))
 }
+
+/// The buttons of `//grandboss`. CT_0 also accepts them from players, as events
+/// of the boss's script.
+#[derive(Debug, Clone, Copy)]
+pub(crate) enum AdminOrder {
+    SkipWaiting,
+    Respawn,
+    DespawnMinions,
+    AbortFight,
+}

@@ -219,7 +219,7 @@ Merged into `pure-interlude` (each from an agent worktree branch, then verified:
   or `//spawn` places now brings the "Privates" of its template, as in CT_0's
   `Spawn`, and minions no longer appear behind walls. `GrandBoss.ini` is
   CT_0's now: other respawn times for every grand boss. Its keys
-  `*RecognizeHero` (except Antharas's), `DisableRaidBoss*FromPlayers` and those of Frintezza are
+  `*RecognizeHero` (except those of Antharas and Baium), `DisableRaidBoss*FromPlayers` and those of Frintezza are
   not read yet. Core and the golem are stored every five minutes and at
   shutdown; add a boss to `STORED_WHILE_ALIVE` in `grand_boss.rs` when it is
   re-ported, once it no longer respawns at its stored place.
@@ -249,8 +249,7 @@ Merged into `pure-interlude` (each from an agent worktree branch, then verified:
   `game_loop/tests/antharas_tests.rs`). He is 29019 now, not the Classic 29068.
   A player enters alone with a Portal Stone, and Antharas comes 20 minutes after
   the first one. Nobody escapes from his nest during the fight (no `/unstuck`,
-  no escape skills). His `//grandboss` buttons work; Baium's still answer with a
-  NullPointerException text until he is re-ported. A respawn timer older than
+  no escape skills). His `//grandboss` buttons work. A respawn timer older than
   the last death of a grand boss is now ignored.
   CT_0 bugs, kept:
   - After a fight that the raid gave up, he does not regenerate in the next one.
@@ -261,6 +260,16 @@ Merged into `pure-interlude` (each from an agent worktree branch, then verified:
     nest).
   - When his target is out of range he does not walk up to cast. He chases, and
     chooses again at the next hit.
+- AI/NPC: the boss Baium re-ported (branch `npc-baium`, 14 tests in
+  `game_loop/tests/baium_tests.rs`). He now also turns against those he sees,
+  healers first when he is weak, and against the archangels. The archangels
+  attack him when no player is near. His `//grandboss` buttons work. Antharas
+  and Baium share `npc/bosses/threats.rs`, which picks the target of their next
+  skill.
+  Differences from CT_0:
+  - His death always counts. In CT_0 nothing happens when the killer stands
+    outside the roof: no cube, no respawn time.
+  - The fight begins even if the player who woke him logs out.
 - Next: the rest of the AI inventory (missing first, then re-ports of the
   Classic ones), then the missing systems below, one agent at a time.
   `dist/game/config` is still BattleCrab's Classic set: e.g.

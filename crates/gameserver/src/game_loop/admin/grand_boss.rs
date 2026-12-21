@@ -1,18 +1,16 @@
 //! `AdminGrandBoss` — the Game panel's "Grand Boss Info" button. `//grandboss`
 //! opens a boss menu; `//grandboss <id>` shows one boss's status / respawn time
 //! / players-in-zone from [`crate::model::grand_boss`]. The buttons on
-//! Antharas's page give orders to `scripts::antharas`; Baium's still fail like
-//! in the Classic server, until his CT_0 script is ported.
+//! the pages of Antharas and Baium give orders to their scripts.
 
 use super::send_message;
-use crate::scripts::antharas::{self, ANTHARAS, AdminOrder, NEST_ZONE};
+use crate::game_loop::npc::bosses::common::AdminOrder;
+use crate::scripts::antharas::{self, ANTHARAS, NEST_ZONE};
+use crate::scripts::baium::{self, BAIUM, ROOF_ZONE};
 use crate::world::World;
 
 // Boss NPC ids (Java `AdminGrandBoss` constants).
 const VALAKAS: i32 = 29028;
-const BAIUM: i32 = 29020;
-/// `AdminGrandBoss.BAIUM_ZONE`.
-const BAIUM_ZONE: i32 = 70051;
 const VALAKAS_ZONE: i32 = 70052;
 const ZAKEN_ZONE: i32 = 70053;
 const FRINTEZZA_ZONE: i32 = 70054;
@@ -131,7 +129,7 @@ fn manage_html(world: &mut World, client_id: u32, boss_id: i32) {
 fn boss_zone_id(boss_id: i32) -> Option<i32> {
     match boss_id {
         ANTHARAS => Some(NEST_ZONE),
-        BAIUM => Some(BAIUM_ZONE),
+        BAIUM => Some(ROOF_ZONE),
         VALAKAS => Some(VALAKAS_ZONE),
         ZAKEN => Some(ZAKEN_ZONE),
         FRINTEZZA => Some(FRINTEZZA_ZONE),
@@ -185,38 +183,25 @@ pub(super) fn admin_grandboss_action(
         "admin_grandboss_minions" => AdminOrder::DespawnMinions,
         _ => AdminOrder::AbortFight,
     };
-    match (id, order) {
-        (ANTHARAS, _) => {
-            let answer = antharas::obey_admin(world, order);
-            send_message(world, client_id, answer);
-            if !matches!(order, AdminOrder::DespawnMinions) {
-                manage_html(world, client_id, id);
-            }
-        }
+    let answer = match (id, order) {
+        (ANTHARAS, _) => Some(antharas::obey_admin(world, order)),
         (BAIUM, AdminOrder::Respawn | AdminOrder::DespawnMinions | AdminOrder::AbortFight) => {
-            exec_exception_npe(world, client_id, command, args);
+            baium::obey_admin(world, order)
         }
-        _ => send_message(world, client_id, "Wrong ID!"),
+        _ => {
+            send_message(world, client_id, "Wrong ID!");
+            return;
+        }
+    };
+    if let Some(answer) = answer {
+        send_message(world, client_id, answer);
+    }
+    if !matches!(order, AdminOrder::DespawnMinions) {
+        manage_html(world, client_id, id);
     }
 }
 
-/// Reproduce `AdminCommandHandler`'s `catch (RuntimeException)` message for the
-/// null-AI `NullPointerException` (Java prints `"Exception during execution of
-/// '<full>': " + e` — note the two spaces after "of").
-fn exec_exception_npe(world: &World, client_id: u32, command: &str, args: &[&str]) {
-    let full = if args.is_empty() {
-        command.to_string()
-    } else {
-        format!("{command} {}", args.join(" "))
-    };
-    send_message(
-        world,
-        client_id,
-        &format!("Exception during execution of  '{full}': java.lang.NullPointerException"),
-    );
-}
-
-/// As above for the `Integer.parseInt` `NumberFormatException` (unreachable via
+/// `AdminCommandHandler`'s message for the `Integer.parseInt` `NumberFormatException` (unreachable via
 /// the panel buttons, which hardcode numeric ids, but faithful to a typed
 /// non-numeric arg).
 fn exec_exception_nfe(world: &World, client_id: u32, command: &str, args: &[&str], bad: &str) {

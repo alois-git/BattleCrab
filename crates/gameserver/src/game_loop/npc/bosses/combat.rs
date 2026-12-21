@@ -61,12 +61,3 @@ pub(crate) fn strider_needs_debuff(world: &World, attacker_oid: i32) -> bool {
         .is_some_and(|p| p.mount_type == MOUNT_STRIDER);
     on_strider && !crate::game_loop::abnormal::has_buff(world, attacker_oid, ANTI_STRIDER)
 }
-
-/// Hinder a strider rider through the ordinary NPC cast path, once. (Valakas
-/// applies the effect directly instead of casting — its script keeps that
-/// variant on top of [`strider_needs_debuff`].)
-pub(crate) fn anti_strider(world: &mut World, boss_oid: i32, attacker_oid: i32) {
-    if strider_needs_debuff(world, attacker_oid) {
-        crate::game_loop::npc::cast::cast_skill(world, boss_oid, attacker_oid, ANTI_STRIDER, 1);
-    }
-}

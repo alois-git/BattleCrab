@@ -27,6 +27,8 @@ pub struct GrandBossConfig {
     /// (WAITING) and the `"beginning"` cinematic/spawn.
     pub valakas_wait_minutes: i32,
     pub baium: RespawnWindow,
+    /// `BaiumRecognizeHero`: Baium mocks a hero on his roof.
+    pub baium_recognizes_hero: bool,
     pub core: RespawnWindow,
     pub orfen: RespawnWindow,
     pub queen_ant: RespawnWindow,
@@ -51,6 +53,7 @@ impl Default for GrandBossConfig {
                 interval_hours: 120,
                 random_hours: 8,
             },
+            baium_recognizes_hero: true,
             core: RespawnWindow {
                 interval_hours: 60,
                 random_hours: 8,
@@ -91,6 +94,7 @@ impl GrandBossConfig {
             valakas: w("Valakas", d.valakas),
             valakas_wait_minutes: p.get_int("ValakasWaitTime", d.valakas_wait_minutes),
             baium: w("Baium", d.baium),
+            baium_recognizes_hero: p.get_bool("BaiumRecognizeHero", d.baium_recognizes_hero),
             core: w("Core", d.core),
             orfen: w("Orfen", d.orfen),
             queen_ant: w("QueenAnt", d.queen_ant),
