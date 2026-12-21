@@ -15,6 +15,7 @@ use crate::db::DbCommand;
 use crate::game_loop::net::broadcast;
 use crate::game_loop::npc::area::find_by_npc_id;
 use crate::scheduler::ScheduledTask;
+use crate::scripts::antharas::{self, ANTHARAS};
 use crate::scripts::core_boss::{CORE, CORE_SPAWN};
 use crate::scripts::dr_chaos::CHAOS_GOLEM;
 use crate::scripts::orfen::{self, ORFEN};
@@ -54,7 +55,7 @@ fn roar(world: &World, boss_oid: i32, sound: &str) {
 /// dead boss's lair. Latent until the entry flows landed, because nothing
 /// ever set WAITING before.
 pub(crate) fn dead_status(boss_id: i32) -> i32 {
-    if boss_id == crate::game_loop::antharas::ANTHARAS
+    if boss_id == ANTHARAS
         || boss_id == crate::game_loop::valakas::VALAKAS
         || boss_id == crate::game_loop::baium::BAIUM
     {
@@ -135,11 +136,23 @@ pub(crate) fn on_grand_boss_killed(world: &mut World, boss_id: i32) {
     );
 }
 
-/// The `*_unlock` timer firing — the boss comes back.
+/// The timer set when the boss died. If a GM brought the boss back earlier and
+/// it died again, the first timer is too early for the second death.
+pub(crate) fn handle_respawn_timer(world: &mut World, boss_id: i32) {
+    const TIMER_ERROR_MS: i64 = 60_000;
+    let is_time = world
+        .grand_bosses
+        .get(&boss_id)
+        .is_some_and(|boss| boss.respawn_time <= now_millis() + TIMER_ERROR_MS);
+    if is_time {
+        handle_grand_boss_respawn(world, boss_id);
+    }
+}
+
+/// Brings a dead boss back. Does nothing when the boss is not dead, or there
+/// would be two of them.
 pub(crate) fn handle_grand_boss_respawn(world: &mut World, boss_id: i32) {
-    // Already alive (an admin spawned it, or a duplicate timer): do nothing
-    // rather than stacking a second boss.
-    if status(world, boss_id) == Some(ALIVE) {
+    if status(world, boss_id) != Some(dead_status(boss_id)) {
         return;
     }
     let respawn_place = match boss_id {
@@ -159,6 +172,9 @@ pub(crate) fn handle_grand_boss_respawn(world: &mut World, boss_id: i32) {
     }
     persist(world, boss_id);
     spawn_from_record(world, boss_id);
+    if boss_id == ANTHARAS {
+        antharas::announce_return(world);
+    }
 }
 
 /// Boot resolution — Java's `onSpawn`/init block, which is a three-way branch
@@ -219,8 +235,12 @@ fn spawn_from_record(world: &mut World, boss_id: i32) {
     if boss_id == QUEEN_ANT && !queen_ant::is_in_nest(world, place) {
         place = queen_ant::NEST;
     }
+    let mut heading = b.heading;
+    if boss_id == ANTHARAS && b.status != antharas::status::IN_FIGHT {
+        (place, heading) = (antharas::RESTING_PLACE, 0);
+    }
     let (x, y, z) = place;
-    let Some(oid) = crate::game_loop::npc::spawn_npc_at(world, boss_id, x, y, z, b.heading) else {
+    let Some(oid) = crate::game_loop::npc::spawn_npc_at(world, boss_id, x, y, z, heading) else {
         return;
     };
     // The stock spawn roar, common to the four simple scripts' `spawnBoss`.
@@ -228,19 +248,12 @@ fn spawn_from_record(world: &mut World, boss_id: i32) {
         roar(world, oid, "BS01_A");
     }
     match boss_id {
+        ANTHARAS => antharas::on_boss_spawned(world, oid),
         QUEEN_ANT => queen_ant::on_boss_spawned(world, oid),
         ORFEN => orfen::on_boss_spawned(world, oid),
         ZAKEN => zaken::on_boss_spawned(world, oid),
         _ => {}
     }
-    // Antharas spawns DORMANT and stays wherever `grandboss_data` puts it —
-    // the cinematic (and the minion waves its tail starts) fire from
-    // `SPAWN_ANTHARAS`, twenty minutes after the first group enters through
-    // the Heart of Warding (`scripts::antharas_heart`). Valakas works the
-    // same way: his entry cinematic fires from `valakas::"beginning"`, armed
-    // by his own entry flow, not from this spawn hook.
-    let _ = crate::game_loop::antharas::ANTHARAS;
-
     // A stored HP of 0 means "was never wounded" (a fresh respawn), so only a
     // positive value overrides the template's full vitals.
     if b.current_hp > 0.0
@@ -266,7 +279,7 @@ pub(crate) fn mark_dead(world: &mut World, boss_id: i32, dead_status: i32, respa
 
 /// The bosses whose place and health are stored while they live. The others
 /// still spawn again at the stored place, so it must not change for them.
-const STORED_WHILE_ALIVE: [i32; 5] = [CORE, CHAOS_GOLEM, ORFEN, QUEEN_ANT, ZAKEN];
+const STORED_WHILE_ALIVE: [i32; 6] = [ANTHARAS, CORE, CHAOS_GOLEM, ORFEN, QUEEN_ANT, ZAKEN];
 const STORE_PERIOD_TICKS: u64 = 5 * 60 * TICKS_PER_SECOND;
 
 /// `GrandBossManager.storeMe`.

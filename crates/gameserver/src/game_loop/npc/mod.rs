@@ -1,6 +1,5 @@
 use crate::data::npc_data::NpcTemplate;
 use crate::data::spawn_data::{NpcSpawnDef, SpawnGroup, SpawnTemplate, Territory};
-use crate::game_loop::antharas::ANTHARAS;
 use crate::game_loop::combat::death::calculate_rewards;
 use crate::game_loop::combat::{pvp, target};
 use crate::game_loop::helpers::instance_of;
@@ -10,7 +9,7 @@ use crate::game_loop::space::position::{maybe_position, region_cell_of, set_posi
 use crate::game_loop::space::visibility;
 use crate::game_loop::valakas::VALAKAS;
 use crate::game_loop::{
-    antharas, boss_respawn, grand_boss, quests, sailren, servitor, siege,
+    boss_respawn, grand_boss, quests, sailren, servitor, siege,
     valakas,
 };
 use crate::model::Player;
@@ -19,6 +18,7 @@ use crate::model::components::stats::Vitals;
 use crate::model::npc::{AggroList, Npc, NpcAi};
 use crate::network::server_packets;
 use crate::scheduler::ScheduledTask;
+use crate::scripts::antharas;
 use crate::world::{World, region_of};
 use commons::util::rnd;
 
@@ -808,14 +808,11 @@ pub(crate) fn npc_do_die(world: &mut World, npc_oid: i32, killer_oid: i32) {
             let killer = pvp::acting_player(world, killer_oid);
             sailren::on_wave_kill(world, killer, npc_id);
         }
-        // Antharas's `onKill` tail: despawn the adds, drop the exit cube, and
-        // arm the 15-minute lair clear (the respawn window is already set
-        // above). Without it players are stranded in the lair after the kill.
-        if npc_id == ANTHARAS {
-            antharas::on_antharas_killed(world);
+        if npc_id == antharas::ANTHARAS {
+            antharas::on_boss_killed(world, npc_oid);
         }
         // Valakas's `onKill` tail: the death cinematic, the exit cubes, and the
-        // 15-minute lair clear — the symmetric counterpart to Antharas's.
+        // 15-minute lair clear — like Antharas's.
         if npc_id == VALAKAS {
             valakas::on_valakas_killed(world, npc_oid);
         }

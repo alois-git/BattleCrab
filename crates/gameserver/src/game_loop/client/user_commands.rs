@@ -129,8 +129,11 @@ fn loc(world: &World, client_id: u32, object_id: i32) {
 /// (systems don't exist): jail, faction, olympiad, mute, observer, combat
 /// flag, `isMovementDisabled` beyond death.
 fn unstuck(world: &mut World, client_id: u32, object_id: i32) {
-    // `isCastingNow || isAlikeDead` → refuse silently (Java returns false).
-    if world.objects.has_component::<Casting>(&object_id) || helpers::is_dead(world, object_id) {
+    // `isCastingNow || isAlikeDead || cannotEscape` → refuse silently (Java returns false).
+    if world.objects.has_component::<Casting>(&object_id)
+        || helpers::is_dead(world, object_id)
+        || skills::abnormal::cannot_escape(world, object_id)
+    {
         return;
     }
     let (is_gm, interval) = {

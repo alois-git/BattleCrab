@@ -37,7 +37,6 @@ use crate::game_loop::combat::duel;
 use crate::game_loop::items::ground_items;
 use crate::game_loop::items::item_mana;
 use crate::game_loop::npc::area;
-use crate::game_loop::npc::bosses::antharas;
 use crate::game_loop::npc::bosses::baium;
 use crate::game_loop::npc::bosses::boss_respawn;
 use crate::game_loop::npc::bosses::frintezza;
@@ -150,7 +149,7 @@ pub(crate) fn apply_due_tasks(world: &mut World) {
                 }
             }
             ScheduledTask::GrandBossRespawn { boss_id } => {
-                grand_boss::handle_grand_boss_respawn(world, boss_id);
+                grand_boss::handle_respawn_timer(world, boss_id);
             }
             ScheduledTask::TomaRelocate => area::relocate_toma(world),
             ScheduledTask::AuthDeadline { client_id } => {
@@ -233,21 +232,6 @@ pub(crate) fn apply_due_tasks(world: &mut World) {
             ScheduledTask::ValakasSkillTask { valakas_oid } => {
                 valakas::handle_skill_task(world, valakas_oid);
             }
-            ScheduledTask::AntharasSpawn => {
-                antharas::handle_spawn_timer(world);
-            }
-            ScheduledTask::AntharasMinionWave { antharas_oid } => {
-                antharas::handle_wave(world, antharas_oid);
-            }
-            ScheduledTask::AntharasCinematic { antharas_oid, step } => {
-                antharas::handle_cinematic_step(world, antharas_oid, step);
-            }
-            ScheduledTask::AntharasSocial { antharas_oid } => {
-                antharas::handle_social(world, antharas_oid);
-            }
-            ScheduledTask::AntharasClearZone => {
-                antharas::handle_clear_zone(world);
-            }
             ScheduledTask::BuyListRestock { list_id, item_id } => {
                 shop::handle_restock(world, list_id, item_id);
             }
@@ -262,12 +246,6 @@ pub(crate) fn apply_due_tasks(world: &mut World) {
             }
             ScheduledTask::ClanHallFunctionExpire { hall_id, func_id } => {
                 clans::hall_function::handle_function_expiry(world, hall_id, func_id);
-            }
-            ScheduledTask::AntharasSetRegen { antharas_oid } => {
-                antharas::handle_set_regen(world, antharas_oid);
-            }
-            ScheduledTask::AntharasCheckAttack { antharas_oid } => {
-                antharas::handle_check_attack(world, antharas_oid);
             }
             ScheduledTask::StoreGrandBosses => grand_boss::handle_store(world),
             ScheduledTask::DespawnNpc { npc_oid } => {

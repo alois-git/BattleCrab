@@ -11,7 +11,7 @@ Status:
 - **missing**: nothing in BattleCrab yet.
 - **custom**: CT_0 custom/event content, off by default; lowest priority.
 
-Counts: classic 7, ct0 94, custom 21, missing 30.
+Counts: classic 6, ct0 95, custom 21, missing 30.
 
 BattleCrab scripts with **no CT_0 counterpart** (Classic-only, their html is
 not in the CT_0 dist, so their NPCs are silent; HuntingGroundsTeleport,
@@ -53,7 +53,7 @@ GatekeeperSpirit and the Seven Signs NPCs wait for the Seven Signs system): `cav
 | `ai/areas/Rune/ValleyOfSaints/SplendorNinjas.java` | 138 | ct0 | `scripts/area_ais.rs` |
 | `ai/areas/TowerOfInsolence/ToIVortex/ToIVortex.java` | 162 | ct0 | `scripts/misc_npcs.rs` |
 | `ai/areas/VarkaSilenosBarracks/VarkaSilenosSupport/VarkaSilenosSupport.java` | 279 | ct0 | `scripts/tribe_support.rs` |
-| `ai/bosses/Antharas/Antharas.java` | 1192 | classic | `scheduler.rs`, `config/grand_boss.rs` |
+| `ai/bosses/Antharas/Antharas.java` | 1192 | ct0 | `scripts/antharas.rs`, `game_loop/npc/bosses/grand_boss.rs` |
 | `ai/bosses/Baium/Baium.java` | 1060 | classic | `scheduler.rs`, `config/grand_boss.rs` |
 | `ai/bosses/Core/Core.java` | 395 | ct0 | `scripts/core_boss.rs`, `game_loop/npc/bosses/grand_boss.rs` |
 | `ai/bosses/DrChaos/DrChaos.java` | 447 | ct0 | `scripts/dr_chaos.rs` |

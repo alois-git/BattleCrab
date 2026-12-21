@@ -94,11 +94,10 @@ pub(crate) fn is_physical_attack_muted(world: &World, object_id: i32) -> bool {
     flags_of(world, object_id) & effect_flag::PSYCHICAL_ATTACK_MUTED != 0
 }
 
-/// Java `Creature.cannotEscape()` — read by the `OpCanEscape` skill condition
-/// and the escape/teleport paths. See [`effect_flag::CANNOT_ESCAPE`] for why
-/// nothing raises it yet.
+/// `Creature.cannotEscape()`.
 pub(crate) fn cannot_escape(world: &World, object_id: i32) -> bool {
     flags_of(world, object_id) & effect_flag::CANNOT_ESCAPE != 0
+        || crate::scripts::antharas::is_locked_in_nest(world, object_id)
 }
 
 /// Java `EffectList.getCurrentAbnormalVisualEffects()` — every visual effect

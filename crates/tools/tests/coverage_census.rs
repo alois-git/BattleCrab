@@ -498,19 +498,12 @@ fn deferral_markers_match_the_recorded_inventory() {
     // and each was confirmed against the datapack before being written down.
     // `armor-sets` was the one that mattered and is now closed — `ArmorSetData`
     // is ported (`data::armor_set_data` + `game_loop::armor_sets`).
-    // Every gap the bare-marker triage recorded has since been closed, so the
-    // only entry left is one deduplication turned up. A new `TODO(<tag>)` fails
+    // Every gap the bare-marker triage recorded has since been closed. A new `TODO(<tag>)` fails
     // this test until it is listed.
-    //
-    // `antharas-cc` was found by deduplication, not by a sweep: the entry gate's
-    // doc claimed the command channel outranked the party, while the body it
-    // documented only ever read `PartyRef` — byte-identical to sailren's
-    // honestly-party-only twin. The claim was prose, so nothing here saw it.
     //
     // `attack-by-list`: CT_0 `npc.getAttackByList().remove(player)` (Q024's
     // aggro hook); the engine has no attack-by list apart from the hate list.
     let expected: &[(&str, usize)] = &[
-        ("antharas-cc", 1),
         ("attack-by-list", 1),
         ("clanhall-siege", 5),
         ("seven-signs", 6),

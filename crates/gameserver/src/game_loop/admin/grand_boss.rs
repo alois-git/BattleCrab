@@ -1,29 +1,31 @@
 //! `AdminGrandBoss` — the Game panel's "Grand Boss Info" button. `//grandboss`
 //! opens a boss menu; `//grandboss <id>` shows one boss's status / respawn time
-//! / players-in-zone from [`crate::model::grand_boss`] (the `grandboss_data`
-//! slice loaded at boot). The mutation buttons on the per-boss panels
-//! (`//grandboss_skip|respawn|minions|abort`) drive the grand-boss AI, which is
-//! unported (G21) — in this dist Java's `antharasAi()`/`baiumAi()` return null,
-//! so those buttons throw an NPE the dispatcher catches; that outcome is
-//! reproduced here until the AI lands.
+//! / players-in-zone from [`crate::model::grand_boss`]. The buttons on
+//! Antharas's page give orders to `scripts::antharas`; Baium's still fail like
+//! in the Classic server, until his CT_0 script is ported.
 
 use super::send_message;
+use crate::scripts::antharas::{self, ANTHARAS, AdminOrder, NEST_ZONE};
 use crate::world::World;
 
 // Boss NPC ids (Java `AdminGrandBoss` constants).
-const ANTHARAS: i32 = 29068;
-/// `AdminGrandBoss.ANTHARAS_ZONE` — the Antharas Nest `NoRestartZone`.
-const ANTHARAS_ZONE: i32 = 70050;
 const VALAKAS: i32 = 29028;
 const BAIUM: i32 = 29020;
 /// `AdminGrandBoss.BAIUM_ZONE`.
 const BAIUM_ZONE: i32 = 70051;
+const VALAKAS_ZONE: i32 = 70052;
+const ZAKEN_ZONE: i32 = 70053;
+const FRINTEZZA_ZONE: i32 = 70054;
 const QUEENANT: i32 = 29001;
 const ORFEN: i32 = 29014;
 const CORE: i32 = 29006;
+const ZAKEN: i32 = 29022;
+const FRINTEZZA: i32 = 29045;
 
-/// The six bosses the panel knows (Java `Arrays.asList(...)` in `manageHtml`).
-const PANEL_BOSSES: [i32; 6] = [ANTHARAS, VALAKAS, BAIUM, QUEENANT, ORFEN, CORE];
+/// The bosses the panel knows.
+const PANEL_BOSSES: [i32; 8] = [
+    ANTHARAS, VALAKAS, BAIUM, QUEENANT, ORFEN, CORE, ZAKEN, FRINTEZZA,
+];
 
 /// `//grandboss` — no arg opens the boss list; `//grandboss <id>` shows one
 /// boss's status page (Java `AdminGrandBoss.admin_grandboss`).
@@ -64,12 +66,14 @@ fn manage_html(world: &mut World, client_id: u32, boss_id: i32) {
         QUEENANT => "grandboss/grandboss_queenant.htm",
         ORFEN => "grandboss/grandboss_orfen.htm",
         CORE => "grandboss/grandboss_core.htm",
+        ZAKEN => "grandboss/grandboss_zaken.htm",
+        FRINTEZZA => "grandboss/grandboss_frintezza.htm",
         _ => unreachable!(),
     };
 
-    // Antharas/Valakas/Baium have a 4-state lifecycle (dead == 3); the others
+    // Antharas/Valakas/Baium/Frintezza have a 4-state lifecycle (dead == 3); the others
     // are alive/dead (dead == 1). Java's default text is "Unk <status>".
-    let (text, color, dead_status) = if [ANTHARAS, VALAKAS, BAIUM].contains(&boss_id) {
+    let (text, color, dead_status) = if [ANTHARAS, VALAKAS, BAIUM, FRINTEZZA].contains(&boss_id) {
         let (t, c) = match status {
             0 => ("Alive", "00FF00"),
             1 => ("Waiting", "FFFF00"),
@@ -109,10 +113,6 @@ fn manage_html(world: &mut World, client_id: u32, boss_id: i32) {
         "Already respawned!".to_string()
     };
 
-    // `bossZone != null ? bossZone.getPlayersInside().size() : "Zone not found!"`
-    // — only Antharas and Baium have a nest zone in Java's table, so every
-    // other boss shows the fallback string, which is Java's behaviour and not a
-    // gap.
     let players_inside = match boss_zone_id(boss_id) {
         Some(zone_id) => players_in_zone(world, zone_id).to_string(),
         None => "Zone not found!".to_string(),
@@ -127,12 +127,14 @@ fn manage_html(world: &mut World, client_id: u32, boss_id: i32) {
     super::menu::show_admin_html_replace(world, client_id, html_patch, &replacements);
 }
 
-/// The `NoRestartZone` Java pairs with a boss on this panel (`ANTHARAS_ZONE` /
-/// `BAIUM_ZONE`). The other four panel bosses have none.
+/// Queen Ant, Orfen and Core have no zone in CT_0's panel.
 fn boss_zone_id(boss_id: i32) -> Option<i32> {
     match boss_id {
-        ANTHARAS => Some(ANTHARAS_ZONE),
+        ANTHARAS => Some(NEST_ZONE),
         BAIUM => Some(BAIUM_ZONE),
+        VALAKAS => Some(VALAKAS_ZONE),
+        ZAKEN => Some(ZAKEN_ZONE),
+        FRINTEZZA => Some(FRINTEZZA_ZONE),
         _ => None,
     }
 }
@@ -160,10 +162,7 @@ fn players_in_zone(world: &World, zone_id: i32) -> usize {
         .count()
 }
 
-/// `//grandboss_skip|respawn|minions|abort <id>` — the per-boss panel's action
-/// buttons. Each targets the grand-boss AI (Antharas for skip; Antharas + Baium
-/// for the rest). Both AI accessors `return null` in this build, so Java NPEs
-/// on the `notifyEvent` call; the same failure is reproduced here.
+/// `//grandboss_skip|respawn|minions|abort <id>`, the buttons of a boss page.
 pub(super) fn admin_grandboss_action(
     world: &mut World,
     client_id: u32,
@@ -180,22 +179,24 @@ pub(super) fn admin_grandboss_action(
         exec_exception_nfe(world, client_id, command, args, id_str);
         return;
     };
-    // `skip` is Antharas-only; respawn/minions/abort also handle Baium.
-    let supported: &[i32] = if command == "admin_grandboss_skip" {
-        &[ANTHARAS]
-    } else {
-        &[ANTHARAS, BAIUM]
+    let order = match command {
+        "admin_grandboss_skip" => AdminOrder::SkipWaiting,
+        "admin_grandboss_respawn" => AdminOrder::Respawn,
+        "admin_grandboss_minions" => AdminOrder::DespawnMinions,
+        _ => AdminOrder::AbortFight,
     };
-    if supported.contains(&id) {
-        // **Not a gap.** `AdminGrandBoss.antharasAi()` / `baiumAi()` are
-        // literally `return null;` in this build — the `QuestManager` lookup
-        // beneath them is commented out — so every one of these buttons NPEs in
-        // Java too, whatever the boss AI does. The port reproduces the NPE
-        // rather than wiring the (ported) Antharas/Baium AI behind a button
-        // that is dead upstream.
-        exec_exception_npe(world, client_id, command, args);
-    } else {
-        send_message(world, client_id, "Wrong ID!");
+    match (id, order) {
+        (ANTHARAS, _) => {
+            let answer = antharas::obey_admin(world, order);
+            send_message(world, client_id, answer);
+            if !matches!(order, AdminOrder::DespawnMinions) {
+                manage_html(world, client_id, id);
+            }
+        }
+        (BAIUM, AdminOrder::Respawn | AdminOrder::DespawnMinions | AdminOrder::AbortFight) => {
+            exec_exception_npe(world, client_id, command, args);
+        }
+        _ => send_message(world, client_id, "Wrong ID!"),
     }
 }
 
