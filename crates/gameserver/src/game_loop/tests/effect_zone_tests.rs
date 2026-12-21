@@ -167,19 +167,18 @@ fn the_zone_fires_on_its_own_reuse_not_every_sweep() {
     let (mut world, _db, _l) = zone_world();
     let _out = ingame_caster(&mut world, CID, PLAYER, 0, 0);
     insert_effect_zone(&mut world, params(vec![(BURN_ID, 1)]));
-    let full = hp(&world);
+    let mut burns = 0;
 
-    sweep(&mut world, 7); // ~7 s → one reuse elapsed
-    let after_one = full - hp(&world);
-    assert!(after_one > 0.0, "at least one tick landed");
+    for _ in 0..14 {
+        let before = hp(&world);
+        sweep(&mut world, 1);
+        if hp(&world) < before {
+            burns += 1;
+        }
+    }
 
-    sweep(&mut world, 7); // ~14 s total
-    let after_two = full - hp(&world);
-
-    assert!(
-        after_two < after_one * 3.0,
-        "damage should scale with the 6 s reuse, not the 1 s sweep ({after_one} then {after_two} total)"
-    );
+    // The zone casts 3 times; a cast can be resisted.
+    assert!((1..=3).contains(&burns), "{burns} burns in 14 s");
 }
 
 #[test]

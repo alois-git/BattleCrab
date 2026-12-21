@@ -40,7 +40,8 @@ pub mod clan_hall_door_manager;
 pub mod clan_hall_manager;
 pub mod clan_master;
 mod den_of_evil;
-mod dr_chaos_talk;
+pub(crate) mod core_boss;
+pub(crate) mod dr_chaos;
 mod elroki_teleporters;
 pub mod feedable_beasts;
 mod forge_of_the_gods;
@@ -877,7 +878,8 @@ pub fn build_registry(soul_crystal_npc_ids: Vec<i32>, berserker_kill_ids: Vec<i3
         Arc::new(clan_hall_door_manager::ClanHallDoorManager),
         Arc::new(clan_hall_manager::ClanHallManager),
         Arc::new(valakas_teleporters::ValakasTeleporters),
-        Arc::new(dr_chaos_talk::DrChaosTalk),
+        Arc::new(core_boss::Core),
+        Arc::new(dr_chaos::DrChaos),
         Arc::new(teleport_with_charm::TeleportWithCharm),
         Arc::new(tvt::Tvt),
         // ai/areas — slice 1: talk/teleporter NPCs.

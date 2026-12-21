@@ -87,6 +87,12 @@ impl<'w> QuestCtx<'w> {
         Some(Self::new(world, client_id, player, 0, script))
     }
 
+    /// For what a script does on its own: a context without NPC and player.
+    pub(crate) fn without_actors(world: &'w mut World, quest: &str) -> Option<Self> {
+        let script = world.quests.by_name(quest)?;
+        Some(Self::new(world, 0, 0, 0, script))
+    }
+
     pub(super) fn new(
         world: &'w mut World,
         client_id: u32,

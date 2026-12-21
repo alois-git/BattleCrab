@@ -849,9 +849,9 @@ fn a_dead_antharas_stores_three_and_still_respawns() {
 
     // The simple bosses keep the two-state pair.
     world.grand_bosses.insert(
-        crate::game_loop::core_boss::CORE,
+        crate::scripts::core_boss::CORE,
         model::grand_boss::GrandBoss {
-            boss_id: crate::game_loop::core_boss::CORE,
+            boss_id: crate::scripts::core_boss::CORE,
             loc_x: 0,
             loc_y: 0,
             loc_z: 0,
@@ -864,10 +864,10 @@ fn a_dead_antharas_stores_three_and_still_respawns() {
     );
     crate::game_loop::grand_boss::on_grand_boss_killed(
         &mut world,
-        crate::game_loop::core_boss::CORE,
+        crate::scripts::core_boss::CORE,
     );
     assert_eq!(
-        crate::game_loop::grand_boss::status(&world, crate::game_loop::core_boss::CORE),
+        crate::game_loop::grand_boss::status(&world, crate::scripts::core_boss::CORE),
         Some(1),
         "Core's DEAD stays 1"
     );

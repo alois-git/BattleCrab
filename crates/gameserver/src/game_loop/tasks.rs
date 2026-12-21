@@ -40,8 +40,6 @@ use crate::game_loop::npc::area;
 use crate::game_loop::npc::bosses::antharas;
 use crate::game_loop::npc::bosses::baium;
 use crate::game_loop::npc::bosses::boss_respawn;
-use crate::game_loop::npc::bosses::core_boss;
-use crate::game_loop::npc::bosses::dr_chaos;
 use crate::game_loop::npc::bosses::frintezza;
 use crate::game_loop::npc::bosses::grand_boss;
 use crate::game_loop::npc::bosses::orfen;
@@ -243,18 +241,6 @@ pub(crate) fn apply_due_tasks(world: &mut World) {
             ScheduledTask::ValakasSkillTask { valakas_oid } => {
                 valakas::handle_skill_task(world, valakas_oid);
             }
-            ScheduledTask::DrChaosParanoia { dr_chaos_oid } => {
-                dr_chaos::handle_paranoia(world, dr_chaos_oid);
-            }
-            ScheduledTask::DrChaosTransform { dr_chaos_oid, step } => {
-                dr_chaos::handle_transform(world, dr_chaos_oid, step);
-            }
-            ScheduledTask::DrChaosGolemDespawn { golem_oid } => {
-                dr_chaos::handle_golem_despawn(world, golem_oid);
-            }
-            ScheduledTask::DrChaosReset => {
-                dr_chaos::handle_reset(world);
-            }
             ScheduledTask::AntharasSpawn => {
                 antharas::handle_spawn_timer(world);
             }
@@ -291,12 +277,7 @@ pub(crate) fn apply_due_tasks(world: &mut World) {
             ScheduledTask::AntharasCheckAttack { antharas_oid } => {
                 antharas::handle_check_attack(world, antharas_oid);
             }
-            ScheduledTask::CoreMinionRespawn { npc_id } => {
-                core_boss::handle_minion_respawn(world, npc_id);
-            }
-            ScheduledTask::CoreDespawnMinions => {
-                core_boss::handle_despawn_minions(world);
-            }
+            ScheduledTask::StoreGrandBosses => grand_boss::handle_store(world),
             ScheduledTask::DespawnNpc { npc_oid } => {
                 npc::despawn_npc_by_oid(world, npc_oid);
             }

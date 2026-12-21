@@ -3,8 +3,6 @@ use crate::data::spawn_data::{NpcSpawnDef, SpawnGroup, SpawnTemplate, Territory}
 use crate::game_loop::antharas::ANTHARAS;
 use crate::game_loop::combat::death::calculate_rewards;
 use crate::game_loop::combat::{pvp, target};
-use crate::game_loop::core_boss::CORE;
-use crate::game_loop::dr_chaos::CHAOS_GOLEM;
 use crate::game_loop::helpers::instance_of;
 use crate::game_loop::items::cursed_weapon;
 use crate::game_loop::net::broadcast;
@@ -12,7 +10,7 @@ use crate::game_loop::space::position::{maybe_position, region_cell_of, set_posi
 use crate::game_loop::space::visibility;
 use crate::game_loop::valakas::VALAKAS;
 use crate::game_loop::{
-    antharas, boss_respawn, core_boss, dr_chaos, grand_boss, quests, sailren, servitor, siege,
+    antharas, boss_respawn, grand_boss, quests, sailren, servitor, siege,
     valakas,
 };
 use crate::model::Player;
@@ -371,8 +369,8 @@ pub(crate) fn spawn_one(
 }
 
 /// Runtime spawn of a single NPC at an explicit location with no respawn and no
-/// spawn-definition backing — the admin `//spawn` path (Java `AdminSpawn`'s
-/// non-permanent spawn). The sentinel `spawn_ref` is never read because
+/// spawn-definition backing (Java's `addSpawn`). A monster brings the
+/// "Privates" of its template. The sentinel `spawn_ref` is never read because
 /// `respawn_secs == 0` (see `handle_npc_decay`). Returns the object id, or
 /// `None` if `npc_id` is unknown.
 pub(crate) fn spawn_npc_at(
@@ -385,6 +383,7 @@ pub(crate) fn spawn_npc_at(
 ) -> Option<i32> {
     let oid = spawn_npc_entity(world, npc_id, x, y, z, heading, 0, 0, (0, 0, 0), 0);
     if let Some(oid) = oid {
+        minions::spawn_minions(world, oid);
         announce_boss_spawn(world, oid);
     }
     oid
@@ -800,19 +799,6 @@ pub(crate) fn npc_do_die(world: &mut World, npc_oid: i32, killer_oid: i32) {
     if let Some(npc) = world.objects.get_component::<Npc>(&npc_oid) {
         let npc_id = npc.npc_id;
         grand_boss::on_grand_boss_killed(world, npc_id);
-        // Core's script-spawned minions: respawn one, or clear them all when
-        // Core itself falls.
-        if npc_id == CORE {
-            core_boss::say_death_lines(world, npc_oid);
-            core_boss::on_core_killed(world);
-        } else if core_boss::is_core_minion(npc_id) {
-            core_boss::on_minion_killed(world, npc_id);
-        }
-        // The Gigantic Chaos Golem carries no config window, so the shared
-        // lifecycle no-ops for it — Dr. Chaos owns its death.
-        if npc_id == CHAOS_GOLEM {
-            dr_chaos::on_golem_killed(world, npc_oid);
-        }
         // Sailren's wave ladder — only *tagged* mobs advance it (the same
         // dinosaurs also roam the open world).
         if world
