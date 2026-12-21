@@ -296,10 +296,10 @@ fn preview_world() -> (World, UnboundedReceiver<bytes::Bytes>) {
             list_id: 3,
             npcs: vec![30001],
             products: vec![
-                crate::data::buy_list_data::Product::unlimited(PREVIEW_CHEST, 100, 0),
+                crate::data::buy_list_data::Product::unlimited(PREVIEW_CHEST, 100),
                 // An etc item with no paperdoll slot — Java `continue`s past
                 // it, so it must cost nothing and show nothing.
-                crate::data::buy_list_data::Product::unlimited(1061, 10, 0),
+                crate::data::buy_list_data::Product::unlimited(1061, 10),
             ],
         });
     (world, rx)

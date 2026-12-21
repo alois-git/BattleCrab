@@ -175,6 +175,34 @@ impl Territory {
         }
     }
 
+    /// `ZoneForm.intersectsRectangle`: whether the form and the rectangle
+    /// overlap.
+    pub fn intersects_rect(&self, (x1, x2): (i32, i32), (y1, y2): (i32, i32)) -> bool {
+        match &self.form {
+            ZoneForm::NPoly { xs, ys } => {
+                let corner = |i: usize| (f64::from(xs[i]), f64::from(ys[i]));
+                let rect_x = (f64::from(x1), f64::from(x2));
+                let rect_y = (f64::from(y1), f64::from(y2));
+                self.contains_2d(x1, y1)
+                    || (0..xs.len()).any(|i| {
+                        let next = (i + 1) % xs.len();
+                        segment_crosses_rect(corner(i), corner(next), rect_x, rect_y)
+                    })
+            }
+            ZoneForm::Cuboid {
+                x1: left,
+                x2: right,
+                y1: top,
+                y2: bottom,
+            } => *left < x2 && *right > x1 && *top < y2 && *bottom > y1,
+            ZoneForm::Cylinder { x, y, rad } => {
+                let dx = i64::from(x - (*x).clamp(x1, x2));
+                let dy = i64::from(y - (*y).clamp(y1, y2));
+                dx * dx + dy * dy < i64::from(*rad) * i64::from(*rad)
+            }
+        }
+    }
+
     /// The z the random-point helpers hand to `GeoEngine.getHeight`.
     pub fn mid_z(&self) -> i32 {
         (self.min_z + self.max_z) / 2
@@ -211,6 +239,30 @@ impl Territory {
             }
         }
     }
+}
+
+/// Whether any part of the segment lies inside the rectangle, by clipping the
+/// segment against each pair of sides.
+fn segment_crosses_rect(
+    from: (f64, f64),
+    to: (f64, f64),
+    rect_x: (f64, f64),
+    rect_y: (f64, f64),
+) -> bool {
+    let (mut enter, mut leave) = (0.0_f64, 1.0_f64);
+    for (start, end, (low, high)) in [(from.0, to.0, rect_x), (from.1, to.1, rect_y)] {
+        let length = end - start;
+        if length == 0.0 {
+            if start <= low || start >= high {
+                return false;
+            }
+            continue;
+        }
+        let (at_low, at_high) = ((low - start) / length, (high - start) / length);
+        enter = enter.max(at_low.min(at_high));
+        leave = leave.min(at_low.max(at_high));
+    }
+    enter < leave
 }
 
 #[derive(Clone, serde::Serialize, serde::Deserialize)]

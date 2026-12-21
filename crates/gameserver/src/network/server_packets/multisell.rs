@@ -60,6 +60,7 @@ pub fn multi_sell_list(
         let Some(entry) = list.entries.get(row.entry_index) else {
             continue;
         };
+        let entry = &entry.priced(tax_rate);
         // CT_0 `PreparedEntry`: the paired item's `ItemInfo` (enchant,
         // augmentation) only exists on a maintain-enchantment list.
         let info = (list.maintain_enchantment && row.item_object_id != 0)
@@ -115,10 +116,7 @@ pub fn multi_sell_list(
                     w.write_i16(65535u16 as i16);
                 }
             }
-            w.write_i32(
-                list.ingredient_count_taxed(ingredient, tax_rate)
-                    .clamp(0, i32::MAX as i64) as i32,
-            );
+            w.write_i32(list.ingredient_count(ingredient).clamp(0, i32::MAX as i64) as i32);
             let (enchant, augment) = info
                 .filter(|_| is_armor_or_weapon(ingredient.id))
                 .unwrap_or((i32::from(ingredient.enchant_level), 0));

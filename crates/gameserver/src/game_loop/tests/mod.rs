@@ -866,6 +866,7 @@ async fn character_create_inserts_into_real_schema() {
         castle_restart_points: std::collections::HashMap::new(),
         clan_halls: std::collections::HashMap::new(),
         castle_siege_guards: crate::data::castle_siege_guards::CastleSiegeGuards::empty(),
+        merchant_prices: Default::default(),
         residence_functions: crate::data::residence_function_data::ResidenceFunctionData::default(),
         teleporters: crate::data::TeleporterData::empty(),
         armor_sets: crate::data::armor_set_data::ArmorSetData::empty(),
@@ -2776,8 +2777,8 @@ fn shop_world() -> (World, db::CmdRx, UnboundedReceiver<bytes::Bytes>) {
             list_id: 3,
             npcs: vec![30001],
             products: vec![
-                crate::data::buy_list_data::Product::unlimited(41, 100, 0),
-                crate::data::buy_list_data::Product::unlimited(1061, 10, 0),
+                crate::data::buy_list_data::Product::unlimited(41, 100),
+                crate::data::buy_list_data::Product::unlimited(1061, 10),
             ],
         });
     add_test_npc(&mut world, NPC_OID, 30001, "Merchant", 5, 100, 0, 0);

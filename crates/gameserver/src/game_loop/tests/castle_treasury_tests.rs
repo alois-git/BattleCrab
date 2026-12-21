@@ -1,18 +1,19 @@
 //! The castle treasury (`Castle.addToTreasury` / `addToTreasuryNoTax`) and the
-//! paths that move money through it: merchant/multisell tax inside a `TaxZone`,
+//! paths that move money through it: merchant and multisell tax,
 //! manor seed sales, and the chamberlain's vault console.
 
 use super::*;
 use crate::game_loop::character::inventory;
 
 use crate::data::item_data::ADENA_ID;
+use crate::data::merchant_price_config::{MerchantPriceConfig, MerchantPriceTable};
 use crate::data::multisell_data::{Ingredient, MultisellEntry, MultisellList, Product};
 use crate::data::zone_data::{Zone, ZoneKind};
 use crate::game_loop::commerce::multisell;
 use crate::game_loop::commerce::shop;
 use crate::game_loop::siege::treasury::{
     add_to_treasury, add_to_treasury_no_tax, apply_next_tax_percents, castle_function,
-    next_tax_percent, npc_tax_castle, tax_percent, treasury,
+    next_tax_percent, tax_percent, treasury,
 };
 use crate::model::castle::{Castle, FUNC_RESTORE_HP, FUNC_TELEPORT};
 use crate::model::clan::Clan;
@@ -66,12 +67,14 @@ fn own(world: &mut World, castle_id: i32, clan_id: i32) {
     );
 }
 
-/// A `TaxZone` paying `castle_id`, covering the whole test neighbourhood.
-fn insert_tax_zone(world: &mut World, castle_id: i32) {
+const TOWN_ZONE: i32 = 11027;
+
+/// A town taxed by `castle_id`, covering the whole test neighbourhood.
+fn insert_town(world: &mut World, castle_id: i32) {
     world.data.zone_data.insert(Zone {
-        id: 0,
-        name: format!("test_tax_{castle_id}"),
-        kind: ZoneKind::Tax,
+        id: TOWN_ZONE,
+        name: format!("test_town_{castle_id}"),
+        kind: ZoneKind::Town,
         territory: test_territory(),
         castle_id,
         clan_hall_id: 0,
@@ -81,6 +84,24 @@ fn insert_tax_zone(world: &mut World, castle_id: i32) {
         condition: None,
         mother_tree: None,
     });
+}
+
+/// The town's merchants add 20 % and the rate of `castle_id`; every other
+/// merchant adds 50 %.
+fn insert_town_prices(world: &mut World, castle_id: i32) {
+    let config = |id, base_tax_percent, castle_id, zone_id| MerchantPriceConfig {
+        id,
+        base_tax_percent,
+        castle_id,
+        zone_id,
+    };
+    world.data.merchant_prices = MerchantPriceTable {
+        configs: vec![
+            config(7, 20, Some(castle_id), Some(TOWN_ZONE)),
+            config(17, 50, None, None),
+        ],
+        default_id: 17,
+    };
 }
 
 // ------------------------------------------------------------------- vault
@@ -333,66 +354,97 @@ fn restored_functions_charge_an_overdue_fee() {
 
 // ------------------------------------------------------------ merchant tax
 
-/// **A purchase from a merchant inside a tax zone feeds that castle's vault**,
-/// through the liege cascade. `shop_world`'s merchant sits at (100, 0, 0) and
-/// item 41 costs 100, so at Gludio's 15 %:
-///
-/// - charged `(long)(100 × 1.15)` = **114** — Java's `(long)` cast truncates,
-///   and `100 × 1.15` is `114.99999999999999` in double, so the buyer pays 114
-///   rather than the arithmetically expected 115. Quirk kept deliberately.
-/// - taxed `(long)(114 × 0.15)` = **17**, of which Aden (Gludio's liege) takes
-///   `(long)(17 × 0.15)` = **2** and Gludio keeps **15**.
+/// Item 41 costs 100. The town adds 20 % and Gludio 15 %, so the buyer pays 135.
+/// Gludio's share is 15 % of the 135 paid, which is 20, and its liege Aden takes
+/// 3 of those.
 #[test]
-fn a_purchase_in_a_tax_zone_feeds_the_treasury() {
+fn a_purchase_in_a_town_feeds_the_treasury() {
     let (mut world, _db, _rx) = shop_world();
     with_castles(&mut world);
     own(&mut world, GLUDIO, 500);
     own(&mut world, ADEN, 501);
-    insert_tax_zone(&mut world, GLUDIO);
-    assert_eq!(npc_tax_castle(&world, NPC_OID), Some(GLUDIO));
+    insert_town(&mut world, GLUDIO);
+    insert_town_prices(&mut world, GLUDIO);
 
     shop::handle_request_buy_item(&mut world, 1, &buy_body(3, &[(41, 1)]));
 
-    assert_eq!(adena_of(&world, 3001), 1_000 - 114, "the taxed price");
+    assert_eq!(adena_of(&world, 3001), 1_000 - 135, "the taxed price");
     assert_eq!(count_of_item(&world, 3001, 41), 1);
-    assert_eq!(treasury(&world, GLUDIO), 15, "the castle banked its tax");
-    assert_eq!(treasury(&world, ADEN), 2, "and its liege took a cut");
+    assert_eq!(treasury(&world, GLUDIO), 17, "the castle banked its tax");
+    assert_eq!(treasury(&world, ADEN), 3, "and its liege took a cut");
 }
 
-/// **Outside every tax zone the same purchase is untaxed.** This is the case
-/// that fails if the tax rate is taken from a nearest-castle lookup instead of
-/// the zone the merchant actually stands in.
 #[test]
-fn a_purchase_outside_a_tax_zone_is_untaxed() {
+fn a_purchase_far_from_any_town_pays_the_default_base_tax() {
     let (mut world, _db, _rx) = shop_world();
     with_castles(&mut world);
     own(&mut world, GLUDIO, 500);
-    // No tax zone.
+    insert_town_prices(&mut world, GLUDIO); // but no town on the map
 
-    assert_eq!(npc_tax_castle(&world, NPC_OID), None);
     shop::handle_request_buy_item(&mut world, 1, &buy_body(3, &[(41, 1)]));
 
-    assert_eq!(adena_of(&world, 3001), 900, "the bare price");
-    assert_eq!(treasury(&world, GLUDIO), 0);
+    assert_eq!(adena_of(&world, 3001), 1_000 - 150);
+    assert_eq!(treasury(&world, GLUDIO), 0, "the base tax goes to nobody");
 }
 
-/// **An unowned castle's tax zone charges nothing extra to nobody's benefit —
-/// the price is still taxed.** Java charges the castle's rate and only checks ownership when banking it, so the buyer pays the same either way.
 #[test]
-fn tax_is_charged_even_when_the_castle_is_unowned() {
+fn a_purchase_is_taxed_even_when_the_castle_is_unowned() {
     let (mut world, _db, _rx) = shop_world();
     with_castles(&mut world);
-    insert_tax_zone(&mut world, GLUDIO); // nobody owns Gludio
+    insert_town(&mut world, GLUDIO);
+    insert_town_prices(&mut world, GLUDIO);
 
     shop::handle_request_buy_item(&mut world, 1, &buy_body(3, &[(41, 1)]));
 
-    assert_eq!(adena_of(&world, 3001), 886, "still the taxed price");
+    assert_eq!(adena_of(&world, 3001), 1_000 - 135, "still the taxed price");
     assert_eq!(treasury(&world, GLUDIO), 0, "but nobody banks it");
+}
+
+/// The buy window shows the price that the purchase charges.
+#[test]
+fn the_buy_window_shows_the_taxed_price() {
+    let (mut world, _db, mut rx) = shop_world();
+    with_castles(&mut world);
+    insert_town(&mut world, GLUDIO);
+    insert_town_prices(&mut world, GLUDIO);
+    drain(&mut rx);
+
+    shop::show_buy_window(&mut world, 1, 3001, NPC_OID, 3);
+
+    let window = drain(&mut rx)
+        .into_iter()
+        .find(|p| p[0] == server_packets::opcodes::BUY_LIST)
+        .expect("the buy window");
+    let first_row_price = &window[11 + 28..11 + 32];
+    assert_eq!(first_row_price, 135_i32.to_le_bytes());
+}
+
+/// Two lines of one purchase ask for 3 each of a stock of 5. Each passes the
+/// stock check, but only the first can be served, so the second is refunded.
+#[test]
+fn a_line_that_sold_out_meanwhile_is_refunded() {
+    let (mut world, _db, _rx) = shop_world();
+    world
+        .data
+        .buy_lists
+        .insert_for_test(crate::data::buy_list_data::BuyList {
+            list_id: 3,
+            npcs: vec![30001],
+            products: vec![crate::data::buy_list_data::Product::limited(
+                1061, 10, 5, 60,
+            )],
+        });
+
+    shop::handle_request_buy_item(&mut world, 1, &buy_body(3, &[(1061, 3), (1061, 3)]));
+
+    assert_eq!(count_of_item(&world, 3001, 1061), 3);
+    assert_eq!(adena_of(&world, 3001), 1_000 - 30);
 }
 
 // ----------------------------------------------------------- multisell tax
 
-/// A one-entry list: `adena_cost` adena → one item 41.
+/// One entry: `adena_cost` adena, and the castle's share of the same amount, for
+/// one item 41.
 fn insert_taxed_multisell(world: &mut World, list_id: i32, adena_cost: i64, apply_taxes: bool) {
     world.data.multisells.insert_for_test(MultisellList {
         list_id,
@@ -402,12 +454,15 @@ fn insert_taxed_multisell(world: &mut World, list_id: i32, adena_cost: i64, appl
         ingredient_multiplier: 1.0,
         product_multiplier: 1.0,
         entries: vec![MultisellEntry {
-            ingredients: vec![Ingredient {
-                id: ADENA_ID,
-                count: adena_cost,
-                enchant_level: 0,
-                maintain: false,
-            }],
+            ingredients: [false, true]
+                .map(|is_tax| Ingredient {
+                    id: ADENA_ID,
+                    count: adena_cost,
+                    enchant_level: 0,
+                    maintain: false,
+                    is_tax,
+                })
+                .to_vec(),
             products: vec![Product {
                 id: 41,
                 count: 1,
@@ -420,19 +475,15 @@ fn insert_taxed_multisell(world: &mut World, list_id: i32, adena_cost: i64, appl
     });
 }
 
-/// **A taxed multisell charges the castle's cut on its adena ingredient and
-/// pays it into the vault.** Java rounds here (`Math.round`) instead of
-/// truncating like the shop, so 100 adena at Gludio's 15 % costs
-/// **115** and the tax is **15** — of which Aden takes 2 and Gludio keeps 13.
-/// The remaining 100 is the exchange's own price and simply vanishes: Java
-/// banks the tax slice only.
+/// 100 adena at Gludio's 15 % costs 115. The castle's share is 15, of which Aden
+/// takes 2.
 #[test]
 fn a_taxed_multisell_feeds_the_treasury() {
     let (mut world, _db, _rx) = shop_world();
     with_castles(&mut world);
     own(&mut world, GLUDIO, 500);
     own(&mut world, ADEN, 501);
-    insert_tax_zone(&mut world, GLUDIO);
+    insert_town(&mut world, GLUDIO);
     insert_taxed_multisell(&mut world, 9001, 100, true);
 
     multisell::separate_and_send(&mut world, 1, 3001, Some(NPC_OID), 9001, false);
@@ -457,15 +508,12 @@ fn a_taxed_multisell_feeds_the_treasury() {
     assert_eq!(treasury(&world, ADEN), 2, "the liege's cut of that tax");
 }
 
-/// **A list that doesn't `applyTaxes` is untaxed even inside a tax zone.**
-/// Java's `getTaxRate()` returns 0 for such a list whatever the NPC's castle
-/// charges.
 #[test]
 fn a_multisell_without_apply_taxes_is_untaxed() {
     let (mut world, _db, _rx) = shop_world();
     with_castles(&mut world);
     own(&mut world, GLUDIO, 500);
-    insert_tax_zone(&mut world, GLUDIO);
+    insert_town(&mut world, GLUDIO);
     insert_taxed_multisell(&mut world, 9002, 100, false);
 
     multisell::separate_and_send(&mut world, 1, 3001, Some(NPC_OID), 9002, false);
@@ -473,6 +521,20 @@ fn a_multisell_without_apply_taxes_is_untaxed() {
 
     assert_eq!(adena_of(&world, 3001), 900, "the bare ingredient count");
     assert_eq!(treasury(&world, GLUDIO), 0);
+}
+
+/// CT_0 taxes a multisell only while a clan owns the castle, unlike a shop.
+#[test]
+fn a_multisell_is_untaxed_while_the_castle_is_unowned() {
+    let (mut world, _db, _rx) = shop_world();
+    with_castles(&mut world);
+    insert_town(&mut world, GLUDIO);
+    insert_taxed_multisell(&mut world, 9003, 100, true);
+
+    multisell::separate_and_send(&mut world, 1, 3001, Some(NPC_OID), 9003, false);
+    multisell::handle_multi_sell_choose(&mut world, 1, &multisell_choose_body(9003, 100_000, 1));
+
+    assert_eq!(adena_of(&world, 3001), 900);
 }
 
 // ------------------------------------------------------ the chamberlain vault

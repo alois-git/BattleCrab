@@ -44,8 +44,6 @@ pub struct Product {
     /// resolved to the item's reference price at load, exactly as Java's
     /// `Product` constructor does.
     pub price: i64,
-    /// `baseTax` percent (the packet/charge multiply by `1 + base_tax/100`).
-    pub base_tax: i32,
     /// `count` — the full stock. **-1 = unlimited**, which is what
     /// `has_limited_stock` tests; `0` is a real (empty) stock.
     pub max_count: i64,
@@ -79,11 +77,10 @@ impl Product {
     }
 
     /// Test hook: the shape 10 134 of this dist's 12 062 product lines have.
-    pub fn unlimited(item_id: i32, price: i64, base_tax: i32) -> Self {
+    pub fn unlimited(item_id: i32, price: i64) -> Self {
         Self {
             item_id,
             price,
-            base_tax,
             max_count: -1,
             restock_delay_ms: -60_000,
         }
@@ -95,7 +92,7 @@ impl Product {
         Self {
             max_count: count,
             restock_delay_ms: minutes * 60_000,
-            ..Self::unlimited(item_id, price, 0)
+            ..Self::unlimited(item_id, price)
         }
     }
 }
@@ -217,7 +214,6 @@ fn parse_file(
         list_id,
         ..Default::default()
     };
-    let mut default_base_tax = 0i32;
     let mut in_npcs = false;
     let mut in_npc = false;
 
@@ -226,10 +222,6 @@ fn parse_file(
             Event::Start(e) | Event::Empty(e) => {
                 let attr = |key: &str| attr_str(&e, key);
                 match e.name().as_ref() {
-                    "list" => {
-                        default_base_tax =
-                            attr("baseTax").and_then(|v| v.parse().ok()).unwrap_or(0);
-                    }
                     "npcs" => in_npcs = true,
                     "npc" if in_npcs => in_npc = true,
                     "item" => {
@@ -268,13 +260,9 @@ fn parse_file(
                         if price < 0 {
                             price = template.price;
                         }
-                        let base_tax = attr("baseTax")
-                            .and_then(|v| v.parse().ok())
-                            .unwrap_or(default_base_tax);
                         list.products.push(Product {
                             item_id,
                             price,
-                            base_tax,
                             max_count: attr("count").and_then(|v| v.parse().ok()).unwrap_or(-1),
                             // `restockDelay * 60000` — the attribute is minutes.
                             restock_delay_ms: attr("restock_delay")
@@ -364,7 +352,6 @@ mod tests {
         assert!(!list.is_npc_allowed(31319));
         let p = list.product(7).expect("Apprentice's Rod line");
         assert_eq!(p.price, 768);
-        assert_eq!(p.base_tax, 0, "CT_0 buylists carry no baseTax");
 
         // CorrectPrices floors an npc-served list at the sell value…
         for list in data.by_id.values().filter(|l| !l.npcs.is_empty()) {

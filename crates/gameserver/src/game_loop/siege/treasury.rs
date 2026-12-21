@@ -5,8 +5,8 @@
 //! The treasury (`castle.treasury`) is the castle owner's vault. Money reaches
 //! it three ways, all of them routed through this module:
 //!
-//! - **tax** on purchases made inside the castle's `TaxZone`
-//!   ([`add_to_treasury`], which pays the liege castle its cut first),
+//! - **tax** on what merchants and exchanges sell ([`add_to_treasury`], which
+//!   pays the liege castle its cut first),
 //! - **manor** seed sales at the Manor Manager ([`add_to_treasury_no_tax`]),
 //! - the owner's **chamberlain deposits** (also no-tax).
 //!
@@ -22,6 +22,7 @@
 
 use crate::db::DbCommand;
 use crate::game_loop::character::inventory;
+use crate::game_loop::space::position::maybe_position;
 use crate::game_loop::upkeep::{daily_tasks, global_vars};
 use crate::world::World;
 
@@ -99,20 +100,66 @@ pub(crate) fn npc_tax_castle(world: &World, npc_oid: i32) -> Option<i32> {
         .filter(|&id| id > 0)
 }
 
-/// The buy-tax fraction a merchant
-/// adds to its prices, or 0 when it stands outside every tax zone.
-pub(crate) fn npc_tax_rate(world: &World, npc_oid: i32) -> f64 {
-    npc_tax_castle(world, npc_oid).map_or(0.0, |id| tax_rate(world, id))
+/// `Npc.getCastle()`: the castle that taxes the NPC's town, else the nearest.
+pub(crate) fn castle_of_npc(world: &World, npc_oid: i32) -> Option<i32> {
+    let pos = maybe_position(world, npc_oid)?;
+    let zones = &world.data.zone_data;
+    taxed_town_castle(world, npc_oid).or_else(|| zones.nearest_castle_at(pos.x, pos.y, pos.z))
 }
 
-/// Java `Npc.handleTaxPayment(amount)` — pay this NPC's castle its tax, through
-/// the liege cascade. A non-positive amount, an NPC outside every tax zone, or
-/// an unowned castle all make it a no-op.
-pub(crate) fn handle_tax_payment(world: &mut World, npc_oid: i32, amount: i64) {
+/// The castle that taxes the town the NPC stands in.
+fn taxed_town_castle(world: &World, npc_oid: i32) -> Option<i32> {
+    let pos = maybe_position(world, npc_oid)?;
+    let town = world.data.zone_data.town_at(pos.x, pos.y, pos.z)?;
+    (town.castle_id > 0).then_some(town.castle_id)
+}
+
+/// The castle's rate at a town NPC, `None` outside a town or while nobody owns
+/// the castle.
+pub(crate) fn town_tax_rate(world: &World, npc_oid: i32) -> Option<f64> {
+    taxed_town_castle(world, npc_oid)
+        .filter(|&castle_id| is_owned(world, castle_id))
+        .map(|castle_id| tax_rate(world, castle_id))
+}
+
+/// `Merchant.getMpc()`: what a merchant adds to its prices.
+#[derive(Debug, Clone, Copy, Default, PartialEq)]
+pub(crate) struct MerchantTax {
+    pub base_percent: i32,
+    pub castle_percent: i32,
+}
+
+impl MerchantTax {
+    pub(crate) fn castle_rate(self) -> f64 {
+        f64::from(self.castle_percent) / 100.0
+    }
+
+    pub(crate) fn base_rate(self) -> f64 {
+        f64::from(self.base_percent) / 100.0
+    }
+
+    pub(crate) fn total_rate(self) -> f64 {
+        f64::from(self.base_percent + self.castle_percent) / 100.0
+    }
+}
+
+pub(crate) fn merchant_tax(world: &World, npc_oid: i32) -> MerchantTax {
+    let prices = &world.data.merchant_prices;
+    maybe_position(world, npc_oid)
+        .and_then(|pos| prices.at(&world.data.zone_data, pos.x, pos.y))
+        .map(|config| MerchantTax {
+            base_percent: config.base_tax_percent,
+            castle_percent: config.castle_id.map_or(0, |id| tax_percent(world, id)),
+        })
+        .unwrap_or_default()
+}
+
+/// `npc.getCastle().addToTreasury(amount)`.
+pub(crate) fn pay_castle_of_npc(world: &mut World, npc_oid: i32, amount: i64) {
     if amount <= 0 {
         return;
     }
-    if let Some(castle_id) = npc_tax_castle(world, npc_oid) {
+    if let Some(castle_id) = castle_of_npc(world, npc_oid) {
         add_to_treasury(world, castle_id, amount);
     }
 }

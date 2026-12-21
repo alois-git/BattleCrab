@@ -38,6 +38,9 @@ pub struct Ingredient {
     pub enchant_level: i16,
     /// `maintainIngredient` — kept (not consumed) on exchange.
     pub maintain: bool,
+    /// `isTaxIngredient`: adena charged only as the castle's share, its count
+    /// times the castle's rate.
+    pub is_tax: bool,
 }
 
 /// One `<production>` of a `<item>` entry.
@@ -78,6 +81,46 @@ pub struct MultisellList {
     pub npcs_allowed: Option<HashSet<i32>>,
 }
 
+impl MultisellEntry {
+    /// `PreparedEntry.getTaxAmount()`: the castle's share of one exchange.
+    pub fn tax_amount(&self, tax_rate: f64) -> i64 {
+        self.ingredients
+            .iter()
+            .filter(|ing| ing.is_tax && ing.id == super::item_data::ADENA_ID)
+            .map(|ing| (ing.count as f64 * tax_rate).round() as i64)
+            .sum()
+    }
+
+    /// `PreparedEntry`: the entry as the client sees it, with all its adena and
+    /// the tax in one last ingredient.
+    pub fn priced(&self, tax_rate: f64) -> Self {
+        let (adena, mut ingredients): (Vec<Ingredient>, Vec<Ingredient>) = self
+            .ingredients
+            .iter()
+            .cloned()
+            .partition(|ing| ing.id == super::item_data::ADENA_ID);
+        let price: i64 = adena
+            .iter()
+            .filter(|ing| !ing.is_tax)
+            .map(|i| i.count)
+            .sum();
+        let total = price + self.tax_amount(tax_rate);
+        if total > 0 {
+            ingredients.push(Ingredient {
+                id: super::item_data::ADENA_ID,
+                count: total,
+                enchant_level: 0,
+                maintain: false,
+                is_tax: false,
+            });
+        }
+        Self {
+            ingredients,
+            ..self.clone()
+        }
+    }
+}
+
 impl MultisellList {
     /// `MultisellListHolder.isNpcAllowed`.
     pub fn is_npc_allowed(&self, npc_id: i32) -> bool {
@@ -91,23 +134,8 @@ impl MultisellList {
         self.npcs_allowed.is_some()
     }
 
-    /// `PreparedMultisellListHolder.getIngredientCount` for the no-npc/no-tax
-    /// community-board case (tax rate 0): apply the ingredient multiplier.
     pub fn ingredient_count(&self, ing: &Ingredient) -> i64 {
-        self.ingredient_count_taxed(ing, 0.0)
-    }
-
-    /// `PreparedMultisellListHolder.getIngredientCount` — the castle's buy tax
-    /// rides on the **adena** ingredient only, and only for a list that declares
-    /// `applyTaxes` (Java's `getTaxRate()` returns 0 otherwise, whatever the
-    /// NPC's castle charges).
-    pub fn ingredient_count_taxed(&self, ing: &Ingredient, tax_rate: f64) -> i64 {
-        let tax = if self.apply_taxes { tax_rate } else { 0.0 };
-        if ing.id == super::item_data::ADENA_ID {
-            (ing.count as f64 * self.ingredient_multiplier * (1.0 + tax)).round() as i64
-        } else {
-            (ing.count as f64 * self.ingredient_multiplier).round() as i64
-        }
+        (ing.count as f64 * self.ingredient_multiplier).round() as i64
     }
 
     /// `PreparedMultisellListHolder.getProductCount`.
@@ -261,6 +289,8 @@ fn parse_file(
                                     count,
                                     enchant_level,
                                     maintain,
+                                    is_tax: attr("isTaxIngredient")
+                                        .is_some_and(|v| v.eq_ignore_ascii_case("true")),
                                 });
                             } else {
                                 warn!(
@@ -459,6 +489,7 @@ mod correct_prices_tests {
                 count: adena,
                 enchant_level: 0,
                 maintain: false,
+                is_tax: false,
             }],
             products: products
                 .iter()
@@ -529,6 +560,7 @@ mod correct_prices_tests {
             count: 1,
             enchant_level: 0,
             maintain: false,
+            is_tax: false,
         });
         correct_entry_price(&mut two_ingredients, items, 0);
         assert_eq!(cost(&two_ingredients), 1, "two ingredients: not priced");

@@ -20,10 +20,8 @@ fn int(v: i64) -> i32 {
 
 /// CT_0 `BuyList` — the merchant buy window.
 ///
-/// `castle_tax_rate` is the merchant's castle buy-tax fraction (0 when the
-/// caller asks for an untaxed window — the mercenary manager's lists, the GM
-/// shop, the community board); it is added to the product's own `baseTax`
-/// before the per-unit price is written. `stock` answers `Product.getCount()`
+/// `tax_rate` is what the merchant adds to each price, 0.35 for 35 % (0 for the
+/// mercenary manager's lists, the GM shop and the community board). `stock` answers `Product.getCount()`
 /// for each product — 0 for an unlimited one, the remaining count otherwise.
 ///
 /// Java writes `_list.size()` for the entry count and *then* skips every
@@ -33,7 +31,7 @@ pub fn buy_list(
     list: &BuyList,
     adena: i64,
     data: &GameData,
-    castle_tax_rate: f64,
+    tax_rate: f64,
     siege_guards_price_rate: f64,
     stock: impl Fn(&Product) -> i64,
 ) -> Vec<u8> {
@@ -68,8 +66,7 @@ pub fn buy_list(
         w.write_i16(0); // enchant level
         w.write_i16(0);
         w.write_i16(0);
-        let price = p.price_at(t, siege_guards_price_rate) as f64
-            * (1.0 + castle_tax_rate + f64::from(p.base_tax) / 100.0);
+        let price = p.price_at(t, siege_guards_price_rate) as f64 * (1.0 + tax_rate);
         w.write_i32(int(price as i64));
     }
     w.into_bytes()

@@ -513,6 +513,7 @@ fn a_multisell_consuming_a_worn_ingredient_takes_its_option_back() {
                 count: 1,
                 enchant_level: 0,
                 maintain: false,
+                is_tax: false,
             }],
             products: vec![Product {
                 id: 57,

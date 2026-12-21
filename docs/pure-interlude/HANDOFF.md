@@ -176,11 +176,15 @@ Merged into `pure-interlude` (each from an agent worktree branch, then verified:
   Unlike CT_0, a negative tax rate from a forged packet is ignored. Waiting on
   the Seven Signs: tax limit and prices by seal, the seal validation period and
   the Dawn tickets.
-- Found on the way, not ported: CT_0 merchants take their price from
-  `data/MerchantPriceConfig.xml` (10 to 50 % base tax by town, plus the
-  castle's rate). This port only adds the castle's rate, by tax zone, so shop
-  prices are too low. CT_0 also taxes a multisell only in a town whose castle
-  has an owner.
+- Merchant prices as in CT_0 (branch `merchant-prices`): a shop adds the base
+  tax of its town (`data/MerchantPriceConfig.xml`, 10 to 50 %) and the castle's
+  rate. As in CT_0, a merchant outside a town uses the prices of the first town
+  that touches its map tile, else those of Gludio Castle. A multisell only
+  taxes its `isTaxIngredient` adena, in a town whose castle has an owner. A
+  line that sold out during the purchase is refunded. Kept from CT_0: the
+  mercenary managers show their tickets without the tax and charge it, and the
+  refund of a ticket ignores `RateSiegeGuardsPrice` (it refunds too much if
+  that rate is set below 1; it ships as 1).
 - Next: the rest of the AI inventory (missing first, then re-ports of the
   Classic ones), then the missing systems below, one agent at a time.
   `dist/game/config` is still BattleCrab's Classic set: e.g.
@@ -235,7 +239,7 @@ login crypto pinned to Mobius; datapack loaders in parallel.
    1 s select-after-create workaround (server fixed). `dist/game/config` is still BattleCrab's.
 3. Port follow-ups listed under "Current status" (isInBoat checks, augment gates, SkillLearn canTeach in
    RequestAcquireSkill).
-4. Still not loaded: DimensionalRift.xml, MerchantPriceConfig.xml, Town/NoPvP/olympiad/clan-hall-siege zones, ssq.
+4. Still not loaded: DimensionalRift.xml, NoPvP/olympiad/clan-hall-siege zones, ssq.
    TransformData still loads (0) — remove with #10.
 5. Engine rules not ported: blow chance, MpConsumePerLevel, Lethal, absorbDam, basicProperty, 0.7 speed floor.
    Skill gap table (PARTY_PLEDGE_ALLY scope, ElementSeed, RunAway…) in `docs/PURE_INTERLUDE.md`.
@@ -295,7 +299,7 @@ login crypto pinned to Mobius; datapack loaders in parallel.
   no per-day list) · #12 CT_0 clan wars · #13 CT_0 skill enchanting (currently a stub)
 - #14 core follow-ups: RequestActionUse still on Classic ActionData; ShortBuffStatusUpdate; Classic
   NpcString screen msgs in scripts; SkillCoolTime reuse key; Die fixed-res; boss records
-- #15 commerce follow-ups: max_adena default 2bn; MerchantPriceConfig tax; augment engine still Classic;
+- #15 commerce follow-ups: max_adena default 2bn; augment engine still Classic;
   freight isCollectableAt; Manor Manager htmls missing
 - #16 world/npc follow-ups: PetStatusShow on click; PetInventoryUpdate; olympiad spelled info; door
   event triggers; pet names; NpcString→text table in npc/say.rs (from Classic ids) to verify
