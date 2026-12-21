@@ -130,10 +130,6 @@ pub(super) fn record_castle_taken_for_nobles(world: &mut World, clan_id: i32, ca
 /// `NpcInfo` carries the CLAN component (`visibility::npc_clan_block`), and
 /// every ownership change resets the castle flag to false exactly like
 /// `Castle.setOwner`.
-///
-/// (`Castle.removeUpgrade()` needs nothing: castle upgrades — the door/trap
-/// tiers bought from the chamberlain — are not modelled at all, so there is
-/// nothing to strip.)
 /// `Castle.setShowNpcCrest` — flip the flag and persist it when it changes.
 pub(crate) fn set_show_npc_crest(world: &mut World, castle_id: i32, show: bool) {
     if let Some(c) = world.castle_mut(castle_id)
@@ -237,7 +233,8 @@ pub(crate) fn capture(world: &mut World, castle_id: i32, new_clan_id: i32) {
     // yours.
     remove_flags_of_defenders(world, castle_id);
 
-    // `_castle.spawnDoor(true)` — respawn the (now the captor's) gates at 50% HP.
+    super::treasury::remove_upgrades(world, castle_id);
+    // `_castle.restoreDoors(true)` — the captor's gates come back at 50% HP.
     spawn_castle_doors(world, castle_id, true);
 
     // `removeTowers()` then `spawnControlTower()`/`spawnFlameTower()` with

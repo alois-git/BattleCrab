@@ -129,3 +129,12 @@ pub(super) async fn save_global_variable(db: &DatabaseConnection, var: String, v
         .await,
     );
 }
+
+pub(super) async fn delete_global_variable(db: &DatabaseConnection, var: String) {
+    warn_err(
+        entity::global_variables::Entity::delete_many()
+            .filter(entity::global_variables::Column::Var.eq(var))
+            .exec(db)
+            .await,
+    );
+}

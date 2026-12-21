@@ -323,7 +323,7 @@ pub(crate) fn handle_request_buy_item(world: &mut World, client_id: u32, body: &
         return;
     }
 
-    // Java `merchant.getCastleTaxRate(TaxType.BUY)`: 0 outside a tax zone.
+    // 0 outside a tax zone.
     let castle_tax_rate = merchant_tax_rate(world, merchant_oid);
 
     // Validate every line and total the price (Java's first pass).

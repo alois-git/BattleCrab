@@ -279,11 +279,7 @@ fn handle_territory_status(world: &mut World, client_id: u32, npc_object_id: i32
         .castle(castle_id)
         .map(|c| c.name.clone())
         .unwrap_or_default();
-    let tax = crate::game_loop::siege::treasury::tax_percent(
-        world,
-        castle_id,
-        crate::game_loop::siege::treasury::TaxType::Buy,
-    );
+    let tax = crate::game_loop::siege::treasury::tax_percent(world, castle_id);
     // Castles 1..=6 are Aden, 7..=9 (Goddard, Rune, Schuttgart) are Elmore.
     let territory = if castle_id > 6 {
         "The Kingdom of Elmore"
@@ -416,7 +412,13 @@ fn npc_bypass(
         "OlympiadDesc" | "OlympiadNoble" | "Olympiad"
             if crate::game_loop::olympiad::manager::is_olympiad_manager(world, npc_object_id) =>
         {
-            crate::game_loop::olympiad::manager::npc_bypass(world, client_id, object_id, npc_object_id, command);
+            crate::game_loop::olympiad::manager::npc_bypass(
+                world,
+                client_id,
+                object_id,
+                npc_object_id,
+                command,
+            );
         }
         // `bypasshandlers/PrivateWarehouse.java` / `ClanWarehouse.java`: all
         // four open with `if (!Config.ALLOW_WAREHOUSE) return false;`, which

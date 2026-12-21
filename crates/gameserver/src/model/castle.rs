@@ -6,7 +6,7 @@
 //! Scope: the `//castlemanage` admin surface — the castle roster, owner/side
 //! display, the ownership actions (set/take owner, switch side) — plus the
 //! **treasury** (Java `Castle._treasury` / `castle.treasury`) and the tax
-//! percent its side implies. Residential skills landed with G24
+//! percent its owner sets. Residential skills landed with G24
 //! (`clans::grant_residential_skills_to_clan`); castle **functions** (the
 //! chamberlain's door/trap upgrade tiers) and crests are still deferred, marked
 //! at their sites. The treasury's arithmetic and
@@ -105,6 +105,9 @@ pub struct Castle {
     /// through [`crate::game_loop::siege::treasury::add_to_treasury_no_tax`], which
     /// persists every change like Java's per-call `UPDATE castle SET treasury`.
     pub treasury: i64,
+    /// `castle.taxPercent`: what the owner takes off purchases, set at the
+    /// chamberlain and applied at midnight.
+    pub tax_percent: i32,
 }
 
 /// Java `Castle.FUNC_*` — the five rentable castle functions.
@@ -124,17 +127,4 @@ pub struct CastleFunc {
     pub rate_ms: i64,
     /// Absolute unix-millis of the next renewal charge (`_endDate`).
     pub end_time: i64,
-}
-
-/// Java `enums/TaxType`. `SELL` has no caller anywhere in this Java build — the
-/// sell-side keys exist in `Feature.ini` and are read by nothing — so it is
-/// carried for completeness, not because a path uses it.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum TaxType {
-    Buy,
-    #[allow(
-        dead_code,
-        reason = "no Java path reads the sell tax either; kept so the config keys have a home"
-    )]
-    Sell,
 }

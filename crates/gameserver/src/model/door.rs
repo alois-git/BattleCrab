@@ -29,6 +29,8 @@ pub struct Door {
     /// Java `Door._currentHp`. Only siege (castle) doors take damage; the rest
     /// sit at `baseHpMax` forever. 0 = breached (open + `isDead`).
     pub current_hp: i32,
+    /// The template's HP times the reinforcement bought at the chamberlain.
+    pub max_hp: i32,
 }
 
 /// Spawn every loaded door template as a world entity (Java `DoorData`'s
@@ -89,6 +91,7 @@ fn spawn_door_at(world: &mut World, index: usize) -> i32 {
                 door_id,
                 auto_close_seq: 0,
                 current_hp: hp,
+                max_hp: hp,
             },
             Position {
                 x,

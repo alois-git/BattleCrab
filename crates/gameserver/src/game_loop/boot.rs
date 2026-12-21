@@ -30,6 +30,7 @@ pub(super) fn boot(world: &mut World) {
     // Java `DailyTaskManager`: the daily 06:30 reset (recommends + vitality
     // refill). Scheduled once here; the task reschedules itself every 24 h.
     daily_tasks::schedule_initial_daily_reset(world);
+    daily_tasks::schedule_castle_tax_change(world);
     restart::schedule_server_restart(world);
     // Grand bosses spawn/respawn once their data lands — the `grandboss_data`
     // table arrives asynchronously as `DbEvent::GrandBossesLoaded`, so

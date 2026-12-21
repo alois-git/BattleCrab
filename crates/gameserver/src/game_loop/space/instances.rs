@@ -63,6 +63,7 @@ fn spawn_instance_doors(world: &mut World, instance_id: i32, door_ids: &[i32]) {
                     door_id,
                     auto_close_seq: 0,
                     current_hp: hp,
+                    max_hp: hp,
                 },
                 Position {
                     x,
@@ -129,13 +130,13 @@ fn broadcast_instance_door(world: &World, instance_id: i32, door_oid: i32) {
         world,
         region,
         instance_id,
-        &server_packets::door_info(door, t, open, enemy),
+        &server_packets::door_info(door, open, enemy),
     );
     broadcast::broadcast_near_region_in(
         world,
         region,
         instance_id,
-        &server_packets::door_status_update(door, t, open, enemy),
+        &server_packets::door_status_update(door, open, enemy),
     );
 }
 

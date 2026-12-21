@@ -11,28 +11,27 @@ use crate::data::zone_data::{Zone, ZoneKind};
 use crate::game_loop::commerce::multisell;
 use crate::game_loop::commerce::shop;
 use crate::game_loop::siege::treasury::{
-    add_to_treasury, add_to_treasury_no_tax, npc_tax_castle, tax_percent, treasury,
+    add_to_treasury, add_to_treasury_no_tax, apply_next_tax_percents, castle_function,
+    next_tax_percent, npc_tax_castle, tax_percent, treasury,
 };
-use crate::model::castle::{Castle, CastleSide, TaxType};
+use crate::model::castle::{Castle, FUNC_RESTORE_HP, FUNC_TELEPORT};
 use crate::model::clan::Clan;
 use crate::model::components::commerce::ActiveMultisell;
+use crate::model::components::space::Position;
 
 const GLUDIO: i32 = 1;
 const ADEN: i32 = 5;
 
-fn castle(id: i32, name: &str, side: CastleSide) -> Castle {
+fn taxed_castle(id: i32, name: &str) -> Castle {
     Castle {
-        side,
+        tax_percent: 15,
         ..castle_row(id, name)
     }
 }
 
 /// Gludio + Aden — the vassal/liege pair Java's `addToTreasury` switch names.
 fn with_castles(world: &mut World) {
-    world.castles = vec![
-        castle(GLUDIO, "Gludio", CastleSide::Neutral),
-        castle(ADEN, "Aden", CastleSide::Neutral),
-    ];
+    world.castles = vec![taxed_castle(GLUDIO, "Gludio"), taxed_castle(ADEN, "Aden")];
 }
 
 /// Give a castle an owner clan (Java `_ownerId > 0`), without touching any
@@ -158,7 +157,7 @@ fn each_change_writes_the_row() {
 }
 
 /// **Tax income pays the liege castle first.** Gludio feeds Aden (Java's name
-/// `switch`), so a neutral Aden's 15 % takes 150 of a 1000 income and Gludio
+/// `switch`), so Aden's 15 % takes 150 of a 1000 income and Gludio
 /// keeps 850. `addToTreasuryNoTax` bypasses the cascade entirely.
 #[test]
 fn tax_income_pays_the_liege_castle() {
@@ -199,28 +198,144 @@ fn an_unowned_liege_still_takes_its_cut() {
     );
 }
 
-/// **The tax percent follows the castle's side** (`Feature.ini`: neutral 15,
-/// light 0, dark 30), and an unknown castle taxes nothing.
+/// The owner's new rate waits for midnight, then replaces the current one.
 #[test]
-fn tax_percent_follows_the_castle_side() {
-    let (mut world, ..) = quest_test_world();
-    with_castles(&mut world);
-    assert_eq!(tax_percent(&world, GLUDIO, TaxType::Buy), 15, "neutral");
+fn a_new_tax_rate_applies_at_midnight() {
+    let (mut world, mut rx) = chamberlain_vault_world();
+    own_as_leader(&mut world, GLUDIO, 500);
+    drain(&mut rx);
 
-    world.castles[0].side = CastleSide::Light;
-    assert_eq!(tax_percent(&world, GLUDIO, TaxType::Buy), 0, "light");
+    chamberlain(&mut world, "manage_tax");
+    let form = served_html(&mut rx).expect("the tax form");
+    assert!(form.contains("0% ~ 15%"), "the limit: {form}");
 
-    world.castles[0].side = CastleSide::Dark;
-    assert_eq!(tax_percent(&world, GLUDIO, TaxType::Buy), 30, "dark");
+    chamberlain(&mut world, "set_tax 7");
+    assert_eq!(tax_percent(&world, GLUDIO), 15);
+    assert_eq!(next_tax_percent(&world, GLUDIO), 7);
+    apply_next_tax_percents(&mut world);
+    assert_eq!(tax_percent(&world, GLUDIO), 15, "midnight is still ahead");
 
-    assert_eq!(tax_percent(&world, 42, TaxType::Buy), 0, "unknown castle");
+    crate::game_loop::upkeep::global_vars::set(&mut world, "CastleNextTaxTime1", 1);
+    apply_next_tax_percents(&mut world);
+    assert_eq!(tax_percent(&world, GLUDIO), 7);
+    assert!(!world.global_vars.contains_key("CastleNextTax1"));
+}
+
+#[test]
+fn a_tax_rate_outside_the_limits_is_refused() {
+    let (mut world, mut rx) = chamberlain_vault_world();
+    own_as_leader(&mut world, GLUDIO, 500);
+    drain(&mut rx);
+
+    chamberlain(&mut world, "set_tax 16");
+    let page = served_html(&mut rx).expect("the refusal");
+    assert!(page.contains("too high"), "{page}");
+    chamberlain(&mut world, "set_tax -5");
+    assert_eq!(next_tax_percent(&world, GLUDIO), 15);
+}
+
+/// Only a link of the chamberlain's own pages is obeyed.
+#[test]
+fn forged_chamberlain_commands_do_nothing() {
+    let (mut world, mut rx) = chamberlain_vault_world();
+    own_as_leader(&mut world, GLUDIO, 500);
+    inventory::add_inventory_item(&mut world, 100, ADENA_ID, 50_000_000);
+    drain(&mut rx);
+
+    for forged in [
+        "set_func 2 99999",
+        "upgrade_doors_confirm 2 5 19210001 19210002",
+        "upgrade_doors_confirm 1 5 20220001 20220002",
+        "upgrade_trap_confirm 7 1",
+        "upgrade_trap_confirm 0 9",
+        "operate_door 1 20220001",
+        "buy 35142",
+    ] {
+        chamberlain(&mut world, forged);
+        assert_eq!(adena_of(&world, 100), 50_000_000, "{forged}");
+    }
+    assert!(castle_function(&world, GLUDIO, FUNC_RESTORE_HP).is_none());
+}
+
+#[test]
+fn a_captured_castle_loses_its_upgrades() {
+    use crate::game_loop::siege::treasury;
+    let (mut world, mut rx) = chamberlain_vault_world();
+    own_as_leader(&mut world, GLUDIO, 500);
+    inventory::add_inventory_item(&mut world, 100, ADENA_ID, 50_000_000);
+    drain(&mut rx);
+
+    chamberlain(&mut world, "upgrade_trap_confirm 0 1");
+    chamberlain(&mut world, "set_func 1 2");
+    assert_eq!(treasury::trap_upgrade_level(&world, GLUDIO, 0), 1);
+    assert!(castle_function(&world, GLUDIO, FUNC_TELEPORT).is_some());
+
+    treasury::remove_upgrades(&mut world, GLUDIO);
+    assert_eq!(treasury::trap_upgrade_level(&world, GLUDIO, 0), 0);
+    assert!(castle_function(&world, GLUDIO, FUNC_TELEPORT).is_none());
+}
+
+fn position_of(world: &World, oid: i32) -> (i32, i32, i32) {
+    let pos = world.objects.get_component::<Position>(&oid).unwrap();
+    (pos.x, pos.y, pos.z)
+}
+
+/// The page shown is the rented level's, and the higher level's destinations
+/// stay closed.
+#[test]
+fn the_teleport_page_follows_the_rented_level() {
+    let (mut world, mut rx) = chamberlain_vault_world();
+    own_as_leader(&mut world, GLUDIO, 500);
+    inventory::add_inventory_item(&mut world, 100, ADENA_ID, 50_000);
+    world.data.teleporters =
+        crate::data::teleporter_data::TeleporterData::load_from(crate::data::DIST_GAME);
+    chamberlain(&mut world, "set_func 1 1");
+    drain(&mut rx);
+
+    chamberlain(&mut world, "teleport");
+    let page = served_html(&mut rx).expect("the destinations");
+    assert!(
+        page.contains("goto 13") && !page.contains("goto 24"),
+        "{page}"
+    );
+
+    let before = position_of(&world, 100);
+    chamberlain(&mut world, "goto 14");
+    chamberlain(&mut world, "goto 24");
+    assert_eq!(position_of(&world, 100), before);
+    chamberlain(&mut world, "goto 11");
+    assert_ne!(position_of(&world, 100), before);
+}
+
+/// Rented functions survive a restart, and a fee that fell due meanwhile is
+/// charged at once.
+#[test]
+fn restored_functions_charge_an_overdue_fee() {
+    let (mut world, _rx) = chamberlain_vault_world();
+    own_as_leader(&mut world, GLUDIO, 500);
+    let function = crate::model::castle::CastleFunc {
+        level: 300,
+        lease: 12_000,
+        rate_ms: 604_800_000,
+        end_time: 1,
+    };
+    crate::game_loop::siege::treasury::restore_castle_functions(
+        &mut world,
+        vec![(GLUDIO, FUNC_RESTORE_HP, function)],
+    );
+    assert!(castle_function(&world, GLUDIO, FUNC_RESTORE_HP).is_some());
+    advance_ticks(&mut world, 3);
+    assert!(
+        castle_function(&world, GLUDIO, FUNC_RESTORE_HP).is_none(),
+        "the empty clan warehouse could not pay"
+    );
 }
 
 // ------------------------------------------------------------ merchant tax
 
 /// **A purchase from a merchant inside a tax zone feeds that castle's vault**,
 /// through the liege cascade. `shop_world`'s merchant sits at (100, 0, 0) and
-/// item 41 costs 100, so at Gludio's neutral 15 %:
+/// item 41 costs 100, so at Gludio's 15 %:
 ///
 /// - charged `(long)(100 × 1.15)` = **114** — Java's `(long)` cast truncates,
 ///   and `100 × 1.15` is `114.99999999999999` in double, so the buyer pays 114
@@ -262,8 +377,7 @@ fn a_purchase_outside_a_tax_zone_is_untaxed() {
 }
 
 /// **An unowned castle's tax zone charges nothing extra to nobody's benefit —
-/// the price is still taxed.** Java computes the rate off the *side* and only
-/// checks ownership when banking it, so the buyer pays the same either way.
+/// the price is still taxed.** Java charges the castle's rate and only checks ownership when banking it, so the buyer pays the same either way.
 #[test]
 fn tax_is_charged_even_when_the_castle_is_unowned() {
     let (mut world, _db, _rx) = shop_world();
@@ -308,7 +422,7 @@ fn insert_taxed_multisell(world: &mut World, list_id: i32, adena_cost: i64, appl
 
 /// **A taxed multisell charges the castle's cut on its adena ingredient and
 /// pays it into the vault.** Java rounds here (`Math.round`) instead of
-/// truncating like the shop, so 100 adena at Gludio's neutral 15 % costs
+/// truncating like the shop, so 100 adena at Gludio's 15 % costs
 /// **115** and the tax is **15** — of which Aden takes 2 and Gludio keeps 13.
 /// The remaining 100 is the exchange's own price and simply vanishes: Java
 /// banks the tax slice only.
@@ -487,7 +601,6 @@ fn the_vault_gates_on_ownership() {
 /// can't pay loses the function (Java `CastleFunction.FunctionTask`).
 #[test]
 fn castle_functions_buy_renew_and_lapse() {
-    use crate::model::castle::FUNC_RESTORE_HP;
     let (mut world, mut rx) = chamberlain_vault_world();
     own_as_leader(&mut world, GLUDIO, 500);
     inventory::add_inventory_item(&mut world, 100, ADENA_ID, 50_000);

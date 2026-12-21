@@ -720,6 +720,8 @@ pub enum ScheduledTask {
     /// reset + the vitality daily/weekly refill (G33). Reschedules itself 24 h
     /// out.
     DailyReset,
+    /// `DailyResetManager.applyCastleTaxes`: every midnight.
+    CastleTaxChange,
     /// `Siege.ScheduleEndSiegeTask`: a castle siege's timed window elapsed —
     /// auto-end the siege.
     SiegeEnd {

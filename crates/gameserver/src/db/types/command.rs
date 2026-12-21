@@ -329,6 +329,22 @@ pub enum DbCommand {
         castle_id: i32,
         treasury: i64,
     },
+    /// `Castle.setTaxPercent`.
+    UpdateCastleTaxPercent {
+        castle_id: i32,
+        tax_percent: i32,
+    },
+    /// `CastleFunction.dbSave`.
+    SaveCastleFunction {
+        castle_id: i32,
+        func_type: i32,
+        function: crate::model::castle::CastleFunc,
+    },
+    /// `Castle.removeFunction`.
+    RemoveCastleFunction {
+        castle_id: i32,
+        func_type: i32,
+    },
     /// `Siege.saveSiegeDate` — persist the owner-chosen siege time + that the
     /// time-registration window has closed.
     UpdateCastleSiegeTime {
@@ -349,6 +365,10 @@ pub enum DbCommand {
     SaveGlobalVariable {
         var: String,
         value: String,
+    },
+    /// `GlobalVariablesManager.remove`.
+    DeleteGlobalVariable {
+        var: String,
     },
     /// `Siege.saveSiegeClan` — register a clan for a castle's siege.
     SaveSiegeClan {

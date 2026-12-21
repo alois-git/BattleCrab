@@ -4,6 +4,7 @@ use super::clear_ground_items;
 use super::load_all_block_lists;
 use super::load_buffer_schemes;
 use super::load_buy_list_stock;
+use super::load_castle_functions;
 use super::load_castles;
 use super::load_char_ids_by_name;
 use super::load_clan_hall_bidders;
@@ -170,6 +171,9 @@ pub(crate) async fn send_boot_events(
     // `CastleManager.load` — likewise unprompted, before `ClansLoaded`.
     let _ = event_tx.send(DbEvent::CastlesLoaded {
         castles: load_castles(db).await,
+    });
+    let _ = event_tx.send(DbEvent::CastleFunctionsLoaded {
+        functions: load_castle_functions(db).await,
     });
 
     // `Siege.loadSiegeClan` — after castles (the game loop keys sieges off them).

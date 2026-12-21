@@ -196,6 +196,11 @@ pub(crate) fn handle_db_event(world: &mut World, event: DbEvent) {
         DbEvent::CastlesLoaded { castles } => {
             info!("GameLoop: loaded {} castles.", castles.len());
             world.castles = castles;
+            crate::game_loop::siege::treasury::apply_next_tax_percents(world);
+        }
+        DbEvent::CastleFunctionsLoaded { functions } => {
+            info!("GameLoop: loaded {} castle functions.", functions.len());
+            crate::game_loop::siege::treasury::restore_castle_functions(world, functions);
         }
         DbEvent::SiegesLoaded { rows } => {
             // One Siege per castle (Java creates a Siege for every castle),

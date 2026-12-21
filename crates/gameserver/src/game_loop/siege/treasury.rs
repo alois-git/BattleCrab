@@ -22,30 +22,61 @@
 
 use crate::db::DbCommand;
 use crate::game_loop::character::inventory;
-pub(crate) use crate::model::castle::{CastleSide, TaxType};
+use crate::game_loop::upkeep::{daily_tasks, global_vars};
 use crate::world::World;
 
-/// Java `Castle.getTaxPercent(type)` — the percent for the castle's current
-/// side, off `Feature.ini`. An unknown castle taxes nothing.
-pub(crate) fn tax_percent(world: &World, castle_id: i32, tax_type: TaxType) -> i32 {
-    let Some(castle) = world.castle(castle_id) else {
-        return 0;
-    };
-    let f = &world.cfg.feature;
-    match (castle.side, tax_type) {
-        (CastleSide::Light, TaxType::Buy) => f.castle_buy_tax_light,
-        (CastleSide::Light, TaxType::Sell) => f.castle_sell_tax_light,
-        (CastleSide::Dark, TaxType::Buy) => f.castle_buy_tax_dark,
-        (CastleSide::Dark, TaxType::Sell) => f.castle_sell_tax_dark,
-        (CastleSide::Neutral, TaxType::Buy) => f.castle_buy_tax_neutral,
-        (CastleSide::Neutral, TaxType::Sell) => f.castle_sell_tax_neutral,
-    }
+/// `Castle.getTaxPercent()`; 0 for an unknown castle.
+pub(crate) fn tax_percent(world: &World, castle_id: i32) -> i32 {
+    world.castle(castle_id).map_or(0, |c| c.tax_percent)
 }
 
-/// Java `Castle.getTaxRate(type)` — [`tax_percent`] as a fraction. The buy rate
-/// is what a merchant standing in the castle's tax zone adds to its prices.
-pub(crate) fn tax_rate(world: &World, castle_id: i32, tax_type: TaxType) -> f64 {
-    f64::from(tax_percent(world, castle_id, tax_type)) / 100.0
+/// `Castle.getTaxRate()`: [`tax_percent`] as a fraction.
+pub(crate) fn tax_rate(world: &World, castle_id: i32) -> f64 {
+    f64::from(tax_percent(world, castle_id)) / 100.0
+}
+
+fn next_tax_key(castle_id: i32) -> String {
+    format!("CastleNextTax{castle_id}")
+}
+
+fn next_tax_time_key(castle_id: i32) -> String {
+    format!("CastleNextTaxTime{castle_id}")
+}
+
+/// `Castle.getNextTaxPercent()`: the rate from midnight on.
+pub(crate) fn next_tax_percent(world: &World, castle_id: i32) -> i32 {
+    let current = i64::from(tax_percent(world, castle_id));
+    global_vars::get_i64(world, &next_tax_key(castle_id), current) as i32
+}
+
+/// `Castle.setNextTaxPercent(taxPercent)`: takes effect at the next midnight.
+pub(crate) fn set_next_tax_percent(world: &mut World, castle_id: i32, tax_percent: i32) {
+    let midnight = daily_tasks::next_midnight_millis(commons::util::now_millis());
+    global_vars::set(world, &next_tax_key(castle_id), tax_percent);
+    global_vars::set(world, &next_tax_time_key(castle_id), midnight);
+}
+
+/// `Castle.applyNextTaxPercent()` for every castle whose midnight has passed.
+pub(crate) fn apply_next_tax_percents(world: &mut World) {
+    let now = commons::util::now_millis();
+    let castle_ids: Vec<i32> = world.castles.iter().map(|c| c.id).collect();
+    for castle_id in castle_ids {
+        let is_pending = world.global_vars.contains_key(&next_tax_key(castle_id));
+        let applies_at = global_vars::get_i64(world, &next_tax_time_key(castle_id), 0);
+        if !is_pending || now < applies_at {
+            continue;
+        }
+        let tax_percent = next_tax_percent(world, castle_id);
+        if let Some(castle) = world.castle_mut(castle_id) {
+            castle.tax_percent = tax_percent;
+        }
+        let _ = world.db.send(DbCommand::UpdateCastleTaxPercent {
+            castle_id,
+            tax_percent,
+        });
+        global_vars::remove(world, &next_tax_key(castle_id));
+        global_vars::remove(world, &next_tax_time_key(castle_id));
+    }
 }
 
 /// Java `Npc.getTaxCastle()` — the castle whose `TaxZone` this NPC stands in,
@@ -68,10 +99,10 @@ pub(crate) fn npc_tax_castle(world: &World, npc_oid: i32) -> Option<i32> {
         .filter(|&id| id > 0)
 }
 
-/// Java `Npc.getCastleTaxRate(TaxType.BUY)` — the buy-tax fraction a merchant
+/// The buy-tax fraction a merchant
 /// adds to its prices, or 0 when it stands outside every tax zone.
 pub(crate) fn npc_tax_rate(world: &World, npc_oid: i32) -> f64 {
-    npc_tax_castle(world, npc_oid).map_or(0.0, |id| tax_rate(world, id, TaxType::Buy))
+    npc_tax_castle(world, npc_oid).map_or(0.0, |id| tax_rate(world, id))
 }
 
 /// Java `Npc.handleTaxPayment(amount)` — pay this NPC's castle its tax, through
@@ -111,8 +142,7 @@ pub(crate) fn add_to_treasury(world: &mut World, castle_id: i32, amount: i64) {
     }
     let mut amount = amount;
     if let Some(liege_id) = liege_castle_id(world, castle_id) {
-        // Java uses the *liege's* BUY rate, whatever the payer's side is.
-        let liege_tax = (amount as f64 * tax_rate(world, liege_id, TaxType::Buy)) as i64;
+        let liege_tax = (amount as f64 * tax_rate(world, liege_id)) as i64;
         if is_owned(world, liege_id) {
             add_to_treasury(world, liege_id, liege_tax);
         }
@@ -265,7 +295,89 @@ pub(crate) fn castle_function(world: &World, castle_id: i32, func_type: i32) -> 
 
 /// Java `Castle.removeFunction`.
 pub(crate) fn remove_castle_function(world: &mut World, castle_id: i32, func_type: i32) {
-    world.castle_functions.remove(&(castle_id, func_type));
+    if world
+        .castle_functions
+        .remove(&(castle_id, func_type))
+        .is_some()
+    {
+        let _ = world.db.send(DbCommand::RemoveCastleFunction {
+            castle_id,
+            func_type,
+        });
+    }
+}
+
+fn save_castle_function(world: &World, castle_id: i32, func_type: i32) {
+    if let Some(function) = castle_function(world, castle_id, func_type) {
+        let _ = world.db.send(DbCommand::SaveCastleFunction {
+            castle_id,
+            func_type,
+            function,
+        });
+    }
+}
+
+/// `Castle.loadFunctions`: each function's next fee falls due when its paid
+/// period ends, or now when that passed while the server was down.
+pub(crate) fn restore_castle_functions(world: &mut World, functions: Vec<(i32, i32, CastleFunc)>) {
+    let now = commons::util::now_millis();
+    for (castle_id, func_type, function) in functions {
+        world
+            .castle_functions
+            .insert((castle_id, func_type), function);
+        let wait_ms = (function.end_time - now).max(0);
+        world.scheduler.schedule(
+            world.tick + crate::scheduler::ms_to_ticks(wait_ms).max(1),
+            ScheduledTask::CastleFunctionRenew {
+                castle_id,
+                func_type,
+                charge_warehouse: true,
+            },
+        );
+    }
+}
+
+/// `Castle.removeUpgrade`: a castle taken by another clan loses its
+/// reinforced doors, its traps and its functions.
+pub(crate) fn remove_upgrades(world: &mut World, castle_id: i32) {
+    let trap_prefix = trap_upgrade_key_prefix(castle_id);
+    let trap_keys: Vec<String> = world
+        .global_vars
+        .keys()
+        .filter(|k| k.starts_with(&trap_prefix))
+        .cloned()
+        .collect();
+    for key in trap_keys {
+        global_vars::remove(world, &key);
+    }
+    for (door_id, _) in upgraded_doors(world) {
+        if castle_of_door(world, door_id) == Some(castle_id) {
+            global_vars::remove(world, &door_upgrade_key(door_id));
+            apply_door_upgrade(world, door_id, 1);
+        }
+    }
+    remove_functions(world, castle_id);
+}
+
+pub(crate) fn remove_functions(world: &mut World, castle_id: i32) {
+    let func_types: Vec<i32> = world
+        .castle_functions
+        .keys()
+        .filter(|(id, _)| *id == castle_id)
+        .map(|&(_, func_type)| func_type)
+        .collect();
+    for func_type in func_types {
+        remove_castle_function(world, castle_id, func_type);
+    }
+}
+
+/// `Door.getCastle()`: the castle a door belongs to.
+fn castle_of_door(world: &World, door_id: i32) -> Option<i32> {
+    let door = world.data.door_data.get(door_id)?;
+    world
+        .data
+        .zone_data
+        .nearest_castle_at(door.x, door.y, door.z)
 }
 
 /// Java `Castle.updateFunctions`' bookkeeping half (the caller has already
@@ -339,6 +451,7 @@ pub(crate) fn update_castle_function(
                     end_time: old.end_time,
                 },
             );
+            save_castle_function(world, castle_id, func_type);
         }
     }
 }
@@ -377,6 +490,7 @@ pub(crate) fn handle_function_renew(
     if let Some(f) = world.castle_functions.get_mut(&(castle_id, func_type)) {
         f.end_time = commons::util::now_millis() + rate;
     }
+    save_castle_function(world, castle_id, func_type);
     world.scheduler.schedule(
         world.tick + crate::scheduler::ms_to_ticks(rate),
         ScheduledTask::CastleFunctionRenew {
@@ -398,14 +512,17 @@ fn door_upgrade_key(door_id: i32) -> String {
     format!("CastleDoorUpgrade_{door_id}")
 }
 
+fn trap_upgrade_key_prefix(castle_id: i32) -> String {
+    format!("CastleTrapUpgrade_{castle_id}_")
+}
+
 fn trap_upgrade_key(castle_id: i32, tower_index: i32) -> String {
-    format!("CastleTrapUpgrade_{castle_id}_{tower_index}")
+    format!("{}{tower_index}", trap_upgrade_key_prefix(castle_id))
 }
 
 /// The door's upgrade HP ratio (Java `DoorStat.getUpgradeHpRatio`, 1 = base).
 pub(crate) fn door_upgrade_ratio(world: &World, door_id: i32) -> i32 {
-    crate::game_loop::upkeep::global_vars::get_i64(world, &door_upgrade_key(door_id), 1).max(1)
-        as i32
+    global_vars::get_i64(world, &door_upgrade_key(door_id), 1).max(1) as i32
 }
 
 /// The door object carrying `door_id`, for the HP-upgrade stamp.
@@ -428,7 +545,7 @@ fn find_upgradable_door(world: &World, door_id: i32) -> Option<i32> {
 /// re-derive the door's max HP (healing it to full, as Java's
 /// `setCurrentHp(getMaxHp())` does on upgrade).
 pub(crate) fn set_door_upgrade(world: &mut World, door_id: i32, ratio: i32) {
-    crate::game_loop::upkeep::global_vars::set(world, &door_upgrade_key(door_id), ratio);
+    global_vars::set(world, &door_upgrade_key(door_id), ratio);
     apply_door_upgrade(world, door_id, ratio);
 }
 
@@ -448,7 +565,8 @@ fn apply_door_upgrade(world: &mut World, door_id: i32, ratio: i32) {
             .objects
             .get_component_mut::<crate::model::door::Door>(&oid)
     {
-        d.current_hp = base * ratio.max(1);
+        d.max_hp = base * ratio.max(1);
+        d.current_hp = d.max_hp;
     }
 }
 
@@ -456,7 +574,14 @@ fn apply_door_upgrade(world: &mut World, door_id: i32, ratio: i32) {
 /// before the `global_variables` table landed; stamp every upgraded door's
 /// max back on. Runs once, from the boot load event.
 pub(crate) fn apply_door_upgrades_at_boot(world: &mut World) {
-    let upgraded: Vec<(i32, i32)> = world
+    for (door_id, ratio) in upgraded_doors(world) {
+        apply_door_upgrade(world, door_id, ratio);
+    }
+}
+
+/// `(door id, HP ratio)` of every reinforced door.
+fn upgraded_doors(world: &World) -> Vec<(i32, i32)> {
+    world
         .global_vars
         .iter()
         .filter_map(|(k, v)| {
@@ -464,30 +589,19 @@ pub(crate) fn apply_door_upgrades_at_boot(world: &mut World) {
             let ratio = v.parse::<i32>().ok()?;
             (ratio > 1).then_some((door_id, ratio))
         })
-        .collect();
-    for (door_id, ratio) in upgraded {
-        apply_door_upgrade(world, door_id, ratio);
-    }
+        .collect()
 }
 
 /// The trap (flame-tower damage zone) upgrade level of one tower slot.
 pub(crate) fn trap_upgrade_level(world: &World, castle_id: i32, tower_index: i32) -> i32 {
-    crate::game_loop::upkeep::global_vars::get_i64(
-        world,
-        &trap_upgrade_key(castle_id, tower_index),
-        0,
-    ) as i32
+    global_vars::get_i64(world, &trap_upgrade_key(castle_id, tower_index), 0) as i32
 }
 
 /// Java `Castle.setTrapUpgrade`. The level is stored and reported by the
 /// chamberlain console; the flame tower's per-level damage-zone activation is
 /// part of the (unported) tower zone machinery, same as before this console.
 pub(crate) fn set_trap_upgrade(world: &mut World, castle_id: i32, tower_index: i32, level: i32) {
-    crate::game_loop::upkeep::global_vars::set(
-        world,
-        &trap_upgrade_key(castle_id, tower_index),
-        level,
-    );
+    global_vars::set(world, &trap_upgrade_key(castle_id, tower_index), level);
 }
 
 /// Java `Castle.banishForeigners` → `CastleZone.banishForeigners(ownerId)`:

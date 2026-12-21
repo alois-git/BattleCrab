@@ -1,30 +1,30 @@
-//! Castle Chamberlain NPC (of Light / of Darkness) — the full port of
-//! `dist/game/data/scripts/ai/others/CastleChamberlain/CastleChamberlain.java`:
-//! the castle owner's console. Reports, the vault, door open/close and door /
-//! wall / trap upgrades, the five rentable castle functions (recovery /
-//! teleport / buffer pages, the confirm + `set_func` flow), banishing
-//! foreigners, the siege-clan list, the manor entry, the product shop, and
-//! the lord's cloak + crown. The function *effects* live with their systems:
-//! regen in [`crate::game_loop::stats::regen`], the revive exp-restore in the
-//! restart path, teleport/buffer right here.
+//! CT_0 `ai/others/CastleChamberlain`: the castle owner's console. Report, tax
+//! rate, vault, gates, reinforced doors and traps, rented castle functions,
+//! banishing, siege clans, manor, items and the lord's crown.
 //!
-//! Fort status (`fort_status` / `chamberlain-28.html`) renders an empty list:
-//! Java iterates its castle→fortress table and skips every fortress
-//! `FortManager` can't produce — and this port has no fortresses, so the page
-//! is what Java shows with none loaded.
+//! CT_0 only obeys links it has sent, which this port does not check. The
+//! commands whose arguments decide a price, a door, a level or a destination
+//! are therefore looked up on the page that offers them (`is_offered`).
+//!
+//! TODO(seven-signs): the seals decide the tax limit (25 for Dawn, 5 for Dusk),
+//! the price of doors and traps (x0.8 for Dawn, x3 for Dusk) and whether they
+//! are sold at all (only in the seal validation period, `chamberlain-26.html`
+//! otherwise), and Dawn lords buy tickets with `manors_cert`. Until then no
+//! seal has an owner and the period is seal validation.
 
 use crate::data::item_data::ADENA_ID;
 use crate::game_loop::helpers::format_amount;
 use crate::game_loop::manor::{castle_owner_clan_id, chamberlain_castle_id};
+use crate::game_loop::npc::doors::set_door_by_id;
 use crate::game_loop::quests::{QuestCtx, QuestScript};
 use crate::game_loop::siege::treasury::{
     add_to_treasury_no_tax, banish_foreigners, castle_function, door_upgrade_ratio,
-    remove_castle_function, set_door_upgrade, set_trap_upgrade, trap_upgrade_level, treasury,
-    update_castle_function,
+    next_tax_percent, remove_castle_function, set_door_upgrade, set_next_tax_percent,
+    set_trap_upgrade, tax_percent, trap_upgrade_level, treasury, update_castle_function,
 };
 use crate::model::Player;
 use crate::model::castle::{
-    CastleSide, FUNC_RESTORE_EXP, FUNC_RESTORE_HP, FUNC_RESTORE_MP, FUNC_SUPPORT, FUNC_TELEPORT,
+    FUNC_RESTORE_EXP, FUNC_RESTORE_HP, FUNC_RESTORE_MP, FUNC_SUPPORT, FUNC_TELEPORT,
 };
 use crate::model::clan::{
     CS_DISMISS, CS_MANAGE_SIEGE, CS_MANOR_ADMIN, CS_OPEN_DOOR, CS_SET_FUNCTIONS, CS_TAXES,
@@ -33,10 +33,10 @@ use crate::model::clan::{
 use crate::network::server_packets::SmParam;
 use crate::network::server_packets::sm_ids;
 
-/// The Lord's Crown and the two side cloaks.
 const CROWN: i32 = 6841;
-const LORD_CLOAK_OF_LIGHT: i32 = 34925;
-const LORD_CLOAK_OF_DARK: i32 = 34926;
+
+/// The highest rate a lord may set while nobody owns the Seal of Strife.
+const TAX_LIMIT_PERCENT: i64 = 15;
 
 /// Java `BUFFS` — the buffer function's 28-entry cast list, indexed by the
 /// `cast_buff <index>` bypass off `castlebuff-05/08.html`.
@@ -73,29 +73,26 @@ const BUFFS: [(i32, i32); 28] = [
 
 pub struct CastleChamberlain;
 
-/// The 18 chamberlain NPC ids (9 castles × Light/Dark), from
-/// `CastleChamberlain.NPC`.
 const CHAMBERLAIN_IDS: &[i32] = &[
-    35100, 36653, // Gludio
-    35142, 36654, // Dion
-    35184, 36655, // Giran
-    35226, 36656, // Oren
-    35274, 36657, // Aden
-    35316, 36658, // Innadril
-    35363, 36659, // Goddard
-    35509, 36660, // Rune
-    35555, 36661, // Schuttgart
+    35100, // Gludio
+    35142, // Dion
+    35184, // Giran
+    35226, // Oren
+    35274, // Aden
+    35316, // Innadril
+    35363, // Goddard
+    35509, // Rune
+    35555, // Schuttgart
 ];
 
-/// The static pages the manor branch navigates between (Java lists these as
-/// pass-through `event`s in `onEvent`). Everything else is either a wired verb
-/// or an unported console branch.
-const MANOR_PAGES: &[&str] = &[
+/// Pages a link may ask for by file name.
+const STATIC_PAGES: &[&str] = &[
     "chamberlain-01.html",
     "manor-help-01.html",
     "manor-help-02.html",
     "manor-help-03.html",
     "manor-help-04.html",
+    "manor-help-05.html",
 ];
 
 impl QuestScript for CastleChamberlain {
@@ -135,30 +132,27 @@ impl QuestScript for CastleChamberlain {
     }
 
     fn on_event(&self, ctx: &mut QuestCtx, event: &str) -> Option<String> {
-        // The static navigation pages (Java's pass-through `case`s).
-        if MANOR_PAGES.contains(&event) {
+        if STATIC_PAGES.contains(&event) {
             return Some(event.to_string());
         }
-        let mut tokens = event.split(' ');
+        let mut tokens = event.split_whitespace();
         match tokens.next().unwrap_or("") {
             "manor" => manor(ctx),
-            // The three vault pages differ only in file: all show the balance.
-            "manage_vault" => vault_page(ctx, "castlemanagevault.html"),
-            "manage_vault_deposit" => vault_page(ctx, "castlemanagevault_deposit.html"),
-            "manage_vault_withdraw" => vault_page(ctx, "castlemanagevault_withdraw.html"),
-            "deposit" => deposit(ctx, amount_token(&mut tokens)),
-            "withdraw" => withdraw(ctx, amount_token(&mut tokens)),
-            "fort_status" => fort_status(ctx),
+            "manage_tax" => manage_tax(ctx),
+            "set_tax" => set_tax(ctx, number_or_zero(&mut tokens)?),
+            "manage_vault" => vault_page(ctx),
+            "deposit" => deposit(ctx, number_or_zero(&mut tokens)?),
+            "withdraw" => withdraw(ctx, number_or_zero(&mut tokens)?),
             "siege_functions" => siege_functions(ctx),
             "receive_report" => receive_report(ctx),
             "manage_functions" => manage_functions(ctx),
             "banish_foreigner_show" => banish_show(ctx),
             "banish_foreigner" => banish(ctx),
             "doors" => doors_page(ctx),
-            "operate_door" => operate_door(ctx, &mut tokens),
+            "operate_door" => operate_door(ctx, event),
             "manage_doors" => manage_doors(ctx, event),
             "upgrade_doors" => upgrade_doors(ctx, event),
-            "upgrade_doors_confirm" => upgrade_doors_confirm(ctx, &mut tokens),
+            "upgrade_doors_confirm" => upgrade_doors_confirm(ctx, event),
             "manage_trap" => manage_trap(ctx, &mut tokens),
             "upgrade_trap" => upgrade_trap(ctx, &mut tokens),
             "upgrade_trap_confirm" => upgrade_trap_confirm(ctx, &mut tokens),
@@ -172,11 +166,11 @@ impl QuestScript for CastleChamberlain {
             ),
             "recovery" => recovery_page(ctx),
             "other" => other_page(ctx),
-            "HP" => func_confirm(ctx, FUNC_RESTORE_HP, amount_token(&mut tokens) as i32),
-            "MP" => func_confirm(ctx, FUNC_RESTORE_MP, amount_token(&mut tokens) as i32),
-            "XP" => func_confirm(ctx, FUNC_RESTORE_EXP, amount_token(&mut tokens) as i32),
-            "TP" => func_confirm(ctx, FUNC_TELEPORT, amount_token(&mut tokens) as i32),
-            "BF" => func_confirm(ctx, FUNC_SUPPORT, amount_token(&mut tokens) as i32),
+            "HP" => func_confirm(ctx, FUNC_RESTORE_HP, number(&mut tokens)?),
+            "MP" => func_confirm(ctx, FUNC_RESTORE_MP, number(&mut tokens)?),
+            "XP" => func_confirm(ctx, FUNC_RESTORE_EXP, number(&mut tokens)?),
+            "TP" => func_confirm(ctx, FUNC_TELEPORT, number(&mut tokens)?),
+            "BF" => func_confirm(ctx, FUNC_SUPPORT, number(&mut tokens)?),
             "set_func" => set_func(ctx, &mut tokens),
             "functions" => functions_page(ctx),
             "teleport" => teleport(ctx),
@@ -186,30 +180,101 @@ impl QuestScript for CastleChamberlain {
             "list_siege_clans" => list_siege_clans(ctx),
             "products" => products(ctx),
             "buy" => buy(ctx, &mut tokens),
-            "give_cloak" => give_cloak(ctx),
             "give_crown" => give_crown(ctx),
+            "manors_cert" | "manors_cert_confirm" => manors_cert(ctx),
             _ => None,
         }
     }
 }
 
-/// Java `Long.parseLong(st.nextToken())` with its `hasMoreTokens() ? … : 0`
-/// guard. A non-numeric token throws in Java (the event is then dropped); the
-/// port folds that to 0, which every caller treats as "do nothing".
-fn amount_token<'a>(tokens: &mut impl Iterator<Item = &'a str>) -> i64 {
-    tokens
-        .next()
-        .map_or(0, |t| t.trim().parse::<i64>().unwrap_or(0))
+/// An amount typed in a page's edit box; an empty box is 0.
+fn number_or_zero<'a>(tokens: &mut impl Iterator<Item = &'a str>) -> Option<i64> {
+    tokens.next().map_or(Some(0), |t| t.parse().ok())
 }
 
-/// The three `manage_vault*` pages: `CS_TAXES` owners see the balance,
-/// everyone else the refusal page.
-fn vault_page(ctx: &mut QuestCtx, file: &str) -> Option<String> {
+fn number<'a>(tokens: &mut impl Iterator<Item = &'a str>) -> Option<i32> {
+    tokens.next()?.parse().ok()
+}
+
+/// Whether `page` has a link that sends `command`.
+fn is_offered(ctx: &QuestCtx, page: &str, command: &str) -> bool {
+    ctx.get_htm(page)
+        .contains(&format!("CastleChamberlain {command}\""))
+}
+
+/// `manage_tax`: the form for a member with vault rights, a note for the rest of
+/// the owning clan.
+fn manage_tax(ctx: &mut QuestCtx) -> Option<String> {
+    let page = if vault_access(ctx) {
+        if siege_in_progress(ctx) {
+            return Some("chamberlain-08.html".to_string());
+        }
+        "castlesettaxrate.html"
+    } else if is_owner(ctx) {
+        "chamberlain-03.html"
+    } else {
+        return Some("chamberlain-21.html".to_string());
+    };
+    let castle_id = chamberlain_castle_id(ctx.npc_id)?;
+    let current = tax_percent(ctx.world, castle_id);
+    let next = next_tax_percent(ctx.world, castle_id);
+    Some(
+        ctx.get_htm(page)
+            .replace("%tax_rate%", &current.to_string())
+            .replace("%next_tax_rate%", &next.to_string())
+            .replace("%tax_limit%", &TAX_LIMIT_PERCENT.to_string()),
+    )
+}
+
+/// `set_tax`. CT_0 also accepts a negative rate from a forged packet, which
+/// would sell below cost and drain the vault; it is ignored here.
+fn set_tax(ctx: &mut QuestCtx, tax: i64) -> Option<String> {
     if !vault_access(ctx) {
         return Some("chamberlain-21.html".to_string());
     }
-    let balance = format_amount(castle_treasury(ctx));
-    Some(ctx.get_htm(file).replace("%tax_income%", &balance))
+    if siege_in_progress(ctx) {
+        return Some("chamberlain-08.html".to_string());
+    }
+    if tax < 0 {
+        return None;
+    }
+    if tax > TAX_LIMIT_PERCENT {
+        return Some(
+            ctx.get_htm("castletoohightaxrate.html")
+                .replace("%tax_limit%", &TAX_LIMIT_PERCENT.to_string()),
+        );
+    }
+    let castle_id = chamberlain_castle_id(ctx.npc_id)?;
+    set_next_tax_percent(ctx.world, castle_id, tax as i32);
+    Some(
+        ctx.get_htm("castleaftersettaxrate.html")
+            .replace("%next_tax_rate%", &tax.to_string()),
+    )
+}
+
+/// `manage_vault`: the balance and what the current manor period's seeds
+/// brought in.
+fn vault_page(ctx: &mut QuestCtx) -> Option<String> {
+    if !vault_access(ctx) {
+        return Some("chamberlain-21.html".to_string());
+    }
+    let castle_id = chamberlain_castle_id(ctx.npc_id)?;
+    let seed_income: i64 = if ctx.world.cfg.general.allow_manor {
+        ctx.world
+            .manor
+            .seed_production(castle_id, false)
+            .iter()
+            .map(|seed| (seed.start_amount - seed.amount) * seed.price)
+            .sum()
+    } else {
+        0
+    };
+    Some(
+        ctx.get_htm("castlemanagevault.html")
+            .replace("%tax_income%", &format_amount(castle_treasury(ctx)))
+            .replace("%tax_income_reserved%", "0")
+            .replace("%seed_income%", &format_amount(seed_income)),
+    )
 }
 
 /// Java `case "deposit"`: `0 < amount < MAX_ADENA`, the player must hold it,
@@ -237,27 +302,20 @@ fn deposit(ctx: &mut QuestCtx, amount: i64) -> Option<String> {
     Some("chamberlain-01.html".to_string())
 }
 
-/// Java `case "withdraw"`: any amount up to the balance is paid out; asking for
-/// more opens `castlenotenoughbalance.html`. Note Java's gate is
-/// `amount <= treasury` with **no lower bound**, so a 0 (or malformed) amount
-/// takes the success branch and pays nothing — kept verbatim.
 fn withdraw(ctx: &mut QuestCtx, amount: i64) -> Option<String> {
     if !vault_access(ctx) {
         return Some("chamberlain-21.html".to_string());
     }
-    let balance = castle_treasury(ctx);
-    if amount > balance {
-        let page = ctx
-            .get_htm("castlenotenoughbalance.html")
-            .replace("%tax_income%", &format_amount(balance))
-            .replace("%withdraw_amount%", &format_amount(amount));
-        return Some(page);
+    let castle_id = chamberlain_castle_id(ctx.npc_id)?;
+    if amount > 0 && add_to_treasury_no_tax(ctx.world, castle_id, -amount) {
+        ctx.give_adena(amount, false);
+        return Some("chamberlain-01.html".to_string());
     }
-    if let Some(castle_id) = chamberlain_castle_id(ctx.npc_id) {
-        add_to_treasury_no_tax(ctx.world, castle_id, -amount);
-    }
-    ctx.give_adena(amount, false);
-    Some("chamberlain-01.html".to_string())
+    Some(
+        ctx.get_htm("castlenotenoughbalance.html")
+            .replace("%tax_income%", &format_amount(castle_treasury(ctx)))
+            .replace("%withdraw_amount%", &format_amount(amount)),
+    )
 }
 
 /// Java's shared vault gate: `isOwner(player, npc) && hasClanPrivilege(CS_TAXES)`.
@@ -297,15 +355,6 @@ fn manor(ctx: &mut QuestCtx) -> Option<String> {
 // Reports, banish, doors
 // ---------------------------------------------------------------------------
 
-/// `fort_status` (`chamberlain-28.html`): this port has no fortresses, so the
-/// contract list renders exactly as Java does with none loaded — empty.
-fn fort_status(ctx: &mut QuestCtx) -> Option<String> {
-    if !is_my_lord(ctx) {
-        return Some("chamberlain-21.html".to_string());
-    }
-    Some(ctx.get_htm("chamberlain-28.html").replace("%list%", ""))
-}
-
 fn siege_functions(ctx: &mut QuestCtx) -> Option<String> {
     Some(
         if !set_func_access(ctx) {
@@ -339,7 +388,11 @@ fn receive_report(ctx: &mut QuestCtx) -> Option<String> {
         ctx.get_htm("chamberlain-02.html")
             .replace("%clanleadername%", &leader_name)
             .replace("%clanname%", &clan_name)
-            .replace("%castlename%", &(1_001_000 + castle_id).to_string()),
+            .replace("%castlename%", &castle_name(ctx))
+            .replace("%ss_event%", "Seal Validation")
+            .replace("%ss_avarice%", "No Owner")
+            .replace("%ss_gnosis%", "No Owner")
+            .replace("%ss_strife%", "No Owner"),
     )
 }
 
@@ -382,75 +435,56 @@ fn banish(ctx: &mut QuestCtx) -> Option<String> {
     Some("chamberlain-11.html".to_string())
 }
 
-/// `doors` — the castle's named door page (`<Name>-d.html`).
 fn doors_page(ctx: &mut QuestCtx) -> Option<String> {
     Some(if !is_owner(ctx) || !ctx.has_clan_privilege(CS_OPEN_DOOR) {
         "chamberlain-21.html".to_string()
     } else if siege_in_progress(ctx) {
         "chamberlain-08.html".to_string()
     } else {
-        format!("{}-d.html", castle_name(ctx))
+        format!("{}-d.html", ctx.npc_id)
     })
 }
 
-/// `operate_door <1|0> <doorId>…` — open/close each named door.
-fn operate_door<'a>(
-    ctx: &mut QuestCtx,
-    tokens: &mut impl Iterator<Item = &'a str>,
-) -> Option<String> {
+/// `operate_door <1|0> <door id>…`. A GM of another clan gets the page, but
+/// `Castle.openCloseDoor` moves nothing for them.
+fn operate_door(ctx: &mut QuestCtx, event: &str) -> Option<String> {
     if !is_owner(ctx) || !ctx.has_clan_privilege(CS_OPEN_DOOR) {
         return Some("chamberlain-21.html".to_string());
     }
     if siege_in_progress(ctx) {
         return Some("chamberlain-08.html".to_string());
     }
-    let open = tokens.next().and_then(|t| t.parse::<i32>().ok()) == Some(1);
-    for door_id in tokens.filter_map(|t| t.parse::<i32>().ok()) {
-        if open {
-            crate::game_loop::npc::doors::open_door_by_id(ctx.world, door_id);
-        } else {
-            close_door_by_id(ctx.world, door_id);
+    if !is_offered(ctx, &format!("{}-d.html", ctx.npc_id), event) {
+        return None;
+    }
+    let mut args = event.split_whitespace().skip(1);
+    let open = number(&mut args)? == 1;
+    if is_in_owning_clan(ctx) {
+        for door_id in args.filter_map(|t| t.parse().ok()) {
+            set_door_by_id(ctx.world, door_id, open);
         }
     }
-    Some(
-        if open {
-            "chamberlain-05.html"
-        } else {
-            "chamberlain-06.html"
-        }
-        .to_string(),
-    )
-}
-
-/// `Door.closeMe` by door id (the mirror of `open_door_by_id`).
-fn close_door_by_id(world: &mut crate::world::World, door_id: i32) {
-    let oid = world.door_regions.values().flatten().copied().find(|oid| {
-        world
-            .objects
-            .get_component::<crate::model::components::space::InstanceDoorOpen>(oid)
-            .is_none()
-            && world
-                .objects
-                .get_component::<crate::model::door::Door>(oid)
-                .is_some_and(|d| d.door_id == door_id)
-    });
-    if let Some(oid) = oid {
-        crate::game_loop::npc::doors::close_door(world, oid);
-    }
+    let page = if open {
+        "chamberlain-05.html"
+    } else {
+        "chamberlain-06.html"
+    };
+    Some(page.to_string())
 }
 
 // ---------------------------------------------------------------------------
 // Door / trap upgrades
 // ---------------------------------------------------------------------------
 
-/// `manage_doors [type doors…]` — the pick page, or the castle's `-du` menu.
+/// `manage_doors`: the doors to choose from; `manage_doors <type> <door id>…`:
+/// how much to reinforce them.
 fn manage_doors(ctx: &mut QuestCtx, event: &str) -> Option<String> {
     if !set_func_access(ctx) {
         return Some("chamberlain-21.html".to_string());
     }
-    let rest: Vec<&str> = event.split(' ').skip(1).collect();
+    let rest: Vec<&str> = event.split_whitespace().skip(1).collect();
     if rest.is_empty() {
-        return Some(format!("{}-du.html", castle_name(ctx)));
+        return Some(format!("{}-du.html", ctx.npc_id));
     }
     Some(
         ctx.get_htm("chamberlain-13.html")
@@ -464,63 +498,63 @@ fn upgrade_doors(ctx: &mut QuestCtx, event: &str) -> Option<String> {
     if !set_func_access(ctx) {
         return Some("chamberlain-21.html".to_string());
     }
-    let rest: Vec<&str> = event.split(' ').skip(1).collect();
+    let rest: Vec<&str> = event.split_whitespace().skip(1).collect();
     let ty = rest.first()?.parse::<i32>().ok()?;
     let level = rest.get(1)?.parse::<i32>().ok()?;
     Some(
         ctx.get_htm("chamberlain-14.html")
             .replace(
                 "%gate_price%",
-                &door_upgrade_price(ctx, ty, level).to_string(),
+                &door_upgrade_price(ctx, ty, level).unwrap_or(0).to_string(),
             )
             .replace("%event%", &rest.join(" ")),
     )
 }
 
-/// `upgrade_doors_confirm <type> <level> <doorId> [doorId]` — pay and apply.
-fn upgrade_doors_confirm<'a>(
-    ctx: &mut QuestCtx,
-    tokens: &mut impl Iterator<Item = &'a str>,
-) -> Option<String> {
+/// `upgrade_doors_confirm <type> <level> <door id> [door id]` — pay and apply.
+fn upgrade_doors_confirm(ctx: &mut QuestCtx, event: &str) -> Option<String> {
     if !set_func_access(ctx) {
         return Some("chamberlain-21.html".to_string());
     }
     if siege_in_progress(ctx) {
         return Some("chamberlain-08.html".to_string());
     }
-    let ty = tokens.next()?.parse::<i32>().ok()?;
-    let level = tokens.next()?.parse::<i32>().ok()?;
-    let price = door_upgrade_price(ctx, ty, level);
-    let doors: Vec<i32> = tokens.filter_map(|t| t.parse::<i32>().ok()).collect();
-    let &first = doors.first()?;
-    let current = door_upgrade_ratio(ctx.world, first);
+    let mut args = event.split_whitespace().skip(1);
+    let ty = number(&mut args)?;
+    let level = number(&mut args)?;
+    let doors: Vec<i32> = args.map(|t| t.parse()).collect::<Result<_, _>>().ok()?;
+    let price = door_upgrade_price(ctx, ty, level)?;
+    let door_ids: Vec<String> = doors.iter().map(i32::to_string).collect();
+    let choice = format!("manage_doors {ty} {}", door_ids.join(" "));
+    if !is_offered(ctx, &format!("{}-du.html", ctx.npc_id), &choice) {
+        return None;
+    }
+    let current = door_upgrade_ratio(ctx.world, *doors.first()?);
     if current >= level {
         return Some(
             ctx.get_htm("chamberlain-15.html")
                 .replace("%doorlevel%", &current.to_string()),
         );
     }
-    if price <= 0 || ctx.quest_items_count(ADENA_ID) < price {
+    if !ctx.take_items(ADENA_ID, price) {
         return Some("chamberlain-09.html".to_string());
     }
-    ctx.take_items(ADENA_ID, price);
     for door_id in doors {
         set_door_upgrade(ctx.world, door_id, level);
     }
     Some("chamberlain-16.html".to_string())
 }
 
-fn door_upgrade_price(ctx: &QuestCtx, ty: i32, level: i32) -> i64 {
+fn door_upgrade_price(ctx: &QuestCtx, ty: i32, level: i32) -> Option<i64> {
     let slot = match level {
         2 => 0,
         3 => 1,
         5 => 2,
-        _ => return 0,
+        _ => return None,
     };
-    match ty {
-        1..=3 => ctx.world.cfg.feature.door_upgrade_price[(ty - 1) as usize][slot],
-        _ => 0,
-    }
+    let row = usize::try_from(ty - 1).ok()?;
+    let prices = ctx.world.cfg.feature.door_upgrade_price.get(row)?;
+    Some(prices[slot])
 }
 
 /// `manage_trap [index]` — the pick page (Aden's differs), or the `-tu` menu.
@@ -540,7 +574,7 @@ fn manage_trap<'a>(
             };
             Some(ctx.get_htm(file).replace("%trapIndex%", index))
         }
-        None => Some(format!("{}-tu.html", castle_name(ctx))),
+        None => Some(format!("{}-tu.html", ctx.npc_id)),
     }
 }
 
@@ -558,7 +592,10 @@ fn upgrade_trap<'a>(
         ctx.get_htm("chamberlain-18.html")
             .replace("%trapIndex%", index)
             .replace("%level%", &level.to_string())
-            .replace("%dmgzone_price%", &trap_price(ctx, level).to_string()),
+            .replace(
+                "%dmgzone_price%",
+                &trap_price(ctx, level).unwrap_or(0).to_string(),
+            ),
     )
 }
 
@@ -572,9 +609,14 @@ fn upgrade_trap_confirm<'a>(
     if siege_in_progress(ctx) {
         return Some("chamberlain-08.html".to_string());
     }
-    let index = tokens.next()?.parse::<i32>().ok()?;
-    let level = tokens.next()?.parse::<i32>().ok()?;
+    let index = number(tokens)?;
+    let level = number(tokens)?;
+    let price = trap_price(ctx, level)?;
     let castle_id = chamberlain_castle_id(ctx.npc_id)?;
+    let choice = format!("manage_trap {index}");
+    if !is_offered(ctx, &format!("{}-tu.html", ctx.npc_id), &choice) {
+        return None;
+    }
     let current = trap_upgrade_level(ctx.world, castle_id, index);
     if current >= level {
         return Some(
@@ -582,20 +624,17 @@ fn upgrade_trap_confirm<'a>(
                 .replace("%dmglevel%", &current.to_string()),
         );
     }
-    let price = trap_price(ctx, level);
-    if price <= 0 || ctx.quest_items_count(ADENA_ID) < price {
+    if !ctx.take_items(ADENA_ID, price) {
         return Some("chamberlain-09.html".to_string());
     }
-    ctx.take_items(ADENA_ID, price);
     set_trap_upgrade(ctx.world, castle_id, index, level);
     Some("chamberlain-20.html".to_string())
 }
 
-fn trap_price(ctx: &QuestCtx, level: i32) -> i64 {
-    match level {
-        1..=4 => ctx.world.cfg.feature.trap_upgrade_price[(level - 1) as usize],
-        _ => 0,
-    }
+fn trap_price(ctx: &QuestCtx, level: i32) -> Option<i64> {
+    let slot = usize::try_from(level - 1).ok()?;
+    let prices = &ctx.world.cfg.feature.trap_upgrade_price;
+    prices.get(slot).copied()
 }
 
 // ---------------------------------------------------------------------------
@@ -664,7 +703,7 @@ fn func_replace(ctx: &QuestCtx, html: String, func: i32, tag: &str) -> String {
             .replace(
                 &format!("%{tag}Reset%"),
                 &format!(
-                    "[<a action=\"bypass -h Quest CastleChamberlain {tag} 0\">Deactivate</a>]"
+                    "[<a action=\"bypass -h Script CastleChamberlain {tag} 0\">Deactivate</a>]"
                 ),
             )
         }
@@ -692,6 +731,19 @@ fn other_page(ctx: &mut QuestCtx) -> Option<String> {
     Some(html)
 }
 
+/// The levels of a function on sale, by the link that offers them.
+fn is_level_on_sale(ctx: &QuestCtx, func: i32, level: i32) -> bool {
+    let (page, tag) = match func {
+        FUNC_RESTORE_HP => ("castledeco-AR01.html", "HP"),
+        FUNC_RESTORE_MP => ("castledeco-AR01.html", "MP"),
+        FUNC_RESTORE_EXP => ("castledeco-AR01.html", "XP"),
+        FUNC_TELEPORT => ("castledeco-AE01.html", "TP"),
+        FUNC_SUPPORT => ("castledeco-AE01.html", "BF"),
+        _ => return false,
+    };
+    is_offered(ctx, page, &format!("{tag} {level}"))
+}
+
 /// Java `funcConfirmHtml`: the reset page for level 0, the already-set page
 /// for the current level, else the fee-confirm page.
 fn func_confirm(ctx: &mut QuestCtx, func: i32, level: i32) -> Option<String> {
@@ -705,6 +757,9 @@ fn func_confirm(ctx: &mut QuestCtx, func: i32, level: i32) -> Option<String> {
             ctx.get_htm("castleresetdeco.html")
                 .replace("%AgitDecoSubmit%", &func.to_string()),
         );
+    }
+    if !is_level_on_sale(ctx, func, level) {
+        return None;
     }
     if castle_function(ctx.world, castle_id, func).is_some_and(|f| f.level == level) {
         return Some(ctx.get_htm("castledecoalreadyset.html").replace(
@@ -736,11 +791,14 @@ fn set_func<'a>(ctx: &mut QuestCtx, tokens: &mut impl Iterator<Item = &'a str>) 
     if !set_func_access(ctx) {
         return Some("chamberlain-21.html".to_string());
     }
-    let func = tokens.next()?.parse::<i32>().ok()?;
-    let level = tokens.next()?.parse::<i32>().ok()?;
+    let func = number(tokens)?;
+    let level = number(tokens)?;
     let castle_id = chamberlain_castle_id(ctx.npc_id)?;
     if level == 0 {
         remove_castle_function(ctx.world, castle_id, func);
+        return None;
+    }
+    if !is_level_on_sale(ctx, func, level) {
         return None;
     }
     let lease = function_fee(ctx, func, level);
@@ -771,30 +829,19 @@ fn functions_page(ctx: &mut QuestCtx) -> Option<String> {
     )
 }
 
-/// `teleport` — show the rented teleport list (`tel<lvl>`), buttons routed
-/// back through `Quest CastleChamberlain goto`.
+/// `teleport` — the destinations of the rented level (`<npc id>-t<level>.html`).
 fn teleport(ctx: &mut QuestCtx) -> Option<String> {
     if !use_func_access(ctx) {
         return Some("chamberlain-21.html".to_string());
     }
     let castle_id = chamberlain_castle_id(ctx.npc_id)?;
-    let Some(func) = castle_function(ctx.world, castle_id, FUNC_TELEPORT) else {
-        return Some("castlefuncdisabled.html".to_string());
-    };
-    let (client_id, player, npc) = (ctx.client_id, ctx.player, ctx.npc);
-    crate::game_loop::npc::teleporter::show_teleport_list(
-        ctx.world,
-        client_id,
-        player,
-        npc,
-        &format!("tel{}", func.level),
-        "Quest CastleChamberlain goto",
-    );
-    None
+    Some(match castle_function(ctx.world, castle_id, FUNC_TELEPORT) {
+        Some(func) => format!("{}-t{}.html", ctx.npc_id, func.level),
+        None => "castlefuncdisabled.html".to_string(),
+    })
 }
 
-/// `goto <listId> <locId>` — teleport, re-verifying the rented level matches
-/// the list the button came from (Java's `func.getLvl() == funcLvl`).
+/// `goto <level digit><location digit>`, a link of the rented level's page.
 fn goto_teleport<'a>(
     ctx: &mut QuestCtx,
     tokens: &mut impl Iterator<Item = &'a str>,
@@ -806,13 +853,18 @@ fn goto_teleport<'a>(
     let Some(func) = castle_function(ctx.world, castle_id, FUNC_TELEPORT) else {
         return Some("castlefuncdisabled.html".to_string());
     };
-    let list_id = tokens.next()?;
-    let loc = tokens.next().and_then(|t| t.parse::<usize>().ok());
-    let func_lvl = list_id.get(3..).and_then(|s| s.parse::<i32>().ok());
-    if func_lvl == Some(func.level) {
+    let choice = tokens.next()?;
+    let page = format!("{}-t{}.html", ctx.npc_id, func.level);
+    let location = choice.strip_prefix(&func.level.to_string())?.parse().ok()?;
+    if is_offered(ctx, &page, &format!("goto {choice}")) {
         let (client_id, player, npc) = (ctx.client_id, ctx.player, ctx.npc);
         crate::game_loop::npc::teleporter::do_teleport(
-            ctx.world, client_id, player, npc, list_id, loc,
+            ctx.world,
+            client_id,
+            player,
+            npc,
+            "OTHER",
+            Some(location),
         );
     }
     None
@@ -841,10 +893,14 @@ fn cast_buff<'a>(ctx: &mut QuestCtx, tokens: &mut impl Iterator<Item = &'a str>)
         return Some("chamberlain-21.html".to_string());
     }
     let castle_id = chamberlain_castle_id(ctx.npc_id)?;
-    if castle_function(ctx.world, castle_id, FUNC_SUPPORT).is_none() {
+    let Some(func) = castle_function(ctx.world, castle_id, FUNC_SUPPORT) else {
         return Some("castlefuncdisabled.html".to_string());
-    }
+    };
     let index = tokens.next()?.parse::<usize>().ok()?;
+    let page = format!("castlebuff-0{}.html", func.level);
+    if !is_offered(ctx, &page, &format!("cast_buff {index}")) {
+        return None;
+    }
     let &(skill_id, skill_lvl) = BUFFS.get(index)?;
     let cost = ctx
         .world
@@ -881,7 +937,7 @@ fn npc_mp(ctx: &QuestCtx) -> f64 {
 }
 
 // ---------------------------------------------------------------------------
-// Siege list, products, cloak + crown
+// Siege list, products, crown, Dawn tickets
 // ---------------------------------------------------------------------------
 
 fn list_siege_clans(ctx: &mut QuestCtx) -> Option<String> {
@@ -909,38 +965,14 @@ fn buy<'a>(ctx: &mut QuestCtx, tokens: &mut impl Iterator<Item = &'a str>) -> Op
     if !use_func_access(ctx) {
         return Some("chamberlain-21.html".to_string());
     }
-    let list_id = tokens.next()?.parse::<i32>().ok()?;
+    let list_id = number(tokens)?;
+    if list_id.to_string() != format!("{}1", ctx.npc_id) {
+        return None;
+    }
     let (client_id, player, npc) = (ctx.client_id, ctx.player, ctx.npc);
     crate::game_loop::commerce::shop::show_buy_window_taxed(
         ctx.world, client_id, player, npc, list_id, true,
     );
-    None
-}
-
-/// `give_cloak` — the side-matched lord's cloak, once.
-fn give_cloak(ctx: &mut QuestCtx) -> Option<String> {
-    if siege_in_progress(ctx) {
-        return Some("chamberlain-08.html".to_string());
-    }
-    if !is_my_lord(ctx) {
-        return Some("chamberlain-29.html".to_string());
-    }
-    let castle_id = chamberlain_castle_id(ctx.npc_id)?;
-    let dark = ctx
-        .world
-        .castles
-        .iter()
-        .find(|c| c.id == castle_id)
-        .is_some_and(|c| c.side == CastleSide::Dark);
-    let cloak = if dark {
-        LORD_CLOAK_OF_DARK
-    } else {
-        LORD_CLOAK_OF_LIGHT
-    };
-    if ctx.quest_items_count(cloak) > 0 {
-        return Some("chamberlain-03.html".to_string());
-    }
-    ctx.give_items(cloak, 1);
     None
 }
 
@@ -955,7 +987,6 @@ fn give_crown(ctx: &mut QuestCtx) -> Option<String> {
     if ctx.quest_items_count(CROWN) > 0 {
         return Some("chamberlain-24.html".to_string());
     }
-    let castle_id = chamberlain_castle_id(ctx.npc_id)?;
     let name = ctx
         .world
         .objects
@@ -965,9 +996,21 @@ fn give_crown(ctx: &mut QuestCtx) -> Option<String> {
     let html = ctx
         .get_htm("chamberlain-25.html")
         .replace("%owner_name%", &name)
-        .replace("%feud_name%", &(1_001_000 + castle_id).to_string());
+        .replace("%feud_name%", &castle_name(ctx));
     ctx.give_items(CROWN, 1);
     Some(html)
+}
+
+/// `manors_cert`: tickets for the lords who chose Dawn, which nobody can yet.
+fn manors_cert(ctx: &mut QuestCtx) -> Option<String> {
+    let page = if !is_my_lord(ctx) {
+        "chamberlain-21.html"
+    } else if siege_in_progress(ctx) {
+        "chamberlain-08.html"
+    } else {
+        "ssq_notdawnorevent.html"
+    };
+    Some(page.to_string())
 }
 
 // ---------------------------------------------------------------------------
@@ -1002,7 +1045,6 @@ fn siege_in_progress(ctx: &QuestCtx) -> bool {
         .is_some_and(|s| s.in_progress)
 }
 
-/// The castle's display name ("Gludio", …) for the `<Name>-d/du/tu.html` pages.
 fn castle_name(ctx: &QuestCtx) -> String {
     chamberlain_castle_id(ctx.npc_id)
         .and_then(|id| ctx.world.castle(id))
@@ -1010,17 +1052,23 @@ fn castle_name(ctx: &QuestCtx) -> String {
         .unwrap_or_default()
 }
 
-/// Java `isOwner`: `canOverrideCond(CASTLE_CONDITIONS)` (a GM here) or the
-/// player's clan owns this chamberlain's castle.
+/// CT_0 `isOwner`: a GM, or a member of the clan that owns the castle.
 fn is_owner(ctx: &QuestCtx) -> bool {
-    let Some(player) = ctx.world.objects.get_component::<Player>(&ctx.player) else {
-        return false;
-    };
-    if player.is_gm(&ctx.world.data) {
-        return true;
-    }
-    let Some(castle_id) = chamberlain_castle_id(ctx.npc_id) else {
-        return false;
-    };
-    player.clan_id != 0 && castle_owner_clan_id(ctx.world, castle_id) == Some(player.clan_id)
+    let is_gm = ctx
+        .world
+        .objects
+        .get_component::<Player>(&ctx.player)
+        .is_some_and(|p| p.is_gm(&ctx.world.data));
+    is_gm || is_in_owning_clan(ctx)
+}
+
+fn is_in_owning_clan(ctx: &QuestCtx) -> bool {
+    let clan_id = ctx
+        .world
+        .objects
+        .get_component::<Player>(&ctx.player)
+        .map_or(0, |p| p.clan_id);
+    let owner = chamberlain_castle_id(ctx.npc_id)
+        .and_then(|castle_id| castle_owner_clan_id(ctx.world, castle_id));
+    clan_id != 0 && owner == Some(clan_id)
 }

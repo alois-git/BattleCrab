@@ -23,22 +23,6 @@ pub struct FeatureConfig {
     /// zone) and by `SiegeZone.onEnter` (which dismounts / untransforms a rider
     /// who walks in).
     pub allow_ride_mounts_during_siege: bool,
-    /// `BuyTaxForNeutralSide` (15 here) — the percent a castle takes off every
-    /// taxed purchase made inside its tax zone while it is `NEUTRAL`.
-    /// Java `Config.CASTLE_BUY_TAX_NEUTRAL`, read by `Castle.getTaxPercent`.
-    pub castle_buy_tax_neutral: i32,
-    /// `BuyTaxForLightSide` (0 here).
-    pub castle_buy_tax_light: i32,
-    /// `BuyTaxForDarkSide` (30 here).
-    pub castle_buy_tax_dark: i32,
-    /// `SellTaxForNeutralSide` (15 here). `TaxType.SELL` has **no consumer** in
-    /// this Java build (nothing calls `getTaxPercent(SELL)`), so the sell keys
-    /// are parsed for completeness and drive nothing — same as Java.
-    pub castle_sell_tax_neutral: i32,
-    /// `SellTaxForLightSide` (0 here).
-    pub castle_sell_tax_light: i32,
-    /// `SellTaxForDarkSide` (30 here).
-    pub castle_sell_tax_dark: i32,
     /// `CompleteAcademyMinPoints` (190) / `CompleteAcademyMaxPoints` (650) —
     /// the clan-reputation reward for graduating an academy member, scaled by
     /// the level they *joined* at: max at ≤16, min at ≥39, and
@@ -115,12 +99,6 @@ impl Default for FeatureConfig {
             allow_ride_wyvern_always: false,
             allow_ride_wyvern_during_siege: true,
             allow_ride_mounts_during_siege: false,
-            castle_buy_tax_neutral: 15,
-            castle_buy_tax_light: 0,
-            castle_buy_tax_dark: 30,
-            castle_sell_tax_neutral: 15,
-            castle_sell_tax_light: 0,
-            castle_sell_tax_dark: 30,
             complete_academy_min_points: 190,
             complete_academy_max_points: 650,
             hero_points: 1000,
@@ -208,17 +186,11 @@ impl FeatureConfig {
                 "AllowRideMountsDuringSiege",
                 d.allow_ride_mounts_during_siege,
             ),
-            castle_buy_tax_neutral: p.get_int("BuyTaxForNeutralSide", d.castle_buy_tax_neutral),
-            castle_buy_tax_light: p.get_int("BuyTaxForLightSide", d.castle_buy_tax_light),
-            castle_buy_tax_dark: p.get_int("BuyTaxForDarkSide", d.castle_buy_tax_dark),
             hero_points: p.get_int("HeroPoints", d.hero_points),
             complete_academy_min_points: p
                 .get_int("CompleteAcademyMinPoints", d.complete_academy_min_points),
             complete_academy_max_points: p
                 .get_int("CompleteAcademyMaxPoints", d.complete_academy_max_points),
-            castle_sell_tax_neutral: p.get_int("SellTaxForNeutralSide", d.castle_sell_tax_neutral),
-            castle_sell_tax_light: p.get_int("SellTaxForLightSide", d.castle_sell_tax_light),
-            castle_sell_tax_dark: p.get_int("SellTaxForDarkSide", d.castle_sell_tax_dark),
             cs_tele_fee_ratio: p.get_int("CastleTeleportFunctionFeeRatio", 604_800_000) as i64,
             cs_tele_fee: [
                 p.get_int("CastleTeleportFunctionFeeLvl1", 1000) as i64,

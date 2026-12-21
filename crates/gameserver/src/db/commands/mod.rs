@@ -309,6 +309,19 @@ pub(crate) async fn run(
                 castle_id,
                 treasury,
             } => residences::update_castle_treasury(&db, castle_id, treasury).await,
+            DbCommand::UpdateCastleTaxPercent {
+                castle_id,
+                tax_percent,
+            } => residences::update_castle_tax_percent(&db, castle_id, tax_percent).await,
+            DbCommand::SaveCastleFunction {
+                castle_id,
+                func_type,
+                function,
+            } => residences::save_castle_function(&db, castle_id, func_type, function).await,
+            DbCommand::RemoveCastleFunction {
+                castle_id,
+                func_type,
+            } => residences::remove_castle_function(&db, castle_id, func_type).await,
             DbCommand::UpdateCastleSiegeTime {
                 castle_id,
                 siege_date,
@@ -326,6 +339,9 @@ pub(crate) async fn run(
             }
             DbCommand::SaveGlobalVariable { var, value } => {
                 world::save_global_variable(&db, var, value).await
+            }
+            DbCommand::DeleteGlobalVariable { var } => {
+                world::delete_global_variable(&db, var).await
             }
             DbCommand::SaveSiegeClan {
                 castle_id,
