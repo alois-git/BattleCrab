@@ -200,13 +200,10 @@ fn nearest_castle_name(world: &World, x: i32, y: i32, z: i32) -> String {
 }
 
 // ---------------------------------------------------------------------------
-// The castle mass gatekeeper (`ai/others/CastleTeleporter`'s `MASS_TELEPORT`)
+// The castle mass gatekeeper (CT_0 `ai/others/CastleTeleporter`)
 // ---------------------------------------------------------------------------
 
-/// `NpcStringId.THE_DEFENDERS_OF_S1_CASTLE_WILL_BE_TELEPORTED_TO_THE_INNER_CASTLE`.
-const DEFENDERS_TELEPORTED_STRING_ID: i32 = 1_000_443;
-
-/// Java `startQuestTimer("MASS_TELEPORT", time, npc, null)`. The timer is
+/// CT_0 `startScriptTimer("TELEPORT_EXECUTE", time, npc)`. The timer is
 /// npc-anchored with **no player**, so it cannot ride `QuestTimerSeqs` (which
 /// hangs off the player) — it is a plain scheduled task, like the other beats
 /// in this module. Re-arming is prevented by the caller's `scriptValue` gate,
@@ -218,9 +215,9 @@ pub(crate) fn arm_castle_mass_teleport(world: &mut World, npc_oid: i32, delay_ms
     );
 }
 
-/// The `MASS_TELEPORT` event: shout the warning, oust everyone standing in the
-/// castle's owner-restart territory into the inner castle, and reset the
-/// gatekeeper so it can be armed again.
+/// The `TELEPORT_EXECUTE` timer: move everyone standing in the castle's
+/// owner-restart territory to the inner castle, shout it to the region, and
+/// let the gatekeeper be used again.
 pub(crate) fn handle_castle_mass_teleport(world: &mut World, npc_oid: i32) {
     let Some((npc_id, x, y, z)) = npc_id_of(world, npc_oid)
         .zip(pos_of(world, npc_oid))
@@ -232,16 +229,15 @@ pub(crate) fn handle_castle_mass_teleport(world: &mut World, npc_oid: i32) {
         return;
     };
 
+    crate::game_loop::siege::oust_all_players(world, castle_id);
+
     let name = nearest_castle_name(world, x, y, z);
-    let Some(say) = crate::game_loop::npc::say::npc_string_packet(
+    let say = server_packets::npc_say(
         npc_oid,
-        npc_id,
         server_packets::CHAT_NPC_SHOUT,
-        DEFENDERS_TELEPORTED_STRING_ID,
-        Some(&name),
-    ) else {
-        return;
-    };
+        npc_id,
+        &format!("The defenders of {name} castle will be teleported to the inner castle."),
+    );
     // Java scopes the shout to `MapRegionManager.getMapRegionLocId` — every
     // player in the gatekeeper's map region hears it, whether or not they can
     // see the NPC. Same bucket rule as the SHOUT chat path: two off-map
@@ -268,8 +264,6 @@ pub(crate) fn handle_castle_mass_teleport(world: &mut World, npc_oid: i32) {
             cs.send(say.clone());
         }
     }
-
-    crate::game_loop::siege::oust_all_players(world, castle_id);
 
     // `npc.setScriptValue(0)` — the gatekeeper is armable again.
     if let Some(n) = world

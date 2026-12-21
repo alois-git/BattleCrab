@@ -11,7 +11,7 @@ Status:
 - **missing**: nothing in BattleCrab yet.
 - **custom**: CT_0 custom/event content, off by default; lowest priority.
 
-Counts: classic 30, ct0 71, custom 21, missing 30.
+Counts: classic 25, ct0 76, custom 21, missing 30.
 
 BattleCrab scripts with **no CT_0 counterpart** (Classic-only, their html is
 not in the CT_0 dist, so their NPCs are silent; HuntingGroundsTeleport,
@@ -19,8 +19,7 @@ GatekeeperSpirit and the Seven Signs NPCs wait for the Seven Signs system): `cav
 (DragonValley), `den_of_evil.rs`, `pytan.rs` (LairOfAntharas),
 `clan_hall_auctioneer.rs`, `clan_hall_door_manager.rs`,
 `clan_hall_manager.rs` (CT_0 does these in core instance classes),
-`mammons.rs`, `oly_buffer.rs`, `baby_pets.rs` (core in CT_0), the CastleDoorManager part of
-`castle_services.rs`. Delete each when its CT_0 replacement lands.
+`mammons.rs`, `oly_buffer.rs`, `baby_pets.rs` (core in CT_0). Delete each when its CT_0 replacement lands.
 
 | CT_0 script | Lines | Status | BattleCrab |
 |---|---|---|---|
@@ -70,13 +69,13 @@ GatekeeperSpirit and the Seven Signs NPCs wait for the Seven Signs system): `cav
 | `ai/others/AttackLowLevelMonsters.java` | 104 | ct0 | `scripts/monster_ais.rs` |
 | `ai/others/BerserkerMonsters/BerserkerMonsters.java` | 141 | ct0 | `scripts/monster_ais.rs` |
 | `ai/others/BlackJudge/BlackJudge.java` | 130 | ct0 | `scripts/black_judge.rs` |
-| `ai/others/CastleBlacksmith/CastleBlacksmith.java` | 106 | classic | `scripts/castle_services.rs` |
+| `ai/others/CastleBlacksmith/CastleBlacksmith.java` | 106 | ct0 | `scripts/castle_services.rs` |
 | `ai/others/CastleChamberlain/CastleChamberlain.java` | 1545 | classic | `game_loop/manor/mod.rs`, `scripts/castle_chamberlain.rs` |
 | `ai/others/CastleCourtMagician/CastleCourtMagician.java` | 338 | missing |  |
-| `ai/others/CastleMercenaryManager/CastleMercenaryManager.java` | 195 | classic | `scripts/castle_services.rs` |
-| `ai/others/CastleSiegeManager/CastleSiegeManager.java` | 124 | classic | `game_loop/siege/packets.rs`, `scripts/castle_services.rs` |
-| `ai/others/CastleTeleporter/CastleTeleporter.java` | 138 | classic | `scheduler.rs`, `game_loop/npc/area.rs` |
-| `ai/others/CastleWarehouse/CastleWarehouse.java` | 154 | classic | `scripts/castle_services.rs` |
+| `ai/others/CastleMercenaryManager/CastleMercenaryManager.java` | 195 | ct0 | `scripts/castle_services.rs` |
+| `ai/others/CastleSiegeManager/CastleSiegeManager.java` | 124 | ct0 | `scripts/castle_services.rs` |
+| `ai/others/CastleTeleporter/CastleTeleporter.java` | 138 | ct0 | `scripts/castle_services.rs` |
+| `ai/others/CastleWarehouse/CastleWarehouse.java` | 154 | ct0 | `scripts/castle_services.rs` |
 | `ai/others/Chests.java` | 161 | ct0 | `scripts/chests.rs` |
 | `ai/others/ClanTrader/ClanTrader.java` | 165 | ct0 | `scripts/clan_trader.rs` |
 | `ai/others/ClassMaster/ClassMaster.java` | 1231 | missing | `data/spawn_data.rs` |

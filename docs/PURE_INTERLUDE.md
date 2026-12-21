@@ -473,11 +473,10 @@ Found while moving the tests; each is a CT_0 rule the engine does not have yet:
   multisell `isTaxIngredient`, pets with several foods, 40 STR/CON/INT/MEN
   augment options (no engine stat).
 - Classic NPC scripts whose html folder does not exist in CT_0 (their NPCs are
-  silent): OlyBuffer, CastleDoorManager,
+  silent): OlyBuffer,
   ClanHallAuctioneer, ClanHallDoorManager, ClanHallManager, the Mammons,
   DenOfEvil, DragonValley, LairOfAntharas,
-  Q10866, Q10993–Q11023. Ketra/Varka teleport answers `Teleport`, CT_0 sends
-  `TELEPORT`.
+  Q10866, Q10993–Q11023.
 - Admin pages missing in CT_0: castlemanage, cond_override, getbuffs,
   mobgroup, primepoints, skills.htm, tele/other.html.
 
@@ -532,9 +531,6 @@ the CT_0 source.
 | `game_loop::tests::items_tests::enchant::enchant_support_item_bonus_and_consume` | CT_0 ships no enchant support items — EnchantItemData.xml has no <support>, and Lucky Enchant Stone 12362 is not an item there | none — the content does not exist in CT_0; the mechanism stays covered by synthetic tests where they exist |
 | `game_loop::tests::magic_resist_tests::anti_magic_folds_a_raising_multiplier` | no CT_0 skill carries a magic-success-resist stat (CT_0 Anti Magic 146 and Magic Resistance 147 are plain mDef StatModify, stats/skills/00100-00199.xml) | none — the content does not exist in CT_0; the mechanism stays covered by synthetic tests where they exist |
 | `game_loop::tests::magic_resist_tests::real_dist_carriers_parse` | no CT_0 skill carries a magic-success-resist stat (CT_0 Anti Magic 146 and Magic Resistance 147 are plain mDef StatModify, stats/skills/00100-00199.xml) | none — the content does not exist in CT_0; the mechanism stays covered by synthetic tests where they exist |
-| `game_loop::tests::others_scripts_tests::castle_teleporter_serves_defenders_during_a_siege` | CT_0 CastleTeleporter.java only drives the mass teleporters (teleporter-01..03.html); 35092-35546 are `CastleDoorman` npcs in CT_0, so the Classic siege-post teleporter flow does not exist | port CT_0 `CastleDoorman` / `CastleTeleporter` |
-| `game_loop::tests::others_scripts_tests::castle_warehouse_pays_out_blood_alliances_once` | CT_0 ships no Blood Alliance item 9911 (no stats/items/09900-09999.xml), so the payout has nothing to give | none — the content does not exist in CT_0; the mechanism stays covered by synthetic tests where they exist |
-| `game_loop::tests::others_scripts_tests::doorman_first_talk_needs_the_open_door_privilege` | CT_0 has no CastleDoorManager script: castle doormen are the `CastleDoorman` instance class serving `html/doorman/*.htm` | port CT_0 `CastleDoorman` / `CastleTeleporter` |
 | `game_loop::tests::skills_tests::buffs::mp_consume_per_level_toggle_drains_mp_and_self_deactivates` | CT_0 MpConsumePerLevel drains power x ticksMultiplier x (level-1)/7.5; the engine drains Classic's power x ticksMultiplier | port CT_0 `MpConsumePerLevel` formula |
 | `game_loop::tests::skills_tests::targeting::queued_far_retarget_with_real_datapack_timings` | CT_0 Wind Strike reuse is 6000 ms > its 4000 ms cast, and no CT_0 player TARGET magic skill reuses faster than it casts; the queue flow stays covered by the synthetic-timing test above | none — the content does not exist in CT_0; the mechanism stays covered by synthetic tests where they exist |
 | `game_loop::tests::trigger_skill_tests::real_dist_carriers_parse` | CT_0 has no TriggerSkillByAttack carrier (205/209 carry none) and no skills 5603/5604 | none — the content does not exist in CT_0; the mechanism stays covered by synthetic tests where they exist |

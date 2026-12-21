@@ -471,6 +471,17 @@ fn npc_bypass(
         {
             teleporter::handle_bypass(world, client_id, object_id, npc_object_id, command);
         }
+        "open_doors" | "close_doors" | "tele"
+            if crate::game_loop::npc::doorman::is_doorman(world, npc_object_id) =>
+        {
+            crate::game_loop::npc::doorman::handle_bypass(
+                world,
+                client_id,
+                object_id,
+                npc_object_id,
+                command,
+            );
+        }
         // `bypasshandlers/Buy.java`: merchants only.
         "Buy" if crate::game_loop::commerce::shop::is_merchant(world, npc_object_id) => {
             if let Some(list_id) = command

@@ -512,8 +512,8 @@ fn deferral_markers_match_the_recorded_inventory() {
     let expected: &[(&str, usize)] = &[
         ("antharas-cc", 1),
         ("attack-by-list", 1),
-        ("clanhall-siege", 2),
-        ("seven-signs", 2),
+        ("clanhall-siege", 4),
+        ("seven-signs", 4),
     ];
     let actual: Vec<(String, usize)> = counts.into_iter().collect();
     let expected: Vec<(String, usize)> = expected
