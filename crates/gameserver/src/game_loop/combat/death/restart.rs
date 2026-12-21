@@ -366,6 +366,7 @@ pub(crate) fn teleport_player(world: &mut World, player_oid: i32, x: i32, y: i32
     // Java grounds the z on the geodata (`GeoEngine.getHeight`, non-flying)
     // and then lifts it "a bit" (`z += 5`).
     let z = world.geo.get_height(x, y, z) + 5;
+    crate::game_loop::servitor::tamed_beast::dismiss_beasts_of(world, player_oid);
     // `Player.teleToLocation`: a teleport takes the player off their boat.
     world
         .objects

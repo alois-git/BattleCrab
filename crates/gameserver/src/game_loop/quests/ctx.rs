@@ -80,7 +80,14 @@ pub(crate) fn add_quest_exp_and_sp(world: &mut World, player: i32, exp: i64, sp:
 }
 
 impl<'w> QuestCtx<'w> {
-    pub(crate) fn new(
+    /// For an event that is not tied to an NPC. `None` when the player is offline.
+    pub(crate) fn for_player(world: &'w mut World, player: i32, quest: &str) -> Option<Self> {
+        let client_id = crate::game_loop::helpers::client_for_player(world, player)?;
+        let script = world.quests.by_name(quest)?;
+        Some(Self::new(world, client_id, player, 0, script))
+    }
+
+    pub(super) fn new(
         world: &'w mut World,
         client_id: u32,
         player: i32,

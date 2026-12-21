@@ -183,8 +183,8 @@ pub(crate) fn apply_due_tasks(world: &mut World) {
                 area::handle_eilhalder_despawn_retry(world);
             }
             ScheduledTask::FogRefresh => area::handle_fog_refresh(world),
-            ScheduledTask::TamedBeastDuration { beast_oid } => {
-                tamed_beast::handle_duration(world, beast_oid);
+            ScheduledTask::TamedBeastLeaves { beast_oid } => {
+                tamed_beast::handle_leave(world, beast_oid);
             }
             ScheduledTask::TamedBeastFollow { beast_oid } => {
                 tamed_beast::handle_follow(world, beast_oid);
@@ -199,23 +199,17 @@ pub(crate) fn apply_due_tasks(world: &mut World) {
                         &object_id,
                     );
             }
-            ScheduledTask::TamedBeastBuffCheck { beast_oid } => {
-                tamed_beast::handle_buff_check(world, beast_oid);
-            }
             ScheduledTask::MadCowPolymorph {
                 cow_oid,
                 feeder_oid,
             } => {
-                tamed_beast::handle_mad_cow_polymorph(world, cow_oid, feeder_oid);
+                crate::scripts::feedable_beasts::handle_mad_cow_polymorph(world, cow_oid, feeder_oid);
             }
             ScheduledTask::SprigantTrap { npc_oid } => {
                 crate::scripts::primeval_isle::handle_sprigant_trap(world, npc_oid);
             }
-            ScheduledTask::TrexAttack {
-                trex_oid,
-                player_oid,
-            } => {
-                crate::scripts::primeval_isle::handle_trex_attack(world, trex_oid, player_oid);
+            ScheduledTask::TyrannosaurusGhostDespawn { npc_oid } => {
+                crate::scripts::primeval_isle::handle_ghost_despawn(world, npc_oid);
             }
             ScheduledTask::FsMysteriousChest { sepulcher } => {
                 four_sepulchers::handle_mysterious_chest(world, sepulcher);

@@ -287,6 +287,39 @@ pub(crate) fn cast_skill(
     cast_checked(world, npc_oid, target_oid, &skill)
 }
 
+/// `Creature.doCast`: unlike [`cast_skill`], this refuses while the NPC is
+/// casting, and when the skill finds no target or the target is out of range.
+pub(crate) fn do_cast(
+    world: &mut World,
+    npc_oid: i32,
+    selected: Option<i32>,
+    skill_id: i32,
+    level: i32,
+) {
+    let Some(skill) = skills::skill_by_id(world, skill_id, level) else {
+        return;
+    };
+    if world
+        .objects
+        .has_component::<crate::model::components::combat::Casting>(&npc_oid)
+    {
+        return;
+    }
+    let target = resolve_npc_cast_target(world, npc_oid, selected.unwrap_or(0), &skill)
+        .filter(|&oid| position_of(world, oid).is_some());
+    let Some(target) = target else {
+        return;
+    };
+    let reach = skill.cast_range as f64
+        + collision_radius(world, npc_oid)
+        + collision_radius(world, target);
+    let in_range = distance_2d(world, npc_oid, target).is_some_and(|d| d <= reach);
+    if skill.cast_range > 0 && !in_range {
+        return;
+    }
+    cast_checked(world, npc_oid, target, &skill);
+}
+
 /// Test hook.
 #[cfg(test)]
 pub(crate) fn check_use_conditions_for_test(world: &World, npc_oid: i32, skill: &Skill) -> bool {

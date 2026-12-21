@@ -986,10 +986,23 @@ pub(crate) fn handle_npc_decay(world: &mut World, npc_oid: i32) {
     };
     // A `dbSave` boss's row is written from its *spawn* position, which the
     // despawn below drops along with the entity — so read it first.
-    let db_saved = boss_respawn::is_db_saved(world, npc.spawn_ref);
     let corpse_pos = maybe_position(world, npc_oid);
     despawn_npc(world, npc_oid, region);
+    schedule_respawn(world, &npc, corpse_pos);
+}
 
+/// Removes a living NPC and lets its spawn replace it later, as after a kill.
+pub(crate) fn remove_and_respawn(world: &mut World, npc_oid: i32) {
+    let Some(npc) = world.objects.get_component::<Npc>(&npc_oid).cloned() else {
+        return;
+    };
+    let pos = maybe_position(world, npc_oid);
+    despawn_npc_by_oid(world, npc_oid);
+    schedule_respawn(world, &npc, pos);
+}
+
+fn schedule_respawn(world: &mut World, npc: &Npc, removed_at: Option<crate::model::components::space::Position>) {
+    let db_saved = boss_respawn::is_db_saved(world, npc.spawn_ref);
     // `Spawn.decreaseCount`: respawn only when the spawn line asked for it
     // (`_doRespawn = respawnMinDelay > 0`), with the ± random spread.
     if npc.respawn_secs > 0 {
@@ -1022,7 +1035,7 @@ pub(crate) fn handle_npc_decay(world: &mut World, npc_oid: i32) {
         // `DBSpawnManager.updateStatus(npc, true)`: bank the absolute due time
         // so a restart inside the (up to 24 h + 12 h random) window resumes the
         // wait instead of handing the boss back immediately.
-        if db_saved && let Some(pos) = corpse_pos {
+        if db_saved && let Some(pos) = removed_at {
             boss_respawn::persist_death_at(world, npc.npc_id, pos, delay_secs);
         }
     }

@@ -202,6 +202,15 @@ Merged into `pure-interlude` (each from an agent worktree branch, then verified:
   quest 230 costs crystals only while its master holds crystal 3371, and four
   of the six opponents take the crystals of another duel. Not ported: the
   30 seconds a player gets to enter the zone of Valakas (`BossZone`).
+- AI/NPC: FeedableBeasts and PrimevalIsle re-ported (branch
+  `npc-beasts-primeval`). A wild beast that grows now comes back later at its
+  spawn (it was lost before), and taming one counts for quests 20 and 655.
+  Kept from CT_0: a tamed beast only follows its owner, for six minutes. Two
+  bugs stop it from eating spice (which would let it stay up to 20 minutes)
+  and from buffing, healing or recharging its owner; they are described in
+  `servitor/tamed_beast.rs`. The Anesthesia Sprigant only casts in a fight,
+  because its skill needs a target. New: `npc/cast.rs::do_cast`, with the
+  target and range checks of CT_0's `doCast`.
 - Next: the rest of the AI inventory (missing first, then re-ports of the
   Classic ones), then the missing systems below, one agent at a time.
   `dist/game/config` is still BattleCrab's Classic set: e.g.
