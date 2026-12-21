@@ -211,6 +211,15 @@ Merged into `pure-interlude` (each from an agent worktree branch, then verified:
   `servitor/tamed_beast.rs`. The Anesthesia Sprigant only casts in a fight,
   because its skill needs a target. New: `npc/cast.rs::do_cast`, with the
   target and range checks of CT_0's `doCast`.
+- AI/NPC: FourSepulchers re-ported (branch `npc-four-sepulchers`). A party now
+  enters between minute 55 and the full hour, and is sent to town at minute 50
+  of the next hour. Before, it could enter at any time and had 60 minutes.
+  Kept from CT_0: each sepulcher can only be played once per server start.
+  Its progress is never reset, because CT_0 resets the sepulcher the leader
+  stands in while the leader is still outside, and a hall gatekeeper opens his
+  gate only once. To fix it, use the sepulcher of the manager in `enter` and
+  reset the script value of its gatekeepers. New: `Npc::core_ai_disabled`
+  (CT_0's `disableCoreAI`).
 - Next: the rest of the AI inventory (missing first, then re-ports of the
   Classic ones), then the missing systems below, one agent at a time.
   `dist/game/config` is still BattleCrab's Classic set: e.g.

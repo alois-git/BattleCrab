@@ -448,7 +448,7 @@ fn q00652_load_spawn_and_timer_relocation() {
         .filter(|&p| p != (78355, -1325, -3659))
         .collect();
     assert_eq!(relocated.len(), 1, "respawned at a spot other than index 0: {all:?}");
-    assert!(world.script_timers.is_empty(), "one-shot released");
+    assert!(!world.script_timers.keys().any(|(quest, ..)| *quest == Q), "one-shot released");
 }
 
 #[test]
