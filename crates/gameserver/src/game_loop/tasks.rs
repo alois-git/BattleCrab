@@ -39,7 +39,6 @@ use crate::game_loop::items::item_mana;
 use crate::game_loop::npc::area;
 use crate::game_loop::npc::bosses::boss_respawn;
 use crate::game_loop::npc::bosses::grand_boss;
-use crate::game_loop::npc::bosses::sailren;
 use crate::game_loop::npc::bosses::valakas;
 use crate::game_loop::npc::doors;
 use crate::game_loop::npc::minions;
@@ -202,11 +201,6 @@ pub(crate) fn apply_due_tasks(world: &mut World) {
             }
             ScheduledTask::TyrannosaurusGhostDespawn { npc_oid } => {
                 crate::scripts::primeval_isle::handle_ghost_despawn(world, npc_oid);
-            }
-            ScheduledTask::SailrenBeginFight => sailren::begin_fight(world),
-            ScheduledTask::SailrenSpawn => sailren::handle_spawn_sailren(world),
-            ScheduledTask::SailrenAttackEnable { sailren_oid } => {
-                sailren::handle_attack_enable(world, sailren_oid)
             }
             ScheduledTask::ValakasCinematic { valakas_oid, step } => {
                 valakas::handle_cinematic_step(world, valakas_oid, step);

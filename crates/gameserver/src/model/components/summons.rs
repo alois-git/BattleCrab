@@ -168,9 +168,3 @@ pub struct TamedBeastOf {
 /// The beast a player has tamed. It may be gone already.
 #[derive(Component, Debug, Clone, Copy)]
 pub struct TamedBeast(pub i32);
-
-/// Marks an NPC as part of the active Sailren wave encounter (its
-/// velociraptors, pterosaur, trex, and Sailren himself). The wave mobs also
-/// spawn in the open world, so the kill-chain only advances for tagged ones.
-#[derive(Component, Debug, Clone, Copy)]
-pub struct SailrenWaveMob;

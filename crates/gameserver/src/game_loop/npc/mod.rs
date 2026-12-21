@@ -9,7 +9,7 @@ use crate::game_loop::space::position::{maybe_position, region_cell_of, set_posi
 use crate::game_loop::space::visibility;
 use crate::game_loop::valakas::VALAKAS;
 use crate::game_loop::{
-    boss_respawn, grand_boss, quests, sailren, servitor, siege,
+    boss_respawn, grand_boss, quests, servitor, siege,
     valakas,
 };
 use crate::model::Player;
@@ -800,15 +800,6 @@ pub(crate) fn npc_do_die(world: &mut World, npc_oid: i32, killer_oid: i32) {
     if let Some(npc) = world.objects.get_component::<Npc>(&npc_oid) {
         let npc_id = npc.npc_id;
         grand_boss::on_grand_boss_killed(world, npc_id);
-        // Sailren's wave ladder — only *tagged* mobs advance it (the same
-        // dinosaurs also roam the open world).
-        if world
-            .objects
-            .has_component::<crate::model::components::summons::SailrenWaveMob>(&npc_oid)
-        {
-            let killer = pvp::acting_player(world, killer_oid);
-            sailren::on_wave_kill(world, killer, npc_id);
-        }
         if npc_id == antharas::ANTHARAS {
             antharas::on_boss_killed(world, npc_oid);
         }

@@ -298,6 +298,20 @@ Merged into `pure-interlude` (each from an agent worktree branch, then verified:
     here every tick (100 ms).
   Kept from CT_0: the zone does not keep out players who were not let in
   (`BossZone` permissions are not ported).
+- AI/NPC: the boss Sailren re-ported (branch `npc-sailren`, 10 tests in
+  `game_loop/tests/sailren_tests.rs`). A party leader with a Gazkh brings the
+  party (those within 1000 of the statue) into the nest; Velociraptors,
+  Pterosaur, Tyrannosaurus and then Sailren follow, with CT_0's camera scene.
+  A win locks the nest for one hour (global variable `SailrenRespawn`); 10
+  minutes without an attack, or 53 minutes in all, send everyone to town and
+  clear the nest. Differences from CT_0: none in play. The lock is read from
+  the variable when someone asks to enter instead of being kept by a timer,
+  because global variables arrive from the database after the scripts load.
+  Kept from CT_0: kills and attacks by a player outside the nest do not count
+  (a Sailren killed from outside leaves no cube and no lock); with nobody in
+  the nest the 10-minute check stops and only the 53-minute limit ends the
+  attempt; the bypass `Script Sailren TIME_OUT` ends a fight for anyone who
+  can send it from the statue or cube.
 - Next: the rest of the AI inventory (missing first, then re-ports of the
   Classic ones), then the missing systems below, one agent at a time.
   `dist/game/config` is still BattleCrab's Classic set: e.g.
