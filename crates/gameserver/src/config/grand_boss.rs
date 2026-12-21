@@ -33,6 +33,7 @@ pub struct GrandBossConfig {
     pub orfen: RespawnWindow,
     pub queen_ant: RespawnWindow,
     pub zaken: RespawnWindow,
+    pub frintezza: RespawnWindow,
 }
 
 impl Default for GrandBossConfig {
@@ -70,6 +71,10 @@ impl Default for GrandBossConfig {
                 interval_hours: 60,
                 random_hours: 8,
             },
+            frintezza: RespawnWindow {
+                interval_hours: 48,
+                random_hours: 8,
+            },
         }
     }
 }
@@ -99,6 +104,7 @@ impl GrandBossConfig {
             orfen: w("Orfen", d.orfen),
             queen_ant: w("QueenAnt", d.queen_ant),
             zaken: w("Zaken", d.zaken),
+            frintezza: w("Frintezza", d.frintezza),
         }
     }
 
@@ -113,6 +119,7 @@ impl GrandBossConfig {
             29014 => self.orfen,
             29001 => self.queen_ant,
             29022 => self.zaken,
+            29045 => self.frintezza,
             _ => return None,
         })
     }

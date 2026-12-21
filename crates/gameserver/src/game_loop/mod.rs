@@ -19,7 +19,7 @@ pub mod bench_api;
 // Boss submodules keep their historical `game_loop::<boss>` paths; callers
 // (scripts, death, net, scheduler dispatch) address them through this re-export.
 pub(crate) use npc::bosses::{
-    boss_respawn, common, frintezza, grand_boss,
+    boss_respawn, common, grand_boss,
     raid_curse, sailren, valakas,
 };
 mod boot;

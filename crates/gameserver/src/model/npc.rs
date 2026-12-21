@@ -32,6 +32,15 @@ pub struct AggroInfo {
     pub damage: f64,
 }
 
+/// What a script changed in how one NPC looks: CT_0 `setRHandId`,
+/// `setCollisionRadius` and `setCollisionHeight`. `None` keeps the template's.
+#[derive(Debug, Clone, Copy, Default)]
+pub struct NpcLooks {
+    pub weapon_id: Option<i32>,
+    pub collision_radius: Option<f64>,
+    pub collision_height: Option<f64>,
+}
+
 /// The NPC residual core: identity + spawn-line bookkeeping — nothing any
 /// per-tick system sweeps. Everything system-shaped lives in the extracted
 /// components: `Position`/`RegionCell` (phase 1), `Vitals`/`Speeds`/
@@ -82,6 +91,7 @@ pub struct Npc {
     /// this way, which is how a bystander tells whose symbol it is.
     /// `None` = use the template.
     pub title_override: Option<String>,
+    pub looks: NpcLooks,
     /// `Chest._specialDrop` — set by a successful `OpenChest` (the Unlock
     /// skill). It selects **which drop table the corpse rolls**: a chest that
     /// was merely beaten to death rolls a *different* npc id's list (Java
@@ -358,6 +368,7 @@ impl Npc {
             script_value: 0,
             vars: std::collections::HashMap::new(),
             title_override: None,
+            looks: NpcLooks::default(),
             special_drop: false,
             must_reward_exp_sp: true,
             spoiler_object_id: 0,

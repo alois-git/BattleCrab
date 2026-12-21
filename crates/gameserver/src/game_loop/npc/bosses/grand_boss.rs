@@ -19,6 +19,7 @@ use crate::scripts::antharas::{self, ANTHARAS};
 use crate::scripts::baium::{self, BAIUM};
 use crate::scripts::core_boss::{CORE, CORE_SPAWN};
 use crate::scripts::dr_chaos::CHAOS_GOLEM;
+use crate::scripts::frintezza::FRINTEZZA;
 use crate::scripts::orfen::{self, ORFEN};
 use crate::scripts::queen_ant::{self, QUEEN_ANT};
 use crate::scripts::zaken::{self, ZAKEN, ZAKEN_SPAWN};
@@ -59,6 +60,7 @@ pub(crate) fn dead_status(boss_id: i32) -> i32 {
     if boss_id == ANTHARAS
         || boss_id == crate::game_loop::valakas::VALAKAS
         || boss_id == BAIUM
+        || boss_id == FRINTEZZA
     {
         3
     } else {
@@ -115,6 +117,21 @@ pub(crate) fn on_grand_boss_killed(world: &mut World, boss_id: i32) {
     let Some(window) = world.cfg.grand_boss.window_for(boss_id) else {
         return;
     };
+    // His death is part of a scene. The fight ends with Scarlet's last form,
+    // in his script.
+    if boss_id == FRINTEZZA {
+        return;
+    }
+    start_respawn_window(world, boss_id, window);
+}
+
+/// Marks the boss dead until a random time in its window, and arms the timer
+/// that brings it back.
+pub(crate) fn start_respawn_window(
+    world: &mut World,
+    boss_id: i32,
+    window: crate::config::grand_boss::RespawnWindow,
+) {
     // The stock death roar, first thing in every simple script's `onKill`.
     if plays_stock_roars(boss_id)
         && let Some(oid) = find_by_npc_id(world, boss_id)
@@ -221,6 +238,11 @@ fn spawn_from_record(world: &mut World, boss_id: i32) {
     let Some(b) = world.grand_bosses.get(&boss_id).cloned() else {
         return;
     };
+    // Nobody is inside after a restart, and he only appears in the fight.
+    if boss_id == FRINTEZZA {
+        set_status(world, FRINTEZZA, ALIVE);
+        return;
+    }
     if boss_id == BAIUM && b.status != baium::status::IN_FIGHT {
         baium::spawn_statue(world);
         return;

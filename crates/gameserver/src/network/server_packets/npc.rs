@@ -311,9 +311,9 @@ pub fn npc_info(
         speeds: speeds_arr,
         move_multiplier: mult,
         atk_speed_multiplier: atk_speed_multiplier(live.p_atk_spd, t.base_p_atk_spd),
-        collision_radius: t.collision_radius,
-        collision_height: t.collision_height,
-        rhand: t.rhand,
+        collision_radius: npc.looks.collision_radius.unwrap_or(t.collision_radius),
+        collision_height: npc.looks.collision_height.unwrap_or(t.collision_height),
+        rhand: npc.looks.weapon_id.unwrap_or(t.rhand),
         chest: 0,
         lhand: t.lhand,
         running: speeds.running,
@@ -650,8 +650,8 @@ pub fn pet_item_list(
 /// Java also ships an 11-arg overload that forwards `duration` and `range` into
 /// each other's slots, so a caller's *range* is what gets written as the
 /// duration. **The datapack uses it 38 times** — this doc used to claim nothing
-/// did — and every one of them is `LastImperialTomb`. The swap is applied there,
-/// at `game_loop::frintezza::camera_packet`, rather than here, so this function
+/// did — and every one of them is in `ai/bosses/Frintezza`. The swap is applied
+/// there, in `scripts/frintezza.rs::camera`, rather than here, so this function
 /// stays the canonical 12-arg order that Antharas, Valakas and Dr. Chaos (all
 /// 12-arg upstream, 36 sites) transcribe directly.
 #[allow(clippy::too_many_arguments)]
