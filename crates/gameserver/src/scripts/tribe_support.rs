@@ -1,11 +1,6 @@
-//! `ai/areas/KetraOrcOutpust/KetraOrcSupport` +
-//! `ai/areas/VarkaSilenosBarracks/VarkaSilenosSupport` — the allied tribes'
-//! service NPCs, a mirror pair on one engine (like the mirror quests):
-//! same seven roles, same eight-buff price list, different ids/items/marks.
-//!
-//! A player's standing is the highest alliance-mark item in their bag
-//! (level 1–5); every chat window keys off it, the buffer trades
-//! horns/seeds for war buffs, and the teleporter serves level 4+.
+//! CT_0 `ai/areas/KetraOrcOutpust/KetraOrcSupport` and
+//! `ai/areas/VarkaSilenosBarracks/VarkaSilenosSupport`: the same seven service
+//! NPCs in each village, with their own ids, marks and buff currency.
 
 use crate::game_loop::quests::{QuestCtx, QuestScript};
 
@@ -66,8 +61,8 @@ const VARKA: Tribe = Tribe {
     marks: [7221, 7222, 7223, 7224, 7225],
 };
 
-/// Highest alliance mark carried, 0 if none. (Java Varka encodes its levels
-/// negative and compares negated — same information, one sign convention.)
+/// The first alliance mark in the bag, level 1 to 5; 0 without one. (The Varka
+/// script counts the same levels as negative numbers.)
 fn alliance_level(ctx: &QuestCtx, tribe: &Tribe) -> i32 {
     for (i, mark) in tribe.marks.iter().enumerate() {
         if ctx.item_object_id(*mark).is_some() {
@@ -130,16 +125,29 @@ fn on_event(ctx: &mut QuestCtx, tribe: &Tribe, event: &str) -> Option<String> {
         }
         return None;
     }
-    if event == "Teleport" {
-        // The chat window with the destination list; the actual moves are
-        // html-side teleport bypasses.
-        return match alliance_level(ctx, tribe) {
-            4 => Some(format!("{}-04.html", tribe.teleporter)),
-            5 => Some(format!("{}-05.html", tribe.teleporter)),
-            _ => None,
-        };
+    if event == "TELEPORT" {
+        show_teleports(ctx, tribe);
     }
     None
+}
+
+/// `TeleporterData.getHolder(npc, "list<alliance level>")`. CT_0 only has
+/// `list1` and `list2`, while its pages offer the link at levels 4 and 5, so
+/// there it opens nothing.
+fn show_teleports(ctx: &mut QuestCtx, tribe: &Tribe) {
+    let list_name = format!("list{}", alliance_level(ctx, tribe));
+    if ctx.world.data.teleporters.holder(ctx.npc_id, &list_name).is_none() {
+        return;
+    }
+    let bypass = format!("npc_{}_teleport", ctx.npc);
+    crate::game_loop::npc::teleporter::show_teleport_list(
+        ctx.world,
+        ctx.client_id,
+        ctx.player,
+        ctx.npc,
+        &list_name,
+        &bypass,
+    );
 }
 
 /// `npc.doCast(buff)` + the HP/MP top-up that keeps the buffer from running
@@ -173,7 +181,7 @@ macro_rules! tribe_script {
                 $tribe.html_dir
             }
             fn start_npcs(&self) -> &[i32] {
-                &[$tribe.buffer, $tribe.teleporter, $tribe.warehouse]
+                &[$tribe.teleporter, $tribe.warehouse]
             }
             fn talk_npcs(&self) -> &[i32] {
                 &[$tribe.buffer, $tribe.teleporter, $tribe.warehouse]

@@ -20,12 +20,12 @@ fn ally_create_join_and_interlocks() {
         handle_request_bypass_to_server(
             world,
             client,
-            &bypass_body(&format!("npc_{NPC_OID}_{cmd}")),
+            &bypass_body(&format!("npc_{NPC_OID}_Script {cmd}")),
         );
     };
 
     // Clan level < 5.
-    bypass(&mut world, 1, "create_ally GoldenPact");
+    bypass(&mut world, 1, "AllianceMaster create_ally GoldenPact");
     assert!(
         ids_after_opcode(&drain(&mut a_rx), server_packets::opcodes::SYSTEM_MESSAGE).contains(
             &server_packets::sm_ids::TO_CREATE_AN_ALLIANCE_YOUR_CLAN_MUST_BE_LEVEL_5_OR_HIGHER
@@ -35,14 +35,14 @@ fn ally_create_join_and_interlocks() {
     world.clans.get_mut(&5001).unwrap().level = 5;
 
     // Bad name.
-    bypass(&mut world, 1, "create_ally Bad Name");
+    bypass(&mut world, 1, "AllianceMaster create_ally B@dName");
     assert!(
         ids_after_opcode(&drain(&mut a_rx), server_packets::opcodes::SYSTEM_MESSAGE)
             .contains(&server_packets::sm_ids::INCORRECT_ALLIANCE_NAME_PLEASE_TRY_AGAIN)
     );
 
     // Success: the clan becomes its own alliance.
-    bypass(&mut world, 1, "create_ally GoldenPact");
+    bypass(&mut world, 1, "AllianceMaster create_ally GoldenPact");
     let clan = &world.clans[&5000];
     assert_eq!(
         (clan.ally_id, clan.ally_name.as_str()),
@@ -69,7 +69,7 @@ fn ally_create_join_and_interlocks() {
 
     // A second clan cannot reuse the ally name.
     world.clans.get_mut(&5001).unwrap().level = 5;
-    bypass(&mut world, 2, "create_ally GoldenPact");
+    bypass(&mut world, 2, "AllianceMaster create_ally GoldenPact");
     assert!(
         ids_after_opcode(&drain(&mut b_rx), server_packets::opcodes::SYSTEM_MESSAGE)
             .contains(&server_packets::sm_ids::THIS_ALLIANCE_NAME_ALREADY_EXISTS)
@@ -168,7 +168,7 @@ fn ally_create_join_and_interlocks() {
             &server_packets::sm_ids::A_DECLARATION_OF_CLAN_WAR_AGAINST_AN_ALLIED_CLAN_CAN_T_BE_MADE
         )
     );
-    bypass(&mut world, 1, "dissolve_clan");
+    bypass(&mut world, 1, "ClanMaster dissolve_clan");
     assert!(
         ids_after_opcode(&drain(&mut a_rx), server_packets::opcodes::SYSTEM_MESSAGE)
             .contains(&server_packets::sm_ids::YOU_CANNOT_DISPERSE_THE_CLANS_IN_YOUR_ALLIANCE)
@@ -284,7 +284,7 @@ fn ally_leave_dismiss_dissolve_penalties() {
     handle_request_bypass_to_server(
         &mut world,
         1,
-        &bypass_body(&format!("npc_{NPC_OID}_create_ally NewPact")),
+        &bypass_body(&format!("npc_{NPC_OID}_Script AllianceMaster create_ally NewPact")),
     );
     assert!(
         ids_after_opcode(&drain(&mut a_rx), server_packets::opcodes::SYSTEM_MESSAGE).contains(

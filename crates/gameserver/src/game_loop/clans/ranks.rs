@@ -27,38 +27,50 @@ use commons::util::now_millis;
 /// `AcquireSkillType.PLEDGE` on the wire (skill lists + acquire packets).
 const ACQUIRE_TYPE_PLEDGE: i16 = crate::network::enter_world::acquire_skill_type::PLEDGE as i16;
 
-/// Blood Mark — the proof item the level 3/4/5 upgrades consume.
-const BLOOD_MARK: i32 = 1419;
 const ADENA: i32 = 57;
+const BLOOD_MARK: i32 = 1419;
+const ALLIANCE_MANIFESTO: i32 = 3874;
+const SEAL_OF_ASPIRATION: i32 = 3870;
 
-/// Java `Clan.levelUpClan`'s cost ladder (Classic values, `_level` → next):
-/// `(sp, item_id, item_count)` — levels 0/1 charge adena, 2..4 Blood Marks.
-const LEVEL_UP_COSTS: [(i64, i32, i64); 5] = [
-    (1_000, ADENA, 150_000),
-    (15_000, ADENA, 300_000),
-    (100_000, BLOOD_MARK, 100),
-    (1_000_000, BLOOD_MARK, 5_000),
-    (5_000_000, BLOOD_MARK, 10_000),
-];
+/// What CT_0 `Clan.levelUpClan` asks for the next clan level.
+enum LevelUpPrice {
+    /// Paid by the leader, to reach levels 1 to 5.
+    Leader { sp: i64, item_id: i32, count: i64 },
+    /// Paid by the clan, to reach levels 6 to 8.
+    Clan { reputation: i32, members: i32 },
+}
 
-/// `VillageMaster.onBypassFeedback`'s `increase_clan_level` branch →
-/// `Clan.levelUpClan`: leader + not-dissolving gates, the SP/adena/proof-item
-/// price for the current level, then `changeLevel(level + 1)` and the level-up
-/// FX (`MagicSkillUse` 5103) broadcast from the leader.
+fn level_up_price(world: &World, level: i32) -> Option<LevelUpPrice> {
+    let leader = |sp, item_id, count| Some(LevelUpPrice::Leader { sp, item_id, count });
+    match level {
+        0 => leader(20_000, ADENA, 650_000),
+        1 => leader(100_000, ADENA, 2_500_000),
+        2 => leader(350_000, BLOOD_MARK, 1),
+        3 => leader(1_000_000, ALLIANCE_MANIFESTO, 1),
+        4 => leader(2_500_000, SEAL_OF_ASPIRATION, 1),
+        5..=7 => {
+            let step = (level - 5) as usize;
+            let feature = &world.cfg.feature;
+            Some(LevelUpPrice::Clan {
+                reputation: feature.clan_level_reputation_costs[step],
+                members: feature.clan_level_member_requirements[step],
+            })
+        }
+        _ => None,
+    }
+}
+
+/// CT_0 `Clan.levelUpClan` (`ClanMaster`'s `increase_clan_level`), then the
+/// level-up effect around the leader.
 pub(crate) fn handle_increase_clan_level(world: &mut World, client_id: u32, player_oid: i32) {
-    let Some(p) = world.objects.get_component::<Player>(&player_oid) else {
-        return;
-    };
-    let clan_id = p.clan_id;
-    let sp = p.sp;
-    if clan_id == 0 || !p.clan_leader {
+    let Some(clan_id) = clan_leader_of(world, player_oid) else {
         helpers::send_sm_bare_to_client(
             world,
             client_id,
             sm_ids::YOU_ARE_NOT_AUTHORIZED_TO_DO_THAT,
         );
         return;
-    }
+    };
     let Some(clan) = world.clans.get(&clan_id) else {
         return;
     };
@@ -71,48 +83,79 @@ pub(crate) fn handle_increase_clan_level(world: &mut World, client_id: u32, play
         return;
     }
     let level = clan.level;
-    let Some(&(sp_cost, item_id, item_count)) = LEVEL_UP_COSTS.get(level as usize) else {
-        // Level 5+ has no village-master upgrade on this dist (Java returns
-        // false with no message past the ladder).
+    let Some(price) = level_up_price(world, level) else {
         return;
     };
-    let has_items = world
+    let paid = match price {
+        LevelUpPrice::Leader { sp, item_id, count } => {
+            pay_as_leader(world, client_id, player_oid, sp, item_id, count)
+        }
+        LevelUpPrice::Clan {
+            reputation,
+            members,
+        } => pay_as_clan(world, clan_id, player_oid, reputation, members),
+    };
+    if !paid {
+        helpers::send_sm_bare_to_client(
+            world,
+            client_id,
+            sm_ids::THE_CONDITIONS_NECESSARY_TO_INCREASE_THE_CLAN_S_LEVEL_HAVE_NOT_BEEN_MET,
+        );
+        return;
+    }
+
+    crate::game_loop::character::player_info::broadcast_user_info(world, player_oid);
+    set_clan_level(world, clan_id, level + 1);
+
+    const CLAN_LEVEL_UP_EFFECT: i32 = 5103;
+    if let Some(pos) = maybe_position(world, player_oid) {
+        let use_pkt = server_packets::magic_skill_use_raw(
+            (player_oid, pos.x, pos.y, pos.z),
+            (player_oid, pos.x, pos.y, pos.z),
+            CLAN_LEVEL_UP_EFFECT,
+            1,
+            0,
+        );
+        broadcast::broadcast_including_self(world, player_oid, &use_pkt);
+        let launched =
+            server_packets::magic_skill_launched(player_oid, CLAN_LEVEL_UP_EFFECT, 1, &[player_oid]);
+        broadcast::broadcast_including_self(world, player_oid, &launched);
+    }
+}
+
+fn pay_as_leader(
+    world: &mut World,
+    client_id: u32,
+    player_oid: i32,
+    sp: i64,
+    item_id: i32,
+    count: i64,
+) -> bool {
+    let has_sp = world
         .objects
-        .get_component::<crate::model::inventory::Inventory>(&player_oid)
-        .is_some_and(|inv| inv.count_of(item_id) >= item_count);
-    if sp < sp_cost || !has_items {
-        helpers::send_sm_bare_to_client(
-            world,
-            client_id,
-            sm_ids::THE_CONDITIONS_NECESSARY_TO_INCREASE_THE_CLAN_S_LEVEL_HAVE_NOT_BEEN_MET,
-        );
-        return;
+        .get_component::<Player>(&player_oid)
+        .is_some_and(|p| p.sp >= sp);
+    if !has_sp || !inventory::take_items(world, client_id, player_oid, item_id, count) {
+        return false;
     }
-    if !inventory::take_items(world, client_id, player_oid, item_id, item_count) {
-        helpers::send_sm_bare_to_client(
-            world,
-            client_id,
-            sm_ids::THE_CONDITIONS_NECESSARY_TO_INCREASE_THE_CLAN_S_LEVEL_HAVE_NOT_BEEN_MET,
-        );
-        return;
+    if let Some(p) = world.objects.get_component_mut::<Player>(&player_oid) {
+        p.sp -= sp;
     }
-    // The consumption messages: adena sends its own line (Java `reduceAdena
-    // (sendMessage=true)`), proof items send the destroy line + `levelUpClan`'s
-    // explicit `S1_HAS_DISAPPEARED` (Java double-messages here — kept faithful).
     if item_id == ADENA {
         helpers::send_sm_to_player(
             world,
             player_oid,
             sm_ids::S1_ADENA_DISAPPEARED,
-            &[SmParam::Long(item_count)],
+            &[SmParam::Long(count)],
         );
-    } else {
-        helpers::send_sm_to_player(
-            world,
-            player_oid,
-            sm_ids::S2_S1_HAS_DISAPPEARED,
-            &[SmParam::ItemName(item_id), SmParam::Long(item_count)],
-        );
+    }
+    helpers::send_sm_to_player(
+        world,
+        player_oid,
+        sm_ids::YOUR_SP_HAS_DECREASED_BY_S1,
+        &[SmParam::Int(sp as i32)],
+    );
+    if item_id != ADENA {
         helpers::send_sm_to_player(
             world,
             player_oid,
@@ -120,39 +163,33 @@ pub(crate) fn handle_increase_clan_level(world: &mut World, client_id: u32, play
             &[SmParam::ItemName(item_id)],
         );
     }
-    if let Some(p) = world.objects.get_component_mut::<Player>(&player_oid) {
-        p.sp -= sp_cost;
+    true
+}
+
+fn pay_as_clan(
+    world: &mut World,
+    clan_id: i32,
+    player_oid: i32,
+    reputation: i32,
+    members: i32,
+) -> bool {
+    let meets_price = world.clans.get(&clan_id).is_some_and(|c| {
+        c.reputation_score >= reputation && c.members.len() >= members as usize
+    });
+    if !meets_price {
+        return false;
     }
+    add_clan_reputation(world, clan_id, -reputation);
     helpers::send_sm_to_player(
         world,
         player_oid,
-        sm_ids::YOUR_SP_HAS_DECREASED_BY_S1,
-        &[SmParam::Int(sp_cost as i32)],
+        sm_ids::S1_POINTS_HAVE_BEEN_DEDUCTED_FROM_THE_CLAN_S_REPUTATION_SCORE,
+        &[SmParam::Int(reputation)],
     );
-
-    // Java refreshes the leader's SP (UserInfo CURRENT_HPMPCP_EXP_SP) + item
-    // list; the full re-send stands in (the port's usual substitution).
-    crate::game_loop::character::player_info::broadcast_user_info(world, player_oid);
-
-    set_clan_level(world, clan_id, level + 1);
-
-    // The level-up flourish: `MagicSkillUse(player, 5103, 1, 0, 0)` +
-    // `MagicSkillLaunched`, broadcast from the leader.
-    if let Some(pos) = maybe_position(world, player_oid) {
-        let use_pkt = server_packets::magic_skill_use_raw(
-            (player_oid, pos.x, pos.y, pos.z),
-            (player_oid, pos.x, pos.y, pos.z),
-            5103,
-            1,
-            0,
-        );
-        broadcast::broadcast_including_self(world, player_oid, &use_pkt);
-        let launched = server_packets::magic_skill_launched(player_oid, 5103, 1, &[player_oid]);
-        broadcast::broadcast_including_self(world, player_oid, &launched);
-    }
+    true
 }
 
-/// `VillageMaster.showPledgeSkillList`: the leader-only learnable pledge-skill
+/// CT_0 `Folk.showPledgeSkillList` (`ClanMaster`'s `learn_clan_skills`): the leader-only learnable pledge-skill
 /// window. Non-leaders get `NotClanLeader.htm`; an empty list explains when to
 /// come back (SM 607 below clan level 8, `NoMoreSkills.htm` at 8+); otherwise
 /// `ExAcquirableSkillListByClass(PLEDGE)`.
@@ -718,19 +755,19 @@ pub(crate) fn handle_request_pledge_reorganize_member(
     broadcast_clan_status(world, clan_id);
 }
 
-/// `VillageMaster`'s `change_clan_leader <name>` bypass — the delegated
-/// transfer flow (`AltClanLeaderInstantActivation = False` on this dist):
-/// stamp `new_leader_id` + the confirmation html. The `setNewLeader` half runs
-/// at the **Wednesday** daily reset (`daily_tasks::clan_leader_apply`, Java
-/// `DailyTaskManager.clanLeaderApply`), so the stamp can wait up to a week.
+/// CT_0 `ClanMaster`'s `change_clan_leader <name>`. Unless
+/// `AltClanLeaderInstantActivation` is on, this only notes the new leader; the
+/// transfer runs at the weekly reset (`daily_tasks::clan_leader_apply`).
 pub(crate) fn handle_change_clan_leader(
     world: &mut World,
     client_id: u32,
     player_oid: i32,
     npc_oid: i32,
-    args: &str,
+    name: &str,
 ) {
-    let name = args.trim();
+    if name.is_empty() {
+        return;
+    }
     let Some(p) = world.objects.get_component::<Player>(&player_oid) else {
         return;
     };
@@ -775,6 +812,10 @@ pub(crate) fn handle_change_clan_leader(
         );
         return;
     }
+    if world.cfg.character.alt_clan_leader_instant_activation {
+        clans::force_new_leader(world, clan_id, member.char_id);
+        return;
+    }
     let already_pending = world
         .clans
         .get(&clan_id)
@@ -794,7 +835,7 @@ pub(crate) fn handle_change_clan_leader(
     send_clan_master_html(world, client_id, npc_oid, file);
 }
 
-/// `VillageMaster`'s `cancel_clan_leader_change` bypass.
+/// CT_0 `ClanMaster`'s `cancel_clan_leader_change`.
 pub(crate) fn handle_cancel_clan_leader_change(
     world: &mut World,
     client_id: u32,

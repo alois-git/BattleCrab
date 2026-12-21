@@ -19,9 +19,16 @@ fn clan_create_guards_and_success() {
         handle_request_bypass_to_server(
             world,
             client,
-            &bypass_body(&format!("npc_{NPC_OID}_create_clan {name}")),
+            &bypass_body(&format!("npc_{NPC_OID}_Script ClanMaster create_clan {name}")),
         );
     };
+
+    // No name typed.
+    create(&mut world, 1, "");
+    assert!(
+        ids_after_opcode(&drain(&mut a_rx), server_packets::opcodes::SYSTEM_MESSAGE)
+            .contains(&server_packets::sm_ids::PLEASE_CREATE_YOUR_CLAN_NAME)
+    );
 
     // Level < 10.
     create(&mut world, 1, "Myclan");
@@ -611,19 +618,19 @@ fn clan_dissolve_and_recover() {
         handle_request_bypass_to_server(
             world,
             client,
-            &bypass_body(&format!("npc_{NPC_OID}_{verb}")),
+            &bypass_body(&format!("npc_{NPC_OID}_Script {verb}")),
         );
     };
 
     // A non-leader asking for dissolution.
-    bypass(&mut world, 2, "dissolve_clan");
+    bypass(&mut world, 2, "ClanMaster dissolve_clan");
     assert!(
         ids_after_opcode(&drain(&mut b_rx), server_packets::opcodes::SYSTEM_MESSAGE)
             .contains(&server_packets::sm_ids::YOU_ARE_NOT_AUTHORIZED_TO_DO_THAT)
     );
 
     // The leader: stamp + persistence + the scheduled removal armed.
-    bypass(&mut world, 1, "dissolve_clan");
+    bypass(&mut world, 1, "ClanMaster dissolve_clan");
     assert!(world.clans[&5000].dissolving_expiry_time > 0);
     assert!(drain_db(&mut db_rx)
         .iter()
@@ -631,7 +638,7 @@ fn clan_dissolve_and_recover() {
             if *dissolving_expiry_time > 0)));
 
     // Asking again while pending.
-    bypass(&mut world, 1, "dissolve_clan");
+    bypass(&mut world, 1, "ClanMaster dissolve_clan");
     assert!(
         ids_after_opcode(&drain(&mut a_rx), server_packets::opcodes::SYSTEM_MESSAGE).contains(
             &server_packets::sm_ids::YOU_HAVE_ALREADY_REQUESTED_THE_DISSOLUTION_OF_YOUR_CLAN
@@ -639,8 +646,14 @@ fn clan_dissolve_and_recover() {
     );
 
     // Recover: the stamp is zeroed and a firing task no-ops.
-    bypass(&mut world, 1, "recover_clan");
+    bypass(&mut world, 1, "ClanMaster recover_clan");
     assert_eq!(world.clans[&5000].dissolving_expiry_time, 0);
+    drain(&mut a_rx);
+    bypass(&mut world, 1, "ClanMaster recover_clan");
+    assert!(
+        ids_after_opcode(&drain(&mut a_rx), server_packets::opcodes::SYSTEM_MESSAGE)
+            .contains(&server_packets::sm_ids::THERE_ARE_NO_REQUESTS_TO_DISPERSE)
+    );
     clans::handle_clan_dissolve_task(&mut world, 5000);
     assert!(
         world.clans.contains_key(&5000),
@@ -697,26 +710,26 @@ fn delegated_leader_transfer() {
         handle_request_bypass_to_server(
             world,
             client,
-            &bypass_body(&format!("npc_{NPC_OID}_{cmd}")),
+            &bypass_body(&format!("npc_{NPC_OID}_Script {cmd}")),
         );
     };
 
     // Non-leader.
-    bypass(&mut world, 2, "change_clan_leader P3001");
+    bypass(&mut world, 2, "ClanMaster change_clan_leader P3001");
     assert!(
         ids_after_opcode(&drain(&mut b_rx), server_packets::opcodes::SYSTEM_MESSAGE)
             .contains(&server_packets::sm_ids::YOU_ARE_NOT_AUTHORIZED_TO_DO_THAT)
     );
 
     // Unknown member.
-    bypass(&mut world, 1, "change_clan_leader Nobody");
+    bypass(&mut world, 1, "ClanMaster change_clan_leader Nobody");
     assert!(
         ids_after_opcode(&drain(&mut a_rx), server_packets::opcodes::SYSTEM_MESSAGE)
             .contains(&server_packets::sm_ids::S1_DOES_NOT_EXIST)
     );
 
     // Success: stamp + persist + html.
-    bypass(&mut world, 1, "change_clan_leader P3002");
+    bypass(&mut world, 1, "ClanMaster change_clan_leader P3002");
     assert_eq!(world.clans[&5000].new_leader_id, 3002);
     assert!(
         drain(&mut a_rx)
@@ -732,11 +745,11 @@ fn delegated_leader_transfer() {
     )));
 
     // A second request while pending → in-progress page, stamp unchanged.
-    bypass(&mut world, 1, "change_clan_leader P3002");
+    bypass(&mut world, 1, "ClanMaster change_clan_leader P3002");
     assert_eq!(world.clans[&5000].new_leader_id, 3002);
 
     // Cancel zeroes the stamp.
-    bypass(&mut world, 1, "cancel_clan_leader_change");
+    bypass(&mut world, 1, "ClanMaster cancel_clan_leader_change");
     assert_eq!(world.clans[&5000].new_leader_id, 0);
     assert!(drain_db(&mut db_rx).iter().any(|c| matches!(
         c,
@@ -745,6 +758,12 @@ fn delegated_leader_transfer() {
             new_leader_id: 0
         }
     )));
+
+    // `AltClanLeaderInstantActivation`: the transfer runs at once.
+    world.cfg.character.alt_clan_leader_instant_activation = true;
+    bypass(&mut world, 1, "ClanMaster change_clan_leader P3002");
+    assert_eq!(world.clans[&5000].leader_id, 3002);
+    assert_eq!(world.clans[&5000].new_leader_id, 0);
 }
 
 // --- G18 slice 4: clan wars ---

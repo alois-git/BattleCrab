@@ -78,7 +78,7 @@ fn set_clan_level_updates_leader_pledge_class_and_rebroadcasts() {
     handle_request_bypass_to_server(
         &mut world,
         1,
-        &bypass_body(&format!("npc_{NPC_OID}_create_clan Myclan")),
+        &bypass_body(&format!("npc_{NPC_OID}_Script ClanMaster create_clan Myclan")),
     );
     let clan_id = world
         .objects
@@ -114,194 +114,16 @@ fn set_clan_level_updates_leader_pledge_class_and_rebroadcasts() {
     );
 }
 
-/// Clan Advent (skill 19009), Java `ClanMaster`'s login/logout listeners: the
-/// aura lands on every online clan member while the leader is logged in and
-/// drops when the leader logs out. Leader login buffs all online members; a
-/// member logging in with the leader offline gets nothing.
-#[test]
-fn clan_advent_aura_tracks_leader_online_state() {
-    use crate::model::clan::Clan;
-
-    let (mut world, mut db_rx, _link_rx) = quest_test_world();
-    // The real 19009 lives in the dist skills the synthetic test data doesn't
-    // load — register a stand-in so the login/logout path has one to apply.
-    world
-        .data
-        .skill_data
-        .insert_for_test(clan_advent_test_skill());
-
-    // Leader 3001 (client 1) + member 3002 (client 2), both online, one clan.
-    let _a = ingame_player(&mut world, 1, 3001, 0, 0, 0);
-    let _b = ingame_player(&mut world, 2, 3002, 0, 0, 0);
-    drain_db(&mut db_rx);
-    let clan_id = 0x3000_0001;
-    world.clans.insert(
-        clan_id,
-        Clan {
-            id: clan_id,
-            name: "AdventClan".into(),
-            leader_id: 3001,
-            level: 1,
-            reputation_score: 0,
-            castle_id: 0,
-            members: vec![clan_member_p(3001), clan_member_p(3002)],
-            skills: Default::default(),
-            warehouse: Default::default(),
-            char_penalty_expiry_time: 0,
-            dissolving_expiry_time: 0,
-            rank_privs: Default::default(),
-            new_leader_id: 0,
-            sub_pledges: Default::default(),
-            ally_id: 0,
-            ally_name: String::new(),
-            ally_penalty_expiry_time: 0,
-            ally_penalty_type: 0,
-            crest_id: 0,
-            crest_large_id: 0,
-            ally_crest_id: 0,
-            blood_alliance_count: 0,
-        },
-    );
-    for oid in [3001, 3002] {
-        world
-            .objects
-            .get_component_mut::<Player>(&oid)
-            .unwrap()
-            .clan_id = clan_id;
-    }
-
-    let has_advent = |world: &World, oid: i32| has_buff(world, oid, 19009);
-
-    // Leader logs in → the aura lands on every online member (leader + 3002).
-    clans::on_enter_world(&mut world, 1, 3001);
-    assert!(
-        has_advent(&world, 3001),
-        "leader gets Clan Advent on their own login"
-    );
-    assert!(
-        has_advent(&world, 3002),
-        "online member gets Clan Advent when the leader logs in"
-    );
-
-    // Leader logs out → the aura drops from the remaining online member.
-    clans::on_leave_world(&mut world, 3001, clan_id);
-    assert!(
-        !has_advent(&world, 3002),
-        "Clan Advent removed when the leader logs out"
-    );
-
-    // Fully take the leader offline (session gone + despawned), then a member
-    // login must NOT re-light the aura.
-    world.clients.remove(&1);
-    world.objects.despawn(&3001);
-    clans::on_enter_world(&mut world, 2, 3002);
-    assert!(
-        !has_advent(&world, 3002),
-        "no aura while the leader is offline"
-    );
-}
-
-/// `ClanMaster.onProfessionChange` (`ON_PLAYER_PROFESSION_CHANGE`) — the last
-/// of that script's four listeners, and the only one that was unported.
-///
-/// **This exercises the helper directly rather than driving `set_class_id`.**
-/// Going through the class change would be vacuous here: nothing on that path
-/// strips buffs in this port, so the aura is still present afterwards whether
-/// or not the listener runs — a test written that way passes with the hook
-/// deleted. What is worth pinning is the *gate*, which is Java's
-/// `isClanLeader() || clan.getLeader().isOnline()`.
-#[test]
-fn the_profession_change_listener_honours_javas_leader_gate() {
-    use crate::model::clan::Clan;
-
-    let (mut world, mut db_rx, _link_rx) = quest_test_world();
-    world
-        .data
-        .skill_data
-        .insert_for_test(clan_advent_test_skill());
-    let _a = ingame_player(&mut world, 1, 3001, 0, 0, 0);
-    let _b = ingame_player(&mut world, 2, 3002, 0, 0, 0);
-    drain_db(&mut db_rx);
-
-    let clan_id = 0x3000_0002;
-    world.clans.insert(
-        clan_id,
-        Clan {
-            id: clan_id,
-            name: "ProfClan".into(),
-            leader_id: 3001,
-            level: 1,
-            reputation_score: 0,
-            castle_id: 0,
-            members: vec![clan_member_p(3001), clan_member_p(3002)],
-            skills: Default::default(),
-            warehouse: Default::default(),
-            char_penalty_expiry_time: 0,
-            dissolving_expiry_time: 0,
-            rank_privs: Default::default(),
-            new_leader_id: 0,
-            sub_pledges: Default::default(),
-            ally_id: 0,
-            ally_name: String::new(),
-            ally_penalty_expiry_time: 0,
-            ally_penalty_type: 0,
-            crest_id: 0,
-            crest_large_id: 0,
-            ally_crest_id: 0,
-            blood_alliance_count: 0,
-        },
-    );
-    for oid in [3001, 3002] {
-        world
-            .objects
-            .get_component_mut::<Player>(&oid)
-            .unwrap()
-            .clan_id = clan_id;
-    }
-    let has_advent = |world: &World, oid: i32| has_buff(world, oid, 19009);
-    let relight =
-        |world: &mut World, oid: i32| reapply_clan_advent_on_profession_change(world, oid);
-
-    // Leader online → a member's profession change re-lights the aura.
-    assert!(!has_advent(&world, 3002), "starts without it");
-    relight(&mut world, 3002);
-    assert!(
-        has_advent(&world, 3002),
-        "re-lit while the leader is online"
-    );
-
-    // Leader offline → it does not.
-    clans::remove_clan_advent(&mut world, 3002);
-    world.clients.remove(&1);
-    world.objects.despawn(&3001);
-    relight(&mut world, 3002);
-    assert!(
-        !has_advent(&world, 3002),
-        "no re-light for a member while the leader is offline"
-    );
-
-    // …but the leader themselves always qualifies, with no online check —
-    // they are plainly online to have changed profession at all.
-    let _c = ingame_player(&mut world, 3, 3001, 0, 0, 0);
-    world
-        .objects
-        .get_component_mut::<Player>(&3001)
-        .unwrap()
-        .clan_id = clan_id;
-    relight(&mut world, 3001);
-    assert!(has_advent(&world, 3001), "the leader re-lights their own");
-}
-
 /// The village-master `increase_clan_level` ladder: leader/dissolution gates,
-/// the not-met reject, and a successful 0→1 upgrade (SP + adena consumed,
-/// level broadcast + FX) and 2→3 (Blood Mark proof items).
+/// the not-met reject, then every step of CT_0 `Clan.levelUpClan`: adena,
+/// proof items, and clan reputation with a member count.
 #[test]
 fn clan_level_up_ladder() {
     let (mut world, mut db_rx, _link_rx) = quest_test_world();
     add_test_npc(&mut world, NPC_OID, 30026, "VillageMaster", 5, 100, 0, 0);
     add_quest_items(
         &mut world,
-        &[(57, "Adena", false), (1419, "Blood Mark", false)],
+        &[(57, "Adena", false), (1419, "Blood Mark", false), (3874, "Alliance Manifesto", false), (3870, "Seal of Aspiration", false)],
     );
     let mut a_rx = ingame_player(&mut world, 1, 3001, 0, 0, 0);
     let mut b_rx = ingame_player(&mut world, 2, 3002, 0, 0, 0);
@@ -313,8 +135,17 @@ fn clan_level_up_ladder() {
         handle_request_bypass_to_server(
             world,
             client,
-            &bypass_body(&format!("npc_{NPC_OID}_increase_clan_level")),
+            &bypass_body(&format!("npc_{NPC_OID}_Script ClanMaster increase_clan_level")),
         );
+    };
+
+    let give = |world: &mut World, sp: i64, oid: i32, item_id: i32, count: i64| {
+        world.objects.get_component_mut::<Player>(&3001).unwrap().sp = sp;
+        world
+            .objects
+            .get_component_mut::<Inventory>(&3001)
+            .unwrap()
+            .add_item(&world.data.item_data, oid, item_id, count);
     };
 
     // Non-leader.
@@ -340,21 +171,21 @@ fn clan_level_up_ladder() {
         )
     );
 
-    // 0 → 1: 1000 SP + 150k adena.
+    // 0 → 1: 20k SP + 650k adena.
     {
         let p = world.objects.get_component_mut::<Player>(&3001).unwrap();
-        p.sp = 5_000;
+        p.sp = 24_000;
     }
     world
         .objects
         .get_component_mut::<Inventory>(&3001)
         .unwrap()
-        .add_item(&world.data.item_data, 900_001, 57, 200_000);
+        .add_item(&world.data.item_data, 900_001, 57, 700_000);
     bypass(&mut world, 1);
     assert_eq!(world.clans[&5000].level, 1);
     let p = world.objects.get_component::<Player>(&3001).unwrap();
-    assert_eq!(p.sp, 4_000, "1000 SP consumed");
-    assert_eq!(adena_of(&world, 3001), 50_000, "150k adena consumed");
+    assert_eq!(p.sp, 4_000, "20k SP consumed");
+    assert_eq!(adena_of(&world, 3001), 50_000, "650k adena consumed");
     let a_pkts = drain(&mut a_rx);
     let a_sms = ids_after_opcode(&a_pkts, server_packets::opcodes::SYSTEM_MESSAGE);
     assert!(a_sms.contains(&server_packets::sm_ids::S1_ADENA_DISAPPEARED));
@@ -378,32 +209,41 @@ fn clan_level_up_ladder() {
         }
     )));
 
-    // 2 → 3: 100k SP + 100 Blood Marks.
-    world.clans.get_mut(&5000).unwrap().level = 2;
-    {
-        let p = world.objects.get_component_mut::<Player>(&3001).unwrap();
-        p.sp = 200_000;
-    }
-    world
-        .objects
-        .get_component_mut::<Inventory>(&3001)
-        .unwrap()
-        .add_item(&world.data.item_data, 900_002, 1419, 150);
+    // 1 → 2: 100k SP + 2.5M adena.
+    give(&mut world, 100_000, 900_002, 57, 2_500_000);
     bypass(&mut world, 1);
-    assert_eq!(world.clans[&5000].level, 3);
-    assert_eq!(
-        count_of_item(&world, 3001, 1419),
-        50,
-        "100 Blood Marks consumed"
-    );
-    assert_eq!(
-        world.objects.get_component::<Player>(&3001).unwrap().sp,
-        100_000
-    );
-    assert!(
-        ids_after_opcode(&drain(&mut a_rx), server_packets::opcodes::SYSTEM_MESSAGE)
-            .contains(&server_packets::sm_ids::S1_HAS_DISAPPEARED)
-    );
+    assert_eq!(world.clans[&5000].level, 2);
+    assert_eq!(adena_of(&world, 3001), 50_000);
+
+    // 2 → 5: SP and one proof item each.
+    for (level, sp, proof) in [(3, 350_000, 1419), (4, 1_000_000, 3874), (5, 2_500_000, 3870)] {
+        give(&mut world, sp, 900_010 + level, proof, 1);
+        drain(&mut a_rx);
+        bypass(&mut world, 1);
+        assert_eq!(world.clans[&5000].level, level);
+        assert_eq!(count_of_item(&world, 3001, proof), 0, "proof {proof} taken");
+        assert_eq!(world.objects.get_component::<Player>(&3001).unwrap().sp, 0);
+        assert!(
+            ids_after_opcode(&drain(&mut a_rx), server_packets::opcodes::SYSTEM_MESSAGE)
+                .contains(&server_packets::sm_ids::S1_HAS_DISAPPEARED)
+        );
+    }
+
+    // 5 → 8: reputation, and enough members.
+    for (level, reputation, members) in [(6, 10_000, 30), (7, 20_000, 80), (8, 40_000, 120)] {
+        world.clans.get_mut(&5000).unwrap().reputation_score = reputation + 7;
+        bypass(&mut world, 1);
+        assert_eq!(world.clans[&5000].level, level - 1, "too few members");
+        pad_clan(&mut world, 5000, members);
+        bypass(&mut world, 1);
+        assert_eq!(world.clans[&5000].level, level);
+        assert_eq!(world.clans[&5000].reputation_score, 7);
+    }
+
+    // Level 8 is the last one.
+    drain(&mut a_rx);
+    bypass(&mut world, 1);
+    assert_eq!(world.clans[&5000].level, 8);
 }
 
 fn pledge_power_body(rank: i32, action: i32, privs: Option<i32>) -> Vec<u8> {

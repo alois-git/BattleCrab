@@ -30,7 +30,7 @@ fn teleporter_list_shows_fee_only_above_free_level() {
         "teleport button bypass"
     );
     assert!(
-        contains_utf16(html, "<fstring>1010004</fstring> - 9400"),
+        contains_utf16(html, "Dion - 9400"),
         "fee suffix at level 45"
     );
     assert!(
@@ -56,7 +56,7 @@ fn teleporter_list_shows_fee_only_above_free_level() {
         .find(|p| p[0] == server_packets::opcodes::NPC_HTML_MESSAGE)
         .expect("list html");
     assert!(
-        contains_utf16(html, "<fstring>1010004</fstring>"),
+        contains_utf16(html, ">Dion"),
         "destination still listed"
     );
     assert!(
@@ -176,7 +176,6 @@ fn teleporter_rejects_malformed_and_wrong_npc() {
                 y: 2,
                 z: 3,
                 name: None,
-                npc_string_id: -1,
                 fee_id: 57,
                 fee_count: 0,
                 castle_ids: Vec::new(),
@@ -496,8 +495,7 @@ fn a_besieged_destination_is_refused() {
                 x: 1000,
                 y: 2000,
                 z: -30,
-                name: None,
-                npc_string_id: 1010004,
+                name: Some("Dion".into()),
                 fee_id: 57,
                 fee_count: 9400,
                 castle_ids: vec![1],

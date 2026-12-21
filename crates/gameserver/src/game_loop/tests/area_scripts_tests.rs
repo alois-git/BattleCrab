@@ -576,47 +576,38 @@ fn ketra_buffer_charges_horns_for_buffs() {
     );
 }
 
-/// Kurfa's teleport menu is alliance-gated: level 4 gets the list, an
-/// outsider gets nothing.
+/// CT_0 opens the teleport list named after the alliance level, and
+/// `Ketra.xml` only names 1 and 2: levels 1 and 2 get a list, no one else.
 #[test]
-#[ignore = "pure-interlude: CT_0 KetraOrcSupport.java answers TELEPORT with TeleporterData list<allianceLevel> (Ketra.xml has list1/list2); the Classic script answers Teleport with 31376-04/05.html, which CT_0 does not ship"]
-fn ketra_teleporter_serves_only_level_four_allies() {
+fn ketra_teleport_opens_the_list_of_the_alliance_level() {
     let (mut world, _db, _l) = combat_test_world();
     const KURFA: i32 = 31376;
+    const MARK_1: i32 = 7211;
     const MARK_4: i32 = 7214;
-    // Serve the real script htmls — the html IS the observable here.
     world.data.root = crate::data::DIST_GAME.to_string();
+    world.data.teleporters = crate::data::TeleporterData::load_from(crate::data::DIST_GAME);
     world
         .data
         .npc_data
         .insert_for_test(crate::data::npc_data::default_template(KURFA));
-    add_test_npc(&mut world, NPC_OID, KURFA, "Folk", 70, 100, 0, 0);
+    add_test_npc(&mut world, NPC_OID, KURFA, "Teleporter", 70, 100, 0, 0);
     let mut rx = ingame_player(&mut world, 1, 5001, 60, 0, 0);
+    let mut teleport_page = |world: &mut World| {
+        handle_request_bypass_to_server(
+            world,
+            1,
+            &bypass_body(&format!("npc_{NPC_OID}_Script KetraOrcSupport TELEPORT")),
+        );
+        drain(&mut rx).iter().find_map(|p| decode_npc_html(p))
+    };
 
-    // Outsider: the Teleport event yields no window.
-    handle_request_bypass_to_server(
-        &mut world,
-        1,
-        &bypass_body(&format!("npc_{NPC_OID}_Quest KetraOrcSupport Teleport")),
-    );
-    let htmls = drain(&mut rx)
-        .iter()
-        .filter_map(|p| decode_npc_html(p))
-        .count();
-    assert_eq!(htmls, 0, "no alliance, no destinations");
-
-    // Level-4 ally: the destination window opens.
+    assert_eq!(teleport_page(&mut world), None, "no alliance");
     give_test_item(&mut world, 5001, MARK_4, 1);
-    handle_request_bypass_to_server(
-        &mut world,
-        1,
-        &bypass_body(&format!("npc_{NPC_OID}_Quest KetraOrcSupport Teleport")),
-    );
-    let htmls = drain(&mut rx)
-        .iter()
-        .filter_map(|p| decode_npc_html(p))
-        .count();
-    assert_eq!(htmls, 1, "level 4 gets the teleport list");
+    assert_eq!(teleport_page(&mut world), None, "CT_0 has no list4");
+    give_test_item(&mut world, 5001, MARK_1, 1);
+    let page = teleport_page(&mut world).expect("list1");
+    assert!(page.contains(&format!("npc_{NPC_OID}_teleport list1 0")));
+    assert!(page.contains("Town of Goddard"));
 }
 
 // ---------------------------------------------------------------------------

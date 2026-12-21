@@ -6,9 +6,9 @@ use super::owner_clan_id_opt;
 use crate::db::DbCommand;
 use crate::model::siege::SiegeClanType;
 use crate::world::World;
-/// `dist/game/config/Siege.ini` (Interlude): a clan must be at least level 3,
-/// and each side holds up to 500 clans.
-const SIEGE_CLAN_MIN_LEVEL: i32 = 3;
+/// CT_0 `Siege.ini`: `SiegeClanMinLevel`, also the clan level that gives the
+/// leader the siege skills; each side holds up to 500 clans.
+pub(crate) const SIEGE_CLAN_MIN_LEVEL: i32 = 4;
 const ATTACKER_MAX_CLANS: usize = 500;
 const DEFENDER_MAX_CLANS: usize = 500;
 /// Java closes registration 24 h before the siege (`getSiegeDate - 86400000`).

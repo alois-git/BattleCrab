@@ -57,10 +57,7 @@ pub struct TeleportLocation {
     pub x: i32,
     pub y: i32,
     pub z: i32,
-    /// Display name — most dist lines use `npcStringId` instead.
     pub name: Option<String>,
-    /// Client fstring id for the destination name (-1 = none, use `name`).
-    pub npc_string_id: i32,
     pub fee_id: i32,
     pub fee_count: i64,
     /// `castleId` — the castle(s) whose siege blocks this destination
@@ -195,7 +192,6 @@ fn parse_file(path: &std::path::Path, out: &mut HashMap<i32, HashMap<String, Tel
                                 y: y as i32,
                                 z: z as i32,
                                 name: attr("name"),
-                                npc_string_id: num("npcStringId").unwrap_or(-1) as i32,
                                 castle_ids: attr("castleId")
                                     .map(|v| {
                                         v.split(';')
@@ -264,7 +260,6 @@ mod tests {
         let gludin = &holder.locations[0];
         assert_eq!((gludin.x, gludin.y, gludin.z), (-80749, 149834, -3043));
         assert_eq!(gludin.name.as_deref(), Some("The Village of Gludin"));
-        assert_eq!(gludin.npc_string_id, -1);
         assert_eq!(gludin.fee_id, ADENA_ID);
         assert_eq!(gludin.fee_count, 18000);
         // NOBLES_TOKEN pays with Noblesse Gate Pass (6651).

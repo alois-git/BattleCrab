@@ -3,6 +3,7 @@ use super::broadcast_to_clan;
 use super::by_name;
 use super::clan_leader_of;
 use super::in_siege_zone;
+use super::is_in_siege_battle;
 use super::online_members;
 use super::refuse_if_busy;
 use super::refuse_if_clanless;
@@ -104,10 +105,9 @@ fn broadcast_to_ally(world: &World, ally_id: i32, pkt: &[u8]) {
     }
 }
 
-/// `VillageMaster.onBypassFeedback`'s `create_ally` branch → `Clan.createAlly`:
+/// `Clan.createAlly` (`AllianceMaster`'s `create_ally <name>`):
 /// the guard chain, then the clan becomes its own alliance's leader.
-pub(crate) fn handle_create_ally(world: &mut World, client_id: u32, player_oid: i32, args: &str) {
-    let name = args.trim();
+pub(crate) fn handle_create_ally(world: &mut World, client_id: u32, player_oid: i32, name: &str) {
     let Some(clan_id) = clan_leader_of(world, player_oid) else {
         send_sm(
             world,
@@ -132,6 +132,14 @@ pub(crate) fn handle_create_ally(world: &mut World, client_id: u32, player_oid: 
             world,
             client_id,
             sm_ids::TO_CREATE_AN_ALLIANCE_YOUR_CLAN_MUST_BE_LEVEL_5_OR_HIGHER,
+        );
+        return;
+    }
+    if is_in_siege_battle(world, clan_id) {
+        send_sm(
+            world,
+            client_id,
+            sm_ids::YOU_CANNOT_CREATE_AN_ALLIANCE_WHILE_PARTICIPATING_IN_A_SIEGE,
         );
         return;
     }
@@ -196,7 +204,7 @@ pub(crate) fn handle_create_ally(world: &mut World, client_id: u32, player_oid: 
     );
 }
 
-/// `Clan.dissolveAlly` (the `dissolve_ally` bypass and `RequestDismissAlly`).
+/// `Clan.dissolveAlly` (`AllianceMaster`'s `dissolve_ally` and `RequestDismissAlly`).
 pub(crate) fn handle_dissolve_ally(world: &mut World, client_id: u32, player_oid: i32) {
     let Some(p) = world.objects.get_component::<Player>(&player_oid) else {
         return;
@@ -223,7 +231,10 @@ pub(crate) fn handle_dissolve_ally(world: &mut World, client_id: u32, player_oid
         );
         return;
     }
-    if in_siege_zone(world, player_oid) {
+    let ally_in_siege = ally_clan_ids(world, ally_id)
+        .into_iter()
+        .any(|ally_clan| is_in_siege_battle(world, ally_clan));
+    if in_siege_zone(world, player_oid) || ally_in_siege {
         send_sm(
             world,
             client_id,

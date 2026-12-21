@@ -2,10 +2,12 @@ use super::broadcast_clan_status;
 use super::broadcast_to_clan;
 use super::clan_leader_of;
 use super::clan_name_or_empty;
+use super::matches_clan_name_template;
 use super::online_members;
 use super::send_to_member;
 use crate::db::DbCommand;
 use crate::game_loop::helpers::player_name_or_empty;
+use crate::game_loop::helpers::send_message;
 use crate::game_loop::helpers::send_sm_bare_to_client as send_sm;
 use crate::game_loop::helpers::send_sm_to_player as send_sm_with;
 use crate::model::Player;
@@ -15,15 +17,17 @@ use crate::network::server_packets::SmParam;
 use crate::network::server_packets::sm_ids;
 use crate::world::World;
 
-/// `VillageMaster.isValidName`/name-length checks shared by clan/sub-pledge
-/// names: alphanumeric, 2..=16 chars (this dist's `ClanNameTemplate = .*`, so
-/// the retail regex itself is not ported — same simplification `create_clan`
-/// makes).
-fn valid_pledge_name(name: &str) -> bool {
-    name.chars().all(|c| c.is_ascii_alphanumeric()) && (2..=16).contains(&name.len())
+/// The sub-unit name checks of `ClanMaster.createSubPledge` and
+/// `renameSubPledge`; the message to send when `name` is refused.
+fn sub_pledge_name_error(world: &World, name: &str) -> Option<i16> {
+    let is_alphanumeric = name.chars().all(|c| c.is_ascii_alphanumeric());
+    if !is_alphanumeric || !matches_clan_name_template(world, name) || name.len() < 2 {
+        return Some(sm_ids::CLAN_NAME_IS_INVALID);
+    }
+    (name.len() > 16).then_some(sm_ids::CLAN_NAME_S_LENGTH_IS_INCORRECT)
 }
 
-/// `VillageMaster.createSubPledge`: the shared academy/royal-guard/knight
+/// `ClanMaster.createSubPledge`: the shared academy/royal-guard/knight
 /// creation flow. `requested_type` is the *family* id (`SUBUNIT_ACADEMY`,
 /// `SUBUNIT_ROYAL1`, or `SUBUNIT_KNIGHT1`) — `Clan.getAvailablePledgeTypes`
 /// resolves it to the next open slot in that family.
@@ -34,7 +38,7 @@ fn create_sub_pledge(
     requested_type: i32,
     min_clan_lvl: i32,
     name: &str,
-    leader_name: Option<&str>,
+    leader_name: &str,
 ) {
     let Some(clan_id) = clan_leader_of(world, player_oid) else {
         send_sm(world, client_id, sm_ids::YOU_ARE_NOT_AUTHORIZED_TO_DO_THAT);
@@ -52,12 +56,8 @@ fn create_sub_pledge(
         send_sm(world, client_id, sm);
         return;
     }
-    if !valid_pledge_name(name) {
-        send_sm(world, client_id, sm_ids::CLAN_NAME_IS_INVALID);
-        return;
-    }
-    if name.len() > 16 {
-        send_sm(world, client_id, sm_ids::CLAN_NAME_S_LENGTH_IS_INCORRECT);
+    if let Some(error) = sub_pledge_name_error(world, name) {
+        send_sm(world, client_id, error);
         return;
     }
     // Java scans every clan's sub-pledges for a name clash; the port's
@@ -87,9 +87,6 @@ fn create_sub_pledge(
     // The leader-designate (royal/knight only): must be a main-pledge member
     // who doesn't already captain a sub-unit.
     let leader_id = if requested_type != SUBUNIT_ACADEMY {
-        let Some(leader_name) = leader_name else {
-            return;
-        };
         let Some(member) = clan.eligible_subunit_captain(leader_name) else {
             let sm = if requested_type >= SUBUNIT_KNIGHT1 {
                 sm_ids::THE_CAPTAIN_OF_THE_ORDER_OF_KNIGHTS_CANNOT_BE_APPOINTED
@@ -103,18 +100,6 @@ fn create_sub_pledge(
     } else {
         0
     };
-    // `Clan.createSubPledge`'s own reject: the clan leader can't also
-    // captain a sub-unit ("Leader is not correct" — a plain message, no SM).
-    if leader_id != 0 && leader_id == clan.leader_id {
-        send_sm_with(
-            world,
-            player_oid,
-            sm_ids::S1_2,
-            &[SmParam::Text("Leader is not correct".to_string())],
-        );
-        return;
-    }
-
     // `Clan.createSubPledge`'s own guard chain: the resolved slot in the
     // requested family, then (royal/knight only) the reputation price.
     let pledge_type = clan.available_pledge_type(requested_type);
@@ -135,6 +120,17 @@ fn create_sub_pledge(
                 )],
             );
         }
+        return;
+    }
+    // `Clan.createSubPledge`'s own reject: the clan leader can't also
+    // captain a sub-unit ("Leader is not correct" — a plain message, no SM).
+    if leader_id != 0 && leader_id == clan.leader_id {
+        send_sm_with(
+            world,
+            player_oid,
+            sm_ids::S1_2,
+            &[SmParam::Text("Leader is not correct".to_string())],
+        );
         return;
     }
     // `CreateRoyalGuardCost` / `CreateKnightUnitCost`.
@@ -222,57 +218,64 @@ fn create_sub_pledge(
     }
 }
 
-/// `VillageMaster`'s `create_academy <name>` bypass.
+/// `create_academy <name>`.
 pub(crate) fn handle_create_academy(
     world: &mut World,
     client_id: u32,
     player_oid: i32,
-    args: &str,
+    name: &str,
 ) {
-    let mut it = args.split_whitespace();
-    let Some(name) = it.next() else { return };
-    create_sub_pledge(world, client_id, player_oid, SUBUNIT_ACADEMY, 5, name, None);
+    if name.is_empty() {
+        send_sm(
+            world,
+            client_id,
+            sm_ids::PLEASE_ENTER_THE_NAME_OF_THE_CLAN_ACADEMY,
+        );
+        return;
+    }
+    create_sub_pledge(world, client_id, player_oid, SUBUNIT_ACADEMY, 5, name, "");
 }
 
-/// `VillageMaster`'s `create_royal <name> <leaderName>` bypass.
-pub(crate) fn handle_create_royal(world: &mut World, client_id: u32, player_oid: i32, args: &str) {
-    let mut it = args.split_whitespace();
-    let Some(name) = it.next() else { return };
-    let leader = it.next();
-    create_sub_pledge(
-        world,
-        client_id,
-        player_oid,
-        SUBUNIT_ROYAL1,
-        6,
-        name,
-        leader,
-    );
+/// `create_royal <name> <captain>`.
+pub(crate) fn handle_create_royal(
+    world: &mut World,
+    client_id: u32,
+    player_oid: i32,
+    name: &str,
+    captain: &str,
+) {
+    if !name.is_empty() {
+        create_sub_pledge(world, client_id, player_oid, SUBUNIT_ROYAL1, 6, name, captain);
+    }
 }
 
-/// `VillageMaster`'s `create_knight <name> <leaderName>` bypass.
-pub(crate) fn handle_create_knight(world: &mut World, client_id: u32, player_oid: i32, args: &str) {
-    let mut it = args.split_whitespace();
-    let Some(name) = it.next() else { return };
-    let leader = it.next();
-    create_sub_pledge(
-        world,
-        client_id,
-        player_oid,
-        SUBUNIT_KNIGHT1,
-        7,
-        name,
-        leader,
-    );
+/// `create_knight <name> <captain>`.
+pub(crate) fn handle_create_knight(
+    world: &mut World,
+    client_id: u32,
+    player_oid: i32,
+    name: &str,
+    captain: &str,
+) {
+    if !name.is_empty() {
+        create_sub_pledge(world, client_id, player_oid, SUBUNIT_KNIGHT1, 7, name, captain);
+    }
 }
 
-/// `VillageMaster.renameSubPledge` (`rename_pledge <pledgeTypeId> <newName>`).
-pub(crate) fn handle_rename_pledge(world: &mut World, client_id: u32, player_oid: i32, args: &str) {
-    let mut it = args.split_whitespace();
-    let Some(Ok(pledge_type)) = it.next().map(str::parse::<i32>) else {
+/// `ClanMaster.renameSubPledge` (`rename_pledge <unit id> <new name>`).
+pub(crate) fn handle_rename_pledge(
+    world: &mut World,
+    client_id: u32,
+    player_oid: i32,
+    pledge_type: &str,
+    new_name: &str,
+) {
+    let Ok(pledge_type) = pledge_type.parse::<i32>() else {
         return;
     };
-    let Some(new_name) = it.next() else { return };
+    if new_name.is_empty() {
+        return;
+    }
     let Some(clan_id) = clan_leader_of(world, player_oid) else {
         send_sm(world, client_id, sm_ids::YOU_ARE_NOT_AUTHORIZED_TO_DO_THAT);
         return;
@@ -282,14 +285,11 @@ pub(crate) fn handle_rename_pledge(world: &mut World, client_id: u32, player_oid
         .get(&clan_id)
         .is_some_and(|c| c.sub_pledges.contains_key(&pledge_type))
     {
-        return; // "Pledge don't exists." (Java's own plain-text message)
-    }
-    if !valid_pledge_name(new_name) {
-        send_sm(world, client_id, sm_ids::CLAN_NAME_IS_INVALID);
+        send_message(world, client_id, "Pledge don't exists.");
         return;
     }
-    if new_name.len() > 16 {
-        send_sm(world, client_id, sm_ids::CLAN_NAME_S_LENGTH_IS_INCORRECT);
+    if let Some(error) = sub_pledge_name_error(world, new_name) {
+        send_sm(world, client_id, error);
         return;
     }
     let leader_id = {
@@ -309,19 +309,21 @@ pub(crate) fn handle_rename_pledge(world: &mut World, client_id: u32, player_oid
         leader_id,
     });
     broadcast_clan_status(world, clan_id);
+    send_message(world, client_id, "Pledge name changed.");
 }
 
-/// `VillageMaster.assignSubPledgeLeader` (`assign_subpl_leader <unitName>
+/// `ClanMaster.assignSubPledgeLeader` (`assign_subpl_leader <unitName>
 /// <memberName>`).
 pub(crate) fn handle_assign_subpledge_leader(
     world: &mut World,
     client_id: u32,
     player_oid: i32,
-    args: &str,
+    unit_name: &str,
+    member_name: &str,
 ) {
-    let mut it = args.split_whitespace();
-    let Some(unit_name) = it.next() else { return };
-    let Some(member_name) = it.next() else { return };
+    if unit_name.is_empty() {
+        return;
+    }
     let Some(p) = world.objects.get_component::<Player>(&player_oid) else {
         return;
     };

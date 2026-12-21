@@ -11,7 +11,7 @@ Status:
 - **missing**: nothing in BattleCrab yet.
 - **custom**: CT_0 custom/event content, off by default; lowest priority.
 
-Counts: classic 34, ct0 67, custom 21, missing 30.
+Counts: classic 30, ct0 71, custom 21, missing 30.
 
 BattleCrab scripts with **no CT_0 counterpart** (Classic-only, their html is
 not in the CT_0 dist, so their NPCs are silent; HuntingGroundsTeleport,
@@ -39,7 +39,7 @@ GatekeeperSpirit and the Seven Signs NPCs wait for the Seven Signs system): `cav
 | `ai/areas/HotSprings/HotSprings.java` | 170 | ct0 | `scripts/hot_springs.rs` |
 | `ai/areas/ImperialTomb/FourSepulchers/FourSepulchers.java` | 952 | classic | `world.rs`, `game_loop/upkeep/global_vars.rs` |
 | `ai/areas/ImperialTomb/ImperialTombRooms.java` | 346 | missing |  |
-| `ai/areas/KetraOrcOutpust/KetraOrcSupport/KetraOrcSupport.java` | 278 | classic | `scripts/tribe_support.rs` |
+| `ai/areas/KetraOrcOutpust/KetraOrcSupport/KetraOrcSupport.java` | 278 | ct0 | `scripts/tribe_support.rs` |
 | `ai/areas/MonasteryOfSilence/MonasteryOfSilence.java` | 262 | missing |  |
 | `ai/areas/PaganTemple/AltarGatekeeper.java` | 77 | ct0 | `scripts/area_spawn_ais.rs` |
 | `ai/areas/PaganTemple/AndreasVanHalter.java` | 489 | missing |  |
@@ -53,7 +53,7 @@ GatekeeperSpirit and the Seven Signs NPCs wait for the Seven Signs system): `cav
 | `ai/areas/Rune/RuneCastle/Venom/Venom.java` | 520 | missing | `scripts/q00324_sweetest_venom.rs`, `scripts/q00335_the_song_of_the_hunter.rs` |
 | `ai/areas/Rune/ValleyOfSaints/SplendorNinjas.java` | 138 | ct0 | `scripts/area_ais.rs` |
 | `ai/areas/TowerOfInsolence/ToIVortex/ToIVortex.java` | 162 | ct0 | `scripts/misc_npcs.rs` |
-| `ai/areas/VarkaSilenosBarracks/VarkaSilenosSupport/VarkaSilenosSupport.java` | 279 | classic | `scripts/tribe_support.rs` |
+| `ai/areas/VarkaSilenosBarracks/VarkaSilenosSupport/VarkaSilenosSupport.java` | 279 | ct0 | `scripts/tribe_support.rs` |
 | `ai/bosses/Antharas/Antharas.java` | 1192 | classic | `scheduler.rs`, `config/grand_boss.rs` |
 | `ai/bosses/Baium/Baium.java` | 1060 | classic | `scheduler.rs`, `config/grand_boss.rs` |
 | `ai/bosses/Core/Core.java` | 395 | classic | `world.rs`, `scheduler.rs` |
@@ -124,8 +124,8 @@ GatekeeperSpirit and the Seven Signs NPCs wait for the Seven Signs system): `cav
 | `ai/others/TurekOrcs.java` | 218 | missing | needs onMoveFinished, onEventReceived/broadcastEvent and disableCoreAI |
 | `ai/others/ValakasTeleporters/ValakasTeleporters.java` | 240 | classic | `world.rs`, `game_loop/npc/bosses/valakas.rs` |
 | `ai/others/VarkaKetra.java` | 267 | ct0 | `scripts/varka_ketra.rs` |
-| `ai/others/VillageMaster/AllianceMaster/AllianceMaster.java` | 130 | classic | `game_loop/quests/ctx_player.rs`, `scripts/alliance_master.rs` |
-| `ai/others/VillageMaster/ClanMaster/ClanMaster.java` | 664 | classic | `game_loop/quests/mod.rs`, `game_loop/quests/ctx_player.rs` |
+| `ai/others/VillageMaster/AllianceMaster/AllianceMaster.java` | 130 | ct0 | `scripts/alliance_master.rs`, `game_loop/clans/alliance.rs` |
+| `ai/others/VillageMaster/ClanMaster/ClanMaster.java` | 664 | ct0 | `scripts/clan_master.rs`, `game_loop/clans/` |
 | `ai/others/VillageMaster/DarkElfChange1/DarkElfChange1.java` | 185 | ct0 | `scripts/village_master.rs` |
 | `ai/others/VillageMaster/DarkElfChange2/DarkElfChange2.java` | 224 | ct0 | `scripts/village_master.rs` |
 | `ai/others/VillageMaster/DwarfBlacksmithChange1/DwarfBlacksmithChange1.java` | 195 | ct0 | `scripts/village_master.rs` |

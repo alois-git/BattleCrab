@@ -10,7 +10,7 @@
 //! callers keep saying `clans::handle_request_join_pledge` and never name a
 //! submodule:
 //!
-//! - `skills` — pledge + residential skills, the Clan Advent leader aura,
+//! - `skills` — pledge + residential skills, the leader's siege skills,
 //!   `//give_clan_skills`, and re-applying them to each member on login.
 //! - `membership` — invite / answer / leave / oust, and the village-master
 //!   `dissolve_clan`/`recover_clan` verbs with the delayed
@@ -55,10 +55,10 @@ pub(crate) use alliance::{
 pub(crate) use crests::refresh_clan_crest_on_members_for_test;
 
 pub(crate) use clan_skills::{
-    add_clan_skill, apply_clan_advent, apply_clan_advent_on_login, apply_clan_skills_to_member,
+    add_clan_skill, apply_clan_skills_to_member,
     apply_siege_skills_to_leader, clan_skill_pairs, force_new_leader, give_clan_skills,
-    grant_residential_skills_to_clan, online_members, remove_clan_advent,
-    remove_clan_skills_from_member, strip_residential_skills_from_clan,
+    grant_residential_skills_to_clan, online_members,
+    remove_clan_skills_from_member, remove_siege_skills_from_leader, strip_residential_skills_from_clan,
 };
 #[cfg(test)]
 pub(crate) use clan_skills::{give_residential_skills, remove_residential_skills};
@@ -179,29 +179,36 @@ pub(crate) fn clan_dissolve_delay_ms(world: &World) -> i64 {
     i64::from(world.cfg.character.alt_clan_dissolve_days) * super::time::MILLIS_PER_DAY
 }
 
-/// `CommonSkill.CLAN_ADVENT` (skill 19009 lv.1): the clan-leader-online aura —
-/// PAtk/PDef/MDef +5%, MAtk +6%, HP/MP regen +5 on every clan member while the
-/// leader is logged in. `abnormalTime=-1` (permanent) + `irreplacableBuff`, so
-/// it lasts until explicitly removed on the leader's logout / clan dispersal.
-pub(crate) const CLAN_ADVENT_SKILL_ID: i32 = 19009;
-pub(crate) const CLAN_ADVENT_SKILL_LEVEL: i32 = 1;
+/// `isValidName`: the whole name must match `ClanNameTemplate`.
+fn matches_clan_name_template(world: &World, name: &str) -> bool {
+    let template = &world.cfg.server.clan_name_template;
+    match regex::Regex::new(&format!("^(?:{template})$")) {
+        Ok(pattern) => pattern.is_match(name),
+        Err(e) => {
+            warn!("ClanNameTemplate [{template}] is not a valid pattern: {e}");
+            true
+        }
+    }
+}
 
-/// `VillageMaster.onBypassFeedback`'s `create_clan` branch: parse the typed name
-/// (rejecting embedded spaces, Java's `isValidName` reject) then run
-/// [`create_clan`] for the acting player. `args` is everything after the verb.
-pub(crate) fn handle_create_clan(world: &mut World, client_id: u32, player_oid: i32, args: &str) {
-    let mut tokens = args.split(' ').filter(|t| !t.is_empty());
-    let Some(name) = tokens.next().map(str::to_string) else {
+/// CT_0 `ClanMaster`'s `create_clan <name>`; `extra` is the word after the
+/// name, there only when the typed name holds a space.
+pub(crate) fn handle_create_clan(
+    world: &mut World,
+    client_id: u32,
+    player_oid: i32,
+    name: &str,
+    extra: &str,
+) {
+    if name.is_empty() {
+        helpers::send_sm_bare_to_client(world, client_id, sm_ids::PLEASE_CREATE_YOUR_CLAN_NAME);
         return;
-    }; // empty → silent, like Java
-    if tokens.next().is_some() {
-        // A second token means the typed name had a space — Java folds this
-        // into the isValidName reject. (`ClanNameTemplate = .*` on this
-        // dist, so the regex itself is not ported.)
+    }
+    if !extra.is_empty() || !matches_clan_name_template(world, name) {
         helpers::send_sm_bare_to_client(world, client_id, sm_ids::CLAN_NAME_IS_INVALID);
         return;
     }
-    create_clan(world, player_oid, &name);
+    create_clan(world, player_oid, name);
 }
 
 /// Core `ClanTable.createClan(leader, name)`: the guards in Java's order, then
@@ -366,8 +373,7 @@ pub(crate) fn create_clan(world: &mut World, leader_oid: i32, name: &str) -> Opt
 /// `Clan.changeLevel` (admin `//pledge setlevel`): set the level, persist it,
 /// and refresh every online member — Java broadcasts `YOUR_CLAN_S_LEVEL_HAS_
 /// INCREASED` + `PledgeShowInfoUpdate`, and AdminPledge re-broadcasts UserInfo
-/// (`RELATION, CLAN`). Siege-skill grant/removal on the level-5 boundary is
-/// deferred (no siege system yet).
+/// (`RELATION, CLAN`).
 pub(crate) fn set_clan_level(world: &mut World, clan_id: i32, level: i32) {
     let member_ids: Vec<i32> = {
         let Some(clan) = world.clans.get_mut(&clan_id) else {
@@ -398,11 +404,13 @@ pub(crate) fn set_clan_level(world: &mut World, clan_id: i32, level: i32) {
         crate::game_loop::items::check_item_restriction(world, oid);
         super::character::player_info::broadcast_user_info(world, oid);
     }
-    // Java `Clan.changeLevel`: on reaching the siege min level the online leader
-    // gains the siege/leader skills (`SiegeManager.addSiegeSkills(leader)`).
     let leader_id = world.clans.get(&clan_id).map(|c| c.leader_id).unwrap_or(0);
     if leader_id != 0 && client_for_player(world, leader_id).is_some() {
-        apply_siege_skills_to_leader(world, clan_id, leader_id);
+        if level >= super::siege::SIEGE_CLAN_MIN_LEVEL {
+            apply_siege_skills_to_leader(world, clan_id, leader_id);
+        } else {
+            remove_siege_skills_from_leader(world, leader_id);
+        }
         // Java `changeLevel`: crossing level 5 tells the leader the clan can now
         // accumulate reputation.
         if level > 4
@@ -480,10 +488,7 @@ pub(crate) fn destroy_clan(world: &mut World, clan_id: i32) {
             }
         };
         if online {
-            // Java `removeClanMember` stops Clan Advent + all clan skills on each
-            // member as the clan disperses; the ex-members stay online, so both
-            // the aura and the pledge skills must drop.
-            remove_clan_advent(world, *oid);
+            // The ex-members stay online, so the pledge skills must drop.
             remove_clan_skills_from_member(world, *oid);
             send_to_player(world, *oid, delete_all.clone());
         }
@@ -578,8 +583,6 @@ pub(crate) fn on_enter_world(world: &mut World, client_id: u32, object_id: i32) 
         server_packets::pledge_status_changed(clan),
     );
     notify_members(world, clan_id, object_id, true);
-    // Clan Advent (skill 19009) — Java `ClanMaster.onPlayerLogin`.
-    apply_clan_advent_on_login(world, clan_id, object_id);
     // Clan skills — Java `EnterWorld` → `clan.addSkillEffects(player)`.
     apply_clan_skills_to_member(world, clan_id, object_id);
     // Siege/leader skills — Java `EnterWorld`: `if (clan.getLevel() >=
@@ -587,26 +590,12 @@ pub(crate) fn on_enter_world(world: &mut World, client_id: u32, object_id: i32) 
     apply_siege_skills_to_leader(world, clan_id, object_id);
 }
 
-/// `Player.deleteMe`'s clan half: the offline ping to online members, plus the
-/// Clan Advent teardown (Java `ClanMaster.onPlayerLogout`). When the leader logs
-/// out the aura drops from every *other* online member; the leaver themselves is
-/// despawned right after this returns, so stripping it from self would be moot.
-pub(crate) fn on_leave_world(world: &mut World, object_id: i32, clan_id: i32) {
+/// `Player.deleteMe`'s clan half: the offline ping to online members.
+pub(crate) fn on_leave_world(world: &World, object_id: i32, clan_id: i32) {
     if clan_id == 0 {
         return;
     }
     notify_members(world, clan_id, object_id, false);
-    let is_leader = world
-        .clans
-        .get(&clan_id)
-        .is_some_and(|c| c.leader_id == object_id);
-    if is_leader {
-        for oid in online_members(world, clan_id) {
-            if oid != object_id {
-                remove_clan_advent(world, oid);
-            }
-        }
-    }
 }
 
 /// `PledgeShowMemberListUpdate` about `subject` to every *other* online
@@ -716,6 +705,14 @@ pub(crate) fn in_siege_zone(world: &World, player_oid: i32) -> bool {
         .get_component::<crate::model::components::space::Position>(&player_oid)
         .and_then(|pos| world.data.zone_data.siege_castle_at(pos.x, pos.y, pos.z))
         .is_some()
+}
+
+/// CT_0 `Clan.isInSiegeBattle`: attacking or defending in a siege under way.
+pub(crate) fn is_in_siege_battle(world: &World, clan_id: i32) -> bool {
+    world
+        .sieges
+        .values()
+        .any(|s| s.in_progress && (s.is_attacker(clan_id) || s.is_defender(clan_id)))
 }
 
 /// Java `Player.isProcessingRequest()` on both sides of an invite: refuse when

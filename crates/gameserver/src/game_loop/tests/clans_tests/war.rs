@@ -224,7 +224,7 @@ fn clan_war_stop_surrender_timeout() {
     handle_request_bypass_to_server(
         &mut world,
         1,
-        &bypass_body(&format!("npc_{NPC_OID}_dissolve_clan")),
+        &bypass_body(&format!("npc_{NPC_OID}_Script ClanMaster dissolve_clan")),
     );
     assert!(
         ids_after_opcode(&drain(&mut a_rx), server_packets::opcodes::SYSTEM_MESSAGE)
