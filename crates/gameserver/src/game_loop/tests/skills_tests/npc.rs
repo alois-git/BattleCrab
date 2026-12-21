@@ -76,7 +76,7 @@ fn npc_body_spoil_gate_only_for_sweeper() {
 /// `PetAction`/`SummonAction`: an owner interacting with their **own** summon
 /// never opens the NPC talk flow — it fires `ON_PLAYER_SUMMON_TALK`, whose
 /// only listener on this dist is the Sin Eater (10 % chance of a grumble,
-/// strings 42239–42242). A stranger's interact still takes the normal path.
+/// CT_0's lines). A stranger's interact still takes the normal path.
 #[test]
 fn own_summon_interact_fires_summon_talk() {
     use model::components::summons::ServitorOf;

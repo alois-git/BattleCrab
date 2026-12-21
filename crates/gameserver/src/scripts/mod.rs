@@ -427,6 +427,7 @@ pub mod quest_common;
 pub mod saga;
 pub mod sailren_altar;
 pub mod shadow_weapons;
+pub(crate) mod servitors;
 pub(crate) mod sin_eater;
 mod teleport_to_race_track;
 pub mod teleport_with_charm;

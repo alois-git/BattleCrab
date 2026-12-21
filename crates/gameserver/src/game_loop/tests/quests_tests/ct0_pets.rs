@@ -438,3 +438,30 @@ fn q00422_level_80_main_class_is_refused() {
     event_page!(w, rx, n[0], Q422, "Start", "30981-21.htm");
     assert!(quest_of(&w, PLAYER, Q422).is_some_and(|q| q.state == crate::model::quest::state::CREATED));
 }
+
+/// The Sin Eater greets its owner, talks once a minute, and dies complaining.
+#[test]
+fn the_sin_eater_never_shuts_up() {
+    let (mut world, _db, _link) = quest_test_world();
+    let mut rx = ingame_player(&mut world, 1, PLAYER, 0, 0, 0);
+    register_npc(&mut world, 12564, "Pet", 40);
+    let pet = crate::game_loop::servitor::summon_servitor(&mut world, PLAYER, 12564, 283, 9000, 0, 0)
+        .expect("summoned");
+    drain(&mut rx);
+
+    world.clear_forced_rolls();
+    world.force_roll(0);
+    crate::scripts::sin_eater::on_spawn(&mut world, pet);
+    crate::scripts::sin_eater::on_spawn(&mut world, pet);
+    assert!(super::ct0_q222_q263::said(&drain(&mut rx), "it seems like you need my help"));
+
+    advance_ticks(&mut world, 599);
+    world.force_rolls([0, 0]);
+    advance_ticks(&mut world, 1);
+    assert!(super::ct0_q222_q263::said(&drain(&mut rx), "It's so boring here"));
+
+    world.clear_forced_rolls();
+    world.force_roll(0);
+    npc::npc_do_die(&mut world, pet, NPC_OID);
+    assert!(super::ct0_q222_q263::said(&drain(&mut rx), "this is just great"));
+}

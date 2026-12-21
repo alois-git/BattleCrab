@@ -3,8 +3,8 @@
 //!
 //! ## DayNightSpawns — the templates whose population follows the clock
 //!
-//! 47 templates on this dist carry `ai="DayNightSpawns"` with a `dayTime` and a
-//! `nightTime` group, both `spawnByDefault="false"`: Devil's Isle, the
+//! 53 templates on this dist carry `ai="DayNightSpawns"` with a `dayTime` group,
+//! a `nightTime` group or both, all `spawnByDefault="false"`: Devil's Isle, the
 //! Interlude day/night map tiles, and the vampire/undead night spawns. Java
 //! tracks the activated templates in the script and calls `manageSpawns` on
 //! activation and on every `OnDayNightChange`; here the template list is a
@@ -30,6 +30,18 @@ const DAY_NIGHT_AI: &str = "DayNightSpawns";
 /// Java's `DAY_GROUP_NAME` / `NIGHT_GROUP_NAME`.
 const DAY_GROUP: &str = "dayTime";
 const NIGHT_GROUP: &str = "nightTime";
+
+/// `None` for a group that ignores the clock.
+fn is_night_group(group_name: Option<&str>) -> Option<bool> {
+    let name = group_name?;
+    if name.eq_ignore_ascii_case(NIGHT_GROUP) {
+        Some(true)
+    } else if name.eq_ignore_ascii_case(DAY_GROUP) {
+        Some(false)
+    } else {
+        None
+    }
+}
 
 /// Java `onSpawnActivate` — the templates activate at boot, so the half that
 /// matches the current phase is placed and the other stays empty.
@@ -62,17 +74,11 @@ fn apply_phase(world: &mut World, night: bool, despawn_stale: bool) -> usize {
             continue;
         }
         for group_idx in 0..world.data.spawn_data.spawns[spawn_idx].groups.len() {
-            let wanted = match world.data.spawn_data.spawns[spawn_idx].groups[group_idx]
-                .name
-                .as_deref()
-            {
-                Some(NIGHT_GROUP) => night,
-                Some(DAY_GROUP) => !night,
-                // A template can hold other groups; Java's `manageSpawns`
-                // leaves them alone.
-                _ => continue,
+            let group = &world.data.spawn_data.spawns[spawn_idx].groups[group_idx];
+            let Some(night_group) = is_night_group(group.name.as_deref()) else {
+                continue;
             };
-            if wanted {
+            if night_group == night {
                 let fresh = spawn_group(world, spawn_idx, group_idx);
                 placed += fresh.len();
                 // Java's `Spawn.doSpawn` puts the NPC in the world *and* shows
@@ -142,15 +148,11 @@ pub(crate) fn respawn_is_in_phase(world: &World, spawn_idx: usize, group_idx: us
         return true;
     }
     let night = crate::game_loop::upkeep::game_time::is_night_at(commons::util::now_millis());
-    match template
+    let group_name = template
         .groups
         .get(group_idx)
-        .and_then(|g| g.name.as_deref())
-    {
-        Some(NIGHT_GROUP) => night,
-        Some(DAY_GROUP) => !night,
-        _ => true,
-    }
+        .and_then(|g| g.name.as_deref());
+    is_night_group(group_name).is_none_or(|night_group| night_group == night)
 }
 
 // ---------------------------------------------------------------------------
@@ -177,15 +179,14 @@ pub(crate) fn apply_spawn_ai(world: &mut World, npc_oid: i32, spawn_idx: usize) 
     let Some(template) = world.data.spawn_data.spawns.get(spawn_idx) else {
         return;
     };
-    if template.ai.as_deref() != Some(NO_RANDOM_ACTIVITY_AI) {
+    if template.ai.as_deref() != Some(NO_RANDOM_ACTIVITY_AI) || template.parameters.is_empty() {
         return;
     }
     let flag = |name: &str| {
         template
             .parameters
             .get(name)
-            .map(|v| v == "true")
-            .unwrap_or(false)
+            .is_some_and(|v| v.eq_ignore_ascii_case("true"))
     };
     let activity = SpawnActivity {
         random_walk: !flag("disableRandomWalk"),

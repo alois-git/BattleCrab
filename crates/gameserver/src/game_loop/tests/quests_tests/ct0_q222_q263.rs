@@ -919,13 +919,16 @@ fn set_var(world: &mut World, quest: &str, var: &str, value: &str) {
 
 /// A Servitor template and a summoned servitor for the player.
 fn summon(w: &mut World) -> i32 {
-    const SERVITOR_NPC: i32 = 14100;
-    let mut sv = crate::data::npc_data::default_template(SERVITOR_NPC);
+    summon_npc(w, 14100)
+}
+
+fn summon_npc(w: &mut World, npc_id: i32) -> i32 {
+    let mut sv = crate::data::npc_data::default_template(npc_id);
     sv.type_name = "Servitor".into();
     sv.base_hp_max = 400.0;
     sv.collision_radius = 10.0;
     w.data.npc_data.insert_for_test(sv);
-    crate::game_loop::servitor::summon_servitor(w, PLAYER, SERVITOR_NPC, 283, 1200, 0, 0).expect("servitor summoned")
+    crate::game_loop::servitor::summon_servitor(w, PLAYER, npc_id, 283, 1200, 0, 0).expect("servitor summoned")
 }
 
 #[test]
@@ -1050,6 +1053,29 @@ fn q00230_gates() {
     combat::npc_receive_damage(&mut w, pako, PLAYER, 10.0, false);
     combat::npc_receive_damage(&mut w, pako, servitor, 10.0, false);
     assert_eq!(quest_var_int(&w, PLAYER, Q, "Almors"), 2);
+}
+
+/// Shadow Turen kills the servitor of a player who fights the third duel.
+#[test]
+fn a_servitor_killed_in_the_duel_costs_the_crystals() {
+    const SHADOW_TUREN: i32 = 27104;
+    let (mut w, _rx, _) = setup(39, &quest_rows(3337..=3389), &[30634]);
+    let lose_duel = |w: &mut World| {
+        let kat = summon_npc(w, 14111);
+        register_npc_hp(w, SHADOW_TUREN, "Monster", 40, 100_000.0);
+        add_test_npc(w, NPC_OID + 60, SHADOW_TUREN, "Monster", 40, 120, 0, 0);
+        npc::npc_do_die(w, kat, NPC_OID + 60);
+    };
+    for crystal in [3371, 3380, 3381] {
+        give(&mut w, crystal, 1);
+    }
+    lose_duel(&mut w);
+    assert_eq!(item_count(&w, PLAYER, 3383), 0, "not on the quest");
+
+    set_var(&mut w, "Q00230_TestOfTheSummoner", "Belthus", "3");
+    lose_duel(&mut w);
+    let crystals = [3380, 3381, 3383].map(|id| item_count(&w, PLAYER, id));
+    assert_eq!(crystals, [0, 0, 1]);
 }
 
 // ---------------------------------------------------------------------------
