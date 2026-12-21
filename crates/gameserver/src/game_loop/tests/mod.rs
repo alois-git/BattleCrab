@@ -168,6 +168,7 @@ mod pvp_kill_tests;
 mod queen_ant_tests;
 mod quest_config_tests;
 mod quests_tests;
+mod race_tests;
 mod raid_curse_tests;
 mod ranged_tests;
 mod reflect_tests;
