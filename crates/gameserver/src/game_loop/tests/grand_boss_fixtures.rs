@@ -7,14 +7,9 @@ use crate::model::grand_boss::GrandBoss;
 
 pub(super) type BossWorld = (World, db::CmdRx, UnboundedReceiver<LoginLinkCommand>);
 
-/// A world where `boss_id` stands at `place`. Players start with it.
-pub(super) fn world_with_boss(boss_id: i32, place: (i32, i32, i32)) -> (BossWorld, i32) {
-    let (mut world, db, link) = quest_test_world();
-    world.data.npc_data = dist::npcs_owned();
-    world.data.skill_data = dist::skills_owned();
-    world.data.zone_data = crate::data::zone_data::ZoneData::load_from(crate::data::DIST_GAME);
+pub(super) fn boss_record(boss_id: i32, place: (i32, i32, i32)) -> GrandBoss {
     let (loc_x, loc_y, loc_z) = place;
-    let record = GrandBoss {
+    GrandBoss {
         boss_id,
         loc_x,
         loc_y,
@@ -24,9 +19,23 @@ pub(super) fn world_with_boss(boss_id: i32, place: (i32, i32, i32)) -> (BossWorl
         current_hp: 0.0,
         current_mp: 0.0,
         status: grand_boss::ALIVE,
-    };
-    world.grand_bosses.insert(boss_id, record);
+    }
+}
+
+/// A server started with this record in its database.
+pub(super) fn world_booted_with(record: GrandBoss) -> BossWorld {
+    let (mut world, db, link) = quest_test_world();
+    world.data.npc_data = dist::npcs_owned();
+    world.data.skill_data = dist::skills_owned();
+    world.data.zone_data = crate::data::zone_data::ZoneData::load_from(crate::data::DIST_GAME);
+    world.grand_bosses.insert(record.boss_id, record);
     grand_boss::resolve_at_boot(&mut world);
+    (world, db, link)
+}
+
+/// A world where `boss_id` stands at `place`. Players start with it.
+pub(super) fn world_with_boss(boss_id: i32, place: (i32, i32, i32)) -> (BossWorld, i32) {
+    let (mut world, db, link) = world_booted_with(boss_record(boss_id, place));
     let boss = find_npc_object_id(&mut world, boss_id).expect("the boss spawned");
     ((world, db, link), boss)
 }

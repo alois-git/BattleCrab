@@ -20,6 +20,8 @@ pub struct GrandBossConfig {
     /// `AntharasWaitTime` — minutes between the first group entering the lair
     /// (WAITING) and Antharas teleporting in (`SPAWN_ANTHARAS`).
     pub antharas_wait_minutes: i32,
+    /// `AntharasRecognizeHero` — Antharas mocks a hero he sees.
+    pub antharas_recognizes_hero: bool,
     pub valakas: RespawnWindow,
     /// `ValakasWaitTime` — minutes between the first player entering the lair
     /// (WAITING) and the `"beginning"` cinematic/spawn.
@@ -39,6 +41,7 @@ impl Default for GrandBossConfig {
                 random_hours: 8,
             },
             antharas_wait_minutes: 20,
+            antharas_recognizes_hero: true,
             valakas: RespawnWindow {
                 interval_hours: 264,
                 random_hours: 8,
@@ -83,6 +86,8 @@ impl GrandBossConfig {
         Self {
             antharas: w("Antharas", d.antharas),
             antharas_wait_minutes: p.get_int("AntharasWaitTime", d.antharas_wait_minutes),
+            antharas_recognizes_hero: p
+                .get_bool("AntharasRecognizeHero", d.antharas_recognizes_hero),
             valakas: w("Valakas", d.valakas),
             valakas_wait_minutes: p.get_int("ValakasWaitTime", d.valakas_wait_minutes),
             baium: w("Baium", d.baium),
@@ -95,16 +100,9 @@ impl GrandBossConfig {
 
     /// The window for a boss NPC id, or `None` for an id with no configured
     /// window — which is how a non-grand-boss reaches this by mistake.
-    ///
-    /// **The ids here are the ones `grandboss_data` tracks, which are not
-    /// always the obvious ones.** Antharas is **29068** (the "strong" variant
-    /// the script actually uses), not 29019 — that id exists as an NPC
-    /// template but has no boss row, so keying off it meant Antharas's respawn
-    /// window never resolved at all. Verified against both
-    /// `Antharas.java`'s `ANTHARAS = 29068` and the `grandboss_data` rows.
     pub fn window_for(&self, boss_npc_id: i32) -> Option<RespawnWindow> {
         Some(match boss_npc_id {
-            29068 => self.antharas,
+            29019 => self.antharas,
             29028 => self.valakas,
             29020 => self.baium,
             29006 => self.core,

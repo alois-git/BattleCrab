@@ -4,9 +4,7 @@
 use super::*;
 
 /// `//grandboss` opens the boss menu; `//grandboss <id>` shows one boss's live
-/// status/respawn from `world.grand_bosses`; the per-boss action buttons hit the
-/// unported boss AI (Java NPEs on the null AI, reproduced here). Port of
-/// `AdminGrandBoss`.
+/// status/respawn from `world.grand_bosses`.
 #[test]
 fn admin_grandboss_status_panel_and_actions() {
     use model::grand_boss::GrandBoss;
@@ -28,9 +26,9 @@ fn admin_grandboss_status_panel_and_actions() {
         },
     );
     world.grand_bosses.insert(
-        29068,
+        29019,
         GrandBoss {
-            boss_id: 29068,
+            boss_id: 29019,
             loc_x: 0,
             loc_y: 0,
             loc_z: 0,
@@ -93,7 +91,7 @@ fn admin_grandboss_status_panel_and_actions() {
         1,
         [
             vec![cop::SEND_BYPASS_BUILD_CMD],
-            build_cmd_body("grandboss 29068"),
+            build_cmd_body("grandboss 29019"),
         ]
         .concat(),
     );
@@ -118,8 +116,7 @@ fn admin_grandboss_status_panel_and_actions() {
         "…and the not-found fallback is gone for a boss that has a zone"
     );
 
-    // Action buttons: no arg → Usage; unsupported id → Wrong ID; supported id →
-    // the dist's null-AI NPE, with no status page.
+    // Action buttons: no arg → Usage; unsupported id → Wrong ID.
     on_packet(
         &mut world,
         1,
@@ -151,27 +148,6 @@ fn admin_grandboss_status_panel_and_actions() {
             .filter_map(|p| sysmsg_text(p))
             .any(|t| t == "Wrong ID!"),
         "skip is Antharas-only"
-    );
-
-    on_packet(
-        &mut world,
-        1,
-        [
-            vec![cop::SEND_BYPASS_BUILD_CMD],
-            build_cmd_body("grandboss_skip 29068"),
-        ]
-        .concat(),
-    );
-    let m = drain(&mut rx);
-    assert!(
-        m.iter()
-            .filter_map(|p| sysmsg_text(p))
-            .any(|t| t.contains("NullPointerException")),
-        "unported AI reproduces the dist NPE"
-    );
-    assert!(
-        !has_opcode(&m, server_packets::opcodes::NPC_HTML_MESSAGE),
-        "NPE path shows no status page"
     );
 }
 

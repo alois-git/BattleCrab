@@ -1,1307 +1,534 @@
-//! Antharas — the escalating, capped minion waves.
+//! `ai/bosses/Antharas`.
 
+use super::grand_boss_fixtures::*;
 use super::*;
-use crate::game_loop::helpers::in_zone;
 
-use crate::game_loop::antharas::{ANTHARAS, AntharasMinions};
+use crate::game_loop::client::user_commands;
+use crate::game_loop::death::teleport_player;
+use crate::game_loop::grand_boss;
+use crate::game_loop::npc::{relocate_npc, spawn_npc_at};
+use crate::game_loop::quests::{self, QuestCtx};
+use crate::model::components::combat::Casting;
+use crate::scripts::antharas::{self, ANTHARAS, AdminOrder, RESTING_PLACE, status};
 
-const ANTHARAS_OID: i32 = NPC_OID + 120;
 const BEHEMOTH: i32 = 29069;
-const TERASQUE: i32 = 29190;
+const HEART_OF_WARDING: i32 = 13001;
+const TELEPORT_CUBE: i32 = 31859;
+const PORTAL_STONE: i32 = 3865;
 
-fn antharas_world() -> (World, db::CmdRx, UnboundedReceiver<LoginLinkCommand>) {
-    let (mut world, db, l) = combat_test_world();
-    for (id, kind) in [
-        (ANTHARAS, "GrandBoss"),
-        (BEHEMOTH, "Monster"),
-        (TERASQUE, "Monster"),
-    ] {
-        register_npc_hp(&mut world, id, kind, 85, 10_000.0);
+const PLAYER: i32 = 9992;
+const CID: u32 = 1;
+
+const FIGHT_PLACE: (i32, i32, i32) = (181323, 114850, -7623);
+const IN_THE_NEST: (i32, i32, i32) = (179700, 114871, -7709);
+const FAR_FROM_THE_NEST: (i32, i32, i32) = (147450, 27120, -2208);
+const CHEATER_EXIT: (i32, i32) = (80464, 152294);
+
+const TICKS_PER_MINUTE: u64 = 600;
+const MOVIE_TICKS: u64 = 260;
+
+/// Rolls that change nothing: the smallest hate, and the target keeps it.
+const HATE_AND_TARGET_ROLLS: [i32; 2] = [0, 99];
+
+fn resting_world() -> (BossWorld, i32) {
+    let (mut boss_world, antharas) = world_with_boss(ANTHARAS, RESTING_PLACE);
+    add_quest_items(&mut boss_world.0, &[(PORTAL_STONE, "Portal Stone", false)]);
+    (boss_world, antharas)
+}
+
+/// The fight has begun, and a player stands in the nest.
+fn fight_world() -> (BossWorld, i32, UnboundedReceiver<bytes::Bytes>) {
+    let ((mut world, db, link), antharas) = resting_world();
+    let rx = player_at(&mut world, CID, PLAYER, IN_THE_NEST);
+    grand_boss::set_status(&mut world, ANTHARAS, status::WAITING);
+    antharas::obey_admin(&mut world, AdminOrder::SkipWaiting);
+    advance_ticks(&mut world, MOVIE_TICKS);
+    ((world, db, link), antharas, rx)
+}
+
+fn player_at(
+    world: &mut World,
+    client_id: u32,
+    player: i32,
+    (x, y, z): (i32, i32, i32),
+) -> UnboundedReceiver<bytes::Bytes> {
+    ingame_player(world, client_id, player, x, y, z)
+}
+
+fn status_of(world: &World) -> i32 {
+    world.grand_bosses[&ANTHARAS].status
+}
+
+fn has_timer(world: &World, name: &str) -> bool {
+    let mut timers = world.script_timers.keys();
+    timers.any(|(script, timer, ..)| *script == "Antharas" && timer == name)
+}
+
+fn fire_timer(world: &mut World, antharas: i32, name: &str) {
+    let script = world.quests.by_name("Antharas").unwrap();
+    let mut ctx = QuestCtx::for_npc(world, antharas, "Antharas").unwrap();
+    script.on_timer(&mut ctx, name);
+}
+
+fn click(world: &mut World, npc_oid: i32, event: &str) {
+    let (x, y, z) = place_of(world, npc_oid);
+    teleport_player(world, PLAYER, x, y, z);
+    let link = format!("npc_{npc_oid}_Script Antharas {event}");
+    handle_request_bypass_to_server(world, CID, &bypass_body(&link));
+}
+
+fn hit(world: &mut World, player: i32, antharas: i32, damage: f64) {
+    quests::notify_attack_with_damage(world, player, antharas, ANTHARAS, None, false, damage);
+}
+
+fn stop_cast(world: &mut World, antharas: i32) {
+    world.objects.remove_component::<Casting>(&antharas);
+}
+
+/// What Antharas casts next, when these are the rolls of his choice.
+fn next_cast(world: &mut World, antharas: i32, rolls: &[i32]) -> Option<(i32, i32)> {
+    stop_cast(world, antharas);
+    world.force_rolls(rolls.iter().copied());
+    fire_timer(world, antharas, "MANAGE_SKILL");
+    world.clear_forced_rolls();
+    cast_of(world, antharas)
+}
+
+fn is_near_giran(world: &World, player: i32) -> bool {
+    let (x, y, _) = place_of(world, player);
+    (79800..80400).contains(&x) && (151200..152300).contains(&y)
+}
+
+fn is_in_nest_entrance(world: &World, player: i32) -> bool {
+    let (x, y, _) = place_of(world, player);
+    (179700..180400).contains(&x) && (113800..115900).contains(&y)
+}
+
+fn heart_of_warding(world: &mut World) -> i32 {
+    spawn_npc_at(world, HEART_OF_WARDING, 154623, 121134, -3809, 0).unwrap()
+}
+
+#[test]
+fn the_heart_of_warding_refuses_until_a_portal_stone_can_be_used() {
+    let ((mut world, _db, _link), _antharas) = resting_world();
+    let mut rx = player_at(&mut world, CID, PLAYER, FAR_FROM_THE_NEST);
+    let heart = heart_of_warding(&mut world);
+    let mut answer = |world: &mut World, status: i32| {
+        grand_boss::set_status(world, ANTHARAS, status);
+        drain(&mut rx);
+        click(world, heart, "ENTER");
+        served_html(&mut rx).unwrap_or_default()
+    };
+
+    assert!(answer(&mut world, status::ALIVE).contains("Only those with a Portal Stone"));
+    assert!(answer(&mut world, status::WAITING).contains("Only those with a Portal Stone"));
+    give_item(&mut world, PLAYER, 7001, PORTAL_STONE, 2);
+    assert!(answer(&mut world, status::DEAD).contains("You may not confront Antharas now"));
+    assert!(answer(&mut world, status::IN_FIGHT).contains("Some have already entered"));
+
+    assert_eq!(count_of_item(&world, PLAYER, PORTAL_STONE), 2);
+    assert!(!is_in_nest_entrance(&world, PLAYER));
+}
+
+#[test]
+fn antharas_comes_20_minutes_after_the_first_player_enters() {
+    let ((mut world, _db, _link), antharas) = resting_world();
+    let _rx = player_at(&mut world, CID, PLAYER, FAR_FROM_THE_NEST);
+    let heart = heart_of_warding(&mut world);
+    give_item(&mut world, PLAYER, 7001, PORTAL_STONE, 2);
+
+    click(&mut world, heart, "ENTER");
+    assert!(is_in_nest_entrance(&world, PLAYER));
+    assert_eq!(count_of_item(&world, PLAYER, PORTAL_STONE), 1);
+    assert_eq!(status_of(&world), status::WAITING);
+
+    advance_ticks(&mut world, 10 * TICKS_PER_MINUTE);
+    click(&mut world, heart, "ENTER");
+    assert!(is_in_nest_entrance(&world, PLAYER));
+    assert_eq!(count_of_item(&world, PLAYER, PORTAL_STONE), 0);
+
+    advance_ticks(&mut world, 10 * TICKS_PER_MINUTE - 1);
+    assert_eq!(status_of(&world), status::WAITING);
+    advance_ticks(&mut world, 1);
+    assert_eq!(status_of(&world), status::IN_FIGHT);
+    let (x, y, _) = place_of(&world, antharas);
+    assert_eq!((x, y), (FIGHT_PLACE.0, FIGHT_PLACE.1));
+}
+
+#[test]
+fn the_camera_shows_antharas_before_he_moves() {
+    let ((mut world, _db, _link), antharas) = resting_world();
+    let mut rx = player_at(&mut world, CID, PLAYER, IN_THE_NEST);
+    grand_boss::set_status(&mut world, ANTHARAS, status::WAITING);
+    drain(&mut rx);
+    antharas::obey_admin(&mut world, AdminOrder::SkipWaiting);
+    assert_eq!(sound_names(&drain(&mut rx)), ["BS02_A"]);
+
+    // The first number after the object id: the camera force, or the action.
+    let mut camera = Vec::new();
+    let mut actions = Vec::new();
+    for tick in 1..MOVIE_TICKS {
+        advance_ticks(&mut world, 1);
+        for packet in drain(&mut rx) {
+            let shown = |opcode| is_for(&packet, opcode, antharas);
+            let first_number = || i32::from_le_bytes(packet[5..9].try_into().unwrap());
+            if shown(server_packets::opcodes::SPECIAL_CAMERA) {
+                camera.push((tick, first_number()));
+            } else if shown(server_packets::opcodes::SOCIAL_ACTION) {
+                actions.push((tick, first_number()));
+            }
+        }
     }
-    (world, db, l)
-}
-
-fn spawned(world: &mut World) -> usize {
-    npc_oids_where(world, |n| n.npc_id == BEHEMOTH || n.npc_id == TERASQUE).len()
-}
-
-fn state(world: &World) -> AntharasMinions {
-    *world
-        .objects
-        .get_component::<AntharasMinions>(&ANTHARAS_OID)
-        .unwrap()
-}
-
-fn set_state(world: &mut World, count: i32, multiplier: i32) {
-    world
-        .objects
-        .add_components(&ANTHARAS_OID, AntharasMinions { count, multiplier });
-}
-
-/// The first wave is a **single pair** — the multiplier starts at 1, so
-/// Antharas opens gently and escalates.
-#[test]
-fn the_first_wave_is_one_pair() {
-    let (mut world, _db, _l) = antharas_world();
-    add_test_npc(&mut world, ANTHARAS_OID, ANTHARAS, "GrandBoss", 85, 0, 0, 0);
-    crate::game_loop::antharas::begin_waves(&mut world, ANTHARAS_OID);
-
-    world.force_roll(50); // > 10: the multiplier grows
-    crate::game_loop::antharas::handle_wave(&mut world, ANTHARAS_OID);
-    assert_eq!(spawned(&mut world), 2, "one Behemoth and one Tarask");
     assert_eq!(
-        state(&world).multiplier,
-        2,
-        "and the next wave will be bigger"
+        camera,
+        [(1, 700), (31, 700), (131, 3700), (133, 1100), (241, 1100)]
     );
+    assert_eq!(actions, [(131, 1), (183, 2)]);
+    let (x, y, _) = place_of(&world, antharas);
+    assert_eq!((x, y), (FIGHT_PLACE.0, FIGHT_PLACE.1));
+    assert!(!has_timer(&world, "CHECK_ATTACK"));
+
+    advance_world(&mut world, 20);
+    assert!(place_of(&world, antharas).0 < FIGHT_PLACE.0, "he walks");
+    assert!(has_timer(&world, "CHECK_ATTACK") && has_timer(&world, "SPAWN_MINION"));
 }
 
-/// **Waves grow to a cap of 4** (eight adds), not without bound.
 #[test]
-fn the_multiplier_stops_at_four() {
-    let (mut world, _db, _l) = antharas_world();
-    add_test_npc(&mut world, ANTHARAS_OID, ANTHARAS, "GrandBoss", 85, 0, 0, 0);
-    set_state(&mut world, 0, 4);
-
-    world.force_roll(50); // would grow, if it could
-    crate::game_loop::antharas::handle_wave(&mut world, ANTHARAS_OID);
-    assert_eq!(state(&world).multiplier, 4, "capped");
-    assert_eq!(spawned(&mut world), 8, "four pairs is the largest wave");
+fn antharas_mocks_a_hero() {
+    let is_mocked = |is_hero: bool, recognizes_hero: bool| {
+        let ((mut world, _db, _link), antharas, mut rx) = fight_world();
+        world.cfg.grand_boss.antharas_recognizes_hero = recognizes_hero;
+        let player = world.objects.get_component_mut::<Player>(&PLAYER).unwrap();
+        player.is_hero = is_hero;
+        drain(&mut rx);
+        fire_timer(&mut world, antharas, "START_MOVE");
+        let message = server_packets::opcodes::EX_SHOW_SCREEN_MESSAGE;
+        drain(&mut rx).iter().any(|packet| is_ex(packet, message))
+    };
+    assert!(is_mocked(true, true));
+    assert!(!is_mocked(false, true));
+    assert!(!is_mocked(true, false));
 }
 
-/// A low roll leaves the multiplier alone — growth is ~89% per wave, not
-/// guaranteed.
 #[test]
-fn a_low_roll_does_not_grow_the_wave() {
-    let (mut world, _db, _l) = antharas_world();
-    add_test_npc(&mut world, ANTHARAS_OID, ANTHARAS, "GrandBoss", 85, 0, 0, 0);
-    set_state(&mut world, 0, 1);
+fn the_skills_depend_on_health_and_on_where_the_target_stands() {
+    const EAST: i32 = 300;
+    const WEST: i32 = -300;
+    // Rolls: [mouth below 25 %], tail, [curse below 50 %], [jump below 75 %],
+    // meteor, breath, stronger attack (0 is yes), fear, which fear.
+    let cases: [(f64, i32, &[i32], i32); 19] = [
+        (1.0, EAST, &[99, 2], 5093),
+        (1.0, EAST, &[0, 2], 5093),
+        (1.0, EAST, &[99, 3, 5], 4111),
+        (1.0, EAST, &[99, 3, 6, 0], 4113),
+        (1.0, EAST, &[99, 3, 6, 1, 4, 0], 4108),
+        (1.0, EAST, &[99, 3, 6, 1, 4, 1], 5092),
+        (1.0, EAST, &[99, 3, 6, 1, 5], 4112),
+        (1.0, WEST, &[79], 4107),
+        (0.7, EAST, &[99, 9], 4106),
+        (0.7, EAST, &[99, 10, 4], 5093),
+        (0.7, EAST, &[99, 10, 5, 5], 4111),
+        (0.4, EAST, &[99, 0, 9], 4106),
+        (0.4, EAST, &[99, 99, 99, 6], 5093),
+        (0.4, WEST, &[99, 39], 4109),
+        (0.4, WEST, &[99, 40, 9], 4106),
+        (0.2, EAST, &[29], 4110),
+        (0.2, WEST, &[30, 79], 4107),
+        (0.2, WEST, &[30, 80, 39], 4109),
+        (0.2, EAST, &[30, 99, 99, 99, 9], 5093),
+    ];
+    let cast_on_himself = [4106, 4107, 4109];
+    for (health, offset, skill_rolls, expected) in cases {
+        let ((mut world, _db, _link), antharas, _rx) = fight_world();
+        let (x, y, z) = IN_THE_NEST;
+        relocate_npc(&mut world, antharas, x - offset, y, z, 0);
+        set_hp_ratio(&mut world, antharas, health);
+        stop_cast(&mut world, antharas);
 
-    world.force_roll(5); // not > 10
-    crate::game_loop::antharas::handle_wave(&mut world, ANTHARAS_OID);
-    assert_eq!(state(&world).multiplier, 1, "still one pair next time");
-}
+        world.force_rolls(HATE_AND_TARGET_ROLLS);
+        world.force_rolls(skill_rolls.iter().copied());
+        hit(&mut world, PLAYER, antharas, 10.0);
 
-/// **Near the cap, a full wave gives way to a single pair** — the ladder's
-/// second step, which keeps the population from overshooting 100.
-#[test]
-fn a_full_wave_gives_way_to_a_pair_near_the_cap() {
-    let (mut world, _db, _l) = antharas_world();
-    add_test_npc(&mut world, ANTHARAS_OID, ANTHARAS, "GrandBoss", 85, 0, 0, 0);
-    // multiplier 4 would want 8, but 100 - 8 = 92 and we are past it.
-    set_state(&mut world, 95, 4);
-
-    world.force_roll(5);
-    crate::game_loop::antharas::handle_wave(&mut world, ANTHARAS_OID);
-    assert_eq!(spawned(&mut world), 2, "one pair, not eight");
-    assert_eq!(state(&world).count, 97);
-}
-
-/// **At 98 the last slot is filled by a single, randomly chosen dragon** —
-/// the ladder's third step. Collapsing the ladder to "a pair if there's room
-/// for two" would stall the lair at 98 and lose this.
-#[test]
-fn the_last_slot_takes_one_random_dragon() {
-    let (mut world, _db, _l) = antharas_world();
-    add_test_npc(&mut world, ANTHARAS_OID, ANTHARAS, "GrandBoss", 85, 0, 0, 0);
-    set_state(&mut world, 98, 1);
-
-    world.force_roll(0); // picks Behemoth
-    world.force_roll(5);
-    crate::game_loop::antharas::handle_wave(&mut world, ANTHARAS_OID);
-    assert_eq!(spawned(&mut world), 1, "exactly one more");
-    assert_eq!(state(&world).count, 99, "filling the lair to 99");
-}
-
-/// At the cap, a wave adds nothing — but still rearms, so the fight recovers
-/// as adds are killed.
-#[test]
-fn a_full_lair_spawns_nothing_but_keeps_ticking() {
-    let (mut world, _db, _l) = antharas_world();
-    add_test_npc(&mut world, ANTHARAS_OID, ANTHARAS, "GrandBoss", 85, 0, 0, 0);
-    set_state(&mut world, 99, 1);
-
-    let before = world.scheduler.len();
-    world.force_roll(5);
-    crate::game_loop::antharas::handle_wave(&mut world, ANTHARAS_OID);
-    assert_eq!(spawned(&mut world), 0, "the lair is full");
-    assert_eq!(
-        world.scheduler.len(),
-        before + 1,
-        "and the next wave is still armed"
-    );
-}
-
-// ---------------------------------------------------------------------------
-// The entry cinematic (slice 17)
-// ---------------------------------------------------------------------------
-
-/// **Antharas chains, Valakas does not.** Each beat schedules exactly the next
-/// one, so at any moment only a single cinematic timer is pending — unlike
-/// Valakas, which arms all ten up front. Reusing the Valakas shape here would
-/// have quietly changed the timing model, so the difference is pinned.
-#[test]
-fn the_cinematic_is_a_chain_not_a_batch() {
-    let (mut world, _db, _l) = antharas_world();
-    add_test_npc(&mut world, ANTHARAS_OID, ANTHARAS, "GrandBoss", 85, 0, 0, 0);
-
-    let before = world.scheduler.len();
-    crate::game_loop::antharas::begin_cinematic(&mut world, ANTHARAS_OID);
-    assert_eq!(
-        world.scheduler.len() - before,
-        1,
-        "one beat armed, not five"
-    );
-}
-
-/// Each beat sends its camera shot and arms the next.
-#[test]
-fn each_beat_sends_a_shot_and_arms_the_next() {
-    let (mut world, _db, _l) = antharas_world();
-    let mut rx = ingame_caster(&mut world, 1, 9960, 0, 0);
-    add_test_npc(&mut world, ANTHARAS_OID, ANTHARAS, "GrandBoss", 85, 0, 0, 0);
-    while rx.try_recv().is_ok() {}
-
-    let before = world.scheduler.len();
-    crate::game_loop::antharas::handle_cinematic_step(&mut world, ANTHARAS_OID, 0);
-    assert_eq!(
-        drain_count(&mut rx, server_packets::opcodes::SPECIAL_CAMERA),
-        1,
-        "one camera shot"
-    );
-    assert_eq!(world.scheduler.len(), before + 1, "and the next beat armed");
-}
-
-/// **Beat 3 forks**: it roars *and* schedules a second social action 5.2 s
-/// later, independent of the camera chain — the only beat that arms two
-/// timers, which a uniform "each beat arms one" port would lose.
-#[test]
-fn the_third_beat_forks_a_second_social() {
-    let (mut world, _db, _l) = antharas_world();
-    let mut rx = ingame_caster(&mut world, 1, 9960, 0, 0);
-    add_test_npc(&mut world, ANTHARAS_OID, ANTHARAS, "GrandBoss", 85, 0, 0, 0);
-    while rx.try_recv().is_ok() {}
-
-    let before = world.scheduler.len();
-    crate::game_loop::antharas::handle_cinematic_step(&mut world, ANTHARAS_OID, 2);
-    assert_eq!(
-        world.scheduler.len(),
-        before + 2,
-        "the next beat *and* the forked social"
-    );
-    // `SocialAction` is 0x27 — the roar goes out with the shot, not only the
-    // deferred one 5.2 s later.
-    assert_eq!(
-        drain_count(&mut rx, server_packets::opcodes::SOCIAL_ACTION),
-        1,
-        "the roar accompanied the camera shot"
-    );
-}
-
-/// The forked social fires on its own, after the chain has moved on.
-#[test]
-fn the_forked_social_fires_independently() {
-    let (mut world, _db, _l) = antharas_world();
-    let mut rx = ingame_caster(&mut world, 1, 9960, 0, 0);
-    add_test_npc(&mut world, ANTHARAS_OID, ANTHARAS, "GrandBoss", 85, 0, 0, 0);
-    while rx.try_recv().is_ok() {}
-
-    crate::game_loop::antharas::handle_social(&mut world, ANTHARAS_OID);
-    assert_eq!(
-        drain_count(&mut rx, server_packets::opcodes::SOCIAL_ACTION),
-        1,
-        "the second social went out by itself"
-    );
-}
-
-/// The tail hands Antharas his AI back and **starts the minion waves** — so a
-/// boss standing in its lair un-engaged is not already spawning adds.
-#[test]
-fn the_cinematic_tail_starts_the_waves() {
-    let (mut world, _db, _l) = antharas_world();
-    add_test_npc(&mut world, ANTHARAS_OID, ANTHARAS, "GrandBoss", 85, 0, 0, 0);
-
-    // One past the last camera beat is `START_MOVE`.
-    crate::game_loop::antharas::handle_cinematic_step(&mut world, ANTHARAS_OID, 5);
-    assert!(
-        world
-            .objects
-            .get_component::<AntharasMinions>(&ANTHARAS_OID)
-            .is_some(),
-        "the wave state exists, so the waves are running"
-    );
-}
-
-/// Spawning Antharas runs the cinematic rather than going straight to waves —
-/// the ordering that keeps an un-engaged boss quiet.
-#[test]
-fn spawning_starts_the_cinematic_not_the_waves() {
-    let (mut world, _db, _l) = antharas_world();
-    add_test_npc(&mut world, ANTHARAS_OID, ANTHARAS, "GrandBoss", 85, 0, 0, 0);
-    crate::game_loop::antharas::begin_cinematic(&mut world, ANTHARAS_OID);
-
-    assert!(
-        world
-            .objects
-            .get_component::<AntharasMinions>(&ANTHARAS_OID)
-            .is_none(),
-        "no adds before the fight begins"
-    );
-}
-
-// ---------------------------------------------------------------------------
-// The entry gate (slice 18)
-// ---------------------------------------------------------------------------
-
-use crate::game_loop::antharas::{EntryVerdict, PORTAL_STONE};
-
-const LEADER: i32 = 9940;
-const MEMBER: i32 = 9941;
-
-fn gate_world() -> (World, db::CmdRx, UnboundedReceiver<LoginLinkCommand>) {
-    let (mut world, db, l) = antharas_world();
-    world.grand_bosses.insert(
-        ANTHARAS,
-        model::grand_boss::GrandBoss {
-            boss_id: ANTHARAS,
-            loc_x: 0,
-            loc_y: 0,
-            loc_z: 0,
-            heading: 0,
-            respawn_time: 0,
-            current_hp: 0.0,
-            current_mp: 0.0,
-            status: 0, // ALIVE — entry open
-        },
-    );
-    let mut t = crate::data::item_data::template::ItemTemplate::default();
-    t.item_id = PORTAL_STONE;
-    t.name = "Portal Stone".into();
-    t.is_stackable = true;
-    world.data.item_data.insert_for_test(t);
-    (world, db, l)
-}
-
-fn give_stone(world: &mut World, oid: i32) {
-    let World { data, objects, .. } = world;
-    objects
-        .get_component_mut::<Inventory>(&oid)
-        .unwrap()
-        .add_item(&data.item_data, 7_900_000 + oid, PORTAL_STONE, 1);
-}
-
-/// A solo player with a Portal Stone gets in.
-#[test]
-fn a_solo_player_with_a_stone_is_admitted() {
-    let (mut world, _db, _l) = gate_world();
-    let _rx = ingame_caster(&mut world, 1, LEADER, 0, 0);
-    give_stone(&mut world, LEADER);
-
-    assert_eq!(
-        crate::game_loop::antharas::try_enter(&mut world, LEADER),
-        EntryVerdict::Admitted(vec![LEADER])
-    );
-}
-
-/// Without the stone, nobody enters.
-#[test]
-fn no_stone_no_entry() {
-    let (mut world, _db, _l) = gate_world();
-    let _rx = ingame_caster(&mut world, 1, LEADER, 0, 0);
-
-    assert_eq!(
-        crate::game_loop::antharas::try_enter(&mut world, LEADER),
-        EntryVerdict::NoStone
-    );
-}
-
-/// A dead or already-fighting Antharas refuses everyone, stone or not — and
-/// **before** the stone is even checked, so the player is told the real reason.
-#[test]
-fn the_boss_state_is_checked_before_the_ticket() {
-    for (status, expected) in [
-        (3, EntryVerdict::BossDead),
-        (2, EntryVerdict::AlreadyFighting),
-    ] {
-        let (mut world, _db, _l) = gate_world();
-        let _rx = ingame_caster(&mut world, 1, LEADER, 0, 0);
-        // No stone: if the ladder were reordered this would report NoStone.
-        world.grand_bosses.get_mut(&ANTHARAS).unwrap().status = status;
-
+        let target = if cast_on_himself.contains(&expected) {
+            antharas
+        } else {
+            PLAYER
+        };
         assert_eq!(
-            crate::game_loop::antharas::try_enter(&mut world, LEADER),
-            expected
+            cast_of(&world, antharas),
+            Some((expected, target)),
+            "at {health} of his health, rolls {skill_rolls:?}"
         );
     }
 }
 
-/// **Only the leader may bring a group in.** A member who talks to the Heart
-/// is refused rather than entering alone.
-#[test]
-fn a_party_member_cannot_let_the_group_in() {
-    let (mut world, _db, _l) = gate_world();
-    let _rx = ingame_caster(&mut world, 1, LEADER, 0, 0);
-    let _rx2 = ingame_caster(&mut world, 2, MEMBER, 20, 0);
-    make_party(&mut world, &[LEADER, MEMBER], LootRule::FindersKeepers);
-    give_stone(&mut world, MEMBER);
+const NORMAL_ATTACK_ROLLS: [i32; 5] = [99, 99, 99, 1, 99];
 
-    assert_eq!(
-        crate::game_loop::antharas::try_enter(&mut world, MEMBER),
-        EntryVerdict::NotLeader
-    );
+fn next_target(world: &mut World, antharas: i32, target_roll: i32) -> Option<i32> {
+    let rolls = [&[target_roll], &NORMAL_ATTACK_ROLLS[..]].concat();
+    next_cast(world, antharas, &rolls).map(|(_, target)| target)
 }
 
-/// The leader brings the party — but **only members gathered at the Heart**.
-#[test]
-fn the_leader_brings_only_nearby_members() {
-    let (mut world, _db, _l) = gate_world();
-    let _rx = ingame_caster(&mut world, 1, LEADER, 0, 0);
-    let _rx2 = ingame_caster(&mut world, 2, MEMBER, 20, 0);
-    let straggler = MEMBER + 1;
-    let _rx3 = ingame_caster(&mut world, 3, straggler, 0, 0);
-    world
-        .objects
-        .get_component_mut::<Position>(&straggler)
-        .unwrap()
-        .x = 500_000;
-    make_party(
-        &mut world,
-        &[LEADER, MEMBER, straggler],
-        LootRule::FindersKeepers,
-    );
-    give_stone(&mut world, LEADER);
+fn set_dead(world: &mut World, player: i32) {
+    let vitals = world.objects.get_component_mut::<Vitals>(&player).unwrap();
+    vitals.dead = true;
+}
 
-    match crate::game_loop::antharas::try_enter(&mut world, LEADER) {
-        EntryVerdict::Admitted(v) => {
-            assert!(
-                v.contains(&LEADER) && v.contains(&MEMBER),
-                "the gathered two came"
-            );
-            assert!(!v.contains(&straggler), "the one who wandered off did not");
-        }
-        other => panic!("expected admission, got {other:?}"),
+/// Each `(player, damage)` hits Antharas once, from near.
+fn fight_with_attackers(attackers: &[(i32, f64)]) -> (BossWorld, i32) {
+    let ((mut world, db, link), antharas, _rx) = fight_world();
+    let (x, y, z) = IN_THE_NEST;
+    relocate_npc(&mut world, antharas, x - 300, y, z, 0);
+    for (client_id, &(player, damage)) in (CID + 1..).zip(attackers) {
+        let _rx = player_at(&mut world, client_id, player, IN_THE_NEST);
+        world.force_rolls(HATE_AND_TARGET_ROLLS);
+        world.force_rolls(NORMAL_ATTACK_ROLLS);
+        stop_cast(&mut world, antharas);
+        hit(&mut world, player, antharas, damage);
+        world.clear_forced_rolls();
+    }
+    ((world, db, link), antharas)
+}
+
+#[test]
+fn antharas_attacks_the_most_dangerous_of_three_attackers() {
+    const WEAK: i32 = 9001;
+    const STRONG: i32 = 9002;
+    const MIDDLE: i32 = 9003;
+    const LATE: i32 = 9004;
+    let ((mut world, _db, _link), antharas) =
+        fight_with_attackers(&[(WEAK, 10.0), (STRONG, 30.0), (MIDDLE, 20.0), (LATE, 5.0)]);
+
+    assert_eq!(next_target(&mut world, antharas, 99), Some(STRONG));
+    set_dead(&mut world, STRONG);
+    assert_eq!(next_target(&mut world, antharas, 99), Some(MIDDLE));
+    let (x, y, z) = FAR_FROM_THE_NEST;
+    teleport_player(&mut world, MIDDLE, x, y, z);
+    // The late attacker took the place of the weakest one.
+    assert_eq!(next_target(&mut world, antharas, 99), Some(LATE));
+    set_dead(&mut world, LATE);
+    assert_eq!(next_target(&mut world, antharas, 99), None);
+}
+
+#[test]
+fn seven_times_in_ten_antharas_turns_to_another_attacker() {
+    const STRONG: i32 = 9001;
+    const WEAK: i32 = 9002;
+    let ((mut world, _db, _link), antharas) = fight_with_attackers(&[(STRONG, 30.0), (WEAK, 10.0)]);
+    assert_eq!(next_target(&mut world, antharas, 70), Some(STRONG));
+    assert_eq!(next_target(&mut world, antharas, 69), Some(STRONG));
+    assert_eq!(next_target(&mut world, antharas, 70), Some(WEAK));
+}
+
+#[test]
+fn who_hits_antharas_outside_the_fight_is_sent_away() {
+    let ((mut world, _db, _link), antharas) = resting_world();
+    let _rx = player_at(&mut world, CID, PLAYER, IN_THE_NEST);
+    hit(&mut world, PLAYER, antharas, 10.0);
+    let (x, y, _) = place_of(&world, PLAYER);
+    assert_eq!((x, y), CHEATER_EXIT);
+
+    let ((mut world, _db, _link), antharas, _rx) = fight_world();
+    hit(&mut world, PLAYER, antharas, 10.0);
+    let (x, y, _) = place_of(&world, PLAYER);
+    assert_eq!((x, y), (IN_THE_NEST.0, IN_THE_NEST.1));
+    let (x, y, z) = FAR_FROM_THE_NEST;
+    teleport_player(&mut world, PLAYER, x, y, z);
+    hit(&mut world, PLAYER, antharas, 10.0);
+    let (x, y, _) = place_of(&world, PLAYER);
+    assert_eq!((x, y), CHEATER_EXIT);
+}
+
+#[test]
+fn the_weaker_antharas_is_the_stronger_he_regenerates() {
+    let ((mut world, _db, _link), antharas) = resting_world();
+    for (health, skill) in [(0.75, 4125), (0.74, 4239), (0.49, 4240), (0.24, 4241)] {
+        stop_cast(&mut world, antharas);
+        set_hp_ratio(&mut world, antharas, health);
+        fire_timer(&mut world, antharas, "SET_REGEN");
+        assert_eq!(cast_of(&world, antharas), Some((skill, antharas)));
+    }
+    assert!(has_timer(&world, "SET_REGEN"));
+}
+
+#[test]
+fn below_half_of_his_health_a_behemoth_comes_every_90_minutes() {
+    let ((mut world, _db, _link), antharas, _rx) = fight_world();
+    let mut behemoths_after = |health: f64, minutes: u64| {
+        world.tick += minutes * TICKS_PER_MINUTE;
+        set_hp_ratio(&mut world, antharas, health);
+        fire_timer(&mut world, antharas, "SPAWN_MINION");
+        npc_count(&mut world, BEHEMOTH)
+    };
+    assert_eq!(behemoths_after(0.5, 0), 0);
+    assert_eq!(behemoths_after(0.49, 0), 1);
+    assert_eq!(behemoths_after(0.49, 89), 1);
+    assert_eq!(behemoths_after(0.49, 1), 2);
+}
+
+#[test]
+fn the_raid_is_sent_away_after_15_minutes_without_an_attack() {
+    let ((mut world, _db, _link), antharas, _rx) = fight_world();
+    set_hp_ratio(&mut world, antharas, 0.4);
+    fire_timer(&mut world, antharas, "SPAWN_MINION");
+    hit(&mut world, PLAYER, antharas, 10.0);
+
+    world.tick += 15 * TICKS_PER_MINUTE;
+    fire_timer(&mut world, antharas, "CHECK_ATTACK");
+    assert_eq!(status_of(&world), status::IN_FIGHT);
+
+    world.tick += 1;
+    fire_timer(&mut world, antharas, "CHECK_ATTACK");
+    assert_eq!(status_of(&world), status::ALIVE);
+    assert!(is_near_giran(&world, PLAYER));
+    assert_eq!(npc_count(&mut world, BEHEMOTH), 0);
+    let (x, y, _) = place_of(&world, antharas);
+    assert_eq!((x, y), (RESTING_PLACE.0, RESTING_PLACE.1));
+    for timer in ["CHECK_ATTACK", "SPAWN_MINION", "SET_REGEN"] {
+        assert!(!has_timer(&world, timer), "{timer} goes on");
     }
 }
 
-/// **A group that would overfill the lair is refused outright**, not admitted
-/// up to the limit — a raid is never split in half by the doorway.
-///
-/// Reached via `try_enter_with_occupancy`, which exists precisely so this rung
-/// is testable: filling a 200-player lair for real is impractical, and a branch
-/// no test can reach is a branch nothing checks.
 #[test]
-fn a_group_too_large_for_the_remaining_room_is_refused() {
-    let (mut world, _db, _l) = gate_world();
-    let _rx = ingame_caster(&mut world, 1, LEADER, 0, 0);
-    let _rx2 = ingame_caster(&mut world, 2, MEMBER, 20, 0);
-    make_party(&mut world, &[LEADER, MEMBER], LootRule::FindersKeepers);
-    give_stone(&mut world, LEADER);
+fn the_death_of_antharas_opens_the_way_out_for_15_minutes() {
+    let ((mut world, _db, _link), antharas, mut rx) = fight_world();
+    let _other_rx = player_at(&mut world, 2, 9993, IN_THE_NEST);
+    set_hp_ratio(&mut world, antharas, 0.4);
+    fire_timer(&mut world, antharas, "SPAWN_MINION");
+    drain(&mut rx);
 
-    // 199 already inside: room for one, and the party is two.
-    assert_eq!(
-        crate::game_loop::antharas::try_enter_with_occupancy(&mut world, LEADER, 199),
-        EntryVerdict::LairFull,
-        "refused outright rather than admitting only the leader"
-    );
-    // Room for both, and they get in.
-    assert!(matches!(
-        crate::game_loop::antharas::try_enter_with_occupancy(&mut world, LEADER, 198),
-        EntryVerdict::Admitted(_)
-    ));
-}
+    kill(&mut world, antharas, PLAYER);
 
-/// A full lair refuses before anything else is considered.
-#[test]
-fn a_full_lair_refuses_immediately() {
-    let (mut world, _db, _l) = gate_world();
-    let _rx = ingame_caster(&mut world, 1, LEADER, 0, 0);
-    give_stone(&mut world, LEADER);
-
-    assert_eq!(
-        crate::game_loop::antharas::try_enter_with_occupancy(&mut world, LEADER, 200),
-        EntryVerdict::LairFull
-    );
-}
-
-// ---------------------------------------------------------------------------
-// Skill selection (slice 19)
-// ---------------------------------------------------------------------------
-
-use crate::game_loop::antharas::Choice;
-
-const ANTH_JUMP: i32 = 4106;
-const ANTH_TAIL: i32 = 4107;
-const ANTH_DEBUFF: i32 = 4109;
-const ANTH_MOUTH: i32 = 4110;
-const ANTH_NORM_ATTACK: i32 = 4112;
-const ATTACKER: i32 = 9950;
-
-/// Antharas at the origin, and a target placed by hand so the arcs are exact.
-fn skill_world(target_at: (i32, i32)) -> (World, db::CmdRx, UnboundedReceiver<LoginLinkCommand>) {
-    let (mut world, db, l) = antharas_world();
-    add_test_npc(&mut world, ANTHARAS_OID, ANTHARAS, "GrandBoss", 85, 0, 0, 0);
-    add_test_npc(
-        &mut world,
-        ATTACKER,
-        BEHEMOTH,
-        "Monster",
-        80,
-        target_at.0,
-        target_at.1,
-        0,
-    );
-    (world, db, l)
-}
-
-fn wound_to(world: &mut World, fraction: f64) {
-    let v = world
-        .objects
-        .get_component_mut::<Vitals>(&ANTHARAS_OID)
-        .unwrap();
-    v.cur_hp = v.max_hp as f64 * fraction;
-}
-
-/// Force a run of rolls, then choose.
-fn choose(world: &mut World, rolls: &[i32]) -> Option<Choice> {
-    for r in rolls {
-        world.force_roll(*r);
+    let packets = drain(&mut rx);
+    assert!(sound_names(&packets).contains(&"BS01_D".to_string()));
+    let camera = server_packets::opcodes::SPECIAL_CAMERA;
+    assert!(packets.iter().any(|p| is_for(p, camera, antharas)));
+    assert_eq!(status_of(&world), status::DEAD);
+    assert_eq!(npc_count(&mut world, BEHEMOTH), 0);
+    for timer in ["CHECK_ATTACK", "SPAWN_MINION", "SET_REGEN"] {
+        assert!(!has_timer(&world, timer), "{timer} goes on");
     }
-    crate::game_loop::antharas::choose_skill(world, ANTHARAS_OID, ATTACKER)
+
+    let cube = npcs_of(&mut world, TELEPORT_CUBE)[0];
+    click(&mut world, cube, "EXIT");
+    assert!(is_near_giran(&world, PLAYER));
+
+    advance_ticks(&mut world, 15 * TICKS_PER_MINUTE - 1);
+    assert!(!is_near_giran(&world, 9993));
+    advance_ticks(&mut world, 2);
+    assert!(is_near_giran(&world, 9993));
+    assert_eq!(npc_count(&mut world, TELEPORT_CUBE), 0);
 }
 
-/// **The tail sweep is gated on an absolute world angle, not on Antharas's
-/// facing.** Java compares `calculateDirectionTo(target)` — plain `atan2` —
-/// against a window around 180°, and never subtracts his heading. So the sweep
-/// lands on a target due **west** of him whichever way he is turned.
-///
-/// This reads like a rear-arc check that lost its heading term, but the
-/// datapack is the specification and "fixing" it would change how often the
-/// tail lands. Pinned here so a later reader can see it is deliberate.
 #[test]
-fn the_tail_sweep_is_gated_on_world_west_not_on_facing() {
-    // Due west, well inside 1423 units.
-    let (mut world, _db, _l) = skill_world((-800, 0));
-    world
-        .objects
-        .get_component_mut::<Position>(&ANTHARAS_OID)
-        .unwrap()
-        .heading = 0; // facing east
-    let c = choose(&mut world, &[0]).unwrap();
-    assert_eq!(
-        c.skill_id, ANTH_TAIL,
-        "west of him: the tail lands even facing away"
-    );
+fn nobody_escapes_from_the_nest_during_the_fight() {
+    const UNSTUCK: i32 = 52;
+    let is_escaping = |world: &mut World| {
+        user_commands::handle_bypass_user_cmd(world, CID, &user_cmd_body(UNSTUCK));
+        cast_of(world, PLAYER).is_some()
+    };
+    let ((mut world, _db, _link), _antharas, _rx) = fight_world();
+    let vitals = world.objects.get_component_mut::<Vitals>(&PLAYER).unwrap();
+    vitals.cur_hp = 100.0;
 
-    // Same distance, due east — the mirror position, and no tail.
-    let (mut world, _db, _l) = skill_world((800, 0));
-    world
-        .objects
-        .get_component_mut::<Position>(&ANTHARAS_OID)
-        .unwrap()
-        .heading = 32_768; // facing west
-    let c = choose(&mut world, &[0, 99, 99, 99, 99, 1, 99]).unwrap();
-    assert_ne!(
-        c.skill_id, ANTH_TAIL,
-        "east of him: no tail, however he faces"
-    );
+    assert!(!is_escaping(&mut world));
+    antharas::obey_admin(&mut world, AdminOrder::AbortFight);
+    let (x, y, z) = IN_THE_NEST;
+    teleport_player(&mut world, PLAYER, x, y, z);
+    assert!(is_escaping(&mut world));
+
+    let ((world, _db, _link), _antharas, _rx) = fight_world();
+    assert!(antharas::is_locked_in_nest(&world, PLAYER));
 }
 
-/// The arc gate is a **distance-and-angle pair**: the wide window is short
-/// ranged and the narrow one reaches further. A target 1000 units west is
-/// inside the far window; the same target at 1500 is outside both.
 #[test]
-fn the_tail_arc_has_two_windows() {
-    for (x, expect_tail) in [(-1000, true), (-1500, false)] {
-        let (mut world, _db, _l) = skill_world((x, 0));
-        let c = choose(&mut world, &[0, 99, 99, 99, 99, 1, 99]).unwrap();
-        assert_eq!(c.skill_id == ANTH_TAIL, expect_tail, "target at x={x}");
+fn antharas_obeys_a_gm_only_at_the_right_moment() {
+    use AdminOrder::*;
+    let ((mut world, _db, _link), antharas) = resting_world();
+    let _rx = player_at(&mut world, CID, PLAYER, IN_THE_NEST);
+    world.data.admin = crate::data::AdminData::load_from(crate::data::DIST_GAME);
+    let _gm_rx = ingame_player_access(&mut world, 2, 9993, 100);
+    let (x, y, z) = IN_THE_NEST;
+    teleport_player(&mut world, 9993, x, y, z);
+
+    for order in [SkipWaiting, Respawn, DespawnMinions, AbortFight] {
+        let answer = antharas::obey_admin(&mut world, order);
+        assert!(answer.contains("You can't"), "{answer}");
     }
+
+    grand_boss::set_status(&mut world, ANTHARAS, status::WAITING);
+    antharas::obey_admin(&mut world, SkipWaiting);
+    assert_eq!(status_of(&world), status::IN_FIGHT);
+    set_hp_ratio(&mut world, antharas, 0.4);
+    fire_timer(&mut world, antharas, "SPAWN_MINION");
+    antharas::obey_admin(&mut world, DespawnMinions);
+    assert_eq!(npc_count(&mut world, BEHEMOTH), 0);
+
+    antharas::obey_admin(&mut world, AbortFight);
+    assert_eq!(status_of(&world), status::ALIVE);
+    assert!(is_near_giran(&world, PLAYER));
+    assert!(!is_near_giran(&world, 9993), "the GM stays");
 }
 
-/// **The curse only exists below half health.** A party that has seen Curse of
-/// Antharas has burnt him past 50% — above it the branch is not even rolled.
 #[test]
-fn the_curse_is_a_below_half_health_skill() {
-    // Inside the debuff arc (west, 400 units) but outside the tail's far
-    // window, so the tail cannot pre-empt it.
-    let angles = |w: &mut World| choose(w, &[99, 0]);
+fn a_gm_brings_antharas_back_and_his_next_death_lasts_its_full_time() {
+    let ((mut world, _db, _link), antharas, _rx) = fight_world();
+    kill(&mut world, antharas, PLAYER);
+    antharas::obey_admin(&mut world, AdminOrder::Respawn);
+    assert_eq!(status_of(&world), status::ALIVE);
+    let second = grand_boss::find_alive(&world, ANTHARAS).unwrap();
+    assert_ne!(second, antharas);
 
-    let (mut world, _db, _l) = skill_world((-400, -100));
-    wound_to(&mut world, 0.4);
+    kill(&mut world, second, PLAYER);
+    grand_boss::handle_respawn_timer(&mut world, ANTHARAS);
     assert_eq!(
-        angles(&mut world).unwrap().skill_id,
-        ANTH_DEBUFF,
-        "below half: cursed"
+        status_of(&world),
+        status::DEAD,
+        "the timer of his first death"
     );
 
-    let (mut world, _db, _l) = skill_world((-400, -100));
-    wound_to(&mut world, 0.6);
-    assert_ne!(
-        angles(&mut world).unwrap().skill_id,
-        ANTH_DEBUFF,
-        "above half: never"
-    );
+    let record = world.grand_bosses.get_mut(&ANTHARAS).unwrap();
+    record.respawn_time = commons::util::now_millis();
+    grand_boss::handle_respawn_timer(&mut world, ANTHARAS);
+    assert_eq!(status_of(&world), status::ALIVE);
 }
 
-/// **Below 25% he leads with the Breath Attack**, before distance or angle is
-/// consulted at all — the one skill that opens a band rather than closing it.
 #[test]
-fn the_breath_attack_opens_the_final_band() {
-    let (mut world, _db, _l) = skill_world((5000, 5000)); // far away, out of every arc
-    wound_to(&mut world, 0.1);
-    assert_eq!(choose(&mut world, &[0]).unwrap().skill_id, ANTH_MOUTH);
+fn a_restart_resumes_what_antharas_was_doing() {
+    let boot = |status: i32, respawn_time: i64| {
+        let mut record = boss_record(ANTHARAS, IN_THE_NEST);
+        record.status = status;
+        record.respawn_time = respawn_time;
+        record.current_hp = 4242.0;
+        let (mut world, _db, _link) = world_booted_with(record);
+        let antharas = find_npc_object_id(&mut world, ANTHARAS);
+        let place = antharas.map(|oid| place_of(&world, oid));
+        (world, place.map(|(x, y, _)| (x, y)))
+    };
+    let resting_place = Some((RESTING_PLACE.0, RESTING_PLACE.1));
 
-    // At 26% the same roll gets nothing of the sort.
-    let (mut world, _db, _l) = skill_world((5000, 5000));
-    wound_to(&mut world, 0.26);
-    assert_ne!(choose(&mut world, &[0]).unwrap().skill_id, ANTH_MOUTH);
-}
+    let (world, place) = boot(status::ALIVE, 0);
+    assert_eq!(place, resting_place);
+    let antharas = grand_boss::find_alive(&world, ANTHARAS).unwrap();
+    assert_eq!(nvit(&world, antharas).cur_hp, 4242.0);
+    assert!(!has_timer(&world, "SPAWN_ANTHARAS") && !has_timer(&world, "CHECK_ATTACK"));
 
-/// Every roll missing falls through to the ordinary attack, in **all four
-/// bands** — the ladder always yields something.
-#[test]
-fn every_band_falls_back_to_the_ordinary_attack() {
-    for fraction in [1.0, 0.6, 0.4, 0.1] {
-        let (mut world, _db, _l) = skill_world((5000, 5000));
-        wound_to(&mut world, fraction);
-        let c = choose(&mut world, &[99; 12]).unwrap();
-        assert_eq!(c.skill_id, ANTH_NORM_ATTACK, "at {fraction} health");
-        assert!(!c.on_self, "the ordinary attack is aimed at the target");
-    }
-}
+    let (world, place) = boot(status::WAITING, 0);
+    assert_eq!(place, resting_place);
+    assert!(has_timer(&world, "SPAWN_ANTHARAS"));
 
-/// **The areas are cast on Antharas himself.** Java's `castOnTarget == false`
-/// means the tail sweep, the curse and the stomp take *him* as their target —
-/// they are centred on the boss, not on the player who drew them. Dropping
-/// that distinction would make each of them a single-target hit.
-#[test]
-fn the_area_skills_are_cast_on_antharas_himself() {
-    let (mut world, _db, _l) = skill_world((-800, 0));
-    assert!(choose(&mut world, &[0]).unwrap().on_self, "tail");
+    let (world, place) = boot(status::IN_FIGHT, 0);
+    assert_eq!(place, Some((IN_THE_NEST.0, IN_THE_NEST.1)));
+    assert!(has_timer(&world, "CHECK_ATTACK") && has_timer(&world, "SPAWN_MINION"));
 
-    let (mut world, _db, _l) = skill_world((-400, -100));
-    wound_to(&mut world, 0.4);
-    assert!(choose(&mut world, &[99, 0]).unwrap().on_self, "curse");
+    let an_hour_from_now = commons::util::now_millis() + 3_600_000;
+    let (mut world, place) = boot(status::DEAD, an_hour_from_now);
+    assert_eq!(place, None);
+    assert_eq!(status_of(&world), status::DEAD);
+    grand_boss::handle_grand_boss_respawn(&mut world, ANTHARAS);
+    assert_eq!(status_of(&world), status::ALIVE);
 
-    // The stomp: inside 1100 units but out of both arcs (due east).
-    let (mut world, _db, _l) = skill_world((900, 0));
-    wound_to(&mut world, 0.4);
-    let c = choose(&mut world, &[99, 99, 0]).unwrap();
-    assert_eq!(c.skill_id, ANTH_JUMP);
-    assert!(c.on_self, "stomp");
-}
-
-/// **The end of the chain: a hit actually makes him cast.**
-///
-/// `manage_skills` and its Baium twin choose a skill; nothing called either
-/// until this slice, so both bosses decided into the void and only ever swung.
-/// This test goes through the real damage hook and asserts a `MagicSkillUse`
-/// leaves the server — it fails against the previous commit.
-#[test]
-fn a_hit_makes_antharas_cast() {
-    let (mut world, _db, _l) = antharas_world();
-    fighting_antharas(&mut world); // the damage hook only runs mid-fight
-    let mut rx = ingame_caster(&mut world, 1, ATTACKER, -800, 0);
-    add_test_npc(&mut world, ANTHARAS_OID, ANTHARAS, "GrandBoss", 85, 0, 0, 0);
-    {
-        let v = world
-            .objects
-            .get_component_mut::<Vitals>(&ANTHARAS_OID)
-            .unwrap();
-        v.max_mp = 10_000;
-        v.cur_mp = 10_000.0;
-    }
-    world.data.skill_data.insert_for_test(Skill {
-        id: ANTH_TAIL,
-        level: 1,
-        ..Default::default()
-    });
-    while rx.try_recv().is_ok() {}
-
-    // No jitter, then the tail's opening roll.
-    world.force_roll(0);
-    world.force_roll(0);
-    world.force_roll(0);
-    crate::game_loop::antharas::on_antharas_damage(&mut world, ANTHARAS_OID, ATTACKER, 500, true);
-
-    let casts = drain_count(&mut rx, server_packets::opcodes::MAGIC_SKILL_USE); // MagicSkillUse
-    assert_eq!(casts, 1, "the damage hook chose a skill and cast it");
-}
-
-/// He does not start a second cast while one is running — Java's
-/// `if (npc.isCastingNow()) return`, which is what makes calling `manageSkills`
-/// on *every* hit safe.
-#[test]
-fn a_second_hit_mid_cast_starts_nothing() {
-    let (mut world, _db, _l) = antharas_world();
-    fighting_antharas(&mut world); // the damage hook only runs mid-fight
-    let mut rx = ingame_caster(&mut world, 1, ATTACKER, -800, 0);
-    add_test_npc(&mut world, ANTHARAS_OID, ANTHARAS, "GrandBoss", 85, 0, 0, 0);
-    {
-        let v = world
-            .objects
-            .get_component_mut::<Vitals>(&ANTHARAS_OID)
-            .unwrap();
-        v.max_mp = 10_000;
-        v.cur_mp = 10_000.0;
-    }
-    world.data.skill_data.insert_for_test(Skill {
-        id: ANTH_TAIL,
-        level: 1,
-        hit_time: 5_000,
-        ..Default::default()
-    });
-    for _ in 0..3 {
-        world.force_roll(0);
-    }
-    crate::game_loop::antharas::on_antharas_damage(&mut world, ANTHARAS_OID, ATTACKER, 500, true);
-    while rx.try_recv().is_ok() {}
-
-    for _ in 0..3 {
-        world.force_roll(0);
-    }
-    crate::game_loop::antharas::on_antharas_damage(&mut world, ANTHARAS_OID, ATTACKER, 500, true);
-    let casts = drain_count(&mut rx, server_packets::opcodes::MAGIC_SKILL_USE); // MagicSkillUse
-    assert_eq!(casts, 0, "still casting the first");
-}
-
-// ---------------------------------------------------------------------------
-// Slice 20: the entry flow wired — Heart of Warding → WAITING → SPAWN.
-// ---------------------------------------------------------------------------
-
-const DIST_GAME: &str = crate::data::DIST_GAME;
-
-/// The full arc: an admitted player is teleported in, WAITING is set, and the
-/// clock is NOT restarted by a second entrant — the boss takes the platform
-/// exactly one window after the FIRST entry, crossing regions, flipping
-/// IN_FIGHT, sounding the lair and arming the camera chain.
-#[test]
-fn the_heart_admits_waits_and_spawns_antharas() {
-    let (mut world, _db, _l) = gate_world();
-    world.data.zone_data = crate::data::zone_data::ZoneData::load_from(DIST_GAME);
-    let mut rx = ingame_caster(&mut world, 1, LEADER, 0, 0);
-    let mut rx2 = ingame_caster(&mut world, 2, MEMBER, 10, 0);
-    give_stone(&mut world, LEADER);
-    give_stone(&mut world, MEMBER);
-    add_test_npc(&mut world, ANTHARAS_OID, ANTHARAS, "GrandBoss", 85, 0, 0, 0);
-    while rx.try_recv().is_ok() {}
-    while rx2.try_recv().is_ok() {}
-
-    assert_eq!(
-        crate::game_loop::antharas::heart_enter(&mut world, LEADER),
-        None,
-        "admitted"
-    );
-    let pos = world
-        .objects
-        .get_component::<Position>(&LEADER)
-        .copied()
-        .unwrap();
-    assert!(
-        (179700..=180400).contains(&pos.x)
-            && (113800..=115900).contains(&pos.y)
-            && (pos.z - -7709).abs() < 100,
-        "teleported into the nest: {pos:?}"
-    );
-    assert_eq!(
-        crate::game_loop::grand_boss::status(&world, ANTHARAS),
-        Some(1),
-        "WAITING"
-    );
-
-    // Half the 20-minute window passes; a second player enters. The clock
-    // must NOT restart.
-    advance_ticks(&mut world, 10 * 60 * 10);
-    assert_eq!(
-        crate::game_loop::antharas::heart_enter(&mut world, MEMBER),
-        None,
-        "second entrant admitted"
-    );
-    assert_eq!(
-        crate::game_loop::grand_boss::status(&world, ANTHARAS),
-        Some(1),
-        "still WAITING"
-    );
-
-    // The remaining half elapses → SPAWN_ANTHARAS fires off the FIRST clock.
-    advance_ticks(&mut world, 10 * 60 * 10 + 5);
-    assert_eq!(
-        crate::game_loop::grand_boss::status(&world, ANTHARAS),
-        Some(2),
-        "IN_FIGHT"
-    );
-    let boss_pos = world
-        .objects
-        .get_component::<Position>(&ANTHARAS_OID)
-        .copied()
-        .unwrap();
-    assert_eq!(
-        (boss_pos.x, boss_pos.y, boss_pos.z),
-        (181323, 114850, -7623),
-        "on the platform"
-    );
-    // The region index followed the cross-region teleport.
-    let new_region = crate::world::region_of(181323, 114850);
-    assert!(
-        world
-            .npc_regions
-            .get(&new_region)
-            .is_some_and(|ids| ids.contains(&ANTHARAS_OID)),
-        "region index moved with him"
-    );
-    let old_region = crate::world::region_of(0, 0);
-    assert!(
-        !world
-            .npc_regions
-            .get(&old_region)
-            .is_some_and(|ids| ids.contains(&ANTHARAS_OID)),
-        "and left the old cell"
-    );
-    // The lair heard BS02_A — the entrants stand inside the lair zone, and
-    // PlaySound carries the name as UTF-16.
-    let mut heard = Vec::new();
-    while let Ok(p) = rx.try_recv() {
-        heard.push(p);
-    }
-    let sound: Vec<u8> = "BS02_A"
-        .encode_utf16()
-        .flat_map(|u| u.to_le_bytes())
-        .collect();
-    assert!(
-        heard
-            .iter()
-            .any(|p| p.first() == Some(&server_packets::opcodes::PLAY_SOUND)
-                && p.windows(sound.len()).any(|w| w == sound)),
-        "the lair player heard BS02_A"
-    );
-}
-
-/// The refusal htmls: a dead Antharas answers 13001-01, a stoneless visitor
-/// 13001-03 — the ladder's verdicts drive the window the player reads.
-#[test]
-fn the_heart_serves_the_refusal_htmls() {
-    let (mut world, _db, _l) = gate_world();
-    let _rx = ingame_caster(&mut world, 1, LEADER, 0, 0);
-
-    assert_eq!(
-        crate::game_loop::antharas::heart_enter(&mut world, LEADER),
-        Some("13001-03.html"),
-        "no stone"
-    );
-    world.grand_bosses.get_mut(&ANTHARAS).unwrap().status = 3;
-    assert_eq!(
-        crate::game_loop::antharas::heart_enter(&mut world, LEADER),
-        Some("13001-01.html"),
-        "dead boss wins over the missing stone"
-    );
-}
-
-/// The Teleportation Cubic sends a player to the Giran side.
-#[test]
-fn the_cubic_teleports_out() {
-    let (mut world, _db, _l) = gate_world();
-    let _rx = ingame_caster(&mut world, 1, LEADER, 0, 0);
-
-    crate::game_loop::antharas::teleport_out(&mut world, LEADER);
-    let pos = world
-        .objects
-        .get_component::<Position>(&LEADER)
-        .copied()
-        .unwrap();
-    assert!(
-        (79800..=80400).contains(&pos.x)
-            && (151200..=152300).contains(&pos.y)
-            && (pos.z - -3534).abs() < 100,
-        "out to Giran: {pos:?}"
-    );
-}
-
-/// The status-model fix: a killed Antharas stores DEAD as **3** (not the
-/// two-state 1, which the four-state ladder reads as WAITING), entry refuses
-/// it as BossDead, and the boot branch still recognises 3 as dead — an
-/// elapsed window respawns him.
-#[test]
-fn a_dead_antharas_stores_three_and_still_respawns() {
-    let (mut world, _db, _l) = gate_world();
-    let _rx = ingame_caster(&mut world, 1, LEADER, 0, 0);
-    give_stone(&mut world, LEADER);
-
-    crate::game_loop::grand_boss::on_grand_boss_killed(&mut world, ANTHARAS);
-    assert_eq!(
-        crate::game_loop::grand_boss::status(&world, ANTHARAS),
-        Some(3),
-        "four-state DEAD"
-    );
-    assert_eq!(
-        crate::game_loop::antharas::try_enter(&mut world, LEADER),
-        EntryVerdict::BossDead,
-        "a dead boss refuses entry even with the stone"
-    );
-
-    // The window elapsed while the server was down: boot must respawn him.
-    world.grand_bosses.get_mut(&ANTHARAS).unwrap().respawn_time = 1;
-    crate::game_loop::grand_boss::resolve_at_boot(&mut world);
-    assert_eq!(
-        crate::game_loop::grand_boss::status(&world, ANTHARAS),
-        Some(0),
-        "back to DORMANT"
-    );
-
-    // The simple bosses keep the two-state pair.
-    world.grand_bosses.insert(
-        crate::scripts::core_boss::CORE,
-        model::grand_boss::GrandBoss {
-            boss_id: crate::scripts::core_boss::CORE,
-            loc_x: 0,
-            loc_y: 0,
-            loc_z: 0,
-            heading: 0,
-            respawn_time: 0,
-            current_hp: 0.0,
-            current_mp: 0.0,
-            status: 0,
-        },
-    );
-    crate::game_loop::grand_boss::on_grand_boss_killed(
-        &mut world,
-        crate::scripts::core_boss::CORE,
-    );
-    assert_eq!(
-        crate::game_loop::grand_boss::status(&world, crate::scripts::core_boss::CORE),
-        Some(1),
-        "Core's DEAD stays 1"
-    );
-}
-
-/// The wiring itself — the whole point of this slice: the dist html's
-/// `Quest Antharas enter` bypass reaches `heart_enter` through the real
-/// bypass router and registered script, not through a direct call. (Slices
-/// 12 and 18 both shipped complete, tested, *uncalled* functions; this test
-/// is what would have caught them.)
-#[test]
-fn the_enter_bypass_reaches_the_ladder_through_the_router() {
-    let (mut world, _db, _l) = gate_world();
-    let _rx = ingame_caster(&mut world, 1, LEADER, 0, 0);
-    give_stone(&mut world, LEADER);
-    let heart_oid = NPC_OID + 130;
-    world.data.npc_data.insert_for_test({
-        let mut t = crate::data::npc_data::default_template(13001);
-        t.type_name = "Folk".into();
-        t
-    });
-    add_test_npc(&mut world, heart_oid, 13001, "Folk", 80, 20, 0, 0);
-    world
-        .objects
-        .add_components(&LEADER, LastFolkNpc(heart_oid));
-
-    handle_request_bypass_to_server(&mut world, 1, &bypass_body("Quest Antharas enter"));
-
-    let pos = world
-        .objects
-        .get_component::<Position>(&LEADER)
-        .copied()
-        .unwrap();
-    assert!(
-        (179700..=180400).contains(&pos.x),
-        "the bypass admitted and teleported through the real router: {pos:?}"
-    );
-    assert_eq!(
-        crate::game_loop::grand_boss::status(&world, ANTHARAS),
-        Some(1),
-        "WAITING set"
-    );
-
-    // And the cubic's bypass sends them back out — the cubic stands inside
-    // the nest beside the teleported player (the Heart is 180k units away
-    // now, and the bypass distance guard would rightly refuse it).
-    let cube_oid = NPC_OID + 131;
-    world.data.npc_data.insert_for_test({
-        let mut t = crate::data::npc_data::default_template(31859);
-        t.type_name = "Folk".into();
-        t
-    });
-    add_test_npc(
-        &mut world,
-        cube_oid,
-        31859,
-        "Folk",
-        80,
-        pos.x + 20,
-        pos.y,
-        pos.z,
-    );
-    world.objects.add_components(&LEADER, LastFolkNpc(cube_oid));
-    handle_request_bypass_to_server(&mut world, 1, &bypass_body("Quest Antharas teleportOut"));
-    let pos = world
-        .objects
-        .get_component::<Position>(&LEADER)
-        .copied()
-        .unwrap();
-    assert!(
-        (79800..=80400).contains(&pos.x),
-        "teleportOut through the router: {pos:?}"
-    );
-}
-
-// ---------------------------------------------------------------------------
-// The death tail — exit cube + zone clear (`onKill` / `CLEAR_ZONE`).
-// ---------------------------------------------------------------------------
-
-const CUBE: i32 = 31859;
-/// A point inside the lair zone (12016) — Java's death-cube location.
-const LAIR_POINT: (i32, i32, i32) = (177615, 114941, -7709);
-const MINION_A: i32 = NPC_OID + 140;
-const MINION_B: i32 = NPC_OID + 141;
-const KILLER: i32 = 9960;
-
-fn cube_in_lair(world: &World) -> Option<i32> {
-    let zone = world.data.zone_data.by_id(70050)?;
-    world.npc_regions.values().flatten().copied().find(|oid| {
-        world
-            .objects
-            .get_component::<model::npc::Npc>(oid)
-            .is_some_and(|n| n.npc_id == CUBE)
-            && in_zone(world, *oid, zone)
-    })
-}
-
-/// Killing Antharas (through the real `npc_do_die` death path) despawns the
-/// adds, drops the exit cube in the lair, and arms the 15-minute zone clear.
-#[test]
-fn killing_antharas_spawns_the_exit_cube_and_clears_minions() {
-    let (mut world, _db, _l) = gate_world();
-    world.data.zone_data = crate::data::zone_data::ZoneData::load_from(DIST_GAME);
-    register_cube(&mut world, CUBE);
-    let _rx = ingame_caster(&mut world, 1, KILLER, LAIR_POINT.0, LAIR_POINT.1);
-    add_test_npc(
-        &mut world,
-        ANTHARAS_OID,
-        ANTHARAS,
-        "GrandBoss",
-        85,
-        LAIR_POINT.0,
-        LAIR_POINT.1,
-        LAIR_POINT.2,
-    );
-    add_test_npc(
-        &mut world,
-        MINION_A,
-        BEHEMOTH,
-        "Monster",
-        85,
-        LAIR_POINT.0,
-        LAIR_POINT.1,
-        LAIR_POINT.2,
-    );
-    add_test_npc(
-        &mut world,
-        MINION_B,
-        TERASQUE,
-        "Monster",
-        85,
-        LAIR_POINT.0,
-        LAIR_POINT.1,
-        LAIR_POINT.2,
-    );
-    assert_eq!(spawned(&mut world), 2, "two adds before the kill");
-
-    crate::game_loop::npc::npc_do_die(&mut world, ANTHARAS_OID, KILLER);
-
-    assert_eq!(spawned(&mut world), 0, "DESPAWN_MINIONS cleared the adds");
-    assert!(
-        cube_in_lair(&world).is_some(),
-        "the exit cube stands in the lair"
-    );
-    assert!(
-        world
-            .scheduler
-            .pending_tasks_for_test()
-            .iter()
-            .any(|t| matches!(t, ScheduledTask::AntharasClearZone)),
-        "CLEAR_ZONE armed"
-    );
-}
-
-/// The auto-spawned death cube is talkable: `Quest Antharas teleportOut`
-/// through the real bypass router sends the player to the Giran-side exit.
-#[test]
-fn the_death_cube_teleports_out_through_the_router() {
-    let (mut world, _db, _l) = gate_world();
-    world.data.zone_data = crate::data::zone_data::ZoneData::load_from(DIST_GAME);
-    register_cube(&mut world, CUBE);
-    let _rx = ingame_caster(&mut world, 1, KILLER, LAIR_POINT.0, LAIR_POINT.1);
-    world
-        .objects
-        .get_component_mut::<Position>(&KILLER)
-        .unwrap()
-        .z = LAIR_POINT.2; // beside the cube, deep underground
-    add_test_npc(
-        &mut world,
-        ANTHARAS_OID,
-        ANTHARAS,
-        "GrandBoss",
-        85,
-        LAIR_POINT.0,
-        LAIR_POINT.1,
-        LAIR_POINT.2,
-    );
-
-    crate::game_loop::npc::npc_do_die(&mut world, ANTHARAS_OID, KILLER);
-    let cube_oid = cube_in_lair(&world).expect("cube spawned on death");
-
-    // The killer stands beside the cube; the named bypass reaches teleportOut.
-    world.objects.add_components(&KILLER, LastFolkNpc(cube_oid));
-    handle_request_bypass_to_server(&mut world, 1, &bypass_body("Quest Antharas teleportOut"));
-
-    let pos = world
-        .objects
-        .get_component::<Position>(&KILLER)
-        .copied()
-        .unwrap();
-    assert!(
-        (79800..=80400).contains(&pos.x) && (151200..=152300).contains(&pos.y),
-        "the death cube teleported the player out: {pos:?}"
-    );
-}
-
-/// The scheduled `CLEAR_ZONE` task, fired through the loop dispatch, ousts a
-/// lingering player to the exit and despawns the cube (and any straggler).
-#[test]
-fn clear_zone_ousts_players_and_despawns_the_cube_through_the_loop() {
-    let (mut world, _db, _l) = gate_world();
-    world.data.zone_data = crate::data::zone_data::ZoneData::load_from(DIST_GAME);
-    register_cube(&mut world, CUBE);
-    let _rx = ingame_caster(&mut world, 1, KILLER, LAIR_POINT.0, LAIR_POINT.1);
-    world
-        .objects
-        .get_component_mut::<Position>(&KILLER)
-        .unwrap()
-        .z = LAIR_POINT.2; // the lair sits deep underground
-    add_test_npc(
-        &mut world,
-        ANTHARAS_OID,
-        ANTHARAS,
-        "GrandBoss",
-        85,
-        LAIR_POINT.0,
-        LAIR_POINT.1,
-        LAIR_POINT.2,
-    );
-    crate::game_loop::npc::npc_do_die(&mut world, ANTHARAS_OID, KILLER);
-    assert!(
-        cube_in_lair(&world).is_some(),
-        "cube present before the clear"
-    );
-
-    // Fire the armed clear immediately through the real dispatch.
-    world
-        .scheduler
-        .schedule(world.tick, ScheduledTask::AntharasClearZone);
-    advance_ticks(&mut world, 1);
-
-    let pos = world
-        .objects
-        .get_component::<Position>(&KILLER)
-        .copied()
-        .unwrap();
-    assert!(
-        (79800..=80400).contains(&pos.x),
-        "the lingering player was ousted to the exit: {pos:?}"
-    );
-    assert!(
-        cube_in_lair(&world).is_none(),
-        "the cube was despawned with the zone"
-    );
-}
-
-// ---------------------------------------------------------------------------
-// SET_REGEN + CHECK_ATTACK + the strider leg (the lifecycle/onAttack gaps)
-// ---------------------------------------------------------------------------
-
-use crate::game_loop::npc::bosses::combat::BossCombat;
-use crate::scheduler::ScheduledTask;
-
-const AP_PLAYER: i32 = 9700;
-
-fn fighting_antharas(world: &mut World) {
-    world.grand_bosses.insert(
-        ANTHARAS,
-        model::grand_boss::GrandBoss {
-            boss_id: ANTHARAS,
-            loc_x: 0,
-            loc_y: 0,
-            loc_z: 0,
-            heading: 0,
-            respawn_time: 0,
-            current_hp: 0.0,
-            current_mp: 0.0,
-            status: 2, // IN_FIGHT
-        },
-    );
-}
-
-fn casting_skill(world: &World, oid: i32) -> Option<i32> {
-    world
-        .objects
-        .get_component::<Casting>(&oid)
-        .map(|c| c.0.skill_id)
-}
-
-fn give_mp(world: &mut World, oid: i32) {
-    let v = world.objects.get_component_mut::<Vitals>(&oid).unwrap();
-    v.max_mp = 100_000;
-    v.cur_mp = 100_000.0;
-}
-
-/// **Antharas heals harder the lower his health.** At 40% HP he is in the
-/// third band, so he self-casts regen skill 4240 — not the weakest (4125).
-#[test]
-fn antharas_heals_for_his_current_hp_band() {
-    let (mut world, _db, _l) = antharas_world();
-    fighting_antharas(&mut world);
-    add_test_npc(&mut world, ANTHARAS_OID, ANTHARAS, "GrandBoss", 85, 0, 0, 0);
-    give_mp(&mut world, ANTHARAS_OID);
-    wound_to(&mut world, 0.4); // < 50%, ≥ 25% -> band 2 -> 4240
-    world.objects.add_components(
-        &ANTHARAS_OID,
-        BossCombat {
-            last_attack_tick: world.tick,
-            ..Default::default()
-        },
-    );
-    world.data.skill_data.insert_for_test(Skill {
-        id: 4240,
-        level: 1,
-        ..Default::default()
-    });
-    let before = world.scheduler.len();
-
-    crate::game_loop::antharas::handle_set_regen(&mut world, ANTHARAS_OID);
-
-    assert_eq!(
-        casting_skill(&world, ANTHARAS_OID),
-        Some(4240),
-        "cast the band-2 regeneration"
-    );
-    assert!(world.scheduler.len() > before, "the regen beat re-armed");
-}
-
-/// The regen beat stops once the fight is over.
-#[test]
-fn the_regen_beat_stops_when_the_fight_is_over() {
-    let (mut world, _db, _l) = antharas_world();
-    fighting_antharas(&mut world);
-    world.grand_bosses.get_mut(&ANTHARAS).unwrap().status = 3; // DEAD
-    add_test_npc(&mut world, ANTHARAS_OID, ANTHARAS, "GrandBoss", 85, 0, 0, 0);
-    let before = world.scheduler.len();
-
-    crate::game_loop::antharas::handle_set_regen(&mut world, ANTHARAS_OID);
-
-    assert_eq!(world.scheduler.len(), before, "no re-arm");
-    assert_eq!(casting_skill(&world, ANTHARAS_OID), None, "no cast");
-}
-
-/// **Fifteen idle minutes abandon the fight:** Antharas is parked at his resting
-/// spot and reverts to the resting (re-enterable) status.
-#[test]
-fn a_fifteen_minute_idle_resets_antharas() {
-    let (mut world, _db, _l) = antharas_world();
-    fighting_antharas(&mut world);
-    add_test_npc(
-        &mut world,
-        ANTHARAS_OID,
-        ANTHARAS,
-        "GrandBoss",
-        85,
-        179_011,
-        114_871,
-        -7_704,
-    );
-    world.objects.add_components(
-        &ANTHARAS_OID,
-        BossCombat {
-            last_attack_tick: 0,
-            ..Default::default()
-        },
-    );
-    world.tick = 9_001; // > 15 min since last_attack 0
-
-    crate::game_loop::antharas::handle_check_attack(&mut world, ANTHARAS_OID);
-
-    assert_eq!(
-        world.grand_bosses.get(&ANTHARAS).unwrap().status,
-        0,
-        "reverted to ALIVE"
-    );
-    let p = world
-        .objects
-        .get_component::<Position>(&ANTHARAS_OID)
-        .unwrap();
-    assert_eq!(
-        (p.x, p.y, p.z),
-        (185_708, 114_298, -8_221),
-        "parked at his resting spot"
-    );
-}
-
-/// A recent hit keeps Antharas fighting and re-arms the beat.
-#[test]
-fn a_recently_hit_antharas_keeps_fighting() {
-    let (mut world, _db, _l) = antharas_world();
-    fighting_antharas(&mut world);
-    add_test_npc(&mut world, ANTHARAS_OID, ANTHARAS, "GrandBoss", 85, 0, 0, 0);
-    world.tick = 10_000;
-    world.objects.add_components(
-        &ANTHARAS_OID,
-        BossCombat {
-            last_attack_tick: world.tick,
-            ..Default::default()
-        },
-    );
-    let before = world.scheduler.len();
-
-    crate::game_loop::antharas::handle_check_attack(&mut world, ANTHARAS_OID);
-
-    assert_eq!(
-        world.grand_bosses.get(&ANTHARAS).unwrap().status,
-        2,
-        "still IN_FIGHT"
-    );
-    assert!(world.scheduler.len() > before, "the beat re-armed");
-}
-
-/// A strider-mounted attacker is hindered (skill 4258) — the `onAttack` leg
-/// that was missing.
-#[test]
-fn a_strider_rider_is_hindered_by_antharas() {
-    let (mut world, _db, _l) = antharas_world();
-    fighting_antharas(&mut world);
-    add_test_npc(&mut world, ANTHARAS_OID, ANTHARAS, "GrandBoss", 85, 0, 0, 0);
-    give_mp(&mut world, ANTHARAS_OID);
-    world.objects.add_components(
-        &ANTHARAS_OID,
-        BossCombat {
-            last_attack_tick: 0,
-            ..Default::default()
-        },
-    );
-    let _rx = ingame_player(&mut world, 3, AP_PLAYER, 20, 0, 0);
-    world
-        .objects
-        .get_component_mut::<Player>(&AP_PLAYER)
-        .unwrap()
-        .mount_type = 1; // STRIDER
-    world.data.skill_data.insert_for_test(Skill {
-        id: 4258,
-        level: 1,
-        ..Default::default()
-    });
-
-    crate::game_loop::antharas::on_antharas_damage(&mut world, ANTHARAS_OID, AP_PLAYER, 100, true);
-
-    assert_eq!(
-        casting_skill(&world, ANTHARAS_OID),
-        Some(4258),
-        "the rider was hindered"
-    );
+    let (world, place) = boot(status::DEAD, 1);
+    assert_eq!(place, resting_place);
+    assert_eq!(status_of(&world), status::ALIVE);
 }

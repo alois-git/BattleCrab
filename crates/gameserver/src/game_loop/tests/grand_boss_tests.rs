@@ -394,7 +394,7 @@ fn a_simple_boss_roars_on_spawn_and_on_death() {
 #[test]
 fn a_cinematic_boss_spawns_silently() {
     let (mut world, _db, _l) = combat_test_world();
-    const ANTHARAS: i32 = 29068;
+    const ANTHARAS: i32 = 29019;
     register_npc_kind(&mut world, ANTHARAS, "GrandBoss");
     world.grand_bosses.insert(
         ANTHARAS,
@@ -444,26 +444,20 @@ fn default_config_matches_the_shipped_ini() {
     );
 }
 
-/// **Every boss the config names must be an id `grandboss_data` actually
-/// tracks.** Antharas is the trap: 29019 is a valid NPC template, but the
-/// script and the boss table both use **29068** (the "strong" variant), so
-/// keying the window off 29019 meant it never resolved — the boss would have
-/// died and never come back.
-///
-/// Checked against the real boss table rather than a fixture, because the
-/// whole failure mode is the two lists disagreeing.
+/// Every boss the config names must be an id `grandboss_data` tracks, or it
+/// never comes back after its death.
 #[test]
 fn every_configured_boss_id_is_one_the_boss_table_tracks() {
     let cfg = crate::config::GrandBossConfig::load_from(crate::data::DIST_GAME);
     // The ids `grandboss_data` ships on this dist.
-    const TRACKED: [i32; 8] = [25512, 29001, 29006, 29014, 29020, 29022, 29028, 29068];
+    const TRACKED: [i32; 8] = [25512, 29001, 29006, 29014, 29019, 29020, 29022, 29028];
     for id in TRACKED {
         // Not every tracked id needs a window (Gigantic Chaos Golem is a
         // second form, not a boss with its own timer) — but every id the
         // config *does* name must be tracked.
         let _ = cfg.window_for(id);
     }
-    for id in [29001, 29006, 29014, 29020, 29022, 29028, 29068] {
+    for id in [29001, 29006, 29014, 29019, 29020, 29022, 29028] {
         assert!(
             cfg.window_for(id).is_some(),
             "boss {id} is tracked but has no configured window"
@@ -473,9 +467,4 @@ fn every_configured_boss_id_is_one_the_boss_table_tracks() {
             "boss {id} has a window but is not in grandboss_data"
         );
     }
-    // The lookalike that must *not* resolve.
-    assert!(
-        cfg.window_for(29019).is_none(),
-        "29019 is an Antharas template but not the tracked boss id"
-    );
 }

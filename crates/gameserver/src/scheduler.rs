@@ -161,26 +161,6 @@ pub enum ScheduledTask {
     },
     /// `remove_players` — 15 min after the death cubes appear, the lair empties.
     ValakasRemovePlayers,
-    /// One of Antharas's five-minute minion waves.
-    AntharasMinionWave {
-        antharas_oid: i32,
-    },
-    /// `SPAWN_ANTHARAS` — the Heart of Warding's wait window elapsed; the
-    /// boss takes the platform and the fight starts (G23 slice 20).
-    AntharasSpawn,
-    /// One beat of Antharas's entry cinematic.
-    AntharasCinematic {
-        antharas_oid: i32,
-        step: u8,
-    },
-    /// The second social action `CAMERA_3` forks.
-    AntharasSocial {
-        antharas_oid: i32,
-    },
-    /// `CLEAR_ZONE` — 15 min after Antharas dies, everything left in the lair
-    /// leaves: NPCs (the exit cube, straggler minions) despawn, players are
-    /// teleported to the exit.
-    AntharasClearZone,
     /// `BuyListTaskManager`'s restock beat for one limited-stock buy-list line:
     /// back to `count`. Armed by the first sale after a restock, not by each.
     BuyListRestock {
@@ -205,16 +185,6 @@ pub enum ScheduledTask {
     ClanHallFunctionExpire {
         hall_id: i32,
         func_id: i32,
-    },
-    /// Antharas's 60 s `SET_REGEN` beat: a self-heal that escalates as his HP
-    /// falls (one of four regeneration skills, cast once per band).
-    AntharasSetRegen {
-        antharas_oid: i32,
-    },
-    /// Antharas's 60 s `CHECK_ATTACK` beat: a 15-min-idle reset (home + revert
-    /// to ALIVE + empty the lair) or a threat re-evaluation.
-    AntharasCheckAttack {
-        antharas_oid: i32,
     },
     /// Writes the grand bosses to the database every five minutes.
     StoreGrandBosses,

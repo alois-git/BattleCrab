@@ -29,7 +29,7 @@ pub(crate) const VILLAGE_MASTERS: [i32; 90] = [
     31974, 31977, 31996, 32092, 32093, 32094, 32095, 32096, 32097, 32098,
 ];
 pub mod alliance_master;
-pub mod antharas_heart;
+pub mod antharas;
 pub mod baby_pets;
 pub mod baium;
 pub mod castle_chamberlain;
@@ -872,7 +872,7 @@ pub fn build_registry(soul_crystal_npc_ids: Vec<i32>, berserker_kill_ids: Vec<i3
         Arc::new(village_master::ELF_HUMAN_WIZARD_CHANGE2_SCRIPT),
         Arc::new(village_master::ORC_CHANGE2_SCRIPT),
         Arc::new(teleport_to_race_track::TeleportToRaceTrack),
-        Arc::new(antharas_heart::AntharasHeart),
+        Arc::new(antharas::Antharas),
         Arc::new(last_imperial_tomb::LastImperialTomb),
         Arc::new(sailren_altar::SailrenAltar),
         Arc::new(baium::Baium),

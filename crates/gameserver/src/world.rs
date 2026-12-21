@@ -247,6 +247,7 @@ pub struct World {
     /// `game_loop::quests::ctx_timers`.
     pub script_timers: HashMap<(&'static str, String, i32, i32), u64>,
     pub sepulcher_runs: crate::scripts::four_sepulchers::SepulcherRuns,
+    pub antharas: crate::scripts::antharas::AntharasState,
     pub orfen: crate::scripts::orfen::OrfenState,
     pub queen_ant_larva: Option<i32>,
     pub zaken: crate::scripts::zaken::ZakenState,
@@ -639,6 +640,7 @@ impl World {
             mammon_spawns: HashMap::new(),
             script_timers: HashMap::new(),
             sepulcher_runs: Default::default(),
+            antharas: Default::default(),
             orfen: Default::default(),
             queen_ant_larva: None,
             zaken: Default::default(),

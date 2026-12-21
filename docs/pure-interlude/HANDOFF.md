@@ -219,7 +219,7 @@ Merged into `pure-interlude` (each from an agent worktree branch, then verified:
   or `//spawn` places now brings the "Privates" of its template, as in CT_0's
   `Spawn`, and minions no longer appear behind walls. `GrandBoss.ini` is
   CT_0's now: other respawn times for every grand boss. Its keys
-  `*RecognizeHero`, `DisableRaidBoss*FromPlayers` and those of Frintezza are
+  `*RecognizeHero` (except Antharas's), `DisableRaidBoss*FromPlayers` and those of Frintezza are
   not read yet. Core and the golem are stored every five minutes and at
   shutdown; add a boss to `STORED_WHILE_ALIVE` in `grand_boss.rs` when it is
   re-ported, once it no longer respawns at its stored place.
@@ -245,6 +245,22 @@ Merged into `pure-interlude` (each from an agent worktree branch, then verified:
     zone is disabled in the datapack, so it finds no players).
   Fixed in the port itself: a script now also hears of the end of a cast that
   has no cool time (`on_spell_finished`).
+- AI/NPC: the boss Antharas re-ported (branch `npc-antharas`, 16 tests in
+  `game_loop/tests/antharas_tests.rs`). He is 29019 now, not the Classic 29068.
+  A player enters alone with a Portal Stone, and Antharas comes 20 minutes after
+  the first one. Nobody escapes from his nest during the fight (no `/unstuck`,
+  no escape skills). His `//grandboss` buttons work; Baium's still answer with a
+  NullPointerException text until he is re-ported. A respawn timer older than
+  the last death of a grand boss is now ignored.
+  CT_0 bugs, kept:
+  - After a fight that the raid gave up, he does not regenerate in the next one.
+  - His tail and his curse hit those to the west of him on the map, not those
+    behind him.
+  Differences from CT_0:
+  - A fight that is given up always sends him home (CT_0: only if he is in the
+    nest).
+  - When his target is out of range he does not walk up to cast. He chases, and
+    chooses again at the next hit.
 - Next: the rest of the AI inventory (missing first, then re-ports of the
   Classic ones), then the missing systems below, one agent at a time.
   `dist/game/config` is still BattleCrab's Classic set: e.g.
