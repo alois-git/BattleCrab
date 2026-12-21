@@ -11,7 +11,7 @@ Status:
 - **missing**: nothing in BattleCrab yet.
 - **custom**: CT_0 custom/event content, off by default; lowest priority.
 
-Counts: classic 13, ct0 88, custom 21, missing 30.
+Counts: classic 12, ct0 89, custom 21, missing 30.
 
 BattleCrab scripts with **no CT_0 counterpart** (Classic-only, their html is
 not in the CT_0 dist, so their NPCs are silent; HuntingGroundsTeleport,
@@ -36,7 +36,7 @@ GatekeeperSpirit and the Seven Signs NPCs wait for the Seven Signs system): `cav
 | `ai/areas/FrozenLabyrinth/IceQueensCastle/IceQueensCastle.java` | 425 | missing |  |
 | `ai/areas/FrozenLabyrinth/Rafforty/Rafforty.java` | 118 | missing | `scripts/q00648_an_ice_merchants_dream.rs` |
 | `ai/areas/HotSprings/HotSprings.java` | 170 | ct0 | `scripts/hot_springs.rs` |
-| `ai/areas/ImperialTomb/FourSepulchers/FourSepulchers.java` | 952 | classic | `world.rs`, `game_loop/upkeep/global_vars.rs` |
+| `ai/areas/ImperialTomb/FourSepulchers/FourSepulchers.java` | 952 | ct0 | `scripts/four_sepulchers.rs` |
 | `ai/areas/ImperialTomb/ImperialTombRooms.java` | 346 | missing |  |
 | `ai/areas/KetraOrcOutpust/KetraOrcSupport/KetraOrcSupport.java` | 278 | ct0 | `scripts/tribe_support.rs` |
 | `ai/areas/MonasteryOfSilence/MonasteryOfSilence.java` | 262 | missing |  |

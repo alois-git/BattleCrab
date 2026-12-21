@@ -910,7 +910,6 @@ pub fn build_registry(soul_crystal_npc_ids: Vec<i32>, berserker_kill_ids: Vec<i3
         Arc::new(primeval_isle::PrimevalIsle),
         // ai/areas — slice 8: the Four Sepulchers party dungeon.
         Arc::new(four_sepulchers::FourSepulchers),
-        Arc::new(four_sepulchers::FourSepulchersBosses),
         // ai/others — slice 1: the three wandering Mammon merchants (their
         // 30-minute relocation beat lives in `game_loop::area_npcs`).
         Arc::new(mammons::MerchantOfMammon),

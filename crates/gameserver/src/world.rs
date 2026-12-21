@@ -246,9 +246,7 @@ pub struct World {
     /// `ScriptTimer` task whose seq no longer matches was cancelled. See
     /// `game_loop::quests::ctx_timers`.
     pub script_timers: HashMap<(&'static str, String, i32, i32), u64>,
-    /// Four Sepulchers per-hall run state (progress, entry clock, tracked
-    /// wave spawns).
-    pub four_sepulchers: crate::game_loop::activities::four_sepulchers::FsState,
+    pub sepulcher_runs: crate::scripts::four_sepulchers::SepulcherRuns,
     pub pending_boss_spawns: Vec<(usize, usize, usize)>,
     /// npc id → its `dbSave` spawn definition, for the death/respawn writes
     /// (Java's `DBSpawnManager._spawns`).
@@ -637,7 +635,7 @@ impl World {
             fog_kill_count: 0,
             mammon_spawns: HashMap::new(),
             script_timers: HashMap::new(),
-            four_sepulchers: Default::default(),
+            sepulcher_runs: Default::default(),
             pending_boss_spawns: Vec::new(),
             boss_spawn_refs: HashMap::new(),
             door_regions: HashMap::new(),

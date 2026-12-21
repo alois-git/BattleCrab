@@ -61,6 +61,9 @@ pub struct Npc {
     /// back to the spawn point (and the random walk after it). Q503's
     /// Imperial Gravekeeper clears it when it teleports away.
     pub can_return_to_spawn_point: bool,
+    /// Java `Creature._disabledAI`: the NPC neither fights nor walks on its
+    /// own, only a script moves it.
+    pub core_ai_disabled: bool,
     /// Java `Attackable._seeThroughSilentMove`: notices Silent Move users
     /// (set by the `SeeThroughSilentMove` script on spawn).
     pub see_through_silent_move: bool,
@@ -350,6 +353,7 @@ impl Npc {
             spawn_ref: (0, 0, 0),
             chase_range: 0,
             can_return_to_spawn_point: true,
+            core_ai_disabled: false,
             see_through_silent_move: false,
             script_value: 0,
             vars: std::collections::HashMap::new(),

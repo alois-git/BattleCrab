@@ -335,6 +335,20 @@ pub(crate) fn teleport_to_town(world: &mut World, player_oid: i32, pick: usize) 
     teleport_player(world, player_oid, x, y, z);
 }
 
+/// `teleToLocation(loc, randomOffset)`: up to `spread` away from the point on
+/// x and y, but not behind a wall.
+pub(crate) fn teleport_player_within(
+    world: &mut World,
+    player_oid: i32,
+    (x, y, z): (i32, i32, i32),
+    spread: i32,
+) {
+    let to_x = x - spread + world.roll(spread * 2 + 1);
+    let to_y = y - spread + world.roll(spread * 2 + 1);
+    let (x, y, z) = world.geo.get_valid_location(x, y, z, to_x, to_y, z);
+    teleport_player(world, player_oid, x, y, z);
+}
+
 /// `Creature.teleToLocation`: stop moving, vanish from the old neighborhood
 /// (`decayMe` → `DeleteObject`), push the new position, and wait for the
 /// client's `Appearing` before becoming visible again.

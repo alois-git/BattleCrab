@@ -195,6 +195,20 @@ pub(crate) fn apply_spawn_ai(world: &mut World, npc_oid: i32, spawn_idx: usize) 
     world.objects.add_components(&npc_oid, activity);
 }
 
+/// `Npc.setRandomWalking(false)`.
+pub(crate) fn disable_random_walk(world: &mut World, npc_oid: i32) {
+    let template_animates = world
+        .objects
+        .get_component::<crate::model::npc::Npc>(&npc_oid)
+        .and_then(|npc| npc.template(world))
+        .is_none_or(|template| template.random_animation);
+    let activity = SpawnActivity {
+        random_walk: false,
+        random_animation: random_animation_enabled(world, npc_oid, template_animates),
+    };
+    world.objects.add_components(&npc_oid, activity);
+}
+
 /// `Npc.isRandomWalkingEnabled()` — the template flag unless this NPC's spawn
 /// template overrode it.
 pub(crate) fn random_walk_enabled(world: &World, npc_oid: i32, template_flag: bool) -> bool {
