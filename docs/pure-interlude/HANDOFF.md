@@ -157,6 +157,15 @@ Merged into `pure-interlude` (each from an agent worktree branch, then verified:
   Teleport lists are plain links without client strings. Kept from CT_0: the
   Ketra/Varka teleporters open nothing at alliance levels 4 and 5, because
   the data only has `list1` and `list2`.
+- AI/NPC: the castle staff re-ported (branch `npc-castle-staff`):
+  CastleBlacksmith, CastleWarehouse, CastleMercenaryManager,
+  CastleSiegeManager and CastleTeleporter in `scripts/castle_services.rs`.
+  CT_0's `Doorman`/`CastleDoorman` types replace the Classic
+  CastleDoorManager (`game_loop/npc/doorman.rs`, `html/doorman/`); a doorman
+  only obeys links that are on its own page. Waiting on other systems: the
+  siegable halls' doormen and siege managers, and the mercenary manager's
+  Seven Signs pages (it sells at any time until the Seven Signs exist). Kept
+  from CT_0: Aden and Rune show the common mercenary limit page.
 - Next: the rest of the AI inventory (missing first, then re-ports of the
   Classic ones), then the missing systems below, one agent at a time.
   `dist/game/config` is still BattleCrab's Classic set: e.g.

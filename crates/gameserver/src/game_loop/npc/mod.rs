@@ -28,6 +28,7 @@ pub(crate) mod ai;
 pub(crate) mod area;
 pub(crate) mod bosses;
 pub(crate) mod cast;
+pub(crate) mod doorman;
 pub(crate) mod doors;
 pub(crate) mod minions;
 pub(crate) mod say;

@@ -780,6 +780,10 @@ pub(crate) fn show_chat_window(world: &mut World, client_id: u32, npc_object_id:
             return;
         }
     }
+    if crate::game_loop::npc::doorman::is_doorman(world, npc_object_id) {
+        crate::game_loop::npc::doorman::show_chat_window(world, client_id, viewer_oid, npc_object_id);
+        return;
+    }
     // Java bails on the landing page of an `Auctioneer`, and on the id ranges
     // that belong to NPCs driven entirely by their own script windows.
     if (t.type_name == "Auctioneer" && value == 0)

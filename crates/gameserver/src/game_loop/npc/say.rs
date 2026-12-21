@@ -175,7 +175,6 @@ pub(crate) fn npc_string_text(npc_string_id: i32) -> Option<&'static str> {
         1_000_412 => "It's stronger than expected!",
         1_000_413 => "I'll double my strength!",
         1_000_414 => "Prepare to die!",
-        1_000_443 => "The defenders of $s1 castle will be teleported to the inner castle.",
         1_000_502 => "The monsters have spawned!",
         1_010_479 => "The poison device has now been destroyed.",
         1_010_480 => "The P. Atk. reduction device has now been destroyed.",

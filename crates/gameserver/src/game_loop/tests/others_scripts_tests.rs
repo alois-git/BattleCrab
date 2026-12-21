@@ -268,12 +268,11 @@ fn mammon_spawn_announces_the_nearest_castle() {
 // ---------------------------------------------------------------------------
 
 use crate::model::clan::{CS_MERCENARIES, CS_OPEN_DOOR};
-use crate::model::siege::{Siege, SiegeClanType};
+use crate::model::siege::Siege;
 
 /// Gludio's castle staff, at their real dist spawn points (inside the castle,
 /// so `nearest_castle_at` resolves castle 1).
 const GLUDIO_BLACKSMITH: i32 = 35098;
-const GLUDIO_WAREHOUSE: i32 = 35099;
 const GLUDIO_MERC_MANAGER: i32 = 35102;
 const GLUDIO_DOORMAN_OUTER: i32 = 35096;
 const BLACKSMITH_POS: (i32, i32, i32) = (-17680, 109519, -2656);
@@ -351,97 +350,92 @@ fn castle_blacksmith_answers_only_the_castle_lord() {
     );
 }
 
-/// The doorman works the gates for the owning clan, refuses everyone else, and
-/// freezes while the castle is under siege.
-#[test]
-fn castle_doorman_opens_the_gates_except_during_a_siege() {
+const DOORMAN_POSTERN: i32 = 19_210_099;
+
+/// Gludio's outer doorman beside its gates 19210001 and 19210002, plus a
+/// castle door its page does not name.
+fn doorman_world(player: i32) -> (World, PktRx) {
     use crate::data::door_data::DoorOpenMethod;
     let (mut world, _db, _l) = castle_world(GLUDIO_DOORMAN_OUTER, DOORMAN_POS);
-    // Gludio's outer gate pair, named by the doorman's template parameters.
-    let (door1, door2) = (19_210_001, 19_210_002);
-    model::door::spawn_door_for_test(&mut world, test_door(door1, DoorOpenMethod::None));
-    model::door::spawn_door_for_test(&mut world, test_door(door2, DoorOpenMethod::None));
-    {
-        let mut t = crate::data::npc_data::default_template(GLUDIO_DOORMAN_OUTER);
-        t.type_name = "Folk".into();
-        t.ai_params.insert("DoorId1".to_string(), door1.to_string());
-        t.ai_params.insert("DoorId2".to_string(), door2.to_string());
-        world.data.npc_data.insert_for_test(t);
+    world.data.teleporters =
+        crate::data::teleporter_data::TeleporterData::load_from(DIST);
+    let mut template = crate::data::npc_data::default_template(GLUDIO_DOORMAN_OUTER);
+    template.type_name = "CastleDoorman".into();
+    world.data.npc_data.insert_for_test(template);
+    for id in [19_210_001, 19_210_002, DOORMAN_POSTERN] {
+        let mut door = test_door(id, DoorOpenMethod::None);
+        (door.x, door.y, door.z) = DOORMAN_POS;
+        model::door::spawn_door_for_test(&mut world, door);
     }
     let mut rx = ingame_player(
         &mut world,
         1,
-        8811,
+        player,
         DOORMAN_POS.0 + 40,
         DOORMAN_POS.1,
         DOORMAN_POS.2,
     );
     drain(&mut rx);
-
-    // Not the owner: the gates stay shut.
-    handle_request_bypass_to_server(
-        &mut world,
-        1,
-        &bypass_body(&format!(
-            "npc_{NPC_OID}_Quest CastleDoorManager manageDoors 1"
-        )),
-    );
-    assert!(!world.geo.doors.is_open(door1), "a stranger opens nothing");
-
-    // The owning clan opens both gates.
-    make_castle_lord(&mut world, 8811);
-    handle_request_bypass_to_server(
-        &mut world,
-        1,
-        &bypass_body(&format!(
-            "npc_{NPC_OID}_Quest CastleDoorManager manageDoors 1"
-        )),
-    );
-    assert!(world.geo.doors.is_open(door1), "gate 1 opened");
-    assert!(world.geo.doors.is_open(door2), "gate 2 opened");
-
-    // Closing works the same way.
-    handle_request_bypass_to_server(
-        &mut world,
-        1,
-        &bypass_body(&format!(
-            "npc_{NPC_OID}_Quest CastleDoorManager manageDoors 0"
-        )),
-    );
-    assert!(!world.geo.doors.is_open(door1), "gate 1 closed");
-
-    // With the siege running the console refuses instead of toggling.
-    world.sieges.get_mut(&GLUDIO).unwrap().in_progress = true;
-    drain(&mut rx);
-    handle_request_bypass_to_server(
-        &mut world,
-        1,
-        &bypass_body(&format!(
-            "npc_{NPC_OID}_Quest CastleDoorManager manageDoors 1"
-        )),
-    );
-    assert!(
-        !world.geo.doors.is_open(door1),
-        "the gates are frozen during a siege"
-    );
+    (world, rx)
 }
 
-/// The doorman's first-talk page needs `CS_OPEN_DOOR`, which the leader holds
-/// implicitly but a plain member must be granted.
+fn doorman_link(world: &mut World, link: &str) {
+    handle_request_bypass_to_server(world, 1, &bypass_body(&format!("npc_{NPC_OID}_{link}")));
+}
+
+const OPEN_GATES: &str = "open_doors 1, 19210001, 19210002";
+const CLOSE_GATES: &str = "close_doors 1, 19210001, 19210002";
+
+/// `CastleDoorman`: the owning clan works the gates, except in a siege.
 #[test]
-#[ignore = "pure-interlude: CT_0 has no CastleDoorManager script: castle doormen are the `CastleDoorman` instance class serving `html/doorman/*.htm`"]
-fn doorman_first_talk_needs_the_open_door_privilege() {
-    let (mut world, _db, _l) = castle_world(GLUDIO_DOORMAN_OUTER, DOORMAN_POS);
-    let mut rx = ingame_player(
-        &mut world,
-        1,
-        8812,
-        DOORMAN_POS.0 + 40,
-        DOORMAN_POS.1,
-        DOORMAN_POS.2,
-    );
+fn castle_doorman_opens_the_gates_except_during_a_siege() {
+    let (mut world, mut rx) = doorman_world(8811);
+
+    doorman_link(&mut world, OPEN_GATES);
+    assert!(!world.geo.doors.is_open(19_210_001), "a stranger opens nothing");
+
+    make_castle_lord(&mut world, 8811);
+    doorman_link(&mut world, OPEN_GATES);
+    assert!(world.geo.doors.is_open(19_210_001));
+    assert!(world.geo.doors.is_open(19_210_002));
+    doorman_link(&mut world, CLOSE_GATES);
+    assert!(!world.geo.doors.is_open(19_210_001));
+
+    world.sieges.get_mut(&GLUDIO).unwrap().in_progress = true;
     drain(&mut rx);
-    // A member of the owning clan (not its leader) with no privileges.
+    doorman_link(&mut world, OPEN_GATES);
+    assert!(!world.geo.doors.is_open(19_210_001), "shut during a siege");
+    let html = drain(&mut rx).iter().find_map(|p| decode_npc_html(p));
+    assert!(html.is_some_and(|h| h.contains("being attacked")), "the busy page");
+}
+
+/// A link the doorman's page does not carry is ignored.
+#[test]
+fn castle_doorman_ignores_forged_links() {
+    let (mut world, _rx) = doorman_world(8819);
+    make_castle_lord(&mut world, 8819);
+    doorman_link(&mut world, &format!("open_doors 1, {DOORMAN_POSTERN}"));
+    assert!(!world.geo.doors.is_open(DOORMAN_POSTERN));
+}
+
+/// `tele 1` takes the owner through the gate, and nobody else.
+#[test]
+fn castle_doorman_teleports_the_owner_through_the_gate() {
+    let (mut world, _rx) = doorman_world(8820);
+    let x_of = |world: &World| world.objects.get_component::<Position>(&8820).unwrap().x;
+    let start = x_of(&world);
+    doorman_link(&mut world, "tele 1");
+    assert_eq!(x_of(&world), start, "a stranger stays put");
+    make_castle_lord(&mut world, 8820);
+    doorman_link(&mut world, "tele 1");
+    assert_eq!(x_of(&world), -18395, "teleporters/doorman/35096.xml, location 1");
+}
+
+/// The doorman's page needs the right to open the gates, which the leader
+/// always has and a member must be given.
+#[test]
+fn doorman_page_needs_the_open_door_privilege() {
+    let (mut world, mut rx) = doorman_world(8812);
     let mut clan = test_clan(78, 9999);
     clan.castle_id = GLUDIO;
     world.clans.insert(78, clan);
@@ -451,10 +445,7 @@ fn doorman_first_talk_needs_the_open_door_privilege() {
         p.clan_privs = 0;
     }
     let refused = talk_to_npc(&mut world, 1, &mut rx);
-    assert!(
-        !refused.contains("manageDoors"),
-        "no gate controls without CS_OPEN_DOOR: {refused}"
-    );
+    assert!(refused.contains("Who goes there"), "{refused}");
 
     world
         .objects
@@ -462,14 +453,10 @@ fn doorman_first_talk_needs_the_open_door_privilege() {
         .unwrap()
         .clan_privs = CS_OPEN_DOOR;
     let allowed = talk_to_npc(&mut world, 1, &mut rx);
-    assert!(
-        allowed.contains("manageDoors"),
-        "the privilege opens the console: {allowed}"
-    );
+    assert!(allowed.contains(OPEN_GATES), "{allowed}");
 }
 
-/// The mercenary manager's limit page names the castle through the client
-/// string `1001000 + residenceId` (Java's `%feud_name%` replacement).
+/// The mercenary manager's limit page names the castle.
 #[test]
 fn mercenary_manager_limit_page_names_the_castle() {
     let (mut world, _db, _l) = castle_world(GLUDIO_MERC_MANAGER, BLACKSMITH_POS);
@@ -494,8 +481,8 @@ fn mercenary_manager_limit_page_names_the_castle() {
         .find_map(|p| decode_npc_html(p))
         .expect("limit page");
     assert!(
-        html.contains("1001001"),
-        "Gludio's feud name (1001000 + 1): {html}"
+        html.contains("[Gludio Castle"),
+        "the castle's name: {html}"
     );
     assert!(!html.contains("%feud_name%"), "no leftover placeholder");
 }
@@ -527,6 +514,16 @@ fn mercenary_manager_needs_its_privilege() {
         !refused.contains("Script CastleMercenaryManager"),
         "no console without CS_MERCENARIES: {refused}"
     );
+    handle_request_bypass_to_server(
+        &mut world,
+        1,
+        &bypass_body(&format!("npc_{NPC_OID}_Script CastleMercenaryManager limit")),
+    );
+    let limit = drain(&mut rx).iter().find_map(|p| decode_npc_html(p));
+    assert!(
+        limit.is_some_and(|h| h.contains("Do you wish to join")),
+        "its links need the right too"
+    );
 
     world
         .objects
@@ -537,64 +534,6 @@ fn mercenary_manager_needs_its_privilege() {
     assert!(
         allowed.contains("Script CastleMercenaryManager"),
         "the privilege opens the console: {allowed}"
-    );
-}
-
-/// The warehouse keeper hands the castle's lord the Blood Alliances the clan
-/// earned defending it — once; the counter is reset with the payout.
-#[test]
-#[ignore = "pure-interlude: CT_0 ships no Blood Alliance item 9911 (no stats/items/09900-09999.xml), so the payout has nothing to give"]
-fn castle_warehouse_pays_out_blood_alliances_once() {
-    const BLOOD_ALLIANCE: i32 = 9911;
-    let (mut world, mut db, _l) = castle_world(GLUDIO_WAREHOUSE, BLACKSMITH_POS);
-    world.data.item_data = dist::items_owned();
-    let mut rx = ingame_player(
-        &mut world,
-        1,
-        8815,
-        BLACKSMITH_POS.0 + 40,
-        BLACKSMITH_POS.1,
-        BLACKSMITH_POS.2,
-    );
-    make_castle_lord(&mut world, 8815);
-    world.clans.get_mut(&77).unwrap().blood_alliance_count = 2;
-    drain(&mut rx);
-    drain_db(&mut db);
-
-    handle_request_bypass_to_server(
-        &mut world,
-        1,
-        &bypass_body(&format!("npc_{NPC_OID}_Quest CastleWarehouse Receive")),
-    );
-    assert_eq!(
-        world
-            .objects
-            .get_component::<Inventory>(&8815)
-            .map(|i| i.count_of(BLOOD_ALLIANCE))
-            .unwrap_or(0),
-        2,
-        "both Blood Alliances handed over"
-    );
-    assert_eq!(
-        world.clans.get(&77).unwrap().blood_alliance_count,
-        0,
-        "the clan's counter is spent"
-    );
-
-    // A second claim finds nothing left.
-    handle_request_bypass_to_server(
-        &mut world,
-        1,
-        &bypass_body(&format!("npc_{NPC_OID}_Quest CastleWarehouse Receive")),
-    );
-    assert_eq!(
-        world
-            .objects
-            .get_component::<Inventory>(&8815)
-            .map(|i| i.count_of(BLOOD_ALLIANCE))
-            .unwrap_or(0),
-        2,
-        "no second payout"
     );
 }
 
@@ -614,7 +553,40 @@ fn residence_teleport_zones_load_for_every_castle() {
     }
 }
 
-/// `MASS_TELEPORT`: everyone standing in the owner-restart territory is pulled
+/// The mass gatekeeper: one request starts the countdown and further ones only
+/// wait; losing the control towers in a siege changes its page.
+#[test]
+fn mass_gatekeeper_starts_one_countdown() {
+    let (mut world, _db, _l) = castle_world(35095, BLACKSMITH_POS);
+    let mut rx = ingame_player(
+        &mut world,
+        1,
+        8821,
+        BLACKSMITH_POS.0 + 40,
+        BLACKSMITH_POS.1,
+        BLACKSMITH_POS.2,
+    );
+    drain(&mut rx);
+    let first = talk_to_npc(&mut world, 1, &mut rx);
+    assert!(first.contains("in 30 seconds"), "{first}");
+    {
+        let siege = world.sieges.get_mut(&GLUDIO).unwrap();
+        siege.in_progress = true;
+        siege.control_tower_count = 0;
+    }
+    let towers_lost = talk_to_npc(&mut world, 1, &mut rx);
+    assert!(towers_lost.contains("in 8 minutes"), "{towers_lost}");
+
+    doorman_link(&mut world, "Script CastleTeleporter TELEPORT_START");
+    let waiting = talk_to_npc(&mut world, 1, &mut rx);
+    assert!(waiting.contains("Stand by"), "{waiting}");
+
+    area::handle_castle_mass_teleport(&mut world, NPC_OID);
+    let gatekeeper = world.objects.get_component::<crate::model::npc::Npc>(&NPC_OID).unwrap();
+    assert_eq!(gatekeeper.script_value, 0, "it can be used again");
+}
+
+/// `TELEPORT_EXECUTE`: everyone standing in the owner-restart territory is pulled
 /// to the inner castle; players outside it are left alone.
 #[test]
 fn mass_teleport_ousts_only_the_restart_territory() {
@@ -654,43 +626,6 @@ fn mass_teleport_ousts_only_the_restart_territory() {
         (pos_out.x, pos_out.y),
         (outside.0, outside.1),
         "the player outside it stayed put"
-    );
-}
-
-/// A castle teleporter only serves the owning clan's defenders **while their
-/// siege runs** (Java's `getSiegeState() == 2`).
-#[test]
-#[ignore = "pure-interlude: CT_0 CastleTeleporter.java only drives the mass teleporters (teleporter-01..03.html); 35092-35546 are `CastleDoorman` npcs in CT_0, so the Classic siege-post teleporter flow does not exist"]
-fn castle_teleporter_serves_defenders_during_a_siege() {
-    let (mut world, _db, _l) = castle_world(35092, BLACKSMITH_POS);
-    let mut rx = ingame_player(
-        &mut world,
-        1,
-        8818,
-        BLACKSMITH_POS.0 + 40,
-        BLACKSMITH_POS.1,
-        BLACKSMITH_POS.2,
-    );
-    make_castle_lord(&mut world, 8818);
-    drain(&mut rx);
-
-    // Peacetime: the owner still gets the refusal page (no siege state).
-    let peace = talk_to_npc(&mut world, 1, &mut rx);
-    assert!(
-        !peace.contains("teleportMe"),
-        "no battlefield teleports outside a siege: {peace}"
-    );
-
-    // Siege running with the clan registered as the owner-defender.
-    {
-        let siege = world.sieges.get_mut(&GLUDIO).unwrap();
-        siege.in_progress = true;
-        siege.add_clan(77, SiegeClanType::Owner);
-    }
-    let at_war = talk_to_npc(&mut world, 1, &mut rx);
-    assert!(
-        at_war.contains("teleportMe"),
-        "defenders get the posts: {at_war}"
     );
 }
 

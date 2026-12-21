@@ -920,7 +920,6 @@ pub fn build_registry(soul_crystal_npc_ids: Vec<i32>, berserker_kill_ids: Vec<i3
         Arc::new(castle_services::CastleBlacksmith),
         Arc::new(castle_services::CastleWarehouse),
         Arc::new(castle_services::CastleMercenaryManager),
-        Arc::new(castle_services::CastleDoorManager),
         Arc::new(castle_services::CastleSiegeManager),
         Arc::new(castle_services::CastleTeleporter),
         // ai/others — slice 3: the small combat behaviours.

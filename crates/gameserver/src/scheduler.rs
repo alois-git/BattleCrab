@@ -598,7 +598,7 @@ pub enum ScheduledTask {
         npc_id: i32,
     },
     /// `ai/others/CastleTeleporter`: the mass gatekeeper's armed
-    /// `MASS_TELEPORT` — pull everyone in the castle's owner-restart territory
+    /// `TELEPORT_EXECUTE`: pull everyone in the castle's owner-restart territory
     /// back inside and re-arm the gatekeeper. One-shot per arming.
     CastleMassTeleport {
         npc_oid: i32,
