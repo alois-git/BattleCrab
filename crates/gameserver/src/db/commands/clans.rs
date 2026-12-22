@@ -444,67 +444,36 @@ pub(super) async fn update_ally_crest_for_alliance(
     );
 }
 
-pub(super) async fn save_clan_war(
-    db: &DatabaseConnection,
-    attacker: i32,
-    attacked: i32,
-    attacker_kills: i32,
-    attacked_kills: i32,
-    winner: i32,
-    start_time: i64,
-    end_time: i64,
-    state: i32,
-) {
-    // The clan-id columns are `varchar(35)`; SQLite stored the bound
+pub(super) async fn save_clan_war(db: &DatabaseConnection, declarer: i32, target: i32) {
+    // The clan-id columns are `varchar(35)`; SQLite stores the bound
     // integers as text anyway, and `load_clan_wars` parses them back.
+    // `wantspeace1`/`wantspeace2` keep their default 0, the only value Java
+    // writes. A row already there is left as it is (Java's REPLACE would
+    // write the same row back).
     warn_err(
         entity::clan_wars::Entity::insert(entity::clan_wars::ActiveModel {
-            clan1: Set(attacker.to_string()),
-            clan2: Set(attacked.to_string()),
-            clan1_kill: Set(attacker_kills),
-            clan2_kill: Set(attacked_kills),
-            winner_clan: Set(winner.to_string()),
-            start_time: Set(start_time),
-            end_time: Set(end_time),
-            state: Set(state),
+            clan1: Set(declarer.to_string()),
+            clan2: Set(target.to_string()),
+            ..Default::default()
         })
         .on_conflict(
             OnConflict::columns([
                 entity::clan_wars::Column::Clan1,
                 entity::clan_wars::Column::Clan2,
             ])
-            .update_columns([
-                entity::clan_wars::Column::Clan1Kill,
-                entity::clan_wars::Column::Clan2Kill,
-                entity::clan_wars::Column::WinnerClan,
-                entity::clan_wars::Column::StartTime,
-                entity::clan_wars::Column::EndTime,
-                entity::clan_wars::Column::State,
-            ])
+            .do_nothing()
             .to_owned(),
         )
-        .exec(db)
+        .exec_without_returning(db)
         .await,
     );
 }
 
-pub(super) async fn delete_clan_war(db: &DatabaseConnection, clan1: i32, clan2: i32) {
-    let (a, b) = (clan1.to_string(), clan2.to_string());
+pub(super) async fn delete_clan_war(db: &DatabaseConnection, declarer: i32, target: i32) {
     warn_err(
         entity::clan_wars::Entity::delete_many()
-            .filter(
-                Condition::any()
-                    .add(
-                        Condition::all()
-                            .add(entity::clan_wars::Column::Clan1.eq(a.clone()))
-                            .add(entity::clan_wars::Column::Clan2.eq(b.clone())),
-                    )
-                    .add(
-                        Condition::all()
-                            .add(entity::clan_wars::Column::Clan1.eq(b))
-                            .add(entity::clan_wars::Column::Clan2.eq(a)),
-                    ),
-            )
+            .filter(entity::clan_wars::Column::Clan1.eq(declarer.to_string()))
+            .filter(entity::clan_wars::Column::Clan2.eq(target.to_string()))
             .exec(db)
             .await,
     );
@@ -553,6 +522,17 @@ pub(super) async fn destroy_clan(
     warn_err(
         entity::clan_skills::Entity::delete_many()
             .filter(entity::clan_skills::Column::ClanId.eq(clan_id))
+            .exec(db)
+            .await,
+    );
+    // `DELETE FROM clan_wars WHERE clan1=? OR clan2=?`.
+    warn_err(
+        entity::clan_wars::Entity::delete_many()
+            .filter(
+                Condition::any()
+                    .add(entity::clan_wars::Column::Clan1.eq(clan_id.to_string()))
+                    .add(entity::clan_wars::Column::Clan2.eq(clan_id.to_string())),
+            )
             .exec(db)
             .await,
     );

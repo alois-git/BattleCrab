@@ -4,7 +4,6 @@
 //! packets need a zero to write). Loaded once at boot (`DbEvent::
 //! ClansLoaded`), mutated only by `game_loop/clans.rs`.
 
-use enum_ordinalize::Ordinalize;
 
 /// One `clan_members`-equivalent row — Java reads members from `characters
 /// WHERE clanid=?`; this snapshot carries what the pledge packets show.
@@ -427,113 +426,13 @@ impl Clan {
     }
 }
 
-/// Java `ClanWarState` (ordinal = the wire/DB value), so `Ordinalize` derives
-/// both directions from the declaration (see `enums::Race`).
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Ordinalize)]
-#[repr(i32)]
-#[ordinalize(ordinal(pub const fn id, doc = "Java `ordinal()` — the wire value and the stored `clan_wars.state` column."))]
-#[ordinalize(from_ordinal(const fn checked_from_i32, doc = "`values()[ordinal]`, `None` for an ordinal no variant has."))]
-pub enum ClanWarState {
-    Declaration = 0,
-    BloodDeclaration = 1,
-    Mutual = 2,
-    Win = 3,
-    Loss = 4,
-    Tie = 5,
-}
-
-impl ClanWarState {
-    /// Inverse of [`ClanWarState::id`], falling back to `Declaration` — a
-    /// stored state this port doesn't know reads as a fresh declaration rather
-    /// than dropping the war row.
-    pub fn from_i32(v: i32) -> Self {
-        Self::checked_from_i32(v).unwrap_or(Self::Declaration)
-    }
-}
-
-/// Java `ClanWar` — one war between two clans (`clan_wars` row). The declarer
-/// is the *attacker*; the war turns MUTUAL when the attacked side declares
-/// back or kills 5 attackers during BLOOD_DECLARATION.
-#[derive(Debug, Clone)]
-pub struct ClanWar {
-    pub attacker_id: i32,
-    pub attacked_id: i32,
-    pub state: ClanWarState,
-    /// Set by a surrender (`cancel`): the other side won.
-    pub winner_id: i32,
-    pub start_time: i64,
-    pub end_time: i64,
-    pub attacker_kills: i32,
-    pub attacked_kills: i32,
-}
-
-/// `ClanWar.TIME_TO_CANCEL_NON_MUTUAL_CLAN_WAR` — 7 days.
-pub const WAR_TIMEOUT_MS: i64 = 7 * 86_400_000;
-
-impl ClanWar {
-    /// A war as it starts: no kills scored, no winner, no end date. Only the
-    /// two sides, the opening state and when it began differ between callers.
-    pub fn new(attacker_id: i32, attacked_id: i32, state: ClanWarState, start_time: i64) -> Self {
-        Self {
-            attacker_id,
-            attacked_id,
-            state,
-            winner_id: 0,
-            start_time,
-            end_time: 0,
-            attacker_kills: 0,
-            attacked_kills: 0,
-        }
-    }
-
-    pub fn involves(&self, clan_id: i32) -> bool {
-        self.attacker_id == clan_id || self.attacked_id == clan_id
-    }
-
-    pub fn opposing(&self, clan_id: i32) -> i32 {
-        if self.attacker_id == clan_id {
-            self.attacked_id
-        } else {
-            self.attacker_id
-        }
-    }
-
-    /// Java `getClanWarState(clan)` — a set winner turns the shared state into
-    /// this side's WIN/LOSS view.
-    pub fn state_for(&self, clan_id: i32) -> ClanWarState {
-        if self.winner_id > 0 {
-            if self.winner_id == clan_id {
-                ClanWarState::Win
-            } else {
-                ClanWarState::Loss
-            }
-        } else {
-            self.state
-        }
-    }
-
-    /// Java `getKillDifference(clan)` — this side's score in the war list.
-    pub fn kill_difference(&self, clan_id: i32) -> i32 {
-        if self.attacker_id == clan_id {
-            self.attacker_kills - self.attacked_kills
-        } else {
-            self.attacked_kills - self.attacker_kills
-        }
-    }
-
-    /// Java `getKillToStart` — attacker kills still needed to force MUTUAL.
-    pub fn kill_to_start(&self) -> i32 {
-        if self.state == ClanWarState::BloodDeclaration {
-            5 - self.attacked_kills
-        } else {
-            0
-        }
-    }
-
-    /// Java `getRemainingTime` — the (whole-seconds) stamp the war list shows.
-    pub fn remaining_time(&self) -> i32 {
-        ((self.start_time + WAR_TIMEOUT_MS) / 1000) as i32
-    }
+/// One CT_0 `clan_wars` row: `declarer_id` has declared war on `target_id`
+/// (`Clan._atWarWith` of the declarer, `_atWarAttackers` of the target). A
+/// war is only fought both ways when the reverse row exists too.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct ClanWarDeclaration {
+    pub declarer_id: i32,
+    pub target_id: i32,
 }
 
 #[cfg(test)]
@@ -677,37 +576,6 @@ mod pledge_class_tests {
                 assert_eq!(c.pledge_class_of(6), km, "level {level} knight member");
                 assert_eq!(c.pledge_class_of(7), kc, "level {level} knight captain");
             }
-        }
-    }
-}
-
-#[cfg(test)]
-mod clan_war_state_tests {
-    use super::*;
-
-    /// The ordinal is both the `RelationChanged`/`PledgeReceiveWarList` wire
-    /// value and the stored `clan_wars.state`, so it is pinned against Java's
-    /// `ClanWarState` rather than left to declaration order.
-    #[test]
-    fn ids_match_java_and_round_trip() {
-        let expected = [
-            (ClanWarState::Declaration, 0),
-            (ClanWarState::BloodDeclaration, 1),
-            (ClanWarState::Mutual, 2),
-            (ClanWarState::Win, 3),
-            (ClanWarState::Loss, 4),
-            (ClanWarState::Tie, 5),
-        ];
-        for (state, id) in expected {
-            assert_eq!(state.id(), id, "{state:?}");
-            assert_eq!(ClanWarState::from_i32(id), state);
-        }
-        for id in [i32::MIN, -1, 6, i32::MAX] {
-            assert_eq!(
-                ClanWarState::from_i32(id),
-                ClanWarState::Declaration,
-                "unknown states degrade to DECLARATION ({id})"
-            );
         }
     }
 }

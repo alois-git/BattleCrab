@@ -115,14 +115,15 @@ pub(crate) async fn load_clans(db: &DatabaseConnection) -> Vec<crate::model::cla
     }
     out
 }
-/// `ClanTable.restoreClanWars` — the `clan_wars` table (ids in the varchar
-/// columns, as Java writes them).
-pub(crate) async fn load_clan_wars(db: &DatabaseConnection) -> Vec<crate::model::clan::ClanWar> {
-    // `clan1`/`clan2`/`winnerClan` are `varchar(35)` holding clan ids, so the
-    // stored values are text. Java reads them with `rset.getInt`, which coerces;
-    // the parse here is that coercion. (The pre-ORM code asked sqlx for an i64
-    // and silently got 0 for every row, which made every restored war a war
-    // between clan 0 and clan 0.)
+/// `ClanTable.restoreClanWars`' query — `SELECT clan1, clan2 FROM
+/// clan_wars` (ids in the varchar columns, as Java writes them). Rows naming a
+/// clan that no longer exists are dropped by `wars::restore_clan_wars`.
+pub(crate) async fn load_clan_wars(
+    db: &DatabaseConnection,
+) -> Vec<crate::model::clan::ClanWarDeclaration> {
+    // `clan1`/`clan2` are `varchar(35)` holding clan ids, so the stored values
+    // are text. Java reads them with `rset.getInt`, which coerces; the parse
+    // here is that coercion.
     fn id(raw: &str) -> i32 {
         raw.trim().parse().unwrap_or(0)
     }
@@ -131,15 +132,9 @@ pub(crate) async fn load_clan_wars(db: &DatabaseConnection) -> Vec<crate::model:
         .await
         .unwrap_or_default()
         .into_iter()
-        .map(|r| crate::model::clan::ClanWar {
-            attacker_id: id(&r.clan1),
-            attacked_id: id(&r.clan2),
-            attacker_kills: r.clan1_kill,
-            attacked_kills: r.clan2_kill,
-            winner_id: id(&r.winner_clan),
-            start_time: r.start_time,
-            end_time: r.end_time,
-            state: crate::model::clan::ClanWarState::from_i32(r.state),
+        .map(|r| crate::model::clan::ClanWarDeclaration {
+            declarer_id: id(&r.clan1),
+            target_id: id(&r.clan2),
         })
         .collect()
 }

@@ -136,34 +136,14 @@ fn in_active_siege_together(world: &World, a_oid: i32, b_oid: i32) -> bool {
 /// one that shortens the attacker's flag to `PVP_PVP_TIME`, and (on a kill)
 /// costs them no karma?
 ///
-/// True when the target is already "in PvP": a PK or currently flagged. **Party
-/// mates are explicitly not** — killing one is a PK. A MUTUAL clan war makes
-/// the kill lawful (the tail below); Java's `isOnDarkSide()` faction leg has
-/// no Interlude counterpart — factions are a later-chronicle system with no
-/// state on this dist.
+/// True when the target is already "in PvP": a PK or currently flagged. CT_0's
+/// `checkIfPvP` has no clan-war leg: a kill in a war fought both ways is a PvP
+/// kill through `onKillUpdatePvPKarma`'s own war test instead.
 pub(crate) fn check_if_pvp(world: &World, self_oid: i32, target_oid: i32) -> bool {
     if self_oid == target_oid {
         return false;
     }
-    if is_pk(world, target_oid) || flag_of(world, target_oid) > 0 {
-        return true;
-    }
-    // Party mates are explicitly not PvP (killing one is a PK) — checked
-    // before the war leg in Java; the fallthrough below covers it since a
-    // party mate in the same clan can't be at war with themselves.
-    // The clan-war leg (Java `Playable.checkIfPvP`'s tail): a MUTUAL war
-    // between the clans makes the kill lawful.
-    // Java skips the whole leg for academy members on either side
-    // (`isAcademyMember`, pledge type -1).
-    let clan_of = |oid: i32| {
-        world
-            .objects
-            .get_component::<Player>(&oid)
-            .filter(|p| p.pledge_type != -1)
-            .map(|p| p.clan_id)
-            .unwrap_or(0)
-    };
-    clans::mutual_war_between(world, clan_of(self_oid), clan_of(target_oid))
+    is_pk(world, target_oid) || flag_of(world, target_oid) > 0
 }
 
 /// Java `Player.isAutoAttackable(attacker)` narrowed to the ported systems: a
@@ -249,12 +229,22 @@ pub(crate) fn is_player_auto_attackable(world: &World, attacker_oid: i32, target
         }
         return true;
     }
-    // Mutual clan war → freely attackable (Java `isAutoAttackable`'s
-    // `isAtWarWith` both-ways test; the shared war object makes MUTUAL
-    // symmetric).
+    // A war fought both ways makes the target freely attackable (CT_0
+    // `isAutoAttackable`): neither player wants peace and the target is not
+    // an academy member (the attacker may be one).
     let attacker_clan = clan_of_or_zero(world, attacker_oid);
     let target_clan = clan_of_or_zero(world, target_oid);
-    if clans::mutual_war_between(world, attacker_clan, target_clan) {
+    let wants_peace = |oid: i32| {
+        world
+            .objects
+            .get_component::<Player>(&oid)
+            .map_or(0, |p| p.wants_peace)
+    };
+    if wants_peace(target_oid) == 0
+        && wants_peace(attacker_oid) == 0
+        && !clans::academy::is_academy_member(world, target_oid)
+        && clans::mutual_war_between(world, attacker_clan, target_clan)
+    {
         return true;
     }
     is_pk(world, target_oid) || flag_of(world, target_oid) > 0

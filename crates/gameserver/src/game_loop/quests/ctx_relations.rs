@@ -59,14 +59,7 @@ impl QuestCtx<'_> {
     /// `player.isAtWarWith(target)`: `player`'s clan declared war on
     /// `target`'s, neither of them an academy member.
     pub fn at_war_with(&self, player: i32, target: i32) -> bool {
-        let clan = |oid: i32| {
-            self.world
-                .objects
-                .get_component::<Player>(&oid)
-                .filter(|p| p.pledge_type != -1)
-                .map_or(0, |p| p.clan_id)
-        };
-        clans::wars::has_declared_war_on(self.world, clan(player), clan(target))
+        clans::wars::player_at_war_with(self.world, player, target)
     }
 
     /// `targetPlayer.getPvpFlag() != 0`.

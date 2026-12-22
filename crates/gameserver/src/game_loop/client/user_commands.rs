@@ -267,30 +267,25 @@ fn clan_wars_list(world: &World, client_id: u32, object_id: i32, command_id: i32
     };
     // Java's three queries: 88 one-way wars we declared, 89 one-way wars
     // declared on us, 90 mutual wars (`clan2 IN (SELECT clan1 …)`).
-    let mutual = |a: i32, b: i32| {
-        world
-            .clan_wars
-            .iter()
-            .any(|w| w.attacker_id == b && w.attacked_id == a)
-    };
+    let declared = |a: i32, b: i32| crate::game_loop::clans::wars::has_declared_war_on(world, a, b);
     let others: Vec<i32> = world
         .clan_wars
         .iter()
         .filter_map(|w| match command_id {
             USER_CMD_CLAN_WAR_ATTACK
-                if w.attacker_id == clan_id && !mutual(clan_id, w.attacked_id) =>
+                if w.declarer_id == clan_id && !declared(w.target_id, clan_id) =>
             {
-                Some(w.attacked_id)
+                Some(w.target_id)
             }
             USER_CMD_CLAN_WAR_UNDER_ATTACK
-                if w.attacked_id == clan_id && !mutual(clan_id, w.attacker_id) =>
+                if w.target_id == clan_id && !declared(clan_id, w.declarer_id) =>
             {
-                Some(w.attacker_id)
+                Some(w.declarer_id)
             }
             USER_CMD_CLAN_WAR_LIST
-                if w.attacker_id == clan_id && mutual(clan_id, w.attacked_id) =>
+                if w.declarer_id == clan_id && declared(w.target_id, clan_id) =>
             {
-                Some(w.attacked_id)
+                Some(w.target_id)
             }
             _ => None,
         })

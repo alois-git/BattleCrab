@@ -118,7 +118,7 @@ fn party_info_reports_the_loot_rule() {
 /// shadowed by `InstanceZone` in this build). A clanless player is told so.
 #[test]
 fn clan_war_lists_exclude_mutual_wars() {
-    use crate::model::clan::{ClanWar, ClanWarState};
+    use crate::model::clan::ClanWarDeclaration;
 
     let (mut world, ..) = test_world();
     let mut rx = ingame_player(&mut world, 1, 3001, 0, 0, 0);
@@ -139,7 +139,10 @@ fn clan_war_lists_exclude_mutual_wars() {
         .get_component_mut::<Player>(&3001)
         .unwrap()
         .clan_id = 10;
-    let war = |a: i32, b: i32| ClanWar::new(a, b, ClanWarState::Declaration, 0);
+    let war = |a: i32, b: i32| ClanWarDeclaration {
+        declarer_id: a,
+        target_id: b,
+    };
     world.clan_wars.push(war(10, 11)); // one-directional
     world.clan_wars.push(war(10, 12)); // …and declared back below
     world.clan_wars.push(war(12, 10));

@@ -625,29 +625,24 @@ pub enum DbCommand {
         apprentice: i32,
         sponsor: i32,
     },
-    /// `ClanTable.storeClanWars` — upsert one `clan_wars` row (ids, despite the
-    /// varchar columns — Java binds ints too).
+    /// `ClanTable.storeClanWars` — `REPLACE INTO clan_wars (clan1, clan2,
+    /// wantspeace1, wantspeace2) VALUES (declarer, target, 0, 0)` (ids,
+    /// despite the varchar columns — Java binds ints too).
     SaveClanWar {
-        attacker: i32,
-        attacked: i32,
-        attacker_kills: i32,
-        attacked_kills: i32,
-        winner: i32,
-        start_time: i64,
-        end_time: i64,
-        state: i32,
+        declarer: i32,
+        target: i32,
     },
-    /// `ClanTable.deleteClanWars` — drop the war row. Java deletes only the
-    /// `(clan1, clan2)` order it was called with (a surrender can miss the row
-    /// until the next boot's cleanup); both orders are deleted here — the same
-    /// eventual outcome without the stale row.
+    /// `ClanTable.deleteClanWars` — `DELETE FROM clan_wars WHERE clan1 =
+    /// declarer AND clan2 = target`: only this declaration; one the other
+    /// clan made stays.
     DeleteClanWar {
-        clan1: i32,
-        clan2: i32,
+        declarer: i32,
+        target: i32,
     },
-    /// `ClanTable.destroyClan` — delete the `clan_data` row and reset every
-    /// member's `characters` clan columns (online *and* offline, since the
-    /// memory-first autosave never touches those columns). `leader_id` also gets
+    /// `ClanTable.destroyClan` — delete the `clan_data` row and the clan's
+    /// `clan_wars` rows (either side), and reset every member's `characters`
+    /// clan columns (online *and* offline, since the memory-first autosave
+    /// never touches those columns). `leader_id` also gets
     /// the 10-day recreate cooldown stamped at `leader_expiry` (Java sets it on
     /// the leader during `removeClanMember`).
     DestroyClan {

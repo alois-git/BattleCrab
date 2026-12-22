@@ -545,31 +545,11 @@ pub(crate) async fn run(
                 ally_id,
                 ally_crest_id,
             } => clans::update_ally_crest_for_alliance(&db, ally_id, ally_crest_id).await,
-            DbCommand::SaveClanWar {
-                attacker,
-                attacked,
-                attacker_kills,
-                attacked_kills,
-                winner,
-                start_time,
-                end_time,
-                state,
-            } => {
-                clans::save_clan_war(
-                    &db,
-                    attacker,
-                    attacked,
-                    attacker_kills,
-                    attacked_kills,
-                    winner,
-                    start_time,
-                    end_time,
-                    state,
-                )
-                .await
+            DbCommand::SaveClanWar { declarer, target } => {
+                clans::save_clan_war(&db, declarer, target).await
             }
-            DbCommand::DeleteClanWar { clan1, clan2 } => {
-                clans::delete_clan_war(&db, clan1, clan2).await
+            DbCommand::DeleteClanWar { declarer, target } => {
+                clans::delete_clan_war(&db, declarer, target).await
             }
             DbCommand::UpdateClanNewLeader {
                 clan_id,

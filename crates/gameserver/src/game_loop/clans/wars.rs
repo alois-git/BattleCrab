@@ -1,4 +1,12 @@
-use super::MS_PER_TICK;
+//! CT_0 clan wars (`ClanTable.storeClanWars` / `deleteClanWars`, `Clan`'s
+//! `_atWarWith` / `_atWarAttackers`, the `Request*PledgeWar` packets).
+//!
+//! A war is a one-way declaration: clan A declares war on clan B. It is
+//! fought both ways only when B has declared war on A as well. There are no
+//! states, no answer window, no kill counters and no history: a declaration
+//! exists until the declaring clan stops it (or surrenders, which is the same
+//! deletion with another message), or one of the clans is destroyed.
+
 use super::academy;
 use super::add_clan_reputation;
 use super::broadcast_clan_status;
@@ -7,14 +15,14 @@ use super::by_name;
 use super::clan_membership;
 use super::clan_name_or_empty;
 use super::online_members;
-use super::send_to_member;
 use crate::db::DbCommand;
-use crate::game_loop::clans;
 use crate::game_loop::clans::clan_of_or_zero;
+use crate::game_loop::helpers::send_action_failed;
+use crate::game_loop::helpers::send_message;
 use crate::game_loop::helpers::send_sm_to_player as send_sm_with;
 use crate::game_loop::helpers::send_to_client;
 use crate::model::Player;
-use crate::model::clan::{CL_PLEDGE_WAR, ClanWar, ClanWarState, WAR_TIMEOUT_MS};
+use crate::model::clan::{CL_PLEDGE_WAR, ClanWarDeclaration, SUBUNIT_ACADEMY};
 use crate::network::server_packets;
 use crate::network::server_packets::SmParam;
 use crate::network::server_packets::sm_ids;
@@ -22,53 +30,109 @@ use crate::world::World;
 use commons::network::PacketReader;
 use commons::util::now_millis;
 
-/// The war between two clans, either direction (Java `Clan.getWarWith`).
-pub(crate) fn war_between(world: &World, a: i32, b: i32) -> Option<&ClanWar> {
-    world.clan_wars.iter().find(|w| {
-        (w.attacker_id == a && w.attacked_id == b) || (w.attacker_id == b && w.attacked_id == a)
-    })
+/// `RequestStartPledgeWar`'s cap on `getWarList().size()`.
+const MAX_DECLARED_WARS: usize = 30;
+
+/// CT_0 `Clan.isAtWarWith(other)`: `clan_id` has declared war on `other`.
+pub(crate) fn has_declared_war_on(world: &World, clan_id: i32, other: i32) -> bool {
+    clan_id != 0
+        && other != 0
+        && world
+            .clan_wars
+            .iter()
+            .any(|w| w.declarer_id == clan_id && w.target_id == other)
 }
 
-fn war_between_mut(world: &mut World, a: i32, b: i32) -> Option<&mut ClanWar> {
-    world.clan_wars.iter_mut().find(|w| {
-        (w.attacker_id == a && w.attacked_id == b) || (w.attacker_id == b && w.attacked_id == a)
-    })
-}
-
-/// Whether a **mutual** war runs between the two clans — the state that makes
-/// kills lawful (`checkIfPvP`) and both sides freely attackable.
+/// Both clans have declared war on each other (CT_0's
+/// `a.isAtWarWith(b) && b.isAtWarWith(a)`): the war that makes kills PvP and
+/// both sides freely attackable.
 pub(crate) fn mutual_war_between(world: &World, a: i32, b: i32) -> bool {
-    a != 0 && b != 0 && war_between(world, a, b).is_some_and(|w| w.state == ClanWarState::Mutual)
+    has_declared_war_on(world, a, b) && has_declared_war_on(world, b, a)
 }
 
-/// Java `Player.atWarWith` (any war, whatever state) — quarters the death-XP
-/// penalty when the killer is a war enemy.
-pub(crate) fn at_war_between(world: &World, a: i32, b: i32) -> bool {
-    a != 0 && b != 0 && war_between(world, a, b).is_some()
+/// Either clan has declared war on the other (the alliance-invite gate,
+/// `leaderClan.isAtWarWith(target) || targetClan.isAtWarWith(leader)`).
+pub(crate) fn any_war_between(world: &World, a: i32, b: i32) -> bool {
+    has_declared_war_on(world, a, b) || has_declared_war_on(world, b, a)
 }
 
-/// Java `Clan.isAtWar` — the dissolve gate.
-pub(crate) fn clan_is_at_war(world: &World, clan_id: i32) -> bool {
-    world.clan_wars.iter().any(|w| w.involves(clan_id))
+/// CT_0 `Clan.getWarList()`: the clans `clan_id` has declared war on.
+pub(crate) fn declared_war_targets(world: &World, clan_id: i32) -> Vec<i32> {
+    world
+        .clan_wars
+        .iter()
+        .filter(|w| w.declarer_id == clan_id)
+        .map(|w| w.target_id)
+        .collect()
 }
 
-fn store_war(world: &World, war: &ClanWar) {
-    let _ = world.db.send(DbCommand::SaveClanWar {
-        attacker: war.attacker_id,
-        attacked: war.attacked_id,
-        attacker_kills: war.attacker_kills,
-        attacked_kills: war.attacked_kills,
-        winner: war.winner_id,
-        start_time: war.start_time,
-        end_time: war.end_time,
-        state: war.state.id(),
-    });
+/// CT_0 `Clan.getAttackerList()`: the clans that have declared war on
+/// `clan_id`.
+pub(crate) fn war_attackers(world: &World, clan_id: i32) -> Vec<i32> {
+    world
+        .clan_wars
+        .iter()
+        .filter(|w| w.target_id == clan_id)
+        .map(|w| w.declarer_id)
+        .collect()
+}
+
+/// CT_0 `Clan.isAtWar()`: the clan has declared war on someone (the pledge
+/// windows' flag and the dissolve gate). Being declared on does not count.
+pub(crate) fn clan_has_declared_war(world: &World, clan_id: i32) -> bool {
+    world.clan_wars.iter().any(|w| w.declarer_id == clan_id)
+}
+
+/// CT_0 `Player.isAtWarWith(target)`: `player`'s clan has declared war on
+/// `target`'s, neither of them an academy member. One-way: the quarter death
+/// penalty and the NPC buffers ask it.
+pub(crate) fn player_at_war_with(world: &World, player_oid: i32, target_oid: i32) -> bool {
+    if academy::is_academy_member(world, player_oid)
+        || academy::is_academy_member(world, target_oid)
+    {
+        return false;
+    }
+    has_declared_war_on(
+        world,
+        clan_of_or_zero(world, player_oid),
+        clan_of_or_zero(world, target_oid),
+    )
+}
+
+/// `ClanTable.restoreClanWars`: every stored declaration whose two clans
+/// exist (Java logs and skips the others).
+pub(crate) fn restore_clan_wars(
+    world: &World,
+    rows: Vec<ClanWarDeclaration>,
+) -> Vec<ClanWarDeclaration> {
+    rows.into_iter()
+        .filter(|w| {
+            let known =
+                world.clans.contains_key(&w.declarer_id) && world.clans.contains_key(&w.target_id);
+            if !known {
+                tracing::warn!(
+                    "restore clan wars: one of the clans is missing, clan1 {} clan2 {}",
+                    w.declarer_id,
+                    w.target_id
+                );
+            }
+            known
+        })
+        .collect()
+}
+
+/// `ClanTable.destroyClan`'s war part: every declaration made by or on the
+/// clan is forgotten (the rows go with the `DestroyClan` command).
+pub(crate) fn forget_wars_of(world: &mut World, clan_id: i32) {
+    world
+        .clan_wars
+        .retain(|w| w.declarer_id != clan_id && w.target_id != clan_id);
 }
 
 /// CT_0 `Player.getRelation(target)`'s war bits, `this` = the subject: when
-/// neither side is an academy member and the **viewer's** clan has declared
-/// war on the subject's, one fist (`RELATION_1SIDED_WAR`); if the subject's
-/// clan has declared back, both (`RELATION_MUTUAL_WAR`) as well.
+/// neither side is in the academy subunit and the **viewer's** clan has
+/// declared war on the subject's, one fist (`RELATION_1SIDED_WAR`); if the
+/// subject's clan has declared back, both (`RELATION_MUTUAL_WAR`) as well.
 pub(crate) fn war_relation_bits(world: &World, subject_oid: i32, viewer_oid: i32) -> i32 {
     const RELATION_MUTUAL_WAR: i32 = 0x8000;
     const RELATION_1SIDED_WAR: i32 = 0x10000;
@@ -82,8 +146,8 @@ pub(crate) fn war_relation_bits(world: &World, subject_oid: i32, viewer_oid: i32
     let viewer_clan = clan_of_or_zero(world, viewer_oid);
     if subject_clan == 0
         || viewer_clan == 0
-        || pledge_type(subject_oid) == crate::model::clan::SUBUNIT_ACADEMY
-        || pledge_type(viewer_oid) == crate::model::clan::SUBUNIT_ACADEMY
+        || pledge_type(subject_oid) == SUBUNIT_ACADEMY
+        || pledge_type(viewer_oid) == SUBUNIT_ACADEMY
         || !has_declared_war_on(world, viewer_clan, subject_clan)
     {
         return 0;
@@ -95,10 +159,9 @@ pub(crate) fn war_relation_bits(world: &World, subject_oid: i32, viewer_oid: i32
     }
 }
 
-/// `broadcastUserInfo(UserInfoType.CLAN)` to every online member of both war
-/// sides + the per-viewer relation refresh (the war swords ride
-/// `RelationChanged`).
-fn broadcast_war_status(world: &mut World, clan_a: i32, clan_b: i32) {
+/// `broadcastUserInfo()` to every online member of both clans; the relation
+/// refresh carries the war fists to the onlookers.
+fn broadcast_user_info_of_both(world: &mut World, clan_a: i32, clan_b: i32) {
     for clan_id in [clan_a, clan_b] {
         for oid in online_members(world, clan_id) {
             crate::game_loop::character::player_info::broadcast_user_info(world, oid);
@@ -107,51 +170,77 @@ fn broadcast_war_status(world: &mut World, clan_a: i32, clan_b: i32) {
     }
 }
 
-/// Whether `war` is still running (no winner, not in a terminal state).
-fn war_running(war: &ClanWar) -> bool {
-    war.winner_id == 0
-        && matches!(
-            war.state,
-            ClanWarState::Declaration | ClanWarState::BloodDeclaration | ClanWarState::Mutual
-        )
+/// `ClanTable.storeClanWars(declarer, target)`: record the declaration, send
+/// both clans their member list again, persist, and tell both clans.
+pub(crate) fn store_clan_wars(world: &mut World, declarer: i32, target: i32) {
+    if !has_declared_war_on(world, declarer, target) {
+        world.clan_wars.push(ClanWarDeclaration {
+            declarer_id: declarer,
+            target_id: target,
+        });
+    }
+    broadcast_clan_status(world, declarer);
+    broadcast_clan_status(world, target);
+    let _ = world.db.send(DbCommand::SaveClanWar { declarer, target });
+    let declared = server_packets::system_message_with(
+        sm_ids::A_CLAN_WAR_HAS_BEEN_DECLARED_AGAINST_THE_CLAN_S1_IF_YOU_ARE_KILLED_DURING_THE_CLAN_WAR_BY_MEMBERS_OF_THE_OPPOSING_CLAN_YOU_WILL_ONLY_LOSE_A_QUARTER_OF_THE_NORMAL_EXPERIENCE_FROM_DEATH,
+        &[SmParam::Text(clan_name_or_empty(world, target))],
+    );
+    broadcast_to_clan(world, declarer, &declared);
+    let warned = server_packets::system_message_with(
+        sm_ids::THE_CLAN_S1_HAS_DECLARED_A_CLAN_WAR,
+        &[SmParam::Text(clan_name_or_empty(world, declarer))],
+    );
+    broadcast_to_clan(world, target, &warned);
 }
 
-/// CT_0 `Clan.getWarList()` — the clans `clan_id` has declared war on: wars it
-/// started, plus mutual ones (the other side declared and it declared back).
-pub(crate) fn declared_war_targets(world: &World, clan_id: i32) -> Vec<i32> {
+/// `ClanTable.deleteClanWars(declarer, target)`: only this declaration ends;
+/// one the other clan made stays as a one-way war. Both clans get their
+/// member list again and a message.
+pub(crate) fn delete_clan_wars(world: &mut World, declarer: i32, target: i32) {
     world
         .clan_wars
-        .iter()
-        .filter(|w| war_running(w) && w.involves(clan_id))
-        .filter(|w| w.attacker_id == clan_id || w.state == ClanWarState::Mutual)
-        .map(|w| w.opposing(clan_id))
-        .collect()
+        .retain(|w| !(w.declarer_id == declarer && w.target_id == target));
+    broadcast_clan_status(world, declarer);
+    broadcast_clan_status(world, target);
+    let _ = world.db.send(DbCommand::DeleteClanWar { declarer, target });
+    let stopped = server_packets::system_message_with(
+        sm_ids::THE_WAR_AGAINST_S1_CLAN_HAS_BEEN_STOPPED,
+        &[SmParam::Text(clan_name_or_empty(world, target))],
+    );
+    broadcast_to_clan(world, declarer, &stopped);
+    let decided = server_packets::system_message_with(
+        sm_ids::THE_CLAN_S1_HAS_DECIDED_TO_STOP_THE_WAR,
+        &[SmParam::Text(clan_name_or_empty(world, declarer))],
+    );
+    broadcast_to_clan(world, target, &decided);
 }
 
-/// CT_0 `Clan.getAttackerList()` — the clans that have declared war on
-/// `clan_id`.
-pub(crate) fn war_attackers(world: &World, clan_id: i32) -> Vec<i32> {
-    world
-        .clan_wars
-        .iter()
-        .filter(|w| war_running(w) && w.involves(clan_id))
-        .filter(|w| w.attacked_id == clan_id || w.state == ClanWarState::Mutual)
-        .map(|w| w.opposing(clan_id))
-        .collect()
+/// A system message and `ActionFailed`, the refusal shape of the war packets.
+fn refuse(world: &World, client_id: u32, player: i32, message_id: i16, params: &[SmParam]) {
+    send_sm_with(world, player, message_id, params);
+    send_action_failed(world, client_id);
 }
 
-/// CT_0 `Clan.isAtWar()` — `_atWarWith` is non-empty (the flag the pledge
-/// windows carry).
-pub(crate) fn clan_has_declared_war(world: &World, clan_id: i32) -> bool {
-    !declared_war_targets(world, clan_id).is_empty()
+/// Whether the clan is level 3 or more with `AltClanMembersForWar` members.
+fn can_wage_war(world: &World, clan_id: i32) -> bool {
+    world.clans.get(&clan_id).is_some_and(|c| {
+        c.level >= 3 && c.members.len() >= world.cfg.character.clan_members_for_war
+    })
 }
 
-/// CT_0 `Clan.isAtWarWith(other)` — `clan_id` has declared war on `other`.
-pub(crate) fn has_declared_war_on(world: &World, clan_id: i32, other: i32) -> bool {
-    clan_id != 0 && other != 0 && declared_war_targets(world, clan_id).contains(&other)
-}
-
-fn send_war_list(world: &World, client_id: u32, clan_id: i32, tab: i32) {
+/// `RequestPledgeWarList` (ex 0x1E): tab 0 lists the clans we declared war
+/// on, tab 1 the clans that declared war on us.
+pub(crate) fn handle_request_pledge_war_list(world: &World, client_id: u32, ex_body: &[u8]) {
+    let Some(player) = world.player_oid(client_id) else {
+        return;
+    };
+    let mut r = PacketReader::new(ex_body);
+    let _unk = r.read_i32();
+    let tab = r.read_i32().unwrap_or(0);
+    let Some((clan_id, _, _)) = clan_membership(world, player) else {
+        return;
+    };
     let ids = if tab == 0 {
         declared_war_targets(world, clan_id)
     } else {
@@ -168,23 +257,7 @@ fn send_war_list(world: &World, client_id: u32, clan_id: i32, tab: i32) {
     );
 }
 
-/// `RequestPledgeWarList` (ex 0x17).
-pub(crate) fn handle_request_pledge_war_list(world: &World, client_id: u32, ex_body: &[u8]) {
-    let Some(player) = world.player_oid(client_id) else {
-        return;
-    };
-    let mut r = PacketReader::new(ex_body);
-    let _unk = r.read_i32();
-    let tab = r.read_i32().unwrap_or(0);
-    let Some((clan_id, _, _)) = clan_membership(world, player) else {
-        return;
-    };
-    send_war_list(world, client_id, clan_id, tab);
-}
-
-/// `RequestStartPledgeWar` (0x03): declare war by clan name — the full Java
-/// guard chain, the redeclare-makes-mutual branch, then a fresh
-/// BLOOD_DECLARATION war with the 7-day answer window.
+/// `RequestStartPledgeWar` (0x03): declare war on a clan by name.
 pub(crate) fn handle_request_start_pledge_war(world: &mut World, client_id: u32, body: &[u8]) {
     let Some(player) = world.player_oid(client_id) else {
         return;
@@ -198,9 +271,10 @@ pub(crate) fn handle_request_start_pledge_war(world: &mut World, client_id: u32,
     let Some(clan) = world.clans.get(&clan_id) else {
         return;
     };
-    if clan.level < 3 || clan.members.len() < world.cfg.character.clan_members_for_war {
-        send_sm_with(
+    if !can_wage_war(world, clan_id) {
+        refuse(
             world,
+            client_id,
             player,
             sm_ids::A_CLAN_WAR_CAN_BE_DECLARED_ONLY_IF_THE_CLAN_IS_LEVEL_THREE_OR_ABOVE_AND_THE_NUMBER_OF_CLAN_MEMBERS_IS_FIFTEEN_OR_GREATER,
             &[],
@@ -208,32 +282,21 @@ pub(crate) fn handle_request_start_pledge_war(world: &mut World, client_id: u32,
         return;
     }
     if !clan.has_privilege(player, privs, CL_PLEDGE_WAR) {
-        send_sm_with(
+        refuse(
             world,
+            client_id,
             player,
             sm_ids::YOU_ARE_NOT_AUTHORIZED_TO_DO_THAT,
             &[],
         );
         return;
     }
-    if world
-        .clan_wars
-        .iter()
-        .filter(|w| w.involves(clan_id))
-        .count()
-        >= 30
-    {
-        send_sm_with(
-            world,
-            player,
-            sm_ids::A_DECLARATION_OF_WAR_AGAINST_MORE_THAN_30_CLANS_CAN_T_BE_MADE_AT_THE_SAME_TIME,
-            &[],
-        );
-        return;
-    }
+    let own_dissolving = clan.dissolving_expiry_time > now_millis();
+    let own_ally = clan.ally_id;
     let Some(target) = by_name(world, &name) else {
-        send_sm_with(
+        refuse(
             world,
+            client_id,
             player,
             sm_ids::A_CLAN_WAR_CANNOT_BE_DECLARED_AGAINST_A_CLAN_THAT_DOES_NOT_EXIST,
             &[],
@@ -241,136 +304,64 @@ pub(crate) fn handle_request_start_pledge_war(world: &mut World, client_id: u32,
         return;
     };
     let target_id = target.id;
-    if target_id == clan_id {
-        send_sm_with(
+    let target_name = target.name.clone();
+    if target_id == clan_id || target.dissolving_expiry_time > now_millis() || own_dissolving {
+        refuse(
             world,
+            client_id,
             player,
-            sm_ids::FOOL_YOU_CANNOT_DECLARE_WAR_AGAINST_YOUR_OWN_CLAN,
+            sm_ids::THE_TARGET_FOR_DECLARATION_IS_WRONG,
             &[],
         );
         return;
     }
-    let same_ally = {
-        let a = world.clans.get(&clan_id).map(|c| c.ally_id).unwrap_or(0);
-        a != 0 && a == target.ally_id
-    };
-    if same_ally {
-        send_sm_with(
+    if own_ally != 0 && own_ally == target.ally_id {
+        refuse(
             world,
+            client_id,
             player,
             sm_ids::A_DECLARATION_OF_CLAN_WAR_AGAINST_AN_ALLIED_CLAN_CAN_T_BE_MADE,
             &[],
         );
         return;
     }
-    if target.level < 3 || target.members.len() < world.cfg.character.clan_members_for_war {
-        send_sm_with(
+    // A clan that declared first can always be answered.
+    if !has_declared_war_on(world, target_id, clan_id) && !can_wage_war(world, target_id) {
+        refuse(
             world,
+            client_id,
             player,
             sm_ids::A_CLAN_WAR_CAN_BE_DECLARED_ONLY_IF_THE_CLAN_IS_LEVEL_THREE_OR_ABOVE_AND_THE_NUMBER_OF_CLAN_MEMBERS_IS_FIFTEEN_OR_GREATER,
             &[],
         );
         return;
     }
-    if target.dissolving_expiry_time > now_millis() {
-        send_sm_with(
+    if has_declared_war_on(world, clan_id, target_id) {
+        refuse(
             world,
+            client_id,
             player,
-            sm_ids::A_CLAN_WAR_CAN_NOT_BE_DECLARED_AGAINST_A_CLAN_THAT_IS_BEING_DISSOLVED,
+            sm_ids::YOU_HAVE_ALREADY_BEEN_AT_WAR_WITH_THE_S1_CLAN_5_DAYS_MUST_PASS_BEFORE_YOU_CAN_DECLARE_WAR_AGAIN,
+            &[SmParam::Text(target_name)],
+        );
+        return;
+    }
+    if declared_war_targets(world, clan_id).len() >= MAX_DECLARED_WARS {
+        refuse(
+            world,
+            client_id,
+            player,
+            sm_ids::A_DECLARATION_OF_WAR_AGAINST_MORE_THAN_30_CLANS_CAN_T_BE_MADE_AT_THE_SAME_TIME,
             &[],
         );
         return;
     }
-    let target_name = target.name.clone();
-
-    if let Some(war) = war_between(world, clan_id, target_id) {
-        match war.state_for(clan_id) {
-            ClanWarState::Win => {
-                send_sm_with(
-                    world,
-                    player,
-                    sm_ids::S1_2,
-                    &[SmParam::Text(format!(
-                        "You cannot declare war on the {0} clan for 21 days after a defeat.",
-                        target_name
-                    ))],
-                );
-                return;
-            }
-            ClanWarState::Mutual => {
-                send_sm_with(
-                    world,
-                    player,
-                    sm_ids::S1_2,
-                    &[SmParam::Text(format!(
-                        "You have already been at war with {target_name}."
-                    ))],
-                );
-                return;
-            }
-            ClanWarState::BloodDeclaration | ClanWarState::Declaration => {
-                // Java `mutualClanWarAccepted`: the declaration answered in kind
-                // goes MUTUAL (the pending timeout no-ops on the state change).
-                if let Some(w) = war_between_mut(world, clan_id, target_id) {
-                    w.state = ClanWarState::Mutual;
-                }
-                let war = war_between(world, clan_id, target_id)
-                    .expect("just updated")
-                    .clone();
-                store_war(world, &war);
-                let started_a = server_packets::system_message_with(
-                    sm_ids::WAR_WITH_THE_S1_CLAN_HAS_BEGUN,
-                    &[SmParam::Text(target_name.clone())],
-                );
-                let clan_name = clan_name_or_empty(world, clan_id);
-                let started_b = server_packets::system_message_with(
-                    sm_ids::WAR_WITH_THE_S1_CLAN_HAS_BEGUN,
-                    &[SmParam::Text(clan_name)],
-                );
-                broadcast_to_clan(world, clan_id, &started_a);
-                broadcast_to_clan(world, target_id, &started_b);
-                broadcast_war_status(world, clan_id, target_id);
-                send_war_list(world, client_id, clan_id, 0);
-                return;
-            }
-            _ => {}
-        }
-    }
-
-    // A fresh declaration.
-    let war = ClanWar::new(
-        clan_id,
-        target_id,
-        ClanWarState::BloodDeclaration,
-        now_millis(),
-    );
-    store_war(world, &war);
-    let timeout_ticks = (WAR_TIMEOUT_MS / MS_PER_TICK) as u64;
-    world.scheduler.schedule(
-        world.tick + timeout_ticks,
-        crate::scheduler::ScheduledTask::ClanWarTimeout {
-            attacker: clan_id,
-            attacked: target_id,
-        },
-    );
-    world.clan_wars.push(war);
-    let clan_name = clan_name_or_empty(world, clan_id);
-    let declared = server_packets::system_message_with(
-        sm_ids::A_CLAN_WAR_HAS_BEEN_DECLARED_AGAINST_THE_CLAN_S1_IF_YOU_ARE_KILLED_DURING_THE_CLAN_WAR_BY_MEMBERS_OF_THE_OPPOSING_CLAN_YOU_WILL_ONLY_LOSE_A_QUARTER_OF_THE_NORMAL_EXPERIENCE_FROM_DEATH,
-        &[SmParam::Text(target_name.clone())],
-    );
-    broadcast_to_clan(world, clan_id, &declared);
-    let warned = server_packets::system_message_with(
-        sm_ids::THE_CLAN_S1_HAS_DECLARED_A_CLAN_WAR,
-        &[SmParam::Text(clan_name)],
-    );
-    broadcast_to_clan(world, target_id, &warned);
-    broadcast_war_status(world, clan_id, target_id);
-    send_war_list(world, client_id, clan_id, 0);
+    store_clan_wars(world, clan_id, target_id);
+    broadcast_user_info_of_both(world, clan_id, target_id);
 }
 
-/// `RequestStopPledgeWar` (0x05): a mutual cease-fire — costs 500 reputation,
-/// blocked while any clan member is in combat.
+/// `RequestStopPledgeWar` (0x05): withdraw our own declaration. Free, but
+/// refused while any online member has an attack stance.
 pub(crate) fn handle_request_stop_pledge_war(world: &mut World, client_id: u32, body: &[u8]) {
     let Some(player) = world.player_oid(client_id) else {
         return;
@@ -381,25 +372,14 @@ pub(crate) fn handle_request_stop_pledge_war(world: &mut World, client_id: u32, 
     let Some((clan_id, privs, _)) = clan_membership(world, player) else {
         return;
     };
-    let Some(target) = by_name(world, &name) else {
-        send_sm_with(
-            world,
-            player,
-            sm_ids::S1_2,
-            &[SmParam::Text("No such clan.".to_string())],
-        );
+    let Some(target_id) = by_name(world, &name).map(|c| c.id) else {
+        send_message(world, client_id, "No such clan.");
+        send_action_failed(world, client_id);
         return;
     };
-    let target_id = target.id;
-    if war_between(world, clan_id, target_id).is_none() {
-        send_sm_with(
-            world,
-            player,
-            sm_ids::S1_2,
-            &[SmParam::Text(
-                "You aren't at war with this clan.".to_string(),
-            )],
-        );
+    if !has_declared_war_on(world, clan_id, target_id) {
+        send_message(world, client_id, "You aren't at war with this clan.");
+        send_action_failed(world, client_id);
         return;
     }
     let has_priv = world
@@ -411,21 +391,6 @@ pub(crate) fn handle_request_stop_pledge_war(world: &mut World, client_id: u32, 
             world,
             player,
             sm_ids::YOU_ARE_NOT_AUTHORIZED_TO_DO_THAT,
-            &[],
-        );
-        return;
-    }
-    if world
-        .clans
-        .get(&clan_id)
-        .map(|c| c.reputation_score)
-        .unwrap_or(0)
-        <= 500
-    {
-        send_sm_with(
-            world,
-            player,
-            sm_ids::THE_CLAN_REPUTATION_SCORE_IS_TOO_LOW,
             &[],
         );
         return;
@@ -442,19 +407,14 @@ pub(crate) fn handle_request_stop_pledge_war(world: &mut World, client_id: u32, 
         );
         return;
     }
-
-    add_clan_reputation(world, clan_id, -500);
-    let lost = crate::network::enter_world::system_message(
-        sm_ids::FAME_LEVEL_HAS_DECREASED_5_DAYS_HAVE_NOT_PASSED_SINCE_YOU_WERE_REFUSED_WAR,
-    );
-    broadcast_to_clan(world, clan_id, &lost);
     delete_clan_wars(world, clan_id, target_id);
-    broadcast_war_status(world, clan_id, target_id);
+    broadcast_user_info_of_both(world, clan_id, target_id);
 }
 
-/// `RequestSurrenderPledgeWar` (0x07) → `ClanWar.cancel`: declare defeat in a
-/// mutual war — 500 reputation, the other side wins, the war ends and is torn
-/// down moments later.
+/// `RequestSurrenderPledgeWar` (0x07): the same deletion as a stop, with a
+/// "you have surrendered" line first. CT_0 checks neither the war privilege
+/// nor the attack stance here, names the clan as typed in the message, and
+/// sends no user info afterwards; all kept.
 pub(crate) fn handle_request_surrender_pledge_war(world: &mut World, client_id: u32, body: &[u8]) {
     let Some(player) = world.player_oid(client_id) else {
         return;
@@ -462,329 +422,66 @@ pub(crate) fn handle_request_surrender_pledge_war(world: &mut World, client_id: 
     let Some(name) = PacketReader::new(body).read_string() else {
         return;
     };
-    let Some((clan_id, privs)) = clans::clan_and_privs(world, player) else {
+    let Some((clan_id, _, _)) = clan_membership(world, player) else {
         return;
     };
-    if clan_id == 0 {
-        return;
-    }
-    let member_in_combat = online_members(world, clan_id)
-        .iter()
-        .any(|&oid| crate::game_loop::combat::has_attack_stance(world, oid));
-    if member_in_combat {
-        send_sm_with(
-            world,
-            player,
-            sm_ids::A_CEASE_FIRE_DURING_A_CLAN_WAR_CAN_NOT_BE_CALLED_WHILE_MEMBERS_OF_YOUR_CLAN_ARE_ENGAGED_IN_BATTLE,
-            &[],
-        );
-        return;
-    }
-    let Some(target) = by_name(world, &name) else {
-        send_sm_with(
-            world,
-            player,
-            sm_ids::S1_2,
-            &[SmParam::Text("No such clan.".to_string())],
-        );
+    let Some(target_id) = by_name(world, &name).map(|c| c.id) else {
+        send_message(world, client_id, "No such clan.");
+        send_action_failed(world, client_id);
         return;
     };
-    let target_id = target.id;
-    let target_name = target.name.clone();
-    let has_priv = world
-        .clans
-        .get(&clan_id)
-        .is_some_and(|c| c.has_privilege(player, privs, CL_PLEDGE_WAR));
-    if !has_priv {
-        send_sm_with(
-            world,
-            player,
-            sm_ids::YOU_ARE_NOT_AUTHORIZED_TO_DO_THAT,
-            &[],
-        );
+    if !has_declared_war_on(world, clan_id, target_id) {
+        send_message(world, client_id, "You aren't at war with this clan.");
+        send_action_failed(world, client_id);
         return;
     }
-    let Some(war) = war_between(world, clan_id, target_id) else {
-        send_sm_with(
-            world,
-            player,
-            sm_ids::YOU_HAVE_NOT_DECLARED_A_CLAN_WAR_AGAINST_THE_CLAN_S1,
-            &[SmParam::Text(target_name.clone())],
-        );
-        return;
-    };
-    if war.state == ClanWarState::BloodDeclaration {
-        send_sm_with(
-            world,
-            player,
-            sm_ids::S1_2,
-            &[SmParam::Text(format!(
-                "You cannot declare defeat in the war with the {0} clan before 7 days have passed.",
-                target_name.clone()
-            ))],
-        );
-        return;
-    }
-
-    // `ClanWar.cancel(player, cancelor)`.
-    add_clan_reputation(world, clan_id, -500);
-    // CT_0 never sends `SurrenderPledgeWar` (its only construction is
-    // commented out in `RequestSurrenderPledgeWar`).
-    let clan_name = clan_name_or_empty(world, clan_id);
-    let lost = server_packets::system_message_with(
-        sm_ids::S1_2,
-        &[SmParam::Text(format!(
-            "The war ended by your Defeat Declaration with the {0} clan.",
-            target_name
-        ))],
+    send_sm_with(
+        world,
+        player,
+        sm_ids::YOU_HAVE_SURRENDERED_TO_THE_S1_CLAN,
+        &[SmParam::Text(name)],
     );
-    broadcast_to_clan(world, clan_id, &lost);
-    let won = server_packets::system_message_with(
-        sm_ids::S1_2,
-        &[SmParam::Text(format!(
-            "The war ended by the {0} clan's defeat declaration.",
-            clan_name
-        ))],
-    );
-    broadcast_to_clan(world, target_id, &won);
-    if let Some(w) = war_between_mut(world, clan_id, target_id) {
-        w.winner_id = target_id;
-        w.end_time = now_millis();
-    }
-    let war = war_between(world, clan_id, target_id)
-        .expect("just updated")
-        .clone();
-    store_war(world, &war);
-    // Java tears the ended war down 5 s later (the 21-day retention constant is
-    // dead code in the live path).
-    world.scheduler.schedule(
-        world.tick + 50,
-        crate::scheduler::ScheduledTask::ClanWarDelete {
-            clan1: clan_id,
-            clan2: target_id,
-        },
-    );
-    broadcast_war_status(world, clan_id, target_id);
+    delete_clan_wars(world, clan_id, target_id);
 }
 
-/// `ClanTable.deleteClanWars` — drop the war from memory + DB and reset both
-/// clans' windows.
-pub(crate) fn delete_clan_wars(world: &mut World, clan1: i32, clan2: i32) {
-    world.clan_wars.retain(|w| {
-        !((w.attacker_id == clan1 && w.attacked_id == clan2)
-            || (w.attacker_id == clan2 && w.attacked_id == clan1))
-    });
-    let _ = world.db.send(DbCommand::DeleteClanWar { clan1, clan2 });
-    broadcast_clan_status(world, clan1);
-    broadcast_clan_status(world, clan2);
-}
-
-/// `ClanWar.clanWarTimeout` — 7 days of BLOOD_DECLARATION without an answer:
-/// the war goes TIE and is torn down. A war gone MUTUAL in the meantime makes
-/// this a no-op (Java cancels the task; the state check is our seq).
-pub(crate) fn handle_clan_war_timeout(world: &mut World, attacker: i32, attacked: i32) {
-    let Some(war) = war_between(world, attacker, attacked) else {
-        return;
-    };
-    if war.state != ClanWarState::BloodDeclaration && war.state != ClanWarState::Declaration {
+/// `Player.doDie`'s clan reputation block, `pk` being the killer's acting
+/// player: outside a PvP zone that is not also a siege zone, neither side in
+/// the academy, a mutual war (or both in a siege) moves
+/// `ReputationScorePerKill`. The killer's clan gains it while the victim's
+/// clan has a positive score; then the victim's clan loses it while the
+/// killer's clan, checked after its gain, has a positive score. The AntiFeed
+/// check is not ported (`AntiFeedEnable` is off on this dist, where Java's
+/// check passes).
+pub(crate) fn reputation_on_player_kill(world: &mut World, pk: i32, victim: i32) {
+    let in_zone = |oid: i32, kind| crate::game_loop::space::zones::has_zone_flag(world, oid, kind);
+    let inside_pvp_zone = in_zone(victim, crate::data::zone_data::ZoneKind::Pvp);
+    let inside_siege_zone = in_zone(victim, crate::data::zone_data::ZoneKind::Siege);
+    if inside_pvp_zone && !inside_siege_zone {
         return;
     }
-    let attacker_name = clan_name_or_empty(world, attacker);
-    let attacked_name = clan_name_or_empty(world, attacked);
-    let cancelled = server_packets::system_message_with(
-        sm_ids::S1_2,
-        &[SmParam::Text(format!(
-            "A clan war declared by Clan {0} was cancelled.",
-            attacker_name
-        ))],
-    );
-    broadcast_to_clan(world, attacked, &cancelled);
-    let no_fight_back = server_packets::system_message_with(
-        sm_ids::S1_2,
-        &[SmParam::Text(format!(
-            "Because the {0} clan did not fight back, the war was cancelled.",
-            attacked_name
-        ))],
-    );
-    broadcast_to_clan(world, attacker, &no_fight_back);
-    if let Some(w) = war_between_mut(world, attacker, attacked) {
-        w.state = ClanWarState::Tie;
-        w.end_time = now_millis();
-    }
-    let war = war_between(world, attacker, attacked)
-        .expect("just updated")
-        .clone();
-    store_war(world, &war);
-    world.scheduler.schedule(
-        world.tick + 50,
-        crate::scheduler::ScheduledTask::ClanWarDelete {
-            clan1: attacker,
-            clan2: attacked,
-        },
-    );
-    broadcast_war_status(world, attacker, attacked);
-}
-
-/// Boot re-arm (Java `ClanWar`'s restore constructor): pending declarations
-/// get their remaining answer window; already-ended wars are torn down
-/// shortly after boot (the live Java path's behavior).
-pub(crate) fn rearm_clan_wars_at_boot(world: &mut World) {
-    let now = now_millis();
-    let wars: Vec<(i32, i32, i64, ClanWarState)> = world
-        .clan_wars
-        .iter()
-        .map(|w| (w.attacker_id, w.attacked_id, w.start_time, w.state))
-        .collect();
-    for (attacker, attacked, start, state) in wars {
-        let ended = world
-            .clan_wars
-            .iter()
-            .find(|w| w.attacker_id == attacker && w.attacked_id == attacked)
-            .is_some_and(|w| w.end_time > 0);
-        if ended {
-            world.scheduler.schedule(
-                world.tick + 100,
-                crate::scheduler::ScheduledTask::ClanWarDelete {
-                    clan1: attacker,
-                    clan2: attacked,
-                },
-            );
-        } else if matches!(
-            state,
-            ClanWarState::BloodDeclaration | ClanWarState::Declaration
-        ) {
-            let remaining_ticks = (((start + WAR_TIMEOUT_MS) - now).max(0) / MS_PER_TICK) as u64;
-            world.scheduler.schedule(
-                world.tick + remaining_ticks,
-                crate::scheduler::ScheduledTask::ClanWarTimeout { attacker, attacked },
-            );
-        }
-    }
-}
-
-/// Java `ClanWar.onKill` — a war-relevant player kill. The caller (the death
-/// pipeline) has already checked: killer and victim are players outside
-/// PVP/siege zones, both clanned. Academy members on **either** side are
-/// exempt, as in Java — a clan cannot farm war points off its own trainees.
-/// (Java also runs an AntiFeed check, unported.)
-pub(crate) fn clan_war_on_kill(world: &mut World, killer_oid: i32, victim_oid: i32) {
-    let (killer_clan, killer_name) = match world.objects.get_component::<Player>(&killer_oid) {
-        Some(p) => (p.clan_id, p.name.clone()),
-        None => return,
-    };
-    let (victim_clan, victim_name, victim_level, victim_rep) =
-        match world.objects.get_component::<Player>(&victim_oid) {
-            Some(p) => (p.clan_id, p.name.clone(), p.level, p.karma),
-            None => return,
-        };
-    if killer_clan == 0 || victim_clan == 0 {
+    if !world.objects.has_component::<Player>(&pk) {
         return;
     }
-    // Java `Player.doDie`: `!isAcademyMember() && !pk.isAcademyMember()`.
-    if academy::is_academy_member(world, killer_oid)
-        || academy::is_academy_member(world, victim_oid)
+    let (pk_clan, victim_clan) = (clan_of_or_zero(world, pk), clan_of_or_zero(world, victim));
+    if pk_clan == 0
+        || victim_clan == 0
+        || academy::is_academy_member(world, victim)
+        || academy::is_academy_member(world, pk)
     {
         return;
     }
-    let Some(war) = war_between(world, killer_clan, victim_clan) else {
-        return;
-    };
-    let (state, attacker_id) = (war.state, war.attacker_id);
-
-    if victim_level > 4 && state == ClanWarState::Mutual {
-        // Mutual war: `ReputationScorePerKill` moves from the victim's clan to
-        // the killer's — but only while the victim clan has any to lose.
-        let per_kill = world.cfg.feature.reputation_score_per_kill;
-        if world
-            .clans
-            .get(&victim_clan)
-            .map(|c| c.reputation_score)
-            .unwrap_or(0)
-            > 0
-        {
-            add_clan_reputation(world, victim_clan, -per_kill);
-            add_clan_reputation(world, killer_clan, per_kill);
-        }
-        let killer_clan_name = clan_name_or_empty(world, killer_clan);
-        let victim_clan_name = clan_name_or_empty(world, victim_clan);
-        let down = server_packets::system_message_with(
-            sm_ids::S1_2,
-            &[SmParam::Text(format!(
-                "Because {0} was killed by a member of the {1} clan, clan reputation decreased by 1.",
-                victim_name, killer_clan_name
-            ))],
-        );
-        broadcast_to_clan_except(world, victim_clan, victim_oid, &down);
-        let up = server_packets::system_message_with(
-            sm_ids::S1_2,
-            &[SmParam::Text(format!(
-                "Because a {0} clan member was killed by {1}, clan reputation increased by 1.",
-                victim_clan_name, killer_name
-            ))],
-        );
-        broadcast_to_clan_except(world, killer_clan, killer_oid, &up);
-        if let Some(w) = war_between_mut(world, killer_clan, victim_clan) {
-            if killer_clan == attacker_id {
-                w.attacker_kills += 1;
-            } else {
-                w.attacked_kills += 1;
-            }
-        }
-    } else if state == ClanWarState::BloodDeclaration
-        && victim_clan == attacker_id
-        && victim_rep >= 0
-    {
-        // The attacked side kills a declarer: 5 such kills force the war MUTUAL.
-        let kill_count = {
-            let w = war_between_mut(world, killer_clan, victim_clan).expect("checked above");
-            w.attacked_kills += 1;
-            w.attacked_kills
-        };
-        if kill_count >= 5 {
-            if let Some(w) = war_between_mut(world, killer_clan, victim_clan) {
-                w.state = ClanWarState::Mutual;
-            }
-            let killer_clan_name = clan_name_or_empty(world, killer_clan);
-            let victim_clan_name = clan_name_or_empty(world, victim_clan);
-            let started_k = server_packets::system_message_with(
-                sm_ids::WAR_WITH_THE_S1_CLAN_HAS_BEGUN,
-                &[SmParam::Text(victim_clan_name)],
-            );
-            broadcast_to_clan(world, killer_clan, &started_k);
-            let started_v = server_packets::system_message_with(
-                sm_ids::WAR_WITH_THE_S1_CLAN_HAS_BEGUN,
-                &[SmParam::Text(killer_clan_name)],
-            );
-            broadcast_to_clan(world, victim_clan, &started_v);
-            broadcast_war_status(world, killer_clan, victim_clan);
-        } else {
-            let victim_clan_name = clan_name_or_empty(world, victim_clan);
-            let progress = server_packets::system_message_with(
-                sm_ids::S1_2,
-                &[SmParam::Text(format!(
-                    "A {0} clan member was killed. {1} more kills are needed to start the war.",
-                    victim_clan_name,
-                    5 - kill_count
-                ))],
-            );
-            broadcast_to_clan(world, killer_clan, &progress);
-        }
-    } else {
+    let both_in_siege = crate::game_loop::combat::pvp::is_in_siege(world, victim)
+        && crate::game_loop::combat::pvp::is_in_siege(world, pk);
+    if !mutual_war_between(world, victim_clan, pk_clan) && !both_in_siege {
         return;
     }
-    let war = war_between(world, killer_clan, victim_clan)
-        .expect("checked above")
-        .clone();
-    store_war(world, &war);
-}
-
-/// `Clan.broadcastToOtherOnlineMembers` — every online member except `except`.
-fn broadcast_to_clan_except(world: &World, clan_id: i32, except: i32, pkt: &[u8]) {
-    for oid in online_members(world, clan_id) {
-        if oid != except {
-            send_to_member(world, oid, pkt.to_vec());
-        }
+    let per_kill = world.cfg.feature.reputation_score_per_kill;
+    let score =
+        |world: &World, clan_id: i32| world.clans.get(&clan_id).map_or(0, |c| c.reputation_score);
+    if score(world, victim_clan) > 0 {
+        add_clan_reputation(world, pk_clan, per_kill);
+    }
+    if score(world, pk_clan) > 0 {
+        add_clan_reputation(world, victim_clan, -per_kill);
     }
 }
-
-// --- G18 slice 5: alliances ------------------------------------------------

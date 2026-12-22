@@ -76,12 +76,11 @@ fn ally_create_join_and_interlocks() {
     );
 
     // At war → no invite.
-    world.clan_wars.push(model::clan::ClanWar::new(
-        5000,
-        5001,
-        model::clan::ClanWarState::Mutual,
-        1,
-    ));
+    // One-way, by the invited clan: either direction blocks the invite.
+    world.clan_wars.push(model::clan::ClanWarDeclaration {
+        declarer_id: 5001,
+        target_id: 5000,
+    });
     clans::handle_request_join_ally(&mut world, 1, &oid_body(3003));
     assert!(
         ids_after_opcode(&drain(&mut a_rx), server_packets::opcodes::SYSTEM_MESSAGE)

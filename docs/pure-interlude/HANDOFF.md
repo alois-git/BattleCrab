@@ -825,6 +825,24 @@ Merged into `pure-interlude` (each from an agent worktree branch, then verified:
   and is left out; a picker or enchant request on a skill or class that does
   not exist stops where Java throws; the fisherman's fishing-skill refresh
   after a learn is not modelled (FISHING learns are not ported).
+- Clan wars (backlog #12, branch `ct0-clan-wars`, 8 tests in
+  `game_loop/tests/clan_war_ct0_tests.rs`, 1 in
+  `crates/migration/tests/ct0_clan_wars.rs`): Classic's war states, 7-day
+  timeout, kill counters, 500-reputation stop, surrender win and war history
+  are gone (`ScheduledTask::ClanWarTimeout`/`ClanWarDelete` and the boot
+  re-arm removed). CT_0's model: `world.clan_wars` holds one-way
+  declarations (`ClanWarDeclaration`), a war is fought both ways when both
+  exist. Declare/stop/surrender/war list as CT_0, `clan_wars` reshaped by
+  migration `m20261222_000002_ct0_clan_wars` (see `docs/PURE_INTERLUDE.md`
+  "Clan wars" for the schema change and every engine use). Kept from CT_0:
+  surrender checks neither the war privilege nor combat, names the clan as
+  typed and refreshes no user info; the reputation check on a kill reads the
+  killer's clan after its gain; the dissolve gate counts only our own
+  declarations. Different: the `RequestReply*PledgeWar` packets stay
+  ignored (CT_0 acts on any pending request, a party invite included, with
+  no checks, and throws for a clanless player); the AntiFeed check is not
+  ported (off on this dist). Not ported: the war leg of `checkPvpSkill`
+  (BattleCrab has no `checkPvpSkill` yet).
 - Next: the rest of the AI inventory (missing first, then re-ports of the
   Classic ones), then the missing systems below, one agent at a time.
   `dist/game/config` is still BattleCrab's Classic set: e.g.
@@ -936,7 +954,7 @@ login crypto pinned to Mobius; datapack loaders in parallel.
 - ~~#7 Karma model~~ done (see `docs/PURE_INTERLUDE.md` "Karma / PvP")
 - #8 CT_0 fishing minigame (ExFishingStartCombat/HpRegen; Classic fishing toggle removed)
 - #9 CT_0 RequestEnchantItem flow  · #10 remove transformations · #11 RequestEvaluate (handler exists,
-  no per-day list) · #12 CT_0 clan wars · ~~#13 CT_0 skill enchanting~~ done (nothing left)
+  no per-day list) · ~~#12 CT_0 clan wars~~ done · ~~#13 CT_0 skill enchanting~~ done (nothing left)
 - #14 core follow-ups: RequestActionUse still on Classic ActionData; ShortBuffStatusUpdate; Classic
   NpcString screen msgs in scripts; SkillCoolTime reuse key; Die fixed-res; boss records
 - #15 commerce follow-ups: max_adena default 2bn; augment engine still Classic;

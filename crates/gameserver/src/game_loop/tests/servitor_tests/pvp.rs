@@ -268,20 +268,18 @@ fn a_summons_blow_cannot_kill_a_duel_opponent() {
     );
 }
 
-/// The clan-war kill counter also follows the acting player: a kill by the
-/// enemy's pet is still a kill for the war score.
+/// The kill consequences follow the acting player: a kill by a pet counts for
+/// its owner.
 #[test]
-fn a_summon_kill_counts_for_the_clan_war() {
+fn a_summon_kill_counts_for_its_owner() {
     let (mut world, _db, _l) = servitor_world();
     let _rx = ingame_caster(&mut world, CID, OWNER, 0, 0);
     let victim = OWNER + 7;
     let _rx2 = ingame_caster(&mut world, CID + 7, victim, 60, 0);
     let servitor = summon_servitor(&mut world, OWNER, PANTHER, 1, 1200, 0, 0).unwrap();
 
-    // `clan_war_on_kill` returns early unless the *killer* resolves to a
+    // The kill handling returns early unless the *killer* resolves to a
     // player; before the resolution a summon killer fell out immediately.
-    // Reaching it at all is what this asserts — the war bookkeeping itself is
-    // covered by the clan tests.
     let reached = crate::game_loop::combat::pvp::acting_player(&world, servitor);
     assert_eq!(
         reached, OWNER,

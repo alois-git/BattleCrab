@@ -4,7 +4,7 @@ use super::apply_clan_skills_to_member;
 use super::broadcast_to_clan;
 use super::clan_create_cooldown_ms;
 use super::clan_dissolve_delay_ms;
-use super::clan_is_at_war;
+use super::clan_has_declared_war;
 use super::clan_join_penalty_ms;
 use super::clan_leader_of;
 use super::clan_name_or_empty;
@@ -677,7 +677,7 @@ pub(crate) fn handle_dissolve_clan(world: &mut World, client_id: u32, player_oid
         );
         return;
     }
-    if clan_is_at_war(world, clan_id) {
+    if clan_has_declared_war(world, clan_id) {
         send_sm(
             world,
             client_id,

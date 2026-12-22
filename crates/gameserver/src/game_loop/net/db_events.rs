@@ -512,10 +512,9 @@ pub(crate) fn handle_db_event(world: &mut World, event: DbEvent) {
                 crests.len(),
             );
             world.clans = clans.into_iter().map(|c| (c.id, c)).collect();
-            world.clan_wars = wars;
+            world.clan_wars = crate::game_loop::clans::wars::restore_clan_wars(world, wars);
             world.next_crest_id = crests.iter().map(|c| c.id + 1).max().unwrap_or(1);
             world.crests = crests.into_iter().map(|c| (c.id, c)).collect();
-            crate::game_loop::clans::rearm_clan_wars_at_boot(world);
             // Re-arm pending dissolutions (Java `ClanTable`'s constructor:
             // past-due stamps fire immediately).
             let pending: Vec<(i32, i64)> = world

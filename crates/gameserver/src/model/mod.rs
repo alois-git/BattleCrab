@@ -327,6 +327,10 @@ pub struct Player {
     /// CT_0 `Player._isIn7sDungeon` (`characters.isin7sdungeon`): sent into a
     /// necropolis or catacomb by a gatekeeper or the Oracle, and not out yet.
     pub in_seven_signs_dungeon: bool,
+    /// CT_0 `Player._wantsPeace` (`characters.wantspeace`): restored at login
+    /// and never changed (nothing in CT_0 sets it). 1 takes the player out of
+    /// the mutual-war leg of `isAutoAttackable`.
+    pub wants_peace: i32,
     /// Account-scoped NCoin balance (`account_gsdata` "PRIME_POINTS",
     /// `//primepoints`). Mirror of the account var, loaded at enter-world.
     pub prime_points: i32,
