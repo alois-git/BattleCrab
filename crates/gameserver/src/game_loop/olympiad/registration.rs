@@ -5,7 +5,6 @@ use crate::game_loop::helpers::send_message_to_player;
 use crate::game_loop::helpers::send_sm_bare_to_player as send_sm;
 use crate::game_loop::helpers::send_sm_to_player;
 use crate::model::Player;
-use crate::model::components::player::FishingSession;
 use crate::model::olympiad::CompetitionType;
 use crate::model::olympiad::NobleStats;
 use crate::network::server_packets::SmParam;
@@ -44,10 +43,7 @@ pub(crate) fn register(world: &mut World, object_id: i32, kind: CompetitionType)
         send_sm(world, object_id, sm_ids::THE_GRAND_OLYMPIAD_GAMES_ARE_NOT_CURRENTLY_IN_PROGRESS);
         return false;
     }
-    let fishing = world
-        .objects
-        .get_component::<FishingSession>(&object_id)
-        .is_some_and(|f| f.is_fishing);
+    let fishing = crate::game_loop::activities::fishing::is_fishing(world, object_id);
     if fishing {
         send_sm(world, object_id, sm_ids::YOU_CANNOT_DO_THAT_WHILE_FISHING);
         return false;

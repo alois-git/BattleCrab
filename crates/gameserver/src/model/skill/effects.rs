@@ -1080,6 +1080,19 @@ pub enum SkillEffect {
     /// Carrier on this dist: skill 4671, the "Teleport" the Splendor mobs
     /// (21524/21531/21539) use to close on a fleeing player.
     TeleportToTarget,
+    /// CT_0 `Fishing` (`EffectType.FISHING_START`): cast the line, or stop
+    /// fishing. Carrier: Fishing (1312).
+    FishingCast,
+    /// CT_0 `Pumping` (`EffectType.FISHING`): hurt a resting fish. Carrier:
+    /// Pumping (1313).
+    Pumping {
+        power: f64,
+    },
+    /// CT_0 `Reeling` (`EffectType.FISHING`): hurt a fighting fish. Carrier:
+    /// Reeling (1314).
+    Reeling {
+        power: f64,
+    },
     /// `handlers/effecthandlers/SetSkill.java` — grant a skill outright
     /// (`addSkill(skill, true)`, so it persists). The Ancient Book: Divine
     /// Inspiration family (skills 9214-9217 → Divine Inspiration 1405 levels

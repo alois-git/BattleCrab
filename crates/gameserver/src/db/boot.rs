@@ -21,6 +21,7 @@ use super::load_ground_items;
 use super::load_hero_diary;
 use super::load_heroes;
 use super::load_hired_siege_guards;
+use super::load_fishing_championship;
 use super::load_lottery;
 use super::load_lottery_draws;
 use super::load_manor_procure;
@@ -117,6 +118,12 @@ pub(crate) async fn send_boot_events(
     let _ = event_tx.send(DbEvent::LotteryLoaded {
         row: load_lottery(db).await,
         draws: load_lottery_draws(db).await,
+    });
+
+    // The Fishing Championship rows (Java `FishingChampionshipManager`'s
+    // restore) — likewise unprompted, before `ClansLoaded`.
+    let _ = event_tx.send(DbEvent::FishingChampionshipLoaded {
+        rows: load_fishing_championship(db).await,
     });
 
     // Monster Race history + lane bets (Java `MonsterRace` constructor) —

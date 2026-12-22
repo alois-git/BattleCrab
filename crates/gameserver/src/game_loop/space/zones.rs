@@ -201,8 +201,7 @@ pub(crate) fn revalidate_zone(world: &mut World, object_id: i32, force: bool) {
         on_olympiad_stadium_change(world, object_id, in_stadium);
     }
 
-    // FishingZone.onEnter/onExit → `ExAutoFishAvailable` (G32): light the
-    // client's auto-fish button when the player can fish here, dim it on exit.
+    // CT_0's FishingZone.onEnter/onExit are empty: nothing to do here.
     // Peace/NoRestart have no enter/exit side effects — membership itself is
     // the state their consumers check (`is_inside_peace_zone`; NO_RESTART has
     // no reader in this Mobius version beyond the login-inside teleport).

@@ -87,6 +87,7 @@ fn ct0_stat(name: &str) -> Option<Target> {
         // CT_0 has one move-speed stat (`MOVE_SPEED("runSpd")`); the Classic
         // `Speed` handler pumps the same four the engine keeps.
         "runSpd" => Stats(MOVE),
+        "fishingExpertise" => One(Stat::FishingExpertise),
         "cancel" => One(Stat::AttackCancel),
         "rShld" => One(Stat::ShieldDefenceRate),
         "sDef" => One(Stat::ShieldDefence),

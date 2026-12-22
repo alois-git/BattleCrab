@@ -203,8 +203,7 @@ pub(crate) fn sit_down(world: &mut World, object_id: i32) {
     // second half was ported: mid-swing counts too, so the request is dropped
     // until the swing lands rather than sitting the attacker down out from
     // under it. `isImmobilized()` reads Java's `_isImmobilized` flag, which
-    // nothing sets on a player (the port's `Immobilized` component is
-    // NPC-only — Core, Baium, Sailren), so it has no leg here.
+    // only fishing sets on a player, so the `isFishing()` leg covers it.
     let mid_swing = world
         .objects
         .get_component::<crate::model::components::combat::AttackState>(&object_id)
@@ -213,9 +212,7 @@ pub(crate) fn sit_down(world: &mut World, object_id: i32) {
         || mid_swing
         || crate::game_loop::abnormal::is_blocked_from_actions(world, object_id)
         || crate::game_loop::abnormal::is_control_blocked(world, object_id)
-        || world
-            .objects
-            .has_component::<crate::model::components::player::FishingSession>(&object_id)
+        || crate::game_loop::activities::fishing::is_fishing(world, object_id)
     {
         return;
     }

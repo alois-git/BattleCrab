@@ -518,10 +518,7 @@ pub(crate) fn handle_request_social_action(world: &mut World, client_id: u32, bo
     let Some(object_id) = world.player_oid(client_id) else {
         return;
     };
-    if world
-        .objects
-        .get_component::<components::player::FishingSession>(&object_id)
-        .is_some_and(|f| f.is_fishing)
+    if crate::game_loop::activities::fishing::is_fishing(world, object_id)
     {
         send_sm_bare_to_client(world, client_id, sm_ids::YOU_CANNOT_DO_THAT_WHILE_FISHING_3);
         return;
@@ -617,10 +614,7 @@ pub(crate) fn set_running(world: &mut World, object_id: i32, running: bool) {
 
 /// CT_0 `RequestActionUse.tryBroadcastSocial` — the guarded emote broadcast.
 fn try_broadcast_social(world: &mut World, client_id: u32, object_id: i32, social_id: i32) {
-    if world
-        .objects
-        .get_component::<components::player::FishingSession>(&object_id)
-        .is_some_and(|f| f.is_fishing)
+    if crate::game_loop::activities::fishing::is_fishing(world, object_id)
     {
         send_sm_bare_to_client(world, client_id, sm_ids::YOU_CANNOT_DO_THAT_WHILE_FISHING_3);
         return;

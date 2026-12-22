@@ -605,6 +605,14 @@ pub struct GeneralConfig {
     pub alt_lottery_3_number_rate: f64,
     /// `AltLottery2and1NumberPrize` (dist 200): flat adena for a 2-or-1 match.
     pub alt_lottery_2and1_number_prize: i64,
+    /// `AltFishChampionshipEnabled` (dist True): the weekly Fishing
+    /// Championship (ranking, Fisherman pages, rewards).
+    pub alt_fish_championship_enabled: bool,
+    /// `AltFishChampionshipRewardItemId` (dist 57, adena).
+    pub alt_fish_championship_reward_item: i32,
+    /// `AltFishChampionshipReward1` … `5` (dist 800000, 500000, 300000,
+    /// 200000, 100000): the reward count for the five best fishers.
+    pub alt_fish_championship_rewards: [i32; 5],
 
     /// `AllowRace`: whether the Monster Race Track runs (G26.5). Dist ships
     /// `False`; the race engine exists regardless so an operator can enable it.
@@ -882,6 +890,15 @@ impl GeneralConfig {
             alt_lottery_4_number_rate: p.get_float("AltLottery4NumberRate", 0.2) as f64,
             alt_lottery_3_number_rate: p.get_float("AltLottery3NumberRate", 0.2) as f64,
             alt_lottery_2and1_number_prize: p.get_int("AltLottery2and1NumberPrize", 200) as i64,
+            alt_fish_championship_enabled: p.get_bool("AltFishChampionshipEnabled", true),
+            alt_fish_championship_reward_item: p.get_int("AltFishChampionshipRewardItemId", 57),
+            alt_fish_championship_rewards: [
+                p.get_int("AltFishChampionshipReward1", 800000),
+                p.get_int("AltFishChampionshipReward2", 500000),
+                p.get_int("AltFishChampionshipReward3", 300000),
+                p.get_int("AltFishChampionshipReward4", 200000),
+                p.get_int("AltFishChampionshipReward5", 100000),
+            ],
             allow_race: p.get_bool("AllowRace", d.allow_race),
             alt_item_auction_enabled: p
                 .get_bool("AltItemAuctionEnabled", d.alt_item_auction_enabled),
@@ -1003,6 +1020,12 @@ mod tests {
         assert_eq!(
             g.alt_lottery_2and1_number_prize, 200,
             "AltLottery2and1NumberPrize=200"
+        );
+        assert!(g.alt_fish_championship_enabled, "AltFishChampionshipEnabled=True");
+        assert_eq!(g.alt_fish_championship_reward_item, 57);
+        assert_eq!(
+            g.alt_fish_championship_rewards,
+            [800000, 500000, 300000, 200000, 100000]
         );
         assert!(!g.allow_race, "AllowRace=False on this dist");
         assert!(

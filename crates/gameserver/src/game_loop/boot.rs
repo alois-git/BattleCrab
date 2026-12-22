@@ -80,6 +80,10 @@ pub(super) fn shutdown_flush(world: &mut World) {
     // kill tally and the time already burned off a wielded weapon are lost on
     // restart — it would come back with its count and deadline as of pickup.
     cursed_weapon::save_all(world);
+    // `Shutdown` → `FishingChampionshipManager.shutdown()`, when enabled.
+    if world.cfg.general.alt_fish_championship_enabled {
+        crate::game_loop::activities::fishing::championship::save(world);
+    }
     // `Shutdown`: "Save all manor data", guarded by `!ALT_MANOR_SAVE_ALL_ACTIONS`
     // exactly as Java guards it — with per-action saving on, the rows are
     // already current and the sweep is redundant.

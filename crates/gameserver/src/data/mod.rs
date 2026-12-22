@@ -24,7 +24,6 @@ pub mod enchant_data;
 pub mod enchant_hp_bonus;
 pub mod enchant_skill_tree_data;
 pub mod experience;
-pub mod fishing_data;
 pub mod dimensional_rift_data;
 pub mod four_sepulchers_data;
 pub mod henna_data;
@@ -80,7 +79,6 @@ pub use door_data::DoorData;
 pub use enchant_data::EnchantData;
 pub use enchant_hp_bonus::EnchantHpBonusData;
 pub use experience::ExperienceData;
-pub use fishing_data::FishingData;
 pub use dimensional_rift_data::DimensionalRiftData;
 pub use four_sepulchers_data::FourSepulchersData;
 pub use henna_data::HennaData;
@@ -234,9 +232,8 @@ pub struct GameData {
     pub skill_data: SkillData,
     pub npc_data: NpcData,
     pub cubic_data: CubicData,
-    pub fishing_data: FishingData,
     /// CT_0's Interlude fishing tables (`stats/fishing/`), see
-    /// [`interlude_fishing_data`]. No consumer yet.
+    /// [`interlude_fishing_data`].
     pub interlude_fishing: interlude_fishing_data::InterludeFishingData,
     pub soul_crystal_data: SoulCrystalData,
     pub four_sepulchers: FourSepulchersData,
@@ -416,7 +413,6 @@ impl GameData {
         let skill_data = SkillData::load_from_with(file_path, custom_skills_load);
         let npc_data = NpcData::load_from_with(file_path, custom_npc_data);
         let cubic_data = CubicData::load_from(file_path);
-        let fishing_data = FishingData::load_from(file_path);
         let soul_crystal_data = SoulCrystalData::load_from(file_path);
         let four_sepulchers = FourSepulchersData::load_from(file_path);
         let dimensional_rift = DimensionalRiftData::load_from(file_path);
@@ -436,7 +432,6 @@ impl GameData {
             skill_data,
             npc_data,
             cubic_data,
-            fishing_data,
             interlude_fishing: interlude_fishing_data::InterludeFishingData::load_from(file_path),
             soul_crystal_data,
             four_sepulchers,
@@ -531,7 +526,6 @@ impl GameData {
             skill_data: SkillData::empty(),
             npc_data: NpcData::empty(),
             cubic_data: CubicData::empty(),
-            fishing_data: FishingData::empty(),
             interlude_fishing: interlude_fishing_data::InterludeFishingData::empty(),
             soul_crystal_data: SoulCrystalData::empty(),
             four_sepulchers: FourSepulchersData::empty(),

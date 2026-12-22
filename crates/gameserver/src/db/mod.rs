@@ -41,7 +41,7 @@ pub(crate) use queries::clans::{load_clan_notices, load_clan_wars, load_clans, l
 pub use queries::commerce::OfflineTraderRow;
 pub(crate) use queries::commerce::{load_buy_list_stock, load_offline_traders};
 pub(crate) use queries::minigames::{
-    load_lottery, load_lottery_draws, load_mdt_bets, load_mdt_history,
+    load_fishing_championship, load_lottery, load_lottery_draws, load_mdt_bets, load_mdt_history,
 };
 pub(crate) use queries::olympiad::{load_hero_diary, load_heroes, load_olympiad};
 pub(crate) use queries::residences::{

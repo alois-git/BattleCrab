@@ -609,6 +609,9 @@ pub(crate) async fn run(
             DbCommand::StoreOfflineWarehouseItems { owner_id, items } => {
                 commerce::store_offline_warehouse_items(&db, owner_id, items).await
             }
+            DbCommand::SaveFishingChampionship { rows } => {
+                minigames::save_fishing_championship(&db, rows).await
+            }
             DbCommand::StoreLottery {
                 idnr,
                 enddate,

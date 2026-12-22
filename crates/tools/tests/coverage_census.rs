@@ -197,14 +197,13 @@ fn affected(map: &GapMap, scope: &BTreeSet<i32>) -> BTreeSet<i32> {
 /// 10 / 4 / 9. Ported: `CpDamPercent`, `Distrust`, `ElementSeed`, `MpByLevel`,
 /// `RunAway`, and `StatModify` `debuffVuln` PER, `reduceDeathPenaltyBy*`,
 /// `shieldDefAngle`, `skillCritical`, `skillCriticalProbability`,
-/// `freightLimit` (a no-op, as in CT_0). Only CT_0's fishing minigame is left
-/// on a learnable skill (1312–1315, the fishing tree).
-const EFFECTS: &[(&str, usize)] = &[
-    ("Fishing", 1),
-    ("Pumping", 1),
-    ("Reeling", 1),
-    ("StatModify/fishingExpertise", 1),
-];
+/// `freightLimit` (a no-op, as in CT_0). Only CT_0's fishing minigame was
+/// left on a learnable skill (1312–1315, the fishing tree).
+///
+/// pure-interlude, fishing port: `Fishing`, `Pumping`, `Reeling` and
+/// `StatModify/fishingExpertise` are ported (`game_loop::activities::fishing`),
+/// 10 / 4 / 9 → 6 / 0 / 5; no learnable skill loses an effect any more.
+const EFFECTS: &[(&str, usize)] = &[];
 
 /// `<effect-scope>` names with at least one **learnable** skill behind them —
 /// the work list, worst first. Category totals: 0 name(s), 0 learnable
@@ -302,7 +301,7 @@ fn datapack_skill_coverage_census() {
         // (Porta 20213 / skill 4161) and the player prompt (Summon Friend
         // 1403 and its siblings) — so counting it as handled no longer
         // overstates anything. It did until 2026-08-06.
-        ("effect", &gaps.effects, EFFECTS, 10, 4, 9),
+        ("effect", &gaps.effects, EFFECTS, 6, 0, 5),
         ("effect-scope", &gaps.effect_scopes, EFFECT_SCOPES, 0, 0, 0),
         ("condition", &gaps.conditions, CONDITIONS, 0, 0, 0),
         ("targetType", &gaps.target_types, TARGET_TYPES, 0, 0, 0),

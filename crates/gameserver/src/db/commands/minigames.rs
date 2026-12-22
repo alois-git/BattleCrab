@@ -9,6 +9,28 @@ use models::sea_orm::DatabaseConnection;
 use models::sea_orm::sea_query::OnConflict;
 use models::sea_orm::{ColumnTrait, EntityTrait, QueryFilter};
 
+pub(super) async fn save_fishing_championship(
+    db: &DatabaseConnection,
+    rows: Vec<(String, f64, i32)>,
+) {
+    use entity::fishing_championship::{ActiveModel, Entity};
+    if let Err(e) = Entity::delete_many().exec(db).await {
+        tracing::warn!("FishingChampionshipManager: can't update infos: {e}");
+        return;
+    }
+    for (player_name, fish_length, rewarded) in rows {
+        let row = ActiveModel {
+            player_name: Set(player_name),
+            fish_length: Set(fish_length),
+            rewarded: Set(rewarded),
+        };
+        if let Err(e) = Entity::insert(row).exec(db).await {
+            tracing::warn!("FishingChampionshipManager: can't update infos: {e}");
+            return;
+        }
+    }
+}
+
 pub(super) async fn store_lottery(db: &DatabaseConnection, idnr: i32, enddate: i64, prize: i64) {
     warn_err(
         entity::lottery::Entity::insert(entity::lottery::ActiveModel {

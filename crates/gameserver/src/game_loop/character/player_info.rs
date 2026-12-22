@@ -180,11 +180,7 @@ pub(crate) fn char_info_state(world: &World, object_id: i32) -> server_packets::
             })
             .map_or(0, |w| w.level() as u8),
         clan_crest_large_id: clan.map_or(0, |c| c.crest_large_id),
-        fishing_bait: world
-            .objects
-            .get_component::<crate::model::components::player::FishingSession>(&object_id)
-            .filter(|f| f.is_fishing)
-            .map(|f| (f.bait_x, f.bait_y, f.bait_z)),
+        fishing_bait: crate::game_loop::activities::fishing::bait_location(world, object_id),
         abnormal_mask: crate::model::skill::abnormal::AveMasks::of(
             &crate::game_loop::abnormal::visual_effects(world, object_id),
         )

@@ -747,10 +747,17 @@ pub(crate) fn on_ex_packet(world: &mut World, client_id: u32, body: &[u8]) {
         }
         // RequestGetBossRecord (IN_GAME): the raid-point window.
         exop::REQUEST_GET_BOSS_RECORD => handle_request_get_boss_record(world, client_id),
-        // RequestExFishRanking: answered only with `AltFishChampionshipEnabled`,
-        // and the fishing championship is not ported — nothing is sent.
+        // RequestExFishRanking: the championship's current ranking, only
+        // with `AltFishChampionshipEnabled`.
+        exop::REQUEST_EX_FISH_RANKING => {
+            if world.cfg.general.alt_fish_championship_enabled
+                && let Some(player) = world.player_oid(client_id)
+            {
+                crate::game_loop::activities::fishing::championship::show_mid_result(world, player);
+            }
+        }
         // RequestPCCafeCouponUse: CT_0 only logs the coupon string.
-        exop::REQUEST_EX_FISH_RANKING | exop::REQUEST_PC_CAFE_COUPON_USE => {}
+        exop::REQUEST_PC_CAFE_COUPON_USE => {}
         exop::REQUEST_DUEL_START => duel::handle_request_duel_start(world, client_id, ex_body),
         exop::REQUEST_DUEL_ANSWER_START => {
             duel::handle_request_duel_answer(world, client_id, ex_body)

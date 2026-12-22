@@ -106,6 +106,7 @@ mod effect_scope_tests;
 mod effect_zone_tests;
 mod falling_tests;
 mod fear_tests;
+mod fishing_tests;
 mod feature_gate_tests;
 mod flood_tests;
 mod four_sepulchers_tests;
@@ -859,7 +860,6 @@ async fn character_create_inserts_into_real_schema() {
         skill_data: crate::data::SkillData::empty(),
         npc_data: crate::data::NpcData::empty(),
         cubic_data: crate::data::CubicData::empty(),
-        fishing_data: crate::data::FishingData::empty(),
         interlude_fishing: crate::data::interlude_fishing_data::InterludeFishingData::empty(),
         soul_crystal_data: crate::data::SoulCrystalData::empty(),
         pet_data: Default::default(),

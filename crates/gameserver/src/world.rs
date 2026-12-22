@@ -446,6 +446,9 @@ pub struct World {
     /// The weekly Lucky Lottery runtime (G26.5).
     pub lottery: crate::model::lottery::LotteryState,
 
+    /// The Fishing Championship ranking (CT_0 `FishingChampionshipManager`).
+    pub fish_championship: crate::game_loop::activities::fishing::championship::FishChampionship,
+
     /// The Seven Signs competition, seals and signed-up players.
     pub seven_signs: crate::model::seven_signs::SevenSignsState,
     pub auto_spawns: crate::model::auto_spawn::AutoSpawns,
@@ -705,6 +708,7 @@ impl World {
             olympiad: crate::model::olympiad::OlympiadState::default(),
             instances: crate::model::instance::InstanceManager::default(),
             lottery: crate::model::lottery::LotteryState::default(),
+            fish_championship: Default::default(),
             seven_signs: crate::model::seven_signs::SevenSignsState::default(),
             auto_spawns: crate::model::auto_spawn::AutoSpawns::default(),
             festival: crate::model::festival::FestivalState::default(),

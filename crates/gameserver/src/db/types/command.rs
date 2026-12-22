@@ -694,6 +694,11 @@ pub enum DbCommand {
     DeletePremium {
         account_name: String,
     },
+    /// Java `FishingChampionshipManager.shutdown`'s table half: delete every
+    /// row, then insert `(player_name, fish_length, rewarded)` one by one; a
+    /// failed insert (the name is the key) ends the loop, as Java's shared
+    /// `try` does.
+    SaveFishingChampionship { rows: Vec<(String, f64, i32)> },
     /// Insert a fresh Lucky Lottery round (Java `Lottery.INSERT_LOTTERY`, G26.5).
     /// `newprize` starts equal to `prize`.
     /// Park items in an **offline** character's warehouse (G30) — how expired

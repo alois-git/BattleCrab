@@ -162,10 +162,6 @@ pub struct ZoneFlags {
     /// the transition — a `SiegeZone` is only a combat zone while active, which
     /// the plain zone mask (membership only) can't express.
     pub in_active_siege: bool,
-    /// Whether the last `ExAutoFishAvailable` we sent was YES — so the fishing
-    /// availability packet only fires on a real transition (G32). FishingZone
-    /// has no membership bit, so this can't ride the plain mask either.
-    pub fishing_available: bool,
     /// The quest script zone (`addEnterZoneId`) the player last stood in,
     /// 0 for none: quest `onEnterZone` hooks are edge-triggered off it.
     pub quest_zone: i32,
@@ -184,7 +180,6 @@ impl Default for ZoneFlags {
             last_compass: 0,
             in_active_siege: false,
             quest_zone: 0,
-            fishing_available: false,
             in_olympiad_stadium: false,
         }
     }

@@ -133,8 +133,8 @@ pub enum DuelResult {
 
 /// Java `Player.canDuel()` — and, when it refuses, the message explaining why.
 ///
-/// Ported: in combat, dead, below half HP **or** MP, already dueling. Java also
-/// checks jail, trade/store/request state, transformation, fishing, mounts,
+/// Ported: in combat, dead, below half HP **or** MP, already dueling, fishing.
+/// Java also checks jail, trade/store/request state, transformation, mounts,
 /// olympiad, sieges and the "no duel" zones — the ones with ported state are
 /// here, the rest arrive with their systems.
 pub(crate) fn can_duel(world: &World, oid: i32) -> Result<(), i16> {
@@ -149,6 +149,9 @@ pub(crate) fn can_duel(world: &World, oid: i32) -> Result<(), i16> {
     }
     if world.objects.has_component::<DuelRef>(&oid) {
         return Err(sm_ids::S1_CANNOT_DUEL_BECAUSE_S1_IS_ALREADY_ENGAGED_IN_A_DUEL);
+    }
+    if crate::game_loop::activities::fishing::is_fishing(world, oid) {
+        return Err(sm_ids::S1_CANNOT_DUEL_BECAUSE_S1_IS_CURRENTLY_FISHING);
     }
     Ok(())
 }
