@@ -341,12 +341,13 @@ fn prepare_owner_frees_the_hall_and_closes_registration() {
 #[test]
 fn a_siege_without_attackers_is_cancelled() {
     let mut halls = Halls::new();
-    hall_siege::start_siege(&mut halls.world, FORTRESS_OF_THE_DEAD);
+    // Devastated Castle has no night check, so the game clock plays no part.
+    hall_siege::start_siege(&mut halls.world, DEVASTATED_CASTLE);
     assert_eq!(
-        halls.siege(FORTRESS_OF_THE_DEAD).status,
+        halls.siege(DEVASTATED_CASTLE).status,
         HallSiegeStatus::WaitingBattle
     );
-    assert!(halls.siege(FORTRESS_OF_THE_DEAD).spawned_guards.is_empty());
+    assert!(halls.siege(DEVASTATED_CASTLE).spawned_guards.is_empty());
     assert!(has_sm(
         &halls.out(ATTACKER_LEADER),
         sm_ids::THE_SIEGE_OF_S1_HAS_BEEN_CANCELED_DUE_TO_LACK_OF_INTEREST
