@@ -443,6 +443,12 @@ pub(crate) fn apply_due_tasks(world: &mut World) {
             ScheduledTask::FestivalRespawn { arena, spot, generation } => {
                 crate::game_loop::seven_signs::festival::handle_respawn(world, arena, spot, generation)
             }
+            ScheduledTask::RiftTimer { party_id, timer, generation } => {
+                crate::game_loop::seven_signs::rift::handle_timer(world, party_id, timer, generation)
+            }
+            ScheduledTask::RiftRespawn { area, room, spot, generation } => {
+                crate::game_loop::seven_signs::rift::handle_respawn(world, area, room, spot, generation)
+            }
             ScheduledTask::LotteryStart => lottery::open_round(world),
             ScheduledTask::LotteryStopSelling => lottery::stop_selling(world),
             ScheduledTask::LotteryFinish => lottery::finish_begin(world),

@@ -81,6 +81,8 @@ pub(crate) fn add_party_member(world: &mut World, party_id: u32, new_member: i32
         broadcast_user_info(world, m);
     }
 
+    crate::game_loop::seven_signs::rift::on_member_joined(world, party_id);
+
     // A member joining a channelled party gets the CC window opened (Java
     // `addPartyMember`'s `ExOpenMPCC` tail).
     super::command_channel::on_party_member_added(world, party_id, new_member);
@@ -114,6 +116,9 @@ pub(crate) fn handle_request_withdrawal_party(world: &mut World, client_id: u32)
         return;
     };
     if let Some(PartyRef(party_id)) = world.objects.get_component::<PartyRef>(&player).copied() {
+        if !crate::game_loop::seven_signs::rift::may_leave_party(world, player) {
+            return;
+        }
         remove_party_member(world, party_id, player, LeaveType::Left);
         // CT_0 `RequestWithDrawalParty`: a party leaver also leaves their
         // matching room.
@@ -136,6 +141,9 @@ pub(crate) fn handle_request_oust_party_member(world: &mut World, client_id: u32
         .get(&party_id)
         .is_some_and(|p| p.is_leader(player))
     {
+        return;
+    }
+    if !crate::game_loop::seven_signs::rift::may_dismiss_member(world, player) {
         return;
     }
     let victim = world.parties[&party_id]
@@ -303,6 +311,12 @@ pub(crate) fn remove_party_member(
     let delete = server_packets::party_small_window_delete(leaver, &leaver_name);
     broadcast_to_party(world, party_id, &delete, None);
     broadcast_user_info(world, leaver);
+    crate::game_loop::seven_signs::rift::on_member_left(
+        world,
+        party_id,
+        leaver,
+        leave_type == LeaveType::Disconnected,
+    );
 
     // The leaver's CC window closes (Java `removePartyMember`'s `ExCloseMPCC`
     // tail). Java also leaves `CommandChannel._commandLeader` stale when the
@@ -341,6 +355,7 @@ pub(crate) fn disband_party(world: &mut World, party_id: u32) {
         let remaining = members[index + 1..].to_vec();
         crate::game_loop::seven_signs::festival::on_left_party(world, m, remaining);
     }
+    crate::game_loop::seven_signs::rift::on_party_disbanded(world, party_id, &members);
     for &m in &members {
         broadcast_user_info(world, m);
     }

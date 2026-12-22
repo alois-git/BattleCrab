@@ -63,7 +63,6 @@ ship load nothing: `FishingData` (warns that `Fishing.xml` is missing),
 the transformation system (CT_0 has none).
 
 CT_0-only files with no loader (their system does not exist here yet):
-`DimensionalRift.xml` (Dimensional Rift),
 `stats/players/classList.xml`, and the Seven Signs data
 (html under `html/seven_signs`, festival/status tables in SQL).
 
@@ -140,7 +139,7 @@ skill list.
 
 CT_0's installer seed rows are migrated (`docs/DATABASE.md`, "CT_0 Interlude
 static data"). Tables exist for systems not yet ported: `seven_signs*`,
-`dimensional_rift`, `siegable_clanhall`, `clanhall_siege_guards`,
+`siegable_clanhall`, `clanhall_siege_guards`,
 `clanhall_siege_attackers`, `siegable_hall_flagwar_attackers*`,
 `rainbowsprings_attacker_list`, `auction`, `clanhall_functions`,
 `random_spawn*`, `herb_droplist_groups`, `grandboss_list`,

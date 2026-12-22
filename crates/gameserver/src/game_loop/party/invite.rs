@@ -304,6 +304,8 @@ pub(crate) fn handle_request_join_party(world: &mut World, client_id: u32, body:
                     sm_ids::ONLY_THE_LEADER_CAN_GIVE_OUT_INVITATIONS,
                     &[],
                 );
+            } else if crate::game_loop::seven_signs::rift::is_party_in_rift(world, requestor) {
+                crate::game_loop::seven_signs::rift::refuse_invite(world, requestor);
             } else if party.members.len() >= world.cfg.character.alt_party_max_members {
                 send_sm_to_player(world, requestor, sm_ids::THE_PARTY_IS_FULL, &[]);
             } else if party.pending_invitation && party.pending_invite_expiry_tick > world.tick {

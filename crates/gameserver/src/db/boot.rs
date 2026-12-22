@@ -210,6 +210,7 @@ pub(crate) async fn send_boot_events(
     let _ = event_tx.send(load_olympiad(db).await);
 
     let _ = event_tx.send(super::load_auto_spawns(db).await);
+    let _ = event_tx.send(super::load_dimensional_rift(db).await);
 
     // `Hero.init` — the currently-crowned heroes (`played = 1`) + their diaries.
     let _ = event_tx.send(DbEvent::HeroesLoaded {

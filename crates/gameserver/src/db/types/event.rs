@@ -160,6 +160,10 @@ pub enum DbEvent {
         /// `SevenSignsFestival.restoreFestivalData`'s records.
         festival: Vec<models::entity::seven_signs_festival::Model>,
     },
+    /// `DimensionalRiftManager.loadRooms`: the `dimensional_rift` rows.
+    DimensionalRiftLoaded {
+        rooms: Vec<models::entity::dimensional_rift::Model>,
+    },
     /// `AutoSpawnHandler.restoreSpawnData`: the `random_spawn` groups and
     /// their `random_spawn_loc` locations, loaded at boot.
     AutoSpawnsLoaded {

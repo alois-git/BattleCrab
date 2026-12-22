@@ -617,6 +617,15 @@ pub enum ScheduledTask {
     },
     /// A festival monster's spot fills again.
     FestivalRespawn { arena: i32, spot: usize, generation: u32 },
+    /// A Dimensional Rift timer of a party; a stale `generation` lapses.
+    RiftTimer {
+        party_id: u32,
+        timer: crate::model::rift::RiftTimer,
+        generation: u32,
+    },
+    /// A Dimensional Rift monster's spot fills again, unless its room
+    /// emptied meanwhile.
+    RiftRespawn { area: u8, room: u8, spot: usize, generation: u32 },
     /// Open a new Lucky Lottery round (Java `Lottery.startLottery`, G26.5): begin
     /// selling + arm the stop-selling and draw timers. Singleton, so no key.
     LotteryStart,

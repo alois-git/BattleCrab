@@ -366,7 +366,7 @@ Merged into `pure-interlude` (each from an agent worktree branch, then verified:
   player online at the start of the seal validation gets The Vanquished of
   War until they log in again.
   CT_0's Seven Signs section (the priests read part of it, see below).
-  Still to come: the Dimensional Rift (the Festival of Darkness is below).
+  The Festival of Darkness and the Dimensional Rift are below.
 - Seven Signs, priests (branch `seven-signs-priests`, 23 tests in
   `game_loop/tests/seven_signs_priest_tests.rs`): `game_loop/seven_signs/
   priests.rs` ports `DawnPriest`/`DuskPriest` (landing page by side, period
@@ -503,6 +503,43 @@ Merged into `pure-interlude` (each from an agent worktree branch, then verified:
   none (CT_0 makes them only at a new cycle, so a fresh database could not
   record a score until then). The chat guides who shout the announcements
   are found by NPC id instead of CT_0's spawn listener.
+- Seven Signs, Dimensional Rift (branch `seven-signs-rift`, 16 tests in
+  `seven_signs_rift_tests.rs`): `seven_signs/rift.rs` ports
+  `DimensionalRiftManager`, `DimensionalRift`, `DimensionalRiftRoom` and
+  the `Rift` bypass handler (`EnterRift <area>`, `ChangeRiftRoom`,
+  `ExitRift`, from any NPC). State in `model/rift.rs` (`world.rift`, one
+  run per party id). The rooms load at boot from the seeded
+  `dimensional_rift` table (`DbEvent::DimensionalRiftLoaded`), the monsters
+  from `DimensionalRift.xml` (`data/dimensional_rift_data.rs`), each placed
+  once at a random point of its room. Timers are `ScheduledTask::RiftTimer`
+  (the room's monsters 10 seconds after entering, the jump after 8 to 10
+  minutes, x1.5 in a boss room, and the earthquake 7 seconds before it) and
+  `RiftRespawn` (a room monster comes back its delay after its corpse
+  decays, until the room empties). `General.ini` gains CT_0's Dimension
+  Rift section (`RiftMinPartySize` = 2 to `HeroCost`).
+  Hooked in: a member joining, leaving or being dismissed and a disband send
+  the party back to the waiting room; leaving and dismissing are refused in
+  the rift, and so are invitations; a death counts against the next jump
+  (all dead: back) until a revive inside a room; a login among the rooms
+  starts in the waiting room; `RiftInvader` drops no cursed weapon.
+  Kept from CT_0:
+  - Going back to the waiting room ends Q635 at cond 1, so the rift posts'
+    Q635 link no longer knows the necropolis the player came from
+    (OracleTeleport's own `Return` still does).
+  - The first room never counts as a boss room for the jump time; CT_0 sets
+    the flag only on a jump.
+  - A rift link used outside the rift, or a second entry, is cheating:
+    `Cheater.htm`, and `DefaultPunish` (a kick) for a non-GM.
+  - CT_0's list of members revived in the waiting room is never filled
+    (`usedTeleport` has no caller), so nobody may leave the party during a
+    run and every member, dead or not, moves at each jump. The list is not
+    ported.
+  - The fee check wants at least one fragment even when the fee is 0.
+  Different: a member who disconnects is not moved (CT_0 moves only an
+  online player; the login check places them). With no free room for a
+  jump the party goes back (CT_0 would throw; one room always stays free).
+  An unknown area in `EnterRift` does nothing after the party checks (CT_0
+  throws).
 - AI/NPC: ClassMaster ported (branch `npc-classmaster`, 14 tests in
   `game_loop/tests/class_master_tests.rs`). Mr. Cat (31756) changes classes,
   grants noblesse, teaches every skill of the level and raises clan levels,
@@ -711,7 +748,7 @@ login crypto pinned to Mobius; datapack loaders in parallel.
    1 s select-after-create workaround (server fixed). `dist/game/config` is still BattleCrab's.
 3. Port follow-ups listed under "Current status" (isInBoat checks, augment gates, SkillLearn canTeach in
    RequestAcquireSkill).
-4. Still not loaded: DimensionalRift.xml, NoPvP/olympiad/clan-hall-siege zones, ssq.
+4. Still not loaded: NoPvP/olympiad/clan-hall-siege zones, ssq.
    TransformData still loads (0) — remove with #10.
 5. Engine rules not ported: blow chance, MpConsumePerLevel, Lethal, absorbDam, basicProperty, 0.7 speed floor.
    Skill gap table (PARTY_PLEDGE_ALLY scope, ElementSeed, RunAway…) in `docs/PURE_INTERLUDE.md`.
@@ -779,7 +816,7 @@ login crypto pinned to Mobius; datapack loaders in parallel.
 - Known gaps from test agents: symbol NpcInfo title (CT_0 usingServerSideTitle); Lethal single roll; pet
   get-item out of control → ActionFailed only.
 - Bigger later phases: skill engine parity (datapack branch started), Seven Signs, clan-hall sieges
-  (6 conquerable halls), Dimensional Rift, 182 missing CT_0 quests + 163 to re-verify, AI scripts, config keys.
+  (6 conquerable halls), 182 missing CT_0 quests + 163 to re-verify, AI scripts, config keys.
 
 
 ## How to resume

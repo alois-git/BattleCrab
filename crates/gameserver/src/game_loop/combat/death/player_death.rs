@@ -58,6 +58,7 @@ pub(crate) fn player_do_die(world: &mut World, player_oid: i32, killer_oid: i32)
     // `Playable.doDie`'s buff block: death normally strips everything, unless
     // Noblesse Blessing is up — then only the blessing goes.
     stop_effects_on_death(world, player_oid);
+    crate::game_loop::seven_signs::rift::on_player_died(world, player_oid);
 
     // `Player.doDie`'s `stopWaterTask()`: a corpse doesn't drown. Without this
     // the breath gauge would keep ticking damage into a dead body, and the bar

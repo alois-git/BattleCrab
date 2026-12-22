@@ -622,6 +622,9 @@ pub struct GeneralConfig {
     /// disables the config phases.
     pub alt_item_auction_time_extends_on_bid: i64,
 
+    /// The `Dimension Rift` section.
+    pub rift: RiftConfig,
+
     // --- Audit-record gates ------------------------------------------------
     // Which categories the never-dropped audit sink (`commons::audit`) records.
     // All ship `False`: these are operator decisions about retention and disk,
@@ -654,6 +657,71 @@ pub struct GeneralConfig {
     /// `DefaultPunishParam`: ban/jail duration in **seconds** for `KICKBAN` /
     /// `JAIL`. The dist ships `0`, which Java folds to one hundred years.
     pub default_punish_param: i64,
+}
+
+/// The `Dimension Rift` section of `General.ini` (CT_0 `GeneralConfig.RIFT_*`).
+#[derive(Debug, Clone, PartialEq)]
+pub struct RiftConfig {
+    /// `RiftMinPartySize`: the party size needed to enter, and to stay.
+    pub min_party_size: usize,
+    /// `MaxRiftJumps`: rooms a party passes through, the first included.
+    pub max_jumps: u8,
+    /// `RiftSpawnDelay`: from entering a room to its monsters appearing.
+    pub spawn_delay_ms: i64,
+    /// `AutoJumpsDelayMin` and `AutoJumpsDelayMax`, in seconds.
+    pub auto_jump_min_seconds: i32,
+    pub auto_jump_max_seconds: i32,
+    /// `BossRoomTimeMultiply`.
+    pub boss_room_time_multiplier: f32,
+    /// `RecruitCost` to `HeroCost`: Dimensional Fragments each member pays,
+    /// by area (index 0 is the Recruits' area, type 1).
+    pub enter_costs: [i64; 6],
+}
+
+impl Default for RiftConfig {
+    fn default() -> Self {
+        Self {
+            min_party_size: 5,
+            max_jumps: 4,
+            spawn_delay_ms: 10_000,
+            auto_jump_min_seconds: 480,
+            auto_jump_max_seconds: 600,
+            boss_room_time_multiplier: 1.5,
+            enter_costs: [18, 21, 24, 27, 30, 33],
+        }
+    }
+}
+
+impl RiftConfig {
+    fn from_parser(p: &PropertiesParser) -> Self {
+        let d = Self::default();
+        let cost_keys = [
+            "RecruitCost",
+            "SoldierCost",
+            "OfficerCost",
+            "CaptainCost",
+            "CommanderCost",
+            "HeroCost",
+        ];
+        let mut enter_costs = d.enter_costs;
+        for (cost, key) in enter_costs.iter_mut().zip(cost_keys) {
+            *cost = i64::from(p.get_int(key, *cost as i32));
+        }
+        Self {
+            min_party_size: p.get_int("RiftMinPartySize", d.min_party_size as i32).max(0) as usize,
+            // CT_0 `getMaxJumps`: a value outside 1..=8 counts as 4.
+            max_jumps: match p.get_int("MaxRiftJumps", i32::from(d.max_jumps)) {
+                jumps @ 1..=8 => jumps as u8,
+                _ => 4,
+            },
+            spawn_delay_ms: i64::from(p.get_int("RiftSpawnDelay", d.spawn_delay_ms as i32)),
+            auto_jump_min_seconds: p.get_int("AutoJumpsDelayMin", d.auto_jump_min_seconds),
+            auto_jump_max_seconds: p.get_int("AutoJumpsDelayMax", d.auto_jump_max_seconds),
+            boss_room_time_multiplier: p
+                .get_float("BossRoomTimeMultiply", d.boss_room_time_multiplier),
+            enter_costs,
+        }
+    }
 }
 
 impl GeneralConfig {
@@ -822,6 +890,7 @@ impl GeneralConfig {
             alt_item_auction_time_extends_on_bid: p.get_int("AltItemAuctionTimeExtendsOnBid", 0)
                 as i64
                 * 1000,
+            rift: RiftConfig::from_parser(p),
             log_chat: p.get_bool("LogChat", d.log_chat),
             log_items: p.get_bool("LogItems", d.log_items),
             log_items_small_log: p.get_bool("LogItemsSmallLog", d.log_items_small_log),

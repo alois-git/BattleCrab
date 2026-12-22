@@ -190,6 +190,7 @@ mod servitor_tests;
 mod seven_signs_castle_tests;
 mod seven_signs_dungeon_tests;
 mod seven_signs_festival_tests;
+mod seven_signs_rift_tests;
 mod seven_signs_priest_tests;
 mod seven_signs_spawn_tests;
 mod seven_signs_tests;
@@ -881,6 +882,7 @@ async fn character_create_inserts_into_real_schema() {
         class_master: crate::data::class_master_data::ClassMasterData::default(),
         cursed_weapons: crate::data::CursedWeaponData::empty(),
         four_sepulchers: crate::data::FourSepulchersData::empty(),
+        dimensional_rift: crate::data::DimensionalRiftData::empty(),
         siege_towers: std::collections::HashMap::new(),
         siege_schedule: std::collections::HashMap::new(),
         castle_restart_points: std::collections::HashMap::new(),

@@ -25,6 +25,7 @@ pub mod enchant_hp_bonus;
 pub mod enchant_skill_tree_data;
 pub mod experience;
 pub mod fishing_data;
+pub mod dimensional_rift_data;
 pub mod four_sepulchers_data;
 pub mod henna_data;
 pub mod hit_condition_bonus;
@@ -80,6 +81,7 @@ pub use enchant_data::EnchantData;
 pub use enchant_hp_bonus::EnchantHpBonusData;
 pub use experience::ExperienceData;
 pub use fishing_data::FishingData;
+pub use dimensional_rift_data::DimensionalRiftData;
 pub use four_sepulchers_data::FourSepulchersData;
 pub use henna_data::HennaData;
 pub use hit_condition_bonus::HitConditionBonusData;
@@ -238,6 +240,8 @@ pub struct GameData {
     pub interlude_fishing: interlude_fishing_data::InterludeFishingData,
     pub soul_crystal_data: SoulCrystalData,
     pub four_sepulchers: FourSepulchersData,
+    /// The Dimensional Rift's monsters, see [`dimensional_rift_data`].
+    pub dimensional_rift: DimensionalRiftData,
     /// Pet templates (collar → npc, food, hunger) — see [`pet_data::PetData`].
     pub pet_data: pet_data::PetData,
     /// Per-template AI skill buckets — see [`NpcAiSkillIndex`].
@@ -415,6 +419,7 @@ impl GameData {
         let fishing_data = FishingData::load_from(file_path);
         let soul_crystal_data = SoulCrystalData::load_from(file_path);
         let four_sepulchers = FourSepulchersData::load_from(file_path);
+        let dimensional_rift = DimensionalRiftData::load_from(file_path);
         let npc_ai_skills = NpcAiSkillIndex::build(&npc_data, &skill_data);
         let mut data = Self {
             root: file_path.to_string(),
@@ -435,6 +440,7 @@ impl GameData {
             interlude_fishing: interlude_fishing_data::InterludeFishingData::load_from(file_path),
             soul_crystal_data,
             four_sepulchers,
+            dimensional_rift,
             pet_data: pet_data::PetData::load_from(file_path),
             npc_ai_skills,
             spawn_data: SpawnData::load_from(file_path),
@@ -529,6 +535,7 @@ impl GameData {
             interlude_fishing: interlude_fishing_data::InterludeFishingData::empty(),
             soul_crystal_data: SoulCrystalData::empty(),
             four_sepulchers: FourSepulchersData::empty(),
+            dimensional_rift: DimensionalRiftData::empty(),
             pet_data: Default::default(),
             npc_ai_skills: NpcAiSkillIndex::default(),
             spawn_data: SpawnData::empty(),

@@ -84,7 +84,7 @@ pub(crate) fn on_monster_killed(world: &mut World, monster_oid: i32, killer_oid:
     // (including raids/feedable beasts), so subtract the excluded kinds.
     let ordinary = npc_template(world, monster_oid)
         .is_some_and(|t| {
-            t.is_monster() && !t.is_raid() && !matches!(t.type_name.as_str(), "FeedableBeast" | "FestivalMonster")
+            t.is_monster() && !t.is_raid() && !matches!(t.type_name.as_str(), "FeedableBeast" | "FestivalMonster" | "RiftInvader")
         });
     if !ordinary {
         return;
