@@ -31,6 +31,14 @@ pub(crate) fn handle_request_magic_skill_use(world: &mut World, client_id: u32, 
     let Some(object_id) = world.player_oid(client_id) else {
         return;
     };
+    // CT_0 `RequestMagicSkillUse`: "Stop if use self-buff (except if on
+    // Boat)" — `setIntentionMoveTo(getLocation())`, here the halt only.
+    let self_buff = known_skill_level(world, object_id, pkt.magic_id)
+        .and_then(|level| world.data.skill_data.get(pkt.magic_id, level))
+        .is_some_and(|s| s.is_continuous && !s.is_debuff && s.target_type == TargetType::Self_);
+    if self_buff && !crate::game_loop::space::boats::is_in_boat(world, object_id) {
+        crate::game_loop::space::position::stop_movement(world, object_id);
+    }
     use_magic(
         world,
         client_id,

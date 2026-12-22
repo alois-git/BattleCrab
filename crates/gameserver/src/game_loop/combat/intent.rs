@@ -43,6 +43,17 @@ pub(crate) fn handle_attack_request(world: &mut World, client_id: u32, body: &[u
         return;
     };
 
+    // CT_0 `AttackRequest`: "Avoid Attacks in Boat."
+    if crate::game_loop::space::boats::is_in_boat(world, object_id) {
+        helpers::send_sm_and_action_failed(
+            world,
+            client_id,
+            crate::network::server_packets::sm_ids::THIS_IS_NOT_ALLOWED_WHILE_RIDING_A_FERRY_OR_BOAT,
+            &[],
+        );
+        return;
+    }
+
     if helpers::is_dead(world, object_id) {
         helpers::send_action_failed(world, client_id);
         return;

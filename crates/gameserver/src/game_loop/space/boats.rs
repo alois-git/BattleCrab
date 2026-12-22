@@ -47,6 +47,14 @@ const MOVE_STEP_MS: u64 = 1000;
 /// the 1000-unit reach of `RequestGetOnVehicle`/`RequestGetOffVehicle`.
 const BOAT_RANGE: f64 = 1000.0;
 
+/// CT_0 `Player.isInBoat()` (also `isInVehicle()`: boats are the only
+/// vehicles): the player is a passenger of a boat.
+pub(crate) fn is_in_boat(world: &World, player: i32) -> bool {
+    world
+        .objects
+        .has_component::<crate::model::boat::InVehicle>(&player)
+}
+
 /// `BoatManager()` — spawn one boat per `BoatData` route at its first station
 /// and start its engine after the route's initial delay.
 pub(crate) fn spawn_boats(world: &mut World) {
