@@ -35,7 +35,7 @@ independently from the XML (comments stripped) and CT_0's Java loader.
 | EnchantSkillTreeData (new) | `EnchantSkillGroups.xml`, `EnchantSkillTreeData.xml` | 2 groups, 14551 rows | drives skill enchanting (`game_loop/skills/enchant.rs`); the Classic `EnchantSkillGroups` loader is removed |
 | SkillLearnData (new) | `SkillLearn.xml` | 217 trainers | `canTeach` for the trainer's skill and enchant windows and requests, the `AltGameSkillLearn` class picker |
 | AugmentationData (new) | `stats/augmentation/*` | 22640 chances, 1780 skills | drives the refine flow (`game_loop::items::augment`); replaced the Classic `VariationData`. Augments persist in `item_augmentations` |
-| InterludeFishingData (new) | `stats/fishing/*` | 278 fish, 6 rods, 8 monsters | not wired to fishing yet |
+| InterludeFishingData (new) | `stats/fishing/*` | 278 fish, 6 rods, 8 monsters | drives fishing (`game_loop::activities::fishing`); the Classic `FishingData` loader is removed |
 | BoatData (new) | `BoatData.xml` | 5 boats (24/37/50/38/12 stations) | drives the boat engine (CT_0 `BoatManager`) |
 | ClanHallData | `zones/clan_hall.xml` + DoorData `clanhallId` + SQL `clanhall` | 44 halls | agents attached by location |
 | CastleSiegeGuards / merc tickets | CT_0 `MercTicketManager` tables | 468 tickets | compiled in, as in CT_0 |
@@ -58,8 +58,7 @@ A boot on this datapack against a freshly migrated SQLite database spawns
 40847 NPCs with **0 spawn lines skipped** (519 before the 12 CT_0 NPC types
 were made spawnable), 189 raid bosses, 9 grand bosses, 9 castles with 3689
 siege guards and 44 clan halls. The Classic loaders whose files CT_0 does not
-ship load nothing: `FishingData` (warns that `Fishing.xml` is missing),
-`ItemAuctionData`. The Classic `TransformData` loader is removed together with
+ship load nothing: `ItemAuctionData`. The Classic `TransformData` loader is removed together with
 the transformation system (CT_0 has none).
 
 CT_0-only files with no loader (their system does not exist here yet):
@@ -84,11 +83,9 @@ move types, enchant sub-levels 101+/141+).
 
 What has **no engine equivalent** is listed in
 `data::skill_data::RECORDED_OUT_OF_SCOPE` (learnable skills) and pinned by
-`crates/tools/tests/coverage_census.rs`. Only CT_0's fishing minigame is left:
-
-| Gap | Kind | Learnable skills |
-|---|---|---|
-| `Fishing`, `Pumping`, `Reeling`, `StatModify/fishingExpertise` | effect | 1312–1315 (fishing tree) |
+`crates/tools/tests/coverage_census.rs`. The list is empty: the last entries,
+CT_0's fishing skills 1312–1315 (`Fishing`, `Pumping`, `Reeling`,
+`StatModify/fishingExpertise`), are ported (see "Fishing").
 
 The CT_0 handlers that used to be on that list are ported
 (`game_loop::tests::skill_gap_ct0_tests`):
@@ -142,8 +139,8 @@ static data"). Tables exist for systems not yet ported: `seven_signs*`,
 `siegable_hall_flagwar_attackers*`,
 `rainbowsprings_attacker_list`, `auction`, `clanhall_functions`,
 `random_spawn*`, `herb_droplist_groups`, `grandboss_list`,
-`character_raid_points`, `character_recommends`, `fishing_championship`,
-`bbs_mail`. Not created (CT_0 custom/mod tables):
+`character_raid_points`, `character_recommends`,
+`bbs_mail`. `fishing_championship` is used by the Fishing Championship. Not created (CT_0 custom/mod tables):
 `auction_watch`, `character_offline_play[_group]`, `character_transmogs`,
 `mods_wedding`, `pin_security`, `rebirth_system`. `item_augmentations` is in
 use (augmentations); the Classic `item_variations` table it replaced is still
@@ -257,6 +254,59 @@ end (`Player.karma`, never negative, > 0 = PK):
   clan siege kill/death counters a siege kill moves, Java's festival-participant
   drop exemption (no festival yet). Death exp penalty still skips siege zones
   (CT_0 applies it there, quartered) — death-penalty work, not karma.
+
+## Fishing (backlog #8)
+
+CT_0's fishing replaces the Classic auto-fish (`ExRequestAutoFish`, its
+`FishingData`/`Fishing.xml`, the `fishing_available` zone flag and
+`PremiumOnlyFishing` are removed). Code: `game_loop::activities::fishing`
+(`mod.rs` cast + bite, `combat.rs` the fight, `championship.rs`,
+`fisherman.rs`) and `scripts/warrior_fishing_block.rs`; tests
+`game_loop::tests::fishing_tests`.
+
+- **Cast** (`Fishing` effect, skill 1312) — `AllowFishing`/GM check, a second
+  cast cancels, rod/lure/boat/store/water checks with CT_0's messages, the bob
+  90–250 units ahead (then 250 → 90 retried) on a Fishing + Water zone at the
+  water's surface (line of sight and geo height when geodata is loaded), one
+  lure spent, `ExFishingStart`, the player immobilized. A lure is hooked by
+  using it with a rod in hand; taking the rod off unhooks it.
+- **Bite** (`LookingForFishTask`) — fish level/grade/group from the lure (CT_0
+  lure lists and night lures, hot-springs lure 8548, Fishing Potion 2274 read
+  from the buff level), a check every `waitTime` after the first 10 s,
+  `guts > roll` starts the fight; the timeout ends the fishing.
+- **Fight** — `ExFishingStartCombat`, a 1 s tick (`ExFishingHpRegen`, mode
+  switches, deceptive fish for upper-grade lures), Pumping 1313 / Reeling 1314
+  damage `(rod damage + fishingExpertise + power) × level × 0.1`, doubled by a
+  fishing shot (6535–6540, grade-checked, consumed per move), the 5 % penalty
+  when Fishing Expertise 1315 is more than two levels below the move. Win → the
+  fish (with the championship hook) or, by `fishingMonsters.xml`, a monster
+  that attacks the fisher (WarriorFishingBlock); time out / hp doubled → lost.
+- **Refused while fishing** — non-fishing skills, items other than fishing
+  shots, duel, sit/stand, private stores, sell buffs, pick up, augment,
+  olympiad registration, user commands, the actions CT_0 refuses.
+- **Fisherman** — `FishSkillList` (fishing skill tree, `RequestAcquireSkill`
+  type FISHING with its SP/item costs, `ExStorageMaxCount` for 1368–1372) and
+  the championship pages.
+- **Fishing Championship** — `FishingChampionshipManager` with its General.ini
+  keys (`AltFishChampionshipEnabled` and rewards, CT_0 defaults), the weekly
+  end on Tuesday 19:00, `RequestExFishRanking`, persistence in
+  `fishing_championship` and the `fishChampionshipEnd` global var (saved at the
+  end of a week and at shutdown).
+- Kept CT_0 bugs: the lure factor lists keep CT_0's order (8507/8510/8513 in
+  the ×100 list); below level 6 a won fight brings in nothing (the fish is given
+  only in the monster-table branch); WarriorFishingBlock replaces `$s1!` (not
+  `$s1`) and keys its despawn cancel on the killer; the championship table text
+  starts with `null`; the champion screen is sent with object id 0; fishing
+  does not end on death, logout or teleport; a duplicate name in the saved
+  ranking aborts the rest of the save; rewards claimed are persisted only at
+  the next save.
+- Different: a FISHING learn must be the next level of the skill and allowed
+  for the race (CT_0 checks neither; a lower level could replace a higher one);
+  the fishing skill list is in document order (Java: hash order); the
+  championship calendar is UTC; Pumping/Reeling with a rod that has no
+  `fishingRods.xml` row does nothing (Java NPE); the Fishing Potion's
+  `ChangeFishingMastery` effect is not a handler (its level is read from the
+  buff); arrows/bolts are not part of the lure unhook.
 
 ## Combat and stat formulas (CT_0)
 
@@ -474,8 +524,8 @@ The port creates the state on talk and reads 1 as CREATED and 2 as STARTED.
 Open points: Seven Signs (Q505: the rift posts answer "no cabal" until it
 exists), clan-hall sieges (Q504: the Bandit Stronghold never opens its
 tryouts until they exist; Q655: the Wild Beast Reserve never opens
-registration, and CT_0's `checkCrystalofPurity` stone drop has no caller),
-CT_0 fishing tables (Q426). Both are stubbed
+registration, and CT_0's `checkCrystalofPurity` stone drop has no caller).
+Both are stubbed
 behind a `TODO` marker in the quest file and counted in
 `crates/tools/tests/coverage_census.rs`.
 
@@ -484,7 +534,7 @@ behind a `TODO` marker in the quest file and counted in
 Found while moving the tests; each is a CT_0 rule the engine does not have yet:
 
 - Raid points (CT_0 `RaidBossPointsManager`), clan-hall functions and auction,
-  clan-hall item buylists (`npcId + level*100000`), fishing,
+  clan-hall item buylists (`npcId + level*100000`),
   multisell `isTaxIngredient`, pets with several foods, 40 STR/CON/INT/MEN
   augment options (no engine stat).
 - Classic NPC scripts whose html folder does not exist in CT_0 (their NPCs are
@@ -506,7 +556,6 @@ the CT_0 source.
 | Test | Reason | Follow-up |
 |---|---|---|
 | `config::community_board::scans_gatekeeper_teleports_from_dist` | CT_0 gatekeeper board bypasses are name-keyed (`_bbsteleport;Giran`) and resolved from the CommunityTeleportList config, not scanned from html; ported with the config conversion | port CT_0 community teleports with the config conversion |
-| `data::fishing_data::loads_the_real_dist_file` | Classic data/Fishing.xml does not exist in CT_0; CT_0 fishing tables load via interlude_fishing_data | wire `data::interlude_fishing_data` into fishing |
 | `data::item_data::tests::parses_extractable_pack_handler_and_capsules` | CT_0 ships no ExtractableItems item (no <capsuledItems> anywhere in stats/items) | none — the content does not exist in CT_0; the mechanism stays covered by synthetic tests where they exist |
 | `game_loop::tests::abnormal_tests::gates::irreplacable_buffs_survive_death_like_stay_after_death_ones` | no CT_0 skill declares irreplaceableBuff (CT_0 Skill.java spelling) — the Transform Grail Apostle family is Classic-only | none — the content does not exist in CT_0; the mechanism stays covered by synthetic tests where they exist |
 | `game_loop::tests::abnormal_tests::lifecycle::a_next_action_attack_skill_leaves_the_caster_swinging` | no CT_0 skill declares <nextAction> (CT_0 Skill.java reads only nextAction; the 51 <nextActionAttack> tags are read by no CT_0 code), so the parse has no real carrier — the behaviour stays covered by finishing_a_next_action_cast_starts_the_attack_intent | none — the content does not exist in CT_0; the mechanism stays covered by synthetic tests where they exist |

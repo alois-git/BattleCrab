@@ -11,6 +11,10 @@ Last updated: 2026-12-18 (after the datapack merge). Read this first when resumi
 > **To run the server locally (no Postgres; SQLite) and the test bot, see [`RUNNING.md`](RUNNING.md).**
 
 ## Session 2026-12-19 (Linux machine, /home/alo/git/lineage2/BattleCrab)
+- CT_0 fishing (branch `ct0-fishing`, #8 done): cast/bite/fight/catch, fishing monsters
+  (WarriorFishingBlock), skills 1312–1315 + fishingExpertise, Fisherman skill learns (FISHING type) and
+  Fishing Championship (General.ini, `fishing_championship` table); Classic auto-fish, `FishingData` and
+  `PremiumOnlyFishing` removed. Kept bugs and differences in `docs/PURE_INTERLUDE.md` "Fishing".
 Merged into `pure-interlude` (each from an agent worktree branch, then verified: clippy clean,
 `cargo nextest run --workspace` 3649 pass / 73 skipped at `b8250609e`):
 - Karma/PvP `b8ee4fa80` (#7 done): Classic reputation → CT_0 karma (migration `m20261219_000001_ct0_karma`).
@@ -823,8 +827,7 @@ Merged into `pure-interlude` (each from an agent worktree branch, then verified:
   sends no `AcquireSkillDone` (commented out in CT_0). Different: Java's
   "my class list is empty" page is unreachable (it sits behind `canTeach`)
   and is left out; a picker or enchant request on a skill or class that does
-  not exist stops where Java throws; the fisherman's fishing-skill refresh
-  after a learn is not modelled (FISHING learns are not ported).
+  not exist stops where Java throws.
 - Next: the rest of the AI inventory (missing first, then re-ports of the
   Classic ones), then the missing systems below, one agent at a time.
   `dist/game/config` is still BattleCrab's Classic set: e.g.
@@ -933,7 +936,7 @@ login crypto pinned to Mobius; datapack loaders in parallel.
 
 ## Backlog (task list)
 - ~~#7 Karma model~~ done (see `docs/PURE_INTERLUDE.md` "Karma / PvP")
-- #8 CT_0 fishing minigame (ExFishingStartCombat/HpRegen; Classic fishing toggle removed)
+- ~~#8 CT_0 fishing minigame~~ done (branch `ct0-fishing`)
 - #9 CT_0 RequestEnchantItem flow  · #10 remove transformations · #11 RequestEvaluate (handler exists,
   no per-day list) · #12 CT_0 clan wars · ~~#13 CT_0 skill enchanting~~ done (nothing left)
 - #14 core follow-ups: RequestActionUse still on Classic ActionData; ShortBuffStatusUpdate; Classic
