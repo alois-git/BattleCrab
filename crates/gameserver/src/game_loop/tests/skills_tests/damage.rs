@@ -10,6 +10,7 @@ fn nuke_kills_at_zero_hp() {
     let (mut world, ..) = cast_test_world();
     let mut a_rx = ingame_caster(&mut world, 1, 3001, 0, 0);
     let mut b_rx = ingame_caster(&mut world, 2, 3002, 100, 0);
+    pvp_flag(&mut world, 3002);
     world
         .objects
         .get_component_mut::<PlayerVitals>(&3002)
@@ -527,6 +528,7 @@ fn lethal_half_kill_sets_player_cp_to_1() {
 
     let mut a_rx = ingame_player_access(&mut world, 1, 5601, 0);
     let mut b_rx = ingame_player_access(&mut world, 2, 5602, 0);
+    pvp_flag(&mut world, 5602);
     drain(&mut a_rx);
     drain(&mut b_rx);
     world
@@ -616,6 +618,7 @@ fn a_lethal_cast_counters_twice_because_java_rolls_it_from_both_sites() {
 
     let mut a_rx = ingame_player_access(&mut world, 1, 5621, 0);
     let mut b_rx = ingame_player_access(&mut world, 2, 5622, 0);
+    pvp_flag(&mut world, 5622);
     drain(&mut a_rx);
     drain(&mut b_rx);
     world

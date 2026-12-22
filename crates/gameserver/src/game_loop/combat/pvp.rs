@@ -136,14 +136,26 @@ fn in_active_siege_together(world: &World, a_oid: i32, b_oid: i32) -> bool {
 /// one that shortens the attacker's flag to `PVP_PVP_TIME`, and (on a kill)
 /// costs them no karma?
 ///
-/// True when the target is already "in PvP": a PK or currently flagged. CT_0's
-/// `checkIfPvP` has no clan-war leg: a kill in a war fought both ways is a PvP
-/// kill through `onKillUpdatePvPKarma`'s own war test instead.
+/// True only when neither the attacker nor the target has karma and the
+/// target is flagged; a summon on either side stands for its owner
+/// (`Summon.asPlayer()`). A PK target is *not* lawful here: killing one goes
+/// through `onKillUpdatePvPKarma`'s karma leg instead. CT_0's `checkIfPvP` has
+/// no clan-war leg: a kill in a war fought both ways is a PvP kill through
+/// `onKillUpdatePvPKarma`'s own war test.
 pub(crate) fn check_if_pvp(world: &World, self_oid: i32, target_oid: i32) -> bool {
     if self_oid == target_oid {
         return false;
     }
-    is_pk(world, target_oid) || flag_of(world, target_oid) > 0
+    let player = acting_player(world, self_oid);
+    let target_player = acting_player(world, target_oid);
+    if !world.objects.has_component::<Player>(&player)
+        || !world.objects.has_component::<Player>(&target_player)
+        || is_pk(world, player)
+        || target_player == self_oid
+    {
+        return false;
+    }
+    !is_pk(world, target_player) && flag_of(world, target_player) > 0
 }
 
 /// Java `Player.isAutoAttackable(attacker)` narrowed to the ported systems: a
@@ -898,4 +910,164 @@ pub(crate) fn pay_kill_reward(world: &mut World, killer_oid: i32, victim_oid: i3
             ],
         );
     }
+}
+
+/// CT_0 `Player.isSiegeFriend(target)`: both registered on the same side of
+/// the same castle's siege, the caster inside an active siege zone. Two
+/// attacker clans are friends until the castle's first mid victory, and after
+/// it only while the castle has no owner; two defenders always are.
+pub(crate) fn is_siege_friend(world: &World, player_oid: i32, target_oid: i32) -> bool {
+    let Some(p) = world.objects.get_component::<Player>(&player_oid) else {
+        return false;
+    };
+    if p.siege_state == 0
+        || !crate::game_loop::space::zones::has_zone_flag(
+            world,
+            player_oid,
+            crate::data::zone_data::ZoneKind::Siege,
+        )
+    {
+        return false;
+    }
+    let Some(castle) = world.castles.iter().find(|c| c.id == p.siege_side) else {
+        return false;
+    };
+    let target_player = acting_player(world, target_oid);
+    if target_player == player_oid {
+        return false;
+    }
+    let Some(t) = world.objects.get_component::<Player>(&target_player) else {
+        return false;
+    };
+    if t.siege_side != p.siege_side || t.siege_state != p.siege_state {
+        return false;
+    }
+    if p.siege_state == 1 {
+        if !castle.first_mid_victory {
+            return true;
+        }
+        return siege::owner_clan_id_opt(world, castle.id).is_none();
+    }
+    true
+}
+
+/// The access-level permission that skips `checkPvpSkill`
+/// (`getAccessLevel().allowPeaceAttack()`).
+pub(crate) fn allows_peace_attack(world: &World, player_oid: i32) -> bool {
+    world
+        .objects
+        .get_component::<Player>(&player_oid)
+        .is_some_and(|p| p.access_level_def(&world.data).allow_peace_attack)
+}
+
+/// CT_0 `Player.checkPvpSkill(target, skill)`: may this player aim `skill` at
+/// `target`? Anything but a playable passes; a playable passes a skill that
+/// is neither a debuff nor bad (`hasNegativeEffect`); otherwise the duel,
+/// olympiad, peace zone, PvP-only, siege friend, party, arena, clan war, clan
+/// and ally legs decide, and a peaceful (unflagged, karma 0) player is
+/// refused.
+///
+/// Kept from CT_0: the "Ctrl held on a damage skill aimed at the selected
+/// target" exception of the party, clan and peaceful legs reads Java's
+/// `_currentSkill`, which nothing ever sets, so it never applies: a bad
+/// single-target skill on a clean stranger, a party member or a clanmate is
+/// always refused. The `STEAL_ABNORMAL` leg is left out (no CT_0 skill has
+/// that effect). The siege-friend leg sends its literal line, as Java does.
+pub(crate) fn check_pvp_skill(
+    world: &World,
+    player_oid: i32,
+    target_oid: i32,
+    skill: &crate::model::skill::Skill,
+) -> bool {
+    use crate::data::zone_data::ZoneKind;
+    use crate::game_loop::space::zones::has_zone_flag;
+
+    if !crate::game_loop::helpers::is_playable(world, target_oid) {
+        return true;
+    }
+    if !(skill.is_debuff || skill.is_bad()) {
+        return true;
+    }
+    let target_player = acting_player(world, target_oid);
+    let Some(t) = world.objects.get_component::<Player>(&target_player) else {
+        return false;
+    };
+    if player_oid == target_oid {
+        return false;
+    }
+    // Duel: both in the same duel.
+    if combat::duel::are_dueling(world, player_oid, target_player) {
+        return true;
+    }
+    // Olympiad: both fighting in the same game.
+    if world
+        .olympiad
+        .matches
+        .iter()
+        .any(|m| m.in_arena && m.has(player_oid) && m.has(target_player))
+    {
+        return true;
+    }
+    if has_zone_flag(world, target_oid, ZoneKind::Peace) {
+        return false;
+    }
+    let target_flag = flag_of(world, target_player);
+    let target_karma = t.karma;
+    if skill.is_pvp_only
+        && target_flag == 0
+        && target_karma == 0
+        && !has_zone_flag(world, player_oid, ZoneKind::Pvp)
+        && !has_zone_flag(world, player_oid, ZoneKind::Siege)
+    {
+        return false;
+    }
+    if is_siege_friend(world, player_oid, target_player) {
+        crate::game_loop::helpers::send_message_to_player(
+            world,
+            player_oid,
+            "Force attack is impossible against a temporary allied member during a siege.",
+        );
+        return false;
+    }
+    // Java's `_currentSkill` is never set, so this is always false.
+    let is_ctrl_pressed = false;
+    let ctrl_damage_on_selection = skill.effect_range > 0
+        && is_ctrl_pressed
+        && combat::target::current(world, player_oid) == Some(target_oid)
+        && skill.is_damage();
+    // Party: same party, or the target's party is in our command channel.
+    let party_of = command_channel::party_id_of;
+    if let (Some(my_party), Some(their_party)) =
+        (party_of(world, player_oid), party_of(world, target_player))
+    {
+        let same_channel = command_channel::cc_id_of_party(world, my_party)
+            .is_some_and(|cc| command_channel::cc_id_of_party(world, their_party) == Some(cc));
+        if my_party == their_party || same_channel {
+            return ctrl_damage_on_selection;
+        }
+    }
+    // "You can debuff anyone except party members while in an arena..."
+    if has_zone_flag(world, player_oid, ZoneKind::Pvp)
+        && has_zone_flag(world, target_player, ZoneKind::Pvp)
+    {
+        return true;
+    }
+    let my_clan = clans::clan_of(world, player_oid);
+    let their_clan = clans::clan_of(world, target_player);
+    if let (Some(mine), Some(theirs)) = (my_clan, their_clan) {
+        if clans::wars::mutual_war_between(world, mine, theirs) {
+            // "Always return true at war."
+            return true;
+        }
+        let ally_of = |clan_id: i32| world.clans.get(&clan_id).map_or(0, |c| c.ally_id);
+        let my_ally = ally_of(mine);
+        if mine == theirs || (my_ally > 0 && my_ally == ally_of(theirs)) {
+            return ctrl_damage_on_selection;
+        }
+    }
+    // "On retail, it is impossible to debuff a 'peaceful' player."
+    if target_flag == 0 && target_karma == 0 {
+        return ctrl_damage_on_selection;
+    }
+    true
 }

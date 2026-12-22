@@ -120,10 +120,12 @@ pub struct CharacterConfig {
     pub max_pvtstore_sell_slots_other: i32,
     /// `AltPartyRange`: also the max reward distance from a killed monster.
     pub alt_party_range: i32,
-    /// `Delevel` + `DelevelMinimum`: whether death XP loss can drop a level,
-    /// and the floor it can't drop below.
+    /// `Delevel` (CT_0 `PLAYER_DELEVEL`): whether a death costs experience at
+    /// all. When it does, the loss can drop any number of levels.
     pub player_delevel: bool,
-    pub delevel_minimum: i32,
+    /// `PeaceZoneDeathNoPenalty` (CT_0 default True): a death inside a peace
+    /// zone drops no item and costs no experience.
+    pub peace_zone_death_no_penalty: bool,
     /// `RandomRespawnInTownEnabled`: pick a random town respawn point instead
     /// of the first.
     pub random_respawn_in_town: bool,
@@ -741,7 +743,7 @@ impl Default for CharacterConfig {
             max_pvtstore_sell_slots_dwarf: 4,
             max_pvtstore_sell_slots_other: 3,
             player_delevel: true,
-            delevel_minimum: 85,
+            peace_zone_death_no_penalty: true,
             random_respawn_in_town: true,
             alt_party_max_members: 7,
             alt_perfect_shield_block_rate: 10.0,
@@ -1058,7 +1060,8 @@ impl CharacterConfig {
                 .get_int("MaxPvtStoreSellSlotsOther", d.max_pvtstore_sell_slots_other),
             alt_party_range: p.get_int("AltPartyRange", d.alt_party_range),
             player_delevel: p.get_bool("Delevel", d.player_delevel),
-            delevel_minimum: p.get_int("DelevelMinimum", d.delevel_minimum),
+            peace_zone_death_no_penalty: p
+                .get_bool("PeaceZoneDeathNoPenalty", d.peace_zone_death_no_penalty),
             random_respawn_in_town: p
                 .get_bool("RandomRespawnInTownEnabled", d.random_respawn_in_town),
             alt_party_max_members: p.get_int("AltPartyMaxMembers", 7).max(2) as usize,

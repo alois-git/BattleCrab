@@ -1158,6 +1158,7 @@ fn cast_test_world() -> (World, db::CmdRx, UnboundedReceiver<LoginLinkCommand>) 
         channeling_start_ms: 0,
         can_be_dispelled: true,
         is_debuff: false,
+        is_pvp_only: false,
         excluded_from_check: false,
         shared_with_summon: true,
         stay_after_death: false,
@@ -1507,6 +1508,19 @@ fn give_flag_buff(world: &mut World, oid: i32, skill_id: i32, flags: u32) {
             effect_flags: flags,
             ..test_buff()
         });
+}
+
+/// Flags a player for PvP until the end of the test, so a bad single-target
+/// skill may be aimed at them (CT_0 `checkPvpSkill` refuses a peaceful
+/// player, Ctrl or not).
+fn pvp_flag(world: &mut World, oid: i32) {
+    world.objects.add_components(
+        &oid,
+        crate::model::components::combat::PvpState {
+            flag: 1,
+            expires_tick: u64::MAX,
+        },
+    );
 }
 
 /// The `(trait, value)` pairs a skill's `DefenceTrait` effect carries — the
@@ -2416,6 +2430,7 @@ fn passive_clan_test_skill(id: i32) -> Skill {
         channeling_start_ms: 0,
         can_be_dispelled: true,
         is_debuff: false,
+        is_pvp_only: false,
         excluded_from_check: false,
         shared_with_summon: true,
         stay_after_death: false,

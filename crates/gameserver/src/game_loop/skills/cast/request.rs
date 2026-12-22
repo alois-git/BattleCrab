@@ -410,6 +410,24 @@ pub(crate) fn use_magic_on(
         return;
     }
 
+    // `Player.useMagic`: "Check if this is a Pvp skill and target isn't a
+    // non-flagged/non-karma player" — a single-target skill aimed at a
+    // playable runs `checkPvpSkill`.
+    if !matches!(skill.target_type, TargetType::Self_ | TargetType::Ground)
+        && skill.affect_scope == crate::model::skill::target::AffectScope::Single
+        && helpers::is_playable(world, target_oid)
+        && !crate::game_loop::combat::pvp::allows_peace_attack(world, object_id)
+        && !crate::game_loop::combat::pvp::check_pvp_skill(world, object_id, target_oid, &skill)
+    {
+        helpers::send_sm_and_action_failed(
+            world,
+            client_id,
+            sm_ids::THAT_IS_THE_INCORRECT_TARGET,
+            &[],
+        );
+        return;
+    }
+
     // Busy — mid-cast or mid-swing (`useMagic`'s `isAttackingNow() ||
     // isCastingNow()` branch): park the click in the queue slot instead of
     // dropping it; it replays with full re-validation when the cast stops

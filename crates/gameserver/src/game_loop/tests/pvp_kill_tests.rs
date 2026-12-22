@@ -283,8 +283,8 @@ fn monster_kills_move_no_counters() {
     assert_eq!(karma(&world, VICTIM), 0);
 }
 
-/// `check_if_pvp` itself: flagged and PK targets are lawful, a clean one is
-/// not, and self never is.
+/// `check_if_pvp` itself: only a flagged target without karma is lawful, and
+/// only for an attacker without karma; self never is.
 #[test]
 fn check_if_pvp_classifies_targets() {
     let (mut world, _db, _l) = cast_test_world();
@@ -317,7 +317,37 @@ fn check_if_pvp_classifies_targets() {
         .get_component_mut::<Player>(&VICTIM)
         .unwrap()
         .karma = 1;
-    assert!(pvp::check_if_pvp(&world, KILLER, VICTIM), "a PK is lawful");
+    assert!(
+        !pvp::check_if_pvp(&world, KILLER, VICTIM),
+        "a PK is not lawful (CT_0 checkIfPvP)"
+    );
+
+    world.objects.add_components(
+        &VICTIM,
+        PvpState {
+            flag: 1,
+            ..Default::default()
+        },
+    );
+    assert!(
+        !pvp::check_if_pvp(&world, KILLER, VICTIM),
+        "a flagged PK is not lawful either"
+    );
+
+    world
+        .objects
+        .get_component_mut::<Player>(&VICTIM)
+        .unwrap()
+        .karma = 0;
+    world
+        .objects
+        .get_component_mut::<Player>(&KILLER)
+        .unwrap()
+        .karma = 1;
+    assert!(
+        !pvp::check_if_pvp(&world, KILLER, VICTIM),
+        "an attacker with karma never fights a lawful PvP"
+    );
 }
 
 /// Blessing of Protection (`PlayableAI`'s pair): a chaotic character 10+

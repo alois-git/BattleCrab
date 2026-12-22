@@ -12,6 +12,7 @@ fn esc_aborts_cast_and_stale_tasks_noop() {
     let (mut world, ..) = cast_test_world();
     let mut a_rx = ingame_caster(&mut world, 1, 3001, 0, 0);
     let mut b_rx = ingame_caster(&mut world, 2, 3002, 100, 0);
+    pvp_flag(&mut world, 3002);
     handle_action(&mut world, 1, &action_body(3002, 0));
     handle_request_magic_skill_use(&mut world, 1, &magic_skill_use_body(1177, true));
     drain(&mut a_rx);
@@ -81,6 +82,7 @@ fn finish_phase_mp_shortfall_aborts_quietly() {
     let (mut world, ..) = cast_test_world();
     let mut a_rx = ingame_caster(&mut world, 1, 3001, 0, 0);
     let mut b_rx = ingame_caster(&mut world, 2, 3002, 100, 0);
+    pvp_flag(&mut world, 3002);
     handle_action(&mut world, 1, &action_body(3002, 0));
     handle_request_magic_skill_use(&mut world, 1, &magic_skill_use_body(1177, true));
     drain(&mut a_rx);
@@ -124,6 +126,7 @@ fn incoming_magic_damage_can_break_precast() {
     let (mut world, ..) = cast_test_world();
     let mut a_rx = ingame_caster(&mut world, 1, 3001, 0, 0);
     let mut b_rx = ingame_caster(&mut world, 2, 3002, 100, 0);
+    pvp_flag(&mut world, 3002);
 
     // B starts a slow self-cast (hit = 9500 ms = 95 ticks).
     handle_request_magic_skill_use(&mut world, 2, &magic_skill_use_body(91, false));
@@ -221,6 +224,7 @@ fn cast_discards_inflight_move() {
 
     // An offensive cast forgets the interrupted move the same way.
     let mut b_rx = ingame_caster(&mut world, 2, 3002, 100, 0);
+    pvp_flag(&mut world, 3002);
     drain(&mut a_rx);
     drain(&mut b_rx);
     handle_move_backward_to_location(&mut world, 1, &move_body((600, 0, 0), (0, 0, 0), 1));

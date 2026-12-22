@@ -181,6 +181,10 @@ pub struct Skill {
     /// families (631–655, 799–804, 1956–1986), the Exalted line and the two
     /// storage expansions — all learned by routes that are not class trees.
     pub excluded_from_check: bool,
+    /// Java `Skill.isPvPOnly()` (`<isPvPOnly>`, default false): `checkPvpSkill`
+    /// refuses it on a target that is neither flagged nor a PK, outside a PvP
+    /// or siege zone. Two skills on this dist set it.
+    pub is_pvp_only: bool,
     /// Java `Skill.isSharedWithSummon()` (`<isSharedWithSummon>`, **default
     /// true**) — a continuous, non-debuff buff landing on a player is re-applied
     /// to each of their servitors (`Skill.applyEffects`'s "buff sharing"
@@ -473,6 +477,7 @@ impl Default for Skill {
             can_be_dispelled: true,
             is_debuff: false,
             excluded_from_check: false,
+            is_pvp_only: false,
             shared_with_summon: true,
             stay_after_death: false,
             removed_on_damage: false,
@@ -518,6 +523,34 @@ pub enum BuffSlot {
 }
 
 impl Skill {
+    /// Java `Skill.isDamage()`: `hasEffectType(MAGICAL_ATTACK, HP_DRAIN,
+    /// PHYSICAL_ATTACK, PHYSICAL_ATTACK_HP_LINK)` over every effect scope. The
+    /// CT_0 handlers answering those types are the magic, drain, physical,
+    /// energy and blow damage effects.
+    pub fn is_damage(&self) -> bool {
+        self.effects
+            .iter()
+            .chain(&self.self_effects)
+            .chain(&self.pve_effects)
+            .chain(&self.pvp_effects)
+            .chain(&self.channeling_effects)
+            .chain(&self.start_effects)
+            .chain(&self.end_effects)
+            .any(|e| {
+                matches!(
+                    e,
+                    SkillEffect::MagicalAttack { .. }
+                        | SkillEffect::MagicalAttackMp { .. }
+                        | SkillEffect::MagicalAttackRange { .. }
+                        | SkillEffect::HpDrain { .. }
+                        | SkillEffect::PhysicalAttack { .. }
+                        | SkillEffect::PhysicalAttackHpLink { .. }
+                        | SkillEffect::EnergyAttack { .. }
+                        | SkillEffect::Blow { .. }
+                )
+            })
+    }
+
     /// Java `Skill.isBad()`: `effectPoint < 0` (aggro/debuff/damage skills).
     pub fn is_bad(&self) -> bool {
         self.effect_point < 0

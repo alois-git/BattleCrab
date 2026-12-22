@@ -31,6 +31,21 @@ fn cast_enemy_nuke_deals_damage_and_enforces_reuse() {
     );
     assert!(!world.objects.has_component::<Casting>(&3001));
 
+    // Ctrl alone does not make a peaceful player a target (CT_0
+    // `checkPvpSkill`): SM 109, no cast.
+    handle_request_magic_skill_use(&mut world, 1, &magic_skill_use_body(1177, true));
+    assert_eq!(
+        sm_id(&a_rx.try_recv().unwrap()),
+        server_packets::sm_ids::THAT_IS_THE_INCORRECT_TARGET
+    );
+    assert_eq!(
+        a_rx.try_recv().unwrap()[0],
+        server_packets::opcodes::ACTION_FAIL
+    );
+    assert!(!world.objects.has_component::<Casting>(&3001));
+    pvp_flag(&mut world, 3002);
+    drain(&mut b_rx);
+
     // With ctrl: initial-MP StatusUpdate + MagicSkillUse to everyone,
     // YOU_USE_S1 + SetupGauge to the caster (Interlude has no ExRotation).
     handle_request_magic_skill_use(&mut world, 1, &magic_skill_use_body(1177, true));

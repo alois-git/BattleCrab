@@ -136,6 +136,7 @@ fn peace_zone_gate_checks_both_sides() {
     let mut a_rx = ingame_caster(&mut world, 1, 3001, 0, 0); // outside
     let _b_rx = ingame_caster(&mut world, 2, 3002, 100, 0); // inside
     zones::revalidate_zone(&mut world, 3001, true);
+    pvp_flag(&mut world, 3002);
     zones::revalidate_zone(&mut world, 3002, true);
 
     handle_action(&mut world, 1, &action_body(3002, 0));
@@ -557,6 +558,7 @@ fn closed_door_blocks_cast_los_until_opened() {
     );
     let mut a_rx = ingame_caster(&mut world, 1, 3001, 0, 0);
     let _b_rx = ingame_caster(&mut world, 2, 3002, 200, 0);
+    pvp_flag(&mut world, 3002);
 
     handle_action(&mut world, 1, &action_body(3002, 0));
     drain(&mut a_rx);

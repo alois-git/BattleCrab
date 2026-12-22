@@ -11,6 +11,7 @@ fn shift_cast_out_of_range_cancelled_without_moving() {
     let mut a_rx = ingame_caster(&mut world, 1, 3001, 0, 0);
     let mut b_rx = ingame_caster(&mut world, 2, 3002, 700, 0); // castRange 600
     handle_action(&mut world, 1, &action_body(3002, 0));
+    pvp_flag(&mut world, 3002);
     drain(&mut a_rx);
     drain(&mut b_rx);
 
@@ -41,6 +42,7 @@ fn effect_range_recheck_cancels_when_target_moves_away() {
     let (mut world, ..) = cast_test_world();
     let mut a_rx = ingame_caster(&mut world, 1, 3001, 0, 0);
     let mut b_rx = ingame_caster(&mut world, 2, 3002, 100, 0);
+    pvp_flag(&mut world, 3002);
     handle_action(&mut world, 1, &action_body(3002, 0));
     handle_request_magic_skill_use(&mut world, 1, &magic_skill_use_body(1177, true));
     drain(&mut a_rx);
@@ -78,7 +80,9 @@ fn skill_queued_during_cast_replays_on_current_target() {
     let (mut world, ..) = cast_test_world();
     let mut a_rx = ingame_caster(&mut world, 1, 3001, 0, 0);
     let _b_rx = ingame_caster(&mut world, 2, 3002, 100, 0);
+    pvp_flag(&mut world, 3002);
     let _c_rx = ingame_caster(&mut world, 3, 3003, 150, 0);
+    pvp_flag(&mut world, 3003);
     world
         .objects
         .get_component_mut::<Vitals>(&3003)
@@ -281,6 +285,7 @@ fn cast_blocked_by_wall_sends_cannot_see_target() {
     let _b_rx = ingame_caster(&mut world, 2, 3002, 328, 8); // across the wall
 
     handle_action(&mut world, 1, &action_body(3002, 0));
+    pvp_flag(&mut world, 3002);
     drain(&mut a_rx);
 
     handle_request_magic_skill_use(&mut world, 1, &magic_skill_use_body(1177, true));

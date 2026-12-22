@@ -630,6 +630,25 @@ pub(crate) fn start_cast(world: &mut World, npc_oid: i32, target_oid: i32, skill
         return;
     }
 
+    // CT_0 `Summon.doCast`: the owner's `checkPvpSkill` guards every summon
+    // cast (unless the owner may attack in peace), refused with SM 109 to the
+    // owner. Java checks the summon's selected target (`getTarget()`, and a
+    // summon with none can cast nothing); the port checks the cast's target.
+    if let Some(owner) = crate::game_loop::servitor::owner_of(world, npc_oid)
+        && !crate::game_loop::combat::pvp::check_pvp_skill(world, owner, target_oid, skill)
+        && !crate::game_loop::combat::pvp::allows_peace_attack(world, owner)
+    {
+        if let Some(client_id) = crate::game_loop::helpers::client_for_player(world, owner) {
+            crate::game_loop::helpers::send_sm_and_action_failed(
+                world,
+                client_id,
+                crate::network::server_packets::sm_ids::THAT_IS_THE_INCORRECT_TARGET,
+                &[],
+            );
+        }
+        return;
+    }
+
     // `SkillCaster.startCasting`: "Stop movement when casting. Except instant
     // cast." → `caster.getAI().clientStopMoving(null)`, which drops the move
     // data and broadcasts `StopMove` so every observer pins the caster in

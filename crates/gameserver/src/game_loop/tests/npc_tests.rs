@@ -13,6 +13,7 @@ fn queued_action_slot_is_last_click_wins() {
     let (mut world, ..) = cast_test_world();
     let mut a_rx = ingame_caster(&mut world, 1, 3001, 0, 0);
     let _b_rx = ingame_caster(&mut world, 2, 3002, 100, 0);
+    pvp_flag(&mut world, 3002);
     world
         .objects
         .get_component_mut::<Speeds>(&3001)
