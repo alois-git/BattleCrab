@@ -184,6 +184,7 @@ mod servitor_tests;
 mod shadow_weapons_tests;
 mod shop_stock_tests;
 mod shortcuts_tests;
+mod siege_guards_tests;
 mod siege_registration_tests;
 mod siege_schedule_tests;
 mod skill_check_tests;

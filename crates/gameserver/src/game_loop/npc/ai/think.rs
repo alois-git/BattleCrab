@@ -18,7 +18,6 @@ use super::npc_leash_return_home;
 use super::players_in_range_los;
 use super::raid_target_chaos;
 use super::set_active;
-use super::set_hate_for;
 use super::shuffle_off_a_stacked_mob;
 use super::stop_npc;
 use super::target_reconsider;
@@ -365,25 +364,9 @@ pub(super) fn think_active(world: &mut World, npc_oid: i32) {
         guard_aggro_scan(world, npc_oid, region);
     }
 
-    // Siege guards (`Defender`) defend the castle: they aggro their employer's
-    // enemies within aggro range regardless of the `isAggressive` flag (Java
-    // `SiegeGuardAI` — the guard's own aggro scan). Reuses the hate → attack →
-    // chase machinery below. `aggro_range` comes from the template (1000 for the
-    // stock guards); the enemy filter (anyone but a defender of this castle) is
-    // `attackable_siege_guard`.
-    if aggro_range > 0
-        && let Some(_castle) = game_loop::siege::active_siege_guard_castle(world, npc_oid)
-    {
-        let (nx, ny, nz) = {
-            let pos = position::position(world, npc_oid);
-            (pos.x, pos.y, pos.z)
-        };
-        let mut in_range = players_in_range_los(world, region, nx, ny, nz, aggro_range as f64);
-        // Keep only actual enemies (attackers / non-defenders).
-        in_range.retain(|&pid| game_loop::siege::attackable_siege_guard(world, npc_oid, pid));
-        in_range.retain(|&pid| notices_target(world, npc_oid, pid));
-        set_hate_for(world, npc_oid, in_range);
-    }
+    // Siege guards (`Defender`) seed their hate from the `SiegeGuards`
+    // script's three-second aggro check (`scripts/siege_guards.rs`); the
+    // hate → attack → chase machinery below takes over from there.
 
     // Chose a target from the aggro list (`getMostHated`, after the
     // per-entry `checkHate` liveness/region test). Inside the calm gate, as in

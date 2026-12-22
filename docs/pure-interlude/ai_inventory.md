@@ -11,7 +11,7 @@ Status:
 - **missing**: nothing in BattleCrab yet.
 - **custom**: CT_0 custom/event content, off by default; lowest priority.
 
-Counts: classic 0, ct0 104, custom 22, missing 26.
+Counts: classic 0, ct0 105, custom 22, missing 25.
 
 BattleCrab scripts with **no CT_0 counterpart** (Classic-only, their html is
 not in the CT_0 dist, so their NPCs are silent; HuntingGroundsTeleport,
@@ -110,7 +110,7 @@ GatekeeperSpirit and the Seven Signs NPCs wait for the Seven Signs system): `cav
 | `ai/others/Servitors/Servitors.java` | 147 | ct0 | `scripts/servitors.rs` |
 | `ai/others/Servitors/SinEater.java` | 215 | ct0 | `scripts/sin_eater.rs` |
 | `ai/others/SevenSignsDungeonGuard.java` | 227 | missing |  |
-| `ai/others/SiegeGuards.java` | 287 | missing |  |
+| `ai/others/SiegeGuards.java` | 287 | ct0 | `scripts/siege_guards.rs` |
 | `ai/others/Spawns/DayNightSpawns.java` | 135 | ct0 | `game_loop/npc/spawn_scripts.rs` |
 | `ai/others/Spawns/NoRandomActivity.java` | 80 | ct0 | `game_loop/npc/spawn_scripts.rs` |
 | `ai/others/SpecialSkillMonsters.java` | 75 | ct0 | `scripts/monster_ais.rs` |

@@ -391,6 +391,20 @@ Merged into `pure-interlude` (each from an agent worktree branch, then verified:
   Kept from CT_0: the datapack has no Knight's Epaulette (9912) nor any
   talisman, so the trade always answers "not enough epaulettes"; the
   inventory-full check compares the item count with the limit exactly.
+- AI/NPC: SiegeGuards ported (branch `npc-siege-guards`, 3 tests in
+  `game_loop/tests/siege_guards_tests.rs`). Castle guards and mercenaries
+  never stroll, only sword and pole fighters leave their post (the others
+  are immobilized; NPC templates now keep their `<attack type>`), and a
+  three-second check per castle makes each idle guard hate (999) the first
+  playable it sees in its aggro range that is not a defender of its castle.
+  A defender of another castle who hits a guard gets no hate. This replaces
+  BattleCrab's Classic `SiegeGuardAI` scan in `npc/ai/think.rs`.
+  Different from CT_0: the guards of a castle are found by their script
+  value instead of a list, and the siege's own despawn
+  (`siege::end_siege`) stands in for the script's `ON_CASTLE_SIEGE_FINISH`
+  cleanup. Not ported: CT_0's `Defender` instance class (its
+  `isAutoAttackable`, `addDamageHate` and heal-the-weakest `useMagic`);
+  BattleCrab keeps its own `attackable_siege_guard`.
 - Next: the rest of the AI inventory (missing first, then re-ports of the
   Classic ones), then the missing systems below, one agent at a time.
   `dist/game/config` is still BattleCrab's Classic set: e.g.
