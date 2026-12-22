@@ -403,6 +403,19 @@ pub enum DbCommand {
         owner_id: i32,
         paid_until: i64,
     },
+    /// `SiegableHall.updateDb`: the hall's owner and next siege date
+    /// (`siegable_clanhall`).
+    SaveSiegableHall {
+        id: i32,
+        owner_id: i32,
+        next_siege_ms: i64,
+    },
+    /// `ClanHallSiegeEngine.saveAttackers`: replace a hall's
+    /// `clanhall_siege_attackers` rows.
+    SaveHallSiegeAttackers {
+        hall_id: i32,
+        clan_ids: Vec<i32>,
+    },
     /// `ClanHall.addFunction` — upsert a `residence_functions` row.
     SaveResidenceFunction {
         residence_id: i32,

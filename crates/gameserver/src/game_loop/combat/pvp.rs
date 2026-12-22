@@ -64,6 +64,16 @@ pub(crate) fn active_siege_castle(world: &World, oid: i32) -> Option<i32> {
     siege::active_siege_castle_at(world, pos.x, pos.y, pos.z)
 }
 
+/// The battlefield (castle or clan hall) whose battle runs where the creature
+/// stands: CT_0's `isInsideZone(ZoneId.SIEGE)`, which an active `SiegeZone`
+/// of either kind hands out.
+pub(crate) fn active_siege_field(world: &World, oid: i32) -> Option<i32> {
+    let pos = world
+        .objects
+        .get_component::<crate::model::components::space::Position>(&oid)?;
+    siege::active_siege_field_at(world, pos.x, pos.y, pos.z)
+}
+
 /// Java `Player.isInSiege()` as the UserInfo relation reads it: the player is a
 /// registered participant of an active siege *and* stands in that castle's siege
 /// zone. This sets the in-siege bit (0x80) that puts the siege crown on their
@@ -84,16 +94,27 @@ pub(crate) fn active_siege_castle(world: &World, oid: i32) -> Option<i32> {
 pub(crate) fn has_siege_state(world: &World, oid: i32) -> bool {
     let clan_id = clan_of_or_zero(world, oid);
     clan_id != 0
-        && world
+        && (world
             .sieges
             .values()
             .any(|s| s.in_progress && s.is_registered(clan_id))
+            || crate::game_loop::hall_siege::attacks_running_hall(world, clan_id))
 }
 
+///
+/// On a clan hall's battlefield CT_0's `SiegeZone.onEnter` asks
+/// `isRegisteredOnThisSiegeField(hallId)`, the player's siege side. A hall
+/// siege sets that side only for players who log in while it runs.
 pub(crate) fn is_in_siege(world: &World, oid: i32) -> bool {
-    let Some(castle_id) = active_siege_castle(world, oid) else {
+    let Some(castle_id) = active_siege_field(world, oid) else {
         return false;
     };
+    if world.hall_sieges.contains_key(&castle_id) {
+        return world.objects.get_component::<Player>(&oid).is_some_and(|p| {
+            p.siege_state != 0
+                && (p.siege_side == castle_id || (81..=89).contains(&p.siege_side))
+        });
+    }
     let clan_id = clan_of_or_zero(world, oid);
     clan_id != 0
         && world
@@ -106,7 +127,7 @@ pub(crate) fn is_in_siege(world: &World, oid: i32) -> bool {
 /// `SiegeZone` active → siege PvP).
 fn in_active_siege_together(world: &World, a_oid: i32, b_oid: i32) -> bool {
     matches!(
-        (active_siege_castle(world, a_oid), active_siege_castle(world, b_oid)),
+        (active_siege_field(world, a_oid), active_siege_field(world, b_oid)),
         (Some(a), Some(b)) if a == b
     )
 }
@@ -300,7 +321,7 @@ pub(crate) fn acting_player(world: &World, object_id: i32) -> i32 {
 pub(crate) fn update_pvp_status(world: &mut World, object_id: i32) {
     // `if (isInsideZone(ZoneId.PVP)) return;` — no flag inside an arena, nor in
     // an active siege zone (siege participants use siege relations, not flags).
-    if in_pvp_zone(world, object_id) || active_siege_castle(world, object_id).is_some() {
+    if in_pvp_zone(world, object_id) || active_siege_field(world, object_id).is_some() {
         return;
     }
     let ticks = world.cfg.pvp.normal_ticks();
@@ -350,8 +371,8 @@ pub(crate) fn update_pvp_status_target(world: &mut World, object_id: i32, target
 /// The castle whose *active* siege zone both players stand in, if any.
 fn both_in_same_active_siege(world: &World, a_oid: i32, b_oid: i32) -> Option<i32> {
     match (
-        active_siege_castle(world, a_oid),
-        active_siege_castle(world, b_oid),
+        active_siege_field(world, a_oid),
+        active_siege_field(world, b_oid),
     ) {
         (Some(a), Some(b)) if a == b => Some(a),
         _ => None,
@@ -705,8 +726,8 @@ pub(crate) fn on_kill_update_pvp_karma(world: &mut World, killer_oid: i32, targe
     // Both in a SIEGE zone, or siege enemies anywhere: Java only moves the
     // clans' siege kill/death counters, which are not modelled.
     if target_is_player
-        && ((active_siege_castle(world, killer_oid).is_some()
-            && active_siege_castle(world, victim_oid).is_some())
+        && ((active_siege_field(world, killer_oid).is_some()
+            && active_siege_field(world, victim_oid).is_some())
             || is_siege_enemy(world, killer_oid, victim_oid))
     {
         return;

@@ -369,6 +369,14 @@ pub(crate) async fn run(
                 owner_id,
                 paid_until,
             } => residences::save_clan_hall(&db, id, owner_id, paid_until).await,
+            DbCommand::SaveSiegableHall {
+                id,
+                owner_id,
+                next_siege_ms,
+            } => residences::save_siegable_hall(&db, id, owner_id, next_siege_ms).await,
+            DbCommand::SaveHallSiegeAttackers { hall_id, clan_ids } => {
+                residences::save_hall_siege_attackers(&db, hall_id, &clan_ids).await
+            }
             DbCommand::SaveResidenceFunction {
                 residence_id,
                 func_id,

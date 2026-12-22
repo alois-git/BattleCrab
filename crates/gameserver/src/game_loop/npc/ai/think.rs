@@ -72,7 +72,7 @@ pub(super) fn think(world: &mut World, npc_oid: i32) {
     // template lookup on the every-NPC-every-second path.
     if !npc.attackable_ai(world)
         && !(npc.is_defender(world)
-            && game_loop::siege::active_siege_guard_castle(world, npc_oid).is_some())
+            && game_loop::siege::active_siege_guard_field(world, npc_oid).is_some())
     {
         return;
     }

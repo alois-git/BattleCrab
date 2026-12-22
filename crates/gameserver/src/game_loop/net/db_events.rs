@@ -312,6 +312,11 @@ pub(crate) fn handle_db_event(world: &mut World, event: DbEvent) {
                 crate::game_loop::clans::hall_auction::arm_lease_check(world, hall_id);
             }
         }
+        DbEvent::HallSiegesLoaded {
+            halls,
+            attackers,
+            guards,
+        } => crate::game_loop::hall_siege::apply_loaded(world, halls, attackers, guards),
         DbEvent::ClanHallBiddersLoaded { rows } => {
             use crate::model::clan_hall::ClanHallBid;
             for row in &rows {

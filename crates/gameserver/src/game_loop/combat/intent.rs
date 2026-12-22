@@ -233,7 +233,7 @@ pub(crate) fn resume_attack_intent(world: &mut World, object_id: i32, target_obj
 /// (so an abort mid-swing drops it).
 fn do_door_swing(world: &mut World, attacker_oid: i32, door_oid: i32) {
     // Re-check the siege gate (the loop can outlive the siege ending).
-    if !crate::game_loop::siege::attackable_door(world, door_oid) {
+    if !crate::game_loop::siege::attackable_door(world, attacker_oid, door_oid) {
         world
             .objects
             .remove_component::<components::combat::Intent>(&attacker_oid);

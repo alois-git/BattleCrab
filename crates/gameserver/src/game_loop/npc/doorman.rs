@@ -13,13 +13,6 @@ use crate::model::clan::CS_OPEN_DOOR;
 use crate::network::server_packets;
 use crate::world::World;
 
-/// The castle doormen that guard a siegable clan hall.
-/// TODO(clanhall-siege): the hall's owner may use them; until the halls can be
-/// won nobody owns one.
-const HALL_DOORMEN: [i32; 10] = [
-    35417, 35418, 35433, 35434, 35435, 35436, 35601, 35602, 35641, 35642,
-];
-
 #[derive(Clone, Copy, PartialEq)]
 enum Kind {
     Plain,
@@ -38,6 +31,13 @@ pub(crate) fn is_doorman(world: &World, npc: i32) -> bool {
     kind_of(world, npc).is_some()
 }
 
+/// CT_0 `Npc.getConquerableHall()`: the siegable hall within 10 000 of the
+/// doorman, whose owner it serves in place of a castle's.
+fn conquerable_hall(world: &World, npc: i32) -> Option<i32> {
+    let pos = maybe_position(world, npc)?;
+    crate::game_loop::hall_siege::nearby_hall(world, pos.x, pos.y, 10_000.0)
+}
+
 fn castle_of(world: &World, npc: i32) -> Option<i32> {
     let pos = maybe_position(world, npc)?;
     world.data.zone_data.nearest_castle_at(pos.x, pos.y, pos.z)
@@ -49,27 +49,33 @@ fn obeys(world: &World, npc: i32, player: i32) -> bool {
     match kind_of(world, npc) {
         Some(Kind::Plain) => true,
         Some(Kind::Castle) => {
-            let guards_hall =
-                npc_template(world, npc).is_some_and(|t| HALL_DOORMEN.contains(&t.id));
-            let owner = castle_of(world, npc).and_then(|id| siege::owner_clan_id_opt(world, id));
-            !guards_hall
-                && clans::clan_and_privs(world, player).is_some_and(|(clan_id, privs)| {
-                    owner == Some(clan_id)
-                        && world
-                            .clans
-                            .get(&clan_id)
-                            .is_some_and(|c| c.has_privilege(player, privs, CS_OPEN_DOOR))
-                })
+            let owner = match conquerable_hall(world, npc) {
+                Some(hall_id) => Some(crate::game_loop::hall_siege::owner_of(world, hall_id)),
+                None => castle_of(world, npc).and_then(|id| siege::owner_clan_id_opt(world, id)),
+            };
+            clans::clan_and_privs(world, player).is_some_and(|(clan_id, privs)| {
+                clan_id != 0
+                    && owner == Some(clan_id)
+                    && world
+                        .clans
+                        .get(&clan_id)
+                        .is_some_and(|c| c.has_privilege(player, privs, CS_OPEN_DOOR))
+            })
         }
         None => false,
     }
 }
 
 fn is_under_siege(world: &World, npc: i32) -> bool {
-    kind_of(world, npc) == Some(Kind::Castle)
-        && castle_of(world, npc)
-            .and_then(|id| world.sieges.get(&id))
-            .is_some_and(|s| s.in_progress)
+    if kind_of(world, npc) != Some(Kind::Castle) {
+        return false;
+    }
+    if let Some(hall_id) = conquerable_hall(world, npc) {
+        return world.hall_sieges.get(&hall_id).is_some_and(|s| s.is_in_siege());
+    }
+    castle_of(world, npc)
+        .and_then(|id| world.sieges.get(&id))
+        .is_some_and(|s| s.in_progress)
 }
 
 fn page(world: &World, client_id: u32, npc: i32, suffix: &str) -> Option<String> {
@@ -131,11 +137,20 @@ pub(crate) fn handle_bypass(
     }
 }
 
-/// `Castle.openCloseDoor` only moves the castle's own doors.
+/// `Castle.openCloseDoor` only moves the castle's own doors, and
+/// `ClanHall.openCloseDoor` the hall's.
 fn guards_door(world: &World, npc: i32, door_id: i32) -> bool {
-    kind_of(world, npc) == Some(Kind::Plain)
-        || world.data.door_data.get(door_id).is_some_and(|d| {
-            let castle = world.data.zone_data.nearest_castle_at(d.x, d.y, d.z);
-            castle.is_some() && castle == castle_of(world, npc)
-        })
+    if kind_of(world, npc) == Some(Kind::Plain) {
+        return true;
+    }
+    if let Some(hall_id) = conquerable_hall(world, npc) {
+        return world
+            .clan_halls
+            .get(&hall_id)
+            .is_some_and(|h| h.doors.contains(&door_id));
+    }
+    world.data.door_data.get(door_id).is_some_and(|d| {
+        let castle = world.data.zone_data.nearest_castle_at(d.x, d.y, d.z);
+        castle.is_some() && castle == castle_of(world, npc)
+    })
 }

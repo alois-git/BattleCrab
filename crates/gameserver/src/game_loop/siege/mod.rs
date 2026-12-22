@@ -41,7 +41,7 @@ use crate::scheduler::ms_to_ticks;
 use crate::world::World;
 use battlefield::spawn_siege_npcs;
 pub(crate) use battlefield::{
-    active_siege_castle_at, active_siege_guard_castle, attackable_siege_flag,
+    active_siege_castle_at, active_siege_field_at, active_siege_guard_field, attackable_siege_flag,
     attackable_siege_guard, attackable_siege_tower, is_siege_defender, killed_control_tower,
     killed_siege_flag, place_siege_flag,
 };
@@ -57,7 +57,7 @@ use capture::{
 pub(crate) use doors::{attackable_door, damage_door, engrave, oust_all_players};
 use doors::{despawn_siege_npcs, spawn_castle_doors, teleport_non_owners};
 pub(crate) use packets::{
-    handle_request_confirm_siege_waiting_list, handle_request_join_siege,
+    attacker_entry, handle_request_confirm_siege_waiting_list, handle_request_join_siege,
     handle_request_set_castle_siege_time, handle_request_siege_attacker_list,
     handle_request_siege_defender_list, list_register_clan, send_siege_info,
 };

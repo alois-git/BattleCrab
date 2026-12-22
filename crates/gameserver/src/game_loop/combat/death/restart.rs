@@ -18,6 +18,9 @@ use crate::world::World;
 /// requested restart type — the siege "to castle"/"to siege HQ" cases when the
 /// dead player is a participant, else the map-region town respawn — and start
 /// the teleport; the revive itself lands on `Appearing`.
+/// The restart type of the "To siege HQ" button.
+const TO_SIEGE_HQ: i32 = 3;
+
 pub(crate) fn handle_request_restart_point(world: &mut World, client_id: u32, body: &[u8]) {
     let Some(pkt) = cp::combat::RequestRestartPoint::read(body) else {
         return;
@@ -44,6 +47,9 @@ pub(crate) fn handle_request_restart_point(world: &mut World, client_id: u32, bo
             p.pending_revive = true;
         }
         teleport_player(world, object_id, px, py, pz);
+        return;
+    }
+    if pkt.point_type == TO_SIEGE_HQ && !may_restart_at_headquarters(world, object_id) {
         return;
     }
     let race = helpers::player_race_or_human(world, object_id);
@@ -107,6 +113,9 @@ pub(crate) fn die_options(world: &World, player_oid: i32) -> server_packets::Die
     };
     opts.to_clan_hall = world.clan_halls.values().any(|h| h.owner_id == clan_id);
     opts.to_castle = world.clans.get(&clan_id).is_some_and(|c| c.castle_id > 0);
+    // CT_0 also offers the headquarters to any attacker of the siegable hall
+    // within 10 000, siege running or not, flag or not.
+    opts.to_outpost = nearby_hall_attacked_by(world, player_oid, clan_id).is_some();
 
     // The siege half needs the corpse to be standing on a battlefield.
     let Some(castle_id) = world
@@ -136,10 +145,47 @@ pub(crate) fn die_options(world: &World, player_oid: i32) -> server_packets::Die
     // `_toOutpost` needs an attacker **with a flag still standing**: Java reads
     // `!siegeClan.getFlag().isEmpty()`, so a razed base camp removes the button
     // rather than offering a respawn that would fail.
-    opts.to_outpost = role == Some(SiegeClanType::Attacker)
+    opts.to_outpost |= role == Some(SiegeClanType::Attacker)
         && !is_castle_defence
         && siege.flag_of(clan_id).is_some();
     opts
+}
+
+/// CT_0 `CHSiegeManager.getNearbyClanHall(player)`'s range.
+const NEARBY_HALL_RANGE: f64 = 10_000.0;
+
+/// The siegable hall within 10 000 of the player, if their clan attacks it.
+fn nearby_hall_attacked_by(world: &World, player_oid: i32, clan_id: i32) -> Option<i32> {
+    let pos = world.objects.get_component::<Position>(&player_oid)?;
+    let hall_id = crate::game_loop::hall_siege::nearby_hall(world, pos.x, pos.y, NEARBY_HALL_RANGE)?;
+    world
+        .hall_sieges
+        .get(&hall_id)
+        .filter(|s| s.is_attacker(clan_id))
+        .map(|_| hall_id)
+}
+
+/// CT_0 `RequestRestartPoint` case 3 ("to siege HQ") goes ahead only for an
+/// attacker of a running siege whose clan still has a flag standing: a castle
+/// siege at the corpse's spot, else the siegable hall within 10 000. Anyone
+/// else stays dead (the hall scripts with an inner spawn point are not ported).
+fn may_restart_at_headquarters(world: &World, player_oid: i32) -> bool {
+    let clan_id = clan_of(world, player_oid).unwrap_or(0);
+    let Some(pos) = world.objects.get_component::<Position>(&player_oid) else {
+        return false;
+    };
+    let castle_siege = world
+        .data
+        .zone_data
+        .siege_castle_at(pos.x, pos.y, pos.z)
+        .and_then(|castle_id| world.sieges.get(&castle_id))
+        .filter(|s| s.in_progress);
+    if let Some(siege) = castle_siege {
+        return siege.is_attacker(clan_id) && siege.flag_of(clan_id).is_some();
+    }
+    crate::game_loop::hall_siege::nearby_hall(world, pos.x, pos.y, NEARBY_HALL_RANGE)
+        .and_then(|hall_id| world.hall_sieges.get(&hall_id))
+        .is_some_and(|s| s.is_in_siege() && s.is_attacker(clan_id) && s.flag_count(clan_id) > 0)
 }
 
 /// or a clan that owns no hall.
@@ -242,8 +288,9 @@ fn restore_castle_exp(world: &mut World, player_oid: i32) {
 /// siege:
 /// - **to castle** (type 2): a *defender* (the owner or a registered defender
 ///   clan) respawns inside the castle at the residence `getSpawnLoc`.
-/// - **to siege HQ** (type 4): an *attacker* respawns at their planted HQ flag
-///   (`getFlag`), if one still stands.
+/// - **to siege HQ** (type 3): an *attacker* respawns at their planted HQ flag
+///   (`getFlag`), if one still stands. A clan hall's attacker goes to town:
+///   CT_0's `getTeleToLocation(SIEGEFLAG)` only looks for a castle's flags.
 ///
 /// `None` (→ the caller's town respawn) for every other type/role. Note the
 /// castle respawn is *not* gated on the control-tower count: in Interlude
@@ -292,7 +339,7 @@ fn siege_restart_location(
                 .is_some_and(|p| p.karma > 0);
             pts.pick(chaotic, pick)
         }
-        4 if role == Some(SiegeClanType::Attacker) => {
+        TO_SIEGE_HQ if role == Some(SiegeClanType::Attacker) => {
             let flag_oid = siege.flag_of(clan_id)?;
             position::pos_of(world, flag_oid)
         }

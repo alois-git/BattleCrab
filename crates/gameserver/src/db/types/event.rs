@@ -160,6 +160,14 @@ pub enum DbEvent {
         /// `SevenSignsFestival.restoreFestivalData`'s records.
         festival: Vec<models::entity::seven_signs_festival::Model>,
     },
+    /// `CHSiegeManager.loadClanHalls` and each `ClanHallSiegeEngine`'s
+    /// `loadAttackers`/`loadGuards`: the `siegable_clanhall`,
+    /// `clanhall_siege_attackers` and `clanhall_siege_guards` rows.
+    HallSiegesLoaded {
+        halls: Vec<models::entity::siegable_clanhall::Model>,
+        attackers: Vec<models::entity::clanhall_siege_attackers::Model>,
+        guards: Vec<models::entity::clanhall_siege_guards::Model>,
+    },
     /// `DimensionalRiftManager.loadRooms`: the `dimensional_rift` rows.
     DimensionalRiftLoaded {
         rooms: Vec<models::entity::dimensional_rift::Model>,

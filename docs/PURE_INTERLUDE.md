@@ -68,7 +68,7 @@ CT_0-only files with no loader (their system does not exist here yet):
 
 ZoneData does not load these CT_0 zone files, because their zone kinds are not
 ported here: `peace_zone`-style `NoPvPZone`s, the
-olympiad stadiums, the clan-hall teleport zones, the clan-hall siege files and
+olympiad stadiums, the clan-hall teleport zones and
 `ssq.xml` (Seven Signs). CT_0's grand-boss lairs (`BossZone` in
 `custom_boss.xml`) load as id-addressable script zones.
 
@@ -139,8 +139,7 @@ skill list.
 
 CT_0's installer seed rows are migrated (`docs/DATABASE.md`, "CT_0 Interlude
 static data"). Tables exist for systems not yet ported: `seven_signs*`,
-`siegable_clanhall`, `clanhall_siege_guards`,
-`clanhall_siege_attackers`, `siegable_hall_flagwar_attackers*`,
+`siegable_hall_flagwar_attackers*`,
 `rainbowsprings_attacker_list`, `auction`, `clanhall_functions`,
 `random_spawn*`, `herb_droplist_groups`, `grandboss_list`,
 `character_raid_points`, `character_recommends`, `fishing_championship`,

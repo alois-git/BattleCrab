@@ -396,9 +396,13 @@ impl ZoneData {
             // the test/synthetic hook. Not loaded either, because their kind
             // is not ported (see `docs/PURE_INTERLUDE.md`): `no_pvp.xml`
             // (`NoPvPZone`),
-            // `clanhall_teleport.xml` (`ResidenceHallTeleportZone`), and the
-            // clan-hall siege files `clan_hall_hq.xml`/`clan_hall_siege.xml`,
-            // which belong to the absent clan-hall siege system.
+            // `clanhall_teleport.xml` (`ResidenceHallTeleportZone`).
+            //
+            // The six clan-hall battlefields (`SiegeZone`s carrying a
+            // `clanHallId` instead of a `castleId`) and the two clan-hall
+            // headquarters patches (`HqZone`).
+            ("clan_hall_siege.xml", ZoneKind::Siege),
+            ("clan_hall_hq.xml", ZoneKind::Hq),
         ] {
             let before = zones.len();
             parse_file(
@@ -504,8 +508,30 @@ impl ZoneData {
     /// `getZone(x, y, z, SiegeZone.class).getSiege().getCastle()`).
     pub fn siege_castle_at(&self, x: i32, y: i32, z: i32) -> Option<i32> {
         self.zones_at(x, y, z)
-            .find(|zn| zn.kind == ZoneKind::Siege)
+            .find(|zn| zn.kind == ZoneKind::Siege && zn.castle_id > 0)
             .map(|zn| zn.castle_id)
+    }
+
+    /// The siegable clan hall whose battlefield (`clan_hall_siege.xml`) covers
+    /// the point, if any (Java `SiegableHall.getSiegeZone()`).
+    pub fn siege_hall_at(&self, x: i32, y: i32, z: i32) -> Option<i32> {
+        self.zones_at(x, y, z)
+            .find(|zn| zn.kind == ZoneKind::Siege && zn.castle_id == 0 && zn.clan_hall_id > 0)
+            .map(|zn| zn.clan_hall_id)
+    }
+
+    /// A siegable hall's battlefield zone.
+    pub fn hall_siege_zone(&self, hall_id: i32) -> Option<&Zone> {
+        self.zones
+            .iter()
+            .find(|zn| zn.kind == ZoneKind::Siege && zn.castle_id == 0 && zn.clan_hall_id == hall_id)
+    }
+
+    /// A siegable hall's residence zone (`SiegableHallZone` in `clan_hall.xml`).
+    pub fn siegable_hall_zone(&self, hall_id: i32) -> Option<&Zone> {
+        self.zones
+            .iter()
+            .find(|zn| zn.kind == ZoneKind::SiegableHall && zn.clan_hall_id == hall_id)
     }
 
     /// Java `CastleManager.findNearestCastle(obj)` — the castle whose
@@ -648,6 +674,12 @@ impl ZoneData {
 
     /// Java `isInsideZone(ZoneId.HQ)` — the castle whose headquarters area
     /// covers this point, if any (`BuildCampSkillCondition`'s last gate).
+    /// Java `isInsideZone(ZoneId.HQ)`: any headquarters patch, a castle's or a
+    /// clan hall's.
+    pub fn in_hq_zone(&self, x: i32, y: i32, z: i32) -> bool {
+        self.zones_at(x, y, z).any(|zn| zn.kind == ZoneKind::Hq)
+    }
+
     pub fn hq_castle_at(&self, x: i32, y: i32, z: i32) -> Option<i32> {
         self.zones_at(x, y, z)
             .find(|zn| zn.kind == ZoneKind::Hq)
@@ -951,13 +983,13 @@ mod tests {
         // XML with comments stripped), restricted to the loaded files and the
         // ported kinds: 102 peace + 440 water (424 + custom_water 16) + 43
         // fishing + 39 no_restart + 7 no_landing + 8 arena (pvp 6 + ctf 2) +
-        // 9 siege + 153 effect (effect 136, devil_isle 3, zone 14) + 36 damage
+        // 15 siege (castle 9, clan hall 6) + 153 effect (effect 136, devil_isle 3, zone 14) + 36 damage
         // + 20 swamp + 40 script (custom_script 5, custom_boss 10 `BossZone`,
         // dummy 24, zone 1) + 43 clan hall + 8 derby + 3 jail + 9 residence
-        // teleport + 121 tax + 19 hq + 9 castle + 7 condition + 6 mother tree
+        // teleport + 121 tax + 21 hq (castle 19, clan hall 2) + 9 castle + 7 condition + 6 mother tree
         // + 28 no_store + 28 no_summon_friend + 22 olympiad stadium + 18 town
-        // + 6 siegable hall = 1224.
-        assert_eq!(data.zones.len(), 1224);
+        // + 6 siegable hall = 1232.
+        assert_eq!(data.zones.len(), 1232);
         let count = |k: ZoneKind| data.zones.iter().filter(|z| z.kind == k).count();
         assert_eq!(count(ZoneKind::MotherTree), 6);
         assert_eq!(count(ZoneKind::NoStore), 28);
@@ -1040,7 +1072,10 @@ mod tests {
         assert_eq!(count(ZoneKind::NoRestart), 39);
         assert_eq!(count(ZoneKind::Pvp), 8);
         assert_eq!(count(ZoneKind::OlympiadStadium), 22);
-        assert_eq!(count(ZoneKind::Siege), 9);
+        assert_eq!(count(ZoneKind::Siege), 15);
+        assert_eq!(data.siege_hall_at(177408, -17904, -2200), Some(34));
+        assert_eq!(data.siege_castle_at(177408, -17904, -2200), None);
+        assert!(data.in_hq_zone(178000, -13500, -2200), "Devastated Castle HQ");
         assert_eq!(count(ZoneKind::Effect), 153);
         assert_eq!(count(ZoneKind::Damage), 36);
         assert_eq!(count(ZoneKind::Swamp), 20);
@@ -1237,10 +1272,11 @@ mod hq_zone_tests {
             .iter()
             .filter(|z| z.kind == ZoneKind::Hq)
             .collect();
-        assert_eq!(hq.len(), 19, "every HQ patch in castle_hq.xml");
+        let castle_hq: Vec<&&Zone> = hq.iter().filter(|z| z.castle_id > 0).collect();
+        assert_eq!(castle_hq.len(), 19, "every HQ patch in castle_hq.xml");
         assert!(
-            hq.iter().all(|z| z.castle_id > 0),
-            "each names the castle it belongs to"
+            hq.iter().all(|z| z.castle_id > 0 || z.clan_hall_id > 0),
+            "each names the castle or clan hall it belongs to"
         );
         // Gludio (1) owns the first two patches; one of its nodes is inside.
         assert_eq!(data.hq_castle_at(-18000, 115000, 0), Some(1));

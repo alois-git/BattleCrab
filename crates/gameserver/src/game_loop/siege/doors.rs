@@ -66,10 +66,21 @@ pub(super) fn spawn_castle_doors(world: &mut World, castle_id: i32, weak: bool) 
 
 /// Whether `door_oid` is a castle door standing in a siege zone whose siege is
 /// in progress — i.e. currently attackable/breachable (Java `Door.isAttackable`
-/// during a siege).
-pub(crate) fn attackable_door(world: &World, door_oid: i32) -> bool {
-    world.objects.has_component::<Door>(&door_oid)
-        && crate::game_loop::combat::pvp::active_siege_castle(world, door_oid).is_some()
+/// during a siege). A siegable clan hall's door is attackable while its siege
+/// runs, and only by its attackers (CT_0 `Door.isAutoAttackable`).
+pub(crate) fn attackable_door(world: &World, attacker_oid: i32, door_oid: i32) -> bool {
+    if !world.objects.has_component::<Door>(&door_oid) {
+        return false;
+    }
+    if let Some(hall_id) = crate::game_loop::hall_siege::hall_of_door(world, door_oid) {
+        let player = crate::game_loop::combat::pvp::acting_player(world, attacker_oid);
+        let clan_id = clan_of_or_zero(world, player);
+        return world
+            .hall_sieges
+            .get(&hall_id)
+            .is_some_and(|s| s.is_in_siege() && s.is_attacker(clan_id));
+    }
+    crate::game_loop::combat::pvp::active_siege_castle(world, door_oid).is_some()
 }
 
 /// Apply siege damage to a castle door; at 0 HP it's breached (opens). Returns

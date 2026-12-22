@@ -48,6 +48,14 @@ pub(crate) fn active_siege_castle_at(world: &World, x: i32, y: i32, z: i32) -> O
         .map(|_| castle_id)
 }
 
+/// The battlefield whose battle runs at `(x, y, z)`: a castle's id, or a
+/// siegable clan hall's (CT_0 `SiegeZone.isActive()`, which both kinds of
+/// siege share). The two id ranges do not overlap.
+pub(crate) fn active_siege_field_at(world: &World, x: i32, y: i32, z: i32) -> Option<i32> {
+    active_siege_castle_at(world, x, y, z)
+        .or_else(|| crate::game_loop::hall_siege::active_hall_at(world, x, y, z))
+}
+
 /// Whether an NPC is a siege tower (control / flame) standing in an active
 /// siege zone — attackable so attackers can tear it down.
 pub(crate) fn attackable_siege_tower(world: &World, npc_oid: i32) -> bool {
@@ -112,7 +120,7 @@ pub(crate) fn place_siege_flag(world: &mut World, player_oid: i32, advanced: boo
     // `BuildCampSkillCondition`: an active siege at this spot where the clan is
     // registered as an attacker.
     let Some(castle_id) = world.data.zone_data.siege_castle_at(x, y, z) else {
-        return false;
+        return place_hall_flag(world, player_oid, clan_id, (x, y, z, heading), advanced);
     };
     let ok = world.sieges.get(&castle_id).is_some_and(|s| {
         s.in_progress
@@ -154,6 +162,43 @@ pub(crate) fn place_siege_flag(world: &mut World, player_oid: i32, advanced: boo
     true
 }
 
+/// `BuildCampSkillCondition` + `HeadquarterCreate` at a siegable clan hall:
+/// the hall within 10 000 must be under siege with the clan attacking, below
+/// Siege.ini's flag limit, and the caster inside a headquarters patch.
+fn place_hall_flag(
+    world: &mut World,
+    player_oid: i32,
+    clan_id: i32,
+    (x, y, z, heading): (i32, i32, i32, i32),
+    advanced: bool,
+) -> bool {
+    let Some(hall_id) = crate::game_loop::hall_siege::nearby_hall(world, x, y, 10_000.0) else {
+        return false;
+    };
+    let ok = world.hall_sieges.get(&hall_id).is_some_and(|s| {
+        s.is_in_siege() && s.is_attacker(clan_id) && (s.flag_count(clan_id) as i32) < FLAG_MAX_COUNT
+    });
+    if !ok {
+        return false;
+    }
+    if !world.data.zone_data.in_hq_zone(x, y, z) {
+        send_sm_bare_to_player(world, player_oid, sm_ids::YOU_CANNOT_SET_UP_A_BASE_HERE);
+        return false;
+    }
+    let Some(oid) = crate::game_loop::npc::spawn_npc_at(world, HQ_NPC_ID, x, y, z + 50, heading)
+    else {
+        return false;
+    };
+    crate::game_loop::npc::introduce_npc(world, oid);
+    if advanced {
+        world.objects.add_components(&oid, AdvancedHeadquarter);
+    }
+    if let Some(siege) = world.hall_sieges.get_mut(&hall_id) {
+        siege.flags.entry(clan_id).or_default().push(oid);
+    }
+    true
+}
+
 /// Whether an NPC is a registered HQ flag standing in an active siege —
 /// attackable so defenders can destroy it (Java `SiegeFlag.isAutoAttackable`).
 pub(crate) fn attackable_siege_flag(world: &World, npc_oid: i32) -> bool {
@@ -161,6 +206,10 @@ pub(crate) fn attackable_siege_flag(world: &World, npc_oid: i32) -> bool {
         .sieges
         .values()
         .any(|s| s.in_progress && s.flags.iter().any(|&(_, oid)| oid == npc_oid))
+        || world
+            .hall_sieges
+            .values()
+            .any(|s| s.is_in_siege() && s.flags.values().any(|oids| oids.contains(&npc_oid)))
 }
 
 /// Java `Siege.killedFlag` — a defender destroyed an attacker's HQ flag; drop it
@@ -168,7 +217,12 @@ pub(crate) fn attackable_siege_flag(world: &World, npc_oid: i32) -> bool {
 pub(crate) fn killed_siege_flag(world: &mut World, npc_oid: i32) {
     for siege in world.sieges.values_mut() {
         if siege.remove_flag(npc_oid) {
-            break;
+            return;
+        }
+    }
+    for siege in world.hall_sieges.values_mut() {
+        if siege.remove_flag(npc_oid).is_some() {
+            return;
         }
     }
 }
@@ -201,13 +255,13 @@ pub(crate) fn is_siege_defender(world: &World, castle_id: i32, player_oid: i32) 
     })
 }
 
-/// The castle whose active siege a stationed guard (`Defender`) is standing in,
-/// if any — the guard's employer.
-pub(crate) fn active_siege_guard_castle(world: &World, guard_oid: i32) -> Option<i32> {
+/// The castle or clan hall whose active siege a stationed guard (`Defender`)
+/// is standing in, if any — the guard's employer.
+pub(crate) fn active_siege_guard_field(world: &World, guard_oid: i32) -> Option<i32> {
     // No siege state anywhere (the overwhelming majority of uptime) answers
     // every guard with one map probe, and the `Defender` type test reads the
     // fact memoized on the `Npc` core instead of the template.
-    if world.sieges.is_empty() {
+    if world.sieges.is_empty() && world.hall_sieges.is_empty() {
         return None;
     }
     let is_guard = world
@@ -218,7 +272,7 @@ pub(crate) fn active_siege_guard_castle(world: &World, guard_oid: i32) -> Option
         return None;
     }
     let pos = world.objects.get_component::<Position>(&guard_oid)?;
-    active_siege_castle_at(world, pos.x, pos.y, pos.z)
+    active_siege_field_at(world, pos.x, pos.y, pos.z)
 }
 
 /// Whether a stationed siege guard (`Defender`) is attackable by `attacker_oid`:
@@ -226,8 +280,22 @@ pub(crate) fn active_siege_guard_castle(world: &World, guard_oid: i32) -> Option
 /// castle's defenders (Java `Defender.isAutoAttackable` — attackable during the
 /// siege by anyone who isn't a registered defender of this field). The same
 /// predicate decides who a guard aggros (its enemies).
+///
+/// A clan hall's guards follow CT_0 `Defender.isAutoAttackable` to the letter:
+/// they are enemies of players outside every siege and of other fields'
+/// defenders, but not of the hall's attackers (siege state 1), who must force
+/// the attack.
 pub(crate) fn attackable_siege_guard(world: &World, guard_oid: i32, attacker_oid: i32) -> bool {
-    match active_siege_guard_castle(world, guard_oid) {
+    match active_siege_guard_field(world, guard_oid) {
+        Some(hall_id) if world.hall_sieges.contains_key(&hall_id) => {
+            let owner = crate::game_loop::combat::pvp::acting_player(world, attacker_oid);
+            world.objects.get_component::<Player>(&owner).is_some_and(|p| {
+                p.siege_state == 0
+                    || (p.siege_state == 2
+                        && p.siege_side != hall_id
+                        && !(81..=89).contains(&p.siege_side))
+            })
+        }
         Some(castle_id) => !is_siege_defender(world, castle_id, attacker_oid),
         None => false,
     }

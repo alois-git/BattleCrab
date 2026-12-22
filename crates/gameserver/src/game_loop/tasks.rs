@@ -449,6 +449,19 @@ pub(crate) fn apply_due_tasks(world: &mut World) {
             ScheduledTask::RiftRespawn { area, room, spot, generation } => {
                 crate::game_loop::seven_signs::rift::handle_respawn(world, area, room, spot, generation)
             }
+            ScheduledTask::HallSiege {
+                hall_id,
+                step,
+                generation,
+            } => crate::game_loop::hall_siege::handle_timer(world, hall_id, step, generation),
+            ScheduledTask::HallSiegeGuardRespawn {
+                hall_id,
+                index,
+                generation,
+            } => crate::game_loop::hall_siege::handle_guard_respawn(world, hall_id, index, generation),
+            ScheduledTask::HallSiegeBossRespawn { hall_id } => {
+                crate::game_loop::hall_siege::halls::handle_boss_respawn(world, hall_id)
+            }
             ScheduledTask::LotteryStart => lottery::open_round(world),
             ScheduledTask::LotteryStopSelling => lottery::stop_selling(world),
             ScheduledTask::LotteryFinish => lottery::finish_begin(world),

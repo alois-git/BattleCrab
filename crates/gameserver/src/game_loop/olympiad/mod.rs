@@ -38,7 +38,7 @@ pub(crate) fn clamp_points(cfg: &OlympiadConfig, points: i32, comp_done: i32) ->
 }
 
 /// Days since the epoch of a civil date (proleptic Gregorian).
-fn days_from_civil(year: i64, month: i64, day: i64) -> i64 {
+pub(crate) fn days_from_civil(year: i64, month: i64, day: i64) -> i64 {
     let y = if month <= 2 { year - 1 } else { year };
     let era = y.div_euclid(400);
     let yoe = y - era * 400;
