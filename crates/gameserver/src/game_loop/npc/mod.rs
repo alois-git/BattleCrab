@@ -1243,6 +1243,14 @@ pub(crate) fn npc_id_of(world: &World, object_id: i32) -> Option<i32> {
         .map(|npc| npc.npc_id)
 }
 
+/// `Creature.isCoreAIDisabled()`; `false` for anything that is not an NPC.
+pub(crate) fn core_ai_disabled(world: &World, object_id: i32) -> bool {
+    world
+        .objects
+        .get_component::<Npc>(&object_id)
+        .is_some_and(|npc| npc.core_ai_disabled)
+}
+
 /// Whether an object id is a treasure chest — Java's `instanceof Chest`, which
 /// the port reads off the template's `type_name`. `false` for anything that
 /// isn't an NPC at all.

@@ -718,6 +718,28 @@ Merged into `pure-interlude` (each from an agent worktree branch, then verified:
   own caster. Different: `NpcBuffersData.xml` is compiled in
   (`NPC_BUFFERS`, a test checks it against the dist file); a tamed beast
   with no owner counts as no enemy (Java throws there and the buffer stops).
+- AI/NPC: TurekOrcs ported (branch `npc-buffers-turek-enchant`, 4 tests in
+  `game_loop/tests/turek_orcs_tests.rs`). A Turek orc hit again between 30
+  and 50 % HP by a player above 25 % HP has a 10 % chance to shout, run to
+  its flee point (`fleeX`/`fleeY`/`fleeZ` parameters) with its core AI off,
+  warn the Turek orcs within 400 there (they attack the player with 99,999
+  hate) and, 15 s later if healed above 70 % and not fighting, walk home.
+  New engine pieces: the script hooks `move_finished_npcs` /
+  `on_move_finished` (fired on an NPC's arrival in
+  `visibility::movement_tick`, not while casting) and `event_received_npcs` /
+  `on_event_received` with `QuestCtx::broadcast_event`
+  (`quests::dispatch::broadcast_event`, CT_0 `Npc.broadcastEvent`); NPC AI
+  helpers in `game_loop/quests/ctx_npc_ai.rs` (`disable_core_ai`,
+  `return_home`, `stays_in_spawn_loc`, `add_damage_hate`,
+  `set_npc_attack_intention`, `npc_is_attacking`, `has_npc_var`,
+  `remove_npc_var`, `npc_has_param`). `disableCoreAI` now also keeps a hit
+  from turning the NPC on its attacker (CT_0 `AttackableAI.onEvtAttacked`:
+  hate and running still apply), in `combat/damage.rs`. Kept from CT_0: no
+  template or spawn of the datapack sets the flee parameters, so the orcs
+  never flee and the script only marks the first hit. Different: the flee
+  point is read from the template parameters only (BattleCrab keeps no
+  per-spawn NPC parameters); the script events run at once, where Java
+  queues them (`notifyEventAsync`).
 - Next: the rest of the AI inventory (missing first, then re-ports of the
   Classic ones), then the missing systems below, one agent at a time.
   `dist/game/config` is still BattleCrab's Classic set: e.g.

@@ -11,7 +11,7 @@ Status:
 - **missing**: nothing in BattleCrab yet.
 - **custom**: CT_0 custom/event content, off by default; lowest priority.
 
-Counts: classic 0, ct0 122, custom 22, missing 8.
+Counts: classic 0, ct0 123, custom 22, missing 7.
 
 BattleCrab scripts with **no CT_0 counterpart** (Classic-only, their html is
 not in the CT_0 dist, so their NPCs are silent): `cave_maiden.rs`
@@ -120,7 +120,7 @@ the Mammons now come from CT_0's `random_spawn`, see HANDOFF.) Delete each when 
 | `ai/others/TeleportWithCharm/TeleportWithCharm.java` | 105 | ct0 | `scripts/teleport_with_charm.rs` |
 | `ai/others/TimakOrcTroopLeader.java` | 99 | ct0 | `scripts/mob_behaviours.rs` |
 | `ai/others/TownPets/TownPets.java` | 129 | ct0 | `scripts/town_pets.rs` |
-| `ai/others/TurekOrcs.java` | 218 | missing | needs onMoveFinished, onEventReceived/broadcastEvent and disableCoreAI |
+| `ai/others/TurekOrcs.java` | 218 | ct0 | `scripts/turek_orcs.rs`, `game_loop/quests/ctx_npc_ai.rs` |
 | `ai/others/ValakasTeleporters/ValakasTeleporters.java` | 240 | ct0 | `scripts/valakas_teleporters.rs` |
 | `ai/others/VarkaKetra.java` | 267 | ct0 | `scripts/varka_ketra.rs` |
 | `ai/others/VillageMaster/AllianceMaster/AllianceMaster.java` | 130 | ct0 | `scripts/alliance_master.rs`, `game_loop/clans/alliance.rs` |

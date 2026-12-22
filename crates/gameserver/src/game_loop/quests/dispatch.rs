@@ -826,6 +826,56 @@ pub(crate) fn notify_spawn(world: &mut World, npc_oid: i32, npc_id: i32) {
     }
 }
 
+/// `CreatureAI.notifyActionArrived`'s `ON_NPC_MOVE_FINISHED`: the NPC reached
+/// the end of its move.
+pub(crate) fn notify_move_finished(world: &mut World, npc_oid: i32) {
+    let Some(npc_id) = npc::npc_id_of(world, npc_oid) else {
+        return;
+    };
+    let registry = world.quests.clone();
+    for script in registry.move_finished_quests(npc_id) {
+        let mut ctx = QuestCtx::new(world, 0, 0, npc_oid, script.clone());
+        script.on_move_finished(&mut ctx);
+    }
+}
+
+/// `Npc.broadcastEvent(eventName, radius, reference)`: every other NPC in the
+/// sender's region neighbourhood and instance within `radius` (3D) that has
+/// an `ON_NPC_EVENT_RECEIVED` listener hears the event.
+pub(crate) fn broadcast_event(world: &mut World, sender: i32, event: &str, radius: i32, reference: i32) {
+    use crate::model::components::space::Position;
+    let (Some(region), Some(origin)) = (
+        crate::game_loop::space::position::region_cell_of(world, sender),
+        world.objects.get_component::<Position>(&sender).copied(),
+    ) else {
+        return;
+    };
+    let instance = helpers::instance_of(world, sender);
+    let registry = world.quests.clone();
+    let mut receivers: Vec<(i32, Vec<Arc<dyn QuestScript>>)> = world
+        .npcs_visible_from(region)
+        .into_iter()
+        .filter(|&oid| oid != sender && helpers::instance_of(world, oid) == instance)
+        .filter(|oid| {
+            world.objects.get_component::<Position>(oid).is_some_and(|p| {
+                crate::geo::distance::dist3d_xyz(origin.x, origin.y, origin.z, p.x, p.y, p.z)
+                    <= f64::from(radius)
+            })
+        })
+        .filter_map(|oid| {
+            let scripts = registry.event_received_quests(npc::npc_id_of(world, oid)?);
+            (!scripts.is_empty()).then_some((oid, scripts))
+        })
+        .collect();
+    receivers.sort_unstable_by_key(|(oid, _)| *oid);
+    for (receiver, scripts) in receivers {
+        for script in scripts {
+            let mut ctx = QuestCtx::new(world, 0, 0, receiver, script.clone());
+            script.on_event_received(&mut ctx, event, sender, reference);
+        }
+    }
+}
+
 /// `ScheduledTask::QuestTimer` firing: seq-check against `QuestTimerSeqs`,
 /// then `on_timer`.
 pub(crate) fn handle_quest_timer(
