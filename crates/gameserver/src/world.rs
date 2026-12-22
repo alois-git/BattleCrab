@@ -445,6 +445,9 @@ pub struct World {
     /// The weekly Lucky Lottery runtime (G26.5).
     pub lottery: crate::model::lottery::LotteryState,
 
+    /// The Seven Signs competition, seals and signed-up players.
+    pub seven_signs: crate::model::seven_signs::SevenSignsState,
+
     /// Party matching rooms + the looking-for-party waiting list (G30) — the
     /// party half of Java `MatchingRoomManager`.
     pub matching_rooms: crate::model::matching_room::MatchingRoomManager,
@@ -697,6 +700,7 @@ impl World {
             olympiad: crate::model::olympiad::OlympiadState::default(),
             instances: crate::model::instance::InstanceManager::default(),
             lottery: crate::model::lottery::LotteryState::default(),
+            seven_signs: crate::model::seven_signs::SevenSignsState::default(),
             matching_rooms: crate::model::matching_room::MatchingRoomManager::default(),
             char_ids_by_name: HashMap::new(),
             block_lists: HashMap::new(),

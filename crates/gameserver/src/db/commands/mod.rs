@@ -30,6 +30,7 @@ mod clans;
 mod commerce;
 mod minigames;
 mod olympiad;
+mod seven_signs;
 mod residences;
 mod social;
 mod world;
@@ -399,6 +400,10 @@ pub(crate) async fn run(
                     nobles,
                 )
                 .await
+            }
+            DbCommand::SaveSevenSignsStatus { status } => seven_signs::save_status(&db, status).await,
+            DbCommand::SaveSevenSignsPlayers { players } => {
+                seven_signs::save_players(&db, players).await
             }
             DbCommand::SaveHeroes { heroes } => olympiad::save_heroes(&db, heroes).await,
             DbCommand::SnapshotOlympiadEom => olympiad::snapshot_olympiad_eom(&db).await,

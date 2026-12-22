@@ -136,6 +136,7 @@ fn recv(rx: &std::sync::mpsc::Receiver<gameserver::events::GameEvent>) -> DbEven
             | DbEvent::MercenariesLoaded { .. }
             | DbEvent::BuyListStockLoaded { .. }
             | DbEvent::OlympiadLoaded { .. }
+            | DbEvent::SevenSignsLoaded { .. }
             | DbEvent::HeroesLoaded { .. }
             | DbEvent::NpcRespawnsLoaded { .. }
             | DbEvent::OfflineTradersLoaded { .. } => continue,

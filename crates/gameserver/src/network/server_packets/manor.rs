@@ -391,11 +391,11 @@ pub fn ex_pccafe_point_info(points: i32, add_point: i32, time: i32) -> Vec<u8> {
 /// CT_0 `ShowMiniMap` — opens the world-map window. `map_id` 0 = the base
 /// world map. The trailing byte is `SevenSigns.getCurrentPeriod()`; the port
 /// does not model Seven Signs, so it is always 0.
-pub fn show_mini_map(map_id: i32) -> Vec<u8> {
+pub fn show_mini_map(map_id: i32, seven_signs_period: u8) -> Vec<u8> {
     let mut w = PacketWriter::new();
     w.write_u8(opcodes::SHOW_MINI_MAP);
     w.write_i32(map_id);
-    w.write_u8(0); // Seven Signs period
+    w.write_u8(seven_signs_period);
     w.into_bytes()
 }
 

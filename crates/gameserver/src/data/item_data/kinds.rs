@@ -336,6 +336,9 @@ pub enum ItemHandler {
     /// (`RequestPetUseItem`, already ported); this arm is Java's other branch,
     /// where a mounted rider feeds the mount they are sitting on.
     PetFood,
+    /// `handlers/itemhandlers/SevenSignsRecord` — the Record of Seven Signs
+    /// (5707): opens the Seven Signs record window.
+    SevenSignsRecord,
 }
 
 impl ItemHandler {

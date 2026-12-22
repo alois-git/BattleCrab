@@ -92,6 +92,9 @@ pub(super) fn use_etc_item(world: &mut World, client_id: u32, object_id: i32, it
                 );
             }
         }
+        ItemHandler::SevenSignsRecord => {
+            crate::game_loop::seven_signs::use_record(world, client_id, object_id)
+        }
         ItemHandler::None => {}
     }
 }

@@ -350,6 +350,27 @@ Merged into `pure-interlude` (each from an agent worktree branch, then verified:
   event team stay, now in `game_loop/events/mod.rs`; nothing sets them.
   The CT_0 dist still ships the TvT html, its NPC (70010) and Ghost
   Walking (100000).
+- Seven Signs, core (branch `seven-signs-core`, 19 tests in
+  `game_loop/tests/seven_signs_tests.rs`): `model/seven_signs.rs` holds the
+  state, `game_loop/seven_signs` runs it. The `seven_signs` and
+  `seven_signs_status` rows load at boot; the period changes Monday 18:00 and
+  15 minutes later (run at boot if one was missed), announce themselves,
+  settle the seals (35% of the winner's members to claim, 10% to keep) and
+  start a new cycle. The Seal of Strife gives The Victor / The Vanquished of
+  War (5074/5075, max CP ±10%) during the seal validation, also at login.
+  `RequestSSQStatus`, the record item (5707) and `ShowMiniMap`'s period byte
+  are live. Saves: on every period change, every 30 minutes (status),
+  with each player store (their row) and at shutdown. `Feature.ini` gains
+  CT_0's Seven Signs section (nothing reads it yet).
+  Different: times are UTC like the port's other schedules (CT_0 uses local
+  time). Kept from CT_0: with the Seal of Strife unclaimed, every signed-up
+  player online at the start of the seal validation gets The Vanquished of
+  War until they log in again.
+  Still to come, in order: the Dawn/Dusk priests (sign-up, stones, Ancient
+  Adena), the event NPC spawns (Mammon, Lilith/Anakim, crests, orator,
+  preacher), the dungeons (entry, teleport-out, restart points, the blocked
+  scripts and Q505), the castle effects (taxes, tickets, gates, golems,
+  wyverns), the Festival of Darkness (`TODO(festival)`), the Dimensional Rift.
 - Next: the rest of the AI inventory (missing first, then re-ports of the
   Classic ones), then the missing systems below, one agent at a time.
   `dist/game/config` is still BattleCrab's Classic set: e.g.

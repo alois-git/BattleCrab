@@ -381,6 +381,10 @@ pub(crate) fn handle_db_event(world: &mut World, event: DbEvent) {
             // weekly-refresh schedules now the persisted state is in place.
             crate::game_loop::olympiad::schedule_at_boot(world);
         }
+        DbEvent::SevenSignsLoaded { status, players } => {
+            crate::game_loop::seven_signs::apply_loaded(world, status, players);
+            crate::game_loop::seven_signs::schedule_at_boot(world);
+        }
         DbEvent::HeroesLoaded { heroes, diary } => {
             crate::game_loop::olympiad::apply_heroes_loaded(world, heroes, diary);
         }

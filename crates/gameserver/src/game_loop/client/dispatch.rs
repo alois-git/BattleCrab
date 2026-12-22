@@ -461,6 +461,9 @@ pub(crate) fn on_packet(world: &mut World, client_id: u32, data: Vec<u8>) {
         cop::REQUEST_PET_GET_ITEM => {
             crate::game_loop::servitor::handle_request_pet_get_item(world, client_id, body)
         }
+        cop::REQUEST_S_S_Q_STATUS => {
+            crate::game_loop::seven_signs::handle_request_ssq_status(world, client_id, body)
+        }
         cop::REQUEST_PREVIEW_ITEM => {
             crate::game_loop::commerce::shop::handle_request_preview_item(world, client_id, body)
         }
@@ -540,10 +543,10 @@ pub(crate) fn on_packet(world: &mut World, client_id: u32, data: Vec<u8>) {
             friends::handle_request_send_friend_msg(world, client_id, body)
         }
         // RequestShowMiniMap (IN_GAME): empty body; CT_0 answers
-        // `ShowMiniMap(1665)`.
+        // `ShowMiniMap(1665)` with the Seven Signs period.
         cop::REQUEST_SHOW_MINI_MAP => {
             if let Some(cs @ ClientSession::InGame(_)) = world.clients.get(&client_id) {
-                cs.send(server_packets::show_mini_map(1665));
+                cs.send(server_packets::show_mini_map(1665, world.seven_signs.period as u8));
             }
         }
         // RequestRecipeBookOpen (IN_GAME): the "Common Craft" / "Dwarven Craft"

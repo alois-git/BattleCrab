@@ -317,6 +317,7 @@ fn make_template(
         Some("RollingDice") => ItemHandler::RollingDice,
         Some("PetFood") => ItemHandler::PetFood,
         Some("MercTicket") => ItemHandler::MercTicket,
+        Some("SevenSignsRecord") => ItemHandler::SevenSignsRecord,
         // `Elixir extends ItemSkills` and adds one guard — "not a pet" — which
         // the port gets for free: an etc-item use always arrives from a player's
         // own inventory. So it collapses onto `ItemSkills`, the same way

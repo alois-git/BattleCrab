@@ -43,6 +43,7 @@ pub(crate) mod olympiad;
 mod party;
 pub mod quests;
 pub(crate) mod servitor;
+pub(crate) mod seven_signs;
 pub(crate) mod siege;
 pub(crate) mod skills;
 pub(crate) mod social;
