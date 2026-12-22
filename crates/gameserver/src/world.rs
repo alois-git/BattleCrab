@@ -235,12 +235,6 @@ pub struct World {
     /// escalation counter behind the Lavasaurus ambush tiers (Java's static
     /// `_npcCount`).
     pub fog_kill_count: i32,
-    /// The Mammon merchants' script-owned spawns (`ai/others/Mammons/*`):
-    /// npc id → the object id of the copy this script placed, i.e. Java's
-    /// `_lastSpawn`. Tracked rather than looked up by npc id because the
-    /// Priest of Mammon (33511) also has seven *static* spawns in the dist —
-    /// searching by id would relocate one of those instead.
-    pub mammon_spawns: HashMap<i32, i32>,
     /// CT_0 `Quest._scriptTimers`: `(script, timer name, npc oid, player oid)`
     /// → live seq (0 = Java's null npc/player). A scheduled
     /// `ScriptTimer` task whose seq no longer matches was cancelled. See
@@ -447,6 +441,7 @@ pub struct World {
 
     /// The Seven Signs competition, seals and signed-up players.
     pub seven_signs: crate::model::seven_signs::SevenSignsState,
+    pub auto_spawns: crate::model::auto_spawn::AutoSpawns,
 
     /// Party matching rooms + the looking-for-party waiting list (G30) — the
     /// party half of Java `MatchingRoomManager`.
@@ -641,7 +636,6 @@ impl World {
             published_items: HashMap::new(),
             minions_placed: 0,
             fog_kill_count: 0,
-            mammon_spawns: HashMap::new(),
             script_timers: HashMap::new(),
             sepulcher_runs: Default::default(),
             antharas: Default::default(),
@@ -701,6 +695,7 @@ impl World {
             instances: crate::model::instance::InstanceManager::default(),
             lottery: crate::model::lottery::LotteryState::default(),
             seven_signs: crate::model::seven_signs::SevenSignsState::default(),
+            auto_spawns: crate::model::auto_spawn::AutoSpawns::default(),
             matching_rooms: crate::model::matching_room::MatchingRoomManager::default(),
             char_ids_by_name: HashMap::new(),
             block_lists: HashMap::new(),

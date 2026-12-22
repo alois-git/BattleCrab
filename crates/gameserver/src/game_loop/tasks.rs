@@ -151,9 +151,6 @@ pub(crate) fn apply_due_tasks(world: &mut World) {
             ScheduledTask::AuthDeadline { client_id } => {
                 crate::game_loop::net::auth_guard::on_deadline(world, client_id);
             }
-            ScheduledTask::MammonRelocate { npc_id } => {
-                area::relocate_mammon(world, npc_id);
-            }
             ScheduledTask::SinEaterTalk { owner } => {
                 crate::scripts::sin_eater::handle_chatter(world, owner);
             }
@@ -436,6 +433,10 @@ pub(crate) fn apply_due_tasks(world: &mut World) {
                 crate::game_loop::seven_signs::handle_period_change(world)
             }
             ScheduledTask::SevenSignsStatusSave => crate::game_loop::seven_signs::handle_status_save(world),
+            ScheduledTask::AutoSpawn { group, generation } => {
+                crate::game_loop::auto_spawn::handle_spawn(world, group, generation)
+            }
+            ScheduledTask::AutoDespawn { group } => crate::game_loop::auto_spawn::despawn(world, group),
             ScheduledTask::LotteryStart => lottery::open_round(world),
             ScheduledTask::LotteryStopSelling => lottery::stop_selling(world),
             ScheduledTask::LotteryFinish => lottery::finish_begin(world),

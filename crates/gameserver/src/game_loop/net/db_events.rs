@@ -384,6 +384,11 @@ pub(crate) fn handle_db_event(world: &mut World, event: DbEvent) {
         DbEvent::SevenSignsLoaded { status, players } => {
             crate::game_loop::seven_signs::apply_loaded(world, status, players);
             crate::game_loop::seven_signs::schedule_at_boot(world);
+            crate::game_loop::seven_signs::spawns::update(world);
+        }
+        DbEvent::AutoSpawnsLoaded { groups, locations } => {
+            crate::game_loop::auto_spawn::apply_loaded(world, groups, locations);
+            crate::game_loop::seven_signs::spawns::update(world);
         }
         DbEvent::HeroesLoaded { heroes, diary } => {
             crate::game_loop::olympiad::apply_heroes_loaded(world, heroes, diary);

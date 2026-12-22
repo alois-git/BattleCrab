@@ -788,6 +788,12 @@ pub(crate) fn show_chat_window(world: &mut World, client_id: u32, npc_object_id:
         crate::game_loop::npc::doorman::show_chat_window(world, client_id, viewer_oid, npc_object_id);
         return;
     }
+    use crate::game_loop::seven_signs::npc_pages::{self, LandingPage};
+    let seven_signs_page = match npc_pages::landing_page(world, client_id, viewer_oid, t.id, value) {
+        LandingPage::Refused => return,
+        LandingPage::File(file) => Some(file),
+        LandingPage::NotSevenSigns => None,
+    };
     // Java bails on the landing page of an `Auctioneer`, and on the id ranges
     // that belong to NPCs driven entirely by their own script windows.
     if (t.type_name == "Auctioneer" && value == 0)
@@ -805,10 +811,15 @@ pub(crate) fn show_chat_window(world: &mut World, client_id: u32, npc_object_id:
         teleporter::send_teleporter_html(world, client_id, npc_object_id, &file);
         return;
     }
-    let html = load_chat_window_html(world, client_id, &t.type_name, t.id, value)
+    let html = match seven_signs_page {
+        Some(file) => crate::data::htm_cache::read_htm_for_client(world, client_id, format!("{}{file}", world.data.root)),
+        None => load_chat_window_html(world, client_id, &t.type_name, t.id, value),
+    };
+    let html = html
         .unwrap_or_else(|| "<html><body>My Text is missing:<br></body></html>".to_string())
+        .replace("%npcname%", &t.name)
         .replace("%objectId%", &npc_object_id.to_string())
-        .replace("%npcname%", &t.name);
+        .replace("%festivalMins%", &npc_pages::time_to_next_festival(world));
     helpers::send_to_client(
         world,
         client_id,

@@ -453,12 +453,6 @@ pub enum ScheduledTask {
     AuthDeadline {
         client_id: u32,
     },
-    /// `ai/others/Mammons`: the 30-minute `RESPAWN_MERCHANT` / `_BLACKSMITH` /
-    /// `_PRIEST` beat — delete the script's copy of that Mammon and place it at
-    /// another haunt. Reschedules itself; `npc_id` says which merchant.
-    MammonRelocate {
-        npc_id: i32,
-    },
     /// `ai/others/CastleTeleporter`: the mass gatekeeper's armed
     /// `TELEPORT_EXECUTE`: pull everyone in the castle's owner-restart territory
     /// back inside and re-arm the gatekeeper. One-shot per arming.
@@ -610,6 +604,11 @@ pub enum ScheduledTask {
     SevenSignsPeriodChange,
     /// The 30-minute Seven Signs status save.
     SevenSignsStatusSave,
+    /// A `random_spawn` group's spawn timer (Java `AutoSpawner`). Ignored
+    /// when the group was switched on or off since it was armed.
+    AutoSpawn { group: usize, generation: u32 },
+    /// A `random_spawn` group's despawn timer (Java `AutoDespawner`).
+    AutoDespawn { group: usize },
     /// Open a new Lucky Lottery round (Java `Lottery.startLottery`, G26.5): begin
     /// selling + arm the stop-selling and draw timers. Singleton, so no key.
     LotteryStart,

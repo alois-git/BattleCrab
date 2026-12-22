@@ -6,7 +6,9 @@
 //! Times are UTC, like the rest of the port's schedules; Java uses the server's
 //! local time.
 
+pub(crate) mod npc_pages;
 pub(crate) mod priests;
+pub(crate) mod spawns;
 
 use crate::db::DbCommand;
 use crate::game_loop::helpers;
@@ -246,6 +248,7 @@ pub(crate) fn handle_period_change(world: &mut World) {
     }
     save_all_players(world);
     save_status(world);
+    spawns::update(world);
     info!(
         "SevenSigns: The {} period has begun!",
         world.seven_signs.period.name()

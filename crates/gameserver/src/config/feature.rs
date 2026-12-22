@@ -43,6 +43,9 @@ pub struct FeatureConfig {
     /// `AltSevenSignsLazyUpdate`: when false, every sign-up and stone saves
     /// the Seven Signs status at once.
     pub seven_signs_lazy_update: bool,
+    /// `StrictSevenSigns`: only the winners who hold the seal may talk to the
+    /// Merchant (Avarice) and Blacksmith (Gnosis) of Mammon.
+    pub seven_signs_strict: bool,
     /// The castle-function fees (`Castle<X>FunctionFeeRatio` / `…FeeLvl1/2`,
     /// Java `CS_*_FEE*`): rental cost per period, per function level. Ratios
     /// are in milliseconds (the dist ships 7 days for every castle function).
@@ -119,6 +122,7 @@ impl Default for FeatureConfig {
             seven_signs_join_dawn_fee: 50_000,
             seven_signs_manors_agreement_id: 6388,
             seven_signs_lazy_update: true,
+            seven_signs_strict: true,
             cs_tele_fee_ratio: 604_800_000,
             cs_tele_fee: [1000, 10000],
             cs_support_fee_ratio: 604_800_000,
@@ -218,6 +222,7 @@ impl FeatureConfig {
                 d.seven_signs_manors_agreement_id,
             ),
             seven_signs_lazy_update: p.get_bool("AltSevenSignsLazyUpdate", d.seven_signs_lazy_update),
+            seven_signs_strict: p.get_bool("StrictSevenSigns", d.seven_signs_strict),
             complete_academy_min_points: p
                 .get_int("CompleteAcademyMinPoints", d.complete_academy_min_points),
             complete_academy_max_points: p
