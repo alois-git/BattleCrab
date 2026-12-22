@@ -350,6 +350,27 @@ Merged into `pure-interlude` (each from an agent worktree branch, then verified:
   event team stay, now in `game_loop/events/mod.rs`; nothing sets them.
   The CT_0 dist still ships the TvT html, its NPC (70010) and Ghost
   Walking (100000).
+- AI/NPC: ClassMaster ported (branch `npc-classmaster`, 14 tests in
+  `game_loop/tests/class_master_tests.rs`). Mr. Cat (31756) changes classes,
+  grants noblesse, teaches every skill of the level and raises clan levels,
+  all switched by `config/ClassMaster.xml` (`data/class_master_data.rs`).
+  That file is CT_0's now: the class master is off, as CT_0 ships it
+  (BattleCrab's Classic file had it on, but nothing read it). New script
+  hooks: `on_level_changed`, `on_profession_change` (class transfer and
+  subclass switch) and `on_player_bypass` (every `RequestBypassToServer`
+  and tutorial bypass press, after its own handling). A tutorial bypass
+  `Script <Name> <event>` now runs at the last folk NPC in reach, as CT_0's
+  `ScriptLink` does.
+  Kept from CT_0:
+  - The bypass listener runs every `Script ClassMaster …` click a second
+    time without an NPC. Most events then do nothing or show a second page
+    ("already noble", "already changed"), but `clanlevelup` raises the clan
+    two levels per click (one if it is at 7).
+  - `setclass <class> <option>` does not check that the option applies to
+    the player, and a missing option means a free change: a hand-made
+    bypass skips the payment (in CT_0 through the tutorial bypass, which is
+    not validated). Matters only when the class master is turned on.
+  - "Learn all skills" sends no skill list.
 - Next: the rest of the AI inventory (missing first, then re-ports of the
   Classic ones), then the missing systems below, one agent at a time.
   `dist/game/config` is still BattleCrab's Classic set: e.g.

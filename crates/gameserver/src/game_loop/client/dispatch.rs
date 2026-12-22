@@ -393,6 +393,10 @@ pub(crate) fn on_packet(world: &mut World, client_id: u32, data: Vec<u8>) {
         cop::REQUEST_TUTORIAL_PASS_CMD_TO_SERVER => {
             if let Some(pkt) = cp::quests::RequestTutorialPassCmd::read(body) {
                 crate::game_loop::quests::handle_tutorial_bypass(world, client_id, &pkt.bypass);
+                // Only the bypass press tells the scripts, not a link click.
+                if let Some(player) = world.player_oid(client_id) {
+                    crate::game_loop::quests::notify_player_bypass(world, player, &pkt.bypass);
+                }
             }
         }
         cop::REQUEST_TUTORIAL_QUESTION_MARK => {

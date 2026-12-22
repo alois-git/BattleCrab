@@ -11,7 +11,7 @@ Status:
 - **missing**: nothing in BattleCrab yet.
 - **custom**: CT_0 custom/event content, off by default; lowest priority.
 
-Counts: classic 0, ct0 100, custom 22, missing 30.
+Counts: classic 0, ct0 101, custom 22, missing 29.
 
 BattleCrab scripts with **no CT_0 counterpart** (Classic-only, their html is
 not in the CT_0 dist, so their NPCs are silent; HuntingGroundsTeleport,
@@ -78,7 +78,7 @@ GatekeeperSpirit and the Seven Signs NPCs wait for the Seven Signs system): `cav
 | `ai/others/CastleWarehouse/CastleWarehouse.java` | 154 | ct0 | `scripts/castle_services.rs` |
 | `ai/others/Chests.java` | 161 | ct0 | `scripts/chests.rs` |
 | `ai/others/ClanTrader/ClanTrader.java` | 165 | ct0 | `scripts/clan_trader.rs` |
-| `ai/others/ClassMaster/ClassMaster.java` | 1231 | missing | `data/spawn_data.rs` |
+| `ai/others/ClassMaster/ClassMaster.java` | 1231 | ct0 | `scripts/class_master.rs`, `data/class_master_data.rs` |
 | `ai/others/CoupleMonsters.java` | 134 | ct0 | `scripts/monster_ais.rs` |
 | `ai/others/DaggerBackAttack.java` | 100 | ct0 | `scripts/monster_ais.rs` |
 | `ai/others/Dorian/Dorian.java` | 89 | ct0 | `scripts/dorian.rs` |

@@ -213,6 +213,14 @@ impl<'w> QuestCtx<'w> {
         crate::game_loop::net::store_player_now(self.world, self.player);
     }
 
+    /// `player.giveAvailableSkills(true, true, true)` (the class master).
+    pub fn give_all_available_skills(&mut self) {
+        if self.simulated {
+            return;
+        }
+        crate::game_loop::death::give_all_available_skills(self.world, self.player);
+    }
+
     /// `player.teleToLocation(loc)` (TeleportWithCharm and friends).
     pub fn teleport_to(&mut self, x: i32, y: i32, z: i32) {
         if self.simulated {

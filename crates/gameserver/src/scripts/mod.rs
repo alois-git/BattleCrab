@@ -39,6 +39,7 @@ pub mod clan_hall_auctioneer;
 pub mod clan_hall_door_manager;
 pub mod clan_hall_manager;
 pub mod clan_master;
+pub mod class_master;
 mod den_of_evil;
 pub(crate) mod core_boss;
 pub(crate) mod dr_chaos;
@@ -944,6 +945,7 @@ pub fn build_registry(soul_crystal_npc_ids: Vec<i32>, berserker_kill_ids: Vec<i3
         Arc::new(misc_npcs::ToIVortex),
         Arc::new(misc_npcs::SymbolMaker),
         Arc::new(misc_npcs::RandomWalkingGuards),
+        Arc::new(class_master::ClassMaster),
     ];
     QuestRegistry::new(scripts)
 }

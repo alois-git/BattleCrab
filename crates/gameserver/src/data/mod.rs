@@ -10,6 +10,7 @@ pub mod buy_list_data;
 pub mod castle_siege_guards;
 pub mod castle_zone_data;
 pub mod category_data;
+pub mod class_master_data;
 pub mod clan_hall_data;
 pub mod class_list_data;
 pub mod cubic_data;
@@ -271,6 +272,8 @@ pub struct GameData {
     pub categories: CategoryData,
     /// Class display names (`classList.xml`).
     pub class_list: class_list_data::ClassListData,
+    /// The class master's switches and payment options (`config/ClassMaster.xml`).
+    pub class_master: class_master_data::ClassMasterData,
     pub cursed_weapons: CursedWeaponData,
     /// Control/flame tower spawns per castle, from `Siege.ini`.
     pub siege_towers: std::collections::HashMap<i32, Vec<crate::model::siege::SiegeSpawn>>,
@@ -453,6 +456,7 @@ impl GameData {
             routes: RouteData::load_from(file_path),
             categories: CategoryData::load_from(file_path),
             class_list: class_list_data::ClassListData::load_from(file_path),
+            class_master: class_master_data::ClassMasterData::load_from(file_path),
             cursed_weapons: CursedWeaponData::load_from(file_path),
             siege_towers: siege_data::load_siege_towers(file_path),
             siege_schedule: siege_data::load_siege_schedule(file_path),
@@ -546,6 +550,7 @@ impl GameData {
             routes: RouteData::default(),
             categories: CategoryData::empty(),
             class_list: class_list_data::ClassListData::empty(),
+            class_master: class_master_data::ClassMasterData::default(),
             cursed_weapons: CursedWeaponData::empty(),
             siege_towers: std::collections::HashMap::new(),
             siege_schedule: std::collections::HashMap::new(),

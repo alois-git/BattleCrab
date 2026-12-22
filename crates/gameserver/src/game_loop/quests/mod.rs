@@ -200,6 +200,21 @@ pub trait QuestScript: Send + Sync {
     fn on_item_pickup(&self, ctx: &mut QuestCtx, item_id: i32) {
         let _ = (ctx, item_id);
     }
+    /// `ON_PLAYER_LEVEL_CHANGED` — the player's level went up or down.
+    /// `ctx.npc` is 0.
+    fn on_level_changed(&self, ctx: &mut QuestCtx) {
+        let _ = ctx;
+    }
+    /// `ON_PLAYER_PROFESSION_CHANGE` — the active class changed (a class
+    /// transfer or a subclass switch). `ctx.npc` is 0.
+    fn on_profession_change(&self, ctx: &mut QuestCtx) {
+        let _ = ctx;
+    }
+    /// `ON_PLAYER_BYPASS` — any bypass the player sent, from an html window or
+    /// the tutorial window, after its own handler ran. `ctx.npc` is 0.
+    fn on_player_bypass(&self, ctx: &mut QuestCtx, command: &str) {
+        let _ = (ctx, command);
+    }
     /// `addEnterZoneId`: the script zones whose entry fires
     /// [`on_enter_zone`](Self::on_enter_zone).
     fn enter_zones(&self) -> &'static [i32] {
@@ -239,7 +254,8 @@ pub(crate) use dispatch::{
     handle_creature_see_sweep, handle_quest_timer, handle_request_quest_abort,
     handle_request_quest_list, handle_tutorial_bypass, notify_aggro_range_enter, notify_faction_call,
     notify_attack_with_damage, notify_enter_zone, notify_first_talk, notify_item_pickup,
-    notify_kill, notify_load, notify_login, notify_skill_see, notify_spawn, notify_spell_finished,
+    notify_kill, notify_level_changed, notify_load, notify_login, notify_player_bypass,
+    notify_profession_change, notify_skill_see, notify_spawn, notify_spell_finished,
     notify_tutorial_event, notify_tutorial_mark, npc_hate_allows, quest_link,
 };
 pub(crate) use registry::QuestRegistry;

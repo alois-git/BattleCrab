@@ -74,6 +74,7 @@ mod bypass_verb_case_tests;
 mod castle_treasury_tests;
 mod champion_tests;
 mod character_config_tests;
+mod class_master_tests;
 mod chase_parity_tests;
 mod chat_guard_tests;
 mod clan_hall_tests;
@@ -858,6 +859,7 @@ async fn character_create_inserts_into_real_schema() {
         routes: Default::default(),
         categories: crate::data::CategoryData::empty(),
         class_list: crate::data::class_list_data::ClassListData::empty(),
+        class_master: crate::data::class_master_data::ClassMasterData::default(),
         cursed_weapons: crate::data::CursedWeaponData::empty(),
         four_sepulchers: crate::data::FourSepulchersData::empty(),
         siege_towers: std::collections::HashMap::new(),

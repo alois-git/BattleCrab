@@ -314,6 +314,7 @@ pub(crate) fn set_active_class(world: &mut World, player_oid: i32, class_index: 
         p.sp = new_sp;
     }
     super::player_info::broadcast_user_info(world, player_oid);
+    crate::game_loop::quests::notify_profession_change(world, player_oid);
     true
 }
 
@@ -490,5 +491,6 @@ pub(crate) fn set_class_id(world: &mut World, player_oid: i32, class_id: i32) ->
             ),
         );
     }
+    crate::game_loop::quests::notify_profession_change(world, player_oid);
     true
 }
