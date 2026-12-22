@@ -253,6 +253,7 @@ mod ctx_pets;
 mod ctx_player;
 mod ctx_q222;
 mod ctx_raid;
+mod ctx_relations;
 mod ctx_timers;
 mod ctx_ui;
 pub(crate) mod dispatch;

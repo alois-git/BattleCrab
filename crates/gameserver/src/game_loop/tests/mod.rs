@@ -152,6 +152,7 @@ mod move_type_tests;
 mod movement_tests;
 mod noble_tests;
 mod npc_arrival_tests;
+mod npc_buffers_tests;
 mod npc_cast_tests;
 mod npc_config_tests;
 mod npc_path_tests;

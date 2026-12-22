@@ -694,6 +694,30 @@ Merged into `pure-interlude` (each from an agent worktree branch, then verified:
   `spawn_name_of`, and `World::stopped_spawn_groups` — a group despawned by
   a script drops its pending respawns until it is filled again (Java's
   `stopRespawn`), so the Seer rooms' mobs do not walk back in.
+- AI/NPC: NpcBuffers ported (branch `npc-buffers-turek-enchant`, 5 tests
+  in `game_loop/tests/npc_buffers_tests.rs`). The NPCs a player summons that
+  keep putting a skill on the creatures around them: the Special Christmas
+  Tree (13007, Special Tree Recovery Bonus to friends every 10 s, nothing in
+  a peace zone) and the nine `EffectPoint` totems 13018-13026 (Maximum
+  Defense, Anti-Music, Day of Doom, Anti-Summoning Field…, every 2 or 5 s).
+  Each run applies the skill with no cast to the creatures within its
+  affect range: friends are the summoner and players or summons sharing
+  their party, command channel, clan, alliance or siege side; enemies are
+  monsters, a tamed beast of an enemy, and flagged, chaotic, clan-war or
+  arena players (hitting a player or summon flags the summoner). A buffer
+  without a player summoner stops. New `QuestCtx` relation helpers in
+  `game_loop/quests/ctx_relations.rs` (`in_party_with`,
+  `in_command_channel_with`, `in_clan_with`, `in_ally_with`,
+  `on_same_siege_side_with`, `at_war_with`, `is_pvp_flagged`,
+  `in_pvp_zone`, `update_pvp_status_against`). Nothing to replace: there
+  was no Classic NpcBuffers. Kept from CT_0: the xml's `initialDelay` is
+  never read (Java reads `skillInitDelay`), so the first application comes
+  at once; the totems are `EffectPoint`s too, so their `union_skill` cast
+  (`game_loop/skills/effect_point.rs`) and this script both put the same
+  skill on, each at its own rate; the skill lands with the target as its
+  own caster. Different: `NpcBuffersData.xml` is compiled in
+  (`NPC_BUFFERS`, a test checks it against the dist file); a tamed beast
+  with no owner counts as no enemy (Java throws there and the buffer stops).
 - Next: the rest of the AI inventory (missing first, then re-ports of the
   Classic ones), then the missing systems below, one agent at a time.
   `dist/game/config` is still BattleCrab's Classic set: e.g.
