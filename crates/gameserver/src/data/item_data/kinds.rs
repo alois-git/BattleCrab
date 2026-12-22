@@ -414,6 +414,8 @@ pub enum EtcItemType {
     /// crystal grade (`findArrowForBow`) and auto-equipped into the left hand.
     Arrow,
     Bolt,
+    /// `LURE` — fishing bait, hooked in the left hand under a fishing rod.
+    Lure,
     /// `CASTLE_GUARD` — the mercenary posting tickets. The only thing that
     /// reads it is `Product.getPrice`'s `RateSiegeGuardsPrice` multiply.
     CastleGuard,
@@ -451,6 +453,7 @@ impl EtcItemType {
         match name {
             Some("ARROW") => EtcItemType::Arrow,
             Some("BOLT") => EtcItemType::Bolt,
+            Some("LURE") => EtcItemType::Lure,
             Some("CASTLE_GUARD") => EtcItemType::CastleGuard,
             // CT_0 Interlude's `EtcItemType` spells the four scroll kinds
             // `SCRL_ENCHANT_*` / `BLESS_SCRL_ENCHANT_*`; Classic `ENCHT_*`.

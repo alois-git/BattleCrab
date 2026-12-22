@@ -180,6 +180,10 @@ pub enum Stat {
     /// hold at once, set by `CubicMastery` (Cubic Mastery 143: 2, then 3).
     /// Additive here; read by `cubic::summon_cubic`, floored at 1.
     MaxCubic,
+    /// CT_0 `Stat.FISHING_EXPERTISE` — added to the Pumping/Reeling damage,
+    /// read as `getValue(FISHING_EXPERTISE, 1)`. Fishing Expertise (1315)
+    /// grants it.
+    FishingExpertise,
     MaxBuffSlots,
     DamageZoneVuln,
     /// Java `Stat.TRANSFER_DAMAGE_SUMMON_PERCENT` — the share of incoming

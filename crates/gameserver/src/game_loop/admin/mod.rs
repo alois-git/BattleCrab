@@ -74,7 +74,7 @@ use menu::*;
 pub(crate) use flags::apply_gm_startup;
 pub(crate) use gm_util::{
     DESTROY_ALL_ITEMS_ORDINAL, DROP_ALL_ITEMS_ORDINAL, ITEM_CONDITIONS_ORDINAL,
-    SKILL_CONDITIONS_ORDINAL, ZONE_CONDITIONS_ORDINAL, all_exceptions_mask,
+    SKILL_CONDITIONS_ORDINAL, all_exceptions_mask,
 };
 // `SkillList` resends aren't admin-only either: the cursed-weapon login restore
 // (`game_loop::items::cursed_weapon`) grants a skill outside any GM command.

@@ -2,13 +2,10 @@
 //! (`data/stats/fishing/fishes.xml`), `FishingRodsData` (`fishingRods.xml`)
 //! and `FishingMonstersData` (`fishingMonsters.xml`).
 //!
-//! These feed Interlude's **pumping/reeling minigame** (`mechanics/fishing/
-//! Fishing.java`: a fish with HP, guts and a combat timer, fought with the
-//! Pumping/Reeling skills). The port's live fishing system
-//! (`game_loop/activities/fishing.rs`, fed by [`super::fishing_data`]) is the
-//! Classic single-action one, whose `Fishing.xml` CT_0 does not ship — so these
-//! tables load, are pinned by tests, and have no consumer yet. Porting the
-//! minigame is a gameplay follow-up recorded in `docs/PURE_INTERLUDE.md`.
+//! These feed Interlude's pumping/reeling minigame
+//! (`game_loop::activities::fishing`, CT_0 `mechanics/fishing/Fishing.java`):
+//! a fish with HP and a combat timer, fought with the Pumping and Reeling
+//! skills.
 
 use crate::data::xml;
 use crate::data::xml::{attr_f64, attr_i32, attr_str};
@@ -21,7 +18,7 @@ pub const FISHING_RODS_FILE: &str = "data/stats/fishing/fishingRods.xml";
 pub const FISHING_MONSTERS_FILE: &str = "data/stats/fishing/fishingMonsters.xml";
 
 /// Java `Fish` — one `<fish>` row.
-#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
+#[derive(Debug, Clone, Default, serde::Serialize, serde::Deserialize)]
 pub struct Fish {
     pub fish_id: i32,
     pub item_id: i32,
@@ -41,6 +38,9 @@ pub struct Fish {
     pub guts_check_time: i32,
     pub guts_check_probability: f64,
     pub cheating_prob: f64,
+    /// Java `getGroupId(fishGroup)`, the number the fish lookup and
+    /// `ExFishingStart` use.
+    pub fish_group_id: i32,
     /// Java `getGradeId(fishGrade)`: `fish_easy` 0, `fish_normal` 1,
     /// `fish_hard` 2 — the three maps `FishData` files a fish into.
     pub fish_grade: i32,
@@ -76,6 +76,24 @@ pub struct InterludeFishingData {
     pub monsters: HashMap<i32, FishingMonster>,
 }
 
+/// Java `Fish.getGroupId`. `hs_fish` is 10 (CT_0 marks the number
+/// "FIXME: Verify the ID"); anything unknown is 0, like `wide`.
+fn group_id(group: &str) -> i32 {
+    match group {
+        "swift" => 1,
+        "ugly" => 2,
+        "fish_box" => 3,
+        "easy_wide" => 4,
+        "easy_swift" => 5,
+        "easy_ugly" => 6,
+        "hard_wide" => 7,
+        "hard_swift" => 8,
+        "hard_ugly" => 9,
+        "hs_fish" => 10,
+        _ => 0,
+    }
+}
+
 /// Java `Fish.getGradeId`.
 fn grade_id(grade: &str) -> Option<i32> {
     match grade {
@@ -107,6 +125,7 @@ impl InterludeFishingData {
                     fish_id: i("fishId"),
                     item_id: i("itemId"),
                     item_name: s("itemName"),
+                    fish_group_id: group_id(&s("fishGroup")),
                     fish_group: s("fishGroup"),
                     fish_level: i("fishLevel"),
                     fish_bite_rate: f("fishBiteRate"),
@@ -172,6 +191,35 @@ impl InterludeFishingData {
     pub fn empty() -> Self {
         Self::default()
     }
+
+    /// Java `FishData.getFish(level, group, grade)`: every fish of that grade
+    /// with exactly that level and group, in fish id order (Java walks a
+    /// `HashMap`, whose order is no more meaningful). Empty for a grade
+    /// outside 0..=2.
+    pub fn fish_for(&self, level: i32, group: i32, grade: i32) -> Vec<&Fish> {
+        let Some(by_id) = usize::try_from(grade).ok().and_then(|g| self.fish_by_grade.get(g)) else {
+            return Vec::new();
+        };
+        let mut found: Vec<&Fish> = by_id
+            .values()
+            .filter(|f| f.fish_level == level && f.fish_group_id == group)
+            .collect();
+        found.sort_by_key(|f| f.fish_id);
+        found
+    }
+
+    /// Java `FishingRodsData.getFishingRod(itemId)`.
+    pub fn rod(&self, item_id: i32) -> Option<&FishingRod> {
+        self.rods.get(&item_id)
+    }
+
+    /// Java `FishingMonstersData.getFishingMonster(level)`: the first monster
+    /// whose player level range holds `level` (the ranges do not overlap).
+    pub fn monster_for_level(&self, level: i32) -> Option<&FishingMonster> {
+        self.monsters
+            .values()
+            .find(|m| level >= m.user_min_level && level <= m.user_max_level)
+    }
 }
 
 #[cfg(test)]
@@ -193,6 +241,13 @@ mod tests {
         assert_eq!(nimble.fish_group, "swift");
         assert_eq!(nimble.fish_hp, 100);
         assert_eq!(nimble.combat_duration, 24);
+        assert_eq!(nimble.fish_group_id, 1);
+
+        // Level 1 normal-grade swift fish: just the one.
+        let ids: Vec<i32> = d.fish_for(1, 1, 1).iter().map(|f| f.item_id).collect();
+        assert_eq!(ids, vec![6411]);
+        assert_eq!(d.monster_for_level(5).map(|m| m.npc_id), None);
+        assert_eq!(d.monster_for_level(30).map(|m| m.npc_id), Some(18321));
 
         // fishingRods.xml: Baby Duck Rod (6529), level 20, damage 20.
         let rod = &d.rods[&6529];

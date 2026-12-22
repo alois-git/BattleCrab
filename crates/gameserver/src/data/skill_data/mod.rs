@@ -291,30 +291,10 @@ pub struct SkillGaps {
 /// Adding an entry is therefore a deliberate act with a test behind it, which
 /// is the property the census was built for; what changes is only that the
 /// running server can now tell a decision from an unrecorded gap.
-pub const RECORDED_OUT_OF_SCOPE: &[(i32, &str)] = &[
-    // pure-interlude: CT_0's fishing minigame (the fishing skill tree) — a
-    // low-priority follow-up (`docs/PURE_INTERLUDE.md`, "Skill data"),
-    // recorded so the census can tell it from a new, unexamined gap.
-    (
-        1312,
-        "pure-interlude: Fishing (fishing tree): CT_0's fishing minigame start has no engine effect",
-    ),
-    (
-        1313,
-        "pure-interlude: Pumping (fishing tree): CT_0's fishing minigame has no engine effect",
-    ),
-    (
-        1314,
-        "pure-interlude: Reeling (fishing tree): CT_0's fishing minigame has no engine effect",
-    ),
-    (
-        1315,
-        "pure-interlude: StatModify fishingExpertise (fishing tree): CT_0's fishing minigame stat has no engine equivalent",
-    ),
-];
+pub const RECORDED_OUT_OF_SCOPE: &[(i32, &str)] = &[];
 
 /// The recorded reason skill `id` is out of scope, if it is on
-/// [`RECORDED_OUT_OF_SCOPE`]. A linear scan over ten entries, called once per
+/// [`RECORDED_OUT_OF_SCOPE`]. A linear scan over its entries, called once per
 /// learnable carrier of a reachable gap at boot.
 pub fn recorded_reason(id: i32) -> Option<&'static str> {
     RECORDED_OUT_OF_SCOPE

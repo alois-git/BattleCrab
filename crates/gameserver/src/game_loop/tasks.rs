@@ -240,17 +240,16 @@ pub(crate) fn apply_due_tasks(world: &mut World) {
             ScheduledTask::InstanceEmptyCheck { instance_id } => {
                 instances::handle_empty_check(world, instance_id)
             }
-            ScheduledTask::FishingReel {
+            ScheduledTask::FishingLookForFish {
                 player_object_id,
-                cast_seq,
-            } => {
-                fishing::handle_reel(world, player_object_id, cast_seq);
-            }
-            ScheduledTask::FishingCast {
+                seq,
+            } => fishing::handle_look_for_fish(world, player_object_id, seq),
+            ScheduledTask::FishingCombatTick {
                 player_object_id,
-                cast_seq,
-            } => {
-                fishing::handle_cast(world, player_object_id, cast_seq);
+                seq,
+            } => fishing::combat::handle_combat_tick(world, player_object_id, seq),
+            ScheduledTask::FishingChampionshipFinish { seq } => {
+                fishing::championship::handle_finish(world, seq)
             }
             ScheduledTask::CubicAction {
                 owner_oid,

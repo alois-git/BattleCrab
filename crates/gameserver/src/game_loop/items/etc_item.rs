@@ -24,6 +24,9 @@ use tracing::warn;
 /// implemented so far. Anything else is consumed as a no-op, matching Java's
 /// "Unmanaged Item handler" branch (logged, no visible effect to the player).
 pub(super) fn use_etc_item(world: &mut World, client_id: u32, object_id: i32, item_object_id: i32) {
+    if crate::game_loop::activities::fishing::hook_lure(world, object_id, item_object_id) {
+        return;
+    }
     let handler = {
         let Some(inventory) = world.objects.get_component::<Inventory>(&object_id) else {
             return;

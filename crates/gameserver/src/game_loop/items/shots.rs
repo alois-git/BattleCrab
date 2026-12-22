@@ -276,6 +276,10 @@ pub(crate) fn handle_request_auto_soul_shot(world: &mut World, client_id: u32, e
         return;
     }
 
+    // "Fishingshots are not automatic on retail": activating one does nothing.
+    if enable && handler.is_fishshot() {
+        return;
+    }
     if enable {
         // Grade check (`item.getCrystalType() != weapon.getCrystalTypePlus()`,
         // or no weapon at all — fists).
@@ -375,11 +379,19 @@ pub(crate) fn recharge_shots(
     }
 }
 
-/// Java `FishShots` item handler: charge `FISH_SOULSHOTS` and spend one fishing
-/// shot. Unlike weapon shots it has no grade/weapon check and always consumes
-/// exactly one. Returns whether the flag flipped on.
+/// CT_0 `FishShots` item handler: with a fishing rod of the shot's grade in
+/// hand and no shot charged yet, charge `FISH_SOULSHOTS`, spend one shot and
+/// show the charge. Returns whether the flag flipped on.
 pub(crate) fn charge_fish_shot(world: &mut World, object_id: i32, shot_item_id: i32) -> bool {
+    use crate::data::item_data::kinds::WeaponType;
     use crate::model::{Player, ShotType};
+    let rod = world
+        .objects
+        .get_component::<Inventory>(&object_id)
+        .map_or(0, |inv| inv.paperdoll_item_id(crate::model::inventory::PaperdollSlot::RHand));
+    if rod == 0 || world.data.item_data.weapon_type(rod) != WeaponType::FishingRod {
+        return false;
+    }
     let already = world
         .objects
         .get_component::<Player>(&object_id)
@@ -387,13 +399,23 @@ pub(crate) fn charge_fish_shot(world: &mut World, object_id: i32, shot_item_id: 
     if already {
         return false;
     }
-    let have = world
-        .objects
-        .get_component::<Inventory>(&object_id)
-        .map(|inv| inv.count_of(shot_item_id))
-        .unwrap_or(0);
-    if have < 1 {
-        remove_auto_shot(world, object_id, shot_item_id);
+    let skills = crate::game_loop::skills::item_skills(world, shot_item_id);
+    if skills.is_empty() {
+        tracing::warn!("FishShots: is missing skills!");
+        return false;
+    }
+    let rod_grade = world.data.item_data.get(rod).map(|t| t.crystal_type.plus());
+    let shot_grade = world
+        .data
+        .item_data
+        .get(shot_item_id)
+        .map(|t| t.crystal_type.plus());
+    if rod_grade != shot_grade {
+        crate::game_loop::helpers::send_sm_bare_to_player(
+            world,
+            object_id,
+            sm_ids::THAT_IS_THE_WRONG_GRADE_OF_SOULSHOT_FOR_THAT_FISHING_POLE,
+        );
         return false;
     }
     let changes = world
@@ -401,12 +423,15 @@ pub(crate) fn charge_fish_shot(world: &mut World, object_id: i32, shot_item_id: 
         .get_component_mut::<Inventory>(&object_id)
         .map(|inv| inv.remove_item(shot_item_id, 1))
         .unwrap_or_default();
+    if changes.is_empty() {
+        return false;
+    }
     if let Some(p) = world.objects.get_component_mut::<Player>(&object_id) {
         p.charge_shot(ShotType::FishSoulshots);
     }
-    if !changes.is_empty() {
-        inventory::send_inventory_update(world, object_id, changes);
-    }
+    inventory::send_inventory_update(world, object_id, changes);
+    // `broadcastSkillPacket(MagicSkillUse(skills[0]))`: the first skill only.
+    broadcast_shot_visual(world, object_id, &skills[..1]);
     true
 }
 

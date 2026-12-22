@@ -47,10 +47,8 @@ pub const NOBLE_SKILL_TREE_FILE: &str = "data/stats/players/skillTrees/nobleSkil
 pub const GM_SKILL_TREE_FILE: &str = "data/stats/players/skillTrees/gameMasterSkillTree.xml";
 pub const GM_AURA_SKILL_TREE_FILE: &str =
     "data/stats/players/skillTrees/gameMasterAuraSkillTree.xml";
-/// The tree that exists only to feed `isSkillAllowed`'s allow-list here. It
-/// is not teachable in this port — there is no `RequestAcquireSkill` `FISHING`
-/// path — but Java's check consults it, so a row from it must survive. Parsing
-/// it is what makes the check correct by construction instead of by argument.
+/// The fishing tree: what the Fisherman teaches (`RequestAcquireSkill`
+/// `FISHING`), and part of `isSkillAllowed`'s allow-list.
 pub const FISHING_SKILL_TREE_FILE: &str = "data/stats/players/skillTrees/fishingSkillTree.xml";
 
 /// Java `CommonSkill.EXPERTISE` (239): the one skill `checkPlayerSkills`
@@ -94,6 +92,31 @@ impl SkillLearn {
     }
 }
 
+/// One `<skill>` entry of `fishingSkillTree.xml` (Java `SkillLearn`, the
+/// fields the `FISHING` learn path reads). The tree holds no SP costs and no
+/// prerequisite skills on this dist; `levelUpSp` is still read (default 0).
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
+pub struct FishingSkillLearn {
+    pub skill_id: i32,
+    pub skill_level: i32,
+    pub get_level: i32,
+    pub level_up_sp: i64,
+    pub learned_by_npc: bool,
+    /// `<race>` children; empty means every race.
+    pub races: Vec<crate::enums::Race>,
+    /// `<item id count/>` children, consumed by the learn.
+    pub required_items: Vec<(i32, i64)>,
+    /// `<preRequisiteSkill id lvl/>` children.
+    pub pre_req_skills: Vec<(i32, i32)>,
+}
+
+impl FishingSkillLearn {
+    /// Java's race filter: an entry naming races is for those races only.
+    pub fn allows_race(&self, race: Option<crate::enums::Race>) -> bool {
+        self.races.is_empty() || race.is_some_and(|r| self.races.contains(&r))
+    }
+}
+
 #[derive(Clone, serde::Serialize, serde::Deserialize)]
 pub struct SkillTreeData {
     /// Every `<skill>` entry per class id, in document order (Java
@@ -122,11 +145,11 @@ pub struct SkillTreeData {
     /// learn condition and grants outright.
     gm_skills: Vec<Skill>,
     gm_aura_skills: Vec<Skill>,
-    /// `(skill_id, skill_level, races)` from `fishingSkillTree.xml` — the input to Java's `_skillsByRaceHashCodes`
-    /// (entries that name races) and the race-less part of
-    /// `_allSkillsHashCodes`. Read by [`Self::is_skill_allowed`] and nothing
-    /// else: this port does not teach it.
-    check_only_entries: Vec<(i32, i32, Vec<crate::enums::Race>)>,
+    /// `fishingSkillTree.xml` in document order (Java `_fishingSkillTree`):
+    /// the Fisherman's skills, and the input to Java's
+    /// `_skillsByRaceHashCodes` (entries that name races) and the race-less
+    /// part of `_allSkillsHashCodes`.
+    fishing: Vec<FishingSkillLearn>,
 }
 
 impl SkillTreeData {
@@ -154,8 +177,7 @@ impl SkillTreeData {
         let gm_aura_skills = parse_hero_tree(&format!("{file_path}{GM_AURA_SKILL_TREE_FILE}"));
         // Same flat `<skill id level/>` shape as the hero tree.
         let noble_skills = parse_hero_tree(&format!("{file_path}{NOBLE_SKILL_TREE_FILE}"));
-        let check_only_entries =
-            parse_check_only_tree(&format!("{file_path}{FISHING_SKILL_TREE_FILE}"));
+        let fishing = parse_fishing_tree(&format!("{file_path}{FISHING_SKILL_TREE_FILE}"));
         let total: usize = trees.values().map(|v| v.len()).sum();
         info!(
             "SkillTreeData: Loaded skill trees for {} classes ({total} skill levels), {} common + {} hero skills.",
@@ -164,6 +186,14 @@ impl SkillTreeData {
             hero_skills.len()
         );
         info!("SkillTreeData: Loaded {} noble skills.", noble_skills.len());
+        info!(
+            "SkillTreeData: Loaded {} fishing skills, {} Dwarven only fishing skills.",
+            fishing.len(),
+            fishing
+                .iter()
+                .filter(|f| f.races.contains(&crate::enums::Race::Dwarf))
+                .count()
+        );
         Self {
             trees,
             parents,
@@ -172,7 +202,7 @@ impl SkillTreeData {
             gm_skills,
             gm_aura_skills,
             noble_skills,
-            check_only_entries,
+            fishing,
         }
     }
 
@@ -231,6 +261,7 @@ impl SkillTreeData {
             .flatten()
             .chain(self.common.iter())
             .map(|l| l.skill_id)
+            .chain(self.fishing.iter().map(|f| f.skill_id))
             .chain(self.hero_skills.iter().map(|&(id, _)| id))
             .chain(self.noble_skills.iter().map(|&(id, _)| id))
             .collect()
@@ -263,7 +294,7 @@ impl SkillTreeData {
     /// 5. The race-scoped fishing entries.
     /// 6. The race-less fishing/commons entries, plus the collect,
     ///    ability and alchemy trees — **none of which ship on this dist**, so 5
-    ///    and 6 collapse onto [`Self::check_only_entries`] plus the commons the
+    ///    and 6 collapse onto the fishing tree plus the commons the
     ///    class tree already carries.
     /// 7. Transfer and race skills — `transferSkillTree`/`raceSkillTree` ship
     ///    nowhere in this datapack either, so both arms are vacuous.
@@ -291,13 +322,11 @@ impl SkillTreeData {
         {
             return true;
         }
-        self.check_only_entries.iter().any(|(id, lvl, races)| {
-            *id == skill_id
-            && *lvl == level
-            // Java splits these into two arrays — race-scoped entries are
-            // matched against the player's race, race-less ones against
-            // everyone — and both are consulted, so one predicate covers it.
-            && (races.is_empty() || race.is_some_and(|r| races.contains(&r)))
+        // Java splits these into two arrays — race-scoped entries are
+        // matched against the player's race, race-less ones against
+        // everyone — and both are consulted, so one predicate covers it.
+        self.fishing.iter().any(|f| {
+            f.skill_id == skill_id && f.skill_level == level && f.allows_race(race)
         })
     }
 
@@ -554,8 +583,51 @@ impl SkillTreeData {
             gm_skills: Vec::new(),
             gm_aura_skills: Vec::new(),
             noble_skills: Vec::new(),
-            check_only_entries: Vec::new(),
+            fishing: Vec::new(),
         }
+    }
+
+    /// Java `getFishingSkill(id, lvl)`.
+    pub fn fishing_skill(&self, skill_id: i32, skill_level: i32) -> Option<&FishingSkillLearn> {
+        self.fishing
+            .iter()
+            .find(|f| f.skill_id == skill_id && f.skill_level == skill_level)
+    }
+
+    /// Java `getAvailableFishingSkills(player)`: the race's NPC-learned
+    /// entries the level allows that are the next level of a known skill, or
+    /// level 1 of an unknown one. Document order.
+    pub fn available_fishing_skills(
+        &self,
+        race: Option<crate::enums::Race>,
+        level: i32,
+        known: &HashMap<i32, i32>,
+    ) -> Vec<&FishingSkillLearn> {
+        self.fishing
+            .iter()
+            .filter(|f| f.allows_race(race) && f.learned_by_npc && level >= f.get_level)
+            .filter(|f| match known.get(&f.skill_id) {
+                Some(&old) => old == f.skill_level - 1,
+                None => f.skill_level == 1,
+            })
+            .collect()
+    }
+
+    /// Java `getMinLevelForNewSkill(player, getFishingSkillTree())`: the
+    /// lowest `getLevel` above `level` among NPC-learned entries (any race),
+    /// 0 when none.
+    pub fn min_level_for_new_fishing_skill(&self, level: i32) -> i32 {
+        self.fishing
+            .iter()
+            .filter(|f| f.learned_by_npc && level < f.get_level)
+            .map(|f| f.get_level)
+            .min()
+            .unwrap_or(0)
+    }
+
+    #[doc(hidden)]
+    pub fn insert_fishing_for_test(&mut self, learn: FishingSkillLearn) {
+        self.fishing.push(learn);
     }
 
     #[doc(hidden)]
@@ -679,23 +751,45 @@ fn push_learn(
 }
 
 /// Parse `heroSkillTree.xml` (Java `getHeroSkillTree`): a flat `<skill>` list.
-/// `fishingSkillTree.xml` → `(id, level, races)`.
-/// Only the three things `isSkillAllowed` reads; the `<item>`, `getLevel` and
-/// `preRequisiteSkill` children are deliberately dropped, because nothing here
-/// ever *teaches* these.
-fn parse_check_only_tree(path: &str) -> Vec<(i32, i32, Vec<crate::enums::Race>)> {
+/// `fishingSkillTree.xml` → [`FishingSkillLearn`]s, in document order.
+fn parse_fishing_tree(path: &str) -> Vec<FishingSkillLearn> {
     let Ok(content) = std::fs::read_to_string(path) else {
         return Vec::new();
     };
-    let mut out: Vec<(i32, i32, Vec<crate::enums::Race>)> = Vec::new();
+    let mut out: Vec<FishingSkillLearn> = Vec::new();
     let mut in_race = false;
     for event in xml::events(&content) {
         match event {
             Event::Start(e) | Event::Empty(e) if e.name().as_ref() == "skill" => {
                 let id = attr_i32(&e, "skillId").unwrap_or(-1);
-                let level = attr_i32(&e, "skillLevel").unwrap_or(1);
                 if id > 0 {
-                    out.push((id, level, Vec::new()));
+                    out.push(FishingSkillLearn {
+                        skill_id: id,
+                        skill_level: attr_i32(&e, "skillLevel").unwrap_or(1),
+                        get_level: attr_i32(&e, "getLevel").unwrap_or(0),
+                        level_up_sp: attr_i64(&e, "levelUpSp").unwrap_or(0),
+                        learned_by_npc: attr_str(&e, "learnedByNpc")
+                            .is_some_and(|v| v.eq_ignore_ascii_case("true")),
+                        races: Vec::new(),
+                        required_items: Vec::new(),
+                        pre_req_skills: Vec::new(),
+                    });
+                }
+            }
+            Event::Start(e) | Event::Empty(e) if e.name().as_ref() == "item" => {
+                if let Some(entry) = out.last_mut() {
+                    entry.required_items.push((
+                        attr_i32(&e, "id").unwrap_or(0),
+                        attr_i64(&e, "count").unwrap_or(0),
+                    ));
+                }
+            }
+            Event::Start(e) | Event::Empty(e) if e.name().as_ref() == "preRequisiteSkill" => {
+                if let Some(entry) = out.last_mut() {
+                    entry.pre_req_skills.push((
+                        attr_i32(&e, "id").unwrap_or(0),
+                        attr_i32(&e, "lvl").unwrap_or(0),
+                    ));
                 }
             }
             Event::Start(e) if e.name().as_ref() == "race" => in_race = true,
@@ -705,7 +799,7 @@ fn parse_check_only_tree(path: &str) -> Vec<(i32, i32, Vec<crate::enums::Race>)>
                     && let name = t.into_inner()
                     && let Some(race) = crate::enums::Race::from_name(name.trim())
                 {
-                    entry.2.push(race);
+                    entry.races.push(race);
                 }
             }
             _ => {}
@@ -758,10 +852,8 @@ mod tests {
     /// dist rather than left to the log to state.
     ///
     /// On CT_0's datapack that set is **empty**: every effect, condition and
-    /// scope a class tree reaches is ported. (The fishing skills 1312–1315,
-    /// still unported, come from the fishing tree, which `all_learnable_skill_ids`
-    /// does not walk; the census holds them on `RECORDED_OUT_OF_SCOPE`.)
-    /// Anything that does appear must be on that list.
+    /// scope a class or fishing tree reaches is ported. Anything that does
+    /// appear must be on that list.
     ///
     /// A new name appearing here means a parser gap became reachable, which is
     /// exactly the moment someone should look — the count alone would not say

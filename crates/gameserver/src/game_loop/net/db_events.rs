@@ -65,6 +65,9 @@ pub(crate) fn handle_db_event(world: &mut World, event: DbEvent) {
         DbEvent::LotteryLoaded { row, draws } => {
             crate::game_loop::activities::lottery::on_loaded(world, row, draws);
         }
+        DbEvent::FishingChampionshipLoaded { rows } => {
+            crate::game_loop::activities::fishing::championship::on_loaded(world, rows);
+        }
         DbEvent::LotteryTicketsLoaded { round, rows } => {
             crate::game_loop::activities::lottery::finish_complete(world, round, rows);
         }

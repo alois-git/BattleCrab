@@ -682,9 +682,7 @@ pub(crate) fn mount(world: &mut World, client_id: u32, object_id: i32) {
         refuse(world, sm_ids::A_STRIDER_CAN_BE_RIDDEN_ONLY_WHEN_STANDING);
         return;
     }
-    if world
-        .objects
-        .has_component::<crate::model::components::player::FishingSession>(&object_id)
+    if crate::game_loop::activities::fishing::is_fishing(world, object_id)
     {
         refuse(world, sm_ids::YOU_CANNOT_DO_THAT_WHILE_FISHING_2);
         return;

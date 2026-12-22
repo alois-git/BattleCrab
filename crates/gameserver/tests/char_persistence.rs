@@ -118,6 +118,7 @@ fn recv(rx: &std::sync::mpsc::Receiver<gameserver::events::GameEvent>) -> DbEven
             | DbEvent::ClansLoaded { .. }
             | DbEvent::PremiumLoaded { .. }
             | DbEvent::LotteryLoaded { .. }
+            | DbEvent::FishingChampionshipLoaded { .. }
             | DbEvent::MdtLoaded { .. }
             | DbEvent::CharNamesLoaded { .. }
             | DbEvent::GroundItemsLoaded { .. }

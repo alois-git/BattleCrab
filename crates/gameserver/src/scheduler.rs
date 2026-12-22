@@ -199,17 +199,21 @@ pub enum ScheduledTask {
     InstanceEmptyCheck {
         instance_id: i32,
     },
-    /// Fishing (G32): the cast's line reels in — roll the bait's win chance,
-    /// consume the bait, reward a fish, then schedule the next cast. `cast_seq`
-    /// must match the player's `FishingSession` or the task is stale.
-    FishingReel {
+    /// CT_0 `LookingForFishTask`: one bite check. `seq` must match the
+    /// player's live look task or the task is stale.
+    FishingLookForFish {
         player_object_id: i32,
-        cast_seq: u64,
+        seq: u64,
     },
-    /// Fishing: the post-reel wait elapsed; cast the line again (auto-fish loop).
-    FishingCast {
+    /// CT_0 `Fishing.run`: one second of the fishing mini-game.
+    FishingCombatTick {
         player_object_id: i32,
-        cast_seq: u64,
+        seq: u64,
+    },
+    /// CT_0 `FishingChampionshipManager.finishChamp`: the week closes. `seq`
+    /// tells the live schedule from a replaced one.
+    FishingChampionshipFinish {
+        seq: u64,
     },
     /// Java `Cubic._skillUseTask` — one action attempt by a player's cubic.
     CubicAction {

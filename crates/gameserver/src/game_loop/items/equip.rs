@@ -148,6 +148,11 @@ pub(crate) fn finish_equip_change(
     if changed.is_empty() {
         return;
     }
+    let mut changed = changed.to_vec();
+    if let Some(lure) = crate::game_loop::activities::fishing::unhook_lure_without_rod(world, object_id) {
+        changed.push(lure);
+    }
+    let changed = changed.as_slice();
     apply_paperdoll_change(world, client_id, object_id, changed);
 
     // …and finally Java's `sendInventoryUpdate` — the `InventoryUpdate` plus the

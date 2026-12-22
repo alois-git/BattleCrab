@@ -43,7 +43,7 @@ pub(crate) mod damage;
 mod dispel;
 mod gathering;
 pub(crate) mod summoning;
-mod support;
+pub(crate) mod support;
 mod ticks;
 mod traits;
 mod triggers;
@@ -681,6 +681,27 @@ pub(crate) fn apply_skill_effects(
                 skill_level,
             } => {
                 set_skill(world, target_oid, *skill_id, *skill_level);
+            }
+            SkillEffect::FishingCast => {
+                crate::game_loop::activities::fishing::cast_line(world, caster_oid);
+            }
+            SkillEffect::Pumping { power } => {
+                crate::game_loop::activities::fishing::combat::apply_fishing_move(
+                    world,
+                    caster_oid,
+                    crate::game_loop::activities::fishing::combat::FishingMove::Pumping,
+                    *power,
+                    skill.level,
+                );
+            }
+            SkillEffect::Reeling { power } => {
+                crate::game_loop::activities::fishing::combat::apply_fishing_move(
+                    world,
+                    caster_oid,
+                    crate::game_loop::activities::fishing::combat::FishingMove::Reeling,
+                    *power,
+                    skill.level,
+                );
             }
             // `TeleportToTarget.instant` — the caster dashes behind the target.
             SkillEffect::TeleportToTarget => {

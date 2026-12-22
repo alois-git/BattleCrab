@@ -25,6 +25,23 @@ pub(crate) async fn load_lottery(
         finished: row.finished == 1,
     })
 }
+/// Every `fishing_championship` row as `(player_name, fish_length,
+/// rewarded)`, in table order (Java `FishingChampionshipManager.restoreData`).
+pub(crate) async fn load_fishing_championship(db: &DatabaseConnection) -> Vec<(String, f64, i32)> {
+    match entity::fishing_championship::Entity::find().all(db).await {
+        Ok(rows) => rows
+            .into_iter()
+            .map(|r| (r.player_name, r.fish_length, r.rewarded))
+            .collect(),
+        Err(e) => {
+            tracing::warn!(
+                "FishingChampionshipManager: can't restore fishing championship info: {e}"
+            );
+            Vec::new()
+        }
+    }
+}
+
 /// Every finished lottery round's draw result (Java re-queries per
 /// `checkTicket`; loaded once at boot into the game-thread cache).
 pub(crate) async fn load_lottery_draws(

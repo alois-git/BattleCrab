@@ -500,6 +500,17 @@ impl ZoneData {
             })
     }
 
+    /// Every loaded zone whose 2D shape holds `(x, y)`, whatever its z band
+    /// (`ZoneManager.getZones(x, y)` → `ZoneType.isInsideZone(x, y)`).
+    pub fn zones_at_2d(&self, x: i32, y: i32) -> impl Iterator<Item = &Zone> {
+        self.grid
+            .get(&(x >> ZONE_SHIFT, y >> ZONE_SHIFT))
+            .into_iter()
+            .flatten()
+            .map(|&i| &self.zones[i as usize])
+            .filter(move |zn| zn.territory.contains_2d(x, y))
+    }
+
     /// Indices (into [`Self::zones`]) of every zone containing the point.
     /// The effect-zone tick needs the index, not just the zone, so it can key
     /// each zone's own reuse timer.

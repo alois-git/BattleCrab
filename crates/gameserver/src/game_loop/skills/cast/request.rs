@@ -198,6 +198,17 @@ pub(crate) fn use_magic_on(
         helpers::send_action_failed(world, client_id);
         return;
     }
+    // `Player.useMagic`: while fishing only the fishing skills, and Pumping /
+    // Reeling only with a fish on the line (refused before any reuse delay).
+    if let Some((message, action_failed)) =
+        crate::game_loop::activities::fishing::refuse_skill(world, object_id, &skill)
+    {
+        helpers::send_sm_bare_to_client(world, client_id, message);
+        if action_failed {
+            helpers::send_action_failed(world, client_id);
+        }
+        return;
+    }
     // `Player.useMagic`: "Check if the caster is sitting" — a seated player may
     // cast nothing at all, passive-or-not, toggle-or-not, and is told so.
     // This gate is *not* the 2.5 s `SitBlock` animation block checked above:

@@ -72,6 +72,21 @@ pub(crate) fn handle_use_item(world: &mut World, client_id: u32, body: &[u8]) {
     {
         return;
     }
+    // "You cannot do anything else while fishing" — but the fishing shots.
+    if crate::game_loop::activities::fishing::is_fishing(world, object_id) {
+        let item_id = world
+            .objects
+            .get_component::<Inventory>(&object_id)
+            .and_then(|inv| inv.by_object_id(pkt.object_id).map(|it| it.item_id));
+        if item_id.is_some_and(|id| !crate::game_loop::activities::fishing::is_fishing_shot(id)) {
+            crate::game_loop::helpers::send_sm_bare_to_client(
+                world,
+                client_id,
+                crate::network::server_packets::sm_ids::YOU_CANNOT_DO_THAT_WHILE_FISHING_3,
+            );
+            return;
+        }
+    }
     if cursed_weapon_blocks_equip(world, object_id, pkt.object_id) {
         return; // Java returns with no packet at all.
     }

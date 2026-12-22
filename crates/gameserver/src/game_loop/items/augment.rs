@@ -191,10 +191,7 @@ pub(crate) fn player_can_augment(world: &World, client_id: u32, player: i32) -> 
     if is_paralyzed(world, player) {
         return refuse(sp::sm_ids::YOU_CANNOT_AUGMENT_ITEMS_WHILE_PARALYZED);
     }
-    if world
-        .objects
-        .get_component::<crate::model::components::player::FishingSession>(&player)
-        .is_some_and(|f| f.is_fishing)
+    if crate::game_loop::activities::fishing::is_fishing(world, player)
     {
         return refuse(sp::sm_ids::YOU_CANNOT_AUGMENT_ITEMS_WHILE_FISHING);
     }

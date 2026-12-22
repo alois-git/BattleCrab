@@ -11,7 +11,7 @@ Status:
 - **missing**: nothing in BattleCrab yet.
 - **custom**: CT_0 custom/event content, off by default; lowest priority.
 
-Counts: classic 0, ct0 128, custom 22, missing 2.
+Counts: classic 0, ct0 129, custom 22, missing 1.
 
 BattleCrab scripts with **no CT_0 counterpart** (Classic-only, their html is
 not in the CT_0 dist, so their NPCs are silent): `cave_maiden.rs`
@@ -140,7 +140,7 @@ the Mammons now come from CT_0's `random_spawn`, see HANDOFF.) Delete each when 
 | `ai/others/VillageMaster/GuildMaster/GuildMaster.java` | 785 | ct0 |  |
 | `ai/others/VillageMaster/OrcChange1/OrcChange1.java` | 279 | ct0 | `scripts/village_master.rs` |
 | `ai/others/VillageMaster/OrcChange2/OrcChange2.java` | 318 | ct0 | `scripts/village_master.rs` |
-| `ai/others/WarriorFishingBlock.java` | 173 | missing | waits on fishing (the caught-fish monsters are never spawned) |
+| `ai/others/WarriorFishingBlock.java` | 173 | ct0 | `scripts/warrior_fishing_block.rs` (the monsters a won fishing fight pulls out) |
 | `ai/others/WarriorShouts.java` | 149 | ct0 | `scripts/monster_ais.rs` |
 | `ai/others/WyvernManager/WyvernManager.java` | 408 | ct0 | `scripts/wyvern_manager.rs` |
 | `conquerablehalls/BanditStronghold/BanditStronghold.java` | 1285 | ct0 | `scripts/conquerable_halls.rs`, `game_loop/hall_siege/flag_war.rs` |

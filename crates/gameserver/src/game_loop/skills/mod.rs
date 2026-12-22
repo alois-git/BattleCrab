@@ -53,9 +53,8 @@ pub(crate) fn remove_player_skill(world: &mut World, object_id: i32, skill_id: i
 ///   class (`canTeach`), at the SP the player pays for it
 ///   (`getCalculatedLevelUpSp`) and with every required item.
 /// - PLEDGE: clan leaders only, routed to the clan handlers.
-/// - FISHING: SKIP(data) — the port's fishing tree keeps only `(id, level,
-///   races)`, no SP or item costs to put in the reply, so it stays
-///   unanswered.
+/// - FISHING: the fishing tree entry's SP and items
+///   (`activities::fishing::fisherman`).
 ///
 /// Every type needs the player's last folk NPC within reach (GMs: anywhere).
 pub(crate) fn handle_request_acquire_skill_info(world: &mut World, client_id: u32, body: &[u8]) {
@@ -117,6 +116,14 @@ pub(crate) fn handle_request_acquire_skill_info(world: &mut World, client_id: u3
             );
             send_to_client(world, client_id, packet);
         }
+        cp::combat::RequestAcquireSkill::FISHING => {
+            crate::game_loop::activities::fishing::fisherman::acquire_skill_info(
+                world,
+                client_id,
+                pkt.skill_id,
+                pkt.skill_level,
+            );
+        }
         cp::combat::RequestAcquireSkill::PLEDGE => {
             super::clans::handle_request_pledge_skill_info(
                 world,
@@ -129,9 +136,9 @@ pub(crate) fn handle_request_acquire_skill_info(world: &mut World, client_id: u3
     }
 }
 
-/// Port of `clientpackets/RequestAcquireSkill.runImpl` for CLASS (here) and
-/// PLEDGE (the clan handlers). FISHING learns are not modelled (see
-/// [`handle_request_acquire_skill_info`]).
+/// Port of `clientpackets/RequestAcquireSkill.runImpl` for CLASS (here),
+/// FISHING (`activities::fishing::fisherman::learn`) and PLEDGE (the clan
+/// handlers).
 ///
 /// A CLASS learn comes from the learning class's tree (the class the trainer
 /// window last listed) at its calculated SP, through the player's last folk
@@ -145,7 +152,9 @@ pub(crate) fn handle_request_acquire_skill(world: &mut World, client_id: u32, bo
         super::clans::handle_learn_pledge_skill(world, client_id, pkt.skill_id, pkt.skill_level);
         return;
     }
-    if pkt.acquire_type != cp::combat::RequestAcquireSkill::CLASS {
+    if pkt.acquire_type != cp::combat::RequestAcquireSkill::CLASS
+        && pkt.acquire_type != cp::combat::RequestAcquireSkill::FISHING
+    {
         return;
     }
     let Some(object_id) = world.player_oid(client_id) else {
@@ -158,6 +167,33 @@ pub(crate) fn handle_request_acquire_skill(world: &mut World, client_id: u32, bo
             world,
             object_id,
             "Wrong Packet Data in Aquired Skill",
+        );
+        return;
+    }
+    if pkt.acquire_type == cp::combat::RequestAcquireSkill::FISHING {
+        let Some(trainer_oid) = trainer::trainer_in_reach(world, object_id) else {
+            return;
+        };
+        if world
+            .data
+            .skill_data
+            .get(pkt.skill_id, pkt.skill_level)
+            .is_none()
+        {
+            tracing::warn!(
+                "RequestAcquireSkill: player {object_id} is trying to learn a null skill Id: {} level: {}!",
+                pkt.skill_id,
+                pkt.skill_level
+            );
+            return;
+        }
+        crate::game_loop::activities::fishing::fisherman::learn(
+            world,
+            client_id,
+            object_id,
+            trainer_oid,
+            pkt.skill_id,
+            pkt.skill_level,
         );
         return;
     }

@@ -170,20 +170,6 @@ pub struct RaceTicket(pub [i32; 2]);
 #[derive(Component, Debug, Clone, Copy, PartialEq, Eq)]
 pub struct LastFolkNpc(pub i32);
 
-/// Java `Player._fishing` (G32): the active fishing session. `cast_seq`
-/// invalidates stale scheduled reel/cast tasks — a fresh cast (or a stop) bumps
-/// it, so an in-flight `FishingReel`/`FishingCast` from a superseded cast
-/// no-ops. The bait location is where the bob landed, echoed in the fishing
-/// packets.
-#[derive(Component, Debug, Clone, Copy, Default)]
-pub struct FishingSession {
-    pub is_fishing: bool,
-    pub cast_seq: u64,
-    pub bait_x: i32,
-    pub bait_y: i32,
-    pub bait_z: i32,
-}
-
 /// Java `Player._observerMode` for the **plain** flavour — the Broadcasting
 /// Tower's spectator seats (`bypasshandlers/Observation`). Present only while
 /// observing; `return_pos` is Java's `_lastLoc`, where `leaveObserverMode` puts

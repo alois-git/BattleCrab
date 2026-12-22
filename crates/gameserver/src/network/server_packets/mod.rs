@@ -78,7 +78,7 @@ pub use effect::{
     magic_skill_use_raw, sun_rise, sun_set,
 };
 pub use enchant::{choose_inventory_item, enchant_result};
-pub use fishing::{ex_fishing_end, ex_fishing_start};
+pub use fishing::{ex_fishing_end, ex_fishing_hp_regen, ex_fishing_start, ex_fishing_start_combat};
 pub use friend::{
     FriendEntry, friend_add_request, friend_list, friend_status, l2_friend, l2_friend_action,
     l2_friend_say,

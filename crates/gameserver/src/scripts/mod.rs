@@ -462,6 +462,7 @@ mod tunatun;
 pub mod tutorial;
 pub mod valakas;
 mod valakas_teleporters;
+mod warrior_fishing_block;
 pub mod wyvern_manager;
 
 use std::sync::Arc;
@@ -958,6 +959,7 @@ pub fn build_registry(soul_crystal_npc_ids: Vec<i32>, berserker_kill_ids: Vec<i3
         Arc::new(mob_behaviours::PolymorphingAngel),
         Arc::new(mob_behaviours::TimakOrcTroopLeader),
         Arc::new(mob_behaviours::FleeMonsters),
+        Arc::new(warrior_fishing_block::WarriorFishingBlock),
         Arc::new(mob_behaviours::FairyTrees),
         Arc::new(mob_behaviours::NonLethalableNpcs),
         // ai/others — slice 5: the talk/utility tail.

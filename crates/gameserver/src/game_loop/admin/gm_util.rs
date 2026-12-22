@@ -548,10 +548,6 @@ pub(super) fn admin_viewblockedeffects(world: &mut World, client_id: u32, object
 /// `TradeStart`'s available-item list.
 pub(crate) const ITEM_CONDITIONS_ORDINAL: u8 = 1;
 
-/// Java `PlayerCondOverride.ZONE_CONDITIONS` — ordinal 3, read by the fishing
-/// gate (and by `FishingZone`'s enter check in Java).
-pub(crate) const ZONE_CONDITIONS_ORDINAL: u8 = 3;
-
 /// Java `PlayerCondOverride.SKILL_CONDITIONS` — ordinal 2, read by
 /// `Skill.checkCondition` and the `restoreSkills` skill check.
 pub(crate) const SKILL_CONDITIONS_ORDINAL: u8 = 2;
@@ -881,7 +877,7 @@ pub(super) fn admin_reload(world: &mut World, client_id: u32, args: &[&str]) {
         send_message(
             world,
             client_id,
-            "Usage: //reload <config|access|npc|skill|item|multisell|buylist|teleport|fishing|html>",
+            "Usage: //reload <config|access|npc|skill|item|multisell|buylist|teleport|fish|fishingmonsters|fishingrods|html>",
         );
         return;
     };
@@ -934,8 +930,11 @@ pub(super) fn admin_reload(world: &mut World, client_id: u32, args: &[&str]) {
             world.data.teleporters = crate::data::TeleporterData::load_from(&root);
             "Teleporter lists reloaded."
         }
-        "fishing" => {
-            world.data.fishing_data = crate::data::FishingData::load_from(&root);
+        // CT_0 reloads `FishData`, `FishingMonstersData` and `FishingRodsData`
+        // one by one; here the three tables are one loader.
+        "fish" | "fishingmonsters" | "fishingrods" => {
+            world.data.interlude_fishing =
+                crate::data::interlude_fishing_data::InterludeFishingData::load_from(&root);
             "Fishing data reloaded."
         }
         "quest" | "script" => "Scripts are compiled in — rebuild and restart to change them.",
