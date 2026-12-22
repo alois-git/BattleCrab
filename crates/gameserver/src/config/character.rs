@@ -230,6 +230,11 @@ pub struct CharacterConfig {
     /// default `true`): the first step of each enchant route (+1 at level 101
     /// or 141) consumes a Secret Book of Giants (6622).
     pub enchant_skill_sp_book_needed: bool,
+    /// `AltGameSkillLearn` (CT_0 `PlayerConfig.ALT_GAME_SKILL_LEARN`, default
+    /// `false`): a trainer offers the skills of every class it teaches, at
+    /// twice the SP for another class and three times across fighter/mage,
+    /// and an enchant step the character cannot take is not punished.
+    pub alt_game_skill_learn: bool,
     /// `ExpertisePenalty`: when true, equipping a weapon/armor whose grade
     /// exceeds the character's expertise level applies the grade-penalty debuff
     /// skills (Java `Player.refreshExpertisePenalty`, gated on this flag).
@@ -776,6 +781,7 @@ impl Default for CharacterConfig {
             auto_learn_divine_inspiration: false,
             divine_inspiration_sp_book_needed: true,
             enchant_skill_sp_book_needed: true,
+            alt_game_skill_learn: false,
             expertise_penalty: true,
             decrease_skill_level: true,
             // The retail branch — see the field doc. Flipping this default is a
@@ -1114,6 +1120,7 @@ impl CharacterConfig {
             ),
             enchant_skill_sp_book_needed: p
                 .get_bool("EnchantSkillSpBookNeeded", d.enchant_skill_sp_book_needed),
+            alt_game_skill_learn: p.get_bool("AltGameSkillLearn", d.alt_game_skill_learn),
             expertise_penalty: p.get_bool("ExpertisePenalty", d.expertise_penalty),
             decrease_skill_level: p.get_bool("DecreaseSkillOnDelevel", d.decrease_skill_level),
             strict_delevel_skill_removal: p

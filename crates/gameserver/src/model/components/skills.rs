@@ -17,6 +17,13 @@ pub struct SkillBook(pub HashMap<i32, i32>);
 #[derive(Component, Debug, Clone, Default)]
 pub struct SkillEnchants(pub HashMap<i32, i32>);
 
+/// CT_0 `Player._learningClass`: the class whose skills the trainer window last
+/// listed (`Folk.showSkillList`), which `RequestAcquireSkill(Info)` learn
+/// from. Absent means the player's own class. Only `AltGameSkillLearn` lets it
+/// differ from the own class. Transient.
+#[derive(Component, Debug, Clone, Copy)]
+pub struct LearningClass(pub i32);
+
 /// Clan skills currently granted to this member (skill_id → level), Java's
 /// `Player.addSkill(clanSkill, false)` set. **Transient** — re-derived from the
 /// clan on every login (see `game_loop::clans::apply_clan_skills`) and never

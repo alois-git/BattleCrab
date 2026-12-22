@@ -622,6 +622,14 @@ fn npc_bypass(
             npc_object_id,
             command,
         ),
+        // `bypasshandlers/npc/SkillList`: the trainer's "learn skills" button.
+        "SkillList" => crate::game_loop::skills::trainer::skill_list_bypass(
+            world,
+            client_id,
+            object_id,
+            npc_object_id,
+            command,
+        ),
         // `bypasshandlers/npc/EnchantSkillList`: the "I want to enchant a skill"
         // button of the trainers and warehouse keepers who teach enchanting.
         "EnchantSkillList" => crate::game_loop::skills::enchant::show_enchant_skill_list_bypass(
@@ -671,6 +679,7 @@ fn canonical_handler_verb(verb: &str) -> Option<&'static str> {
         "GiveBlessing",
         "SupportMagic",
         "SupportMagicServitor",
+        "SkillList",
         "EnchantSkillList",
     ];
     HANDLER_VERBS

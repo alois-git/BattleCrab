@@ -4,7 +4,7 @@
 
 use crate::data::GameData;
 
-use super::components::skills::SkillBook;
+use super::components::skills::{SkillBook, SkillEnchants};
 use super::inventory::Inventory;
 use super::skill::active_buff::ActiveBuff;
 use super::skill::effects::StatModifierEffect;
@@ -112,9 +112,13 @@ pub(crate) fn weapon_condition_passes(
 /// `AbstractConditionalHpEffect` family. It is a parameter rather than a
 /// component read because this runs from `Player::from_char`, before the
 /// entity exists.
+///
+/// An enchanted passive (Blunt Mastery 205, Boost HP 211) contributes its
+/// sub-level's effects: Java's known skill is the enchanted instance.
 pub(crate) fn conditioned_passive_buffs(
     data: &GameData,
     skills: &SkillBook,
+    enchants: &SkillEnchants,
     inventory: &Inventory,
     hp_percent_now: i32,
 ) -> Vec<ActiveBuff> {
@@ -122,7 +126,12 @@ pub(crate) fn conditioned_passive_buffs(
     use crate::model::skill::target::OperateType;
     let mut out = Vec::new();
     for (&skill_id, &level) in &skills.0 {
-        let Some(skill) = data.skill_data.get(skill_id, level) else {
+        let sub_level = enchants.0.get(&skill_id).copied().unwrap_or(0);
+        let Some(skill) = data
+            .skill_data
+            .get_enchanted(skill_id, level, sub_level)
+            .or_else(|| data.skill_data.get(skill_id, level))
+        else {
             continue;
         };
         if skill.operate_type != OperateType::Passive {

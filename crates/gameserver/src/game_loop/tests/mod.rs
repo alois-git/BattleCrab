@@ -205,6 +205,7 @@ mod skill_check_tests;
 mod skill_condition_narrow_tests;
 mod skill_condition_tests;
 mod skill_enchant_tests;
+mod skill_trainer_tests;
 mod skill_gap_ct0_tests;
 mod skill_rate_tests;
 mod skill_shield_tests;
@@ -1751,6 +1752,25 @@ fn add_test_npc(
 }
 
 const NPC_OID: i32 = game_loop::npc::FIRST_NPC_OBJECT_ID;
+
+/// A class trainer (npc id 99 002) who teaches `player_oid`'s class, standing
+/// on the player as `NPC_OID` and recorded as their last folk NPC: what
+/// `RequestAcquireSkill(Info)` learn through.
+fn trainer_beside(world: &mut World, player_oid: i32) {
+    const TRAINER_NPC_ID: i32 = 99_002;
+    let pos = game_loop::space::position::position(world, player_oid);
+    let class_id = world
+        .objects
+        .get_component::<Player>(&player_oid)
+        .expect("player")
+        .class_id;
+    add_test_npc(world, NPC_OID, TRAINER_NPC_ID, "Trainer", 70, pos.x, pos.y, pos.z);
+    world.data.skill_learn.insert_for_test(TRAINER_NPC_ID, &[class_id]);
+    world.objects.add_components(
+        &player_oid,
+        crate::model::components::player::LastFolkNpc(NPC_OID),
+    );
+}
 
 fn bypass_body(command: &str) -> Vec<u8> {
     let mut w = PacketWriter::new();

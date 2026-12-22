@@ -740,6 +740,41 @@ Merged into `pure-interlude` (each from an agent worktree branch, then verified:
   point is read from the template parameters only (BattleCrab keeps no
   per-spawn NPC parameters); the script events run at once, where Java
   queues them (`notifyEventAsync`).
+- Skills: the three enchant-skill follow-ups ported (branch
+  `npc-buffers-turek-enchant`; 11 tests in
+  `game_loop/tests/skill_trainer_tests.rs`, 2 more in
+  `skill_enchant_tests.rs`). (1) The class-skill trainer: the `SkillList`
+  bypass ("Learn skills" on every trainer page) did nothing; it now opens
+  CT_0's `Folk.showSkillList` window (new `game_loop/skills/trainer.rs`):
+  the no-teach page unless the trainer teaches the class (`canTeach`), the
+  `AcquireSkillList`, or "come back at level N" / "no other skills"
+  (`getMinLevelForNewSkill`). `RequestAcquireSkillInfo` and
+  `RequestAcquireSkill` now go through the last folk NPC within reach (GMs:
+  anywhere), learn from the learning class's tree (`LearningClass`
+  component, set by the window, cleared on a subclass switch), and the info
+  needs a trainer of that class. A learn sends "You have earned S1", the
+  skill list and the refreshed window, as CT_0 `giveSkill` does. (2)
+  `AltGameSkillLearn` (new `Character.ini` key, CT_0 default False): the
+  bypass without a class opens CT_0's class picker, `SkillList <classId>`
+  lists another class's skills at twice the SP (three times between fighter
+  and mystic), and `RequestExEnchantSkill` lets a step the character cannot
+  take go ahead with Java's placeholder costs (10M SP, 100k XP, rate 0)
+  instead of kicking. (3) Passive stats follow the enchant sub-level: the
+  stat pipeline (`conditioned_passive_buffs`, login and recompute) reads
+  the enchanted instance, and an enchant recomputes them (Boost HP 211 and
+  Blunt Mastery 205 are the enchantable passives). Kept from CT_0: no
+  previous-level check on `RequestAcquireSkill` (the Classic check is
+  removed; a forged request can learn any reached level of the tree and pay
+  only its SP, even a level already known, or a lower one, which replaces
+  the higher); the `AltGameSkillLearn` enchant failure resets the skill to
+  level 1 (the placeholder base level), and a request for a plain level
+  leaves the skill alone but moves the shortcuts to that level; the
+  picker's text, its double space and "mageskills" included; a learned skill
+  sends no `AcquireSkillDone` (commented out in CT_0). Different: Java's
+  "my class list is empty" page is unreachable (it sits behind `canTeach`)
+  and is left out; a picker or enchant request on a skill or class that does
+  not exist stops where Java throws; the fisherman's fishing-skill refresh
+  after a learn is not modelled (FISHING learns are not ported).
 - Next: the rest of the AI inventory (missing first, then re-ports of the
   Classic ones), then the missing systems below, one agent at a time.
   `dist/game/config` is still BattleCrab's Classic set: e.g.
@@ -792,8 +827,7 @@ login crypto pinned to Mobius; datapack loaders in parallel.
    race in the test harness, worth fixing (each test should migrate its own DB file).
 2. Play-test: use the `l2_rust` bot (see below) and/or a stock Interlude client (746). Bot can now drop its
    1 s select-after-create workaround (server fixed). `dist/game/config` is still BattleCrab's.
-3. Port follow-ups listed under "Current status" (isInBoat checks, augment gates, SkillLearn canTeach in
-   RequestAcquireSkill).
+3. Port follow-ups listed under "Current status" (isInBoat checks, augment gates).
 4. Still not loaded: NoPvP/olympiad/clan-hall-siege zones, ssq.
    TransformData still loads (0) — remove with #10.
 5. Engine rules not ported: blow chance, MpConsumePerLevel, Lethal, absorbDam, basicProperty, 0.7 speed floor.
@@ -822,8 +856,8 @@ login crypto pinned to Mobius; datapack loaders in parallel.
   - augmentation: expertise penalty disabling augment bonus; AltAllowAugmentTrade gate (CT_0 default False);
     transferItem bonus removal; drop Classic `item_variations` table (migration); OnPlayerAugment event;
     char-delete cleanup of item_augmentations.
-  - enchant skill: AltGameSkillLearn; passive skill stats on sub-level change; RequestAcquireSkill could use
-    SkillLearnData canTeach.
+  - ~~enchant skill: AltGameSkillLearn; passive skill stats on sub-level change; RequestAcquireSkill could use
+    SkillLearnData canTeach~~ done (branch `npc-buffers-turek-enchant`, see "Skills" above).
 - Test bot `l2_rust` (`/Users/alois/git/personal/l2_rust`, branch `ct0`, 6 commits, not pushed): ported to CT_0
   (protocol 746; login unchanged — CT_0 login = Classic's). Headless: `L2_HEADLESS=1 username=… password=…`,
   `L2_START_COMBAT_AFTER=<s>`. Smoke run against BattleCrab (account autocreate via
@@ -851,7 +885,7 @@ login crypto pinned to Mobius; datapack loaders in parallel.
 - ~~#7 Karma model~~ done (see `docs/PURE_INTERLUDE.md` "Karma / PvP")
 - #8 CT_0 fishing minigame (ExFishingStartCombat/HpRegen; Classic fishing toggle removed)
 - #9 CT_0 RequestEnchantItem flow  · #10 remove transformations · #11 RequestEvaluate (handler exists,
-  no per-day list) · #12 CT_0 clan wars · #13 CT_0 skill enchanting (currently a stub)
+  no per-day list) · #12 CT_0 clan wars · ~~#13 CT_0 skill enchanting~~ done (nothing left)
 - #14 core follow-ups: RequestActionUse still on Classic ActionData; ShortBuffStatusUpdate; Classic
   NpcString screen msgs in scripts; SkillCoolTime reuse key; Die fixed-res; boss records
 - #15 commerce follow-ups: max_adena default 2bn; augment engine still Classic;

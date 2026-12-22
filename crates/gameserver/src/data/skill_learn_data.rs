@@ -65,6 +65,12 @@ impl SkillLearnData {
             .is_some_and(|classes| classes.contains(&class_id))
     }
 
+    /// Java `Folk.getClassesToTeach()` (`NpcTemplate.getTeachInfo()`): the
+    /// classes `npc_id` teaches, in document order.
+    pub fn classes_to_teach(&self, npc_id: i32) -> &[i32] {
+        self.teach.get(&npc_id).map_or(&[], Vec::as_slice)
+    }
+
     /// Test hook.
     #[doc(hidden)]
     pub fn insert_for_test(&mut self, npc_id: i32, classes: &[i32]) {

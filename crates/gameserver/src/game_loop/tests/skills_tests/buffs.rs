@@ -153,6 +153,7 @@ fn learn_and_cast_buff_skill_applies_and_expires() {
     );
 
     let mut out_rx = ingame_bundle(&mut world, 1, vec![], bundle);
+    trainer_beside(&mut world, 2001);
 
     // --- Learn: RequestAcquireSkill(id=91, level=1, type=CLASS). ---
     let mut w = PacketWriter::new();
@@ -179,15 +180,12 @@ fn learn_and_cast_buff_skill_applies_and_expires() {
         100,
         "200 SP - levelUpSp(100)"
     );
-    assert_eq!(
-        out_rx.try_recv().unwrap()[0],
-        server_packets::opcodes::ACQUIRE_SKILL_DONE
+    // CT_0 `giveSkill` resends the `SkillList`.
+    assert!(
+        drain(&mut out_rx)
+            .iter()
+            .any(|p| p[0] == server_packets::opcodes::SKILL_LIST)
     );
-    assert_eq!(
-        out_rx.try_recv().unwrap()[0],
-        server_packets::opcodes::SKILL_LIST
-    );
-    drain(&mut out_rx); // the rest of the learn refresh (UserInfo, …)
 
     // --- Cast: RequestMagicSkillUse(91). ---
     handle_request_magic_skill_use(&mut world, 1, &magic_skill_use_body(91, false));

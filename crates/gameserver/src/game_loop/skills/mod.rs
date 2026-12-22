@@ -11,6 +11,7 @@ pub(crate) mod effects;
 pub(crate) mod enchant;
 pub mod expertise;
 pub(crate) mod instant;
+pub(crate) mod trainer;
 
 use crate::game_loop::admin::refresh_skill_list;
 use crate::game_loop::character::inventory;
@@ -48,17 +49,15 @@ pub(crate) fn remove_player_skill(world: &mut World, object_id: i32, skill_id: i
 /// trainer window's "skill details" request, answered with `AcquireSkillInfo`
 /// before the player confirms a learn.
 ///
-/// - CLASS: the class tree's `SkillLearn` — SP cost and every required item.
+/// - CLASS: the learning class's `SkillLearn`, only from a trainer of that
+///   class (`canTeach`), at the SP the player pays for it
+///   (`getCalculatedLevelUpSp`) and with every required item.
 /// - PLEDGE: clan leaders only, routed to the clan handlers.
 /// - FISHING: SKIP(data) — the port's fishing tree keeps only `(id, level,
 ///   races)`, no SP or item costs to put in the reply, so it stays
 ///   unanswered.
 ///
-/// SKIP(data): Java's `getLastFolkNPC()` / `canInteract` / `canTeach`
-/// trainer gate has no last-folk-NPC tracking here; the reply is gated on the
-/// skill being in the player's own class tree instead, and the SP figure is
-/// the tree's `levelUpSp` (Java's `getCalculatedLevelUpSp` only differs for a
-/// subclass learning another class's tree).
+/// Every type needs the player's last folk NPC within reach (GMs: anywhere).
 pub(crate) fn handle_request_acquire_skill_info(world: &mut World, client_id: u32, body: &[u8]) {
     let Some(pkt) = cp::combat::RequestAcquireSkill::read(body) else {
         return;
@@ -67,6 +66,9 @@ pub(crate) fn handle_request_acquire_skill_info(world: &mut World, client_id: u3
         return;
     }
     let Some(object_id) = world.player_oid(client_id) else {
+        return;
+    };
+    let Some(trainer_oid) = trainer::trainer_in_reach(world, object_id) else {
         return;
     };
     if world
@@ -91,18 +93,25 @@ pub(crate) fn handle_request_acquire_skill_info(world: &mut World, client_id: u3
             else {
                 return;
             };
+            let Some(learning) = trainer::learning_class(world, object_id) else {
+                return;
+            };
             let Some(learn) =
                 world
                     .data
                     .skill_trees
-                    .skill_learn(class_id, pkt.skill_id, pkt.skill_level)
+                    .skill_learn(learning, pkt.skill_id, pkt.skill_level)
             else {
                 return;
             };
+            if !enchant::can_teach(world, trainer_oid, learning) {
+                return;
+            }
+            let sp = trainer::calculated_level_up_sp(world, learn.level_up_sp, class_id, learning);
             let packet = server_packets::acquire_skill_info(
                 learn.skill_id,
                 learn.skill_level,
-                learn.level_up_sp as i32,
+                sp as i32,
                 crate::network::enter_world::acquire_skill_type::CLASS,
                 &learn.required_items,
             );
@@ -123,6 +132,10 @@ pub(crate) fn handle_request_acquire_skill_info(world: &mut World, client_id: u3
 /// Port of `clientpackets/RequestAcquireSkill.runImpl` for CLASS (here) and
 /// PLEDGE (the clan handlers). FISHING learns are not modelled (see
 /// [`handle_request_acquire_skill_info`]).
+///
+/// A CLASS learn comes from the learning class's tree (the class the trainer
+/// window last listed) at its calculated SP, through the player's last folk
+/// NPC within reach.
 pub(crate) fn handle_request_acquire_skill(world: &mut World, client_id: u32, body: &[u8]) {
     let Some(pkt) = cp::combat::RequestAcquireSkill::read(body) else {
         return;
@@ -148,29 +161,27 @@ pub(crate) fn handle_request_acquire_skill(world: &mut World, client_id: u32, bo
         );
         return;
     }
-    // Java's hack check: class skills must be learned in order. Learning a
-    // level already known is a silent refusal; skipping a level warns the
-    // client and writes an audit record (punishment NONE).
-    let prev_level = world
-        .objects
-        .get_component::<crate::model::components::skills::SkillBook>(&object_id)
-        .and_then(|b| b.0.get(&pkt.skill_id).copied())
-        .unwrap_or(0);
-    if prev_level == pkt.skill_level {
+    // CT_0 has no previous-level check here: any level of the learning
+    // class's tree whose `getLevel` the player has reached can be learned.
+    let Some(trainer_oid) = trainer::trainer_in_reach(world, object_id) else {
         return;
-    }
-    if prev_level != pkt.skill_level - 1 {
-        super::moderation::punishment::handle_illegal_player_action(
-            world,
-            object_id,
-            &format!(
-                "Player {object_id} is requesting skill Id: {} level {} without knowing it's previous level!",
-                pkt.skill_id, pkt.skill_level
-            ),
-            crate::model::punishment::IllegalActionPunishment::None,
+    };
+    if world
+        .data
+        .skill_data
+        .get(pkt.skill_id, pkt.skill_level)
+        .is_none()
+    {
+        tracing::warn!(
+            "RequestAcquireSkill: player {object_id} is trying to learn a null skill Id: {} level: {}!",
+            pkt.skill_id,
+            pkt.skill_level
         );
         return;
     }
+    let Some(learning) = trainer::learning_class(world, object_id) else {
+        return;
+    };
 
     let Some(player) = world
         .objects
@@ -182,7 +193,7 @@ pub(crate) fn handle_request_acquire_skill(world: &mut World, client_id: u32, bo
         world
             .data
             .skill_trees
-            .skill_learn(player.class_id, pkt.skill_id, pkt.skill_level)
+            .skill_learn(learning, pkt.skill_id, pkt.skill_level)
     else {
         return;
     };
@@ -190,14 +201,26 @@ pub(crate) fn handle_request_acquire_skill(world: &mut World, client_id: u32, bo
     // level first, then SP (the SP gate only bites a skill that actually costs
     // SP). Each failure sends its own SystemMessage and stops.
     if learn.get_level > player.level {
+        let message = format!(
+            "Player {object_id}, level {} is requesting skill Id: {} level {} without having minimum required level, {}!",
+            player.level, pkt.skill_id, pkt.skill_level, learn.get_level
+        );
         crate::game_loop::helpers::send_message(
             world,
             client_id,
             "You do not meet the skill level requirements.",
         );
+        super::moderation::punishment::handle_illegal_player_action(
+            world,
+            object_id,
+            &message,
+            crate::model::punishment::IllegalActionPunishment::None,
+        );
         return;
     }
-    if learn.level_up_sp > 0 && learn.level_up_sp > player.sp {
+    let level_up_sp =
+        trainer::calculated_level_up_sp(world, learn.level_up_sp, player.class_id, learning);
+    if level_up_sp > 0 && level_up_sp > player.sp {
         send_to_client(
             world,
             client_id,
@@ -206,10 +229,10 @@ pub(crate) fn handle_request_acquire_skill(world: &mut World, client_id: u32, bo
                 &[],
             ),
         );
+        trainer::show_skill_list(world, client_id, object_id, trainer_oid, learning);
         return;
     }
-    let (skill_id, skill_level, mut level_up_sp) =
-        (learn.skill_id, learn.skill_level, learn.level_up_sp);
+    let (skill_id, skill_level, mut level_up_sp) = (learn.skill_id, learn.skill_level, level_up_sp);
     // Java's `<item id count/>` children (`SkillLearn.getRequiredItems`) — on
     // this dist only Divine Inspiration (1405) carries any, its four Ancient
     // Books. Cloned out of `world.data` so the consumption below can take
@@ -246,6 +269,7 @@ pub(crate) fn handle_request_acquire_skill(world: &mut World, client_id: u32, bo
                     &[],
                 ),
             );
+            trainer::show_skill_list(world, client_id, object_id, trainer_oid, learning);
             return;
         }
         // `destroyItemByItemId("SkillLearn", …, sendMessage = true)`: the
@@ -299,44 +323,45 @@ pub(crate) fn handle_request_acquire_skill(world: &mut World, client_id: u32, bo
     // module name), so this reuses it rather than a bespoke re-apply.
     super::stats::passive_skills::recompute_conditioned_passives(world, object_id);
 
-    if let Some(v) = crate::model::PlayerView::of_world(world, object_id)
-        && let Some(cs) = world.clients.get(&client_id)
+    // `checkPlayerSkill`'s `updateUserInfo()` after the SP spend, then
+    // `giveSkill`: the earned message, `sendSkillList`, `updateShortcuts` and
+    // the refreshed trainer window (`AcquireSkillDone` is commented out there).
+    if level_up_sp > 0 {
+        crate::game_loop::character::player_info::send_user_info(world, object_id);
+    }
+    send_sm_to_client(
+        world,
+        client_id,
+        server_packets::sm_ids::YOU_HAVE_EARNED_S1_2,
+        &[server_packets::SmParam::SkillName {
+            id: skill_id,
+            level: skill_level,
+        }],
+    );
+    refresh_skill_list(world, object_id);
+    // `player.updateShortcuts(_id, _level)` — refresh SKILL slots holding the
+    // upgraded skill.
+    super::client::shortcuts::update_skill_shortcuts(world, object_id, skill_id, skill_level);
+    trainer::show_skill_list(world, client_id, object_id, trainer_oid, learning);
+    // Java `RequestAcquireSkill`: "If skill is expand type then sends
+    // packet" — 1368-1372 are the `EnlargeSlot` passives (Expand Dwarven
+    // Craft / Common Craft / Trade / Warehouse / Inventory). Each raises a
+    // capacity the client caches from `ExStorageMaxCount`, so without this
+    // resend the new slots only appear after a relog.
+    if (1368..=1372).contains(&skill_id)
+        && let Some(v) = crate::model::PlayerView::of_world(world, object_id)
     {
-        let Some(skills) = world
-            .objects
-            .get_component::<crate::model::components::skills::SkillBook>(&object_id)
-        else {
-            return;
-        };
-        cs.send(server_packets::acquire_skill_done());
-        refresh_skill_list(world, object_id);
-        if let Some(list) =
-            crate::network::enter_world::class_acquire_skill_list(v.p, skills, &world.data)
-        {
-            cs.send(list);
-        }
-        if let Some(ui) =
-            crate::game_loop::character::player_info::user_info_packet(world, object_id)
-        {
-            cs.send(ui);
-        }
-        // Java `RequestAcquireSkill`: "If skill is expand type then sends
-        // packet" — 1368-1372 are the `EnlargeSlot` passives (Expand Dwarven
-        // Craft / Common Craft / Trade / Warehouse / Inventory). Each raises a
-        // capacity the client caches from `ExStorageMaxCount`, so without this
-        // resend the new slots only appear after a relog.
-        if (1368..=1372).contains(&skill_id) {
-            cs.send(crate::network::enter_world::ex_storage_max_count(
+        send_to_client(
+            world,
+            client_id,
+            crate::network::enter_world::ex_storage_max_count(
                 v.p.race,
                 v.p.is_gm(&world.data),
                 &world.cfg.character,
                 v.mods,
-            ));
-        }
+            ),
+        );
     }
-    // `player.updateShortCuts(_id, _level, 0)` — refresh SKILL slots holding
-    // the upgraded skill.
-    super::client::shortcuts::update_skill_shortcuts(world, object_id, skill_id, skill_level);
 }
 
 /// Java `SkillData.getSkill(id, level)` — a datapack skill, **cloned**.

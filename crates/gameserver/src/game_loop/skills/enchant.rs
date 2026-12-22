@@ -36,6 +36,12 @@ const MIN_ENCHANT_LEVEL: i32 = 76;
 /// (Duelist).
 const FIRST_THIRD_CLASS_ID: i32 = 88;
 
+/// `RequestExEnchantSkill`'s placeholder costs, used as they are when
+/// `AltGameSkillLearn` lets through a step the character cannot take.
+const ALT_LEARN_SP: i64 = 10_000_000;
+const ALT_LEARN_EXP: i64 = 100_000;
+const ALT_LEARN_BASE_LEVEL: i32 = 1;
+
 /// The Secret Book of Giants a route's first step consumes
 /// (`EnchantSkillSpBookNeeded`).
 const SP_BOOK_ITEM_ID: i32 = 6622;
@@ -63,14 +69,14 @@ fn is_route_first_step(skill_level: i32) -> bool {
     skill_level == 101 || skill_level == 141
 }
 
-fn is_folk(world: &World, npc_oid: i32) -> bool {
+pub(super) fn is_folk(world: &World, npc_oid: i32) -> bool {
     crate::game_loop::npc::npc_template(world, npc_oid)
         .is_some_and(|t| FOLK_TYPES.contains(&t.type_name.as_str()))
 }
 
 /// Java `NpcTemplate.canTeach(player.getPlayerClass())`: a 3rd-occupation
 /// class asks for its parent class.
-fn can_teach(world: &World, npc_oid: i32, class_id: i32) -> bool {
+pub(super) fn can_teach(world: &World, npc_oid: i32, class_id: i32) -> bool {
     let Some(npc_id) = crate::game_loop::npc::npc_template(world, npc_oid).map(|t| t.id) else {
         return false;
     };
@@ -239,7 +245,7 @@ pub(crate) fn show_enchant_skill_list(
 /// Java `Npc.showNoTeachHtml`: the trainer's own `-noteach` page (warehouse
 /// keepers and trainers have one; a healer trainer's lives with its script),
 /// else a stock refusal.
-fn show_no_teach_html(world: &World, client_id: u32, npc_oid: i32) {
+pub(super) fn show_no_teach_html(world: &World, client_id: u32, npc_oid: i32) {
     let Some((npc_id, type_name)) =
         crate::game_loop::npc::npc_template(world, npc_oid).map(|t| (t.id, t.type_name.clone()))
     else {
@@ -373,29 +379,41 @@ pub(crate) fn handle_request_enchant_skill(world: &mut World, client_id: u32, ex
     } else {
         None
     };
-    // (`AltGameSkillLearn`, which would let the request through with Java's
-    // placeholder costs, is not ported: it is off on CT_0.)
-    let Some(step) = step else {
-        let name = world
-            .objects
-            .get_component::<Player>(&object_id)
-            .map(|p| p.name.clone())
-            .unwrap_or_default();
-        send_message(
-            world,
-            client_id,
-            "You are trying to learn skill that you can't...",
-        );
-        crate::game_loop::moderation::punishment::handle_illegal_player_action(
-            world,
-            object_id,
-            &format!("{name} tried to learn skill that he can't!!!"),
-            IllegalActionPunishment::Kick,
-        );
-        return;
+    let (required_sp, required_exp, rate, base_level) = match step {
+        Some(step) => (
+            step.sp as i64,
+            step.exp as i64,
+            step.rate_for(level) as i32,
+            step.base_level,
+        ),
+        // `AltGameSkillLearn` lets the request through with Java's placeholder
+        // costs; the rate of 0 makes it always fail.
+        None if world.cfg.character.alt_game_skill_learn => (
+            ALT_LEARN_SP,
+            ALT_LEARN_EXP,
+            0,
+            ALT_LEARN_BASE_LEVEL,
+        ),
+        None => {
+            let name = world
+                .objects
+                .get_component::<Player>(&object_id)
+                .map(|p| p.name.clone())
+                .unwrap_or_default();
+            send_message(
+                world,
+                client_id,
+                "You are trying to learn skill that you can't...",
+            );
+            crate::game_loop::moderation::punishment::handle_illegal_player_action(
+                world,
+                object_id,
+                &format!("{name} tried to learn skill that he can't!!!"),
+                IllegalActionPunishment::Kick,
+            );
+            return;
+        }
     };
-    let (required_sp, required_exp) = (step.sp as i64, step.exp as i64);
-    let rate = step.rate_for(level) as i32;
 
     // SP first, then XP — the enchant may not take the character below the
     // start of its current level — then the route's first-step book.
@@ -503,17 +521,30 @@ pub(crate) fn handle_request_enchant_skill(world: &mut World, client_id: u32, ex
         );
         skill_level
     } else {
-        // Every enchant row names a sub-level, so a failure always drops the
-        // skill back to its base level, and no SP or XP is taken.
-        set_skill(world, object_id, skill_id, step.base_level, 0);
-        refresh_skill_list(world, object_id);
+        // A failure takes no SP or XP. Java's `skill.getSubLevel() > 0`: every
+        // enchant row names a sub-level, so the skill drops back to its base
+        // level; under `AltGameSkillLearn` the requested level may be a plain
+        // one, which changes nothing but the shortcuts, or one that does not
+        // exist, where Java throws a NullPointerException and stops.
+        if skill_level > 100 {
+            if !skill_exists(world, skill_id, skill_level) {
+                return;
+            }
+            set_skill(world, object_id, skill_id, base_level, 0);
+            refresh_skill_list(world, object_id);
+        } else if world.data.skill_data.get(skill_id, skill_level).is_none() {
+            return;
+        }
         send_sm_bare_to_client(
             world,
             client_id,
             sm_ids::SKILL_ENCHANT_FAILED_THE_SKILL_WILL_BE_INITIALIZED,
         );
-        step.base_level
+        if skill_level > 100 { base_level } else { skill_level }
     };
+    // `addSkill(skill, true)` swaps a passive's effects for the new
+    // instance's (Boost HP's route 2 adds max CP).
+    crate::game_loop::stats::passive_skills::recompute_conditioned_passives(world, object_id);
     let new_sub = if success { skill_level } else { 0 };
     if new_sub != previous_sub {
         orphan_reuse(world, object_id, skill_id, shortcut_level);
