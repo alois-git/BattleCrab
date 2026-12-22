@@ -287,6 +287,9 @@ pub(crate) fn npc_receive_damage(
         .objects
         .get_component::<crate::model::components::player::AdminFlags>(&npc_oid)
         .is_some_and(|flags| flags.invul);
+    // `AttackableAI.onEvtAttacked`: an NPC whose core AI a script disabled
+    // still hates and runs, but does not turn on its attacker.
+    let core_ai_disabled = npc::core_ai_disabled(world, npc_oid);
     let (cur_hp, max_hp) = {
         let Some((mut aggro, mut ai, mut vitals, mut speeds)) =
             world
@@ -319,7 +322,9 @@ pub(crate) fn npc_receive_damage(
                 speeds.running = true;
                 became_running = true;
             }
-            ai.intention = NpcIntention::Attack;
+            if !core_ai_disabled {
+                ai.intention = NpcIntention::Attack;
+            }
         }
 
         // `Creature.reduceCurrentHp`'s champion arm: the hit is divided by
@@ -419,6 +424,7 @@ pub(crate) fn npc_wake_on_attacked(world: &mut World, npc_oid: i32, attacker_oid
     // a pack pulls in the leader and the rest of the escort.
     npc::minions::on_assist(world, npc_oid, attacker_oid);
     let now = world.tick;
+    let core_ai_disabled = npc::core_ai_disabled(world, npc_oid);
     let became_running = {
         let Some((mut aggro, mut ai, mut speeds)) =
             world
@@ -432,7 +438,9 @@ pub(crate) fn npc_wake_on_attacked(world: &mut World, npc_oid: i32, attacker_oid
             ai.global_aggro = 0;
         }
         ai.attack_timeout_tick = now + ATTACK_TIMEOUT_TICKS;
-        ai.intention = NpcIntention::Attack;
+        if !core_ai_disabled {
+            ai.intention = NpcIntention::Attack;
+        }
         let was_running = speeds.running;
         speeds.running = true;
         !was_running

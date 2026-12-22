@@ -82,6 +82,8 @@ pub mod kier;
 pub mod monster_ais;
 pub mod oracle_teleport;
 mod cabale_buffer;
+pub(crate) mod npc_buffers;
+mod turek_orcs;
 mod gatekeeper_spirit;
 mod hunting_grounds_teleport;
 mod seven_signs_dungeon_guard;
@@ -848,6 +850,8 @@ pub fn build_registry(soul_crystal_npc_ids: Vec<i32>, berserker_kill_ids: Vec<i3
         Arc::new(seven_signs_dungeon_guard::SevenSignsDungeonGuard),
         Arc::new(gatekeeper_spirit::GatekeeperSpirit),
         Arc::new(cabale_buffer::CabaleBuffer),
+        Arc::new(npc_buffers::NpcBuffers),
+        Arc::new(turek_orcs::TurekOrcs),
         Arc::new(hunting_grounds_teleport::HuntingGroundsTeleport),
         Arc::new(monster_ais::CoupleMonsters),
         Arc::new(monster_ais::BerserkerMonsters::new(berserker_kill_ids)),

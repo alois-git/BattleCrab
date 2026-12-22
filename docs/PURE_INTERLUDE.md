@@ -33,7 +33,7 @@ independently from the XML (comments stripped) and CT_0's Java loader.
 | KarmaData / XpLost | `stats/players/karmaLoss.xml`, `experienceLoss.xml` | 80 / 80 levels | |
 | PetSkillData (new) | `PetSkillData.xml` | servitor/pet skill rows | CT_0 has no `ActionData.xml`: `RequestActionUse` is ported as CT_0's action-id switch (`game_loop/client/actions.rs`); summon skill buttons resolve by AI parameter name or by id through this table |
 | EnchantSkillTreeData (new) | `EnchantSkillGroups.xml`, `EnchantSkillTreeData.xml` | 2 groups, 14551 rows | drives skill enchanting (`game_loop/skills/enchant.rs`); the Classic `EnchantSkillGroups` loader is removed |
-| SkillLearnData (new) | `SkillLearn.xml` | 217 trainers | `canTeach` for the enchant window and requests |
+| SkillLearnData (new) | `SkillLearn.xml` | 217 trainers | `canTeach` for the trainer's skill and enchant windows and requests, the `AltGameSkillLearn` class picker |
 | AugmentationData (new) | `stats/augmentation/*` | 22640 chances, 1780 skills | drives the refine flow (`game_loop::items::augment`); replaced the Classic `VariationData`. Augments persist in `item_augmentations` |
 | InterludeFishingData (new) | `stats/fishing/*` | 278 fish, 6 rods, 8 monsters | not wired to fishing yet |
 | BoatData (new) | `BoatData.xml` | 5 boats (24/37/50/38/12 stations) | drives the boat engine (CT_0 `BoatManager`) |
@@ -205,6 +205,20 @@ along with the loader:
   (no `isTrueHero` in CT_0). `//ave_abnormal` follows CT_0: a toggle that
   re-serves the static `html/admin/ave_abnormal.htm` (no generated, paged
   list).
+
+- **Skill trainer** — the `SkillList` bypass opens CT_0's `Folk.showSkillList`
+  (no-teach page, `AcquireSkillList`, next-level message);
+  `RequestAcquireSkill(Info)` act through the last folk NPC within reach and
+  learn from the learning class, with no previous-level check (CT_0).
+  `AltGameSkillLearn` (`Character.ini`, default False) adds the class picker,
+  other classes' skills at 2x/3x SP, and lets an unavailable enchant step
+  through at 10M SP / 100k XP with a 0 % rate. Enchanted passives (Boost HP,
+  Blunt Mastery) give their sub-level's stats.
+- **Script engine hooks** — `on_move_finished` (NPC arrival),
+  `on_event_received` / `QuestCtx::broadcast_event` (CT_0
+  `Npc.broadcastEvent`) and `disable_core_ai` (a hit no longer turns the NPC
+  on its attacker), for TurekOrcs. NpcBuffers (Christmas tree and the
+  `EffectPoint` totems) is a script with its table compiled in.
 
 ## Karma / PvP (backlog #7)
 

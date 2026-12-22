@@ -456,6 +456,19 @@ impl SkillTreeData {
             .collect()
     }
 
+    /// Java `SkillTreeData.getMinLevelForNewSkill(player, completeClassTree)`:
+    /// the lowest `getLevel` above `level` among the entries a trainer teaches
+    /// (`learnedByNpc`, which in the class trees is every entry that is not
+    /// `autoGet`), 0 when there is none.
+    pub fn min_level_for_new_skill(&self, class_id: i32, level: i32) -> i32 {
+        self.complete_entries(class_id)
+            .into_iter()
+            .filter(|s| !s.auto_get && s.get_level > level)
+            .map(|s| s.get_level)
+            .min()
+            .unwrap_or(0)
+    }
+
     /// The `SkillLearn` for a specific `(class_id, skill_id, skill_level)`,
     /// used by `RequestAcquireSkill` to re-validate the client's request.
     pub fn skill_learn(

@@ -744,6 +744,87 @@ Merged into `pure-interlude` (each from an agent worktree branch, then verified:
   `spawn_name_of`, and `World::stopped_spawn_groups` — a group despawned by
   a script drops its pending respawns until it is filled again (Java's
   `stopRespawn`), so the Seer rooms' mobs do not walk back in.
+- AI/NPC: NpcBuffers ported (branch `npc-buffers-turek-enchant`, 5 tests
+  in `game_loop/tests/npc_buffers_tests.rs`). The NPCs a player summons that
+  keep putting a skill on the creatures around them: the Special Christmas
+  Tree (13007, Special Tree Recovery Bonus to friends every 10 s, nothing in
+  a peace zone) and the nine `EffectPoint` totems 13018-13026 (Maximum
+  Defense, Anti-Music, Day of Doom, Anti-Summoning Field…, every 2 or 5 s).
+  Each run applies the skill with no cast to the creatures within its
+  affect range: friends are the summoner and players or summons sharing
+  their party, command channel, clan, alliance or siege side; enemies are
+  monsters, a tamed beast of an enemy, and flagged, chaotic, clan-war or
+  arena players (hitting a player or summon flags the summoner). A buffer
+  without a player summoner stops. New `QuestCtx` relation helpers in
+  `game_loop/quests/ctx_relations.rs` (`in_party_with`,
+  `in_command_channel_with`, `in_clan_with`, `in_ally_with`,
+  `on_same_siege_side_with`, `at_war_with`, `is_pvp_flagged`,
+  `in_pvp_zone`, `update_pvp_status_against`). Nothing to replace: there
+  was no Classic NpcBuffers. Kept from CT_0: the xml's `initialDelay` is
+  never read (Java reads `skillInitDelay`), so the first application comes
+  at once; the totems are `EffectPoint`s too, so their `union_skill` cast
+  (`game_loop/skills/effect_point.rs`) and this script both put the same
+  skill on, each at its own rate; the skill lands with the target as its
+  own caster. Different: `NpcBuffersData.xml` is compiled in
+  (`NPC_BUFFERS`, a test checks it against the dist file); a tamed beast
+  with no owner counts as no enemy (Java throws there and the buffer stops).
+- AI/NPC: TurekOrcs ported (branch `npc-buffers-turek-enchant`, 4 tests in
+  `game_loop/tests/turek_orcs_tests.rs`). A Turek orc hit again between 30
+  and 50 % HP by a player above 25 % HP has a 10 % chance to shout, run to
+  its flee point (`fleeX`/`fleeY`/`fleeZ` parameters) with its core AI off,
+  warn the Turek orcs within 400 there (they attack the player with 99,999
+  hate) and, 15 s later if healed above 70 % and not fighting, walk home.
+  New engine pieces: the script hooks `move_finished_npcs` /
+  `on_move_finished` (fired on an NPC's arrival in
+  `visibility::movement_tick`, not while casting) and `event_received_npcs` /
+  `on_event_received` with `QuestCtx::broadcast_event`
+  (`quests::dispatch::broadcast_event`, CT_0 `Npc.broadcastEvent`); NPC AI
+  helpers in `game_loop/quests/ctx_npc_ai.rs` (`disable_core_ai`,
+  `return_home`, `stays_in_spawn_loc`, `add_damage_hate`,
+  `set_npc_attack_intention`, `npc_is_attacking`, `has_npc_var`,
+  `remove_npc_var`, `npc_has_param`). `disableCoreAI` now also keeps a hit
+  from turning the NPC on its attacker (CT_0 `AttackableAI.onEvtAttacked`:
+  hate and running still apply), in `combat/damage.rs`. Kept from CT_0: no
+  template or spawn of the datapack sets the flee parameters, so the orcs
+  never flee and the script only marks the first hit. Different: the flee
+  point is read from the template parameters only (BattleCrab keeps no
+  per-spawn NPC parameters); the script events run at once, where Java
+  queues them (`notifyEventAsync`).
+- Skills: the three enchant-skill follow-ups ported (branch
+  `npc-buffers-turek-enchant`; 11 tests in
+  `game_loop/tests/skill_trainer_tests.rs`, 2 more in
+  `skill_enchant_tests.rs`). (1) The class-skill trainer: the `SkillList`
+  bypass ("Learn skills" on every trainer page) did nothing; it now opens
+  CT_0's `Folk.showSkillList` window (new `game_loop/skills/trainer.rs`):
+  the no-teach page unless the trainer teaches the class (`canTeach`), the
+  `AcquireSkillList`, or "come back at level N" / "no other skills"
+  (`getMinLevelForNewSkill`). `RequestAcquireSkillInfo` and
+  `RequestAcquireSkill` now go through the last folk NPC within reach (GMs:
+  anywhere), learn from the learning class's tree (`LearningClass`
+  component, set by the window, cleared on a subclass switch), and the info
+  needs a trainer of that class. A learn sends "You have earned S1", the
+  skill list and the refreshed window, as CT_0 `giveSkill` does. (2)
+  `AltGameSkillLearn` (new `Character.ini` key, CT_0 default False): the
+  bypass without a class opens CT_0's class picker, `SkillList <classId>`
+  lists another class's skills at twice the SP (three times between fighter
+  and mystic), and `RequestExEnchantSkill` lets a step the character cannot
+  take go ahead with Java's placeholder costs (10M SP, 100k XP, rate 0)
+  instead of kicking. (3) Passive stats follow the enchant sub-level: the
+  stat pipeline (`conditioned_passive_buffs`, login and recompute) reads
+  the enchanted instance, and an enchant recomputes them (Boost HP 211 and
+  Blunt Mastery 205 are the enchantable passives). Kept from CT_0: no
+  previous-level check on `RequestAcquireSkill` (the Classic check is
+  removed; a forged request can learn any reached level of the tree and pay
+  only its SP, even a level already known, or a lower one, which replaces
+  the higher); the `AltGameSkillLearn` enchant failure resets the skill to
+  level 1 (the placeholder base level), and a request for a plain level
+  leaves the skill alone but moves the shortcuts to that level; the
+  picker's text, its double space and "mageskills" included; a learned skill
+  sends no `AcquireSkillDone` (commented out in CT_0). Different: Java's
+  "my class list is empty" page is unreachable (it sits behind `canTeach`)
+  and is left out; a picker or enchant request on a skill or class that does
+  not exist stops where Java throws; the fisherman's fishing-skill refresh
+  after a learn is not modelled (FISHING learns are not ported).
 - Next: the rest of the AI inventory (missing first, then re-ports of the
   Classic ones), then the missing systems below, one agent at a time.
   `dist/game/config` is still BattleCrab's Classic set: e.g.
@@ -796,8 +877,7 @@ login crypto pinned to Mobius; datapack loaders in parallel.
    race in the test harness, worth fixing (each test should migrate its own DB file).
 2. Play-test: use the `l2_rust` bot (see below) and/or a stock Interlude client (746). Bot can now drop its
    1 s select-after-create workaround (server fixed). `dist/game/config` is still BattleCrab's.
-3. Port follow-ups listed under "Current status" (isInBoat checks, augment gates, SkillLearn canTeach in
-   RequestAcquireSkill).
+3. Port follow-ups listed under "Current status" (isInBoat checks, augment gates).
 4. Still not loaded: NoPvP/olympiad zones, ssq.
    TransformData still loads (0) — remove with #10.
 5. Engine rules not ported: blow chance, MpConsumePerLevel, Lethal, absorbDam, basicProperty, 0.7 speed floor.
@@ -826,8 +906,8 @@ login crypto pinned to Mobius; datapack loaders in parallel.
   - augmentation: expertise penalty disabling augment bonus; AltAllowAugmentTrade gate (CT_0 default False);
     transferItem bonus removal; drop Classic `item_variations` table (migration); OnPlayerAugment event;
     char-delete cleanup of item_augmentations.
-  - enchant skill: AltGameSkillLearn; passive skill stats on sub-level change; RequestAcquireSkill could use
-    SkillLearnData canTeach.
+  - ~~enchant skill: AltGameSkillLearn; passive skill stats on sub-level change; RequestAcquireSkill could use
+    SkillLearnData canTeach~~ done (branch `npc-buffers-turek-enchant`, see "Skills" above).
 - Test bot `l2_rust` (`/Users/alois/git/personal/l2_rust`, branch `ct0`, 6 commits, not pushed): ported to CT_0
   (protocol 746; login unchanged — CT_0 login = Classic's). Headless: `L2_HEADLESS=1 username=… password=…`,
   `L2_START_COMBAT_AFTER=<s>`. Smoke run against BattleCrab (account autocreate via
@@ -855,7 +935,7 @@ login crypto pinned to Mobius; datapack loaders in parallel.
 - ~~#7 Karma model~~ done (see `docs/PURE_INTERLUDE.md` "Karma / PvP")
 - #8 CT_0 fishing minigame (ExFishingStartCombat/HpRegen; Classic fishing toggle removed)
 - #9 CT_0 RequestEnchantItem flow  · #10 remove transformations · #11 RequestEvaluate (handler exists,
-  no per-day list) · #12 CT_0 clan wars · #13 CT_0 skill enchanting (currently a stub)
+  no per-day list) · #12 CT_0 clan wars · ~~#13 CT_0 skill enchanting~~ done (nothing left)
 - #14 core follow-ups: RequestActionUse still on Classic ActionData; ShortBuffStatusUpdate; Classic
   NpcString screen msgs in scripts; SkillCoolTime reuse key; Die fixed-res; boss records
 - #15 commerce follow-ups: max_adena default 2bn; augment engine still Classic;

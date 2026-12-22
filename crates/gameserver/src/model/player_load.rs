@@ -500,6 +500,7 @@ impl Player {
         for buff in conditioned_passive_buffs(
             data,
             &skills,
+            &skill_enchants,
             &inventory,
             hp_percent_of(vitals.cur_hp, vitals.max_hp),
         ) {

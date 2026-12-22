@@ -856,7 +856,16 @@ pub(crate) fn movement_tick(world: &mut World) {
         if ai.intention == crate::model::npc::NpcIntention::MoveTo {
             ai.intention = crate::model::npc::NpcIntention::Active;
         }
+        // `notifyActionArrived` skips everything for a caster, the script
+        // event included; Java runs that event asynchronously, after the
+        // think.
+        let casting = world
+            .objects
+            .has_component::<crate::model::components::combat::Casting>(id);
         crate::game_loop::npc::ai::on_npc_arrived(world, *id);
+        if !casting {
+            crate::game_loop::quests::notify_move_finished(world, *id);
+        }
     }
     // Route advances need a `MoveToLocation` for the new segment — unlike
     // plain moves, the client only knows the previous segment's endpoint

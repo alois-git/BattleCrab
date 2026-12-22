@@ -27,6 +27,8 @@ pub struct QuestRegistry {
     global_events: Vec<usize>,
     /// `addEnterZoneId`: script zone id → its listeners.
     enter_zone: HashMap<i32, Vec<usize>>,
+    move_finished: HashMap<i32, Vec<usize>>,
+    event_received: HashMap<i32, Vec<usize>>,
 }
 
 impl QuestRegistry {
@@ -48,6 +50,8 @@ impl QuestRegistry {
         let mut first_talk: HashMap<i32, usize> = HashMap::new();
         let mut global_events: Vec<usize> = Vec::new();
         let mut enter_zone: HashMap<i32, Vec<usize>> = HashMap::new();
+        let mut move_finished: HashMap<i32, Vec<usize>> = HashMap::new();
+        let mut event_received: HashMap<i32, Vec<usize>> = HashMap::new();
         for (idx, s) in scripts.iter().enumerate() {
             for &zone in s.enter_zones() {
                 enter_zone.entry(zone).or_default().push(idx);
@@ -94,6 +98,12 @@ impl QuestRegistry {
             for &id in s.creature_see_npcs() {
                 creature_see.entry(id).or_default().push(idx);
             }
+            for &id in s.move_finished_npcs() {
+                move_finished.entry(id).or_default().push(idx);
+            }
+            for &id in s.event_received_npcs() {
+                event_received.entry(id).or_default().push(idx);
+            }
             for &id in s.first_talk_npcs() {
                 if let Some(&prev) = first_talk.get(&id) {
                     warn!(
@@ -123,7 +133,26 @@ impl QuestRegistry {
             first_talk,
             global_events,
             enter_zone,
+            move_finished,
+            event_received,
         }
+    }
+
+    /// Scripts listening for `npc_id`'s move end (`addMoveFinishedId`).
+    pub fn move_finished_quests(&self, npc_id: i32) -> Vec<Arc<dyn QuestScript>> {
+        self.indexed(&self.move_finished, npc_id)
+    }
+
+    /// Scripts listening for events sent to `npc_id` (`addEventReceivedId`).
+    pub fn event_received_quests(&self, npc_id: i32) -> Vec<Arc<dyn QuestScript>> {
+        self.indexed(&self.event_received, npc_id)
+    }
+
+    fn indexed(&self, index: &HashMap<i32, Vec<usize>>, npc_id: i32) -> Vec<Arc<dyn QuestScript>> {
+        index
+            .get(&npc_id)
+            .map(|ids| ids.iter().map(|&i| self.scripts[i].clone()).collect())
+            .unwrap_or_default()
     }
 
     /// The script zones some quest listens on (`addEnterZoneId`).

@@ -635,3 +635,85 @@ fn enchant_rekeys_the_running_cooldown() {
     assert_eq!(sub_of(&world), 0);
     assert!(!has_reuse(&world), "the reset moved the sub-level too");
 }
+
+/// `AltGameSkillLearn`: a step the character cannot take is not a forged
+/// request any more but goes ahead with Java's placeholder costs (10M SP,
+/// 100k XP) and a rate of 0.
+#[test]
+fn alt_skill_learn_lets_an_unavailable_step_through_and_it_always_fails() {
+    let (mut world, _db, _l) = combat_test_world();
+    world.cfg.character.alt_game_skill_learn = true;
+    let mut out = enchanter(&mut world);
+
+    enchant(&mut world, 102, 0); // +0 → +2: no such step yet
+    let pkts = drain(&mut out);
+    assert!(
+        !pkts
+            .iter()
+            .filter_map(|p| sysmsg_text(p))
+            .any(|t| t == "You are trying to learn skill that you can't..."),
+        "not treated as a forged request"
+    );
+    assert!(has_sm(
+        &pkts,
+        server_packets::sm_ids::YOU_DO_NOT_HAVE_ENOUGH_SP_TO_ENCHANT_THAT_SKILL
+    ));
+
+    {
+        let p = world.objects.get_component_mut::<Player>(&CASTER).unwrap();
+        p.sp = 20_000_000;
+        p.exp = 8_000_000;
+    }
+    enchant(&mut world, 102, 0);
+    assert_eq!(sub_of(&world), 0);
+    // Kept from CT_0: the failure resets to the placeholder base level 1, not
+    // the skill's base level.
+    assert_eq!(book_level_of(&world), Some(1));
+    assert_eq!(exp_sp(&world), (8_000_000, 20_000_000), "a failure costs nothing");
+    assert!(has_sm(
+        &drain(&mut out),
+        server_packets::sm_ids::SKILL_ENCHANT_FAILED_THE_SKILL_WILL_BE_INITIALIZED
+    ));
+}
+
+/// `addSkill(skill, true)` swaps a passive's effects for the enchanted
+/// instance's, and a failure swaps them back.
+#[test]
+fn enchanting_a_passive_changes_its_stats() {
+    use crate::model::components::stats::StatModifiers;
+    use crate::model::skill::effects::{SkillEffect, StatModifierEffect};
+    use crate::model::stats::Stat;
+
+    let (mut world, _db, _l) = combat_test_world();
+    let _out = enchanter(&mut world);
+    let passive = |sub_level: i32, amount: f64| Skill {
+        id: SKILL,
+        level: BASE_LEVEL,
+        sub_level,
+        name: "Test Mastery".into(),
+        operate_type: OperateType::Passive,
+        effects: vec![SkillEffect::StatModifier(StatModifierEffect {
+            stat: Stat::PhysicalDefence,
+            amount,
+            ..Default::default()
+        })],
+        ..Default::default()
+    };
+    world.data.skill_data.insert_for_test(passive(0, 10.0));
+    world.data.skill_data.insert_enchanted_for_test(passive(101, 25.0));
+    world.data.skill_data.insert_enchanted_for_test(passive(102, 40.0));
+    crate::game_loop::stats::passive_skills::recompute_conditioned_passives(&mut world, CASTER);
+    let p_def_bonus = |world: &World| {
+        world
+            .objects
+            .get_component::<StatModifiers>(&CASTER)
+            .and_then(|m| m.add.get(&Stat::PhysicalDefence).copied())
+    };
+    assert_eq!(p_def_bonus(&world), Some(10.0));
+
+    enchant(&mut world, 101, 0);
+    assert_eq!(p_def_bonus(&world), Some(25.0), "the +1 instance's effects");
+
+    enchant(&mut world, 102, 99);
+    assert_eq!(p_def_bonus(&world), Some(10.0), "back to the base level's");
+}

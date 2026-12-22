@@ -88,9 +88,15 @@ pub(crate) fn recompute_conditioned_passives(world: &mut World, object_id: i32) 
         .get_component::<crate::model::components::stats::Vitals>(&object_id)
         .map(|v| crate::model::max_vitals::hp_percent_of(v.cur_hp, v.max_hp))
         .unwrap_or(100);
+    let no_enchants = crate::model::components::skills::SkillEnchants::default();
+    let enchants = world
+        .objects
+        .get_component::<crate::model::components::skills::SkillEnchants>(&object_id)
+        .unwrap_or(&no_enchants);
     let desired = crate::model::equip_conditions::conditioned_passive_buffs(
         &world.data,
         book,
+        enchants,
         inventory,
         hp_percent,
     );

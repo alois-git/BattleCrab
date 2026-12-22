@@ -181,6 +181,8 @@ pub(crate) fn set_active_class(world: &mut World, player_oid: i32, class_index: 
         p.exp = new_exp;
         p.sp = new_sp;
     }
+    // `setLearningClass(getPlayerClass())`.
+    crate::game_loop::skills::trainer::reset_learning_class(world, player_oid);
 
     // 3. Swap the skill books. Java `removeSkill`s everything, then
     //    `restoreSkills()` (the DB rows for the new index) + `rewardSkills()`

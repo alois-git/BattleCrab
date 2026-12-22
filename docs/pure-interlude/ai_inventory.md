@@ -11,7 +11,7 @@ Status:
 - **missing**: nothing in BattleCrab yet.
 - **custom**: CT_0 custom/event content, off by default; lowest priority.
 
-Counts: classic 0, ct0 120, custom 22, missing 10.
+Counts: classic 0, ct0 126, custom 22, missing 4.
 
 BattleCrab scripts with **no CT_0 counterpart** (Classic-only, their html is
 not in the CT_0 dist, so their NPCs are silent): `cave_maiden.rs`
@@ -96,11 +96,11 @@ the Mammons now come from CT_0's `random_spawn`, see HANDOFF.) Delete each when 
 | `ai/others/NewbieTravelToken/NewbieTravelToken.java` | 127 | ct0 | `scripts/newbie_travel_token.rs` |
 | `ai/others/NonLethalableNpcs.java` | 70 | ct0 | `game_loop/skills/instant.rs`, `scripts/mob_behaviours.rs` |
 | `ai/others/NpcBuffers/impl/CabaleBuffer.java` | 330 | ct0 | `scripts/cabale_buffer.rs` |
-| `ai/others/NpcBuffers/NpcBufferAI.java` | 242 | missing |  |
-| `ai/others/NpcBuffers/NpcBufferData.java` | 71 | missing |  |
-| `ai/others/NpcBuffers/NpcBuffers.java` | 98 | missing |  |
-| `ai/others/NpcBuffers/NpcBuffersData.java` | 144 | missing |  |
-| `ai/others/NpcBuffers/NpcBufferSkillData.java` | 101 | missing |  |
+| `ai/others/NpcBuffers/NpcBufferAI.java` | 242 | ct0 | `scripts/npc_buffers.rs`, `game_loop/quests/ctx_relations.rs` |
+| `ai/others/NpcBuffers/NpcBufferData.java` | 71 | ct0 | `scripts/npc_buffers.rs`, `game_loop/quests/ctx_relations.rs` |
+| `ai/others/NpcBuffers/NpcBuffers.java` | 98 | ct0 | `scripts/npc_buffers.rs`, `game_loop/quests/ctx_relations.rs` |
+| `ai/others/NpcBuffers/NpcBuffersData.java` | 144 | ct0 | `scripts/npc_buffers.rs`, `game_loop/quests/ctx_relations.rs` |
+| `ai/others/NpcBuffers/NpcBufferSkillData.java` | 101 | ct0 | `scripts/npc_buffers.rs`, `game_loop/quests/ctx_relations.rs` |
 | `ai/others/OracleTeleport/OracleTeleport.java` | 437 | ct0 | `scripts/oracle_teleport.rs` |
 | `ai/others/PolymorphingAngel.java` | 81 | ct0 | `scripts/mob_behaviours.rs` |
 | `ai/others/PolymorphingOnAttack.java` | 159 | ct0 | `scripts/mob_behaviours.rs` |
@@ -120,7 +120,7 @@ the Mammons now come from CT_0's `random_spawn`, see HANDOFF.) Delete each when 
 | `ai/others/TeleportWithCharm/TeleportWithCharm.java` | 105 | ct0 | `scripts/teleport_with_charm.rs` |
 | `ai/others/TimakOrcTroopLeader.java` | 99 | ct0 | `scripts/mob_behaviours.rs` |
 | `ai/others/TownPets/TownPets.java` | 129 | ct0 | `scripts/town_pets.rs` |
-| `ai/others/TurekOrcs.java` | 218 | missing | needs onMoveFinished, onEventReceived/broadcastEvent and disableCoreAI |
+| `ai/others/TurekOrcs.java` | 218 | ct0 | `scripts/turek_orcs.rs`, `game_loop/quests/ctx_npc_ai.rs` |
 | `ai/others/ValakasTeleporters/ValakasTeleporters.java` | 240 | ct0 | `scripts/valakas_teleporters.rs` |
 | `ai/others/VarkaKetra.java` | 267 | ct0 | `scripts/varka_ketra.rs` |
 | `ai/others/VillageMaster/AllianceMaster/AllianceMaster.java` | 130 | ct0 | `scripts/alliance_master.rs`, `game_loop/clans/alliance.rs` |

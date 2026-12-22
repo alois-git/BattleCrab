@@ -239,6 +239,28 @@ pub trait QuestScript: Send + Sync {
     fn on_enter_zone(&self, ctx: &mut QuestCtx, zone_id: i32) {
         let _ = (ctx, zone_id);
     }
+    /// NPCs whose arrival at a move destination fires
+    /// [`on_move_finished`](Self::on_move_finished) (`addMoveFinishedId`).
+    fn move_finished_npcs(&self) -> &[i32] {
+        &[]
+    }
+    /// `onMoveFinished` — the in-context NPC reached the end of its move
+    /// (`CreatureAI.notifyActionArrived`). `ctx.player` is 0.
+    fn on_move_finished(&self, ctx: &mut QuestCtx) {
+        let _ = ctx;
+    }
+    /// NPCs that hear [`QuestCtx::broadcast_event`] from nearby NPCs
+    /// (`addEventReceivedId`).
+    fn event_received_npcs(&self) -> &[i32] {
+        &[]
+    }
+    /// `onEventReceived(eventName, sender, receiver, reference)`: `ctx.npc` is
+    /// the receiver; `reference` is the object the sender passed (0 for
+    /// Java's null). `ctx.player` is 0. The return value is ignored, as the
+    /// dispatcher ignores it in Java.
+    fn on_event_received(&self, ctx: &mut QuestCtx, event: &str, sender: i32, reference: i32) {
+        let _ = (ctx, event, sender, reference);
+    }
 }
 
 mod ctx;
@@ -248,11 +270,13 @@ mod ctx_clan;
 mod ctx_ct0;
 mod ctx_items;
 mod ctx_npc;
+mod ctx_npc_ai;
 mod ctx_party;
 mod ctx_pets;
 mod ctx_player;
 mod ctx_q222;
 mod ctx_raid;
+mod ctx_relations;
 mod ctx_timers;
 mod ctx_ui;
 pub(crate) mod dispatch;
@@ -269,7 +293,7 @@ pub(crate) use dispatch::{
     handle_request_quest_list, handle_tutorial_bypass, notify_aggro_range_enter, notify_faction_call,
     notify_attack_with_damage, notify_castle_siege_finish, notify_castle_siege_start,
     notify_enter_zone, notify_first_talk, notify_item_pickup, notify_kill, notify_level_changed,
-    notify_load, notify_login, notify_player_bypass,
+    notify_load, notify_login, notify_move_finished, notify_player_bypass,
     notify_profession_change, notify_skill_see, notify_spawn, notify_spell_finished,
     notify_tutorial_event, notify_tutorial_mark, npc_hate_allows, quest_link,
 };

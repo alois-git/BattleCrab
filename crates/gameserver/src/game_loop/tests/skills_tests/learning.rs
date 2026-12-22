@@ -344,6 +344,8 @@ fn skill_acquire_gates_send_system_messages() {
     let (mut world, _db_tx, _db_rx, _link_rx) = test_world();
     let mut rx = ingame_player(&mut world, 1, 3001, 0, 0, 0); // dummy_char: class 0, level 1, sp 0
     drain(&mut rx);
+    trainer_beside(&mut world, 3001);
+    define_skills(&mut world, &[(1001, 1), (1002, 1)]);
 
     // Under-level: get_level 10 > player level 1.
     world
@@ -398,6 +400,8 @@ fn skill_acquire_requires_and_consumes_the_book() {
     let (mut world, _db_tx, _db_rx, _link_rx) = test_world();
     world.cfg.character.divine_inspiration_sp_book_needed = true;
     let mut rx = ingame_player(&mut world, 1, 3001, 0, 0, 0);
+    trainer_beside(&mut world, 3001);
+    define_skills(&mut world, &[(1003, 1)]);
     world.objects.get_component_mut::<Player>(&3001).unwrap().sp = 500;
     world.data.skill_trees.insert_for_test(
         0,
@@ -486,6 +490,7 @@ fn acquire_skill_info_carries_the_required_book() {
 
     let (mut world, _db_tx, _db_rx, _link_rx) = test_world();
     let mut rx = ingame_player(&mut world, 1, 3001, 0, 0, 0);
+    trainer_beside(&mut world, 3001);
     world.data.skill_trees.insert_for_test(
         0,
         SkillLearn {
@@ -548,6 +553,8 @@ fn divine_inspiration_book_waiver_also_waives_sp() {
     let (mut world, _db_tx, _db_rx, _link_rx) = test_world();
     world.cfg.character.divine_inspiration_sp_book_needed = false;
     let mut rx = ingame_player(&mut world, 1, 3001, 0, 0, 0);
+    trainer_beside(&mut world, 3001);
+    define_skills(&mut world, &[(DIVINE_INSPIRATION_SKILL_ID, 1), (1003, 1)]);
     world.objects.get_component_mut::<Player>(&3001).unwrap().sp = 500;
     world.data.skill_trees.insert_for_test(
         0,
@@ -604,4 +611,18 @@ fn divine_inspiration_book_waiver_also_waives_sp() {
         vec![server_packets::sm_ids::YOU_DO_NOT_HAVE_THE_NECESSARY_MATERIALS_OR_PREREQUISITES_TO_LEARN_THIS_SKILL],
         "the waiver is keyed to skill 1405 alone"
     );
+}
+
+/// Datapack entries for test skills `RequestAcquireSkill` refuses to learn
+/// when `SkillData` lacks them.
+fn define_skills(world: &mut World, skills: &[(i32, i32)]) {
+    for &(id, level) in skills {
+        if world.data.skill_data.get(id, level).is_none() {
+            world.data.skill_data.insert_for_test(model::skill::Skill {
+                id,
+                level,
+                ..Default::default()
+            });
+        }
+    }
 }
