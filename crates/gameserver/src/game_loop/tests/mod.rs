@@ -212,6 +212,7 @@ mod user_command_tests;
 mod zaken_tests;
 mod tamed_beast_tests;
 mod valakas_tests;
+mod vervato_tests;
 mod visibility_tests;
 mod walker_tests;
 mod water_tests;

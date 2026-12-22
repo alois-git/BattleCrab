@@ -417,6 +417,14 @@ Merged into `pure-interlude` (each from an agent worktree branch, then verified:
   the necklace + bottle for blessed necklace trade. Kept from CT_0: the
   trade items (16025-16027) and its pages (32020-01 to -08) do not exist
   on this dist, so only the chat window is ever seen.
+- AI/NPC: Vervato ported (branch `npc-vervato`, 2 tests in
+  `game_loop/tests/vervato_tests.rs`). For 200,000 adena he casts Corpse
+  Revival (5121) and teleports the payer's dead, online party members who
+  are outside instances and in his map region to his hut; the payer gets
+  32104-04.html three seconds later. One summoning at a time (the script
+  value holds the payer). Kept from CT_0: skill 5121 has no hit time, so
+  the bodies move on the next tick; the payer's own body counts too, and a
+  dead member of a party the payer left after paying is not moved.
 - Next: the rest of the AI inventory (missing first, then re-ports of the
   Classic ones), then the missing systems below, one agent at a time.
   `dist/game/config` is still BattleCrab's Classic set: e.g.
