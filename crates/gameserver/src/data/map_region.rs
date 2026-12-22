@@ -32,10 +32,14 @@ pub const RESPAWN_ZONE_FILE: &str = "data/zones/respawn.xml";
 
 /// Java `MapRegionManager.DEFAULT_RESPAWN`.
 const DEFAULT_RESPAWN: &str = "talking_island_town";
+/// `MapRegionData.DEFAULT_TOWN`.
+pub const DEFAULT_TOWN_NAME: &str = "Aden Castle Town";
 
 #[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct MapRegion {
     pub name: String,
+    /// `town`: the town a spawn announcement names (`getClosestTownName`).
+    pub town: String,
     /// `locId`: the client "Current location: … (near X)" system-message id
     /// for this region (`MapRegion.getLocId`, the `/loc` user command). 0
     /// when the XML has none.
@@ -140,6 +144,11 @@ impl MapRegionData {
     /// `MapRegionManager.getBBs(loc)` — the community-board region code at a
     /// point, falling back to the default respawn region's code exactly like
     /// Java (`REGIONS.get(DEFAULT_RESPAWN).getBbs()`), then to 0.
+    /// Java `getClosestTownName`: the town of the region at the point.
+    pub fn closest_town_name(&self, x: i32, y: i32) -> &str {
+        self.region_at(x, y).map_or(DEFAULT_TOWN_NAME, |r| r.town.as_str())
+    }
+
     pub fn bbs_at(&self, x: i32, y: i32) -> i32 {
         self.region_at(x, y)
             .or_else(|| self.region_by_name(DEFAULT_RESPAWN))
@@ -215,6 +224,7 @@ fn parse_file(path: &std::path::Path, out: &mut Vec<MapRegion>) {
             "region" => {
                 cur = Some(MapRegion {
                     name: attr("name").unwrap_or_default(),
+                    town: attr("town").unwrap_or_default(),
                     loc_id: attr("locId").and_then(|v| v.parse().ok()).unwrap_or(0),
                     bbs: attr("bbs").and_then(|v| v.parse().ok()).unwrap_or(0),
                     respawn_points: Vec::new(),

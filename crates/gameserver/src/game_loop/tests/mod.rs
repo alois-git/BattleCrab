@@ -183,6 +183,7 @@ mod sailren_tests;
 mod sell_buffs_tests;
 mod servitor_tests;
 mod seven_signs_priest_tests;
+mod seven_signs_spawn_tests;
 mod seven_signs_tests;
 mod shadow_weapons_tests;
 mod shop_stock_tests;
@@ -2157,6 +2158,7 @@ fn with_town_at(world: &mut World, loc_id: i32, respawn: (i32, i32, i32)) {
     world.data.map_region =
         crate::data::MapRegionData::from_regions(vec![crate::data::map_region::MapRegion {
             name: "test_town".into(),
+            town: "Test Town".into(),
             loc_id,
             bbs: 0,
             respawn_points: vec![respawn],

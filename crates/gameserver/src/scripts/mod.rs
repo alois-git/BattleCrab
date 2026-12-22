@@ -58,7 +58,6 @@ mod manor_manager;
 mod rooney;
 mod siege_guards;
 mod hot_springs;
-mod mammons;
 mod misc_npcs;
 mod mob_behaviours;
 pub mod monument_of_heroes;
@@ -928,9 +927,6 @@ pub fn build_registry(soul_crystal_npc_ids: Vec<i32>, berserker_kill_ids: Vec<i3
         Arc::new(four_sepulchers::FourSepulchers),
         // ai/others — slice 1: the three wandering Mammon merchants (their
         // 30-minute relocation beat lives in `game_loop::area_npcs`).
-        Arc::new(mammons::MerchantOfMammon),
-        Arc::new(mammons::BlacksmithOfMammon),
-        Arc::new(mammons::PriestOfMammon),
         // ai/others — slice 2: the castle staff (CastleSideEffect is skipped —
         // it pushes the later-chronicle `ExCastleState`).
         Arc::new(castle_services::CastleBlacksmith),

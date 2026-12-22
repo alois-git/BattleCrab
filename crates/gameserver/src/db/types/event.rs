@@ -158,6 +158,12 @@ pub enum DbEvent {
         status: Option<models::entity::seven_signs_status::Model>,
         players: Vec<models::entity::seven_signs::Model>,
     },
+    /// `AutoSpawnHandler.restoreSpawnData`: the `random_spawn` groups and
+    /// their `random_spawn_loc` locations, loaded at boot.
+    AutoSpawnsLoaded {
+        groups: Vec<models::entity::random_spawn::Model>,
+        locations: Vec<models::entity::random_spawn_loc::Model>,
+    },
     /// The current heroes (`heroes` rows with `played = 1`) + every hero-diary
     /// entry (`heroes_diary`, `(charId, time, action, param)`), loaded at boot.
     HeroesLoaded {

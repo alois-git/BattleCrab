@@ -110,9 +110,8 @@ pub struct NpcConfig {
     /// have CP. Java applies it in `RegenCPFinalizer` exactly as its HP/MP
     /// siblings do; it was the one of the three this port never parsed.
     pub cp_regen_multiplier: f64,
-    /// `AnnounceMammonSpawn` — shout a server-wide line naming the nearest
-    /// castle each time one of the three Mammon merchants relocates
-    /// (`ai/others/Mammons/*`). **True** on this dist; Java defaults it false.
+    /// `AnnounceMammonSpawn` — announce the nearest town each time the
+    /// Merchant or Blacksmith of Mammon appears (`spawnSevenSignsNPC`).
     pub announce_mammon_spawn: bool,
 
     // --- NPC.ini's remaining live keys (row 14) ---------------------------

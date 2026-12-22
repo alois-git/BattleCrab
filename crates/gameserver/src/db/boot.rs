@@ -207,6 +207,7 @@ pub(crate) async fn send_boot_events(
 
     // `SevenSigns` construction — the competition state and every player's row.
     let _ = event_tx.send(super::load_seven_signs(db).await);
+    let _ = event_tx.send(super::load_auto_spawns(db).await);
 
     // `Hero.init` — the currently-crowned heroes (`played = 1`) + their diaries.
     let _ = event_tx.send(DbEvent::HeroesLoaded {

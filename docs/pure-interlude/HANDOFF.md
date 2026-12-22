@@ -366,8 +366,7 @@ Merged into `pure-interlude` (each from an agent worktree branch, then verified:
   player online at the start of the seal validation gets The Vanquished of
   War until they log in again.
   CT_0's Seven Signs section (the priests read part of it, see below).
-  Still to come, in order: the event NPC spawns (Mammon, Lilith/Anakim, crests, orator,
-  preacher), the dungeons (entry, teleport-out, restart points, the blocked
+  Still to come, in order: the dungeons (entry, teleport-out, restart points, the blocked
   scripts and Q505), the castle effects (taxes, tickets, gates, golems,
   wyverns), the Festival of Darkness (`TODO(festival)`), the Dimensional Rift.
 - Seven Signs, priests (branch `seven-signs-priests`, 23 tests in
@@ -388,6 +387,30 @@ Merged into `pure-interlude` (each from an agent worktree branch, then verified:
   3 Ancient Adena is cleared and lost; stones turned in by a player who never
   signed up are destroyed and credited to no one. Where CT_0 throws (a
   colour page for an unknown stone type), nothing is shown.
+- Seven Signs, event NPCs (branch `seven-signs-spawns`, 9 tests in
+  `game_loop/tests/seven_signs_spawn_tests.rs`): `game_loop/auto_spawn.rs`
+  ports CT_0 `AutoSpawnHandler` over the `random_spawn` tables (already
+  seeded): every group is switched on at boot and spawns 30 seconds later,
+  once, or every hour at a random place for the Merchant and Blacksmith of
+  Mammon (gone a second before the next). `seven_signs/spawns.rs` ports
+  `spawnSevenSignsNPC`, run at boot and each period change: in the results
+  and the seal validation, Gnosis held by the winner brings the Blacksmith,
+  orators and preachers; Avarice held by the winner brings the Merchant, the
+  winner's crests and Lilith (Dawn) or Anakim (Dusk). Also the three Tantan
+  NPCs of Q652 now appear. `seven_signs/npc_pages.rs` ports the Seven Signs
+  cases of `Npc.showChatWindow`: the Mammon pages (`StrictSevenSigns`, False
+  on the dist), the festival guides and witches, the Rift's Guardians of the
+  Border, and `%festivalMins%` (`TODO(festival)`: the minutes count is 0).
+  `MapRegion` keeps its `town` for the spawn announcement.
+  Removed: BattleCrab's Classic Mammons (`scripts/mammons.rs` and the
+  30-minute relocation in `npc/area.rs`, with Priest of Mammon 33511, not an
+  Interlude NPC). `NPC.ini` `AnnounceMammonSpawn` is now CT_0's False.
+  Different: a random spawn point taken by another NPC is retried as many
+  times as there are points (CT_0 loops until it finds a free one).
+  Kept from CT_0: a group switched off and on within the hour can lose its
+  new NPCs to the old despawn timer; the marketeer rule switches on groups
+  that do not exist (the marketeers are ordinary spawns); Lilith or Anakim
+  killed stays dead until the next seal validation brings them back.
 - AI/NPC: ClassMaster ported (branch `npc-classmaster`, 14 tests in
   `game_loop/tests/class_master_tests.rs`). Mr. Cat (31756) changes classes,
   grants noblesse, teaches every skill of the level and raises clan levels,
