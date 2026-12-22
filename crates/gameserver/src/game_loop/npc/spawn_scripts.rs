@@ -119,6 +119,38 @@ fn spawn_group(world: &mut World, spawn_idx: usize, group_idx: usize) -> Vec<i32
     placed
 }
 
+/// `SpawnData.getSpawnGroupByName(name).spawnAll()` for a script: every
+/// group of that name is placed and shown to the players around it.
+pub(crate) fn spawn_group_named(world: &mut World, name: &str) -> Vec<i32> {
+    let mut placed = Vec::new();
+    for (spawn_idx, group_idx) in groups_named(world, name) {
+        for oid in spawn_group(world, spawn_idx, group_idx) {
+            crate::game_loop::npc::introduce_npc(world, oid);
+            placed.push(oid);
+        }
+    }
+    placed
+}
+
+/// `SpawnData.getSpawnGroupByName(name).despawnAll()` for a script.
+pub(crate) fn despawn_group_named(world: &mut World, name: &str) {
+    for (spawn_idx, group_idx) in groups_named(world, name) {
+        despawn_group(world, spawn_idx, group_idx);
+    }
+}
+
+fn groups_named(world: &World, name: &str) -> Vec<(usize, usize)> {
+    let mut found = Vec::new();
+    for (spawn_idx, template) in world.data.spawn_data.spawns.iter().enumerate() {
+        for (group_idx, group) in template.groups.iter().enumerate() {
+            if group.name.as_deref() == Some(name) {
+                found.push((spawn_idx, group_idx));
+            }
+        }
+    }
+    found
+}
+
 /// `SpawnGroup.despawnAll` — every NPC still standing from this group's lines
 /// goes, including corpses waiting to decay. Their pending respawns are left
 /// to [`respawn_is_in_phase`], which refuses to place an out-of-phase group.

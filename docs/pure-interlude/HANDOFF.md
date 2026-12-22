@@ -462,6 +462,20 @@ Merged into `pure-interlude` (each from an agent worktree branch, then verified:
   999 hate. Kept from CT_0: the Silent Brother slows first only on spawn.
   Different: CT_0's "NPC has a target" is read as "casting or hating
   someone", since BattleCrab NPCs keep no target.
+- AI/NPC: IceQueensCastle ported (branch `npc-ice-queens-castle`, 4 tests
+  in `game_loop/tests/ice_queens_castle_tests.rs`). Freya's Steward (32029)
+  lets one party in at a time: its leader must ask, every member pays 10
+  Silver Hemocytes, the leader gets 3 Petrification Scrolls; two minutes
+  later the ice barriers close, the five `schuttgart13_mb2314_0Xm1` spawn
+  groups fill the garden and the members within 1000 of the Steward are
+  sent to its entrance (a party that grew since paying is refused). Kills
+  apply the CT_0 effects (Resist Cold from the Garden Sculpture to the
+  party, Sirra's weaknesses, Page Weakness on Sirra's Pages); the garden
+  opens again when Sirra dies or 34.5 minutes after she spawns. New engine
+  helpers: `spawn_scripts::spawn_group_named` / `despawn_group_named`
+  (`SpawnGroup.spawnAll` / `despawnAll` by name). Kept from CT_0: the
+  Garden Sculpture is moved to its post when the gates close and never
+  moved back; the hemocyte check names the first member short of them.
 - Next: the rest of the AI inventory (missing first, then re-ports of the
   Classic ones), then the missing systems below, one agent at a time.
   `dist/game/config` is still BattleCrab's Classic set: e.g.

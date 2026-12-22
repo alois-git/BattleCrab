@@ -58,6 +58,7 @@ mod manor_manager;
 mod rafforty;
 mod rooney;
 mod siege_guards;
+mod ice_queens_castle;
 mod monastery_of_silence;
 mod venom;
 mod vervato;
@@ -963,6 +964,7 @@ pub fn build_registry(soul_crystal_npc_ids: Vec<i32>, berserker_kill_ids: Vec<i3
         Arc::new(vervato::Vervato),
         Arc::new(venom::Venom::default()),
         Arc::new(monastery_of_silence::MonasteryOfSilence),
+        Arc::new(ice_queens_castle::IceQueensCastle::default()),
     ];
     QuestRegistry::new(scripts)
 }

@@ -122,6 +122,7 @@ mod guard_aggro_tests;
 mod healer_trainer_tests;
 mod henna_tests;
 mod hero_voice_tests;
+mod ice_queens_castle_tests;
 mod instance_tests;
 mod instance_zone_config_tests;
 mod item_condition_tests;
