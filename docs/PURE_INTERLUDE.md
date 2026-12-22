@@ -520,13 +520,29 @@ and tests the state numbers of an older L2J (1 = created, 2 = started; on
 CT_0 they mean STARTED and COMPLETED), so CT_0's quest cannot be started.
 The port creates the state on talk and reads 1 as CREATED and 2 as STARTED.
 
-Open points: Seven Signs (Q505: the rift posts answer "no cabal" until it
-exists), clan-hall sieges (Q504: the Bandit Stronghold never opens its
-tryouts until they exist; Q655: the Wild Beast Reserve never opens
-registration, and CT_0's `checkCrystalofPurity` stone drop has no caller),
-CT_0 fishing tables (Q426). Both are stubbed
-behind a `TODO` marker in the quest file and counted in
-`crates/tools/tests/coverage_census.rs`.
+Open points: CT_0 fishing tables (Q426). Q504 and Q655 read the Bandit
+Stronghold and Wild Beast Reserve sieges since the flag wars were ported
+(see "Clan-hall sieges").
+
+## Clan-hall sieges
+
+The conquerable halls (`game_loop/hall_siege/`): Devastated Castle,
+Fortress of Resistance and Fortress of the Dead are won on a boss; Bandit
+Stronghold and Wild Beast Reserve in a flag war (`hall_siege/flag_war.rs`).
+
+Deliberate differences:
+- Flag wars run their two rounds (user's decision). CT_0 declares
+  `_firstPhase` but never sets it: every challenger's flag and warrior go to
+  the same post, the first warrior killed ends the siege and hands the hall
+  to whichever clan is left first in the list (possibly the owner, who never
+  fought), and killing the last warrior throws. The port turns the first
+  round on at the start: each challenger at its own post, the last one
+  takes a free hall or meets the owner in a final round.
+- Hall guards use the generic aggro with CT_0's `Defender` rule, not
+  CT_0's 3-second `checkGuardsAggro` task.
+- The boss halls' attacker list is saved on every change (CT_0 at the end
+  and on shutdown); headquarters flags are removed at the end; siege dates
+  are computed in UTC.
 
 ## Engine follow-ups (not done here)
 

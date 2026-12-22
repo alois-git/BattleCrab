@@ -588,8 +588,27 @@ Merged into `pure-interlude` (each from an agent worktree branch, then verified:
   way: the restart type for headquarters is 3 (it was 4, a Classic
   leftover), and a castle headquarters restart without a flag now does
   nothing, as in CT_0.
-  Still to do: Bandit Stronghold and Wild Beast Reserve (the flag wars, with
-  Q504 and Q655), Rainbow Springs Château, and `AdminCHSiege`.
+  Still to do: Rainbow Springs Château and `AdminCHSiege`.
+- Clan halls: the flag wars ported (branch `clanhall-flagwar`, 12 tests in
+  `game_loop/tests/hall_flag_war_tests.rs`). Bandit Stronghold (35) and Wild
+  Beast Reserve (63) share `game_loop/hall_siege/flag_war.rs`; the two scripts
+  are `FlagWarScript` in `scripts/conquerable_halls.rs`. Registration at the
+  messenger (Q504's or Q655's trophy, or 200 000 adena), warrior choice,
+  18-member rosters, the owner put on the list, the two rounds, flags that
+  respawn, the six hall teleporters (`clanhall_teleport.xml` zones, now
+  loaded), the restart inside the hall without a flag (`getInnerSpawnLoc`,
+  challenger points from `clan_hall.xml`), and the `siegable_hall_flagwar_*`
+  tables. Q504 and Q655 read the real hall state; the census entry
+  `clanhall-siege` is gone.
+  Different from CT_0, on the user's decision: CT_0 never turns its first
+  round on, so every challenger would share one post and the first warrior
+  killed would end the siege with an arbitrary winner (the last kill throws).
+  The port runs the rounds as the script means them.
+  Kept from CT_0: fewer than two clans cancel the battle without scheduling
+  the next one, so the hall waits for battle until a restart; Wild Beast
+  Reserve's registration window is the hour before registration closes;
+  members a leader did not list lose their siege side at the start.
+  Not ported: the warrior's clan crest (NpcInfo carries none).
 - AI/NPC: ClassMaster ported (branch `npc-classmaster`, 14 tests in
   `game_loop/tests/class_master_tests.rs`). Mr. Cat (31756) changes classes,
   grants noblesse, teaches every skill of the level and raises clan levels,
@@ -964,8 +983,8 @@ login crypto pinned to Mobius; datapack loaders in parallel.
 - #17 Classic leftovers: //playmovie+InMovie, //settruehero/true_hero, paged ave menu, SkillCoolTime reuse key.
 - Known gaps from test agents: symbol NpcInfo title (CT_0 usingServerSideTitle); Lethal single roll; pet
   get-item out of control → ActionFailed only.
-- Bigger later phases: skill engine parity (datapack branch started), the three flag-war clan halls
-  (Bandit Stronghold, Wild Beast Reserve, Rainbow Springs), 182 missing CT_0 quests + 163 to re-verify, AI scripts, config keys.
+- Bigger later phases: skill engine parity (datapack branch started), Rainbow Springs Château,
+  AI scripts, config keys.
 
 
 ## How to resume

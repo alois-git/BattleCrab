@@ -11,7 +11,7 @@ Status:
 - **missing**: nothing in BattleCrab yet.
 - **custom**: CT_0 custom/event content, off by default; lowest priority.
 
-Counts: classic 0, ct0 126, custom 22, missing 4.
+Counts: classic 0, ct0 128, custom 22, missing 2.
 
 BattleCrab scripts with **no CT_0 counterpart** (Classic-only, their html is
 not in the CT_0 dist, so their NPCs are silent): `cave_maiden.rs`
@@ -143,12 +143,12 @@ the Mammons now come from CT_0's `random_spawn`, see HANDOFF.) Delete each when 
 | `ai/others/WarriorFishingBlock.java` | 173 | missing | waits on fishing (the caught-fish monsters are never spawned) |
 | `ai/others/WarriorShouts.java` | 149 | ct0 | `scripts/monster_ais.rs` |
 | `ai/others/WyvernManager/WyvernManager.java` | 408 | ct0 | `scripts/wyvern_manager.rs` |
-| `conquerablehalls/BanditStronghold/BanditStronghold.java` | 1285 | missing |  |
+| `conquerablehalls/BanditStronghold/BanditStronghold.java` | 1285 | ct0 | `scripts/conquerable_halls.rs`, `game_loop/hall_siege/flag_war.rs` |
 | `conquerablehalls/DevastatedCastle/DevastatedCastle.java` | 186 | ct0 | `scripts/conquerable_halls.rs`, `game_loop/hall_siege/` |
 | `conquerablehalls/FortressOfResistance/FortressOfResistance.java` | 234 | ct0 | `scripts/conquerable_halls.rs`, `game_loop/hall_siege/` |
 | `conquerablehalls/FortressOfTheDead/FortressOfTheDead.java` | 238 | ct0 | `scripts/conquerable_halls.rs`, `game_loop/hall_siege/` |
 | `conquerablehalls/RainbowSpringsChateau/RainbowSpringsChateau.java` | 1514 | missing |  |
-| `conquerablehalls/WildBeastReserve/WildBeastReserve.java` | 1284 | missing |  |
+| `conquerablehalls/WildBeastReserve/WildBeastReserve.java` | 1284 | ct0 | `scripts/conquerable_halls.rs`, `game_loop/hall_siege/flag_war.rs` |
 | `custom/BankingAutoConvert.java` | 97 | custom |  |
 | `custom/DelevelManager/DelevelManager.java` | 112 | custom |  |
 | `custom/EchoCrystals/EchoCrystals.java` | 169 | custom |  |

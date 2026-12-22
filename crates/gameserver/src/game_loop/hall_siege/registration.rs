@@ -34,7 +34,7 @@ pub(crate) fn weekday_of(millis: i64) -> i64 {
 
 /// CT_0 `isClanBusy`: the clan attacks another hall, or takes part in a castle
 /// siege on the same weekday as this hall's.
-fn is_clan_busy(world: &World, clan_id: i32, hall_id: i32) -> bool {
+pub(super) fn is_clan_busy(world: &World, clan_id: i32, hall_id: i32) -> bool {
     if world
         .hall_sieges
         .values()

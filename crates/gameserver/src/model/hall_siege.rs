@@ -39,6 +39,42 @@ pub enum HallSiegeStep {
     PrepareOwner,
     Start,
     End,
+    /// A flag-war hall's battle, five minutes after `Start` opened the outer
+    /// doors.
+    Engage,
+    /// A flag-war hall's final round against the owner, five minutes after
+    /// the first round ended.
+    FinalRound,
+}
+
+/// One clan registered for a flag-war hall (CT_0 `ClanData`).
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct FlagWarClan {
+    /// The clan's flag NPC: a colour flag for a challenger, the winner's flag
+    /// for the owner.
+    pub flag: i32,
+    /// The warrior NPC the leader chose, 0 until chosen.
+    pub npc: i32,
+    /// The registered members (at most 18), the leader first.
+    pub players: Vec<i32>,
+    /// The flag and warrior standing now.
+    pub flag_oid: Option<i32>,
+    pub warrior_oid: Option<i32>,
+}
+
+/// The state of a flag-war hall's script (Bandit Stronghold, Wild Beast
+/// Reserve).
+#[derive(Debug, Clone, Default)]
+pub struct FlagWar {
+    /// The registered clans by clan id.
+    pub clans: BTreeMap<i32, FlagWarClan>,
+    /// The first round (challengers against each other) runs. CT_0 never
+    /// sets it; the port sets it when the battle starts.
+    pub first_phase: bool,
+    /// CT_0 `_winner`: starts as the owner at boot.
+    pub winner: i32,
+    /// The hall teleport zones whose 30-second teleport is pending.
+    pub pending_teleports: BTreeSet<i32>,
 }
 
 /// A siegable hall's siege.
@@ -77,6 +113,8 @@ pub struct HallSiege {
     /// Bumped whenever the siege timer is rescheduled, so a stale timer finds
     /// a different generation and does nothing (CT_0 `cancelSiegeTask`).
     pub timer_generation: u64,
+    /// Bandit Stronghold's and Wild Beast Reserve's script state.
+    pub flag_war: FlagWar,
 }
 
 impl HallSiege {

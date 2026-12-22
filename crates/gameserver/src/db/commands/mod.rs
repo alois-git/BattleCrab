@@ -374,6 +374,20 @@ pub(crate) async fn run(
                 owner_id,
                 next_siege_ms,
             } => residences::save_siegable_hall(&db, id, owner_id, next_siege_ms).await,
+            DbCommand::SaveFlagWarClan {
+                hall_id,
+                flag,
+                clan_id,
+            } => residences::save_flag_war_clan(&db, hall_id, flag, clan_id).await,
+            DbCommand::SaveFlagWarNpc { clan_id, npc } => {
+                residences::save_flag_war_npc(&db, clan_id, npc).await
+            }
+            DbCommand::SaveFlagWarMember {
+                hall_id,
+                clan_id,
+                object_id,
+            } => residences::save_flag_war_member(&db, hall_id, clan_id, object_id).await,
+            DbCommand::ClearFlagWar { hall_id } => residences::clear_flag_war(&db, hall_id).await,
             DbCommand::SaveHallSiegeAttackers { hall_id, clan_ids } => {
                 residences::save_hall_siege_attackers(&db, hall_id, &clan_ids).await
             }

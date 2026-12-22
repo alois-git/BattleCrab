@@ -18,12 +18,6 @@ const STONE: i32 = 8084;
 const TRAINER_LICENSE: i32 = 8293;
 const MIN_CLAN_LEVEL: i32 = 4;
 
-/// `BEAST_STRONGHOLD.isRegistering() && nextSiegeTime - now <= 2h`.
-/// TODO(clanhall-siege): CT_0 `CHSiegeManager.getSiegableHall(63)`. Until
-/// clan-hall sieges exist registration is never open.
-fn is_registration_open() -> bool {
-    false
-}
 
 /// When a clan member tames a beast, their leader gets a stone if they are near.
 pub(crate) fn on_beast_tamed(world: &mut World, tamer: i32) {
@@ -84,7 +78,7 @@ impl QuestScript for Q00655AGrandPlanForTamingWildBeasts {
                     htmltext = "35627-06.htm".into();
                 } else if ctx.clan_owns_hall() {
                     htmltext = "35627-04.htm".into();
-                } else if !is_registration_open() {
+                } else if !crate::game_loop::hall_siege::flag_war::wild_beast_registration_open(ctx.world) {
                     htmltext = "35627-07.htm".into();
                 } else {
                     htmltext = "35627-01.htm".into();

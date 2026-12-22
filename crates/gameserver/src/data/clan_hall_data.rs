@@ -109,6 +109,7 @@ fn blank(id: i32, name: &str, hall_type: ClanHallType) -> ClanHall {
         doors: Vec::new(),
         owner_restart: (0, 0, 0),
         banish: (0, 0, 0),
+        challenger_restarts: Vec::new(),
         owner_id: 0,
         paid_until: 0,
     }
@@ -144,10 +145,11 @@ pub fn load_clan_halls(file_path: &str) -> HashMap<i32, ClanHall> {
         }
     }
 
-    for (id, (restart, banish, _)) in parse_zones(file_path) {
+    for (id, (restart, banish, _, challengers)) in parse_zones(file_path) {
         if let Some(h) = out.get_mut(&id) {
             h.owner_restart = restart.unwrap_or_default();
             h.banish = banish.unwrap_or_default();
+            h.challenger_restarts = challengers;
         }
     }
     out
@@ -157,6 +159,7 @@ type ZoneInfo = (
     Option<(i32, i32, i32)>,
     Option<(i32, i32, i32)>,
     Vec<Polygon>,
+    Vec<(i32, i32, i32)>,
 );
 
 /// Hall id → (first owner-restart spawn, first banish spawn, polygons).
@@ -166,6 +169,7 @@ fn parse_zones(file_path: &str) -> HashMap<i32, ZoneInfo> {
     let mut hall: Option<i32> = None;
     let mut restart = None;
     let mut banish = None;
+    let mut challengers = Vec::new();
     let mut poly: Polygon = Vec::new();
     for event in xml::events(&content) {
         match event {
@@ -173,6 +177,7 @@ fn parse_zones(file_path: &str) -> HashMap<i32, ZoneInfo> {
                 hall = None;
                 restart = None;
                 banish = None;
+                challengers.clear();
                 poly.clear();
             }
             Event::End(e) if e.name().as_ref() == "zone" => {
@@ -181,6 +186,7 @@ fn parse_zones(file_path: &str) -> HashMap<i32, ZoneInfo> {
                     slot.0 = slot.0.or(restart);
                     slot.1 = slot.1.or(banish);
                     slot.2.push(std::mem::take(&mut poly));
+                    slot.3.append(&mut challengers);
                 }
             }
             Event::Empty(e) | Event::Start(e) => match e.name().as_ref() {
@@ -200,6 +206,7 @@ fn parse_zones(file_path: &str) -> HashMap<i32, ZoneInfo> {
                     match attr_str(&e, "type").as_deref() {
                         None => restart = restart.or(Some(p)),
                         Some("banish") => banish = banish.or(Some(p)),
+                        Some("challenger") => challengers.push(p),
                         Some(_) => {}
                     }
                 }
@@ -266,7 +273,7 @@ pub fn attach_agents(
                 }
                 let nearest = zones
                     .iter()
-                    .map(|(&id, (_, _, polys))| {
+                    .map(|(&id, (_, _, polys, _))| {
                         let d = polys
                             .iter()
                             .map(|p| distance_to((loc.x, loc.y), p))

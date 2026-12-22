@@ -428,6 +428,69 @@ pub(super) async fn save_hall_siege_attackers(
     );
 }
 
+pub(super) async fn save_flag_war_clan(db: &DatabaseConnection, hall_id: i32, flag: i32, clan_id: i32) {
+    warn_err(
+        entity::siegable_hall_flagwar_attackers::Entity::insert(
+            entity::siegable_hall_flagwar_attackers::ActiveModel {
+                hall_id: Set(hall_id),
+                flag: Set(flag),
+                npc: Set(0),
+                clan_id: Set(clan_id),
+            },
+        )
+        .exec(db)
+        .await,
+    );
+}
+
+/// CT_0 `UPDATE siegable_hall_flagwar_attackers SET npc = ? WHERE clan_id = ?`.
+pub(super) async fn save_flag_war_npc(db: &DatabaseConnection, clan_id: i32, npc: i32) {
+    warn_err(
+        entity::siegable_hall_flagwar_attackers::Entity::update_many()
+            .col_expr(
+                entity::siegable_hall_flagwar_attackers::Column::Npc,
+                Expr::value(npc),
+            )
+            .filter(entity::siegable_hall_flagwar_attackers::Column::ClanId.eq(clan_id))
+            .exec(db)
+            .await,
+    );
+}
+
+pub(super) async fn save_flag_war_member(
+    db: &DatabaseConnection,
+    hall_id: i32,
+    clan_id: i32,
+    object_id: i32,
+) {
+    warn_err(
+        entity::siegable_hall_flagwar_attackers_members::Entity::insert(
+            entity::siegable_hall_flagwar_attackers_members::ActiveModel {
+                hall_id: Set(hall_id),
+                clan_id: Set(clan_id),
+                object_id: Set(object_id),
+            },
+        )
+        .exec(db)
+        .await,
+    );
+}
+
+pub(super) async fn clear_flag_war(db: &DatabaseConnection, hall_id: i32) {
+    warn_err(
+        entity::siegable_hall_flagwar_attackers::Entity::delete_many()
+            .filter(entity::siegable_hall_flagwar_attackers::Column::HallId.eq(hall_id))
+            .exec(db)
+            .await,
+    );
+    warn_err(
+        entity::siegable_hall_flagwar_attackers_members::Entity::delete_many()
+            .filter(entity::siegable_hall_flagwar_attackers_members::Column::HallId.eq(hall_id))
+            .exec(db)
+            .await,
+    );
+}
+
 pub(super) async fn save_residence_function(
     db: &DatabaseConnection,
     residence_id: i32,

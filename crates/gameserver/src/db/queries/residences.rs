@@ -225,5 +225,13 @@ pub(crate) async fn load_hall_sieges(db: &DatabaseConnection) -> DbEvent {
             .all(db)
             .await
             .unwrap_or_default(),
+        flag_war_clans: entity::siegable_hall_flagwar_attackers::Entity::find()
+            .all(db)
+            .await
+            .unwrap_or_default(),
+        flag_war_members: entity::siegable_hall_flagwar_attackers_members::Entity::find()
+            .all(db)
+            .await
+            .unwrap_or_default(),
     }
 }

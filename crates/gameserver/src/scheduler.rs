@@ -626,6 +626,14 @@ pub enum ScheduledTask {
     },
     /// A hall script's own boss respawns (Fortress of Resistance's Nurka).
     HallSiegeBossRespawn { hall_id: i32 },
+    /// A flag-war clan's flag comes back; stale once the siege moved on.
+    FlagWarFlagRespawn {
+        hall_id: i32,
+        clan_id: i32,
+        generation: u64,
+    },
+    /// A flag-war hall teleporter moves the players in its zone.
+    HallTeleportZone { hall_id: i32, index: i32 },
     /// Open a new Lucky Lottery round (Java `Lottery.startLottery`, G26.5): begin
     /// selling + arm the stop-selling and draw timers. Singleton, so no key.
     LotteryStart,

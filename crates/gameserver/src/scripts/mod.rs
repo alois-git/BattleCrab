@@ -973,6 +973,8 @@ pub fn build_registry(soul_crystal_npc_ids: Vec<i32>, berserker_kill_ids: Vec<i3
         Arc::new(conquerable_halls::DevastatedCastle),
         Arc::new(conquerable_halls::FortressOfResistance),
         Arc::new(conquerable_halls::FortressOfTheDead),
+        Arc::new(conquerable_halls::BANDIT_STRONGHOLD_SCRIPT),
+        Arc::new(conquerable_halls::WILD_BEAST_RESERVE_SCRIPT),
         Arc::new(rooney::Rooney),
         Arc::new(rafforty::Rafforty),
         Arc::new(vervato::Vervato),
