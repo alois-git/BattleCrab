@@ -93,7 +93,6 @@ pub mod item_auction_bid;
 pub mod item_augmentations;
 pub mod item_elementals;
 pub mod item_variables;
-pub mod item_variations;
 pub mod items;
 pub mod itemsonground;
 pub mod lottery;

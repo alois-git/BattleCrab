@@ -190,7 +190,6 @@ async fn entities_match_the_migrated_schema() {
         item_augmentations,
         item_elementals,
         item_variables,
-        item_variations,
         items,
         itemsonground,
         lottery,

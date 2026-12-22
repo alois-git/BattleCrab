@@ -89,7 +89,6 @@ pub use super::item_auction_bid::Entity as ItemAuctionBid;
 pub use super::item_augmentations::Entity as ItemAugmentations;
 pub use super::item_elementals::Entity as ItemElementals;
 pub use super::item_variables::Entity as ItemVariables;
-pub use super::item_variations::Entity as ItemVariations;
 pub use super::items::Entity as Items;
 pub use super::itemsonground::Entity as Itemsonground;
 pub use super::lottery::Entity as Lottery;
