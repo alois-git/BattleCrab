@@ -207,9 +207,14 @@ pub(crate) fn on_packet(world: &mut World, client_id: u32, data: Vec<u8>) {
         | cop::GAME_GUARD_REPLY
         | cop::REQUEST_SURRENDER_PERSONALLY
         | cop::REQUEST_BUY_PROCURE => {}
-        // RequestReply{Start,Stop,Surrender}PledgeWar: each returns at once
-        // unless `getActiveRequester()` is set, which the clan-war path never
-        // does (see `network::client_packets`).
+        // RequestReply{Start,Stop,Surrender}PledgeWar are ignored on purpose,
+        // a deliberate difference from CT_0. They answer a "do you accept?"
+        // question the server never asks: declaring, stopping and
+        // surrendering act at once. CT_0 still runs them on whoever has a
+        // request pending with the player, a party or trade invite included,
+        // with no check. A forged "yes" to a party invite would make the
+        // inviter's clan declare (or stop) war on the player's clan, and a
+        // clanless inviter makes the Java throw.
         cop::REQUEST_REPLY_START_PLEDGE_WAR
         | cop::REQUEST_REPLY_STOP_PLEDGE_WAR
         | cop::REQUEST_REPLY_SURRENDER_PLEDGE_WAR => {}

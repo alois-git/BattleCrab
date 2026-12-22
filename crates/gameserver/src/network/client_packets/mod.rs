@@ -16,10 +16,11 @@
 //! - `REQUEST_SURRENDER_PERSONALLY` (0x69), `REQUEST_BUY_PROCURE` (0xC3) —
 //!   `null` handlers in `ClientPackets`.
 //! - `REQUEST_REPLY_START_PLEDGE_WAR` (0x4E), `REQUEST_REPLY_STOP_PLEDGE_WAR`
-//!   (0x50), `REQUEST_REPLY_SURRENDER_PLEDGE_WAR` (0x52) — all three return
-//!   immediately unless `getActiveRequester()` is set, and nothing in the
-//!   clan-war path ever sets it. The war declarations act unilaterally (see
-//!   [`crate::game_loop::clans::wars`]).
+//!   (0x50), `REQUEST_REPLY_SURRENDER_PLEDGE_WAR` (0x52) — ignored on
+//!   purpose, unlike CT_0, where they act on any pending request (a party or
+//!   trade invite too) without checks. The server never asks the question
+//!   they answer: war declarations act at once (see
+//!   [`crate::game_loop::clans::wars`] and the comment in the dispatcher).
 
 pub mod combat;
 pub mod commerce;
