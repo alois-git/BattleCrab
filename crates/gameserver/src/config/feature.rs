@@ -61,6 +61,20 @@ pub struct FeatureConfig {
     pub seven_signs_dawn_ticket_quantity: i32,
     pub seven_signs_dawn_ticket_price: i64,
     pub seven_signs_dawn_ticket_bundle: i32,
+    /// `AltFestival*`: the Festival of Darkness. Times are in milliseconds,
+    /// the spawn and swarm moments counted from the festival's start.
+    pub festival_min_players: i32,
+    pub festival_manager_start_ms: i64,
+    pub festival_length_ms: i64,
+    pub festival_cycle_length_ms: i64,
+    pub festival_first_spawn_ms: i64,
+    pub festival_first_swarm_ms: i64,
+    pub festival_second_spawn_ms: i64,
+    pub festival_second_swarm_ms: i64,
+    pub festival_chest_spawn_ms: i64,
+    /// `FestivalOfDarknessWin`: clan reputation for each member of a level
+    /// range's best party.
+    pub festival_win_reputation: i32,
     /// The castle-function fees (`Castle<X>FunctionFeeRatio` / `…FeeLvl1/2`,
     /// Java `CS_*_FEE*`): rental cost per period, per function level. Ratios
     /// are in milliseconds (the dist ships 7 days for every castle function).
@@ -147,6 +161,16 @@ impl Default for FeatureConfig {
             seven_signs_dawn_ticket_quantity: 300,
             seven_signs_dawn_ticket_price: 1000,
             seven_signs_dawn_ticket_bundle: 10,
+            festival_min_players: 5,
+            festival_manager_start_ms: 120_000,
+            festival_length_ms: 1_200_000,
+            festival_cycle_length_ms: 3_600_000,
+            festival_first_spawn_ms: 120_000,
+            festival_first_swarm_ms: 300_000,
+            festival_second_spawn_ms: 540_000,
+            festival_second_swarm_ms: 720_000,
+            festival_chest_spawn_ms: 900_000,
+            festival_win_reputation: 200,
             cs_tele_fee_ratio: 604_800_000,
             cs_tele_fee: [1000, 10000],
             cs_support_fee_ratio: 604_800_000,
@@ -264,6 +288,16 @@ impl FeatureConfig {
             )),
             seven_signs_dawn_ticket_bundle: p
                 .get_int("SevenSignsDawnTicketBundle", d.seven_signs_dawn_ticket_bundle),
+            festival_min_players: p.get_int("AltFestivalMinPlayer", d.festival_min_players),
+            festival_manager_start_ms: p.get_long("AltFestivalManagerStart", d.festival_manager_start_ms),
+            festival_length_ms: p.get_long("AltFestivalLength", d.festival_length_ms),
+            festival_cycle_length_ms: p.get_long("AltFestivalCycleLength", d.festival_cycle_length_ms),
+            festival_first_spawn_ms: p.get_long("AltFestivalFirstSpawn", d.festival_first_spawn_ms),
+            festival_first_swarm_ms: p.get_long("AltFestivalFirstSwarm", d.festival_first_swarm_ms),
+            festival_second_spawn_ms: p.get_long("AltFestivalSecondSpawn", d.festival_second_spawn_ms),
+            festival_second_swarm_ms: p.get_long("AltFestivalSecondSwarm", d.festival_second_swarm_ms),
+            festival_chest_spawn_ms: p.get_long("AltFestivalChestSpawn", d.festival_chest_spawn_ms),
+            festival_win_reputation: p.get_int("FestivalOfDarknessWin", d.festival_win_reputation),
             complete_academy_min_points: p
                 .get_int("CompleteAcademyMinPoints", d.complete_academy_min_points),
             complete_academy_max_points: p

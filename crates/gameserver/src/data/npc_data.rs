@@ -1003,6 +1003,12 @@ fn finish_template(mut t: NpcTemplate, out: &mut HashMap<i32, NpcTemplate>) {
     if t.base_walk_spd <= 0.1 {
         t.can_move = true;
     }
+    // CT_0 `FestivalMonster` overrides `isAggressive` to true and
+    // `hasRandomAnimation` to false, whatever its template says.
+    if t.type_name == "FestivalMonster" {
+        t.is_aggressive = true;
+        t.random_animation = false;
+    }
     out.insert(t.id, t);
 }
 

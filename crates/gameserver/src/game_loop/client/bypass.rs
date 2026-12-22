@@ -327,6 +327,12 @@ fn npc_bypass(
         return;
     }
     let raw_verb = command.split(' ').next().unwrap_or("");
+    // CT_0's `Festival` bypass handler, for the festival guides and witches.
+    if crate::game_loop::seven_signs::festival::guide::is_festival_link(raw_verb)
+        && crate::game_loop::seven_signs::festival::guide::npc_bypass(world, client_id, object_id, npc_object_id, command)
+    {
+        return;
+    }
     // `BypassHandler` registers every handler verb lower-cased *and* lower-cases
     // the incoming one before the map lookup, so the whole `bypasshandlers/` set
     // is case-insensitive in Java — and the dist leans on it. Fold any casing

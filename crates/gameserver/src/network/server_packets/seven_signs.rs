@@ -4,11 +4,9 @@ use commons::network::PacketWriter;
 
 use super::opcodes;
 use super::sm_ids;
+use crate::model::festival::{FestivalState, LEVEL_SCORES};
 use crate::model::seven_signs::{Cabal, Period, Seal, SevenSignsState, java_round};
 
-/// The points each festival level awards its winner (Java
-/// `SevenSignsFestival.FESTIVAL_LEVEL_SCORES`).
-const FESTIVAL_LEVEL_SCORES: [i32; 5] = [60, 70, 100, 120, 150];
 /// The vote share the winning side needs to claim a seal, and an owner needs
 /// to keep one.
 const CLAIM_PERCENT: i32 = 35;
@@ -17,14 +15,14 @@ const RETAIN_PERCENT: i32 = 10;
 /// CT_0 `SSQStatus` — one page of the Seven Signs record: 1 the overview and
 /// the player's own record, 2 the festival high scores, 3 the seal votes, 4 the
 /// predicted seal owners.
-pub fn ssq_status(state: &SevenSignsState, char_id: i32, page: u8) -> Vec<u8> {
+pub fn ssq_status(state: &SevenSignsState, festival: &FestivalState, char_id: i32, page: u8) -> Vec<u8> {
     let mut w = PacketWriter::new();
     w.write_u8(opcodes::SSQ_STATUS);
     w.write_u8(page);
     w.write_u8(state.period as u8);
     match page {
         1 => write_overview(&mut w, state, char_id),
-        2 => write_festival_scores(&mut w),
+        2 => write_festival_scores(&mut w, festival),
         3 => write_seal_votes(&mut w, state),
         4 => write_seal_predictions(&mut w, state),
         _ => {}
@@ -79,18 +77,22 @@ fn write_overview(w: &mut PacketWriter, state: &SevenSignsState, char_id: i32) {
     }
 }
 
-/// The festival high scores. The Festival of Darkness is not ported, so every
-/// score is Java's blank entry: 0 points and one empty name.
-fn write_festival_scores(w: &mut PacketWriter) {
+/// Each level range's best score of the cycle per side, with its party. A
+/// blank record gives one empty name, as in CT_0.
+fn write_festival_scores(w: &mut PacketWriter, festival: &FestivalState) {
     w.write_i16(1);
-    w.write_u8(FESTIVAL_LEVEL_SCORES.len() as u8);
-    for (index, level_score) in FESTIVAL_LEVEL_SCORES.iter().enumerate() {
-        w.write_u8(index as u8 + 1);
+    w.write_u8(LEVEL_SCORES.len() as u8);
+    for (festival_id, level_score) in LEVEL_SCORES.iter().enumerate() {
+        w.write_u8(festival_id as u8 + 1);
         w.write_i32(*level_score);
-        for _side in [Cabal::Dusk, Cabal::Dawn] {
-            w.write_i32(0);
-            w.write_u8(1);
-            w.write_string("");
+        for side in [Cabal::Dusk, Cabal::Dawn] {
+            let record = festival.highest_record(side, festival_id);
+            w.write_i32(record.score as i32);
+            let members: Vec<&str> = record.members.split(',').collect();
+            w.write_u8(members.len() as u8);
+            for member in members {
+                w.write_string(member);
+            }
         }
     }
 }

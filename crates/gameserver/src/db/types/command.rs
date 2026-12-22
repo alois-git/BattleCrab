@@ -433,6 +433,10 @@ pub enum DbCommand {
     SaveSevenSignsPlayers {
         players: Vec<models::entity::seven_signs::Model>,
     },
+    /// `SevenSignsFestival.saveFestivalData` — upsert every festival record.
+    SaveSevenSignsFestival {
+        rows: Vec<models::entity::seven_signs_festival::Model>,
+    },
     /// `Hero.computeNewHeroes` — replace the `heroes` table with the new crown
     /// (all `played = 1`, `claimed = 'false'`).
     SaveHeroes {

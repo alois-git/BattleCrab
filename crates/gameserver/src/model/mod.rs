@@ -32,6 +32,7 @@ pub mod punishment;
 pub mod quest;
 pub mod shortcut;
 pub mod auto_spawn;
+pub mod festival;
 pub mod seven_signs;
 pub mod siege;
 pub mod skill;

@@ -157,6 +157,8 @@ pub enum DbEvent {
     SevenSignsLoaded {
         status: Option<models::entity::seven_signs_status::Model>,
         players: Vec<models::entity::seven_signs::Model>,
+        /// `SevenSignsFestival.restoreFestivalData`'s records.
+        festival: Vec<models::entity::seven_signs_festival::Model>,
     },
     /// `AutoSpawnHandler.restoreSpawnData`: the `random_spawn` groups and
     /// their `random_spawn_loc` locations, loaded at boot.

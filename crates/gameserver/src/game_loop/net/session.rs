@@ -117,10 +117,9 @@ pub(crate) fn handle_net_event(world: &mut World, event: NetEvent) {
 /// the one member of the GM-restriction family that is not about
 /// `PlayerCondOverride`.
 fn can_logout(world: &World, object_id: i32) -> bool {
-    if !crate::game_loop::combat::has_attack_stance(world, object_id) {
-        return true;
-    }
-    world.cfg.general.gm_restart_fighting && crate::game_loop::helpers::is_gm(world, object_id)
+    let fighting = crate::game_loop::combat::has_attack_stance(world, object_id)
+        && !(world.cfg.general.gm_restart_fighting && crate::game_loop::helpers::is_gm(world, object_id));
+    !fighting && crate::game_loop::seven_signs::festival::may_leave_world(world, object_id, false)
 }
 
 /// Port of `clientpackets/RequestRestart.runImpl`: save + leave the world, drop
@@ -130,8 +129,16 @@ pub(crate) fn handle_request_restart(world: &mut World, client_id: u32) {
     let Some(ClientSession::InGame(s)) = world.clients.get(&client_id) else {
         return; // Java gates by IN_GAME
     };
+    // `RequestRestart`'s own festival check comes before `canLogout`, which
+    // checks again: a participant's party hears of the leave twice.
+    let player = s.player_object_id();
+    if !crate::game_loop::seven_signs::festival::may_leave_world(world, player, true) {
+        s.send(server_packets::restart_response(false));
+        s.send(server_packets::action_failed());
+        return;
+    }
     // `!canLogout()` → RestartResponse.FALSE + ActionFailed, keep the player in.
-    if !can_logout(world, s.player_object_id()) {
+    if !can_logout(world, player) {
         s.send(server_packets::restart_response(false));
         s.send(server_packets::action_failed());
         return;

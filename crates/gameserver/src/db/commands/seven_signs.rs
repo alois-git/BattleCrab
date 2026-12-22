@@ -43,3 +43,24 @@ pub(super) async fn save_players(
         );
     }
 }
+
+/// `SevenSignsFestival.saveFestivalData`: each record, inserted the first
+/// time.
+pub(super) async fn save_festival(
+    db: &DatabaseConnection,
+    rows: Vec<entity::seven_signs_festival::Model>,
+) {
+    use entity::seven_signs_festival::Column;
+    for row in rows {
+        warn_err(
+            entity::seven_signs_festival::Entity::insert(row.into_active_model())
+                .on_conflict(
+                    OnConflict::columns([Column::FestivalId, Column::Cabal, Column::Cycle])
+                        .update_columns([Column::Date, Column::Score, Column::Members])
+                        .to_owned(),
+                )
+                .exec(db)
+                .await,
+        );
+    }
+}

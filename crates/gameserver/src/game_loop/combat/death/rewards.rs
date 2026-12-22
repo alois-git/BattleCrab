@@ -136,6 +136,7 @@ pub(crate) fn calculate_rewards(world: &mut World, npc_oid: i32, killer_oid: i32
             .has_component::<Player>(&killer_oid)
             .then_some(killer_oid)
     });
+    crate::game_loop::seven_signs::festival::on_monster_killed(world, npc_oid, looter);
     if let Some(looter) = looter {
         // `doItemDrop`: a mob that died spoiled rolls its `<spoil>` list into
         // the sweep loot (`DropType.SPOIL`), stashed on the corpse until a
@@ -1102,8 +1103,10 @@ pub(crate) fn on_die_drop_item(world: &mut World, victim_oid: i32, killer_oid: i
                 r.karma_rate_drop_equip_weapon,
                 r.karma_drop_limit,
             )
-        } else if crate::game_loop::combat::is_npc_oid(killer_oid) && level > 4 {
-            // Java's `!isFestivalParticipant()` leg waits for the festival port.
+        } else if crate::game_loop::combat::is_npc_oid(killer_oid)
+            && level > 4
+            && !crate::game_loop::seven_signs::festival::is_participant(world, victim_oid)
+        {
             (
                 r.player_rate_drop,
                 r.player_rate_drop_item,

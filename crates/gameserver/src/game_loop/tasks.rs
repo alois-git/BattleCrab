@@ -437,6 +437,12 @@ pub(crate) fn apply_due_tasks(world: &mut World) {
                 crate::game_loop::auto_spawn::handle_spawn(world, group, generation)
             }
             ScheduledTask::AutoDespawn { group } => crate::game_loop::auto_spawn::despawn(world, group),
+            ScheduledTask::FestivalStep { step, generation } => {
+                crate::game_loop::seven_signs::festival::handle_step(world, step, generation)
+            }
+            ScheduledTask::FestivalRespawn { arena, spot, generation } => {
+                crate::game_loop::seven_signs::festival::handle_respawn(world, arena, spot, generation)
+            }
             ScheduledTask::LotteryStart => lottery::open_round(world),
             ScheduledTask::LotteryStopSelling => lottery::stop_selling(world),
             ScheduledTask::LotteryFinish => lottery::finish_begin(world),

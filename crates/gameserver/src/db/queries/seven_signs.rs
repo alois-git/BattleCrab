@@ -18,7 +18,15 @@ pub(crate) async fn load_seven_signs(db: &DatabaseConnection) -> DbEvent {
         .await
         .ok()
         .flatten();
-    DbEvent::SevenSignsLoaded { status, players }
+    let festival = entity::seven_signs_festival::Entity::find()
+        .all(db)
+        .await
+        .unwrap_or_default();
+    DbEvent::SevenSignsLoaded {
+        status,
+        players,
+        festival,
+    }
 }
 
 /// `AutoSpawnHandler.restoreSpawnData`: the timed spawns the Seven Signs
