@@ -290,6 +290,81 @@ impl SevenSignsState {
     }
 }
 
+/// The three seal stones: item id, contribution points and the Ancient Adena
+/// each is worth (Java `SEAL_STONE_*` and `*_CONTRIB_POINTS`, which agree).
+pub const BLUE_SEAL_STONE: i32 = 6360;
+pub const GREEN_SEAL_STONE: i32 = 6361;
+pub const RED_SEAL_STONE: i32 = 6362;
+pub const BLUE_STONE_POINTS: i64 = 3;
+pub const GREEN_STONE_POINTS: i64 = 5;
+pub const RED_STONE_POINTS: i64 = 10;
+
+/// Java `calcContributionScore` and `calcAncientAdenaReward`: a stone is worth
+/// as many points as Ancient Adena.
+pub fn stone_value(blue: i64, green: i64, red: i64) -> i64 {
+    blue * BLUE_STONE_POINTS + green * GREEN_STONE_POINTS + red * RED_STONE_POINTS
+}
+
+impl SevenSignsState {
+    /// Java `setPlayerInfo`: sign a player up for `cabal` and `seal`, keeping
+    /// any stones and Ancient Adena left from earlier cycles, and count the
+    /// vote. Returns true when the player had no row yet.
+    pub fn sign_up(&mut self, char_id: i32, cabal: Cabal, seal: Seal) -> bool {
+        let is_new = !self.players.contains_key(&char_id);
+        let player = self.players.entry(char_id).or_default();
+        player.cabal = cabal;
+        player.seal = seal as i32;
+        // Java counts the vote for Dusk whenever the side is not "dawn".
+        if cabal == Cabal::Dawn {
+            self.dawn_seal_votes[seal.index()] += 1;
+        } else {
+            self.dusk_seal_votes[seal.index()] += 1;
+        }
+        is_new
+    }
+
+    /// Java `addPlayerStoneContrib`: record turned-in stones and add their
+    /// points to the player's side. Returns the points they were worth, or
+    /// `None` when they would take the player past `max_contribution`.
+    pub fn add_stone_contribution(
+        &mut self,
+        char_id: i32,
+        blue: i32,
+        green: i32,
+        red: i32,
+        max_contribution: i64,
+    ) -> Option<i64> {
+        let points = stone_value(blue.into(), green.into(), red.into());
+        let player = self.players.get_mut(&char_id)?;
+        if player.contribution_score + points > max_contribution {
+            return None;
+        }
+        player.blue_stones += blue;
+        player.green_stones += green;
+        player.red_stones += red;
+        player.ancient_adena_amount += points;
+        player.contribution_score += points;
+        match player.cabal {
+            Cabal::Dawn => self.dawn_stone_score += points,
+            Cabal::Dusk => self.dusk_stone_score += points,
+            Cabal::None => {}
+        }
+        Some(points)
+    }
+
+    /// Java `getAncientAdenaReward(objectId, true)`: hand out the Ancient Adena
+    /// the player's turned-in stones earned and clear the stones.
+    pub fn take_ancient_adena_reward(&mut self, char_id: i32) -> Option<i64> {
+        let player = self.players.get_mut(&char_id)?;
+        let reward = player.ancient_adena_amount;
+        player.red_stones = 0;
+        player.green_stones = 0;
+        player.blue_stones = 0;
+        player.ancient_adena_amount = 0;
+        Some(reward)
+    }
+}
+
 /// Java's `Math.round(float)`: halves round up, toward positive infinity.
 pub fn java_round(value: f32) -> i32 {
     (value + 0.5).floor() as i32

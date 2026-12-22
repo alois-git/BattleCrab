@@ -739,14 +739,18 @@ pub(crate) fn show_chat_window(world: &mut World, client_id: u32, npc_object_id:
     if !t.talkable {
         return;
     }
-    // `showChatWindow`'s karma gate, before anything else it does. Java
-    // writes it as an `if / else if` chain over the config-and-type pairs, but
-    // an NPC has exactly one type, so a match over the type is the same thing
-    // and says so more plainly.
     let viewer_oid = match world.clients.get(&client_id) {
         Some(crate::session::ClientSession::InGame(s)) => s.player_object_id(),
         _ => 0,
     };
+    // `DawnPriest` / `DuskPriest` replace the whole window, karma gate included.
+    if crate::game_loop::seven_signs::priests::show_chat_window(world, client_id, viewer_oid, npc_object_id) {
+        return;
+    }
+    // `showChatWindow`'s karma gate, before anything else it does. Java
+    // writes it as an `if / else if` chain over the config-and-type pairs, but
+    // an NPC has exactly one type, so a match over the type is the same thing
+    // and says so more plainly.
     let karma = world
         .objects
         .get_component::<model::Player>(&viewer_oid)
