@@ -579,11 +579,12 @@ fn spawn_npc_entity(
             crate::model::components::skills::Buffs::default(),
         ),
     );
-    // `onSpawn` hook (Java `Quest.notifySpawn` via `addSpawnId`) — fires for
-    // the boot pass and every respawn alike.
-    quests::notify_spawn(world, object_id, npc_id);
     world.npcs_by_id.entry(npc_id).or_default().push(object_id);
-    Some(object_id)
+    // `onSpawn` hook (Java `Quest.notifySpawn` via `addSpawnId`) — fires for
+    // the boot pass and every respawn alike, once the NPC is in the world, so
+    // a script may delete it there.
+    quests::notify_spawn(world, object_id, npc_id);
+    world.objects.contains_id(&object_id).then_some(object_id)
 }
 
 /// `NpcSpawnTemplate.getSpawnLocation`, minus the unused zone/banned-territory

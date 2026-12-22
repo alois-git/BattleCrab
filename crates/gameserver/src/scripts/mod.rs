@@ -58,6 +58,7 @@ mod manor_manager;
 mod rafforty;
 mod rooney;
 mod siege_guards;
+mod venom;
 mod vervato;
 mod hot_springs;
 mod mammons;
@@ -960,6 +961,7 @@ pub fn build_registry(soul_crystal_npc_ids: Vec<i32>, berserker_kill_ids: Vec<i3
         Arc::new(rooney::Rooney),
         Arc::new(rafforty::Rafforty),
         Arc::new(vervato::Vervato),
+        Arc::new(venom::Venom::default()),
     ];
     QuestRegistry::new(scripts)
 }

@@ -11,7 +11,7 @@ Status:
 - **missing**: nothing in BattleCrab yet.
 - **custom**: CT_0 custom/event content, off by default; lowest priority.
 
-Counts: classic 0, ct0 108, custom 22, missing 22.
+Counts: classic 0, ct0 109, custom 22, missing 21.
 
 BattleCrab scripts with **no CT_0 counterpart** (Classic-only, their html is
 not in the CT_0 dist, so their NPCs are silent; HuntingGroundsTeleport,
@@ -49,7 +49,7 @@ GatekeeperSpirit and the Seven Signs NPCs wait for the Seven Signs system): `cav
 | `ai/areas/PrimevalIsle/ElrokiTeleporters/ElrokiTeleporters.java` | 103 | ct0 | `scripts/elroki_teleporters.rs` |
 | `ai/areas/PrimevalIsle/PrimevalIsle.java` | 412 | ct0 | `scripts/primeval_isle.rs` |
 | `ai/areas/PrimevalIsle/Vervato/Vervato.java` | 201 | ct0 | `scripts/vervato.rs` |
-| `ai/areas/Rune/RuneCastle/Venom/Venom.java` | 520 | missing | `scripts/q00324_sweetest_venom.rs`, `scripts/q00335_the_song_of_the_hunter.rs` |
+| `ai/areas/Rune/RuneCastle/Venom/Venom.java` | 520 | ct0 | `scripts/venom.rs` |
 | `ai/areas/Rune/ValleyOfSaints/SplendorNinjas.java` | 138 | ct0 | `scripts/area_ais.rs` |
 | `ai/areas/TowerOfInsolence/ToIVortex/ToIVortex.java` | 162 | ct0 | `scripts/misc_npcs.rs` |
 | `ai/areas/VarkaSilenosBarracks/VarkaSilenosSupport/VarkaSilenosSupport.java` | 279 | ct0 | `scripts/tribe_support.rs` |

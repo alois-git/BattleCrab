@@ -593,6 +593,33 @@ fn notify_global(
     }
 }
 
+/// `ON_CASTLE_SIEGE_START`, at the end of `siege::start_siege`.
+pub(crate) fn notify_castle_siege_start(world: &mut World, castle_id: i32) {
+    notify_siege_listeners(world, castle_id, |script, ctx| script.on_castle_siege_start(ctx, castle_id));
+}
+
+/// `ON_CASTLE_SIEGE_FINISH`, at the end of `siege::end_siege`.
+pub(crate) fn notify_castle_siege_finish(world: &mut World, castle_id: i32) {
+    notify_siege_listeners(world, castle_id, |script, ctx| script.on_castle_siege_finish(ctx, castle_id));
+}
+
+fn notify_siege_listeners(
+    world: &mut World,
+    castle_id: i32,
+    notify: impl Fn(&Arc<dyn QuestScript>, &mut QuestCtx),
+) {
+    let registry = world.quests.clone();
+    for name in registry.names() {
+        let Some(script) = registry.by_name(name) else {
+            continue;
+        };
+        if script.siege_castles().contains(&castle_id) {
+            let mut ctx = QuestCtx::new(world, 0, 0, 0, script.clone());
+            notify(&script, &mut ctx);
+        }
+    }
+}
+
 /// The `ON_PLAYER_ITEM_PICKUP` notification (fired from
 /// `ground_items::pickup_ground_item` after the give).
 pub(crate) fn notify_item_pickup(world: &mut World, client_id: u32, player: i32, item_id: i32) {

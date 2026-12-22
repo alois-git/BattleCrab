@@ -425,6 +425,30 @@ Merged into `pure-interlude` (each from an agent worktree branch, then verified:
   value holds the payer). Kept from CT_0: skill 5121 has no hit time, so
   the bodies move on the next tick; the payer's own body counts too, and a
   dead member of a party the payer left after paying is not moved.
+- AI/NPC: Venom ported (branch `npc-venom`, 5 tests in
+  `game_loop/tests/venom_tests.rs`). Massymore (35506) teleports players
+  into the prison in the 24 hours before Rune's siege; during the siege
+  Venom casts Venom Teleport / Range Teleport on attackers (sending them to
+  one of the places around the castle), takes the throne once at most one
+  control tower stands and is brought back if he leaves the siege zone;
+  killed outside a siege he leaves a Teleportation Cubic for two minutes;
+  `VenomStatus` (global variable) keeps him and Massymore away until the
+  siege ends. New engine pieces: `QuestScript::siege_castles` with
+  `on_castle_siege_start` / `on_castle_siege_finish` (fired at the end of
+  `siege::start_siege` / `end_siege`), and `onSpawn` now runs after the NPC
+  is in `npcs_by_id`, so a script can delete it there.
+  Different from CT_0 (content lock): on CT_0 nothing ever spawns Venom —
+  his spawn line is commented out "spawned by the Venom script", but the
+  script only spawns him in `changeLocation(PRISON)`, which runs only for a
+  living Venom. Here he spawns in the dungeon at boot (and deletes himself
+  if `VenomStatus` is DEAD), and the siege end marks him alive first and
+  then always brings him back, spawning a new one if he is dead.
+  Kept from CT_0: Range Teleport measures the 250 range to the marked
+  players from where the main target has just landed, so it rarely takes
+  anyone along; the last of the 12 teleport places is never picked
+  (`getRandom(11)`); while `VenomStatus` is DEAD Massymore deletes himself
+  on every respawn. Not ported: `disableSkill`/`enableSkill` of 4995/4996
+  (the script only casts them during a siege anyway) and `isTeleporting`.
 - Next: the rest of the AI inventory (missing first, then re-ports of the
   Classic ones), then the missing systems below, one agent at a time.
   `dist/game/config` is still BattleCrab's Classic set: e.g.
