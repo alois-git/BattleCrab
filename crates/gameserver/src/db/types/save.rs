@@ -116,6 +116,8 @@ pub struct PlayerSnapshot {
     pub exp_before_death: i64,
     /// `characters.nobless` — Olympiad nobless, toggled by `//setnoble`.
     pub noble: bool,
+    /// `characters.isin7sdungeon`.
+    pub in_seven_signs_dungeon: bool,
 }
 
 impl PlayerSnapshot {
@@ -165,6 +167,7 @@ impl PlayerSnapshot {
                 0
             },
             noble: p.is_noble,
+            in_seven_signs_dungeon: p.in_seven_signs_dungeon,
         }
     }
 }

@@ -104,6 +104,8 @@ pub struct CharData {
     pub pccafe_points: i32,
     /// `characters.newbie` (CT_0 `Player._newbie`).
     pub newbie: bool,
+    /// `characters.isin7sdungeon` (CT_0 `Player._isIn7sDungeon`).
+    pub in_seven_signs_dungeon: bool,
     /// Account-scoped `account_gsdata` "PRIME_POINTS" (NCoin balance). Loaded at
     /// selection alongside the character row; not a `characters` column.
     pub prime_points: i32,

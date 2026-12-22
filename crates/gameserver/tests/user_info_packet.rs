@@ -65,6 +65,7 @@ async fn user_info_test() {
         vitality_points: 0,
         pccafe_points: 0,
         newbie: false,
+        in_seven_signs_dungeon: false,
         pc_cafe_seq: 0,
         prime_points: 0,
         fame: 0,

@@ -354,6 +354,9 @@ pub(crate) fn spawn_one(
     // rather than in `spawn_npc_entity` so a minion that itself declares
     // minions can't recurse — minions are placed through `spawn_npc_at`,
     // which deliberately doesn't run this.
+    if let Some(npc) = world.objects.get_component_mut::<Npc>(&oid) {
+        npc.spawn_template = Some(spawn_idx);
+    }
     // `SpawnTemplate.notifySpawnNpc` — the template's own `ai=` script
     // (`NoRandomActivity` pins its NPCs down).
     spawn_scripts::apply_spawn_ai(world, oid, spawn_idx);
@@ -364,6 +367,13 @@ pub(crate) fn spawn_one(
     minions::spawn_minions(world, oid);
     announce_boss_spawn(world, oid);
     Some(oid)
+}
+
+/// Java `npc.getParameters().getString(name)` for a spawn-template
+/// parameter: `None` for an NPC that did not come from the spawn files.
+pub(crate) fn spawn_parameter<'a>(world: &'a World, npc_oid: i32, name: &str) -> Option<&'a str> {
+    let index = world.objects.get_component::<Npc>(&npc_oid)?.spawn_template?;
+    world.data.spawn_data.spawns.get(index)?.parameters.get(name).map(String::as_str)
 }
 
 /// Runtime spawn of a single NPC at an explicit location with no respawn and no
@@ -512,6 +522,7 @@ fn spawn_npc_entity(
         respawn_random_secs,
         spawn_loc: (x, y, z),
         spawn_ref,
+        spawn_template: None,
         chase_range,
         can_return_to_spawn_point: true,
         core_ai_disabled: false,

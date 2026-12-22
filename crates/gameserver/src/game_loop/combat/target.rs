@@ -850,7 +850,7 @@ fn load_chat_window_html(
     let dir = match type_name {
         "Merchant" => Some("merchant"),
         "Fisherman" => Some("fisherman"),
-        "Teleporter" => Some("teleporter"),
+        "Teleporter" | "DungeonGatekeeper" => Some("teleporter"),
         "Warehouse" => Some("warehouse"),
         "Guard" => Some("guard"),
         "PetManager" => Some("petmanager"),

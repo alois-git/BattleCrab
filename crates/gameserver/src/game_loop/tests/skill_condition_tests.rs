@@ -279,7 +279,7 @@ fn the_recall_gate_refuses_each_state_with_javas_message_and_order() {
     // A healthy party member passes — the zero case, without which every
     // assertion below would hold for a gate that refused unconditionally.
     let mut world = world_with_member();
-    assert!(check_summon_target_status(&world, MEMBER).is_none());
+    assert!(check_summon_target_status(&world, MEMBER, CASTER).is_none());
 
     // Dead.
     world
@@ -288,7 +288,7 @@ fn the_recall_gate_refuses_each_state_with_javas_message_and_order() {
         .unwrap()
         .dead = true;
     assert_eq!(
-        check_summon_target_status(&world, MEMBER).map(|(id, _)| id),
+        check_summon_target_status(&world, MEMBER, CASTER).map(|(id, _)| id),
         Some(sm_ids::S1_IS_DEAD_AT_THE_MOMENT_AND_CANNOT_BE_SUMMONED)
     );
 
@@ -296,7 +296,7 @@ fn the_recall_gate_refuses_each_state_with_javas_message_and_order() {
     let mut world = world_with_member();
     flag(&mut world, effect_flag::FAKE_DEATH);
     assert_eq!(
-        check_summon_target_status(&world, MEMBER).map(|(id, _)| id),
+        check_summon_target_status(&world, MEMBER, CASTER).map(|(id, _)| id),
         Some(sm_ids::S1_IS_DEAD_AT_THE_MOMENT_AND_CANNOT_BE_SUMMONED),
         "fake death blocks the recall too"
     );
@@ -307,7 +307,7 @@ fn the_recall_gate_refuses_each_state_with_javas_message_and_order() {
     flag(&mut world, effect_flag::ROOTED);
     start_olympiad_match(&mut world, MEMBER, 999);
     assert_eq!(
-        check_summon_target_status(&world, MEMBER).map(|(id, _)| id),
+        check_summon_target_status(&world, MEMBER, CASTER).map(|(id, _)| id),
         Some(sm_ids::S1_IS_ENGAGED_IN_COMBAT_AND_CANNOT_BE_SUMMONED),
         "root wins over the olympiad — Java's branch order, not a precedence rule"
     );
@@ -315,7 +315,7 @@ fn the_recall_gate_refuses_each_state_with_javas_message_and_order() {
     // In a match, unrooted: now the olympiad line, and with no parameters.
     let mut world = world_with_member();
     start_olympiad_match(&mut world, MEMBER, 999);
-    let (id, params) = check_summon_target_status(&world, MEMBER).expect("refused");
+    let (id, params) = check_summon_target_status(&world, MEMBER, CASTER).expect("refused");
     assert_eq!(
         id,
         sm_ids::YOU_CANNOT_SUMMON_PLAYERS_WHO_ARE_CURRENTLY_PARTICIPATING_IN_THE_GRAND_OLYMPIAD
@@ -325,7 +325,7 @@ fn the_recall_gate_refuses_each_state_with_javas_message_and_order() {
     // Merely *registered* is a different message from being in a match.
     let mut world = world_with_member();
     world.olympiad.non_class_registers.push(MEMBER);
-    let (id, params) = check_summon_target_status(&world, MEMBER).expect("refused");
+    let (id, params) = check_summon_target_status(&world, MEMBER, CASTER).expect("refused");
     assert_eq!(id, sm_ids::S1_IS_IN_A_STATE_WHICH_PREVENTS_SUMMONING);
     assert!(
         matches!(params.first(), Some(SmParam::Text(_))),
@@ -339,7 +339,7 @@ fn the_recall_gate_refuses_each_state_with_javas_message_and_order() {
         .get_component_mut::<Player>(&MEMBER)
         .unwrap()
         .jailed = true;
-    let (id, params) = check_summon_target_status(&world, MEMBER).expect("refused");
+    let (id, params) = check_summon_target_status(&world, MEMBER, CASTER).expect("refused");
     assert_eq!(
         id,
         sm_ids::S1_IS_IN_AN_AREA_WHICH_BLOCKS_SUMMONING,
@@ -354,7 +354,7 @@ fn the_recall_gate_refuses_each_state_with_javas_message_and_order() {
         .get_component_mut::<Player>(&MEMBER)
         .unwrap()
         .mount_type = 2;
-    let (id, params) = check_summon_target_status(&world, MEMBER).expect("refused");
+    let (id, params) = check_summon_target_status(&world, MEMBER, CASTER).expect("refused");
     assert_eq!(id, sm_ids::YOUR_TARGET_IS_IN_AN_AREA_WHICH_BLOCKS_SUMMONING);
     assert!(params.is_empty());
 
@@ -366,7 +366,7 @@ fn the_recall_gate_refuses_each_state_with_javas_message_and_order() {
         .unwrap()
         .mount_type = 1;
     assert!(
-        check_summon_target_status(&world, MEMBER).is_none(),
+        check_summon_target_status(&world, MEMBER, CASTER).is_none(),
         "only the wyvern is `isFlyingMounted()`"
     );
 }

@@ -65,6 +65,7 @@ pub(crate) fn handle_request_restart_point(world: &mut World, client_id: u32, bo
         return;
     };
     if let Some(p) = world.objects.get_component_mut::<Player>(&object_id) {
+        p.in_seven_signs_dungeon = false;
         p.pending_revive = true;
     }
     teleport_player(world, object_id, x, y, z);

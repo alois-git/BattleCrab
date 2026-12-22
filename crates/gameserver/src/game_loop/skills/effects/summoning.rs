@@ -132,7 +132,7 @@ pub(crate) fn call_party(world: &mut World, caster_oid: i32) {
         if member == caster_oid {
             continue;
         }
-        if let Some((sm, params)) = check_summon_target_status(world, member) {
+        if let Some((sm, params)) = check_summon_target_status(world, member, caster_oid) {
             send_sm_with(world, caster_oid, sm, &params);
             continue;
         }
@@ -160,6 +160,7 @@ pub(crate) fn call_party(world: &mut World, caster_oid: i32) {
 pub(crate) fn check_summon_target_status(
     world: &World,
     member: i32,
+    summoner: i32,
 ) -> Option<(i16, Vec<server_packets::SmParam>)> {
     use server_packets::{SmParam, sm_ids};
 
@@ -240,10 +241,16 @@ pub(crate) fn check_summon_target_status(
     {
         return Some((sm_ids::S1_IS_IN_AN_AREA_WHICH_BLOCKS_SUMMONING, text()));
     }
-    // Java's last branch is the instance's `isPlayerSummonAllowed`, read off
+    // Java's next branch is the instance's `isPlayerSummonAllowed`, read off
     // the *caster's* instance world. The port's instance templates carry no
     // such flag, so there is nothing to test — noted rather than silently
     // dropped.
+    if crate::game_loop::seven_signs::dungeons::blocks_summon(world, summoner, member) {
+        return Some((
+            sm_ids::YOUR_TARGET_IS_IN_AN_AREA_WHICH_BLOCKS_SUMMONING,
+            Vec::new(),
+        ));
+    }
     None
 }
 
@@ -281,7 +288,7 @@ pub(crate) fn call_pc_player(
     {
         return;
     }
-    if let Some((sm, params)) = check_summon_target_status(world, target_oid) {
+    if let Some((sm, params)) = check_summon_target_status(world, target_oid, caster_oid) {
         send_sm_with(world, caster_oid, sm, &params);
         return;
     }

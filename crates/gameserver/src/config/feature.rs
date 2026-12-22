@@ -46,6 +46,10 @@ pub struct FeatureConfig {
     /// `StrictSevenSigns`: only the winners who hold the seal may talk to the
     /// Merchant (Avarice) and Blacksmith (Gnosis) of Mammon.
     pub seven_signs_strict: bool,
+    /// `AltOpenCatacumbs` / `AltOpenNecropolis`: anyone may enter, whatever
+    /// the period and the seals.
+    pub seven_signs_open_catacombs: bool,
+    pub seven_signs_open_necropolises: bool,
     /// The castle-function fees (`Castle<X>FunctionFeeRatio` / `…FeeLvl1/2`,
     /// Java `CS_*_FEE*`): rental cost per period, per function level. Ratios
     /// are in milliseconds (the dist ships 7 days for every castle function).
@@ -123,6 +127,8 @@ impl Default for FeatureConfig {
             seven_signs_manors_agreement_id: 6388,
             seven_signs_lazy_update: true,
             seven_signs_strict: true,
+            seven_signs_open_catacombs: false,
+            seven_signs_open_necropolises: false,
             cs_tele_fee_ratio: 604_800_000,
             cs_tele_fee: [1000, 10000],
             cs_support_fee_ratio: 604_800_000,
@@ -223,6 +229,11 @@ impl FeatureConfig {
             ),
             seven_signs_lazy_update: p.get_bool("AltSevenSignsLazyUpdate", d.seven_signs_lazy_update),
             seven_signs_strict: p.get_bool("StrictSevenSigns", d.seven_signs_strict),
+            seven_signs_open_catacombs: p.get_bool("AltOpenCatacumbs", d.seven_signs_open_catacombs),
+            seven_signs_open_necropolises: p.get_bool(
+                "AltOpenNecropolis",
+                d.seven_signs_open_necropolises,
+            ),
             complete_academy_min_points: p
                 .get_int("CompleteAcademyMinPoints", d.complete_academy_min_points),
             complete_academy_max_points: p

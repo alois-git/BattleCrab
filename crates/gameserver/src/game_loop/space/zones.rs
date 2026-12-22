@@ -67,7 +67,9 @@ pub(crate) fn revalidate_zone(world: &mut World, object_id: i32, force: bool) {
     // Compass indicator (`Player.revalidateZone`'s tail): peace icon vs
     // general, only pushed when the code changes. Siege/PvP/altered codes
     // wait for their zone types.
-    let compass = if new_mask & crate::data::zone_data::ZoneKind::Peace.bit() != 0 {
+    let compass = if crate::game_loop::seven_signs::dungeons::is_in_dungeon(world, object_id) {
+        compass_zone::SEVEN_SIGNS
+    } else if new_mask & crate::data::zone_data::ZoneKind::Peace.bit() != 0 {
         compass_zone::PEACE
     } else {
         compass_zone::GENERAL

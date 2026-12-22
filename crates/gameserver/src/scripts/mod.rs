@@ -73,6 +73,9 @@ pub mod guild_master;
 pub mod kier;
 pub mod monster_ais;
 pub mod oracle_teleport;
+mod gatekeeper_spirit;
+mod hunting_grounds_teleport;
+mod seven_signs_dungeon_guard;
 pub mod selina;
 pub mod town_pets;
 pub mod varka_ketra;
@@ -833,6 +836,9 @@ pub fn build_registry(soul_crystal_npc_ids: Vec<i32>, berserker_kill_ids: Vec<i3
         Arc::new(clan_trader::ClanTrader),
         Arc::new(town_pets::TownPets),
         Arc::new(oracle_teleport::OracleTeleport::new()),
+        Arc::new(seven_signs_dungeon_guard::SevenSignsDungeonGuard),
+        Arc::new(gatekeeper_spirit::GatekeeperSpirit),
+        Arc::new(hunting_grounds_teleport::HuntingGroundsTeleport),
         Arc::new(monster_ais::CoupleMonsters),
         Arc::new(monster_ais::BerserkerMonsters::new(berserker_kill_ids)),
         Arc::new(monster_ais::SelfExplosionMonsters),

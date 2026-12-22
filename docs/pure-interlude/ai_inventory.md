@@ -11,11 +11,10 @@ Status:
 - **missing**: nothing in BattleCrab yet.
 - **custom**: CT_0 custom/event content, off by default; lowest priority.
 
-Counts: classic 0, ct0 106, custom 22, missing 24.
+Counts: classic 0, ct0 109, custom 22, missing 21.
 
 BattleCrab scripts with **no CT_0 counterpart** (Classic-only, their html is
-not in the CT_0 dist, so their NPCs are silent; HuntingGroundsTeleport,
-GatekeeperSpirit and the Seven Signs NPCs wait for the Seven Signs system): `cave_maiden.rs`
+not in the CT_0 dist, so their NPCs are silent; ): `cave_maiden.rs`
 (DragonValley), `den_of_evil.rs`, `pytan.rs` (LairOfAntharas),
 `clan_hall_auctioneer.rs`, `clan_hall_door_manager.rs`,
 `clan_hall_manager.rs` (CT_0 does these in core instance classes),
@@ -85,11 +84,11 @@ the Mammons now come from CT_0's `random_spawn`, see HANDOFF.) Delete each when 
 | `ai/others/Dorian/Dorian.java` | 89 | ct0 | `scripts/dorian.rs` |
 | `ai/others/FairyTrees.java` | 110 | ct0 | `scripts/mob_behaviours.rs` |
 | `ai/others/FleeMonsters.java` | 102 | ct0 | `scripts/mob_behaviours.rs` |
-| `ai/others/GatekeeperSpirit/GatekeeperSpirit.java` | 181 | missing |  |
+| `ai/others/GatekeeperSpirit/GatekeeperSpirit.java` | 181 | ct0 | `scripts/gatekeeper_spirit.rs` |
 | `ai/others/Gordon.java` | 78 | ct0 | `scripts/area_ais.rs` (route in `game_loop/npc/walkers.rs`) |
 | `ai/others/HealerTrainer/HealerTrainer.java` | 157 | ct0 | `scripts/healer_trainer.rs` |
 | `ai/others/HelpHero.java` | 89 | ct0 | `scripts/monster_ais.rs` |
-| `ai/others/HuntingGroundsTeleport/HuntingGroundsTeleport.java` | 164 | missing |  |
+| `ai/others/HuntingGroundsTeleport/HuntingGroundsTeleport.java` | 164 | ct0 | `scripts/hunting_grounds_teleport.rs` |
 | `ai/others/Kier/Kier.java` | 80 | ct0 | `scripts/kier.rs` |
 | `ai/others/ManorManager/ManorManager.java` | 211 | ct0 | `scripts/manor_manager.rs`, `game_loop/manor/mod.rs` |
 | `ai/others/MonumentOfHeroes/MonumentOfHeroes.java` | 162 | ct0 | `scripts/monument_of_heroes.rs` |
@@ -110,7 +109,7 @@ the Mammons now come from CT_0's `random_spawn`, see HANDOFF.) Delete each when 
 | `ai/others/Selina/Selina.java` | 170 | ct0 | `scripts/selina.rs` |
 | `ai/others/Servitors/Servitors.java` | 147 | ct0 | `scripts/servitors.rs` |
 | `ai/others/Servitors/SinEater.java` | 215 | ct0 | `scripts/sin_eater.rs` |
-| `ai/others/SevenSignsDungeonGuard.java` | 227 | missing |  |
+| `ai/others/SevenSignsDungeonGuard.java` | 227 | ct0 | `scripts/seven_signs_dungeon_guard.rs` |
 | `ai/others/SiegeGuards.java` | 287 | ct0 | `scripts/siege_guards.rs` |
 | `ai/others/Spawns/DayNightSpawns.java` | 135 | ct0 | `game_loop/npc/spawn_scripts.rs` |
 | `ai/others/Spawns/NoRandomActivity.java` | 80 | ct0 | `game_loop/npc/spawn_scripts.rs` |
