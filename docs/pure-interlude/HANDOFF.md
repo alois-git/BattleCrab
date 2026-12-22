@@ -880,8 +880,9 @@ login crypto pinned to Mobius; datapack loaders in parallel.
 3. Port follow-ups listed under "Current status" (isInBoat checks, augment gates).
 4. Still not loaded: NoPvP/olympiad zones, ssq.
    TransformData still loads (0) — remove with #10.
-5. Engine rules not ported: blow chance, MpConsumePerLevel, Lethal, absorbDam, basicProperty, 0.7 speed floor.
-   Skill gap table (PARTY_PLEDGE_ALLY scope, ElementSeed, RunAway…) in `docs/PURE_INTERLUDE.md`.
+5. Combat rules: done (blow chance, MpConsumePerLevel, Lethal, absorb, basicProperty, no 0.7 speed floor; see
+   `docs/PURE_INTERLUDE.md` "Combat and stat formulas", which lists the few "not modelled" points).
+7. When the port is done (user, 2026-12-22): consolidate every migration into a single v0 schema.
 6. Then the backlog below. Fishing minigame (#8): user said low priority — the Classic auto-fish still runs on
    empty data (boot WARN: no `data/Fishing.xml`); InterludeFishingData is loaded but unused.
 
