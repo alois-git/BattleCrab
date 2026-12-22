@@ -124,6 +124,7 @@ fn spawn_group(world: &mut World, spawn_idx: usize, group_idx: usize) -> Vec<i32
 pub(crate) fn spawn_group_named(world: &mut World, name: &str) -> Vec<i32> {
     let mut placed = Vec::new();
     for (spawn_idx, group_idx) in groups_named(world, name) {
+        world.stopped_spawn_groups.remove(&(spawn_idx, group_idx));
         for oid in spawn_group(world, spawn_idx, group_idx) {
             crate::game_loop::npc::introduce_npc(world, oid);
             placed.push(oid);
@@ -135,8 +136,57 @@ pub(crate) fn spawn_group_named(world: &mut World, name: &str) -> Vec<i32> {
 /// `SpawnData.getSpawnGroupByName(name).despawnAll()` for a script.
 pub(crate) fn despawn_group_named(world: &mut World, name: &str) {
     for (spawn_idx, group_idx) in groups_named(world, name) {
+        world.stopped_spawn_groups.insert((spawn_idx, group_idx));
         despawn_group(world, spawn_idx, group_idx);
     }
+}
+
+/// CT_0 `ImperialTombRooms.fillGroup`: every `<npc>` line of the named
+/// group is topped up to its `count` of living NPCs.
+pub(crate) fn fill_group_named(world: &mut World, name: &str) {
+    for (spawn_idx, group_idx) in groups_named(world, name) {
+        world.stopped_spawn_groups.remove(&(spawn_idx, group_idx));
+        let lines = world.data.spawn_data.spawns[spawn_idx].groups[group_idx].npcs.len();
+        for npc_idx in 0..lines {
+            let line = &world.data.spawn_data.spawns[spawn_idx].groups[group_idx].npcs[npc_idx];
+            let (npc_id, count) = (line.npc_id, line.count);
+            let alive = world.npcs_by_id.get(&npc_id).map_or(0, |oids| {
+                oids.iter()
+                    .filter(|oid| {
+                        world.objects.get_component::<Npc>(oid).is_some_and(|npc| npc.spawn_ref == (spawn_idx, group_idx, npc_idx))
+                            && !crate::game_loop::helpers::is_dead(world, **oid)
+                    })
+                    .count()
+            });
+            for _ in alive..count.max(0) as usize {
+                if let Some(oid) = crate::game_loop::npc::spawn_one(world, spawn_idx, group_idx, npc_idx) {
+                    crate::game_loop::npc::introduce_npc(world, oid);
+                }
+            }
+        }
+    }
+}
+
+/// The group name of a spawned NPC's spawn line, if the group has one.
+pub(crate) fn group_name_of(world: &World, npc_oid: i32) -> Option<&str> {
+    let (template, group_idx) = spawn_template_of(world, npc_oid)?;
+    template.groups[group_idx].name.as_deref()
+}
+
+/// The name of the `<spawn>` a spawned NPC comes from.
+pub(crate) fn spawn_name_of(world: &World, npc_oid: i32) -> Option<&str> {
+    spawn_template_of(world, npc_oid)?.0.name.as_deref()
+}
+
+/// The spawn template and group behind an NPC placed from the spawn data.
+/// A script's `addSpawn` leaves a placeholder `spawn_ref`, caught by the
+/// npc id check.
+fn spawn_template_of(world: &World, npc_oid: i32) -> Option<(&crate::data::spawn_data::SpawnTemplate, usize)> {
+    let npc = world.objects.get_component::<Npc>(&npc_oid)?;
+    let (spawn_idx, group_idx, npc_idx) = npc.spawn_ref;
+    let template = world.data.spawn_data.spawns.get(spawn_idx)?;
+    let line = template.groups.get(group_idx)?.npcs.get(npc_idx)?;
+    (line.npc_id == npc.npc_id).then_some((template, group_idx))
 }
 
 fn groups_named(world: &World, name: &str) -> Vec<(usize, usize)> {

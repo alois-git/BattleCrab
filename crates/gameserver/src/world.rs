@@ -186,6 +186,10 @@ pub struct World {
     /// `spawn_npc_entity` and `death::despawn_npc`, so "find NPCs of template
     /// X" is a map hit instead of a sweep of the whole entity store.
     pub npcs_by_id: rustc_hash::FxHashMap<i32, Vec<i32>>,
+    /// Spawn groups (spawn index, group index) a script despawned with
+    /// `spawn_scripts::despawn_group_named`: like Java's `stopRespawn`, their
+    /// pending respawns are dropped until the script fills them again.
+    pub stopped_spawn_groups: rustc_hash::FxHashSet<(usize, usize)>,
     /// Region cell → **player** object ids in it — the player half of the same
     /// index, and the reason a broadcast no longer costs one adjacency compare
     /// per connected client.
@@ -632,6 +636,7 @@ impl World {
             objects: EntityStore::new(),
             npc_regions: rustc_hash::FxHashMap::default(),
             npcs_by_id: rustc_hash::FxHashMap::default(),
+            stopped_spawn_groups: rustc_hash::FxHashSet::default(),
             player_regions: rustc_hash::FxHashMap::default(),
             effect_zone_next_tick: HashMap::new(),
             item_mana_consuming: HashMap::new(),

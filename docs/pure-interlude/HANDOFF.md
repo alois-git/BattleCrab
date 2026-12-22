@@ -490,6 +490,20 @@ Merged into `pure-interlude` (each from an agent worktree branch, then verified:
   helper `play_sound_of_type_at` (CT_0 sends sound type 0 here). Kept from
   CT_0: the offering is set to 0 HP without dying, and the 11-argument
   `SpecialCamera` writes its range argument as the duration.
+- AI/NPC: ImperialTombRooms ported (branch `npc-imperial-tomb-rooms`, 4
+  tests in `game_loop/tests/imperial_tomb_rooms_tests.rs`). The Imperial
+  Tomb rooms refill by their `godard14_<room>_<maker>` spawn groups: rooms
+  05-08 fill their second maker when the unique Soldier Scarab dies; in
+  rooms 09-11 each death fills one of the three makers at random after the
+  dead one's maker delay (60/45/35 s); in rooms 12-14 the first maker
+  refills seven times (40 s) before the elite second maker, whose deaths
+  start the seven again; in rooms 18-20 the first maker is despawned when
+  the Seer of Blood spawns and filled when it dies. It does not touch
+  `scripts/frintezza.rs` (Frintezza's lair has its own spawns). New engine
+  pieces: `spawn_scripts::fill_group_named`, `group_name_of`,
+  `spawn_name_of`, and `World::stopped_spawn_groups` — a group despawned by
+  a script drops its pending respawns until it is filled again (Java's
+  `stopRespawn`), so the Seer rooms' mobs do not walk back in.
 - Next: the rest of the AI inventory (missing first, then re-ports of the
   Classic ones), then the missing systems below, one agent at a time.
   `dist/game/config` is still BattleCrab's Classic set: e.g.

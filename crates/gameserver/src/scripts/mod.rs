@@ -59,6 +59,7 @@ mod rafforty;
 mod rooney;
 mod siege_guards;
 mod andreas_van_halter;
+mod imperial_tomb_rooms;
 mod ice_queens_castle;
 mod monastery_of_silence;
 mod venom;
@@ -967,6 +968,7 @@ pub fn build_registry(soul_crystal_npc_ids: Vec<i32>, berserker_kill_ids: Vec<i3
         Arc::new(monastery_of_silence::MonasteryOfSilence),
         Arc::new(ice_queens_castle::IceQueensCastle::default()),
         Arc::new(andreas_van_halter::AndreasVanHalter::default()),
+        Arc::new(imperial_tomb_rooms::ImperialTombRooms::default()),
     ];
     QuestRegistry::new(scripts)
 }
