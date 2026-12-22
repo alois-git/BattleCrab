@@ -699,8 +699,19 @@ impl<'w> QuestCtx<'w> {
     /// returning it (e.g. quest 234's `%weaponname%`). Returning the result to
     /// the framework sends it inline (`showResult`'s `<html>` branch). Empty
     /// string if the file is missing, matching Java's null collapsing to "".
+    /// A name starting with `data/` is read from the datapack root, as Java does.
     pub fn get_htm(&self, filename: &str) -> String {
+        if filename.starts_with("data/") && !filename.contains("..") {
+            let path = format!("{}{filename}", self.world.data.root);
+            return crate::data::htm_cache::read_htm_for(self.world, self.player, path).unwrap_or_default();
+        }
         load_quest_html(self.world, self.player, &self.script, filename).unwrap_or_default()
+    }
+
+    /// `npc.getTemplate().getParameters().getInt(name, default)` for the
+    /// in-context NPC.
+    pub fn npc_template_param_i32(&self, name: &str, default: i32) -> i32 {
+        crate::game_loop::npc::npc_template(self.world, self.npc).map_or(default, |t| t.ai_param_i32(name, default))
     }
 
     /// `ItemData.getInstance().getTemplate(id).getName()` — an item's display

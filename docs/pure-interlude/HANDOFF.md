@@ -388,6 +388,68 @@ Merged into `pure-interlude` (each from an agent worktree branch, then verified:
   3 Ancient Adena is cleared and lost; stones turned in by a player who never
   signed up are destroyed and credited to no one. Where CT_0 throws (a
   colour page for an unknown stone type), nothing is shown.
+- AI/NPC: ClassMaster ported (branch `npc-classmaster`, 14 tests in
+  `game_loop/tests/class_master_tests.rs`). Mr. Cat (31756) changes classes,
+  grants noblesse, teaches every skill of the level and raises clan levels,
+  all switched by `config/ClassMaster.xml` (`data/class_master_data.rs`).
+  That file is CT_0's now: the class master is off, as CT_0 ships it
+  (BattleCrab's Classic file had it on, but nothing read it). New script
+  hooks: `on_level_changed`, `on_profession_change` (class transfer and
+  subclass switch) and `on_player_bypass` (every `RequestBypassToServer`
+  and tutorial bypass press, after its own handling). A tutorial bypass
+  `Script <Name> <event>` now runs at the last folk NPC in reach, as CT_0's
+  `ScriptLink` does.
+  Kept from CT_0:
+  - The bypass listener runs every `Script ClassMaster …` click a second
+    time without an NPC. Most events then do nothing or show a second page
+    ("already noble", "already changed"), but `clanlevelup` raises the clan
+    two levels per click (one if it is at 7).
+  - `setclass <class> <option>` does not check that the option applies to
+    the player, and a missing option means a free change: a hand-made
+    bypass skips the payment (in CT_0 through the tutorial bypass, which is
+    not validated). Matters only when the class master is turned on.
+  - "Learn all skills" sends no skill list.
+- AI/NPC: HealerTrainer ported (branch `npc-healer-trainer`, 3 tests in
+  `game_loop/tests/healer_trainer_tests.rs`). The 42 priests who teach
+  healers open with their own page and its skill-transfer links; as in
+  CT_0 there is never a transfer skill to learn or cleanse (the pages say
+  so, the cleansing first asks for `FeeDeleteTransferSkills`, now read).
+- AI/NPC: ManorManager ported (branch `npc-manor-manager`, 3 tests in
+  `game_loop/tests/manor_manager_tests.rs`): the town Manor Managers' chat
+  window (the castle lord's own page, help pages, the default page when
+  `AllowManor` is off). Their manor buttons were already CT_0's in
+  `game_loop/manor`. `QuestCtx::get_htm` now reads a `data/…` name from
+  the datapack root, as Java's `getHtm` does. Kept from CT_0: with the
+  manor off the page shows `%npcname%` unfilled; the listener's extra id
+  36456 is left out (no such NPC in CT_0).
+- AI/NPC: CastleCourtMagician ported (branch `npc-castle-court-magician`,
+  4 tests in `game_loop/tests/castle_court_magician_tests.rs`). For the
+  owning clan: the epaulette-for-talisman trade, the (empty) squad skill
+  page, and the Clan Gate teleport to the leader with CT_0's summon checks.
+  Kept from CT_0: the datapack has no Knight's Epaulette (9912) nor any
+  talisman, so the trade always answers "not enough epaulettes"; the
+  inventory-full check compares the item count with the limit exactly.
+- AI/NPC: SiegeGuards ported (branch `npc-siege-guards`, 3 tests in
+  `game_loop/tests/siege_guards_tests.rs`). Castle guards and mercenaries
+  never stroll, only sword and pole fighters leave their post (the others
+  are immobilized; NPC templates now keep their `<attack type>`), and a
+  three-second check per castle makes each idle guard hate (999) the first
+  playable it sees in its aggro range that is not a defender of its castle.
+  A defender of another castle who hits a guard gets no hate. This replaces
+  BattleCrab's Classic `SiegeGuardAI` scan in `npc/ai/think.rs`.
+  Different from CT_0: the guards of a castle are found by their script
+  value instead of a list, and the siege's own despawn
+  (`siege::end_siege`) stands in for the script's `ON_CASTLE_SIEGE_FINISH`
+  cleanup. Not ported: CT_0's `Defender` instance class (its
+  `isAutoAttackable`, `addDamageHate` and heal-the-weakest `useMagic`);
+  BattleCrab keeps its own `attackable_siege_guard`.
+- AI/NPC: Rooney ported (branch `npc-rooney`, 1 test in
+  `game_loop/tests/rooney_tests.rs`). The Blacksmith of Wind (quest 617)
+  spawns at boot at one of 39 places in the Forge of the Gods; once he sees
+  a player he says "Welcome!", grumbles once a minute for four minutes, then
+  teleports to another random place (possibly the same one, as in CT_0) and
+  waits for the next player. Nothing to replace: BattleCrab had no Rooney
+  spawn before, so quest 617's last step could not be reached.
 - Next: the rest of the AI inventory (missing first, then re-ports of the
   Classic ones), then the missing systems below, one agent at a time.
   `dist/game/config` is still BattleCrab's Classic set: e.g.

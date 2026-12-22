@@ -163,6 +163,19 @@ impl<'w> QuestCtx<'w> {
             .is_some_and(|p| p.clan_id != 0)
     }
 
+    /// `player.isGM()`.
+    pub fn is_gm(&self) -> bool {
+        self.world
+            .objects
+            .get_component::<crate::model::Player>(&self.player)
+            .is_some_and(|p| p.is_gm(&self.world.data))
+    }
+
+    /// `player.getClan().getCastleId()`; 0 without a clan or a castle.
+    pub fn clan_castle_id(&self) -> i32 {
+        self.player_clan_id().and_then(|clan_id| self.world.clans.get(&clan_id)).map_or(0, |clan| clan.castle_id)
+    }
+
     /// `Player.isClanLeader` (ClanMaster's LEADER_REQUIRED gate).
     pub fn is_clan_leader(&self) -> bool {
         self.world
@@ -211,6 +224,27 @@ impl<'w> QuestCtx<'w> {
         // slot only, and also does `rewardSkills` + the stat/UserInfo refresh.
         crate::game_loop::character::subclass::set_class_id(self.world, self.player, class_id);
         crate::game_loop::net::store_player_now(self.world, self.player);
+    }
+
+    /// `npc.getTemplate().canTeach(player.getPlayerClass())` for the
+    /// in-context NPC (`SkillLearn.xml`; a third class asks for its parent).
+    pub fn npc_can_teach_player(&self) -> bool {
+        use crate::model::player_class;
+        let class_id = self.player_class_id();
+        let taught = if player_class::level(class_id) == 3 {
+            player_class::parent(class_id).unwrap_or(-1)
+        } else {
+            class_id
+        };
+        self.world.data.skill_learn.can_teach(self.npc_id, taught)
+    }
+
+    /// `player.giveAvailableSkills(true, true, true)` (the class master).
+    pub fn give_all_available_skills(&mut self) {
+        if self.simulated {
+            return;
+        }
+        crate::game_loop::death::give_all_available_skills(self.world, self.player);
     }
 
     /// `player.teleToLocation(loc)` (TeleportWithCharm and friends).

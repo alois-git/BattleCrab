@@ -71,9 +71,11 @@ mod boats_tests;
 mod boss_respawn_tests;
 mod boss_zone_tests;
 mod bypass_verb_case_tests;
+mod castle_court_magician_tests;
 mod castle_treasury_tests;
 mod champion_tests;
 mod character_config_tests;
+mod class_master_tests;
 mod chase_parity_tests;
 mod chat_guard_tests;
 mod clan_hall_tests;
@@ -117,6 +119,7 @@ mod grand_boss_tests;
 mod ground_channeling_tests;
 mod ground_persistence_tests;
 mod guard_aggro_tests;
+mod healer_trainer_tests;
 mod henna_tests;
 mod hero_voice_tests;
 mod instance_tests;
@@ -130,6 +133,7 @@ mod lottery_tests;
 mod magic_resist_tests;
 mod mana_drain_tests;
 mod mana_restore_tests;
+mod manor_manager_tests;
 mod manor_tests;
 mod melee_variants_tests;
 mod mercenary_tests;
@@ -174,6 +178,7 @@ mod ranged_tests;
 mod reflect_tests;
 mod resist_tests;
 mod resurrection_tests;
+mod rooney_tests;
 mod sailren_tests;
 mod sell_buffs_tests;
 mod servitor_tests;
@@ -182,6 +187,7 @@ mod seven_signs_tests;
 mod shadow_weapons_tests;
 mod shop_stock_tests;
 mod shortcuts_tests;
+mod siege_guards_tests;
 mod siege_registration_tests;
 mod siege_schedule_tests;
 mod skill_check_tests;
@@ -860,6 +866,7 @@ async fn character_create_inserts_into_real_schema() {
         routes: Default::default(),
         categories: crate::data::CategoryData::empty(),
         class_list: crate::data::class_list_data::ClassListData::empty(),
+        class_master: crate::data::class_master_data::ClassMasterData::default(),
         cursed_weapons: crate::data::CursedWeaponData::empty(),
         four_sepulchers: crate::data::FourSepulchersData::empty(),
         siege_towers: std::collections::HashMap::new(),

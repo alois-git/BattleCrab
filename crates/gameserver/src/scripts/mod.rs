@@ -33,12 +33,14 @@ pub mod antharas;
 pub mod baby_pets;
 pub mod baium;
 pub mod castle_chamberlain;
+mod castle_court_magician;
 mod castle_services;
 mod cave_maiden;
 pub mod clan_hall_auctioneer;
 pub mod clan_hall_door_manager;
 pub mod clan_hall_manager;
 pub mod clan_master;
+pub mod class_master;
 mod den_of_evil;
 pub(crate) mod core_boss;
 pub(crate) mod dr_chaos;
@@ -51,6 +53,10 @@ mod forge_of_the_gods;
 pub mod four_sepulchers;
 pub mod frintezza;
 mod frozen_labyrinth;
+mod healer_trainer;
+mod manor_manager;
+mod rooney;
+mod siege_guards;
 mod hot_springs;
 mod mammons;
 mod misc_npcs;
@@ -944,6 +950,12 @@ pub fn build_registry(soul_crystal_npc_ids: Vec<i32>, berserker_kill_ids: Vec<i3
         Arc::new(misc_npcs::ToIVortex),
         Arc::new(misc_npcs::SymbolMaker),
         Arc::new(misc_npcs::RandomWalkingGuards),
+        Arc::new(class_master::ClassMaster),
+        Arc::new(healer_trainer::HealerTrainer),
+        Arc::new(manor_manager::ManorManager),
+        Arc::new(castle_court_magician::CastleCourtMagician),
+        Arc::new(siege_guards::SiegeGuards),
+        Arc::new(rooney::Rooney),
     ];
     QuestRegistry::new(scripts)
 }

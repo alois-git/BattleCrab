@@ -547,7 +547,8 @@ fn siege_guard_attackable_by_attacker_not_defender() {
 }
 
 /// A guard defends the castle: it aggros an intruding attacker within its aggro
-/// range and switches to the attack intent (Java `SiegeGuardAI` aggro scan).
+/// range and switches to the attack intent (the `SiegeGuards` script's aggro
+/// check, every three seconds).
 #[test]
 fn siege_guard_aggros_intruding_attacker() {
     use model::npc::{AggroList, NpcAi, NpcIntention};
@@ -563,6 +564,8 @@ fn siege_guard_aggros_intruding_attacker() {
         .unwrap()
         .global_aggro = 0;
 
+    crate::game_loop::quests::notify_load(&mut world);
+    advance_ticks(&mut world, 1);
     ai::npc_ai_tick(&mut world);
 
     assert!(

@@ -558,6 +558,41 @@ pub(crate) fn notify_tutorial_mark(world: &mut World, client_id: u32, player: i3
     }
 }
 
+/// The `ON_PLAYER_LEVEL_CHANGED` notification (`PlayerStat.addLevel`).
+pub(crate) fn notify_level_changed(world: &mut World, player: i32) {
+    notify_global(world, player, |script, ctx| script.on_level_changed(ctx));
+}
+
+/// The `ON_PLAYER_PROFESSION_CHANGE` notification (`Player.setClassTemplate`).
+pub(crate) fn notify_profession_change(world: &mut World, player: i32) {
+    notify_global(world, player, |script, ctx| script.on_profession_change(ctx));
+}
+
+/// The `ON_PLAYER_BYPASS` notification, sent by `RequestBypassToServer` and
+/// `RequestTutorialPassCmdToServer` after their own handling.
+pub(crate) fn notify_player_bypass(world: &mut World, player: i32, command: &str) {
+    notify_global(world, player, |script, ctx| script.on_player_bypass(ctx, command));
+}
+
+fn notify_global(
+    world: &mut World,
+    player: i32,
+    notify: impl Fn(&Arc<dyn QuestScript>, &mut QuestCtx),
+) {
+    let registry = world.quests.clone();
+    let scripts = registry.global_event_quests();
+    if scripts.is_empty() {
+        return;
+    }
+    let Some(client_id) = helpers::client_for_player(world, player) else {
+        return;
+    };
+    for script in scripts {
+        let mut ctx = QuestCtx::new(world, client_id, player, 0, script.clone());
+        notify(&script, &mut ctx);
+    }
+}
+
 /// The `ON_PLAYER_ITEM_PICKUP` notification (fired from
 /// `ground_items::pickup_ground_item` after the give).
 pub(crate) fn notify_item_pickup(world: &mut World, client_id: u32, player: i32, item_id: i32) {
@@ -596,7 +631,11 @@ pub(crate) fn handle_tutorial_bypass(world: &mut World, client_id: u32, bypass: 
         helpers::send_to_client(world, client_id, server_packets::tutorial_close_html());
         return;
     }
-    if let Some(rest) = bypass.strip_prefix("Quest ") {
+    if bypass.starts_with("Script ") {
+        // CT_0's `ScriptLink` bypass handler, which runs the event at the last
+        // folk NPC when the player is still next to it.
+        crate::game_loop::client::bypass::script_link_on_last_folk_npc(world, client_id, player, bypass);
+    } else if let Some(rest) = bypass.strip_prefix("Quest ") {
         let (name, event) = match rest.split_once(' ') {
             Some((n, e)) => (n, e.trim()),
             None => (rest, ""),

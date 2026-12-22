@@ -11,7 +11,7 @@ Status:
 - **missing**: nothing in BattleCrab yet.
 - **custom**: CT_0 custom/event content, off by default; lowest priority.
 
-Counts: classic 0, ct0 100, custom 22, missing 30.
+Counts: classic 0, ct0 106, custom 22, missing 24.
 
 BattleCrab scripts with **no CT_0 counterpart** (Classic-only, their html is
 not in the CT_0 dist, so their NPCs are silent; HuntingGroundsTeleport,
@@ -31,7 +31,7 @@ GatekeeperSpirit and the Seven Signs NPCs wait for the Seven Signs system): `cav
 | `ai/areas/DwarvenVillage/Toma/Toma.java` | 133 | ct0 | `scripts/toma.rs`, `game_loop/npc/area.rs` |
 | `ai/areas/ForestOfTheDead/CorpseOfDeadman.java` | 67 | ct0 | `scripts/area_spawn_ais.rs` |
 | `ai/areas/ForestOfTheDead/EilhalderVonHellmann.java` | 118 | ct0 | `game_loop/npc/area.rs` |
-| `ai/areas/ForgeOfTheGods/Rooney.java` | 165 | missing | `scripts/q00617_gather_the_flames.rs` |
+| `ai/areas/ForgeOfTheGods/Rooney.java` | 165 | ct0 | `scripts/rooney.rs` |
 | `ai/areas/FrozenLabyrinth/FrozenLabyrinth.java` | 86 | ct0 | `scripts/frozen_labyrinth.rs` |
 | `ai/areas/FrozenLabyrinth/IceQueensCastle/IceQueensCastle.java` | 425 | missing |  |
 | `ai/areas/FrozenLabyrinth/Rafforty/Rafforty.java` | 118 | missing | `scripts/q00648_an_ice_merchants_dream.rs` |
@@ -71,14 +71,14 @@ GatekeeperSpirit and the Seven Signs NPCs wait for the Seven Signs system): `cav
 | `ai/others/BlackJudge/BlackJudge.java` | 130 | ct0 | `scripts/black_judge.rs` |
 | `ai/others/CastleBlacksmith/CastleBlacksmith.java` | 106 | ct0 | `scripts/castle_services.rs` |
 | `ai/others/CastleChamberlain/CastleChamberlain.java` | 1545 | ct0 | `scripts/castle_chamberlain.rs`, `game_loop/manor/mod.rs` |
-| `ai/others/CastleCourtMagician/CastleCourtMagician.java` | 338 | missing |  |
+| `ai/others/CastleCourtMagician/CastleCourtMagician.java` | 338 | ct0 | `scripts/castle_court_magician.rs` |
 | `ai/others/CastleMercenaryManager/CastleMercenaryManager.java` | 195 | ct0 | `scripts/castle_services.rs` |
 | `ai/others/CastleSiegeManager/CastleSiegeManager.java` | 124 | ct0 | `scripts/castle_services.rs` |
 | `ai/others/CastleTeleporter/CastleTeleporter.java` | 138 | ct0 | `scripts/castle_services.rs` |
 | `ai/others/CastleWarehouse/CastleWarehouse.java` | 154 | ct0 | `scripts/castle_services.rs` |
 | `ai/others/Chests.java` | 161 | ct0 | `scripts/chests.rs` |
 | `ai/others/ClanTrader/ClanTrader.java` | 165 | ct0 | `scripts/clan_trader.rs` |
-| `ai/others/ClassMaster/ClassMaster.java` | 1231 | missing | `data/spawn_data.rs` |
+| `ai/others/ClassMaster/ClassMaster.java` | 1231 | ct0 | `scripts/class_master.rs`, `data/class_master_data.rs` |
 | `ai/others/CoupleMonsters.java` | 134 | ct0 | `scripts/monster_ais.rs` |
 | `ai/others/DaggerBackAttack.java` | 100 | ct0 | `scripts/monster_ais.rs` |
 | `ai/others/Dorian/Dorian.java` | 89 | ct0 | `scripts/dorian.rs` |
@@ -86,11 +86,11 @@ GatekeeperSpirit and the Seven Signs NPCs wait for the Seven Signs system): `cav
 | `ai/others/FleeMonsters.java` | 102 | ct0 | `scripts/mob_behaviours.rs` |
 | `ai/others/GatekeeperSpirit/GatekeeperSpirit.java` | 181 | missing |  |
 | `ai/others/Gordon.java` | 78 | ct0 | `scripts/area_ais.rs` (route in `game_loop/npc/walkers.rs`) |
-| `ai/others/HealerTrainer/HealerTrainer.java` | 157 | missing | `game_loop/skills/enchant.rs` |
+| `ai/others/HealerTrainer/HealerTrainer.java` | 157 | ct0 | `scripts/healer_trainer.rs` |
 | `ai/others/HelpHero.java` | 89 | ct0 | `scripts/monster_ais.rs` |
 | `ai/others/HuntingGroundsTeleport/HuntingGroundsTeleport.java` | 164 | missing |  |
 | `ai/others/Kier/Kier.java` | 80 | ct0 | `scripts/kier.rs` |
-| `ai/others/ManorManager/ManorManager.java` | 211 | missing | `game_loop/manor/mod.rs` |
+| `ai/others/ManorManager/ManorManager.java` | 211 | ct0 | `scripts/manor_manager.rs`, `game_loop/manor/mod.rs` |
 | `ai/others/MonumentOfHeroes/MonumentOfHeroes.java` | 162 | ct0 | `scripts/monument_of_heroes.rs` |
 | `ai/others/NewbieHelper/NewbieHelper.java` | 141 | ct0 | `scripts/newbie_helper.rs` |
 | `ai/others/NewbieTravelToken/NewbieTravelToken.java` | 127 | ct0 | `scripts/newbie_travel_token.rs` |
@@ -110,7 +110,7 @@ GatekeeperSpirit and the Seven Signs NPCs wait for the Seven Signs system): `cav
 | `ai/others/Servitors/Servitors.java` | 147 | ct0 | `scripts/servitors.rs` |
 | `ai/others/Servitors/SinEater.java` | 215 | ct0 | `scripts/sin_eater.rs` |
 | `ai/others/SevenSignsDungeonGuard.java` | 227 | missing |  |
-| `ai/others/SiegeGuards.java` | 287 | missing |  |
+| `ai/others/SiegeGuards.java` | 287 | ct0 | `scripts/siege_guards.rs` |
 | `ai/others/Spawns/DayNightSpawns.java` | 135 | ct0 | `game_loop/npc/spawn_scripts.rs` |
 | `ai/others/Spawns/NoRandomActivity.java` | 80 | ct0 | `game_loop/npc/spawn_scripts.rs` |
 | `ai/others/SpecialSkillMonsters.java` | 75 | ct0 | `scripts/monster_ais.rs` |

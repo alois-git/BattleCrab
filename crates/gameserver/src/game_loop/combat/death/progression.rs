@@ -384,13 +384,13 @@ pub(crate) fn cap_level(world: &World, level: i32) -> i32 {
 /// autoGet skills, broadcast the level-up flourish.
 pub(crate) fn set_level(world: &mut World, player_oid: i32, new_level: i32) {
     let new_level = cap_level(world, new_level);
-    let leveled_up = {
+    let (leveled_up, level_changed) = {
         let Some(p) = world.objects.get_component_mut::<Player>(&player_oid) else {
             return;
         };
-        let up = new_level > p.level;
+        let changes = (new_level > p.level, new_level != p.level);
         p.level = new_level;
-        up
+        changes
     };
     // Vitals follow the level tables (`getMaxHp` etc. read level).
     {
@@ -493,6 +493,9 @@ pub(crate) fn set_level(world: &mut World, player_oid: i32, new_level: i32) {
     // CT_0 `PlayerStat.addLevel`: a level gained tells the tutorial (`CE40`).
     if leveled_up && !world.cfg.character.disable_tutorial {
         crate::game_loop::quests::notify_tutorial_event(world, player_oid, "CE40");
+    }
+    if level_changed {
+        crate::game_loop::quests::notify_level_changed(world, player_oid);
     }
 }
 
@@ -599,6 +602,46 @@ pub(crate) fn reward_skills(world: &mut World, player_oid: i32) {
             &[SmParam::Text(format!(
                 "You have learned {count} new skills."
             ))],
+        );
+    }
+}
+
+/// Java `Player.giveAvailableSkills(true, true, true)` (the class master's
+/// "learn all skills"): every skill of the class tree the level allows, books
+/// or not. Like CT_0 it sends no skill list; with `AutoLearnSkills` it updates
+/// the shortcuts and tells the player how many skills are new.
+pub(crate) fn give_all_available_skills(world: &mut World, player_oid: i32) {
+    let Some((class_id, level)) = world.objects.get_component::<Player>(&player_oid).map(|p| (p.class_id, p.level))
+    else {
+        return;
+    };
+    let known = world
+        .objects
+        .get_component::<components::skills::SkillBook>(&player_oid)
+        .map(|book| book.0.clone())
+        .unwrap_or_default();
+    let granted = world.data.skill_trees.all_available_skills(class_id, level, &known, true, true);
+    let new_skill_count = granted.iter().filter(|&&(id, _)| !known.contains_key(&id)).count();
+    if let Some(book) = world.objects.get_component_mut::<components::skills::SkillBook>(&player_oid) {
+        book.0.extend(granted.iter().copied());
+    }
+    if !world.cfg.character.auto_learn_skills {
+        return;
+    }
+    for &(id, skill_level) in &granted {
+        crate::game_loop::client::shortcuts::update_skill_shortcuts(world, player_oid, id, skill_level);
+    }
+    if new_skill_count > 0
+        && let Some(client_id) = helpers::client_for_player(world, player_oid)
+    {
+        if let Some(shortcuts) = world.objects.get_component::<crate::model::components::player::Shortcuts>(&player_oid) {
+            helpers::send_to_client(world, client_id, server_packets::shortcut_init(shortcuts));
+        }
+        helpers::send_sm_to_client(
+            world,
+            client_id,
+            sm_ids::S1_2,
+            &[SmParam::Text(format!("You have learned {new_skill_count} new skills."))],
         );
     }
 }

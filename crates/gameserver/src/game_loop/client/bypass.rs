@@ -40,7 +40,11 @@ pub(crate) fn handle_request_bypass_to_server(world: &mut World, client_id: u32,
         warn!("Bypass: client {client_id} sent empty bypass, dropped.");
         return;
     }
+    route_bypass(world, client_id, object_id, &command);
+    crate::game_loop::quests::notify_player_bypass(world, object_id, &command);
+}
 
+fn route_bypass(world: &mut World, client_id: u32, object_id: i32, command: &str) {
     if let Some(rest) = command.strip_prefix("npc_") {
         // `npc_<objectId>_<command>`: Java parses the id between the two
         // underscores and requires a command tail to act at all (the
@@ -65,18 +69,7 @@ pub(crate) fn handle_request_bypass_to_server(world: &mut World, client_id: u32,
         // (`handlers/bypass/npc/ScriptLink.java`); Classic's `Quest` is kept. Java recovers the NPC from the
         // validateHtmlAction origin; we use the last folk NPC (set on every
         // NPC click) and re-check range like Java does after validation.
-        let Some(&LastFolkNpc(npc_object_id)) =
-            world.objects.get_component::<LastFolkNpc>(&object_id)
-        else {
-            return;
-        };
-        if world
-            .objects
-            .has_component::<crate::model::npc::Npc>(&npc_object_id)
-            && can_interact(world, object_id, npc_object_id)
-        {
-            npc_bypass(world, client_id, object_id, npc_object_id, &command);
-        }
+        script_link_on_last_folk_npc(world, client_id, object_id, command);
     } else if let Some(html_path) = command.strip_prefix("Link ") {
         let npc_object_id = world
             .objects
@@ -89,28 +82,28 @@ pub(crate) fn handle_request_bypass_to_server(world: &mut World, client_id: u32,
         // `bypasshandlers/PlayerHelp` — the in-game help book. 92 pages under
         // `data/html/help/` link to each other through it, and the `Book` item
         // handler opens the first one.
-        handle_player_help(world, client_id, &command);
+        handle_player_help(world, client_id, command);
     } else if command == "NpcViewMod" || command.starts_with("NpcViewMod ") {
         // `bypasshandlers/NpcViewMod`: the shift-click NPC info window's own
         // buttons (Show Drop / pages). Java resolves the target by object id
         // with no range check, so no `can_interact` gate here.
-        view::handle_npc_view_bypass(world, client_id, object_id, &command);
+        view::handle_npc_view_bypass(world, client_id, object_id, command);
     } else if command.starts_with("admin_") {
         // Admin HTML-menu buttons (Java `RequestBypassToServer`'s `admin_`
         // branch) → the same entry as the `//command` bar, confirm enabled.
-        crate::game_loop::admin::use_admin_command(world, client_id, &command, true);
+        crate::game_loop::admin::use_admin_command(world, client_id, command, true);
     } else if command.starts_with("sellbuff") {
         // `custom/SellBuff`'s bypass family — the buff shop's own menus. Java
         // registers these only when `SellBuffEnable` is on, which
         // `sell_buffs::handle_bypass` re-checks.
-        let (cmd, rest) = command.split_once(' ').unwrap_or((command.as_str(), ""));
+        let (cmd, rest) = command.split_once(' ').unwrap_or((command, ""));
         crate::game_loop::commerce::sell_buffs::handle_bypass(
             world, client_id, object_id, cmd, rest,
         );
     } else if command.starts_with("_bbs") {
         // Community-board buttons (`RequestBypassToServer`'s
         // `isCommunityBoardCommand` branch) — home, buffs, heal, teleport, …
-        crate::game_loop::community_board::handle_parse_command(world, client_id, &command);
+        crate::game_loop::community_board::handle_parse_command(world, client_id, command);
     } else if let Some(arg) = command.strip_prefix("OlympiadArenaChange ") {
         // CT_0 `Olympiad.bypassChangeArena`: the observe page's arena links
         // carry the 0-based stadium index, and only move an observer.
@@ -127,11 +120,32 @@ pub(crate) fn handle_request_bypass_to_server(world: &mut World, client_id: u32,
         // The chamberlain's manor.html buttons (Java `RequestBypassToServer`'s
         // `manor_menu_select` branch → `OnNpcManorBypass`). The folk NPC and
         // interaction range are re-derived/re-checked inside.
-        crate::game_loop::manor::handle_manor_menu_select(world, client_id, object_id, &command);
+        crate::game_loop::manor::handle_manor_menu_select(world, client_id, object_id, command);
     } else {
         // Client-controlled, so the echo is bounded and deduped per connection
         // rather than written per request (see `super::probes`).
-        super::dispatch::report_probe(world, client_id, super::probes::Probe::Bypass(&command));
+        super::dispatch::report_probe(world, client_id, super::probes::Probe::Bypass(command));
+    }
+}
+
+/// A bare `Script <Name> [<event>]` command run against the player's last
+/// folk NPC, when it is still in reach (CT_0 `Player.processScriptEvent`).
+pub(crate) fn script_link_on_last_folk_npc(
+    world: &mut World,
+    client_id: u32,
+    object_id: i32,
+    command: &str,
+) {
+    let Some(&LastFolkNpc(npc_object_id)) = world.objects.get_component::<LastFolkNpc>(&object_id)
+    else {
+        return;
+    };
+    if world
+        .objects
+        .has_component::<crate::model::npc::Npc>(&npc_object_id)
+        && can_interact(world, object_id, npc_object_id)
+    {
+        npc_bypass(world, client_id, object_id, npc_object_id, command);
     }
 }
 
