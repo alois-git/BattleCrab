@@ -959,6 +959,7 @@ pub(crate) fn handle_npc_decay(world: &mut World, npc_oid: i32) {
     {
         servitor::pet_decay(world, npc_oid);
     }
+    crate::game_loop::seven_signs::rift::on_monster_decayed(world, npc_oid);
 
     let Some(region) = region_cell_of(world, npc_oid) else {
         return;

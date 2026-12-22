@@ -29,6 +29,15 @@ pub(crate) async fn load_seven_signs(db: &DatabaseConnection) -> DbEvent {
     }
 }
 
+/// `DimensionalRiftManager.loadRooms`.
+pub(crate) async fn load_dimensional_rift(db: &DatabaseConnection) -> DbEvent {
+    let rooms = entity::dimensional_rift::Entity::find()
+        .all(db)
+        .await
+        .unwrap_or_default();
+    DbEvent::DimensionalRiftLoaded { rooms }
+}
+
 /// `AutoSpawnHandler.restoreSpawnData`: the timed spawns the Seven Signs
 /// switch on and off.
 pub(crate) async fn load_auto_spawns(db: &DatabaseConnection) -> DbEvent {

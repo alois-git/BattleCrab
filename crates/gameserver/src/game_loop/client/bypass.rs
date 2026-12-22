@@ -326,6 +326,10 @@ fn npc_bypass(
     if crate::game_loop::seven_signs::dungeons::npc_bypass(world, client_id, object_id, npc_object_id, command) {
         return;
     }
+    // CT_0's `Rift` bypass handler, for any NPC.
+    if crate::game_loop::seven_signs::rift::npc_bypass(world, client_id, object_id, npc_object_id, command) {
+        return;
+    }
     let raw_verb = command.split(' ').next().unwrap_or("");
     // CT_0's `Festival` bypass handler, for the festival guides and witches.
     if crate::game_loop::seven_signs::festival::guide::is_festival_link(raw_verb)

@@ -392,6 +392,9 @@ pub(crate) fn handle_db_event(world: &mut World, event: DbEvent) {
             crate::game_loop::seven_signs::festival::apply_loaded(world, festival);
             crate::game_loop::seven_signs::festival::start_at_boot(world);
         }
+        DbEvent::DimensionalRiftLoaded { rooms } => {
+            crate::game_loop::seven_signs::rift::apply_loaded(world, rooms);
+        }
         DbEvent::AutoSpawnsLoaded { groups, locations } => {
             crate::game_loop::auto_spawn::apply_loaded(world, groups, locations);
             crate::game_loop::seven_signs::spawns::update(world);

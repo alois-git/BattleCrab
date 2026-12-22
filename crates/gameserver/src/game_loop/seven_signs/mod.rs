@@ -11,6 +11,7 @@ pub(crate) mod festival;
 pub(crate) mod dungeons;
 pub(crate) mod npc_pages;
 pub(crate) mod priests;
+pub(crate) mod rift;
 pub(crate) mod spawns;
 
 use crate::db::DbCommand;
@@ -441,6 +442,7 @@ pub(crate) fn on_enter_world(world: &mut World, client_id: u32, player: i32) {
         server_packets::system_message_with(message, &[]),
     );
     dungeons::on_enter_world(world, player);
+    rift::on_enter_world(world, player);
 }
 
 /// CT_0 `RequestSSQStatus`: the record page the client asks for. The

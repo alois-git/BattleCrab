@@ -447,6 +447,7 @@ pub struct World {
     pub seven_signs: crate::model::seven_signs::SevenSignsState,
     pub auto_spawns: crate::model::auto_spawn::AutoSpawns,
     pub festival: crate::model::festival::FestivalState,
+    pub rift: crate::model::rift::RiftState,
 
     /// Party matching rooms + the looking-for-party waiting list (G30) — the
     /// party half of Java `MatchingRoomManager`.
@@ -703,6 +704,7 @@ impl World {
             seven_signs: crate::model::seven_signs::SevenSignsState::default(),
             auto_spawns: crate::model::auto_spawn::AutoSpawns::default(),
             festival: crate::model::festival::FestivalState::default(),
+            rift: crate::model::rift::RiftState::default(),
             matching_rooms: crate::model::matching_room::MatchingRoomManager::default(),
             char_ids_by_name: HashMap::new(),
             block_lists: HashMap::new(),
