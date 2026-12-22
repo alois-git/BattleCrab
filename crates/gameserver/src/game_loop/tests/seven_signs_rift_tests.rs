@@ -540,13 +540,14 @@ fn a_room_monster_returns_after_its_delay_until_the_room_empties() {
     rift::handle_respawn(&mut rift.world, RECRUITS, room, 0, generation);
     assert_eq!(rift.living_monsters(room), count);
 
-    let oid = rift.world.rift.room(RECRUITS, room).unwrap().spawns[1]
+    // The respawned monster dies again; some rooms hold only one.
+    let oid = rift.world.rift.room(RECRUITS, room).unwrap().spawns[0]
         .oid
         .unwrap();
     rift::on_monster_decayed(&mut rift.world, oid);
     crate::game_loop::npc::despawn_npc_by_oid(&mut rift.world, oid);
     rift.guardian_link(LEADER, "ExitRift");
-    rift::handle_respawn(&mut rift.world, RECRUITS, room, 1, generation);
+    rift::handle_respawn(&mut rift.world, RECRUITS, room, 0, generation);
     assert_eq!(rift.living_monsters(room), 0, "the respawn lapsed");
 }
 
