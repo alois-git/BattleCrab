@@ -29,6 +29,7 @@ mod m20261218_000002_ct0_interlude_seed;
 mod m20261219_000001_ct0_karma;
 mod m20261219_000002_ct0_newbie;
 mod m20261222_000001_ct0_seven_signs_dungeon;
+mod m20261222_000002_ct0_clan_wars;
 
 pub struct Migrator;
 
@@ -46,6 +47,7 @@ impl MigratorTrait for Migrator {
             Box::new(m20261219_000001_ct0_karma::Migration),
             Box::new(m20261219_000002_ct0_newbie::Migration),
             Box::new(m20261222_000001_ct0_seven_signs_dungeon::Migration),
+            Box::new(m20261222_000002_ct0_clan_wars::Migration),
         ]
     }
 }
