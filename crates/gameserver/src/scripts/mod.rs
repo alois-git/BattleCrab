@@ -52,6 +52,7 @@ mod forge_of_the_gods;
 pub mod four_sepulchers;
 pub mod frintezza;
 mod frozen_labyrinth;
+mod healer_trainer;
 mod hot_springs;
 mod mammons;
 mod misc_npcs;
@@ -946,6 +947,7 @@ pub fn build_registry(soul_crystal_npc_ids: Vec<i32>, berserker_kill_ids: Vec<i3
         Arc::new(misc_npcs::SymbolMaker),
         Arc::new(misc_npcs::RandomWalkingGuards),
         Arc::new(class_master::ClassMaster),
+        Arc::new(healer_trainer::HealerTrainer),
     ];
     QuestRegistry::new(scripts)
 }

@@ -11,7 +11,7 @@ Status:
 - **missing**: nothing in BattleCrab yet.
 - **custom**: CT_0 custom/event content, off by default; lowest priority.
 
-Counts: classic 0, ct0 101, custom 22, missing 29.
+Counts: classic 0, ct0 102, custom 22, missing 28.
 
 BattleCrab scripts with **no CT_0 counterpart** (Classic-only, their html is
 not in the CT_0 dist, so their NPCs are silent; HuntingGroundsTeleport,
@@ -86,7 +86,7 @@ GatekeeperSpirit and the Seven Signs NPCs wait for the Seven Signs system): `cav
 | `ai/others/FleeMonsters.java` | 102 | ct0 | `scripts/mob_behaviours.rs` |
 | `ai/others/GatekeeperSpirit/GatekeeperSpirit.java` | 181 | missing |  |
 | `ai/others/Gordon.java` | 78 | ct0 | `scripts/area_ais.rs` (route in `game_loop/npc/walkers.rs`) |
-| `ai/others/HealerTrainer/HealerTrainer.java` | 157 | missing | `game_loop/skills/enchant.rs` |
+| `ai/others/HealerTrainer/HealerTrainer.java` | 157 | ct0 | `scripts/healer_trainer.rs` |
 | `ai/others/HelpHero.java` | 89 | ct0 | `scripts/monster_ais.rs` |
 | `ai/others/HuntingGroundsTeleport/HuntingGroundsTeleport.java` | 164 | missing |  |
 | `ai/others/Kier/Kier.java` | 80 | ct0 | `scripts/kier.rs` |

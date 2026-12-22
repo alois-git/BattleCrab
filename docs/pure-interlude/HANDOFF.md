@@ -371,6 +371,11 @@ Merged into `pure-interlude` (each from an agent worktree branch, then verified:
     bypass skips the payment (in CT_0 through the tutorial bypass, which is
     not validated). Matters only when the class master is turned on.
   - "Learn all skills" sends no skill list.
+- AI/NPC: HealerTrainer ported (branch `npc-healer-trainer`, 3 tests in
+  `game_loop/tests/healer_trainer_tests.rs`). The 42 priests who teach
+  healers open with their own page and its skill-transfer links; as in
+  CT_0 there is never a transfer skill to learn or cleanse (the pages say
+  so, the cleansing first asks for `FeeDeleteTransferSkills`, now read).
 - Next: the rest of the AI inventory (missing first, then re-ports of the
   Classic ones), then the missing systems below, one agent at a time.
   `dist/game/config` is still BattleCrab's Classic set: e.g.

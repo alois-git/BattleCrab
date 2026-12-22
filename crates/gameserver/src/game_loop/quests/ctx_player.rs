@@ -213,6 +213,19 @@ impl<'w> QuestCtx<'w> {
         crate::game_loop::net::store_player_now(self.world, self.player);
     }
 
+    /// `npc.getTemplate().canTeach(player.getPlayerClass())` for the
+    /// in-context NPC (`SkillLearn.xml`; a third class asks for its parent).
+    pub fn npc_can_teach_player(&self) -> bool {
+        use crate::model::player_class;
+        let class_id = self.player_class_id();
+        let taught = if player_class::level(class_id) == 3 {
+            player_class::parent(class_id).unwrap_or(-1)
+        } else {
+            class_id
+        };
+        self.world.data.skill_learn.can_teach(self.npc_id, taught)
+    }
+
     /// `player.giveAvailableSkills(true, true, true)` (the class master).
     pub fn give_all_available_skills(&mut self) {
         if self.simulated {

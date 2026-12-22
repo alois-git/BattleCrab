@@ -13,8 +13,8 @@
 //!
 //! * `AbilityMaxPoints`, `AbilityPointsResetAdena` — the ability-point system
 //!   (Ertheia), whose fields nothing references.
-//! * `FeeDeleteSubClassSkills`, `FeeDeleteDualClassSkills`,
-//!   `FeeDeleteTransferSkills` — skill-reset fees with no reader.
+//! * `FeeDeleteSubClassSkills`, `FeeDeleteDualClassSkills` — skill-reset fees
+//!   with no reader.
 //! * `MaxNewbieBuffLevel` — the newbie-buffer ceiling; `newbie_guide` enforces
 //!   its own, and Java's field is unused.
 //! * `MentorPenaltyForMenteeComplete`, `MentorPenaltyForMenteeLeave` — the
@@ -212,6 +212,9 @@ pub struct CharacterConfig {
     /// skills that normally require a consumable book (e.g. Divine Inspiration);
     /// when false those are skipped by the auto-learn path.
     pub auto_learn_skills_without_items: bool,
+    /// `FeeDeleteTransferSkills`: the adena a healer trainer asks before he
+    /// cleanses the Holy Pomander.
+    pub fee_delete_transfer_skills: i64,
     /// `AutoLearnDivineInspiration`: Divine Inspiration (skill 1405) is excluded
     /// from `AutoLearnSkills` unless this is set (or the learner is a GM) — Java
     /// `getAvailableSkills`' explicit `CommonSkill.DIVINE_INSPIRATION` guard.
@@ -769,6 +772,7 @@ impl Default for CharacterConfig {
             craft_masterwork_chance: 10,
             auto_learn_skills: false,
             auto_learn_skills_without_items: true,
+            fee_delete_transfer_skills: 10_000_000,
             auto_learn_divine_inspiration: false,
             divine_inspiration_sp_book_needed: true,
             enchant_skill_sp_book_needed: true,
@@ -1099,6 +1103,7 @@ impl CharacterConfig {
                 "AutoLearnSkillsWithoutItems",
                 d.auto_learn_skills_without_items,
             ),
+            fee_delete_transfer_skills: i64::from(p.get_int("FeeDeleteTransferSkills", 10_000_000)),
             auto_learn_divine_inspiration: p.get_bool(
                 "AutoLearnDivineInspiration",
                 d.auto_learn_divine_inspiration,

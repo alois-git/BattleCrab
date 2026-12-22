@@ -118,6 +118,7 @@ mod grand_boss_tests;
 mod ground_channeling_tests;
 mod ground_persistence_tests;
 mod guard_aggro_tests;
+mod healer_trainer_tests;
 mod henna_tests;
 mod hero_voice_tests;
 mod instance_tests;
