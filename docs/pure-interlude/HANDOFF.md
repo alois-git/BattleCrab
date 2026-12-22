@@ -540,6 +540,56 @@ Merged into `pure-interlude` (each from an agent worktree branch, then verified:
   jump the party goes back (CT_0 would throw; one room always stays free).
   An unknown area in `EnterRift` does nothing after the party checks (CT_0
   throws).
+- Clan-hall sieges, core (branch `clanhall-siege-core`, 18 tests in
+  `hall_siege_tests.rs`): `game_loop/hall_siege/` ports `ClanHallSiegeEngine`,
+  `SiegableHall` and `CHSiegeManager`; state in `model/hall_siege.rs`
+  (`world.hall_sieges`, beside the castle `world.sieges`; ownership stays on
+  `world.clan_halls`). The halls load at boot from `siegable_clanhall`,
+  `clanhall_siege_attackers` and `clanhall_siege_guards`
+  (`DbEvent::HallSiegesLoaded`); `ConquerableHallSiege.ini` is read
+  (`config/conquerable_hall_siege.rs`); `clan_hall_siege.xml` and
+  `clan_hall_hq.xml` now load. The siege runs in three steps
+  (`ScheduledTask::HallSiege`): `PrepareOwner` (the owner turns attacker and
+  loses the hall, the hall is emptied, registration closes), `Start` (doors
+  closed and mended, guards spawned, attackers get siege state 1, the
+  battlefield turns into a combat zone) and `End` (the top clan wins if the
+  boss died, otherwise a draw; the next date comes from the schedule
+  config). Ported halls: Devastated Castle (Gustav), Fortress of Resistance
+  (Bloody Lord Nurka, every clan's damage counts, no registration needed),
+  Fortress of the Dead (Lidia, starts only at night) in
+  `scripts/conquerable_halls.rs`. Hooked in: `RequestJoinSiege` and
+  `RequestSiegeAttackerList` for hall ids, the headquarters (`BuildCamp`,
+  placement in the hall's `HqZone`, one per clan), restart at headquarters,
+  hall doors attackable only by attackers during the battle, the siege
+  manager, castle doormen and wyvern manager of the two castle-like halls,
+  PvP/siege-zone checks (`active_siege_field_at`: castle or hall), login
+  (siege state for an attacker's member), a disbanded clan, and castle
+  registration (a hall siege on the same weekday counts). A siege zone's
+  `ZoneKind::Siege` flag is now set only while its battle runs, for castles
+  too (CT_0 `SiegeZone.onEnter`); before, it was set by the geometry alone.
+  Kept from CT_0:
+  - The "registration has ended" message shows the script's name
+    (`DevastatedCastle`), not the hall's.
+  - A siege cancelled for lack of attackers schedules the next
+    `PrepareOwner` with the next date as a delay (decades), and the hall
+    stays waiting for battle, registration closed, until a restart.
+  - Fortress of Resistance never clears Nurka's damage table between
+    sieges, and spawns a new Nurka at each start; a Nurka killed outside a
+    siege respawns in 3 hours.
+  - The start does not set the siege side, so the hall's crown and fame
+    checks see only members who log in during the battle.
+  - The death window offers the headquarters to any registered attacker
+    near the hall, siege or not; a restart there without a flag does nothing,
+    and with a flag it goes to town (CT_0's `SIEGEFLAG` handles castles only).
+  Different: the hall guards use the generic aggro with CT_0's `Defender`
+  rule instead of CT_0's 3-second `checkGuardsAggro` task; the attacker list
+  is saved on every change (CT_0 at the siege's end and on shutdown); flags
+  are removed at the end; dates are computed in UTC. Castle fix found on the
+  way: the restart type for headquarters is 3 (it was 4, a Classic
+  leftover), and a castle headquarters restart without a flag now does
+  nothing, as in CT_0.
+  Still to do: Bandit Stronghold and Wild Beast Reserve (the flag wars, with
+  Q504 and Q655), Rainbow Springs Château, and `AdminCHSiege`.
 - AI/NPC: ClassMaster ported (branch `npc-classmaster`, 14 tests in
   `game_loop/tests/class_master_tests.rs`). Mr. Cat (31756) changes classes,
   grants noblesse, teaches every skill of the level and raises clan levels,
@@ -748,7 +798,7 @@ login crypto pinned to Mobius; datapack loaders in parallel.
    1 s select-after-create workaround (server fixed). `dist/game/config` is still BattleCrab's.
 3. Port follow-ups listed under "Current status" (isInBoat checks, augment gates, SkillLearn canTeach in
    RequestAcquireSkill).
-4. Still not loaded: NoPvP/olympiad/clan-hall-siege zones, ssq.
+4. Still not loaded: NoPvP/olympiad zones, ssq.
    TransformData still loads (0) — remove with #10.
 5. Engine rules not ported: blow chance, MpConsumePerLevel, Lethal, absorbDam, basicProperty, 0.7 speed floor.
    Skill gap table (PARTY_PLEDGE_ALLY scope, ElementSeed, RunAway…) in `docs/PURE_INTERLUDE.md`.
@@ -815,8 +865,8 @@ login crypto pinned to Mobius; datapack loaders in parallel.
 - #17 Classic leftovers: //playmovie+InMovie, //settruehero/true_hero, paged ave menu, SkillCoolTime reuse key.
 - Known gaps from test agents: symbol NpcInfo title (CT_0 usingServerSideTitle); Lethal single roll; pet
   get-item out of control → ActionFailed only.
-- Bigger later phases: skill engine parity (datapack branch started), Seven Signs, clan-hall sieges
-  (6 conquerable halls), 182 missing CT_0 quests + 163 to re-verify, AI scripts, config keys.
+- Bigger later phases: skill engine parity (datapack branch started), the three flag-war clan halls
+  (Bandit Stronghold, Wild Beast Reserve, Rainbow Springs), 182 missing CT_0 quests + 163 to re-verify, AI scripts, config keys.
 
 
 ## How to resume

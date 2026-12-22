@@ -90,12 +90,17 @@ fn residence_name(ctx: &QuestCtx) -> String {
     .unwrap_or_default()
 }
 
-/// TODO(clanhall-siege): the managers of the siegable halls also refuse during
-/// their hall's siege.
+/// CT_0 `isInSiege`: a castle manager asks its castle's siege, a siegable
+/// hall's manager its hall's. The Aden clan halls are never besieged.
 fn residence_is_under_siege(ctx: &QuestCtx) -> bool {
     match residence_of(ctx) {
         Some(Residence::Castle(id)) => ctx.world.sieges.get(&id).is_some_and(|s| s.in_progress),
-        _ => false,
+        Some(Residence::ClanHall(id)) => ctx
+            .world
+            .hall_sieges
+            .get(&id)
+            .is_some_and(|s| s.is_in_siege()),
+        None => false,
     }
 }
 

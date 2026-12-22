@@ -135,8 +135,16 @@ pub(crate) fn handle_request_join_siege(world: &mut World, client_id: u32, body:
         send_sm_to(world, client_id, sm_ids::YOU_ARE_NOT_AUTHORIZED_TO_DO_THAT);
         return;
     }
-    // Unknown castle → ignore (Java's `castle != null`).
+    // Not a castle: CT_0 goes on to the siegable hall with that id.
     if !world.castles.iter().any(|c| c.id == castle_id) {
+        crate::game_loop::hall_siege::handle_join(
+            world,
+            client_id,
+            player,
+            clan_id,
+            castle_id,
+            is_joining == 1,
+        );
         return;
     }
 
@@ -436,8 +444,9 @@ pub(crate) fn handle_request_siege_attacker_list(world: &mut World, client_id: u
     let Some(castle_id) = commons::network::PacketReader::new(body).read_i32() else {
         return;
     };
-    // Java `getCastleById(castleId) == null → return`.
+    // Not a castle: the siegable hall with that id, if any.
     if !world.castles.iter().any(|c| c.id == castle_id) {
+        crate::game_loop::hall_siege::handle_attacker_list(world, client_id, castle_id);
         return;
     }
     let mut entries: Vec<server_packets::AttackerEntry> = Vec::new();
@@ -470,7 +479,7 @@ pub(crate) fn handle_request_siege_defender_list(world: &mut World, client_id: u
 
 /// Build one attacker row from a clan (Java `SiegeAttackerList` — no type byte,
 /// and the ally-leader name is always written empty).
-fn attacker_entry(world: &World, clan_id: i32) -> Option<server_packets::AttackerEntry> {
+pub(crate) fn attacker_entry(world: &World, clan_id: i32) -> Option<server_packets::AttackerEntry> {
     let clan = world.clans.get(&clan_id)?;
     Some(server_packets::AttackerEntry {
         clan_id,

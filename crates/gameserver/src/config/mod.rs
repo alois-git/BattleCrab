@@ -10,6 +10,7 @@ pub mod champion;
 pub mod character;
 pub mod chat_filter;
 pub mod community_board;
+pub mod conquerable_hall_siege;
 pub mod custom_misc;
 pub mod custom_pvp;
 pub mod dualbox;
@@ -34,6 +35,7 @@ pub use champion::ChampionConfig;
 pub use character::CharacterConfig;
 pub use chat_filter::ChatFilterConfig;
 pub use community_board::CommunityBoardConfig;
+pub use conquerable_hall_siege::ConquerableHallSiegeConfig;
 pub use custom_misc::{
     AllowedRacesConfig, BankingConfig, BossAnnouncementsConfig, CustomMailConfig, CustomMiscConfig,
 };
@@ -88,6 +90,8 @@ pub struct CombatConfig {
     pub premium: PremiumConfig,
     /// `Feature.ini` — the wyvern-riding gates (WyvernManager reads them).
     pub feature: FeatureConfig,
+    /// `ConquerableHallSiege.ini` — the clan-hall siege rules.
+    pub conquerable_hall_siege: ConquerableHallSiegeConfig,
     /// `Custom/OfflineTrade.ini` — the offline-shop lifecycle.
     pub offline_trade: OfflineTradeConfig,
     /// `Custom/DualboxCheck.ini` — the per-IP participation caps.
@@ -135,6 +139,7 @@ pub struct Config {
     pub character: CharacterConfig,
     pub feature: FeatureConfig,
     pub general: GeneralConfig,
+    pub conquerable_hall_siege: ConquerableHallSiegeConfig,
     pub geoengine: GeoEngineConfig,
     pub npc: NpcConfig,
     pub rates: RatesConfig,
@@ -222,6 +227,7 @@ impl Config {
         let feature = FeatureConfig::load_from(root);
         let general = GeneralConfig::load_from(root);
         let server_gm_only = general.server_gm_only;
+        let conquerable_hall_siege = ConquerableHallSiegeConfig::load_from(root);
         let geoengine = GeoEngineConfig::load_from(root);
         let npc = NpcConfig::load_from(root);
         let rates = RatesConfig::load_from(root);
@@ -256,6 +262,7 @@ impl Config {
             character,
             feature,
             general,
+            conquerable_hall_siege,
             geoengine,
             npc,
             rates,
@@ -310,6 +317,7 @@ impl Config {
             community_board: self.community_board.clone(),
             premium: self.premium.clone(),
             feature: self.feature.clone(),
+            conquerable_hall_siege: self.conquerable_hall_siege.clone(),
             offline_trade: self.offline_trade.clone(),
             dualbox: self.dualbox.clone(),
             champion: self.champion.clone(),

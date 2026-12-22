@@ -64,6 +64,13 @@ pub(crate) fn revalidate_zone(world: &mut World, object_id: i32, force: bool) {
         new_mask |= crate::data::zone_data::ZoneKind::Peace.bit();
     }
 
+    // A `SiegeZone` hands out `ZoneId.SIEGE` only while its battle runs
+    // (`SiegeZone.onEnter` returns early otherwise).
+    let siege_bit = ZoneKind::Siege.bit();
+    if new_mask & siege_bit != 0 && pvp::active_siege_field(world, object_id).is_none() {
+        new_mask &= !siege_bit;
+    }
+
     // Compass indicator (`Player.revalidateZone`'s tail): peace icon vs
     // general, only pushed when the code changes. Siege/PvP/altered codes
     // wait for their zone types.
@@ -95,7 +102,6 @@ pub(crate) fn revalidate_zone(world: &mut World, object_id: i32, force: bool) {
     // exit half is not here: the task checks `is_in_siege` when it fires and
     // stops re-arming itself, which also covers the cases that are not a zone
     // exit at all — the siege ending, or the clan unregistering under them.
-    let siege_bit = crate::data::zone_data::ZoneKind::Siege.bit();
     if (old_mask ^ new_mask) & siege_bit != 0
         && new_mask & siege_bit != 0
         && crate::game_loop::combat::pvp::is_in_siege(world, object_id)
@@ -283,7 +289,7 @@ fn apply_zone_config(world: &World, object_id: i32, pos: (i32, i32, i32), mask: 
 /// (the attackable siege icon), and — on exit — flag the player (`startPvPFlag`),
 /// which the PvP task then blinks out.
 pub(crate) fn refresh_siege_zone_flag(world: &mut World, object_id: i32) {
-    let now_active_siege = pvp::active_siege_castle(world, object_id).is_some();
+    let now_active_siege = pvp::active_siege_field(world, object_id).is_some();
     let was = world
         .objects
         .get_component::<ZoneFlags>(&object_id)
@@ -293,6 +299,13 @@ pub(crate) fn refresh_siege_zone_flag(world: &mut World, object_id: i32) {
     }
     if let Some(f) = world.objects.get_component_mut::<ZoneFlags>(&object_id) {
         f.in_active_siege = now_active_siege;
+        // The siege flag follows: a battle starting or ending under a player
+        // who stands still flips it without any move.
+        if now_active_siege {
+            f.mask |= ZoneKind::Siege.bit();
+        } else {
+            f.mask &= !ZoneKind::Siege.bit();
+        }
     }
     let msg = if now_active_siege {
         server_packets::sm_ids::YOU_HAVE_ENTERED_A_COMBAT_ZONE

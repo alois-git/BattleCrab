@@ -45,6 +45,7 @@ pub mod quests;
 pub(crate) mod servitor;
 pub(crate) mod auto_spawn;
 pub(crate) mod seven_signs;
+pub(crate) mod hall_siege;
 pub(crate) mod siege;
 pub(crate) mod skills;
 pub(crate) mod social;

@@ -1076,7 +1076,7 @@ pub(crate) fn on_die_drop_item(world: &mut World, victim_oid: i32, killer_oid: i
     // Only chaotic players drop items during sieges, at a quarter of the
     // normal rate.
     let inside_siege_zone =
-        crate::game_loop::combat::pvp::active_siege_castle(world, victim_oid).is_some();
+        crate::game_loop::combat::pvp::active_siege_field(world, victim_oid).is_some();
     if inside_siege_zone && karma <= 0 {
         return;
     }

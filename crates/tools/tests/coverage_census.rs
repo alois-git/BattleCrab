@@ -503,7 +503,10 @@ fn deferral_markers_match_the_recorded_inventory() {
     //
     // `attack-by-list`: CT_0 `npc.getAttackByList().remove(player)` (Q024's
     // aggro hook); the engine has no attack-by list apart from the hate list.
-    let expected: &[(&str, usize)] = &[("attack-by-list", 1), ("clanhall-siege", 5)];
+    //
+    // `clanhall-siege`: Q504 and Q655 wait on the Bandit Stronghold and Wild
+    // Beast Reserve siege scripts.
+    let expected: &[(&str, usize)] = &[("attack-by-list", 1), ("clanhall-siege", 2)];
     let actual: Vec<(String, usize)> = counts.into_iter().collect();
     let expected: Vec<(String, usize)> = expected
         .iter()

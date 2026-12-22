@@ -344,7 +344,9 @@ fn eval(
             ok(!helpers::is_dead(world, caster) && can_summon(world, caster))
         }
         skill::condition::SkillCondition::CanSummonSiegeGolem => can_summon_siege_golem(world, caster),
-        skill::condition::SkillCondition::BuildCamp => ok(siege_deployable(world, caster)),
+        skill::condition::SkillCondition::BuildCamp => {
+            ok(siege_deployable(world, caster) || hall_camp_deployable(world, caster))
+        }
         // ---- the narrow ones (PLAN_G34: the off-chronicle tail) -----------
         skill::condition::SkillCondition::Constant { passes } => ok(*passes),
         skill::condition::SkillCondition::CasterIsPlayer => ok(is_player(world, caster)),
@@ -996,6 +998,29 @@ fn siege_deployable(world: &World, caster: i32) -> bool {
         })
 }
 
+/// `BuildCampSkillCondition` away from every castle: the siegable hall within
+/// 10 000 of the caster must be under siege with the caster's clan attacking.
+fn hall_camp_deployable(world: &World, caster: i32) -> bool {
+    let Some(p) = helpers::player(world, caster) else {
+        return false;
+    };
+    if helpers::is_dead(world, caster) || p.cursed_weapon_equipped_id != 0 || p.clan_id == 0 {
+        return false;
+    }
+    let Some(pos) = maybe_position(world, caster) else {
+        return false;
+    };
+    if world.data.zone_data.siege_castle_at(pos.x, pos.y, pos.z).is_some() {
+        return false;
+    }
+    crate::game_loop::hall_siege::nearby_hall(world, pos.x, pos.y, HALL_RANGE)
+        .and_then(|hall_id| world.hall_sieges.get(&hall_id))
+        .is_some_and(|s| s.is_in_siege() && s.is_attacker(p.clan_id))
+}
+
+/// CT_0 `CHSiegeManager.getNearbyClanHall(creature)`'s range.
+const HALL_RANGE: f64 = 10_000.0;
+
 /// CT_0 `CanSummonSiegeGolemSkillCondition`: an attacker of the castle whose
 /// siege runs where the caster stands, outside the castle walls, and not a
 /// member of Dusk while Dawn holds the Seal of Strife.
@@ -1044,7 +1069,7 @@ fn in_active_siege_zone(world: &World, caster: i32) -> bool {
     if is_player(world, caster) {
         return crate::game_loop::space::zones::has_zone_flag(world, caster, ZoneKind::Siege);
     }
-    crate::game_loop::combat::pvp::active_siege_castle(world, caster).is_some()
+    crate::game_loop::combat::pvp::active_siege_field(world, caster).is_some()
 }
 
 /// `EffectList.hasAbnormalType(type, i -> i.getSkill().getAbnormalLevel() >= level)`.

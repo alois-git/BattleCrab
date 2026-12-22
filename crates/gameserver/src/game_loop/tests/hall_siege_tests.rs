@@ -1,0 +1,751 @@
+//! Clan-hall sieges: the schedule, registration, the three timed steps, and
+//! the boss halls Devastated Castle, Fortress of Resistance and Fortress of the
+//! Dead.
+
+use super::*;
+use std::collections::HashMap;
+
+use crate::game_loop::hall_siege;
+use crate::model::clan::Clan;
+use crate::model::hall_siege::{
+    DEVASTATED_CASTLE, FORTRESS_OF_RESISTANCE, FORTRESS_OF_THE_DEAD, HallSiegeStatus, HallSiegeStep,
+};
+use crate::model::siege::Siege;
+use crate::network::server_packets::sm_ids;
+use crate::scheduler::ScheduledTask;
+use models::entity::{clanhall_siege_guards, siegable_clanhall};
+
+const ATTACKER_LEADER: i32 = 100;
+const ATTACKER_CLAN: i32 = 10;
+const OWNER_LEADER: i32 = 200;
+const OWNER_CLAN: i32 = 20;
+const BYSTANDER: i32 = 300;
+
+const GUSTAV: i32 = 35410;
+const NURKA: i32 = 35375;
+const LIDIA: i32 = 35629;
+
+/// Inside Devastated Castle's residence zone, which lies in its battlefield.
+const IN_DEVASTATED_CASTLE: (i32, i32, i32) = (177408, -17904, -2200);
+/// Devastated Castle's headquarters patch.
+const DEVASTATED_CASTLE_HQ: (i32, i32, i32) = (178000, -13500, -2200);
+/// Far from every hall.
+const ELSEWHERE: (i32, i32, i32) = (83000, 148000, -3400);
+
+fn hall_row(id: i32, owner: i32, next_siege: i64) -> siegable_clanhall::Model {
+    siegable_clanhall::Model {
+        clan_hall_id: id,
+        name: None,
+        owner_id: Some(owner),
+        desc: None,
+        location: None,
+        next_siege: Some(next_siege),
+        siege_length: Some(3_600_000),
+        schedule_config: Some("14;0;0;12;00".into()),
+    }
+}
+
+fn guard_row(
+    hall: i32,
+    npc: i32,
+    (x, y, z): (i32, i32, i32),
+    respawn: i32,
+) -> clanhall_siege_guards::Model {
+    clanhall_siege_guards::Model {
+        clan_hall_id: hall,
+        npc_id: npc,
+        x,
+        y,
+        z,
+        heading: 0,
+        respawn_delay: respawn,
+        is_siege_boss: "false".into(),
+    }
+}
+
+fn clan(id: i32, leader: i32, level: i32) -> Clan {
+    Clan {
+        members: vec![clan_leader(leader)],
+        level,
+        ..test_clan(id, leader)
+    }
+}
+
+struct Halls {
+    world: World,
+    db: db::CmdRx,
+    rxs: HashMap<i32, UnboundedReceiver<bytes::Bytes>>,
+}
+
+impl Halls {
+    /// The three boss halls a week before their siege, Devastated Castle
+    /// owned by [`OWNER_CLAN`] and guarded by Gustav.
+    fn new() -> Self {
+        let (mut world, db, _link) = quest_test_world();
+        world.data.npc_data = dist::npcs_owned();
+        world.data.zone_data = crate::data::zone_data::ZoneData::load_from(crate::data::DIST_GAME);
+        world.clan_halls = crate::data::clan_hall_data::load_clan_halls(crate::data::DIST_GAME);
+        world
+            .clans
+            .insert(ATTACKER_CLAN, clan(ATTACKER_CLAN, ATTACKER_LEADER, 5));
+        world
+            .clans
+            .insert(OWNER_CLAN, clan(OWNER_CLAN, OWNER_LEADER, 5));
+        let week = commons::util::now_millis() + 7 * 86_400_000;
+        let halls = vec![
+            hall_row(FORTRESS_OF_RESISTANCE, 0, week),
+            hall_row(DEVASTATED_CASTLE, OWNER_CLAN, week),
+            hall_row(FORTRESS_OF_THE_DEAD, 0, week),
+        ];
+        let guards = vec![
+            guard_row(DEVASTATED_CASTLE, GUSTAV, (178298, -17624, -2194), 7200),
+            guard_row(FORTRESS_OF_THE_DEAD, LIDIA, (58105, -26105, -1800), 7200),
+        ];
+        hall_siege::apply_loaded(&mut world, halls, Vec::new(), guards);
+        let mut halls = Halls {
+            world,
+            db,
+            rxs: HashMap::new(),
+        };
+        halls.spawn(ATTACKER_LEADER, ATTACKER_CLAN, ELSEWHERE);
+        halls.spawn(OWNER_LEADER, OWNER_CLAN, ELSEWHERE);
+        drain_db(&mut halls.db);
+        halls
+    }
+
+    fn spawn(&mut self, oid: i32, clan_id: i32, (x, y, z): (i32, i32, i32)) {
+        let rx = ingame_player(&mut self.world, oid as u32, oid, x, y, z);
+        if let Some(p) = self.world.objects.get_component_mut::<Player>(&oid) {
+            p.clan_id = clan_id;
+            p.clan_leader = clan_id != 0;
+            p.clan_privs = crate::model::clan::ALL_CLAN_PRIVILEGES;
+        }
+        self.rxs.insert(oid, rx);
+    }
+
+    fn out(&mut self, oid: i32) -> Vec<Vec<u8>> {
+        drain(self.rxs.get_mut(&oid).unwrap())
+    }
+
+    fn siege(&self, hall_id: i32) -> &crate::model::hall_siege::HallSiege {
+        &self.world.hall_sieges[&hall_id]
+    }
+
+    fn join(&mut self, oid: i32, hall_id: i32, joining: bool) {
+        let mut w = PacketWriter::new();
+        w.write_i32(hall_id);
+        w.write_i32(1);
+        w.write_i32(joining as i32);
+        crate::game_loop::siege::handle_request_join_siege(
+            &mut self.world,
+            oid as u32,
+            &w.into_bytes(),
+        );
+    }
+
+    fn move_to(&mut self, oid: i32, (x, y, z): (i32, i32, i32)) {
+        if let Some(p) = self.world.objects.get_component_mut::<Position>(&oid) {
+            p.x = x;
+            p.y = y;
+            p.z = z;
+        }
+        crate::game_loop::space::zones::revalidate_zone(&mut self.world, oid, true);
+    }
+
+    /// The pending step of a hall's siege timer.
+    fn pending_step(&self, hall_id: i32) -> Option<HallSiegeStep> {
+        let generation = self.siege(hall_id).timer_generation;
+        self.world
+            .scheduler
+            .pending_tasks_for_test()
+            .into_iter()
+            .find_map(|task| match task {
+                ScheduledTask::HallSiege {
+                    hall_id: id,
+                    step,
+                    generation: g,
+                } if id == hall_id && g == generation => Some(step),
+                _ => None,
+            })
+    }
+}
+
+/// Boot: the owner comes from `siegable_clanhall`, a siege date less than an
+/// hour away moves to the next one, and only halls with a ported script get
+/// a `PrepareOwner` timer.
+#[test]
+fn boot_loads_owners_and_schedules_the_ported_halls() {
+    let (mut world, mut db, _link) = quest_test_world();
+    world.clan_halls = crate::data::clan_hall_data::load_clan_halls(crate::data::DIST_GAME);
+    let now = commons::util::now_millis();
+    let halls = vec![
+        hall_row(DEVASTATED_CASTLE, OWNER_CLAN, now + 1000),
+        hall_row(35, 0, now + 7 * 86_400_000),
+    ];
+    hall_siege::apply_loaded(&mut world, halls, Vec::new(), Vec::new());
+
+    assert_eq!(world.clan_halls[&DEVASTATED_CASTLE].owner_id, OWNER_CLAN);
+    let next = world.hall_sieges[&DEVASTATED_CASTLE].next_siege_ms;
+    assert!(
+        next > now + 13 * 86_400_000,
+        "moved to the configured 14 days"
+    );
+    assert!(drain_db(&mut db).iter().any(|c| matches!(
+        c,
+        db::DbCommand::SaveSiegableHall {
+            id: DEVASTATED_CASTLE,
+            owner_id: OWNER_CLAN,
+            ..
+        }
+    )));
+    let pending = world.scheduler.pending_tasks_for_test();
+    assert!(pending.iter().any(|t| matches!(
+        t,
+        ScheduledTask::HallSiege {
+            hall_id: DEVASTATED_CASTLE,
+            step: HallSiegeStep::PrepareOwner,
+            ..
+        }
+    )));
+    assert!(
+        !pending
+            .iter()
+            .any(|t| matches!(t, ScheduledTask::HallSiege { hall_id: 35, .. }))
+    );
+    assert!(!world.hall_sieges[&35].has_engine);
+}
+
+/// Registration through `RequestJoinSiege`: a qualified clan joins and the
+/// list is saved; the owner, a clan below level 4 and a clan already
+/// attacking another hall are refused; cancelling works while registration
+/// is open.
+#[test]
+fn clans_register_through_request_join_siege() {
+    let mut halls = Halls::new();
+    halls.join(ATTACKER_LEADER, DEVASTATED_CASTLE, true);
+    assert!(halls.siege(DEVASTATED_CASTLE).is_attacker(ATTACKER_CLAN));
+    assert!(drain_db(&mut halls.db).iter().any(|c| matches!(
+        c,
+        db::DbCommand::SaveHallSiegeAttackers { hall_id: DEVASTATED_CASTLE, clan_ids } if clan_ids == &vec![ATTACKER_CLAN]
+    )));
+    assert!(
+        halls.out(ATTACKER_LEADER).iter().any(|p| p[0] == 0xc9),
+        "the hall's SiegeInfo window"
+    );
+
+    halls.join(ATTACKER_LEADER, FORTRESS_OF_THE_DEAD, true);
+    assert!(has_sm(
+        &halls.out(ATTACKER_LEADER),
+        sm_ids::YOUR_APPLICATION_HAS_BEEN_DENIED_BECAUSE_YOU_HAVE_ALREADY_SUBMITTED_A_REQUEST_FOR_ANOTHER_SIEGE_BATTLE
+    ));
+
+    halls.join(OWNER_LEADER, DEVASTATED_CASTLE, true);
+    assert!(has_sm(
+        &halls.out(OWNER_LEADER),
+        sm_ids::THE_CLAN_THAT_OWNS_THE_CASTLE_IS_AUTOMATICALLY_REGISTERED_ON_THE_DEFENDING_SIDE
+    ));
+    halls.join(OWNER_LEADER, FORTRESS_OF_THE_DEAD, true);
+    assert!(has_sm(
+        &halls.out(OWNER_LEADER),
+        sm_ids::A_CLAN_THAT_OWNS_A_CASTLE_CANNOT_PARTICIPATE_IN_ANOTHER_SIEGE
+    ));
+
+    halls.world.clans.get_mut(&ATTACKER_CLAN).unwrap().level = 3;
+    halls.join(ATTACKER_LEADER, DEVASTATED_CASTLE, false);
+    assert!(!halls.siege(DEVASTATED_CASTLE).is_attacker(ATTACKER_CLAN));
+    halls.join(ATTACKER_LEADER, DEVASTATED_CASTLE, true);
+    assert!(!halls.siege(DEVASTATED_CASTLE).is_attacker(ATTACKER_CLAN));
+}
+
+/// A castle siege on the hall siege's weekday keeps a clan off the hall, and
+/// a hall siege keeps it off a castle siege that day.
+#[test]
+fn a_castle_siege_on_the_same_weekday_blocks_registration() {
+    let mut halls = Halls::new();
+    let hall_day = hall_siege::weekday_of(halls.siege(DEVASTATED_CASTLE).next_siege_ms) as u32;
+    halls.world.castles = vec![castle_row(1, "Gludio")];
+    let mut siege = Siege::new(1);
+    siege.add_clan(ATTACKER_CLAN, crate::model::siege::SiegeClanType::Attacker);
+    halls.world.sieges.insert(1, siege);
+    halls.world.data.siege_schedule.insert(
+        1,
+        crate::data::siege_data::SiegeScheduleEntry {
+            weekday: hall_day,
+            hour: 16,
+            enabled: true,
+        },
+    );
+    halls.join(ATTACKER_LEADER, DEVASTATED_CASTLE, true);
+    assert!(!halls.siege(DEVASTATED_CASTLE).is_attacker(ATTACKER_CLAN));
+
+    // The other way round: an attacker of the hall cannot join a castle
+    // siege on that weekday.
+    halls.world.sieges.insert(1, Siege::new(1));
+    halls.world.castles.push(castle_row(2, "Dion"));
+    halls.world.sieges.insert(2, Siege::new(2));
+    halls.join(ATTACKER_LEADER, DEVASTATED_CASTLE, true);
+    assert!(halls.siege(DEVASTATED_CASTLE).is_attacker(ATTACKER_CLAN));
+    halls.out(ATTACKER_LEADER);
+    halls.join(ATTACKER_LEADER, 1, true);
+    assert!(halls.world.sieges[&1].clans.is_empty());
+    assert!(has_sm(
+        &halls.out(ATTACKER_LEADER),
+        sm_ids::YOUR_APPLICATION_HAS_BEEN_DENIED_BECAUSE_YOU_HAVE_ALREADY_SUBMITTED_A_REQUEST_FOR_ANOTHER_SIEGE_BATTLE
+    ));
+}
+
+/// `PrepareOwner`: the owner joins the attackers and loses the hall, everyone
+/// inside is sent to the banish point, registration closes and the start is
+/// scheduled two hours later.
+#[test]
+fn prepare_owner_frees_the_hall_and_closes_registration() {
+    let mut halls = Halls::new();
+    halls.spawn(BYSTANDER, 0, IN_DEVASTATED_CASTLE);
+    hall_siege::prepare_owner(&mut halls.world, DEVASTATED_CASTLE);
+
+    assert!(halls.siege(DEVASTATED_CASTLE).is_attacker(OWNER_CLAN));
+    assert_eq!(halls.world.clan_halls[&DEVASTATED_CASTLE].owner_id, 0);
+    assert_eq!(
+        halls.siege(DEVASTATED_CASTLE).status,
+        HallSiegeStatus::WaitingBattle
+    );
+    assert_eq!(
+        halls.pending_step(DEVASTATED_CASTLE),
+        Some(HallSiegeStep::Start)
+    );
+    let pos = *halls
+        .world
+        .objects
+        .get_component::<Position>(&BYSTANDER)
+        .unwrap();
+    assert_ne!(
+        halls
+            .world
+            .data
+            .zone_data
+            .siegable_hall_zone(DEVASTATED_CASTLE)
+            .map(|z| z.contains(pos.x, pos.y, pos.z)),
+        Some(true),
+        "banished"
+    );
+
+    halls.join(ATTACKER_LEADER, DEVASTATED_CASTLE, true);
+    assert!(has_sm(
+        &halls.out(ATTACKER_LEADER),
+        sm_ids::THE_DEADLINE_TO_REGISTER_FOR_THE_SIEGE_OF_S1_HAS_PASSED
+    ));
+}
+
+/// Without attackers the siege is cancelled. CT_0 then leaves the hall
+/// waiting for battle, so registration stays closed.
+#[test]
+fn a_siege_without_attackers_is_cancelled() {
+    let mut halls = Halls::new();
+    hall_siege::start_siege(&mut halls.world, FORTRESS_OF_THE_DEAD);
+    assert_eq!(
+        halls.siege(FORTRESS_OF_THE_DEAD).status,
+        HallSiegeStatus::WaitingBattle
+    );
+    assert!(halls.siege(FORTRESS_OF_THE_DEAD).spawned_guards.is_empty());
+    assert!(has_sm(
+        &halls.out(ATTACKER_LEADER),
+        sm_ids::THE_SIEGE_OF_S1_HAS_BEEN_CANCELED_DUE_TO_LACK_OF_INTEREST
+    ));
+}
+
+/// Fortress of the Dead only starts at night: by day the start waits for
+/// in-game midnight.
+#[test]
+fn fortress_of_the_dead_waits_for_the_night() {
+    use crate::game_loop::hall_siege::halls::start_delay_ms;
+    assert_eq!(start_delay_ms(FORTRESS_OF_THE_DEAD, 3 * 60), None);
+    assert_eq!(start_delay_ms(FORTRESS_OF_THE_DEAD, 6 * 60 + 59), None);
+    assert_eq!(
+        start_delay_ms(FORTRESS_OF_THE_DEAD, 20 * 60),
+        Some(4 * 600_000)
+    );
+    assert_eq!(start_delay_ms(DEVASTATED_CASTLE, 20 * 60), None);
+}
+
+/// The battle: guards spawn, attackers get the attacker's siege state, the
+/// battlefield turns into a combat zone and the hall's doors only open to
+/// attackers.
+#[test]
+fn the_siege_spawns_guards_and_turns_the_battlefield_into_a_combat_zone() {
+    let mut halls = Halls::new();
+    halls.join(ATTACKER_LEADER, DEVASTATED_CASTLE, true);
+    hall_siege::prepare_owner(&mut halls.world, DEVASTATED_CASTLE);
+    hall_siege::start_siege(&mut halls.world, DEVASTATED_CASTLE);
+
+    let siege = halls.siege(DEVASTATED_CASTLE);
+    assert_eq!(siege.status, HallSiegeStatus::Running);
+    assert_eq!(siege.spawned_guards.len(), 1, "Gustav");
+    assert_eq!(
+        halls.pending_step(DEVASTATED_CASTLE),
+        Some(HallSiegeStep::End)
+    );
+    let state = |halls: &Halls, oid| {
+        halls
+            .world
+            .objects
+            .get_component::<Player>(&oid)
+            .unwrap()
+            .siege_state
+    };
+    assert_eq!(state(&halls, ATTACKER_LEADER), 1);
+    assert_eq!(
+        state(&halls, OWNER_LEADER),
+        1,
+        "the former owner attacks too"
+    );
+
+    halls.move_to(ATTACKER_LEADER, DEVASTATED_CASTLE_HQ);
+    halls.spawn(BYSTANDER, 0, ELSEWHERE);
+    halls.move_to(BYSTANDER, DEVASTATED_CASTLE_HQ);
+    assert_eq!(
+        crate::game_loop::combat::pvp::active_siege_field(&halls.world, ATTACKER_LEADER),
+        Some(DEVASTATED_CASTLE)
+    );
+    assert!(crate::game_loop::space::zones::has_zone_flag(
+        &halls.world,
+        ATTACKER_LEADER,
+        crate::data::zone_data::ZoneKind::Siege
+    ));
+    assert!(crate::game_loop::combat::target::is_auto_attackable(
+        &halls.world,
+        ATTACKER_LEADER,
+        BYSTANDER
+    ));
+
+    if let Some(&door) = hall_siege::hall_door_oids(&halls.world, DEVASTATED_CASTLE).first() {
+        assert!(crate::game_loop::siege::attackable_door(
+            &halls.world,
+            ATTACKER_LEADER,
+            door
+        ));
+        assert!(!crate::game_loop::siege::attackable_door(
+            &halls.world,
+            BYSTANDER,
+            door
+        ));
+    }
+}
+
+/// Hall guards follow CT_0 `Defender.isAutoAttackable`: enemies of players
+/// outside every siege, not of the hall's attackers.
+#[test]
+fn hall_guards_are_enemies_of_bystanders_only() {
+    let mut halls = Halls::new();
+    halls.join(ATTACKER_LEADER, DEVASTATED_CASTLE, true);
+    hall_siege::start_siege(&mut halls.world, DEVASTATED_CASTLE);
+    halls.spawn(BYSTANDER, 0, IN_DEVASTATED_CASTLE);
+    let (gustav, _) = halls.siege(DEVASTATED_CASTLE).spawned_guards[0];
+    // Gustav is a monster, so a stand-in `Defender` shows the guard rule.
+    let defender = 9100;
+    let (x, y, z) = IN_DEVASTATED_CASTLE;
+    add_test_npc(&mut halls.world, defender, 35411, "Defender", 70, x, y, z);
+    assert!(crate::game_loop::siege::attackable_siege_guard(
+        &halls.world,
+        defender,
+        BYSTANDER
+    ));
+    assert!(!crate::game_loop::siege::attackable_siege_guard(
+        &halls.world,
+        defender,
+        ATTACKER_LEADER
+    ));
+    assert!(
+        halls
+            .world
+            .objects
+            .get_component::<Position>(&gustav)
+            .is_some()
+    );
+}
+
+/// Devastated Castle: the attackers' damage to Gustav is counted, and killing
+/// him gives the hall to the clan that dealt the most. The siege ends at once.
+#[test]
+fn killing_gustav_gives_devastated_castle_to_the_top_damage_dealer() {
+    let mut halls = Halls::new();
+    halls.join(ATTACKER_LEADER, DEVASTATED_CASTLE, true);
+    hall_siege::prepare_owner(&mut halls.world, DEVASTATED_CASTLE);
+    hall_siege::start_siege(&mut halls.world, DEVASTATED_CASTLE);
+    let (gustav, _) = halls.siege(DEVASTATED_CASTLE).spawned_guards[0];
+    for (oid, damage) in [
+        (ATTACKER_LEADER, 500.0),
+        (OWNER_LEADER, 200.0),
+        (ATTACKER_LEADER, 100.0),
+    ] {
+        crate::game_loop::quests::notify_attack_with_damage(
+            &mut halls.world,
+            oid,
+            gustav,
+            GUSTAV,
+            None,
+            false,
+            damage,
+        );
+    }
+    assert_eq!(
+        halls.siege(DEVASTATED_CASTLE).boss_damage[&ATTACKER_CLAN],
+        600
+    );
+    halls.out(ATTACKER_LEADER);
+
+    crate::game_loop::quests::notify_kill(&mut halls.world, ATTACKER_LEADER, gustav, GUSTAV, false);
+
+    assert_eq!(
+        halls.world.clan_halls[&DEVASTATED_CASTLE].owner_id,
+        ATTACKER_CLAN
+    );
+    let siege = halls.siege(DEVASTATED_CASTLE);
+    assert_eq!(siege.status, HallSiegeStatus::Registering);
+    assert!(siege.attackers.is_empty());
+    assert!(siege.spawned_guards.is_empty());
+    assert_eq!(
+        halls.pending_step(DEVASTATED_CASTLE),
+        Some(HallSiegeStep::PrepareOwner)
+    );
+    let out = halls.out(ATTACKER_LEADER);
+    assert!(has_sm(
+        &out,
+        sm_ids::CLAN_S1_IS_VICTORIOUS_OVER_S2_S_CASTLE_SIEGE
+    ));
+    assert_eq!(
+        halls
+            .world
+            .objects
+            .get_component::<Player>(&ATTACKER_LEADER)
+            .unwrap()
+            .siege_state,
+        0
+    );
+}
+
+/// When time runs out the siege is a draw and the hall stays free.
+#[test]
+fn a_siege_that_runs_out_is_a_draw() {
+    let mut halls = Halls::new();
+    halls.join(ATTACKER_LEADER, DEVASTATED_CASTLE, true);
+    hall_siege::prepare_owner(&mut halls.world, DEVASTATED_CASTLE);
+    hall_siege::start_siege(&mut halls.world, DEVASTATED_CASTLE);
+    halls.out(ATTACKER_LEADER);
+    hall_siege::end_siege(&mut halls.world, DEVASTATED_CASTLE);
+    assert_eq!(halls.world.clan_halls[&DEVASTATED_CASTLE].owner_id, 0);
+    assert!(has_sm(
+        &halls.out(ATTACKER_LEADER),
+        sm_ids::THE_SIEGE_OF_S1_HAS_ENDED_IN_A_DRAW
+    ));
+}
+
+/// Fortress of Resistance has no attacker list: its siege starts anyway with
+/// Nurka, every clan's damage counts, and Nurka's death ends it.
+#[test]
+fn fortress_of_resistance_goes_to_whoever_hurt_nurka_most() {
+    let mut halls = Halls::new();
+    hall_siege::start_siege(&mut halls.world, FORTRESS_OF_RESISTANCE);
+    assert_eq!(
+        halls.siege(FORTRESS_OF_RESISTANCE).status,
+        HallSiegeStatus::Running
+    );
+    let nurka = halls.siege(FORTRESS_OF_RESISTANCE).boss_oids[0];
+    crate::game_loop::quests::notify_attack_with_damage(
+        &mut halls.world,
+        ATTACKER_LEADER,
+        nurka,
+        NURKA,
+        None,
+        false,
+        300.0,
+    );
+    crate::game_loop::quests::notify_kill(&mut halls.world, ATTACKER_LEADER, nurka, NURKA, false);
+
+    assert_eq!(
+        halls.world.clan_halls[&FORTRESS_OF_RESISTANCE].owner_id,
+        ATTACKER_CLAN
+    );
+    assert!(halls.siege(FORTRESS_OF_RESISTANCE).boss_oids.is_empty());
+    assert!(
+        halls
+            .world
+            .objects
+            .get_component::<Position>(&nurka)
+            .is_none(),
+        "deleted"
+    );
+}
+
+/// Fortress of the Dead: Lidia's death decides it.
+#[test]
+fn killing_lidia_gives_fortress_of_the_dead_away() {
+    let mut halls = Halls::new();
+    halls.join(ATTACKER_LEADER, FORTRESS_OF_THE_DEAD, true);
+    // The battle as it stands once night has come, without the night check.
+    let fod = halls
+        .world
+        .hall_sieges
+        .get_mut(&FORTRESS_OF_THE_DEAD)
+        .unwrap();
+    fod.status = HallSiegeStatus::Running;
+    fod.zone_active = true;
+    let (x, y, z) = (58105, -26105, -1800);
+    let lidia = crate::game_loop::npc::spawn_npc_at(&mut halls.world, LIDIA, x, y, z, 0).unwrap();
+    crate::game_loop::quests::notify_attack_with_damage(
+        &mut halls.world,
+        ATTACKER_LEADER,
+        lidia,
+        LIDIA,
+        None,
+        false,
+        50.0,
+    );
+    crate::game_loop::quests::notify_kill(&mut halls.world, ATTACKER_LEADER, lidia, LIDIA, false);
+    assert_eq!(
+        halls.world.clan_halls[&FORTRESS_OF_THE_DEAD].owner_id,
+        ATTACKER_CLAN
+    );
+}
+
+/// An attacker's leader plants a headquarters in the hall's patch; it is gone
+/// when the siege ends.
+#[test]
+fn attackers_plant_headquarters_at_a_hall() {
+    let mut halls = Halls::new();
+    halls.join(ATTACKER_LEADER, DEVASTATED_CASTLE, true);
+    hall_siege::start_siege(&mut halls.world, DEVASTATED_CASTLE);
+    halls.move_to(ATTACKER_LEADER, DEVASTATED_CASTLE_HQ);
+    assert!(crate::game_loop::siege::place_siege_flag(
+        &mut halls.world,
+        ATTACKER_LEADER,
+        false
+    ));
+    assert!(
+        !crate::game_loop::siege::place_siege_flag(&mut halls.world, ATTACKER_LEADER, false),
+        "one flag"
+    );
+    let flag = halls.siege(DEVASTATED_CASTLE).flags[&ATTACKER_CLAN][0];
+    assert!(crate::game_loop::siege::attackable_siege_flag(
+        &halls.world,
+        flag
+    ));
+    hall_siege::end_siege(&mut halls.world, DEVASTATED_CASTLE);
+    assert!(
+        halls
+            .world
+            .objects
+            .get_component::<Position>(&flag)
+            .is_none()
+    );
+}
+
+/// The death window offers the headquarters to an attacker near the hall,
+/// and without a flag the restart does nothing, as in CT_0.
+#[test]
+fn a_hall_attacker_without_a_flag_cannot_restart_at_headquarters() {
+    let mut halls = Halls::new();
+    halls.join(ATTACKER_LEADER, DEVASTATED_CASTLE, true);
+    hall_siege::start_siege(&mut halls.world, DEVASTATED_CASTLE);
+    halls.move_to(ATTACKER_LEADER, DEVASTATED_CASTLE_HQ);
+    assert!(
+        crate::game_loop::combat::death::restart::die_options(&halls.world, ATTACKER_LEADER)
+            .to_outpost
+    );
+    halls
+        .world
+        .objects
+        .get_component_mut::<crate::model::components::stats::Vitals>(&ATTACKER_LEADER)
+        .unwrap()
+        .dead = true;
+    let mut w = PacketWriter::new();
+    w.write_i32(3);
+    crate::game_loop::combat::death::restart::handle_request_restart_point(
+        &mut halls.world,
+        ATTACKER_LEADER as u32,
+        &w.into_bytes(),
+    );
+    let pos = *halls
+        .world
+        .objects
+        .get_component::<Position>(&ATTACKER_LEADER)
+        .unwrap();
+    assert_eq!(
+        (pos.x, pos.y),
+        (DEVASTATED_CASTLE_HQ.0, DEVASTATED_CASTLE_HQ.1)
+    );
+}
+
+/// Outside the battle the battlefield is no combat zone: no siege flag.
+#[test]
+fn the_battlefield_is_no_siege_zone_between_sieges() {
+    let mut halls = Halls::new();
+    halls.move_to(ATTACKER_LEADER, DEVASTATED_CASTLE_HQ);
+    assert!(!crate::game_loop::space::zones::has_zone_flag(
+        &halls.world,
+        ATTACKER_LEADER,
+        crate::data::zone_data::ZoneKind::Siege
+    ));
+}
+
+/// A member of an attacker clan who logs in during the battle takes the
+/// attacker's state for that hall.
+#[test]
+fn logging_in_during_the_battle_sets_the_siege_side() {
+    let mut halls = Halls::new();
+    halls.join(ATTACKER_LEADER, DEVASTATED_CASTLE, true);
+    hall_siege::start_siege(&mut halls.world, DEVASTATED_CASTLE);
+    let member = 101;
+    halls.spawn(member, ATTACKER_CLAN, ELSEWHERE);
+    hall_siege::on_enter_world(&mut halls.world, member);
+    let p = halls
+        .world
+        .objects
+        .get_component::<Player>(&member)
+        .unwrap();
+    assert_eq!((p.siege_state, p.siege_side), (1, DEVASTATED_CASTLE));
+}
+
+/// A disbanded clan leaves the attacker lists; a disbanded owner frees its
+/// hall.
+#[test]
+fn a_disbanded_clan_leaves_the_sieges_and_frees_its_hall() {
+    let mut halls = Halls::new();
+    halls.join(ATTACKER_LEADER, DEVASTATED_CASTLE, true);
+    hall_siege::on_clan_destroyed(&mut halls.world, ATTACKER_CLAN);
+    assert!(
+        !halls
+            .siege(DEVASTATED_CASTLE)
+            .attackers
+            .contains(&ATTACKER_CLAN)
+    );
+    hall_siege::on_clan_destroyed(&mut halls.world, OWNER_CLAN);
+    assert_eq!(halls.world.clan_halls[&DEVASTATED_CASTLE].owner_id, 0);
+}
+
+/// Fortress of Resistance's messenger tells when Nurka comes next.
+#[test]
+fn the_messenger_tells_the_next_siege_date() {
+    let mut halls = Halls::new();
+    if let Some(siege) = halls.world.hall_sieges.get_mut(&FORTRESS_OF_RESISTANCE) {
+        // 2027-01-02 21:00:00 UTC.
+        siege.next_siege_ms = 1_798_923_600_000;
+    }
+    let messenger = 9200;
+    let (x, y, z) = ELSEWHERE;
+    add_test_npc(&mut halls.world, messenger, 35382, "Folk", 70, x + 50, y, z);
+    halls.out(ATTACKER_LEADER);
+    assert!(crate::game_loop::quests::notify_first_talk(
+        &mut halls.world,
+        ATTACKER_LEADER as u32,
+        ATTACKER_LEADER,
+        messenger,
+        35382
+    ));
+    let page = halls
+        .out(ATTACKER_LEADER)
+        .into_iter()
+        .find(|p| p[0] == 0x0f)
+        .map(|p| String::from_utf8_lossy(&p).replace('\0', ""))
+        .expect("the messenger's page");
+    assert!(page.contains("2027-01-02 21:00:00"), "{page}");
+}

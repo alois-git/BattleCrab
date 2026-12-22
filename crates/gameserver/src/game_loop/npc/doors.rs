@@ -44,7 +44,7 @@ pub(crate) fn door_is_enemy(
     world
         .objects
         .get_component::<crate::model::components::space::Position>(&door_oid)
-        .and_then(|p| crate::game_loop::siege::active_siege_castle_at(world, p.x, p.y, p.z))
+        .and_then(|p| crate::game_loop::siege::active_siege_field_at(world, p.x, p.y, p.z))
         .is_some()
 }
 

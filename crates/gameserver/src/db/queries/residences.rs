@@ -3,6 +3,7 @@
 use super::super::ClanHallBidRow;
 use super::super::ClanHallRow;
 use super::super::CursedWeaponRow;
+use super::super::DbEvent;
 use super::super::ManorProcureRow;
 use super::super::ManorProductionRow;
 use super::super::ResidenceFunctionRow;
@@ -206,4 +207,23 @@ pub(crate) async fn load_castle_functions(
             (r.castle_id, r.r#type, function)
         })
         .collect()
+}
+
+/// `CHSiegeManager.loadClanHalls` plus each siege engine's attackers and
+/// guards.
+pub(crate) async fn load_hall_sieges(db: &DatabaseConnection) -> DbEvent {
+    DbEvent::HallSiegesLoaded {
+        halls: entity::siegable_clanhall::Entity::find()
+            .all(db)
+            .await
+            .unwrap_or_default(),
+        attackers: entity::clanhall_siege_attackers::Entity::find()
+            .all(db)
+            .await
+            .unwrap_or_default(),
+        guards: entity::clanhall_siege_guards::Entity::find()
+            .all(db)
+            .await
+            .unwrap_or_default(),
+    }
 }

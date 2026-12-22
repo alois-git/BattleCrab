@@ -40,7 +40,7 @@ pub(crate) fn is_auto_attackable(world: &World, attacker_oid: i32, target_oid: i
         .objects
         .has_component::<model::door::Door>(&target_oid)
     {
-        return crate::game_loop::siege::attackable_door(world, target_oid);
+        return crate::game_loop::siege::attackable_door(world, attacker_oid, target_oid);
     }
     // `Monster.isAutoAttackable`: `if (attacker.isMonster()) return
     // attacker.isFakePlayer();` — for a plain monster attacker that is `false`.

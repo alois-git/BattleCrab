@@ -469,7 +469,7 @@ pub(crate) fn handle_attack_hit(
         .objects
         .has_component::<crate::model::door::Door>(&target)
     {
-        if crate::game_loop::siege::attackable_door(world, target) {
+        if crate::game_loop::siege::attackable_door(world, attacker, target) {
             apply_door_damage(world, target, damage);
         }
         return;

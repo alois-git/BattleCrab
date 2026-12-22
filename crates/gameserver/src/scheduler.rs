@@ -626,6 +626,20 @@ pub enum ScheduledTask {
     /// A Dimensional Rift monster's spot fills again, unless its room
     /// emptied meanwhile.
     RiftRespawn { area: u8, room: u8, spot: usize, generation: u32 },
+    /// A clan-hall siege step; a stale `generation` was cancelled.
+    HallSiege {
+        hall_id: i32,
+        step: crate::model::hall_siege::HallSiegeStep,
+        generation: u64,
+    },
+    /// A clan-hall siege guard respawns, unless its siege ended meanwhile.
+    HallSiegeGuardRespawn {
+        hall_id: i32,
+        index: usize,
+        generation: u64,
+    },
+    /// A hall script's own boss respawns (Fortress of Resistance's Nurka).
+    HallSiegeBossRespawn { hall_id: i32 },
     /// Open a new Lucky Lottery round (Java `Lottery.startLottery`, G26.5): begin
     /// selling + arm the stop-selling and draw timers. Singleton, so no key.
     LotteryStart,

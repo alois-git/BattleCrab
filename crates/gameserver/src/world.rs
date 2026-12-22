@@ -382,6 +382,9 @@ pub struct World {
     /// from the `clanhall` table).
     pub clan_halls: HashMap<i32, crate::model::clan_hall::ClanHall>,
 
+    /// The siegable halls' sieges (CT_0 `CHSiegeManager`), keyed by hall id.
+    pub hall_sieges: std::collections::BTreeMap<i32, crate::model::hall_siege::HallSiege>,
+
     /// Live clan-hall auction bids (Java `ClanHallAuction._bidders`), keyed by
     /// `hall_id → clan_id → bid`. Loaded from `clanhall_auctions_bidders`.
     pub clan_hall_bids: HashMap<i32, HashMap<i32, crate::model::clan_hall::ClanHallBid>>,
@@ -689,6 +692,7 @@ impl World {
             sieges: HashMap::new(),
             manor: crate::model::manor::ManorState::default(),
             clan_halls: HashMap::new(),
+            hall_sieges: std::collections::BTreeMap::new(),
             clan_hall_bids: HashMap::new(),
             clan_hall_functions: HashMap::new(),
             castle_functions: HashMap::new(),

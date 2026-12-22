@@ -5,7 +5,7 @@ use super::{set_castle_col, set_char_cols};
 use models::entity;
 use models::sea_orm::ActiveValue::Set;
 use models::sea_orm::DatabaseConnection;
-use models::sea_orm::sea_query::OnConflict;
+use models::sea_orm::sea_query::{Expr, OnConflict};
 use models::sea_orm::{ColumnTrait, EntityTrait, QueryFilter};
 
 pub(super) async fn store_cursed_weapon(
@@ -376,6 +376,55 @@ pub(super) async fn save_clan_hall(
         )
         .exec(db)
         .await,
+    );
+}
+
+pub(super) async fn save_siegable_hall(
+    db: &DatabaseConnection,
+    id: i32,
+    owner_id: i32,
+    next_siege_ms: i64,
+) {
+    warn_err(
+        entity::siegable_clanhall::Entity::update_many()
+            .col_expr(
+                entity::siegable_clanhall::Column::OwnerId,
+                Expr::value(owner_id),
+            )
+            .col_expr(
+                entity::siegable_clanhall::Column::NextSiege,
+                Expr::value(next_siege_ms),
+            )
+            .filter(entity::siegable_clanhall::Column::ClanHallId.eq(id))
+            .exec(db)
+            .await,
+    );
+}
+
+pub(super) async fn save_hall_siege_attackers(
+    db: &DatabaseConnection,
+    hall_id: i32,
+    clan_ids: &[i32],
+) {
+    warn_err(
+        entity::clanhall_siege_attackers::Entity::delete_many()
+            .filter(entity::clanhall_siege_attackers::Column::ClanhallId.eq(hall_id))
+            .exec(db)
+            .await,
+    );
+    if clan_ids.is_empty() {
+        return;
+    }
+    let rows = clan_ids
+        .iter()
+        .map(|&clan_id| entity::clanhall_siege_attackers::ActiveModel {
+            clanhall_id: Set(hall_id),
+            attacker_id: Set(clan_id),
+        });
+    warn_err(
+        entity::clanhall_siege_attackers::Entity::insert_many(rows)
+            .exec(db)
+            .await,
     );
 }
 

@@ -61,7 +61,8 @@ pub(crate) fn is_registration_over(world: &World, castle_id: i32, now_millis: i6
 
 /// Java `checkIfAlreadyRegisteredForSameDay`: is the clan registered (in any
 /// role) for a *different* castle whose siege falls on the same weekday? A clan
-/// can only take part in one siege per day.
+/// can only take part in one siege per day. CT_0 counts a clan-hall siege the
+/// clan attacks on that weekday as well.
 fn registered_same_day(world: &World, this_castle: i32, clan_id: i32) -> bool {
     let Some(this_weekday) = world
         .data
@@ -71,7 +72,12 @@ fn registered_same_day(world: &World, this_castle: i32, clan_id: i32) -> bool {
     else {
         return false;
     };
-    world.sieges.iter().any(|(&cid, siege)| {
+    let attacks_hall_that_day = world.hall_sieges.values().any(|hall| {
+        hall.is_attacker(clan_id)
+            && crate::game_loop::hall_siege::weekday_of(hall.next_siege_ms) == i64::from(this_weekday)
+    });
+    attacks_hall_that_day
+        || world.sieges.iter().any(|(&cid, siege)| {
         cid != this_castle
             && world
                 .data

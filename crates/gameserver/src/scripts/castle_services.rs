@@ -365,7 +365,14 @@ const SIEGE_MANAGERS: &[i32] = &[
     35420, // Devastated Castle
 ];
 
-const HALL_SIEGE_MANAGERS: [i32; 2] = [35639, 35420];
+/// CT_0 `Npc.getConquerableHall()`: the siegable hall within 10 000 of the NPC.
+fn conquerable_hall(ctx: &QuestCtx) -> Option<i32> {
+    let pos = ctx
+        .world
+        .objects
+        .get_component::<crate::model::components::space::Position>(&ctx.npc)?;
+    crate::game_loop::hall_siege::nearby_hall(ctx.world, pos.x, pos.y, 10_000.0)
+}
 
 impl QuestScript for CastleSiegeManager {
     fn id(&self) -> i32 {
@@ -392,11 +399,13 @@ impl QuestScript for CastleSiegeManager {
     }
 
     fn on_first_talk(&self, ctx: &mut QuestCtx) -> Option<String> {
-        // TODO(clanhall-siege): the two halls' own siege and registration.
-        if HALL_SIEGE_MANAGERS.contains(&ctx.npc_id) {
-            return None;
-        }
-        let in_siege = siege_in_progress(ctx);
+        // The managers of Devastated Castle and Fortress of the Dead are
+        // castle managers too: the owner test reads the nearest castle's.
+        let hall = conquerable_hall(ctx);
+        let in_siege = hall
+            .and_then(|id| ctx.world.hall_sieges.get(&id))
+            .is_some_and(|s| s.is_in_siege())
+            || siege_in_progress(ctx);
         // The owner's leader gets the console; everyone else gets the siege
         // notice, or — outside a siege — the registration window itself.
         if ctx.is_clan_leader() && is_owning_clan(ctx) {
@@ -411,6 +420,10 @@ impl QuestScript for CastleSiegeManager {
         }
         if in_siege {
             return Some("CastleSiegeManager-02.html".to_string());
+        }
+        if let Some(hall_id) = hall {
+            crate::game_loop::hall_siege::send_siege_info(ctx.world, ctx.client_id, ctx.player, hall_id);
+            return None;
         }
         if let Some(id) = castle_id(ctx) {
             crate::game_loop::siege::list_register_clan(ctx.world, ctx.client_id, ctx.player, id);

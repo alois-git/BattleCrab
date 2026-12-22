@@ -57,6 +57,7 @@ mod healer_trainer;
 mod manor_manager;
 mod rafforty;
 mod rooney;
+mod conquerable_halls;
 mod siege_guards;
 mod andreas_van_halter;
 mod imperial_tomb_rooms;
@@ -965,6 +966,9 @@ pub fn build_registry(soul_crystal_npc_ids: Vec<i32>, berserker_kill_ids: Vec<i3
         Arc::new(manor_manager::ManorManager),
         Arc::new(castle_court_magician::CastleCourtMagician),
         Arc::new(siege_guards::SiegeGuards),
+        Arc::new(conquerable_halls::DevastatedCastle),
+        Arc::new(conquerable_halls::FortressOfResistance),
+        Arc::new(conquerable_halls::FortressOfTheDead),
         Arc::new(rooney::Rooney),
         Arc::new(rafforty::Rafforty),
         Arc::new(vervato::Vervato),
