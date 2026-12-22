@@ -178,6 +178,7 @@ mod ranged_tests;
 mod reflect_tests;
 mod resist_tests;
 mod resurrection_tests;
+mod rooney_tests;
 mod sailren_tests;
 mod sell_buffs_tests;
 mod servitor_tests;

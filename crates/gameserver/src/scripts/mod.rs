@@ -55,6 +55,7 @@ pub mod frintezza;
 mod frozen_labyrinth;
 mod healer_trainer;
 mod manor_manager;
+mod rooney;
 mod siege_guards;
 mod hot_springs;
 mod mammons;
@@ -954,6 +955,7 @@ pub fn build_registry(soul_crystal_npc_ids: Vec<i32>, berserker_kill_ids: Vec<i3
         Arc::new(manor_manager::ManorManager),
         Arc::new(castle_court_magician::CastleCourtMagician),
         Arc::new(siege_guards::SiegeGuards),
+        Arc::new(rooney::Rooney),
     ];
     QuestRegistry::new(scripts)
 }

@@ -405,6 +405,13 @@ Merged into `pure-interlude` (each from an agent worktree branch, then verified:
   cleanup. Not ported: CT_0's `Defender` instance class (its
   `isAutoAttackable`, `addDamageHate` and heal-the-weakest `useMagic`);
   BattleCrab keeps its own `attackable_siege_guard`.
+- AI/NPC: Rooney ported (branch `npc-rooney`, 1 test in
+  `game_loop/tests/rooney_tests.rs`). The Blacksmith of Wind (quest 617)
+  spawns at boot at one of 39 places in the Forge of the Gods; once he sees
+  a player he says "Welcome!", grumbles once a minute for four minutes, then
+  teleports to another random place (possibly the same one, as in CT_0) and
+  waits for the next player. Nothing to replace: BattleCrab had no Rooney
+  spawn before, so quest 617's last step could not be reached.
 - Next: the rest of the AI inventory (missing first, then re-ports of the
   Classic ones), then the missing systems below, one agent at a time.
   `dist/game/config` is still BattleCrab's Classic set: e.g.
