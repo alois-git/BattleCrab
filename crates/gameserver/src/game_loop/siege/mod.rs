@@ -68,7 +68,8 @@ pub(crate) use registration::{
 };
 #[cfg(test)]
 pub(crate) use schedule::run_auto_task;
-use schedule::{can_pick_siege_time, effective_siege_millis};
+pub(crate) use schedule::effective_siege_millis;
+use schedule::can_pick_siege_time;
 pub(crate) use schedule::{handle_scheduled_siege_start, next_siege_millis, schedule_all_at_boot};
 
 /// `SiegeManager.getSiegeLength()` — `SiegeLength = 120` (minutes) in Siege.ini.
@@ -152,6 +153,7 @@ pub(crate) fn start_siege(world: &mut World, castle_id: i32) {
     // gatekeeper's 8-minute evacuation delay once the towers are gone.
     // `Castle.getZone().setActive` is modelled by the in-progress flag the
     // siege-zone PvP check reads.
+    crate::game_loop::quests::notify_castle_siege_start(world, castle_id);
 }
 
 /// Port of `Siege.updatePlayerSiegeStateFlags(clear)`: stamp (or wipe) the
@@ -375,6 +377,7 @@ pub(crate) fn end_siege(world: &mut World, castle_id: i32) {
     despawn_siege_npcs(world, castle_id);
     // Java `saveCastleSiege()` — reopen the owner's hour-picking window.
     reopen_time_registration(world, castle_id);
+    crate::game_loop::quests::notify_castle_siege_finish(world, castle_id);
 }
 
 /// The clan id owning `castle_id` (0 = NPC/none).

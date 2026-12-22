@@ -215,6 +215,20 @@ pub trait QuestScript: Send + Sync {
     fn on_player_bypass(&self, ctx: &mut QuestCtx, command: &str) {
         let _ = (ctx, command);
     }
+    /// `setCastleSiegeStartId` / `setCastleSiegeFinishId`: the castles whose
+    /// sieges fire [`on_castle_siege_start`](Self::on_castle_siege_start) and
+    /// [`on_castle_siege_finish`](Self::on_castle_siege_finish).
+    fn siege_castles(&self) -> &[i32] {
+        &[]
+    }
+    /// `ON_CASTLE_SIEGE_START`. `ctx.player` and `ctx.npc` are 0.
+    fn on_castle_siege_start(&self, ctx: &mut QuestCtx, castle_id: i32) {
+        let _ = (ctx, castle_id);
+    }
+    /// `ON_CASTLE_SIEGE_FINISH`. `ctx.player` and `ctx.npc` are 0.
+    fn on_castle_siege_finish(&self, ctx: &mut QuestCtx, castle_id: i32) {
+        let _ = (ctx, castle_id);
+    }
     /// `addEnterZoneId`: the script zones whose entry fires
     /// [`on_enter_zone`](Self::on_enter_zone).
     fn enter_zones(&self) -> &'static [i32] {
@@ -253,8 +267,9 @@ pub(crate) use dispatch::notify_attack;
 pub(crate) use dispatch::{
     handle_creature_see_sweep, handle_quest_timer, handle_request_quest_abort,
     handle_request_quest_list, handle_tutorial_bypass, notify_aggro_range_enter, notify_faction_call,
-    notify_attack_with_damage, notify_enter_zone, notify_first_talk, notify_item_pickup,
-    notify_kill, notify_level_changed, notify_load, notify_login, notify_player_bypass,
+    notify_attack_with_damage, notify_castle_siege_finish, notify_castle_siege_start,
+    notify_enter_zone, notify_first_talk, notify_item_pickup, notify_kill, notify_level_changed,
+    notify_load, notify_login, notify_player_bypass,
     notify_profession_change, notify_skill_see, notify_spawn, notify_spell_finished,
     notify_tutorial_event, notify_tutorial_mark, npc_hate_allows, quest_link,
 };

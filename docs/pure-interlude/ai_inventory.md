@@ -11,10 +11,10 @@ Status:
 - **missing**: nothing in BattleCrab yet.
 - **custom**: CT_0 custom/event content, off by default; lowest priority.
 
-Counts: classic 0, ct0 109, custom 22, missing 21.
+Counts: classic 0, ct0 116, custom 22, missing 14.
 
 BattleCrab scripts with **no CT_0 counterpart** (Classic-only, their html is
-not in the CT_0 dist, so their NPCs are silent; ): `cave_maiden.rs`
+not in the CT_0 dist, so their NPCs are silent): `cave_maiden.rs`
 (DragonValley), `den_of_evil.rs`, `pytan.rs` (LairOfAntharas),
 `clan_hall_auctioneer.rs`, `clan_hall_door_manager.rs`,
 `clan_hall_manager.rs` (CT_0 does these in core instance classes),
@@ -33,23 +33,23 @@ the Mammons now come from CT_0's `random_spawn`, see HANDOFF.) Delete each when 
 | `ai/areas/ForestOfTheDead/EilhalderVonHellmann.java` | 118 | ct0 | `game_loop/npc/area.rs` |
 | `ai/areas/ForgeOfTheGods/Rooney.java` | 165 | ct0 | `scripts/rooney.rs` |
 | `ai/areas/FrozenLabyrinth/FrozenLabyrinth.java` | 86 | ct0 | `scripts/frozen_labyrinth.rs` |
-| `ai/areas/FrozenLabyrinth/IceQueensCastle/IceQueensCastle.java` | 425 | missing |  |
-| `ai/areas/FrozenLabyrinth/Rafforty/Rafforty.java` | 118 | missing | `scripts/q00648_an_ice_merchants_dream.rs` |
+| `ai/areas/FrozenLabyrinth/IceQueensCastle/IceQueensCastle.java` | 425 | ct0 | `scripts/ice_queens_castle.rs` |
+| `ai/areas/FrozenLabyrinth/Rafforty/Rafforty.java` | 118 | ct0 | `scripts/rafforty.rs` |
 | `ai/areas/HotSprings/HotSprings.java` | 170 | ct0 | `scripts/hot_springs.rs` |
 | `ai/areas/ImperialTomb/FourSepulchers/FourSepulchers.java` | 952 | ct0 | `scripts/four_sepulchers.rs` |
-| `ai/areas/ImperialTomb/ImperialTombRooms.java` | 346 | missing |  |
+| `ai/areas/ImperialTomb/ImperialTombRooms.java` | 346 | ct0 | `scripts/imperial_tomb_rooms.rs` |
 | `ai/areas/KetraOrcOutpust/KetraOrcSupport/KetraOrcSupport.java` | 278 | ct0 | `scripts/tribe_support.rs` |
-| `ai/areas/MonasteryOfSilence/MonasteryOfSilence.java` | 262 | missing |  |
+| `ai/areas/MonasteryOfSilence/MonasteryOfSilence.java` | 262 | ct0 | `scripts/monastery_of_silence.rs` |
 | `ai/areas/PaganTemple/AltarGatekeeper.java` | 77 | ct0 | `scripts/area_spawn_ais.rs` |
-| `ai/areas/PaganTemple/AndreasVanHalter.java` | 489 | missing |  |
+| `ai/areas/PaganTemple/AndreasVanHalter.java` | 489 | ct0 | `scripts/andreas_van_halter.rs` |
 | `ai/areas/PaganTemple/GatekeeperZombie.java` | 109 | ct0 | `scripts/area_ais.rs` |
 | `ai/areas/PaganTemple/PaganKeys.java` | 129 | ct0 | `scripts/pagan_keys.rs` |
 | `ai/areas/PaganTemple/PaganTeleporters/PaganTeleporters.java` | 178 | ct0 | `scripts/pagan_teleporters.rs` |
 | `ai/areas/PlainsOfDion/PlainsOfDion.java` | 139 | ct0 | `scripts/plains_of_dion.rs` |
 | `ai/areas/PrimevalIsle/ElrokiTeleporters/ElrokiTeleporters.java` | 103 | ct0 | `scripts/elroki_teleporters.rs` |
 | `ai/areas/PrimevalIsle/PrimevalIsle.java` | 412 | ct0 | `scripts/primeval_isle.rs` |
-| `ai/areas/PrimevalIsle/Vervato/Vervato.java` | 201 | missing |  |
-| `ai/areas/Rune/RuneCastle/Venom/Venom.java` | 520 | missing | `scripts/q00324_sweetest_venom.rs`, `scripts/q00335_the_song_of_the_hunter.rs` |
+| `ai/areas/PrimevalIsle/Vervato/Vervato.java` | 201 | ct0 | `scripts/vervato.rs` |
+| `ai/areas/Rune/RuneCastle/Venom/Venom.java` | 520 | ct0 | `scripts/venom.rs` |
 | `ai/areas/Rune/ValleyOfSaints/SplendorNinjas.java` | 138 | ct0 | `scripts/area_ais.rs` |
 | `ai/areas/TowerOfInsolence/ToIVortex/ToIVortex.java` | 162 | ct0 | `scripts/misc_npcs.rs` |
 | `ai/areas/VarkaSilenosBarracks/VarkaSilenosSupport/VarkaSilenosSupport.java` | 279 | ct0 | `scripts/tribe_support.rs` |

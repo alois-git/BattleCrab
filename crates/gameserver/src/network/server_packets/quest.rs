@@ -46,9 +46,15 @@ pub fn play_music(sound_file: &str) -> Vec<u8> {
 /// objectId, x, y, z)`) — the grand-boss roars are anchored to the boss so the
 /// client attenuates them by distance instead of playing them flat.
 pub fn play_sound_at(sound_file: &str, object_id: i32, x: i32, y: i32, z: i32) -> Vec<u8> {
+    play_sound_of_type_at(1, sound_file, object_id, x, y, z)
+}
+
+/// [`play_sound_at`] with the sound type Java passes first (`new
+/// PlaySound(type, soundFile, 1, objectId, x, y, z)`).
+pub fn play_sound_of_type_at(sound_type: i32, sound_file: &str, object_id: i32, x: i32, y: i32, z: i32) -> Vec<u8> {
     let mut w = PacketWriter::new();
     w.write_u8(opcodes::PLAY_SOUND);
-    w.write_i32(1);
+    w.write_i32(sound_type);
     w.write_string(sound_file);
     w.write_i32(1);
     w.write_i32(object_id);

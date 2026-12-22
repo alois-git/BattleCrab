@@ -493,6 +493,98 @@ Merged into `pure-interlude` (each from an agent worktree branch, then verified:
   teleports to another random place (possibly the same one, as in CT_0) and
   waits for the next player. Nothing to replace: BattleCrab had no Rooney
   spawn before, so quest 617's last step could not be reached.
+- AI/NPC: Rafforty ported (branch `npc-rafforty`, 2 tests in
+  `game_loop/tests/rafforty_tests.rs`). His chat window (32020.html) and
+  the necklace + bottle for blessed necklace trade. Kept from CT_0: the
+  trade items (16025-16027) and its pages (32020-01 to -08) do not exist
+  on this dist, so only the chat window is ever seen.
+- AI/NPC: Vervato ported (branch `npc-vervato`, 2 tests in
+  `game_loop/tests/vervato_tests.rs`). For 200,000 adena he casts Corpse
+  Revival (5121) and teleports the payer's dead, online party members who
+  are outside instances and in his map region to his hut; the payer gets
+  32104-04.html three seconds later. One summoning at a time (the script
+  value holds the payer). Kept from CT_0: skill 5121 has no hit time, so
+  the bodies move on the next tick; the payer's own body counts too, and a
+  dead member of a party the payer left after paying is not moved.
+- AI/NPC: Venom ported (branch `npc-venom`, 5 tests in
+  `game_loop/tests/venom_tests.rs`). Massymore (35506) teleports players
+  into the prison in the 24 hours before Rune's siege; during the siege
+  Venom casts Venom Teleport / Range Teleport on attackers (sending them to
+  one of the places around the castle), takes the throne once at most one
+  control tower stands and is brought back if he leaves the siege zone;
+  killed outside a siege he leaves a Teleportation Cubic for two minutes;
+  `VenomStatus` (global variable) keeps him and Massymore away until the
+  siege ends. New engine pieces: `QuestScript::siege_castles` with
+  `on_castle_siege_start` / `on_castle_siege_finish` (fired at the end of
+  `siege::start_siege` / `end_siege`), and `onSpawn` now runs after the NPC
+  is in `npcs_by_id`, so a script can delete it there.
+  Different from CT_0 (content lock): on CT_0 nothing ever spawns Venom —
+  his spawn line is commented out "spawned by the Venom script", but the
+  script only spawns him in `changeLocation(PRISON)`, which runs only for a
+  living Venom. Here he spawns in the dungeon at boot (and deletes himself
+  if `VenomStatus` is DEAD), and the siege end marks him alive first and
+  then always brings him back, spawning a new one if he is dead.
+  Kept from CT_0: Range Teleport measures the 250 range to the marked
+  players from where the main target has just landed, so it rarely takes
+  anyone along; the last of the 12 teleport places is never picked
+  (`getRandom(11)`); while `VenomStatus` is DEAD Massymore deletes himself
+  on every respawn. Not ported: `disableSkill`/`enableSkill` of 4995/4996
+  (the script only casts them during a siege anyway) and `isTeleporting`.
+- AI/NPC: MonasteryOfSilence ported (branch `npc-monastery-of-silence`, 4
+  tests in `game_loop/tests/monastery_of_silence_tests.rs`). The old
+  `scripts/mod.rs` comment calling it dead content was wrong: its seven
+  monks (22124-22127, 22129, 22134, 22135) spawn in
+  `spawns/Goddard/MonasteryOfSilence.xml`. The monks hate only players
+  holding a weapon (`onNpcHate`); a brother who sees or spawns next to an
+  armed player says "You cannot carry a weapon without authorization!" and
+  attacks with 999 hate, the Solina Brother and Silent Seeker (and on spawn
+  the Silent Brother) casting Decrease Speed (4589 lv 8) first; the two
+  guardians answer a GetAgro skill aimed at them with the caster's name and
+  999 hate. Kept from CT_0: the Silent Brother slows first only on spawn.
+  Different: CT_0's "NPC has a target" is read as "casting or hating
+  someone", since BattleCrab NPCs keep no target.
+- AI/NPC: IceQueensCastle ported (branch `npc-ice-queens-castle`, 4 tests
+  in `game_loop/tests/ice_queens_castle_tests.rs`). Freya's Steward (32029)
+  lets one party in at a time: its leader must ask, every member pays 10
+  Silver Hemocytes, the leader gets 3 Petrification Scrolls; two minutes
+  later the ice barriers close, the five `schuttgart13_mb2314_0Xm1` spawn
+  groups fill the garden and the members within 1000 of the Steward are
+  sent to its entrance (a party that grew since paying is refused). Kills
+  apply the CT_0 effects (Resist Cold from the Garden Sculpture to the
+  party, Sirra's weaknesses, Page Weakness on Sirra's Pages); the garden
+  opens again when Sirra dies or 34.5 minutes after she spawns. New engine
+  helpers: `spawn_scripts::spawn_group_named` / `despawn_group_named`
+  (`SpawnGroup.spawnAll` / `despawnAll` by name). Kept from CT_0: the
+  Garden Sculpture is moved to its post when the gates close and never
+  moved back; the hemocyte check names the first member short of them.
+- AI/NPC: AndreasVanHalter ported (branch `npc-andreas-van-halter`, 3
+  tests in `game_loop/tests/andreas_van_halter_tests.rs`). High Priestess
+  van Halter (29062) waits behind the closed altar doors; the 16th kill of
+  a balcony royal guard while she is dormant closes the balcony doors,
+  opens the altar doors, spawns the four Altar Gatekeepers and the Ritual
+  Offering, and three seconds later plays the ritual cinematic (she casts
+  Curse Poison 1168 lv 7 on the offering, stands immobilized, BS04_A sound,
+  five SpecialCamera shots) before the fight. Five hours without an attack
+  reset the raid (she returns to her spawn point, the ritual NPCs go, the
+  doors swap back); her death clears the altar. If she is dragged below the
+  altar floor or next to an altar door she is teleported back. New packet
+  helper `play_sound_of_type_at` (CT_0 sends sound type 0 here). Kept from
+  CT_0: the offering is set to 0 HP without dying, and the 11-argument
+  `SpecialCamera` writes its range argument as the duration.
+- AI/NPC: ImperialTombRooms ported (branch `npc-imperial-tomb-rooms`, 4
+  tests in `game_loop/tests/imperial_tomb_rooms_tests.rs`). The Imperial
+  Tomb rooms refill by their `godard14_<room>_<maker>` spawn groups: rooms
+  05-08 fill their second maker when the unique Soldier Scarab dies; in
+  rooms 09-11 each death fills one of the three makers at random after the
+  dead one's maker delay (60/45/35 s); in rooms 12-14 the first maker
+  refills seven times (40 s) before the elite second maker, whose deaths
+  start the seven again; in rooms 18-20 the first maker is despawned when
+  the Seer of Blood spawns and filled when it dies. It does not touch
+  `scripts/frintezza.rs` (Frintezza's lair has its own spawns). New engine
+  pieces: `spawn_scripts::fill_group_named`, `group_name_of`,
+  `spawn_name_of`, and `World::stopped_spawn_groups` — a group despawned by
+  a script drops its pending respawns until it is filled again (Java's
+  `stopRespawn`), so the Seer rooms' mobs do not walk back in.
 - Next: the rest of the AI inventory (missing first, then re-ports of the
   Classic ones), then the missing systems below, one agent at a time.
   `dist/game/config` is still BattleCrab's Classic set: e.g.

@@ -590,11 +590,12 @@ fn spawn_npc_entity(
             crate::model::components::skills::Buffs::default(),
         ),
     );
-    // `onSpawn` hook (Java `Quest.notifySpawn` via `addSpawnId`) — fires for
-    // the boot pass and every respawn alike.
-    quests::notify_spawn(world, object_id, npc_id);
     world.npcs_by_id.entry(npc_id).or_default().push(object_id);
-    Some(object_id)
+    // `onSpawn` hook (Java `Quest.notifySpawn` via `addSpawnId`) — fires for
+    // the boot pass and every respawn alike, once the NPC is in the world, so
+    // a script may delete it there.
+    quests::notify_spawn(world, object_id, npc_id);
+    world.objects.contains_id(&object_id).then_some(object_id)
 }
 
 /// `NpcSpawnTemplate.getSpawnLocation`, minus the unused zone/banned-territory
@@ -1072,7 +1073,9 @@ pub(crate) fn handle_npc_respawn(
     // A `dayTime`/`nightTime` mob killed near the end of its phase must not
     // climb back out during the other half of the day (Java's `despawnAll`
     // stops the spawn outright; here the scheduled task outlives the despawn).
-    if !spawn_scripts::respawn_is_in_phase(world, spawn_idx, group_idx) {
+    if !spawn_scripts::respawn_is_in_phase(world, spawn_idx, group_idx)
+        || world.stopped_spawn_groups.contains(&(spawn_idx, group_idx))
+    {
         return;
     }
     let Some(object_id) = spawn_one(world, spawn_idx, group_idx, npc_idx) else {
