@@ -182,6 +182,7 @@ mod rooney_tests;
 mod sailren_tests;
 mod sell_buffs_tests;
 mod servitor_tests;
+mod seven_signs_dungeon_tests;
 mod seven_signs_priest_tests;
 mod seven_signs_spawn_tests;
 mod seven_signs_tests;
@@ -726,6 +727,7 @@ fn dummy_char(object_id: i32, name: &str) -> CharData {
         vitality_points: 0,
         pccafe_points: 0,
         newbie: true,
+        in_seven_signs_dungeon: false,
         prime_points: 0,
         access_level: 0,
         noble: false,

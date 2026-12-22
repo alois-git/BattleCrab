@@ -369,6 +369,7 @@ async fn store_player_tx(db: &DatabaseConnection, s: &PlayerSaveData) -> Result<
         pccafe_points: Set(b.pccafe_points),
         exp_before_death: Set(Some(b.exp_before_death)),
         nobless: Set(if b.noble { 1 } else { 0 }),
+        isin7sdungeon: Set(i32::from(b.in_seven_signs_dungeon)),
         online: Set(Some(0)),
         last_access: Set(now_millis()),
         ..Default::default()

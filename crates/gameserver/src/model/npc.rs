@@ -66,6 +66,10 @@ pub struct Npc {
     /// because runtime spawns (minions, quest/admin spawns) carry a placeholder
     /// `(0, 0, 0)` ref that would otherwise resolve to an unrelated spawn line.
     pub chase_range: i32,
+    /// The spawn template (index into `GameData.spawn_data.spawns`) of an NPC
+    /// placed from the spawn files; `None` for runtime spawns. Java
+    /// `Npc.getParameters()` reads the template's `<parameters>` through it.
+    pub spawn_template: Option<usize>,
     /// Java `Attackable._canReturnToSpawnPoint`: `false` stops the idle walk
     /// back to the spawn point (and the random walk after it). Q503's
     /// Imperial Gravekeeper clears it when it teleports away.
@@ -362,6 +366,7 @@ impl Npc {
             spawn_loc: (x, y, z),
             spawn_ref: (0, 0, 0),
             chase_range: 0,
+            spawn_template: None,
             can_return_to_spawn_point: true,
             core_ai_disabled: false,
             see_through_silent_move: false,

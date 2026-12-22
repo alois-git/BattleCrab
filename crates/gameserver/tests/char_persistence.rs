@@ -82,6 +82,7 @@ fn save_from(c: &gameserver::db::CharData) -> db::PlayerSaveData {
             vitality_points: c.vitality_points,
             pccafe_points: c.pccafe_points,
             noble: false,
+            in_seven_signs_dungeon: c.in_seven_signs_dungeon,
         },
         items: c.items.clone(),
         skills: c.skills.clone(),
@@ -527,6 +528,8 @@ async fn shortcuts_and_macros_persist() {
     save.base.pccafe_points = 4200;
     // Raid points ride the same `characters` row (G23).
     save.base.raidboss_points = 137;
+    // CT_0 `isin7sdungeon` too.
+    save.base.in_seven_signs_dungeon = true;
     for sc in save
         .shortcuts
         .iter_mut()
@@ -584,6 +587,7 @@ async fn shortcuts_and_macros_persist() {
             );
             assert_eq!(c.pccafe_points, 4200, "pccafe points persisted");
             assert_eq!(c.raidboss_points, 137, "raid points persisted");
+            assert!(c.in_seven_signs_dungeon, "the Seven Signs dungeon flag persisted");
         }
         _ => panic!("expected CharactersLoaded"),
     }

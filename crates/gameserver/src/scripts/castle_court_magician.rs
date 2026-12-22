@@ -167,7 +167,7 @@ fn clan_teleport(ctx: &mut QuestCtx) -> Option<&'static str> {
     }
     if let Some((message, params)) =
         crate::game_loop::skills::effects::summoning::check_summon_target_status(
-            ctx.world, ctx.player,
+            ctx.world, ctx.player, leader,
         )
     {
         if let Some(leader_client) = crate::game_loop::helpers::client_for_player(ctx.world, leader)

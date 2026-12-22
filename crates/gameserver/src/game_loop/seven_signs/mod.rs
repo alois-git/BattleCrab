@@ -6,6 +6,7 @@
 //! Times are UTC, like the rest of the port's schedules; Java uses the server's
 //! local time.
 
+pub(crate) mod dungeons;
 pub(crate) mod npc_pages;
 pub(crate) mod priests;
 pub(crate) mod spawns;
@@ -248,6 +249,7 @@ pub(crate) fn handle_period_change(world: &mut World) {
     }
     save_all_players(world);
     save_status(world);
+    dungeons::send_losers_out(world);
     spawns::update(world);
     info!(
         "SevenSigns: The {} period has begun!",
@@ -335,7 +337,7 @@ fn broadcast_message(world: &World, message: i16) {
     world.broadcast_to_all_online(&server_packets::system_message_with(message, &[]));
 }
 
-fn online_players(world: &mut World) -> Vec<i32> {
+pub(super) fn online_players(world: &mut World) -> Vec<i32> {
     let mut ids = Vec::new();
     world
         .objects
@@ -435,6 +437,7 @@ pub(crate) fn on_enter_world(world: &mut World, client_id: u32, player: i32) {
         client_id,
         server_packets::system_message_with(message, &[]),
     );
+    dungeons::on_enter_world(world, player);
 }
 
 /// CT_0 `RequestSSQStatus`: the record page the client asks for. The

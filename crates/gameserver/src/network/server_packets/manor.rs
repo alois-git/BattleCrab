@@ -9,6 +9,7 @@ use super::opcodes;
 /// seven; the siege/PvP/altered codes wait for their zone types).
 pub mod compass_zone {
     pub const PEACE: i32 = 0x0C;
+    pub const SEVEN_SIGNS: i32 = 0x0D;
     pub const GENERAL: i32 = 0x0F;
 }
 

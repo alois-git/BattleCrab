@@ -6,9 +6,6 @@
 //! necropolis/catacomb gatekeepers send one into the Dimensional Rift; the
 //! temple priests and rift posters send them back where they came from
 //! (`id`, the teleporter's index, kept in this script's state).
-//!
-//! `player.setIn7sDungeon` is not ported: the Seven Signs system does not
-//! exist yet (`TODO(seven-signs)`).
 
 use crate::game_loop::quests::{QuestCtx, QuestScript};
 use crate::model::quest::state;
@@ -175,6 +172,7 @@ impl QuestScript for OracleTeleport {
             if TEMPLE_PRIEST.contains(&npc_id) && started {
                 let loc = return_loc(ctx);
                 teleport(ctx, loc);
+                ctx.set_in_seven_signs_dungeon(false);
                 ctx.exit_quest(true, false);
             } else if RIFT_POSTERS.contains(&npc_id) && started {
                 let loc = return_loc(ctx);
@@ -185,6 +183,7 @@ impl QuestScript for OracleTeleport {
                 let loc = RETURN_LOCS[ctx.roll(RETURN_LOCS.len() as i32) as usize];
                 teleport(ctx, loc);
                 htmltext = "rift_back_unknown.htm".into();
+                ctx.set_in_seven_signs_dungeon(false);
                 ctx.exit_quest(true, false);
             }
         } else if event.eq_ignore_ascii_case("Festival") {
@@ -193,8 +192,10 @@ impl QuestScript for OracleTeleport {
             let id = ctx.get_int("id");
             if TOWN_DAWN.contains(&id) {
                 teleport(ctx, ORACLE_OF_DAWN);
+                ctx.set_in_seven_signs_dungeon(true);
             } else if TOWN_DUSK.contains(&id) {
                 teleport(ctx, ORACLE_OF_DUSK);
+                ctx.set_in_seven_signs_dungeon(true);
             } else {
                 htmltext = "oracle1.htm".into();
             }
@@ -234,12 +235,14 @@ impl QuestScript for OracleTeleport {
             ctx.set_var("id", teleporter_index(npc_id).to_string());
             ctx.play_sound("ItemSound.quest_accept");
             teleport(ctx, ORACLE_OF_DAWN);
+            ctx.set_in_seven_signs_dungeon(true);
         }
         if TOWN_DUSK.contains(&npc_id) {
             ctx.set_state(state::STARTED);
             ctx.set_var("id", teleporter_index(npc_id).to_string());
             ctx.play_sound("ItemSound.quest_accept");
             teleport(ctx, ORACLE_OF_DUSK);
+            ctx.set_in_seven_signs_dungeon(true);
         } else if (31494..=31507).contains(&npc_id) {
             if ctx.player_level() < MIN_LEVEL {
                 htmltext = "1.htm".into();

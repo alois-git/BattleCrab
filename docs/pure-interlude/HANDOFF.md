@@ -366,8 +366,7 @@ Merged into `pure-interlude` (each from an agent worktree branch, then verified:
   player online at the start of the seal validation gets The Vanquished of
   War until they log in again.
   CT_0's Seven Signs section (the priests read part of it, see below).
-  Still to come, in order: the dungeons (entry, teleport-out, restart points, the blocked
-  scripts and Q505), the castle effects (taxes, tickets, gates, golems,
+  Still to come, in order: the castle effects (taxes, tickets, gates, golems,
   wyverns), the Festival of Darkness (`TODO(festival)`), the Dimensional Rift.
 - Seven Signs, priests (branch `seven-signs-priests`, 23 tests in
   `game_loop/tests/seven_signs_priest_tests.rs`): `game_loop/seven_signs/
@@ -411,6 +410,27 @@ Merged into `pure-interlude` (each from an agent worktree branch, then verified:
   new NPCs to the old despawn timer; the marketeer rule switches on groups
   that do not exist (the marketeers are ordinary spawns); Lilith or Anakim
   killed stays dead until the next seal validation brings them back.
+- Seven Signs, dungeons (branch `seven-signs-dungeons`, 12 tests in
+  `game_loop/tests/seven_signs_dungeon_tests.rs`): `seven_signs/dungeons.rs`
+  ports `DungeonGatekeeper` (`necro`/`cata` enter by the Avarice/Gnosis
+  rules or `AltOpenNecropolis`/`AltOpenCatacumbs`, `exit`, `goto`; pages
+  from `html/teleporter`), the `isIn7sDungeon` flag (new column
+  `characters.isin7sdungeon`, migration `m20261222_000001`, saved with the
+  player, cleared by a restart point), the login check, the period-change
+  send-out (`teleLosingCabalFromDungeons`), the Seven Signs compass code
+  and the summon refusal from inside a dungeon (Summon Friend, Mass
+  Summon, the court magician's Clan Gate). OracleTeleport now sets and
+  clears the flag. New scripts: `SevenSignsDungeonGuard` (110 dungeon
+  monsters send away whoever may not be there, by their spawn's
+  `SSQLoserTeleport`/`SSQTelPos*` parameters, now reachable through
+  `npc::spawn_parameter`), `GatekeeperSpirit` (Lilith's and Anakim's rooms
+  and their exit gatekeeper) and `HuntingGroundsTeleport` (the priests'
+  hunting-ground lists, cheaper for the Gnosis voters who hold it). Q505's
+  rift posts read the real Seven Signs. GatekeeperSpirit and
+  HuntingGroundsTeleport have no tests of their own.
+  Kept from CT_0: the period change into the competition sends out the
+  players who *signed up* (and those with no row), with the "not signed"
+  message; the gatekeeper sets the flag even when the teleport fails.
 - AI/NPC: ClassMaster ported (branch `npc-classmaster`, 14 tests in
   `game_loop/tests/class_master_tests.rs`). Mr. Cat (31756) changes classes,
   grants noblesse, teaches every skill of the level and raises clan levels,

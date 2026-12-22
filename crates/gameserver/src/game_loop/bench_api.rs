@@ -240,6 +240,7 @@ fn bench_char(object_id: i32, name: &str) -> CharData {
         vitality_points: 0,
         pccafe_points: 0,
         newbie: false,
+        in_seven_signs_dungeon: false,
         prime_points: 0,
         access_level: 0,
         noble: false,

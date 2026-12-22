@@ -335,6 +335,7 @@ impl Player {
             vitality_points: c.vitality_points,
             pccafe_points: c.pccafe_points,
             newbie: c.newbie,
+            in_seven_signs_dungeon: c.in_seven_signs_dungeon,
             prime_points: c.prime_points,
             fame: 0,
             // `character_reco_bonus` row (Java `Player.loadRecommendations`).

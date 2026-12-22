@@ -56,28 +56,6 @@ const WITCH_ROOMS: [(i32, (i32, i32, i32)); 10] = [
     (31146, (-78928, 110825, -4926)),
 ];
 
-/// The player's Seven Signs side.
-#[allow(dead_code, reason = "Dawn and Dusk come once the Seven Signs exist")]
-enum Cabal {
-    Null,
-    Dawn,
-    Dusk,
-}
-
-/// What the quest reads from the Seven Signs.
-/// TODO(seven-signs): CT_0 `SevenSigns.isSealValidationPeriod()` and
-/// `getPlayerCabal(objectId)`. Until the Seven Signs exist nobody has a
-/// cabal, so the rift posts always answer `riftpost-2.htm`.
-mod seven_signs {
-    pub fn is_seal_validation_period() -> bool {
-        false
-    }
-
-    pub fn player_cabal(_player: i32) -> super::Cabal {
-        super::Cabal::Null
-    }
-}
-
 pub struct Q00505BloodOffering;
 
 impl QuestScript for Q00505BloodOffering {
@@ -121,13 +99,14 @@ impl QuestScript for Q00505BloodOffering {
             return Some("witch.htm".into());
         }
         if RIFTPOST.contains(&npc_id) {
-            if seven_signs::is_seal_validation_period() {
+            use crate::model::seven_signs::Cabal;
+            if ctx.world.seven_signs.is_seal_validation() {
                 return Some("riftpost-2.htm".into());
             }
-            let oracle = match seven_signs::player_cabal(ctx.player) {
+            let oracle = match ctx.world.seven_signs.player_cabal(ctx.player) {
                 Cabal::Dawn => (-80157, 111344, -4901),
                 Cabal::Dusk => (-81261, 86531, -5157),
-                Cabal::Null => return Some("riftpost-2.htm".into()),
+                Cabal::None => return Some("riftpost-2.htm".into()),
             };
             ctx.set_state(crate::model::quest::state::STARTED);
             ctx.set_cond(1, false);

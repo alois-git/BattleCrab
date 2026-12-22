@@ -76,6 +76,8 @@ pub struct Model {
     pub pccafe_points: i32,
     /// CT_0 `characters.newbie`: 1 for the first character of its account.
     pub newbie: i32,
+    /// CT_0 `characters.isin7sdungeon`: 1 while inside a Seven Signs dungeon.
+    pub isin7sdungeon: i32,
 }
 
 #[derive(Copy, Clone, Debug, EnumIter, DeriveRelation)]

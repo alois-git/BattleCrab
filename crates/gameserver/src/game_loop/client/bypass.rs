@@ -322,6 +322,10 @@ fn npc_bypass(
     npc_object_id: i32,
     command: &str,
 ) {
+    // `DungeonGatekeeper.onBypassFeedback` matches its verbs by prefix.
+    if crate::game_loop::seven_signs::dungeons::npc_bypass(world, client_id, object_id, npc_object_id, command) {
+        return;
+    }
     let raw_verb = command.split(' ').next().unwrap_or("");
     // `BypassHandler` registers every handler verb lower-cased *and* lower-cases
     // the incoming one before the map lookup, so the whole `bypasshandlers/` set
