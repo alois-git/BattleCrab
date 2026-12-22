@@ -137,8 +137,8 @@ pub use private_store::{
     StoreLine, list_buy, list_sell, manage_list_buy, manage_list_sell, msg_buy, msg_sell,
 };
 pub use quest::{
-    ex_show_quest_mark, play_music, play_sound, play_sound_at, play_tutorial_voice, quest_sounds,
-    tutorial_close_html, tutorial_enable_client_event, tutorial_show_html,
+    ex_show_quest_mark, play_music, play_sound, play_sound_at, play_sound_of_type_at,
+    play_tutorial_voice, quest_sounds, tutorial_close_html, tutorial_enable_client_event, tutorial_show_html,
     tutorial_show_question_mark,
 };
 pub use recipe::{

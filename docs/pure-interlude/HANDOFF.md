@@ -476,6 +476,20 @@ Merged into `pure-interlude` (each from an agent worktree branch, then verified:
   (`SpawnGroup.spawnAll` / `despawnAll` by name). Kept from CT_0: the
   Garden Sculpture is moved to its post when the gates close and never
   moved back; the hemocyte check names the first member short of them.
+- AI/NPC: AndreasVanHalter ported (branch `npc-andreas-van-halter`, 3
+  tests in `game_loop/tests/andreas_van_halter_tests.rs`). High Priestess
+  van Halter (29062) waits behind the closed altar doors; the 16th kill of
+  a balcony royal guard while she is dormant closes the balcony doors,
+  opens the altar doors, spawns the four Altar Gatekeepers and the Ritual
+  Offering, and three seconds later plays the ritual cinematic (she casts
+  Curse Poison 1168 lv 7 on the offering, stands immobilized, BS04_A sound,
+  five SpecialCamera shots) before the fight. Five hours without an attack
+  reset the raid (she returns to her spawn point, the ritual NPCs go, the
+  doors swap back); her death clears the altar. If she is dragged below the
+  altar floor or next to an altar door she is teleported back. New packet
+  helper `play_sound_of_type_at` (CT_0 sends sound type 0 here). Kept from
+  CT_0: the offering is set to 0 HP without dying, and the 11-argument
+  `SpecialCamera` writes its range argument as the duration.
 - Next: the rest of the AI inventory (missing first, then re-ports of the
   Classic ones), then the missing systems below, one agent at a time.
   `dist/game/config` is still BattleCrab's Classic set: e.g.
