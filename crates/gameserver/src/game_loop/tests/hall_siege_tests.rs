@@ -8,7 +8,8 @@ use std::collections::HashMap;
 use crate::game_loop::hall_siege;
 use crate::model::clan::Clan;
 use crate::model::hall_siege::{
-    DEVASTATED_CASTLE, FORTRESS_OF_RESISTANCE, FORTRESS_OF_THE_DEAD, HallSiegeStatus, HallSiegeStep,
+    DEVASTATED_CASTLE, FORTRESS_OF_RESISTANCE, FORTRESS_OF_THE_DEAD, HallSiegeStatus,
+    HallSiegeStep, RAINBOW_SPRINGS,
 };
 use crate::model::siege::Siege;
 use crate::network::server_packets::sm_ids;
@@ -180,7 +181,7 @@ fn boot_loads_owners_and_schedules_the_ported_halls() {
     let now = commons::util::now_millis();
     let halls = vec![
         hall_row(DEVASTATED_CASTLE, OWNER_CLAN, now + 1000),
-        hall_row(35, 0, now + 7 * 86_400_000),
+        hall_row(RAINBOW_SPRINGS, 0, now + 7 * 86_400_000),
     ];
     hall_siege::apply_loaded(&mut world, halls, Vec::new(), Vec::new());
 
@@ -207,12 +208,14 @@ fn boot_loads_owners_and_schedules_the_ported_halls() {
             ..
         }
     )));
-    assert!(
-        !pending
-            .iter()
-            .any(|t| matches!(t, ScheduledTask::HallSiege { hall_id: 35, .. }))
-    );
-    assert!(!world.hall_sieges[&35].has_engine);
+    assert!(!pending.iter().any(|t| matches!(
+        t,
+        ScheduledTask::HallSiege {
+            hall_id: RAINBOW_SPRINGS,
+            ..
+        }
+    )));
+    assert!(!world.hall_sieges[&RAINBOW_SPRINGS].has_engine);
 }
 
 /// Registration through `RequestJoinSiege`: a qualified clan joins and the

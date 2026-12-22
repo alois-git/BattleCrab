@@ -1025,9 +1025,10 @@ mod tests {
         // dummy 24, zone 1) + 43 clan hall + 8 derby + 3 jail + 9 residence
         // teleport + 121 tax + 21 hq (castle 19, clan hall 2) + 9 castle + 7 condition + 6 mother tree
         // + 28 no_store + 28 no_summon_friend + 22 olympiad stadium + 18 town
-        // + 6 siegable hall = 1232.
-        assert_eq!(data.zones.len(), 1232);
+        // + 6 siegable hall + 12 hall teleport (clanhall_teleport) = 1244.
+        assert_eq!(data.zones.len(), 1244);
         let count = |k: ZoneKind| data.zones.iter().filter(|z| z.kind == k).count();
+        assert_eq!(count(ZoneKind::HallTeleport), 12);
         assert_eq!(count(ZoneKind::MotherTree), 6);
         assert_eq!(count(ZoneKind::NoStore), 28);
         assert_eq!(count(ZoneKind::NoSummonFriend), 28);
