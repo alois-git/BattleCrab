@@ -1,17 +1,16 @@
 //! `//event_start` / `//event_stop` — the GM trigger for the event engine
-//! (G28). This dist ships the TvT `config.xml` schedule commented out, so
-//! there is no auto-start; a GM opens and cancels the event by hand. There is
-//! no direct Java analogue command (Java relies on the schedule), so this is a
-//! port-side operator convenience over [`events`].
+//! (G28). This dist ships no event schedule, so a GM opens and cancels an
+//! event by hand. There is no direct Java analogue command (Java relies on the
+//! schedule), so this is a port-side operator convenience over [`events`].
 
 use super::send_message;
 use crate::game_loop::events;
 use crate::world::World;
 
-/// `//event_start [name]` — open the named event (defaults to `TvT`, the only
-/// one this milestone).
+/// `//event_start [name]` — open the named event (defaults to the Race, the
+/// only one ported).
 pub(super) fn admin_event_start(world: &mut World, client_id: u32, args: &[&str]) {
-    let name = args.first().copied().unwrap_or(events::tvt::NAME);
+    let name = args.first().copied().unwrap_or(events::EVENT_NAMES[0]);
     if !events::EVENT_NAMES.contains(&name) {
         send_message(
             world,
@@ -34,9 +33,9 @@ pub(super) fn admin_event_start(world: &mut World, client_id: u32, args: &[&str]
     }
 }
 
-/// `//event_stop [name]` — cancel the named event (defaults to `TvT`).
+/// `//event_stop [name]` — cancel the named event (defaults to the Race).
 pub(super) fn admin_event_stop(world: &mut World, client_id: u32, args: &[&str]) {
-    let name = args.first().copied().unwrap_or(events::tvt::NAME);
+    let name = args.first().copied().unwrap_or(events::EVENT_NAMES[0]);
     if events::stop(world, name) {
         send_message(world, client_id, &format!("Event '{name}' stopped."));
     } else {

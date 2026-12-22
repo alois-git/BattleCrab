@@ -59,7 +59,7 @@ pub(crate) fn calculate(world: &mut World, player_oid: i32, killer_oid: i32) {
         != 0;
     if resurrect_special
         || super::is_lucky(world, player_oid)
-        || crate::game_loop::events::tvt::is_on_event(world, player_oid)
+        || crate::game_loop::events::is_on_event(world, player_oid)
         || has_zone_flag(world, player_oid, ZoneKind::Pvp)
         || has_zone_flag(world, player_oid, ZoneKind::Siege)
         || helpers::is_gm(world, player_oid)

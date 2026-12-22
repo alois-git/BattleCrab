@@ -87,7 +87,8 @@ fn spawn_instance_doors(world: &mut World, instance_id: i32, door_ids: &[i32]) {
 
 /// Open or close one of an instance's private doors (Java
 /// `Instance.openCloseDoor`): flip the copy's own state and broadcast the new
-/// look to the instance's players.
+/// look to the instance's players. Only TvT called it, and TvT is not ported.
+#[cfg_attr(not(test), allow(dead_code))]
 pub(crate) fn open_close_door(world: &mut World, instance_id: i32, door_id: i32, open: bool) {
     let Some(&door_oid) = world
         .instances
@@ -138,34 +139,6 @@ fn broadcast_instance_door(world: &World, instance_id: i32, door_oid: i32) {
         instance_id,
         &server_packets::door_status_update(door, open, enemy),
     );
-}
-
-/// Spawn a single NPC into a live instance (Java `addSpawn(..., instanceId)`),
-/// returning its object id. Tagged into the instance and recorded for teardown.
-pub(crate) fn spawn_npc(
-    world: &mut World,
-    instance_id: i32,
-    npc_id: i32,
-    x: i32,
-    y: i32,
-    z: i32,
-    heading: i32,
-) -> Option<i32> {
-    let oid = crate::game_loop::npc::spawn_npc_at(world, npc_id, x, y, z, heading)?;
-    world.objects.add_components(&oid, InstanceId(instance_id));
-    world.instances.record_npc(instance_id, oid);
-    Some(oid)
-}
-
-/// Send a packet to every player currently inside an instance (Java
-/// `broadcastPacket(Instance, packet)` — all members, not region-scoped).
-pub(crate) fn broadcast_to_instance(world: &World, instance_id: i32, packet: &[u8]) {
-    let Some(inst) = world.instances.get(instance_id) else {
-        return;
-    };
-    for &member in inst.members.keys() {
-        crate::game_loop::helpers::send_to_player(world, member, packet.to_vec());
-    }
 }
 
 /// Move a player into `instance_id` (Java `Instance.addPlayer` + the enter

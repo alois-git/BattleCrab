@@ -11,7 +11,7 @@ Status:
 - **missing**: nothing in BattleCrab yet.
 - **custom**: CT_0 custom/event content, off by default; lowest priority.
 
-Counts: classic 1, ct0 100, custom 21, missing 30.
+Counts: classic 0, ct0 100, custom 22, missing 30.
 
 BattleCrab scripts with **no CT_0 counterpart** (Classic-only, their html is
 not in the CT_0 dist, so their NPCs are silent; HuntingGroundsTeleport,
@@ -156,7 +156,7 @@ GatekeeperSpirit and the Seven Signs NPCs wait for the Seven Signs system): `cav
 | `custom/events/Deathmatch/Deathmatch.java` | 1049 | custom |  |
 | `custom/events/Elpies/Elpies.java` | 366 | custom | `scripts/mob_behaviours.rs` |
 | `custom/events/Race/Race.java` | 564 | ct0 | `scripts/race.rs`, `game_loop/events/mod.rs` |
-| `custom/events/TeamVsTeam/TvT.java` | 1416 | classic | `scheduler.rs`, `world.rs` |
+| `custom/events/TeamVsTeam/TvT.java` | 1416 | custom | removed: not retail (user, 2026-12-22) |
 | `custom/events/Wedding/Wedding.java` | 254 | custom | `scripts/q00431_wedding_march.rs` |
 | `custom/FactionSystem/FactionSystem.java` | 240 | custom |  |
 | `custom/FakePlayers/GludioFakePlayers.java` | 162 | custom |  |

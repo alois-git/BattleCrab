@@ -441,7 +441,6 @@ mod black_judge;
 mod tribe_support;
 mod tunatun;
 pub mod tutorial;
-pub mod tvt;
 pub mod valakas;
 mod valakas_teleporters;
 pub mod wyvern_manager;
@@ -891,7 +890,6 @@ pub fn build_registry(soul_crystal_npc_ids: Vec<i32>, berserker_kill_ids: Vec<i3
         Arc::new(queen_ant::QueenAnt),
         Arc::new(zaken::Zaken),
         Arc::new(teleport_with_charm::TeleportWithCharm),
-        Arc::new(tvt::Tvt),
         // ai/areas — slice 1: talk/teleporter NPCs.
         Arc::new(toma::Toma),
         Arc::new(black_judge::BlackJudge),

@@ -14,7 +14,6 @@ pub mod components;
 pub mod cursed_weapon;
 pub mod door;
 pub mod enchant_bonus;
-pub mod event;
 pub mod formulas;
 pub mod grand_boss;
 pub mod instance;

@@ -5,27 +5,22 @@
 //! trigger — and, later, a cron schedule — can drive any registered event,
 //! while each event's logic and state live in its own module.
 //!
-//! Only **Team vs Team** ([`tvt`]) exists this milestone (G28). Events start
-//! either from the cron schedule in their `config.xml` ([`schedule_at_boot`],
-//! Java's `loadConfig` + `Schedule<n>` timers) or by GM trigger
-//! (`//event_start`, `game_loop/admin/events.rs`). **On this dist the TvT
-//! schedule ships commented out**, so nothing auto-starts until an operator
-//! uncomments it — the loader is live either way.
+//! Only the Race is ported; the other custom events, TvT included, are not
+//! retail Interlude and stay out of this port. An event starts from the cron
+//! schedule in its `config.xml` ([`schedule_at_boot`]; none in this dist) or
+//! from `//event_start` (`game_loop/admin/events.rs`).
 
-pub(crate) mod tvt;
-
+use crate::model::Player;
 use crate::scripts::race;
-
 use crate::world::World;
 
 /// The events the engine knows, for the admin panel / listing.
-pub(crate) const EVENT_NAMES: &[&str] = &[tvt::NAME, race::NAME];
+pub(crate) const EVENT_NAMES: &[&str] = &[race::NAME];
 
 /// `Event.eventStart(eventMaker)` for the named event. Returns `false` when the
 /// name is unknown or the event refused to start (already running).
 pub(crate) fn start(world: &mut World, name: &str) -> bool {
     match name {
-        tvt::NAME => tvt::event_start(world),
         race::NAME => race::event_start(world),
         _ => false,
     }
@@ -35,7 +30,6 @@ pub(crate) fn start(world: &mut World, name: &str) -> bool {
 /// unknown or the event was not running.
 pub(crate) fn stop(world: &mut World, name: &str) -> bool {
     match name {
-        tvt::NAME => tvt::event_stop(world),
         race::NAME => race::event_stop(world),
         _ => false,
     }
@@ -46,12 +40,33 @@ pub(crate) fn stop(world: &mut World, name: &str) -> bool {
 /// once at boot; every firing re-arms itself.
 pub(crate) fn schedule_at_boot(world: &mut World) {
     let root = world.data.root.clone();
-    for (name, dir) in [(tvt::NAME, "TeamVsTeam"), (race::NAME, "Race")] {
+    for (name, dir) in [(race::NAME, "Race")] {
         let path = format!("{root}data/scripts/custom/events/{dir}/config.xml");
         for (index, pattern) in load_schedule(&path).into_iter().enumerate() {
             arm_schedule(world, name, index, &pattern);
         }
     }
+}
+
+/// `Player.isOnEvent()`: set by an event script while the player takes part.
+/// No ported event sets it, but the core checks that read it stay.
+pub(crate) fn is_on_event(world: &World, player: i32) -> bool {
+    world
+        .objects
+        .get_component::<Player>(&player)
+        .is_some_and(|p| p.on_event)
+}
+
+/// `isOnEvent() && !isOnSoloEvent() && getTeam() == target.getTeam()`: two
+/// players on the same event team.
+pub(crate) fn same_team(world: &World, a: i32, b: i32) -> bool {
+    let team_of = |player: i32| {
+        world
+            .objects
+            .get_component::<Player>(&player)
+            .map_or(0, |p| p.team)
+    };
+    is_on_event(world, a) && team_of(a) != 0 && team_of(a) == team_of(b)
 }
 
 /// `Event.eventBypass`, from `//event_bypass <name> <bypass>`. Only the Race

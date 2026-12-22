@@ -156,7 +156,7 @@ pub(crate) fn use_magic_on(
     }
     // `Creature.isAllSkillsDisabled()` — `_allSkillsDisabled ||
     // hasBlockActions()`: no casting while stunned/asleep/paralyzed, or while
-    // a script has locked skills outright (the TvT freeze). Checked before the
+    // a script has locked skills outright (an event freeze). Checked before the
     // skill lookup, like Java's `useMagic` guard order.
     if crate::game_loop::abnormal::all_skills_disabled(world, object_id) {
         helpers::send_action_failed(world, client_id);
