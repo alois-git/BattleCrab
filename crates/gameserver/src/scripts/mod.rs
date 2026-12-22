@@ -33,6 +33,7 @@ pub mod antharas;
 pub mod baby_pets;
 pub mod baium;
 pub mod castle_chamberlain;
+mod castle_court_magician;
 mod castle_services;
 mod cave_maiden;
 pub mod clan_hall_auctioneer;
@@ -950,6 +951,7 @@ pub fn build_registry(soul_crystal_npc_ids: Vec<i32>, berserker_kill_ids: Vec<i3
         Arc::new(class_master::ClassMaster),
         Arc::new(healer_trainer::HealerTrainer),
         Arc::new(manor_manager::ManorManager),
+        Arc::new(castle_court_magician::CastleCourtMagician),
     ];
     QuestRegistry::new(scripts)
 }

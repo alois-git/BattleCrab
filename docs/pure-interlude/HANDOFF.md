@@ -384,6 +384,13 @@ Merged into `pure-interlude` (each from an agent worktree branch, then verified:
   the datapack root, as Java's `getHtm` does. Kept from CT_0: with the
   manor off the page shows `%npcname%` unfilled; the listener's extra id
   36456 is left out (no such NPC in CT_0).
+- AI/NPC: CastleCourtMagician ported (branch `npc-castle-court-magician`,
+  4 tests in `game_loop/tests/castle_court_magician_tests.rs`). For the
+  owning clan: the epaulette-for-talisman trade, the (empty) squad skill
+  page, and the Clan Gate teleport to the leader with CT_0's summon checks.
+  Kept from CT_0: the datapack has no Knight's Epaulette (9912) nor any
+  talisman, so the trade always answers "not enough epaulettes"; the
+  inventory-full check compares the item count with the limit exactly.
 - Next: the rest of the AI inventory (missing first, then re-ports of the
   Classic ones), then the missing systems below, one agent at a time.
   `dist/game/config` is still BattleCrab's Classic set: e.g.

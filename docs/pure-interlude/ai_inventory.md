@@ -11,7 +11,7 @@ Status:
 - **missing**: nothing in BattleCrab yet.
 - **custom**: CT_0 custom/event content, off by default; lowest priority.
 
-Counts: classic 0, ct0 103, custom 22, missing 27.
+Counts: classic 0, ct0 104, custom 22, missing 26.
 
 BattleCrab scripts with **no CT_0 counterpart** (Classic-only, their html is
 not in the CT_0 dist, so their NPCs are silent; HuntingGroundsTeleport,
@@ -71,7 +71,7 @@ GatekeeperSpirit and the Seven Signs NPCs wait for the Seven Signs system): `cav
 | `ai/others/BlackJudge/BlackJudge.java` | 130 | ct0 | `scripts/black_judge.rs` |
 | `ai/others/CastleBlacksmith/CastleBlacksmith.java` | 106 | ct0 | `scripts/castle_services.rs` |
 | `ai/others/CastleChamberlain/CastleChamberlain.java` | 1545 | ct0 | `scripts/castle_chamberlain.rs`, `game_loop/manor/mod.rs` |
-| `ai/others/CastleCourtMagician/CastleCourtMagician.java` | 338 | missing |  |
+| `ai/others/CastleCourtMagician/CastleCourtMagician.java` | 338 | ct0 | `scripts/castle_court_magician.rs` |
 | `ai/others/CastleMercenaryManager/CastleMercenaryManager.java` | 195 | ct0 | `scripts/castle_services.rs` |
 | `ai/others/CastleSiegeManager/CastleSiegeManager.java` | 124 | ct0 | `scripts/castle_services.rs` |
 | `ai/others/CastleTeleporter/CastleTeleporter.java` | 138 | ct0 | `scripts/castle_services.rs` |
