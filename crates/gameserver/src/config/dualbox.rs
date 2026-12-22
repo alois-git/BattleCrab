@@ -2,9 +2,10 @@
 //! `Config.java`, read by Java's `AntiFeedManager` to cap how many characters
 //! from one IP may take part in a thing at once.
 //!
-//! Only the **event** cap has a consumer in this port so far (the TvT
-//! registration gate); the login and olympiad caps are carried because the
-//! whitelist below is shared by all three and the keys are cheap to read, and
+//! None of the three caps has a consumer yet (the only event that read the
+//! event cap was TvT, which is custom and not ported). They are carried
+//! because the whitelist below is shared by all three, the keys are cheap to
+//! read, and
 //! because a missing key silently falling back to a code default is the
 //! failure mode that bit the deploy once already.
 
@@ -22,7 +23,7 @@ pub struct DualboxConfig {
     /// `DualboxCheckMaxOlympiadParticipantsPerIP` (1 here). No consumer yet.
     pub max_olympiad_participants_per_ip: i32,
     /// `DualboxCheckMaxL2EventParticipantsPerIP` (**1** here) — participants per
-    /// IP in an event, read by the TvT registration gate. `0` means unlimited,
+    /// IP in an event. No consumer yet. `0` means unlimited,
     /// and Java skips the check entirely at 0 rather than treating it as a cap.
     pub max_event_participants_per_ip: i32,
     /// `DualboxCountOfflineTraders` (False here) — whether an offline shop still

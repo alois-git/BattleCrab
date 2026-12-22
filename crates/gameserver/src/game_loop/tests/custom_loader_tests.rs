@@ -3,9 +3,9 @@
 //!
 //! The loader half is asserted against the **real dist** rather than fixtures:
 //! the whole question is what the shipped datapack contains under `custom/`,
-//! which a synthetic tree cannot answer. That is also how the gap survived —
-//! `tvt_tests` registers the manager template by hand, so nothing ever asked
-//! whether the loader supplied it.
+//! which a synthetic tree cannot answer. That is also how the gap survived:
+//! the old TvT tests registered the manager template by hand, so nothing ever
+//! asked whether the loader supplied it.
 
 use crate::data::htm_cache::{HtmlSettings, strip_htm_with};
 

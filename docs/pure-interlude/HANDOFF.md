@@ -342,6 +342,14 @@ Merged into `pure-interlude` (each from an agent worktree branch, then verified:
   button names a script that does not exist (`eventmodRace`); sign-up stays
   open during the race. Different: a scheduled start with the custom NPC
   table off only logs (CT_0 throws on the missing GM).
+- Events: TvT removed (branch `npc-remove-tvt`). It is an L2J custom event,
+  not retail Interlude, and the user chose to drop it (2026-12-22); the Race
+  stays, though it is custom too. Gone: the scripts, the TvT scheduled tasks,
+  the event-manager state, the colosseum HQ zone tracking and the hooks on
+  logout and death. The core checks that read `Player.isOnEvent()` and the
+  event team stay, now in `game_loop/events/mod.rs`; nothing sets them.
+  The CT_0 dist still ships the TvT html, its NPC (70010) and Ghost
+  Walking (100000).
 - Next: the rest of the AI inventory (missing first, then re-ports of the
   Classic ones), then the missing systems below, one agent at a time.
   `dist/game/config` is still BattleCrab's Classic set: e.g.

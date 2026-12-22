@@ -115,7 +115,7 @@ pub(super) fn is_busy(world: &World, object_id: i32) -> bool {
             object_id,
             crate::data::zone_data::ZoneKind::Pvp,
         );
-    let on_event = crate::game_loop::events::tvt::is_on_event(world, object_id);
+    let on_event = crate::game_loop::events::is_on_event(world, object_id);
     casting || pvp || dead || is_in_combat || in_duel || in_olympiad || in_pvp_zone || on_event
 }
 

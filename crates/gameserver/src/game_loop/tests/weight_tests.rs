@@ -209,7 +209,7 @@ fn a_dieting_gm_is_never_overloaded() {
 }
 
 /// `isInventoryUnder80` counts **slots**, not weight — a different limit from
-/// everything above, and the one TvT's registration gate reads.
+/// everything above.
 #[test]
 fn the_inventory_slot_gate_is_about_slots_not_weight() {
     let (mut world, _db, _l) = weight_world();

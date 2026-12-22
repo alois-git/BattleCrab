@@ -425,40 +425,12 @@ pub(crate) fn apply_due_tasks(world: &mut World) {
             ScheduledTask::CursedWeaponExpiry { item_id } => {
                 cursed_weapon::handle_expiry(world, item_id);
             }
-            ScheduledTask::TvtTeleportToArena => {
-                events::tvt::teleport_to_arena(world);
-            }
-            ScheduledTask::TvtStartFight => {
-                events::tvt::start_fight(world);
-            }
-            ScheduledTask::TvtEndFight => {
-                events::tvt::end_fight(world);
-            }
-            ScheduledTask::TvtResurrect { player } => {
-                events::tvt::resurrect_player(world, player);
-            }
             ScheduledTask::EventSchedule {
                 name,
                 index,
                 pattern,
             } => {
                 events::on_schedule_fired(world, name, index, pattern);
-            }
-            ScheduledTask::TvtInactivity {
-                player,
-                warning,
-                seq,
-            } => {
-                events::tvt::inactivity_tick(world, player, warning, seq);
-            }
-            ScheduledTask::TvtCountdown { seconds, seq } => {
-                events::tvt::countdown(world, seconds, seq);
-            }
-            ScheduledTask::TvtScoreBoard => {
-                events::tvt::score_board(world);
-            }
-            ScheduledTask::TvtTeleportOut => {
-                events::tvt::teleport_out(world);
             }
             ScheduledTask::LotteryStart => lottery::open_round(world),
             ScheduledTask::LotteryStopSelling => lottery::stop_selling(world),

@@ -442,9 +442,6 @@ pub struct World {
     /// Instance allocator + live-instance registry (G27, Java `InstanceManager`).
     pub instances: crate::model::instance::InstanceManager,
 
-    /// The event engine's runtime (TvT and future events — G28).
-    pub events: crate::model::event::EventManager,
-
     /// The weekly Lucky Lottery runtime (G26.5).
     pub lottery: crate::model::lottery::LotteryState,
 
@@ -699,7 +696,6 @@ impl World {
             zone_debug_items: Vec::new(),
             olympiad: crate::model::olympiad::OlympiadState::default(),
             instances: crate::model::instance::InstanceManager::default(),
-            events: crate::model::event::EventManager::default(),
             lottery: crate::model::lottery::LotteryState::default(),
             matching_rooms: crate::model::matching_room::MatchingRoomManager::default(),
             char_ids_by_name: HashMap::new(),
@@ -989,7 +985,7 @@ impl World {
     /// online player.
     ///
     /// This is the server-wide announcement channel: sieges, cursed weapons, the
-    /// lottery, TvT, GM `//announce`, raid-boss spawns. Anything a player could
+    /// lottery, events, GM `//announce`, raid-boss spawns. Anything a player could
     /// plausibly *see* belongs on a region broadcast instead.
     pub fn broadcast_to_all_online(&self, packet: &[u8]) {
         // One refcounted buffer rather than a `to_vec()` per recipient — this
