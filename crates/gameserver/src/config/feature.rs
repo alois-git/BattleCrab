@@ -26,6 +26,23 @@ pub struct FeatureConfig {
     /// `HeroPoints` (1000) — the clan reputation a clan of level ≥ 3 earns when
     /// one of its members claims hero status (Java `Hero.claimHero`).
     pub hero_points: i32,
+
+    // --- Seven Signs -------------------------------------------------------
+    /// `AltCastleForDawn` / `AltCastleForDusk`: a player whose clan owns a
+    /// castle may not join Dusk, and joining Dawn costs a fee unless it does.
+    pub seven_signs_castle_for_dawn: bool,
+    pub seven_signs_castle_for_dusk: bool,
+    /// `AltMaxPlayerContrib`: the most contribution points one player can
+    /// earn with seal stones in a cycle.
+    pub seven_signs_max_player_contribution: i32,
+    /// `SevenSignsJoinDawnFee`: the adena a player without a castle pays to
+    /// join Dawn, unless they hand in a Lord of the Manor's Certificate of
+    /// Approval (`SevenSignsManorsAgreementId`).
+    pub seven_signs_join_dawn_fee: i64,
+    pub seven_signs_manors_agreement_id: i32,
+    /// `AltSevenSignsLazyUpdate`: when false, every sign-up and stone saves
+    /// the Seven Signs status at once.
+    pub seven_signs_lazy_update: bool,
     /// The castle-function fees (`Castle<X>FunctionFeeRatio` / `…FeeLvl1/2`,
     /// Java `CS_*_FEE*`): rental cost per period, per function level. Ratios
     /// are in milliseconds (the dist ships 7 days for every castle function).
@@ -96,6 +113,12 @@ impl Default for FeatureConfig {
             complete_academy_min_points: 190,
             complete_academy_max_points: 650,
             hero_points: 1000,
+            seven_signs_castle_for_dawn: true,
+            seven_signs_castle_for_dusk: true,
+            seven_signs_max_player_contribution: 1_000_000,
+            seven_signs_join_dawn_fee: 50_000,
+            seven_signs_manors_agreement_id: 6388,
+            seven_signs_lazy_update: true,
             cs_tele_fee_ratio: 604_800_000,
             cs_tele_fee: [1000, 10000],
             cs_support_fee_ratio: 604_800_000,
@@ -181,6 +204,20 @@ impl FeatureConfig {
                 d.allow_ride_mounts_during_siege,
             ),
             hero_points: p.get_int("HeroPoints", d.hero_points),
+            seven_signs_castle_for_dawn: p.get_bool("AltCastleForDawn", d.seven_signs_castle_for_dawn),
+            seven_signs_castle_for_dusk: p.get_bool("AltCastleForDusk", d.seven_signs_castle_for_dusk),
+            seven_signs_max_player_contribution: p.get_int(
+                "AltMaxPlayerContrib",
+                d.seven_signs_max_player_contribution,
+            ),
+            seven_signs_join_dawn_fee: i64::from(
+                p.get_int("SevenSignsJoinDawnFee", d.seven_signs_join_dawn_fee as i32),
+            ),
+            seven_signs_manors_agreement_id: p.get_int(
+                "SevenSignsManorsAgreementId",
+                d.seven_signs_manors_agreement_id,
+            ),
+            seven_signs_lazy_update: p.get_bool("AltSevenSignsLazyUpdate", d.seven_signs_lazy_update),
             complete_academy_min_points: p
                 .get_int("CompleteAcademyMinPoints", d.complete_academy_min_points),
             complete_academy_max_points: p

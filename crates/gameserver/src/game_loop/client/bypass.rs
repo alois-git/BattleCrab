@@ -380,6 +380,14 @@ fn npc_bypass(
         // the tail with `Integer.parseInt`, falling back to page 0 — and a
         // `Chat 0` on an NPC with an `ON_NPC_FIRST_TALK` listener fires that
         // quest event instead of the static page.
+        // `DawnPriest.onBypassFeedback`: every `Chat` link reopens the landing page.
+        "Chat" if crate::game_loop::seven_signs::priests::handles_chat(world, npc_object_id) => {
+            crate::game_loop::seven_signs::priests::show_chat_window(world, client_id, object_id, npc_object_id);
+        }
+        // `SignsPriest.onBypassFeedback`.
+        "SevenSignsDesc" | "SevenSigns" if crate::game_loop::seven_signs::priests::handles(world, npc_object_id) => {
+            crate::game_loop::seven_signs::priests::npc_bypass(world, client_id, object_id, npc_object_id, command)
+        }
         "Chat" => {
             let value = command
                 .strip_prefix("Chat")

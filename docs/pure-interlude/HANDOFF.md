@@ -361,16 +361,33 @@ Merged into `pure-interlude` (each from an agent worktree branch, then verified:
   `RequestSSQStatus`, the record item (5707) and `ShowMiniMap`'s period byte
   are live. Saves: on every period change, every 30 minutes (status),
   with each player store (their row) and at shutdown. `Feature.ini` gains
-  CT_0's Seven Signs section (nothing reads it yet).
   Different: times are UTC like the port's other schedules (CT_0 uses local
   time). Kept from CT_0: with the Seal of Strife unclaimed, every signed-up
   player online at the start of the seal validation gets The Vanquished of
   War until they log in again.
-  Still to come, in order: the Dawn/Dusk priests (sign-up, stones, Ancient
-  Adena), the event NPC spawns (Mammon, Lilith/Anakim, crests, orator,
+  CT_0's Seven Signs section (the priests read part of it, see below).
+  Still to come, in order: the event NPC spawns (Mammon, Lilith/Anakim, crests, orator,
   preacher), the dungeons (entry, teleport-out, restart points, the blocked
   scripts and Q505), the castle effects (taxes, tickets, gates, golems,
   wyverns), the Festival of Darkness (`TODO(festival)`), the Dimensional Rift.
+- Seven Signs, priests (branch `seven-signs-priests`, 23 tests in
+  `game_loop/tests/seven_signs_priest_tests.rs`): `game_loop/seven_signs/
+  priests.rs` ports `DawnPriest`/`DuskPriest` (landing page by side, period
+  and winner; every `Chat` link reopens it) and `SignsPriest`'s
+  `SevenSigns <n>` links: the record for 500 adena, joining (class transfer,
+  competition only, 80% inventory, Dusk closed to castle owners, the Dawn fee
+  of 50,000 adena or a Lord of the Manor's certificate from the second
+  class without a castle), seal stones (one colour or all, red first, capped
+  by `AltMaxPlayerContrib`), the winners' Ancient Adena reward and stone
+  exchange, Mammon's Ancient Adena to adena, the hunting-ground teleport and
+  the seal pages. `Feature.ini` keys read: `AltCastleForDawn/Dusk`,
+  `AltMaxPlayerContrib`, `SevenSignsJoinDawnFee`,
+  `SevenSignsManorsAgreementId`, `AltSevenSignsLazyUpdate`.
+  Kept from CT_0: the Mammon NPCs (plain `SignsPriest`) answer as Dusk; the
+  teleport trusts the coordinates and the price in the link; a reward under
+  3 Ancient Adena is cleared and lost; stones turned in by a player who never
+  signed up are destroyed and credited to no one. Where CT_0 throws (a
+  colour page for an unknown stone type), nothing is shown.
 - Next: the rest of the AI inventory (missing first, then re-ports of the
   Classic ones), then the missing systems below, one agent at a time.
   `dist/game/config` is still BattleCrab's Classic set: e.g.

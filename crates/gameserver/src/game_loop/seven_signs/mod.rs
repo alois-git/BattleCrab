@@ -6,6 +6,8 @@
 //! Times are UTC, like the rest of the port's schedules; Java uses the server's
 //! local time.
 
+pub(crate) mod priests;
+
 use crate::db::DbCommand;
 use crate::game_loop::helpers;
 use crate::model::Player;
