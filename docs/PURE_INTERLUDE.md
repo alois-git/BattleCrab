@@ -209,7 +209,10 @@ along with the loader:
 - **Skill trainer** — the `SkillList` bypass opens CT_0's `Folk.showSkillList`
   (no-teach page, `AcquireSkillList`, next-level message);
   `RequestAcquireSkill(Info)` act through the last folk NPC within reach and
-  learn from the learning class, with no previous-level check (CT_0).
+  learn from the learning class. Different from CT_0: a class skill is
+  learned one level at a time. CT_0 has no check, so a forged request could
+  skip levels (and their SP and books) or learn a lower level over a higher
+  or enchanted one; the port refuses both (the user's decision, 2026-12-22).
   `AltGameSkillLearn` (`Character.ini`, default False) adds the class picker,
   other classes' skills at 2x/3x SP, and lets an unavailable enchant step
   through at 10M SP / 100k XP with a 0 % rate. Enchanted passives (Boost HP,

@@ -812,11 +812,11 @@ Merged into `pure-interlude` (each from an agent worktree branch, then verified:
   instead of kicking. (3) Passive stats follow the enchant sub-level: the
   stat pipeline (`conditioned_passive_buffs`, login and recompute) reads
   the enchanted instance, and an enchant recomputes them (Boost HP 211 and
-  Blunt Mastery 205 are the enchantable passives). Kept from CT_0: no
-  previous-level check on `RequestAcquireSkill` (the Classic check is
-  removed; a forged request can learn any reached level of the tree and pay
-  only its SP, even a level already known, or a lower one, which replaces
-  the higher); the `AltGameSkillLearn` enchant failure resets the skill to
+  Blunt Mastery 205 are the enchantable passives). Different from CT_0
+  (the user's decision, 2026-12-22): `RequestAcquireSkill` keeps a
+  previous-level check, so a forged request can neither skip levels nor
+  learn a lower level over a higher or enchanted one (CT_0 has no check).
+  Kept from CT_0: the `AltGameSkillLearn` enchant failure resets the skill to
   level 1 (the placeholder base level), and a request for a plain level
   leaves the skill alone but moves the shortcuts to that level; the
   picker's text, its double space and "mageskills" included; a learned skill

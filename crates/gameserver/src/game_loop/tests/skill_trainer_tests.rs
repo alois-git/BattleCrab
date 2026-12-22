@@ -212,35 +212,94 @@ fn a_learn_says_what_was_earned_and_refreshes_the_trainer_window() {
     );
 }
 
-/// CT_0 has no previous-level check: a level of the tree whose `getLevel` the
-/// player has reached is learned straight away.
-#[test]
-fn a_level_can_be_learned_without_the_one_before() {
-    let mut world = test_world().0;
-    let _rx = trainee(&mut world);
-    world
-        .data
-        .skill_trees
-        .insert_for_test(FIGHTER, skill_learn(FIGHTER_SKILL, 2, "Test", 1, SKILL_SP));
-    world.data.skill_data.insert_for_test(model::skill::Skill {
-        id: FIGHTER_SKILL,
-        level: 2,
-        ..Default::default()
-    });
-    handle_request_acquire_skill(
-        &mut world,
-        CID,
-        &acquire_skill_body(FIGHTER_SKILL, 2, cp::combat::RequestAcquireSkill::CLASS),
-    );
-    assert_eq!(
+/// The FIGHTER tree with `FIGHTER_SKILL` levels 1 to 3, the player knowing
+/// `known` (0: none).
+fn three_level_trainee(world: &mut World, known: i32) -> UnboundedReceiver<bytes::Bytes> {
+    let rx = trainee(world);
+    for level in 2..=3 {
+        world
+            .data
+            .skill_trees
+            .insert_for_test(FIGHTER, skill_learn(FIGHTER_SKILL, level, "Test", 1, SKILL_SP));
+        world.data.skill_data.insert_for_test(model::skill::Skill {
+            id: FIGHTER_SKILL,
+            level,
+            ..Default::default()
+        });
+    }
+    if known > 0 {
         world
             .objects
-            .get_component::<SkillBook>(&PLAYER)
+            .get_component_mut::<SkillBook>(&PLAYER)
             .unwrap()
             .0
-            .get(&FIGHTER_SKILL),
-        Some(&2)
+            .insert(FIGHTER_SKILL, known);
+    }
+    rx
+}
+
+fn learn_level(world: &mut World, level: i32) {
+    handle_request_acquire_skill(
+        world,
+        CID,
+        &acquire_skill_body(FIGHTER_SKILL, level, cp::combat::RequestAcquireSkill::CLASS),
     );
+}
+
+fn known_level(world: &World) -> Option<i32> {
+    world
+        .objects
+        .get_component::<SkillBook>(&PLAYER)
+        .unwrap()
+        .0
+        .get(&FIGHTER_SKILL)
+        .copied()
+}
+
+/// The next level is learned.
+#[test]
+fn the_next_level_is_learned() {
+    let mut world = test_world().0;
+    let _rx = three_level_trainee(&mut world, 1);
+    learn_level(&mut world, 2);
+    assert_eq!(known_level(&world), Some(2));
+    assert_eq!(sp(&world), 1_000 - SKILL_SP);
+}
+
+/// A level cannot be skipped, a difference from CT_0: the levels in between
+/// would cost nothing.
+#[test]
+fn a_level_cannot_be_skipped() {
+    let mut world = test_world().0;
+    let _rx = three_level_trainee(&mut world, 0);
+    learn_level(&mut world, 2);
+    assert_eq!(known_level(&world), None);
+    let _rx = three_level_trainee(&mut world, 1);
+    learn_level(&mut world, 3);
+    assert_eq!(known_level(&world), Some(1));
+    assert_eq!(sp(&world), 1_000);
+}
+
+/// A lower level never replaces a higher one, and the level already known is
+/// not paid for again.
+#[test]
+fn a_lower_or_the_same_level_is_refused() {
+    let mut world = test_world().0;
+    let _rx = three_level_trainee(&mut world, 3);
+    learn_level(&mut world, 1);
+    assert_eq!(known_level(&world), Some(3));
+    learn_level(&mut world, 3);
+    assert_eq!(known_level(&world), Some(3));
+    assert_eq!(sp(&world), 1_000);
+}
+
+/// An enchanted skill (levels above 100) is not taken back to a base level.
+#[test]
+fn an_enchanted_skill_is_not_taken_back_to_a_base_level() {
+    let mut world = test_world().0;
+    let _rx = three_level_trainee(&mut world, 101);
+    learn_level(&mut world, 3);
+    assert_eq!(known_level(&world), Some(101));
 }
 
 #[test]
