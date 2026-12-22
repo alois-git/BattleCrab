@@ -5,9 +5,12 @@
 //! when the boss dies and let the hall's NPCs speak.
 
 use crate::game_loop::hall_siege;
+use crate::game_loop::hall_siege::flag_war::{self, Asker, FlagWarHall, Reply};
 use crate::game_loop::quests::{QuestCtx, QuestScript};
 use crate::model::components::combat::Casting;
-use crate::model::hall_siege::{DEVASTATED_CASTLE, FORTRESS_OF_RESISTANCE, FORTRESS_OF_THE_DEAD};
+use crate::model::hall_siege::{
+    BANDIT_STRONGHOLD, BEAST_FARM, DEVASTATED_CASTLE, FORTRESS_OF_RESISTANCE, FORTRESS_OF_THE_DEAD,
+};
 
 fn in_siege(ctx: &QuestCtx, hall_id: i32) -> bool {
     ctx.world
@@ -282,5 +285,144 @@ impl QuestScript for FortressOfTheDead {
             }
             _ => {}
         }
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Bandit Stronghold and Wild Beast Reserve (the flag wars)
+// ---------------------------------------------------------------------------
+
+
+const Q504: &str = "Q00504_CompetitionForTheBanditStronghold";
+
+/// One flag-war hall's script: the messenger, the six teleporters and the
+/// five warriors.
+pub struct FlagWarScript {
+    hall_id: i32,
+    first_talk: [i32; 7],
+}
+
+impl FlagWarScript {
+    const fn new(hall_id: i32, h: &FlagWarHall) -> Self {
+        let t = h.teleport_1;
+        Self {
+            hall_id,
+            first_talk: [h.messenger, t, t + 1, t + 2, t + 3, t + 4, t + 5],
+        }
+    }
+
+    fn hall(&self) -> &'static FlagWarHall {
+        if self.hall_id == BANDIT_STRONGHOLD {
+            &flag_war::BANDIT
+        } else {
+            &flag_war::WILD_BEAST
+        }
+    }
+
+    /// Bandit Stronghold's trophy only counts for the battle its quest was
+    /// taken for, at the quest's last step.
+    fn trophy_allowed(&self, ctx: &QuestCtx) -> bool {
+        if self.hall_id != BANDIT_STRONGHOLD {
+            return true;
+        }
+        let next = ctx
+            .world
+            .hall_sieges
+            .get(&BANDIT_STRONGHOLD)
+            .map_or(0, |s| s.next_siege_ms);
+        ctx.other_quest_cond(Q504) == 3
+            && ctx.other_quest_var(Q504, "siege").as_deref() == Some(next.to_string().as_str())
+    }
+
+    fn reply(reply: Reply) -> Option<String> {
+        match reply {
+            Reply::Page(page) | Reply::Html(page) => Some(page),
+            Reply::Sent => None,
+        }
+    }
+}
+
+pub const BANDIT_STRONGHOLD_SCRIPT: FlagWarScript = FlagWarScript::new(BANDIT_STRONGHOLD, &flag_war::BANDIT);
+pub const WILD_BEAST_RESERVE_SCRIPT: FlagWarScript = FlagWarScript::new(BEAST_FARM, &flag_war::WILD_BEAST);
+
+impl QuestScript for FlagWarScript {
+    fn id(&self) -> i32 {
+        -1
+    }
+    fn name(&self) -> &'static str {
+        self.hall().script
+    }
+    fn html_dir(&self) -> &'static str {
+        if self.hall_id == BANDIT_STRONGHOLD {
+            "conquerablehalls/BanditStronghold"
+        } else {
+            "conquerablehalls/WildBeastReserve"
+        }
+    }
+    fn start_npcs(&self) -> &[i32] {
+        std::slice::from_ref(&self.first_talk[0])
+    }
+    fn talk_npcs(&self) -> &[i32] {
+        std::slice::from_ref(&self.first_talk[0])
+    }
+    fn first_talk_npcs(&self) -> &[i32] {
+        &self.first_talk
+    }
+    fn kill_npcs(&self) -> &[i32] {
+        &self.hall().allies
+    }
+    fn spawn_npcs(&self) -> &[i32] {
+        &self.hall().allies
+    }
+
+    fn on_talk(&self, _ctx: &mut QuestCtx) -> Option<String> {
+        None
+    }
+
+    fn on_first_talk(&self, ctx: &mut QuestCtx) -> Option<String> {
+        if ctx.npc_id == self.hall().messenger {
+            let clan_id = attacker_clan(ctx);
+            let htm = ctx.get_htm(&format!("{}-00.htm", self.hall().messenger));
+            let reply = flag_war::messenger_first_talk(ctx.world, self.hall_id, clan_id, &htm);
+            return Self::reply(reply);
+        }
+        let npc_id = ctx.npc_id;
+        flag_war::teleporter_first_talk(ctx.world, self.hall_id, npc_id)
+    }
+
+    fn on_event(&self, ctx: &mut QuestCtx, event: &str) -> Option<String> {
+        let trophy_allowed = self.trophy_allowed(ctx);
+        let pages: Vec<(String, String)> = flag_war::filled_pages(self.hall_id)
+            .into_iter()
+            .map(|name| {
+                let html = ctx.get_htm(&name);
+                (name, html)
+            })
+            .collect();
+        let asker = Asker {
+            client_id: ctx.client_id,
+            player: ctx.player,
+            trophy_allowed,
+            clan_id: attacker_clan(ctx),
+            is_leader: ctx.is_clan_leader(),
+            pages: &pages,
+        };
+        let (reply, trophy_taken) = flag_war::on_event(ctx.world, self.hall_id, &asker, event);
+        if trophy_taken && self.hall_id == BANDIT_STRONGHOLD {
+            ctx.exit_other_quest(Q504, true);
+        }
+        Self::reply(reply)
+    }
+
+    fn on_kill(&self, ctx: &mut QuestCtx) {
+        let npc = ctx.npc;
+        flag_war::on_warrior_killed(ctx.world, self.hall_id, npc);
+    }
+
+    /// The warriors march to the middle of the hall.
+    fn on_spawn(&self, ctx: &mut QuestCtx) {
+        let (x, y, z) = self.hall().center;
+        let npc = ctx.npc;
+        ctx.npc_move_to(npc, x, y, z);
     }
 }

@@ -191,6 +191,7 @@ mod servitor_tests;
 mod seven_signs_castle_tests;
 mod seven_signs_dungeon_tests;
 mod seven_signs_festival_tests;
+mod hall_flag_war_tests;
 mod hall_siege_tests;
 mod seven_signs_rift_tests;
 mod seven_signs_priest_tests;

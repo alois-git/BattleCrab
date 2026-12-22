@@ -58,6 +58,7 @@ fn hall(id: i32, owner_id: i32, owner_restart: (i32, i32, i32)) -> model::clan_h
         doors: Vec::new(),
         owner_restart,
         banish: (0, 0, 0),
+        challenger_restarts: Vec::new(),
         owner_id,
         paid_until: 0,
     }

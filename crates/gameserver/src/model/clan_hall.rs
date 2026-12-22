@@ -84,6 +84,9 @@ pub struct ClanHall {
     pub owner_restart: (i32, i32, i32),
     /// `<banishPoint>` — where non-members are ejected to.
     pub banish: (i32, i32, i32),
+    /// The `type="challenger"` restart points of a flag-war hall, one per
+    /// challenger flag (CT_0 `SiegableHallZone.getChallengerSpawns`).
+    pub challenger_restarts: Vec<(i32, i32, i32)>,
 
     // Runtime ownership (from the `clanhall` table).
     /// The owning clan id, or 0 when the hall is free.

@@ -410,6 +410,29 @@ pub enum DbCommand {
         owner_id: i32,
         next_siege_ms: i64,
     },
+    /// A flag-war hall's `saveClan`: insert a
+    /// `siegable_hall_flagwar_attackers` row.
+    SaveFlagWarClan {
+        hall_id: i32,
+        flag: i32,
+        clan_id: i32,
+    },
+    /// A flag-war hall's `saveNpc`: the warrior a clan chose.
+    SaveFlagWarNpc {
+        clan_id: i32,
+        npc: i32,
+    },
+    /// A flag-war hall's `saveMember`: insert a
+    /// `siegable_hall_flagwar_attackers_members` row.
+    SaveFlagWarMember {
+        hall_id: i32,
+        clan_id: i32,
+        object_id: i32,
+    },
+    /// A flag-war hall's `clearTables`: both tables lose the hall's rows.
+    ClearFlagWar {
+        hall_id: i32,
+    },
     /// `ClanHallSiegeEngine.saveAttackers`: replace a hall's
     /// `clanhall_siege_attackers` rows.
     SaveHallSiegeAttackers {

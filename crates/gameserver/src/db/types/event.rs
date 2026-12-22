@@ -167,6 +167,8 @@ pub enum DbEvent {
         halls: Vec<models::entity::siegable_clanhall::Model>,
         attackers: Vec<models::entity::clanhall_siege_attackers::Model>,
         guards: Vec<models::entity::clanhall_siege_guards::Model>,
+        flag_war_clans: Vec<models::entity::siegable_hall_flagwar_attackers::Model>,
+        flag_war_members: Vec<models::entity::siegable_hall_flagwar_attackers_members::Model>,
     },
     /// `DimensionalRiftManager.loadRooms`: the `dimensional_rift` rows.
     DimensionalRiftLoaded {

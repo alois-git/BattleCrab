@@ -462,6 +462,16 @@ pub(crate) fn apply_due_tasks(world: &mut World) {
             ScheduledTask::HallSiegeBossRespawn { hall_id } => {
                 crate::game_loop::hall_siege::halls::handle_boss_respawn(world, hall_id)
             }
+            ScheduledTask::FlagWarFlagRespawn {
+                hall_id,
+                clan_id,
+                generation,
+            } => crate::game_loop::hall_siege::flag_war::handle_flag_respawn(
+                world, hall_id, clan_id, generation,
+            ),
+            ScheduledTask::HallTeleportZone { hall_id, index } => {
+                crate::game_loop::hall_siege::flag_war::handle_teleport_zone(world, hall_id, index)
+            }
             ScheduledTask::LotteryStart => lottery::open_round(world),
             ScheduledTask::LotteryStopSelling => lottery::stop_selling(world),
             ScheduledTask::LotteryFinish => lottery::finish_begin(world),

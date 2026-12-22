@@ -11,6 +11,7 @@
 //! What each hall does in between (which boss to kill, who wins) lives in
 //! [`halls`] and in the hall scripts under `scripts/`.
 
+pub(crate) mod flag_war;
 pub(crate) mod halls;
 mod registration;
 
@@ -158,6 +159,10 @@ fn save_hall(world: &World, hall_id: i32) {
 /// `ClanHallSiegeEngine.saveAttackers`. CT_0 saves them only at shutdown;
 /// the port saves on every change.
 pub(crate) fn save_attackers(world: &World, hall_id: i32) {
+    // A flag-war hall keeps its list in its own tables.
+    if flag_war::is_flag_war(hall_id) {
+        return;
+    }
     let clan_ids = world
         .hall_sieges
         .get(&hall_id)
@@ -209,6 +214,8 @@ pub(crate) fn handle_timer(world: &mut World, hall_id: i32, step: HallSiegeStep,
         HallSiegeStep::PrepareOwner => prepare_owner(world, hall_id),
         HallSiegeStep::Start => start_siege(world, hall_id),
         HallSiegeStep::End => end_siege(world, hall_id),
+        HallSiegeStep::Engage => flag_war::engage(world, hall_id),
+        HallSiegeStep::FinalRound => flag_war::final_round(world, hall_id),
     }
 }
 
@@ -221,6 +228,10 @@ pub(crate) fn cancel_siege_task(world: &mut World, hall_id: i32) {
 
 /// CT_0 `prepareOwner`.
 pub(crate) fn prepare_owner(world: &mut World, hall_id: i32) {
+    if flag_war::is_flag_war(hall_id) {
+        flag_war::prepare_owner(world, hall_id);
+        return;
+    }
     let owner = owner_of(world, hall_id);
     if owner > 0
         && let Some(siege) = world.hall_sieges.get_mut(&hall_id)
@@ -289,10 +300,21 @@ pub(crate) fn start_siege(world: &mut World, hall_id: i32) {
         .hall_sieges
         .get(&hall_id)
         .is_some_and(|s| s.attackers.is_empty());
+    if flag_war::is_flag_war(hall_id) {
+        flag_war::start_siege(world, hall_id);
+        return;
+    }
     if no_attackers && halls::needs_attackers(hall_id) {
         cancel_for_lack_of_interest(world, hall_id);
         return;
     }
+    begin_battle(world, hall_id);
+}
+
+/// The base `startSiege` once the battle may begin: doors, guards, the combat
+/// zone, the attackers' siege state, then the script's start and the end
+/// timer.
+fn begin_battle(world: &mut World, hall_id: i32) {
     spawn_doors(world, hall_id, false);
     spawn_guards(world, hall_id);
     if let Some(siege) = world.hall_sieges.get_mut(&hall_id) {
@@ -338,6 +360,9 @@ fn cancel_for_lack_of_interest(world: &mut World, hall_id: i32) {
 
 /// CT_0 `endSiege`.
 pub(crate) fn end_siege(world: &mut World, hall_id: i32) {
+    if flag_war::is_flag_war(hall_id) {
+        flag_war::before_end(world, hall_id);
+    }
     let name = hall_name(world, hall_id);
     world.broadcast_to_all_online(&server_packets::system_message_with(
         sm_ids::THE_SIEGE_OF_S1_HAS_FINISHED,
@@ -566,7 +591,7 @@ fn despawn_guards(world: &mut World, hall_id: i32) {
 /// A dead NPC decayed. A siege guard respawns after its delay while the
 /// siege runs (a delay of 0 never respawns, CT_0 `stopRespawn`).
 pub(crate) fn on_npc_decayed(world: &mut World, npc_oid: i32) {
-    if halls::on_boss_decayed(world, npc_oid) {
+    if halls::on_boss_decayed(world, npc_oid) || flag_war::on_npc_decayed(world, npc_oid) {
         return;
     }
     let found = world.hall_sieges.iter_mut().find_map(|(&hall_id, siege)| {

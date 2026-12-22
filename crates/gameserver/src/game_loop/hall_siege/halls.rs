@@ -2,7 +2,9 @@
 //! registration lead time, the start and end hooks, and who wins. The bosses'
 //! own events are the hall scripts in `scripts/conquerable_halls.rs`.
 
-use crate::model::hall_siege::{DEVASTATED_CASTLE, FORTRESS_OF_RESISTANCE, FORTRESS_OF_THE_DEAD};
+use crate::model::hall_siege::{
+    BANDIT_STRONGHOLD, BEAST_FARM, DEVASTATED_CASTLE, FORTRESS_OF_RESISTANCE, FORTRESS_OF_THE_DEAD,
+};
 use crate::scheduler::ScheduledTask;
 use crate::world::World;
 
@@ -28,7 +30,11 @@ const MILLIS_PER_GAME_HOUR: i64 = 10 * 60_000;
 pub(crate) fn has_engine(hall_id: i32) -> bool {
     matches!(
         hall_id,
-        FORTRESS_OF_RESISTANCE | DEVASTATED_CASTLE | FORTRESS_OF_THE_DEAD
+        FORTRESS_OF_RESISTANCE
+            | DEVASTATED_CASTLE
+            | FORTRESS_OF_THE_DEAD
+            | BANDIT_STRONGHOLD
+            | BEAST_FARM
     )
 }
 
@@ -39,6 +45,8 @@ pub(crate) fn script_name(hall_id: i32) -> &'static str {
         FORTRESS_OF_RESISTANCE => "FortressOfResistance",
         DEVASTATED_CASTLE => "DevastatedCastle",
         FORTRESS_OF_THE_DEAD => "FortressOfTheDead",
+        BANDIT_STRONGHOLD => "BanditStronghold",
+        BEAST_FARM => "WildBeastReserve",
         _ => "",
     }
 }
@@ -78,6 +86,7 @@ pub(crate) fn on_siege_starts(world: &mut World, hall_id: i32) {
         // CT_0 never clears the damage dealt to Nurka, so it adds up from one
         // siege to the next.
         FORTRESS_OF_RESISTANCE => spawn_nurka(world),
+        BANDIT_STRONGHOLD | BEAST_FARM => super::flag_war::on_siege_starts(world, hall_id),
         _ => {}
     }
 }
@@ -85,7 +94,11 @@ pub(crate) fn on_siege_starts(world: &mut World, hall_id: i32) {
 /// The scripts' `onSiegeEnds`. Fortress of Resistance rebuilds its
 /// messenger's page with the new date, which the port reads when the page is
 /// shown.
-pub(crate) fn on_siege_ends(_world: &mut World, _hall_id: i32) {}
+pub(crate) fn on_siege_ends(world: &mut World, hall_id: i32) {
+    if super::flag_war::is_flag_war(hall_id) {
+        super::flag_war::on_siege_ends(world, hall_id);
+    }
+}
 
 fn clear_boss_damage(world: &mut World, hall_id: i32) {
     if let Some(siege) = world.hall_sieges.get_mut(&hall_id) {
@@ -97,6 +110,9 @@ fn clear_boss_damage(world: &mut World, hall_id: i32) {
 /// Fortress of Resistance and Fortress of the Dead need more than 0; ties go
 /// to the lowest clan id.
 pub(crate) fn winner(world: &World, hall_id: i32) -> Option<i32> {
+    if super::flag_war::is_flag_war(hall_id) {
+        return super::flag_war::winner(world, hall_id);
+    }
     let siege = world.hall_sieges.get(&hall_id)?;
     let mut best: Option<(i32, i64)> = None;
     for (&clan_id, &damage) in &siege.boss_damage {

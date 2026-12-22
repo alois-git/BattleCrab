@@ -49,8 +49,14 @@ pub(crate) fn handle_request_restart_point(world: &mut World, client_id: u32, bo
         teleport_player(world, object_id, px, py, pz);
         return;
     }
+    // CT_0 `getInnerSpawnLoc`: without a flag, a flag-war hall's owner or
+    // challenger restarts inside the hall.
+    let mut inner_spawn = None;
     if pkt.point_type == TO_SIEGE_HQ && !may_restart_at_headquarters(world, object_id) {
-        return;
+        inner_spawn = flag_war_inner_spawn(world, object_id);
+        if inner_spawn.is_none() {
+            return;
+        }
     }
     let race = helpers::player_race_or_human(world, object_id);
     let pick = if world.cfg.character.random_respawn_in_town {
@@ -73,7 +79,8 @@ pub(crate) fn handle_request_restart_point(world: &mut World, client_id: u32, bo
     if pkt.point_type == 2 && siege_spawn.is_some() {
         restore_castle_exp(world, object_id);
     }
-    let Some((x, y, z)) = clanhall_spawn
+    let Some((x, y, z)) = inner_spawn
+        .or(clanhall_spawn)
         .or(siege_spawn)
         .or_else(|| world.data.map_region.town_respawn(px, py, pz, race, pick))
     else {
@@ -186,6 +193,14 @@ fn may_restart_at_headquarters(world: &World, player_oid: i32) -> bool {
     crate::game_loop::hall_siege::nearby_hall(world, pos.x, pos.y, NEARBY_HALL_RANGE)
         .and_then(|hall_id| world.hall_sieges.get(&hall_id))
         .is_some_and(|s| s.is_in_siege() && s.is_attacker(clan_id) && s.flag_count(clan_id) > 0)
+}
+
+/// The flag-war hall within reach whose owner or listed challenger the
+/// player is, siege running or not.
+fn flag_war_inner_spawn(world: &World, player_oid: i32) -> Option<(i32, i32, i32)> {
+    let pos = world.objects.get_component::<Position>(&player_oid)?;
+    let hall_id = crate::game_loop::hall_siege::nearby_hall(world, pos.x, pos.y, NEARBY_HALL_RANGE)?;
+    crate::game_loop::hall_siege::flag_war::inner_spawn(world, hall_id, player_oid)
 }
 
 /// or a clan that owns no hall.

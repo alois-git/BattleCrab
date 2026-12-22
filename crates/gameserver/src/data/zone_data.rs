@@ -100,6 +100,12 @@ pub enum ZoneKind {
     /// everyone standing in it. Queried by geometry, never by membership mask
     /// — the u8 mask is full — so it claims no bit.
     ResidenceTeleport,
+    /// Java `ResidenceHallTeleportZone` (`clanhall_teleport.xml`): the
+    /// restart territories inside Bandit Stronghold and Wild Beast Reserve.
+    /// The hall's teleporter NPCs move everyone standing in one to one of its
+    /// `<spawn>` points. [`Zone::clan_hall_id`] is the hall. Queried by
+    /// geometry, no membership bit.
+    HallTeleport,
     /// Java `CastleZone` → `ZoneId.CASTLE` (the 9 `CastleZone`s inside
     /// `castle_hall.xml`): the castle grounds. Read by `Creature.moveToLocation`
     /// as the *exception* to the water-movement branch — `isInWater` is
@@ -176,6 +182,8 @@ impl ZoneKind {
             ZoneKind::Jail => 0,
             // Queried by geometry (`residence_teleport_zone`), no bit (mask full).
             ZoneKind::ResidenceTeleport => 0,
+            // Queried by geometry (`hall_teleport_zone`), no bit (mask full).
+            ZoneKind::HallTeleport => 0,
             // Queried by geometry (`hq_castle_at`), no membership bit (mask full).
             ZoneKind::Hq => 0,
             ZoneKind::Town => 0,
@@ -304,6 +312,9 @@ pub struct ZoneData {
     /// `ZoneRespawn._spawnLocs`), kept beside the zones because only this one
     /// kind carries them.
     residence_teleport_spawns: std::collections::HashMap<i32, Vec<(i32, i32, i32)>>,
+    /// (hall id, `residenceZoneId`) → (index into `zones`, its `<spawn>`
+    /// points), for the `ResidenceHallTeleportZone`s.
+    hall_teleports: std::collections::HashMap<(i32, i32), (usize, Vec<(i32, i32, i32)>)>,
 }
 
 impl ZoneData {
@@ -314,6 +325,7 @@ impl ZoneData {
     pub fn load_from(file_path: &str) -> Self {
         let mut zones = Vec::new();
         let mut residence_teleport_spawns = std::collections::HashMap::new();
+        let mut hall_teleports = std::collections::HashMap::new();
         for (file, kind) in [
             ("peace.xml", ZoneKind::Peace),
             ("water.xml", ZoneKind::Water),
@@ -403,6 +415,8 @@ impl ZoneData {
             // headquarters patches (`HqZone`).
             ("clan_hall_siege.xml", ZoneKind::Siege),
             ("clan_hall_hq.xml", ZoneKind::Hq),
+            // The restart territories of the flag-war halls.
+            ("clanhall_teleport.xml", ZoneKind::HallTeleport),
         ] {
             let before = zones.len();
             parse_file(
@@ -410,6 +424,7 @@ impl ZoneData {
                 kind,
                 &mut zones,
                 &mut residence_teleport_spawns,
+                &mut hall_teleports,
             );
             // The two `ScriptZone` files are pulled in *only* for their script
             // zones. They also contain unrelated kinds — `custom_script.xml`
@@ -432,6 +447,7 @@ impl ZoneData {
             zones,
             grid: Default::default(),
             residence_teleport_spawns,
+            hall_teleports,
         };
         data.build_grid();
         let effects = data
@@ -563,6 +579,13 @@ impl ZoneData {
         self.zones
             .iter()
             .find(|zn| zn.kind == ZoneKind::ResidenceTeleport && zn.castle_id == castle_id)
+    }
+
+    /// A flag-war hall's `ResidenceHallTeleportZone` number `index` and its
+    /// `<spawn>` points.
+    pub fn hall_teleport_zone(&self, hall_id: i32, index: i32) -> Option<(&Zone, &[(i32, i32, i32)])> {
+        let (zone, spawns) = self.hall_teleports.get(&(hall_id, index))?;
+        Some((self.zones.get(*zone)?, spawns.as_slice()))
     }
 
     /// That zone's `<spawn>` points — where the ousted land
@@ -725,6 +748,7 @@ fn kind_from_type(ty: &str) -> Option<ZoneKind> {
         "DerbyTrackZone" => ZoneKind::DerbyTrack,
         "JailZone" => ZoneKind::Jail,
         "ResidenceTeleportZone" => ZoneKind::ResidenceTeleport,
+        "ResidenceHallTeleportZone" => ZoneKind::HallTeleport,
         "CastleZone" => ZoneKind::Castle,
         "TaxZone" => ZoneKind::Tax,
         "TownZone" => ZoneKind::Town,
@@ -755,6 +779,7 @@ fn parse_file(
     kind: ZoneKind,
     out: &mut Vec<Zone>,
     spawns_out: &mut std::collections::HashMap<i32, Vec<(i32, i32, i32)>>,
+    hall_teleports_out: &mut std::collections::HashMap<(i32, i32), (usize, Vec<(i32, i32, i32)>)>,
 ) {
     let Ok(content) = std::fs::read_to_string(path) else {
         return;
@@ -771,6 +796,7 @@ fn parse_file(
         ys: Vec<i32>,
         castle_id: i32,
         clan_hall_id: i32,
+        residence_zone_id: i32,
         kind: ZoneKind,
         skills: Vec<(i32, i32)>,
         chance: i32,
@@ -840,6 +866,12 @@ fn parse_file(
                     if p.kind == ZoneKind::ResidenceTeleport && p.castle_id > 0 {
                         spawns_out.insert(p.castle_id, p.spawns.clone());
                     }
+                    if p.kind == ZoneKind::HallTeleport && p.clan_hall_id > 0 {
+                        hall_teleports_out.insert(
+                            (p.clan_hall_id, p.residence_zone_id),
+                            (out.len(), p.spawns.clone()),
+                        );
+                    }
                     out.push(Zone {
                         id: p.id,
                         name: p.name,
@@ -875,6 +907,7 @@ fn parse_file(
                     ys: Vec::new(),
                     castle_id: 0,
                     clan_hall_id: 0,
+                    residence_zone_id: 0,
                     // A zone's own `type=` wins; the filename mapping is the
                     // fallback for the single-type files.
                     kind: attr_str(&e, "type")
@@ -939,6 +972,10 @@ fn parse_file(
                     "residenceId" if p.kind == ZoneKind::ResidenceTeleport => {
                         p.castle_id = val.parse().unwrap_or(0);
                     }
+                    "residenceId" if p.kind == ZoneKind::HallTeleport => {
+                        p.clan_hall_id = val.parse().unwrap_or(0);
+                    }
+                    "residenceZoneId" => p.residence_zone_id = val.parse().unwrap_or(0),
                     // `TaxZone` names its castle `domainId` (Java
                     // `TaxZone.setParameter` → `CastleManager.getCastleById`).
                     "domainId" if p.kind == ZoneKind::Tax => {
@@ -1208,6 +1245,7 @@ mod effect_zone_tests {
                         | ZoneKind::DerbyTrack
                         | ZoneKind::Jail
                         | ZoneKind::ResidenceTeleport
+                        | ZoneKind::HallTeleport
                         | ZoneKind::Tax
                         | ZoneKind::Castle
                         | ZoneKind::Condition

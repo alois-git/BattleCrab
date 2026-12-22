@@ -43,6 +43,16 @@ impl<'w> QuestCtx<'w> {
             .map_or(0, |qs| qs.get_int(var))
     }
 
+    /// Another quest's `get(var)`: its text, `None` when unset. Bandit
+    /// Stronghold compares Q504's "siege" with the next battle's date.
+    pub fn other_quest_var(&self, quest_name: &str, var: &str) -> Option<String> {
+        self.world
+            .objects
+            .get_component::<Quests>(&self.player)
+            .and_then(|q| q.0.get(quest_name))
+            .and_then(|qs| qs.vars.get(var).cloned())
+    }
+
     /// Another quest's `setCond(cond, playSound)` — only on a STARTED state,
     /// like Java (Dorian breaking Q024's Silver Cross).
     pub fn set_other_quest_cond(&mut self, quest_name: &str, cond: i32, play_quest_middle: bool) {
