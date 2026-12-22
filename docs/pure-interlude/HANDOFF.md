@@ -449,6 +449,19 @@ Merged into `pure-interlude` (each from an agent worktree branch, then verified:
   (`getRandom(11)`); while `VenomStatus` is DEAD Massymore deletes himself
   on every respawn. Not ported: `disableSkill`/`enableSkill` of 4995/4996
   (the script only casts them during a siege anyway) and `isTeleporting`.
+- AI/NPC: MonasteryOfSilence ported (branch `npc-monastery-of-silence`, 4
+  tests in `game_loop/tests/monastery_of_silence_tests.rs`). The old
+  `scripts/mod.rs` comment calling it dead content was wrong: its seven
+  monks (22124-22127, 22129, 22134, 22135) spawn in
+  `spawns/Goddard/MonasteryOfSilence.xml`. The monks hate only players
+  holding a weapon (`onNpcHate`); a brother who sees or spawns next to an
+  armed player says "You cannot carry a weapon without authorization!" and
+  attacks with 999 hate, the Solina Brother and Silent Seeker (and on spawn
+  the Silent Brother) casting Decrease Speed (4589 lv 8) first; the two
+  guardians answer a GetAgro skill aimed at them with the caster's name and
+  999 hate. Kept from CT_0: the Silent Brother slows first only on spawn.
+  Different: CT_0's "NPC has a target" is read as "casting or hating
+  someone", since BattleCrab NPCs keep no target.
 - Next: the rest of the AI inventory (missing first, then re-ports of the
   Classic ones), then the missing systems below, one agent at a time.
   `dist/game/config` is still BattleCrab's Classic set: e.g.

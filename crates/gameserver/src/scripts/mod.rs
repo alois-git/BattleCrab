@@ -58,6 +58,7 @@ mod manor_manager;
 mod rafforty;
 mod rooney;
 mod siege_guards;
+mod monastery_of_silence;
 mod venom;
 mod vervato;
 mod hot_springs;
@@ -924,8 +925,7 @@ pub fn build_registry(soul_crystal_npc_ids: Vec<i32>, berserker_kill_ids: Vec<i3
         // ai/areas — slice 6: the Beast Farm feeding chain (BeastFarm.java's
         // Gracia revamp NPCs never spawn on this dist — dead content).
         Arc::new(feedable_beasts::FeedableBeasts),
-        // ai/areas — slice 7: Primeval Isle (MonasteryOfSilence.java is dead
-        // content on this dist — none of its Gracia-era NPCs spawn).
+        // ai/areas — slice 7: Primeval Isle.
         Arc::new(primeval_isle::PrimevalIsle),
         // ai/areas — slice 8: the Four Sepulchers party dungeon.
         Arc::new(four_sepulchers::FourSepulchers),
@@ -962,6 +962,7 @@ pub fn build_registry(soul_crystal_npc_ids: Vec<i32>, berserker_kill_ids: Vec<i3
         Arc::new(rafforty::Rafforty),
         Arc::new(vervato::Vervato),
         Arc::new(venom::Venom::default()),
+        Arc::new(monastery_of_silence::MonasteryOfSilence),
     ];
     QuestRegistry::new(scripts)
 }
