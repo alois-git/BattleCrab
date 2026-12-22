@@ -6,6 +6,7 @@
 //! Times are UTC, like the rest of the port's schedules; Java uses the server's
 //! local time.
 
+pub(crate) mod castles;
 pub(crate) mod dungeons;
 pub(crate) mod npc_pages;
 pub(crate) mod priests;
@@ -285,6 +286,9 @@ fn update_seal_owners(world: &mut World) {
     for seal in Seal::ALL {
         let owner = world.seven_signs.new_seal_owner(seal);
         world.seven_signs.seal_owners[seal.index()] = owner;
+        if seal == Seal::Strife {
+            castles::validate_taxes(world, owner);
+        }
         let message = match (seal, owner) {
             (_, Cabal::None) => continue,
             (Seal::Avarice, Cabal::Dawn) => {
@@ -307,8 +311,6 @@ fn update_seal_owners(world: &mut World) {
             }
         };
         broadcast_message(world, message);
-        // TODO(seven-signs): Java re-validates the castle taxes on the Seal of
-        // Strife here.
     }
 }
 

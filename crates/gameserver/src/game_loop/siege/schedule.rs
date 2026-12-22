@@ -76,7 +76,10 @@ fn set_next_siege_date(world: &mut World, castle_id: i32, now: i64) {
     if stored > now {
         return; // a future date is already set — the owner's choice included
     }
-    let next = next_siege_millis(now, entry.weekday, entry.hour);
+    let mut next = next_siege_millis(now, entry.weekday, entry.hour);
+    if !crate::game_loop::seven_signs::castles::is_in_seal_validation(world, now, next) {
+        next += 7 * 86_400_000;
+    }
     let Some(c) = world.castle_mut(castle_id) else {
         return;
     };

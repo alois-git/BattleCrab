@@ -5,18 +5,14 @@
 //! CT_0 only obeys links it has sent, which this port does not check. The
 //! commands whose arguments decide a price, a door, a level or a destination
 //! are therefore looked up on the page that offers them (`is_offered`).
-//!
-//! TODO(seven-signs): the seals decide the tax limit (25 for Dawn, 5 for Dusk),
-//! the price of doors and traps (x0.8 for Dawn, x3 for Dusk) and whether they
-//! are sold at all (only in the seal validation period, `chamberlain-26.html`
-//! otherwise), and Dawn lords buy tickets with `manors_cert`. Until then no
-//! seal has an owner and the period is seal validation.
 
 use crate::data::item_data::ADENA_ID;
 use crate::game_loop::helpers::format_amount;
 use crate::game_loop::manor::{castle_owner_clan_id, chamberlain_castle_id};
 use crate::game_loop::npc::doors::set_door_by_id;
 use crate::game_loop::quests::{QuestCtx, QuestScript};
+use crate::game_loop::seven_signs::castles;
+use crate::model::seven_signs::{Cabal, Seal};
 use crate::game_loop::siege::treasury::{
     add_to_treasury_no_tax, banish_foreigners, castle_function, door_upgrade_ratio,
     next_tax_percent, remove_castle_function, set_door_upgrade, set_next_tax_percent,
@@ -34,9 +30,6 @@ use crate::network::server_packets::SmParam;
 use crate::network::server_packets::sm_ids;
 
 const CROWN: i32 = 6841;
-
-/// The highest rate a lord may set while nobody owns the Seal of Strife.
-const TAX_LIMIT_PERCENT: i64 = 15;
 
 /// Java `BUFFS` — the buffer function's 28-entry cast list, indexed by the
 /// `cast_buff <index>` bypass off `castlebuff-05/08.html`.
@@ -181,7 +174,8 @@ impl QuestScript for CastleChamberlain {
             "products" => products(ctx),
             "buy" => buy(ctx, &mut tokens),
             "give_crown" => give_crown(ctx),
-            "manors_cert" | "manors_cert_confirm" => manors_cert(ctx),
+            "manors_cert" => manors_cert(ctx, false),
+            "manors_cert_confirm" => manors_cert(ctx, true),
             _ => None,
         }
     }
@@ -222,8 +216,13 @@ fn manage_tax(ctx: &mut QuestCtx) -> Option<String> {
         ctx.get_htm(page)
             .replace("%tax_rate%", &current.to_string())
             .replace("%next_tax_rate%", &next.to_string())
-            .replace("%tax_limit%", &TAX_LIMIT_PERCENT.to_string()),
+            .replace("%tax_limit%", &tax_limit_percent(ctx).to_string()),
     )
+}
+
+/// CT_0 `getTaxLimit`.
+fn tax_limit_percent(ctx: &QuestCtx) -> i64 {
+    i64::from(castles::tax_limit_percent(castles::strife_owner(ctx.world)))
 }
 
 /// `set_tax`. CT_0 also accepts a negative rate from a forged packet, which
@@ -238,10 +237,11 @@ fn set_tax(ctx: &mut QuestCtx, tax: i64) -> Option<String> {
     if tax < 0 {
         return None;
     }
-    if tax > TAX_LIMIT_PERCENT {
+    let tax_limit = tax_limit_percent(ctx);
+    if tax > tax_limit {
         return Some(
             ctx.get_htm("castletoohightaxrate.html")
-                .replace("%tax_limit%", &TAX_LIMIT_PERCENT.to_string()),
+                .replace("%tax_limit%", &tax_limit.to_string()),
         );
     }
     let castle_id = chamberlain_castle_id(ctx.npc_id)?;
@@ -361,6 +361,8 @@ fn siege_functions(ctx: &mut QuestCtx) -> Option<String> {
             "chamberlain-21.html"
         } else if siege_in_progress(ctx) {
             "chamberlain-08.html"
+        } else if !ctx.world.seven_signs.is_seal_validation() {
+            "chamberlain-26.html"
         } else {
             "chamberlain-12.html"
         }
@@ -389,10 +391,10 @@ fn receive_report(ctx: &mut QuestCtx) -> Option<String> {
             .replace("%clanleadername%", &leader_name)
             .replace("%clanname%", &clan_name)
             .replace("%castlename%", &castle_name(ctx))
-            .replace("%ss_event%", "Seal Validation")
-            .replace("%ss_avarice%", "No Owner")
-            .replace("%ss_gnosis%", "No Owner")
-            .replace("%ss_strife%", "No Owner"),
+            .replace("%ss_event%", castles::period_name(ctx.world))
+            .replace("%ss_avarice%", castles::owner_name(ctx.world, Seal::Avarice))
+            .replace("%ss_gnosis%", castles::owner_name(ctx.world, Seal::Gnosis))
+            .replace("%ss_strife%", castles::owner_name(ctx.world, Seal::Strife)),
     )
 }
 
@@ -554,7 +556,7 @@ fn door_upgrade_price(ctx: &QuestCtx, ty: i32, level: i32) -> Option<i64> {
     };
     let row = usize::try_from(ty - 1).ok()?;
     let prices = ctx.world.cfg.feature.door_upgrade_price.get(row)?;
-    Some(prices[slot])
+    Some(castles::upgrade_price(ctx.world, prices[slot]))
 }
 
 /// `manage_trap [index]` — the pick page (Aden's differs), or the `-tu` menu.
@@ -634,7 +636,8 @@ fn upgrade_trap_confirm<'a>(
 fn trap_price(ctx: &QuestCtx, level: i32) -> Option<i64> {
     let slot = usize::try_from(level - 1).ok()?;
     let prices = &ctx.world.cfg.feature.trap_upgrade_price;
-    prices.get(slot).copied()
+    let price = prices.get(slot).copied()?;
+    Some(castles::upgrade_price(ctx.world, price))
 }
 
 // ---------------------------------------------------------------------------
@@ -1001,16 +1004,54 @@ fn give_crown(ctx: &mut QuestCtx) -> Option<String> {
     Some(html)
 }
 
-/// `manors_cert`: tickets for the lords who chose Dawn, which nobody can yet.
-fn manors_cert(ctx: &mut QuestCtx) -> Option<String> {
-    let page = if !is_my_lord(ctx) {
-        "chamberlain-21.html"
-    } else if siege_in_progress(ctx) {
-        "chamberlain-08.html"
-    } else {
-        "ssq_notdawnorevent.html"
-    };
-    Some(page.to_string())
+/// `manors_cert` / `manors_cert_confirm`: during the competition, a castle
+/// lord of Dawn buys Lord of the Manor's Certificates in bundles, up to the
+/// castle's stock.
+fn manors_cert(ctx: &mut QuestCtx, confirmed: bool) -> Option<String> {
+    if !is_my_lord(ctx) {
+        return Some("chamberlain-21.html".to_string());
+    }
+    if siege_in_progress(ctx) {
+        return Some("chamberlain-08.html".to_string());
+    }
+    let state = &ctx.world.seven_signs;
+    if state.player_cabal(ctx.player) != Cabal::Dawn || !state.is_competition() {
+        return Some("ssq_notdawnorevent.html".to_string());
+    }
+    let castle_id = chamberlain_castle_id(ctx.npc_id)?;
+    let tickets_bought = ctx.world.castle(castle_id).map_or(0, |c| c.ticket_buy_count);
+    let feature = &ctx.world.cfg.feature;
+    let (quantity, bundle, price) = (
+        feature.seven_signs_dawn_ticket_quantity,
+        feature.seven_signs_dawn_ticket_bundle,
+        feature.seven_signs_dawn_ticket_price,
+    );
+    let certificate = feature.seven_signs_manors_agreement_id;
+    if tickets_bought >= quantity / bundle {
+        return Some("ssq_notenoughticket.html".to_string());
+    }
+    if !confirmed {
+        return Some(
+            ctx.get_htm("ssq_selldawnticket.html")
+                .replace("%DawnTicketLeft%", &(quantity - tickets_bought * bundle).to_string())
+                .replace("%DawnTicketBundle%", &bundle.to_string())
+                .replace("%DawnTicketPrice%", &(price * i64::from(bundle)).to_string()),
+        );
+    }
+    let total_cost = price * i64::from(bundle);
+    if ctx.quest_items_count(ADENA_ID) < total_cost {
+        return Some("chamberlain-09.html".to_string());
+    }
+    ctx.take_items(ADENA_ID, total_cost);
+    ctx.give_items(certificate, i64::from(bundle));
+    if let Some(castle) = ctx.world.castle_mut(castle_id) {
+        castle.ticket_buy_count = tickets_bought + 1;
+    }
+    let _ = ctx.world.db.send(crate::db::DbCommand::UpdateCastleTicketCount {
+        castle_id,
+        count: tickets_bought + 1,
+    });
+    None
 }
 
 // ---------------------------------------------------------------------------

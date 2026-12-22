@@ -907,3 +907,111 @@ fn a_purchase_that_does_not_fit_is_refused_before_charging() {
     assert_eq!(count_of_item(&world, 3001, 41), 1, "fits now");
     assert!(adena_of(&world, 3001) < before, "and was charged");
 }
+
+fn hold_strife(world: &mut World, owner: crate::model::seven_signs::Cabal) {
+    use crate::model::seven_signs::Seal;
+    world.seven_signs.seal_owners[Seal::Strife.index()] = owner;
+}
+
+/// The Seal of Strife sets the tax limit: 25% for Dawn, 5% for Dusk.
+#[test]
+fn the_seal_of_strife_sets_the_tax_limit() {
+    use crate::model::seven_signs::Cabal;
+    let (mut world, mut rx) = chamberlain_vault_world();
+    own_as_leader(&mut world, GLUDIO, 500);
+    hold_strife(&mut world, Cabal::Dawn);
+    drain(&mut rx);
+
+    chamberlain(&mut world, "manage_tax");
+    let form = served_html(&mut rx).expect("the tax form");
+    assert!(form.contains("0% ~ 25%"), "{form}");
+    chamberlain(&mut world, "set_tax 25");
+    assert_eq!(next_tax_percent(&world, GLUDIO), 25);
+
+    hold_strife(&mut world, Cabal::Dusk);
+    drain(&mut rx);
+    chamberlain(&mut world, "set_tax 6");
+    let page = served_html(&mut rx).expect("the refusal");
+    assert!(page.contains("too high"), "{page}");
+}
+
+/// When a side wins the Seal of Strife, every castle's tax falls to the new
+/// limit, now and from midnight on.
+#[test]
+fn winning_the_seal_of_strife_lowers_the_taxes() {
+    use crate::game_loop::seven_signs::castles::validate_taxes;
+    use crate::model::seven_signs::Cabal;
+    let (mut world, mut db, _link) = quest_test_world();
+    with_castles(&mut world);
+    crate::game_loop::siege::treasury::set_next_tax_percent(&mut world, ADEN, 12);
+    drain_db(&mut db);
+
+    validate_taxes(&mut world, Cabal::Dusk);
+    assert_eq!(tax_percent(&world, GLUDIO), 5);
+    assert_eq!(next_tax_percent(&world, ADEN), 5);
+    let writes = drain_db(&mut db)
+        .into_iter()
+        .filter(|c| matches!(c, db::DbCommand::UpdateCastleTaxPercent { tax_percent: 5, .. }))
+        .count();
+    assert_eq!(writes, world.castles.len());
+
+    validate_taxes(&mut world, Cabal::Dawn);
+    assert_eq!(tax_percent(&world, GLUDIO), 5, "a lower tax stays");
+}
+
+/// Siege functions are sold only during the seal validation.
+#[test]
+fn siege_functions_wait_for_the_seal_validation() {
+    use crate::model::seven_signs::Period;
+    let (mut world, mut rx) = chamberlain_vault_world();
+    own_as_leader(&mut world, GLUDIO, 500);
+    world.seven_signs.period = Period::Competition;
+    drain(&mut rx);
+    chamberlain(&mut world, "siege_functions");
+    let page = served_html(&mut rx).expect("a page");
+    assert!(page.contains("seal validation") || page.contains("Seal Validation"), "{page}");
+
+    world.seven_signs.period = Period::SealValidation;
+    chamberlain(&mut world, "siege_functions");
+    let page = served_html(&mut rx).expect("a page");
+    assert!(!page.contains("eal validation"), "{page}");
+}
+
+/// A castle lord of Dawn buys Lord of the Manor's Certificates during the
+/// competition, ten at a time.
+#[test]
+fn a_dawn_lord_buys_certificates_during_the_competition() {
+    use crate::model::seven_signs::{Cabal, Period, Seal};
+    const CERTIFICATE: i32 = 6388;
+    let (mut world, mut rx) = chamberlain_vault_world();
+    own_as_leader(&mut world, GLUDIO, 500);
+    inventory::add_inventory_item(&mut world, 100, ADENA_ID, 25_000);
+    world.data.item_data.insert_for_test(crate::data::item_data::template::ItemTemplate {
+        item_id: CERTIFICATE,
+        name: "Lord of the Manor's Certificate of Approval".into(),
+        is_stackable: true,
+        ..crate::data::item_data::template::ItemTemplate::for_test()
+    });
+    drain(&mut rx);
+
+    chamberlain(&mut world, "manors_cert");
+    let page = served_html(&mut rx).expect("a page");
+    assert!(!page.contains("%DawnTicketLeft%") && !page.contains("300"), "not signed: {page}");
+
+    world.seven_signs.period = Period::Competition;
+    world.seven_signs.sign_up(100, Cabal::Dawn, Seal::Strife);
+    chamberlain(&mut world, "manors_cert");
+    let page = served_html(&mut rx).expect("the sale");
+    assert!(page.contains(">300<") && page.contains(">10000<"), "{page}");
+
+    chamberlain(&mut world, "manors_cert_confirm");
+    chamberlain(&mut world, "manors_cert_confirm");
+    assert_eq!(item_count(&world, 100, CERTIFICATE), 20);
+    assert_eq!(adena_of(&world, 100), 5_000);
+    assert_eq!(world.castle(GLUDIO).unwrap().ticket_buy_count, 2);
+
+    drain(&mut rx);
+    chamberlain(&mut world, "manors_cert_confirm");
+    let page = served_html(&mut rx).expect("too poor");
+    assert_eq!(item_count(&world, 100, CERTIFICATE), 20, "{page}");
+}

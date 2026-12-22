@@ -28,7 +28,7 @@ pub(crate) fn target_p_def(world: &World, target_oid: i32) -> f64 {
         .objects
         .get_component::<crate::model::door::Door>(&target_oid)
         .and_then(|d| world.data.door_data.get(d.door_id))
-        .map(|t| (t.p_def as f64).max(1.0))
+        .map(|t| crate::game_loop::seven_signs::castles::gate_p_def(world, t.p_def as f64).max(1.0))
         .unwrap_or(1.0)
 }
 
@@ -163,7 +163,7 @@ pub(crate) fn target_m_def(world: &World, target_oid: i32) -> f64 {
         .objects
         .get_component::<crate::model::door::Door>(&target_oid)
         .and_then(|d| world.data.door_data.get(d.door_id))
-        .map(|t| (t.m_def as f64).max(1.0))
+        .map(|t| crate::game_loop::seven_signs::castles::gate_m_def(world, t.m_def as f64).max(1.0))
     {
         return m_def;
     }

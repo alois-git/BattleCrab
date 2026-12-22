@@ -310,8 +310,9 @@ impl QuestScript for CastleMercenaryManager {
                         .replace("%feud_name%", &name),
                 )
             }
-            // TODO(seven-signs): CT_0 sells only in the seal validation period
-            // (`mercmanager-ssq.html` outside it).
+            "buy" if !ctx.world.seven_signs.is_seal_validation() => {
+                Some("mercmanager-ssq.html".to_string())
+            }
             "buy" => {
                 let list = words.next()?;
                 let list_id = format!("{}{list}", ctx.npc_id).parse().ok()?;
@@ -336,15 +337,18 @@ fn mercenary_rights(ctx: &QuestCtx) -> bool {
     is_gm(ctx) || (is_owning_clan(ctx) && ctx.has_clan_privilege(CS_MERCENARIES))
 }
 
-/// TODO(seven-signs): `mercmanager-dawn.html` or `mercmanager-dusk.html` when a
-/// side holds the Seal of Strife.
 fn mercenary_main(ctx: &mut QuestCtx) -> String {
+    use crate::model::seven_signs::{Cabal, Seal};
     let page = if !mercenary_rights(ctx) {
         "mercmanager-no.html"
     } else if siege_in_progress(ctx) {
         "mercmanager-siege.html"
     } else {
-        "mercmanager.html"
+        match ctx.world.seven_signs.seal_owner(Seal::Strife) {
+            Cabal::Dusk => "mercmanager-dusk.html",
+            Cabal::Dawn => "mercmanager-dawn.html",
+            Cabal::None => "mercmanager.html",
+        }
     };
     page.to_string()
 }

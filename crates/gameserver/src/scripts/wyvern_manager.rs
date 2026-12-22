@@ -1,8 +1,6 @@
 //! `ai/others/WyvernManager`: turns the strider of a castle or clan hall lord
-//! into a wyvern.
-//!
-//! TODO(seven-signs): a castle manager refuses (`wyvernmanager-dusk.html`) in
-//! the seal validation period while Dusk holds the Seal of Strife, unless
+//! into a wyvern. A castle's manager refuses (`wyvernmanager-dusk.html`)
+//! during the seal validation while Dusk holds the Seal of Strife, unless
 //! `AllowRideWyvernAlways` is set.
 
 use crate::data::zone_data::ZoneKind;
@@ -13,6 +11,7 @@ use crate::game_loop::quests::{QuestCtx, QuestScript};
 use crate::game_loop::siege::{self, treasury};
 use crate::game_loop::space::position::maybe_position;
 use crate::model::Player;
+use crate::model::seven_signs::{Cabal, Seal};
 use crate::network::server_packets::sm_ids;
 
 pub struct WyvernManager;
@@ -109,11 +108,21 @@ fn is_lord_of_this_battlefield(ctx: &QuestCtx) -> bool {
 }
 
 fn main_page(ctx: &QuestCtx) -> String {
-    if is_owner(ctx) {
-        page(ctx, "wyvernmanager-01.html").replace("%residence_name%", &residence_name(ctx))
-    } else {
+    if !is_owner(ctx) {
         "wyvernmanager-02.html".to_string()
+    } else if dusk_forbids_wyverns(ctx) {
+        "wyvernmanager-dusk.html".to_string()
+    } else {
+        page(ctx, "wyvernmanager-01.html").replace("%residence_name%", &residence_name(ctx))
     }
+}
+
+fn dusk_forbids_wyverns(ctx: &QuestCtx) -> bool {
+    let state = &ctx.world.seven_signs;
+    !ctx.world.cfg.feature.allow_ride_wyvern_always
+        && is_castle_manager(ctx.npc_id)
+        && state.is_seal_validation()
+        && state.seal_owner(Seal::Strife) == Cabal::Dusk
 }
 
 fn page(ctx: &QuestCtx, file: &str) -> String {
@@ -132,6 +141,9 @@ fn ride_wyvern(ctx: &mut QuestCtx) -> Option<String> {
     {
         ctx.send_message("You cannot summon a wyvern during a siege.");
         return None;
+    }
+    if dusk_forbids_wyverns(ctx) {
+        return Some("wyvernmanager-dusk.html".to_string());
     }
 
     let (mount_type, rides_grown_strider) = ctx

@@ -100,6 +100,8 @@ fn merc_world(max_npc_amount: i32) -> (World, UnboundedReceiver<bytes::Bytes>) {
         p.clan_id = CLAN;
     }
     inventory::add_inventory_item(&mut world, LORD, TICKET, 5).unwrap();
+    // Mercenaries are posted only during the seal validation.
+    world.seven_signs.period = crate::model::seven_signs::Period::SealValidation;
     (world, rx)
 }
 
@@ -323,4 +325,45 @@ fn a_change_of_ownership_clears_the_postings() {
             .has_component::<model::components::commerce::GroundItem>(&ticket_ground_oid),
         "and the ticket with them"
     );
+}
+
+fn asked_to_confirm(world: &mut World) -> bool {
+    world
+        .objects
+        .get_component::<Player>(&LORD)
+        .is_some_and(|p| p.pending_mercenary_ticket.is_some())
+}
+
+/// Outside the seal validation no mercenary can be posted.
+#[test]
+fn mercenaries_wait_for_the_seal_validation() {
+    let (mut world, mut rx) = merc_world(2);
+    world.seven_signs.period = crate::model::seven_signs::Period::Competition;
+    let obj = ticket_oid(&world);
+    use_mercenary_ticket(&mut world, CID, LORD, obj, TICKET);
+    assert!(!asked_to_confirm(&mut world));
+    assert!(has_system_message(
+        &drain(&mut rx),
+        crate::network::server_packets::sm_ids::THIS_MERCENARY_CANNOT_BE_POSITIONED_ANYMORE
+    ));
+}
+
+/// Under Dusk's Seal of Strife only the rookie tickets post; with no owner,
+/// the elite tickets of Dawn do not.
+#[test]
+fn the_seal_of_strife_chooses_the_mercenaries() {
+    use crate::game_loop::seven_signs::castles::{is_dawn_posting_ticket, is_rookie_posting_ticket};
+    use crate::model::seven_signs::{Cabal, Seal};
+    assert!(is_rookie_posting_ticket(6175) && !is_rookie_posting_ticket(TICKET));
+    assert!(is_dawn_posting_ticket(6115) && !is_dawn_posting_ticket(TICKET));
+
+    let (mut world, _rx) = merc_world(2);
+    world.seven_signs.seal_owners[Seal::Strife.index()] = Cabal::Dusk;
+    let obj = ticket_oid(&world);
+    use_mercenary_ticket(&mut world, CID, LORD, obj, TICKET);
+    assert!(!asked_to_confirm(&mut world), "an ordinary ticket under Dusk");
+
+    world.seven_signs.seal_owners[Seal::Strife.index()] = Cabal::Dawn;
+    use_mercenary_ticket(&mut world, CID, LORD, obj, TICKET);
+    assert!(asked_to_confirm(&mut world), "anything under Dawn");
 }

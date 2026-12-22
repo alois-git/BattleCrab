@@ -102,6 +102,9 @@ pub(crate) fn use_ticket(
         );
         return;
     }
+    if crate::game_loop::seven_signs::castles::refuses_mercenary_ticket(world, client_id, item_id) {
+        return;
+    }
     if too_close_to_another_ticket(world, pos.x, pos.y, pos.z) {
         send_sm_and_action_failed(
             world,

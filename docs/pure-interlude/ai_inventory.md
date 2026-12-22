@@ -11,7 +11,7 @@ Status:
 - **missing**: nothing in BattleCrab yet.
 - **custom**: CT_0 custom/event content, off by default; lowest priority.
 
-Counts: classic 0, ct0 116, custom 22, missing 14.
+Counts: classic 0, ct0 117, custom 22, missing 13.
 
 BattleCrab scripts with **no CT_0 counterpart** (Classic-only, their html is
 not in the CT_0 dist, so their NPCs are silent): `cave_maiden.rs`
@@ -95,7 +95,7 @@ the Mammons now come from CT_0's `random_spawn`, see HANDOFF.) Delete each when 
 | `ai/others/NewbieHelper/NewbieHelper.java` | 141 | ct0 | `scripts/newbie_helper.rs` |
 | `ai/others/NewbieTravelToken/NewbieTravelToken.java` | 127 | ct0 | `scripts/newbie_travel_token.rs` |
 | `ai/others/NonLethalableNpcs.java` | 70 | ct0 | `game_loop/skills/instant.rs`, `scripts/mob_behaviours.rs` |
-| `ai/others/NpcBuffers/impl/CabaleBuffer.java` | 330 | missing |  |
+| `ai/others/NpcBuffers/impl/CabaleBuffer.java` | 330 | ct0 | `scripts/cabale_buffer.rs` |
 | `ai/others/NpcBuffers/NpcBufferAI.java` | 242 | missing |  |
 | `ai/others/NpcBuffers/NpcBufferData.java` | 71 | missing |  |
 | `ai/others/NpcBuffers/NpcBuffers.java` | 98 | missing |  |
