@@ -3,7 +3,6 @@ use super::level_for_exp;
 use super::on_die_drop_item;
 use super::set_level;
 use crate::game_loop::abnormal::has_buff;
-use crate::game_loop::clans::clan_of_or_zero;
 use crate::game_loop::helpers::send_sm_to_player;
 use crate::game_loop::net::broadcast;
 use crate::model::Player;
@@ -97,10 +96,16 @@ pub(crate) fn player_do_die(world: &mut World, player_oid: i32, killer_oid: i32)
         on_die_drop_item(world, player_oid, killer_oid);
     }
 
-    // Clan-war kill bookkeeping (Java `Player.doDie` → `ClanWar.onKill`):
-    // only outside PVP/siege zones, killer and victim both clanned players.
-    // (`clan_war_on_kill` itself exempts academy members, as Java does; the
-    // AntiFeed check stays unported.)
+    // `Player.doDie`'s clan reputation for a mutual-war or siege kill, in the
+    // same no-cursed-weapon branch as the item drop.
+    if !was_cursed
+        && !world
+            .objects
+            .get_component::<Player>(&killer_oid)
+            .is_some_and(|k| k.cursed_weapon_equipped_id != 0)
+    {
+        crate::game_loop::clans::wars::reputation_on_player_kill(world, killer_oid, player_oid);
+    }
 
     // Death XP penalty — Java skips it entirely when the victim died inside a
     // PVP or siege zone (`!isLucky() && !insidePvpZone && !isOnEvent()`).
@@ -114,17 +119,12 @@ pub(crate) fn player_do_die(world: &mut World, player_oid: i32, killer_oid: i32)
         player_oid,
         crate::data::zone_data::ZoneKind::Siege,
     );
-    if !in_free_death_zone && world.objects.has_component::<Player>(&killer_oid) {
-        crate::game_loop::clans::clan_war_on_kill(world, killer_oid, player_oid);
-    }
     if !in_free_death_zone {
-        // Java `calculateDeathExpPenalty(killer)` quarters the loss when the
-        // killer is a clan-war enemy (`atWarWith`, any war state).
-        let at_war = {
-            let kc = clan_of_or_zero(world, killer_oid);
-            let vc = clan_of_or_zero(world, player_oid);
-            crate::game_loop::clans::at_war_between(world, kc, vc)
-        };
+        // CT_0 `calculateDeathExpPenalty(killer, isAtWarWith(pk))` quarters
+        // the loss when the victim's clan has declared war on the killer's
+        // (one-way, neither in the academy).
+        let at_war =
+            crate::game_loop::clans::wars::player_at_war_with(world, player_oid, killer_oid);
         apply_death_exp_penalty_ex(world, player_oid, at_war, Some(killer_oid));
     }
 

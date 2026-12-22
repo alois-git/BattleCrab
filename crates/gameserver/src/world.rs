@@ -333,10 +333,10 @@ pub struct World {
     /// Every clan, keyed by clan id (Java `ClanTable._clans`). Loaded once
     /// at boot (`DbEvent::ClansLoaded`); `create_clan` inserts.
     pub clans: HashMap<i32, crate::model::clan::Clan>,
-    /// Live clan wars (Java: the shared `ClanWar` objects both clans map in
-    /// `_atWarWith`; here one flat list, looked up by either side's id).
-    /// Loaded from `clan_wars` at boot, mutated by `game_loop/clans.rs`.
-    pub clan_wars: Vec<crate::model::clan::ClanWar>,
+    /// Every clan-war declaration (CT_0 `Clan._atWarWith` /
+    /// `_atWarAttackers`, one flat list). Loaded from `clan_wars` at boot,
+    /// changed by `game_loop/clans/wars.rs`.
+    pub clan_wars: Vec<crate::model::clan::ClanWarDeclaration>,
     /// Java `CrestTable._crests` — every stored crest bitmap, keyed by id.
     /// Loaded from `crests` at boot, mutated by `game_loop/clans.rs`.
     pub crests: HashMap<i32, crate::model::clan::Crest>,

@@ -1161,7 +1161,7 @@ fn mutual_clan_war(world: &World, a: i32, b: i32) -> bool {
     let (Some(x), Some(y)) = (clans::clan_of(world, a), clans::clan_of(world, b)) else {
         return false;
     };
-    clans::wars::at_war_between(world, x, y)
+    clans::wars::mutual_war_between(world, x, y)
 }
 
 /// `Player.isSiegeFriend(target)` — same side of the siege the target stands in.

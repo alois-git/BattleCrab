@@ -395,11 +395,11 @@ fn blessing_of_protection_blocks_the_pk_both_ways() {
     );
 }
 
-/// `onDieDropItem`'s first gate: a clean victim killed by a clan-war enemy
-/// drops nothing — the same death outside a war can drop.
+/// `onDieDropItem`'s first gate: a clean victim killed by a member of a clan
+/// that declared war on the victim's clan drops nothing.
 #[test]
 fn war_deaths_never_drop_items() {
-    use crate::model::clan::{ClanWar, ClanWarState};
+    use crate::model::clan::ClanWarDeclaration;
 
     let (mut world, ..) = combat_test_world();
     two_players(&mut world);
@@ -415,9 +415,10 @@ fn war_deaths_never_drop_items() {
         .get_component_mut::<Player>(&KILLER)
         .unwrap()
         .clan_id = 20;
-    world
-        .clan_wars
-        .push(ClanWar::new(20, 10, ClanWarState::Mutual, 0));
+    world.clan_wars.push(ClanWarDeclaration {
+        declarer_id: 20,
+        target_id: 10,
+    });
 
     // The gate returns before any drop logic — reaching it with a clean
     // victim proves the exemption (a panic-free no-op run).

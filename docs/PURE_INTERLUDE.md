@@ -258,6 +258,55 @@ end (`Player.karma`, never negative, > 0 = PK):
   drop exemption (no festival yet). Death exp penalty still skips siege zones
   (CT_0 applies it there, quartered) — death-penalty work, not karma.
 
+## Clan wars (backlog #12)
+
+CT_0's one-way declarations replace Classic's war objects
+(`game_loop/clans/wars.rs`, `model::clan::ClanWarDeclaration`).
+
+- **Model** — `world.clan_wars`: one entry per declaration (`clan1` has
+  declared war on `clan2`), CT_0 `Clan._atWarWith` / `_atWarAttackers`. A war
+  is fought both ways when the reverse entry exists. No state, timeout, kill
+  count or history. Loaded at boot (`restoreClanWars`, rows naming a missing
+  clan skipped); a destroyed clan's declarations go with it (memory and DB).
+- **Schema** — migration `m20261222_000002_ct0_clan_wars`: deletes ended
+  Classic wars (`endTime <> 0` or state WIN/LOSS/TIE), adds the reverse row
+  of each MUTUAL war, drops `clan1Kill`, `clan2Kill`, `winnerClan`,
+  `startTime`, `endTime`, `state`, adds `wantspeace1`, `wantspeace2`
+  (`decimal(1,0) NOT NULL DEFAULT 0`, always 0). Key `(clan1, clan2)`
+  unchanged. Final shape = CT_0 `clan_wars.sql`.
+- **Packets** — `RequestStartPledgeWar` (CT_0's checks and order; a clan that
+  declared first can be answered even if small; at most 30 declarations),
+  `RequestStopPledgeWar` (own declaration only, free, not while an online
+  member has an attack stance), `RequestSurrenderPledgeWar`,
+  `RequestPledgeWarList` (tab 0 declared, tab 1 declared on us). Messages and
+  `broadcastClanStatus` as `storeClanWars` / `deleteClanWars`; declare and
+  stop send user info to both clans.
+- **Engine** — relation bits (one fist when the viewer's clan declared, both
+  when the subject's declared back); `isAutoAttackable` (both ways, neither
+  `wantspeace`, target not academy; `characters.wantspeace` is now loaded,
+  never written, as in CT_0 nothing sets it); kill = PvP kill in a war fought
+  both ways, else the normal PK/karma rules (`checkIfPvP` lost its Classic
+  war leg); clan reputation `ReputationScorePerKill` on a both-ways war or
+  siege kill (not in a non-siege PvP zone, no academy member, no cursed
+  weapon involved); death penalty quartered when the victim's clan declared
+  on the killer's (`Player.isAtWarWith`, one-way); no item drop for a clean
+  victim of a clan that declared on them; affect `NotFriend` mutual leg; ally
+  invite blocked by a declaration either way; dissolve blocked by our own
+  declaration; NPC buffers' `isAtWarWith`; `/clanwarlist` user commands.
+- **Kept from CT_0** — surrender has no privilege or combat check, puts the
+  clan name as typed in its message, sends no user info; on a kill the
+  victim's clan loses reputation only if the killer's clan, read after its
+  gain, is above 0; `PledgeReceiveWarList` writes `tab` twice per row.
+- **Different** — `RequestReplyStartPledgeWar`/`Stop`/`Surrender` stay
+  ignored: CT_0 runs `storeClanWars`/`deleteClanWars` on whatever request is
+  pending (a party or trade invite too) with no checks, and throws for a
+  clanless player; the server never asks the question these answer. The
+  AntiFeed check of the reputation block is not ported (`AntiFeedEnable` is
+  off on this dist).
+- **Not ported** — the war leg of `Player.checkPvpSkill` (single-target skills
+  on players; no `checkPvpSkill` in BattleCrab yet). `checkSurrender` is dead
+  in CT_0 and not ported.
+
 ## Combat and stat formulas (CT_0)
 
 Ported from CT_0 `Formulas`, the stat finalizers, `IStatFunction` and the

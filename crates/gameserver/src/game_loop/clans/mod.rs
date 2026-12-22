@@ -86,13 +86,10 @@ pub(crate) use sub_pledge::{
     handle_assign_subpledge_leader, handle_create_academy, handle_create_knight,
     handle_create_royal, handle_rename_pledge,
 };
-#[cfg(test)]
-pub(crate) use wars::war_between;
 pub(crate) use wars::{
-    at_war_between, clan_has_declared_war, clan_is_at_war, clan_war_on_kill, delete_clan_wars,
-    handle_clan_war_timeout, handle_request_pledge_war_list, handle_request_start_pledge_war,
+    clan_has_declared_war, handle_request_pledge_war_list, handle_request_start_pledge_war,
     handle_request_stop_pledge_war, handle_request_surrender_pledge_war, mutual_war_between,
-    rearm_clan_wars_at_boot, war_relation_bits,
+    war_relation_bits,
 };
 
 use crate::game_loop::helpers;
@@ -443,8 +440,9 @@ pub(crate) fn add_clan_reputation(world: &mut World, clan_id: i32, points: i32) 
 /// `ClanTable.destroyClan` (admin `//pledge dismiss`), narrowed to what the port
 /// models: broadcast `CLAN_HAS_DISPERSED`, reset every member's clan state (in
 /// memory for the online ones + a blanket DB reset for all), close their clan
-/// windows, and drop the clan. Siege/fort/clan-hall/ally/war teardown, apprentice
-/// links, and clan-skill removal are deferred (those systems are unported).
+/// windows, and drop the clan with its war declarations (made by it or on it).
+/// Siege/fort/clan-hall/ally teardown, apprentice links, and clan-skill
+/// removal are deferred (those systems are unported).
 pub(crate) fn destroy_clan(world: &mut World, clan_id: i32) {
     let (leader_id, member_ids) = {
         let Some(clan) = world.clans.get(&clan_id) else {
@@ -497,6 +495,7 @@ pub(crate) fn destroy_clan(world: &mut World, clan_id: i32) {
         }
     }
     world.clans.remove(&clan_id);
+    wars::forget_wars_of(world, clan_id);
     let _ = world.db.send(DbCommand::DestroyClan {
         clan_id,
         leader_id,

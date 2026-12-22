@@ -1,4 +1,4 @@
-use super::at_war_between;
+use super::wars::any_war_between;
 use super::broadcast_to_clan;
 use super::by_name;
 use super::clan_leader_of;
@@ -425,7 +425,7 @@ fn check_ally_join_condition(world: &World, requestor_oid: i32, target_oid: i32)
         );
         return false;
     }
-    if at_war_between(world, leader_clan_id, tp.clan_id) {
+    if any_war_between(world, leader_clan_id, tp.clan_id) {
         send_sm_with(
             world,
             requestor_oid,

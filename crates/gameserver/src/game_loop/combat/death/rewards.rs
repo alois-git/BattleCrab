@@ -1065,11 +1065,15 @@ pub(crate) fn on_die_drop_item(world: &mut World, victim_oid: i32, killer_oid: i
     else {
         return;
     };
-    // A clean victim whose clan the killer's clan is at war with drops
-    // nothing — war deaths are free.
+    // A clean victim whose clan the killer's clan has declared war on drops
+    // nothing (CT_0 `pk.getClan().isAtWarWith(_clanId)`, one-way).
     if karma <= 0
         && pk_is_player
-        && crate::game_loop::clans::at_war_between(world, clan_of_or_zero(world, pk), victim_clan)
+        && crate::game_loop::clans::wars::has_declared_war_on(
+            world,
+            clan_of_or_zero(world, pk),
+            victim_clan,
+        )
     {
         return;
     }

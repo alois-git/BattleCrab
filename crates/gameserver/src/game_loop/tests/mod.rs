@@ -80,6 +80,7 @@ mod class_master_tests;
 mod chase_parity_tests;
 mod chat_guard_tests;
 mod clan_hall_tests;
+mod clan_war_ct0_tests;
 mod clans_tests;
 mod combat_tests;
 mod command_channel_tests;
@@ -742,6 +743,7 @@ fn dummy_char(object_id: i32, name: &str) -> CharData {
         pccafe_points: 0,
         newbie: true,
         in_seven_signs_dungeon: false,
+        wants_peace: 0,
         prime_points: 0,
         access_level: 0,
         noble: false,

@@ -6,13 +6,11 @@ mod ranks;
 mod residence;
 mod skills;
 mod subunits;
-mod war;
 
 use super::*;
 use crate::game_loop::character::inventory;
 use crate::game_loop::character::subclass;
 use crate::game_loop::clans::academy;
-use crate::game_loop::combat::pvp;
 use crate::game_loop::commerce::warehouse;
 use crate::game_loop::social::chat;
 use crate::game_loop::{clans, helpers};
@@ -20,7 +18,7 @@ use crate::game_loop::{clans, helpers};
 /// Build a clan of `members` (first is leader) directly in the world and wire
 /// the members' Player clan fields — the fixture every lifecycle test starts
 /// from.
-fn install_clan(world: &mut World, clan_id: i32, member_oids: &[i32]) {
+pub(super) fn install_clan(world: &mut World, clan_id: i32, member_oids: &[i32]) {
     world.clans.insert(
         clan_id,
         Clan {
@@ -83,7 +81,7 @@ fn answer_body(answer: i32) -> Vec<u8> {
     w.into_bytes()
 }
 
-fn pad_clan(world: &mut World, clan_id: i32, to: usize) {
+pub(super) fn pad_clan(world: &mut World, clan_id: i32, to: usize) {
     let c = world.clans.get_mut(&clan_id).unwrap();
     let mut i = 0;
     while c.members.len() < to {
