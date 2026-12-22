@@ -161,8 +161,31 @@ pub(crate) fn handle_request_acquire_skill(world: &mut World, client_id: u32, bo
         );
         return;
     }
-    // CT_0 has no previous-level check here: any level of the learning
-    // class's tree whose `getLevel` the player has reached can be learned.
+    // Class skills are learned one level at a time. CT_0 has no such check
+    // here, so a forged packet could skip levels (and their SP and books) or
+    // learn a lower level over a higher or enchanted one; this port refuses
+    // both. The level already known is refused silently (a double click);
+    // anything else that is not the next level is recorded as a forgery.
+    let known_level = world
+        .objects
+        .get_component::<crate::model::components::skills::SkillBook>(&object_id)
+        .and_then(|b| b.0.get(&pkt.skill_id).copied())
+        .unwrap_or(0);
+    if known_level == pkt.skill_level {
+        return;
+    }
+    if known_level != pkt.skill_level - 1 {
+        super::moderation::punishment::handle_illegal_player_action(
+            world,
+            object_id,
+            &format!(
+                "Player {object_id} is requesting skill Id: {} level {} while knowing level {known_level}!",
+                pkt.skill_id, pkt.skill_level
+            ),
+            crate::model::punishment::IllegalActionPunishment::None,
+        );
+        return;
+    }
     let Some(trainer_oid) = trainer::trainer_in_reach(world, object_id) else {
         return;
     };
