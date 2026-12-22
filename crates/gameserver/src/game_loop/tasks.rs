@@ -432,6 +432,10 @@ pub(crate) fn apply_due_tasks(world: &mut World) {
             } => {
                 events::on_schedule_fired(world, name, index, pattern);
             }
+            ScheduledTask::SevenSignsPeriodChange => {
+                crate::game_loop::seven_signs::handle_period_change(world)
+            }
+            ScheduledTask::SevenSignsStatusSave => crate::game_loop::seven_signs::handle_status_save(world),
             ScheduledTask::LotteryStart => lottery::open_round(world),
             ScheduledTask::LotteryStopSelling => lottery::stop_selling(world),
             ScheduledTask::LotteryFinish => lottery::finish_begin(world),

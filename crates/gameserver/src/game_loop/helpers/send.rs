@@ -115,11 +115,17 @@ pub(crate) fn skill_list_packet(world: &World, object_id: i32) -> Option<Vec<u8>
         .objects
         .get_component::<ClanSkills>(&object_id)
         .unwrap_or(&empty);
-    let no_options = OptionSkills::default();
-    let options = world
+    let mut options = world
         .objects
         .get_component::<OptionSkills>(&object_id)
-        .unwrap_or(&no_options);
+        .cloned()
+        .unwrap_or_default();
+    if let Some(strife) = world
+        .objects
+        .get_component::<crate::model::components::skills::SealOfStrifeSkill>(&object_id)
+    {
+        options.0.entry(strife.0).or_insert(1);
+    }
     let no_enchants = SkillEnchants::default();
     let enchants = world
         .objects
@@ -129,7 +135,7 @@ pub(crate) fn skill_list_packet(world: &World, object_id: i32) -> Option<Vec<u8>
         book,
         enchants,
         clan,
-        options,
+        &options,
         &world.data,
     ))
 }

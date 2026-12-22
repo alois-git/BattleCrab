@@ -425,6 +425,14 @@ pub enum DbCommand {
         next_weekly_change: i64,
         nobles: Vec<OlympiadNobleRow>,
     },
+    /// `SevenSigns.saveSevenSignsStatus` — upsert the single status row.
+    SaveSevenSignsStatus {
+        status: models::entity::seven_signs_status::Model,
+    },
+    /// `SevenSigns.saveSevenSignsData` — upsert players' `seven_signs` rows.
+    SaveSevenSignsPlayers {
+        players: Vec<models::entity::seven_signs::Model>,
+    },
     /// `Hero.computeNewHeroes` — replace the `heroes` table with the new crown
     /// (all `played = 1`, `claimed = 'false'`).
     SaveHeroes {

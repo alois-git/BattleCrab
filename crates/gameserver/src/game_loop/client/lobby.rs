@@ -695,6 +695,8 @@ pub(crate) fn handle_enter_world(world: &mut World, client_id: u32) {
     crate::game_loop::social::friends::on_enter_world(world, object_id);
     // Pledge window to the member + online ping to the rest of the clan.
     crate::game_loop::clans::on_enter_world(world, client_id, object_id);
+    // `EnterWorld`'s Seal of Strife skill and Seven Signs period message.
+    crate::game_loop::seven_signs::on_enter_world(world, client_id, object_id);
     // `EnterWorld.notifySponsorOrApprentice` — tell the other half of an
     // academy mentorship that their partner is on.
     crate::game_loop::clans::academy::notify_partner_on_login(world, object_id);

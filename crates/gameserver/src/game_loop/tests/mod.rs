@@ -177,6 +177,7 @@ mod resurrection_tests;
 mod sailren_tests;
 mod sell_buffs_tests;
 mod servitor_tests;
+mod seven_signs_tests;
 mod shadow_weapons_tests;
 mod shop_stock_tests;
 mod shortcuts_tests;

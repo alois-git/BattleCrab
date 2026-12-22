@@ -37,6 +37,7 @@ mod player_trade;
 mod private_store;
 mod quest;
 mod recipe;
+mod seven_signs;
 mod shortcut;
 mod siege;
 mod skill;
@@ -70,6 +71,7 @@ pub use command_channel::{
     ex_multi_party_command_channel_info, ex_open_mpcc,
 };
 pub use community_board::{radar_control, show_board, show_board_hide};
+pub use seven_signs::ssq_status;
 pub use door::{door_info, door_status_update, static_object_info};
 pub use effect::{
     earthquake, ex_red_sky, ex_show_screen_message, ex_show_screen_message_npc_string,

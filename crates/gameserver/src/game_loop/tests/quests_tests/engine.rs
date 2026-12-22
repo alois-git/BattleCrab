@@ -10,6 +10,7 @@ fn request_show_mini_map_opens_world_map() {
     let (mut world, ..) = cast_test_world();
     let mut a_rx = ingame_caster(&mut world, 1, 3001, 0, 0);
     drain(&mut a_rx);
+    world.seven_signs.period = crate::model::seven_signs::Period::SealValidation;
 
     on_packet(&mut world, 1, vec![cop::REQUEST_SHOW_MINI_MAP]);
     let pkt = a_rx.try_recv().unwrap();
@@ -19,7 +20,7 @@ fn request_show_mini_map_opens_world_map() {
         1665,
         "CT_0 RequestShowMiniMap sends ShowMiniMap(1665)"
     );
-    assert_eq!(pkt[5], 0, "Seven Signs state");
+    assert_eq!(pkt[5], 3, "the Seven Signs period");
     assert_eq!(pkt.len(), 6);
 }
 

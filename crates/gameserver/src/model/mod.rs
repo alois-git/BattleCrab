@@ -31,6 +31,7 @@ pub mod petition;
 pub mod punishment;
 pub mod quest;
 pub mod shortcut;
+pub mod seven_signs;
 pub mod siege;
 pub mod skill;
 pub mod static_object;

@@ -605,6 +605,11 @@ pub enum ScheduledTask {
         index: usize,
         pattern: String,
     },
+    /// The Seven Signs period ends and the next begins (Java
+    /// `SevenSignsPeriodChange`).
+    SevenSignsPeriodChange,
+    /// The 30-minute Seven Signs status save.
+    SevenSignsStatusSave,
     /// Open a new Lucky Lottery round (Java `Lottery.startLottery`, G26.5): begin
     /// selling + arm the stop-selling and draw timers. Singleton, so no key.
     LotteryStart,

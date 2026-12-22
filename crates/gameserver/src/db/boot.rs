@@ -205,6 +205,9 @@ pub(crate) async fn send_boot_events(
     // `Olympiad.load` — the period/cycle row + every noble's record.
     let _ = event_tx.send(load_olympiad(db).await);
 
+    // `SevenSigns` construction — the competition state and every player's row.
+    let _ = event_tx.send(super::load_seven_signs(db).await);
+
     // `Hero.init` — the currently-crowned heroes (`played = 1`) + their diaries.
     let _ = event_tx.send(DbEvent::HeroesLoaded {
         heroes: load_heroes(db).await,

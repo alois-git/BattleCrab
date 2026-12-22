@@ -41,6 +41,12 @@ pub struct ClanSkills(pub HashMap<i32, i32>);
 #[derive(Component, Debug, Clone, Default)]
 pub struct OptionSkills(pub HashMap<i32, i32>);
 
+/// The Seal of Strife skill a signed-up player holds during the seal
+/// validation (The Victor of War or The Vanquished of War), never stored.
+/// Folded into the `SkillList` packet. Player-only.
+#[derive(Component, Debug, Clone, Copy)]
+pub struct SealOfStrifeSkill(pub i32);
+
 /// Augment **activation** skills — Java `Creature._triggerSkills`, a map keyed
 /// by the triggered skill's id (so re-adding the same skill replaces rather
 /// than stacks, and one option's removal takes exactly one entry).

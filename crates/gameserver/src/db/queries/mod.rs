@@ -9,6 +9,7 @@ pub(super) mod commerce;
 pub(super) mod minigames;
 pub(super) mod olympiad;
 pub(super) mod residences;
+pub(super) mod seven_signs;
 pub(super) mod social;
 pub(super) mod world;
 

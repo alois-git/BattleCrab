@@ -152,6 +152,12 @@ pub enum DbEvent {
         /// the Olympiad Manager's class leaderboard shows.
         eom: Vec<OlympiadEomRow>,
     },
+    /// `SevenSigns.restoreSevenSignsData`: the status row (absent on an empty
+    /// database) and every player's row, loaded at boot.
+    SevenSignsLoaded {
+        status: Option<models::entity::seven_signs_status::Model>,
+        players: Vec<models::entity::seven_signs::Model>,
+    },
     /// The current heroes (`heroes` rows with `played = 1`) + every hero-diary
     /// entry (`heroes_diary`, `(charId, time, action, param)`), loaded at boot.
     HeroesLoaded {

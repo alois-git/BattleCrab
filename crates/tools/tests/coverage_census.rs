@@ -503,10 +503,13 @@ fn deferral_markers_match_the_recorded_inventory() {
     //
     // `attack-by-list`: CT_0 `npc.getAttackByList().remove(player)` (Q024's
     // aggro hook); the engine has no attack-by list apart from the hate list.
+    // `festival`: the Festival of Darkness hooks in the Seven Signs period
+    // change. `seven-signs`: what still waits for the Seven Signs to reach it.
     let expected: &[(&str, usize)] = &[
         ("attack-by-list", 1),
         ("clanhall-siege", 5),
-        ("seven-signs", 6),
+        ("festival", 3),
+        ("seven-signs", 7),
     ];
     let actual: Vec<(String, usize)> = counts.into_iter().collect();
     let expected: Vec<(String, usize)> = expected
