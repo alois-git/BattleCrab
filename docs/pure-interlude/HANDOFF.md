@@ -412,6 +412,11 @@ Merged into `pure-interlude` (each from an agent worktree branch, then verified:
   teleports to another random place (possibly the same one, as in CT_0) and
   waits for the next player. Nothing to replace: BattleCrab had no Rooney
   spawn before, so quest 617's last step could not be reached.
+- AI/NPC: Rafforty ported (branch `npc-rafforty`, 2 tests in
+  `game_loop/tests/rafforty_tests.rs`). His chat window (32020.html) and
+  the necklace + bottle for blessed necklace trade. Kept from CT_0: the
+  trade items (16025-16027) and its pages (32020-01 to -08) do not exist
+  on this dist, so only the chat window is ever seen.
 - Next: the rest of the AI inventory (missing first, then re-ports of the
   Classic ones), then the missing systems below, one agent at a time.
   `dist/game/config` is still BattleCrab's Classic set: e.g.
