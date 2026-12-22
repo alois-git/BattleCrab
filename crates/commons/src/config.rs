@@ -131,6 +131,10 @@ impl PropertiesParser {
         self.get_parsed(key, default)
     }
 
+    pub fn get_double(&self, key: &str, default: f64) -> f64 {
+        self.get_parsed(key, default)
+    }
+
     /// Java `PropertiesParser.getDuration` + `TimeUtil.parseDuration`, in
     /// **seconds**: a `<integer><unit>` pattern such as `20secs`, falling back
     /// to `default_secs` when the key is absent or the pattern is malformed.

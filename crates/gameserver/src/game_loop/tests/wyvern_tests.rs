@@ -902,3 +902,26 @@ fn mount_food_refills_the_riders_gauge() {
     effects::apply_skill_effects(&mut world, 3001, 3001, &food);
     assert_eq!(feed(&world), 25, "clamped to max_meal");
 }
+
+/// During the seal validation, while Dusk holds the Seal of Strife, a castle's
+/// wyvern manager refuses; a clan hall's does not ask.
+#[test]
+fn dusk_grounds_the_castle_wyverns() {
+    use crate::model::seven_signs::{Cabal, Period, Seal};
+    let (mut world, mut rx) = wyvern_manager_world();
+    own_castle(&mut world, 1);
+    sit_on_strider(&mut world, 55);
+    give_wyvern_fee(&mut world);
+    world.seven_signs.period = Period::SealValidation;
+    world.seven_signs.seal_owners[Seal::Strife.index()] = Cabal::Dusk;
+
+    wyvern_manager(&mut world, "Return");
+    let html = served_html(&mut rx).expect("the refusal");
+    assert!(html.contains("Revolutionaries of Dusk"), "{html}");
+    wyvern_manager(&mut world, "RideWyvern");
+    assert_eq!(mount_type_of(&world, 100), 1, "still on the strider");
+
+    world.seven_signs.period = Period::Competition;
+    wyvern_manager(&mut world, "RideWyvern");
+    assert_eq!(mount_type_of(&world, 100), 2, "a wyvern outside the validation");
+}

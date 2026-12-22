@@ -343,8 +343,8 @@ fn eval(
         skill::condition::SkillCondition::CanSummonCubic => {
             ok(!helpers::is_dead(world, caster) && can_summon(world, caster))
         }
-        skill::condition::SkillCondition::CanSummonSiegeGolem
-        | skill::condition::SkillCondition::BuildCamp => ok(siege_deployable(world, caster)),
+        skill::condition::SkillCondition::CanSummonSiegeGolem => can_summon_siege_golem(world, caster),
+        skill::condition::SkillCondition::BuildCamp => ok(siege_deployable(world, caster)),
         // ---- the narrow ones (PLAN_G34: the off-chronicle tail) -----------
         skill::condition::SkillCondition::Constant { passes } => ok(*passes),
         skill::condition::SkillCondition::CasterIsPlayer => ok(is_player(world, caster)),
@@ -994,6 +994,47 @@ fn siege_deployable(world: &World, caster: i32) -> bool {
                     })
             })
         })
+}
+
+/// CT_0 `CanSummonSiegeGolemSkillCondition`: an attacker of the castle whose
+/// siege runs where the caster stands, outside the castle walls, and not a
+/// member of Dusk while Dawn holds the Seal of Strife.
+fn can_summon_siege_golem(world: &World, caster: i32) -> Result<(), Refusal> {
+    let refuse = |message: Option<i16>| Err(Refusal(message.map(RefusalLine::Sm)));
+    let Some(p) = helpers::player(world, caster) else {
+        return refuse(None);
+    };
+    let fit = !helpers::is_dead(world, caster) && p.cursed_weapon_equipped_id == 0 && p.clan_id != 0;
+    let Some(pos) = maybe_position(world, caster) else {
+        return refuse(None);
+    };
+    let Some(castle_id) = world.data.zone_data.siege_castle_at(pos.x, pos.y, pos.z) else {
+        return refuse(None);
+    };
+    let siege = world.sieges.get(&castle_id);
+    if !siege.is_some_and(|s| s.in_progress) {
+        return refuse(Some(sm_ids::INVALID_TARGET));
+    }
+    let is_attacker = siege.is_some_and(|s| {
+        s.clans
+            .iter()
+            .any(|c| c.clan_id == p.clan_id && c.kind == crate::model::siege::SiegeClanType::Attacker)
+    });
+    if p.clan_id != 0 && !is_attacker {
+        return refuse(Some(sm_ids::INVALID_TARGET));
+    }
+    if !fit {
+        return refuse(None);
+    }
+    if crate::game_loop::seven_signs::castles::strife_forbids_siege_golem(world, caster) {
+        return refuse(Some(
+            sm_ids::DUE_TO_THE_AFFECTS_OF_THE_SEAL_OF_STRIFE_IT_IS_NOT_POSSIBLE_TO_SUMMON_AT_THIS_TIME,
+        ));
+    }
+    if world.data.zone_data.in_castle_zone(pos.x, pos.y, pos.z) {
+        return refuse(Some(sm_ids::YOU_MAY_NOT_SUMMON_FROM_YOUR_CURRENT_LOCATION));
+    }
+    Ok(())
 }
 
 /// `isInsideZone(ZoneId.SIEGE)` — the flag a siege zone hands out only while

@@ -50,6 +50,17 @@ pub struct FeatureConfig {
     /// the period and the seals.
     pub seven_signs_open_catacombs: bool,
     pub seven_signs_open_necropolises: bool,
+    /// `AltDawnGatesPdefMult` and its kin: how much the castle gates' and
+    /// walls' P.Def and M.Def change while a side holds the Seal of Strife.
+    pub seven_signs_dawn_gates_p_def_multiplier: f64,
+    pub seven_signs_dusk_gates_p_def_multiplier: f64,
+    pub seven_signs_dawn_gates_m_def_multiplier: f64,
+    pub seven_signs_dusk_gates_m_def_multiplier: f64,
+    /// `SevenSignsDawnTicket*`: the Lord of the Manor's Certificates a castle
+    /// lord of Dawn can buy from the chamberlain, sold in bundles.
+    pub seven_signs_dawn_ticket_quantity: i32,
+    pub seven_signs_dawn_ticket_price: i64,
+    pub seven_signs_dawn_ticket_bundle: i32,
     /// The castle-function fees (`Castle<X>FunctionFeeRatio` / `…FeeLvl1/2`,
     /// Java `CS_*_FEE*`): rental cost per period, per function level. Ratios
     /// are in milliseconds (the dist ships 7 days for every castle function).
@@ -129,6 +140,13 @@ impl Default for FeatureConfig {
             seven_signs_strict: true,
             seven_signs_open_catacombs: false,
             seven_signs_open_necropolises: false,
+            seven_signs_dawn_gates_p_def_multiplier: 1.1,
+            seven_signs_dusk_gates_p_def_multiplier: 0.8,
+            seven_signs_dawn_gates_m_def_multiplier: 1.1,
+            seven_signs_dusk_gates_m_def_multiplier: 0.8,
+            seven_signs_dawn_ticket_quantity: 300,
+            seven_signs_dawn_ticket_price: 1000,
+            seven_signs_dawn_ticket_bundle: 10,
             cs_tele_fee_ratio: 604_800_000,
             cs_tele_fee: [1000, 10000],
             cs_support_fee_ratio: 604_800_000,
@@ -234,6 +252,18 @@ impl FeatureConfig {
                 "AltOpenNecropolis",
                 d.seven_signs_open_necropolises,
             ),
+            seven_signs_dawn_gates_p_def_multiplier: p.get_double("AltDawnGatesPdefMult", d.seven_signs_dawn_gates_p_def_multiplier),
+            seven_signs_dusk_gates_p_def_multiplier: p.get_double("AltDuskGatesPdefMult", d.seven_signs_dusk_gates_p_def_multiplier),
+            seven_signs_dawn_gates_m_def_multiplier: p.get_double("AltDawnGatesMdefMult", d.seven_signs_dawn_gates_m_def_multiplier),
+            seven_signs_dusk_gates_m_def_multiplier: p.get_double("AltDuskGatesMdefMult", d.seven_signs_dusk_gates_m_def_multiplier),
+            seven_signs_dawn_ticket_quantity: p
+                .get_int("SevenSignsDawnTicketQuantity", d.seven_signs_dawn_ticket_quantity),
+            seven_signs_dawn_ticket_price: i64::from(p.get_int(
+                "SevenSignsDawnTicketPrice",
+                d.seven_signs_dawn_ticket_price as i32,
+            )),
+            seven_signs_dawn_ticket_bundle: p
+                .get_int("SevenSignsDawnTicketBundle", d.seven_signs_dawn_ticket_bundle),
             complete_academy_min_points: p
                 .get_int("CompleteAcademyMinPoints", d.complete_academy_min_points),
             complete_academy_max_points: p

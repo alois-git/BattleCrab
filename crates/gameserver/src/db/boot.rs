@@ -176,6 +176,10 @@ pub(crate) async fn send_boot_events(
         functions: load_castle_functions(db).await,
     });
 
+    // `SevenSigns` construction — the competition state and every player's
+    // row. Before the sieges, whose dates fall in a seal validation.
+    let _ = event_tx.send(super::load_seven_signs(db).await);
+
     // `Siege.loadSiegeClan` — after castles (the game loop keys sieges off them).
     let _ = event_tx.send(DbEvent::SiegesLoaded {
         rows: load_siege_clans(db).await,
@@ -205,8 +209,6 @@ pub(crate) async fn send_boot_events(
     // `Olympiad.load` — the period/cycle row + every noble's record.
     let _ = event_tx.send(load_olympiad(db).await);
 
-    // `SevenSigns` construction — the competition state and every player's row.
-    let _ = event_tx.send(super::load_seven_signs(db).await);
     let _ = event_tx.send(super::load_auto_spawns(db).await);
 
     // `Hero.init` — the currently-crowned heroes (`played = 1`) + their diaries.

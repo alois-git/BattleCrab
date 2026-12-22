@@ -429,6 +429,31 @@ fn mercenary_manager_needs_its_privilege() {
     );
 }
 
+/// The Seal of Strife changes the mercenary manager's greeting, and he hires
+/// only during the seal validation.
+#[test]
+fn mercenary_manager_follows_the_seal_of_strife() {
+    use crate::model::seven_signs::{Cabal, Period, Seal};
+    let (mut world, _db, _l) = castle_world(GLUDIO_MERC_MANAGER, BLACKSMITH_POS);
+    let mut rx = ingame_player(&mut world, 1, 8815, BLACKSMITH_POS.0 + 40, BLACKSMITH_POS.1, BLACKSMITH_POS.2);
+    make_castle_lord(&mut world, 8815);
+    drain(&mut rx);
+
+    world.seven_signs.seal_owners[Seal::Strife.index()] = Cabal::Dusk;
+    assert!(talk_to_npc(&mut world, 1, &mut rx).contains("Deadmen of War"));
+    world.seven_signs.seal_owners[Seal::Strife.index()] = Cabal::Dawn;
+    assert!(talk_to_npc(&mut world, 1, &mut rx).contains("Lords of Dawn"));
+
+    world.seven_signs.period = Period::Competition;
+    handle_request_bypass_to_server(
+        &mut world,
+        1,
+        &bypass_body(&format!("npc_{NPC_OID}_Script CastleMercenaryManager buy 1")),
+    );
+    let refusal = drain(&mut rx).iter().find_map(|p| decode_npc_html(p)).unwrap_or_default();
+    assert!(refusal.contains("only hire mercenaries during the seal validation"), "{refusal}");
+}
+
 /// The 9 `ResidenceTeleportZone`s parse with their castle ids and oust points.
 #[test]
 fn residence_teleport_zones_load_for_every_castle() {

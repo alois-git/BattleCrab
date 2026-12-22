@@ -366,8 +366,8 @@ Merged into `pure-interlude` (each from an agent worktree branch, then verified:
   player online at the start of the seal validation gets The Vanquished of
   War until they log in again.
   CT_0's Seven Signs section (the priests read part of it, see below).
-  Still to come, in order: the castle effects (taxes, tickets, gates, golems,
-  wyverns), the Festival of Darkness (`TODO(festival)`), the Dimensional Rift.
+  Still to come: the Festival of Darkness (`TODO(festival)`) and the
+  Dimensional Rift.
 - Seven Signs, priests (branch `seven-signs-priests`, 23 tests in
   `game_loop/tests/seven_signs_priest_tests.rs`): `game_loop/seven_signs/
   priests.rs` ports `DawnPriest`/`DuskPriest` (landing page by side, period
@@ -431,6 +431,36 @@ Merged into `pure-interlude` (each from an agent worktree branch, then verified:
   Kept from CT_0: the period change into the competition sends out the
   players who *signed up* (and those with no row), with the "not signed"
   message; the gatekeeper sets the flag even when the teleport fails.
+- Seven Signs, castles (branch `seven-signs-castles`, 15 tests in
+  `seven_signs_castle_tests.rs`, `castle_treasury_tests.rs`,
+  `wyvern_tests.rs`, `mercenary_tests.rs`, `others_scripts_tests.rs`):
+  `seven_signs/castles.rs` holds what the Seal of Strife does to castles.
+  Winning it caps every castle's tax and next tax (25% Dawn, 5% Dusk, 15%
+  nobody; `validateTaxes`). Gates and walls take `AltDawn/DuskGatesP/MdefMult`
+  (new `get_double` in the config parser). The chamberlain uses the tax
+  limit, the seal owners in his report, door and trap prices x0.8 (Dawn) or
+  x3 (Dusk), sells siege functions only in the seal validation
+  (`chamberlain-26.html`) and sells Lord of the Manor's Certificates to a
+  Dawn lord during the competition (`SevenSignsDawnTicket*`,
+  `castle.ticketBuyCount`). The mercenary manager greets by the seal and
+  hires only in the seal validation; a ticket is posted only in the seal
+  validation and the seal decides which (`checkIsDawnPostingTicket`,
+  `checkIsRookiePostingTicket`). A castle's wyvern manager refuses during
+  the seal validation while Dusk holds the seal. `CanSummonSiegeGolem` is
+  now CT_0's own condition (its INVALID_TARGET and castle-walls refusals and
+  `checkSummonConditions`); `BuildCamp` keeps the old shared check. Siege
+  dates move a week on when they would miss the seal validation
+  (`isDateInSealValidPeriod`); for that the Seven Signs now load before the
+  sieges at boot, as in CT_0's `GameServer`. New script `CabaleBuffer` (the
+  Orator of Revelations and the Preacher of Doom).
+  Kept from CT_0: CabaleBuffer means to stop after one blessing and one
+  curse a pass but its `continue` skips the check, so it serves everyone in
+  reach; it reads the effect level right after starting the cast, so the
+  "strong" lines need the cast to land at once.
+  Not ported: `SiegeCycle` (2 weeks) and `getMaxConcurrent` in
+  `setNextSiegeDate` (the next weekly slot is still used, then moved to the
+  seal validation); the `Wedding` voiced command's dungeon check (the
+  wedding commands are a custom feature, not ported).
 - AI/NPC: ClassMaster ported (branch `npc-classmaster`, 14 tests in
   `game_loop/tests/class_master_tests.rs`). Mr. Cat (31756) changes classes,
   grants noblesse, teaches every skill of the level and raises clan levels,
