@@ -163,6 +163,19 @@ impl<'w> QuestCtx<'w> {
             .is_some_and(|p| p.clan_id != 0)
     }
 
+    /// `player.isGM()`.
+    pub fn is_gm(&self) -> bool {
+        self.world
+            .objects
+            .get_component::<crate::model::Player>(&self.player)
+            .is_some_and(|p| p.is_gm(&self.world.data))
+    }
+
+    /// `player.getClan().getCastleId()`; 0 without a clan or a castle.
+    pub fn clan_castle_id(&self) -> i32 {
+        self.player_clan_id().and_then(|clan_id| self.world.clans.get(&clan_id)).map_or(0, |clan| clan.castle_id)
+    }
+
     /// `Player.isClanLeader` (ClanMaster's LEADER_REQUIRED gate).
     pub fn is_clan_leader(&self) -> bool {
         self.world

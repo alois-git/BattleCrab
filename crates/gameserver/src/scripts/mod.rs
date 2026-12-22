@@ -53,6 +53,7 @@ pub mod four_sepulchers;
 pub mod frintezza;
 mod frozen_labyrinth;
 mod healer_trainer;
+mod manor_manager;
 mod hot_springs;
 mod mammons;
 mod misc_npcs;
@@ -948,6 +949,7 @@ pub fn build_registry(soul_crystal_npc_ids: Vec<i32>, berserker_kill_ids: Vec<i3
         Arc::new(misc_npcs::RandomWalkingGuards),
         Arc::new(class_master::ClassMaster),
         Arc::new(healer_trainer::HealerTrainer),
+        Arc::new(manor_manager::ManorManager),
     ];
     QuestRegistry::new(scripts)
 }

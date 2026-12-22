@@ -376,6 +376,14 @@ Merged into `pure-interlude` (each from an agent worktree branch, then verified:
   healers open with their own page and its skill-transfer links; as in
   CT_0 there is never a transfer skill to learn or cleanse (the pages say
   so, the cleansing first asks for `FeeDeleteTransferSkills`, now read).
+- AI/NPC: ManorManager ported (branch `npc-manor-manager`, 3 tests in
+  `game_loop/tests/manor_manager_tests.rs`): the town Manor Managers' chat
+  window (the castle lord's own page, help pages, the default page when
+  `AllowManor` is off). Their manor buttons were already CT_0's in
+  `game_loop/manor`. `QuestCtx::get_htm` now reads a `data/…` name from
+  the datapack root, as Java's `getHtm` does. Kept from CT_0: with the
+  manor off the page shows `%npcname%` unfilled; the listener's extra id
+  36456 is left out (no such NPC in CT_0).
 - Next: the rest of the AI inventory (missing first, then re-ports of the
   Classic ones), then the missing systems below, one agent at a time.
   `dist/game/config` is still BattleCrab's Classic set: e.g.

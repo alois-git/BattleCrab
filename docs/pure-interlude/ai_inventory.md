@@ -11,7 +11,7 @@ Status:
 - **missing**: nothing in BattleCrab yet.
 - **custom**: CT_0 custom/event content, off by default; lowest priority.
 
-Counts: classic 0, ct0 102, custom 22, missing 28.
+Counts: classic 0, ct0 103, custom 22, missing 27.
 
 BattleCrab scripts with **no CT_0 counterpart** (Classic-only, their html is
 not in the CT_0 dist, so their NPCs are silent; HuntingGroundsTeleport,
@@ -90,7 +90,7 @@ GatekeeperSpirit and the Seven Signs NPCs wait for the Seven Signs system): `cav
 | `ai/others/HelpHero.java` | 89 | ct0 | `scripts/monster_ais.rs` |
 | `ai/others/HuntingGroundsTeleport/HuntingGroundsTeleport.java` | 164 | missing |  |
 | `ai/others/Kier/Kier.java` | 80 | ct0 | `scripts/kier.rs` |
-| `ai/others/ManorManager/ManorManager.java` | 211 | missing | `game_loop/manor/mod.rs` |
+| `ai/others/ManorManager/ManorManager.java` | 211 | ct0 | `scripts/manor_manager.rs`, `game_loop/manor/mod.rs` |
 | `ai/others/MonumentOfHeroes/MonumentOfHeroes.java` | 162 | ct0 | `scripts/monument_of_heroes.rs` |
 | `ai/others/NewbieHelper/NewbieHelper.java` | 141 | ct0 | `scripts/newbie_helper.rs` |
 | `ai/others/NewbieTravelToken/NewbieTravelToken.java` | 127 | ct0 | `scripts/newbie_travel_token.rs` |

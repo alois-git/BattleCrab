@@ -132,6 +132,7 @@ mod lottery_tests;
 mod magic_resist_tests;
 mod mana_drain_tests;
 mod mana_restore_tests;
+mod manor_manager_tests;
 mod manor_tests;
 mod melee_variants_tests;
 mod mercenary_tests;
