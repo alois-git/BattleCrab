@@ -189,6 +189,7 @@ mod sell_buffs_tests;
 mod servitor_tests;
 mod seven_signs_castle_tests;
 mod seven_signs_dungeon_tests;
+mod seven_signs_festival_tests;
 mod seven_signs_priest_tests;
 mod seven_signs_spawn_tests;
 mod seven_signs_tests;

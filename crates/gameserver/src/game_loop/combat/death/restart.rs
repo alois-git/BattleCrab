@@ -37,6 +37,15 @@ pub(crate) fn handle_request_restart_point(world: &mut World, client_id: u32, bo
     if !dead {
         return;
     }
+    // CT_0 forces a festival participant's restart to the fixed point: they
+    // revive where they fell, inside the arena.
+    if crate::game_loop::seven_signs::festival::is_participant(world, object_id) {
+        if let Some(p) = world.objects.get_component_mut::<Player>(&object_id) {
+            p.pending_revive = true;
+        }
+        teleport_player(world, object_id, px, py, pz);
+        return;
+    }
     let race = helpers::player_race_or_human(world, object_id);
     let pick = if world.cfg.character.random_respawn_in_town {
         world.roll(64) as usize

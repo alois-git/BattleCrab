@@ -57,8 +57,13 @@ pub(crate) fn run_regen_tick(world: &mut World) {
         // residence zone, so at most one term differs from 1.
         let (hall_hp_mult, hall_mp_mult) = clan_hall_regen_mult(world, object_id);
         let (castle_hp_mult, castle_mp_mult) = castle_regen_mult(world, object_id);
-        let (hall_hp_mult, hall_mp_mult) =
-            (hall_hp_mult * castle_hp_mult, hall_mp_mult * castle_mp_mult);
+        // CT_0 `calcFestivalRegenModifier`: HP and MP regenerate slower the
+        // farther a participant is from the arena's centre.
+        let festival_mult = crate::game_loop::seven_signs::festival::regen_multiplier(world, object_id);
+        let (hall_hp_mult, hall_mp_mult) = (
+            hall_hp_mult * castle_hp_mult * festival_mult,
+            hall_mp_mult * castle_mp_mult * festival_mult,
+        );
         // The mother tree's flat bonus — an *addition*, not a multiplier, and
         // the last thing Java adds before the movement term.
         let mother_tree = mother_tree_regen_bonus(world, object_id);

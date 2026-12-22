@@ -311,7 +311,7 @@ pub(crate) fn apply_death_exp_penalty_ex(
         percent *= world.cfg.rates.rate_karma_exp_lost;
     }
     let mut lost = (((hi - lo) as f64) * percent / 100.0).round() as i64;
-    if at_war_with_killer {
+    if at_war_with_killer || crate::game_loop::seven_signs::festival::is_participant(world, player_oid) {
         lost /= 4;
     }
 

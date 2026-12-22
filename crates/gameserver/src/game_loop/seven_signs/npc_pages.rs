@@ -105,7 +105,6 @@ pub(crate) fn time_to_next_festival(world: &World) -> String {
         return "<font color=\"FF0000\">This is the Seal Validation period. Festivals will resume next week.</font>"
             .into();
     }
-    // TODO(festival): Java counts the minutes to the next festival; with no
-    // festival running the count is 0.
-    "<font color=\"FF0000\">The next festival will begin in 0 minute(s).</font>".into()
+    let minutes = super::festival::minutes_to_next_festival(world);
+    format!("<font color=\"FF0000\">The next festival will begin in {minutes} minute(s).</font>")
 }

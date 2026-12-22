@@ -609,6 +609,14 @@ pub enum ScheduledTask {
     AutoSpawn { group: usize, generation: u32 },
     /// A `random_spawn` group's despawn timer (Java `AutoDespawner`).
     AutoDespawn { group: usize },
+    /// The next step of a Festival of Darkness run; a stale `generation`
+    /// lapses.
+    FestivalStep {
+        step: crate::model::festival::FestivalStep,
+        generation: u32,
+    },
+    /// A festival monster's spot fills again.
+    FestivalRespawn { arena: i32, spot: usize, generation: u32 },
     /// Open a new Lucky Lottery round (Java `Lottery.startLottery`, G26.5): begin
     /// selling + arm the stop-selling and draw timers. Singleton, so no key.
     LotteryStart,

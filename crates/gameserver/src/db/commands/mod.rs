@@ -405,6 +405,7 @@ pub(crate) async fn run(
             DbCommand::SaveSevenSignsPlayers { players } => {
                 seven_signs::save_players(&db, players).await
             }
+            DbCommand::SaveSevenSignsFestival { rows } => seven_signs::save_festival(&db, rows).await,
             DbCommand::SaveHeroes { heroes } => olympiad::save_heroes(&db, heroes).await,
             DbCommand::SnapshotOlympiadEom => olympiad::snapshot_olympiad_eom(&db).await,
             DbCommand::ClaimHero { char_id } => olympiad::claim_hero(&db, char_id).await,

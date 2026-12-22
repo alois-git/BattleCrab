@@ -7,6 +7,7 @@
 //! local time.
 
 pub(crate) mod castles;
+pub(crate) mod festival;
 pub(crate) mod dungeons;
 pub(crate) mod npc_pages;
 pub(crate) mod priests;
@@ -194,7 +195,7 @@ pub(crate) fn handle_period_change(world: &mut World) {
     match ended {
         Period::Recruiting => {
             world.seven_signs.period = Period::Competition;
-            // TODO(festival): Java starts the Festival of Darkness here.
+            festival::start_manager(world);
             broadcast_message(
                 world,
                 sm_ids::SEVEN_SIGNS_THE_QUEST_EVENT_PERIOD_HAS_BEGUN_VISIT_A_PRIEST_OF_DAWN_OR_PRIESTESS_OF_DUSK_TO_PARTICIPATE_IN_THE_EVENT,
@@ -207,8 +208,8 @@ pub(crate) fn handle_period_change(world: &mut World) {
                 sm_ids::SEVEN_SIGNS_THE_QUEST_EVENT_PERIOD_HAS_ENDED_THE_NEXT_QUEST_EVENT_WILL_START_IN_ONE_WEEK,
             );
             let winner = world.seven_signs.leading_cabal();
-            // TODO(festival): Java stops the festival and rewards its best
-            // parties here.
+            festival::cancel_manager(world);
+            festival::reward_highest_ranked(world);
             update_seal_owners(world);
             match winner {
                 Cabal::Dawn => {
@@ -245,7 +246,7 @@ pub(crate) fn handle_period_change(world: &mut World) {
             );
             remove_strife_skills_from_all(world);
             start_new_cycle(&mut world.seven_signs);
-            // TODO(festival): Java resets the festival data here.
+            festival::reset(world, false);
         }
     }
     save_all_players(world);
@@ -455,19 +456,22 @@ pub(crate) fn handle_request_ssq_status(world: &mut World, client_id: u32, body:
     if (state.is_seal_validation() || state.is_results()) && page == 4 {
         return;
     }
-    let packet = server_packets::ssq_status(state, player, page);
+    let packet = server_packets::ssq_status(state, &world.festival, player, page);
     helpers::send_to_client(world, client_id, packet);
 }
 
 /// The `SevenSignsRecord` item handler: open the record on its first page.
 pub(crate) fn use_record(world: &World, client_id: u32, player: i32) {
-    let packet = server_packets::ssq_status(&world.seven_signs, player, 1);
+    let packet = server_packets::ssq_status(&world.seven_signs, &world.festival, player, 1);
     helpers::send_to_client(world, client_id, packet);
 }
 
 /// The 30-minute status save (Java `DailyResetManager.onSave`).
 pub(crate) fn handle_status_save(world: &mut World) {
     save_status(world);
+    if world.seven_signs.loaded && !world.seven_signs.is_seal_validation() {
+        festival::save(world, false);
+    }
     let save_ticks = ms_to_ticks(STATUS_SAVE_INTERVAL_MS);
     world
         .scheduler
@@ -560,4 +564,7 @@ pub(crate) fn save_on_shutdown(world: &mut World) {
     }
     save_all_players(world);
     save_status(world);
+    if !world.seven_signs.is_seal_validation() {
+        festival::save(world, false);
+    }
 }

@@ -215,6 +215,7 @@ pub(crate) fn check_summon_target_status(
         .get_component::<crate::model::Player>(&member)
         .is_some_and(crate::model::Player::is_flying);
     if crate::game_loop::events::is_on_event(world, member)
+        || crate::game_loop::seven_signs::festival::is_participant(world, member)
         || flying
         || crate::game_loop::npc::teleporter::has_combat_flag(world, member)
     {
