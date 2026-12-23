@@ -478,7 +478,14 @@ pub enum DbCommand {
     SaveSevenSignsStatus {
         status: models::entity::seven_signs_status::Model,
     },
-    /// `SevenSigns.saveSevenSignsData` — upsert players' `seven_signs` rows.
+    /// `SevenSigns.setPlayerInfo` — insert the `seven_signs` row of a player
+    /// signing up for the first time.
+    InsertSevenSignsPlayer {
+        player: models::entity::seven_signs::Model,
+    },
+    /// `SevenSigns.saveSevenSignsData` — update players' existing
+    /// `seven_signs` rows (never inserts, so a deleted character's row does
+    /// not come back).
     SaveSevenSignsPlayers {
         players: Vec<models::entity::seven_signs::Model>,
     },
