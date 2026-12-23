@@ -102,14 +102,15 @@ pub struct DieOptions {
     pub to_outpost: bool,
     /// `isAttackable() && isSweepActive()` — the corpse carries spoiled loot.
     pub sweepable: bool,
+    /// `_allowFixedRes`: the "fixed" (revive in place) button.
+    pub fixed_res: bool,
 }
 
 /// Port of `serverpackets/Die` — broadcast on any creature's death.
 /// Interlude layout: objectId, canTeleport, hideout, castle, siege HQ,
 /// sweepable, fixed-resurrection. The three destination flags are only
 /// meaningful with `to_village` (Java writes zeros when `!canTeleport`; the
-/// caller's options already reflect that). The fixed-resurrection flag is 0:
-/// `haveItemForSelfResurrection` / GM `allowFixedRes` are not modelled.
+/// caller's options already reflect that).
 pub fn die(object_id: i32, opts: DieOptions) -> Vec<u8> {
     let mut w = PacketWriter::new();
     w.write_u8(opcodes::DIE);
@@ -119,7 +120,7 @@ pub fn die(object_id: i32, opts: DieOptions) -> Vec<u8> {
     w.write_i32((opts.to_village && opts.to_castle) as i32);
     w.write_i32((opts.to_village && opts.to_outpost) as i32); // siege HQ
     w.write_i32(opts.sweepable as i32);
-    w.write_i32(0); // fixed resurrection
+    w.write_i32(opts.fixed_res as i32);
     w.into_bytes()
 }
 
