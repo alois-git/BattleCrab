@@ -33,6 +33,24 @@ fn is_hero(ctx: &QuestCtx) -> bool {
     ctx.world.olympiad.is_hero(ctx.player)
 }
 
+const RECEIVE_HERO_PAGE: &str = "receive_hero.htm";
+
+/// The page `HeroClaim` answers: the claim button only for an unclaimed hero
+/// on the main class at the claim level.
+fn claim_page(ctx: &QuestCtx) -> &'static str {
+    let olympiad = &ctx.world.olympiad;
+    if olympiad.is_hero(ctx.player) {
+        "already_hero_status.htm"
+    } else if !olympiad.is_unclaimed_hero(ctx.player)
+        || ctx.is_subclass_active()
+        || ctx.player_level() < MIN_CLAIM_LEVEL
+    {
+        "no_hero_status.htm"
+    } else {
+        RECEIVE_HERO_PAGE
+    }
+}
+
 fn has_a_weapon(ctx: &QuestCtx) -> bool {
     WEAPONS.iter().any(|&w| ctx.quest_items_count(w) > 0)
 }
@@ -62,21 +80,16 @@ impl QuestScript for MonumentOfHeroes {
             return None;
         }
         match event {
-            "HeroClaim" => {
-                let olympiad = &ctx.world.olympiad;
-                let page = if olympiad.is_hero(ctx.player) {
-                    "already_hero_status.htm"
-                } else if !olympiad.is_unclaimed_hero(ctx.player)
-                    || ctx.is_subclass_active()
-                    || ctx.player_level() < MIN_CLAIM_LEVEL
-                {
-                    "no_hero_status.htm"
-                } else {
-                    "receive_hero.htm"
-                };
-                Some(page.into())
-            }
+            "HeroClaim" => Some(claim_page(ctx).into()),
+            // CT_0 claims with no check and relies on `receive_hero.htm` being
+            // the open page, but that page stays valid after the claim, and
+            // every claim adds clan reputation. So the claim re-checks what
+            // offered it.
             "HeroReceive" => {
+                let page = claim_page(ctx);
+                if page != RECEIVE_HERO_PAGE {
+                    return Some(page.into());
+                }
                 crate::game_loop::olympiad::claim_hero(ctx.world, ctx.player);
                 None
             }

@@ -865,6 +865,11 @@ history (`_match`), the rest of `Hero.java` (diary loading and reset, words
 saved on shutdown, boss kills in the diary, all-time `heroes` rows, hero
 items taken at the round end) and dropped `olympiad_nobles.competitions_done_week`.
 
+Different from CT_0: the Monument of Heroes' `HeroReceive` re-checks the
+`HeroClaim` conditions (crowned, unclaimed, main class, level 76). CT_0 claims
+with no check, and its `receive_hero.htm` stays a valid page after the claim,
+so every repeat added `HeroPoints` clan reputation.
+
 ## Sent-link validation
 
 CT_0's html action cache is ported (`game_loop::helpers::html`): every page

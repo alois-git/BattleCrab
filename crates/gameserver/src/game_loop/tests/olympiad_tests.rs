@@ -1244,6 +1244,30 @@ fn monument_hero_claim_needs_level_76() {
     assert!(world.olympiad.is_hero(100), "the crown is claimed");
 }
 
+/// `receive_hero.htm` stays open after the claim and keeps its button valid,
+/// and every claim pays the clan: a second `HeroReceive` must pay nothing.
+#[test]
+fn monument_hero_receive_cannot_be_repeated() {
+    let (mut world, _db, _l, mut rx) = monument_world();
+    world.olympiad.heroes.push((100, 2));
+    set_level_class(&mut world, 100, 76, 2);
+    let clan_id = hero_clan(&mut world, 100, 5);
+    world
+        .objects
+        .add_components(&100, crate::model::components::player::LastFolkNpc(701));
+    bypass_from_open_page(&mut world, 1, "npc_701_Quest MonumentOfHeroes HeroClaim");
+    drain(&mut rx);
+
+    let receive = bypass_body("Script MonumentOfHeroes HeroReceive");
+    handle_request_bypass_to_server(&mut world, 1, &receive);
+    assert!(world.olympiad.is_hero(100), "the crown is claimed");
+    let reputation = world.clans[&clan_id].reputation_score;
+    assert_eq!(reputation, world.cfg.feature.hero_points);
+
+    handle_request_bypass_to_server(&mut world, 1, &receive);
+    assert_eq!(world.clans[&clan_id].reputation_score, reputation, "no second payment");
+}
+
 
 #[test]
 fn hero_diary_window_renders_with_the_deed_list() {
