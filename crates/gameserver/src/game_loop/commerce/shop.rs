@@ -524,7 +524,7 @@ pub(crate) fn handle_request_buy_item(world: &mut World, client_id: u32, body: &
 /// targeted merchant for adena (reference price / 2 each). The buy-list gate is
 /// skipped (a merchant buys anything sellable); the sellable gate is Java's
 /// `Item.isSellable` — the `is_sellable` template flag (which already covers
-/// adena and this dist's quest items) plus unaugmented — and equipped items
+/// adena and this dist's quest items) plus the `AltAllowAugmentTrade` augment leg — and equipped items
 /// are refused. Sold items move to the `Refund` container (Java
 /// `Config.ALLOW_REFUND`, on for this dist; Interlude has no buy-back window, so
 /// the container is never shown).
@@ -581,7 +581,11 @@ pub(crate) fn handle_request_sell_item(world: &mut World, client_id: u32, body: 
         let unit_price = t.map(|t| t.sell_price()).unwrap_or(0);
         let quest = t.map(|t| t.is_quest_item).unwrap_or(false);
         let sellable = t.map(|t| t.is_sellable).unwrap_or(false);
-        if equipped || quest || !sellable || inst.is_augmented() {
+        if equipped
+            || quest
+            || !sellable
+            || !crate::game_loop::items::augment_trade_allowed(world, &inst)
+        {
             continue;
         }
         let sell = count.min(inst.count);

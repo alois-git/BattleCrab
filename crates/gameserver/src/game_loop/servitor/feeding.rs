@@ -272,6 +272,14 @@ pub(crate) fn handle_give_item_to_pet(world: &mut World, client_id: u32, body: &
         );
         return;
     }
+    // CT_0: an augmented item is silently refused.
+    if world
+        .objects
+        .get_component::<crate::model::inventory::Inventory>(&owner)
+        .is_some_and(|inv| inv.is_augmented(object_id))
+    {
+        return;
+    }
     let count = amount.min(held);
     let changes = world
         .objects

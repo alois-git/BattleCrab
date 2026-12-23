@@ -34,3 +34,13 @@ pub(crate) use shots::{
     auto_shots, charge_fish_shot, charge_shot, handle_request_auto_soul_shot, recharge_shots,
     remove_auto_shot,
 };
+
+/// The augment leg of CT_0 `Item.isTradeable()`, `isSellable()` and
+/// `isDropable()`: an augmented item passes only under `AltAllowAugmentTrade`
+/// (CT_0 default False). The template's own flag is checked first.
+pub(crate) fn augment_trade_allowed(
+    world: &crate::world::World,
+    item: &crate::model::inventory::ItemInstance,
+) -> bool {
+    !item.is_augmented() || world.cfg.character.alt_allow_augment_trade
+}

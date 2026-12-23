@@ -42,7 +42,13 @@ fn option_buff_id(option_id: i32) -> i32 {
 
 /// Java `VariationInstance.applyBonus` — fold both options of a newly equipped
 /// augmented item into the wearer. No-op for an unaugmented item.
+///
+/// Java's `AugmentationStatBoni._active` guard ("make sure the bonuses are not
+/// applied twice"): an item whose bonus is already on is left alone.
 pub(crate) fn apply_item_options(world: &mut World, player_oid: i32, item_object_id: i32) {
+    if item_bonus_active(world, player_oid, item_object_id) {
+        return;
+    }
     for option_id in option_ids_of(world, player_oid, item_object_id) {
         apply_option(world, player_oid, option_id);
     }
@@ -77,7 +83,13 @@ pub(crate) fn apply_equipped_item_options(world: &mut World, player_oid: i32) {
 /// Reads the ids off the instance **in the bag**, so this only works while the
 /// item is still there. A destroyed item is already gone by the time anything
 /// can react to it — use [`remove_option_ids`] with ids captured beforehand.
+///
+/// Guarded like Java's `removeBonus` ("make sure the bonuses are not removed
+/// twice"): an item whose bonus is off is left alone.
 pub(crate) fn remove_item_options(world: &mut World, player_oid: i32, item_object_id: i32) {
+    if !item_bonus_active(world, player_oid, item_object_id) {
+        return;
+    }
     remove_option_ids(
         world,
         player_oid,
@@ -96,6 +108,33 @@ pub(crate) fn remove_option_ids(world: &mut World, player_oid: i32, option_ids: 
     for &option_id in option_ids.iter().filter(|&&id| id != 0) {
         remove_option(world, player_oid, option_id);
     }
+}
+
+/// Whether any part of the item's augment bonus is on the player: an option's
+/// stat buff, active skill or trigger. Java keeps an `_active` flag per
+/// augmentation; the port reads the applied state instead.
+fn item_bonus_active(world: &World, player_oid: i32, item_object_id: i32) -> bool {
+    let buffs = world
+        .objects
+        .get_component::<crate::model::components::skills::Buffs>(&player_oid);
+    let skills = world.objects.get_component::<OptionSkills>(&player_oid);
+    let triggers = world.objects.get_component::<OptionTriggers>(&player_oid);
+    option_ids_of(world, player_oid, item_object_id)
+        .into_iter()
+        .any(|option_id| {
+            let buff_id = option_buff_id(option_id);
+            buffs.is_some_and(|b| b.0.iter().any(|x| x.skill_id == buff_id))
+                || world.data.options.get(option_id).is_some_and(|entry| {
+                    entry
+                        .active_skills
+                        .iter()
+                        .any(|(id, _)| skills.is_some_and(|s| s.0.contains_key(id)))
+                        || entry
+                            .triggers
+                            .iter()
+                            .any(|t| triggers.is_some_and(|r| r.0.contains_key(&t.skill_id)))
+                })
+        })
 }
 
 /// The two option ids of an inventory instance, empty when it isn't augmented.

@@ -58,7 +58,12 @@ fn open_manage_kind(world: &mut World, client_id: u32, packaged: bool) {
         .unequipped_with_templates(&world.data.item_data)
         // Java `TradeList.addItem` (behind `PrivateStoreManageListSell`)
         // refuses untradable items — bound items never reach the window.
-        .filter(|(_, t)| !t.is_quest_item && t.is_tradable() && t.price > 0)
+        .filter(|(it, t)| {
+            !t.is_quest_item
+                && t.is_tradable()
+                && crate::game_loop::items::augment_trade_allowed(world, it)
+                && t.price > 0
+        })
         .filter_map(|(it, t)| {
             // CT_0 `TradeList.adjustAvailableItem`: a stackable already in the
             // store is offered net of the stored amount (and dropped when
@@ -198,6 +203,7 @@ pub(crate) fn handle_set_list(world: &mut World, client_id: u32, body: &[u8]) {
                 .item_data
                 .get(inst.item_id)
                 .is_some_and(|t| t.is_quest_item || !t.is_tradable())
+            || !crate::game_loop::items::augment_trade_allowed(world, inst)
         {
             continue;
         }
@@ -530,7 +536,11 @@ fn send_manage_buy_window(world: &mut World, client_id: u32) {
             .filter(|it| it.item_id != crate::data::item_data::ADENA_ID)
             .filter_map(|it| {
                 let t = world.data.item_data.get(it.item_id)?;
-                (!t.is_quest_item && t.is_tradable() && seen.insert(it.item_id)).then_some(
+                (!t.is_quest_item
+                    && t.is_tradable()
+                    && crate::game_loop::items::augment_trade_allowed(world, it)
+                    && seen.insert(it.item_id))
+                .then_some(
                     StoreLine {
                         item: *it,
                         template: t,
@@ -800,6 +810,8 @@ pub(crate) fn handle_store_sell(world: &mut World, client_id: u32, body: &[u8]) 
                     .iter()
                     .find(|it| it.object_id == line.object_id && it.item_id == line.item_id)
                     .filter(|it| inv.paperdoll_slot_of(it.object_id).is_none())
+                    // `oldItem.isTradeable()`'s augment leg.
+                    .filter(|it| crate::game_loop::items::augment_trade_allowed(world, it))
                     .map(|it| it.count)
             })
             .unwrap_or(0);

@@ -25,6 +25,14 @@ fn augment_world(
     world.id_pool = 0x4000_0000..0x4000_0200;
     let mut rx = ingame_player_access(&mut world, 1, PLAYER, 0);
     set_level(&mut world, PLAYER, 46);
+    // A level-46 character's B-grade expertise: an augment bonus only works
+    // within it (CT_0 `refreshExpertisePenalty`).
+    world
+        .objects
+        .get_component_mut::<crate::model::components::skills::SkillBook>(&PLAYER)
+        .unwrap()
+        .0
+        .insert(239, 3);
     inventory::add_inventory_item(&mut world, PLAYER, LONGSWORD, 1).unwrap();
     inventory::add_inventory_item(&mut world, PLAYER, LIFE_STONE_46, 1).unwrap();
     inventory::add_inventory_item(&mut world, PLAYER, GEMSTONE_D, gemstones).unwrap();

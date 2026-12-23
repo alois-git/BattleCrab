@@ -727,7 +727,46 @@ pub(crate) async fn count_characters(db: &DatabaseConnection, account: &str) -> 
     }
     (count, del_times)
 }
+/// CT_0 `GameClient.deleteCharByObjId`: the character's rows in every table
+/// that keeps them, its items' augmentations and pets included, then the
+/// character itself (`mods_wedding` is not in this schema).
 pub(crate) async fn delete_char(db: &DatabaseConnection, char_id: i32) {
+    use models::sea_orm::{ConnectionTrait, Statement};
+    let id = char_id;
+    let statements = [
+        format!(r#"DELETE FROM character_contacts WHERE "charId" = {id} OR "contactId" = {id}"#),
+        format!(r#"DELETE FROM character_friends WHERE "charId" = {id} OR "friendId" = {id}"#),
+        format!(r#"DELETE FROM character_hennas WHERE "charId" = {id}"#),
+        format!(r#"DELETE FROM character_macroses WHERE "charId" = {id}"#),
+        format!(r#"DELETE FROM character_quests WHERE "charId" = {id}"#),
+        format!(r#"DELETE FROM character_recipebook WHERE "charId" = {id}"#),
+        format!(r#"DELETE FROM character_shortcuts WHERE "charId" = {id}"#),
+        format!(r#"DELETE FROM character_skills WHERE "charId" = {id}"#),
+        format!(r#"DELETE FROM character_skills_save WHERE "charId" = {id}"#),
+        format!(r#"DELETE FROM character_subclasses WHERE "charId" = {id}"#),
+        format!(r#"DELETE FROM character_summons WHERE "ownerId" = {id}"#),
+        format!(r#"DELETE FROM heroes WHERE "charId" = {id}"#),
+        format!(r#"DELETE FROM olympiad_nobles WHERE "charId" = {id}"#),
+        format!(r#"DELETE FROM seven_signs WHERE "charId" = {id}"#),
+        format!(
+            "DELETE FROM pets WHERE item_obj_id IN (SELECT object_id FROM items WHERE owner_id = {id})"
+        ),
+        format!(
+            r#"DELETE FROM item_augmentations WHERE "itemId" IN (SELECT object_id FROM items WHERE owner_id = {id})"#
+        ),
+        format!("DELETE FROM items WHERE owner_id = {id}"),
+        format!("DELETE FROM merchant_lease WHERE player_id = {id}"),
+        format!(r#"DELETE FROM character_raid_points WHERE "charId" = {id}"#),
+        format!(r#"DELETE FROM character_recommends WHERE "charId" = {id} OR target_id = {id}"#),
+        format!(r#"DELETE FROM character_instance_time WHERE "charId" = {id}"#),
+        format!(r#"DELETE FROM character_variables WHERE "charId" = {id}"#),
+    ];
+    let backend = db.get_database_backend();
+    for sql in statements {
+        if let Err(e) = db.execute_raw(Statement::from_string(backend, sql)).await {
+            warn!("DB thread: delete_char({char_id}) failed: {e}");
+        }
+    }
     if let Err(e) = entity::characters::Entity::delete_by_id(char_id)
         .exec(db)
         .await

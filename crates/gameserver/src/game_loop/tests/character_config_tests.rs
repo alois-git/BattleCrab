@@ -276,7 +276,7 @@ fn the_enchant_and_augment_keys_parse_to_the_shipped_values() {
     assert!(c.over_enchant_protection);
     assert_eq!(c.over_enchant_punishment, IllegalActionPunishment::Jail);
     assert!(!c.alt_allow_augment_pvp_items);
-    assert!(c.alt_allow_augment_trade);
+    assert!(!c.alt_allow_augment_trade);
     assert!(c.alt_allow_augment_destroy);
     assert!(
         c.enchant_black_list.len() >= 19,

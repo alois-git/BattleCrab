@@ -1137,6 +1137,8 @@ pub(crate) fn on_die_drop_item(world: &mut World, victim_oid: i32, killer_oid: i
         .map(|inv| {
             inv.items()
                 .iter()
+                // `isDropable()`'s augment leg (`AltAllowAugmentTrade`).
+                .filter(|i| crate::game_loop::items::augment_trade_allowed(world, i))
                 .map(|i| {
                     (
                         i.object_id,
