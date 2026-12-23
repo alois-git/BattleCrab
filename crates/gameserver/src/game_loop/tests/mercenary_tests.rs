@@ -39,6 +39,7 @@ fn siege_zone(castle_id: i32) -> Zone {
         },
         castle_id,
         clan_hall_id: 0,
+        town_id: 0,
         effect: None,
         damage: None,
         swamp: None,

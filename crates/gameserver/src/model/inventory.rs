@@ -1321,23 +1321,89 @@ impl PetInventory {
 /// the account-package warehouse other characters send items *to*. Like
 /// [`Warehouse`] it's a flat, per-owner container persisted in the player's
 /// `items` rows (`loc="FREIGHT"`, `owner_id` = char id).
+///
+/// The second field is CT_0's per-package location (`items.loc_data`): the
+/// freight location of the warehouse it was sent from (a town id, or the
+/// keeper's NPC id outside towns; 0 = collectable anywhere), by object id.
 #[derive(Debug, Clone, Default, bevy_ecs::component::Component)]
-pub struct Freight(pub Inventory);
+pub struct Freight(pub Inventory, pub std::collections::HashMap<i32, i32>);
 
 impl Freight {
     /// Build from the character's `FREIGHT`-location item rows.
     pub fn from_rows(rows: &[ItemRow]) -> Self {
-        Self(Inventory::from_rows(rows))
+        let locations = rows
+            .iter()
+            .filter(|r| r.loc_data != 0)
+            .map(|r| (r.object_id, r.loc_data))
+            .collect();
+        Self(Inventory::from_rows(rows), locations)
     }
 
-    /// Serialize to `items` rows with `loc="FREIGHT"`.
+    /// Serialize to `items` rows with `loc="FREIGHT"` and each package's
+    /// location in `loc_data`.
     pub fn to_rows(&self) -> Vec<ItemRow> {
         let mut rows = self.0.to_rows();
         for r in &mut rows {
             r.loc = "FREIGHT".to_string();
-            r.loc_data = 0;
+            r.loc_data = self.location_of(r.object_id);
         }
         rows
+    }
+
+    /// The warehouse location package `object_id` waits at (0 = anywhere).
+    pub fn location_of(&self, object_id: i32) -> i32 {
+        self.1.get(&object_id).copied().unwrap_or(0)
+    }
+
+    /// CT_0 `PlayerFreight.isCollectableAt`: a package is collected at the
+    /// warehouse it was sent from; a package with no location, or a lookup
+    /// with no known warehouse, matches anywhere.
+    pub fn is_collectable_at(&self, object_id: i32, location: i32) -> bool {
+        let at = self.location_of(object_id);
+        location == 0 || at == 0 || at == location
+    }
+
+    /// CT_0 `PlayerFreight.hasPackagesAt`.
+    pub fn has_packages_at(&self, location: i32) -> bool {
+        self.0
+            .items()
+            .iter()
+            .any(|i| self.is_collectable_at(i.object_id, location))
+    }
+
+    /// Add a package sent from `location`. A stackable item joins a stack
+    /// only at the same location (CT_0 `getItemByItemId` with a sending
+    /// location).
+    #[allow(clippy::too_many_arguments)]
+    pub fn insert_at(
+        &mut self,
+        catalog: &ItemData,
+        object_id: i32,
+        item_id: i32,
+        count: i64,
+        enchant: i32,
+        mana: i32,
+        location: i32,
+    ) {
+        let stackable = catalog.get(item_id).is_some_and(|t| t.is_stackable);
+        if stackable
+            && let Some(existing) = self
+                .0
+                .items
+                .iter_mut()
+                .find(|i| i.item_id == item_id && self.1.get(&i.object_id).copied().unwrap_or(0) == location)
+        {
+            existing.count += count;
+            return;
+        }
+        self.0.load_settled = false;
+        let mut inst = ItemInstance::new(object_id, item_id, count);
+        inst.enchant_level = enchant;
+        inst.mana_left = mana;
+        self.0.items.push(inst);
+        if location != 0 {
+            self.1.insert(object_id, location);
+        }
     }
 
     /// Current item count (Java `ItemContainer.getSize`).

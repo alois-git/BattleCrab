@@ -31,6 +31,7 @@ fn zone_at_origin(kind: ZoneKind, mother_tree: Option<MotherTreeParams>) -> Zone
         },
         castle_id: 0,
         clan_hall_id: 0,
+        town_id: 0,
         effect: None,
         damage: None,
         swamp: None,

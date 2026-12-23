@@ -426,6 +426,7 @@ fn tax_zone_npc_wears_owner_crest_when_display_is_on() {
         },
         castle_id,
         clan_hall_id: 0,
+        town_id: 0,
         effect: None,
         damage: None,
         swamp: None,

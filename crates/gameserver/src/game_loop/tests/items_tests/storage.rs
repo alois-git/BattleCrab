@@ -199,6 +199,57 @@ fn freight_withdraw_and_persist() {
     );
 }
 
+/// CT_0 `PlayerFreight.isCollectableAt`: a package waits at the warehouse it
+/// was sent from (outside a town, the keeper's NPC id). Elsewhere the window
+/// refuses with `THE_PACKAGE_THAT_ARRIVED_IS_IN_ANOTHER_WAREHOUSE`; at the
+/// right keeper only its packages are listed, and the location survives a save.
+#[test]
+fn freight_packages_are_collected_where_they_were_sent() {
+    use crate::model::components::player::LastFolkNpc;
+    use crate::model::inventory::Freight;
+    const KEEPER: i32 = 0x2000_0001;
+    const KEEPER_NPC: i32 = 30_080;
+    let (mut world, ..) = admin_world();
+    world.data.item_data = dist::items_owned();
+    world.id_pool = 0x4000_0000..0x4000_0100;
+    let mut rx = ingame_player_access(&mut world, 1, 9600, 0);
+    add_test_npc(&mut world, KEEPER, KEEPER_NPC, "Warehouse", 20, 60, 0, 0);
+    world.objects.add_components(&9600, LastFolkNpc(KEEPER));
+    drain(&mut rx);
+
+    let elsewhere = world.alloc_object_id().unwrap();
+    {
+        let World { objects, data, .. } = &mut world;
+        let freight = objects.get_component_mut::<Freight>(&9600).unwrap();
+        freight.insert_at(&data.item_data, elsewhere, 57, 300, 0, -1, 99_999);
+    }
+    warehouse::open_freight_withdraw(&mut world, 1);
+    assert!(has_system_message(
+        &drain(&mut rx),
+        server_packets::sm_ids::THE_PACKAGE_THAT_ARRIVED_IS_IN_ANOTHER_WAREHOUSE
+    ));
+
+    let here = world.alloc_object_id().unwrap();
+    {
+        let World { objects, data, .. } = &mut world;
+        let freight = objects.get_component_mut::<Freight>(&9600).unwrap();
+        // Adena sent from another warehouse does not join the first stack.
+        freight.insert_at(&data.item_data, here, 57, 50, 0, -1, KEEPER_NPC);
+        assert_eq!(freight.0.items().len(), 2, "one stack per location");
+    }
+    warehouse::open_freight_withdraw(&mut world, 1);
+    let list = drain(&mut rx)
+        .into_iter()
+        .find(|p| p[0] == server_packets::opcodes::WAREHOUSE_WITHDRAW_LIST)
+        .expect("withdraw list");
+    // whType (h), adena (d), count (h).
+    assert_eq!(i16::from_le_bytes([list[7], list[8]]), 1, "only the package sent from here");
+
+    let save = build_save_data(&world, 9600).expect("save");
+    let row = save.items.iter().find(|r| r.object_id == elsewhere).unwrap();
+    assert_eq!((row.loc.as_str(), row.loc_data), ("FREIGHT", 99_999));
+}
+
 /// **Freighting items to another character on the account.** `package_deposit`
 /// offers the account's other characters, the send window lists only
 /// `is_freightable` items, and the send itself charges `FreightPrice` per slot

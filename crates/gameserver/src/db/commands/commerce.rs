@@ -57,7 +57,7 @@ pub(super) async fn add_freight_items(
                 count: Set(it.count),
                 enchant_level: Set(Some(it.enchant_level)),
                 loc: Set(Some("FREIGHT".to_string())),
-                loc_data: Set(Some(0)),
+                loc_data: Set(Some(it.location)),
                 custom_type1: Set(Some(0)),
                 custom_type2: Set(Some(0)),
                 mana_left: Set(-1),

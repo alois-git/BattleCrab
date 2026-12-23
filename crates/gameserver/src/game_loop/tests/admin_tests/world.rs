@@ -798,6 +798,7 @@ fn zone_visual_outlines_the_zone_and_clears_it_again() {
         },
         castle_id: 0,
         clan_hall_id: 0,
+        town_id: 0,
         effect: None,
         damage: None,
         swamp: None,

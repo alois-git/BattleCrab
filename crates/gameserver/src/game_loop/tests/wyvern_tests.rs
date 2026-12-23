@@ -300,6 +300,7 @@ fn insert_square_zone(world: &mut World, kind: ZoneKind, castle_id: i32, clan_ha
         },
         castle_id,
         clan_hall_id,
+        town_id: 0,
         effect: None,
         damage: None,
         swamp: None,

@@ -825,6 +825,7 @@ fn a_headquarters_needs_an_hq_zone() {
             },
             castle_id,
             clan_hall_id: 0,
+            town_id: 0,
             effect: None,
             damage: None,
             swamp: None,

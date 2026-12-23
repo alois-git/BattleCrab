@@ -1035,6 +1035,7 @@ fn insert_tax_zone_for(world: &mut World, castle_id: i32) {
         territory: test_territory(),
         castle_id,
         clan_hall_id: 0,
+        town_id: 0,
         effect: None,
         damage: None,
         swamp: None,

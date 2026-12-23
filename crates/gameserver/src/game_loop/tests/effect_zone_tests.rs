@@ -84,6 +84,7 @@ fn insert_effect_zone(world: &mut World, p: EffectZoneParams) {
         territory: test_territory(),
         castle_id: 0,
         clan_hall_id: 0,
+        town_id: 0,
         effect: Some(p),
         damage: None,
         swamp: None,

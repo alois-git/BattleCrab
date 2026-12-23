@@ -106,6 +106,8 @@ pub struct FreightItemRow {
     pub item_id: i32,
     pub count: i64,
     pub enchant_level: i32,
+    /// The freight location it was sent from (`items.loc_data`).
+    pub location: i32,
 }
 
 /// One `castle_manor_production` row — a seed the manor sells.
