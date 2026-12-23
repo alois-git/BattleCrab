@@ -145,11 +145,14 @@ pub(crate) fn revalidate_zone(world: &mut World, object_id: i32, force: bool) {
     // when it actually changed, recompute the speeds and rebroadcast UserInfo
     // (Java's `broadcastUserInfo()` on both edges). The mask bit answers the
     // common "not in any swamp" case without the per-zone walk.
-    let swamp = if new_mask & crate::data::zone_data::ZoneKind::Swamp.bit() != 0 {
-        super::effect_zones::swamp_multiplier_at(world, object_id)
+    let active_swamp = if new_mask & crate::data::zone_data::ZoneKind::Swamp.bit() != 0 {
+        super::effect_zones::active_swamp_at(world, object_id)
     } else {
-        1.0
+        None
     };
+    let swamp = active_swamp.map_or(1.0, |p| p.move_bonus);
+    let swamp_event_id = active_swamp.map_or(0, |p| p.event_id);
+    update_swamp_event_trigger(world, object_id, swamp_event_id);
     let swamp_changed = world
         .objects
         .get_component::<Speeds>(&object_id)
@@ -406,4 +409,46 @@ pub(crate) fn in_zone(world: &World, object_id: i32, zone_kind: ZoneKind) -> boo
             .zones_at(p.x, p.y, p.z)
             .any(|z| z.kind == zone_kind)
     })
+}
+
+/// The swamp emitter a player was last shown (CT_0 `SwampZone` `eventId`).
+#[derive(bevy_ecs::component::Component, Debug, Clone, Copy)]
+pub(crate) struct ShownSwampEvent(pub i32);
+
+/// CT_0 `SwampZone.onEnter`/`onExit`: a player slowed by a swamp with an
+/// `eventId` gets `OnEventTrigger(eventId, true)`, and `false` once out.
+fn update_swamp_event_trigger(world: &mut World, object_id: i32, event_id: i32) {
+    if world
+        .objects
+        .get_component::<crate::model::Player>(&object_id)
+        .is_none()
+    {
+        return;
+    }
+    let shown = world
+        .objects
+        .get_component::<ShownSwampEvent>(&object_id)
+        .map_or(0, |s| s.0);
+    if shown == event_id {
+        return;
+    }
+    if shown > 0 {
+        crate::game_loop::helpers::send_to_player(
+            world,
+            object_id,
+            crate::network::enter_world::event_trigger(shown, false),
+        );
+    }
+    if event_id > 0 {
+        crate::game_loop::helpers::send_to_player(
+            world,
+            object_id,
+            crate::network::enter_world::event_trigger(event_id, true),
+        );
+        world
+            .objects
+            .add_components(&object_id, ShownSwampEvent(event_id));
+    } else {
+        world.objects.remove_component::<ShownSwampEvent>(&object_id);
+    }
 }
