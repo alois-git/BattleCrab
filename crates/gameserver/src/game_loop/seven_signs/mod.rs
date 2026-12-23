@@ -546,6 +546,15 @@ pub(crate) fn save_player(world: &World, char_id: i32) {
     let _ = world.db.send(DbCommand::SaveSevenSignsPlayers { players });
 }
 
+/// Java `setPlayerInfo`'s INSERT, for a player signing up the first time.
+pub(crate) fn insert_player(world: &World, char_id: i32) {
+    let Some(player) = world.seven_signs.players.get(&char_id) else {
+        return;
+    };
+    let player = player_row(char_id, player);
+    let _ = world.db.send(DbCommand::InsertSevenSignsPlayer { player });
+}
+
 fn player_row(char_id: i32, player: &SignsPlayer) -> entity::seven_signs::Model {
     entity::seven_signs::Model {
         char_id,

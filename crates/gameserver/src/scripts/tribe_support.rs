@@ -117,7 +117,7 @@ fn on_event(ctx: &mut QuestCtx, tribe: &Tribe, event: &str) -> Option<String> {
     if let Ok(n) = event.parse::<usize>() {
         if (1..=BUFFS.len()).contains(&n) {
             let (skill_id, cost) = BUFFS[n - 1];
-            if ctx.take_items(tribe.currency, cost) {
+            if ctx.take_exactly(tribe.currency, cost) {
                 cast_buff(ctx, skill_id);
                 return None;
             }

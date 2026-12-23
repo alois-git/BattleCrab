@@ -571,6 +571,31 @@ fn two_items_for_one_slot_are_refused() {
     assert_eq!(adena_of(&world, 3001), before, "nothing charged");
 }
 
+/// **A try-on the player can only partly pay is refused**, and takes nothing
+/// (Java `reduceAdena` refuses a shortfall).
+#[test]
+fn a_try_on_short_of_adena_takes_nothing() {
+    let (mut world, mut rx) = preview_world();
+    let before = adena_of(&world, 3001);
+    assert!(before > 0, "the fixture player holds some adena");
+    world.cfg.general.wear_price = i32::try_from(before + 1).unwrap();
+
+    let mut body = vec![cop::REQUEST_PREVIEW_ITEM];
+    body.extend_from_slice(&0i32.to_le_bytes());
+    body.extend_from_slice(&3i32.to_le_bytes());
+    body.extend_from_slice(&1i32.to_le_bytes());
+    body.extend_from_slice(&PREVIEW_CHEST.to_le_bytes());
+    on_packet(&mut world, 1, body);
+
+    let out = drain(&mut rx);
+    assert!(
+        !has_opcode(&out, server_packets::opcodes::SHOP_PREVIEW_INFO),
+        "no outfit sent"
+    );
+    assert!(sm_ids_of(&out).contains(&sm_ids::YOU_DO_NOT_HAVE_ENOUGH_ADENA));
+    assert_eq!(adena_of(&world, 3001), before, "nothing charged");
+}
+
 /// **The try-on wears off after `WearDelay`**, telling the client to redraw
 /// the real outfit.
 #[test]

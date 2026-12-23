@@ -345,7 +345,7 @@ fn join(world: &mut World, priest: &Priest, command: &str, cabal: Cabal) {
         }
     }
     if world.seven_signs.sign_up(player, cabal, seal) {
-        super::save_player(world, player);
+        super::insert_player(world, player);
     }
     if !world.cfg.feature.seven_signs_lazy_update {
         super::save_status(world);

@@ -96,3 +96,43 @@ fn disconnect_stores_ingame_player() {
     assert_eq!(world.objects.count::<Player>(), 0);
     assert!(world.clients.is_empty());
 }
+
+/// A disconnect on the loading screen (after CharacterSelect, before
+/// EnterWorld) stores the character with its subclass skills, hennas and
+/// shortcuts. `store_player` rewrites those tables from the save, so leaving
+/// them out would wipe every subclass.
+#[test]
+fn a_loading_screen_disconnect_keeps_the_subclass_rows() {
+    use crate::model::shortcut::{Shortcut, ShortcutType};
+    let (mut world, _db_tx, mut db_rx, _link_rx) = test_world();
+    let mut bundle = Player::from_char(&world.data, &dummy_char(5004, "P5004"));
+    let shortcut = Shortcut {
+        slot: 1,
+        page: 0,
+        kind: ShortcutType::Skill,
+        id: 56,
+        level: 1,
+        character_type: 1,
+        shared_reuse_group: -1,
+    };
+    // Playing subclass 1; the base class (0) is banked.
+    bundle.player.class_index = 1;
+    bundle.player.skills_by_index.insert(0, vec![(3, 2, 0)]);
+    bundle.player.hennas_by_index.insert(0, vec![(1, 42)]);
+    bundle.player.shortcuts_by_index.insert(0, vec![shortcut]);
+    let (out_tx, _out_rx) = tokio::sync::mpsc::unbounded_channel();
+    let s = get_test_session(1, out_tx, bundle);
+    world
+        .clients
+        .insert(1, ClientSession::Entering(Box::new(s)));
+
+    on_disconnect(&mut world, 1);
+
+    let save = expect_store_player(&mut db_rx);
+    assert_eq!(save.base.object_id, 5004);
+    assert_eq!(save.class_index, 1, "the rows of the class being played");
+    assert_eq!(save.skills_by_index.get(&0), Some(&vec![(3, 2, 0)]));
+    assert_eq!(save.hennas_by_index.get(&0), Some(&vec![(1, 42)]));
+    assert_eq!(save.shortcuts_by_index.get(&0), Some(&vec![shortcut]));
+    assert!(world.clients.is_empty());
+}

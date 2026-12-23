@@ -240,7 +240,13 @@ pub(crate) fn resolve_initial_shortcuts(
     (shortcuts, macros)
 }
 
+/// `CharDeleteFail` reasons (Java `CharDeleteFail.REASON_*`).
+const DELETE_FAIL_CLAN_MEMBER: i32 = 2;
+const DELETE_FAIL_CLAN_LEADER: i32 = 3;
+
 /// Port of `CharacterDelete.runImpl`: mark the slot's character for deletion.
+/// Like CT_0 `GameClient.markToDeleteChar`, a clan leader or member must leave
+/// the clan first; the refusal re-sends the character list, as Java does.
 pub(crate) fn handle_character_delete(world: &mut World, client_id: u32, body: &[u8]) {
     let Some(slot) = cp::session::read_char_slot(body) else {
         return;
@@ -256,6 +262,26 @@ pub(crate) fn handle_character_delete(world: &mut World, client_id: u32, body: &
         return;
     };
     let (char_id, account, char_name) = (chr.object_id, s.account().to_string(), chr.name.clone());
+    // The live clan roster, not the lobby list's `clan_id`, which is as old as
+    // the login and misses a kick or a disbanded clan since then.
+    let clan_refusal = world
+        .clans
+        .values()
+        .find(|clan| clan.member(char_id).is_some())
+        .map(|clan| {
+            if clan.leader_id == char_id {
+                DELETE_FAIL_CLAN_LEADER
+            } else {
+                DELETE_FAIL_CLAN_MEMBER
+            }
+        });
+    if let Some(reason) = clan_refusal {
+        s.send(server_packets::char_delete_fail(reason));
+        let _ = world
+            .db
+            .send(db::DbCommand::LoadCharacters { client_id, account });
+        return;
+    }
     s.send(server_packets::char_delete_success());
     crate::game_loop::social::char_names::on_character_deleted(world, &char_name);
     if world.delete_days == 0 {

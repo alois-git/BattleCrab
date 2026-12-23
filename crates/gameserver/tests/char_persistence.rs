@@ -1822,3 +1822,48 @@ async fn castle_tax_and_functions_survive_a_restart() {
         .unwrap();
     test_db.remove().await;
 }
+
+/// CT_0 `saveSevenSignsData` UPDATEs and only `setPlayerInfo` INSERTs: the
+/// periodic save of a player whose row is gone (the character was deleted)
+/// must not bring the row back, or it would count as a cabal member again
+/// after the next restart.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn the_seven_signs_save_never_recreates_a_deleted_row() {
+    use models::entity::seven_signs;
+    use models::sea_orm::EntityTrait;
+    let test_db = commons::db::testing::TestDb::new("ssqsave").await;
+    let url = test_db.url.clone();
+    migrate(&url).await;
+
+    let row = |char_id: i32, contribution_score: i64| seven_signs::Model {
+        char_id,
+        cabal: "dawn".into(),
+        seal: 1,
+        red_stones: 0,
+        green_stones: 0,
+        blue_stones: 0,
+        ancient_adena_amount: 0,
+        contribution_score,
+    };
+    let (cmd_tx, _event_rx, handle, _) = boot_db_thread(&url);
+    cmd_tx
+        .send(DbCommand::InsertSevenSignsPlayer { player: row(1, 0) })
+        .unwrap();
+    // Character 2 signed up once, but its row was deleted with it.
+    cmd_tx
+        .send(DbCommand::SaveSevenSignsPlayers {
+            players: vec![row(1, 50), row(2, 70)],
+        })
+        .unwrap();
+    cmd_tx.send(DbCommand::Shutdown).unwrap();
+    tokio::task::spawn_blocking(move || handle.join())
+        .await
+        .unwrap()
+        .unwrap();
+
+    let db = commons::db::connect(&url, 1).await.unwrap();
+    let rows = seven_signs::Entity::find().all(&db).await.unwrap();
+    db.close().await.unwrap();
+    assert_eq!(rows, vec![row(1, 50)], "the live row is updated, no row for 2");
+    test_db.remove().await;
+}

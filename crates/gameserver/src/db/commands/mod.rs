@@ -434,6 +434,9 @@ pub(crate) async fn run(
                 .await
             }
             DbCommand::SaveSevenSignsStatus { status } => seven_signs::save_status(&db, status).await,
+            DbCommand::InsertSevenSignsPlayer { player } => {
+                seven_signs::insert_player(&db, player).await
+            }
             DbCommand::SaveSevenSignsPlayers { players } => {
                 seven_signs::save_players(&db, players).await
             }

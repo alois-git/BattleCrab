@@ -746,7 +746,7 @@ pub(crate) fn handle_request_preview_item(world: &mut World, client_id: u32, bod
     }
 
     // "a Try On is not Free".
-    if total_price > 0 && !inventory::take_items(world, client_id, player, ADENA_ID, total_price) {
+    if !inventory::take_exactly(world, client_id, player, ADENA_ID, total_price) {
         send_sm_and_action_failed(world, client_id, sm_ids::YOU_DO_NOT_HAVE_ENOUGH_ADENA, &[]);
         return;
     }

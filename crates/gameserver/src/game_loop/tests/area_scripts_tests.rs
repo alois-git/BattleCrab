@@ -548,8 +548,8 @@ fn give_test_item(world: &mut World, player: i32, item_id: i32, count: i64) {
         .add_item(&data.item_data, 8_100_000 + item_id, item_id, count);
 }
 
-/// Asefa trades Buffalo Horns for war buffs: three horns buy Might, an
-/// empty pouch buys nothing.
+/// Asefa trades Buffalo Horns for war buffs: three horns buy Might but not
+/// Haste (six), and an empty pouch buys nothing.
 #[test]
 fn ketra_buffer_charges_horns_for_buffs() {
     let (mut world, _db, _l) = combat_test_world();
@@ -566,6 +566,18 @@ fn ketra_buffer_charges_horns_for_buffs() {
     add_test_npc(&mut world, NPC_OID, ASEFA, "Folk", 70, 100, 0, 0);
     let _rx = ingame_player(&mut world, 1, 5001, 60, 0, 0);
     give_test_item(&mut world, 5001, HORN, 3);
+
+    // Buff 8 = Haste, 6 horns: three are not enough, and all three stay.
+    handle_request_bypass_to_server(
+        &mut world,
+        1,
+        &bypass_body(&format!("npc_{NPC_OID}_Quest KetraOrcSupport 8")),
+    );
+    assert_eq!(item_count(&world, 5001, HORN), 3, "a short purse pays nothing");
+    assert!(
+        world.objects.get_component::<Casting>(&NPC_OID).is_none(),
+        "and buys no buff"
+    );
 
     // Buff 3 = Might, 3 horns.
     handle_request_bypass_to_server(

@@ -4,6 +4,7 @@
 use crate::db;
 use crate::game_loop::clans::clan_of_or_zero;
 use crate::world::World;
+use std::collections::HashMap;
 use tracing::info;
 /// Take the player out of the world and persist them — Java
 /// `Disconnection.storeMe().deleteMe()`. Shared by restart, logout, and
@@ -233,46 +234,23 @@ pub(crate) fn build_save_data(world: &World, object_id: i32) -> Option<db::Playe
         })
         .unwrap_or_default();
 
-    let (mut skills_by_index, mut hennas_by_index, mut shortcuts_by_index, class_index) = world
+    let banked = world
         .objects
         .get_component::<crate::model::Player>(&object_id)
         .map(|p| {
-            (
-                p.skills_by_index.clone(),
-                p.hennas_by_index.clone(),
-                p.shortcuts_by_index.clone(),
-                p.class_index,
+            banked_class_rows(
+                world,
+                p,
+                LiveClassRows {
+                    skills: world.objects.has_component::<SkillBook>(&object_id),
+                    hennas: world
+                        .objects
+                        .has_component::<crate::model::components::skills::HennaSlots>(&object_id),
+                    shortcuts: world.objects.has_component::<Shortcuts>(&object_id),
+                },
             )
         })
         .unwrap_or_default();
-    // Same session-only filter as the active book above, for banked subclass
-    // books.
-    for book in skills_by_index.values_mut() {
-        book.retain(|&(id, _, _)| !world.data.armor_sets.is_armor_set_skill(id));
-    }
-    // The banked maps are a **login-time** snapshot, refreshed only when a
-    // subclass swap banks the outgoing slot (`subclass::do_switch`) — so the
-    // entry for the class currently being played is stale from the moment
-    // anything changes. `store_player` sweeps the child tables and then inserts
-    // *both* lists, so a stale entry silently re-adds whatever the live
-    // component no longer has: the cursed-weapon passive after `//cw_remove`
-    // (`3629` came back with its `MaxCp` pump on the next relog), a skill lost
-    // to a delevel, a cleared henna slot, a deleted shortcut. The live
-    // component is authoritative for the active index — drop the banked copy
-    // whenever that component is actually present (absent, the banked list is
-    // all we have and must survive).
-    if world.objects.has_component::<SkillBook>(&object_id) {
-        skills_by_index.remove(&class_index);
-    }
-    if world
-        .objects
-        .has_component::<crate::model::components::skills::HennaSlots>(&object_id)
-    {
-        hennas_by_index.remove(&class_index);
-    }
-    if world.objects.has_component::<Shortcuts>(&object_id) {
-        shortcuts_by_index.remove(&class_index);
-    }
 
     Some(db::PlayerSaveData {
         // `Config.UPDATE_ITEMS_ON_CHAR_STORE` — Java's `autoSave` gate on
@@ -283,10 +261,10 @@ pub(crate) fn build_save_data(world: &World, object_id: i32) -> Option<db::Playe
         summons,
         items,
         skills,
-        skills_by_index,
-        hennas_by_index,
-        shortcuts_by_index,
-        class_index,
+        skills_by_index: banked.skills_by_index,
+        hennas_by_index: banked.hennas_by_index,
+        shortcuts_by_index: banked.shortcuts_by_index,
+        class_index: banked.class_index,
         hennas,
         recipe_book,
         variables,
@@ -296,6 +274,66 @@ pub(crate) fn build_save_data(world: &World, object_id: i32) -> Option<db::Playe
         skill_reuses,
         skill_buffs,
     })
+}
+
+/// Which of the active class's skills, hennas and shortcuts the save carries
+/// from a live component (and so must not also come from the banked copy).
+pub(super) struct LiveClassRows {
+    pub(super) skills: bool,
+    pub(super) hennas: bool,
+    pub(super) shortcuts: bool,
+}
+
+/// The per-class-index rows of a save: every subclass book banked on the
+/// [`Player`](crate::model::Player), and the index being played.
+#[derive(Default)]
+pub(super) struct BankedClassRows {
+    pub(super) skills_by_index: HashMap<i32, Vec<(i32, i32, i32)>>,
+    pub(super) hennas_by_index: HashMap<i32, Vec<(i32, i32)>>,
+    pub(super) shortcuts_by_index: HashMap<i32, Vec<crate::model::shortcut::Shortcut>>,
+    pub(super) class_index: i32,
+}
+
+/// The banked subclass rows a save must carry. `store_player` deletes every
+/// skill, henna and shortcut row of the character and writes back only what
+/// the save lists, so a save that leaves these out wipes the subclasses.
+///
+/// The banked maps are a login-time snapshot, refreshed only when a subclass
+/// swap banks the outgoing slot (`subclass::do_switch`), so the entry for the
+/// class being played is stale as soon as anything changes. Since both lists
+/// are written, a stale entry would re-add what the live component no longer
+/// has: the cursed-weapon passive after `//cw_remove`, a skill lost to a
+/// delevel, a cleared henna slot, a deleted shortcut. So the banked copy of
+/// the active index is dropped wherever `live` says the save has the live
+/// rows; without them, the banked copy is all there is and is kept.
+pub(super) fn banked_class_rows(
+    world: &World,
+    player: &crate::model::Player,
+    live: LiveClassRows,
+) -> BankedClassRows {
+    let class_index = player.class_index;
+    let mut skills_by_index = player.skills_by_index.clone();
+    let mut hennas_by_index = player.hennas_by_index.clone();
+    let mut shortcuts_by_index = player.shortcuts_by_index.clone();
+    // Armor-set skills are session-only, as in the active book.
+    for book in skills_by_index.values_mut() {
+        book.retain(|&(id, _, _)| !world.data.armor_sets.is_armor_set_skill(id));
+    }
+    if live.skills {
+        skills_by_index.remove(&class_index);
+    }
+    if live.hennas {
+        hennas_by_index.remove(&class_index);
+    }
+    if live.shortcuts {
+        shortcuts_by_index.remove(&class_index);
+    }
+    BankedClassRows {
+        skills_by_index,
+        hennas_by_index,
+        shortcuts_by_index,
+        class_index,
+    }
 }
 
 /// Worn henna dyes → `character_hennas` rows as `(slot 1-3, dye_id)`.
