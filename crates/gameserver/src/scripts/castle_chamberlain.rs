@@ -286,8 +286,7 @@ fn deposit(ctx: &mut QuestCtx, amount: i64) -> Option<String> {
         return Some("chamberlain-21.html".to_string());
     }
     if amount > 0 && amount < ctx.world.cfg.character.max_adena {
-        if ctx.quest_items_count(ADENA_ID) >= amount {
-            ctx.take_items(ADENA_ID, amount);
+        if ctx.take_exactly(ADENA_ID, amount) {
             if let Some(castle_id) = chamberlain_castle_id(ctx.npc_id) {
                 add_to_treasury_no_tax(ctx.world, castle_id, amount);
             }
@@ -538,7 +537,7 @@ fn upgrade_doors_confirm(ctx: &mut QuestCtx, event: &str) -> Option<String> {
                 .replace("%doorlevel%", &current.to_string()),
         );
     }
-    if !ctx.take_items(ADENA_ID, price) {
+    if !ctx.take_exactly(ADENA_ID, price) {
         return Some("chamberlain-09.html".to_string());
     }
     for door_id in doors {
@@ -626,7 +625,7 @@ fn upgrade_trap_confirm<'a>(
                 .replace("%dmglevel%", &current.to_string()),
         );
     }
-    if !ctx.take_items(ADENA_ID, price) {
+    if !ctx.take_exactly(ADENA_ID, price) {
         return Some("chamberlain-09.html".to_string());
     }
     set_trap_upgrade(ctx.world, castle_id, index, level);
@@ -805,7 +804,7 @@ fn set_func<'a>(ctx: &mut QuestCtx, tokens: &mut impl Iterator<Item = &'a str>) 
         return None;
     }
     let lease = function_fee(ctx, func, level);
-    if lease > 0 && !ctx.take_items(ADENA_ID, lease) {
+    if !ctx.take_exactly(ADENA_ID, lease) {
         return Some("chamberlain-09.html".to_string());
     }
     let ratio = function_ratio(ctx, func);
@@ -1039,10 +1038,9 @@ fn manors_cert(ctx: &mut QuestCtx, confirmed: bool) -> Option<String> {
         );
     }
     let total_cost = price * i64::from(bundle);
-    if ctx.quest_items_count(ADENA_ID) < total_cost {
+    if !ctx.take_exactly(ADENA_ID, total_cost) {
         return Some("chamberlain-09.html".to_string());
     }
-    ctx.take_items(ADENA_ID, total_cost);
     ctx.give_items(certificate, i64::from(bundle));
     if let Some(castle) = ctx.world.castle_mut(castle_id) {
         castle.ticket_buy_count = tickets_bought + 1;

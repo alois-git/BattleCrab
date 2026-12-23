@@ -787,6 +787,49 @@ fn trap_upgrade_pays_once_and_remembers_the_level() {
     );
 }
 
+/// A door upgrade the player can only partly pay is refused with the "not
+/// enough adena" page, and takes nothing.
+#[test]
+fn a_door_upgrade_short_of_adena_takes_nothing() {
+    let (mut world, mut rx) = chamberlain_vault_world();
+    own_as_leader(&mut world, GLUDIO, 500);
+    inventory::add_inventory_item(&mut world, 100, ADENA_ID, 1_000);
+    drain(&mut rx);
+
+    chamberlain(&mut world, "upgrade_doors_confirm 1 2 19210001 19210002");
+
+    assert_eq!(adena_of(&world, 100), 1_000, "the purse is untouched");
+    assert_eq!(
+        crate::game_loop::siege::treasury::door_upgrade_ratio(&world, 19210001),
+        1,
+        "and the door is not upgraded"
+    );
+    let page = served_html(&mut rx).unwrap_or_default();
+    assert!(
+        page.contains("do not currently have enough Adena"),
+        "the refusal page is served: {page}"
+    );
+}
+
+/// A castle function the player can only partly pay is not rented, and takes
+/// nothing.
+#[test]
+fn a_castle_function_short_of_adena_takes_nothing() {
+    let (mut world, mut rx) = chamberlain_vault_world();
+    own_as_leader(&mut world, GLUDIO, 500);
+    inventory::add_inventory_item(&mut world, 100, ADENA_ID, 1_000);
+    drain(&mut rx);
+
+    // HP regen level 300 costs 12,000.
+    chamberlain(&mut world, "set_func 2 300");
+
+    assert_eq!(adena_of(&world, 100), 1_000, "the purse is untouched");
+    assert!(
+        castle_function(&world, GLUDIO, FUNC_RESTORE_HP).is_none(),
+        "and nothing is rented"
+    );
+}
+
 /// The regen consumer, Java's integer division included: HP level 300 → ×3,
 /// and the MP levels (40/55) → ×0 — the reference's shipped code zeroes MP
 /// regen inside the castle while the MP function is rented.

@@ -555,6 +555,26 @@ pub(crate) fn take_items(
     true
 }
 
+/// A payment: takes exactly `count` of `item_id`, or nothing when the player
+/// holds fewer. [`take_items`] takes whatever is there and still reports
+/// success, so it must not be used as a payment test. Java pays with
+/// `reduceAdena` / `destroyItemByItemId`, which refuse a shortfall, or checks
+/// the count before its own partial `takeItems`. A price of zero (or less, as
+/// in `reduceAdena`) is paid without taking anything.
+pub(crate) fn take_exactly(
+    world: &mut World,
+    client_id: u32,
+    player: i32,
+    item_id: i32,
+    count: i64,
+) -> bool {
+    if count <= 0 {
+        return true;
+    }
+    count_of(world, player, item_id) >= count
+        && take_items(world, client_id, player, item_id, count)
+}
+
 // ---------------------------------------------------------------------------
 // The inventory-refresh block.
 // ---------------------------------------------------------------------------

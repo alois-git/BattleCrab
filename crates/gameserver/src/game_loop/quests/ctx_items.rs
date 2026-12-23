@@ -5,6 +5,7 @@ use super::QuestCtx;
 use super::add_quest_exp_and_sp;
 use crate::data::item_data::ADENA_ID;
 use crate::game_loop::character::inventory::give_item_with_earned_message;
+use crate::game_loop::character::inventory::take_exactly;
 use crate::game_loop::character::inventory::take_items;
 use crate::model::inventory::Inventory;
 use crate::network::server_packets;
@@ -252,6 +253,18 @@ impl<'w> QuestCtx<'w> {
             return false;
         }
         take_items(self.world, self.client_id, self.player, item_id, count)
+    }
+
+    /// A payment: takes exactly `count` of `item_id`, or nothing when the
+    /// player holds fewer (a zero price is paid). CT_0 scripts write it as
+    /// `if (getQuestItemsCount(…) >= cost) takeItems(…)`, because
+    /// [`take_items`](Self::take_items) takes whatever is there and still
+    /// returns true.
+    pub fn take_exactly(&mut self, item_id: i32, count: i64) -> bool {
+        if self.simulated {
+            return false;
+        }
+        take_exactly(self.world, self.client_id, self.player, item_id, count)
     }
 
     /// `AbstractScript.addExpAndSp` — quest XP/SP with the

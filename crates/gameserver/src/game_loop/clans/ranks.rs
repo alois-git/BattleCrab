@@ -135,7 +135,7 @@ fn pay_as_leader(
         .objects
         .get_component::<Player>(&player_oid)
         .is_some_and(|p| p.sp >= sp);
-    if !has_sp || !inventory::take_items(world, client_id, player_oid, item_id, count) {
+    if !has_sp || !inventory::take_exactly(world, client_id, player_oid, item_id, count) {
         return false;
     }
     if let Some(p) = world.objects.get_component_mut::<Player>(&player_oid) {
@@ -343,7 +343,7 @@ pub(crate) fn handle_learn_pledge_skill(
     // re-opens the list; success sends `S2_S1_HAS_DISAPPEARED`.
     if world.cfg.character.life_crystal_needed {
         for &(item_id, count) in &learn.required_items {
-            if !crate::game_loop::character::inventory::take_items(
+            if !crate::game_loop::character::inventory::take_exactly(
                 world, client_id, player, item_id, count,
             ) {
                 helpers::send_sm_bare_to_player(

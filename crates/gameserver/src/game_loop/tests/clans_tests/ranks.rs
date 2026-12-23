@@ -171,7 +171,7 @@ fn clan_level_up_ladder() {
         )
     );
 
-    // 0 → 1: 20k SP + 650k adena.
+    // Enough SP but only part of the 650k adena: refused, and nothing taken.
     {
         let p = world.objects.get_component_mut::<Player>(&3001).unwrap();
         p.sp = 24_000;
@@ -180,7 +180,19 @@ fn clan_level_up_ladder() {
         .objects
         .get_component_mut::<Inventory>(&3001)
         .unwrap()
-        .add_item(&world.data.item_data, 900_001, 57, 700_000);
+        .add_item(&world.data.item_data, 900_001, 57, 1_000);
+    bypass(&mut world, 1);
+    assert_eq!(world.clans[&5000].level, 0, "a partial payment buys nothing");
+    assert_eq!(adena_of(&world, 3001), 1_000, "and keeps the adena");
+    assert_eq!(world.objects.get_component::<Player>(&3001).unwrap().sp, 24_000);
+    drain(&mut a_rx);
+
+    // 0 → 1: 20k SP + 650k adena.
+    world
+        .objects
+        .get_component_mut::<Inventory>(&3001)
+        .unwrap()
+        .add_item(&world.data.item_data, 900_001, 57, 699_000);
     bypass(&mut world, 1);
     assert_eq!(world.clans[&5000].level, 1);
     let p = world.objects.get_component::<Player>(&3001).unwrap();
