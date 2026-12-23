@@ -23,6 +23,7 @@ use crate::session::ClientSession;
 use crate::world::World;
 
 mod castle;
+mod ch_siege;
 mod character;
 pub(crate) mod cursed_weapons;
 pub(crate) mod debug_draw;
@@ -709,6 +710,18 @@ fn dispatch(world: &mut World, client_id: u32, object_id: i32, command: &str, fu
         "admin_givehero" => admin_givehero(world, client_id, object_id),
         // AdminCastle — the Game panel's "Castle" button (siege actions deferred).
         "admin_castlemanage" => admin_castlemanage(world, client_id, object_id, &args),
+        // AdminCHSiege — the siegable-hall page's buttons.
+        "admin_chsiege_siegablehall"
+        | "admin_chsiege_startsiege"
+        | "admin_chsiege_endssiege"
+        | "admin_chsiege_setsiegedate"
+        | "admin_chsiege_addattacker"
+        | "admin_chsiege_removeattacker"
+        | "admin_chsiege_clearattackers"
+        | "admin_chsiege_listattackers"
+        | "admin_chsiege_forwardsiege" => {
+            ch_siege::admin_chsiege(world, client_id, object_id, command, &args)
+        }
         // AdminVitality (player vitality points).
         "admin_set_vitality" => admin_vitality(world, client_id, object_id, "set", &args),
         "admin_full_vitality" => admin_vitality(world, client_id, object_id, "full", &args),

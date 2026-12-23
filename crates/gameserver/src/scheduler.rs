@@ -638,6 +638,19 @@ pub enum ScheduledTask {
     },
     /// A flag-war hall teleporter moves the players in its zone.
     HallTeleportZone { hall_id: i32, index: i32 },
+    /// Rainbow Springs refills its arenas' treasure boxes (every minute while
+    /// the game runs); a stale `generation` was stopped.
+    RainbowSpringsChests { generation: u64 },
+    /// A Rainbow Springs yeti calls the next word (every five minutes). Only
+    /// the task with a `generation` can be stopped, as in CT_0.
+    RainbowSpringsWord {
+        yeti_oid: i32,
+        x: i32,
+        y: i32,
+        generation: Option<u64>,
+    },
+    /// Two minutes after Rainbow Springs' game, its players leave the arenas.
+    RainbowSpringsArenaExit,
     /// Open a new Lucky Lottery round (Java `Lottery.startLottery`, G26.5): begin
     /// selling + arm the stop-selling and draw timers. Singleton, so no key.
     LotteryStart,

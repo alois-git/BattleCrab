@@ -592,7 +592,6 @@ Merged into `pure-interlude` (each from an agent worktree branch, then verified:
   way: the restart type for headquarters is 3 (it was 4, a Classic
   leftover), and a castle headquarters restart without a flag now does
   nothing, as in CT_0.
-  Still to do: Rainbow Springs Château and `AdminCHSiege`.
 - Clan halls: the flag wars ported (branch `clanhall-flagwar`, 12 tests in
   `game_loop/tests/hall_flag_war_tests.rs`). Bandit Stronghold (35) and Wild
   Beast Reserve (63) share `game_loop/hall_siege/flag_war.rs`; the two scripts
@@ -613,6 +612,45 @@ Merged into `pure-interlude` (each from an agent worktree branch, then verified:
   Reserve's registration window is the hour before registration closes;
   members a leader did not list lose their siege side at the start.
   Not ported: the warrior's clan crest (NpcInfo carries none).
+- Clan halls: Rainbow Springs Château and `AdminCHSiege` ported (branch
+  `clanhall-rainbow-springs`, 12 tests in
+  `game_loop/tests/hall_rainbow_springs_tests.rs`). The game is
+  `game_loop/hall_siege/rainbow_springs.rs`, the messenger, coordinator and
+  yetis `scripts/rainbow_springs_chateau.rs`. Registration with every War
+  Decree the leader holds (`rainbowsprings_attacker_list`, now loaded and
+  written), the refund of half, the selection of the owner and the three
+  clans with the most decrees, the arenas (gourds, yetis that call a word
+  every five minutes, sweeper yetis, ten treasure boxes and two mimics
+  refilled every minute), the coordinator's party checks and the trip into
+  the arena, letters dropped by broken boxes, words traded for Hot Spring
+  items, the four items used on the yeti (`onSkillSee`), the gourd that wins
+  the hall, the 58-minute draw and the trip home two minutes after the end.
+  New timers `ScheduledTask::RainbowSpringsChests`, `RainbowSpringsWord`,
+  `RainbowSpringsArenaExit` and `HallSiegeStep::FinishGame`. `//chsiege_*`
+  (CT_0 `AdminCHSiege`) is `game_loop/admin/ch_siege.rs` on
+  `html/admin/siegablehall.htm`. All six conquerable halls now have their
+  script.
+  Kept from CT_0 (details in PURE_INTERLUDE "Clan-hall sieges"): the owner
+  loses the hall at the end even in a draw; the hall's status never becomes
+  "running" (so `//chsiege_endsSiege` always refuses it); a game with fewer
+  than two clans schedules nothing after; the decrees and the selected clans
+  stay in memory after the game; "Cancel" only deletes the saved row and the
+  refund is a separate step; only the last yeti's word task stops at the
+  end, and all yetis call at once so only the last word counts; TRITON wants
+  an O it does not take; Water does nothing with two clans and with more
+  moves one gourd onto another and forgets the other (left standing after
+  the game); Sulfur does nothing; a box broken by an outsider stays counted; the
+  fourth yeti stands 1000 off its arena; `//chsiege_setSiegeDate` refuses
+  January, gives March 28 days and refuses hour 0.
+  Different: CT_0 never forgets a deleted yeti, so no game after the first
+  since a restart has yetis (always a draw); the port forgets them (for the
+  user to confirm). The decree list is no longer read from or written to
+  `clanhall_siege_attackers` (CT_0 writes it at shutdown, never reads it).
+  `//chsiege_startSiege` drops the pending `PrepareOwner` timer (CT_0 lets
+  it fire later). Dates are UTC.
+  Note: treasure boxes 35594/35595 are `Folk` in CT_0's data, so with this
+  dist's `AltAttackableNpcs = False` only the mimic 35593 can be broken for
+  letters.
 - AI/NPC: ClassMaster ported (branch `npc-classmaster`, 14 tests in
   `game_loop/tests/class_master_tests.rs`). Mr. Cat (31756) changes classes,
   grants noblesse, teaches every skill of the level and raises clan levels,
@@ -986,8 +1024,7 @@ login crypto pinned to Mobius; datapack loaders in parallel.
 - #17 Classic leftovers: //playmovie+InMovie, //settruehero/true_hero, paged ave menu, SkillCoolTime reuse key.
 - Known gaps from test agents: symbol NpcInfo title (CT_0 usingServerSideTitle); Lethal single roll; pet
   get-item out of control → ActionFailed only.
-- Bigger later phases: skill engine parity (datapack branch started), Rainbow Springs Château,
-  AI scripts, config keys.
+- Bigger later phases: skill engine parity (datapack branch started), AI scripts, config keys.
 
 
 ## How to resume

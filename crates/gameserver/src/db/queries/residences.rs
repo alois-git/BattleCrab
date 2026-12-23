@@ -233,5 +233,9 @@ pub(crate) async fn load_hall_sieges(db: &DatabaseConnection) -> DbEvent {
             .all(db)
             .await
             .unwrap_or_default(),
+        rainbow_attackers: entity::rainbowsprings_attacker_list::Entity::find()
+            .all(db)
+            .await
+            .unwrap_or_default(),
     }
 }

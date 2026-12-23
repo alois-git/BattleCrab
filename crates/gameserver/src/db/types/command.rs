@@ -433,6 +433,19 @@ pub enum DbCommand {
     ClearFlagWar {
         hall_id: i32,
     },
+    /// Rainbow Springs' `updateAttacker(clanId, count, false)`: insert a
+    /// `rainbowsprings_attacker_list` row.
+    SaveRainbowSpringsAttacker {
+        clan_id: i32,
+        war_decrees: i64,
+    },
+    /// Rainbow Springs' `updateAttacker(clanId, 0, true)`: delete the clan's
+    /// rows.
+    RemoveRainbowSpringsAttacker {
+        clan_id: i32,
+    },
+    /// Rainbow Springs' `clearTables`: the whole list goes.
+    ClearRainbowSpringsAttackers,
     /// `ClanHallSiegeEngine.saveAttackers`: replace a hall's
     /// `clanhall_siege_attackers` rows.
     SaveHallSiegeAttackers {

@@ -465,6 +465,20 @@ pub(crate) fn apply_due_tasks(world: &mut World) {
             ScheduledTask::HallTeleportZone { hall_id, index } => {
                 crate::game_loop::hall_siege::flag_war::handle_teleport_zone(world, hall_id, index)
             }
+            ScheduledTask::RainbowSpringsChests { generation } => {
+                crate::game_loop::hall_siege::rainbow_springs::refill_chests(world, generation)
+            }
+            ScheduledTask::RainbowSpringsWord {
+                yeti_oid,
+                x,
+                y,
+                generation,
+            } => crate::game_loop::hall_siege::rainbow_springs::call_word(
+                world, yeti_oid, x, y, generation,
+            ),
+            ScheduledTask::RainbowSpringsArenaExit => {
+                crate::game_loop::hall_siege::rainbow_springs::send_players_home(world)
+            }
             ScheduledTask::LotteryStart => lottery::open_round(world),
             ScheduledTask::LotteryStopSelling => lottery::stop_selling(world),
             ScheduledTask::LotteryFinish => lottery::finish_begin(world),

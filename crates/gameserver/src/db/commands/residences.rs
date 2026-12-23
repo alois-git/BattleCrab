@@ -491,6 +491,33 @@ pub(super) async fn clear_flag_war(db: &DatabaseConnection, hall_id: i32) {
     );
 }
 
+/// CT_0 `INSERT INTO rainbowsprings_attacker_list VALUES (?,?)`.
+pub(super) async fn save_rainbow_springs_attacker(
+    db: &DatabaseConnection,
+    clan_id: i32,
+    war_decrees: i64,
+) {
+    warn_err(
+        entity::rainbowsprings_attacker_list::Entity::insert(
+            entity::rainbowsprings_attacker_list::ActiveModel {
+                clan_id: Set(clan_id),
+                war_decrees_count: Set(Some(war_decrees as f64)),
+            },
+        )
+        .exec(db)
+        .await,
+    );
+}
+
+/// CT_0 `DELETE FROM rainbowsprings_attacker_list [WHERE clanId = ?]`.
+pub(super) async fn remove_rainbow_springs_attacker(db: &DatabaseConnection, clan_id: Option<i32>) {
+    let mut delete = entity::rainbowsprings_attacker_list::Entity::delete_many();
+    if let Some(clan_id) = clan_id {
+        delete = delete.filter(entity::rainbowsprings_attacker_list::Column::ClanId.eq(clan_id));
+    }
+    warn_err(delete.exec(db).await);
+}
+
 pub(super) async fn save_residence_function(
     db: &DatabaseConnection,
     residence_id: i32,

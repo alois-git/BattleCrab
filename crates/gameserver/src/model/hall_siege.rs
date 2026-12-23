@@ -45,6 +45,9 @@ pub enum HallSiegeStep {
     /// A flag-war hall's final round against the owner, five minutes after
     /// the first round ended.
     FinalRound,
+    /// Rainbow Springs' game ends, 58 minutes after it started (CT_0
+    /// `finishGame`).
+    FinishGame,
 }
 
 /// One clan registered for a flag-war hall (CT_0 `ClanData`).
@@ -75,6 +78,58 @@ pub struct FlagWar {
     pub winner: i32,
     /// The hall teleport zones whose 30-second teleport is pending.
     pub pending_teleports: BTreeSet<i32>,
+}
+
+/// An NPC Rainbow Springs' chest refill keeps: a treasure box, a mimic or a
+/// sweeper yeti.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct RainbowChest {
+    pub oid: i32,
+    pub npc_id: i32,
+    /// The arena it stands in; -1 for a sweeper yeti, which no arena counts.
+    pub arena: i32,
+}
+
+/// The state of Rainbow Springs Château's script (CT_0
+/// `RainbowSpringsChateau`).
+#[derive(Debug, Clone)]
+pub struct RainbowSprings {
+    /// The War Decrees each clan handed in, by clan id (`_warDecreesCount`).
+    pub war_decrees: BTreeMap<i32, i64>,
+    /// The clans selected for the game; a clan's index is its arena.
+    pub accepted: Vec<i32>,
+    /// The players the coordinator sent into the arenas.
+    pub players_on_arena: Vec<i32>,
+    /// The treasure boxes, mimics and sweeper yetis standing (CT_0 `chests`).
+    pub chests: Vec<RainbowChest>,
+    /// The index of the word to spell, -1 while none was called yet.
+    pub generated: i32,
+    /// Each arena's gourd and yeti, by arena.
+    pub gourds: [Option<i32>; 4],
+    pub yetis: [Option<i32>; 4],
+    /// CT_0 `_winner`: the owner at boot, then the clan that broke its gourd.
+    pub winner: i32,
+    /// Bumped to stop the chest refill.
+    pub chest_task_generation: u64,
+    /// Bumped to stop the one word task CT_0 keeps a handle on.
+    pub word_task_generation: u64,
+}
+
+impl Default for RainbowSprings {
+    fn default() -> Self {
+        Self {
+            war_decrees: BTreeMap::new(),
+            accepted: Vec::new(),
+            players_on_arena: Vec::new(),
+            chests: Vec::new(),
+            generated: -1,
+            gourds: [None; 4],
+            yetis: [None; 4],
+            winner: 0,
+            chest_task_generation: 0,
+            word_task_generation: 0,
+        }
+    }
 }
 
 /// A siegable hall's siege.
@@ -115,6 +170,8 @@ pub struct HallSiege {
     pub timer_generation: u64,
     /// Bandit Stronghold's and Wild Beast Reserve's script state.
     pub flag_war: FlagWar,
+    /// Rainbow Springs Château's script state.
+    pub rainbow: RainbowSprings,
 }
 
 impl HallSiege {

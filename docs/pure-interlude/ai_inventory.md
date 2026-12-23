@@ -11,7 +11,7 @@ Status:
 - **missing**: nothing in BattleCrab yet.
 - **custom**: CT_0 custom/event content, off by default; lowest priority.
 
-Counts: classic 0, ct0 129, custom 22, missing 1.
+Counts: classic 0, ct0 130, custom 22, missing 0.
 
 BattleCrab scripts with **no CT_0 counterpart** (Classic-only, their html is
 not in the CT_0 dist, so their NPCs are silent): `cave_maiden.rs`
@@ -147,7 +147,7 @@ the Mammons now come from CT_0's `random_spawn`, see HANDOFF.) Delete each when 
 | `conquerablehalls/DevastatedCastle/DevastatedCastle.java` | 186 | ct0 | `scripts/conquerable_halls.rs`, `game_loop/hall_siege/` |
 | `conquerablehalls/FortressOfResistance/FortressOfResistance.java` | 234 | ct0 | `scripts/conquerable_halls.rs`, `game_loop/hall_siege/` |
 | `conquerablehalls/FortressOfTheDead/FortressOfTheDead.java` | 238 | ct0 | `scripts/conquerable_halls.rs`, `game_loop/hall_siege/` |
-| `conquerablehalls/RainbowSpringsChateau/RainbowSpringsChateau.java` | 1514 | missing |  |
+| `conquerablehalls/RainbowSpringsChateau/RainbowSpringsChateau.java` | 1514 | ct0 | `scripts/rainbow_springs_chateau.rs`, `game_loop/hall_siege/rainbow_springs.rs` |
 | `conquerablehalls/WildBeastReserve/WildBeastReserve.java` | 1284 | ct0 | `scripts/conquerable_halls.rs`, `game_loop/hall_siege/flag_war.rs` |
 | `custom/BankingAutoConvert.java` | 97 | custom |  |
 | `custom/DelevelManager/DelevelManager.java` | 112 | custom |  |

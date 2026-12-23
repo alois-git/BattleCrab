@@ -4,6 +4,7 @@
 
 use crate::model::hall_siege::{
     BANDIT_STRONGHOLD, BEAST_FARM, DEVASTATED_CASTLE, FORTRESS_OF_RESISTANCE, FORTRESS_OF_THE_DEAD,
+    RAINBOW_SPRINGS,
 };
 use crate::scheduler::ScheduledTask;
 use crate::world::World;
@@ -35,6 +36,7 @@ pub(crate) fn has_engine(hall_id: i32) -> bool {
             | FORTRESS_OF_THE_DEAD
             | BANDIT_STRONGHOLD
             | BEAST_FARM
+            | RAINBOW_SPRINGS
     )
 }
 
@@ -47,6 +49,7 @@ pub(crate) fn script_name(hall_id: i32) -> &'static str {
         FORTRESS_OF_THE_DEAD => "FortressOfTheDead",
         BANDIT_STRONGHOLD => "BanditStronghold",
         BEAST_FARM => "WildBeastReserve",
+        RAINBOW_SPRINGS => "RainbowSpringsChateau",
         _ => "",
     }
 }
@@ -98,6 +101,9 @@ pub(crate) fn on_siege_ends(world: &mut World, hall_id: i32) {
     if super::flag_war::is_flag_war(hall_id) {
         super::flag_war::on_siege_ends(world, hall_id);
     }
+    if super::rainbow_springs::is_rainbow_springs(hall_id) {
+        super::rainbow_springs::on_siege_ends(world);
+    }
 }
 
 fn clear_boss_damage(world: &mut World, hall_id: i32) {
@@ -112,6 +118,9 @@ fn clear_boss_damage(world: &mut World, hall_id: i32) {
 pub(crate) fn winner(world: &World, hall_id: i32) -> Option<i32> {
     if super::flag_war::is_flag_war(hall_id) {
         return super::flag_war::winner(world, hall_id);
+    }
+    if super::rainbow_springs::is_rainbow_springs(hall_id) {
+        return super::rainbow_springs::winner(world);
     }
     let siege = world.hall_sieges.get(&hall_id)?;
     let mut best: Option<(i32, i64)> = None;

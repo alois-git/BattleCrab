@@ -106,7 +106,7 @@ fn register(world: &mut World, player: i32, clan_id: i32, hall_id: i32) {
 }
 
 /// CT_0 `SiegableHall.addAttacker`, a no-op while no script runs the hall.
-fn add_attacker(world: &mut World, hall_id: i32, clan_id: i32) {
+pub(crate) fn add_attacker(world: &mut World, hall_id: i32, clan_id: i32) {
     match world.hall_sieges.get_mut(&hall_id) {
         Some(siege) if siege.has_engine => {
             siege.attackers.insert(clan_id);
