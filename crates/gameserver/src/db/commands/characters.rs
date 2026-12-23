@@ -334,29 +334,21 @@ pub(super) async fn delete_favorite(db: &DatabaseConnection, player_id: i32, fav
     );
 }
 
-pub(super) async fn reset_recommends(db: &DatabaseConnection) {
-    // Java `DailyTaskManager.resetRecommends`: rec_left → 0 for
-    // everyone; rec_have → 0 for those at/under 20, else -20.
+pub(super) async fn add_recommend(db: &DatabaseConnection, char_id: i32, target_id: i32) {
     warn_err(
-        entity::character_reco_bonus::Entity::update_many()
-            .col_expr(entity::character_reco_bonus::Column::RecLeft, 0.into())
-            .col_expr(entity::character_reco_bonus::Column::RecHave, 0.into())
-            .filter(entity::character_reco_bonus::Column::RecHave.lte(20))
-            .exec(db)
-            .await,
+        entity::character_recommends::Entity::insert(entity::character_recommends::ActiveModel {
+            char_id: Set(char_id),
+            target_id: Set(target_id),
+        })
+        .exec(db)
+        .await,
     );
-    // `ExprTrait` is imported here rather than at module scope: it
-    // adds `min`/`max`/`add` to *every* type, which shadows the
-    // `Ord` ones everywhere else in this file.
-    use models::sea_orm::sea_query::ExprTrait as _;
+}
+
+pub(super) async fn clear_recommends(db: &DatabaseConnection, char_id: i32) {
     warn_err(
-        entity::character_reco_bonus::Entity::update_many()
-            .col_expr(entity::character_reco_bonus::Column::RecLeft, 0.into())
-            .col_expr(
-                entity::character_reco_bonus::Column::RecHave,
-                Expr::col(entity::character_reco_bonus::Column::RecHave).sub(20),
-            )
-            .filter(entity::character_reco_bonus::Column::RecHave.gt(20))
+        entity::character_recommends::Entity::delete_many()
+            .filter(entity::character_recommends::Column::CharId.eq(char_id))
             .exec(db)
             .await,
     );

@@ -851,12 +851,12 @@ pub enum DbCommand {
         player_id: i32,
         fav_id: i32,
     },
-    /// Fire-and-forget daily recommendation reset for offline characters
-    /// (Java `DailyTaskManager.resetRecommends`'s two UPDATE statements).
-    /// Online players are reset in memory on the game thread; their rows get
-    /// rewritten from memory by the next autosave, so this only needs to fix
-    /// the offline population.
-    ResetRecommends,
+    /// CT_0 `Recommendations.give`'s `ADD_CHAR_RECOM`: `char_id` recommended
+    /// `target_id` today.
+    AddRecommend { char_id: i32, target_id: i32 },
+    /// CT_0 `Recommendations.restart`'s `DELETE_CHAR_RECOMS`: a new
+    /// recommendation day for `char_id`.
+    ClearRecommends { char_id: i32 },
     /// The offline-population vitality refill (Java `DailyTaskManager
     /// .resetVitalityDaily`/`resetVitalityWeekly`, G33): `weekly` sets the pool
     /// to max, otherwise adds `MAX/4`. Online players are refilled in memory on

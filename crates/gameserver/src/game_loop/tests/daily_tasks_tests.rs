@@ -107,14 +107,13 @@ fn the_daily_reset_runs_both_sub_resets_and_reschedules_itself() {
 
     daily_tasks::handle_daily_reset(&mut world);
 
-    // Vitality moved (its sub-reset ran) and both offline UPDATEs were queued.
+    // Vitality moved (its sub-reset ran) and its offline UPDATE was queued.
     assert!(vitality_of(&world, 3001) > 20_000, "vitality refilled");
     let cmds = drain_db(&mut db_rx);
     assert!(
         cmds.iter()
             .any(|c| matches!(c, DbCommand::ResetVitality { .. }))
     );
-    assert!(cmds.iter().any(|c| matches!(c, DbCommand::ResetRecommends)));
     // The task re-armed itself for the next day.
     assert!(
         world

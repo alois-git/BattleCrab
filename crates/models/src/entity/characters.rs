@@ -78,6 +78,13 @@ pub struct Model {
     pub newbie: i32,
     /// CT_0 `characters.isin7sdungeon`: 1 while inside a Seven Signs dungeon.
     pub isin7sdungeon: i32,
+    /// CT_0 `characters.last_recom_date`: when the recommendation day last
+    /// restarted (ms).
+    pub last_recom_date: i64,
+    /// CT_0 `characters.rec_have`: recommendations received.
+    pub rec_have: i32,
+    /// CT_0 `characters.rec_left`: recommendations left to give today.
+    pub rec_left: i32,
 }
 
 #[derive(Copy, Clone, Debug, EnumIter, DeriveRelation)]

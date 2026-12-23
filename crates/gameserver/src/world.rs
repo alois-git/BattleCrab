@@ -558,9 +558,6 @@ pub struct World {
     /// Generation counter for `PendingRequest`s (stale `RequestTimeout`
     /// tasks no-op on mismatch, like `path_seq`).
     pub request_seq: u64,
-    /// Generation counter for the per-player `RecoGive` task (stale firings
-    /// left over from a previous session no-op on mismatch).
-    pub reco_give_seq: u64,
     /// Same, for the per-player `PcCafeReward` task.
     pub pc_cafe_seq: u64,
     /// Command channel to the DB thread.
@@ -735,7 +732,6 @@ impl World {
             mob_groups: HashMap::new(),
             ground_item_regions: HashMap::new(),
             request_seq: 0,
-            reco_give_seq: 0,
             pc_cafe_seq: 0,
             db,
             player_autosave_due: HashMap::new(),
@@ -776,12 +772,6 @@ impl World {
     pub fn next_request_seq(&mut self) -> u64 {
         self.request_seq += 1;
         self.request_seq
-    }
-
-    /// Next `RecoGive` task generation (see `reco_give_seq`).
-    pub fn next_reco_give_seq(&mut self) -> u64 {
-        self.reco_give_seq += 1;
-        self.reco_give_seq
     }
 
     /// Next `PcCafeReward` task generation (see `pc_cafe_seq`).

@@ -37,7 +37,6 @@ pub use super::character_quests::Entity as CharacterQuests;
 pub use super::character_raid_points::Entity as CharacterRaidPoints;
 pub use super::character_recipebook::Entity as CharacterRecipebook;
 pub use super::character_recipeshoplist::Entity as CharacterRecipeshoplist;
-pub use super::character_reco_bonus::Entity as CharacterRecoBonus;
 pub use super::character_recommends::Entity as CharacterRecommends;
 pub use super::character_shortcuts::Entity as CharacterShortcuts;
 pub use super::character_skills::Entity as CharacterSkills;

@@ -186,26 +186,15 @@ pub(crate) async fn create_character(
         // (`accountCharNumber == 0`; `AltNewCharAlwaysIsNewbie` is applied
         // at read time, as in `isNewbie()`).
         newbie: Set(i32::from(count == 0)),
+        // CT_0 `INSERT_CHARACTER`: `last_recom_date` = now, so a new
+        // character waits for the next 13:00 before it can recommend.
+        last_recom_date: Set(now_millis()),
         ..Default::default()
     };
     if let Err(e) = entity::characters::Entity::insert(row).exec(db).await {
         error!("DB thread: character insert failed: {e}");
         return CreateResult::Fail;
     }
-
-    // Seed the recommendation row: Java `Player.create` grants rec_left=20,
-    // persisted to `character_reco_bonus` when the freshly-created character
-    // disconnects back to the lobby.
-    insert_or_warn(
-        db,
-        entity::character_reco_bonus::Entity::insert(entity::character_reco_bonus::ActiveModel {
-            char_id: Set(char_id as i32),
-            rec_have: Set(0),
-            rec_left: Set(20),
-            time_left: Set(0),
-        }),
-    )
-    .await;
 
     // Initial skills (character_skills).
     for (skill_id, skill_level) in &data.skills {
@@ -370,31 +359,15 @@ async fn store_player_tx(db: &DatabaseConnection, s: &PlayerSaveData) -> Result<
         exp_before_death: Set(Some(b.exp_before_death)),
         nobless: Set(if b.noble { 1 } else { 0 }),
         isin7sdungeon: Set(i32::from(b.in_seven_signs_dungeon)),
+        // CT_0 `UPDATE_CHARACTER`'s last three columns.
+        last_recom_date: Set(b.last_recom_date),
+        rec_have: Set(b.rec_have),
+        rec_left: Set(b.rec_left),
         online: Set(Some(0)),
         last_access: Set(now_millis()),
         ..Default::default()
     }
     .update(&tx)
-    .await?;
-
-    // character_reco_bonus (Java `Player.storeRecommendations`). `time_left` is
-    // always 0 — the reco bonus timer isn't used in Interlude Classic.
-    entity::character_reco_bonus::Entity::insert(entity::character_reco_bonus::ActiveModel {
-        char_id: Set(char_id),
-        rec_have: Set(b.rec_have),
-        rec_left: Set(b.rec_left),
-        time_left: Set(0),
-    })
-    .on_conflict(
-        OnConflict::column(entity::character_reco_bonus::Column::CharId)
-            .update_columns([
-                entity::character_reco_bonus::Column::RecHave,
-                entity::character_reco_bonus::Column::RecLeft,
-                entity::character_reco_bonus::Column::TimeLeft,
-            ])
-            .to_owned(),
-    )
-    .exec(&tx)
     .await?;
 
     // items (inventory + equipped): `Inventory::to_rows` is the whole owned set.

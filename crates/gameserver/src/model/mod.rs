@@ -335,20 +335,16 @@ pub struct Player {
     /// `//primepoints`). Mirror of the account var, loaded at enter-world.
     pub prime_points: i32,
     pub fame: i32,
-    /// Recommendations received / left to give (Java `Player.getRecomHave` /
-    /// `getRecomLeft`). Persisted in the `character_reco_bonus` table — loaded
-    /// in `from_char`, flushed by the memory-first autosave.
+    /// Recommendations received / left to give (CT_0 `Recommendations._have` /
+    /// `_left`), persisted in `characters.rec_have` / `rec_left`.
     pub rec_have: i32,
     pub rec_left: i32,
-    /// Java `Player._recoTwoHoursGiven` — a transient, per-session flag (never
-    /// persisted, always `false` at login) that makes the first `RecoGiveTask`
-    /// firing hand out 10 recommendations instead of 1.
-    pub reco_two_hours_given: bool,
-    /// Guard for the self-rescheduling `RecoGiveTask` (Java's per-player
-    /// `scheduleAtFixedRate` future): a fresh value is stamped at enter-world so
-    /// a stale task left over from a previous session no-ops. See
-    /// `World::next_reco_give_seq`.
-    pub reco_give_seq: u64,
+    /// CT_0 `Recommendations._lastUpdate` (`characters.last_recom_date`, ms):
+    /// the 13:00 the recommendation day last restarted.
+    pub last_recom_date: i64,
+    /// CT_0 `Recommendations._recommended`: the characters recommended since
+    /// the day restarted (`character_recommends`).
+    pub recommended: Vec<i32>,
     /// The same guard for the retail-like `PcCafeReward` task
     /// (`game_loop::character::pc_cafe`). Re-stamped by every `run`, so an earlier
     /// schedule goes stale instead of stacking a second payout timer.

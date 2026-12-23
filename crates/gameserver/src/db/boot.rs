@@ -302,7 +302,7 @@ pub(crate) async fn clean_up_database(db: &DatabaseConnection) {
         ("olympiad_nobles_eom", "charId", "characters", "charId"),
         ("pets", "item_obj_id", "items", "object_id"),
         ("merchant_lease", "player_id", "characters", "charId"),
-        ("character_reco_bonus", "charId", "characters", "charId"),
+        ("character_recommends", "charId", "characters", "charId"),
         ("clan_data", "leader_id", "characters", "charId"),
         ("clan_data", "clan_id", "characters", "clanid"),
         ("olympiad_fights", "charOneId", "characters", "charId"),

@@ -339,14 +339,12 @@ impl Player {
             wants_peace: c.wants_peace,
             prime_points: c.prime_points,
             fame: 0,
-            // `character_reco_bonus` row (Java `Player.loadRecommendations`).
-            // A new character's row is seeded with rec_left=20 at creation
-            // (`Player.create` → `setRecomLeft(20)`); `db::load_reco_bonus`
-            // returns those two values (or 0/0 when the row is absent).
+            // CT_0 `Player.restore`: the `characters` columns, then the
+            // day's list; `reco::check_on_enter_world` restarts a stale day.
             rec_have: c.rec_have,
             rec_left: c.rec_left,
-            reco_two_hours_given: false,
-            reco_give_seq: 0,
+            last_recom_date: c.last_recom_date,
+            recommended: c.recommended.clone(),
             pc_cafe_seq: 0,
             clan_id: c.clan_id,
             clan_privs: c.clan_privs,

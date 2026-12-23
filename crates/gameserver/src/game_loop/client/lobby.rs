@@ -686,9 +686,9 @@ pub(crate) fn handle_enter_world(world: &mut World, client_id: u32) {
     // one interval out; `game_loop::autosave_tick` flushes and reschedules it.
     let due = world.tick + world.cfg.character.character_data_store_interval_ticks;
     world.player_autosave_due.insert(object_id, due);
-    // Java `restore` → `startRecoGiveTask`: the per-player fixed-rate task that
-    // hands out recommendations-to-give (10 after 2 h, then 1 hourly).
-    crate::game_loop::character::reco::start_reco_give_task(world, object_id);
+    // CT_0 `Player.restore` → `Recommendations.check`: a day that is over
+    // restarts at login.
+    crate::game_loop::character::reco::check_on_enter_world(world, object_id);
     // Java `EnterWorld` → `player.revalidateZone(true)` — initial zone set +
     // compass code at the spawn point.
     crate::game_loop::space::zones::revalidate_zone(world, object_id, true);

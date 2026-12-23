@@ -369,11 +369,8 @@ pub(crate) fn apply_due_tasks(world: &mut World) {
             ScheduledTask::DoorTimerToggle { door_object_id } => {
                 doors::handle_door_timer_toggle(world, door_object_id);
             }
-            ScheduledTask::RecoGive {
-                player_object_id,
-                seq,
-            } => {
-                reco::handle_reco_give(world, player_object_id, seq);
+            ScheduledTask::RecommendReset => {
+                reco::handle_recommend_reset(world);
             }
             ScheduledTask::PcCafeReward {
                 player_object_id,

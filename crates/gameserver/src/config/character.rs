@@ -339,6 +339,9 @@ pub struct CharacterConfig {
     /// `MaxFreeTeleportLevel`: gatekeeper NORMAL/HUNTING teleports are free at
     /// or below this level (40 on this dist, Java default 99).
     pub max_free_teleport_level: i32,
+    /// `AltRecommend`: a character may recommend the same person more than
+    /// once a day (no `character_recommends` list). CT_0 default false.
+    pub alt_recommend: bool,
     /// `AltKarmaPlayerCanUseGK`: whether a character with karma may
     /// use gatekeepers (False — Java default and this dist).
     pub alt_karma_player_can_use_gk: bool,
@@ -815,6 +818,7 @@ impl Default for CharacterConfig {
             alt_store_dances: false,
             dance_cancel_buff: false,
             max_free_teleport_level: 99,
+            alt_recommend: false,
             alt_karma_player_can_use_gk: false,
             alt_karma_player_can_shop: true,
             alt_karma_player_can_be_killed_in_peace_zone: false,
@@ -1164,6 +1168,7 @@ impl CharacterConfig {
             alt_store_dances: p.get_bool("AltStoreDances", d.alt_store_dances),
             dance_cancel_buff: p.get_bool("DanceCancelBuff", d.dance_cancel_buff),
             max_free_teleport_level: p.get_int("MaxFreeTeleportLevel", d.max_free_teleport_level),
+            alt_recommend: p.get_bool("AltRecommend", d.alt_recommend),
             alt_karma_player_can_use_gk: p
                 .get_bool("AltKarmaPlayerCanUseGK", d.alt_karma_player_can_use_gk),
             alt_karma_player_can_shop: p

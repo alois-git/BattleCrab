@@ -94,6 +94,7 @@ mod cubic_tests;
 mod cursed_weapon_tests;
 mod custom_loader_tests;
 mod daily_tasks_tests;
+mod reco_tests;
 mod damage_swamp_tests;
 mod death_buff_tests;
 mod death_drop_tests;
@@ -729,6 +730,9 @@ fn dummy_char(object_id: i32, name: &str) -> CharData {
         pvp_kills: 0,
         rec_have: 0,
         rec_left: 20,
+        // Today's day, so entering the world does not restart it.
+        last_recom_date: commons::util::now_millis(),
+        recommended: Vec::new(),
         clan_id: 0,
         clan_privs: 0,
         clan_create_expiry_time: 0,

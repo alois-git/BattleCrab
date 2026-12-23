@@ -41,7 +41,6 @@ pub mod character_quests;
 pub mod character_raid_points;
 pub mod character_recipebook;
 pub mod character_recipeshoplist;
-pub mod character_reco_bonus;
 pub mod character_recommends;
 pub mod character_shortcuts;
 pub mod character_skills;

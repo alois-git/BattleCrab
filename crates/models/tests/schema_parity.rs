@@ -138,7 +138,6 @@ async fn entities_match_the_migrated_schema() {
         character_raid_points,
         character_recipebook,
         character_recipeshoplist,
-        character_reco_bonus,
         character_recommends,
         character_shortcuts,
         character_skills,

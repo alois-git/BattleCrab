@@ -76,6 +76,7 @@ fn save_from(c: &gameserver::db::CharData) -> db::PlayerSaveData {
             raidboss_points: c.raidboss_points,
             rec_have: c.rec_have,
             rec_left: c.rec_left,
+            last_recom_date: c.last_recom_date,
             race: c.race,
             class_id: c.class_id,
             base_class_id: c.base_class_id,
@@ -845,10 +846,10 @@ async fn quest_states_persist() {
     test_db.remove().await;
 }
 
-/// Recommendations round-trip through `character_reco_bonus` (Java
-/// `Player.create` seed → `loadRecommendations` → `storeRecommendations`): a new
-/// character loads with rec_left=20/rec_have=0, and a flush persists updated
-/// counts.
+/// Recommendations round-trip through the CT_0 `characters` columns and
+/// `character_recommends`: a new character has nothing to give (CT_0
+/// `Player.create`), a flush persists the counters and the day stamp, and the
+/// day's list is added to and cleared.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn recommendations_persist() {
     let test_db = commons::db::testing::TestDb::new("reco").await;
@@ -872,7 +873,7 @@ async fn recommendations_persist() {
         db::EventTx(event_tx),
     );
 
-    // Create → the seed row grants 20 recommendations to give.
+    // Create → nothing to give until the next 13:00.
     cmd_tx
         .send(DbCommand::CreateCharacter {
             client_id: 1,
@@ -884,9 +885,10 @@ async fn recommendations_persist() {
         DbEvent::CharactersLoaded { chars, .. } => {
             assert_eq!(
                 (chars[0].rec_have, chars[0].rec_left),
-                (0, 20),
-                "new character seed"
+                (0, 0),
+                "new character"
             );
+            assert!(chars[0].last_recom_date > 0, "stamped at creation");
             chars[0].clone()
         }
         _ => panic!("expected CharactersLoaded"),
@@ -903,6 +905,7 @@ async fn recommendations_persist() {
     let mut save = save_from(&loaded);
     save.base.rec_have = 7;
     save.base.rec_left = 13;
+    save.base.last_recom_date = 1234;
     cmd_tx
         .send(DbCommand::StorePlayer {
             save: Box::new(save),
@@ -919,17 +922,26 @@ async fn recommendations_persist() {
     match recv(&event_rx) {
         DbEvent::CharactersLoaded { chars, .. } => {
             assert_eq!(
-                (chars[0].rec_have, chars[0].rec_left),
-                (7, 13),
+                (
+                    chars[0].rec_have,
+                    chars[0].rec_left,
+                    chars[0].last_recom_date
+                ),
+                (7, 13, 1234),
                 "flushed counts persist"
             );
         }
         _ => panic!("expected CharactersLoaded"),
     }
 
-    // The daily reset command zeroes rec_left and decays rec_have for the
-    // offline row (rec_have 7 <= 20 → 0).
-    cmd_tx.send(DbCommand::ResetRecommends).unwrap();
+    // The day's list: two recommendations come back at load, a new day
+    // clears them.
+    let char_id = loaded.object_id;
+    for target_id in [500, 501] {
+        cmd_tx
+            .send(DbCommand::AddRecommend { char_id, target_id })
+            .unwrap();
+    }
     cmd_tx
         .send(DbCommand::LoadCharacters {
             client_id: 1,
@@ -938,11 +950,22 @@ async fn recommendations_persist() {
         .unwrap();
     match recv(&event_rx) {
         DbEvent::CharactersLoaded { chars, .. } => {
-            assert_eq!(
-                (chars[0].rec_have, chars[0].rec_left),
-                (0, 0),
-                "daily reset"
-            );
+            let mut recommended = chars[0].recommended.clone();
+            recommended.sort_unstable();
+            assert_eq!(recommended, vec![500, 501], "the day's list");
+        }
+        _ => panic!("expected CharactersLoaded"),
+    }
+    cmd_tx.send(DbCommand::ClearRecommends { char_id }).unwrap();
+    cmd_tx
+        .send(DbCommand::LoadCharacters {
+            client_id: 1,
+            account: "acc".into(),
+        })
+        .unwrap();
+    match recv(&event_rx) {
+        DbEvent::CharactersLoaded { chars, .. } => {
+            assert!(chars[0].recommended.is_empty(), "a new day");
         }
         _ => panic!("expected CharactersLoaded"),
     }

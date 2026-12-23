@@ -73,8 +73,8 @@ async fn user_info_test() {
         // The golden packet below was captured with recom-left/have = 0.
         rec_have: 0,
         rec_left: 0,
-        reco_two_hours_given: false,
-        reco_give_seq: 0,
+        last_recom_date: 0,
+        recommended: Vec::new(),
 
         // Extracted from your m.variables JSON string / sample fields
         clan_id: 0,
