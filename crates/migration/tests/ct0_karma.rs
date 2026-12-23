@@ -1,6 +1,8 @@
 //! `m20261219_000001_ct0_karma`: Classic's signed reputation columns become
 //! CT_0's karma columns, `karma = max(0, -reputation)`.
 
+mod common;
+
 use sea_orm_migration::MigratorTrait;
 use sea_orm_migration::sea_orm::SqlxSqliteConnector;
 use sqlx::Row;
@@ -59,9 +61,10 @@ async fn reputation_becomes_karma() {
     assert_eq!(cw, 77);
 
     // Down and up again round-trips a PK's karma.
-    // Step back over the later migrations (newbie, Seven Signs dungeon, clan
-    // wars, olympiad nobles) and the karma one.
-    migration::Migrator::down(&db, Some(5)).await.unwrap();
+    // Undo the karma migration and every later one.
+    migration::Migrator::down(&db, Some(common::steps_back_through("m20261219_000001_ct0_karma")))
+        .await
+        .unwrap();
     let rep: i32 = sqlx::query("SELECT reputation FROM characters WHERE charId = 1")
         .fetch_one(&pool)
         .await

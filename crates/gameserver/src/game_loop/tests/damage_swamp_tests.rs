@@ -231,6 +231,7 @@ fn a_swamp_slows_the_player_down() {
             move_bonus: 0.2,
             enabled: true,
             castle_id: 0,
+            event_id: 0,
         },
     );
 
@@ -267,6 +268,7 @@ fn leaving_the_swamp_restores_full_speed() {
             move_bonus: 0.2,
             enabled: true,
             castle_id: 0,
+            event_id: 0,
         },
     );
     {
@@ -293,6 +295,44 @@ fn leaving_the_swamp_restores_full_speed() {
     assert_eq!(run_speed(&world), normal, "speed comes back on exit");
 }
 
+/// CT_0 `SwampZone` `eventId`: `OnEventTrigger(id, true)` on the way in,
+/// `false` on the way out.
+#[test]
+fn a_swamp_with_an_event_id_switches_its_emitter() {
+    let (mut world, _db, _l) = combat_test_world();
+    let mut rx = ingame_caster(&mut world, CID, PLAYER, 5000, 5000);
+    insert_swamp_zone(
+        &mut world,
+        SwampZoneParams {
+            move_bonus: 0.2,
+            enabled: true,
+            castle_id: 0,
+            event_id: 2_418_001,
+        },
+    );
+    let move_to = |world: &mut World, x: i32| {
+        let pos = world.objects.get_component_mut::<Position>(&PLAYER).unwrap();
+        pos.x = x;
+        pos.y = x;
+    };
+    let trigger = |pkts: Vec<Vec<u8>>| -> (i32, u8) {
+        let p = pkts
+            .into_iter()
+            .find(|p| p.first() == Some(&server_packets::opcodes::EVENT_TRIGGER))
+            .expect("OnEventTrigger");
+        (i32::from_le_bytes([p[1], p[2], p[3], p[4]]), p[5])
+    };
+    drain(&mut rx);
+
+    move_to(&mut world, 0);
+    zones::revalidate_zone(&mut world, PLAYER, true);
+    assert_eq!(trigger(drain(&mut rx)), (2_418_001, 1), "in");
+
+    move_to(&mut world, 5000);
+    zones::revalidate_zone(&mut world, PLAYER, true);
+    assert_eq!(trigger(drain(&mut rx)), (2_418_001, 0), "out");
+}
+
 #[test]
 fn a_castle_swamp_is_inert_outside_a_siege() {
     let (mut world, _db, _l) = combat_test_world();
@@ -304,6 +344,7 @@ fn a_castle_swamp_is_inert_outside_a_siege() {
             move_bonus: 0.2,
             enabled: true,
             castle_id: CASTLE,
+            event_id: 0,
         },
     );
     {

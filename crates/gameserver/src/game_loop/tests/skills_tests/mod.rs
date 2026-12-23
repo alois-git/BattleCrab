@@ -119,6 +119,7 @@ fn synthetic_buff(
         channeling_start_ms: 0,
         can_be_dispelled: true,
         is_debuff: false,
+        is_pvp_only: false,
         excluded_from_check: false,
         shared_with_summon: true,
         stay_after_death: false,

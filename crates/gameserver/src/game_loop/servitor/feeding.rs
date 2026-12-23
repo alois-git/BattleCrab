@@ -159,17 +159,17 @@ pub(crate) fn handle_feed_tick(world: &mut World, pet_oid: i32) {
                     sm_ids::YOUR_PET_WAS_HUNGRY_SO_IT_ATE_S1,
                     &[SmParam::ItemName(food_id)],
                 );
-                // `handler.useItem(pet, food, false)` → destroy one, apply the skill.
-                if let Some(pi) = world
+                // `handler.useItem(pet, food, false)` → destroy one
+                // (`Pet.destroyItem`'s `PetInventoryUpdate`), apply the skill.
+                let changes = world
                     .objects
                     .get_component_mut::<crate::model::inventory::PetInventory>(&owner)
-                {
-                    pi.0.remove_item(food_id, 1);
-                }
+                    .map(|pi| pi.0.remove_item(food_id, 1))
+                    .unwrap_or_default();
                 for (skill_id, skill_level) in item_skills(world, food_id) {
                     apply_food_skill(world, pet_oid, skill_id, skill_level);
                 }
-                send_pet_item_list(world, owner);
+                send_pet_inventory_update(world, owner, &changes);
             }
             if is_uncontrollable(world, pet_oid) {
                 notify_owner(
@@ -203,6 +203,48 @@ pub(crate) fn send_pet_item_list(world: &World, owner_oid: i32) {
         owner_oid,
         server_packets::pet_item_list(&pi.0, &world.data),
     );
+}
+
+/// CT_0 `PetInventoryUpdate` for the owner: the pet's inventory `changes`.
+pub(crate) fn send_pet_inventory_update(
+    world: &World,
+    owner_oid: i32,
+    changes: &[crate::model::inventory::ItemChange],
+) {
+    let Some(pi) = world
+        .objects
+        .get_component::<crate::model::inventory::PetInventory>(&owner_oid)
+    else {
+        return;
+    };
+    send_to_player(
+        world,
+        owner_oid,
+        server_packets::pet_inventory_update(changes, &pi.0, &world.data),
+    );
+}
+
+/// The change an `Inventory::add_item` of `count` made to the bag: a new
+/// instance (`Added`) or a stack that grew (`Modified`), CT_0
+/// `transferItem`'s `newItem.getCount() > count` test.
+pub(crate) fn added_item_change(
+    inventory: &crate::model::inventory::Inventory,
+    object_id: i32,
+    count: i64,
+) -> Vec<crate::model::inventory::ItemChange> {
+    use crate::model::inventory::ItemChange;
+    inventory
+        .by_object_id(object_id)
+        .cloned()
+        .map(|item| {
+            if item.count > count {
+                ItemChange::Modified(item)
+            } else {
+                ItemChange::Added(item)
+            }
+        })
+        .into_iter()
+        .collect()
 }
 
 /// Run one food skill's effects on the pet. Only `Feed` is meaningful today;
@@ -272,6 +314,14 @@ pub(crate) fn handle_give_item_to_pet(world: &mut World, client_id: u32, body: &
         );
         return;
     }
+    // CT_0: an augmented item is silently refused.
+    if world
+        .objects
+        .get_component::<crate::model::inventory::Inventory>(&owner)
+        .is_some_and(|inv| inv.is_augmented(object_id))
+    {
+        return;
+    }
     let count = amount.min(held);
     let changes = world
         .objects
@@ -282,11 +332,16 @@ pub(crate) fn handle_give_item_to_pet(world: &mut World, client_id: u32, body: &
         return;
     };
     let World { data, objects, .. } = world;
-    if let Some(pi) = objects.get_component_mut::<crate::model::inventory::PetInventory>(&owner) {
-        pi.0.add_item(&data.item_data, next_oid, item_id, count);
-    }
+    let pet_changes = objects
+        .get_component_mut::<crate::model::inventory::PetInventory>(&owner)
+        .map(|pi| {
+            let oid = pi.0.add_item(&data.item_data, next_oid, item_id, count);
+            added_item_change(&pi.0, oid, count)
+        })
+        .unwrap_or_default();
     inventory::send_inventory_update(world, owner, changes);
-    send_pet_item_list(world, owner);
+    // CT_0 `Player.transferItem` to a `PetInventory`.
+    send_pet_inventory_update(world, owner, &pet_changes);
 }
 
 /// `RequestGetItemFromPet` (0x2C) — the reverse transfer.
@@ -319,12 +374,11 @@ pub(crate) fn handle_get_item_from_pet(world: &mut World, client_id: u32, body: 
         return;
     }
     let count = amount.min(held);
-    if let Some(pi) = world
+    let pet_changes = world
         .objects
         .get_component_mut::<crate::model::inventory::PetInventory>(&owner)
-    {
-        pi.0.remove_item(item_id, count);
-    }
+        .map(|pi| pi.0.remove_item(item_id, count))
+        .unwrap_or_default();
     let Some(next_oid) = world.alloc_object_id() else {
         return;
     };
@@ -340,8 +394,9 @@ pub(crate) fn handle_get_item_from_pet(world: &mut World, client_id: u32, body: 
                 .collect::<Vec<_>>()
         })
         .unwrap_or_default();
+    // CT_0 `Pet.transferItem`: the pet's side first.
+    send_pet_inventory_update(world, owner, &pet_changes);
     inventory::send_inventory_update(world, owner, changes);
-    send_pet_item_list(world, owner);
 }
 
 /// `RequestPetUseItem` (0x94) — the owner clicks an item in the pet's window.

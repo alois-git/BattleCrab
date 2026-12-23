@@ -1,6 +1,8 @@
 //! `m20261222_000010_ct0_olympiad_nobles`: `olympiad_nobles` loses Classic's
 //! `competitions_done_week` and keeps its rows.
 
+mod common;
+
 use sea_orm_migration::MigratorTrait;
 use sea_orm_migration::sea_orm::SqlxSqliteConnector;
 use sqlx::Row;
@@ -51,7 +53,12 @@ async fn the_weekly_match_count_is_dropped() {
         .get(0);
     assert_eq!(points, 42);
 
-    migration::Migrator::down(&db, Some(1)).await.unwrap();
+    migration::Migrator::down(
+        &db,
+        Some(common::steps_back_through("m20261222_000010_ct0_olympiad_nobles")),
+    )
+    .await
+    .unwrap();
     assert!(
         columns(&pool)
             .await

@@ -452,3 +452,77 @@ fn a_starving_pet_ignores_its_owner() {
         "and the owner is told why"
     );
 }
+
+/// CT_0 `PetInventoryUpdate`: a transfer sends the pet's changes (1 added,
+/// 3 removed), not a whole `PetItemList`.
+#[test]
+fn a_transfer_sends_a_pet_inventory_update() {
+    let (mut world, _db, _l) = servitor_world();
+    let mut rx = ingame_caster(&mut world, CID, OWNER, 0, 0);
+    let collar = give_collar(&mut world);
+    register_food(&mut world, 100);
+    park_collar(&mut world, collar);
+    let _ = summon_pet(&mut world, OWNER).unwrap();
+    let food_oid = {
+        let World { data, objects, .. } = &mut world;
+        objects
+            .get_component_mut::<Inventory>(&OWNER)
+            .unwrap()
+            .add_item(&data.item_data, 7_300_001, WOLF_FOOD, 5)
+    };
+    drain(&mut rx);
+
+    let change_of = |pkts: &[Vec<u8>]| -> i16 {
+        assert!(
+            !pkts
+                .iter()
+                .any(|p| p.first() == Some(&server_packets::opcodes::PET_ITEM_LIST)),
+            "no full list"
+        );
+        let p = pkts
+            .iter()
+            .find(|p| p.first() == Some(&server_packets::opcodes::PET_INVENTORY_UPDATE))
+            .expect("PetInventoryUpdate");
+        assert_eq!(i16::from_le_bytes([p[1], p[2]]), 1, "one item");
+        i16::from_le_bytes([p[3], p[4]])
+    };
+
+    let mut body = Vec::new();
+    body.extend_from_slice(&food_oid.to_le_bytes());
+    body.extend_from_slice(&5i64.to_le_bytes());
+    crate::game_loop::servitor::handle_give_item_to_pet(&mut world, CID, &body);
+    assert_eq!(change_of(&drain(&mut rx)), 1, "added");
+
+    let pet_food_oid = world
+        .objects
+        .get_component::<PetInventory>(&OWNER)
+        .unwrap()
+        .0
+        .items()[0]
+        .object_id;
+    let mut body = Vec::new();
+    body.extend_from_slice(&pet_food_oid.to_le_bytes());
+    body.extend_from_slice(&5i64.to_le_bytes());
+    crate::game_loop::servitor::handle_get_item_from_pet(&mut world, CID, &body);
+    assert_eq!(change_of(&drain(&mut rx)), 3, "removed");
+}
+
+/// CT_0 `PetClick`: the owner talking to their own pet next to them opens
+/// the pet window (`PetStatusShow`, type 2).
+#[test]
+fn talking_to_the_own_pet_opens_its_window() {
+    let (mut world, _db, _l) = servitor_world();
+    let mut rx = ingame_caster(&mut world, CID, OWNER, 0, 0);
+    let collar = give_collar(&mut world);
+    park_collar(&mut world, collar);
+    let pet = summon_pet(&mut world, OWNER).unwrap();
+    drain(&mut rx);
+
+    crate::game_loop::combat::target::interact_with_npc(&mut world, CID, OWNER, pet);
+    let pkts = drain(&mut rx);
+    let p = pkts
+        .iter()
+        .find(|p| p.first() == Some(&server_packets::opcodes::PET_STATUS_SHOW))
+        .expect("PetStatusShow");
+    assert_eq!(i32::from_le_bytes([p[1], p[2], p[3], p[4]]), 2);
+}

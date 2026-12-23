@@ -274,6 +274,9 @@ pub struct SwampZoneParams {
     pub move_bonus: f64,
     pub enabled: bool,
     pub castle_id: i32,
+    /// `eventId`: the client emitter (`OnEventTrigger`) switched on while a
+    /// player is slowed by the zone, 0 for none. The castle traps carry one.
+    pub event_id: i32,
 }
 
 /// Java `EffectZone`'s `<stat>` block. Defaults are the Java field
@@ -819,6 +822,7 @@ fn parse_file(
         dmg_hp: i32,
         dmg_mp: i32,
         move_bonus: f64,
+        event_id: i32,
         spawns: Vec<(i32, i32, i32)>,
         no_item_drop: bool,
         no_bookmark: bool,
@@ -861,6 +865,7 @@ fn parse_file(
                         move_bonus: p.move_bonus,
                         enabled: p.enabled,
                         castle_id: p.castle_id,
+                        event_id: p.event_id,
                     });
                     let condition =
                         (p.kind == ZoneKind::Condition).then_some(ConditionZoneParams {
@@ -935,6 +940,7 @@ fn parse_file(
                     dmg_hp: 200,
                     dmg_mp: 0,
                     move_bonus: 0.5,
+                    event_id: 0,
                     spawns: Vec::new(),
                     no_item_drop: false,
                     no_bookmark: false,
@@ -1008,6 +1014,7 @@ fn parse_file(
                     "enterMsgId" => p.enter_msg_id = val.parse().unwrap_or(0),
                     "leaveMsgId" => p.leave_msg_id = val.parse().unwrap_or(0),
                     "move_bonus" => p.move_bonus = val.parse().unwrap_or(p.move_bonus),
+                    "eventId" => p.event_id = val.parse().unwrap_or(0),
                     // `ConditionZone.setParameter` compares case-insensitively.
                     "NoItemDrop" => p.no_item_drop = val.eq_ignore_ascii_case("true"),
                     "NoBookmark" => p.no_bookmark = val.eq_ignore_ascii_case("true"),

@@ -76,56 +76,59 @@ pub(crate) fn player_do_die(world: &mut World, player_oid: i32, killer_oid: i32)
     }
 
     // Java `Player.doDie`: losing a cursed weapon on death is an if/else-if
-    // chain with the ordinary item drop — a cursed wielder drops *the weapon*
-    // (or it vanishes on the disappear roll) and never scatters their bag.
+    // chain with the rest — a cursed wielder drops *the weapon* (or it
+    // vanishes on the disappear roll) and takes no item drop, clan
+    // reputation change or exp loss. A victim of a cursed-weapon wielder
+    // (`pk == null || !pk.isCursedWeaponEquipped()`) is spared all three too.
     let was_cursed = world
         .objects
         .get_component::<Player>(&player_oid)
         .is_some_and(|p| p.cursed_weapon_equipped_id != 0);
-    if was_cursed {
-        crate::game_loop::items::cursed_weapon::on_wielder_death(world, player_oid, killer_oid);
-    } else if !world
+    let killer_cursed = world
         .objects
         .get_component::<Player>(&killer_oid)
-        .is_some_and(|k| k.cursed_weapon_equipped_id != 0)
-    {
-        // `onDieDropItem` — a PK (or anyone a monster killed) can scatter part
-        // of their inventory on the ground. Runs before the XP penalty. A
-        // victim of a cursed-weapon wielder keeps everything (`pk == null ||
-        // !pk.isCursedWeaponEquipped()`).
-        on_die_drop_item(world, player_oid, killer_oid);
-    }
+        .is_some_and(|k| k.cursed_weapon_equipped_id != 0);
+    if was_cursed {
+        crate::game_loop::items::cursed_weapon::on_wielder_death(world, player_oid, killer_oid);
+    } else if !killer_cursed {
+        use crate::data::zone_data::ZoneKind;
+        use crate::game_loop::space::zones::has_zone_flag;
+        let inside_pvp_zone = has_zone_flag(world, player_oid, ZoneKind::Pvp);
+        let inside_siege_zone = has_zone_flag(world, player_oid, ZoneKind::Siege);
+        // `PeaceZoneDeathNoPenalty`: a town death drops nothing and costs no
+        // exp. (CT_0's `ONLY_PVE` zone has no zone in the datapack.)
+        let peace_zone_no_penalty = world.cfg.character.peace_zone_death_no_penalty
+            && has_zone_flag(world, player_oid, ZoneKind::Peace);
+        if !peace_zone_no_penalty {
+            // `onDieDropItem` — a PK (or anyone a monster killed) can scatter
+            // part of their inventory on the ground. Runs before the XP
+            // penalty.
+            on_die_drop_item(world, player_oid, killer_oid);
+        }
 
-    // `Player.doDie`'s clan reputation for a mutual-war or siege kill, in the
-    // same no-cursed-weapon branch as the item drop.
-    if !was_cursed
-        && !world
-            .objects
-            .get_component::<Player>(&killer_oid)
-            .is_some_and(|k| k.cursed_weapon_equipped_id != 0)
-    {
+        // Clan reputation for a mutual-war or siege kill.
         crate::game_loop::clans::wars::reputation_on_player_kill(world, killer_oid, player_oid);
-    }
 
-    // Death XP penalty — Java skips it entirely when the victim died inside a
-    // PVP or siege zone (`!isLucky() && !insidePvpZone && !isOnEvent()`).
-    // Arena and siege deaths are free.
-    let in_free_death_zone = crate::game_loop::space::zones::has_zone_flag(
-        world,
-        player_oid,
-        crate::data::zone_data::ZoneKind::Pvp,
-    ) || crate::game_loop::space::zones::has_zone_flag(
-        world,
-        player_oid,
-        crate::data::zone_data::ZoneKind::Siege,
-    );
-    if !in_free_death_zone {
-        // CT_0 `calculateDeathExpPenalty(killer, isAtWarWith(pk))` quarters
-        // the loss when the victim's clan has declared war on the killer's
-        // (one-way, neither in the academy).
-        let at_war =
-            crate::game_loop::clans::wars::player_at_war_with(world, player_oid, killer_oid);
-        apply_death_exp_penalty_ex(world, player_oid, at_war, Some(killer_oid));
+        // Death XP penalty: `PLAYER_DELEVEL && !isLucky() && (insideSiegeZone
+        // || !insidePvpZone) && !isOnEvent() && !peaceZoneNoPenalty` (Lucky
+        // is checked in `apply_death_exp_penalty_ex`). An arena death is free;
+        // a siege-zone death costs a quarter, as does a death to a clan the
+        // victim's clan has declared war on (`isAtWarWith(pk)`, one-way,
+        // neither in the academy). Charm of Courage is not modelled.
+        if world.cfg.character.player_delevel
+            && (inside_siege_zone || !inside_pvp_zone)
+            && !crate::game_loop::events::is_on_event(world, player_oid)
+            && !peace_zone_no_penalty
+        {
+            let at_war =
+                crate::game_loop::clans::wars::player_at_war_with(world, player_oid, killer_oid);
+            apply_death_exp_penalty_ex(
+                world,
+                player_oid,
+                at_war || inside_siege_zone,
+                Some(killer_oid),
+            );
+        }
     }
 
     // `Player.doDie`: "calculate death penalty buff" — CT_0's Death Penalty
@@ -227,8 +230,6 @@ pub(crate) fn is_lucky(world: &World, player_oid: i32) -> bool {
         && has_buff(world, player_oid, LUCKY_SKILL_ID)
 }
 
-/// `Player.calculateDeathExpPenalty` + `PlayableStat.removeExp` (with the
-/// `Delevel`/`DelevelMinimum` clamping) + the SM 539 notice.
 /// `calculateDeathExpPenalty`'s killer branch — which of the three
 /// `REDUCE_EXP_LOST_BY_*` stats scales the loss. Java's `if/else if` order is
 /// raid → monster → playable, and a `null` killer skips all three.
@@ -261,8 +262,9 @@ pub(crate) fn apply_death_exp_penalty(world: &mut World, player_oid: i32) {
     apply_death_exp_penalty_ex(world, player_oid, false, None);
 }
 
-/// The killer-aware variant: `at_war_with_killer` quarters the loss (Java's
-/// `lostExp /= 4` for a clan-war death).
+/// `Player.calculateDeathExpPenalty` + `PlayableStat.removeExp` + the SM 539
+/// notice. `at_war_with_killer` quarters the loss (Java's `atWar`: a clan-war
+/// death or a death inside a siege zone).
 pub(crate) fn apply_death_exp_penalty_ex(
     world: &mut World,
     player_oid: i32,
@@ -311,18 +313,15 @@ pub(crate) fn apply_death_exp_penalty_ex(
     {
         percent *= world.cfg.rates.rate_karma_exp_lost;
     }
-    let mut lost = (((hi - lo) as f64) * percent / 100.0).round() as i64;
+    let level_exp = hi - lo;
+    let mut lost = ((level_exp as f64) * percent / 100.0).round() as i64;
+    // "Capping loss to 10% of current level experience."
+    lost = lost.min(level_exp / 10);
     if at_war_with_killer || crate::game_loop::seven_signs::festival::is_participant(world, player_oid) {
         lost /= 4;
     }
 
-    // `removeExp`'s delevel clamp: without delevel (or at/below the floor)
-    // exp can't drop below the current level's threshold.
-    let can_delevel =
-        world.cfg.character.player_delevel && level > world.cfg.character.delevel_minimum;
-    if !can_delevel {
-        lost = lost.min(exp - world.data.experience.exp_for_level(level));
-    }
+    // `removeExp` keeps at least 1 exp; the loss may drop several levels.
     lost = lost.min(exp - 1).max(0);
     if lost == 0 {
         return;

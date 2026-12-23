@@ -159,7 +159,12 @@ fn open_window(world: &World, viewer: i32, partner: i32) {
                 // Java `TradeList.addItem` refuses untradable items, so the
                 // window never lists them either — unless the viewer is exempt,
                 // in which case Java lists them and `addItem` still decides.
-                .filter(|(_, t)| lists_bound_items || (!t.is_quest_item && t.is_tradable()))
+                .filter(|(it, t)| {
+                    lists_bound_items
+                        || (!t.is_quest_item
+                            && t.is_tradable()
+                            && crate::game_loop::items::augment_trade_allowed(world, it))
+                })
                 .map(|(it, t)| (*it, t))
                 .collect()
         })
@@ -230,12 +235,10 @@ pub(crate) fn handle_add_item(world: &mut World, client_id: u32, body: &[u8]) {
     // GM. Hence a separate name: the window may list an item this refuses.
     let may_offer_untradeable =
         world.cfg.general.gm_trade_restricted_items && crate::game_loop::helpers::is_gm(world, me);
-    if world
-        .data
-        .item_data
-        .get(item_id)
-        .is_some_and(|t| t.is_quest_item || (!t.is_tradable() && !may_offer_untradeable))
-    {
+    let augment_ok = crate::game_loop::items::augment_trade_allowed(world, &held_item);
+    if world.data.item_data.get(item_id).is_some_and(|t| {
+        t.is_quest_item || ((!t.is_tradable() || !augment_ok) && !may_offer_untradeable)
+    }) {
         crate::game_loop::helpers::send_sm_and_action_failed(
             world,
             client_id,

@@ -409,6 +409,7 @@ pub(crate) fn handle_voiced_offline(world: &mut World, client_id: u32) {
     }
     // Java: `isInInstance() || isInVehicle() || !canLogout()`.
     if crate::game_loop::helpers::instance_of(world, object_id) != 0
+        || crate::game_loop::space::boats::is_in_boat(world, object_id)
         || crate::game_loop::combat::has_attack_stance(world, object_id)
     {
         s.send(sp::action_failed());
@@ -446,6 +447,7 @@ pub(crate) fn handle_exit_game_answer(world: &mut World, client_id: u32, yes: bo
         return true;
     }
     if crate::game_loop::helpers::instance_of(world, object_id) != 0
+        || crate::game_loop::space::boats::is_in_boat(world, object_id)
         || crate::game_loop::combat::has_attack_stance(world, object_id)
     {
         return true;

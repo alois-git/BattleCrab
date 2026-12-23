@@ -571,3 +571,103 @@ async fn declarations_are_stored_and_restored() {
         "the row naming a missing clan is skipped"
     );
 }
+
+fn set_zone(world: &mut World, oid: i32, kind: crate::data::zone_data::ZoneKind) {
+    world.objects.add_components(
+        &oid,
+        crate::model::components::space::ZoneFlags {
+            mask: kind.bit(),
+            ..Default::default()
+        },
+    );
+}
+
+/// CT_0 `doDie`: a siege-zone death costs a quarter of the exp (`atWar ||
+/// insideSiegeZone`), an arena or town death (`PeaceZoneDeathNoPenalty`)
+/// none, and a cursed-weapon killer spares the victim the loss.
+#[test]
+fn the_death_penalty_by_zone_and_cursed_killer() {
+    use crate::data::zone_data::ZoneKind;
+    let lost_in = |zone: Option<ZoneKind>, cursed_killer: bool| {
+        let mut world = kill_world();
+        if let Some(kind) = zone {
+            set_zone(&mut world, B_LEADER, kind);
+        }
+        if cursed_killer {
+            world
+                .objects
+                .get_component_mut::<Player>(&A_LEADER)
+                .unwrap()
+                .cursed_weapon_equipped_id = 8190;
+        }
+        crate::game_loop::death::player_do_die(&mut world, B_LEADER, A_LEADER);
+        exp_lost(&world)
+    };
+    let full = lost_in(None, false);
+    assert!(full > 0);
+    assert_eq!(lost_in(Some(ZoneKind::Siege), false), full / 4);
+    assert_eq!(lost_in(Some(ZoneKind::Pvp), false), 0);
+    assert_eq!(lost_in(Some(ZoneKind::Peace), false), 0);
+    assert_eq!(lost_in(None, true), 0);
+}
+
+/// CT_0 `calculateDeathExpPenalty` caps the loss at a tenth of the level's
+/// experience.
+#[test]
+fn the_death_penalty_is_capped_at_a_tenth_of_the_level() {
+    let mut world = kill_world();
+    world.data.xp_lost = crate::data::PlayerXpPercentLostData::flat_for_test(50.0);
+    crate::game_loop::death::player_do_die(&mut world, B_LEADER, A_LEADER);
+    let level_exp =
+        world.data.experience.exp_for_level(41) - world.data.experience.exp_for_level(40);
+    assert_eq!(exp_lost(&world), level_exp / 10);
+}
+
+/// A bad skill on a skill-taking stranger is refused unless the target is
+/// flagged or a PK, or the clans fight a war both ways (CT_0
+/// `checkPvpSkill`); a good skill always passes.
+#[test]
+fn check_pvp_skill_guards_bad_skills_on_players() {
+    use crate::model::skill::effects::SkillEffect;
+    let (mut world, _db_rx, _a_rx, _b_rx) = two_clans(false);
+    let nuke = Skill {
+        effect_point: -100,
+        effects: vec![SkillEffect::MagicalAttack { power: 10.0 }],
+        ..Default::default()
+    };
+    let buff = Skill {
+        effect_point: 100,
+        ..Default::default()
+    };
+    assert!(!pvp::check_pvp_skill(&world, A_LEADER, B_LEADER, &nuke));
+    assert!(pvp::check_pvp_skill(&world, A_LEADER, B_LEADER, &buff));
+    assert!(!pvp::check_pvp_skill(&world, A_LEADER, A_LEADER, &nuke));
+
+    world.clan_wars = vec![declare(A_CLAN, B_CLAN)];
+    assert!(
+        !pvp::check_pvp_skill(&world, A_LEADER, B_LEADER, &nuke),
+        "a one-way war is no war here"
+    );
+    world.clan_wars = vec![declare(A_CLAN, B_CLAN), declare(B_CLAN, A_CLAN)];
+    assert!(pvp::check_pvp_skill(&world, A_LEADER, B_LEADER, &nuke));
+    world.clan_wars.clear();
+
+    world
+        .objects
+        .get_component_mut::<Player>(&B_LEADER)
+        .unwrap()
+        .karma = 10;
+    assert!(pvp::check_pvp_skill(&world, A_LEADER, B_LEADER, &nuke));
+    world
+        .objects
+        .get_component_mut::<Player>(&B_LEADER)
+        .unwrap()
+        .karma = 0;
+
+    pvp_flag(&mut world, B_LEADER);
+    assert!(pvp::check_pvp_skill(&world, A_LEADER, B_LEADER, &nuke));
+
+    // A flagged clanmate is still refused (the Ctrl exception never applies).
+    install_clan(&mut world, A_CLAN, &[A_LEADER, B_LEADER]);
+    assert!(!pvp::check_pvp_skill(&world, A_LEADER, B_LEADER, &nuke));
+}

@@ -560,3 +560,126 @@ fn a_multisell_consuming_a_worn_ingredient_takes_its_option_back() {
         "and its option went with it"
     );
 }
+
+// ---------------------------------------------------------------------------
+// CT_0 follow-ups: grade penalty, hand-over, character deletion
+// ---------------------------------------------------------------------------
+
+/// CT_0 `refreshExpertisePenalty`: "Augmentation bonuses work only within the
+/// expertise of the character" — an A-grade augmented weapon worn without the
+/// expertise gives no bonus, and gets it once the expertise is there. The
+/// Grade Penalty skill (4267) goes on and off with it.
+#[test]
+fn the_grade_penalty_turns_the_augment_bonus_off() {
+    use crate::data::item_data::kinds::CrystalType;
+    use crate::data::item_data::template::ItemTemplate;
+    let (mut world, ..) = augment_world();
+    world.cfg.character.expertise_penalty = true;
+    let mut rx = ingame_player(&mut world, CID, PLAYER, 0, 0, 0);
+    world.data.options.insert_for_test(active_option(4001));
+    world.data.item_data.insert_for_test(ItemTemplate {
+        item_id: 601,
+        name: "Augmented Blade".into(),
+        kind: crate::data::item_data::kinds::ItemKind::Weapon,
+        body_part: crate::data::item_data::SLOT_R_HAND,
+        time: -1,
+        duration: -1,
+        crystal_type: CrystalType::A,
+        ..Default::default()
+    });
+    let granted = |world: &World| {
+        world
+            .objects
+            .get_component::<OptionSkills>(&PLAYER)
+            .is_some_and(|s| s.0.contains_key(&ACTIVE))
+    };
+    let penalized = |world: &World| {
+        world
+            .objects
+            .get_component::<Buffs>(&PLAYER)
+            .is_some_and(|b| b.0.iter().any(|x| x.skill_id == 4267))
+    };
+
+    equip_augmented(&mut world, &mut rx, [4001, 0]);
+    assert!(!granted(&world), "above the character's grade: no bonus");
+    assert!(penalized(&world) || world.data.skill_data.get(4267, 1).is_none());
+
+    world
+        .objects
+        .get_component_mut::<SkillBook>(&PLAYER)
+        .unwrap()
+        .0
+        .insert(239, 4);
+    crate::game_loop::skills::expertise::refresh_expertise_penalty(&mut world, PLAYER);
+    assert!(granted(&world), "within the expertise: the bonus is on");
+    assert!(!penalized(&world));
+}
+
+/// `AltAllowAugmentTrade = False` (CT_0): an augmented item cannot be
+/// dropped, with CT_0's own message.
+#[test]
+fn an_augmented_item_cannot_be_dropped() {
+    use crate::model::inventory::Inventory;
+    let (mut world, ..) = augment_world();
+    assert!(!world.cfg.character.alt_allow_augment_trade);
+    let mut rx = ingame_player(&mut world, CID, PLAYER, 0, 0, 0);
+    world.data.options.insert_for_test(active_option(4001));
+    let item_oid = equip_augmented(&mut world, &mut rx, [4001, 0]);
+    items::handle_use_item(&mut world, CID, &use_item_body(item_oid));
+    drain(&mut rx);
+
+    let mut w = PacketWriter::new();
+    for v in [item_oid, 1, 10, 10, 0] {
+        w.write_i32(v);
+    }
+    crate::game_loop::items::ground_items::handle_request_drop_item(&mut world, CID, &w.into_bytes());
+    let out = drain(&mut rx);
+    assert!(out.iter().any(|p| sysmsg_id(p)
+        == Some(server_packets::sm_ids::THE_AUGMENTED_ITEM_CANNOT_BE_DISCARDED)));
+    assert!(
+        world
+            .objects
+            .get_component::<Inventory>(&PLAYER)
+            .is_some_and(|inv| inv.is_augmented(item_oid)),
+        "still held, augment intact"
+    );
+}
+
+/// CT_0 `deleteCharByObjId`: deleting a character takes its items and their
+/// augmentations with it.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn deleting_a_character_removes_its_items_and_augments() {
+    use models::sea_orm::{ConnectionTrait, Statement};
+    let test_db = migrated_db("char_delete_augments").await;
+    let conn = commons::db::connect(&test_db.url, 1).await.unwrap();
+    let backend = conn.get_database_backend();
+    for sql in [
+        "INSERT INTO items (owner_id, object_id, item_id, count, mana_left, time) \
+         VALUES (777, 9001, 601, 1, -1, -1), (778, 9002, 601, 1, -1, -1)",
+        "INSERT INTO item_augmentations (\"itemId\", \"augAttributes\") VALUES (9001, 5), (9002, 6)",
+    ] {
+        conn.execute_raw(Statement::from_string(backend, sql))
+            .await
+            .unwrap();
+    }
+
+    db::delete_char(&conn, 777).await;
+
+    let count = |sql: &'static str| {
+        let conn = &conn;
+        async move {
+            conn.query_one_raw(Statement::from_string(backend, sql))
+                .await
+                .unwrap()
+                .unwrap()
+                .try_get::<i64>("", "n")
+                .unwrap()
+        }
+    };
+    assert_eq!(count("SELECT COUNT(*) AS n FROM items").await, 1);
+    assert_eq!(
+        count("SELECT COUNT(*) AS n FROM item_augmentations WHERE \"itemId\" = 9002").await,
+        1
+    );
+    assert_eq!(count("SELECT COUNT(*) AS n FROM item_augmentations").await, 1);
+}

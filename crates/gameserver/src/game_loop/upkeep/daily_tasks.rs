@@ -1,5 +1,5 @@
 //! The wall-clock daily reset (Java `instancemanager/DailyTaskManager.onReset`,
-//! G33): fired at 06:30 each day, it runs the recommends reset and the vitality
+//! G33): fired at 06:30 each day, it runs the vitality
 //! refill (weekly-full on Wednesday, else the daily add), for online **and**
 //! offline characters, then reschedules itself 24 h out.
 //!
@@ -53,7 +53,6 @@ pub(crate) fn run_reset(world: &mut World, weekly: bool) {
         clan_leader_apply(world);
     }
     crate::game_loop::character::vitality::reset_vitality(world, weekly);
-    crate::game_loop::character::reco::reset_recommends(world);
 }
 
 /// Java `DailyTaskManager.clanLeaderApply`: every clan carrying a pending

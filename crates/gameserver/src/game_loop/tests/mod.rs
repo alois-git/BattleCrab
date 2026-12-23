@@ -94,6 +94,7 @@ mod cubic_tests;
 mod cursed_weapon_tests;
 mod custom_loader_tests;
 mod daily_tasks_tests;
+mod reco_tests;
 mod damage_swamp_tests;
 mod death_buff_tests;
 mod death_drop_tests;
@@ -730,6 +731,9 @@ fn dummy_char(object_id: i32, name: &str) -> CharData {
         pvp_kills: 0,
         rec_have: 0,
         rec_left: 20,
+        // Today's day, so entering the world does not restart it.
+        last_recom_date: commons::util::now_millis(),
+        recommended: Vec::new(),
         clan_id: 0,
         clan_privs: 0,
         clan_create_expiry_time: 0,
@@ -1159,6 +1163,7 @@ fn cast_test_world() -> (World, db::CmdRx, UnboundedReceiver<LoginLinkCommand>) 
         channeling_start_ms: 0,
         can_be_dispelled: true,
         is_debuff: false,
+        is_pvp_only: false,
         excluded_from_check: false,
         shared_with_summon: true,
         stay_after_death: false,
@@ -1508,6 +1513,19 @@ fn give_flag_buff(world: &mut World, oid: i32, skill_id: i32, flags: u32) {
             effect_flags: flags,
             ..test_buff()
         });
+}
+
+/// Flags a player for PvP until the end of the test, so a bad single-target
+/// skill may be aimed at them (CT_0 `checkPvpSkill` refuses a peaceful
+/// player, Ctrl or not).
+fn pvp_flag(world: &mut World, oid: i32) {
+    world.objects.add_components(
+        &oid,
+        crate::model::components::combat::PvpState {
+            flag: 1,
+            expires_tick: u64::MAX,
+        },
+    );
 }
 
 /// The `(trait, value)` pairs a skill's `DefenceTrait` effect carries — the
@@ -2417,6 +2435,7 @@ fn passive_clan_test_skill(id: i32) -> Skill {
         channeling_start_ms: 0,
         can_be_dispelled: true,
         is_debuff: false,
+        is_pvp_only: false,
         excluded_from_check: false,
         shared_with_summon: true,
         stay_after_death: false,

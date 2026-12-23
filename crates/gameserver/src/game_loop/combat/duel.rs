@@ -133,12 +133,16 @@ pub enum DuelResult {
 
 /// Java `Player.canDuel()` — and, when it refuses, the message explaining why.
 ///
-/// Ported: in combat, dead, below half HP **or** MP, already dueling, fishing.
-/// Java also checks jail, trade/store/request state, transformation, mounts,
-/// olympiad, sieges and the "no duel" zones — the ones with ported state are
-/// here, the rest arrive with their systems.
+/// CT_0's legs in its order: in combat or jailed, dead or below half HP or
+/// MP, already dueling, olympiad, chaotic (karma or a cursed weapon), siege
+/// side, private store, mounted or on a boat, fishing, and the duel-prohibited
+/// zones (arena, peace, active siege, no-restart; `NoPvP` zones are not
+/// loaded).
 pub(crate) fn can_duel(world: &World, oid: i32) -> Result<(), i16> {
-    if combat::has_attack_stance(world, oid) {
+    use crate::data::zone_data::ZoneKind;
+    use crate::game_loop::space::zones::has_zone_flag;
+    let player = world.objects.get_component::<Player>(&oid);
+    if combat::has_attack_stance(world, oid) || player.is_some_and(|p| p.jailed) {
         return Err(sm_ids::S1_CANNOT_DUEL_BECAUSE_S1_IS_CURRENTLY_ENGAGED_IN_BATTLE);
     }
     let Some(v) = world.objects.get_component::<Vitals>(&oid) else {
@@ -150,8 +154,32 @@ pub(crate) fn can_duel(world: &World, oid: i32) -> Result<(), i16> {
     if world.objects.has_component::<DuelRef>(&oid) {
         return Err(sm_ids::S1_CANNOT_DUEL_BECAUSE_S1_IS_ALREADY_ENGAGED_IN_A_DUEL);
     }
+    if crate::game_loop::olympiad::in_match(world, oid) {
+        return Err(sm_ids::S1_CANNOT_DUEL_BECAUSE_S1_IS_PARTICIPATING_IN_THE_OLYMPIAD);
+    }
+    if player.is_some_and(|p| p.cursed_weapon_equipped_id != 0 || p.karma > 0) {
+        return Err(sm_ids::S1_CANNOT_DUEL_BECAUSE_S1_IS_IN_A_CHAOTIC_STATE);
+    }
+    if player.is_some_and(|p| p.siege_state != 0) {
+        return Err(sm_ids::S1_CANNOT_DUEL_BECAUSE_S1_IS_PARTICIPATING_IN_A_SIEGE_WAR);
+    }
+    if player.is_some_and(|p| p.store_type != 0) {
+        return Err(
+            sm_ids::S1_CANNOT_DUEL_BECAUSE_S1_IS_CURRENTLY_ENGAGED_IN_A_PRIVATE_STORE_OR_MANUFACTURE,
+        );
+    }
+    if player.is_some_and(|p| p.is_mounted()) || crate::game_loop::space::boats::is_in_boat(world, oid)
+    {
+        return Err(sm_ids::S1_CANNOT_DUEL_BECAUSE_S1_IS_CURRENTLY_RIDING_A_BOAT_WYVERN_OR_STRIDER);
+    }
     if crate::game_loop::activities::fishing::is_fishing(world, oid) {
         return Err(sm_ids::S1_CANNOT_DUEL_BECAUSE_S1_IS_CURRENTLY_FISHING);
+    }
+    if [ZoneKind::Pvp, ZoneKind::Peace, ZoneKind::Siege, ZoneKind::NoRestart]
+        .into_iter()
+        .any(|kind| has_zone_flag(world, oid, kind))
+    {
+        return Err(sm_ids::S1_CANNOT_MAKE_A_CHALLENGE_TO_A_DUEL_BECAUSE_S1_IS_CURRENTLY_IN_A_DUEL_PROHIBITED_AREA_PEACEFUL_ZONE_SEVEN_SIGNS_ZONE_NEAR_WATER_RESTART_PROHIBITED_AREA);
     }
     Ok(())
 }

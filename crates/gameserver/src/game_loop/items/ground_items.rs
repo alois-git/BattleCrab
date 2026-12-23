@@ -363,14 +363,21 @@ pub(crate) fn handle_request_drop_item(world: &mut World, client_id: u32, body: 
     if pkt.count == 0 {
         return;
     }
-    let Some((item_id, held, enchant, is_stackable, is_quest, dropable)) = world
+    let Some((item_id, held, enchant, is_stackable, is_quest, dropable, augmented)) = world
         .objects
         .get_component::<Inventory>(&player_oid)
         .and_then(|inv| {
-            inv.by_object_id(pkt.object_id)
-                .map(|it| (it.item_id, it.count, it.enchant_level))
+            inv.by_object_id(pkt.object_id).map(|it| {
+                (
+                    it.item_id,
+                    it.count,
+                    it.enchant_level,
+                    crate::game_loop::items::augment_trade_allowed(world, it),
+                    it.is_augmented(),
+                )
+            })
         })
-        .map(|(id, cnt, ench)| {
+        .map(|(id, cnt, ench, augment_ok, augmented)| {
             let t = world.data.item_data.get(id);
             (
                 id,
@@ -378,7 +385,10 @@ pub(crate) fn handle_request_drop_item(world: &mut World, client_id: u32, body: 
                 ench,
                 t.map(|t| t.is_stackable).unwrap_or(false),
                 t.map(|t| t.is_quest_item).unwrap_or(false),
-                t.map(|t| t.is_dropable()).unwrap_or(false),
+                // CT_0 `Item.isDropable()`: the template flag, then the
+                // `AltAllowAugmentTrade` augment leg.
+                t.map(|t| t.is_dropable()).unwrap_or(false) && augment_ok,
+                augmented,
             )
         })
     else {
@@ -405,14 +415,17 @@ pub(crate) fn handle_request_drop_item(world: &mut World, client_id: u32, body: 
     // `!Config.ALLOW_DISCARDITEM && !canOverrideCond(DROP_ALL_ITEMS)` — the
     // first clause of Java's big refusal, and the only one that turns dropping
     // off wholesale.
+    // CT_0 answers an augmented item's refusal with its own message.
+    let cannot_discard = if augmented {
+        server_packets::sm_ids::THE_AUGMENTED_ITEM_CANNOT_BE_DISCARDED
+    } else {
+        server_packets::sm_ids::THAT_ITEM_CANNOT_BE_DISCARDED
+    };
     if !world.cfg.general.allow_discard_item && !can_drop_all {
         send_to_client(
             world,
             client_id,
-            server_packets::system_message_with(
-                server_packets::sm_ids::THAT_ITEM_CANNOT_BE_DISCARDED,
-                &[],
-            ),
+            server_packets::system_message_with(cannot_discard, &[]),
         );
         return;
     }
@@ -438,10 +451,7 @@ pub(crate) fn handle_request_drop_item(world: &mut World, client_id: u32, body: 
         send_to_client(
             world,
             client_id,
-            server_packets::system_message_with(
-                server_packets::sm_ids::THAT_ITEM_CANNOT_BE_DISCARDED,
-                &[],
-            ),
+            server_packets::system_message_with(cannot_discard, &[]),
         );
         return;
     }

@@ -5,6 +5,8 @@
 //! Expected counts are CT_0's `dist/db_installer/sql/game/*.sql` row counts
 //! (comments excluded); representative rows are read off the same files.
 
+mod common;
+
 use sea_orm_migration::MigratorTrait;
 use sea_orm_migration::sea_orm::{DatabaseConnection, SqlxSqliteConnector};
 use sqlx::sqlite::SqlitePoolOptions;
@@ -255,8 +257,14 @@ async fn reapplying_the_seed_adds_nothing() {
     migration::Migrator::up(&db, None).await.unwrap();
     let before = table_counts(&pool).await;
 
-    // Roll the seed back (it removes nothing) and run it again over the rows.
-    migration::Migrator::down(&db, Some(1)).await.unwrap();
+    // Roll the seed (it removes nothing) and every later migration back, and
+    // run them again over the rows.
+    migration::Migrator::down(
+        &db,
+        Some(common::steps_back_through("m20261218_000002_ct0_interlude_seed")),
+    )
+    .await
+    .unwrap();
     migration::Migrator::up(&db, None).await.unwrap();
 
     assert_eq!(table_counts(&pool).await, before);

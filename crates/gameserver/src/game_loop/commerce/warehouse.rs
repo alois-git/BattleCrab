@@ -386,10 +386,18 @@ fn transfer(world: &mut World, player_oid: i32, obj_id: i32, count: i64, deposit
         };
         src.and_then(|c| {
             c.by_object_id(obj_id)
-                .map(|it| (it.item_id, it.count, it.enchant_level, it.mana_left))
+                .map(|it| {
+                    (
+                        it.item_id,
+                        it.count,
+                        it.enchant_level,
+                        it.mana_left,
+                        it.augmentation_id,
+                    )
+                })
         })
     };
-    let Some((item_id, held, enchant, mana)) = src_facts else {
+    let Some((item_id, held, enchant, mana, augmentation_id)) = src_facts else {
         return false;
     };
     // Depositing: `Item.isDepositable(isPrivateWareHouse)` — never equipped,
@@ -412,6 +420,11 @@ fn transfer(world: &mut World, player_oid: i32, obj_id: i32, count: i64, deposit
         }
     }
     let move_count = count.min(held);
+    // CT_0 `ItemContainer.transferItem`: a deposited augmented item's bonus
+    // comes off the player (a no-op unless it was on).
+    if deposit && augmentation_id != 0 {
+        crate::game_loop::stats::options::remove_item_options(world, player_oid, obj_id);
+    }
     // Does the destination already hold a stack to merge into? (stackables only)
     let stackable = world
         .data
@@ -467,6 +480,7 @@ fn transfer(world: &mut World, player_oid: i32, obj_id: i32, count: i64, deposit
                 move_count,
                 enchant,
                 mana,
+                augmentation_id,
                 dst_oid,
                 deposit,
             );
@@ -480,7 +494,16 @@ fn transfer(world: &mut World, player_oid: i32, obj_id: i32, count: i64, deposit
                 return false;
             };
             apply_move(
-                &mut inv, &mut wh.0, catalog, obj_id, item_id, move_count, enchant, mana, dst_oid,
+                &mut inv,
+                &mut wh.0,
+                catalog,
+                obj_id,
+                item_id,
+                move_count,
+                enchant,
+                mana,
+                augmentation_id,
+                dst_oid,
                 deposit,
             );
         }
@@ -493,7 +516,16 @@ fn transfer(world: &mut World, player_oid: i32, obj_id: i32, count: i64, deposit
                 return false;
             };
             apply_move(
-                &mut inv, &mut fr.0, catalog, obj_id, item_id, move_count, enchant, mana, dst_oid,
+                &mut inv,
+                &mut fr.0,
+                catalog,
+                obj_id,
+                item_id,
+                move_count,
+                enchant,
+                mana,
+                augmentation_id,
+                dst_oid,
                 deposit,
             );
         }
@@ -502,7 +534,8 @@ fn transfer(world: &mut World, player_oid: i32, obj_id: i32, count: i64, deposit
 }
 
 /// Remove `move_count` of `obj_id` from the source container and insert it into
-/// the destination (enchant preserved), directed by `deposit`. `container` is
+/// the destination (enchant and augmentation preserved: CT_0 moves the item
+/// object itself), directed by `deposit`. `container` is
 /// the warehouse/freight side; the inventory is always the other side.
 #[allow(clippy::too_many_arguments)]
 fn apply_move(
@@ -514,15 +547,21 @@ fn apply_move(
     move_count: i64,
     enchant: i32,
     mana: i32,
+    augmentation_id: i32,
     dst_oid: i32,
     deposit: bool,
 ) {
-    if deposit {
+    let destination = if deposit {
         inv.remove_by_object_id(obj_id, move_count);
         container.insert_instance(catalog, dst_oid, item_id, move_count, enchant, mana);
+        container
     } else {
         container.remove_by_object_id(obj_id, move_count);
         inv.insert_instance(catalog, dst_oid, item_id, move_count, enchant, mana);
+        inv
+    };
+    if augmentation_id != 0 {
+        destination.set_augmentation(dst_oid, augmentation_id);
     }
 }
 
@@ -571,8 +610,12 @@ pub(crate) fn open_freight_send(world: &mut World, client_id: u32) {
 /// `getAvailableItems(true, false, false)`, which is the same tradeable /
 /// non-quest filter) — not on Classic's `is_freightable`, which no CT_0 item
 /// declares.
-fn freight_cargo(t: &crate::data::item_data::template::ItemTemplate) -> bool {
-    t.is_tradable() && !t.is_quest_item
+fn freight_cargo(
+    world: &World,
+    item: &ItemInstance,
+    t: &crate::data::item_data::template::ItemTemplate,
+) -> bool {
+    t.is_tradable() && !t.is_quest_item && crate::game_loop::items::augment_trade_allowed(world, item)
 }
 
 /// `RequestPackageSendableItemList`: the sender's freightable items, for
@@ -593,7 +636,7 @@ pub(crate) fn handle_package_sendable_list(world: &mut World, client_id: u32, bo
         &crate::data::item_data::template::ItemTemplate,
     )> = inv
         .unequipped_with_templates(&world.data.item_data)
-        .filter(|(_, t)| freight_cargo(t))
+        .filter(|(it, t)| freight_cargo(world, it, t))
         .collect();
     let packet = sp::package_sendable_list(recipient, inv.adena(), &items);
     send_to_client(world, client_id, packet);
@@ -659,7 +702,7 @@ pub(crate) fn handle_package_send(world: &mut World, client_id: u32, body: &[u8]
                 .data
                 .item_data
                 .get(item.item_id)
-                .is_some_and(freight_cargo);
+                .is_some_and(|t| freight_cargo(world, item, t));
             if !freightable || inv.paperdoll_slot_of(*object_id).is_some() || *count > item.count {
                 return;
             }

@@ -507,3 +507,26 @@ fn a_player_entering_the_world_near_a_boat_is_shown_it() {
             .any(|p| p[0] == opcodes::VEHICLE_INFO && p[1..5] == oid.to_le_bytes())
     );
 }
+
+/// CT_0 `isInBoat()` gates: a passenger cannot attack (SM 1129) and cannot
+/// duel (SM 2027).
+#[test]
+fn a_rider_can_neither_attack_nor_duel() {
+    let (mut world, _tx, _db, _l) = test_world();
+    let mut rx = ingame_player(&mut world, 1, 100, 1000, 1000, -3600);
+    let _other = ingame_player(&mut world, 2, 101, 1010, 1000, -3600);
+    let oid = spawn_route(&mut world, moored_route());
+    boats::get_on(&mut world, 100, oid, (12, 34, 0));
+    drain(&mut rx);
+
+    handle_attack_request(&mut world, 1, &attack_request_body(101));
+    let out = drain(&mut rx);
+    assert!(out.iter().any(|p| sysmsg_id(p)
+        == Some(server_packets::sm_ids::THIS_IS_NOT_ALLOWED_WHILE_RIDING_A_FERRY_OR_BOAT)));
+    assert!(!world.objects.has_component::<Intent>(&100));
+
+    assert_eq!(
+        crate::game_loop::combat::duel::can_duel(&world, 100),
+        Err(server_packets::sm_ids::S1_CANNOT_DUEL_BECAUSE_S1_IS_CURRENTLY_RIDING_A_BOAT_WYVERN_OR_STRIDER)
+    );
+}

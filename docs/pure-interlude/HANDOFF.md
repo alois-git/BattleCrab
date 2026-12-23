@@ -938,6 +938,20 @@ login crypto pinned to Mobius; datapack loaders in parallel.
   CT_0 SM ids; `every_datapack_abnormal_visual_name_resolves` un-ignored (18 CT_0 names). Compiles clean
   (`cargo check --workspace --tests`).
 
+## Session 2026-12-22/23 (branch `ct0-followups`, not merged)
+- PvP: CT_0 `checkIfPvP` karma legs, death exp penalty in siege zones (quartered, 10% cap, new
+  `PeaceZoneDeathNoPenalty`, `DelevelMinimum` removed), `checkPvpSkill` with its war leg. Kept bug: its
+  Ctrl legs always refuse (CT_0 never sets `_currentSkill`), user to decide.
+- Boats: `isInBoat` checks (attack, duel in CT_0's full `canDuel` order, self-buff halt, offline trade).
+- Augmentation: grade penalty is CT_0 skill 4267 (Classic 6209/6213 did not exist in the datapack, so the
+  old penalty did nothing) and turns augment bonuses off; `AltAllowAugmentTrade` default False and gates
+  every hand-over; warehouse keeps augments; character delete as `deleteCharByObjId`; `item_variations`
+  dropped.
+- #11 recommendations: CT_0 model (characters columns, per-day list, 13:00 restart, `AltRecommend`);
+  `character_reco_bonus` dropped. #16: PetStatusShow, PetInventoryUpdate, swamp `eventId` triggers.
+- Details, kept bugs and differences: `docs/PURE_INTERLUDE.md` "Karma / PvP", "Boats", "Augmentation",
+  "Recommendations", "Pets and zones". Migrations `m20261222_000010`/`000011`.
+
 ## Done
 - Opcode tables regenerated from CT_0 (271 server / 162 client / 46 client-ex); Classic-only packets removed.
 - SystemMessageId regenerated from CT_0 (2083 msgs); CT_0 SM wire format (i32 id, i32 count, i32 type/param).
@@ -955,7 +969,8 @@ login crypto pinned to Mobius; datapack loaders in parallel.
    race in the test harness, worth fixing (each test should migrate its own DB file).
 2. Play-test: use the `l2_rust` bot (see below) and/or a stock Interlude client (746). Bot can now drop its
    1 s select-after-create workaround (server fixed). `dist/game/config` is still BattleCrab's.
-3. Port follow-ups listed under "Current status" (isInBoat checks, augment gates).
+3. ~~Port follow-ups listed under "Current status" (isInBoat checks, augment gates).~~ done
+   (branch `ct0-followups`).
 4. Still not loaded: NoPvP/olympiad zones, ssq.
    TransformData still loads (0) — remove with #10.
 5. Combat rules: done (blow chance, MpConsumePerLevel, Lethal, absorb, basicProperty, no 0.7 speed floor; see
@@ -1013,15 +1028,20 @@ login crypto pinned to Mobius; datapack loaders in parallel.
 ## Backlog (task list)
 - ~~#7 Karma model~~ done (see `docs/PURE_INTERLUDE.md` "Karma / PvP")
 - ~~#8 CT_0 fishing minigame~~ done (branch `ct0-fishing`)
-- #9 CT_0 RequestEnchantItem flow  · #10 remove transformations · #11 RequestEvaluate (handler exists,
-  no per-day list) · ~~#12 CT_0 clan wars~~ done · ~~#13 CT_0 skill enchanting~~ done (nothing left)
-- #14 core follow-ups: RequestActionUse still on Classic ActionData; ShortBuffStatusUpdate; Classic
-  NpcString screen msgs in scripts; SkillCoolTime reuse key; Die fixed-res; boss records
+- #9 CT_0 RequestEnchantItem flow  · #10 remove transformations · ~~#11 RequestEvaluate per-day list~~
+  done (CT_0 Recommendations) · ~~#12 CT_0 clan wars~~ done · ~~#13 CT_0 skill enchanting~~ done (nothing left)
+- #14 core follow-ups: ~~RequestActionUse still on Classic ActionData~~; ShortBuffStatusUpdate;
+  ~~Classic NpcString screen msgs in scripts~~ (only `scripts/den_of_evil.rs` still speaks NpcString ids,
+  and its NPCs 18807/22693-22697 do not exist in CT_0: delete it with the AI-script re-port);
+  SkillCoolTime reuse key; Die fixed-res; boss records
 - #15 commerce follow-ups: max_adena default 2bn; augment engine still Classic;
   freight isCollectableAt; Manor Manager htmls missing
-- #16 world/npc follow-ups: PetStatusShow on click; PetInventoryUpdate; olympiad spelled info; door
-  event triggers; pet names; NpcString→text table in npc/say.rs (from Classic ids) to verify
-- #17 Classic leftovers: //playmovie+InMovie, //settruehero/true_hero, paged ave menu, SkillCoolTime reuse key.
+- #16 world/npc follow-ups: ~~PetStatusShow on click; PetInventoryUpdate~~; olympiad spelled info;
+  ~~door event triggers~~ (no CT_0 door has an emitter; swamp `eventId` done); pet names;
+  NpcString→text table in npc/say.rs (from Classic ids) to verify (only den_of_evil uses it)
+- #17 Classic leftovers: ~~//playmovie+InMovie, //settruehero/true_hero, paged ave menu~~ (`//ave_abnormal`
+  serves CT_0's static page), SkillCoolTime reuse key. CT_0's `//ave_special`/`//ave_event` are not
+  ported: CT_0 has no html for them and they toggle the same Interlude effects.
 - Known gaps from test agents: symbol NpcInfo title (CT_0 usingServerSideTitle); Lethal single roll; pet
   get-item out of control → ActionFailed only.
 - Bigger later phases: skill engine parity (datapack branch started), AI scripts, config keys.

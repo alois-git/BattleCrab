@@ -140,7 +140,7 @@ async fn char_data_of(
         let quests = load_quests(db, object_id).await;
         let skill_reuses = load_skill_reuses(db, object_id, active_index).await;
         let skill_buffs = load_skill_buffs(db, object_id, active_index).await;
-        let (rec_have, rec_left) = load_reco_bonus(db, object_id).await;
+        let recommended = load_recommended(db, object_id).await;
         CharData {
             object_id,
             name: row.char_name.clone(),
@@ -164,8 +164,10 @@ async fn char_data_of(
             pk_kills: row.pkkills.unwrap_or(0),
             raidboss_points: row.raidboss_points,
             pvp_kills: row.pvpkills.unwrap_or(0),
-            rec_have,
-            rec_left,
+            rec_have: row.rec_have,
+            rec_left: row.rec_left,
+            last_recom_date: row.last_recom_date,
+            recommended,
             clan_id: row.clanid.unwrap_or(0),
             clan_privs: row.clan_privs.unwrap_or(0),
             clan_create_expiry_time: row.clan_create_expiry_time,
@@ -442,18 +444,17 @@ async fn load_skill_buffs(
         })
         .collect()
 }
-/// A character's recommendation counters (Java `Player.loadRecommendations`).
-/// Returns `(rec_have, rec_left)`; `(0, 0)` when the row is absent, matching
-/// Java's field defaults for a character whose `character_reco_bonus` row
-/// hasn't been written yet.
-async fn load_reco_bonus(db: &DatabaseConnection, owner_id: i32) -> (i32, i32) {
-    match entity::character_reco_bonus::Entity::find_by_id(owner_id)
-        .one(db)
+/// The characters `owner_id` recommended today (CT_0
+/// `Recommendations.restore`, `character_recommends`).
+async fn load_recommended(db: &DatabaseConnection, owner_id: i32) -> Vec<i32> {
+    entity::character_recommends::Entity::find()
+        .filter(entity::character_recommends::Column::CharId.eq(owner_id))
+        .all(db)
         .await
-    {
-        Ok(Some(row)) => (row.rec_have, row.rec_left),
-        _ => (0, 0),
-    }
+        .unwrap_or_default()
+        .into_iter()
+        .map(|row| row.target_id)
+        .collect()
 }
 /// A character's `character_shortcuts` rows (Java `ShortCuts.restoreMe` —
 /// the inventory verification half runs on the game thread, in

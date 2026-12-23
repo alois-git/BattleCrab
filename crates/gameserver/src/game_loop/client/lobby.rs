@@ -627,6 +627,15 @@ pub(crate) fn handle_enter_world(world: &mut World, client_id: u32) {
     // — the grace period against aggressive monsters, ended by the first
     // deliberate action (`game_loop::spawn_protection`).
     crate::game_loop::combat::spawn_protection::arm(world, object_id);
+    // Java gets its augment bonuses back the same way it gets the expertise
+    // penalty: `restoreCharData` re-runs the equip listeners, and
+    // `VariationInstance.applyBonus` fires for every item already in a paperdoll
+    // slot. This port only ran `apply_item_options` off an actual equip packet,
+    // so an augmented weapon worn *through* a relog contributed nothing until
+    // the player manually re-equipped it — the stat half included, not just the
+    // G15.5 skill half. Before the expertise refresh, which takes them off
+    // an item above the character's grade.
+    crate::game_loop::stats::options::apply_equipped_item_options(world, object_id);
     // Java `EnterWorld` calls `refreshExpertisePenalty` (via `restoreCharData`
     // → equip listeners): a character wearing over-grade gear logs in already
     // penalized. Runs now that the player is registered; resends
@@ -636,14 +645,6 @@ pub(crate) fn handle_enter_world(world: &mut World, client_id: u32) {
     // `Player.onPlayerEnter` → `_deathPenalty.restore()`: the saved Death
     // Penalty level's skill 5076 goes back on.
     crate::game_loop::combat::death::death_penalty::restore(world, object_id);
-    // Java gets its augment bonuses back the same way it gets the expertise
-    // penalty: `restoreCharData` re-runs the equip listeners, and
-    // `VariationInstance.applyBonus` fires for every item already in a paperdoll
-    // slot. This port only ran `apply_item_options` off an actual equip packet,
-    // so an augmented weapon worn *through* a relog contributed nothing until
-    // the player manually re-equipped it — the stat half included, not just the
-    // G15.5 skill half this sits next to.
-    crate::game_loop::stats::options::apply_equipped_item_options(world, object_id);
     // Java `EnterWorld`'s clan-notice popup: an enabled notice greets every
     // member at login (`data/html/clanNotice.htm`).
     show_clan_notice_at_login(world, client_id, object_id);
@@ -685,9 +686,9 @@ pub(crate) fn handle_enter_world(world: &mut World, client_id: u32) {
     // one interval out; `game_loop::autosave_tick` flushes and reschedules it.
     let due = world.tick + world.cfg.character.character_data_store_interval_ticks;
     world.player_autosave_due.insert(object_id, due);
-    // Java `restore` → `startRecoGiveTask`: the per-player fixed-rate task that
-    // hands out recommendations-to-give (10 after 2 h, then 1 hourly).
-    crate::game_loop::character::reco::start_reco_give_task(world, object_id);
+    // CT_0 `Player.restore` → `Recommendations.check`: a day that is over
+    // restarts at login.
+    crate::game_loop::character::reco::check_on_enter_world(world, object_id);
     // Java `EnterWorld` → `player.revalidateZone(true)` — initial zone set +
     // compass code at the spawn point.
     crate::game_loop::space::zones::revalidate_zone(world, object_id, true);

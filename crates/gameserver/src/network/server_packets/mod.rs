@@ -114,7 +114,7 @@ pub use multisell::multi_sell_list;
 pub use npc::{
     CHAT_NPC_GENERAL, CHAT_NPC_SHOUT, NpcLiveState, PetInfoView, atk_speed_multiplier,
     nickname_changed, npc_html_message, npc_html_message_item, npc_info, npc_say, npc_title,
-    pet_delete, pet_info, pet_item_list, pet_status_show, pet_status_update,
+    pet_delete, pet_info, pet_inventory_update, pet_item_list, pet_status_show, pet_status_update,
     set_summon_remain_time, shop_preview_info, special_camera, summon_info,
 };
 pub use olympiad::{

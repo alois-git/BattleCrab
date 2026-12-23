@@ -64,6 +64,14 @@ impl PlayerXpPercentLostData {
         }
     }
 
+    /// Every level up to 100 losing `percent`.
+    #[cfg(test)]
+    pub fn flat_for_test(percent: f64) -> Self {
+        Self {
+            percent: vec![percent; 101],
+        }
+    }
+
     /// `getXpPercent(level)` — Java warns and returns 1.0 above the table.
     pub fn xp_percent(&self, level: i32) -> f64 {
         self.percent

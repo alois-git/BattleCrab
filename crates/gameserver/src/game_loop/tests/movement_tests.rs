@@ -13,6 +13,7 @@ fn move_click_during_cast_is_queued_and_replayed_when_cast_stops() {
     let (mut world, ..) = cast_test_world();
     let mut a_rx = ingame_caster(&mut world, 1, 3001, 0, 0);
     let mut b_rx = ingame_caster(&mut world, 2, 3002, 100, 0);
+    pvp_flag(&mut world, 3002);
     world
         .objects
         .get_component_mut::<Speeds>(&3001)
@@ -1133,6 +1134,7 @@ fn a_seated_player_cannot_cast_attack_or_move_once_the_animation_lapses() {
     let (mut world, ..) = combat_test_world();
     let mut rx = ingame_caster(&mut world, 1, 3001, 0, 0);
     let mut b_rx = ingame_caster(&mut world, 2, 3002, 100, 0);
+    pvp_flag(&mut world, 3002);
     let npc_oid = NPC_OID + 22;
     let (npc, extra) = model::npc::Npc::for_test(npc_oid, 40001, 30, 0, 0, 100_000, 30);
     world

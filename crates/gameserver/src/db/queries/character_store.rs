@@ -186,26 +186,15 @@ pub(crate) async fn create_character(
         // (`accountCharNumber == 0`; `AltNewCharAlwaysIsNewbie` is applied
         // at read time, as in `isNewbie()`).
         newbie: Set(i32::from(count == 0)),
+        // CT_0 `INSERT_CHARACTER`: `last_recom_date` = now, so a new
+        // character waits for the next 13:00 before it can recommend.
+        last_recom_date: Set(now_millis()),
         ..Default::default()
     };
     if let Err(e) = entity::characters::Entity::insert(row).exec(db).await {
         error!("DB thread: character insert failed: {e}");
         return CreateResult::Fail;
     }
-
-    // Seed the recommendation row: Java `Player.create` grants rec_left=20,
-    // persisted to `character_reco_bonus` when the freshly-created character
-    // disconnects back to the lobby.
-    insert_or_warn(
-        db,
-        entity::character_reco_bonus::Entity::insert(entity::character_reco_bonus::ActiveModel {
-            char_id: Set(char_id as i32),
-            rec_have: Set(0),
-            rec_left: Set(20),
-            time_left: Set(0),
-        }),
-    )
-    .await;
 
     // Initial skills (character_skills).
     for (skill_id, skill_level) in &data.skills {
@@ -370,31 +359,15 @@ async fn store_player_tx(db: &DatabaseConnection, s: &PlayerSaveData) -> Result<
         exp_before_death: Set(Some(b.exp_before_death)),
         nobless: Set(if b.noble { 1 } else { 0 }),
         isin7sdungeon: Set(i32::from(b.in_seven_signs_dungeon)),
+        // CT_0 `UPDATE_CHARACTER`'s last three columns.
+        last_recom_date: Set(b.last_recom_date),
+        rec_have: Set(b.rec_have),
+        rec_left: Set(b.rec_left),
         online: Set(Some(0)),
         last_access: Set(now_millis()),
         ..Default::default()
     }
     .update(&tx)
-    .await?;
-
-    // character_reco_bonus (Java `Player.storeRecommendations`). `time_left` is
-    // always 0 — the reco bonus timer isn't used in Interlude Classic.
-    entity::character_reco_bonus::Entity::insert(entity::character_reco_bonus::ActiveModel {
-        char_id: Set(char_id),
-        rec_have: Set(b.rec_have),
-        rec_left: Set(b.rec_left),
-        time_left: Set(0),
-    })
-    .on_conflict(
-        OnConflict::column(entity::character_reco_bonus::Column::CharId)
-            .update_columns([
-                entity::character_reco_bonus::Column::RecHave,
-                entity::character_reco_bonus::Column::RecLeft,
-                entity::character_reco_bonus::Column::TimeLeft,
-            ])
-            .to_owned(),
-    )
-    .exec(&tx)
     .await?;
 
     // items (inventory + equipped): `Inventory::to_rows` is the whole owned set.
@@ -727,7 +700,46 @@ pub(crate) async fn count_characters(db: &DatabaseConnection, account: &str) -> 
     }
     (count, del_times)
 }
+/// CT_0 `GameClient.deleteCharByObjId`: the character's rows in every table
+/// that keeps them, its items' augmentations and pets included, then the
+/// character itself (`mods_wedding` is not in this schema).
 pub(crate) async fn delete_char(db: &DatabaseConnection, char_id: i32) {
+    use models::sea_orm::{ConnectionTrait, Statement};
+    let id = char_id;
+    let statements = [
+        format!(r#"DELETE FROM character_contacts WHERE "charId" = {id} OR "contactId" = {id}"#),
+        format!(r#"DELETE FROM character_friends WHERE "charId" = {id} OR "friendId" = {id}"#),
+        format!(r#"DELETE FROM character_hennas WHERE "charId" = {id}"#),
+        format!(r#"DELETE FROM character_macroses WHERE "charId" = {id}"#),
+        format!(r#"DELETE FROM character_quests WHERE "charId" = {id}"#),
+        format!(r#"DELETE FROM character_recipebook WHERE "charId" = {id}"#),
+        format!(r#"DELETE FROM character_shortcuts WHERE "charId" = {id}"#),
+        format!(r#"DELETE FROM character_skills WHERE "charId" = {id}"#),
+        format!(r#"DELETE FROM character_skills_save WHERE "charId" = {id}"#),
+        format!(r#"DELETE FROM character_subclasses WHERE "charId" = {id}"#),
+        format!(r#"DELETE FROM character_summons WHERE "ownerId" = {id}"#),
+        format!(r#"DELETE FROM heroes WHERE "charId" = {id}"#),
+        format!(r#"DELETE FROM olympiad_nobles WHERE "charId" = {id}"#),
+        format!(r#"DELETE FROM seven_signs WHERE "charId" = {id}"#),
+        format!(
+            "DELETE FROM pets WHERE item_obj_id IN (SELECT object_id FROM items WHERE owner_id = {id})"
+        ),
+        format!(
+            r#"DELETE FROM item_augmentations WHERE "itemId" IN (SELECT object_id FROM items WHERE owner_id = {id})"#
+        ),
+        format!("DELETE FROM items WHERE owner_id = {id}"),
+        format!("DELETE FROM merchant_lease WHERE player_id = {id}"),
+        format!(r#"DELETE FROM character_raid_points WHERE "charId" = {id}"#),
+        format!(r#"DELETE FROM character_recommends WHERE "charId" = {id} OR target_id = {id}"#),
+        format!(r#"DELETE FROM character_instance_time WHERE "charId" = {id}"#),
+        format!(r#"DELETE FROM character_variables WHERE "charId" = {id}"#),
+    ];
+    let backend = db.get_database_backend();
+    for sql in statements {
+        if let Err(e) = db.execute_raw(Statement::from_string(backend, sql)).await {
+            warn!("DB thread: delete_char({char_id}) failed: {e}");
+        }
+    }
     if let Err(e) = entity::characters::Entity::delete_by_id(char_id)
         .exec(db)
         .await

@@ -120,10 +120,12 @@ pub struct CharacterConfig {
     pub max_pvtstore_sell_slots_other: i32,
     /// `AltPartyRange`: also the max reward distance from a killed monster.
     pub alt_party_range: i32,
-    /// `Delevel` + `DelevelMinimum`: whether death XP loss can drop a level,
-    /// and the floor it can't drop below.
+    /// `Delevel` (CT_0 `PLAYER_DELEVEL`): whether a death costs experience at
+    /// all. When it does, the loss can drop any number of levels.
     pub player_delevel: bool,
-    pub delevel_minimum: i32,
+    /// `PeaceZoneDeathNoPenalty` (CT_0 default True): a death inside a peace
+    /// zone drops no item and costs no experience.
+    pub peace_zone_death_no_penalty: bool,
     /// `RandomRespawnInTownEnabled`: pick a random town respawn point instead
     /// of the first.
     pub random_respawn_in_town: bool,
@@ -337,6 +339,9 @@ pub struct CharacterConfig {
     /// `MaxFreeTeleportLevel`: gatekeeper NORMAL/HUNTING teleports are free at
     /// or below this level (40 on this dist, Java default 99).
     pub max_free_teleport_level: i32,
+    /// `AltRecommend`: a character may recommend the same person more than
+    /// once a day (no `character_recommends` list). CT_0 default false.
+    pub alt_recommend: bool,
     /// `AltKarmaPlayerCanUseGK`: whether a character with karma may
     /// use gatekeepers (False — Java default and this dist).
     pub alt_karma_player_can_use_gk: bool,
@@ -437,12 +442,11 @@ pub struct CharacterConfig {
     /// the gate is `item.isPvp() && !config`, and no item in
     /// `data/stats/items` declares `is_pvp` at all.
     pub alt_allow_augment_pvp_items: bool,
-    /// `AltAllowAugmentTrade` — **True**. Java's `Item.isTradeable`,
-    /// `isSellable` and `isDropable` each open with
-    /// `if (config && isAugmented()) return true`, so at this value an
-    /// augmented item trades *regardless of its template's own flag*. The port
-    /// applies no augmentation gate on those paths, which is the same answer;
-    /// turning it off would need one added at each.
+    /// `AltAllowAugmentTrade` — CT_0 default **False**. CT_0 `Item.isTradeable`,
+    /// `isSellable` and `isDropable` check the template flag first, then
+    /// answer this for an augmented item (`items::augment_trade_allowed`):
+    /// off, an augmented item cannot be traded, sold, dropped (nor scattered
+    /// by a death drop), sent by freight or kept in a private store.
     pub alt_allow_augment_trade: bool,
     /// `AltAllowAugmentDestroy` — **True**, so `Item.isDestroyable`'s
     /// `if (!config && isAugmented()) return false` never fires.
@@ -741,7 +745,7 @@ impl Default for CharacterConfig {
             max_pvtstore_sell_slots_dwarf: 4,
             max_pvtstore_sell_slots_other: 3,
             player_delevel: true,
-            delevel_minimum: 85,
+            peace_zone_death_no_penalty: true,
             random_respawn_in_town: true,
             alt_party_max_members: 7,
             alt_perfect_shield_block_rate: 10.0,
@@ -814,6 +818,7 @@ impl Default for CharacterConfig {
             alt_store_dances: false,
             dance_cancel_buff: false,
             max_free_teleport_level: 99,
+            alt_recommend: false,
             alt_karma_player_can_use_gk: false,
             alt_karma_player_can_shop: true,
             alt_karma_player_can_be_killed_in_peace_zone: false,
@@ -835,7 +840,7 @@ impl Default for CharacterConfig {
             over_enchant_protection: true,
             over_enchant_punishment: crate::model::punishment::IllegalActionPunishment::Jail,
             alt_allow_augment_pvp_items: false,
-            alt_allow_augment_trade: true,
+            alt_allow_augment_trade: false,
             alt_allow_augment_destroy: true,
             alt_clan_join_days: 1,
             alt_clan_create_days: 10,
@@ -1058,7 +1063,8 @@ impl CharacterConfig {
                 .get_int("MaxPvtStoreSellSlotsOther", d.max_pvtstore_sell_slots_other),
             alt_party_range: p.get_int("AltPartyRange", d.alt_party_range),
             player_delevel: p.get_bool("Delevel", d.player_delevel),
-            delevel_minimum: p.get_int("DelevelMinimum", d.delevel_minimum),
+            peace_zone_death_no_penalty: p
+                .get_bool("PeaceZoneDeathNoPenalty", d.peace_zone_death_no_penalty),
             random_respawn_in_town: p
                 .get_bool("RandomRespawnInTownEnabled", d.random_respawn_in_town),
             alt_party_max_members: p.get_int("AltPartyMaxMembers", 7).max(2) as usize,
@@ -1162,6 +1168,7 @@ impl CharacterConfig {
             alt_store_dances: p.get_bool("AltStoreDances", d.alt_store_dances),
             dance_cancel_buff: p.get_bool("DanceCancelBuff", d.dance_cancel_buff),
             max_free_teleport_level: p.get_int("MaxFreeTeleportLevel", d.max_free_teleport_level),
+            alt_recommend: p.get_bool("AltRecommend", d.alt_recommend),
             alt_karma_player_can_use_gk: p
                 .get_bool("AltKarmaPlayerCanUseGK", d.alt_karma_player_can_use_gk),
             alt_karma_player_can_shop: p

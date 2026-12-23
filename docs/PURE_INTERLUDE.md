@@ -252,8 +252,33 @@ end (`Player.karma`, never negative, > 0 = PK):
   `AdminEditChar`; `%karma%` in charinfo/charedit/petinfo pages.
 - Not ported: `FriendlyMob` aggression on karma players (5 quest NPCs), the
   clan siege kill/death counters a siege kill moves, Java's festival-participant
-  drop exemption (no festival yet). Death exp penalty still skips siege zones
-  (CT_0 applies it there, quartered) — death-penalty work, not karma.
+  drop exemption (no festival yet).
+- **`checkIfPvP`** (branch `ct0-followups`) — false when either side is not a
+  player (summons resolve to their owner), when the attacker has karma, or on
+  a self target; else true when the target is clean and flagged.
+- **Death exp penalty** (`Player.doDie` gate + `calculateDeathExpPenalty`) —
+  skipped only for a cursed-weapon holder or killer, on an event, in a PvP zone
+  that is not a siege zone, and in a peace zone when the new
+  `PeaceZoneDeathNoPenalty` (Character.ini, CT_0 default True) is on; applied in
+  siege zones and quartered there or when the victim's clan declared war on the
+  killer's. The loss is capped at a tenth of the level's exp span and can take
+  several levels (Classic's `DelevelMinimum` key is removed). Charm of Courage
+  is not modelled.
+- **`checkPvpSkill`** (`combat::pvp::check_pvp_skill`) — a bad (debuff or
+  `isBad`) single-target skill on a player, cast by a player or by a summon for
+  its owner, is refused with `THAT_IS_THE_INCORRECT_TARGET` unless one of
+  CT_0's legs allows it: duel, same olympiad game, both in an arena, a war
+  fought both ways, a flagged or karma target; refused in a peace zone, on a
+  siege friend (attackers until the castle's first mid-victory or while it has
+  no owner, defenders always), and for `isPvPOnly` skills on a clean target
+  outside a PvP or siege zone. Skipped for GMs with `allowPeaceAttack`.
+  - **Kept CT_0 bug:** the party, clan/ally and "peaceful target" legs ask
+    `isCtrlPressed()` of `Player._currentSkill`, which CT_0 never sets, so they
+    always refuse: Ctrl does not let you debuff a clean player or a party/clan
+    member. **Decision for the user** (fix = read the Ctrl flag of the request).
+  - **Different:** for a summon, the port checks the summon's cast target;
+    CT_0 checks the summon's `getTarget()` and refuses when it has none. The
+    `STEAL_ABNORMAL` leg is left out: no CT_0 skill has that effect.
 
 ## Clan wars (backlog #12)
 
@@ -300,9 +325,79 @@ CT_0's one-way declarations replace Classic's war objects
   clanless player; the server never asks the question these answer. The
   AntiFeed check of the reputation block is not ported (`AntiFeedEnable` is
   off on this dist).
-- **Not ported** — the war leg of `Player.checkPvpSkill` (single-target skills
-  on players; no `checkPvpSkill` in BattleCrab yet). `checkSurrender` is dead
-  in CT_0 and not ported.
+- **`checkPvpSkill` war leg** — ported with `checkPvpSkill` (see "Karma /
+  PvP"): a mutual war allows a bad single-target skill on the enemy.
+- **Not ported** — `checkSurrender` is dead in CT_0 and not ported.
+
+## Boats (follow-ups, branch `ct0-followups`)
+
+CT_0's `isInBoat()` callers, `space::boats::is_in_boat` (`InVehicle`):
+
+- attack request: refused with `THIS_IS_NOT_ALLOWED_WHILE_RIDING_A_FERRY_OR_BOAT`
+  (1129); duel (`canDuel`, now in CT_0's full order: jailed, olympiad,
+  chaotic, siege, private store, mounted or on a boat (2027), fishing, PvP /
+  peace / siege / no-restart zones); a continuous self buff does not stop a
+  passenger's movement (`RequestMagicSkillUse`, only the halt is ported);
+  offline trade refuses a passenger. Fishing already had it.
+- Not needed: CT_0's private-store packets have no boat check;
+  `isAllowedToEnchantSkills` has no callers in CT_0; OfflinePlay is not in
+  BattleCrab; the `moveStep` geodata skip is not ported.
+
+## Augmentation (follow-ups, branch `ct0-followups`)
+
+- **Grade penalty** — CT_0 has one skill, 4267 (`GRADE_PENALTY`, level 1,
+  when the weapon or armour penalty is above 0). Classic's 6209/6213 are gone:
+  they are not in the CT_0 datapack, so the old penalty applied no stats at
+  all. Each refresh turns the augment bonus of every equipped item above the
+  character's expertise off, and back on once in grade
+  (`refreshExpertisePenalty`); apply/remove are guarded like
+  `AugmentationStatBoni._active`.
+- **Hand-over** — `AltAllowAugmentTrade` (CT_0 default **False**, was True)
+  gates augmented items out of trade, private stores, freight, NPC sell, drop
+  (`THE_AUGMENTED_ITEM_CANNOT_BE_DISCARDED`) and death drop; a pet refuses
+  them silently. Warehouse moves keep the augmentation (it was lost before)
+  and a deposit removes the bonus (`transferItem`).
+- **Character delete** — `deleteCharByObjId`: every row of the character
+  goes, its items' augmentations and pets included (`mods_wedding` does not
+  exist here).
+- **Schema** — Classic's `item_variations` is dropped
+  (`m20261222_000011_drop_item_variations`).
+- Not ported: the `OnPlayerAugment` event (no listener in CT_0).
+
+## Recommendations (backlog #11, branch `ct0-followups`)
+
+CT_0 `Recommendations` replaces Classic's reco bonus:
+
+- **Schema** — `m20261222_000012_ct0_recommendations`: `characters` gets
+  `last_recom_date BIGINT`, `rec_have TINYINT`, `rec_left TINYINT` (NOT NULL
+  DEFAULT 0), the values of `character_reco_bonus` are copied over and that
+  table is dropped. `character_recommends (charId, target_id)` holds the day's
+  list.
+- **Give** — `RequestEvaluate` refuses a character already recommended today
+  (`THAT_CHARACTER_HAS_ALREADY_BEEN_RECOMMENDED`) unless `AltRecommend`
+  (Character.ini, default False; with it on the list is neither saved nor
+  restored).
+- **Restart** — at login when the day began over 24 h ago (level 10+), and
+  for every online player at 13:00: list cleared, `rec_left` 0/3/6/9 for level
+  <10/<20/<40/40+, `rec_have` down by 0/1/2/3. A new character has nothing to
+  give until then. Classic's `RecoGiveTask` (10 after 2 h, then 1 an hour) and
+  the 06:30 decay of offline rows are removed.
+- **Kept from CT_0** — the stamp keeps the minutes of the moment of the
+  restart (`Calendar.set(HOUR_OF_DAY, 13)`); a character away for days gets
+  one restart, not one per day; offline characters are not touched at 13:00.
+- **Different** — 13:00 is UTC (as the port's other daily resets), CT_0 uses
+  the server's local time.
+
+## Pets and zones (backlog #16, branch `ct0-followups`)
+
+- `PetStatusShow` when the owner talks to their own summon (`PetClick` walks
+  to a pet farther than 150 first; `SummonClick` opens from anywhere).
+- `PetInventoryUpdate` (1 added, 2 modified, 3 removed) for feeding, giving
+  to and taking from the pet, and pet pickups, as CT_0; the full
+  `PetItemList` stays for summon, equip and decay.
+- `OnEventTrigger`: CT_0's swamp castle traps carry an `eventId`, switched on
+  for a player the trap slows and off when they leave. Door emitters: no CT_0
+  door has an `emitter_id`, so there is nothing to port.
 
 ## Fishing (backlog #8)
 

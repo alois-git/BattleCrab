@@ -672,11 +672,24 @@ pub(crate) fn interact_with_npc(
     {
         return;
     }
-    // `PetAction`/`SummonAction`: the owner interacting with their **own**
-    // summon never reaches the NPC talk/attack flow — Java shows the status
-    // window and fires `ON_PLAYER_SUMMON_TALK`, whose only listener on this
-    // dist is the Sin Eater's grumbling.
+    // CT_0 `PetClick`/`SummonClick`: the owner interacting with their **own**
+    // summon never reaches the NPC talk/attack flow — it opens the status
+    // window (`PetStatusShow`) and fires `ON_PLAYER_SUMMON_TALK`, whose only
+    // listener on this dist is the Sin Eater's grumbling. A pet farther than
+    // 150 (2D) is walked to first; a servitor's window opens from anywhere.
     if crate::game_loop::servitor::owner_of(world, npc_object_id) == Some(object_id) {
+        let summon_type = crate::game_loop::servitor::summon_type(world, npc_object_id);
+        if summon_type == 2
+            && !crate::geo::distance::within_2d(world, object_id, npc_object_id, 150.0)
+        {
+            crate::game_loop::combat::start_interact_intent(world, object_id, npc_object_id);
+            return;
+        }
+        helpers::send_to_player(
+            world,
+            object_id,
+            crate::network::server_packets::pet_status_show(summon_type),
+        );
         crate::scripts::sin_eater::on_summon_talk(world, npc_object_id);
         return;
     }

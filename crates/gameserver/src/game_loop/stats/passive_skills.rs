@@ -73,7 +73,7 @@ pub(crate) fn recompute_conditioned_passives(world: &mut World, object_id: i32) 
 
     // --- read phase: the buffs that should be applied now, and the ones that
     // currently are (passive buffs whose skill is in the book — the expertise
-    // penalty buffs 6209/6213 aren't learned skills, so they're left alone). ---
+    // penalty buff 4267 isn't a learned skill, so they're left alone). ---
     let Some(book) = world.objects.get_component::<SkillBook>(&object_id) else {
         return false;
     };

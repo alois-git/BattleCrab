@@ -31,6 +31,14 @@ pub(crate) fn handle_request_magic_skill_use(world: &mut World, client_id: u32, 
     let Some(object_id) = world.player_oid(client_id) else {
         return;
     };
+    // CT_0 `RequestMagicSkillUse`: "Stop if use self-buff (except if on
+    // Boat)" — `setIntentionMoveTo(getLocation())`, here the halt only.
+    let self_buff = known_skill_level(world, object_id, pkt.magic_id)
+        .and_then(|level| world.data.skill_data.get(pkt.magic_id, level))
+        .is_some_and(|s| s.is_continuous && !s.is_debuff && s.target_type == TargetType::Self_);
+    if self_buff && !crate::game_loop::space::boats::is_in_boat(world, object_id) {
+        crate::game_loop::space::position::stop_movement(world, object_id);
+    }
     use_magic(
         world,
         client_id,
@@ -406,6 +414,24 @@ pub(crate) fn use_magic_on(
     {
         crate::game_loop::skills::conditions::send_refusal(
             world, client_id, object_id, &skill, target_oid, &refusal,
+        );
+        return;
+    }
+
+    // `Player.useMagic`: "Check if this is a Pvp skill and target isn't a
+    // non-flagged/non-karma player" — a single-target skill aimed at a
+    // playable runs `checkPvpSkill`.
+    if !matches!(skill.target_type, TargetType::Self_ | TargetType::Ground)
+        && skill.affect_scope == crate::model::skill::target::AffectScope::Single
+        && helpers::is_playable(world, target_oid)
+        && !crate::game_loop::combat::pvp::allows_peace_attack(world, object_id)
+        && !crate::game_loop::combat::pvp::check_pvp_skill(world, object_id, target_oid, &skill)
+    {
+        helpers::send_sm_and_action_failed(
+            world,
+            client_id,
+            sm_ids::THAT_IS_THE_INCORRECT_TARGET,
+            &[],
         );
         return;
     }

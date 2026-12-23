@@ -1,22 +1,25 @@
-//! The recommendation ("vote") system: recommending another player
-//! (`RequestVoteNew`), the over-time grant of recommendations-to-give
-//! (`RecoGiveTask`), and the daily reset (`DailyTaskManager.resetRecommends`).
+//! The recommendation system (CT_0 `Recommendations`): recommending another
+//! player (`RequestEvaluate`), the per-day list of who was recommended, and
+//! the daily restart (`check` at login, `DailyResetManager.resetRecommends`
+//! at 13:00 for online players).
 //!
-//! Recommendation counts live on the `Player` component (`rec_have`/`rec_left`)
-//! and are persisted in `character_reco_bonus` by the memory-first autosave; see
-//! `db::load_reco_bonus` / `store_player_tx` / `create_character`.
+//! The counters and the day stamp live on the `Player` component and are
+//! saved in `characters.rec_have` / `rec_left` / `last_recom_date`; the list
+//! is `character_recommends`, written as it changes.
 
 use crate::game_loop::helpers::send_sm_to_player as send_sm;
+use crate::game_loop::time::MILLIS_PER_DAY;
 use crate::model::Player;
 use crate::network::server_packets::sm_ids;
 use crate::scheduler::ScheduledTask;
+use crate::scheduler::ms_to_ticks;
 use crate::world::World;
 
-/// Java `RecoGiveTask` initial delay: 2 h (`scheduleAtFixedRate(…, 7_200_000,
-/// …)`), in 100 ms ticks.
-pub(crate) const RECO_GIVE_INITIAL_DELAY: u64 = 72_000;
-/// Java `RecoGiveTask` period: 1 h (`…, 3_600_000`), in 100 ms ticks.
-const RECO_GIVE_PERIOD: u64 = 36_000;
+const MILLIS_PER_HOUR: i64 = 3_600_000;
+/// CT_0's recommendation day starts at 13:00.
+const RESTART_HOUR: i64 = 13;
+/// 24 h between online restarts, in 100 ms ticks.
+const RECOMMEND_RESET_PERIOD_TICKS: u64 = 864_000;
 
 /// Java `Player.setRecomHave`/`setRecomLeft`: clamp to `0..=255`.
 pub(crate) fn clamp_reco(value: i32) -> i32 {
@@ -71,93 +74,94 @@ pub(crate) fn apply_give_recommendation(
     }
 }
 
-/// `ScheduledTask::RecoGive` — Java `RecoGiveTask.run`. Hands out 10
-/// recommendations-to-give on the first firing (2 h online), then 1 each
-/// subsequent hour, and reschedules itself while the player stays online.
-pub(crate) fn handle_reco_give(world: &mut World, player_object_id: i32, seq: u64) {
-    // Stale (logged out, or relogged with a fresh seq) → no-op, cancelling the
-    // per-session fixed-rate task.
-    let Some(p) = world.objects.get_component::<Player>(&player_object_id) else {
+/// CT_0 `Recommendations.restart`: a new recommendation day. Clears the
+/// list (and its rows unless `AltRecommend`), gives the day's
+/// recommendations by level and takes some received ones away, then stamps
+/// the day's 13:00.
+///
+/// Kept from CT_0: `Calendar.set(HOUR_OF_DAY, 13)` leaves the minutes and
+/// seconds of "now" in the stamp, so the next login restart can come up to an
+/// hour after 13:00.
+pub(crate) fn restart(world: &mut World, player_oid: i32, now_millis: i64) {
+    let alt_recommend = world.cfg.character.alt_recommend;
+    let Some(p) = world.objects.get_component_mut::<Player>(&player_oid) else {
         return;
     };
-    if p.reco_give_seq != seq {
-        return;
+    p.recommended.clear();
+    let (left, have_lost) = match p.level {
+        ..10 => (0, 0),
+        10..20 => (3, 1),
+        20..40 => (6, 2),
+        _ => (9, 3),
+    };
+    p.rec_left = left;
+    p.rec_have = (p.rec_have - have_lost).max(0);
+    let hour = now_millis.rem_euclid(MILLIS_PER_DAY) / MILLIS_PER_HOUR;
+    let mut stamp = now_millis + (RESTART_HOUR - hour) * MILLIS_PER_HOUR;
+    if hour < RESTART_HOUR {
+        stamp -= MILLIS_PER_DAY;
     }
+    p.last_recom_date = stamp;
+    if !alt_recommend {
+        let _ = world.db.send(crate::db::DbCommand::ClearRecommends {
+            char_id: player_oid,
+        });
+    }
+}
 
-    let reco_to_give = {
-        let p = world
-            .objects
-            .get_component_mut::<Player>(&player_object_id)
-            .expect("checked");
-        // 10 to give out after 2 h logged in, then 1 more every hour.
-        let amount = if !p.reco_two_hours_given {
-            p.reco_two_hours_given = true;
-            10
-        } else {
-            1
-        };
-        p.rec_left = clamp_reco(p.rec_left + amount);
-        amount
-    };
+/// CT_0 `Recommendations.check` at login: a character of level 10 or more
+/// whose day began more than 24 h ago gets a new day. Only one, however many
+/// days it was away (CT_0).
+pub(crate) fn check_on_enter_world(world: &mut World, player_oid: i32) {
+    let now = commons::util::now_millis();
+    if world.cfg.character.alt_recommend
+        && let Some(p) = world.objects.get_component_mut::<Player>(&player_oid)
+    {
+        // CT_0 does not restore the list with `AltRecommend` on.
+        p.recommended.clear();
+    }
+    let due = world
+        .objects
+        .get_component::<Player>(&player_oid)
+        .is_some_and(|p| p.level >= 10 && p.last_recom_date + MILLIS_PER_DAY <= now);
+    if due {
+        restart(world, player_oid, now);
+    }
+}
 
-    crate::game_loop::helpers::send_message_to_player(
-        world,
-        player_object_id,
-        &format!("You obtained {reco_to_give} Recommendation(s)."),
-    );
-    update_user_info(world, player_object_id);
-
+/// Arm the first `RecommendReset` for the next 13:00 UTC (CT_0
+/// `DailyResetManager`, `TimeUtil.getNextTime(13, 0)`).
+pub(crate) fn schedule_recommend_reset(world: &mut World) {
+    let now = commons::util::now_millis();
+    let mut delay_ms = RESTART_HOUR * MILLIS_PER_HOUR - now.rem_euclid(MILLIS_PER_DAY);
+    if delay_ms < 0 {
+        delay_ms += MILLIS_PER_DAY;
+    }
     world.scheduler.schedule(
-        world.tick + RECO_GIVE_PERIOD,
-        ScheduledTask::RecoGive {
-            player_object_id,
-            seq,
-        },
+        world.tick + ms_to_ticks(delay_ms),
+        ScheduledTask::RecommendReset,
     );
 }
 
-/// Start the per-player `RecoGiveTask` at enter-world (Java `restore` →
-/// `startRecoGiveTask`). A fresh `reco_give_seq` invalidates any task left over
-/// from a previous session on this object id.
-pub(crate) fn start_reco_give_task(world: &mut World, player_object_id: i32) {
-    let seq = world.next_reco_give_seq();
-    if let Some(p) = world.objects.get_component_mut::<Player>(&player_object_id) {
-        p.reco_give_seq = seq;
-    }
-    world.scheduler.schedule(
-        world.tick + RECO_GIVE_INITIAL_DELAY,
-        ScheduledTask::RecoGive {
-            player_object_id,
-            seq,
-        },
-    );
-}
-
-/// Java `DailyTaskManager.resetRecommends`: zero rec_left and decay rec_have for
-/// online players (in memory, plus a packet refresh) and offline characters (via
-/// a DB command). One sub-step of the daily reset (`daily_tasks`).
-pub(crate) fn reset_recommends(world: &mut World) {
-    // Offline population (Java's two UPDATE statements).
-    let _ = world.db.send(crate::db::DbCommand::ResetRecommends);
-
-    // Online players: `setRecomLeft(0)`, `setRecomHave(rec_have - 20)`, then
-    // ExVoteSystemInfo + broadcastUserInfo.
+/// `ScheduledTask::RecommendReset` → CT_0 `DailyResetManager.resetRecommends`:
+/// every online player gets a new day and a `UserInfo`. Offline characters
+/// catch up at their next login.
+pub(crate) fn handle_recommend_reset(world: &mut World) {
+    let now = commons::util::now_millis();
     let online: Vec<i32> = world.in_game_player_oids().collect();
     for oid in online {
-        if let Some(p) = world.objects.get_component_mut::<Player>(&oid) {
-            p.rec_left = 0;
-            p.rec_have = clamp_reco(p.rec_have - 20);
-        }
-        super::player_info::broadcast_user_info(world, oid);
+        restart(world, oid, now);
+        update_user_info(world, oid);
     }
+    world.scheduler.schedule(
+        world.tick + RECOMMEND_RESET_PERIOD_TICKS,
+        ScheduledTask::RecommendReset,
+    );
 }
 
 /// CT_0 `RequestEvaluate` (`readInt()` target id, ignored — the player's
-/// current target decides). Gives one recommendation to the targeted player.
-///
-/// CT_0's per-day `Recommendations.canGive` list (`THAT_CHARACTER_HAS_ALREADY_BEEN_RECOMMENDED`)
-/// is not tracked by the port, so the same player can be recommended more
-/// than once per day while `rec_left` lasts.
+/// current target decides). Gives one recommendation to the targeted player,
+/// once a day per target unless `AltRecommend`.
 pub(crate) fn handle_request_evaluate(world: &mut World, client_id: u32, body: &[u8]) {
     let mut r = commons::network::PacketReader::new(body);
     if r.read_i32().is_none() {
@@ -213,12 +217,36 @@ pub(crate) fn handle_request_evaluate(world: &mut World, client_id: u32, body: &
         return;
     }
 
+    let alt_recommend = world.cfg.character.alt_recommend;
+    let already_recommended = world
+        .objects
+        .get_component::<Player>(&player)
+        .is_some_and(|p| p.recommended.contains(&target));
+    if !alt_recommend && already_recommended {
+        send_sm(
+            world,
+            player,
+            sm_ids::THAT_CHARACTER_HAS_ALREADY_BEEN_RECOMMENDED,
+            &[],
+        );
+        return;
+    }
+
     // `Recommendations.give(target)`.
     if let Some(t) = world.objects.get_component_mut::<Player>(&target) {
         t.rec_have = clamp_reco(t.rec_have + 1);
     }
     if let Some(p) = world.objects.get_component_mut::<Player>(&player) {
         p.rec_left = clamp_reco(p.rec_left - 1);
+        if !p.recommended.contains(&target) {
+            p.recommended.push(target);
+        }
+    }
+    if !alt_recommend {
+        let _ = world.db.send(crate::db::DbCommand::AddRecommend {
+            char_id: player,
+            target_id: target,
+        });
     }
 
     let target_name = crate::game_loop::helpers::player_name_or_empty(world, target);

@@ -68,11 +68,12 @@ pub struct CharData {
     /// `characters.raidbossPoints`.
     pub raidboss_points: i32,
     pub pvp_kills: i32,
-    /// `character_reco_bonus.rec_have` / `.rec_left` (a separate table, not
-    /// `characters`). Loaded by `db::load_reco_bonus`; 0/0 when the row is
-    /// absent (Java `Player.loadRecommendations` leaves the field defaults).
+    /// CT_0 `characters.rec_have` / `rec_left` / `last_recom_date`.
     pub rec_have: i32,
     pub rec_left: i32,
+    pub last_recom_date: i64,
+    /// CT_0 `Recommendations.restore`: the `character_recommends` targets.
+    pub recommended: Vec<i32>,
     pub clan_id: i32,
     /// `characters.clan_privs` (the leader's is the all-bits mask).
     pub clan_privs: i32,

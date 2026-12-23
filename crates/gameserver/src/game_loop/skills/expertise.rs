@@ -2,11 +2,12 @@
 //!
 //! Equipping a weapon or piece of armor whose grade is higher than the grade
 //! the character may wear (`Player.getExpertiseLevel`, the level of the
-//! `EXPERTISE` skill) applies a grade-penalty debuff — the weapon penalty skill
-//! `6209` and/or the armor penalty skill `6213`, each at a level of 1-4 for how
-//! many grades over the character is. Those passive skills carry the actual
-//! stat malus (accuracy/atk-speed/speed/… down); the penalty level is also sent
-//! to the client in `EtcStatusUpdate` so it can draw the penalty icons.
+//! `EXPERTISE` skill) applies CT_0's Grade Penalty, skill `4267` at level 1
+//! whatever the weapon and armor penalty levels (1-4 each) are; the skill
+//! carries the stat malus. `EtcStatusUpdate` tells the client whether any
+//! penalty applies. An augmented item above the character's grade loses its
+//! augment bonuses while worn ("Augmentation bonuses work only within the
+//! expertise of the character").
 
 use crate::data::item_data::kinds::ItemKind;
 use crate::model::components::skills::SkillBook;
@@ -16,10 +17,10 @@ use crate::model::skill::active_buff::ActiveBuff;
 use crate::model::skill::effects::StatModifierEffect;
 use crate::world::World;
 
-/// Java `CommonSkill.WEAPON_GRADE_PENALTY`.
-const WEAPON_GRADE_PENALTY: i32 = 6209;
-/// Java `CommonSkill.ARMOR_GRADE_PENALTY`.
-const ARMOR_GRADE_PENALTY: i32 = 6213;
+/// Java `CommonSkill.GRADE_PENALTY`.
+const GRADE_PENALTY: i32 = 4267;
+/// CT_0 adds Grade Penalty at level 1 only (`getSkill(4267, 1)`).
+const GRADE_PENALTY_LEVEL: i32 = 1;
 /// Java `CommonSkill.EXPERTISE` — the skill whose level *is* the highest grade
 /// the character may wear without penalty (`Player.getExpertiseLevel`).
 const EXPERTISE_SKILL: i32 = 239;
@@ -35,26 +36,48 @@ pub(crate) fn refresh_expertise_penalty(world: &mut World, object_id: i32) {
         return;
     }
 
-    // --- read phase: expertise level + highest over-grade weapon/armor. ---
-    let (weapon_penalty, armor_penalty) = {
-        let expertise = world
-            .objects
-            .get_component::<SkillBook>(&object_id)
-            .and_then(|s| s.0.get(&EXPERTISE_SKILL).copied())
-            .unwrap_or(0)
-            .max(0);
-        let Some(inventory) = world.objects.get_component::<Inventory>(&object_id) else {
-            return;
-        };
-        // Java: weapons feed the weapon penalty, everything else the armor
-        // penalty (arrows/bolts are `EtcItem`s and never equip into the
-        // paperdoll here, so no explicit skip is needed).
-        let equipped = inventory.equipped_items().into_iter().filter_map(|item| {
-            let t = world.data.item_data.get(item.item_id)?;
-            Some((t.kind == ItemKind::Weapon, t.crystal_type.level()))
-        });
-        compute_penalties(expertise, equipped)
+    // --- read phase: expertise level, equipped grades, augmented items. ---
+    let expertise = world
+        .objects
+        .get_component::<SkillBook>(&object_id)
+        .and_then(|s| s.0.get(&EXPERTISE_SKILL).copied())
+        .unwrap_or(0)
+        .max(0);
+    let Some(inventory) = world.objects.get_component::<Inventory>(&object_id) else {
+        return;
     };
+    // Java: weapons feed the weapon penalty, everything else the armor
+    // penalty (arrows/bolts are `EtcItem`s and never equip into the paperdoll
+    // here, so no explicit skip is needed).
+    let equipped: Vec<(i32, bool, bool, i32)> = inventory
+        .equipped_items()
+        .into_iter()
+        .filter_map(|item| {
+            let t = world.data.item_data.get(item.item_id)?;
+            Some((
+                item.object_id,
+                item.is_augmented(),
+                t.kind == ItemKind::Weapon,
+                t.crystal_type.level(),
+            ))
+        })
+        .collect();
+    // "Augmentation bonuses work only within the expertise of the character"
+    // — re-run on every refresh, as Java does (`applyBonus` is idempotent).
+    for &(item_oid, augmented, _, grade) in &equipped {
+        if !augmented {
+            continue;
+        }
+        if grade > expertise {
+            crate::game_loop::stats::options::remove_item_options(world, object_id, item_oid);
+        } else {
+            crate::game_loop::stats::options::apply_item_options(world, object_id, item_oid);
+        }
+    }
+    let (weapon_penalty, armor_penalty) = compute_penalties(
+        expertise,
+        equipped.iter().map(|&(_, _, weapon, grade)| (weapon, grade)),
+    );
 
     let current = world
         .objects
@@ -65,32 +88,22 @@ pub(crate) fn refresh_expertise_penalty(world: &mut World, object_id: i32) {
         return;
     }
 
-    // Clone the penalty skills' stat effects before borrowing objects mutably.
-    let weapon_effects = penalty_effects(world, WEAPON_GRADE_PENALTY, weapon_penalty);
-    let armor_effects = penalty_effects(world, ARMOR_GRADE_PENALTY, armor_penalty);
+    // Clone the penalty skill's stat effects before borrowing objects mutably.
+    let penalty_effects = if weapon_penalty > 0 || armor_penalty > 0 {
+        penalty_effects(world, GRADE_PENALTY, GRADE_PENALTY_LEVEL)
+    } else {
+        None
+    };
 
-    // --- apply phase: swap the penalty buffs, recompute stats. Scoped so the
+    // --- apply phase: swap the penalty buff, recompute stats. Scoped so the
     // entity-store borrow ends before the component/packet work below. ---
     {
         let applied = crate::game_loop::stats::context::with_stat_ctx(world, object_id, |ctx| {
-            // `remove` rebuilds the modifier maps from the *remaining* buffs,
-            // so removing then re-adding at the new level leaves no stale
-            // penalty modifiers (a no-op when the penalty wasn't present).
-            ctx.remove(WEAPON_GRADE_PENALTY);
-            ctx.remove(ARMOR_GRADE_PENALTY);
-            if let Some((level, effects)) = weapon_effects {
-                ctx.apply(ActiveBuff::passive_pump(
-                    WEAPON_GRADE_PENALTY,
-                    level,
-                    effects,
-                ));
-            }
-            if let Some((level, effects)) = armor_effects {
-                ctx.apply(ActiveBuff::passive_pump(
-                    ARMOR_GRADE_PENALTY,
-                    level,
-                    effects,
-                ));
+            // `remove` rebuilds the modifier maps from the *remaining* buffs
+            // (a no-op when the penalty wasn't present).
+            ctx.remove(GRADE_PENALTY);
+            if let Some((level, effects)) = penalty_effects {
+                ctx.apply(ActiveBuff::passive_pump(GRADE_PENALTY, level, effects));
             }
         });
         if applied.is_none() {
