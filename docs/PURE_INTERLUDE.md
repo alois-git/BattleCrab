@@ -873,7 +873,8 @@ community board), and `RequestBypassToServer` / `RequestLinkHtml` accept only
 an action of an open page, while the object that showed the page is within
 `INTERACTION_DISTANCE`. Commands a client sends without a page
 (`_possibleNonHtmlCommands`) skip the check. The tutorial packets are not
-validated (as in CT_0). `HtmlActionCacheDebug` logs the
+validated (as in CT_0), and their Classic `Quest <Name> <event>` path, which
+ran any quest event with no NPC, is gone. `HtmlActionCacheDebug` logs the
 recorded actions. The cache lives on the in-game session, so a relog starts
 empty.
 

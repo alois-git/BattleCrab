@@ -637,10 +637,12 @@ pub(crate) fn notify_enter_zone(world: &mut World, player: i32, zone_id: i32) {
 }
 
 /// The tutorial window's `bypass`/`link` press (`RequestTutorialPassCmdToServer`
-/// 0x86 / `RequestTutorialLinkHtml` 0x85): `tutorial_close` closes the window
-/// (Java's `TutorialClose` bypass handler), a `Quest <Name> <event>` command
-/// fires the quest event with **no NPC** (this is Java's `OnPlayerBypass`
-/// path — the tutorial window has no folk NPC behind it).
+/// 0x86 / `RequestTutorialLinkHtml` 0x85). CT_0 looks the command up in the
+/// bypass handlers, else hands it to Q255 as an event: `tutorial_close` /
+/// `close` shut the window, `Script <Name> <event>` runs at the last folk NPC
+/// when the player is still next to it, and anything else (the tutorial
+/// pages' `link TEnn`) goes to Q255. CT_0 does not validate these against the
+/// tutorial page, so no quest but Q255 may run here without an NPC in reach.
 pub(crate) fn handle_tutorial_bypass(world: &mut World, client_id: u32, bypass: &str) {
     let Some(player) = world.player_oid(client_id) else {
         return;
@@ -652,18 +654,8 @@ pub(crate) fn handle_tutorial_bypass(world: &mut World, client_id: u32, bypass: 
         return;
     }
     if bypass.starts_with("Script ") {
-        // CT_0's `ScriptLink` bypass handler, which runs the event at the last
-        // folk NPC when the player is still next to it.
         crate::game_loop::client::bypass::script_link_on_last_folk_npc(world, client_id, player, bypass);
-    } else if let Some(rest) = bypass.strip_prefix("Quest ") {
-        let (name, event) = match rest.split_once(' ') {
-            Some((n, e)) => (n, e.trim()),
-            None => (rest, ""),
-        };
-        process_quest_event(world, client_id, player, 0, name, event);
     } else {
-        // CT_0: a bypass no handler owns goes to Q255 as an event (the
-        // tutorial pages' `link TEnn`).
         notify_tutorial_event(world, player, bypass);
     }
 }

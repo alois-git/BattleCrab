@@ -139,3 +139,39 @@ fn only_an_html_link_on_the_open_page_is_served() {
     );
     assert!(served_page(&mut rx).is_some(), "the link on the page");
 }
+
+/// The tutorial window used to run `Quest <Name> <event>` for any quest, with
+/// no NPC and from anywhere: Q362's reward could be collected remotely.
+#[test]
+fn a_tutorial_quest_command_runs_nothing() {
+    const Q: &str = "Q00362_BardsMandolin";
+    let (mut world, mut rx) = world_with_npc();
+    let quests = world
+        .objects
+        .get_component_mut::<model::components::social::Quests>(&PLAYER)
+        .unwrap();
+    let state = quests.0.entry(Q.to_string()).or_default();
+    state.state = model::quest::state::STARTED;
+    state
+        .vars
+        .insert(model::quest::COND_VAR.to_string(), "5".to_string());
+    let adena_before = inv_count(&world, crate::data::item_data::ADENA_ID);
+
+    crate::game_loop::quests::handle_tutorial_bypass(
+        &mut world,
+        1,
+        &format!("Quest {Q} 30957-7.htm"),
+    );
+
+    assert_eq!(
+        quest_cond(&world, PLAYER, Q),
+        Some(5),
+        "the quest is not finished"
+    );
+    assert_eq!(
+        inv_count(&world, crate::data::item_data::ADENA_ID),
+        adena_before,
+        "no reward"
+    );
+    assert_eq!(served_page(&mut rx), None);
+}
