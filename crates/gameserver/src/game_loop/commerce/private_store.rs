@@ -296,6 +296,15 @@ pub(crate) fn handle_buy(world: &mut World, client_id: u32, body: &[u8]) {
     {
         return;
     }
+    // Java `isInsideRadius3D(storePlayer, INTERACTION_DISTANCE)`.
+    if !crate::geo::distance::within_3d(
+        world,
+        buyer,
+        seller,
+        crate::game_loop::combat::target::INTERACTION_DISTANCE,
+    ) {
+        return;
+    }
     // Java: a package store is all-or-nothing — asking for fewer lines than it
     // holds is treated as a bot signature and punished.
     let package_short = world
@@ -313,37 +322,63 @@ pub(crate) fn handle_buy(world: &mut World, client_id: u32, body: &[u8]) {
         send_to_client(world, client_id, sp::action_failed());
         return;
     }
-    // Match each requested line against the live store + verify the seller still
-    // holds the item, and total the price.
-    let mut buys: Vec<(i32, i32, i64, i32)> = Vec::new(); // (obj_id, item_id, count, enchant)
+    // CT_0 counts every line on its own, so a line repeated in the packet was
+    // priced twice; here repeats of one store line are merged first, then
+    // capped to what the store offers and the seller still holds.
+    let mut requested: Vec<(i32, i64, i64)> = Vec::new(); // (obj_id, price, count)
+    for &(obj_id, count, price) in &pkt.items {
+        match requested
+            .iter_mut()
+            .find(|(o, p, _)| *o == obj_id && *p == price)
+        {
+            Some(line) => line.2 = line.2.saturating_add(count),
+            None => requested.push((obj_id, price, count)),
+        }
+    }
+    let mut buys: Vec<(i32, i32, i64, i64)> = Vec::new(); // (obj_id, item_id, count, price)
     let mut total: i64 = 0;
-    for (obj_id, count, price) in &pkt.items {
+    let (mut weight, mut slots): (i64, i64) = (0, 0);
+    for &(obj_id, price, count) in &requested {
         let Some(store) = world.objects.get_component::<PrivateStore>(&seller) else {
             return;
         };
         let Some(line) = store
             .items
             .iter()
-            .find(|s| s.object_id == *obj_id && s.price == *price)
+            .find(|s| s.object_id == obj_id && s.price == price)
         else {
             continue;
         };
+        let item_id = line.item_id;
         let held = world
             .objects
             .get_component::<Inventory>(&seller)
-            .and_then(|inv| {
-                inv.items()
-                    .iter()
-                    .find(|it| it.object_id == *obj_id)
-                    .map(|it| it.count)
-            })
-            .unwrap_or(0);
-        let n = (*count).min(line.count).min(held);
+            .and_then(|inv| inv.by_object_id(obj_id))
+            .map_or(0, |it| it.count);
+        let n = count.min(line.count).min(held);
         if n <= 0 {
             continue;
         }
-        total = total.saturating_add(line.price * n);
-        buys.push((*obj_id, line.item_id, n, line.enchant));
+        // `(MAX_ADENA / itemCount) < price` and the running total: Java locks
+        // the store; refusing the purchase is enough here.
+        total = total.saturating_add(price.saturating_mul(n));
+        if MAX_ADENA / n < price || total > MAX_ADENA {
+            send_to_client(world, client_id, sp::action_failed());
+            return;
+        }
+        if inventory::overflows_stack(world, buyer, item_id, n) {
+            send_sm_bare_to_client(
+                world,
+                client_id,
+                sp::sm_ids::YOU_HAVE_EXCEEDED_THE_QUANTITY_THAT_CAN_BE_INPUTTED,
+            );
+            return;
+        }
+        if let Some(t) = world.data.item_data.get(item_id) {
+            weight = weight.saturating_add(n.saturating_mul(i64::from(t.weight)));
+        }
+        slots += crate::game_loop::stats::weight::slots_needed(world, buyer, item_id, n);
+        buys.push((obj_id, item_id, n, price));
     }
     if buys.is_empty() || inventory::adena(world, buyer) < total {
         send_to_client(
@@ -353,15 +388,26 @@ pub(crate) fn handle_buy(world: &mut World, client_id: u32, body: &[u8]) {
         );
         return;
     }
-    // Move the items seller → buyer.
-    let mut seller_changes = Vec::new();
-    for &(obj_id, item_id, n, enchant) in &buys {
-        if let Some(change) = inventory::remove_inventory_item_change(world, seller, obj_id, n) {
-            seller_changes.push(change);
+    let refusal = if inventory::overflows_stack(world, seller, ADENA_ID, total) {
+        Some(sp::sm_ids::YOU_HAVE_EXCEEDED_THE_QUANTITY_THAT_CAN_BE_INPUTTED)
+    } else if !crate::game_loop::stats::weight::validate_weight(world, buyer, weight) {
+        Some(sp::sm_ids::YOU_HAVE_EXCEEDED_THE_WEIGHT_LIMIT)
+    } else if !crate::game_loop::stats::weight::validate_capacity(world, buyer, slots) {
+        Some(sp::sm_ids::YOUR_INVENTORY_IS_FULL)
+    } else {
+        None
+    };
+    if let Some(message) = refusal {
+        send_sm_bare_to_client(world, client_id, message);
+        return;
+    }
+    // Move the items seller → buyer; the buyer pays for what actually moved.
+    let mut paid: i64 = 0;
+    for &(obj_id, _item_id, n, price) in &buys {
+        if !inventory::transfer_item(world, seller, buyer, obj_id, n) {
+            continue;
         }
-        // Buyer gets a fresh instance preserving enchant.
-        inventory::give_transferred_item(world, buyer, item_id, n, enchant);
-        // Reduce the store line.
+        paid += price * n;
         if let Some(store) = world.objects.get_component_mut::<PrivateStore>(&seller) {
             if let Some(line) = store.items.iter_mut().find(|s| s.object_id == obj_id) {
                 line.count -= n;
@@ -371,14 +417,13 @@ pub(crate) fn handle_buy(world: &mut World, client_id: u32, body: &[u8]) {
     }
     // Adena buyer → seller.
     if let Some(inv) = world.objects.get_component_mut::<Inventory>(&buyer) {
-        inv.remove_item(ADENA_ID, total);
+        inv.remove_item(ADENA_ID, paid);
     }
-    inventory::add_inventory_item(world, seller, ADENA_ID, total);
+    inventory::add_inventory_item(world, seller, ADENA_ID, paid);
 
     // Refresh both inventories.
     inventory::send_inventory_item_list(world, buyer);
     inventory::send_inventory_item_list(world, seller);
-    let _ = seller_changes;
 
     // Close the store if empty, else re-show the buyer view.
     let empty = world
@@ -621,7 +666,6 @@ pub(crate) fn handle_set_list_buy(world: &mut World, client_id: u32, body: &[u8]
             item_id: line.item_id,
             count: line.count,
             price: line.price,
-            enchant: line.enchant,
         });
     }
     if items.is_empty() {
@@ -776,21 +820,27 @@ pub(crate) fn handle_store_sell(world: &mut World, client_id: u32, body: &[u8]) 
         return;
     }
 
-    // Match each offered line against a live wanted line + the seller's actual
-    // holdings, and total what the owner owes.
-    let mut sales: Vec<(i32, i32, i64, i64)> = Vec::new(); // (obj, item, count, price)
-    let mut total: i64 = 0;
+    // CT_0 `TradeList.privateStoreSell`: each line is settled on its own
+    // against the live wanted list, and the owner pays only for what moved.
+    let mut paid: i64 = 0;
     for line in &pkt.items {
-        let Some(store) = world.objects.get_component::<PrivateBuyStore>(&owner) else {
-            return;
-        };
-        let Some(wanted) = store
-            .items
-            .iter()
-            .find(|w| w.item_id == line.item_id && w.price == line.price)
+        let Some(wanted_count) = world
+            .objects
+            .get_component::<PrivateBuyStore>(&owner)
+            .and_then(|store| {
+                store
+                    .items
+                    .iter()
+                    .find(|w| w.item_id == line.item_id && w.price == line.price)
+            })
+            .map(|w| w.count)
         else {
             continue;
         };
+        let n = line.count.min(wanted_count);
+        if n <= 0 {
+            continue;
+        }
         // Java `TradeList.privateStoreSell`: `if (!oldItem.isTradeable())
         // return null` — an untradable item can't be sold into a buy store
         // either, whatever the store advertises.
@@ -802,58 +852,50 @@ pub(crate) fn handle_store_sell(world: &mut World, client_id: u32, body: &[u8]) 
         {
             continue;
         }
-        let held = world
-            .objects
-            .get_component::<Inventory>(&seller)
-            .and_then(|inv| {
-                inv.items()
-                    .iter()
-                    .find(|it| it.object_id == line.object_id && it.item_id == line.item_id)
-                    .filter(|it| inv.paperdoll_slot_of(it.object_id).is_none())
-                    // `oldItem.isTradeable()`'s augment leg.
-                    .filter(|it| crate::game_loop::items::augment_trade_allowed(world, it))
-                    .map(|it| it.count)
-            })
-            .unwrap_or(0);
-        let n = line.count.min(wanted.count).min(held);
-        if n <= 0 {
+        // The two overflow guards lock the store in Java; this sale stops.
+        let paid_after = paid.saturating_add(n.saturating_mul(line.price));
+        if MAX_ADENA / n < line.price || paid_after > MAX_ADENA {
+            break;
+        }
+        if inventory::adena(world, owner) < paid_after {
             continue;
         }
-        total = total.saturating_add(wanted.price * n);
-        sales.push((line.object_id, line.item_id, n, wanted.price));
-    }
-    if sales.is_empty() {
-        return;
-    }
-    // The owner may have spent their adena elsewhere since opening the store.
-    if inventory::adena(world, owner) < total {
-        send_sm_bare_to_client(world, client_id, sp::sm_ids::YOU_DO_NOT_HAVE_ENOUGH_ADENA);
-        return;
-    }
-
-    for &(obj_id, item_id, n, _price) in &sales {
-        if inventory::remove_inventory_item_change(world, seller, obj_id, n).is_none() {
+        if inventory::overflows_stack(world, owner, line.item_id, n)
+            || inventory::overflows_stack(world, seller, ADENA_ID, paid_after)
+        {
+            send_sm_bare_to_client(
+                world,
+                client_id,
+                sp::sm_ids::YOU_HAVE_EXCEEDED_THE_QUANTITY_THAT_CAN_BE_INPUTTED,
+            );
             continue;
         }
-        let enchant = world
-            .objects
-            .get_component::<PrivateBuyStore>(&owner)
-            .and_then(|s| s.items.iter().find(|w| w.item_id == item_id))
-            .map(|w| w.enchant)
-            .unwrap_or(0);
-        inventory::give_transferred_item(world, owner, item_id, n, enchant);
+        let Some(object_id) = sellable_instance(world, seller, line.object_id, line.item_id, n)
+        else {
+            continue;
+        };
+        // The owner receives the seller's own instance, enchant and all; the
+        // enchant a client claims for a wanted line plays no part.
+        if !inventory::transfer_item(world, seller, owner, object_id, n) {
+            continue;
+        }
+        paid = paid_after;
         if let Some(store) = world.objects.get_component_mut::<PrivateBuyStore>(&owner) {
-            if let Some(w) = store.items.iter_mut().find(|w| w.item_id == item_id) {
+            if let Some(w) = store.items.iter_mut().find(|w| w.item_id == line.item_id) {
                 w.count -= n;
             }
             store.items.retain(|w| w.count > 0);
         }
     }
+    if paid == 0 {
+        send_to_client(world, client_id, sp::action_failed());
+        return;
+    }
     // Adena owner → seller.
     if let Some(inv) = world.objects.get_component_mut::<Inventory>(&owner) {
-        inv.remove_item(ADENA_ID, total);
+        inv.remove_item(ADENA_ID, paid);
     }
-    inventory::add_inventory_item(world, seller, ADENA_ID, total);
+    inventory::add_inventory_item(world, seller, ADENA_ID, paid);
 
     inventory::send_inventory_item_list(world, seller);
     inventory::send_inventory_item_list(world, owner);
@@ -869,6 +911,31 @@ pub(crate) fn handle_store_sell(world: &mut World, client_id: u32, body: &[u8]) 
     }
     // `RequestPrivateStoreSell`'s `onTransaction(storePlayer, …)`.
     super::offline_trade::on_transaction(world, owner);
+}
+
+/// The seller's instance a buy-store line takes `count` from: the one the
+/// client named, or else (CT_0: "private store - buy use same objectId for
+/// buying several non-stackable items") the first other instance of the item
+/// that can cover it. Equipped items are never sold, nor an augmented one while
+/// `AltAllowAugmentTrade` forbids it.
+fn sellable_instance(
+    world: &World,
+    seller: i32,
+    named_object_id: i32,
+    item_id: i32,
+    count: i64,
+) -> Option<i32> {
+    let inv = world.objects.get_component::<Inventory>(&seller)?;
+    let can_sell = |it: &&ItemInstance| {
+        it.item_id == item_id
+            && it.count >= count
+            && inv.paperdoll_slot_of(it.object_id).is_none()
+            && crate::game_loop::items::augment_trade_allowed(world, it)
+    };
+    inv.by_object_id(named_object_id)
+        .filter(can_sell)
+        .or_else(|| inv.items().iter().find(can_sell))
+        .map(|it| it.object_id)
 }
 
 /// Whether the object is a buy-store owner (for `Action` routing).
@@ -893,7 +960,7 @@ fn wanted_lines(world: &World, owner: i32) -> Vec<StoreLine<'_>> {
                 .filter_map(|w| {
                     let t = world.data.item_data.get(w.item_id)?;
                     Some(StoreLine {
-                        item: instance(0, w.item_id, w.count, w.enchant),
+                        item: instance(0, w.item_id, w.count, 0),
                         template: t,
                         price: w.price,
                     })

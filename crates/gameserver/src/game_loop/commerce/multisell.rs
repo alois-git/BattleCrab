@@ -113,6 +113,39 @@ pub(crate) fn separate_and_send(
     );
 }
 
+/// CT_0 `MultiSellChoose`'s NPC re-check: unless the list carries the `-1`
+/// sentinel, the player's last folk NPC must be the one the window was opened
+/// from, still allowed by the list and within interaction distance. Without it
+/// a window opened once could be used from anywhere. (The GM bypass Java grants
+/// here is omitted, as it is when the list opens.)
+fn npc_still_serves(world: &World, player: i32, active: &ActiveMultisell) -> bool {
+    let Some(list) = world.data.multisells.get(active.list_id) else {
+        return false;
+    };
+    if list.is_npc_allowed(-1) {
+        return true;
+    }
+    let Some(npc_oid) = world
+        .objects
+        .get_component::<crate::model::components::player::LastFolkNpc>(&player)
+        .map(|npc| npc.0)
+    else {
+        return false;
+    };
+    let npc_id = world
+        .objects
+        .get_component::<crate::model::npc::Npc>(&npc_oid)
+        .map(|n| n.npc_id);
+    npc_id.is_some_and(|id| list.is_npc_allowed(id))
+        && npc_oid == active.npc_oid
+        && crate::geo::distance::within_3d(
+            world,
+            player,
+            npc_oid,
+            crate::game_loop::combat::target::INTERACTION_DISTANCE,
+        )
+}
+
 /// CT_0 `PreparedListContainer`'s inventory-only match-up: for every entry,
 /// the first unequipped inventory item (adena excluded, CT_0's
 /// `getUniqueItems(false, …)`) whose id is the entry's **first** ingredient —
@@ -189,6 +222,10 @@ pub(crate) fn handle_multi_sell_choose(world: &mut World, client_id: u32, body: 
         world.objects.remove_component::<ActiveMultisell>(&player);
         return;
     };
+    if !npc_still_serves(world, player, &active) {
+        world.objects.remove_component::<ActiveMultisell>(&player);
+        return;
+    }
 
     // CT_0 walks the prepared entries for the first whose `PreparedEntry` id
     // matches the one the client sent.
@@ -450,9 +487,16 @@ pub(crate) fn handle_multi_sell_choose(world: &mut World, client_id: u32, body: 
         if let Some(inv) = world.objects.get_component_mut::<Inventory>(&player) {
             // The line naming the paired item destroys *that* instance; every
             // other line is taken by item id as usual.
+            // Several units of that id (a summed line) take the rest by item id.
             if !paired_taken && id == paired_item_id {
                 paired_taken = true;
-                changes.extend(inv.remove_by_object_id(row.item_object_id, total));
+                let from_paired = inv
+                    .by_object_id(row.item_object_id)
+                    .map_or(0, |it| it.count.min(total));
+                changes.extend(inv.remove_by_object_id(row.item_object_id, from_paired));
+                if total > from_paired {
+                    changes.extend(inv.remove_item(id, total - from_paired));
+                }
             } else {
                 changes.extend(inv.remove_item(id, total));
             }

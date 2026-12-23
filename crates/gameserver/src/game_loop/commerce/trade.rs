@@ -13,6 +13,13 @@ use crate::network::server_packets as sp;
 use crate::world::World;
 use commons::network::PacketReader;
 
+/// CT_0 `TradeRequest` / `TradeDone`: `calculateDistance3D(partner) > 150`.
+const TRADE_RANGE: f64 = 150.0;
+
+fn within_trade_range(world: &World, a: i32, b: i32) -> bool {
+    crate::geo::distance::within_3d(world, a, b, TRADE_RANGE)
+}
+
 fn busy(world: &World, oid: i32) -> bool {
     world.objects.has_component::<Trade>(&oid)
         || world
@@ -68,6 +75,14 @@ pub(crate) fn handle_request(world: &mut World, client_id: u32, body: &[u8]) {
                 sp::sm_ids::S1_HAS_PLACED_YOU_ON_HIS_HER_IGNORE_LIST,
                 &[sp::SmParam::Text(partner_name)],
             ),
+        );
+        return;
+    }
+    if !within_trade_range(world, from, target) {
+        send(
+            world,
+            from,
+            sp::system_message_with(sp::sm_ids::YOUR_TARGET_IS_OUT_OF_RANGE, &[]),
         );
         return;
     }
@@ -333,6 +348,10 @@ pub(crate) fn handle_done(world: &mut World, client_id: u32, body: &[u8]) {
     {
         return;
     }
+    if !within_trade_range(world, me, partner) {
+        cancel(world, me, partner);
+        return;
+    }
     if let Some(t) = world.objects.get_component_mut::<Trade>(&me) {
         t.confirmed = true;
     }
@@ -378,21 +397,83 @@ fn cancel(world: &mut World, me: i32, partner: i32) {
     }
 }
 
-/// Swap both sides' offered items, then close the trade.
+/// CT_0 `TradeList.doExchange`: swap both sides' offered items, unless either
+/// side could not take what it receives (weight, slots, a stack past its cap),
+/// then close the trade.
 fn execute(world: &mut World, a: i32, b: i32) {
-    transfer_side(world, a, b);
-    transfer_side(world, b, a);
-    // CT_0 `onTradeFinish(true)`: `TradeDone(1)` + `YOUR_TRADE_IS_SUCCESSFUL`.
+    let refusal = exchange_refusal(world, a, b);
+    if let Some(message) = refusal {
+        for oid in [b, a] {
+            send(world, oid, sp::system_message_with(message, &[]));
+        }
+    } else {
+        transfer_side(world, a, b);
+        transfer_side(world, b, a);
+    }
+    // CT_0 `onTradeFinish(success)`: `TradeDone(1)` either way, and
+    // `YOUR_TRADE_IS_SUCCESSFUL` only when the items moved.
     for oid in [a, b] {
         world.objects.remove_component::<Trade>(&oid);
         send(world, oid, sp::trade_done(true));
-        send(
-            world,
-            oid,
-            sp::system_message_with(sp::sm_ids::YOUR_TRADE_IS_SUCCESSFUL, &[]),
-        );
+        if refusal.is_none() {
+            send(
+                world,
+                oid,
+                sp::system_message_with(sp::sm_ids::YOUR_TRADE_IS_SUCCESSFUL, &[]),
+            );
+        }
         inventory::send_inventory_item_list(world, oid);
     }
+}
+
+/// The message `doExchange` refuses the swap with, checked in its order: the
+/// weight on both sides, then the slots, then a stack overflowing.
+fn exchange_refusal(world: &World, a: i32, b: i32) -> Option<i16> {
+    use crate::game_loop::stats::weight;
+    let offered = |oid: i32| {
+        world
+            .objects
+            .get_component::<Trade>(&oid)
+            .map(|t| t.items.clone())
+            .unwrap_or_default()
+    };
+    let (from_a, from_b) = (offered(a), offered(b));
+    let sides = [(&from_b, a), (&from_a, b)];
+    let weight_of = |lines: &[StoreItem]| -> i64 {
+        lines
+            .iter()
+            .filter_map(|l| {
+                world
+                    .data
+                    .item_data
+                    .get(l.item_id)
+                    .map(|t| l.count * i64::from(t.weight))
+            })
+            .sum()
+    };
+    if sides
+        .iter()
+        .any(|(lines, receiver)| !weight::validate_weight(world, *receiver, weight_of(lines)))
+    {
+        return Some(sp::sm_ids::YOU_HAVE_EXCEEDED_THE_WEIGHT_LIMIT);
+    }
+    if sides.iter().any(|(lines, receiver)| {
+        let slots = lines
+            .iter()
+            .map(|l| weight::slots_needed(world, *receiver, l.item_id, l.count))
+            .sum();
+        !weight::validate_capacity(world, *receiver, slots)
+    }) {
+        return Some(sp::sm_ids::YOUR_INVENTORY_IS_FULL);
+    }
+    if sides.iter().any(|(lines, receiver)| {
+        lines
+            .iter()
+            .any(|l| inventory::overflows_stack(world, *receiver, l.item_id, l.count))
+    }) {
+        return Some(sp::sm_ids::YOU_HAVE_EXCEEDED_THE_QUANTITY_THAT_CAN_BE_INPUTTED);
+    }
+    None
 }
 
 /// Move `from`'s offered items to `to`.
@@ -403,19 +484,12 @@ fn transfer_side(world: &mut World, from: i32, to: i32) {
         .map(|t| t.items.clone())
         .unwrap_or_default();
     for line in offered {
-        // Clamp to what's actually still held.
+        // CT_0 `transferItem` moves at most what is still held.
         let held = world
             .objects
             .get_component::<Inventory>(&from)
             .and_then(|inv| inv.by_object_id(line.object_id).map(|it| it.count))
             .unwrap_or(0);
-        let n = line.count.min(held);
-        if n <= 0 {
-            continue;
-        }
-        if let Some(inv) = world.objects.get_component_mut::<Inventory>(&from) {
-            inv.remove_by_object_id(line.object_id, n);
-        }
-        inventory::give_transferred_item(world, to, line.item_id, n, line.enchant);
+        inventory::transfer_item(world, from, to, line.object_id, line.count.min(held));
     }
 }

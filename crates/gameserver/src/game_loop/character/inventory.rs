@@ -206,27 +206,75 @@ pub(crate) fn remove_inventory_item_change(
         .and_then(|inv| inv.remove_by_object_id(item_object_id, count))
 }
 
-/// Hand `receiver` a fresh instance of an item that changed hands, preserving
-/// its enchant. The receiving half of every player-to-player transfer (trade,
-/// private sell store, private buy store): the sender's instance is removed and
-/// the receiver gets a newly-allocated object id, never the sender's.
+/// Move `count` of the instance `object_id` from `giver`'s bag to `receiver`'s
+/// (CT_0 `ItemContainer.transferItem`): the received item keeps the enchant,
+/// augmentation and shadow mana of the one given, under a new object id (see
+/// [`Inventory::split_off`]). The receiving half of every player-to-player
+/// transfer: trade, private sell store, private buy store.
 ///
-/// A no-op when object ids are exhausted or `receiver` holds no inventory.
-///
-/// `mana` -1: these paths only move tradable items, and every shadow item is
-/// `is_tradable="false"`, so none can reach here.
-pub(crate) fn give_transferred_item(
+/// Returns whether it moved: nothing does when the giver does not hold `count`
+/// of that instance, the receiver has no inventory or object ids are exhausted.
+/// The callers resend both item lists, so the changes themselves are not kept.
+pub(crate) fn transfer_item(
     world: &mut World,
+    giver: i32,
     receiver: i32,
-    item_id: i32,
+    object_id: i32,
     count: i64,
-    enchant: i32,
-) {
-    if let Some(new_oid) = world.alloc_object_id()
-        && let Some(inv) = world.objects.get_component_mut::<Inventory>(&receiver)
-    {
-        inv.insert_instance(&world.data.item_data, new_oid, item_id, count, enchant, -1);
+) -> bool {
+    move_instance(world, giver, receiver, object_id, count).is_some()
+}
+
+fn move_instance(
+    world: &mut World,
+    giver: i32,
+    receiver: i32,
+    object_id: i32,
+    count: i64,
+) -> Option<()> {
+    let giver_holds = world
+        .objects
+        .get_component::<Inventory>(&giver)
+        .and_then(|inv| inv.by_object_id(object_id))
+        .is_some_and(|it| count > 0 && it.count >= count);
+    if !giver_holds || !world.objects.has_component::<Inventory>(&receiver) {
+        return None;
     }
+    let new_object_id = world.alloc_object_id()?;
+    let (_, moved) = world
+        .objects
+        .get_component_mut::<Inventory>(&giver)?
+        .split_off(object_id, count, new_object_id)?;
+    let World { objects, data, .. } = world;
+    objects
+        .get_component_mut::<Inventory>(&receiver)?
+        .receive(&data.item_data, moved);
+    Some(())
+}
+
+/// CT_0 `TradeList.overflowsStack`: whether adding `count` of a stackable
+/// `item_id` would push `receiver`'s stack past its cap (`MAX_ADENA` for adena,
+/// `i32::MAX` for anything else), where the excess would be lost.
+pub(crate) fn overflows_stack(world: &World, receiver: i32, item_id: i32, count: i64) -> bool {
+    const MAX_ADENA: i64 = 2_000_000_000;
+    let stackable = world
+        .data
+        .item_data
+        .get(item_id)
+        .is_some_and(|t| t.is_stackable);
+    if !stackable {
+        return false;
+    }
+    let cap = if item_id == ADENA_ID {
+        MAX_ADENA
+    } else {
+        i64::from(i32::MAX)
+    };
+    let held = world
+        .objects
+        .get_component::<Inventory>(&receiver)
+        .map_or(0, |inv| inv.count_of(item_id));
+    count > cap - held
 }
 
 // ---------------------------------------------------------------------------

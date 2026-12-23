@@ -3,9 +3,19 @@
 
 use super::*;
 
-/// Warehouse deposit → the item moves inventory→warehouse; withdraw moves it
-/// back; and the save gathers both containers with the right `loc`s (so a
-/// deposit survives relog).
+/// A warehouse keeper next to the player, recorded as their last folk NPC:
+/// what a deposit or withdrawal is made at.
+fn keeper_beside(world: &mut World, player_oid: i32) {
+    add_test_npc(world, NPC_OID, 30001, "Warehouse", 70, 0, 0, 0);
+    world.objects.add_components(
+        &player_oid,
+        crate::model::components::player::LastFolkNpc(NPC_OID),
+    );
+}
+
+/// Warehouse deposit → the item moves inventory→warehouse for a 30-adena fee;
+/// withdraw moves it back; and the save gathers both containers with the right
+/// `loc`s (so a deposit survives relog).
 #[test]
 fn warehouse_deposit_withdraw_and_persist() {
     use crate::model::inventory::{Inventory, Warehouse};
@@ -13,6 +23,7 @@ fn warehouse_deposit_withdraw_and_persist() {
     world.data.item_data = dist::items_owned();
     world.id_pool = 0x4000_0000..0x4000_0100;
     let mut rx = ingame_player_access(&mut world, 1, 9400, 0);
+    keeper_beside(&mut world, 9400);
     drain(&mut rx);
     inventory::add_inventory_item(&mut world, 9400, 57, 1000).expect("adena");
     let inv_adena = |w: &World| {
@@ -37,7 +48,7 @@ fn warehouse_deposit_withdraw_and_persist() {
     w.write_i32(adena_oid);
     w.write_i32(400);
     on_packet(&mut world, 1, w.into_bytes());
-    assert_eq!(inv_adena(&world), 600, "400 left inventory");
+    assert_eq!(inv_adena(&world), 570, "400 left inventory, and the 30 fee");
     assert_eq!(wh_adena(&world), 400, "400 in warehouse");
 
     // The whole persisted set carries both containers with distinct locs.
@@ -52,7 +63,7 @@ fn warehouse_deposit_withdraw_and_persist() {
         .iter()
         .find(|r| r.item_id == 57 && r.loc == "WAREHOUSE")
         .expect("wh adena row");
-    assert_eq!((inv_row.count, wh_row.count), (600, 400));
+    assert_eq!((inv_row.count, wh_row.count), (570, 400));
 
     // Withdraw 150 back.
     let wh_oid = world
@@ -72,7 +83,56 @@ fn warehouse_deposit_withdraw_and_persist() {
     w.write_i32(150);
     on_packet(&mut world, 1, w.into_bytes());
     assert_eq!(wh_adena(&world), 250, "150 withdrawn");
-    assert_eq!(inv_adena(&world), 750, "back in inventory");
+    assert_eq!(inv_adena(&world), 720, "back in inventory");
+}
+
+/// CT_0 `SendWareHouseDepositList` / `SendWareHouseWithDrawList` check the
+/// keeper on every request: a window opened at one cannot be used from afar.
+#[test]
+fn the_warehouse_is_used_only_at_the_keeper() {
+    use crate::model::inventory::{Inventory, Warehouse};
+    let (mut world, ..) = admin_world();
+    world.data.item_data = dist::items_owned();
+    world.id_pool = 0x4000_0000..0x4000_0100;
+    let mut rx = ingame_player_access(&mut world, 1, 9401, 0);
+    add_test_npc(&mut world, NPC_OID, 30001, "Warehouse", 70, 5_000, 0, 0);
+    world.objects.add_components(
+        &9401,
+        crate::model::components::player::LastFolkNpc(NPC_OID),
+    );
+    inventory::add_inventory_item(&mut world, 9401, 57, 1000).expect("adena");
+    let adena_oid = item_oid(&world, 9401, 57);
+    drain(&mut rx);
+
+    let mut w = PacketWriter::new();
+    w.write_u8(cop::SEND_WARE_HOUSE_DEPOSIT_LIST);
+    w.write_i32(1);
+    w.write_i32(adena_oid);
+    w.write_i32(400);
+    on_packet(&mut world, 1, w.into_bytes());
+
+    assert_eq!(
+        world
+            .objects
+            .get_component::<Inventory>(&9401)
+            .unwrap()
+            .count_of(57),
+        1000,
+        "nothing deposited, no fee"
+    );
+    assert_eq!(
+        world
+            .objects
+            .get_component::<Warehouse>(&9401)
+            .unwrap()
+            .0
+            .count_of(57),
+        0
+    );
+    assert!(has_system_message(
+        &drain(&mut rx),
+        server_packets::sm_ids::YOU_FAILED_AT_SENDING_THE_PACKAGE_BECAUSE_YOU_ARE_TOO_FAR_FROM_THE_WAREHOUSE
+    ));
 }
 
 /// Crystallizing a D-grade item destroys it and yields its `crystal_count` of
@@ -138,6 +198,7 @@ fn freight_withdraw_and_persist() {
     world.data.item_data = dist::items_owned();
     world.id_pool = 0x4000_0000..0x4000_0100;
     let mut rx = ingame_player_access(&mut world, 1, 9600, 0);
+    keeper_beside(&mut world, 9600);
     drain(&mut rx);
 
     // Seed 300 adena into the freight (as if sent by another character).
@@ -410,4 +471,57 @@ fn freight_send_refuses_bad_items_and_strangers() {
     let inv = world.objects.get_component::<Inventory>(&9903).unwrap();
     assert_eq!(inv.count_of(CARGO), 5, "nothing was sent to a stranger");
     assert_eq!(inv.count_of(57), 5_000, "and no fee was taken");
+}
+
+/// A freight line repeated in one packet used to pass the check twice:
+/// `(crystal, 5)` and `(crystal, 10)` with 10 held delivered 15. The lines
+/// together may not send more than the stack holds, and a line of 0 is
+/// refused; either way nothing is sent and no fee is taken.
+#[test]
+fn freight_send_refuses_lines_that_send_more_than_is_held() {
+    use crate::model::components::player::LastFolkNpc;
+    use crate::model::inventory::Inventory;
+
+    let (mut world, mut db, _link) = quest_test_world();
+    world.data.item_data = dist::items_owned();
+    world.id_pool = 0x4600_0000..0x4600_0200;
+    let chr = dummy_char(9905, "Sender");
+    let bundle = Player::from_char(&world.data, &chr);
+    let _rx = ingame_bundle(
+        &mut world,
+        1,
+        vec![dummy_char(9905, "Sender"), dummy_char(9906, "Alt")],
+        bundle,
+    );
+    add_test_npc(&mut world, NPC_OID, 30001, "Warehouse", 70, 0, 0, 0);
+    world.objects.add_components(&9905, LastFolkNpc(NPC_OID));
+    const CARGO: i32 = 1458;
+    inventory::add_inventory_item(&mut world, 9905, CARGO, 10).unwrap();
+    inventory::add_inventory_item(&mut world, 9905, 57, 5_000).unwrap();
+    let crystal = item_oid(&world, 9905, CARGO);
+    let send = |lines: &[(i32, i32)]| {
+        let mut w = PacketWriter::new();
+        w.write_u8(cop::REQUEST_PACKAGE_SEND);
+        w.write_i32(9906);
+        w.write_i32(lines.len() as i32);
+        for &(object_id, count) in lines {
+            w.write_i32(object_id);
+            w.write_i32(count);
+        }
+        w.into_bytes()
+    };
+    drain_db(&mut db);
+
+    on_packet(&mut world, 1, send(&[(crystal, 5), (crystal, 10)]));
+    on_packet(&mut world, 1, send(&[(crystal, 0)]));
+
+    let inv = world.objects.get_component::<Inventory>(&9905).unwrap();
+    assert_eq!(inv.count_of(CARGO), 10, "nothing left the sender");
+    assert_eq!(inv.count_of(57), 5_000, "and no fee was taken");
+    assert!(
+        !drain_db(&mut db)
+            .iter()
+            .any(|c| matches!(c, db::DbCommand::AddFreightItems { .. })),
+        "nothing was delivered"
+    );
 }

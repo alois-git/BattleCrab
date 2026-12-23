@@ -110,15 +110,8 @@ pub(crate) fn open_clan(world: &mut World, client_id: u32, player_oid: i32, with
     if clan.level == 0 {
         return; // "only clans of level 1+ can use a clan warehouse"
     }
-    if withdraw {
-        let allowed = if world.cfg.character.alt_members_can_withdraw_from_clan_wh {
-            clan.has_privilege(player_oid, privs, crate::model::clan::CL_VIEW_WAREHOUSE)
-        } else {
-            clan.leader_id == player_oid
-        };
-        if !allowed {
-            return;
-        }
+    if withdraw && !may_withdraw_from_clan(world, clan, player_oid, privs) {
+        return;
     }
     set_active(world, player_oid, ActiveWarehouse::Clan);
     if withdraw {
@@ -127,6 +120,65 @@ pub(crate) fn open_clan(world: &mut World, client_id: u32, player_oid: i32, with
         open_deposit_window(world, client_id);
     }
 }
+
+/// The clan-warehouse withdraw right: with `AltMembersCanWithdrawFromClanWH`
+/// on, the `CL_VIEW_WAREHOUSE` privilege; off (this dist), the leader only.
+fn may_withdraw_from_clan(
+    world: &World,
+    clan: &crate::model::clan::Clan,
+    player_oid: i32,
+    privs: i32,
+) -> bool {
+    if world.cfg.character.alt_members_can_withdraw_from_clan_wh {
+        clan.has_privilege(player_oid, privs, crate::model::clan::CL_VIEW_WAREHOUSE)
+    } else {
+        clan.leader_id == player_oid
+    }
+}
+
+/// CT_0 `SendWareHouseDepositList` / `SendWareHouseWithDrawList`: the player's
+/// last folk NPC must be a warehouse keeper (`Npc.isWarehouse`: the
+/// `Warehouse` and `ClanHallManager` types) they can still talk to, so a
+/// window opened once cannot be used from afar. A GM is exempt.
+fn keeper_in_reach(world: &World, player_oid: i32) -> bool {
+    if world
+        .objects
+        .get_component::<Player>(&player_oid)
+        .is_some_and(|p| p.is_gm(&world.data))
+    {
+        return true;
+    }
+    let Some(npc_oid) = world
+        .objects
+        .get_component::<crate::model::components::player::LastFolkNpc>(&player_oid)
+        .map(|npc| npc.0)
+    else {
+        return false;
+    };
+    let is_keeper = world
+        .objects
+        .get_component::<crate::model::npc::Npc>(&npc_oid)
+        .and_then(|n| world.data.npc_data.get(n.npc_id))
+        .is_some_and(|t| matches!(t.type_name.as_str(), "Warehouse" | "ClanHallManager"));
+    is_keeper && crate::game_loop::combat::target::can_interact(world, player_oid, npc_oid)
+}
+
+/// Refuse a deposit or withdrawal made away from the keeper, telling the
+/// player why. Returns whether the keeper is in reach.
+fn require_keeper(world: &mut World, client_id: u32, player_oid: i32) -> bool {
+    if keeper_in_reach(world, player_oid) {
+        return true;
+    }
+    send_sm_bare_to_client(
+        world,
+        client_id,
+        sp::sm_ids::YOU_FAILED_AT_SENDING_THE_PACKAGE_BECAUSE_YOU_ARE_TOO_FAR_FROM_THE_WAREHOUSE,
+    );
+    false
+}
+
+/// CT_0 `SendWareHouseDepositList`'s fee: 30 adena per item deposited.
+const DEPOSIT_FEE_PER_ITEM: i64 = 30;
 
 /// `DepositP`/`DepositC` — show the deposit window (the inventory items that
 /// can go in).
@@ -258,32 +310,47 @@ pub(crate) fn handle_deposit(world: &mut World, client_id: u32, body: &[u8]) {
     let Some(player_oid) = player_of(world, client_id) else {
         return;
     };
+    if !require_keeper(world, client_id, player_oid) {
+        return;
+    }
     if crate::game_loop::items::enchant::cancel_active_enchant(world, client_id, player_oid) {
         return;
     }
     // Java's "Item Max Limit Check": count the slots this deposit needs — one
     // per unit for a non-stackable, one for a stackable the warehouse doesn't
     // hold yet — against the active container's cap, refusing the whole list
-    // with SM 1036.
+    // with SM 1036. A line naming an item the player doesn't hold (or not that
+    // many) drops the whole list; one that may not be deposited takes no slot
+    // and no fee, and is skipped by the transfer as well.
+    let tgt = target(world, player_oid);
+    let mut fee: i64 = 0;
+    let mut adena_left = inventory::adena(world, player_oid);
     {
-        let tgt = target(world, player_oid);
         let limit = warehouse_limit(world, player_oid, tgt);
         let mut slots: i64 = 0;
         for &(obj_id, count) in &pkt.items {
-            let Some((item_id, stackable)) = world
+            let Some(item) = world
                 .objects
                 .get_component::<Inventory>(&player_oid)
                 .and_then(|inv| inv.by_object_id(obj_id))
-                .and_then(|i| {
-                    world
-                        .data
-                        .item_data
-                        .get(i.item_id)
-                        .map(|t| (i.item_id, t.is_stackable))
-                })
+                .copied()
+                .filter(|it| count >= 0 && it.count >= count)
             else {
-                continue;
+                return;
             };
+            if !depositable(world, player_oid, &item, tgt) {
+                continue;
+            }
+            fee += DEPOSIT_FEE_PER_ITEM;
+            if item.item_id == ADENA_ID {
+                adena_left -= count;
+            }
+            let item_id = item.item_id;
+            let stackable = world
+                .data
+                .item_data
+                .get(item_id)
+                .is_some_and(|t| t.is_stackable);
             if !stackable {
                 slots += count.max(1);
             } else if container_ref(world, player_oid, tgt)
@@ -304,6 +371,15 @@ pub(crate) fn handle_deposit(world: &mut World, client_id: u32, body: &[u8]) {
             );
             return;
         }
+    }
+    if adena_left < fee {
+        send_sm_bare_to_client(world, client_id, sp::sm_ids::YOU_DO_NOT_HAVE_ENOUGH_ADENA);
+        return;
+    }
+    if fee > 0
+        && let Some(inv) = world.objects.get_component_mut::<Inventory>(&player_oid)
+    {
+        inv.remove_item(ADENA_ID, fee);
     }
     let mut moved = false;
     for (obj_id, count) in pkt.items {
@@ -358,10 +434,35 @@ pub(crate) fn handle_withdraw(world: &mut World, client_id: u32, body: &[u8]) {
     let Some(player_oid) = player_of(world, client_id) else {
         return;
     };
+    if !require_keeper(world, client_id, player_oid) {
+        return;
+    }
     if crate::game_loop::items::enchant::cancel_active_enchant(world, client_id, player_oid) {
         return;
     }
     let tgt = target(world, player_oid);
+    // The withdraw right is checked again here, not only when the window
+    // opens: a member can still hold a window opened before losing it.
+    if let WhTarget::Clan(clan_id) = tgt {
+        let privs = world
+            .objects
+            .get_component::<Player>(&player_oid)
+            .map_or(0, |p| p.clan_privs);
+        let allowed = world
+            .clans
+            .get(&clan_id)
+            .is_some_and(|clan| may_withdraw_from_clan(world, clan, player_oid, privs));
+        if !allowed {
+            if !world.cfg.character.alt_members_can_withdraw_from_clan_wh {
+                send_sm_bare_to_client(
+                    world,
+                    client_id,
+                    sp::sm_ids::ITEMS_LEFT_AT_THE_CLAN_HALL_WAREHOUSE_CAN_ONLY_BE_RETRIEVED_BY_THE_CLAN_LEADER_DO_YOU_WANT_TO_CONTINUE,
+                );
+            }
+            return;
+        }
+    }
     // CT_0: freight packages are collected at the warehouse they were sent
     // from.
     if matches!(tgt, WhTarget::Freight) {
@@ -397,6 +498,31 @@ pub(crate) fn handle_withdraw(world: &mut World, client_id: u32, body: &[u8]) {
         );
         return;
     }
+    let (mut weight, mut slots): (i64, i64) = (0, 0);
+    for &(obj_id, count) in &pkt.items {
+        let Some(item_id) = container_ref(world, player_oid, tgt)
+            .and_then(|c| c.by_object_id(obj_id))
+            .map(|it| it.item_id)
+        else {
+            continue;
+        };
+        if let Some(t) = world.data.item_data.get(item_id) {
+            weight = weight.saturating_add(count.saturating_mul(i64::from(t.weight)));
+        }
+        slots += crate::game_loop::stats::weight::slots_needed(world, player_oid, item_id, count);
+    }
+    if !crate::game_loop::stats::weight::validate_capacity(world, player_oid, slots) {
+        send_sm_bare_to_client(world, client_id, sp::sm_ids::YOUR_INVENTORY_IS_FULL);
+        return;
+    }
+    if !crate::game_loop::stats::weight::validate_weight(world, player_oid, weight) {
+        send_sm_bare_to_client(
+            world,
+            client_id,
+            sp::sm_ids::YOU_HAVE_EXCEEDED_THE_WEIGHT_LIMIT,
+        );
+        return;
+    }
     let mut moved = false;
     for (obj_id, count) in pkt.items {
         moved |= transfer(world, player_oid, obj_id, count, false);
@@ -408,96 +534,60 @@ pub(crate) fn handle_withdraw(world: &mut World, client_id: u32, body: &[u8]) {
     open_withdraw_window(world, client_id);
 }
 
+/// `Item.isDepositable(isPrivateWareHouse)` for an inventory item: never
+/// equipped, never a quest item, and `is_depositable="false"` items are refused
+/// outright. A **private** warehouse is the one place a bound (untradable)
+/// item may be stored; the clan warehouse and freight also demand tradability.
+fn depositable(world: &World, player_oid: i32, item: &ItemInstance, tgt: WhTarget) -> bool {
+    let equipped = world
+        .objects
+        .get_component::<Inventory>(&player_oid)
+        .is_some_and(|inv| inv.paperdoll_slot_of(item.object_id).is_some());
+    !equipped
+        && world
+            .data
+            .item_data
+            .get(item.item_id)
+            .is_none_or(|t| !t.is_quest_item && t.is_depositable(tgt == WhTarget::Private))
+}
+
 /// Move `count` of the instance `obj_id` between the inventory and the active
-/// warehouse. `deposit` = inventory → warehouse, else warehouse → inventory.
-/// Preserves enchant; quest/equipped items can't be deposited. Returns whether
-/// anything moved.
+/// warehouse (CT_0 `transferItem`, which moves the item object itself, so the
+/// enchant, augmentation and mana go with it). `deposit` = inventory →
+/// warehouse, else warehouse → inventory. Refuses a count the source doesn't
+/// hold, like CT_0's `checkItemManipulation`, so a line repeated in one packet
+/// moves only once. Returns whether anything moved.
 fn transfer(world: &mut World, player_oid: i32, obj_id: i32, count: i64, deposit: bool) -> bool {
     if count <= 0 {
         return false;
     }
     let tgt = target(world, player_oid);
-
-    // Read the source instance's facts from whichever container it's in.
-    let src_facts = {
-        let src: Option<&Inventory> = if deposit {
-            world.objects.get_component::<Inventory>(&player_oid)
-        } else {
-            container_ref(world, player_oid, tgt)
-        };
-        src.and_then(|c| {
-            c.by_object_id(obj_id)
-                .map(|it| {
-                    (
-                        it.item_id,
-                        it.count,
-                        it.enchant_level,
-                        it.mana_left,
-                        it.augmentation_id,
-                    )
-                })
-        })
-    };
-    let Some((item_id, held, enchant, mana, augmentation_id)) = src_facts else {
-        return false;
-    };
-    // Depositing: `Item.isDepositable(isPrivateWareHouse)` — never equipped,
-    // never a quest item, and `is_depositable="false"` items are refused
-    // outright. A **private** warehouse is the one place a bound (untradable)
-    // item may be stored; the clan warehouse and freight also demand
-    // tradability.
     if deposit {
-        let equipped = world
+        let Some(item) = world
             .objects
             .get_component::<Inventory>(&player_oid)
-            .is_some_and(|inv| inv.paperdoll_slot_of(obj_id).is_some());
-        let depositable = world
-            .data
-            .item_data
-            .get(item_id)
-            .is_none_or(|t| !t.is_quest_item && t.is_depositable(tgt == WhTarget::Private));
-        if equipped || !depositable {
-            return false;
-        }
-    }
-    let move_count = count.min(held);
-    // CT_0 `ItemContainer.transferItem`: a deposited augmented item's bonus
-    // comes off the player (a no-op unless it was on).
-    if deposit && augmentation_id != 0 {
-        crate::game_loop::stats::options::remove_item_options(world, player_oid, obj_id);
-    }
-    // Does the destination already hold a stack to merge into? (stackables only)
-    let stackable = world
-        .data
-        .item_data
-        .get(item_id)
-        .is_some_and(|t| t.is_stackable);
-    let dst_has_stack = {
-        let has = |c: &Inventory| c.items().iter().any(|it| it.item_id == item_id);
-        if deposit {
-            container_ref(world, player_oid, tgt).is_some_and(has)
-        } else {
-            world
-                .objects
-                .get_component::<Inventory>(&player_oid)
-                .is_some_and(has)
-        }
-    };
-    // A new destination stack/instance needs a fresh object id (the source may
-    // keep a partial stack, so its id can't be reused).
-    let dst_oid = if stackable && dst_has_stack {
-        0 // merged — id unused
-    } else {
-        let Some(id) = world.alloc_object_id() else {
+            .and_then(|inv| inv.by_object_id(obj_id))
+            .copied()
+        else {
             return false;
         };
-        id
+        if !depositable(world, player_oid, &item, tgt) {
+            return false;
+        }
+        // CT_0 `ItemContainer.transferItem`: a deposited augmented item's bonus
+        // comes off the player (a no-op unless it was on).
+        if item.augmentation_id != 0 {
+            crate::game_loop::stats::options::remove_item_options(world, player_oid, obj_id);
+        }
+    }
+    let Some(new_object_id) = world.alloc_object_id() else {
+        return false;
     };
 
-    // Apply: remove from source, insert into destination. The clan warehouse
-    // lives in `world.clans` (a different field from `world.objects`), so its
-    // borrow splits cleanly from the inventory's; the personal warehouse and
-    // freight are components on the same object, needing `get_many_mut`.
+    // The clan warehouse lives in `world.clans` (a different field from
+    // `world.objects`), so its borrow splits cleanly from the inventory's; the
+    // personal warehouse and freight are components on the same object,
+    // needing `get_many_mut`.
     match tgt {
         WhTarget::Clan(clan_id) => {
             let World {
@@ -512,19 +602,16 @@ fn transfer(world: &mut World, player_oid: i32, obj_id: i32, count: i64, deposit
             ) else {
                 return false;
             };
-            apply_move(
+            let catalog = &data.item_data;
+            move_between(
                 inv,
                 &mut clan.warehouse.0,
-                &data.item_data,
+                catalog,
                 obj_id,
-                item_id,
-                move_count,
-                enchant,
-                mana,
-                augmentation_id,
-                dst_oid,
+                count,
+                new_object_id,
                 deposit,
-            );
+            )
         }
         WhTarget::Private => {
             let catalog = &world.data.item_data;
@@ -534,19 +621,15 @@ fn transfer(world: &mut World, player_oid: i32, obj_id: i32, count: i64, deposit
             else {
                 return false;
             };
-            apply_move(
+            move_between(
                 &mut inv,
                 &mut wh.0,
                 catalog,
                 obj_id,
-                item_id,
-                move_count,
-                enchant,
-                mana,
-                augmentation_id,
-                dst_oid,
+                count,
+                new_object_id,
                 deposit,
-            );
+            )
         }
         WhTarget::Freight => {
             let catalog = &world.data.item_data;
@@ -556,54 +639,40 @@ fn transfer(world: &mut World, player_oid: i32, obj_id: i32, count: i64, deposit
             else {
                 return false;
             };
-            apply_move(
+            move_between(
                 &mut inv,
                 &mut fr.0,
                 catalog,
                 obj_id,
-                item_id,
-                move_count,
-                enchant,
-                mana,
-                augmentation_id,
-                dst_oid,
+                count,
+                new_object_id,
                 deposit,
-            );
+            )
         }
     }
-    true
 }
 
-/// Remove `move_count` of `obj_id` from the source container and insert it into
-/// the destination (enchant and augmentation preserved: CT_0 moves the item
-/// object itself), directed by `deposit`. `container` is
-/// the warehouse/freight side; the inventory is always the other side.
-#[allow(clippy::too_many_arguments)]
-fn apply_move(
+/// Move `count` of `obj_id` between the inventory and a warehouse-side
+/// container, in the direction `deposit` names. Returns whether it moved.
+fn move_between(
     inv: &mut Inventory,
     container: &mut Inventory,
     catalog: &crate::data::item_data::ItemData,
     obj_id: i32,
-    item_id: i32,
-    move_count: i64,
-    enchant: i32,
-    mana: i32,
-    augmentation_id: i32,
-    dst_oid: i32,
+    count: i64,
+    new_object_id: i32,
     deposit: bool,
-) {
-    let destination = if deposit {
-        inv.remove_by_object_id(obj_id, move_count);
-        container.insert_instance(catalog, dst_oid, item_id, move_count, enchant, mana);
-        container
+) -> bool {
+    let (source, destination) = if deposit {
+        (inv, container)
     } else {
-        container.remove_by_object_id(obj_id, move_count);
-        inv.insert_instance(catalog, dst_oid, item_id, move_count, enchant, mana);
-        inv
+        (container, inv)
     };
-    if augmentation_id != 0 {
-        destination.set_augmentation(dst_oid, augmentation_id);
-    }
+    let Some((_, moved)) = source.split_off(obj_id, count, new_object_id) else {
+        return false;
+    };
+    destination.receive(catalog, moved);
+    true
 }
 
 /// Flush the active container after a change. The clan warehouse persists on
@@ -730,24 +799,37 @@ pub(crate) fn handle_package_send(world: &mut World, client_id: u32, body: &[u8]
     }
 
     // Resolve each line against the inventory: freightable, not equipped, held.
+    // Java aborts the whole send on an invalid line. A line repeated in the
+    // packet is checked against what the earlier ones already claimed, so the
+    // lines together can never send more than the stack holds; a count of 0
+    // sends nothing and is refused too.
     let mut moving: Vec<(i32, i32, i64, i32)> = Vec::new(); // (obj, item, count, enchant)
     {
         let Some(inv) = world.objects.get_component::<Inventory>(&player_oid) else {
             return;
         };
-        for (object_id, count) in &lines {
-            let Some(item) = inv.items().iter().find(|it| it.object_id == *object_id) else {
-                return; // Java aborts the whole send on an invalid line
+        for &(object_id, count) in &lines {
+            let Some(item) = inv.by_object_id(object_id) else {
+                return;
             };
             let freightable = world
                 .data
                 .item_data
                 .get(item.item_id)
                 .is_some_and(|t| freight_cargo(world, item, t));
-            if !freightable || inv.paperdoll_slot_of(*object_id).is_some() || *count > item.count {
+            let already_claimed: i64 = moving
+                .iter()
+                .filter(|(o, _, _, _)| *o == object_id)
+                .map(|(_, _, c, _)| *c)
+                .sum();
+            if !freightable
+                || inv.paperdoll_slot_of(object_id).is_some()
+                || count <= 0
+                || already_claimed + count > item.count
+            {
                 return;
             }
-            moving.push((*object_id, item.item_id, *count, item.enchant_level));
+            moving.push((object_id, item.item_id, count, item.enchant_level));
         }
     }
     if moving.is_empty() {

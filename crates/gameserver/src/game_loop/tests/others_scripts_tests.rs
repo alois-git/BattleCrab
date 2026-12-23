@@ -1266,6 +1266,10 @@ fn mammon_world() -> (World, UnboundedReceiver<bytes::Bytes>) {
     );
     world.id_pool = 0x7000_0000..0x7000_1000;
     let rx = ingame_player(&mut world, 1, 8801, 60, 0, 0);
+    // The player talked to the blacksmith: `MultiSellChoose` checks him again.
+    world
+        .objects
+        .add_components(&8801, model::components::player::LastFolkNpc(NPC_OID));
     (world, rx)
 }
 
@@ -1424,6 +1428,56 @@ fn a_mismatched_echo_is_refused() {
     );
 }
 
+/// CT_0 `MultiSellChoose` checks the NPC again on every exchange: a window
+/// opened at the blacksmith cannot be used once the player has walked away.
+#[test]
+fn a_multisell_exchange_is_refused_away_from_the_npc() {
+    let (mut world, mut rx) = mammon_world();
+    let weapon = inventory::add_inventory_item(&mut world, 8801, 4681, 1).expect("weapon")[0];
+    drain(&mut rx);
+    handle_request_bypass_to_server(
+        &mut world,
+        1,
+        &bypass_body(&format!("npc_{NPC_OID}_exc_multisell {BLACKSMITH_LIST}")),
+    );
+    let rows = rows_of(&world, 8801);
+    assert_eq!(rows.len(), 1, "the window opened next to the blacksmith");
+    let maintain = world
+        .data
+        .multisells
+        .get(BLACKSMITH_LIST)
+        .unwrap()
+        .maintain_enchantment;
+
+    world
+        .objects
+        .get_component_mut::<crate::model::components::space::Position>(&8801)
+        .unwrap()
+        .x += 5_000;
+    handle_multi_sell_choose(
+        &mut world,
+        1,
+        &choose_body(BLACKSMITH_LIST, rows[0].entry_id(maintain), 1, 0),
+    );
+
+    assert!(
+        world
+            .objects
+            .get_component::<Inventory>(&8801)
+            .unwrap()
+            .item_by_object_id(weapon)
+            .is_some(),
+        "nothing was exchanged from afar"
+    );
+    assert!(
+        world
+            .objects
+            .get_component::<ActiveMultisell>(&8801)
+            .is_none(),
+        "and the window is dropped"
+    );
+}
+
 /// **`maintainEnchantment` carries the enchant onto the new item.** List 1005
 /// (the town blacksmiths' weapon-SA exchange) declares it, so a +7 Bow of
 /// Peril comes back out as a +7 SA version.
@@ -1435,6 +1489,9 @@ fn maintain_enchantment_carries_the_enchant_over() {
     add_test_npc(&mut world, NPC_OID, 30298, "Merchant", 70, 100, 0, 0);
     world.id_pool = 0x7000_0000..0x7000_1000;
     let mut rx2 = ingame_player(&mut world, 1, 8802, 60, 0, 0);
+    world
+        .objects
+        .add_components(&8802, model::components::player::LastFolkNpc(NPC_OID));
 
     // The list's first entry: find an ingredient the player can hold.
     let (ingredient_id, product_id) = {
