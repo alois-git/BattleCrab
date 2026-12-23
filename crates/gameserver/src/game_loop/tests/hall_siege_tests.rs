@@ -275,7 +275,16 @@ fn clans_register_through_request_join_siege() {
 fn a_castle_siege_on_the_same_weekday_blocks_registration() {
     let mut halls = Halls::new();
     let hall_day = hall_siege::weekday_of(halls.siege(DEVASTATED_CASTLE).next_siege_ms) as u32;
-    halls.world.castles = vec![castle_row(1, "Gludio")];
+    // A siege date on the hall's weekday at least two days ahead, so castle
+    // registration is still open whatever day the test runs.
+    let two_days_ms = 2 * 24 * 3_600_000;
+    let mut gludio = castle_row(1, "Gludio");
+    gludio.siege_date = crate::game_loop::siege::next_siege_millis(
+        commons::util::now_millis() + two_days_ms,
+        hall_day,
+        16,
+    );
+    halls.world.castles = vec![gludio];
     let mut siege = Siege::new(1);
     siege.add_clan(ATTACKER_CLAN, crate::model::siege::SiegeClanType::Attacker);
     halls.world.sieges.insert(1, siege);
