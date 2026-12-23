@@ -82,6 +82,42 @@ fn character_delete_marks_slot() {
     }
 }
 
+/// CT_0 `markToDeleteChar`: a clan leader (reason 3) or member (reason 2)
+/// can't be deleted; nothing is marked, and the character list is re-sent.
+#[test]
+fn a_clan_leader_or_member_cannot_be_deleted() {
+    let (mut world, _db_tx, mut db_rx, _link_rx) = test_world();
+    let mut out_rx = connect(&mut world, 1);
+    let ClientSession::Connecting(s) = world.clients.remove(&1).unwrap() else {
+        unreachable!()
+    };
+    let s = s
+        .into_authenticated("bob".into(), SessionKey::new(1, 2, 3, 4))
+        .into_lobby(vec![dummy_char(555, "Leader"), dummy_char(556, "Member")]);
+    world.clients.insert(1, ClientSession::InLobby(s));
+    super::clans_tests::install_clan(&mut world, 7000, &[555, 556]);
+
+    for (slot, reason) in [(0, 3), (1, 2)] {
+        let mut body = PacketWriter::new();
+        body.write_i32(slot);
+        handle_character_delete(&mut world, 1, &body.into_bytes());
+
+        assert_eq!(
+            out_rx.try_recv().unwrap(),
+            server_packets::char_delete_fail(reason),
+            "slot {slot}"
+        );
+        assert!(
+            matches!(
+                db_rx.try_recv().unwrap(),
+                db::DbCommand::LoadCharacters { client_id: 1, .. }
+            ),
+            "only the list is reloaded for slot {slot}"
+        );
+        assert!(db_rx.try_recv().is_err(), "nothing marked for slot {slot}");
+    }
+}
+
 #[test]
 fn wrong_session_key_closes_connection() {
     let (mut world, _db_tx, _db_rx, mut link_rx) = test_world();
