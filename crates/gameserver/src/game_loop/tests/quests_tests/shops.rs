@@ -236,7 +236,6 @@ fn request_sell_item_pays_adena() {
             item_skills: Vec::new(),
             etc_item_type: crate::data::item_data::kinds::EtcItemType::Other,
             enchant_enabled: false,
-            enchant_limit: 0,
             is_magic_weapon: false,
         });
     inventory::add_inventory_item(&mut world, 3001, 5000, 10).expect("trophies");

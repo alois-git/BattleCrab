@@ -72,7 +72,6 @@ fn extractable_pack_item_unpacks_into_its_contents() {
         item_skills: Vec::new(),
         etc_item_type: crate::data::item_data::kinds::EtcItemType::Other,
         enchant_enabled: false,
-        enchant_limit: 0,
         is_magic_weapon: false,
     });
     for item_id in [15230, 15270] {
@@ -116,7 +115,6 @@ fn extractable_pack_item_unpacks_into_its_contents() {
             item_skills: Vec::new(),
             etc_item_type: crate::data::item_data::kinds::EtcItemType::Other,
             enchant_enabled: false,
-            enchant_limit: 0,
             is_magic_weapon: false,
         });
     }
@@ -219,7 +217,6 @@ fn extractable_pack_item_splits_non_stackable_multi_count_capsule() {
         item_skills: Vec::new(),
         etc_item_type: item_data::kinds::EtcItemType::Other,
         enchant_enabled: false,
-        enchant_limit: 0,
         is_magic_weapon: false,
     });
     world.data.item_data.insert_for_test(ItemTemplate {
@@ -262,7 +259,6 @@ fn extractable_pack_item_splits_non_stackable_multi_count_capsule() {
         item_skills: Vec::new(),
         etc_item_type: item_data::kinds::EtcItemType::Other,
         enchant_enabled: false,
-        enchant_limit: 0,
         is_magic_weapon: false,
     });
     {
@@ -384,7 +380,6 @@ fn extractable_pack_item_blocked_when_inventory_is_over_80_percent() {
         item_skills: Vec::new(),
         etc_item_type: crate::data::item_data::kinds::EtcItemType::Other,
         enchant_enabled: false,
-        enchant_limit: 0,
         is_magic_weapon: false,
     });
 
@@ -486,7 +481,6 @@ fn item_skill_give_item_grants_reward_and_consumes_pack() {
         item_skills: vec![(22490, 5)],
         etc_item_type: crate::data::item_data::kinds::EtcItemType::Other,
         enchant_enabled: false,
-        enchant_limit: 0,
         is_magic_weapon: false,
     });
     world.data.item_data.insert_for_test(ItemTemplate {
@@ -529,7 +523,6 @@ fn item_skill_give_item_grants_reward_and_consumes_pack() {
         item_skills: Vec::new(),
         etc_item_type: crate::data::item_data::kinds::EtcItemType::Other,
         enchant_enabled: false,
-        enchant_limit: 0,
         is_magic_weapon: false,
     });
     {
@@ -661,7 +654,6 @@ fn item_skill_give_item_random_grants_one_weighted_group() {
         item_skills: Vec::new(),
         etc_item_type: crate::data::item_data::kinds::EtcItemType::Other,
         enchant_enabled: false,
-        enchant_limit: 0,
         is_magic_weapon: false,
     });
     world.data.item_data.insert_for_test(ItemTemplate {
@@ -704,7 +696,6 @@ fn item_skill_give_item_random_grants_one_weighted_group() {
         item_skills: vec![(323, 1)],
         etc_item_type: crate::data::item_data::kinds::EtcItemType::Other,
         enchant_enabled: false,
-        enchant_limit: 0,
         is_magic_weapon: false,
     });
     {
@@ -806,7 +797,6 @@ fn item_skill_give_item_random_rolls_enchant_on_created_item() {
         item_skills: Vec::new(),
         etc_item_type: crate::data::item_data::kinds::EtcItemType::Other,
         enchant_enabled: false,
-        enchant_limit: 0,
         is_magic_weapon: false,
     });
     world.data.item_data.insert_for_test(ItemTemplate {
@@ -849,7 +839,6 @@ fn item_skill_give_item_random_rolls_enchant_on_created_item() {
         item_skills: vec![(324, 1)],
         etc_item_type: crate::data::item_data::kinds::EtcItemType::Other,
         enchant_enabled: false,
-        enchant_limit: 0,
         is_magic_weapon: false,
     });
     {

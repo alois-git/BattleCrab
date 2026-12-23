@@ -323,19 +323,11 @@ fn no_item_on_this_dist_is_pvp_flagged() {
     );
 }
 
-/// The blacklist is a veto *on top of* the template flag, not a substitute for
-/// it (`binarySearch(...) < 0 && _enchantable`).
+/// The blacklist feeding the enchant check's veto (`binarySearch(...) < 0 &&
+/// _enchantable`); the veto itself is covered by `enchant_data`'s validity
+/// test.
 #[test]
-fn the_enchant_blacklist_vetoes_an_otherwise_enchantable_item() {
-    use crate::data::enchant_data::TargetGates;
-    let plain = TargetGates::default();
-    let listed = TargetGates {
-        blacklisted: true,
-        ..TargetGates::default()
-    };
-    assert!(!plain.blacklisted);
-    assert!(listed.blacklisted);
-    // The dist's own list is what feeds it.
+fn the_enchant_blacklist_is_the_shipped_list() {
     let c = CharacterConfig::load_from(crate::data::DIST_GAME);
     assert!(c.enchant_black_list.binary_search(&7816).is_ok());
     assert!(c.enchant_black_list.binary_search(&57).is_err(), "adena");

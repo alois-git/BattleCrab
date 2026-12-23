@@ -80,7 +80,7 @@ impl<'w> QuestCtx<'w> {
             if template.kind == ItemKind::Etc {
                 match template.etc_item_type {
                     EtcItemType::Potion => rates.rate_quest_reward_potion,
-                    EtcItemType::EnchtWp | EtcItemType::EnchtAm | EtcItemType::Scroll => {
+                    EtcItemType::ScrlEnchantWp | EtcItemType::ScrlEnchantAm | EtcItemType::Scroll => {
                         rates.rate_quest_reward_scroll
                     }
                     EtcItemType::Recipe => rates.rate_quest_reward_recipe,

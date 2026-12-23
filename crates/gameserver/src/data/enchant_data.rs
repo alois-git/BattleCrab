@@ -1,34 +1,27 @@
-//! Port of `EnchantItemGroupsData` + `EnchantItemData` (`data/EnchantItemGroups.xml`,
-//! `data/EnchantItemData.xml`) — the enchant **chance engine**.
+//! Port of CT_0 `EnchantItemGroupsData` + `EnchantItemData`
+//! (`data/EnchantItemGroups.xml`, `data/EnchantItemData.xml`): the enchant
+//! scrolls and their success chances.
 //!
-//! Given the item being enchanted, a scroll's group id, and the item's current
-//! enchant level, this resolves the success chance the way Java's
+//! The chance for an item under a scroll is resolved the way
 //! `EnchantScroll.getChance` / `EnchantItemGroupsData.getItemGroup` do:
 //!
-//! 1. Pick the scroll group (`<enchantScrollGroup id=…>`) — this dist ships a
-//!    single group `0`, the default enchant route.
-//! 2. Walk the group's `<enchantRate>` rate-items in document order; the first
-//!    whose `slot` mask intersects the item's `bodypart`, whose `magicWeapon`
-//!    flag matches, and (if given) whose `itemId` set contains the item wins
-//!    (Java `EnchantRateItem.validate` + `EnchantScrollGroup.getRateGroup`).
-//! 3. That rate-item names an `<enchantRateGroup>` (`ARMOR_GROUP`,
-//!    `FULL_ARMOR_GROUP`, `FIGHTER_WEAPON_GROUP`, `MAGE_WEAPON_GROUP`); its
-//!    `<current enchant="min-max" chance=…>` ranges give the chance for the
-//!    current enchant level (Java `EnchantItemGroup.getChance`).
-//! 4. A scroll with `safeEnchant > current` returns 100 (`EnchantScroll.getChance`).
+//! 1. The scroll group is the scroll's `scrollGroupId` (default 0), or the
+//!    `altScrollGroupId` of the scroll's `<item>` row for that item. CT_0
+//!    ships one group, `0`.
+//! 2. The group's `<enchantRate>` rows are walked in document order; the first
+//!    whose `slot` mask intersects the item's body part, whose `magicWeapon`
+//!    flag matches and (if given) whose `itemId` set contains the item wins
+//!    (`EnchantRateItem.validate` + `EnchantScrollGroup.getRateGroup`).
+//! 3. That row names an `<enchantRateGroup>`; its `<current enchant="min-max"
+//!    chance=…>` ranges give the chance for the current enchant level
+//!    (`EnchantItemGroup.getChance`).
 //!
-//! `EnchantItemData.xml` supplies the special/branded scrolls (their
-//! `targetGrade`, `maxEnchant`, `safeEnchant`, `bonusRate`, and optional
-//! `<item>` whitelist). The standard grade scrolls (Enchant Weapon/Armor D–S)
-//! are **not** listed there — they fall back to scroll group `0` with no safe
-//! level and no bonus, i.e. pure `group.getChance(current)`.
-//!
-//! Scope note: this is the pure data + chance core. The client enchant flow
-//! (the `RequestExAddEnchantScrollItem` / `RequestExTryToPutEnchant*` /
-//! `RequestEnchantItem` Ex-packet handshake, the `EnchantItemRequest` state,
-//! and the success/fail item mutation) is a separate layer built on top of it.
+//! Every CT_0 scroll is listed in `EnchantItemData.xml` with its `targetGrade`
+//! and, optionally, `maxEnchant` (default 65535) and `bonusRate`. There are no
+//! support items, no safe levels and no random success step: a success is
+//! always `+1`.
 
-use std::collections::{HashMap, HashSet};
+use std::collections::HashMap;
 
 use quick_xml::events::Event;
 use tracing::info;
@@ -50,7 +43,7 @@ struct RangeChance {
     chance: f64,
 }
 
-/// An `<enchantRateGroup>` — a named ladder of per-enchant-level chances
+/// An `<enchantRateGroup>`: a named ladder of per-enchant-level chances
 /// (Java `EnchantItemGroup`).
 #[derive(Debug, Clone, Default, serde::Serialize, serde::Deserialize)]
 struct EnchantItemGroup {
@@ -61,21 +54,16 @@ impl EnchantItemGroup {
     /// `EnchantItemGroup.getChance(index)`: the first range containing `index`,
     /// else the last range's chance, else `-1` when the group is empty.
     fn chance(&self, index: i32) -> f64 {
-        if self.chances.is_empty() {
-            return -1.0;
+        if let Some(h) = self.chances.iter().find(|h| h.min <= index && index <= h.max) {
+            return h.chance;
         }
-        for h in &self.chances {
-            if h.min <= index && index <= h.max {
-                return h.chance;
-            }
-        }
-        self.chances.last().map(|h| h.chance).unwrap_or(-1.0)
+        self.chances.last().map_or(-1.0, |h| h.chance)
     }
 }
 
 /// One `<enchantRate group=…>` binding inside a scroll group (Java
-/// `EnchantRateItem`): matches items by slot mask, magic-weapon flag, and/or an
-/// explicit item-id whitelist, and points at a named rate group.
+/// `EnchantRateItem`): matches items by slot mask, magic-weapon flag and/or an
+/// item-id set, and points at a named rate group.
 #[derive(Debug, Clone, Default, serde::Serialize, serde::Deserialize)]
 struct EnchantRateItem {
     group_name: String,
@@ -83,74 +71,54 @@ struct EnchantRateItem {
     slot: i32,
     /// `<item magicWeapon=…>`; `None` means "don't care".
     magic_weapon: Option<bool>,
-    /// `<item itemId=…>` whitelist; empty means "any item".
-    item_ids: HashSet<i32>,
+    /// `<item itemId=…>` set; empty means "any item".
+    item_ids: Vec<i32>,
 }
 
 impl EnchantRateItem {
     /// Java `EnchantRateItem.validate`.
-    fn validate(&self, template: &ItemTemplate, is_magic_weapon: bool) -> bool {
+    fn validate(&self, template: &ItemTemplate) -> bool {
         if !self.item_ids.is_empty() && !self.item_ids.contains(&template.item_id) {
             return false;
         }
         if self.slot != 0 && (template.body_part & self.slot) == 0 {
             return false;
         }
-        self.magic_weapon.is_none_or(|m| m == is_magic_weapon)
+        self.magic_weapon.is_none_or(|m| m == template.is_magic_weapon)
     }
 }
 
-/// An `<enchantScrollGroup id=…>` — an ordered list of rate-item bindings
+/// An `<enchantScrollGroup id=…>`: an ordered list of rate-item bindings
 /// (Java `EnchantScrollGroup`).
 #[derive(Debug, Clone, Default, serde::Serialize, serde::Deserialize)]
 struct EnchantScrollGroup {
     rate_groups: Vec<EnchantRateItem>,
 }
 
-/// A branded scroll from `EnchantItemData.xml` (Java `EnchantScroll`), narrowed
-/// to the chance-relevant fields.
+/// An `<enchant>` row (Java `EnchantScroll`). Its weapon / blessed / safe
+/// flags come from the scroll item's `EtcItemType` at use time.
 #[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct EnchantScroll {
     pub id: i32,
-    /// `targetGrade` (Java `getGrade()`), matched against the item's
-    /// `crystalTypePlus` in `isValid`. `None` grade = "any / ungraded".
+    /// `targetGrade`, matched against the item's `crystalTypePlus`.
     pub target_grade: CrystalType,
-    /// `minEnchant` (0 = no minimum).
-    pub min_enchant: i32,
-    /// `maxEnchant` (CT_0 `AbstractEnchantItem` default 65535).
+    /// `maxEnchant` (default 65535); `0` means no limit.
     pub max_enchant: i32,
-    /// `safeEnchant` — below this the chance is forced to 100.
-    pub safe_enchant: i32,
-    /// `bonusRate` — flat percentage added to the resolved group chance.
+    /// `bonusRate`: added to the group chance, capped at 100.
     pub bonus_rate: f64,
     /// `scrollGroupId` (default 0).
     pub scroll_group_id: i32,
-    /// `randomEnchantMin`/`Max` — the success **step**, rolled inclusively.
-    /// Java `AbstractEnchantItem`: min defaults to 1 and max defaults to *min*,
-    /// so a scroll with neither attribute is a plain `+1` and the 20 rows that
-    /// do carry them are the only ones that behave differently.
-    pub random_min: i32,
-    pub random_max: i32,
-    /// `<item id=…>` whitelist; empty = the scroll works on any matching item.
-    pub item_ids: HashSet<i32>,
+    /// `<item id=… altScrollGroupId=…>` rows: the only items this scroll
+    /// enchants when not empty, each with its scroll group.
+    pub items: HashMap<i32, i32>,
 }
 
-/// A support item from `EnchantItemData.xml` `<support>` (Java
-/// `EnchantSupportItem`): raises the success chance and can widen the success
-/// step. Weapon/blessed/giant classification comes from the item's
-/// `EtcItemType` at use time (like scrolls).
-#[derive(Debug, Clone, Copy, serde::Serialize, serde::Deserialize)]
-pub struct EnchantSupport {
-    pub id: i32,
-    pub target_grade: CrystalType,
-    pub min_enchant: i32,
-    pub max_enchant: i32,
-    /// `bonusRate` — added to the scroll chance.
-    pub bonus_rate: f64,
-    /// `randomEnchantMin`/`Max` (default 1) — the success step this support
-    /// grants instead of the scroll's.
-    pub random_min: i32,
-    pub random_max: i32,
+impl EnchantScroll {
+    /// The scroll group used for `item_id` (`_items.getOrDefault(id,
+    /// _scrollGroupId)`).
+    fn scroll_group_for(&self, item_id: i32) -> i32 {
+        self.items.get(&item_id).copied().unwrap_or(self.scroll_group_id)
+    }
 }
 
 #[derive(Debug, Default, Clone, serde::Serialize, serde::Deserialize)]
@@ -158,16 +126,14 @@ pub struct EnchantData {
     item_groups: HashMap<String, EnchantItemGroup>,
     scroll_groups: HashMap<i32, EnchantScrollGroup>,
     scrolls: HashMap<i32, EnchantScroll>,
-    supports: HashMap<i32, EnchantSupport>,
     /// `EnchantItemGroupsData._maxWeaponEnchant` / `_maxArmorEnchant` /
-    /// `_maxAccessoryEnchant` — the ceilings `OverEnchantProtection` measures
-    /// against. Java does not read them from a field in the XML: it *infers*
-    /// them from each `<enchantRateGroup>`'s **name**, taking the highest
-    /// `enchant` range with a non-zero chance from every group whose name
-    /// contains `WEAPON`, or one of `ACCESSORIES`/`RING`/`EARRING`/`NECK`,
-    /// or neither (armour) — then falling the accessory ceiling back to the
-    /// armour one and adding one to each ([`Self::finish_max_enchants`]).
-    /// 16 / 16 / 16 on CT_0's groups.
+    /// `_maxAccessoryEnchant`: the ceilings `OverEnchantProtection` measures
+    /// against. Java infers them from each `<enchantRateGroup>`'s **name**,
+    /// taking the highest `enchant` range with a non-zero chance from every
+    /// group whose name contains `WEAPON`, or one of
+    /// `ACCESSORIES`/`RING`/`EARRING`/`NECK`, or neither (armour), then falls
+    /// the accessory ceiling back to the armour one and adds one to each
+    /// ([`Self::finish_max_enchants`]). 16 / 16 / 16 on CT_0's groups.
     pub max_weapon_enchant: i32,
     pub max_armor_enchant: i32,
     pub max_accessory_enchant: i32,
@@ -188,11 +154,10 @@ impl EnchantData {
             data.parse_scrolls(&content);
         }
         info!(
-            "EnchantData: Loaded {} rate groups, {} scroll groups, {} scrolls, {} supports.",
+            "EnchantData: Loaded {} rate groups, {} scroll groups, {} scrolls.",
             data.item_groups.len(),
             data.scroll_groups.len(),
             data.scrolls.len(),
-            data.supports.len()
         );
         data
     }
@@ -201,8 +166,7 @@ impl EnchantData {
         Self::default()
     }
 
-    /// A branded scroll's definition, if `item_id` is one.
-    /// Every scroll id in the file — for censuses and range invariants.
+    /// Every scroll id in the file, sorted.
     #[cfg(test)]
     pub fn scroll_ids(&self) -> Vec<i32> {
         let mut v: Vec<i32> = self.scrolls.keys().copied().collect();
@@ -210,81 +174,85 @@ impl EnchantData {
         v
     }
 
+    /// `EnchantItemData.getEnchantScroll`: the scroll row for `item_id`.
     pub fn scroll(&self, item_id: i32) -> Option<&EnchantScroll> {
         self.scrolls.get(&item_id)
     }
 
-    /// A support item's definition, if `item_id` is one.
-    pub fn support(&self, item_id: i32) -> Option<&EnchantSupport> {
-        self.supports.get(&item_id)
-    }
-
-    /// Resolve the named rate group for an item under a scroll group
-    /// (Java `EnchantItemGroupsData.getItemGroup`), then read its chance for
-    /// `current_enchant`. Returns `None` when the scroll group is unknown or no
-    /// rate-item matches (Java's two `null`/`-1` warning paths).
-    fn group_chance(
-        &self,
-        template: &ItemTemplate,
-        is_magic_weapon: bool,
-        scroll_group_id: i32,
-        current_enchant: i32,
-    ) -> Option<f64> {
-        let group = self.scroll_groups.get(&scroll_group_id)?;
-        let rate = group
-            .rate_groups
-            .iter()
-            .find(|r| r.validate(template, is_magic_weapon))?;
-        let item_group = self.item_groups.get(&rate.group_name)?;
-        Some(item_group.chance(current_enchant))
-    }
-
-    /// The base success chance (before player `ENCHANT_RATE` stat and support
-    /// items), following `EnchantScroll.getChance`: `safeEnchant` short-circuit
-    /// to 100, else the resolved rate-group chance. `safe_enchant`/`bonus_rate`
-    /// come from the branded scroll ([`EnchantScroll`]) or are 0 for a standard
-    /// grade scroll. Returns `-1.0` when the item can't be resolved (Java's
-    /// error sentinel).
-    pub fn base_chance(
-        &self,
-        template: &ItemTemplate,
-        is_magic_weapon: bool,
-        scroll_group_id: i32,
-        current_enchant: i32,
-        safe_enchant: i32,
-        bonus_rate: f64,
-    ) -> f64 {
-        let Some(chance) =
-            self.group_chance(template, is_magic_weapon, scroll_group_id, current_enchant)
-        else {
+    /// `EnchantScroll.getChance`: the group chance for `target` at
+    /// `current_enchant`, without the bonus rate. `-1` when the scroll group
+    /// does not exist or no rate row matches the item (Java's two warning
+    /// paths).
+    pub fn chance(&self, scroll: &EnchantScroll, target: &ItemTemplate, current_enchant: i32) -> f64 {
+        let Some(group) = self.scroll_groups.get(&scroll.scroll_group_for(target.item_id)) else {
+            tracing::warn!("EnchantData: unknown enchant scroll group for scroll {}", scroll.id);
             return -1.0;
         };
-        if chance < 0.0 {
+        let Some(item_group) = group
+            .rate_groups
+            .iter()
+            .find(|r| r.validate(target))
+            .and_then(|r| self.item_groups.get(&r.group_name))
+        else {
+            tracing::warn!("EnchantData: no enchant item group for scroll {} and item {}", scroll.id, target.item_id);
             return -1.0;
-        }
-        if safe_enchant > 0 && current_enchant < safe_enchant {
-            return 100.0;
-        }
-        (chance + bonus_rate).min(100.0)
+        };
+        item_group.chance(current_enchant)
     }
 
-    /// Whether `scroll` may enchant `target` at its current level, mirroring
-    /// `EnchantScroll.isValid` + `AbstractEnchantItem.isValid` for the
-    /// no-support case:
+    /// `EnchantScroll.isValid` + `AbstractEnchantItem.isValid`:
     ///
-    /// - if the scroll has an item whitelist, the target must be in it;
-    /// - otherwise the target must not be whitelisted by some *other* scroll;
-    /// - the target must be enchantable and not at its enchant limit;
-    /// - a weapon scroll only fits weapons, an armor scroll only fits
-    ///   armor/accessories (`isValidItemType` on `type2`);
-    /// - the target's current level must be within `[minEnchant, maxEnchant)`;
+    /// - a scroll with `<item>` rows enchants only those items; a scroll
+    ///   without them refuses an item another scroll lists;
+    /// - the target must be enchantable (`enchant_enabled` and not on
+    ///   `EnchantBlackList`, which the caller resolves into `blacklisted`);
+    /// - a weapon scroll fits weapons, an armour scroll armour and accessories;
+    /// - the target must be below `maxEnchant` (when not 0);
     /// - the scroll's `targetGrade` must equal the target's `crystalTypePlus`.
     ///
-    /// `scroll_is_weapon` is the scroll template's `EtcItemType::is_enchant_weapon`.
+    /// `scroll_is_weapon` is the scroll item's `EtcItemType::is_enchant_weapon`.
+    pub fn is_valid(
+        &self,
+        scroll: &EnchantScroll,
+        scroll_is_weapon: bool,
+        target: &ItemTemplate,
+        target_enchant: i32,
+        blacklisted: bool,
+    ) -> bool {
+        if !scroll.items.is_empty() {
+            if !scroll.items.contains_key(&target.item_id) {
+                return false;
+            }
+        } else if self
+            .scrolls
+            .values()
+            .any(|s| s.id != scroll.id && s.items.contains_key(&target.item_id))
+        {
+            return false;
+        }
+        if blacklisted || !target.is_enchantable() {
+            return false;
+        }
+        let type_ok = match target.type2 {
+            super::item_data::TYPE2_WEAPON => scroll_is_weapon,
+            super::item_data::TYPE2_SHIELD_ARMOR | super::item_data::TYPE2_ACCESSORY => {
+                !scroll_is_weapon
+            }
+            _ => false,
+        };
+        if !type_ok {
+            return false;
+        }
+        if scroll.max_enchant != 0 && target_enchant >= scroll.max_enchant {
+            return false;
+        }
+        scroll.target_grade == target.crystal_type.plus()
+    }
+
     /// The `OverEnchantProtection` ceiling for an item, by `type2` (Java
     /// `getMaxWeaponEnchant` / `getMaxArmorEnchant` / `getMaxAccessoryEnchant`,
     /// compared with `enchantLevel > ceiling` in `EnterWorld`). `None` for a
-    /// `type2` with no ceiling, and for a ceiling of 0 — only possible when
+    /// `type2` with no ceiling, and for a ceiling of 0, only possible when
     /// `EnchantItemGroups.xml` was never loaded (`EnchantData::empty`), since
     /// a load always ends with `+ 1`.
     pub fn max_enchant_for_type2(&self, type2: i32) -> Option<i32> {
@@ -297,89 +265,13 @@ impl EnchantData {
         (ceiling > 0).then_some(ceiling)
     }
 
-    pub fn is_target_valid(
-        &self,
-        scroll: &EnchantScroll,
-        scroll_is_weapon: bool,
-        target: &ItemTemplate,
-        target_enchant: i32,
-        gates: TargetGates,
-    ) -> bool {
-        if !scroll.item_ids.is_empty() {
-            if !scroll.item_ids.contains(&target.item_id) {
-                return false;
-            }
-        } else if self.scrolls.values().any(|s| {
-            s.id != scroll.id && !s.item_ids.is_empty() && s.item_ids.contains(&target.item_id)
-        }) {
-            // An item claimed by a branded scroll's whitelist can't be
-            // enchanted by a generic scroll.
-            return false;
-        }
-
-        accepts_target(
-            target,
-            target_enchant,
-            scroll_is_weapon,
-            scroll.min_enchant,
-            scroll.max_enchant,
-            scroll.target_grade,
-            gates,
-        )
-    }
-
-    /// Whether a support item is compatible with the scroll + target (Java
-    /// `EnchantScroll.isValid`'s support branch + `AbstractEnchantItem.isValid`
-    /// on the support). The `*_flags` tuples are `(is_weapon, is_blessed,
-    /// is_giant)` from each item's `EtcItemType`; a standard scroll + a plain
-    /// `INC_PROP` support reduces to matching weapon/armor and the grade/range.
-    #[allow(clippy::too_many_arguments)]
-    pub fn is_support_valid(
-        &self,
-        scroll_flags: (bool, bool, bool, bool), // (is_weapon, is_blessed, is_blessed_down, is_giant)
-        support: &EnchantSupport,
-        support_flags: (bool, bool, bool), // (is_weapon, is_blessed, is_giant)
-        target: &ItemTemplate,
-        target_enchant: i32,
-        gates: TargetGates,
-    ) -> bool {
-        let (scroll_weapon, scroll_blessed, scroll_blessed_down, scroll_giant) = scroll_flags;
-        let (support_weapon, support_blessed, support_giant) = support_flags;
-        // Blessed/giant flags must agree between scroll and support.
-        if scroll_blessed != support_blessed
-            || scroll_blessed_down != support_blessed
-            || scroll_giant != support_giant
-        {
-            return false;
-        }
-        // A weapon support only fits a weapon scroll and vice-versa.
-        if support_weapon != scroll_weapon {
-            return false;
-        }
-        // `AbstractEnchantItem.isValid(item)` for the support itself. It
-        // re-runs the target checks, so it takes the same gates — the
-        // blacklist half is Java's here too, and the `DisableOverEnchanting`
-        // half is idempotent, since the caller has already run
-        // `is_target_valid` on this same item with these same gates.
-        accepts_target(
-            target,
-            target_enchant,
-            support_weapon,
-            support.min_enchant,
-            support.max_enchant,
-            support.target_grade,
-            gates,
-        )
-    }
-
     // ---- parsing -------------------------------------------------------
 
-    /// The tail of CT_0 `EnchantItemGroupsData.parseDocument` (lines 208-217;
-    /// Classic's too): with no accessory-named group the accessory ceiling
-    /// takes the armour one, then every ceiling is raised by one ("max enchant
-    /// values are set to current max enchant + 1"). On CT_0's groups
-    /// (`*_WEAPON_GROUP` / `*ARMOR_GROUP`, highest non-zero row `3-15`) that
-    /// is 16 / 16 / 16.
+    /// The tail of CT_0 `EnchantItemGroupsData.parseDocument`: with no
+    /// accessory-named group the accessory ceiling takes the armour one, then
+    /// every ceiling is raised by one ("max enchant values are set to current
+    /// max enchant + 1"). On CT_0's groups (`*_WEAPON_GROUP` /
+    /// `*ARMOR_GROUP`, highest non-zero row `3-15`) that is 16 / 16 / 16.
     fn finish_max_enchants(&mut self) {
         if self.max_accessory_enchant == 0 {
             self.max_accessory_enchant = self.max_armor_enchant;
@@ -431,7 +323,7 @@ impl EnchantData {
                                 r.magic_weapon = Some(m == "true");
                             }
                             if let Some(id) = attr(&e, "itemId").and_then(|s| s.parse().ok()) {
-                                r.item_ids.insert(id);
+                                r.item_ids.push(id);
                             }
                         }
                     }
@@ -487,11 +379,8 @@ impl EnchantData {
 
     fn parse_scrolls(&mut self, content: &str) {
         let mut cur: Option<EnchantScroll> = None;
-
         for event in xml::events(content) {
             match event {
-                // Self-closing `<enchant .../>` (no whitelist) — build and store
-                // at once; the child-bearing form is the `Start`/`End` arms below.
                 Event::Empty(e) if e.name().as_ref() == "enchant" => {
                     if let Some(s) = build_scroll(&e) {
                         self.scrolls.insert(s.id, s);
@@ -500,22 +389,22 @@ impl EnchantData {
                 Event::Start(e) if e.name().as_ref() == "enchant" => {
                     cur = build_scroll(&e);
                 }
+                // `addItem(id, altScrollGroupId)`: a negative (or missing)
+                // alternative group means the scroll's own group.
                 Event::Start(e) | Event::Empty(e) if e.name().as_ref() == "item" => {
                     if let (Some(c), Some(id)) =
                         (cur.as_mut(), attr(&e, "id").and_then(|s| s.parse().ok()))
                     {
-                        c.item_ids.insert(id);
+                        let alt: i32 = attr(&e, "altScrollGroupId")
+                            .and_then(|s| s.parse().ok())
+                            .unwrap_or(-1);
+                        let group = if alt > -1 { alt } else { c.scroll_group_id };
+                        c.items.insert(id, group);
                     }
                 }
                 Event::End(e) if e.name().as_ref() == "enchant" => {
                     if let Some(c) = cur.take() {
                         self.scrolls.insert(c.id, c);
-                    }
-                }
-                // `<support .../>` — always self-closing.
-                Event::Start(e) | Event::Empty(e) if e.name().as_ref() == "support" => {
-                    if let Some(s) = build_support(&e) {
-                        self.supports.insert(s.id, s);
                     }
                 }
                 _ => {}
@@ -524,134 +413,17 @@ impl EnchantData {
     }
 }
 
-/// `AbstractEnchantItem.isValid(item)` plus the grade/range check — the tail
-/// [`EnchantData::is_target_valid`] and [`EnchantData::is_support_valid`] run
-/// identically, differing only in which item (the scroll or the support)
-/// supplies `is_weapon` and the bounds: the target must be enchantable, below
-/// its enchant limit, of the matching weapon/armor `type2`, inside
-/// `[min_enchant, max_enchant)`, and of the enchant item's own grade.
-/// The two `Character.ini` gates the enchant target check needs but the data
-/// layer cannot reach: the blacklist half of `ItemTemplate.isEnchantable()` and
-/// `DisableOverEnchanting`. Passed in rather than read here so `EnchantData`
-/// stays a pure view of the datapack.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct TargetGates {
-    /// `binarySearch(ENCHANT_BLACKLIST, id) < 0` — already resolved for this
-    /// item by the caller.
-    pub blacklisted: bool,
-    /// `Config.DISABLE_OVER_ENCHANTING`.
-    pub disable_over_enchanting: bool,
-}
-
-impl Default for TargetGates {
-    /// Not blacklisted, and over-enchanting disabled — this dist's shipped
-    /// answer for an item that is not on the list.
-    fn default() -> Self {
-        Self {
-            blacklisted: false,
-            disable_over_enchanting: true,
-        }
-    }
-}
-
-fn accepts_target(
-    target: &ItemTemplate,
-    target_enchant: i32,
-    is_weapon: bool,
-    min_enchant: i32,
-    max_enchant: i32,
-    target_grade: CrystalType,
-    gates: TargetGates,
-) -> bool {
-    // `ItemTemplate.isEnchantable()` is
-    // `(binarySearch(ENCHANT_BLACKLIST, _itemId) < 0) && _enchantable` — the
-    // blacklist is a veto *on top of* the template flag, not a substitute.
-    if gates.blacklisted || !target.is_enchantable() {
-        return false;
-    }
-    // `RequestEnchantItem`'s over-enchant clause, which Java gates on
-    // `DISABLE_OVER_ENCHANTING`. The port used to apply it unconditionally.
-    if gates.disable_over_enchanting
-        && target.enchant_limit != 0
-        && target_enchant == target.enchant_limit
-    {
-        return false;
-    }
-    // isValidItemType(type2): a weapon item ↔ weapon; an armor item ↔
-    // armor/accessory.
-    let type_ok = match target.type2 {
-        super::item_data::TYPE2_WEAPON => is_weapon,
-        super::item_data::TYPE2_SHIELD_ARMOR | super::item_data::TYPE2_ACCESSORY => !is_weapon,
-        _ => false,
-    };
-    if !type_ok {
-        return false;
-    }
-    if (min_enchant != 0 && target_enchant < min_enchant)
-        || (max_enchant != 0 && target_enchant >= max_enchant)
-    {
-        return false;
-    }
-    target_grade == target.crystal_type.plus()
-}
-
-/// Build an [`EnchantSupport`] from a `<support …>` element's attributes.
-fn build_support(e: &quick_xml::events::BytesStart) -> Option<EnchantSupport> {
-    let id = attr(e, "id").and_then(|s| s.parse().ok())?;
-    let min = attr(e, "randomEnchantMin")
-        .and_then(|s| s.parse().ok())
-        .unwrap_or(1);
-    Some(EnchantSupport {
-        id,
-        target_grade: CrystalType::from_name(attr(e, "targetGrade").as_deref()),
-        min_enchant: attr(e, "minEnchant")
-            .and_then(|s| s.parse().ok())
-            .unwrap_or(0),
-        // CT_0 `AbstractEnchantItem`: `set.getInt("maxEnchant", 65535)`.
-        max_enchant: attr(e, "maxEnchant")
-            .and_then(|s| s.parse().ok())
-            .unwrap_or(65535),
-        bonus_rate: attr(e, "bonusRate")
-            .and_then(|s| s.parse().ok())
-            .unwrap_or(0.0),
-        random_min: min,
-        random_max: attr(e, "randomEnchantMax")
-            .and_then(|s| s.parse().ok())
-            .unwrap_or(min),
-    })
-}
-
-/// Build an [`EnchantScroll`] from an `<enchant …>` element's attributes
-/// (shared by the self-closing and child-bearing forms).
 fn build_scroll(e: &quick_xml::events::BytesStart) -> Option<EnchantScroll> {
-    let id = attr(e, "id").and_then(|s| s.parse().ok())?;
-    let min = attr(e, "randomEnchantMin")
-        .and_then(|s| s.parse().ok())
-        .unwrap_or(1);
+    let int = |name: &str, default: i32| attr(e, name).and_then(|s| s.parse().ok()).unwrap_or(default);
     Some(EnchantScroll {
-        id,
+        id: attr(e, "id").and_then(|s| s.parse().ok())?,
         target_grade: CrystalType::from_name(attr(e, "targetGrade").as_deref()),
-        min_enchant: attr(e, "minEnchant")
-            .and_then(|s| s.parse().ok())
-            .unwrap_or(0),
-        // CT_0 `AbstractEnchantItem`: `set.getInt("maxEnchant", 65535)`.
-        max_enchant: attr(e, "maxEnchant")
-            .and_then(|s| s.parse().ok())
-            .unwrap_or(65535),
-        safe_enchant: attr(e, "safeEnchant")
-            .and_then(|s| s.parse().ok())
-            .unwrap_or(0),
+        max_enchant: int("maxEnchant", 65535),
         bonus_rate: attr(e, "bonusRate")
             .and_then(|s| s.parse().ok())
             .unwrap_or(0.0),
-        scroll_group_id: attr(e, "scrollGroupId")
-            .and_then(|s| s.parse().ok())
-            .unwrap_or(0),
-        random_min: min,
-        random_max: attr(e, "randomEnchantMax")
-            .and_then(|s| s.parse().ok())
-            .unwrap_or(min),
-        item_ids: HashSet::new(),
+        scroll_group_id: int("scrollGroupId", 0),
+        items: HashMap::new(),
     })
 }
 
@@ -722,7 +494,6 @@ mod tests {
             item_skills: Vec::new(),
             etc_item_type: crate::data::item_data::kinds::EtcItemType::Other,
             enchant_enabled: false,
-            enchant_limit: 0,
             is_magic_weapon: false,
         }
     }
@@ -731,12 +502,17 @@ mod tests {
         (a - b).abs() < 0.001
     }
 
+    fn scroll(d: &EnchantData, id: i32) -> EnchantScroll {
+        d.scroll(id).cloned().expect("scroll loaded")
+    }
+
     // CT_0 `EnchantItemGroups.xml`: ARMOR / FIGHTER_WEAPON / MAGE_WEAPON
     // 0-2 => 100, 3-15 => 66, 16+ => 0; FULL_ARMOR 0-3 => 100, 4-15 => 66,
     // 16+ => 0.
     #[test]
     fn armor_group_chance_ladder() {
         let d = EnchantData::load_from(DIST);
+        let s = scroll(&d, 956);
         let helm = template(100, SLOT_HEAD, TYPE2_SHIELD_ARMOR);
         for (enchant, want) in [
             (0, 100.0),
@@ -746,7 +522,7 @@ mod tests {
             (16, 0.0),
             (30, 0.0),
         ] {
-            let got = d.base_chance(&helm, false, 0, enchant, 0, 0.0);
+            let got = d.chance(&s, &helm, enchant);
             assert!(
                 approx(got, want),
                 "helm @+{enchant}: got {got}, want {want}"
@@ -757,47 +533,26 @@ mod tests {
     #[test]
     fn full_armor_group_is_distinct_from_armor() {
         let d = EnchantData::load_from(DIST);
+        let s = scroll(&d, 956);
         // At +3 the two groups diverge: FULL_ARMOR still 100, ARMOR already 66.
         let full = template(101, SLOT_FULL_ARMOR, TYPE2_SHIELD_ARMOR);
         let chest = template(102, crate::data::item_data::SLOT_CHEST, TYPE2_SHIELD_ARMOR);
-        assert!(approx(d.base_chance(&full, false, 0, 3, 0, 0.0), 100.0));
-        assert!(approx(d.base_chance(&chest, false, 0, 3, 0, 0.0), 66.0));
-        assert!(approx(d.base_chance(&full, false, 0, 4, 0, 0.0), 66.0));
+        assert!(approx(d.chance(&s, &full, 3), 100.0));
+        assert!(approx(d.chance(&s, &chest, 3), 66.0));
+        assert!(approx(d.chance(&s, &full, 4), 66.0));
     }
 
     #[test]
     fn weapon_group_chance() {
         let d = EnchantData::load_from(DIST);
-        let sword = template(103, SLOT_R_HAND, TYPE2_WEAPON);
-        // Fighter/mage weapon groups share the same ladder, so magic flag is moot.
-        assert!(approx(d.base_chance(&sword, false, 0, 0, 0, 0.0), 100.0));
-        assert!(approx(d.base_chance(&sword, true, 0, 0, 0, 0.0), 100.0));
-        assert!(approx(d.base_chance(&sword, false, 0, 5, 0, 0.0), 66.0));
-        assert!(approx(d.base_chance(&sword, true, 0, 16, 0, 0.0), 0.0));
-    }
-
-    /// No CT_0 scroll declares `safeEnchant` (its safe levels live in the
-    /// groups' 100 % rows), so this pins the port's mechanism alone.
-    #[test]
-    fn safe_enchant_forces_full_chance() {
-        let d = EnchantData::load_from(DIST);
-        let helm = template(104, SLOT_HEAD, TYPE2_SHIELD_ARMOR);
-        // +5 would be 66%, but a safe level above the current forces 100.
-        assert!(approx(d.base_chance(&helm, false, 0, 5, 10, 0.0), 100.0));
-        // At/above the safe level the group chance applies again.
-        assert!(approx(d.base_chance(&helm, false, 0, 10, 10, 0.0), 66.0));
-    }
-
-    #[test]
-    fn bonus_rate_adds_and_caps_at_100() {
-        let d = EnchantData::load_from(DIST);
-        let helm = template(105, SLOT_HEAD, TYPE2_SHIELD_ARMOR);
-        // +3 armor is 66%; a +15 bonus → 81, a +90 bonus caps at 100 (CT_0
-        // `EnchantScroll.calculateSuccess`: `min(chance + bonusRate, 100)`).
-        assert!(approx(d.base_chance(&helm, false, 0, 3, 0, 15.0), 81.0));
-        assert!(approx(d.base_chance(&helm, false, 0, 3, 0, 90.0), 100.0));
-        // The 0% tier is not rescued below the cap: 0 + 15.
-        assert!(approx(d.base_chance(&helm, false, 0, 16, 0, 15.0), 15.0));
+        let s = scroll(&d, 955);
+        let mut sword = template(103, SLOT_R_HAND, TYPE2_WEAPON);
+        // Fighter/mage weapon groups share the same ladder.
+        assert!(approx(d.chance(&s, &sword, 0), 100.0));
+        assert!(approx(d.chance(&s, &sword, 5), 66.0));
+        sword.is_magic_weapon = true;
+        assert!(approx(d.chance(&s, &sword, 0), 100.0));
+        assert!(approx(d.chance(&s, &sword, 16), 0.0));
     }
 
     /// CT_0 `EnchantItemGroupsData`: the highest non-zero row is `3-15` in
@@ -829,98 +584,62 @@ mod tests {
     #[test]
     fn unknown_scroll_group_returns_error_sentinel() {
         let d = EnchantData::load_from(DIST);
+        let mut s = scroll(&d, 956);
+        s.scroll_group_id = 999;
         let helm = template(106, SLOT_HEAD, TYPE2_SHIELD_ARMOR);
-        assert_eq!(d.base_chance(&helm, false, 999, 0, 0, 0.0), -1.0);
+        assert_eq!(d.chance(&s, &helm, 0), -1.0);
+    }
+
+    /// `altScrollGroupId` picks the group for one listed item; the scroll's
+    /// own group stays the default.
+    #[test]
+    fn item_rows_carry_their_scroll_group() {
+        let mut d = EnchantData::empty();
+        d.parse_scrolls(
+            r#"<list><enchant id="1" targetGrade="D" scrollGroupId="3"><item id="10" altScrollGroupId="7"/><item id="11"/></enchant></list>"#,
+        );
+        let s = scroll(&d, 1);
+        assert_eq!(s.scroll_group_for(10), 7);
+        assert_eq!(s.scroll_group_for(11), 3);
+        assert_eq!(s.scroll_group_for(12), 3);
     }
 
     #[test]
-    fn branded_scrolls_parsed_from_item_data() {
+    fn scrolls_parsed_from_item_data() {
         let d = EnchantData::load_from(DIST);
-        // CT_0 `EnchantItemData.xml`: 30 `<enchant>` rows, no `<support>`, no
-        // `<item>` whitelist.
+        // CT_0 `EnchantItemData.xml`: 30 `<enchant>` rows, no `<item>` rows.
         assert_eq!(d.scroll_ids().len(), 30);
-        assert!(d.supports.is_empty());
-        assert!(d.scrolls.values().all(|s| s.item_ids.is_empty()));
-        // Crystal Scroll: Enchant Weapon (Grade A) — A grade, +100 bonus
+        assert!(d.scrolls.values().all(|s| s.items.is_empty()));
+        // Crystal Scroll: Enchant Weapon (Grade A): A grade, +100 bonus
         // rate, and no `maxEnchant`, so CT_0's default 65535.
-        let s = d.scroll(731).expect("scroll 731");
+        let s = scroll(&d, 731);
         assert_eq!(s.target_grade, CrystalType::A);
         assert_eq!(s.max_enchant, 65535);
         assert!(approx(s.bonus_rate, 100.0));
-        // Blessed Scroll: Enchant Weapon (Grade A) — capped at +16.
-        let blessed = d.scroll(6569).expect("scroll 6569");
+        // Blessed Scroll: Enchant Weapon (Grade A): capped at +16.
+        let blessed = scroll(&d, 6569);
         assert_eq!(blessed.max_enchant, 16);
         assert!(approx(blessed.bonus_rate, 0.0));
         // The one explicit `scrollGroupId` (956) is the default group.
-        assert_eq!(d.scroll(956).expect("956").scroll_group_id, 0);
-    }
-}
-
-#[cfg(test)]
-mod random_range_tests {
-    use super::*;
-
-    const DIST: &str = crate::data::DIST_GAME;
-
-    /// The dist's own ranges, and the invariant every scroll must satisfy.
-    ///
-    /// Note what this canNOT show: `randomEnchantMax`'s default. Java's is
-    /// `_randomEnchantMin`, but **every** row in this file that omits `max`
-    /// also leaves `min` at its default of 1, so `unwrap_or(min)` and
-    /// `unwrap_or(1)` are indistinguishable here — sabotaging the default to 1
-    /// leaves this test green. [`max_defaults_to_min_not_to_one`] pins it
-    /// against a synthetic element instead, which is the only way to see it.
-    #[test]
-    fn the_dist_random_ranges_are_sane() {
-        let data = EnchantData::load_from(DIST);
-
-        // No attributes at all — an ordinary Scroll: Enchant Weapon (D).
-        let plain = data.scroll(955).expect("955 loaded");
-        assert_eq!(
-            (plain.random_min, plain.random_max),
-            (1, 1),
-            "a scroll with neither attribute is a flat +1"
-        );
-
-        // CT_0 has no `randomEnchantMin/Max` at all: every scroll is +1.
-        assert!(
-            data.scroll_ids().iter().all(|&id| {
-                let s = data.scroll(id).unwrap();
-                (s.random_min, s.random_max) == (1, 1)
-            }),
-            "every CT_0 scroll is a flat +1"
-        );
-
-        // A non-positive span would make the step roll's `max - min + 1` zero
-        // or negative, which `World::roll` would clamp rather than reject.
-        for id in data.scroll_ids() {
-            let s = data.scroll(id).unwrap();
-            assert!(
-                s.random_min >= 1 && s.random_max >= s.random_min,
-                "scroll {id} has range {}..{}",
-                s.random_min,
-                s.random_max
-            );
-        }
+        assert_eq!(scroll(&d, 956).scroll_group_id, 0);
     }
 
-    /// Java `AbstractEnchantItem`: `_randomEnchantMax = set.getInt(
-    /// "randomEnchantMax", _randomEnchantMin)` — the fallback is **min**, not 1
-    /// and not the 65535 `maxEnchant` uses. No row on this dist can tell the two
-    /// apart (see above), so this drives the builders directly: a scroll with
-    /// `min=2` and no `max` must be a flat +2, and would silently become a
-    /// 1..2 roll under the wrong default.
+    /// `AbstractEnchantItem.isValid`: grade, weapon/armour kind and the
+    /// `maxEnchant` cap.
     #[test]
-    fn max_defaults_to_min_not_to_one() {
-        use quick_xml::events::BytesStart;
-
-        let e = BytesStart::from_content(r#"enchant id="1" randomEnchantMin="2""#, "enchant".len());
-        let s = build_scroll(&e).expect("builds");
-        assert_eq!((s.random_min, s.random_max), (2, 2));
-
-        // And the support side, which shares the rule.
-        let e = BytesStart::from_content(r#"support id="2" randomEnchantMin="4""#, "support".len());
-        let s = build_support(&e).expect("builds");
-        assert_eq!((s.random_min, s.random_max), (4, 4));
+    fn validity_checks_grade_kind_and_cap() {
+        let d = EnchantData::load_from(DIST);
+        let weapon_d = scroll(&d, 955);
+        let mut sword = template(103, SLOT_R_HAND, TYPE2_WEAPON);
+        sword.enchant_enabled = true;
+        assert!(d.is_valid(&weapon_d, true, &sword, 0, false));
+        assert!(!d.is_valid(&weapon_d, true, &sword, 0, true), "blacklisted");
+        assert!(!d.is_valid(&weapon_d, false, &sword, 0, false), "armour scroll on a weapon");
+        assert!(!d.is_valid(&weapon_d, true, &sword, 16, false), "at maxEnchant 16");
+        assert!(d.is_valid(&weapon_d, true, &sword, 15, false));
+        let weapon_c = scroll(&d, 951);
+        assert!(!d.is_valid(&weapon_c, true, &sword, 0, false), "grade");
+        sword.enchant_enabled = false;
+        assert!(!d.is_valid(&weapon_d, true, &sword, 0, false), "not enchantable");
     }
 }

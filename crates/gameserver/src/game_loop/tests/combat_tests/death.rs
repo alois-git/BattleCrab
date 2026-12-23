@@ -507,7 +507,6 @@ fn spoil_death_and_sweep_hands_loot_then_consumes_corpse() {
             item_skills: Vec::new(),
             etc_item_type: crate::data::item_data::kinds::EtcItemType::Other,
             enchant_enabled: false,
-            enchant_limit: 0,
             is_magic_weapon: false,
         });
     let mut t = crate::data::npc_data::default_template(40777);

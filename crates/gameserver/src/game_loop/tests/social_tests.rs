@@ -721,7 +721,6 @@ fn party_loot_split_and_rotation() {
             item_skills: Vec::new(),
             etc_item_type: crate::data::item_data::kinds::EtcItemType::Other,
             enchant_enabled: false,
-            enchant_limit: 0,
             is_magic_weapon: false,
         });
     drain(&mut a_rx);

@@ -250,7 +250,6 @@ mod for_test_is_faithful {
         assert!(t.item_skills.is_empty());
         assert_eq!(t.etc_item_type, EtcItemType::Other);
         assert!(!t.enchant_enabled);
-        assert_eq!(t.enchant_limit, 0);
         assert!(!t.is_magic_weapon);
     }
 }

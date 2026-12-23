@@ -187,6 +187,19 @@ impl CrystalType {
         }
     }
 
+    /// CT_0 `CrystalType.getCrystalEnchantBonusArmor()`: the crystals each
+    /// enchant level adds to an armour or accessory's `Item.getCrystalCount()`.
+    pub fn crystal_enchant_bonus_armor(self) -> i32 {
+        match self {
+            CrystalType::D => 11,
+            CrystalType::C => 6,
+            CrystalType::B => 11,
+            CrystalType::A => 20,
+            CrystalType::S => 25,
+            _ => 0,
+        }
+    }
+
     /// CT_0 `CrystalType.getCrystalEnchantBonusWeapon()` — the crystals each
     /// enchant level adds to a weapon's `Item.getCrystalCount()`. Zero above S,
     /// grades CT_0 does not have.
@@ -364,13 +377,6 @@ impl ItemHandler {
     }
 }
 
-/// `<set name="etcitem_type">`, narrowed to the enchant-scroll kinds and the
-/// ammunition kinds the
-/// enchant flow branches on (Java `EtcItemType`, used through
-/// `AbstractEnchantItem.ENCHANT_TYPES` + `EnchantScroll`'s type flags). Every
-/// other value collapses to [`EtcItemType::Other`]. The `is_*` helpers mirror
-/// `EnchantScroll`'s `_isWeapon`/`_isBlessed`/`_isBlessedDown`/`_isSafe`/
-/// `_isGiant` classification.
 /// `<set name="default_action">` (Java `ActionType`), narrowed to the three
 /// values `ItemSkillsTemplate.checkConsume` branches on. Everything else —
 /// `EQUIP`, `PEEL`, `RECIPE`, … — collapses to [`ActionType::Other`], which
@@ -406,6 +412,11 @@ impl ActionType {
     }
 }
 
+/// `<set name="etcitem_type">` (CT_0 `EtcItemType`), narrowed to the kinds
+/// something branches on: the enchant-scroll kinds
+/// (`AbstractEnchantItem.ENCHANT_TYPES` + `EnchantScroll`'s type flags), the
+/// ammunition and bait kinds, and the quest-reward multiplier kinds. Every
+/// other value collapses to [`EtcItemType::Other`].
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
 pub enum EtcItemType {
     #[default]
@@ -419,27 +430,17 @@ pub enum EtcItemType {
     /// `CASTLE_GUARD` — the mercenary posting tickets. The only thing that
     /// reads it is `Product.getPrice`'s `RateSiegeGuardsPrice` multiply.
     CastleGuard,
-    EnchtWp,
-    EnchtAm,
-    BlessEnchtWp,
-    BlessEnchtAm,
-    BlessEnchtAmDown,
-    GiantEnchtWp,
-    GiantEnchtAm,
-    EnchtAttrCrystalEnchantWp,
-    EnchtAttrCrystalEnchantAm,
-    EnchtAttrAncientCrystalEnchantWp,
-    EnchtAttrAncientCrystalEnchantAm,
-    // Support items (`EnchantSupportItem`) — raise the chance and can widen the
-    // success step. `ENCHT_ATTR_INC_PROP_*` plus their blessed/giant variants.
-    EnchtAttrIncPropEnchtWp,
-    EnchtAttrIncPropEnchtAm,
-    BlessedEnchtAttrIncPropEnchtWp,
-    BlessedEnchtAttrIncPropEnchtAm,
-    GiantEnchtAttrIncPropEnchtWp,
-    GiantEnchtAttrIncPropEnchtAm,
-    BlessedGiantEnchtAttrIncPropEnchtWp,
-    BlessedGiantEnchtAttrIncPropEnchtAm,
+    ScrlEnchantWp,
+    ScrlEnchantAm,
+    BlessScrlEnchantWp,
+    BlessScrlEnchantAm,
+    /// `SCRL_INC_ENCHANT_PROP_*` — in `ENCHANT_TYPES`, but CT_0 ships no item
+    /// of this kind.
+    ScrlIncEnchantPropWp,
+    ScrlIncEnchantPropAm,
+    /// `ANCIENT_CRYSTAL_ENCHANT_*` — a safe scroll (no CT_0 item uses it).
+    AncientCrystalEnchantWp,
+    AncientCrystalEnchantAm,
     /// `POTION` / `SCROLL` / `RECIPE` / `MATERIAL` — read only by quest
     /// `rewardItems`' per-type multipliers (`UseQuestRewardMultipliers`).
     Potion,
@@ -455,39 +456,14 @@ impl EtcItemType {
             Some("BOLT") => EtcItemType::Bolt,
             Some("LURE") => EtcItemType::Lure,
             Some("CASTLE_GUARD") => EtcItemType::CastleGuard,
-            // CT_0 Interlude's `EtcItemType` spells the four scroll kinds
-            // `SCRL_ENCHANT_*` / `BLESS_SCRL_ENCHANT_*`; Classic `ENCHT_*`.
-            Some("ENCHT_WP" | "SCRL_ENCHANT_WP") => EtcItemType::EnchtWp,
-            Some("ENCHT_AM" | "SCRL_ENCHANT_AM") => EtcItemType::EnchtAm,
-            Some("BLESS_ENCHT_WP" | "BLESS_SCRL_ENCHANT_WP") => EtcItemType::BlessEnchtWp,
-            Some("BLESS_ENCHT_AM" | "BLESS_SCRL_ENCHANT_AM") => EtcItemType::BlessEnchtAm,
-            Some("BLESS_ENCHT_AM_DOWN") => EtcItemType::BlessEnchtAmDown,
-            Some("GIANT_ENCHT_WP") => EtcItemType::GiantEnchtWp,
-            Some("GIANT_ENCHT_AM") => EtcItemType::GiantEnchtAm,
-            Some("ENCHT_ATTR_CRYSTAL_ENCHANT_WP") => EtcItemType::EnchtAttrCrystalEnchantWp,
-            Some("ENCHT_ATTR_CRYSTAL_ENCHANT_AM") => EtcItemType::EnchtAttrCrystalEnchantAm,
-            Some("ENCHT_ATTR_ANCIENT_CRYSTAL_ENCHANT_WP") => {
-                EtcItemType::EnchtAttrAncientCrystalEnchantWp
-            }
-            Some("ENCHT_ATTR_ANCIENT_CRYSTAL_ENCHANT_AM") => {
-                EtcItemType::EnchtAttrAncientCrystalEnchantAm
-            }
-            Some("ENCHT_ATTR_INC_PROP_ENCHT_WP") => EtcItemType::EnchtAttrIncPropEnchtWp,
-            Some("ENCHT_ATTR_INC_PROP_ENCHT_AM") => EtcItemType::EnchtAttrIncPropEnchtAm,
-            Some("BLESSED_ENCHT_ATTR_INC_PROP_ENCHT_WP") => {
-                EtcItemType::BlessedEnchtAttrIncPropEnchtWp
-            }
-            Some("BLESSED_ENCHT_ATTR_INC_PROP_ENCHT_AM") => {
-                EtcItemType::BlessedEnchtAttrIncPropEnchtAm
-            }
-            Some("GIANT_ENCHT_ATTR_INC_PROP_ENCHT_WP") => EtcItemType::GiantEnchtAttrIncPropEnchtWp,
-            Some("GIANT_ENCHT_ATTR_INC_PROP_ENCHT_AM") => EtcItemType::GiantEnchtAttrIncPropEnchtAm,
-            Some("BLESSED_GIANT_ENCHT_ATTR_INC_PROP_ENCHT_WP") => {
-                EtcItemType::BlessedGiantEnchtAttrIncPropEnchtWp
-            }
-            Some("BLESSED_GIANT_ENCHT_ATTR_INC_PROP_ENCHT_AM") => {
-                EtcItemType::BlessedGiantEnchtAttrIncPropEnchtAm
-            }
+            Some("SCRL_ENCHANT_WP") => EtcItemType::ScrlEnchantWp,
+            Some("SCRL_ENCHANT_AM") => EtcItemType::ScrlEnchantAm,
+            Some("BLESS_SCRL_ENCHANT_WP") => EtcItemType::BlessScrlEnchantWp,
+            Some("BLESS_SCRL_ENCHANT_AM") => EtcItemType::BlessScrlEnchantAm,
+            Some("SCRL_INC_ENCHANT_PROP_WP") => EtcItemType::ScrlIncEnchantPropWp,
+            Some("SCRL_INC_ENCHANT_PROP_AM") => EtcItemType::ScrlIncEnchantPropAm,
+            Some("ANCIENT_CRYSTAL_ENCHANT_WP") => EtcItemType::AncientCrystalEnchantWp,
+            Some("ANCIENT_CRYSTAL_ENCHANT_AM") => EtcItemType::AncientCrystalEnchantAm,
             Some("POTION") => EtcItemType::Potion,
             Some("SCROLL") => EtcItemType::Scroll,
             Some("RECIPE") => EtcItemType::Recipe,
@@ -496,104 +472,43 @@ impl EtcItemType {
         }
     }
 
-    /// Any of the enchant-scroll kinds (Java `AbstractEnchantItem.isEnchantScroll`,
-    /// narrowed to the scroll — not the support — types).
+    /// `AbstractEnchantItem.ENCHANT_TYPES`: the kinds an `EnchantItemData.xml`
+    /// row may name.
     pub fn is_enchant_scroll(self) -> bool {
-        !matches!(
-            self,
-            EtcItemType::Other
-                | EtcItemType::Arrow
-                | EtcItemType::Bolt
-                | EtcItemType::CastleGuard
-                | EtcItemType::Potion
-                | EtcItemType::Scroll
-                | EtcItemType::Recipe
-                | EtcItemType::Material
-        ) && !self.is_enchant_support()
-    }
-
-    /// An `EnchantSupportItem` type (the `INC_PROP` family).
-    pub fn is_enchant_support(self) -> bool {
         matches!(
             self,
-            EtcItemType::EnchtAttrIncPropEnchtWp
-                | EtcItemType::EnchtAttrIncPropEnchtAm
-                | EtcItemType::BlessedEnchtAttrIncPropEnchtWp
-                | EtcItemType::BlessedEnchtAttrIncPropEnchtAm
-                | EtcItemType::GiantEnchtAttrIncPropEnchtWp
-                | EtcItemType::GiantEnchtAttrIncPropEnchtAm
-                | EtcItemType::BlessedGiantEnchtAttrIncPropEnchtWp
-                | EtcItemType::BlessedGiantEnchtAttrIncPropEnchtAm
+            EtcItemType::ScrlEnchantWp
+                | EtcItemType::ScrlEnchantAm
+                | EtcItemType::BlessScrlEnchantWp
+                | EtcItemType::BlessScrlEnchantAm
+                | EtcItemType::ScrlIncEnchantPropWp
+                | EtcItemType::ScrlIncEnchantPropAm
+                | EtcItemType::AncientCrystalEnchantWp
+                | EtcItemType::AncientCrystalEnchantAm
         )
     }
 
-    /// `EnchantSupportItem._isWeapon`.
-    pub fn support_is_weapon(self) -> bool {
-        matches!(
-            self,
-            EtcItemType::EnchtAttrIncPropEnchtWp
-                | EtcItemType::BlessedEnchtAttrIncPropEnchtWp
-                | EtcItemType::GiantEnchtAttrIncPropEnchtWp
-                | EtcItemType::BlessedGiantEnchtAttrIncPropEnchtWp
-        )
-    }
-
-    /// `EnchantSupportItem._isBlessed`.
-    pub fn support_is_blessed(self) -> bool {
-        matches!(
-            self,
-            EtcItemType::BlessedEnchtAttrIncPropEnchtWp
-                | EtcItemType::BlessedEnchtAttrIncPropEnchtAm
-                | EtcItemType::BlessedGiantEnchtAttrIncPropEnchtWp
-                | EtcItemType::BlessedGiantEnchtAttrIncPropEnchtAm
-        )
-    }
-
-    /// `EnchantSupportItem._isGiant`.
-    pub fn support_is_giant(self) -> bool {
-        matches!(
-            self,
-            EtcItemType::GiantEnchtAttrIncPropEnchtWp
-                | EtcItemType::GiantEnchtAttrIncPropEnchtAm
-                | EtcItemType::BlessedGiantEnchtAttrIncPropEnchtWp
-                | EtcItemType::BlessedGiantEnchtAttrIncPropEnchtAm
-        )
-    }
-
-    /// `EnchantScroll._isWeapon`.
+    /// `EnchantScroll._isWeapon` (CT_0 leaves `SCRL_INC_ENCHANT_PROP_WP` out).
     pub fn is_enchant_weapon(self) -> bool {
         matches!(
             self,
-            EtcItemType::EnchtWp
-                | EtcItemType::BlessEnchtWp
-                | EtcItemType::GiantEnchtWp
-                | EtcItemType::EnchtAttrAncientCrystalEnchantWp
+            EtcItemType::AncientCrystalEnchantWp
+                | EtcItemType::BlessScrlEnchantWp
+                | EtcItemType::ScrlEnchantWp
         )
     }
 
-    /// `EnchantScroll._isBlessed` — item survives a failure, enchant resets to 0.
+    /// `EnchantScroll._isBlessed` — the item survives a failure, its enchant
+    /// resets to 0.
     pub fn is_blessed(self) -> bool {
-        matches!(self, EtcItemType::BlessEnchtWp | EtcItemType::BlessEnchtAm)
+        matches!(self, EtcItemType::BlessScrlEnchantWp | EtcItemType::BlessScrlEnchantAm)
     }
 
-    /// `EnchantScroll._isBlessedDown` — item survives, enchant drops by 1.
-    pub fn is_blessed_down(self) -> bool {
-        self == EtcItemType::BlessEnchtAmDown
-    }
-
-    /// `EnchantScroll._isGiant`.
-    pub fn is_giant(self) -> bool {
-        matches!(self, EtcItemType::GiantEnchtWp | EtcItemType::GiantEnchtAm)
-    }
-
-    /// `EnchantScroll._isSafe` — enchant level is retained on failure.
+    /// `EnchantScroll._isSafe` — the enchant level is kept on a failure.
     pub fn is_safe(self) -> bool {
         matches!(
             self,
-            EtcItemType::EnchtAttrCrystalEnchantWp
-                | EtcItemType::EnchtAttrCrystalEnchantAm
-                | EtcItemType::EnchtAttrAncientCrystalEnchantWp
-                | EtcItemType::EnchtAttrAncientCrystalEnchantAm
+            EtcItemType::AncientCrystalEnchantWp | EtcItemType::AncientCrystalEnchantAm
         )
     }
 }

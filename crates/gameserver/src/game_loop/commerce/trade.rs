@@ -324,6 +324,12 @@ pub(crate) fn handle_done(world: &mut World, client_id: u32, body: &[u8]) {
         cancel(world, me, partner);
         return;
     }
+    // CT_0: neither side may confirm while an enchant scroll is picked.
+    if crate::game_loop::items::enchant::has_active_enchant(world, me)
+        || crate::game_loop::items::enchant::has_active_enchant(world, partner)
+    {
+        return;
+    }
     if let Some(t) = world.objects.get_component_mut::<Trade>(&me) {
         t.confirmed = true;
     }

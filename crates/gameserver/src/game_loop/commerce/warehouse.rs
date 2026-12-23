@@ -205,28 +205,6 @@ pub(crate) fn open_freight_withdraw(world: &mut World, client_id: u32) {
     open_withdraw_window(world, client_id);
 }
 
-/// CT_0's guard at the top of the deposit / withdraw / freight-send handlers:
-/// an open enchant window is cancelled (`YOU_HAVE_CANCELLED_THE_ENCHANTING_PROCESS`
-/// + `EnchantResult(0)`) and the request is dropped. Returns whether it fired.
-fn cancel_active_enchant(world: &mut World, client_id: u32, player_oid: i32) -> bool {
-    if !world
-        .objects
-        .has_component::<crate::model::components::commerce::EnchantRequest>(&player_oid)
-    {
-        return false;
-    }
-    world
-        .objects
-        .remove_component::<crate::model::components::commerce::EnchantRequest>(&player_oid);
-    send_sm_bare_to_client(
-        world,
-        client_id,
-        sp::sm_ids::YOU_HAVE_CANCELLED_THE_ENCHANTING_PROCESS,
-    );
-    send_to_client(world, client_id, sp::enchant_result(0));
-    true
-}
-
 /// `SendWareHouseDepositList`: move the named items inventory → warehouse.
 pub(crate) fn handle_deposit(world: &mut World, client_id: u32, body: &[u8]) {
     let Some(pkt) = cp::commerce::WarehouseItemList::read(body) else {
@@ -235,7 +213,7 @@ pub(crate) fn handle_deposit(world: &mut World, client_id: u32, body: &[u8]) {
     let Some(player_oid) = player_of(world, client_id) else {
         return;
     };
-    if cancel_active_enchant(world, client_id, player_oid) {
+    if crate::game_loop::items::enchant::cancel_active_enchant(world, client_id, player_oid) {
         return;
     }
     // Java's "Item Max Limit Check": count the slots this deposit needs — one
@@ -335,7 +313,7 @@ pub(crate) fn handle_withdraw(world: &mut World, client_id: u32, body: &[u8]) {
     let Some(player_oid) = player_of(world, client_id) else {
         return;
     };
-    if cancel_active_enchant(world, client_id, player_oid) {
+    if crate::game_loop::items::enchant::cancel_active_enchant(world, client_id, player_oid) {
         return;
     }
     // Java's first pass: every requested line must exist in the warehouse with
@@ -617,7 +595,7 @@ pub(crate) fn handle_package_send(world: &mut World, client_id: u32, body: &[u8]
     let Some(player_oid) = player_of(world, client_id) else {
         return;
     };
-    if cancel_active_enchant(world, client_id, player_oid) {
+    if crate::game_loop::items::enchant::cancel_active_enchant(world, client_id, player_oid) {
         return;
     }
     if !account_chars(world, client_id)
