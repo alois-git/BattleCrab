@@ -33,6 +33,7 @@
 //! NPC is ever spawned.
 
 use crate::game_loop::character::inventory;
+use crate::game_loop::helpers::send_npc_html;
 use crate::game_loop::helpers::{send_sm_bare_to_player, send_sm_to_player, send_to_client};
 use crate::game_loop::space::position::maybe_position;
 use crate::model::Player;
@@ -77,11 +78,7 @@ fn refuse(world: &mut World, client_id: u32, npc_object_id: i32, file: &str) {
     )
     .map(|c| c.replace("%objectId%", &npc_object_id.to_string()))
     .unwrap_or_default();
-    send_to_client(
-        world,
-        client_id,
-        server_packets::npc_html_message(npc_object_id, &html),
-    );
+    send_npc_html(world, client_id, npc_object_id, &html);
 }
 
 /// The numeric argument of `evolve 3` / `exchange 1` / `restore 2`. Java parses

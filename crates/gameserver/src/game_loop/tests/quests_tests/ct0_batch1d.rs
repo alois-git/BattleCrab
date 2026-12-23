@@ -945,7 +945,7 @@ fn q00111_flute_song_on_the_letter_event() {
     // The talk took the letter; hand one back so the button's guard passes.
     inventory::add_inventory_item(&mut world, PLAYER, 8769, 1).unwrap();
     drain(&mut rx);
-    handle_request_bypass_to_server(&mut world, 1, &bypass_body(&format!("Script {Q111} 32116-003.htm")));
+    bypass_from_open_page(&mut world, 1, &format!("Script {Q111} 32116-003.htm"));
     let pkts = drain(&mut rx);
     assert_eq!(quest_cond(&world, PLAYER, Q111), Some(7));
     assert!(sound_names(&pkts).contains(&"EtcSound.elcroki_song_full".to_string()));

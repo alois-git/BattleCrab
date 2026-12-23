@@ -56,7 +56,7 @@ fn q00001_letters_of_love_full_chain() {
     assert_eq!(quest_cond(&world, PLAYER, Q), Some(4));
 
     drain(&mut rx);
-    handle_request_bypass_to_server(&mut world, 1, &bypass_body(&format!("npc_{darin}_Script {Q}")));
+    bypass_from_open_page(&mut world, 1, &format!("npc_{darin}_Script {Q}"));
     let pkts = drain(&mut rx);
     assert_eq!(last_html(&pkts), Some(page(Q, "30048-10.htm", darin)));
     assert!(sound_names(&pkts).contains(&"ItemSound.quest_finish".to_string()));
@@ -327,7 +327,7 @@ fn q00401_spider_legs_need_the_sword_in_hand_and_the_medallion_ends_it() {
     assert_eq!(quest_cond(&world, PLAYER, Q), Some(6));
 
     drain(&mut rx);
-    handle_request_bypass_to_server(&mut world, 1, &bypass_body(&format!("npc_{NPC_OID}_Script {Q}")));
+    bypass_from_open_page(&mut world, 1, &format!("npc_{NPC_OID}_Script {Q}"));
     let pkts = drain(&mut rx);
     assert_eq!(last_html(&pkts), Some(page(Q, "30010-13.htm", NPC_OID)));
     assert_eq!(item_count(&world, PLAYER, 1145), 1, "medallion");
@@ -482,7 +482,7 @@ fn ct0_chooser_lists_descriptions_with_state_suffixes() {
     seed_started(&mut world, PLAYER, "Q00033_MakeAPairOfDressShoes", 1);
 
     drain(&mut rx);
-    handle_request_bypass_to_server(&mut world, 1, &bypass_body(&format!("npc_{NPC_OID}_Quest")));
+    bypass_from_open_page(&mut world, 1, &format!("npc_{NPC_OID}_Quest"));
     let html = last_html(&drain(&mut rx)).unwrap();
     assert!(
         html.contains(&format!(
@@ -510,11 +510,7 @@ fn plain_text_results_are_sent_as_messages() {
     talk(&mut world, &mut rx, NPC_OID, "Q00001_LettersOfLove");
     drain(&mut rx);
     // Q001 echoes any event.
-    handle_request_bypass_to_server(
-        &mut world,
-        1,
-        &bypass_body("Script Q00001_LettersOfLove hello there"),
-    );
+    bypass_from_open_page(&mut world, 1, "Script Q00001_LettersOfLove hello there");
     let pkts = drain(&mut rx);
     assert!(
         pkts.iter()

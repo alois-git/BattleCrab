@@ -5,7 +5,7 @@
 //! (buy a lane ticket, view odds/history, cash a winning ticket out).
 
 use crate::data::item_data::ADENA_ID;
-use crate::game_loop::helpers::send_action_failed;
+use crate::game_loop::helpers::{send_action_failed, send_npc_html};
 use crate::game_loop::helpers::send_to_client;
 use crate::game_loop::time::TICKS_PER_SECOND;
 use std::collections::HashMap;
@@ -739,11 +739,7 @@ fn finalize(world: &World, client_id: u32, npc_oid: i32, html: String) {
     let content = html
         .replace("1race", &world.monster_race.race_number.to_string())
         .replace("%objectId%", &npc_oid.to_string());
-    send_to_client(
-        world,
-        client_id,
-        server_packets::npc_html_message(npc_oid, &content),
-    );
+    send_npc_html(world, client_id, npc_oid, &content);
     send_action_failed(world, client_id);
 }
 

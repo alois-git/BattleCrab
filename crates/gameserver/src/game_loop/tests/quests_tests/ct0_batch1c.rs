@@ -135,7 +135,7 @@ fn q00032_full_chain_to_the_rabbit_ears() {
         Some(page(Q, "30094-12.htm", gentler))
     );
     drain(&mut rx);
-    handle_request_bypass_to_server(&mut world, 1, &bypass_body(&format!("Script {Q} rabbit")));
+    bypass_from_open_page(&mut world, 1, &format!("Script {Q} rabbit"));
     let pkts = drain(&mut rx);
     assert_eq!(last_html(&pkts), Some(page(Q, "30094-14.htm", gentler)));
     assert!(sound_names(&pkts).contains(&"ItemSound.quest_finish".to_string()));

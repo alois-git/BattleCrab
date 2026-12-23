@@ -100,11 +100,7 @@ fn talk(shop: &mut Shop) -> Option<String> {
 /// A button on Mr. Cat's page; every html the click served.
 fn click(shop: &mut Shop, event: &str) -> Vec<String> {
     drain(&mut shop.rx);
-    handle_request_bypass_to_server(
-        &mut shop.world,
-        1,
-        &bypass_body(&format!("Script ClassMaster {event}")),
-    );
+    bypass_from_open_page(&mut shop.world, 1, &format!("Script ClassMaster {event}"));
     drain(&mut shop.rx)
         .iter()
         .filter_map(|p| decode_npc_html(p))

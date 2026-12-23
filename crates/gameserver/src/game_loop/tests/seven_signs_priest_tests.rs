@@ -66,8 +66,7 @@ impl Town {
 
     fn link(&mut self, npc: i32, command: &str) -> Vec<Vec<u8>> {
         drain(&mut self.rx);
-        let body = bypass_body(&format!("npc_{npc}_{command}"));
-        handle_request_bypass_to_server(&mut self.world, CID, &body);
+        bypass_from_open_page(&mut self.world, CID, &format!("npc_{npc}_{command}"));
         drain(&mut self.rx)
     }
 

@@ -48,8 +48,7 @@ impl Dungeon {
 
     fn link(&mut self, command: &str) -> Vec<Vec<u8>> {
         drain(&mut self.rx);
-        let body = bypass_body(&format!("npc_{GATEKEEPER}_{command}"));
-        handle_request_bypass_to_server(&mut self.world, CID, &body);
+        bypass_from_open_page(&mut self.world, CID, &format!("npc_{GATEKEEPER}_{command}"));
         drain(&mut self.rx)
     }
 

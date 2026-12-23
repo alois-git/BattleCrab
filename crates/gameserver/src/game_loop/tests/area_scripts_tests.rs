@@ -54,16 +54,8 @@ fn elroki_teleporter_refuses_combat_then_ferries() {
             swing_seq: 0,
         },
     );
-    handle_request_bypass_to_server(
-        &mut world,
-        1,
-        &bypass_body(&format!("npc_{NPC_OID}_Quest ElrokiTeleporters")),
-    );
-    handle_request_bypass_to_server(
-        &mut world,
-        1,
-        &bypass_body("Script ElrokiTeleporters TELEPORT"),
-    );
+    bypass_from_open_page(&mut world, 1, &format!("npc_{NPC_OID}_Quest ElrokiTeleporters"));
+    bypass_from_open_page(&mut world, 1, "Script ElrokiTeleporters TELEPORT");
     let pos = world.objects.get_component::<Position>(&5001).unwrap();
     assert_eq!((pos.x, pos.y), (60, 0), "still standing at the chasm");
 
@@ -73,16 +65,8 @@ fn elroki_teleporter_refuses_combat_then_ferries() {
         .get_component_mut::<model::components::combat::AttackState>(&5001)
         .unwrap()
         .stance_until_tick = 0;
-    handle_request_bypass_to_server(
-        &mut world,
-        1,
-        &bypass_body(&format!("npc_{NPC_OID}_Quest ElrokiTeleporters")),
-    );
-    handle_request_bypass_to_server(
-        &mut world,
-        1,
-        &bypass_body("Script ElrokiTeleporters TELEPORT"),
-    );
+    bypass_from_open_page(&mut world, 1, &format!("npc_{NPC_OID}_Quest ElrokiTeleporters"));
+    bypass_from_open_page(&mut world, 1, "Script ElrokiTeleporters TELEPORT");
     let pos = world.objects.get_component::<Position>(&5001).unwrap();
     // z is geo-grounded + 5 by `teleport_player` (Java `teleToLocation`).
     assert_eq!(
@@ -139,11 +123,7 @@ fn pagan_gatekeeper_opens_the_door_and_it_closes_itself() {
         0,
     );
     let _rx = ingame_player(&mut world, 1, 5001, 60, 0, 0);
-    handle_request_bypass_to_server(
-        &mut world,
-        1,
-        &bypass_body(&format!("npc_{gatekeeper_oid}_Quest PaganTeleporters")),
-    );
+    bypass_from_open_page(&mut world, 1, &format!("npc_{gatekeeper_oid}_Quest PaganTeleporters"));
     assert!(
         world.geo.doors.is_open(OUTER_DOOR),
         "the gatekeeper opened the way out"
@@ -165,11 +145,7 @@ fn pagan_outer_gatekeeper_demands_a_mark() {
     const GATEKEEPER_IN: i32 = 32034;
     add_test_npc(&mut world, NPC_OID, GATEKEEPER_IN, "Folk", 40, 100, 0, 0);
     let _rx = ingame_player(&mut world, 1, 5001, 60, 0, 0);
-    handle_request_bypass_to_server(
-        &mut world,
-        1,
-        &bypass_body(&format!("npc_{NPC_OID}_Quest PaganTeleporters")),
-    );
+    bypass_from_open_page(&mut world, 1, &format!("npc_{NPC_OID}_Quest PaganTeleporters"));
     // No door exists in this world; the observable contract is simply that
     // nothing panicked and no door opened.
     assert!(!world.geo.doors.is_open(19_160_001));
@@ -190,11 +166,7 @@ fn tunatun_hands_out_one_whip_at_level_82() {
     let _rx = ingame_player(&mut world, 1, 5001, 60, 0, 0);
 
     // Under-leveled: refused.
-    handle_request_bypass_to_server(
-        &mut world,
-        1,
-        &bypass_body(&format!("npc_{NPC_OID}_Quest Tunatun Whip")),
-    );
+    bypass_from_open_page(&mut world, 1, &format!("npc_{NPC_OID}_Quest Tunatun Whip"));
     assert_eq!(item_count(&world, 5001, WHIP), 0, "level 5 gets nothing");
 
     // Level 82: whip granted — once.
@@ -203,17 +175,9 @@ fn tunatun_hands_out_one_whip_at_level_82() {
         .get_component_mut::<Player>(&5001)
         .unwrap()
         .level = 82;
-    handle_request_bypass_to_server(
-        &mut world,
-        1,
-        &bypass_body(&format!("npc_{NPC_OID}_Quest Tunatun Whip")),
-    );
+    bypass_from_open_page(&mut world, 1, &format!("npc_{NPC_OID}_Quest Tunatun Whip"));
     assert_eq!(item_count(&world, 5001, WHIP), 1, "whip granted");
-    handle_request_bypass_to_server(
-        &mut world,
-        1,
-        &bypass_body(&format!("npc_{NPC_OID}_Quest Tunatun Whip")),
-    );
+    bypass_from_open_page(&mut world, 1, &format!("npc_{NPC_OID}_Quest Tunatun Whip"));
     assert_eq!(item_count(&world, 5001, WHIP), 1, "never a second whip");
 }
 
@@ -234,11 +198,7 @@ fn tunatun_gives_q020_holders_a_whip_at_any_level() {
             .or_default()
             .state = model::quest::state::STARTED;
     }
-    handle_request_bypass_to_server(
-        &mut world,
-        1,
-        &bypass_body(&format!("npc_{NPC_OID}_Quest Tunatun Whip")),
-    );
+    bypass_from_open_page(&mut world, 1, &format!("npc_{NPC_OID}_Quest Tunatun Whip"));
     assert_eq!(item_count(&world, 5001, WHIP), 1);
 }
 
@@ -568,11 +528,7 @@ fn ketra_buffer_charges_horns_for_buffs() {
     give_test_item(&mut world, 5001, HORN, 3);
 
     // Buff 3 = Might, 3 horns.
-    handle_request_bypass_to_server(
-        &mut world,
-        1,
-        &bypass_body(&format!("npc_{NPC_OID}_Quest KetraOrcSupport 3")),
-    );
+    bypass_from_open_page(&mut world, 1, &format!("npc_{NPC_OID}_Quest KetraOrcSupport 3"));
     assert_eq!(item_count(&world, 5001, HORN), 0, "three horns spent");
     let cast = world
         .objects
@@ -582,11 +538,7 @@ fn ketra_buffer_charges_horns_for_buffs() {
 
     // Broke: no cast, no debt.
     world.objects.remove_component::<Casting>(&NPC_OID);
-    handle_request_bypass_to_server(
-        &mut world,
-        1,
-        &bypass_body(&format!("npc_{NPC_OID}_Quest KetraOrcSupport 3")),
-    );
+    bypass_from_open_page(&mut world, 1, &format!("npc_{NPC_OID}_Quest KetraOrcSupport 3"));
     assert!(
         world.objects.get_component::<Casting>(&NPC_OID).is_none(),
         "no horns, no buff"
@@ -610,11 +562,7 @@ fn ketra_teleport_opens_the_list_of_the_alliance_level() {
     add_test_npc(&mut world, NPC_OID, KURFA, "Teleporter", 70, 100, 0, 0);
     let mut rx = ingame_player(&mut world, 1, 5001, 60, 0, 0);
     let mut teleport_page = |world: &mut World| {
-        handle_request_bypass_to_server(
-            world,
-            1,
-            &bypass_body(&format!("npc_{NPC_OID}_Script KetraOrcSupport TELEPORT")),
-        );
+        bypass_from_open_page(world, 1, &format!("npc_{NPC_OID}_Script KetraOrcSupport TELEPORT"));
         drain(&mut rx).iter().find_map(|p| decode_npc_html(p))
     };
 

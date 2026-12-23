@@ -229,6 +229,11 @@ pub struct InGame {
     /// admin command awaiting a `ConfirmDlg` "yes" (`None` = no pending
     /// confirm). Consumed by the `DlgAnswer` reply.
     pub pending_admin_confirm: Option<String>,
+    /// The actions of the html pages sent to this player (Java
+    /// `Player._htmlActionCaches`). A `RefCell` because pages go out through
+    /// `&World` send helpers; the world never leaves the game thread. Boxed
+    /// to keep every `ClientSession` small.
+    pub html_actions: Box<std::cell::RefCell<crate::model::html_actions::HtmlActionCache>>,
 }
 
 impl Session<Entering> {
@@ -257,6 +262,7 @@ impl Session<Entering> {
                 player_object_id: object_id,
                 account_chars: self.state.account_chars,
                 pending_admin_confirm: None,
+                html_actions: Default::default(),
             },
         };
         (session, self.state.player)
@@ -401,6 +407,16 @@ impl ClientSession {
             ClientSession::InLobby(s) => s.send(body),
             ClientSession::Entering(s) => s.send(body),
             ClientSession::InGame(s) => s.send(body),
+        }
+    }
+
+    /// The html action cache of an in-game client, `None` in every other state.
+    pub fn html_actions(
+        &self,
+    ) -> Option<&std::cell::RefCell<crate::model::html_actions::HtmlActionCache>> {
+        match self {
+            ClientSession::InGame(s) => Some(&*s.state.html_actions),
+            _ => None,
         }
     }
 
@@ -572,6 +588,7 @@ mod client_table_tests {
                 player_object_id,
                 account_chars: Vec::new(),
                 pending_admin_confirm: None,
+                html_actions: Default::default(),
             },
         })
     }

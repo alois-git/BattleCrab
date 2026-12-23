@@ -4,10 +4,9 @@
 
 use super::UNCLAIMED_POINTS_VAR;
 use super::matches::STADIUMS;
-use crate::game_loop::helpers::send_to_client;
+use crate::game_loop::helpers::send_npc_html;
 use crate::model::Player;
 use crate::model::olympiad::CompetitionType;
-use crate::network::server_packets as sp;
 use crate::world::World;
 
 const HTML_DIR: &str = "data/html/olympiad/";
@@ -41,7 +40,7 @@ fn send_page(world: &World, client_id: u32, player: i32, npc: i32, file: &str, f
         html = html.replace(key, value);
     }
     html = html.replace("%objectId%", &npc.to_string());
-    send_to_client(world, client_id, sp::npc_html_message(npc, &html));
+    send_npc_html(world, client_id, npc, &html);
 }
 
 /// `OlympiadManager.onBypassFeedback`. Returns `false` for a command that is

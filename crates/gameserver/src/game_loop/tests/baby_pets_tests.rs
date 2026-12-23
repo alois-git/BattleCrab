@@ -246,13 +246,9 @@ fn buffer_world() -> (World, UnboundedReceiver<bytes::Bytes>) {
 }
 
 fn take_buff(world: &mut World, index: usize) {
-    handle_request_bypass_to_server(
-        world,
-        CID,
-        &bypass_body(&format!(
+    bypass_from_open_page(world, CID, &format!(
             "npc_{BUFFER_OID}_Quest OlyBuffer giveBuff;{index}"
-        )),
-    );
+        ));
 }
 
 fn has_buff(world: &World, skill_id: i32) -> bool {
@@ -299,11 +295,7 @@ fn a_forged_buff_index_grants_nothing() {
     let (mut world, _rx) = buffer_world();
 
     take_buff(&mut world, 99);
-    handle_request_bypass_to_server(
-        &mut world,
-        CID,
-        &bypass_body(&format!("npc_{BUFFER_OID}_Quest OlyBuffer giveBuff;xyz")),
-    );
+    bypass_from_open_page(&mut world, CID, &format!("npc_{BUFFER_OID}_Quest OlyBuffer giveBuff;xyz"));
 
     assert_eq!(
         world

@@ -81,11 +81,7 @@ fn talk(court: &mut Court) -> Option<String> {
 
 fn click(court: &mut Court, event: &str) -> Option<String> {
     drain(&mut court.rx);
-    handle_request_bypass_to_server(
-        &mut court.world,
-        1,
-        &bypass_body(&format!("Script CastleCourtMagician {event}")),
-    );
+    bypass_from_open_page(&mut court.world, 1, &format!("Script CastleCourtMagician {event}"));
     served_html(&mut court.rx)
 }
 

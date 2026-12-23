@@ -60,18 +60,8 @@ fn quest_abort_wipes_state_and_items() {
         .unwrap()
         .level = 3;
 
-    handle_request_bypass_to_server(
-        &mut world,
-        1,
-        &bypass_body(&format!("npc_{NPC_OID}_Quest Q00258_BringWolfPelts")),
-    );
-    handle_request_bypass_to_server(
-        &mut world,
-        1,
-        &bypass_body(&format!(
-            "npc_{NPC_OID}_Quest Q00258_BringWolfPelts 30001-03.htm"
-        )),
-    );
+    bypass_from_open_page(&mut world, 1, &format!("npc_{NPC_OID}_Quest Q00258_BringWolfPelts"));
+    bypass_from_open_page(&mut world, 1, &format!( "npc_{NPC_OID}_Quest Q00258_BringWolfPelts 30001-03.htm" ));
     inventory::add_inventory_item(&mut world, 3001, 702, 5).unwrap();
     drain(&mut rx);
     drain_db(&mut db_rx);
@@ -161,11 +151,7 @@ fn quest_timer_fires_once_and_cancels() {
     add_test_npc(&mut world, NPC_OID, 30001, "Folk", 5, 100, 0, 0);
     let mut rx = ingame_player(&mut world, 1, 3001, 0, 0, 0);
 
-    handle_request_bypass_to_server(
-        &mut world,
-        1,
-        &bypass_body(&format!("npc_{NPC_OID}_Quest TimerTest start")),
-    );
+    bypass_from_open_page(&mut world, 1, &format!("npc_{NPC_OID}_Quest TimerTest start"));
     drain(&mut rx);
     advance_ticks(&mut world, 5);
     let pkts = drain(&mut rx);
@@ -177,16 +163,8 @@ fn quest_timer_fires_once_and_cancels() {
     assert!(drain(&mut rx).is_empty(), "non-repeating: fires once");
 
     // Start then cancel: the stale seq no-ops.
-    handle_request_bypass_to_server(
-        &mut world,
-        1,
-        &bypass_body(&format!("npc_{NPC_OID}_Quest TimerTest start")),
-    );
-    handle_request_bypass_to_server(
-        &mut world,
-        1,
-        &bypass_body(&format!("npc_{NPC_OID}_Quest TimerTest cancel")),
-    );
+    bypass_from_open_page(&mut world, 1, &format!("npc_{NPC_OID}_Quest TimerTest start"));
+    bypass_from_open_page(&mut world, 1, &format!("npc_{NPC_OID}_Quest TimerTest cancel"));
     drain(&mut rx);
     advance_ticks(&mut world, 10);
     assert!(
@@ -206,11 +184,7 @@ fn teleport_with_charm_consumes_token() {
     drain_db(&mut db_rx);
 
     // No token: the explain page.
-    handle_request_bypass_to_server(
-        &mut world,
-        1,
-        &bypass_body(&format!("npc_{NPC_OID}_Script TeleportWithCharm")),
-    );
+    bypass_from_open_page(&mut world, 1, &format!("npc_{NPC_OID}_Script TeleportWithCharm"));
     let html = drain(&mut rx)
         .iter()
         .find_map(|p| decode_npc_html(p))
@@ -222,17 +196,9 @@ fn teleport_with_charm_consumes_token() {
 
     // With a token: teleport + consumption.
     inventory::add_inventory_item(&mut world, 3001, 1659, 1);
-    handle_request_bypass_to_server(
-        &mut world,
-        1,
-        &bypass_body(&format!("npc_{NPC_OID}_Script")),
-    );
+    bypass_from_open_page(&mut world, 1, &format!("npc_{NPC_OID}_Script"));
     assert_eq!(item_count(&world, 3001, 1659), 1);
-    handle_request_bypass_to_server(
-        &mut world,
-        1,
-        &bypass_body(&format!("npc_{NPC_OID}_Script TeleportWithCharm")),
-    );
+    bypass_from_open_page(&mut world, 1, &format!("npc_{NPC_OID}_Script TeleportWithCharm"));
     assert_eq!(item_count(&world, 3001, 1659), 0, "token consumed");
     let pos = world.objects.get_component::<Position>(&3001).unwrap();
     assert_eq!(
@@ -279,11 +245,7 @@ fn teleport_to_race_track_round_trips_via_monster_return() {
     drain(&mut rx);
 
     // Outbound: the gatekeeper's button.
-    handle_request_bypass_to_server(
-        &mut world,
-        1,
-        &bypass_body(&format!("npc_{NPC_OID}_Quest TeleportToRaceTrack TELEPORT")),
-    );
+    bypass_from_open_page(&mut world, 1, &format!("npc_{NPC_OID}_Quest TeleportToRaceTrack TELEPORT"));
     let pos = world.objects.get_component::<Position>(&3001).unwrap();
     assert_eq!(
         (pos.x, pos.y, pos.z),
@@ -312,14 +274,7 @@ fn teleport_to_race_track_round_trips_via_monster_return() {
         .get_component_mut::<Player>(&3001)
         .unwrap()
         .teleporting = false;
-    handle_request_bypass_to_server(
-        &mut world,
-        1,
-        &bypass_body(&format!(
-            "npc_{}_Quest TeleportToRaceTrack TELEPORT",
-            NPC_OID + 1
-        )),
-    );
+    bypass_from_open_page(&mut world, 1, &format!( "npc_{}_Quest TeleportToRaceTrack TELEPORT", NPC_OID + 1 ));
     let pos = world.objects.get_component::<Position>(&3001).unwrap();
     assert_eq!(
         (pos.x, pos.y, pos.z),
@@ -348,11 +303,7 @@ fn race_manager_without_monster_return_falls_back_to_dion() {
     drain_db(&mut db_rx);
     drain(&mut rx);
 
-    handle_request_bypass_to_server(
-        &mut world,
-        1,
-        &bypass_body(&format!("npc_{NPC_OID}_Quest TeleportToRaceTrack TELEPORT")),
-    );
+    bypass_from_open_page(&mut world, 1, &format!("npc_{NPC_OID}_Quest TeleportToRaceTrack TELEPORT"));
     let pos = world.objects.get_component::<Position>(&3001).unwrap();
     assert_eq!(
         (pos.x, pos.y, pos.z),
@@ -405,18 +356,8 @@ fn quest_kill_credit_reaches_a_party_member() {
     drain(&mut rx);
 
     // The collector accepts the quest.
-    handle_request_bypass_to_server(
-        &mut world,
-        2,
-        &bypass_body(&format!("npc_{NPC_OID}_Quest Q00154_SacrificeToTheSea")),
-    );
-    handle_request_bypass_to_server(
-        &mut world,
-        2,
-        &bypass_body(&format!(
-            "npc_{NPC_OID}_Quest Q00154_SacrificeToTheSea 30312-04.htm"
-        )),
-    );
+    bypass_from_open_page(&mut world, 2, &format!("npc_{NPC_OID}_Quest Q00154_SacrificeToTheSea"));
+    bypass_from_open_page(&mut world, 2, &format!( "npc_{NPC_OID}_Quest Q00154_SacrificeToTheSea 30312-04.htm" ));
     assert_eq!(
         quest_cond(&world, 3005, "Q00154_SacrificeToTheSea"),
         Some(1)

@@ -224,6 +224,13 @@ use util::{
 /// and send each as a `ShowBoard`. Split by char boundaries (htmls are ASCII,
 /// so this matches Java's UTF-16-length branches for the content we serve).
 pub(crate) fn send_cb_html(world: &World, client_id: u32, html: &str) {
+    crate::game_loop::helpers::record_html_actions(
+        world,
+        client_id,
+        crate::model::html_actions::HtmlActionScope::CommunityBoard,
+        0,
+        html,
+    );
     for packet in build_cb_packets(html) {
         send_to_client(world, client_id, packet);
     }

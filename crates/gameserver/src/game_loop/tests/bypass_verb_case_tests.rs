@@ -66,11 +66,7 @@ fn the_giran_luxury_shop_buttons_open_their_exchange_windows() {
         (ALEXANDRIA_ID, "multisell 300984002", 300984002),
     ] {
         let (mut world, _db_rx, mut rx) = shop_world(npc_id);
-        handle_request_bypass_to_server(
-            &mut world,
-            1,
-            &bypass_body(&format!("npc_{NPC_OID}_{command}")),
-        );
+        bypass_from_open_page(&mut world, 1, &format!("npc_{NPC_OID}_{command}"));
         assert_eq!(
             opened_list(&drain(&mut rx)),
             Some(expected),
@@ -85,11 +81,7 @@ fn the_giran_luxury_shop_buttons_open_their_exchange_windows() {
 fn a_registered_handler_verb_routes_whatever_its_casing() {
     for spelling in ["multisell", "Multisell", "MULTISELL", "MuLtIsElL"] {
         let (mut world, _db_rx, mut rx) = shop_world(GALLADUCCI_ID);
-        handle_request_bypass_to_server(
-            &mut world,
-            1,
-            &bypass_body(&format!("npc_{NPC_OID}_{spelling} 300974001")),
-        );
+        bypass_from_open_page(&mut world, 1, &format!("npc_{NPC_OID}_{spelling} 300974001"));
         assert_eq!(
             opened_list(&drain(&mut rx)),
             Some(300974001),
@@ -105,8 +97,7 @@ fn an_npc_instance_verb_stays_case_sensitive() {
     let (mut world, mut rx) = teleporter_world(10_000);
     let gatekeeper = super::NPC_OID;
     let mut html_count = |world: &mut World, verb: &str| {
-        let bypass = bypass_body(&format!("npc_{gatekeeper}_{verb}"));
-        handle_request_bypass_to_server(world, 1, &bypass);
+        bypass_from_open_page(world, 1, &format!("npc_{gatekeeper}_{verb}"));
         drain(&mut rx)
             .iter()
             .filter(|p| p[0] == server_packets::opcodes::NPC_HTML_MESSAGE)
@@ -129,11 +120,7 @@ fn an_npc_instance_verb_stays_case_sensitive() {
 #[test]
 fn an_npc_scoped_link_serves_the_whitelisted_page() {
     let (mut world, _db_rx, mut rx) = shop_world(FISHERMAN_ID);
-    handle_request_bypass_to_server(
-        &mut world,
-        1,
-        &bypass_body(&format!("npc_{NPC_OID}_Link warehouse/privatewh.htm")),
-    );
+    bypass_from_open_page(&mut world, 1, &format!("npc_{NPC_OID}_Link warehouse/privatewh.htm"));
     let html = drain(&mut rx)
         .iter()
         .find_map(|p| decode_npc_html(p))
@@ -153,11 +140,7 @@ fn an_npc_scoped_link_serves_the_whitelisted_page() {
 #[test]
 fn an_npc_scoped_link_refuses_a_page_outside_the_whitelist() {
     let (mut world, _db_rx, mut rx) = shop_world(FISHERMAN_ID);
-    handle_request_bypass_to_server(
-        &mut world,
-        1,
-        &bypass_body(&format!("npc_{NPC_OID}_Link merchant/30097.htm")),
-    );
+    bypass_from_open_page(&mut world, 1, &format!("npc_{NPC_OID}_Link merchant/30097.htm"));
     let html = drain(&mut rx)
         .iter()
         .find_map(|p| decode_npc_html(p))
@@ -191,7 +174,7 @@ fn player_help_opens_a_help_page() {
     world.data.root = DIST.to_string();
     drain(&mut rx);
 
-    handle_request_bypass_to_server(&mut world, 1, &bypass_body("player_help 7100.htm"));
+    bypass_from_open_page(&mut world, 1, "player_help 7100.htm");
 
     let html = html_packet(&drain(&mut rx)).expect("the page opens");
     assert!(!html.is_empty(), "and carries the file's text");
@@ -206,11 +189,7 @@ fn player_help_marks_the_dialog_item_bound() {
     world.data.root = DIST.to_string();
     drain(&mut rx);
 
-    handle_request_bypass_to_server(
-        &mut world,
-        1,
-        &bypass_body("player_help classchange/7096-2.htm#7096"),
-    );
+    bypass_from_open_page(&mut world, 1, "player_help classchange/7096-2.htm#7096");
 
     let pkt = drain(&mut rx)
         .into_iter()
@@ -234,11 +213,7 @@ fn player_help_refuses_a_traversal_path() {
     world.data.root = DIST.to_string();
     drain(&mut rx);
 
-    handle_request_bypass_to_server(
-        &mut world,
-        1,
-        &bypass_body("player_help ../../config/Server.ini"),
-    );
+    bypass_from_open_page(&mut world, 1, "player_help ../../config/Server.ini");
 
     assert!(
         html_packet(&drain(&mut rx)).is_none(),
@@ -255,11 +230,7 @@ fn territory_status_answers_for_an_unowned_castle() {
     world.data.zone_data = crate::data::zone_data::ZoneData::load_from(DIST);
     drain(&mut rx);
 
-    handle_request_bypass_to_server(
-        &mut world,
-        1,
-        &bypass_body(&format!("npc_{NPC_OID}_TerritoryStatus")),
-    );
+    bypass_from_open_page(&mut world, 1, &format!("npc_{NPC_OID}_TerritoryStatus"));
 
     let html = html_packet(&drain(&mut rx)).expect("the page opens");
     // `territorynoclan.htm` — Java's other branch, and it words itself
@@ -318,11 +289,7 @@ fn territory_status_names_the_lord_of_an_owned_castle() {
     world.clans.insert(900, clan);
     drain(&mut rx);
 
-    handle_request_bypass_to_server(
-        &mut world,
-        1,
-        &bypass_body(&format!("npc_{NPC_OID}_TerritoryStatus")),
-    );
+    bypass_from_open_page(&mut world, 1, &format!("npc_{NPC_OID}_TerritoryStatus"));
 
     let html = html_packet(&drain(&mut rx)).expect("the page opens");
     assert!(html.contains("Lordy"), "the lord is named: {html}");

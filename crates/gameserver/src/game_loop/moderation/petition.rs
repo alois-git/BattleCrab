@@ -5,7 +5,7 @@
 //! lives here, where the client sessions are reachable.
 
 use crate::enums::ChatType;
-use crate::game_loop::helpers::is_gm;
+use crate::game_loop::helpers::{is_gm, send_npc_html_to_player};
 use crate::game_loop::helpers::send_to_player;
 use crate::model::Player;
 use crate::model::petition::{PetitionState, PetitionType};
@@ -346,7 +346,7 @@ pub(crate) fn view_petition(world: &World, gm: i32, id: i32) {
         ptype = p.ptype.as_label(),
         content = p.content,
     );
-    send_to_player(world, gm, sp::npc_html_message(0, &html));
+    send_npc_html_to_player(world, gm, 0, &html);
 }
 
 /// Java `PetitionManager.sendPendingPetitionList`: the GM's pending-petition
@@ -382,7 +382,7 @@ pub(crate) fn send_pending_list(world: &World, gm: i32) {
         }
     }
     body.push_str("</body></html>");
-    send_to_player(world, gm, sp::npc_html_message(0, &body));
+    send_npc_html_to_player(world, gm, 0, &body);
 }
 
 // --- shared internals -------------------------------------------------------

@@ -14,7 +14,7 @@ fn link_bypass_serves_whitelisted_html_only() {
     // Whitelisted page (real dist file). CT_0 ships no `common/craft_01.htm`;
     // `common/weapon_sa_01.htm` is on both the port's whitelist and CT_0's
     // (`handlers/bypass/npc/Link.java` VALID_LINKS).
-    handle_request_bypass_to_server(&mut world, 1, &bypass_body("Link common/weapon_sa_01.htm"));
+    bypass_from_open_page(&mut world, 1, "Link common/weapon_sa_01.htm");
     let html = drain(&mut rx)
         .iter()
         .find_map(|p| decode_npc_html(p))
@@ -25,7 +25,7 @@ fn link_bypass_serves_whitelisted_html_only() {
     );
 
     // Non-whitelisted page: empty html window, not the file.
-    handle_request_bypass_to_server(&mut world, 1, &bypass_body("Link merchant/30001.htm"));
+    bypass_from_open_page(&mut world, 1, "Link merchant/30001.htm");
     let html = drain(&mut rx)
         .iter()
         .find_map(|p| decode_npc_html(p))
@@ -33,7 +33,7 @@ fn link_bypass_serves_whitelisted_html_only() {
     assert!(html.is_empty());
 
     // Path traversal: dropped outright.
-    handle_request_bypass_to_server(&mut world, 1, &bypass_body("Link ../config/Server.ini"));
+    bypass_from_open_page(&mut world, 1, "Link ../config/Server.ini");
     assert!(drain(&mut rx).is_empty());
 }
 

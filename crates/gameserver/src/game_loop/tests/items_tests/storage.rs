@@ -294,11 +294,7 @@ fn freight_send_delivers_to_an_offline_character() {
     drain(&mut rx);
 
     // `package_deposit` → the account's other characters.
-    handle_request_bypass_to_server(
-        &mut world,
-        1,
-        &bypass_body(&format!("npc_{NPC_OID}_package_deposit")),
-    );
+    bypass_from_open_page(&mut world, 1, &format!("npc_{NPC_OID}_package_deposit"));
     let list = drain(&mut rx)
         .into_iter()
         .find(|p| p[0] == server_packets::opcodes::PACKAGE_TO_LIST)

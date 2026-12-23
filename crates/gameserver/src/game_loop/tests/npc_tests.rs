@@ -561,11 +561,7 @@ fn npc_view_skills_page_lists_the_npcs_skills() {
     add_test_npc(&mut world, NPC_OID, 30001, "Monster", 5, 100, 0, 0);
     let mut rx = ingame_player_access(&mut world, 1, 3001, 70);
 
-    handle_request_bypass_to_server(
-        &mut world,
-        1,
-        &bypass_body(&format!("NpcViewMod skills {NPC_OID}")),
-    );
+    bypass_from_open_page(&mut world, 1, &format!("NpcViewMod skills {NPC_OID}"));
 
     let html = drain(&mut rx)
         .iter()
@@ -612,11 +608,7 @@ fn npc_view_aggro_page_lists_hate_and_damage() {
     );
     world.objects.add_components(&NPC_OID, list);
 
-    handle_request_bypass_to_server(
-        &mut world,
-        1,
-        &bypass_body(&format!("NpcViewMod aggrolist {NPC_OID}")),
-    );
+    bypass_from_open_page(&mut world, 1, &format!("NpcViewMod aggrolist {NPC_OID}"));
 
     let html = drain(&mut rx)
         .iter()
@@ -648,7 +640,7 @@ fn npc_view_verbs_fall_back_to_the_current_target() {
     handle_action(&mut world, 1, &action_body(NPC_OID, 0)); // select it
     drain(&mut rx);
 
-    handle_request_bypass_to_server(&mut world, 1, &bypass_body("NpcViewMod skills"));
+    bypass_from_open_page(&mut world, 1, "NpcViewMod skills");
 
     assert!(
         drain(&mut rx)
@@ -695,11 +687,7 @@ fn npc_view_drop_page_uses_board_channel_real_icons_and_java_chance_format() {
     add_test_npc(&mut world, NPC_OID, 30001, "Monster", 5, 100, 0, 0);
     let mut rx = ingame_player_access(&mut world, 1, 3001, 70);
 
-    handle_request_bypass_to_server(
-        &mut world,
-        1,
-        &bypass_body(&format!("NpcViewMod dropList DROP {NPC_OID}")),
-    );
+    bypass_from_open_page(&mut world, 1, &format!("NpcViewMod dropList DROP {NPC_OID}"));
 
     let pkts = drain(&mut rx);
     assert!(
@@ -815,11 +803,7 @@ fn bypass_routes_npc_commands_and_tracks_last_folk_npc() {
     // `npc_`-prefixed command on an in-range NPC whose verb has no handler
     // (log-drop): the `ActionFailed` terminator still arrives — Java sends it
     // from the `npc_` branch regardless of the outcome.
-    handle_request_bypass_to_server(
-        &mut world,
-        1,
-        &bypass_body(&format!("npc_{NPC_OID}_NoSuchVerb")),
-    );
+    bypass_from_open_page(&mut world, 1, &format!("npc_{NPC_OID}_NoSuchVerb"));
     assert_eq!(
         rx.try_recv().unwrap()[0],
         server_packets::opcodes::ACTION_FAIL
@@ -829,11 +813,7 @@ fn bypass_routes_npc_commands_and_tracks_last_folk_npc() {
     // A handled verb answers before that terminator: `Chat 0` sends the NPC's
     // dialog page (here the "text is missing" stub — this world has no html
     // root) ahead of the `ActionFailed`.
-    handle_request_bypass_to_server(
-        &mut world,
-        1,
-        &bypass_body(&format!("npc_{NPC_OID}_Chat 0")),
-    );
+    bypass_from_open_page(&mut world, 1, &format!("npc_{NPC_OID}_Chat 0"));
     assert_eq!(
         rx.try_recv().unwrap()[0],
         server_packets::opcodes::NPC_HTML_MESSAGE
@@ -844,9 +824,10 @@ fn bypass_routes_npc_commands_and_tracks_last_folk_npc() {
     );
     assert!(rx.try_recv().is_err());
 
-    // Malformed `npc_` forms never act but still terminate: missing command
-    // tail, non-numeric id, unknown object id.
+    // Malformed `npc_` forms on the NPC's open page never act but still
+    // terminate: missing command tail, non-numeric id, unknown object id.
     for cmd in ["npc_12345", "npc_x_y", "npc_999_Chat 0"] {
+        crate::game_loop::helpers::allow_html_action_for_test(&world, 1, NPC_OID, cmd);
         handle_request_bypass_to_server(&mut world, 1, &bypass_body(cmd));
         assert_eq!(
             rx.try_recv().unwrap()[0],

@@ -7,6 +7,7 @@
 //! and the bypass without a class id opens a class picker.
 
 use super::enchant::{can_teach, is_folk, show_no_teach_html};
+use crate::game_loop::helpers::send_npc_html;
 use crate::game_loop::helpers::{
     class_level, send_action_failed, send_message, send_sm_bare_to_client, send_sm_to_client,
     send_to_client,
@@ -163,11 +164,7 @@ fn show_class_picker(world: &World, client_id: u32, object_id: i32, npc_oid: i32
     }
     text.push_str("</body></html>");
     let html = text.replace("%objectId%", &npc_oid.to_string());
-    send_to_client(
-        world,
-        client_id,
-        server_packets::npc_html_message(npc_oid, &html),
-    );
+    send_npc_html(world, client_id, npc_oid, &html);
     send_action_failed(world, client_id);
 }
 

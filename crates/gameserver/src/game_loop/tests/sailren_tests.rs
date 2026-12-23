@@ -74,7 +74,7 @@ fn bypass(nest: &mut Nest, cid: u32, npc: i32, event: &str) -> String {
     };
     drain(rx);
     let link = format!("npc_{npc}_Script Sailren {event}");
-    handle_request_bypass_to_server(&mut nest.world, cid, &bypass_body(&link));
+    bypass_from_open_page(&mut nest.world, cid, &link);
     served_html(rx).unwrap_or_default()
 }
 

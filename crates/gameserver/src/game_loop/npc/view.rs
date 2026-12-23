@@ -26,8 +26,7 @@
 use crate::data::npc_data::{DropHolder, NpcTemplate};
 use crate::game_loop::combat::target;
 use crate::game_loop::community_board;
-use crate::game_loop::helpers::{format_amount, send_to_client};
-use crate::network::server_packets;
+use crate::game_loop::helpers::{format_amount, send_npc_html};
 use crate::world::World;
 
 const DROP_LIST_ITEMS_PER_PAGE: usize = 10;
@@ -112,7 +111,7 @@ pub(crate) fn send_npc_view(world: &World, client_id: u32, npc_object_id: i32) {
     // Java `new NpcHtmlMessage()` — the **no-arg** ctor, so the window carries
     // npcObjId 0 and its bypasses are not bound to the NPC (Java's
     // `HtmlActionCache` origin). All three NpcViewMod pages do this.
-    send_to_client(world, client_id, server_packets::npc_html_message(0, &html));
+    send_npc_html(world, client_id, 0, &html);
 }
 
 /// `bypass NpcViewMod <verb> …` router — the `Info.htm` buttons *and* the
@@ -192,7 +191,7 @@ fn send_npc_skill_view(world: &World, client_id: u32, npc_object_id: i32) {
         .replace("%skills%", &rows)
         .replace("%npc_name%", &t.name)
         .replace("%npcId%", &t.id.to_string());
-    send_to_client(world, client_id, server_packets::npc_html_message(0, &html));
+    send_npc_html(world, client_id, 0, &html);
 }
 
 /// `NpcViewMod.sendAggroListView` — `data/html/mods/NpcView/AggroList.htm`,
@@ -235,7 +234,7 @@ fn send_aggro_list_view(world: &World, client_id: u32, npc_object_id: i32) {
         // The Refresh button re-issues the bypass, so this one *is* the
         // object id, not the template id.
         .replace("%objid%", &npc_object_id.to_string());
-    send_to_client(world, client_id, server_packets::npc_html_message(0, &html));
+    send_npc_html(world, client_id, 0, &html);
 }
 
 /// A player's name, else an NPC's template name — whatever holds the aggro.

@@ -13,27 +13,15 @@ fn reorganize_body(member_name: &str, new_pledge_type: i32, selected_member: &st
 }
 
 fn create_academy_bypass(world: &mut World, client: u32, name: &str) {
-    handle_request_bypass_to_server(
-        world,
-        client,
-        &bypass_body(&format!("npc_{NPC_OID}_Script ClanMaster create_academy {name}")),
-    );
+    bypass_from_open_page(world, client, &format!("npc_{NPC_OID}_Script ClanMaster create_academy {name}"));
 }
 
 fn create_royal_bypass(world: &mut World, client: u32, name: &str, leader: &str) {
-    handle_request_bypass_to_server(
-        world,
-        client,
-        &bypass_body(&format!("npc_{NPC_OID}_Script ClanMaster create_royal {name} {leader}")),
-    );
+    bypass_from_open_page(world, client, &format!("npc_{NPC_OID}_Script ClanMaster create_royal {name} {leader}"));
 }
 
 fn create_knight_bypass(world: &mut World, client: u32, name: &str, leader: &str) {
-    handle_request_bypass_to_server(
-        world,
-        client,
-        &bypass_body(&format!("npc_{NPC_OID}_Script ClanMaster create_knight {name} {leader}")),
-    );
+    bypass_from_open_page(world, client, &format!("npc_{NPC_OID}_Script ClanMaster create_knight {name} {leader}"));
 }
 
 /// Academy creation + the invite/accept flow: the level-5 gate, name clash
@@ -223,11 +211,7 @@ fn rename_assign_reorganize_and_vacate_on_leave() {
     drain_db(&mut db_rx);
 
     // Rename.
-    handle_request_bypass_to_server(
-        &mut world,
-        1,
-        &bypass_body(&format!("npc_{NPC_OID}_Script ClanMaster rename_pledge 100 Sentinels")),
-    );
+    bypass_from_open_page(&mut world, 1, &format!("npc_{NPC_OID}_Script ClanMaster rename_pledge 100 Sentinels"));
     assert_eq!(world.clans[&5000].sub_pledges[&100].name, "Sentinels");
     assert!(drain_db(&mut db_rx).iter().any(|c| matches!(
         c,
@@ -239,13 +223,7 @@ fn rename_assign_reorganize_and_vacate_on_leave() {
     )));
 
     // Assign a new captain (P3003 steps down for P3005).
-    handle_request_bypass_to_server(
-        &mut world,
-        1,
-        &bypass_body(&format!(
-            "npc_{NPC_OID}_Script ClanMaster assign_subpl_leader Sentinels P3005"
-        )),
-    );
+    bypass_from_open_page(&mut world, 1, &format!( "npc_{NPC_OID}_Script ClanMaster assign_subpl_leader Sentinels P3005" ));
     assert_eq!(world.clans[&5000].sub_pledges[&100].leader_id, 3005);
     assert!(
         ids_after_opcode(&drain(&mut a_rx), server_packets::opcodes::SYSTEM_MESSAGE)

@@ -150,7 +150,9 @@ impl<'w> QuestCtx<'w> {
     pub fn tutorial_show_html_file(&mut self, filename: &str) {
         let html = load_quest_html(self.world, self.player, &self.script, filename)
             .unwrap_or_else(|| format!("<html><body>File {filename} not found.</body></html>"));
-        self.send(server_packets::tutorial_show_html(&html));
+        if !self.simulated {
+            crate::game_loop::helpers::send_tutorial_html(self.world, self.client_id, &html);
+        }
     }
 
     pub fn tutorial_show_question_mark(&mut self, mark_id: i32) {
@@ -158,7 +160,9 @@ impl<'w> QuestCtx<'w> {
     }
 
     pub fn tutorial_close_html(&mut self) {
-        self.send(server_packets::tutorial_close_html());
+        if !self.simulated {
+            crate::game_loop::helpers::send_tutorial_close(self.world, self.client_id);
+        }
     }
 
     /// `playTutorialVoice` — a `PlaySound(2, voice, …)` anchored at the

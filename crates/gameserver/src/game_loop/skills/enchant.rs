@@ -16,6 +16,7 @@ use crate::data::enchant_skill_tree_data::EnchantSkillLearn;
 use crate::game_loop::admin::refresh_skill_list;
 use crate::game_loop::character::inventory;
 use crate::game_loop::character::player_info::send_user_info;
+use crate::game_loop::helpers::send_npc_html;
 use crate::game_loop::helpers::{
     class_level, send_action_failed, send_message, send_sm_bare_to_client, send_sm_to_client,
     send_to_client,
@@ -194,14 +195,7 @@ pub(crate) fn show_enchant_skill_list(
         return;
     }
     if class_level(world, class_id) < 3 {
-        send_to_client(
-            world,
-            client_id,
-            server_packets::npc_html_message(
-                npc_oid,
-                "<html><body>You must have 3rd class change quest completed.</body></html>",
-            ),
-        );
+        send_npc_html(world, client_id, npc_oid, "<html><body>You must have 3rd class change quest completed.</body></html>");
         return;
     }
 
@@ -269,11 +263,7 @@ pub(super) fn show_no_teach_html(world: &World, client_id: u32, npc_oid: i32) {
             "<html><body>I cannot teach you any skills.<br>You must find your current class teachers.</body></html>".to_string()
         }
     };
-    send_to_client(
-        world,
-        client_id,
-        server_packets::npc_html_message(npc_oid, &html),
-    );
+    send_npc_html(world, client_id, npc_oid, &html);
 }
 
 /// Port of `RequestExEnchantSkillInfo` (`dd`: skill id, level) — the detail of

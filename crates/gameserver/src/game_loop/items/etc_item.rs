@@ -10,6 +10,7 @@ use crate::game_loop::space::position::maybe_position;
 use crate::game_loop::{helpers, npc, skills};
 
 use crate::game_loop::character::inventory;
+use crate::game_loop::helpers::send_item_html;
 use crate::game_loop::net::broadcast;
 use crate::model::inventory::Inventory;
 use crate::network::server_packets;
@@ -162,11 +163,7 @@ fn read_book(world: &mut World, client_id: u32, object_id: i32, item_object_id: 
     let html = crate::data::htm_cache::read_htm_for(world, object_id, &path).unwrap_or_else(|| {
         format!("<html><body>My Text is missing:<br>data/html/help/{item_id}.htm</body></html>")
     });
-    helpers::send_to_client(
-        world,
-        client_id,
-        server_packets::npc_html_message_item(0, item_id, &html),
-    );
+    send_item_html(world, client_id, 0, item_id, &html);
     helpers::send_action_failed(world, client_id);
 }
 

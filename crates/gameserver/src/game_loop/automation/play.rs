@@ -6,9 +6,8 @@
 //! loop below drives the ordinary target/attack/pickup paths on the player's
 //! behalf. See `PLAN_G33_AUTO_PLAY.md`.
 
-use crate::game_loop::helpers::is_dead;
+use crate::game_loop::helpers::{is_dead, send_npc_html};
 use crate::game_loop::helpers::nth_arg;
-use crate::game_loop::helpers::send_to_client;
 use crate::game_loop::space::position::maybe_position;
 use crate::model::Player;
 use crate::model::components::commerce::GroundItem;
@@ -166,11 +165,7 @@ fn send_panel(world: &World, client_id: u32, player_oid: i32) {
         "<button action=\"bypass voice .play start\" value=\"Start\" width=240 height=31>"
     };
     html = html.replace("%status_button%", status);
-    send_to_client(
-        world,
-        client_id,
-        crate::network::server_packets::npc_html_message(0, &html),
-    );
+    send_npc_html(world, client_id, 0, &html);
 }
 
 /// `AutoPlayTaskManager.AutoPlay.run` — one pass over every active player.

@@ -311,7 +311,7 @@ fn insert_square_zone(world: &mut World, kind: ZoneKind, castle_id: i32, clan_ha
 
 fn wyvern_manager(world: &mut World, event: &str) {
     let link = format!("npc_701_Script WyvernManager {event}");
-    handle_request_bypass_to_server(world, 1, &bypass_body(&link));
+    bypass_from_open_page(world, 1, &link);
 }
 
 fn sit_on_strider(world: &mut World, level: i32) {

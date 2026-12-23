@@ -4,6 +4,7 @@
 use crate::game_loop::clans::clan_name_or_empty;
 use crate::game_loop::clans::clan_of;
 use crate::game_loop::helpers::is_dead;
+use crate::game_loop::helpers::{send_npc_html, send_npc_html_unvalidated};
 use crate::game_loop::helpers::send_to_client;
 use tracing::info;
 
@@ -360,7 +361,7 @@ pub(crate) fn handle_character_select(world: &mut World, client_id: u32, body: &
                     .to_string()
             })
             .replace("%max%", &limit.to_string());
-            send_to_client(world, client_id, server_packets::npc_html_message(0, &html));
+            send_npc_html(world, client_id, 0, &html);
             return;
         }
     }
@@ -898,7 +899,7 @@ pub(in crate::game_loop) fn show_clan_notice_at_login(
         "%notice_text%",
         &text.replace("\r\n", "<br>").replace('\n', "<br>"),
     );
-    send_to_client(world, client_id, server_packets::npc_html_message(0, &html));
+    send_npc_html_unvalidated(world, client_id, &html);
 }
 
 /// `EnterWorld`'s `Config.SERVER_NEWS` branch: `html/servnews.htm`, shown only
@@ -915,5 +916,5 @@ fn show_server_news(world: &World, client_id: u32, object_id: i32) {
         // Java's `if (serverNews != null)` — a missing file is silent.
         return;
     };
-    send_to_client(world, client_id, server_packets::npc_html_message(0, &html));
+    send_npc_html(world, client_id, 0, &html);
 }

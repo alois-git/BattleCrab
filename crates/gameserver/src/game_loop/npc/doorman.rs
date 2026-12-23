@@ -5,12 +5,11 @@
 use super::{npc_template, teleporter};
 use crate::data::htm_cache::read_htm_for_client;
 use crate::game_loop::clans;
-use crate::game_loop::helpers::{send_action_failed, send_to_client};
+use crate::game_loop::helpers::{send_action_failed, send_npc_html};
 use crate::game_loop::npc::doors::set_door_by_id;
 use crate::game_loop::siege;
 use crate::game_loop::space::position::maybe_position;
 use crate::model::clan::CS_OPEN_DOOR;
-use crate::network::server_packets;
 use crate::world::World;
 
 #[derive(Clone, Copy, PartialEq)]
@@ -89,7 +88,7 @@ fn send_page(world: &World, client_id: u32, npc: i32, suffix: &str) {
     let html = page(world, client_id, npc, suffix)
         .unwrap_or_else(|| "<html><body>My Text is missing:<br></body></html>".to_string())
         .replace("%objectId%", &npc.to_string());
-    send_to_client(world, client_id, server_packets::npc_html_message(npc, &html));
+    send_npc_html(world, client_id, npc, &html);
 }
 
 /// `showChatWindow(player)`, whatever page number is asked for.
@@ -99,11 +98,8 @@ pub(crate) fn show_chat_window(world: &World, client_id: u32, player: i32, npc: 
 }
 
 /// `onBypassFeedback`: `open_doors <group>, <door>, …`, `close_doors …` and
-/// `tele <location>`.
-///
-/// Only a command on the doorman's own page is obeyed. CT_0 gets this from
-/// accepting only links it has sent, which this port does not check; without
-/// it a forged packet could open any door.
+/// `tele <location>`. The bypass validation lets through only the commands on
+/// the doorman's own page, so the door ids and the location are his.
 pub(crate) fn handle_bypass(
     world: &mut World,
     client_id: u32,
@@ -111,9 +107,7 @@ pub(crate) fn handle_bypass(
     npc: i32,
     command: &str,
 ) {
-    let link = format!("npc_%objectId%_{command}\"");
-    let is_offered = page(world, client_id, npc, "").is_some_and(|html| html.contains(&link));
-    if !is_offered || !obeys(world, npc, player) {
+    if !obeys(world, npc, player) {
         return;
     }
     let (verb, args) = command.split_once(' ').unwrap_or((command, ""));

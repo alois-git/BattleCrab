@@ -369,14 +369,9 @@ pub struct GeneralConfig {
     /// `RequestBypassToServer` never sees a `-h`. So this changes what the
     /// player's chat shows, not what the server parses.
     pub hide_bypass_removal: bool,
-    /// `HtmlActionCacheDebug` (dist **False**) — verbose logging inside Java's
-    /// `Util` html-action cache.
-    ///
-    /// **No consumer: the port does not implement that cache.**
-    /// `validateHtmlAction` — the registry of which bypasses a player was
-    /// actually sent — is a recorded deviation in `game_loop::client::bypass`, which
-    /// re-checks interaction distance on every route instead. There is no
-    /// cache for this key to trace.
+    /// `HtmlActionCacheDebug` (dist **False**): log every page's origin and
+    /// recorded actions as they enter the html action cache
+    /// (`game_loop::helpers::html`).
     pub html_action_cache_debug: bool,
 
     // --- Ground-item persistence and the item write path ---

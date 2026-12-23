@@ -455,11 +455,18 @@ fn a_title_target_must_be_a_clan_member() {
     assert!(sm_ids_of(&drain(&mut rx)).contains(&sm_ids::THE_TARGET_MUST_BE_A_CLAN_MEMBER));
 }
 
-/// **`RequestLinkHtml` (0x22) serves a page out of `data/html/`.**
+/// **`RequestLinkHtml` (0x22) serves a page out of `data/html/`** when the
+/// open page carries the link.
 #[test]
 fn a_link_html_serves_the_named_page() {
     let mut world = dist_html_world();
     let mut rx = ingame_player(&mut world, 1, 3001, 0, 0, 0);
+    crate::game_loop::helpers::send_npc_html(
+        &world,
+        1,
+        0,
+        "<html><body><a action=\"link merchant/30001.htm\">shop</a></body></html>",
+    );
     drain(&mut rx);
 
     let mut body = vec![cop::REQUEST_LINK_HTML];

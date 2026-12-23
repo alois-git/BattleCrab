@@ -745,11 +745,7 @@ fn pledge_skill_learning_spends_reputation() {
     drain_db(&mut db_rx);
 
     // Non-leader asking for the list → NotClanLeader.htm (an NpcHtmlMessage).
-    handle_request_bypass_to_server(
-        &mut world,
-        2,
-        &bypass_body(&format!("npc_{NPC_OID}_Script ClanMaster learn_clan_skills")),
-    );
+    bypass_from_open_page(&mut world, 2, &format!("npc_{NPC_OID}_Script ClanMaster learn_clan_skills"));
     assert!(
         drain(&mut b_rx)
             .iter()
@@ -758,11 +754,7 @@ fn pledge_skill_learning_spends_reputation() {
     );
 
     // Leader: the PLEDGE learnable list with the level-1 entry.
-    handle_request_bypass_to_server(
-        &mut world,
-        1,
-        &bypass_body(&format!("npc_{NPC_OID}_Script ClanMaster learn_clan_skills")),
-    );
+    bypass_from_open_page(&mut world, 1, &format!("npc_{NPC_OID}_Script ClanMaster learn_clan_skills"));
     let pkts = drain(&mut a_rx);
     let list = pkts
         .iter()

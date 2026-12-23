@@ -273,14 +273,14 @@ fn the_subclass_bypass_is_rate_limited() {
     // Case 5 (change class) targeting the class the character is already on:
     // Java answers with `SubClass_Current.htm`, so an allowed call always
     // replies — which makes "no reply" a clean signal that the gate fired.
-    let bypass = bypass_body("Script GuildMaster Subclass 5 0");
-    handle_request_bypass_to_server(&mut world, 1, &bypass);
+    let bypass = "Script GuildMaster Subclass 5 0";
+    bypass_from_open_page(&mut world, 1, bypass);
     assert!(
         !drain(&mut rx).is_empty(),
         "the first subclass bypass is answered"
     );
 
-    handle_request_bypass_to_server(&mut world, 1, &bypass);
+    bypass_from_open_page(&mut world, 1, bypass);
     assert!(
         drain(&mut rx).is_empty(),
         "the second inside the interval is refused before any handling"

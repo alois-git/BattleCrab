@@ -531,7 +531,7 @@ fn seed_completed(world: &mut World, quest: &str) {
 /// A bypass from another client; the html it got back.
 fn bypass_as(world: &mut World, client: u32, rx: &mut Rx, body: &str) -> Option<String> {
     drain(rx);
-    handle_request_bypass_to_server(world, client, &bypass_body(body));
+    bypass_from_open_page(world, client, body);
     last_html(&drain(rx))
 }
 
@@ -943,7 +943,7 @@ fn q00127_kamael_a_window_to_the_future() {
     talk_page!(w, rx, n[6], Q, "30756-01.htm");
     // The slideshow: no page, the ExShowSlideshowKamael packet.
     drain(&mut rx);
-    handle_request_bypass_to_server(&mut w, 1, &bypass_body(&format!("Script {Q} kamaelstory")));
+    bypass_from_open_page(&mut w, 1, &format!("Script {Q} kamaelstory"));
     let pkts = drain(&mut rx);
     assert!(pkts.iter().any(|p| is_ex(p, server_packets::opcodes::EX_SHOW_SLIDESHOW_KAMAEL)));
     assert_eq!(last_html(&pkts), None);

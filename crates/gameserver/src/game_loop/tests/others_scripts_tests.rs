@@ -39,11 +39,7 @@ fn multisell_bypass_opens_an_npc_restricted_list() {
     let mut rx = ingame_player(&mut world, 1, 8801, 60, 0, 0);
     drain(&mut rx);
 
-    handle_request_bypass_to_server(
-        &mut world,
-        1,
-        &bypass_body(&format!("npc_{NPC_OID}_multisell {BLACKSMITH_LIST}")),
-    );
+    bypass_from_open_page(&mut world, 1, &format!("npc_{NPC_OID}_multisell {BLACKSMITH_LIST}"));
 
     let pkts = drain(&mut rx);
     assert!(
@@ -115,11 +111,7 @@ fn multisell_bypass_refuses_a_foreign_npc() {
     let mut rx = ingame_player(&mut world, 1, 8803, 60, 0, 0);
     drain(&mut rx);
 
-    handle_request_bypass_to_server(
-        &mut world,
-        1,
-        &bypass_body(&format!("npc_{NPC_OID}_multisell {BLACKSMITH_LIST}")),
-    );
+    bypass_from_open_page(&mut world, 1, &format!("npc_{NPC_OID}_multisell {BLACKSMITH_LIST}"));
 
     assert!(
         !drain(&mut rx)
@@ -263,7 +255,7 @@ fn doorman_world(player: i32) -> (World, PktRx) {
 }
 
 fn doorman_link(world: &mut World, link: &str) {
-    handle_request_bypass_to_server(world, 1, &bypass_body(&format!("npc_{NPC_OID}_{link}")));
+    bypass_from_open_page(world, 1, &format!("npc_{NPC_OID}_{link}"));
 }
 
 const OPEN_GATES: &str = "open_doors 1, 19210001, 19210002";
@@ -298,13 +290,19 @@ fn castle_doorman_opens_the_gates_except_during_a_siege() {
     );
 }
 
-/// A link the doorman's page does not carry is ignored.
+/// With the doorman's page open, a link it does not carry is ignored and
+/// its own gate link works.
 #[test]
 fn castle_doorman_ignores_forged_links() {
     let (mut world, _rx) = doorman_world(8819);
     make_castle_lord(&mut world, 8819);
-    doorman_link(&mut world, &format!("open_doors 1, {DOORMAN_POSTERN}"));
+    crate::game_loop::npc::doorman::show_chat_window(&world, 1, 8819, NPC_OID);
+    let forged = format!("npc_{NPC_OID}_open_doors 1, {DOORMAN_POSTERN}");
+    handle_request_bypass_to_server(&mut world, 1, &bypass_body(&forged));
     assert!(!world.geo.doors.is_open(DOORMAN_POSTERN));
+    let offered = format!("npc_{NPC_OID}_{OPEN_GATES}");
+    handle_request_bypass_to_server(&mut world, 1, &bypass_body(&offered));
+    assert!(world.geo.doors.is_open(19_210_001));
 }
 
 /// `tele 1` takes the owner through the gate, and nobody else.
@@ -364,11 +362,7 @@ fn mercenary_manager_limit_page_names_the_castle() {
     make_castle_lord(&mut world, 8813);
     drain(&mut rx);
 
-    handle_request_bypass_to_server(
-        &mut world,
-        1,
-        &bypass_body(&format!("npc_{NPC_OID}_Quest CastleMercenaryManager limit")),
-    );
+    bypass_from_open_page(&mut world, 1, &format!("npc_{NPC_OID}_Quest CastleMercenaryManager limit"));
     let html = drain(&mut rx)
         .iter()
         .find_map(|p| decode_npc_html(p))
@@ -404,13 +398,7 @@ fn mercenary_manager_needs_its_privilege() {
         !refused.contains("Script CastleMercenaryManager"),
         "no console without CS_MERCENARIES: {refused}"
     );
-    handle_request_bypass_to_server(
-        &mut world,
-        1,
-        &bypass_body(&format!(
-            "npc_{NPC_OID}_Script CastleMercenaryManager limit"
-        )),
-    );
+    bypass_from_open_page(&mut world, 1, &format!( "npc_{NPC_OID}_Script CastleMercenaryManager limit" ));
     let limit = drain(&mut rx).iter().find_map(|p| decode_npc_html(p));
     assert!(
         limit.is_some_and(|h| h.contains("Do you wish to join")),
@@ -445,11 +433,7 @@ fn mercenary_manager_follows_the_seal_of_strife() {
     assert!(talk_to_npc(&mut world, 1, &mut rx).contains("Lords of Dawn"));
 
     world.seven_signs.period = Period::Competition;
-    handle_request_bypass_to_server(
-        &mut world,
-        1,
-        &bypass_body(&format!("npc_{NPC_OID}_Script CastleMercenaryManager buy 1")),
-    );
+    bypass_from_open_page(&mut world, 1, &format!("npc_{NPC_OID}_Script CastleMercenaryManager buy 1"));
     let refusal = drain(&mut rx).iter().find_map(|p| decode_npc_html(p)).unwrap_or_default();
     assert!(refusal.contains("only hire mercenaries during the seal validation"), "{refusal}");
 }
@@ -1059,19 +1043,11 @@ fn arena_manager_charges_for_cp_recovery() {
     drain(&mut rx);
 
     // Broke: nothing is taken.
-    handle_request_bypass_to_server(
-        &mut world,
-        1,
-        &bypass_body(&format!("npc_{NPC_OID}_Quest ArenaManager CPrecovery")),
-    );
+    bypass_from_open_page(&mut world, 1, &format!("npc_{NPC_OID}_Quest ArenaManager CPrecovery"));
     assert_eq!(adena_of(&mut world, 8850), 0, "nothing to take");
 
     give_adena(&mut world, 8850, 5_000);
-    handle_request_bypass_to_server(
-        &mut world,
-        1,
-        &bypass_body(&format!("npc_{NPC_OID}_Quest ArenaManager CPrecovery")),
-    );
+    bypass_from_open_page(&mut world, 1, &format!("npc_{NPC_OID}_Quest ArenaManager CPrecovery"));
     assert_eq!(
         adena_of(&mut world, 8850),
         4_900,
@@ -1102,11 +1078,7 @@ fn toi_vortex_trades_a_stone_for_a_ride() {
     drain(&mut rx);
 
     // No stone: the refusal page, and no teleport.
-    handle_request_bypass_to_server(
-        &mut world,
-        1,
-        &bypass_body(&format!("npc_{NPC_OID}_Quest ToIVortex 1")),
-    );
+    bypass_from_open_page(&mut world, 1, &format!("npc_{NPC_OID}_Quest ToIVortex 1"));
     let html = drain(&mut rx)
         .iter()
         .find_map(|p| decode_npc_html(p))
@@ -1117,11 +1089,7 @@ fn toi_vortex_trades_a_stone_for_a_ride() {
 
     // With a stone: it is spent and the rider lands on floor 1.
     give_test_item(&mut world, 8852, GREEN_STONE, 1);
-    handle_request_bypass_to_server(
-        &mut world,
-        1,
-        &bypass_body(&format!("npc_{NPC_OID}_Quest ToIVortex 1")),
-    );
+    bypass_from_open_page(&mut world, 1, &format!("npc_{NPC_OID}_Quest ToIVortex 1"));
     assert_eq!(
         world
             .objects
@@ -1150,11 +1118,7 @@ fn toi_vortex_sells_dimension_stones() {
     give_adena(&mut world, 8853, 150_000);
     drain(&mut rx);
 
-    handle_request_bypass_to_server(
-        &mut world,
-        1,
-        &bypass_body(&format!("npc_{NPC_OID}_Quest ToIVortex GREEN")),
-    );
+    bypass_from_open_page(&mut world, 1, &format!("npc_{NPC_OID}_Quest ToIVortex GREEN"));
     assert_eq!(adena_of(&mut world, 8853), 50_000, "100k for a stone");
     assert_eq!(
         world
@@ -1291,11 +1255,7 @@ fn an_exchange_window_lists_only_the_players_own_items() {
     }
     drain(&mut rx);
 
-    handle_request_bypass_to_server(
-        &mut world,
-        1,
-        &bypass_body(&format!("npc_{NPC_OID}_exc_multisell {BLACKSMITH_LIST}")),
-    );
+    bypass_from_open_page(&mut world, 1, &format!("npc_{NPC_OID}_exc_multisell {BLACKSMITH_LIST}"));
 
     let rows = rows_of(&world, 8801);
     assert_eq!(rows.len(), 1, "only the held weapon's row is shown");
@@ -1303,11 +1263,7 @@ fn an_exchange_window_lists_only_the_players_own_items() {
     assert_eq!(rows[0].enchant_level, 5, "with its enchant level");
 
     // The unfiltered verb still opens everything.
-    handle_request_bypass_to_server(
-        &mut world,
-        1,
-        &bypass_body(&format!("npc_{NPC_OID}_multisell {BLACKSMITH_LIST}")),
-    );
+    bypass_from_open_page(&mut world, 1, &format!("npc_{NPC_OID}_multisell {BLACKSMITH_LIST}"));
     assert!(
         rows_of(&world, 8801).len() > 100,
         "`multisell` is unfiltered"
@@ -1328,11 +1284,7 @@ fn an_equipped_item_is_not_offered() {
     }
     drain(&mut rx);
 
-    handle_request_bypass_to_server(
-        &mut world,
-        1,
-        &bypass_body(&format!("npc_{NPC_OID}_exc_multisell {BLACKSMITH_LIST}")),
-    );
+    bypass_from_open_page(&mut world, 1, &format!("npc_{NPC_OID}_exc_multisell {BLACKSMITH_LIST}"));
 
     assert!(
         rows_of(&world, 8801).is_empty(),
@@ -1354,11 +1306,7 @@ fn the_exchange_consumes_the_paired_instance() {
     }
     drain(&mut rx);
 
-    handle_request_bypass_to_server(
-        &mut world,
-        1,
-        &bypass_body(&format!("npc_{NPC_OID}_exc_multisell {BLACKSMITH_LIST}")),
-    );
+    bypass_from_open_page(&mut world, 1, &format!("npc_{NPC_OID}_exc_multisell {BLACKSMITH_LIST}"));
     // CT_0 `PreparedListContainer` pairs each entry with the **first** matching
     // instance (`break`), so the two Stormbringers share one row.
     let rows = rows_of(&world, 8801);
@@ -1398,11 +1346,7 @@ fn a_mismatched_echo_is_refused() {
     let (mut world, mut rx) = mammon_world();
     let oid = inventory::add_inventory_item(&mut world, 8801, 4681, 1).expect("SA weapon")[0];
     drain(&mut rx);
-    handle_request_bypass_to_server(
-        &mut world,
-        1,
-        &bypass_body(&format!("npc_{NPC_OID}_exc_multisell {BLACKSMITH_LIST}")),
-    );
+    bypass_from_open_page(&mut world, 1, &format!("npc_{NPC_OID}_exc_multisell {BLACKSMITH_LIST}"));
 
     // The row's item is +0; claim +9.
     handle_multi_sell_choose(&mut world, 1, &choose_body(BLACKSMITH_LIST, 1, 1, 9));
@@ -1462,11 +1406,7 @@ fn maintain_enchantment_carries_the_enchant_over() {
     }
     drain(&mut rx2);
 
-    handle_request_bypass_to_server(
-        &mut world,
-        1,
-        &bypass_body(&format!("npc_{NPC_OID}_exc_multisell 1005")),
-    );
+    bypass_from_open_page(&mut world, 1, &format!("npc_{NPC_OID}_exc_multisell 1005"));
     let rows = rows_of(&world, 8802);
     let row = rows
         .iter()
@@ -1563,11 +1503,7 @@ fn nobless_master_charges_its_price() {
         .level = 80;
     drain(&mut rx);
 
-    handle_request_bypass_to_server(
-        &mut world,
-        1,
-        &bypass_body(&format!("npc_{NPC_OID}_Quest NoblessMaster noblesse")),
-    );
+    bypass_from_open_page(&mut world, 1, &format!("npc_{NPC_OID}_Quest NoblessMaster noblesse"));
     assert!(
         !world
             .objects
@@ -1578,11 +1514,7 @@ fn nobless_master_charges_its_price() {
     );
 
     give_adena(&mut world, 8852, 1_500);
-    handle_request_bypass_to_server(
-        &mut world,
-        1,
-        &bypass_body(&format!("npc_{NPC_OID}_Quest NoblessMaster noblesse")),
-    );
+    bypass_from_open_page(&mut world, 1, &format!("npc_{NPC_OID}_Quest NoblessMaster noblesse"));
     assert!(
         world
             .objects

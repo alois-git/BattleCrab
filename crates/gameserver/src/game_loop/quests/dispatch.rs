@@ -6,6 +6,7 @@ use super::QuestScript;
 use super::no_quest_html;
 use super::send_no_quest_html;
 use super::show_result;
+use crate::game_loop::helpers::send_npc_html;
 use crate::game_loop::{helpers, npc};
 
 use crate::model::components::player::LastFolkNpc;
@@ -190,11 +191,7 @@ fn show_quest_choose_window(
     }
     sb.push_str("</body></html>");
     let content = sb.replace("%objectId%", &npc_oid.to_string());
-    helpers::send_to_client(
-        world,
-        client_id,
-        server_packets::npc_html_message(npc_oid, &content),
-    );
+    send_npc_html(world, client_id, npc_oid, &content);
 }
 
 /// CT_0 `ScriptLink.showQuestWindow(player, npc, questId)`: the inventory
@@ -239,11 +236,7 @@ fn show_quest_window(
             format!("{}data/html/fullquest.html", world.data.root),
         )
         .unwrap_or_default();
-        helpers::send_to_client(
-            world,
-            client_id,
-            server_packets::npc_html_message(npc_oid, &html),
-        );
+        send_npc_html(world, client_id, npc_oid, &html);
         return;
     }
     world.objects.add_components(&player, LastFolkNpc(npc_oid));
@@ -655,7 +648,7 @@ pub(crate) fn handle_tutorial_bypass(world: &mut World, client_id: u32, bypass: 
     let bypass = bypass.trim();
     // CT_0 `RequestTutorialLinkHtml`: a `close` link shuts the window.
     if bypass == "tutorial_close" || bypass.eq_ignore_ascii_case("close") {
-        helpers::send_to_client(world, client_id, server_packets::tutorial_close_html());
+        helpers::send_tutorial_close(world, client_id);
         return;
     }
     if bypass.starts_with("Script ") {

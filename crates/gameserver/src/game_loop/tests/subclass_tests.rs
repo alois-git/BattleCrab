@@ -431,7 +431,7 @@ fn guild_master_world() -> (World, tokio::sync::mpsc::UnboundedReceiver<bytes::B
 
 fn guild_master(world: &mut World, rx: &mut tokio::sync::mpsc::UnboundedReceiver<bytes::Bytes>, args: &str) -> Option<String> {
     drain(rx);
-    handle_request_bypass_to_server(world, 1, &bypass_body(&format!("Script GuildMaster Subclass {args}")));
+    bypass_from_open_page(world, 1, &format!("Script GuildMaster Subclass {args}"));
     drain(rx).iter().rev().find_map(|p| decode_npc_html(p))
 }
 

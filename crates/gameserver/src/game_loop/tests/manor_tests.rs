@@ -489,11 +489,7 @@ fn manor_button_gates_on_ownership() {
     // Leader of a clan that owns Dion (castle 2), not Gludio (castle 1) → the
     // privilege check passes (leader) but ownership does not → refusal page.
     own_castle(&mut world, 2);
-    handle_request_bypass_to_server(
-        &mut world,
-        1,
-        &bypass_body("npc_701_Quest CastleChamberlain manor"),
-    );
+    bypass_from_open_page(&mut world, 1, "npc_701_Quest CastleChamberlain manor");
     let html = served_html(&mut rx).expect("a page is served to a non-owner");
     assert!(
         html.contains("not authorized"),
@@ -503,11 +499,7 @@ fn manor_button_gates_on_ownership() {
     // Now that same clan owns Gludio (castle 1 — the chamberlain 35100's
     // castle) → the console.
     world.clans.get_mut(&500).unwrap().castle_id = 1;
-    handle_request_bypass_to_server(
-        &mut world,
-        1,
-        &bypass_body("npc_701_Quest CastleChamberlain manor"),
-    );
+    bypass_from_open_page(&mut world, 1, "npc_701_Quest CastleChamberlain manor");
     let html = served_html(&mut rx).expect("a page is served to the owner");
     assert!(
         html.contains("manor_menu_select"),
@@ -528,11 +520,7 @@ fn manor_button_gates_on_privilege() {
     let p = world.objects.get_component_mut::<Player>(&100).unwrap();
     p.clan_privs = 0;
 
-    handle_request_bypass_to_server(
-        &mut world,
-        1,
-        &bypass_body("npc_701_Quest CastleChamberlain manor"),
-    );
+    bypass_from_open_page(&mut world, 1, "npc_701_Quest CastleChamberlain manor");
     let html = served_html(&mut rx).expect("a page is served");
     assert!(
         html.contains("not authorized"),
@@ -548,11 +536,7 @@ fn manor_button_deactivated_when_disabled() {
     world.cfg.general.allow_manor = false; // the dist default
     own_castle(&mut world, 1);
 
-    handle_request_bypass_to_server(
-        &mut world,
-        1,
-        &bypass_body("npc_701_Quest CastleChamberlain manor"),
-    );
+    bypass_from_open_page(&mut world, 1, "npc_701_Quest CastleChamberlain manor");
     // No manor/console html is served — the manor branch returns nothing.
     assert!(
         served_html(&mut rx).is_none(),

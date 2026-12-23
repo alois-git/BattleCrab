@@ -63,7 +63,7 @@ fn heal_on_other_restores_hp_with_formula() {
 #[test]
 fn buy_bypass_opens_buy_and_sell_tabs() {
     let (mut world, _db_rx, mut rx) = shop_world();
-    handle_request_bypass_to_server(&mut world, 1, &bypass_body(&format!("npc_{NPC_OID}_Buy 3")));
+    bypass_from_open_page(&mut world, 1, &format!("npc_{NPC_OID}_Buy 3"));
     let pkts = drain(&mut rx);
     let lists: Vec<_> = pkts
         .iter()
@@ -89,11 +89,7 @@ fn buy_bypass_opens_buy_and_sell_tabs() {
 
     // A non-merchant NPC refuses the same bypass.
     add_test_npc(&mut world, NPC_OID + 1, 30002, "Folk", 5, 120, 0, 0);
-    handle_request_bypass_to_server(
-        &mut world,
-        1,
-        &bypass_body(&format!("npc_{}_Buy 3", NPC_OID + 1)),
-    );
+    bypass_from_open_page(&mut world, 1, &format!("npc_{}_Buy 3", NPC_OID + 1));
     let pkts = drain(&mut rx);
     assert!(
         !pkts

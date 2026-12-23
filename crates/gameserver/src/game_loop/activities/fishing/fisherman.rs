@@ -3,6 +3,7 @@
 //! `RequestAcquireSkill` / `RequestAcquireSkillInfo` it feeds.
 
 use crate::game_loop::character::inventory;
+use crate::game_loop::helpers::send_npc_html;
 use crate::game_loop::helpers::{
     player_name_or_empty, send_message, send_sm_bare_to_client, send_sm_to_client, send_to_client,
 };
@@ -69,7 +70,7 @@ fn send_page(world: &World, client_id: u32, player: i32, npc_oid: i32, file: &st
         format!("{}data/html/fisherman/championship/{file}", world.data.root),
     )
     .unwrap_or_default();
-    send_to_client(world, client_id, sp::npc_html_message(npc_oid, &html));
+    send_npc_html(world, client_id, npc_oid, &html);
 }
 
 /// Java `Fisherman.showFishSkillList`.

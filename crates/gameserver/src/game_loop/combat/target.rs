@@ -3,6 +3,7 @@
 //! to a targeted NPC opens its chat window.
 
 use crate::game_loop::combat::pvp;
+use crate::game_loop::helpers::send_npc_html;
 use crate::game_loop::helpers;
 use crate::game_loop::net::broadcast;
 use crate::game_loop::space::position::maybe_position;
@@ -788,11 +789,7 @@ pub(crate) fn show_chat_window(world: &mut World, client_id: u32, npc_object_id:
             )
         {
             let html = html.replace("%objectId%", &npc_object_id.to_string());
-            helpers::send_to_client(
-                world,
-                client_id,
-                server_packets::npc_html_message(npc_object_id, &html),
-            );
+            send_npc_html(world, client_id, npc_object_id, &html);
             helpers::send_action_failed(world, client_id);
             return;
         }
@@ -833,11 +830,7 @@ pub(crate) fn show_chat_window(world: &mut World, client_id: u32, npc_object_id:
         .replace("%npcname%", &t.name)
         .replace("%objectId%", &npc_object_id.to_string())
         .replace("%festivalMins%", &npc_pages::time_to_next_festival(world));
-    helpers::send_to_client(
-        world,
-        client_id,
-        server_packets::npc_html_message(npc_object_id, &html),
-    );
+    send_npc_html(world, client_id, npc_object_id, &html);
 }
 
 /// `getHtmlPath` across the instance classes this slice can meet: each

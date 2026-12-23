@@ -75,11 +75,7 @@ fn set_clan_level_updates_leader_pledge_class_and_rebroadcasts() {
         .unwrap()
         .level = 10;
     world.id_pool = 0x3000_0000..0x3000_0100;
-    handle_request_bypass_to_server(
-        &mut world,
-        1,
-        &bypass_body(&format!("npc_{NPC_OID}_Script ClanMaster create_clan Myclan")),
-    );
+    bypass_from_open_page(&mut world, 1, &format!("npc_{NPC_OID}_Script ClanMaster create_clan Myclan"));
     let clan_id = world
         .objects
         .get_component::<Player>(&3001)
@@ -132,11 +128,7 @@ fn clan_level_up_ladder() {
     drain_db(&mut db_rx);
 
     let bypass = |world: &mut World, client: u32| {
-        handle_request_bypass_to_server(
-            world,
-            client,
-            &bypass_body(&format!("npc_{NPC_OID}_Script ClanMaster increase_clan_level")),
-        );
+        bypass_from_open_page(world, client, &format!("npc_{NPC_OID}_Script ClanMaster increase_clan_level"));
     };
 
     let give = |world: &mut World, sp: i64, oid: i32, item_id: i32, count: i64| {

@@ -379,11 +379,7 @@ fn dissolving_and_destroying_a_clan_at_war() {
     let (mut world, _db_rx, mut a_rx, _b_rx) = two_clans(true);
     add_test_npc(&mut world, NPC_OID, 30026, "VillageMaster", 5, 100, 0, 0);
     let dissolve = |world: &mut World| {
-        handle_request_bypass_to_server(
-            world,
-            1,
-            &bypass_body(&format!("npc_{NPC_OID}_Script ClanMaster dissolve_clan")),
-        )
+        bypass_from_open_page(world, 1, &format!("npc_{NPC_OID}_Script ClanMaster dissolve_clan"))
     };
     world.clan_wars.push(declare(A_CLAN, B_CLAN));
     dissolve(&mut world);

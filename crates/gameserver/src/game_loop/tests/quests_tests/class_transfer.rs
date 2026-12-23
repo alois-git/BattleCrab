@@ -41,11 +41,7 @@ fn orc_change1_first_class_transfer() {
     drain(&mut rx);
 
     // The named bypass shows the fighter class list.
-    handle_request_bypass_to_server(
-        &mut world,
-        1,
-        &bypass_body(&format!("npc_{NPC_OID}_Quest OrcChange1")),
-    );
+    bypass_from_open_page(&mut world, 1, &format!("npc_{NPC_OID}_Quest OrcChange1"));
     let html = drain(&mut rx)
         .iter()
         .find_map(|p| decode_npc_html(p))
@@ -53,11 +49,7 @@ fn orc_change1_first_class_transfer() {
     assert!(html.contains("45") || !html.is_empty());
 
     // Transfer to Orc Raider (45).
-    handle_request_bypass_to_server(
-        &mut world,
-        1,
-        &bypass_body(&format!("npc_{NPC_OID}_Quest OrcChange1 45")),
-    );
+    bypass_from_open_page(&mut world, 1, &format!("npc_{NPC_OID}_Quest OrcChange1 45"));
     {
         let p = world.objects.get_component::<Player>(&3001).unwrap();
         assert_eq!(p.class_id, 45);
@@ -81,11 +73,7 @@ fn orc_change1_first_class_transfer() {
     );
 
     // Now in SECOND_CLASS_GROUP: another transfer attempt is refused.
-    handle_request_bypass_to_server(
-        &mut world,
-        1,
-        &bypass_body(&format!("npc_{NPC_OID}_Quest OrcChange1 45")),
-    );
+    bypass_from_open_page(&mut world, 1, &format!("npc_{NPC_OID}_Quest OrcChange1 45"));
     let html = drain(&mut rx)
         .iter()
         .find_map(|p| decode_npc_html(p))
@@ -138,11 +126,7 @@ fn dwarf_warehouse_change1_first_class_transfer() {
     drain_db(&mut db_rx);
     drain(&mut rx);
 
-    handle_request_bypass_to_server(
-        &mut world,
-        1,
-        &bypass_body(&format!("npc_{NPC_OID}_Quest DwarfWarehouseChange1 54")),
-    );
+    bypass_from_open_page(&mut world, 1, &format!("npc_{NPC_OID}_Quest DwarfWarehouseChange1 54"));
 
     let p = world.objects.get_component::<Player>(&3001).unwrap();
     assert_eq!(p.class_id, 54, "now a Scavenger");
@@ -188,11 +172,7 @@ fn dwarf_change1_refuses_below_level_20() {
     drain_db(&mut db_rx);
     drain(&mut rx);
 
-    handle_request_bypass_to_server(
-        &mut world,
-        1,
-        &bypass_body(&format!("npc_{NPC_OID}_Quest DwarfBlacksmithChange1 56")),
-    );
+    bypass_from_open_page(&mut world, 1, &format!("npc_{NPC_OID}_Quest DwarfBlacksmithChange1 56"));
 
     let p = world.objects.get_component::<Player>(&3001).unwrap();
     assert_eq!(p.class_id, 53, "still a Dwarven Fighter at 19");
@@ -237,11 +217,7 @@ fn dwarf_change1_refuses_without_the_proof_item() {
     drain_db(&mut db_rx);
     drain(&mut rx);
 
-    handle_request_bypass_to_server(
-        &mut world,
-        1,
-        &bypass_body(&format!("npc_{NPC_OID}_Quest DwarfBlacksmithChange1 56")),
-    );
+    bypass_from_open_page(&mut world, 1, &format!("npc_{NPC_OID}_Quest DwarfBlacksmithChange1 56"));
 
     assert_eq!(
         world
@@ -327,11 +303,7 @@ fn elf_human_fighter_change1_transfers_by_race() {
     drain(&mut rx);
 
     // A Human Fighter may not take the Elven Knight (19) branch.
-    handle_request_bypass_to_server(
-        &mut world,
-        1,
-        &bypass_body(&format!("npc_{NPC_OID}_Quest ElfHumanFighterChange1 19")),
-    );
+    bypass_from_open_page(&mut world, 1, &format!("npc_{NPC_OID}_Quest ElfHumanFighterChange1 19"));
     assert_eq!(
         world
             .objects
@@ -348,11 +320,7 @@ fn elf_human_fighter_change1_transfers_by_race() {
     );
 
     // Warrior (1) is the Human branch.
-    handle_request_bypass_to_server(
-        &mut world,
-        1,
-        &bypass_body(&format!("npc_{NPC_OID}_Quest ElfHumanFighterChange1 1")),
-    );
+    bypass_from_open_page(&mut world, 1, &format!("npc_{NPC_OID}_Quest ElfHumanFighterChange1 1"));
     let p = world.objects.get_component::<Player>(&3001).unwrap();
     assert_eq!(p.class_id, 1, "now a Warrior");
     assert_eq!(p.base_class_id, 1);
@@ -391,11 +359,7 @@ fn elf_human_wizard_change1_elf_branch() {
     drain_db(&mut db_rx);
     drain(&mut rx);
 
-    handle_request_bypass_to_server(
-        &mut world,
-        1,
-        &bypass_body(&format!("npc_{NPC_OID}_Quest ElfHumanWizardChange1 29")),
-    );
+    bypass_from_open_page(&mut world, 1, &format!("npc_{NPC_OID}_Quest ElfHumanWizardChange1 29"));
 
     let p = world.objects.get_component::<Player>(&3001).unwrap();
     assert_eq!(p.class_id, 29, "now an Oracle");
@@ -475,11 +439,7 @@ fn dark_elf_change1_transfers_by_row_index() {
     drain_db(&mut db_rx);
     drain(&mut rx);
 
-    handle_request_bypass_to_server(
-        &mut world,
-        1,
-        &bypass_body(&format!("npc_{NPC_OID}_Quest DarkElfChange1 0")),
-    );
+    bypass_from_open_page(&mut world, 1, &format!("npc_{NPC_OID}_Quest DarkElfChange1 0"));
 
     let p = world.objects.get_component::<Player>(&3001).unwrap();
     assert_eq!(p.class_id, 32, "row 0 is Palus Knight");
@@ -507,11 +467,7 @@ fn dark_elf_change1_rejects_the_wrong_source_class() {
     drain_db(&mut db_rx);
     drain(&mut rx);
 
-    handle_request_bypass_to_server(
-        &mut world,
-        1,
-        &bypass_body(&format!("npc_{NPC_OID}_Quest DarkElfChange1 0")),
-    );
+    bypass_from_open_page(&mut world, 1, &format!("npc_{NPC_OID}_Quest DarkElfChange1 0"));
 
     assert_eq!(
         world
@@ -544,11 +500,7 @@ fn dark_elf_change1_refuses_while_a_subclass_is_active() {
     drain_db(&mut db_rx);
     drain(&mut rx);
 
-    handle_request_bypass_to_server(
-        &mut world,
-        1,
-        &bypass_body(&format!("npc_{NPC_OID}_Quest DarkElfChange1")),
-    );
+    bypass_from_open_page(&mut world, 1, &format!("npc_{NPC_OID}_Quest DarkElfChange1"));
 
     let html = drain(&mut rx)
         .iter()
@@ -636,11 +588,7 @@ fn first_class_transfer_talk_picks_the_page_by_race_and_progress() {
         }
         drain(&mut rx);
 
-        handle_request_bypass_to_server(
-            &mut world,
-            1,
-            &bypass_body(&format!("npc_{NPC_OID}_Quest FirstClassTransferTalk")),
-        );
+        bypass_from_open_page(&mut world, 1, &format!("npc_{NPC_OID}_Quest FirstClassTransferTalk"));
 
         let html = drain(&mut rx)
             .iter()
@@ -676,11 +624,7 @@ fn first_class_transfer_talk_refuses_another_race() {
     }
     drain(&mut rx);
 
-    handle_request_bypass_to_server(
-        &mut world,
-        1,
-        &bypass_body(&format!("npc_{NPC_OID}_Quest FirstClassTransferTalk")),
-    );
+    bypass_from_open_page(&mut world, 1, &format!("npc_{NPC_OID}_Quest FirstClassTransferTalk"));
 
     let html = drain(&mut rx)
         .iter()
@@ -772,11 +716,7 @@ fn dwarf_change2_second_class_transfer() {
     drain_db(&mut db_rx);
     drain(&mut rx);
 
-    handle_request_bypass_to_server(
-        &mut world,
-        1,
-        &bypass_body(&format!("npc_{NPC_OID}_Quest DwarfBlacksmithChange2 57")),
-    );
+    bypass_from_open_page(&mut world, 1, &format!("npc_{NPC_OID}_Quest DwarfBlacksmithChange2 57"));
 
     let p = world.objects.get_component::<Player>(&3001).unwrap();
     assert_eq!(p.class_id, 57, "now a Warsmith");
@@ -822,11 +762,7 @@ fn dwarf_change2_requires_all_three_marks() {
     drain_db(&mut db_rx);
     drain(&mut rx);
 
-    handle_request_bypass_to_server(
-        &mut world,
-        1,
-        &bypass_body(&format!("npc_{NPC_OID}_Quest DwarfBlacksmithChange2 57")),
-    );
+    bypass_from_open_page(&mut world, 1, &format!("npc_{NPC_OID}_Quest DwarfBlacksmithChange2 57"));
 
     assert_eq!(
         world
@@ -879,11 +815,7 @@ fn dwarf_change2_requires_level_40() {
     drain_db(&mut db_rx);
     drain(&mut rx);
 
-    handle_request_bypass_to_server(
-        &mut world,
-        1,
-        &bypass_body(&format!("npc_{NPC_OID}_Quest DwarfWarehouseChange2 55")),
-    );
+    bypass_from_open_page(&mut world, 1, &format!("npc_{NPC_OID}_Quest DwarfWarehouseChange2 55"));
 
     assert_eq!(
         world
@@ -955,11 +887,7 @@ fn orc_change2_transfer_pays_coupons() {
     drain_db(&mut db_rx);
     drain(&mut rx);
 
-    handle_request_bypass_to_server(
-        &mut world,
-        1,
-        &bypass_body(&format!("npc_{NPC_OID}_Quest OrcChange2 46")),
-    );
+    bypass_from_open_page(&mut world, 1, &format!("npc_{NPC_OID}_Quest OrcChange2 46"));
 
     let p = world.objects.get_component::<Player>(&3001).unwrap();
     assert_eq!(p.class_id, 46, "now a Destroyer");
@@ -1001,11 +929,7 @@ fn dark_elf_change2_uses_row_index_and_pays_coupons() {
     drain(&mut rx);
 
     // Row 0 = Shillien Knight (33) from Palus Knight (32).
-    handle_request_bypass_to_server(
-        &mut world,
-        1,
-        &bypass_body(&format!("npc_{NPC_OID}_Quest DarkElfChange2 0")),
-    );
+    bypass_from_open_page(&mut world, 1, &format!("npc_{NPC_OID}_Quest DarkElfChange2 0"));
 
     let p = world.objects.get_component::<Player>(&3001).unwrap();
     assert_eq!(p.class_id, 33, "row 0 is Shillien Knight");
@@ -1046,11 +970,7 @@ fn change2_scripts_require_all_three_marks() {
     drain_db(&mut db_rx);
     drain(&mut rx);
 
-    handle_request_bypass_to_server(
-        &mut world,
-        1,
-        &bypass_body(&format!("npc_{NPC_OID}_Quest OrcChange2 46")),
-    );
+    bypass_from_open_page(&mut world, 1, &format!("npc_{NPC_OID}_Quest OrcChange2 46"));
 
     assert_eq!(
         world
@@ -1134,11 +1054,7 @@ fn elf_human_change2_second_class_transfer() {
     drain_db(&mut db_rx);
     drain(&mut rx);
 
-    handle_request_bypass_to_server(
-        &mut world,
-        1,
-        &bypass_body(&format!("npc_{NPC_OID}_Quest ElfHumanFighterChange2 2")),
-    );
+    bypass_from_open_page(&mut world, 1, &format!("npc_{NPC_OID}_Quest ElfHumanFighterChange2 2"));
 
     let p = world.objects.get_component::<Player>(&3001).unwrap();
     assert_eq!(p.class_id, 2, "now a Gladiator");
@@ -1187,11 +1103,7 @@ fn elf_human_change2_rejects_the_wrong_source_class() {
     drain(&mut rx);
 
     // 20 = Temple Knight, which only an Elven Knight (19) may take.
-    handle_request_bypass_to_server(
-        &mut world,
-        1,
-        &bypass_body(&format!("npc_{NPC_OID}_Quest ElfHumanFighterChange2 20")),
-    );
+    bypass_from_open_page(&mut world, 1, &format!("npc_{NPC_OID}_Quest ElfHumanFighterChange2 20"));
 
     let p = world.objects.get_component::<Player>(&3001).unwrap();
     assert_eq!(p.class_id, 4, "still a Knight");
@@ -1236,11 +1148,7 @@ fn elf_human_change2_requires_all_three_marks() {
     drain_db(&mut db_rx);
     drain(&mut rx);
 
-    handle_request_bypass_to_server(
-        &mut world,
-        1,
-        &bypass_body(&format!("npc_{NPC_OID}_Quest ElfHumanClericChange2 16")),
-    );
+    bypass_from_open_page(&mut world, 1, &format!("npc_{NPC_OID}_Quest ElfHumanClericChange2 16"));
 
     let p = world.objects.get_component::<Player>(&3001).unwrap();
     assert_eq!(p.class_id, 15, "still a Cleric");
@@ -1364,11 +1272,7 @@ fn elf_human_change2_talk_picks_the_class_list() {
         }
         drain(&mut rx);
 
-        handle_request_bypass_to_server(
-            &mut world,
-            1,
-            &bypass_body(&format!("npc_{NPC_OID}_Quest {script}")),
-        );
+        bypass_from_open_page(&mut world, 1, &format!("npc_{NPC_OID}_Quest {script}"));
 
         let html = drain(&mut rx)
             .iter()
@@ -1460,11 +1364,7 @@ fn alliance_master_talk_opens_the_menu_without_a_clan() {
     );
     drain(&mut rx);
 
-    handle_request_bypass_to_server(
-        &mut world,
-        1,
-        &bypass_body(&format!("npc_{NPC_OID}_Quest AllianceMaster")),
-    );
+    bypass_from_open_page(&mut world, 1, &format!("npc_{NPC_OID}_Quest AllianceMaster"));
 
     let html = drain(&mut rx)
         .iter()
@@ -1501,11 +1401,7 @@ fn alliance_master_gates_every_page_but_the_menu_on_having_a_clan() {
             .clan_id = clan_id;
         drain(&mut rx);
 
-        handle_request_bypass_to_server(
-            &mut world,
-            1,
-            &bypass_body(&format!("npc_{NPC_OID}_Quest AllianceMaster {requested}")),
-        );
+        bypass_from_open_page(&mut world, 1, &format!("npc_{NPC_OID}_Quest AllianceMaster {requested}"));
 
         let html = drain(&mut rx)
             .iter()
@@ -1539,7 +1435,7 @@ fn alliance_master_pages_exist_in_dist() {
 
 /// Talk to a village master and return the html it opens.
 fn talk_page(world: &mut World, rx: &mut Rx, script: &str) -> String {
-    handle_request_bypass_to_server(world, 1, &bypass_body(&format!("npc_{NPC_OID}_Quest {script}")));
+    bypass_from_open_page(world, 1, &format!("npc_{NPC_OID}_Quest {script}"));
     drain(rx).iter().find_map(|p| decode_npc_html(p)).unwrap_or_default()
 }
 
@@ -1571,7 +1467,7 @@ fn dark_elf_change1_plays_the_fanfare() {
     set_level_race_class(&mut world, 3001, 20, 2, 31); // Dark Fighter
     inventory::add_inventory_item(&mut world, 3001, 1244, 1);
     drain(&mut rx);
-    handle_request_bypass_to_server(&mut world, 1, &bypass_body(&format!("npc_{NPC_OID}_Quest DarkElfChange1 0")));
+    bypass_from_open_page(&mut world, 1, &format!("npc_{NPC_OID}_Quest DarkElfChange1 0"));
     let pkts = drain(&mut rx);
     assert_eq!(world.objects.get_component::<Player>(&3001).unwrap().class_id, 32, "Palus Knight");
     assert_eq!(item_count(&world, 3001, 8869), 15);

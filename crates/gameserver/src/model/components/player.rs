@@ -162,11 +162,9 @@ pub struct LotoPicks(pub [i32; 5]);
 pub struct RaceTicket(pub [i32; 2]);
 
 /// Object id of the last NPC this player clicked/talked to (Java
-/// `Player._lastFolkNpc`, set by `NpcAction.action`). Bare (non-`npc_`-
-/// prefixed) HTML bypasses like `Quest ClanMaster 9000-02.htm` resolve their
-/// NPC through this — Java uses the `validateHtmlAction` origin id there,
-/// which we don't port (see `game_loop/client/bypass.rs`); the distance re-check at
-/// use time is the guard either way. Player-only.
+/// `Player._lastFolkNpc`, set by `NpcAction.action`). A bare
+/// `Script <Name> <event>` bypass runs at this NPC when it is still in reach,
+/// like CT_0 `Player.processScriptEvent`. Player-only.
 #[derive(Component, Debug, Clone, Copy, PartialEq, Eq)]
 pub struct LastFolkNpc(pub i32);
 

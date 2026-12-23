@@ -1,9 +1,7 @@
 //! Result rendering: `Quest.showResult` / `showHtmlFile` / `getHtm`.
 
 use super::QuestScript;
-use crate::game_loop::helpers::send_action_failed;
-use crate::game_loop::helpers::send_to_client;
-use crate::network::server_packets;
+use crate::game_loop::helpers::{send_action_failed, send_npc_html};
 use crate::world::World;
 use std::sync::Arc;
 use tracing::warn;
@@ -28,11 +26,7 @@ pub(super) fn show_result(
             .replace("%objectId%", &npc_oid.to_string())
             .replace("%playername%", &player_name)
             .replace("%questname%", script.name());
-        send_to_client(
-            world,
-            client_id,
-            server_packets::npc_html_message(npc_oid, &content),
-        );
+        send_npc_html(world, client_id, npc_oid, &content);
         send_action_failed(world, client_id);
     } else {
         // `player.sendMessage(res)`.
@@ -67,11 +61,7 @@ pub(super) fn show_html_file(
     // Interlude has no quest-window html packet: everything is an
     // `NpcHtmlMessage`.
     let _ = quest_window;
-    send_to_client(
-        world,
-        client_id,
-        server_packets::npc_html_message(npc_oid, &content),
-    );
+    send_npc_html(world, client_id, npc_oid, &content);
     send_action_failed(world, client_id);
 }
 
@@ -139,11 +129,7 @@ pub(super) fn no_quest_html(world: &World, viewer_oid: i32) -> String {
 pub(super) fn send_no_quest_html(world: &mut World, client_id: u32, npc_oid: i32) {
     let viewer = world.player_oid(client_id).unwrap_or(0);
     let content = no_quest_html(world, viewer).replace("%objectId%", &npc_oid.to_string());
-    send_to_client(
-        world,
-        client_id,
-        server_packets::npc_html_message(npc_oid, &content),
-    );
+    send_npc_html(world, client_id, npc_oid, &content);
 }
 
 pub(super) fn player_name_of_client(world: &World, client_id: u32) -> String {

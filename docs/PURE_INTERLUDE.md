@@ -865,6 +865,18 @@ history (`_match`), the rest of `Hero.java` (diary loading and reset, words
 saved on shutdown, boss kills in the diary, all-time `heroes` rows, hero
 items taken at the round end) and dropped `olympiad_nobles.competitions_done_week`.
 
+## Sent-link validation
+
+CT_0's html action cache is ported (`game_loop::helpers::html`): every page
+records its `bypass` and `link` actions per window (npc, item, tutorial,
+community board), and `RequestBypassToServer` / `RequestLinkHtml` accept only
+an action of an open page, while the object that showed the page is within
+`INTERACTION_DISTANCE`. Commands a client sends without a page
+(`_possibleNonHtmlCommands`) skip the check. The tutorial packets are not
+validated (as in CT_0). `HtmlActionCacheDebug` logs the
+recorded actions. The cache lives on the in-game session, so a relog starts
+empty.
+
 ## Engine follow-ups (not done here)
 
 Found while moving the tests; each is a CT_0 rule the engine does not have yet:

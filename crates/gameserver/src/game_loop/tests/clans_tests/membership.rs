@@ -16,11 +16,7 @@ fn clan_create_guards_and_success() {
     drain_db(&mut db_rx);
 
     let create = |world: &mut World, client: u32, name: &str| {
-        handle_request_bypass_to_server(
-            world,
-            client,
-            &bypass_body(&format!("npc_{NPC_OID}_Script ClanMaster create_clan {name}")),
-        );
+        bypass_from_open_page(world, client, &format!("npc_{NPC_OID}_Script ClanMaster create_clan {name}"));
     };
 
     // No name typed.
@@ -172,7 +168,7 @@ fn clan_master_dialog_gates_on_leadership() {
     };
 
     // Talk → the root menu (ClanMaster id -1 ⇒ plain NpcHtmlMessage).
-    handle_request_bypass_to_server(&mut world, 1, &bypass_body("Quest ClanMaster"));
+    bypass_from_open_page(&mut world, 1, "Quest ClanMaster");
     let pkts = drain(&mut rx);
     let html = pkts
         .iter()
@@ -181,7 +177,7 @@ fn clan_master_dialog_gates_on_leadership() {
     assert_eq!(html, page("9000-01.htm"));
 
     // Leader-gated page as a non-leader → the -no variant.
-    handle_request_bypass_to_server(&mut world, 1, &bypass_body("Quest ClanMaster 9000-03.htm"));
+    bypass_from_open_page(&mut world, 1, "Quest ClanMaster 9000-03.htm");
     let html = drain(&mut rx)
         .iter()
         .find_map(|p| decode_npc_html(p))
@@ -194,7 +190,7 @@ fn clan_master_dialog_gates_on_leadership() {
         .get_component_mut::<Player>(&3001)
         .unwrap()
         .clan_leader = true;
-    handle_request_bypass_to_server(&mut world, 1, &bypass_body("Quest ClanMaster 9000-03.htm"));
+    bypass_from_open_page(&mut world, 1, "Quest ClanMaster 9000-03.htm");
     let html = drain(&mut rx)
         .iter()
         .find_map(|p| decode_npc_html(p))
@@ -615,11 +611,7 @@ fn clan_dissolve_and_recover() {
     drain_db(&mut db_rx);
 
     let bypass = |world: &mut World, client: u32, verb: &str| {
-        handle_request_bypass_to_server(
-            world,
-            client,
-            &bypass_body(&format!("npc_{NPC_OID}_Script {verb}")),
-        );
+        bypass_from_open_page(world, client, &format!("npc_{NPC_OID}_Script {verb}"));
     };
 
     // A non-leader asking for dissolution.
@@ -707,11 +699,7 @@ fn delegated_leader_transfer() {
     drain_db(&mut db_rx);
 
     let bypass = |world: &mut World, client: u32, cmd: &str| {
-        handle_request_bypass_to_server(
-            world,
-            client,
-            &bypass_body(&format!("npc_{NPC_OID}_Script {cmd}")),
-        );
+        bypass_from_open_page(world, client, &format!("npc_{NPC_OID}_Script {cmd}"));
     };
 
     // Non-leader.
