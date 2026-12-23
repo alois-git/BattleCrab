@@ -160,7 +160,7 @@ fn the_death_of_core_opens_the_way_out_for_15_minutes() {
     let (x, y, z) = crate::game_loop::space::position::pos_of(&world, cube).unwrap();
     crate::game_loop::death::teleport_player(&mut world, PLAYER, x, y, z);
     let link = format!("npc_{cube}_Script Core TELEPORT ground");
-    handle_request_bypass_to_server(&mut world, CID, &bypass_body(&link));
+    bypass_from_open_page(&mut world, CID, &link);
     let (x, y, _) = crate::game_loop::space::position::pos_of(&world, PLAYER).unwrap();
     assert_eq!((x, y), (17253, 114232));
 

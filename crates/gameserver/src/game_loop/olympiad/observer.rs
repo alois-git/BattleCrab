@@ -2,7 +2,7 @@
 //! spectator flags.
 
 use super::matches::{STADIUMS, olympiad_user_info};
-use crate::game_loop::helpers::send_sm_bare_to_client;
+use crate::game_loop::helpers::{send_npc_html, send_sm_bare_to_client};
 use crate::game_loop::helpers::send_to_client;
 use crate::game_loop::space::position::pos_of;
 use crate::model::components::player::OlympiadObserver;
@@ -47,7 +47,7 @@ pub(crate) fn send_match_list(world: &World, client_id: u32) {
             .replace(&format!("%state{arena_id}%"), state)
             .replace(&format!("%players{arena_id}%"), &players);
     }
-    send_to_client(world, client_id, sp::npc_html_message(0, &html));
+    send_npc_html(world, client_id, 0, &html);
 }
 
 /// CT_0 `Olympiad.addSpectator` + `handleSpectatorEnter`: put the viewer in

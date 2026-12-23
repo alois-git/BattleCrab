@@ -65,19 +65,16 @@ fn last_html(pkts: &[Vec<u8>]) -> Option<String> {
 /// (`npc_<oid>_Script <Name>`); the served html, if any.
 fn talk(world: &mut World, rx: &mut Rx, npc_oid: i32, quest: &str) -> Option<String> {
     drain(rx);
-    handle_request_bypass_to_server(
-        world,
-        1,
-        &bypass_body(&format!("npc_{npc_oid}_Script {quest}")),
-    );
+    bypass_from_open_page(world, 1, &format!("npc_{npc_oid}_Script {quest}"));
     last_html(&drain(rx))
 }
 
 /// A quest-page button: the bare `Script <Name> <event>` bypass, routed to
-/// the last NPC talked to.
+/// the last NPC talked to. Taken as offered: the quest tests drive the
+/// script's own gates and often skip the pages that carry no state.
 fn event(world: &mut World, rx: &mut Rx, quest: &str, ev: &str) -> Option<String> {
     drain(rx);
-    handle_request_bypass_to_server(world, 1, &bypass_body(&format!("Script {quest} {ev}")));
+    bypass_from_open_page(world, 1, &format!("Script {quest} {ev}"));
     last_html(&drain(rx))
 }
 

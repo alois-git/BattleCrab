@@ -19,7 +19,7 @@
 
 use crate::game_loop::character::inventory;
 use crate::game_loop::clans::clan_of_or_zero;
-use crate::game_loop::helpers::{is_dead, send_message, send_to_client};
+use crate::game_loop::helpers::{is_dead, send_message, send_npc_html, send_to_client};
 use tracing::warn;
 
 use crate::data::item_data::ADENA_ID;
@@ -265,11 +265,7 @@ pub(crate) fn show_teleport_list(
     )
     .unwrap_or_else(|| "<html><body>%locations%</body></html>".to_string())
     .replace("%locations%", &buttons);
-    send_to_client(
-        world,
-        client_id,
-        server_packets::npc_html_message(npc_object_id, &html),
-    );
+    send_npc_html(world, client_id, npc_object_id, &html);
 }
 
 /// `TeleportHolder.doTeleport`: validate, charge the fee, and teleport.
@@ -384,11 +380,7 @@ pub(crate) fn send_teleporter_html(world: &World, client_id: u32, npc_object_id:
     .unwrap_or_else(|| "<html><body>My Text is missing:<br></body></html>".to_string())
     .replace("%objectId%", &npc_object_id.to_string())
     .replace("%npcname%", &name);
-    send_to_client(
-        world,
-        client_id,
-        server_packets::npc_html_message(npc_object_id, &html),
-    );
+    send_npc_html(world, client_id, npc_object_id, &html);
 }
 
 /// `Player.isNoble()` — nobless gates the `NOBLESS` teleport lists.

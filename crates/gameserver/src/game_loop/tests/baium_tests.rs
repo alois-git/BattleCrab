@@ -91,7 +91,7 @@ fn click(world: &mut World, npc_oid: i32, event: &str) {
     let place = place_of(world, npc_oid);
     move_player(world, PLAYER, place);
     let link = format!("npc_{npc_oid}_Script Baium {event}");
-    handle_request_bypass_to_server(world, CID, &bypass_body(&link));
+    bypass_from_open_page(world, CID, &link);
 }
 
 fn hit(world: &mut World, player: i32, npc: i32, npc_id: i32) {

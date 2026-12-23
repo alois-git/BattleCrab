@@ -20,16 +20,8 @@ fn q404_world() -> (World, UnboundedReceiver<bytes::Bytes>) {
     let mut rx = ingame_player(&mut world, 1, 3001, 0, 0, 0);
     set_level_class(&mut world, 3001, 19, 10); // Mage
     drain_db(&mut db_rx);
-    handle_request_bypass_to_server(
-        &mut world,
-        1,
-        &bypass_body(&format!("npc_{NPC_OID}_Quest {Q404}")),
-    );
-    handle_request_bypass_to_server(
-        &mut world,
-        1,
-        &bypass_body(&format!("npc_{NPC_OID}_Quest {Q404} 30391-08.htm")),
-    );
+    bypass_from_open_page(&mut world, 1, &format!("npc_{NPC_OID}_Quest {Q404}"));
+    bypass_from_open_page(&mut world, 1, &format!("npc_{NPC_OID}_Quest {Q404} 30391-08.htm"));
     drain(&mut rx);
     (world, rx)
 }
@@ -57,7 +49,7 @@ fn quest_window_drops_a_finished_quest_with_nothing_to_say() {
     drain(&mut rx);
 
     // The bare `Quest` bypass — the "Quest" link on Parina's chat window.
-    handle_request_bypass_to_server(&mut world, 1, &bypass_body(&format!("npc_{NPC_OID}_Quest")));
+    bypass_from_open_page(&mut world, 1, &format!("npc_{NPC_OID}_Quest"));
 
     let html = drain(&mut rx)
         .iter()
@@ -84,7 +76,7 @@ fn quest_window_probe_does_not_consume_the_turn_in_items() {
     drain(&mut rx);
 
     // The bare `Quest` bypass probes every quest at Parina, then talks.
-    handle_request_bypass_to_server(&mut world, 1, &bypass_body(&format!("npc_{NPC_OID}_Quest")));
+    bypass_from_open_page(&mut world, 1, &format!("npc_{NPC_OID}_Quest"));
 
     let html = drain(&mut rx)
         .iter()

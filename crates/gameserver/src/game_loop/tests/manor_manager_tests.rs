@@ -73,20 +73,12 @@ fn the_manager_greets_and_explains() {
     let mut market = market();
     assert_eq!(talk(&mut market), Some(page("manager.htm")));
     drain(&mut market.rx);
-    handle_request_bypass_to_server(
-        &mut market.world,
-        1,
-        &bypass_body("Script ManorManager manager-help-02.htm"),
-    );
+    bypass_from_open_page(&mut market.world, 1, "Script ManorManager manager-help-02.htm");
     assert_eq!(
         served_html(&mut market.rx),
         Some(page("manager-help-02.htm"))
     );
-    handle_request_bypass_to_server(
-        &mut market.world,
-        1,
-        &bypass_body("Script ManorManager manager-lord.htm"),
-    );
+    bypass_from_open_page(&mut market.world, 1, "Script ManorManager manager-lord.htm");
     assert_eq!(served_html(&mut market.rx), None);
 }
 

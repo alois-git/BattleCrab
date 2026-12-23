@@ -560,11 +560,7 @@ fn own_as_leader(world: &mut World, castle_id: i32, clan_id: i32) {
 }
 
 fn chamberlain(world: &mut World, event: &str) {
-    handle_request_bypass_to_server(
-        world,
-        1,
-        &bypass_body(&format!("npc_701_Quest CastleChamberlain {event}")),
-    );
+    bypass_from_open_page(world, 1, &format!("npc_701_Quest CastleChamberlain {event}"));
 }
 
 /// **Deposit then withdraw through the chamberlain.** The adena moves both

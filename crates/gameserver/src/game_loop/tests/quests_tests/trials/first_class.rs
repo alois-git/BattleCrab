@@ -326,6 +326,20 @@ fn q00214_trial_of_the_scholar() {
     assert!(quest_completed(&w, PLAYER, Q));
 }
 
+/// `30461-09.htm` jumps from Mirien's second sigil to cond 19. At cond 1 no
+/// page of hers offers it, so the bypass is refused before the script runs.
+#[test]
+fn q00214_mirien_step_skip_at_cond_1_is_refused() {
+    const Q: &str = "Q00214_TrialOfTheScholar";
+    let (mut w, mut rx, n) = setup(36, &quest_rows(&(2675..=2720).collect::<Vec<_>>()), &[30461]);
+    seed_started(&mut w, PLAYER, Q, 1);
+    let page = talk(&mut w, &mut rx, n[0], Q).expect("Mirien answers");
+    assert!(!page.contains("30461-09.htm"));
+    handle_request_bypass_to_server(&mut w, 1, &bypass_body(&format!("Script {Q} 30461-09.htm")));
+    assert_eq!(quest_cond(&w, PLAYER, Q), Some(1));
+    assert_eq!(last_html(&drain(&mut rx)), None);
+}
+
 /// CT_0 dead end, kept: with scripture chapters 1–3 already held on the first
 /// visit, Casian shows `30612-02.htm`, whose `30612-04.htm` needs cond 27 —
 /// which only `30612-01.htm` sets.

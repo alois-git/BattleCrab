@@ -65,8 +65,7 @@ impl QuestScript for ValakasTeleporters {
         Some(page.to_string())
     }
 
-    /// Each NPC answers only the link on its own page. CT_0 does not check this
-    /// here, because it accepts only links it has sent.
+    /// Each NPC answers only the link on its own page.
     fn on_event(&self, ctx: &mut QuestCtx, event: &str) -> Option<String> {
         let page = match (ctx.npc_id, event) {
             (KLEIN, "ENTER") => enter_hall_of_flames(ctx),

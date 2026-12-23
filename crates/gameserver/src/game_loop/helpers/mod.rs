@@ -8,10 +8,17 @@
 //! `helpers` look like the home of something it does not own — `ms_to_ticks`
 //! belongs to `crate::scheduler`, `npc_say` to `npc::say`, and so on.
 
+mod html;
 mod lookup;
 mod send;
 mod vitals;
 
+#[cfg(test)]
+pub(crate) use html::allow_html_action_for_test;
+pub(crate) use html::{
+    record_html_actions, send_item_html, send_npc_html, send_npc_html_to_player,
+    send_npc_html_unvalidated, send_tutorial_close, send_tutorial_html, validate_html_action,
+};
 pub(crate) use lookup::{
     class_level, client_for_player, format_amount, instance_of, is_gm, is_playable, level_of,
     maybe_object_name, nth_arg, object_name, player, player_name, player_name_or_empty, player_of,

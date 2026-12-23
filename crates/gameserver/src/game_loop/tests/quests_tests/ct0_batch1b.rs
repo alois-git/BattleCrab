@@ -217,11 +217,7 @@ fn q00021_page_chat() {
     seed_started(&mut world, PLAYER, Q21, 2);
     talk(&mut world, &mut rx, NPC_OID, Q21);
     drain(&mut rx);
-    handle_request_bypass_to_server(
-        &mut world,
-        1,
-        &bypass_body(&format!("Script {Q21} 31524-06.htm")),
-    );
+    bypass_from_open_page(&mut world, 1, &format!("Script {Q21} 31524-06.htm"));
     let says = npc_says(&drain(&mut rx));
     assert!(
         says.contains(&format!("My master has instructed me to be your guide, P{PLAYER}.")),
@@ -403,7 +399,7 @@ fn q00022_ghost_of_priest_owner_and_despawn() {
     move_next_to_player(&mut world, ghost);
     assert_eq!(talk(&mut world, &mut rx, ghost, Q22), Some(page(Q22, "31528-01.htm", ghost)));
     drain(&mut rx);
-    handle_request_bypass_to_server(&mut world, 1, &bypass_body(&format!("Script {Q22} 31528-04.htm")));
+    bypass_from_open_page(&mut world, 1, &format!("Script {Q22} 31528-04.htm"));
     assert!(sound_names(&drain(&mut rx)).contains(&"ItemSound.quest_accept".to_string()));
     assert_eq!(
         event(&mut world, &mut rx, Q22, "31528-08.htm"),
@@ -574,7 +570,7 @@ fn q00023_gates_start_and_bookshelf() {
     assert_eq!(quest_cond(&world, PLAYER, Q23), Some(3));
     assert_eq!(talk(&mut world, &mut rx, shelf, Q23), Some(page(Q23, "31526-02.htm", shelf)));
     drain(&mut rx);
-    handle_request_bypass_to_server(&mut world, 1, &bypass_body(&format!("Script {Q23} 31526-05.htm")));
+    bypass_from_open_page(&mut world, 1, &format!("Script {Q23} 31526-05.htm"));
     assert!(sound_names(&drain(&mut rx)).contains(&"ItemSound.quest_itemget".to_string()));
     assert_eq!(item_count(&world, PLAYER, 7148), 1);
     assert_eq!(quest_cond(&world, PLAYER, Q23), Some(3));
@@ -694,7 +690,7 @@ fn q00024_start_and_tombstone() {
     assert_eq!(talk(&mut world, &mut rx, dorian, Q24), Some(page(Q24, "31389-04.htm", dorian)));
 
     drain(&mut rx);
-    handle_request_bypass_to_server(&mut world, 1, &bypass_body(&format!("npc_{tomb}_Script {Q24}")));
+    bypass_from_open_page(&mut world, 1, &format!("npc_{tomb}_Script {Q24}"));
     let pkts = drain(&mut rx);
     assert_eq!(last_html(&pkts), Some(page(Q24, "31531-01.htm", tomb)));
     assert!(sound_names(&pkts).contains(&"AmdSound.d_wind_loot_02".to_string()));

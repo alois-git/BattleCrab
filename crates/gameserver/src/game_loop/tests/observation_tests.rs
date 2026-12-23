@@ -42,11 +42,7 @@ fn tower_world() -> (World, UnboundedReceiver<bytes::Bytes>) {
 }
 
 fn observe(world: &mut World, param: &str) {
-    handle_request_bypass_to_server(
-        world,
-        CID,
-        &bypass_body(&format!("npc_{TOWER_OID}_observe {param}")),
-    );
+    bypass_from_open_page(world, CID, &format!("npc_{TOWER_OID}_observe {param}"));
 }
 
 fn pos_of(world: &World) -> (i32, i32, i32) {
@@ -173,11 +169,7 @@ fn a_bad_index_or_a_non_tower_buys_nothing() {
     // The same command at an ordinary NPC.
     let other = TOWER_OID + 1;
     add_test_npc(&mut world, other, 30001, "Merchant", 70, 0, 0, 0);
-    handle_request_bypass_to_server(
-        &mut world,
-        CID,
-        &bypass_body(&format!("npc_{other}_observe 18")),
-    );
+    bypass_from_open_page(&mut world, CID, &format!("npc_{other}_observe 18"));
     assert!(
         !world.objects.has_component::<Observing>(&PLAYER),
         "only a BroadcastingTower sells seats"

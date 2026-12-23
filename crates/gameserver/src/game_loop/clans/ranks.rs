@@ -11,7 +11,7 @@ use super::send_to_member;
 use super::set_clan_level;
 use crate::db::DbCommand;
 use crate::game_loop::character::inventory;
-use crate::game_loop::helpers::send_to_client;
+use crate::game_loop::helpers::{send_npc_html, send_to_client};
 use crate::game_loop::net::broadcast;
 use crate::game_loop::space::position::maybe_position;
 use crate::game_loop::{clans, helpers};
@@ -251,7 +251,7 @@ fn send_villagemaster_html(world: &World, client_id: u32, file: &str) {
         ),
     )
     .unwrap_or_else(|| "<html><body>My Text is missing:<br></body></html>".to_string());
-    send_to_client(world, client_id, server_packets::npc_html_message(0, &html));
+    send_npc_html(world, client_id, 0, &html);
 }
 
 /// `RequestAcquireSkillInfo`'s PLEDGE branch: the leader clicked a skill in the
@@ -864,13 +864,11 @@ pub(crate) fn handle_cancel_clan_leader_change(
         });
         send_clan_master_html(world, client_id, npc_oid, "9000-07-canceled.htm");
     } else {
-        send_to_client(
+        send_npc_html(
             world,
             client_id,
-            server_packets::npc_html_message(
-                npc_oid,
-                "<html><body>You don't have clan leader delegation applications submitted yet!</body></html>",
-            ),
+            npc_oid,
+            "<html><body>You don't have clan leader delegation applications submitted yet!</body></html>",
         );
     }
 }
@@ -888,11 +886,7 @@ fn send_clan_master_html(world: &World, client_id: u32, npc_oid: i32, file: &str
     )
     .unwrap_or_else(|| "<html><body>My Text is missing:<br></body></html>".to_string())
     .replace("%objectId%", &npc_oid.to_string());
-    send_to_client(
-        world,
-        client_id,
-        server_packets::npc_html_message(npc_oid, &html),
-    );
+    send_npc_html(world, client_id, npc_oid, &html);
 }
 
 // --- G18 slice 4: clan wars ------------------------------------------------

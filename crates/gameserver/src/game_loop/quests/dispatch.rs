@@ -6,6 +6,7 @@ use super::QuestScript;
 use super::no_quest_html;
 use super::send_no_quest_html;
 use super::show_result;
+use crate::game_loop::helpers::send_npc_html;
 use crate::game_loop::{helpers, npc};
 
 use crate::model::components::player::LastFolkNpc;
@@ -190,11 +191,7 @@ fn show_quest_choose_window(
     }
     sb.push_str("</body></html>");
     let content = sb.replace("%objectId%", &npc_oid.to_string());
-    helpers::send_to_client(
-        world,
-        client_id,
-        server_packets::npc_html_message(npc_oid, &content),
-    );
+    send_npc_html(world, client_id, npc_oid, &content);
 }
 
 /// CT_0 `ScriptLink.showQuestWindow(player, npc, questId)`: the inventory
@@ -239,11 +236,7 @@ fn show_quest_window(
             format!("{}data/html/fullquest.html", world.data.root),
         )
         .unwrap_or_default();
-        helpers::send_to_client(
-            world,
-            client_id,
-            server_packets::npc_html_message(npc_oid, &html),
-        );
+        send_npc_html(world, client_id, npc_oid, &html);
         return;
     }
     world.objects.add_components(&player, LastFolkNpc(npc_oid));
@@ -644,10 +637,12 @@ pub(crate) fn notify_enter_zone(world: &mut World, player: i32, zone_id: i32) {
 }
 
 /// The tutorial window's `bypass`/`link` press (`RequestTutorialPassCmdToServer`
-/// 0x86 / `RequestTutorialLinkHtml` 0x85): `tutorial_close` closes the window
-/// (Java's `TutorialClose` bypass handler), a `Quest <Name> <event>` command
-/// fires the quest event with **no NPC** (this is Java's `OnPlayerBypass`
-/// path — the tutorial window has no folk NPC behind it).
+/// 0x86 / `RequestTutorialLinkHtml` 0x85). CT_0 looks the command up in the
+/// bypass handlers, else hands it to Q255 as an event: `tutorial_close` /
+/// `close` shut the window, `Script <Name> <event>` runs at the last folk NPC
+/// when the player is still next to it, and anything else (the tutorial
+/// pages' `link TEnn`) goes to Q255. CT_0 does not validate these against the
+/// tutorial page, so no quest but Q255 may run here without an NPC in reach.
 pub(crate) fn handle_tutorial_bypass(world: &mut World, client_id: u32, bypass: &str) {
     let Some(player) = world.player_oid(client_id) else {
         return;
@@ -655,22 +650,12 @@ pub(crate) fn handle_tutorial_bypass(world: &mut World, client_id: u32, bypass: 
     let bypass = bypass.trim();
     // CT_0 `RequestTutorialLinkHtml`: a `close` link shuts the window.
     if bypass == "tutorial_close" || bypass.eq_ignore_ascii_case("close") {
-        helpers::send_to_client(world, client_id, server_packets::tutorial_close_html());
+        helpers::send_tutorial_close(world, client_id);
         return;
     }
     if bypass.starts_with("Script ") {
-        // CT_0's `ScriptLink` bypass handler, which runs the event at the last
-        // folk NPC when the player is still next to it.
         crate::game_loop::client::bypass::script_link_on_last_folk_npc(world, client_id, player, bypass);
-    } else if let Some(rest) = bypass.strip_prefix("Quest ") {
-        let (name, event) = match rest.split_once(' ') {
-            Some((n, e)) => (n, e.trim()),
-            None => (rest, ""),
-        };
-        process_quest_event(world, client_id, player, 0, name, event);
     } else {
-        // CT_0: a bypass no handler owns goes to Q255 as an event (the
-        // tutorial pages' `link TEnn`).
         notify_tutorial_event(world, player, bypass);
     }
 }

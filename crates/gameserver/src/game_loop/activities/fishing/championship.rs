@@ -3,11 +3,12 @@
 //! claim their reward from a Fisherman the week after.
 
 use crate::db::DbCommand;
+use crate::game_loop::helpers::send_npc_html_to_player;
 use crate::game_loop::helpers::{
-    player_name_or_empty, send_sm_bare_to_player, send_sm_to_player, send_to_player,
+    player_name_or_empty, send_sm_bare_to_player, send_sm_to_player,
 };
 use crate::game_loop::upkeep::global_vars;
-use crate::network::server_packets::{self as sp, SmParam, sm_ids};
+use crate::network::server_packets::{SmParam, sm_ids};
 use crate::scheduler::{ScheduledTask, ms_to_ticks};
 use crate::world::World;
 
@@ -324,14 +325,14 @@ pub(crate) fn show_mid_result(world: &mut World, player: i32) {
     let tick = world.tick;
     if world.fish_championship.need_refresh(tick) {
         let html = read_page(world, player, "fish_event003.htm");
-        send_to_player(world, player, sp::npc_html_message(0, &html));
+        send_npc_html_to_player(world, player, 0, &html);
         world.fish_championship.refresh_result(tick);
         return;
     }
     let html = read_page(world, player, "fish_event002.htm")
         .replace("%TABLE%", &table(&world.fish_championship.shown));
     let html = fill_prizes(world, html);
-    send_to_player(world, player, sp::npc_html_message(0, &html));
+    send_npc_html_to_player(world, player, 0, &html);
 }
 
 /// Java `showChampScreen`: last week's winners. The page is sent with no
@@ -344,7 +345,7 @@ pub(crate) fn show_champ_screen(world: &mut World, player: i32, npc_oid: i32) {
     let html = fill_prizes(world, html)
         .replace("%refresh%", &remaining_min.to_string())
         .replace("%objectId%", &npc_oid.to_string());
-    send_to_player(world, player, sp::npc_html_message(0, &html));
+    send_npc_html_to_player(world, player, 0, &html);
 }
 
 /// Java `getReward`: a winner's prize, once.
@@ -377,6 +378,6 @@ pub(crate) fn get_reward(world: &mut World, player: i32) {
             &[(item, i64::from(count), 0)],
         );
         let html = read_page(world, player, "fish_event_reward001.htm");
-        send_to_player(world, player, sp::npc_html_message(0, &html));
+        send_npc_html_to_player(world, player, 0, &html);
     }
 }

@@ -36,11 +36,7 @@ fn shadow_test_world() -> (World, db::CmdRx) {
 
 /// Talk the desk: `bypass -h npc_<oid>_Quest ShadowWeapons`.
 fn talk_shadow_desk(world: &mut World) {
-    handle_request_bypass_to_server(
-        world,
-        1,
-        &bypass_body(&format!("npc_{NPC_OID}_Quest ShadowWeapons")),
-    );
+    bypass_from_open_page(world, 1, &format!("npc_{NPC_OID}_Quest ShadowWeapons"));
 }
 
 fn mana_of(world: &World, player: i32, item_id: i32) -> Option<i32> {

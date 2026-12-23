@@ -105,8 +105,7 @@ impl Oracle {
     fn link(&mut self, player: i32, command: &str) -> Vec<Vec<u8>> {
         drain(self.rx(player));
         let client_id = MEMBERS.iter().position(|&m| m == player).unwrap() as u32 + 1;
-        let body = bypass_body(&format!("npc_{GUIDE}_{command}"));
-        handle_request_bypass_to_server(&mut self.world, client_id, &body);
+        bypass_from_open_page(&mut self.world, client_id, &format!("npc_{GUIDE}_{command}"));
         drain(self.rx(player))
     }
 

@@ -200,7 +200,7 @@ fn q00004_six_gifts_then_the_club() {
 
     for (k, &giver) in n[1..].iter().enumerate() {
         drain(&mut rx);
-        handle_request_bypass_to_server(&mut world, 1, &bypass_body(&format!("npc_{giver}_Script {Q4}")));
+        bypass_from_open_page(&mut world, 1, &format!("npc_{giver}_Script {Q4}"));
         let pkts = drain(&mut rx);
         // Every giver serves the same 30585-01 page.
         assert_eq!(last_html(&pkts), Some(page(Q4, "30585-01.htm", giver)));

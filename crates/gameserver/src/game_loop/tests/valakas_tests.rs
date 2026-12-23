@@ -69,7 +69,7 @@ fn teleporter(lair: &mut Lair, npc_id: i32, event: &str) -> String {
     let npc = spawn_npc_at(&mut lair.world, npc_id, x, y, z, 0).unwrap();
     drain(&mut lair.rx);
     let link = format!("npc_{npc}_Script ValakasTeleporters {event}");
-    handle_request_bypass_to_server(&mut lair.world, CID, &bypass_body(link.trim()));
+    bypass_from_open_page(&mut lair.world, CID, link.trim());
     let page = served_html(&mut lair.rx).unwrap_or_default();
     let region = crate::game_loop::space::position::region_cell_of(&lair.world, npc).unwrap();
     crate::game_loop::npc::despawn_npc(&mut lair.world, npc, region);

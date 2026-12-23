@@ -89,7 +89,7 @@ fn bypass(dion: &mut Dion, cid: u32, npc_id: i32, event: &str) -> String {
     let npc = npc(&mut dion.world, npc_id);
     drain(rx_of(dion, cid));
     let link = format!("npc_{npc}_Script Race {event}");
-    handle_request_bypass_to_server(&mut dion.world, cid, &bypass_body(&link));
+    bypass_from_open_page(&mut dion.world, cid, &link);
     served_html(rx_of(dion, cid)).unwrap_or_default()
 }
 

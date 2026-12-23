@@ -8,7 +8,7 @@ use crate::model::olympiad::HeroFight;
 use super::HERO_SOCIAL_ACTION;
 use crate::db::DbCommand;
 use crate::db::HeroRow;
-use crate::game_loop::helpers::send_to_client;
+use crate::game_loop::helpers::{send_npc_html, send_npc_html_unvalidated, send_to_client};
 use crate::game_loop::net::broadcast;
 use crate::model::Player;
 use crate::network::server_packets as sp;
@@ -403,7 +403,7 @@ pub(crate) fn show_hero_diary(world: &mut World, client_id: u32, args: &str) {
         .replace("%list%", &list)
         .replace("%buttprev%", &prev)
         .replace("%buttnext%", &next);
-    send_to_client(world, client_id, sp::npc_html_message(0, &html));
+    send_npc_html_unvalidated(world, client_id, &html);
 }
 
 /// Java `Hero.showHeroFights` (`_match?class=<classId>&page=<n>`): the
@@ -479,7 +479,7 @@ pub(crate) fn show_hero_fights(world: &mut World, client_id: u32, args: &str) {
         .replace("%win%", &wins.to_string())
         .replace("%draw%", &draws.to_string())
         .replace("%loos%", &losses.to_string());
-    send_to_client(world, client_id, sp::npc_html_message(0, &html));
+    send_npc_html(world, client_id, 0, &html);
 }
 
 /// Format one diary entry's action (Java `showHeroDiary`'s three `ACTION_*`

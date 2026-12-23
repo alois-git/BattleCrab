@@ -2,6 +2,7 @@
 //! links of `handlers/bypass/npc/Festival`).
 
 use crate::game_loop::character::inventory;
+use crate::game_loop::helpers::send_npc_html;
 use crate::game_loop::helpers;
 use crate::game_loop::party;
 use crate::model::Player;
@@ -367,11 +368,7 @@ fn show_high_scores(world: &mut World, talk: &Talk) -> bool {
         "<a action=\"bypass -h npc_{}_Chat 0\">Go back.</a></body></html>",
         talk.npc
     ));
-    helpers::send_to_client(
-        world,
-        talk.client_id,
-        server_packets::npc_html_message(talk.npc, &html),
-    );
+    send_npc_html(world, talk.client_id, talk.npc, &html);
     true
 }
 
@@ -470,11 +467,7 @@ fn show_page(world: &World, talk: &Talk, value: i32, suffix: Option<&str>, descr
             .replace("%greenStoneNeeded%", &talk.guide.green_stones.to_string())
             .replace("%redStoneNeeded%", &talk.guide.red_stones.to_string());
     }
-    helpers::send_to_client(
-        world,
-        talk.client_id,
-        server_packets::npc_html_message(talk.npc, &html),
-    );
+    send_npc_html(world, talk.client_id, talk.npc, &html);
     helpers::send_to_client(world, talk.client_id, server_packets::action_failed());
 }
 

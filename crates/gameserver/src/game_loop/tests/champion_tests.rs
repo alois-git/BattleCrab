@@ -618,16 +618,8 @@ fn a_champion_multiplies_the_quest_item_payout() {
             .get_component_mut::<Player>(&PLAYER)
             .unwrap()
             .level = 65;
-        handle_request_bypass_to_server(
-            &mut world,
-            1,
-            &bypass_body(&format!("npc_{NPC_OID}_Quest {quest}")),
-        );
-        handle_request_bypass_to_server(
-            &mut world,
-            1,
-            &bypass_body(&format!("npc_{NPC_OID}_Quest {quest} 30312-04.htm")),
-        );
+        bypass_from_open_page(&mut world, 1, &format!("npc_{NPC_OID}_Quest {quest}"));
+        bypass_from_open_page(&mut world, 1, &format!("npc_{NPC_OID}_Quest {quest} 30312-04.htm"));
         assert_eq!(quest_cond(&world, PLAYER, quest), Some(1), "quest started");
 
         let mob = NPC_OID + 1;
@@ -675,16 +667,8 @@ fn the_quest_item_multiplier_respects_the_master_gate() {
         .get_component_mut::<Player>(&PLAYER)
         .unwrap()
         .level = 65;
-    handle_request_bypass_to_server(
-        &mut world,
-        1,
-        &bypass_body(&format!("npc_{NPC_OID}_Quest {quest}")),
-    );
-    handle_request_bypass_to_server(
-        &mut world,
-        1,
-        &bypass_body(&format!("npc_{NPC_OID}_Quest {quest} 30312-04.htm")),
-    );
+    bypass_from_open_page(&mut world, 1, &format!("npc_{NPC_OID}_Quest {quest}"));
+    bypass_from_open_page(&mut world, 1, &format!("npc_{NPC_OID}_Quest {quest} 30312-04.htm"));
 
     let mob = NPC_OID + 1;
     add_test_npc(&mut world, mob, KELTIR, "Monster", 65, 30, 0, 0);

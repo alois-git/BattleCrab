@@ -15,11 +15,7 @@ fn teleporter_list_shows_fee_only_above_free_level() {
         .get_component_mut::<Player>(&3001)
         .unwrap()
         .level = 45;
-    handle_request_bypass_to_server(
-        &mut world,
-        1,
-        &bypass_body(&format!("npc_{NPC_OID}_showTeleports")),
-    );
+    bypass_from_open_page(&mut world, 1, &format!("npc_{NPC_OID}_showTeleports"));
     let pkts = drain(&mut rx);
     let html = pkts
         .iter()
@@ -45,11 +41,7 @@ fn teleporter_list_shows_fee_only_above_free_level() {
         .get_component_mut::<Player>(&3001)
         .unwrap()
         .level = 30;
-    handle_request_bypass_to_server(
-        &mut world,
-        1,
-        &bypass_body(&format!("npc_{NPC_OID}_showTeleports")),
-    );
+    bypass_from_open_page(&mut world, 1, &format!("npc_{NPC_OID}_showTeleports"));
     let pkts = drain(&mut rx);
     let html = pkts
         .iter()
@@ -77,11 +69,7 @@ fn teleporter_charges_fee_and_teleports() {
         .get_component_mut::<Player>(&3001)
         .unwrap()
         .level = 45;
-    handle_request_bypass_to_server(
-        &mut world,
-        1,
-        &bypass_body(&format!("npc_{NPC_OID}_teleport NORMAL 0")),
-    );
+    bypass_from_open_page(&mut world, 1, &format!("npc_{NPC_OID}_teleport NORMAL 0"));
     let pkts = drain(&mut rx);
     assert_eq!(adena_of(&world, 3001), 600, "9400 adena fee charged");
     assert!(
@@ -93,11 +81,7 @@ fn teleporter_charges_fee_and_teleports() {
 
     // Free: level 1 ≤ 40 → no charge.
     let (mut world, mut rx) = teleporter_world(10_000);
-    handle_request_bypass_to_server(
-        &mut world,
-        1,
-        &bypass_body(&format!("npc_{NPC_OID}_teleport NORMAL 0")),
-    );
+    bypass_from_open_page(&mut world, 1, &format!("npc_{NPC_OID}_teleport NORMAL 0"));
     drain(&mut rx);
     assert_eq!(
         adena_of(&world, 3001),
@@ -114,11 +98,7 @@ fn teleporter_charges_fee_and_teleports() {
         .get_component_mut::<Player>(&3001)
         .unwrap()
         .level = 45;
-    handle_request_bypass_to_server(
-        &mut world,
-        1,
-        &bypass_body(&format!("npc_{NPC_OID}_teleport NORMAL 0")),
-    );
+    bypass_from_open_page(&mut world, 1, &format!("npc_{NPC_OID}_teleport NORMAL 0"));
     let pkts = drain(&mut rx);
     assert!(
         ids_after_opcode(&pkts, server_packets::opcodes::SYSTEM_MESSAGE)
@@ -146,11 +126,7 @@ fn teleporter_rejects_malformed_and_wrong_npc() {
         "teleport NORMAL",
         "teleport NORMAL 0 extra",
     ] {
-        handle_request_bypass_to_server(
-            &mut world,
-            1,
-            &bypass_body(&format!("npc_{NPC_OID}_{cmd}")),
-        );
+        bypass_from_open_page(&mut world, 1, &format!("npc_{NPC_OID}_{cmd}"));
         let pkts = drain(&mut rx);
         assert!(
             !pkts
@@ -182,11 +158,7 @@ fn teleporter_rejects_malformed_and_wrong_npc() {
             }],
         },
     );
-    handle_request_bypass_to_server(
-        &mut world,
-        1,
-        &bypass_body(&format!("npc_{}_teleport NORMAL 0", NPC_OID + 1)),
-    );
+    bypass_from_open_page(&mut world, 1, &format!("npc_{}_teleport NORMAL 0", NPC_OID + 1));
     drain(&mut rx);
     let pos = world.objects.get_component::<Position>(&3001).unwrap();
     assert_eq!(
@@ -387,11 +359,7 @@ fn loc_user_command_reports_region() {
 fn a_subclass_pays_the_teleport_fee() {
     let (mut world, mut rx) = teleporter_world(20_000);
     set_level_class(&mut world, 3001, 20, 0); // below MaxFreeTeleportLevel (40)
-    handle_request_bypass_to_server(
-        &mut world,
-        1,
-        &bypass_body(&format!("npc_{NPC_OID}_teleport NORMAL 0")),
-    );
+    bypass_from_open_page(&mut world, 1, &format!("npc_{NPC_OID}_teleport NORMAL 0"));
     drain(&mut rx);
     assert_eq!(adena_of(&world, 3001), 20_000, "a base class rides free");
 
@@ -408,11 +376,7 @@ fn a_subclass_pays_the_teleport_fee() {
         .get_component_mut::<Player>(&3001)
         .unwrap()
         .class_id = 88;
-    handle_request_bypass_to_server(
-        &mut world,
-        1,
-        &bypass_body(&format!("npc_{NPC_OID}_teleport NORMAL 0")),
-    );
+    bypass_from_open_page(&mut world, 1, &format!("npc_{NPC_OID}_teleport NORMAL 0"));
     drain(&mut rx);
     assert_eq!(
         adena_of(&world, 3001),
@@ -506,11 +470,7 @@ fn a_besieged_destination_is_refused() {
     siege.in_progress = true;
     world.sieges.insert(1, siege);
 
-    handle_request_bypass_to_server(
-        &mut world,
-        1,
-        &bypass_body(&format!("npc_{NPC_OID}_teleport NORMAL 0")),
-    );
+    bypass_from_open_page(&mut world, 1, &format!("npc_{NPC_OID}_teleport NORMAL 0"));
 
     assert!(
         ids_after_opcode(&drain(&mut rx), server_packets::opcodes::SYSTEM_MESSAGE)
@@ -527,11 +487,7 @@ fn the_noble_list_page_gates_on_nobless() {
     let (mut world, mut rx) = teleporter_world(0);
     world.data.root = crate::data::DIST_GAME.to_string();
 
-    handle_request_bypass_to_server(
-        &mut world,
-        1,
-        &bypass_body(&format!("npc_{NPC_OID}_showNoblesSelect")),
-    );
+    bypass_from_open_page(&mut world, 1, &format!("npc_{NPC_OID}_showNoblesSelect"));
     let page = drain(&mut rx)
         .iter()
         .find_map(|p| decode_npc_html(p))
@@ -546,11 +502,7 @@ fn the_noble_list_page_gates_on_nobless() {
         .get_component_mut::<Player>(&3001)
         .unwrap()
         .is_noble = true;
-    handle_request_bypass_to_server(
-        &mut world,
-        1,
-        &bypass_body(&format!("npc_{NPC_OID}_showNoblesSelect")),
-    );
+    bypass_from_open_page(&mut world, 1, &format!("npc_{NPC_OID}_showNoblesSelect"));
     let page = drain(&mut rx)
         .iter()
         .find_map(|p| decode_npc_html(p))

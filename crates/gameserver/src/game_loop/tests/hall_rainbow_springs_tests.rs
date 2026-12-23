@@ -156,7 +156,7 @@ impl Springs {
     fn ask(&mut self, player: i32, npc: i32, event: &str) -> String {
         self.out(player);
         let link = format!("npc_{npc}_Script RainbowSpringsChateau {event}");
-        handle_request_bypass_to_server(&mut self.world, player as u32, &bypass_body(&link));
+        bypass_from_open_page(&mut self.world, player as u32, &link);
         served_html(self.rxs.get_mut(&player).unwrap()).unwrap_or_default()
     }
 

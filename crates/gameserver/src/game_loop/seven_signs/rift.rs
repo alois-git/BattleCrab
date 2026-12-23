@@ -18,6 +18,7 @@ use tracing::{info, warn};
 
 use crate::game_loop::character::inventory;
 use crate::game_loop::combat::death::restart::teleport_player;
+use crate::game_loop::helpers::send_npc_html;
 use crate::game_loop::helpers;
 use crate::game_loop::npc;
 use crate::game_loop::quests::QuestCtx;
@@ -215,11 +216,7 @@ fn show_page(world: &World, talk: &Talk, file: &str, count: Option<i64>) {
     if let Some(count) = count {
         html = html.replace("%count%", &count.to_string());
     }
-    helpers::send_to_client(
-        world,
-        talk.client_id,
-        server_packets::npc_html_message(talk.npc, &html),
-    );
+    send_npc_html(world, talk.client_id, talk.npc, &html);
 }
 
 /// CT_0 `handleCheat`: a rift link used from outside the rift, or a second

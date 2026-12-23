@@ -145,8 +145,7 @@ impl Rift {
     /// A link of the rift post, through the bypass router.
     fn post_link(&mut self, player: i32, command: &str) -> Vec<Vec<u8>> {
         drain(self.rx(player));
-        let body = bypass_body(&format!("npc_{POST}_{command}"));
-        handle_request_bypass_to_server(&mut self.world, Self::client(player), &body);
+        bypass_from_open_page(&mut self.world, Self::client(player), &format!("npc_{POST}_{command}"));
         drain(self.rx(player))
     }
 

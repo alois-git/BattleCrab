@@ -283,7 +283,7 @@ fn a_gatekeeper_takes_the_key_and_opens_his_gate_once() {
     move_to(&mut world, LEADER, ROOM_1);
     let open_gate = |world: &mut World, npc_oid: i32| {
         let link = format!("npc_{npc_oid}_Script FourSepulchers OPEN_GATE");
-        handle_request_bypass_to_server(world, LEADER_CLIENT, &bypass_body(&link));
+        bypass_from_open_page(world, LEADER_CLIENT, &link);
     };
 
     drain(&mut rx[0]);
@@ -315,7 +315,7 @@ fn only_a_gatekeeper_opens_gates() {
     let (mut world, _rx) = sepulcher_world();
     give_item(&mut world, LEADER, CHAPEL_KEY);
     let link = format!("npc_{MANAGER_OID}_Script FourSepulchers OPEN_GATE");
-    handle_request_bypass_to_server(&mut world, LEADER_CLIENT, &bypass_body(&link));
+    bypass_from_open_page(&mut world, LEADER_CLIENT, &link);
     assert_eq!(item_count(&world, LEADER, CHAPEL_KEY), 1);
 }
 

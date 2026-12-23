@@ -3,12 +3,12 @@
 //! `_isIn7sDungeon` checks of `Player`, `SevenSigns.teleLosingCabalFromDungeons`
 //! and the summon check of `SummonRequestHolder`.
 
+use crate::game_loop::helpers::send_npc_html;
 use crate::game_loop::helpers;
 use crate::game_loop::npc::teleporter;
 use crate::model::Player;
 use crate::model::npc::Npc;
 use crate::model::seven_signs::{Cabal, Period, Seal};
-use crate::network::server_packets;
 use crate::world::World;
 
 const SENT_OUT_FOR_VALIDATION: &str = "You have been teleported to the nearest town due to the beginning of the Seal Validation period.";
@@ -118,11 +118,7 @@ fn teleport(world: &mut World, client_id: u32, player: i32, npc: i32, location: 
 fn send_refusal(world: &World, client_id: u32, player: i32, npc: i32, file: &str) {
     let path = format!("{}data/html/seven_signs/{file}", world.data.root);
     let html = crate::data::htm_cache::read_htm_for(world, player, path).unwrap_or_default();
-    helpers::send_to_client(
-        world,
-        client_id,
-        server_packets::npc_html_message(npc, &html),
-    );
+    send_npc_html(world, client_id, npc, &html);
 }
 
 /// Whether a player inside a dungeon has to leave it now: after the

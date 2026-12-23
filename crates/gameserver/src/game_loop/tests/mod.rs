@@ -126,6 +126,7 @@ mod guard_aggro_tests;
 mod healer_trainer_tests;
 mod henna_tests;
 mod hero_voice_tests;
+mod html_action_tests;
 mod ice_queens_castle_tests;
 mod imperial_tomb_rooms_tests;
 mod instance_tests;
@@ -1791,6 +1792,35 @@ fn trainer_beside(world: &mut World, player_oid: i32) {
         &player_oid,
         crate::model::components::player::LastFolkNpc(NPC_OID),
     );
+}
+
+/// Fire `command` as if the page open on client `client_id` offered it, for
+/// tests that drive a handler without building the page that links it. The
+/// page's origin is the NPC an `npc_<id>_` command names, else the player's
+/// last folk NPC, so the interaction range is still checked. The link
+/// validation itself is tested in `html_action_tests`.
+fn bypass_from_open_page(world: &mut World, client_id: u32, command: &str) {
+    let origin = command
+        .strip_prefix("npc_")
+        .and_then(|rest| rest.split('_').next())
+        .and_then(|id| id.parse().ok())
+        .or_else(|| {
+            let player = world.player_oid(client_id)?;
+            world
+                .objects
+                .get_component::<crate::model::components::player::LastFolkNpc>(&player)
+                .map(|&crate::model::components::player::LastFolkNpc(npc)| npc)
+        })
+        .unwrap_or(0);
+    // A command ending in a blank is a typed value left empty, which a page
+    // offers as `<command> $value`.
+    let offered = if command.ends_with(' ') {
+        format!("{command}$")
+    } else {
+        command.to_string()
+    };
+    crate::game_loop::helpers::allow_html_action_for_test(world, client_id, origin, &offered);
+    handle_request_bypass_to_server(world, client_id, &bypass_body(command));
 }
 
 fn bypass_body(command: &str) -> Vec<u8> {

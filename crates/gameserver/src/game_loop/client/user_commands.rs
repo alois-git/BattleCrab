@@ -8,7 +8,7 @@
 //! `/clanpenalty` 100 and `/olympiadstat` 109.
 
 use crate::game_loop::clans::clan_of;
-use crate::game_loop::helpers::{send_message, send_sm_to_client as send_sm};
+use crate::game_loop::helpers::{send_message, send_npc_html, send_sm_to_client as send_sm};
 use crate::game_loop::{helpers, npc, skills};
 
 use crate::model::components::combat::Casting;
@@ -498,7 +498,7 @@ fn siege_status(world: &World, client_id: u32, object_id: i32) {
         .replace("%kill_count%", "0")
         .replace("%death_count%", "0")
         .replace("%member_list%", &rows);
-    helpers::send_to_client(world, client_id, server_packets::npc_html_message(0, &page));
+    send_npc_html(world, client_id, 0, &page);
 }
 
 /// Every online member of `clan_id` with whether they stand in **this castle's**
@@ -580,7 +580,7 @@ fn clan_penalty(world: &World, client_id: u32, object_id: i32) {
 <table width=270 border=0><tr>{rows}</tr></table>\
 <img src=\"L2UI.SquareWhite\" width=270 height=1></center></body></html>"
     );
-    helpers::send_to_client(world, client_id, server_packets::npc_html_message(0, &html));
+    send_npc_html(world, client_id, 0, &html);
 }
 
 /// CT_0 `handlers/chat/commands/user/OlympiadStat` (command 109): the noble's

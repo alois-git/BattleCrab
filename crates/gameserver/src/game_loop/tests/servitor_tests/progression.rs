@@ -567,11 +567,7 @@ fn a_qualifying_pet_evolves_and_keeps_its_experience() {
     drain(&mut rx);
     drain_db(&mut db_rx);
 
-    handle_request_bypass_to_server(
-        &mut world,
-        CID,
-        &bypass_body(&format!("npc_{}_evolve 1", NPC_OID + 30)),
-    );
+    bypass_from_open_page(&mut world, CID, &format!("npc_{}_evolve 1", NPC_OID + 30));
 
     let inv = world.objects.get_component::<Inventory>(&OWNER).unwrap();
     assert_eq!(inv.count_of(WOLF_COLLAR), 0, "the old collar is destroyed");

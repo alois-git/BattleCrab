@@ -285,14 +285,14 @@ const HERBS: [i32; 3] = [3832, 3833, 3834];
 /// What `MEMBER` (client 2) is served talking to `npc_oid`.
 fn member_talk(world: &mut World, rx: &mut Rx, npc_oid: i32, quest: &str) -> Option<String> {
     drain(rx);
-    handle_request_bypass_to_server(world, 2, &bypass_body(&format!("npc_{npc_oid}_Script {quest}")));
+    bypass_from_open_page(world, 2, &format!("npc_{npc_oid}_Script {quest}"));
     last_html(&drain(rx))
 }
 
 /// `MEMBER`'s quest-page button.
 fn member_event(world: &mut World, rx: &mut Rx, quest: &str, ev: &str) -> Option<String> {
     drain(rx);
-    handle_request_bypass_to_server(world, 2, &bypass_body(&format!("Script {quest} {ev}")));
+    bypass_from_open_page(world, 2, &format!("Script {quest} {ev}"));
     last_html(&drain(rx))
 }
 

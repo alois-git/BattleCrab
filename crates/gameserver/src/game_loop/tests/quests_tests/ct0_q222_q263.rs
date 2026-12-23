@@ -2201,11 +2201,7 @@ fn q00258_bring_wolf_pelts_engine_loop() {
     // Talk (CT_0 `ScriptLink`: Lector starts several quests, so the bare
     // link is a chooser; talk to the quest by name): CREATED at level 3 →
     // 30001-02.htm → `NpcHtmlMessage`.
-    handle_request_bypass_to_server(
-        &mut world,
-        1,
-        &bypass_body(&format!("npc_{NPC_OID}_Quest Q00258_BringWolfPelts")),
-    );
+    bypass_from_open_page(&mut world, 1, &format!("npc_{NPC_OID}_Quest Q00258_BringWolfPelts"));
     let pkts = drain(&mut rx);
     assert!(
         pkts.iter()
@@ -2214,13 +2210,7 @@ fn q00258_bring_wolf_pelts_engine_loop() {
     );
 
     // Accept.
-    handle_request_bypass_to_server(
-        &mut world,
-        1,
-        &bypass_body(&format!(
-            "npc_{NPC_OID}_Quest Q00258_BringWolfPelts 30001-03.htm"
-        )),
-    );
+    bypass_from_open_page(&mut world, 1, &format!( "npc_{NPC_OID}_Quest Q00258_BringWolfPelts 30001-03.htm" ));
     let pkts = drain(&mut rx);
     {
         let quests = world
@@ -2335,11 +2325,7 @@ fn q00258_bring_wolf_pelts_engine_loop() {
     // Turn-in: roll 0 → Cotton Shirt + jackpot; pelts destroyed; repeatable exit.
     drain_db(&mut db_rx);
     world.force_roll(0);
-    handle_request_bypass_to_server(
-        &mut world,
-        1,
-        &bypass_body(&format!("npc_{NPC_OID}_Quest Q00258_BringWolfPelts")),
-    );
+    bypass_from_open_page(&mut world, 1, &format!("npc_{NPC_OID}_Quest Q00258_BringWolfPelts"));
     let pkts = drain(&mut rx);
     assert_eq!(inv_count(&world), 0, "pelts destroyed on exit");
     // `takeItems` retires the row with a change-type-3 `InventoryUpdate` entry.
@@ -2374,7 +2360,7 @@ fn q00258_bring_wolf_pelts_engine_loop() {
     // deletes their rows — no per-action DB write.
 
     // Re-talk: the quest is takeable again (CREATED intro window).
-    handle_request_bypass_to_server(&mut world, 1, &bypass_body(&format!("npc_{NPC_OID}_Quest")));
+    bypass_from_open_page(&mut world, 1, &format!("npc_{NPC_OID}_Quest"));
     let pkts = drain(&mut rx);
     assert!(
         pkts.iter()

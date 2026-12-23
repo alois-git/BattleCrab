@@ -100,7 +100,7 @@ fn tomb_with_channel() -> Tomb {
 fn talk(tomb: &mut Tomb) -> String {
     drain(&mut tomb.rx);
     let link = format!("npc_{}_Script Frintezza", tomb.guide);
-    handle_request_bypass_to_server(&mut tomb.world, CID, &bypass_body(&link));
+    bypass_from_open_page(&mut tomb.world, CID, &link);
     served_html(&mut tomb.rx).unwrap_or_default()
 }
 
@@ -252,7 +252,7 @@ fn a_gm_alone_enters_without_a_scroll() {
     teleport_player(&mut tomb.world, GM, x, y, z);
     drain(&mut gm_rx);
     let link = format!("npc_{}_Script Frintezza", tomb.guide);
-    handle_request_bypass_to_server(&mut tomb.world, 2, &bypass_body(&link));
+    bypass_from_open_page(&mut tomb.world, 2, &link);
 
     assert!(is_in_tomb(&tomb.world, GM));
     assert_eq!(status_of(&tomb.world), status::WAITING);
@@ -472,7 +472,7 @@ fn the_cube_sends_players_out() {
     let cube = spawn_npc_at(&mut tomb.world, TELEPORT_CUBE, x, y, z, 0).unwrap();
     teleport_player(&mut tomb.world, LEADER, x, y, z);
     let link = format!("npc_{cube}_Script Frintezza EXIT");
-    handle_request_bypass_to_server(&mut tomb.world, CID, &bypass_body(&link));
+    bypass_from_open_page(&mut tomb.world, CID, &link);
     let (px, py, _) = place_of(&tomb.world, LEADER);
     assert!((150037..=150537).contains(&px) && (-57720..=-57220).contains(&py));
 }

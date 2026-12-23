@@ -49,11 +49,7 @@ fn page(file: &str) -> String {
 
 fn click(chapel: &mut Chapel, event: &str) -> Vec<Vec<u8>> {
     drain(&mut chapel.rx);
-    handle_request_bypass_to_server(
-        &mut chapel.world,
-        1,
-        &bypass_body(&format!("Script HealerTrainer {event}")),
-    );
+    bypass_from_open_page(&mut chapel.world, 1, &format!("Script HealerTrainer {event}"));
     drain(&mut chapel.rx)
 }
 

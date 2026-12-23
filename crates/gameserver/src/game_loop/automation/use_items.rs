@@ -15,9 +15,8 @@
 //! dead entries.
 
 use crate::game_loop::character::inventory;
-use crate::game_loop::helpers::hp_pair;
+use crate::game_loop::helpers::{hp_pair, send_npc_html};
 use crate::game_loop::helpers::is_dead;
-use crate::game_loop::helpers::send_to_client;
 use crate::game_loop::skills::item_skills;
 use crate::model::Player;
 use crate::model::components::player::{AutoPlaySettings, AutoUseSettings};
@@ -272,11 +271,7 @@ fn send_page(world: &World, client_id: u32, player_oid: i32, command: &str) {
     )
     .unwrap_or_else(|| "<html><body>%list%</body></html>".to_string())
     .replace("%list%", &rows);
-    send_to_client(
-        world,
-        client_id,
-        crate::network::server_packets::npc_html_message(0, &html),
-    );
+    send_npc_html(world, client_id, 0, &html);
 }
 
 fn skill_rows(world: &World, player_oid: i32) -> String {

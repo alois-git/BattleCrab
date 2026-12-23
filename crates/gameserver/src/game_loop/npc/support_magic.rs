@@ -15,7 +15,7 @@
 //!   Concentration (`ReduceCancel`), and Life Cubic (`SummonCubic`, cubics
 //!   unported). The remaining buffs and the animation land normally.
 
-use crate::game_loop::helpers::send_to_client;
+use crate::game_loop::helpers::{send_npc_html, send_to_client};
 use crate::game_loop::net::broadcast;
 use crate::game_loop::skills::effects::apply_skill_effects;
 use crate::game_loop::skills::skill_by_id;
@@ -215,9 +215,5 @@ fn send_default_html(world: &World, client_id: u32, npc_object_id: i32, file: &s
     )
     .unwrap_or_else(|| "<html><body>My Text is missing:<br></body></html>".to_string())
     .replace("%objectId%", &npc_object_id.to_string());
-    send_to_client(
-        world,
-        client_id,
-        server_packets::npc_html_message(npc_object_id, &html),
-    );
+    send_npc_html(world, client_id, npc_object_id, &html);
 }

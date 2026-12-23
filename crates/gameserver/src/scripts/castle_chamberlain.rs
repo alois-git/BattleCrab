@@ -2,9 +2,11 @@
 //! rate, vault, gates, reinforced doors and traps, rented castle functions,
 //! banishing, siege clans, manor, items and the lord's crown.
 //!
-//! CT_0 only obeys links it has sent, which this port does not check. The
-//! commands whose arguments decide a price, a door, a level or a destination
-//! are therefore looked up on the page that offers them (`is_offered`).
+//! The server obeys only links it has sent. On top of that, the commands
+//! whose arguments decide a price, a door, a level or a destination are
+//! looked up on the page that offers them (`is_offered`); for the teleport
+//! and buff lists that page follows the function's current level, so a page
+//! left open after the level dropped is refused.
 
 use crate::data::item_data::ADENA_ID;
 use crate::game_loop::helpers::format_amount;

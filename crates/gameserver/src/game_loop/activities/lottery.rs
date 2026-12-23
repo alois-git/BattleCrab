@@ -4,7 +4,7 @@
 //! the two-phase draw, and prize claim.
 
 use crate::data::item_data::ADENA_ID;
-use crate::game_loop::helpers::send_action_failed;
+use crate::game_loop::helpers::{send_action_failed, send_npc_html};
 use crate::game_loop::helpers::send_to_client;
 use crate::game_loop::time::MILLIS_PER_MINUTE;
 use commons::util::rnd;
@@ -654,10 +654,6 @@ fn page(world: &World, viewer_oid: i32, npc_id: i32, page: i32) -> String {
 
 fn send_html(world: &World, client_id: u32, npc_oid: i32, content: String) {
     let content = content.replace("%objectId%", &npc_oid.to_string());
-    send_to_client(
-        world,
-        client_id,
-        server_packets::npc_html_message(npc_oid, &content),
-    );
+    send_npc_html(world, client_id, npc_oid, &content);
     send_action_failed(world, client_id);
 }

@@ -6,6 +6,7 @@
 
 use crate::data::item_data::ADENA_ID;
 use crate::game_loop::character::inventory;
+use crate::game_loop::helpers::send_npc_html;
 use crate::game_loop::helpers;
 use crate::model::Player;
 use crate::model::npc::Npc;
@@ -13,7 +14,6 @@ use crate::model::seven_signs::{
     BLUE_SEAL_STONE, BLUE_STONE_POINTS, Cabal, GREEN_SEAL_STONE, GREEN_STONE_POINTS, Period,
     RED_SEAL_STONE, RED_STONE_POINTS, Seal, stone_value,
 };
-use crate::network::server_packets;
 use crate::network::server_packets::{SmParam, sm_ids};
 use crate::world::World;
 
@@ -944,9 +944,5 @@ fn send_page(world: &World, client_id: u32, player: i32, npc: i32, file: &str) {
 }
 
 fn send_html(world: &World, client_id: u32, npc: i32, html: &str) {
-    helpers::send_to_client(
-        world,
-        client_id,
-        server_packets::npc_html_message(npc, html),
-    );
+    send_npc_html(world, client_id, npc, html);
 }

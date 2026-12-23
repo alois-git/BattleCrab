@@ -54,11 +54,7 @@ fn trainee(world: &mut World) -> UnboundedReceiver<bytes::Bytes> {
 }
 
 fn skill_list_bypass(world: &mut World, command: &str) {
-    handle_request_bypass_to_server(
-        world,
-        CID,
-        &bypass_body(&format!("npc_{NPC_OID}_{command}")),
-    );
+    bypass_from_open_page(world, CID, &format!("npc_{NPC_OID}_{command}"));
 }
 
 /// `AcquireSkillList` rows: (id, next level, max level, sp).
