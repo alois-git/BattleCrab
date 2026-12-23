@@ -916,23 +916,13 @@ fn handle_request_write_hero_words(world: &mut World, client_id: u32, ex_body: &
     }
 }
 
-/// Port of `clientpackets/RequestGetBossRecord.runImpl` → `ExGetBossRecord`.
-///
-/// SKIP(data): the port keeps one raid-point total per player
-/// (`Player::raidboss_points`), not `RaidBossPointsManager`'s per-boss map,
-/// and no server-wide ranking. A player with no points gets Java's
-/// null-list form (all zeros); otherwise the total with ranking 0 and an
-/// empty per-boss list.
+/// Port of `clientpackets/RequestGetBossRecord.runImpl` → `ExGetBossRecord`
+/// (ranking, total and per-boss points from `RaidBossPointsManager`).
 fn handle_request_get_boss_record(world: &mut World, client_id: u32) {
     let Some(ClientSession::InGame(s)) = world.clients.get(&client_id) else {
         return;
     };
-    let points = world
-        .objects
-        .get_component::<crate::model::Player>(&s.player_object_id())
-        .map_or(0, |p| p.raidboss_points);
-    let bosses: Option<&[(i32, i32)]> = if points > 0 { Some(&[]) } else { None };
-    s.send(server_packets::ex_get_boss_record(0, points, bosses));
+    s.send(crate::game_loop::npc::raid_points::boss_record(world, s.player_object_id()));
 }
 
 /// Log an unrecognised request once per connection (see

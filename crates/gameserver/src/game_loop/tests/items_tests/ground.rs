@@ -369,6 +369,7 @@ fn drop_inside_a_no_item_drop_zone_is_refused() {
         },
         castle_id: 0,
         clan_hall_id: 0,
+        town_id: 0,
         effect: None,
         damage: None,
         swamp: None,

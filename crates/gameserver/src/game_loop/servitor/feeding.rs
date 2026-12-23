@@ -275,6 +275,10 @@ pub(crate) fn handle_give_item_to_pet(world: &mut World, client_id: u32, body: &
     if amount <= 0 || pet_of(world, owner).is_none() {
         return;
     }
+    // CT_0: a picked enchant scroll is cancelled instead.
+    if crate::game_loop::items::enchant::cancel_active_enchant(world, client_id, owner) {
+        return;
+    }
     // Java refuses to hand over equipped gear or a quest item.
     let Some((item_id, held)) = world
         .objects
@@ -353,6 +357,10 @@ pub(crate) fn handle_get_item_from_pet(world: &mut World, client_id: u32, body: 
         return;
     };
     if amount <= 0 || pet_of(world, owner).is_none() {
+        return;
+    }
+    // CT_0: a picked enchant scroll is cancelled instead.
+    if crate::game_loop::items::enchant::cancel_active_enchant(world, client_id, owner) {
         return;
     }
     let Some((item_id, held)) = world

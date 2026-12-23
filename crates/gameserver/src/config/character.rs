@@ -53,9 +53,10 @@ pub struct CharacterConfig {
     pub delete_days: i32,
     /// `StartingAdena`: adena a freshly created character receives.
     pub starting_adena: i64,
-    /// `MaxAdena` (Java `Config.MAX_ADENA` → `Inventory.MAX_ADENA`): the ceiling
-    /// on a single adena pile. **9 999 999 999 999 on this dist**, not the Java
-    /// default 99 900 000 000; a negative value means `Long.MAX_VALUE`. Read by
+    /// `MaxAdena` (CT_0 `PlayerConfig.MAX_ADENA`, an `int`): the ceiling on a
+    /// single adena pile, 2 000 000 000 by default; a negative value means
+    /// `Integer.MAX_VALUE`, and a value that does not fit an `int` falls back
+    /// to the default (CT_0 reads it with `getInt`). Read by
     /// the castle treasury's clamp (`Castle.addToTreasuryNoTax`) — the shop and
     /// private-store paths still carry their own hard-coded ceilings.
     pub max_adena: i64,
@@ -721,7 +722,7 @@ impl Default for CharacterConfig {
             remove_castle_circlets: true,
             delete_days: 1,
             starting_adena: 0,
-            max_adena: 99_900_000_000,
+            max_adena: 2_000_000_000,
             warehouse_slots_clan: 150,
             alt_karma_player_can_use_warehouse: true,
             freight_price: 1000,
@@ -1015,9 +1016,11 @@ impl CharacterConfig {
         Self {
             delete_days: p.get_int("DeleteCharAfterDays", 1),
             starting_adena: p.get_int("StartingAdena", 0) as i64,
-            // Java: `if (MAX_ADENA < 0) MAX_ADENA = Long.MAX_VALUE;`
+            // CT_0: `getInt("MaxAdena", 2000000000)`, then
+            // `if (MAX_ADENA < 0) MAX_ADENA = Integer.MAX_VALUE;`.
             max_adena: match p.get_long("MaxAdena", d.max_adena) {
-                v if v < 0 => i64::MAX,
+                v if v > i64::from(i32::MAX) => d.max_adena,
+                v if v < 0 => i64::from(i32::MAX),
                 v => v,
             },
             warehouse_slots_clan: p.get_int("MaximumWarehouseSlotsForClan", d.warehouse_slots_clan),

@@ -25,6 +25,18 @@ pub(crate) async fn load_lottery(
         finished: row.finished == 1,
     })
 }
+/// Every `character_raid_points` row as `(char_id, boss_id, points)` (CT_0
+/// `RaidBossPointsManager.init`).
+pub(crate) async fn load_raid_points(db: &DatabaseConnection) -> Vec<(i32, i32, i32)> {
+    match entity::character_raid_points::Entity::find().all(db).await {
+        Ok(rows) => rows.into_iter().map(|r| (r.char_id, r.boss_id, r.points)).collect(),
+        Err(e) => {
+            tracing::warn!("RaidBossPointsManager: Could not load raid points: {e}");
+            Vec::new()
+        }
+    }
+}
+
 /// Every `fishing_championship` row as `(player_name, fish_length,
 /// rewarded)`, in table order (Java `FishingChampionshipManager.restoreData`).
 pub(crate) async fn load_fishing_championship(db: &DatabaseConnection) -> Vec<(String, f64, i32)> {

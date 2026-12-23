@@ -156,7 +156,33 @@ along with the loader:
   across a peace zone like an `ENEMY` skill (`Player.useMagic`).
 - **Freight** — CT_0 gates freight on tradeable / not a quest item
   (`RequestPackageSend`), not on Classic's `is_freightable` (which no CT_0 item
-  sets).
+  sets). A package is collected at the warehouse it was sent from
+  (`PlayerFreight.isCollectableAt`: the keeper's town id, else its NPC id,
+  kept in `items.loc_data`); elsewhere `THE_PACKAGE_THAT_ARRIVED_IS_IN_ANOTHER_WAREHOUSE`.
+- **Enchanting** — CT_0 `RequestEnchantItem`: scroll groups from the item
+  XML (`EnchantItemData`), chance per CT_0 (`EnchantItemGroupsData`), the
+  success/failure messages, +6 armour / +7 and +15 weapon announce with the
+  firework (skill 2024), blessed reset to 0, crystals on failure =
+  `getCrystalCount(enchant)` minus half the base count. A second scroll
+  replaces the pending one; restart, logout and trade-done are refused while
+  a scroll is picked. Classic support items, safe/min/random ranges and
+  TargetGates are gone. Not done: the final InventoryUpdate (a full ItemList
+  is sent).
+- **ShortBuffStatusUpdate** — HP_RECOVER buffs (healing potions) show in the
+  short-buff slot, not in the AbnormalStatusUpdate.
+- **Die** — the fixed-resurrection flag (access level `allowFixedRes`);
+  restart point 4 revives a GM in place with all XP back.
+- **Raid points** — CT_0 `RaidBossPointsManager`: on a raid/grand boss kill,
+  every party member (no range) or the killer gets `level/2 + Rnd(-5,5)`
+  for that boss (`character_raid_points`); ExGetBossRecord shows rank, total
+  and per-boss points; on the 1st of the month at 05:00 the top 100 earn clan
+  reputation (Feature.ini) and the points are wiped. The Classic template
+  points, party split and `RateRaidbossPointsReward` are gone; the
+  `characters.raidbossPoints` column is unused. Hero diary entry on a raid
+  kill (`Hero.setRBkilled`) not ported.
+- **MaxAdena** — CT_0 reads it as an int: default 2 000 000 000.
+- **SkillCoolTime** — CT_0's reuse key hashes skill id and level; no CT_0
+  skill has `reuseDelayGroup`, so the written id is always right.
 - **Cursed weapons** — `giveSkill` grants Void Burst / Void Flow (3630/3631)
   as plain skills; `removeSkill` takes them back.
 - **Over-enchant ceilings** — accessory ceiling falls back to armour, all + 1
@@ -765,7 +791,7 @@ items taken at the round end) and dropped `olympiad_nobles.competitions_done_wee
 
 Found while moving the tests; each is a CT_0 rule the engine does not have yet:
 
-- Raid points (CT_0 `RaidBossPointsManager`), clan-hall functions and auction,
+- Clan-hall functions and auction,
   clan-hall item buylists (`npcId + level*100000`),
   multisell `isTaxIngredient`, pets with several foods, 40 STR/CON/INT/MEN
   augment options (no engine stat).

@@ -251,6 +251,7 @@ pub(crate) fn apply_due_tasks(world: &mut World) {
             ScheduledTask::FishingChampionshipFinish { seq } => {
                 fishing::championship::handle_finish(world, seq)
             }
+            ScheduledTask::RaidPointsReset => crate::game_loop::npc::raid_points::handle_reset(world),
             ScheduledTask::CubicAction {
                 owner_oid,
                 cubic_id,

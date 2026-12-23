@@ -507,7 +507,6 @@ fn spoil_death_and_sweep_hands_loot_then_consumes_corpse() {
             item_skills: Vec::new(),
             etc_item_type: crate::data::item_data::kinds::EtcItemType::Other,
             enchant_enabled: false,
-            enchant_limit: 0,
             is_magic_weapon: false,
         });
     let mut t = crate::data::npc_data::default_template(40777);
@@ -589,3 +588,34 @@ fn spoil_death_and_sweep_hands_loot_then_consumes_corpse() {
 }
 
 // --- G24 sweep: siege sides ------------------------------------------------
+
+/// CT_0 `Die._allowFixedRes` follows the access level's `allowFixedRes`, and
+/// `RequestRestartPoint` case 4 revives a GM in place with all the lost exp
+/// back; a player without it is refused.
+#[test]
+fn a_gm_gets_the_fixed_button_and_revives_in_place() {
+    use crate::game_loop::combat::death::restart::die_options;
+    let (mut world, ..) = admin_world();
+    let _gm = ingame_player_access(&mut world, 1, 3001, 100);
+    let _user = ingame_player_access(&mut world, 2, 3002, 0);
+    assert!(die_options(&world, 3001).fixed_res);
+    assert!(!die_options(&world, 3002).fixed_res);
+
+    for oid in [3001, 3002] {
+        world.objects.get_component_mut::<Vitals>(&oid).unwrap().dead = true;
+        let p = world.objects.get_component_mut::<Player>(&oid).unwrap();
+        p.exp -= 100;
+        p.lost_exp_on_death = 100;
+    }
+    let fixed = {
+        let mut w = PacketWriter::new();
+        w.write_i32(4);
+        w.into_bytes()
+    };
+    let gm_exp = world.objects.get_component::<Player>(&3001).unwrap().exp;
+    handle_request_restart_point(&mut world, 1, &fixed);
+    handle_request_restart_point(&mut world, 2, &fixed);
+    assert!(!world.objects.get_component::<Vitals>(&3001).unwrap().dead, "GM revived");
+    assert_eq!(world.objects.get_component::<Player>(&3001).unwrap().exp, gm_exp + 100);
+    assert!(world.objects.get_component::<Vitals>(&3002).unwrap().dead, "user refused");
+}

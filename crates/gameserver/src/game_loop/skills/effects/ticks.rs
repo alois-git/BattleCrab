@@ -581,6 +581,15 @@ fn handle_buff_expire_inner(world: &mut World, player_object_id: i32, skill_id: 
             b.0.iter()
                 .any(|x| x.skill_id == skill_id && !x.abnormal_visuals.is_empty())
         });
+    // The healing-potion icon is cleared with its buff (CT_0 `removeActive`:
+    // `shortBuffStatusUpdate(null)`).
+    let was_short_buff = world
+        .objects
+        .get_component::<Buffs>(&player_object_id)
+        .is_some_and(|b| {
+            b.0.iter()
+                .any(|x| x.skill_id == skill_id && crate::network::enter_world::is_short_buff(x))
+        });
     fn is_effect(world: &World, object_id: i32, skill_id: i32, effect: u32) -> bool {
         world
             .objects
@@ -651,6 +660,13 @@ fn handle_buff_expire_inner(world: &mut World, player_object_id: i32, skill_id: 
             world,
             player_object_id,
             crate::network::enter_world::abnormal_status_update(buffs, now),
+        );
+    }
+    if was_short_buff {
+        helpers::send_to_player(
+            world,
+            player_object_id,
+            crate::network::server_packets::short_buff_status_update(0, 0, 0),
         );
     }
 }

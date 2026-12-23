@@ -114,19 +114,13 @@ pub enum ActiveWarehouse {
     Freight,
 }
 
-/// An open enchant window (Java `EnchantItemRequest`, held as a `Player`
-/// request). Present from the `EnchantScrolls` handler's `ChooseInventoryItem`
-/// until the enchant completes or is cancelled. Object ids are `0` (none) until
-/// the client fills them via the Ex-packet handshake.
+/// The enchant scroll a player has picked (CT_0 `Player._activeEnchantItemId`):
+/// present from the `EnchantScrolls` handler's `ChooseInventoryItem` until the
+/// next `RequestEnchantItem`, a cancel, or the scroll leaving the inventory.
 #[derive(Component, Debug, Clone, Copy, Default)]
 pub struct EnchantRequest {
-    /// The scroll's inventory object id (set when the window opens).
+    /// The scroll's inventory object id.
     pub scroll_oid: i32,
-    /// The item being enchanted (set by `RequestExTryToPutEnchantTargetItem`).
-    pub item_oid: i32,
-    /// `_isProcessing` — set once `RequestEnchantItem` starts, to reject
-    /// re-entrant packets mid-roll.
-    pub processing: bool,
 }
 
 /// A player's active private *manufacture* store (Java `Player._manufactureItems`

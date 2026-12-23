@@ -20,6 +20,8 @@ use crate::world::World;
 /// the teleport; the revive itself lands on `Appearing`.
 /// The restart type of the "To siege HQ" button.
 const TO_SIEGE_HQ: i32 = 3;
+/// The restart type of the "Fixed" button (revive where you fell).
+const FIXED: i32 = 4;
 
 pub(crate) fn handle_request_restart_point(world: &mut World, client_id: u32, body: &[u8]) {
     let Some(pkt) = cp::combat::RequestRestartPoint::read(body) else {
@@ -47,6 +49,20 @@ pub(crate) fn handle_request_restart_point(world: &mut World, client_id: u32, bo
             p.pending_revive = true;
         }
         teleport_player(world, object_id, px, py, pz);
+        return;
+    }
+    // Case 4, "fixed": a GM revives in place with all the lost exp back
+    // (`doRevive(100)`); anyone else is refused (no CT_0 item allows a self
+    // resurrection, and festival participants were handled above).
+    if pkt.point_type == FIXED {
+        if helpers::is_gm(world, object_id) {
+            restore_lost_exp(world, object_id, 100.0);
+            do_revive(world, object_id);
+        } else {
+            tracing::warn!(
+                "Player {object_id} called RestartPointPacket - Fixed and he isn't festival participant!"
+            );
+        }
         return;
     }
     // CT_0 `getInnerSpawnLoc`: without a flag, a flag-war hall's owner or
@@ -97,6 +113,16 @@ pub(crate) fn handle_request_restart_point(world: &mut World, client_id: u32, bo
 /// clan owns a hall respawns at the hall's owner-restart point
 /// (`MapRegionManager.getTeleToLocation(CLANHALL)`, which is the hall's
 /// `ownerRestartPoint`). `None` for any other restart type, a clanless player,
+/// `Die`'s `_allowFixedRes`: the access level's `allowFixedRes`. CT_0 also
+/// offers it to anyone carrying an `allow_self_resurrection` item outside the
+/// olympiad and events, but no CT_0 item sets that flag.
+fn allows_fixed_res(world: &World, player_oid: i32) -> bool {
+    world
+        .objects
+        .get_component::<Player>(&player_oid)
+        .is_some_and(|p| p.access_level_def(&world.data).allow_fixed_res)
+}
+
 /// Java `Die`'s constructor: which restart buttons this corpse is offered.
 ///
 /// **The client only sends a `RequestRestartPoint` for a button it was told
@@ -113,6 +139,7 @@ pub(crate) fn die_options(world: &World, player_oid: i32) -> server_packets::Die
             .objects
             .get_component::<Player>(&player_oid)
             .is_some_and(|p| p.revive_request.is_none()),
+        fixed_res: allows_fixed_res(world, player_oid),
         ..Default::default()
     };
     let Some(clan_id) = clan_of(world, player_oid) else {

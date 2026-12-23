@@ -527,3 +527,48 @@ fn an_elixir_honours_the_recoverable_ceiling() {
         "clamped to the recoverable ceiling, not the raw pool"
     );
 }
+
+/// CT_0 `EffectList.updateEffectIcons`: a healing potion (`HP_RECOVER`) shows
+/// as `ShortBuffStatusUpdate`, not in `AbnormalStatusUpdate`, and its expiry
+/// sends the all-zero reset.
+#[test]
+fn a_healing_potion_shows_as_the_short_buff() {
+    use crate::network::server_packets::opcodes as sop;
+    const POTION: i32 = 9395;
+    let (mut world, _db, _l) = cc2_world();
+    let mut out = ingame_caster(&mut world, CID, CASTER, 0, 0);
+    let mut potion = cc_skill(
+        POTION,
+        SkillEffect::HealOverTime {
+            power: 10.0,
+            ticks: 1,
+        },
+        "HP_RECOVER",
+    );
+    potion.is_debuff = false;
+    potion.abnormal_time = 15;
+    world.data.skill_data.insert_for_test(potion.clone());
+    while out.try_recv().is_ok() {}
+
+    assert!(effects::apply_continuous_effects(&mut world, CASTER, CASTER, &potion, None));
+    let pkts: Vec<Vec<u8>> = std::iter::from_fn(|| out.try_recv().ok().map(|b| b.to_vec())).collect();
+    let short = pkts
+        .iter()
+        .find(|p| p[0] == sop::SHORT_BUFF_STATUS_UPDATE)
+        .expect("short buff sent");
+    assert_eq!(i32::from_le_bytes(short[1..5].try_into().unwrap()), POTION);
+    assert_eq!(i32::from_le_bytes(short[9..13].try_into().unwrap()), 15, "seconds left");
+    let asu = pkts
+        .iter()
+        .find(|p| p[0] == sop::ABNORMAL_STATUS_UPDATE)
+        .expect("abnormal list sent");
+    assert_eq!(i16::from_le_bytes([asu[1], asu[2]]), 0, "the potion is not in the list");
+
+    advance_ticks(&mut world, 200);
+    let pkts: Vec<Vec<u8>> = std::iter::from_fn(|| out.try_recv().ok().map(|b| b.to_vec())).collect();
+    assert!(
+        pkts.iter()
+            .any(|p| p[0] == sop::SHORT_BUFF_STATUS_UPDATE && p[1..13].iter().all(|&b| b == 0)),
+        "the reset follows the expiry"
+    );
+}

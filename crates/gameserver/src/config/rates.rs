@@ -17,9 +17,6 @@ pub struct RatesConfig {
     /// is what this dist ships, and Java resolves that at load time rather than
     /// at each use — so this field never holds -1.
     pub rate_karma_lost: f64,
-    /// `RateRaidbossPointsReward` — multiplies a raid boss's raid-point
-    /// award. 1 on this dist.
-    pub rate_raidboss_points: f64,
     /// `RateSiegeGuardsPrice` — multiplies the price of a `CASTLE_GUARD`
     /// item (the mercenary tickets) wherever it appears on a buy list
     /// (Java `Product.getPrice`). **1 on this dist**, so the multiply is
@@ -184,7 +181,6 @@ impl Default for RatesConfig {
             rate_xp: 1.0,
             rate_sp: 1.0,
             rate_karma_lost: 1.0,
-            rate_raidboss_points: 1.0,
             rate_siege_guards_price: 1.0,
             rate_karma_exp_lost: 1.0,
             pet_xp_rate: 1.0,
@@ -273,7 +269,6 @@ impl RatesConfig {
                     raw
                 }
             },
-            rate_raidboss_points: p.get_float("RateRaidbossPointsReward", 1.0) as f64,
             rate_siege_guards_price: p.get_float("RateSiegeGuardsPrice", 1.0) as f64,
             rate_karma_exp_lost: f64::from(p.get_float("RateKarmaExpLost", 1.0)),
             pet_xp_rate: f64::from(p.get_float("PetXpRate", 1.0)),

@@ -628,6 +628,12 @@ pub(crate) async fn run(
             DbCommand::SaveFishingChampionship { rows } => {
                 minigames::save_fishing_championship(&db, rows).await
             }
+            DbCommand::StoreRaidPoints {
+                char_id,
+                boss_id,
+                points,
+            } => minigames::store_raid_points(&db, char_id, boss_id, points).await,
+            DbCommand::ClearRaidPoints => minigames::clear_raid_points(&db).await,
             DbCommand::StoreLottery {
                 idnr,
                 enddate,

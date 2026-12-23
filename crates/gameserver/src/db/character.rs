@@ -65,8 +65,6 @@ pub struct CharData {
     pub lost_exp_on_death: i64,
     pub karma: i32,
     pub pk_kills: i32,
-    /// `characters.raidbossPoints`.
-    pub raidboss_points: i32,
     pub pvp_kills: i32,
     /// CT_0 `characters.rec_have` / `rec_left` / `last_recom_date`.
     pub rec_have: i32,

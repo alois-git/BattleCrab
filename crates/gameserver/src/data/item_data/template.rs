@@ -205,9 +205,6 @@ pub struct ItemTemplate {
     /// `<set name="enchant_enabled">` (Java `_enchantable`) — whether this item
     /// can be enchanted at all.
     pub enchant_enabled: bool,
-    /// `<set name="enchant_limit">` (Java `_enchantLimit`, 0 = no limit) — the
-    /// cap an enchant scroll may not push past.
-    pub enchant_limit: i32,
     /// `<set name="is_magic_weapon">` (Java `Weapon._isMagicWeapon`; false for
     /// non-weapons) — splits the fighter/mage enchant rate groups.
     pub is_magic_weapon: bool,
@@ -272,8 +269,33 @@ impl ItemTemplate {
         self.kind != ItemKind::Etc && self.body_part != SLOT_NONE
     }
 
-    /// `ItemTemplate.isEnchantable` — narrowed to the `enchant_enabled` flag
-    /// (the `Config.ENCHANT_BLACKLIST` check isn't modelled).
+    /// CT_0 `ItemTemplate.getCrystalCount(enchantLevel)` (`Item.getCrystalCount()`):
+    /// the base crystals plus the grade's per-level bonus, which grows faster
+    /// past +3.
+    pub fn crystal_count_at(&self, enchant_level: i32) -> i32 {
+        let bonus = match self.type2 {
+            super::TYPE2_SHIELD_ARMOR | super::TYPE2_ACCESSORY => {
+                self.crystal_type.crystal_enchant_bonus_armor()
+            }
+            super::TYPE2_WEAPON => self.crystal_type.crystal_enchant_bonus_weapon(),
+            _ => return self.crystal_count,
+        };
+        let steps = match (enchant_level, self.type2) {
+            (..=0, _) => 0,
+            (1..=3, _) => enchant_level,
+            (_, super::TYPE2_WEAPON) => 2 * enchant_level - 3,
+            _ => 3 * enchant_level - 6,
+        };
+        self.crystal_count + bonus * steps
+    }
+
+    /// CT_0 `ItemTemplate.isCrystallizable`.
+    pub fn is_crystallizable(&self) -> bool {
+        self.crystal_type != CrystalType::None && self.crystal_count > 0
+    }
+
+    /// `ItemTemplate.isEnchantable` without its `EnchantBlackList` half,
+    /// which the enchant flow resolves from the config.
     pub fn is_enchantable(&self) -> bool {
         self.enchant_enabled
     }

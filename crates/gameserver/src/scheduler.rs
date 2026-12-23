@@ -215,6 +215,9 @@ pub enum ScheduledTask {
     FishingChampionshipFinish {
         seq: u64,
     },
+    /// CT_0 `RaidBossPointsManager.resetRaidPoints`: the daily 05:00 check
+    /// that wipes the raid points on the first of the month.
+    RaidPointsReset,
     /// Java `Cubic._skillUseTask` — one action attempt by a player's cubic.
     CubicAction {
         owner_oid: i32,

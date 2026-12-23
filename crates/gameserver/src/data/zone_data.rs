@@ -210,6 +210,9 @@ pub struct Zone {
     pub castle_id: i32,
     /// `<stat name="clanHallId">` for `ClanHallZone`s; 0 otherwise.
     pub clan_hall_id: i32,
+    /// `<stat name="townId">` for `TownZone`s (CT_0 `TownZone.getTownId`);
+    /// 0 otherwise.
+    pub town_id: i32,
     /// `EffectZone` parameters; `None` for every other kind.
     pub effect: Option<EffectZoneParams>,
     /// `DamageZone` parameters; `None` for every other kind.
@@ -810,6 +813,7 @@ fn parse_file(
         ys: Vec<i32>,
         castle_id: i32,
         clan_hall_id: i32,
+        town_id: i32,
         residence_zone_id: i32,
         kind: ZoneKind,
         skills: Vec<(i32, i32)>,
@@ -899,6 +903,7 @@ fn parse_file(
                         },
                         castle_id: p.castle_id,
                         clan_hall_id: p.clan_hall_id,
+                        town_id: p.town_id,
                         effect,
                         damage,
                         swamp,
@@ -923,6 +928,7 @@ fn parse_file(
                     ys: Vec::new(),
                     castle_id: 0,
                     clan_hall_id: 0,
+                    town_id: 0,
                     residence_zone_id: 0,
                     // A zone's own `type=` wins; the filename mapping is the
                     // fallback for the single-type files.
@@ -1000,6 +1006,7 @@ fn parse_file(
                     }
                     "taxById" => p.castle_id = val.parse().unwrap_or(0),
                     "clanHallId" => p.clan_hall_id = val.parse().unwrap_or(0),
+                    "townId" => p.town_id = val.parse().unwrap_or(0),
                     "skillIdLvl" => p.skills = parse_skill_id_lvl(&val),
                     "chance" => p.chance = val.parse().unwrap_or(p.chance),
                     "initialDelay" => p.initial_delay = val.parse().unwrap_or(p.initial_delay),
@@ -1176,6 +1183,7 @@ mod tests {
             },
             castle_id: 0,
             clan_hall_id: 0,
+            town_id: 0,
             effect: None,
             damage: None,
             swamp: None,

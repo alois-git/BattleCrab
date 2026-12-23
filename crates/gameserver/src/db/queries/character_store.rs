@@ -350,7 +350,6 @@ async fn store_player_tx(db: &DatabaseConnection, s: &PlayerSaveData) -> Result<
         karma: Set(Some(b.karma)),
         pvpkills: Set(Some(b.pvp_kills)),
         pkkills: Set(Some(b.pk_kills)),
-        raidboss_points: Set(b.raidboss_points),
         race: Set(Some(b.race)),
         classid: Set(Some(b.class_id)),
         base_class: Set(b.base_class_id),

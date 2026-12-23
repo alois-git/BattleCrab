@@ -31,6 +31,30 @@ pub(super) async fn save_fishing_championship(
     }
 }
 
+pub(super) async fn store_raid_points(db: &DatabaseConnection, char_id: i32, boss_id: i32, points: i32) {
+    use entity::character_raid_points::{ActiveModel, Column, Entity};
+    warn_err(
+        Entity::insert(ActiveModel {
+            char_id: Set(char_id),
+            boss_id: Set(boss_id),
+            points: Set(points),
+        })
+        .on_conflict(
+            OnConflict::columns([Column::CharId, Column::BossId])
+                .update_column(Column::Points)
+                .to_owned(),
+        )
+        .exec(db)
+        .await,
+    );
+}
+
+pub(super) async fn clear_raid_points(db: &DatabaseConnection) {
+    warn_err(
+        entity::character_raid_points::Entity::delete_many().exec(db).await,
+    );
+}
+
 pub(super) async fn store_lottery(db: &DatabaseConnection, idnr: i32, enddate: i64, prize: i64) {
     warn_err(
         entity::lottery::Entity::insert(entity::lottery::ActiveModel {

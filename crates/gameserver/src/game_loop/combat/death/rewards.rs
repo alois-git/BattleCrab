@@ -1,5 +1,4 @@
 use super::add_exp_and_sp;
-use super::award_raid_points;
 use super::consume_kill_vitality;
 use super::overhit_bonus;
 use crate::data::item_data::ADENA_ID;
@@ -125,11 +124,9 @@ pub(crate) fn calculate_rewards(world: &mut World, npc_oid: i32, killer_oid: i32
     // owner.
     let killer_oid = crate::game_loop::combat::pvp::acting_player(world, killer_oid);
 
-    // Raid points go to the same player the drops do — Java's
-    // `maxDealer != null && isOnline() ? maxDealer : lastAttacker`.
-    if let Some(earner) = max_dealer.map(|(id, _)| id).or(Some(killer_oid)) {
-        award_raid_points(world, npc_oid, earner);
-    }
+    // CT_0 `RaidBoss.doDie` / `GrandBoss.doDie`: the killer's party earns
+    // the raid points.
+    crate::game_loop::npc::raid_points::on_raid_boss_killed(world, npc_oid, killer_oid);
     record_boss_kill_in_diaries(world, npc_oid, killer_oid);
     let looter = max_dealer.map(|(id, _)| id).or_else(|| {
         world

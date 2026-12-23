@@ -155,8 +155,34 @@ pub(crate) fn open_deposit_window(world: &mut World, client_id: u32) {
     send_to_client(world, client_id, packet);
 }
 
+/// CT_0 `PlayerFreight.getFreightLocation(npc)`: packages are collected at
+/// the warehouse they were sent from, identified by the keeper's town, or by
+/// the keeper's NPC id outside towns; 0 when there is no keeper.
+fn freight_location_of(world: &World, npc_oid: i32) -> i32 {
+    let Some(npc_id) = world
+        .objects
+        .get_component::<crate::model::npc::Npc>(&npc_oid)
+        .map(|n| n.npc_id)
+    else {
+        return 0;
+    };
+    crate::game_loop::space::position::maybe_position(world, npc_oid)
+        .and_then(|p| world.data.zone_data.town_at(p.x, p.y, p.z))
+        .map_or(npc_id, |town| town.town_id)
+}
+
+/// The freight location of the player's last warehouse keeper
+/// (`getLastFolkNPC()`).
+fn player_freight_location(world: &World, player_oid: i32) -> i32 {
+    world
+        .objects
+        .get_component::<crate::model::components::player::LastFolkNpc>(&player_oid)
+        .map_or(0, |&crate::model::components::player::LastFolkNpc(npc)| freight_location_of(world, npc))
+}
+
 /// `WithdrawP`/`WithdrawC`/`package_withdraw` — show the withdraw window (the
-/// active container's contents).
+/// active container's contents; for the freight, only the packages waiting at
+/// this warehouse).
 pub(crate) fn open_withdraw_window(world: &mut World, client_id: u32) {
     // Java's warehouse bypass handlers call `setInventoryBlockingStatus(true)`
     // before showing the window, same reason as the merchant list.
@@ -170,12 +196,18 @@ pub(crate) fn open_withdraw_window(world: &mut World, client_id: u32) {
     let Some(container) = container_ref(world, player_oid, tgt) else {
         return;
     };
+    let location = player_freight_location(world, player_oid);
+    let freight = world.objects.get_component::<Freight>(&player_oid);
     let items: Vec<(
         &ItemInstance,
         &crate::data::item_data::template::ItemTemplate,
     )> = container
         .items()
         .iter()
+        .filter(|it| {
+            !matches!(tgt, WhTarget::Freight)
+                || freight.is_none_or(|f| f.is_collectable_at(it.object_id, location))
+        })
         .filter_map(|it| world.data.item_data.get(it.item_id).map(|t| (it, t)))
         .collect();
     let packet =
@@ -201,30 +233,21 @@ pub(crate) fn open_freight_withdraw(world: &mut World, client_id: u32) {
         send_sm_bare_to_client(world, client_id, sp::sm_ids::NO_PACKAGES_HAVE_ARRIVED);
         return;
     }
+    let location = player_freight_location(world, player_oid);
+    if world
+        .objects
+        .get_component::<Freight>(&player_oid)
+        .is_some_and(|f| !f.has_packages_at(location))
+    {
+        send_sm_bare_to_client(
+            world,
+            client_id,
+            sp::sm_ids::THE_PACKAGE_THAT_ARRIVED_IS_IN_ANOTHER_WAREHOUSE,
+        );
+        return;
+    }
     set_active(world, player_oid, ActiveWarehouse::Freight);
     open_withdraw_window(world, client_id);
-}
-
-/// CT_0's guard at the top of the deposit / withdraw / freight-send handlers:
-/// an open enchant window is cancelled (`YOU_HAVE_CANCELLED_THE_ENCHANTING_PROCESS`
-/// + `EnchantResult(0)`) and the request is dropped. Returns whether it fired.
-fn cancel_active_enchant(world: &mut World, client_id: u32, player_oid: i32) -> bool {
-    if !world
-        .objects
-        .has_component::<crate::model::components::commerce::EnchantRequest>(&player_oid)
-    {
-        return false;
-    }
-    world
-        .objects
-        .remove_component::<crate::model::components::commerce::EnchantRequest>(&player_oid);
-    send_sm_bare_to_client(
-        world,
-        client_id,
-        sp::sm_ids::YOU_HAVE_CANCELLED_THE_ENCHANTING_PROCESS,
-    );
-    send_to_client(world, client_id, sp::enchant_result(0));
-    true
 }
 
 /// `SendWareHouseDepositList`: move the named items inventory → warehouse.
@@ -235,7 +258,7 @@ pub(crate) fn handle_deposit(world: &mut World, client_id: u32, body: &[u8]) {
     let Some(player_oid) = player_of(world, client_id) else {
         return;
     };
-    if cancel_active_enchant(world, client_id, player_oid) {
+    if crate::game_loop::items::enchant::cancel_active_enchant(world, client_id, player_oid) {
         return;
     }
     // Java's "Item Max Limit Check": count the slots this deposit needs — one
@@ -335,12 +358,30 @@ pub(crate) fn handle_withdraw(world: &mut World, client_id: u32, body: &[u8]) {
     let Some(player_oid) = player_of(world, client_id) else {
         return;
     };
-    if cancel_active_enchant(world, client_id, player_oid) {
+    if crate::game_loop::items::enchant::cancel_active_enchant(world, client_id, player_oid) {
         return;
+    }
+    let tgt = target(world, player_oid);
+    // CT_0: freight packages are collected at the warehouse they were sent
+    // from.
+    if matches!(tgt, WhTarget::Freight) {
+        let location = player_freight_location(world, player_oid);
+        let elsewhere = world.objects.get_component::<Freight>(&player_oid).is_some_and(|f| {
+            pkt.items.iter().any(|&(obj_id, _)| {
+                f.0.by_object_id(obj_id).is_some() && !f.is_collectable_at(obj_id, location)
+            })
+        });
+        if elsewhere {
+            send_sm_bare_to_client(
+                world,
+                client_id,
+                sp::sm_ids::THE_PACKAGE_THAT_ARRIVED_IS_IN_ANOTHER_WAREHOUSE,
+            );
+            return;
+        }
     }
     // Java's first pass: every requested line must exist in the warehouse with
     // enough count — a miss punishes and drops the whole batch.
-    let tgt = target(world, player_oid);
     let all_present = pkt.items.iter().all(|&(obj_id, count)| {
         container_ref(world, player_oid, tgt).is_some_and(|c| {
             c.items()
@@ -660,7 +701,7 @@ pub(crate) fn handle_package_send(world: &mut World, client_id: u32, body: &[u8]
     let Some(player_oid) = player_of(world, client_id) else {
         return;
     };
-    if cancel_active_enchant(world, client_id, player_oid) {
+    if crate::game_loop::items::enchant::cancel_active_enchant(world, client_id, player_oid) {
         return;
     }
     if !account_chars(world, client_id)
@@ -749,7 +790,9 @@ pub(crate) fn handle_package_send(world: &mut World, client_id: u32, body: &[u8]
         }
         rows.push((item_id, count, enchant));
     }
-    // …and into the recipient's freight, live if they're online, else on disk.
+    // …and into the recipient's freight, live if they're online, else on disk,
+    // each package waiting at this warehouse.
+    let location = player_freight_location(world, player_oid);
     let online = crate::game_loop::helpers::client_for_player(world, recipient).is_some();
     if online {
         for &(item_id, count, enchant) in &rows {
@@ -758,11 +801,9 @@ pub(crate) fn handle_package_send(world: &mut World, client_id: u32, body: &[u8]
             };
             let World { objects, data, .. } = world;
             if let Some(freight) = objects.get_component_mut::<Freight>(&recipient) {
-                freight
-                    .0
-                    // `mana` -1: shadow items are not tradeable, so none rides
-                    // the freight.
-                    .insert_instance(&data.item_data, new_oid, item_id, count, enchant, -1);
+                // `mana` -1: shadow items are not tradeable, so none rides the
+                // freight.
+                freight.insert_at(&data.item_data, new_oid, item_id, count, enchant, -1, location);
             }
         }
     } else {
@@ -776,6 +817,7 @@ pub(crate) fn handle_package_send(world: &mut World, client_id: u32, body: &[u8]
                 item_id,
                 count,
                 enchant_level: enchant,
+                location,
             });
         }
         let _ = world.db.send(crate::db::DbCommand::AddFreightItems {

@@ -745,6 +745,11 @@ pub enum DbCommand {
     /// failed insert (the name is the key) ends the loop, as Java's shared
     /// `try` does.
     SaveFishingChampionship { rows: Vec<(String, f64, i32)> },
+    /// CT_0 `RaidBossPointsManager.updatePointsInDB`: `REPLACE INTO
+    /// character_raid_points` with the character's new total for one boss.
+    StoreRaidPoints { char_id: i32, boss_id: i32, points: i32 },
+    /// CT_0 `RaidBossPointsManager.cleanUp`: delete every raid-point row.
+    ClearRaidPoints,
     /// Insert a fresh Lucky Lottery round (Java `Lottery.INSERT_LOTTERY`, G26.5).
     /// `newprize` starts equal to `prize`.
     /// Park items in an **offline** character's warehouse (G30) — how expired

@@ -215,6 +215,7 @@ fn q00636_and_q00637_the_pagan_mark() {
         },
         castle_id: 0,
         clan_hall_id: 0,
+        town_id: 0,
         effect: None,
         damage: None,
         swamp: None,

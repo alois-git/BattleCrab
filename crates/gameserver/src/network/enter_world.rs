@@ -328,6 +328,12 @@ pub fn quest_list(
     w.into_bytes()
 }
 
+/// CT_0 `Skill.isHealingPotionSkill`: an `HP_RECOVER` buff shows as the short
+/// buff icon, not in the abnormal list.
+pub fn is_short_buff(buff: &crate::model::skill::active_buff::ActiveBuff) -> bool {
+    buff.abnormal_type == "HP_RECOVER"
+}
+
 /// CT_0 `AbnormalStatusUpdate`: one entry per shown buff — display id (int),
 /// display level (short), remaining seconds (int, `-1` infinite). `now_tick`
 /// is `world.tick` (10 ticks/s).
@@ -338,8 +344,13 @@ pub fn abnormal_status_update(
     let mut w = PacketWriter::new();
     w.write_u8(opcodes::ABNORMAL_STATUS_UPDATE);
     // Passive stand-ins (grade penalties) drive stats but never show as an
-    // abnormal icon; `displayed` is Java's `isDisplayedForEffected()`.
-    let shown = buffs.0.iter().filter(|b| !b.passive && b.displayed);
+    // abnormal icon; `displayed` is Java's `isDisplayedForEffected()`. A
+    // healing potion (`HP_RECOVER`) goes to `ShortBuffStatusUpdate` instead
+    // (CT_0 `EffectList.updateEffectIcons`).
+    let shown = buffs
+        .0
+        .iter()
+        .filter(|b| !b.passive && b.displayed && !is_short_buff(b));
     w.write_i16(shown.clone().count() as i16);
     for buff in shown {
         let remaining_secs = if buff.expires_at_tick == u64::MAX {

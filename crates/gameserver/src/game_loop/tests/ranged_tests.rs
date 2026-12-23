@@ -55,7 +55,6 @@ fn template(item_id: i32, name: &str, kind: ItemKind, body_part: i32) -> ItemTem
         item_skills: Vec::new(),
         etc_item_type: EtcItemType::Other,
         enchant_enabled: false,
-        enchant_limit: 0,
         is_magic_weapon: false,
     }
 }

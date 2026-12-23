@@ -48,6 +48,7 @@ fn add_jail_zone(world: &mut World) {
         },
         castle_id: 0,
         clan_hall_id: 0,
+        town_id: 0,
         effect: None,
         damage: None,
         swamp: None,
