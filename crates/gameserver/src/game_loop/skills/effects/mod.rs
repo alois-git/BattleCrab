@@ -1010,8 +1010,8 @@ pub(crate) fn apply_skill_effects(
 /// buff that lands on a player is re-applied to each of their servitors.
 ///
 /// The guard is Java's, clause for clause: `_isSharedWithSummon && effected
-/// .isPlayer() && effected.hasServitors() && !isTransformation() &&
-/// addContinuousEffects && isContinuous() && !_isDebuff`. `addContinuousEffects`
+/// .isPlayer() && effected.hasServitors() && addContinuousEffects &&
+/// isContinuous() && !_isDebuff` (CT_0 has no transformation clause). `addContinuousEffects`
 /// is the caller's `apply_continuous_effects` return — sharing only follows a
 /// buff that actually landed, so a resisted one is not shared either.
 ///
@@ -1160,10 +1160,6 @@ fn castle_escape(world: &mut World, player_oid: i32) -> Option<(i32, i32, i32)> 
 /// fails this function's `isPlayer()` clause and shares no further.
 fn share_with_servitor(world: &mut World, caster_oid: i32, target_oid: i32, skill: &Skill) {
     if !skill.shared_with_summon || skill.is_debuff || !skill.is_continuous {
-        return;
-    }
-    // Java `isTransformation()` — a transform is not shared onto the summon.
-    if skill.abnormal_type == "TRANSFORM" || skill.abnormal_type == "CHANGEBODY" {
         return;
     }
     // `effected.isPlayer()`: only a buff landing on a *player* shares onward.
