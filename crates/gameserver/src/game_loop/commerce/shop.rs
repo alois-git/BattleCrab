@@ -589,8 +589,8 @@ pub(crate) fn handle_request_sell_item(world: &mut World, client_id: u32, body: 
             continue;
         }
         let sell = count.min(inst.count);
-        total_price = total_price.saturating_add(unit_price * sell).min(MAX_ADENA);
         if let Some(change) = inventory::remove_inventory_item_change(world, player, obj_id, sell) {
+            total_price = total_price.saturating_add(unit_price * sell).min(MAX_ADENA);
             // The refund entry is the sold chunk. A full removal keeps the
             // instance's identity; a partial one (stackables) leaves the
             // original in the inventory, so the split gets a fresh object id
