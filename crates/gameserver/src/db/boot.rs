@@ -120,6 +120,11 @@ pub(crate) async fn send_boot_events(
         draws: load_lottery_draws(db).await,
     });
 
+    // The raid points (CT_0 `RaidBossPointsManager.init`).
+    let _ = event_tx.send(DbEvent::RaidPointsLoaded {
+        rows: super::load_raid_points(db).await,
+    });
+
     // The Fishing Championship rows (Java `FishingChampionshipManager`'s
     // restore) — likewise unprompted, before `ClansLoaded`.
     let _ = event_tx.send(DbEvent::FishingChampionshipLoaded {

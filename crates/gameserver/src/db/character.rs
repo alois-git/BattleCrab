@@ -65,8 +65,6 @@ pub struct CharData {
     pub lost_exp_on_death: i64,
     pub karma: i32,
     pub pk_kills: i32,
-    /// `characters.raidbossPoints`.
-    pub raidboss_points: i32,
     pub pvp_kills: i32,
     /// `character_reco_bonus.rec_have` / `.rec_left` (a separate table, not
     /// `characters`). Loaded by `db::load_reco_bonus`; 0/0 when the row is

@@ -289,9 +289,6 @@ pub struct Player {
     pub karma: i32,
     pub pk_kills: i32,
     pub pvp_kills: i32,
-    /// `characters.raidbossPoints` — accumulated raid points. Awarded on a
-    /// raid boss kill and spent on clan reputation; a pure counter here.
-    pub raidboss_points: i32,
     /// Java `Player._cursedWeaponEquippedId` — the cursed weapon item id the
     /// player currently wields (0 = none). Set by `CursedWeapon.activate`,
     /// cleared by `endOfLife`; suppresses karma decay and gates un-equip.

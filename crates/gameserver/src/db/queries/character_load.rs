@@ -162,7 +162,6 @@ async fn char_data_of(
             sp: row.sp,
             karma: row.karma.unwrap_or(0),
             pk_kills: row.pkkills.unwrap_or(0),
-            raidboss_points: row.raidboss_points,
             pvp_kills: row.pvpkills.unwrap_or(0),
             rec_have,
             rec_left,

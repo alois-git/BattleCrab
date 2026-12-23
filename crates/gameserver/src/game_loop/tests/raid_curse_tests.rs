@@ -184,91 +184,52 @@ fn a_real_hit_curses_and_still_deals_its_damage() {
 // Raid points (slice 2)
 // ---------------------------------------------------------------------------
 
-fn raid_with_points(world: &mut World, points: f64) {
-    let mut t = world.data.npc_data.get(BOSS_NPC).unwrap().clone();
-    t.raid_points = points;
-    t.exp = 1000.0;
-    world.data.npc_data.insert_for_test(t);
-}
-
 fn points_of(world: &World, oid: i32) -> i32 {
-    world
-        .objects
-        .get_component::<Player>(&oid)
-        .unwrap()
-        .raidboss_points
+    world.raid_points.total(oid)
 }
 
-fn seed_damage(world: &mut World, npc: i32, dealer: i32, dmg: f64) {
-    world
-        .objects
-        .get_component_mut::<AggroList>(&npc)
-        .unwrap()
-        .0
-        .entry(dealer)
-        .or_default()
-        .damage = dmg;
+/// CT_0 `level / 2 + Rnd.get(-5, 5)`, with the roll forced to its middle.
+fn expected_points(world: &World) -> i32 {
+    crate::game_loop::helpers::level_of(world, BOSS).unwrap() / 2
 }
 
-/// Killing a raid boss awards its raid points to the top damage dealer.
+/// Killing a raid boss gives the killer `level / 2 ± 5` points for that boss,
+/// and the record shows them with rank 1.
 #[test]
 fn killing_a_raid_boss_awards_raid_points() {
     let (mut world, _db, _l) = curse_world();
     let _rx = ingame_caster(&mut world, CID, PLAYER, 0, 0);
-    raid_with_points(&mut world, 100.0);
     add_test_npc(&mut world, BOSS, BOSS_NPC, "RaidBoss", 20, 60, 0, 0);
-    seed_damage(&mut world, BOSS, PLAYER, 500.0);
 
+    world.force_rolls(std::iter::repeat_n(5, 64));
     crate::game_loop::npc::npc_do_die(&mut world, BOSS, PLAYER);
-    assert_eq!(points_of(&world, PLAYER), 100, "solo killer takes the lot");
+    let want = expected_points(&world);
+    assert!(want > 0);
+    assert_eq!(points_of(&world, PLAYER), want);
+    assert_eq!(world.raid_points.0[&PLAYER][&BOSS_NPC], want, "kept per boss");
+    assert_eq!(world.raid_points.rank_list()[&PLAYER], 1);
 }
 
-/// An ordinary monster awards none, however much damage was done.
+/// An ordinary monster awards none.
 #[test]
 fn an_ordinary_monster_awards_no_raid_points() {
     let (mut world, _db, _l) = curse_world();
     let _rx = ingame_caster(&mut world, CID, PLAYER, 0, 0);
     add_test_npc(&mut world, BOSS, MOB_NPC, "Monster", 20, 60, 0, 0);
-    seed_damage(&mut world, BOSS, PLAYER, 500.0);
 
     crate::game_loop::npc::npc_do_die(&mut world, BOSS, PLAYER);
     assert_eq!(points_of(&world, PLAYER), 0);
 }
 
-/// A party **splits** the award, and nobody rounds down to zero — Java's
-/// `Math.max(points / size, 1)`.
+/// Every party member gets the full award, wherever they stand (CT_0 has no
+/// split and no range check).
 #[test]
-fn a_party_splits_the_raid_points() {
+fn every_party_member_earns_the_raid_points() {
     let (mut world, _db, _l) = curse_world();
     let _rx = ingame_caster(&mut world, CID, PLAYER, 0, 0);
     let mate = PLAYER + 1;
     let _rx2 = ingame_caster(&mut world, CID + 1, mate, 40, 0);
-    raid_with_points(&mut world, 100.0);
     add_test_npc(&mut world, BOSS, BOSS_NPC, "RaidBoss", 20, 60, 0, 0);
-    seed_damage(&mut world, BOSS, PLAYER, 500.0);
-
-    make_party(&mut world, &[PLAYER, mate], LootRule::FindersKeepers);
-
-    crate::game_loop::npc::npc_do_die(&mut world, BOSS, PLAYER);
-    assert_eq!(points_of(&world, PLAYER), 50, "split two ways");
-    assert_eq!(
-        points_of(&world, mate),
-        50,
-        "including the member who dealt no damage"
-    );
-}
-
-/// A party member out of range of the corpse earns nothing — the split is
-/// measured from the boss, so hanging back costs you the reward.
-#[test]
-fn a_distant_party_member_earns_no_raid_points() {
-    let (mut world, _db, _l) = curse_world();
-    let _rx = ingame_caster(&mut world, CID, PLAYER, 0, 0);
-    let mate = PLAYER + 1;
-    let _rx2 = ingame_caster(&mut world, CID + 1, mate, 40, 0);
-    raid_with_points(&mut world, 100.0);
-    add_test_npc(&mut world, BOSS, BOSS_NPC, "RaidBoss", 20, 60, 0, 0);
-    seed_damage(&mut world, BOSS, PLAYER, 500.0);
     make_party(&mut world, &[PLAYER, mate], LootRule::FindersKeepers);
     world
         .objects
@@ -276,42 +237,39 @@ fn a_distant_party_member_earns_no_raid_points() {
         .unwrap()
         .x += 100_000;
 
+    world.force_rolls(std::iter::repeat_n(5, 64));
     crate::game_loop::npc::npc_do_die(&mut world, BOSS, PLAYER);
-    assert_eq!(points_of(&world, mate), 0, "out of range, no points");
-    assert_eq!(
-        points_of(&world, PLAYER),
-        100,
-        "and the one in range takes the whole share"
-    );
+    let want = expected_points(&world);
+    assert_eq!(points_of(&world, PLAYER), want);
+    assert_eq!(points_of(&world, mate), want, "far away, still rewarded");
 }
 
-/// `RateRaidbossPointsReward` is honoured.
+/// The monthly reset pays the clan of a ranked member and wipes the points.
 #[test]
-fn the_raid_point_rate_is_applied() {
+fn the_monthly_reset_pays_clan_reputation_and_wipes_the_points() {
     let (mut world, _db, _l) = curse_world();
     let _rx = ingame_caster(&mut world, CID, PLAYER, 0, 0);
-    raid_with_points(&mut world, 100.0);
-    add_test_npc(&mut world, BOSS, BOSS_NPC, "RaidBoss", 20, 60, 0, 0);
-    seed_damage(&mut world, BOSS, PLAYER, 500.0);
-    world.cfg.rates.rate_raidboss_points = 3.0;
-
-    crate::game_loop::npc::npc_do_die(&mut world, BOSS, PLAYER);
-    assert_eq!(points_of(&world, PLAYER), 300);
+    let clan_id = 77;
+    let mut clan = test_clan(clan_id, PLAYER);
+    clan.members.push(clan_leader(PLAYER));
+    world.clans.insert(clan_id, clan);
+    world.raid_points.0.entry(PLAYER).or_default().insert(BOSS_NPC, 10);
+    let before = world.clans[&clan_id].reputation_score;
+    crate::game_loop::npc::raid_points::reset(&mut world);
+    assert_eq!(world.clans[&clan_id].reputation_score, before + 1250, "1st place");
+    assert!(world.raid_points.0.is_empty());
 }
 
-/// CT_0's datapack carries no `<acquire raidPoints>` at all: `NpcData.java`
-/// still reads the attribute, but no file under `dist/game/data/stats/npcs/`
-/// sets it, and CT_0 awards raid points by formula instead
-/// (`RaidBoss.java`/`GrandBoss.java`: `level / 2 + Rnd.get(-5, 5)`). Pinned so
-/// the template value is not mistaken for a source of points on this dist.
+/// CT_0's datapack carries no `<acquire raidPoints>`: raid points come from
+/// `RaidBoss.doDie`'s formula, and the port no longer reads the attribute.
 #[test]
 fn the_ct0_datapack_ships_no_raid_points() {
-    let npcs = dist::npcs();
-    let with_points = (1..=60000)
-        .filter(|id| npcs.get(*id).is_some_and(|t| t.raid_points > 0.0))
-        .count();
-    assert_eq!(
-        with_points, 0,
-        "CT_0 ships no raidPoints attribute, got {with_points}"
-    );
+    let dir = format!("{}data/stats/npcs", crate::data::DIST_GAME);
+    for entry in std::fs::read_dir(&dir).expect("npc dir") {
+        let path = entry.unwrap().path();
+        if path.extension().is_some_and(|e| e == "xml") {
+            let body = std::fs::read_to_string(&path).unwrap();
+            assert!(!body.contains("raidPoints"), "{path:?}");
+        }
+    }
 }

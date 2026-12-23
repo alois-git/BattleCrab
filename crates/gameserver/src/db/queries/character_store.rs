@@ -361,7 +361,6 @@ async fn store_player_tx(db: &DatabaseConnection, s: &PlayerSaveData) -> Result<
         karma: Set(Some(b.karma)),
         pvpkills: Set(Some(b.pvp_kills)),
         pkkills: Set(Some(b.pk_kills)),
-        raidboss_points: Set(b.raidboss_points),
         race: Set(Some(b.race)),
         classid: Set(Some(b.class_id)),
         base_class: Set(b.base_class_id),
@@ -728,6 +727,14 @@ pub(crate) async fn count_characters(db: &DatabaseConnection, account: &str) -> 
     (count, del_times)
 }
 pub(crate) async fn delete_char(db: &DatabaseConnection, char_id: i32) {
+    // CT_0 `GameClient.deleteCharByObjId` also drops the raid points.
+    if let Err(e) = entity::character_raid_points::Entity::delete_many()
+        .filter(entity::character_raid_points::Column::CharId.eq(char_id))
+        .exec(db)
+        .await
+    {
+        warn!("DB thread: delete_char raid points failed: {e}");
+    }
     if let Err(e) = entity::characters::Entity::delete_by_id(char_id)
         .exec(db)
         .await

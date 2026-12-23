@@ -73,7 +73,6 @@ fn save_from(c: &gameserver::db::CharData) -> db::PlayerSaveData {
             karma: c.karma,
             pvp_kills: c.pvp_kills,
             pk_kills: c.pk_kills,
-            raidboss_points: c.raidboss_points,
             rec_have: c.rec_have,
             rec_left: c.rec_left,
             race: c.race,
@@ -529,8 +528,6 @@ async fn shortcuts_and_macros_persist() {
     let mut save = save_from(&loaded);
     // A base `characters` column (pccafe_points) round-trips through the flush.
     save.base.pccafe_points = 4200;
-    // Raid points ride the same `characters` row (G23).
-    save.base.raidboss_points = 137;
     // CT_0 `isin7sdungeon` too.
     save.base.in_seven_signs_dungeon = true;
     for sc in save
@@ -589,7 +586,6 @@ async fn shortcuts_and_macros_persist() {
                 "skill preserved"
             );
             assert_eq!(c.pccafe_points, 4200, "pccafe points persisted");
-            assert_eq!(c.raidboss_points, 137, "raid points persisted");
             assert!(c.in_seven_signs_dungeon, "the Seven Signs dungeon flag persisted");
         }
         _ => panic!("expected CharactersLoaded"),

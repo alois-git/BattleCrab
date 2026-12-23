@@ -26,6 +26,13 @@ pub struct FeatureConfig {
     /// `HeroPoints` (1000) — the clan reputation a clan of level ≥ 3 earns when
     /// one of its members claims hero status (Java `Hero.claimHero`).
     pub hero_points: i32,
+    /// `1stRaidRankingPoints` … `10thRaidRankingPoints`: the clan reputation
+    /// the monthly raid-point reset pays for a member ranked 1st … 10th.
+    pub raid_ranking_points: [i32; 10],
+    /// `UpTo50thRaidRankingPoints` / `UpTo100thRaidRankingPoints`: the same
+    /// for ranks 11–50 and 51–100.
+    pub raid_ranking_up_to_50th: i32,
+    pub raid_ranking_up_to_100th: i32,
 
     // --- Seven Signs -------------------------------------------------------
     /// `AltCastleForDawn` / `AltCastleForDusk`: a player whose clan owns a
@@ -145,6 +152,9 @@ impl Default for FeatureConfig {
             complete_academy_min_points: 190,
             complete_academy_max_points: 650,
             hero_points: 1000,
+            raid_ranking_points: [1250, 900, 700, 600, 450, 350, 300, 200, 150, 100],
+            raid_ranking_up_to_50th: 25,
+            raid_ranking_up_to_100th: 12,
             seven_signs_castle_for_dawn: true,
             seven_signs_castle_for_dusk: true,
             seven_signs_max_player_contribution: 1_000_000,
@@ -256,6 +266,23 @@ impl FeatureConfig {
                 d.allow_ride_mounts_during_siege,
             ),
             hero_points: p.get_int("HeroPoints", d.hero_points),
+            raid_ranking_points: std::array::from_fn(|i| {
+                const KEYS: [&str; 10] = [
+                    "1stRaidRankingPoints",
+                    "2ndRaidRankingPoints",
+                    "3rdRaidRankingPoints",
+                    "4thRaidRankingPoints",
+                    "5thRaidRankingPoints",
+                    "6thRaidRankingPoints",
+                    "7thRaidRankingPoints",
+                    "8thRaidRankingPoints",
+                    "9thRaidRankingPoints",
+                    "10thRaidRankingPoints",
+                ];
+                p.get_int(KEYS[i], d.raid_ranking_points[i])
+            }),
+            raid_ranking_up_to_50th: p.get_int("UpTo50thRaidRankingPoints", d.raid_ranking_up_to_50th),
+            raid_ranking_up_to_100th: p.get_int("UpTo100thRaidRankingPoints", d.raid_ranking_up_to_100th),
             seven_signs_castle_for_dawn: p.get_bool("AltCastleForDawn", d.seven_signs_castle_for_dawn),
             seven_signs_castle_for_dusk: p.get_bool("AltCastleForDusk", d.seven_signs_castle_for_dusk),
             seven_signs_max_player_contribution: p.get_int(

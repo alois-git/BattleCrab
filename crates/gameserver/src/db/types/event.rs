@@ -70,6 +70,9 @@ pub enum DbEvent {
     /// Every `fishing_championship` row, `(player_name, fish_length,
     /// rewarded)`. Pushed unprompted at boot.
     FishingChampionshipLoaded { rows: Vec<(String, f64, i32)> },
+    /// Every `character_raid_points` row, `(char_id, boss_id, points)`.
+    /// Pushed unprompted at boot.
+    RaidPointsLoaded { rows: Vec<(i32, i32, i32)> },
     /// The persisted (offline) sold tickets of `round` for a draw — the reply to
     /// [`super::command::DbCommand::LoadCustomMail`] — the pending rows, in table order.
     CustomMailLoaded { rows: Vec<CustomMailRow> },

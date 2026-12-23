@@ -27,6 +27,7 @@ pub(crate) mod cast;
 pub(crate) mod doorman;
 pub(crate) mod doors;
 pub(crate) mod minions;
+pub(crate) mod raid_points;
 pub(crate) mod say;
 pub(crate) mod spawn_scripts;
 pub(crate) mod support_magic;

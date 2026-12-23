@@ -449,6 +449,9 @@ pub struct World {
     /// The Fishing Championship ranking (CT_0 `FishingChampionshipManager`).
     pub fish_championship: crate::game_loop::activities::fishing::championship::FishChampionship,
 
+    /// The raid points per character and boss (CT_0 `RaidBossPointsManager`).
+    pub raid_points: crate::game_loop::npc::raid_points::RaidPoints,
+
     /// The Seven Signs competition, seals and signed-up players.
     pub seven_signs: crate::model::seven_signs::SevenSignsState,
     pub auto_spawns: crate::model::auto_spawn::AutoSpawns,
@@ -709,6 +712,7 @@ impl World {
             instances: crate::model::instance::InstanceManager::default(),
             lottery: crate::model::lottery::LotteryState::default(),
             fish_championship: Default::default(),
+            raid_points: Default::default(),
             seven_signs: crate::model::seven_signs::SevenSignsState::default(),
             auto_spawns: crate::model::auto_spawn::AutoSpawns::default(),
             festival: crate::model::festival::FestivalState::default(),
