@@ -33,6 +33,7 @@ mod m20261222_000002_ct0_clan_wars;
 mod m20261222_000010_ct0_olympiad_nobles;
 mod m20261222_000011_drop_item_variations;
 mod m20261222_000012_ct0_recommendations;
+mod m20261223_000001_pg_serial_sequences;
 
 pub struct Migrator;
 
@@ -54,6 +55,7 @@ impl MigratorTrait for Migrator {
             Box::new(m20261222_000010_ct0_olympiad_nobles::Migration),
             Box::new(m20261222_000011_drop_item_variations::Migration),
             Box::new(m20261222_000012_ct0_recommendations::Migration),
+            Box::new(m20261223_000001_pg_serial_sequences::Migration),
         ]
     }
 }
