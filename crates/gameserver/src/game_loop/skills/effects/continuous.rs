@@ -400,6 +400,28 @@ pub(crate) fn apply_continuous_effects(
                 target_oid,
                 crate::network::enter_world::abnormal_status_update(buffs, now),
             );
+            // CT_0 `EffectList.shortBuffStatusUpdate(info)` for a healing
+            // potion.
+            if let Some(potion) = buffs
+                .0
+                .iter()
+                .find(|b| b.skill_id == skill.id && crate::network::enter_world::is_short_buff(b))
+            {
+                let remaining_secs = if potion.expires_at_tick == u64::MAX {
+                    -1
+                } else {
+                    (potion.expires_at_tick.saturating_sub(now) / 10) as i32
+                };
+                helpers::send_to_player(
+                    world,
+                    target_oid,
+                    crate::network::server_packets::short_buff_status_update(
+                        potion.skill_id,
+                        potion.skill_level,
+                        remaining_secs,
+                    ),
+                );
+            }
         }
         // Max HP/MP/CP live on a separate path from `recalculate_stats`; fold
         // the buff's MaxHp/MaxMp/MaxCp modifiers into them too (e.g. a +MP buff).

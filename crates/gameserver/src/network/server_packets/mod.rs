@@ -154,7 +154,7 @@ pub use siege::{
 pub use skill::{
     EnchantSkillOffer, acquire_skill_done, acquire_skill_info, ex_enchant_skill_info,
     ex_enchant_skill_list, magic_skill_canceld, magic_skill_launched, magic_skill_use, setup_gauge,
-    setup_gauge_range, skill_cool_time,
+    setup_gauge_range, short_buff_status_update, skill_cool_time,
 };
 pub use status::{relation_changed, status_update, status_update_type};
 pub use system_message::{

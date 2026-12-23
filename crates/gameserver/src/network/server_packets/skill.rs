@@ -88,6 +88,18 @@ pub fn setup_gauge_range(_object_id: i32, color: i32, current_ms: i32, max_ms: i
     w.into_bytes()
 }
 
+/// Port of `serverpackets/ShortBuffStatusUpdate`: the small potion icon over
+/// the HP bar. Skill id, level and remaining seconds; all zero clears it
+/// (`RESET_SHORT_BUFF`).
+pub fn short_buff_status_update(skill_id: i32, skill_level: i32, remaining_secs: i32) -> Vec<u8> {
+    let mut w = PacketWriter::new();
+    w.write_u8(opcodes::SHORT_BUFF_STATUS_UPDATE);
+    w.write_i32(skill_id);
+    w.write_i32(skill_level);
+    w.write_i32(remaining_secs);
+    w.into_bytes()
+}
+
 /// Port of `serverpackets/SkillCoolTime`: every skill still on reuse
 /// (`Player.reuses` entries with time remaining). Per entry: skill id, level,
 /// total reuse in seconds (`reuse > 0 ? reuse : remaining`), remaining
