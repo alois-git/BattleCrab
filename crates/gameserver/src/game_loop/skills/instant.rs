@@ -826,7 +826,7 @@ pub(super) fn cp_heal_percent(world: &mut World, ctx: &CastCtx, power: f64) {
 ///
 /// No system messages: there is nobody to send them to. A dead or already-gone
 /// target is a no-op, which is why every caller returns straight after.
-fn heal_npc(world: &mut World, target_oid: i32, amount: f64) {
+pub(crate) fn heal_npc(world: &mut World, target_oid: i32, amount: f64) {
     let hp = {
         let Some(vitals) = world.objects.get_component_mut::<Vitals>(&target_oid) else {
             return;

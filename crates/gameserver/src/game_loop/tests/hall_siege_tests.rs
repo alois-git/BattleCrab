@@ -172,8 +172,10 @@ impl Halls {
 }
 
 /// Boot: the owner comes from `siegable_clanhall`, a siege date less than an
-/// hour away moves to the next one, and only halls with a ported script get
-/// a `PrepareOwner` timer.
+/// hour away moves to the next one, and every hall gets its `PrepareOwner`
+/// timer at the siege date less its registration lead time. All six halls
+/// have their script now; Rainbow Springs, the last one ported, does not read
+/// `clanhall_siege_attackers`.
 #[test]
 fn boot_loads_owners_and_schedules_the_ported_halls() {
     let (mut world, mut db, _link) = quest_test_world();
@@ -183,7 +185,11 @@ fn boot_loads_owners_and_schedules_the_ported_halls() {
         hall_row(DEVASTATED_CASTLE, OWNER_CLAN, now + 1000),
         hall_row(RAINBOW_SPRINGS, 0, now + 7 * 86_400_000),
     ];
-    hall_siege::apply_loaded(&mut world, halls, Vec::new(), Vec::new());
+    let attackers = vec![models::entity::clanhall_siege_attackers::Model {
+        clanhall_id: RAINBOW_SPRINGS,
+        attacker_id: ATTACKER_CLAN,
+    }];
+    hall_siege::apply_loaded(&mut world, halls, attackers, Vec::new());
 
     assert_eq!(world.clan_halls[&DEVASTATED_CASTLE].owner_id, OWNER_CLAN);
     let next = world.hall_sieges[&DEVASTATED_CASTLE].next_siege_ms;
@@ -208,14 +214,17 @@ fn boot_loads_owners_and_schedules_the_ported_halls() {
             ..
         }
     )));
-    assert!(!pending.iter().any(|t| matches!(
+    assert!(pending.iter().any(|t| matches!(
         t,
         ScheduledTask::HallSiege {
             hall_id: RAINBOW_SPRINGS,
+            step: HallSiegeStep::PrepareOwner,
             ..
         }
     )));
-    assert!(!world.hall_sieges[&RAINBOW_SPRINGS].has_engine);
+    let rainbow = &world.hall_sieges[&RAINBOW_SPRINGS];
+    assert!(rainbow.has_engine);
+    assert!(rainbow.attackers.is_empty());
 }
 
 /// Registration through `RequestJoinSiege`: a qualified clan joins and the

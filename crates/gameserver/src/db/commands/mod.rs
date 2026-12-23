@@ -388,6 +388,16 @@ pub(crate) async fn run(
                 object_id,
             } => residences::save_flag_war_member(&db, hall_id, clan_id, object_id).await,
             DbCommand::ClearFlagWar { hall_id } => residences::clear_flag_war(&db, hall_id).await,
+            DbCommand::SaveRainbowSpringsAttacker {
+                clan_id,
+                war_decrees,
+            } => residences::save_rainbow_springs_attacker(&db, clan_id, war_decrees).await,
+            DbCommand::RemoveRainbowSpringsAttacker { clan_id } => {
+                residences::remove_rainbow_springs_attacker(&db, Some(clan_id)).await
+            }
+            DbCommand::ClearRainbowSpringsAttackers => {
+                residences::remove_rainbow_springs_attacker(&db, None).await
+            }
             DbCommand::SaveHallSiegeAttackers { hall_id, clan_ids } => {
                 residences::save_hall_siege_attackers(&db, hall_id, &clan_ids).await
             }

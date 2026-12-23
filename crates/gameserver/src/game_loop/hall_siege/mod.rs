@@ -13,10 +13,11 @@
 
 pub(crate) mod flag_war;
 pub(crate) mod halls;
+pub(crate) mod rainbow_springs;
 mod registration;
 
 pub(crate) use registration::{
-    handle_attacker_list, handle_join, nearby_hall, send_siege_info, weekday_of,
+    add_attacker, handle_attacker_list, handle_join, nearby_hall, send_siege_info, weekday_of,
 };
 
 use commons::system_messages::SmParam;
@@ -57,7 +58,7 @@ pub(crate) fn apply_loaded(
         siege.siege_length_ms = i64::from(row.siege_length.unwrap_or(0));
         siege.schedule = parse_schedule(row.schedule_config.as_deref().unwrap_or(""));
         siege.has_engine = halls::has_engine(hall_id);
-        if siege.has_engine {
+        if siege.has_engine && !rainbow_springs::is_rainbow_springs(hall_id) {
             siege.attackers = attackers
                 .iter()
                 .filter(|a| a.clanhall_id == hall_id)
@@ -159,8 +160,10 @@ fn save_hall(world: &World, hall_id: i32) {
 /// `ClanHallSiegeEngine.saveAttackers`. CT_0 saves them only at shutdown;
 /// the port saves on every change.
 pub(crate) fn save_attackers(world: &World, hall_id: i32) {
-    // A flag-war hall keeps its list in its own tables.
-    if flag_war::is_flag_war(hall_id) {
+    // A flag-war hall keeps its list in its own tables, and Rainbow Springs
+    // in `rainbowsprings_attacker_list` (CT_0 writes this table for it at
+    // shutdown but never reads it back).
+    if flag_war::is_flag_war(hall_id) || rainbow_springs::is_rainbow_springs(hall_id) {
         return;
     }
     let clan_ids = world
@@ -216,6 +219,7 @@ pub(crate) fn handle_timer(world: &mut World, hall_id: i32, step: HallSiegeStep,
         HallSiegeStep::End => end_siege(world, hall_id),
         HallSiegeStep::Engage => flag_war::engage(world, hall_id),
         HallSiegeStep::FinalRound => flag_war::final_round(world, hall_id),
+        HallSiegeStep::FinishGame => rainbow_springs::finish_game(world),
     }
 }
 
@@ -230,6 +234,10 @@ pub(crate) fn cancel_siege_task(world: &mut World, hall_id: i32) {
 pub(crate) fn prepare_owner(world: &mut World, hall_id: i32) {
     if flag_war::is_flag_war(hall_id) {
         flag_war::prepare_owner(world, hall_id);
+        return;
+    }
+    if rainbow_springs::is_rainbow_springs(hall_id) {
+        rainbow_springs::prepare_owner(world);
         return;
     }
     let owner = owner_of(world, hall_id);
@@ -304,6 +312,10 @@ pub(crate) fn start_siege(world: &mut World, hall_id: i32) {
         flag_war::start_siege(world, hall_id);
         return;
     }
+    if rainbow_springs::is_rainbow_springs(hall_id) {
+        rainbow_springs::start_siege(world);
+        return;
+    }
     if no_attackers && halls::needs_attackers(hall_id) {
         cancel_for_lack_of_interest(world, hall_id);
         return;
@@ -363,6 +375,9 @@ pub(crate) fn end_siege(world: &mut World, hall_id: i32) {
     if flag_war::is_flag_war(hall_id) {
         flag_war::before_end(world, hall_id);
     }
+    if rainbow_springs::is_rainbow_springs(hall_id) {
+        rainbow_springs::before_end(world);
+    }
     let name = hall_name(world, hall_id);
     world.broadcast_to_all_online(&server_packets::system_message_with(
         sm_ids::THE_SIEGE_OF_S1_HAS_FINISHED,
@@ -419,6 +434,61 @@ pub(crate) fn end_siege(world: &mut World, hall_id: i32) {
     set_status(world, hall_id, HallSiegeStatus::Registering);
     despawn_guards(world, hall_id);
     remove_flags(world, hall_id);
+}
+
+/// CT_0 `SiegableHall.removeAttacker`, a no-op while no script runs the hall.
+pub(crate) fn remove_attacker(world: &mut World, hall_id: i32, clan_id: i32) {
+    let removed = world
+        .hall_sieges
+        .get_mut(&hall_id)
+        .is_some_and(|s| s.has_engine && s.attackers.remove(&clan_id));
+    if removed {
+        save_attackers(world, hall_id);
+    }
+}
+
+/// `getAttackers().clear()`. A flag-war hall's own roster stays.
+pub(crate) fn clear_attackers(world: &mut World, hall_id: i32) {
+    if let Some(siege) = world.hall_sieges.get_mut(&hall_id) {
+        siege.attackers.clear();
+    }
+    save_attackers(world, hall_id);
+}
+
+/// AdminCHSiege `startSiege`: the owner gives the hall up and goes on the
+/// attacker list, then the siege starts.
+pub(crate) fn force_start(world: &mut World, hall_id: i32) {
+    let owner = owner_of(world, hall_id);
+    if owner > 0 && world.clans.contains_key(&owner) {
+        free_hall(world, hall_id);
+        add_attacker(world, hall_id, owner);
+    }
+    start_siege(world, hall_id);
+}
+
+/// AdminCHSiege `forwardSiege`: the siege jumps to its next step.
+pub(crate) fn forward(world: &mut World, hall_id: i32) {
+    cancel_siege_task(world, hall_id);
+    let Some(status) = world.hall_sieges.get(&hall_id).map(|s| s.status) else {
+        return;
+    };
+    match status {
+        HallSiegeStatus::Registering => prepare_owner(world, hall_id),
+        HallSiegeStatus::WaitingBattle => start_siege(world, hall_id),
+        HallSiegeStatus::Running => end_siege(world, hall_id),
+    }
+}
+
+/// AdminCHSiege `setSiegeDate`: `setNextSiegeDate`, `updateSiege` (the
+/// `PrepareOwner` timer moves) and `updateDb`.
+pub(crate) fn set_next_siege(world: &mut World, hall_id: i32, next_siege_ms: i64) {
+    let Some(siege) = world.hall_sieges.get_mut(&hall_id) else {
+        return;
+    };
+    siege.next_siege_ms = next_siege_ms;
+    cancel_siege_task(world, hall_id);
+    schedule_prepare_owner(world, hall_id, commons::util::now_millis());
+    save_hall(world, hall_id);
 }
 
 /// A hall script's boss died: the hall goes to the script's winner now

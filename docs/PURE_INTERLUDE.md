@@ -578,7 +578,10 @@ and Q426 uses CT_0's fishing (see "Fishing").
 
 The conquerable halls (`game_loop/hall_siege/`): Devastated Castle,
 Fortress of Resistance and Fortress of the Dead are won on a boss; Bandit
-Stronghold and Wild Beast Reserve in a flag war (`hall_siege/flag_war.rs`).
+Stronghold and Wild Beast Reserve in a flag war (`hall_siege/flag_war.rs`);
+Rainbow Springs Château in an arena game (`hall_siege/rainbow_springs.rs`,
+pages in `scripts/rainbow_springs_chateau.rs`). CT_0 `AdminCHSiege` is
+`game_loop/admin/ch_siege.rs`.
 
 Deliberate differences:
 - Flag wars run their two rounds (user's decision). CT_0 declares
@@ -593,6 +596,67 @@ Deliberate differences:
 - The boss halls' attacker list is saved on every change (CT_0 at the end
   and on shutdown); headquarters flags are removed at the end; siege dates
   are computed in UTC.
+- Rainbow Springs forgets its yetis when the game ends (for the user to
+  confirm). CT_0 keeps the deleted yetis in its static array and spawns a
+  yeti only into an empty slot, so after the first game since a restart no
+  yeti comes: nobody can trade words for items, no gourd can be broken, and
+  every later game is a draw that costs the owner the hall.
+- Rainbow Springs keeps its list only in `rainbowsprings_attacker_list`.
+  CT_0 also writes the clans that registered through the hall's attacker map
+  into `clanhall_siege_attackers` at shutdown, and never reads them back; the
+  port neither reads nor writes that table for hall 62.
+- `//chsiege_startSiege` and `//chsiege_forwardSiege` replace the hall's
+  pending step; CT_0 leaves an already scheduled `PrepareOwner` running, so it
+  fires again later.
+- Rainbow Springs' messenger shows the date in UTC (`HH:mm dd.MM.yyyy`), and
+  `//chsiege_setSiegeDate` reads the date in UTC.
+
+Kept from CT_0, Rainbow Springs:
+- The owner loses the hall at the end of every game, a draw included; only a
+  winner gets it back.
+- The hall's status stays "waiting for battle" through the game and never
+  becomes "running": the siege zone stays off, nobody gets a siege state,
+  and `//chsiege_endsSiege` always answers "not in siege"
+  (`//chsiege_forwardSiege` during the game starts it again).
+- A game with fewer than two clans is cancelled without scheduling the next
+  one, so the hall waits until a restart (as the flag wars).
+- The War Decrees and the selected clans stay in memory after the game (the
+  saved list is cleared): until a restart a clan that played is "already
+  registered" and is selected again with its old decrees; the coordinator
+  still sends last game's clans into the arenas on a hand-made bypass.
+- "Cancel" deletes the saved row only: the clan stays listed with its
+  decrees until it takes the refund ("Unregister", half the decrees, rounded
+  down), which in turn leaves the saved row alone. Cancel shows the "five
+  members" page to a member who is not the leader.
+- "Unregister" while waiting, which includes the game itself, takes the clan
+  out of the selection without a refund; during the game that shifts the
+  other clans' arenas, and the last arena's gourd and yeti are not removed at
+  the end.
+- After a restart the attacker map starts empty, so the four-clan limit at
+  registration counts only the clans registered since.
+- Every yeti picks and shows its own word at the same moment; the last one
+  picked is the one that counts, so the other arenas see a wrong word
+  ("What's the problem?" shows the right one). Only the last yeti's word task
+  stops at the end; the others keep picking words every five minutes for
+  good.
+- TRITON is checked for an O that is not taken.
+- `getItem` before the first word shows nothing.
+- Water (`moveGourds`) rewrites the array it walks: with two clans nothing
+  moves; with more, one gourd lands on another's spot and the other is
+  forgotten, standing in its arena after the game.
+- Sulfur never curses anyone: CT_0 would curse the user's own party, and only
+  if the arena picked were the user's own, which `rndEx` avoids.
+- A treasure box broken by a player outside the game stays counted, so its
+  arena gets one box fewer from then on.
+- The fourth yeti stands at x 156657, 1000 off its arena.
+- `//chsiege_setSiegeDate` counts the month from 0 in its checks: January
+  is refused, March has 28 days, a 13th month is January of the next year;
+  hour 0 is refused and hour 24 is the next midnight.
+- The Enraged Yeti that Nectar may wake is never removed.
+
+Note: the treasure boxes 35594 and 35595 are `Folk` in CT_0's data; with
+this dist's `AltAttackableNpcs = False` players cannot hit them, so only the
+mimic 35593 drops letters.
 
 ## Engine follow-ups (not done here)
 

@@ -321,6 +321,7 @@ pub(crate) fn handle_db_event(world: &mut World, event: DbEvent) {
             guards,
             flag_war_clans,
             flag_war_members,
+            rainbow_attackers,
         } => {
             crate::game_loop::hall_siege::apply_loaded(world, halls, attackers, guards);
             crate::game_loop::hall_siege::flag_war::apply_loaded(
@@ -328,6 +329,7 @@ pub(crate) fn handle_db_event(world: &mut World, event: DbEvent) {
                 flag_war_clans,
                 flag_war_members,
             );
+            crate::game_loop::hall_siege::rainbow_springs::apply_loaded(world, rainbow_attackers);
         }
         DbEvent::ClanHallBiddersLoaded { rows } => {
             use crate::model::clan_hall::ClanHallBid;
