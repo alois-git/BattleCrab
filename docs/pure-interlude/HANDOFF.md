@@ -937,7 +937,7 @@ login crypto pinned to Mobius; datapack loaders in parallel.
   CT_0 SM ids; `every_datapack_abnormal_visual_name_resolves` un-ignored (18 CT_0 names). Compiles clean
   (`cargo check --workspace --tests`).
 
-## Session 2026-12-22/23 (branch `ct0-followups`, not merged)
+## Session 2026-12-22/23 (branch `ct0-followups`, merged 273c90d9a)
 - PvP: CT_0 `checkIfPvP` karma legs, death exp penalty in siege zones (quartered, 10% cap, new
   `PeaceZoneDeathNoPenalty`, `DelevelMinimum` removed), `checkPvpSkill` with its war leg. Kept bug: its
   Ctrl legs always refuse (CT_0 never sets `_currentSkill`), user to decide.
@@ -951,7 +951,7 @@ login crypto pinned to Mobius; datapack loaders in parallel.
 - Details, kept bugs and differences: `docs/PURE_INTERLUDE.md` "Karma / PvP", "Boats", "Augmentation",
   "Recommendations", "Pets and zones". Migrations `m20261222_000010`/`000011`.
 
-## Session 2026-12-23 (branch `ct0-config`, not merged)
+## Session 2026-12-23 (branch `ct0-config`, merged)
 - `dist/game/config` is CT_0's (`Character.ini` → `Player.ini`, new `Database.ini`/`Threads.ini`/
   `IdManager.ini`/`Development.ini`, Classic-only files removed; `Dashboard.ini`, `Logging.ini`,
   `Monitor.ini`, `Security.ini`, `hexid.txt`, `ipconfig.xml` kept). Loaders read CT_0's files and keys,
@@ -976,6 +976,54 @@ login crypto pinned to Mobius; datapack loaders in parallel.
 - `AllowedProtocolRevisions = 746` (dist/game/config/Server.ini + default in config/server.rs).
 - CT_0 datapack shipped and loaded (see `docs/PURE_INTERLUDE.md` for the loader table and ignored-test ledger).
 
+## Decisions waiting for the user (2026-12-23)
+
+On 2026-12-22/23 five branches were merged locally (`clanhall-rainbow-springs`, `olympiad-gaps`,
+`ct0-followups`, `core-followups`, `ct0-config`). Each followed CT_0 where a choice came up; these are the
+points to confirm or change. Details are in `docs/PURE_INTERLUDE.md` (sections named below).
+
+Deviations from CT_0 already made (keep or revert):
+1. Rainbow Springs clears its yetis at the end of a game (CT_0 never does, so from the 2nd game after a
+   restart there are no yetis and every game is a draw). "Clan-hall sieges".
+2. The flag wars run CT_0's never-enabled first round (decided 2026-12-22). The clan-war reply packets stay
+   ignored (decided 2026-12-22).
+3. Daily resets and hero pages use UTC (CT_0: server local time): recommendations at 13:00, raid points at
+   05:00, hero history cut, Rainbow Springs dates.
+
+CT_0 behaviour now in place that players will notice (keep, or fix as a deviation):
+4. `checkPvpSkill` Ctrl bug: Ctrl never lets you debuff a clean player or a party/clan member.
+5. Freight is collected only at the warehouse it was sent from.
+6. Raid points: the killer's whole party, no range check, `level/2 ± 5`; monthly clan reputation.
+7. Boss kills go in the hero diary of every noble in the killer's party (no range check).
+8. Claiming the hero title clears the hero's message.
+9. A second enchant scroll replaces the first pending one.
+10. Fixed-res restart only for access levels with allowFixedRes.
+11. Rainbow Springs keeps ~15 CT_0 bugs (the owner loses the hall even on a draw, …). "Clan-hall sieges".
+12. Treasure boxes 35594/35595 are Folk; `AltAttackableNpcs` is now True with CT_0's config, check they
+    can be hit.
+
+Config (`ct0-config`, "Config" section of the ledger):
+13. All rates ×1 (the old dist had ×10/×15), custom features off, AutoLoot/Vitality/AutoLearnSkills off.
+14. `HtmCache = False` (CT_0): html read from disk on the game thread. Flip to True to preload.
+15. `PacketEncryption = False` (CT_0): the l2_rust bot needs `CONFIG_SERVER_PACKETENCRYPTION=True`, or fix
+    the bot.
+16. `ipconfig.xml` still holds the 192.168.1.17 LAN setup.
+17. `dist/login/config` is not converted (still `LoginServer.ini`; CT_0 splits it into five files).
+18. Stun break roll still Classic's 1 in 14 (CT_0: 1 in 10).
+19. `AltAllowAugmentTrade` is False (CT_0), `DelevelMinimum` removed, `PeaceZoneDeathNoPenalty` True.
+
+Small cleanups found on the way:
+20. Delete `scripts/den_of_evil.rs` (its NPCs are not in CT_0)?
+21. Offline names in the hero fight history are lower-cased (`char_name_by_id`).
+22. Enchant still sends a full ItemList at the end (CT_0: InventoryUpdate); crystallize/augment could reuse
+    `crystal_count_at`; `hall_auction.rs` has its own MAX_ADENA 99.9 bn.
+23. Config doc comments still quote some old dist values.
+
+Schema changes since the CT_0 schema, for the v0 consolidation: `characters.isin7sdungeon`, CT_0 clan wars
+(`m20261222_000002`), `olympiad_nobles` without `competitions_done_week` (`000010`), `item_variations`
+dropped (`000011`), recommendations columns on `characters` and `character_reco_bonus` dropped (`000012`),
+`characters.raidbossPoints` unused.
+
 ## Next steps
 1. Full `cargo test --workspace` after the two fixes: 3650 passed, 15 failed, 94 ignored. 11 failures were
    `tests/char_persistence.rs` expecting CharacterCreated before CharactersLoaded (updated to CT_0's order:
@@ -991,8 +1039,7 @@ login crypto pinned to Mobius; datapack loaders in parallel.
 5. Combat rules: done (blow chance, MpConsumePerLevel, Lethal, absorb, basicProperty, no 0.7 speed floor; see
    `docs/PURE_INTERLUDE.md` "Combat and stat formulas", which lists the few "not modelled" points).
 7. When the port is done (user, 2026-12-22): consolidate every migration into a single v0 schema.
-6. Then the backlog below. Fishing minigame (#8): user said low priority — the Classic auto-fish still runs on
-   empty data (boot WARN: no `data/Fishing.xml`); InterludeFishingData is loaded but unused.
+6. Then the backlog below (fishing #8 is done: branch `ct0-fishing`).
 
 ## Current status (end of session 2026-12-18)
 - Datapack merge `a5796b6c8`; clippy clean; boot smoke test OK (40847 NPCs, 189 raid bosses, 9 castles,
