@@ -224,15 +224,9 @@ pub(crate) fn damage_zone_tick(world: &mut World) {
     }
 }
 
-/// The `SwampZone` multiplier at a point — `SpeedFinalizer`'s
-/// `baseValue *= zone.getMoveBonus()` for a playable inside one. `1.0` when
-/// not in a swamp. Castle-trap swamps only bite during their siege.
-pub(crate) fn swamp_multiplier_at(world: &World, oid: i32) -> f64 {
-    active_swamp_at(world, oid).map_or(1.0, |p| p.move_bonus)
-}
-
-/// The `SwampZone` slowing `oid` where it stands (CT_0 `SwampZone.onEnter`'s
-/// gates), if any.
+/// The `SwampZone` slowing `oid` where it stands, if any: its `move_bonus`
+/// is `SpeedFinalizer`'s `baseValue *= zone.getMoveBonus()` for a playable
+/// inside one. Castle-trap swamps only bite during their siege.
 pub(crate) fn active_swamp_at(
     world: &World,
     oid: i32,
