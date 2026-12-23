@@ -43,11 +43,6 @@ pub fn login_fail(success: i32, reason: i32) -> Vec<u8> {
     w.into_bytes()
 }
 
-/// `LoginFail.LOGIN_SUCCESS`.
-pub fn login_success() -> Vec<u8> {
-    login_fail(-1, 0)
-}
-
 /// CT_0 `CharSelectionInfo` paperdoll order (object ids, then item ids).
 /// `RHand` repeats for the two-handed slot; `Hair2` is the face accessory.
 const CHAR_SELECT_PAPERDOLL_ORDER: [PaperdollSlot; 17] = [

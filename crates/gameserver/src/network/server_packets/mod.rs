@@ -95,7 +95,7 @@ pub use henna::{
 };
 pub use lobby::{
     char_create_fail, char_create_ok, char_delete_fail, char_delete_success, char_selected,
-    char_selection_info, key_packet, leave_world, login_fail, login_success, new_character_success,
+    char_selection_info, key_packet, leave_world, login_fail, new_character_success,
     restart_response,
 };
 pub use manor::{
@@ -178,7 +178,7 @@ pub use warehouse::{
 };
 
 /// Java `ServerPacket.PAPERDOLL_ORDER` — the 33-slot equipment write order the
-/// client expects, mapped from the `InventorySlot` wire order.
+/// client expects.
 ///
 /// It is the base-class default, so it lives here rather than in either packet
 /// that inherits it: `CharSelectionInfo` (`lobby`) and `GMViewCharacterInfo`

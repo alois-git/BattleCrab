@@ -1,8 +1,7 @@
 //! Port of `model/stats/Stat.java` (`BaseStat`/`Stat` enums) — scoped to the
 //! subset G6 actually computes/modifies. Java's `Stat` has ~230 entries and
 //! `BaseStat` wraps 8 of them (`STR`/`INT`/`DEX`/`WIT`/`CON`/`MEN`/`CHA`/`LUC`);
-//! grow both as later milestones need more names, exactly like the existing
-//! `UserInfoType`/`InventorySlot` enums in `enums.rs`.
+//! grow both as later milestones need more names.
 
 use enum_ordinalize::Ordinalize;
 
