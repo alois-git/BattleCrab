@@ -963,8 +963,7 @@ login crypto pinned to Mobius; datapack loaders in parallel.
 - Checks: gameserver lib 3663 pass / 39 ignored; nextest (rest of the workspace) 499 pass / 6 skipped;
   clippy clean; boot smoke test: no config WARN, registers on login.
 - For the user: `HtmCache = False` (CT_0) reads html from disk on the game thread (the old deviation
-  preloaded it); `PacketEncryption = False` (CT_0) — the bot always encrypts, run it with
-  `CONFIG_SERVER_PACKETENCRYPTION=True`; `ipconfig.xml` still holds the 192.168.1.17 LAN setup;
+  preloaded it); `PacketEncryption = False` (CT_0), kept: the bot now follows the KeyPacket flag; `ipconfig.xml` still holds the 192.168.1.17 LAN setup;
   `dist/login/config` is not converted to CT_0's split files; stun break roll is still 1-in-14 (CT_0 10).
 
 ## Done
