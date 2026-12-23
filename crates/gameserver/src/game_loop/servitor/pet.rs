@@ -486,11 +486,15 @@ fn pet_pickup_item(world: &mut World, pet_oid: i32, item_oid: i32) {
     else {
         return;
     };
-    if let Some(pi) = objects.get_component_mut::<crate::model::inventory::PetInventory>(&owner_oid)
-    {
-        pi.0.add_item(&data.item_data, oid, g.item_id, g.count);
-    }
-    send_pet_item_list(world, owner_oid);
+    let changes = objects
+        .get_component_mut::<crate::model::inventory::PetInventory>(&owner_oid)
+        .map(|pi| {
+            let oid = pi.0.add_item(&data.item_data, oid, g.item_id, g.count);
+            super::feeding::added_item_change(&pi.0, oid, g.count)
+        })
+        .unwrap_or_default();
+    // CT_0 `Pet.doPickupItem`: `PetInventoryUpdate(item)`.
+    super::feeding::send_pet_inventory_update(world, owner_oid, &changes);
 }
 
 /// `PetInventory.validateCapacity` — a stackable the pet already holds needs

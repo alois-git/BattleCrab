@@ -638,6 +638,50 @@ pub fn pet_item_list(
     w.into_bytes()
 }
 
+/// Port of CT_0 `serverpackets/PetInventoryUpdate` — changes to the pet's
+/// inventory: a short count, then per item the change (1 added, 2 modified,
+/// 3 removed) and the `PetItemList` fields. `inventory` is the pet's bag
+/// after the change, read for the equipped flag.
+pub fn pet_inventory_update(
+    changes: &[crate::model::inventory::ItemChange],
+    inventory: &crate::model::inventory::Inventory,
+    data: &crate::data::GameData,
+) -> Vec<u8> {
+    use crate::model::inventory::ItemChange;
+    let entries: Vec<_> = changes
+        .iter()
+        .filter_map(|c| {
+            let item = c.instance();
+            let template = data.item_data.get(item.item_id)?;
+            let change: i16 = match c {
+                ItemChange::Added(_) => 1,
+                ItemChange::Modified(_) => 2,
+                ItemChange::Removed(_) => 3,
+            };
+            Some((change, item, template))
+        })
+        .collect();
+
+    let mut w = PacketWriter::new();
+    w.write_u8(opcodes::PET_INVENTORY_UPDATE);
+    w.write_i16(entries.len() as i16);
+    for (change, item, template) in &entries {
+        let equipped = inventory.paperdoll_slot_of(item.object_id).is_some();
+        w.write_i16(*change);
+        w.write_i16(template.type1 as i16);
+        w.write_i32(item.object_id);
+        w.write_i32(item.item_id);
+        w.write_i32(item.count.clamp(0, i32::MAX as i64) as i32);
+        w.write_i16(template.type2 as i16);
+        w.write_i16(0);
+        w.write_i16(i16::from(equipped));
+        w.write_i32(template.body_part);
+        w.write_i16(item.enchant_level as i16);
+        w.write_i16(0);
+    }
+    w.into_bytes()
+}
+
 /// Port of CT_0 `serverpackets/SpecialCamera` — the cinematic camera, used by the grand-boss
 /// entry sequences (Valakas 19 times, Antharas 7).
 ///
