@@ -259,11 +259,10 @@ pub(crate) fn shield_stats(world: &World, object_id: i32) -> (f64, f64) {
     let Some(base) = world.objects.get_component::<BaseStats>(&object_id) else {
         return (0.0, 0.0);
     };
-    let Some(item) = world
-        .objects
-        .get_component::<Inventory>(&object_id)
-        .and_then(|inv| inv.paperdoll_item(PaperdollSlot::LHand))
-    else {
+    let Some(inventory) = world.objects.get_component::<Inventory>(&object_id) else {
+        return (0.0, 0.0);
+    };
+    let Some(item) = inventory.paperdoll_item(PaperdollSlot::LHand) else {
         return (0.0, 0.0);
     };
     let is_armor = world
@@ -276,8 +275,8 @@ pub(crate) fn shield_stats(world: &World, object_id: i32) -> (f64, f64) {
     }
     let stats = world.data.item_data.item_stats(item.item_id);
     let def = stats.and_then(|s| s.shield_def).unwrap_or(0) as f64
-        + if item.enchant_level > 0 {
-            crate::model::enchant_bonus::enchant_def_bonus(item.enchant_level)
+        + if inventory.stat_enchant_level(item) > 0 {
+            crate::model::enchant_bonus::enchant_def_bonus(inventory.stat_enchant_level(item))
         } else {
             0.0
         };

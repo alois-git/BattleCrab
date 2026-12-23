@@ -204,6 +204,11 @@ pub struct Inventory {
     /// the sweep re-derives and asserts the cache in debug builds.
     load_settled: bool,
     cached_load: i64,
+    /// CT_0 `OlympiadEnchantLimit` while the owner fights an olympiad match
+    /// (`isInOlympiadMode`), `None` otherwise. Kept here, next to the gear it
+    /// caps, so every stat pass that walks the paperdoll reads it, including
+    /// one after a mid-match equip. Never persisted.
+    olympiad_enchant_cap: Option<i32>,
 }
 
 impl Inventory {
@@ -220,6 +225,20 @@ impl Inventory {
     pub fn settle_load(&mut self, load: i64) {
         self.cached_load = load;
         self.load_settled = true;
+    }
+
+    pub fn set_olympiad_enchant_cap(&mut self, cap: Option<i32>) {
+        self.olympiad_enchant_cap = cap;
+    }
+
+    /// The enchant level the stat formulas read: CT_0 `Item.getOlyEnchantLevel`
+    /// and the olympiad leg of `IStatFunction.calcEnchantedItemBonus`, which
+    /// both cap the level at `OlympiadEnchantLimit` during a match.
+    pub fn stat_enchant_level(&self, item: &ItemInstance) -> i32 {
+        match self.olympiad_enchant_cap {
+            Some(cap) => item.enchant_level.min(cap),
+            None => item.enchant_level,
+        }
     }
 
     /// Build from stored `items` rows (Java: `PlayerInventory.restore`). Rows

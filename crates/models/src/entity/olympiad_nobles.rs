@@ -13,7 +13,6 @@ pub struct Model {
     pub competitions_won: i32,
     pub competitions_lost: i32,
     pub competitions_drawn: i32,
-    pub competitions_done_week: i32,
 }
 
 #[derive(Copy, Clone, Debug, EnumIter, DeriveRelation)]

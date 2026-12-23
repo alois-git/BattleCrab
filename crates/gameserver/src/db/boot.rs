@@ -18,7 +18,7 @@ use super::load_favorites;
 use super::load_global_variables;
 use super::load_grandboss_data;
 use super::load_ground_items;
-use super::load_hero_diary;
+use super::load_hero_records;
 use super::load_heroes;
 use super::load_hired_siege_guards;
 use super::load_fishing_championship;
@@ -223,10 +223,15 @@ pub(crate) async fn send_boot_events(
     let _ = event_tx.send(super::load_auto_spawns(db).await);
     let _ = event_tx.send(super::load_dimensional_rift(db).await);
 
-    // `Hero.init` — the currently-crowned heroes (`played = 1`) + their diaries.
+    // `Hero.init` — every hero ever; the crowned ones (`played = 1`) also
+    // get their diary and fight history.
+    let heroes = load_heroes(db).await;
+    let crowned: Vec<i32> = heroes.iter().filter(|h| h.played).map(|h| h.char_id).collect();
+    let (diary, fights) = load_hero_records(db, &crowned).await;
     let _ = event_tx.send(DbEvent::HeroesLoaded {
-        heroes: load_heroes(db).await,
-        diary: load_hero_diary(db).await,
+        heroes,
+        diary,
+        fights,
     });
 
     // `BuyListData.load`'s second half: the merchant stock that survived the

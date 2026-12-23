@@ -470,7 +470,20 @@ fn port_in(world: &mut World, arena: usize) {
         }
         crate::game_loop::death::teleport_player(world, oid, fighter_x, y, z);
         send_to_player(world, oid, sp::ex_olympiad_mode(sp::olympiad_mode::RED));
+        let limit = world.cfg.olympiad.enchant_limit;
+        set_enchant_cap(world, oid, (limit >= 0).then_some(limit));
     }
+}
+
+/// `OlympiadEnchantLimit` (-1 = none): CT_0 reads it whenever a stat is
+/// computed for a player in olympiad mode; the cached stats here are redone
+/// when the mode starts and ends.
+fn set_enchant_cap(world: &mut World, oid: i32, cap: Option<i32>) {
+    let Some(inventory) = world.objects.get_component_mut::<crate::model::inventory::Inventory>(&oid) else {
+        return;
+    };
+    inventory.set_olympiad_enchant_cap(cap);
+    crate::game_loop::helpers::recalculate_player_stats_and_vitals(world, oid);
 }
 
 /// `OlympiadGame.removals`: strip and reset a fighter on the way in.
@@ -904,6 +917,7 @@ fn finish(world: &mut World, arena: usize) {
             continue;
         }
         if m.in_arena {
+            set_enchant_cap(world, oid, None);
             if is_dead(world, oid) {
                 crate::game_loop::death::do_revive(world, oid);
             }

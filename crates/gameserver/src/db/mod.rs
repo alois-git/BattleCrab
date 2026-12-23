@@ -43,7 +43,7 @@ pub(crate) use queries::commerce::{load_buy_list_stock, load_offline_traders};
 pub(crate) use queries::minigames::{
     load_fishing_championship, load_lottery, load_lottery_draws, load_mdt_bets, load_mdt_history,
 };
-pub(crate) use queries::olympiad::{load_hero_diary, load_heroes, load_olympiad};
+pub(crate) use queries::olympiad::{load_hero_records, load_heroes, load_olympiad};
 pub(crate) use queries::residences::{
     load_castle_functions, load_castles, load_clan_hall_bidders, load_clan_hall_owners,
     load_cursed_weapons, load_hall_sieges, load_hired_siege_guards, load_manor_procure,

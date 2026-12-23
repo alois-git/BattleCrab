@@ -184,11 +184,20 @@ pub enum DbEvent {
         groups: Vec<models::entity::random_spawn::Model>,
         locations: Vec<models::entity::random_spawn_loc::Model>,
     },
-    /// The current heroes (`heroes` rows with `played = 1`) + every hero-diary
-    /// entry (`heroes_diary`, `(charId, time, action, param)`), loaded at boot.
+    /// Every `heroes` row, plus the diary entries (`heroes_diary`,
+    /// `(charId, time, action, param)`) and `olympiad_fights` rows of the
+    /// crowned ones (`played = 1`), loaded at boot.
     HeroesLoaded {
         heroes: Vec<HeroRow>,
         diary: Vec<(i32, i64, i8, i32)>,
+        fights: Vec<models::entity::olympiad_fights::Model>,
+    },
+    /// Answer to `DbCommand::LoadHeroRecords`: one hero's diary and fights,
+    /// as in `HeroesLoaded`.
+    HeroRecordsLoaded {
+        char_id: i32,
+        diary: Vec<(i32, i64, i8, i32)>,
+        fights: Vec<models::entity::olympiad_fights::Model>,
     },
     /// The `castle_siege_guards` table (the stationed garrison, `isHired=0`),
     /// pushed unprompted at boot. `(castle_id, spawn)`; grouped by castle on the

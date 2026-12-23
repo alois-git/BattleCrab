@@ -439,6 +439,18 @@ pub(crate) async fn run(
             }
             DbCommand::SaveSevenSignsFestival { rows } => seven_signs::save_festival(&db, rows).await,
             DbCommand::SaveHeroes { heroes } => olympiad::save_heroes(&db, heroes).await,
+            DbCommand::DeleteHeroItems => olympiad::delete_hero_items(&db).await,
+            DbCommand::LoadHeroRecords { char_id } => {
+                let (diary, fights) = super::load_hero_records(&db, &[char_id]).await;
+                let _ = event_tx.send(DbEvent::HeroRecordsLoaded {
+                    char_id,
+                    diary,
+                    fights,
+                });
+            }
+            DbCommand::SaveHeroMessages { messages } => {
+                olympiad::save_hero_messages(&db, messages).await
+            }
             DbCommand::SnapshotOlympiadEom => olympiad::snapshot_olympiad_eom(&db).await,
             DbCommand::ClaimHero { char_id } => olympiad::claim_hero(&db, char_id).await,
             DbCommand::SaveOlympiadFight {

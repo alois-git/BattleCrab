@@ -2,6 +2,9 @@
 //! season-end hero computation, the hero diary and the `ExHeroList` roll.
 
 use super::HERO_ACTION_GAINED_HERO;
+use super::HERO_ACTION_RAID_KILLED;
+use crate::game_loop::time::MILLIS_PER_DAY;
+use crate::model::olympiad::HeroFight;
 use super::HERO_SOCIAL_ACTION;
 use crate::db::DbCommand;
 use crate::db::HeroRow;
@@ -12,20 +15,24 @@ use crate::network::server_packets as sp;
 use crate::network::server_packets::SmParam;
 use crate::network::server_packets::sm_ids;
 use crate::world::World;
-/// Apply the boot-loaded `heroes` rows (Java `Hero.init`) into the live crown.
+/// Apply the boot-loaded `heroes` rows (Java `Hero.init`): the crown from the
+/// `played` rows, the hero counts from all of them, and the crowned heroes'
+/// diaries and fights.
 pub(crate) fn apply_heroes_loaded(
     world: &mut World,
     heroes: Vec<HeroRow>,
     diary: Vec<(i32, i64, i8, i32)>,
+    fights: Vec<models::entity::olympiad_fights::Model>,
 ) {
-    world.olympiad.heroes = heroes.iter().map(|h| (h.char_id, h.class_id)).collect();
     world.olympiad.hero_counts = heroes.iter().map(|h| (h.char_id, h.count)).collect();
-    world.olympiad.claimed_heroes = heroes
+    let crowned: Vec<&HeroRow> = heroes.iter().filter(|h| h.played).collect();
+    world.olympiad.heroes = crowned.iter().map(|h| (h.char_id, h.class_id)).collect();
+    world.olympiad.claimed_heroes = crowned
         .iter()
         .filter(|h| h.claimed)
         .map(|h| h.char_id)
         .collect();
-    world.olympiad.hero_info = heroes
+    world.olympiad.hero_info = crowned
         .iter()
         .map(|h| {
             (
@@ -38,21 +45,120 @@ pub(crate) fn apply_heroes_loaded(
             )
         })
         .collect();
-    // Group the diary entries by hero (already oldest-first from the query).
-    let mut hero_diary: std::collections::HashMap<i32, Vec<crate::model::olympiad::DiaryEntry>> =
-        std::collections::HashMap::new();
-    for (char_id, time, action, param) in diary {
-        hero_diary
-            .entry(char_id)
-            .or_default()
-            .push(crate::model::olympiad::DiaryEntry {
-                time,
-                action,
-                param,
-            });
+    world.olympiad.hero_diary.clear();
+    world.olympiad.hero_fights.clear();
+    let crowned_ids: Vec<i32> = crowned.iter().map(|h| h.char_id).collect();
+    for char_id in crowned_ids {
+        store_hero_records(world, char_id, &diary, &fights);
     }
-    world.olympiad.hero_diary = hero_diary;
-    tracing::info!("GameLoop: loaded {} Olympiad heroes.", heroes.len());
+    tracing::info!(
+        "GameLoop: loaded {} Olympiad heroes, {} all time.",
+        world.olympiad.heroes.len(),
+        heroes.len()
+    );
+}
+
+/// `DbEvent::HeroRecordsLoaded`: the claim's `loadFights` + `loadDiary`.
+pub(crate) fn apply_hero_records_loaded(
+    world: &mut World,
+    char_id: i32,
+    diary: Vec<(i32, i64, i8, i32)>,
+    fights: Vec<models::entity::olympiad_fights::Model>,
+) {
+    store_hero_records(world, char_id, &diary, &fights);
+}
+
+/// Java `loadDiary` + `loadFights` for one hero, out of rows that may cover
+/// several heroes. `loadFights` keeps the fights that started before the
+/// 1st of the current month.
+fn store_hero_records(
+    world: &mut World,
+    char_id: i32,
+    diary: &[(i32, i64, i8, i32)],
+    fights: &[models::entity::olympiad_fights::Model],
+) {
+    use crate::model::olympiad::DiaryEntry;
+    let entries = diary
+        .iter()
+        .filter(|(id, ..)| *id == char_id)
+        .map(|&(_, time, action, param)| DiaryEntry { time, action, param })
+        .collect();
+    world.olympiad.hero_diary.insert(char_id, entries);
+    let before = month_start_millis(commons::util::now_millis());
+    let hero_fights = fights
+        .iter()
+        .filter(|f| f.start < before)
+        .filter_map(|f| hero_fight(char_id, f))
+        .collect();
+    world.olympiad.hero_fights.insert(char_id, hero_fights);
+}
+
+/// The 1st of the month holding `now_ms`, at midnight (UTC, like the rest of
+/// the port; Java uses the server's zone).
+fn month_start_millis(now_ms: i64) -> i64 {
+    let (year, month, _) = commons::util::civil_from_days(now_ms.div_euclid(MILLIS_PER_DAY));
+    super::days_from_civil(year, month, 1) * MILLIS_PER_DAY
+}
+
+/// One `olympiad_fights` row seen from `char_id`'s side (`loadFights`):
+/// `winner` 1 is a victory for the first fighter, 2 for the second, 0 a draw.
+fn hero_fight(char_id: i32, f: &models::entity::olympiad_fights::Model) -> Option<HeroFight> {
+    use crate::model::olympiad::FightResult;
+    let (opponent_id, opponent_class, won, lost) = if f.char_one_id == char_id {
+        (f.char_two_id, f.char_two_class, 1, 2)
+    } else if f.char_two_id == char_id {
+        (f.char_one_id, f.char_one_class, 2, 1)
+    } else {
+        return None;
+    };
+    let result = match f.winner {
+        0 => FightResult::Draw,
+        w if w == won => FightResult::Victory,
+        w if w == lost => FightResult::Loss,
+        _ => return None,
+    };
+    Some(HeroFight {
+        opponent_id,
+        opponent_class,
+        start_ms: f.start,
+        duration_ms: f.time,
+        classed: f.classed != 0,
+        result,
+    })
+}
+
+/// Java `Hero.setDiaryData` plus, for a hero whose diary is loaded, the
+/// in-memory entry `setRBkilled` / `setCastleTaken` add.
+pub(crate) fn add_diary_entry(world: &mut World, char_id: i32, action: i32, param: i32) {
+    let time = commons::util::now_millis();
+    let _ = world.db.send(DbCommand::SaveHeroDiary {
+        char_id,
+        time,
+        action,
+        param,
+    });
+    if let Some(list) = world.olympiad.hero_diary.get_mut(&char_id) {
+        list.push(crate::model::olympiad::DiaryEntry {
+            time,
+            action: action as i8,
+            param,
+        });
+    }
+}
+
+/// `RaidBoss.doDie` / `GrandBoss.doDie`: every noble in the killer's party,
+/// or the killer alone, gets a "was defeated" diary entry for the boss.
+pub(crate) fn record_raid_kill(world: &mut World, npc_id: i32, killer_oid: i32) {
+    let members = crate::game_loop::party::group_or_self(world, killer_oid);
+    for member in members {
+        if world
+            .objects
+            .get_component::<Player>(&member)
+            .is_some_and(|p| p.is_noble)
+        {
+            add_diary_entry(world, member, HERO_ACTION_RAID_KILLED, npc_id);
+        }
+    }
 }
 
 /// On enter-world, apply hero status to a crowned character (Java
@@ -112,13 +218,34 @@ pub(crate) fn claim_hero(world: &mut World, object_id: i32) {
         &sp::social_action(object_id, HERO_SOCIAL_ACTION),
     );
     crate::game_loop::character::player_info::broadcast_user_info(world, object_id);
-    // `setHeroGained` — the diary's "gained hero" entry.
+    // `setHeroGained` — the diary's "gained hero" entry — then `loadFights`
+    // and `loadDiary` read the hero's pages back, and the hero's words start
+    // empty again (`HERO_MESSAGE.put(objectId, "")`).
     let _ = world.db.send(DbCommand::SaveHeroDiary {
         char_id: object_id,
         time: commons::util::now_millis(),
         action: HERO_ACTION_GAINED_HERO,
         param: 0,
     });
+    let _ = world.db.send(DbCommand::LoadHeroRecords { char_id: object_id });
+    if let Some(info) = world.olympiad.hero_info.get_mut(&object_id) {
+        info.message.clear();
+    }
+}
+
+/// `Hero.shutdown`: save the words of every hero whose pages are loaded
+/// (Java's `HERO_MESSAGE` holds exactly those).
+pub(crate) fn save_hero_messages(world: &World) {
+    let messages: Vec<(i32, String)> = world
+        .olympiad
+        .hero_info
+        .iter()
+        .filter(|(id, _)| world.olympiad.hero_diary.contains_key(id))
+        .map(|(&id, info)| (id, info.message.clone()))
+        .collect();
+    if !messages.is_empty() {
+        let _ = world.db.send(DbCommand::SaveHeroMessages { messages });
+    }
 }
 
 /// The classes that crown a hero (CT_0 `Olympiad.HERO_IDS`, Interlude's
@@ -162,24 +289,81 @@ pub(crate) fn compute_heroes(world: &World) -> Vec<(i32, i32)> {
     heroes
 }
 
-/// Java `Hero.showHeroDiary` (`_diary?class=<classId>&page=<n>`): render the
-/// paginated notable-deeds log of the hero holding `classId`, in the clicked
-/// NPC's window.
-pub(crate) fn show_hero_diary(world: &mut World, client_id: u32, npc_oid: i32, args: &str) {
-    const PER_PAGE: usize = 10;
-    let class_id = query_param(args, "class").unwrap_or(0);
-    let page = query_param(args, "page").unwrap_or(1).max(1) as usize;
+/// Java `RequestBypassToServer`'s `_diary` / `_match` lookup
+/// (`Hero.getHeroByClass`): the crowned hero of the bypass's `class`, and the
+/// page (`page`, from 1).
+fn hero_page_request(world: &World, args: &str) -> Option<(i32, i32, usize)> {
+    let class_id = query_param(args, "class")?;
+    let page = query_param(args, "page")?.max(1) as usize;
+    let &(char_id, _) = world.olympiad.heroes.iter().find(|(_, cls)| *cls == class_id)?;
+    Some((char_id, class_id, page))
+}
 
-    // Resolve the hero of that class.
-    let Some(&(char_id, _)) = world
-        .olympiad
-        .heroes
-        .iter()
-        .find(|(_, cls)| *cls == class_id)
-    else {
+/// Java `PlayerInfoTable.getNameById` on a hero: the name read with the
+/// crown, else the character table's.
+fn hero_name(world: &World, char_id: i32) -> String {
+    match world.olympiad.hero_info.get(&char_id) {
+        Some(info) if !info.name.is_empty() => info.name.clone(),
+        _ => crate::game_loop::social::char_names::char_name_by_id(world, char_id),
+    }
+}
+
+/// A Prev/Next button of the diary and fight-history pages.
+fn page_button(label: &str, bypass: &str, class_id: i32, page: usize) -> String {
+    format!(
+        "<button value=\"{label}\" action=\"bypass {bypass}?class={class_id}&page={page}\" \
+         width=65 height=21 back=\"L2UI_ch3.smallbutton2_over\" fore=\"L2UI_ch3.smallbutton2\">"
+    )
+}
+
+/// The Prev (older entries) and Next (newer) buttons: Prev while the page
+/// did not reach the last entry, Next past the first page.
+fn page_buttons(bypass: &str, class_id: i32, page: usize, last_shown: usize, total: usize) -> (String, String) {
+    let prev = if last_shown + 1 < total {
+        page_button("Prev", bypass, class_id, page + 1)
+    } else {
+        String::new()
+    };
+    let next = if page > 1 {
+        page_button("Next", bypass, class_id, page - 1)
+    } else {
+        String::new()
+    };
+    (prev, next)
+}
+
+/// The words a hero typed, as Java puts them in the diary page: tags
+/// stripped, any `<` or `>` left escaped.
+fn sanitize_hero_message(message: &str) -> String {
+    let mut out = String::with_capacity(message.len());
+    let mut rest = message;
+    // Java `replaceAll("<.*?>", "")`: each `<` up to the nearest `>` goes.
+    while let Some(open) = rest.find('<') {
+        match rest[open..].find('>') {
+            Some(close) => {
+                out.push_str(&rest[..open]);
+                rest = &rest[open + close + 1..];
+            }
+            None => break,
+        }
+    }
+    out.push_str(rest);
+    out.replace('<', "&lt;").replace('>', "&gt;")
+}
+
+/// Java `Hero.showHeroDiary` (`_diary?class=<classId>&page=<n>`): the
+/// crowned hero's words and notable deeds, newest first, 10 a page. Nothing
+/// for a hero whose pages are not loaded (crowned this round and not
+/// claimed yet).
+pub(crate) fn show_hero_diary(world: &mut World, client_id: u32, args: &str) {
+    const PER_PAGE: usize = 10;
+    let Some((char_id, class_id, page)) = hero_page_request(world, args) else {
         return;
     };
-    let Some(info) = world.olympiad.hero_info.get(&char_id).cloned() else {
+    let Some(entries) = world.olympiad.hero_diary.get(&char_id) else {
+        return;
+    };
+    let Some(info) = world.olympiad.hero_info.get(&char_id) else {
         return;
     };
     let Some(template) = crate::data::htm_cache::read_htm_for_client(
@@ -190,57 +374,112 @@ pub(crate) fn show_hero_diary(world: &mut World, client_id: u32, npc_oid: i32, a
         return;
     };
 
-    // Entries newest-first; slice the requested page.
-    let empty = Vec::new();
-    let entries = world.olympiad.hero_diary.get(&char_id).unwrap_or(&empty);
     let total = entries.len();
     let mut list = String::new();
-    let mut color = true;
-    let start = (page - 1) * PER_PAGE;
-    let mut last = start;
-    for (i, entry) in entries.iter().rev().enumerate().skip(start).take(PER_PAGE) {
-        last = i;
+    let mut last_shown = 0;
+    for (n, (i, entry)) in entries.iter().rev().enumerate().skip((page - 1) * PER_PAGE).take(PER_PAGE).enumerate() {
+        last_shown = i;
         let date = diary_date(entry.time);
         let action = diary_action_text(world, entry.action, entry.param);
-        let bg = if color {
+        let table = if n % 2 == 0 {
             "<table width=270 bgcolor=\"131210\">"
         } else {
             "<table width=270>"
         };
         list.push_str(&format!(
-            "<tr><td>{bg}<tr><td width=270><font color=\"LEVEL\">{date}:xx</font></td></tr>\
+            "<tr><td>{table}<tr><td width=270><font color=\"LEVEL\">{date}:xx</font></td></tr>\
              <tr><td width=270>{action}</td></tr><tr><td>&nbsp;</td></tr></table></td></tr>"
         ));
-        color = !color;
     }
-
-    // Pagination buttons (Java's prev = older page, next = newer page).
-    let prev = if total > 0 && last < total - 1 {
-        format!(
-            "<button value=\"Prev\" action=\"bypass _diary?class={class_id}&page={}\" \
-             width=60 height=25 back=\"L2UI_ct1.button_df\" fore=\"L2UI_ct1.button_df\">",
-            page + 1
-        )
+    let (prev, next) = if total == 0 {
+        (String::new(), String::new())
     } else {
-        String::new()
-    };
-    let next = if page > 1 {
-        format!(
-            "<button value=\"Next\" action=\"bypass _diary?class={class_id}&page={}\" \
-             width=60 height=25 back=\"L2UI_ct1.button_df\" fore=\"L2UI_ct1.button_df\">",
-            page - 1
-        )
-    } else {
-        String::new()
+        page_buttons("_diary", class_id, page, last_shown, total)
     };
 
     let html = template
-        .replace("%heroname%", &info.name)
-        .replace("%message%", &info.message)
+        .replace("%heroname%", &hero_name(world, char_id))
+        .replace("%message%", &sanitize_hero_message(&info.message))
         .replace("%list%", &list)
         .replace("%buttprev%", &prev)
         .replace("%buttnext%", &next);
-    send_to_client(world, client_id, sp::npc_html_message(npc_oid, &html));
+    send_to_client(world, client_id, sp::npc_html_message(0, &html));
+}
+
+/// Java `Hero.showHeroFights` (`_match?class=<classId>&page=<n>`): the
+/// crowned hero's olympiad fights from before this month, oldest first, 20 a
+/// page, with the win / tie / loss totals. A fight against a character that
+/// no longer exists is left out, of the totals too.
+pub(crate) fn show_hero_fights(world: &mut World, client_id: u32, args: &str) {
+    use crate::model::olympiad::FightResult;
+    const PER_PAGE: usize = 20;
+    let Some((char_id, class_id, page)) = hero_page_request(world, args) else {
+        return;
+    };
+    let Some(all_fights) = world.olympiad.hero_fights.get(&char_id) else {
+        return;
+    };
+    let Some(template) = crate::data::htm_cache::read_htm_for_client(
+        world,
+        client_id,
+        format!("{}data/html/olympiad/herohistory.htm", world.data.root),
+    ) else {
+        return;
+    };
+    let fights: Vec<(&HeroFight, String)> = all_fights
+        .iter()
+        .map(|f| (f, crate::game_loop::social::char_names::char_name_by_id(world, f.opponent_id)))
+        .filter(|(_, name)| !name.is_empty())
+        .collect();
+    let count = |result: FightResult| fights.iter().filter(|(f, _)| f.result == result).count();
+    let (wins, draws, losses) = (count(FightResult::Victory), count(FightResult::Draw), count(FightResult::Loss));
+
+    let total = fights.len();
+    let mut list = String::new();
+    let mut last_shown = 0;
+    for (n, (i, (fight, opponent))) in fights.iter().enumerate().skip((page - 1) * PER_PAGE).take(PER_PAGE).enumerate() {
+        last_shown = i;
+        let table = if n % 2 == 0 {
+            "<table width=270 bgcolor=\"131210\">"
+        } else {
+            "<table width=270>"
+        };
+        let start = fight_date(fight.start_ms);
+        let result = match fight.result {
+            FightResult::Victory => "<font color=\"00ff00\">victory</font>",
+            FightResult::Loss => "<font color=\"ff0000\">loss</font>",
+            FightResult::Draw => "<font color=\"ffff00\">draw</font>",
+        };
+        // Java's unclosed `<font>` after "non-cls" is kept.
+        let kind = if fight.classed {
+            "<font color=\"FFFF99\">cls</font>"
+        } else {
+            "<font color=\"999999\">non-cls<font>"
+        };
+        let opponent_class = world.data.class_list.class_name(fight.opponent_class);
+        let duration = fight_duration(fight.duration_ms);
+        list.push_str(&format!(
+            "<tr><td>{table}<tr><td width=220><font color=\"LEVEL\">{start}</font>&nbsp;&nbsp;{result}</td>\
+             <td width=50 align=right>{kind}</td></tr>\
+             <tr><td width=220>vs {opponent} ({opponent_class})</td><td width=50 align=right>({duration})</td></tr>\
+             <tr><td colspan=2>&nbsp;</td></tr></table></td></tr>"
+        ));
+    }
+    let (prev, next) = if total == 0 {
+        (String::new(), String::new())
+    } else {
+        page_buttons("_match", class_id, page, last_shown, total)
+    };
+
+    let html = template
+        .replace("%heroname%", &hero_name(world, char_id))
+        .replace("%list%", &list)
+        .replace("%buttprev%", &prev)
+        .replace("%buttnext%", &next)
+        .replace("%win%", &wins.to_string())
+        .replace("%draw%", &draws.to_string())
+        .replace("%loos%", &losses.to_string());
+    send_to_client(world, client_id, sp::npc_html_message(0, &html));
 }
 
 /// Format one diary entry's action (Java `showHeroDiary`'s three `ACTION_*`
@@ -271,11 +510,23 @@ fn query_param(args: &str, key: &str) -> Option<i32> {
         .find_map(|kv| kv.strip_prefix(key)?.strip_prefix('=')?.parse().ok())
 }
 
-/// Java `SimpleDateFormat("yyyy-MM-dd HH")` on the diary timestamp (UTC, like the
-/// rest of the port). Hinnant's civil-from-days.
+/// Java `DIARY_DATE_FORMAT` (`yyyy-MM-dd HH`) on the diary timestamp (UTC,
+/// like the rest of the port).
 fn diary_date(millis: i64) -> String {
     let (y, m, d, hour, _, _) = commons::util::civil_from_millis(millis);
     format!("{y:04}-{m:02}-{d:02} {hour:02}")
+}
+
+/// Java `FIGHT_DATE_FORMAT` (`yyyy-MM-dd HH:mm`) on a fight's start.
+fn fight_date(millis: i64) -> String {
+    let (y, m, d, hour, minute, _) = commons::util::civil_from_millis(millis);
+    format!("{y:04}-{m:02}-{d:02} {hour:02}:{minute:02}")
+}
+
+/// Java `calcFightTime`: a fight's length as `mm:ss`.
+fn fight_duration(millis: i64) -> String {
+    let secs = millis / 1000;
+    format!("{:02}:{:02}", (secs % 3600) / 60, secs % 60)
 }
 
 /// Java `ExHeroList` (`Hero.getHeroes`): send the current heroes' roll — name,
@@ -318,7 +569,30 @@ pub(crate) fn send_hero_list(world: &World, client_id: u32) {
 
 #[cfg(test)]
 mod diary_tests {
-    use super::{diary_date, query_param};
+    use super::{diary_date, fight_duration, month_start_millis, query_param, sanitize_hero_message};
+
+    #[test]
+    fn hero_words_lose_their_tags_and_stray_brackets() {
+        assert_eq!(sanitize_hero_message("<a action=\"bypass x\">Click</a> me"), "Click me");
+        assert_eq!(sanitize_hero_message("1 < 2 > 0"), "1  0", "Java's `<.*?>` takes `< 2 >`");
+        assert_eq!(sanitize_hero_message("a > b"), "a &gt; b");
+        assert_eq!(sanitize_hero_message("open <tag"), "open &lt;tag");
+    }
+
+    #[test]
+    fn a_fight_lasts_minutes_and_seconds() {
+        assert_eq!(fight_duration(95_000), "01:35");
+        assert_eq!(fight_duration(3_605_000), "00:05", "Java drops the hours");
+    }
+
+    #[test]
+    fn the_month_starts_on_the_first_at_midnight() {
+        // 2024-03-15 13:00 UTC -> 2024-03-01 00:00 UTC.
+        let day = 86_400_000i64;
+        let march_1 = 19783 * day;
+        assert_eq!(month_start_millis(march_1 + 14 * day + 13 * 3_600_000), march_1);
+        assert_eq!(month_start_millis(march_1), march_1);
+    }
 
     #[test]
     fn query_param_reads_class_and_page() {

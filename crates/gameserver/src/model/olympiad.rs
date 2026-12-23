@@ -141,8 +141,34 @@ pub struct OlympiadState {
     /// window — resolved even for offline heroes (Java `Hero._heroes` `StatSet`s).
     pub hero_info: HashMap<i32, HeroInfo>,
     /// Each hero's diary entries by char id (Java `Hero.HERO_DIARY`), oldest
-    /// first — the notable-deeds log shown in the hero-diary window.
+    /// first — the notable-deeds log shown in the hero-diary window. Like
+    /// Java, only the heroes crowned at boot and those who claimed since
+    /// have an entry (an empty one counts); the round end clears it
+    /// (`Hero.resetData`), and a hero without one has no diary page.
     pub hero_diary: HashMap<i32, Vec<DiaryEntry>>,
+    /// Each hero's olympiad fights from before the current month (Java
+    /// `Hero.HERO_FIGHTS`), oldest first, loaded and cleared with
+    /// [`Self::hero_diary`].
+    pub hero_fights: HashMap<i32, Vec<HeroFight>>,
+}
+
+/// One past fight of a hero (an `olympiad_fights` row seen from the hero's
+/// side), for the fight-history window.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct HeroFight {
+    pub opponent_id: i32,
+    pub opponent_class: i32,
+    pub start_ms: i64,
+    pub duration_ms: i64,
+    pub classed: bool,
+    pub result: FightResult,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum FightResult {
+    Victory,
+    Loss,
+    Draw,
 }
 
 /// The `ExHeroList` display fields for one hero (Java's per-hero `StatSet`).

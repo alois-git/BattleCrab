@@ -658,6 +658,14 @@ Note: the treasure boxes 35594 and 35595 are `Folk` in CT_0's data; with
 this dist's `AltAttackableNpcs = False` players cannot hit them, so only the
 mimic 35593 drops letters.
 
+## Olympiad and heroes
+
+Re-ported from CT_0; `docs/pure-interlude/olympiad_port.md` has the detail.
+The `olympiad-gaps` branch added `OlympiadEnchantLimit`, the hero fight
+history (`_match`), the rest of `Hero.java` (diary loading and reset, words
+saved on shutdown, boss kills in the diary, all-time `heroes` rows, hero
+items taken at the round end) and dropped `olympiad_nobles.competitions_done_week`.
+
 ## Engine follow-ups (not done here)
 
 Found while moving the tests; each is a CT_0 rule the engine does not have yet:

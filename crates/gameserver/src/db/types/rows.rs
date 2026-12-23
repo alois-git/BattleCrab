@@ -177,7 +177,6 @@ pub struct OlympiadNobleRow {
     pub comp_won: i32,
     pub comp_lost: i32,
     pub comp_drawn: i32,
-    pub comp_done_week: i32,
 }
 
 /// One pending `custom_mail` row — the table an operator writes into to hand a
@@ -207,7 +206,8 @@ pub struct OlympiadEomRow {
     pub comp_won: i32,
 }
 
-/// One `heroes` row (`played = 1`) — a currently-crowned hero.
+/// One `heroes` row: every character that was ever a hero (Java
+/// `COMPLETE_HEROS`), `played` for the current crown (`HEROES`).
 #[derive(Debug, Clone)]
 pub struct HeroRow {
     pub char_id: i32,
@@ -226,6 +226,8 @@ pub struct HeroRow {
     /// `Hero.isHero` — the predicate that grants hero status at login — is
     /// crowned **and** claimed; `isUnclaimedHero` is crowned and not.
     pub claimed: bool,
+    /// `heroes.played`: crowned for the current cycle.
+    pub played: bool,
 }
 
 /// One `cursed_weapons` row — the persisted wielder state of a cursed weapon.

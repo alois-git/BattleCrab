@@ -64,11 +64,9 @@ config and pages. This file records the re-port, done on the
   combat-zone messages, and anyone but a fighter, an observer or a GM is
   sent to town. A summon walking in alone is not unsummoned (the zone check
   runs for players only), and there is no bookmark teleport to block.
-- **`OlympiadEnchantLimit`** (a stat cap on enchanted gear during a match) is
-  not ported; the shipped value is -1, no limit.
-- **Dualbox / anti-feed** checks are not ported.
-- **The `_match` link** (a hero's fight history, `Hero.showHeroFights`) is
-  not ported; `_diary` is.
+- **Dualbox / anti-feed**: CT_0's per-IP olympiad cap
+  (`DualboxCheckMaxOlympiadParticipantsPerIP`, `AntiFeedManager`) is 0, off,
+  in the shipped `Custom/DualboxCheck.ini`, so it is not ported.
 - **CT_0 bug fixed**: `OlympiadGameManager` picks the second fighter with an
   index from the list before the first was removed, which can go out of
   range; the port draws from the list as it is after the first removal.
@@ -77,4 +75,41 @@ config and pages. This file records the re-port, done on the
   passes only counts claimed heroes, and at the round end a new crown is not
   claimed yet, so it never applies.
 - **The gate-pass message** says "earned" where CT_0 says "obtained".
-- **Database**: the `comp_done_week` column is still written, always 0.
+- **Hero pages are kept UTC**, like the rest of the port: the diary hour,
+  the fight date and the "before this month" cut of the fight history use
+  UTC where CT_0 uses the server's zone.
+
+## Closed on the `olympiad-gaps` branch
+
+- **`OlympiadEnchantLimit`** (`Item.getOlyEnchantLevel`, the olympiad leg of
+  `IStatFunction.calcEnchantedItemBonus`): while a fighter is in the stadium
+  the pAtk/mAtk/pDef/mDef/sDef enchant bonus and the enchanted-armour HP
+  bonus read the enchant capped at the limit. The cap lives on the
+  `Inventory` (`stat_enchant_level`), set at the port in and cleared at the
+  trip home, with a stat and vitals recompute each time. Shipped value -1,
+  no limit.
+- **The `_match` link** (`Hero.showHeroFights`, `herohistory.htm`): the
+  crowned hero of the class, fights from `olympiad_fights` that started
+  before the 1st of this month, oldest first, 20 a page, win / tie / loss
+  totals; a fight against a deleted character is left out.
+- **Hero diary and the rest of `Hero.java`**:
+  - diary and fights are loaded for the crowned (`played`) heroes at boot
+    and for a hero who claims (`DbCommand::LoadHeroRecords`, after the
+    "gained hero" entry); the round end clears them (`resetData`), so an
+    unclaimed new hero has no diary or history page;
+  - the claim clears the hero's words, and the words are saved to
+    `heroes.message` on shutdown (`Hero.shutdown`);
+  - the words are shown with tags stripped and `<`/`>` escaped; the page
+    buttons are CT_0's (`L2UI_ch3.smallbutton2`), in a window with no NPC;
+  - raid and grand boss kills write a "was defeated" entry for every noble
+    of the killer's party (`setRBkilled`); castle captures (and kills) also
+    show at once in a loaded diary;
+  - `heroes` keeps every past hero (`UPDATE heroes SET played = 0`, then
+    the new crown), and the boot loads all rows, so a re-crowned hero's
+    count carries on;
+  - the round end unequips and destroys an online former hero's hero items
+    and deletes the others' from `items` (`deleteItemsInDb`, characters
+    with an access level kept).
+- **Database**: `olympiad_nobles.competitions_done_week` is dropped
+  (migration `m20261222_000010_ct0_olympiad_nobles`); CT_0's table has no
+  such column.

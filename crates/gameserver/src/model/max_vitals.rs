@@ -67,7 +67,7 @@ fn enchanted_armour_hp(inventory: &Inventory, data: &GameData) -> f64 {
     inventory
         .equipped_items()
         .iter()
-        .filter(|item| item.enchant_level > 0)
+        .filter(|item| inventory.stat_enchant_level(item) > 0)
         .filter_map(|item| data.item_data.get(item.item_id).map(|t| (item, t)))
         .filter(|(_, t)| t.kind == ItemKind::Armor)
         .filter(|(_, t)| {
@@ -86,7 +86,7 @@ fn enchanted_armour_hp(inventory: &Inventory, data: &GameData) -> f64 {
         })
         .map(|(item, t)| {
             data.enchant_hp_bonus
-                .bonus(t.crystal_type, item.enchant_level, t.body_part)
+                .bonus(t.crystal_type, inventory.stat_enchant_level(item), t.body_part)
         })
         .sum()
 }

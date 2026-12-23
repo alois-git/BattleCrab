@@ -16,8 +16,12 @@ use crate::world::World;
 const GAME_MANAGER_PERIOD_MS: i64 = 30_000;
 /// The hero animation played on claiming (Java `new SocialAction(id, 20016)`).
 const HERO_SOCIAL_ACTION: i32 = 20016;
+/// Java `Hero.ACTION_RAID_KILLED` — the diary entry written by `setRBkilled`.
+const HERO_ACTION_RAID_KILLED: i32 = 1;
 /// Java `Hero.ACTION_HERO_GAINED` — the diary entry written by `setHeroGained`.
 const HERO_ACTION_GAINED_HERO: i32 = 2;
+/// Java `Hero.ACTION_CASTLE_TAKEN` — the diary entry written by `setCastleTaken`.
+pub(crate) const HERO_ACTION_CASTLE_TAKEN: i32 = 3;
 /// Noon, as milliseconds past midnight: a round ends at noon.
 const NOON_MS_OF_DAY: i64 = 12 * 3600 * 1000;
 /// "The registration period has ended" goes out this long before the window
@@ -259,8 +263,8 @@ mod registration;
 mod season;
 
 pub(crate) use heroes::{
-    apply_heroes_loaded, claim_hero, compute_heroes, on_enter_world,
-    show_hero_diary,
+    add_diary_entry, apply_hero_records_loaded, apply_heroes_loaded, claim_hero, compute_heroes,
+    on_enter_world, record_raid_kill, save_hero_messages, show_hero_diary, show_hero_fights,
 };
 use matches::is_online;
 #[cfg(test)]
@@ -332,7 +336,6 @@ pub(crate) fn save_all(world: &World) {
             comp_won: n.comp_won,
             comp_lost: n.comp_lost,
             comp_drawn: n.comp_drawn,
-            comp_done_week: 0,
         })
         .collect();
     let _ = world.db.send(DbCommand::SaveOlympiad {
