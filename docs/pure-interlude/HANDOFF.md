@@ -1005,8 +1005,8 @@ CT_0 behaviour now in place that players will notice (keep, or fix as a deviatio
 Config (`ct0-config`, "Config" section of the ledger):
 13. All rates ×1 (the old dist had ×10/×15), custom features off, AutoLoot/Vitality/AutoLearnSkills off.
 14. `HtmCache = False` (CT_0): html read from disk on the game thread. Flip to True to preload.
-15. `PacketEncryption = False` (CT_0): the l2_rust bot needs `CONFIG_SERVER_PACKETENCRYPTION=True`, or fix
-    the bot.
+15. ~~`PacketEncryption = False` (CT_0)~~ kept as CT_0 (user, 2026-12-23); the l2_rust bot now follows the
+    KeyPacket flag (l2_rust `709b628`), smoke-tested: login, create, enter world unencrypted.
 16. `ipconfig.xml` still holds the 192.168.1.17 LAN setup.
 17. `dist/login/config` is not converted (still `LoginServer.ini`; CT_0 splits it into five files).
 18. Stun break roll still Classic's 1 in 14 (CT_0: 1 in 10).
@@ -1032,7 +1032,7 @@ dropped (`000011`), recommendations columns on `characters` and `character_reco_
    race in the test harness, worth fixing (each test should migrate its own DB file).
 2. Play-test: use the `l2_rust` bot (see below) and/or a stock Interlude client (746). Bot can now drop its
    1 s select-after-create workaround (server fixed). `dist/game/config` is CT_0's (branch `ct0-config`;
-   the bot needs `CONFIG_SERVER_PACKETENCRYPTION=True`).
+   the bot follows the KeyPacket encryption flag).
 3. ~~Port follow-ups listed under "Current status" (isInBoat checks, augment gates).~~ done
    (branch `ct0-followups`).
 4. Still not loaded: NoPvP/olympiad zones, ssq.

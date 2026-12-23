@@ -82,8 +82,8 @@ L2_LOGIN_SERVER=127.0.0.1 L2_HEADLESS=1 username=bot1 password=bot1 RUST_LOG=inf
 | `RUST_LOG` | Log level (`info`, `debug`). |
 
 CT_0's `Server.ini` ships `PacketEncryption = False`: the server tells the client in `KeyPacket` not to
-encrypt, which the stock client honours. The bot ignores that flag and always encrypts, so start the game
-server with `CONFIG_SERVER_PACKETENCRYPTION=True` for bot runs (or fix the bot to read the flag).
+encrypt, and both the stock client and the bot (since l2_rust `709b628`) follow that flag, so no override
+is needed.
 
 When the account has no character, the bot creates one by itself: a male Human Fighter named after the
 account (letters and digits only). The bot can't choose the race, class or sex yet. If the account
