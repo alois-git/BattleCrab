@@ -516,19 +516,7 @@ impl Inventory {
     /// object id, enchant, augment, and remaining time. Returns the resulting
     /// instance snapshot for the `InventoryUpdate`.
     pub fn restore_instance(&mut self, catalog: &ItemData, inst: ItemInstance) -> ItemInstance {
-        self.load_settled = false;
-        let stackable = catalog
-            .get(inst.item_id)
-            .map(|t| t.is_stackable)
-            .unwrap_or(false);
-        if stackable
-            && let Some(existing) = self.items.iter_mut().find(|i| i.item_id == inst.item_id)
-        {
-            existing.count += inst.count;
-            return *existing;
-        }
-        self.items.push(inst);
-        inst
+        *self.receive(catalog, inst).instance()
     }
 
     /// Total count of an item id across all instances
@@ -604,30 +592,80 @@ impl Inventory {
     }
 
     /// Destroy `count` of one specific instance by `object_id` (Java
-    /// `destroyItem(process, objectId, count, ...)`) — unlike [`Self::remove_item`],
-    /// which targets any stack of a given item id, this targets exactly the
-    /// clicked instance. Used by `UseItem`'s `EtcItem` branch (e.g.
-    /// `ExtractableItems`), where the client names the object id, not the
-    /// item id.
+    /// `destroyItem(process, objectId, count, ...)`). Unlike
+    /// [`Self::remove_item`], which takes from any stack of an item id, this
+    /// targets exactly the named instance.
+    ///
+    /// Refuses, returning `None` and changing nothing, when the instance is
+    /// missing, `count` is not positive or `count` is more than it holds (Java
+    /// `destroyItem` returns null there and the caller skips the line). Callers
+    /// that validate a client's list first and execute it afterwards rely on
+    /// this: a line repeated in the packet passes validation twice, and only
+    /// this refusal stops the second execution from moving items that were
+    /// never there.
     pub fn remove_by_object_id(&mut self, object_id: i32, count: i64) -> Option<ItemChange> {
-        self.load_settled = false;
         let idx = self.items.iter().position(|i| i.object_id == object_id)?;
+        if count <= 0 || count > self.items[idx].count {
+            return None;
+        }
+        self.load_settled = false;
         let item_id = self.items[idx].item_id;
+        self.pending_audit.push((item_id, count));
         if self.items[idx].count > count {
             self.items[idx].count -= count;
-            // A partial take: `count` is bounded by the stack above, so here it
-            // really is the amount that left.
-            self.pending_audit.push((item_id, count));
             return Some(ItemChange::Modified(self.items[idx]));
         }
         let removed = self.items.remove(idx);
-        self.pending_audit.push((item_id, removed.count));
         self.paperdoll.iter_mut().for_each(|s| {
             if *s == Some(removed.object_id) {
                 *s = None; // defensive; see remove_item's doc comment
             }
         });
         Some(ItemChange::Removed(removed))
+    }
+
+    /// The source half of CT_0 `ItemContainer.transferItem`: take `count` of
+    /// the instance `object_id` out of this container so it can go into
+    /// another. Returns this container's change and the moved part, a copy of
+    /// the instance holding `count` under `new_object_id`, so the enchant,
+    /// augmentation and shadow-item mana travel with it. `None`, with nothing
+    /// changed, when [`Self::remove_by_object_id`] refuses.
+    ///
+    /// The moved part always takes a new object id: containers are saved by
+    /// deleting and re-inserting their owner's rows, so the same id held by two
+    /// owners would collide until the giver is saved.
+    pub fn split_off(
+        &mut self,
+        object_id: i32,
+        count: i64,
+        new_object_id: i32,
+    ) -> Option<(ItemChange, ItemInstance)> {
+        let change = self.remove_by_object_id(object_id, count)?;
+        let moved = ItemInstance {
+            object_id: new_object_id,
+            count,
+            ..*change.instance()
+        };
+        Some((change, moved))
+    }
+
+    /// The receiving half of a transfer: a stackable merges into the stack
+    /// already held (`Modified`), anything else is added as it is (`Added`),
+    /// keeping its object id, enchant, augmentation and mana.
+    pub fn receive(&mut self, catalog: &ItemData, item: ItemInstance) -> ItemChange {
+        self.load_settled = false;
+        let stackable = catalog
+            .get(item.item_id)
+            .map(|t| t.is_stackable)
+            .unwrap_or(false);
+        if stackable
+            && let Some(existing) = self.items.iter_mut().find(|i| i.item_id == item.item_id)
+        {
+            existing.count += item.count;
+            return ItemChange::Modified(*existing);
+        }
+        self.items.push(item);
+        ItemChange::Added(item)
     }
 
     /// The `PaperdollSlot` an item's `body_part` bitmask resolves to when

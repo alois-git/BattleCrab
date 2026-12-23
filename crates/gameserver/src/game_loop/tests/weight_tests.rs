@@ -154,11 +154,12 @@ fn crossing_a_band_applies_and_removes_the_4270_passive() {
     assert!(weight::is_overloaded(&world, PLAYER), "and overloaded");
 
     // Drop it all: the passive goes away rather than lingering at level 4.
-    world
+    let inv = world
         .objects
         .get_component_mut::<Inventory>(&PLAYER)
-        .unwrap()
-        .remove_by_object_id(7_400_001, i64::MAX);
+        .unwrap();
+    let held = inv.by_object_id(7_400_001).unwrap().count;
+    inv.remove_by_object_id(7_400_001, held);
     weight::refresh_weight_penalty(&mut world, PLAYER);
     assert_eq!(has_4270(&world), None, "unloading clears the penalty");
     assert!(!weight::is_overloaded(&world, PLAYER));

@@ -261,20 +261,22 @@ pub(crate) fn handle_validation_end(world: &mut World) {
 /// destroy every hero item, then one `InventoryUpdate`.
 fn destroy_hero_items(world: &mut World, object_id: i32) {
     use crate::model::inventory::Inventory;
-    let hero_items: Vec<i32> = world
+    let hero_items: Vec<(i32, i64)> = world
         .objects
         .get_component::<Inventory>(&object_id)
         .map(|inv| {
             inv.items()
                 .iter()
                 .filter(|item| crate::game_loop::items::is_hero_item(item.item_id))
-                .map(|item| item.object_id)
+                .map(|item| (item.object_id, item.count))
                 .collect()
         })
         .unwrap_or_default();
     let changes: Vec<_> = hero_items
         .into_iter()
-        .filter_map(|item_oid| crate::game_loop::items::destroy_item_by_object_id(world, object_id, item_oid, i64::MAX))
+        .filter_map(|(item_oid, count)| {
+            crate::game_loop::items::destroy_item_by_object_id(world, object_id, item_oid, count)
+        })
         .collect();
     if !changes.is_empty() {
         crate::game_loop::character::inventory::send_inventory_update(world, object_id, changes);

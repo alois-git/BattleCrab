@@ -572,7 +572,6 @@ fn restore_one(world: &mut World, row: db::OfflineTraderRow, store_type: u8) -> 
                         item_id,
                         count,
                         price,
-                        enchant: 0,
                     },
                 )
                 .collect();

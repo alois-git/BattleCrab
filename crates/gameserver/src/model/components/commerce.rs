@@ -66,13 +66,14 @@ pub struct PrivateStore {
 
 /// One line of a private **buy** store: what the owner wants, how many are
 /// still wanted, and what they pay each. Keyed by item id — the owner doesn't
-/// hold the item yet, which is what separates this from [`StoreItem`].
+/// hold the item yet, which is what separates this from [`StoreItem`]. Any
+/// enchant is accepted, as in CT_0 (`TradeList.addItemByItemId`): the owner
+/// receives whatever instance the seller hands over.
 #[derive(Debug, Clone, Copy)]
 pub struct WantedItem {
     pub item_id: i32,
     pub count: i64,
     pub price: i64,
-    pub enchant: i32,
 }
 
 /// A player's active private *buy* store (Java `Player._buyList` + store

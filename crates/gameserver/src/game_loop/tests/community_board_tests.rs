@@ -999,6 +999,9 @@ fn a_multisell_can_charge_clan_reputation_and_refuses_in_javas_order() {
         // community board is correctly refused.
         const TRADER_OID: i32 = 0x7100_2000;
         add_test_npc(&mut world, TRADER_OID, 32024, "Merchant", 70, 0, 0, 0);
+        world
+            .objects
+            .add_components(&PLAYER, model::components::player::LastFolkNpc(TRADER_OID));
         // Open the window through the real path so the prepared rows — which
         // the entry id indexes — are built the way the client saw them.
         multisell::separate_and_send(&mut world, 1, PLAYER, Some(TRADER_OID), LIST, false);

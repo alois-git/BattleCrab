@@ -140,8 +140,17 @@ fn clan_warehouse_shared_deposit_withdraw_and_privilege() {
         .unwrap()
         .clan_privs = 0;
 
-    // Leader deposits 500 adena into the shared clan warehouse.
-    inventory::add_inventory_item(&mut world, 3001, 57, 500).unwrap();
+    // A keeper beside both: deposits and withdrawals are made at one.
+    add_test_npc(&mut world, NPC_OID, 30001, "Warehouse", 70, 0, 0, 0);
+    for oid in [3001, 3002] {
+        world
+            .objects
+            .add_components(&oid, crate::model::components::player::LastFolkNpc(NPC_OID));
+    }
+
+    // Leader deposits 500 adena into the shared clan warehouse, paying the
+    // 30-adena fee from the rest.
+    inventory::add_inventory_item(&mut world, 3001, 57, 530).unwrap();
     let adena_oid = item_oid(&world, 3001, 57);
     warehouse::open_clan(&mut world, 1, 3001, false); // keeper bypass → active = clan
     let deposit = {
@@ -215,4 +224,84 @@ fn clan_warehouse_shared_deposit_withdraw_and_privilege() {
         200,
         "200 withdrawn to leader"
     );
+}
+
+/// The withdraw right is checked again when the items are asked for, not only
+/// when the window opens: a member holding a clan-warehouse window (opened
+/// while they had the right) takes nothing once they no longer have it.
+#[test]
+fn a_clan_warehouse_withdrawal_rechecks_the_right() {
+    use crate::game_loop::commerce::warehouse;
+    use crate::model::clan::Clan;
+    use crate::model::components::commerce::ActiveWarehouse;
+    use crate::model::components::player::LastFolkNpc;
+    use crate::model::inventory::Inventory;
+    let (mut world, _tx, _db_rx, _lrx) = admin_world();
+    world.data.item_data = dist::items_owned();
+    world.id_pool = 0x4000_0000..0x4000_0200;
+    let mut member_rx = ingame_player_access(&mut world, 2, 3002, 0);
+    let clan_id = 0x7000_000A;
+    let mut clan = Clan {
+        id: clan_id,
+        name: "WhRecheck".into(),
+        leader_id: 3001,
+        level: 1,
+        reputation_score: 0,
+        castle_id: 0,
+        members: vec![clan_member_p(3001), clan_member_p(3002)],
+        skills: Default::default(),
+        warehouse: Default::default(),
+        char_penalty_expiry_time: 0,
+        dissolving_expiry_time: 0,
+        rank_privs: Default::default(),
+        new_leader_id: 0,
+        sub_pledges: Default::default(),
+        ally_id: 0,
+        ally_name: String::new(),
+        ally_penalty_expiry_time: 0,
+        ally_penalty_type: 0,
+        crest_id: 0,
+        crest_large_id: 0,
+        ally_crest_id: 0,
+        blood_alliance_count: 0,
+    };
+    let stored_oid = world.alloc_object_id().unwrap();
+    clan.warehouse
+        .0
+        .add_item(&world.data.item_data, stored_oid, 57, 1_000);
+    world.clans.insert(clan_id, clan);
+    world
+        .objects
+        .get_component_mut::<Player>(&3002)
+        .unwrap()
+        .clan_id = clan_id;
+    add_test_npc(&mut world, NPC_OID, 30001, "Warehouse", 70, 0, 0, 0);
+    world.objects.add_components(&3002, LastFolkNpc(NPC_OID));
+    warehouse::set_active(&mut world, 3002, ActiveWarehouse::Clan);
+    drain(&mut member_rx);
+
+    let mut w = PacketWriter::new();
+    w.write_u8(cop::SEND_WARE_HOUSE_WITH_DRAW_LIST);
+    w.write_i32(1);
+    w.write_i32(stored_oid);
+    w.write_i32(1_000);
+    on_packet(&mut world, 2, w.into_bytes());
+
+    assert_eq!(
+        world.clans[&clan_id].warehouse.0.count_of(57),
+        1_000,
+        "nothing left the clan warehouse"
+    );
+    assert_eq!(
+        world
+            .objects
+            .get_component::<Inventory>(&3002)
+            .unwrap()
+            .count_of(57),
+        0
+    );
+    assert!(has_system_message(
+        &drain(&mut member_rx),
+        server_packets::sm_ids::ITEMS_LEFT_AT_THE_CLAN_HALL_WAREHOUSE_CAN_ONLY_BE_RETRIEVED_BY_THE_CLAN_LEADER_DO_YOU_WANT_TO_CONTINUE
+    ));
 }

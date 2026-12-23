@@ -865,6 +865,25 @@ history (`_match`), the rest of `Hero.java` (diary loading and reset, words
 saved on shutdown, boss kills in the diary, all-time `heroes` rows, hero
 items taken at the round end) and dropped `olympiad_nobles.competitions_done_week`.
 
+## Item transfers
+
+Every player-to-player, warehouse and pet transfer moves the giver's instance
+by object id (`Inventory::split_off` + `receive`), keeping its enchant,
+augmentation and mana; removal by object id refuses a count above what is held,
+as CT_0's `checkItemManipulation` does. Where CT_0 itself loses items or adena
+on a repeated line, the port refuses instead, on purpose:
+
+- `RequestPrivateStoreBuy`: repeated lines for one store line are merged and
+  capped to what the store offers. CT_0 prices every line, transfers the first
+  and locks the store at the second, keeping the full price.
+- `RequestPackageSend`: lines that together send more than the stack holds, or
+  a line of 0, refuse the whole send. CT_0 sends the first and stops at the
+  second, keeping the fee for both.
+- `RequestProcureCropList`: a line whose crops are gone is skipped before the
+  procurement is decreased and the fee taken. CT_0 decreases and charges first.
+- `RequestGiveItemToPet` also keeps worn gear, quest items and pet collars with
+  the owner.
+
 ## Engine follow-ups (not done here)
 
 Found while moving the tests; each is a CT_0 rule the engine does not have yet:
@@ -873,6 +892,10 @@ Found while moving the tests; each is a CT_0 rule the engine does not have yet:
   clan-hall item buylists (`npcId + level*100000`),
   multisell `isTaxIngredient`, pets with several foods, 40 STR/CON/INT/MEN
   augment options (no engine stat).
+- Ground items carry no augmentation: an augmented item dropped (or scattered
+  on a PK death) while `AltAllowAugmentTrade` is on loses its augment.
+  Freight rows written for an offline recipient carry none either.
+- `RequestProcureCropList`'s weight and slot checks.
 - Classic NPC scripts whose html folder does not exist in CT_0 (their NPCs are
   silent): OlyBuffer,
   ClanHallAuctioneer, ClanHallDoorManager, ClanHallManager, the Mammons,

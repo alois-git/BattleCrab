@@ -8,6 +8,7 @@ mod session;
 mod shots;
 mod storage;
 mod trade;
+mod transfer;
 
 use super::*;
 use crate::game_loop::character::inventory;

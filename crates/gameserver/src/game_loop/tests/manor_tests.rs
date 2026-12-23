@@ -432,6 +432,53 @@ fn sell_crop_cross_manor_charges_five_percent_fee() {
     );
 }
 
+/// A crop line sent twice passes the up-front check twice (20 held, 20 asked
+/// for each time), but only the first can be paid out: the second finds the
+/// crops gone and neither drains the procurement nor pays a second reward.
+#[test]
+fn sell_crop_repeated_line_is_paid_once() {
+    let (mut world, _rx) = chamberlain_world();
+    world.cfg.general.allow_manor = true;
+    add_manor_manager(&mut world, 702, 35103, 1);
+    world.data.manor.insert_for_test(seed(1, 5016, 5073, 10));
+    add_stackable_item(&mut world, 5073, 50);
+    add_stackable_item(&mut world, 1864, 20);
+    world.manor.set_crop_procure(
+        1,
+        false,
+        vec![CropProcure {
+            crop_id: 5073,
+            amount: 100,
+            price: 1_000_000,
+            start_amount: 100,
+            reward_type: 1,
+        }],
+    );
+    let crop_oid = inventory::add_inventory_item(&mut world, 100, 5073, 20).unwrap()[0];
+    let mut w = PacketWriter::new();
+    w.write_i32(2);
+    for _ in 0..2 {
+        w.write_i32(crop_oid);
+        w.write_i32(5073);
+        w.write_i32(1);
+        w.write_i32(20);
+    }
+    crate::game_loop::manor::handle_request_procure_crop_list(&mut world, 1, &w.into_bytes());
+
+    assert_eq!(inv_count(&world, 5073), 0, "the 20 crops were sold");
+    assert_eq!(
+        world.manor.crop_procure_for(1, 5073, false).unwrap().amount,
+        80,
+        "the procurement dropped by 20, not 40"
+    );
+    // 20 crops at 1,000,000 each, paid in reward items worth 20 apiece.
+    assert_eq!(
+        inv_count(&world, 1864),
+        1_000_000,
+        "one reward, for 20 crops"
+    );
+}
+
 /// A sell for crops the player doesn't hold is rejected outright (no stock
 /// change), matching Java's item-validation `ActionFailed` + return.
 #[test]

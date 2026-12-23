@@ -526,3 +526,102 @@ fn talking_to_the_own_pet_opens_its_window() {
         .expect("PetStatusShow");
     assert_eq!(i32::from_le_bytes([p[1], p[2], p[3], p[4]]), 2);
 }
+
+/// CT_0 `transferItem` moves the item object itself: a sword given to the pet
+/// and taken back keeps its enchant and remaining mana, where it used to come
+/// back as a fresh +0 with full mana.
+#[test]
+fn an_item_given_to_the_pet_and_back_keeps_its_instance() {
+    const SWORD: i32 = 9_801;
+    let (mut world, _db, _l) = servitor_world();
+    let _rx = ingame_caster(&mut world, CID, OWNER, 0, 0);
+    let collar = give_collar(&mut world);
+    park_collar(&mut world, collar);
+    let _ = summon_pet(&mut world, OWNER).unwrap();
+    let mut t = crate::data::item_data::template::ItemTemplate::default();
+    t.item_id = SWORD;
+    t.name = "Sword".into();
+    world.data.item_data.insert_for_test(t);
+    let sword = {
+        let World { data, objects, .. } = &mut world;
+        let inv = objects.get_component_mut::<Inventory>(&OWNER).unwrap();
+        let oid = inv.add_item(&data.item_data, 7_300_002, SWORD, 1);
+        inv.set_enchant_level(oid, 7);
+        inv.set_mana_left(oid, 30);
+        oid
+    };
+    let transfer_body = |object_id: i32| {
+        let mut body = Vec::new();
+        body.extend_from_slice(&object_id.to_le_bytes());
+        body.extend_from_slice(&1i64.to_le_bytes());
+        body
+    };
+
+    crate::game_loop::servitor::handle_give_item_to_pet(&mut world, CID, &transfer_body(sword));
+    let in_pet = world
+        .objects
+        .get_component::<PetInventory>(&OWNER)
+        .unwrap()
+        .0
+        .first_of_item(SWORD)
+        .copied()
+        .expect("the sword is in the pet's bag");
+    assert_eq!((in_pet.enchant_level, in_pet.mana_left), (7, 30));
+
+    crate::game_loop::servitor::handle_get_item_from_pet(
+        &mut world,
+        CID,
+        &transfer_body(in_pet.object_id),
+    );
+    let back = world
+        .objects
+        .get_component::<Inventory>(&OWNER)
+        .unwrap()
+        .first_of_item(SWORD)
+        .copied()
+        .expect("the sword is back with the owner");
+    assert_eq!((back.enchant_level, back.mana_left), (7, 30));
+}
+
+/// CT_0 `RequestGiveItemToPet`: a dead pet takes nothing.
+#[test]
+fn a_dead_pet_cannot_be_given_items() {
+    let (mut world, _db, _l) = servitor_world();
+    let mut rx = ingame_caster(&mut world, CID, OWNER, 0, 0);
+    let collar = give_collar(&mut world);
+    register_food(&mut world, 100);
+    park_collar(&mut world, collar);
+    let pet = summon_pet(&mut world, OWNER).unwrap();
+    let food_oid = {
+        let World { data, objects, .. } = &mut world;
+        objects
+            .get_component_mut::<Inventory>(&OWNER)
+            .unwrap()
+            .add_item(&data.item_data, 7_300_001, WOLF_FOOD, 5)
+    };
+    world
+        .objects
+        .get_component_mut::<crate::model::components::stats::Vitals>(&pet)
+        .unwrap()
+        .dead = true;
+    drain(&mut rx);
+
+    let mut body = Vec::new();
+    body.extend_from_slice(&food_oid.to_le_bytes());
+    body.extend_from_slice(&3i64.to_le_bytes());
+    crate::game_loop::servitor::handle_give_item_to_pet(&mut world, CID, &body);
+
+    assert_eq!(
+        world
+            .objects
+            .get_component::<Inventory>(&OWNER)
+            .unwrap()
+            .count_of(WOLF_FOOD),
+        5,
+        "the food stays with the owner"
+    );
+    assert!(has_system_message(
+        &drain(&mut rx),
+        server_packets::sm_ids::YOUR_PET_IS_MOTIONLESS_AND_ANY_ATTEMPT_YOU_MAKE_TO_GIVE_IT_SOMETHING_GOES_UNRECOGNIZED
+    ));
+}

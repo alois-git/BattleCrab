@@ -15,6 +15,7 @@ use crate::game_loop::npc::npc_id_of;
 use crate::game_loop::skills::item_skills;
 use crate::game_loop::time::TICKS_PER_SECOND;
 use crate::network::server_packets;
+use crate::network::server_packets::sm_ids;
 use crate::world::World;
 /// Java `Pet.FeedTask`'s fixed period: `scheduleAtFixedRate(..., 10000, 10000)`.
 const FEED_TICK_SECS: u64 = 10;
@@ -279,73 +280,168 @@ pub(crate) fn handle_give_item_to_pet(world: &mut World, client_id: u32, body: &
     if crate::game_loop::items::enchant::cancel_active_enchant(world, client_id, owner) {
         return;
     }
-    // Java refuses to hand over equipped gear or a quest item.
-    let Some((item_id, held)) = world
+    // CT_0 `RequestGiveItemToPet`'s refusals, in its order.
+    if !world.cfg.character.alt_karma_player_can_trade
+        && world
+            .objects
+            .get_component::<crate::model::Player>(&owner)
+            .is_some_and(|p| p.karma > 0)
+    {
+        return;
+    }
+    if world
+        .objects
+        .get_component::<crate::model::Player>(&owner)
+        .is_some_and(|p| p.store_type != 0)
+    {
+        crate::game_loop::helpers::send_message(
+            world,
+            client_id,
+            "You cannot give items while trading.",
+        );
+        return;
+    }
+    let Some(item) = world
         .objects
         .get_component::<crate::model::inventory::Inventory>(&owner)
-        .and_then(|inv| inv.by_object_id(object_id).map(|i| (i.item_id, i.count)))
+        .and_then(|inv| inv.by_object_id(object_id).copied())
     else {
         return;
     };
-    if world
-        .objects
-        .get_component::<crate::model::inventory::Inventory>(&owner)
-        .is_some_and(|inv| inv.paperdoll_slot_of(object_id).is_some())
-    {
-        return;
-    }
-    if world
-        .data
-        .item_data
-        .get(item_id)
-        .is_some_and(|t| t.is_quest_item)
-    {
-        return;
-    }
-    // The collar itself must not go into the pet it summons — Java blocks it,
-    // and it would otherwise be unreachable when the pet is unsummoned.
-    if world.data.pet_data.is_pet_collar(item_id) {
-        return;
-    }
-    // Java: asking for more than the stack holds punishes.
-    if amount > held {
+    if amount > item.count {
         crate::game_loop::moderation::punishment::illegal_action(
             world,
             owner,
             &format!(
-                "RequestGiveItemToPet: player {owner} tried to give item with oid {object_id} to pet but has invalid count {amount} item count: {held}"
+                "RequestGiveItemToPet: player {owner} tried to give item with oid {object_id} to pet but has invalid count {amount} item count: {}",
+                item.count
             ),
         );
         return;
     }
-    // CT_0: an augmented item is silently refused.
-    if world
-        .objects
-        .get_component::<crate::model::inventory::Inventory>(&owner)
-        .is_some_and(|inv| inv.is_augmented(object_id))
-    {
+    if item.is_augmented() {
         return;
     }
-    let count = amount.min(held);
-    let changes = world
-        .objects
-        .get_component_mut::<crate::model::inventory::Inventory>(&owner)
-        .map(|inv| inv.remove_item(item_id, count))
-        .unwrap_or_default();
-    let Some(next_oid) = world.alloc_object_id() else {
+    let Some(template) = world.data.item_data.get(item.item_id) else {
         return;
     };
-    let World { data, objects, .. } = world;
-    let pet_changes = objects
-        .get_component_mut::<crate::model::inventory::PetInventory>(&owner)
-        .map(|pi| {
-            let oid = pi.0.add_item(&data.item_data, next_oid, item_id, count);
-            added_item_change(&pi.0, oid, count)
-        })
-        .unwrap_or_default();
-    inventory::send_inventory_update(world, owner, changes);
+    // Beyond CT_0: worn gear and quest items stay with the owner, and so does
+    // a collar, which would be out of reach inside the pet it summons.
+    let worn = world
+        .objects
+        .get_component::<crate::model::inventory::Inventory>(&owner)
+        .is_some_and(|inv| inv.paperdoll_slot_of(object_id).is_some());
+    if worn || template.is_quest_item || world.data.pet_data.is_pet_collar(item.item_id) {
+        return;
+    }
+    if !pet_can_carry(template) {
+        send_sm(world, owner, sm_ids::YOUR_PET_CANNOT_CARRY_THIS_ITEM);
+        return;
+    }
+    let Some(pet_oid) = pet_of(world, owner) else {
+        return;
+    };
+    if is_dead(world, pet_oid) {
+        send_sm(
+            world,
+            owner,
+            sm_ids::YOUR_PET_IS_MOTIONLESS_AND_ANY_ATTEMPT_YOU_MAKE_TO_GIVE_IT_SOMETHING_GOES_UNRECOGNIZED,
+        );
+        return;
+    }
+    if !super::pet::pet_inventory_has_room(world, owner, item.item_id) {
+        send_sm(
+            world,
+            owner,
+            sm_ids::YOUR_PET_CANNOT_CARRY_ANY_MORE_ITEMS_REMOVE_SOME_THEN_TRY_AGAIN,
+        );
+        return;
+    }
+    let pet_load = world
+        .objects
+        .get_component::<crate::model::inventory::PetInventory>(&owner)
+        .map_or(0, |pi| {
+            crate::game_loop::stats::weight::total_load(&pi.0, &world.data)
+        });
+    let added_weight = amount.saturating_mul(i64::from(template.weight));
+    if pet_load + added_weight
+        > i64::from(crate::game_loop::stats::weight::max_load(world, pet_oid))
+    {
+        send_sm(
+            world,
+            owner,
+            sm_ids::UNABLE_TO_PLACE_ITEM_YOUR_PET_IS_TOO_ENCUMBERED,
+        );
+        return;
+    }
+    let Some((given, received)) = move_with_pet(world, owner, object_id, amount, true) else {
+        return;
+    };
+    inventory::send_inventory_update(world, owner, vec![given]);
     // CT_0 `Player.transferItem` to a `PetInventory`.
-    send_pet_inventory_update(world, owner, &pet_changes);
+    send_pet_inventory_update(world, owner, &[received]);
+}
+
+/// CT_0 `RequestGiveItemToPet`'s item filter: hero items, items that can't be
+/// dropped, destroyed or traded, arrows and every kind of shot stay with the
+/// owner.
+fn pet_can_carry(template: &crate::data::item_data::template::ItemTemplate) -> bool {
+    use crate::data::item_data::kinds::{ActionType, EtcItemType, ItemHandler};
+    let is_shot = matches!(
+        template.handler,
+        ItemHandler::SoulShots
+            | ItemHandler::SpiritShot
+            | ItemHandler::BlessedSpiritShot
+            | ItemHandler::BeastSoulShot
+            | ItemHandler::BeastSpiritShot
+            | ItemHandler::FishShots
+    ) || matches!(
+        template.default_action,
+        ActionType::SummonSoulshot | ActionType::SummonSpiritshot
+    );
+    !crate::game_loop::items::is_hero_item(template.item_id)
+        && template.is_dropable()
+        && template.is_destroyable()
+        && template.is_tradable()
+        && template.etc_item_type != EtcItemType::Arrow
+        && !is_shot
+}
+
+/// Move `count` of the instance `object_id` between the owner's bag and the
+/// pet's (`to_pet` names the direction), keeping its enchant, augmentation and
+/// mana (CT_0 `transferItem` moves the item object). Returns the giving and
+/// the receiving side's changes, or `None` with nothing moved.
+fn move_with_pet(
+    world: &mut World,
+    owner: i32,
+    object_id: i32,
+    count: i64,
+    to_pet: bool,
+) -> Option<(
+    crate::model::inventory::ItemChange,
+    crate::model::inventory::ItemChange,
+)> {
+    use crate::model::inventory::{Inventory, PetInventory};
+    let new_object_id = world.alloc_object_id()?;
+    let World { objects, data, .. } = world;
+    let (mut inv, mut pet_inv) =
+        objects.get_many_mut::<(&mut Inventory, &mut PetInventory)>(&owner)?;
+    let (source, destination) = if to_pet {
+        (&mut *inv, &mut pet_inv.0)
+    } else {
+        (&mut pet_inv.0, &mut *inv)
+    };
+    let (given, moved) = source.split_off(object_id, count, new_object_id)?;
+    let received = destination.receive(&data.item_data, moved);
+    Some((given, received))
+}
+
+fn send_sm(world: &World, owner: i32, message: i16) {
+    send_to_player(
+        world,
+        owner,
+        server_packets::system_message_with(message, &[]),
+    );
 }
 
 /// `RequestGetItemFromPet` (0x2C) — the reverse transfer.
@@ -356,17 +452,28 @@ pub(crate) fn handle_get_item_from_pet(world: &mut World, client_id: u32, body: 
     let Some(owner) = player_for_client(world, client_id) else {
         return;
     };
-    if amount <= 0 || pet_of(world, owner).is_none() {
+    let Some(pet_oid) = pet_of(world, owner).filter(|_| amount > 0) else {
         return;
-    }
+    };
     // CT_0: a picked enchant scroll is cancelled instead.
     if crate::game_loop::items::enchant::cancel_active_enchant(world, client_id, owner) {
         return;
     }
-    let Some((item_id, held)) = world
+    if is_dead(world, pet_oid) {
+        return;
+    }
+    let Some((item_id, held, worn)) = world
         .objects
         .get_component::<crate::model::inventory::PetInventory>(&owner)
-        .and_then(|pi| pi.0.by_object_id(object_id).map(|i| (i.item_id, i.count)))
+        .and_then(|pi| {
+            pi.0.by_object_id(object_id).map(|i| {
+                (
+                    i.item_id,
+                    i.count,
+                    pi.0.paperdoll_slot_of(object_id).is_some(),
+                )
+            })
+        })
     else {
         return;
     };
@@ -381,30 +488,41 @@ pub(crate) fn handle_get_item_from_pet(world: &mut World, client_id: u32, body: 
         );
         return;
     }
-    let count = amount.min(held);
-    let pet_changes = world
-        .objects
-        .get_component_mut::<crate::model::inventory::PetInventory>(&owner)
-        .map(|pi| pi.0.remove_item(item_id, count))
-        .unwrap_or_default();
-    let Some(next_oid) = world.alloc_object_id() else {
+    let slots = crate::game_loop::stats::weight::slots_needed(world, owner, item_id, 1);
+    if !crate::game_loop::stats::weight::validate_capacity(world, owner, slots) {
+        send_sm(world, owner, sm_ids::YOUR_INVENTORY_IS_FULL);
+        return;
+    }
+    let added_weight = world
+        .data
+        .item_data
+        .get(item_id)
+        .map_or(0, |t| amount.saturating_mul(i64::from(t.weight)));
+    if !crate::game_loop::stats::weight::validate_weight(world, owner, added_weight) {
+        send_sm(world, owner, sm_ids::YOU_HAVE_EXCEEDED_THE_WEIGHT_LIMIT);
+        return;
+    }
+    if item_id == crate::data::item_data::ADENA_ID
+        && inventory::overflows_stack(world, owner, item_id, amount)
+    {
+        send_sm(
+            world,
+            owner,
+            sm_ids::YOU_HAVE_EXCEEDED_YOUR_OUT_OF_POCKET_ADENA_LIMIT,
+        );
+        return;
+    }
+    let Some((given, received)) = move_with_pet(world, owner, object_id, amount, false) else {
         return;
     };
-    let World { data, objects, .. } = world;
-    let changes = objects
-        .get_component_mut::<crate::model::inventory::Inventory>(&owner)
-        .map(|inv| {
-            let oid = inv.add_item(&data.item_data, next_oid, item_id, count);
-            inv.by_object_id(oid)
-                .cloned()
-                .map(crate::model::inventory::ItemChange::Modified)
-                .into_iter()
-                .collect::<Vec<_>>()
-        })
-        .unwrap_or_default();
     // CT_0 `Pet.transferItem`: the pet's side first.
-    send_pet_inventory_update(world, owner, &pet_changes);
-    inventory::send_inventory_update(world, owner, changes);
+    send_pet_inventory_update(world, owner, &[given]);
+    inventory::send_inventory_update(world, owner, vec![received]);
+    // Gear taken off the pet's paperdoll changes its stats.
+    if worn {
+        super::stats::recalculate_pet_stats(world, pet_oid);
+        send_pet_info(world, owner, pet_oid, PetInfoKind::Default);
+    }
 }
 
 /// `RequestPetUseItem` (0x94) — the owner clicks an item in the pet's window.
