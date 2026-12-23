@@ -919,7 +919,6 @@ login crypto pinned to Mobius; datapack loaders in parallel.
    1 s select-after-create workaround (server fixed). `dist/game/config` is still BattleCrab's.
 3. Port follow-ups listed under "Current status" (isInBoat checks, augment gates).
 4. Still not loaded: NoPvP/olympiad zones, ssq.
-   TransformData still loads (0) — remove with #10.
 5. Combat rules: done (blow chance, MpConsumePerLevel, Lethal, absorb, basicProperty, no 0.7 speed floor; see
    `docs/PURE_INTERLUDE.md` "Combat and stat formulas", which lists the few "not modelled" points).
 7. When the port is done (user, 2026-12-22): consolidate every migration into a single v0 schema.
@@ -962,28 +961,34 @@ login crypto pinned to Mobius; datapack loaders in parallel.
   local on `pure-interlude` (and `ct0` in l2_rust).
 
 ## Leftovers from the protocol phase
-- Test helpers in `game_loop/tests/mod.rs`: `sysmsg_int` and `is_static_object_info` still there (check use);
-  zones_tests RelationChanged offsets are Classic.
-- `data/enchant_data.rs` support/random-range data is dead (enchant follows CT_0 RequestEnchantItem).
+- ~~Test helpers `sysmsg_int` / `is_static_object_info`~~ both in use (falling_tests, zones_tests): kept.
+  ~~zones_tests RelationChanged offsets~~ already CT_0's (object, relation, autoAttackable, karma, pvpFlag).
+- ~~`data/enchant_data.rs` support/random-range data~~ removed (branch `core-followups`).
 
 ## Notes from phase 2
 - `scripts/` quest ports are Classic throughout (rewards, drop rates, NpcString says, newbie rewards) —
   need re-port vs CT_0 `dist/game/data/scripts/quests`. 3 quest tests ignored "CT_0 port".
 - bypass_verb_case_tests use Classic multisell ids (CT_0: 300974001…), will break with CT_0 dist.
-- Session no longer sends LoginFail(LOGIN_SUCCESS) before char list (CT_0); `login_success()` builder unused.
+- Session no longer sends LoginFail(LOGIN_SUCCESS) before char list (CT_0); ~~`login_success()` builder~~ removed.
 
 ## Backlog (task list)
 - ~~#7 Karma model~~ done (see `docs/PURE_INTERLUDE.md` "Karma / PvP")
 - ~~#8 CT_0 fishing minigame~~ done (branch `ct0-fishing`)
-- #9 CT_0 RequestEnchantItem flow  · #10 remove transformations · #11 RequestEvaluate (handler exists,
+- ~~#9 CT_0 RequestEnchantItem flow~~ done (branch `core-followups`) · ~~#10 remove transformations~~ done
+  (`0fbb13cee`; last clause removed on `core-followups`) · #11 RequestEvaluate (handler exists,
   no per-day list) · ~~#12 CT_0 clan wars~~ done · ~~#13 CT_0 skill enchanting~~ done (nothing left)
-- #14 core follow-ups: RequestActionUse still on Classic ActionData; ShortBuffStatusUpdate; Classic
-  NpcString screen msgs in scripts; SkillCoolTime reuse key; Die fixed-res; boss records
-- #15 commerce follow-ups: max_adena default 2bn; augment engine still Classic;
-  freight isCollectableAt; Manor Manager htmls missing
+- #14 core follow-ups: ~~RequestActionUse~~ done (`e5a6c4699`); ~~ShortBuffStatusUpdate~~,
+  ~~Die fixed-res~~, ~~boss records (CT_0 RaidBossPointsManager)~~ done (branch `core-followups`);
+  ~~SkillCoolTime reuse key~~ nothing to do (CT_0 data has no reuseDelayGroup: key = skill id); Classic
+  NpcString screen msgs in scripts (other agent)
+- #15 commerce follow-ups: ~~max_adena default 2bn~~, ~~freight isCollectableAt~~ done (branch
+  `core-followups`); ~~augment engine still Classic~~ done (`c9bf15b89`); ~~Manor Manager htmls~~ shipped
+  (identical to CT_0's)
 - #16 world/npc follow-ups: PetStatusShow on click; PetInventoryUpdate; olympiad spelled info; door
   event triggers; pet names; NpcString→text table in npc/say.rs (from Classic ids) to verify
-- #17 Classic leftovers: //playmovie+InMovie, //settruehero/true_hero, paged ave menu, SkillCoolTime reuse key.
+- #17 Classic leftovers: ~~//playmovie+InMovie, //settruehero/true_hero~~ done (`0fbb13cee`; unused
+  UserInfoType/NpcInfoType/InventorySlot enums removed on `core-followups`), paged ave menu (other agent),
+  ~~SkillCoolTime reuse key~~ (see #14).
 - Known gaps from test agents: symbol NpcInfo title (CT_0 usingServerSideTitle); Lethal single roll; pet
   get-item out of control → ActionFailed only.
 - Bigger later phases: skill engine parity (datapack branch started), Rainbow Springs Château,
