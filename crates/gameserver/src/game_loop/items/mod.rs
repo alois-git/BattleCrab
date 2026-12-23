@@ -13,7 +13,7 @@ mod handlers;
 pub(crate) mod item_mana;
 mod shots;
 
-pub(crate) use conditions::{check_condition, check_item_restriction, is_condition_attached};
+pub(crate) use conditions::{check_condition, check_item_restriction, is_condition_attached, is_hero_item};
 
 use equip::cursed_weapon_blocks_equip;
 

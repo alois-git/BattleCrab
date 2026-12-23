@@ -891,11 +891,9 @@ fn opcode_allowed(session: Option<&ClientSession>, opcode: u8) -> bool {
     }
 }
 
-/// Port of `clientpackets/RequestWriteHeroWords.runImpl`.
-///
-/// SKIP(data): Java keeps the words in `Hero.HERO_MESSAGE` and writes them to
-/// `heroes.message` on shutdown (`shutdown()` → `saveHeroMessage`); the port
-/// has no such save, so the words last until the next restart.
+/// Port of `clientpackets/RequestWriteHeroWords.runImpl`. Like Java's
+/// `Hero.HERO_MESSAGE`, the words go to `heroes.message` on shutdown
+/// (`olympiad::save_hero_messages`).
 fn handle_request_write_hero_words(world: &mut World, client_id: u32, ex_body: &[u8]) {
     let Some(words) = commons::network::PacketReader::new(ex_body).read_string() else {
         return;

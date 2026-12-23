@@ -416,8 +416,19 @@ pub(crate) fn handle_db_event(world: &mut World, event: DbEvent) {
             crate::game_loop::auto_spawn::apply_loaded(world, groups, locations);
             crate::game_loop::seven_signs::spawns::update(world);
         }
-        DbEvent::HeroesLoaded { heroes, diary } => {
-            crate::game_loop::olympiad::apply_heroes_loaded(world, heroes, diary);
+        DbEvent::HeroesLoaded {
+            heroes,
+            diary,
+            fights,
+        } => {
+            crate::game_loop::olympiad::apply_heroes_loaded(world, heroes, diary, fights);
+        }
+        DbEvent::HeroRecordsLoaded {
+            char_id,
+            diary,
+            fights,
+        } => {
+            crate::game_loop::olympiad::apply_hero_records_loaded(world, char_id, diary, fights);
         }
         // `BuyListData.load`'s restore loop and both its guards: a row whose
         // list or product the datapack no longer declares is warned about and

@@ -130,6 +130,7 @@ pub(crate) fn calculate_rewards(world: &mut World, npc_oid: i32, killer_oid: i32
     if let Some(earner) = max_dealer.map(|(id, _)| id).or(Some(killer_oid)) {
         award_raid_points(world, npc_oid, earner);
     }
+    record_boss_kill_in_diaries(world, npc_oid, killer_oid);
     let looter = max_dealer.map(|(id, _)| id).or_else(|| {
         world
             .objects
@@ -1272,5 +1273,26 @@ pub(crate) fn on_die_drop_item(world: &mut World, victim_oid: i32, killer_oid: i
             // the same unequip listener.
             crate::game_loop::items::refresh_after_paperdoll_change(world, victim_oid);
         }
+    }
+}
+
+/// `RaidBoss.doDie` / `GrandBoss.doDie`'s `Hero.setRBkilled`: a boss killed
+/// by a player (or their summon) goes in the diary of every noble in the
+/// killer's party.
+fn record_boss_kill_in_diaries(world: &mut World, npc_oid: i32, killer_oid: i32) {
+    let Some(npc_id) = world
+        .objects
+        .get_component::<crate::model::npc::Npc>(&npc_oid)
+        .map(|n| n.npc_id)
+    else {
+        return;
+    };
+    let is_boss = world
+        .data
+        .npc_data
+        .get(npc_id)
+        .is_some_and(|t| matches!(t.type_name.as_str(), "RaidBoss" | "GrandBoss"));
+    if is_boss && world.objects.has_component::<Player>(&killer_oid) {
+        crate::game_loop::olympiad::record_raid_kill(world, npc_id, killer_oid);
     }
 }

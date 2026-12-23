@@ -51,7 +51,6 @@ pub(super) async fn save_olympiad(
                 competitions_won: Set(n.comp_won),
                 competitions_lost: Set(n.comp_lost),
                 competitions_drawn: Set(n.comp_drawn),
-                competitions_done_week: Set(n.comp_done_week),
             })
             .on_conflict(
                 OnConflict::column(entity::olympiad_nobles::Column::CharId)
@@ -62,7 +61,6 @@ pub(super) async fn save_olympiad(
                         entity::olympiad_nobles::Column::CompetitionsWon,
                         entity::olympiad_nobles::Column::CompetitionsLost,
                         entity::olympiad_nobles::Column::CompetitionsDrawn,
-                        entity::olympiad_nobles::Column::CompetitionsDoneWeek,
                     ])
                     .to_owned(),
             )
@@ -73,8 +71,13 @@ pub(super) async fn save_olympiad(
 }
 
 pub(super) async fn save_heroes(db: &DatabaseConnection, heroes: Vec<HeroRow>) {
-    // `Hero.computeNewHeroes` replaces the active crown.
-    warn_err(entity::heroes::Entity::delete_many().exec(db).await);
+    // `updateHeroes(true)`: `UPDATE heroes SET played = 0`.
+    warn_err(
+        entity::heroes::Entity::update_many()
+            .col_expr(entity::heroes::Column::Played, 0.into())
+            .exec(db)
+            .await,
+    );
     for h in heroes {
         warn_err(
             entity::heroes::Entity::insert(entity::heroes::ActiveModel {
@@ -138,6 +141,40 @@ pub(super) async fn claim_hero(db: &DatabaseConnection, char_id: i32) {
             .exec(db)
             .await,
     );
+}
+
+/// The item ids of Java `Hero.DELETE_ITEMS`.
+const HERO_ITEM_IDS: [i32; 12] = [6842, 6611, 6612, 6613, 6614, 6615, 6616, 6617, 6618, 6619, 6620, 6621];
+
+pub(super) async fn delete_hero_items(db: &DatabaseConnection) {
+    use models::sea_orm::sea_query::Query;
+    warn_err(
+        entity::items::Entity::delete_many()
+            .filter(entity::items::Column::ItemId.is_in(HERO_ITEM_IDS))
+            .filter(
+                entity::items::Column::OwnerId.not_in_subquery(
+                    Query::select()
+                        .column(entity::characters::Column::CharId)
+                        .from(entity::characters::Entity)
+                        .and_where(entity::characters::Column::Accesslevel.gt(0))
+                        .to_owned(),
+                ),
+            )
+            .exec(db)
+            .await,
+    );
+}
+
+pub(super) async fn save_hero_messages(db: &DatabaseConnection, messages: Vec<(i32, String)>) {
+    for (char_id, message) in messages {
+        warn_err(
+            entity::heroes::Entity::update_many()
+                .col_expr(entity::heroes::Column::Message, message.into())
+                .filter(entity::heroes::Column::CharId.eq(char_id))
+                .exec(db)
+                .await,
+        );
+    }
 }
 
 pub(super) async fn save_hero_diary(

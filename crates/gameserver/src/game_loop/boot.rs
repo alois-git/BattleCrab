@@ -73,6 +73,8 @@ pub(super) fn shutdown_flush(world: &mut World) {
     crate::game_loop::grand_boss::store_all(world);
     // `Olympiad.saveOlympiadStatus` — the period row + every noble's points.
     olympiad::save_all(world);
+    // `Shutdown` → `Hero.shutdown()`: the heroes' words.
+    olympiad::save_hero_messages(world);
     // `Shutdown`: `saveSevenSignsData` + `saveSevenSignsStatus`.
     crate::game_loop::seven_signs::save_on_shutdown(world);
     // `Shutdown` → `CursedWeaponsManager.saveData()`: every live weapon's row.

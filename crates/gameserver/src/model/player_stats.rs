@@ -116,11 +116,11 @@ impl EquippedBonuses {
         // "the item must declare the stat" gate: an enchanted shield adds to
         // sDef, an enchanted jewel to mDef, every other armor piece to pDef,
         // and a weapon to pAtk and mAtk.
-        for item in inventory
-            .equipped_items()
-            .into_iter()
-            .filter(|i| i.enchant_level > 0)
-        {
+        for item in inventory.equipped_items() {
+            let enchant_level = inventory.stat_enchant_level(item);
+            if enchant_level <= 0 {
+                continue;
+            }
             let Some(tpl) = data.item_data.get(item.item_id) else {
                 continue;
             };
@@ -135,7 +135,7 @@ impl EquippedBonuses {
                     if data.item_data.armor_type(item.item_id) == ArmorType::Shield {
                         continue;
                     }
-                    let bonus = enchant_def_bonus(item.enchant_level);
+                    let bonus = enchant_def_bonus(enchant_level);
                     if tpl.type1 == crate::data::item_data::TYPE1_WEAPON_RING_EARRING_NECKLACE
                         && tpl.type2 == crate::data::item_data::TYPE2_ACCESSORY
                     {
@@ -145,12 +145,12 @@ impl EquippedBonuses {
                     }
                 }
                 ItemKind::Weapon => {
-                    eq.enchant_m_atk += enchant_m_atk_bonus(tpl.crystal_type, item.enchant_level);
+                    eq.enchant_m_atk += enchant_m_atk_bonus(tpl.crystal_type, enchant_level);
                     eq.enchant_p_atk += enchant_p_atk_bonus(
                         tpl.crystal_type,
                         tpl.body_part,
                         data.item_data.weapon_type(item.item_id),
-                        item.enchant_level,
+                        enchant_level,
                     );
                 }
                 _ => {}

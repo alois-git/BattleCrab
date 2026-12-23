@@ -115,7 +115,11 @@ fn route_bypass(world: &mut World, client_id: u32, object_id: i32, command: &str
     } else if let Some(args) = command.strip_prefix("_diary") {
         // The hero-diary window (Java `Hero.showHeroDiary`): a hero-list link
         // `_diary?class=<classId>&page=<n>`.
-        crate::game_loop::olympiad::show_hero_diary(world, client_id, object_id, args);
+        crate::game_loop::olympiad::show_hero_diary(world, client_id, args);
+    } else if let Some(args) = command.strip_prefix("_match") {
+        // The hero fight history (Java `Hero.showHeroFights`):
+        // `_match?class=<classId>&page=<n>`.
+        crate::game_loop::olympiad::show_hero_fights(world, client_id, args);
     } else if command.starts_with("manor_menu_select") {
         // The chamberlain's manor.html buttons (Java `RequestBypassToServer`'s
         // `manor_menu_select` branch → `OnNpcManorBypass`). The folk NPC and

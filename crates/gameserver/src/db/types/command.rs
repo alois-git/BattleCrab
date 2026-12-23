@@ -473,10 +473,25 @@ pub enum DbCommand {
     SaveSevenSignsFestival {
         rows: Vec<models::entity::seven_signs_festival::Model>,
     },
-    /// `Hero.computeNewHeroes` — replace the `heroes` table with the new crown
-    /// (all `played = 1`, `claimed = 'false'`).
+    /// `Hero.computeNewHeroes` → `updateHeroes`: every `heroes` row gets
+    /// `played = 0`, then the new crown is written (`played = 1`,
+    /// `claimed = 'false'`); past heroes keep their row and count.
     SaveHeroes {
         heroes: Vec<HeroRow>,
+    },
+    /// `Hero.computeNewHeroes`' `deleteItemsInDb`: delete the hero items
+    /// (6611-6621, 6842) of every character without an access level.
+    DeleteHeroItems,
+    /// `Hero.claimHero`'s `loadFights` + `loadDiary`: read one hero's diary
+    /// and fights back, answered with `DbEvent::HeroRecordsLoaded`. Sent after
+    /// the claim's own `SaveHeroDiary`, so the answer includes that entry.
+    LoadHeroRecords {
+        char_id: i32,
+    },
+    /// `Hero.shutdown` → `saveHeroMessage`: write each hero's words to
+    /// `heroes.message`.
+    SaveHeroMessages {
+        messages: Vec<(i32, String)>,
     },
     /// `OlympiadGame.saveResults` — one finished fight, for the hero
     /// fight history. `winner` is 1 or 2 for the side that won, 0 for a draw.

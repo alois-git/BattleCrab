@@ -8,7 +8,7 @@ use super::character_load::characters_by_id;
 use models::entity;
 
 use models::sea_orm::DatabaseConnection;
-use models::sea_orm::{ColumnTrait, EntityTrait, QueryFilter, QueryOrder};
+use models::sea_orm::{ColumnTrait, Condition, EntityTrait, QueryFilter, QueryOrder};
 
 /// `GrandBossManager.init`: every `grandboss_data` row. The NPC-template
 /// filter (`NpcData.getTemplate != null`) runs on the game thread, which owns
@@ -54,7 +54,6 @@ pub(crate) async fn load_olympiad(db: &DatabaseConnection) -> DbEvent {
             comp_won: r.competitions_won,
             comp_lost: r.competitions_lost,
             comp_drawn: r.competitions_drawn,
-            comp_done_week: r.competitions_done_week,
         })
         .collect();
     DbEvent::OlympiadLoaded {
@@ -95,12 +94,12 @@ async fn load_olympiad_eom(db: &DatabaseConnection) -> Vec<OlympiadEomRow> {
         })
         .collect()
 }
-/// `Hero.init` — the currently-crowned heroes (`heroes` rows with `played = 1`).
+/// `Hero.init` — every `heroes` row (`GET_ALL_HEROES`); the crowned ones
+/// (`GET_HEROES`) are those with `played = 1`.
 pub(crate) async fn load_heroes(db: &DatabaseConnection) -> Vec<HeroRow> {
     // The name/clan half of the row lives on `characters`; Java reads it
     // through `CharInfoTable` for the same reason there is no FK to follow.
     let heroes = entity::heroes::Entity::find()
-        .filter(entity::heroes::Column::Played.eq(1))
         .all(db)
         .await
         .unwrap_or_default();
@@ -122,19 +121,41 @@ pub(crate) async fn load_heroes(db: &DatabaseConnection) -> Vec<HeroRow> {
                 // Java `Boolean.parseBoolean(rset.getString(CLAIMED))` — anything
                 // but "true" reads false.
                 claimed: h.claimed == "true",
+                played: h.played == 1,
             }
         })
         .collect()
 }
-/// Every hero-diary entry (Java `Hero.loadDiary` per hero, batched here into one
-/// query), oldest first: `(charId, time, action, param)`.
-pub(crate) async fn load_hero_diary(db: &DatabaseConnection) -> Vec<(i32, i64, i8, i32)> {
-    entity::heroes_diary::Entity::find()
+/// `Hero.loadDiary` and `Hero.loadFights` for some heroes, batched into one
+/// query each: their diary entries oldest first, as `(charId, time, action,
+/// param)`, and every `olympiad_fights` row they fought in, oldest first.
+/// `loadFights` only keeps the fights from before the current month; the
+/// game thread, which owns the clock, applies that cut.
+pub(crate) async fn load_hero_records(
+    db: &DatabaseConnection,
+    char_ids: &[i32],
+) -> (Vec<(i32, i64, i8, i32)>, Vec<entity::olympiad_fights::Model>) {
+    if char_ids.is_empty() {
+        return (Vec::new(), Vec::new());
+    }
+    let diary = entity::heroes_diary::Entity::find()
+        .filter(entity::heroes_diary::Column::CharId.is_in(char_ids.iter().copied()))
         .order_by_asc(entity::heroes_diary::Column::Time)
         .all(db)
         .await
         .unwrap_or_default()
         .into_iter()
         .map(|r| (r.char_id, r.time, r.action as i8, r.param))
-        .collect()
+        .collect();
+    let fights = entity::olympiad_fights::Entity::find()
+        .filter(
+            Condition::any()
+                .add(entity::olympiad_fights::Column::CharOneId.is_in(char_ids.iter().copied()))
+                .add(entity::olympiad_fights::Column::CharTwoId.is_in(char_ids.iter().copied())),
+        )
+        .order_by_asc(entity::olympiad_fights::Column::Start)
+        .all(db)
+        .await
+        .unwrap_or_default();
+    (diary, fights)
 }

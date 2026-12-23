@@ -71,8 +71,9 @@ async fn running_wars_become_declarations() {
     assert_eq!(columns, ["clan1", "clan2", "wantspeace1", "wantspeace2"]);
 
     // Down: both-way pairs become one MUTUAL row, one-way ones a blood
-    // declaration; up again gives the same declarations back.
-    migration::Migrator::down(&db, Some(1)).await.unwrap();
+    // declaration; up again gives the same declarations back. Steps back
+    // over the later olympiad migration too.
+    migration::Migrator::down(&db, Some(2)).await.unwrap();
     let classic: Vec<(String, String, i32)> =
         sqlx::query("SELECT clan1, clan2, state FROM clan_wars ORDER BY clan1, clan2")
             .fetch_all(&pool)

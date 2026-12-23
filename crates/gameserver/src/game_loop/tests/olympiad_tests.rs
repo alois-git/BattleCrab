@@ -153,7 +153,6 @@ fn olympiad_persistence_round_trips_and_clamps_the_points() {
         comp_won: 4,
         comp_lost: 3,
         comp_drawn: 0,
-        comp_done_week: 0,
     };
     crate::game_loop::olympiad::apply_loaded(
         &mut world,
@@ -503,6 +502,55 @@ fn a_hero_fights_without_hero_skills_and_auto_shots() {
     assert!(has_hero_skill(&world), "the hero skills come back");
 }
 
+/// `OlympiadEnchantLimit`: in the stadium the stat formulas read an enchant
+/// above the limit as the limit, and the full enchant counts again after.
+#[test]
+fn the_enchant_limit_caps_gear_during_a_match() {
+    use crate::data::item_data::kinds::{CrystalType, ItemKind};
+    use crate::data::item_data::template::ItemTemplate;
+    use crate::model::components::stats::CombatStats;
+    use crate::model::inventory::Inventory;
+    const SWORD: i32 = 7701;
+    const SWORD_OID: i32 = 0x1000_0001;
+    let (mut world, _tx, _db, _l) = test_world();
+    world.cfg.olympiad.enchant_limit = 3;
+    world.data.item_data.insert_for_test(ItemTemplate {
+        item_id: SWORD,
+        name: "Sword".into(),
+        kind: ItemKind::Weapon,
+        body_part: crate::data::item_data::SLOT_R_HAND,
+        crystal_type: CrystalType::A,
+        ..ItemTemplate::for_test()
+    });
+    let _rx = stage_match(&mut world, 100, 200, 30, 20);
+    let set_enchant = |world: &mut World, level: i32| {
+        world.objects.get_component_mut::<Inventory>(&100).unwrap().set_enchant_level(SWORD_OID, level);
+        crate::game_loop::helpers::recalculate_player_stats(world, 100);
+        world.objects.get_component::<CombatStats>(&100).unwrap().p_atk
+    };
+    {
+        let World { objects, data, .. } = &mut world;
+        let inv = objects.get_component_mut::<Inventory>(&100).unwrap();
+        inv.add_item(&data.item_data, SWORD_OID, SWORD, 1);
+        inv.equip_item(&data.item_data, SWORD_OID);
+    }
+    let p_atk_at_3 = set_enchant(&mut world, 3);
+    let p_atk_at_10 = set_enchant(&mut world, 10);
+    assert!(p_atk_at_10 > p_atk_at_3, "the enchant counts outside a match");
+
+    advance_ticks(&mut world, 302);
+    assert!(crate::game_loop::olympiad::in_match(&world, 100));
+    let p_atk = world.objects.get_component::<CombatStats>(&100).unwrap().p_atk;
+    assert_eq!(p_atk, p_atk_at_3, "+10 counts as +3 in the stadium");
+
+    advance_ticks(&mut world, 510);
+    kill(&mut world, 200);
+    advance_ticks(&mut world, 101 + 405);
+    assert!(world.olympiad.matches.is_empty());
+    let p_atk = world.objects.get_component::<CombatStats>(&100).unwrap().p_atk;
+    assert_eq!(p_atk, p_atk_at_10, "the full enchant is back after the match");
+}
+
 #[test]
 fn only_the_opponent_is_attackable_and_only_in_the_fight() {
     let (mut world, _tx, _db, _l) = test_world();
@@ -725,6 +773,195 @@ fn the_manager_sends_the_hero_list() {
 }
 
 // ---------------------------------------------------------------------------
+// Heroes: the crown on boot, the diary and the fight history
+// ---------------------------------------------------------------------------
+
+fn hero_row(char_id: i32, class_id: i32, count: i32, claimed: bool, played: bool) -> crate::db::HeroRow {
+    crate::db::HeroRow {
+        char_id,
+        class_id,
+        count,
+        name: format!("H{char_id}"),
+        clan_id: 0,
+        message: "<b>Fear</b> me".into(),
+        claimed,
+        played,
+    }
+}
+
+fn fight_row(one: i32, two: i32, winner: i32, start: i64) -> models::entity::olympiad_fights::Model {
+    models::entity::olympiad_fights::Model {
+        char_one_id: one,
+        char_two_id: two,
+        char_one_class: 88,
+        char_two_class: 89,
+        winner,
+        start,
+        time: 95_000,
+        classed: 1,
+    }
+}
+
+/// A world with the dist pages, a player on client 1 and the names the
+/// pages resolve.
+fn hero_world() -> (World, db::CmdRx, UnboundedReceiver<bytes::Bytes>) {
+    let (mut world, _tx, db_rx, _l) = test_world();
+    world.data.root = crate::data::DIST_GAME.to_string();
+    let rx = ingame_player(&mut world, 1, 100, 0, 0, 0);
+    for (name, id) in [("Hero", 555), ("Rival", 300)] {
+        world.char_ids_by_name.insert(name.to_lowercase(), id);
+    }
+    (world, db_rx, rx)
+}
+
+fn hero_page(world: &mut World, rx: &mut UnboundedReceiver<bytes::Bytes>, command: &str) -> Option<String> {
+    drain(rx);
+    handle_request_bypass_to_server(world, 1, &bypass_body(command));
+    drain(rx).iter().find_map(|p| decode_npc_html(p))
+}
+
+/// `Hero.init`: the `played` rows are the crown, every row keeps its count.
+#[test]
+fn the_boot_load_crowns_the_played_heroes_and_keeps_every_count() {
+    let (mut world, _db, _rx) = hero_world();
+    crate::game_loop::olympiad::apply_heroes_loaded(
+        &mut world,
+        vec![hero_row(555, 88, 2, true, true), hero_row(556, 89, 4, true, false)],
+        vec![],
+        vec![],
+    );
+    assert_eq!(world.olympiad.heroes, vec![(555, 88)]);
+    assert!(world.olympiad.is_hero(555) && !world.olympiad.is_hero(556));
+    assert_eq!(world.olympiad.hero_counts[&556], 4, "a past hero's count is kept for a re-crown");
+    assert!(world.olympiad.hero_diary.contains_key(&555) && !world.olympiad.hero_diary.contains_key(&556));
+}
+
+/// `Hero.showHeroFights`: the fights from before this month, oldest first,
+/// with the totals; one against a deleted character is left out.
+#[test]
+fn the_match_link_shows_the_hero_fight_history() {
+    let (mut world, _db, mut rx) = hero_world();
+    let day = crate::game_loop::time::MILLIS_PER_DAY;
+    crate::game_loop::olympiad::apply_heroes_loaded(
+        &mut world,
+        vec![hero_row(555, 88, 1, true, true)],
+        vec![],
+        vec![
+            fight_row(555, 300, 1, 10 * day),
+            fight_row(300, 555, 1, 11 * day),
+            fight_row(555, 300, 0, 12 * day),
+            fight_row(555, 999, 1, 13 * day),                   // no such character
+            fight_row(555, 300, 1, commons::util::now_millis()), // this month
+        ],
+    );
+    let html = hero_page(&mut world, &mut rx, "_match?class=88&page=1").expect("the history page");
+    assert!(html.contains("Hero"), "{html}");
+    assert!(html.contains("1 Wins 1 Ties 1 Losses"), "{html}");
+    // The offline name table keeps names lower-cased.
+    assert_eq!(html.matches("vs rival (").count(), 3, "{html}");
+    let first = html.find("1970-01-11 00:00").unwrap();
+    let second = html.find("1970-01-12 00:00").unwrap();
+    assert!(first < second, "oldest first");
+    assert!(html.contains(">victory<") && html.contains(">loss<") && html.contains(">draw<"));
+    assert!(html.contains("(01:35)"), "the fight lasted 95 s");
+    assert!(!html.contains("%buttprev%") && !html.contains("bypass _match"), "one page");
+    assert!(hero_page(&mut world, &mut rx, "_match?class=89&page=1").is_none(), "no hero of that class");
+}
+
+/// The diary page escapes the hero's words like Java (tags stripped).
+#[test]
+fn the_diary_link_shows_the_deeds_newest_first() {
+    let (mut world, _db, mut rx) = hero_world();
+    let hour = 3_600_000;
+    crate::game_loop::olympiad::apply_heroes_loaded(
+        &mut world,
+        vec![hero_row(555, 88, 1, true, true)],
+        vec![(555, hour, 2, 0), (555, 5 * hour, 3, 999)],
+        vec![],
+    );
+    let html = hero_page(&mut world, &mut rx, "_diary?class=88&page=1").expect("the diary page");
+    assert!(html.contains("Fear me") && !html.contains("<b>Fear"), "{html}");
+    let newest = html.find("1970-01-01 05:xx").unwrap();
+    let oldest = html.find("1970-01-01 01:xx").unwrap();
+    assert!(newest < oldest, "newest first");
+    assert!(html.contains("Gained Hero status"));
+}
+
+/// `Hero.resetData` at the round end: a new hero has no diary or history
+/// until they claim; the claim reads them back (`loadDiary`, `loadFights`)
+/// and clears the hero's words.
+#[test]
+fn a_new_hero_gets_the_pages_on_claiming() {
+    use crate::db::DbCommand;
+    let (mut world, mut db_rx, mut rx) = hero_world();
+    insert_noble(&mut world, 555, 88, 50, 15, 5);
+    crate::game_loop::olympiad::handle_olympiad_end(&mut world);
+    assert_eq!(world.olympiad.heroes, vec![(555, 88)]);
+    assert!(hero_page(&mut world, &mut rx, "_diary?class=88&page=1").is_none(), "unclaimed: no page");
+    assert!(hero_page(&mut world, &mut rx, "_match?class=88&page=1").is_none());
+
+    let _hero_rx = ingame_player(&mut world, 5, 555, 0, 0, 0);
+    drain_db(&mut db_rx);
+    world.olympiad.hero_info.get_mut(&555).unwrap().message = "old words".into();
+    crate::game_loop::olympiad::claim_hero(&mut world, 555);
+    let sent = drain_db(&mut db_rx);
+    let diary_at = sent.iter().position(|c| matches!(c, DbCommand::SaveHeroDiary { char_id: 555, action: 2, .. }));
+    let load_at = sent.iter().position(|c| matches!(c, DbCommand::LoadHeroRecords { char_id: 555 }));
+    assert!(diary_at.unwrap() < load_at.unwrap(), "the reload comes after the new entry");
+    assert_eq!(world.olympiad.hero_info[&555].message, "");
+
+    crate::game_loop::olympiad::apply_hero_records_loaded(&mut world, 555, vec![(555, 1, 2, 0)], vec![]);
+    let html = hero_page(&mut world, &mut rx, "_diary?class=88&page=1").expect("claimed: the page");
+    assert!(html.contains("Gained Hero status"));
+    assert!(hero_page(&mut world, &mut rx, "_match?class=88&page=1").is_some());
+
+    crate::game_loop::olympiad::save_hero_messages(&world);
+    assert!(drain_db(&mut db_rx).iter().any(|c| matches!(
+        c,
+        DbCommand::SaveHeroMessages { messages } if messages == &vec![(555, String::new())]
+    )));
+}
+
+/// `computeNewHeroes`: an online former hero loses their hero items, the
+/// offline ones go in the database, and past heroes keep their rows.
+#[test]
+fn the_round_end_takes_the_former_heroes_items() {
+    use crate::db::DbCommand;
+    use crate::model::inventory::Inventory;
+    let (mut world, mut db_rx, _rx) = hero_world();
+    add_quest_items(&mut world, &[(6611, "Infinity Blade", false)]);
+    {
+        let World { objects, data, .. } = &mut world;
+        objects.get_component_mut::<Inventory>(&100).unwrap().add_item(&data.item_data, 0x1000_0002, 6611, 1);
+    }
+    world.olympiad.heroes = vec![(100, 88)];
+    crate::game_loop::olympiad::handle_olympiad_end(&mut world);
+    assert_eq!(world.objects.get_component::<Inventory>(&100).unwrap().count_of(6611), 0);
+    assert!(drain_db(&mut db_rx).iter().any(|c| matches!(c, DbCommand::DeleteHeroItems)));
+}
+
+/// `RaidBoss.doDie`'s `setRBkilled`: the nobles in the killer's party get the
+/// boss in their diary, and a loaded diary shows it at once.
+#[test]
+fn a_raid_kill_goes_in_the_nobles_diaries() {
+    use crate::db::DbCommand;
+    let (mut world, mut db_rx, _rx) = hero_world();
+    world.objects.get_component_mut::<Player>(&100).unwrap().is_noble = true;
+    world.olympiad.hero_diary.insert(100, Vec::new());
+    drain_db(&mut db_rx);
+    crate::game_loop::olympiad::record_raid_kill(&mut world, 25001, 100);
+    assert!(drain_db(&mut db_rx).iter().any(|c| matches!(
+        c,
+        DbCommand::SaveHeroDiary { char_id: 100, action: 1, param: 25001, .. }
+    )));
+    assert_eq!(world.olympiad.hero_diary[&100].len(), 1);
+
+    world.objects.get_component_mut::<Player>(&100).unwrap().is_noble = false;
+    crate::game_loop::olympiad::record_raid_kill(&mut world, 25001, 100);
+    assert!(drain_db(&mut db_rx).is_empty(), "not a noble: nothing");
+}
+
+// ---------------------------------------------------------------------------
 // Observer mode
 // ---------------------------------------------------------------------------
 
@@ -863,7 +1100,9 @@ fn heroes_persist_and_apply_on_login() {
             // Collected at the monument in an earlier session — only a *claimed*
             // crown carries hero status across a login.
             claimed: true,
+            played: true,
         }],
+        vec![],
         vec![],
     );
     assert!(world.olympiad.is_hero(100), "loaded into the crown");
@@ -1050,7 +1289,7 @@ fn hero_diary_window_renders_with_the_deed_list() {
     drain(&mut rx);
     add_test_npc(&mut world, 600, 31690, "Folk", 70, 0, 0, 0);
 
-    crate::game_loop::olympiad::show_hero_diary(&mut world, 1, 600, "?class=88&page=1");
+    crate::game_loop::olympiad::show_hero_diary(&mut world, 1, "?class=88&page=1");
 
     let pkts = drain(&mut rx);
     // An NpcHtmlMessage went out carrying the hero's name (UTF-16LE 'A').

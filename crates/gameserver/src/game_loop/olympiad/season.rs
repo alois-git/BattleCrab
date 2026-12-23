@@ -72,13 +72,19 @@ pub(crate) fn handle_olympiad_end(world: &mut World) {
     crate::game_loop::helpers::announce_to_all_online(world, "Olympiad Validation Period has began");
     world.olympiad.period = 1;
 
-    // Uncrown the previous cycle's (online) heroes, then crown the new ones.
+    // `Hero.resetData`: no hero has diary or fight pages until claimed.
+    world.olympiad.hero_diary.clear();
+    world.olympiad.hero_fights.clear();
+    // Uncrown the previous cycle's (online) heroes and take their hero items,
+    // then the offline owners' (`deleteItemsInDb`); then crown the new ones.
     let old: Vec<i32> = world.olympiad.heroes.iter().map(|(id, _)| *id).collect();
     for id in old {
         if is_online(world, id) {
             crate::game_loop::admin::hero::set_hero(world, id, false);
+            destroy_hero_items(world, id);
         }
     }
+    let _ = world.db.send(DbCommand::DeleteHeroItems);
     // The new crown grants **no** status yet: Java's `computeNewHeroes` writes
     // `claimed = false` and stops, so each hero must collect the title at the
     // Monument of Heroes (`claim_hero`) before `setHero` runs.
@@ -140,6 +146,7 @@ pub(crate) fn handle_olympiad_end(world: &mut World) {
                 // re-crowned and the newly crowned: a fresh cycle must be
                 // collected again at the monument.
                 claimed: false,
+                played: true,
             }
         })
         .collect();
@@ -248,4 +255,29 @@ pub(crate) fn handle_validation_end(world: &mut World) {
         fire_at(world, world.olympiad.olympiad_end - now),
         ScheduledTask::OlympiadEnd,
     );
+}
+
+/// `computeNewHeroes`' item sweep on an online former hero: unequip and
+/// destroy every hero item, then one `InventoryUpdate`.
+fn destroy_hero_items(world: &mut World, object_id: i32) {
+    use crate::model::inventory::Inventory;
+    let hero_items: Vec<i32> = world
+        .objects
+        .get_component::<Inventory>(&object_id)
+        .map(|inv| {
+            inv.items()
+                .iter()
+                .filter(|item| crate::game_loop::items::is_hero_item(item.item_id))
+                .map(|item| item.object_id)
+                .collect()
+        })
+        .unwrap_or_default();
+    let changes: Vec<_> = hero_items
+        .into_iter()
+        .filter_map(|item_oid| crate::game_loop::items::destroy_item_by_object_id(world, object_id, item_oid, i64::MAX))
+        .collect();
+    if !changes.is_empty() {
+        crate::game_loop::character::inventory::send_inventory_update(world, object_id, changes);
+    }
+    crate::game_loop::character::player_info::broadcast_user_info(world, object_id);
 }
