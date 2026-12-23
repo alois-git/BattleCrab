@@ -66,8 +66,8 @@ impl AutoPlayConfig {
 
     pub fn from_parser(p: &PropertiesParser) -> Self {
         let d = Self::default();
-        let ids = |key: &str| {
-            p.get_string(key, "")
+        let ids = |key: &str, default: &str| {
+            p.get_string(key, default)
                 .split(',')
                 .filter_map(|v| v.trim().parse().ok())
                 .collect()
@@ -80,8 +80,8 @@ impl AutoPlayConfig {
             resume: p.get_bool("ResumeAutoPlay", d.resume),
             assist_leader: p.get_bool("AssistLeader", d.assist_leader),
             premium_only: p.get_bool("AutoPlayPremium", d.premium_only),
-            disabled_skills: ids("DisabledSkillIds"),
-            disabled_items: ids("DisabledItemIds"),
+            disabled_skills: ids("DisabledSkillIds", "42"),
+            disabled_items: ids("DisabledItemIds", ""),
             login_message: p.get_string("AutoPlayLoginMessage", ""),
         }
     }
@@ -94,12 +94,17 @@ mod tests {
     #[test]
     fn dist_values_load() {
         let cfg = AutoPlayConfig::load_from(crate::data::DIST_GAME);
-        assert!(cfg.enabled, "EnableAutoPlay = True");
+        assert!(!cfg.enabled, "EnableAutoPlay = False (CT_0)");
         assert!(cfg.potion && cfg.skill && cfg.item, "all three sub-panels");
         assert!(!cfg.resume, "a logout stops the loop");
         assert!(!cfg.assist_leader, "party assist ships off");
-        assert!(cfg.premium_only, "AutoPlayPremium = True");
-        assert!(cfg.disabled_skills.is_empty() && cfg.disabled_items.is_empty());
+        assert!(!cfg.premium_only, "AutoPlayPremium = False");
+        assert_eq!(
+            cfg.disabled_skills,
+            HashSet::from([42]),
+            "DisabledSkillIds = 42"
+        );
+        assert!(cfg.disabled_items.is_empty());
         assert!(cfg.login_message.is_empty(), "no announcement configured");
     }
 

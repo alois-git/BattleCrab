@@ -54,7 +54,7 @@ impl SellBuffsConfig {
             payment_id: p.get_int("PaymentID", d.payment_id),
             min_price: p.get_long("MinimumPrice", d.min_price),
             max_price: p.get_long("MaximumPrice", d.max_price),
-            max_buffs: p.get_int("MaxBuffs", d.max_buffs as i32).max(0) as usize,
+            max_buffs: p.get_int("MaxBuffs", 20).max(0) as usize,
         }
     }
 }
@@ -66,7 +66,7 @@ mod tests {
     #[test]
     fn dist_values_load() {
         let cfg = SellBuffsConfig::load_from(crate::data::DIST_GAME);
-        assert!(cfg.enabled, "SellBuffEnable = True");
+        assert!(!cfg.enabled, "SellBuffEnable = False (CT_0)");
         assert_eq!(cfg.payment_id, 57);
         assert_eq!((cfg.min_price, cfg.max_price), (100_000, 100_000_000));
         assert_eq!(cfg.max_buffs, 20, "the dist raises Java's default of 15");

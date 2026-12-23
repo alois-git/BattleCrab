@@ -42,7 +42,7 @@ impl DualboxConfig {
     }
 
     pub fn from_parser(p: &PropertiesParser) -> Self {
-        let whitelist = parse_whitelist(&p.get_string("DualboxCheckWhitelist", ""));
+        let whitelist = parse_whitelist(&p.get_string("DualboxCheckWhitelist", "127.0.0.1,0"));
         Self {
             max_players_per_ip: p.get_int("DualboxCheckMaxPlayersPerIP", 0),
             max_olympiad_participants_per_ip: p

@@ -21,12 +21,14 @@ pub struct AutoPotionPool {
 }
 
 impl AutoPotionPool {
-    fn from_parser(p: &PropertiesParser, enable_key: &str, pct_key: &str, ids_key: &str) -> Self {
+    /// `Auto{pool}Enabled` / `Auto{pool}Percentage` / `Auto{pool}ItemIds`,
+    /// with CT_0's shipped values as the defaults.
+    fn from_parser(p: &PropertiesParser, pool: &str, default_item_ids: &str) -> Self {
         Self {
-            enabled: p.get_bool(enable_key, false),
-            percentage: p.get_int(pct_key, 0),
+            enabled: p.get_bool(&format!("Auto{pool}Enabled"), true),
+            percentage: p.get_int(&format!("Auto{pool}Percentage"), 70),
             item_ids: p
-                .get_string(ids_key, "")
+                .get_string(&format!("Auto{pool}ItemIds"), default_item_ids)
                 .split(',')
                 .filter_map(|id| id.trim().parse().ok())
                 .collect(),
@@ -60,24 +62,9 @@ impl AutoPotionsConfig {
             enabled: p.get_bool("AutoPotionsEnabled", false),
             in_olympiad: p.get_bool("AutoPotionsInOlympiad", false),
             minimum_level: p.get_int("AutoPotionMinimumLevel", 1),
-            cp: AutoPotionPool::from_parser(
-                p,
-                "AutoCpEnabled",
-                "AutoCpPercentage",
-                "AutoCpItemIds",
-            ),
-            hp: AutoPotionPool::from_parser(
-                p,
-                "AutoHpEnabled",
-                "AutoHpPercentage",
-                "AutoHpItemIds",
-            ),
-            mp: AutoPotionPool::from_parser(
-                p,
-                "AutoMpEnabled",
-                "AutoMpPercentage",
-                "AutoMpItemIds",
-            ),
+            cp: AutoPotionPool::from_parser(p, "Cp", "5592,5591"),
+            hp: AutoPotionPool::from_parser(p, "Hp", "1540,1539,1061,1060"),
+            mp: AutoPotionPool::from_parser(p, "Mp", "728"),
         }
     }
 }
@@ -89,12 +76,12 @@ mod tests {
     #[test]
     fn dist_values_load() {
         let cfg = AutoPotionsConfig::load_from(crate::data::DIST_GAME);
-        assert!(cfg.enabled, "AutoPotionsEnabled = True");
+        assert!(!cfg.enabled, "AutoPotionsEnabled = false (CT_0)");
         assert!(!cfg.in_olympiad, "and off during a match");
         assert_eq!(cfg.minimum_level, 1);
         assert!(cfg.hp.enabled && cfg.cp.enabled && cfg.mp.enabled);
         assert_eq!(cfg.hp.percentage, 70);
-        assert_eq!(cfg.mp.percentage, 30);
+        assert_eq!(cfg.mp.percentage, 70);
         // The order is a preference ranking, so it has to survive the parse.
         assert_eq!(cfg.hp.item_ids, vec![1540, 1539, 1061, 1060]);
         assert_eq!(cfg.cp.item_ids, vec![5592, 5591]);

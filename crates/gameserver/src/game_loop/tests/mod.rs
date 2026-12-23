@@ -281,7 +281,6 @@ fn apply_dist_config(world: &mut World) {
     // are `True` on the dist *and* default true in Java, so a test world that
     // left them off would silently exercise the disabled path (G30).
     world.cfg.general.jail_disable_chat = true;
-    world.cfg.general.allow_attachments = true;
     // Same trap again: `EnableFallingDamage` is `True` on the dist and defaults
     // true in Java, so leaving the derived `false` would make every fall-damage
     // fixture measure the disabled path.

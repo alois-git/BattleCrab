@@ -31,12 +31,12 @@ impl GeoEngineConfig {
     pub fn load_from(root: &str) -> Self {
         let p = PropertiesParser::load_rel(root, GEOENGINE_CONFIG_FILE);
         Self {
-            path_finding: p.get_int("PathFinding", 0),
+            path_finding: p.get_int("PathFinding", 2),
             geodata_path: super::datapack_path(
                 root,
                 &p.get_string("GeoDataPath", "./data/geodata/"),
             ),
-            geoedit_path: super::datapack_path(root, &p.get_string("GeoEditPath", "saves")),
+            geoedit_path: super::datapack_path(root, &p.get_string("GeoEditPath", "./saves/")),
             path: PathConfig {
                 buffer_sizes: parse_buffer_sizes(&p.get_string(
                     "PathFindBuffers",
@@ -45,7 +45,7 @@ impl GeoEngineConfig {
                 low_weight: p.get_float("LowWeight", 0.5) as f64,
                 medium_weight: p.get_float("MediumWeight", 2.0) as f64,
                 high_weight: p.get_float("HighWeight", 3.0) as f64,
-                advanced_diagonal_strategy: p.get_bool("AdvancedDiagonalStrategy", true),
+                advanced_diagonal_strategy: p.get_bool("AdvancedDiagonalStrategy", false),
                 diagonal_weight: p.get_float("DiagonalWeight", 0.707) as f64,
                 max_postfilter_passes: p.get_int("MaxPostfilterPasses", 3),
             },

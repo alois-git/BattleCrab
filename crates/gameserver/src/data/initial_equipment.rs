@@ -3,7 +3,7 @@
 //! (`data/stats/players/initialEquipment.xml`).
 //!
 //! CT_0 has a single table: there is no `initialEquipmentEvent.xml` and no
-//! `InitialEquipmentEvent` switch in its loader, so `Character.ini`'s key of
+//! `InitialEquipmentEvent` switch in its loader, so `Player.ini`'s key of
 //! that name (still parsed by `config::character`) selects nothing here.
 
 use std::collections::HashMap;

@@ -137,30 +137,27 @@ impl PremiumConfig {
             enabled: p.get_bool("EnablePremiumSystem", d.enabled),
             rate_xp: p.get_float("PremiumRateXp", d.rate_xp as f32) as f64,
             rate_sp: p.get_float("PremiumRateSp", d.rate_sp as f32) as f64,
-            rate_drop_chance: p.get_float("PremiumRateDropChance", d.rate_drop_chance as f32)
-                as f64,
-            rate_drop_amount: p.get_float("PremiumRateDropAmount", d.rate_drop_amount as f32)
-                as f64,
-            rate_spoil_chance: p.get_float("PremiumRateSpoilChance", d.rate_spoil_chance as f32)
-                as f64,
-            rate_spoil_amount: p.get_float("PremiumRateSpoilAmount", d.rate_spoil_amount as f32)
-                as f64,
+            rate_drop_chance: p.get_float("PremiumRateDropChance", 1.0) as f64,
+            rate_drop_amount: p.get_float("PremiumRateDropAmount", 2.0) as f64,
+            rate_spoil_chance: p.get_float("PremiumRateSpoilChance", 1.0) as f64,
+            rate_spoil_amount: p.get_float("PremiumRateSpoilAmount", 2.0) as f64,
             rate_quest_xp: p.get_float("PremiumRateQuestXp", d.rate_quest_xp as f32) as f64,
             rate_quest_sp: p.get_float("PremiumRateQuestSp", d.rate_quest_sp as f32) as f64,
-            rate_drop_chance_by_id: super::rates::parse_id_multiplier_list(
-                &p.get_string("PremiumRateDropChanceByItemId", ""),
-            ),
-            rate_drop_amount_by_id: super::rates::parse_id_multiplier_list(
-                &p.get_string("PremiumRateDropAmountByItemId", ""),
-            ),
+            rate_drop_chance_by_id: super::rates::parse_id_multiplier_list(&p.get_string(
+                "PremiumRateDropChanceByItemId",
+                "57,2;6656,1;6657,1;6658,1;6659,1;6660,1;6661,1;6662,1;8191,1",
+            )),
+            rate_drop_amount_by_id: super::rates::parse_id_multiplier_list(&p.get_string(
+                "PremiumRateDropAmountByItemId",
+                "57,2;6656,1;6657,1;6658,1;6659,1;6660,1;6661,1;6662,1;8191,1",
+            )),
             pc_cafe_enabled: p.get_bool("PcCafeEnabled", d.pc_cafe_enabled),
-            pc_cafe_only_premium: p.get_bool("PcCafeOnlyPremium", d.pc_cafe_only_premium),
+            pc_cafe_only_premium: p.get_bool("PcCafeOnlyPremium", true),
             pc_cafe_retail_like: p.get_bool("PcCafeRetailLike", d.pc_cafe_retail_like),
             pc_cafe_reward_time: p.get_int("PcCafeRewardTime", d.pc_cafe_reward_time),
             // Java: `if (PC_CAFE_MAX_POINTS < 0) PC_CAFE_MAX_POINTS = 0;`
             pc_cafe_max_points: p.get_int("MaxPcCafePoints", d.pc_cafe_max_points).max(0),
-            pc_cafe_enable_double_points: p
-                .get_bool("DoublingAcquisitionPoints", d.pc_cafe_enable_double_points),
+            pc_cafe_enable_double_points: p.get_bool("DoublingAcquisitionPoints", true),
             // Java falls back to 1 (not to the bound) when out of range.
             pc_cafe_double_points_chance: match p.get_int(
                 "DoublingAcquisitionPointsChance",

@@ -5,7 +5,7 @@
 use super::*;
 use crate::game_loop::character::inventory;
 
-use crate::config::community_board::{CommunityBoardConfig, scan_available_teleports};
+use crate::config::community_board::CommunityBoardConfig;
 use crate::game_loop::community_board::handle_parse_command;
 use crate::model::components::space::Position;
 use crate::model::components::stats::Vitals;
@@ -19,7 +19,8 @@ fn enable_board(world: &mut World) {
     let cb =
         commons::config::PropertiesParser::load(format!("{DIST}config/Custom/CommunityBoard.ini"));
     let mut c = CommunityBoardConfig::from_parsers(&general, &cb);
-    c.available_teleports = scan_available_teleports(true, &format!("{DIST}data/html"));
+    // CT_0 ships the custom board off; these tests drive it.
+    c.custom_enabled = true;
     world.cfg.community_board = c;
     world.data.root = DIST.to_string();
 }
@@ -141,29 +142,28 @@ fn heal_blocked_without_currency() {
 }
 
 #[test]
-#[ignore = "pure-interlude: CT_0 gatekeeper board bypasses are name-keyed (`_bbsteleport;Giran`) and resolved from the CommunityTeleportList config, so the html-scanned coordinate whitelist is empty; ported with the config conversion"]
 fn teleport_action_moves_player_and_hides_board() {
     let (mut world, ..) = test_world();
     enable_board(&mut world);
     let mut rx = ingame_player(&mut world, 1, 7004, 0, 0, 0);
     drain(&mut rx);
 
-    // A destination whitelisted by the gatekeeper htmls (Giran gatekeeper).
-    let key = "207320 87617 -1112";
+    // A destination from CT_0's `CommunityTeleportList`.
+    let key = "Giran";
     assert!(
         world
             .cfg
             .community_board
             .available_teleports
             .contains_key(key),
-        "the destination is in the scanned whitelist"
+        "the destination is in the teleport list"
     );
     handle_parse_command(&mut world, 1, &format!("_bbsteleport;{key}"));
 
     let pos = *world.objects.get_component::<Position>(&7004).unwrap();
     assert_eq!(
         (pos.x, pos.y),
-        (207320, 87617),
+        (82698, 148638),
         "player teleported to the destination x/y"
     );
 
@@ -263,9 +263,10 @@ fn teleport_to_unlisted_destination_is_refused() {
 fn premium_buy_grants_status_and_serves_thankyou() {
     let (mut world, _tx, _rx, _l) = test_world();
     enable_board(&mut world);
-    // `EnablePremiumSystem` is False in Java's `Config` defaults (and so in
-    // `PremiumConfig::default`); this dist's PremiumSystem.ini turns it on.
+    // `EnablePremiumSystem` is False in CT_0 (and in `PremiumConfig::default`).
     world.cfg.premium.enabled = true;
+    // CT_0 ships `CommunityPremiumSystem = False`.
+    world.cfg.community_board.community_premium_system = true;
     world.cfg.community_board.premium_price_per_day = 0; // free — isolate the grant path
     let mut rx = ingame_player(&mut world, 1, 7101, 0, 0, 0);
     drain(&mut rx);

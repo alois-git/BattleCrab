@@ -180,12 +180,14 @@ impl AdminData {
                 continue;
             }
             let attr = |key: &str| attr_str(&e, key);
-            let Some(command) = attr("command") else {
+            // CT_0 `AccessRight`: the file names the command without its
+            // `admin_` prefix, which the loader adds.
+            let Some(command) = attr("command").map(|name| format!("admin_{name}")) else {
                 continue;
             };
             let access_level = attr("accessLevel")
                 .and_then(|v| v.parse::<i32>().ok())
-                .unwrap_or(7);
+                .unwrap_or(100);
             let require_confirm = attr("confirmDlg")
                 .map(|v| v.eq_ignore_ascii_case("true"))
                 .unwrap_or(false);
@@ -321,7 +323,7 @@ mod tests {
         assert_eq!(data.access_levels.len(), 10);
         assert_eq!(data.highest_level(), 100);
         // AdminCommands.xml command count (verified against the raw file).
-        assert_eq!(data.command_rights.len(), 449);
+        assert_eq!(data.command_rights.len(), 444);
     }
 
     #[test]

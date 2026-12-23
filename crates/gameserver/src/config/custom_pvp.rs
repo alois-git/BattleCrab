@@ -68,13 +68,13 @@ impl PvpRewardConfig {
             reward_pvp: p.get_bool("RewardPvpItem", d.reward_pvp),
             pvp_item_id: p.get_int("RewardPvpItemId", d.pvp_item_id),
             pvp_item_amount: p.get_long("RewardPvpItemAmount", d.pvp_item_amount),
-            pvp_message: p.get_bool("RewardPvpItemMessage", d.pvp_message),
+            pvp_message: p.get_bool("RewardPvpItemMessage", true),
             reward_pk: p.get_bool("RewardPkItem", d.reward_pk),
             pk_item_id: p.get_int("RewardPkItemId", d.pk_item_id),
             pk_item_amount: p.get_long("RewardPkItemAmount", d.pk_item_amount),
-            pk_message: p.get_bool("RewardPkItemMessage", d.pk_message),
-            disable_in_instances: p.get_bool("DisableRewardsInInstances", d.disable_in_instances),
-            disable_in_pvp_zones: p.get_bool("DisableRewardsInPvpZones", d.disable_in_pvp_zones),
+            pk_message: p.get_bool("RewardPkItemMessage", true),
+            disable_in_instances: p.get_bool("DisableRewardsInInstances", true),
+            disable_in_pvp_zones: p.get_bool("DisableRewardsInPvpZones", true),
         }
     }
 }
@@ -109,11 +109,20 @@ impl PvpTitleColorConfig {
     }
 
     pub fn from_parser(p: &PropertiesParser) -> Self {
+        // CT_0's shipped ladder, as the defaults.
+        const SHIPPED: [(i32, &str, &str); 5] = [
+            (500, "9C9C9C", "Sergeant"),
+            (1000, "696969", "Lieutenant"),
+            (1500, "4F4F4F", "Captain"),
+            (2500, "363636", "Major"),
+            (5000, "1C1C1C", "General"),
+        ];
         let ranks = (1..=5)
-            .map(|i| PvpRank {
-                kills: p.get_int(&format!("PvpAmount{i}"), i32::MAX),
-                color: parse_hex_color(&p.get_string(&format!("ColorForAmount{i}"), "")),
-                title: p.get_string(&format!("PvPTitleForAmount{i}"), ""),
+            .zip(SHIPPED)
+            .map(|(i, (kills, color, title))| PvpRank {
+                kills: p.get_int(&format!("PvpAmount{i}"), kills),
+                color: parse_hex_color(&p.get_string(&format!("ColorForAmount{i}"), color)),
+                title: p.get_string(&format!("PvPTitleForAmount{i}"), title),
             })
             .collect();
         Self {
@@ -161,10 +170,10 @@ impl RandomSpawnsConfig {
 
     pub fn from_parser(p: &PropertiesParser) -> Self {
         Self {
-            enabled: p.get_bool("EnableRandomMonsterSpawns", false),
+            enabled: p.get_bool("EnableRandomMonsterSpawns", true),
             max_range: p.get_int("MaxSpawnMobRange", 150),
             never_random: p
-                .get_string("MobsSpawnNotRandom", "")
+                .get_string("MobsSpawnNotRandom", "18812,18813,18814,22138,18908,22775,22776,22777,22778,22779,22780,22781,22782,22783,22784,22785,22786,22787,22788,18120,18132,18133,18137,18141,18145,18150,18151,18152,18153,18154,18155,18156,18157,18166,18170,18171,18183,18184,18185,18186,18187,18191,18195,18196,18197,18198,18199,18212,18220,18221,18222,18226,18230,18231,18232,18233,18234,18235,18236,18237,18238,18239,18240,18241,18242,18243,18256,31452,31468,31469,31470,31471,31472,31473,31474,31475,31476,31477,31478,31479,31480,31481,31482,31483,31484,31485,31486,31487,22194,22137,22136")
                 .split(',')
                 .filter_map(|id| id.trim().parse().ok())
                 .collect(),
@@ -216,7 +225,7 @@ impl CustomNpcConfig {
         let chat = PropertiesParser::load_rel(root, CHAT_MODERATION_CONFIG_FILE);
         let nobless = PropertiesParser::load_rel(root, NOBLESS_MASTER_CONFIG_FILE);
         Self {
-            chat_admin: chat.get_bool("ChatAdmin", d.chat_admin),
+            chat_admin: chat.get_bool("ChatAdmin", true),
             nobless_master_enabled: nobless.get_bool("Enabled", d.nobless_master_enabled),
             nobless_master_npc_id: nobless.get_int("NpcId", d.nobless_master_npc_id),
             nobless_master_level: nobless.get_int("LevelRequirement", d.nobless_master_level),
@@ -236,30 +245,31 @@ mod tests {
     #[test]
     fn dist_values_load() {
         let pvp = PvpRewardConfig::load_from(DIST);
-        assert!(pvp.reward_pvp, "RewardPvpItem = True");
-        assert_eq!((pvp.pvp_item_id, pvp.pvp_item_amount), (57, 300_000));
+        assert!(!pvp.reward_pvp, "RewardPvpItem = False (CT_0)");
+        assert_eq!((pvp.pvp_item_id, pvp.pvp_item_amount), (57, 1000));
         assert!(!pvp.reward_pk, "the PK arm ships off");
         assert!(pvp.disable_in_instances && pvp.disable_in_pvp_zones);
 
         let npc = CustomNpcConfig::load_from(DIST);
-        assert!(npc.chat_admin && npc.nobless_master_enabled);
+        assert!(npc.chat_admin && !npc.nobless_master_enabled);
         assert_eq!(npc.nobless_master_level, 80);
 
         let spawns = RandomSpawnsConfig::load_from(DIST);
         assert!(spawns.enabled);
-        assert_eq!(spawns.max_range, 100);
+        assert_eq!(spawns.max_range, 150);
         // The multi-line `\`-continued list parses whole.
-        assert_eq!(spawns.never_random.len(), 88, "every id on the list");
+        assert_eq!(spawns.never_random.len(), 91, "every id on the list");
         assert!(spawns.never_random.contains(&18812));
-        assert!(spawns.never_random.contains(&31487), "the last one too");
+        assert!(spawns.never_random.contains(&22136), "the last one too");
     }
 
     /// The ladder: below the first rung nothing applies; each threshold is
     /// inclusive; the top rung is open-ended.
     #[test]
     fn the_pvp_ladder_picks_the_right_rung() {
-        let cfg = PvpTitleColorConfig::load_from(DIST);
-        assert!(cfg.enabled);
+        let mut cfg = PvpTitleColorConfig::load_from(DIST);
+        assert!(!cfg.enabled, "EnablePvPColorSystem = False (CT_0)");
+        cfg.enabled = true;
         assert!(cfg.rank_for(499).is_none(), "below the first rung");
         assert_eq!(cfg.rank_for(500).unwrap().title, "Sergeant");
         assert_eq!(cfg.rank_for(999).unwrap().title, "Sergeant");

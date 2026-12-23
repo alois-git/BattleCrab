@@ -132,7 +132,7 @@ impl BankingConfig {
         Self {
             enabled: p.get_bool("BankingEnabled", d.enabled),
             goldbars: p.get_long("BankingGoldbarCount", d.goldbars),
-            adena: p.get_long("BankingAdenaCount", d.adena),
+            adena: p.get_long("BankingAdenaCount", 1000000000),
         }
     }
 }
@@ -229,26 +229,24 @@ mod tests {
 
     const DIST: &str = crate::data::DIST_GAME;
 
-    /// The dist's values, which are the specification. `BankingEnabled` and
-    /// `EnableOnlineCommand` both differ from Java's code default, so reading
-    /// the file is what makes them true.
+    /// CT_0's shipped values.
     #[test]
     fn dist_values_load() {
         let banking = BankingConfig::load_from(DIST);
-        assert!(banking.enabled, "BankingEnabled = True");
+        assert!(!banking.enabled, "BankingEnabled = False (CT_0)");
         assert_eq!(banking.goldbars, 1);
         assert_eq!(banking.adena, 1_000_000_000);
 
         let misc = CustomMiscConfig::load_from(DIST);
-        assert!(misc.online_command, "EnableOnlineCommand = True");
-        assert!(misc.walker_protection, "L2WalkerProtection = True");
+        assert!(!misc.online_command, "EnableOnlineCommand = False");
+        assert!(!misc.walker_protection, "L2WalkerProtection = False");
         assert_eq!(misc.shop_min_range_from_player, 50);
         assert_eq!(misc.shop_min_range_from_npc, 100);
 
         let boss = BossAnnouncementsConfig::load_from(DIST);
         assert!(
-            boss.raidboss_spawn && boss.grandboss_spawn,
-            "spawn lines on"
+            !boss.raidboss_spawn && !boss.grandboss_spawn,
+            "spawn lines off (CT_0)"
         );
         assert!(
             !boss.raidboss_defeat && !boss.grandboss_defeat,

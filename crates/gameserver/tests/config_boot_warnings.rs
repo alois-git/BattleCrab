@@ -10,7 +10,7 @@
 //! One such warning had been printed at every boot for some time before anyone
 //! read it: `StrictDelevelSkillRemoval`, a port-invented deviation knob,
 //! defaulting to the *non*-retail branch, that was never written into
-//! `Character.ini`.
+//! `Player.ini`.
 //!
 //! This test turns that class of drift from a log line into a build failure:
 //! add a `get_*` call for a key the dist does not ship, and it fails here.
@@ -101,6 +101,10 @@ fn the_shipped_configs_load_without_a_single_warning() {
         let _ = RatesConfig::load_from(DIST);
         let _ = SecurityConfig::load_from(DIST);
         let _ = ServerConfig::load_from(DIST);
+        let _ = ConquerableHallSiegeConfig::load_from(DIST);
+        let _ = OlympiadConfig::load_from(DIST);
+        let _ = PvpConfig::load_from(DIST);
+        let _ = network::NetworkConfig::load_from(DIST);
     });
 
     let warnings = captured.lock().unwrap().clone();

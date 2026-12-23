@@ -71,6 +71,10 @@ impl ChatScope {
 }
 
 pub const GENERAL_CONFIG_FILE: &str = "config/General.ini";
+/// CT_0 `DevelopmentConfig`: the developer switches and the packet trace.
+pub const DEVELOPMENT_CONFIG_FILE: &str = "config/Development.ini";
+/// CT_0 `IdManagerConfig`: only `DatabaseCleanUp` has a meaning here.
+pub const ID_MANAGER_CONFIG_FILE: &str = "config/IdManager.ini";
 
 /// The GM login-state settings applied in `EnterWorld.runImpl` plus the hero
 /// aura toggle read by CharInfo/UserInfo (`Config.GM_*`).
@@ -159,10 +163,10 @@ pub struct GeneralConfig {
     pub allow_water: bool,
 
     // --- Developer switches, packet tracing and the region grid ---
-    /// `AltDevNoSpawns` (dist **False**) — boot with **no NPC spawns**. Java
+    /// `NoSpawns` (Development.ini) (dist **False**) — boot with **no NPC spawns**. Java
     /// returns early from both `SpawnData.load` and `DBSpawnManager.load`.
     pub alt_dev_no_spawns: bool,
-    /// `AltDevShowScriptsLoadInLogs` (dist **False**) — log one line per
+    /// `ShowScriptLoadInLogs` (Development.ini) (dist **False**) — log one line per
     /// registered **script**, `QuestManager.addScript`'s half of the pair.
     ///
     /// Not a synonym for [`Self::alt_dev_show_quests_load_in_logs`]: Java's
@@ -197,20 +201,17 @@ pub struct GeneralConfig {
     /// the trace prints, so here that is `0x49` / `0xD0:0x005F` rather than
     /// Java's `Say2` — the deviation is on `client_packet_trace_line`.
     pub excluded_packets: Vec<String>,
-    /// `GridsAlwaysOn` (dist **False**) — keep every world region active, so
+    /// Classic `GridsAlwaysOn`, not a CT_0 key (fixed **false**) — keep every world region active, so
     /// NPC AI runs everywhere regardless of where players are.
     pub grids_always_on: bool,
-    /// `GridNeighborTurnOnTime` (dist **1**, seconds) — how long after a player
+    /// Classic `GridNeighborTurnOnTime`, not a CT_0 key (fixed **0**, seconds) — how long after a player
     /// arrives before the *neighbouring* regions wake. The player's own region
     /// activates immediately.
     pub grid_neighbor_turn_on_secs: i32,
-    /// `GridNeighborTurnOffTime` (dist **90**, seconds) — how long a region
+    /// Classic `GridNeighborTurnOffTime`, not a CT_0 key (fixed **0**, seconds: CT_0
+    /// freezes a region as soon as its last nearby player leaves) — how long a region
     /// stays awake after the last player leaves its neighbourhood.
-    ///
-    /// This is hysteresis, and the port had none: it recomputed the active set
-    /// from player positions every tick, so an NPC walking home after losing
-    /// its target froze the moment the player moved two cells away. Java keeps
-    /// it thinking for another 90 seconds.
+    /// Kept as a field so tests can still model the Classic hysteresis.
     pub grid_neighbor_turn_off_secs: i32,
     /// `ShowServerNews` (dist **False**) — show `html/servnews.htm` at login.
     /// Java's `else if` after the clan notice, so a player with a clan notice
@@ -256,7 +257,7 @@ pub struct GeneralConfig {
     pub restore_player_instance: bool,
 
     // --- Quests ---
-    /// `OrderQuestListByQuestId` (dist **True**) — sort the NPC's quest-choice
+    /// Classic `OrderQuestListByQuestId`, not a CT_0 key (fixed **true**) — sort the NPC's quest-choice
     /// window by quest id. Java builds a `TreeMap` keyed by id, so it also
     /// **de-duplicates**: two scripts sharing an id would collapse to one.
     pub order_quest_list_by_quest_id: bool,
@@ -269,11 +270,11 @@ pub struct GeneralConfig {
     /// renamed or removed quest left a phantom `QuestState` that outlived every
     /// restart.
     pub auto_delete_invalid_quest_data: bool,
-    /// `AltDevNoQuests` (dist **False**) — a developer switch that starts the
+    /// `NoQuests` (Development.ini) (dist **False**) — a developer switch that starts the
     /// server with **no quests registered at all**. Java skips the whole quest
     /// half of `ScriptEngineManager.executeScriptList`.
     pub alt_dev_no_quests: bool,
-    /// `AltDevShowQuestsLoadInLogs` (dist **False**) — log every quest as
+    /// `ShowQuestLoadInLogs` (Development.ini) (dist **False**) — log every quest as
     /// `QuestManager` registers it, rather than only the total.
     pub alt_dev_show_quests_load_in_logs: bool,
 
@@ -336,14 +337,6 @@ pub struct GeneralConfig {
     /// `CustomBuyListLoad` (dist **True**) — `buylists/custom/`, the 143
     /// GM-shop lists.
     pub custom_buylist_load: bool,
-    /// `AltBirthdayGift` (dist **7541**) — the item mailed to a character on
-    /// the anniversary of its creation (Java `TaskBirthday`).
-    pub alt_birthday_gift: i32,
-    /// `AltBirthdayMailSubject` — the gift mail's subject line.
-    pub alt_birthday_mail_subject: String,
-    /// `AltBirthdayMailText` — its body, with Java's two substitutions:
-    /// `$c1` is the character's name and `$s1` its age in years.
-    pub alt_birthday_mail_text: String,
     /// `CorrectPrices` (dist **True**) — never let a shop sell below the
     /// item's own sell value. Java applies it in **two** loaders: `BuyListData`
     /// floors an npc-served product's price at `referencePrice / 2`, and
@@ -355,7 +348,7 @@ pub struct GeneralConfig {
     /// parses it into `CUSTOM_TELEPORT_TABLE` and nothing anywhere reads that
     /// field. Given a field here so the key is accounted for and the next
     /// audit does not re-derive it; deliberately unused, like the eight dead
-    /// `Character.ini` keys named in `config::character`'s header.
+    /// `Player.ini` keys named in `config::character`'s header.
     pub custom_teleport_table: bool,
     /// `HtmCache` (dist **True**, an operator deviation — upstream ships
     /// False; Java default `true`) — whether every `data/` html is loaded at
@@ -367,7 +360,7 @@ pub struct GeneralConfig {
     /// `CheckHtmlEncoding` (dist **True**) — warn at load when an html file is
     /// not pure ASCII. Diagnostics only; Java exempts `data/lang`.
     pub check_html_encoding: bool,
-    /// `HideBypassRemoval` (dist **True**) — strip the `-h` flag from three
+    /// Classic `HideBypassRemoval`, not a CT_0 key (fixed **false**, as CT_0) — strip the `-h` flag from three
     /// specific bypasses as the file is read, making those links visible in
     /// the chat box instead of hidden.
     ///
@@ -444,16 +437,6 @@ pub struct GeneralConfig {
     /// this one behave like that. Carried so the key is accounted for rather
     /// than looking unexamined.
     pub lazy_items_update: bool,
-    /// `ClanVariablesStoreInterval` (dist **15** minutes) — how often
-    /// `clan_variables` is flushed.
-    ///
-    /// **No consumer: nothing writes a clan variable on this chronicle.** The
-    /// only keys Java ever stores there are `MAX_ONLINE_MEMBERS`,
-    /// `HUNTING_POINTS` and their `PREVIOUS_*` twins, all owned by the clan
-    /// **reward** system (`ClanReward.xml`, Clan Unity 55168) — post-Interlude
-    /// content this port does not implement. The table ships and is empty, like
-    /// `itemsonground` was.
-    pub clan_variables_store_interval_minutes: i32,
 
     /// `GMSkillRestriction` (dist **True**, Java default `false`) — whether a
     /// character holding `PlayerCondOverride.SKILL_CONDITIONS` is **still**
@@ -501,7 +484,7 @@ pub struct GeneralConfig {
     /// run-speed multiplier. Java calls it a "rollback feature for old custom
     /// way, in order to make everyone happy".
     pub use_super_haste_as_gm_speed: bool,
-    /// `DefaultAccessLevel` (dist **0**, Java default `0`) — the access level a
+    /// Classic `DefaultAccessLevel`, not a CT_0 key (fixed **0**) — the access level a
     /// character resolving to 0 is promoted to. Java applies it in
     /// `Player.setAccessLevel` behind a `> 0` guard, so **0 means "no
     /// promotion"** rather than "promote everyone to 0"; an operator setting it
@@ -579,14 +562,6 @@ pub struct GeneralConfig {
     pub alt_manor_approve_time: i32,
     /// `AltManorApproveMin` (minute, dist 30).
     pub alt_manor_approve_min: i32,
-
-    /// `AllowMail`: whether the mail/post system is available (G30). Dist and
-    /// Java default both `True`.
-    pub allow_mail: bool,
-    /// `AllowAttachments`: whether mail may carry items and COD (G30). Java
-    /// still delivers the *message* when this is off — it just strips the
-    /// attachments and the payment request.
-    pub allow_attachments: bool,
 
     /// `AllowLottery`: whether the weekly Lucky Lottery runs (G26.5). Dist ships
     /// `False`; the round engine + persistence exist regardless so it works the
@@ -716,7 +691,7 @@ impl RiftConfig {
             *cost = i64::from(p.get_int(key, *cost as i32));
         }
         Self {
-            min_party_size: p.get_int("RiftMinPartySize", d.min_party_size as i32).max(0) as usize,
+            min_party_size: p.get_int("RiftMinPartySize", 2).max(0) as usize,
             // CT_0 `getMaxJumps`: a value outside 1..=8 counts as 4.
             max_jumps: match p.get_int("MaxRiftJumps", i32::from(d.max_jumps)) {
                 jumps @ 1..=8 => jumps as u8,
@@ -738,18 +713,34 @@ impl GeneralConfig {
     }
 
     pub fn load_from(root: &str) -> Self {
-        Self::from_parser(&PropertiesParser::load_rel(root, GENERAL_CONFIG_FILE))
+        Self::from_parsers(
+            &PropertiesParser::load_rel(root, GENERAL_CONFIG_FILE),
+            &PropertiesParser::load_rel(root, DEVELOPMENT_CONFIG_FILE),
+            &PropertiesParser::load_rel(root, ID_MANAGER_CONFIG_FILE),
+        )
     }
 
     /// Parse from an already-loaded `General.ini` (split out so tests can point
     /// at the real `dist/game` file without depending on the process cwd).
+    #[cfg(test)]
     fn from_parser(p: &PropertiesParser) -> Self {
+        let empty = PropertiesParser::from_content("Development.ini", "");
+        Self::from_parsers(p, &empty, &empty)
+    }
+
+    /// `General.ini` plus CT_0's `Development.ini` (`dev`) and `IdManager.ini`
+    /// (`id_manager`).
+    fn from_parsers(
+        p: &PropertiesParser,
+        dev: &PropertiesParser,
+        id_manager: &PropertiesParser,
+    ) -> Self {
         let d = Self::default();
         Self {
             gm_hero_aura: p.get_bool("GMHeroAura", d.gm_hero_aura),
-            gm_startup_builder_hide: p.get_bool("GMStartupBuilderHide", d.gm_startup_builder_hide),
-            gm_startup_invulnerable: p.get_bool("GMStartupInvulnerable", d.gm_startup_invulnerable),
-            gm_startup_invisible: p.get_bool("GMStartupInvisible", d.gm_startup_invisible),
+            gm_startup_builder_hide: p.get_bool("GMStartupBuilderHide", true),
+            gm_startup_invulnerable: p.get_bool("GMStartupInvulnerable", true),
+            gm_startup_invisible: p.get_bool("GMStartupInvisible", true),
             gm_startup_silence: p.get_bool("GMStartupSilence", d.gm_startup_silence),
             allow_wear: p.get_bool("AllowWear", true),
             wear_delay: p.get_int("WearDelay", 5),
@@ -759,7 +750,7 @@ impl GeneralConfig {
             gm_give_special_skills: p.get_bool("GMGiveSpecialSkills", d.gm_give_special_skills),
             gm_give_special_aura_skills: p
                 .get_bool("GMGiveSpecialAuraSkills", d.gm_give_special_aura_skills),
-            autodestroy_item_after: p.get_int("AutoDestroyDroppedItemAfter", 0).max(0) as u64,
+            autodestroy_item_after: p.get_int("AutoDestroyDroppedItemAfter", 600).max(0) as u64,
             herb_auto_destroy_time: p.get_int("AutoDestroyHerbTime", 60).max(0) as u64,
             destroy_dropped_player_item: p
                 .get_bool("DestroyPlayerDroppedItem", d.destroy_dropped_player_item),
@@ -767,7 +758,7 @@ impl GeneralConfig {
                 .get_bool("DestroyEquipableItem", d.destroy_equipable_player_item),
             // Java parses a comma-separated id list; the dist ships a lone `0`.
             protected_items: p
-                .get_string("ListOfProtectedItems", "")
+                .get_string("ListOfProtectedItems", "0")
                 .split(',')
                 .filter_map(|s| s.trim().parse::<i32>().ok())
                 .collect(),
@@ -782,33 +773,43 @@ impl GeneralConfig {
             // Java's code default is `true` — same trap as `allow_water`: the
             // derived `Default` would be `false`, which is the opposite.
             enable_falling_damage: p.get_bool("EnableFallingDamage", true),
-            // The developer switches, the packet trace and the region grid.
-            // Java's code defaults throughout; the dist changes none of them.
-            alt_dev_no_spawns: p.get_bool("AltDevNoSpawns", false),
-            alt_dev_show_scripts_load_in_logs: p.get_bool("AltDevShowScriptsLoadInLogs", false),
-            debug_client_packets: p.get_bool("DebugClientPackets", false),
-            debug_ex_client_packets: p.get_bool("DebugExClientPackets", false),
-            debug_server_packets: p.get_bool("DebugServerPackets", false),
-            debug_unknown_packets: p.get_bool("DebugUnknownPackets", true),
-            excluded_packets: p
-                .get_string("ExcludedPacketList", "")
+            // The developer switches and the packet trace (CT_0 Development.ini).
+            alt_dev_no_spawns: dev.get_bool("NoSpawns", false),
+            alt_dev_show_scripts_load_in_logs: dev.get_bool("ShowScriptLoadInLogs", false),
+            debug_client_packets: dev.get_bool("DebugClientPackets", false),
+            debug_ex_client_packets: dev.get_bool("DebugExClientPackets", false),
+            debug_server_packets: dev.get_bool("DebugServerPackets", false),
+            debug_unknown_packets: dev.get_bool("DebugUnknownPackets", true),
+            excluded_packets: dev
+                .get_string(
+                    "ExcludedPacketList",
+                    "AbnormalStatusUpdate, AcquireSkillList, Attack, AutoAttackStart, \
+                     AutoAttackStop, DeleteObject, ExAutoSoulShot, ExPacket, ExStorageMaxCount, \
+                     MoveToLocation, NpcInfo, NpcSay, SkillCoolTime, SocialAction, StatusUpdate, \
+                     UserInfo, ValidatePosition",
+                )
                 .split(',')
                 .map(|s| s.trim().to_string())
                 .filter(|s| !s.is_empty())
                 .collect(),
-            grids_always_on: p.get_bool("GridsAlwaysOn", false),
-            grid_neighbor_turn_on_secs: p.get_int("GridNeighborTurnOnTime", 1),
-            grid_neighbor_turn_off_secs: p.get_int("GridNeighborTurnOffTime", 90),
+            // Not CT_0 keys: CT_0 `WorldRegion` wakes a region and its eight
+            // neighbours the moment a player enters and freezes them the moment
+            // the last one leaves, with no delay either way.
+            grids_always_on: false,
+            grid_neighbor_turn_on_secs: 0,
+            grid_neighbor_turn_off_secs: 0,
             show_server_news: p.get_bool("ShowServerNews", false),
             peace_zone_mode: p.get_int("PeaceZoneMode", 0),
             jail_is_pvp: p.get_bool("JailIsPvp", false),
-            eject_dead_player_time_min: p.get_int("EjectDeadPlayerTime", 1),
-            instance_finish_time_min: p.get_int("DefaultFinishTime", 5),
-            restore_player_instance: p.get_bool("RestorePlayerInstance", false),
-            order_quest_list_by_quest_id: p.get_bool("OrderQuestListByQuestId", true),
+            eject_dead_player_time_min: p.get_int("EjectDeadPlayerTime", 60),
+            instance_finish_time_min: p.get_int("DefaultFinishTime", 300),
+            restore_player_instance: p.get_bool("RestorePlayerInstance", true),
+            // Not a CT_0 key: CT_0 collects the quests in a `HashSet`, so its
+            // order is arbitrary; sorting by id is the deterministic stand-in.
+            order_quest_list_by_quest_id: true,
             auto_delete_invalid_quest_data: p.get_bool("AutoDeleteInvalidQuestData", false),
-            alt_dev_no_quests: p.get_bool("AltDevNoQuests", false),
-            alt_dev_show_quests_load_in_logs: p.get_bool("AltDevShowQuestsLoadInLogs", false),
+            alt_dev_no_quests: dev.get_bool("NoQuests", false),
+            alt_dev_show_quests_load_in_logs: dev.get_bool("ShowQuestLoadInLogs", false),
             allow_warehouse: p.get_bool("AllowWarehouse", true),
             allow_refund: p.get_bool("AllowRefund", true),
             allow_fishing: p.get_bool("AllowFishing", true),
@@ -818,25 +819,19 @@ impl GeneralConfig {
             trade_chat: ChatScope::parse(&p.get_string("TradeChat", "ON")),
             global_chat: ChatScope::parse(&p.get_string("GlobalChat", "ON")),
             minimum_chat_level: p.get_int("MinimumChatLevel", 0),
-            custom_npc_data: p.get_bool("CustomNpcData", false),
-            custom_skills_load: p.get_bool("CustomSkillsLoad", false),
-            custom_items_load: p.get_bool("CustomItemsLoad", false),
-            custom_multisell_load: p.get_bool("CustomMultisellLoad", false),
-            custom_buylist_load: p.get_bool("CustomBuyListLoad", false),
-            alt_birthday_gift: p.get_int("AltBirthdayGift", 7541),
-            alt_birthday_mail_subject: p
-                .get_string("AltBirthdayMailSubject", "Happy Birthday!"),
-            alt_birthday_mail_text: p.get_string(
-                "AltBirthdayMailText",
-                "Hello Adventurer!! Seeing as you're one year older now, I thought I would send you some birthday cheer :) Please find your birthday pack attached. May these gifts bring you joy and happiness on this very special day.\n\nSincerely, Alegria",
-            ),
+            custom_npc_data: p.get_bool("CustomNpcData", true),
+            custom_skills_load: p.get_bool("CustomSkillsLoad", true),
+            custom_items_load: p.get_bool("CustomItemsLoad", true),
+            custom_multisell_load: p.get_bool("CustomMultisellLoad", true),
+            custom_buylist_load: p.get_bool("CustomBuyListLoad", true),
             correct_prices: p.get_bool("CorrectPrices", true),
-            custom_teleport_table: p.get_bool("CustomTeleportTable", false),
+            custom_teleport_table: p.get_bool("CustomTeleportTable", true),
             // Java's code defaults are `true` for these three.
-            htm_cache: p.get_bool("HtmCache", true),
+            htm_cache: p.get_bool("HtmCache", false),
             check_html_encoding: p.get_bool("CheckHtmlEncoding", true),
-            hide_bypass_removal: p.get_bool("HideBypassRemoval", true),
-            html_action_cache_debug: p.get_bool("HtmlActionCacheDebug", false),
+            // Not a CT_0 key: CT_0 `HtmCache` serves `bypass -h` untouched.
+            hide_bypass_removal: false,
+            html_action_cache_debug: dev.get_bool("HtmlActionCacheDebug", false),
             save_dropped_item: p.get_bool("SaveDroppedItem", false),
             // Java stores this pre-multiplied into ms; kept in the ini's own
             // unit here and converted where it is scheduled.
@@ -848,14 +843,13 @@ impl GeneralConfig {
             // Java's code default is `true` — the derived `Default` would be
             // `false`, which is the silently-lossy branch.
             multiple_item_drop: p.get_bool("MultipleItemDrop", true),
-            update_items_on_char_store: p.get_bool("UpdateItemsOnCharStore", false),
-            database_clean_up: p.get_bool("DatabaseCleanUp", true),
+            update_items_on_char_store: p.get_bool("UpdateItemsOnCharStore", true),
+            database_clean_up: id_manager.get_bool("DatabaseCleanUp", true),
             lazy_items_update: p.get_bool("LazyItemsUpdate", false),
-            clan_variables_store_interval_minutes: p.get_int("ClanVariablesStoreInterval", 15),
             // The GM-restriction family. Java's code defaults are all
             // `false`; this dist raises three of them.
-            gm_skill_restriction: p.get_bool("GMSkillRestriction", false),
-            gm_item_restriction: p.get_bool("GMItemRestriction", false),
+            gm_skill_restriction: p.get_bool("GMSkillRestriction", true),
+            gm_item_restriction: p.get_bool("GMItemRestriction", true),
             gm_trade_restricted_items: p.get_bool("GMTradeRestrictedItems", false),
             // …except this one, whose Java default is `true`.
             gm_restart_fighting: p.get_bool("GMRestartFighting", true),
@@ -864,26 +858,25 @@ impl GeneralConfig {
             use_super_haste_as_gm_speed: p.get_bool("UseSuperHasteAsGMSpeed", false),
             server_gm_only: p.get_bool("ServerGMOnly", false),
             only_gm_items_free: p.get_bool("OnlyGMItemsFree", true),
-            default_access_level: p.get_int("DefaultAccessLevel", 0),
+            // Not a CT_0 key: CT_0 never promotes a character's access level.
+            default_access_level: 0,
             // Java's code defaults, which the dist inverts on all three:
             // `false`/`false`/`true` there, `True`/`True`/`False` here — so
             // this dist checks every character, removes what fails, and
             // exempts a `SKILL_CONDITIONS` override.
-            skill_check_enable: p.get_bool("SkillCheckEnable", false),
-            skill_check_remove: p.get_bool("SkillCheckRemove", false),
-            skill_check_gm: p.get_bool("SkillCheckGM", true),
-            allow_manor: p.get_bool("AllowManor", d.allow_manor),
+            skill_check_enable: p.get_bool("SkillCheckEnable", true),
+            skill_check_remove: p.get_bool("SkillCheckRemove", true),
+            skill_check_gm: p.get_bool("SkillCheckGM", false),
+            allow_manor: p.get_bool("AllowManor", true),
             alt_manor_save_all_actions: p
                 .get_bool("AltManorSaveAllActions", d.alt_manor_save_all_actions),
             alt_manor_save_period_rate: p.get_int("AltManorSavePeriodRate", 2),
             alt_manor_refresh_time: p.get_int("AltManorRefreshTime", 20),
             alt_manor_refresh_min: p.get_int("AltManorRefreshMin", 0),
             alt_manor_maintenance_min: p.get_int("AltManorMaintenanceMin", 6),
-            alt_manor_approve_time: p.get_int("AltManorApproveTime", 4),
-            alt_manor_approve_min: p.get_int("AltManorApproveMin", 30),
-            allow_mail: p.get_bool("AllowMail", true),
-            allow_attachments: p.get_bool("AllowAttachments", true),
-            allow_lottery: p.get_bool("AllowLottery", d.allow_lottery),
+            alt_manor_approve_time: p.get_int("AltManorApproveTime", 6),
+            alt_manor_approve_min: p.get_int("AltManorApproveMin", 0),
+            allow_lottery: p.get_bool("AllowLottery", true),
             alt_lottery_prize: p.get_int("AltLotteryPrize", 50000) as i64,
             alt_lottery_ticket_price: p.get_int("AltLotteryTicketPrice", 2000) as i64,
             alt_lottery_5_number_rate: p.get_float("AltLottery5NumberRate", 0.6) as f64,
@@ -899,9 +892,8 @@ impl GeneralConfig {
                 p.get_int("AltFishChampionshipReward4", 200000),
                 p.get_int("AltFishChampionshipReward5", 100000),
             ],
-            allow_race: p.get_bool("AllowRace", d.allow_race),
-            alt_item_auction_enabled: p
-                .get_bool("AltItemAuctionEnabled", d.alt_item_auction_enabled),
+            allow_race: p.get_bool("AllowRace", true),
+            alt_item_auction_enabled: p.get_bool("AltItemAuctionEnabled", true),
             alt_item_auction_expired_after_days: p.get_int("AltItemAuctionExpiredAfter", 14),
             // Java parses seconds then converts to millis for the extend amount.
             alt_item_auction_time_extends_on_bid: p.get_int("AltItemAuctionTimeExtendsOnBid", 0)
@@ -913,7 +905,7 @@ impl GeneralConfig {
             log_items_small_log: p.get_bool("LogItemsSmallLog", d.log_items_small_log),
             log_items_ids_only: p.get_bool("LogItemsIdsOnly", d.log_items_ids_only),
             log_items_ids_list: p
-                .get_string("LogItemsIdsList", "")
+                .get_string("LogItemsIdsList", "4356")
                 .split(',')
                 .filter_map(|s| s.trim().parse::<i32>().ok())
                 .collect(),
@@ -947,38 +939,16 @@ impl GeneralConfig {
 mod tests {
     use super::*;
 
-    /// The four keys row 14 wired last: the birthday trio and `CorrectPrices`.
-    /// Their shipped values are what makes the gift a Cake and the price floor
-    /// active, so a rename would go unnoticed without this.
+    /// CT_0 ships `HtmCache = False`, the lazy branch, which reads html from
+    /// disk on the game thread the first time a page is asked for.
     #[test]
-    fn loads_the_birthday_block_and_correct_prices() {
+    fn dist_loads_html_lazily() {
         let path = concat!(
             env!("CARGO_MANIFEST_DIR"),
             "/../../dist/game/config/General.ini"
         );
         let g = GeneralConfig::from_parser(&PropertiesParser::load(path));
-        assert_eq!(g.alt_birthday_gift, 7541, "AltBirthdayGift");
-        assert_eq!(g.alt_birthday_mail_subject, "Happy Birthday!");
-        assert!(
-            g.alt_birthday_mail_text.starts_with("Hello Adventurer!!"),
-            "the shipped body, which — despite the `$c1`/`$s1` the ini's own \
-             comment documents — uses **neither** substitution: the mail goes \
-             out impersonally unless an operator edits it"
-        );
-        assert!(g.correct_prices, "CorrectPrices=True");
-    }
-
-    /// `HtmCache = True` is an operator deviation (CUSTOM_DIST_DEVIATIONS.md):
-    /// upstream ships the lazy branch, which reads html from disk on the game
-    /// thread. A re-sync from upstream would silently put the reads back.
-    #[test]
-    fn dist_preloads_the_html_cache() {
-        let path = concat!(
-            env!("CARGO_MANIFEST_DIR"),
-            "/../../dist/game/config/General.ini"
-        );
-        let g = GeneralConfig::from_parser(&PropertiesParser::load(path));
-        assert!(g.htm_cache, "HtmCache=True");
+        assert!(!g.htm_cache, "HtmCache=False");
     }
 
     /// The real dist `General.ini` values (the GM block near the top of the
@@ -990,23 +960,22 @@ mod tests {
             "/../../dist/game/config/General.ini"
         );
         let g = GeneralConfig::from_parser(&PropertiesParser::load(path));
-        assert!(g.gm_hero_aura, "GMHeroAura=True");
+        assert!(!g.gm_hero_aura, "GMHeroAura=False");
         assert!(g.gm_startup_builder_hide, "GMStartupBuilderHide=True");
         assert!(g.gm_startup_invulnerable, "GMStartupInvulnerable=True");
         assert!(g.gm_startup_invisible, "GMStartupInvisible=True");
-        assert!(g.gm_startup_silence, "GMStartupSilence=True");
+        assert!(!g.gm_startup_silence, "GMStartupSilence=False");
         assert!(!g.gm_startup_auto_list, "GMStartupAutoList=False");
         assert!(!g.gm_startup_diet_mode, "GMStartupDietMode=False");
         assert!(!g.gm_give_special_skills, "GMGiveSpecialSkills=False");
-        assert!(!g.allow_manor, "AllowManor=False on this dist");
+        assert!(g.allow_manor, "AllowManor=True");
         // Manor cutover times (guards the key names against a config rename).
         assert_eq!(g.alt_manor_refresh_time, 20, "AltManorRefreshTime=20");
         assert_eq!(g.alt_manor_refresh_min, 0, "AltManorRefreshMin=0");
         assert_eq!(g.alt_manor_maintenance_min, 6, "AltManorMaintenanceMin=6");
-        assert_eq!(g.alt_manor_approve_time, 4, "AltManorApproveTime=4");
-        assert_eq!(g.alt_manor_approve_min, 30, "AltManorApproveMin=30");
-        // Lottery (G26.5): disabled on the dist, but the economics keys load.
-        assert!(!g.allow_lottery, "AllowLottery=False on this dist");
+        assert_eq!(g.alt_manor_approve_time, 6, "AltManorApproveTime=6");
+        assert_eq!(g.alt_manor_approve_min, 0, "AltManorApproveMin=0");
+        assert!(g.allow_lottery, "AllowLottery=True");
         assert_eq!(g.alt_lottery_prize, 50000, "AltLotteryPrize=50000");
         assert_eq!(
             g.alt_lottery_ticket_price, 2000,
@@ -1027,7 +996,7 @@ mod tests {
             g.alt_fish_championship_rewards,
             [800000, 500000, 300000, 200000, 100000]
         );
-        assert!(!g.allow_race, "AllowRace=False on this dist");
+        assert!(g.allow_race, "AllowRace=True");
         assert!(
             g.alt_item_auction_enabled,
             "AltItemAuctionEnabled=True on this dist"

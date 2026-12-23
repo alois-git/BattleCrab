@@ -26,7 +26,7 @@ pub fn calc_resurrect_restore_percent(base: f64, wit_bonus: f64) -> f64 {
 }
 
 /// `skill.getMinChance()` / `getMaxChance()` — per skill, defaulting to
-/// `Character.ini`'s `MinAbnormalStateSuccessRate` /
+/// `Player.ini`'s `MinAbnormalStateSuccessRate` /
 /// `MaxAbnormalStateSuccessRate` (CT_0: 0 / 25). Carried as a struct so the
 /// formula stays a pure function of its inputs.
 #[derive(Debug, Clone, Copy, PartialEq)]

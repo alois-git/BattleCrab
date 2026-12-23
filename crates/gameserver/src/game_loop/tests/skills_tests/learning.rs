@@ -309,26 +309,18 @@ fn delevel_downgrades_then_removes_skills() {
 
 /// **Which of the two branches above actually ships.**
 ///
-/// `StrictDelevelSkillRemoval` is a port extension with no upstream key, so
-/// nothing in the reference pins it and the choice lives entirely here. It
-/// ships — and defaults — to `false`, the Java-faithful 9-level grace; the
-/// strict branch is opt-in.
-///
-/// Asserted against the real `Character.ini` *and* the code default, because
-/// those are two independent ways to end up on the wrong branch: the key going
-/// missing from the ini falls back to the default (which
-/// `config_boot_warnings` would also catch), and a default flipped in code
-/// changes every test world at once.
+/// The strict branch is not a CT_0 key: the loaded config and the code default
+/// both sit on the Java-faithful 9-level grace.
 #[test]
 fn the_delevel_grace_is_what_ships_and_what_defaults() {
     let shipped = crate::config::CharacterConfig::load_from(crate::data::DIST_GAME);
     assert!(
         !shipped.strict_delevel_skill_removal,
-        "dist/game/config/Character.ini must ship the retail grace"
+        "the loaded config keeps the retail grace"
     );
     assert!(
         !crate::config::CharacterConfig::default().strict_delevel_skill_removal,
-        "and the code default must agree, so a missing key lands on retail too"
+        "and the code default agrees"
     );
     assert!(
         shipped.decrease_skill_level,

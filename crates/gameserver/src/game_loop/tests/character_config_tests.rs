@@ -1,4 +1,4 @@
-//! `Character.ini`'s caps and clamps (row 14).
+//! `Player.ini`'s caps and clamps (row 14).
 //!
 //! Ten keys that were hardcoded to this dist's value — several inside a
 //! comment quoting the key, which is exactly the shape the audit's "Effect in
@@ -15,8 +15,8 @@ use crate::data::item_data::kinds::CrystalType;
 #[test]
 fn the_cap_keys_parse_to_the_shipped_values() {
     let c = CharacterConfig::load_from(crate::data::DIST_GAME);
-    assert_eq!(c.max_run_speed_summon, 350.0, "MaxRunSpeedSummon");
-    assert_eq!(c.max_sp, 50_000_000_000, "MaxSp");
+    assert_eq!(c.max_run_speed_summon, f64::MAX, "no summon cap in CT_0");
+    assert_eq!(c.max_sp, 2_000_000_000, "MaxSp");
     assert_eq!(c.min_abnormal_state_success_rate, 0.0);
     assert_eq!(c.max_abnormal_state_success_rate, 25.0);
     assert_eq!(c.warehouse_slots_dwarf, 120);
@@ -25,8 +25,8 @@ fn the_cap_keys_parse_to_the_shipped_values() {
     assert_eq!(c.clan_members_for_war, 15);
     assert_eq!(
         c.max_equipable_item_grade,
-        CrystalType::S,
-        "MaxEquipableItemGrade — the value that makes the shop filter bite"
+        CrystalType::Event,
+        "no grade filter in CT_0"
     );
 }
 
@@ -153,17 +153,12 @@ fn the_debuff_land_rate_clamp_follows_the_config_keys() {
     assert_eq!(rate(from_cfg, 5), 75.0);
 }
 
-/// `SummonStat`'s ceiling is its own — 350, not the player's 250 — and the
-/// shared NPC finalizer applies neither, because a plain NPC is uncapped.
+/// CT_0 `SummonStat` caps nothing: only players clamp to `MaxRunSpeed`.
 #[test]
 fn the_summon_speed_cap_is_separate_from_the_players() {
     let c = CharacterConfig::load_from(crate::data::DIST_GAME);
     assert_eq!(c.max_run_speed, 250.0, "players (CT_0 Player.ini)");
-    assert_eq!(c.max_run_speed_summon, 350.0, "summons");
-    assert!(
-        c.max_run_speed_summon > c.max_run_speed,
-        "collapsing the two would silently slow every summon to the player cap"
-    );
+    assert_eq!(c.max_run_speed_summon, f64::MAX, "summons");
     // The cap reaches the stat layer through `CombatCaps`.
     let caps = crate::data::CombatCaps::default();
     assert_eq!(caps.max_run_speed_summon, 350.0);
@@ -356,33 +351,23 @@ fn the_over_enchant_ceilings_follow_java() {
 // Cluster 4 — clan and alliance timers
 // ---------------------------------------------------------------------------
 
-/// The parse, against the shipped file. `DaysBeforeCreateAClan` is the only
-/// day-key that is not 1, and `AltClanMembersTimeForBonus` is a *duration*
-/// string (`30mins`) rather than a number.
+/// The parse, against CT_0's shipped file.
 #[test]
 fn the_clan_and_ally_keys_parse_to_the_shipped_values() {
     let c = CharacterConfig::load_from(crate::data::DIST_GAME);
     assert_eq!(c.alt_clan_join_days, 1, "DaysBeforeJoinAClan");
     assert_eq!(c.alt_clan_create_days, 10, "DaysBeforeCreateAClan");
-    assert_eq!(
-        c.alt_clan_dissolve_days, 1,
-        "DaysToPassToDissolveAClan — the port hardcoded 7"
-    );
+    assert_eq!(c.alt_clan_dissolve_days, 7, "DaysToPassToDissolveAClan");
     assert_eq!(c.alt_ally_join_days_when_leaved, 1);
     assert_eq!(c.alt_ally_join_days_when_dismissed, 1);
     assert_eq!(c.alt_accept_clan_days_when_dismissed, 1);
-    assert_eq!(c.alt_create_ally_days_when_dissolved, 1);
+    assert_eq!(c.alt_create_ally_days_when_dissolved, 10);
     assert!(
         !c.alt_members_can_withdraw_from_clan_wh,
         "leader-only withdrawal"
     );
     assert!(!c.alt_clan_leader_instant_activation);
-    assert_eq!(
-        c.alt_clan_members_time_for_bonus_ms,
-        30 * 60 * 1000,
-        "`30mins` parsed as a duration"
-    );
-    assert!(c.alt_command_channel_friends);
+    assert!(!c.alt_command_channel_friends);
     assert!(c.life_crystal_needed);
 }
 
@@ -542,13 +527,10 @@ fn the_interruption_keys_parse_to_the_shipped_values() {
     let c = CharacterConfig::load_from(crate::data::DIST_GAME);
     assert!(c.alt_game_cancel_cast, "`cast` enables the cast branch");
     assert!(!c.alt_game_cancel_bow, "…and leaves the bow branch off");
-    assert!(
-        c.alt_game_stun_break,
-        "BreakStun — Java's own default is false"
-    );
-    assert!(c.fake_death_damage_stand);
+    assert!(c.alt_game_stun_break, "CT_0 always lets a hit break a stun");
+    assert!(!c.fake_death_damage_stand);
     assert!(!c.fake_death_untarget);
-    assert_eq!(c.player_fake_death_up_protection, 0, "never arms");
+    assert_eq!(c.player_fake_death_up_protection, 5);
     assert_eq!(c.effect_tick_ratio_ms, 666);
     assert_eq!(c.triggered_buffs_max_amount, 12);
 }
@@ -639,12 +621,10 @@ fn a_roll_coexists_with_a_live_read_borrow_of_the_world() {
 #[test]
 fn the_cooldown_and_persistence_keys_parse_to_the_shipped_values() {
     let c = CharacterConfig::load_from(crate::data::DIST_GAME);
-    assert_eq!(c.armor_set_equip_active_skill_reuse_ms, 60_000);
-    assert_eq!(c.item_equip_active_skill_reuse_ms, 300_000);
-    assert!(c.store_ui_settings);
+    assert_eq!(c.armor_set_equip_active_skill_reuse_ms, 0, "not a CT_0 key");
     assert!(!c.enable_modify_skill_reuse, "the override map is off…");
     assert!(c.skill_reuse_list.is_empty(), "…and empty besides");
-    assert!(c.subclass_store_skill_cooltime);
+    assert!(!c.subclass_store_skill_cooltime);
     assert!(c.summon_store_skill_cooltime);
     assert!(
         !c.store_recipe_shop_list,
@@ -735,7 +715,6 @@ fn the_creation_and_loot_keys_parse_to_the_shipped_values() {
     let c = CharacterConfig::load_from(crate::data::DIST_GAME);
     assert_eq!(c.starting_level, 1, "Java's `> 1` guard never fires");
     assert_eq!(c.starting_sp, 0, "…nor its `> 0`");
-    assert!(c.initial_equipment_event);
     assert!(
         c.forbidden_names.contains(&"annou".to_string()),
         "the announcement lookalikes ship: {:?}",
@@ -872,9 +851,8 @@ fn the_subclass_keys_parse_to_the_shipped_values() {
     let c = CharacterConfig::load_from(crate::data::DIST_GAME);
     assert_eq!(c.base_subclass_level, 40);
     assert_eq!(c.max_subclass_level, 80);
-    assert_eq!(c.base_dualclass_level, 80, "Ertheia, unreachable here");
-    assert!(c.alt_game_subclass_everywhere);
-    assert!(c.auto_learn_fs_skills);
+    assert!(!c.alt_game_subclass_everywhere);
+    assert!(!c.auto_learn_fs_skills);
 }
 
 /// `SubClassHolder.MAX_LEVEL` — a subclass has its own ceiling,
@@ -926,20 +904,17 @@ fn a_subclass_stops_at_its_own_ceiling_and_the_base_class_does_not() {
 }
 
 // ---------------------------------------------------------------------------
-// Cluster 9 — the last of Character.ini
+// Cluster 9 — the last of Player.ini
 // ---------------------------------------------------------------------------
 
 #[test]
 fn the_last_character_keys_parse_to_the_shipped_values() {
     let c = CharacterConfig::load_from(crate::data::DIST_GAME);
-    assert_eq!(
-        c.max_personal_fame_points, 0,
-        "0 disables fame — it is not a 'no limit' sentinel"
-    );
+    assert_eq!(c.max_personal_fame_points, 100_000);
     assert_eq!(c.fortress_zone_fame_task_frequency, 300);
-    assert_eq!(c.fortress_zone_fame_acquire_points, 0);
-    assert_eq!(c.max_bonus_exp, 0.0, "Java's `> 0` guard never fires");
-    assert_eq!(c.max_bonus_sp, 0.0);
+    assert_eq!(c.fortress_zone_fame_acquire_points, 31);
+    assert_eq!(c.max_bonus_exp, 3.5);
+    assert_eq!(c.max_bonus_sp, 3.5);
     assert_eq!(c.player_movement_block_time_ms, 0, "seconds x 1000");
     assert!(!c.silence_mode_exclude);
 }
@@ -1000,7 +975,7 @@ fn maximum_player_level_is_stored_incremented_as_java_stores_it() {
     let c = CharacterConfig::load_from(crate::data::DIST_GAME);
     assert_eq!(
         c.maximum_player_level, 81,
-        "`MaximumPlayerLevel = 80` in Character.ini, plus Java's `++`"
+        "`MaximumPlayerLevel = 80` in Player.ini, plus Java's `++`"
     );
 }
 
