@@ -25,9 +25,13 @@ is kept; CT_0 ships none) — see `docs/PURE_INTERLUDE.md`. The Classic-era
   tests that pinned the trimmed chain are ignored and ledgered.
 - **Quest 214's gargoyle wording** — CT_0's own quest html is shipped.
 
-The entries that live in **code or config** still apply (Advanced
-Headquarters damage, `StrictDelevelSkillRemoval`,
-`HtmCache = True`). The former "over-enchant protection reads a missing
+`dist/game/config/` is CT_0's set too (branch `ct0-config`): the former
+config deviations (`StrictDelevelSkillRemoval` in `Character.ini`,
+`HtmCache = True`) are gone — `StrictDelevelSkillRemoval` is no longer a key
+(the retail grace is fixed in code) and `HtmCache` ships CT_0's `False`. The
+remaining config differences from CT_0 are listed in `docs/PURE_INTERLUDE.md`
+("Config"). The code entry below (Advanced Headquarters damage) still
+applies. The former "over-enchant protection reads a missing
 accessory ceiling as no limit" entry was removed: both Classic and CT_0 Java
 fall back to the armour ceiling when no accessory group exists (and add 1 to
 every ceiling), so the port now does exactly that
@@ -114,50 +118,3 @@ every ceiling), so the port now does exactly that
 - **Guarded by:** `game_loop::tests::combat_tests::
   an_advanced_headquarters_takes_half_damage` — asserts 950 HP after a 100
   hit, and names the 1.5× alternative so the intent survives the assertion.
-
-## `StrictDelevelSkillRemoval` — an extra key, shipped OFF
-
-**Not a behavioural deviation.** Listed because the *file* differs from
-upstream even though the behaviour does not — a reader diffing `Character.ini`
-against the reference will find a key with no counterpart, and should know it
-is inert rather than assume it is load-bearing.
-
-- **Files:** `dist/game/config/Character.ini`
-- **Retail:** `Player.checkPlayerSkills` applies a **9-level grace**: a known
-  skill is only downgraded once the character drops below `learn level − 9`,
-  and only removed once even level 1 is out of range that way. There is no key
-  to change this — the behaviour is hard-coded, and the shipped
-  `DecreaseSkillOnDelevel` comment describes it ("If player level is lower than
-  skill learn level - 9…").
-- **Here:** the same, because `StrictDelevelSkillRemoval` **ships `False`**.
-  Setting it `True` opts into a level-exact rule — a skill downgraded or
-  removed the moment the character falls below its learn level, as the port
-  already does for Expertise — but nothing does. Only consulted while
-  `DecreaseSkillOnDelevel` is on.
-- **History:** the key originally shipped absent while the code defaulted to
-  `True`, so the server ran the *non*-retail branch by default with the
-  divergence recorded only in a Rust doc-comment, and every boot logged
-  `missing property for key: StrictDelevelSkillRemoval`. Corrected 2026-08-07:
-  the key ships, and both it and the code default sit on the retail branch, so
-  a missing key can no longer land on the extension.
-- **Guarded by:** `game_loop::tests::skills_tests::
-  delevel_downgrades_then_removes_skills` runs the same delevel under both
-  settings — the non-strict case asserts the grace keeps a `getLevel`-7 skill
-  at level 1 where strict strips it — and
-  `the_delevel_grace_is_what_ships_and_what_defaults` pins which of the two
-  actually ships, against the real ini *and* the code default.
-
-## `HtmCache = True` — every html is preloaded at boot
-
-- **Files:** `config/General.ini` (`HtmCache`)
-- **Retail:** upstream ships `HtmCache = False` — Java's lazy branch, which
-  reads each html from disk the first time it is requested (and the ini's own
-  comment recommends True for live servers).
-- **Here:** True. Every `.htm`/`.html` under `data/` (~9.8k files, ~5.6 MB) is
-  loaded and normalized before the game thread starts, so an NPC dialog,
-  community-board page or quest window never reads the disk on the game thread
-  — THREADING_MODEL rule 1. A cold read there stalls every player, not just the
-  one who clicked. The cost is Java's own: the cache is the existence oracle, so
-  an html added or edited after boot shows only after `//reload html` (or
-  `//reload html <path>` for one file or directory under `data/html/`).
-- **Guarded by:** `config::general::tests::dist_preloads_the_html_cache`.

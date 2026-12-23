@@ -14,8 +14,7 @@ the tests that were adjusted on the way. It is the place to look before
 `dist/game/data/` is CT_0_Interlude's `dist/game/data/`, **unmodified**
 (BattleCrab's `geodata/` is kept; CT_0 ships none). The Classic-era operator
 data edits recorded in `CUSTOM_DIST_DEVIATIONS.md` no longer apply to the
-data; see that file. `dist/game/config/` is still BattleCrab's (converting it
-is a later step).
+data; see that file. `dist/game/config/` is CT_0's too (see "Config" below).
 
 ### Loaders
 
@@ -131,6 +130,85 @@ skill 5076's pump, sends `YOUR_DEATH_PENALTY_IS_NOW_LEVEL_S1` and an
 level is stored in `PlayerVariables` (`DEATH_PENALTY_LEVEL`), not CT_0's
 `characters.death_penalty_level` column, and 5076 is not added to the client
 skill list.
+
+## Config (branch `ct0-config`)
+
+`dist/game/config/` is CT_0's `dist/game/config/` (LF line endings), and the
+loaders read CT_0's files and key names; every code fallback equals CT_0's
+shipped value, so a missing key behaves like the shipped file
+(`tests/config_boot_warnings.rs` now loads every loader and fails on any
+missing key).
+
+- **Kept from BattleCrab** (no CT_0 equivalent, read by the Rust server):
+  `Dashboard.ini` (dashboard_api), `Logging.ini` and `Monitor.ini` (commons),
+  `Security.ini` (transport flood limits), `hexid.txt` (per server, not
+  CT_0's) and `ipconfig.xml` (the operator's network; CT_0's
+  `default-ipconfig.xml` template ships beside it).
+- **Removed** (Classic systems, nothing reads them): `AttendanceRewards.ini`,
+  `AttributeSystem.ini`, `BotReportPunishments.xml`, `ClanReward.xml`,
+  `FortSiege.ini`, `GraciaSeeds.ini`, `MentorCoins.xml`, `SecondaryAuth.xml`,
+  `TrainingCamp.ini`, `Custom/CustomDepositableItems.ini`, `Custom/PcCafe.ini`
+  (CT_0 keeps the PC-cafe keys in `PremiumSystem.ini`),
+  `Custom/SayuneForAll.ini`.
+- **Moved / renamed:** `Character.ini` → `Player.ini` (same key names; env
+  prefix `CONFIG_PLAYER_`). Server.ini's database keys → `Database.ini`
+  (`URL` is overridden with `CONFIG_DATABASE_URL`; the shipped URL stays
+  SQLite, since MySQL is not supported) and thread-pool keys → `Threads.ini`;
+  `DeadLockDetector`/`DeadLockCheckInterval` → CT_0's
+  `DeadlockWatcher`/`DeadlockCheckInterval`. General.ini's developer keys →
+  `Development.ini` (`AltDevNoQuests` → `NoQuests`, `AltDevNoSpawns` →
+  `NoSpawns`, `AltDevShowQuestsLoadInLogs` → `ShowQuestLoadInLogs`,
+  `AltDevShowScriptsLoadInLogs` → `ShowScriptLoadInLogs`, the packet-debug
+  keys and `HtmlActionCacheDebug`); `DatabaseCleanUp` → `IdManager.ini`.
+  `AdminCommands.xml` is CT_0's format: commands without the `admin_` prefix
+  (the loader adds it, as CT_0 `AccessRight` does) and a default access
+  level of 100.
+- **Classic keys CT_0 does not have**, now fixed in code at CT_0's behaviour
+  (fields kept where tests drive them): grids wake/freeze with no delay
+  (`GridsAlwaysOn`, `GridNeighborTurnOn/OffTime` → off/0/0), no `-h` bypass
+  stripping (`HideBypassRemoval` → false), `DefaultAccessLevel` → 0, quest
+  list sorted by id (CT_0 order is a `HashSet`'s), no masterwork craft, no
+  rare-craft bonus, retail delevel grace (`StrictDelevelSkillRemoval` →
+  false), no summon speed cap, no buy-list grade filter
+  (`MaxEquipableItemGrade` → EVENT), stun break always on, no armour-set
+  equip reuse, no clan reputation per member level-up, no raid-boss chaos
+  (`RaidChaosTime`), `RateQuestDrop` → 1, Classic vitality constants. Unused
+  fields dropped: birthday mail, `AllowMail`/`AllowAttachments`,
+  `ClanVariablesStoreInterval`, `MaximumSlotsForQuestItems`,
+  `CraftMasterworkChance`, `AltClanMembersTimeForBonus`,
+  `ItemEquipActiveSkillReuse`, `StoreCharUiSettings`,
+  `InitialEquipmentEvent`, `BaseDualclassLevel`, `VitalityMaxItemsAllowed`.
+- **Stun break** follows CT_0 `CreatureStatus.reduceHp`: always on, but the
+  roll is still the Classic 1-in-14 (CT_0: 1-in-10) — not changed here.
+- **Community teleports:** `CommunityTeleportList` (name → x,y,z) replaces
+  the html scan; `_bbsteleport;Giran` now resolves (the two ignored tests
+  run again).
+- **Notable value changes** (BattleCrab's old file → CT_0): rates ×10/×15 →
+  ×1 (`RateXp`, `RateSp`, `RatePartyXp/Sp`, the adena/seal-stone drop
+  multipliers), `DropMaxOccurrencesNormal` 1 → 2, `DropMaxOccurrencesRaidboss`
+  1 → 7, player karma drops 0, `MaxAdena` 9 999 999 999 999 → 2 000 000 000,
+  `MaxSp` 50 bn → 2 bn, `AutoLoot` off, `EnableVitality` off, `AutoLearnSkills`
+  off, `AltSubClassWithoutQuests` off, `AltSubclassEverywhere` off,
+  `MaxSubclass` 5 → 3, `MaxBuffAmount` 24 → 20, `MaxDanceAmount` 16 → 12,
+  `PartyXpCutoffMethod` highfive → level, `AltWeightLimit` 3 → 1, recipe
+  limits 100 → 50, clan dissolve 1 → 7 days, ally re-create 1 → 10 days,
+  raid loot rights 900 s/45 → 300 s/18, fame on (`MaxPersonalFamePoints`
+  100 000, castle/fortress zone points), `MaxExpBonus`/`MaxSpBonus` 3.5,
+  every custom feature off (champions, auto play, auto potions, premium,
+  banking, sell buffs, custom community board, PvP rewards/title colours,
+  boss announcements, custom mail, `.online`, noblesse master, walker
+  protection), manor/lottery/race track on, `AltAttackableNpcs` on, NPC
+  level/aggression display and random enchant glow off, `GrandChaosTime`
+  10 → 30, `MinionChaosTime` 10 → 60, GM hero aura/silence off,
+  `HtmCache` True → False (lazy html reads), `PacketEncryption` True →
+  False (the stock client honours the KeyPacket flag), `ServerListType`
+  Classic → Free, `AcceptAlternateID` on, `LoginHost` 127.0.0.1,
+  `DropPackets` off (threshold 250), flood protector bypass 5 → 3.
+- **Not converted:** `dist/login/config` (the login server still reads
+  BattleCrab's `LoginServer.ini`; CT_0 splits it into `Server.ini`,
+  `Database.ini`, `Network.ini`, `Interface.ini`, `Threads.ini`). CT_0 keys
+  no Rust code reads (e.g. `DynamicExpRates.xml`, `Scripts.xml`, most of
+  `Siege.ini`, new Custom files such as `Wedding.ini`) ship unread.
 
 ## Static database data
 
@@ -813,7 +891,6 @@ the CT_0 source.
 
 | Test | Reason | Follow-up |
 |---|---|---|
-| `config::community_board::scans_gatekeeper_teleports_from_dist` | CT_0 gatekeeper board bypasses are name-keyed (`_bbsteleport;Giran`) and resolved from the CommunityTeleportList config, not scanned from html; ported with the config conversion | port CT_0 community teleports with the config conversion |
 | `data::item_data::tests::parses_extractable_pack_handler_and_capsules` | CT_0 ships no ExtractableItems item (no <capsuledItems> anywhere in stats/items) | none — the content does not exist in CT_0; the mechanism stays covered by synthetic tests where they exist |
 | `game_loop::tests::abnormal_tests::gates::irreplacable_buffs_survive_death_like_stay_after_death_ones` | no CT_0 skill declares irreplaceableBuff (CT_0 Skill.java spelling) — the Transform Grail Apostle family is Classic-only | none — the content does not exist in CT_0; the mechanism stays covered by synthetic tests where they exist |
 | `game_loop::tests::abnormal_tests::lifecycle::a_next_action_attack_skill_leaves_the_caster_swinging` | no CT_0 skill declares <nextAction> (CT_0 Skill.java reads only nextAction; the 51 <nextActionAttack> tags are read by no CT_0 code), so the parse has no real carrier — the behaviour stays covered by finishing_a_next_action_cast_starts_the_attack_intent | none — the content does not exist in CT_0; the mechanism stays covered by synthetic tests where they exist |
@@ -841,7 +918,6 @@ the CT_0 source.
 | `game_loop::tests::community_board_tests::scheme_create_enforces_max_schemes` | CT_0 HomeBoard.java has no _bbs_buff_scheme_* commands and ships no CommunityBoard/Custom/buffer/schemes.html | none — CT_0 has no scheme buffer board |
 | `game_loop::tests::community_board_tests::scheme_create_without_buffs_shows_error` | CT_0 HomeBoard.java has no _bbs_buff_scheme_* commands and ships no CommunityBoard/Custom/buffer/schemes.html | none — CT_0 has no scheme buffer board |
 | `game_loop::tests::community_board_tests::scheme_execute_pet_without_pet_errors` | CT_0 HomeBoard.java has no _bbs_buff_scheme_* commands and ships no CommunityBoard/Custom/buffer/schemes.html | none — CT_0 has no scheme buffer board |
-| `game_loop::tests::community_board_tests::teleport_action_moves_player_and_hides_board` | CT_0 gatekeeper board bypasses are name-keyed (`_bbsteleport;Giran`) and resolved from the CommunityTeleportList config, so the html-scanned coordinate whitelist is empty; ported with the config conversion | port CT_0 community teleports with the config conversion |
 | `game_loop::tests::cruma_tower_tests::carsus_offers_only_the_third_basement_floor` | pins the Classic operator-trimmed Carsus/Ian/Rombel floor chain; CT_0 routes Cruma Tower through 30484-30487 (teleporters/others/3048x.xml) | none — Classic operator data deviation dropped |
 | `game_loop::tests::cruma_tower_tests::ian_talk_and_teleport_reach_the_first_basement_floor` | pins the Classic operator-trimmed Carsus/Ian/Rombel floor chain; CT_0 routes Cruma Tower through 30484-30487 (teleporters/others/3048x.xml) | none — Classic operator data deviation dropped |
 | `game_loop::tests::cruma_tower_tests::rombel_is_spawned_on_the_third_floor` | pins the Classic operator-trimmed Carsus/Ian/Rombel floor chain; CT_0 routes Cruma Tower through 30484-30487 (teleporters/others/3048x.xml) | none — Classic operator data deviation dropped |
