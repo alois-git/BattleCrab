@@ -442,6 +442,56 @@ fn a_shadow_item_is_never_dropped_on_death() {
     );
 }
 
+/// **The instance picked to drop is the one that drops.** The victim holds two
+/// copies of one item id: a +0 shadow copy (never dropped) listed first, and a
+/// +10 copy that is picked. Taking the drop by item id used to delete the +0
+/// copy and put a +10 on the ground while the victim kept their +10.
+#[test]
+fn a_pk_drop_removes_the_dropped_instance_itself() {
+    let (mut world, _db, _l) = drop_world();
+    let _v = ingame_caster(&mut world, VICTIM_CID, VICTIM, 0, 0);
+    let _k = ingame_caster(&mut world, KILLER_CID, KILLER, 50, 0);
+    pk_victim(&mut world, 0);
+    {
+        let mut t = crate::data::item_data::template::ItemTemplate {
+            item_id: LOOT_ITEM,
+            name: "Sword".into(),
+            ..items_tests_template()
+        };
+        t.is_stackable = false;
+        world.data.item_data.insert_for_test(t);
+    }
+    let shadow_oid = 0x6100_0000;
+    let enchanted_oid = 0x6100_0001;
+    give(&mut world, VICTIM, LOOT_ITEM, 1, shadow_oid);
+    give(&mut world, VICTIM, LOOT_ITEM, 1, enchanted_oid);
+    {
+        let inv = world
+            .objects
+            .get_component_mut::<Inventory>(&VICTIM)
+            .unwrap();
+        inv.set_mana_left(shadow_oid, 20);
+        inv.set_enchant_level(enchanted_oid, 10);
+    }
+    world.clear_forced_rolls();
+    world.force_rolls([0; 32]);
+
+    kill_by_player(&mut world);
+
+    assert_eq!(
+        get_inventory_items_oids(&world, VICTIM),
+        vec![shadow_oid],
+        "the +10 left the bag, the shadow copy stayed"
+    );
+    let mut on_ground: Vec<(i32, i32)> = Vec::new();
+    world
+        .objects
+        .for_each_mut::<&crate::model::components::commerce::GroundItem>(|g| {
+            on_ground.push((g.item_id, g.enchant));
+        });
+    assert_eq!(on_ground, vec![(LOOT_ITEM, 10)], "and lies on the ground");
+}
+
 /// `PVP.ini`'s two lists: 30 item ids a dying PK never scatters (adena, the
 /// hero weapons and circlet, the newbie gear), and 12 pet ids. Without them a
 /// PK's corpse handed a hero weapon to whoever killed them.

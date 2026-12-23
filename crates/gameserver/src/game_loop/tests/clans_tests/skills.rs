@@ -843,3 +843,60 @@ fn pledge_skill_learning_spends_reputation() {
 }
 
 // --- G18 slice 3: ranks & power grades ---
+
+/// CT_0 `RequestAcquireSkill` checks the trainer for every skill type: a
+/// pledge skill is learned only at the last folk NPC, within reach.
+#[test]
+fn a_pledge_skill_is_learned_only_near_the_trainer() {
+    use crate::data::pledge_skill_tree::PledgeSkillLearn;
+    use crate::model::components::player::LastFolkNpc;
+    const FAR_NPC: i32 = NPC_OID + 1;
+
+    let (mut world, _db_rx, _link_rx) = quest_test_world();
+    add_test_npc(&mut world, NPC_OID, 30026, "VillageMaster", 5, 100, 0, 0);
+    add_test_npc(&mut world, FAR_NPC, 30026, "VillageMaster", 5, 5_000, 0, 0);
+    world
+        .data
+        .skill_data
+        .insert_for_test(passive_clan_test_skill(370));
+    world.data.pledge_skill_trees.insert_for_test(
+        PledgeSkillLearn {
+            skill_id: 370,
+            skill_level: 1,
+            get_level: 3,
+            social_class: None,
+            residencial: false,
+            residence_ids: Vec::new(),
+            level_up_sp: 1_500,
+            required_items: Vec::new(),
+        },
+        false,
+    );
+    let _rx = ingame_player(&mut world, 1, 3001, 0, 0, 0);
+    install_clan(&mut world, 5000, &[3001]);
+    {
+        let clan = world.clans.get_mut(&5000).unwrap();
+        clan.level = 3;
+        clan.reputation_score = 10_000;
+    }
+    let learn = {
+        let mut w = PacketWriter::new();
+        w.write_u8(cop::REQUEST_ACQUIRE_SKILL);
+        w.write_i32(370);
+        w.write_i32(1);
+        w.write_i32(2); // PLEDGE
+        w.into_bytes()
+    };
+
+    world.objects.add_components(&3001, LastFolkNpc(FAR_NPC));
+    on_packet(&mut world, 1, learn.clone());
+    assert!(world.clans[&5000].skills.is_empty(), "refused from afar");
+
+    world.objects.add_components(&3001, LastFolkNpc(NPC_OID));
+    on_packet(&mut world, 1, learn);
+    assert_eq!(
+        world.clans[&5000].skills.get(&370),
+        Some(&1),
+        "learned in reach"
+    );
+}

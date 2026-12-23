@@ -147,13 +147,9 @@ pub(crate) fn handle_request_acquire_skill(world: &mut World, client_id: u32, bo
     let Some(pkt) = cp::combat::RequestAcquireSkill::read(body) else {
         return;
     };
-    if pkt.acquire_type == cp::combat::RequestAcquireSkill::PLEDGE {
-        // The rep-gated clan-skill learn (G18) lives with the clan handlers.
-        super::clans::handle_learn_pledge_skill(world, client_id, pkt.skill_id, pkt.skill_level);
-        return;
-    }
     if pkt.acquire_type != cp::combat::RequestAcquireSkill::CLASS
         && pkt.acquire_type != cp::combat::RequestAcquireSkill::FISHING
+        && pkt.acquire_type != cp::combat::RequestAcquireSkill::PLEDGE
     {
         return;
     }
@@ -168,6 +164,18 @@ pub(crate) fn handle_request_acquire_skill(world: &mut World, client_id: u32, bo
             object_id,
             "Wrong Packet Data in Aquired Skill",
         );
+        return;
+    }
+    // Every skill type is learned at the last folk NPC, within reach.
+    if pkt.acquire_type == cp::combat::RequestAcquireSkill::PLEDGE {
+        if trainer::trainer_in_reach(world, object_id).is_some() {
+            super::clans::handle_learn_pledge_skill(
+                world,
+                client_id,
+                pkt.skill_id,
+                pkt.skill_level,
+            );
+        }
         return;
     }
     if pkt.acquire_type == cp::combat::RequestAcquireSkill::FISHING {

@@ -1233,11 +1233,15 @@ pub(crate) fn on_die_drop_item(world: &mut World, victim_oid: i32, killer_oid: i
         if equipped {
             crate::game_loop::stats::options::remove_item_options(world, victim_oid, obj_id);
         }
-        if let Some(inv) = world
+        // Java drops the picked instance itself (`dropItem(itemDrop)`); taking
+        // by item id could take another instance (a +0 copy in the bag) and
+        // leave the dropped one, enchant and all, with the victim.
+        let removed = world
             .objects
             .get_component_mut::<crate::model::inventory::Inventory>(&victim_oid)
-        {
-            inv.remove_item(item_id, count);
+            .and_then(|inv| inv.remove_by_object_id(obj_id, count));
+        if removed.is_none() {
+            continue;
         }
         crate::game_loop::items::ground_items::spawn_ground_item(
             world,

@@ -465,18 +465,31 @@ pub(crate) fn handle_request_procure_crop_list(world: &mut World, client_id: u32
             }
         }
 
-        // Everything validated → decrement the procurement, take the fee, take
-        // the crops, hand over the reward.
-        if !world.manor.decrease_crop_amount(item_manor, crop_id, cnt) {
+        // Loop 1 checked every line against the stock it started with, so a
+        // crop line repeated in the packet passed twice. The crops are taken
+        // first and the line is dropped when they are no longer there; CT_0
+        // decreases the procurement and takes the fee before destroying the
+        // crops, so its later lines lost both for nothing.
+        let crops_held = world
+            .objects
+            .get_component::<Inventory>(&player_oid)
+            .and_then(|i| i.item_by_object_id(obj_id))
+            .is_some_and(|(_, held)| cnt > 0 && held >= cnt);
+        let procure_left = world
+            .manor
+            .crop_procure_for(item_manor, crop_id, false)
+            .is_some_and(|cp| cp.amount >= cnt);
+        if !crops_held || !procure_left {
             continue;
         }
+        let Some(change) = inventory::remove_inventory_item_change(world, player_oid, obj_id, cnt)
+        else {
+            continue;
+        };
+        crop_changes.push(change);
+        world.manor.decrease_crop_amount(item_manor, crop_id, cnt);
         if fee > 0 {
             inventory::take_items(world, client_id, player_oid, ADENA_ID, fee);
-        }
-        if let Some(change) =
-            inventory::remove_inventory_item_change(world, player_oid, obj_id, cnt)
-        {
-            crop_changes.push(change);
         }
         if let Some(changes) =
             inventory::add_inventory_item_changes(world, player_oid, reward_id, reward_count)
