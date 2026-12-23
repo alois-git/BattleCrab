@@ -64,7 +64,9 @@ impl ChatFilterConfig {
             use_say_filter: p.get_bool("UseChatFilter", false),
             filter_chars: p.get_string("ChatFilterChars", "^_^"),
             patterns,
-            ban_chat_channels: parse_ban_channels(&p.get_string("BanChatChannels", "")),
+            ban_chat_channels: parse_ban_channels(
+                &p.get_string("BanChatChannels", "GENERAL;SHOUT;TRADE;HERO_VOICE;WHISPER"),
+            ),
         }
     }
 

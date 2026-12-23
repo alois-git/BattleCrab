@@ -115,27 +115,25 @@ impl FloodAction {
         }
     }
 
-    /// Java's **code** default interval (CT_0 `FloodProtectorConfig.load`),
-    /// used when the key is absent. These are not always what the shipped ini
-    /// says (`PlayerAction` defaults to 3 but ships 1) — a missing key must
-    /// land on the Java default, not on the dist value.
+    /// The interval used when the key is absent: CT_0's shipped
+    /// `FloodProtector.ini` value.
     fn default_interval(self) -> i32 {
         match self {
-            FloodAction::UseItem => 4,
+            FloodAction::UseItem => 0,
             FloodAction::RollDice => 42,
             FloodAction::ItemPetSummon => 16,
             FloodAction::HeroVoice => 100,
             FloodAction::GlobalChat => 5,
             FloodAction::Subclass => 20,
             FloodAction::DropItem => 10,
-            FloodAction::ServerBypass => 5,
-            FloodAction::MultiSell => 1,
+            FloodAction::ServerBypass => 3,
+            FloodAction::MultiSell => 10,
             FloodAction::Transaction => 10,
             FloodAction::Manufacture => 3,
             FloodAction::SendMail => 100,
             FloodAction::CharacterSelect => 30,
             FloodAction::ItemAuction => 9,
-            FloodAction::PlayerAction => 3,
+            FloodAction::PlayerAction => 1,
         }
     }
 }
@@ -324,16 +322,14 @@ mod tests {
         );
     }
 
-    /// A key that is absent must land on Java's **code** default, not on
-    /// whatever the dist happens to ship: `PlayerAction` defaults to 3 ticks in
-    /// CT_0 `FloodProtectorConfig.java` while the shipped ini says 1.
+    /// A key that is absent lands on CT_0's shipped value.
     #[test]
-    fn missing_keys_fall_back_to_the_java_code_defaults() {
+    fn missing_keys_fall_back_to_the_shipped_values() {
         let cfg = FloodProtectorsConfig::from_parser(&parser(""));
-        assert_eq!(cfg.get(FloodAction::ServerBypass).interval, 5);
-        assert_eq!(cfg.get(FloodAction::PlayerAction).interval, 3);
+        assert_eq!(cfg.get(FloodAction::ServerBypass).interval, 3);
+        assert_eq!(cfg.get(FloodAction::PlayerAction).interval, 1);
         assert_eq!(cfg.get(FloodAction::RollDice).interval, 42);
-        assert_eq!(cfg.get(FloodAction::UseItem).interval, 4);
+        assert_eq!(cfg.get(FloodAction::UseItem).interval, 0);
         assert_eq!(
             cfg.get(FloodAction::Transaction).punishment_type,
             FloodPunishment::None

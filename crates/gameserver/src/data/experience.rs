@@ -63,7 +63,7 @@ impl ExperienceData {
     }
 
     /// `player_maximum_level` is Java's `Config.PLAYER_MAXIMUM_LEVEL` — the
-    /// `Character.ini` value **already incremented**, as
+    /// `Player.ini` value **already incremented**, as
     /// [`crate::config::CharacterConfig::maximum_player_level`] stores it.
     pub fn load_from_with(file_path: &str, player_maximum_level: i32) -> Self {
         let full_path = format!("{file_path}{EXPERIENCE_FILE}");
@@ -160,7 +160,7 @@ mod tests {
     const DIST: &str = crate::data::DIST_GAME;
 
     /// The dist's own numbers: CT_0 `stats/players/experience.xml` declares
-    /// `maxLevel="80"` and carries rows up to 81, `Character.ini` says
+    /// `maxLevel="80"` and carries rows up to 81, `Player.ini` says
     /// `MaximumPlayerLevel = 80`. Java's arithmetic — `(80 + 1)` clamped to
     /// `(80 + 1)` — makes the cap 81, which is level **80** to a player.
     #[test]

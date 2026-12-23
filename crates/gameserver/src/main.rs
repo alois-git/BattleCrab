@@ -110,7 +110,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
             custom_buylist_load: config.general.custom_buylist_load,
         },
     );
-    // Stat ceilings + run-speed boost live in Character.ini; fold them into the
+    // Stat ceilings + run-speed boost live in Player.ini; fold them into the
     // read-only data bundle the stat finalizers read (`GameData::combat_caps`).
     data.combat_caps = gameserver::data::CombatCaps {
         run_spd_boost: config.character.run_spd_boost,
@@ -163,7 +163,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     } else {
         info!("Cache[HTML]: Running lazy cache.");
     }
-    // Character.ini `EnableModifySkillDuration`/`SkillDurationList`: bake the
+    // Player.ini `EnableModifySkillDuration`/`SkillDurationList`: bake the
     // per-skill `abnormalTime` overrides into the loaded skills (Java does this
     // in the `Skill` constructor). No-op when the list is empty/disabled.
     data.skill_data

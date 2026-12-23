@@ -236,7 +236,7 @@ impl CrystalType {
 
     /// `<set name="crystal_type" val="..."/>` → variant (Java
     /// `CrystalType.valueOf(name.toUpperCase())`). Unknown/absent → `None`.
-    /// `Enum.valueOf(CrystalType.class, …)` for `Character.ini`'s
+    /// `Enum.valueOf(CrystalType.class, …)` for `Player.ini`'s
     /// `MaxEquipableItemGrade`. Separate from [`Self::from_name`] because that
     /// one reads a datapack attribute and answers `None` for anything it does
     /// not know; an unreadable *config* value must not silently become "no

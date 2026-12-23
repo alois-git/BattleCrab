@@ -21,12 +21,18 @@ pub struct ConquerableHallSiegeConfig {
     pub fame_frequency_seconds: i32,
 }
 
+/// CT_0's shipped values, built without a parser so that a default does not
+/// log a missing-key warning per field.
 impl Default for ConquerableHallSiegeConfig {
     fn default() -> Self {
-        Self::from_parser(&PropertiesParser::from_content(
-            CONQUERABLE_HALL_SIEGE_CONFIG_FILE,
-            "",
-        ))
+        Self {
+            min_clan_level: 4,
+            max_attackers: 500,
+            max_flags_per_clan: 1,
+            enable_fame: false,
+            fame_amount: 0,
+            fame_frequency_seconds: 0,
+        }
     }
 }
 

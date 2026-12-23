@@ -905,8 +905,7 @@ Merged into `pure-interlude` (each from an agent worktree branch, then verified:
   (BattleCrab has no `checkPvpSkill` yet).
 - Next: the rest of the AI inventory (missing first, then re-ports of the
   Classic ones), then the missing systems below, one agent at a time.
-  `dist/game/config` is still BattleCrab's Classic set: e.g.
-  `AltSubclassEverywhere = True` where CT_0's `Player.ini` says False.
+  ~~`dist/game/config` is still BattleCrab's Classic set~~ CT_0's (branch `ct0-config`).
 Later idea (user): a C4 (protocol 660) variant — Mobius C4 is CT_0 minus augmentation/duels/cursed weapons/
 academy/pledge skills, ~40 packet layouts differ; do it as a chronicle setting after Interlude parity.
 
@@ -952,6 +951,22 @@ login crypto pinned to Mobius; datapack loaders in parallel.
 - Details, kept bugs and differences: `docs/PURE_INTERLUDE.md` "Karma / PvP", "Boats", "Augmentation",
   "Recommendations", "Pets and zones". Migrations `m20261222_000010`/`000011`.
 
+## Session 2026-12-23 (branch `ct0-config`, not merged)
+- `dist/game/config` is CT_0's (`Character.ini` → `Player.ini`, new `Database.ini`/`Threads.ini`/
+  `IdManager.ini`/`Development.ini`, Classic-only files removed; `Dashboard.ini`, `Logging.ini`,
+  `Monitor.ini`, `Security.ini`, `hexid.txt`, `ipconfig.xml` kept). Loaders read CT_0's files and keys,
+  every fallback equals CT_0's shipped value, and `config_boot_warnings` loads every loader. The game
+  server's database URL override is now `CONFIG_DATABASE_URL` (RUNNING.md/README updated).
+  `AdminCommands.xml` is CT_0's prefix-less format. Community teleports read `CommunityTeleportList`.
+  Per-file decisions, renamed keys, Classic keys fixed in code and the notable value changes (rates ×1,
+  customs off, vitality off, `PacketEncryption` off, `HtmCache` off, …): `docs/PURE_INTERLUDE.md` "Config".
+- Checks: gameserver lib 3663 pass / 39 ignored; nextest (rest of the workspace) 499 pass / 6 skipped;
+  clippy clean; boot smoke test: no config WARN, registers on login.
+- For the user: `HtmCache = False` (CT_0) reads html from disk on the game thread (the old deviation
+  preloaded it); `PacketEncryption = False` (CT_0) — the bot always encrypts, run it with
+  `CONFIG_SERVER_PACKETENCRYPTION=True`; `ipconfig.xml` still holds the 192.168.1.17 LAN setup;
+  `dist/login/config` is not converted to CT_0's split files; stun break roll is still 1-in-14 (CT_0 10).
+
 ## Done
 - Opcode tables regenerated from CT_0 (271 server / 162 client / 46 client-ex); Classic-only packets removed.
 - SystemMessageId regenerated from CT_0 (2083 msgs); CT_0 SM wire format (i32 id, i32 count, i32 type/param).
@@ -968,7 +983,8 @@ login crypto pinned to Mobius; datapack loaders in parallel.
    failed: seaql_migrations.version` while migrating their test DB and pass on rerun: a flaky parallel-setup
    race in the test harness, worth fixing (each test should migrate its own DB file).
 2. Play-test: use the `l2_rust` bot (see below) and/or a stock Interlude client (746). Bot can now drop its
-   1 s select-after-create workaround (server fixed). `dist/game/config` is still BattleCrab's.
+   1 s select-after-create workaround (server fixed). `dist/game/config` is CT_0's (branch `ct0-config`;
+   the bot needs `CONFIG_SERVER_PACKETENCRYPTION=True`).
 3. ~~Port follow-ups listed under "Current status" (isInBoat checks, augment gates).~~ done
    (branch `ct0-followups`).
 4. Still not loaded: NoPvP/olympiad zones, ssq.
@@ -1047,7 +1063,8 @@ login crypto pinned to Mobius; datapack loaders in parallel.
   has no html for them and they toggle the same Interlude effects), ~~SkillCoolTime reuse key~~ (see #14).
 - Known gaps from test agents: symbol NpcInfo title (CT_0 usingServerSideTitle); Lethal single roll; pet
   get-item out of control → ActionFailed only.
-- Bigger later phases: skill engine parity (datapack branch started), AI scripts, config keys.
+- Bigger later phases: skill engine parity (datapack branch started), AI scripts. ~~config keys~~ done
+  (branch `ct0-config`); left: `dist/login/config` to CT_0's split files.
 
 
 ## How to resume

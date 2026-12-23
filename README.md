@@ -166,7 +166,7 @@ from its **config file's path**, so the three prefixes differ:
 | Process | Environment variable |
 |---|---|
 | `loginserver` | `DIST_LOGIN_CONFIG_LOGINSERVER_URL` |
-| `gameserver` | `CONFIG_SERVER_URL` |
+| `gameserver` | `CONFIG_DATABASE_URL` |
 | `dashboard_api` | `DIST_GAME_CONFIG_DASHBOARD_URL` |
 
 ```sh
@@ -176,8 +176,8 @@ export DB="jdbc:sqlite:$PWD/interlude_classic.db?journal_mode=WAL&busy_timeout=5
 (The game server's prefix is short because it loads its config *relative to the
 datapack root*, so the name stays the same whether you start from the repo root
 or from inside `dist/game`. Any key works this way, not just `URL` — the
-variable is the prefix plus the uppercased ini key, so `GameserverPort` becomes
-`CONFIG_SERVER_GAMESERVERPORT=7778`.)
+variable is the file's prefix plus the uppercased ini key, so `Server.ini`'s
+`GameserverPort` becomes `CONFIG_SERVER_GAMESERVERPORT=7778`.)
 
 ### 3. Login server — terminal 1
 
@@ -192,15 +192,15 @@ Run it **from the repository root**: it reads
 ### 4. Game server — terminal 2
 
 ```sh
-CONFIG_SERVER_URL="$DB" \
+CONFIG_DATABASE_URL="$DB" \
 CONFIG_SERVER_LOGINHOST=127.0.0.1 \
   ./target/release/gameserver
 ```
 
 It finds the datapack at `dist/game` automatically and listens on **7777**.
-`LoginHost` in the shipped `Server.ini` points at a LAN address, so override it
-to `127.0.0.1` for an all-local run — otherwise the log fills with
-`LoginServer not available, trying to reconnect...`. Keep the datapack
+The database `URL` lives in `Database.ini` (CT_0's layout), hence the
+`CONFIG_DATABASE_` prefix. `LoginHost` in the shipped `Server.ini` is CT_0's
+`127.0.0.1`; override it when the login server runs elsewhere. Keep the datapack
 elsewhere with `DATAPACK_ROOT=/srv/l2/dist/game` (neither binary ever changes
 its working directory).
 

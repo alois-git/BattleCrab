@@ -106,8 +106,9 @@ pub struct RatesConfig {
     /// kill can award (raid variant deferred with raids).
     pub drop_max_occurrences_normal: i32,
 
-    /// `RateQuestDrop` — multiplies quest-kill drop chance *and* amount
-    /// (`AbstractScript.giveItemRandomly`). **10** on this dist.
+    /// Classic `RateQuestDrop` — multiplies quest-kill drop chance *and*
+    /// amount (`AbstractScript.giveItemRandomly`). Not a CT_0 key: always 1
+    /// outside tests.
     pub rate_quest_drop: f64,
     /// CT_0 `QuestItemDropAmountMultiplier` — multiplies the *amount* of a
     /// quest item handed out by `giveItems` (quest items only) and by
@@ -134,8 +135,8 @@ pub struct RatesConfig {
     pub drop_item_max_level_difference: i32,
     pub drop_item_min_level_gap_chance: f64,
 
-    /// `RateVitalityExpMultiplier` — the exp/sp multiplier a player with any
-    /// vitality points left earns (**2** on this dist).
+    /// Classic `RateVitalityExpMultiplier` — the exp/sp multiplier a player
+    /// with any vitality points left earns. Not a CT_0 key; fixed at 2.
     pub rate_vitality_exp_multiplier: f64,
     /// `RateVitalityGain` / `RateVitalityLost` — scale applied to a positive /
     /// negative vitality delta in `updateVitalityPoints` (both **1**).
@@ -169,9 +170,6 @@ pub struct RatesConfig {
     /// `PVP.ini` `ListOfPetItems` — the same list for pet gear (collars,
     /// armour, food), checked separately by Java and merged nowhere.
     pub karma_nondroppable_pet_items: Vec<i32>,
-    /// `VitalityMaxItemsAllowed` — weekly cap on vitality-restoring item uses,
-    /// reported by `ExVitalityEffectInfo` (**999**).
-    pub vitality_max_items_allowed: i32,
 }
 
 impl Default for RatesConfig {
@@ -230,7 +228,6 @@ impl Default for RatesConfig {
             rate_vitality_exp_multiplier: 2.0,
             rate_vitality_gain: 1.0,
             rate_vitality_lost: 1.0,
-            vitality_max_items_allowed: 999,
             player_drop_limit: 0,
             player_rate_drop: 0,
             player_rate_drop_item: 0,
@@ -284,13 +281,13 @@ impl RatesConfig {
             rate_quest_reward_material: f64::from(p.get_float("RateQuestRewardMaterial", 1.0)),
             herb_drop_amount_multiplier: f64::from(p.get_float("HerbDropAmountMultiplier", 1.0)),
             herb_drop_chance_multiplier: f64::from(p.get_float("HerbDropChanceMultiplier", 1.0)),
-            drop_max_occurrences_raidboss: p.get_int("DropMaxOccurrencesRaidboss", 1),
+            drop_max_occurrences_raidboss: p.get_int("DropMaxOccurrencesRaidboss", 7),
             event_item_max_level_difference: p.get_int("EventItemMaxLevelDifference", 9),
             boss_drop_enable: p.get_bool("BossDropEnable", false),
             boss_drop_min_level: p.get_int("BossDropMinLevel", 40),
             boss_drop_max_level: p.get_int("BossDropMaxLevel", 999),
             boss_drop_list: p
-                .get_string("BossDropList", "")
+                .get_string("BossDropList", "4356,1,2,100;")
                 .split(';')
                 .filter_map(|e| {
                     let f: Vec<&str> = e.split(',').map(str::trim).collect();
@@ -316,14 +313,15 @@ impl RatesConfig {
             raid_drop_chance_multiplier: p.get_float("RaidDropChanceMultiplier", 1.0) as f64,
             raid_drop_amount_multiplier: p.get_float("RaidDropAmountMultiplier", 1.0) as f64,
             drop_chance_by_id: parse_id_multiplier_list(
-                &p.get_string("DropChanceMultiplierByItemId", ""),
+                &p.get_string("DropChanceMultiplierByItemId", "57,1"),
             ),
             drop_amount_by_id: parse_id_multiplier_list(
-                &p.get_string("DropAmountMultiplierByItemId", ""),
+                &p.get_string("DropAmountMultiplierByItemId", "57,1;6656,1;6657,1;6658,1;6659,1;6660,1;6661,1;6662,1;8191,1"),
             ),
             drop_max_occurrences_normal: p
                 .get_int("DropMaxOccurrencesNormal", d.drop_max_occurrences_normal),
-            rate_quest_drop: p.get_float("RateQuestDrop", 1.0) as f64,
+            // Not a CT_0 key: CT_0 scales no quest drop chance.
+            rate_quest_drop: 1.0,
             quest_item_drop_amount_multiplier: f64::from(
                 p.get_float("QuestItemDropAmountMultiplier", 1.0),
             ),
@@ -337,40 +335,36 @@ impl RatesConfig {
             drop_item_min_level_difference: p.get_int("DropItemMinLevelDifference", 5),
             drop_item_max_level_difference: p.get_int("DropItemMaxLevelDifference", 10),
             drop_item_min_level_gap_chance: p.get_float("DropItemMinLevelGapChance", 10.0) as f64,
-            rate_vitality_exp_multiplier: p.get_float(
-                "RateVitalityExpMultiplier",
-                d.rate_vitality_exp_multiplier as f32,
-            ) as f64,
+            // Not a CT_0 key (CT_0 rates each vitality level instead,
+            // `RateVitalityLevel1..4`); the last shipped value. Inert while
+            // `EnableVitality` is False, as CT_0 ships it.
+            rate_vitality_exp_multiplier: 2.0,
             rate_vitality_gain: p.get_float("RateVitalityGain", d.rate_vitality_gain as f32) as f64,
-            rate_vitality_lost: p.get_float("RateVitalityLost", d.rate_vitality_lost as f32) as f64,
-            vitality_max_items_allowed: p
-                .get_int("VitalityMaxItemsAllowed", d.vitality_max_items_allowed),
+            rate_vitality_lost: p.get_float("RateVitalityLost", 0.6) as f64,
             player_drop_limit: p.get_int("PlayerDropLimit", d.player_drop_limit),
             player_rate_drop: p.get_int("PlayerRateDrop", d.player_rate_drop),
             player_rate_drop_item: p.get_int("PlayerRateDropItem", d.player_rate_drop_item),
             player_rate_drop_equip: p.get_int("PlayerRateDropEquip", d.player_rate_drop_equip),
             player_rate_drop_equip_weapon: p
                 .get_int("PlayerRateDropEquipWeapon", d.player_rate_drop_equip_weapon),
-            karma_drop_limit: p.get_int("KarmaDropLimit", d.karma_drop_limit),
-            karma_rate_drop: p.get_int("KarmaRateDrop", d.karma_rate_drop),
-            karma_rate_drop_item: p.get_int("KarmaRateDropItem", d.karma_rate_drop_item),
-            karma_rate_drop_equip: p.get_int("KarmaRateDropEquip", d.karma_rate_drop_equip),
+            karma_drop_limit: p.get_int("KarmaDropLimit", 10),
+            karma_rate_drop: p.get_int("KarmaRateDrop", 40),
+            karma_rate_drop_item: p.get_int("KarmaRateDropItem", 50),
+            karma_rate_drop_equip: p.get_int("KarmaRateDropEquip", 40),
             karma_rate_drop_equip_weapon: p
-                .get_int("KarmaRateDropEquipWeapon", d.karma_rate_drop_equip_weapon),
+                .get_int("KarmaRateDropEquipWeapon", 10),
             // Lives in PVP.ini, not Rates.ini.
             karma_pk_limit: PropertiesParser::load_rel(root, "config/PVP.ini")
                 .get_int("MinimumPKRequiredToDrop", d.karma_pk_limit),
             karma_nondroppable_items: sorted_ids(
                 &PropertiesParser::load_rel(root, "config/PVP.ini").get_string(
                     "ListOfNonDroppableItems",
-                    "57,1147,425,1146,461,10,2368,7,6,2370,2369,6842,6611,6612,6613,6614,6615,6616,6617,6618,6619,6620,6621,7694,8181,5575,7694,9388,9389,9390",
-                ),
+                    "57,1147,425,1146,461,10,2368,7,6,2370,2369,6842,6611,6612,6613,6614,6615,6616,6617,6618,6619,6620,6621,7694,8181,5575,7694"),
             ),
             karma_nondroppable_pet_items: sorted_ids(
                 &PropertiesParser::load_rel(root, "config/PVP.ini").get_string(
                     "ListOfPetItems",
-                    "2375,3500,3501,3502,4422,4423,4424,4425,6648,6649,6650,9882",
-                ),
+                    "2375,3500,3501,3502,4422,4423,4424,4425,6648,6649,6650"),
             ),
         }
     }

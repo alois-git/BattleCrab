@@ -453,7 +453,7 @@ fn enlarge_slot_expand_inventory_raises_reported_cap() {
 /// CT_0 `ExStorageMaxCount`'s field order: eight ints, the `INV_LIM` bonus
 /// alone in the last one (Interlude has no quest-item tab).
 ///
-/// Also pins the capacity numbers that `Character.ini` owns —
+/// Also pins the capacity numbers that `Player.ini` owns —
 /// `MaximumSlotsForNoDwarf` and `MaximumSlotsForGMPlayer` — so raising a key in the ini moves what the
 /// client is told.
 #[test]

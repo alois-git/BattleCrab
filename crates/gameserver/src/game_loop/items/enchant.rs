@@ -435,7 +435,7 @@ fn apply_failure(
 }
 
 // ---------------------------------------------------------------------------
-// Over-enchant protection (`Character.ini`'s `OverEnchantProtection` /
+// Over-enchant protection (`Player.ini`'s `OverEnchantProtection` /
 // `OverEnchantPunishment`)
 // ---------------------------------------------------------------------------
 

@@ -1,7 +1,7 @@
 //! `NPC.ini` — port of the `NPC_CONFIG_FILE` block of `Config.java`, scoped
 //! to the keys the G9 combat/AI slice consumes.
 
-use super::character::CHARACTER_CONFIG_FILE;
+use super::character::PLAYER_CONFIG_FILE;
 use crate::config::common::parse_tuples_separated_by_semicolon;
 use commons::config::PropertiesParser;
 
@@ -63,17 +63,17 @@ pub struct NpcConfig {
     pub aggro_distance_check_instances: bool,
     /// `AggroDistanceCheckRestoreLife` — heal to full HP/MP on returning home.
     pub aggro_distance_check_restore_life: bool,
-    /// `RaidChaosTime` / `GrandChaosTime` / `MinionChaosTime` — how many think
-    /// ticks a raid boss, grand boss or minion must spend in combat before
-    /// `thinkAttack`'s target-chaos block starts rolling to lunge at somebody
-    /// other than whoever it is currently on. 10 apiece on this dist.
+    /// `GrandChaosTime` / `MinionChaosTime` — how many think ticks a grand
+    /// boss or minion must spend in combat before `thinkAttack`'s target-chaos
+    /// block starts rolling to lunge at somebody other than whoever it is
+    /// currently on. The raid threshold (Classic `RaidChaosTime`) is not a
+    /// CT_0 key: CT_0 raids never shuffle, so it is `i32::MAX`.
     pub raid_chaos_time: i32,
     pub grand_chaos_time: i32,
     pub minion_chaos_time: i32,
-    /// `VitalityConsumeByMob` / `VitalityConsumeByBoss` — the divisors in
-    /// `Attackable.getVitalityPoints` (2250 / 1125 on this dist). Only used at
-    /// level 85+; below that Java hard-codes 1000, so on an Interlude server
-    /// these are effectively dormant — ported for faithfulness.
+    /// Classic `VitalityConsumeByMob` / `VitalityConsumeByBoss` — the divisors
+    /// in `Attackable.getVitalityPoints`, used only at level 85+. Not CT_0
+    /// keys; fixed at Java's 2250 / 1125.
     pub vitality_consume_by_mob: i32,
     pub vitality_consume_by_boss: i32,
     /// `RaidMinionRespawnTime` (ms, 300000 here) — how long a *raid* boss's
@@ -92,7 +92,7 @@ pub struct NpcConfig {
     /// divides the percentage by 100). Both 100 % on this dist.
     pub raid_hp_regen_multiplier: f64,
     pub raid_mp_regen_multiplier: f64,
-    /// `HpRegenMultiplier` / `MpRegenMultiplier` from `Character.ini`, applied
+    /// `HpRegenMultiplier` / `MpRegenMultiplier` from `Player.ini`, applied
     /// to non-raid NPCs (Java reads the same globals for players and NPCs).
     pub hp_regen_multiplier: f64,
     /// `PetHpRegenMultiplier` / `PetMpRegenMultiplier` — Java's
@@ -106,7 +106,7 @@ pub struct NpcConfig {
     pub pet_hp_regen_multiplier: f64,
     pub pet_mp_regen_multiplier: f64,
     pub mp_regen_multiplier: f64,
-    /// `CpRegenMultiplier` (`Character.ini`) — players only, since only players
+    /// `CpRegenMultiplier` (`Player.ini`) — players only, since only players
     /// have CP. Java applies it in `RegenCPFinalizer` exactly as its HP/MP
     /// siblings do; it was the one of the three this port never parsed.
     pub cp_regen_multiplier: f64,
@@ -237,7 +237,7 @@ impl NpcConfig {
     pub fn load_from(root: &str) -> Self {
         let p = PropertiesParser::load_rel(root, NPC_CONFIG_FILE);
         let g = PropertiesParser::load_rel(root, GENERAL_CONFIG_FILE);
-        let c = PropertiesParser::load_rel(root, CHARACTER_CONFIG_FILE);
+        let c = PropertiesParser::load_rel(root, PLAYER_CONFIG_FILE);
         let d = Self::default();
         Self {
             default_corpse_time: p.get_int("DefaultCorpseTime", d.default_corpse_time),
@@ -254,15 +254,14 @@ impl NpcConfig {
             enable_random_enchant_effect: p
                 .get_bool("EnableRandomEnchantEffect", d.enable_random_enchant_effect),
             aggro_distance_check_enabled: p
-                .get_bool("AggroDistanceCheckEnabled", d.aggro_distance_check_enabled),
+                .get_bool("AggroDistanceCheckEnabled", false),
             aggro_distance_check_range: p
-                .get_int("AggroDistanceCheckRange", d.aggro_distance_check_range),
+                .get_int("AggroDistanceCheckRange", 2000),
             aggro_distance_check_raids: p
                 .get_bool("AggroDistanceCheckRaids", d.aggro_distance_check_raids),
             aggro_distance_check_raid_range: p.get_int(
                 "AggroDistanceCheckRaidRange",
-                d.aggro_distance_check_raid_range,
-            ),
+                4000),
             aggro_distance_check_instances: p.get_bool(
                 "AggroDistanceCheckInstances",
                 d.aggro_distance_check_instances,
@@ -271,16 +270,18 @@ impl NpcConfig {
                 "AggroDistanceCheckRestoreLife",
                 d.aggro_distance_check_restore_life,
             ),
-            raid_chaos_time: p.get_int("RaidChaosTime", d.raid_chaos_time),
-            grand_chaos_time: p.get_int("GrandChaosTime", d.grand_chaos_time),
-            minion_chaos_time: p.get_int("MinionChaosTime", d.minion_chaos_time),
-            vitality_consume_by_mob: p.get_int("VitalityConsumeByMob", d.vitality_consume_by_mob),
-            vitality_consume_by_boss: p
-                .get_int("VitalityConsumeByBoss", d.vitality_consume_by_boss),
+            // Not a CT_0 key: CT_0 `AttackableAI` gives raid bosses no chaos
+            // (only grand bosses and minions), so the threshold is never met.
+            raid_chaos_time: i32::MAX,
+            grand_chaos_time: p.get_int("GrandChaosTime", 30),
+            minion_chaos_time: p.get_int("MinionChaosTime", 60),
+            // Not CT_0 keys (Classic vitality); Java's code defaults.
+            vitality_consume_by_mob: d.vitality_consume_by_mob,
+            vitality_consume_by_boss: d.vitality_consume_by_boss,
             raid_minion_respawn_time: p
                 .get_int("RaidMinionRespawnTime", d.raid_minion_respawn_time),
             custom_minions_respawn_time: parse_tuples_separated_by_semicolon(
-                &p.get_string("CustomMinionsRespawnTime", ""),
+                &p.get_string("CustomMinionsRespawnTime", "22450,30;22371,120;22543,0;25545,0;22424,30;22425,30;22426,30;22427,30;22428,30;22429,30;22430,30;22432,30;22433,30;22434,30;22435,30;22436,30;22437,30;22438,30;25596,30;25605,0;25606,0;25607,0;25608,0"),
             ),
             force_delete_minions: p.get_bool("ForceDeleteMinions", d.force_delete_minions),
             disable_raid_curse: p.get_bool("DisableRaidCurse", false),
@@ -330,20 +331,17 @@ impl NpcConfig {
 mod tests {
     use super::*;
 
-    /// The real dist `NPC.ini`: the weapon-glow rule is ON here, unlike Java's
-    /// own default. Guards the key name — a typo would silently fall back to
-    /// the default and turn every mob's blade dull again.
+    /// CT_0's `NPC.ini` ships the weapon-glow rule and the level/aggression
+    /// display off.
     #[test]
     fn loads_dist_random_enchant_effect() {
         let root = crate::data::DIST_GAME;
         let cfg = NpcConfig::load_from(root);
         assert!(
-            cfg.enable_random_enchant_effect,
-            "EnableRandomEnchantEffect=True on this dist"
+            !cfg.enable_random_enchant_effect,
+            "EnableRandomEnchantEffect=False"
         );
-        // Sanity: the same parser run picks up its neighbours in the file, so
-        // a `true` above can't come from a mis-read file.
-        assert!(cfg.show_npc_level, "ShowNpcLevel=True");
-        assert!(cfg.show_npc_aggression, "ShowNpcAggression=True");
+        assert!(!cfg.show_npc_level, "ShowNpcLevel=False");
+        assert!(!cfg.show_npc_aggression, "ShowNpcAggression=False");
     }
 }

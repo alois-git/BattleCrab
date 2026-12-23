@@ -180,8 +180,8 @@ fn the_premium_rate_block_is_read_from_the_dist_ini() {
     assert_eq!(cfg.rate_drop_amount_by_id.get(&6656).copied(), Some(1.0));
     assert_eq!(
         cfg.rate_drop_amount_by_id.len(),
-        11,
-        "all eleven entries parse"
+        9,
+        "all nine entries parse"
     );
 }
 

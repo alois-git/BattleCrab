@@ -112,10 +112,9 @@ pub struct FeatureConfig {
     pub castle_defended_points: i32,
     /// `LooseCastlePoints` — reputation the former owner loses.
     pub loose_castle_points: i32,
-    /// `LevelUp{20And25..81Plus}ReputationScore` — clan reputation granted per
-    /// level a member gains, by the level they reached. **Every band is 0 on
-    /// this dist**, so the whole grant is inert here; the bands are carried so
-    /// raising one works.
+    /// Classic `LevelUp{20And25..81Plus}ReputationScore` — clan reputation
+    /// granted per level a member gains. Not CT_0 keys: every band is 0, so
+    /// the grant is inert outside tests.
     pub level_up_reputation: [i32; 13],
     /// `LevelObtainedReputationScoreMultiplier` — applied to the band total,
     /// rounded **up** (Java `Math.ceil`).
@@ -297,7 +296,7 @@ impl FeatureConfig {
                 d.seven_signs_manors_agreement_id,
             ),
             seven_signs_lazy_update: p.get_bool("AltSevenSignsLazyUpdate", d.seven_signs_lazy_update),
-            seven_signs_strict: p.get_bool("StrictSevenSigns", d.seven_signs_strict),
+            seven_signs_strict: p.get_bool("StrictSevenSigns", false),
             seven_signs_open_catacombs: p.get_bool("AltOpenCatacumbs", d.seven_signs_open_catacombs),
             seven_signs_open_necropolises: p.get_bool(
                 "AltOpenNecropolis",
@@ -381,7 +380,7 @@ impl FeatureConfig {
                 p.get_int("TrapUpgradePriceLvl4", 6_000_000) as i64,
             ],
             siege_hour_list: {
-                let raw = p.get_string("SiegeHourList", "");
+                let raw = p.get_string("SiegeHourList", "16,20");
                 let hrs: Vec<u32> = raw
                     .split(',')
                     .filter_map(|h| h.trim().parse().ok())
@@ -395,34 +394,9 @@ impl FeatureConfig {
             take_castle_points: p.get_int("TakeCastlePoints", d.take_castle_points),
             castle_defended_points: p.get_int("CastleDefendedPoints", d.castle_defended_points),
             loose_castle_points: p.get_int("LooseCastlePoints", d.loose_castle_points),
-            level_up_reputation: {
-                // The keys are named by band, not by index, so build the array
-                // from `REPUTATION_LEVEL_BANDS`' order.
-                let names = [
-                    "LevelUp20And25ReputationScore",
-                    "LevelUp26And30ReputationScore",
-                    "LevelUp31And35ReputationScore",
-                    "LevelUp36And40ReputationScore",
-                    "LevelUp41And45ReputationScore",
-                    "LevelUp46And50ReputationScore",
-                    "LevelUp51And55ReputationScore",
-                    "LevelUp56And60ReputationScore",
-                    "LevelUp61And65ReputationScore",
-                    "LevelUp66And70ReputationScore",
-                    "LevelUp71And75ReputationScore",
-                    "LevelUp76And80ReputationScore",
-                    "LevelUp81PlusReputationScore",
-                ];
-                let mut out = [0i32; 13];
-                for (slot, key) in out.iter_mut().zip(names) {
-                    *slot = p.get_int(key, 0);
-                }
-                out
-            },
-            level_obtained_reputation_multiplier: f64::from(p.get_float(
-                "LevelObtainedReputationScoreMultiplier",
-                d.level_obtained_reputation_multiplier as f32,
-            )),
+            // Not CT_0 keys: CT_0 pays the clan nothing for a member's level-up.
+            level_up_reputation: [0; 13],
+            level_obtained_reputation_multiplier: 1.0,
             reputation_score_per_kill: p
                 .get_int("ReputationScorePerKill", d.reputation_score_per_kill),
             create_royal_guard_cost: p.get_int("CreateRoyalGuardCost", d.create_royal_guard_cost),

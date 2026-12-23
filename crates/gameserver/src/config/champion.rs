@@ -129,12 +129,12 @@ impl ChampionConfig {
         Self {
             enable: p.get_bool("ChampionEnable", d.enable),
             passive: p.get_bool("ChampionPassive", d.passive),
-            frequency: p.get_int("ChampionFrequency", d.frequency),
+            frequency: p.get_int("ChampionFrequency", 5),
             title: p.get_string("ChampionTitle", &d.title),
             aura: p.get_bool("ChampionAura", d.aura),
             min_level: p.get_int("ChampionMinLevel", d.min_level),
-            max_level: p.get_int("ChampionMaxLevel", d.max_level),
-            hp: p.get_int("ChampionHp", d.hp),
+            max_level: p.get_int("ChampionMaxLevel", 70),
+            hp: p.get_int("ChampionHp", 8),
             hp_regen: p.get_float("ChampionHpRegen", d.hp_regen as f32) as f64,
             rewards_exp_sp: p.get_float("ChampionRewardsExpSp", d.rewards_exp_sp as f32) as f64,
             rewards_chance: p.get_float("ChampionRewardsChance", d.rewards_chance as f32) as f64,
@@ -153,11 +153,8 @@ impl ChampionConfig {
                 "ChampionRewardLowerLvlItemChance",
                 d.reward_lower_level_item_chance,
             ),
-            reward_higher_level_item_chance: p.get_int(
-                "ChampionRewardHigherLvlItemChance",
-                d.reward_higher_level_item_chance,
-            ),
-            reward_items: parse_reward_items(&p.get_string("ChampionRewardItems", "4356,10")),
+            reward_higher_level_item_chance: p.get_int("ChampionRewardHigherLvlItemChance", 100),
+            reward_items: parse_reward_items(&p.get_string("ChampionRewardItems", "6393,1")),
             enable_vitality: p.get_bool("ChampionEnableVitality", d.enable_vitality),
             enable_in_instances: p.get_bool("ChampionEnableInInstances", d.enable_in_instances),
         }
@@ -225,22 +222,21 @@ mod tests {
     fn loads_the_dist_file() {
         let p = PropertiesParser::load(dist(CHAMPION_MONSTERS_CONFIG_FILE));
         let c = ChampionConfig::from_parser(&p);
-        // The audit finding that motivated the port: the operator has this on.
-        assert!(c.enable, "ChampionEnable = True on this dist");
-        assert!(c.passive, "ChampionPassive = True");
-        assert_eq!(c.frequency, 1);
+        assert!(!c.enable, "ChampionEnable = False (CT_0)");
+        assert!(!c.passive, "ChampionPassive = False");
+        assert_eq!(c.frequency, 5);
         assert_eq!(c.title, "Champion");
         assert!(c.aura);
-        assert_eq!((c.min_level, c.max_level), (30, 85));
-        assert_eq!(c.hp, 10);
-        assert_eq!(c.hp_regen, 2.0);
-        assert_eq!(c.rewards_exp_sp, 10.0);
-        assert_eq!(c.rewards_chance, 5.0);
-        assert_eq!(c.rewards_amount, 5.0);
-        assert_eq!(c.adenas_rewards_chance, 10.0);
-        assert_eq!(c.adenas_rewards_amount, 10.0);
-        assert_eq!(c.atk, 4.0);
-        assert_eq!(c.spd_atk, 2.0);
+        assert_eq!((c.min_level, c.max_level), (20, 70));
+        assert_eq!(c.hp, 8);
+        assert_eq!(c.hp_regen, 1.0);
+        assert_eq!(c.rewards_exp_sp, 8.0);
+        assert_eq!(c.rewards_chance, 8.0);
+        assert_eq!(c.rewards_amount, 1.0);
+        assert_eq!(c.adenas_rewards_chance, 1.0);
+        assert_eq!(c.adenas_rewards_amount, 1.0);
+        assert_eq!(c.atk, 1.0);
+        assert_eq!(c.spd_atk, 1.0);
         assert_eq!(c.reward_items, vec![(6393, 1)]);
         assert_eq!(c.reward_lower_level_item_chance, 0);
         assert_eq!(c.reward_higher_level_item_chance, 100);

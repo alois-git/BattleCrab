@@ -3,6 +3,20 @@
 
 use super::*;
 
+/// `unspawnall` / `respawnall` are `confirmDlg` in CT_0's AdminCommands.xml:
+/// answer the prompt with "yes".
+fn confirm_admin_command(world: &mut World, client_id: u32) {
+    on_packet(
+        world,
+        client_id,
+        [
+            vec![cop::DLG_ANSWER],
+            dlg_answer_body(server_packets::S1_3_MESSAGE_ID, 1, 0),
+        ]
+        .concat(),
+    );
+}
+
 /// **`//list_spawns` / `goSpawn` has to find territory spawns** (GitHub #3).
 /// Java lists `SpawnTable.getSpawns(npcId)` — the live spawn objects — while
 /// this walked the *loaded definitions* and kept only those with a fixed
@@ -179,6 +193,7 @@ fn respawnall_shows_the_new_npcs_to_a_player_standing_there() {
         ]
         .concat(),
     );
+    confirm_admin_command(&mut world, 1);
 
     let npc_infos = drain(&mut gm_rx)
         .iter()
@@ -543,6 +558,7 @@ fn unspawnall_and_respawnall() {
     drain(&mut gm_rx);
 
     on_packet(&mut world, 1, build_admin("unspawnall"));
+    confirm_admin_command(&mut world, 1);
     assert!(
         !world.objects.has_component::<model::npc::Npc>(&NPC_OID),
         "all NPCs despawned"
@@ -550,6 +566,7 @@ fn unspawnall_and_respawnall() {
 
     // The synthetic test world has an empty spawn table — respawnall reports 0.
     on_packet(&mut world, 1, build_admin("respawnall"));
+    confirm_admin_command(&mut world, 1);
     let msgs = drain(&mut gm_rx);
     assert!(!msgs.is_empty(), "respawnall answers");
 }

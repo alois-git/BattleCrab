@@ -128,12 +128,12 @@ pub(crate) const DIST_GAME: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../d
 
 /// The static game data bundle owned by the game thread (Java: the swarm of
 /// `*Data.getInstance()` singletons, here a plain struct — decision #4).
-/// `Character.ini` stat ceilings + the flat run-speed boost — the tuning values
+/// `Player.ini` stat ceilings + the flat run-speed boost — the tuning values
 /// the stat finalizers clamp/offset with (`MaxPAtk`/`MaxEvasion`/…,
 /// `RunSpeedBoost`). Carried on `GameData` so the stat engine
 /// (`Player::recalculate_stats`, `recompute_npc_stats_from_buffs`) reads them
 /// without threading `CharacterConfig` through the whole pipeline. Defaults are
-/// this dist's Character.ini values (which the finalizers used to hardcode);
+/// this dist's Player.ini values (which the finalizers used to hardcode);
 /// production overwrites them from the parsed config at boot (`main.rs`), tests
 /// keep the defaults.
 #[derive(Debug, Clone, Copy, serde::Serialize, serde::Deserialize)]
@@ -313,7 +313,7 @@ pub struct GameData {
     pub options: OptionData,
     /// GM access-level table + per-command access rights (G13).
     pub admin: AdminData,
-    /// Stat ceilings + run-speed boost, from `Character.ini` (see [`CombatCaps`]).
+    /// Stat ceilings + run-speed boost, from `Player.ini` (see [`CombatCaps`]).
     pub combat_caps: CombatCaps,
     /// GM login-state / hero-aura settings, from `General.ini` (see [`GmSettings`]).
     pub gm: GmSettings,
@@ -330,7 +330,7 @@ pub struct GameData {
     pub root: String,
 }
 
-/// The handful of `Character.ini` values the *datapack loaders* need, so they
+/// The handful of `Player.ini` values the *datapack loaders* need, so they
 /// travel as one named argument rather than a growing positional list.
 ///
 /// `Default` is this dist's shipped pair, which is what the test fixtures use —
@@ -478,7 +478,7 @@ impl GameData {
             options: OptionData::load_from(file_path),
             admin: AdminData::load_from(file_path),
             // Overwritten from the parsed `CharacterConfig` at boot (`main.rs`);
-            // the default is this dist's Character.ini values.
+            // the default is this dist's Player.ini values.
             combat_caps: CombatCaps::default(),
             // Overwritten from the parsed `GeneralConfig` at boot (`main.rs`).
             gm: GmSettings::default(),

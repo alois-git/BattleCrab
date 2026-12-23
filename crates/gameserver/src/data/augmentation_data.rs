@@ -385,7 +385,7 @@ mod tests {
         assert_eq!(AugmentationData::life_stone_level(14561), 0);
     }
 
-    /// CT_0's shipped `Character.ini` values.
+    /// CT_0's shipped `Player.ini` values.
     fn rules(retail_like: bool) -> AugmentationRules {
         AugmentationRules {
             retail_like,
