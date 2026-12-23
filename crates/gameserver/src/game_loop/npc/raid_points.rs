@@ -25,7 +25,9 @@ pub struct RaidPoints(pub HashMap<i32, HashMap<i32, i32>>);
 impl RaidPoints {
     /// `getPointsByOwnerId`: the character's points over every boss.
     pub fn total(&self, char_id: i32) -> i32 {
-        self.0.get(&char_id).map_or(0, |bosses| bosses.values().sum())
+        self.0
+            .get(&char_id)
+            .map_or(0, |bosses| bosses.values().sum())
     }
 
     /// `getRankList`: rank 1.. by total points, highest first; characters
@@ -64,7 +66,8 @@ pub(crate) fn on_loaded(world: &mut World, rows: Vec<(i32, i32, i32)>) {
 
 fn schedule_reset(world: &mut World) {
     let now = world.now_millis();
-    let today_at_reset = now.div_euclid(MILLIS_PER_DAY) * MILLIS_PER_DAY + RESET_HOUR * MILLIS_PER_HOUR;
+    let today_at_reset =
+        now.div_euclid(MILLIS_PER_DAY) * MILLIS_PER_DAY + RESET_HOUR * MILLIS_PER_HOUR;
     let next = if today_at_reset > now {
         today_at_reset
     } else {
@@ -97,7 +100,10 @@ fn add_points(world: &mut World, char_id: i32, boss_id: i32, points: i32) {
 /// player of the killing blow (a summon's owner). Nothing for a non-raid NPC
 /// or a non-player killer.
 pub(crate) fn on_raid_boss_killed(world: &mut World, npc_oid: i32, killer: i32) {
-    let Some(npc) = world.objects.get_component::<crate::model::npc::Npc>(&npc_oid) else {
+    let Some(npc) = world
+        .objects
+        .get_component::<crate::model::npc::Npc>(&npc_oid)
+    else {
         return;
     };
     let boss_id = npc.npc_id;
@@ -112,7 +118,8 @@ pub(crate) fn on_raid_boss_killed(world: &mut World, npc_oid: i32, killer: i32) 
     }
     let level = crate::game_loop::helpers::level_of(world, npc_oid).unwrap_or(template.level);
     let message = sp::system_message_with(sm_ids::CONGRATULATIONS_YOUR_RAID_WAS_SUCCESSFUL, &[]);
-    let members = crate::game_loop::party::party_members(world, killer).unwrap_or_else(|| vec![killer]);
+    let members =
+        crate::game_loop::party::party_members(world, killer).unwrap_or_else(|| vec![killer]);
     for member in members {
         crate::game_loop::helpers::send_to_player(world, member, message.clone());
         let points = level / 2 + world.roll(11) - 5;
@@ -123,7 +130,12 @@ pub(crate) fn on_raid_boss_killed(world: &mut World, npc_oid: i32, killer: i32) 
 /// `RequestGetBossRecord` → `ExGetBossRecord(ranking, points, list)`.
 pub(crate) fn boss_record(world: &World, char_id: i32) -> Vec<u8> {
     let points = world.raid_points.total(char_id);
-    let ranking = world.raid_points.rank_list().get(&char_id).copied().unwrap_or(0);
+    let ranking = world
+        .raid_points
+        .rank_list()
+        .get(&char_id)
+        .copied()
+        .unwrap_or(0);
     let list: Option<Vec<(i32, i32)>> = world.raid_points.0.get(&char_id).map(|bosses| {
         let mut list: Vec<(i32, i32)> = bosses.iter().map(|(&b, &p)| (b, p)).collect();
         list.sort_unstable();
