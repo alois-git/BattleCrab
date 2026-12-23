@@ -1,6 +1,8 @@
 //! The session lifecycle: network events (connect/receive/disconnect),
 //! restart/logout, the login-link handshake, character-list load and kick.
 
+use super::LiveClassRows;
+use super::banked_class_rows;
 use super::henna_rows;
 use super::packets_handled;
 use super::reuses_to_save;
@@ -269,6 +271,17 @@ pub(crate) fn on_disconnect(world: &mut World, client_id: u32) {
             // carry every child collection: `store_player` reconciles them, so an
             // items/skills-empty save here would wipe the just-loaded character.
             let b = s.player();
+            // The skill book, henna slots and shortcuts below are the active
+            // class's, loaded with the character.
+            let banked = banked_class_rows(
+                world,
+                &b.player,
+                LiveClassRows {
+                    skills: true,
+                    hennas: true,
+                    shortcuts: true,
+                },
+            );
             let _ = world.db.send(db::DbCommand::StorePlayer {
                 save: Box::new(db::PlayerSaveData {
                     // Unconditional here, unlike the periodic save: this is the
@@ -303,10 +316,10 @@ pub(crate) fn on_disconnect(world: &mut World, client_id: u32) {
                             (*id, *lvl, b.skill_enchants.0.get(id).copied().unwrap_or(0))
                         })
                         .collect(),
-                    skills_by_index: Default::default(),
-                    hennas_by_index: Default::default(),
-                    shortcuts_by_index: Default::default(),
-                    class_index: 0,
+                    skills_by_index: banked.skills_by_index,
+                    hennas_by_index: banked.hennas_by_index,
+                    shortcuts_by_index: banked.shortcuts_by_index,
+                    class_index: banked.class_index,
                     hennas: henna_rows(&b.henna),
                     recipe_book: b
                         .recipe_book
