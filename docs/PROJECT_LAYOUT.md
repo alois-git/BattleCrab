@@ -192,5 +192,6 @@ code, and do not write off a datapack value as wrong — the Elven Ruins
 "to village" bug looked like a bad `respawn.xml` and was a missing `RespawnZone`
 port.
 
-The Java tree in the sibling `interlude_classic` repository is the reference
-implementation to port *from*; work happens here.
+The Java tree of L2J Mobius CT_0 Interlude (`L2J_Mobius_CT_0_Interlude` in the
+L2J Mobius repository) is the reference implementation to port *from*; work
+happens here.
