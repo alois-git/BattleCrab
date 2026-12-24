@@ -254,13 +254,14 @@ fn an_npc_skill_on_cooldown_cannot_be_recast() {
         crate::game_loop::npc::cast::check_use_conditions_for_test(&world, FOE, &skill),
         "ready before the first cast"
     );
-    set_skill_reuse(&mut world, FOE, &skill);
+    // The NPC's attack speed scales the 10 s, so wait out what was armed.
+    let reuse_ms = set_skill_reuse(&mut world, FOE, &skill);
     assert!(
         !crate::game_loop::npc::cast::check_use_conditions_for_test(&world, FOE, &skill),
         "refused while on cooldown"
     );
 
-    world.tick += 10_000 / 100 + 1; // past the 10 s reuse
+    world.tick += crate::scheduler::ms_to_ticks(reuse_ms) + 1;
     assert!(
         crate::game_loop::npc::cast::check_use_conditions_for_test(&world, FOE, &skill),
         "ready again once it expires"

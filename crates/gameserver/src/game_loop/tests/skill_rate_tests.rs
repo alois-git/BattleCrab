@@ -12,7 +12,7 @@ use crate::game_loop::abnormal::has_buff;
 use crate::game_loop::skills::effects::{
     merge_skill_rates, mp_consume_for, remove_skill_rates, reuse_time_for,
 };
-use crate::model::components::stats::SkillRateStats;
+use crate::model::components::stats::{CombatStats, SkillRateStats};
 use crate::model::skill::Skill;
 use crate::model::skill::effects::SkillEffect;
 use crate::model::skill::target::TargetType;
@@ -57,6 +57,17 @@ fn armed_reuse_ms(world: &World, oid: i32, skill: &Skill) -> Option<i32> {
         .0
         .get(&skill.reuse_key())
         .map(|x| x.total_ms)
+}
+
+/// Pins the caster's attack and casting speed. At 333, the reference speed,
+/// the reuse speed factor is 1 and only the rate is left to test.
+fn set_speeds(world: &mut World, oid: i32, p_atk_spd: i32, m_atk_spd: i32) {
+    let combat = world
+        .objects
+        .get_component_mut::<CombatStats>(&oid)
+        .expect("the caster has combat stats");
+    combat.p_atk_spd = p_atk_spd;
+    combat.m_atk_spd = m_atk_spd;
 }
 
 // ---------------------------------------------------------------------------
@@ -172,6 +183,7 @@ fn a_positive_amount_is_a_penalty() {
 fn a_reuse_buff_shortens_cooldowns_except_the_static_ones() {
     let (mut world, _db, _l) = cast_test_world();
     let _c = ingame_caster(&mut world, CID, CASTER, 0, 0);
+    set_speeds(&mut world, CASTER, 333, 333);
 
     let physical = cost_skill(9502, 0, 0, 10_000);
     let mut static_reuse = cost_skill(9503, 0, 0, 10_000);
@@ -216,6 +228,7 @@ fn a_reuse_buff_shortens_cooldowns_except_the_static_ones() {
 fn the_armed_cooldown_is_the_scaled_one() {
     let (mut world, _db, _l) = cast_test_world();
     let _c = ingame_caster(&mut world, CID, CASTER, 0, 0);
+    set_speeds(&mut world, CASTER, 333, 333);
     let skill = cost_skill(9505, 0, 0, 4_000);
 
     let buff = rate_skill(
@@ -246,6 +259,73 @@ fn the_armed_cooldown_is_the_scaled_one() {
         armed_reuse_ms(&world, CASTER, &short).is_none(),
         "10 ms is below Java's threshold, so nothing is registered at all"
     );
+}
+
+/// Official C4 and aCis divide the cooldown by speed against 333: casting
+/// speed for a magic skill, attack speed for anything else. CT_0 does not.
+#[test]
+fn a_faster_caster_gets_a_proportionally_shorter_cooldown() {
+    let (mut world, _db, _l) = cast_test_world();
+    let _c = ingame_caster(&mut world, CID, CASTER, 0, 0);
+    let physical = cost_skill(9520, 0, 0, 10_000);
+    let magic = cost_skill(9521, 1, 0, 10_000);
+    let dance = cost_skill(9522, 3, 0, 10_000);
+
+    set_speeds(&mut world, CASTER, 333, 333);
+    assert_eq!(reuse_time_for(&world, CASTER, &physical), 10_000);
+    assert_eq!(reuse_time_for(&world, CASTER, &magic), 10_000);
+
+    set_speeds(&mut world, CASTER, 666, 333);
+    assert_eq!(
+        reuse_time_for(&world, CASTER, &physical),
+        5_000,
+        "double attack speed"
+    );
+    assert_eq!(
+        reuse_time_for(&world, CASTER, &dance),
+        5_000,
+        "dances are physical in the official data"
+    );
+    assert_eq!(
+        reuse_time_for(&world, CASTER, &magic),
+        10_000,
+        "attack speed does nothing for a magic skill"
+    );
+
+    set_speeds(&mut world, CASTER, 333, 999);
+    assert_eq!(
+        reuse_time_for(&world, CASTER, &magic),
+        3_333,
+        "triple casting speed"
+    );
+    assert_eq!(reuse_time_for(&world, CASTER, &physical), 10_000);
+
+    // The rate and the speed compound: 10 s x 0.8 x 333 / 666.
+    set_speeds(&mut world, CASTER, 666, 333);
+    let buff = rate_skill(
+        9523,
+        vec![SkillEffect::Reuse {
+            magic_type: 0,
+            amount: -20.0,
+        }],
+    );
+    merge_skill_rates(&mut world, CASTER, &buff);
+    assert_eq!(set_skill_reuse(&mut world, CASTER, &physical), 4_000);
+    assert_eq!(armed_reuse_ms(&world, CASTER, &physical), Some(4_000));
+}
+
+/// Speed, like the rate, never touches a static or static-reuse cooldown.
+#[test]
+fn speed_leaves_static_cooldowns_alone() {
+    let (mut world, _db, _l) = cast_test_world();
+    let _c = ingame_caster(&mut world, CID, CASTER, 0, 0);
+    let mut static_reuse = cost_skill(9524, 1, 0, 10_000);
+    static_reuse.static_reuse = true;
+    let static_skill = cost_skill(9525, 2, 0, 10_000);
+
+    set_speeds(&mut world, CASTER, 1_332, 1_332);
+    assert_eq!(reuse_time_for(&world, CASTER, &static_reuse), 10_000);
+    assert_eq!(reuse_time_for(&world, CASTER, &static_skill), 10_000);
 }
 
 // ---------------------------------------------------------------------------

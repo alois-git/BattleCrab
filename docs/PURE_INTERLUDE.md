@@ -607,6 +607,15 @@ against a transcription of the CT_0 source.
   matches what PTS-based servers document). `SHIELD_DEFENCE_ANGLE` (Aegis)
   still widens the arc. `Player.ini`'s `AltPerfectShieldBlockRate` is no
   longer read.
+- **Skill reuse scales with speed — official C4 rule, a deliberate departure
+  from CT_0.** CT_0's `CreatureStat.getReuseTime` only applies the reuse-rate
+  stat; it lost the speed term with Mobius' Classic code base. The official
+  server (`CSkillAction2::OnStart`) and aCis, which is built from retail
+  captures, both divide by speed: `reuse = reuseDelay × reuseRate × 333 /
+  speed`, casting speed for magic skills and attack speed for everything
+  else (dances and songs are physical in the official data). Static and
+  `<staticReuse>` skills, potions included, stay unscaled. `MagicSkillUse`
+  now carries the scaled cooldown, so the client's skill bar matches.
 - **Polearm sweep** — every swept target rolls its own `generateHit` (miss,
   crit, shield, damage against its own defences), as in CT_0; the port used
   to copy the main target's result onto each.
