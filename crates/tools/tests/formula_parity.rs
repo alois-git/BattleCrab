@@ -1605,7 +1605,7 @@ fn timing_formulas_match_java_across_the_grid() {
 }
 
 #[test]
-fn heal_amount_matches_java_across_the_grid() {
+fn heal_amount_matches_java_with_a_shot_and_the_official_rule_without() {
     let casters = [
         (HealCaster::PlayerMage, 0u8),
         (HealCaster::PlayerFighter, 1),
@@ -1618,13 +1618,20 @@ fn heal_amount_matches_java_across_the_grid() {
                 for &mp in &[0, 35, 120] {
                     for &(caster, code) in &casters {
                         for &is_static in &[false, true] {
+                            let ours = formulas::heal::calc_heal(
+                                power, m_atk, sps, bss, mp, caster, is_static,
+                            );
+                            // Without a shot the official rule applies (see
+                            // `calc_heal`): plain √MAtk, no bonus.
+                            let expected = if sps || bss {
+                                java::heal(power, m_atk, sps, bss, mp, code, is_static)
+                            } else if is_static {
+                                power
+                            } else {
+                                power + m_atk.sqrt()
+                            };
                             assert!(
-                                same(
-                                    formulas::heal::calc_heal(
-                                        power, m_atk, sps, bss, mp, caster, is_static
-                                    ),
-                                    java::heal(power, m_atk, sps, bss, mp, code, is_static)
-                                ),
+                                same(ours, expected),
                                 "Heal diverged — {caster:?}, sps {sps}, bss {bss}"
                             );
                         }

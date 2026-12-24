@@ -10,8 +10,7 @@ pub enum HealCaster {
     PlayerMage,
     /// A player whose class is not a mage class.
     PlayerFighter,
-    /// `isSummon()` — and note this one takes the shot branch **with no shot
-    /// charged**, which is the only arm that does.
+    /// `isSummon()`.
     Summon,
     /// A plain NPC: `isNpc()` and not a summon.
     Npc,
@@ -37,8 +36,14 @@ pub enum HealCaster {
 /// ```
 ///
 /// No magic crit (Classic tripled a critical heal) and no `SHOTS_BONUS`;
-/// a static skill heals its bare power. The summon arm fires with **no
-/// shot charged**, and the NPC arm reaches ×4 on a plain spiritshot.
+/// a static skill heals its bare power. The NPC arm reaches ×4 on a plain
+/// spiritshot.
+///
+/// One deliberate change from the Java above: with no shot charged the √MAtk
+/// term is not multiplied. Java's last `else` is reached without a shot too
+/// and doubles it (`1 + 1`), and its first arm gives a summon the shot bonus
+/// with no shot. The official server multiplies only for a charged shot
+/// (×2 spiritshot, ×4 blessed), which is clearly what the Java meant.
 pub fn calc_heal(
     power: f64,
     m_atk: f64,
@@ -51,18 +56,19 @@ pub fn calc_heal(
     if is_static {
         return power;
     }
-    let shot = sps || bss;
-    let (static_bonus, m_atk_mul) =
-        if (shot && caster == HealCaster::PlayerMage) || caster == HealCaster::Summon {
-            (
+    let shot_multiplier = if bss { 4.0 } else { 2.0 };
+    let (static_bonus, m_atk_mul) = if !(sps || bss) {
+        (0.0, 1.0)
+    } else {
+        match caster {
+            HealCaster::PlayerMage | HealCaster::Summon => (
                 mp_consume as f64 * if bss { 2.4 } else { 1.0 },
-                if bss { 4.0 } else { 2.0 },
-            )
-        } else if shot && caster == HealCaster::Npc {
-            (2.4 * mp_consume as f64, 4.0)
-        } else {
-            (0.0, if bss { 4.0 } else { 2.0 })
-        };
+                shot_multiplier,
+            ),
+            HealCaster::Npc => (2.4 * mp_consume as f64, 4.0),
+            HealCaster::PlayerFighter => (0.0, shot_multiplier),
+        }
+    };
     power + static_bonus + (m_atk_mul * m_atk).sqrt()
 }
 
@@ -70,11 +76,18 @@ pub fn calc_heal(
 mod tests {
     use super::*;
 
-    /// Heal: power 83, mAtk 50 → 83 + √100 = 93.
+    /// Heal: power 83, mAtk 50, no shot → 83 + √50.
     #[test]
     fn heal_matches_java_formula() {
         use HealCaster::{Npc, PlayerFighter, PlayerMage, Summon};
-        assert!((calc_heal(83.0, 50.0, false, false, 0, PlayerMage, false) - 93.0).abs() < 1e-9);
+        for caster in [PlayerMage, PlayerFighter, Summon, Npc] {
+            assert!(
+                (calc_heal(83.0, 50.0, false, false, 40, caster, false) - (83.0 + 50.0f64.sqrt()))
+                    .abs()
+                    < 1e-9,
+                "no shot, no bonus: {caster:?}"
+            );
+        }
         // Spiritshot on a mage caster adds the MP-consume static bonus.
         assert!((calc_heal(83.0, 50.0, true, false, 40, PlayerMage, false) - 133.0).abs() < 1e-9);
         // Blessed spiritshot: sqrt term ×4 (√200) and static ×2.4.
@@ -97,9 +110,9 @@ mod tests {
                 .abs()
                 < 1e-9
         );
-        // A summon takes the mage arm with no shot charged.
+        // A summon with a spiritshot takes the mage arm.
         assert!(
-            (calc_heal(83.0, 50.0, false, false, 40, Summon, false) - (83.0 + 40.0 + 10.0)).abs()
+            (calc_heal(83.0, 50.0, true, false, 40, Summon, false) - (83.0 + 40.0 + 10.0)).abs()
                 < 1e-9
         );
         // A static skill heals its bare power.
