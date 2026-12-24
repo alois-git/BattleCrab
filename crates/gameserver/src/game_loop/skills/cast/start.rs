@@ -65,7 +65,7 @@ pub(crate) fn start_casting(
 
     // Register the reuse (skipped when trivially short, like Java's `> 10`),
     // under the shared group id when the skill has one.
-    set_skill_reuse(world, object_id, skill);
+    let reuse_ms = set_skill_reuse(world, object_id, skill);
 
     // Reagent consume (`SkillCaster.startCasting`): bad skills and pure
     // reagents (Java `defaultAction == NONE` — this port's `ActionType::Other`
@@ -177,7 +177,7 @@ pub(crate) fn start_casting(
                 skill.id,
                 skill.level,
                 displayed_cast_time,
-                skill.reuse_delay,
+                reuse_ms,
             ),
         );
     }

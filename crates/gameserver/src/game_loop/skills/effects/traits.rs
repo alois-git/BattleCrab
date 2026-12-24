@@ -526,16 +526,40 @@ pub(crate) fn mp_consume_for(world: &World, caster_oid: i32, skill: &Skill) -> i
     (mp_consume * rate) as i32
 }
 
-/// Java `CreatureStat.getReuseTime(skill)` — the raw delay scaled by the
-/// caster's reuse rate for that skill's `magicType`. **Static and static-reuse
-/// skills return before the multiply**, which is what keeps Super Haste's −99 %
-/// off the fixed cooldowns.
+/// The skill's cooldown in ms: the raw delay scaled by the caster's reuse rate
+/// for that skill's `magicType`, then by its speed (official C4
+/// `CSkillAction2::OnStart`, aCis `doCast`). **Static and static-reuse skills
+/// return unscaled**, which is what keeps Super Haste's −99 % and the caster's
+/// speed off the fixed cooldowns (potions are static on this dist).
+///
+/// CT_0's `CreatureStat.getReuseTime` drops the speed term (a Classic-era
+/// rule); this follows the official server instead.
 pub(crate) fn reuse_time_for(world: &World, caster_oid: i32, skill: &Skill) -> i32 {
     if skill.static_reuse || skill.is_static() {
         return skill.reuse_delay;
     }
-    (skill.reuse_delay as f64 * skill_rate(world, caster_oid, skill.magic_type, RateKind::Reuse))
-        as i32
+    let rate = skill_rate(world, caster_oid, skill.magic_type, RateKind::Reuse);
+    (skill.reuse_delay as f64 * rate * reuse_speed_factor(world, caster_oid, skill)) as i32
+}
+
+/// `333 / speed`: magic skills use casting speed, everything else (physical
+/// skills, dances and songs, which are `is_magic=0` in the official data) uses
+/// attack speed. Both use 333 as the reference, unlike the cast time's 300 for
+/// physical skills.
+fn reuse_speed_factor(world: &World, caster_oid: i32, skill: &Skill) -> f64 {
+    const REFERENCE_SPEED: f64 = 333.0;
+    let Some(combat) = world
+        .objects
+        .get_component::<crate::model::components::stats::CombatStats>(&caster_oid)
+    else {
+        return 1.0;
+    };
+    let speed = if skill.magic_type == 1 {
+        combat.m_atk_spd
+    } else {
+        combat.p_atk_spd
+    };
+    REFERENCE_SPEED / speed.max(1) as f64
 }
 
 /// `getMpConsumeTypeValue` / `getReuseTypeValue`: the bearer's factor for the

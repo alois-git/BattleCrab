@@ -54,14 +54,17 @@ pub(crate) fn check_skill_reuse(
 /// trivially short (`> 10` ms, like Java). Shared by `start_casting` and the
 /// `ItemSkills` item handler (immediate-effect items never enter
 /// `start_casting`).
-pub(crate) fn set_skill_reuse(world: &mut World, object_id: i32, skill: &Skill) {
+///
+/// Returns the cooldown in ms, which `MagicSkillUse` carries so the client's
+/// skill bar greys out for as long as the server does.
+pub(crate) fn set_skill_reuse(world: &mut World, object_id: i32, skill: &Skill) -> i32 {
     // Java gates on the **computed** delay (`getReuseTime`), not the raw one,
     // so a −99 % Super Haste can take a skill under the 10 ms floor and out of
     // the cooldown map entirely.
     let mut reuse_delay =
         crate::game_loop::skills::effects::reuse_time_for(world, object_id, skill);
     if reuse_delay <= 10 {
-        return;
+        return reuse_delay;
     }
     // `Formulas.calcSkillMastery` — Skill Mastery (330 STR / 331 INT) and
     // Focus Skill Mastery (334, the rate multiplier). On a proc the cooldown
@@ -103,4 +106,5 @@ pub(crate) fn set_skill_reuse(world: &mut World, object_id: i32, skill: &Skill) 
             },
         );
     }
+    reuse_delay
 }

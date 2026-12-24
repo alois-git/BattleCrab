@@ -304,7 +304,7 @@ pub(crate) fn use_magic_on(
                 skill.id,
                 skill.level,
                 0,
-                skill.reuse_delay,
+                crate::game_loop::skills::effects::reuse_time_for(world, object_id, &skill),
             );
             broadcast::broadcast_including_self(world, object_id, &pkt);
         }
