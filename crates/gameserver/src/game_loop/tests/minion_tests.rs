@@ -416,3 +416,86 @@ fn a_raid_leader_multiplies_the_pack_aggro() {
         "raid packs aggro ten times harder"
     );
 }
+
+// ---------------------------------------------------------------------------
+// Target switching (CT_0 `thinkAttack`'s "BOSS/Raid Minion Target Reconsider").
+
+fn rolls_left(world: &World) -> usize {
+    world.forced_rolls.borrow().len()
+}
+
+/// A raid boss never switches target at random, and neither does an
+/// ordinary monster's minion: neither even rolls.
+#[test]
+fn raid_bosses_and_ordinary_minions_never_switch_target() {
+    use crate::game_loop::npc::ai::raid_target_chaos;
+    let (mut world, _db, _l) = minion_world();
+    add_test_npc(
+        &mut world,
+        LEADER_OID,
+        RAID_LEADER_ID,
+        "Monster",
+        20,
+        0,
+        0,
+        0,
+    );
+    world.forced_now_millis = Some(1_000_000);
+    world.force_rolls([0, 0, 0]);
+    for _ in 0..200 {
+        assert!(!raid_target_chaos(&mut world, LEADER_OID));
+    }
+    assert_eq!(rolls_left(&world), 3, "the raid boss never rolled");
+
+    let (mut world, _db, _l) = minion_world();
+    place_leader(&mut world, LEADER_ID);
+    let minion = minions_of(&mut world, LEADER_OID)[0];
+    world.forced_now_millis = Some(1_000_000);
+    world.force_rolls([0, 0, 0]);
+    for _ in 0..200 {
+        assert!(!raid_target_chaos(&mut world, minion));
+    }
+    assert_eq!(rolls_left(&world), 3, "the ordinary minion never rolled");
+}
+
+/// A raid minion checks every `MinionChaosTime` seconds: the first check only
+/// arms the timer, each later one rolls a 1-in-3 chance.
+#[test]
+fn a_raid_minion_rolls_for_a_switch_every_minion_chaos_time() {
+    use crate::game_loop::npc::ai::raid_target_chaos;
+    let (mut world, _db, _l) = minion_world();
+    world.cfg.npc.minion_chaos_time = 60;
+    add_test_npc(
+        &mut world,
+        LEADER_OID,
+        RAID_LEADER_ID,
+        "Monster",
+        20,
+        0,
+        0,
+        0,
+    );
+    crate::game_loop::npc::minions::spawn_minions(&mut world, LEADER_OID);
+    let minion = minions_of(&mut world, LEADER_OID)[0];
+    world.force_rolls([1, 1]);
+
+    world.forced_now_millis = Some(1_000_000);
+    raid_target_chaos(&mut world, minion);
+    assert_eq!(rolls_left(&world), 2, "the first check only arms the timer");
+
+    world.forced_now_millis = Some(1_030_000);
+    raid_target_chaos(&mut world, minion);
+    assert_eq!(rolls_left(&world), 2, "30 s later: not yet");
+
+    world.forced_now_millis = Some(1_060_000);
+    raid_target_chaos(&mut world, minion);
+    assert_eq!(rolls_left(&world), 1, "60 s later: one roll");
+    assert_eq!(
+        world
+            .objects
+            .get_component::<NpcAi>(&minion)
+            .map(|ai| ai.next_chaos_millis),
+        Some(1_120_000),
+        "and the next check is another 60 s away"
+    );
+}

@@ -611,6 +611,17 @@ against a transcription of the CT_0 source.
   crit, shield, damage against its own defences), as in CT_0; the port used
   to copy the main target's result onto each.
 
+- **Classic leftovers found by the official-server comparison** (fixed to
+  CT_0, which matches official C4 on each): the exp/SP level-gap multiplier
+  is CT_0's `(5/6)^(diff − 5)` above +5 levels, not Classic's "4gameforum"
+  table; the party bonus ladder is CT_0's 1.0/1.30/1.39/1.50/1.54/1.58/1.63/
+  1.67; raid and grand bosses lose 15 % item-drop chance per level from +3
+  levels (none from +9); target switching follows CT_0 `thinkAttack` — grand
+  bosses on the HP curve after `GrandChaosTime` thinks, raid minions one time
+  in three every `MinionChaosTime` seconds, raid bosses and ordinary minions
+  never. Not adopted: CT_0's `MonsterExpMaxLevelDifference` (11) cut-off,
+  which the official server does not have.
+
 Not modelled: NPC shields (NPCs have no inventory), the summon spiritshot
 ×0.6 in NPC cast timing, a dual weapon's second-hit delay, the
 `ClassBalanceConfig` tables (all 1 on CT_0), `PVE_BOW_*` stats (no CT_0

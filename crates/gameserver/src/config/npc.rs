@@ -63,13 +63,11 @@ pub struct NpcConfig {
     pub aggro_distance_check_instances: bool,
     /// `AggroDistanceCheckRestoreLife` — heal to full HP/MP on returning home.
     pub aggro_distance_check_restore_life: bool,
-    /// `GrandChaosTime` / `MinionChaosTime` — how many think ticks a grand
-    /// boss or minion must spend in combat before `thinkAttack`'s target-chaos
-    /// block starts rolling to lunge at somebody other than whoever it is
-    /// currently on. The raid threshold (Classic `RaidChaosTime`) is not a
-    /// CT_0 key: CT_0 raids never shuffle, so it is `i32::MAX`.
-    pub raid_chaos_time: i32,
+    /// `GrandChaosTime`: think ticks a grand boss spends in combat before
+    /// `thinkAttack`'s target-chaos block starts rolling to switch target.
     pub grand_chaos_time: i32,
+    /// `MinionChaosTime`: seconds between a raid minion's target-switch
+    /// checks.
     pub minion_chaos_time: i32,
     /// Classic `VitalityConsumeByMob` / `VitalityConsumeByBoss` — the divisors
     /// in `Attackable.getVitalityPoints`, used only at level 85+. Not CT_0
@@ -194,7 +192,6 @@ impl Default for NpcConfig {
             aggro_distance_check_raid_range: 3000,
             aggro_distance_check_instances: false,
             aggro_distance_check_restore_life: true,
-            raid_chaos_time: 10,
             grand_chaos_time: 10,
             minion_chaos_time: 10,
             vitality_consume_by_mob: 2250,
@@ -270,9 +267,6 @@ impl NpcConfig {
                 "AggroDistanceCheckRestoreLife",
                 d.aggro_distance_check_restore_life,
             ),
-            // Not a CT_0 key: CT_0 `AttackableAI` gives raid bosses no chaos
-            // (only grand bosses and minions), so the threshold is never met.
-            raid_chaos_time: i32::MAX,
             grand_chaos_time: p.get_int("GrandChaosTime", 30),
             minion_chaos_time: p.get_int("MinionChaosTime", 60),
             // Not CT_0 keys (Classic vitality); Java's code defaults.

@@ -7,8 +7,6 @@ use crate::data::npc_data::AiType;
 use crate::game_loop::abnormal;
 use crate::game_loop::combat;
 use crate::game_loop::helpers::hp_fraction;
-use crate::game_loop::npc::minions::MinionOf;
-use crate::game_loop::npc::minions::Minions;
 use crate::game_loop::npc::npc_template;
 use crate::game_loop::space::position::region_cell_of;
 use crate::model::components::space::Position;
@@ -158,57 +156,58 @@ pub(super) fn archer_backs_off(world: &mut World, npc_oid: i32, target_oid: i32)
     true
 }
 
-/// `thinkAttack`'s "BOSS/Raid Minion Target Reconsider" block — the chaos
-/// timer that makes a raid stop tunnelling its tank and lunge at someone else.
-///
-/// The chance climbs as the boss loses HP, on three different curves, and each
-/// tier only starts rolling once `chaostime` has ticked past its config gate
-/// (`RaidChaosTime`/`GrandChaosTime`/`MinionChaosTime`, all 10 on this dist —
-/// i.e. ten thinks, ten seconds). A successful swap resets the counter and ends
-/// the think. Returns whether the think ends here.
-pub(super) fn raid_target_chaos(world: &mut World, npc_oid: i32) -> bool {
+/// CT_0 `thinkAttack`'s "BOSS/Raid Minion Target Reconsider" block: what
+/// makes a boss fight stop tunnelling the tank. A grand boss rolls on a curve
+/// that climbs as it loses HP once `GrandChaosTime` thinks have passed. A raid
+/// minion checks every `MinionChaosTime` seconds and switches one time in
+/// three (its first check only arms the timer). A raid boss itself never
+/// switches, and neither does an ordinary monster's minion: both were
+/// Classic rules. Returns whether the think ends here.
+pub(crate) fn raid_target_chaos(world: &mut World, npc_oid: i32) -> bool {
     let Some(template) = npc_template(world, npc_oid) else {
         return false;
     };
-    let (is_raid, is_grand) = (template.is_raid(), template.type_name == "GrandBoss");
-    let is_minion = world.objects.has_component::<MinionOf>(&npc_oid);
-    if !is_raid && !is_grand && !is_minion {
+    let is_grand = template.type_name == "GrandBoss";
+    let is_raid_minion = world
+        .objects
+        .has_component::<crate::game_loop::npc::minions::RaidMinion>(&npc_oid);
+    if !is_grand && !is_raid_minion {
         return false;
     }
 
-    let chaos_time = {
-        let Some(ai) = world.objects.get_component_mut::<NpcAi>(&npc_oid) else {
-            return false;
-        };
-        ai.chaos_time += 1;
-        ai.chaos_time
-    };
+    let now = world.now_millis();
     let hp_fraction = hp_fraction(world, npc_oid).unwrap_or(1.0);
-
     let cfg = &world.cfg.npc;
-    // Java's ladder: GrandBoss first only because `instanceof RaidBoss` is
-    // checked first and a GrandBoss is not a RaidBoss; the three arms are
-    // mutually exclusive.
-    let change = if is_grand && chaos_time > cfg.grand_chaos_time {
-        let chaos_rate = 100.0 - hp_fraction * 300.0;
-        (chaos_rate <= 10.0 && world.roll(100) <= 10)
-            || (chaos_rate > 10.0 && (world.roll(100) as f64) <= chaos_rate)
-    } else if is_raid && chaos_time > cfg.raid_chaos_time {
-        // `hasMinions() ? 200 : 100` — a boss with an escort shuffles sooner.
-        let multiplier = if world
-            .objects
-            .get_component::<Minions>(&npc_oid)
-            .is_some_and(|m| !m.0.is_empty())
-        {
-            200.0
-        } else {
-            100.0
-        };
-        (world.roll(100) as f64) <= 100.0 - hp_fraction * multiplier
-    } else if is_minion && chaos_time > cfg.minion_chaos_time {
-        (world.roll(100) as f64) <= 100.0 - hp_fraction * 200.0
-    } else {
+    let (grand_chaos_time, minion_chaos_millis) = (
+        cfg.grand_chaos_time,
+        i64::from(cfg.minion_chaos_time) * 1000,
+    );
+    let Some((chaos_time, next_chaos_millis)) = world
+        .objects
+        .get_component_mut::<NpcAi>(&npc_oid)
+        .map(|ai| {
+            ai.chaos_time += 1;
+            (ai.chaos_time, ai.next_chaos_millis)
+        })
+    else {
         return false;
+    };
+    let change = if is_grand {
+        if chaos_time > grand_chaos_time {
+            let chaos_rate = 100.0 - hp_fraction * 300.0;
+            (chaos_rate <= 10.0 && world.roll(100) <= 10)
+                || (chaos_rate > 10.0 && (world.roll(100) as f64) <= chaos_rate)
+        } else {
+            false
+        }
+    } else if now >= next_chaos_millis {
+        let change = next_chaos_millis > 0 && world.roll(3) == 0;
+        if let Some(ai) = world.objects.get_component_mut::<NpcAi>(&npc_oid) {
+            ai.next_chaos_millis = now + minion_chaos_millis;
+        }
+        change
+    } else {
+        false
     };
     if !change {
         return false;

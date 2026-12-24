@@ -198,10 +198,12 @@ pub struct NpcAi {
     /// launch/finish task carrying a stale seq is a cast that was aborted (or
     /// superseded) and no-ops. See [`crate::game_loop::skills::cast::live_cast`].
     pub cast_seq: u64,
-    /// `AttackableAI.chaostime`: thinks elapsed since the last raid/minion
-    /// target shuffle. Only raids, grand bosses and minions ever tick it — see
-    /// `thinkAttack`'s "BOSS/Raid Minion Target Reconsider" block.
+    /// `AttackableAI._chaosTime`: thinks elapsed since the last grand-boss
+    /// target shuffle (`thinkAttack`'s "BOSS/Raid Minion Target Reconsider").
     pub chaos_time: i32,
+    /// `AttackableAI._nextChaosTime`: when a raid minion may next roll for a
+    /// shuffle, in `World::now_millis` time; 0 until its first check.
+    pub next_chaos_millis: i64,
 }
 
 impl Default for NpcAi {
@@ -215,6 +217,7 @@ impl Default for NpcAi {
             last_social_tick: 0,
             cast_seq: 0,
             chaos_time: 0,
+            next_chaos_millis: 0,
         }
     }
 }

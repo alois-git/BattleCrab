@@ -316,9 +316,8 @@ use perception::{
     check_target, guard_aggro_scan, players_in_range_los, target_reconsider,
     target_reconsider_random,
 };
-use tactics::{
-    ai_type_of, archer_backs_off, movement_disabled, raid_target_chaos, shuffle_off_a_stacked_mob,
-};
+pub(crate) use tactics::raid_target_chaos;
+use tactics::{ai_type_of, archer_backs_off, movement_disabled, shuffle_off_a_stacked_mob};
 pub(crate) use think::seed_attack;
 use think::think;
 
