@@ -98,9 +98,10 @@ impl Party {
     }
 }
 
-/// `Party.BONUS_EXP_SP` — the party-size XP/SP bonus ladder (index =
-/// member count − 1, capped).
-pub const BONUS_EXP_SP: [f64; 9] = [1.0, 1.3, 1.35, 1.4, 1.55, 1.6, 1.7, 1.8, 2.0];
+/// CT_0 `Party.BONUS_EXP_SP` — the party-size XP/SP bonus ladder (index =
+/// member count − 1, capped, so a 9-member party keeps the 8-member 1.67).
+/// The official C4 server has the same values (and 1.72 for 9 members).
+pub const BONUS_EXP_SP: [f64; 8] = [1.0, 1.30, 1.39, 1.50, 1.54, 1.58, 1.63, 1.67];
 
 /// `getBaseExpSpBonus(membersCount)`.
 pub fn base_exp_sp_bonus(members_count: usize) -> f64 {
@@ -206,8 +207,9 @@ mod tests {
     fn bonus_ladder_matches_java() {
         assert_eq!(base_exp_sp_bonus(1), 1.0);
         assert_eq!(base_exp_sp_bonus(2), 1.3);
-        assert_eq!(base_exp_sp_bonus(9), 2.0);
-        assert_eq!(base_exp_sp_bonus(20), 2.0, "capped at the table end");
+        assert_eq!(base_exp_sp_bonus(3), 1.39);
+        assert_eq!(base_exp_sp_bonus(8), 1.67);
+        assert_eq!(base_exp_sp_bonus(9), 1.67, "capped at the table end");
         assert_eq!(exp_sp_bonus(1, 70.0), 1.0, "solo never gets the party rate");
         assert_eq!(exp_sp_bonus(2, 70.0), 1.3 * 70.0);
     }
