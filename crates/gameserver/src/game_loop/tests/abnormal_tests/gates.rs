@@ -125,21 +125,26 @@ fn the_passive_flag_pacifies_an_aggressive_monster() {
     );
 }
 
-/// CT_0 Aegis (316/318) raises `SHIELD_DEFENCE_ANGLE`, widening the blocked
-/// arc from 120°; an attacker outside the arc can never be blocked.
+/// Aegis (316/318) raises `SHIELD_DEFENCE_ANGLE`, widening the blocked
+/// 90° front arc; an attacker outside the arc can never be blocked.
 #[test]
 fn an_attacker_outside_the_shield_arc_is_never_blocked() {
-    use crate::model::formulas::physical::{SHIELD_NONE, SHIELD_SUCCEED, calc_shield_use};
+    use crate::model::formulas::physical::{
+        SHIELD_NONE, SHIELD_SUCCEED, ShieldAttack, calc_shield_use, outside_shield_arc,
+    };
+    let attack = ShieldAttack::AutoAttack { bow: false, crit: false };
     assert_eq!(
-        calc_shield_use(90.0, false, false, true, 10.0, 0, 0),
+        calc_shield_use(90.0, attack, true, 1.0, 0.0, 99.0),
         SHIELD_NONE,
         "outside the arc, no block"
     );
     assert_eq!(
-        calc_shield_use(90.0, false, false, false, 10.0, 0, 0),
+        calc_shield_use(90.0, attack, false, 1.0, 0.0, 99.0),
         SHIELD_SUCCEED,
         "inside it, the same roll blocks"
     );
+    assert!(outside_shield_arc(0.0, 180.0, 0.0), "from behind, out of arc");
+    assert!(!outside_shield_arc(0.0, 180.0, 360.0), "Aegis covers every side");
 }
 
 /// `isStayAfterDeath()` is **one getter over three tags** —

@@ -578,8 +578,7 @@ against a transcription of the CT_0 source.
   level-gap damage/land penalties (and their `NPC.ini` keys) are gone.
 - **Rolls** — `calcHitMiss`, `calcCrit` (skill `baseCritRate·10·STR`,
   auto-attack positional `CRITICAL_RATE`, defender `DEFENCE_CRITICAL_RATE`),
-  `calcShldUse` (`SHIELD_RATE`×DEX, 120°+`shieldDefAngle` arc, bow ×1.3, crit
-  ×3, `AltPerfectShieldBlockRate`), `calcBlowSuccess` (skill `<blowChance>` ×
+  the shield roll (official C4, not CT_0 — see below), `calcBlowSuccess` (skill `<blowChance>` ×
   DEX × side, `BLOW_RATE`), `calcPhysicalSkillEvasion` (`pSkillEvas`, never
   for magic or debuffs), `calcMagicSuccess`, `calcMagicAffected`,
   `calcEffectSuccess` (`<basicProperty>` as the target's base stat,
@@ -595,6 +594,22 @@ against a transcription of the CT_0 source.
   `DanceConsumeAdditionalMP` defaults to True; a static skill's MP cost takes
   the physical rate.
 - `EquipArmor` delegates to `ConditionUsingItemType`.
+
+- **Shield block — official C4 rules, a deliberate departure from CT_0.**
+  CT_0's `calcShldUse` compares the bearing and the heading without wrapping
+  at 360° (facing 10° with the attacker at 350° counted as "behind") and rolls
+  a flat 10 % perfect block on every in-arc hit, block or not. The official
+  server (`CAttackAction::CheckShieldDefense`, `CCreature::IsShieldDefend`)
+  blocks within 45° each side of the facing (16-bit angle math, so it wraps),
+  multiplies `SHIELD_RATE`×DEX by 3 against a bow and 3 on a crit (auto-attack),
+  3 against a fatal blow and 1 for other skills, and only turns a successful
+  block perfect, at `2 × DEX bonus` % (≈ 2 % at DEX 20, 2.4 % at DEX 40, which
+  matches what PTS-based servers document). `SHIELD_DEFENCE_ANGLE` (Aegis)
+  still widens the arc. `Player.ini`'s `AltPerfectShieldBlockRate` is no
+  longer read.
+- **Polearm sweep** — every swept target rolls its own `generateHit` (miss,
+  crit, shield, damage against its own defences), as in CT_0; the port used
+  to copy the main target's result onto each.
 
 Not modelled: NPC shields (NPCs have no inventory), the summon spiritshot
 ×0.6 in NPC cast timing, a dual weapon's second-hit delay, the

@@ -653,7 +653,7 @@ pub(crate) fn physical_attack(
         caster_oid,
         target_oid,
         ignore_shield_defence,
-        false,
+        crate::model::formulas::physical::ShieldAttack::Skill,
     );
     let crit = critical_chance > 0.0
         && crate::game_loop::combat::roll_crit(

@@ -291,18 +291,16 @@ pub(crate) fn shield_stats(world: &World, object_id: i32) -> (f64, f64) {
     (def, rate * world.data.stat_bonus.bonus(BaseStat::Dex, base.dex))
 }
 
-/// CT_0 `Formulas.calcShldUse(attacker, target, skill, sendSysMsg, crit)` —
-/// the whole roll against world state, messages included. `ignore_shield`
-/// is the skill's `<ignoreShld>`; `crit` triples the block rate (auto-attack
-/// crits). The block only covers an arc of `120 + SHIELD_DEFENCE_ANGLE`
-/// degrees centred on the defender's heading (Aegis adds 360: all sides);
-/// like Java, the bearing difference is not wrapped at 360.
+/// The shield roll against world state, messages included, following
+/// official C4 (`formulas::physical::calc_shield_use`): a 90° front arc
+/// (widened by Aegis' `SHIELD_DEFENCE_ANGLE`), and a perfect block only after
+/// a successful block. `ignore_shield` is the skill's `<ignoreShld>`.
 pub(crate) fn roll_shield(
     world: &mut World,
     attacker_oid: i32,
     target_oid: i32,
     ignore_shield: bool,
-    crit: bool,
+    attack: formulas::physical::ShieldAttack,
 ) -> u8 {
     if ignore_shield {
         return formulas::physical::SHIELD_NONE;
@@ -311,39 +309,37 @@ pub(crate) fn roll_shield(
     if rate <= 1e-6 {
         return formulas::physical::SHIELD_NONE;
     }
-    let degree_side = crate::game_loop::helpers::stat_value(
+    let extra_angle = crate::game_loop::helpers::stat_value(
         world,
         target_oid,
         crate::model::stats::Stat::ShieldDefenceAngle,
         0.0,
-    ) as i32
-        + 120;
+    );
     let out_of_arc = match (
         world.objects.get_component::<Position>(&attacker_oid),
         world.objects.get_component::<Position>(&target_oid),
     ) {
-        (Some(a), Some(t)) if degree_side < 360 => {
-            let mut bearing = ((a.y - t.y) as f64).atan2((a.x - t.x) as f64).to_degrees();
-            if bearing < 0.0 {
-                bearing += 360.0;
-            }
+        (Some(a), Some(t)) => {
+            let bearing = ((a.y - t.y) as f64).atan2((a.x - t.x) as f64).to_degrees();
             let facing = crate::game_loop::skills::affect::heading_to_degree(t.heading);
-            (bearing - facing).abs() > (degree_side / 2) as f64
+            formulas::physical::outside_shield_arc(facing, bearing, extra_angle)
         }
         _ => false,
     };
-    let bow = ranged::equipped_weapon_type(world, attacker_oid)
-        == Some(crate::data::item_data::kinds::WeaponType::Bow);
-    let perfect_rate = world.cfg.character.alt_perfect_shield_block_rate;
-    let (perfect_roll, rate_roll) = (world.roll(100), world.roll(100));
+    let dex_bonus = world
+        .objects
+        .get_component::<crate::model::components::stats::BaseStats>(&target_oid)
+        .map(|base| world.data.stat_bonus.bonus(BaseStat::Dex, base.dex))
+        .unwrap_or(1.0);
+    let block_roll = world.roll(10_000) as f64 / 100.0;
+    let perfect_roll = world.roll(10_000) as f64 / 100.0;
     let shield = formulas::physical::calc_shield_use(
         rate,
-        bow,
-        crit,
+        attack,
         out_of_arc,
-        perfect_rate,
+        dex_bonus,
+        block_roll,
         perfect_roll,
-        rate_roll,
     );
     match shield {
         formulas::physical::SHIELD_SUCCEED => crate::game_loop::helpers::send_sm_bare_to_player(

@@ -227,15 +227,15 @@ fn magical_attack_range_consults_the_shield() {
             pv.cur_cp = 0.0;
         }
     };
-    // Rolls: mcrit throwaway, the shield's perfect-block roll (CT_0
-    // `(100 - AltPerfectShieldBlockRate) < Rnd.get(100)`), its block-rate
-    // roll, then magic success (0 = passes → no failure path).
+    // Rolls: mcrit throwaway, the shield's block roll and its perfect-block
+    // roll (both in hundredths of a percent; the perfect block only counts
+    // after a block), then magic success (0 = passes → no failure path).
     zero_cp(&mut world);
-    let unblocked = hit_for(&mut world, victim, &nuke, &[999, 0, 99, 0]);
+    let unblocked = hit_for(&mut world, victim, &nuke, &[999, 9999, 0, 0]);
     zero_cp(&mut world);
-    let blocked = hit_for(&mut world, victim, &nuke, &[999, 0, 0, 0]);
+    let blocked = hit_for(&mut world, victim, &nuke, &[999, 0, 9999, 0]);
     zero_cp(&mut world);
-    let perfect = hit_for(&mut world, victim, &nuke, &[999, 99, 0, 0]);
+    let perfect = hit_for(&mut world, victim, &nuke, &[999, 0, 0, 0]);
 
     assert!(unblocked > 0.0, "the nuke lands unblocked ({unblocked})");
     assert!(

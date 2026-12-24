@@ -71,7 +71,13 @@ fn magic_damage(
         magic_shots_bonus,
         ..
     } = *ctx;
-    let shield = combat::roll_shield(world, caster_oid, target_oid, skill.ignore_shield, false);
+    let shield = combat::roll_shield(
+        world,
+        caster_oid,
+        target_oid,
+        skill.ignore_shield,
+        formulas::physical::ShieldAttack::Skill,
+    );
     if shield == formulas::physical::SHIELD_PERFECT {
         return 1.0;
     }
@@ -211,7 +217,7 @@ pub(super) fn magical_attack_mp(
         caster_oid,
         target_oid,
         skill.ignore_shield,
-        false,
+        formulas::physical::ShieldAttack::Skill,
     );
     let drain_crit = critical && mcrit;
     let target_max_mp = world
@@ -350,7 +356,13 @@ pub(super) fn blow(
         return;
     }
     let caster_name = effects::caster_display_name(world, caster_oid);
-    let shield = combat::roll_shield(world, caster_oid, target_oid, skill.ignore_shield, false);
+    let shield = combat::roll_shield(
+        world,
+        caster_oid,
+        target_oid,
+        skill.ignore_shield,
+        formulas::physical::ShieldAttack::Blow,
+    );
     let mut damage = if shield == formulas::physical::SHIELD_PERFECT {
         1.0
     } else {
@@ -1064,7 +1076,13 @@ pub(super) fn energy_attack(
     let shield = if ignore_shield_defence {
         formulas::physical::SHIELD_NONE
     } else {
-        combat::roll_shield(world, caster_oid, target_oid, false, false)
+        combat::roll_shield(
+            world,
+            caster_oid,
+            target_oid,
+            false,
+            formulas::physical::ShieldAttack::Skill,
+        )
     };
     let mut crit = false;
     let damage = if shield == formulas::physical::SHIELD_PERFECT {

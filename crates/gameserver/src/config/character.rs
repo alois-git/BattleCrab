@@ -132,9 +132,6 @@ pub struct CharacterConfig {
     pub random_respawn_in_town: bool,
     /// `AltPartyMaxMembers` (9 on this dist, Java default 7).
     pub alt_party_max_members: usize,
-    /// CT_0 `AltPerfectShieldBlockRate` (10): the percent chance of a
-    /// perfect shield block (`Formulas.calcShldUse`).
-    pub alt_perfect_shield_block_rate: f64,
     /// `AltLeavePartyLeader`: leader leaving transfers lead instead of
     /// disbanding (True on this dist).
     pub alt_leave_party_leader: bool,
@@ -714,7 +711,6 @@ impl Default for CharacterConfig {
             peace_zone_death_no_penalty: true,
             random_respawn_in_town: true,
             alt_party_max_members: 7,
-            alt_perfect_shield_block_rate: 10.0,
             alt_leave_party_leader: false,
             // Java `Config` defaults: vitality off, but full points when it is
             // switched on.
@@ -1029,7 +1025,6 @@ impl CharacterConfig {
             random_respawn_in_town: p
                 .get_bool("RandomRespawnInTownEnabled", d.random_respawn_in_town),
             alt_party_max_members: p.get_int("AltPartyMaxMembers", 9).max(2) as usize,
-            alt_perfect_shield_block_rate: f64::from(p.get_int("AltPerfectShieldBlockRate", 10)),
             alt_leave_party_leader: p.get_bool("AltLeavePartyLeader", true),
             petitioning_allowed: p.get_bool("PetitioningAllowed", d.petitioning_allowed),
             max_petitions_per_player: p
