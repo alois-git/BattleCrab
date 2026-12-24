@@ -1338,7 +1338,7 @@ fn magic_success_and_affected_match_java_across_the_grid() {
 }
 
 #[test]
-fn effect_land_rate_matches_java_across_the_grid() {
+fn effect_land_rate_matches_java_with_the_level_gap_capped() {
     let mut cases = 0usize;
     for &magic_level in &[-1, 0, 20, 40, 66, 80] {
         for &activate_rate in &[-1, 0, 30, 60, 99, 100] {
@@ -1367,10 +1367,24 @@ fn effect_land_rate_matches_java_across_the_grid() {
                                             bounds: LandRateBounds { min, max },
                                         },
                                     );
+                                    // The official server caps the level-gap term at
+                                    // 0 (see `calc_effect_land_rate`); where Java's term
+                                    // is positive, compare with the term dropped.
+                                    let effective_level = if magic_level <= -1 {
+                                        target_level + 3
+                                    } else {
+                                        magic_level
+                                    };
+                                    let capped_bonus_rate =
+                                        if effective_level - target_level + 3 > 0 {
+                                            0
+                                        } else {
+                                            lvl_bonus_rate
+                                        };
                                     let theirs = java::effect_rate(
                                         magic_level,
                                         activate_rate,
-                                        lvl_bonus_rate,
+                                        capped_bonus_rate,
                                         has_basic_property,
                                         target_level,
                                         target_base_stat,

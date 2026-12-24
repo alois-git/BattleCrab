@@ -610,6 +610,23 @@ against a transcription of the CT_0 source.
 - **Polearm sweep** — every swept target rolls its own `generateHit` (miss,
   crit, shield, damage against its own defences), as in CT_0; the port used
   to copy the main target's result onto each.
+- **Heal without a spiritshot — official rule, a departure from CT_0.**
+  CT_0's `Heal.instant` reaches its last `else` with no shot charged and
+  doubles √MAtk there, and gives a summon the shot bonus with no shot. The
+  official server (`CSkillEffect_i_heal`) multiplies √MAtk only for a charged
+  shot (×2 spiritshot, ×4 blessed); without one the heal adds plain √MAtk.
+- **Debuff land rate: the level gap is capped at 0 — official rule, a
+  departure from CT_0.** `calcEffectSuccess` adds
+  `(magicLevel − targetLevel + 3) × lvlBonusRate` uncapped, a bonus against
+  lower-level targets (and +3 × rate at equal level). The official server
+  (`CSkillInfo::ActivateSkill`) caps the term at 0, so the gap only lowers the
+  chance. Its other constants are CT_0's; its 95 % ceiling is not adopted.
+- **Fan AoE angle wraps at 360°** (current CT_0 `Fan.java` and the official
+  server; the CT_0 version first ported did not). Summons' hits on a player
+  land on CP first (CT_0 `attacker.isPlayable()`; summons are NPC objects
+  here, so the port's object-id test missed them), and a monster's HP drain
+  heals from the HP it took (CT_0's `isPlayable()` CP condition in
+  `HpDrain`; the drain is also capped at the HP the target had).
 
 - **Classic leftovers found by the official-server comparison** (fixed to
   CT_0, which matches official C4 on each): the exp/SP level-gap multiplier

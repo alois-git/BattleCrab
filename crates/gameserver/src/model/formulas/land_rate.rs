@@ -116,9 +116,11 @@ pub fn calc_effect_land_rate(i: &EffectSuccess) -> f64 {
     } else {
         i.magic_level
     };
-    let base_mod =
-        ((((magic_level - i.target_level) + 3) * i.lvl_bonus_rate) + i.activate_rate) as f64 + 30.0
-            - i.target_base_stat as f64;
+    // The level gap only ever lowers the chance: the official server caps
+    // `magicLevel − targetLevel + 3` at 0, so a high-level skill gets no bonus
+    // against a low-level target. The Java above leaves it uncapped.
+    let level_gap_term = ((magic_level - i.target_level) + 3).min(0) * i.lvl_bonus_rate;
+    let base_mod = (level_gap_term + i.activate_rate) as f64 + 30.0 - i.target_base_stat as f64;
     let buff_debuff_mod = 1.0 + (i.vuln / 100.0);
     let rate = base_mod * i.element_mod * i.trait_mod * i.m_atk_mod * buff_debuff_mod;
     if i.trait_mod > 0.0 {
@@ -231,15 +233,29 @@ mod tests {
         }
     }
 
-    /// `((40 − 40 + 3)·2 + 50) + 30 − MEN 25 = 61`.
+    /// `(min(0, 40 − 40 + 3)·2 + 50) + 30 − MEN 25 = 55`.
     #[test]
     fn effect_land_rate_subtracts_the_basic_property_stat() {
-        assert!((calc_effect_land_rate(&input(50, 40, 25)) - 61.0).abs() < 1e-9);
-        assert!((calc_effect_land_rate(&input(50, 40, 40)) - 46.0).abs() < 1e-9);
+        assert!((calc_effect_land_rate(&input(50, 40, 25)) - 55.0).abs() < 1e-9);
+        assert!((calc_effect_land_rate(&input(50, 40, 40)) - 40.0).abs() < 1e-9);
         // Unmodified vuln stat reads 1 → ×1.01.
         let mut v = input(50, 40, 25);
         v.vuln = 1.0;
-        assert!((calc_effect_land_rate(&v) - 61.0 * 1.01).abs() < 1e-9);
+        assert!((calc_effect_land_rate(&v) - 55.0 * 1.01).abs() < 1e-9);
+    }
+
+    /// The level gap lowers the chance against a higher-level target and
+    /// never raises it against a lower-level one.
+    #[test]
+    fn the_level_gap_only_ever_lowers_the_land_rate() {
+        let same = calc_effect_land_rate(&input(50, 40, 25));
+        assert_eq!(
+            calc_effect_land_rate(&input(50, 10, 25)),
+            same,
+            "no bonus vs level 10"
+        );
+        // 40 − 50 + 3 = −7 levels, ×2 = −14.
+        assert!((calc_effect_land_rate(&input(50, 50, 25)) - (same - 14.0)).abs() < 1e-9);
     }
 
     #[test]
@@ -254,7 +270,9 @@ mod tests {
         immune.bounds.min = 10.0;
         immune.trait_mod = 0.0;
         assert_eq!(calc_effect_land_rate(&immune), 0.0);
-        assert_eq!(calc_effect_land_rate(&input(50, 10, 0)), 90.0);
+        let mut high = input(50, 10, 0);
+        high.activate_rate = 99;
+        assert_eq!(calc_effect_land_rate(&high), 90.0);
     }
 
     #[test]
