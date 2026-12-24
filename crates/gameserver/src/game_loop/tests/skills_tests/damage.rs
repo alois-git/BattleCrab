@@ -457,6 +457,63 @@ fn vampiric_touch_deals_damage_and_heals_caster() {
     );
 }
 
+/// A monster's Vampiric Touch on a player goes straight to HP (monster damage
+/// skips CP), so the monster heals from the full hit even while the player
+/// still has CP.
+#[test]
+fn a_monsters_drain_heals_it_even_when_the_player_has_cp() {
+    use crate::game_loop;
+    use model::components::stats::{PlayerVitals, Vitals};
+
+    let (mut world, _db_rx, _link_rx) = combat_test_world();
+    let _rx = ingame_caster(&mut world, 1, 3001, 0, 0);
+    let npc_oid = NPC_OID + 15;
+    let (npc, extra) = model::npc::Npc::for_test(npc_oid, 40001, 40, 0, 0, 1_000_000, 30);
+    world
+        .npc_regions
+        .entry(extra.1.0)
+        .or_default()
+        .push(npc_oid);
+    world.objects.spawn(npc_oid, (npc, extra));
+    let cs = game_loop::npc::npc_combat_stats(
+        world.data.npc_data.get(40001).unwrap(),
+        &world.data.stat_bonus,
+    );
+    world.objects.add_components(&npc_oid, cs);
+    world
+        .objects
+        .get_component_mut::<Vitals>(&npc_oid)
+        .unwrap()
+        .cur_hp = 1.0;
+    {
+        let v = world.objects.get_component_mut::<Vitals>(&3001).unwrap();
+        v.max_hp = 100_000;
+        v.cur_hp = 100_000.0;
+    }
+    world
+        .objects
+        .get_component_mut::<PlayerVitals>(&3001)
+        .unwrap()
+        .cur_cp = 100_000.0;
+
+    let skill = world
+        .data
+        .skill_data
+        .get(1147, 1)
+        .expect("Vampiric Touch")
+        .clone();
+    world.force_rolls([999_999, 0]);
+    effects::apply_skill_effects(&mut world, npc_oid, 3001, &skill);
+
+    let dmg = 100_000.0 - world.objects.get_component::<Vitals>(&3001).unwrap().cur_hp;
+    assert!(dmg > 0.0, "the hit went to HP, not CP");
+    let healed = nvit(&world, npc_oid).cur_hp - 1.0;
+    assert!(
+        (healed - 0.40 * dmg).abs() < 1.0,
+        "the monster healed {healed}, expected 40% of {dmg}"
+    );
+}
+
 /// G19 `HealPercent` effect: "Revival" (181, real dist data — a self-target,
 /// 100%-power heal) restores HP on cast. Before this slice every
 /// `HealPercent` skill — including the priest staples Miracle, Benediction,

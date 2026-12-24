@@ -592,31 +592,26 @@ pub(super) fn hp_drain(
     let caster_name = effects::caster_display_name(world, caster_oid);
     let damage = magic_damage(world, ctx, skill, power, true);
 
-    // `HpDrain.instant()`: the drained HP is what's actually removed
-    // — CP absorbs first (player targets only; NPCs have no CP),
-    // then it's clamped to the target's remaining HP. Java reads both
-    // as truncated ints, pre-damage.
+    // `HpDrain.instant()`: the caster heals from the HP the target actually
+    // loses (Java reads both as truncated ints, pre-damage). CP soaks the hit
+    // first only when the caster is playable, as in the damage routine: a
+    // monster's drain goes straight to HP, so it heals from the full hit.
+    // Either way the drain can't exceed the HP the target had left.
     let cur_hp = world
         .objects
         .get_component::<Vitals>(&target_oid)
         .map(|v| v.cur_hp.floor())
         .unwrap_or(0.0);
-    let cur_cp = world
-        .objects
-        .get_component::<crate::model::components::stats::PlayerVitals>(&target_oid)
-        .map(|v| v.cur_cp.floor())
-        .unwrap_or(0.0);
-    let drain = if cur_cp > 0.0 {
-        if damage < cur_cp {
-            0.0
-        } else {
-            damage - cur_cp
-        }
-    } else if damage > cur_hp {
-        cur_hp
+    let cp_soak = if helpers::is_playable(world, caster_oid) {
+        world
+            .objects
+            .get_component::<crate::model::components::stats::PlayerVitals>(&target_oid)
+            .map(|v| v.cur_cp.floor())
+            .unwrap_or(0.0)
     } else {
-        damage
+        0.0
     };
+    let drain = (damage - cp_soak).clamp(0.0, cur_hp);
     // Heal the caster by `percentage`% of the drain, overheal-clamped.
     let heal = (percentage / 100.0) * drain;
     if heal > 0.0 {

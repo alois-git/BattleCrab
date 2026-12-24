@@ -554,7 +554,9 @@ pub(crate) fn player_receive_damage_ex(
         }
         crate::game_loop::character::sit_stand::stand_up(world, player_oid);
     }
-    let attacker_is_playable = !is_npc_oid(attacker_oid);
+    // Summons are NPC objects here, so "playable" can't be read off the
+    // object id: a servitor's or pet's hit lands on CP first too.
+    let attacker_is_playable = helpers::is_playable(world, attacker_oid);
     // `PlayerStatus.reduceHp` wraps its whole attacker-aware block — the CP
     // absorb *and* the `C1_HAS_RECEIVED_S3_DAMAGE_FROM_C2` line — in
     // `if ((attacker != null) && (attacker != getActiveChar()))`. Damage you

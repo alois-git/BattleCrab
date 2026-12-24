@@ -644,3 +644,38 @@ fn pvp_flag_durations_follow_the_config() {
         "against a flagged target it is PvPVsPvPTime"
     );
 }
+
+/// A servitor's hit on a player lands on CP first, as a player's would: the
+/// servitor is an NPC object, but it is playable.
+#[test]
+fn a_servitors_hit_on_a_player_lands_on_cp_first() {
+    use crate::model::components::stats::{PlayerVitals, Vitals};
+    let (mut world, _db, _l) = combat_test_world();
+    two_players(&mut world);
+    let servitor = spawn_test_servitor(&mut world, KILLER);
+    world
+        .objects
+        .get_component_mut::<PlayerVitals>(&VICTIM)
+        .unwrap()
+        .cur_cp = 500.0;
+    let hp_before = world
+        .objects
+        .get_component::<Vitals>(&VICTIM)
+        .unwrap()
+        .cur_hp;
+
+    crate::game_loop::combat::player_receive_damage_ex(&mut world, VICTIM, servitor, 100.0, false);
+
+    let cp = world
+        .objects
+        .get_component::<PlayerVitals>(&VICTIM)
+        .unwrap()
+        .cur_cp;
+    let hp = world
+        .objects
+        .get_component::<Vitals>(&VICTIM)
+        .unwrap()
+        .cur_hp;
+    assert_eq!(cp, 400.0, "CP took the hit");
+    assert_eq!(hp, hp_before, "HP untouched");
+}
