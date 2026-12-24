@@ -1,21 +1,27 @@
 //! Formulas that scale a result by the level gap or the config multipliers
 //! rather than by combat stats, plus `calcAtkBreak`.
 
-/// `Attackable.calculateExpAndSp`'s level-gap multiplier (the
-/// "4gameforum" table): full reward through +2 levels above the mob,
-/// tapering to 5% at +10 and beyond.
+/// CT_0 `Attackable.calculateExpAndSp`'s level-gap multiplier: full exp and
+/// SP up to 5 levels above the mob, then ÷1.2 per further level (+6 → 0.83,
+/// +10 → 0.40). The official C4 server uses the same curve
+/// (`(5/6)^(diff − 5)`). No penalty when the mob is the higher one.
 pub fn exp_sp_level_gap_multiplier(attacker_level: i32, npc_level: i32) -> f64 {
-    match attacker_level - npc_level {
-        i32::MIN..=2 => 1.0,
-        3 => 0.97,
-        4 => 0.80,
-        5 => 0.61,
-        6 => 0.37,
-        7 => 0.22,
-        8 => 0.13,
-        9 => 0.08,
-        _ => 0.05,
+    let levels_above = attacker_level - npc_level;
+    if levels_above > 5 {
+        (5.0f64 / 6.0).powi(levels_above - 5)
+    } else {
+        1.0
     }
+}
+
+/// CT_0 `NpcTemplate.calculateDrops`' raid item-drop chance, in percent: a
+/// raid or grand boss loses 15 % per level once the killer is 3 or more levels
+/// above it, so nothing drops from 9 levels above. The official C4 server
+/// uses the same rule. Ordinary monsters use the `DropItem*LevelDifference`
+/// curve instead.
+pub fn raid_item_drop_gap_chance(killer_level: i32, boss_level: i32) -> f64 {
+    let levels_above = (killer_level - boss_level) as f64;
+    (100.0 - 15.0 * (levels_above - 2.0)).clamp(0.0, 100.0)
 }
 
 /// `Util.map(value, min, max, targetMin, targetMax)` with the clamping Java's
@@ -58,14 +64,25 @@ pub fn calc_atk_break(
 mod tests {
     use super::*;
 
-    /// The level-gap XP table: full through +2, tapering to 5%.
+    /// Full exp up to +5 levels above the mob, then ÷1.2 per level.
     #[test]
-    fn exp_gap_table() {
+    fn exp_gap_multiplier() {
         assert_eq!(exp_sp_level_gap_multiplier(10, 20), 1.0);
-        assert_eq!(exp_sp_level_gap_multiplier(12, 10), 1.0);
-        assert_eq!(exp_sp_level_gap_multiplier(13, 10), 0.97);
-        assert_eq!(exp_sp_level_gap_multiplier(19, 10), 0.08);
-        assert_eq!(exp_sp_level_gap_multiplier(40, 10), 0.05);
+        assert_eq!(exp_sp_level_gap_multiplier(15, 10), 1.0);
+        assert!((exp_sp_level_gap_multiplier(16, 10) - 5.0 / 6.0).abs() < 1e-12);
+        assert!((exp_sp_level_gap_multiplier(20, 10) - 0.401_877).abs() < 1e-6);
+    }
+
+    /// Raid bosses: full chance up to +2 levels, −15 % per level after, none
+    /// from +9.
+    #[test]
+    fn raid_item_drop_gap_chance_falls_15_percent_a_level() {
+        assert_eq!(raid_item_drop_gap_chance(30, 40), 100.0);
+        assert_eq!(raid_item_drop_gap_chance(42, 40), 100.0);
+        assert_eq!(raid_item_drop_gap_chance(43, 40), 85.0);
+        assert_eq!(raid_item_drop_gap_chance(48, 40), 10.0);
+        assert_eq!(raid_item_drop_gap_chance(49, 40), 0.0);
+        assert_eq!(raid_item_drop_gap_chance(60, 40), 0.0);
     }
 
     /// `Util.map` with constrain: the drop level-gap scaling from 100% at

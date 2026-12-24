@@ -827,14 +827,18 @@ fn drop_ctx(
         r.drop_adena_min_level_gap_chance,
         100.0,
     );
-    let item_gap_chance = formulas::progression::map_range(
-        level_diff,
-        -(r.drop_item_max_level_difference as f64),
-        -(r.drop_item_min_level_difference as f64),
-        r.drop_item_min_level_gap_chance,
-        100.0,
-    );
     let is_raid = t.is_raid();
+    let item_gap_chance = if is_raid {
+        formulas::progression::raid_item_drop_gap_chance(killer_level, t.level)
+    } else {
+        formulas::progression::map_range(
+            level_diff,
+            -(r.drop_item_max_level_difference as f64),
+            -(r.drop_item_min_level_difference as f64),
+            r.drop_item_min_level_gap_chance,
+            100.0,
+        )
+    };
     let ctx = DropCtx {
         killer_level,
         victim_level: t.level,
