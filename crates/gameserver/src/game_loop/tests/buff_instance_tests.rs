@@ -3,11 +3,14 @@
 //! the same abnormal-type stacking as players (`EffectList.addActive`).
 
 use super::*;
-use crate::game_loop::skills::effects::{dot_tick_damage, handle_buff_expire};
+use crate::game_loop::skills::effects::{
+    calc_general_trait_bonus, dot_tick_damage, handle_buff_expire,
+};
 use crate::game_loop::skills::skill_by_id;
 use crate::model::skill::Skill;
 use crate::model::skill::effects::SkillEffect;
 use crate::model::skill::target::{OperateType, TargetType};
+use crate::model::skill::traits::TraitType;
 
 const CASTER: i32 = 2001;
 const CID: u32 = 1;
@@ -275,5 +278,144 @@ fn toggling_off_and_on_within_one_interval_pays_a_single_upkeep() {
         mp_before - pvit(&world, CASTER).cur_mp,
         per_tick,
         "one upkeep drain",
+    );
+}
+
+// ---------------------------------------------------------------------------
+// A displaced buff is removed in full (CT_0 `EffectList.addActive` → `remove`)
+// ---------------------------------------------------------------------------
+
+const SHOCK_GUARD: i32 = 9710;
+const SLEEP_GUARD: i32 = 9711;
+const SHOCK_RESIST: f64 = 0.30;
+
+/// A buff whose only effect is a `DefenceTrait`: it lives outside the stat
+/// maps, so only its `onExit` takes it off again.
+fn trait_skill(id: i32, level: i32, abnormal_type: &str, trait_type: TraitType) -> Skill {
+    Skill {
+        id,
+        level,
+        name: format!("T{id}"),
+        operate_type: OperateType::Active,
+        target_type: TargetType::Target,
+        magic_type: 1,
+        abnormal_time: 600,
+        abnormal_level: level,
+        abnormal_type: abnormal_type.to_string(),
+        activate_rate: -1,
+        effects: vec![SkillEffect::DefenceTrait {
+            traits: vec![(trait_type, SHOCK_RESIST)],
+        }],
+        ..Default::default()
+    }
+}
+
+/// `1 - resistance`: 1.0 when the target has no resistance to `trait_type`.
+fn trait_bonus(world: &World, target: i32, trait_type: TraitType) -> f64 {
+    calc_general_trait_bonus(world, CASTER, target, trait_type, false)
+}
+
+fn register_guards(world: &mut World, shock_type: &str, sleep_type: &str) {
+    world.data.skill_data.insert_for_test(trait_skill(
+        SHOCK_GUARD,
+        1,
+        shock_type,
+        TraitType::Shock,
+    ));
+    world.data.skill_data.insert_for_test(trait_skill(
+        SLEEP_GUARD,
+        2,
+        sleep_type,
+        TraitType::Sleep,
+    ));
+}
+
+#[test]
+fn a_buff_replaced_by_another_skill_of_its_type_takes_its_trait_with_it_on_a_player() {
+    let (mut world, _db, _l) = cast_test_world();
+    register_guards(&mut world, "GUARD_TEST", "GUARD_TEST");
+    let _out = ingame_caster(&mut world, CID, CASTER, 0, 0);
+
+    cast(&mut world, CASTER, CASTER, SHOCK_GUARD, 1);
+    assert_close(
+        trait_bonus(&world, CASTER, TraitType::Shock),
+        1.0 - SHOCK_RESIST,
+        "the shock resistance is up",
+    );
+
+    cast(&mut world, CASTER, CASTER, SLEEP_GUARD, 2);
+    assert_eq!(buff_levels(&world, CASTER), vec![(SLEEP_GUARD, 2)]);
+    assert_close(
+        trait_bonus(&world, CASTER, TraitType::Shock),
+        1.0,
+        "the replaced buff's resistance left with it",
+    );
+    assert_close(
+        trait_bonus(&world, CASTER, TraitType::Sleep),
+        1.0 - SHOCK_RESIST,
+        "the new buff's resistance is up",
+    );
+}
+
+#[test]
+fn a_buff_replaced_by_another_skill_of_its_type_takes_its_trait_with_it_on_a_mob() {
+    let (mut world, _db, _l) = mob_world();
+    register_guards(&mut world, "GUARD_TEST", "GUARD_TEST");
+
+    cast(&mut world, CASTER, MOB, SHOCK_GUARD, 1);
+    cast(&mut world, CASTER, MOB, SLEEP_GUARD, 2);
+    assert_eq!(buff_levels(&world, MOB), vec![(SLEEP_GUARD, 2)]);
+    assert_close(
+        trait_bonus(&world, MOB, TraitType::Shock),
+        1.0,
+        "the replaced buff's resistance left with it",
+    );
+    assert_close(
+        trait_bonus(&world, MOB, TraitType::Sleep),
+        1.0 - SHOCK_RESIST,
+        "the new buff's resistance is up",
+    );
+}
+
+#[test]
+fn recasting_the_same_trait_buff_leaves_one_resistance() {
+    let (mut world, _db, _l) = cast_test_world();
+    register_guards(&mut world, "GUARD_TEST", "OTHER_GUARD_TEST");
+    let _out = ingame_caster(&mut world, CID, CASTER, 0, 0);
+
+    cast(&mut world, CASTER, CASTER, SHOCK_GUARD, 1);
+    cast(&mut world, CASTER, CASTER, SHOCK_GUARD, 1);
+    assert_close(
+        trait_bonus(&world, CASTER, TraitType::Shock),
+        1.0 - SHOCK_RESIST,
+        "one buff, one resistance",
+    );
+
+    handle_buff_expire(&mut world, CASTER, SHOCK_GUARD);
+    assert_close(
+        trait_bonus(&world, CASTER, TraitType::Shock),
+        1.0,
+        "nothing is left once it expires",
+    );
+}
+
+#[test]
+fn a_buff_pushed_out_by_the_slot_cap_takes_its_trait_with_it() {
+    let (mut world, _db, _l) = cast_test_world();
+    world.data.combat_caps.max_buff_count = 1;
+    register_guards(&mut world, "GUARD_TEST", "OTHER_GUARD_TEST");
+    let _out = ingame_caster(&mut world, CID, CASTER, 0, 0);
+
+    cast(&mut world, CASTER, CASTER, SHOCK_GUARD, 1);
+    cast(&mut world, CASTER, CASTER, SLEEP_GUARD, 2);
+    assert_eq!(
+        buff_levels(&world, CASTER),
+        vec![(SLEEP_GUARD, 2)],
+        "the cap of 1 pushed the oldest buff out"
+    );
+    assert_close(
+        trait_bonus(&world, CASTER, TraitType::Shock),
+        1.0,
+        "the pushed-out buff's resistance left with it",
     );
 }

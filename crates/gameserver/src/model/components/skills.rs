@@ -131,4 +131,36 @@ impl Buffs {
         self.0.remove(i);
         true
     }
+
+    /// The skill ids of the buffs a landing buff pushes out, in the order Java
+    /// `EffectList.addActive` removes them: the one holding its slot, then the
+    /// oldest of its pool for as long as that pool is full (`pool_cap`, from
+    /// [`crate::model::player_buffs::buff_pool_cap`]). Call it only for a buff
+    /// that is not refused.
+    ///
+    /// Example: with a cap of 2 and `[Might, Shield]` up, a level-3 Might
+    /// displaces `[Might]` (its slot frees one place), while Haste displaces
+    /// `[Might]` as the oldest.
+    pub fn displaced_by(
+        &self,
+        skill_id: i32,
+        abnormal_type: &str,
+        slot: crate::model::skill::BuffSlot,
+        pool_cap: Option<i32>,
+    ) -> Vec<i32> {
+        let holder = self.slot_holder(skill_id, abnormal_type);
+        let mut displaced: Vec<i32> = holder.map(|i| self.0[i].skill_id).into_iter().collect();
+        if let Some(cap) = pool_cap.filter(|cap| *cap > 0) {
+            let pool: Vec<i32> = self
+                .0
+                .iter()
+                .enumerate()
+                .filter(|&(i, held)| held.slot == slot && !held.passive && Some(i) != holder)
+                .map(|(_, held)| held.skill_id)
+                .collect();
+            let over_cap = (pool.len() as i32 - cap + 1).max(0) as usize;
+            displaced.extend(pool.into_iter().take(over_cap));
+        }
+        displaced
+    }
 }

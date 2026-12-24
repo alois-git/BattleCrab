@@ -12,6 +12,20 @@ use super::skill::active_buff::ActiveBuff;
 use super::stat_finalize::apply_modifier;
 use super::stats::Stat;
 
+/// How many buffs of `slot`'s pool a player can hold (`MaxBuffAmount` /
+/// `MaxDanceAmount`), or `None` for an uncapped pool. `EnlargeAbnormalSlot`
+/// (Divine Inspiration 1405) raises the *good buff* cap only — Java's
+/// `setMaxBuffCount`, which `EffectList` reads for the buff pool and never for
+/// dances (G34 S4).
+pub fn buff_pool_cap(data: &GameData, mods: &StatModifiers, slot: BuffSlot) -> Option<i32> {
+    let bonus_slots = mods.add.get(&Stat::MaxBuffSlots).copied().unwrap_or(0.0) as i32;
+    match slot {
+        BuffSlot::Buff => Some(data.combat_caps.max_buff_count + bonus_slots),
+        BuffSlot::Dance => Some(data.combat_caps.max_dance_count),
+        BuffSlot::Uncapped => None,
+    }
+}
+
 impl Player {
     /// Land a buff, applying Java `EffectList.addActive`'s stacking and the
     /// `MaxBuffAmount`/`MaxDanceAmount` slot caps, then recompute. Returns
@@ -46,22 +60,13 @@ impl Player {
 
         // Slot count cap: drop the oldest same-pool buff until this one fits
         // (Java removes the oldest in-use buff of the exceeding category).
-        // `EnlargeAbnormalSlot` (Divine Inspiration 1405) raises the *good
-        // buff* cap only — Java's `setMaxBuffCount`, which `EffectList` reads
-        // for the buff pool and never for dances (G34 S4).
-        let bonus_slots = mods.add.get(&Stat::MaxBuffSlots).copied().unwrap_or(0.0) as i32;
-        let cap = match buff.slot {
-            BuffSlot::Buff => Some(data.combat_caps.max_buff_count + bonus_slots),
-            BuffSlot::Dance => Some(data.combat_caps.max_dance_count),
-            BuffSlot::Uncapped => None,
-        };
-        if let Some(cap) = cap.filter(|c| *c > 0) {
-            while buffs.0.iter().filter(|b| b.slot == buff.slot).count() as i32 >= cap {
-                let Some(oldest) = buffs.0.iter().position(|b| b.slot == buff.slot) else {
-                    break;
-                };
-                buffs.0.remove(oldest);
-            }
+        // `apply_continuous_effects` has already expired these through
+        // `handle_buff_expire`, so their `onExit` side effects ran; this only
+        // catches a caller that lands a buff directly.
+        let pool_cap = buff_pool_cap(data, mods, buff.slot);
+        for skill_id in buffs.displaced_by(buff.skill_id, &buff.abnormal_type, buff.slot, pool_cap)
+        {
+            buffs.0.retain(|b| b.skill_id != skill_id);
         }
 
         buffs.0.push(buff);

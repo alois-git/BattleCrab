@@ -8,6 +8,7 @@ use super::calc_skill_mastery;
 use super::creature_level;
 use super::creature_name;
 use super::expire_buffs_where;
+use super::handle_buff_expire;
 use super::merge_attack_traits;
 use super::merge_defence_traits;
 use super::merge_skill_rates;
@@ -18,6 +19,7 @@ use crate::game_loop::space::position::maybe_position;
 use crate::game_loop::{helpers, skills};
 
 use crate::model::components::skills::Buffs;
+use crate::model::components::stats::StatModifiers;
 use crate::model::formulas;
 use crate::model::skill::Skill;
 use crate::model::skill::abnormal::abnormal_type_client_id;
@@ -206,6 +208,29 @@ pub(crate) fn apply_continuous_effects(
         .is_some_and(|b| b.refuses(skill.id, &skill.abnormal_type, skill.abnormal_level));
     if outranked {
         return false;
+    }
+    // `EffectList.addActive` then removes what the buff pushes out, its slot
+    // holder and the oldest of a full pool, through the full `remove`: their
+    // `onExit` (traits, Grow, skill rates…) and END-scope skills run before
+    // this buff's `onStart`. Landing them by dropping the row instead left
+    // those side effects on the bearer for good.
+    let pool_cap = if crate::game_loop::combat::is_npc_oid(target_oid) {
+        None
+    } else {
+        world
+            .objects
+            .get_component::<StatModifiers>(&target_oid)
+            .and_then(|mods| {
+                crate::model::player_buffs::buff_pool_cap(&world.data, mods, skill.buff_slot())
+            })
+    };
+    let displaced = world
+        .objects
+        .get_component::<Buffs>(&target_oid)
+        .map(|b| b.displaced_by(skill.id, &skill.abnormal_type, skill.buff_slot(), pool_cap))
+        .unwrap_or_default();
+    for skill_id in displaced {
+        handle_buff_expire(world, target_oid, skill_id);
     }
 
     // `CallSkillOnActionTime.onStart`: strip whatever the bearer holds of the
