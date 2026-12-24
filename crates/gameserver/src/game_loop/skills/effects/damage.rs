@@ -404,27 +404,23 @@ pub(crate) fn apply_skill_damage(
     world.quest_attack_skill = None;
 }
 
-/// Land a buff on an NPC: store it (a re-cast of the same skill replaces the
-/// old instance, like `EffectList`'s per-skill slot), recompute its stats, and
-/// refresh the buff row in the target window of anyone watching it.
-pub(crate) fn apply_buff_to_npc(
-    world: &mut World,
-    target_oid: i32,
-    buff: ActiveBuff,
-    skill_id: i32,
-) {
-    match world
+/// Land a buff on an NPC under the same abnormal-type stacking as a player
+/// (`Buffs::make_room_for`), recompute its stats, and refresh the buff row in
+/// the target window of anyone watching it. Returns whether the buff landed.
+pub(crate) fn apply_buff_to_npc(world: &mut World, target_oid: i32, buff: ActiveBuff) -> bool {
+    let Some(buffs) = world
         .objects
         .get_component_mut::<components::skills::Buffs>(&target_oid)
-    {
-        Some(b) => {
-            b.0.retain(|x| x.skill_id != skill_id);
-            b.0.push(buff);
-        }
-        None => return,
+    else {
+        return false;
+    };
+    if !buffs.make_room_for(&buff) {
+        return false;
     }
+    buffs.0.push(buff);
     recompute_npc_buffed_stats(world, target_oid);
     refresh_summon_info(world, target_oid);
+    true
 }
 
 /// A **summon** whose stats just changed has to tell the client, or a buff the
@@ -554,11 +550,14 @@ pub(crate) fn dot_tick_damage(power: f64, ticks: i32, ratio_ms: i64) -> f64 {
 /// (Java `BuffInfo.scheduleEffects`). One recurring task per skill drives all
 /// its DoT effects; the cadence comes from the first such effect (Interlude
 /// poison/bleed skills carry exactly one). A no-op for skills without a DoT.
+/// Call it only once the buff has landed: the chain lives exactly as long as
+/// the buff instance `buff_instance_id`.
 pub(crate) fn schedule_dam_over_time(
     world: &mut World,
     caster_oid: i32,
     target_oid: i32,
     skill: &Skill,
+    buff_instance_id: u64,
 ) {
     let interval = skill
         .effects
@@ -594,6 +593,7 @@ pub(crate) fn schedule_dam_over_time(
             target: target_oid,
             skill_id: skill.id,
             skill_level: skill.level,
+            buff_instance_id,
         },
     );
 }

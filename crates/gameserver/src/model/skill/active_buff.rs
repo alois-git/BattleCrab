@@ -51,6 +51,13 @@ pub struct ActiveBuff {
     /// and folded on read, the same way `effect_flags` is.
     pub blocked_abnormals: Vec<String>,
     pub effects: Vec<StatModifierEffect>,
+    /// Identifies this landing of the buff (from `World::next_buff_instance_id`);
+    /// a recast or replacement is a new instance. A periodic tick chain carries
+    /// the id of the instance that armed it and stops once that instance is
+    /// gone, so a replaced buff's chain cannot keep ticking beside the new one
+    /// (Java cancels the tick task with its `BuffInfo`). 0 for the synthetic
+    /// passive pumps, which never tick.
+    pub instance_id: u64,
 }
 
 impl ActiveBuff {
@@ -80,6 +87,7 @@ impl ActiveBuff {
             blocked_abnormals: Vec::new(),
             abnormal_visuals: Vec::new(),
             effects,
+            instance_id: 0,
         }
     }
 }

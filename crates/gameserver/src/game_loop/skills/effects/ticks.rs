@@ -34,10 +34,11 @@ use crate::world::World;
 /// `DamOverTime.onActionTime` — one poison/bleed tick. Deals
 /// `power * getTicksMultiplier()` from `caster` to `target` for each of the
 /// skill's DoT effects, then reschedules itself. The chain stops (Java's
-/// fixed-rate task cancelled by `BuffFinishTask`) when the buff is no longer
-/// present — its `BuffExpire` removes it at `abnormalTime` — or the target is
-/// dead. `can_kill == false` clamps each tick to leave the target at 1 HP
-/// (Java: "Fix for players dying by DOTs"). A non-toggle DoT never
+/// fixed-rate task cancelled with its `BuffInfo`) when the buff instance that
+/// armed it is no longer on the target — expired, removed, or replaced by a
+/// recast, which arms its own chain — or the target is dead.
+/// `can_kill == false` clamps each tick to leave the target at 1 HP (Java:
+/// "Fix for players dying by DOTs"). A non-toggle DoT never
 /// self-cancels on the tick's own return value (`BuffInfo.onTick` only cancels
 /// toggles), so the reschedule is unconditional while the buff lives.
 pub(crate) fn handle_dam_over_time_tick(
@@ -46,10 +47,13 @@ pub(crate) fn handle_dam_over_time_tick(
     target_oid: i32,
     skill_id: i32,
     skill_level: i32,
+    buff_instance_id: u64,
 ) {
-    // Buff gone (expired / removed / dispelled) → end the tick chain.
-    let buff_present = has_buff(world, target_oid, skill_id);
-    if !buff_present {
+    let armed_by_live_buff = world
+        .objects
+        .get_component::<Buffs>(&target_oid)
+        .is_some_and(|b| b.0.iter().any(|x| x.instance_id == buff_instance_id));
+    if !armed_by_live_buff {
         return;
     }
     // Dead target → stop (Java `onActionTime`: `isDead()` bails).
@@ -335,6 +339,7 @@ pub(crate) fn handle_dam_over_time_tick(
                 target: target_oid,
                 skill_id,
                 skill_level,
+                buff_instance_id,
             },
         );
     }

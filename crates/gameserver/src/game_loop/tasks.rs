@@ -272,6 +272,7 @@ pub(crate) fn apply_due_tasks(world: &mut World) {
                 target,
                 skill_id,
                 skill_level,
+                buff_instance_id,
             } => {
                 skills::effects::handle_dam_over_time_tick(
                     world,
@@ -279,6 +280,7 @@ pub(crate) fn apply_due_tasks(world: &mut World) {
                     target,
                     skill_id,
                     skill_level,
+                    buff_instance_id,
                 );
             }
             ScheduledTask::AttackHit {

@@ -265,6 +265,8 @@ pub struct World {
     pub static_regions: HashMap<(i32, i32), Vec<i32>>,
     /// Next transient NPC object id (see `model::npc::FIRST_NPC_OBJECT_ID`).
     pub next_npc_object_id: i32,
+    /// Next `ActiveBuff::instance_id` to hand out.
+    pub next_buff_instance_id: u64,
     /// Persistent object-id block `[start, end)` reserved from the DB
     /// thread's `IdManager` counter (`DbEvent::IdBlock`) — runtime item
     /// creation (loot) allocates from here synchronously.
@@ -665,6 +667,7 @@ impl World {
             door_regions: HashMap::new(),
             static_regions: HashMap::new(),
             next_npc_object_id: crate::game_loop::npc::FIRST_NPC_OBJECT_ID,
+            next_buff_instance_id: 1,
             id_pool: 0..0,
             login: LoginState::new(link),
             auth_guard: AuthGuard::default(),

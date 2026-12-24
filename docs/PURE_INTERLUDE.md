@@ -636,6 +636,13 @@ against a transcription of the CT_0 source.
   here, so the port's object-id test missed them), and a monster's HP drain
   heals from the HP it took (CT_0's `isPlayable()` CP condition in
   `HpDrain`; the drain is also capped at the HP the target had).
+- **Periodic ticks** — a periodic effect's tick chain ends with the buff
+  instance that armed it, as CT_0 cancels the task with its `BuffInfo`; the
+  port used to leave the old chain ticking after a recast, a replacement or a
+  quick toggle off and on, and armed one even for a refused recast.
+- **NPC buff stacking** — NPCs and summons follow CT_0 `EffectList.addActive`
+  like players (same abnormal type: equal or higher level replaces, lower is
+  refused); the port used to replace an NPC's buff by skill id only.
 
 - **Classic leftovers found by the official-server comparison** (fixed to
   CT_0, which matches official C4 on each): the exp/SP level-gap multiplier

@@ -40,24 +40,8 @@ impl Player {
             return true;
         }
 
-        // Java `EffectList.addActive` stacking: effects with no abnormal type
-        // conflict only with the same skill id; typed effects conflict with any
-        // buff of the same abnormal type.
-        let none_type = buff.abnormal_type.is_empty() || buff.abnormal_type == "NONE";
-        let conflict = buffs.0.iter().position(|e| {
-            if none_type {
-                e.skill_id == buff.skill_id
-            } else {
-                e.abnormal_type == buff.abnormal_type
-            }
-        });
-        if let Some(idx) = conflict {
-            // The higher (or equal) abnormal level wins; a lower one is refused.
-            if buff.abnormal_level >= buffs.0[idx].abnormal_level {
-                buffs.0.remove(idx);
-            } else {
-                return false;
-            }
+        if !buffs.make_room_for(&buff) {
+            return false;
         }
 
         // Slot count cap: drop the oldest same-pool buff until this one fits

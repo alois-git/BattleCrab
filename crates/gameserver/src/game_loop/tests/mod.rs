@@ -71,6 +71,7 @@ mod block_list_tests;
 mod boats_tests;
 mod boss_respawn_tests;
 mod boss_zone_tests;
+mod buff_instance_tests;
 mod bypass_verb_case_tests;
 mod castle_court_magician_tests;
 mod castle_treasury_tests;
@@ -1492,6 +1493,7 @@ fn test_buff() -> model::skill::active_buff::ActiveBuff {
         abnormal_visuals: Vec::new(),
         blocked_abnormals: Vec::new(),
         effects: Vec::new(),
+        instance_id: 0,
     }
 }
 
