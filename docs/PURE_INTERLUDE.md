@@ -610,6 +610,10 @@ against a transcription of the CT_0 source.
 - **Polearm sweep** — every swept target rolls its own `generateHit` (miss,
   crit, shield, damage against its own defences), as in CT_0; the port used
   to copy the main target's result onto each.
+- **Periodic ticks** — a periodic effect's tick chain ends with the buff
+  instance that armed it, as CT_0 cancels the task with its `BuffInfo`; the
+  port used to leave the old chain ticking after a recast, a replacement or a
+  quick toggle off and on, and armed one even for a refused recast.
 - **NPC buff stacking** — NPCs and summons follow CT_0 `EffectList.addActive`
   like players (same abnormal type: equal or higher level replaces, lower is
   refused); the port used to replace an NPC's buff by skill id only.

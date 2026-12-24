@@ -1493,6 +1493,7 @@ fn test_buff() -> model::skill::active_buff::ActiveBuff {
         abnormal_visuals: Vec::new(),
         blocked_abnormals: Vec::new(),
         effects: Vec::new(),
+        instance_id: 0,
     }
 }
 

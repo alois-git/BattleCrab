@@ -290,13 +290,10 @@ pub(crate) fn apply_continuous_effects(
         blocked_abnormals: [skill.blocked_abnormals(), pulsed_abnormals].concat(),
         abnormal_visuals: skill.abnormal_visuals.clone(),
         effects: buff_effects,
+        instance_id: world.next_buff_instance_id,
     };
-
-    // Arm the poison/bleed damage-over-time ticks (Java `BuffInfo.
-    // scheduleEffects` → `scheduleAtFixedRate`). The recurring `DamOverTimeTick`
-    // self-terminates once this buff's `BuffExpire` removes it or the target
-    // dies; done here so it covers both NPC and player targets.
-    schedule_dam_over_time(world, caster_oid, target_oid, skill);
+    world.next_buff_instance_id += 1;
+    let buff_instance_id = buff.instance_id;
 
     // Java's `ACTIVE_KNOCKBACKS`: a creature already held down by one
     // knock-down is not thrown again by another. A buff this skill is about to
@@ -365,6 +362,7 @@ pub(crate) fn apply_continuous_effects(
         if !apply_buff_to_npc(world, target_oid, buff) {
             return false;
         }
+        schedule_dam_over_time(world, caster_oid, target_oid, skill, buff_instance_id);
         if skill.effect_flags() & crate::model::skill::effect_flag::BLOCK_ACTIONS != 0 {
             apply_block_actions_interrupt(world, target_oid);
         }
@@ -396,6 +394,7 @@ pub(crate) fn apply_continuous_effects(
         if !landed {
             return false;
         }
+        schedule_dam_over_time(world, caster_oid, target_oid, skill, buff_instance_id);
         if !permanent {
             world.scheduler.schedule(
                 expires_at_tick,

@@ -550,11 +550,14 @@ pub(crate) fn dot_tick_damage(power: f64, ticks: i32, ratio_ms: i64) -> f64 {
 /// (Java `BuffInfo.scheduleEffects`). One recurring task per skill drives all
 /// its DoT effects; the cadence comes from the first such effect (Interlude
 /// poison/bleed skills carry exactly one). A no-op for skills without a DoT.
+/// Call it only once the buff has landed: the chain lives exactly as long as
+/// the buff instance `buff_instance_id`.
 pub(crate) fn schedule_dam_over_time(
     world: &mut World,
     caster_oid: i32,
     target_oid: i32,
     skill: &Skill,
+    buff_instance_id: u64,
 ) {
     let interval = skill
         .effects
@@ -590,6 +593,7 @@ pub(crate) fn schedule_dam_over_time(
             target: target_oid,
             skill_id: skill.id,
             skill_level: skill.level,
+            buff_instance_id,
         },
     );
 }

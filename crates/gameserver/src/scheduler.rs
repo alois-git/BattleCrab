@@ -302,14 +302,15 @@ pub enum ScheduledTask {
     /// A `DamOverTime` effect's periodic tick (Java `EffectTickTask`, armed by
     /// `BuffInfo` via `scheduleAtFixedRate` at `ticks * EFFECT_TICK_RATIO` ms).
     /// Deals the per-tick poison/bleed damage from `caster` to `target` and
-    /// reschedules itself; a no-op that stops the chain once the buff has
-    /// expired/been removed (its `BuffExpire` drops it at `abnormalTime`) or the
+    /// reschedules itself; a no-op that stops the chain once the buff instance
+    /// that armed it is gone (expired, removed, or replaced by a recast) or the
     /// target is dead — the same dead-id/`isDead` contract as everything here.
     DamOverTimeTick {
         caster: i32,
         target: i32,
         skill_id: i32,
         skill_level: i32,
+        buff_instance_id: u64,
     },
     /// `CreatureAttackTaskManager.onHitTimeNotDual` — one auto-attack swing
     /// landing. The hit was rolled at swing start (Java
