@@ -1,6 +1,7 @@
 use super::apply_attack_damage;
 use super::apply_door_damage;
 use super::combatant;
+use super::Combatant;
 use super::is_npc_oid;
 use super::refresh_attack_stance;
 use super::vitals_of;
@@ -118,16 +119,6 @@ pub(crate) fn do_auto_attack(world: &mut World, attacker_oid: i32, target_oid: i
         crate::game_loop::items::recharge_shots(world, attacker_oid, true, false, false);
     }
 
-    // Roll the hit (`generateHit`): miss → everything else skipped.
-    let position = get_position(attacker.x, attacker.y, target.x, target.y, target.heading);
-    let condition = world.data.hit_condition_bonus.condition_bonus(
-        attacker.z,
-        target.z,
-        position,
-        // `World::now_millis` rather than the free function: the night flag is
-        // a decision the client can observe, and tests pin the clock with it.
-        crate::game_loop::upkeep::game_time::is_night_at(world.now_millis()),
-    );
     // `generateAttackTargetData` — one swing can carry several hits, and a
     // **dual** weapon rolls the whole ladder twice (miss, shield, crit,
     // damage), each hit at half damage; the soulshot is consumed by the first
@@ -146,49 +137,19 @@ pub(crate) fn do_auto_attack(world: &mut World, attacker_oid: i32, target_oid: i
             | crate::data::item_data::kinds::WeaponType::DualFist
     );
 
-    // Rolled per hit: (miss, crit, damage, ss, shield).
-    let mut rolled: Vec<(bool, bool, i32, bool, u8)> = Vec::new();
+    let mut rolled: Vec<RolledHit> = Vec::new();
     let mut shot_consumed = false;
     for _ in 0..if is_dual { 2 } else { 1 } {
-        let miss_roll = world.roll(1000);
-        let miss = formulas::physical::calc_hit_miss(
-            attacker.accuracy,
-            target.evasion,
-            condition,
-            miss_roll,
-        );
-        // `generateHit`: a charged soulshot is spent on the first non-miss and
-        // doubles the swing (`unchargeShot(SOULSHOTS)`); a later hit of the
-        // same swing reuses the charge.
-        if !shot_consumed && !miss {
-            shot_consumed = if is_npc_oid(attacker_oid) {
-                crate::game_loop::servitor::uncharge_soulshot(world, attacker_oid)
-            } else {
-                world
-                    .objects
-                    .get_component_mut::<crate::model::Player>(&attacker_oid)
-                    .is_some_and(|p| p.uncharge_shot(crate::model::ShotType::Soulshots))
-            };
-        }
-        let ss = shot_consumed;
-        // CT_0 `generateHit`: crit first, then the shield roll (a crit is
-        // blocked three times as often), then `calcPhysDam(…, null, shld,
-        // crit, ss)` — the shield messages ride `calcShldUse` itself.
-        let (crit, damage, shield) = if miss {
-            (false, 0, formulas::physical::SHIELD_NONE)
-        } else {
-            let crit = super::roll_crit(world, attacker_oid, target_oid, None);
-            let shield = super::roll_shield(world, attacker_oid, target_oid, false, crit);
-            let dmg = super::calc_phys_dam(world, attacker_oid, target_oid, None, shield, crit, ss);
-            // Java `generateHit`'s `halfDamage` — each dual hit is half a
-            // swing (`damage /= 2` on the int).
-            let dmg = dmg as i32;
-            let dmg = if is_dual { dmg / 2 } else { dmg };
-            (crit, dmg, shield)
-        };
-        rolled.push((miss, crit, damage, ss, shield));
+        rolled.push(generate_hit(
+            world,
+            attacker_oid,
+            &attacker,
+            target_oid,
+            &target,
+            is_dual,
+            &mut shot_consumed,
+        ));
     }
-    let (miss, crit, damage, ss, shield) = rolled[0];
 
     // `Hit.getGrade()`: the equipped weapon's crystal-grade ordinal, only when
     // a soulshot was actually spent.
@@ -203,28 +164,26 @@ pub(crate) fn do_auto_attack(world: &mut World, attacker_oid: i32, target_oid: i
         0
     };
 
-    let mut hits: Vec<server_packets::AttackHit> = Vec::new();
-    for &(miss, crit, damage, ss, shield) in &rolled {
-        hits.push(server_packets::AttackHit {
-            target_object_id: target_oid,
-            damage,
-            miss,
-            crit,
-            blocked: shield != formulas::physical::SHIELD_NONE,
-            soulshot: ss,
-            ss_grade,
-        });
-    }
+    let mut hits: Vec<server_packets::AttackHit> = rolled
+        .iter()
+        .map(|hit| hit.to_packet(target_oid, ss_grade))
+        .collect();
+    // Java rolls a fresh `generateHit` for every swept target: its own miss,
+    // crit, shield and damage against its own defences.
     for extra in sweep_targets(world, attacker_oid, target_oid, weapon_id) {
-        hits.push(server_packets::AttackHit {
-            target_object_id: extra,
-            damage,
-            miss,
-            crit,
-            blocked: shield != formulas::physical::SHIELD_NONE,
-            soulshot: ss,
-            ss_grade,
-        });
+        let Some(extra_target) = combatant(world, extra) else {
+            continue;
+        };
+        let hit = generate_hit(
+            world,
+            attacker_oid,
+            &attacker,
+            extra,
+            &extra_target,
+            false,
+            &mut shot_consumed,
+        );
+        hits.push(hit.to_packet(extra, ss_grade));
     }
 
     let now = world.tick;
@@ -322,6 +281,99 @@ pub(crate) fn do_auto_attack(world: &mut World, attacker_oid: i32, target_oid: i
     if world.objects.has_component::<crate::model::Player>(&actor) {
         refresh_attack_stance(world, actor);
         crate::game_loop::combat::pvp::update_pvp_status_target(world, actor, target_oid);
+    }
+}
+
+/// One rolled hit of a swing (Java `Hit`).
+#[derive(Clone, Copy)]
+struct RolledHit {
+    miss: bool,
+    crit: bool,
+    damage: i32,
+    ss: bool,
+    shield: u8,
+}
+
+impl RolledHit {
+    fn to_packet(self, target_object_id: i32, ss_grade: i32) -> server_packets::AttackHit {
+        server_packets::AttackHit {
+            target_object_id,
+            damage: self.damage,
+            miss: self.miss,
+            crit: self.crit,
+            blocked: self.shield != formulas::physical::SHIELD_NONE,
+            soulshot: self.ss,
+            ss_grade,
+        }
+    }
+}
+
+/// Java `generateHit`: miss, then crit, shield and damage against `target`.
+/// `half_damage` halves the damage (each hit of a dual weapon's pair).
+/// A charged soulshot is spent on the swing's first non-miss and its boost
+/// rides every later hit of the same swing, swept targets included.
+fn generate_hit(
+    world: &mut World,
+    attacker_oid: i32,
+    attacker: &Combatant,
+    target_oid: i32,
+    target: &Combatant,
+    half_damage: bool,
+    shot_consumed: &mut bool,
+) -> RolledHit {
+    let position = get_position(attacker.x, attacker.y, target.x, target.y, target.heading);
+    let condition = world.data.hit_condition_bonus.condition_bonus(
+        attacker.z,
+        target.z,
+        position,
+        // `World::now_millis` rather than the free function: the night flag is
+        // a decision the client can observe, and tests pin the clock with it.
+        crate::game_loop::upkeep::game_time::is_night_at(world.now_millis()),
+    );
+    let miss_roll = world.roll(1000);
+    let miss =
+        formulas::physical::calc_hit_miss(attacker.accuracy, target.evasion, condition, miss_roll);
+    if !*shot_consumed && !miss {
+        *shot_consumed = if is_npc_oid(attacker_oid) {
+            crate::game_loop::servitor::uncharge_soulshot(world, attacker_oid)
+        } else {
+            world
+                .objects
+                .get_component_mut::<crate::model::Player>(&attacker_oid)
+                .is_some_and(|p| p.uncharge_shot(crate::model::ShotType::Soulshots))
+        };
+    }
+    let ss = *shot_consumed;
+    if miss {
+        return RolledHit {
+            miss,
+            crit: false,
+            damage: 0,
+            ss,
+            shield: formulas::physical::SHIELD_NONE,
+        };
+    }
+    // CT_0 `generateHit`: crit first, then the shield roll (official C4 rates:
+    // a crit or a bow shot is blocked three times as often), then
+    // `calcPhysDam(…, null, shld, crit, ss)`.
+    let crit = super::roll_crit(world, attacker_oid, target_oid, None);
+    let bow = super::ranged::equipped_weapon_type(world, attacker_oid)
+        == Some(crate::data::item_data::kinds::WeaponType::Bow);
+    let shield = super::roll_shield(
+        world,
+        attacker_oid,
+        target_oid,
+        false,
+        formulas::physical::ShieldAttack::AutoAttack { bow, crit },
+    );
+    let damage = super::calc_phys_dam(world, attacker_oid, target_oid, None, shield, crit, ss) as i32;
+    let damage = if half_damage { damage / 2 } else { damage };
+    RolledHit {
+        miss,
+        crit,
+        damage,
+        ss,
+        shield,
     }
 }
 

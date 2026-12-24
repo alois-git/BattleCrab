@@ -332,3 +332,38 @@ fn focus_attack_gives_up_the_polearm_sweep() {
         "but the neighbour is not swept — that is the whole cost: {targets:?}"
     );
 }
+
+/// Every swept target gets its own hit roll (Java calls `generateHit` again
+/// for each one): the main target can be missed while the neighbour is hit.
+/// The port used to copy the main target's miss, crit and damage onto every
+/// swept target.
+#[test]
+fn each_swept_target_rolls_its_own_hit() {
+    let (mut world, _db, _l) = melee_world();
+    let mut out = ingame_caster(&mut world, CID, ATTACKER, 0, 0);
+    equip(&mut world, POLE_ID);
+    grant_hit_number(&mut world, 1.0);
+
+    add_test_npc(&mut world, NPC_OID, 20001, "Monster", 5, 40, 0, 0);
+    add_test_npc(&mut world, NPC_OID + 1, 20001, "Monster", 5, 55, 0, 0);
+    world
+        .objects
+        .get_component_mut::<Position>(&ATTACKER)
+        .unwrap()
+        .heading = 0;
+    drain(&mut out);
+
+    // Main target: miss roll 999 (a miss, nothing else rolled). Swept
+    // target: miss roll 0 (a hit), then crit and damage rolls.
+    world.force_rolls([999, 0, 999, 0, 0, 0]);
+    combat::do_auto_attack(&mut world, ATTACKER, NPC_OID);
+    world.clear_forced_rolls();
+    let hits = attack_hits(&drain(&mut out));
+
+    let damage_on = |target: i32| hits.iter().find(|(t, _)| *t == target).map(|(_, d)| *d);
+    assert_eq!(damage_on(NPC_OID), Some(0), "the main target is missed: {hits:?}");
+    assert!(
+        damage_on(NPC_OID + 1).is_some_and(|d| d > 0),
+        "the swept neighbour is hit by its own roll: {hits:?}"
+    );
+}
