@@ -131,11 +131,7 @@ pub fn outside_shield_arc(
     if half_width >= 180.0 {
         return false;
     }
-    let mut difference = (bearing_degrees - facing_degrees).abs() % 360.0;
-    if difference > 180.0 {
-        difference = 360.0 - difference;
-    }
-    difference > half_width
+    crate::model::movement::angle_between_degrees(bearing_degrees, facing_degrees) > half_width
 }
 
 /// `attacker.isBehind(target) ? 1.2 : attacker.isInFrontOf(target) ? 1 : 1.1`

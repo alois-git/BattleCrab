@@ -460,11 +460,7 @@ fn sweep_targets(world: &World, attacker_oid: i32, main_target: i32, weapon_id: 
         }
         // `Math.abs(calculateDirectionTo(obj) - headingAngle) > angle` → skip.
         let direction = dy.atan2(dx).to_degrees();
-        let mut delta = (direction - heading_deg).abs() % 360.0;
-        if delta > 180.0 {
-            delta = 360.0 - delta;
-        }
-        if delta > angle as f64 {
+        if crate::model::movement::angle_between_degrees(direction, heading_deg) > angle as f64 {
             continue;
         }
         out.push(candidate);

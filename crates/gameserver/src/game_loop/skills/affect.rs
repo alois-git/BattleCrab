@@ -674,14 +674,11 @@ fn sweep_ground(world: &World, caster_oid: i32, skill: &Skill, limit: i32) -> Ve
 /// The primary target gets no free pass through the *geometry*: a fan cast at
 /// a target behind the caster misses it (Java runs the same filter over
 /// everyone; only the affect-object check is bypassed for the target, FAN
-/// only). Two quirks ported as written:
-///
-/// - **No wrap-around normalization** on the angle test. `angle_from` returns
-///   [0, 360), so a caster whose heading maps to 350° does *not* hit a target
-///   at bearing 10° (|10 − 350| = 340 > half-angle) even though it is 20°
-///   away — the live server misses across the 0°/360° seam and so does this.
-/// - `fanHalfAngle = fanAngle / 2` is **integer division** widened to double
-///   (a 35° fan tests against 17.0, not 17.5).
+/// only). The angle test wraps around 360° (a caster facing 350° hits a
+/// target at bearing 10°), as on the official server and in current CT_0;
+/// the CT_0 version first ported here did not wrap. `fanHalfAngle =
+/// fanAngle / 2` is integer division widened to double (a 35° fan tests
+/// against 17.0, not 17.5).
 ///
 /// FAN also runs the filter over the caster themselves ("including origin
 /// itself") — self-bearing is `atan2(0,0) = 0°`, so that passes only when
@@ -728,7 +725,11 @@ fn sweep_fan(
         if candidate != caster_oid && !within(&origin, &pos, radius) {
             continue;
         }
-        if (angle_from(&origin, &pos) - (heading_deg + start_deg)).abs() > half_angle {
+        let off_axis = crate::model::movement::angle_between_degrees(
+            angle_from(&origin, &pos),
+            heading_deg + start_deg,
+        );
+        if off_axis > half_angle {
             continue;
         }
         // FAN bypasses the friend/foe filter for the primary target; FAN_PB
@@ -1099,7 +1100,9 @@ fn not_friend(world: &World, caster_oid: i32, candidate: i32) -> bool {
     }
     // `isInOlympiadMode() && sameGameId`, and no hostile skill before the
     // fight starts (`SkillCaster`'s `isOlympiadStart` gate).
-    if let Some(allowed) = crate::game_loop::olympiad::matches::match_attack_rule(world, caster, target) {
+    if let Some(allowed) =
+        crate::game_loop::olympiad::matches::match_attack_rule(world, caster, target)
+    {
         return allowed;
     }
     if same_clan(world, caster, target) {

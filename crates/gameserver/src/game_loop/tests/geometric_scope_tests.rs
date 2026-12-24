@@ -117,36 +117,32 @@ fn fan_can_drop_its_own_primary_target() {
     );
 }
 
-/// Java's angle test has **no wrap-around normalization** — pinned in both
-/// directions. A caster whose heading maps to 350° misses a target at bearing
-/// 10° (|10 − 350| = 340 > 90) even though the target is only 20° off-axis;
-/// the same 20° separation away from the seam (heading 30°) hits. The live
-/// server misses across the 0°/360° seam, so the port must too.
+/// The fan's angle test wraps around 360°: a caster facing 350° hits a
+/// target at bearing 10°, 20° off-axis, just as one facing 30° does.
 #[test]
-fn fan_angle_seam_quirk_is_java_faithful() {
+fn the_fan_angle_wraps_around_360_degrees() {
     let (mut world, _db, _l) = cast_test_world();
     let _out = ingame_caster(&mut world, CID, CASTER, 0, 0);
     let mob = NPC_OID;
     // Bearing 10°: (cos 10°, sin 10°) × 100.
     add_test_npc(&mut world, mob, 20001, "Monster", 5, 98, 17, 0);
-    let skill = geo_skill(AffectScope::Fan, [0, 0, 200, 180], 200);
+    let skill = geo_skill(AffectScope::Fan, [0, 0, 200, 60], 200);
 
-    // Heading 350°: the seam sits inside the arc, and the target on the far
-    // side of it is missed.
-    face(&mut world, CASTER, heading_units(350.0));
-    let hit = targets_affected(&mut world, CASTER, mob, &skill);
-    assert!(
-        !hit.contains(&mob),
-        "|10 − 350| = 340 > 90: missed across the 0° seam"
-    );
+    for heading in [350.0, 30.0] {
+        face(&mut world, CASTER, heading_units(heading));
+        let hit = targets_affected(&mut world, CASTER, mob, &skill);
+        assert!(hit.contains(&mob), "facing {heading}°: 20° off-axis is hit");
+    }
 
-    // The same 20° separation with no seam in between: heading 30°.
-    face(&mut world, CASTER, heading_units(30.0));
-    let hit = targets_affected(&mut world, CASTER, mob, &skill);
-    assert!(
-        hit.contains(&mob),
-        "|10 − 30| = 20 ≤ 90: hit away from the seam"
-    );
+    // 40° off-axis is outside a 60° fan on either side of the seam.
+    for heading in [330.0, 50.0] {
+        face(&mut world, CASTER, heading_units(heading));
+        let hit = targets_affected(&mut world, CASTER, mob, &skill);
+        assert!(
+            !hit.contains(&mob),
+            "facing {heading}°: 40° off-axis is missed"
+        );
+    }
 }
 
 /// `fanHalfAngle = fanAngle / 2` is integer division: a 35° fan tests against

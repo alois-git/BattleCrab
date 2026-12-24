@@ -62,6 +62,17 @@ pub fn calculate_heading(dx: f64, dy: f64) -> i32 {
     (angle_target * 182.044444444) as i32
 }
 
+/// How far apart two directions are, in degrees (0 to 180). The difference
+/// wraps around 360°: directions of 350° and 10° are 20° apart.
+pub fn angle_between_degrees(a_degrees: f64, b_degrees: f64) -> f64 {
+    let difference = (a_degrees - b_degrees).abs() % 360.0;
+    if difference > 180.0 {
+        360.0 - difference
+    } else {
+        difference
+    }
+}
+
 /// Port of `enums/Position` — where the attacker stands relative to the
 /// target's facing (drives positional crit/hit bonuses and the proximity
 /// damage bonus).
