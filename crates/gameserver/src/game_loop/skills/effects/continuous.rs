@@ -197,6 +197,16 @@ pub(crate) fn apply_continuous_effects(
             return false;
         }
     }
+    // `EffectList.addActive` refuses a buff whose slot holder outranks it
+    // before any of its `onStart` work runs, so check it before the side
+    // effects below; the landing itself re-applies the same rule.
+    let outranked = world
+        .objects
+        .get_component::<Buffs>(&target_oid)
+        .is_some_and(|b| b.refuses(skill.id, &skill.abnormal_type, skill.abnormal_level));
+    if outranked {
+        return false;
+    }
 
     // `CallSkillOnActionTime.onStart`: strip whatever the bearer holds of the
     // pulsed skill's abnormal type, then block that type for as long as the
@@ -352,7 +362,9 @@ pub(crate) fn apply_continuous_effects(
     // those are self-only — and no NpcInfo re-broadcast, so a speed change
     // isn't reflected client-side until respawn; the combat math uses it now).
     if crate::game_loop::combat::is_npc_oid(target_oid) {
-        apply_buff_to_npc(world, target_oid, buff, skill.id);
+        if !apply_buff_to_npc(world, target_oid, buff) {
+            return false;
+        }
         if skill.effect_flags() & crate::model::skill::effect_flag::BLOCK_ACTIONS != 0 {
             apply_block_actions_interrupt(world, target_oid);
         }

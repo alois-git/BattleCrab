@@ -610,6 +610,9 @@ against a transcription of the CT_0 source.
 - **Polearm sweep** — every swept target rolls its own `generateHit` (miss,
   crit, shield, damage against its own defences), as in CT_0; the port used
   to copy the main target's result onto each.
+- **NPC buff stacking** — NPCs and summons follow CT_0 `EffectList.addActive`
+  like players (same abnormal type: equal or higher level replaces, lower is
+  refused); the port used to replace an NPC's buff by skill id only.
 
 - **Classic leftovers found by the official-server comparison** (fixed to
   CT_0, which matches official C4 on each): the exp/SP level-gap multiplier

@@ -96,3 +96,39 @@ pub struct Reuses(pub HashMap<i32, crate::model::SkillReuse>);
 /// `Scheduler` (`ScheduledTask::BuffExpire`), not by anything here.
 #[derive(Component, Debug, Clone, Default)]
 pub struct Buffs(pub Vec<crate::model::skill::active_buff::ActiveBuff>);
+
+impl Buffs {
+    /// Java `EffectList.addActive` stacking, shared by players and NPCs: a buff
+    /// with no abnormal type shares its slot only with the same skill id, a
+    /// typed one with any buff of the same abnormal type.
+    fn slot_holder(&self, skill_id: i32, abnormal_type: &str) -> Option<usize> {
+        let untyped = abnormal_type.is_empty() || abnormal_type == "NONE";
+        self.0.iter().position(|held| {
+            if untyped {
+                held.skill_id == skill_id
+            } else {
+                held.abnormal_type == abnormal_type
+            }
+        })
+    }
+
+    /// Whether a buff of this skill would be refused: the buff already holding
+    /// its slot has a higher abnormal level (an equal or higher one replaces).
+    pub fn refuses(&self, skill_id: i32, abnormal_type: &str, abnormal_level: i32) -> bool {
+        self.slot_holder(skill_id, abnormal_type)
+            .is_some_and(|i| abnormal_level < self.0[i].abnormal_level)
+    }
+
+    /// Clear `buff`'s slot for it: drop the buff it replaces and return true,
+    /// or return false when the slot holder outranks it (the buff is refused).
+    pub fn make_room_for(&mut self, buff: &crate::model::skill::active_buff::ActiveBuff) -> bool {
+        let Some(i) = self.slot_holder(buff.skill_id, &buff.abnormal_type) else {
+            return true;
+        };
+        if buff.abnormal_level < self.0[i].abnormal_level {
+            return false;
+        }
+        self.0.remove(i);
+        true
+    }
+}
