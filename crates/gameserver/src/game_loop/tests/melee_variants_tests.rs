@@ -361,7 +361,11 @@ fn each_swept_target_rolls_its_own_hit() {
     let hits = attack_hits(&drain(&mut out));
 
     let damage_on = |target: i32| hits.iter().find(|(t, _)| *t == target).map(|(_, d)| *d);
-    assert_eq!(damage_on(NPC_OID), Some(0), "the main target is missed: {hits:?}");
+    assert_eq!(
+        damage_on(NPC_OID),
+        Some(0),
+        "the main target is missed: {hits:?}"
+    );
     assert!(
         damage_on(NPC_OID + 1).is_some_and(|d| d > 0),
         "the swept neighbour is hit by its own roll: {hits:?}"

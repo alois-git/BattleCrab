@@ -132,7 +132,10 @@ fn an_attacker_outside_the_shield_arc_is_never_blocked() {
     use crate::model::formulas::physical::{
         SHIELD_NONE, SHIELD_SUCCEED, ShieldAttack, calc_shield_use, outside_shield_arc,
     };
-    let attack = ShieldAttack::AutoAttack { bow: false, crit: false };
+    let attack = ShieldAttack::AutoAttack {
+        bow: false,
+        crit: false,
+    };
     assert_eq!(
         calc_shield_use(90.0, attack, true, 1.0, 0.0, 99.0),
         SHIELD_NONE,
@@ -143,8 +146,14 @@ fn an_attacker_outside_the_shield_arc_is_never_blocked() {
         SHIELD_SUCCEED,
         "inside it, the same roll blocks"
     );
-    assert!(outside_shield_arc(0.0, 180.0, 0.0), "from behind, out of arc");
-    assert!(!outside_shield_arc(0.0, 180.0, 360.0), "Aegis covers every side");
+    assert!(
+        outside_shield_arc(0.0, 180.0, 0.0),
+        "from behind, out of arc"
+    );
+    assert!(
+        !outside_shield_arc(0.0, 180.0, 360.0),
+        "Aegis covers every side"
+    );
 }
 
 /// `isStayAfterDeath()` is **one getter over three tags** —

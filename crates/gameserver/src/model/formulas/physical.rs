@@ -122,7 +122,11 @@ pub fn calc_shield_use(
 /// `extra_angle_degrees` (Aegis' `SHIELD_DEFENCE_ANGLE`) widening the whole
 /// arc. The difference wraps around 360°: facing 10° with the attacker at
 /// 350° is 20° apart.
-pub fn outside_shield_arc(facing_degrees: f64, bearing_degrees: f64, extra_angle_degrees: f64) -> bool {
+pub fn outside_shield_arc(
+    facing_degrees: f64,
+    bearing_degrees: f64,
+    extra_angle_degrees: f64,
+) -> bool {
     let half_width = SHIELD_ARC_HALF_WIDTH_DEGREES + extra_angle_degrees / 2.0;
     if half_width >= 180.0 {
         return false;
@@ -430,25 +434,67 @@ mod tests {
 
     #[test]
     fn shield_block_rolls() {
-        let plain = ShieldAttack::AutoAttack { bow: false, crit: false };
+        let plain = ShieldAttack::AutoAttack {
+            bow: false,
+            crit: false,
+        };
         // No shield, or out of the defended arc: never blocks.
-        assert_eq!(calc_shield_use(0.0, plain, false, 1.0, 0.0, 0.0), SHIELD_NONE);
-        assert_eq!(calc_shield_use(50.0, plain, true, 1.0, 0.0, 0.0), SHIELD_NONE);
+        assert_eq!(
+            calc_shield_use(0.0, plain, false, 1.0, 0.0, 0.0),
+            SHIELD_NONE
+        );
+        assert_eq!(
+            calc_shield_use(50.0, plain, true, 1.0, 0.0, 0.0),
+            SHIELD_NONE
+        );
         // Normal block: `roll < rate`.
-        assert_eq!(calc_shield_use(20.0, plain, false, 1.0, 19.9, 99.0), SHIELD_SUCCEED);
-        assert_eq!(calc_shield_use(20.0, plain, false, 1.0, 20.0, 0.0), SHIELD_NONE);
+        assert_eq!(
+            calc_shield_use(20.0, plain, false, 1.0, 19.9, 99.0),
+            SHIELD_SUCCEED
+        );
+        assert_eq!(
+            calc_shield_use(20.0, plain, false, 1.0, 20.0, 0.0),
+            SHIELD_NONE
+        );
         // A failed block is never perfect, however lucky the perfect roll.
-        assert_eq!(calc_shield_use(20.0, plain, false, 1.2, 50.0, 0.0), SHIELD_NONE);
+        assert_eq!(
+            calc_shield_use(20.0, plain, false, 1.2, 50.0, 0.0),
+            SHIELD_NONE
+        );
         // A block turns perfect at `2 × DEX bonus` %: 2.4 % at a 1.2 bonus.
-        assert_eq!(calc_shield_use(20.0, plain, false, 1.2, 0.0, 2.4), SHIELD_PERFECT);
-        assert_eq!(calc_shield_use(20.0, plain, false, 1.2, 0.0, 2.5), SHIELD_SUCCEED);
+        assert_eq!(
+            calc_shield_use(20.0, plain, false, 1.2, 0.0, 2.4),
+            SHIELD_PERFECT
+        );
+        assert_eq!(
+            calc_shield_use(20.0, plain, false, 1.2, 0.0, 2.5),
+            SHIELD_SUCCEED
+        );
         // Bow ×3 and crit ×3 on auto-attacks; blows ×3; other skills ×1.
-        let bow = ShieldAttack::AutoAttack { bow: true, crit: false };
-        let bow_crit = ShieldAttack::AutoAttack { bow: true, crit: true };
-        assert_eq!(calc_shield_use(20.0, bow, false, 1.0, 59.0, 99.0), SHIELD_SUCCEED);
-        assert_eq!(calc_shield_use(10.0, bow_crit, false, 1.0, 89.0, 99.0), SHIELD_SUCCEED);
-        assert_eq!(calc_shield_use(20.0, ShieldAttack::Blow, false, 1.0, 59.0, 99.0), SHIELD_SUCCEED);
-        assert_eq!(calc_shield_use(20.0, ShieldAttack::Skill, false, 1.0, 20.0, 99.0), SHIELD_NONE);
+        let bow = ShieldAttack::AutoAttack {
+            bow: true,
+            crit: false,
+        };
+        let bow_crit = ShieldAttack::AutoAttack {
+            bow: true,
+            crit: true,
+        };
+        assert_eq!(
+            calc_shield_use(20.0, bow, false, 1.0, 59.0, 99.0),
+            SHIELD_SUCCEED
+        );
+        assert_eq!(
+            calc_shield_use(10.0, bow_crit, false, 1.0, 89.0, 99.0),
+            SHIELD_SUCCEED
+        );
+        assert_eq!(
+            calc_shield_use(20.0, ShieldAttack::Blow, false, 1.0, 59.0, 99.0),
+            SHIELD_SUCCEED
+        );
+        assert_eq!(
+            calc_shield_use(20.0, ShieldAttack::Skill, false, 1.0, 20.0, 99.0),
+            SHIELD_NONE
+        );
     }
 
     #[test]

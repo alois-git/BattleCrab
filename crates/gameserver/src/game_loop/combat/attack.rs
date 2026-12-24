@@ -1,7 +1,7 @@
+use super::Combatant;
 use super::apply_attack_damage;
 use super::apply_door_damage;
 use super::combatant;
-use super::Combatant;
 use super::is_npc_oid;
 use super::refresh_attack_stance;
 use super::vitals_of;
@@ -366,7 +366,8 @@ fn generate_hit(
         false,
         formulas::physical::ShieldAttack::AutoAttack { bow, crit },
     );
-    let damage = super::calc_phys_dam(world, attacker_oid, target_oid, None, shield, crit, ss) as i32;
+    let damage =
+        super::calc_phys_dam(world, attacker_oid, target_oid, None, shield, crit, ss) as i32;
     let damage = if half_damage { damage / 2 } else { damage };
     RolledHit {
         miss,
