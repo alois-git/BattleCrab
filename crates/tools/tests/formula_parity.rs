@@ -158,7 +158,14 @@ mod java {
         attribute: f64,
         pve: f64,
     ) -> f64 {
-        let m_atk = m_atk * if bss { 4.0 } else if sps { 2.0 } else { 1.0 };
+        let m_atk = m_atk
+            * if bss {
+                4.0
+            } else if sps {
+                2.0
+            } else {
+                1.0
+            };
         let mut damage = ((91.0 * m_atk.sqrt()) / m_def) * power;
         if failure != 0 {
             if failure == 1 {
@@ -398,34 +405,6 @@ mod java {
     /// else if (shldRate > Rnd.get(100)) shldSuccess = SHIELD_DEFENSE_SUCCEED;
     /// ```
     #[allow(clippy::too_many_arguments)]
-    pub fn shld_use(
-        shld_rate: f64,
-        bow: bool,
-        crit: bool,
-        out_of_arc: bool,
-        perfect: f64,
-        perfect_roll: i32,
-        rate_roll: i32,
-    ) -> u8 {
-        if shld_rate <= 1e-6 || out_of_arc {
-            return 0;
-        }
-        let mut rate = shld_rate;
-        if bow {
-            rate *= 1.3;
-        }
-        if crit {
-            rate *= 3.0;
-        }
-        if rate > 0.0 && (100.0 - perfect) < perfect_roll as f64 {
-            2
-        } else if rate > rate_roll as f64 {
-            1
-        } else {
-            0
-        }
-    }
-
     /// `Formulas.calcMagicSuccess`:
     ///
     /// ```java
@@ -751,7 +730,11 @@ mod java {
             static_shot_bonus = 2.4 * mp_consume as f64;
             m_atk_mul = 4.0;
         } else {
-            m_atk_mul = if bss { m_atk_mul * 4.0 } else { m_atk_mul + 1.0 };
+            m_atk_mul = if bss {
+                m_atk_mul * 4.0
+            } else {
+                m_atk_mul + 1.0
+            };
         }
         if !is_static {
             amount += static_shot_bonus + (m_atk_mul * m_atk).sqrt();
@@ -856,10 +839,9 @@ fn physical_damage_matches_java_across_the_grid() {
                 for &(ss, boost) in &[(false, false), (true, false), (true, true)] {
                     for &crit in &[false, true] {
                         for &position in &POSITIONS {
-                            for &(cd, cdp, dcd, cda, dcda) in &[
-                                (1.0, 1.0, 1.0, 0.0, 0.0),
-                                (1.3, 1.5, 0.8, 200.0, -15.0),
-                            ] {
+                            for &(cd, cdp, dcd, cda, dcda) in
+                                &[(1.0, 1.0, 1.0, 0.0, 0.0), (1.3, 1.5, 0.8, 200.0, -15.0)]
+                            {
                                 for &(attack_trait, random, pvp, attribute, pve) in &[
                                     (1.0, 1.0, 1.0, 1.0, 1.0),
                                     (0.6, 1.1, 1.2, 1.25, 0.9),
@@ -889,9 +871,24 @@ fn physical_damage_matches_java_across_the_grid() {
                                         pve_dmg: pve,
                                     });
                                     let theirs = java::phys_dam(
-                                        p_atk, defence, power, boost, ss, crit, position, cd, cdp,
-                                        dcd, cda, dcda, attack_trait, random, pvp, skill_power,
-                                        attribute, pve,
+                                        p_atk,
+                                        defence,
+                                        power,
+                                        boost,
+                                        ss,
+                                        crit,
+                                        position,
+                                        cd,
+                                        cdp,
+                                        dcd,
+                                        cda,
+                                        dcda,
+                                        attack_trait,
+                                        random,
+                                        pvp,
+                                        skill_power,
+                                        attribute,
+                                        pve,
                                     );
                                     assert!(
                                         same(ours, theirs),
@@ -926,10 +923,9 @@ fn magic_damage_matches_java_across_the_grid() {
                 for &(sps, bss) in &[(false, false), (true, false), (false, true)] {
                     for &(failure, code) in &failures {
                         for &mcrit in &[false, true] {
-                            for &(mcrit_dmg, random, pvp, attribute, pve) in &[
-                                (1.0, 1.0, 1.0, 1.0, 1.0),
-                                (1.3, 1.1, 1.2, 0.8, 1.05),
-                            ] {
+                            for &(mcrit_dmg, random, pvp, attribute, pve) in
+                                &[(1.0, 1.0, 1.0, 1.0, 1.0), (1.3, 1.1, 1.2, 0.8, 1.05)]
+                            {
                                 let ours = formulas::magic::calc_magic_dam(&MagicDam {
                                     m_atk,
                                     m_def,
@@ -1025,10 +1021,9 @@ fn blow_damage_matches_java_across_the_grid() {
                 for &defence in &[1.0, 300.0, 2_000.0] {
                     for &ss in &[false, true] {
                         for &position in &POSITIONS {
-                            for &(cd, cdp, dcd, cda, dcda) in &[
-                                (1.0, 1.0, 1.0, 0.0, 0.0),
-                                (1.3, 1.6, 0.7, 150.0, 20.0),
-                            ] {
+                            for &(cd, cdp, dcd, cda, dcda) in
+                                &[(1.0, 1.0, 1.0, 0.0, 0.0), (1.3, 1.6, 0.7, 150.0, 20.0)]
+                            {
                                 for &(pvp, weapon_trait, general_trait, attribute, random) in &[
                                     (1.0, 1.0, 1.0, 1.0, 1.0),
                                     (1.2, 0.6, 0.8, 1.1, 0.95),
@@ -1055,9 +1050,22 @@ fn blow_damage_matches_java_across_the_grid() {
                                         backstab,
                                     });
                                     let theirs = java::blow_dam(
-                                        backstab, p_atk, power, defence, ss, position, cd, cdp,
-                                        dcd, cda, dcda, pvp, weapon_trait, general_trait,
-                                        attribute, random,
+                                        backstab,
+                                        p_atk,
+                                        power,
+                                        defence,
+                                        ss,
+                                        position,
+                                        cd,
+                                        cdp,
+                                        dcd,
+                                        cda,
+                                        dcda,
+                                        pvp,
+                                        weapon_trait,
+                                        general_trait,
+                                        attribute,
+                                        random,
                                     );
                                     assert!(
                                         same(ours, theirs),
@@ -1198,46 +1206,103 @@ fn blow_success_matches_java_across_the_grid() {
     assert!(cases > 1_000, "the grid collapsed to {cases} cases");
 }
 
+/// The shield roll deliberately follows the official C4 server, not CT_0's
+/// `calcShldUse` (see `docs/PURE_INTERLUDE.md`, "Shield block"), so it is
+/// checked against a transcription of `CAttackAction::CheckShieldDefense`.
 #[test]
-fn shield_use_matches_java_across_the_grid() {
+fn shield_use_matches_the_official_rule_across_the_grid() {
+    use formulas::physical::ShieldAttack;
     let mut cases = 0usize;
+    let attacks = [
+        ShieldAttack::AutoAttack {
+            bow: false,
+            crit: false,
+        },
+        ShieldAttack::AutoAttack {
+            bow: true,
+            crit: false,
+        },
+        ShieldAttack::AutoAttack {
+            bow: false,
+            crit: true,
+        },
+        ShieldAttack::AutoAttack {
+            bow: true,
+            crit: true,
+        },
+        ShieldAttack::Blow,
+        ShieldAttack::Skill,
+    ];
     for &rate in &[0.0, 1e-7, 10.0, 20.0, 45.0] {
-        for &bow in &[false, true] {
-            for &crit in &[false, true] {
-                for &out_of_arc in &[false, true] {
-                    for &perfect in &[0.0, 10.0, 100.0] {
-                        for &perfect_roll in ROLLS_100 {
-                            for &rate_roll in ROLLS_100 {
-                                assert_eq!(
-                                    formulas::physical::calc_shield_use(
-                                        rate,
-                                        bow,
-                                        crit,
-                                        out_of_arc,
-                                        perfect,
-                                        perfect_roll,
-                                        rate_roll
-                                    ),
-                                    java::shld_use(
-                                        rate,
-                                        bow,
-                                        crit,
-                                        out_of_arc,
-                                        perfect,
-                                        perfect_roll,
-                                        rate_roll
-                                    ),
-                                    "calcShldUse diverged"
-                                );
-                                cases += 1;
-                            }
+        for &attack in &attacks {
+            for &out_of_arc in &[false, true] {
+                for &dex_bonus in &[0.85, 1.0, 1.2, 1.72] {
+                    for &block_roll in &[0.0, 9.99, 10.0, 29.99, 59.99, 99.99] {
+                        for &perfect_roll in &[0.0, 1.7, 2.0, 2.4, 3.44, 50.0] {
+                            assert_eq!(
+                                formulas::physical::calc_shield_use(
+                                    rate,
+                                    attack,
+                                    out_of_arc,
+                                    dex_bonus,
+                                    block_roll,
+                                    perfect_roll
+                                ),
+                                official::shield_use(
+                                    rate,
+                                    attack,
+                                    out_of_arc,
+                                    dex_bonus,
+                                    block_roll,
+                                    perfect_roll
+                                ),
+                                "shield roll diverged"
+                            );
+                            cases += 1;
                         }
                     }
                 }
             }
         }
     }
-    assert!(cases > 10_000, "the grid collapsed to {cases} cases");
+    assert!(cases > 5_000, "the grid collapsed to {cases} cases");
+}
+
+/// Transcriptions of the official C4 server's rules, for the formulas that
+/// follow it rather than CT_0.
+mod official {
+    use super::formulas::physical::ShieldAttack;
+
+    /// `CAttackAction::CheckShieldDefense` / `CCreature::IsShieldDefend`:
+    /// block when the 0..100 roll is under the rate (×3 bow and ×3 crit on an
+    /// auto-attack, ×3 on a fatal blow), then perfect when a second roll is at
+    /// most `DEX bonus × 2`.
+    pub fn shield_use(
+        rate: f64,
+        attack: ShieldAttack,
+        out_of_arc: bool,
+        dex_bonus: f64,
+        block_roll: f64,
+        perfect_roll: f64,
+    ) -> u8 {
+        if rate <= 1e-6 || out_of_arc {
+            return 0;
+        }
+        let multiplier = match attack {
+            ShieldAttack::AutoAttack { bow, crit } => {
+                (if bow { 3.0 } else { 1.0 }) * (if crit { 3.0 } else { 1.0 })
+            }
+            ShieldAttack::Blow => 3.0,
+            ShieldAttack::Skill => 1.0,
+        };
+        if block_roll >= rate * multiplier {
+            0
+        } else if perfect_roll <= dex_bonus * 2.0 {
+            2
+        } else {
+            1
+        }
+    }
 }
 
 #[test]
@@ -1482,7 +1547,12 @@ fn timing_formulas_match_java_across_the_grid() {
                             assert_eq!(
                                 formulas::timing::calc_cast_times(&combat, &skill, shot),
                                 java::skill_timing(
-                                    magic_type, channeling, hit_time, cool_time, shot, spd,
+                                    magic_type,
+                                    channeling,
+                                    hit_time,
+                                    cool_time,
+                                    shot,
+                                    spd,
                                     spd + 13
                                 ),
                                 "calcSkillTiming diverged — magicType {magic_type}, channeling \
