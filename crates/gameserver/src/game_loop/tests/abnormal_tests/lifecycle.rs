@@ -38,64 +38,60 @@ fn a3_and_ca5_skills_parse_as_castable_operate_types() {
     );
 }
 
-/// **`<nextAction>`** — `SkillCaster.finishSkill`'s "attack target after skill
-/// use" block, on **339** skills with `ATTACK` and 11 with `CAST`. Without it
-/// every offensive skill *ends* your combat: you fire Power Strike and stand
-/// there. Java gates it on a real target that is neither you nor
-/// un-attackable.
+/// `<nextActionAttack>`: the character attacks the target after the cast.
+/// As on official C4 a forced cast (Ctrl) leaves them standing.
 #[test]
-#[ignore = "pure-interlude: no CT_0 skill declares <nextAction> (CT_0 Skill.java reads only nextAction; the 51 <nextActionAttack> tags are read by no CT_0 code), so the parse has no real carrier — the behaviour stays covered by finishing_a_next_action_cast_starts_the_attack_intent"]
-fn a_next_action_attack_skill_leaves_the_caster_swinging() {
-    let skills = dist::skills();
+fn only_a_next_action_attack_skill_leaves_the_caster_swinging() {
     use crate::model::skill::NextAction;
-    // Power Strike (3) is the archetype; Wind Strike (1177-style nukes) too.
-    let ps = skills.get(3, 1).expect("Power Strike");
-    assert_eq!(
-        ps.next_action,
-        NextAction::Attack,
-        "Power Strike declares nextAction=ATTACK"
-    );
-    // And the tag is not universally set — a buff must not drag you into melee.
-    let wind_walk = skills.get(1204, 1).expect("Wind Walk");
-    assert_eq!(
-        wind_walk.next_action,
-        NextAction::None,
-        "a self-buff has no next action"
-    );
+    let power_strike = dist::skills().get(3, 1).expect("Power Strike").clone();
+    assert_eq!(power_strike.next_action, NextAction::Attack);
+    let wind_strike = dist::skills().get(1177, 1).expect("Wind Strike").clone();
+    assert_eq!(wind_strike.next_action, NextAction::None);
+
+    assert!(attacks_after_casting(&power_strike, false));
+    assert!(!attacks_after_casting(&power_strike, true));
+    assert!(!attacks_after_casting(&wind_strike, false));
 }
 
-/// The behavioural half: a finished `ATTACK` cast has to leave a live attack
-/// intent behind. A parsed tag that never reaches the intent is the failure
-/// this epic keeps finding.
-#[test]
-fn finishing_a_next_action_cast_starts_the_attack_intent() {
-    let (mut world, _db, _l) = cc2_world();
-    let _out = ingame_caster(&mut world, CID, CASTER, 0, 0);
+/// Casts `skill` at a monster the caster is already attacking, and tells
+/// whether the caster attacks it once the cast is over.
+fn attacks_after_casting(skill: &Skill, ctrl: bool) -> bool {
+    let (mut world, _db, _l) = combat_test_world();
+    let mut out = ingame_caster(&mut world, CID, CASTER, 0, 0);
     let mob = NPC_OID;
-    add_test_npc(&mut world, mob, 20001, "Monster", 20, 60, 0, 0);
+    add_test_npc(&mut world, mob, 20001, "Monster", 20, 30, 0, 0);
+    let mut skill = skill.clone();
+    skill.conditions.clear();
+    learn_skill(&mut world, CASTER, &skill);
+    let vitals = world.objects.get_component_mut::<Vitals>(&mob).unwrap();
+    vitals.max_hp = 1_000_000;
+    vitals.cur_hp = 1_000_000.0;
+    let vitals = world.objects.get_component_mut::<Vitals>(&CASTER).unwrap();
+    vitals.max_mp = 1_000;
+    vitals.cur_mp = 1_000.0;
+    handle_action(&mut world, CID, &action_body(mob, 0));
+    handle_action(&mut world, CID, &action_body(mob, 0));
+    advance_world(&mut world, 30);
+    drain(&mut out);
 
-    let mut strike = cc_skill(9450, SkillEffect::Root, "ROOT");
-    strike.next_action = model::skill::NextAction::Attack;
-    world.data.skill_data.insert_for_test(strike.clone());
-
-    let intent_target = |world: &World| {
-        world
-            .objects
-            .get_component::<Intent>(&CASTER)
-            .and_then(|i| match i.0 {
-                model::PlayerIntent::Attack { target_object_id } => Some(target_object_id),
-                _ => None,
-            })
-    };
-    assert_eq!(intent_target(&world), None, "not attacking to begin with");
-
-    resume_action_after_cast_for_test(&mut world, CASTER, mob, 9450, 1);
-
-    assert_eq!(
-        intent_target(&world),
-        Some(mob),
-        "the cast leaves the caster swinging at its target"
-    );
+    handle_request_magic_skill_use(&mut world, CID, &magic_skill_use_body(skill.id, ctrl));
+    advance_world(&mut world, 5);
+    let is_casting = |world: &World| world.objects.has_component::<Casting>(&CASTER);
+    for _ in 0..30 {
+        if is_casting(&world) {
+            break;
+        }
+        advance_world(&mut world, 1);
+    }
+    assert!(is_casting(&world), "the cast started");
+    while is_casting(&world) {
+        advance_world(&mut world, 1);
+    }
+    advance_world(&mut world, 1);
+    world
+        .objects
+        .get_component::<Intent>(&CASTER)
+        .is_some_and(|i| matches!(i.0, model::PlayerIntent::Attack { .. }))
 }
 
 /// **Anchor (1170) was doing half its job.** Its own description promises the

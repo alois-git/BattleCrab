@@ -82,7 +82,6 @@ fn skill_queued_during_cast_replays_on_current_target() {
     let _b_rx = ingame_caster(&mut world, 2, 3002, 100, 0);
     pvp_flag(&mut world, 3002);
     let _c_rx = ingame_caster(&mut world, 3, 3003, 150, 0);
-    pvp_flag(&mut world, 3003);
     world
         .objects
         .get_component_mut::<Vitals>(&3003)
@@ -269,8 +268,8 @@ fn skill_mid_swing_is_queued_until_swing_end() {
         .expect("queued skill fired at swing end");
     assert_eq!(cast.0.skill_id, 91);
     assert!(
-        world.objects.has_component::<Intent>(&3001),
-        "attack resumes after the cast"
+        !world.objects.has_component::<Intent>(&3001),
+        "the cast ends the attack: this skill has no next action"
     );
 }
 

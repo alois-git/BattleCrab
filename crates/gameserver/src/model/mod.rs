@@ -75,7 +75,7 @@ pub mod stat_finalize;
 /// phase tasks carry `seq` and no-op when it no longer matches (see
 /// `Scheduler`'s dead-id contract) — that mismatch is how an aborted cast
 /// "cancels" its already-queued tasks without touching the heap.
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, Default)]
 pub struct CastState {
     pub skill_id: i32,
     pub skill_level: i32,
@@ -300,16 +300,9 @@ pub struct Player {
     /// `AtomicInteger`, not a DB column). Lost ten minutes after the first
     /// charge, see `charges_seq`.
     pub charges: i32,
-    /// Which charge-decay timer is the live one.
-    ///
-    /// Java restarts a cancellable `ResetChargesTask` on every gain and every
-    /// partial spend, and cancels it outright when the pool hits 0. The port's
-    /// scheduler cannot cancel, so each gain/spend bumps this counter and
-    /// schedules a fresh task carrying the new value; a task whose value no
-    /// longer matches is stale and does nothing. Bumping on the spend-to-zero
-    /// case is what stands in for Java's `stopChargeTask`.
-    ///
-    /// Transient, like `charges` itself.
+    /// Which expiry timer of the charges is the live one. The scheduler cannot
+    /// cancel a task, so each first charge bumps this counter and schedules a
+    /// task carrying the new value; a task with an older value does nothing.
     pub charges_seq: u64,
     /// `PlayerStat._vitalityPoints` — always clamped to
     /// [`MIN_VITALITY_POINTS`]..=[`MAX_VITALITY_POINTS`]. Persisted in

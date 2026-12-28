@@ -149,7 +149,14 @@ fn unstuck(world: &mut World, client_id: u32, object_id: i32) {
     if is_gm {
         // GM: the stock 1-second escape.
         if let Some(skill) = skills::skill_by_id(world, GM_ESCAPE_SKILL_ID, 1) {
-            skills::cast::start_casting(world, client_id, object_id, &skill, object_id);
+            skills::cast::start_casting(
+                world,
+                client_id,
+                object_id,
+                &skill,
+                object_id,
+                skills::cast::CastOrigin::Skill,
+            );
         } else {
             send_message(world, client_id, "You use Escape: 1 second.");
         }
@@ -160,7 +167,14 @@ fn unstuck(world: &mut World, client_id: u32, object_id: i32) {
     };
     if interval == 300 {
         // The stock 5-minute skill matches the config — cast unmodified.
-        skills::cast::start_casting(world, client_id, object_id, &skill, object_id);
+        skills::cast::start_casting(
+            world,
+            client_id,
+            object_id,
+            &skill,
+            object_id,
+            skills::cast::CastOrigin::Skill,
+        );
         return;
     }
     // Custom interval (30 s on this dist): Java forces the cast time via
@@ -175,7 +189,14 @@ fn unstuck(world: &mut World, client_id: u32, object_id: i32) {
     // skill 2099; the 5 minutes is a lie, the forced hit time is 30 s) and
     // then "You use Escape: 30 seconds." Sending the chat line first inverts
     // the pair.
-    skills::cast::start_casting(world, client_id, object_id, &skill, object_id);
+    skills::cast::start_casting(
+        world,
+        client_id,
+        object_id,
+        &skill,
+        object_id,
+        skills::cast::CastOrigin::Skill,
+    );
     // ...and the chat line is gated on the cast having started: Java answers a
     // null `SkillCaster` with ActionFailed + `setIntention(AI_INTENTION_ACTIVE)`
     // and *no* message, so a refused escape never claims to have worked.

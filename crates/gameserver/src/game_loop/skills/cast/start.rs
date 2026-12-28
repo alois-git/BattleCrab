@@ -1,6 +1,7 @@
 //! Phase 0: `SkillCaster.startCasting` — and `stop_casting`, where every
 //! cast-stop path funnels.
 
+use super::set_item_skill_reuse;
 use super::set_skill_reuse;
 use super::stop_channelizing;
 use super::target_state;
@@ -10,11 +11,14 @@ use crate::game_loop::helpers;
 use crate::game_loop::net::broadcast;
 use crate::game_loop::space::position;
 use crate::model::Player;
+use crate::model::PlayerIntent;
 use crate::model::components::combat::Casting;
+use crate::model::components::combat::Intent;
 use crate::model::components::combat::QueuedAction;
 use crate::model::components::space::Position;
 use crate::model::components::stats::Vitals;
 use crate::model::formulas;
+use crate::model::skill::NextAction;
 use crate::model::skill::Skill;
 use crate::model::skill::target::OperateType;
 use crate::network::server_packets;
@@ -54,8 +58,17 @@ pub(crate) fn take_skill_reagent(
     }
 }
 
-/// Port of `SkillCaster.startCasting` (phase 0). Narrowing: no skill mastery,
-/// no `MAGIC_REUSE_RATE` stat (reuse = the skill's `reuseDelay`), no fame/
+/// Where a player's cast comes from.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(crate) enum CastOrigin {
+    Skill,
+    /// A skill used with Ctrl.
+    ForcedSkill,
+    /// The skill of an item, for example a scroll.
+    Item,
+}
+
+/// Port of `SkillCaster.startCasting` (phase 0). Narrowing: no `MAGIC_REUSE_RATE` stat (reuse = the skill's `reuseDelay`), no fame/
 /// clan-rep consumes (item reagents ARE consumed — see below), no
 /// `stopEffectsOnAction`. Facing the target is a server-side heading change
 /// only: CT_0's `MoveToPawn` cosmetic is gated on `!isCastingNow()`, which is
@@ -66,6 +79,7 @@ pub(crate) fn start_casting(
     object_id: i32,
     skill: &Skill,
     target_oid: i32,
+    origin: CastOrigin,
 ) {
     use server_packets::{SmParam, sm_ids};
 
@@ -92,7 +106,11 @@ pub(crate) fn start_casting(
 
     // Register the reuse (skipped when trivially short, like Java's `> 10`),
     // under the shared group id when the skill has one.
-    let reuse_ms = set_skill_reuse(world, object_id, skill);
+    let reuse_ms = if origin == CastOrigin::Item {
+        set_item_skill_reuse(world, object_id, skill)
+    } else {
+        set_skill_reuse(world, object_id, skill)
+    };
 
     take_skill_reagent(world, client_id, object_id, skill);
 
@@ -113,10 +131,17 @@ pub(crate) fn start_casting(
     // as `_nextIntention` when a good-skill CAST comes in, but
     // `startCasting` immediately follows with `setIntention(IDLE)`, whose
     // `changeIntention(IDLE)` wipes `_nextIntention` ("Also replace other
-    // intentions with idle. (Mainly done for AI_INTENTION_MOVE_TO)"). An
-    // attack loop's chase leg is different: the surviving `Intent` component
-    // resumes the loop (and its chase) by itself.
+    // intentions with idle. (Mainly done for AI_INTENTION_MOVE_TO)").
     position::stop_movement(world, object_id);
+    // Every cast ends the auto-attack, as on official C4. A skill whose next
+    // action is an attack starts it again when the cast ends.
+    let is_attacking = matches!(
+        world.objects.get_component::<Intent>(&object_id),
+        Some(Intent(PlayerIntent::Attack { .. }))
+    );
+    if is_attacking {
+        world.objects.remove_component::<Intent>(&object_id);
+    }
 
     // Face the target (Java: `setHeading`; no packet).
     if target_oid != object_id {
@@ -215,6 +240,11 @@ pub(crate) fn start_casting(
     begin_cast(
         world, object_id, target_oid, skill, cast_seq, hit_ms, cancel_ms, cool_ms,
     );
+    let attacks_after =
+        skill.next_action == NextAction::Attack && origin != CastOrigin::ForcedSkill;
+    if let Some(casting) = world.objects.get_component_mut::<Casting>(&object_id) {
+        casting.0.attacks_after = attacks_after;
+    }
 
     // `SkillCaster.startCasting`: "Trigger any skill cast start effects" —
     // the `START` scope on the primary target, after the costs are paid and
@@ -270,9 +300,9 @@ pub(crate) fn begin_cast(
             skill_sub_level: skill.sub_level,
             target_object_id: target_oid,
             seq,
-            launched: false,
             cancel_ms,
             cool_ms,
+            ..Default::default()
         }),
     );
     world.scheduler.schedule(

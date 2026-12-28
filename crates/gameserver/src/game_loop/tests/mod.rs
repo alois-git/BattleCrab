@@ -222,6 +222,7 @@ mod siege_guards_tests;
 mod siege_registration_tests;
 mod siege_restart_tests;
 mod siege_schedule_tests;
+mod skill_c4_rules_tests;
 mod skill_check_tests;
 mod skill_condition_narrow_tests;
 mod skill_condition_tests;
@@ -1122,6 +1123,8 @@ fn cast_test_world() -> (World, db::CmdRx, UnboundedReceiver<LoginLinkCommand>) 
     data.player_templates = crate::data::PlayerTemplateData::from_vec(vec![template]);
 
     let base = Skill {
+        charge_consume: 0,
+        damage_directly_to_hp: false,
         self_continuous: false,
         not_broadcastable: false,
         necessary_toggle: false,
@@ -2450,6 +2453,8 @@ fn passive_clan_test_skill(id: i32) -> Skill {
     use crate::model::skill::effects::{SkillEffect, StatModifierEffect};
     use crate::model::stats::{Stat, StatModifierType};
     Skill {
+        charge_consume: 0,
+        damage_directly_to_hp: false,
         self_continuous: false,
         not_broadcastable: false,
         necessary_toggle: false,

@@ -128,15 +128,21 @@ pub(crate) fn resolve_cast_target(
             if t == caster.object_id {
                 return Ok(t);
             }
-            // Casting a *good* skill on a monster requires force (Ctrl).
-            // Java's `Target.java` is permissive and leans on the client to
-            // demand Ctrl for a good skill on a hostile creature; we enforce it
-            // server-side so buffing a mob needs a deliberate force-pick. CT_0
+            // Casting a *good* skill on a monster or on an enemy player needs
+            // force (Ctrl), as on official C4. Java's `Target.java` is
+            // permissive and leans on the client to demand it. CT_0
             // Interlude writes its attack skills as `TARGET` too (992 of them),
             // so a harmful skill (`isBad`, effectPoint < 0) is exempt — it is
             // what the target type exists for there.
             let is_monster = npc_template(world, t).is_some_and(|tm| tm.is_auto_attackable());
-            if is_monster && !ctrl && !skill.is_bad() {
+            let is_enemy = is_monster
+                || (crate::game_loop::helpers::is_playable(world, t)
+                    && crate::game_loop::combat::target::is_auto_attackable(
+                        world,
+                        caster.object_id,
+                        t,
+                    ));
+            if is_enemy && !ctrl && !skill.is_bad() {
                 return Err(sm_ids::INVALID_TARGET);
             }
             t

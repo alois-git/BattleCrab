@@ -282,7 +282,7 @@ pub(crate) fn apply_continuous_effects(
     //
     // The passive/toggle `-1` branch is shape, not behaviour: no toggle on this
     // dist declares an `abnormalTime`, so it is already 0 → permanent.
-    let mastered = skill.magic_type != 2 && calc_skill_mastery(world, caster_oid);
+    let mastered = skill.magic_type != 2 && calc_skill_mastery(world, caster_oid, skill);
     let base_abnormal_time = if mastered {
         skill.abnormal_time * 2
     } else {

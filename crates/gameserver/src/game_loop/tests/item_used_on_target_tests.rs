@@ -200,6 +200,7 @@ fn a_learned_skill_uses_up_its_items() {
         PLAYER,
         &fortune_of_noblesse,
         PLAYER,
+        crate::game_loop::skills::cast::CastOrigin::Skill,
     );
     assert_eq!(item_count(&world, PLAYER, LUCKY_CHARM), 2);
 }

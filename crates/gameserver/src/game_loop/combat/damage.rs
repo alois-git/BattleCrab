@@ -156,12 +156,7 @@ pub(crate) fn reflected_damage(world: &World, attacker: i32, target: i32, damage
     if percent <= 0.0 {
         return 0.0;
     }
-    let max_hp = world
-        .objects
-        .get_component::<Vitals>(&target)
-        .map(|v| v.max_hp as f64)
-        .unwrap_or(0.0);
-    ((percent / 100.0) * damage).trunc().min(max_hp)
+    ((percent / 100.0) * damage).trunc()
 }
 
 /// `from_skill` is Java's `skill != null` at the `reduceCurrentHp` call — the

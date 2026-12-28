@@ -267,19 +267,16 @@ fn a_dot_or_a_skill_hit_reflects_nothing() {
     assert_eq!(hp(&world, ATTACKER), 10.0, "nor does a skill hit");
 }
 
-/// The bounce is capped at the reflector's max HP.
+/// As on official C4 the reflected damage has no cap. CT_0 stops at the max HP
+/// of the creature that reflects.
 #[test]
-fn the_reflected_amount_is_capped_by_the_reflectors_max_hp() {
+fn the_reflected_amount_has_no_cap() {
     let (mut world, mob) = onhit_world();
     add_stat(&mut world, mob, Stat::ReflectDamagePercent, 100.0);
     let mob_max = world.objects.get_component::<Vitals>(&mob).unwrap().max_hp as f64;
     assert_eq!(
         combat::reflected_damage(&world, ATTACKER, mob, mob_max * 3.0),
-        mob_max
+        mob_max * 3.0
     );
-    assert_eq!(
-        combat::reflected_damage(&world, ATTACKER, mob, 41.0),
-        41.0,
-        "under the cap the whole (truncated) percentage comes back"
-    );
+    assert_eq!(combat::reflected_damage(&world, ATTACKER, mob, 41.0), 41.0);
 }

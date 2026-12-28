@@ -615,6 +615,11 @@ impl Skill {
         }
     }
 
+    /// `operateType A1`: an active skill that leaves no buff or debuff behind.
+    pub fn is_plain_active(&self) -> bool {
+        self.operate_type == OperateType::Active && !self.is_continuous
+    }
+
     /// Java `Skill.isStatic()` — `isMagic == 2`. A static skill's cast time and
     /// reuse are fixed (no attack-speed scaling, no reuse-rate buff).
     pub fn is_static(&self) -> bool {

@@ -173,15 +173,14 @@ fn skill_evasion_dodges(
     true
 }
 
-/// `Formulas.calcSkillMastery` — the proc that collapses a skill's cooldown to
-/// 100 ms (Skill Mastery 330 / 331, Focus Skill Mastery 334).
+/// Rolls the caster's Skill Mastery (330 / 331) for one skill, as official C4
+/// does: the chance in percent is the bonus of the mastery's base stat, halved
+/// for a magic skill. Example: STR bonus 1.3 gives 1.3 %, and 14.3 % while
+/// Focus Skill Mastery (334) multiplies it by 11.
 ///
-/// `Stat.SKILL_MASTERY` holds the **ordinal of the `BaseStat`** that drives the
-/// chance, not a magnitude, and absent (`-1`) means no mastery. The chance is
-/// that stat's bonus times `SKILL_MASTERY_RATE`; Java then multiplies by a
-/// per-class `Config.SKILL_MASTERY_CHANCE_MULTIPLIERS` table that defaults to
-/// `1f` and which this dist does not populate, so it is left out.
-pub(crate) fn calc_skill_mastery(world: &mut World, caster_oid: i32) -> bool {
+/// `Stat::SkillMastery` holds the ordinal of that base stat, not an amount;
+/// without it there is no roll.
+pub(crate) fn calc_skill_mastery(world: &mut World, caster_oid: i32, skill: &Skill) -> bool {
     use crate::model::stats::{BaseStat, Stat};
     let Some(mods) = world.objects.get_component::<StatModifiers>(&caster_oid) else {
         return false;
@@ -214,10 +213,9 @@ pub(crate) fn calc_skill_mastery(world: &mut World, caster_oid: i32) -> bool {
     else {
         return false;
     };
-    let chance = world.data.stat_bonus.bonus(base_stat, base) * rate;
-    // CT_0: `Rnd.get(100) < chance · SKILL_MASTERY_CHANCE_MULTIPLIERS[class]`
-    // (an integer draw; the class multipliers default to 1).
-    (world.roll(100) as f64) < chance
+    let magic_factor = if skill.magic_type == 1 { 0.5 } else { 1.0 };
+    let chance_percent = world.data.stat_bonus.bonus(base_stat, base) * rate * magic_factor;
+    f64::from(world.roll(10_000)) / 100.0 < chance_percent
 }
 
 /// Java `CreatureStat.getMaxRecoverableHp()` / `getMaxRecoverableCp()` —
@@ -246,7 +244,7 @@ pub(crate) fn max_recoverable(
 pub(crate) fn start_charge_expiry(world: &mut World, player_oid: i32) {
     const CHARGE_LIFETIME_TICKS: u64 = 6_000;
 
-    let Some(seq) = world
+    let Some(p) = world
         .objects
         .get_component_mut::<crate::model::Player>(&player_oid)
     else {
@@ -255,7 +253,7 @@ pub(crate) fn start_charge_expiry(world: &mut World, player_oid: i32) {
     p.charges_seq = p.charges_seq.wrapping_add(1);
     let seq = p.charges_seq;
     world.scheduler.schedule(
-        world.tick + CHARGE_DECAY_TICKS,
+        world.tick + CHARGE_LIFETIME_TICKS,
         ScheduledTask::ResetCharges { player_oid, seq },
     );
 }

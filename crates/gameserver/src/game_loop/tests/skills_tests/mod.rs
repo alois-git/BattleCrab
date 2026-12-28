@@ -56,6 +56,8 @@ fn synthetic_buff(
     use model::skill::effects::{SkillEffect, StatModifierEffect};
     use model::stats::{Stat, StatModifierType};
     Skill {
+        charge_consume: 0,
+        damage_directly_to_hp: false,
         self_continuous: false,
         not_broadcastable: false,
         necessary_toggle: false,

@@ -17,8 +17,7 @@ use crate::game_loop::skills::effects::{EffectPart, apply_effect_part, apply_ski
 use crate::game_loop::skills::shots;
 use crate::game_loop::space::position;
 use crate::game_loop::space::sight::can_see;
-use crate::model::Player;
-use crate::model::components::combat::Casting;
+use crate::model::components::combat::{Casting, Intent, QueuedAction};
 use crate::model::components::space::Position;
 use crate::model::components::stats::Vitals;
 use crate::model::skill::Skill;
@@ -175,7 +174,7 @@ pub(crate) fn handle_skill_finish(world: &mut World, player_object_id: i32, cast
         return;
     };
     let insufficient_mp = v.cur_mp < scaled_mp_consume as f64;
-    let insufficient_hp = v.cur_hp <= skill.hp_consume as f64;
+    let insufficient_hp = v.cur_hp < f64::from(skill.hp_consume);
     if insufficient_mp || insufficient_hp {
         if let Some(client_id) = client_id {
             let sm = if insufficient_mp {
@@ -202,7 +201,7 @@ pub(crate) fn handle_skill_finish(world: &mut World, player_object_id: i32, cast
             ));
         }
         if skill.hp_consume > 0 {
-            vitals.cur_hp = (vitals.cur_hp - skill.hp_consume as f64).max(0.0);
+            vitals.cur_hp = (vitals.cur_hp - f64::from(skill.hp_consume)).max(1.0);
             updates.push((
                 server_packets::status_update_type::CUR_HP,
                 vitals.cur_hp as i32,
@@ -442,17 +441,15 @@ pub(crate) fn handle_cast_end(world: &mut World, player_object_id: i32, cast_seq
         return;
     };
     let (skill_id, target) = (cast.skill_id, cast.target_object_id);
-    let skill_level = cast.skill_level;
+    // Whatever the player ordered during the cast goes first.
+    let has_newer_order = world
+        .objects
+        .has_component::<QueuedAction>(&player_object_id)
+        || world.objects.has_component::<Intent>(&player_object_id);
     stop_casting(world, player_object_id);
-    // `SkillCaster.finishSkill`'s "Attack target after skill use" block, which
-    // is why a Power Strike leaves you swinging rather than standing still.
-    //
-    // Java gates it on the AI having no queued intention, a real target that
-    // is neither the caster nor un-attackable, and — for `ATTACK` only —
-    // shift not being held (the port has no shift-cast, so that clause is
-    // vacuous). The `CAST` branch is inert here; see `resume_action_after_cast`
-    // for why that costs nothing on this dist.
-    resume_action_after_cast(world, player_object_id, target, skill_id, skill_level);
+    if cast.attacks_after && !has_newer_order {
+        attack_after_cast(world, player_object_id, target);
+    }
     // `EVT_FINISH_CASTING` → script `onSpellFinished`, for NPC casters a
     // script registered (the Primeval Isle Tyrannosaurus's berserk chains).
     let npc_id = npc::npc_id_of(world, player_object_id);
@@ -467,69 +464,17 @@ pub(crate) fn handle_cast_end(world: &mut World, player_object_id: i32, cast_seq
     }
 }
 
-/// Test hook for [`resume_action_after_cast`], private to this module.
-#[cfg(test)]
-pub(crate) fn resume_action_after_cast_for_test(
-    world: &mut World,
-    caster_oid: i32,
-    target_oid: i32,
-    skill_id: i32,
-    skill_level: i32,
-) {
-    resume_action_after_cast(world, caster_oid, target_oid, skill_id, skill_level);
-}
-
-/// `SkillCaster.finishSkill`'s next-action block — see the call site.
-fn resume_action_after_cast(
-    world: &mut World,
-    caster_oid: i32,
-    target_oid: i32,
-    skill_id: i32,
-    skill_level: i32,
-) {
-    use crate::model::skill::NextAction;
-
-    let Some(next) = world
-        .data
-        .skill_data
-        .get(skill_id, skill_level)
-        .map(|s| s.next_action)
-    else {
-        return;
-    };
-    if next == NextAction::None {
-        return;
-    }
-    // Players only: an NPC's post-cast behaviour is its own AI's business
-    // (`npc_ai` re-thinks every tick), and Java routes NPCs through the same
-    // `setIntention` this port expresses as `Intent`.
-    if !world.objects.has_component::<Player>(&caster_oid) {
-        return;
-    }
-    // `(target != null) && (target != caster) && target.isAutoAttackable(caster)`.
-    if target_oid == caster_oid || target_oid == 0 {
-        return;
-    }
-    if target_state(world, target_oid).is_none() {
-        return;
-    }
-    if !crate::game_loop::combat::target::is_auto_attackable(world, caster_oid, target_oid) {
-        return;
-    }
-    match next {
-        NextAction::Attack => {
-            crate::game_loop::combat::resume_attack_intent(world, caster_oid, target_oid);
-        }
-        // SKIP(off-chronicle): Java re-queues the same skill through the AI
-        // intention queue (`AI_INTENTION_CAST`), which this port does not
-        // have — and re-casting inline would loop rather than repeat.
-        //
-        // It stays inert because nothing on this dist can reach it: exactly 11
-        // skills declare `<nextAction>CAST` (11011-11016, 15482-15484,
-        // 16355-16356, 19314 — Elemental Spike and friends), every one of them
-        // off-chronicle, and none appears in a skill tree or an NPC skill
-        // list. Building an intention queue for a branch no skill can enter
-        // would be scaffolding, not parity.
-        NextAction::Cast | NextAction::None => {}
+/// A physical skill such as Power Strike leaves the player attacking its
+/// target ([`crate::model::skill::NextAction::Attack`]).
+fn attack_after_cast(world: &mut World, player_object_id: i32, target_oid: i32) {
+    let can_attack = target_oid != player_object_id
+        && target_state(world, target_oid).is_some()
+        && crate::game_loop::combat::target::is_auto_attackable(
+            world,
+            player_object_id,
+            target_oid,
+        );
+    if can_attack {
+        crate::game_loop::combat::resume_attack_intent(world, player_object_id, target_oid);
     }
 }
