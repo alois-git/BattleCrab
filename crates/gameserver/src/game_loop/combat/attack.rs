@@ -22,6 +22,7 @@ use crate::network::server_packets::SmParam;
 use crate::network::server_packets::sm_ids;
 use crate::scheduler::ScheduledTask;
 use crate::scheduler::ms_to_ticks;
+use crate::game_loop::space::sight::can_see;
 use crate::world::World;
 
 /// Port of `Creature.doAutoAttack` + `generateAttackTargetData`/`generateHit`
@@ -57,9 +58,7 @@ pub(crate) fn do_auto_attack(world: &mut World, attacker_oid: i32, target_oid: i
     }
 
     // GeoData LOS check (`doAutoAttack`).
-    if !world.geo.can_see_target(
-        attacker.x, attacker.y, attacker.z, target.x, target.y, target.z,
-    ) {
+    if !can_see(world, attacker_oid, target_oid) {
         if let Some(client_id) = helpers::client_for_player(world, attacker_oid) {
             crate::game_loop::helpers::send_sm_and_action_failed(
                 world,
@@ -526,7 +525,11 @@ pub(crate) fn handle_attack_hit(
         return;
     }
 
-    if miss {
+    // An arrow misses a target that went behind something since the shot.
+    let is_ranged = super::ranged::equipped_weapon_type(world, attacker)
+        .is_some_and(super::ranged::is_ranged);
+    let is_hidden = is_ranged && !can_see(world, attacker, target);
+    if miss || is_hidden {
         // CT_0 `Player.sendDamageMessage(miss)` — `YOU_HAVE_MISSED` to the
         // attacker — and `Creature.sendDamageMessage`'s target half:
         // `YOU_HAVE_AVOIDED_S1_S_ATTACK` naming the attacker.

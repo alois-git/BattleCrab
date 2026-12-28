@@ -393,6 +393,21 @@ pub(crate) fn selection_fits(
     }
 }
 
+/// Whether [`finalize_target`] checks the sight for this kind of target.
+pub(super) fn needs_sight(target_type: TargetType) -> bool {
+    !matches!(
+        target_type,
+        TargetType::Self_
+            | TargetType::None_
+            | TargetType::Ground
+            | TargetType::MyParty
+            | TargetType::HolyThing
+            | TargetType::Artillery
+            | TargetType::AdvanceBase
+            | TargetType::FortressFlagpole
+    )
+}
+
 /// The closing gates of `Target.java`/`Enemy.java`/`EnemyOnly.java`, shared
 /// verbatim by the player resolver above and the NPC resolver
 /// (`npc::cast::resolve_npc_cast_target`):

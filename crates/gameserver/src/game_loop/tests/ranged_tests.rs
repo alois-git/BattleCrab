@@ -397,3 +397,34 @@ fn the_last_arrow_unequips_the_empty_quiver() {
         "the emptied left hand is pushed to the client"
     );
 }
+
+/// The arrow leaves the bow, then the target goes behind a door.
+#[test]
+fn an_arrow_misses_a_target_that_went_out_of_sight() {
+    let (mut world, _db, _l) = bow_world();
+    crate::model::door::spawn_door_for_test(
+        &mut world,
+        test_door(9001, crate::data::door_data::DoorOpenMethod::None),
+    );
+    world.geo.doors.set_open(9001, true);
+    let mut out = ingame_caster(&mut world, CID, ARCHER, 0, 0);
+    arm_archer(&mut world, 10, ARROW_ID);
+    add_test_npc(&mut world, NPC_OID, 20001, "Monster", 5, 300, 0, 0);
+    let hp_before = nvit(&world, NPC_OID).cur_hp;
+    drain(&mut out);
+    let hit = |world: &mut World| {
+        combat::handle_attack_hit(world, ARCHER, NPC_OID, 10, false, false, 0);
+    };
+
+    world.geo.doors.set_open(9001, false);
+    hit(&mut world);
+    assert_eq!(nvit(&world, NPC_OID).cur_hp, hp_before);
+    assert!(has_sm(
+        &drain(&mut out),
+        server_packets::sm_ids::YOU_HAVE_MISSED
+    ));
+
+    world.geo.doors.set_open(9001, true);
+    hit(&mut world);
+    assert!(nvit(&world, NPC_OID).cur_hp < hp_before);
+}

@@ -15,6 +15,7 @@ use crate::game_loop::{helpers, npc};
 
 use crate::game_loop::skills::effects::apply_skill_effects;
 use crate::game_loop::space::position;
+use crate::game_loop::space::sight::can_see;
 use crate::model::Player;
 use crate::model::components::combat::Casting;
 use crate::model::components::space::Position;
@@ -89,6 +90,23 @@ pub(crate) fn handle_skill_launch(world: &mut World, player_object_id: i32, cast
             stop_casting(world, player_object_id);
             return;
         }
+    }
+
+    // The target may have gone behind a wall during the cast.
+    if super::target::needs_sight(skill.target_type)
+        && cast.target_object_id != player_object_id
+        && !world
+            .objects
+            .has_component::<crate::model::door::Door>(&cast.target_object_id)
+        && !can_see(world, player_object_id, cast.target_object_id)
+    {
+        helpers::send_sm_bare_to_player(
+            world,
+            player_object_id,
+            server_packets::sm_ids::CANNOT_SEE_TARGET,
+        );
+        super::abort_cast(world, player_object_id);
+        return;
     }
 
     // "Finish flying by setting the target location after picking targets.

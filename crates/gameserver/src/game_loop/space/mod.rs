@@ -13,6 +13,7 @@ pub(crate) mod falling;
 pub(crate) mod instances;
 pub(crate) mod observation;
 pub(crate) mod position;
+pub(crate) mod sight;
 pub(in crate::game_loop) mod visibility;
 pub(crate) use visibility::visible_creatures;
 pub(crate) mod water;

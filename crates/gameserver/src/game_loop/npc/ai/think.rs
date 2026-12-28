@@ -637,16 +637,10 @@ pub(super) fn think_attack(world: &mut World, npc_oid: i32) {
     // route), then returns. Without this gate a mob whose hated target
     // climbed to another level engages straight through the geometry.
     {
-        let (Some(npos), Some(tpos)) = (
-            maybe_position(world, npc_oid),
-            maybe_position(world, target_oid),
-        ) else {
+        let Some(tpos) = maybe_position(world, target_oid) else {
             return;
         };
-        if !world
-            .geo
-            .can_see_target(npos.x, npos.y, npos.z, tpos.x, tpos.y, tpos.z)
-        {
+        if !crate::game_loop::space::sight::can_see(world, npc_oid, target_oid) {
             let can_move = npc::npc_template(world, npc_oid).is_some_and(|t| t.can_move);
             if can_move {
                 move_npc_to(world, npc_oid, tpos.x, tpos.y, tpos.z);

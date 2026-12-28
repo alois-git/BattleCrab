@@ -39,6 +39,7 @@ use crate::game_loop::helpers::is_dead;
 use crate::game_loop::npc::npc_template;
 use crate::game_loop::space::position::maybe_position;
 use crate::game_loop::space::position::region_cell_of;
+use crate::game_loop::space::sight::can_see_from;
 use crate::model::Player;
 use crate::model::components::space::{Position, RegionCell};
 use crate::model::skill::Skill;
@@ -280,9 +281,7 @@ fn sweep_radius(
             continue;
         }
         if let Some(from) = los_from
-            && !world
-                .geo
-                .can_see_target(from.x, from.y, from.z, pos.x, pos.y, pos.z)
+            && !can_see_from(world, (from.x, from.y, from.z), candidate)
         {
             continue;
         }
@@ -652,14 +651,7 @@ fn sweep_ground(world: &World, caster_oid: i32, skill: &Skill, limit: i32) -> Ve
         if !passes_affect_object(world, caster_oid, candidate, skill.affect_object) {
             continue;
         }
-        if !world.geo.can_see_target(
-            caster_pos.x,
-            caster_pos.y,
-            caster_pos.z,
-            pos.x,
-            pos.y,
-            pos.z,
-        ) {
+        if !can_see_from(world, (caster_pos.x, caster_pos.y, caster_pos.z), candidate) {
             continue;
         }
         out.push(candidate);
@@ -739,9 +731,7 @@ fn sweep_fan(
         {
             continue;
         }
-        if !world
-            .geo
-            .can_see_target(origin.x, origin.y, origin.z, pos.x, pos.y, pos.z)
+        if !can_see_from(world, (origin.x, origin.y, origin.z), candidate)
         {
             continue;
         }
@@ -816,9 +806,7 @@ fn sweep_square(
         {
             continue;
         }
-        if !world
-            .geo
-            .can_see_target(origin.x, origin.y, origin.z, pos.x, pos.y, pos.z)
+        if !can_see_from(world, (origin.x, origin.y, origin.z), candidate)
         {
             continue;
         }
@@ -874,9 +862,7 @@ fn sweep_ring(
         if !passes_affect_object(world, caster_oid, candidate, skill.affect_object) {
             continue;
         }
-        if !world
-            .geo
-            .can_see_target(centre.x, centre.y, centre.z, pos.x, pos.y, pos.z)
+        if !can_see_from(world, (centre.x, centre.y, centre.z), candidate)
         {
             continue;
         }
