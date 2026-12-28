@@ -206,6 +206,8 @@ pub(crate) fn handle_multi_sell_choose(world: &mut World, client_id: u32, body: 
     let Some(player) = world.player_oid(client_id) else {
         return;
     };
+    // C4 `RequestMultiSellChoose` gives up the open trade and goes on.
+    crate::game_loop::commerce::trade::cancel_open_trade(world, player);
 
     // `(_amount < 1) || (_amount > MULTISELL_AMOUNT_LIMIT)`: the open list is
     // dropped, nothing is sent.

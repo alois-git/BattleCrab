@@ -330,6 +330,15 @@ pub(crate) fn handle_make_self(world: &mut World, client_id: u32, id: i32) {
     let Some(oid) = player_of(world, client_id) else {
         return;
     };
+    if crate::game_loop::commerce::trade::is_trading(world, oid) {
+        crate::game_loop::helpers::send_sm_and_action_failed(
+            world,
+            client_id,
+            sm_ids::AN_ITEM_MAY_NOT_BE_CREATED_WHILE_ENGAGED_IN_TRADING,
+            &[],
+        );
+        return;
+    }
     // Java: refuse while running a store or mid-craft. Crafts finish inline, so
     // only the store guard is observable here.
     if store_type(world, oid) != 0 {
@@ -402,6 +411,15 @@ pub(crate) fn handle_list_set(
     let Some(oid) = player_of(world, client_id) else {
         return;
     };
+    if crate::game_loop::commerce::trade::is_trading(world, oid) {
+        crate::game_loop::helpers::send_sm_and_action_failed(
+            world,
+            client_id,
+            sm_ids::AN_ITEM_MAY_NOT_BE_CREATED_WHILE_ENGAGED_IN_TRADING,
+            &[],
+        );
+        return;
+    }
     if lines.is_empty() {
         // Java `_items == null` (bad count/batch/cost): close the workshop.
         set_store_type(world, oid, 0);
@@ -558,6 +576,15 @@ pub(crate) fn handle_shop_make_item(
     let Some(buyer) = player_of(world, client_id) else {
         return;
     };
+    if crate::game_loop::commerce::trade::is_trading(world, buyer) {
+        crate::game_loop::helpers::send_sm_and_action_failed(
+            world,
+            client_id,
+            sm_ids::AN_ITEM_MAY_NOT_BE_CREATED_WHILE_ENGAGED_IN_TRADING,
+            &[],
+        );
+        return;
+    }
     // `player.isInStoreMode()` — the customer can't be running a store.
     if store_type(world, buyer) != 0 {
         crate::game_loop::helpers::send_message(

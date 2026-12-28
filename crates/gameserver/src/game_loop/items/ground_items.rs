@@ -342,6 +342,15 @@ pub(crate) fn handle_request_drop_item(world: &mut World, client_id: u32, body: 
     let Some(player_oid) = world.player_oid(client_id) else {
         return;
     };
+    if crate::game_loop::commerce::trade::is_trading(world, player_oid) {
+        crate::game_loop::helpers::send_sm_and_action_failed(
+            world,
+            client_id,
+            server_packets::sm_ids::YOU_CANNOT_DISCARD_OR_DESTROY_AN_ITEM_WHILE_TRADING_AT_A_PRIVATE_STORE,
+            &[],
+        );
+        return;
+    }
     // `(player == null) || player.isDead()`.
     if is_dead(world, player_oid) {
         return;
