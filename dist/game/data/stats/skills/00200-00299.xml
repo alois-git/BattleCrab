@@ -5752,7 +5752,7 @@
 					<value level="21">4146</value>
 					<value level="22">4262</value>
 				</power>
-				<criticalChance>15</criticalChance>
+				<criticalChance>20</criticalChance>
 				<ignoreShieldDefence>true</ignoreShieldDefence>
 			</effect>
 			<effect name="EnergyDamage" fromLevel="22" toLevel="22" fromSubLevel="101" toSubLevel="130">
@@ -5778,7 +5778,7 @@
 					<value fromLevel="22" toLevel="22" fromSubLevel="129" toSubLevel="129">5375</value>
 					<value fromLevel="22" toLevel="22" fromSubLevel="130" toSubLevel="130">5413</value>
 				</power>
-				<criticalChance>15</criticalChance>
+				<criticalChance>20</criticalChance>
 				<ignoreShieldDefence>true</ignoreShieldDefence>
 			</effect>
 		</effects>
@@ -10195,7 +10195,7 @@
 					<value level="39">3109</value>
 					<value level="40">3196</value>
 				</power>
-				<criticalChance>15</criticalChance>
+				<criticalChance>25</criticalChance>
 				<ignoreShieldDefence>true</ignoreShieldDefence>
 			</effect>
 			<effect name="EnergyDamage" fromLevel="40" toLevel="40" fromSubLevel="101" toSubLevel="130">
@@ -10207,7 +10207,7 @@
 					<value fromLevel="40" toLevel="40" fromSubLevel="120" toSubLevel="124">{3743 + (subIndex * 29)}</value>
 					<value fromLevel="40" toLevel="40" fromSubLevel="125" toSubLevel="130">{3887 + (subIndex * 29)}</value>
 				</power>
-				<criticalChance>15</criticalChance>
+				<criticalChance>25</criticalChance>
 				<ignoreShieldDefence>true</ignoreShieldDefence>
 			</effect>
 		</effects>
