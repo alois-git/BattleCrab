@@ -892,7 +892,12 @@ pub(crate) fn handle_store_sell(world: &mut World, client_id: u32, body: &[u8]) 
         }
         paid = paid_after;
         if let Some(store) = world.objects.get_component_mut::<PrivateBuyStore>(&owner) {
-            if let Some(w) = store.items.iter_mut().find(|w| w.item_id == line.item_id) {
+            // By price too, as above: a store may want one item at two prices.
+            if let Some(w) = store
+                .items
+                .iter_mut()
+                .find(|w| w.item_id == line.item_id && w.price == line.price)
+            {
                 w.count -= n;
             }
             store.items.retain(|w| w.count > 0);

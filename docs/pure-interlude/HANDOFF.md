@@ -973,13 +973,9 @@ after an olympiad match, trade-request timeout, festival place takeover, herbs a
 soulshot grade on swept hits. Details: `docs/PURE_INTERLUDE.md` "Review fixes (2026-12-28)" and the
 skill notes.
 
-Open, not fixed:
-- `DebuffOverridesBuff` (Player.ini, True) is not read: a buff replaces a debuff of the same abnormal type
-  at an equal level, where CT_0 refuses it. Waiting for the user's decision.
-- A buy store with two lines of the same item at different prices can decrement the wrong line
-  (`private_store.rs`, matched by item id only).
-- The `loginserver` integration tests (`auth`, `gs_link`, `m5_parity`) fail now and then: `TestDb::new`
-  (`commons/src/db.rs`) can give two parallel tests the same file name. They pass with `--test-threads=1`.
+Then, on the user's decision: `DebuffOverridesBuff` follows CT_0, a buy store fills the line at the named
+price, and `TestDb::new` names are unique (parallel `loginserver` tests could share a database). Nothing from
+this review is left open.
 
 ## Done
 - Opcode tables regenerated from CT_0 (271 server / 162 client / 46 client-ex); Classic-only packets removed.

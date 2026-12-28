@@ -465,3 +465,49 @@ fn a_herb_only_replaces_a_weaker_buff() {
         }
     }
 }
+
+/// `DebuffOverridesBuff`: a buff of the same type leaves an equal-level debuff
+/// in place and replaces a weaker one; the debuff itself replaces the buff.
+#[test]
+fn a_buff_cannot_replace_an_equal_debuff() {
+    const CURSE: i32 = 9730;
+    const MIGHT: i32 = 9731;
+    const CURSE_LEVEL: i32 = 3;
+    for (enabled, might_level, curse_stays) in
+        [(true, 3, true), (true, 4, false), (false, 3, false)]
+    {
+        let (mut world, _db, _l) = cast_test_world();
+        world.cfg.character.debuff_overrides_buff = enabled;
+        let _out = ingame_caster(&mut world, CID, CASTER, 0, 0);
+        let mut curse = trait_skill(CURSE, CURSE_LEVEL, "PA_UP", TraitType::Shock);
+        curse.is_debuff = true;
+        world.data.skill_data.insert_for_test(curse);
+        world.data.skill_data.insert_for_test(trait_skill(
+            MIGHT,
+            might_level,
+            "PA_UP",
+            TraitType::Sleep,
+        ));
+
+        cast(&mut world, CASTER, CASTER, CURSE, CURSE_LEVEL);
+        cast(&mut world, CASTER, CASTER, MIGHT, might_level);
+        let expected = if curse_stays {
+            (CURSE, CURSE_LEVEL)
+        } else {
+            (MIGHT, might_level)
+        };
+        assert_eq!(buff_levels(&world, CASTER), vec![expected]);
+
+        if enabled && !curse_stays {
+            continue;
+        }
+        handle_buff_expire(&mut world, CASTER, CURSE);
+        cast(&mut world, CASTER, CASTER, MIGHT, might_level);
+        cast(&mut world, CASTER, CASTER, CURSE, CURSE_LEVEL);
+        assert_eq!(
+            buff_levels(&world, CASTER),
+            vec![(CURSE, CURSE_LEVEL)],
+            "an equal debuff still replaces the buff"
+        );
+    }
+}

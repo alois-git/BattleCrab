@@ -468,6 +468,9 @@ Brought in line with CT_0:
 - A trade request expires after 15 seconds (`REQUEST_TIMEOUT`); a late "yes"
   counts as a refusal.
 
+A sale into a buy store that wants one item at two prices fills the line at the
+price named (CT_0 looks at the first line of the item only).
+
 ## Augmentation (follow-ups, branch `ct0-followups`)
 
 - **Grade penalty** — CT_0 has one skill, 4267 (`GRADE_PENALTY`, level 1,
@@ -677,6 +680,9 @@ against a transcription of the CT_0 source.
   abnormal level is strictly higher; at an equal level the buff stays. CT_0
   lets the herb win the tie, hides the buff and brings it back when the herb
   ends. The hiding is not ported, so a weaker buff a herb replaces is gone.
+- **`DebuffOverridesBuff`** (Player.ini, True) is read: a buff cannot replace a
+  debuff of the same abnormal type at an equal level (Might 3 against Curse of
+  Nihil), as in CT_0 `EffectList.addActive`.
 - **Soulshot grade per hit** — each hit of an `Attack` packet carries the
   weapon grade only if it used the soulshot, as in CT_0 `generateHit`; a swept
   hit that spent the shot after a missed main target used to show no grade.

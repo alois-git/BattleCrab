@@ -205,7 +205,7 @@ pub(crate) fn apply_continuous_effects(
     let outranked = world
         .objects
         .get_component::<Buffs>(&target_oid)
-        .is_some_and(|b| b.refuses(skill));
+        .is_some_and(|b| b.refuses(skill) || debuff_holds_out(world, b, skill));
     if outranked {
         return false;
     }
@@ -648,4 +648,19 @@ pub(crate) fn effect_success(
         return false;
     }
     true
+}
+
+/// `DebuffOverridesBuff`: a buff cannot replace a debuff of its abnormal type
+/// at the same abnormal level (CT_0 `EffectList.addActive`).
+fn debuff_holds_out(world: &World, buffs: &Buffs, skill: &Skill) -> bool {
+    world.cfg.character.debuff_overrides_buff
+        && !skill.is_debuff
+        && buffs.rival_of(skill).is_some_and(|held| {
+            held.abnormal_level == skill.abnormal_level
+                && world
+                    .data
+                    .skill_data
+                    .get(held.skill_id, held.skill_level)
+                    .is_some_and(|s| s.is_debuff)
+        })
 }

@@ -324,6 +324,9 @@ pub struct CharacterConfig {
     /// alt+click buff-cancel (`RequestDispel`). Java default False; this dist's
     /// Player.ini sets it True.
     pub dance_cancel_buff: bool,
+    /// `DebuffOverridesBuff`: a buff cannot replace a debuff of its abnormal
+    /// type at the same level. Java default False; this dist sets it True.
+    pub debuff_overrides_buff: bool,
     /// `MaxFreeTeleportLevel`: gatekeeper NORMAL/HUNTING teleports are free at
     /// or below this level (40 on this dist, Java default 99).
     pub max_free_teleport_level: i32,
@@ -777,6 +780,7 @@ impl Default for CharacterConfig {
             store_skill_cooltime: true,
             alt_store_dances: false,
             dance_cancel_buff: false,
+            debuff_overrides_buff: false,
             max_free_teleport_level: 99,
             alt_recommend: false,
             alt_karma_player_can_use_gk: false,
@@ -1119,6 +1123,7 @@ impl CharacterConfig {
             store_skill_cooltime: p.get_bool("StoreSkillCooltime", d.store_skill_cooltime),
             alt_store_dances: p.get_bool("AltStoreDances", true),
             dance_cancel_buff: p.get_bool("DanceCancelBuff", d.dance_cancel_buff),
+            debuff_overrides_buff: p.get_bool("DebuffOverridesBuff", d.debuff_overrides_buff),
             max_free_teleport_level: p.get_int("MaxFreeTeleportLevel", 40),
             alt_recommend: p.get_bool("AltRecommend", d.alt_recommend),
             alt_karma_player_can_use_gk: p

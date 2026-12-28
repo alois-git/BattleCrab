@@ -112,6 +112,15 @@ impl Buffs {
         })
     }
 
+    /// The buff a landing buff of this skill would have to replace.
+    pub fn rival_of(
+        &self,
+        skill: &crate::model::skill::Skill,
+    ) -> Option<&crate::model::skill::active_buff::ActiveBuff> {
+        self.slot_holder(skill.id, &skill.abnormal_type)
+            .map(|i| &self.0[i])
+    }
+
     /// Whether a buff of this skill would be refused: the buff already holding
     /// its slot has a higher abnormal level (an equal or higher one replaces).
     ///
@@ -121,14 +130,12 @@ impl Buffs {
     /// the tie but hides the buff and brings it back afterwards, which is not
     /// ported.
     pub fn refuses(&self, skill: &crate::model::skill::Skill) -> bool {
-        self.slot_holder(skill.id, &skill.abnormal_type)
-            .is_some_and(|i| {
-                let held = &self.0[i];
-                let herb_ties = skill.abnormal_instant
-                    && held.skill_id != skill.id
-                    && skill.abnormal_level == held.abnormal_level;
-                skill.abnormal_level < held.abnormal_level || herb_ties
-            })
+        self.rival_of(skill).is_some_and(|held| {
+            let herb_ties = skill.abnormal_instant
+                && held.skill_id != skill.id
+                && skill.abnormal_level == held.abnormal_level;
+            skill.abnormal_level < held.abnormal_level || herb_ties
+        })
     }
 
     /// Clear `buff`'s slot for it: drop the buff it replaces and return true,

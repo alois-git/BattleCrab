@@ -207,6 +207,36 @@ fn a_buy_store_pays_only_for_what_moved() {
     assert_eq!(count_of(&world, 9610, 57), 1_500);
 }
 
+/// A sale fills the line whose price it names, not the first of its item.
+#[test]
+fn a_buy_store_fills_the_line_at_the_named_price() {
+    let mut world = commerce_world();
+    let _owner_rx = ingame_player_access(&mut world, 1, 9610, 0);
+    let _seller_rx = ingame_player_access(&mut world, 2, 9611, 0);
+    inventory::add_inventory_item(&mut world, 9610, 57, 5_000).unwrap();
+    inventory::add_inventory_item(&mut world, 9611, CRYSTAL_D, 5).unwrap();
+    let crystal = item_oid(&world, 9611, CRYSTAL_D);
+    let wanted = [(CRYSTAL_D, 0, 10, 100), (CRYSTAL_D, 0, 10, 200)];
+    on_packet(&mut world, 1, set_buy_list(&wanted));
+
+    on_packet(
+        &mut world,
+        2,
+        store_sell(9610, &[(crystal, CRYSTAL_D, 5, 200)]),
+    );
+
+    assert_eq!(count_of(&world, 9611, 57), 1_000);
+    let lines: Vec<_> = world
+        .objects
+        .get_component::<model::components::commerce::PrivateBuyStore>(&9610)
+        .unwrap()
+        .items
+        .iter()
+        .map(|w| (w.price, w.count))
+        .collect();
+    assert_eq!(lines, [(100, 10), (200, 5)]);
+}
+
 fn one_int(opcode: u8, value: i32) -> Vec<u8> {
     let mut w = PacketWriter::new();
     w.write_u8(opcode);

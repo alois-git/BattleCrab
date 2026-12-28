@@ -349,9 +349,13 @@ pub mod testing {
 
     impl TestDb {
         pub async fn new(tag: &str) -> Self {
+            // The clock alone repeats: macOS ticks in microseconds, and tests
+            // of one process start in the same one.
+            static NEXT: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
             let unique = format!(
-                "{tag}_{}_{}",
+                "{tag}_{}_{}_{}",
                 std::process::id(),
+                NEXT.fetch_add(1, std::sync::atomic::Ordering::Relaxed),
                 std::time::SystemTime::now()
                     .duration_since(std::time::UNIX_EPOCH)
                     .map(|d| d.as_nanos())
