@@ -2,7 +2,7 @@
 
 use super::*;
 use crate::game_loop::skills::effects::{
-    apply_skill_effects, restore_persisted_buffs,
+    apply_skill_effects, ct0, restore_persisted_buffs,
 };
 use crate::model::ShotType;
 use crate::model::skill::effect_flag;
@@ -343,6 +343,85 @@ fn a_target_without_resistance_changes_nothing() {
     assert!(!effects::effect_success(&mut world, CASTER, TARGET, &debuff), "exactly 50 %");
 }
 
+// --- Monsters that run away --------------------------------------------------
+
+const MONSTER: i32 = NPC_OID + 50;
+const LEVEL_40_MONSTER: i32 = 20135;
+const LEVEL_1_MONSTER: i32 = 20001;
+const FEAR: (i32, i32) = (1092, 19);
+const MASS_FEAR: (i32, i32) = (1381, 1);
+
+fn is_running_away(world: &World) -> bool {
+    world.objects.has_component::<ct0::RunningAway>(&MONSTER)
+}
+
+#[test]
+fn a_fear_makes_a_monster_run_even_when_the_debuff_is_resisted() {
+    let mut world = real_world();
+    add_test_npc(&mut world, MONSTER, LEVEL_40_MONSTER, "Monster", 40, 100, 0, 0);
+    // The rolls: magic critical, running away, the debuff.
+    world.force_rolls([999, 0, 99]);
+    use_on(&mut world, MONSTER, FEAR);
+    world.clear_forced_rolls();
+    assert!(!holds(&world, MONSTER, FEAR), "the debuff was resisted");
+    assert!(is_running_away(&world));
+
+    let distance = |world: &World| {
+        world.objects.get_component::<Position>(&MONSTER).unwrap().x
+    };
+    let start = distance(&world);
+    fear_tests::advance_moving(&mut world, 190);
+    assert!(is_running_away(&world));
+    assert!(distance(&world) > start + 500, "more than one stretch: {}", distance(&world));
+    fear_tests::advance_moving(&mut world, 30);
+    assert!(!is_running_away(&world), "over after 20 seconds");
+}
+
+#[test]
+fn a_monster_of_a_lower_level_runs_away_more_easily() {
+    // Mass Fear 1 has magic level 58: 58 + 30 - level + 30 - INT.
+    let runs_on_a_roll_of = |roll: i32, npc_id: i32, level: i32| {
+        let mut world = real_world();
+        let mut rx = ingame_caster(&mut world, 3, 3003, 0, 0);
+        add_test_npc(&mut world, MONSTER, npc_id, "Monster", level, 100, 0, 0);
+        let skill = skill_by_id(&world, MASS_FEAR.0, MASS_FEAR.1).unwrap();
+        drain(&mut rx);
+        world.force_rolls([999, roll]);
+        apply_skill_effects(&mut world, 3003, MONSTER, &skill);
+        world.clear_forced_rolls();
+        let is_failure_told =
+            has_sm(&drain(&mut rx), server_packets::sm_ids::YOUR_FEAR_SPELL_FAILED);
+        assert_ne!(is_running_away(&world), is_failure_told);
+        is_running_away(&world)
+    };
+    assert!(runs_on_a_roll_of(80, LEVEL_1_MONSTER, 1));
+    assert!(runs_on_a_roll_of(50, LEVEL_40_MONSTER, 40));
+    assert!(!runs_on_a_roll_of(80, LEVEL_40_MONSTER, 40));
+}
+
+#[test]
+fn an_enchanted_run_away_counts_once() {
+    let world = real_world();
+    let enchanted: Vec<_> = (101..=170)
+        .filter_map(|sub| world.data.skill_data.get_enchanted(405, 10, sub))
+        .collect();
+    assert!(!enchanted.is_empty());
+    let mut best_chance = 0;
+    for skill in enchanted {
+        let chances: Vec<i32> = skill
+            .effects
+            .iter()
+            .filter_map(|e| match e {
+                model::skill::effects::SkillEffect::RunAway { chance, .. } => Some(*chance),
+                _ => None,
+            })
+            .collect();
+        assert_eq!(chances.len(), 1, "sub level {}", skill.sub_level);
+        best_chance = best_chance.max(chances[0]);
+    }
+    assert!(best_chance > 30);
+}
+
 // --- Durations and chances of the skills of monsters -------------------------
 
 /// The values on which the C4-format skill data and aCis agree.
@@ -367,5 +446,10 @@ fn monster_skills_have_the_durations_and_chances_of_the_official_data() {
     }
     for (id, chance) in [(4117, 50), (4118, 25), (4189, 30), (4205, 30)] {
         assert_eq!(skill_by_id(&world, id, 1).unwrap().activate_rate, chance, "skill {id}");
+    }
+    for id in [65, 1092, 1169] {
+        let strength = [1, 3, 4, 7, 10]
+            .map(|level| skill_by_id(&world, id, level).unwrap().abnormal_level);
+        assert_eq!(strength, [1, 1, 2, 3, 4], "skill {id}");
     }
 }

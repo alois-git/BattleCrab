@@ -477,9 +477,7 @@ fn real_dist_skills_parse_with_their_chances() {
 #[test]
 fn confuse_skills_have_no_real_abnormal_time() {
     let skills = dist::skills();
-    // Curse Discord 1163 is left out: on CT_0 it is a `Distrust` skill with a
-    // real `<abnormalTime>20</abnormalTime>` child (`stats/skills/01100-01199.xml`).
-    for id in [1105, 1213] {
+    for id in [1105, 1163, 1213] {
         assert_eq!(
             skills.get(id, 1).unwrap().abnormal_time,
             0,

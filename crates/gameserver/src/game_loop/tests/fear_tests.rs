@@ -86,7 +86,7 @@ const ONE_BEAT: u64 = 21;
 /// beat would arm a move that never actually travels — and the mob AI would
 /// never get the chance to chase back that
 /// `feared_mob_stops_thinking_until_it_arrives` needs it to have.
-fn advance_moving(world: &mut World, n: u64) {
+pub(super) fn advance_moving(world: &mut World, n: u64) {
     for _ in 0..n {
         world.tick += 1;
         apply_due_tasks(world);

@@ -531,10 +531,12 @@ pub(crate) fn apply_effect_part(
             SkillEffect::ElementSeed { element } => ct0::add_element_seed(world, target_oid, *element),
             SkillEffect::CpDamPercent { power } => ct0::cp_dam_percent(world, target_oid, *power),
             SkillEffect::MpByLevel { power } => ct0::mp_by_level(world, caster_oid, *power),
-            SkillEffect::RunAway { power } => ct0::run_away(world, caster_oid, target_oid, *power),
-            // `Distrust.onStart` runs once the debuff has landed — below,
-            // after `apply_continuous_effects`.
-            SkillEffect::Distrust => {}
+            SkillEffect::RunAway { chance, seconds } => {
+                ct0::run_away(world, caster_oid, target_oid, skill, *chance, *seconds);
+            }
+            SkillEffect::Distrust { chance, seconds } => {
+                ct0::distrust(world, caster_oid, target_oid, skill, *chance, *seconds);
+            }
             // The buff itself does the work of these three. `ClanGate` also
             // sends its message below, once the buff has landed.
             SkillEffect::ChangeFishingMastery | SkillEffect::Debuff | SkillEffect::ClanGate => {}
@@ -995,9 +997,6 @@ pub(crate) fn apply_effect_part(
     if part != EffectPart::Instant
         && apply_continuous_effects(world, caster_oid, target_oid, skill, None)
     {
-        if skill.effects.iter().any(|e| matches!(e, SkillEffect::Distrust)) {
-            ct0::distrust_start(world, caster_oid, target_oid);
-        }
         // The first run, directly away from the caster. The next ones come off
         // the tick chain (`handle_dam_over_time_tick`), which
         // `schedule_dam_over_time` arms alongside the buff. A seated victim only

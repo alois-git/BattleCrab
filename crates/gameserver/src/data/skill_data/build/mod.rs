@@ -269,6 +269,19 @@ pub(crate) fn build_skill(
         // Java keeps one effect list per `EffectScope`; the port carries the
         // ones it can act on; any other block parses as `Other` and is dropped.
         let mut skill_effects = build_scope(EffectScope::General);
+        // An enchant route that improves `RunAway` lists it a second time. Only
+        // the improved one counts: it must not roll twice.
+        let is_run_away = |e: &skill::effects::SkillEffect| {
+            matches!(e, skill::effects::SkillEffect::RunAway { .. })
+        };
+        if let Some(last) = skill_effects.iter().rposition(is_run_away) {
+            let mut index = 0;
+            skill_effects.retain(|e| {
+                let is_kept = index == last || !is_run_away(e);
+                index += 1;
+                is_kept
+            });
+        }
         // CT_0 Interlude has no `Feed` effect: the food value is the
         // skill-level `<feed>` (`Skill.getFeed()`, 5 skills), which
         // `handlers/items/PetFood.java` adds to a pet's bar (×

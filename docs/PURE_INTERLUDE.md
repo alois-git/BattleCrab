@@ -98,13 +98,13 @@ The CT_0 handlers that used to be on that list are ported
 | `TargetNotAffectedBySkill` | condition | 1013 | buff or known skill on the target, optional level floor |
 | `ConsumeBody`, `SummonNpc` in `startEffects` | effect scope | 1129, 1154 / 1419–1421, 1423 | `Skill::start_effects`, run when the cast begins (`SkillCaster.startCasting`); the corpse decays after the cast time |
 | `CpDamPercent` | effect | 320, 342 | % of current CP; breaks fake death and casts |
-| `Distrust` | effect | 1163 | `DistrustTarget`: the monster attacks a random monster within 1100 until the debuff ends |
+| `Distrust` | effect | 1163 | `DistrustTarget`: the monster attacks a random monster within 1100 for 20 s, on a roll of its own (see "Combat review 6: buffs and PvP") |
 | `MpByLevel` | effect | 42 (enchant route) | flat MP restore on the caster |
 | `ChangeFishingMastery` | effect | 2274 (Fisherman's Potions) | the buff itself: fishing caps the fish level with it |
 | `Debuff` | effect | 4382, 4547, 5145 | only makes the debuff land and show |
 | `ClanGate` | effect | 3632 | message 1923 to the other online clan members |
 | `StaticDamage` | effect | 3260, 3262 | takes exactly `power` HP |
-| `RunAway` | effect | 405, 450, 1381, 1400 | `power`% chance of one `fearAction` flight |
+| `RunAway` | effect | 405, 450, 1381, 1400, 65, 1092, 1169 | the monster flees for 20 s, on a roll by level and INT (see "Combat review 6: buffs and PvP") |
 | `StatModify/debuffVuln/PER` | effect | 1355–1357, 1363 | CT_0 reads `1 + getValue(DEBUFF_VULN, 1)/100`, so PER scales a base of 1: PER −10 is worth 0.1 %. Ported as is |
 | `StatModify/reduceDeathPenaltyBy{Raid,Mob,Pvp}` | effect | 1325, 390 | the Death Penalty chance (below) |
 | `StatModify/shieldDefAngle` | effect | 316, 318 | `calcShldUse` `degreeside`: 360 blocks from every side |
@@ -1445,7 +1445,15 @@ Differences from CT_0 found by comparing with the official C4 server
   first 3 s makes him stand up. `PlayerFakeDeathUpProtection` is removed.
 - **Stun** breaks on a hit with 35 % when a player strikes and 14 % otherwise.
   One that lands on a raid boss stops his cast and his swing too.
-- **Fear** also moves a player who sits or keeps a shop.
+- **Fear** also moves a player who sits or keeps a shop. Fear, Curse Fear and
+  Horror get the abnormal levels 1 to 4 of the official data.
+- **Running away** — Fear, Curse Fear, Horror, Banish Undead, Banish Seraph, Mass
+  Fear and Turn Undead make a monster run for 20 s with a chance of `magic level +
+  30 - target level + 30 - INT` % (C4 0x7ae4a0, aCis `IRunAway`), and the caster is
+  told when it fails. For the first three this is a second roll next to the
+  debuff. CT_0 has a flat 31 % and one run of 500 units. Raid bosses do not run.
+- **Curse Discord** is no debuff but an effect with a roll of its own, 20 % with
+  level and INT as above.
 - **Skills of monsters** — the durations and paralysis chances on which the
   C4-format skill data and aCis agree: boss self-buffs (4173 to 4176, 4211 to
   4214) 60 s, clan buffs 120 s, NPC Might, Shield and Haste 1200 s, the

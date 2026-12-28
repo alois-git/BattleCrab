@@ -4631,28 +4631,8 @@
 	<skill id="1163" toLevel="14" name="Curse Discord">
 		<!-- Confuses an enemy to attack its ally. -->
 		<icon>icon.skill1163</icon>
-		<operateType>A2</operateType>
+		<operateType>A1</operateType>
 		<targetType>TARGET</targetType>
-		<abnormalLevel>
-			<value level="1">1</value>
-			<value level="2">2</value>
-			<value level="3">2</value>
-			<value level="4">2</value>
-			<value level="5">2</value>
-			<value level="6">3</value>
-			<value level="7">3</value>
-			<value level="8">3</value>
-			<value level="9">3</value>
-			<value level="10">3</value>
-			<value level="11">3</value>
-			<value level="12">3</value>
-			<value level="13">3</value>
-			<value level="14">3</value>
-		</abnormalLevel>
-		<abnormalTime>20</abnormalTime>
-		<abnormalType>DISTRUST</abnormalType>
-		<activateRate>20</activateRate>
-		<basicProperty>MEN</basicProperty>
 		<castRange>600</castRange>
 		<effectPoint>
 			<value level="1">-379</value>
@@ -4724,7 +4704,10 @@
 		</mpInitialConsume>
 		<reuseDelay>40000</reuseDelay>
 		<effects>
-			<effect name="Distrust" />
+			<effect name="Distrust">
+				<power>20</power>
+				<time>20</time>
+			</effect>
 		</effects>
 	</skill>
 	<skill id="1164" toLevel="19" name="Curse: Weakness" enchantGroup1="1" enchantGroup2="1">
@@ -5218,7 +5201,22 @@
 		<icon>icon.skill1169</icon>
 		<operateType>A2</operateType>
 		<targetType>TARGET</targetType>
-		<abnormalLevel>1</abnormalLevel>
+		<abnormalLevel>
+			<value level="1">1</value>
+			<value level="2">1</value>
+			<value level="3">1</value>
+			<value level="4">2</value>
+			<value level="5">2</value>
+			<value level="6">2</value>
+			<value level="7">3</value>
+			<value level="8">3</value>
+			<value level="9">3</value>
+			<value level="10">4</value>
+			<value level="11">4</value>
+			<value level="12">4</value>
+			<value level="13">4</value>
+			<value level="14">4</value>
+		</abnormalLevel>
 		<abnormalTime>10</abnormalTime>
 		<abnormalType>TURN_FLEE</abnormalType>
 		<abnormalVisualEffect>TURN_FLEE</abnormalVisualEffect>
@@ -5282,6 +5280,10 @@
 		<reuseDelay>30000</reuseDelay>
 		<trait>DERANGEMENT</trait>
 		<effects>
+			<effect name="RunAway">
+				<power>30</power>
+				<time>20</time>
+			</effect>
 			<effect name="Fear" />
 		</effects>
 	</skill>

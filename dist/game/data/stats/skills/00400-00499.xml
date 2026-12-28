@@ -3845,7 +3845,7 @@
 		<effects>
 			<effect name="RunAway">
 				<power>30</power>
-				<chance>20</chance>
+				<time>20</time>
 			</effect>
 			<effect name="Lethal" fromLevel="1" toLevel="10" fromSubLevel="0" toSubLevel="0">
 				<fullLethal>50</fullLethal>
@@ -3855,7 +3855,7 @@
 			</effect>
 			<effect name="RunAway" fromLevel="10" toLevel="10" fromSubLevel="141" toSubLevel="170">
 				<power>30</power>
-				<chance>
+				<time>
 					<value fromLevel="10" toLevel="10" fromSubLevel="141" toSubLevel="142">21</value>
 					<value fromLevel="10" toLevel="10" fromSubLevel="143" toSubLevel="144">22</value>
 					<value fromLevel="10" toLevel="10" fromSubLevel="145" toSubLevel="145">23</value>
@@ -3876,7 +3876,7 @@
 					<value fromLevel="10" toLevel="10" fromSubLevel="167" toSubLevel="168">38</value>
 					<value fromLevel="10" toLevel="10" fromSubLevel="169" toSubLevel="169">39</value>
 					<value fromLevel="10" toLevel="10" fromSubLevel="170" toSubLevel="170">40</value>
-				</chance>
+				</time>
 			</effect>
 		</effects>
 	</skill>

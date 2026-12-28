@@ -515,10 +515,13 @@ pub enum SkillEffect {
     StaticDamage {
         power: f64,
     },
-    /// CT_0 `Distrust.java` — Curse Discord (1163): once the debuff lands, a
-    /// monster turns on another random monster within 1100 for the buff's
-    /// life (CT_0 `DistrustAI`), and goes back to its own AI when it ends.
-    Distrust,
+    /// Curse Discord (1163): a monster turns on another random monster within
+    /// 1100 for some seconds and then goes back to its own AI. As on C4 it has
+    /// its own roll against the level and the INT of the monster.
+    Distrust {
+        chance: i32,
+        seconds: i32,
+    },
     /// CT_0 `ElementSeed.java` — Seed of Fire/Water/Wind (1285–1287): one
     /// seed of `element` on the effected player, read back by `OpElementSeed`.
     ElementSeed {
@@ -534,10 +537,12 @@ pub enum SkillEffect {
     MpByLevel {
         power: f64,
     },
-    /// CT_0 `RunAway.java` — an attackable NPC flees 500 units from the caster
-    /// unless `Rnd.get(100) > power` (the Banish/Turn Undead line, Mass Fear).
+    /// A monster runs away from the caster for some seconds (the Banish and
+    /// Turn Undead line, Mass Fear, and next to the debuff of the fear skills).
+    /// It has its own roll against the level and the INT of the monster.
     RunAway {
-        power: i32,
+        chance: i32,
+        seconds: i32,
     },
     /// `handlers/effecthandlers/RandomizeHate.java` — move the caster's hate
     /// onto a random bystander (Confusion 2, Switch 12). Confusion carries only
