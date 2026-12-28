@@ -27,6 +27,8 @@ pub(crate) const INTERACTION_DISTANCE: f64 = 250.0;
 /// place stops the melee and cast paths from drifting apart.
 ///
 /// * **Player** → the PvP/karma relation (`Player.isAutoAttackable`).
+/// * **Pet or servitor** → the same relation, asked about its owner
+///   (`Summon.isAutoAttackable`). An owner's own summon is never attackable.
 /// * **Door** → only a castle door during an active siege (`Door.isAuto
 ///   Attackable`; Interlude ships no always-`isAttackable` doors).
 /// * **NPC** → an auto-attackable template (monsters), or a siege
@@ -36,6 +38,11 @@ pub(crate) const INTERACTION_DISTANCE: f64 = 250.0;
 pub(crate) fn is_auto_attackable(world: &World, attacker_oid: i32, target_oid: i32) -> bool {
     if world.objects.has_component::<model::Player>(&target_oid) {
         return pvp::is_player_auto_attackable(world, attacker_oid, target_oid);
+    }
+    if let Some(target_owner) = crate::game_loop::servitor::owner_of(world, target_oid) {
+        let attacking_player =
+            crate::game_loop::servitor::owner_of(world, attacker_oid).unwrap_or(attacker_oid);
+        return pvp::is_player_auto_attackable(world, attacking_player, target_owner);
     }
     if world
         .objects
@@ -76,6 +83,7 @@ pub(crate) fn is_auto_attackable(world: &World, attacker_oid: i32, target_oid: i
 /// `Creature.onForcedAttack` checks on a Ctrl-attack:
 /// `!target.canBeAttacked() && !getAccessLevel().allowPeaceAttack()` refuses.
 ///
+/// - `Playable` (a pet or a servitor) → always `true`.
 /// - `Attackable` subtree (monsters, guards, defenders, …) → always `true`.
 /// - `Tower` → only while its castle's siege runs, which
 ///   [`is_auto_attackable`] already answers, so `false` here.
@@ -85,6 +93,9 @@ pub(crate) fn is_auto_attackable(world: &World, attacker_oid: i32, target_oid: i
 /// Only the forced melee path consults this; Java's skill target handlers
 /// (`Enemy.java`: `isAutoAttackable || forceUse`) never do.
 pub(crate) fn npc_can_be_attacked(world: &World, target_oid: i32) -> bool {
+    if helpers::is_playable(world, target_oid) {
+        return true;
+    }
     let Some(t) = npc_template(world, target_oid) else {
         return false;
     };
@@ -700,7 +711,11 @@ pub(crate) fn interact_with_npc(
     let Some(t) = npc.template(world) else { return };
     // `Defender.onAction`: a siege guard is attacked on click (not talked to)
     // when the clicker is an attacker — same gate as the monster auto-attack.
+    // Another player's summon is attacked when its owner is attackable.
+    let is_attackable_summon = crate::game_loop::servitor::owner_of(world, npc_object_id).is_some()
+        && is_auto_attackable(world, object_id, npc_object_id);
     if t.is_auto_attackable()
+        || is_attackable_summon
         || crate::game_loop::siege::attackable_siege_guard(world, npc_object_id, object_id)
     {
         let dead = helpers::is_dead(world, object_id);

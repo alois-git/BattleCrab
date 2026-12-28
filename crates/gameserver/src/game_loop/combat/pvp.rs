@@ -33,7 +33,7 @@ fn is_pk(world: &World, oid: i32) -> bool {
         .is_some_and(|p| p.karma > 0)
 }
 
-fn flag_of(world: &World, oid: i32) -> u8 {
+pub(crate) fn flag_of(world: &World, oid: i32) -> u8 {
     world
         .objects
         .get_component::<PvpState>(&oid)
@@ -331,22 +331,25 @@ pub(crate) fn update_pvp_status(world: &mut World, object_id: i32) {
 }
 
 /// Java `Player.updatePvPStatus(Creature target)`: flag the actor for a hostile
-/// action toward a player `target`. Duration is `PVP_PVP_TIME` when the target
-/// is already in PvP (`checkIfPvP`), else `PVP_NORMAL_TIME`.
+/// action toward a player, or toward a player's pet or servitor. Duration is
+/// `PVP_PVP_TIME` when the target is already in PvP (`checkIfPvP`), else
+/// `PVP_NORMAL_TIME`. The zones are read where the target itself stands; the
+/// duel and the karma are the owner's.
 pub(crate) fn update_pvp_status_target(world: &mut World, object_id: i32, target_oid: i32) {
     // Java flags `getActingPlayer()`, and a `Summon`'s is its **owner** — so
     // setting your pet or servitor on another player flags *you*. Resolving
     // here rather than at each call site is what `getActingPlayer()` buys:
     // every flagging path gets the summon case for free.
     let object_id = acting_player(world, object_id);
+    let target_player = acting_player(world, target_oid);
 
     // The target must resolve to a player, and can't be the actor itself.
-    if object_id == target_oid || !world.objects.has_component::<Player>(&target_oid) {
+    if object_id == target_player || !world.objects.has_component::<Player>(&target_player) {
         return;
     }
     // `if (_isInDuel && targetPlayer.getDuelId() == getDuelId()) return;` —
     // hitting your own duel opponent raises no flag.
-    if combat::duel::are_dueling(world, object_id, target_oid) {
+    if combat::duel::are_dueling(world, object_id, target_player) {
         return;
     }
     // `(!isInsideZone(PVP) || !target.isInsideZone(PVP)) && target.karma == 0`:
@@ -359,10 +362,10 @@ pub(crate) fn update_pvp_status_target(world: &mut World, object_id: i32, target
     if in_active_siege_together(world, object_id, target_oid) {
         return;
     }
-    if is_pk(world, target_oid) {
+    if is_pk(world, target_player) {
         return;
     }
-    let ticks = if check_if_pvp(world, object_id, target_oid) {
+    let ticks = if check_if_pvp(world, object_id, target_player) {
         world.cfg.pvp.pvp_ticks()
     } else {
         world.cfg.pvp.normal_ticks()
@@ -551,7 +554,35 @@ pub(crate) fn update_pvp_flag(world: &mut World, object_id: i32, value: u8) {
                 value,
             ),
         );
+        send_summon_relation_changed(world, client_id, object_id, viewer, auto_attackable);
     }
+}
+
+/// The `RelationChanged` CT_0 sends for a player's pet or servitor right after
+/// the player's own. It carries the owner's relation, karma and flag, so the
+/// summon becomes attackable for the viewer together with its owner.
+fn send_summon_relation_changed(
+    world: &World,
+    client_id: u32,
+    owner_oid: i32,
+    viewer_oid: i32,
+    auto_attackable: bool,
+) {
+    let Some(summon_oid) = crate::game_loop::servitor::summon_of(world, owner_oid) else {
+        return;
+    };
+    let (karma, flag) = relation_parts(world, owner_oid);
+    send_to_client(
+        world,
+        client_id,
+        server_packets::relation_changed(
+            summon_oid,
+            player_info::relation_to(world, owner_oid, viewer_oid),
+            auto_attackable,
+            karma,
+            flag,
+        ),
+    );
 }
 
 /// Java `PvpFlagTaskManager.run` (1 s cadence): expire flags whose time ran
@@ -674,14 +705,16 @@ fn broadcast_karma(world: &mut World, oid: i32) {
         let Some(client_id) = client_for_player(world, viewer) else {
             continue;
         };
+        let auto_attackable = is_player_auto_attackable(world, viewer, oid);
         let packet = server_packets::relation_changed(
             oid,
             player_info::relation_to(world, oid, viewer),
-            is_player_auto_attackable(world, viewer, oid),
+            auto_attackable,
             karma,
             flag,
         );
         send_to_client(world, client_id, packet);
+        send_summon_relation_changed(world, client_id, oid, viewer, auto_attackable);
     }
 }
 

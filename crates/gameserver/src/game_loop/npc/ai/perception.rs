@@ -42,6 +42,11 @@ pub(super) fn check_target(world: &World, npc_oid: i32, target_oid: i32) -> bool
             return false;
         }
     }
+    // A summon attacks whatever its owner ordered, even a player or a summon
+    // that is not flagged. The order itself was checked by `summon_can_attack`.
+    if crate::game_loop::servitor::owner_of(world, npc_oid).is_some() {
+        return true;
+    }
     target::is_auto_attackable(world, npc_oid, target_oid)
 }
 
