@@ -330,6 +330,15 @@ pub(crate) fn handle_make_self(world: &mut World, client_id: u32, id: i32) {
     let Some(oid) = player_of(world, client_id) else {
         return;
     };
+    if crate::game_loop::commerce::trade::is_trading(world, oid) {
+        crate::game_loop::helpers::send_sm_and_action_failed(
+            world,
+            client_id,
+            sm_ids::AN_ITEM_MAY_NOT_BE_CREATED_WHILE_ENGAGED_IN_TRADING,
+            &[],
+        );
+        return;
+    }
     // Java: refuse while running a store or mid-craft. Crafts finish inline, so
     // only the store guard is observable here.
     if store_type(world, oid) != 0 {
@@ -337,6 +346,19 @@ pub(crate) fn handle_make_self(world: &mut World, client_id: u32, id: i32) {
             world,
             client_id,
             "You cannot create items while trading.",
+        );
+        return;
+    }
+    if !world.cfg.character.crafting_in_combat
+        && crate::game_loop::combat::has_attack_stance(world, oid)
+    {
+        send_to_client(
+            world,
+            client_id,
+            sp::system_message_with(
+                sm_ids::WHILE_YOU_ARE_ENGAGED_IN_COMBAT_YOU_CANNOT_OPERATE_A_PRIVATE_STORE_OR_PRIVATE_WORKSHOP,
+                &[],
+            ),
         );
         return;
     }
@@ -402,19 +424,22 @@ pub(crate) fn handle_list_set(
     let Some(oid) = player_of(world, client_id) else {
         return;
     };
+    if crate::game_loop::commerce::trade::is_trading(world, oid) {
+        crate::game_loop::helpers::send_sm_and_action_failed(
+            world,
+            client_id,
+            sm_ids::AN_ITEM_MAY_NOT_BE_CREATED_WHILE_ENGAGED_IN_TRADING,
+            &[],
+        );
+        return;
+    }
     if lines.is_empty() {
         // Java `_items == null` (bad count/batch/cost): close the workshop.
         set_store_type(world, oid, 0);
         crate::game_loop::character::player_info::broadcast_user_info(world, oid);
         return;
     }
-    // Combat guard (Java `hasAttackStanceTask || isInDuel`). No duels yet; the
-    // attack-stance check maps to a live attack window.
-    let in_combat = world
-        .objects
-        .get_component::<crate::model::components::combat::AttackState>(&oid)
-        .is_some_and(|st| st.attack_end_tick > world.tick);
-    if in_combat {
+    if crate::game_loop::combat::has_attack_stance(world, oid) {
         send_to_client(world, client_id, sp::system_message_with(sm_ids::WHILE_YOU_ARE_ENGAGED_IN_COMBAT_YOU_CANNOT_OPERATE_A_PRIVATE_STORE_OR_PRIVATE_WORKSHOP, &[]));
         crate::game_loop::helpers::send_action_failed(world, client_id);
         return;
@@ -511,6 +536,31 @@ pub(crate) fn open_sell_list(world: &mut World, client_id: u32, buyer: i32, manu
             &store,
         ),
     );
+    world.objects.add_components(
+        &buyer,
+        components::commerce::WorkshopPricesSeen {
+            manufacturer,
+            prices: store,
+        },
+    );
+}
+
+/// The price of a recipe on the list this customer was last shown, if that
+/// list was the manufacturer's and had the recipe on it.
+fn price_seen_by_customer(
+    world: &World,
+    customer: i32,
+    manufacturer: i32,
+    recipe_id: i32,
+) -> Option<i64> {
+    world
+        .objects
+        .get_component::<components::commerce::WorkshopPricesSeen>(&customer)
+        .filter(|seen| seen.manufacturer == manufacturer)?
+        .prices
+        .iter()
+        .find(|(id, _)| *id == recipe_id)
+        .map(|(_, price)| *price)
 }
 
 /// `(curMp as int, maxMp)` — the crafter's MP gauge, as every recipe packet in
@@ -558,6 +608,15 @@ pub(crate) fn handle_shop_make_item(
     let Some(buyer) = player_of(world, client_id) else {
         return;
     };
+    if crate::game_loop::commerce::trade::is_trading(world, buyer) {
+        crate::game_loop::helpers::send_sm_and_action_failed(
+            world,
+            client_id,
+            sm_ids::AN_ITEM_MAY_NOT_BE_CREATED_WHILE_ENGAGED_IN_TRADING,
+            &[],
+        );
+        return;
+    }
     // `player.isInStoreMode()` — the customer can't be running a store.
     if store_type(world, buyer) != 0 {
         crate::game_loop::helpers::send_message(
@@ -588,6 +647,20 @@ pub(crate) fn handle_shop_make_item(
     else {
         return;
     };
+    // C4 `User::RecipeStoreBuy` compares the price with the third number of the
+    // packet. Nothing proves that the Interlude client puts the price there, so
+    // the price is compared with the list the customer was shown.
+    if price_seen_by_customer(world, buyer, manufacturer, recipe_id) != Some(price) {
+        send_to_client(
+            world,
+            client_id,
+            sp::system_message_with(
+                sm_ids::THE_OWNER_OF_THE_PRIVATE_MANUFACTURING_STORE_HAS_CHANGED_THE_PRICE_FOR_CREATING_THIS_ITEM_PLEASE_CHECK_THE_NEW_PRICE_BEFORE_TRYING_AGAIN,
+                &[],
+            ),
+        );
+        return;
+    }
     do_craft(world, manufacturer, buyer, client_id, recipe_id, price);
 }
 

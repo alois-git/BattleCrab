@@ -297,6 +297,10 @@ pub(crate) fn handle_buy(world: &mut World, client_id: u32, body: &[u8]) {
     let Some(buyer) = player_of(world, client_id) else {
         return;
     };
+    if crate::game_loop::commerce::trade::is_trading(world, buyer) {
+        crate::game_loop::helpers::send_action_failed(world, client_id);
+        return;
+    }
     // Java `RequestPrivateStoreBuy`: a cursed wielder can't buy from a store.
     if crate::game_loop::items::cursed_weapon::is_cursed(world, buyer) {
         return;
@@ -812,6 +816,10 @@ pub(crate) fn handle_store_sell(world: &mut World, client_id: u32, body: &[u8]) 
     let Some(seller) = player_of(world, client_id) else {
         return;
     };
+    if crate::game_loop::commerce::trade::is_trading(world, seller) {
+        crate::game_loop::helpers::send_action_failed(world, client_id);
+        return;
+    }
     // Java `RequestPrivateStoreSell`: nor sell into a buy-store.
     if crate::game_loop::items::cursed_weapon::is_cursed(world, seller) {
         return;
@@ -1027,6 +1035,9 @@ pub(crate) fn can_open_private_store(world: &World, client_id: u32, owner: i32) 
     // Java `!_isSellingBuffs` — a buff shop and an ordinary store are mutually
     // exclusive, and both ride the same `PACKAGE_SELL` store type.
     if super::sell_buffs::is_selling(world, owner) {
+        return false;
+    }
+    if super::trade::is_trading(world, owner) {
         return false;
     }
     let cfg = &world.cfg.custom_misc;
