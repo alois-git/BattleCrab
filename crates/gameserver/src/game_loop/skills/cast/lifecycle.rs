@@ -13,7 +13,7 @@ use crate::game_loop::space::position::maybe_position;
 use crate::game_loop::{helpers, npc};
 
 use crate::game_loop::items::cursed_weapon;
-use crate::game_loop::skills::effects::{EffectPart, apply_effect_part, apply_skill_effects};
+use crate::game_loop::skills::effects::{EffectPart, apply_effect_part, apply_skill_effects, effect_success};
 use crate::game_loop::skills::shots;
 use crate::game_loop::space::position;
 use crate::game_loop::space::sight::can_see;
@@ -266,7 +266,21 @@ pub(crate) fn handle_skill_finish(world: &mut World, player_object_id: i32, cast
         // instant ones, such as the damage, still hit the target.
         let is_reflected = calc_buff_debuff_reflection(world, target_oid, &skill);
         if is_reflected {
-            apply_effect_part(world, target_oid, player_object_id, &skill, EffectPart::Lasting);
+            // As on C4 the chance is that of the creature the debuff was cast
+            // at. What gets through hits the caster without another roll.
+            if effect_success(world, player_object_id, target_oid, &skill) {
+                let sent_back = Skill {
+                    activate_rate: -1,
+                    ..skill.clone()
+                };
+                apply_effect_part(
+                    world,
+                    target_oid,
+                    player_object_id,
+                    &sent_back,
+                    EffectPart::Lasting,
+                );
+            }
             apply_effect_part(world, player_object_id, target_oid, &skill, EffectPart::Instant);
         } else {
             apply_skill_effects(world, player_object_id, target_oid, &skill);

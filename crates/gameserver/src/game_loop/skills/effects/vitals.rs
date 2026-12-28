@@ -203,6 +203,10 @@ pub(crate) enum ManaHealKind {
     Percent,
 }
 
+/// Recharge bonuses add at most 70 % to the power, as on the official C4 server
+/// (0x7abdc0). CT_0 has no limit.
+const MAX_RECHARGE_WITH_BONUSES: f64 = 1.7;
+
 /// The `ManaHeal`/`ManaHealByLevel`/`ManaHealPercent` amount formulas.
 pub(crate) fn mana_heal(
     world: &mut World,
@@ -229,7 +233,8 @@ pub(crate) fn mana_heal(
         // `ManaHealByLevel`: `MANA_CHARGE` first, *then* the level-gap
         // penalty.
         ManaHealKind::ByLevel => {
-            let charged = mana_charge_of(world, target_oid, power);
+            let charged = mana_charge_of(world, target_oid, power)
+                .min(power * MAX_RECHARGE_WITH_BONUSES);
             charged
                 * recharge_level_penalty(player_or_npc_level(world, target_oid), skill.magic_level)
         }

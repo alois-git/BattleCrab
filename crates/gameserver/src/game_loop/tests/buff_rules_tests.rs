@@ -10,7 +10,6 @@ const TARGET: i32 = 3002;
 const MIGHT: (i32, i32) = (1068, 3);
 const SHIELD: (i32, i32) = (1040, 3);
 const HASTE: (i32, i32) = (1086, 2);
-const WIND_WALK: (i32, i32) = (1204, 2);
 const DANCE_OF_THE_WARRIOR: (i32, i32) = (271, 1);
 const POISON: (i32, i32) = (129, 5);
 const SLEEP: (i32, i32) = (1069, 42);
@@ -248,4 +247,96 @@ fn monsters_have_the_same_places() {
         use_on(&mut world, monster, buff);
     }
     assert_eq!(live_buffs(&world, monster), [SHIELD.0, HASTE.0]);
+}
+
+const AGGRESSION: (i32, i32) = (28, 1);
+const AURA_OF_HATE: (i32, i32) = (18, 1);
+
+/// The 60 % of the skill data are not used, on players either (aCis).
+#[test]
+fn a_taunt_always_works_on_monsters_and_players() {
+    for taunt in [AGGRESSION, AURA_OF_HATE] {
+        let mut world = real_world();
+        let monster = NPC_OID;
+        add_test_npc(&mut world, monster, 20001, "Monster", 76, 100, 0, 0);
+
+        world.force_rolls([99; 20]);
+        use_on(&mut world, monster, taunt);
+        use_on(&mut world, TARGET, taunt);
+
+        assert!(hate_on(&world, monster, CASTER) > 0.0, "{taunt:?}");
+        let forced_target = world.objects.get_component::<TargetRef>(&TARGET).and_then(|t| t.0);
+        assert_eq!(forced_target, Some(CASTER), "{taunt:?}");
+    }
+}
+
+#[test]
+fn a_monsters_cancel_magic_takes_buffs_by_the_level_gap() {
+    const NPC_CANCEL_MAGIC: i32 = 4094;
+    let mut world = real_world();
+    let might_level = skill_by_id(&world, MIGHT.0, MIGHT.1).unwrap().magic_level;
+    for (level, magic_level) in [(4, 40), (6, 60), (1, 10)] {
+        let expected = f64::from((2 * (magic_level - might_level) + 75).clamp(20, 100));
+        let actual = removal_percent(&mut world, (NPC_CANCEL_MAGIC, level), MIGHT);
+        assert_near(actual, expected, &format!("magic level {magic_level}"));
+    }
+}
+
+/// Every class gets the bonus of a spiritshot, whatever the skill costs.
+#[test]
+fn a_spiritshot_heals_more_by_the_level_of_the_skill() {
+    let healed = |shot: Option<ShotType>| {
+        let mut world = real_world();
+        if let Some(shot) = shot {
+            world.objects.get_component_mut::<Player>(&CASTER).unwrap().charge_shot(shot);
+        }
+        world.objects.get_component_mut::<CombatStats>(&CASTER).unwrap().m_atk = 2500.0;
+        let vitals = world.objects.get_component_mut::<Vitals>(&TARGET).unwrap();
+        (vitals.max_hp, vitals.cur_hp) = (10_000, 1.0);
+        use_on(&mut world, TARGET, GREATER_HEAL);
+        hp_of(&world, TARGET) - 1.0
+    };
+    let level = f64::from(
+        skill_by_id(&real_world(), GREATER_HEAL.0, GREATER_HEAL.1).unwrap().magic_level,
+    );
+    let bonus = 0.0116 * level * level + 0.6371 * level + 6.4512;
+    let plain = healed(None);
+    assert!((healed(Some(ShotType::Spiritshots)) - plain - bonus - 5000f64.sqrt() + 50.0).abs() < 1.0);
+    let blessed = healed(Some(ShotType::BlessedSpiritshots));
+    assert!((blessed - plain - bonus * 2.4 - 50.0).abs() < 1.0);
+}
+
+#[test]
+fn bonuses_raise_a_recharge_by_seventy_percent_at_most() {
+    const RECHARGE: (i32, i32) = (1013, 32);
+    let recharged = |bonus: f64| {
+        let mut world = real_world();
+        set_add_modifier(&mut world, TARGET, Stat::ManaCharge, bonus);
+        let vitals = world.objects.get_component_mut::<Vitals>(&TARGET).unwrap();
+        (vitals.max_mp, vitals.cur_mp) = (10_000, 0.0);
+        use_on(&mut world, TARGET, RECHARGE);
+        world.objects.get_component::<Vitals>(&TARGET).unwrap().cur_mp
+    };
+    let plain = recharged(0.0);
+    assert!(plain > 0.0);
+    assert!((recharged(10_000.0) - plain * 1.7).abs() < 0.01);
+}
+
+/// CT_0 counts an unmodified target as 1 % weaker against debuffs.
+#[test]
+fn a_target_without_resistance_changes_nothing() {
+    let mut world = real_world();
+    let men = effects::base_stat(&world, TARGET, model::stats::BaseStat::Men);
+    let debuff = Skill {
+        id: 9900,
+        level: 1,
+        is_debuff: true,
+        effect_point: -1,
+        magic_level: 80,
+        activate_rate: 20 + men,
+        basic_property: model::skill::BasicProperty::Men,
+        ..Default::default()
+    };
+    world.force_roll(50);
+    assert!(!effects::effect_success(&mut world, CASTER, TARGET, &debuff), "exactly 50 %");
 }

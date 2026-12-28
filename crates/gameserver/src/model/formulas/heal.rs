@@ -1,124 +1,85 @@
-//! `calcHeal` — the healed amount, and the caster kinds that scale it.
+//! `calcHeal` — the healed amount.
 
-/// Which of `Heal.instant`'s three caster tests the effector answers to. Java
-/// asks `isPlayer() && isMageClass()`, `isSummon()` and `isNpc()` in that order
-/// and the arms differ in *both* their `mAtkMul` and their static bonus, so a
-/// single "is it a player" flag cannot stand in for the choice.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum HealCaster {
-    /// `isPlayer() && getClassId().isMage()`.
-    PlayerMage,
-    /// A player whose class is not a mage class.
-    PlayerFighter,
-    /// `isSummon()`.
-    Summon,
-    /// A plain NPC: `isNpc()` and not a summon.
-    Npc,
-}
-
-/// CT_0 `handlers/skill/effects/Heal.java` `instant()`, the amount half.
-/// `HEAL_EFFECT` and the overheal clamp are the caller's.
+/// The amount of a heal before the target's own heal bonus, as on the official
+/// C4 server (`CSkillEffect_i_heal::Instant`, 0x7a7f70).
 ///
-/// ```java
-/// double staticShotBonus = 0;
-/// int mAtkMul = 1;
-/// if (((sps || bss) && (effector.isPlayer() && effector.asPlayer().isMageClass())) || effector.isSummon()) {
-///     staticShotBonus = skill.getMpConsume();
-///     mAtkMul = bss ? 4 : 2;
-///     staticShotBonus *= bss ? 2.4 : 1.0;
-/// } else if ((sps || bss) && effector.isNpc()) {
-///     staticShotBonus = 2.4 * skill.getMpConsume();
-///     mAtkMul = 4;
-/// } else {
-///     mAtkMul = bss ? mAtkMul * 4 : mAtkMul + 1;
-/// }
-/// if (!skill.isStatic()) amount += staticShotBonus + Math.sqrt(mAtkMul * effector.getMAtk());
-/// ```
+/// A spiritshot doubles the magic attack under the root (a blessed one
+/// multiplies it by four) and adds a bonus that grows with the magic level of
+/// the skill, 2.4 times as large with a blessed shot. CT_0 adds the MP cost of
+/// the skill instead, and not for a fighter.
 ///
-/// No magic crit (Classic tripled a critical heal) and no `SHOTS_BONUS`;
-/// a static skill heals its bare power. The NPC arm reaches ×4 on a plain
-/// spiritshot.
-///
-/// One deliberate change from the Java above: with no shot charged the √MAtk
-/// term is not multiplied. Java's last `else` is reached without a shot too
-/// and doubles it (`1 + 1`), and its first arm gives a summon the shot bonus
-/// with no shot. The official server multiplies only for a charged shot
-/// (×2 spiritshot, ×4 blessed), which is clearly what the Java meant.
+/// A static skill heals its bare power.
 pub fn calc_heal(
     power: f64,
     m_atk: f64,
     sps: bool,
     bss: bool,
-    mp_consume: i32,
-    caster: HealCaster,
+    skill_magic_level: i32,
     is_static: bool,
 ) -> f64 {
     if is_static {
         return power;
     }
-    let shot_multiplier = if bss { 4.0 } else { 2.0 };
-    let (static_bonus, m_atk_mul) = if !(sps || bss) {
-        (0.0, 1.0)
+    let (m_atk_factor, shot_bonus_factor) = if bss {
+        (4.0, 2.4)
+    } else if sps {
+        (2.0, 1.0)
     } else {
-        match caster {
-            HealCaster::PlayerMage | HealCaster::Summon => (
-                mp_consume as f64 * if bss { 2.4 } else { 1.0 },
-                shot_multiplier,
-            ),
-            HealCaster::Npc => (2.4 * mp_consume as f64, 4.0),
-            HealCaster::PlayerFighter => (0.0, shot_multiplier),
-        }
+        (1.0, 0.0)
     };
-    power + static_bonus + (m_atk_mul * m_atk).sqrt()
+    power
+        + (m_atk * m_atk_factor).sqrt()
+        + spiritshot_heal_bonus(skill_magic_level, m_atk) * shot_bonus_factor
+}
+
+/// The bonus of a normal spiritshot. A caster whose magic attack is lower than
+/// expected at the magic level of the skill gets less.
+fn spiritshot_heal_bonus(skill_magic_level: i32, m_atk: f64) -> f64 {
+    let level = f64::from(skill_magic_level);
+    let bonus = 0.0116 * level.powi(2) + 0.6371 * level + 6.4512;
+    let expected_m_atk = 0.007 * level.powi(3) - 0.00004 * level.powi(4) - 0.1923 * level.powi(2)
+        + 3.6064 * level
+        - 1.0966;
+    let missing_m_atk = (expected_m_atk - m_atk).max(0.0);
+    (bonus - missing_m_atk / 5.0).max(0.0)
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
 
-    /// Heal: power 83, mAtk 50, no shot → 83 + √50.
+    fn assert_heals(actual: f64, expected: f64) {
+        assert!((actual - expected).abs() < 1e-3, "{actual} is not {expected}");
+    }
+
+    /// At magic level 74 a spiritshot is worth 117 HP and a blessed one 281 HP
+    /// on top of the magic attack.
     #[test]
-    fn heal_matches_java_formula() {
-        use HealCaster::{Npc, PlayerFighter, PlayerMage, Summon};
-        for caster in [PlayerMage, PlayerFighter, Summon, Npc] {
-            assert!(
-                (calc_heal(83.0, 50.0, false, false, 40, caster, false) - (83.0 + 50.0f64.sqrt()))
-                    .abs()
-                    < 1e-9,
-                "no shot, no bonus: {caster:?}"
-            );
-        }
-        // Spiritshot on a mage caster adds the MP-consume static bonus.
-        assert!((calc_heal(83.0, 50.0, true, false, 40, PlayerMage, false) - 133.0).abs() < 1e-9);
-        // Blessed spiritshot: sqrt term ×4 (√200) and static ×2.4.
-        assert!(
-            (calc_heal(83.0, 50.0, false, true, 40, PlayerMage, false)
-                - (83.0 + 96.0 + 200.0_f64.sqrt()))
-            .abs()
-                < 1e-9
+    fn a_spiritshot_adds_a_bonus_by_the_level_of_the_skill() {
+        const BONUS: f64 = 117.1182;
+        assert_heals(calc_heal(716.0, 2500.0, false, false, 74, false), 766.0);
+        assert_heals(
+            calc_heal(716.0, 2500.0, true, false, 74, false),
+            716.0 + 5000.0_f64.sqrt() + BONUS,
         );
-        // A fighter falls through to the grade arm: no static bonus, ×2.
-        assert!(
-            (calc_heal(83.0, 50.0, true, false, 40, PlayerFighter, false)
-                - (83.0 + 100.0f64.sqrt()))
-            .abs()
-                < 1e-9
+        assert_heals(
+            calc_heal(716.0, 2500.0, false, true, 74, false),
+            816.0 + BONUS * 2.4,
         );
-        // An NPC gets `2.4 × mpConsume` and ×4 even on a plain shot.
-        assert!(
-            (calc_heal(83.0, 50.0, true, false, 40, Npc, false) - (83.0 + 96.0 + 200.0f64.sqrt()))
-                .abs()
-                < 1e-9
-        );
-        // A summon with a spiritshot takes the mage arm.
-        assert!(
-            (calc_heal(83.0, 50.0, true, false, 40, Summon, false) - (83.0 + 40.0 + 10.0)).abs()
-                < 1e-9
-        );
-        // A static skill heals its bare power.
-        assert_eq!(
-            calc_heal(83.0, 50.0, true, true, 40, PlayerMage, true),
-            83.0
-        );
+    }
+
+    #[test]
+    fn a_weak_caster_gets_less_of_the_bonus() {
+        let bonus_at = |m_atk: f64| {
+            calc_heal(0.0, m_atk, true, false, 74, false) - (m_atk * 2.0).sqrt()
+        };
+        assert!(bonus_at(700.0) < bonus_at(2500.0));
+        assert!(bonus_at(700.0) > 0.0);
+        assert_heals(bonus_at(1.0), 0.0);
+    }
+
+    #[test]
+    fn a_static_skill_heals_its_bare_power() {
+        assert_eq!(calc_heal(83.0, 50.0, true, true, 40, true), 83.0);
     }
 }

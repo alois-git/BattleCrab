@@ -53,14 +53,14 @@ use crate::game_loop::admin::refresh_skill_list;
 use crate::game_loop::npc::ai::force_attack_target;
 pub(crate) use aggro::{add_hate, delete_hate, delete_hate_of_me, randomize_hate, target_me};
 pub(crate) use continuous::{
-    apply_continuous_effects, broadcast_change_wait_type, refresh_abnormal_visuals,
+    apply_continuous_effects, broadcast_change_wait_type, effect_success, refresh_abnormal_visuals,
     restore_persisted_buffs, set_collision_grown, stop_fake_death,
 };
 pub(crate) use control::{
     apply_block_actions_interrupt, apply_mute_interrupt, apply_root_interrupt, blink, bluff,
     FEAR_DISTANCE, break_fake_death_on_hit,
     confuse_chance_passes, end_walk, fake_death, fear_can_start, run_from,
-    knock_back, random_bystander, retarget_onto, skill_turning, stop_effects_on_damage,
+    knock_back, confusion_victim, retarget_onto, skill_turning, stop_effects_on_damage,
     try_break_stun,
 };
 #[cfg(test)]
@@ -72,7 +72,9 @@ pub(crate) use damage::{
     physical_attack, recompute_max_vitals, recompute_npc_buffed_stats, refresh_summon_info,
     schedule_dam_over_time, target_m_def, target_p_def,
 };
-pub(crate) use dispel::{dispel_all, dispel_by_category, dispel_by_slot_myself, dispel_succeeds};
+pub(crate) use dispel::{
+    dispel_all, dispel_by_category, dispel_by_slot_myself, dispel_succeeds, remove_all_effects,
+};
 pub(crate) use gathering::{
     apply_consume_body, apply_harvesting, apply_sow, apply_spoil, apply_sweeper,
 };
@@ -362,32 +364,6 @@ pub(crate) fn apply_effect_part(
     // `mRate > Rnd.get(1000)`, the rate already capped by `MaxMCritRate`.
     let mcrit = formulas::magic::calc_magic_crit(m_crit_rate, world.roll(1000));
 
-    // `Heal.instant` asks three questions of its caster in order —
-    // `isPlayer() && isMageClass()`, `isSummon()`, `isNpc()` — and its arms
-    // differ in both the mAtk multiplier and the static bonus, so the choice is
-    // resolved once here. `MAGE_GROUP` is `ClassId.isMage()` exactly for every
-    // id this chronicle can reach: the two sets differ only at ids ≥ 143
-    // (Ertheia and the awakened classes), which no character here holds.
-    let heal_caster = {
-        use crate::model::formulas::heal::HealCaster;
-        match world
-            .objects
-            .get_component::<crate::model::Player>(&caster_oid)
-        {
-            Some(p) if world.data.categories.contains("MAGE_GROUP", p.class_id) => {
-                HealCaster::PlayerMage
-            }
-            Some(_) => HealCaster::PlayerFighter,
-            None if world
-                .objects
-                .get_component::<crate::model::components::summons::ServitorOf>(&caster_oid)
-                .is_some() =>
-            {
-                HealCaster::Summon
-            }
-            None => HealCaster::Npc,
-        }
-    };
     // The shots are only read here. The cast spends them once, after its last
     // effect (`shots::spend_skill_shot`).
     let is_charged = |shot| super::shots::is_shot_charged(world, caster_oid, shot);
@@ -414,7 +390,6 @@ pub(crate) fn apply_effect_part(
         sps,
         bss,
         magic_shots_bonus,
-        heal_caster,
     };
 
     for effect in &skill.effects {
@@ -543,9 +518,14 @@ pub(crate) fn apply_effect_part(
             // is unreachable on this dist (see `effect_flag::CONFUSED`).
             SkillEffect::Confuse { chance } => {
                 if !confuse_chance_passes(world, caster_oid, target_oid, skill, *chance) {
+                    crate::game_loop::helpers::send_sm_bare_to_player(
+                        world,
+                        caster_oid,
+                        server_packets::sm_ids::YOUR_CONFUSION_SPELL_FAILED,
+                    );
                     continue;
                 }
-                let Some(victim) = random_bystander(world, target_oid, caster_oid, false) else { continue };
+                let Some(victim) = confusion_victim(world, target_oid) else { continue };
                 retarget_onto(world, target_oid, victim);
             }
             SkillEffect::ElementSeed { element } => ct0::add_element_seed(world, target_oid, *element),
@@ -827,7 +807,7 @@ pub(crate) fn apply_effect_part(
             SkillEffect::DispelBySlotMyself { dispel } => {
                 dispel_by_slot_myself(world, target_oid, dispel);
             }
-            SkillEffect::DispelAll => dispel_all(world, target_oid),
+            SkillEffect::DispelAll => dispel_all(world, target_oid, skill.magic_level),
             // `Grow` is a continuous-only pair of hooks (onStart/onExit);
             // both live on the buff apply/expire path, so the instant
             // dispatch has nothing to do for it.

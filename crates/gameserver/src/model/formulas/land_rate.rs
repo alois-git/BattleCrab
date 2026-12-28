@@ -74,8 +74,8 @@ pub struct EffectSuccess {
 /// ```
 ///
 /// The base stat named by `<basicProperty>` is subtracted from the base
-/// rate — a high-MEN target shrugs off a MEN-keyed debuff. Note the
-/// `buffDebuffMod` quirk: an unmodified target reads `1 + 1/100 = 1.01`.
+/// rate — a high-MEN target shrugs off a MEN-keyed debuff. In CT_0 an
+/// unmodified target reads `1 + 1/100 = 1.01`; here, as on C4, it reads 1.
 ///
 /// CT_0 also lets an `activateRate` above 99 land without a roll. The official
 /// C4 server (`CSkillInfo::ActivateSkill`, 0x799000) does not, so a debuff
@@ -155,6 +155,16 @@ pub fn dispel_chance_percent(attempt: &DispelAttempt, (min, max): (f64, f64)) ->
     (chance * attempt.target_factor).clamp(min, max)
 }
 
+/// The chance in percent that an effect which clears everything removes one
+/// buff, as on the official C4 server (`DispelAll`, 0x501dd0). A buff without a
+/// magic level is never removed.
+pub fn dispel_all_chance_percent(dispel_magic_level: i32, buff_magic_level: i32) -> i32 {
+    if buff_magic_level == -1 {
+        return 0;
+    }
+    (2 * (dispel_magic_level - buff_magic_level) + 75).max(20)
+}
+
 /// CT_0 `Formulas.calcEffectAbnormalTime`'s debuff tail (only with
 /// `DebuffDurationUsesResists`, off on this dist):
 /// `ceil(clamp(time · resMod · lvlBonusMod · elementMod / statMod, time/2, time))`.
@@ -213,10 +223,9 @@ mod tests {
     fn effect_land_rate_subtracts_the_basic_property_stat() {
         assert!((calc_effect_land_rate(&input(50, 40, 25)) - 55.0).abs() < 1e-9);
         assert!((calc_effect_land_rate(&input(50, 40, 40)) - 40.0).abs() < 1e-9);
-        // Unmodified vuln stat reads 1 → ×1.01.
         let mut v = input(50, 40, 25);
-        v.vuln = 1.0;
-        assert!((calc_effect_land_rate(&v) - 55.0 * 1.01).abs() < 1e-9);
+        v.vuln = 20.0;
+        assert!((calc_effect_land_rate(&v) - 55.0 * 1.2).abs() < 1e-9);
     }
 
     /// The level gap lowers the chance against a higher-level target and

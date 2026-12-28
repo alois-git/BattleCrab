@@ -17,10 +17,19 @@ struct CurseResult {
 }
 
 fn cast_curse(reflect_chance: f64, pvp_effects: Vec<SkillEffect>) -> CurseResult {
+    cast_curse_at_level(5, reflect_chance, pvp_effects)
+}
+
+fn cast_curse_at_level(
+    mirror_level: i32,
+    reflect_chance: f64,
+    pvp_effects: Vec<SkillEffect>,
+) -> CurseResult {
     let (mut world, ..) = cast_test_world();
     let _caster_rx = ingame_caster(&mut world, 1, CASTER, 0, 0);
     let _mirror_rx = ingame_caster(&mut world, 2, MIRROR, 40, 0);
     pvp_flag(&mut world, MIRROR);
+    set_level(&mut world, MIRROR, mirror_level);
     set_add_modifier(&mut world, MIRROR, Stat::ReflectSkillMagic, reflect_chance);
     let curse = Skill {
         id: CURSE,
@@ -37,6 +46,9 @@ fn cast_curse(reflect_chance: f64, pvp_effects: Vec<SkillEffect>) -> CurseResult
         abnormal_level: 1,
         abnormal_type: "TEST_CURSE".into(),
         activate_rate: 100,
+        magic_level: 5,
+        lvl_bonus_rate: 5,
+        basic_property: model::skill::BasicProperty::Men,
         affect_scope: AffectScope::Single,
         affect_object: AffectObject::All,
         effects: vec![SkillEffect::MagicalAttack { power: 1.0 }, SkillEffect::Root],
@@ -98,4 +110,12 @@ fn a_reflected_debuff_keeps_its_extra_pvp_damage_on_the_target() {
     let without_extra = cast_curse(100.0, Vec::new());
     assert!(reflected.mirror_hp_lost > without_extra.mirror_hp_lost);
     assert!(reflected.caster_hp_lost <= 0.0);
+}
+
+/// The debuff is rolled against the creature it was cast at (C4), so one that
+/// is too strong for the curse sends nothing back.
+#[test]
+fn a_reflected_debuff_is_rolled_against_the_target() {
+    let reflected = cast_curse_at_level(80, 100.0, Vec::new());
+    assert!(!reflected.is_caster_cursed && !reflected.is_mirror_cursed);
 }

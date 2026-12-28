@@ -36,10 +36,9 @@ pub(crate) fn dispel_by_slot_myself(world: &mut World, target_oid: i32, dispel: 
     }
 }
 
-/// `DispelAll.instant` — `effected.stopAllEffects()`, i.e.
+/// `effected.stopAllEffects()`, i.e.
 /// `stopEffects(b -> !b.getSkill().isIrreplacableBuff())`: no abnormal-type
 /// list and no level ranking, just "everything that is not irreplacable".
-/// Skill 4177 Cancellation, the raid-boss sweep.
 ///
 /// The predicate is `stay_after_death` for the same reason
 /// `dispel_by_slot_myself` uses it: this port folds `<irreplacableBuff>` into
@@ -47,24 +46,41 @@ pub(crate) fn dispel_by_slot_myself(world: &mut World, target_oid: i32, dispel: 
 /// marginally more than Java here — a skill with only `<stayAfterDeath>`
 /// survives a cancel it would lose upstream — which is the conservative
 /// direction for a buff-stripping effect, and consistent with the fn above.
-pub(crate) fn dispel_all(world: &mut World, target_oid: i32) {
-    let candidates: Vec<(i32, i32, bool)> = buffs_snapshot(world, target_oid, |b| {
-        Some((b.skill_id, b.skill_level, b.passive))
-    });
-    let to_dispel: Vec<i32> = candidates
-        .into_iter()
-        // Passives never sit in Java's `_actives` list at all.
-        .filter(|&(_, _, passive)| !passive)
-        .filter(|&(sid, slvl, _)| {
-            world
-                .data
-                .skill_data
-                .get(sid, slvl)
-                .is_some_and(|bs| !bs.stay_after_death)
-        })
-        .map(|(sid, _, _)| sid)
-        .collect();
-    for skill_id in to_dispel {
+pub(crate) fn remove_all_effects(world: &mut World, target_oid: i32) {
+    for (skill_id, _) in removable_effects(world, target_oid) {
+        handle_buff_expire(world, target_oid, skill_id);
+    }
+}
+
+/// The skill id and the magic level of each effect that can be cleared.
+fn removable_effects(world: &World, target_oid: i32) -> Vec<(i32, i32)> {
+    // Passives never sit in Java's `_actives` list at all.
+    buffs_snapshot(world, target_oid, |b| {
+        (!b.passive).then_some((b.skill_id, b.skill_level))
+    })
+    .into_iter()
+    .filter_map(|(skill_id, skill_level)| {
+        let skill = world.data.skill_data.get(skill_id, skill_level)?;
+        (!skill.stay_after_death).then_some((skill_id, skill.magic_level))
+    })
+    .collect()
+}
+
+/// `DispelAll` (the Cancel Magic of monsters and bosses) with the chances of the
+/// official C4 server, where CT_0 clears everything for certain. After each
+/// success the scan starts again, and the first full pass that removes nothing
+/// ends it.
+pub(crate) fn dispel_all(world: &mut World, target_oid: i32, dispel_magic_level: i32) {
+    loop {
+        let removed = removable_effects(world, target_oid).into_iter().find(
+            |&(_, buff_magic_level)| {
+                world.roll(100)
+                    < land_rate::dispel_all_chance_percent(dispel_magic_level, buff_magic_level)
+            },
+        );
+        let Some((skill_id, _)) = removed else {
+            return;
+        };
         handle_buff_expire(world, target_oid, skill_id);
     }
 }

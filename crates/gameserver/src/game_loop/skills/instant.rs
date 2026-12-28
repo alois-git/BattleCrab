@@ -36,9 +36,6 @@ pub(super) struct CastCtx {
     pub bss: bool,
     /// The spiritshot damage multiplier those two flags resolve to: 1, 2 or 4.
     pub magic_shots_bonus: f64,
-    /// Which of `Heal.instant`'s three caster arms the effector answers to —
-    /// `isPlayer() && isMageClass()`, `isSummon()` or `isNpc()`.
-    pub heal_caster: formulas::heal::HealCaster,
 }
 
 /// CT_0 `calcShldUse(skill)` + `Formulas.calcMagicDam` against world state —
@@ -921,20 +918,21 @@ pub(super) fn heal(world: &mut World, ctx: &CastCtx, skill: &Skill, power: f64) 
         target_oid,
         sps,
         bss,
-        heal_caster,
         ..
     } = *ctx;
     if !can_be_healed(world, target_oid) {
         return;
     }
     let m_atk = effects::caster_m_atk(world, caster_oid);
+    // CT_0 counts any spiritshot of a monster as a blessed one.
+    let is_plain_npc = crate::game_loop::combat::is_npc_oid(caster_oid)
+        && crate::game_loop::servitor::owner_of(world, caster_oid).is_none();
     let mut amount = formulas::heal::calc_heal(
         power,
         m_atk,
         sps,
-        bss,
-        skill.mp_consume,
-        heal_caster,
+        bss || (sps && is_plain_npc),
+        skill.magic_level,
         skill.magic_type == 2,
     );
     // CT_0 `Heal`: `amount = effected.getStat().getValue(HEAL_EFFECT, amount)`

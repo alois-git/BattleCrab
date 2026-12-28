@@ -456,71 +456,59 @@ fn raid_bosses_ignore_the_mute_interrupt() {
     );
 }
 
-/// The same `isRaid()` bail, on the **stun** side — `BlockActions.onStart`:
-///
-/// ```java
-/// public void onStart(Creature effector, Creature effected, Skill skill, Item item)
-/// {
-///     if ((effected == null) || effected.isRaid()) return;
-///     …
-///     effected.startParalyze();
-///     effected.abortAllSkillCasters();
-/// }
-/// ```
-///
-/// The buff still lands and its `BLOCK_ACTIONS` flag still counts — `onStart`
-/// is the only thing Java skips — so a stun on a raid gates its *next* action
-/// while leaving the cast and the swing already in flight alone. Without the
-/// bail, a chain of stuns cancels a boss's every cast and the fight is decided
-/// by stun uptime.
+/// A stun that lands on a raid boss stops him like any monster (C4). In CT_0
+/// his cast and his swing go on.
 #[test]
-fn raid_bosses_ignore_the_stun_interrupt() {
+fn a_stun_stops_a_raid_boss_too() {
     use crate::model::components::space::Movement;
 
     let (mut world, _db, _l) = cc2_world();
     let _out = ingame_caster(&mut world, CID, CASTER, 0, 0);
-
     register_npc_hp(&mut world, 20051, "RaidBoss", 40, 5000.0);
-    let mut plain = crate::data::npc_data::default_template(20052);
-    plain.level = 40;
-    plain.base_hp_max = 5000.0;
-    world.data.npc_data.insert_for_test(plain);
-
-    // Object ids must be in the **NPC** range: `is_npc_oid` is a range test,
-    // and a player-range id would route the buff down the player branch.
     let raid = NPC_OID;
-    let mob = NPC_OID + 1;
     add_test_npc(&mut world, raid, 20051, "RaidBoss", 40, 100, 0, 0);
-    add_test_npc(&mut world, mob, 20052, "Monster", 40, 200, 0, 0);
-    assert!(
-        world.data.npc_data.get(20051).is_some_and(|t| t.is_raid())
-            && !world.data.npc_data.get(20052).is_some_and(|t| t.is_raid()),
-        "the fixture has to straddle `isRaid()` for this to mean anything"
+    assert!(world.data.npc_data.get(20051).is_some_and(|t| t.is_raid()));
+    world.objects.add_components(
+        &raid,
+        Movement(crate::model::movement::MoveData::new((0, 0, 0), (500, 0, 0), 500.0, world.tick)),
     );
 
-    // `startParalyze()`'s visible half here is that the victim is frozen where
-    // it stands — the `Movement` component is dropped.
-    let stun_and_check_frozen = |world: &mut World, oid: i32| -> bool {
-        world.objects.add_components(
-            &oid,
-            Movement(crate::model::movement::MoveData::new((0, 0, 0), (500, 0, 0), 500.0, world.tick)),
-        );
-        land(world, STUN_ID, oid);
-        assert!(
-            abnormal::flags_of(world, oid) & effect_flag::BLOCK_ACTIONS != 0,
-            "the flag lands either way — only `onStart` is skipped"
-        );
-        !world.objects.has_component::<Movement>(&oid)
-    };
+    land(&mut world, STUN_ID, raid);
 
-    assert!(
-        stun_and_check_frozen(&mut world, mob),
-        "an ordinary monster is frozen by the stun"
-    );
-    assert!(
-        !stun_and_check_frozen(&mut world, raid),
-        "a raid boss keeps moving — Java returns before `startParalyze()`"
-    );
+    assert!(abnormal::flags_of(&world, raid) & effect_flag::BLOCK_ACTIONS != 0);
+    assert!(!world.objects.has_component::<Movement>(&raid), "he stops where he stands");
+}
+
+/// As on C4 a silence stops only a running spell, and a physical mute only a
+/// running physical skill.
+#[test]
+fn a_mute_stops_only_the_kind_of_skill_it_forbids() {
+    const MAGIC: i32 = 1;
+    const PHYSICAL: i32 = 0;
+    for (magic_type, mute, is_stopped) in [
+        (MAGIC, MUTE_ID, true),
+        (MAGIC, PMUTE_ID, false),
+        (PHYSICAL, MUTE_ID, false),
+        (PHYSICAL, PMUTE_ID, true),
+    ] {
+        let (mut world, _db, _l) = cc2_world();
+        let _out = ingame_caster(&mut world, CID, CASTER, 0, 0);
+        let running = Skill {
+            magic_type,
+            ..skill_by_id(&world, 91, 1).unwrap()
+        };
+        world.data.skill_data.insert_for_test(running);
+        use_magic(&mut world, CID, CASTER, 91, false, false);
+        assert!(world.objects.has_component::<Casting>(&CASTER));
+
+        land(&mut world, mute, CASTER);
+
+        assert_eq!(
+            !world.objects.has_component::<Casting>(&CASTER),
+            is_stopped,
+            "magic type {magic_type}, mute {mute}"
+        );
+    }
 }
 
 const ATKMUTE_ID: i32 = 9323;

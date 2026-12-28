@@ -215,6 +215,32 @@ fn a_confused_mob_turns_on_a_bystander() {
     );
 }
 
+/// Only somebody within 500 units is chosen (C4), and a failure is told.
+#[test]
+fn a_confusion_reaches_five_hundred_units_and_reports_a_failure() {
+    let (mut world, _db, _l) = confuse_world();
+    let mut rx = ingame_caster(&mut world, CID, CASTER, 0, 0);
+    add_test_npc(&mut world, VICTIM_OID, MOB_ID, "Monster", 5, 700, 0, 0);
+    add_test_npc(&mut world, BYSTANDER_OID, MOB_ID, "Monster", 5, 1250, 0, 0);
+    let confuse = |world: &mut World, skill_id: i32, chance: i32| {
+        let effects = vec![SkillEffect::Confuse { chance }];
+        cast(world, skill_id, effects, 80, VICTIM_OID);
+    };
+
+    world.force_rolls([0; 8]);
+    confuse(&mut world, 9803, 100);
+    assert_eq!(hate_on(&world, VICTIM_OID, CASTER), 0.0, "700 units away");
+    assert_eq!(hate_on(&world, VICTIM_OID, BYSTANDER_OID), 0.0, "550 units away");
+
+    let failure = server_packets::sm_ids::YOUR_CONFUSION_SPELL_FAILED;
+    let packet = server_packets::system_message_with(failure, &[]);
+    assert!(!drain(&mut rx).contains(&packet));
+    world.clear_forced_rolls();
+    world.force_rolls([99; 8]);
+    confuse(&mut world, 9804, 1);
+    assert!(drain(&mut rx).contains(&packet));
+}
+
 /// `Confuse` does **not** clear the original hate — Java only adds a new
 /// target, unlike `RandomizeHate` which moves it. Worth pinning because the two
 /// effects look interchangeable at a glance.

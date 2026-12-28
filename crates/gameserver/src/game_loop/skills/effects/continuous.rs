@@ -630,16 +630,16 @@ pub(crate) fn effect_success(
     if skill.activate_rate == -1 {
         return true;
     }
-    // `getValue(DEBUFF_VULN, 1)` — `BUFF_VULN` has no source on this dist.
+    // `BUFF_VULN` has no source on this dist.
     let vuln = if skill.is_debuff {
         helpers::stat_value(
             world,
             target_oid,
             crate::model::stats::Stat::ResistAbnormalDebuff,
-            1.0,
+            0.0,
         )
     } else {
-        1.0
+        0.0
     };
     let m_atk_mod = if skill.magic_type == 1 {
         let is_charged = |shot| skills::shots::is_shot_charged(world, caster_oid, shot);

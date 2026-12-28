@@ -25,7 +25,6 @@
 use gameserver::data::item_data::kinds::{CrystalType, WeaponType};
 use gameserver::model::components::stats::CombatStats;
 use gameserver::model::formulas;
-use gameserver::model::formulas::heal::HealCaster;
 use gameserver::model::formulas::land_rate::{EffectSuccess, LandRateBounds};
 use gameserver::model::formulas::magic::{MagicDam, MagicFailure};
 use gameserver::model::formulas::physical::{BlowDam, CritDamage, EnergyDam, PhysDam};
@@ -648,49 +647,6 @@ mod java {
     /// `return (int) ((weapon.getReuseDelay() * 333) / creature.getStat().getPAtkSpd());`
     pub fn reuse_time(reuse_delay: i32, p_atk_spd: i32) -> i32 {
         (reuse_delay * 333) / p_atk_spd
-    }
-
-    /// `Heal.instant` (the amount, before `HEAL_EFFECT`):
-    ///
-    /// ```java
-    /// if (((sps || bss) && (effector.isPlayer() && effector.asPlayer().isMageClass())) || effector.isSummon()) {
-    ///     staticShotBonus = skill.getMpConsume(); mAtkMul = bss ? 4 : 2; staticShotBonus *= bss ? 2.4 : 1.0;
-    /// } else if ((sps || bss) && effector.isNpc()) { staticShotBonus = 2.4 * skill.getMpConsume(); mAtkMul = 4; }
-    /// else mAtkMul = bss ? mAtkMul * 4 : mAtkMul + 1;
-    /// if (!skill.isStatic()) amount += staticShotBonus + Math.sqrt(mAtkMul * effector.getMAtk(effector, null));
-    /// ```
-    ///
-    /// `caster`: 0 player mage, 1 player fighter, 2 summon, 3 NPC.
-    pub fn heal(
-        power: f64,
-        m_atk: f64,
-        sps: bool,
-        bss: bool,
-        mp_consume: i32,
-        caster: u8,
-        is_static: bool,
-    ) -> f64 {
-        let mut amount = power;
-        let mut static_shot_bonus = 0.0;
-        let mut m_atk_mul = 1.0;
-        if ((sps || bss) && caster == 0) || caster == 2 {
-            static_shot_bonus = mp_consume as f64;
-            m_atk_mul = if bss { 4.0 } else { 2.0 };
-            static_shot_bonus *= if bss { 2.4 } else { 1.0 };
-        } else if (sps || bss) && caster == 3 {
-            static_shot_bonus = 2.4 * mp_consume as f64;
-            m_atk_mul = 4.0;
-        } else {
-            m_atk_mul = if bss {
-                m_atk_mul * 4.0
-            } else {
-                m_atk_mul + 1.0
-            };
-        }
-        if !is_static {
-            amount += static_shot_bonus + (m_atk_mul * m_atk).sqrt();
-        }
-        amount
     }
 
     /// `IStatFunction.calcEnchantedItemBonus`, one item:
@@ -1532,44 +1488,6 @@ fn timing_formulas_match_java_across_the_grid() {
         }
     }
     assert!(cases > 1_000, "the grid collapsed to {cases} cases");
-}
-
-#[test]
-fn heal_amount_matches_java_with_a_shot_and_the_official_rule_without() {
-    let casters = [
-        (HealCaster::PlayerMage, 0u8),
-        (HealCaster::PlayerFighter, 1),
-        (HealCaster::Summon, 2),
-        (HealCaster::Npc, 3),
-    ];
-    for &power in &[0.0, 50.0, 300.0] {
-        for &m_atk in &[1.0, 400.0, 2_000.0] {
-            for &(sps, bss) in &[(false, false), (true, false), (false, true)] {
-                for &mp in &[0, 35, 120] {
-                    for &(caster, code) in &casters {
-                        for &is_static in &[false, true] {
-                            let ours = formulas::heal::calc_heal(
-                                power, m_atk, sps, bss, mp, caster, is_static,
-                            );
-                            // Without a shot the official rule applies (see
-                            // `calc_heal`): plain √MAtk, no bonus.
-                            let expected = if sps || bss {
-                                java::heal(power, m_atk, sps, bss, mp, code, is_static)
-                            } else if is_static {
-                                power
-                            } else {
-                                power + m_atk.sqrt()
-                            };
-                            assert!(
-                                same(ours, expected),
-                                "Heal diverged — {caster:?}, sps {sps}, bss {bss}"
-                            );
-                        }
-                    }
-                }
-            }
-        }
-    }
 }
 
 #[test]
