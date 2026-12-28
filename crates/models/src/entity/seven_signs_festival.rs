@@ -14,6 +14,9 @@ pub struct Model {
     pub date: i64,
     pub score: i32,
     pub members: String,
+    pub member_ids: String,
+    pub claimed_ids: String,
+    pub elapsed_seconds: i32,
 }
 
 #[derive(Copy, Clone, Debug, EnumIter, DeriveRelation)]

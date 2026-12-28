@@ -15,7 +15,8 @@ use models::sea_orm::DbErr;
 use models::sea_orm::sea_query::OnConflict;
 use models::sea_orm::sea_query::{Expr, ExprTrait, Func};
 use models::sea_orm::{
-    ActiveModelTrait, ColumnTrait, EntityTrait, PaginatorTrait, QueryFilter, TransactionTrait,
+    ActiveModelTrait, ColumnTrait, DatabaseTransaction, EntityTrait, PaginatorTrait, QueryFilter,
+    TransactionTrait,
 };
 use tracing::error;
 use tracing::info;
@@ -320,9 +321,18 @@ pub(crate) async fn store_player(db: &DatabaseConnection, s: &PlayerSaveData) {
     }
 }
 async fn store_player_tx(db: &DatabaseConnection, s: &PlayerSaveData) -> Result<(), DbErr> {
+    let tx = db.begin().await?;
+    write_player(&tx, s).await?;
+    tx.commit().await
+}
+
+/// The writes of [`store_player`], inside the caller's transaction.
+pub(crate) async fn write_player(
+    tx: &DatabaseTransaction,
+    s: &PlayerSaveData,
+) -> Result<(), DbErr> {
     let b = &s.base;
     let char_id = b.object_id;
-    let tx = db.begin().await?;
 
     // characters row (Java storeCharBase). `online` stays 0: the port never
     // sets it to 1, and char-select doesn't read it — a periodic save of an
@@ -366,11 +376,11 @@ async fn store_player_tx(db: &DatabaseConnection, s: &PlayerSaveData) -> Result<
         last_access: Set(now_millis()),
         ..Default::default()
     }
-    .update(&tx)
+    .update(tx)
     .await?;
 
     for slot in &b.subclasses {
-        super::store_subclass_slot(&tx, char_id, slot).await?;
+        super::store_subclass_slot(tx, char_id, slot).await?;
     }
 
     // items (inventory + equipped): `Inventory::to_rows` is the whole owned set.
@@ -380,25 +390,25 @@ async fn store_player_tx(db: &DatabaseConnection, s: &PlayerSaveData) -> Result<
     if s.store_items {
         entity::items::Entity::delete_many()
             .filter(entity::items::Column::OwnerId.eq(char_id))
-            .exec(&tx)
+            .exec(tx)
             .await?;
         for it in &s.items {
             entity::items::Entity::insert(item_row_model(char_id, it, None))
-                .exec(&tx)
+                .exec(tx)
                 .await?;
         }
     }
 
-    store_item_augmentations(&tx, &s.items).await?;
+    store_item_augmentations(tx, &s.items).await?;
 
     entity::character_skills::Entity::delete_many()
         .filter(entity::character_skills::Column::CharId.eq(char_id))
-        .exec(&tx)
+        .exec(tx)
         .await?;
 
     entity::character_hennas::Entity::delete_many()
         .filter(entity::character_hennas::Column::CharId.eq(char_id))
-        .exec(&tx)
+        .exec(tx)
         .await?;
     let mut henna_idx: Vec<(i32, &Vec<(i32, i32)>)> =
         s.hennas_by_index.iter().map(|(i, v)| (*i, v)).collect();
@@ -420,7 +430,7 @@ async fn store_player_tx(db: &DatabaseConnection, s: &PlayerSaveData) -> Result<
                 .update_column(entity::character_hennas::Column::SymbolId)
                 .to_owned(),
             )
-            .exec(&tx)
+            .exec(tx)
             .await?;
         }
     }
@@ -448,7 +458,7 @@ async fn store_player_tx(db: &DatabaseConnection, s: &PlayerSaveData) -> Result<
                 ])
                 .to_owned(),
             )
-            .exec(&tx)
+            .exec(tx)
             .await?;
         }
     }
@@ -456,7 +466,7 @@ async fn store_player_tx(db: &DatabaseConnection, s: &PlayerSaveData) -> Result<
     entity::character_recipebook::Entity::delete_many()
         .filter(entity::character_recipebook::Column::CharId.eq(char_id))
         .filter(entity::character_recipebook::Column::ClassIndex.eq(0))
-        .exec(&tx)
+        .exec(tx)
         .await?;
     for (list_id, is_dwarven) in &s.recipe_book {
         entity::character_recipebook::Entity::insert(entity::character_recipebook::ActiveModel {
@@ -465,13 +475,13 @@ async fn store_player_tx(db: &DatabaseConnection, s: &PlayerSaveData) -> Result<
             class_index: Set(0),
             r#type: Set(if *is_dwarven { 1 } else { 0 }),
         })
-        .exec(&tx)
+        .exec(tx)
         .await?;
     }
 
     entity::character_variables::Entity::delete_many()
         .filter(entity::character_variables::Column::CharId.eq(char_id))
-        .exec(&tx)
+        .exec(tx)
         .await?;
     for (var, val) in &s.variables {
         entity::character_variables::Entity::insert(entity::character_variables::ActiveModel {
@@ -479,7 +489,7 @@ async fn store_player_tx(db: &DatabaseConnection, s: &PlayerSaveData) -> Result<
             var: Set(var.clone()),
             val: Set(val.clone()),
         })
-        .exec(&tx)
+        .exec(tx)
         .await?;
     }
 
@@ -511,7 +521,7 @@ async fn store_player_tx(db: &DatabaseConnection, s: &PlayerSaveData) -> Result<
                 ])
                 .to_owned(),
         )
-        .exec(&tx)
+        .exec(tx)
         .await?;
     }
 
@@ -519,7 +529,7 @@ async fn store_player_tx(db: &DatabaseConnection, s: &PlayerSaveData) -> Result<
     // persist costs a resummon, and must not roll back the character save.
     let _ = entity::character_summons::Entity::delete_many()
         .filter(entity::character_summons::Column::OwnerId.eq(char_id))
-        .exec(&tx)
+        .exec(tx)
         .await;
     for summon in &s.summons {
         let _ = entity::character_summons::Entity::insert(entity::character_summons::ActiveModel {
@@ -530,7 +540,7 @@ async fn store_player_tx(db: &DatabaseConnection, s: &PlayerSaveData) -> Result<
             cur_mp: Set(Some(summon.cur_mp)),
             time: Set(summon.remaining_secs),
         })
-        .exec(&tx)
+        .exec(tx)
         .await;
         let _ = entity::character_summon_skills_save::Entity::delete_many()
             .filter(entity::character_summon_skills_save::Column::OwnerId.eq(char_id))
@@ -539,7 +549,7 @@ async fn store_player_tx(db: &DatabaseConnection, s: &PlayerSaveData) -> Result<
                 entity::character_summon_skills_save::Column::SummonSkillId
                     .eq(summon.summon_skill_id),
             )
-            .exec(&tx)
+            .exec(tx)
             .await;
         for (i, buff) in summon.buffs.iter().enumerate() {
             let _ = entity::character_summon_skills_save::Entity::insert(
@@ -554,14 +564,14 @@ async fn store_player_tx(db: &DatabaseConnection, s: &PlayerSaveData) -> Result<
                     buff_index: Set(i as i32),
                 },
             )
-            .exec(&tx)
+            .exec(tx)
             .await;
         }
     }
 
     entity::character_shortcuts::Entity::delete_many()
         .filter(entity::character_shortcuts::Column::CharId.eq(char_id))
-        .exec(&tx)
+        .exec(tx)
         .await?;
     let mut sc_idx: Vec<(i32, &Vec<crate::model::shortcut::Shortcut>)> =
         s.shortcuts_by_index.iter().map(|(i, v)| (*i, v)).collect();
@@ -577,22 +587,22 @@ async fn store_player_tx(db: &DatabaseConnection, s: &PlayerSaveData) -> Result<
                 sc.id,
                 sc.level,
             )
-            .exec(&tx)
+            .exec(tx)
             .await?;
         }
     }
 
     entity::character_macroses::Entity::delete_many()
         .filter(entity::character_macroses::Column::CharId.eq(char_id))
-        .exec(&tx)
+        .exec(tx)
         .await?;
     for m in &s.macros {
-        macro_upsert(char_id, m).exec(&tx).await?;
+        macro_upsert(char_id, m).exec(tx).await?;
     }
 
     entity::character_quests::Entity::delete_many()
         .filter(entity::character_quests::Column::CharId.eq(char_id))
-        .exec(&tx)
+        .exec(tx)
         .await?;
     for (name, qs) in &s.quests {
         use crate::model::quest::{STATE_VAR, state};
@@ -605,7 +615,7 @@ async fn store_player_tx(db: &DatabaseConnection, s: &PlayerSaveData) -> Result<
             var: Set(STATE_VAR.to_string()),
             value: Set(Some(state::name(qs.state).to_string())),
         })
-        .exec(&tx)
+        .exec(tx)
         .await?;
         for (var, value) in &qs.vars {
             entity::character_quests::Entity::insert(entity::character_quests::ActiveModel {
@@ -614,7 +624,7 @@ async fn store_player_tx(db: &DatabaseConnection, s: &PlayerSaveData) -> Result<
                 var: Set(var.clone()),
                 value: Set(Some(value.clone())),
             })
-            .exec(&tx)
+            .exec(tx)
             .await?;
         }
     }
@@ -622,7 +632,7 @@ async fn store_player_tx(db: &DatabaseConnection, s: &PlayerSaveData) -> Result<
     entity::character_skills_save::Entity::delete_many()
         .filter(entity::character_skills_save::Column::CharId.eq(char_id))
         .filter(entity::character_skills_save::Column::ClassIndex.eq(s.class_index))
-        .exec(&tx)
+        .exec(tx)
         .await?;
     for (i, b) in s.skill_buffs.iter().enumerate() {
         entity::character_skills_save::Entity::insert(entity::character_skills_save::ActiveModel {
@@ -637,7 +647,7 @@ async fn store_player_tx(db: &DatabaseConnection, s: &PlayerSaveData) -> Result<
             class_index: Set(s.class_index),
             buff_index: Set(i as i32 + 1),
         })
-        .exec(&tx)
+        .exec(tx)
         .await?;
     }
     let buff_rows = s.skill_buffs.len() as i32;
@@ -654,11 +664,10 @@ async fn store_player_tx(db: &DatabaseConnection, s: &PlayerSaveData) -> Result<
             class_index: Set(s.class_index),
             buff_index: Set(buff_rows + i as i32 + 1),
         })
-        .exec(&tx)
+        .exec(tx)
         .await?;
     }
 
-    tx.commit().await?;
     Ok(())
 }
 /// Character count + pending-deletion timestamps for the login server's

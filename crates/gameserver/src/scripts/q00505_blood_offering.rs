@@ -2,9 +2,9 @@
 //! `dist/game/data/scripts/quests/Q00505_BloodOffering/Q00505_BloodOffering.java`.
 //!
 //! The Seven Signs teleport service: the festival guides send the player to
-//! the Dimensional Rift entrance (and into Q635), the festival witches to
-//! their oracle rooms, and the rift posts back to the player's cabal's
-//! oracle.
+//! the Dimensional Rift entrance (and into Q635), and the rift posts back to
+//! the player's cabal's oracle. CT_0's witches also send players to the
+//! oracle of the other side, which C4 witches do not.
 
 use crate::game_loop::quests::{QuestCtx, QuestScript};
 
@@ -19,14 +19,13 @@ const GK_ZIGGURAT: [i32; 28] = [
     31110, 31114, 31115, 31116, 31117, 31118, 31119, 31120, 31121, 31122, 31123, 31124, 31125,
 ];
 const FESTIVALGUIDE: [i32; 10] = [31127, 31128, 31129, 31130, 31131, 31137, 31138, 31139, 31140, 31141];
-const FESTIVALWITCH: [i32; 10] = [31132, 31133, 31134, 31135, 31136, 31142, 31143, 31144, 31145, 31146];
 const RIFTPOST: [i32; 6] = [31488, 31489, 31490, 31491, 31492, 31493];
 
 /// Every NPC Java registers with `addStartNpc` / `addTalkId`.
-const ALL_NPCS: [i32; 90] = {
-    let mut all = [0; 90];
+const ALL_NPCS: [i32; 80] = {
+    let mut all = [0; 80];
     let mut n = 0;
-    let groups: [&[i32]; 7] = [&TOWN_DAWN, &TOWN_DUSK, &DIM_GK, &GK_ZIGGURAT, &FESTIVALGUIDE, &FESTIVALWITCH, &RIFTPOST];
+    let groups: [&[i32]; 6] = [&TOWN_DAWN, &TOWN_DUSK, &DIM_GK, &GK_ZIGGURAT, &FESTIVALGUIDE, &RIFTPOST];
     let mut g = 0;
     while g < groups.len() {
         let mut i = 0;
@@ -41,20 +40,6 @@ const ALL_NPCS: [i32; 90] = {
 };
 
 const Q635: &str = "Q00635_IntoTheDimensionalRift";
-
-/// Each festival witch's oracle room.
-const WITCH_ROOMS: [(i32, (i32, i32, i32)); 10] = [
-    (31132, (-80204, 87056, -5154)),
-    (31133, (-77198, 87678, -5182)),
-    (31134, (-76183, 87135, -5179)),
-    (31135, (-76945, 86602, 5153)),
-    (31136, (-79970, 85997, -5154)),
-    (31142, (-79182, 111893, -4898)),
-    (31143, (-76176, 112505, -4899)),
-    (31144, (-75198, 111969, -4898)),
-    (31145, (-75920, 111435, -4900)),
-    (31146, (-78928, 110825, -4926)),
-];
 
 pub struct Q00505BloodOffering;
 
@@ -93,10 +78,6 @@ impl QuestScript for Q00505BloodOffering {
             ctx.start_other_quest_at_cond(Q635, 1);
             ctx.exit_quest(true, true);
             return Some("guide.htm".into());
-        }
-        if let Some(&(_, (x, y, z))) = WITCH_ROOMS.iter().find(|(witch, _)| *witch == npc_id) {
-            ctx.teleport_to(x, y, z);
-            return Some("witch.htm".into());
         }
         if RIFTPOST.contains(&npc_id) {
             use crate::model::seven_signs::Cabal;

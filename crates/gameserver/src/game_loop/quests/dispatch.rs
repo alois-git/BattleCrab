@@ -266,7 +266,7 @@ fn inventory_blocks_quest(world: &World, player: i32) -> bool {
 }
 
 /// `player.getAllActiveQuests().size()` — STARTED quests with ids 1..19999.
-pub(super) fn active_quest_count(world: &World, player: i32) -> usize {
+pub(crate) fn active_quest_count(world: &World, player: i32) -> usize {
     let Some(quests) = world.objects.get_component::<Quests>(&player) else {
         return 0;
     };

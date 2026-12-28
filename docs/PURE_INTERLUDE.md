@@ -362,7 +362,7 @@ end (`Player.karma`, never negative, > 0 = PK):
   `YOUR_KARMA_HAS_BEEN_CHANGED_TO_S1`); death (`< 200 → 0`, else `-karma/4`).
 - **Death drop** (`onDieDropItem`) — karma rates for a PK past
   `MinimumPKRequiredToDrop` whoever killed them; player rates only for a
-  monster kill above level 4, and not for a Festival of Darkness participant;
+  monster kill above level 4, and not inside a Festival of Darkness hall;
   siege zones: only PKs drop, at a quarter rate; no drop to a cursed-weapon
   killer.
 - **Config** — PVP.ini mirrors CT_0 (`AwardPKKillPVPPoint`,
@@ -462,6 +462,53 @@ CT_0's `isInBoat()` callers, `space::boats::is_in_boat` (`InVehicle`):
   `isAllowedToEnchantSkills` has no callers in CT_0; OfflinePlay is not in
   BattleCrab; the `moveStep` geodata skip is not ported.
 
+## Festival of Darkness (2026-12-28)
+
+The festival follows the official C4 server instead of CT_0. All rules and
+their sources are in `docs/pure-interlude/c4_festival_spec.md`. What differs
+from CT_0:
+
+- **Clock** — the halls open at minutes 0, 20 and 40 of every hour (UTC, like
+  the Seven Signs periods), with or without a party. CT_0 runs a cycle that
+  starts with the server. The last festival opens at least 18 minutes before
+  the competition ends.
+- **Entering** — a party enters during the two minutes before an opening. The
+  leader pays and the party is in the hall at once, without its buffs, pets or
+  old offerings. The fees are those of C4. CT_0 has a sign-up list and
+  teleports the parties when the festival starts.
+- **Monsters** — C4's waves, corner leaders, archers, flames, chests and
+  behaviour replace CT_0's spawn tables and its two "swarms". The witch can
+  call one more monster every ten seconds, six at most; CT_0 allows one
+  increase per festival.
+- **Offerings** — each kind of monster has its own value, with bonuses for a
+  leader close to the corpse. A stranger's help makes a monster worth less.
+- **Scores** — one point per offering; CT_0 counts five. The migration divides
+  the saved scores by five. A score is registered within 40 minutes, with the
+  guide of the same hall, by the leader who paid. A tie gives neither side the
+  points of the level range.
+- **Fees** — when the competition ends, the fees of the level ranges the winner
+  lost move to those it won. Each member of a winning party receives an equal
+  share in Ancient Adena, once. CT_0 never pays.
+- **Rift** — a party with 3000 offerings (3500 for levels below 54) may go to
+  the Dimensional Rift, or receive 20 Dimensional Fragments for each member.
+- **Leaving** — players may log out inside a hall. Whoever logs in there
+  appears beside the guide.
+- **Settings** — eight `AltFestival...` times are gone from `Feature.ini`. Only
+  `AltFestivalMinPlayer` and `FestivalOfDarknessWin` remain.
+- **Q505** — the witches no longer send players to the oracle of the other
+  side.
+
+The clan reputation for the best party is CT_0's; C4 has none. The texts of the
+guides and witches are rewritten in clear English.
+
+Where C4 itself is wrong, this server differs from it:
+
+- Every link of a page is checked again when it is clicked, and the fragments
+  are given only once, to members who took part.
+- Nobody pays for a festival that will not open, and a member who is not the
+  leader cannot destroy the leader's offerings.
+- Monsters 18015 and 18024 count as strong.
+
 ## Review fixes (2026-12-28)
 
 Deliberate differences, where CT_0 has the same hole:
@@ -469,9 +516,6 @@ Deliberate differences, where CT_0 has the same hole:
 - `RequestMoveToLocationInVehicle` puts a player ashore on a boat only where
   `RequestGetOnVehicle` would (stopped, within 1000 units), and is refused for
   another boat than the one they ride. CT_0's `setVehicle` is unchecked.
-- A Festival of Darkness place that a party has paid for cannot be taken by a
-  second party, and the fee is refused once a festival has started. CT_0
-  replaces the first party, which loses its place and its stones.
 - Harvesting follows the official C4 server (0x7d3860) in two rules: a failed
   roll destroys the crop, and the members of the sower's party may harvest too.
   CT_0 lets the sower try again and refuses everyone else. The party message

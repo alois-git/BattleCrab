@@ -249,9 +249,8 @@ fn q00504_amulets_for_the_trophy() {
 
 const Q505: &str = "Q00505_BloodOffering";
 
-/// Festival guides send the player to the rift entrance and into Q635;
-/// witches to their room; rift posts need a cabal, which nobody has until
-/// the Seven Signs exist.
+/// Festival guides send the player to the rift entrance and into Q635. Rift
+/// posts need a cabal.
 #[test]
 fn q00505_teleports() {
     let (mut w, mut rx, n) = setup(40, &[], &[31127]);
@@ -262,10 +261,6 @@ fn q00505_teleports() {
     assert!(quest_started(&w, PLAYER, "Q00635_IntoTheDimensionalRift"));
     // `exitQuest` leaves a quest that never started alone.
     assert!(!quest_started(&w, PLAYER, Q505));
-
-    let (mut w, mut rx, n) = setup(40, &[], &[31135]);
-    talk_page!(w, rx, n[0], Q505, "witch.htm");
-    assert_eq!(player_xy(&w), (-76945, 86602));
 
     let (mut w, mut rx, n) = setup(40, &[], &[31488]);
     talk_page!(w, rx, n[0], Q505, "riftpost-2.htm");

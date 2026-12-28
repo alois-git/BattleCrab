@@ -467,49 +467,16 @@ Merged into `pure-interlude` (each from an agent worktree branch, then verified:
   `setNextSiegeDate` (the next weekly slot is still used, then moved to the
   seal validation); the `Wedding` voiced command's dungeon check (the
   wedding commands are a custom feature, not ported).
-- Seven Signs, Festival of Darkness (branch `seven-signs-festival`, 18 tests
-  in `seven_signs_festival_tests.rs`): `seven_signs/festival/` ports
-  `SevenSignsFestival`, `FestivalGuide`, `FestivalMonster` and the
-  `festival`/`festivaldesc` bypass handler. State in `model/festival.rs`
-  (`world.festival`); the arena spawn tables in `festival/spawns.rs` are
-  generated from the Java arrays. The manager's waits are scheduled steps
-  (`ScheduledTask::FestivalStep`, fixed-rate like CT_0: the next run is a
-  cycle after the last was due), monster respawns are
-  `ScheduledTask::FestivalRespawn`. Records load with the Seven Signs rows
-  and save to `seven_signs_festival` (`DbCommand::SaveSevenSignsFestival`)
-  with the 30-minute save, at shutdown and on a new score. The `AltFestival*`
-  and `FestivalOfDarknessWin` settings of `Feature.ini` are read.
-  Hooked in: the period changes (start at the competition, stop and reward
-  the best parties' clans at its end, reset at the new cycle), the Seven
-  Signs record's festival page, `%festivalMins%`, logout and restart, party
-  leave and disband, summoning, the restart point (revive in place), the PvE
-  death drop and the exp loss /4, HP/MP regen falling off from the arena's
-  centre, cursed-weapon drops, and `FestivalMonster` always aggressive.
-  Kept from CT_0:
-  - `getFestivalForPlayer` steps the level range twice a round and looks up
-    Dusk one range ahead, so it finds Dawn parties of ranges 0, 2 and 4 and
-    Dusk parties of 1 and 3 only. It is used by `updateParticipants` (a
-    party member leaving or logging out) and by the regen modifier.
-  - The guide's bonus link takes the player's share out of the bonus pool
-    but never gives the Ancient Adena, and its pages `festival_0a/0b.htm` do
-    not ship ("My Text is missing").
-  - Paying the stones takes them before looking for the party, so a player
-    without a party pays and signs up an empty level range.
-  - A member leaving re-registers the party without them before the
-    "fewer than 5" check looks for the leaver, so a party below five stays
-    signed up.
-  - A restart notifies the party twice ("removed from the upcoming
-    festival" from `RequestRestart`, then again from `canLogout`).
-  - The high-score page shows the month counted from 0.
-  - A score record's member check for the bonus matches a name anywhere in
-    the list, so a name inside another counts.
-  Changed: CT_0 starts a second manager at the competition while the one
-  started at boot keeps running; here starting the manager replaces the
-  old one (two managers would run every festival step twice). The blank
-  records of the current cycle are made at load when the database has
-  none (CT_0 makes them only at a new cycle, so a fresh database could not
-  record a score until then). The chat guides who shout the announcements
-  are found by NPC id instead of CT_0's spawn listener.
+- Seven Signs, Festival of Darkness: rebuilt on 2026-12-28 after the official
+  C4 server, not CT_0. The rules are in `c4_festival_spec.md`, the differences
+  from CT_0 in `docs/PURE_INTERLUDE.md` ("Festival of Darkness"). The code is
+  in `seven_signs/festival/` (`clock`, `entry`, `run`, `monsters`,
+  `offerings`, `records`, `pools`, `guide`, `witch`), its state in
+  `model/festival.rs`. One task (`ScheduledTask::FestivalUpdate`) runs
+  everything once a second; waiting spawns belong to their hall and disappear
+  with it. Whatever a festival takes from players or gives them is saved in
+  one transaction with the fees and the records
+  (`DbCommand::StorePlayersWithFestival`).
 - Seven Signs, Dimensional Rift (branch `seven-signs-rift`, 16 tests in
   `seven_signs_rift_tests.rs`): `seven_signs/rift.rs` ports
   `DimensionalRiftManager`, `DimensionalRift`, `DimensionalRiftRoom` and
