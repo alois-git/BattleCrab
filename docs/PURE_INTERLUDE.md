@@ -630,10 +630,8 @@ rule is used instead (scripts `raid_boss_standard`, `raid_boss_party`,
 
 ## Augmentation (follow-ups, branch `ct0-followups`)
 
-- **Grade penalty** — CT_0 has one skill, 4267 (`GRADE_PENALTY`, level 1,
-  when the weapon or armour penalty is above 0). Classic's 6209/6213 are gone:
-  they are not in the CT_0 datapack, so the old penalty applied no stats at
-  all. Each refresh turns the augment bonus of every equipped item above the
+- **Grade penalty** — the penalty itself follows C4, see "Combat review 6:
+  attacks, combat stats and equipment skills". Each refresh turns the augment bonus of every equipped item above the
   character's expertise off, and back on once in grade
   (`refreshExpertisePenalty`); apply/remove are guarded like
   `AugmentationStatBoni._active`.
@@ -746,7 +744,7 @@ against a transcription of the CT_0 source.
 - **Finalizers** — CT_0 P/M attack, defence, speed (no Classic 0.7 floor),
   accuracy/evasion/crit, enchant bonus (`enchant ≤ 3` + 3× overenchant), max
   HP (enchanted-armour bonus after the modifiers, no `MaxHP` cap — the key is
-  gone) and max MP (item `maxMp` before the MEN bonus); regen per
+  gone) and max MP (the items' `maxMp` is added last, as in C4); regen per
   `calcHp/Mp/CpRegen` (config, residence and movement multipliers applied
   after `REGENERATE_*_RATE`, floor of 1 on the base).
 - **Damage** — `calcPhysDam` (auto-attack and `PhysicalDamage`; no ranged
@@ -766,8 +764,7 @@ against a transcription of the CT_0 source.
   `debuffVuln`, mAtk mod; config bounds 0/25), `calcProbability` (target INT),
   `calcCancelEffects` / `calcCancelSuccess` (`cancelVuln`), `calcSkillMastery`.
 - **Timing** — `calcSkillTiming` (×0.6 with a spiritshot, 550/500 floors),
-  `calcAtkSpd`, `calculateTimeToHit` per weapon type, bow reuse
-  (`reuse_delay·333/pAtkSpd`).
+  `calcAtkSpd`; the time to hit and the bow reload follow C4 (review 6).
 - **On-hit** — reflect and HP/MP absorb only on an auto-attack hit, never with
   a bow, no chance roll (the Classic vampiric chance, `VampiricAttack*` and
   `*ReflectPercentLimit` keys are gone).
@@ -873,8 +870,7 @@ against a transcription of the CT_0 source.
   never. Not adopted: CT_0's `MonsterExpMaxLevelDifference` (11) cut-off,
   which the official server does not have.
 
-Not modelled: NPC shields (NPCs have no inventory), the summon spiritshot
-×0.6 in NPC cast timing, a dual weapon's second-hit delay, the
+Not modelled: the summon spiritshot ×0.6 in NPC cast timing, the
 `ClassBalanceConfig` tables (all 1 on CT_0), `PVE_BOW_*` stats (no CT_0
 carrier — the engine's PvE physical stats stand in), the servitor herb
 half-duration and `DebuffDurationUsesResists` (False on CT_0).
@@ -1415,3 +1411,66 @@ at creation when the account has no character yet, loaded into `Player.newbie`.
 retail False) or the flag; it gates the quests' beginner shots and the newbie
 buffer (`SupportMagicNovice.htm`). The rest of CT_0 `SupportMagic` (per-level
 buff ranges) is not re-ported yet.
+
+## Combat review 6: attacks, combat stats and equipment skills
+
+These rules follow the official C4 server where CT_0 differs.
+
+Equipment skills
+
+- A worn weapon, armour or jewel gives its passive skills. A weapon gives its
+  +4 skill from enchant 4, and casts its other skill on a critical hit or with a
+  spell. An item above the character's grade gives nothing. These skills are
+  never saved.
+- **Equipment above the grade** (CT_0: the skill Grade Penalty, -78 % attack
+  speed for one item). A weapon costs 20 accuracy. Each piece of armour, shield
+  or jewel divides the movement, attack and casting speed by 1.2 (by 2 at most)
+  and costs 2 evasion (10 at most). C4 also doubles the failure rate of spells,
+  which is not done.
+
+Attacks
+
+- **Bow**: the reload (`reuse_delay · 333 / attack speed`) starts when the swing
+  ends, for players and monsters, and the red bar shows the sum. At 300 attack
+  speed a normal bow shoots every 3.3 seconds.
+- **Time to hit**: 0.98 of the swing for a bow, 0.6 for two swords or fists,
+  0.73 for a two-handed weapon and 0.64 for the others. A monster uses the
+  `<hitTime>` of its template. The first of two swords lands earlier, and a stun
+  between the two stops the second one.
+- **Soulshot**: spent when the first blow lands. A swing that misses or that is
+  stopped keeps it.
+- **Gates**: a normal hit can be critical, uses soulshots and arrows, and blunts
+  and polearms do 5 times the damage. A gate has no side or back.
+- **Range**: a height gap between the two bodies uses up a part of the range, and
+  an attacker gets no 100 extra units at the end of a chase. Spells and other
+  actions keep CT_0's 100 units.
+- **Reflected damage** has no upper limit.
+
+Monsters
+
+- They use the weapon type, accuracy, evasion and shield of their template
+  (`<attack type accuracy>`, `<defence evasion shield shieldRate>`). A shield
+  blocks the arrows of a monster archer three times as often, and arrows are not
+  reflected.
+- DEX raises their movement speed and WIT their casting speed, raid bosses
+  included. `NpcSpeedsWithoutStatBonus` is gone from `NPC.ini`.
+
+Regeneration
+
+- One step every 3.3 seconds (CT_0: 3).
+- Monsters and pets: `template value · (level + 89) / 100 · CON or MEN bonus`,
+  with their passive skills and buffs.
+- A castle function of level 300 adds 300 %. CT_0 divides integers here, so its
+  MP function stops the MP regeneration.
+- 30 % more HP and MP within 125 units of the headquarters of the own clan.
+- A tenth is left above the full weight limit.
+
+Pets
+
+- The weapon and armour of a pet join its base stats, so STR, MEN and the level
+  raise them too.
+- Below half its food a pet attacks and moves at half speed.
+
+Left as they are: line of sight is checked for all weapons (C4: bows only), the
+damage spread of monsters and bare hands, and the exact split of the damage
+between two swords, which is always half and half here.
