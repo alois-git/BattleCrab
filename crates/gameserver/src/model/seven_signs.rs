@@ -290,6 +290,8 @@ impl SevenSignsState {
     }
 }
 
+pub const ANCIENT_ADENA: i32 = 5575;
+
 /// The three seal stones: item id, contribution points and the Ancient Adena
 /// each is worth (Java `SEAL_STONE_*` and `*_CONTRIB_POINTS`, which agree).
 pub const BLUE_SEAL_STONE: i32 = 6360;

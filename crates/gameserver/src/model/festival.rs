@@ -1,19 +1,16 @@
-//! The Festival of Darkness (CT_0 `SevenSignsFestival`): five arenas per
-//! side, one per level range, where parties of one side fight for blood
-//! offerings that become the side's festival score.
+//! The Festival of Darkness: five halls per side, one per level range, where
+//! parties of one side fight for blood offerings that become the side's
+//! festival score.
 
 use std::collections::{BTreeMap, HashMap};
 
 use crate::model::seven_signs::Cabal;
 
-/// The five level ranges (Java `FESTIVAL_COUNT`).
+/// The five level ranges.
 pub const FESTIVAL_COUNT: usize = 5;
-/// The points a level range gives the side whose party leads it (Java
-/// `FESTIVAL_LEVEL_SCORES`).
+/// The points a level range gives the side whose party leads it.
 pub const LEVEL_SCORES: [i32; FESTIVAL_COUNT] = [60, 70, 100, 120, 150];
-/// Blood offering (Java `FESTIVAL_OFFERING_ID`) and what each one scores.
-pub const OFFERING_ID: i32 = 5901;
-pub const OFFERING_VALUE: i64 = 5;
+pub const BLOOD_OFFERING: i32 = 5901;
 
 /// One of the ten halls: a side and a level range.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
@@ -31,15 +28,23 @@ impl RoomKey {
 }
 
 /// One side's best party of one level range in one Seven Signs cycle (a
-/// `seven_signs_festival` row). `members` are names joined by commas.
+/// `seven_signs_festival` row).
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct FestivalRecord {
     pub festival_id: usize,
     pub cabal: Cabal,
     pub cycle: i32,
     pub date_ms: i64,
+    /// The number of blood offerings.
     pub score: i64,
+    /// Names joined by commas.
     pub members: String,
+    /// In the order of the names. 0 stands for a character that no longer
+    /// existed when old records received their ids.
+    pub member_ids: Vec<i32>,
+    /// The members who have taken their share of the fees.
+    pub claimed_ids: Vec<i32>,
+    pub elapsed_seconds: i32,
 }
 
 /// A record's place in its cycle's table: Dusk 0..5, Dawn 5..10.
@@ -51,127 +56,93 @@ pub fn record_index(cabal: Cabal, festival_id: usize) -> usize {
     }
 }
 
-/// The parties signed up, or that last fought, per level range. A level
-/// range can hold `None`: CT_0 keeps the key when a party is struck off, and
-/// a kept key still counts as a sign-up.
-pub type Participants = BTreeMap<usize, Option<Vec<i32>>>;
+/// A place where a monster of a wave stands. While its monster is alive or on
+/// its way, the place is taken.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum SpawnSlot {
+    CornerLeader(usize),
+    MiddleArcher(usize),
+    Heavy(usize),
+    LightSetA(usize),
+    LightSetB(usize),
+}
 
-/// The steps of a festival run (CT_0 `FestivalManager.run`, whose waits
-/// become scheduled steps).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum FestivalStep {
-    /// The start of a cycle.
-    Run,
-    /// The sign-up time is over.
-    SignUpOver,
-    /// Nobody signed up; a cycle has been waited out.
-    NobodyWaitOver,
-    FirstSpawn,
-    FirstSwarm,
-    SecondSpawn,
-    SecondSwarm,
-    ChestSpawn,
-    End,
+pub enum MonsterKind {
+    CornerLeader,
+    /// The escort of a corner leader.
+    Private,
+    CornerArcher,
+    MiddleArcher,
+    Heavy,
+    Light,
+    /// Called by the party itself to make the festival harder.
+    Supporter,
+    Chest,
+    /// Walks to the witch and explodes there.
+    Flame,
+    /// Appears when a light monster swaps places with its attacker.
+    EvokedSpirit,
 }
 
-/// A monster spot of an arena, and the monster on it.
+/// A living monster of a hall.
 #[derive(Clone, Debug)]
-pub struct ArenaMonster {
-    pub npc_id: i32,
-    pub x: i32,
-    pub y: i32,
-    pub z: i32,
-    pub heading: i32,
-    pub respawn_ms: u64,
-    /// Blood offerings per kill: 2 for the increased challenge, 5 for a chest.
-    pub offering_bonus: i64,
-    pub oid: Option<i32>,
+pub struct FestivalMonster {
+    pub room: RoomKey,
+    pub kind: MonsterKind,
+    pub slot: Option<SpawnSlot>,
+    /// The corner of a leader, its escort and its archers.
+    pub corner: Option<usize>,
+    pub is_strong: bool,
+    /// Somebody who is not in the hall's party touched it, so it is worth
+    /// fewer offerings.
+    pub is_spoiled: bool,
+    pub has_called_archers: bool,
+    pub next_look_ms: i64,
+    pub vanishes_at_ms: Option<i64>,
+    pub explodes_at_ms: Option<i64>,
 }
 
-/// One running arena (CT_0 `DarknessFestival`).
+#[derive(Clone, Copy, Debug)]
+pub struct PendingSpawn {
+    pub slot: SpawnSlot,
+    pub due_ms: i64,
+}
+
+/// A festival under way in one hall. A spawn that is still pending goes away
+/// with the run, so nothing can appear in a closed hall.
 #[derive(Clone, Debug)]
-pub struct Arena {
-    pub cabal: Cabal,
-    pub festival_id: usize,
-    pub challenge_increased: bool,
-    /// Where the party lands, the centre the monsters swarm to.
-    pub start: (i32, i32, i32),
-    pub witch_oid: Option<i32>,
-    pub monsters: Vec<ArenaMonster>,
-    pub participants: Option<Vec<i32>>,
-    /// Where each participant stood before the arena.
-    pub original_locations: HashMap<i32, (i32, i32, i32)>,
-    /// Bumped when the arena is emptied, so pending respawns lapse.
-    pub generation: u32,
+pub struct FestivalRun {
+    pub opened_at_ms: i64,
+    pub witch: i32,
+    pub pending_spawns: Vec<PendingSpawn>,
+    pub next_wave_ms: i64,
+    pub played_music_count: usize,
+    pub corners_were_cleared: bool,
+    pub chests_have_spawned: bool,
+    pub farewell_was_said: bool,
+    pub last_flame_ms: Option<i64>,
+    pub last_challenge_ms: i64,
+    pub next_focused_attack_ms: i64,
+    /// When the party that asked to leave is sent out.
+    pub leave_at_ms: Option<i64>,
 }
 
 #[derive(Debug, Default)]
 pub struct FestivalState {
     /// Records by Seven Signs cycle, then by [`record_index`].
     pub records: BTreeMap<i32, BTreeMap<usize, FestivalRecord>>,
-    /// The cycle whose records are current (Java `_signsCycle`).
+    /// The cycle whose records are current.
     pub signs_cycle: i32,
-    pub dawn_participants: Participants,
-    pub dusk_participants: Participants,
-    pub dawn_previous: Participants,
-    pub dusk_previous: Participants,
-    pub dawn_final_scores: BTreeMap<usize, i64>,
-    pub dusk_final_scores: BTreeMap<usize, i64>,
-    /// Whether a festival manager was ever started (Java `_managerInstance`).
-    pub manager_started: bool,
-    /// Bumped when the manager is started or cancelled, so a stale `Run`
-    /// lapses.
-    pub manager_generation: u32,
-    /// When the next run is due (Java's fixed-rate schedule).
-    pub next_run_ms: i64,
-    /// Whether the run in progress still schedules the next one.
-    pub manager_cancelled: bool,
-    pub next_cycle_start_ms: i64,
-    pub next_festival_start_ms: i64,
-    /// Sign-ups are closed (Java `_festivalInitialized`).
-    pub initialized: bool,
-    /// Monsters are out (Java `_festivalInProgress`).
-    pub in_progress: bool,
-    /// Arenas by `10 + id` (Dusk) and `20 + id` (Dawn). CT_0 never empties
-    /// this map, so an arena of an earlier run stays in it.
-    pub arenas: BTreeMap<i32, Arena>,
-    /// Which arena and spot each living festival monster belongs to.
-    pub monster_spots: HashMap<i32, (i32, usize)>,
+    /// The last minute the clock acted on, counted from 1970.
+    pub last_clock_minute: Option<i64>,
+    /// The party that has paid for each hall.
+    pub parties: HashMap<RoomKey, u32>,
+    pub runs: BTreeMap<RoomKey, FestivalRun>,
+    pub monsters: HashMap<i32, FestivalMonster>,
 }
 
 impl FestivalState {
-    pub fn participants(&self, cabal: Cabal) -> &Participants {
-        if cabal == Cabal::Dawn {
-            &self.dawn_participants
-        } else {
-            &self.dusk_participants
-        }
-    }
-
-    pub fn participants_mut(&mut self, cabal: Cabal) -> &mut Participants {
-        if cabal == Cabal::Dawn {
-            &mut self.dawn_participants
-        } else {
-            &mut self.dusk_participants
-        }
-    }
-
-    pub fn previous(&self, cabal: Cabal) -> &Participants {
-        if cabal == Cabal::Dawn {
-            &self.dawn_previous
-        } else {
-            &self.dusk_previous
-        }
-    }
-
-    pub fn previous_mut(&mut self, cabal: Cabal) -> &mut Participants {
-        if cabal == Cabal::Dawn {
-            &mut self.dawn_previous
-        } else {
-            &mut self.dusk_previous
-        }
-    }
-
     /// Java `getHighestScoreData`: this cycle's record, or a blank one.
     pub fn highest_record(&self, cabal: Cabal, festival_id: usize) -> FestivalRecord {
         self.records

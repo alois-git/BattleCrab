@@ -11,14 +11,13 @@ use crate::game_loop::helpers;
 use crate::model::Player;
 use crate::model::npc::Npc;
 use crate::model::seven_signs::{
-    BLUE_SEAL_STONE, BLUE_STONE_POINTS, Cabal, GREEN_SEAL_STONE, GREEN_STONE_POINTS, Period,
-    RED_SEAL_STONE, RED_STONE_POINTS, Seal, stone_value,
+    ANCIENT_ADENA, BLUE_SEAL_STONE, BLUE_STONE_POINTS, Cabal, GREEN_SEAL_STONE,
+    GREEN_STONE_POINTS, Period, RED_SEAL_STONE, RED_STONE_POINTS, Seal, stone_value,
 };
 use crate::network::server_packets::{SmParam, sm_ids};
 use crate::world::World;
 
 const HTML_DIR: &str = "data/html/seven_signs/";
-const ANCIENT_ADENA: i32 = 5575;
 const RECORD_OF_SEVEN_SIGNS: i32 = 5707;
 const RECORD_PRICE_ADENA: i64 = 500;
 /// The fewest Ancient Adena a winner's contribution reward can pay out.

@@ -196,7 +196,6 @@ pub(crate) fn handle_period_change(world: &mut World) {
     match ended {
         Period::Recruiting => {
             world.seven_signs.period = Period::Competition;
-            festival::start_manager(world);
             broadcast_message(
                 world,
                 sm_ids::SEVEN_SIGNS_THE_QUEST_EVENT_PERIOD_HAS_BEGUN_VISIT_A_PRIEST_OF_DAWN_OR_PRIESTESS_OF_DUSK_TO_PARTICIPATE_IN_THE_EVENT,
@@ -209,8 +208,9 @@ pub(crate) fn handle_period_change(world: &mut World) {
                 sm_ids::SEVEN_SIGNS_THE_QUEST_EVENT_PERIOD_HAS_ENDED_THE_NEXT_QUEST_EVENT_WILL_START_IN_ONE_WEEK,
             );
             let winner = world.seven_signs.leading_cabal();
-            festival::cancel_manager(world);
+            festival::close_all_rooms(world);
             festival::reward_highest_ranked(world);
+            festival::pools::move_fees_to_won_ranges(world, winner);
             update_seal_owners(world);
             match winner {
                 Cabal::Dawn => {
@@ -247,7 +247,7 @@ pub(crate) fn handle_period_change(world: &mut World) {
             );
             remove_strife_skills_from_all(world);
             start_new_cycle(&mut world.seven_signs);
-            festival::reset(world, false);
+            festival::reset(world);
         }
     }
     save_all_players(world);
@@ -443,6 +443,7 @@ pub(crate) fn on_enter_world(world: &mut World, client_id: u32, player: i32) {
     );
     dungeons::on_enter_world(world, player);
     rift::on_enter_world(world, player);
+    festival::on_enter_world(world, player);
 }
 
 /// CT_0 `RequestSSQStatus`: the record page the client asks for. The
@@ -472,7 +473,7 @@ pub(crate) fn use_record(world: &World, client_id: u32, player: i32) {
 pub(crate) fn handle_status_save(world: &mut World) {
     save_status(world);
     if world.seven_signs.loaded && !world.seven_signs.is_seal_validation() {
-        festival::save(world, false);
+        festival::save(world);
     }
     let save_ticks = ms_to_ticks(STATUS_SAVE_INTERVAL_MS);
     world
@@ -482,8 +483,15 @@ pub(crate) fn handle_status_save(world: &mut World) {
 
 /// Java `saveSevenSignsStatus`.
 pub(crate) fn save_status(world: &mut World) {
+    if let Some(status) = status_row(world) {
+        let _ = world.db.send(DbCommand::SaveSevenSignsStatus { status });
+    }
+}
+
+/// The status row to save now, or `None` before the saved one was loaded.
+fn status_row(world: &mut World) -> Option<entity::seven_signs_status::Model> {
     if !world.seven_signs.loaded {
-        return;
+        return None;
     }
     world.seven_signs.last_save_ms = world.now_millis();
     let state = &world.seven_signs;
@@ -497,7 +505,7 @@ pub(crate) fn save_status(world: &mut World) {
         accumulated_bonus3,
         accumulated_bonus4,
     ] = state.festival_accumulated_bonus;
-    let status = entity::seven_signs_status::Model {
+    Some(entity::seven_signs_status::Model {
         id: 0,
         current_cycle: state.current_cycle,
         festival_cycle: state.festival_cycle,
@@ -522,8 +530,7 @@ pub(crate) fn save_status(world: &mut World) {
         accumulated_bonus2,
         accumulated_bonus3,
         accumulated_bonus4,
-    };
-    let _ = world.db.send(DbCommand::SaveSevenSignsStatus { status });
+    })
 }
 
 /// Java `saveSevenSignsData()`: every player's row.
@@ -576,6 +583,6 @@ pub(crate) fn save_on_shutdown(world: &mut World) {
     save_all_players(world);
     save_status(world);
     if !world.seven_signs.is_seal_validation() {
-        festival::save(world, false);
+        festival::save(world);
     }
 }

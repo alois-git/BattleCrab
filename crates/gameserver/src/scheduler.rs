@@ -591,14 +591,8 @@ pub enum ScheduledTask {
     AutoSpawn { group: usize, generation: u32 },
     /// A `random_spawn` group's despawn timer (Java `AutoDespawner`).
     AutoDespawn { group: usize },
-    /// The next step of a Festival of Darkness run; a stale `generation`
-    /// lapses.
-    FestivalStep {
-        step: crate::model::festival::FestivalStep,
-        generation: u32,
-    },
-    /// A festival monster's spot fills again.
-    FestivalRespawn { arena: i32, spot: usize, generation: u32 },
+    /// The clock and the halls of the Festival of Darkness, every second.
+    FestivalUpdate,
     /// A Dimensional Rift timer of a party; a stale `generation` lapses.
     RiftTimer {
         party_id: u32,
