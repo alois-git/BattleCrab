@@ -416,11 +416,8 @@ fn move_into_wall_from_adjacent_cell_is_cancelled() {
     assert!(mover_rx.try_recv().is_err());
 }
 
-/// `ValidatePosition` reconciliation, one branch at a time: a plausible
-/// climb (|dz| 200..1500, near the last reported client z) adopts the
-/// client z; moderate 2D drift is answered with `ValidateLocation` and
-/// the server keeps its position; a desync beyond one second of movement
-/// snaps the server to the client, geodata-correcting z downwards.
+/// The server compares the client's position with its own, and never takes it
+/// over for a player on foot.
 #[test]
 fn validate_position_reconciles_client_and_server() {
     let (mut world, ..) = test_world();
@@ -436,17 +433,13 @@ fn validate_position_reconciles_client_and_server() {
     zones::revalidate_zone(&mut world, 4001, true);
     drain(&mut rx);
 
-    // Climb: z 0 → 300 with matching client-z history — trusted, silent.
+    // Stairs: a gap under 500 units is ignored, and the server keeps the height
+    // of its own ground.
     handle_validate_position(&mut world, 1, &validate_position_body(1000, 1000, 300, 0));
-    assert_eq!(
-        world.objects.get_component::<Position>(&4001).unwrap().z,
-        300
-    );
-    assert!(rx.try_recv().is_err(), "no correction for a trusted climb");
+    assert_eq!(world.objects.get_component::<Position>(&4001).unwrap().z, 0);
+    assert!(rx.try_recv().is_err(), "no correction on stairs");
 
-    // Drift: diffSq 270400 ∈ (250000, 360000), within move speed (600) —
-    // server answers ValidateLocation and stays put.
-    handle_validate_position(&mut world, 1, &validate_position_body(1520, 1000, 300, 0));
+    handle_validate_position(&mut world, 1, &validate_position_body(1520, 1000, 0, 0));
     assert_eq!(
         world.objects.get_component::<Position>(&4001).unwrap().x,
         1000,
@@ -456,14 +449,14 @@ fn validate_position_reconciles_client_and_server() {
     assert_eq!(pkt[0], server_packets::opcodes::VALIDATE_LOCATION);
     assert!(rx.try_recv().is_err());
 
-    // Desync: 2000 units in one report — snap to the client, with z
-    // pulled onto the geodata ground (server was above the client).
+    // 2000 units in one report: the player is teleported back.
     handle_validate_position(&mut world, 1, &validate_position_body(3000, 1000, 0, 0));
     let pos = world.objects.get_component::<Position>(&4001).unwrap();
-    assert_eq!(
-        (pos.x, pos.y, pos.z),
-        (3000, 1000, 0),
-        "snapped, z on the geodata floor"
+    assert_eq!((pos.x, pos.y), (1000, 1000));
+    assert!(
+        drain(&mut rx)
+            .iter()
+            .any(|p| p[0] == server_packets::opcodes::TELEPORT_TO_LOCATION)
     );
     let c = world.objects.get_component::<ClientPos>(&4001).unwrap();
     assert_eq!((c.x, c.y, c.z), (3000, 1000, 0));
@@ -921,7 +914,13 @@ fn a_client_stuck_report_stops_the_walk_where_it_says() {
     drain(&mut a_rx);
     drain(&mut b_rx);
 
-    // The client got 300 units along and hit geometry.
+    for _ in 0..25 {
+        world.tick += 1;
+        visibility::movement_tick(&mut world);
+    }
+    drain(&mut a_rx);
+    drain(&mut b_rx);
+    // The client is a little ahead of the server, and hit geometry.
     let mut w = PacketWriter::new();
     for v in [300, 0, 0, 16384] {
         w.write_i32(v);

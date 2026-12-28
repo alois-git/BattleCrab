@@ -239,6 +239,7 @@ mod venom_tests;
 mod vervato_tests;
 mod visibility_tests;
 mod walk_interrupt_tests;
+mod walk_limits_tests;
 mod walker_tests;
 mod water_tests;
 mod weight_tests;
@@ -2237,14 +2238,6 @@ fn sysmsg_id(p: &[u8]) -> Option<i16> {
     decode_sm(p).map(|(id, _)| id as i16)
 }
 
-/// The first `Int` parameter of a `SystemMessage`. Lets a test assert on a
-/// computed number now that such messages carry typed parameters.
-fn sysmsg_int(p: &[u8]) -> Option<i32> {
-    decode_sm(p)?.1.iter().find_map(|param| match param {
-        server_packets::SmParam::Int(v) => Some(*v),
-        _ => None,
-    })
-}
 /// One map region covering the origin tile, so the TOWN respawn fallback has
 /// somewhere to land. `loc_id` is the id `/loc` and the restart flow report
 /// back; `respawn` is where a to-village death lands.
