@@ -88,14 +88,16 @@ pub(super) fn apply_cast_consequences(
     skill: &Skill,
 ) {
     let target_is_player = world.objects.has_component::<Player>(&target_oid);
+    let target_is_playable = crate::game_loop::helpers::is_playable(world, target_oid);
     // Monster proxy: an NPC whose template is auto-attackable (same test the
     // targeting code uses for "is this a monster").
-    let target_is_monster = !target_is_player
+    let target_is_monster = !target_is_playable
         && npc_template(world, target_oid).is_some_and(|t| t.is_auto_attackable());
     if skill.is_bad() {
-        // Bad skill on a player → flag the caster against that target
-        // (`updatePvPStatus(target)`). Monsters take hate + an AI wake, no flag.
-        if target_is_player {
+        // Bad skill on a player, a pet or a servitor → flag the caster against
+        // that target (`updatePvPStatus(target)`). Monsters take hate + an AI
+        // wake, no flag.
+        if target_is_playable {
             crate::game_loop::combat::pvp::update_pvp_status_target(
                 world,
                 player_object_id,

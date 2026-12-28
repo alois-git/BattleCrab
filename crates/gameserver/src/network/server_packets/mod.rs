@@ -72,7 +72,7 @@ pub use command_channel::{
 };
 pub use community_board::{radar_control, show_board, show_board_hide};
 pub use seven_signs::ssq_status;
-pub use door::{door_info, door_status_update, static_object_info};
+pub use door::{door_info, door_status_update, show_town_map, static_object_info};
 pub use effect::{
     earthquake, ex_red_sky, ex_show_screen_message, ex_show_screen_message_npc_string,
     magic_skill_use_raw, sun_rise, sun_set,
@@ -139,7 +139,7 @@ pub use private_store::{
     StoreLine, list_buy, list_sell, manage_list_buy, manage_list_sell, msg_buy, msg_sell,
 };
 pub use quest::{
-    ex_show_quest_mark, play_music, play_sound, play_sound_at, play_sound_of_type_at,
+    ex_show_quest_info, ex_show_quest_mark, play_music, play_sound, play_sound_at, play_sound_of_type_at,
     play_tutorial_voice, quest_sounds, tutorial_close_html, tutorial_enable_client_event, tutorial_show_html,
     tutorial_show_question_mark,
 };

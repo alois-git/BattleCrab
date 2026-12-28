@@ -430,6 +430,11 @@ fn cast(world: &mut World, owner_oid: i32, caster_oid: i32, target: i32, cubic_s
     {
         *p = pos;
     }
+    if crate::game_loop::items::cursed_weapon::blocks_support_skill(
+        world, owner_oid, target, &skill,
+    ) {
+        return;
+    }
     // `skill.activateSkill(this, target)` — **the cubic** is the caster, so the
     // damage scales off the template's power, not the owner's m.atk.
     crate::game_loop::skills::effects::apply_skill_effects(world, caster_oid, target, &skill);

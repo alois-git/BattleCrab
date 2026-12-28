@@ -90,8 +90,8 @@ pub enum Stat {
     MaxMp,
     MaxCp,
     /// Java `Stat.ATTACK_CANCEL` ("cancel") — modifies the chance a hit
-    /// interrupts the target's cast (`Formulas.calcAtkBreak`). Concentration
-    /// (`ReduceCancel`) lowers it.
+    /// interrupts the target's cast. Concentration takes a fixed amount off
+    /// the damage that counts.
     AttackCancel,
     /// Java `Stat.SHIELD_DEFENCE_RATE` ("rShld") — the shield block chance.
     /// Blessed Shield (`ShieldDefenceRate`) and Shield Mastery (153) raise it;

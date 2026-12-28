@@ -234,6 +234,108 @@ fn polearm_with_mastery_sweeps_neighbours() {
     );
 }
 
+const NEIGHBOUR: i32 = 2002;
+
+/// A polearm swing at a monster, with a player next to it. Returns the swept
+/// targets.
+fn sweep_beside_player(world: &mut World) -> Vec<i32> {
+    let mut out = ingame_caster(world, CID, ATTACKER, 0, 0);
+    let _neighbour_rx = ingame_caster(world, CID + 1, NEIGHBOUR, 50, 0);
+    equip(world, POLE_ID);
+    grant_hit_number(world, 4.0);
+    add_test_npc(world, NPC_OID, 20001, "Monster", 5, 40, 0, 0);
+    drain(&mut out);
+    combat::do_auto_attack(world, ATTACKER, NPC_OID);
+    attack_hits(&drain(&mut out))
+        .iter()
+        .map(|(target, _)| *target)
+        .filter(|target| *target != NPC_OID)
+        .collect()
+}
+
+/// The sweep reaches the players that can be attacked without Ctrl, and
+/// hitting one flags the attacker.
+#[test]
+fn polearm_sweeps_flagged_players_only() {
+    let (mut world, _db, _l) = melee_world();
+    assert!(sweep_beside_player(&mut world).is_empty(), "a clean player");
+    assert!(!is_flagged(&world, ATTACKER));
+
+    let (mut world, _db, _l) = melee_world();
+    let mut out = ingame_caster(&mut world, CID, ATTACKER, 0, 0);
+    let _neighbour_rx = ingame_caster(&mut world, CID + 1, NEIGHBOUR, 50, 0);
+    let _dead_rx = ingame_caster(&mut world, CID + 2, NEIGHBOUR + 1, 50, 0);
+    let _friend_rx = ingame_caster(&mut world, CID + 3, NEIGHBOUR + 2, 50, 0);
+    for player in [NEIGHBOUR, NEIGHBOUR + 1, NEIGHBOUR + 2] {
+        pvp_flag(&mut world, player);
+    }
+    world
+        .objects
+        .get_component_mut::<Vitals>(&(NEIGHBOUR + 1))
+        .unwrap()
+        .dead = true;
+    make_party(&mut world, &[ATTACKER, NEIGHBOUR + 2], LootRule::FindersKeepers);
+    equip(&mut world, POLE_ID);
+    grant_hit_number(&mut world, 4.0);
+    add_test_npc(&mut world, NPC_OID, 20001, "Monster", 5, 40, 0, 0);
+    drain(&mut out);
+    combat::do_auto_attack(&mut world, ATTACKER, NPC_OID);
+    let targets: Vec<i32> = attack_hits(&drain(&mut out)).iter().map(|h| h.0).collect();
+    assert_eq!(targets, [NPC_OID, NEIGHBOUR]);
+    assert!(is_flagged(&world, ATTACKER));
+}
+
+fn is_flagged(world: &World, player: i32) -> bool {
+    world
+        .objects
+        .get_component::<crate::model::components::combat::PvpState>(&player)
+        .is_some_and(|state| state.flag > 0)
+}
+
+/// The sweep reaches a flagged player's servitor, never the attacker's own,
+/// and nobody in a peace zone.
+#[test]
+fn polearm_sweeps_enemy_servitors_outside_town() {
+    // Away from the ids that the world gives to the servitors.
+    const MONSTER: i32 = NPC_OID + 500;
+    for is_in_town in [false, true] {
+        let (mut world, _db, _l) = melee_world();
+        let mut out = ingame_caster(&mut world, CID, ATTACKER, 0, 0);
+        let _enemy_rx = ingame_caster(&mut world, CID + 1, NEIGHBOUR, 500, 0);
+        pvp_flag(&mut world, NEIGHBOUR);
+        register_npc_vitals(&mut world, 14799, "Servitor", 20, 400.0, 200.0);
+        let summon = |world: &mut World, owner: i32| {
+            let servitor =
+                crate::game_loop::servitor::summon_servitor(world, owner, 14799, 1, 1200, 0, 0);
+            let servitor = servitor.unwrap();
+            let position = world.objects.get_component_mut::<Position>(&servitor);
+            let position = position.unwrap();
+            (position.x, position.y) = (50, 0);
+            servitor
+        };
+        let own = summon(&mut world, ATTACKER);
+        let enemy = summon(&mut world, NEIGHBOUR);
+        if is_in_town {
+            insert_zone(
+                &mut world,
+                crate::data::zone_data::ZoneKind::Peace,
+                45,
+                100,
+                -50,
+                50,
+            );
+        }
+        equip(&mut world, POLE_ID);
+        grant_hit_number(&mut world, 4.0);
+        add_test_npc(&mut world, MONSTER, 20001, "Monster", 5, 40, 0, 0);
+        drain(&mut out);
+        combat::do_auto_attack(&mut world, ATTACKER, MONSTER);
+        let targets: Vec<i32> = attack_hits(&drain(&mut out)).iter().map(|h| h.0).collect();
+        assert!(!targets.contains(&own));
+        assert_eq!(targets.contains(&enemy), !is_in_town);
+    }
+}
+
 /// When the main target is missed, the soulshot goes to the swept target that
 /// is hit, and that hit shows the weapon's grade.
 #[test]

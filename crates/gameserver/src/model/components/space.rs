@@ -143,8 +143,8 @@ pub struct GroundSkillTarget {
 
 /// Zone membership (Java `Creature._zones` narrowed to the loaded
 /// `ZoneKind`s) + the revalidation bookkeeping `Creature`/`Player` keep
-/// alongside it. Player-only for now: the peace gate only ever checks
-/// playables, and NPC water/no-restart behavior has no consumer yet.
+/// alongside it. Only players have it. `zones::has_zone_flag` looks up the
+/// zones of a pet or a servitor at its position instead.
 #[derive(Component, Debug, Clone, Copy)]
 pub struct ZoneFlags {
     /// OR of `ZoneKind::bit()`s the player currently stands in.

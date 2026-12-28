@@ -1,9 +1,6 @@
-//! Port of `data/xml/StaticObjectData` — `data/StaticObjects.xml` (159
-//! entries: town map panels, castle thrones/chairs, and a few flagpoles).
-//! Pure decoration in this slice: they spawn, render via `StaticObjectInfo`,
-//! and do nothing on click (the town-map dialog needs the community-board
-//! plumbing, thrones need castles — both G14+). The `texture`/`map_x/y`
-//! attributes only feed that click behavior, so they are not stored.
+//! Port of `data/xml/StaticObjectData` — `data/StaticObjects.xml` (29
+//! entries: town map panels, castle thrones and arena signboards).
+//! What a click on one does is in `game_loop::space::static_objects`.
 
 use crate::data::xml;
 use crate::data::xml::attr_str;
@@ -12,14 +9,23 @@ use tracing::info;
 
 pub const STATIC_OBJECT_FILE: &str = "data/StaticObjects.xml";
 
-#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
+/// The `type` values of `StaticObjects.xml`.
+pub const TOWN_MAP: i32 = 0;
+pub const THRONE: i32 = 1;
+pub const SIGNBOARD: i32 = 2;
+
+#[derive(Debug, Default, Clone, serde::Serialize, serde::Deserialize)]
 pub struct StaticObjectTemplate {
     pub id: i32,
     pub name: String,
-    /// 0 = town map, 1 = throne/chair, 2/3 = other decorations — only ever
-    /// compared for the (unported) click behaviors; the info packet always
-    /// writes type 0 like Java's `StaticObjectInfo(StaticObject)` ctor.
+    /// One of [`TOWN_MAP`], [`THRONE`] and [`SIGNBOARD`]. The info packet does
+    /// not carry it.
     pub kind: i32,
+    /// The client texture of a town map, without its `town_map.` package.
+    pub map_texture: String,
+    /// Where the town map marks "you are here".
+    pub map_x: i32,
+    pub map_y: i32,
     pub x: i32,
     pub y: i32,
     pub z: i32,
@@ -56,7 +62,10 @@ impl StaticObjectData {
                 objects.push(StaticObjectTemplate {
                     id,
                     name: attr("name").unwrap_or_default(),
-                    kind: get_i32("type").unwrap_or(0),
+                    kind: get_i32("type").unwrap_or(TOWN_MAP),
+                    map_texture: attr("texture").unwrap_or_else(|| "none".to_string()),
+                    map_x: get_i32("map_x").unwrap_or(0),
+                    map_y: get_i32("map_y").unwrap_or(0),
                     x,
                     y,
                     z,
@@ -65,6 +74,10 @@ impl StaticObjectData {
         }
         info!("StaticObjectData: Loaded {} static objects.", objects.len());
         Self { objects }
+    }
+
+    pub fn get(&self, static_id: i32) -> Option<&StaticObjectTemplate> {
+        self.objects.iter().find(|t| t.id == static_id)
     }
 
     #[doc(hidden)]
@@ -90,6 +103,8 @@ mod tests {
         assert_eq!(map.kind, 0);
         assert_eq!((map.x, map.y, map.z), (-82873, 244808, -3717));
         assert_eq!(map.name, "town_map_talking_1");
+        assert_eq!(map.map_texture, "town_map_talking_t00");
+        assert_eq!((map.map_x, map.map_y), (365, 152));
         assert_eq!(data.objects.iter().filter(|o| o.kind == 1).count(), 9);
     }
 }

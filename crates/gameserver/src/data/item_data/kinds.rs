@@ -320,8 +320,8 @@ pub enum ItemHandler {
     /// into the player's dwarven/common recipe book (G15.7).
     Recipes,
     /// `handlers/itemhandlers/BeastSoulShot` / `BeastSpiritShot` — a **pet's**
-    /// shots. Toggled on the owner like any auto-shot, but spent by
-    /// `Summon.rechargeShots` when the summon swings, not by the owner.
+    /// shots, used by hand or by `Summon.rechargeShots` when the summon swings
+    /// or casts (`servitor::use_beast_shot`).
     BeastSoulShot,
     BeastSpiritShot,
     /// `handlers/itemhandlers/FishShots` — a fishing shot (Corroded Fishing
@@ -352,6 +352,12 @@ pub enum ItemHandler {
     /// `handlers/itemhandlers/SevenSignsRecord` — the Record of Seven Signs
     /// (5707): opens the Seven Signs record window.
     SevenSignsRecord,
+    /// `handlers/itemhandlers/Harvester` (5125): takes the crop from the corpse
+    /// of a monster that was sown.
+    Harvester,
+    /// `handlers/itemhandlers/BeastSpice`: Golden Spice (6643) and Crystal
+    /// Spice (6644), the food of the beasts on the Beast Farm.
+    BeastSpice,
 }
 
 impl ItemHandler {

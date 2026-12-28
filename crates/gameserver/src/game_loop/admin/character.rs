@@ -204,7 +204,6 @@ pub(super) fn admin_change_level(
 #[derive(Clone, Copy)]
 pub(super) enum IntField {
     Karma,
-    Fame,
     Pk,
     Pvp,
 }
@@ -213,14 +212,13 @@ impl IntField {
     fn label(self) -> &'static str {
         match self {
             IntField::Karma => "Karma",
-            IntField::Fame => "Fame",
             IntField::Pk => "PK count",
             IntField::Pvp => "PvP count",
         }
     }
 }
 
-/// `//setkarma`/`//setfame`/`//setpk`/`//setpvp <n>` — set an integer field
+/// `//setkarma`/`//setpk`/`//setpvp <n>` — set an integer field
 /// on the target player (or self).
 pub(super) fn set_int_field(
     world: &mut World,
@@ -252,15 +250,9 @@ pub(super) fn set_field_value(
         set_target_karma(world, client_id, target, value);
         return;
     }
-    let fame_ceiling = world.cfg.character.max_personal_fame_points.max(0);
     if let Some(p) = world.objects.get_component_mut::<Player>(&target) {
         match field {
             IntField::Karma => unreachable!("handled by set_target_karma"),
-            // Clamped like every other fame write (`Player.setFame`);
-            // `//set fame` cannot exceed `MaxPersonalFamePoints` either.
-            IntField::Fame => {
-                p.fame = value.clamp(0, fame_ceiling);
-            }
             IntField::Pk => p.pk_kills = value,
             IntField::Pvp => p.pvp_kills = value,
         }

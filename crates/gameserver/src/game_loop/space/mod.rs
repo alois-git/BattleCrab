@@ -16,5 +16,6 @@ pub(crate) mod position;
 pub(crate) mod sight;
 pub(in crate::game_loop) mod visibility;
 pub(crate) use visibility::visible_creatures;
+pub(crate) mod static_objects;
 pub(crate) mod water;
 pub(crate) mod zones;

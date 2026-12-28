@@ -57,6 +57,23 @@ pub(crate) fn do_auto_attack(world: &mut World, attacker_oid: i32, target_oid: i
         return;
     }
 
+    // Either side may have entered a peace zone since the attack started, so
+    // every swing checks it. This ends the attack, as `setIntentionActive()`
+    // does.
+    if crate::game_loop::space::zones::peace_zone_forbids_attack(world, attacker_oid, target_oid) {
+        if is_summon {
+            npc::ai::clear_aggro(world, attacker_oid);
+            npc::ai::set_active_intention(world, attacker_oid);
+        } else {
+            world.objects.remove_component::<Intent>(&attacker_oid);
+        }
+        let player_oid = crate::game_loop::combat::pvp::acting_player(world, attacker_oid);
+        if let Some(client_id) = helpers::client_for_player(world, player_oid) {
+            helpers::send_action_failed(world, client_id);
+        }
+        return;
+    }
+
     // GeoData LOS check (`doAutoAttack`).
     if !can_see(world, attacker_oid, target_oid) {
         if let Some(client_id) = helpers::client_for_player(world, attacker_oid) {
@@ -274,7 +291,13 @@ pub(crate) fn do_auto_attack(world: &mut World, attacker_oid: i32, target_oid: i
     let actor = crate::game_loop::combat::pvp::acting_player(world, attacker_oid);
     if world.objects.has_component::<crate::model::Player>(&actor) {
         refresh_attack_stance(world, actor);
-        crate::game_loop::combat::pvp::update_pvp_status_target(world, actor, target_oid);
+        for hit in &hits {
+            crate::game_loop::combat::pvp::update_pvp_status_target(
+                world,
+                actor,
+                hit.target_object_id,
+            );
+        }
     }
 }
 
@@ -379,7 +402,8 @@ fn generate_hit(
 ///
 /// Returns nothing at all unless the attacker's `ATTACK_COUNT_MAX` exceeds 1,
 /// which on this dist means Polearm Mastery 216 (`HitNumber` 5). Candidates
-/// must be alive, auto-attackable, inside the **weapon's** attack radius (66
+/// must be alive, attackable without Ctrl, outside peace zones, inside the
+/// **weapon's** attack radius (66
 /// for a polearm, 40 for most others) and within its attack angle of the
 /// attacker's heading (120° for both — a weapon that declares no
 /// `damage_range` falls back to angle 0, which selects nothing).
@@ -431,19 +455,37 @@ fn sweep_targets(world: &World, attacker_oid: i32, main_target: i32, weapon_id: 
 
     let mut out = Vec::new();
     let mut room = max_targets - 1; // the main target already used one
-    for candidate in world.npcs_visible_from(region) {
+    let attacker_is_playable = helpers::is_playable(world, attacker_oid);
+    let mut candidates = world.npcs_visible_from(region);
+    if attacker_is_playable {
+        candidates.extend(world.players_visible_from(region));
+    }
+    let attacker_instance = helpers::instance_of(world, attacker_oid);
+    for candidate in candidates {
         if room <= 0 {
             break;
         }
         if candidate == main_target || candidate == attacker_oid {
             continue;
         }
-        if vitals_of(world, candidate).map(|v| v.dead).unwrap_or(true) {
+        if vitals_of(world, candidate).is_none()
+            || crate::game_loop::client::actions::is_alike_dead(world, candidate)
+        {
             continue;
         }
         // Only auto-attackable creatures are swept up (Java `isAutoAttackable`).
-        let attackable =
-            npc::npc_template(world, candidate).is_some_and(|t| t.is_auto_attackable());
+        // A monster sweeps by template, never a player.
+        let attackable = if attacker_is_playable {
+            helpers::instance_of(world, candidate) == attacker_instance
+                && super::target::is_auto_attackable(world, attacker_oid, candidate)
+                && !crate::game_loop::space::zones::peace_zone_forbids_attack(
+                    world,
+                    attacker_oid,
+                    candidate,
+                )
+        } else {
+            npc::npc_template(world, candidate).is_some_and(|t| t.is_auto_attackable())
+        };
         if !attackable {
             continue;
         }
@@ -565,6 +607,10 @@ pub(crate) fn handle_attack_hit(
                 &[SmParam::Int(damage)],
             );
         }
+    }
+
+    if damage > 0 {
+        crate::game_loop::items::cursed_weapon::empty_cp_on_hit(world, attacker, target);
     }
 
     // The auto-attack path is `doAttack` proper: vampiric absorb + reflect ride

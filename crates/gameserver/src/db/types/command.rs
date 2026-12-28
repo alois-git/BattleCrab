@@ -48,6 +48,14 @@ pub enum DbCommand {
         cur_mp: f64,
         fed: i32,
     },
+    /// Asks whether another pet of the same kind (the same collar item) has this
+    /// name. Answered by `DbEvent::PetNameChecked`.
+    CheckPetName {
+        client_id: u32,
+        collar_object_id: i32,
+        collar_item_id: i32,
+        name: String,
+    },
     /// Write a grand boss's state back (Java `GrandBossManager.setStatus` +
     /// `setStatSet`, which both hit `grandboss_data`). Sent when a boss dies
     /// and when it respawns, so the respawn window survives a restart —

@@ -16,12 +16,13 @@
 
 use crate::data::GameData;
 use crate::game_loop::combat::pvp;
-use crate::game_loop::helpers::send_to_client;
+use crate::game_loop::helpers::{is_playable, send_to_client};
 use crate::game_loop::space::position::maybe_position;
 use crate::game_loop::time::MILLIS_PER_MINUTE;
 use crate::model::Player;
 use crate::model::components::skills::SkillBook;
 use crate::model::components::space::Position;
+use crate::model::components::stats::PlayerVitals;
 use crate::model::inventory::Inventory;
 use crate::network::server_packets::{self, SmParam, sm_ids};
 use crate::scheduler::ScheduledTask;
@@ -571,6 +572,42 @@ pub(crate) fn is_cursed(world: &World, object_id: i32) -> bool {
 /// at all (live or not)? Java gates item destruction on it.
 pub(crate) fn is_cursed_item(world: &World, item_id: i32) -> bool {
     world.cursed_weapons.iter().any(|cw| cw.item_id == item_id)
+}
+
+/// CT_0 `Creature.onHitTarget`: a normal hit between two players empties the
+/// target's CP when the attacker holds a cursed weapon, or when a hero hits
+/// the holder of one.
+pub(crate) fn empty_cp_on_hit(world: &mut World, attacker: i32, target: i32) {
+    let attacker_is_hero = world
+        .objects
+        .get_component::<Player>(&attacker)
+        .is_some_and(|p| p.is_hero);
+    if !world.objects.has_component::<Player>(&target)
+        || !(is_cursed(world, attacker) || (attacker_is_hero && is_cursed(world, target)))
+    {
+        return;
+    }
+    if let Some(vitals) = world.objects.get_component_mut::<PlayerVitals>(&target) {
+        vitals.cur_cp = 0.0;
+    }
+}
+
+/// CT_0 `Skill.activateSkill`: a buff or a heal does nothing between two
+/// players when one of them holds a cursed weapon. A pet or a servitor counts
+/// as its owner.
+pub(crate) fn blocks_support_skill(
+    world: &World,
+    caster: i32,
+    target: i32,
+    skill: &crate::model::skill::Skill,
+) -> bool {
+    if skill.is_bad() || !is_playable(world, caster) || !is_playable(world, target) {
+        return false;
+    }
+    let casting_player = pvp::acting_player(world, caster);
+    let target_player = pvp::acting_player(world, target);
+    casting_player != target_player
+        && (is_cursed(world, casting_player) || is_cursed(world, target_player))
 }
 
 /// `CursedWeaponsManager.saveData()` — persist every weapon that is in the

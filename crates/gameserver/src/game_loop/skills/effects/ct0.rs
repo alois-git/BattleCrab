@@ -186,6 +186,53 @@ fn distrustable(world: &World, oid: i32) -> bool {
         && !npc::minions::is_raid_minion(world, oid)
 }
 
+/// `StaticDamage.instant`: Forgiveness (3260) and Pardon (3262) take a fixed
+/// amount of HP, whatever the stats of either side.
+pub(crate) fn static_damage(
+    world: &mut World,
+    caster_oid: i32,
+    target_oid: i32,
+    skill: &Skill,
+    damage: f64,
+) {
+    let caster_plays_dead = crate::game_loop::abnormal::flags_of(world, caster_oid)
+        & crate::model::skill::effect_flag::FAKE_DEATH
+        != 0;
+    if helpers::is_dead(world, caster_oid) || caster_plays_dead {
+        return;
+    }
+    let caster_name = super::caster_display_name(world, caster_oid);
+    super::damage::apply_skill_damage(
+        world,
+        caster_oid,
+        target_oid,
+        super::damage::SkillHit {
+            damage,
+            caster_name: &caster_name,
+            skill_id: skill.id,
+            ..Default::default()
+        },
+    );
+}
+
+/// `ClanGate.onStart`: every online clan member hears about the portal, except
+/// the one who opened it.
+pub(crate) fn tell_clan_that_the_gate_is_open(world: &World, gate_opener_oid: i32) {
+    let Some((clan_id, ..)) = crate::game_loop::clans::clan_membership(world, gate_opener_oid)
+    else {
+        return;
+    };
+    for member_oid in crate::game_loop::clans::clan_skills::online_members(world, clan_id) {
+        if member_oid != gate_opener_oid {
+            helpers::send_sm_bare_to_player(
+                world,
+                member_oid,
+                sm_ids::COURT_MAGICIAN_THE_PORTAL_HAS_BEEN_CREATED,
+            );
+        }
+    }
+}
+
 /// `Distrust.onStart` — Curse Discord (1163), once the debuff has landed: a
 /// living, non-chest, non-raid monster turns on a random other such monster
 /// within 1100 (`World.getRandomVisibleObjectInRange`). Anything else answers

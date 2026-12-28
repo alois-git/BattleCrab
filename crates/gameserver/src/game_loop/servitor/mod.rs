@@ -18,6 +18,7 @@ mod exp;
 mod feeding;
 pub(crate) mod lifetime;
 pub(crate) mod pet;
+mod pet_name;
 mod restore;
 mod shots;
 mod stats;
@@ -55,9 +56,11 @@ pub(crate) use pet::{
     active_pet_collar, equip_pet_item, handle_request_pet_get_item, pet_of, pet_pickup_think,
     summon_pet, sync_pet_row,
 };
+pub(crate) use pet_name::{given_name, handle_request_change_pet_name, on_pet_name_checked};
 pub(crate) use restore::{restore_pet_on_login, restore_servitor_on_login, sync_summon_row};
 pub(crate) use shots::{
-    recharge_shots, recharge_spiritshots, uncharge_soulshot, uncharge_spiritshot,
+    recharge_shots, recharge_spiritshots, uncharge_blessed_spiritshot, uncharge_soulshot,
+    uncharge_spiritshot, use_beast_shot,
 };
 pub(crate) use stats::recalculate_pet_stats;
 
@@ -363,13 +366,12 @@ fn with_pet_info_view(
         armor,
         has_owner: true,
         value,
-        // Pet renaming is not modelled, so a pet's name is always the
-        // client-side template name; a servitor sends its name only when the
-        // template is server-side named.
-        name: if pet.is_none() && template.server_side_name {
-            &template.name
-        } else {
-            ""
+        // The client shows its own name for an empty one: an unnamed pet, or a
+        // servitor whose template is not server-side named.
+        name: match given_name(world, servitor_oid) {
+            Some(name) => name,
+            None if pet.is_none() && template.server_side_name => &template.name,
+            None => "",
         },
         title: &owner.name,
         pvp_flag,

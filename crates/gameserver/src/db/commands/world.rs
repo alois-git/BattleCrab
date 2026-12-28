@@ -5,7 +5,7 @@ use super::super::warn_err;
 use models::entity;
 use models::sea_orm::ActiveValue::Set;
 use models::sea_orm::DatabaseConnection;
-use models::sea_orm::sea_query::OnConflict;
+use models::sea_orm::sea_query::{Condition, Expr, ExprTrait, Func, OnConflict, Query};
 use models::sea_orm::{ColumnTrait, EntityTrait, QueryFilter};
 
 pub(super) async fn store_grand_boss(
@@ -43,6 +43,36 @@ pub(super) async fn delete_pet_row(db: &DatabaseConnection, collar_object_id: i3
             .exec(db)
             .await,
     );
+}
+
+/// Whether a pet with this kind of collar has the name. Upper and lower case
+/// count as the same letter, as in the MySQL tables of CT_0.
+pub(super) async fn pet_name_is_taken(
+    db: &DatabaseConnection,
+    collar_item_id: i32,
+    name: &str,
+) -> bool {
+    use entity::{items, pets};
+    let collars_of_this_kind = Query::select()
+        .column(items::Column::ObjectId)
+        .from(items::Entity)
+        .and_where(items::Column::ItemId.eq(collar_item_id))
+        .to_owned();
+    let same_name = Condition::any()
+        .add(pets::Column::Name.eq(name))
+        .add(Expr::expr(Func::lower(Expr::col(pets::Column::Name))).eq(name.to_lowercase()));
+    let found = pets::Entity::find()
+        .filter(same_name)
+        .filter(pets::Column::ItemObjId.in_subquery(collars_of_this_kind))
+        .one(db)
+        .await;
+    match found {
+        Ok(pet) => pet.is_some(),
+        Err(e) => {
+            tracing::warn!("Could not check the pet name: {e}");
+            false
+        }
+    }
 }
 
 pub(super) async fn move_pet_row(

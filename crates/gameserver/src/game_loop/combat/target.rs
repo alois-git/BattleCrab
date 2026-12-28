@@ -27,6 +27,8 @@ pub(crate) const INTERACTION_DISTANCE: f64 = 250.0;
 /// place stops the melee and cast paths from drifting apart.
 ///
 /// * **Player** → the PvP/karma relation (`Player.isAutoAttackable`).
+/// * **Pet or servitor** → the same relation, asked about its owner
+///   (`Summon.isAutoAttackable`). An owner's own summon is never attackable.
 /// * **Door** → only a castle door during an active siege (`Door.isAuto
 ///   Attackable`; Interlude ships no always-`isAttackable` doors).
 /// * **NPC** → an auto-attackable template (monsters), or a siege
@@ -36,6 +38,11 @@ pub(crate) const INTERACTION_DISTANCE: f64 = 250.0;
 pub(crate) fn is_auto_attackable(world: &World, attacker_oid: i32, target_oid: i32) -> bool {
     if world.objects.has_component::<model::Player>(&target_oid) {
         return pvp::is_player_auto_attackable(world, attacker_oid, target_oid);
+    }
+    if let Some(target_owner) = crate::game_loop::servitor::owner_of(world, target_oid) {
+        let attacking_player =
+            crate::game_loop::servitor::owner_of(world, attacker_oid).unwrap_or(attacker_oid);
+        return pvp::is_player_auto_attackable(world, attacking_player, target_owner);
     }
     if world
         .objects
@@ -76,6 +83,7 @@ pub(crate) fn is_auto_attackable(world: &World, attacker_oid: i32, target_oid: i
 /// `Creature.onForcedAttack` checks on a Ctrl-attack:
 /// `!target.canBeAttacked() && !getAccessLevel().allowPeaceAttack()` refuses.
 ///
+/// - `Playable` (a pet or a servitor) → always `true`.
 /// - `Attackable` subtree (monsters, guards, defenders, …) → always `true`.
 /// - `Tower` → only while its castle's siege runs, which
 ///   [`is_auto_attackable`] already answers, so `false` here.
@@ -85,6 +93,9 @@ pub(crate) fn is_auto_attackable(world: &World, attacker_oid: i32, target_oid: i
 /// Only the forced melee path consults this; Java's skill target handlers
 /// (`Enemy.java`: `isAutoAttackable || forceUse`) never do.
 pub(crate) fn npc_can_be_attacked(world: &World, target_oid: i32) -> bool {
+    if helpers::is_playable(world, target_oid) {
+        return true;
+    }
     let Some(t) = npc_template(world, target_oid) else {
         return false;
     };
@@ -147,7 +158,7 @@ fn cursed_weapon_blocks_attack(world: &World, attacker: i32, target: i32) -> boo
 /// Java's `player.getTarget() == this` — the test that turns the *second*
 /// click on an already-selected object into the interaction (open the store,
 /// talk to the NPC, engage the door) rather than another select.
-fn is_targeting(world: &World, object_id: i32, other_object_id: i32) -> bool {
+pub(crate) fn is_targeting(world: &World, object_id: i32, other_object_id: i32) -> bool {
     current(world, object_id) == Some(other_object_id)
 }
 
@@ -402,6 +413,17 @@ pub(crate) fn handle_action(world: &mut World, client_id: u32, body: &[u8]) {
         } else {
             set_target(world, client_id, object_id, Some(pkt.object_id));
         }
+    } else if world
+        .objects
+        .has_component::<model::static_object::StaticObj>(&pkt.object_id)
+    {
+        crate::game_loop::space::static_objects::click_static_object(
+            world,
+            client_id,
+            object_id,
+            pkt.object_id,
+            shift,
+        );
     }
     helpers::send_action_failed(world, client_id);
 }
@@ -504,6 +526,25 @@ fn target_info(world: &World, viewer_level: i32, target_id: i32) -> Option<Targe
             z: pos.z,
             max_hp,
             cur_hp: door.current_hp,
+            color: 0,
+            is_npc: true,
+            heading: pos.heading,
+            x: pos.x,
+            y: pos.y,
+        });
+    }
+    if world
+        .objects
+        .has_component::<model::static_object::StaticObj>(&target_id)
+    {
+        // A town map, throne or signboard has no HP and never moves.
+        let pos = world
+            .objects
+            .get_component::<components::space::Position>(&target_id)?;
+        return Some(TargetInfo {
+            z: pos.z,
+            max_hp: 0,
+            cur_hp: 0,
             color: 0,
             is_npc: true,
             heading: pos.heading,
@@ -706,7 +747,11 @@ pub(crate) fn interact_with_npc(
     let Some(t) = npc.template(world) else { return };
     // `Defender.onAction`: a siege guard is attacked on click (not talked to)
     // when the clicker is an attacker — same gate as the monster auto-attack.
+    // Another player's summon is attacked when its owner is attackable.
+    let is_attackable_summon = crate::game_loop::servitor::owner_of(world, npc_object_id).is_some()
+        && is_auto_attackable(world, object_id, npc_object_id);
     if t.is_auto_attackable()
+        || is_attackable_summon
         || crate::game_loop::siege::attackable_siege_guard(world, npc_object_id, object_id)
     {
         let dead = helpers::is_dead(world, object_id);
@@ -839,6 +884,23 @@ pub(crate) fn show_chat_window(world: &mut World, client_id: u32, npc_object_id:
     send_npc_html(world, client_id, npc_object_id, &html);
 }
 
+/// The folder of `data/html/` that holds the pages of this NPC type. `None`
+/// for the types that use `default/`.
+pub(crate) fn own_html_folder(npc_type: &str) -> Option<&'static str> {
+    match npc_type {
+        "Merchant" => Some("merchant"),
+        "Fisherman" => Some("fisherman"),
+        "Teleporter" | "DungeonGatekeeper" => Some("teleporter"),
+        "Warehouse" => Some("warehouse"),
+        "Guard" => Some("guard"),
+        "PetManager" => Some("petmanager"),
+        "Trainer" => Some("trainer"),
+        "Adventurer" => Some("adventurer_guildsman"),
+        t if t.starts_with("VillageMaster") => Some("villagemaster"),
+        _ => None,
+    }
+}
+
 /// `getHtmlPath` across the instance classes this slice can meet: each
 /// subclass roots its dialogs in its own `data/html/<dir>/` (no fallback —
 /// Java shows the "text is missing" stub); plain `Folk`/`Npc` use
@@ -859,19 +921,9 @@ fn load_chat_window_html(
     } else {
         format!("{npc_id}-{value}")
     };
-    let dir = match type_name {
-        "Merchant" => Some("merchant"),
-        "Fisherman" => Some("fisherman"),
-        "Teleporter" | "DungeonGatekeeper" => Some("teleporter"),
-        "Warehouse" => Some("warehouse"),
-        "Guard" => Some("guard"),
-        "PetManager" => Some("petmanager"),
-        t if t.starts_with("VillageMaster") => Some("villagemaster"),
-        _ => None,
-    };
     let read = |p: String| crate::data::htm_cache::read_htm_for_client(world, client_id, p);
-    match dir {
-        Some(dir) => read(format!("{root}data/html/{dir}/{pom}.htm")),
+    match own_html_folder(type_name) {
+        Some(folder) => read(format!("{root}data/html/{folder}/{pom}.htm")),
         None => read(format!("{root}data/html/default/{pom}.htm"))
             .or_else(|| read(format!("{root}data/html/npcdefault.htm"))),
     }

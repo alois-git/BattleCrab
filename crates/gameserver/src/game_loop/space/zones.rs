@@ -49,27 +49,7 @@ pub(crate) fn revalidate_zone(world: &mut World, object_id: i32, force: bool) {
         }
     }
 
-    let mut new_mask = apply_zone_config(
-        world,
-        object_id,
-        (pos.x, pos.y, pos.z),
-        world.data.zone_data.mask_at(pos.x, pos.y, pos.z),
-    );
-    // `RequestGetOnVehicle` sets `ZoneId.PEACE` on the player until
-    // `RequestGetOffVehicle` clears it: aboard a boat is a peace zone.
-    if world
-        .objects
-        .has_component::<crate::model::boat::InVehicle>(&object_id)
-    {
-        new_mask |= crate::data::zone_data::ZoneKind::Peace.bit();
-    }
-
-    // A `SiegeZone` hands out `ZoneId.SIEGE` only while its battle runs
-    // (`SiegeZone.onEnter` returns early otherwise).
-    let siege_bit = ZoneKind::Siege.bit();
-    if new_mask & siege_bit != 0 && pvp::active_siege_field(world, object_id).is_none() {
-        new_mask &= !siege_bit;
-    }
+    let new_mask = current_zone_mask(world, object_id, (pos.x, pos.y, pos.z));
 
     // Compass indicator (`Player.revalidateZone`'s tail): peace icon vs
     // general, only pushed when the code changes. Siege/PvP/altered codes
@@ -96,17 +76,6 @@ pub(crate) fn revalidate_zone(world: &mut World, object_id: i32, force: bool) {
             object_id,
             server_packets::ex_set_compass_zone_code(compass),
         );
-    }
-
-    // `SiegeZone.onEnter` → `startFameTask` for a registered participant. The
-    // exit half is not here: the task checks `is_in_siege` when it fires and
-    // stops re-arming itself, which also covers the cases that are not a zone
-    // exit at all — the siege ending, or the clan unregistering under them.
-    if (old_mask ^ new_mask) & siege_bit != 0
-        && new_mask & siege_bit != 0
-        && crate::game_loop::combat::pvp::is_in_siege(world, object_id)
-    {
-        crate::game_loop::siege::arm_fame_task(world, object_id);
     }
 
     // WaterZone.onEnter/onExit: flip the swim-speed branch and let everyone
@@ -212,6 +181,33 @@ pub(crate) fn revalidate_zone(world: &mut World, object_id: i32, force: bool) {
     // JailZone.onExit (G31): a jailed player who has wandered out of the prison
     // is teleported straight back. Geometry-queried (jail claims no mask bit).
     crate::game_loop::moderation::punishment::enforce_jail_keep_in(world, object_id);
+}
+
+/// The zones a creature stands in right now, as a mask of `ZoneKind::bit()`s,
+/// with the config rules and the siege state applied.
+fn current_zone_mask(world: &World, object_id: i32, pos: (i32, i32, i32)) -> u8 {
+    let mut new_mask = apply_zone_config(
+        world,
+        object_id,
+        pos,
+        world.data.zone_data.mask_at(pos.0, pos.1, pos.2),
+    );
+    // `RequestGetOnVehicle` sets `ZoneId.PEACE` on the player until
+    // `RequestGetOffVehicle` clears it: aboard a boat is a peace zone.
+    if world
+        .objects
+        .has_component::<crate::model::boat::InVehicle>(&object_id)
+    {
+        new_mask |= crate::data::zone_data::ZoneKind::Peace.bit();
+    }
+
+    // A `SiegeZone` hands out `ZoneId.SIEGE` only while its battle runs
+    // (`SiegeZone.onEnter` returns early otherwise).
+    let siege_bit = ZoneKind::Siege.bit();
+    if new_mask & siege_bit != 0 && pvp::active_siege_field(world, object_id).is_none() {
+        new_mask &= !siege_bit;
+    }
+    new_mask
 }
 
 /// `OlympiadStadiumZone.onEnter`/`onExit`: the combat-zone messages, and only
@@ -338,22 +334,60 @@ pub(crate) fn refresh_siege_zone_for_all(world: &mut World) {
     }
 }
 
-/// Java `Creature.isInsidePeaceZone(attacker, target)` narrowed to the
-/// states that exist: both sides must be players (playable), no karma/
-/// GM-override branches (no reputation-based PvP or access levels yet).
-/// True ⇒ hostile actions between them are refused.
+/// Java `Creature.isInsidePeaceZone(attacker, target)`: true when hostile
+/// actions between these two are refused. Both must be playable: a player, a
+/// pet or a servitor. Each side's zone is read where that creature stands,
+/// while the cursed weapon, level, karma and flag are the owner's.
 pub(crate) fn is_inside_peace_zone(world: &World, attacker_oid: i32, target_oid: i32) -> bool {
-    let attacker_player = world
-        .objects
-        .has_component::<crate::model::Player>(&attacker_oid);
-    let target_player = world
-        .objects
-        .has_component::<crate::model::Player>(&target_oid);
-    if !attacker_player || !target_player {
+    use crate::model::Player;
+    const CURSED_WEAPON_PROTECTED_MAX_LEVEL: i32 = 20;
+
+    if !crate::game_loop::helpers::is_playable(world, attacker_oid)
+        || !crate::game_loop::helpers::is_playable(world, target_oid)
+    {
         return false;
+    }
+    if let (Some(attacking_player), Some(attacked_player)) = (
+        world
+            .objects
+            .get_component::<Player>(&pvp::acting_player(world, attacker_oid)),
+        world
+            .objects
+            .get_component::<Player>(&pvp::acting_player(world, target_oid)),
+    ) {
+        // A cursed weapon owner and a player of level 20 or less can never
+        // fight each other.
+        if (attacking_player.cursed_weapon_equipped_id != 0
+            && attacked_player.level <= CURSED_WEAPON_PROTECTED_MAX_LEVEL)
+            || (attacked_player.cursed_weapon_equipped_id != 0
+                && attacking_player.level <= CURSED_WEAPON_PROTECTED_MAX_LEVEL)
+        {
+            return true;
+        }
+        // With this setting on, a player with karma can be attacked in town
+        // and can attack flagged players there.
+        if world
+            .cfg
+            .character
+            .alt_karma_player_can_be_killed_in_peace_zone
+        {
+            let target_is_flagged =
+                pvp::flag_of(world, pvp::acting_player(world, target_oid)) > 0;
+            if attacked_player.karma > 0 || (attacking_player.karma > 0 && target_is_flagged) {
+                return false;
+            }
+        }
     }
     let in_peace = |oid: i32| has_zone_flag(world, oid, ZoneKind::Peace);
     in_peace(attacker_oid) || in_peace(target_oid)
+}
+
+/// [`is_inside_peace_zone`], except that an attacker whose access level has
+/// `allowPeaceAttack` may always attack. A summon uses its owner's access
+/// level.
+pub(crate) fn peace_zone_forbids_attack(world: &World, attacker_oid: i32, target_oid: i32) -> bool {
+    !pvp::allows_peace_attack(world, pvp::acting_player(world, attacker_oid))
+        && is_inside_peace_zone(world, attacker_oid, target_oid)
 }
 
 /// Object ids of the in-game players standing inside zone `zone_id`. Empty
@@ -387,12 +421,17 @@ pub(crate) fn broadcast_to_zone(world: &World, zone_id: i32, pkt: &[u8]) {
 
 /// `player.isInsideZone(kind)` — read off the cached [`ZoneFlags`] the movement
 /// path maintains for this exact position, rather than walking the zone grid a
-/// second time like [`in_zone`]. `false` for an object with no flags yet.
+/// second time like [`in_zone`]. A pet or a servitor has no cached flags, so
+/// its zones are looked up at its own position. `false` for anything else.
 pub(crate) fn has_zone_flag(world: &World, object_id: i32, kind: ZoneKind) -> bool {
-    world
-        .objects
-        .get_component::<ZoneFlags>(&object_id)
-        .is_some_and(|f| f.contains(kind))
+    if let Some(flags) = world.objects.get_component::<ZoneFlags>(&object_id) {
+        return flags.contains(kind);
+    }
+    if !crate::game_loop::helpers::is_playable(world, object_id) {
+        return false;
+    }
+    maybe_position(world, object_id)
+        .is_some_and(|p| current_zone_mask(world, object_id, (p.x, p.y, p.z)) & kind.bit() != 0)
 }
 
 /// Whether an object stands in any zone of `zone_kind` right now.

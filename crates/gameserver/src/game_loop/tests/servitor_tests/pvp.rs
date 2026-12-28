@@ -296,3 +296,117 @@ fn a_summon_kill_counts_for_its_owner() {
         "the kill was attributed to the owner"
     );
 }
+
+/// Two players side by side; the second one owns a servitor.
+fn world_with_an_enemy_servitor() -> (World, UnboundedReceiver<bytes::Bytes>, i32, i32) {
+    let (mut world, _db, _l) = servitor_world();
+    let mut attacker_rx = ingame_caster(&mut world, CID, OWNER, 0, 0);
+    let enemy = OWNER + 7;
+    let _enemy_rx = ingame_caster(&mut world, CID + 7, enemy, 60, 0);
+    let servitor = summon_servitor(&mut world, enemy, PANTHER, 1, 1200, 0, 0).unwrap();
+    drain(&mut attacker_rx);
+    (world, attacker_rx, enemy, servitor)
+}
+
+fn is_flagged(world: &World, player: i32) -> bool {
+    world
+        .objects
+        .get_component::<model::components::combat::PvpState>(&player)
+        .is_some_and(|state| state.flag > 0)
+}
+
+fn curse() -> Skill {
+    Skill {
+        id: 9971,
+        level: 1,
+        effect_point: -100,
+        ..Default::default()
+    }
+}
+
+#[test]
+fn attacking_a_players_servitor_flags_the_attacker() {
+    let (mut world, _rx, _enemy, servitor) = world_with_an_enemy_servitor();
+    combat::do_auto_attack(&mut world, OWNER, servitor);
+    assert!(is_flagged(&world, OWNER));
+}
+
+#[test]
+fn cursing_a_players_servitor_flags_the_attacker() {
+    let (mut world, _rx, _enemy, servitor) = world_with_an_enemy_servitor();
+    apply_bad_skill_aggro_for_test(&mut world, OWNER, servitor, &curse());
+    assert!(is_flagged(&world, OWNER));
+}
+
+/// The flag exceptions are the owner's: a player with karma, a duel
+/// opponent, and yourself.
+#[test]
+fn attacking_a_servitor_flags_nobody_when_its_owner_is_exempt() {
+    use crate::game_loop::combat::pvp::update_pvp_status_target;
+    let (mut world, _rx, enemy, servitor) = world_with_an_enemy_servitor();
+
+    world
+        .objects
+        .get_component_mut::<Player>(&enemy)
+        .unwrap()
+        .karma = 100;
+    update_pvp_status_target(&mut world, OWNER, servitor);
+    assert!(!is_flagged(&world, OWNER), "the owner has karma");
+    world
+        .objects
+        .get_component_mut::<Player>(&enemy)
+        .unwrap()
+        .karma = 0;
+
+    for player in [OWNER, enemy] {
+        world
+            .objects
+            .add_components(&player, model::components::social::DuelRef(1));
+    }
+    update_pvp_status_target(&mut world, OWNER, servitor);
+    assert!(!is_flagged(&world, OWNER), "a duel raises no flag");
+
+    update_pvp_status_target(&mut world, enemy, servitor);
+    assert!(!is_flagged(&world, enemy), "their own servitor");
+}
+
+/// A servitor is attackable exactly when its owner is.
+#[test]
+fn a_servitor_is_attackable_as_its_owner_is() {
+    let (mut world, mut attacker_rx, enemy, servitor) = world_with_an_enemy_servitor();
+    assert!(!is_auto_attackable(&world, OWNER, servitor), "clean owner");
+
+    crate::game_loop::combat::pvp::update_pvp_flag(&mut world, enemy, 1);
+    assert!(is_auto_attackable(&world, OWNER, servitor), "flagged owner");
+    assert!(
+        !is_auto_attackable(&world, enemy, servitor),
+        "never by its own owner"
+    );
+    let told = subject_ids(
+        &drain(&mut attacker_rx),
+        server_packets::opcodes::RELATION_CHANGED,
+    );
+    assert!(
+        told.contains(&enemy) && told.contains(&servitor),
+        "the client learns about both: {told:?}"
+    );
+
+    // The second click on it attacks, as on a flagged player.
+    interact_with_npc(&mut world, CID, OWNER, servitor);
+    assert!(world.objects.has_component::<Intent>(&OWNER));
+}
+
+/// Ctrl attacks a clean player's servitor even when plain NPCs cannot be
+/// attacked.
+#[test]
+fn a_clean_players_servitor_can_be_attacked_with_ctrl() {
+    let (mut world, _rx, _enemy, servitor) = world_with_an_enemy_servitor();
+    world.cfg.npc.alt_attackable_npcs = false;
+    combat::start_attack_intent(&mut world, CID, OWNER, servitor);
+    assert!(
+        !world.objects.has_component::<Intent>(&OWNER),
+        "not without Ctrl"
+    );
+    handle_attack_request(&mut world, CID, &attack_request_body(servitor));
+    assert!(world.objects.has_component::<Intent>(&OWNER));
+}

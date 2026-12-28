@@ -474,6 +474,18 @@ impl Inventory {
         }
     }
 
+    /// Marks the collar of a pet that has a name (Java `setCustomType2(1)`).
+    /// `None` when there is nothing to change.
+    pub fn mark_collar_of_named_pet(&mut self, collar_object_id: i32) -> Option<ItemInstance> {
+        const HAS_NAMED_PET: i32 = 1;
+        let collar = self
+            .items
+            .iter_mut()
+            .find(|i| i.object_id == collar_object_id && i.custom_type2 != HAS_NAMED_PET)?;
+        collar.custom_type2 = HAS_NAMED_PET;
+        Some(*collar)
+    }
+
     /// Insert an item preserving its enchant level (warehouse deposit/withdraw
     /// transfers), stacking into an existing same-id stack when stackable. Unlike
     /// [`add_item`](Self::add_item) — which always starts enchant 0 — this keeps

@@ -179,9 +179,13 @@ fn send_summon_info(
     if link.owner_object_id == viewer_oid {
         return true; // the owner's view is the PetInfo one
     }
-    if let Some(pkt) =
-        crate::game_loop::servitor::lifetime::summon_info_packet(world, servitor_oid, false, 0)
-    {
+    if let Some(pkt) = crate::game_loop::servitor::lifetime::summon_info_packet(
+        world,
+        servitor_oid,
+        viewer_oid,
+        false,
+        0,
+    ) {
         session.send(pkt);
         describe_state(world, session, servitor_oid);
     }

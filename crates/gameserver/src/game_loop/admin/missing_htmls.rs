@@ -35,17 +35,8 @@ fn is_excluded_type(type_name: &str) -> bool {
 /// whether the file exists. Either way: is there a page named after this npc
 /// id in the directory its type routes to?
 fn has_own_html(root: &str, type_name: &str, npc_id: i32) -> bool {
-    let dir = match type_name {
-        "Merchant" => "merchant",
-        "Fisherman" => "fisherman",
-        "Teleporter" => "teleporter",
-        "Warehouse" => "warehouse",
-        "Guard" => "guard",
-        "PetManager" => "petmanager",
-        t if t.starts_with("VillageMaster") => "villagemaster",
-        _ => "default",
-    };
-    crate::data::htm_cache::read_htm(format!("{root}data/html/{dir}/{npc_id}.htm")).is_some()
+    let folder = crate::game_loop::combat::target::own_html_folder(type_name).unwrap_or("default");
+    crate::data::htm_cache::read_htm(format!("{root}data/html/{folder}/{npc_id}.htm")).is_some()
 }
 
 /// Every spawned NPC that would open a page it does not have: `(npc_id, x, y,

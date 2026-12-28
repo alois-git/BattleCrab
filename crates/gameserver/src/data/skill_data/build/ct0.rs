@@ -269,6 +269,12 @@ pub(super) fn build(cx: &Cx<'_>) -> Option<Vec<SkillEffect>> {
             }
             out
         }
+        "ChangeFishingMastery" => vec![SkillEffect::ChangeFishingMastery],
+        "Debuff" => vec![SkillEffect::Debuff],
+        "ClanGate" => vec![SkillEffect::ClanGate],
+        "StaticDamage" => vec![SkillEffect::StaticDamage {
+            power: param("power").unwrap_or(0.0),
+        }],
         // `Distrust.java`: no parameters.
         "Distrust" => vec![SkillEffect::Distrust],
         // `MpByLevel.java`: `power` (default 0), restored to the effector.

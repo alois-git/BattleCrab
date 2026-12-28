@@ -74,19 +74,19 @@ Interlude did.
 - 77 of the 90 multisell lists do not keep enchantment, including 1001, 1006 and 1007.
 - The comment in the Rust code says CT_0 can take a worn item. That is wrong for this CT_0 version.
 
-### N2. Harvesting gives no feedback, and a failed harvest can be repeated [read]
+### N2. Harvesting gave no feedback, and a failed harvest could be repeated (fixed)
 
-This will show up as soon as finding 8 is fixed. In `game_loop/skills/effects/gathering.rs`, `apply_harvesting`:
+Before the fix, in `game_loop/skills/effects/gathering.rs`, `apply_harvesting`:
 
-| Case | BattleCrab | CT_0 | Official (0x7d3860) |
+| Case | BattleCrab before | CT_0 | Official (0x7d3860) |
 |---|---|---|---|
 | The roll fails | silent | message 892 | message 892, **and the crop is lost** |
 | No seed was sown | silent | message 893 | message 893 |
 | Harvest succeeds in a party | only the harvester is told | party is told | party is told |
 | Who may harvest | the sower | the sower | the sower **and their party** |
 
-Add the two messages and the party line. **Decided: use the official C4 rules** for the last two differences as well: a
-failed roll destroys the crop, and the sower's party may harvest.
+The two messages and the party line were added. **Decided: use the official C4 rules** for the last two differences as
+well: a failed roll destroys the crop, and the sower's party may harvest.
 The success chance is the same in all three: 5 % less per level of difference beyond 5.
 
 ### N3. Withdrawn: changing class does not heal the player
@@ -95,7 +95,7 @@ An earlier version of this report said that a class change could refill HP, MP a
 stores the new level before it calls `set_level`, so `set_level` sees no level gain and refills nothing. A test confirms
 it on the old code. The review's "to check" note under finding 2 is answered by this too.
 
-### N4. The fame setting is ignored [read]
+### N4. The fame setting is ignored (fixed: the fame system was removed)
 
 This is the real cause of finding 20; see below.
 
@@ -257,7 +257,7 @@ BattleCrab already has a similar effect, `SendSystemMessageToClan`, which Clan G
 
 - The official code was read, not run. Decompiled code can hide details.
 - "Not found" means not found in the parts I read. It does not prove that something is absent.
-- N2 and N4 come from reading the code. They have no reproduction test yet.
+- N4 comes from reading the code. It has no reproduction test yet.
 - Recipe books are kept per class in CT_0 (`character_recipebook.classIndex`), but BattleCrab keeps one book for all
   classes. This was noticed during the fixes and not looked at further.
 - The clan hall managers, auctioneers and doormen, listed as already known in the review, were not compared.

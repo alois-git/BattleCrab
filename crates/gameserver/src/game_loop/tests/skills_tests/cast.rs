@@ -119,8 +119,7 @@ fn finish_phase_mp_shortfall_aborts_quietly() {
 }
 
 /// Incoming magic damage can break a victim's pre-launch cast
-/// (`Formulas.calcAtkBreak`): `MagicSkillCanceled` broadcast + SM 27 to
-/// the victim, and their stale launch task no-ops.
+/// (official C4 rule): `MagicSkillCanceled` broadcast + SM 27 to the victim, and their stale launch task no-ops.
 #[test]
 fn incoming_magic_damage_can_break_precast() {
     let (mut world, ..) = cast_test_world();
@@ -142,7 +141,7 @@ fn incoming_magic_damage_can_break_precast() {
     // d100 (PvP accuracy branch, rate 98 → 0 lands, so damage is unreduced),
     // the random-damage d21 (10 is the middle, i.e. a ×1.0 spread — the term
     // `calcMagicDam` multiplies by, added when the formula-parity sweep found
-    // it missing), then the atk-break d100 → 0 always breaks (rate ≥ 1).
+    // it missing), then the interruption d100 → 0 always interrupts (chance ≥ 2 %).
     world.force_rolls([999, 0, 10, 0]);
 
     advance_ticks(&mut world, 45);

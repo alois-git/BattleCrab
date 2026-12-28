@@ -50,6 +50,7 @@ pub struct SummonRow {
 #[derive(Debug, Clone)]
 pub struct PetRow {
     pub collar_object_id: i32,
+    /// Empty when the owner has not named the pet.
     pub name: String,
     pub level: i32,
     pub cur_hp: f64,

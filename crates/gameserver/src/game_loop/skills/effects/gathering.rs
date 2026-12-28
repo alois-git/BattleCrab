@@ -289,8 +289,10 @@ pub(crate) fn calc_sow_success(
 }
 
 /// `handlers/effecthandlers/Harvesting.java` — the manor harvest (skill 2098):
-/// on a dead, seeded corpse the caster sowed, roll `calcSuccess` and hand over
-/// the stashed crop (`Attackable.takeHarvest`).
+/// roll `calcSuccess` on a dead, sown monster and hand over the crop.
+///
+/// Two rules come from the official C4 server, not from CT_0: the sower's party
+/// may harvest too, and a failed roll destroys the crop.
 pub(crate) fn apply_harvesting(world: &mut World, caster_oid: i32, target_oid: i32) {
     use crate::model::Player;
     use crate::model::npc::Npc;
@@ -324,23 +326,59 @@ pub(crate) fn apply_harvesting(world: &mut World, caster_oid: i32, target_oid: i
     else {
         return;
     };
-    if caster_oid != seeder {
+    if caster_oid != seeder && !crate::game_loop::party::same_party(world, caster_oid, seeder) {
         send_sm(world, caster_oid, sm_ids::YOU_ARE_NOT_AUTHORIZED_TO_HARVEST);
         return;
     }
     if !seeded {
+        send_sm(
+            world,
+            caster_oid,
+            sm_ids::THE_HARVEST_FAILED_BECAUSE_THE_SEED_WAS_NOT_SOWN,
+        );
         return;
     }
-    if calc_harvest_success(player_level, target_level, world.roll(99)) {
-        // `takeHarvest()` — read and clear the stashed crop.
-        let harvest = world
-            .objects
-            .get_component_mut::<Npc>(&target_oid)
-            .and_then(|npc| npc.harvest_item.take());
-        if let Some((crop_id, count)) = harvest {
-            grant_and_notify(world, caster_oid, &[(crop_id, count, 0)]);
-        }
+    let is_harvested = calc_harvest_success(player_level, target_level, world.roll(99));
+    let crop = world
+        .objects
+        .get_component_mut::<Npc>(&target_oid)
+        .and_then(|npc| npc.harvest_item.take());
+    if !is_harvested {
+        send_sm(world, caster_oid, sm_ids::THE_HARVEST_HAS_FAILED);
+        return;
     }
+    if let Some((crop_id, count)) = crop {
+        grant_and_notify(world, caster_oid, &[(crop_id, count, 0)]);
+        tell_party_about_harvest(world, caster_oid, crop_id, count);
+    }
+}
+
+fn tell_party_about_harvest(world: &World, harvester_oid: i32, crop_id: i32, count: i64) {
+    use server_packets::{SmParam, sm_ids};
+
+    let Some(party_id) = world
+        .objects
+        .get_component::<crate::model::components::social::PartyRef>(&harvester_oid)
+        .map(|p| p.0)
+    else {
+        return;
+    };
+    let name = SmParam::Text(crate::game_loop::helpers::player_name_or_empty(
+        world,
+        harvester_oid,
+    ));
+    let message = if count == 1 {
+        server_packets::system_message_with(
+            sm_ids::S1_HARVESTED_S2_S,
+            &[name, SmParam::ItemName(crop_id)],
+        )
+    } else {
+        server_packets::system_message_with(
+            sm_ids::S1_HARVESTED_S3_S2_S,
+            &[name, SmParam::ItemName(crop_id), SmParam::Long(count)],
+        )
+    };
+    crate::game_loop::party::broadcast_to_party(world, party_id, &message, Some(harvester_oid));
 }
 
 /// `Harvesting.calcSuccess`: base 100 %, a 5 % penalty per level of gap beyond

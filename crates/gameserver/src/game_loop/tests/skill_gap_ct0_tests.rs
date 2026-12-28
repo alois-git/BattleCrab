@@ -299,3 +299,98 @@ fn distrust_refuses_a_non_monster() {
     ct0::distrust_start(&mut world, PLAYER, PLAYER + 1);
     assert!(has_sm(&drain(&mut rx), sm_ids::INVALID_TARGET));
 }
+
+// ---------------------------------------------------------------------------
+// Marker debuffs, Clan Gate and fixed damage
+// ---------------------------------------------------------------------------
+
+const OTHER_PLAYER: i32 = 7102;
+
+fn world_with_two_players() -> (
+    World,
+    UnboundedReceiver<bytes::Bytes>,
+    UnboundedReceiver<bytes::Bytes>,
+) {
+    let (mut world, _db, _link) = cast_test_world();
+    world.data.skill_data = crate::data::dist::skills_owned();
+    let mut rx = ingame_caster(&mut world, CID, PLAYER, 0, 0);
+    let mut other_rx = ingame_caster(&mut world, CID + 1, OTHER_PLAYER, 20, 0);
+    drain(&mut rx);
+    drain(&mut other_rx);
+    (world, rx, other_rx)
+}
+
+fn land_real_skill(world: &mut World, skill_id: i32, caster: i32, target: i32) {
+    let skill = world.data.skill_data.get(skill_id, 1).unwrap().clone();
+    crate::game_loop::skills::effects::apply_skill_effects(world, caster, target, &skill);
+}
+
+#[test]
+fn gaze_of_watcher_lands_as_a_debuff() {
+    const GAZE_OF_WATCHER: i32 = 4547;
+    let (mut world, ..) = world_with_two_players();
+    world.force_rolls([0; 5]);
+    land_real_skill(&mut world, GAZE_OF_WATCHER, PLAYER, OTHER_PLAYER);
+    let buffs = world.objects.get_component::<Buffs>(&OTHER_PLAYER).unwrap();
+    assert!(buffs.0.iter().any(|b| b.skill_id == GAZE_OF_WATCHER));
+}
+
+#[test]
+fn curse_of_lake_ghost_and_day_of_doom_carry_the_debuff_effect() {
+    let skills = crate::data::dist::skills();
+    for skill_id in [4382, 5145] {
+        let skill = skills.get(skill_id, 1).unwrap();
+        assert!(
+            skill.effects.iter().any(|e| matches!(e, SkillEffect::Debuff)),
+            "{skill_id}"
+        );
+    }
+}
+
+#[test]
+fn clan_gate_tells_the_other_clan_members_and_not_the_caster() {
+    const CLAN_GATE: i32 = 3632;
+    const CLAN: i32 = 77;
+    let (mut world, mut rx, mut other_rx) = world_with_two_players();
+    let mut clan = test_clan(CLAN, PLAYER);
+    clan.members = vec![clan_member_p(PLAYER), clan_member_p(OTHER_PLAYER)];
+    world.clans.insert(CLAN, clan);
+    for player in [PLAYER, OTHER_PLAYER] {
+        world
+            .objects
+            .get_component_mut::<Player>(&player)
+            .unwrap()
+            .clan_id = CLAN;
+    }
+
+    land_real_skill(&mut world, CLAN_GATE, PLAYER, PLAYER);
+    let portal_message = sm_ids::COURT_MAGICIAN_THE_PORTAL_HAS_BEEN_CREATED;
+    assert!(has_sm(&drain(&mut other_rx), portal_message));
+    assert!(!has_sm(&drain(&mut rx), portal_message));
+}
+
+#[test]
+fn forgiveness_and_pardon_take_a_fixed_amount_of_hp() {
+    const TARGET: i32 = NPC_OID + 700;
+    const MAX_HP: i32 = 10_000;
+    let hp = |world: &World| world.objects.get_component::<Vitals>(&TARGET).unwrap().cur_hp;
+    for (skill_id, damage) in [(3260, 100.0), (3262, 200.0)] {
+        let (mut world, mut rx, _other_rx) = world_with_two_players();
+        add_test_npc(&mut world, TARGET, 13031, "Monster", 70, 60, 0, 0);
+        let vitals = world.objects.get_component_mut::<Vitals>(&TARGET).unwrap();
+        vitals.max_hp = MAX_HP;
+        vitals.cur_hp = f64::from(MAX_HP);
+
+        land_real_skill(&mut world, skill_id, PLAYER, TARGET);
+        assert_eq!(hp(&world), f64::from(MAX_HP) - damage);
+        assert!(has_sm(&drain(&mut rx), sm_ids::YOU_HIT_FOR_S1_DAMAGE));
+
+        world
+            .objects
+            .get_component_mut::<Vitals>(&PLAYER)
+            .unwrap()
+            .dead = true;
+        land_real_skill(&mut world, skill_id, PLAYER, TARGET);
+        assert_eq!(hp(&world), f64::from(MAX_HP) - damage, "a dead caster");
+    }
+}

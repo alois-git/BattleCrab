@@ -31,6 +31,13 @@ pub enum DbEvent {
         client_id: u32,
         result: CreateResult,
     },
+    /// The answer to `DbCommand::CheckPetName`.
+    PetNameChecked {
+        client_id: u32,
+        collar_object_id: i32,
+        name: String,
+        is_taken: bool,
+    },
     CharCount {
         account: String,
         count: u8,

@@ -52,10 +52,11 @@ pub(super) fn use_etc_item(world: &mut World, client_id: u32, object_id: i32, it
                 charge_shot(world, object_id, item_id, handler, false);
             }
         }
-        // A Beast shot used by hand does nothing: it is spent by the summon's
-        // swing (`Summon.rechargeShots`), not by the owner clicking it. Java's
-        // `BeastSoulShot` handler likewise only ever runs *from* that path.
-        ItemHandler::BeastSoulShot | ItemHandler::BeastSpiritShot => {}
+        ItemHandler::BeastSoulShot | ItemHandler::BeastSpiritShot => {
+            if let Some(item_id) = inventory::item_id_of(world, object_id, item_object_id) {
+                crate::game_loop::servitor::use_beast_shot(world, object_id, item_id);
+            }
+        }
         ItemHandler::EnchantScrolls => {
             crate::game_loop::items::enchant::open(world, client_id, object_id, item_object_id)
         }
@@ -99,6 +100,8 @@ pub(super) fn use_etc_item(world: &mut World, client_id: u32, object_id: i32, it
         ItemHandler::SevenSignsRecord => {
             crate::game_loop::seven_signs::use_record(world, client_id, object_id)
         }
+        ItemHandler::Harvester => use_harvester(world, client_id, object_id, item_object_id),
+        ItemHandler::BeastSpice => use_beast_spice(world, client_id, object_id, item_object_id),
         ItemHandler::None => {}
     }
 }
@@ -382,6 +385,71 @@ fn use_seed_item(world: &mut World, client_id: u32, object_id: i32, item_object_
     use_item_skills(world, client_id, object_id, item_object_id);
 }
 
+/// `handlers/itemhandlers/Harvester`: harvests the targeted corpse. The
+/// `Harvesting` effect decides who gets the crop.
+fn use_harvester(world: &mut World, client_id: u32, object_id: i32, item_object_id: i32) {
+    if !world.cfg.general.allow_manor {
+        return;
+    }
+    let dead_monster = crate::game_loop::combat::target::current(world, object_id).filter(|&oid| {
+        npc::npc_template(world, oid).is_some_and(|t| t.is_auto_attackable())
+            && helpers::is_dead(world, oid)
+    });
+    match dead_monster {
+        Some(corpse) => cast_item_skills_on(world, client_id, object_id, item_object_id, corpse),
+        None => helpers::send_sm_and_action_failed(
+            world,
+            client_id,
+            server_packets::sm_ids::INVALID_TARGET,
+            &[],
+        ),
+    }
+}
+
+/// `handlers/itemhandlers/BeastSpice`: feeds the targeted beast. The cast
+/// itself uses up the spice (`start_casting`).
+fn use_beast_spice(world: &mut World, client_id: u32, object_id: i32, item_object_id: i32) {
+    let feedable_beast =
+        crate::game_loop::combat::target::current(world, object_id).filter(|&oid| {
+            npc::npc_template(world, oid).is_some_and(|t| t.type_name == "FeedableBeast")
+        });
+    match feedable_beast {
+        Some(beast) => cast_item_skills_on(world, client_id, object_id, item_object_id, beast),
+        None => helpers::send_sm_bare_to_client(
+            world,
+            client_id,
+            server_packets::sm_ids::INVALID_TARGET,
+        ),
+    }
+}
+
+/// Casts the skills of an item with the same checks as a skill from the skill
+/// bar. The player walks to the target when it is too far away.
+fn cast_item_skills_on(
+    world: &mut World,
+    client_id: u32,
+    object_id: i32,
+    item_object_id: i32,
+    target_object_id: i32,
+) {
+    let item_skills = inventory::item_id_of(world, object_id, item_object_id)
+        .and_then(|item_id| world.data.item_data.get(item_id))
+        .map(|template| template.item_skills.clone())
+        .unwrap_or_default();
+    for (skill_id, skill_level) in item_skills {
+        if let Some(skill) = skills::skill_by_id(world, skill_id, skill_level) {
+            skills::cast::use_item_skill_on(
+                world,
+                client_id,
+                object_id,
+                &skill,
+                target_object_id,
+                item_object_id,
+            );
+        }
+    }
+}
+
 /// Drink/consume one carried item by object id, on the player's own behalf —
 /// the auto-potion loop's entry into the ordinary item-skill path, so the cast,
 /// the cooldown and the consumption are identical to using it by hand.
@@ -468,7 +536,11 @@ fn use_item_skills(world: &mut World, client_id: u32, object_id: i32, item_objec
             }
         };
         if skill.without_action || immediate_effect || ex_immediate_effect {
-            apply_skill_effects(world, object_id, target_oid, &skill);
+            if !crate::game_loop::items::cursed_weapon::blocks_support_skill(
+                world, object_id, target_oid, &skill,
+            ) {
+                apply_skill_effects(world, object_id, target_oid, &skill);
+            }
             set_skill_reuse(world, object_id, &skill);
         } else {
             if world.objects.has_component::<Casting>(&object_id) {
@@ -518,9 +590,8 @@ fn check_consume(
         // (`CastState.trigger_item_object_id`) and the finish phase spends
         // `itemConsumeCount` of it, so an interrupted cast costs nothing.
         ActionType::SkillReduceOnSkillSuccess => false,
-        // Summon shots are never consumed by a direct item-use: they are spent
-        // by `servitor::recharge_shots` when the summon swings, in the count
-        // the pet's level demands. Using one by hand does nothing.
+        // `servitor::use_beast_shot` takes the shots itself, as many as the
+        // pet's level demands.
         ActionType::SummonSoulshot | ActionType::SummonSpiritshot => false,
         ActionType::Other => has_consume_skill,
     }

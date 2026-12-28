@@ -65,6 +65,10 @@ pub struct ServitorOf {
     pub next_consume_tick: u64,
 }
 
+/// The name a player gave to a pet. An unnamed pet does not have it.
+#[derive(Component, Debug, Clone)]
+pub struct PetName(pub String);
+
 /// The pet-specific half of an owned summon. The **owner link, follow state and
 /// AI all come from [`ServitorOf`]**, which a pet also carries — "owned summon"
 /// is the same relationship whether it came from a skill or a collar, so pets

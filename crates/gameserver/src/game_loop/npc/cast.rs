@@ -27,7 +27,7 @@ use crate::data::npc_ai_skills::AiSkillScope;
 use crate::data::npc_data::AiType;
 use crate::data::zone_data::ZoneKind;
 use crate::game_loop::net::broadcast;
-use crate::game_loop::{abnormal, combat, servitor};
+use crate::game_loop::{abnormal, combat};
 use crate::geo::distance::{distance_2d, distance_2d_xy, distance_3d, position_of};
 use crate::model::components::combat::Casting;
 use crate::model::components::space::Position;
@@ -665,12 +665,9 @@ pub(crate) fn start_cast(world: &mut World, npc_oid: i32, target_oid: i32, skill
     // data on this dist that can reach the other branch.
     super::ai::stop_npc(world, npc_oid);
 
-    // Java `Summon.doCast` → `rechargeShots(false, true, false)`: a summon
-    // charges its magic shot before casting, the mirror of the soulshot charge
-    // the attack loop does before swinging. No-op for a plain monster.
-    if skill.magic_type == 1 {
-        servitor::recharge_spiritshots(world, npc_oid);
-    }
+    // Java `SkillCaster`: a summon charges the shot its skill uses before
+    // casting. No-op for a plain monster.
+    crate::game_loop::skills::shots::recharge_skill_shots(world, npc_oid, skill);
     let Some((tx, ty, tz)) = position_of(world, target_oid) else {
         return;
     };

@@ -20,6 +20,7 @@ use crate::world::World;
 pub(crate) fn summon_info_packet(
     world: &World,
     servitor_oid: i32,
+    viewer_oid: i32,
     summoned: bool,
     value: u8,
 ) -> Option<Vec<u8>> {
@@ -44,11 +45,12 @@ pub(crate) fn summon_info_packet(
         .filter(|_| helpers::client_for_player(world, link.owner_object_id).is_some())
         .map(|p| p.name.clone())
         .unwrap_or_default();
-    // `isAutoAttackable(viewer)` — a betrayed servitor (Betray, 1380) is the
-    // one case it is attackable regardless of who looks.
+    // A betrayed servitor (Betray, 1380) is attackable whoever looks at it.
     let betrayed = crate::game_loop::abnormal::flags_of(world, servitor_oid)
         & crate::model::skill::effect_flag::BETRAYED
         != 0;
+    let is_attackable_by_viewer = betrayed
+        || crate::game_loop::combat::target::is_auto_attackable(world, viewer_oid, servitor_oid);
     // `Summon.getPvpFlag()` / `getKarma()` are the owner's.
     let pvp_flag = world
         .objects
@@ -65,9 +67,9 @@ pub(crate) fn summon_info_packet(
         pos,
         speeds,
         &live,
-        &t.name,
+        super::given_name(world, servitor_oid).unwrap_or(&t.name),
         &owner_name,
-        betrayed,
+        is_attackable_by_viewer,
         pvp_flag,
         karma,
         0,
@@ -90,9 +92,6 @@ pub(crate) fn broadcast_summon_info(world: &mut World, servitor_oid: i32, summon
     let Some(region) = position::region_cell_of(world, servitor_oid) else {
         return;
     };
-    let Some(pkt) = summon_info_packet(world, servitor_oid, summoned, 0) else {
-        return;
-    };
     for cs in world.clients.values() {
         let crate::session::ClientSession::InGame(session) = cs else {
             continue;
@@ -104,8 +103,10 @@ pub(crate) fn broadcast_summon_info(world: &mut World, servitor_oid: i32, summon
         let Some(vr) = world.objects.get_component::<RegionCell>(&viewer) else {
             continue;
         };
-        if crate::world::regions_adjacent(region, vr.0) {
-            cs.send(pkt.clone());
+        if crate::world::regions_adjacent(region, vr.0)
+            && let Some(pkt) = summon_info_packet(world, servitor_oid, viewer, summoned, 0)
+        {
+            cs.send(pkt);
         }
     }
 }
@@ -175,7 +176,7 @@ pub(crate) fn handle_life_tick(world: &mut World, servitor_oid: i32) {
             notify_owner(
                 world,
                 owner,
-                sm_ids::SINCE_S1_ALREADY_EXISTS_NEARBY_YOU_CANNOT_SUMMON_IT_AGAIN,
+                sm_ids::SINCE_YOU_DO_NOT_HAVE_ENOUGH_ITEMS_TO_MAINTAIN_THE_SERVITOR_S_STAY_THE_SERVITOR_WILL_DISAPPEAR,
                 &[],
             );
             unsummon_servitor(world, owner);

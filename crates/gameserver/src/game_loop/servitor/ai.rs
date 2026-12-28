@@ -208,7 +208,7 @@ const PASSIVE_SUMMONS: [i32; 37] = [
 ///
 /// SKIP: the Olympiad "match not started" leg, the siege-ally leg
 /// (`isSiegeFriend`) and `isLockedTarget` have no state on the summon side
-/// here; the peace-zone leg ignores the GM `allowPeaceAttack` override.
+/// here.
 pub(crate) fn summon_can_attack(
     world: &mut World,
     client_id: u32,
@@ -249,7 +249,7 @@ pub(crate) fn summon_can_attack(
         );
         return false;
     }
-    if crate::game_loop::space::zones::is_inside_peace_zone(world, summon_oid, target_oid) {
+    if crate::game_loop::space::zones::peace_zone_forbids_attack(world, summon_oid, target_oid) {
         helpers::send_sm_bare_to_client(
             world,
             client_id,
@@ -315,15 +315,13 @@ pub(crate) fn summon_do_attack(world: &mut World, client_id: u32, summon_oid: i3
     force_attack_target(world, summon_oid, target_oid);
 }
 
-/// `target.isDoor() || (target instanceof SiegeFlag)`.
+/// `target.isDoor() || (target instanceof SiegeFlag)`, for the flags of castle
+/// and clan hall sieges.
 pub(crate) fn is_door_or_siege_flag(world: &World, target_oid: i32) -> bool {
     world
         .objects
         .has_component::<crate::model::door::Door>(&target_oid)
-        || world
-            .sieges
-            .values()
-            .any(|s| s.flags.iter().any(|&(_, oid)| oid == target_oid))
+        || crate::game_loop::siege::attackable_siege_flag(world, target_oid)
 }
 
 /// `summon.unSummon(player)` for either kind. A pet is stored first, so the
@@ -420,5 +418,15 @@ pub(crate) fn summon_use_skill(
             }
         },
     };
+    if (skill.is_debuff || skill.is_bad())
+        && crate::game_loop::space::zones::peace_zone_forbids_attack(world, summon_oid, target_oid)
+    {
+        helpers::send_sm_bare_to_player(
+            world,
+            owner_oid,
+            sm_ids::YOU_MAY_NOT_ATTACK_THIS_TARGET_IN_A_PEACEFUL_ZONE,
+        );
+        return;
+    }
     crate::game_loop::npc::cast::cast_ordered_by_owner(world, summon_oid, target_oid, &skill);
 }

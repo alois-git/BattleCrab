@@ -653,6 +653,7 @@ fn enter_world_sends_static_object_info_nearby() {
             x: 100,
             y: 100,
             z: 0,
+            ..Default::default()
         },
     );
     world.data.static_object_data.objects.push(
@@ -663,6 +664,7 @@ fn enter_world_sends_static_object_info_nearby() {
             x: 60_000,
             y: 60_000,
             z: 0,
+            ..Default::default()
         },
     );
     model::static_object::spawn_static_objects(&mut world);

@@ -318,8 +318,8 @@ fn a_spiritshot_doubles_a_summons_magic_damage() {
             world.objects.add_components(
                 &pet_oid,
                 model::components::combat::ChargedShots {
-                    soulshot: false,
                     spiritshot: true,
+                    ..Default::default()
                 },
             );
         }
@@ -483,3 +483,168 @@ fn retiring_one_shot_kind_leaves_the_other_armed() {
 // ---------------------------------------------------------------------------
 // Community-board "Pet" buffer (applies a scheme to the summon)
 // ---------------------------------------------------------------------------
+
+// ---------------------------------------------------------------------------
+// Beast shots used by hand (CT_0 `BeastSoulShot`, `BeastSpiritShot`)
+// ---------------------------------------------------------------------------
+
+const BLESSED_BEAST_SPIRITSHOT: i32 = 6647;
+const SHOT_OID: i32 = 7_800_001;
+
+/// The real Beast shots, `count` of `item_id` in the owner's bag, none of them
+/// on automatic use. The level-1 test pet needs two for each hit or cast.
+fn world_with_beast_shots(
+    item_id: i32,
+    count: i64,
+) -> (World, UnboundedReceiver<bytes::Bytes>, db::CmdRx) {
+    let (mut world, db, _link) = servitor_world();
+    let items = crate::data::dist::items();
+    for shot in [BEAST_SOULSHOT, BEAST_SPIRITSHOT, BLESSED_BEAST_SPIRITSHOT] {
+        world
+            .data
+            .item_data
+            .insert_for_test(items.get(shot).unwrap().clone());
+    }
+    let mut rx = ingame_caster(&mut world, CID, OWNER, 0, 0);
+    give_item(&mut world, OWNER, SHOT_OID, item_id, count);
+    drain(&mut rx);
+    (world, rx, db)
+}
+
+fn use_shot(world: &mut World) {
+    on_packet(world, CID, use_item_packet(SHOT_OID));
+}
+
+fn owned(world: &World, item_id: i32) -> i64 {
+    world
+        .objects
+        .get_component::<Inventory>(&OWNER)
+        .unwrap()
+        .count_of(item_id)
+}
+
+fn charges(world: &World, pet_oid: i32) -> (bool, bool, bool) {
+    world
+        .objects
+        .get_component::<model::components::combat::ChargedShots>(&pet_oid)
+        .map_or((false, false, false), |c| {
+            (c.soulshot, c.spiritshot, c.blessed_spiritshot)
+        })
+}
+
+#[test]
+fn a_beast_shot_used_by_hand_charges_the_pet_once() {
+    for (item_id, shown_skill, expected_charges) in [
+        (BEAST_SOULSHOT, 2033, (true, false, false)),
+        (BEAST_SPIRITSHOT, 2008, (false, true, false)),
+        (BLESSED_BEAST_SPIRITSHOT, 2009, (false, false, true)),
+    ] {
+        let (mut world, mut rx, _db) = world_with_beast_shots(item_id, 10);
+        let pet_oid = summoned_pet(&mut world);
+        drain(&mut rx);
+
+        use_shot(&mut world);
+        assert_eq!(charges(&world, pet_oid), expected_charges);
+        assert_eq!(owned(&world, item_id), 8);
+        let packets = drain(&mut rx);
+        assert!(has_sm(
+            &packets,
+            server_packets::sm_ids::PET_USES_THE_POWER_OF_SPIRIT
+        ));
+        let shot_effect = packets
+            .iter()
+            .find(|p| p[0] == server_packets::opcodes::MAGIC_SKILL_USE)
+            .expect("the shot is seen on the pet");
+        let mut reader = commons::network::PacketReader::new(&shot_effect[1..]);
+        assert_eq!(
+            [reader.read_i32(), reader.read_i32(), reader.read_i32()],
+            [Some(pet_oid), Some(pet_oid), Some(shown_skill)]
+        );
+
+        use_shot(&mut world);
+        assert_eq!(owned(&world, item_id), 8, "already charged");
+    }
+}
+
+#[test]
+fn a_beast_shot_needs_a_living_pet_and_enough_shots() {
+    use server_packets::sm_ids;
+    let (mut world, mut rx, _db) = world_with_beast_shots(BEAST_SPIRITSHOT, 1);
+    use_shot(&mut world);
+    assert!(has_sm(
+        &drain(&mut rx),
+        sm_ids::PETS_AND_SERVITORS_ARE_NOT_AVAILABLE_AT_THIS_TIME
+    ));
+
+    let pet_oid = summoned_pet(&mut world);
+    drain(&mut rx);
+    use_shot(&mut world);
+    assert!(has_sm(
+        &drain(&mut rx),
+        sm_ids::YOU_DON_T_HAVE_ENOUGH_SPIRITSHOTS_NEEDED_FOR_A_PET_SERVITOR
+    ));
+
+    world
+        .objects
+        .get_component_mut::<Vitals>(&pet_oid)
+        .unwrap()
+        .dead = true;
+    use_shot(&mut world);
+    assert!(has_sm(
+        &drain(&mut rx),
+        sm_ids::SOULSHOTS_AND_SPIRITSHOTS_ARE_NOT_AVAILABLE_FOR_A_DEAD_PET_OR_SERVITOR_SAD_ISN_T_IT
+    ));
+    assert_eq!(owned(&world, BEAST_SPIRITSHOT), 1);
+}
+
+#[test]
+fn switching_on_blessed_beast_spiritshots_charges_a_blessed_shot() {
+    let (mut world, _rx, _db) = world_with_beast_shots(BLESSED_BEAST_SPIRITSHOT, 10);
+    let pet_oid = summoned_pet(&mut world);
+    let mut body = PacketWriter::new();
+    body.write_i32(BLESSED_BEAST_SPIRITSHOT);
+    body.write_i32(1);
+    let packet = ex_packet(cp::ex_opcodes::REQUEST_AUTO_SOUL_SHOT, &body.into_bytes());
+    on_packet(&mut world, CID, packet);
+    assert_eq!(charges(&world, pet_oid), (false, false, true));
+    assert_eq!(owned(&world, BLESSED_BEAST_SPIRITSHOT), 8);
+}
+
+/// CT_0 `calcMagicDam` multiplies M. Atk. by 4 for a blessed shot and by 2 for a
+/// normal one, under a square root: a blessed one hits √2 times harder.
+#[test]
+fn a_blessed_beast_spiritshot_hits_harder_and_is_used_up_first() {
+    use model::components::combat::ChargedShots;
+    let damage_with = |charged: ChargedShots| {
+        let (mut world, _db, _l) = servitor_world();
+        let _rx = ingame_caster(&mut world, CID, OWNER, 0, 0);
+        let pet_oid = summoned_pet(&mut world);
+        add_test_npc(&mut world, FOE, PANTHER + 1, "Monster", 20, 60, 0, 0);
+        let vitals = world.objects.get_component_mut::<Vitals>(&FOE).unwrap();
+        vitals.max_hp = 100_000;
+        vitals.cur_hp = 100_000.0;
+        let nuke = Skill {
+            id: 4079,
+            level: 1,
+            magic_type: 1,
+            effects: vec![SkillEffect::MagicalAttack { power: 50.0 }],
+            ..Default::default()
+        };
+        world.objects.add_components(&pet_oid, charged);
+        effects::apply_skill_effects(&mut world, pet_oid, FOE, &nuke);
+        crate::game_loop::skills::shots::spend_skill_shot(&mut world, pet_oid, &nuke);
+        let damage = 100_000.0 - world.objects.get_component::<Vitals>(&FOE).unwrap().cur_hp;
+        (damage, charges(&world, pet_oid))
+    };
+    let (normal, _) = damage_with(ChargedShots {
+        spiritshot: true,
+        ..Default::default()
+    });
+    let (blessed, charges_left) = damage_with(ChargedShots {
+        spiritshot: true,
+        blessed_spiritshot: true,
+        ..Default::default()
+    });
+    assert!(blessed > normal * 1.15, "{normal} → {blessed}");
+    assert_eq!(charges_left, (false, true, false));
+}

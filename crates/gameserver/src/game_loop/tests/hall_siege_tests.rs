@@ -771,3 +771,42 @@ fn the_messenger_tells_the_next_siege_date() {
         .expect("the messenger's page");
     assert!(page.contains("2027-01-02 21:00:00"), "{page}");
 }
+
+#[test]
+fn a_siege_golem_attacks_a_clan_hall_flag() {
+    use crate::game_loop::servitor;
+    use crate::network::server_packets::sm_ids;
+    const SIEGE_GOLEM: i32 = 14737;
+    const HEADQUARTERS_ORDER_DISTANCE: i32 = 50;
+
+    let mut halls = Halls::new();
+    halls.join(ATTACKER_LEADER, DEVASTATED_CASTLE, true);
+    hall_siege::start_siege(&mut halls.world, DEVASTATED_CASTLE);
+    halls.move_to(ATTACKER_LEADER, DEVASTATED_CASTLE_HQ);
+    assert!(crate::game_loop::siege::place_siege_flag(
+        &mut halls.world,
+        ATTACKER_LEADER,
+        false
+    ));
+    let flag = halls.siege(DEVASTATED_CASTLE).flags[&ATTACKER_CLAN][0];
+    let (x, y, z) = DEVASTATED_CASTLE_HQ;
+    halls.move_to(OWNER_LEADER, (x + HEADQUARTERS_ORDER_DISTANCE, y, z));
+    let golem =
+        servitor::summon_servitor(&mut halls.world, OWNER_LEADER, SIEGE_GOLEM, 13, 1200, 0, 0)
+            .unwrap();
+    halls.out(OWNER_LEADER);
+
+    servitor::summon_do_attack(&mut halls.world, OWNER_LEADER as u32, golem, flag);
+    assert!(!has_sm(&halls.out(OWNER_LEADER), sm_ids::INVALID_TARGET));
+
+    servitor::summon_do_attack(
+        &mut halls.world,
+        OWNER_LEADER as u32,
+        golem,
+        ATTACKER_LEADER,
+    );
+    assert!(
+        has_sm(&halls.out(OWNER_LEADER), sm_ids::INVALID_TARGET),
+        "anything else is still refused"
+    );
+}

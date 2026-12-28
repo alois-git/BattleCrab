@@ -465,11 +465,22 @@ pub(crate) fn finalize_target(
     }
     // CT_0 `Player.useMagic`: a skill with a negative effect is refused
     // across a peace zone whatever its target type — CT_0's attack skills
-    // are `TARGET`, not `ENEMY`.
-    if (matches!(skill.target_type, TargetType::Enemy | TargetType::EnemyOnly)
-        || (skill.target_type == TargetType::Target && skill.is_bad() && resolved != caster_oid))
-        && crate::game_loop::space::zones::is_inside_peace_zone(world, caster_oid, resolved)
-    {
+    // are `TARGET`, not `ENEMY`. `allowPeaceAttack` lifts that check, but not
+    // the one inside the `Enemy` and `EnemyOnly` handlers.
+    let peace_zone_refuses = match skill.target_type {
+        TargetType::Enemy | TargetType::EnemyOnly => {
+            crate::game_loop::space::zones::is_inside_peace_zone(world, caster_oid, resolved)
+        }
+        TargetType::Target => {
+            skill.is_bad()
+                && resolved != caster_oid
+                && crate::game_loop::space::zones::peace_zone_forbids_attack(
+                    world, caster_oid, resolved,
+                )
+        }
+        _ => false,
+    };
+    if peace_zone_refuses {
         return Err(sm_ids::YOU_MAY_NOT_ATTACK_THIS_TARGET_IN_A_PEACEFUL_ZONE);
     }
     Ok(resolved)

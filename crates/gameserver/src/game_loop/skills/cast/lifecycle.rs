@@ -13,7 +13,9 @@ use crate::game_loop::net::broadcast;
 use crate::game_loop::space::position::maybe_position;
 use crate::game_loop::{helpers, npc};
 
-use crate::game_loop::skills::effects::apply_skill_effects;
+use crate::game_loop::items::cursed_weapon;
+use crate::game_loop::skills::effects::{EffectPart, apply_effect_part, apply_skill_effects};
+use crate::game_loop::skills::shots;
 use crate::game_loop::space::position;
 use crate::game_loop::space::sight::can_see;
 use crate::model::Player;
@@ -269,6 +271,7 @@ pub(crate) fn handle_skill_finish(world: &mut World, player_object_id: i32, cast
     // The skill's target list, kept for the support-aggro test below (the
     // effect loop consumes `affected`).
     let affected_for_hate = affected.clone();
+    let has_effects_to_apply = !affected.is_empty() || !skill.self_effects.is_empty();
 
     for target_oid in affected {
         // Each target is re-checked: an AoE's effects on an early target can
@@ -276,12 +279,18 @@ pub(crate) fn handle_skill_finish(world: &mut World, player_object_id: i32, cast
         if target_state(world, target_oid).is_none() {
             continue;
         }
-        // `Skill.applyEffects`' reflection branch: a debuff can be bounced
-        // back onto its own caster by the target's `ReflectSkill` chance.
-        if calc_buff_debuff_reflection(world, target_oid, &skill) {
-            // Java swaps the roles — `applyEffects(target, caster, …)` — so the
-            // debuff lands on the caster with the target as effector.
-            apply_skill_effects(world, target_oid, player_object_id, &skill);
+        if cursed_weapon::blocks_support_skill(world, player_object_id, target_oid, &skill) {
+            apply_cast_consequences(world, player_object_id, target_oid, &skill);
+            continue;
+        }
+        // `Skill.activateSkill`'s reflection branch: a debuff can be bounced
+        // back onto its own caster by the target's `ReflectSkill` chance. Only
+        // the lasting effects go back, with the target as effector. The
+        // instant ones, such as the damage, still hit the target.
+        let is_reflected = calc_buff_debuff_reflection(world, target_oid, &skill);
+        if is_reflected {
+            apply_effect_part(world, target_oid, player_object_id, &skill, EffectPart::Lasting);
+            apply_effect_part(world, player_object_id, target_oid, &skill, EffectPart::Instant);
         } else {
             apply_skill_effects(world, player_object_id, target_oid, &skill);
         }
@@ -298,7 +307,12 @@ pub(crate) fn handle_skill_finish(world: &mut World, player_object_id: i32, cast
                 effects: extra,
                 ..skill.clone()
             };
-            apply_skill_effects(world, player_object_id, target_oid, &scoped);
+            let part = if is_reflected {
+                EffectPart::Instant
+            } else {
+                EffectPart::All
+            };
+            apply_effect_part(world, player_object_id, target_oid, &scoped, part);
         }
         // The hate/PvP consequences are unconditional: the caster still *cast*
         // a bad skill at this target, reflected or not.
@@ -306,7 +320,9 @@ pub(crate) fn handle_skill_finish(world: &mut World, player_object_id: i32, cast
     }
 
     // `Npc.onSkillSee` for each NPC that saw the cast, plus the support-aggro
-    // rule that shares Java's scan.
+    // rule that shares Java's scan. Only a player's or a summon's support
+    // draws hate, not a monster's.
+    let caster_is_playable = helpers::is_playable(world, player_object_id);
     for witness in skill_see_witnesses {
         let npc_id = npc::npc_id_of(world, witness);
         if let Some(npc_id) = npc_id {
@@ -336,7 +352,7 @@ pub(crate) fn handle_skill_finish(world: &mut World, player_object_id: i32, cast
             .get_component::<crate::model::npc::NpcAi>(&witness)
             .is_some_and(|ai| ai.intention == crate::model::npc::NpcIntention::Attack)
             && npc::npc_template(world, witness).is_some_and(|tpl| tpl.is_auto_attackable());
-        if skill.effect_point > 0 && fighting {
+        if caster_is_playable && skill.effect_point > 0 && fighting {
             let npc_target = world
                 .objects
                 .get_component::<crate::model::npc::AggroList>(&witness)
@@ -363,6 +379,10 @@ pub(crate) fn handle_skill_finish(world: &mut World, player_object_id: i32, cast
             ..skill.clone()
         };
         apply_skill_effects(world, player_object_id, player_object_id, &self_skill);
+    }
+
+    if has_effects_to_apply {
+        shots::spend_skill_shot(world, player_object_id, &skill);
     }
 
     // Java `OnCreatureSkillFinishCast` — the event `TriggerSkillByMagicType`
@@ -395,6 +415,9 @@ pub(crate) fn handle_skill_finish(world: &mut World, player_object_id: i32, cast
         // `is_bad()` is the whole gate.
         crate::game_loop::combat::refresh_attack_stance(world, player_object_id);
     }
+
+    // The next cast or swing starts with its shot already charged.
+    shots::recharge_skill_shots(world, player_object_id, &skill);
 
     // Hold the cast slot for the cool phase (`stopCasting(false)` after
     // `_coolTime`), ending inline when there's nothing to wait out.

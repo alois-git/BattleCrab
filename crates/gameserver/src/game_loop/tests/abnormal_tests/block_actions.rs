@@ -731,3 +731,34 @@ fn a_stun_stops_a_running_attack_loop() {
         "the loop resumes when the stun ends"
     );
 }
+
+/// A hit can shake a stun off a monster too, but damage over time cannot.
+#[test]
+fn a_hit_can_free_a_monster_from_stun_but_a_dot_tick_cannot() {
+    let (mut world, _db, _l) = cc_world();
+    let _caster = ingame_caster(&mut world, CID, CASTER, 0, 0);
+    add_test_npc(&mut world, NPC_OID, 20001, "Monster", 5, 40, 0, 0);
+    land(&mut world, STUN_ID, NPC_OID);
+    assert!(abnormal::is_blocked_from_actions(&world, NPC_OID));
+
+    world.force_roll(0);
+    combat::apply_physical_damage(&mut world, CASTER, NPC_OID, 1.0, true, false);
+    world.clear_forced_rolls();
+    assert!(
+        abnormal::is_blocked_from_actions(&world, NPC_OID),
+        "a poison tick frees nobody"
+    );
+
+    world.force_roll(1);
+    combat::apply_physical_damage(&mut world, CASTER, NPC_OID, 1.0, false, false);
+    world.clear_forced_rolls();
+    assert!(
+        abnormal::is_blocked_from_actions(&world, NPC_OID),
+        "a losing roll keeps the stun"
+    );
+
+    world.force_roll(0);
+    combat::apply_physical_damage(&mut world, CASTER, NPC_OID, 1.0, false, false);
+    world.clear_forced_rolls();
+    assert!(!abnormal::is_blocked_from_actions(&world, NPC_OID));
+}

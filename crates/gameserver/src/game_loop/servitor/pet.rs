@@ -11,9 +11,9 @@ use super::send_pet_item_list;
 use super::set_summon_link;
 use super::start_feed;
 use crate::game_loop::character::inventory;
+use crate::game_loop::helpers;
 use crate::game_loop::space::position;
 use crate::game_loop::space::position::maybe_position;
-use crate::game_loop::{helpers, npc};
 
 use crate::model::components::stats::Vitals;
 use crate::model::components::summons::ServitorOf;
@@ -67,8 +67,9 @@ pub(crate) fn sync_pet_row(world: &mut World, owner_oid: i32) {
         .get_component::<Vitals>(&pet_oid)
         .map(|v| (v.cur_hp, v.cur_mp))
         .unwrap_or((0.0, 0.0));
-    // Java stores `getName()`, which for an unnamed pet is the template name.
-    let name = npc::npc_name_or_empty(world, pet_oid);
+    let name = super::given_name(world, pet_oid)
+        .unwrap_or_default()
+        .to_owned();
     let row = crate::db::PetRow {
         collar_object_id: pet.collar_object_id,
         name,
@@ -217,6 +218,9 @@ pub(crate) fn summon_pet(world: &mut World, owner_oid: i32) -> Option<i32> {
     );
 
     crate::game_loop::npc::ai::set_running(world, pet_oid);
+    if let Some(name) = saved.as_ref().map(|r| &r.name).filter(|n| !n.is_empty()) {
+        super::pet_name::set_pet_name(world, owner_oid, pet_oid, name.clone());
+    }
 
     // Stats first: they set max HP/MP, which the vitals below are measured
     // against. A pet's stats come from its per-level pet row, not the NPC

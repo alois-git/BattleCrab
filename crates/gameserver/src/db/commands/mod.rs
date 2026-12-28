@@ -125,6 +125,20 @@ pub(crate) async fn run(
             DbCommand::DeletePetRow { collar_object_id } => {
                 world::delete_pet_row(&db, collar_object_id).await
             }
+            DbCommand::CheckPetName {
+                client_id,
+                collar_object_id,
+                collar_item_id,
+                name,
+            } => {
+                let is_taken = world::pet_name_is_taken(&db, collar_item_id, &name).await;
+                let _ = event_tx.send(DbEvent::PetNameChecked {
+                    client_id,
+                    collar_object_id,
+                    name,
+                    is_taken,
+                });
+            }
             DbCommand::MovePetRow {
                 from_collar_object_id,
                 to_collar_object_id,

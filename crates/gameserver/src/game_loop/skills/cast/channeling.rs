@@ -9,6 +9,7 @@ use crate::game_loop::helpers::client_for_player;
 use crate::game_loop::helpers::send_sm_bare_to_player;
 use crate::game_loop::helpers::send_to_client;
 use crate::game_loop::skills::effects::apply_skill_effects;
+use crate::game_loop::skills::shots;
 use crate::game_loop::skills::skill_by_id;
 use crate::game_loop::space::position::maybe_position;
 use crate::model::Player;
@@ -184,13 +185,15 @@ pub(crate) fn handle_channeling_tick(world: &mut World, player_object_id: i32, c
         // pipeline). NPC aggro still happens: the damage handler itself wakes
         // whatever it hurts.
         apply_skill_effects(world, player_object_id, target, &scoped);
+        renew_channeling_shot(world, player_object_id, &skill);
     }
+}
 
-    // Java uncharges + recharges shots each tick; the port's shot model is
-    // recharge-only, so mirror the cast-start call for magic skills.
-    if skill.magic_type == 1 {
-        crate::game_loop::items::recharge_shots(world, player_object_id, false, true, false);
-    }
+/// CT_0 `SkillChannelizer.run` spends and recharges a shot for each target it
+/// hits, unlike a normal cast, which spends one for all its targets.
+fn renew_channeling_shot(world: &mut World, channelizer: i32, skill: &Skill) {
+    shots::spend_skill_shot(world, channelizer, skill);
+    shots::recharge_skill_shots(world, channelizer, skill);
 }
 
 pub(crate) fn buff_level(world: &World, oid: i32, skill_id: i32) -> Option<i32> {
@@ -238,10 +241,11 @@ fn apply_channeled_skill(world: &mut World, channelizer: i32, target: i32, skill
         return;
     };
     // Java `updatePvPStatus(creature)` before the apply, when both are playable.
-    if world.objects.has_component::<Player>(&target) {
+    if crate::game_loop::helpers::is_playable(world, target) {
         crate::game_loop::combat::pvp::update_pvp_status_target(world, channelizer, target);
     }
     apply_skill_effects(world, channelizer, target, &channeled);
+    renew_channeling_shot(world, channelizer, skill);
 }
 
 /// Java `SkillChannelizer.stopChanneling` → `removeChannelizer`: drop this

@@ -33,7 +33,7 @@ fn is_pk(world: &World, oid: i32) -> bool {
         .is_some_and(|p| p.karma > 0)
 }
 
-fn flag_of(world: &World, oid: i32) -> u8 {
+pub(crate) fn flag_of(world: &World, oid: i32) -> u8 {
     world
         .objects
         .get_component::<PvpState>(&oid)
@@ -158,108 +158,107 @@ pub(crate) fn check_if_pvp(world: &World, self_oid: i32, target_oid: i32) -> boo
     !is_pk(world, target_player) && flag_of(world, target_player) > 0
 }
 
-/// Java `Player.isAutoAttackable(attacker)` narrowed to the ported systems: a
-/// target player can be freely attacked (no Ctrl needed) when it's a PK or
-/// already flagged; monsters attack anyone; a target in a peace zone can't be
-/// attacked. Party/clan/duel/oly/siege/faction and the PVP-zone (arena)
-/// exemption are not modeled yet.
-/// Both in a party, both parties in a command channel, and the *same* one —
-/// Java's `getParty().getCommandChannel() == attacker.getParty().getCommandChannel()`
-/// with all four null-guards. Two soloists are not friends; two parties with no
-/// channel are not friends.
-fn same_command_channel(world: &World, a_oid: i32, b_oid: i32) -> bool {
-    let cc = |oid: i32| {
-        command_channel::party_id_of(world, oid)
-            .and_then(|pid| command_channel::cc_id_of_party(world, pid))
-    };
-    match (cc(a_oid), cc(b_oid)) {
-        (Some(x), Some(y)) => x == y,
-        _ => false,
-    }
-}
-
+/// CT_0 `Player.isAutoAttackable(attacker)`, in its order: may this attacker
+/// hit this player without Ctrl? A pet or a servitor counts as its owner.
+/// Members of the same party, clan or alliance are safe from each other even
+/// when flagged, unless a duel, an arena or a siege says otherwise. An NPC
+/// attacker always may.
 pub(crate) fn is_player_auto_attackable(world: &World, attacker_oid: i32, target_oid: i32) -> bool {
-    if attacker_oid == target_oid {
+    let attacker_oid =
+        crate::game_loop::servitor::owner_of(world, attacker_oid).unwrap_or(attacker_oid);
+    if attacker_oid == target_oid || is_invisible_gm(world, target_oid) {
         return false;
     }
-    // Monster attacker → always auto-attackable.
     if combat::is_npc_oid(attacker_oid) {
         return true;
     }
-    // `Player.isAutoAttackable`: an attacker in an Olympiad stadium may only
-    // attack the opponent, and only once the fight has started.
-    if let Some(allowed) = crate::game_loop::olympiad::matches::match_attack_rule(world, attacker_oid, target_oid) {
+    if combat::duel::is_running_duel_opponent(world, attacker_oid, target_oid) {
+        return true;
+    }
+    if crate::game_loop::party::same_party(world, attacker_oid, target_oid) {
+        return false;
+    }
+    // An attacker in an Olympiad stadium may only attack the opponent, and
+    // only once the fight has started.
+    if let Some(allowed) =
+        crate::game_loop::olympiad::matches::match_attack_rule(world, attacker_oid, target_oid)
+    {
         return allowed;
     }
-    // A target standing in a peace zone is never auto-attackable.
+    if crate::game_loop::events::is_on_event(world, target_oid) {
+        return !crate::game_loop::events::same_team(world, target_oid, attacker_oid);
+    }
     if in_peace(world, target_oid) {
         return false;
     }
-    // `AltCommandChannelFriends` — "Same Command Channel are friends". Java
-    // puts this immediately after the peace-zone check, *ahead* of the arena
-    // and siege arms, so two parties raiding together cannot hit each other
-    // even inside a PvP zone.
-    if world.cfg.character.alt_command_channel_friends
-        && same_command_channel(world, attacker_oid, target_oid)
-    {
-        return false;
-    }
-    // Arena: both in a PVP zone → freely attackable (Java's `isInsideZone(PVP)`
-    // pair check).
-    if in_pvp_zone(world, attacker_oid) && in_pvp_zone(world, target_oid) {
-        return true;
-    }
-    // Siege: both in the same castle's active siege zone → freely attackable,
-    // **except** for same-side clans (Java `isAutoAttackable`'s siege block,
-    // which reads the *clan's* registration rather than the player flag):
-    //
-    // - two DEFENDER clans never fight;
-    // - two ATTACKER clans fight only once the castle has had its **first mid
-    //   victory** — until someone engraves it, the besiegers are allies.
-    //
-    // Same clan falls through: a clanmate is not auto-attackable anyway.
-    if let Some(castle_id) = both_in_same_active_siege(world, attacker_oid, target_oid) {
-        let (a_clan, t_clan) = (
-            clan_of_or_zero(world, attacker_oid),
-            clan_of_or_zero(world, target_oid),
-        );
-        if a_clan != 0
-            && t_clan != 0
-            && a_clan != t_clan
-            && let Some(siege) = world.sieges.get(&castle_id)
+
+    let attacker_clan = clan_of_or_zero(world, attacker_oid);
+    let target_clan = clan_of_or_zero(world, target_oid);
+    if attacker_clan != 0 && target_clan != 0 {
+        if attacker_clan != target_clan
+            && let Some(siege) = active_siege_castle(world, target_oid)
+                .and_then(|castle_id| world.sieges.get(&castle_id))
         {
-            if siege.is_defender(a_clan) && siege.is_defender(t_clan) {
+            if siege.is_defender(attacker_clan) && siege.is_defender(target_clan) {
                 return false;
             }
-            if siege.is_attacker(a_clan) && siege.is_attacker(t_clan) {
+            // Attackers are allies until the castle's first mid victory.
+            if siege.is_attacker(attacker_clan) && siege.is_attacker(target_clan) {
+                let target_siege_side = world
+                    .objects
+                    .get_component::<Player>(&target_oid)
+                    .map_or(0, |p| p.siege_side);
                 return world
                     .castles
                     .iter()
-                    .find(|c| c.id == castle_id)
-                    .is_some_and(|c| c.first_mid_victory);
+                    .any(|c| c.id == target_siege_side && c.first_mid_victory);
             }
         }
+        // A war fought both ways: neither player wants peace and the target
+        // is not an academy member (the attacker may be one).
+        let wants_peace = |oid: i32| {
+            world
+                .objects
+                .get_component::<Player>(&oid)
+                .map_or(0, |p| p.wants_peace)
+        };
+        if wants_peace(target_oid) == 0
+            && wants_peace(attacker_oid) == 0
+            && !clans::academy::is_academy_member(world, target_oid)
+            && clans::mutual_war_between(world, attacker_clan, target_clan)
+        {
+            return true;
+        }
+    }
+    if is_siege_enemy(world, target_oid, attacker_oid) {
         return true;
     }
-    // A war fought both ways makes the target freely attackable (CT_0
-    // `isAutoAttackable`): neither player wants peace and the target is not
-    // an academy member (the attacker may be one).
-    let attacker_clan = clan_of_or_zero(world, attacker_oid);
-    let target_clan = clan_of_or_zero(world, target_oid);
-    let wants_peace = |oid: i32| {
-        world
+
+    // Java's siege zone is a PvP zone too. An arena comes before the clan and
+    // alliance checks, a siege battlefield after them.
+    let on_battlefield = |oid: i32| active_siege_field(world, oid).is_some();
+    let in_pvp_area = |oid: i32| in_pvp_zone(world, oid) || on_battlefield(oid);
+    let both_in_pvp_area = in_pvp_area(attacker_oid) && in_pvp_area(target_oid);
+    let both_on_battlefield = on_battlefield(attacker_oid) && on_battlefield(target_oid);
+    if both_in_pvp_area && !both_on_battlefield {
+        return true;
+    }
+    if attacker_clan != 0 && attacker_clan == target_clan {
+        return false;
+    }
+    let ally_of = |clan_id: i32| world.clans.get(&clan_id).map_or(0, |c| c.ally_id);
+    if ally_of(attacker_clan) != 0 && ally_of(attacker_clan) == ally_of(target_clan) {
+        return false;
+    }
+    both_on_battlefield || is_pk(world, target_oid) || flag_of(world, target_oid) > 0
+}
+
+fn is_invisible_gm(world: &World, oid: i32) -> bool {
+    crate::game_loop::helpers::is_gm(world, oid)
+        && world
             .objects
-            .get_component::<Player>(&oid)
-            .map_or(0, |p| p.wants_peace)
-    };
-    if wants_peace(target_oid) == 0
-        && wants_peace(attacker_oid) == 0
-        && !clans::academy::is_academy_member(world, target_oid)
-        && clans::mutual_war_between(world, attacker_clan, target_clan)
-    {
-        return true;
-    }
-    is_pk(world, target_oid) || flag_of(world, target_oid) > 0
+            .get_component::<crate::model::components::player::AdminFlags>(&oid)
+            .is_some_and(|flags| flags.hidden)
 }
 
 /// Java `Creature.getActingPlayer()` — the player behind an actor.
@@ -331,22 +330,25 @@ pub(crate) fn update_pvp_status(world: &mut World, object_id: i32) {
 }
 
 /// Java `Player.updatePvPStatus(Creature target)`: flag the actor for a hostile
-/// action toward a player `target`. Duration is `PVP_PVP_TIME` when the target
-/// is already in PvP (`checkIfPvP`), else `PVP_NORMAL_TIME`.
+/// action toward a player, or toward a player's pet or servitor. Duration is
+/// `PVP_PVP_TIME` when the target is already in PvP (`checkIfPvP`), else
+/// `PVP_NORMAL_TIME`. The zones are read where the target itself stands; the
+/// duel and the karma are the owner's.
 pub(crate) fn update_pvp_status_target(world: &mut World, object_id: i32, target_oid: i32) {
     // Java flags `getActingPlayer()`, and a `Summon`'s is its **owner** — so
     // setting your pet or servitor on another player flags *you*. Resolving
     // here rather than at each call site is what `getActingPlayer()` buys:
     // every flagging path gets the summon case for free.
     let object_id = acting_player(world, object_id);
+    let target_player = acting_player(world, target_oid);
 
     // The target must resolve to a player, and can't be the actor itself.
-    if object_id == target_oid || !world.objects.has_component::<Player>(&target_oid) {
+    if object_id == target_player || !world.objects.has_component::<Player>(&target_player) {
         return;
     }
     // `if (_isInDuel && targetPlayer.getDuelId() == getDuelId()) return;` —
     // hitting your own duel opponent raises no flag.
-    if combat::duel::are_dueling(world, object_id, target_oid) {
+    if combat::duel::are_dueling(world, object_id, target_player) {
         return;
     }
     // `(!isInsideZone(PVP) || !target.isInsideZone(PVP)) && target.karma == 0`:
@@ -359,26 +361,15 @@ pub(crate) fn update_pvp_status_target(world: &mut World, object_id: i32, target
     if in_active_siege_together(world, object_id, target_oid) {
         return;
     }
-    if is_pk(world, target_oid) {
+    if is_pk(world, target_player) {
         return;
     }
-    let ticks = if check_if_pvp(world, object_id, target_oid) {
+    let ticks = if check_if_pvp(world, object_id, target_player) {
         world.cfg.pvp.pvp_ticks()
     } else {
         world.cfg.pvp.normal_ticks()
     };
     set_flag_lasts(world, object_id, ticks);
-}
-
-/// The castle whose *active* siege zone both players stand in, if any.
-fn both_in_same_active_siege(world: &World, a_oid: i32, b_oid: i32) -> Option<i32> {
-    match (
-        active_siege_field(world, a_oid),
-        active_siege_field(world, b_oid),
-    ) {
-        (Some(a), Some(b)) if a == b => Some(a),
-        _ => None,
-    }
 }
 
 /// Java `Player.sendInfo`'s `RelationChanged` half: how `subject` relates to
@@ -521,14 +512,12 @@ pub(crate) fn update_pvp_flag(world: &mut World, object_id: i32, value: u8) {
     );
     // RelationChanged → nearby players. Carry the player's real relation bits
     // (Java `broadcastRelationChanged` sends `getRelation`), not 0 — otherwise a
-    // flag change would strip a clan leader's on-head crown. `auto_attackable` is
-    // the viewer-independent core (flagged or PK).
+    // flag change would strip a clan leader's on-head crown.
     //
-    // Java's `broadcastRelationChanged` recomputes `getRelation(player)` **inside**
-    // its visible-player loop, so this cannot be one packet shared by everyone:
-    // the party and clan-mate bits differ per onlooker. It used to be, which told
-    // every bystander that the flagged player was in a party.
-    let auto_attackable = value > 0 || karma > 0;
+    // Java's `broadcastRelationChanged` recomputes `getRelation(player)` and
+    // `isAutoAttackable(player)` **inside** its visible-player loop, so this
+    // cannot be one packet shared by everyone: the party and clan-mate bits
+    // differ per onlooker, and a flagged player stays unattackable for theirs.
     let Some(region) = region_cell_of(world, object_id) else {
         return;
     };
@@ -540,6 +529,7 @@ pub(crate) fn update_pvp_flag(world: &mut World, object_id: i32, value: u8) {
         let Some(client_id) = client_for_player(world, viewer) else {
             continue;
         };
+        let auto_attackable = is_player_auto_attackable(world, viewer, object_id);
         send_to_client(
             world,
             client_id,
@@ -551,7 +541,35 @@ pub(crate) fn update_pvp_flag(world: &mut World, object_id: i32, value: u8) {
                 value,
             ),
         );
+        send_summon_relation_changed(world, client_id, object_id, viewer, auto_attackable);
     }
+}
+
+/// The `RelationChanged` CT_0 sends for a player's pet or servitor right after
+/// the player's own. It carries the owner's relation, karma and flag, so the
+/// summon becomes attackable for the viewer together with its owner.
+fn send_summon_relation_changed(
+    world: &World,
+    client_id: u32,
+    owner_oid: i32,
+    viewer_oid: i32,
+    auto_attackable: bool,
+) {
+    let Some(summon_oid) = crate::game_loop::servitor::summon_of(world, owner_oid) else {
+        return;
+    };
+    let (karma, flag) = relation_parts(world, owner_oid);
+    send_to_client(
+        world,
+        client_id,
+        server_packets::relation_changed(
+            summon_oid,
+            player_info::relation_to(world, owner_oid, viewer_oid),
+            auto_attackable,
+            karma,
+            flag,
+        ),
+    );
 }
 
 /// Java `PvpFlagTaskManager.run` (1 s cadence): expire flags whose time ran
@@ -674,14 +692,16 @@ fn broadcast_karma(world: &mut World, oid: i32) {
         let Some(client_id) = client_for_player(world, viewer) else {
             continue;
         };
+        let auto_attackable = is_player_auto_attackable(world, viewer, oid);
         let packet = server_packets::relation_changed(
             oid,
             player_info::relation_to(world, oid, viewer),
-            is_player_auto_attackable(world, viewer, oid),
+            auto_attackable,
             karma,
             flag,
         );
         send_to_client(world, client_id, packet);
+        send_summon_relation_changed(world, client_id, oid, viewer, auto_attackable);
     }
 }
 
