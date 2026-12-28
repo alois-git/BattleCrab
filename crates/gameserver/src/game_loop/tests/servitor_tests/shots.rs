@@ -632,6 +632,7 @@ fn a_blessed_beast_spiritshot_hits_harder_and_is_used_up_first() {
         };
         world.objects.add_components(&pet_oid, charged);
         effects::apply_skill_effects(&mut world, pet_oid, FOE, &nuke);
+        crate::game_loop::skills::shots::spend_skill_shot(&mut world, pet_oid, &nuke);
         let damage = 100_000.0 - world.objects.get_component::<Vitals>(&FOE).unwrap().cur_hp;
         (damage, charges(&world, pet_oid))
     };
