@@ -967,6 +967,41 @@ Deliberate differences:
   fought), and killing the last warrior throws. The port turns the first
   round on at the start: each challenger at its own post, the last one
   takes a free hall or meets the owner in a final round.
+- **Flag war rounds — official C4 rules.** A final round that nobody wins
+  within 40 minutes takes the hall from its owner and gives it to nobody
+  (C4 0x7ee860; CT_0 has no limit). A round goes to the clan whose warrior is
+  the last one standing, and a clan without a warrior does not count
+  (0x7e8fc0). The owner stays on the list with its last warrior, so it fights
+  with that one if it picks none for the next siege (0x7e9680). One challenger
+  is enough for a battle (0x7ef150; CT_0 wants two clans, the owner included).
+- One difference from C4 in the flag wars (for the user to confirm): C4 only
+  looks for the last warrior standing when a warrior dies, so a warrior without
+  an opponent never wins, and an owner with a single challenger is always
+  safe. The port also looks when a round begins: a lone challenger meets the
+  owner in the final round, or takes a free hall, and a challenger wins the
+  final round against an owner without a warrior.
+- **Flag war registration checks the clan.** A clan below level 4, or with a
+  castle or a hall, is refused when it registers, whichever way it pays. CT_0
+  only checks this on the page before. C4 checks the level and the hall when the
+  clan pays with adena, and leaves the trophy to the checks of its quest; the
+  castle comes from CT_0's page. Nobody registers any more once the siege date
+  has passed.
+- **The owner of a boss hall keeps it until the siege starts, and keeps it for
+  good if nobody registered — official C4 rule** (0x794210, 0x796380). CT_0
+  takes the hall away when registration closes.
+- **A cancelled siege is followed by the next one — official C4 rule**
+  (0x796380, 0x7e8810). Registration opens again and the next siege is planned.
+  CT_0 leaves the hall waiting until a restart. Rainbow Springs, which C4 does
+  not have, does the same; a clan that registered for the cancelled game keeps
+  its decrees for the next one.
+- **A restart does not postpone a siege — official C4 rule** (0x7929a0,
+  0x7e4fb0). CT_0 moves a siege less than an hour away by 14 days. The port
+  keeps the date. If it passed while the server was down, or the siege was
+  running, the siege starts one minute after the boot, at full length and with
+  the same clans. No new state is stored for this. A final round of a flag war
+  resumes as a final round: the clans that lost the first round
+  are deleted when it ends, so the winner has no opponent left and reaches the
+  final round again.
 - Hall guards use the generic aggro with CT_0's `Defender` rule, not
   CT_0's 3-second `checkGuardsAggro` task.
 - The boss halls' attacker list is saved on every change (CT_0 at the end
@@ -994,8 +1029,6 @@ Kept from CT_0, Rainbow Springs:
   becomes "running": the siege zone stays off, nobody gets a siege state,
   and `//chsiege_endsSiege` always answers "not in siege"
   (`//chsiege_forwardSiege` during the game starts it again).
-- A game with fewer than two clans is cancelled without scheduling the next
-  one, so the hall waits until a restart (as the flag wars).
 - The War Decrees and the selected clans stay in memory after the game (the
   saved list is cleared): until a restart a clan that played is "already
   registered" and is selected again with its old decrees; the coordinator
