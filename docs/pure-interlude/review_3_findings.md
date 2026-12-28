@@ -89,39 +89,39 @@ How to read this list:
     From reading: the first arena's monsters are also left behind.
   - CT_0 `SevenSignsFestival` has the same flaw, so fixing it is a deliberate difference to record.
 
-- [ ] **11. Closing the enchant window blocks augmenting** [read]
+- [x] **11. Closing the enchant window blocks augmenting** [read]
   - Where: `G/game_loop/items/augment.rs:207`, `player_can_augment` refuses while an `EnchantRequest` exists.
   - Now: augmenting and removing an augmentation are refused until the player enchants something, uses the
     warehouse or relogs.
   - CT_0: checks `isEnchanting()`, but nothing ever sets that flag to true, so it never refuses here.
 
-- [ ] **12. Siege golems cannot attack flags in clan hall sieges** [read]
+- [x] **12. Siege golems cannot attack flags in clan hall sieges** [read]
   - Where: `G/game_loop/servitor/ai.rs:323`, `is_door_or_siege_flag` looks only in `world.sieges`; hall flags are in
     `world.hall_sieges`. `attackable_siege_flag` in `G/game_loop/siege/battlefield.rs` checks both.
   - Affects the attack order and the Siege Hammer / cannon buttons (`G/game_loop/client/actions.rs`).
 
-- [ ] **13. Clicks on static objects are ignored** [test for thrones, read for maps and signboards]
+- [x] **13. Clicks on static objects are ignored** [test for thrones, read for maps and signboards]
   - Where: `G/game_loop/combat/target.rs:154`, `handle_action` has no branch for `StaticObj`.
   - Now: a throne cannot be selected, so a castle owner cannot sit on it. The 14 town maps and the arena
     signboards do not open; the `SHOW_TOWN_MAP` packet has an opcode but is never built.
   - The existing test `the_castle_owner_sits_on_the_throne` misses this because it sets the target directly.
   - CT_0: `S/handlers/actions/click/StaticObjectClick.java`.
 
-- [ ] **14. Some NPC buttons do nothing** [read]
+- [x] **14. Some NPC buttons do nothing** [read]
   - Where: `G/game_loop/client/bypass.rs` has no handler for `questlist` (72 `adventurer_guildsman` pages) or
     `BuyShadowItem` (13 `merchant` pages).
   - CT_0: `S/handlers/bypass/npc/QuestList.java` (sends `ExShowQuestInfo`) and `BuyShadowItem.java` (page by level).
   - Also unhandled, but only in custom pages: `voice .x` (13 links under `mods/`) and `WithdrawSortedP` /
     `WithdrawSortedC`.
 
-- [ ] **15. Beast soulshots and spiritshots do nothing when used by hand** [read]
+- [x] **15. Beast soulshots and spiritshots do nothing when used by hand** [read]
   - Where: `G/game_loop/items/etc_item.rs:58`. Its comment says Java does the same; that is wrong.
   - CT_0: `S/handlers/items/BeastSoulShot.java` charges the summon. `G/game_loop/servitor/shots.rs`, which charges on
     the summon's swing, was not reviewed.
 
 ## Smaller problems
 
-- [ ] **16. Some item restrictions are not applied** [test: the conditions are not loaded]
+- [x] **16. Some item restrictions are not applied** [test: the conditions are not loaded]
   - Where: `G/data/item_cond.rs:179`, `player_condition` skips `isNoble`, `academy` and `isPvpFlagged`.
   - Items: Noblesse Tiara (7694), the ten Clan Oath pieces (7850 to 7859), Mana Drug (726). The Clan Oath pieces
     that also have a race condition keep only that half.
@@ -150,9 +150,10 @@ How to read this list:
   - CT_0 `Servitor`: 1143,
     `SINCE_YOU_DO_NOT_HAVE_ENOUGH_ITEMS_TO_MAINTAIN_THE_SERVITOR_S_STAY_THE_SERVITOR_WILL_DISAPPEAR`.
 
-- [ ] **22. Skill effects with no matching code** [read, effect on players not checked]
+- [x] **22. Skill effects with no matching code** [read, effect on players not checked]
   - `ClanGate` (skill 3632), `StaticDamage` (3260, 3262), `Debuff` (including 5143 to 5145), `Ride` (custom
-    `mount_skills.xml`).
+    `mount_skills.xml`). Also `ChangeFishingMastery` (2274, the Fisherman's Potions), found later.
+  - `Ride` is left without code: see "Skill data" in `docs/PURE_INTERLUDE.md`.
 
 - [x] **23. Outdated doc** [read]
   - `docs/PURE_INTERLUDE.md` (karma section) says the festival-participant drop exemption is not ported. It is, at

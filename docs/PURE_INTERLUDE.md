@@ -41,7 +41,7 @@ independently from the XML (comments stripped) and CT_0's Java loader.
 | ArmorSetData | `stats/armorsets/*` | 51 sets | CT_0 slot format |
 | NpcData | `stats/npcs/**` | 6543 templates | absent `isAggressive` on a monster = aggressive (CT_0 default) |
 | ItemData | `stats/items/*` | | `<conditions>` (CT_0) read like `<cond>`; `critRate`; CT_0 scroll types |
-| ItemConditions | `<conditions>` | 495 of 501 blocks | `academy`, `isNoble`, `isPvpFlagged` attributes not ported |
+| ItemConditions | `<conditions>` | 501 blocks | |
 | DoorData | `DoorData.xml` | 547 | |
 | ZoneData | `zones/*` | 1178 | `BossZone` read as an id-addressable script zone |
 | SpawnData | `spawns/**` | 19252 lines | 12 CT_0 NPC types made spawnable (was 519 skipped lines) |
@@ -100,6 +100,10 @@ The CT_0 handlers that used to be on that list are ported
 | `CpDamPercent` | effect | 320, 342 | % of current CP; breaks fake death and casts |
 | `Distrust` | effect | 1163 | `DistrustTarget`: the monster attacks a random monster within 1100 until the debuff ends |
 | `MpByLevel` | effect | 42 (enchant route) | flat MP restore on the caster |
+| `ChangeFishingMastery` | effect | 2274 (Fisherman's Potions) | the buff itself: fishing caps the fish level with it |
+| `Debuff` | effect | 4382, 4547, 5145 | only makes the debuff land and show |
+| `ClanGate` | effect | 3632 | message 1923 to the other online clan members |
+| `StaticDamage` | effect | 3260, 3262 | takes exactly `power` HP |
 | `RunAway` | effect | 405, 450, 1381, 1400 | `power`% chance of one `fearAction` flight |
 | `StatModify/debuffVuln/PER` | effect | 1355–1357, 1363 | CT_0 reads `1 + getValue(DEBUFF_VULN, 1)/100`, so PER scales a base of 1: PER −10 is worth 0.1 %. Ported as is |
 | `StatModify/reduceDeathPenaltyBy{Raid,Mob,Pvp}` | effect | 1325, 390 | the Death Penalty chance (below) |
@@ -107,6 +111,10 @@ The CT_0 handlers that used to be on that list are ported
 | `StatModify/skillCritical` | effect | 330, 331 | `calcSkillMastery` selector: 1 = STR, 4 = INT, anything else 0 %. CT_0 writes 2 on both, so **Skill Mastery never procs in CT_0**. Ported as is |
 | `StatModify/skillCriticalProbability` | effect | 334 | `SkillMasteryRate` |
 | `StatModify/freightLimit` | effect | 1371 | parsed to nothing: in CT_0 only an owner-ful `PlayerFreight.validateCapacity` reads it, and `RequestPackageSend` builds the freight with a null owner, so the stat is dead |
+
+`Ride` has no code. Its only skills are the mounts of the custom option
+`Custom/FreeMounts.ini`, which the server does not read, and the one of the
+custom item Gold Wyvern (50000), which no shop, drop or quest gives.
 
 Found by the same census, in handlers the parser already knew:
 
@@ -472,7 +480,10 @@ Brought in line with CT_0:
 - A clan leader keeps the siege skills after an olympiad match.
 - A trade request expires after 15 seconds (`REQUEST_TIMEOUT`); a late "yes"
   counts as a refusal.
-
+- Town maps, thrones and arena signboards can be clicked. A far map or signboard
+  is walked to and opens on the next click, as in CT_0.
+- Beast shots can be used by hand, and Blessed Beast Spiritshots (6647) multiply
+  the M. Atk. of the pet's spell by 4 instead of 2.
 - A pet can be named (`RequestChangePetName`). The name is saved with the pet
   and the collar is marked (`custom_type2 = 1`). The server used to save the
   species as the name of every pet, so the migration
