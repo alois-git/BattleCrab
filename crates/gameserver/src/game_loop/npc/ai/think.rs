@@ -5,6 +5,7 @@
 use super::NPC_BOW_RANGE;
 use super::RANDOM_WALK_RATE;
 use super::ai_type_of;
+use super::archer;
 use super::archer_backs_off;
 use super::chase;
 use super::check_hate;
@@ -15,22 +16,32 @@ use super::guard_aggro_scan;
 use super::move_npc_to;
 use super::notices_target;
 use super::npc_leash_return_home;
+use super::pack::stay_with_leader;
 use super::players_in_range_los;
 use super::raid_target_chaos;
 use super::set_active;
 use super::shuffle_off_a_stacked_mob;
+use super::spells;
 use super::stop_npc;
+use super::summons_in_range_los;
+use super::target_choice::{
+    choose_target, fade_hate, follows_c4_target_rules, forget_far_enemies, give_up_long_chase,
+    is_in_territory,
+};
 use super::target_reconsider;
 use crate::data::npc_data::AiType;
+use crate::data::npc_data::NpcTemplate;
 use crate::game_loop;
+use crate::game_loop::npc::ordinary::is_ordinary_monster;
+use crate::game_loop::upkeep::game_time::game_time_minutes;
 use crate::game_loop::{helpers, npc};
 use crate::model::components;
 
 use crate::game_loop::combat::ATTACK_TIMEOUT_TICKS;
 
 use crate::game_loop::net::broadcast;
-use crate::game_loop::space::position;
 use crate::game_loop::seven_signs::festival;
+use crate::game_loop::space::position;
 use crate::game_loop::space::position::maybe_position;
 
 use crate::model::npc::AggroList;
@@ -38,6 +49,15 @@ use crate::model::npc::NpcAi;
 use crate::model::npc::NpcIntention;
 use crate::network::server_packets;
 use crate::world::World;
+
+/// C4 `SEE_CREATURE` of the script `warrior_aggressive`.
+const HATE_ON_SIGHT: f64 = 200.0;
+/// Values of the C4 script parameter `HalfAggressive`.
+const ATTACKS_BY_DAY: i32 = 1;
+const ATTACKS_AT_NIGHT: i32 = 2;
+const HALF_AGGRESSIVE_NIGHT_ENDS_AT_HOUR: i32 = 5;
+const GUARD_PLACE_TOLERANCE: f64 = 20.0;
+
 pub(super) fn think(world: &mut World, npc_oid: i32) {
     let Some(npc) = world.objects.get_component::<npc::Npc>(&npc_oid) else {
         return;
@@ -103,6 +123,9 @@ pub(super) fn think(world: &mut World, npc_oid: i32) {
     {
         return;
     }
+    if follows_c4_target_rules(world, npc_oid) {
+        fade_hate(world, npc_oid);
+    }
     let Some(ai) = world.objects.get_component::<NpcAi>(&npc_oid) else {
         return;
     };
@@ -113,7 +136,7 @@ pub(super) fn think(world: &mut World, npc_oid: i32) {
         // case: a mob committed to a destination walk (today, a feared one)
         // thinks about nothing until it arrives. Without this arm the very
         // next think tick would re-issue a chase and cancel the flight.
-        NpcIntention::MoveTo => {}
+        NpcIntention::MoveTo => archer::end_stopped_retreat(world, npc_oid),
     }
 }
 
@@ -239,6 +262,8 @@ pub(super) fn distance_2d(world: &World, oid: i32, x: i32, y: i32) -> f64 {
 /// `AttackableAI.thinkActive`: tick `_globalAggro` toward 0, scan the aggro
 /// range, pick the most hated, or drift back home.
 pub(super) fn think_active(world: &mut World, npc_oid: i32) {
+    let now = world.tick;
+    let is_ordinary = is_ordinary_monster(world, npc_oid);
     let (aggressive, aggro_range) = {
         let npc_id = world
             .objects
@@ -251,6 +276,10 @@ pub(super) fn think_active(world: &mut World, npc_oid: i32) {
             .expect("caller checked");
         if ai.global_aggro != 0 {
             ai.global_aggro += if ai.global_aggro < 0 { 1 } else { -1 };
+        }
+        if ai.memory.calm_until_tick.is_some_and(|until| now >= until) {
+            ai.memory.calm_until_tick = None;
+            ai.global_aggro = 0;
         }
         let t = world.data.npc_data.get(npc_id);
         // Java `npc.isAggressive()`: the explicit flag, not aggroRange —
@@ -280,7 +309,7 @@ pub(super) fn think_active(world: &mut World, npc_oid: i32) {
                 .get_component::<npc::Npc>(&npc_oid)
                 .is_some_and(|n| n.champion);
         (
-            t.map(|t| t.is_monster() && t.is_aggressive && t.aggro_range > 0)
+            t.map(|t| t.is_monster() && attacks_on_sight(t) && t.aggro_range > 0)
                 .unwrap_or(false)
                 && !champion_passive
                 && !festival::monsters::is_festival_monster(world, npc_oid)
@@ -313,12 +342,19 @@ pub(super) fn think_active(world: &mut World, npc_oid: i32) {
 
     // Aggro-range scan (`isAggressiveTowards` narrowed: alive, in range,
     // geodata-visible; invisibility/silent-move/GM states don't exist).
-    if aggressive && global_aggro >= 0 {
+    let may_pick_by_sight = global_aggro >= 0 && (!is_ordinary || is_in_territory(world, npc_oid));
+    if aggressive && may_pick_by_sight {
         let (nx, ny, nz) = {
             let pos = position::position(world, npc_oid);
             (pos.x, pos.y, pos.z)
         };
         let mut in_range = players_in_range_los(world, region, nx, ny, nz, aggro_range as f64);
+        in_range.extend(summons_in_range_los(
+            world,
+            region,
+            npc_oid,
+            aggro_range as f64,
+        ));
         // Stealth / fake death (`isAggressiveTowards`).
         in_range.retain(|&pid| notices_target(world, npc_oid, pid));
         // `ON_NPC_HATE`: a script may keep the monster calm (Varka/Ketra
@@ -330,15 +366,23 @@ pub(super) fn think_active(world: &mut World, npc_oid: i32) {
                 .objects
                 .get_component::<AggroList>(&npc_oid)
                 .is_some_and(|a| a.0.get(&pid).is_some_and(|i| i.hate > 0.0));
-            already_hated || game_loop::quests::npc_hate_allows(world, npc_oid, npc_id, pid)
+            let player = game_loop::combat::pvp::acting_player(world, pid);
+            already_hated || game_loop::quests::npc_hate_allows(world, npc_oid, npc_id, player)
         });
+        let chance_on_sight = npc::npc_template(world, npc_oid)
+            .filter(|_| is_ordinary)
+            .map_or(0, |t| t.ai_param_i32("RandomAggressive", 0));
+        if chance_on_sight > 0 {
+            in_range = attacked_by_chance(world, npc_oid, &in_range, chance_on_sight);
+        }
+        let hate_on_sight = if is_ordinary { HATE_ON_SIGHT } else { 1.0 };
         let mut newly_seen: Vec<i32> = Vec::new();
         if let Some(aggro) = world.objects.get_component_mut::<AggroList>(&npc_oid) {
             for player_oid in in_range {
                 // `addDamageHate(t, 0, 0)` → first sight seeds 1 hate.
                 let entry = aggro.0.entry(player_oid).or_default();
                 if entry.hate == 0.0 {
-                    entry.hate = 1.0;
+                    entry.hate = hate_on_sight;
                     newly_seen.push(player_oid);
                 }
             }
@@ -347,6 +391,7 @@ pub(super) fn think_active(world: &mut World, npc_oid: i32) {
         // (the Primeval Isle Tyrannosaurus's curiosity pause).
         if !newly_seen.is_empty() {
             let npc_id = npc::npc_id_of(world, npc_oid).unwrap_or(0);
+            newly_seen.retain(|oid| world.objects.has_component::<crate::model::Player>(oid));
             for player_oid in newly_seen {
                 game_loop::quests::notify_aggro_range_enter(world, npc_oid, npc_id, player_oid);
             }
@@ -417,6 +462,10 @@ pub(super) fn think_active(world: &mut World, npc_oid: i32) {
         }
     }
 
+    if stay_with_leader(world, npc_oid) {
+        return;
+    }
+
     // No target: either return to the spawn anchor when drifted too far
     // (`Config.MAX_DRIFT_RANGE`), or — while inside that radius — take an
     // occasional random walk (`AttackableAI.thinkActive`'s two idle branches).
@@ -461,12 +510,71 @@ pub(super) fn think_active(world: &mut World, npc_oid: i32) {
         return;
     }
     let dist_sq = ((spawn.0 - x) as f64).powi(2) + ((spawn.1 - y) as f64).powi(2);
+    // A guard goes back to its exact place, as in the C4 script `guard_stand`.
+    let is_standing_guard = world
+        .objects
+        .get_component::<npc::Npc>(&npc_oid)
+        .is_some_and(|n| n.is_guard(world))
+        && !world
+            .objects
+            .has_component::<npc::walkers::WalkState>(&npc_oid);
+    let max_drift = if is_standing_guard {
+        GUARD_PLACE_TOLERANCE
+    } else {
+        max_drift
+    };
     if dist_sq > max_drift * max_drift {
         // Drifted out of range with nothing to chase: walk back home.
         move_npc_to(world, npc_oid, spawn.0, spawn.1, spawn.2);
     } else if random_walk && world.roll(RANDOM_WALK_RATE) == 0 {
+        if is_ordinary && npc::cast::renew_idle_buff(world, npc_oid) {
+            return;
+        }
         random_walk_move(world, npc_oid, (x, y, z), spawn);
     }
+}
+
+fn attacks_on_sight(template: &NpcTemplate) -> bool {
+    match template.ai_param_i32("HalfAggressive", 0) {
+        ATTACKS_BY_DAY => !is_dark_hour(),
+        ATTACKS_AT_NIGHT => is_dark_hour(),
+        _ => template.is_aggressive || template.ai_param_i32("RandomAggressive", 0) > 0,
+    }
+}
+
+fn is_dark_hour() -> bool {
+    game_time_minutes() / 60 < HALF_AGGRESSIVE_NIGHT_ENDS_AT_HOUR
+}
+
+/// `RandomAggressive`: one roll for each player who comes into view. An entry
+/// without hate marks a player that the monster has let pass.
+fn attacked_by_chance(
+    world: &mut World,
+    npc_oid: i32,
+    in_range: &[i32],
+    chance_percent: i32,
+) -> Vec<i32> {
+    let mut attacked = Vec::new();
+    for &oid in in_range {
+        let known_hate = world
+            .objects
+            .get_component::<AggroList>(&npc_oid)
+            .and_then(|aggro| aggro.0.get(&oid))
+            .map(|info| info.hate);
+        let is_attacked = match known_hate {
+            Some(hate) => hate > 0.0,
+            None => {
+                world.objects.has_component::<crate::model::Player>(&oid)
+                    && world.roll(100) < chance_percent
+            }
+        };
+        if is_attacked {
+            attacked.push(oid);
+        } else if let Some(aggro) = world.objects.get_component_mut::<AggroList>(&npc_oid) {
+            aggro.0.entry(oid).or_default();
+        }
+    }
+    attacked
 }
 
 /// `AttackableAI.thinkActive`'s random-walk branch: pick a point within
@@ -523,9 +631,9 @@ pub(super) fn think_attack(world: &mut World, npc_oid: i32) {
 
     // Chase leash (`AttackableAI.thinkAttack` `AGGRO_DISTANCE_CHECK`): a monster
     // dragged farther than the configured range from its spawn drops all aggro,
-    // heals to full and teleports home with its escort. On (2000/4000 units) on
-    // this dist. Guards/defenders, route walkers, grand bosses and the monsters of a
-    // festival are exempt.
+    // heals to full and teleports home with its escort. Off on this dist, where
+    // `give_up_long_chase` does the C4 rule. Guards/defenders, route walkers,
+    // grand bosses and the monsters of a festival are exempt.
     let is_festival_monster = festival::monsters::is_festival_monster(world, npc_oid);
     if world.cfg.npc.aggro_distance_check_enabled
         && !is_festival_monster
@@ -551,10 +659,21 @@ pub(super) fn think_attack(world: &mut World, npc_oid: i32) {
     }
 
     check_hate(world, npc_oid);
-    let target = world
-        .objects
-        .get_component::<AggroList>(&npc_oid)
-        .and_then(AggroList::most_hated);
+    let is_ordinary = is_ordinary_monster(world, npc_oid);
+    if is_ordinary && spells::is_wizard(world, npc_oid) {
+        forget_far_enemies(world, npc_oid);
+    }
+    if is_ordinary && give_up_long_chase(world, npc_oid) {
+        return;
+    }
+    let target = if follows_c4_target_rules(world, npc_oid) {
+        choose_target(world, npc_oid)
+    } else {
+        world
+            .objects
+            .get_component::<AggroList>(&npc_oid)
+            .and_then(AggroList::most_hated)
+    };
     let Some(target_oid) = target else {
         set_active(world, npc_oid);
         return;
@@ -660,12 +779,16 @@ pub(super) fn think_attack(world: &mut World, npc_oid: i32) {
     if shuffle_off_a_stacked_mob(world, npc_oid, target_oid) {
         return;
     }
-    if !is_festival_monster && archer_backs_off(world, npc_oid, target_oid) {
+    if !is_festival_monster && !is_ordinary && archer_backs_off(world, npc_oid, target_oid) {
         return;
     }
     // Raid/minion target chaos can swap the target out from under the rest of
     // this think, so it is re-read afterwards rather than reusing `target_oid`.
     if raid_target_chaos(world, npc_oid) {
+        return;
+    }
+
+    if is_ordinary && spells::use_skill(world, npc_oid, target_oid) {
         return;
     }
 
@@ -693,7 +816,9 @@ pub(super) fn think_attack(world: &mut World, npc_oid: i32) {
     // `<attack range>` (40 on most of them). Without the override all 220
     // ARCHER templates on this dist walked into melee before shooting.
     let combined_collision = attacker.collision_radius + victim.collision_radius;
-    let reach = if ai_type_of(world, npc_oid) == AiType::Archer {
+    let reach = if archer::is_ordinary_archer(world, npc_oid) {
+        archer::BOW_RANGE + combined_collision
+    } else if ai_type_of(world, npc_oid) == AiType::Archer {
         NPC_BOW_RANGE as f64 + combined_collision
     } else {
         attacker.atk_range as f64 + combined_collision

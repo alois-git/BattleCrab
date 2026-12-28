@@ -27,6 +27,7 @@ pub(crate) mod cast;
 pub(crate) mod doorman;
 pub(crate) mod doors;
 pub(crate) mod minions;
+pub(crate) mod ordinary;
 pub(crate) mod raid_points;
 pub(crate) mod say;
 pub(crate) mod spawn_scripts;
@@ -587,7 +588,10 @@ fn spawn_npc_entity(
             },
             combat,
             crate::model::components::combat::AttackState::default(),
-            NpcAi::default(),
+            NpcAi {
+                memory: ordinary::newborn_memory(world.tick, t),
+                ..NpcAi::default()
+            },
             AggroList::default(),
             // NPCs can now carry buffs (e.g. a player casting Might on a mob);
             // their stats recompute from template + these via
@@ -833,6 +837,7 @@ pub(crate) fn npc_do_die(world: &mut World, npc_oid: i32, killer_oid: i32) {
         if world.objects.has_component::<crate::model::Player>(&killer) {
             pvp::on_kill_update_pvp_karma(world, killer, npc_oid);
         }
+        ai::hit_response::on_summon_killed(world, npc_oid, killer_oid);
     }
 
     // `ControlTower.onDeath` → `Siege.killedCT`: a felled control tower weakens
@@ -1035,6 +1040,9 @@ fn schedule_respawn(world: &mut World, npc: &Npc, removed_at: Option<crate::mode
 /// clears — our client keeps a deleted target locked otherwise). Shared by
 /// corpse decay and the admin `//delete` path.
 pub(crate) fn despawn_npc(world: &mut World, npc_oid: i32, region: (i32, i32)) {
+    if !crate::game_loop::helpers::is_dead(world, npc_oid) {
+        minions::on_living_leader_removed(world, npc_oid);
+    }
     // Read the instance before despawn drops the `InstanceId` component, or the
     // DeleteObject would fall back to the overworld and never reach the
     // instanced players who can see the NPC (G27).

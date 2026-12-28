@@ -8,21 +8,25 @@
 //! - **Leader spawns** → [`spawn_minions`] tops the escort up to each entry's
 //!   `count`, scattered in a ring around the leader.
 //! - **Minion dies** → [`on_minion_die`] schedules its return, but only if the
-//!   leader is still alive and the respawn delay resolves to something > 0.
-//! - **Leader dies** → [`on_master_die`] despawns the surviving escort, but
-//!   **only for a raid boss** (or when `ForceDeleteMinions` is set). An
-//!   ordinary leader's minions outlive it — that's Java's default and it's
-//!   deliberately not "tidied".
+//!   leader is still alive and the respawn delay resolves to something > 0. The
+//!   minion of an ordinary leader has its delay in the NPC data.
+//! - **Leader dies** → [`on_master_die`] despawns the surviving escort of a
+//!   raid boss at once. The escort of an ordinary leader leaves as in the C4
+//!   script `party_private`: each one as soon as it does not fight.
 //! - **Either is attacked** → [`on_assist`] spreads aggro across the pack.
 
+use crate::data::npc_data::MinionHolder;
 use crate::game_loop;
 use crate::game_loop::helpers::is_dead;
 use crate::game_loop::npc::ai::set_attack_intention;
 use crate::game_loop::npc::is_raid_npc;
 use crate::game_loop::npc::npc_id_of;
 use crate::game_loop::npc::npc_template;
+use crate::game_loop::npc::ordinary::is_ordinary_monster;
 use crate::game_loop::raid_curse;
 use crate::game_loop::space::position::maybe_position;
+use crate::game_loop::time::TICKS_PER_SECOND;
+use crate::model::components::combat::Casting;
 use crate::model::components::stats::Vitals;
 use crate::model::npc;
 use crate::scheduler::{ScheduledTask, ms_to_ticks};
@@ -244,8 +248,9 @@ pub(crate) fn make_raid_minion(world: &mut World, minion_oid: i32) {
 
 /// `Attackable.doDie` → `MinionList.onMinionDie`. The delay is Java's ladder:
 /// a per-npc `CustomMinionsRespawnTime` override wins outright (so an explicit
-/// `0` means "gone for good" even on a raid), otherwise only a **raid** leader
-/// brings its escort back.
+/// `0` means "gone for good" even on a raid), then the time of a **raid**
+/// leader. The minion of an ordinary leader has its own time, as in C4
+/// `party_leader`.
 pub(crate) fn on_minion_die(world: &mut World, minion_oid: i32) {
     let Some(master_oid) = world
         .objects
@@ -273,11 +278,22 @@ pub(crate) fn on_minion_die(world: &mut World, minion_oid: i32) {
     {
         Some(&secs) => secs * 1000,
         None if master_is_raid => world.cfg.npc.raid_minion_respawn_time,
+        None if is_ordinary_monster(world, master_oid) => {
+            escort_entry(world, master_oid, minion_npc_id).map_or(0, |entry| entry.respawn_secs)
+                * 1000
+        }
         None => 0,
     };
     if delay_ms > 0 {
         respawn_minion_after(world, minion_oid, delay_ms);
     }
+}
+
+fn escort_entry(world: &World, leader: i32, minion_npc_id: i32) -> Option<&MinionHolder> {
+    npc_template(world, leader)?
+        .minions
+        .iter()
+        .find(|entry| entry.group == "Privates" && entry.npc_id == minion_npc_id)
 }
 
 /// `MinionList.onMinionDie` with the respawn time of a script.
@@ -316,18 +332,61 @@ pub(crate) fn handle_minion_respawn(world: &mut World, master_object_id: i32, mi
 }
 
 /// `MinionList.onMasterDie`: a **raid** leader takes its escort with it
-/// (or any leader when `ForceDeleteMinions` is on). An ordinary leader's
-/// minions are left alive — Java's default, and the reason a mob camp doesn't
-/// evaporate when you kill the biggest one in it.
+/// (or any leader when `ForceDeleteMinions` is on). The escort of an ordinary
+/// leader stays until its fight is over.
 pub(crate) fn on_master_die(world: &mut World, master_oid: i32) {
     let is_raid = npc_template(world, master_oid)
         .is_some_and(|t| matches!(t.type_name.as_str(), "RaidBoss" | "GrandBoss"));
-    if !is_raid && !world.cfg.npc.force_delete_minions {
+    let is_whole_pack_leaving = is_raid || world.cfg.npc.force_delete_minions;
+    for minion in live_pack(world, master_oid) {
+        if is_whole_pack_leaving {
+            game_loop::npc::despawn_npc_by_oid(world, minion);
+        } else if is_ordinary_monster(world, minion) {
+            schedule_orphan_check(world, minion);
+        }
+    }
+}
+
+/// A leader that leaves without dying, for example at the end of the night,
+/// also comes back with a new escort.
+pub(crate) fn on_living_leader_removed(world: &mut World, leader_oid: i32) {
+    for minion in live_pack(world, leader_oid) {
+        if is_ordinary_monster(world, minion) {
+            schedule_orphan_check(world, minion);
+        }
+    }
+}
+
+/// C4 `party_private` looks at its leader every 20 seconds.
+const ORPHAN_CHECK_PERIOD_TICKS: u64 = 20 * TICKS_PER_SECOND;
+
+fn schedule_orphan_check(world: &mut World, minion_oid: i32) {
+    world.scheduler.schedule(
+        world.tick + ORPHAN_CHECK_PERIOD_TICKS,
+        ScheduledTask::OrphanedMinionCheck {
+            minion_object_id: minion_oid,
+        },
+    );
+}
+
+/// A minion without a leader disappears once it neither fights nor casts.
+/// Otherwise the leader would come back with a new escort beside the old one.
+pub(crate) fn handle_orphan_check(world: &mut World, minion_oid: i32) {
+    let Some(&MinionOf(leader)) = world.objects.get_component(&minion_oid) else {
+        return;
+    };
+    if is_dead(world, minion_oid) || !is_dead(world, leader) {
         return;
     }
-
-    for oid in live_pack(world, master_oid) {
-        game_loop::npc::despawn_npc_by_oid(world, oid);
+    let is_busy = world.objects.has_component::<Casting>(&minion_oid)
+        || world
+            .objects
+            .get_component::<npc::NpcAi>(&minion_oid)
+            .is_some_and(|ai| ai.intention == npc::NpcIntention::Attack);
+    if is_busy {
+        schedule_orphan_check(world, minion_oid);
+    } else {
+        game_loop::npc::despawn_npc_by_oid(world, minion_oid);
     }
 }
 
@@ -387,10 +446,7 @@ pub(crate) fn add_hate(world: &mut World, npc_oid: i32, attacker_oid: i32, hate:
         return;
     }
     if let Some(aggro) = world.objects.get_component_mut::<npc::AggroList>(&npc_oid) {
-        let entry = aggro.0.entry(attacker_oid).or_insert(npc::AggroInfo {
-            hate: 0.0,
-            damage: 0.0,
-        });
+        let entry = aggro.0.entry(attacker_oid).or_default();
         entry.hate += hate;
     }
     // Java's `MinionList.onAssist` only seeds hate; the minion's own
@@ -401,7 +457,7 @@ pub(crate) fn add_hate(world: &mut World, npc_oid: i32, attacker_oid: i32, hate:
     if world
         .objects
         .get_component::<npc::NpcAi>(&npc_oid)
-        .is_some_and(|ai| ai.intention != npc::NpcIntention::Attack)
+        .is_some_and(|ai| ai.intention != npc::NpcIntention::Attack && !ai.is_retreating())
     {
         super::ai::set_running(world, npc_oid);
         set_attack_intention(world, npc_oid);

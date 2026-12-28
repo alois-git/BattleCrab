@@ -3,13 +3,15 @@
 //!
 //! A monster looks for a way to its target about once a second. When more than
 //! ten searches in a row have failed, the next hit brings it right next to a
-//! player it cannot reach.
+//! player it cannot reach. Ordinary monsters have a simpler rule, from the C4
+//! script `warrior`: [`leave_no_safe_spot`].
 
 use crate::data::npc_data::NpcTemplate;
 use crate::data::zone_data::ZoneKind;
 use crate::game_loop::combat::{self, death};
 use crate::game_loop::helpers::{instance_of, is_dead, is_playable};
 use crate::game_loop::npc::minions::{self, MinionOf, Minions};
+use crate::game_loop::npc::ordinary::is_ordinary_monster;
 use crate::game_loop::npc::{self, ai, bosses::raid_curse, walkers::WalkState};
 use crate::game_loop::servitor;
 use crate::game_loop::skills;
@@ -191,7 +193,7 @@ fn chase_out_of_safe_spot(
     if within_2d(world, npc_oid, top, JUMP_TO_TOP_TARGET_RANGE) {
         jump_onto(world, npc_oid, top);
     } else if jump_onto(world, npc_oid, attacker) {
-        forget_hate_of_everyone(world, npc_oid);
+        ai::forget_hate_of_everyone(world, npc_oid);
         if is_playable(world, attacker) {
             minions::add_hate(world, npc_oid, attacker, hate.max(1.0));
         }
@@ -203,16 +205,6 @@ fn top_target(world: &World, npc_oid: i32) -> Option<i32> {
         .objects
         .get_component::<AggroList>(&npc_oid)
         .and_then(AggroList::most_hated)
-}
-
-/// Keeps the damage that each attacker has done, which decides who gets the
-/// loot.
-fn forget_hate_of_everyone(world: &mut World, npc_oid: i32) {
-    if let Some(aggro) = world.objects.get_component_mut::<AggroList>(&npc_oid) {
-        for info in aggro.0.values_mut() {
-            info.hate = 0.0;
-        }
-    }
 }
 
 fn go_home_and_forget_the_fight(world: &mut World, npc_oid: i32) {
@@ -236,9 +228,37 @@ fn involve_master_of_servitor(world: &mut World, boss: i32, servitor: i32, hate:
     }
 }
 
+/// An ordinary monster that is wounded and cannot reach its target jumps onto
+/// it when the target hits it or one of its clan mates. Wizards do not.
+pub(crate) fn leave_no_safe_spot(world: &mut World, npc_oid: i32, attacker: i32) {
+    if failed_path_searches(world, npc_oid) > MAX_FAILED_PATH_SEARCHES
+        && is_wounded(world, npc_oid)
+        && top_target(world, npc_oid) == Some(attacker)
+        && is_ordinary_monster(world, npc_oid)
+        && !ai::spells::is_wizard(world, npc_oid)
+    {
+        jump_onto(world, npc_oid, attacker);
+    }
+}
+
+fn is_wounded(world: &World, npc_oid: i32) -> bool {
+    world
+        .objects
+        .get_component::<Vitals>(&npc_oid)
+        .is_some_and(|v| !v.dead && v.cur_hp < f64::from(v.max_hp))
+}
+
 /// A wounded monster jumps onto the player it hates most when it sees them cast
-/// a spell from a place it cannot reach. In C4 only one with a leader does.
+/// a spell from a place it cannot reach. Among the raid monsters only one with a
+/// leader does, among the ordinary ones only one without a living leader.
 pub(crate) fn on_spell_seen(world: &mut World, npc_oid: i32, caster: i32) {
+    let leader = world
+        .objects
+        .get_component::<MinionOf>(&npc_oid)
+        .map(|m| m.0);
+    if leader.is_none_or(|leader| is_dead(world, leader)) {
+        leave_no_safe_spot(world, npc_oid, caster);
+    }
     if !world.objects.has_component::<MinionOf>(&npc_oid)
         || failed_path_searches(world, npc_oid) <= MAX_FAILED_PATH_SEARCHES
     {
@@ -246,12 +266,8 @@ pub(crate) fn on_spell_seen(world: &mut World, npc_oid: i32, caster: i32) {
     }
     let is_covered = leaves_no_safe_spots(world, npc_oid)
         || (leader_of_raid_minion(world, npc_oid).is_some() && !is_minion_healer(world, npc_oid));
-    let is_wounded = world
-        .objects
-        .get_component::<Vitals>(&npc_oid)
-        .is_some_and(|v| !v.dead && v.cur_hp < f64::from(v.max_hp));
     if is_covered
-        && is_wounded
+        && is_wounded(world, npc_oid)
         && top_target(world, npc_oid) == Some(caster)
         && !raid_curse::should_curse(world, npc_oid, caster)
     {

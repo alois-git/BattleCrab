@@ -30,6 +30,40 @@ pub enum NpcIntention {
 pub struct AggroInfo {
     pub hate: f64,
     pub damage: f64,
+    /// The first time a monster turns on somebody, the hate gets a boost.
+    pub has_been_target: bool,
+}
+
+/// A skill that a monster has decided to use at its next turn.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct QueuedSkill {
+    pub skill_id: i32,
+    pub level: i32,
+    pub target: i32,
+}
+
+/// What a monster that follows the shared C4 scripts remembers of its life.
+#[derive(Debug, Clone, Copy, Default)]
+pub struct MonsterMemory {
+    /// `None` for an NPC that a test has put together by hand.
+    pub spawned_at_tick: Option<u64>,
+    /// Until then a fresh monster does not pick targets by sight.
+    pub calm_until_tick: Option<u64>,
+    pub next_hate_decay_tick: u64,
+    pub next_far_enemy_check_tick: u64,
+    /// Since when it has been outside its territory, or an idle minion has been
+    /// away from its leader.
+    pub away_since_tick: Option<u64>,
+    pub queued_skill: Option<QueuedSkill>,
+    pub is_retreat_planned: bool,
+    /// Backing off from an attacker. Hits do not stop that walk.
+    pub is_retreating: bool,
+    /// A wizard without mana fights with its weapon from then on.
+    pub has_run_out_of_mana: bool,
+    pub has_used_last_stand_skill: bool,
+    /// When a caster looks whether its target hits back.
+    pub next_target_check_tick: Option<u64>,
+    pub was_hit_by_target: bool,
 }
 
 /// What a script changed in how one NPC looks: CT_0 `setRHandId`,
@@ -206,6 +240,13 @@ pub struct NpcAi {
     pub next_chaos_millis: i64,
     /// How many searches in a row found no way to the target.
     pub failed_path_searches: u32,
+    pub memory: MonsterMemory,
+}
+
+impl NpcAi {
+    pub fn is_retreating(&self) -> bool {
+        self.intention == NpcIntention::MoveTo && self.memory.is_retreating
+    }
 }
 
 impl Default for NpcAi {
@@ -221,6 +262,7 @@ impl Default for NpcAi {
             chaos_time: 0,
             next_chaos_millis: 0,
             failed_path_searches: 0,
+            memory: MonsterMemory::default(),
         }
     }
 }

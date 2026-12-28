@@ -336,6 +336,7 @@ fn eilhalder_walks_at_night_and_vanishes_by_day() {
         model::npc::AggroInfo {
             hate: 100.0,
             damage: 0.0,
+            ..Default::default()
         },
     );
     world.objects.add_components(&oid, aggro);
@@ -423,16 +424,19 @@ fn ragna_commander_picks_named_escort_groups() {
         crate::data::npc_data::MinionHolder {
             npc_id: 22695,
             count: 1,
+            respawn_secs: 0,
             group: "Privates1".into(),
         },
         crate::data::npc_data::MinionHolder {
             npc_id: 22693,
             count: 1,
+            respawn_secs: 0,
             group: "Privates2".into(),
         },
         crate::data::npc_data::MinionHolder {
             npc_id: 22697,
             count: 1,
+            respawn_secs: 0,
             group: "Privates3".into(),
         },
     ];

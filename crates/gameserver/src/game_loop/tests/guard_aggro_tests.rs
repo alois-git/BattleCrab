@@ -169,13 +169,17 @@ fn a_plain_monster_does_not_inherit_the_pk_rule() {
 // ---------------------------------------------------------------------------
 // Faction calls.
 
-/// Put an engaged mob (`ORC_A`) next to a clan-mate and run one think.
-/// `damage` seeds the aggro entry — the "was I actually attacked" gate.
+/// Put an engaged mob (`ORC_A`) next to a clan-mate. Without `damage` it only
+/// hates the player and was never hit.
 fn engaged_pair(world: &mut World, mate_npc_id: i32, mate_x: i32, damage: f64) {
     add_test_npc(world, GUARD_OID, ORC_A_ID, "Monster", 10, 100, 0, 0);
     add_test_npc(world, MATE_OID, mate_npc_id, "Monster", 10, mate_x, 0, 0);
-    add_hate(world, GUARD_OID, PLAYER, 50.0, damage);
-    ai_intention_test(world, GUARD_OID, NpcIntention::Attack);
+    if damage > 0.0 {
+        combat::npc_receive_damage(world, GUARD_OID, PLAYER, damage, false);
+    } else {
+        add_hate(world, GUARD_OID, PLAYER, 50.0, 0.0);
+        ai_intention_test(world, GUARD_OID, NpcIntention::Attack);
+    }
 }
 
 #[test]
@@ -213,7 +217,7 @@ fn attacked_mob_pulls_its_clan_mate_in() {
 fn a_recruited_clan_mate_runs_rather_than_walks() {
     let (mut world, _db, _l) = guard_world();
     let mut out = ingame_caster(&mut world, CID, PLAYER, 0, 0);
-    engaged_pair(&mut world, ORC_B_ID, 200, 100.0);
+    engaged_pair(&mut world, ORC_B_ID, 200, 0.0);
     assert!(
         !world
             .objects
@@ -223,6 +227,7 @@ fn a_recruited_clan_mate_runs_rather_than_walks() {
         "an idle mob starts out walking"
     );
     drain(&mut out);
+    combat::npc_receive_damage(&mut world, GUARD_OID, PLAYER, 100.0, false);
 
     advance_world(&mut world, 20);
 
@@ -334,28 +339,20 @@ fn all_clan_matches_any_faction() {
     );
 }
 
+/// C4 `CLAN_ATTACKED`: also a mate that already fights hears of the hit.
 #[test]
-fn a_clan_mate_already_fighting_is_left_alone() {
-    // "Busy" has to be a *real* state: an Attack intention with no target
-    // resolves straight back to Active on the next think, which would then
-    // accept the call. So the mate is given its own live fight with the same
-    // player, and the assertion is that the call adds no further hate on top.
+fn a_clan_mate_already_fighting_gets_more_hate() {
     let (mut world, _db, _l) = guard_world();
     let _out = ingame_caster(&mut world, CID, PLAYER, 0, 0);
-    engaged_pair(&mut world, ORC_B_ID, 200, 100.0);
+    add_test_npc(&mut world, MATE_OID, ORC_B_ID, "Monster", 10, 200, 0, 0);
     add_hate(&mut world, MATE_OID, PLAYER, 5.0, 10.0);
-    if let Some(ai) = world.objects.get_component_mut::<NpcAi>(&MATE_OID) {
-        ai.intention = NpcIntention::Attack;
-        ai.attack_timeout_tick = u64::MAX;
-    }
+    ai_intention_test(&mut world, MATE_OID, NpcIntention::Attack);
+    add_test_npc(&mut world, GUARD_OID, ORC_A_ID, "Monster", 10, 100, 0, 0);
 
-    advance_world(&mut world, 20);
+    combat::npc_receive_damage(&mut world, GUARD_OID, PLAYER, 100.0, false);
 
-    assert_eq!(
-        hate_on(&world, MATE_OID, PLAYER),
-        5.0,
-        "a clan-mate already in the fight must not have the call's hate stacked on top"
-    );
+    let expected = 5.0 + 100.0 * 30.0 / (10.0 + 7.0);
+    assert!((hate_on(&world, MATE_OID, PLAYER) - expected).abs() < 0.001);
 }
 
 // ---------------------------------------------------------------------------
@@ -371,7 +368,11 @@ fn a_clan_mate_already_fighting_is_left_alone() {
 fn one_shot_kill(world: &mut World, mate_npc_id: i32, mate_x: i32, killer: i32) {
     add_test_npc(world, GUARD_OID, ORC_A_ID, "Monster", 10, 100, 0, 0);
     add_test_npc(world, MATE_OID, mate_npc_id, "Monster", 10, mate_x, 0, 0);
-    crate::game_loop::npc::npc_do_die(world, GUARD_OID, killer);
+    if killer == PLAYER {
+        combat::npc_receive_damage(world, GUARD_OID, killer, 1_000_000.0, false);
+    } else {
+        crate::game_loop::npc::npc_do_die(world, GUARD_OID, killer);
+    }
 }
 
 #[test]

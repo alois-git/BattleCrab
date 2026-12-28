@@ -341,7 +341,8 @@ pub(crate) fn handle_skill_finish(world: &mut World, player_object_id: i32, cast
                 .any(|&t| Some(t) == npc_target || t == witness);
             if relevant {
                 let level = npc::npc_template(world, witness).map_or(1, |tpl| tpl.level);
-                let hate = f64::from(skill.effect_point) * 150.0 / f64::from(level + 7);
+                let hate = f64::from(skill.effect_point) * 150.0 / f64::from(level + 7)
+                    * npc::ai::hit_response::hate_ratio(world, witness, player_object_id);
                 crate::game_loop::npc::minions::add_hate(world, witness, player_object_id, hate);
             }
         }
@@ -436,6 +437,7 @@ pub(crate) fn handle_cast_end(world: &mut World, player_object_id: i32, cast_seq
     // script registered (the Primeval Isle Tyrannosaurus's berserk chains).
     let npc_id = npc::npc_id_of(world, player_object_id);
     if let Some(npc_id) = npc_id {
+        npc::ai::on_npc_cast_finished(world, player_object_id);
         crate::game_loop::quests::notify_spell_finished(
             world,
             player_object_id,

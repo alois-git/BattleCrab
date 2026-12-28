@@ -137,6 +137,7 @@ fn a_dying_stakato_calls_its_privates_on_the_killer() {
     t.minions = vec![crate::data::npc_data::MinionHolder {
         npc_id: 5001,
         count: 2,
+        respawn_secs: 0,
         group: "Privates".into(),
     }];
     w.data.npc_data.insert_for_test(t);

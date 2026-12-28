@@ -371,6 +371,19 @@ pub enum ScheduledTask {
         master_object_id: i32,
         minion_npc_id: i32,
     },
+    /// An NPC decides again, see [`crate::game_loop::npc::ai::answer_attack_soon`].
+    NpcThink {
+        npc_object_id: i32,
+    },
+    /// An archer backs off from the one who hit it from close by.
+    ArcherRetreat {
+        npc_object_id: i32,
+        attacker_object_id: i32,
+    },
+    /// A minion whose leader died leaves unless it is fighting.
+    OrphanedMinionCheck {
+        minion_object_id: i32,
+    },
     /// `ItemsOnGroundManager` cleanup: a dropped ground item auto-destroys after
     /// its lifetime elapses.
     GroundItemDecay {

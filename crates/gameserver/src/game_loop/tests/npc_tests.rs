@@ -596,6 +596,7 @@ fn npc_view_aggro_page_lists_hate_and_damage() {
         AggroInfo {
             hate: 123.0,
             damage: 456.0,
+            ..Default::default()
         },
     );
     // A stale attacker id (logged out / despawned) is Java's "NULL" row.
@@ -604,6 +605,7 @@ fn npc_view_aggro_page_lists_hate_and_damage() {
         AggroInfo {
             hate: 7.0,
             damage: 0.0,
+            ..Default::default()
         },
     );
     world.objects.add_components(&NPC_OID, list);

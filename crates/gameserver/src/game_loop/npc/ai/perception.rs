@@ -4,11 +4,14 @@
 use super::movement_disabled;
 use crate::game_loop::combat;
 use crate::game_loop::combat::target;
-use crate::game_loop::helpers::is_dead;
+use crate::game_loop::helpers::{instance_of, is_dead};
 use crate::game_loop::npc::is_raid_npc;
 use crate::game_loop::npc::npc_template;
+use crate::game_loop::servitor;
 use crate::game_loop::space::position::maybe_position;
 use crate::game_loop::space::position::region_cell_of;
+use crate::game_loop::space::sight::can_see;
+use crate::geo::distance::within_3d;
 use crate::model::components::space::Position;
 use crate::model::components::stats::Vitals;
 use crate::model::npc::AggroList;
@@ -220,21 +223,39 @@ pub(super) fn players_in_range_los(
     out
 }
 
+/// The pets and servitors of the players around, as in [`players_in_range_los`].
+pub(super) fn summons_in_range_los(
+    world: &World,
+    region: (i32, i32),
+    npc_oid: i32,
+    range: f64,
+) -> Vec<i32> {
+    world
+        .players_visible_from(region)
+        .filter_map(|player| servitor::servitor_of(world, player))
+        .filter(|&summon| {
+            !is_dead(world, summon)
+                && within_3d(world, npc_oid, summon, range)
+                && instance_of(world, npc_oid) == instance_of(world, summon)
+                && can_see(world, npc_oid, summon)
+        })
+        .collect()
+}
+
 /// Java `AttackableAI.isAggressiveTowards`, `me instanceof Guard` branch.
 /// Guards seed hate on nearby **PKs** (karma > 0) so the ordinary attack
 /// loop takes over from there.
 ///
-/// The 500 is Java's literal (`GUARD_ATTACK_RANGE` in spirit — the source has
-/// the bare constant with a "Make sure how guards behave towards players"
-/// note beside it), deliberately not the template `aggroRange`.
-const GUARD_AGGRO_RANGE: f64 = 500.0;
+/// Both numbers are those of the C4 script `guard`.
+const GUARD_AGGRO_RANGE: f64 = 450.0;
+const GUARD_HATE_ON_SIGHT: f64 = 1500.0;
 
 pub(super) fn set_hate_for(world: &mut World, npc_oid: i32, in_range: Vec<i32>) {
     if let Some(aggro) = world.objects.get_component_mut::<AggroList>(&npc_oid) {
         for player_oid in in_range {
             let entry = aggro.0.entry(player_oid).or_default();
             if entry.hate == 0.0 {
-                entry.hate = 1.0;
+                entry.hate = GUARD_HATE_ON_SIGHT;
             }
         }
     }

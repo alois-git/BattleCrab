@@ -45,6 +45,7 @@ fn minion_world() -> (World, db::CmdRx, UnboundedReceiver<LoginLinkCommand>) {
         vec![MinionHolder {
             npc_id: MINION_ID,
             count: 3,
+            respawn_secs: 0,
             group: "Privates".into(),
         }],
     ));
@@ -54,6 +55,7 @@ fn minion_world() -> (World, db::CmdRx, UnboundedReceiver<LoginLinkCommand>) {
         vec![MinionHolder {
             npc_id: MINION_ID,
             count: 2,
+            respawn_secs: 0,
             group: "Privates".into(),
         }],
     ));
@@ -72,6 +74,38 @@ fn place_leader(world: &mut World, npc_id: i32) -> i32 {
     add_test_npc(world, LEADER_OID, npc_id, "Monster", 20, 0, 0, 0);
     crate::game_loop::npc::minions::spawn_minions(world, LEADER_OID);
     LEADER_OID
+}
+
+/// A line of the spawn files at the origin. Returns its index.
+fn add_spawn_line(world: &mut World, npc_id: i32, respawn_secs: i32) -> usize {
+    let npc = NpcSpawnDef {
+        npc_id,
+        count: 1,
+        loc: Some(crate::data::spawn_data::FixedLoc {
+            x: 0,
+            y: 0,
+            z: 0,
+            heading: 0,
+        }),
+        respawn_secs,
+        respawn_random_secs: 0,
+        chase_range: 0,
+        db_save: false,
+    };
+    world.data.spawn_data.spawns.push(SpawnTemplate {
+        file: "Test.xml".to_string(),
+        name: None,
+        ai: None,
+        parameters: Default::default(),
+        territories: Vec::new(),
+        groups: vec![SpawnGroup {
+            name: None,
+            spawn_by_default: true,
+            territories: Vec::new(),
+            npcs: vec![npc],
+        }],
+    });
+    world.data.spawn_data.spawns.len() - 1
 }
 
 fn minions_of(world: &mut World, master: i32) -> Vec<i32> {
@@ -301,20 +335,53 @@ fn a_raid_leaders_death_clears_its_escort() {
 }
 
 #[test]
-fn an_ordinary_leaders_death_leaves_its_minions_alive() {
-    // Java's default (`ForceDeleteMinions = False` here): only raids clear.
-    // This is why killing the big mob in a camp doesn't evaporate the camp.
+fn an_ordinary_leaders_escort_leaves_when_it_does_not_fight() {
     let (mut world, _db, _l) = minion_world();
+    let _rx = ingame_player(&mut world, CID, PLAYER, 5000, 0, 0);
     place_leader(&mut world, LEADER_ID);
-    kill(&mut world, LEADER_OID);
+    let fighter = minions_of(&mut world, LEADER_OID)[0];
+    combat::npc_receive_damage(&mut world, fighter, PLAYER, 10.0, true);
 
-    crate::game_loop::npc::minions::on_master_die(&mut world, LEADER_OID);
+    combat::npc_receive_damage(&mut world, LEADER_OID, PLAYER, 5000.0, true);
+    assert_eq!(minions_of(&mut world, LEADER_OID).len(), 3, "C4 checks every 20 s");
+    let idle: Vec<i32> = minions_of(&mut world, LEADER_OID)
+        .into_iter()
+        .filter(|&oid| oid != fighter)
+        .collect();
+    for oid in idle {
+        ai::set_active(&mut world, oid);
+    }
 
+    advance_ticks(&mut world, 200);
     assert_eq!(
-        minions_of(&mut world, LEADER_OID).len(),
-        3,
-        "a plain leader's minions outlive it"
+        minions_of(&mut world, LEADER_OID),
+        vec![fighter],
+        "only the one that fights stays"
     );
+
+    ai::set_active(&mut world, fighter);
+    advance_ticks(&mut world, 200);
+    assert!(minions_of(&mut world, LEADER_OID).is_empty());
+}
+
+#[test]
+fn killing_only_the_leader_does_not_pile_up_escorts() {
+    let (mut world, _db, _l) = minion_world();
+    let _rx = ingame_player(&mut world, CID, PLAYER, 5000, 0, 0);
+    let spawn_idx = add_spawn_line(&mut world, LEADER_ID, 45);
+    game_loop::npc::spawn_one(&mut world, spawn_idx, 0, 0).expect("the leader");
+
+    for _ in 0..3 {
+        let leader = npcs_of(&mut world, LEADER_ID)[0];
+        combat::npc_receive_damage(&mut world, leader, PLAYER, 5000.0, true);
+        for oid in npcs_of(&mut world, MINION_ID) {
+            ai::set_active(&mut world, oid);
+        }
+        advance_ticks(&mut world, 600);
+    }
+
+    assert_eq!(npcs_of(&mut world, LEADER_ID).len(), 1);
+    assert_eq!(npcs_of(&mut world, MINION_ID).len(), 3);
 }
 
 #[test]

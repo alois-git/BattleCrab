@@ -4588,9 +4588,9 @@
 			<param name="MoveAroundSocial1" value="80" />
 			<param name="MoveAroundSocial2" value="98" />
 			<minions name="Privates">
-				<npc id="22164" count="1" respawnTime="2" weightPoint="1" />
-				<npc id="22165" count="1" respawnTime="1" weightPoint="1" />
-				<npc id="22166" count="1" respawnTime="2" weightPoint="1" />
+				<npc id="22164" count="1" respawnTime="0" weightPoint="1" />
+				<npc id="22165" count="1" respawnTime="0" weightPoint="1" />
+				<npc id="22166" count="1" respawnTime="0" weightPoint="1" />
 			</minions>
 			<param name="SpecialDDMagicUse" value="30" />
 			<skill name="SpecialAttack" id="4641" level="10" /> <!-- NPC Super Strike -->

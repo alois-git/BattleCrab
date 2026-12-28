@@ -60,6 +60,15 @@ impl NpcAiSkills {
         self.buckets.is_empty()
     }
 
+    pub fn remove(&mut self, skills: &[(i32, i32)]) {
+        if skills.is_empty() {
+            return;
+        }
+        for bucket in self.buckets.values_mut() {
+            bucket.retain(|skill| !skills.contains(skill));
+        }
+    }
+
     fn push(&mut self, scope: AiSkillScope, skill: (i32, i32)) {
         self.buckets.entry(scope).or_default().push(skill);
     }

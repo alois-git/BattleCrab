@@ -586,7 +586,7 @@ rule is used instead (scripts `raid_boss_standard`, `raid_boss_party`,
   Antharas, Baium, Valakas and Zaken do it.
 - **No safe spots** follows C4, for every `RaidBoss` except Benom and Master
   Anays, which have another script there, and for their minions. CT_0 has none
-  of this:
+  of this. Ordinary monsters have a simpler rule, see "Combat review 6: monsters":
   - A boss that is hit after more than 10 path searches in a row that found no
     way (about 8 seconds) teleports onto the attacker. C4 first teleports it onto
     its top target and at once again onto the attacker. It keeps its hate.
@@ -1415,3 +1415,80 @@ at creation when the account has no character yet, loaded into `Player.newbie`.
 retail False) or the flag; it gates the quests' beginner shots and the newbie
 buffer (`SupportMagicNovice.htm`). The rest of CT_0 `SupportMagic` (per-level
 buff ranges) is not re-ported yet.
+
+## Combat review 6: monsters
+
+CT_0 has one AI for all monsters. These rules follow the C4 AI scripts instead
+(`ai.obj`: `warrior*`, `wizard*`, `party_leader*`, `party_private*`, `guard*`).
+They hold for **ordinary monsters** (`npc/ordinary.rs`): type `Monster`, no raid
+minion, no servitor, no monster of a GM group, of the Festival of Darkness, of a
+grand boss (29000 to 29999) or of a siege (35000 to 35999), and none whose AI a
+script has switched off. Raid bosses, their minions and all others keep their
+rules.
+
+- **Escorts** of a dead ordinary leader leave at the next 20-second check at
+  which they do not fight. CT_0 leaves them for ever.
+- **The two-minute limit of a fight** starts again with every swing and cast of
+  the monster. In CT_0 a long fight ended in full HP and no damage list. This
+  one holds for every NPC, raid bosses included.
+- **Summons** are attacked on sight like their masters. A monster that kills a
+  summon gets 500 hate for its master.
+- **Archers** back off two seconds after each hit from closer than 100, and
+  shoot from 1100. The step of 120 units is that of aCis; the length in C4 is
+  not known. CT_0 has a random step back and 850.
+- **Escorts follow** within 200 of the leader and take over its walk or run. One
+  that is lost for two minutes is teleported to it. In C4 the limit is the
+  territory; here it is 1000 units.
+- **More hate** for a race, class or class group (`SetHateRace`,
+  `SetHateOccupation`, `SetHateGroup`), also for hits on others and for support
+  skills.
+- **A hit wakes** an idle monster on the next tick, not at its next one-second
+  turn.
+- **Wizards** (both `W_LongRangeDDMagic` and `W_ShortRangeDDMagic`) cast without
+  a pause: the long spell beyond 100 units, else the short one. Without MP they
+  fight hand to hand for the rest of their life, and while silenced as long as
+  that lasts. Every ten seconds they forget everybody more than 1000 units away.
+  C4 also uses the short spell in 20 % of the answers to a hit from
+  far away; this is left out. NPCs 22000 to 22999 keep the CT_0 skill choice.
+- **Clan help**: every hit gives the clan mates in range 30 % of the hate of a
+  hit, also when they already fight, without a wall check. A monster helps from
+  its eighth second on. The minions of a living leader do not. CT_0 makes one
+  call per think and only idle mates listen.
+- **Chase limits**: a target more than 2000 units away or 500 higher or lower is
+  dropped. After 90 seconds of fight outside the territory the monster forgets
+  everything and is teleported home with the HP it has. Spawn lines without a
+  territory count 1000 units around the spawn point.
+- **Changing target**: the first attack on a target adds 300 hate once
+  (`Attack_BoostValue`), and every hate loses 6.6 per 5 seconds
+  (`Attack_DecayRatio`). Sight gives 200 hate instead of 1.
+- **No safe spots** for ordinary monsters either: after more than 10 failed path
+  searches a wounded monster jumps onto its top target when that target hits it
+  or a clan mate, or casts a spell. Wizards do not.
+- **Packs**: a hit on one member gives all others `damage² / (level + 7) × 10`
+  hate, ten times that when the leader is hit.
+- **`ShoutTarget`**: a leader sends its escort after a player below 40 % HP, and
+  5 % of the hits by its target make monsters within 300 units join.
+- **Skills as answers to hits** (33 %, `PhysicalSpecial`, `DDMagic`, `DeBuff`,
+  `SelfRangeDDMagic`, `MagicHeal`) replace the CT_0 dice roll each second. A
+  leader uses its special attack once, below 20 % HP. Casters also try every 5
+  seconds against a target that does not hit back.
+- **A fresh monster** picks nobody by sight for 3 to 7 seconds
+  (`SetAggressiveTime`), and later only inside its territory. Our line-of-sight
+  check stays, although C4 has none (user decision).
+- **Guards**: 2000 hate for each hit, 1500 for a chaotic player in sight at 450
+  units, boost 500. A standing guard returns to its exact place.
+- **Data**: 20118, 20217, 20367, 20751, 20939, 21036, 21408 and 21409 attack on
+  sight, 21400 and 21424 do not.
+- **Script parameters**: `HalfAggressive`, `RandomAggressive`, `AttackLowHP` and
+  `SetCurse` work. Missing: `IsVs` (the duelling 21104, 21105, 21107), the
+  monsters that run to their clan when they are weak (the flight points of C4
+  are not in our data), and the buffs of the six `party_private_priest`.
+- **Damage over time** on an NPC counts for the reward but gives no hate, wakes
+  nobody, calls no pack or clan and does not renew the fight timer. This holds
+  for every NPC. In CT_0 each tick is a hit. The landing of the poison keeps its
+  hate.
+- **A dead escort member** comes back to its living ordinary leader after its
+  `respawnTime`; 0 means never. CT_0 reads this value for nobody. Times changed
+  to those of C4 and aCis: Tanukia, Roko and Murtika 20 seconds, the four Fairy
+  Trees 22, Talakin, Pytan and Sairon 0. Triol's High Priest (22163) had 1 and 2
+  seconds and has 0 as in aCis; C4 has 30 seconds for another escort.

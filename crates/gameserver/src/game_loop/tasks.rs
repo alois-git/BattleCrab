@@ -323,6 +323,18 @@ pub(crate) fn apply_due_tasks(world: &mut World) {
             } => {
                 minions::handle_minion_respawn(world, master_object_id, minion_npc_id);
             }
+            ScheduledTask::NpcThink { npc_object_id } => {
+                ai::think_now(world, npc_object_id);
+            }
+            ScheduledTask::ArcherRetreat {
+                npc_object_id,
+                attacker_object_id,
+            } => {
+                ai::archer::handle_retreat(world, npc_object_id, attacker_object_id);
+            }
+            ScheduledTask::OrphanedMinionCheck { minion_object_id } => {
+                minions::handle_orphan_check(world, minion_object_id);
+            }
             ScheduledTask::NpcDecay { npc_object_id } => {
                 npc::handle_npc_decay(world, npc_object_id);
             }

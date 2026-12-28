@@ -41,6 +41,8 @@ pub struct MinionHolder {
     pub npc_id: i32,
     /// How many of this minion the leader keeps alive at once.
     pub count: i32,
+    /// How long after its death it comes back to a living leader. 0 is never.
+    pub respawn_secs: i32,
     /// The `<minions name="…">` group this row belongs to. Almost every
     /// leader uses the default `"Privates"` (the group Java's generic
     /// `Monster.onSpawn` escort spawns); the named variants
@@ -777,6 +779,7 @@ fn parse_file(path: &std::path::Path, out: &mut HashMap<i32, NpcTemplate>) {
                     t.minions.push(MinionHolder {
                         npc_id: id,
                         count: attr_i32(&e, "count").unwrap_or(1),
+                        respawn_secs: attr_i32(&e, "respawnTime").unwrap_or(0),
                         group: minion_group.clone(),
                     });
                 }

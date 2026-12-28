@@ -1912,7 +1912,7 @@
 		<shots shotChance="30" spiritChance="30" />
 		<exCrtEffect>false</exCrtEffect>
 		<sNpcPropHpRate>0.5</sNpcPropHpRate>
-		<ai aggroRange="1000" clanHelpRange="300" isAggressive="false">
+		<ai aggroRange="1000" clanHelpRange="300">
 			<clanList>
 				<clan>SILENOS</clan>
 			</clanList>
@@ -5786,8 +5786,8 @@
 			<param name="MoveAroundSocial1" value="50" />
 			<param name="MoveAroundSocial2" value="50" />
 			<minions name="Privates">
-				<npc id="20987" count="2" respawnTime="120" weightPoint="1" /> <!-- Sairon's Doll -->
-				<npc id="20988" count="2" respawnTime="120" weightPoint="1" /> <!-- Sairon's Puppet -->
+				<npc id="20987" count="2" respawnTime="0" weightPoint="1" /> <!-- Sairon's Doll -->
+				<npc id="20988" count="2" respawnTime="0" weightPoint="1" /> <!-- Sairon's Puppet -->
 			</minions>
 			<param name="SoulShot" value="100" />
 			<param name="SoulShotRate" value="10" />
@@ -6167,8 +6167,8 @@
 			<param name="MoveAroundSocial1" value="90" />
 			<param name="MoveAroundSocial2" value="70" />
 			<minions name="Privates">
-				<npc id="20992" count="1" max="2" respawnTime="1200" weightPoint="1" />
-				<npc id="20993" count="1" max="2" respawnTime="1200" weightPoint="1" />
+				<npc id="20992" count="2" respawnTime="1200" weightPoint="1" />
+				<npc id="20993" count="3" respawnTime="1200" weightPoint="1" />
 			</minions>
 			<param name="SoulShot" value="100" />
 			<param name="SoulShotRate" value="10" />
