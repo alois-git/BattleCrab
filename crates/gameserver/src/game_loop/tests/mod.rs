@@ -72,6 +72,7 @@ mod boats_tests;
 mod boss_respawn_tests;
 mod boss_zone_tests;
 mod buff_instance_tests;
+mod buff_rules_tests;
 mod bypass_verb_case_tests;
 mod castle_court_magician_tests;
 mod cast_interruption_tests;

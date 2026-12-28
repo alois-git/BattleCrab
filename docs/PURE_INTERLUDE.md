@@ -844,7 +844,7 @@ against a transcription of the CT_0 source.
   refused); the port used to replace an NPC's buff by skill id only.
 - **A displaced buff is removed in full** — the buff a new one replaces (same
   abnormal type, or the same skill recast) and the oldest buff pushed out by
-  a full `MaxBuffAmount`/`MaxDanceAmount` pool go through the full removal
+  a full `MaxBuffAmount` pool go through the full removal
   before the new buff starts, as in CT_0 `EffectList.addActive` → `remove`:
   their `onExit` (defence/attack traits, Grow, skill rates…) and END-scope
   skills run. The port used to drop the row only, so those side effects

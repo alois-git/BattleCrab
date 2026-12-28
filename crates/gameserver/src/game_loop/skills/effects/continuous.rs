@@ -214,11 +214,15 @@ pub(crate) fn apply_continuous_effects(
     // `EffectList.addActive` refuses a buff whose slot holder outranks it
     // before any of its `onStart` work runs, so check it before the side
     // effects below; the landing itself re-applies the same rule.
-    let outranked = world
+    let max_held = crate::model::player_buffs::max_held_buffs(
+        &world.data,
+        world.objects.get_component::<StatModifiers>(&target_oid),
+    );
+    let refused = world
         .objects
         .get_component::<Buffs>(&target_oid)
         .is_some_and(|b| b.refuses(skill) || debuff_holds_out(world, b, skill));
-    if outranked {
+    if refused {
         return false;
     }
     // `EffectList.addActive` then removes what the buff pushes out, its slot
@@ -226,20 +230,10 @@ pub(crate) fn apply_continuous_effects(
     // `onExit` (traits, Grow, skill rates…) and END-scope skills run before
     // this buff's `onStart`. Landing them by dropping the row instead left
     // those side effects on the bearer for good.
-    let pool_cap = if crate::game_loop::combat::is_npc_oid(target_oid) {
-        None
-    } else {
-        world
-            .objects
-            .get_component::<StatModifiers>(&target_oid)
-            .and_then(|mods| {
-                crate::model::player_buffs::buff_pool_cap(&world.data, mods, skill.buff_slot())
-            })
-    };
     let displaced = world
         .objects
         .get_component::<Buffs>(&target_oid)
-        .map(|b| b.displaced_by(skill.id, &skill.abnormal_type, skill.buff_slot(), pool_cap))
+        .map(|b| b.displaced_by(skill.id, &skill.abnormal_type, skill.buff_slot(), max_held))
         .unwrap_or_default();
     for skill_id in displaced {
         handle_buff_expire(world, target_oid, skill_id);

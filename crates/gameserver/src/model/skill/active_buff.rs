@@ -17,8 +17,7 @@ pub struct ActiveBuff {
     /// Java `Skill.getAbnormalLevel()` — decides which of two same-type buffs
     /// wins (the higher level overrides; a lower one is refused).
     pub abnormal_level: i32,
-    /// Which slot pool this occupies for the count caps (`MaxBuffAmount` /
-    /// `MaxDanceAmount`); debuffs/toggles/passives are `Uncapped`.
+    /// Whether it takes one of the `MaxBuffAmount` places.
     pub slot: BuffSlot,
     /// Absolute tick the buff expires at (for `AbnormalStatusUpdate`'s
     /// remaining-time field).

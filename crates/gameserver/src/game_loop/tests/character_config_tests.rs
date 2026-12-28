@@ -532,7 +532,6 @@ fn the_interruption_keys_parse_to_the_shipped_values() {
     assert!(!c.fake_death_untarget);
     assert_eq!(c.player_fake_death_up_protection, 5);
     assert_eq!(c.effect_tick_ratio_ms, 666);
-    assert_eq!(c.triggered_buffs_max_amount, 12);
 }
 
 /// `Formulas.calcAtkBreak` starts at `init = 0` and returns `false` when it

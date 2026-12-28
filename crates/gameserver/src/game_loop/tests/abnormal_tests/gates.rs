@@ -180,8 +180,7 @@ fn irreplacable_buffs_survive_death_like_stay_after_death_ones() {
 }
 
 /// G34 S4 sub-slice 5 — `EnlargeAbnormalSlot` (Divine Inspiration 1405) raises
-/// the **good-buff** slot cap, and only that pool: Java's `setMaxBuffCount` is
-/// read by `EffectList` for buffs, never for dances.
+/// the shared cap of buffs, songs and dances.
 ///
 /// Modelled as a `Stat` rather than Java's setter on purpose — `apply_buff`
 /// rebuilds `StatModifiers` from the surviving buffs on every change, so the

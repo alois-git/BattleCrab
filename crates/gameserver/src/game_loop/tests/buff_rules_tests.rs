@@ -1,0 +1,251 @@
+//! The C4 rules for landing, removing and counting effects, on the real skills.
+
+use super::*;
+use crate::game_loop::skills::effects::{apply_skill_effects, restore_persisted_buffs};
+use crate::model::ShotType;
+use crate::model::skill::effect_flag;
+
+const CASTER: i32 = 3001;
+const TARGET: i32 = 3002;
+const MIGHT: (i32, i32) = (1068, 3);
+const SHIELD: (i32, i32) = (1040, 3);
+const HASTE: (i32, i32) = (1086, 2);
+const WIND_WALK: (i32, i32) = (1204, 2);
+const DANCE_OF_THE_WARRIOR: (i32, i32) = (271, 1);
+const POISON: (i32, i32) = (129, 5);
+const SLEEP: (i32, i32) = (1069, 42);
+const GREATER_HEAL: (i32, i32) = (1217, 33);
+const CANCELLATION: (i32, i32) = (1056, 12);
+const WARRIOR_BANE: (i32, i32) = (1350, 1);
+const GREATER_HEALING_POTION: (i32, i32) = (2037, 1);
+const ATTEMPTS: usize = 400;
+
+/// Two level 76 players on the real game data.
+fn real_world() -> World {
+    let (mut world, ..) = combat_test_world();
+    world.data = dist::game_data_owned();
+    for (client_id, oid, x) in [(1, CASTER, 0), (2, TARGET, 50)] {
+        let _rx = ingame_caster(&mut world, client_id, oid, x, 0);
+        set_level(&mut world, oid, 76);
+    }
+    world
+}
+
+fn use_on(world: &mut World, target: i32, (id, level): (i32, i32)) {
+    let skill = skill_by_id(world, id, level).unwrap_or_else(|| panic!("skill {id} {level}"));
+    apply_skill_effects(world, CASTER, target, &skill);
+}
+
+fn holds(world: &World, oid: i32, (id, _): (i32, i32)) -> bool {
+    live_buffs(world, oid).contains(&id)
+}
+
+/// The share of attempts, in percent, after which `gone` is no longer held.
+fn removal_percent(
+    world: &mut World,
+    dispel: (i32, i32),
+    held: (i32, i32),
+) -> f64 {
+    let mut removed = 0;
+    for _ in 0..ATTEMPTS {
+        use_on(world, TARGET, held);
+        assert!(holds(world, TARGET, held));
+        use_on(world, TARGET, dispel);
+        removed += usize::from(!holds(world, TARGET, held));
+    }
+    removed as f64 * 100.0 / ATTEMPTS as f64
+}
+
+fn assert_near(actual: f64, expected: f64, what: &str) {
+    assert!((actual - expected).abs() < 9.0, "{what}: {actual} %, expected {expected} %");
+}
+
+#[test]
+fn a_debuff_enchanted_to_plus_30_chance_can_be_resisted() {
+    let mut world = real_world();
+    let enchanted_sleep = (100..=300)
+        .filter_map(|sub_level| {
+            world.data.skill_data.get_enchanted(SLEEP.0, SLEEP.1, sub_level).cloned()
+        })
+        .find(|skill| skill.activate_rate > 99)
+        .expect("Sleep has a +30 Chance enchant");
+
+    // `apply_skill_effects` rolls several times; every roll here is a 99.
+    world.force_rolls([99; 20]);
+    apply_skill_effects(&mut world, CASTER, TARGET, &enchanted_sleep);
+
+    assert!(!holds(&world, TARGET, SLEEP), "95 % at most");
+}
+
+#[test]
+fn a_spiritshot_helps_a_debuff_to_land() {
+    let landed_percent = |shot: Option<ShotType>| {
+        let mut world = real_world();
+        if let Some(shot) = shot {
+            world.objects.get_component_mut::<Player>(&CASTER).unwrap().charge_shot(shot);
+        }
+        let landed = (0..ATTEMPTS)
+            .filter(|_| {
+                // Keeps the chance far from its 95 % limit. The stats are
+                // computed again at every landing.
+                let target_stats = world.objects.get_component_mut::<CombatStats>(&TARGET);
+                target_stats.unwrap().m_def = 400.0;
+                let caster_stats = world.objects.get_component_mut::<CombatStats>(&CASTER);
+                caster_stats.unwrap().m_atk = 200.0;
+                use_on(&mut world, TARGET, SLEEP);
+                let landed = holds(&world, TARGET, SLEEP);
+                effects::handle_buff_expire(&mut world, TARGET, SLEEP.0);
+                landed
+            })
+            .count();
+        landed as f64 * 100.0 / ATTEMPTS as f64
+    };
+
+    let without = landed_percent(None);
+    assert!(without > 10.0 && without < 47.0, "{without} % without a shot");
+    assert_near(landed_percent(Some(ShotType::Spiritshots)), without * 2f64.sqrt(), "spiritshot");
+    assert_near(landed_percent(Some(ShotType::BlessedSpiritshots)), without * 2.0, "blessed");
+}
+
+#[test]
+fn a_magic_critical_adds_nothing_to_a_poison() {
+    let mut world = real_world();
+    let hp_before = hp_of(&world, TARGET);
+
+    // Zero wins every roll: the poison lands and the magic critical too.
+    world.force_rolls([0; 20]);
+    use_on(&mut world, TARGET, POISON);
+
+    assert!(holds(&world, TARGET, POISON));
+    assert_eq!(hp_of(&world, TARGET), hp_before);
+}
+
+#[test]
+fn a_heal_does_nothing_on_a_dead_or_invulnerable_player() {
+    let mut world = real_world();
+    let set_hp = |world: &mut World, dead: bool| {
+        let vitals = world.objects.get_component_mut::<Vitals>(&TARGET).unwrap();
+        vitals.cur_hp = if dead { 0.0 } else { 1.0 };
+        vitals.dead = dead;
+    };
+
+    set_hp(&mut world, false);
+    use_on(&mut world, TARGET, GREATER_HEAL);
+    assert!(hp_of(&world, TARGET) > 1.0, "a plain target is healed");
+
+    set_hp(&mut world, true);
+    use_on(&mut world, TARGET, GREATER_HEAL);
+    assert_eq!(hp_of(&world, TARGET), 0.0, "a corpse is not");
+
+    set_hp(&mut world, false);
+    give_flag_buff(&mut world, TARGET, 1418, effect_flag::HP_BLOCK);
+    use_on(&mut world, TARGET, GREATER_HEAL);
+    assert_eq!(hp_of(&world, TARGET), 1.0, "nor is a player under Celestial Shield");
+}
+
+#[test]
+fn cancellation_follows_the_level_gap_and_the_duration() {
+    let mut world = real_world();
+    let chance_against = |world: &World, held: (i32, i32)| {
+        let cancel = skill_by_id(world, CANCELLATION.0, CANCELLATION.1).unwrap();
+        let buff = skill_by_id(world, held.0, held.1).unwrap();
+        let rate = 5;
+        f64::from((cancel.magic_level - buff.magic_level) * 2 + rate + buff.abnormal_time / 120)
+            .clamp(25.0, 75.0)
+    };
+    for held in [MIGHT, HASTE, DANCE_OF_THE_WARRIOR] {
+        let expected = chance_against(&world, held);
+        let actual = removal_percent(&mut world, CANCELLATION, held);
+        assert_near(actual, expected, &format!("Cancellation on {held:?}"));
+    }
+}
+
+#[test]
+fn a_bane_follows_the_level_gap_and_the_duration() {
+    let mut world = real_world();
+    let bane = skill_by_id(&world, WARRIOR_BANE.0, WARRIOR_BANE.1).unwrap();
+    let haste = skill_by_id(&world, HASTE.0, HASTE.1).unwrap();
+    let rate = 80;
+    let expected =
+        f64::from((bane.magic_level - haste.magic_level) * 2 + rate + haste.abnormal_time / 120)
+            .clamp(40.0, 95.0);
+
+    let actual = removal_percent(&mut world, WARRIOR_BANE, HASTE);
+
+    assert_near(actual, expected, "Warrior Bane on Haste");
+}
+
+#[test]
+fn debuffs_come_back_after_a_reconnection() {
+    let mut world = real_world();
+    world.force_rolls([0; 20]);
+    use_on(&mut world, TARGET, SLEEP);
+    world.clear_forced_rolls();
+    assert!(holds(&world, TARGET, SLEEP));
+    let saved = build_save_data(&world, TARGET).expect("save data").skill_buffs;
+    assert_eq!(saved.len(), 1);
+
+    const RETURNED: i32 = 3003;
+    let _rx = ingame_caster(&mut world, 3, RETURNED, 0, 0);
+    // Every landing roll would fail.
+    world.force_rolls([99; 20]);
+    restore_persisted_buffs(&mut world, RETURNED, &saved);
+
+    assert!(holds(&world, RETURNED, SLEEP));
+}
+
+/// Four places instead of twenty, to keep the tests short.
+fn world_with_few_places(places: i32) -> World {
+    let mut world = real_world();
+    world.data.combat_caps.max_buff_count = places;
+    world
+}
+
+/// Lands a real debuff whatever its chance.
+fn curse(world: &mut World, target: i32, debuff: (i32, i32)) {
+    world.force_rolls([0; 20]);
+    use_on(world, target, debuff);
+    world.clear_forced_rolls();
+    assert!(holds(world, target, debuff));
+}
+
+#[test]
+fn buffs_and_dances_share_the_places_and_debuffs_take_none() {
+    let mut world = world_with_few_places(2);
+    use_on(&mut world, TARGET, MIGHT);
+    curse(&mut world, TARGET, POISON);
+    use_on(&mut world, TARGET, DANCE_OF_THE_WARRIOR);
+    assert_eq!(live_buffs(&world, TARGET), [MIGHT.0, POISON.0, DANCE_OF_THE_WARRIOR.0]);
+
+    use_on(&mut world, TARGET, SHIELD);
+    assert_eq!(live_buffs(&world, TARGET), [POISON.0, DANCE_OF_THE_WARRIOR.0, SHIELD.0]);
+
+    curse(&mut world, TARGET, SLEEP);
+    assert_eq!(
+        live_buffs(&world, TARGET),
+        [POISON.0, DANCE_OF_THE_WARRIOR.0, SHIELD.0, SLEEP.0],
+        "a debuff pushes nothing out"
+    );
+
+    use_on(&mut world, TARGET, HASTE);
+    assert_eq!(live_buffs(&world, TARGET), [POISON.0, SHIELD.0, SLEEP.0, HASTE.0]);
+}
+
+#[test]
+fn a_healing_potion_takes_no_place() {
+    let mut world = world_with_few_places(1);
+    use_on(&mut world, TARGET, MIGHT);
+    use_on(&mut world, TARGET, GREATER_HEALING_POTION);
+    assert_eq!(live_buffs(&world, TARGET), [MIGHT.0, GREATER_HEALING_POTION.0]);
+}
+
+#[test]
+fn monsters_have_the_same_places() {
+    let mut world = world_with_few_places(2);
+    let monster = NPC_OID;
+    add_test_npc(&mut world, monster, 40001, "Monster", 76, 100, 0, 0);
+    for buff in [MIGHT, SHIELD, HASTE] {
+        use_on(&mut world, monster, buff);
+    }
+    assert_eq!(live_buffs(&world, monster), [SHIELD.0, HASTE.0]);
+}

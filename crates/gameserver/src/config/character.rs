@@ -288,15 +288,11 @@ pub struct CharacterConfig {
     /// Classic's `MaxEquipableItemGrade`, not a CT_0 key: always `EVENT`
     /// (no filtering) outside tests.
     pub max_equipable_item_grade: crate::data::item_data::kinds::CrystalType,
-    /// `MaxBuffAmount`: the good-buff slot cap (Java `Config.BUFFS_MAX_AMOUNT` →
-    /// `getMaxBuffCount`; 24 on this dist). When exceeded the oldest buff is
-    /// dropped (`EffectList.addActive`).
+    /// `MaxBuffAmount` (20): how many buffs, songs and dances a creature can
+    /// hold in all. The oldest one leaves when a new one does not fit.
     pub max_buff_count: i32,
     /// `MaxSubclass` (5) — how many subclass slots a character may hold.
     pub max_subclass: i32,
-    /// `MaxDanceAmount`: the dance/song slot cap (Java `DANCES_MAX_AMOUNT`; 12
-    /// on this dist). Dances/songs are counted separately from buffs.
-    pub max_dance_count: i32,
     /// `DanceConsumeAdditionalMP` (Java `DANCE_CONSUME_ADDITIONAL_MP`): each
     /// dance already running adds `ceil(mpConsume / 2)` to the next dance's MP
     /// cost. **True** on CT_0; `CreatureStat.getMpConsume` reads the flag.
@@ -499,12 +495,6 @@ pub struct CharacterConfig {
     /// `ticks="N"` effect fires every `N × ratio` ms and each tick is worth
     /// `power × N × ratio / 1000` (`AbstractEffect.getTicksMultiplier`).
     pub effect_tick_ratio_ms: i64,
-    /// `MaxTriggeredBuffAmount` — `EffectList.isLimitExceeded`'s cap on
-    /// concurrently active **trigger** buffs. Parsed and not wired: the port's
-    /// buff list does not classify a buff as `SkillBuffType.TRIGGER`, so there
-    /// is no separate count to cap. Wiring it means adding that
-    /// classification first.
-    pub triggered_buffs_max_amount: i32,
 
     // --- Cooldowns and what survives a session ----------------------------
     /// Classic `ArmorSetEquipActiveSkillReuse` (ms) — a reuse stamped on an
@@ -746,9 +736,8 @@ impl Default for CharacterConfig {
             max_num_of_clans_in_ally: 3,
             clan_members_for_war: 15,
             max_equipable_item_grade: crate::data::item_data::kinds::CrystalType::S,
-            max_buff_count: 24,
+            max_buff_count: 20,
             max_subclass: 5,
-            max_dance_count: 12,
             dance_consume_additional_mp: true,
             store_skill_cooltime: true,
             alt_store_dances: false,
@@ -798,7 +787,6 @@ impl Default for CharacterConfig {
             fake_death_untarget: false,
             player_fake_death_up_protection: 0,
             effect_tick_ratio_ms: 666,
-            triggered_buffs_max_amount: 12,
             armor_set_equip_active_skill_reuse_ms: 60_000,
             enable_modify_skill_reuse: false,
             skill_reuse_list: HashMap::new(),
@@ -1079,7 +1067,6 @@ impl CharacterConfig {
             max_equipable_item_grade: crate::data::item_data::kinds::CrystalType::Event,
             max_buff_count: p.get_int("MaxBuffAmount", 20),
             max_subclass: p.get_int("MaxSubclass", 3),
-            max_dance_count: p.get_int("MaxDanceAmount", 12),
             dance_consume_additional_mp: p
                 .get_bool("DanceConsumeAdditionalMP", d.dance_consume_additional_mp),
             store_skill_cooltime: p.get_bool("StoreSkillCooltime", d.store_skill_cooltime),
@@ -1198,8 +1185,6 @@ impl CharacterConfig {
                 "PlayerFakeDeathUpProtection",
                 5),
             effect_tick_ratio_ms: p.get_long("EffectTickRatio", d.effect_tick_ratio_ms),
-            triggered_buffs_max_amount: p
-                .get_int("MaxTriggeredBuffAmount", d.triggered_buffs_max_amount),
             // Not a CT_0 key: CT_0 armor sets put no reuse on equip.
             armor_set_equip_active_skill_reuse_ms: 0,
             enable_modify_skill_reuse: p
