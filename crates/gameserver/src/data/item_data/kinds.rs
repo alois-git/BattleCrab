@@ -352,6 +352,12 @@ pub enum ItemHandler {
     /// `handlers/itemhandlers/SevenSignsRecord` — the Record of Seven Signs
     /// (5707): opens the Seven Signs record window.
     SevenSignsRecord,
+    /// `handlers/itemhandlers/Harvester` (5125): takes the crop from the corpse
+    /// of a monster that was sown.
+    Harvester,
+    /// `handlers/itemhandlers/BeastSpice`: Golden Spice (6643) and Crystal
+    /// Spice (6644), the food of the beasts on the Beast Farm.
+    BeastSpice,
 }
 
 impl ItemHandler {

@@ -111,7 +111,7 @@ pub struct CastState {
 /// → `maybeMoveToPawn` → `Player.doInteract` re-dispatching `onAction`.
 /// `PickUp` walks to a ground item and lifts it once inside reach —
 /// `PlayerAI.thinkPickUp` → `maybeMoveToPawn(target, 36)` →
-/// `Player.doPickupItem`. All four are driven from the combat tick system and
+/// `Player.doPickupItem`. All of them are driven from the combat tick system and
 /// cleared by the same cancel paths.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum PlayerIntent {
@@ -122,6 +122,13 @@ pub enum PlayerIntent {
         skill_id: i32,
         ctrl: bool,
         shift: bool,
+        target_object_id: i32,
+    },
+    /// `Cast` for a skill that belongs to an item, such as the Harvester.
+    CastItemSkill {
+        skill_id: i32,
+        skill_level: i32,
+        item_object_id: i32,
         target_object_id: i32,
     },
     Interact {

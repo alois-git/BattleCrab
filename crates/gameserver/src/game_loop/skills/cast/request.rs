@@ -142,6 +142,13 @@ pub(crate) fn use_magic(
     use_magic_on(world, client_id, object_id, magic_id, ctrl, shift, None);
 }
 
+/// What the player clicked to start a cast.
+#[derive(Clone, Copy)]
+enum CastSource {
+    KnownSkill { ctrl: bool, shift: bool },
+    Item { item_object_id: i32 },
+}
+
 /// `use_magic` with an optional pre-resolved target: the walk-to-cast think
 /// (`player_cast_think`) re-enters here with the intent's snapshotted target
 /// so a mid-walk re-target can't redirect the cast; everything else about the
@@ -155,19 +162,7 @@ pub(crate) fn use_magic_on(
     shift: bool,
     forced_target: Option<i32>,
 ) {
-    use server_packets::sm_ids;
-
-    // The dead can't cast (`checkUseConditions` → `isDead`).
-    if helpers::is_dead(world, object_id) {
-        helpers::send_action_failed(world, client_id);
-        return;
-    }
-    // `Creature.isAllSkillsDisabled()` — `_allSkillsDisabled ||
-    // hasBlockActions()`: no casting while stunned/asleep/paralyzed, or while
-    // a script has locked skills outright (an event freeze). Checked before the
-    // skill lookup, like Java's `useMagic` guard order.
-    if crate::game_loop::abnormal::all_skills_disabled(world, object_id) {
-        helpers::send_action_failed(world, client_id);
+    if !can_use_skills(world, client_id, object_id) {
         return;
     }
     // Unknown skill → ActionFailed (RequestMagicSkillUse.runImpl).
@@ -199,6 +194,64 @@ pub(crate) fn use_magic_on(
     else {
         return;
     };
+    let source = CastSource::KnownSkill { ctrl, shift };
+    cast_or_walk_into_range(world, client_id, object_id, &skill, forced_target, source);
+}
+
+/// `Player.useMagic(skill, item, false, false)`: casts a skill that belongs to
+/// an item, so the player does not have to know it.
+pub(crate) fn use_item_skill_on(
+    world: &mut World,
+    client_id: u32,
+    object_id: i32,
+    skill: &crate::model::skill::Skill,
+    target_object_id: i32,
+    item_object_id: i32,
+) {
+    if can_use_skills(world, client_id, object_id) {
+        cast_or_walk_into_range(
+            world,
+            client_id,
+            object_id,
+            skill,
+            Some(target_object_id),
+            CastSource::Item { item_object_id },
+        );
+    }
+}
+
+fn can_use_skills(world: &World, client_id: u32, object_id: i32) -> bool {
+    // The dead can't cast (`checkUseConditions` → `isDead`).
+    //
+    // `Creature.isAllSkillsDisabled()` — `_allSkillsDisabled ||
+    // hasBlockActions()`: no casting while stunned/asleep/paralyzed, or while
+    // a script has locked skills outright (an event freeze). Checked before the
+    // skill lookup, like Java's `useMagic` guard order.
+    if helpers::is_dead(world, object_id)
+        || crate::game_loop::abnormal::all_skills_disabled(world, object_id)
+    {
+        helpers::send_action_failed(world, client_id);
+        return false;
+    }
+    true
+}
+
+/// The checks every cast goes through. When they pass, the player casts, or
+/// first walks to a target that is out of range.
+fn cast_or_walk_into_range(
+    world: &mut World,
+    client_id: u32,
+    object_id: i32,
+    skill: &crate::model::skill::Skill,
+    forced_target: Option<i32>,
+    source: CastSource,
+) {
+    use server_packets::sm_ids;
+
+    let (ctrl, shift) = match source {
+        CastSource::KnownSkill { ctrl, shift } => (ctrl, shift),
+        CastSource::Item { .. } => (false, false),
+    };
 
     // Passive → ActionFailed (useMagic); toggles/unsupported targeting are
     // not castable yet and are consumed silently, same as before.
@@ -209,7 +262,7 @@ pub(crate) fn use_magic_on(
     // `Player.useMagic`: while fishing only the fishing skills, and Pumping /
     // Reeling only with a fish on the line (refused before any reuse delay).
     if let Some((message, action_failed)) =
-        crate::game_loop::activities::fishing::refuse_skill(world, object_id, &skill)
+        crate::game_loop::activities::fishing::refuse_skill(world, object_id, skill)
     {
         helpers::send_sm_bare_to_client(world, client_id, message);
         if action_failed {
@@ -285,7 +338,7 @@ pub(crate) fn use_magic_on(
         //
         // Toggles are `targetType NONE` (the caster) on this dist, so the
         // target resolution the phased path does is just `object_id`.
-        if !check_skill_reuse(world, client_id, object_id, &skill) {
+        if !check_skill_reuse(world, client_id, object_id, skill) {
             return;
         }
         // `MagicSkillUse` with a 0 cast time — the client plays the toggle's
@@ -304,12 +357,12 @@ pub(crate) fn use_magic_on(
                 skill.id,
                 skill.level,
                 0,
-                crate::game_loop::skills::effects::reuse_time_for(world, object_id, &skill),
+                crate::game_loop::skills::effects::reuse_time_for(world, object_id, skill),
             );
             broadcast::broadcast_including_self(world, object_id, &pkt);
         }
-        apply_skill_effects(world, object_id, object_id, &skill);
-        set_skill_reuse(world, object_id, &skill);
+        apply_skill_effects(world, object_id, object_id, skill);
+        set_skill_reuse(world, object_id, skill);
         helpers::send_action_failed(world, client_id);
         return;
     } else if !matches!(
@@ -354,7 +407,7 @@ pub(crate) fn use_magic_on(
     // Reuse gate (`Player.useMagic`'s `isSkillDisabled` branch), keyed by the
     // shared reuse group when the skill has one: timestamp reuses (> 3000 ms)
     // get the remaining h/m/s breakdown, short ones SM 48.
-    if !check_skill_reuse(world, client_id, object_id, &skill) {
+    if !check_skill_reuse(world, client_id, object_id, skill) {
         return;
     }
 
@@ -393,7 +446,7 @@ pub(crate) fn use_magic_on(
         player,
         &caster_pos,
         caster_target,
-        &skill,
+        skill,
         ctrl,
         shift,
     ) {
@@ -410,10 +463,10 @@ pub(crate) fn use_magic_on(
     // `OpExistNpc` and transform gates that used to sit further up are now two
     // of these; the ordering change is Java's own.
     if let Err(refusal) =
-        crate::game_loop::skills::conditions::check_cast(world, object_id, &skill, target_oid)
+        crate::game_loop::skills::conditions::check_cast(world, object_id, skill, target_oid)
     {
         crate::game_loop::skills::conditions::send_refusal(
-            world, client_id, object_id, &skill, target_oid, &refusal,
+            world, client_id, object_id, skill, target_oid, &refusal,
         );
         return;
     }
@@ -425,7 +478,7 @@ pub(crate) fn use_magic_on(
         && skill.affect_scope == crate::model::skill::target::AffectScope::Single
         && helpers::is_playable(world, target_oid)
         && !crate::game_loop::combat::pvp::allows_peace_attack(world, object_id)
-        && !crate::game_loop::combat::pvp::check_pvp_skill(world, object_id, target_oid, &skill)
+        && !crate::game_loop::combat::pvp::check_pvp_skill(world, object_id, target_oid, skill)
     {
         helpers::send_sm_and_action_failed(
             world,
@@ -452,10 +505,15 @@ pub(crate) fn use_magic_on(
     {
         world.objects.add_components(
             &object_id,
-            components::combat::QueuedAction::Skill {
-                skill_id: magic_id,
-                ctrl,
-                shift,
+            match source {
+                CastSource::KnownSkill { ctrl, shift } => components::combat::QueuedAction::Skill {
+                    skill_id: skill.id,
+                    ctrl,
+                    shift,
+                },
+                CastSource::Item { item_object_id } => {
+                    components::combat::QueuedAction::UseItem { item_object_id }
+                }
             },
         );
         helpers::send_action_failed(world, client_id);
@@ -474,7 +532,7 @@ pub(crate) fn use_magic_on(
     // Java `checkUseConditions`: `getMpConsume(skill) + getMpInitialConsume(skill)`
     // — the consume is rate-scaled, the *initial* consume is not.
     let scaled_mp_consume =
-        crate::game_loop::skills::effects::mp_consume_for(world, object_id, &skill);
+        crate::game_loop::skills::effects::mp_consume_for(world, object_id, skill);
     let Some(v) = world
         .objects
         .get_component::<components::stats::Vitals>(&object_id)
@@ -557,6 +615,7 @@ pub(crate) fn use_magic_on(
             .get_component::<components::combat::Intent>(&object_id),
         Some(components::combat::Intent(
             crate::model::PlayerIntent::Cast { .. }
+                | crate::model::PlayerIntent::CastItemSkill { .. }
         ))
     ) {
         world
@@ -565,19 +624,34 @@ pub(crate) fn use_magic_on(
     }
 
     if out_of_range {
-        world.objects.add_components(
-            &object_id,
-            components::combat::Intent(crate::model::PlayerIntent::Cast {
-                skill_id: magic_id,
+        let intent = match source {
+            CastSource::KnownSkill { ctrl, shift } => crate::model::PlayerIntent::Cast {
+                skill_id: skill.id,
                 ctrl,
                 shift,
                 target_object_id: target_oid,
-            }),
-        );
+            },
+            CastSource::Item { item_object_id } => crate::model::PlayerIntent::CastItemSkill {
+                skill_id: skill.id,
+                skill_level: skill.level,
+                item_object_id,
+                target_object_id: target_oid,
+            },
+        };
+        world
+            .objects
+            .add_components(&object_id, components::combat::Intent(intent));
         // Start walking immediately — the first leg shouldn't wait a tick.
-        crate::game_loop::combat::player_cast_think(world, object_id);
+        match source {
+            CastSource::KnownSkill { .. } => {
+                crate::game_loop::combat::player_cast_think(world, object_id)
+            }
+            CastSource::Item { .. } => {
+                crate::game_loop::combat::player_item_cast_think(world, object_id)
+            }
+        }
         return;
     }
 
-    start_casting(world, client_id, object_id, &skill, target_oid);
+    start_casting(world, client_id, object_id, skill, target_oid);
 }

@@ -99,6 +99,8 @@ pub(super) fn use_etc_item(world: &mut World, client_id: u32, object_id: i32, it
         ItemHandler::SevenSignsRecord => {
             crate::game_loop::seven_signs::use_record(world, client_id, object_id)
         }
+        ItemHandler::Harvester => use_harvester(world, client_id, object_id, item_object_id),
+        ItemHandler::BeastSpice => use_beast_spice(world, client_id, object_id, item_object_id),
         ItemHandler::None => {}
     }
 }
@@ -380,6 +382,71 @@ fn use_seed_item(world: &mut World, client_id: u32, object_id: i32, item_object_
     }
     // Cast the item's Sow skill (consumes the seed, applies the `Sow` effect).
     use_item_skills(world, client_id, object_id, item_object_id);
+}
+
+/// `handlers/itemhandlers/Harvester`: harvests the targeted corpse. The
+/// `Harvesting` effect decides who gets the crop.
+fn use_harvester(world: &mut World, client_id: u32, object_id: i32, item_object_id: i32) {
+    if !world.cfg.general.allow_manor {
+        return;
+    }
+    let dead_monster = crate::game_loop::combat::target::current(world, object_id).filter(|&oid| {
+        npc::npc_template(world, oid).is_some_and(|t| t.is_auto_attackable())
+            && helpers::is_dead(world, oid)
+    });
+    match dead_monster {
+        Some(corpse) => cast_item_skills_on(world, client_id, object_id, item_object_id, corpse),
+        None => helpers::send_sm_and_action_failed(
+            world,
+            client_id,
+            server_packets::sm_ids::INVALID_TARGET,
+            &[],
+        ),
+    }
+}
+
+/// `handlers/itemhandlers/BeastSpice`: feeds the targeted beast. The cast
+/// itself uses up the spice (`start_casting`).
+fn use_beast_spice(world: &mut World, client_id: u32, object_id: i32, item_object_id: i32) {
+    let feedable_beast =
+        crate::game_loop::combat::target::current(world, object_id).filter(|&oid| {
+            npc::npc_template(world, oid).is_some_and(|t| t.type_name == "FeedableBeast")
+        });
+    match feedable_beast {
+        Some(beast) => cast_item_skills_on(world, client_id, object_id, item_object_id, beast),
+        None => helpers::send_sm_bare_to_client(
+            world,
+            client_id,
+            server_packets::sm_ids::INVALID_TARGET,
+        ),
+    }
+}
+
+/// Casts the skills of an item with the same checks as a skill from the skill
+/// bar. The player walks to the target when it is too far away.
+fn cast_item_skills_on(
+    world: &mut World,
+    client_id: u32,
+    object_id: i32,
+    item_object_id: i32,
+    target_object_id: i32,
+) {
+    let item_skills = inventory::item_id_of(world, object_id, item_object_id)
+        .and_then(|item_id| world.data.item_data.get(item_id))
+        .map(|template| template.item_skills.clone())
+        .unwrap_or_default();
+    for (skill_id, skill_level) in item_skills {
+        if let Some(skill) = skills::skill_by_id(world, skill_id, skill_level) {
+            skills::cast::use_item_skill_on(
+                world,
+                client_id,
+                object_id,
+                &skill,
+                target_object_id,
+                item_object_id,
+            );
+        }
+    }
 }
 
 /// Drink/consume one carried item by object id, on the player's own behalf —

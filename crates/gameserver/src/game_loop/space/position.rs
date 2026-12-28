@@ -829,7 +829,10 @@ pub(crate) fn handle_cannot_move_anymore(world: &mut World, client_id: u32, body
             .objects
             .get_component::<components::combat::Intent>(&object_id)
             .map(|i| i.0),
-        Some(crate::model::PlayerIntent::Cast { .. })
+        Some(
+            crate::model::PlayerIntent::Cast { .. }
+                | crate::model::PlayerIntent::CastItemSkill { .. }
+        )
     );
     if clear {
         world

@@ -167,6 +167,119 @@ fn harvest_refused_when_not_the_seeder() {
     );
 }
 
+const SOWER: i32 = 100;
+const PARTY_MEMBER: i32 = 999;
+
+/// `SOWER` and `PARTY_MEMBER` are in one party. The sower's monster is dead and
+/// holds `crop_count` crops.
+fn party_at_a_sown_corpse(
+    crop_count: i64,
+) -> (
+    World,
+    UnboundedReceiver<bytes::Bytes>,
+    UnboundedReceiver<bytes::Bytes>,
+) {
+    use crate::model::npc::Npc;
+
+    let (mut world, mut sower_rx) = chamberlain_world();
+    let mut member_rx = ingame_player(&mut world, 2, PARTY_MEMBER, 0, 0, 0);
+    make_party(
+        &mut world,
+        &[SOWER, PARTY_MEMBER],
+        model::party::LootRule::FindersKeepers,
+    );
+    add_stackable_item(&mut world, 5073, 50);
+    let level = world.objects.get_component::<Player>(&SOWER).unwrap().level;
+    add_sowable_mob(&mut world, 45001, level);
+    let npc = world.objects.get_component_mut::<Npc>(&NPC_OID).unwrap();
+    npc.seeder_object_id = SOWER;
+    npc.seeded = true;
+    npc.harvest_item = Some((5073, crop_count));
+    world
+        .objects
+        .get_component_mut::<crate::model::components::stats::Vitals>(&NPC_OID)
+        .unwrap()
+        .dead = true;
+    drain(&mut sower_rx);
+    drain(&mut member_rx);
+    (world, sower_rx, member_rx)
+}
+
+fn system_messages(rx: &mut UnboundedReceiver<bytes::Bytes>) -> Vec<i16> {
+    ids_after_opcode(&drain(rx), server_packets::opcodes::SYSTEM_MESSAGE)
+}
+
+#[test]
+fn a_party_member_of_the_sower_may_harvest_and_the_party_is_told() {
+    use crate::game_loop::skills::effects::apply_harvesting;
+    use server_packets::{SmParam, sm_ids};
+
+    for crop_count in [1, 3] {
+        let (mut world, mut sower_rx, mut member_rx) = party_at_a_sown_corpse(crop_count);
+        apply_harvesting(&mut world, PARTY_MEMBER, NPC_OID);
+        assert_eq!(item_count(&world, PARTY_MEMBER, 5073), crop_count);
+
+        let harvester_name = SmParam::Text(format!("P{PARTY_MEMBER}"));
+        let expected = if crop_count == 1 {
+            server_packets::system_message_with(
+                sm_ids::S1_HARVESTED_S2_S,
+                &[harvester_name, SmParam::ItemName(5073)],
+            )
+        } else {
+            server_packets::system_message_with(
+                sm_ids::S1_HARVESTED_S3_S2_S,
+                &[
+                    harvester_name,
+                    SmParam::ItemName(5073),
+                    SmParam::Long(crop_count),
+                ],
+            )
+        };
+        assert!(drain(&mut sower_rx).iter().any(|p| p[..] == expected[..]));
+        let own_messages = system_messages(&mut member_rx);
+        assert!(!own_messages.contains(&sm_ids::S1_HARVESTED_S2_S));
+        assert!(!own_messages.contains(&sm_ids::S1_HARVESTED_S3_S2_S));
+    }
+}
+
+#[test]
+fn a_failed_harvest_destroys_the_crop() {
+    use crate::game_loop::skills::effects::apply_harvesting;
+    use server_packets::sm_ids::THE_HARVEST_HAS_FAILED;
+
+    let (mut world, mut sower_rx, _member_rx) = party_at_a_sown_corpse(1);
+    // Fifteen levels apart: 50 % of the harvests succeed.
+    world
+        .objects
+        .get_component_mut::<Player>(&SOWER)
+        .unwrap()
+        .level += 15;
+    world.force_roll(98);
+    apply_harvesting(&mut world, SOWER, NPC_OID);
+    assert_eq!(system_messages(&mut sower_rx), [THE_HARVEST_HAS_FAILED]);
+
+    world.force_roll(0);
+    apply_harvesting(&mut world, SOWER, NPC_OID);
+    assert_eq!(inv_count(&world, 5073), 0, "nothing left to harvest");
+}
+
+#[test]
+fn harvesting_after_a_failed_sow_says_that_the_seed_was_not_sown() {
+    use crate::game_loop::skills::effects::apply_harvesting;
+
+    let (mut world, mut sower_rx, _member_rx) = party_at_a_sown_corpse(1);
+    world
+        .objects
+        .get_component_mut::<crate::model::npc::Npc>(&NPC_OID)
+        .unwrap()
+        .seeded = false;
+    apply_harvesting(&mut world, SOWER, NPC_OID);
+    assert_eq!(
+        system_messages(&mut sower_rx),
+        [server_packets::sm_ids::THE_HARVEST_FAILED_BECAUSE_THE_SEED_WAS_NOT_SOWN]
+    );
+}
+
 /// The test world's `item_data` is `empty()`; register a stackable Etc item
 /// (cloned from the always-present Adena template) so crops/rewards stack and
 /// carry a reference price.

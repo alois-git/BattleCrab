@@ -134,6 +134,7 @@ mod instance_tests;
 mod instance_zone_config_tests;
 mod item_condition_tests;
 mod item_link_tests;
+mod item_used_on_target_tests;
 mod items_tests;
 mod live_gap_tests;
 mod lobby_tests;
