@@ -351,6 +351,9 @@ fn siege_sides_decide_who_may_attack_whom() {
         .find(|c| c.id == 3)
         .unwrap()
         .first_mid_victory = true;
+    // A running siege stamps the castle on its players.
+    let target = world.objects.get_component_mut::<Player>(&4002).unwrap();
+    target.siege_side = 3;
     assert!(
         attackable(&world),
         "once someone has engraved the castle, attackers may fight each other"

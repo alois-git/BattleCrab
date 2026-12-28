@@ -475,8 +475,8 @@ pub struct CharacterConfig {
     /// only records `new_leader_id` and the handover happens on the daily
     /// task. With it on, `Clan.setNewLeader` runs immediately.
     pub alt_clan_leader_instant_activation: bool,
-    /// `AltCommandChannelFriends` — **True**: two parties in the same command
-    /// channel cannot attack each other.
+    /// `AltCommandChannelFriends` — **True**: the area skills of a party spare
+    /// the other parties of its command channel.
     pub alt_command_channel_friends: bool,
     /// `LifeCrystalNeeded` — **True**: a pledge skill's required items (the
     /// eggs/tombstones of CT_0's `pledgeSkillTree.xml`) are consumed when the

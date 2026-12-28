@@ -184,6 +184,22 @@ pub(crate) fn can_duel(world: &World, oid: i32) -> Result<(), i16> {
     Ok(())
 }
 
+/// Is `target` still fighting (`DUELSTATE_DUELLING`) in the duel `attacker`
+/// takes part in? Not during the countdown, and not once it is decided.
+pub(crate) fn is_running_duel_opponent(world: &World, attacker: i32, target: i32) -> bool {
+    are_dueling(world, attacker, target)
+        && world
+            .objects
+            .get_component::<DuelRef>(&target)
+            .and_then(|duel_ref| world.duels.get(&duel_ref.0))
+            .is_some_and(|duel| {
+                duel.ends_at_tick > 0
+                    && duel.surrender == 0
+                    && duel.winner_team == 0
+                    && !duel.defeated.contains(&target)
+            })
+}
+
 pub(crate) fn is_in_duel(world: &World, oid: i32) -> bool {
     world.objects.has_component::<DuelRef>(&oid)
 }

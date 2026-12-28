@@ -179,6 +179,7 @@ mod pc_cafe_tests;
 mod periodic_tests;
 mod petition_tests;
 mod player_actions_tests;
+mod player_attackability_tests;
 mod premium_rates_tests;
 mod punishment_tests;
 mod pvp_kill_tests;
