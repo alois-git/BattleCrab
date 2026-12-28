@@ -424,16 +424,17 @@ mod tests {
         // (`CustomMultisellLoad`), each file one list (CT_0 `MultisellData`).
         assert_eq!(data.len(), 208, "CT_0 multisell lists");
         // Every `<item>`, `<ingredient>` and `<production>` survives: CT_0
-        // ships 12950 / 18252 / 12996 of them (counted off the XML).
+        // ships 12950 / 18252 / 12996 of them (counted off the XML), and the
+        // fame entry of list 103 was removed.
         let entries: Vec<_> = data.by_id.values().flat_map(|l| &l.entries).collect();
-        assert_eq!(entries.len(), 12950);
+        assert_eq!(entries.len(), 12949);
         assert_eq!(
             entries.iter().map(|e| e.ingredients.len()).sum::<usize>(),
-            18252
+            18251
         );
         assert_eq!(
             entries.iter().map(|e| e.products.len()).sum::<usize>(),
-            12996
+            12995
         );
         // 21 `maintainIngredient="true"` ingredients.
         assert_eq!(

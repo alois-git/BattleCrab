@@ -200,8 +200,7 @@ missing key).
   `MaxSubclass` 5 → 3, `MaxBuffAmount` 24 → 20, `MaxDanceAmount` 16 → 12,
   `PartyXpCutoffMethod` highfive → level, `AltWeightLimit` 3 → 1, recipe
   limits 100 → 50, clan dissolve 1 → 7 days, ally re-create 1 → 10 days,
-  raid loot rights 900 s/45 → 300 s/18, fame on (`MaxPersonalFamePoints`
-  100 000, castle/fortress zone points), `MaxExpBonus`/`MaxSpBonus` 3.5,
+  raid loot rights 900 s/45 → 300 s/18, `MaxExpBonus`/`MaxSpBonus` 3.5,
   every custom feature off (champions, auto play, auto potions, premium,
   banking, sell buffs, custom community board, PvP rewards/title colours,
   boss announcements, custom mail, `.online`, noblesse master, walker
@@ -217,6 +216,14 @@ missing key).
   `Database.ini`, `Network.ini`, `Interface.ini`, `Threads.ini`). CT_0 keys
   no Rust code reads (e.g. `DynamicExpRates.xml`, `Scripts.xml`, most of
   `Siege.ini`, new Custom files such as `Wedding.ini`) ship unread.
+
+### Personal fame removed
+
+CT_0 still carries the fame system of later chronicles, switched off by
+`EnableFameSystem = False`. BattleCrab has none of it: no siege payments, no
+`//setfame`, no fame settings, no fame entry in multisell 103, and no
+`characters.fame` column (`m20261228_000002_drop_fame`). Clan reputation is a
+different system and is unchanged.
 
 ## Static database data
 

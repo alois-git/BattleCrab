@@ -5,12 +5,6 @@
 	</npcs>
 	<item>
 		<!-- Olympiad Token -->
-		<ingredient count="20" id="6651" />
-		<!-- Fame Points -->
-		<production count="1" id="-300" />
-	</item>
-	<item>
-		<!-- Olympiad Token -->
 		<ingredient count="420000" id="6651" />
 		<!-- Blessed Scroll: Enchant Weapon (S-Grade) -->
 		<production count="1" id="6577" />

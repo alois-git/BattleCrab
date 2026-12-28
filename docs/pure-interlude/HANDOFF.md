@@ -583,7 +583,7 @@ Merged into `pure-interlude` (each from an agent worktree branch, then verified:
   - Fortress of Resistance never clears Nurka's damage table between
     sieges, and spawns a new Nurka at each start; a Nurka killed outside a
     siege respawns in 3 hours.
-  - The start does not set the siege side, so the hall's crown and fame
+  - The start does not set the siege side, so the hall's crown
     checks see only members who log in during the battle.
   - The death window offers the headquarters to any registered attacker
     near the hall, siege or not; a restart there without a flag does nothing,
