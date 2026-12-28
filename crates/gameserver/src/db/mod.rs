@@ -32,10 +32,12 @@ pub use boot::GroundItemBootConfig;
 pub(crate) use boot::{clean_up_database, send_boot_events, verify_schema};
 pub use character::{CharData, FriendInfo, ItemRow};
 pub(crate) use commands::run;
+#[cfg(test)]
+pub(crate) use commands::{save_festival, store_players_with_festival};
 pub(crate) use queries::account::{load_buffer_schemes, load_favorites, load_premium};
 pub(crate) use queries::character_load::{load_char_ids_by_name, reload};
 pub(crate) use queries::character_store::{
-    count_characters, create_character, delete_char, store_player,
+    count_characters, create_character, delete_char, store_player, write_player,
 };
 pub(crate) use queries::clans::{load_clan_notices, load_clan_wars, load_clans, load_crests};
 pub use queries::commerce::OfflineTraderRow;

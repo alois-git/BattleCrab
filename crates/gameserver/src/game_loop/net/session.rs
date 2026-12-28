@@ -109,9 +109,8 @@ pub(crate) fn handle_net_event(world: &mut World, event: NetEvent) {
 }
 
 /// Port of `Player.canLogout`: refuse a restart/logout while an enchant scroll
-/// is picked, while the player is fighting, or for a festival participant.
-/// Java also blocks on a subclass-change lock and event registration, neither
-/// of which is ported.
+/// is picked, or while the player is fighting. Java also blocks on a
+/// subclass-change lock and event registration, neither of which is ported.
 ///
 /// `GMRestartFighting` (**True** here, and Java's own default) is the exemption:
 /// `!(isGM() && Config.GM_RESTART_FIGHTING)`. It reads the access level rather
@@ -124,7 +123,7 @@ fn can_logout(world: &World, object_id: i32) -> bool {
     }
     let fighting = crate::game_loop::combat::has_attack_stance(world, object_id)
         && !(world.cfg.general.gm_restart_fighting && crate::game_loop::helpers::is_gm(world, object_id));
-    !fighting && crate::game_loop::seven_signs::festival::may_leave_world(world, object_id, false)
+    !fighting
 }
 
 /// Port of `clientpackets/RequestRestart.runImpl`: save + leave the world, drop
@@ -134,16 +133,7 @@ pub(crate) fn handle_request_restart(world: &mut World, client_id: u32) {
     let Some(ClientSession::InGame(s)) = world.clients.get(&client_id) else {
         return; // Java gates by IN_GAME
     };
-    // `RequestRestart`'s own festival check comes before `canLogout`, which
-    // checks again: a participant's party hears of the leave twice.
     let player = s.player_object_id();
-    if crate::game_loop::items::enchant::has_active_enchant(world, player)
-        || !crate::game_loop::seven_signs::festival::may_leave_world(world, player, true)
-    {
-        s.send(server_packets::restart_response(false));
-        s.send(server_packets::action_failed());
-        return;
-    }
     // `!canLogout()` → RestartResponse.FALSE + ActionFailed, keep the player in.
     if !can_logout(world, player) {
         s.send(server_packets::restart_response(false));

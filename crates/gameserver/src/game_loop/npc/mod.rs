@@ -824,6 +824,7 @@ pub(crate) fn npc_do_die(world: &mut World, npc_oid: i32, killer_oid: i32) {
     servitor::pet_do_die(world, npc_oid);
     crate::scripts::sin_eater::on_death(world, npc_oid);
     crate::scripts::servitors::on_killed(world, npc_oid, killer_oid);
+    crate::game_loop::seven_signs::festival::monsters::on_died(world, npc_oid, killer_oid);
 
     // `Playable.doDie` → `killer.onKillUpdatePvPKarma(this)` for a dying
     // summon: killing a clean player's pet or servitor earns karma too.

@@ -264,13 +264,9 @@ pub(crate) fn remove_party_member(
         return;
     }
 
-    let remaining = {
-        let party = world.parties.get_mut(&party_id).expect("checked");
-        party.members.retain(|&m| m != leaver);
-        party.members.clone()
-    };
+    let party = world.parties.get_mut(&party_id).expect("checked");
+    party.members.retain(|&m| m != leaver);
     world.objects.remove_component::<PartyRef>(&leaver);
-    crate::game_loop::seven_signs::festival::on_left_party(world, leaver, remaining);
 
     let leaver_name = player_name_or_empty(world, leaver);
     match leave_type {
@@ -349,12 +345,6 @@ pub(crate) fn disband_party(world: &mut World, party_id: u32) {
         send_to_player(world, m, server_packets::party_small_window_delete_all());
     }
     world.parties.remove(&party_id);
-    // Java's disbanding removes the members one by one, each a festival
-    // participant leaving the ones after it.
-    for (index, &m) in members.iter().enumerate() {
-        let remaining = members[index + 1..].to_vec();
-        crate::game_loop::seven_signs::festival::on_left_party(world, m, remaining);
-    }
     crate::game_loop::seven_signs::rift::on_party_disbanded(world, party_id, &members);
     for &m in &members {
         broadcast_user_info(world, m);

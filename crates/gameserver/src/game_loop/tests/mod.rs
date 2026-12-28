@@ -203,6 +203,7 @@ mod sell_buffs_tests;
 mod servitor_tests;
 mod seven_signs_castle_tests;
 mod seven_signs_dungeon_tests;
+mod seven_signs_festival_room_tests;
 mod seven_signs_festival_tests;
 mod hall_flag_war_tests;
 mod hall_rainbow_springs_tests;

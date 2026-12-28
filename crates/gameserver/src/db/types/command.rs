@@ -503,6 +503,13 @@ pub enum DbCommand {
     SaveSevenSignsFestival {
         rows: Vec<models::entity::seven_signs_festival::Model>,
     },
+    /// What a Festival of Darkness takes from players or gives them, saved
+    /// with the players in one transaction.
+    StorePlayersWithFestival {
+        saves: Vec<PlayerSaveData>,
+        records: Vec<models::entity::seven_signs_festival::Model>,
+        status: models::entity::seven_signs_status::Model,
+    },
     /// `Hero.computeNewHeroes` → `updateHeroes`: every `heroes` row gets
     /// `played = 0`, then the new crown is written (`played = 1`,
     /// `claimed = 'false'`); past heroes keep their row and count.
