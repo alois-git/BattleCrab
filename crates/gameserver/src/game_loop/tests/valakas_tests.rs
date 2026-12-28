@@ -297,11 +297,11 @@ fn the_cube_takes_players_out() {
 fn last_stored_record(db: &mut db::CmdRx) -> GrandBoss {
     drain_rx(db)
         .into_iter()
-        .filter_map(|command| match command {
+        .rev()
+        .find_map(|command| match command {
             db::DbCommand::StoreGrandBoss { boss } if boss.boss_id == VALAKAS => Some(boss),
             _ => None,
         })
-        .last()
         .expect("a record of Valakas")
 }
 
