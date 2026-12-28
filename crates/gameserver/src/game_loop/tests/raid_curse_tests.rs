@@ -180,6 +180,166 @@ fn a_real_hit_curses_and_still_deals_its_damage() {
     );
 }
 
+const SERVITOR: i32 = BOSS + 1;
+const SERVITOR_NPC: i32 = 39970;
+
+fn spawn_servitor(world: &mut World, level: i32) {
+    add_test_npc(world, SERVITOR, SERVITOR_NPC, "Servitor", level, 30, 0, 0);
+    world.objects.add_components(
+        &SERVITOR,
+        model::components::summons::ServitorOf {
+            owner_object_id: PLAYER,
+            reference_skill: 0,
+            expires_at_tick: u64::MAX,
+            life_time_secs: 0,
+            following: true,
+            defending: false,
+            consume_item_id: 0,
+            consume_item_count: 0,
+            next_consume_tick: u64::MAX,
+        },
+    );
+}
+
+fn hate_of_boss(world: &World, target: i32) -> f64 {
+    world
+        .objects
+        .get_component::<AggroList>(&BOSS)
+        .and_then(|aggro| aggro.0.get(&target).map(|info| info.hate))
+        .unwrap_or(0.0)
+}
+
+#[test]
+fn a_servitor_of_too_high_a_level_is_cursed_instead_of_its_master() {
+    let (mut world, _db, _l) = curse_world();
+    let _rx = ingame_caster(&mut world, CID, PLAYER, 0, 0);
+    add_test_npc(&mut world, BOSS, BOSS_NPC, "RaidBoss", 20, 60, 0, 0);
+    spawn_servitor(&mut world, 29);
+
+    combat::apply_physical_damage(&mut world, SERVITOR, BOSS, 50.0, false, false);
+    assert!(has_buff(&world, SERVITOR, RAID_CURSE2));
+    assert!(!has_buff(&world, PLAYER, RAID_CURSE2));
+}
+
+/// The level that counts is the one of the creature that hits.
+#[test]
+fn a_low_servitor_of_a_strong_master_is_not_cursed() {
+    let (mut world, _db, _l) = curse_world();
+    let _rx = ingame_caster(&mut world, CID, PLAYER, 0, 0);
+    add_test_npc(&mut world, BOSS, BOSS_NPC, "RaidBoss", 20, 60, 0, 0);
+    set_level(&mut world, PLAYER, 80);
+    spawn_servitor(&mut world, 28);
+
+    combat::apply_physical_damage(&mut world, SERVITOR, BOSS, 50.0, false, false);
+    assert!(!has_buff(&world, SERVITOR, RAID_CURSE2));
+    assert!(!has_buff(&world, PLAYER, RAID_CURSE2));
+    assert!(hate_of_boss(&world, SERVITOR) > 0.0);
+}
+
+#[test]
+fn a_strong_servitor_that_casts_near_the_fight_is_silenced() {
+    let (mut world, _db, _l) = curse_world();
+    let _rx = ingame_caster(&mut world, CID, PLAYER, 0, 0);
+    add_test_npc(&mut world, BOSS, BOSS_NPC, "RaidBoss", 20, 60, 0, 0);
+    spawn_servitor(&mut world, 40);
+    combat::npc_receive_damage(&mut world, BOSS, PLAYER, 10.0, true);
+    const BUFF: i32 = 90_001;
+    world.data.skill_data.insert_for_test(Skill {
+        id: BUFF,
+        level: 1,
+        target_type: model::skill::target::TargetType::Self_,
+        ..Default::default()
+    });
+
+    crate::game_loop::servitor::summon_use_skill(
+        &mut world, PLAYER, SERVITOR, BUFF, 1, None,
+    );
+    assert!(has_buff(&world, SERVITOR, RAID_CURSE));
+    assert!(!has_buff(&world, PLAYER, RAID_CURSE));
+}
+
+/// The boss keeps the damage of a cursed attacker but no longer fights them.
+#[test]
+fn the_boss_and_its_minions_forget_the_cursed_attacker() {
+    let (mut world, _db, _l) = curse_world();
+    let _rx = ingame_caster(&mut world, CID, PLAYER, 0, 0);
+    add_test_npc(&mut world, BOSS, BOSS_NPC, "RaidBoss", 20, 60, 0, 0);
+    let minion = BOSS + 2;
+    add_test_npc(&mut world, minion, MOB_NPC, "Monster", 20, 90, 0, 0);
+    world
+        .objects
+        .add_components(&minion, crate::game_loop::npc::minions::MinionOf(BOSS));
+    world
+        .objects
+        .add_components(&BOSS, crate::game_loop::npc::minions::Minions(vec![minion]));
+    set_level(&mut world, PLAYER, 29);
+
+    combat::apply_physical_damage(&mut world, PLAYER, BOSS, 50.0, false, false);
+    let is_fighting = |world: &World, npc: i32| {
+        world.objects.get_component::<NpcAi>(&npc).unwrap().intention == NpcIntention::Attack
+    };
+    assert_eq!(hate_of_boss(&world, PLAYER), 0.0);
+    assert!(!is_fighting(&world, minion));
+    let aggro = world.objects.get_component::<AggroList>(&BOSS).unwrap();
+    assert!(aggro.0[&PLAYER].damage > 0.0);
+
+    let hp_before = pvit(&world, PLAYER).cur_hp;
+    advance_world(&mut world, 30);
+    assert!(!is_fighting(&world, BOSS));
+    assert_eq!(pvit(&world, PLAYER).cur_hp, hp_before);
+}
+
+const HINDER_STRIDER: i32 = 4258;
+
+/// Whether a boss of this kind casts Hinder Strider on a rider that hits it
+/// while it runs after them.
+fn slows_a_strider_rider(boss_npc_id: i32, type_name: &str) -> bool {
+    let (mut world, _db, _l) = curse_world();
+    let _rx = ingame_caster(&mut world, CID, PLAYER, 0, 0);
+    register_npc_hp(&mut world, boss_npc_id, type_name, 20, 100_000.0);
+    add_test_npc(&mut world, BOSS, boss_npc_id, type_name, 20, 600, 0, 0);
+    world.data.skill_data.insert_for_test(Skill {
+        id: HINDER_STRIDER,
+        level: 1,
+        target_type: model::skill::target::TargetType::Target,
+        cast_range: 1000,
+        hit_time: 500,
+        abnormal_time: 1200,
+        is_debuff: true,
+        effects: vec![model::skill::effects::SkillEffect::StatModifier(
+            model::skill::effects::StatModifierEffect {
+                stat: Stat::RunSpeed,
+                mode: model::stats::StatModifierType::Per,
+                amount: -30.0,
+                ..Default::default()
+            },
+        )],
+        ..Default::default()
+    });
+    world
+        .objects
+        .get_component_mut::<Player>(&PLAYER)
+        .unwrap()
+        .mount_type = 1;
+    combat::npc_receive_damage(&mut world, BOSS, PLAYER, 10.0, true);
+    advance_world(&mut world, 5);
+    combat::npc_receive_damage(&mut world, BOSS, PLAYER, 10.0, true);
+    advance_world(&mut world, 30);
+    has_buff(&world, PLAYER, HINDER_STRIDER)
+}
+
+#[test]
+fn raid_bosses_slow_strider_riders() {
+    use crate::scripts::{dr_chaos::CHAOS_GOLEM, orfen::ORFEN, queen_ant::QUEEN_ANT};
+    const CORE: i32 = 29006;
+    assert!(slows_a_strider_rider(39971, "RaidBoss"));
+    for boss in [QUEEN_ANT, ORFEN, CHAOS_GOLEM] {
+        assert!(slows_a_strider_rider(boss, "GrandBoss"), "{boss}");
+    }
+    assert!(!slows_a_strider_rider(CORE, "GrandBoss"));
+    assert!(!slows_a_strider_rider(39972, "Monster"));
+}
+
 // ---------------------------------------------------------------------------
 // Raid points (slice 2)
 // ---------------------------------------------------------------------------

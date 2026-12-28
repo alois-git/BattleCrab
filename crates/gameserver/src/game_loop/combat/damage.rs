@@ -411,10 +411,10 @@ pub(crate) fn npc_receive_damage(
         }
         (vitals.cur_hp as i32, vitals.max_hp)
     };
-    // `Attackable.reduceCurrentHp`'s raid-curse check, and Java's own comment
-    // is the reason it sits **here** rather than before the damage block:
-    // "In retail you deal damage to raid before curse." The hit that earns the
-    // curse still lands.
+    if !died {
+        crate::game_loop::npc::bosses::combat::slow_strider_rider(world, npc_oid, attacker_oid);
+    }
+    // The hit that brings the curse still counts, so this comes after the damage.
     crate::game_loop::raid_curse::on_raid_attacked(world, npc_oid, attacker_oid);
 
     // Same method's loot-privilege block: a big-enough command channel claims

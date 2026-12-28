@@ -320,6 +320,27 @@ pub(crate) fn do_cast(
     cast_checked(world, npc_oid, target, &skill);
 }
 
+/// [`do_cast`] for a boss that may be chasing its target: it stops first, since
+/// an NPC cannot cast while it moves.
+pub(crate) fn stop_and_cast(
+    world: &mut World,
+    npc_oid: i32,
+    target_oid: i32,
+    skill_id: i32,
+    level: i32,
+) {
+    let Some(skill) = skills::skill_by_id(world, skill_id, level) else {
+        return;
+    };
+    let is_in_range = skill.cast_range <= 0
+        || distance_2d(world, npc_oid, target_oid).is_some_and(|d| d <= skill.cast_range as f64);
+    if !is_in_range || !check_use_conditions(world, npc_oid, &skill) {
+        return;
+    }
+    super::ai::stop_npc(world, npc_oid);
+    do_cast(world, npc_oid, Some(target_oid), skill_id, level);
+}
+
 /// Test hook.
 #[cfg(test)]
 pub(crate) fn check_use_conditions_for_test(world: &World, npc_oid: i32, skill: &Skill) -> bool {
@@ -737,6 +758,7 @@ pub(crate) fn start_cast(world: &mut World, npc_oid: i32, target_oid: i32, skill
     crate::game_loop::skills::cast::begin_cast(
         world, npc_oid, target_oid, skill, seq, hit_ms, 0, cool_ms,
     );
+    crate::game_loop::raid_curse::on_skill_cast_near_raid(world, npc_oid, skill.is_bad());
 }
 
 fn collision_radius(world: &World, oid: i32) -> f64 {
