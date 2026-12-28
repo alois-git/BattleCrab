@@ -478,7 +478,7 @@ fn accepting_revives_the_pet_and_restores_its_exp() {
 
     let reviver = OWNER + 5;
     let _rx2 = ingame_caster(&mut world, CID + 5, reviver, 50, 0);
-    crate::game_loop::death::revive_request(&mut world, reviver, pet_oid, 100, 70, 70, 0, 1016, 0);
+    crate::game_loop::death::revive_request(&mut world, reviver, pet_oid, 100, 70, 70, 0, 1016);
     assert!(crate::game_loop::death::handle_revive_answer(
         &mut world, OWNER, true
     ));

@@ -49,7 +49,9 @@ pub(crate) use restart::{
 #[cfg(test)]
 pub(crate) use resurrect::do_revive_with;
 
-pub(crate) use resurrect::{do_revive, handle_revive_answer, revive_request};
+pub(crate) use resurrect::{
+    do_revive, handle_revive_answer, revive_request, siege_resurrection_refusal,
+};
 
 #[cfg(test)]
 pub(crate) use rewards::{PremiumDropRate, premium_drop_mult};

@@ -335,10 +335,8 @@ fn restore_castle_exp(world: &mut World, player_oid: i32) {
 ///   CT_0's `getTeleToLocation(SIEGEFLAG)` only looks for a castle's flags.
 ///
 /// `None` (→ the caller's town respawn) for every other type/role. Note the
-/// castle respawn is *not* gated on the control-tower count: in Interlude
-/// Classic that count has no respawn/resurrection outcome at all (it only picks
-/// a rejection message for a normal res skill during a siege — see
-/// `Siege.control_tower_count`). The attacker respawn delay
+/// castle respawn is *not* gated on the control-tower count, which only decides
+/// whether a defender may be resurrected. The attacker respawn delay
 /// (`getAttackerRespawnDelay`) is **0** on this dist
 /// (`Siege.ini: AttackerRespawn = 0`), so there is no delay to apply.
 fn siege_restart_location(
