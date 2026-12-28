@@ -53,6 +53,28 @@ pub struct ItemStats {
     pub shield_rate: Option<i32>,
 }
 
+/// What an item does besides simply giving its `item_skills` to its wearer. Each is
+/// `(skill_id, skill_level)`.
+#[derive(Debug, Clone, Default, PartialEq, serde::Serialize, serde::Deserialize)]
+pub struct WornItemSkills {
+    /// Given to the wearer once the item is enchanted to +4 or more.
+    pub on_enchant_4: Option<(i32, i32)>,
+    /// Cast on the target of each critical hit.
+    pub on_critical: Option<(i32, i32)>,
+    pub on_magic: Option<MagicProcSkill>,
+    /// `<set name="equip_reuse_delay">`: an active skill of the item starts with
+    /// this much reuse when the item is put on.
+    pub equip_reuse_delay_seconds: i32,
+}
+
+/// Cast on the target of a spell, with `chance_percent` rolled once per cast.
+#[derive(Debug, Clone, Copy, PartialEq, serde::Serialize, serde::Deserialize)]
+pub struct MagicProcSkill {
+    pub skill_id: i32,
+    pub skill_level: i32,
+    pub chance_percent: f64,
+}
+
 /// The datapack's per-item transfer restrictions (Java `ItemTemplate`'s
 /// `_dropable` / `_tradeable` / `_destroyable` / `_depositable`). Every flag
 /// defaults to **true** in Java — `set.getBoolean("is_dropable", true)` — so an

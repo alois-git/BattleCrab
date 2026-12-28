@@ -440,6 +440,93 @@ pub(crate) fn refresh_passive_skill_rates(world: &mut World, object_id: i32) {
     }
 }
 
+/// Brings the attack and defence traits in line with the passive skills the
+/// player knows now, such as the resistances of a worn boss jewel.
+pub(crate) fn refresh_passive_traits(world: &mut World, object_id: i32) {
+    use crate::model::components::skills::SkillBook;
+    use crate::model::components::stats::PassiveTraitSkills;
+    use crate::model::skill::target::OperateType;
+
+    let (Some(book), Some(inventory)) = (
+        world.objects.get_component::<SkillBook>(&object_id),
+        world
+            .objects
+            .get_component::<crate::model::inventory::Inventory>(&object_id),
+    ) else {
+        return;
+    };
+    let mut wanted: Vec<(i32, i32)> = book
+        .0
+        .iter()
+        .map(|(&id, &level)| (id, level))
+        .filter(|&(id, level)| {
+            world.data.skill_data.get(id, level).is_some_and(|skill| {
+                skill.operate_type == OperateType::Passive
+                    && skill.effects.iter().any(has_traits)
+                    && crate::game_loop::skills::conditions::passive_stat_gate(
+                        skill,
+                        inventory,
+                        &world.data.item_data,
+                    )
+            })
+        })
+        .collect();
+    wanted.sort_unstable();
+    let current = world
+        .objects
+        .get_component::<PassiveTraitSkills>(&object_id)
+        .map(|p| p.0.clone())
+        .unwrap_or_default();
+    if current == wanted {
+        return;
+    }
+    for skill in current.iter().filter(|s| !wanted.contains(s)) {
+        for effect in effects_of(world, *skill) {
+            match effect {
+                SkillEffect::AttackTrait { traits } => {
+                    remove_attack_traits(world, object_id, &traits);
+                }
+                SkillEffect::DefenceTrait { traits } => {
+                    remove_defence_traits(world, object_id, &traits);
+                }
+                _ => {}
+            }
+        }
+    }
+    for skill in wanted.iter().filter(|s| !current.contains(s)) {
+        for effect in effects_of(world, *skill) {
+            match effect {
+                SkillEffect::AttackTrait { traits } => {
+                    merge_attack_traits(world, object_id, &traits);
+                }
+                SkillEffect::DefenceTrait { traits } => {
+                    merge_defence_traits(world, object_id, &traits);
+                }
+                _ => {}
+            }
+        }
+    }
+    world
+        .objects
+        .add_components(&object_id, PassiveTraitSkills(wanted));
+}
+
+fn has_traits(effect: &SkillEffect) -> bool {
+    matches!(
+        effect,
+        SkillEffect::AttackTrait { .. } | SkillEffect::DefenceTrait { .. }
+    )
+}
+
+fn effects_of(world: &World, (skill_id, level): (i32, i32)) -> Vec<SkillEffect> {
+    world
+        .data
+        .skill_data
+        .get(skill_id, level)
+        .map(|s| s.effects.clone())
+        .unwrap_or_default()
+}
+
 /// `MagicMpCost.onExit` / `Reuse.onExit` — Java's `div`, the exact inverse of
 /// the `mul` above, so unmerging out of order still lands back on 1.
 pub(crate) fn remove_skill_rates(world: &mut World, target_oid: i32, skill: &Skill) {

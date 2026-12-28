@@ -442,6 +442,13 @@ pub(crate) fn set_level(world: &mut World, player_oid: i32, new_level: i32) {
     // level. No-op on a level-up (nothing sits above the higher level).
     check_player_skills(world, player_oid);
 
+    // The Expertise level may have moved, and with it the penalty of the worn
+    // gear and the skills it gives.
+    if level_changed {
+        crate::game_loop::skills::expertise::refresh_expertise_penalty(world, player_oid);
+        crate::game_loop::items::item_skills::refresh_item_skills(world, player_oid);
+    }
+
     if leveled_up {
         broadcast::broadcast_including_self(
             world,

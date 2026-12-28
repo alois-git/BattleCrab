@@ -377,6 +377,20 @@ impl Default for DataOptions {
 }
 
 impl GameData {
+    /// Whether the skill comes from what a character wears (an item or an armour
+    /// set). Such skills are in the skill book only while the gear is worn and are
+    /// never saved. No skill tree teaches one of them.
+    pub fn is_skill_from_gear(&self, skill_id: i32) -> bool {
+        self.armor_sets.is_armor_set_skill(skill_id)
+            || (self.item_data.is_worn_item_skill(skill_id) && !self.is_cursed_weapon_skill(skill_id))
+    }
+
+    /// The skill of Zariche or Akamanah. The item lists it too, but its level
+    /// follows the number of kills, so the cursed weapon code gives it.
+    pub fn is_cursed_weapon_skill(&self, skill_id: i32) -> bool {
+        self.cursed_weapons.weapons.iter().any(|w| w.skill_id == skill_id)
+    }
+
     /// The datapack, with `MaxEquipableItemGrade` at this dist's shipped **S**.
     /// The test fixtures go through here (`data::dist`'s snapshot macro needs a
     /// one-argument `load_from`), so the cached snapshot is always the shipped

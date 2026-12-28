@@ -25,6 +25,12 @@ const GRADE_PENALTY_LEVEL: i32 = 1;
 /// the character may wear without penalty (`Player.getExpertiseLevel`).
 const EXPERTISE_SKILL: i32 = 239;
 
+/// The highest grade the character may wear without a penalty, as in
+/// `CrystalType::level` (0 = no grade, 5 = S).
+pub(crate) fn expertise_level(book: &SkillBook) -> i32 {
+    book.0.get(&EXPERTISE_SKILL).copied().unwrap_or(0).max(0)
+}
+
 /// Port of `Player.refreshExpertisePenalty`. Recomputes the weapon/armor grade
 /// penalties from currently-equipped gear versus the character's expertise
 /// level, (re)applies the penalty debuff skills, and resends `EtcStatusUpdate`
@@ -40,9 +46,7 @@ pub(crate) fn refresh_expertise_penalty(world: &mut World, object_id: i32) {
     let expertise = world
         .objects
         .get_component::<SkillBook>(&object_id)
-        .and_then(|s| s.0.get(&EXPERTISE_SKILL).copied())
-        .unwrap_or(0)
-        .max(0);
+        .map_or(0, expertise_level);
     let Some(inventory) = world.objects.get_component::<Inventory>(&object_id) else {
         return;
     };

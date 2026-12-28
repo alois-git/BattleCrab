@@ -140,8 +140,8 @@ pub(crate) fn build_save_data(world: &World, object_id: i32) -> Option<db::Playe
         .get_component::<SkillBook>(&object_id)
         .map(|s| {
             s.0.iter()
-                // Armor-set skills are session-only (re-granted by the worn set).
-                .filter(|(id, _)| !world.data.armor_sets.is_armor_set_skill(**id))
+                // Skills from worn gear are given again at login.
+                .filter(|(id, _)| !world.data.is_skill_from_gear(**id))
                 // The GM convenience kits are the same shape: granted at
                 // enter-world with Java's `addSkill(skill, false)`, so they
                 // must not survive as learned rows — otherwise turning
@@ -317,9 +317,9 @@ pub(super) fn banked_class_rows(
     let mut skills_by_index = player.skills_by_index.clone();
     let mut hennas_by_index = player.hennas_by_index.clone();
     let mut shortcuts_by_index = player.shortcuts_by_index.clone();
-    // Armor-set skills are session-only, as in the active book.
+    // Skills from worn gear are left out, as in the active book.
     for book in skills_by_index.values_mut() {
-        book.retain(|&(id, _, _)| !world.data.armor_sets.is_armor_set_skill(id));
+        book.retain(|&(id, _, _)| !world.data.is_skill_from_gear(id));
     }
     if live.skills {
         skills_by_index.remove(&class_index);

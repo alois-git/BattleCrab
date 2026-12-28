@@ -209,7 +209,7 @@ pub(crate) fn set_active_class(world: &mut World, player_oid: i32, class_index: 
             b.0.iter()
                 .filter(|(id, _)| {
                     !world.data.skill_trees.is_hero_or_noble_skill(**id)
-                        && !world.data.armor_sets.is_armor_set_skill(**id)
+                        && !world.data.is_skill_from_gear(**id)
                 })
                 .map(|(id, lvl)| (*id, *lvl, outgoing_enchants.get(id).copied().unwrap_or(0)))
                 .collect()
@@ -456,6 +456,7 @@ fn rebuild_new_class_bonuses(
     use crate::model::components::stats::{PlayerVitals, Vitals};
 
     crate::game_loop::items::armor_sets::recompute_armor_set_skills(world, player_oid);
+    crate::game_loop::items::item_skills::recompute_item_skills(world, player_oid);
     crate::game_loop::stats::options::apply_equipped_item_options(world, player_oid);
     crate::game_loop::skills::expertise::refresh_expertise_penalty(world, player_oid);
     crate::game_loop::stats::weight::refresh_weight_penalty(world, player_oid);

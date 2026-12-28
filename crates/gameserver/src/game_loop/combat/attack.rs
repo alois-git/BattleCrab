@@ -623,6 +623,11 @@ pub(crate) fn handle_attack_hit(
     // The augment-option procs ride the same event (Java runs both loops in
     // `onHitTarget`): `ATTACK` on a normal hit, `CRITICAL` on a crit.
     crate::game_loop::skills::effects::fire_option_attack_triggers(world, attacker, target, crit);
+    if crit {
+        crate::game_loop::items::item_skills::cast_weapon_skill_on_critical(
+            world, attacker, target,
+        );
+    }
 }
 
 /// How an attacker shows up in the *victim's* damage messages ($c2).

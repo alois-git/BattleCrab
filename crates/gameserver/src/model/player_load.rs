@@ -432,7 +432,7 @@ impl Player {
                 // are dropped here too; the worn set re-grants them a few lines
                 // below, so a character who logs in wearing one keeps the bonus
                 // while one who logged out and sold the set does not.
-                .filter(|&&(id, _, _)| !data.armor_sets.is_armor_set_skill(id))
+                .filter(|&&(id, _, _)| !data.is_skill_from_gear(id))
                 .map(|&(id, lvl, _)| (id, lvl))
                 .collect(),
         );
@@ -453,6 +453,11 @@ impl Player {
         let mut skills = skills;
         for (id, level) in
             game_loop::items::armor_sets::granted_skills_for(&data.armor_sets, &inventory)
+        {
+            skills.0.insert(id, level);
+        }
+        for (id, level) in
+            game_loop::items::item_skills::skills_from_worn_items(data, &skills, &inventory)
         {
             skills.0.insert(id, level);
         }
