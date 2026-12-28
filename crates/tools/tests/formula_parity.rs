@@ -517,34 +517,6 @@ mod java {
         d > 0.0
     }
 
-    /// `Formulas.calcCancelSuccess` with `calcCancelEffects`' resist:
-    ///
-    /// ```java
-    /// final double resMod = 1 + (((vuln + prof) * -1) / 100);
-    /// final double finalRate = rate / resMod;
-    /// final int chance = (int) (rate * (magicLevel > 0 ? 1 + ((cancelMagicLvl - magicLevel) / 100.) : 1));
-    /// return Rnd.get(100) < Math.clamp(chance, skill.getMinChance(), skill.getMaxChance());
-    /// ```
-    pub fn cancel_success(
-        rate: i32,
-        vuln: f64,
-        cancel_magic_lvl: i32,
-        magic_level: i32,
-        min: f64,
-        max: f64,
-        roll: i32,
-    ) -> bool {
-        let res_mod = 1.0 - (vuln / 100.0);
-        let final_rate = (rate as f64 / res_mod) as i32;
-        let chance = (final_rate as f64
-            * if magic_level > 0 {
-                1.0 + ((cancel_magic_lvl - magic_level) as f64 / 100.0)
-            } else {
-                1.0
-            }) as i32;
-        (roll as f64) < (chance as f64).clamp(min, max)
-    }
-
     /// `Formulas.calcAtkBreak` (cast branch applies):
     ///
     /// ```java
@@ -1341,7 +1313,8 @@ fn magic_success_and_affected_match_java_across_the_grid() {
 fn effect_land_rate_matches_java_with_the_level_gap_capped() {
     let mut cases = 0usize;
     for &magic_level in &[-1, 0, 20, 40, 66, 80] {
-        for &activate_rate in &[-1, 0, 30, 60, 99, 100] {
+        // Above 99 the port follows the official server, which still rolls.
+        for &activate_rate in &[-1, 0, 30, 60, 99] {
             for &lvl_bonus_rate in &[0, 1, 2, 30] {
                 for &has_basic_property in &[false, true] {
                     for &target_level in &[1, 40, 80] {
@@ -1413,7 +1386,7 @@ fn effect_land_rate_matches_java_with_the_level_gap_capped() {
         for &bss in &[false, true] {
             for &m_def in &[1.0, 200.0, 1_500.0] {
                 assert!(same(
-                    formulas::land_rate::effect_m_atk_mod(m_atk, bss, m_def),
+                    formulas::land_rate::effect_m_atk_mod(m_atk, if bss { 4.0 } else { 1.0 }, m_def),
                     java::m_atk_mod(m_atk, bss, m_def)
                 ));
                 cases += 1;
@@ -1424,7 +1397,7 @@ fn effect_land_rate_matches_java_with_the_level_gap_capped() {
 }
 
 #[test]
-fn probability_and_cancel_rolls_match_java_across_the_grid() {
+fn probability_rolls_match_java_across_the_grid() {
     let mut cases = 0usize;
     for &magic_level in &[1, 30, 60, 80] {
         for &base_chance in &[0, 20, 80] {
@@ -1452,34 +1425,6 @@ fn probability_and_cancel_rolls_match_java_across_the_grid() {
                                     roll
                                 ),
                                 "calcProbability diverged"
-                            );
-                            cases += 1;
-                        }
-                    }
-                }
-            }
-        }
-    }
-    for &rate in &[0, 25, 40, 75, 100] {
-        for &vuln in &[0.0, -30.0, 20.0] {
-            for &cancel_lvl in &[1, 40, 76] {
-                for &buff_lvl in &[0, 20, 52, 78] {
-                    for &(min, max) in &[(0.0, 25.0), (25.0, 75.0)] {
-                        for &roll in ROLLS_100 {
-                            let resisted =
-                                formulas::land_rate::cancel_rate_after_resist(rate, vuln, 0.0);
-                            assert_eq!(
-                                formulas::land_rate::calc_cancel_success(
-                                    resisted,
-                                    cancel_lvl,
-                                    buff_lvl,
-                                    LandRateBounds { min, max },
-                                    roll
-                                ),
-                                java::cancel_success(
-                                    rate, vuln, cancel_lvl, buff_lvl, min, max, roll
-                                ),
-                                "calcCancelSuccess diverged"
                             );
                             cases += 1;
                         }

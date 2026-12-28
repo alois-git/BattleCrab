@@ -133,19 +133,19 @@ fn a_continuous_skill_rolls_to_land_even_when_its_effect_point_is_not_negative()
     world.data.skill_data.insert_for_test(veil.clone());
 
     // `baseMod = (magicLevel - targetLevel + 3) * 0 + 70 + 30 - MEN`, times the
-    // mAtk mod, clamped to CT_0's config ceiling of 25. Java resists on
+    // mAtk mod, clamped to the config ceiling of 95. It is resisted when
     // `finalRate <= Rnd.get(100)`.
     world.clear_forced_rolls();
-    world.force_roll(24);
+    world.force_roll(94);
     assert!(
         effects::apply_continuous_effects(&mut world, CASTER, TARGET, &veil, None),
-        "24 < 25 — it lands"
+        "94 < 95 — it lands"
     );
     world.clear_forced_rolls();
-    world.force_roll(25);
+    world.force_roll(95);
     assert!(
         !effects::apply_continuous_effects(&mut world, CASTER, TARGET, &veil, None),
-        "25 is not below 25 — resisted, which an `isBad()` gate would never allow"
+        "95 is not below 95 — resisted, which an `isBad()` gate would never allow"
     );
 
     // The `-1` sentinel still short-circuits, and consumes no roll.

@@ -908,6 +908,13 @@ fn notify_heal(world: &mut World, caster_oid: i32, target_oid: i32, healed: f64)
     crate::game_loop::party::notify_party_vitals(world, target_oid);
 }
 
+/// A heal does nothing on the dead, nor on a target whose HP is blocked
+/// (Celestial Shield).
+fn can_be_healed(world: &World, target_oid: i32) -> bool {
+    !helpers::is_dead(world, target_oid)
+        && !crate::game_loop::abnormal::is_hp_blocked(world, target_oid)
+}
+
 pub(super) fn heal(world: &mut World, ctx: &CastCtx, skill: &Skill, power: f64) {
     let CastCtx {
         caster_oid,
@@ -917,6 +924,9 @@ pub(super) fn heal(world: &mut World, ctx: &CastCtx, skill: &Skill, power: f64) 
         heal_caster,
         ..
     } = *ctx;
+    if !can_be_healed(world, target_oid) {
+        return;
+    }
     let m_atk = effects::caster_m_atk(world, caster_oid);
     let mut amount = formulas::heal::calc_heal(
         power,
@@ -1007,10 +1017,7 @@ pub(super) fn heal_percent(world: &mut World, ctx: &CastCtx, skill: &Skill, powe
         );
         return;
     }
-    // `isHpBlocked()`: a landed `DamageBlock` refuses a positive
-    // heal too (the damage branch above already gets this for
-    // free through `apply_skill_damage`).
-    if crate::game_loop::abnormal::is_hp_blocked(world, target_oid) {
+    if !can_be_healed(world, target_oid) {
         return;
     }
     if crate::game_loop::combat::is_npc_oid(target_oid) {
@@ -1224,41 +1231,32 @@ pub(super) fn dispel_by_slot(
     }
 }
 
+/// Warrior Bane, Mage Bane and the NPC dispels and cures: each held effect of
+/// a listed abnormal type is rolled on its own, with the official C4 chance.
+/// CT_0 uses the flat `rate` of the skill.
 pub(super) fn dispel_by_slot_probability(
     world: &mut World,
     ctx: &CastCtx,
-    _skill: &Skill,
+    skill: &Skill,
     dispel: &[String],
     rate: i32,
 ) {
     let CastCtx { target_oid, .. } = *ctx;
-    // Java `DispelBySlotProbability.instant`: the same cleanse as
-    // `DispelBySlot`, except the `rate`% roll is evaluated **per
-    // buff** inside the predicate — so a 40% Mass Warrior Bane
-    // strips roughly two of five matching buffs rather than all or
-    // nothing. The spec carries no per-type level, so every level
-    // of a listed abnormal type is a candidate.
-    //
-    // Java also skips `isIrreplacableBuff()` effects. Not modelled
-    // and not a gap: the tag appears only in the 22800+/23200+/
-    // 27800+ skill files, all off-chronicle for Interlude.
-    //
-    // Note this path deliberately does *not* consult the target's
-    // `ResistDispelBuff`: Java reads that stat only in
-    // `Formulas.calcCancelSuccess`, which `dispel_by_category` runs for the
-    // `DispelByCategory` family — never in the Bane handler.
-    let candidates = buffs_on(world, target_oid);
     let mut to_dispel: Vec<i32> = Vec::new();
-    for (sid, slvl) in candidates {
-        let matches = world
-            .data
-            .skill_data
-            .get(sid, slvl)
-            .is_some_and(|bs| dispel.contains(&bs.abnormal_type));
-        // Roll per candidate, and only for candidates that match —
-        // keeping the roll count (and so the RNG stream) tied to the
-        // buffs actually at risk, as in Java's predicate.
-        if matches && world.roll(100) < rate {
+    for (sid, slvl) in buffs_on(world, target_oid) {
+        let Some(held) = world.data.skill_data.get(sid, slvl).cloned() else {
+            continue;
+        };
+        if dispel.contains(&held.abnormal_type)
+            && effects::dispel_succeeds(
+                world,
+                target_oid,
+                skill,
+                rate,
+                &held,
+                formulas::land_rate::BANE_CHANCE_RANGE_PERCENT,
+            )
+        {
             to_dispel.push(sid);
         }
     }

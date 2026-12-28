@@ -1,12 +1,12 @@
-//! Debuffs: the land rate, resistances and traits, the damage-over-time
-//! burst, and the damage block.
+//! Debuffs: the land rate, resistances and traits,
+//! and the damage block.
 
 use super::*;
 
 /// A single-target debuff (Decrease Speed 1160) that passes its landing roll
 /// slows the mob server-side (base 120 × 0.80 = 96) and shows the caster the
 /// computed landing chance. Against the level-5 test mob the rate constrains to
-/// CT_0's 25 cap; the forced roll (0) is below it, so the debuff lands. The first
+/// the 95 cap; the forced roll (0) is below it, so the debuff lands. The first
 /// forced value feeds the unconditional magic-crit roll, the second the land roll.
 #[test]
 fn single_target_debuff_lands_and_reports_chance() {
@@ -23,7 +23,7 @@ fn single_target_debuff_lands_and_reports_chance() {
         .expect("Decrease Speed")
         .clone();
     assert!(skill.is_bad() && skill.affect_scope == AffectScope::Single);
-    world.force_rolls([0, 0]); // magic-crit roll, then land roll (0 < 25 → lands)
+    world.force_rolls([0, 0]); // magic-crit roll, then land roll (0 < 95 → lands)
     effects::apply_skill_effects(&mut world, 3001, npc_oid, &skill);
 
     // Debuff applied to the mob: run speed recomputed to base 120 × 0.80 = 96.
@@ -50,7 +50,7 @@ fn single_target_debuff_lands_and_reports_chance() {
 
 /// The same cast that fails its landing roll leaves the mob unslowed and sends
 /// the caster the "<target> has resisted <skill>" line. The land roll is
-/// forced to 90, which is not below the 25 cap, so it resists.
+/// forced to 95, which is not below the 95 cap, so it resists.
 #[test]
 fn single_target_debuff_resisted_leaves_target_and_reports() {
     use model::components::stats::Speeds;
@@ -65,7 +65,7 @@ fn single_target_debuff_resisted_leaves_target_and_reports() {
         .get(1160, 1)
         .expect("Decrease Speed")
         .clone();
-    world.force_rolls([0, 90]); // magic-crit roll, then land roll (90 >= 25 → resisted)
+    world.force_rolls([0, 95]); // magic-crit roll, then land roll (95 >= 95 → resisted)
     effects::apply_skill_effects(&mut world, 3001, npc_oid, &skill);
 
     // No debuff: run speed stays at the mob's base 120.
@@ -92,7 +92,7 @@ fn single_target_debuff_resisted_leaves_target_and_reports() {
 /// stuns (Stun Attack 100, Shield Bash 352, …) declare `<trait>SHOCK`, which
 /// the parse test above pins; here the fixture debuff borrows that trait so the
 /// *consumption* side is visible. Against an unprotected mob the rate
-/// constrains to the 25 cap, but a target made invulnerable to SHOCK drags the
+/// constrains to the 95 cap, but a target made invulnerable to SHOCK drags the
 /// same cast down to **0** — invulnerability skips the clamp, so the reported
 /// chance drops all the way out of the retail range. That number is the proof
 /// that `calcGeneralTraitBonus` reaches the landing roll.
@@ -114,7 +114,7 @@ fn a_shock_debuff_is_scaled_by_the_targets_shock_defence() {
     skill.trait_type = TraitType::Shock;
 
     // CT_0 no longer reports the chance, so probe the rate with a low roll:
-    // unprotected, the rate clamps to the 25 cap and a roll of 0 lands (no
+    // unprotected, the rate clamps to the 95 cap and a roll of 0 lands (no
     // resist line).
     let resisted = |msgs: &[Vec<u8>]| {
         msgs.iter()
@@ -125,7 +125,7 @@ fn a_shock_debuff_is_scaled_by_the_targets_shock_defence() {
     let msgs = drain(&mut a_rx);
     assert!(
         !resisted(&msgs),
-        "unprotected, the stun lands under the 25 cap"
+        "unprotected, the stun lands under the 95 cap"
     );
 
     // Invulnerable to SHOCK: the rate drops to 0, so the same roll resists
@@ -137,79 +137,6 @@ fn a_shock_debuff_is_scaled_by_the_targets_shock_defence() {
     assert!(
         resisted(&msgs),
         "SHOCK invulnerability refuses the debuff outright",
-    );
-}
-
-/// **A resisted DoT does not burst.** Java puts the magic-crit burst in
-/// `DamOverTime.onStart`, which `EffectList.add(info)` only reaches when
-/// `calcEffectSuccess` passed — so a resisted poison deals nothing at all,
-/// crit or no crit. The port used to apply the burst in the *instant* effect
-/// pass, before the land roll, so a resisted debuff still hit for `power * 10`.
-///
-/// (Java carries an inline note that `M.Crit can occur even if this skill is
-/// resisted` at that exact spot. It is aspirational — the shipped code does
-/// not do it, and neither does this.)
-#[test]
-fn a_magic_crit_dot_bursts_only_when_the_debuff_lands() {
-    let dot_skill = |world: &World| {
-        let mut s = world.data.skill_data.get(1160, 1).expect("fixture").clone();
-        s.id = 9610;
-        s.name = "Test Poison".into();
-        s.magic_type = 1;
-        s.effects = vec![model::skill::effects::SkillEffect::DamOverTime {
-            power: 5.0,
-            ticks: 5,
-            can_kill: false,
-        }];
-        s
-    };
-    let hp = |w: &World, oid: i32| w.objects.get_component::<Vitals>(&oid).unwrap().cur_hp;
-    // `Npc::for_test` seeds a 1 000 000 HP pool, but the damage path's stat
-    // recalculation clamps it to template 40001's real 100 — which alone would
-    // read as 999 900 "damage". Start at that real max so the before/after
-    // difference is the burst and nothing else.
-    let normalise = |w: &mut World, oid: i32| {
-        w.objects.get_component_mut::<Vitals>(&oid).unwrap().cur_hp = 100.0;
-    };
-    // The crit roll reads the *caster's* `m_crit_hit`; the fixture player has
-    // none, so nothing would ever crit.
-    let make_critter = |w: &mut World| {
-        w.objects
-            .get_component_mut::<CombatStats>(&3001)
-            .unwrap()
-            .m_crit_hit = 200.0;
-    };
-
-    // --- resisted: crit rolled, land roll lost ---
-    let (mut world, _db_rx, _link_rx) = combat_test_world();
-    let mut a_rx = ingame_caster(&mut world, 1, 3001, 0, 0);
-    let npc_oid = spawn_debuff_target(&mut world, &mut a_rx);
-    let skill = dot_skill(&world);
-    make_critter(&mut world);
-    normalise(&mut world, npc_oid);
-    let before = hp(&world, npc_oid);
-    world.force_rolls([0, 90]); // crit, then 90 >= the 25 cap -> resisted
-    effects::apply_skill_effects(&mut world, 3001, npc_oid, &skill);
-    assert_eq!(
-        hp(&world, npc_oid),
-        before,
-        "a resisted DoT deals no burst, even on a magic crit"
-    );
-
-    // --- landed: the same crit now bursts for power * 10 ---
-    let (mut world, _db_rx, _link_rx) = combat_test_world();
-    let mut a_rx = ingame_caster(&mut world, 1, 3001, 0, 0);
-    let npc_oid = spawn_debuff_target(&mut world, &mut a_rx);
-    let skill = dot_skill(&world);
-    make_critter(&mut world);
-    normalise(&mut world, npc_oid);
-    let before = hp(&world, npc_oid);
-    world.force_rolls([0, 0]); // crit, then 0 < 25 -> lands
-    effects::apply_skill_effects(&mut world, 3001, npc_oid, &skill);
-    assert_eq!(
-        before - hp(&world, npc_oid),
-        50.0,
-        "power 5 x 10 on the magic crit"
     );
 }
 

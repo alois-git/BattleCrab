@@ -25,10 +25,9 @@ pub fn calc_resurrect_restore_percent(base: f64, wit_bonus: f64) -> f64 {
     restore.max(base).min(90.0)
 }
 
-/// `skill.getMinChance()` / `getMaxChance()` — per skill, defaulting to
-/// `Player.ini`'s `MinAbnormalStateSuccessRate` /
-/// `MaxAbnormalStateSuccessRate` (CT_0: 0 / 25). Carried as a struct so the
-/// formula stays a pure function of its inputs.
+/// `Player.ini`'s `MinAbnormalStateSuccessRate` and
+/// `MaxAbnormalStateSuccessRate`, in percent. The defaults are the constants of
+/// the official C4 server; CT_0 stops at 25 %.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct LandRateBounds {
     pub min: f64,
@@ -38,7 +37,7 @@ impl Default for LandRateBounds {
     fn default() -> Self {
         Self {
             min: 0.0,
-            max: 25.0,
+            max: 95.0,
         }
     }
 }
@@ -47,20 +46,6 @@ impl LandRateBounds {
         Self {
             min: cfg.min_abnormal_state_success_rate,
             max: cfg.max_abnormal_state_success_rate,
-        }
-    }
-
-    /// The skill's own `<minChance>`/`<maxChance>`, falling back to the
-    /// config pair.
-    pub fn for_skill(
-        cfg: &crate::config::CharacterConfig,
-        min: Option<i32>,
-        max: Option<i32>,
-    ) -> Self {
-        let d = Self::of(cfg);
-        Self {
-            min: min.map_or(d.min, f64::from),
-            max: max.map_or(d.max, f64::from),
         }
     }
 }
@@ -84,8 +69,7 @@ pub struct EffectSuccess {
     /// `getValue(isDebuff ? DEBUFF_VULN : BUFF_VULN, 1)` — the stat itself;
     /// the formula turns it into `1 + value/100`.
     pub vuln: f64,
-    /// Magic skills only: `(sqrt(mAtk [+ 3·mAtk with a blessed spiritshot]) /
-    /// target mDef) · 11`; 1 for a physical skill.
+    /// Magic skills only, see [`effect_m_atk_mod`]; 1 for a physical skill.
     pub m_atk_mod: f64,
     pub bounds: LandRateBounds,
 }
@@ -94,7 +78,7 @@ pub struct EffectSuccess {
 /// in percent (the caller rolls `rate <= Rnd.get(100)` → resisted):
 ///
 /// ```java
-/// if ((activateRate == -1) || (activateRate > 99) || (basicProperty == BaseStat.NONE)) return true;
+/// if ((activateRate == -1) || (basicProperty == BaseStat.NONE)) return true;
 /// int magicLevel = skill.getMagicLevel();
 /// if (magicLevel <= -1) magicLevel = target.getLevel() + 3;
 /// final double baseMod = ((((((magicLevel - target.getLevel()) + 3) * skill.getLvlBonusRate())
@@ -107,8 +91,12 @@ pub struct EffectSuccess {
 /// The base stat named by `<basicProperty>` is subtracted from the base
 /// rate — a high-MEN target shrugs off a MEN-keyed debuff. Note the
 /// `buffDebuffMod` quirk: an unmodified target reads `1 + 1/100 = 1.01`.
+///
+/// CT_0 also lets an `activateRate` above 99 land without a roll. The official
+/// C4 server (`CSkillInfo::ActivateSkill`, 0x799000) does not, so a debuff
+/// enchanted to +30 Chance can still be resisted.
 pub fn calc_effect_land_rate(i: &EffectSuccess) -> f64 {
-    if i.activate_rate == -1 || i.activate_rate > 99 || !i.has_basic_property {
+    if i.activate_rate == -1 || !i.has_basic_property {
         return 100.0;
     }
     let magic_level = if i.magic_level <= -1 {
@@ -130,15 +118,12 @@ pub fn calc_effect_land_rate(i: &EffectSuccess) -> f64 {
     }
 }
 
-/// The `mAtkMod` term of [`calc_effect_land_rate`]: `(sqrt(mAtk [+ 3·mAtk
-/// with a blessed spiritshot]) / target.getMDef(null, null)) · 11`.
-pub fn effect_m_atk_mod(m_atk: f64, blessed_spiritshot: bool, target_m_def: f64) -> f64 {
-    let mut val = 0.0;
-    if blessed_spiritshot {
-        val = m_atk * 3.0;
-    }
-    val += m_atk;
-    (val.sqrt() / target_m_def) * 11.0
+/// The `mAtkMod` term of [`calc_effect_land_rate`]:
+/// `sqrt(mAtk · spiritshot factor) / target mDef · 11`. The factor is 2 with a
+/// spiritshot and 4 with a blessed one, as on the official C4 server; in CT_0
+/// a normal spiritshot does nothing here.
+pub fn effect_m_atk_mod(m_atk: f64, spiritshot_factor: f64, target_m_def: f64) -> f64 {
+    ((m_atk * spiritshot_factor).sqrt() / target_m_def) * 11.0
 }
 
 /// CT_0 `Formulas.calcLvlBonusMod`:
@@ -149,35 +134,40 @@ pub fn calc_lvl_bonus_mod(attacker_level: i32, target_level: i32, lvl_bonus_rate
         * (1.0 + ((attacker_level - target_level) as f64 / 100.0))
 }
 
-/// CT_0 `Formulas.calcCancelSuccess`:
-///
-/// ```java
-/// final int chance = (int) (rate * (magicLevel > 0 ? 1 + ((cancelMagicLvl - magicLevel) / 100.) : 1));
-/// return Rnd.get(100) < Math.clamp(chance, skill.getMinChance(), skill.getMaxChance());
-/// ```
-///
-/// `rate` is the already-resisted `(int) (rate / resMod)`; `buff_magic_level`
-/// is the dispelled buff's skill magic level.
-pub fn calc_cancel_success(
-    rate: i32,
-    cancel_magic_level: i32,
-    buff_magic_level: i32,
-    bounds: LandRateBounds,
-    roll: i32,
-) -> bool {
-    let chance = if buff_magic_level > 0 {
-        (rate as f64 * (1.0 + ((cancel_magic_level - buff_magic_level) as f64 / 100.0))) as i32
-    } else {
-        rate
-    };
-    (roll as f64) < (chance as f64).clamp(bounds.min, bounds.max)
+/// One dispel attempt on one buff.
+#[derive(Debug, Clone, Copy)]
+pub struct DispelAttempt {
+    /// The rate of the dispel effect in the skill data.
+    pub base_rate_percent: i32,
+    pub dispel_magic_level: i32,
+    pub buff_magic_level: i32,
+    /// The full duration of the buff's skill, not the time that is left.
+    pub buff_abnormal_time_seconds: i32,
+    /// 1 without resistance, 0.4 under Ultimate Defense.
+    pub target_factor: f64,
 }
 
-/// CT_0 `calcCancelEffects`' BUFF resistance:
-/// `rate / (1 + ((CANCEL_VULN + CANCEL_PROF) · −1) / 100)`, truncated.
-pub fn cancel_rate_after_resist(rate: i32, cancel_vuln: f64, cancel_prof: f64) -> i32 {
-    let res_mod = 1.0 - ((cancel_vuln + cancel_prof) / 100.0);
-    (rate as f64 / res_mod) as i32
+pub const CANCEL_CHANCE_RANGE_PERCENT: (f64, f64) = (25.0, 75.0);
+pub const BANE_CHANCE_RANGE_PERCENT: (f64, f64) = (40.0, 95.0);
+
+/// The chance in percent that a dispel removes a buff, as on the official C4
+/// server: `CCreature::DispelByCategory` (0x501180) for the Cancel family and
+/// `CCreature::DispelBySlotProb` (0x500730) for the Banes. They differ only in
+/// the range.
+///
+/// For example, Cancellation (rate 5, magic level 72) on a 20 minute buff of
+/// magic level 52 gives `20·2 + 5 + 10 = 55` %.
+pub fn dispel_chance_percent(attempt: &DispelAttempt, (min, max): (f64, f64)) -> f64 {
+    if attempt.base_rate_percent == 100 {
+        return 100.0;
+    }
+    if attempt.buff_magic_level == -1 {
+        return 0.0;
+    }
+    let level_gap = attempt.dispel_magic_level - attempt.buff_magic_level;
+    let duration_bonus = attempt.buff_abnormal_time_seconds / 120;
+    let chance = f64::from(level_gap * 2 + attempt.base_rate_percent + duration_bonus);
+    (chance * attempt.target_factor).clamp(min, max)
 }
 
 /// CT_0 `Formulas.calcEffectAbnormalTime`'s debuff tail (only with
@@ -261,7 +251,7 @@ mod tests {
     #[test]
     fn effect_land_rate_special_cases() {
         assert_eq!(calc_effect_land_rate(&input(-1, 40, 25)), 100.0);
-        assert_eq!(calc_effect_land_rate(&input(100, 40, 25)), 100.0);
+        assert_eq!(calc_effect_land_rate(&input(100, 40, 45)), 85.0);
         let mut none = input(50, 40, 25);
         none.has_basic_property = false;
         assert_eq!(calc_effect_land_rate(&none), 100.0);
@@ -276,14 +266,44 @@ mod tests {
     }
 
     #[test]
-    fn cancel_success_scales_by_magic_level_gap() {
-        let b = LandRateBounds {
-            min: 25.0,
-            max: 75.0,
+    fn dispel_chance_follows_the_level_gap_and_the_duration() {
+        let cancellation = DispelAttempt {
+            base_rate_percent: 5,
+            dispel_magic_level: 72,
+            buff_magic_level: 52,
+            buff_abnormal_time_seconds: 1200,
+            target_factor: 1.0,
         };
-        // 50 × (1 + (60 − 40)/100) = 60.
-        assert!(calc_cancel_success(50, 60, 40, b, 59));
-        assert!(!calc_cancel_success(50, 60, 40, b, 60));
-        assert_eq!(cancel_rate_after_resist(50, -30.0, 0.0), 38);
+        let cancel = |a| dispel_chance_percent(&a, CANCEL_CHANCE_RANGE_PERCENT);
+        assert_eq!(cancel(cancellation), 55.0);
+        let same_level = DispelAttempt {
+            buff_magic_level: 72,
+            ..cancellation
+        };
+        assert_eq!(cancel(same_level), 25.0, "5 + 10, raised to the floor");
+        let resisted = DispelAttempt {
+            target_factor: 0.4,
+            ..cancellation
+        };
+        assert_eq!(cancel(resisted), 25.0);
+        let low_buff = DispelAttempt {
+            buff_magic_level: 1,
+            ..cancellation
+        };
+        assert_eq!(cancel(low_buff), 75.0);
+        assert_eq!(
+            dispel_chance_percent(&low_buff, BANE_CHANCE_RANGE_PERCENT),
+            95.0
+        );
+        let without_level = DispelAttempt {
+            buff_magic_level: -1,
+            ..cancellation
+        };
+        assert_eq!(cancel(without_level), 0.0);
+        let certain = DispelAttempt {
+            base_rate_percent: 100,
+            ..same_level
+        };
+        assert_eq!(cancel(certain), 100.0);
     }
 }

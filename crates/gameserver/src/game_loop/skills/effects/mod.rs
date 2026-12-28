@@ -18,11 +18,10 @@
 //!   bonus, MP cost and reuse time.
 
 use crate::game_loop::helpers::client_for_player;
-use crate::game_loop::helpers::player_name_or_empty;
 use crate::game_loop::skills::skill_by_id;
 use crate::game_loop::space::position::maybe_position;
 use crate::model::components::skills::Buffs;
-use crate::model::components::stats::{BaseStats, CombatStats, StatModifiers, Vitals};
+use crate::model::components::stats::{BaseStats, CombatStats, StatModifiers};
 use crate::model::formulas;
 use crate::model::punishment::{PunishmentAffect, PunishmentType};
 use crate::model::skill::Skill;
@@ -72,7 +71,7 @@ pub(crate) use damage::{
     physical_attack, recompute_max_vitals, recompute_npc_buffed_stats, refresh_summon_info,
     schedule_dam_over_time, target_m_def, target_p_def,
 };
-pub(crate) use dispel::{dispel_all, dispel_by_category, dispel_by_slot_myself};
+pub(crate) use dispel::{dispel_all, dispel_by_category, dispel_by_slot_myself, dispel_succeeds};
 pub(crate) use gathering::{
     apply_consume_body, apply_harvesting, apply_sow, apply_spoil, apply_sweeper,
 };
@@ -1018,7 +1017,6 @@ pub(crate) fn apply_effect_part(
         if skill.effects.iter().any(|e| matches!(e, SkillEffect::ClanGate)) {
             ct0::tell_clan_that_the_gate_is_open(world, target_oid);
         }
-        dam_over_time_crit_burst(world, caster_oid, target_oid, skill, mcrit);
         share_with_servitor(world, caster_oid, target_oid, skill);
     }
 }
@@ -1190,72 +1188,6 @@ fn share_with_servitor(world: &mut World, caster_oid: i32, target_oid: i32, skil
         return;
     };
     apply_skill_effects(world, caster_oid, servitor, skill);
-}
-
-/// `DamOverTime.onStart` — a magic (non-toggle) DoT bursts for `power * 10` on
-/// a magic-crit ("Tests show that 10 times HP DOT is taken during magic
-/// critical"), clamped to leave the target alive unless `canKill`.
-///
-/// **Only on a debuff that landed.** `onStart` is driven by
-/// `EffectList.add(info)`, which `Skill.applyEffects` reaches only when
-/// `addContinuousEffects` — i.e. `calcEffectSuccess` — was true. Java carries
-/// an inline note that `M.Crit can occur even if this skill is resisted` at that
-/// very spot, but that is aspirational: the shipped code does not burst on a
-/// resist, and neither does this.
-///
-/// (Java re-rolls the crit inside `onStart` rather than reusing the cast's;
-/// the port passes the cast's roll through, which keeps one roll per cast.)
-fn dam_over_time_crit_burst(
-    world: &mut World,
-    caster_oid: i32,
-    target_oid: i32,
-    skill: &Skill,
-    mcrit: bool,
-) {
-    if skill.magic_type != 1 || !mcrit {
-        return;
-    }
-    for effect in &skill.effects {
-        let SkillEffect::DamOverTime {
-            power,
-            ticks,
-            can_kill,
-        } = effect
-        else {
-            continue;
-        };
-        if *ticks <= 0 {
-            continue;
-        }
-        let mut damage = *power * 10.0;
-        if !*can_kill {
-            let cur_hp = world
-                .objects
-                .get_component::<Vitals>(&target_oid)
-                .map(|v| v.cur_hp)
-                .unwrap_or(0.0);
-            if damage >= cur_hp - 1.0 {
-                damage = cur_hp - 1.0;
-            }
-        }
-        if damage > 0.0 {
-            let caster_name = player_name_or_empty(world, caster_oid);
-            apply_skill_damage(
-                world,
-                caster_oid,
-                target_oid,
-                SkillHit {
-                    damage,
-                    crit: true,
-                    is_magic: true,
-                    caster_name: &caster_name,
-                    over_hit: skill.over_hit,
-                    skill_id: skill.id,
-                    ..Default::default()
-                },
-            );
-        }
-    }
 }
 
 /// Java's `BlockChat`/`BlockParty`/`BlockAction` `onStart`: a punishment with

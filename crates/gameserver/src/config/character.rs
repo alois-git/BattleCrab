@@ -268,11 +268,9 @@ pub struct CharacterConfig {
     /// means unlimited** rather than "no SP allowed"; [`Self::sp_ceiling`]
     /// applies that.
     pub max_sp: i64,
-    /// `MinAbnormalStateSuccessRate` / `MaxAbnormalStateSuccessRate` — the
-    /// `constrain(rate, minChance, maxChance)` bounds every debuff's land rate
-    /// passes through in `Formulas.calcEffectLandRate`. 10/90 here, which is
-    /// why nothing on this dist is ever a guaranteed or impossible debuff
-    /// (bar the two paths that bypass the clamp — see the formula's notes).
+    /// `MinAbnormalStateSuccessRate` / `MaxAbnormalStateSuccessRate`: the
+    /// bounds of a debuff's landing chance, see
+    /// [`crate::model::formulas::land_rate::calc_effect_land_rate`].
     pub min_abnormal_state_success_rate: f64,
     pub max_abnormal_state_success_rate: f64,
     /// `MaximumWarehouseSlotsForDwarf` / `...ForNoDwarf` — the private
@@ -742,7 +740,7 @@ impl Default for CharacterConfig {
             max_run_speed_summon: 350.0,
             max_sp: 50_000_000_000,
             min_abnormal_state_success_rate: 0.0,
-            max_abnormal_state_success_rate: 25.0,
+            max_abnormal_state_success_rate: 95.0,
             warehouse_slots_dwarf: 120,
             warehouse_slots_no_dwarf: 100,
             max_num_of_clans_in_ally: 3,
@@ -1070,7 +1068,7 @@ impl CharacterConfig {
             max_sp: p.get_long("MaxSp", 2000000000),
             min_abnormal_state_success_rate: f64::from(p.get_int("MinAbnormalStateSuccessRate", 0)),
             max_abnormal_state_success_rate: f64::from(
-                p.get_int("MaxAbnormalStateSuccessRate", 25),
+                p.get_int("MaxAbnormalStateSuccessRate", 95),
             ),
             warehouse_slots_dwarf: p.get_int("MaximumWarehouseSlotsForDwarf", 120),
             warehouse_slots_no_dwarf: p.get_int("MaximumWarehouseSlotsForNoDwarf", 100),

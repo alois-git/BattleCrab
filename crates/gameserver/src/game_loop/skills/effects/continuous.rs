@@ -22,6 +22,7 @@ use crate::game_loop::{helpers, skills};
 
 use crate::model::components::skills::Buffs;
 use crate::model::components::stats::StatModifiers;
+use crate::model::ShotType;
 use crate::model::formulas;
 use crate::model::skill::Skill;
 use crate::model::skill::abnormal::abnormal_type_client_id;
@@ -177,7 +178,14 @@ pub(crate) fn apply_continuous_effects(
 
     // CT_0 `Formulas.calcEffectSuccess`, run by `Skill.applyEffects` for
     // every continuous (non-toggle) skill — self-casts included.
-    if skill.operate_type != crate::model::skill::target::OperateType::Toggle
+    // A restored effect already landed before the logout, so C4 puts it back
+    // without a roll (`ReplyLoadAbnormalStatus`, 0x58c970).
+    let is_restored = abnormal_time_override.is_some();
+    if is_restored {
+        if helpers::is_dead(world, target_oid) {
+            return false;
+        }
+    } else if skill.operate_type != crate::model::skill::target::OperateType::Toggle
         && !effect_success(world, caster_oid, target_oid, skill)
     {
         return false;
@@ -568,11 +576,11 @@ pub(crate) fn stop_fake_death(world: &mut World, object_id: i32) {
 /// - a debuff on a `DEBUFF_IMMUNITY` target is refused with
 ///   `S1_HAS_RESISTED_YOUR_S2`; another's buff on a `BUFF_IMMUNITY` target is
 ///   refused silently;
-/// - `activateRate == -1`, `> 99` or `<basicProperty>NONE` land outright;
+/// - `activateRate == -1` or `<basicProperty>NONE` land outright;
 /// - otherwise `baseMod = (mLvl − tLvl + 3)·lvlBonusRate + activateRate + 30
 ///   − target's <basicProperty> stat`, times the element, trait, magic-attack
 ///   and `DEBUFF_VULN` terms, clamped to [Min, Max]AbnormalStateSuccessRate
-///   (0 / 25), and resisted when `finalRate <= Rnd.get(100)`.
+///   (0 / 95), and resisted when `finalRate <= Rnd.get(100)`.
 pub(crate) fn effect_success(
     world: &mut World,
     caster_oid: i32,
@@ -612,7 +620,7 @@ pub(crate) fn effect_success(
     let Some(stat) = skill.basic_property.base_stat() else {
         return true;
     };
-    if skill.activate_rate == -1 || skill.activate_rate > 99 {
+    if skill.activate_rate == -1 {
         return true;
     }
     // `getValue(DEBUFF_VULN, 1)` — `BUFF_VULN` has no source on this dist.
@@ -627,13 +635,17 @@ pub(crate) fn effect_success(
         1.0
     };
     let m_atk_mod = if skill.magic_type == 1 {
-        let bss = world
-            .objects
-            .get_component::<crate::model::Player>(&caster_oid)
-            .is_some_and(|p| p.is_charged_shot(crate::model::ShotType::BlessedSpiritshots));
+        let is_charged = |shot| skills::shots::is_shot_charged(world, caster_oid, shot);
+        let spiritshot_factor = if is_charged(ShotType::BlessedSpiritshots) {
+            4.0
+        } else if is_charged(ShotType::Spiritshots) {
+            2.0
+        } else {
+            1.0
+        };
         formulas::land_rate::effect_m_atk_mod(
             super::caster_m_atk(world, caster_oid),
-            bss,
+            spiritshot_factor,
             super::target_m_def(world, target_oid),
         )
     } else {

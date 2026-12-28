@@ -18,7 +18,7 @@ fn the_cap_keys_parse_to_the_shipped_values() {
     assert_eq!(c.max_run_speed_summon, f64::MAX, "no summon cap in CT_0");
     assert_eq!(c.max_sp, 2_000_000_000, "MaxSp");
     assert_eq!(c.min_abnormal_state_success_rate, 0.0);
-    assert_eq!(c.max_abnormal_state_success_rate, 25.0);
+    assert_eq!(c.max_abnormal_state_success_rate, 95.0);
     assert_eq!(c.warehouse_slots_dwarf, 120);
     assert_eq!(c.warehouse_slots_no_dwarf, 100);
     assert_eq!(c.max_num_of_clans_in_ally, 3);
@@ -112,7 +112,7 @@ fn the_grade_filter_follows_the_config_key() {
 }
 
 /// CT_0 `Formulas.calcEffectSuccess`'s `clamp(rate, minChance, maxChance)`,
-/// the 0/25 config pair by default.
+/// 0 and 95 by default as on C4.
 #[test]
 fn the_debuff_land_rate_clamp_follows_the_config_keys() {
     use crate::model::formulas::land_rate::{EffectSuccess, LandRateBounds, calc_effect_land_rate};
@@ -134,7 +134,7 @@ fn the_debuff_land_rate_clamp_follows_the_config_keys() {
         })
     };
     let shipped = LandRateBounds::default();
-    assert_eq!(rate(shipped, 5), 25.0, "the dist ceiling");
+    assert_eq!(rate(shipped, 5), 95.0, "the dist ceiling");
     assert_eq!(rate(shipped, 80), 0.0, "the dist floor");
 
     let widened = LandRateBounds {
