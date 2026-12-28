@@ -483,7 +483,7 @@ impl Inventory {
             .iter_mut()
             .find(|i| i.object_id == collar_object_id && i.custom_type2 != HAS_NAMED_PET)?;
         collar.custom_type2 = HAS_NAMED_PET;
-        Some(collar.clone())
+        Some(*collar)
     }
 
     /// Insert an item preserving its enchant level (warehouse deposit/withdraw
