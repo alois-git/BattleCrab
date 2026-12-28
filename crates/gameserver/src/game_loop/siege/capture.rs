@@ -204,6 +204,7 @@ pub(crate) fn capture(world: &mut World, castle_id: i32, new_clan_id: i32) {
     // `updatePlayerSiegeStateFlags(false)` — every side just changed, so every
     // member's icon and attackability has to be re-pushed.
     update_player_siege_state_flags(world, castle_id, false);
+    super::resume::save_running_siege(world, castle_id);
 }
 
 fn allies_of(world: &World, clan_id: i32) -> Vec<i32> {
@@ -340,6 +341,9 @@ fn respawn_siege_towers(world: &mut World, castle_id: i32) {
     }
     if let Some(siege) = world.sieges.get_mut(&castle_id) {
         siege.control_tower_count = 0;
+        siege
+            .battlefield_npcs
+            .retain(|npc| !is_siege_tower_id(&world.data, npc.spawn.npc_id));
     }
     let spawns = world
         .data
@@ -364,7 +368,12 @@ pub(super) fn teleport_all_to_town(world: &mut World, targets: Vec<i32>) {
 
 /// A control or flame tower, by template type.
 fn is_siege_tower(world: &World, npc_oid: i32) -> bool {
-    npc_template(world, npc_oid)
+    npc_template(world, npc_oid).is_some_and(|t| is_siege_tower_id(&world.data, t.id))
+}
+
+fn is_siege_tower_id(data: &crate::data::GameData, npc_id: i32) -> bool {
+    data.npc_data
+        .get(npc_id)
         .is_some_and(|t| matches!(t.type_name.as_str(), "ControlTower" | "FlameTower"))
 }
 

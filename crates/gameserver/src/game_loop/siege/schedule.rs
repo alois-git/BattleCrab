@@ -32,23 +32,35 @@ pub(crate) fn next_siege_millis(now_millis: i64, weekday: u32, hour: u32) -> i64
 /// Arm each enabled castle's auto-task. Called once the per-castle `Siege`s
 /// exist (the `SiegesLoaded` boot handler).
 pub(crate) fn schedule_all_at_boot(world: &mut World) {
-    let castle_ids: Vec<i32> = world
-        .data
-        .siege_schedule
-        .iter()
-        .filter(|(_, e)| e.enabled)
-        .map(|(&id, _)| id)
-        .collect();
+    let castle_ids: Vec<i32> = world.data.siege_schedule.keys().copied().collect();
     let now = commons::util::now_millis();
     for castle_id in castle_ids {
-        // Java keeps `castle.siegeDate` as a **stored** moment that the clock
-        // eventually passes. Deriving it fresh each time cannot work for a
-        // re-reading chain: `next_siege_millis` is strictly future by
-        // construction, so "time remaining" would never reach zero and the
-        // siege would never fire. Stamp it once here, then let it age.
-        set_next_siege_date(world, castle_id, now);
-        arm_auto_task(world, castle_id, 0);
+        let will_resume = world
+            .sieges
+            .get(&castle_id)
+            .is_some_and(|s| s.interrupted.is_some());
+        if !will_resume {
+            schedule_at_boot(world, castle_id, now);
+        }
     }
+}
+
+pub(super) fn schedule_at_boot(world: &mut World, castle_id: i32, now: i64) {
+    let is_scheduled = world
+        .data
+        .siege_schedule
+        .get(&castle_id)
+        .is_some_and(|e| e.enabled);
+    if !is_scheduled {
+        return;
+    }
+    // Java keeps `castle.siegeDate` as a **stored** moment that the clock
+    // eventually passes. Deriving it fresh each time cannot work for a
+    // re-reading chain: `next_siege_millis` is strictly future by
+    // construction, so "time remaining" would never reach zero and the
+    // siege would never fire. Stamp it once here, then let it age.
+    set_next_siege_date(world, castle_id, now);
+    arm_auto_task(world, castle_id, 0);
 }
 
 /// Java `Siege.setNextSiegeDate()` — store the castle's next siege moment.
@@ -58,8 +70,8 @@ pub(crate) fn schedule_all_at_boot(world: &mut World) {
 /// matching slot is the equivalent. Only stamps when the stored date is absent
 /// or already spent, so an hour the owner picked is never overwritten.
 ///
-/// The spent date stays in place while the siege runs. After a restart in the
-/// middle of a siege, the boot therefore moves on to the next slot.
+/// The spent date stays in place while the siege runs, also when the siege
+/// continues after a restart.
 fn set_next_siege_date(world: &mut World, castle_id: i32, now: i64) {
     let Some(entry) = world
         .data
@@ -168,7 +180,7 @@ pub(super) fn arm_siege_timer(
     crate::game_loop::time::schedule_in_ms(world, delay_ms, task);
 }
 
-fn is_current_timer(world: &World, castle_id: i32, timer_seq: u64) -> bool {
+pub(super) fn is_current_timer(world: &World, castle_id: i32, timer_seq: u64) -> bool {
     world
         .sieges
         .get(&castle_id)

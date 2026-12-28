@@ -116,6 +116,7 @@ pub mod rainbowsprings_attacker_list;
 pub mod random_spawn;
 pub mod random_spawn_loc;
 pub mod residence_functions;
+pub mod running_castle_sieges;
 pub mod seven_signs;
 pub mod seven_signs_festival;
 pub mod seven_signs_status;

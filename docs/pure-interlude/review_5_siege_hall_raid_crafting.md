@@ -60,7 +60,7 @@ Date: 2026-12-28, on `12a459d2f`. Found by reading code only: nothing was reprod
 | X1 | **No safe spots.** A raid boss that fails to reach its target more than 10 times teleports onto it (`ai.obj` 308195-308432). | The teleport was checked, the exact numbers are reported |
 | X2 | **Queen Ant uses skills**: Strike 4018, Sprinkle 4019 and Brandish 4017 (214620-216541). In BattleCrab she only has normal attacks. | Skill use checked, ids and chances reported |
 | X3 | **Orfen's area paralysis** 4064, 20 % chance (218720-218795). | Skill checked, chance reported |
-| X4 | **A siege resumes after a restart**, with its time, headquarters, towers and doors (`0x5262c0`, `0x5251e0`, `0x52d500`, `0x527260`). | Reported |
+| X4 | **A siege resumes after a restart**, with its time, headquarters, towers and doors (`0x5262c0`, `0x5251e0`, `0x52d500`, `0x527260`). | Fixed |
 | X5 | A castle cannot change hands again within 300 seconds (`0x4a7aa0`). | Reported |
 
 ## 3. Medium and small findings

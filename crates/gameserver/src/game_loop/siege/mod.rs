@@ -27,7 +27,11 @@ pub(crate) use mercenaries::handle_confirm as handle_mercenary_confirm;
 pub(crate) use mercenaries::use_ticket as use_mercenary_ticket;
 mod packets;
 mod registration;
+mod resume;
 pub(crate) use registration::SIEGE_CLAN_MIN_LEVEL;
+pub(crate) use resume::{
+    handle_scheduled_siege_save, keep_interrupted_sieges, resume_interrupted_sieges,
+};
 mod schedule;
 pub(crate) mod treasury;
 
@@ -35,6 +39,7 @@ use crate::db::DbCommand;
 use crate::game_loop::combat::pvp;
 use crate::game_loop::time::MILLIS_PER_MINUTE;
 use crate::model::Player;
+use crate::model::siege::SiegeSpawn;
 use crate::network::server_packets::{self, SmParam, sm_ids};
 use crate::scheduler::ScheduledTask;
 use crate::world::World;
@@ -79,6 +84,7 @@ pub(crate) use schedule::{
 
 /// `SiegeManager.getSiegeLength()` — `SiegeLength = 120` (minutes) in Siege.ini.
 const SIEGE_LENGTH_MIN: i32 = 120;
+const SIEGE_LENGTH_MS: i64 = SIEGE_LENGTH_MIN as i64 * MILLIS_PER_MINUTE;
 
 /// `Siege.startSiege`: the battle begins, or is cancelled when no clan
 /// registered to attack.
@@ -140,13 +146,7 @@ fn begin_battle(world: &mut World, castle_id: i32) {
     world.broadcast_to_all_online(&server_packets::play_sound("systemmsg_eu.17"));
 
     // Auto-end after the siege length (Java `ScheduleEndSiegeTask`).
-    let siege_length_ms = i64::from(SIEGE_LENGTH_MIN) * MILLIS_PER_MINUTE;
-    arm_siege_timer(world, castle_id, siege_length_ms, |timer_seq| {
-        ScheduledTask::SiegeEnd {
-            castle_id,
-            timer_seq,
-        }
-    });
+    arm_battle_end(world, castle_id, SIEGE_LENGTH_MS);
 
     // `teleportPlayer(NotOwner, TOWN)` — Java clears the battlefield of
     // everyone but the owning clan at the bell, attackers included; they walk
@@ -156,22 +156,8 @@ fn begin_battle(world: &mut World, castle_id: i32) {
 
     // `_castle.spawnDoor()` — close the castle gates at full HP for the battle.
     spawn_castle_doors(world, castle_id, false);
-    // `spawnControlTower()` / `spawnFlameTower()` + `spawnSiegeGuard()`.
-    let towers = world
-        .data
-        .siege_towers
-        .get(&castle_id)
-        .cloned()
-        .unwrap_or_default();
-    spawn_siege_npcs(world, castle_id, &towers);
-    let guards = world
-        .siege_guards
-        .get(&castle_id)
-        .cloned()
-        .unwrap_or_default();
-    spawn_siege_npcs(world, castle_id, &guards);
-    // …and the mercenaries the owner posted with tickets between sieges.
-    mercenaries::spawn_hired(world, castle_id);
+    let spawns = battlefield_spawns(world, castle_id);
+    spawn_siege_npcs(world, castle_id, &spawns);
 
     // `updatePlayerSiegeStateFlags(false)` — every online member of a
     // registered clan learns which side they are on.
@@ -180,6 +166,36 @@ fn begin_battle(world: &mut World, castle_id: i32) {
     // `Castle.getZone().setActive` is modelled by the in-progress flag the
     // siege-zone PvP check reads.
     crate::game_loop::quests::notify_castle_siege_start(world, castle_id);
+
+    resume::save_running_siege(world, castle_id);
+    resume::arm_periodic_save(world, castle_id);
+}
+
+fn arm_battle_end(world: &mut World, castle_id: i32, time_left_ms: i64) {
+    let ends_at_tick = world.tick + crate::scheduler::ms_to_ticks(time_left_ms);
+    if let Some(siege) = world.sieges.get_mut(&castle_id) {
+        siege.battle_ends_at_tick = ends_at_tick;
+    }
+    arm_siege_timer(world, castle_id, time_left_ms, |timer_seq| {
+        ScheduledTask::SiegeEnd {
+            castle_id,
+            timer_seq,
+        }
+    });
+}
+
+/// `spawnControlTower()` / `spawnFlameTower()` + `spawnSiegeGuard()`, and the
+/// mercenaries the owner posted with tickets between sieges.
+fn battlefield_spawns(world: &World, castle_id: i32) -> Vec<SiegeSpawn> {
+    let towers = world.data.siege_towers.get(&castle_id);
+    let guards = world.siege_guards.get(&castle_id);
+    towers
+        .into_iter()
+        .chain(guards)
+        .flatten()
+        .copied()
+        .chain(mercenaries::hired_spawns(world, castle_id))
+        .collect()
 }
 
 /// Port of `Siege.updatePlayerSiegeStateFlags(clear)`: stamp (or wipe) the
@@ -218,6 +234,25 @@ pub(crate) fn update_player_siege_state_flags(world: &mut World, castle_id: i32,
     for member in touched {
         super::character::player_info::broadcast_user_info(world, member);
         pvp::broadcast_siege_relation(world, member);
+    }
+}
+
+/// CT_0 `EnterWorld`: a member of a clan registered for a siege that is under
+/// way takes that clan's side.
+pub(crate) fn on_enter_world(world: &mut World, player_oid: i32) {
+    let clan_id = super::clans::clan_of_or_zero(world, player_oid);
+    let Some((castle_id, side)) = world
+        .sieges
+        .values()
+        .filter(|s| s.in_progress)
+        .map(|s| (s.castle_id, s.side_of(clan_id)))
+        .find(|&(_, side)| side != 0)
+    else {
+        return;
+    };
+    if let Some(player) = world.objects.get_component_mut::<Player>(&player_oid) {
+        player.siege_state = side;
+        player.siege_side = castle_id;
     }
 }
 
@@ -273,6 +308,7 @@ pub(crate) fn end_siege(world: &mut World, castle_id: i32) {
         }
         _ => return, // unknown castle or not in progress
     };
+    resume::forget_running_siege(world, castle_id);
 
     // Java `updatePlayerSiegeStateFlags(true)`: the siege is over, so clear the
     // side off every registered clan's members (and the in-siege crown/icon

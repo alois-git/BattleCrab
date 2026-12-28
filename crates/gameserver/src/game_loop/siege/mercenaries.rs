@@ -275,10 +275,10 @@ fn at_npc_limit(world: &World, _castle_id: i32, item_id: i32, max: i32) -> bool 
     count >= max
 }
 
-/// `SiegeGuardManager.spawnSiegeGuard`'s hired half — called at siege start
-/// beside the garrison spawn.
-pub(super) fn spawn_hired(world: &mut World, castle_id: i32) {
-    let spawns: Vec<crate::model::siege::SiegeSpawn> = world
+/// `SiegeGuardManager.spawnSiegeGuard`'s hired half: where the mercenaries
+/// appear beside the garrison.
+pub(super) fn hired_spawns(world: &World, castle_id: i32) -> Vec<crate::model::siege::SiegeSpawn> {
+    world
         .mercenaries
         .get(&castle_id)
         .map(|list| {
@@ -293,11 +293,7 @@ pub(super) fn spawn_hired(world: &mut World, castle_id: i32) {
                 })
                 .collect()
         })
-        .unwrap_or_default();
-    if spawns.is_empty() {
-        return;
-    }
-    super::spawn_siege_npcs(world, castle_id, &spawns);
+        .unwrap_or_default()
 }
 
 /// `SiegeGuardManager.deleteTickets` + `removeSiegeGuards` — every posting for

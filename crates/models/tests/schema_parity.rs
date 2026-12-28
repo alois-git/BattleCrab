@@ -213,6 +213,7 @@ async fn entities_match_the_migrated_schema() {
         random_spawn,
         random_spawn_loc,
         residence_functions,
+        running_castle_sieges,
         seven_signs,
         seven_signs_festival,
         seven_signs_status,

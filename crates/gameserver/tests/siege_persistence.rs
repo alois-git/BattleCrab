@@ -41,7 +41,7 @@ async fn run_server(url: &str, commands: Vec<DbCommand>) -> Vec<(i32, i32, i32)>
         else {
             unreachable!("the DB thread only sends DB events");
         };
-        if let DbEvent::SiegesLoaded { rows } = event {
+        if let DbEvent::SiegesLoaded { rows, .. } = event {
             break rows
                 .iter()
                 .map(|r| (r.castle_id, r.clan_id, r.kind))

@@ -555,6 +555,7 @@ pub(crate) fn on_enter_world(world: &mut World, client_id: u32, object_id: i32) 
         })
     };
     sync_clan_insignia(world, clan_id, object_id);
+    crate::game_loop::siege::on_enter_world(world, object_id);
     crate::game_loop::hall_siege::on_enter_world(world, object_id);
     if let Some(p) = world.objects.get_component_mut::<Player>(&object_id) {
         p.clan_leader = is_leader;

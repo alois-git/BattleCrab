@@ -219,7 +219,7 @@ pub(crate) fn handle_db_event(world: &mut World, event: DbEvent) {
             info!("GameLoop: loaded {} castle functions.", functions.len());
             crate::game_loop::siege::treasury::restore_castle_functions(world, functions);
         }
-        DbEvent::SiegesLoaded { rows } => {
+        DbEvent::SiegesLoaded { rows, interrupted } => {
             // One Siege per castle (Java creates a Siege for every castle),
             // then attach the registered clans from `siege_clans`.
             use crate::model::siege::{Siege, SiegeClanType};
@@ -242,6 +242,7 @@ pub(crate) fn handle_db_event(world: &mut World, event: DbEvent) {
                 rows.len()
             );
             world.sieges = sieges;
+            crate::game_loop::siege::keep_interrupted_sieges(world, interrupted);
             // The per-castle Siege records now exist — arm the weekly
             // auto-start schedule (`SiegeSchedule.xml`).
             crate::game_loop::siege::schedule_all_at_boot(world);
@@ -566,6 +567,7 @@ pub(crate) fn handle_db_event(world: &mut World, event: DbEvent) {
             for (clan_id, due) in pending {
                 crate::game_loop::clans::schedule_clan_dissolve(world, clan_id, due);
             }
+            crate::game_loop::siege::resume_interrupted_sieges(world);
             // Clans are the last boot-load data (static datapack already
             // loaded synchronously at startup); release the login-link task
             // to connect now that the world is fully populated.

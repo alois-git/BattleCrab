@@ -10,6 +10,7 @@ use crate::model::Player;
 use crate::model::castle::CastleSide;
 use crate::model::components::space::Position;
 use crate::model::door::Door;
+use crate::model::siege::SavedDoorDamage;
 use crate::network::server_packets::{SmParam, sm_ids};
 use crate::world::World;
 /// Despawn every NPC spawned for this siege (Java `removeSiegeGuards` + the
@@ -18,7 +19,10 @@ pub(super) fn despawn_siege_npcs(world: &mut World, castle_id: i32) {
     let oids = world
         .sieges
         .get_mut(&castle_id)
-        .map(|s| std::mem::take(&mut s.spawned_npcs))
+        .map(|s| {
+            s.battlefield_npcs.clear();
+            std::mem::take(&mut s.spawned_npcs)
+        })
         .unwrap_or_default();
     for oid in oids {
         crate::game_loop::npc::despawn_npc_by_oid(world, oid);
@@ -60,6 +64,37 @@ pub(super) fn spawn_castle_doors(world: &mut World, castle_id: i32, weak: bool) 
         let door_id = door.door_id;
         if world.geo.doors.is_open(door_id) {
             crate::game_loop::npc::doors::close_door(world, oid);
+        }
+    }
+}
+
+pub(super) fn damaged_castle_doors(world: &World, castle_id: i32) -> Vec<SavedDoorDamage> {
+    castle_door_oids(world, castle_id)
+        .into_iter()
+        .filter_map(|oid| world.objects.get_component::<Door>(&oid))
+        .filter(|door| door.current_hp < door.max_hp)
+        .map(|door| SavedDoorDamage {
+            door_id: door.door_id,
+            hp: door.current_hp,
+        })
+        .collect()
+}
+
+pub(super) fn damage_castle_doors(
+    world: &mut World,
+    castle_id: i32,
+    damaged_doors: &[SavedDoorDamage],
+) {
+    for oid in castle_door_oids(world, castle_id) {
+        let Some(door) = world.objects.get_component_mut::<Door>(&oid) else {
+            continue;
+        };
+        let Some(saved) = damaged_doors.iter().find(|d| d.door_id == door.door_id) else {
+            continue;
+        };
+        door.current_hp = saved.hp.clamp(0, door.max_hp);
+        if door.current_hp == 0 {
+            crate::game_loop::npc::doors::open_door(world, oid);
         }
     }
 }

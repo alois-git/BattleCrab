@@ -142,7 +142,11 @@ pub enum DbEvent {
     },
     /// The `siege_clans` table (Java `Siege.loadSiegeClan`), pushed unprompted at
     /// boot after `CastlesLoaded`. Grouped into per-castle sieges on the game thread.
-    SiegesLoaded { rows: Vec<SiegeClanRow> },
+    /// `interrupted` holds the sieges that were under way when the server stopped.
+    SiegesLoaded {
+        rows: Vec<SiegeClanRow>,
+        interrupted: Vec<models::entity::running_castle_sieges::Model>,
+    },
     /// The `clanhall` table (Java `ClanHall` ownership load) — id → owner/paidUntil.
     /// Overlaid onto the static hall defs on the game thread.
     ClanHallsLoaded { rows: Vec<ClanHallRow> },

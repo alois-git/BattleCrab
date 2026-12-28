@@ -10,6 +10,8 @@
 
 use enum_ordinalize::Ordinalize;
 
+const MILLIS_PER_TICK: i64 = 100;
+
 /// Java `Siege`'s `byte` type constants (the `siege_clans.type` column). These
 /// are hand-numbered constants rather than an ordinal — `OWNER` is `-1` — so
 /// the numbers live on the discriminants and `Ordinalize` derives the pair of
@@ -61,6 +63,57 @@ pub struct Mercenary {
     pub ticket_oid: i32,
 }
 
+/// A tower, guard or mercenary of the battle. `npc_oid` is `None` when it had
+/// already fallen before the server restarted.
+#[derive(Debug, Clone, Copy)]
+pub struct BattlefieldNpc {
+    pub spawn: SiegeSpawn,
+    pub npc_oid: Option<i32>,
+}
+
+/// The `running_castle_sieges.battlefield` column, as JSON: what differs from a
+/// battlefield where nothing has been damaged yet. 0 HP is a broken door or a
+/// fallen NPC.
+#[derive(Debug, Default, serde::Serialize, serde::Deserialize)]
+pub struct SavedBattlefield {
+    pub doors: Vec<SavedDoorDamage>,
+    pub npcs: Vec<SavedNpcDamage>,
+    pub headquarters: Vec<SavedHeadquarters>,
+}
+
+#[derive(Debug, Clone, Copy, serde::Serialize, serde::Deserialize)]
+pub struct SavedDoorDamage {
+    pub door_id: i32,
+    pub hp: i32,
+}
+
+/// Several towers share one NPC id, so the spawn point tells them apart.
+#[derive(Debug, Clone, Copy, serde::Serialize, serde::Deserialize)]
+pub struct SavedNpcDamage {
+    pub npc_id: i32,
+    pub x: i32,
+    pub y: i32,
+    pub z: i32,
+    pub hp: i32,
+}
+
+impl SavedNpcDamage {
+    pub fn is_of(&self, spawn: &SiegeSpawn) -> bool {
+        (self.npc_id, self.x, self.y, self.z) == (spawn.npc_id, spawn.x, spawn.y, spawn.z)
+    }
+}
+
+#[derive(Debug, Clone, Copy, serde::Serialize, serde::Deserialize)]
+pub struct SavedHeadquarters {
+    pub clan_id: i32,
+    pub x: i32,
+    pub y: i32,
+    pub z: i32,
+    pub heading: i32,
+    pub advanced: bool,
+    pub hp: i32,
+}
+
 /// A castle's siege (Java `Castle.getSiege()`).
 #[derive(Debug, Clone)]
 pub struct Siege {
@@ -74,6 +127,8 @@ pub struct Siege {
     /// Object ids of the NPCs (siege guards / towers) spawned for this siege,
     /// despawned at `endSiege`.
     pub spawned_npcs: Vec<i32>,
+    /// The towers, guards and mercenaries of the battle, fallen ones included.
+    pub battlefield_npcs: Vec<BattlefieldNpc>,
     /// Java `_controlTowerCount` — live control towers. Set on spawn,
     /// decremented as attackers destroy them.
     ///
@@ -91,6 +146,10 @@ pub struct Siege {
     /// start, or the end of the running battle. Arming a timer makes the
     /// previous one stale, because the scheduler cannot cancel a task.
     pub timer_seq: u64,
+    pub battle_ends_at_tick: u64,
+    /// This siege was under way when the server stopped. Only set during the
+    /// boot, until the clans are loaded.
+    pub interrupted: Option<models::entity::running_castle_sieges::Model>,
 }
 
 impl Siege {
@@ -101,10 +160,17 @@ impl Siege {
             in_progress: false,
             first_owner_clan_id: 0,
             spawned_npcs: Vec::new(),
+            battlefield_npcs: Vec::new(),
             control_tower_count: 0,
             flags: Vec::new(),
             timer_seq: 0,
+            battle_ends_at_tick: 0,
+            interrupted: None,
         }
+    }
+
+    pub fn time_left_ms(&self, tick: u64) -> i64 {
+        self.battle_ends_at_tick.saturating_sub(tick) as i64 * MILLIS_PER_TICK
     }
 
     /// How many HQ flags a clan has planted (`SiegeClan.getNumFlags`).

@@ -112,6 +112,7 @@ pub use super::rainbowsprings_attacker_list::Entity as RainbowspringsAttackerLis
 pub use super::random_spawn::Entity as RandomSpawn;
 pub use super::random_spawn_loc::Entity as RandomSpawnLoc;
 pub use super::residence_functions::Entity as ResidenceFunctions;
+pub use super::running_castle_sieges::Entity as RunningCastleSieges;
 pub use super::seven_signs::Entity as SevenSigns;
 pub use super::seven_signs_festival::Entity as SevenSignsFestival;
 pub use super::seven_signs_status::Entity as SevenSignsStatus;

@@ -1024,6 +1024,26 @@ Deliberate differences (the first five are the official C4 server's rules):
 - `SiegeCycle = 2` is not read: the next siege is the first weekly slot that
   falls in a seal validation.
 
+A siege that was running when the server stopped continues at the next boot
+(`game_loop/siege/resume.rs`), as on C4 and unlike CT_0. It keeps the time it
+had left, not counting the time the server was down. The state is saved in
+`running_castle_sieges` every 10 seconds and at the start and at a capture, so a
+crash loses 10 seconds at most. The row is removed when the siege ends.
+- Restored: the sides, the first owner, whether the castle was already captured,
+  the HP of gates and walls (a broken gate stays open, any other is closed), the
+  HP of towers, guards and mercenaries (the fallen ones do not come back), and
+  the headquarters with their HP.
+- Not restored: where the guards were standing (they start at their posts) and
+  Venom's fight in Rune Castle, which starts again.
+- If the saved state cannot be used, the log says why, and the castle waits for
+  its next siege date.
+- C4 seems to cancel a resumed siege that has no attackers (`0x4ae400`, read from
+  the code only). Here it continues if the castle was captured, because the
+  captor may have been the only attacker.
+- A player who logs in during a siege takes the side of their clan (CT_0
+  `EnterWorld`). CT_0 also sends attackers and spectators who log in on the
+  siege field to town; this port leaves them where they are.
+
 ## Clan-hall sieges
 
 The conquerable halls (`game_loop/hall_siege/`): Devastated Castle,

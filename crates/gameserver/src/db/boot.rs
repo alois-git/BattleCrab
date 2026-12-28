@@ -195,6 +195,7 @@ pub(crate) async fn send_boot_events(
     // `Siege.loadSiegeClan` — after castles (the game loop keys sieges off them).
     let _ = event_tx.send(DbEvent::SiegesLoaded {
         rows: load_siege_clans(db).await,
+        interrupted: super::load_running_castle_sieges(db).await,
     });
 
     // `CastleManorManager.loadDb` — the manor production/procure state.

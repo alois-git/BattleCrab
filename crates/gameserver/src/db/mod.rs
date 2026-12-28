@@ -50,7 +50,7 @@ pub(crate) use queries::residences::{
     load_castle_functions, load_castles, load_clan_hall_bidders, load_clan_hall_owners,
     load_cursed_weapons, load_hall_sieges, load_hired_siege_guards, load_manor_procure,
     load_manor_production,
-    load_residence_functions, load_siege_clans, load_siege_guards,
+    load_residence_functions, load_running_castle_sieges, load_siege_clans, load_siege_guards,
 };
 pub(crate) use queries::seven_signs::{load_auto_spawns, load_dimensional_rift, load_seven_signs};
 pub(crate) use queries::social::{BLOCK_RELATION, load_all_block_lists, load_punishments};

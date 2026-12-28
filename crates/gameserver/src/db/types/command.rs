@@ -391,6 +391,14 @@ pub enum DbCommand {
     ClearSiegeClans {
         castle_id: i32,
     },
+    /// Saves the state of a siege that is under way, so that it can continue
+    /// after a restart.
+    SaveRunningCastleSiege {
+        siege: models::entity::running_castle_sieges::Model,
+    },
+    RemoveRunningCastleSiege {
+        castle_id: i32,
+    },
     /// `ClanHallAuction.addBid` — upsert a `clanhall_auctions_bidders` row.
     SaveClanHallBid {
         hall_id: i32,

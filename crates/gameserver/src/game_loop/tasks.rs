@@ -390,6 +390,12 @@ pub(crate) fn apply_due_tasks(world: &mut World) {
             } => {
                 siege::handle_scheduled_siege_end(world, castle_id, timer_seq);
             }
+            ScheduledTask::SiegeSave {
+                castle_id,
+                timer_seq,
+            } => {
+                siege::handle_scheduled_siege_save(world, castle_id, timer_seq);
+            }
             ScheduledTask::SiegeStart {
                 castle_id,
                 timer_seq,

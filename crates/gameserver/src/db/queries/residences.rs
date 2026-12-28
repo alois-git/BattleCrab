@@ -82,6 +82,24 @@ pub(crate) async fn load_siege_clans(db: &DatabaseConnection) -> Vec<SiegeClanRo
         })
         .collect()
 }
+/// The sieges that were under way when the server stopped. Rows that cannot be
+/// read are deleted: left in the table, they could bring back an old siege later.
+pub(crate) async fn load_running_castle_sieges(
+    db: &DatabaseConnection,
+) -> Vec<entity::running_castle_sieges::Model> {
+    match entity::running_castle_sieges::Entity::find().all(db).await {
+        Ok(sieges) => sieges,
+        Err(e) => {
+            tracing::warn!("The saved running sieges cannot be read, so none continues: {e}");
+            super::warn_err(
+                entity::running_castle_sieges::Entity::delete_many()
+                    .exec(db)
+                    .await,
+            );
+            Vec::new()
+        }
+    }
+}
 /// `CastleManorManager.loadDb`: the `castle_manor_production` rows (seeds the
 /// manor sells). Missing table → empty (the manor is simply unset).
 pub(crate) async fn load_manor_production(db: &DatabaseConnection) -> Vec<ManorProductionRow> {

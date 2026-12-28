@@ -7,33 +7,45 @@ use crate::game_loop::space::position::maybe_position;
 use crate::model::Player;
 use crate::model::components::player::AdvancedHeadquarter;
 use crate::model::components::space::Position;
-use crate::model::siege::SiegeClanType;
-use crate::model::siege::SiegeSpawn;
+use crate::model::siege::{BattlefieldNpc, SiegeClanType, SiegeSpawn};
 use crate::network::server_packets::sm_ids;
 use crate::world::World;
 /// Spawn a set of siege NPCs (the stationed guards / control + flame towers)
 /// onto the battlefield, tracking their object ids on the siege for despawn at
 /// the end. NPCs carry their template AI, so aggressive guards engage attackers.
 pub(super) fn spawn_siege_npcs(world: &mut World, castle_id: i32, spawns: &[SiegeSpawn]) {
-    for s in spawns {
-        if let Some(oid) =
-            crate::game_loop::npc::spawn_npc_at(world, s.npc_id, s.x, s.y, s.z, s.heading)
-        {
-            crate::game_loop::npc::introduce_npc(world, oid);
-            // Java `spawnControlTower` counts the live control towers.
-            let is_control_tower = world
-                .data
-                .npc_data
-                .get(s.npc_id)
-                .is_some_and(|t| t.type_name == "ControlTower");
-            if let Some(siege) = world.sieges.get_mut(&castle_id) {
-                siege.spawned_npcs.push(oid);
-                if is_control_tower {
-                    siege.control_tower_count += 1;
-                }
-            }
+    for &spawn in spawns {
+        spawn_siege_npc(world, castle_id, spawn);
+    }
+}
+
+pub(super) fn spawn_siege_npc(world: &mut World, castle_id: i32, spawn: SiegeSpawn) -> Option<i32> {
+    let oid = crate::game_loop::npc::spawn_npc_at(
+        world,
+        spawn.npc_id,
+        spawn.x,
+        spawn.y,
+        spawn.z,
+        spawn.heading,
+    )?;
+    crate::game_loop::npc::introduce_npc(world, oid);
+    // Java `spawnControlTower` counts the live control towers.
+    let is_control_tower = world
+        .data
+        .npc_data
+        .get(spawn.npc_id)
+        .is_some_and(|t| t.type_name == "ControlTower");
+    if let Some(siege) = world.sieges.get_mut(&castle_id) {
+        siege.spawned_npcs.push(oid);
+        siege.battlefield_npcs.push(BattlefieldNpc {
+            spawn,
+            npc_oid: Some(oid),
+        });
+        if is_control_tower {
+            siege.control_tower_count += 1;
         }
     }
+    Some(oid)
 }
 
 /// The castle whose siege is **currently running** over `(x, y, z)` — the siege
@@ -134,10 +146,17 @@ pub(crate) fn place_siege_flag(world: &mut World, player_oid: i32, advanced: boo
         return false;
     }
     // Plant it at z+50 (Java `spawnMe(x, y, z + 50)`) and register it.
-    let Some(oid) = crate::game_loop::npc::spawn_npc_at(world, HQ_NPC_ID, x, y, z + 50, heading)
-    else {
-        return false;
-    };
+    plant_headquarters(world, castle_id, clan_id, (x, y, z + 50, heading), advanced).is_some()
+}
+
+pub(super) fn plant_headquarters(
+    world: &mut World,
+    castle_id: i32,
+    clan_id: i32,
+    (x, y, z, heading): (i32, i32, i32, i32),
+    advanced: bool,
+) -> Option<i32> {
+    let oid = crate::game_loop::npc::spawn_npc_at(world, HQ_NPC_ID, x, y, z, heading)?;
     crate::game_loop::npc::introduce_npc(world, oid);
     // `new SiegeFlag(player, template, isAdvanced)` — skill 326's flag is the
     // same NPC (35062) but takes half damage. See `AdvancedHeadquarter` and
@@ -152,7 +171,7 @@ pub(crate) fn place_siege_flag(world: &mut World, player_oid: i32, advanced: boo
         // despawned with the rest (`removeFlags`).
         siege.spawned_npcs.push(oid);
     }
-    true
+    Some(oid)
 }
 
 /// `BuildCampSkillCondition` + `HeadquarterCreate` at a siegable clan hall:

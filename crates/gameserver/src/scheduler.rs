@@ -539,6 +539,12 @@ pub enum ScheduledTask {
         castle_id: i32,
         timer_seq: u64,
     },
+    /// Saves a running siege, then again every 10 seconds. Dropped unless
+    /// `timer_seq` is still the siege's own.
+    SiegeSave {
+        castle_id: i32,
+        timer_seq: u64,
+    },
     /// One hop towards a castle's next siege (`Siege.startAutoTask`). Dropped
     /// unless `timer_seq` is still the siege's own.
     SiegeStart {

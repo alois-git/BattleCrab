@@ -311,6 +311,42 @@ pub(super) async fn clear_siege_clans(db: &DatabaseConnection, castle_id: i32) {
     );
 }
 
+pub(super) async fn save_running_castle_siege(
+    db: &DatabaseConnection,
+    siege: entity::running_castle_sieges::Model,
+) {
+    use entity::running_castle_sieges::Column;
+    warn_err(
+        entity::running_castle_sieges::Entity::insert(entity::running_castle_sieges::ActiveModel {
+            castle_id: Set(siege.castle_id),
+            time_left_ms: Set(siege.time_left_ms),
+            first_owner_clan_id: Set(siege.first_owner_clan_id),
+            captured: Set(siege.captured),
+            battlefield: Set(siege.battlefield),
+        })
+        .on_conflict(
+            OnConflict::column(Column::CastleId)
+                .update_columns([
+                    Column::TimeLeftMs,
+                    Column::FirstOwnerClanId,
+                    Column::Captured,
+                    Column::Battlefield,
+                ])
+                .to_owned(),
+        )
+        .exec(db)
+        .await,
+    );
+}
+
+pub(super) async fn remove_running_castle_siege(db: &DatabaseConnection, castle_id: i32) {
+    warn_err(
+        entity::running_castle_sieges::Entity::delete_by_id(castle_id)
+            .exec(db)
+            .await,
+    );
+}
+
 pub(super) async fn save_clan_hall_bid(
     db: &DatabaseConnection,
     hall_id: i32,
