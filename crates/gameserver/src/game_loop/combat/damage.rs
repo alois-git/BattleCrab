@@ -2,6 +2,7 @@ use super::attacker_display_name;
 use super::is_npc_oid;
 use super::refresh_attack_stance;
 use crate::game_loop::net::broadcast;
+use crate::game_loop::npc::ai::hit_response;
 use crate::game_loop::skills::cast::break_cast;
 use crate::game_loop::space::position;
 use crate::game_loop::{helpers, npc};
@@ -302,10 +303,9 @@ pub(crate) fn npc_receive_damage(
     } else {
         damage
     };
-    let level = match world.objects.get_component::<Npc>(&npc_oid) {
-        Some(npc) => npc.template(world).map(|t| t.level).unwrap_or(1),
-        None => return,
-    };
+    if !world.objects.has_component::<Npc>(&npc_oid) {
+        return;
+    }
     let now = world.tick;
     // Resolved before the component borrow below. `CHAMPION_HP == 0` disables
     // the division in Java (the `!= 0` guard), so it maps to a ×1 divisor.
@@ -365,7 +365,12 @@ pub(crate) fn npc_receive_damage(
     // auto-attack. A skill's hate is deliberately not amplified, which is
     // why Sword/Blunt Weapon Mastery (217) helps a tank hold aggro through
     // ordinary swings and does nothing for their taunts.
-    let hate = damage * 100.0 / (level + 7) as f64 * hate_attack_mul;
+    let hate = hit_response::hate_of_hit(world, npc_oid, attacker_oid, damage) * hate_attack_mul;
+    let previous_target = world
+        .objects
+        .get_component::<AggroList>(&npc_oid)
+        .and_then(AggroList::most_hated);
+    let mut is_woken = false;
     let (cur_hp, max_hp) = {
         let Some((mut aggro, mut ai, mut vitals, mut speeds)) =
             world
@@ -389,7 +394,8 @@ pub(crate) fn npc_receive_damage(
                 speeds.running = true;
                 became_running = true;
             }
-            if !core_ai_disabled {
+            if !core_ai_disabled && !ai.is_retreating() {
+                is_woken = ai.intention != NpcIntention::Attack;
                 ai.intention = NpcIntention::Attack;
             }
         }
@@ -417,7 +423,20 @@ pub(crate) fn npc_receive_damage(
     crate::game_loop::raid_curse::on_raid_attacked(world, npc_oid, attacker_oid);
     if !died {
         crate::game_loop::safe_spots::on_hit(world, npc_oid, attacker_oid, hate);
+        if is_woken {
+            npc::ai::answer_attack_soon(world, npc_oid);
+        }
     }
+    hit_response::on_monster_hit(
+        world,
+        &hit_response::Hit {
+            victim: npc_oid,
+            attacker: attacker_oid,
+            damage,
+            victims_target: previous_target,
+            is_deadly: died,
+        },
+    );
 
     // Same method's loot-privilege block: a big-enough command channel claims
     // (or refreshes) raid looting rights with this hit.
@@ -498,7 +517,7 @@ pub(crate) fn npc_wake_on_attacked(world: &mut World, npc_oid: i32, attacker_oid
     npc::minions::on_assist(world, npc_oid, attacker_oid);
     let now = world.tick;
     let core_ai_disabled = npc::core_ai_disabled(world, npc_oid);
-    let became_running = {
+    let (became_running, is_woken) = {
         let Some((mut aggro, mut ai, mut speeds)) =
             world
                 .objects
@@ -511,13 +530,18 @@ pub(crate) fn npc_wake_on_attacked(world: &mut World, npc_oid: i32, attacker_oid
             ai.global_aggro = 0;
         }
         ai.attack_timeout_tick = now + ATTACK_TIMEOUT_TICKS;
-        if !core_ai_disabled {
+        let is_woken =
+            !core_ai_disabled && !ai.is_retreating() && ai.intention != NpcIntention::Attack;
+        if is_woken {
             ai.intention = NpcIntention::Attack;
         }
         let was_running = speeds.running;
         speeds.running = true;
-        !was_running
+        (!was_running, is_woken)
     };
+    if is_woken {
+        npc::ai::answer_attack_soon(world, npc_oid);
+    }
     if became_running && let Some(region) = position::region_cell_of(world, npc_oid) {
         broadcast::broadcast_near_region_in(
             world,

@@ -63,9 +63,10 @@ pub(crate) fn try_cast(world: &mut World, npc_oid: i32, target_oid: i32) -> bool
         template.max_skill_chance,
     );
 
-    let Some(ai_skills) = world.data.npc_ai_skills.get(npc_id).cloned() else {
+    let Some(mut ai_skills) = world.data.npc_ai_skills.get(npc_id).cloned() else {
         return false;
     };
+    ai_skills.remove(&super::ai::spells::scripted_skills(world, npc_oid));
 
     // The SUICIDE block runs *before* the moving/mage gate (Java places it
     // right after `isCoreAIDisabled`, with its own `hasSkillChance()` roll):
@@ -159,6 +160,25 @@ pub(crate) fn try_cast(world: &mut World, npc_oid: i32, target_oid: i32) -> bool
     false
 }
 
+/// CT_0 `AttackableAI.thinkActive`: an idle monster now and then renews a buff
+/// on itself or on a friend. Returns whether it casts.
+pub(super) fn renew_idle_buff(world: &mut World, npc_oid: i32) -> bool {
+    let is_casting = world.objects.has_component::<Casting>(&npc_oid);
+    let Some(ai_skills) = npc::npc_id_of(world, npc_oid)
+        .filter(|_| !is_casting)
+        .and_then(|npc_id| world.data.npc_ai_skills.get(npc_id))
+        .cloned()
+    else {
+        return false;
+    };
+    if let Some(skill) = pick(world, &ai_skills, AiSkillScope::Buff, npc_oid)
+        && let Some(target) = skill_target_reconsider(world, npc_oid, &skill, true)
+    {
+        return cast_at(world, npc_oid, target, &skill);
+    }
+    false
+}
+
 /// One rung of the ladder: Java's `checkSkillTarget(skill, selected)` gate
 /// followed by `npc.doCast(skill)`.
 ///
@@ -178,7 +198,7 @@ pub(crate) fn try_cast(world: &mut World, npc_oid: i32, target_oid: i32) -> bool
 /// when the player is out of that ring. 1332 of this dist's NPC skill entries
 /// are `SELF`+`POINT_BLANK`, so this was every point-blank mob skill in the
 /// game, not one monster.
-fn cast_at(world: &mut World, npc_oid: i32, selected_oid: i32, skill: &Skill) -> bool {
+pub(super) fn cast_at(world: &mut World, npc_oid: i32, selected_oid: i32, skill: &Skill) -> bool {
     if !check_skill_target(world, npc_oid, selected_oid, skill) {
         return false;
     }
@@ -351,7 +371,7 @@ pub(crate) fn check_use_conditions_for_test(world: &World, npc_oid: i32, skill: 
 /// the reuse timer. (No shield/weapon conditions — those are item-gated player
 /// checks — and no `isSkillDisabled` silence handling beyond the abnormal
 /// flags below.)
-fn check_use_conditions(world: &World, npc_oid: i32, skill: &Skill) -> bool {
+pub(super) fn check_use_conditions(world: &World, npc_oid: i32, skill: &Skill) -> bool {
     let Some(vitals) = world.objects.get_component::<Vitals>(&npc_oid) else {
         return false;
     };
@@ -761,7 +781,7 @@ pub(crate) fn start_cast(world: &mut World, npc_oid: i32, target_oid: i32, skill
     crate::game_loop::raid_curse::on_skill_cast_near_raid(world, npc_oid, skill.is_bad());
 }
 
-fn collision_radius(world: &World, oid: i32) -> f64 {
+pub(super) fn collision_radius(world: &World, oid: i32) -> f64 {
     combat::combatant(world, oid)
         .map(|c| c.collision_radius)
         .unwrap_or(0.0)
@@ -778,7 +798,12 @@ fn hp_percent(world: &World, oid: i32) -> f64 {
 /// — don't overwrite an abnormal the target already carries at this level or
 /// better. Untyped skills ("NONE") never match, matching the stacking rule in
 /// [`crate::model`].
-fn has_abnormal_at_least(world: &World, oid: i32, abnormal_type: &str, level: i32) -> bool {
+pub(super) fn has_abnormal_at_least(
+    world: &World,
+    oid: i32,
+    abnormal_type: &str,
+    level: i32,
+) -> bool {
     if abnormal_type.is_empty() || abnormal_type == "NONE" {
         return false;
     }

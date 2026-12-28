@@ -432,10 +432,7 @@ pub(crate) fn add_hate(world: &mut World, npc_oid: i32, attacker_oid: i32, hate:
         return;
     }
     if let Some(aggro) = world.objects.get_component_mut::<npc::AggroList>(&npc_oid) {
-        let entry = aggro.0.entry(attacker_oid).or_insert(npc::AggroInfo {
-            hate: 0.0,
-            damage: 0.0,
-        });
+        let entry = aggro.0.entry(attacker_oid).or_default();
         entry.hate += hate;
     }
     // Java's `MinionList.onAssist` only seeds hate; the minion's own
@@ -446,7 +443,7 @@ pub(crate) fn add_hate(world: &mut World, npc_oid: i32, attacker_oid: i32, hate:
     if world
         .objects
         .get_component::<npc::NpcAi>(&npc_oid)
-        .is_some_and(|ai| ai.intention != npc::NpcIntention::Attack)
+        .is_some_and(|ai| ai.intention != npc::NpcIntention::Attack && !ai.is_retreating())
     {
         super::ai::set_running(world, npc_oid);
         set_attack_intention(world, npc_oid);

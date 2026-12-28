@@ -58,6 +58,7 @@ pub(crate) fn set_active_intention(world: &mut World, npc_oid: i32) {
 pub(crate) fn set_move_to_intention(world: &mut World, npc_oid: i32, x: i32, y: i32, z: i32) {
     if let Some(ai) = world.objects.get_component_mut::<NpcAi>(&npc_oid) {
         ai.intention = NpcIntention::MoveTo;
+        ai.memory.is_retreating = false;
     }
     move_npc_to(world, npc_oid, x, y, z);
 }

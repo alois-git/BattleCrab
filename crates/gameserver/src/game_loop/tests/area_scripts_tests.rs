@@ -336,6 +336,7 @@ fn eilhalder_walks_at_night_and_vanishes_by_day() {
         model::npc::AggroInfo {
             hate: 100.0,
             damage: 0.0,
+            ..Default::default()
         },
     );
     world.objects.add_components(&oid, aggro);

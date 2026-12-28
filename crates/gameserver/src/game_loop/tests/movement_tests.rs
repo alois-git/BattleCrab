@@ -1268,6 +1268,8 @@ fn sitting_down_keeps_the_combat_stance_ticking_toward_its_own_expiry() {
     // full world tick the monster swings back, and every hit it lands re-arms
     // the stance (and stands its victim up) — which is precisely the state this
     // assertion must not be measuring.
+    let region = region_cell_of(&world, npc_oid).unwrap();
+    game_loop::npc::despawn_npc(&mut world, npc_oid, region);
     advance_ticks(&mut world, combat::COMBAT_STANCE_TICKS + 1);
     combat::stance_tick(&mut world);
     assert!(

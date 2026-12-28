@@ -4,8 +4,9 @@
 use super::set_running;
 use crate::game_loop::combat::ATTACK_TIMEOUT_TICKS;
 use crate::game_loop::combat::pvp;
-use crate::game_loop::helpers::is_dead;
+use crate::game_loop::helpers::{is_dead, is_playable};
 use crate::game_loop::npc::npc_id_of;
+use crate::game_loop::npc::ordinary::is_ordinary_monster;
 use crate::game_loop::quests::notify_faction_call;
 use crate::game_loop::space::position::maybe_position;
 use crate::game_loop::space::position::region_cell_of;
@@ -81,7 +82,11 @@ pub(super) fn faction_call(world: &mut World, npc_oid: i32, target_oid: i32) {
         true,
     );
 
+    let is_told_by_hits = tells_clan_by_hits(world, npc_oid, target_oid);
     for other in recruits {
+        if is_told_by_hits && is_ordinary_monster(world, other) {
+            continue;
+        }
         // Java: a *playable* target gets `EVT_AGGRESSION … 1` (a nudge — the
         // recruit picks its own target), anything else inherits the caller's
         // full hate. Either way the recruit switches to the attack loop.
@@ -147,11 +152,21 @@ pub(crate) fn faction_call_on_kill(world: &mut World, npc_oid: i32, killer_oid: 
 
     // Java: `notifyEvent(EVT_AGGRESSION, killer, 1)` — hate on the *killer*
     // object (a summon aggroes the pack on itself, exactly as in Java).
+    let is_told_by_hits = tells_clan_by_hits(world, npc_oid, killer_oid);
     for other in faction_recruits(world, npc_oid, help_range as f64, killer_pos.z, false) {
+        if is_told_by_hits && is_ordinary_monster(world, other) {
+            continue;
+        }
         recruit_to_attack(world, other, killer_oid, 1.0);
         let attacker = pvp::acting_player(world, killer_oid);
         notify_faction_call(world, other, npc_oid, attacker, attacker != killer_oid);
     }
+}
+
+/// An ordinary monster tells its ordinary clan mates about every hit, see
+/// [`super::hit_response`]. The calls here are left for the others.
+fn tells_clan_by_hits(world: &World, npc_oid: i32, target_oid: i32) -> bool {
+    is_playable(world, target_oid) && is_ordinary_monster(world, npc_oid)
 }
 
 /// The recruit scan shared by Java's two faction-call sites.

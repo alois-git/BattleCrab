@@ -30,6 +30,12 @@ fn mob_hating_player(world: &mut World, hate: f64) {
     add_hate(world, MOB, PLAYER, hate, hate);
 }
 
+/// Ordinary monsters follow C4 and have no calm window after a fight.
+fn raid_boss_hating_player(world: &mut World, hate: f64) {
+    add_test_npc(world, MOB, MOB_ID, "RaidBoss", 20, 100, 0, 0);
+    add_hate(world, MOB, PLAYER, hate, hate);
+}
+
 fn intention(world: &World) -> NpcIntention {
     world
         .objects
@@ -140,7 +146,7 @@ fn a_calm_mob_still_drifts_back_towards_its_spawn() {
 fn a_mob_whose_only_target_leaves_the_block_stands_down_for_25s() {
     let (mut world, _db_rx, _link_rx) = combat_test_world();
     let mut rx = ingame_caster(&mut world, 1, PLAYER, 0, 0);
-    mob_hating_player(&mut world, 100.0);
+    raid_boss_hating_player(&mut world, 100.0);
     drain(&mut rx);
 
     // Region 0 → region 3: out of the mob's 3×3 block.
@@ -160,13 +166,23 @@ fn a_mob_whose_only_target_leaves_the_block_stands_down_for_25s() {
     assert_eq!(intention(&world), NpcIntention::Active, "back to the scan");
 }
 
+#[test]
+fn an_ordinary_monster_is_not_calm_after_its_target_has_left() {
+    let (mut world, _db_rx, _link_rx) = combat_test_world();
+    let _rx = ingame_caster(&mut world, 1, PLAYER, 0, 0);
+    mob_hating_player(&mut world, 100.0);
+    visibility::on_leave_world(&mut world, PLAYER);
+    assert_eq!(hate_count(&world), 0);
+    assert_ne!(global_aggro(&world), -25);
+}
+
 /// Logging out mid-fight is the other departure Java forgets on
 /// (`World.removeVisibleObject`).
 #[test]
 fn a_logout_mid_fight_also_stands_the_mob_down() {
     let (mut world, _db_rx, _link_rx) = combat_test_world();
     let mut rx = ingame_caster(&mut world, 1, PLAYER, 0, 0);
-    mob_hating_player(&mut world, 100.0);
+    raid_boss_hating_player(&mut world, 100.0);
     drain(&mut rx);
 
     visibility::on_leave_world(&mut world, PLAYER);
@@ -183,7 +199,7 @@ fn a_logout_mid_fight_also_stands_the_mob_down() {
 fn a_second_attacker_on_the_list_keeps_the_mob_engaged() {
     let (mut world, _db_rx, _link_rx) = combat_test_world();
     let mut rx = ingame_caster(&mut world, 1, PLAYER, 0, 0);
-    mob_hating_player(&mut world, 100.0);
+    raid_boss_hating_player(&mut world, 100.0);
     add_hate(&mut world, MOB, PLAYER + 1, 0.0, 5.0);
     drain(&mut rx);
 

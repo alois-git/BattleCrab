@@ -36,6 +36,7 @@ use crate::model::components::space::Movement;
 use crate::model::components::stats::{Speeds, Vitals};
 use crate::model::npc::{NpcAi, NpcIntention};
 use crate::network::server_packets;
+use crate::scheduler::ScheduledTask;
 use crate::world::World;
 
 use crate::game_loop::combat::ATTACK_TIMEOUT_TICKS;
@@ -260,6 +261,36 @@ pub(crate) fn on_npc_attack_ready(world: &mut World, npc_oid: i32) {
 /// The cast of an NPC is over.
 pub(crate) fn on_npc_cast_finished(world: &mut World, npc_oid: i32) {
     keep_fight_alive(world, npc_oid);
+    let is_fighting = world
+        .objects
+        .get_component::<NpcAi>(&npc_oid)
+        .is_some_and(|ai| ai.intention == NpcIntention::Attack);
+    if is_fighting && crate::game_loop::npc::ordinary::is_ordinary_monster(world, npc_oid) {
+        schedule_think(world, npc_oid);
+    }
+}
+
+/// An idle monster or guard answers an attack at once.
+pub(crate) fn answer_attack_soon(world: &mut World, npc_oid: i32) {
+    let decides_itself = world
+        .objects
+        .get_component::<crate::model::npc::Npc>(&npc_oid)
+        .is_some_and(|npc| npc.attackable_ai(world))
+        && crate::game_loop::servitor::owner_of(world, npc_oid).is_none();
+    if decides_itself {
+        schedule_think(world, npc_oid);
+    }
+}
+
+/// Lets the NPC decide right after the current event, instead of at its next
+/// one-second turn.
+fn schedule_think(world: &mut World, npc_oid: i32) {
+    world.scheduler.schedule(
+        world.tick + 1,
+        ScheduledTask::NpcThink {
+            npc_object_id: npc_oid,
+        },
+    );
 }
 
 /// A swing or a cast keeps the fight going: only a target that the monster
@@ -321,19 +352,26 @@ pub(crate) fn region_active(world: &World, npc_oid: i32) -> bool {
     world.in_game_players_visible_from(region).next().is_some()
 }
 
+pub(crate) mod archer;
 mod faction;
 mod hate;
+pub(crate) mod hit_response;
 mod intentions;
 mod movement;
+mod pack;
 pub(crate) mod perception;
+pub(crate) mod spells;
 pub(super) mod tactics;
+mod target_choice;
 mod think;
 
 use crate::game_loop::net::broadcast::broadcast_near_region_in;
 use faction::faction_call;
 pub(crate) use faction::faction_call_on_kill;
 use hate::check_hate;
-pub(crate) use hate::{clear_aggro, on_forget_object, stop_hating, stop_npc};
+pub(crate) use hate::{
+    clear_aggro, forget_hate_of_everyone, on_forget_object, stop_hating, stop_npc,
+};
 pub(crate) use intentions::{
     force_attack_target, set_active_intention, set_attack_intention, set_move_to_intention,
 };
@@ -341,7 +379,7 @@ pub(crate) use movement::move_npc_to;
 use movement::{chase, npc_leash_return_home};
 pub(crate) use perception::notices_target;
 use perception::{
-    check_target, guard_aggro_scan, players_in_range_los, target_reconsider,
+    check_target, guard_aggro_scan, players_in_range_los, summons_in_range_los, target_reconsider,
     target_reconsider_random,
 };
 pub(crate) use tactics::raid_target_chaos;
@@ -375,6 +413,23 @@ pub(crate) fn set_running(world: &mut World, npc_oid: i32) {
         instance_of(world, npc_oid),
         &server_packets::change_move_type(npc_oid, true),
     );
+}
+
+pub(crate) fn set_walking(world: &mut World, npc_oid: i32) {
+    let Some(speeds) = world.objects.get_component_mut::<Speeds>(&npc_oid) else {
+        return;
+    };
+    if !std::mem::replace(&mut speeds.running, false) {
+        return;
+    }
+    if let Some(region) = region_cell_of(world, npc_oid) {
+        broadcast_near_region_in(
+            world,
+            region,
+            instance_of(world, npc_oid),
+            &server_packets::change_move_type(npc_oid, false),
+        );
+    }
 }
 
 /// Back to the scan loop: walking move type + Active intention (Java

@@ -2,6 +2,7 @@
 //! `onEvtForgetObject`.
 
 use super::set_active;
+use super::target_choice::follows_c4_target_rules;
 use crate::game_loop::helpers::instance_of;
 use crate::game_loop::net::broadcast;
 use crate::game_loop::space::position::maybe_position;
@@ -101,6 +102,7 @@ pub(super) fn check_hate(world: &mut World, npc_oid: i32) {
         for id in expired {
             if let Some(info) = aggro.0.get_mut(&id) {
                 info.hate = 0.0;
+                info.has_been_target = false;
             }
         }
     }
@@ -137,7 +139,11 @@ pub(crate) fn on_forget_object(world: &mut World, npc_oid: i32, object_id: i32) 
     // `if (_aggroList.isEmpty())` — literally empty, as in Java: a zeroed entry
     // left behind for some other attacker keeps the mob out of the calm window.
     if aggro.0.is_empty() {
-        go_calm(world, npc_oid);
+        if follows_c4_target_rules(world, npc_oid) {
+            set_active(world, npc_oid);
+        } else {
+            go_calm(world, npc_oid);
+        }
     }
 }
 
@@ -147,6 +153,18 @@ pub(crate) fn stop_hating(world: &mut World, npc_oid: i32, target: i32) {
         && let Some(info) = aggro.0.get_mut(&target)
     {
         info.hate = 0.0;
+        info.has_been_target = false;
+    }
+}
+
+/// Keeps the damage that each attacker has done, which decides who gets the
+/// loot.
+pub(crate) fn forget_hate_of_everyone(world: &mut World, npc_oid: i32) {
+    if let Some(aggro) = world.objects.get_component_mut::<AggroList>(&npc_oid) {
+        for info in aggro.0.values_mut() {
+            info.hate = 0.0;
+            info.has_been_target = false;
+        }
     }
 }
 

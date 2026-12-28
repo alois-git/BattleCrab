@@ -588,7 +588,10 @@ fn spawn_npc_entity(
             },
             combat,
             crate::model::components::combat::AttackState::default(),
-            NpcAi::default(),
+            NpcAi {
+                memory: ordinary::newborn_memory(world.tick, t),
+                ..NpcAi::default()
+            },
             AggroList::default(),
             // NPCs can now carry buffs (e.g. a player casting Might on a mob);
             // their stats recompute from template + these via
@@ -834,6 +837,7 @@ pub(crate) fn npc_do_die(world: &mut World, npc_oid: i32, killer_oid: i32) {
         if world.objects.has_component::<crate::model::Player>(&killer) {
             pvp::on_kill_update_pvp_karma(world, killer, npc_oid);
         }
+        ai::hit_response::on_summon_killed(world, npc_oid, killer_oid);
     }
 
     // `ControlTower.onDeath` → `Siege.killedCT`: a felled control tower weakens

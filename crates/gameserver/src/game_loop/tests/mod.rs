@@ -156,6 +156,7 @@ mod modifier_parity_tests;
 mod monastery_of_silence_tests;
 mod monitor_clients_tests;
 mod monster_race_tests;
+mod monster_rules_tests;
 mod move_type_tests;
 mod movement_tests;
 mod multisell_tests;
@@ -717,7 +718,14 @@ fn add_hate(world: &mut World, npc: i32, attacker: i32, hate: f64, damage: f64) 
         .get_component_mut::<AggroList>(&npc)
         .unwrap()
         .0
-        .insert(attacker, model::npc::AggroInfo { hate, damage });
+        .insert(
+            attacker,
+            model::npc::AggroInfo {
+                hate,
+                damage,
+                ..Default::default()
+            },
+        );
 }
 fn pbuffs(world: &World, oid: i32) -> usize {
     all_buff_ids(world, oid).len()

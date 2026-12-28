@@ -237,7 +237,11 @@ fn only_the_bosses_with_the_c4_raid_script_jump() {
     assert!(boss_reaches_player_on_rock(RAID_BOSS_NPC, "RaidBoss"));
     assert!(!boss_reaches_player_on_rock(QUEEN_ANT, "GrandBoss"));
     assert!(!boss_reaches_player_on_rock(BENOM, "RaidBoss"));
-    assert!(!boss_reaches_player_on_rock(39981, "Monster"));
+}
+
+#[test]
+fn an_ordinary_monster_jumps_onto_a_player_on_a_rock() {
+    assert!(boss_reaches_player_on_rock(39981, "Monster"));
 }
 
 /// Around the wall the boss walks. It never jumps.
@@ -300,7 +304,10 @@ fn only_the_minions_with_the_c4_script_jump() {
     assert!(minion_jumps(IXION, "RaidBoss"));
     assert!(!minion_jumps(QUEEN_ANT, "GrandBoss"));
     assert!(!minion_jumps(BENOM, "RaidBoss"));
-    assert!(!minion_jumps(39981, "Monster"));
+    assert!(
+        minion_jumps(39981, "Monster"),
+        "an ordinary pack has the ordinary rule"
+    );
 }
 
 fn make_healer(world: &mut World, npc_id: i32) {
