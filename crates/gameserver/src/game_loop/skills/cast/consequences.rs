@@ -87,7 +87,6 @@ pub(super) fn apply_cast_consequences(
     target_oid: i32,
     skill: &Skill,
 ) {
-    let target_is_player = world.objects.has_component::<Player>(&target_oid);
     let target_is_playable = crate::game_loop::helpers::is_playable(world, target_oid);
     // Monster proxy: an NPC whose template is auto-attackable (same test the
     // targeting code uses for "is this a monster").
@@ -136,17 +135,18 @@ pub(super) fn apply_cast_consequences(
     } else if target_oid != player_object_id {
         // Good/support skill (not self-cast): "supporting monsters or players
         // results in pvpflag" — buffing a monster, or a flagged/PK player,
-        // self-flags the caster (`updatePvPStatus()`).
-        let target_is_flagged = world
-            .objects
-            .get_component::<crate::model::components::combat::PvpState>(&target_oid)
-            .is_some_and(|s| s.flag > 0)
+        // self-flags the caster (`updatePvPStatus()`). Helping a pet or a
+        // servitor counts as helping its owner; helping one's own does not.
+        let helped_player = crate::game_loop::combat::pvp::acting_player(world, target_oid);
+        let helps_somebody_else = helped_player
+            != crate::game_loop::combat::pvp::acting_player(world, player_object_id);
+        let target_is_flagged = crate::game_loop::combat::pvp::flag_of(world, helped_player) > 0
             || world
                 .objects
-                .get_component::<Player>(&target_oid)
+                .get_component::<Player>(&helped_player)
                 .is_some_and(|p| p.karma > 0);
         let flag_self = (skill.effect_point > 0 && target_is_monster)
-            || (target_is_player && target_is_flagged);
+            || (target_is_playable && helps_somebody_else && target_is_flagged);
         if flag_self {
             crate::game_loop::combat::pvp::update_pvp_status(world, player_object_id);
         }

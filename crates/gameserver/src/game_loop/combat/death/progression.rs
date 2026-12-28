@@ -238,14 +238,15 @@ fn reduce_karma_for_exp(world: &mut World, player_oid: i32, exp: i64) {
 /// return (int) ((Math.abs(finalExp) / karmaLooseMul) / 30);
 /// ```
 ///
+/// C4 divides by 15 instead of 30, and so does this.
+///
 /// The rate divides the experience *before* the per-level divisor, so raising
 /// `RateXp` on a server that leaves `RateKarmaLost = -1` (this dist) does not
 /// speed redemption up: both sides scale together and the two cancel. That is
 /// deliberate in Java — the alternative would make karma trivial on a high-rate
 /// server.
 ///
-/// The negative branch is ported for shape: CT_0 never calls this with a
-/// negative amount (death exp loss goes through `removeExp`).
+/// A negative amount is the exp lost at a death, which no rate touches.
 pub(crate) fn calculate_karma_lost(world: &World, level: i32, final_exp: f64) -> i32 {
     let Some(mul) = world.data.karma.multiplier(level) else {
         return 0;
@@ -258,7 +259,7 @@ pub(crate) fn calculate_karma_lost(world: &World, level: i32, final_exp: f64) ->
     } else {
         final_exp.abs()
     };
-    ((scaled / mul) / 30.0) as i32
+    ((scaled / mul) / 15.0) as i32
 }
 
 /// Java `Player.removeExpAndSp` — subtract exp/sp (each floored at 0) and

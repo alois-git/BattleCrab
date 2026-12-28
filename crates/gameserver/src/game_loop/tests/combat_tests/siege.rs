@@ -357,6 +357,11 @@ fn siege_sides_decide_who_may_attack_whom() {
         attackable(&world),
         "once someone has engraved the castle, attackers may fight each other"
     );
+    // Clans of one alliance never do (C4).
+    for clan in world.clans.values_mut() {
+        clan.ally_id = 900;
+    }
+    assert!(!attackable(&world));
 }
 
 /// **A siege stamps its side on every online member, and takes it back.** The

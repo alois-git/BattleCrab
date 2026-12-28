@@ -296,11 +296,11 @@ fn only_an_owner_ordered_cast_obeys_skill_conditions() {
     add_test_npc(&mut world, also_near, 20001, "Monster", 5, 50, 50, 0);
 
     assert!(
-        cast_ordered_by_owner(&mut world, MOB, CASTER, &rush),
+        cast_ordered_by_owner(&mut world, MOB, CASTER, &rush, false),
         "300 units is far enough"
     );
     assert!(
-        !cast_ordered_by_owner(&mut world, near, CASTER, &rush),
+        !cast_ordered_by_owner(&mut world, near, CASTER, &rush, false),
         "50 units is not"
     );
     assert!(

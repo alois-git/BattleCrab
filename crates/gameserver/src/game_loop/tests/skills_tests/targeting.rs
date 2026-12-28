@@ -95,10 +95,11 @@ fn skill_queued_during_cast_replays_on_current_target() {
     assert!(world.objects.has_component::<Casting>(&3001));
     drain(&mut a_rx);
 
-    // Mid-cast: select C, then click Battle Heal → rejected but queued.
+    // Mid-cast: select C, then click Battle Heal → rejected but queued. C is
+    // flagged, so the heal needs Ctrl.
     handle_action(&mut world, 1, &action_body(3003, 0));
     drain(&mut a_rx);
-    handle_request_magic_skill_use(&mut world, 1, &magic_skill_use_body(1015, false));
+    handle_request_magic_skill_use(&mut world, 1, &magic_skill_use_body(1015, true));
     assert_eq!(
         a_rx.try_recv().unwrap()[0],
         server_packets::opcodes::ACTION_FAIL

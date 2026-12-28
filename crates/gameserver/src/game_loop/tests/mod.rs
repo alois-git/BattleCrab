@@ -1550,6 +1550,7 @@ fn pvp_flag(world: &mut World, oid: i32) {
         crate::model::components::combat::PvpState {
             flag: 1,
             expires_tick: u64::MAX,
+            ..Default::default()
         },
     );
 }

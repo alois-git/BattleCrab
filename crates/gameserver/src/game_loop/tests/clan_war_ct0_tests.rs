@@ -438,6 +438,14 @@ fn a_kill_in_a_war_fought_both_ways_is_pvp_and_moves_reputation() {
     assert_eq!(world.clans[&A_CLAN].reputation_score, 21);
     assert_eq!(world.clans[&B_CLAN].reputation_score, 9);
 
+    // A red victim counts for nothing, in a war too (C4).
+    let mut world = kill_world();
+    world.clan_wars = vec![declare(A_CLAN, B_CLAN), declare(B_CLAN, A_CLAN)];
+    world.objects.get_component_mut::<Player>(&B_LEADER).unwrap().karma = 240;
+    crate::game_loop::death::player_do_die(&mut world, B_LEADER, A_LEADER);
+    let killer = player(&world, A_LEADER);
+    assert_eq!((killer.pvp_kills, killer.pk_kills, killer.karma), (0, 0, 0));
+
     // The killer's clan gains nothing from a victim clan at 0; the victim's
     // clan still loses, since the killer's clan has a positive score.
     let mut world = kill_world();
@@ -620,32 +628,44 @@ fn the_death_penalty_is_capped_at_a_tenth_of_the_level() {
 }
 
 /// A bad skill on a skill-taking stranger is refused unless the target is
-/// flagged or a PK, or the clans fight a war both ways (CT_0
-/// `checkPvpSkill`); a good skill always passes.
+/// flagged or a PK (CT_0 `checkPvpSkill`); a good skill always passes. Ctrl
+/// opens a clean stranger and a clanmate to damage skills; a war fought both
+/// ways needs none.
 #[test]
 fn check_pvp_skill_guards_bad_skills_on_players() {
     use crate::model::skill::effects::SkillEffect;
     let (mut world, _db_rx, _a_rx, _b_rx) = two_clans(false);
     let nuke = Skill {
         effect_point: -100,
+        effect_range: 900,
         effects: vec![SkillEffect::MagicalAttack { power: 10.0 }],
         ..Default::default()
     };
+    let debuff = Skill {
+        effect_point: -100,
+        effect_range: 900,
+        is_debuff: true,
+        ..Default::default()
+    };
+    combat::target::set_ref(&mut world, A_LEADER, Some(B_LEADER));
     let buff = Skill {
         effect_point: 100,
         ..Default::default()
     };
-    assert!(!pvp::check_pvp_skill(&world, A_LEADER, B_LEADER, &nuke));
-    assert!(pvp::check_pvp_skill(&world, A_LEADER, B_LEADER, &buff));
-    assert!(!pvp::check_pvp_skill(&world, A_LEADER, A_LEADER, &nuke));
+    assert!(!pvp::check_pvp_skill(&world, A_LEADER, B_LEADER, &nuke, false));
+    assert!(pvp::check_pvp_skill(&world, A_LEADER, B_LEADER, &buff, false));
+    assert!(!pvp::check_pvp_skill(&world, A_LEADER, A_LEADER, &nuke, false));
+
+    assert!(pvp::check_pvp_skill(&world, A_LEADER, B_LEADER, &nuke, true));
+    assert!(!pvp::check_pvp_skill(&world, A_LEADER, B_LEADER, &debuff, true));
 
     world.clan_wars = vec![declare(A_CLAN, B_CLAN)];
     assert!(
-        !pvp::check_pvp_skill(&world, A_LEADER, B_LEADER, &nuke),
+        !pvp::check_pvp_skill(&world, A_LEADER, B_LEADER, &debuff, true),
         "a one-way war is no war here"
     );
     world.clan_wars = vec![declare(A_CLAN, B_CLAN), declare(B_CLAN, A_CLAN)];
-    assert!(pvp::check_pvp_skill(&world, A_LEADER, B_LEADER, &nuke));
+    assert!(pvp::check_pvp_skill(&world, A_LEADER, B_LEADER, &nuke, false));
     world.clan_wars.clear();
 
     world
@@ -653,7 +673,7 @@ fn check_pvp_skill_guards_bad_skills_on_players() {
         .get_component_mut::<Player>(&B_LEADER)
         .unwrap()
         .karma = 10;
-    assert!(pvp::check_pvp_skill(&world, A_LEADER, B_LEADER, &nuke));
+    assert!(pvp::check_pvp_skill(&world, A_LEADER, B_LEADER, &nuke, false));
     world
         .objects
         .get_component_mut::<Player>(&B_LEADER)
@@ -661,9 +681,10 @@ fn check_pvp_skill_guards_bad_skills_on_players() {
         .karma = 0;
 
     pvp_flag(&mut world, B_LEADER);
-    assert!(pvp::check_pvp_skill(&world, A_LEADER, B_LEADER, &nuke));
+    assert!(pvp::check_pvp_skill(&world, A_LEADER, B_LEADER, &nuke, false));
 
-    // A flagged clanmate is still refused (the Ctrl exception never applies).
+    // A flagged clanmate needs Ctrl.
     install_clan(&mut world, A_CLAN, &[A_LEADER, B_LEADER]);
-    assert!(!pvp::check_pvp_skill(&world, A_LEADER, B_LEADER, &nuke));
+    assert!(!pvp::check_pvp_skill(&world, A_LEADER, B_LEADER, &nuke, false));
+    assert!(pvp::check_pvp_skill(&world, A_LEADER, B_LEADER, &nuke, true));
 }

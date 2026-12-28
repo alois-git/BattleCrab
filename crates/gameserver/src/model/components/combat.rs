@@ -31,13 +31,16 @@ pub struct AttackState {
 /// PvP flag state (Java `Player._pvpFlag` + `_pvpFlagLasts`), runtime-only —
 /// never persisted, so it lives in its own component rather than on the stored
 /// `Player`. `flag` is the broadcast value: 0 = clean, 1 = solid purple,
-/// 2 = blinking (the last 20 s before it clears). `expires_tick` is when the
+/// 2 = blinking (the last seconds before it clears). `expires_tick` is when the
 /// flag drops back to 0; `PvpFlagTaskManager`'s 1 s sweep drives the 1→2→0
 /// transitions.
 #[derive(Component, Debug, Clone, Copy, Default)]
 pub struct PvpState {
     pub flag: u8,
     pub expires_tick: u64,
+    /// The player attacked somebody who was not flagged: his flag stays a long
+    /// one until it ends.
+    pub attacked_an_unflagged_player: bool,
 }
 
 /// Java `Playable._lockedTarget` — set by the `TargetMe` effect (Aggression

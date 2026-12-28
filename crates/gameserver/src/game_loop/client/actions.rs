@@ -412,7 +412,9 @@ fn use_summon_skill(
         SummonSkill::Id(id) => (id, servitor::summon_skill_level(world, summon, id)),
     };
     if level > 0 {
-        servitor::summon_use_skill(world, ctx.owner, summon, skill_id, level, target_oid);
+        servitor::summon_use_skill(
+            world, ctx.owner, summon, skill_id, level, target_oid, ctx.ctrl,
+        );
     }
 }
 

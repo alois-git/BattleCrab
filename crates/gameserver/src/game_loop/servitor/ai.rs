@@ -397,6 +397,7 @@ pub(crate) fn summon_use_skill(
     skill_id: i32,
     level: i32,
     target_oid: Option<i32>,
+    is_ctrl_pressed: bool,
 ) {
     use crate::model::skill::target::TargetType;
     use crate::network::server_packets::sm_ids;
@@ -424,5 +425,11 @@ pub(crate) fn summon_use_skill(
         );
         return;
     }
-    crate::game_loop::npc::cast::cast_ordered_by_owner(world, summon_oid, target_oid, &skill);
+    crate::game_loop::npc::cast::cast_ordered_by_owner(
+        world,
+        summon_oid,
+        target_oid,
+        &skill,
+        is_ctrl_pressed,
+    );
 }
