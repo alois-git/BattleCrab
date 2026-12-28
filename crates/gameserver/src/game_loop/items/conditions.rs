@@ -46,6 +46,8 @@ use crate::game_loop::npc::npc_id_of;
 use crate::game_loop::space::position;
 use crate::model::Player;
 use crate::model::castle::CastleSide;
+use crate::model::components::combat::PvpState;
+use crate::model::inventory::Inventory;
 use crate::network::server_packets::{SmParam, sm_ids};
 use crate::world::World;
 
@@ -59,7 +61,7 @@ pub(crate) fn check_condition(
     template: &ItemTemplate,
     send_message: bool,
 ) -> bool {
-    let effector = Effector::of(world, object_id);
+    let effector = Effector::of(world, object_id, template.item_id);
 
     // "creature.canOverrideCond(ITEM_CONDITIONS) && !Config.GM_ITEM_RESTRICTION"
     if !world.cfg.general.gm_item_restriction
@@ -129,11 +131,11 @@ pub(crate) fn is_condition_attached(template: &ItemTemplate) -> bool {
     !template.pre_conditions.is_empty()
 }
 
-/// The creature a condition is evaluated against, resolved once.
+/// The creature a condition is evaluated against, resolved once, and the item
+/// it wants to use.
 ///
 /// Java re-derives `getActingPlayer()` inside every condition; the answers do
-/// not change within one evaluation, so they are read once here. The three
-/// fields are exactly the three questions the condition classes ask.
+/// not change within one evaluation, so they are read once here.
 struct Effector {
     /// The object id itself — `getLevel()`, zones and position read this.
     object_id: i32,
@@ -143,16 +145,19 @@ struct Effector {
     /// `isSummon()` — also the "`isPlayer()` is false" case the race, hero and
     /// clan conditions refuse outright.
     is_summon: bool,
+    /// The item whose conditions are being checked.
+    checked_item_id: i32,
 }
 
 impl Effector {
-    fn of(world: &World, object_id: i32) -> Self {
+    fn of(world: &World, object_id: i32, checked_item_id: i32) -> Self {
         let owner = crate::game_loop::servitor::owner_of(world, object_id);
         let is_player = world.objects.get_component::<Player>(&object_id).is_some();
         Self {
             object_id,
             player: if is_player { Some(object_id) } else { owner },
             is_summon: !is_player && owner.is_some(),
+            checked_item_id,
         }
     }
 
@@ -188,6 +193,18 @@ fn eval(world: &World, who: &Effector, node: &Cond) -> bool {
             None => !*required,
         },
         Cond::IsHero(required) => who.with_player(world, |p| p.is_hero) == Some(*required),
+        Cond::IsNoble(required) => who.with_player(world, |p| p.is_noble) == Some(*required),
+        Cond::IsPvpFlagged(required) => who.player.is_some_and(|player| {
+            let is_flagged = world
+                .objects
+                .get_component::<PvpState>(&player)
+                .is_some_and(|pvp| pvp.flag > 0);
+            is_flagged == *required
+        }),
+        Cond::Academy => who.player.is_some_and(|player| {
+            clans::academy::is_academy_member(world, player)
+                || is_wearing(world, player, who.checked_item_id)
+        }),
         // Inclusive **maximum**, despite the name (`getPkKills() <= _pk`).
         Cond::PkCount(max) => who
             .with_player(world, |p| p.pk_kills <= *max)
@@ -270,6 +287,18 @@ fn eval(world: &World, who: &Effector, node: &Cond) -> bool {
             .with_player(world, |p| p.vitality_points >= *min)
             .unwrap_or(false),
     }
+}
+
+fn is_wearing(world: &World, player: i32, item_id: i32) -> bool {
+    world
+        .objects
+        .get_component::<Inventory>(&player)
+        .is_some_and(|inventory| {
+            inventory
+                .equipped_items()
+                .iter()
+                .any(|item| item.item_id == item_id)
+        })
 }
 
 impl Effector {
