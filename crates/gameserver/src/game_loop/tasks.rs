@@ -214,6 +214,9 @@ pub(crate) fn apply_due_tasks(world: &mut World) {
                 clans::hall_function::handle_function_expiry(world, hall_id, func_id);
             }
             ScheduledTask::StoreGrandBosses => grand_boss::handle_store(world),
+            ScheduledTask::RaidBossHomeCheck => {
+                crate::game_loop::safe_spots::handle_home_check(world);
+            }
             ScheduledTask::DespawnNpc { npc_oid } => {
                 npc::despawn_npc_by_oid(world, npc_oid);
             }

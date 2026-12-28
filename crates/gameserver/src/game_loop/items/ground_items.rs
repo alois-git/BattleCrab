@@ -45,9 +45,7 @@ pub(crate) const LOOT_PROTECTION_TICKS: u64 = 150;
 
 /// Reserve a freshly dropped stack for `owner_oid` for `ticks`.
 ///
-/// A no-op when `owner_oid` is 0 — Java's "owned by nobody", which is what a
-/// raid drop with no active command-channel claim gets, and which must not be
-/// confused with "owned by object 0".
+/// A no-op when `owner_oid` is 0, which means that nobody owns the stack.
 pub(crate) fn reserve_for(world: &mut World, ground_oid: i32, owner_oid: i32, ticks: u64) {
     if owner_oid == 0 {
         return;

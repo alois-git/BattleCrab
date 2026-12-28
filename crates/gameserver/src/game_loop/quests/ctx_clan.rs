@@ -161,24 +161,7 @@ impl QuestCtx<'_> {
         if self.simulated {
             return;
         }
-        let Some(heading) = self
-            .world
-            .objects
-            .get_component::<crate::model::components::space::Position>(&npc_oid)
-            .map(|p| p.heading)
-        else {
-            return;
-        };
-        crate::game_loop::net::broadcast::broadcast_from(
-            self.world,
-            npc_oid,
-            &server_packets::teleport_to_location(npc_oid, x, y, z, heading),
-        );
-        self.world
-            .objects
-            .remove_component::<crate::model::components::space::Movement>(&npc_oid);
-        crate::game_loop::space::position::set_position(self.world, npc_oid, (x, y, z));
-        crate::game_loop::space::visibility::update_npc_region(self.world, npc_oid);
+        crate::game_loop::npc::teleport_in_view(self.world, npc_oid, (x, y, z));
     }
 
     /// `npc.asAttackable().setCanReturnToSpawnPoint(value)`.

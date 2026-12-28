@@ -443,6 +443,52 @@ fn raid_loot_rights_protect_the_drop_for_the_channel() {
     assert_eq!(count_of_item(&world, 3004, 9550), 1);
 }
 
+/// Without a command channel, the drop of a raid boss belongs to the player who
+/// dealt the most damage and to their party, for `RaidDropProtectionTime`.
+#[test]
+fn a_raid_drop_without_a_channel_is_kept_for_the_top_attacker() {
+    let (mut world, ..) = test_world();
+    world.cfg.character.auto_loot = true;
+    world.cfg.character.auto_loot_raids = false;
+    world.cfg.npc.raid_drop_protection_seconds = 300;
+    let _party_rxs = two_parties(&mut world);
+    let mut last_attacker_rx = ingame_player(&mut world, 5, 3005, 0, 0, 0);
+    spawn_dropper(&mut world, 9100, 39100, "RaidBoss", 9550);
+
+    combat::npc_receive_damage(&mut world, 9100, 3001, 60.0, false);
+    combat::npc_receive_damage(&mut world, 9100, 3005, 40.0, false);
+    let ground = the_ground_item(&world);
+    drain(&mut last_attacker_rx);
+
+    ground_items::pickup_ground_item(&mut world, 5, 3005, ground);
+    assert!(
+        ids_after_opcode(&drain(&mut last_attacker_rx), opcodes::SYSTEM_MESSAGE)
+            .contains(&sm_ids::YOU_HAVE_FAILED_TO_PICK_UP_S1)
+    );
+    advance_ticks(&mut world, 2_990);
+    ground_items::pickup_ground_item(&mut world, 5, 3005, ground);
+    assert_eq!(count_of_item(&world, 3005, 9550), 0, "still reserved");
+    advance_ticks(&mut world, 20);
+    ground_items::pickup_ground_item(&mut world, 5, 3005, ground);
+    assert_eq!(count_of_item(&world, 3005, 9550), 1);
+}
+
+#[test]
+fn the_party_of_the_top_attacker_may_take_the_raid_drop() {
+    let (mut world, ..) = test_world();
+    world.cfg.character.auto_loot_raids = false;
+    let _party_rxs = two_parties(&mut world);
+    let _stranger_rx = ingame_player(&mut world, 5, 3005, 0, 0, 0);
+    spawn_dropper(&mut world, 9100, 39100, "RaidBoss", 9550);
+
+    combat::npc_receive_damage(&mut world, 9100, 3001, 1_000_000.0, false);
+    let ground = the_ground_item(&world);
+    ground_items::pickup_ground_item(&mut world, 5, 3005, ground);
+    assert_eq!(count_of_item(&world, 3005, 9550), 0);
+    ground_items::pickup_ground_item(&mut world, 2, 3002, ground);
+    assert_eq!(count_of_item(&world, 3002, 9550), 1);
+}
+
 /// An ordinary kill with `AutoLoot` off drops killer-owned loot: strangers are
 /// refused for 15 s, party members and the owner pass, and the protection
 /// lapses afterwards.

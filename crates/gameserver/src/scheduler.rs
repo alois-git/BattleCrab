@@ -140,6 +140,8 @@ pub enum ScheduledTask {
     },
     /// Writes the grand bosses to the database every five minutes.
     StoreGrandBosses,
+    /// Raid bosses that strayed may be teleported home.
+    RaidBossHomeCheck,
     /// A one-shot "delete this NPC after N ms" — Java's
     /// `startQuestTimer("DESPAWN…", delay, npc, null)` / `deleteMe` pattern for
     /// quest-spawned actors on a lifespan (quest 421's Soul of Tree Guardian

@@ -221,6 +221,82 @@ fn ants_curse_and_ignore_players_that_are_too_strong() {
     );
 }
 
+const BRANDISH: i32 = 4017;
+const STRIKE: i32 = 4018;
+const SPRINKLE: i32 = 4019;
+
+/// The skill the queen starts when `victim` is hit from `distance` with these
+/// rolls.
+fn answer_to_hit(
+    victim: i32,
+    distance: i32,
+    skill_id: Option<i32>,
+    rolls: &[i32],
+) -> Option<(i32, bool)> {
+    let ((mut world, _db, _link), queen) = queen_world();
+    let (x, y, z) = NEST;
+    let _rx = ingame_player(&mut world, CID, PLAYER, x + distance, y, z);
+    let victim_oid = find_npc_object_id(&mut world, victim)
+        .or_else(|| crate::game_loop::npc::spawn_npc_at(&mut world, victim, x, y, z, 0))
+        .unwrap();
+    world.force_rolls(rolls.iter().copied());
+    quests::notify_attack_with_damage(&mut world, PLAYER, victim_oid, victim, skill_id, false, 1.0);
+    world.clear_forced_rolls();
+    cast_of(&world, queen).map(|(skill, target)| (skill, target == queen))
+}
+
+#[test]
+fn the_queen_answers_hits_with_her_skills() {
+    let queen_hit = |distance, rolls: &[i32]| answer_to_hit(QUEEN_ANT, distance, None, rolls);
+    assert_eq!(queen_hit(400, &[9, 79]), Some((STRIKE, false)));
+    assert_eq!(queen_hit(400, &[9, 80]), Some((SPRINKLE, false)));
+    assert_eq!(queen_hit(400, &[10, 99]), None);
+    assert_eq!(queen_hit(100, &[4]), Some((BRANDISH, true)));
+    assert_eq!(queen_hit(100, &[5, 99]), None);
+
+    assert_eq!(answer_to_hit(NURSE_ANT, 400, None, &[4, 0]), Some((STRIKE, false)));
+    assert_eq!(answer_to_hit(NURSE_ANT, 400, None, &[5]), None);
+    assert_eq!(answer_to_hit(GUARD_ANT, 400, None, &[2, 0]), Some((STRIKE, false)));
+    assert_eq!(answer_to_hit(GUARD_ANT, 400, None, &[3]), None);
+}
+
+/// 7 fire spells in 10 bring the queen to the mage, even from far away.
+#[test]
+fn the_queen_runs_to_a_fire_mage_and_strikes_them() {
+    const BLAZE: i32 = 1220;
+    let ((mut world, _db, _link), queen) = queen_world();
+    let (x, y, z) = NEST;
+    let _rx = ingame_player(&mut world, CID, PLAYER, x + 800, y, z);
+    world.force_roll(69);
+    quests::notify_attack_with_damage(
+        &mut world, PLAYER, queen, QUEEN_ANT, Some(BLAZE), false, 1.0,
+    );
+    let mut has_struck = false;
+    for _ in 0..80 {
+        advance_world(&mut world, 1);
+        has_struck |= cast_of(&world, queen) == Some((STRIKE, PLAYER));
+    }
+    assert!(has_struck);
+    assert_eq!(answer_to_hit(QUEEN_ANT, 400, Some(BLAZE), &[70, 99, 99]), None);
+}
+
+#[test]
+fn the_queen_strikes_a_healer() {
+    const HEAL: i32 = 1011;
+    const WIND_STRIKE: i32 = 1177;
+    let ((mut world, _db, _link), queen) = queen_world();
+    let _rx = player_in_nest(&mut world);
+    let see = |world: &mut World, skill_id: i32, roll: i32| {
+        world.force_roll(roll);
+        quests::notify_skill_see(world, PLAYER, queen, QUEEN_ANT, skill_id, false);
+        world.clear_forced_rolls();
+        cast_of(world, queen)
+    };
+    assert_eq!(see(&mut world, WIND_STRIKE, 0), None);
+    assert_eq!(see(&mut world, HEAL, 15), None);
+    assert_eq!(see(&mut world, HEAL, 14), Some((STRIKE, PLAYER)));
+}
+
 #[test]
 fn the_larva_and_the_escort_leave_with_the_queen() {
     let ((mut world, _db, _link), queen) = queen_world();

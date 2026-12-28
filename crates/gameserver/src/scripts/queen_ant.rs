@@ -2,16 +2,19 @@
 //! [`crate::game_loop::grand_boss`].
 
 use crate::game_loop::combat::death;
+use crate::game_loop::helpers::is_dead;
 use crate::game_loop::npc::bosses::common::in_boss_zone;
 use crate::game_loop::npc::bosses::raid_curse;
 use crate::game_loop::npc::{self, ai, cast, minions};
 use crate::game_loop::quests::{QuestCtx, QuestScript};
-use crate::game_loop::skills::abnormal;
+use crate::game_loop::skills::{abnormal, skill_by_id};
 use crate::game_loop::space::zones::players_in_zone;
-use crate::geo::distance::within_2d;
+use crate::game_loop::time::TICKS_PER_SECOND;
+use crate::geo::distance::{distance_2d, within_2d};
 use crate::model::components::combat::Immobilized;
 use crate::model::components::player::AdminFlags;
 use crate::model::npc::Npc;
+use crate::model::stats::Element;
 use crate::world::World;
 
 pub(crate) const QUEEN_ANT: i32 = 29001;
@@ -40,6 +43,49 @@ const NURSE_RESPAWN_MS: i32 = 10_000;
 const NURSE_HEAL_1: i32 = 4020;
 const NURSE_HEAL_2: i32 = 4024;
 const NURSE_HEAL_RANGE: f64 = 600.0;
+
+/// Hits everyone around the queen.
+const BRANDISH: i32 = 4017;
+/// Strikes one enemy and slows them.
+const STRIKE: i32 = 4018;
+/// Slows and poisons the enemies around the target.
+const SPRINKLE: i32 = 4019;
+const STRIKE_RANGE: f64 = 500.0;
+const STRIKE_CHASE_STEP_MS: u64 = 500;
+const STRIKE_CHASE_TIMEOUT_TICKS: u64 = 10 * TICKS_PER_SECOND;
+const STRIKE_CHASE_TIMER: &str = "strike_chase";
+/// From how far the queen hears the guard ants, as on the official C4 server.
+const CLAN_HELP_RANGE: f64 = 1000.0;
+
+/// How often the queen answers a hit with a skill, in percent.
+struct AnswerChances {
+    far: i32,
+    middle: i32,
+    close: i32,
+}
+
+const QUEEN_WAS_HIT: AnswerChances = AnswerChances {
+    far: 10,
+    middle: 10,
+    close: 5,
+};
+const ESCORT_WAS_HIT: AnswerChances = AnswerChances {
+    far: 5,
+    middle: 5,
+    close: 2,
+};
+const GUARD_ANT_WAS_HIT: AnswerChances = AnswerChances {
+    far: 3,
+    middle: 3,
+    close: 2,
+};
+
+/// The player the queen runs to, until she is close enough to strike them.
+#[derive(bevy_ecs::component::Component)]
+struct StrikeTarget {
+    object_id: i32,
+    timeout_tick: u64,
+}
 
 /// `spawnBoss`.
 pub(crate) fn on_boss_spawned(world: &mut World, queen: i32) {
@@ -115,6 +161,65 @@ fn heal(ctx: &mut QuestCtx, nurse: i32, patient: i32, skill: i32) {
     }
 }
 
+/// Returns whether the queen answers the hit with one of her skills.
+fn answer_hit(ctx: &mut QuestCtx, queen: i32, attacker: i32, chances: &AnswerChances) -> bool {
+    let Some(distance) = distance_2d(ctx.world, queen, attacker) else {
+        return false;
+    };
+    if distance > 500.0 && ctx.roll(100) < chances.far {
+        cast::stop_and_cast(ctx.world, queen, attacker, STRIKE, 1);
+    } else if distance > 150.0 && ctx.roll(100) < chances.middle {
+        let skill = if ctx.roll(100) < 80 { STRIKE } else { SPRINKLE };
+        cast::stop_and_cast(ctx.world, queen, attacker, skill, 1);
+    } else if distance < 250.0 && ctx.roll(100) < chances.close {
+        cast::stop_and_cast(ctx.world, queen, queen, BRANDISH, 1);
+    } else {
+        return false;
+    }
+    true
+}
+
+fn is_fire_skill(world: &World, skill_id: i32) -> bool {
+    skill_by_id(world, skill_id, 1)
+        .is_some_and(|skill| skill.attribute_type == Some(Element::Fire))
+}
+
+/// The queen strikes at once, or runs to the target until she is close enough.
+fn chase_and_strike(ctx: &mut QuestCtx, queen: i32, target: i32) {
+    if within_2d(ctx.world, queen, target, STRIKE_RANGE) {
+        cast::stop_and_cast(ctx.world, queen, target, STRIKE, 1);
+        return;
+    }
+    let chase = StrikeTarget {
+        object_id: target,
+        timeout_tick: ctx.world.tick + STRIKE_CHASE_TIMEOUT_TICKS,
+    };
+    ctx.world.objects.add_components(&queen, chase);
+    ctx.start_script_timer(STRIKE_CHASE_TIMER, STRIKE_CHASE_STEP_MS, queen, 0, true);
+}
+
+fn continue_strike_chase(ctx: &mut QuestCtx) {
+    let queen = ctx.npc;
+    let chase = ctx.world.objects.get_component::<StrikeTarget>(&queen);
+    let target = chase
+        .filter(|chase| ctx.world.tick < chase.timeout_tick)
+        .map(|chase| chase.object_id)
+        .filter(|&target| !is_dead(ctx.world, target));
+    let target_place = target
+        .and_then(|target| ctx.object_pos(target))
+        .filter(|&place| is_in_nest(ctx.world, place));
+    let (Some(target), Some((x, y, z))) = (target, target_place) else {
+        ctx.cancel_script_timer(STRIKE_CHASE_TIMER, queen, 0);
+        return;
+    };
+    if within_2d(ctx.world, queen, target, STRIKE_RANGE) {
+        ctx.cancel_script_timer(STRIKE_CHASE_TIMER, queen, 0);
+        cast::stop_and_cast(ctx.world, queen, target, STRIKE, 1);
+    } else {
+        ai::move_npc_to(ctx.world, queen, x, y, z);
+    }
+}
+
 pub struct QueenAnt;
 
 impl QuestScript for QueenAnt {
@@ -141,6 +246,12 @@ impl QuestScript for QueenAnt {
     }
     fn aggro_enter_npcs(&self) -> &[i32] {
         &ANTS
+    }
+    fn attack_npcs(&self) -> &[i32] {
+        &ANTS
+    }
+    fn skill_see_npcs(&self) -> &[i32] {
+        &[QUEEN_ANT]
     }
     fn faction_call_npcs(&self) -> &[i32] {
         &[NURSE_ANT]
@@ -186,6 +297,7 @@ impl QuestScript for QueenAnt {
             return;
         }
         match name {
+            STRIKE_CHASE_TIMER => continue_strike_chase(ctx),
             "heal" => send_nurses_to_heal(ctx),
             "action" if ctx.roll(3) == 0 => {
                 let action = if ctx.roll(2) == 0 { 3 } else { 4 };
@@ -208,6 +320,46 @@ impl QuestScript for QueenAnt {
                 }
             }
             _ => {}
+        }
+    }
+
+    /// The skills of the queen, from the C4 script `ai_boss01_queen_ant`.
+    fn on_attack(&self, ctx: &mut QuestCtx) {
+        let attacker = ctx.killing_playable();
+        let Some(queen) = crate::game_loop::grand_boss::find_alive(ctx.world, QUEEN_ANT) else {
+            return;
+        };
+        match ctx.npc_id {
+            QUEEN_ANT => {
+                let is_hit_by_fire = ctx
+                    .attack_skill_id()
+                    .is_some_and(|skill_id| is_fire_skill(ctx.world, skill_id));
+                let is_attacker_in_nest = ctx
+                    .object_pos(attacker)
+                    .is_some_and(|place| is_in_nest(ctx.world, place));
+                if is_hit_by_fire && is_attacker_in_nest && ctx.roll(100) < 70 {
+                    chase_and_strike(ctx, queen, attacker);
+                } else if !answer_hit(ctx, queen, attacker, &QUEEN_WAS_HIT) && ctx.roll(100) == 0 {
+                    ctx.broadcast_social_action(queen, 1);
+                }
+            }
+            GUARD_ANT => {
+                if within_2d(ctx.world, queen, ctx.npc, CLAN_HELP_RANGE) {
+                    answer_hit(ctx, queen, attacker, &GUARD_ANT_WAS_HIT);
+                }
+            }
+            _ => {
+                answer_hit(ctx, queen, attacker, &ESCORT_WAS_HIT);
+            }
+        }
+    }
+
+    /// The queen strikes a player who helps the others, for example a healer.
+    fn on_skill_see(&self, ctx: &mut QuestCtx, skill_id: i32) {
+        let is_good = skill_by_id(ctx.world, skill_id, 1).is_some_and(|s| s.effect_point > 0);
+        if is_good && !ctx.npc_is_dead() && ctx.roll(100) < 15 {
+            let caster = ctx.killing_playable();
+            cast::stop_and_cast(ctx.world, ctx.npc, caster, STRIKE, 1);
         }
     }
 

@@ -1,9 +1,10 @@
 //! The raid curse — port of the `CommonSkill.RAID_CURSE`/`RAID_CURSE2` checks
 //! in `Attackable.reduceCurrentHp` and `Creature`'s post-cast block.
 //!
-//! An anti-farming rule, not a difficulty one: a player **more than 8 levels
-//! above** a raid boss who attacks it, or casts near it while it is fighting,
-//! is punished. It exists to stop a high-level character trivialising a raid
+//! An anti-farming rule, not a difficulty one: a player, servitor or pet **more
+//! than 8 levels above** a raid boss that attacks it, or casts near it while it
+//! is fighting, is punished. As on the official C4 server, the level that counts
+//! is the attacker's own, and a servitor is cursed instead of its master. It exists to stop a high-level character trivialising a raid
 //! for a low-level party.
 //!
 //! Two skills, both already in the datapack with ported effects:
@@ -15,6 +16,7 @@
 
 use crate::game_loop::npc::lvl_of_npc;
 use crate::game_loop::skills::skill_by_id;
+use crate::game_loop::{abnormal, helpers, npc, servitor};
 use crate::model::Player;
 use crate::world::World;
 
@@ -62,40 +64,38 @@ fn is_raid_template(world: &World, npc_id: i32) -> bool {
         .is_some_and(|t| matches!(t.type_name.as_str(), "RaidBoss" | "GrandBoss"))
 }
 
-/// The shared gate: curse enabled, the NPC curses, the actor is a player, and
-/// they are more than 8 levels above it.
-fn should_curse(world: &World, npc_oid: i32, player_oid: i32) -> bool {
-    if world.cfg.npc.disable_raid_curse {
-        return false;
-    }
-    gives_raid_curse(world, npc_oid) && is_too_strong_for(world, npc_oid, player_oid)
+/// Whether this raid monster curses the creature instead of fighting it.
+pub(crate) fn should_curse(world: &World, npc_oid: i32, attacker_oid: i32) -> bool {
+    gives_raid_curse(world, npc_oid) && is_too_strong_for(world, npc_oid, attacker_oid)
 }
 
-/// More than 8 levels above the NPC, while raids curse such players.
-pub(crate) fn is_too_strong_for(world: &World, npc_oid: i32, player_oid: i32) -> bool {
-    if world.cfg.npc.disable_raid_curse {
+/// More than 8 levels above the NPC, while raids curse such creatures.
+pub(crate) fn is_too_strong_for(world: &World, npc_oid: i32, attacker_oid: i32) -> bool {
+    if world.cfg.npc.disable_raid_curse || !is_playable(world, attacker_oid) {
         return false;
     }
-    let Some(p) = world.objects.get_component::<Player>(&player_oid) else {
-        return false;
-    };
     let boss_level = lvl_of_npc(world, npc_oid).unwrap_or(0);
-    p.level > boss_level + LEVEL_GAP
+    helpers::level_of(world, attacker_oid).is_some_and(|level| level > boss_level + LEVEL_GAP)
 }
 
-/// `Attackable.reduceCurrentHp` — an over-levelled attacker is petrified.
-///
-/// Java's own comment: *"In retail you deal damage to raid before curse."* So
-/// this is called **after** the damage lands, and the hit that triggers the
-/// curse still counts.
+fn is_playable(world: &World, oid: i32) -> bool {
+    world.objects.has_component::<Player>(&oid) || servitor::owner_of(world, oid).is_some()
+}
+
+/// Petrifies an attacker of a much higher level, and the boss forgets it, as in
+/// the C4 script `raid_boss_standard`. This is called after the damage, because
+/// the hit that brings the curse still counts there.
 pub(crate) fn on_raid_attacked(world: &mut World, npc_oid: i32, attacker_oid: i32) {
     if !should_curse(world, npc_oid, attacker_oid) {
         return;
     }
-    apply_curse(world, npc_oid, attacker_oid, RAID_CURSE2);
+    npc::ai::stop_hating(world, npc_oid, attacker_oid);
+    if !abnormal::has_buff(world, attacker_oid, RAID_CURSE2) {
+        apply_curse(world, npc_oid, attacker_oid, RAID_CURSE2);
+    }
 }
 
-/// The post-cast check: a player casting **near** a raid boss that is in
+/// The post-cast check: a creature casting **near** a raid boss that is in
 /// combat is cursed even without touching it — silenced for a good skill,
 /// petrified for a bad one.
 ///
@@ -103,10 +103,7 @@ pub(crate) fn on_raid_attacked(world: &mut World, npc_oid: i32, attacker_oid: i3
 /// helping a low-level party from outside the fight is caught too. The boss
 /// must be `isInCombat()`: casting near an idle boss is free.
 pub(crate) fn on_skill_cast_near_raid(world: &mut World, caster_oid: i32, skill_is_bad: bool) {
-    if world.cfg.npc.disable_raid_curse {
-        return;
-    }
-    if world.objects.get_component::<Player>(&caster_oid).is_none() {
+    if world.cfg.npc.disable_raid_curse || !is_playable(world, caster_oid) {
         return;
     }
     // `forEachVisibleObjectInRange(this, Attackable.class, ALT_PARTY_RANGE, …)`
@@ -144,11 +141,11 @@ fn in_combat(world: &World, npc_oid: i32) -> bool {
 /// `curse.getSkill().applyEffects(attackable, player)` — the **boss** is the
 /// caster, so the debuff cannot be resisted as if the victim had cast it on
 /// themselves, and its landing rate reads the boss's level.
-pub(crate) fn apply_curse(world: &mut World, npc_oid: i32, player_oid: i32, skill_id: i32) {
+pub(crate) fn apply_curse(world: &mut World, npc_oid: i32, victim_oid: i32, skill_id: i32) {
     let Some(skill) = skill_by_id(world, skill_id, 1) else {
         return;
     };
     crate::game_loop::skills::effects::apply_continuous_effects(
-        world, npc_oid, player_oid, &skill, None,
+        world, npc_oid, victim_oid, &skill, None,
     );
 }

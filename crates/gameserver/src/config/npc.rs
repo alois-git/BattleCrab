@@ -101,6 +101,7 @@ pub struct NpcConfig {
     /// `DisableRaidCurse` — turns the anti-farming raid curse off entirely.
     /// **False** on this dist (and in Java's default), so the curse is live.
     pub disable_raid_curse: bool,
+    pub raid_drop_protection_seconds: u64,
     pub pet_hp_regen_multiplier: f64,
     pub pet_mp_regen_multiplier: f64,
     pub mp_regen_multiplier: f64,
@@ -199,6 +200,7 @@ impl Default for NpcConfig {
             custom_minions_respawn_time: std::collections::HashMap::new(),
             force_delete_minions: false,
             disable_raid_curse: false,
+            raid_drop_protection_seconds: 300,
             pet_hp_regen_multiplier: 1.0,
             pet_mp_regen_multiplier: 1.0,
             raid_hp_regen_multiplier: 1.0,
@@ -279,6 +281,12 @@ impl NpcConfig {
             ),
             force_delete_minions: p.get_bool("ForceDeleteMinions", d.force_delete_minions),
             disable_raid_curse: p.get_bool("DisableRaidCurse", false),
+            raid_drop_protection_seconds: p
+                .get_int(
+                    "RaidDropProtectionTime",
+                    d.raid_drop_protection_seconds as i32,
+                )
+                .max(0) as u64,
             pet_hp_regen_multiplier: p.get_int("PetHpRegenMultiplier", 100) as f64 / 100.0,
             pet_mp_regen_multiplier: p.get_int("PetMpRegenMultiplier", 100) as f64 / 100.0,
             raid_hp_regen_multiplier: p.get_int("RaidHpRegenMultiplier", 100) as f64 / 100.0,

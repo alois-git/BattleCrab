@@ -213,7 +213,13 @@ fn sweep_radius(
     // monster casting it, and (before the NPC target-type resolution landed in
     // `npc_cast`) hit the far-away player it was aimed at. Java sweeps the ring
     // and nothing else.
-    let seeds_target = centre == Centre::Target;
+    //
+    // A boss that casts a harmful area skill on itself, like Orfen's paralysis,
+    // is not one of the victims.
+    let is_harmful_skill_on_itself = target_oid == caster_oid
+        && skill.is_bad()
+        && !world.objects.has_component::<Player>(&caster_oid);
+    let seeds_target = centre == Centre::Target && !is_harmful_skill_on_itself;
     let mut out = if seeds_target {
         vec![target_oid]
     } else {

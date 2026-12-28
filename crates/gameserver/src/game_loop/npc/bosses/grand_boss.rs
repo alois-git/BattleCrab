@@ -298,39 +298,44 @@ pub(crate) fn mark_dead(world: &mut World, boss_id: i32, dead_status: i32, respa
 
 /// The bosses whose place and health are stored while they live. The others
 /// still spawn again at the stored place, so it must not change for them.
-const STORED_WHILE_ALIVE: [i32; 7] = [
+const STORED_WHILE_ALIVE: [i32; 8] = [
     ANTHARAS,
     BAIUM,
     CORE,
     CHAOS_GOLEM,
     ORFEN,
     QUEEN_ANT,
+    VALAKAS,
     ZAKEN,
 ];
 const STORE_PERIOD_TICKS: u64 = 5 * 60 * TICKS_PER_SECOND;
 
 /// `GrandBossManager.storeMe`.
 pub(crate) fn store_all(world: &mut World) {
+    for boss_id in STORED_WHILE_ALIVE {
+        store_place_and_health(world, boss_id);
+    }
+}
+
+pub(crate) fn store_place_and_health(world: &mut World, boss_id: i32) {
     use crate::model::components::space::Position;
     use crate::model::components::stats::Vitals;
-    for boss_id in STORED_WHILE_ALIVE {
-        let Some(oid) = find_alive(world, boss_id) else {
-            continue;
-        };
-        let place = world.objects.get_component::<Position>(&oid).copied();
-        let health = world
-            .objects
-            .get_component::<Vitals>(&oid)
-            .map(|v| (v.cur_hp, v.cur_mp));
-        if let (Some(place), Some((hp, mp)), Some(boss)) =
-            (place, health, world.grand_bosses.get_mut(&boss_id))
-        {
-            (boss.loc_x, boss.loc_y, boss.loc_z) = (place.x, place.y, place.z);
-            boss.heading = place.heading;
-            (boss.current_hp, boss.current_mp) = (hp, mp);
-        }
-        persist(world, boss_id);
+    let Some(oid) = find_alive(world, boss_id) else {
+        return;
+    };
+    let place = world.objects.get_component::<Position>(&oid).copied();
+    let health = world
+        .objects
+        .get_component::<Vitals>(&oid)
+        .map(|v| (v.cur_hp, v.cur_mp));
+    if let (Some(place), Some((hp, mp)), Some(boss)) =
+        (place, health, world.grand_bosses.get_mut(&boss_id))
+    {
+        (boss.loc_x, boss.loc_y, boss.loc_z) = (place.x, place.y, place.z);
+        boss.heading = place.heading;
+        (boss.current_hp, boss.current_mp) = (hp, mp);
     }
+    persist(world, boss_id);
 }
 
 pub(crate) fn handle_store(world: &mut World) {

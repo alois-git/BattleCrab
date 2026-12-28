@@ -25,6 +25,7 @@ const LAIRS: [(i32, i32, i32); 3] = [
 ];
 
 const PARALYSIS: i32 = 4063;
+const AREA_PARALYSIS: i32 = 4064;
 const BLOW: i32 = 4067;
 const BLOW_LEVEL: i32 = 4;
 const ORFEN_HEAL: i32 = 4516;
@@ -38,6 +39,7 @@ const MINION_RESPAWN_TIMER: &str = "spawn_minion:";
 const MINION_MAX_DISTANCE: f64 = 3000.0;
 const PULL_MAX_RANGE: f64 = 1000.0;
 const PULL_MIN_RANGE: f64 = 300.0;
+const AREA_PARALYSIS_CHANCE_PERCENT: i32 = 20;
 
 #[derive(Debug, Default)]
 pub struct OrfenState {
@@ -245,6 +247,8 @@ impl QuestScript for Orfen {
             && ctx.roll(10) == 0
         {
             pull(ctx, player, 3);
+        } else if ctx.roll(100) < AREA_PARALYSIS_CHANCE_PERCENT {
+            cast::stop_and_cast(ctx.world, orfen, orfen, AREA_PARALYSIS, 1);
         }
     }
 

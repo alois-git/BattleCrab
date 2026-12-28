@@ -21,6 +21,7 @@ use crate::game_loop::npc::ai::set_attack_intention;
 use crate::game_loop::npc::is_raid_npc;
 use crate::game_loop::npc::npc_id_of;
 use crate::game_loop::npc::npc_template;
+use crate::game_loop::raid_curse;
 use crate::game_loop::space::position::maybe_position;
 use crate::model::components::stats::Vitals;
 use crate::model::npc;
@@ -358,7 +359,8 @@ pub(crate) fn on_assist(world: &mut World, victim_oid: i32, attacker_oid: i32) {
         .objects
         .get_component::<npc::NpcAi>(&master_oid)
         .is_some_and(|ai| ai.intention == npc::NpcIntention::Attack);
-    if master_alive && !master_engaged {
+    let leader_curses_attacker = raid_curse::should_curse(world, master_oid, attacker_oid);
+    if master_alive && !master_engaged && !leader_curses_attacker {
         add_hate(world, master_oid, attacker_oid, 1.0);
     }
 
@@ -371,7 +373,8 @@ pub(crate) fn on_assist(world: &mut World, victim_oid: i32, attacker_oid: i32) {
             .objects
             .get_component::<npc::NpcAi>(&oid)
             .is_some_and(|ai| ai.intention == npc::NpcIntention::Attack);
-        if caller_is_master || !engaged {
+        let curses_attacker = raid_curse::should_curse(world, oid, attacker_oid);
+        if (caller_is_master || !engaged) && !curses_attacker {
             add_hate(world, oid, attacker_oid, aggro);
         }
     }

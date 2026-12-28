@@ -572,6 +572,62 @@ rule is used instead.
 - **Skills check the line of sight again at launch**, and are cancelled when the
   target is hidden. CT_0 checks at the start only.
 
+## Raid bosses (2026-12-28)
+
+Deliberate differences from CT_0. Where the official C4 server is named, its
+rule is used instead (scripts `raid_boss_standard`, `raid_boss_party`,
+`ai_boss01_queen_ant` and Orfen's).
+
+- **The raid curse and the damage** follow C4: the hit that brings the curse
+  still counts. CT_0 cancels its damage. The boss and its minions then forget the
+  cursed attacker, but the damage still counts for the loot.
+- **Hinder Strider (4258)** is cast by every raid boss, Queen Ant, Orfen and the
+  Gigantic Chaos Golem on a strider rider who hits them, as in C4. In CT_0 only
+  Antharas, Baium, Valakas and Zaken do it.
+- **No safe spots** follows C4, for every `RaidBoss` except Benom and Master
+  Anays, which have another script there, and for their minions. CT_0 has none
+  of this:
+  - A boss that is hit after more than 10 path searches in a row that found no
+    way (about 8 seconds) teleports onto the attacker. C4 first teleports it onto
+    its top target and at once again onto the attacker. It keeps its hate.
+  - A minion that is hit after more than 10 failed searches teleports onto its top
+    target within 1000 units. When the top target is farther away, the minion
+    forgets everyone and teleports onto the attacker. Without a top target it
+    stays. The boss and the other minions answer in the same way, with a random
+    limit of 8 to 20 for each. Only Ixion does not answer for his minions.
+  - The minion healers (C4 script `raid_healer`, here the minions that know one of
+    the skills 4209 to 4214) never jump.
+  - A wounded minion also jumps onto its top target when it sees them cast a
+    spell. The C4 script asks for a monster that has a leader, so the boss does
+    not do it.
+  - As in C4, a closed door, the edge of a lair, a peace zone or the curse for too
+    high a level does not stop a jump. The target only has to be alive and in the
+    same instance. The monster lands on the ground at the target's place. C4 uses
+    the exact height of the target.
+  - A jump ends the swing, the cast and the walk of the monster and keeps its
+    heading. The players around it keep it as their target. The count of failed
+    searches goes on until the AI finds its target in reach, finds a way, or
+    cannot move.
+  - C4 searches for a way every 0.8 seconds and our AI every second, so the count
+    is converted.
+  - A monster that is in a peace zone when it or a member of its pack is hit goes
+    home. All forget the fight, except a boss without minions.
+  - Every minute, a minion that is not fighting and is more than 500 units away
+    from its living boss is teleported to it.
+  - The master of a servitor that hits the boss gets a tenth of the servitor's
+    hate, and is teleported to the boss from more than 1500 units away.
+  - Every minute, a boss that is not fighting and is farther from its spawn than
+    `MaxDriftRange` has 1 chance in 2 to be teleported home. C4 uses the boss's
+    spawn territory, which our spawn data does not have.
+- **Queen Ant's Brandish, Strike and Sprinkle** (4017 to 4019) have the C4
+  chances. CT_0 never uses these skills. Their power and duration are the ones of
+  the Interlude datapack.
+- **Orfen's area paralysis** (4064) is her answer to 1 hit in 5 that did not pull
+  the attacker, as in C4. CT_0 never uses it. A harmful area skill that an NPC
+  casts on itself spares that NPC.
+- **Valakas** is also stored at once when his fight begins or is given up, so a
+  crash does not bring him back at the wrong place.
+
 ## Augmentation (follow-ups, branch `ct0-followups`)
 
 - **Grade penalty** — CT_0 has one skill, 4267 (`GRADE_PENALTY`, level 1,
@@ -1068,8 +1124,9 @@ Deliberate differences:
   (0x7e8fc0). The owner stays on the list with its last warrior, so it fights
   with that one if it picks none for the next siege (0x7e9680). One challenger
   is enough for a battle (0x7ef150; CT_0 wants two clans, the owner included).
-- One difference from C4 in the flag wars (for the user to confirm): C4 only
-  looks for the last warrior standing when a warrior dies, so a warrior without
+- One difference from C4 in the flag wars, chosen on purpose: C4 only looks for
+  the last warrior standing when a warrior dies (`0x7e8fc0` is the only place
+  that names a winner; the timer in `0x7ee860` only declares that nobody won), so a warrior without
   an opponent never wins, and an owner with a single challenger is always
   safe. The port also looks when a round begins: a lone challenger meets the
   owner in the final round, or takes a free hall, and a challenger wins the

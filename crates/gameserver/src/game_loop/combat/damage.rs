@@ -358,6 +358,14 @@ pub(crate) fn npc_receive_damage(
     // `AttackableAI.onEvtAttacked`: an NPC whose core AI a script disabled
     // still hates and runs, but does not turn on its attacker.
     let core_ai_disabled = npc::core_ai_disabled(world, npc_oid);
+    // `addDamage`: hate = damage·100 / (level + 7).
+    //
+    // `Attackable.reduceCurrentHp` then scales it by the attacker's
+    // `HATE_ATTACK` — but **only when `skill == null`**, i.e. for an
+    // auto-attack. A skill's hate is deliberately not amplified, which is
+    // why Sword/Blunt Weapon Mastery (217) helps a tank hold aggro through
+    // ordinary swings and does nothing for their taunts.
+    let hate = damage * 100.0 / (level + 7) as f64 * hate_attack_mul;
     let (cur_hp, max_hp) = {
         let Some((mut aggro, mut ai, mut vitals, mut speeds)) =
             world
@@ -366,15 +374,6 @@ pub(crate) fn npc_receive_damage(
         else {
             return;
         };
-        // `addDamage`: hate = damage·100 / (level + 7); `onEvtAttacked`:
-        // reset the calm-after-spawn counter, arm the attack timeout, run.
-        //
-        // `Attackable.reduceCurrentHp` then scales it by the attacker's
-        // `HATE_ATTACK` — but **only when `skill == null`**, i.e. for an
-        // auto-attack. A skill's hate is deliberately not amplified, which is
-        // why Sword/Blunt Weapon Mastery (217) helps a tank hold aggro through
-        // ordinary swings and does nothing for their taunts.
-        let hate = damage * 100.0 / (level + 7) as f64 * hate_attack_mul;
         // The damage tally is kept either way — it is what `doDie` reads to
         // decide who gets the kill credit, and that is true of a summon that
         // never fought back.
@@ -411,11 +410,14 @@ pub(crate) fn npc_receive_damage(
         }
         (vitals.cur_hp as i32, vitals.max_hp)
     };
-    // `Attackable.reduceCurrentHp`'s raid-curse check, and Java's own comment
-    // is the reason it sits **here** rather than before the damage block:
-    // "In retail you deal damage to raid before curse." The hit that earns the
-    // curse still lands.
+    if !died {
+        crate::game_loop::npc::bosses::combat::slow_strider_rider(world, npc_oid, attacker_oid);
+    }
+    // The hit that brings the curse still counts, so this comes after the damage.
     crate::game_loop::raid_curse::on_raid_attacked(world, npc_oid, attacker_oid);
+    if !died {
+        crate::game_loop::safe_spots::on_hit(world, npc_oid, attacker_oid, hate);
+    }
 
     // Same method's loot-privilege block: a big-enough command channel claims
     // (or refreshes) raid looting rights with this hit.
