@@ -14,7 +14,7 @@ use crate::game_loop::space::position::maybe_position;
 use crate::game_loop::{helpers, npc};
 
 use crate::game_loop::items::cursed_weapon;
-use crate::game_loop::skills::effects::apply_skill_effects;
+use crate::game_loop::skills::effects::{EffectPart, apply_effect_part, apply_skill_effects};
 use crate::game_loop::skills::shots;
 use crate::game_loop::space::position;
 use crate::model::Player;
@@ -265,12 +265,14 @@ pub(crate) fn handle_skill_finish(world: &mut World, player_object_id: i32, cast
             apply_cast_consequences(world, player_object_id, target_oid, &skill);
             continue;
         }
-        // `Skill.applyEffects`' reflection branch: a debuff can be bounced
-        // back onto its own caster by the target's `ReflectSkill` chance.
-        if calc_buff_debuff_reflection(world, target_oid, &skill) {
-            // Java swaps the roles — `applyEffects(target, caster, …)` — so the
-            // debuff lands on the caster with the target as effector.
-            apply_skill_effects(world, target_oid, player_object_id, &skill);
+        // `Skill.activateSkill`'s reflection branch: a debuff can be bounced
+        // back onto its own caster by the target's `ReflectSkill` chance. Only
+        // the lasting effects go back, with the target as effector. The
+        // instant ones, such as the damage, still hit the target.
+        let is_reflected = calc_buff_debuff_reflection(world, target_oid, &skill);
+        if is_reflected {
+            apply_effect_part(world, target_oid, player_object_id, &skill, EffectPart::Lasting);
+            apply_effect_part(world, player_object_id, target_oid, &skill, EffectPart::Instant);
         } else {
             apply_skill_effects(world, player_object_id, target_oid, &skill);
         }
@@ -287,7 +289,12 @@ pub(crate) fn handle_skill_finish(world: &mut World, player_object_id: i32, cast
                 effects: extra,
                 ..skill.clone()
             };
-            apply_skill_effects(world, player_object_id, target_oid, &scoped);
+            let part = if is_reflected {
+                EffectPart::Instant
+            } else {
+                EffectPart::All
+            };
+            apply_effect_part(world, player_object_id, target_oid, &scoped, part);
         }
         // The hate/PvP consequences are unconditional: the caster still *cast*
         // a bad skill at this target, reflected or not.

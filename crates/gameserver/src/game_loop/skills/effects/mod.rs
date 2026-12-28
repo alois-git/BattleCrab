@@ -306,11 +306,49 @@ pub(crate) fn reset_charges(world: &mut World, player_oid: i32, seq: u64) {
     }
 }
 
+/// Which effects of a skill to apply. A reflected debuff sends the lasting
+/// ones back to its caster and the instant ones to its target.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(crate) enum EffectPart {
+    All,
+    Instant,
+    Lasting,
+}
+
+/// The lasting effects that already act when they start (Java `onStart`),
+/// next to the instant ones.
+fn acts_when_it_starts(effect: &SkillEffect) -> bool {
+    matches!(
+        effect,
+        SkillEffect::Betray
+            | SkillEffect::BlockChat
+            | SkillEffect::BlockParty
+            | SkillEffect::ChameleonRest { .. }
+            | SkillEffect::FakeDeath { .. }
+            | SkillEffect::Fear { .. }
+            | SkillEffect::NightStatModify { .. }
+            | SkillEffect::PvpFlag
+            | SkillEffect::Relax { .. }
+            | SkillEffect::SkillEvasion { .. }
+            | SkillEffect::TargetMe
+    )
+}
+
 pub(crate) fn apply_skill_effects(
     world: &mut World,
     caster_oid: i32,
     target_oid: i32,
     skill: &Skill,
+) {
+    apply_effect_part(world, caster_oid, target_oid, skill, EffectPart::All);
+}
+
+pub(crate) fn apply_effect_part(
+    world: &mut World,
+    caster_oid: i32,
+    target_oid: i32,
+    skill: &Skill,
+    part: EffectPart,
 ) {
     // Magic crit is rolled once per cast (Java rolls in each instant effect's
     // `instant()`; one roll covers the single instant effect skills have).
@@ -379,6 +417,14 @@ pub(crate) fn apply_skill_effects(
     };
 
     for effect in &skill.effects {
+        let is_in_this_part = match part {
+            EffectPart::All => true,
+            EffectPart::Instant => !acts_when_it_starts(effect),
+            EffectPart::Lasting => acts_when_it_starts(effect),
+        };
+        if !is_in_this_part {
+            continue;
+        }
         // `Formulas.calcSkillEvasion`, which Java calls from the `calcSuccess`
         // of every *damage* effect handler (Backstab, DeathLink, EnergyAttack,
         // FatalBlow, HpDrain, MagicalAttack, PhysicalAttack, …) rather than
@@ -955,8 +1001,9 @@ pub(crate) fn apply_skill_effects(
         }
     }
 
-
-    if apply_continuous_effects(world, caster_oid, target_oid, skill, None) {
+    if part != EffectPart::Instant
+        && apply_continuous_effects(world, caster_oid, target_oid, skill, None)
+    {
         if skill.effects.iter().any(|e| matches!(e, SkillEffect::Distrust)) {
             ct0::distrust_start(world, caster_oid, target_oid);
         }

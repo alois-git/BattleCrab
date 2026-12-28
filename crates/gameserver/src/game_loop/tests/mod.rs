@@ -191,6 +191,7 @@ mod rafforty_tests;
 mod raid_curse_tests;
 mod ranged_tests;
 mod reflect_tests;
+mod reflected_debuff_tests;
 mod resist_tests;
 mod resurrection_tests;
 mod rooney_tests;
