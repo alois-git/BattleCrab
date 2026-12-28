@@ -371,6 +371,10 @@ pub enum ScheduledTask {
         master_object_id: i32,
         minion_npc_id: i32,
     },
+    /// A minion whose leader died leaves unless it is fighting.
+    OrphanedMinionCheck {
+        minion_object_id: i32,
+    },
     /// `ItemsOnGroundManager` cleanup: a dropped ground item auto-destroys after
     /// its lifetime elapses.
     GroundItemDecay {

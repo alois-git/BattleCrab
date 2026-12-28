@@ -9,10 +9,9 @@
 //!   `count`, scattered in a ring around the leader.
 //! - **Minion dies** → [`on_minion_die`] schedules its return, but only if the
 //!   leader is still alive and the respawn delay resolves to something > 0.
-//! - **Leader dies** → [`on_master_die`] despawns the surviving escort, but
-//!   **only for a raid boss** (or when `ForceDeleteMinions` is set). An
-//!   ordinary leader's minions outlive it — that's Java's default and it's
-//!   deliberately not "tidied".
+//! - **Leader dies** → [`on_master_die`] despawns the surviving escort of a
+//!   raid boss at once. The escort of an ordinary leader leaves as in the C4
+//!   script `party_private`: each one as soon as it does not fight.
 //! - **Either is attacked** → [`on_assist`] spreads aggro across the pack.
 
 use crate::game_loop;
@@ -21,8 +20,11 @@ use crate::game_loop::npc::ai::set_attack_intention;
 use crate::game_loop::npc::is_raid_npc;
 use crate::game_loop::npc::npc_id_of;
 use crate::game_loop::npc::npc_template;
+use crate::game_loop::npc::ordinary::is_ordinary_monster;
 use crate::game_loop::raid_curse;
 use crate::game_loop::space::position::maybe_position;
+use crate::game_loop::time::TICKS_PER_SECOND;
+use crate::model::components::combat::Casting;
 use crate::model::components::stats::Vitals;
 use crate::model::npc;
 use crate::scheduler::{ScheduledTask, ms_to_ticks};
@@ -316,18 +318,61 @@ pub(crate) fn handle_minion_respawn(world: &mut World, master_object_id: i32, mi
 }
 
 /// `MinionList.onMasterDie`: a **raid** leader takes its escort with it
-/// (or any leader when `ForceDeleteMinions` is on). An ordinary leader's
-/// minions are left alive — Java's default, and the reason a mob camp doesn't
-/// evaporate when you kill the biggest one in it.
+/// (or any leader when `ForceDeleteMinions` is on). The escort of an ordinary
+/// leader stays until its fight is over.
 pub(crate) fn on_master_die(world: &mut World, master_oid: i32) {
     let is_raid = npc_template(world, master_oid)
         .is_some_and(|t| matches!(t.type_name.as_str(), "RaidBoss" | "GrandBoss"));
-    if !is_raid && !world.cfg.npc.force_delete_minions {
+    let is_whole_pack_leaving = is_raid || world.cfg.npc.force_delete_minions;
+    for minion in live_pack(world, master_oid) {
+        if is_whole_pack_leaving {
+            game_loop::npc::despawn_npc_by_oid(world, minion);
+        } else if is_ordinary_monster(world, minion) {
+            schedule_orphan_check(world, minion);
+        }
+    }
+}
+
+/// A leader that leaves without dying, for example at the end of the night,
+/// also comes back with a new escort.
+pub(crate) fn on_living_leader_removed(world: &mut World, leader_oid: i32) {
+    for minion in live_pack(world, leader_oid) {
+        if is_ordinary_monster(world, minion) {
+            schedule_orphan_check(world, minion);
+        }
+    }
+}
+
+/// C4 `party_private` looks at its leader every 20 seconds.
+const ORPHAN_CHECK_PERIOD_TICKS: u64 = 20 * TICKS_PER_SECOND;
+
+fn schedule_orphan_check(world: &mut World, minion_oid: i32) {
+    world.scheduler.schedule(
+        world.tick + ORPHAN_CHECK_PERIOD_TICKS,
+        ScheduledTask::OrphanedMinionCheck {
+            minion_object_id: minion_oid,
+        },
+    );
+}
+
+/// A minion without a leader disappears once it neither fights nor casts.
+/// Otherwise the leader would come back with a new escort beside the old one.
+pub(crate) fn handle_orphan_check(world: &mut World, minion_oid: i32) {
+    let Some(&MinionOf(leader)) = world.objects.get_component(&minion_oid) else {
+        return;
+    };
+    if is_dead(world, minion_oid) || !is_dead(world, leader) {
         return;
     }
-
-    for oid in live_pack(world, master_oid) {
-        game_loop::npc::despawn_npc_by_oid(world, oid);
+    let is_busy = world.objects.has_component::<Casting>(&minion_oid)
+        || world
+            .objects
+            .get_component::<npc::NpcAi>(&minion_oid)
+            .is_some_and(|ai| ai.intention == npc::NpcIntention::Attack);
+    if is_busy {
+        schedule_orphan_check(world, minion_oid);
+    } else {
+        game_loop::npc::despawn_npc_by_oid(world, minion_oid);
     }
 }
 
