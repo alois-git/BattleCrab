@@ -205,6 +205,7 @@ mod seven_signs_castle_tests;
 mod seven_signs_dungeon_tests;
 mod seven_signs_festival_tests;
 mod hall_flag_war_tests;
+mod hall_siege_restart_tests;
 mod hall_rainbow_springs_tests;
 mod hall_siege_tests;
 mod seven_signs_rift_tests;
@@ -2022,6 +2023,39 @@ fn combat_test_world() -> (World, db::CmdRx, UnboundedReceiver<LoginLinkCommand>
     // AutoLoot=True is the dist configuration this slice targets.
     world.cfg.character.auto_loot = true;
     (world, db_rx, link_rx)
+}
+
+/// The pending step of a hall's siege timer, and the tick it fires at.
+fn pending_hall_step(
+    world: &World,
+    hall_id: i32,
+) -> Option<(u64, crate::model::hall_siege::HallSiegeStep)> {
+    let current_generation = world.hall_sieges[&hall_id].timer_generation;
+    world
+        .scheduler
+        .pending_for_test()
+        .into_iter()
+        .find_map(|(fire_at, task)| match task {
+            crate::scheduler::ScheduledTask::HallSiege {
+                hall_id: id,
+                step,
+                generation,
+            } if id == hall_id && generation == current_generation => Some((fire_at, step)),
+            _ => None,
+        })
+}
+
+/// Jumps to the moment a hall's siege timer fires and lets the scheduler run
+/// it. Returns the step and how long it took, in milliseconds.
+fn run_next_hall_step(
+    world: &mut World,
+    hall_id: i32,
+) -> (crate::model::hall_siege::HallSiegeStep, u64) {
+    let (fire_at, step) = pending_hall_step(world, hall_id).expect("a pending siege step");
+    let waited_ms = fire_at.saturating_sub(world.tick) * 100;
+    world.tick = fire_at.max(world.tick);
+    apply_due_tasks(world);
+    (step, waited_ms)
 }
 
 /// Run the real per-tick systems (movement + player combat + the 1 s AI /

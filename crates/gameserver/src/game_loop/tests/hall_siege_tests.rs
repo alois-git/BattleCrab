@@ -171,11 +171,10 @@ impl Halls {
     }
 }
 
-/// Boot: the owner comes from `siegable_clanhall`, a siege date less than an
-/// hour away moves to the next one, and every hall gets its `PrepareOwner`
-/// timer at the siege date less its registration lead time. All six halls
-/// have their script now; Rainbow Springs, the last one ported, does not read
-/// `clanhall_siege_attackers`.
+/// Boot: the owner and the siege date come from `siegable_clanhall`, and every
+/// hall gets its `PrepareOwner` timer at the siege date less its registration
+/// lead time. A hall that never had a siege date gets one. Rainbow Springs does
+/// not read `clanhall_siege_attackers`.
 #[test]
 fn boot_loads_owners_and_schedules_the_ported_halls() {
     let (mut world, mut db, _link) = quest_test_world();
@@ -183,6 +182,7 @@ fn boot_loads_owners_and_schedules_the_ported_halls() {
     let now = commons::util::now_millis();
     let halls = vec![
         hall_row(DEVASTATED_CASTLE, OWNER_CLAN, now + 1000),
+        hall_row(FORTRESS_OF_THE_DEAD, OWNER_CLAN, 0),
         hall_row(RAINBOW_SPRINGS, 0, now + 7 * 86_400_000),
     ];
     let attackers = vec![models::entity::clanhall_siege_attackers::Model {
@@ -192,15 +192,19 @@ fn boot_loads_owners_and_schedules_the_ported_halls() {
     hall_siege::apply_loaded(&mut world, halls, attackers, Vec::new());
 
     assert_eq!(world.clan_halls[&DEVASTATED_CASTLE].owner_id, OWNER_CLAN);
-    let next = world.hall_sieges[&DEVASTATED_CASTLE].next_siege_ms;
+    assert_eq!(
+        world.hall_sieges[&DEVASTATED_CASTLE].next_siege_ms,
+        now + 1000,
+        "a siege about to start keeps its date"
+    );
     assert!(
-        next > now + 13 * 86_400_000,
-        "moved to the configured 14 days"
+        world.hall_sieges[&FORTRESS_OF_THE_DEAD].next_siege_ms > now + 13 * 86_400_000,
+        "the configured 14 days"
     );
     assert!(drain_db(&mut db).iter().any(|c| matches!(
         c,
         db::DbCommand::SaveSiegableHall {
-            id: DEVASTATED_CASTLE,
+            id: FORTRESS_OF_THE_DEAD,
             owner_id: OWNER_CLAN,
             ..
         }
@@ -315,17 +319,21 @@ fn a_castle_siege_on_the_same_weekday_blocks_registration() {
     ));
 }
 
-/// `PrepareOwner`: the owner joins the attackers and loses the hall, everyone
-/// inside is sent to the banish point, registration closes and the start is
-/// scheduled two hours later.
+/// `PrepareOwner` closes registration and empties the hall. As in C4, the owner
+/// only loses the hall when the siege starts two hours later.
 #[test]
-fn prepare_owner_frees_the_hall_and_closes_registration() {
+fn a_boss_hall_owner_loses_the_hall_when_the_siege_starts() {
     let mut halls = Halls::new();
+    halls.join(ATTACKER_LEADER, DEVASTATED_CASTLE, true);
     halls.spawn(BYSTANDER, 0, IN_DEVASTATED_CASTLE);
-    hall_siege::prepare_owner(&mut halls.world, DEVASTATED_CASTLE);
+    let (step, _) = run_next_hall_step(&mut halls.world, DEVASTATED_CASTLE);
+    assert_eq!(step, HallSiegeStep::PrepareOwner);
 
-    assert!(halls.siege(DEVASTATED_CASTLE).is_attacker(OWNER_CLAN));
-    assert_eq!(halls.world.clan_halls[&DEVASTATED_CASTLE].owner_id, 0);
+    assert!(!halls.siege(DEVASTATED_CASTLE).is_attacker(OWNER_CLAN));
+    assert_eq!(
+        halls.world.clan_halls[&DEVASTATED_CASTLE].owner_id,
+        OWNER_CLAN
+    );
     assert_eq!(
         halls.siege(DEVASTATED_CASTLE).status,
         HallSiegeStatus::WaitingBattle
@@ -355,24 +363,46 @@ fn prepare_owner_frees_the_hall_and_closes_registration() {
         &halls.out(ATTACKER_LEADER),
         sm_ids::THE_DEADLINE_TO_REGISTER_FOR_THE_SIEGE_OF_S1_HAS_PASSED
     ));
+
+    let (step, waited_ms) = run_next_hall_step(&mut halls.world, DEVASTATED_CASTLE);
+    assert_eq!((step, waited_ms), (HallSiegeStep::Start, 7_200_000));
+    assert!(halls.siege(DEVASTATED_CASTLE).is_in_siege());
+    assert!(halls.siege(DEVASTATED_CASTLE).is_attacker(OWNER_CLAN));
+    assert_eq!(halls.world.clan_halls[&DEVASTATED_CASTLE].owner_id, 0);
 }
 
-/// Without attackers the siege is cancelled. CT_0 then leaves the hall
-/// waiting for battle, so registration stays closed.
+/// Without attackers the siege is cancelled and, as in C4, the owner keeps the
+/// hall. Registration opens again and the next siege is held without a restart.
 #[test]
-fn a_siege_without_attackers_is_cancelled() {
+fn a_siege_without_attackers_leaves_the_owner_and_plans_the_next_one() {
     let mut halls = Halls::new();
     // Devastated Castle has no night check, so the game clock plays no part.
-    hall_siege::start_siege(&mut halls.world, DEVASTATED_CASTLE);
+    run_next_hall_step(&mut halls.world, DEVASTATED_CASTLE);
+    let (step, _) = run_next_hall_step(&mut halls.world, DEVASTATED_CASTLE);
+    assert_eq!(step, HallSiegeStep::Start);
+
     assert_eq!(
         halls.siege(DEVASTATED_CASTLE).status,
-        HallSiegeStatus::WaitingBattle
+        HallSiegeStatus::Registering
     );
     assert!(halls.siege(DEVASTATED_CASTLE).spawned_guards.is_empty());
+    assert_eq!(
+        halls.world.clan_halls[&DEVASTATED_CASTLE].owner_id,
+        OWNER_CLAN
+    );
     assert!(has_sm(
         &halls.out(ATTACKER_LEADER),
         sm_ids::THE_SIEGE_OF_S1_HAS_BEEN_CANCELED_DUE_TO_LACK_OF_INTEREST
     ));
+
+    halls.join(ATTACKER_LEADER, DEVASTATED_CASTLE, true);
+    assert!(halls.siege(DEVASTATED_CASTLE).is_attacker(ATTACKER_CLAN));
+    let (step, waited_ms) = run_next_hall_step(&mut halls.world, DEVASTATED_CASTLE);
+    assert_eq!(step, HallSiegeStep::PrepareOwner);
+    let days_waited = waited_ms / 86_400_000;
+    assert!((13..=14).contains(&days_waited), "{days_waited} days");
+    run_next_hall_step(&mut halls.world, DEVASTATED_CASTLE);
+    assert!(halls.siege(DEVASTATED_CASTLE).is_in_siege());
 }
 
 /// Fortress of the Dead only starts at night: by day the start waits for
