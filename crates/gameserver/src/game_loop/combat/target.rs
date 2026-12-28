@@ -147,7 +147,7 @@ fn cursed_weapon_blocks_attack(world: &World, attacker: i32, target: i32) -> boo
 /// Java's `player.getTarget() == this` — the test that turns the *second*
 /// click on an already-selected object into the interaction (open the store,
 /// talk to the NPC, engage the door) rather than another select.
-fn is_targeting(world: &World, object_id: i32, other_object_id: i32) -> bool {
+pub(crate) fn is_targeting(world: &World, object_id: i32, other_object_id: i32) -> bool {
     current(world, object_id) == Some(other_object_id)
 }
 
@@ -396,6 +396,17 @@ pub(crate) fn handle_action(world: &mut World, client_id: u32, body: &[u8]) {
         } else {
             set_target(world, client_id, object_id, Some(pkt.object_id));
         }
+    } else if world
+        .objects
+        .has_component::<model::static_object::StaticObj>(&pkt.object_id)
+    {
+        crate::game_loop::space::static_objects::click_static_object(
+            world,
+            client_id,
+            object_id,
+            pkt.object_id,
+            shift,
+        );
     }
     helpers::send_action_failed(world, client_id);
 }
@@ -498,6 +509,25 @@ fn target_info(world: &World, viewer_level: i32, target_id: i32) -> Option<Targe
             z: pos.z,
             max_hp,
             cur_hp: door.current_hp,
+            color: 0,
+            is_npc: true,
+            heading: pos.heading,
+            x: pos.x,
+            y: pos.y,
+        });
+    }
+    if world
+        .objects
+        .has_component::<model::static_object::StaticObj>(&target_id)
+    {
+        // A town map, throne or signboard has no HP and never moves.
+        let pos = world
+            .objects
+            .get_component::<components::space::Position>(&target_id)?;
+        return Some(TargetInfo {
+            z: pos.z,
+            max_hp: 0,
+            cur_hp: 0,
             color: 0,
             is_npc: true,
             heading: pos.heading,

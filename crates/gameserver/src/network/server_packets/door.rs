@@ -59,6 +59,17 @@ pub fn static_object_info(static_id: i32, object_id: i32) -> Vec<u8> {
     w.into_bytes()
 }
 
+/// Port of CT_0 `serverpackets/ShowTownMap`: opens the town map window, with a
+/// mark at `map_x`, `map_y`.
+pub fn show_town_map(texture: &str, map_x: i32, map_y: i32) -> Vec<u8> {
+    let mut w = PacketWriter::new();
+    w.write_u8(opcodes::SHOW_TOWN_MAP);
+    w.write_string(texture);
+    w.write_i32(map_x);
+    w.write_i32(map_y);
+    w.into_bytes()
+}
+
 /// Java `Door.getDamage()`: `6 - ceil(cur / max * 6)`, clamped to `0..=6` — the
 /// visible damage grade, not a percentage. A full-HP gate is 0, a breached one 6.
 fn damage_grade(current_hp: i32, max_hp: i32) -> i32 {

@@ -131,6 +131,15 @@ pub fn tutorial_close_html() -> Vec<u8> {
     w.into_bytes()
 }
 
+/// Port of CT_0 `serverpackets/ExShowQuestInfo`: opens the client's own list of
+/// quests. It has no body.
+pub fn ex_show_quest_info() -> Vec<u8> {
+    let mut w = PacketWriter::new();
+    w.write_u8(opcodes::EX);
+    w.write_i16(opcodes::EX_QUEST_INFO);
+    w.into_bytes()
+}
+
 /// Port of CT_0 `serverpackets/ExShowQuestMark` — the on-screen quest marker,
 /// sent after every cond change (Java `QuestState.setCond`). Interlude carries
 /// only the quest id.

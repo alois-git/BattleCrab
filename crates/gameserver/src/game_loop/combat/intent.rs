@@ -1113,8 +1113,18 @@ fn player_interact_think(world: &mut World, object_id: i32) {
     {
         return;
     }
-    // Target gone → drop the intention (Java `checkTargetLost`).
-    let Some(target) = combatant(world, target_object_id) else {
+    // Target gone → drop the intention (Java `checkTargetLost`). A town map or
+    // signboard is walked to as well, and nothing more happens on arrival: the
+    // player clicks it again to read it, as in CT_0.
+    let static_object = world
+        .objects
+        .has_component::<crate::model::static_object::StaticObj>(&target_object_id)
+        .then(|| position::maybe_position(world, target_object_id))
+        .flatten();
+    let target = static_object
+        .map(stationary_pawn)
+        .or_else(|| combatant(world, target_object_id));
+    let Some(target) = target else {
         world
             .objects
             .remove_component::<components::combat::Intent>(&object_id);
