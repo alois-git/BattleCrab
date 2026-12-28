@@ -80,12 +80,14 @@ fn a_debuff_enchanted_to_plus_30_chance_can_be_resisted() {
 
 #[test]
 fn a_spiritshot_helps_a_debuff_to_land() {
+    // Two measured chances are compared, so each needs many attempts.
+    const MANY_ATTEMPTS: usize = 10 * ATTEMPTS;
     let landed_percent = |shot: Option<ShotType>| {
         let mut world = real_world();
         if let Some(shot) = shot {
             world.objects.get_component_mut::<Player>(&CASTER).unwrap().charge_shot(shot);
         }
-        let landed = (0..ATTEMPTS)
+        let landed = (0..MANY_ATTEMPTS)
             .filter(|_| {
                 // Keeps the chance far from its 95 % limit. The stats are
                 // computed again at every landing.
@@ -99,7 +101,7 @@ fn a_spiritshot_helps_a_debuff_to_land() {
                 landed
             })
             .count();
-        landed as f64 * 100.0 / ATTEMPTS as f64
+        landed as f64 * 100.0 / MANY_ATTEMPTS as f64
     };
 
     let without = landed_percent(None);

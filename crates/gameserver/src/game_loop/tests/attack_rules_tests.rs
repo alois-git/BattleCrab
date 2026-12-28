@@ -185,7 +185,7 @@ fn two_swords_strike_one_after_the_other() {
     let (mut world, _rx) = real_world();
     wield(&mut world, DUALS);
     let blader = spawn(&mut world, DOLL_BLADER, 30);
-    for (attacker, target, last_hit_factor) in [(PLAYER, blader, 0.6), (blader, PLAYER, 0.5)] {
+    for (attacker, target, last_hit_factor) in [(blader, PLAYER, 0.5), (PLAYER, blader, 0.6)] {
         pin_swing_damage(&mut world, attacker);
         let last = ms_to_ticks((f64::from(swing_ms(&world, attacker)) * last_hit_factor) as i32);
         swing_and_hit(&mut world, attacker, target);

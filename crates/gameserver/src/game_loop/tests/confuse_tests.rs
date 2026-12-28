@@ -142,10 +142,13 @@ fn calc_probability_scales_by_the_attribute_and_trait_bonuses() {
 #[test]
 fn a_far_higher_level_target_is_never_confused() {
     let (mut world, _db, _l) = confuse_world();
+    let mut victim = mob_template(MOB_ID, &[]);
+    victim.level = 80;
+    world.data.npc_data.insert_for_test(victim);
     let _c = ingame_caster(&mut world, CID, CASTER, 0, 0);
-    add_test_npc(&mut world, VICTIM_OID, MOB_ID, "Monster", 5, 100, 0, 0);
+    add_test_npc(&mut world, VICTIM_OID, MOB_ID, "Monster", 80, 100, 0, 0);
     add_test_npc(&mut world, BYSTANDER_OID, MOB_ID, "Monster", 5, 150, 0, 0);
-    // Skill magicLevel 1, chance 1, victim level 5 → threshold -3.
+    // Magic level 1 + chance 1 + 30 - level 80 is below zero.
     cast(
         &mut world,
         9800,
