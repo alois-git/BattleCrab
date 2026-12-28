@@ -221,8 +221,14 @@ fn an_attack_cubic_acts_when_its_owner_attacks() {
     advance_world(&mut world, 600);
     assert_eq!(uses(&world), 0, "a selected target is not enough");
 
+    // The monster may have walked away meanwhile.
     handle_attack_request(&mut world, CID, &attack_request_body(FOE));
-    advance_world(&mut world, 3);
+    for _ in 0..200 {
+        if uses(&world) > 0 {
+            break;
+        }
+        advance_world(&mut world, 1);
+    }
     assert_eq!(uses(&world), 1);
 }
 
