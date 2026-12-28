@@ -8,6 +8,9 @@ Last updated: 2026-12-18 (after the datapack merge). Read this first when resumi
 > `apply_renames.py`, `drop_arms.py`, `rm.py`, `inventory.py`, `ct0_protocol.json`). The `_work/` folder outside the
 > repo is not needed (old `_work` paths in the finished briefs are historical).
 
+> **Open: the third CT_0 review (2026-12-28) left 23 findings to fix, listed in
+> [`review_3_findings.md`](review_3_findings.md).**
+
 > **To run the server locally (no Postgres; SQLite) and the test bot, see [`RUNNING.md`](RUNNING.md).**
 
 ## Session 2026-12-19 (Linux machine, /home/alo/git/lineage2/BattleCrab)
