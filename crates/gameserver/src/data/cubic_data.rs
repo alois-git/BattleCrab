@@ -1,8 +1,7 @@
 //! Port of `data/xml/CubicData` + `model/cubic/CubicTemplate` (G29): the cubic
 //! templates in `dist/game/data/stats/cubics/*.xml`.
 //!
-//! A cubic is a floating satellite that periodically casts a skill on its
-//! owner's behalf. It is **not** a world object — it lives on the player, which
+//! A cubic is a floating satellite that casts skills on its owner's behalf. It is **not** a world object — it lives on the player, which
 //! is why this needs no NPC template and no spawn.
 //!
 //! 12 of the 28 `SummonCubic` skills are learnable on this dist, which is what
@@ -17,60 +16,28 @@ use tracing::info;
 
 const CUBICS_DIR: &str = "data/stats/cubics";
 
-/// Java `CubicTargetType`. `MASTER` exists in the enum but no template on this
-/// dist uses it at the template level (only nested skills do).
+/// `targetType`: whom a cubic acts on.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
 pub enum CubicTargetType {
-    /// Whatever the owner currently has targeted — the attack cubics.
+    /// The creature its owner attacks.
     #[default]
     Target,
-    /// The nested skill's own target type decides.
-    BySkill,
-    /// The most-wounded of the owner, their party, and their summons.
+    /// The most wounded of the owner and their party.
     Heal,
-    /// The owner themselves.
-    Master,
-}
-
-impl CubicTargetType {
-    fn parse(s: &str) -> Self {
-        match s {
-            "BY_SKILL" => Self::BySkill,
-            "HEAL" => Self::Heal,
-            "MASTER" => Self::Master,
-            _ => Self::Target,
-        }
-    }
 }
 
 /// One `<skill>` a cubic can cast.
-#[derive(Debug, Clone, Default, serde::Serialize, serde::Deserialize)]
+#[derive(Debug, Clone, Copy, Default, serde::Serialize, serde::Deserialize)]
 pub struct CubicSkill {
     pub skill_id: i32,
     pub skill_level: i32,
-    /// `successRate` — rolled as `Rnd.get(100) < rate` *after* the skill is
-    /// chosen, so it gates the cast rather than the choice.
-    pub success_rate: i32,
-    /// `triggerRate` — the cumulative weight used to *choose* between a
-    /// cubic's skills. Absent means 100 (a lone skill always wins the roll).
-    pub trigger_rate: i32,
-    /// `canUseOnStaticObjects` — whether a door is a valid target.
-    pub can_use_on_static_objects: bool,
-    /// A nested `targetType`, consulted only when the template's own type is
-    /// `BY_SKILL`.
-    pub target_type: Option<CubicTargetType>,
 }
 
-/// `<hp type="GREATER" percent="33"/>` — the owner must be above (or below)
-/// this share of max HP for the cubic to act.
-#[derive(Debug, Clone, Copy, serde::Serialize, serde::Deserialize)]
-pub struct HpCondition {
-    pub percent: i32,
-    /// `type="GREATER"` (the only value on this dist) vs `LESS`.
-    pub greater: bool,
-}
-
-/// One cubic template — `(id, level)` keyed, exactly as Java stores them.
+/// One cubic template, keyed by `(id, level)`.
+///
+/// The `<conditions>` of the XML are not read: the HP a target needs follows
+/// official C4 (`game_loop/skills/cubic.rs`), and a creature under attack is
+/// always within reach.
 #[derive(Debug, Clone, Default, serde::Serialize, serde::Deserialize)]
 pub struct CubicTemplate {
     pub id: i32,
@@ -79,20 +46,14 @@ pub struct CubicTemplate {
     pub slot: i32,
     /// Seconds the cubic lives before expiring.
     pub duration: i32,
-    /// Seconds between action attempts.
+    /// Seconds before the cubic can act again.
     pub delay: i32,
-    /// How many times it may act before going away. 0 = unlimited.
+    /// After this many uses the cubic stays, but its `delay` is 5 times longer.
     pub max_count: i32,
     pub power: f64,
     pub target_type: CubicTargetType,
+    /// Each use picks one of them at random.
     pub skills: Vec<CubicSkill>,
-    /// `<hp>` condition on the **owner**.
-    pub hp_condition: Option<HpCondition>,
-    /// `<range value="1000"/>` — max distance to the target.
-    pub range: Option<i32>,
-    /// `<healthPercent min max/>` — a condition on the **target**'s HP share,
-    /// used by the debuff cubics to focus wounded enemies.
-    pub health_percent: Option<(i32, i32)>,
 }
 
 #[derive(Debug, Default, Clone, serde::Serialize, serde::Deserialize)]
@@ -171,9 +132,10 @@ impl CubicData {
                                     .and_then(|v| v.parse().ok())
                                     .unwrap_or(0),
                                 power: attr("power").and_then(|v| v.parse().ok()).unwrap_or(0.0),
-                                target_type: attr("targetType")
-                                    .map(|v| CubicTargetType::parse(&v))
-                                    .unwrap_or_default(),
+                                target_type: match attr("targetType").as_deref() {
+                                    Some("HEAL") => CubicTargetType::Heal,
+                                    _ => CubicTargetType::Target,
+                                },
                                 ..Default::default()
                             };
                             // `<cubic .../>` self-closing would end here; the
@@ -191,42 +153,7 @@ impl CubicData {
                                     skill_level: attr("level")
                                         .and_then(|v| v.parse().ok())
                                         .unwrap_or(1),
-                                    success_rate: attr("successRate")
-                                        .and_then(|v| v.parse().ok())
-                                        .unwrap_or(100),
-                                    // A lone skill with no triggerRate must
-                                    // still win the cumulative roll.
-                                    trigger_rate: attr("triggerRate")
-                                        .and_then(|v| v.parse().ok())
-                                        .unwrap_or(100),
-                                    can_use_on_static_objects: attr("canUseOnStaticObjects")
-                                        .map(|v| v == "true")
-                                        .unwrap_or(false),
-                                    target_type: attr("targetType")
-                                        .map(|v| CubicTargetType::parse(&v)),
                                 });
-                            }
-                        }
-                        "hp" => {
-                            if let Some(t) = cur.as_mut() {
-                                t.hp_condition = Some(HpCondition {
-                                    percent: attr("percent")
-                                        .and_then(|v| v.parse().ok())
-                                        .unwrap_or(0),
-                                    greater: attr("type").map(|v| v != "LESS").unwrap_or(true),
-                                });
-                            }
-                        }
-                        "range" => {
-                            if let Some(t) = cur.as_mut() {
-                                t.range = attr("value").and_then(|v| v.parse().ok());
-                            }
-                        }
-                        "healthPercent" => {
-                            if let Some(t) = cur.as_mut() {
-                                let min = attr("min").and_then(|v| v.parse().ok()).unwrap_or(0);
-                                let max = attr("max").and_then(|v| v.parse().ok()).unwrap_or(100);
-                                t.health_percent = Some((min, max));
                             }
                         }
                         _ => {}
@@ -255,13 +182,12 @@ mod tests {
     const DIST: &str = crate::data::DIST_GAME;
 
     /// The real datapack parses, and the first Storm Cubic level carries the
-    /// values the XML shows — a guard on the whole attribute set at once.
+    /// values the XML shows.
     #[test]
     fn the_real_cubic_table_parses() {
         let data = CubicData::load_from(DIST);
-        // CT_0 `CubicData` counts (id, level) templates: 67 `<cubic>`
-        // elements across stats/cubics/cubic-01..09.xml.
-        assert_eq!(data.len(), 67);
+        // The 67 templates of CT_0 and the beginners' Life Cubic (3, level 20).
+        assert_eq!(data.len(), 68);
 
         let storm = data.get(1, 1).expect("cubic 1 level 1");
         assert_eq!(storm.duration, 900);
@@ -269,41 +195,16 @@ mod tests {
         assert_eq!(storm.max_count, 30);
         assert_eq!(storm.power, 282.0);
         assert_eq!(storm.target_type, CubicTargetType::Target);
-        // CT_0's Storm Cubic declares no `<conditions>`.
-        assert_eq!(storm.range, None);
-        assert!(storm.hp_condition.is_none());
-
         assert_eq!(storm.skills.len(), 1);
-        let s = &storm.skills[0];
-        // CT_0 `CubicSkill` reads only id/level/triggerRate/target/
-        // targetDebuff/priority: no successRate, no canUseOnStaticObjects.
-        assert_eq!((s.skill_id, s.skill_level, s.success_rate), (4049, 1, 100));
-        assert!(!s.can_use_on_static_objects);
         assert_eq!(
-            s.trigger_rate, 100,
-            "a lone skill with no triggerRate must still win the roll"
+            (storm.skills[0].skill_id, storm.skills[0].skill_level),
+            (4049, 1)
         );
 
-        // Poison cubic 4 level 1 (cubic-04.xml) carries both conditions.
-        let poison = data.get(4, 1).expect("cubic 4 level 1");
-        assert_eq!(poison.range, Some(1000));
-        let hp = poison.hp_condition.expect("hp condition");
-        assert_eq!((hp.percent, hp.greater), (33, true));
-    }
-
-    /// Multi-skill cubics carry real `triggerRate` weights — the parse would
-    /// look fine on single-skill cubics alone.
-    #[test]
-    fn multi_skill_cubics_carry_trigger_rates() {
-        let data = CubicData::load_from(DIST);
-        let multi = (1..=40)
-            .flat_map(|id| (1..=12).map(move |lvl| (id, lvl)))
-            .filter_map(|(id, lvl)| data.get(id, lvl))
-            .find(|t| t.skills.len() > 1)
-            .expect("at least one cubic casts more than one skill");
-        assert!(
-            multi.skills.iter().all(|s| s.trigger_rate > 0),
-            "every skill of a multi-skill cubic needs a weight, else it can never be chosen"
+        assert_eq!(data.get(5, 1).expect("Poltergeist Cubic").skills.len(), 3);
+        assert_eq!(
+            data.get(3, 1).expect("Life Cubic").target_type,
+            CubicTargetType::Heal
         );
     }
 }

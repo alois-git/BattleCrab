@@ -324,6 +324,8 @@ fn a_spiritshot_doubles_a_summons_magic_damage() {
             );
         }
         let before = world.objects.get_component::<Vitals>(&FOE).unwrap().cur_hp;
+        // No critical and no resist.
+        world.force_rolls([999, 9_999, 9_999]);
         effects::apply_skill_effects(&mut world, pet_oid, FOE, &skill);
         before - world.objects.get_component::<Vitals>(&FOE).unwrap().cur_hp
     };
@@ -631,6 +633,7 @@ fn a_blessed_beast_spiritshot_hits_harder_and_is_used_up_first() {
             ..Default::default()
         };
         world.objects.add_components(&pet_oid, charged);
+        world.force_rolls([999, 9_999, 9_999]);
         effects::apply_skill_effects(&mut world, pet_oid, FOE, &nuke);
         crate::game_loop::skills::shots::spend_skill_shot(&mut world, pet_oid, &nuke);
         let damage = 100_000.0 - world.objects.get_component::<Vitals>(&FOE).unwrap().cur_hp;

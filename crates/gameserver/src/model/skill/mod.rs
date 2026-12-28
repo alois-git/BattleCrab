@@ -144,6 +144,12 @@ pub struct Skill {
     pub mp_consume: i32,
     pub mp_initial_consume: i32,
     pub hp_consume: i32,
+    /// Force charges the caster needs and spends. A charge attack with 0 here
+    /// spends all of them; see [`Skill::is_energy_attack`].
+    pub charge_consume: i32,
+    /// `<dmgDirectlyToHp>`: the damage skips the target's CP. Backstab (30) is
+    /// the only carrier; official C4 has no such rule, Interlude does.
+    pub damage_directly_to_hp: bool,
     /// `<withoutAction>` (Java `Skill._withoutAction`, default false). An
     /// item skill flagged this way is fired instantly by
     /// `ItemSkillsTemplate` (the `SkillCaster.triggerCast` branch) instead of
@@ -187,13 +193,8 @@ pub struct Skill {
     /// refuses it on a target that is neither flagged nor a PK, outside a PvP
     /// or siege zone. Two skills on this dist set it.
     pub is_pvp_only: bool,
-    /// Java `Skill.isSharedWithSummon()` (`<isSharedWithSummon>`, **default
-    /// true**) — a continuous, non-debuff buff landing on a player is re-applied
-    /// to each of their servitors (`Skill.applyEffects`'s "buff sharing"
-    /// branch). The default being `true` is the load-bearing part: only three
-    /// skills in the whole datapack declare the tag at all, so parsing this like
-    /// a normal `false`-default flag would silently stop sharing every buff in
-    /// the game.
+    /// `<isSharedWithSummon>` (default true): the community board gives the
+    /// buff to the player's summons as well.
     pub shared_with_summon: bool,
     /// Java `Skill.isStayAfterDeath()` (`<stayAfterDeath>`, default false) — the
     /// buff survives its holder's death (`EffectList
@@ -305,9 +306,6 @@ pub struct Skill {
     /// `DEX`…) subtracted from the skill's landing chance in
     /// `Formulas.calcEffectSuccess`; `NONE` lands outright.
     pub basic_property: BasicProperty,
-    /// CT_0 `<soulshotPowerBoost>` — `calcPhysDam` doubles the skill power
-    /// together with P.Atk under a soulshot, instead of adding it after.
-    pub soulshot_power_boost: bool,
     /// CT_0 `<ignoreShld>` — `calcShldUse(skill)` never blocks this skill.
     pub ignore_shield: bool,
     pub conditions: Vec<SkillCondition>,
@@ -469,6 +467,8 @@ impl Default for Skill {
             mp_consume: 0,
             mp_initial_consume: 0,
             hp_consume: 0,
+            charge_consume: 0,
+            damage_directly_to_hp: false,
             without_action: false,
             is_suicide_attack: false,
             item_consume_id: 0,
@@ -500,7 +500,6 @@ impl Default for Skill {
             channeling_tick_ms: 0,
             channeling_start_ms: 0,
             basic_property: BasicProperty::default(),
-            soulshot_power_boost: false,
             ignore_shield: false,
             conditions: Vec::new(),
             target_conditions: Vec::new(),
@@ -577,6 +576,14 @@ impl Skill {
             })
     }
 
+    /// A charge skill such as Sonic Blaster (6) or Force Burst (17): its damage
+    /// grows with the Force charges the caster holds.
+    pub fn is_energy_attack(&self) -> bool {
+        self.effects
+            .iter()
+            .any(|e| matches!(e, SkillEffect::EnergyAttack { .. }))
+    }
+
     /// Java `Skill.useSpiritShot()`.
     pub fn uses_spiritshot(&self) -> bool {
         self.magic_type == 1
@@ -603,6 +610,11 @@ impl Skill {
         } else {
             0
         }
+    }
+
+    /// `operateType A1`: an active skill that leaves no buff or debuff behind.
+    pub fn is_plain_active(&self) -> bool {
+        self.operate_type == OperateType::Active && !self.is_continuous
     }
 
     /// Java `Skill.isStatic()` — `isMagic == 2`. A static skill's cast time and

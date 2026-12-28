@@ -401,7 +401,7 @@ pub enum Stat {
     /// trading range for reload speed) — all four gated on `<weaponType>BOW`.
     PhysicalAttackRange,
     /// Java `Stat.BLOW_RATE` ("blowRate", multiplicative) — a factor on the
-    /// `Blow`/`FatalBlow` landing roll (`Formulas.calcBlowSuccess`). Focus
+    /// `Blow`/`FatalBlow` landing roll (`physical_skill::BlowChance`). Focus
     /// Death 355, Critical Blow 409, Mortal Strike 410 and Assassination 432
     /// (`FatalBlowRate`, all `PER`) raise it. `Stat.BLOW_RATE_DEFENCE`
     /// (`FatalBlowRateDefence`) is *not* ported — grepped the whole datapack,

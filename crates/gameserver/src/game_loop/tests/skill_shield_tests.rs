@@ -194,57 +194,33 @@ fn ignore_shield_defence_is_read_from_the_dist() {
     );
 }
 
-/// `MagicalAttackRange`'s shield term (Prominence-family nukes): a successful
-/// block adds `shldDef · shieldDefPercent / 100` to mDef and shrinks the hit;
-/// a perfect block caps it at exactly 1.
+/// As on official C4 a shield never blocks a damage spell. CT_0 adds the
+/// defence of the shield, or lets 1 damage through.
 #[test]
-fn magical_attack_range_consults_the_shield() {
+fn a_shield_does_not_block_a_spell() {
     use crate::model::skill::effects::SkillEffect;
 
     let (mut world, victim) = shield_world();
-    equip_shield(&mut world, victim);
-    // Face the caster (heading 32768 = -x, caster at the origin) from 50
-    // units out — sharing a spot computes as a back attack, which is
-    // shield-exempt.
+    // Face the caster (heading 32768 = -x): a shield covers only the front.
     if let Some(p) = world.objects.get_component_mut::<Position>(&victim) {
         p.x = 50;
         p.heading = 32768;
     }
-
-    // Power sized so even the unblocked hit is well under the fixture's
-    // 100-HP bar (the fixture template is tiny).
     let mut nuke = physical_skill(&world, 9410, 4.0, false);
     nuke.magic_type = 1;
-    nuke.effects = vec![SkillEffect::MagicalAttackRange {
-        power: 4.0,
-        shield_def_percent: 100.0,
-    }];
+    nuke.effects = vec![SkillEffect::MagicalAttack { power: 1.0 }];
+    // The CP would soak the hit, and `hit_for` measures the HP.
+    world
+        .objects
+        .get_component_mut::<PlayerVitals>(&victim)
+        .unwrap()
+        .cur_cp = 0.0;
 
-    // A magic hit on a player drains CP before HP; empty the pool so
-    // `hit_for`'s HP delta measures the whole hit.
-    let zero_cp = |world: &mut World| {
-        if let Some(pv) = world.objects.get_component_mut::<PlayerVitals>(&victim) {
-            pv.cur_cp = 0.0;
-        }
-    };
-    // Rolls: mcrit throwaway, the shield's block roll and its perfect-block
-    // roll (both in hundredths of a percent; the perfect block only counts
-    // after a block), then magic success (0 = passes → no failure path).
-    zero_cp(&mut world);
-    let unblocked = hit_for(&mut world, victim, &nuke, &[999, 9999, 0, 0]);
-    zero_cp(&mut world);
-    let blocked = hit_for(&mut world, victim, &nuke, &[999, 0, 9999, 0]);
-    zero_cp(&mut world);
-    let perfect = hit_for(&mut world, victim, &nuke, &[999, 0, 0, 0]);
-
-    assert!(unblocked > 0.0, "the nuke lands unblocked ({unblocked})");
-    assert!(
-        blocked < unblocked,
-        "a successful block adds the shield term to mDef ({blocked} vs {unblocked})"
-    );
-    assert!(blocked > 1.0, "…but is not the perfect-block cap");
-    assert!(
-        (perfect - 1.0).abs() < 0.001,
-        "a perfect block caps the hit at 1 ({perfect})"
-    );
+    // No critical and no resist; a block roll would read the first 9_999.
+    let not_resisted = [999, 9_999, 9_999];
+    let without_shield = hit_for(&mut world, victim, &nuke, &not_resisted);
+    equip_shield(&mut world, victim);
+    let with_shield = hit_for(&mut world, victim, &nuke, &not_resisted);
+    assert!(without_shield > 0.0);
+    assert_eq!(with_shield, without_shield);
 }

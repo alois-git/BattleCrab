@@ -1,6 +1,6 @@
 //! The physical path (CT_0 `Formulas`): hit/miss, the critical roll, shield
-//! block, and the `calcPhysDam` / `calcBlowDamage` / `calcBackstabDamage`
-//! damage formulas with the blow landing roll.
+//! block, and the `calcPhysDam` damage formula of normal hits. Physical skills
+//! and blows are in [`super::physical_skill`].
 //!
 //! Every function takes the world-dependent terms as inputs so the
 //! arithmetic can be swept against a transcription of Java's
@@ -177,16 +177,6 @@ pub fn outside_shield_arc(
     crate::model::movement::angle_between_degrees(bearing_degrees, facing_degrees) > half_width
 }
 
-/// `attacker.isBehind(target) ? 1.2 : attacker.isInFrontOf(target) ? 1 : 1.1`
-/// — the proximity bonus every CT_0 physical formula shares.
-pub fn proximity_bonus(position: Position) -> f64 {
-    match position {
-        Position::Back => 1.2,
-        Position::Front => 1.0,
-        Position::Side => 1.1,
-    }
-}
-
 /// The critical-damage stats one attacker/target pair carries:
 /// `getValue(CRITICAL_DAMAGE, 1)`, the attacker's positional
 /// `CRITICAL_DAMAGE` multiplier, the target's
@@ -212,112 +202,19 @@ impl Default for CritDamage {
     }
 }
 
-/// Inputs of [`calc_phys_dam`] — CT_0 `Formulas.calcPhysDam`, shared by
-/// auto-attacks (`skill_power == None`) and `PhysicalDamage` skills.
-#[derive(Debug, Clone, Copy)]
-pub struct PhysDam {
-    pub p_atk: f64,
-    /// `target.getPDef(attacker)`, × the PvP defence stat in PvP, plus the
-    /// shield's sDef on a normal block. A perfect block never reaches here.
-    pub defence: f64,
-    /// `skill.getPower(...)`; `None` for an auto-attack.
-    pub skill_power: Option<f64>,
-    /// `skill.isSoulshotPowerBoost()` — the soulshot doubles the power too.
-    pub soulshot_power_boost: bool,
-    pub ss: bool,
-    pub crit: bool,
-    pub position: Position,
-    pub cd: CritDamage,
-    /// `calcAttackTraitBonus(attacker, target)`.
-    pub attack_trait: f64,
-    /// `getRandomDamageMultiplier()`, or 1 when the matching `Randomize*`
-    /// config is off.
-    pub random_mul: f64,
-    /// PvP only: `PVP_PHYSICAL_DMG` (auto-attack) or `PVP_PHYS_SKILL_DMG`
-    /// (skill); 1 otherwise.
-    pub pvp_dmg: f64,
-    /// Skills only: the attacker's `PHYSICAL_SKILL_POWER` `(mul, add)`.
-    pub skill_power_stat: (f64, f64),
-    /// `calcAttributeBonus(attacker, target, skill)`.
-    pub attribute: f64,
-    /// Attackable target only: `PVE_BOW_DMG`/`PVE_BOW_SKILL_DMG` for a bow,
-    /// `PVE_PHYSICAL_DMG` otherwise; 1 for any other target.
-    pub pve_dmg: f64,
-}
-
-/// CT_0 `Formulas.calcPhysDam` (the "H5 damage formula"):
-///
-/// ```java
-/// // ss: 2 or 1
-/// if (skill == null) damage *= ssBoost;
-/// else if (skill.isSoulshotPowerBoost()) damage = (damage + power) * ssBoost;
-/// else damage = (damage * ssBoost) + power;
-/// if (crit) {
-///     damage = 2 * critDmg * critDmgPos * defCritDmg * ((76 * damage * proximityBonus) / defence);
-///     damage += (critDmgAdd * 77) / defence;
-///     damage += defCritDmgAdd;
-/// } else damage = (76 * damage * proximityBonus) / defence;
-/// damage *= calcAttackTraitBonus(attacker, target);
-/// damage *= randomDamageMultiplier;
-/// if ((damage > 0) && (damage < 1)) damage = 1; else if (damage < 0) damage = 0;
-/// damage *= pvpDmg; damage = getValue(PHYSICAL_SKILL_POWER, damage) (skills);
-/// damage *= calcAttributeBonus(...); damage *= pveDmg;
-/// ```
-///
-/// Unlike Classic there is no 154/70 ranged weapon mod, no level mod and no
-/// split ranged crit: a bow swings through the same expression as a sword.
-pub fn calc_phys_dam(i: &PhysDam) -> f64 {
-    let ss_boost = if i.ss { 2.0 } else { 1.0 };
-    let mut damage = match i.skill_power {
-        None => i.p_atk * ss_boost,
-        Some(power) if i.soulshot_power_boost => (i.p_atk + power) * ss_boost,
-        Some(power) => (i.p_atk * ss_boost) + power,
-    };
-    let prox = proximity_bonus(i.position);
-    if i.crit {
-        damage = 2.0
-            * i.cd.crit_dmg
-            * i.cd.position_mul
-            * i.cd.defence_crit_dmg
-            * ((76.0 * damage * prox) / i.defence);
-        damage += (i.cd.crit_dmg_add * 77.0) / i.defence;
-        damage += i.cd.defence_crit_dmg_add;
-    } else {
-        damage = (76.0 * damage * prox) / i.defence;
-    }
-    damage *= i.attack_trait;
-    damage *= i.random_mul;
-    if damage > 0.0 && damage < 1.0 {
-        damage = 1.0;
-    } else if damage < 0.0 {
-        damage = 0.0;
-    }
-    damage *= i.pvp_dmg;
-    if i.skill_power.is_some() {
-        damage = (i.skill_power_stat.0 * damage) + i.skill_power_stat.1;
-    }
-    damage *= i.attribute;
-    damage *= i.pve_dmg;
-    damage
-}
-
 /// Inputs of [`calc_normal_hit_damage`].
 #[derive(Debug, Clone, Copy)]
 pub struct NormalHit {
     pub p_atk: f64,
     pub defence: f64,
-    /// 1 without a soulshot, else [`soulshot_factor`].
+    /// 1 without a soulshot, else [`SOULSHOT_MUL`](super::physical_skill::SOULSHOT_MUL)
+    /// or its value for two weapons.
     pub soulshot_factor: f64,
     pub crit: bool,
     pub position: Position,
     pub cd: CritDamage,
     /// Random spread, traits, element and PvP or PvE bonus, multiplied.
     pub other_factors: f64,
-}
-
-/// A pair of swords or fists gives a player a slightly stronger soulshot.
-pub fn soulshot_factor(is_player_with_dual_weapon: bool) -> f64 {
-    if is_player_with_dual_weapon { 2.04 } else { 2.0 }
 }
 
 /// The damage of a normal hit (aCis `Formulas.getPhysicalAttackDamage`):
@@ -347,144 +244,11 @@ pub fn calc_normal_hit_damage(hit: &NormalHit) -> f64 {
     if damage < 0.0 { 0.0 } else { damage.max(1.0) }
 }
 
-/// Inputs of [`calc_energy_dam`] — CT_0 `EnergyDamage.instant`'s inline
-/// formula.
-#[derive(Debug, Clone, Copy)]
-pub struct EnergyDam {
-    pub p_atk: f64,
-    /// The effect's own `power` param.
-    pub power: f64,
-    /// `getPDef(attacker)` (+ sDef on a normal block), × `PVP_PHYS_SKILL_DEF`
-    /// against a player target. A perfect block never reaches here.
-    pub defence: f64,
-    pub ss: bool,
-    /// `((charges + chargeConsume) − 1) · 0.2 + 1`.
-    pub charges_boost: f64,
-    /// A bow swings on 70 instead of 77.
-    pub bow: bool,
-    /// `calcWeaponTraitBonus · calcAttributeBonus · calcGeneralTraitBonus(…, true)`.
-    pub damage_multiplier: f64,
-    /// Player target only: `PVP_PHYS_SKILL_DMG` and the `PHYSICAL_SKILL_POWER`
-    /// `(mul, add)`; `None` otherwise.
-    pub player_target: Option<(f64, (f64, f64))>,
-    pub crit: bool,
-}
-
-/// CT_0 `EnergyDamage.instant`:
-///
-/// ```java
-/// attack = (pAtk + power) · ssBoost · energyChargesBoost · (bow ? 70 : 77);
-/// damage = attack / defence · damageMultiplier;
-/// if (effected.isPlayer()) { damage *= PVP_PHYS_SKILL_DMG; damage = getValue(PHYSICAL_SKILL_POWER, damage); }
-/// if (critical) damage *= 2;
-/// ```
-pub fn calc_energy_dam(i: &EnergyDam) -> f64 {
-    let ss_boost = if i.ss { 2.0 } else { 1.0 };
-    let weapon_boost = if i.bow { 70.0 } else { 77.0 };
-    let attack = (i.p_atk + i.power) * ss_boost * i.charges_boost * weapon_boost;
-    let mut damage = attack / i.defence;
-    damage *= i.damage_multiplier;
-    if let Some((pvp_dmg, (mul, add))) = i.player_target {
-        damage *= pvp_dmg;
-        damage = mul * damage + add;
-    }
-    if i.crit {
-        damage *= 2.0;
-    }
-    damage
-}
-
-/// Inputs of [`calc_blow_damage`] — CT_0 `calcBlowDamage` (`FatalBlow`) and
-/// `calcBackstabDamage` (`Backstab`).
-#[derive(Debug, Clone, Copy)]
-pub struct BlowDam {
-    pub p_atk: f64,
-    pub power: f64,
-    /// `getPDef(attacker)` × the PvP skill defence in PvP, plus sDef on a
-    /// normal block. A perfect block never reaches here (`return 1`).
-    pub defence: f64,
-    pub ss: bool,
-    pub position: Position,
-    pub cd: CritDamage,
-    /// PvP only: `PVP_PHYS_SKILL_DMG`; 1 otherwise.
-    pub pvp_bonus: f64,
-    /// `calcWeaponTraitBonus` — FatalBlow only; Backstab does not read it.
-    pub weapon_trait: f64,
-    /// `calcGeneralTraitBonus(attacker, target, skill.getTraitType(), false)`.
-    pub general_trait: f64,
-    pub attribute: f64,
-    pub random_mul: f64,
-    pub backstab: bool,
-}
-
-/// CT_0 `Formulas.calcBlowDamage` / `calcBackstabDamage`:
-///
-/// ```java
-/// final double ssboost = ss ? 1.458 : 1;
-/// // FatalBlow:  baseMod = (77 * (power + (pAtk * ssboost))) / defence;
-/// // Backstab:   baseMod = ((77 * (power + pAtk)) / defence) * ssboost;
-/// final double criticalMod = getValue(CRITICAL_DAMAGE, 1);
-/// final double criticalModPos = ((getPositionTypeValue(CRITICAL_DAMAGE, pos) - 1) / 2) + 1;
-/// final double criticalVulnMod = target.getValue(DEFENCE_CRITICAL_DAMAGE, 1);
-/// final double criticalAddMod = (getValue(CRITICAL_DAMAGE_ADD, 0) * 6.1 * 77) / defence;
-/// final double criticalAddVuln = target.getValue(DEFENCE_CRITICAL_DAMAGE_ADD, 0);
-/// damage = (baseMod * criticalMod * criticalModPos * criticalVulnMod * proximityBonus * pvpBonus)
-///        + criticalAddMod + criticalAddVuln;
-/// damage *= weaponTraitMod (FatalBlow only) * generalTraitMod * attributeMod * weaponMod;
-/// return Math.max(damage, 1);
-/// ```
-pub fn calc_blow_damage(i: &BlowDam) -> f64 {
-    let ss_boost = if i.ss { 1.458 } else { 1.0 };
-    let base_mod = if i.backstab {
-        ((77.0 * (i.power + i.p_atk)) / i.defence) * ss_boost
-    } else {
-        (77.0 * (i.power + (i.p_atk * ss_boost))) / i.defence
-    };
-    let critical_mod_pos = ((i.cd.position_mul - 1.0) / 2.0) + 1.0;
-    let critical_add_mod = (i.cd.crit_dmg_add * 6.1 * 77.0) / i.defence;
-    let mut damage = (base_mod
-        * i.cd.crit_dmg
-        * critical_mod_pos
-        * i.cd.defence_crit_dmg
-        * proximity_bonus(i.position)
-        * i.pvp_bonus)
-        + critical_add_mod
-        + i.cd.defence_crit_dmg_add;
-    if !i.backstab {
-        damage *= i.weapon_trait;
-    }
-    damage *= i.general_trait;
-    damage *= i.attribute;
-    damage *= i.random_mul;
-    damage.max(1.0)
-}
-
-/// CT_0 `Formulas.calcBlowSuccess` — does the blow land:
-///
-/// ```java
-/// final double sideMod = isInFrontOf ? 1 : isBehind ? 2 : 1.5;
-/// final double baseRate = blowChance * DEX.calcBonus(creature) * sideMod;
-/// final double rate = creature.getStat().getValue(Stat.BLOW_RATE, baseRate);
-/// return Rnd.get(100) < rate;
-/// ```
-///
-/// `blow_rate` is the attacker's `BLOW_RATE` `(mul, add)` (`blowRate`
-/// StatModify — Focus Death, Critical Blow…).
-pub fn calc_blow_success(
-    blow_chance: f64,
-    dex_bonus: f64,
-    position: Position,
-    blow_rate: (f64, f64),
-    roll: i32,
-) -> bool {
-    let side_mod = match position {
-        Position::Front => 1.0,
-        Position::Back => 2.0,
-        Position::Side => 1.5,
-    };
-    let base_rate = blow_chance * dex_bonus * side_mod;
-    let rate = (blow_rate.0 * base_rate) + blow_rate.1;
-    (roll as f64) < rate
+/// Damage multiplier of Fatal Counter and Death Link by the **caster's**
+/// remaining HP, as on official C4: 0 from 90 % HP up, 0.8 at half, 1.8 close to
+/// death.
+pub fn hp_link_multiplier(caster_cur_hp: f64, caster_max_hp: f64) -> f64 {
+    (1.8 - (2.0 * caster_cur_hp / caster_max_hp.max(1.0))).max(0.0)
 }
 
 #[cfg(test)]
@@ -648,104 +412,10 @@ mod tests {
         assert!(!outside_shield_arc(10.0, 190.0, 360.0));
     }
 
-    fn phys(crit: bool, position: Position, skill_power: Option<f64>) -> PhysDam {
-        PhysDam {
-            p_atk: 500.0,
-            defence: 400.0,
-            skill_power,
-            soulshot_power_boost: false,
-            ss: false,
-            crit,
-            position,
-            cd: CritDamage::default(),
-            attack_trait: 1.0,
-            random_mul: 1.0,
-            pvp_dmg: 1.0,
-            skill_power_stat: (1.0, 0.0),
-            attribute: 1.0,
-            pve_dmg: 1.0,
-        }
-    }
-
     #[test]
-    fn phys_dam_matches_java() {
-        let front = calc_phys_dam(&phys(false, Position::Front, None));
-        assert!((front - 76.0 * 500.0 / 400.0).abs() < 1e-9);
-        let back = calc_phys_dam(&phys(false, Position::Back, None));
-        assert!((back - 76.0 * 500.0 * 1.2 / 400.0).abs() < 1e-9);
-        let crit = calc_phys_dam(&phys(true, Position::Side, None));
-        assert!((crit - 2.0 * 76.0 * 500.0 * 1.1 / 400.0).abs() < 1e-9);
-        // A skill adds its power after the soulshot doubling…
-        let mut ss = phys(false, Position::Front, Some(100.0));
-        ss.ss = true;
-        assert!((calc_phys_dam(&ss) - 76.0 * (1000.0 + 100.0) / 400.0).abs() < 1e-9);
-        // …unless it is a soulshot-power-boost skill.
-        ss.soulshot_power_boost = true;
-        assert!((calc_phys_dam(&ss) - 76.0 * 1200.0 / 400.0).abs() < 1e-9);
-        // Below 1 rounds up to 1.
-        let mut tiny = phys(false, Position::Front, None);
-        tiny.p_atk = 1.0;
-        tiny.defence = 1000.0;
-        assert_eq!(calc_phys_dam(&tiny), 1.0);
-    }
-
-    #[test]
-    fn blow_damage_matches_java() {
-        let blow = |backstab, ss, position| BlowDam {
-            p_atk: 500.0,
-            power: 1000.0,
-            defence: 400.0,
-            ss,
-            position,
-            cd: CritDamage::default(),
-            pvp_bonus: 1.0,
-            weapon_trait: 1.0,
-            general_trait: 1.0,
-            attribute: 1.0,
-            random_mul: 1.0,
-            backstab,
-        };
-        let fb = calc_blow_damage(&blow(false, true, Position::Back));
-        assert!((fb - 77.0 * (1000.0 + 500.0 * 1.458) / 400.0 * 1.2).abs() < 1e-9);
-        let bs = calc_blow_damage(&blow(true, true, Position::Side));
-        assert!((bs - 77.0 * 1500.0 / 400.0 * 1.458 * 1.1).abs() < 1e-9);
-    }
-
-    #[test]
-    fn blow_success_is_chance_times_dex_times_side() {
-        // blowChance 20 × DEX 1.5 × back 2 = 60.
-        assert!(calc_blow_success(20.0, 1.5, Position::Back, (1.0, 0.0), 59));
-        assert!(!calc_blow_success(
-            20.0,
-            1.5,
-            Position::Back,
-            (1.0, 0.0),
-            60
-        ));
-        // Side 1.5 → 45; front 1 → 30.
-        assert!(!calc_blow_success(
-            20.0,
-            1.5,
-            Position::Side,
-            (1.0, 0.0),
-            45
-        ));
-        assert!(calc_blow_success(
-            20.0,
-            1.5,
-            Position::Front,
-            (1.0, 0.0),
-            29
-        ));
-        // BLOW_RATE scales it.
-        assert!(calc_blow_success(
-            20.0,
-            1.5,
-            Position::Front,
-            (1.5, 0.0),
-            44
-        ));
-        // No blowChance: never lands.
-        assert!(!calc_blow_success(0.0, 1.5, Position::Back, (1.0, 0.0), 0));
+    fn hp_link_grows_as_the_caster_loses_hp() {
+        assert_eq!(hp_link_multiplier(1000.0, 1000.0), 0.0);
+        assert!((hp_link_multiplier(500.0, 1000.0) - 0.8).abs() < 1e-9);
+        assert!((hp_link_multiplier(100.0, 1000.0) - 1.6).abs() < 1e-9);
     }
 }

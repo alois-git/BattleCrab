@@ -92,55 +92,55 @@ fn fan_respects_its_radius() {
     assert!(!hit.contains(&far), "600 units is past the 200 radius");
 }
 
-/// **The geometry applies to the primary target too.** A fan cast at a target
-/// standing behind the caster misses it — the affected set comes back without
-/// the target the cast named. This is the behavioural break from the
-/// radius/group scopes, where the primary is always included.
+/// As on official C4 a fan opens towards the main target, whatever way the
+/// caster faces.
 #[test]
-fn fan_can_drop_its_own_primary_target() {
+fn a_fan_opens_towards_its_main_target() {
     let (mut world, _db, _l) = cast_test_world();
     let _out = ingame_caster(&mut world, CID, CASTER, 0, 0);
     let (ahead, behind) = (NPC_OID, NPC_OID + 1);
+    let beside_behind = NPC_OID + 2;
     add_test_npc(&mut world, ahead, 20001, "Monster", 5, 100, 0, 0);
     add_test_npc(&mut world, behind, 20001, "Monster", 5, -100, 0, 0);
+    add_test_npc(&mut world, beside_behind, 20001, "Monster", 5, -100, 30, 0);
     face(&mut world, CASTER, 0);
     let skill = geo_skill(AffectScope::Fan, [0, 0, 200, 180], 200);
 
     let hit = targets_affected(&mut world, CASTER, behind, &skill);
-    assert!(
-        !hit.contains(&behind),
-        "the named target is behind the caster"
-    );
-    assert!(
-        hit.contains(&ahead),
-        "the bystander in the arc is still swept"
-    );
+    assert_eq!(hit, vec![behind, beside_behind]);
 }
 
-/// The fan's angle test wraps around 360°: a caster facing 350° hits a
-/// target at bearing 10°, 20° off-axis, just as one facing 30° does.
+/// The arc works across the 0°/360° seam.
 #[test]
 fn the_fan_angle_wraps_around_360_degrees() {
     let (mut world, _db, _l) = cast_test_world();
     let _out = ingame_caster(&mut world, CID, CASTER, 0, 0);
-    let mob = NPC_OID;
-    // Bearing 10°: (cos 10°, sin 10°) × 100.
-    add_test_npc(&mut world, mob, 20001, "Monster", 5, 98, 17, 0);
+    let at_bearing = |degrees: f64| {
+        let radians = degrees.to_radians();
+        (
+            (100.0 * radians.cos()) as i32,
+            (100.0 * radians.sin()) as i32,
+        )
+    };
+    let (x, y) = at_bearing(10.0);
+    let bystander = NPC_OID;
+    add_test_npc(&mut world, bystander, 20001, "Monster", 5, x, y, 0);
     let skill = geo_skill(AffectScope::Fan, [0, 0, 200, 60], 200);
 
-    for heading in [350.0, 30.0] {
-        face(&mut world, CASTER, heading_units(heading));
-        let hit = targets_affected(&mut world, CASTER, mob, &skill);
-        assert!(hit.contains(&mob), "facing {heading}°: 20° off-axis is hit");
-    }
-
-    // 40° off-axis is outside a 60° fan on either side of the seam.
-    for heading in [330.0, 50.0] {
-        face(&mut world, CASTER, heading_units(heading));
-        let hit = targets_affected(&mut world, CASTER, mob, &skill);
-        assert!(
-            !hit.contains(&mob),
-            "facing {heading}°: 40° off-axis is missed"
+    for (offset, main_target_degrees, is_hit) in [
+        (1, 350.0, true),
+        (2, 30.0, true),
+        (3, 330.0, false),
+        (4, 50.0, false),
+    ] {
+        let main_target = NPC_OID + offset;
+        let (x, y) = at_bearing(main_target_degrees);
+        add_test_npc(&mut world, main_target, 20001, "Monster", 5, x, y, 0);
+        let hit = targets_affected(&mut world, CASTER, main_target, &skill);
+        assert_eq!(
+            hit.contains(&bystander),
+            is_hit,
+            "main target at {main_target_degrees} degrees"
         );
     }
 }

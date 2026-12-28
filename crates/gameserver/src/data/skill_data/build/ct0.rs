@@ -219,9 +219,6 @@ pub(super) fn build(cx: &Cx<'_>) -> Option<Vec<SkillEffect>> {
                     let base = match amount as i32 {
                         1 => Some(crate::model::stats::BaseStat::Str),
                         4 => Some(crate::model::stats::BaseStat::Int),
-                        // CT_0's datapack writes `2` on both 330 (STR) and 331
-                        // (INT), which its own `calcSkillMastery` switch maps to
-                        // a 0 % chance: Skill Mastery never procs in CT_0.
                         _ => None,
                     };
                     base.map(|b| {
@@ -297,15 +294,15 @@ pub(super) fn build(cx: &Cx<'_>) -> Option<Vec<SkillEffect>> {
         // CT_0 calls `PhysicalDamage`; matching the name before the damage
         // arm keeps Final Frenzy (290) / Zealot (292) a pump, not a hit.
         "PhysicalAttack" => vec![cx.stat_mod(Stat::PhysicalAttack, param("amount").unwrap_or(0.0))],
-        // `FatalBlow`/`Backstab.java` take no params: `calcBlowDamage` reads
-        // the skill-level `<power>`, the crit roll is the skill's
-        // `<baseCritRate>`, and the land roll (`calcBlowSuccess`) is the
-        // skill-level `<blowChance>` × DEX bonus × side.
+        // Both take no params: the power, the critical chance and the chance of
+        // the blow come from the skill.
         "FatalBlow" | "Backstab" => vec![SkillEffect::Blow {
             power: param("power").unwrap_or_else(|| skill_power(cx)),
-            blow_chance: value_at(cx.values, "blowChance", cx.level)
-                .and_then(|v| v.parse().ok())
-                .unwrap_or(0.0),
+            // The `chanceBonus` of the official data is 10 times `blowChance`.
+            chance_bonus: 10.0
+                * value_at(cx.values, "blowChance", cx.level)
+                    .and_then(|v| v.parse::<f64>().ok())
+                    .unwrap_or(0.0),
             critical_chance: Some(base_crit_rate(cx)),
             backstab: cx.xml_name == "Backstab",
         }],
@@ -329,6 +326,16 @@ pub(super) fn build(cx: &Cx<'_>) -> Option<Vec<SkillEffect>> {
         "MagicalDamage" => vec![SkillEffect::MagicalAttack {
             power: skill_power(cx),
         }],
+        // `HpDrain.java`: the damage uses the power of the skill. The `<power>`
+        // of the effect is the share of it that heals the caster (0.4 = 40 %).
+        "HpDrain" => vec![SkillEffect::HpDrain {
+            power: skill_power(cx),
+            percentage: param("power").unwrap_or(0.0) * 100.0,
+        }],
+        // `DeathLink.java`: no parameters, the damage uses the power of the skill.
+        "DeathLink" => vec![SkillEffect::DeathLink {
+            power: skill_power(cx),
+        }],
         // `MagicalDamageMp.java` → `calcManaDam`, ×3 on a magic crit with no
         // cap (Classic's `criticalLimit`).
         "MagicalDamageMp" => vec![SkillEffect::MagicalAttackMp {
@@ -337,15 +344,11 @@ pub(super) fn build(cx: &Cx<'_>) -> Option<Vec<SkillEffect>> {
             critical_limit: f64::MAX,
         }],
         // `EnergyDamage.java`: `power`, `criticalChance` (default 0),
-        // `ignoreShieldDefence`; the charge spend is the skill's own
-        // `<chargeConsume>`.
+        // `ignoreShieldDefence`.
         "EnergyDamage" => vec![SkillEffect::EnergyAttack {
             power: param("power").unwrap_or(0.0),
             critical_chance: param("criticalChance").unwrap_or(0.0),
             p_def_mod: 1.0,
-            charge_consume: value_at(cx.values, "chargeConsume", cx.level)
-                .and_then(|v| v.parse().ok())
-                .unwrap_or(0),
             ignore_shield_defence: value_at(cx.params, "ignoreShieldDefence", cx.level)
                 == Some("true"),
         }],

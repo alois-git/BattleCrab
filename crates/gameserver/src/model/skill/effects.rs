@@ -7,6 +7,16 @@ use crate::model::stats::{Stat, StatModifierType};
 use super::ReduceDropKind;
 use super::traits::TraitType;
 
+/// How often a summoned cubic acts, in percent.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
+pub struct CubicChances {
+    /// Of an attack cubic, at each attack of its owner.
+    pub attack: i32,
+    /// Of a Life Cubic at each check, when the HP to restore is at or below
+    /// 90 %, 60 % and 30 %.
+    pub heal: [i32; 3],
+}
+
 /// The Rust counterpart of Java's `AbstractStatAddEffect`/
 /// `AbstractStatPercentEffect` — one generic type instead of the 63 one-line
 /// subclasses Java has (each just names a `Stat` and a fixed mode).
@@ -357,6 +367,7 @@ pub enum SkillEffect {
     SummonCubic {
         cubic_id: i32,
         cubic_level: i32,
+        chances: CubicChances,
     },
     MpRestore {
         amount: f64,
@@ -623,11 +634,10 @@ pub enum SkillEffect {
         despawn_delay: i32,
     },
     /// `handlers/effecthandlers/PhysicalAttack.java` — instant physical skill
-    /// damage (`77·((pAtk·pAtkMod)·levelMod + power) / (pDef·pDefMod)`, crit ×2,
-    /// soulshot ×2). Also backs `PhysicalSoulAttack` (identical formula; its
+    /// damage, see [`crate::model::formulas::physical_skill`]. Also backs `PhysicalSoulAttack` (identical formula; its
     /// soul mAtk-style boost is ×1 until charges are modeled). The dagger-blow
-    /// skills (`FatalBlow`/`Backstab`/`SoulBlow`) use a different `calcBlowDamage`
-    /// formula and are NOT routed here.
+    /// skills (`FatalBlow`/`Backstab`/`SoulBlow`) use a different formula and are
+    /// NOT routed here.
     ///
     /// `ignore_shield_defence` is `<ignoreShieldDefence>` (55 skills on this
     /// dist declare it): when false, `calcShldUse` runs and a normal block adds
@@ -802,35 +812,23 @@ pub enum SkillEffect {
         amount: i32,
         max_charges: i32,
     },
-    /// `handlers/effecthandlers/EnergyAttack.java` — the "Force" *spend* half:
-    /// instant physical damage (Double Sonic Slash 5, Sonic Blaster 6, Sonic
-    /// Buster 9, Force Burst/Storm/Blaster 17/35/54, …), sharing
-    /// [`SkillEffect::PhysicalAttack`]'s `77·((pAtk·levelMod) + power) /
-    /// (pDef·pDefMod)` core (same simplifications: no weapon/general trait,
-    /// weakness, attribute or PvP/PvE multiplier terms — none of those are
-    /// modeled here either) times `energyChargesBoost = 1 + charge·0.1`, where
-    /// `charge = min(charge_consume, player.charges)` is spent on landing.
-    /// `charge_consume` is a **skill-level** `<chargeConsume>` tag, not an
-    /// `<effect>` child — Java's effect constructors read the skill's whole
-    /// merged param set, not just their own element's children.
+    /// Physical damage of a charge skill (Double Sonic Slash 5, Sonic Blaster
+    /// 6, Force Burst 17…): grows with the Force charges held, see
+    /// [`crate::model::formulas::physical_skill::charges_multiplier`]. The cast spends
+    /// the charges after its last target.
     EnergyAttack {
         power: f64,
         critical_chance: f64,
         p_def_mod: f64,
-        charge_consume: i32,
         ignore_shield_defence: bool,
     },
-    /// Dagger blow skills (`FatalBlow`/`Backstab`/`SoulBlow`) — instant physical
-    /// damage via `Formulas.calcBlowDamage`, gated by a `calcBlowSuccess` land
-    /// roll (blows can miss). `critical_chance` is `Some` for FatalBlow/Backstab
-    /// (rolls `calcCrit` to double the hit) and `None` for SoulBlow (whose
-    /// charged-soul boost is ×1 until charges land). `backstab` requires the
-    /// caster to be outside the target's front arc.
-    /// SoulBlow's charged-soul boost is not ported: its only carrier here is
-    /// skill 505, which appears in no skill tree.
+    /// Dagger blow skills (`FatalBlow`/`Backstab`/`SoulBlow`): a hit that can
+    /// miss, see [`crate::model::formulas::physical_skill::BlowChance`].
+    /// `critical_chance` is `None` for SoulBlow, whose charged-soul boost is not
+    /// ported: its only carrier is skill 505, which appears in no skill tree.
     Blow {
         power: f64,
-        blow_chance: f64,
+        chance_bonus: f64,
         critical_chance: Option<f64>,
         backstab: bool,
     },

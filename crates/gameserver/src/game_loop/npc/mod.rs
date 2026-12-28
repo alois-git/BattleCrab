@@ -13,6 +13,7 @@ use crate::game_loop::{
 use crate::model::Player;
 use crate::model::components::space::{Movement, RegionCell};
 use crate::model::components::stats::Vitals;
+use crate::model::formulas::magic::base_magic_crit_per_mille;
 use crate::model::npc::{AggroList, Npc, NpcAi};
 use crate::network::server_packets;
 use crate::scheduler::ScheduledTask;
@@ -93,7 +94,7 @@ pub(crate) fn recompute_npc_stats(
 /// - `p_atk_spd`: `PAttackSpeedFinalizer` — base × DEX bonus. `m_atk_spd`:
 ///   base × WIT bonus, as on the official C4 server (CT_0 skips it for NPCs).
 /// - `crit_hit`: `PCriticalRateFinalizer` — base × DEX bonus × 10.
-///   `m_crit_hit`: `MCritRateFinalizer` — 1 × WIT bonus × 10.
+///   `m_crit_hit`: [`base_magic_crit_per_mille`].
 /// - accuracy: `PAccuracyFinalizer` — `sqrt(DEX)·6 + level`, `+ level−76`
 ///   past 77 and `+ level−69` past 69. evasion: `PEvasionRateFinalizer`'s NPC
 ///   branch — `sqrt(DEX)·6 + level` and `(level−69)+2` past 69. Both add the
@@ -132,7 +133,7 @@ pub fn npc_combat_stats(
             as i32)
             .max(1),
         crit_hit: t.base_crit_rate * sb.bonus(BaseStat::Dex, t.base_dex) * 10.0,
-        m_crit_hit: sb.bonus(BaseStat::Wit, t.base_wit) * 10.0,
+        m_crit_hit: base_magic_crit_per_mille(sb.bonus(BaseStat::Wit, t.base_wit)),
         evasion,
         accuracy,
         magic_evasion: 0,

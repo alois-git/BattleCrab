@@ -30,7 +30,7 @@ const HASTE_1: (i32, i32) = (4327, 1); // Haste
 /// Java `HASTE_2` = skill 5632, cast only at `level >= MAX_NEWBIE_BUFF_LEVEL+1`,
 /// i.e. above the cap — effectively disabled. Kept for reference.
 const _HASTE_2: (i32, i32) = (5632, 1);
-const CUBIC: (i32, i32) = (4338, 1); // Life Cubic (unmodeled effect: SummonCubic)
+const CUBIC: (i32, i32) = (4338, 1); // Life Cubic
 
 const FIGHTER_BUFFS: &[(i32, i32)] = &[
     (4322, 1), // Wind Walk
@@ -168,8 +168,7 @@ pub(crate) fn support_magic(
     if !is_mage {
         cast_from_npc(world, npc_object_id, object_id, HASTE_1);
     }
-    // Life Cubic for levels 16-34 (effect unmodeled — SummonCubic — so the cast
-    // animation plays but no cubic spawns yet).
+    // Life Cubic for levels 16-34.
     if (CUBIC_LOWEST..=CUBIC_HIGHEST).contains(&level) {
         cast_from_npc(world, npc_object_id, object_id, CUBIC);
     }

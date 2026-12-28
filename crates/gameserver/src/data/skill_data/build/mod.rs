@@ -343,6 +343,9 @@ pub(crate) fn build_skill(
             next_action: match value_at(values, "nextAction", level) {
                 Some("ATTACK") => crate::model::skill::NextAction::Attack,
                 Some("CAST") => crate::model::skill::NextAction::Cast,
+                _ if value_at(values, "nextActionAttack", level).is_some_and(is_true) => {
+                    crate::model::skill::NextAction::Attack
+                }
                 _ => crate::model::skill::NextAction::None,
             },
             // `;`-separated abnormal type names, kept as strings because that
@@ -364,7 +367,9 @@ pub(crate) fn build_skill(
             mp_consume: get_i("mpConsume", 0),
             mp_initial_consume: get_i("mpInitialConsume", 0),
             hp_consume: get_i("hpConsume", 0),
+            charge_consume: get_i("chargeConsume", 0),
             without_action: value_at(values, "withoutAction", level) == Some("true"),
+            damage_directly_to_hp: value_at(values, "dmgDirectlyToHp", level) == Some("true"),
             is_suicide_attack: value_at(values, "isSuicideAttack", level) == Some("true"),
             item_consume_id: get_i("itemConsumeId", 0),
             item_consume_count: get_i("itemConsumeCount", 0),
@@ -427,8 +432,6 @@ pub(crate) fn build_skill(
             basic_property: value_at(values, "basicProperty", level)
                 .map(skill::BasicProperty::from_xml)
                 .unwrap_or_default(),
-            soulshot_power_boost: value_at(values, "soulshotPowerBoost", level)
-                .is_some_and(|v| v.eq_ignore_ascii_case("true")),
             ignore_shield: value_at(values, "ignoreShld", level)
                 .is_some_and(|v| v.eq_ignore_ascii_case("true")),
             conditions: cond_scope(CondScope::General),

@@ -220,10 +220,13 @@ pub enum ScheduledTask {
     /// CT_0 `RaidBossPointsManager.resetRaidPoints`: the daily 05:00 check
     /// that wipes the raid points on the first of the month.
     RaidPointsReset,
-    /// Java `Cubic._skillUseTask` — one action attempt by a player's cubic.
-    CubicAction {
+    /// A player's cubic checks whether someone needs healing, or disappears at
+    /// the end of its time.
+    CubicTimer {
         owner_oid: i32,
-        cubic_id: i32,
+        /// `ActiveCubic::caster_oid`, so that the timer of a replaced cubic
+        /// does nothing.
+        cubic_oid: i32,
     },
     /// Java `Pet.FeedTask` — a fixed 10 s period that burns food and
     /// auto-eats from the pet's own inventory when it gets hungry.
@@ -336,9 +339,8 @@ pub enum ScheduledTask {
     AttackFinish {
         object_id: i32,
     },
-    /// `ResetChargesTask` — the ten-minute Force decay. `seq` is the
-    /// `Player::charges_seq` current when it was armed; a mismatch means a
-    /// later gain or spend replaced it (see that field).
+    /// The Force charges expire. `seq` is the `Player::charges_seq` of the
+    /// charges it was started for; a mismatch means they are gone already.
     ResetCharges {
         player_oid: i32,
         seq: u64,

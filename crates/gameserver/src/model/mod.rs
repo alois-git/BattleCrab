@@ -75,7 +75,7 @@ pub mod stat_finalize;
 /// phase tasks carry `seq` and no-op when it no longer matches (see
 /// `Scheduler`'s dead-id contract) — that mismatch is how an aborted cast
 /// "cancels" its already-queued tasks without touching the heap.
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, Default)]
 pub struct CastState {
     pub skill_id: i32,
     pub skill_level: i32,
@@ -90,6 +90,11 @@ pub struct CastState {
     /// Java `canAbortCast()`: a cast can only be aborted before `launchSkill`
     /// resolves its targets.
     pub launched: bool,
+    /// Everyone the skill hits, chosen at the launch. A creature that walks
+    /// into or out of the area between the launch and the hit changes nothing.
+    pub affected: Vec<i32>,
+    /// The caster starts attacking the target when the cast ends.
+    pub attacks_after: bool,
     /// `SkillCaster._cancelTime`/`_coolTime` (ms), fixed at cast start so a
     /// mid-cast stat change can't shift the already-announced timing.
     pub cancel_ms: i32,
@@ -292,19 +297,12 @@ pub struct Player {
     /// Java `Player._charges` — the warrior "Force" resource (Sonic Focus →
     /// Sonic Blaster/Buster, and the Orc/Dark Elf Force Burst/Storm/Blaster
     /// equivalents). Transient, never persisted (matches Java: an
-    /// `AtomicInteger`, not a DB column). Java clears it after ten minutes of
-    /// inactivity, which `charges_seq` implements — see there.
+    /// `AtomicInteger`, not a DB column). Lost ten minutes after the first
+    /// charge, see `charges_seq`.
     pub charges: i32,
-    /// Which charge-decay timer is the live one.
-    ///
-    /// Java restarts a cancellable `ResetChargesTask` on every gain and every
-    /// partial spend, and cancels it outright when the pool hits 0. The port's
-    /// scheduler cannot cancel, so each gain/spend bumps this counter and
-    /// schedules a fresh task carrying the new value; a task whose value no
-    /// longer matches is stale and does nothing. Bumping on the spend-to-zero
-    /// case is what stands in for Java's `stopChargeTask`.
-    ///
-    /// Transient, like `charges` itself.
+    /// Which expiry timer of the charges is the live one. The scheduler cannot
+    /// cancel a task, so each first charge bumps this counter and schedules a
+    /// task carrying the new value; a task with an older value does nothing.
     pub charges_seq: u64,
     /// `PlayerStat._vitalityPoints` — always clamped to
     /// [`MIN_VITALITY_POINTS`]..=[`MAX_VITALITY_POINTS`]. Persisted in

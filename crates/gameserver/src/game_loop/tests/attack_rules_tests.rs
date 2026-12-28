@@ -561,39 +561,3 @@ fn two_swords_get_a_stronger_soulshot() {
         assert_eq!(first_hit(&mut rx).0, expected);
     }
 }
-
-/// Pins the CT_0 formula of a physical skill, which stays by decision of the
-/// user: `76 · (P. Atk. + power) / P. Def.` with the same position bonus.
-#[test]
-fn a_physical_skill_keeps_the_ct0_damage() {
-    let (mut world, _rx) = real_world();
-    let wolf = spawn(&mut world, WOLF, 30);
-    world
-        .objects
-        .get_component_mut::<CombatStats>(&wolf)
-        .unwrap()
-        .p_def = 50.0;
-    let stats = world
-        .objects
-        .get_component_mut::<CombatStats>(&PLAYER)
-        .unwrap();
-    (stats.p_atk, stats.random_dmg) = (100.0, 0);
-    // Power Strike.
-    let skill = world.data.skill_data.get(3, 1).unwrap().clone();
-    let mut damage = |heading: i32, crit: bool| {
-        set_heading(&mut world, wolf, heading);
-        combat::calc_phys_dam(
-            &mut world,
-            PLAYER,
-            wolf,
-            Some((&skill, 25.0)),
-            0,
-            crit,
-            false,
-        )
-        .round() as i32
-    };
-    assert_eq!(damage(WEST, false), 190);
-    assert_eq!(damage(0, false), 228);
-    assert_eq!(damage(WEST, true), 380);
-}

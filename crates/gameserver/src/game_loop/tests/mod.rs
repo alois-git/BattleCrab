@@ -227,6 +227,7 @@ mod siege_guards_tests;
 mod siege_registration_tests;
 mod siege_restart_tests;
 mod siege_schedule_tests;
+mod skill_c4_rules_tests;
 mod skill_check_tests;
 mod skill_condition_narrow_tests;
 mod skill_condition_tests;
@@ -1133,12 +1134,13 @@ fn cast_test_world() -> (World, db::CmdRx, UnboundedReceiver<LoginLinkCommand>) 
     data.player_templates = crate::data::PlayerTemplateData::from_vec(vec![template]);
 
     let base = Skill {
+        charge_consume: 0,
+        damage_directly_to_hp: false,
         self_continuous: false,
         not_broadcastable: false,
         necessary_toggle: false,
         fly: None,
         basic_property: model::skill::BasicProperty::None,
-        soulshot_power_boost: false,
         ignore_shield: false,
         conditions: Vec::new(),
         target_conditions: Vec::new(),
@@ -1328,7 +1330,7 @@ fn cast_test_world() -> (World, db::CmdRx, UnboundedReceiver<LoginLinkCommand>) 
         hit_time: 1000,
         effects: vec![SkillEffect::Blow {
             power: 1107.0,
-            blow_chance: 400.0,
+            chance_bonus: 400.0,
             critical_chance: Some(5.0),
             backstab: true,
         }],
@@ -1345,7 +1347,7 @@ fn cast_test_world() -> (World, db::CmdRx, UnboundedReceiver<LoginLinkCommand>) 
         hit_time: 1000,
         effects: vec![SkillEffect::Blow {
             power: 73.0,
-            blow_chance: 200.0,
+            chance_bonus: 200.0,
             critical_chance: Some(0.0),
             backstab: false,
         }],
@@ -2464,12 +2466,13 @@ fn passive_clan_test_skill(id: i32) -> Skill {
     use crate::model::skill::effects::{SkillEffect, StatModifierEffect};
     use crate::model::stats::{Stat, StatModifierType};
     Skill {
+        charge_consume: 0,
+        damage_directly_to_hp: false,
         self_continuous: false,
         not_broadcastable: false,
         necessary_toggle: false,
         fly: None,
         basic_property: model::skill::BasicProperty::None,
-        soulshot_power_boost: false,
         ignore_shield: false,
         conditions: Vec::new(),
         target_conditions: Vec::new(),

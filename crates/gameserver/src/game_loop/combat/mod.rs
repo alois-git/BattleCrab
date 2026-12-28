@@ -44,8 +44,8 @@ pub(crate) use attack::{abort_attack, attacker_display_name, do_auto_attack, han
 #[cfg(test)]
 pub(crate) use damage::{player_receive_damage, reflected_damage};
 pub(crate) use damage::{
-    ATTACK_TIMEOUT_TICKS, apply_attack_damage, apply_physical_damage, npc_receive_damage,
-    npc_wake_on_attacked, player_receive_damage_ex,
+    ATTACK_TIMEOUT_TICKS, apply_attack_damage, apply_attack_damage_ex, apply_physical_damage,
+    npc_receive_damage, npc_wake_on_attacked, player_receive_damage_ex,
 };
 
 use crate::game_loop::net::broadcast;
@@ -442,17 +442,16 @@ pub(crate) fn roll_crit(
     formulas::physical::calc_crit(rate, def_mul, def_add, roll)
 }
 
-/// The damage of a normal hit (`skill` is `None`, aCis formula) or of a physical
-/// skill with its `power` (CT_0 `Formulas.calcPhysDam`). Rolls the attacker's random-damage spread.
-pub(crate) fn calc_phys_dam(
+/// The damage of a normal hit (aCis formula). Rolls the attacker's random spread.
+pub(crate) fn normal_hit_damage(
     world: &mut World,
     attacker_oid: i32,
     target_oid: i32,
-    skill: Option<(&crate::model::skill::Skill, f64)>,
     shield: u8,
     crit: bool,
     ss: bool,
 ) -> f64 {
+    use crate::game_loop::skills::effects;
     use crate::model::stats::Stat;
     if shield == formulas::physical::SHIELD_PERFECT {
         return 1.0;
@@ -460,99 +459,26 @@ pub(crate) fn calc_phys_dam(
     let p_atk = world
         .objects
         .get_component::<crate::model::components::stats::CombatStats>(&attacker_oid)
-        .map(|c| c.p_atk)
-        .unwrap_or(0.0);
-    let mut defence = crate::game_loop::skills::effects::target_p_def(world, target_oid);
-    defence *= pvp_def(
-        world,
-        attacker_oid,
-        target_oid,
-        if skill.is_none() {
-            Stat::PvpPhysicalAttackDefence
-        } else {
-            Stat::PvpPhysicalSkillDefence
-        },
-    );
+        .map_or(0.0, |c| c.p_atk);
+    let mut defence = effects::target_p_def(world, target_oid)
+        * pvp_def(world, attacker_oid, target_oid, Stat::PvpPhysicalAttackDefence);
     if shield == formulas::physical::SHIELD_SUCCEED {
         defence += shield_stats(world, target_oid).0;
     }
-    let position = if skill.is_none() {
-        normal_hit_position_of(world, attacker_oid, target_oid)
-    } else {
-        position_of(world, attacker_oid, target_oid)
-    };
-    let random_mul =
-        crate::game_loop::skills::effects::random_damage_multiplier_of(world, attacker_oid);
-    // `PVE_BOW_DMG`/`PVE_BOW_SKILL_DMG`/`PVE_PHYSICAL_DMG`: no CT_0 skill or
-    // item pumps any of them; the engine's PvE physical stats stand in, so an
-    // option that does still reaches the hit.
-    let pve_stat = if skill.is_none() {
-        Stat::PvePhysicalAttackDamage
-    } else {
-        Stat::PvePhysicalSkillDamage
-    };
-    let hit = formulas::physical::PhysDam {
-        p_atk,
-        defence,
-        skill_power: skill.map(|(_, p)| p),
-        soulshot_power_boost: skill.is_some_and(|(s, _)| s.soulshot_power_boost),
-        ss,
-        crit,
-        position,
-        cd: crit_damage(world, attacker_oid, target_oid, position),
-        attack_trait: crate::game_loop::skills::effects::calc_attack_trait_bonus(
-            world,
-            attacker_oid,
-            target_oid,
-        ),
-        random_mul,
-        pvp_dmg: pvp_dmg(
-            world,
-            attacker_oid,
-            target_oid,
-            if skill.is_none() {
-                Stat::PvpPhysicalAttackDamage
-            } else {
-                Stat::PvpPhysicalSkillDamage
-            },
-        ),
-        skill_power_stat: (
-            crate::game_loop::helpers::stat_mul(world, attacker_oid, Stat::PhysicalSkillPower),
-            crate::game_loop::helpers::stat_add(world, attacker_oid, Stat::PhysicalSkillPower),
-        ),
-        attribute: match skill {
-            Some((s, _)) => {
-                crate::game_loop::skills::effects::attribute_mod(world, attacker_oid, target_oid, s)
-            }
-            None => crate::game_loop::skills::effects::attribute_mod_no_skill(
-                world,
-                attacker_oid,
-                target_oid,
-            ),
-        },
-        pve_dmg: pve_dmg(world, attacker_oid, target_oid, pve_stat),
-    };
-    if skill.is_some() {
-        return formulas::physical::calc_phys_dam(&hit);
-    }
-    let has_dual_weapon = ranged::equipped_weapon_type(world, attacker_oid)
-        .is_some_and(formulas::timing::is_dual);
+    let position = normal_hit_position_of(world, attacker_oid, target_oid);
+    let other_factors = effects::random_damage_multiplier_of(world, attacker_oid)
+        * effects::calc_attack_trait_bonus(world, attacker_oid, target_oid)
+        * effects::attribute_mod_no_skill(world, attacker_oid, target_oid)
+        * pvp_dmg(world, attacker_oid, target_oid, Stat::PvpPhysicalAttackDamage)
+        * pve_dmg(world, attacker_oid, target_oid, Stat::PvePhysicalAttackDamage);
     formulas::physical::calc_normal_hit_damage(&formulas::physical::NormalHit {
         p_atk,
         defence,
-        soulshot_factor: if ss {
-            formulas::physical::soulshot_factor(!is_npc_oid(attacker_oid) && has_dual_weapon)
-        } else {
-            1.0
-        },
+        soulshot_factor: effects::soulshot_multiplier(world, attacker_oid, ss),
         crit,
         position,
-        cd: hit.cd,
-        other_factors: hit.attack_trait
-            * hit.random_mul
-            * hit.pvp_dmg
-            * hit.attribute
-            * hit.pve_dmg,
+        cd: crit_damage(world, attacker_oid, target_oid, position),
+        other_factors,
     })
 }
 

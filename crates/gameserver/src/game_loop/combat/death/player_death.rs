@@ -57,6 +57,7 @@ pub(crate) fn player_do_die(world: &mut World, player_oid: i32, killer_oid: i32)
     // Any cast dies with the caster (`abortCast`; also stops pre-launch
     // packets via the seq mismatch).
     crate::game_loop::skills::cast::abort_cast(world, player_oid);
+    crate::game_loop::skills::cubic::remove_all_cubics(world, player_oid);
 
     crate::game_loop::seven_signs::rift::on_player_died(world, player_oid);
 

@@ -53,12 +53,13 @@ fn learn_and_cast_buff_skill_applies_and_expires() {
     data.skill_trees
         .insert_for_test(0, skill_learn(91, 1, "Defense Aura", 5, 100));
     data.skill_data.insert_for_test(Skill {
+        charge_consume: 0,
+        damage_directly_to_hp: false,
         self_continuous: false,
         not_broadcastable: false,
         necessary_toggle: false,
         fly: None,
         basic_property: model::skill::BasicProperty::None,
-        soulshot_power_boost: false,
         ignore_shield: false,
         conditions: Vec::new(),
         target_conditions: Vec::new(),
@@ -599,7 +600,6 @@ fn buff_slot_cap_drops_oldest() {
 /// (Java's `false`-return-cancels-a-toggle path, SM 140) and reverts the
 /// stat, exactly like the DoT/ManaDamOverTime tick chain this effect shares.
 #[test]
-#[ignore = "pure-interlude: CT_0 MpConsumePerLevel drains power x ticksMultiplier x (level-1)/7.5; the engine drains Classic's power x ticksMultiplier"]
 fn mp_consume_per_level_toggle_drains_mp_and_self_deactivates() {
     let (mut world, ..) = test_world();
     world.data = dist::game_data_owned();
@@ -612,10 +612,6 @@ fn mp_consume_per_level_toggle_drains_mp_and_self_deactivates() {
         .unwrap()
         .0
         .insert(256, 1);
-    // CT_0 `MpConsumePerLevel.onActionTime` scales the upkeep by the
-    // effected's level: `power * ticksMultiplier * ((level - 1) / 7.5)` — a
-    // level-1 character would drain nothing, so the fixture runs at level 16
-    // (factor 2).
     world
         .objects
         .get_component_mut::<Player>(&5101)
@@ -641,14 +637,14 @@ fn mp_consume_per_level_toggle_drains_mp_and_self_deactivates() {
         "no MP deducted at cast time (pre-existing gap, not this slice)"
     );
 
-    // One upkeep tick: `power(0.2) * ticksMultiplier(5 × 666 / 1000 = 3.33)
-    // * (16 - 1) / 7.5 ≈ 1.332` MP (CT_0 `stats/skills/00200-00299.xml` 256:
-    // `<power>0.2</power>`; formula from CT_0 `MpConsumePerLevel.java`).
+    // One tick at level 16, by the official C4 formula: 0.2 MP × 3.33 s ×
+    // (0.0027 · 16² − 0.00002 · 16³ + 0.0203 · 16 + 1.2171).
+    let mp_per_tick = 0.2 * 3.33 * 2.15118;
     advance_world(&mut world, 40); // interval = (5 × 666) / 100 = 33 ticks
     let mp_after_one_tick = pvit(&world, 5101).cur_mp;
     assert!(
-        (mp_before - mp_after_one_tick - 1.332).abs() < 1e-6,
-        "first tick drained ~1.332 MP: {mp_before} -> {mp_after_one_tick}"
+        (mp_before - mp_after_one_tick - mp_per_tick).abs() < 1e-6,
+        "first tick drained {mp_per_tick} MP: {mp_before} -> {mp_after_one_tick}"
     );
     assert_eq!(
         pbuffs(&world, 5101),
@@ -661,7 +657,7 @@ fn mp_consume_per_level_toggle_drains_mp_and_self_deactivates() {
     drain(&mut rx);
     advance_world(
         &mut world,
-        40 * (mp_after_one_tick / 1.332).ceil() as u64 + 40,
+        40 * (mp_after_one_tick / mp_per_tick).ceil() as u64 + 40,
     );
     assert_eq!(
         pbuffs(&world, 5101),

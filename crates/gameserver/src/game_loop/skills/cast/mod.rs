@@ -22,16 +22,14 @@ pub(crate) use channeling::{handle_channeling_tick, stop_channelizing};
 pub(crate) use consequences::apply_bad_skill_aggro_for_test;
 use consequences::{apply_cast_consequences, calc_buff_debuff_reflection, matchup_effects};
 use lifecycle::live_cast_skill;
-#[cfg(test)]
-pub(crate) use lifecycle::resume_action_after_cast_for_test;
 pub(crate) use lifecycle::{handle_cast_end, handle_skill_finish, handle_skill_launch};
 pub(crate) use request::{
     handle_request_magic_skill_use, handle_request_magic_skill_use_ground, op_exist_npc_around,
     use_item_skill_on, use_magic, use_magic_on,
 };
-pub(crate) use reuse::{check_skill_reuse, set_skill_reuse};
+pub(crate) use reuse::{check_skill_reuse, set_item_skill_reuse, set_skill_reuse};
 pub(crate) use start::{
-    begin_cast, has_skill_reagent, start_casting, stop_casting, take_skill_reagent,
+    CastOrigin, begin_cast, has_skill_reagent, start_casting, stop_casting, take_skill_reagent,
 };
 pub(crate) use target::{
     finalize_target, in_cast_range, is_artefact, resolve_cast_target, selection_fits, target_state,

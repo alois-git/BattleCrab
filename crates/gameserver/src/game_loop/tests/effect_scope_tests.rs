@@ -79,7 +79,7 @@ fn the_learnable_self_effect_skills_all_load_something() {
 }
 
 /// Critical Blow 409's self-effect is a `FatalBlowRate` buff — a stat the port
-/// already reads in `calc_blow_success`, so the plumbing produces a real
+/// already reads in `BlowChance`, so the plumbing produces a real
 /// mechanical change rather than an inert marker.
 #[test]
 fn critical_blow_self_buffs_its_own_blow_rate() {

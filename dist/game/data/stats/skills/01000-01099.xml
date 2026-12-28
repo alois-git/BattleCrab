@@ -7556,6 +7556,9 @@
 			<value fromLevel="3" toLevel="3" fromSubLevel="101" toSubLevel="130">{1200 + (subIndex * 40)}</value>
 		</abnormalTime>
 		<magicLevel>
+			<value level="1">25</value>
+			<value level="2">44</value>
+			<value level="3">52</value>
 			<value fromLevel="3" toLevel="3" fromSubLevel="101" toSubLevel="103">76</value>
 			<value fromLevel="3" toLevel="3" fromSubLevel="104" toSubLevel="106">77</value>
 			<value fromLevel="3" toLevel="3" fromSubLevel="107" toSubLevel="109">78</value>
@@ -7730,6 +7733,12 @@
 			<value fromLevel="6" toLevel="6" fromSubLevel="101" toSubLevel="130">{1200 + (subIndex * 40)}</value>
 		</abnormalTime>
 		<magicLevel>
+			<value level="1">20</value>
+			<value level="2">30</value>
+			<value level="3">44</value>
+			<value level="4">52</value>
+			<value level="5">60</value>
+			<value level="6">68</value>
 			<value fromLevel="6" toLevel="6" fromSubLevel="101" toSubLevel="103">76</value>
 			<value fromLevel="6" toLevel="6" fromSubLevel="104" toSubLevel="106">77</value>
 			<value fromLevel="6" toLevel="6" fromSubLevel="107" toSubLevel="109">78</value>
@@ -8244,6 +8253,9 @@
 			<value fromLevel="3" toLevel="3" fromSubLevel="101" toSubLevel="130">{1200 + (subIndex * 40)}</value>
 		</abnormalTime>
 		<magicLevel>
+			<value level="1">20</value>
+			<value level="2">35</value>
+			<value level="3">48</value>
 			<value fromLevel="3" toLevel="3" fromSubLevel="101" toSubLevel="103">76</value>
 			<value fromLevel="3" toLevel="3" fromSubLevel="104" toSubLevel="106">77</value>
 			<value fromLevel="3" toLevel="3" fromSubLevel="107" toSubLevel="109">78</value>
@@ -8400,6 +8412,8 @@
 			<value fromLevel="2" toLevel="2" fromSubLevel="101" toSubLevel="130">{1200 + (subIndex * 40)}</value>
 		</abnormalTime>
 		<magicLevel>
+			<value level="1">44</value>
+			<value level="2">52</value>
 			<value fromLevel="2" toLevel="2" fromSubLevel="101" toSubLevel="103">76</value>
 			<value fromLevel="2" toLevel="2" fromSubLevel="104" toSubLevel="106">77</value>
 			<value fromLevel="2" toLevel="2" fromSubLevel="107" toSubLevel="109">78</value>
@@ -8558,6 +8572,9 @@
 			<value fromLevel="3" toLevel="3" fromSubLevel="101" toSubLevel="130">{1200 + (subIndex * 40)}</value>
 		</abnormalTime>
 		<magicLevel>
+			<value level="1">25</value>
+			<value level="2">44</value>
+			<value level="3">52</value>
 			<value fromLevel="3" toLevel="3" fromSubLevel="101" toSubLevel="103">76</value>
 			<value fromLevel="3" toLevel="3" fromSubLevel="104" toSubLevel="106">77</value>
 			<value fromLevel="3" toLevel="3" fromSubLevel="107" toSubLevel="109">78</value>

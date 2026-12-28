@@ -572,6 +572,7 @@ fn a_jump_keeps_the_heading_and_ends_the_cast_the_swing_and_the_walk() {
         launched: false,
         cancel_ms: 5000,
         cool_ms: 0,
+        ..Default::default()
     };
     world.objects.add_components(&MINION, Casting(cast));
     let swing_seq = |world: &World| {

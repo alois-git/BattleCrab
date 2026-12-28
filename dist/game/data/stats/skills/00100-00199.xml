@@ -4594,7 +4594,6 @@
 		</effectPoint>
 		<effectRange>400</effectRange>
 		<hitTime>1080</hitTime>
-		<ignoreShld>true</ignoreShld>
 		<magicLevel>
 			<value level="1">38</value>
 			<value level="2">39</value>

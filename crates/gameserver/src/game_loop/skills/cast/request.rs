@@ -1,6 +1,7 @@
 //! The "player clicked a skill" pipeline: the two `RequestMagicSkillUse`
 //! packets and the `use_magic_on` validation gauntlet.
 
+use super::CastOrigin;
 use super::check_skill_reuse;
 use super::in_cast_range;
 use super::known_skill_level;
@@ -553,8 +554,14 @@ fn cast_or_walk_into_range(
         helpers::send_sm_and_action_failed(world, client_id, sm_ids::NOT_ENOUGH_MP, &[]);
         return;
     }
-    if v.cur_hp <= skill.hp_consume as f64 {
+    if v.cur_hp < f64::from(skill.hp_consume) {
         helpers::send_sm_and_action_failed(world, client_id, sm_ids::NOT_ENOUGH_HP, &[]);
+        return;
+    }
+    let charges = helpers::player(world, object_id).map_or(0, |p| p.charges);
+    if charges < skill.charge_consume {
+        // "Not enough energy": the client text of 565, misnamed in Java.
+        helpers::send_sm_and_action_failed(world, client_id, sm_ids::NOT_ENOUGH_LUCK, &[]);
         return;
     }
     // Reagent gate (`SkillCaster.checkUseConditions`): the skill's
@@ -656,5 +663,10 @@ fn cast_or_walk_into_range(
         return;
     }
 
-    start_casting(world, client_id, object_id, skill, target_oid);
+    let origin = match source {
+        CastSource::Item { .. } => CastOrigin::Item,
+        CastSource::KnownSkill { ctrl: true, .. } => CastOrigin::ForcedSkill,
+        CastSource::KnownSkill { ctrl: false, .. } => CastOrigin::Skill,
+    };
+    start_casting(world, client_id, object_id, skill, target_oid, origin);
 }

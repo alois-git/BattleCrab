@@ -461,8 +461,8 @@ pub(crate) fn use_item_by_object_id(world: &mut World, player_oid: i32, item_obj
 
 fn use_item_skills(world: &mut World, client_id: u32, object_id: i32, item_object_id: i32) {
     use crate::game_loop::skills::cast::{
-        check_skill_reuse, has_skill_reagent, resolve_cast_target, set_skill_reuse,
-        start_casting, take_skill_reagent,
+        CastOrigin, check_skill_reuse, has_skill_reagent, resolve_cast_target,
+        set_item_skill_reuse, start_casting, take_skill_reagent,
     };
     use crate::game_loop::skills::effects::apply_skill_effects;
     use crate::model::Player;
@@ -556,7 +556,7 @@ fn use_item_skills(world: &mut World, client_id: u32, object_id: i32, item_objec
             ) {
                 apply_skill_effects(world, object_id, target_oid, &skill);
             }
-            set_skill_reuse(world, object_id, &skill);
+            set_item_skill_reuse(world, object_id, &skill);
         } else {
             if world.objects.has_component::<Casting>(&object_id) {
                 // Java's `useMagic` queues the skill that loses this race
@@ -570,7 +570,14 @@ fn use_item_skills(world: &mut World, client_id: u32, object_id: i32, item_objec
                 continue;
             }
             // `start_casting` registers the reuse itself.
-            start_casting(world, client_id, object_id, &skill, target_oid);
+            start_casting(
+                world,
+                client_id,
+                object_id,
+                &skill,
+                target_oid,
+                CastOrigin::Item,
+            );
         }
         used = true;
     }

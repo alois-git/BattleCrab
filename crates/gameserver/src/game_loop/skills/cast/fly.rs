@@ -86,7 +86,7 @@ pub(super) fn handle_skill_fly(
 
     // `getAI().setIntention(AI_INTENTION_IDLE)`. The cast itself is not an
     // intention here (it lives in `Casting`), so this only drops what was
-    // queued behind it; `resume_action_after_cast` re-arms the attack for a
+    // queued behind it; `attack_after_cast` starts the attack for a
     // `nextAction ATTACK` skill, as Java's `finishSkill` does.
     world
         .objects

@@ -240,10 +240,8 @@ pub(crate) fn handle_dam_over_time_tick(
                 helpers::spend_mp(world, target_oid, drain);
                 broadcast_vitals(world, target_oid);
             }
-            // CT_0 `MpConsumePerLevel.onActionTime` — the fighter-toggle
-            // upkeep, scaled by the bearer's level:
-            // `power · ticksMultiplier · ((level − 1) / 7.5)`. Running dry
-            // switches the toggle off (every carrier is a toggle).
+            // The upkeep of a fighter toggle, scaled by the user's level.
+            // Running dry switches the toggle off.
             SkillEffect::MpConsumePerLevel { power, ticks } if *ticks > 0 => {
                 interval = dot_interval_ticks(*ticks, ratio_ms);
                 let Some(v) = world.objects.get_component::<Vitals>(&target_oid).copied() else { continue };
@@ -679,7 +677,9 @@ fn handle_buff_expire_inner(world: &mut World, player_object_id: i32, skill_id: 
     }
 }
 
-/// CT_0 `MpConsumePerLevel`'s level factor: `base · ((level − 1) / 7.5)`.
+/// The MP a fighter toggle takes, by the level of its user, as on official C4
+/// (`CSkillEffect_c_mp_by_level`): 5.1 times the base at level 40, 9.9 at 80.
 pub(crate) fn mp_consume_per_level(base: f64, level: i32) -> f64 {
-    base * ((level - 1) as f64 / 7.5)
+    let level = f64::from(level);
+    base * ((0.0027 * level.powi(2)) - (0.00002 * level.powi(3)) + (0.0203 * level) + 1.2171)
 }

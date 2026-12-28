@@ -2,8 +2,8 @@
 
 use crate::game_loop::helpers::send_sm_and_action_failed;
 use crate::game_loop::helpers::send_sm_bare_to_player;
+use crate::game_loop::skills::effects::{calc_skill_mastery, reuse_time_for};
 use crate::model::skill::Skill;
-use crate::model::skill::target::OperateType;
 use crate::network::server_packets;
 use crate::scheduler::ms_to_ticks;
 use crate::world::World;
@@ -50,61 +50,57 @@ pub(crate) fn check_skill_reuse(
     false
 }
 
-/// Registers a skill's cooldown (Java `Player.addTimeStamp`), skipped when
-/// trivially short (`> 10` ms, like Java). Shared by `start_casting` and the
-/// `ItemSkills` item handler (immediate-effect items never enter
-/// `start_casting`).
-///
-/// Returns the cooldown in ms, which `MagicSkillUse` carries so the client's
+/// Registers a skill's cooldown, skipped when trivially short (`> 10` ms, like
+/// Java), and returns it in ms. `MagicSkillUse` carries it so the client's
 /// skill bar greys out for as long as the server does.
+///
+/// Skill Mastery (330 for physical skills by STR, 331 for magic by INT, both
+/// raised by Focus Skill Mastery 334) may clear the cooldown altogether, as on
+/// official C4: for ordinary active skills only, not for buffs, toggles or the
+/// skill of an item ([`set_item_skill_reuse`]).
 pub(crate) fn set_skill_reuse(world: &mut World, object_id: i32, skill: &Skill) -> i32 {
-    // Java gates on the **computed** delay (`getReuseTime`), not the raw one,
-    // so a −99 % Super Haste can take a skill under the 10 ms floor and out of
-    // the cooldown map entirely.
-    let mut reuse_delay =
-        crate::game_loop::skills::effects::reuse_time_for(world, object_id, skill);
-    if reuse_delay <= 10 {
-        return reuse_delay;
-    }
-    // `Formulas.calcSkillMastery` — Skill Mastery (330 STR / 331 INT) and
-    // Focus Skill Mastery (334, the rate multiplier). On a proc the cooldown
-    // collapses to 100 ms and the caster is told (G34 S4).
-    //
-    // Java's three exclusions all sit here and all matter: a **static** skill,
-    // one cast from an **item** (`getReferenceItemId() != 0`) and anything that
-    // is not `operateType A1` are never mastered — so it fires on ordinary
-    // active skills only, not on toggles, buffs (A2) or potions.
-    if reuse_delay > 10
-        && skill.magic_type != 2
-        && skill.item_consume_id == 0
-        // `OperateType::Active` collapses A1 and A2, and `is_continuous` is
-        // exactly the A2..A6/DA2..DA5 family — so `Active && !is_continuous`
-        // is A1, which is what Java's `getOperateType() == A1` demands.
-        && skill.operate_type == OperateType::Active
-        && !skill.is_continuous
-        && crate::game_loop::skills::effects::calc_skill_mastery(world, object_id)
+    let reuse_ms = reuse_time_for(world, object_id, skill);
+    if reuse_ms > SHORTEST_REUSE_MS
+        && skill.is_plain_active()
+        && !skill.is_static()
+        && calc_skill_mastery(world, object_id, skill)
     {
-        reuse_delay = 100;
         send_sm_bare_to_player(
             world,
             object_id,
             server_packets::sm_ids::A_SKILL_IS_READY_TO_BE_USED_AGAIN,
         );
+        return 0;
     }
-    let until_tick = world.tick + ms_to_ticks(reuse_delay);
-    // `reuses_mut` attaches the map when it is missing — without it this write
-    // was a silent no-op on an NPC and `npc_cast`'s check, which treats an
-    // absent component as "ready", always passed: NPC skill cooldowns never
-    // applied at all and a mob could re-cast as fast as its AI ticked.
+    register_reuse(world, object_id, skill, reuse_ms);
+    reuse_ms
+}
+
+/// [`set_skill_reuse`] for a skill cast from an item: Skill Mastery does not
+/// apply to it.
+pub(crate) fn set_item_skill_reuse(world: &mut World, object_id: i32, skill: &Skill) -> i32 {
+    let reuse_ms = reuse_time_for(world, object_id, skill);
+    register_reuse(world, object_id, skill, reuse_ms);
+    reuse_ms
+}
+
+/// A cooldown this short is not registered at all.
+const SHORTEST_REUSE_MS: i32 = 10;
+
+fn register_reuse(world: &mut World, object_id: i32, skill: &Skill, reuse_ms: i32) {
+    if reuse_ms <= SHORTEST_REUSE_MS {
+        return;
+    }
+    let until_tick = world.tick + ms_to_ticks(reuse_ms);
+    // Attaches the map when it is missing, as on an NPC.
     if let Some(reuses) = crate::game_loop::helpers::reuses_mut(world, object_id) {
         reuses.0.insert(
             skill.reuse_key(),
             crate::model::SkillReuse {
                 skill_level: skill.level,
                 until_tick,
-                total_ms: reuse_delay,
+                total_ms: reuse_ms,
             },
         );
     }
-    reuse_delay
 }

@@ -23,12 +23,13 @@ fn cure_poison_dispels_matching_poison_debuff() {
     // values: Poison 129 (abnormalType POISON, abnormalLevel 3 @ lvl 1 / 7 @
     // lvl 4, a DamOverTime debuff) and Cure Poison 1012 (DispelBySlot POISON,3).
     let poison = |level: i32, abnormal_level: i32| Skill {
+        charge_consume: 0,
+        damage_directly_to_hp: false,
         self_continuous: false,
         not_broadcastable: false,
         necessary_toggle: false,
         fly: None,
         basic_property: model::skill::BasicProperty::None,
-        soulshot_power_boost: false,
         ignore_shield: false,
         conditions: Vec::new(),
         target_conditions: Vec::new(),
@@ -104,12 +105,13 @@ fn cure_poison_dispels_matching_poison_debuff() {
     world.data.skill_data.insert_for_test(poison(1, 3));
     world.data.skill_data.insert_for_test(poison(4, 7));
     world.data.skill_data.insert_for_test(Skill {
+        charge_consume: 0,
+        damage_directly_to_hp: false,
         self_continuous: false,
         not_broadcastable: false,
         necessary_toggle: false,
         fly: None,
         basic_property: model::skill::BasicProperty::None,
-        soulshot_power_boost: false,
         ignore_shield: false,
         conditions: Vec::new(),
         target_conditions: Vec::new(),
@@ -243,12 +245,13 @@ mod dispel_by_category {
     /// `can_be_dispelled`/`is_debuff`/`effects` per case.
     fn base_skill(id: i32, name: &str) -> Skill {
         Skill {
+            charge_consume: 0,
+            damage_directly_to_hp: false,
             self_continuous: false,
             not_broadcastable: false,
             necessary_toggle: false,
             fly: None,
             basic_property: model::skill::BasicProperty::None,
-            soulshot_power_boost: false,
             ignore_shield: false,
             conditions: Vec::new(),
             target_conditions: Vec::new(),

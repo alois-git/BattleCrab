@@ -54,26 +54,11 @@ fn melee_kill_rewards_and_decay() {
         "combat stance"
     );
 
-    // Expected damage (CT_0 calcPhysDam): 76 · pAtk · 1.2 (behind) / pDef.
+    // Expected damage (aCis): 70 · pAtk · 1.2 (behind) / pDef.
     // Attacker at (0,0), target heading 0 at (30,0) → attacker is BEHIND.
     let p_atk = pcs(&world, 3001).p_atk;
     let p_def = 40.0 * (5.0 + 89.0) / 100.0;
-    let expected = formulas::physical::calc_phys_dam(&formulas::physical::PhysDam {
-        p_atk,
-        defence: p_def,
-        skill_power: None,
-        soulshot_power_boost: false,
-        ss: false,
-        crit: false,
-        position: model::movement::Position::Back,
-        cd: formulas::physical::CritDamage::default(),
-        attack_trait: 1.0,
-        random_mul: 1.0,
-        pvp_dmg: 1.0,
-        skill_power_stat: (1.0, 0.0),
-        attribute: 1.0,
-        pve_dmg: 1.0,
-    });
+    let expected = p_atk * 1.2 * 70.0 / p_def;
     assert!(
         expected > 100.0,
         "sanity: one swing must kill the 100 HP monster ({expected})"

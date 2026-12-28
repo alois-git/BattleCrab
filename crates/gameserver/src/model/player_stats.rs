@@ -368,17 +368,7 @@ impl Player {
             finalize(mods, Stat::CriticalRate, crit_base * dex_bonus * 10.0)
                 .min(caps.max_p_crit_rate),
         );
-        // `MCritRateFinalizer`: no template or weapon base at all — a base of
-        // 1, × WIT bonus × 10 only while a weapon is equipped (a bare-handed
-        // player keeps the 1). `getMCriticalHit` truncates and caps.
-        let m_crit_base = if inventory
-            .paperdoll_item(crate::model::inventory::PaperdollSlot::RHand)
-            .is_some()
-        {
-            wit_bonus * 10.0
-        } else {
-            1.0
-        };
+        let m_crit_base = super::formulas::magic::base_magic_crit_per_mille(wit_bonus);
         combat.m_crit_hit = (finalize(mods, Stat::MagicCriticalRate, m_crit_base) as i32)
             .min(caps.max_m_crit_rate as i32) as f64;
 

@@ -61,7 +61,7 @@ fn human_mystic_lvl1_full_loadout_matches_java_client() {
     assert_eq!(c.p_atk_spd, 383, "atk speed: round(379 · 1.01)");
     assert_eq!(b.speeds.run_spd as i32, 121, "run speed: 120 · 1.01");
     assert_eq!(c.m_def as i32, 54, "m.def");
-    assert_eq!(c.m_crit_hit as i32, 10, "m.critical: 1 · WIT 1 · 10, armed");
+    assert_eq!(c.m_crit_hit as i32, 5, "m.critical: 0.5 % · WIT 1");
     assert_eq!(c.m_atk_spd, 333, "cast speed (333 · WIT 1, robe)");
 
     // --- Now drive the real enter-world refresh tail (expertise + conditioned
@@ -359,7 +359,7 @@ fn archery_passive_raises_bow_attack_range() {
 
 /// G19 `FatalBlowRate`: Assassination (432, real dist data — CT_0 `StatModify
 /// blowRate +20 PER`, unconditioned) raises `Stat::BlowRate`, the caster-side multiplier
-/// `formulas::physical::calc_blow_success` folds into the Backstab/Lethal-Blow-style
+/// `formulas::physical_skill::BlowChance` folds into the Backstab/Lethal-Blow-style
 /// landing roll. Before this slice `Stat::BlowRate` didn't exist and the
 /// formula had no term for it at all — the skill was a passive that did
 /// nothing. Checked at the `StatModifiers` level (the formula's own boundary

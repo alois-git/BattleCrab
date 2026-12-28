@@ -437,6 +437,7 @@ fn drop_while_casting_a_known_skill_is_refused_by_name() {
             launched: false,
             cancel_ms: 0,
             cool_ms: 0,
+            ..Default::default()
         }),
     );
     let ground_oid = world.next_npc_object_id;

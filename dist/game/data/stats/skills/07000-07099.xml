@@ -106,6 +106,9 @@
 		<effectRange>900</effectRange>
 		<hitTime>2500</hitTime>
 		<isMagic>1</isMagic> <!-- Magic Skill -->
+		<magicLevel>
+			<value level="13">74</value>
+		</magicLevel>
 		<mpConsume>265</mpConsume>
 		<reuseDelay>20000</reuseDelay>
 	</skill>
@@ -125,6 +128,9 @@
 		<isDebuff>true</isDebuff>
 		<isMagic>1</isMagic> <!-- Magic Skill -->
 		<lvlBonusRate>1</lvlBonusRate>
+		<magicLevel>
+			<value level="4">74</value>
+		</magicLevel>
 		<mpConsume>153</mpConsume>
 		<reuseDelay>20000</reuseDelay>
 	</skill>

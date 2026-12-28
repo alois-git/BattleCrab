@@ -88,32 +88,25 @@ pub(super) fn build(cx: &Cx<'_>) -> Option<Vec<skill::effects::SkillEffect>> {
             critical: value_at(params, "critical", level) == Some("true"),
             critical_limit: param("criticalLimit").unwrap_or(0.0),
         }],
-        // Vampiric Touch/Claw: magic damage + self-heal of
-        // `percentage`% of the drained HP.
-        "HpDrain" => vec![skill::effects::SkillEffect::HpDrain {
-            power: param("power").unwrap_or(0.0),
-            percentage: param("percentage").unwrap_or(0.0),
-        }],
-        // Dagger blows (calcBlowDamage). FatalBlow/Backstab roll
-        // `criticalChance` (default 0) to double; SoulBlow doesn't
-        // (its charged-soul boost is unmodeled → ×1). Backstab also
-        // requires flanking. Their `Lethal` sibling effect is a
-        // separate `<effect>` block, parsed in its own arm below.
+        // Dagger blows. FatalBlow/Backstab roll `criticalChance` (default 0) to
+        // double; SoulBlow doesn't (its charged-soul boost is unmodeled → ×1).
+        // Their `Lethal` sibling effect is a separate `<effect>` block, parsed
+        // in its own arm below.
         "FatalBlow" => vec![skill::effects::SkillEffect::Blow {
             power: param("power").unwrap_or(0.0),
-            blow_chance: param("chanceBoost").unwrap_or(0.0),
+            chance_bonus: param("chanceBoost").unwrap_or(0.0),
             critical_chance: Some(param("criticalChance").unwrap_or(0.0)),
             backstab: false,
         }],
         "Backstab" => vec![skill::effects::SkillEffect::Blow {
             power: param("power").unwrap_or(0.0),
-            blow_chance: param("chanceBoost").unwrap_or(0.0),
+            chance_bonus: param("chanceBoost").unwrap_or(0.0),
             critical_chance: Some(param("criticalChance").unwrap_or(0.0)),
             backstab: true,
         }],
         "SoulBlow" => vec![skill::effects::SkillEffect::Blow {
             power: param("power").unwrap_or(0.0),
-            blow_chance: param("chanceBoost").unwrap_or(0.0),
+            chance_bonus: param("chanceBoost").unwrap_or(0.0),
             critical_chance: None,
             backstab: false,
         }],
@@ -139,7 +132,7 @@ pub(super) fn build(cx: &Cx<'_>) -> Option<Vec<skill::effects::SkillEffect>> {
         // NPE in Java's own handler (`getActingPlayer()` is
         // null for an NPC). Verified 2026-08-06. (The
         // `FatalBlow`/`Backstab` blow skills parse to their own
-        // `SkillEffect::Blow` above — `calcBlowDamage` is
+        // `SkillEffect::Blow` above — `calc_blow_damage` is
         // ported.)
         // Java's `criticalChance` default here is **0**, not
         // `PhysicalAttack`'s 10, and it has no
@@ -163,26 +156,12 @@ pub(super) fn build(cx: &Cx<'_>) -> Option<Vec<skill::effects::SkillEffect>> {
                     == Some("true"),
             }]
         }
-        // Double Sonic Slash (5), Sonic Blaster (6), Force Burst
-        // (17), …: `chargeConsume` is a *skill-level* tag (a
-        // sibling of `<targetType>`), not a child of the
-        // `<effect name="EnergyAttack">` element itself — Java's
-        // effect constructors read the skill's whole merged param
-        // set, so it reaches `_chargeConsume` the same way. Without
-        // this arm the effect fell through to `EFFECT_REGISTRY`,
-        // wasn't found, and every Force-spend attack did nothing.
         "EnergyAttack" => vec![skill::effects::SkillEffect::EnergyAttack {
             power: param("power").unwrap_or(0.0),
             critical_chance: param("criticalChance").unwrap_or(10.0),
             p_def_mod: param("pDefMod").unwrap_or(1.0),
-            charge_consume: value_at(values, "chargeConsume", level)
-                .and_then(|v| v.parse().ok())
-                .unwrap_or(0),
             ignore_shield_defence: value_at(params, "ignoreShieldDefence", level) == Some("true"),
         }],
-        "DeathLink" => param("power")
-            .map(|power| vec![skill::effects::SkillEffect::DeathLink { power }])
-            .unwrap_or_default(),
         _ => return None,
     })
 }

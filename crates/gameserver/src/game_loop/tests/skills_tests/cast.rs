@@ -298,13 +298,5 @@ fn a_charged_spiritshot_shortens_the_cast() {
     };
     let plain = total(false);
     let charged = total(true);
-    let expected = ((0.6 * plain as f64) as i32).max(if skill.hit_time + skill.cool_time > 550 {
-        550
-    } else {
-        0
-    });
-    assert_eq!(
-        charged, expected,
-        "a charged spiritshot casts in 60 % ({plain} → {charged})"
-    );
+    assert_eq!(charged, (f64::from(plain) / 1.4).round() as i32);
 }

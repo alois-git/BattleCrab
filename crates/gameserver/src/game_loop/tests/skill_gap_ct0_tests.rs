@@ -11,7 +11,7 @@ use crate::model::components::stats::StatModifiers;
 use crate::model::skill::condition::SkillCondition;
 use crate::model::skill::effects::SkillEffect;
 use crate::model::skill::target::AffectScope;
-use crate::model::stats::{Element, Stat};
+use crate::model::stats::{BaseStat, Element, Stat};
 use crate::network::server_packets::sm_ids;
 
 const CID: u32 = 1;
@@ -84,10 +84,16 @@ fn real_dist_ct0_handlers_parse() {
     assert_eq!(stat_of(316, Stat::ShieldDefenceAngle), Some(360.0));
     assert_eq!(stat_of(143, Stat::MaxCubic), Some(2.0));
     assert!(stat_of(1325, Stat::ReduceDeathPenaltyByRaid).is_some());
-    // CT_0 writes `skillCritical 2` on both Skill Masteries, which
-    // `calcSkillMastery` maps to no stat: the skill is inert in CT_0.
-    assert_eq!(stat_of(330, Stat::SkillMastery), None);
-    assert_eq!(stat_of(331, Stat::SkillMastery), None);
+    // Skill Mastery works by STR for fighters and by INT for mages, as on
+    // official C4. In CT_0 both are inert.
+    assert_eq!(
+        stat_of(330, Stat::SkillMastery),
+        Some(f64::from(BaseStat::Str as i32))
+    );
+    assert_eq!(
+        stat_of(331, Stat::SkillMastery),
+        Some(f64::from(BaseStat::Int as i32))
+    );
     assert!(stat_of(334, Stat::SkillMasteryRate).is_some());
 }
 

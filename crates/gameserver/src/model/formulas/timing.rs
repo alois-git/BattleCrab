@@ -1,66 +1,64 @@
-//! Cast and attack timing (CT_0): `SkillCaster.calcSkillTiming`,
-//! `Formulas.calcAtkSpd`, and the swing/hit intervals.
+//! Cast times (official C4) and the swing/hit intervals of an attack (CT_0).
 
 use crate::data::item_data::kinds::WeaponType;
 use crate::model::components::stats::CombatStats;
 use crate::model::skill::Skill;
 
-/// CT_0 `Formulas.calcAtkSpd` — a time scaled by the caster's speed: magic
-/// by `getMAtkSpd()` against 333, everything else by `getPAtkSpd()` against
-/// 300.
-pub fn calc_atk_spd(combat: &CombatStats, skill: &Skill, skill_time: f64) -> i32 {
-    if skill.magic_type == 1 {
-        ((skill_time / combat.m_atk_spd.max(1) as f64) * 333.0) as i32
-    } else {
-        ((skill_time / combat.p_atk_spd.max(1) as f64) * 300.0) as i32
-    }
-}
+/// Attack and casting speed at which a skill takes exactly its nominal time.
+const REFERENCE_SPEED: f64 = 333.0;
 
-/// CT_0 `SkillCaster.calcSkillTiming` → `(hit_ms, cancel_ms, cool_ms)`:
+/// A charged spiritshot makes a magic skill 40 % faster.
+const SPIRITSHOT_SPEED_FACTOR: f64 = 1.4;
+
+/// The last part of every cast, after the skill has been launched: it can no
+/// longer be interrupted, and its effect lands at the end.
+const SHORTEST_CANCEL_WINDOW_MS: i32 = 500;
+
+/// How long a skill takes, as official C4 computes it (`CSkillAction2`):
+/// `(launch_ms, cancel_ms, cool_ms)`. The effect lands after
+/// `launch_ms + cancel_ms`, which is also the time shown to the client.
 ///
-/// ```java
-/// int skillTime = skill.getHitTime();
-/// if (!skill.isChanneling() || (skill.getChannelingSkillId() == 0)) {
-///     if (!skill.isStatic()) skillTime = Formulas.calcAtkSpd(creature, skill, skillTime);
-///     if (skill.isMagic() && (spiritshot || blessed spiritshot charged)) skillTime = (int) (0.6 * skillTime);
-/// }
-/// if (skill.isMagic() && ((hitTime + coolTime) > 550) && (skillTime < 550)) skillTime = 550;
-/// else if (!skill.isStatic() && ((hitTime + coolTime) >= 500) && (skillTime < 500)) skillTime = 500;
-/// _hitTime = Math.max(skillTime - 400, 0);
-/// _cancelTime = Math.min(skillTime, 400);
-/// _coolTime = Formulas.calcAtkSpd(creature, skill, skill.getCoolTime());
-/// ```
+/// Magic skills use casting speed, faster by 40 % with a spiritshot, and the
+/// others attack speed; static skills keep their time. Example: a 4 s nuke at
+/// casting speed 333 takes 4 s, or 2.86 s with a spiritshot.
 ///
-/// The client is shown `hit + cancel` — the whole cast. Shared by players
-/// and NPCs: both read their finalized speeds.
+/// Differs from CT_0, which measures physical skills against 300, cuts only
+/// the hit time to 60 % for a spiritshot and has a window of 400 ms. A skill
+/// without hit and cool time stays instant, and a channeled skill keeps its
+/// time because its ticks have their own clock.
 pub fn calc_cast_times(
     combat: &CombatStats,
     skill: &Skill,
     spiritshot_charged: bool,
 ) -> (i32, i32, i32) {
-    let is_magic = skill.magic_type == 1;
-    let is_static = skill.magic_type == 2;
-    let channeling = skill.operate_type == crate::model::skill::target::OperateType::Channeling
+    if skill.hit_time <= 0 && skill.cool_time <= 0 {
+        return (0, 0, 0);
+    }
+    let speed_factor = match skill.magic_type {
+        1 => {
+            let shot_factor = if spiritshot_charged {
+                SPIRITSHOT_SPEED_FACTOR
+            } else {
+                1.0
+            };
+            f64::from(combat.m_atk_spd.max(1)) / REFERENCE_SPEED * shot_factor
+        }
+        2 => 1.0,
+        _ => f64::from(combat.p_atk_spd.max(1)) / REFERENCE_SPEED,
+    };
+    let scaled_ms = |nominal_ms: i32| (f64::from(nominal_ms) / speed_factor).round() as i32;
+
+    let is_channeled = skill.operate_type == crate::model::skill::target::OperateType::Channeling
         && skill.channeling_skill_id != 0;
-    let mut skill_time = skill.hit_time;
-    if !channeling {
-        if !is_static {
-            skill_time = calc_atk_spd(combat, skill, skill_time as f64);
-        }
-        if is_magic && spiritshot_charged {
-            skill_time = (0.6 * skill_time as f64) as i32;
-        }
-    }
-    let base_total = skill.hit_time + skill.cool_time;
-    if is_magic && base_total > 550 && skill_time < 550 {
-        skill_time = 550;
-    } else if !is_static && base_total >= 500 && skill_time < 500 {
-        skill_time = 500;
-    }
-    let hit = (skill_time - 400).max(0);
-    let cancel = skill_time.min(400);
-    let cool = calc_atk_spd(combat, skill, skill.cool_time as f64);
-    (hit, cancel, cool)
+    let total_ms = if is_channeled {
+        skill.hit_time
+    } else {
+        scaled_ms(skill.hit_time)
+    };
+    let cancel_ms =
+        scaled_ms((skill.hit_cancel_time * 1000.0) as i32).max(SHORTEST_CANCEL_WINDOW_MS);
+    let launch_ms = (total_ms - cancel_ms).max(0);
+    (launch_ms, cancel_ms, scaled_ms(skill.cool_time))
 }
 
 /// `Formulas.calculateTimeBetweenAttacks`: full swing period in ms.
@@ -127,7 +125,7 @@ mod tests {
     fn cast_times_scale_by_speed_and_floor() {
         let combat = CombatStats {
             m_atk_spd: 333,
-            p_atk_spd: 300,
+            p_atk_spd: 333,
             ..Default::default()
         };
         let mut skill = Skill {
@@ -136,18 +134,31 @@ mod tests {
             cool_time: 0,
             ..Default::default()
         };
-        // Base speed: `(4000 / 333) · 333` is 3999.99…, truncated to 3999.
-        assert_eq!(calc_cast_times(&combat, &skill, false), (3599, 400, 0));
-        // Spiritshot: ×0.6 → 2399.
-        assert_eq!(calc_cast_times(&combat, &skill, true), (1999, 400, 0));
-        // Fast cast floors at 550 for a magic skill.
+        assert_eq!(calc_cast_times(&combat, &skill, false), (3500, 500, 0));
+        assert_eq!(calc_cast_times(&combat, &skill, true), (2357, 500, 0));
+        // The effect never lands before the 500 ms of the cancel window.
         let fast = CombatStats {
             m_atk_spd: 3330,
             ..combat
         };
-        assert_eq!(calc_cast_times(&fast, &skill, false), (150, 400, 0));
+        assert_eq!(calc_cast_times(&fast, &skill, false), (0, 500, 0));
         // Static skills keep their time.
         skill.magic_type = 2;
-        assert_eq!(calc_cast_times(&fast, &skill, false), (3600, 400, 0));
+        assert_eq!(calc_cast_times(&fast, &skill, false), (3500, 500, 0));
+        // Physical skills, their cool time included, follow the attack speed.
+        skill.magic_type = 0;
+        skill.cool_time = 1000;
+        let twice_as_fast = CombatStats {
+            p_atk_spd: 666,
+            ..combat
+        };
+        assert_eq!(
+            calc_cast_times(&twice_as_fast, &skill, true),
+            (1500, 500, 500)
+        );
+        // Nothing to wait for.
+        skill.hit_time = 0;
+        skill.cool_time = 0;
+        assert_eq!(calc_cast_times(&combat, &skill, false), (0, 0, 0));
     }
 }

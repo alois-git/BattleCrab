@@ -4,7 +4,8 @@
 use super::*;
 use crate::data::cubic_data::{CubicSkill, CubicTargetType, CubicTemplate};
 use crate::game_loop::servitor::summon_servitor;
-use crate::game_loop::skills::cubic::{handle_cubic_action, summon_cubic};
+use crate::game_loop::skills::cubic::summon_cubic;
+use crate::model::skill::effects::CubicChances;
 use crate::model::skill::effects::SkillEffect;
 
 const HOLDER: i32 = 7301;
@@ -160,31 +161,30 @@ fn a_cubic_does_not_heal_a_cursed_weapon_holder() {
             duration: 900,
             delay: 10,
             max_count: 30,
-            power: 100.0,
-            target_type: CubicTargetType::Target,
+            power: 0.0,
+            target_type: CubicTargetType::Heal,
             skills: vec![CubicSkill {
                 skill_id: 4051,
                 skill_level: 1,
-                success_rate: 100,
-                trigger_rate: 100,
-                can_use_on_static_objects: true,
-                target_type: None,
             }],
-            hp_condition: None,
-            range: Some(1000),
-            health_percent: None,
         });
         pvp_flag(&mut world, HOLDER);
-        summon_cubic(&mut world, OTHER, 3, 1);
-        let target = world.objects.get_component_mut::<TargetRef>(&OTHER);
-        target.unwrap().0 = Some(HOLDER);
+        make_party(
+            &mut world,
+            &[OTHER, HOLDER],
+            crate::model::party::LootRule::FindersKeepers,
+        );
+        let always = CubicChances {
+            attack: 0,
+            heal: [100; 3],
+        };
+        summon_cubic(&mut world, OTHER, 3, 1, always);
         if is_cursed {
             hold_cursed_weapon(&mut world, HOLDER);
         }
         let vitals = world.objects.get_component_mut::<Vitals>(&HOLDER).unwrap();
         vitals.cur_hp = 500.0;
-        world.force_rolls([0; 8]);
-        handle_cubic_action(&mut world, OTHER, 3);
+        advance_ticks(&mut world, 100);
         cp_and_hp(&world, HOLDER).1 > 500.0
     };
     assert!(healed_by_cubic(false));

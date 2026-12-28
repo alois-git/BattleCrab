@@ -4,8 +4,8 @@
 use super::*;
 
 /// G34 S4 sub-slice 6 — `SkillMastery` (330 STR / 331 INT) + `SkillMasteryRate`
-/// (Focus Skill Mastery 334): a chance for a cast's cooldown to collapse to
-/// 100 ms, announced with "A skill is ready to be used again".
+/// (Focus Skill Mastery 334): a chance for a skill to be ready again at once,
+/// announced with "A skill is ready to be used again".
 ///
 /// The stat stores the **`BaseStat` ordinal**, not a magnitude, and Java's enum
 /// order (`STR, INT, DEX, …`) differs from this port's (`Str, Dex, Con, Int, …`)
@@ -40,9 +40,8 @@ fn skill_mastery_collapses_the_cooldown_and_reads_the_right_base_stat() {
         int_chance > dex_chance + 2.0,
         "the fixture has to separate the two stats: INT {int_chance}, DEX {dex_chance}"
     );
-    // CT_0 `calcSkillMastery` draws `Rnd.get(100)`: force the whole percent
-    // midway between the two chances.
-    let roll = ((int_chance + dex_chance) / 2.0) as i32;
+    // The roll is in hundredths of a percent; force the middle of the two.
+    let roll = ((int_chance + dex_chance) / 2.0 * 100.0) as i32;
 
     let mastery_fires = |world: &mut World, stat: BaseStat| {
         let mut mods = world
@@ -55,7 +54,7 @@ fn skill_mastery_collapses_the_cooldown_and_reads_the_right_base_stat() {
         world.objects.add_components(&CASTER, mods);
         world.clear_forced_rolls();
         world.force_roll(roll);
-        effects::calc_skill_mastery(world, CASTER)
+        effects::calc_skill_mastery(world, CASTER, &physical_skill())
     };
 
     assert!(
@@ -78,7 +77,7 @@ fn skill_mastery_collapses_the_cooldown_and_reads_the_right_base_stat() {
     world.clear_forced_rolls();
     world.force_roll(0);
     assert!(
-        !effects::calc_skill_mastery(&mut world, CASTER),
+        !effects::calc_skill_mastery(&mut world, CASTER, &physical_skill()),
         "Java's `getAdd(SKILL_MASTERY, -1) == -1` bail"
     );
 }
@@ -159,15 +158,10 @@ fn a_continuous_skill_rolls_to_land_even_when_its_effect_point_is_not_negative()
     );
 }
 
-/// CT_0 `calcSkillMastery` draws a **whole percent**:
-///
-/// ```java
-/// return (Rnd.get(100) < (chance * ClassBalanceConfig.SKILL_MASTERY_CHANCE_MULTIPLIERS[…]));
-/// ```
-///
-/// so a 30.5 % chance procs on a roll of 30 and not on 31.
+/// As on official C4 the chance is not rounded to a whole percent, and a spell
+/// has half the chance of a physical skill.
 #[test]
-fn skill_mastery_draws_a_whole_percent() {
+fn skill_mastery_is_half_as_likely_for_a_spell() {
     use crate::model::components::stats::StatModifiers;
     use crate::model::stats::{BaseStat, Stat};
 
@@ -186,14 +180,61 @@ fn skill_mastery_draws_a_whole_percent() {
     mods.mul.insert(Stat::SkillMasteryRate, 30.5);
     world.objects.add_components(&CASTER, mods);
 
-    for (forced, expected) in [(30, true), (31, false)] {
+    let spell = Skill {
+        magic_type: 1,
+        ..Default::default()
+    };
+    for (skill, forced, expected) in [
+        (physical_skill(), 3_049, true),
+        (physical_skill(), 3_050, false),
+        (spell.clone(), 1_524, true),
+        (spell, 1_525, false),
+    ] {
         world.clear_forced_rolls();
         world.force_roll(forced);
         assert_eq!(
-            effects::calc_skill_mastery(&mut world, CASTER),
+            effects::calc_skill_mastery(&mut world, CASTER, &skill),
             expected,
-            "roll {forced} against 30.5 %"
+            "roll {forced}, magic type {}",
+            skill.magic_type
         );
+    }
+}
+
+fn physical_skill() -> Skill {
+    Skill::default()
+}
+
+/// Skill Mastery through the real data: 330 works off STR, 331 off INT, and a
+/// lucky attack skill has no reuse at all.
+#[test]
+fn a_mastered_attack_skill_is_ready_again_at_once() {
+    use crate::model::components::stats::StatModifiers;
+    use crate::model::stats::{BaseStat, Stat};
+    for (passive, stat) in [(330, BaseStat::Str), (331, BaseStat::Int)] {
+        let (mut world, _db, _l) = combat_test_world();
+        let _out = ingame_caster(&mut world, CID, CASTER, 0, 0);
+        let mastery = dist::skills().get(passive, 1).unwrap().clone();
+        learn_skill(&mut world, CASTER, &mastery);
+        crate::game_loop::stats::passive_skills::recompute_conditioned_passives(&mut world, CASTER);
+        let granted = world
+            .objects
+            .get_component::<StatModifiers>(&CASTER)
+            .and_then(|m| m.add.get(&Stat::SkillMastery).copied());
+        assert_eq!(granted, Some(stat as i32 as f64), "skill {passive}");
+
+        let nuke = dist::skills().get(1177, 1).unwrap().clone();
+        for (roll, is_ready) in [(0, true), (9_999, false)] {
+            world.objects.remove_component::<Reuses>(&CASTER);
+            world.clear_forced_rolls();
+            world.force_roll(roll);
+            crate::game_loop::skills::cast::set_skill_reuse(&mut world, CASTER, &nuke);
+            let has_reuse = world
+                .objects
+                .get_component::<Reuses>(&CASTER)
+                .is_some_and(|reuse| !reuse.0.is_empty());
+            assert_eq!(!has_reuse, is_ready, "roll {roll}");
+        }
     }
 }
 
@@ -273,10 +314,9 @@ fn skill_mastery_doubles_a_buffs_duration() {
     mods.mul.insert(Stat::SkillMasteryRate, 50.0);
     world.objects.add_components(&CASTER, mods);
 
-    // Forced rolls read as `v / 10_000` percent (see `calcSkillMastery`), so
-    // 90 % loses against the fixture's 50 % chance and 0 % wins.
+    // The buff is magic: half of 50 %. A roll of 90 % loses, 0 % wins.
     world.clear_forced_rolls();
-    world.force_roll(900_000);
+    world.force_roll(9_000);
     assert_eq!(
         duration(&mut world),
         12_000,

@@ -65,12 +65,12 @@ pub(crate) use control::{
 };
 #[cfg(test)]
 pub(crate) use creature::creature_level_for_test;
-pub(crate) use creature::{creature_level, creature_name};
+pub(crate) use creature::{creature_level, creature_name, credited_creature};
 pub(crate) use damage::{
-    SkillHit, apply_buff_to_npc, apply_skill_damage, attribute_mod, attribute_mod_no_skill,
+    PhysSkillHit, SkillHit, apply_buff_to_npc, apply_skill_damage, attribute_mod, attribute_mod_no_skill,
     broadcast_vitals, caster_m_atk, dot_interval_ticks, dot_tick_damage,
-    physical_attack, recompute_max_vitals, recompute_npc_buffed_stats, refresh_summon_info,
-    schedule_dam_over_time, target_m_def, target_p_def,
+    phys_skill_damage, physical_attack, recompute_max_vitals, recompute_npc_buffed_stats, refresh_summon_info,
+    schedule_dam_over_time, soulshot_multiplier, target_m_def, target_p_def,
 };
 pub(crate) use dispel::{
     dispel_all, dispel_by_category, dispel_by_slot_myself, dispel_succeeds, remove_all_effects,
@@ -84,9 +84,9 @@ pub(crate) use summoning::{betray, summon_npc};
 pub(crate) use summoning::{call_party, call_pc, call_pc_player, teleport_to_target};
 pub(crate) use support::send_sm;
 pub(crate) use support::{
-    broadcast_social_action, change_appearance, focus_momentum, give_item, give_item_random,
-    give_sp, grant_and_notify, open_recipe_book, random_damage_multiplier_of, roll_magic_failure,
-    roll_magic_success, send_system_message_to_clan,
+    ResistedSpell, broadcast_social_action, change_appearance, focus_momentum, give_item,
+    give_item_random, give_sp, grant_and_notify, open_recipe_book, random_damage_multiplier_of,
+    roll_magic_resist, roll_magic_success, send_system_message_to_clan,
 };
 pub(crate) use ticks::{
     expire_active_buffs, expire_buffs_where, handle_buff_expire, handle_dam_over_time_tick,
@@ -175,15 +175,14 @@ fn skill_evasion_dodges(
     true
 }
 
-/// `Formulas.calcSkillMastery` — the proc that collapses a skill's cooldown to
-/// 100 ms (Skill Mastery 330 / 331, Focus Skill Mastery 334).
+/// Rolls the caster's Skill Mastery (330 / 331) for one skill, as official C4
+/// does: the chance in percent is the bonus of the mastery's base stat, halved
+/// for a magic skill. Example: STR bonus 1.3 gives 1.3 %, and 14.3 % while
+/// Focus Skill Mastery (334) multiplies it by 11.
 ///
-/// `Stat.SKILL_MASTERY` holds the **ordinal of the `BaseStat`** that drives the
-/// chance, not a magnitude, and absent (`-1`) means no mastery. The chance is
-/// that stat's bonus times `SKILL_MASTERY_RATE`; Java then multiplies by a
-/// per-class `Config.SKILL_MASTERY_CHANCE_MULTIPLIERS` table that defaults to
-/// `1f` and which this dist does not populate, so it is left out.
-pub(crate) fn calc_skill_mastery(world: &mut World, caster_oid: i32) -> bool {
+/// `Stat::SkillMastery` holds the ordinal of that base stat, not an amount;
+/// without it there is no roll.
+pub(crate) fn calc_skill_mastery(world: &mut World, caster_oid: i32, skill: &Skill) -> bool {
     use crate::model::stats::{BaseStat, Stat};
     let Some(mods) = world.objects.get_component::<StatModifiers>(&caster_oid) else {
         return false;
@@ -216,10 +215,9 @@ pub(crate) fn calc_skill_mastery(world: &mut World, caster_oid: i32) -> bool {
     else {
         return false;
     };
-    let chance = world.data.stat_bonus.bonus(base_stat, base) * rate;
-    // CT_0: `Rnd.get(100) < chance · SKILL_MASTERY_CHANCE_MULTIPLIERS[class]`
-    // (an integer draw; the class multipliers default to 1).
-    (world.roll(100) as f64) < chance
+    let magic_factor = if skill.magic_type == 1 { 0.5 } else { 1.0 };
+    let chance_percent = world.data.stat_bonus.bonus(base_stat, base) * rate * magic_factor;
+    f64::from(world.roll(10_000)) / 100.0 < chance_percent
 }
 
 /// Java `CreatureStat.getMaxRecoverableHp()` / `getMaxRecoverableCp()` —
@@ -243,41 +241,26 @@ pub(crate) fn max_recoverable(
         .unwrap_or(base)
 }
 
-/// Java's ten-minute Force decay: `restartChargeTask` on every gain or partial
-/// spend, `stopChargeTask` when the pool empties, `ResetChargesTask` clearing
-/// it when the timer runs out.
-///
-/// Arming and the stale check both live here so the two halves cannot drift.
-pub(crate) fn arm_charge_decay(world: &mut World, player_oid: i32) {
-    /// `ThreadPool.schedule(new ResetChargesTask(this), 600000)`.
-    const CHARGE_DECAY_TICKS: u64 = 6_000;
+/// Starts the ten minutes after which the Force charges are lost. As on official
+/// C4 they run from the **first** charge: gaining more does not restart them.
+pub(crate) fn start_charge_expiry(world: &mut World, player_oid: i32) {
+    const CHARGE_LIFETIME_TICKS: u64 = 6_000;
 
-    let Some(seq) = world
+    let Some(p) = world
         .objects
         .get_component_mut::<crate::model::Player>(&player_oid)
-        .map(|p| {
-            p.charges_seq = p.charges_seq.wrapping_add(1);
-            p.charges_seq
-        })
     else {
         return;
     };
-    // The bump alone is `stopChargeTask`: an emptied pool invalidates the
-    // pending task and arms nothing, so nothing fires.
-    if world
-        .objects
-        .get_component::<crate::model::Player>(&player_oid)
-        .is_none_or(|p| p.charges <= 0)
-    {
-        return;
-    }
+    p.charges_seq = p.charges_seq.wrapping_add(1);
+    let seq = p.charges_seq;
     world.scheduler.schedule(
-        world.tick + CHARGE_DECAY_TICKS,
+        world.tick + CHARGE_LIFETIME_TICKS,
         ScheduledTask::ResetCharges { player_oid, seq },
     );
 }
 
-/// Empties the Force pool and cancels its decay timer.
+/// Empties the Force pool.
 pub(crate) fn clear_charges(world: &mut World, player_oid: i32) {
     if let Some(p) = world
         .objects
@@ -285,7 +268,30 @@ pub(crate) fn clear_charges(world: &mut World, player_oid: i32) {
     {
         p.charges = 0;
     }
-    arm_charge_decay(world, player_oid);
+}
+
+/// Takes the Force charges a finished cast costs: the skill's `charge_consume`,
+/// or every charge for a charge attack without one (Sonic Storm 7, Sonic Buster
+/// 9, Force Burst 17, Force Storm 35).
+pub(crate) fn spend_skill_charges(world: &mut World, caster_oid: i32, skill: &Skill) {
+    let spends_every_charge = skill.charge_consume <= 0 && skill.is_energy_attack();
+    if !spends_every_charge && skill.charge_consume <= 0 {
+        return;
+    }
+    let Some(p) = world
+        .objects
+        .get_component_mut::<crate::model::Player>(&caster_oid)
+    else {
+        return;
+    };
+    p.charges = if spends_every_charge {
+        0
+    } else {
+        (p.charges - skill.charge_consume).max(0)
+    };
+    if let Some(client_id) = client_for_player(world, caster_oid) {
+        crate::game_loop::helpers::send_etc_status_update(world, client_id, caster_oid);
+    }
 }
 
 /// `ResetChargesTask.run` — `clearCharges()` plus the `EtcStatusUpdate` that
@@ -294,7 +300,7 @@ pub(crate) fn reset_charges(world: &mut World, player_oid: i32, seq: u64) {
     let stale = world
         .objects
         .get_component::<crate::model::Player>(&player_oid)
-        .is_none_or(|p| p.charges_seq != seq);
+        .is_none_or(|p| p.charges_seq != seq || p.charges <= 0);
     if stale {
         return;
     }
@@ -436,8 +442,8 @@ pub(crate) fn apply_effect_part(
                     );
                 }
             }
-            SkillEffect::SummonCubic { cubic_id, cubic_level } => {
-                crate::game_loop::skills::cubic::summon_cubic(world, target_oid, *cubic_id, *cubic_level);
+            SkillEffect::SummonCubic { cubic_id, cubic_level, chances } => {
+                crate::game_loop::skills::cubic::summon_cubic(world, target_oid, *cubic_id, *cubic_level, *chances);
             }
             SkillEffect::SummonNpc { npc_id, npc_count, despawn_delay } => {
                 summon_npc(world, target_oid, skill, *npc_id, *npc_count, *despawn_delay);
@@ -645,7 +651,7 @@ pub(crate) fn apply_effect_part(
             SkillEffect::CallParty => {
                 call_party(world, caster_oid);
             }
-            SkillEffect::Blow { power, blow_chance, critical_chance, backstab } => instant::blow(world, &ctx, skill, *power, *blow_chance, *critical_chance, *backstab),
+            SkillEffect::Blow { power, chance_bonus, critical_chance, backstab } => instant::blow(world, &ctx, skill, *power, *chance_bonus, *critical_chance, *backstab),
             SkillEffect::Lethal { full_lethal, half_lethal } => instant::lethal(world, &ctx, skill, *full_lethal, *half_lethal),
             SkillEffect::HpDrain { power, percentage } => instant::hp_drain(world, &ctx, skill, *power, *percentage),
             // `CpHealPercent.instant` — a share of the target's **max CP**,
@@ -680,7 +686,7 @@ pub(crate) fn apply_effect_part(
             SkillEffect::FocusMomentum { amount, max_charges } => {
                 focus_momentum(world, target_oid, *amount, *max_charges);
             }
-            SkillEffect::EnergyAttack { power, critical_chance, p_def_mod, charge_consume, ignore_shield_defence } => instant::energy_attack(world, &ctx, skill, *power, *critical_chance, *p_def_mod, *charge_consume, *ignore_shield_defence),
+            SkillEffect::EnergyAttack { power, critical_chance, p_def_mod, ignore_shield_defence } => instant::energy_attack(world, &ctx, skill, *power, *critical_chance, *p_def_mod, *ignore_shield_defence),
             SkillEffect::GiveItem { item_id, item_count, item_enchant_level } => {
                 give_item(world, target_oid, *item_id, *item_count, *item_enchant_level);
             }
@@ -1015,26 +1021,9 @@ pub(crate) fn apply_effect_part(
         if skill.effects.iter().any(|e| matches!(e, SkillEffect::ClanGate)) {
             ct0::tell_clan_that_the_gate_is_open(world, target_oid);
         }
-        share_with_servitor(world, caster_oid, target_oid, skill);
     }
 }
 
-/// Java `Skill.applyEffects`' **buff-sharing** branch: a continuous, non-debuff
-/// buff that lands on a player is re-applied to each of their servitors.
-///
-/// The guard is Java's, clause for clause: `_isSharedWithSummon && effected
-/// .isPlayer() && effected.hasServitors() && addContinuousEffects &&
-/// isContinuous() && !_isDebuff` (CT_0 has no transformation clause). `addContinuousEffects`
-/// is the caller's `apply_continuous_effects` return — sharing only follows a
-/// buff that actually landed, so a resisted one is not shared either.
-///
-/// **A pet is not a servitor here.** Java reads `getServitors()`, and `_pet` is
-/// a separate field, so a wolf/hatchling receives nothing — only skill-summoned
-/// servitors do. This port carries `ServitorOf` on pets too (they share the
-/// owner/follow/AI relationship), which makes `servitor_of` — the `SummonRef
-/// .servitor` link, pet excluded — the correct query rather than a component
-/// scan that would sweep the pet in.
-///
 /// `SetSkill.instant` — `effected.getActingPlayer().addSkill(skill, true)`.
 ///
 /// Java's `addSkill(skill, store = true)` writes the skill to the character and
@@ -1167,25 +1156,6 @@ fn castle_escape(world: &mut World, player_oid: i32) -> Option<(i32, i32, i32)> 
         .castle_restart_points
         .get(&castle_id)?
         .pick(karma > 0, pick)
-}
-
-/// The recursion terminates: the servitor is an NPC, so the re-applied cast
-/// fails this function's `isPlayer()` clause and shares no further.
-fn share_with_servitor(world: &mut World, caster_oid: i32, target_oid: i32, skill: &Skill) {
-    if !skill.shared_with_summon || skill.is_debuff || !skill.is_continuous {
-        return;
-    }
-    // `effected.isPlayer()`: only a buff landing on a *player* shares onward.
-    if !world
-        .objects
-        .has_component::<crate::model::Player>(&target_oid)
-    {
-        return;
-    }
-    let Some(servitor) = crate::game_loop::servitor::servitor_of(world, target_oid) else {
-        return;
-    };
-    apply_skill_effects(world, caster_oid, servitor, skill);
 }
 
 /// Java's `BlockChat`/`BlockParty`/`BlockAction` `onStart`: a punishment with

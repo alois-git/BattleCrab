@@ -792,7 +792,7 @@
 					<value level="30">3109</value>
 					<value level="31">3196</value>
 				</power>
-				<criticalChance>15</criticalChance>
+				<criticalChance>20</criticalChance>
 			</effect>
 			<effect name="EnergyDamage" fromLevel="31" toLevel="31" fromSubLevel="101" toSubLevel="130">
 				<power>
@@ -803,7 +803,7 @@
 					<value fromLevel="31" toLevel="31" fromSubLevel="120" toSubLevel="124">{3743 + (subIndex * 29)}</value>
 					<value fromLevel="31" toLevel="31" fromSubLevel="125" toSubLevel="130">{3887 + (subIndex * 29)}</value>
 				</power>
-				<criticalChance>15</criticalChance>
+				<criticalChance>20</criticalChance>
 			</effect>
 		</effects>
 	</skill>
@@ -1109,7 +1109,7 @@
 					<value level="36">1777</value>
 					<value level="37">1827</value>
 				</power>
-				<criticalChance>15</criticalChance>
+				<criticalChance>20</criticalChance>
 			</effect>
 			<effect name="EnergyDamage" fromLevel="37" toLevel="37" fromSubLevel="101" toSubLevel="130">
 				<power>
@@ -1140,7 +1140,7 @@
 					<value fromLevel="37" toLevel="37" fromSubLevel="129" toSubLevel="129">2304</value>
 					<value fromLevel="37" toLevel="37" fromSubLevel="130" toSubLevel="130">2321</value>
 				</power>
-				<criticalChance>15</criticalChance>
+				<criticalChance>20</criticalChance>
 			</effect>
 		</effects>
 	</skill>
@@ -1419,7 +1419,7 @@
 					<value level="27">445</value>
 					<value level="28">457</value>
 				</power>
-				<criticalChance>15</criticalChance>
+				<criticalChance>20</criticalChance>
 			</effect>
 			<effect name="EnergyDamage" fromLevel="28" toLevel="28" fromSubLevel="101" toSubLevel="130">
 				<power>
@@ -1429,7 +1429,7 @@
 					<value fromLevel="28" toLevel="28" fromSubLevel="122" toSubLevel="129">{544 + (subIndex * 4)}</value>
 					<value fromLevel="28" toLevel="28" fromSubLevel="130" toSubLevel="130">581</value>
 				</power>
-				<criticalChance>15</criticalChance>
+				<criticalChance>20</criticalChance>
 			</effect>
 		</effects>
 	</skill>
@@ -1836,7 +1836,7 @@
 					<value level="33">445</value>
 					<value level="34">457</value>
 				</power>
-				<criticalChance>15</criticalChance>
+				<criticalChance>20</criticalChance>
 			</effect>
 			<effect name="EnergyDamage" fromLevel="34" toLevel="34" fromSubLevel="101" toSubLevel="130">
 				<power>
@@ -1846,7 +1846,7 @@
 					<value fromLevel="34" toLevel="34" fromSubLevel="122" toSubLevel="129">{544 + (subIndex * 4)}</value>
 					<value fromLevel="34" toLevel="34" fromSubLevel="130" toSubLevel="130">581</value>
 				</power>
-				<criticalChance>15</criticalChance>
+				<criticalChance>20</criticalChance>
 			</effect>
 		</effects>
 	</skill>
@@ -2835,7 +2835,7 @@
 					<value level="33">519</value>
 					<value level="34">533</value>
 				</power>
-				<criticalChance>15</criticalChance>
+				<criticalChance>20</criticalChance>
 			</effect>
 			<effect name="EnergyDamage" fromLevel="34" toLevel="34" fromSubLevel="101" toSubLevel="130">
 				<power>
@@ -2847,7 +2847,7 @@
 					<value fromLevel="34" toLevel="34" fromSubLevel="122" toSubLevel="127">{634 + (subIndex * 5)}</value>
 					<value fromLevel="34" toLevel="34" fromSubLevel="128" toSubLevel="130">{663 + (subIndex * 5)}</value>
 				</power>
-				<criticalChance>15</criticalChance>
+				<criticalChance>20</criticalChance>
 			</effect>
 		</effects>
 	</skill>
@@ -5592,7 +5592,7 @@
 					<value level="27">519</value>
 					<value level="28">533</value>
 				</power>
-				<criticalChance>15</criticalChance>
+				<criticalChance>20</criticalChance>
 			</effect>
 			<effect name="EnergyDamage" fromLevel="28" toLevel="28" fromSubLevel="101" toSubLevel="130">
 				<power>
@@ -5604,7 +5604,7 @@
 					<value fromLevel="28" toLevel="28" fromSubLevel="122" toSubLevel="127">{634 + (subIndex * 5)}</value>
 					<value fromLevel="28" toLevel="28" fromSubLevel="128" toSubLevel="130">{663 + (subIndex * 5)}</value>
 				</power>
-				<criticalChance>15</criticalChance>
+				<criticalChance>20</criticalChance>
 			</effect>
 		</effects>
 	</skill>
@@ -6534,7 +6534,6 @@
 			<value level="37">-167</value>
 		</effectPoint>
 		<hitTime>1080</hitTime>
-		<ignoreShld>true</ignoreShld>
 		<isDebuff>true</isDebuff>
 		<lvlBonusRate>1</lvlBonusRate>
 		<magicLevel>
@@ -7544,7 +7543,7 @@
 					<value level="48">2073</value>
 					<value level="49">2131</value>
 				</power>
-				<criticalChance>15</criticalChance>
+				<criticalChance>20</criticalChance>
 			</effect>
 			<effect name="EnergyDamage" fromLevel="49" toLevel="49" fromSubLevel="101" toSubLevel="130">
 				<power>
@@ -7556,7 +7555,7 @@
 					<value fromLevel="49" toLevel="49" fromSubLevel="124" toSubLevel="127">{2574 + (subIndex * 19)}</value>
 					<value fromLevel="49" toLevel="49" fromSubLevel="128" toSubLevel="130">{2651 + (subIndex * 19)}</value>
 				</power>
-				<criticalChance>15</criticalChance>
+				<criticalChance>20</criticalChance>
 			</effect>
 		</effects>
 	</skill>

@@ -255,11 +255,11 @@ pub(crate) fn apply_due_tasks(world: &mut World) {
                 fishing::championship::handle_finish(world, seq)
             }
             ScheduledTask::RaidPointsReset => crate::game_loop::npc::raid_points::handle_reset(world),
-            ScheduledTask::CubicAction {
+            ScheduledTask::CubicTimer {
                 owner_oid,
-                cubic_id,
+                cubic_oid,
             } => {
-                cubic::handle_cubic_action(world, owner_oid, cubic_id);
+                cubic::handle_cubic_timer(world, owner_oid, cubic_oid);
             }
             ScheduledTask::MountFeedTick { player_oid } => {
                 admin::mounts::handle_mount_feed_tick(world, player_oid);

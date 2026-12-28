@@ -28,7 +28,6 @@ use crate::game_loop::servitor::{
     servitor_of, servitor_stop, servitor_toggle_follow, summon_pet, summon_servitor,
     unsummon_servitor,
 };
-use crate::game_loop::skills::skill_by_id;
 use crate::model::components::summons::ServitorOf;
 use crate::model::components::summons::{PetOf, PlayerPets};
 use crate::model::inventory::PetInventory;

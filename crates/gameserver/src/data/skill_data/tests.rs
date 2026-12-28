@@ -79,7 +79,7 @@ fn skill_enchant_sublevels_resolve() {
                     critical_chance,
                     ..
                 } => {
-                    assert_eq!(*critical_chance, 15.0);
+                    assert_eq!(*critical_chance, 20.0);
                     Some(*power)
                 }
                 _ => None,
