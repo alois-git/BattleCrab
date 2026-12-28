@@ -1066,6 +1066,39 @@ on a repeated line, the port refuses instead, on purpose:
 - `RequestGiveItemToPet` also keeps worn gear, quest items and pet collars with
   the owner.
 
+## Trades, crystals and workshops (2026-12-28)
+
+Deliberate differences from CT_0. Where the official C4 server is named, its
+rule is used instead.
+
+- **An open trade blocks the items** as in C4: using or wearing an item (message
+  149), dropping, destroying and crystallizing (150), crafting and opening a
+  workshop (1125). The warehouse, merchants and private stores refuse without a
+  message. A multisell exchange or the player's death closes the trade. CT_0
+  still lets a trading player use a pet collar, sell, buy, exchange and open a
+  store.
+- **The offer is checked again at the swap.** If an offered item is no longer
+  held in full, has another enchant level or is worn, the trade is cancelled and
+  nothing moves. C4 does not need this, because it takes the item out of the
+  inventory when it is offered. CT_0 checks the count only, and leaves the two
+  trade windows open when the check fails.
+- **A package is refused during a trade**, as in CT_0. C4 has no such check.
+- **A workshop price that changed is refused** with C4's message 1404, whether it
+  went up or down. CT_0 charges the new price. C4 compares the price with the
+  third number of `RequestRecipeShopMakeItem`. That the Interlude client sends
+  the price there is not proven, so the server remembers the price list it last
+  showed to each customer and compares with that.
+
+Brought in line with CT_0:
+
+- Crystallizing gives the crystals of the enchant level too
+  (`Item.getCrystalCount`), and is refused while the player's own store is open.
+- `CraftingInCombat` (False) is read: a player in attack stance cannot craft
+  from their own recipe book. As in CT_0, it does not concern the customers of a
+  workshop. C4 has no such rule.
+- A workshop cannot be opened during the whole attack stance (15 seconds after
+  the last blow), and not only during a swing. C4 has the same rule.
+
 ## Sent-link validation
 
 CT_0's html action cache is ported (`game_loop::helpers::html`): every page
