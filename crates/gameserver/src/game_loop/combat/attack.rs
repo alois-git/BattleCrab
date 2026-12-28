@@ -470,9 +470,9 @@ fn generate_hit(
 ///
 /// `ATTACK_COUNT_MAX` is 4 from the polearm itself (3599) plus 5 or 10 from
 /// Polearm Mastery (216). As in C4 the hits stop one below it, main target
-/// included: 3, 8 or 13. The other targets must be alive, attackable without Ctrl, outside peace
-/// zones, inside the weapon's attack radius (66), and inside its angle: 120
-/// means 60 degrees to each side of the attacker's heading.
+/// included: 3, 8 or 13. The other targets must be alive, attackable without
+/// Ctrl, outside peace zones, inside the weapon's attack radius (66), and inside
+/// its angle: 120 means 60 degrees to each side of the attacker's heading.
 ///
 /// Focus Attack (317) trades the sweep for accuracy and critical damage.
 fn sweep_targets(world: &World, attacker_oid: i32, main_target: i32, weapon_id: i32) -> Vec<i32> {

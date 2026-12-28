@@ -557,7 +557,7 @@ fn two_swords_get_a_stronger_soulshot() {
             .p_atk = 100.0;
         charge_soulshot(&mut world);
         drain(&mut rx);
-        combat::do_auto_attack(&mut world, PLAYER, wolf);
+        swing_and_hit(&mut world, PLAYER, wolf);
         assert_eq!(first_hit(&mut rx).0, expected);
     }
 }

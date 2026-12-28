@@ -99,7 +99,10 @@ fn siege_door_can_be_targeted_and_breached_by_attack() {
 
     // Attack it → the first swing is broadcast; the damage lands at
     // `timeToHit`, like a creature swing.
+    // A hit without a critical.
+    world.force_rolls([0, 999]);
     handle_attack_request(&mut world, 1, &attack_request_body(door));
+    world.clear_forced_rolls();
     let pkts = drain(&mut rx);
     assert!(
         pkts.iter().any(|p| p[0] == server_packets::opcodes::ATTACK),
