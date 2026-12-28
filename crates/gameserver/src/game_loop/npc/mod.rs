@@ -468,8 +468,12 @@ fn spawn_npc_entity(
 ) -> Option<i32> {
     let t = world.data.npc_data.get(npc_id)?;
     // `initializeNpc`: monsters snap to the geodata surface unless it's more
-    // than 300 units away (broken geodata / intended overhang).
-    if t.is_monster() {
+    // than 300 units away (broken geodata / intended overhang). One that flies
+    // or swims keeps the height of its spawn point.
+    if t.is_monster()
+        && !t.flying
+        && !crate::game_loop::space::position::is_water_point(world, (x, y, z))
+    {
         let geo_z = world.geo.get_height(x, y, z);
         if (geo_z - z).abs() < 300 {
             z = geo_z;
@@ -685,18 +689,14 @@ pub(crate) fn randomize_spawn_point(
     if !t.is_monster()
         || t.is_quest_monster()
         || t.undying
+        || t.flying
         || t.is_raid()
         || world.data.routes.route_for_npc(npc_id).is_some()
     {
         return (x, y);
     }
     // Java skips a spawn point standing in water (the offset could beach it).
-    if world
-        .data
-        .zone_data
-        .zones_at(x, y, z)
-        .any(|zn| zn.kind == crate::data::zone_data::ZoneKind::Water)
-    {
+    if crate::game_loop::space::position::is_water_point(world, (x, y, z)) {
         return (x, y);
     }
     let range = cfg.max_range;

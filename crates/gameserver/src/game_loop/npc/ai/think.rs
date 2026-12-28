@@ -482,9 +482,14 @@ fn random_walk_move(world: &mut World, npc_oid: i32, cur: (i32, i32, i32), spawn
     let y1 = (delta_y + spawn.1) - drift;
     let z1 = cur.2; // Java uses the NPC's current z, not the spawn z.
 
-    let (vx, vy, vz) = world
-        .geo
-        .get_valid_location(cur.0, cur.1, cur.2, x1, y1, z1);
+    let is_flying = game_loop::npc::npc_template(world, npc_oid).is_some_and(|t| t.flying);
+    let (vx, vy, vz) = if is_flying {
+        (x1, y1, z1)
+    } else {
+        world
+            .geo
+            .get_valid_location(cur.0, cur.1, cur.2, x1, y1, z1)
+    };
     // `Util.calculateDistance(spawn, moveLoc) <= MAX_DRIFT_RANGE`.
     let from_spawn_sq = ((vx - spawn.0) as f64).powi(2) + ((vy - spawn.1) as f64).powi(2);
     if from_spawn_sq <= (drift as f64) * (drift as f64) {

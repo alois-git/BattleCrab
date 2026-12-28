@@ -353,20 +353,85 @@ pub(crate) fn slide_to(
 /// under geodata. Nor is it `Player.isInWater()`, which in Java means "the
 /// drowning task is running" (see [`super::water`]).
 pub(crate) fn is_in_water(world: &World, object_id: i32) -> bool {
-    if !world
-        .objects
-        .get_component::<components::stats::Speeds>(&object_id)
-        .is_some_and(|s| s.swimming)
-    {
-        return false;
-    }
-    let Some(pos) = world
-        .objects
-        .get_component::<components::space::Position>(&object_id)
-    else {
+    let Some(pos) = maybe_position(world, object_id) else {
         return false;
     };
-    !world.data.zone_data.in_castle_zone(pos.x, pos.y, pos.z)
+    // The zone flags are kept up to date for players only.
+    let is_in_water_zone = if world.objects.has_component::<Player>(&object_id) {
+        world
+            .objects
+            .get_component::<components::stats::Speeds>(&object_id)
+            .is_some_and(|s| s.swimming)
+    } else {
+        is_water_point(world, (pos.x, pos.y, pos.z))
+    };
+    is_in_water_zone && !world.data.zone_data.in_castle_zone(pos.x, pos.y, pos.z)
+}
+
+pub(crate) fn is_water_point(world: &World, (x, y, z): (i32, i32, i32)) -> bool {
+    world
+        .data
+        .zone_data
+        .zones_at(x, y, z)
+        .any(|zone| zone.kind == crate::data::zone_data::ZoneKind::Water)
+}
+
+/// `_isFlying || isInWater` — such a creature moves in a straight line in three
+/// dimensions, and the geodata does not hold it.
+pub(crate) fn is_flying_or_swimming(world: &World, object_id: i32) -> bool {
+    let is_flying = match world.objects.get_component::<Player>(&object_id) {
+        Some(player) => player.is_flying(),
+        None => crate::game_loop::npc::npc_template(world, object_id).is_some_and(|t| t.flying),
+    };
+    is_flying || is_in_water(world, object_id)
+}
+
+/// Cuts a swim to its first 700 units, on all three axes. A long click under
+/// water becomes a series of short legs that the client can keep up with.
+pub(crate) fn cut_swim_destination(
+    from: (i32, i32, i32),
+    dest: (i32, i32, i32),
+) -> (i32, i32, i32) {
+    const MAX_SWIM_DISTANCE: f64 = 700.0;
+    let (dx, dy, dz) = (
+        (dest.0 - from.0) as f64,
+        (dest.1 - from.1) as f64,
+        (dest.2 - from.2) as f64,
+    );
+    let distance = (dx * dx + dy * dy).sqrt();
+    if distance <= MAX_SWIM_DISTANCE {
+        return dest;
+    }
+    let share = MAX_SWIM_DISTANCE / distance;
+    (
+        from.0 + (share * dx) as i32,
+        from.1 + (share * dy) as i32,
+        from.2 + (share * dz) as i32,
+    )
+}
+
+/// Asks the path worker for a way to `to`. The walk starts in
+/// [`handle_path_result`], and a newer request replaces this one.
+pub(crate) fn request_path(
+    world: &mut World,
+    client_id: u32,
+    object_id: i32,
+    from: (i32, i32, i32),
+    to: (i32, i32, i32),
+) {
+    let seq = world.next_path_seq();
+    world
+        .objects
+        .add_components(&object_id, components::space::PathWait { seq });
+    let playable = world.objects.has_component::<Player>(&object_id);
+    let _ = world.path.send(PathRequest {
+        seq,
+        client_id,
+        object_id,
+        from,
+        to,
+        playable,
+    });
 }
 
 /// The movement pipeline behind the intention gates — geodata clamping,
@@ -402,17 +467,9 @@ pub(crate) fn intention_move_to(
     let in_water = is_in_water(world, object_id);
     let floating = is_flying || in_water;
 
-    // "Make water move short and use no geodata checks for swimming chars
-    // distance in a click can easily be over 3000." A swim click is cut to the
-    // first 700 units of the ray (all three axes scaled), so a long-range click
-    // underwater becomes a series of short legs the client can keep up with
-    // instead of one unverified 3000-unit glide.
-    if in_water && distance > 700.0 {
-        let divider = 700.0 / distance;
-        let dz = (target_z - cur.z) as f64;
-        target_x = cur.x + (divider * dx) as i32;
-        target_y = cur.y + (divider * dy) as i32;
-        target_z = cur.z + (divider * dz) as i32;
+    if in_water {
+        (target_x, target_y, target_z) =
+            cut_swim_destination((cur.x, cur.y, cur.z), (target_x, target_y, target_z));
         dx = (target_x - cur.x) as f64;
         dy = (target_y - cur.y) as f64;
         distance = (dx * dx + dy * dy).sqrt();
@@ -462,19 +519,18 @@ pub(crate) fn intention_move_to(
     // The clamp shortened the move by > 30 units — hand the original
     // destination to the path worker; the move starts (or fails with
     // ActionFailed) in `handle_path_result` when the reply lands.
-    if world.path_finding > 0 && !floating && (original_distance - distance) > 30.0 {
-        let seq = world.next_path_seq();
-        world
-            .objects
-            .add_components(&object_id, components::space::PathWait { seq });
-        let _ = world.path.send(PathRequest {
-            seq,
+    if world.path_finding > 0
+        && !floating
+        && (original_distance - distance) > 30.0
+        && !crate::game_loop::abnormal::is_control_blocked(world, object_id)
+    {
+        request_path(
+            world,
             client_id,
             object_id,
-            from: (cur.x, cur.y, cur.z),
-            to: (original_x, original_y, original_z),
-            playable: true,
-        });
+            (cur.x, cur.y, cur.z),
+            (original_x, original_y, original_z),
+        );
         return;
     }
 
@@ -605,12 +661,7 @@ pub(crate) fn start_move(
     // counts toward the move duration (`distance = Math.hypot(distance, dz)`).
     // Same `_isFlying || isInWater` pair as the geodata gate — castle moats
     // included, so a moat crossing is timed as flat ground like Java does.
-    let floating = world
-        .objects
-        .get_component::<Player>(&object_id)
-        .is_some_and(Player::is_flying)
-        || is_in_water(world, object_id);
-    if floating {
+    if is_flying_or_swimming(world, object_id) {
         let dz = (target_z - cur.z) as f64;
         distance = (distance * distance + dz * dz).sqrt();
     }

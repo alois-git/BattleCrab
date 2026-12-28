@@ -165,14 +165,18 @@ fn spawn_one_minion(world: &mut World, master_oid: i32, minion_npc_id: i32) -> b
     };
 
     // The point may be behind a wall or over a hole.
-    let (x, y, z) = world.geo.get_valid_location(
-        master_pos.x,
-        master_pos.y,
-        master_pos.z,
-        new_x,
-        new_y,
-        master_pos.z,
-    );
+    let (x, y, z) = if npc_template(world, master_oid).is_some_and(|t| t.flying) {
+        (new_x, new_y, master_pos.z)
+    } else {
+        world.geo.get_valid_location(
+            master_pos.x,
+            master_pos.y,
+            master_pos.z,
+            new_x,
+            new_y,
+            master_pos.z,
+        )
+    };
     match crate::game_loop::npc::spawn_minion_npc_at(
         world,
         minion_npc_id,

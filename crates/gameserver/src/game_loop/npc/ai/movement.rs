@@ -9,6 +9,7 @@ use crate::game_loop::helpers::instance_of;
 use crate::game_loop::net::broadcast;
 use crate::game_loop::npc::minions;
 use crate::game_loop::npc::walkers::WalkState;
+use crate::game_loop::space::position;
 use crate::game_loop::space::position::maybe_position;
 use crate::game_loop::space::position::region_cell_of;
 use crate::game_loop::{abnormal, npc};
@@ -185,6 +186,14 @@ fn npc_geo_move(world: &mut World, npc_oid: i32, dest: (i32, i32, i32), pawn: Op
 
     // GEODATA MOVEMENT CHECKS AND PATHFINDING — the NPC half of
     // `Creature.moveToLocation`, which Java shares between players and mobs.
+    // A flying or swimming NPC keeps its own height instead.
+    let is_floating = position::is_flying_or_swimming(world, npc_oid);
+    let uses_geodata = world.path_finding > 0 && !is_floating;
+    let dest = if position::is_in_water(world, npc_oid) {
+        position::cut_swim_destination(start, dest)
+    } else {
+        dest
+    };
     let (mut x, mut y, mut z) = dest;
     let (original_x, original_y, original_z) = (x, y, z);
     let original_distance = {
@@ -201,7 +210,7 @@ fn npc_geo_move(world: &mut World, npc_oid: i32, dest: (i32, i32, i32), pawn: Op
     // like any other walk and falls back to the path worker (stairs), which
     // is the retail-faithful outcome the rest of Java's design (LOS-gated
     // aggro and engagement) clearly intends.
-    if world.path_finding > 0
+    if uses_geodata
         && original_distance <= 3000.0
         && !(start.2 - z > 300 && original_distance < 300.0)
     {
@@ -217,13 +226,16 @@ fn npc_geo_move(world: &mut World, npc_oid: i32, dest: (i32, i32, i32), pawn: Op
 
     let dx = (x - start.0) as f64;
     let dy = (y - start.1) as f64;
-    let distance = (dx * dx + dy * dy).sqrt();
+    let mut distance = (dx * dx + dy * dy).sqrt();
 
     // The clamp cut the move short — the direct line is blocked, so ask the
     // path worker for a route to the *original* destination. `playable: false`
     // is Java's cheaper single-pass filter for AI movers. The move starts when
     // the reply lands in `handle_path_result`.
-    if world.path_finding > 0 && (original_distance - distance) > 30.0 {
+    if uses_geodata
+        && (original_distance - distance) > 30.0
+        && !abnormal::is_control_blocked(world, npc_oid)
+    {
         // One outstanding request at a time: the AI re-issues a chase every
         // think (1 s), which would otherwise flood the worker with duplicates
         // for the same mob.
@@ -233,25 +245,24 @@ fn npc_geo_move(world: &mut World, npc_oid: i32, dest: (i32, i32, i32), pawn: Op
         {
             return;
         }
-        let seq = world.next_path_seq();
-        world
-            .objects
-            .add_components(&npc_oid, crate::model::components::space::PathWait { seq });
-        let _ = world.path.send(crate::geo::worker::PathRequest {
-            seq,
-            // NPCs have no client; every client-facing send on the reply path
-            // is gated on the mover being a player, so this is never read.
-            client_id: 0,
-            object_id: npc_oid,
-            from: start,
-            to: (original_x, original_y, original_z),
-            playable: false,
-        });
+        // NPCs have no client. Every client-facing send on the reply path is
+        // gated on the mover being a player, so this id is never read.
+        let no_client_id = 0;
+        position::request_path(
+            world,
+            no_client_id,
+            npc_oid,
+            start,
+            (original_x, original_y, original_z),
+        );
         return;
     }
 
     if distance < 1.0 {
         return;
+    }
+    if is_floating {
+        distance = distance.hypot((z - start.2) as f64);
     }
     let heading = crate::model::movement::calculate_heading(dx, dy);
     if let Some(pos) = world.objects.get_component_mut::<Position>(&npc_oid) {
