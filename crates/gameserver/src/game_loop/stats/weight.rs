@@ -24,6 +24,9 @@ use crate::world::World;
 /// Java `CommonSkill.WEIGHT_PENALTY`.
 const WEIGHT_PENALTY_SKILL: i32 = 4270;
 
+/// The weight penalty level of a character who carries more than his limit.
+const ABOVE_WEIGHT_LIMIT_LEVEL: i32 = 4;
+
 /// Java's `BaseStat.CON.calcBonus(this) * 69000` — the "weight limit" constant
 /// from the 2007 formula its own comment cites.
 const BASE_LOAD_PER_CON_BONUS: f64 = 69_000.0;
@@ -345,7 +348,21 @@ fn penalty_effects(world: &World, level: i32) -> Option<(i32, Vec<StatModifierEf
         return None;
     }
     let skill = world.data.skill_data.get(WEIGHT_PENALTY_SKILL, level)?;
-    Some((level, skill.stat_modifier_effects()))
+    let mut effects = skill.stat_modifier_effects();
+    // The skill halves regeneration at every level. On the official C4 server
+    // only a tenth of it is left above the full weight limit.
+    if level == ABOVE_WEIGHT_LIMIT_LEVEL {
+        for effect in &mut effects {
+            if matches!(
+                effect.stat,
+                crate::model::stats::Stat::RegenerateHpRate
+                    | crate::model::stats::Stat::RegenerateMpRate
+            ) {
+                effect.amount = -90.0;
+            }
+        }
+    }
+    Some((level, effects))
 }
 
 /// The 4270 passive, shaped like the grade-penalty buffs: hidden from

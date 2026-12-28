@@ -46,7 +46,7 @@ use crate::world::World;
 use battlefield::{is_defending_clan, spawn_siege_npcs};
 pub(crate) use battlefield::{
     active_siege_castle_at, active_siege_field_at, active_siege_guard_field, attackable_siege_flag,
-    attackable_siege_guard, attackable_siege_tower, is_siege_defender, killed_control_tower,
+    attackable_siege_guard, attackable_siege_tower, headquarters_of_clan, is_siege_defender, killed_control_tower,
     killed_siege_flag, place_siege_flag,
 };
 #[cfg(test)]

@@ -7,14 +7,19 @@ use crate::game_loop::helpers::send_to_client;
 use crate::game_loop::net::broadcast;
 use crate::game_loop::space::position::region_cell_of;
 use crate::model::Player;
+use crate::model::components::skills::Buffs;
 use crate::model::components::stats::{BaseStats, PlayerVitals, StatModifiers, Vitals};
 use crate::model::stats::{BaseStat, MoveType, Stat};
 use crate::network::server_packets;
 use crate::world::World;
 
-/// `Formulas.getRegeneratePeriod`: 3000 ms for player characters (30 × the
-/// 100 ms base tick), matching Java's `CreatureStatus.startHpMpRegeneration`.
-pub(crate) const REGEN_TICK_PERIOD: u64 = 30;
+/// 3.3 s. The official C4 server regenerates every 3.33 s.
+pub(crate) const REGEN_TICK_PERIOD: u64 = 33;
+
+/// Next to the headquarters of his own clan, a player regenerates HP and MP
+/// faster (official C4).
+const HEADQUARTERS_REGEN_FACTOR: f64 = 1.3;
+const HEADQUARTERS_REGEN_RADIUS: f64 = 125.0;
 
 /// `CreatureStatus.doRegeneration`, run every `REGEN_TICK_PERIOD` ticks for
 /// every in-game player. Iterates connected clients (not `world.objects`
@@ -57,9 +62,10 @@ pub(crate) fn run_regen_tick(world: &mut World) {
         // residence zone, so at most one term differs from 1.
         let (hall_hp_mult, hall_mp_mult) = clan_hall_regen_mult(world, object_id);
         let (castle_hp_mult, castle_mp_mult) = castle_regen_mult(world, object_id);
+        let headquarters_mult = headquarters_regen_mult(world, object_id);
         let (hall_hp_mult, hall_mp_mult) = (
-            hall_hp_mult * castle_hp_mult,
-            hall_mp_mult * castle_mp_mult,
+            hall_hp_mult * castle_hp_mult * headquarters_mult,
+            hall_mp_mult * castle_mp_mult * headquarters_mult,
         );
         // The mother tree's flat bonus — an *addition*, not a multiplier, and
         // the last thing Java adds before the movement term.
@@ -154,13 +160,33 @@ pub(crate) fn clan_hall_regen_mult(world: &World, object_id: i32) -> (f64, f64) 
     (hp, mp)
 }
 
-/// The castle-function regen boost (`RegenHPFinalizer`/`RegenMPFinalizer`'s
-/// castle branch): a clan member standing in their own clan's castle zone
-/// with an active HP/MP-regen function gets `baseValue *= (lvl / 100)` —
-/// **integer division, as Java wrote it**. The HP levels (300/400) come out
-/// ×3/×4; the MP levels (40/55) come out ×0, i.e. Java's shipped code zeroes
-/// MP regen inside the castle while the MP function is rented. Ported as
-/// behaviour, documented as the bug it is.
+fn headquarters_regen_mult(world: &World, object_id: i32) -> f64 {
+    let clan_id = clan_of_or_zero(world, object_id);
+    let position_of = |oid: i32| {
+        world
+            .objects
+            .get_component::<crate::model::components::space::Position>(&oid)
+    };
+    let Some(player) = position_of(object_id) else {
+        return 1.0;
+    };
+    let is_near = crate::game_loop::siege::headquarters_of_clan(world, clan_id)
+        .into_iter()
+        .filter_map(position_of)
+        .any(|flag| {
+            f64::from(flag.x - player.x).hypot(f64::from(flag.y - player.y))
+                < HEADQUARTERS_REGEN_RADIUS
+        });
+    if is_near {
+        HEADQUARTERS_REGEN_FACTOR
+    } else {
+        1.0
+    }
+}
+
+/// The castle-function regen boost: a clan member standing in their own clan's
+/// castle, with the function rented, regenerates `level` percent more. HP level
+/// 300 gives ×4 and MP level 40 gives ×1.4.
 pub(crate) fn castle_regen_mult(world: &World, object_id: i32) -> (f64, f64) {
     let Some(pos) = world
         .objects
@@ -182,7 +208,7 @@ pub(crate) fn castle_regen_mult(world: &World, object_id: i32) -> (f64, f64) {
     }
     let mult = |func_type: i32| {
         crate::game_loop::siege::treasury::castle_function(world, castle_id, func_type)
-            .map(|f| f64::from(f.level / 100))
+            .map(|f| 1.0 + f64::from(f.level) / 100.0)
             .unwrap_or(1.0)
     };
     (
@@ -378,10 +404,10 @@ pub(crate) fn regen_player(
 /// none of it did anything: a wounded mob stayed wounded until it despawned,
 /// and a raid boss whittled down over several attempts never recovered.
 ///
-/// **The NPC formula is much shorter than the player one, and that's Java, not
-/// a narrowing.** In `RegenHPFinalizer` the level-mod, CON/MEN bonus and the
-/// sitting/standing/running multipliers all sit *inside* `if (isPlayer())`.
-/// An NPC's rate is simply its template value times the config multiplier.
+/// The rate is `template value × level bonus × CON (HP) or MEN (MP) bonus`, then
+/// the buffs, as on the official C4 server. For example, a level 80 raid boss
+/// with a level bonus of 1.69 and a CON bonus of 1.6 regenerates 2.7 times its
+/// template value. A pet has its own value and level.
 ///
 /// Java also regenerates **during combat** — the task only checks "not dead"
 /// and "not already full", never an in-combat flag. That is deliberate here
@@ -440,19 +466,27 @@ pub(crate) fn run_npc_regen_tick(world: &mut World) {
                     .pet_data
                     .get(npc_id)
                     .and_then(|pt| pt.levels.get(&p.level))
+                    .map(|row| (p.level, row))
             });
-        // CT_0 `calcHpRegen`/`calcMpRegen`: `max(1, init) · multiplier`, the
-        // pet's `init` already carrying the pet multiplier.
-        let (hp_regen, mp_regen) = match pet_row {
-            Some(row) => (
-                (row.regen_hp * world.cfg.npc.pet_hp_regen_multiplier).max(1.0) * hp_mul,
-                (row.regen_mp * world.cfg.npc.pet_mp_regen_multiplier).max(1.0) * mp_mul,
+        let (level, base_hp_regen, base_mp_regen) = match pet_row {
+            Some((level, row)) => (
+                level,
+                row.regen_hp * world.cfg.npc.pet_hp_regen_multiplier,
+                row.regen_mp * world.cfg.npc.pet_mp_regen_multiplier,
             ),
-            None => (
-                t.base_hp_reg.max(1.0) * hp_mul,
-                t.base_mp_reg.max(1.0) * mp_mul,
-            ),
+            None => (t.level, t.base_hp_reg, t.base_mp_reg),
         };
+        let level_bonus = (f64::from(level) + 89.0) / 100.0;
+        let con_bonus = world.data.stat_bonus.bonus(BaseStat::Con, t.base_con);
+        let men_bonus = world.data.stat_bonus.bonus(BaseStat::Men, t.base_men);
+        let no_buffs = Buffs::default();
+        let buffs = world.objects.get_component(&oid).unwrap_or(&no_buffs);
+        let mods = crate::model::npc_stats::npc_stat_modifiers(&world.data, t, buffs);
+        let regen = |stat: Stat, base: f64| {
+            crate::model::stat_finalize::finalize(&mods, stat, (base * level_bonus).max(1.0))
+        };
+        let hp_regen = regen(Stat::RegenerateHpRate, base_hp_regen * con_bonus) * hp_mul;
+        let mp_regen = regen(Stat::RegenerateMpRate, base_mp_regen * men_bonus) * mp_mul;
 
         // Scoped so the mutable borrow ends before the broadcast reads the
         // store again.

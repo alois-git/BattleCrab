@@ -12,6 +12,7 @@ const RAID_ID: i32 = 43001;
 
 fn regen_world() -> (World, db::CmdRx, UnboundedReceiver<LoginLinkCommand>) {
     let (mut world, db, l) = combat_test_world();
+    world.data.stat_bonus = dist::game_data().stat_bonus.clone();
     for (id, type_name) in [(MOB_ID, "Monster"), (RAID_ID, "RaidBoss")] {
         let mut t = crate::data::npc_data::default_template(id);
         t.type_name = type_name.into();
@@ -22,6 +23,8 @@ fn regen_world() -> (World, db::CmdRx, UnboundedReceiver<LoginLinkCommand>) {
         // 8.5 is the most common hpRegen in the datapack (5467 templates).
         t.base_hp_reg = 8.5;
         t.base_mp_reg = 2.0;
+        t.base_con = 43;
+        t.base_men = 25;
         world.data.npc_data.insert_for_test(t);
     }
     (world, db, l)
@@ -55,22 +58,33 @@ fn regen(world: &mut World, n: usize) {
     }
 }
 
+/// What a level 20 mob with CON 43 heals for `template_hp_regen`: the level
+/// bonus is (20 + 89) / 100.
+fn healed_by(world: &World, template_hp_regen: f64) -> f64 {
+    use crate::model::stats::BaseStat;
+    let con = world.data.npc_data.get(MOB_ID).unwrap().base_con;
+    template_hp_regen * 1.09 * world.data.stat_bonus.bonus(BaseStat::Con, con)
+}
+
+fn assert_hp(world: &World, oid: i32, expected: f64) {
+    assert!(
+        (hp(world, oid) - expected).abs() < 0.001,
+        "{} {expected}",
+        hp(world, oid)
+    );
+}
+
 // ---------------------------------------------------------------------------
 
 #[test]
-fn a_wounded_mob_heals_at_its_template_rate() {
+fn a_wounded_mob_heals_with_its_level_and_con() {
     let (mut world, _db, _l) = regen_world();
     let oid = place(&mut world, MOB_ID, 500.0);
 
     regen(&mut world, 1);
 
-    // NPC regen is the bare template value — no levelMod, no CON bonus, no
-    // standing multiplier (all of those live inside Java's isPlayer() branch).
-    assert_eq!(
-        hp(&world, oid),
-        508.5,
-        "one tick of the template's 8.5 hpRegen"
-    );
+    assert!(healed_by(&world, 8.5) > 8.5 * 1.09);
+    assert_hp(&world, oid, 500.0 + healed_by(&world, 8.5));
 }
 
 #[test]
@@ -111,11 +125,13 @@ fn mp_regenerates_too() {
 
     regen(&mut world, 1);
 
-    assert_eq!(
-        mp(&world, oid),
-        102.0,
-        "one tick of the template's 2.0 mpRegen"
-    );
+    let men = world.data.npc_data.get(MOB_ID).unwrap().base_men;
+    let men_bonus = world
+        .data
+        .stat_bonus
+        .bonus(crate::model::stats::BaseStat::Men, men);
+    let regenerated = mp(&world, oid) - 100.0;
+    assert!((regenerated - 2.0 * 1.09 * men_bonus).abs() < 0.001);
 }
 
 #[test]
@@ -127,11 +143,7 @@ fn a_raid_boss_uses_the_raid_multiplier() {
 
     regen(&mut world, 1);
 
-    assert_eq!(
-        hp(&world, oid),
-        517.0,
-        "8.5 x the raid multiplier, not the ordinary one"
-    );
+    assert_hp(&world, oid, 500.0 + 2.0 * healed_by(&world, 8.5));
 }
 
 #[test]
@@ -143,11 +155,7 @@ fn an_ordinary_mob_ignores_the_raid_multiplier() {
 
     regen(&mut world, 1);
 
-    assert_eq!(
-        hp(&world, oid),
-        508.5,
-        "a Monster uses the plain multiplier"
-    );
+    assert_hp(&world, oid, 500.0 + healed_by(&world, 8.5));
 }
 
 #[test]
@@ -165,7 +173,7 @@ fn regen_continues_during_combat() {
 
     regen(&mut world, 1);
 
-    assert_eq!(hp(&world, oid), 508.5, "an engaged mob still regenerates");
+    assert_hp(&world, oid, 500.0 + healed_by(&world, 8.5));
 }
 
 #[test]
@@ -227,4 +235,28 @@ fn real_dist_templates_carry_regen() {
         with_regen > 6_000,
         "expected >6k templates with a positive hpRegen, got {with_regen}"
     );
+}
+
+/// The passive skills of a real raid boss raise its regeneration as well.
+#[test]
+fn a_real_raid_boss_regenerates_with_its_level_con_and_skills() {
+    const GREYCLAW_KUTUS: i32 = 25001;
+    let (mut world, _db, _l) = regen_world();
+    world.data.npc_data = dist::npcs_owned();
+    world.data.skill_data = dist::skills_owned();
+    let boss = crate::game_loop::npc::spawn_npc_at(&mut world, GREYCLAW_KUTUS, 0, 0, 0, 0).unwrap();
+    let vitals = world.objects.get_component_mut::<Vitals>(&boss).unwrap();
+    vitals.max_hp = 1_000_000;
+    vitals.cur_hp = 1_000.0;
+
+    regen(&mut world, 1);
+
+    let template = world.data.npc_data.get(GREYCLAW_KUTUS).unwrap();
+    let con_bonus = world
+        .data
+        .stat_bonus
+        .bonus(crate::model::stats::BaseStat::Con, template.base_con);
+    let without_skills = template.base_hp_reg * (23.0 + 89.0) / 100.0 * con_bonus;
+    assert!(without_skills > template.base_hp_reg * 1.12);
+    assert!(hp(&world, boss) - 1_000.0 >= without_skills - 0.001);
 }

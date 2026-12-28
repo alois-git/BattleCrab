@@ -827,11 +827,10 @@ fn a_castle_function_short_of_adena_takes_nothing() {
     );
 }
 
-/// The regen consumer, Java's integer division included: HP level 300 → ×3,
-/// and the MP levels (40/55) → ×0 — the reference's shipped code zeroes MP
-/// regen inside the castle while the MP function is rented.
+/// HP level 300 regenerates 300 % more, so ×4, and MP level 40 gives ×1.4.
+/// CT_0 divides integers here, so its MP function stops the MP regeneration.
 #[test]
-fn castle_regen_multiplier_keeps_javas_integer_division() {
+fn a_castle_regen_function_adds_its_percentage() {
     use crate::data::spawn_data::{Territory, ZoneForm};
     use crate::data::zone_data::{Zone, ZoneKind};
     let (mut world, _rx) = chamberlain_vault_world();
@@ -876,8 +875,7 @@ fn castle_regen_multiplier_keeps_javas_integer_division() {
         604_800_000,
     );
     let (hp, mp) = crate::game_loop::stats::regen::castle_regen_mult(&world, 100);
-    assert_eq!(hp, 3.0, "300 / 100 = 3");
-    assert_eq!(mp, 0.0, "40 / 100 = 0 — Java's bug, ported as behaviour");
+    assert_eq!((hp, mp), (4.0, 1.4));
 }
 
 /// The lord's crown is handed out once, with the presentation page.

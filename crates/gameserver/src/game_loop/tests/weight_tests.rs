@@ -320,3 +320,29 @@ fn the_weight_stats_scale_the_cap_and_discount_the_load() {
         "Decrease Weight 3 discounts 9000 units of carried weight"
     );
 }
+
+/// Above his full weight limit a character keeps a tenth of his regeneration,
+/// and half of it below that limit.
+#[test]
+fn too_much_weight_nearly_stops_the_regeneration() {
+    let (mut world, _db, _l) = weight_world();
+    let _out = ingame_caster(&mut world, CID, PLAYER, 0, 0);
+    let regen_factor = |world: &World| {
+        world
+            .objects
+            .get_component::<crate::model::components::stats::StatModifiers>(&PLAYER)
+            .unwrap()
+            .mul
+            .get(&crate::model::stats::Stat::RegenerateHpRate)
+            .copied()
+            .unwrap_or(1.0)
+    };
+    let before = regen_factor(&world);
+    let max = weight::max_load(&world, PLAYER) as i64;
+    carry(&mut world, max / 1000 / 2 + 1);
+    weight::refresh_weight_penalty(&mut world, PLAYER);
+    assert!((regen_factor(&world) - before * 0.5).abs() < 0.001);
+    carry(&mut world, max / 1000);
+    weight::refresh_weight_penalty(&mut world, PLAYER);
+    assert!((regen_factor(&world) - before * 0.1).abs() < 0.001);
+}

@@ -198,7 +198,8 @@ fn a_pet_regenerates_from_its_pet_row() {
     crate::game_loop::stats::regen::run_npc_regen_tick(&mut world);
 
     let v = world.objects.get_component::<Vitals>(&pet_oid).unwrap();
-    assert_eq!(v.cur_hp, 12.0, "regen_hp 2.0 from the pet row");
+    // The level 1 bonus is (1 + 89) / 100, and the test pet has no CON bonus.
+    assert_eq!(v.cur_hp, 11.8, "regen_hp 2.0 from the pet row");
     // CT_0 `calcMpRegen` floors the base: `getValue(…, Math.max(1, init))`.
     assert!(
         (v.cur_mp - 2.0).abs() < 1e-6,
@@ -259,8 +260,8 @@ fn pet_regen_uses_the_pet_multiplier() {
             .get_component::<Vitals>(&pet_oid)
             .unwrap()
             .cur_hp,
-        14.0,
-        "2.0 regen × the pet multiplier"
+        13.6,
+        "2.0 regen × 0.9 for level 1 × the pet multiplier"
     );
 
     world.cfg.npc.hp_regen_multiplier = 1.5;
@@ -276,7 +277,7 @@ fn pet_regen_uses_the_pet_multiplier() {
             .get_component::<Vitals>(&pet_oid)
             .unwrap()
             .cur_hp,
-        16.0,
+        15.4,
         "and × the shared HpRegenMultiplier"
     );
 }
