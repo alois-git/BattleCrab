@@ -32,3 +32,4 @@ Rules where the official aCis source and official C4 differ a lot. Until they ar
 | E19 | Raid bosses and stun, sleep, paralysis | 10 % of the normal chance | fully immune | C4 | keep C4 | |
 | E20 | Data of 50 debuffs, for example Shackle chance, Arrest time, Seal of Despair time | 60, 15 s, 120 s | 90, 10 s, 30 s | as C4 | aCis, if you trust it more than Mobius here | |
 | E21 | A herb on a weaker buff of the same kind | no such rule found | hides the buff and brings it back | deletes the buff | aCis | |
+| N19 | Escort of Triol's High Priest (22163) | comes back after 30 s | never comes back | never | keep aCis | |
