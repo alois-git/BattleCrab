@@ -169,6 +169,9 @@ impl QuestScript for OracleTeleport {
         let mut htmltext = String::new();
         if event.eq_ignore_ascii_case("Return") {
             let started = ctx.is_started();
+            if TEMPLE_PRIEST.contains(&npc_id) {
+                crate::game_loop::seven_signs::festival::forget_festival(ctx.world, ctx.player);
+            }
             if TEMPLE_PRIEST.contains(&npc_id) && started {
                 let loc = return_loc(ctx);
                 teleport(ctx, loc);

@@ -30,6 +30,7 @@ use crate::game_loop::combat::ATTACK_TIMEOUT_TICKS;
 
 use crate::game_loop::net::broadcast;
 use crate::game_loop::space::position;
+use crate::game_loop::seven_signs::festival;
 use crate::game_loop::space::position::maybe_position;
 
 use crate::model::npc::AggroList;
@@ -281,6 +282,7 @@ pub(super) fn think_active(world: &mut World, npc_oid: i32) {
             t.map(|t| t.is_monster() && t.is_aggressive && t.aggro_range > 0)
                 .unwrap_or(false)
                 && !champion_passive
+                && !festival::monsters::is_festival_monster(world, npc_oid)
                 // Java `Monster.isAggressive()`'s second term: a monster under
                 // the `PASSIVE` flag (Veil 106, Requiem 1049) stops aggroing
                 // whatever its template says (G34 S3).
@@ -521,8 +523,13 @@ pub(super) fn think_attack(world: &mut World, npc_oid: i32) {
     // Chase leash (`AttackableAI.thinkAttack` `AGGRO_DISTANCE_CHECK`): a monster
     // dragged farther than the configured range from its spawn drops all aggro,
     // heals to full and teleports home with its escort. On (2000/4000 units) on
-    // this dist. Guards/defenders, route walkers and grand bosses are exempt.
-    if world.cfg.npc.aggro_distance_check_enabled && npc_leash_return_home(world, npc_oid) {
+    // this dist. Guards/defenders, route walkers, grand bosses and the monsters of a
+    // festival are exempt.
+    let is_festival_monster = festival::monsters::is_festival_monster(world, npc_oid);
+    if world.cfg.npc.aggro_distance_check_enabled
+        && !is_festival_monster
+        && npc_leash_return_home(world, npc_oid)
+    {
         return;
     }
 
@@ -654,7 +661,7 @@ pub(super) fn think_attack(world: &mut World, npc_oid: i32) {
     if shuffle_off_a_stacked_mob(world, npc_oid, target_oid) {
         return;
     }
-    if archer_backs_off(world, npc_oid, target_oid) {
+    if !is_festival_monster && archer_backs_off(world, npc_oid, target_oid) {
         return;
     }
     // Raid/minion target chaos can swap the target out from under the rest of
@@ -666,7 +673,12 @@ pub(super) fn think_attack(world: &mut World, npc_oid: i32) {
     // Cast before closing distance — Java's "Cast skills" block sits between
     // the target checks and the range/move tail, so a caster that launched a
     // spell this think neither chases nor swings.
-    if npc::cast::try_cast(world, npc_oid, target_oid) {
+    let has_cast = if is_festival_monster {
+        festival::monsters::cast_instead_of_hitting(world, npc_oid, target_oid)
+    } else {
+        npc::cast::try_cast(world, npc_oid, target_oid)
+    };
+    if has_cast {
         return;
     }
 

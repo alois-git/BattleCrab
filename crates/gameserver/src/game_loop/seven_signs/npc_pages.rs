@@ -97,14 +97,3 @@ fn refuse(world: &World, client_id: u32, message: RefusalMessage) -> LandingPage
     }
     LandingPage::Refused
 }
-
-/// Java `SevenSignsFestival.getTimeToNextFestivalStr`, which every page of an
-/// NPC with the default window fills into `%festivalMins%`.
-pub(crate) fn time_to_next_festival(world: &World) -> String {
-    if world.seven_signs.is_seal_validation() {
-        return "<font color=\"FF0000\">This is the Seal Validation period. Festivals will resume next week.</font>"
-            .into();
-    }
-    let minutes = super::festival::minutes_to_next_festival(world);
-    format!("<font color=\"FF0000\">The next festival will begin in {minutes} minute(s).</font>")
-}

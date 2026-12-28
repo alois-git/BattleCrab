@@ -42,25 +42,16 @@ pub(crate) fn handle_request_restart_point(world: &mut World, client_id: u32, bo
     if !dead {
         return;
     }
-    // CT_0 forces a festival participant's restart to the fixed point: they
-    // revive where they fell, inside the arena.
-    if crate::game_loop::seven_signs::festival::is_participant(world, object_id) {
-        if let Some(p) = world.objects.get_component_mut::<Player>(&object_id) {
-            p.pending_revive = true;
-        }
-        teleport_player(world, object_id, px, py, pz);
-        return;
-    }
     // Case 4, "fixed": a GM revives in place with all the lost exp back
     // (`doRevive(100)`); anyone else is refused (no CT_0 item allows a self
-    // resurrection, and festival participants were handled above).
+    // resurrection).
     if pkt.point_type == FIXED {
         if helpers::is_gm(world, object_id) {
             restore_lost_exp(world, object_id, 100.0);
             do_revive(world, object_id);
         } else {
             tracing::warn!(
-                "Player {object_id} called RestartPointPacket - Fixed and he isn't festival participant!"
+                "Player {object_id} called RestartPointPacket - Fixed and he isn't a GM!"
             );
         }
         return;

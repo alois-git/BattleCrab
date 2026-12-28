@@ -319,7 +319,7 @@ pub(crate) fn apply_death_exp_penalty_ex(
     let mut lost = ((level_exp as f64) * percent / 100.0).round() as i64;
     // "Capping loss to 10% of current level experience."
     lost = lost.min(level_exp / 10);
-    if at_war_with_killer || crate::game_loop::seven_signs::festival::is_participant(world, player_oid) {
+    if at_war_with_killer || crate::game_loop::seven_signs::festival::is_inside_a_hall(world, player_oid) {
         lost /= 4;
     }
 
