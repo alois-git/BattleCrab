@@ -950,6 +950,36 @@ No open points: Q504 and Q655 read the Bandit Stronghold and Wild Beast
 Reserve sieges since the flag wars were ported (see "Clan-hall sieges"),
 and Q426 uses CT_0's fishing (see "Fishing").
 
+## Castle sieges
+
+The timetable is in `game_loop/siege/schedule.rs`, the battle in the rest of
+`game_loop/siege/`. The end of a siege, or its cancellation, sets the next
+date, opens the owner's 24 hours to choose the hour, and arms the next timer.
+
+Deliberate differences (the first five are the official C4 server's rules):
+- Resurrection on the battlefield: a defender needs two standing control
+  towers (CT_0: one), an attacker their own clan's headquarters, and nobody
+  else is resurrected there. Until the first capture of the siege, defenders
+  who signed up with Dusk are refused (message 1328; CT_0 has no such rule).
+  Mass Resurrection is checked on its caster when the cast starts, as on C4,
+  and on every corpse, as on CT_0. Every castle has three control towers.
+- At a capture, only people inside the castle zone who do not defend it are
+  moved. Attackers land next to their clan's headquarters; without one, and
+  for anyone else, a village of the castle's list, or a chaotic point with
+  karma. CT_0 moves the whole siege field: attackers to their headquarters,
+  spectators to town, allied defenders into the castle.
+- At a capture, clans that were waiting for the owner's approval take a side
+  like the others: with the captor's alliance or against it.
+- At a capture, only the captor's headquarters is removed. CT_0 removes those
+  of its allies too. C4 only hides the captor's, and shows it again if the
+  castle changes hands once more; here it has to be planted again.
+- A cancelled siege also clears the approved defenders (CT_0 keeps them
+  registered for the next one).
+- Pets damage the gates like servitors do. CT_0's `PetsCanDamageGates = False`
+  is not read, and C4 has no such rule.
+- `SiegeCycle = 2` is not read: the next siege is the first weekly slot that
+  falls in a seal validation.
+
 ## Clan-hall sieges
 
 The conquerable halls (`game_loop/hall_siege/`): Devastated Castle,

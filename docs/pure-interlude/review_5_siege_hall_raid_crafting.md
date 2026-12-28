@@ -22,15 +22,15 @@ Date: 2026-12-28, on `12a459d2f`. Found by reading code only: nothing was reprod
 
 | Id | Problem | Where | Follow | Status |
 |---|---|---|---|---|
-| S1 | Each castle gets one automatic siege, then none until a restart. | `siege/schedule.rs:239` arms the timer while the siege runs, and `end_siege` never arms it again | CT_0 | Checked |
-| S2 | Sieges start with no attackers. | `siege/schedule.rs:232` | CT_0 | Checked |
-| S3 | Registrations are never cleared after a siege. | `siege/mod.rs`, `end_siege` | CT_0 | Checked |
-| S4 | A clan whose headquarters survived cannot plant one in the next siege. | `siege.flags` is not emptied | CT_0 | Checked |
-| S5 | Single-target resurrection is always refused, and mass resurrection always works. | `combat/death/resurrect.rs:33-91` | **C4** (`0x815ed0`, `0x49d670`): attackers need a standing headquarters, defenders at least two standing control towers | Checked |
-| S6 | Defenders can break their own gates, and players can break walls. | `siege/doors.rs:71`, `data/door_data.rs` (`isWall` not loaded) | CT_0 | Checked |
-| S7 | A capture teleports online attackers to town from anywhere in the world. | `siege/capture.rs:324` | **C4, decided** (`0x4a5530`): only people inside the castle grounds who are not defenders are moved, attackers to their headquarters | Checked |
-| S8 | The captor's allies stay enemies after a capture. | `siege/capture.rs:180` | CT_0 | Checked |
-| S9 | A clan can cancel its registration at any time, even during the battle. | `siege/packets.rs:171` | CT_0 | Checked |
+| S1 | Each castle gets one automatic siege, then none until a restart. | `siege/schedule.rs:239` arms the timer while the siege runs, and `end_siege` never arms it again | CT_0 | Fixed |
+| S2 | Sieges start with no attackers. | `siege/schedule.rs:232` | CT_0 | Fixed |
+| S3 | Registrations are never cleared after a siege. | `siege/mod.rs`, `end_siege` | CT_0 | Fixed |
+| S4 | A clan whose headquarters survived cannot plant one in the next siege. | `siege.flags` is not emptied | CT_0 | Fixed |
+| S5 | Single-target resurrection is always refused, and mass resurrection always works. | `combat/death/resurrect.rs:33-91` | **C4** (`0x815ed0`, `0x49d670`): attackers need a standing headquarters, defenders at least two standing control towers | Fixed |
+| S6 | Defenders can break their own gates, and players can break walls. | `siege/doors.rs:71`, `data/door_data.rs` (`isWall` not loaded) | CT_0 | Fixed |
+| S7 | A capture teleports online attackers to town from anywhere in the world. | `siege/capture.rs:324` | **C4, decided** (`0x4a5530`): only people inside the castle grounds who are not defenders are moved, attackers to their headquarters | Fixed |
+| S8 | The captor's allies stay enemies after a capture. | `siege/capture.rs:180` | CT_0 | Fixed |
+| S9 | A clan can cancel its registration at any time, even during the battle. | `siege/packets.rs:171` | CT_0 | Fixed |
 
 ### Contested clan halls
 
