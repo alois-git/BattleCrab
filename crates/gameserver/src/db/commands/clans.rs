@@ -2,6 +2,7 @@
 
 use super::super::ItemRow;
 use super::super::item_row_model;
+use super::super::queries::store_item_augmentations;
 use super::super::warn_err;
 use super::{set_char_col, set_char_cols, set_clan_col, set_clan_cols};
 use models::entity;
@@ -571,4 +572,5 @@ pub(super) async fn store_clan_warehouse(
                 .await,
         );
     }
+    warn_err(store_item_augmentations(db, &items).await);
 }

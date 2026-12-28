@@ -560,43 +560,40 @@ pub(crate) fn handle_request_sell_item(world: &mut World, client_id: u32, body: 
         }
     }
 
+    // CT_0 prices the whole list before selling anything, so a sale over the
+    // adena limit leaves the inventory untouched.
+    let adena_room = MAX_ADENA - inventory::adena(world, player);
+    let mut list_price: i64 = 0;
+    for &(obj_id, item_id, count) in &pkt.items {
+        if let Some((_, unit_price)) = sellable_item(world, player, obj_id, item_id, count) {
+            list_price = list_price.saturating_add(unit_price.saturating_mul(count));
+        }
+    }
+    if list_price > adena_room {
+        helpers::send_sm_to_client(
+            world,
+            client_id,
+            sm_ids::YOU_HAVE_EXCEEDED_YOUR_OUT_OF_POCKET_ADENA_LIMIT,
+            &[],
+        );
+        return;
+    }
+
     let mut total_price: i64 = 0;
     let mut sold: Vec<crate::model::inventory::ItemInstance> = Vec::new();
     for (obj_id, item_id, count) in pkt.items {
-        // The instance must exist, match the claimed item id, and be unequipped.
-        let Some((inst, equipped)) =
-            world
-                .objects
-                .get_component::<Inventory>(&player)
-                .and_then(|inv| {
-                    inv.items()
-                        .iter()
-                        .find(|it| it.object_id == obj_id && it.item_id == item_id)
-                        .map(|it| (*it, inv.paperdoll_slot_of(obj_id).is_some()))
-                })
-        else {
+        let Some((inst, unit_price)) = sellable_item(world, player, obj_id, item_id, count) else {
             continue;
         };
-        let t = world.data.item_data.get(item_id);
-        let unit_price = t.map(|t| t.sell_price()).unwrap_or(0);
-        let quest = t.map(|t| t.is_quest_item).unwrap_or(false);
-        let sellable = t.map(|t| t.is_sellable).unwrap_or(false);
-        if equipped
-            || quest
-            || !sellable
-            || !crate::game_loop::items::augment_trade_allowed(world, &inst)
+        if let Some(change) = inventory::remove_inventory_item_change(world, player, obj_id, count)
         {
-            continue;
-        }
-        let sell = count.min(inst.count);
-        if let Some(change) = inventory::remove_inventory_item_change(world, player, obj_id, sell) {
-            total_price = total_price.saturating_add(unit_price * sell).min(MAX_ADENA);
+            total_price += unit_price * count;
             // The refund entry is the sold chunk. A full removal keeps the
             // instance's identity; a partial one (stackables) leaves the
             // original in the inventory, so the split gets a fresh object id
             // (Java `transferItem` splits the same way).
             let mut refund_inst = inst;
-            refund_inst.count = sell;
+            refund_inst.count = count;
             match change {
                 crate::model::inventory::ItemChange::Removed(_) => sold.push(refund_inst),
                 crate::model::inventory::ItemChange::Modified(_) => {
@@ -640,6 +637,29 @@ pub(crate) fn handle_request_sell_item(world: &mut World, client_id: u32, body: 
         inventory::add_inventory_item(world, player, ADENA_ID, total_price);
     }
     send_transaction_complete(world, client_id, player);
+}
+
+/// The item a sell line names and its unit price, or `None` when CT_0 skips the
+/// line: wrong id, fewer than `count` held, worn, or not sellable.
+fn sellable_item(
+    world: &World,
+    player: i32,
+    object_id: i32,
+    item_id: i32,
+    count: i64,
+) -> Option<(crate::model::inventory::ItemInstance, i64)> {
+    let inv = world.objects.get_component::<Inventory>(&player)?;
+    let item = inv
+        .by_object_id(object_id)
+        .filter(|it| it.item_id == item_id && (1..=it.count).contains(&count))?;
+    if inv.paperdoll_slot_of(object_id).is_some() {
+        return None;
+    }
+    let template = world.data.item_data.get(item_id)?;
+    let sellable = template.is_sellable
+        && !template.is_quest_item
+        && crate::game_loop::items::augment_trade_allowed(world, item);
+    sellable.then(|| (*item, template.sell_price()))
 }
 
 /// `RequestPreviewItem` — the `ShopPreviewList` window's "try on" button.

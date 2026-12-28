@@ -11,8 +11,8 @@
 //! normal list is one row per entry, an **inventory-only** (`exc_multisell`)
 //! list one row per entry whose first ingredient the player holds unequipped —
 //! the Mammon and town-blacksmith exchange windows. The row carries the paired
-//! item instance, so the exchange consumes *that* item and
-//! `maintainEnchantment` can carry its enchant onto the product. The client
+//! item's enchant, which a `maintainEnchantment` list requires from the
+//! ingredient and carries onto the product. The client
 //! addresses a row by CT_0's `PreparedEntry` id ([`PreparedRow::entry_id`]).
 //!
 //! Deliberately not ported, each with a `SKIP(census)` at its site carrying the
@@ -32,7 +32,7 @@ use crate::data::multisell_data::{MultisellEntry, MultisellList, PAGE_SIZE};
 use crate::game_loop::character::inventory;
 use crate::game_loop::helpers::send_sm_to_client as send_sm;
 use crate::model::components::commerce::{ActiveMultisell, PreparedRow};
-use crate::model::inventory::{Inventory, ItemChange};
+use crate::model::inventory::{Inventory, ItemInstance};
 use crate::network::client_packets as cp;
 use crate::network::server_packets::{self as sp, SmParam, sm_ids};
 use crate::world::World;
@@ -147,9 +147,8 @@ fn npc_still_serves(world: &World, player: i32, active: &ActiveMultisell) -> boo
 }
 
 /// CT_0 `PreparedListContainer`'s inventory-only match-up: for every entry,
-/// the first unequipped inventory item (adena excluded, CT_0's
-/// `getUniqueItems(false, …)`) whose id is the entry's **first** ingredient —
-/// one row per entry, paired with that instance.
+/// the first unequipped inventory item (adena excluded) whose id is the entry's
+/// **first** ingredient. A `noAugmented` list skips augmented copies.
 fn inventory_rows(world: &World, player: i32, list: &MultisellList) -> Vec<PreparedRow> {
     let Some(inv) = world.objects.get_component::<Inventory>(&player) else {
         return Vec::new();
@@ -163,7 +162,9 @@ fn inventory_rows(world: &World, player: i32, list: &MultisellList) -> Vec<Prepa
                 return None;
             }
             let item = inv.items().iter().find(|item| {
-                item.item_id == ingredient_id && inv.paperdoll_slot_of(item.object_id).is_none()
+                item.item_id == ingredient_id
+                    && inv.paperdoll_slot_of(item.object_id).is_none()
+                    && !(list.no_augmented && item.is_augmented())
             })?;
             Some(PreparedRow {
                 entry_index,
@@ -259,7 +260,7 @@ pub(crate) fn handle_multi_sell_choose(world: &mut World, client_id: u32, body: 
     };
     let tax_per_exchange = entry.tax_amount(active.tax_rate);
     let entry: MultisellEntry = entry.priced(active.tax_rate);
-    let (ing_mult, prod_mult, maintain_enchantment) = world
+    let (ing_mult, prod_mult, maintain_enchantment, no_augmented) = world
         .data
         .multisells
         .get(active.list_id)
@@ -268,22 +269,10 @@ pub(crate) fn handle_multi_sell_choose(world: &mut World, client_id: u32, body: 
                 l.ingredient_multiplier,
                 l.product_multiplier,
                 l.maintain_enchantment,
+                l.no_augmented,
             )
         })
-        .unwrap_or((1.0, 1.0, false));
-
-    // A row bound to one item instance consumes exactly that instance, so it
-    // can only be exchanged once at a time (the port's pairing model; CT_0
-    // reaches the same through `!isStackable() && amount > 1` on the
-    // weapon/armor entries these rows come from).
-    if row.item_object_id != 0 && pkt.amount > 1 {
-        warn!(
-            "Multisell: player {player} set amount > 1 on an item-paired row (list {} entry {}).",
-            pkt.list_id, pkt.entry_id
-        );
-        world.objects.remove_component::<ActiveMultisell>(&player);
-        return;
-    }
+        .unwrap_or((1.0, 1.0, false, false));
 
     // `!entry.isStackable() && (_amount > 1)`.
     if !entry.stackable && pkt.amount > 1 {
@@ -372,9 +361,10 @@ pub(crate) fn handle_multi_sell_choose(world: &mut World, client_id: u32, body: 
         // where "pick one at random" and "grant them all" are the same thing.
     }
 
-    // --- Validate ingredients present (sum by id; Java `summedIngredients`).
-    // Enchanted / special ingredients are unported (never in CB lists). ---
-    let mut needed: Vec<(i32, i64)> = Vec::new();
+    // --- Validate every ingredient before taking any (Java `ingredientsList`). ---
+    let uses_recipes = world.cfg.character.alt_blacksmith_use_recipes;
+    let mut special_costs: Vec<(i32, i64)> = Vec::new();
+    let mut needed: Vec<NeededItem> = Vec::new();
     for ing in &entry.ingredients {
         // `SpecialItemType` ingredients — a negative id. Clan reputation is
         // the only one the dist uses (10 entries, all on the Clan Traders'
@@ -384,9 +374,10 @@ pub(crate) fn handle_multi_sell_choose(world: &mut World, client_id: u32, body: 
             let Some(total) = mul(ingredient_count(ing.count, ing_mult), pkt.amount) else {
                 return;
             };
-            if !check_special_ingredient(world, client_id, player, ing.id, total) {
+            if !has_special_ingredient(world, client_id, player, ing.id, total) {
                 return;
             }
+            special_costs.push((ing.id, total));
             continue;
         }
         if ing.enchant_level > 0 {
@@ -403,10 +394,9 @@ pub(crate) fn handle_multi_sell_choose(world: &mut World, client_id: u32, body: 
             );
             return;
         }
-        if ing.maintain {
-            continue; // not consumed, so no presence requirement
-        }
-        let Some(total) = mul(ingredient_count(ing.count, ing_mult), pkt.amount) else {
+        let is_consumed = uses_recipes || !ing.maintain;
+        let amount = if is_consumed { pkt.amount } else { 1 };
+        let Some(total) = mul(ingredient_count(ing.count, ing_mult), amount) else {
             send_sm(
                 world,
                 client_id,
@@ -415,122 +405,92 @@ pub(crate) fn handle_multi_sell_choose(world: &mut World, client_id: u32, body: 
             );
             return;
         };
-        if let Some(slot) = needed.iter_mut().find(|(id, _)| *id == ing.id) {
-            slot.1 = slot.1.saturating_add(total);
+        if let Some(line) = needed
+            .iter_mut()
+            .find(|line| line.item_id == ing.id && line.is_consumed == is_consumed)
+        {
+            line.total = line.total.saturating_add(total);
         } else {
-            needed.push((ing.id, total));
+            needed.push(NeededItem {
+                item_id: ing.id,
+                total,
+                is_consumed,
+                exact_enchant: maintain_enchantment.then(|| {
+                    if is_weapon_or_armor(world, ing.id) {
+                        row.enchant_level
+                    } else {
+                        0
+                    }
+                }),
+            });
         }
     }
-    // The paired instance must still be in the inventory (Java's
-    // `destroyItem(objectId, …)` returning null is the same refusal).
-    if row.item_object_id != 0
-        && world
+    for line in &needed {
+        let available: i64 = world
             .objects
             .get_component::<Inventory>(&player)
-            .and_then(|inv| inv.item_by_object_id(row.item_object_id))
-            .is_none()
-    {
-        world.objects.remove_component::<ActiveMultisell>(&player);
-        return;
-    }
-    for &(id, total) in &needed {
-        let have = world
-            .objects
-            .get_component::<Inventory>(&player)
-            .map(|i| i.count_of(id))
+            .map(|inv| {
+                line.usable_copies(inv, no_augmented)
+                    .map(|item| item.count)
+                    .sum()
+            })
             .unwrap_or(0);
-        if have < total {
+        if available < line.total {
             // CT_0 `MultiSellChoose`: a literal line naming the template.
             let name = world
                 .data
                 .item_data
-                .get(id)
+                .get(line.item_id)
                 .map(|t| t.name.clone())
                 .unwrap_or_default();
-            let line = format!("{total} unit(s) of the item {name} is/are required.");
-            crate::game_loop::helpers::send_message(world, client_id, &line);
+            let text = format!("{} unit(s) of the item {name} is/are required.", line.total);
+            crate::game_loop::helpers::send_message(world, client_id, &text);
             return;
         }
     }
 
     // --- Commit: take ingredients, then give products (all validated). ---
-    // The enchant/augment the produced item inherits under `maintainEnchantment`
-    // comes from the paired equippable ingredient (Java's `itemEnchantment`).
-    let mut carried = if row.item_object_id != 0 {
-        world
-            .objects
-            .get_component::<Inventory>(&player)
-            .and_then(|inv| inv.by_object_id(row.item_object_id).copied())
-    } else {
-        None
-    };
-    let paired_item_id = carried.map(|it| it.item_id).unwrap_or(0);
-
-    // Java consumes ingredients through `destroyItem`, whose `Inventory.removeItem`
-    // override unequips whatever it takes out — dropping the item's bonuses,
-    // recalculating stats and pushing `ExUserInfoEquipSlot`. A *worn* instance
-    // really can be consumed here: the by-item-id branch below is Java's
-    // `destroyItemByItemId`, and its `getItemByItemId` returns the first match
-    // whether or not it is equipped. The listing only skips equipped instances
-    // when choosing which rows to *offer*; an equippable named as a second,
-    // non-paired ingredient never goes through that filter (1456 entries on
-    // this dist carry two or more non-adena ingredients).
-    let equipped_before = world
-        .objects
-        .get_component::<Inventory>(&player)
-        .map(|inv| inv.equipped_object_ids())
-        .unwrap_or_default();
-
-    let mut changes: Vec<ItemChange> = Vec::new();
-    let mut paired_taken = row.item_object_id == 0;
-    for &(id, total) in &needed {
-        if let Some(inv) = world.objects.get_component_mut::<Inventory>(&player) {
-            // The line naming the paired item destroys *that* instance; every
-            // other line is taken by item id as usual.
-            // Several units of that id (a summed line) take the rest by item id.
-            if !paired_taken && id == paired_item_id {
-                paired_taken = true;
-                let from_paired = inv
-                    .by_object_id(row.item_object_id)
-                    .map_or(0, |it| it.count.min(total));
-                changes.extend(inv.remove_by_object_id(row.item_object_id, from_paired));
-                if total > from_paired {
-                    changes.extend(inv.remove_item(id, total - from_paired));
-                }
-            } else {
-                changes.extend(inv.remove_item(id, total));
+    for (_, total) in special_costs {
+        take_clan_reputation(world, client_id, player, total);
+    }
+    // Under `maintainEnchantment` the product inherits the augmentations of the
+    // consumed items, in order.
+    let mut inherited_augmentations: Vec<i32> = Vec::new();
+    for line in needed.iter().filter(|line| line.is_consumed) {
+        let Some(inv) = world.objects.get_component_mut::<Inventory>(&player) else {
+            return;
+        };
+        let mut remaining = line.total;
+        while remaining > 0 {
+            let Some(copy) = line
+                .usable_copies(inv, no_augmented)
+                .min_by_key(|item| item.enchant_level)
+                .copied()
+            else {
+                break;
+            };
+            if maintain_enchantment && copy.is_augmented() {
+                inherited_augmentations.push(copy.augmentation_id);
             }
+            let taken = copy.count.min(remaining);
+            inv.remove_by_object_id(copy.object_id, taken);
+            remaining -= taken;
         }
     }
-    // One refresh for the whole exchange rather than one per ingredient line.
-    let unequipped = crate::game_loop::items::unequipped_by_removal(&equipped_before, &changes);
-    crate::game_loop::items::finish_equipped_item_destroyed(world, client_id, player, &unequipped);
 
     for product in &entry.products {
         let total = product_count(product.count, prod_mult) * pkt.amount;
         let added =
             inventory::add_inventory_item(world, player, product.id, total).unwrap_or_default();
-        // Java: `maintainEnchantment` copies the consumed equippable's enchant
-        // (and augmentation) onto the new item, once, when both are equippable.
-        let equippable_product = world.data.item_data.get(product.id).is_some_and(|t| {
-            matches!(
-                t.kind,
-                crate::data::item_data::kinds::ItemKind::Weapon
-                    | crate::data::item_data::kinds::ItemKind::Armor
-            )
-        });
         // The enchant level the product's `ItemInfo` carries in CT_0.
         let mut shown_enchant = i32::from(product.enchant_level);
-        if maintain_enchantment
-            && equippable_product
-            && let Some(src) = carried.take()
-        {
-            shown_enchant = src.enchant_level;
-            for oid in &added {
-                if let Some(inv) = world.objects.get_component_mut::<Inventory>(&player) {
-                    inv.set_item_enchant(*oid, src.enchant_level);
-                    if src.is_augmented() {
-                        inv.set_augmentation(*oid, src.augmentation_id);
+        if maintain_enchantment && is_weapon_or_armor(world, product.id) {
+            shown_enchant = row.enchant_level;
+            if let Some(inv) = world.objects.get_component_mut::<Inventory>(&player) {
+                for (index, oid) in added.iter().enumerate() {
+                    inv.set_item_enchant(*oid, row.enchant_level);
+                    if let Some(&augmentation_id) = inherited_augmentations.get(index) {
+                        inv.set_augmentation(*oid, augmentation_id);
                     }
                 }
             }
@@ -576,20 +536,50 @@ pub(crate) fn handle_multi_sell_choose(world: &mut World, client_id: u32, body: 
     }
 }
 
-/// `MultiSellChoose.checkIngredients`' special-item leg, plus the deduction
-/// `SpecialItemType.CLAN_REPUTATION` performs when the trade goes through.
+/// One item an exchange needs, summed over the entry's ingredients.
+struct NeededItem {
+    item_id: i32,
+    total: i64,
+    is_consumed: bool,
+    /// Set on a `maintainEnchantment` list, which accepts only this enchant.
+    exact_enchant: Option<i32>,
+}
+
+impl NeededItem {
+    /// The copies CT_0 lets the exchange count and take. Worn items never qualify.
+    fn usable_copies<'a>(
+        &'a self,
+        inv: &'a Inventory,
+        no_augmented: bool,
+    ) -> impl Iterator<Item = &'a ItemInstance> {
+        inv.items().iter().filter(move |item| {
+            item.item_id == self.item_id
+                && inv.paperdoll_slot_of(item.object_id).is_none()
+                && self
+                    .exact_enchant
+                    .is_none_or(|enchant| item.enchant_level == enchant)
+                && !(no_augmented && item.is_augmented())
+        })
+    }
+}
+
+fn is_weapon_or_armor(world: &World, item_id: i32) -> bool {
+    use crate::data::item_data::kinds::ItemKind;
+    world
+        .data
+        .item_data
+        .get(item_id)
+        .is_some_and(|t| matches!(t.kind, ItemKind::Weapon | ItemKind::Armor))
+}
+
+/// CT_0 `MultisellData.hasSpecialIngredient`: whether the player can pay a
+/// special ingredient, telling them why not. Nothing is spent here.
 ///
 /// Only clan reputation is implemented, because it is the only special
-/// ingredient in the dist — the other four (`PC_CAFE_POINTS`, `FAME`,
-/// `FIELD_CYCLE_POINTS`, `RAIDBOSS_POINTS`) appear in no list. An unknown one
-/// refuses, matching Java's `default` branch, rather than trading for free.
-///
-/// The check and the spend are one function on purpose: Java runs them as two
-/// passes over the same ingredient list, and a version that validated here but
-/// deducted somewhere else is exactly how a "buy with reputation you don't
-/// have" bug gets in.
-fn check_special_ingredient(
-    world: &mut World,
+/// ingredient in the dist. An unknown one refuses, matching Java's `default`
+/// branch, rather than trading for free.
+fn has_special_ingredient(
+    world: &World,
     client_id: u32,
     player: i32,
     ingredient_id: i32,
@@ -641,6 +631,14 @@ fn check_special_ingredient(
         );
         return false;
     }
+    true
+}
+
+fn take_clan_reputation(world: &mut World, client_id: u32, player: i32, total: i64) {
+    let clan_id = world
+        .objects
+        .get_component::<crate::model::Player>(&player)
+        .map_or(0, |p| p.clan_id);
     crate::game_loop::clans::add_clan_reputation(world, clan_id, -(total as i32));
     send_sm(
         world,
@@ -648,7 +646,6 @@ fn check_special_ingredient(
         sm_ids::S1_POINTS_HAVE_BEEN_DEDUCTED_FROM_THE_CLAN_S_REPUTATION_SCORE,
         &[SmParam::Long(total)],
     );
-    true
 }
 
 fn ingredient_count(count: i64, multiplier: f64) -> i64 {

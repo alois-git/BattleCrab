@@ -155,6 +155,7 @@ mod monitor_clients_tests;
 mod monster_race_tests;
 mod move_type_tests;
 mod movement_tests;
+mod multisell_tests;
 mod noble_tests;
 mod npc_arrival_tests;
 mod npc_buffers_tests;
@@ -707,6 +708,9 @@ fn pbuffs(world: &World, oid: i32) -> usize {
 
 fn dummy_char(object_id: i32, name: &str) -> CharData {
     CharData {
+        base_level: 1,
+        base_exp: 0,
+        base_sp: 0,
         object_id,
         name: name.into(),
         account_name: "bob".into(),

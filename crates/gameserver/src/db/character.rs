@@ -112,6 +112,11 @@ pub struct CharData {
     pub prime_points: i32,
     pub access_level: i32,
     pub noble: bool,
+    /// The base class's progress. `level`, `exp` and `sp` above belong to the
+    /// class being played, which may be a subclass.
+    pub base_level: i32,
+    pub base_exp: i64,
+    pub base_sp: i64,
     /// `character_subclasses` rows for this character (class index 1..N).
     pub subclasses: Vec<crate::model::SubClass>,
     pub char_slot: i32,

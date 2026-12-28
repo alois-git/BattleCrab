@@ -124,11 +124,16 @@ async fn char_data_of(
         let class_id_now = row.classid.unwrap_or(0);
         // Java keeps the *active* class in `characters.classid`; the index is
         // whichever subclass slot carries it (0 when it's the base class).
-        let active_index = subclasses
+        let active_subclass = subclasses
             .iter()
             .find(|s| s.class_id == class_id_now)
-            .map(|s| s.class_index)
-            .unwrap_or(0);
+            .copied();
+        let active_index = active_subclass.map_or(0, |s| s.class_index);
+        // The `characters` row holds the base class's progress.
+        let (base_level, base_exp, base_sp) =
+            (row.level.unwrap_or(0), row.exp.unwrap_or(0), row.sp);
+        let (level, exp, sp) =
+            active_subclass.map_or((base_level, base_exp, base_sp), |s| (s.level, s.exp, s.sp));
         let hennas_by_index = load_hennas(db, object_id).await;
         let recipe_book = load_recipe_book(db, object_id).await;
         let variables = load_variables(db, object_id).await;
@@ -145,7 +150,10 @@ async fn char_data_of(
             object_id,
             name: row.char_name.clone(),
             account_name: row.account_name.clone().unwrap_or_default(),
-            level: row.level.unwrap_or(0),
+            level,
+            base_level,
+            base_exp,
+            base_sp,
             max_hp: row.max_hp.unwrap_or(0),
             cur_hp: row.cur_hp.map(f64::from).unwrap_or(0.0),
             max_mp: row.max_mp.unwrap_or(0),
@@ -158,8 +166,8 @@ async fn char_data_of(
             x: row.x.unwrap_or(0),
             y: row.y.unwrap_or(0),
             z: row.z.unwrap_or(0),
-            exp: row.exp.unwrap_or(0),
-            sp: row.sp,
+            exp,
+            sp,
             karma: row.karma.unwrap_or(0),
             pk_kills: row.pkkills.unwrap_or(0),
             pvp_kills: row.pvpkills.unwrap_or(0),
@@ -190,7 +198,7 @@ async fn char_data_of(
             // `characters.expBeforeDeath` → the live delta. Java's `restoreExp`
             // computes `(_expBeforeDeath - getExp())` at restore time, so the
             // subtraction belongs here rather than at the write.
-            lost_exp_on_death: (row.exp_before_death.unwrap_or(0) - row.exp.unwrap_or(0)).max(0),
+            lost_exp_on_death: (row.exp_before_death.unwrap_or(0) - exp).max(0),
             prime_points,
             access_level: row.accesslevel.unwrap_or(0),
             noble: row.nobless == 1,

@@ -439,6 +439,8 @@ pub struct CharacterConfig {
     /// off, an augmented item cannot be traded, sold, dropped (nor scattered
     /// by a death drop), sent by freight or kept in a private store.
     pub alt_allow_augment_trade: bool,
+    /// `AltBlacksmithUseRecipes`: multisell crafting consumes the recipe.
+    pub alt_blacksmith_use_recipes: bool,
     /// `AltAllowAugmentDestroy` — **True**, so `Item.isDestroyable`'s
     /// `if (!config && isAugmented()) return false` never fires.
     pub alt_allow_augment_destroy: bool,
@@ -529,11 +531,9 @@ pub struct CharacterConfig {
     pub enable_modify_skill_reuse: bool,
     pub skill_reuse_list: HashMap<i32, i32>,
     /// `SubclassStoreSkillCooltime` — Java's `setActiveClass` calls
-    /// `store(SUBCLASS_STORE_SKILL_COOLTIME)` to flush cooldowns *before*
-    /// `resetTimeStamps()` wipes them. The port saves memory-first on its own
-    /// interval and clears `Reuses` at the switch (same end state), so there is
-    /// no distinct "save with or without cooltimes" moment for this to gate —
-    /// a persistence-model difference, like `General.ini`'s save keys.
+    /// `store(SUBCLASS_STORE_SKILL_COOLTIME)`. Despite its name the key decides
+    /// whether the *buffs* are kept for the class being left; cooldowns always
+    /// are. Not read: only the shipped value, False, is supported.
     pub subclass_store_skill_cooltime: bool,
     /// `SummonStoreSkillCooltime` — whether a pet/servitor's effects and skill
     /// cooldowns survive an unsummon (`Pet.storeEffect`). The port does not
@@ -805,6 +805,7 @@ impl Default for CharacterConfig {
             over_enchant_punishment: crate::model::punishment::IllegalActionPunishment::Jail,
             alt_allow_augment_pvp_items: false,
             alt_allow_augment_trade: false,
+            alt_blacksmith_use_recipes: true,
             alt_allow_augment_destroy: true,
             alt_clan_join_days: 1,
             alt_clan_create_days: 10,
@@ -1190,6 +1191,8 @@ impl CharacterConfig {
             alt_allow_augment_pvp_items: p
                 .get_bool("AltAllowAugmentPvPItems", d.alt_allow_augment_pvp_items),
             alt_allow_augment_trade: p.get_bool("AltAllowAugmentTrade", d.alt_allow_augment_trade),
+            alt_blacksmith_use_recipes: p
+                .get_bool("AltBlacksmithUseRecipes", d.alt_blacksmith_use_recipes),
             alt_allow_augment_destroy: p
                 .get_bool("AltAllowAugmentDestroy", d.alt_allow_augment_destroy),
             alt_clan_join_days: p.get_int("DaysBeforeJoinAClan", d.alt_clan_join_days),

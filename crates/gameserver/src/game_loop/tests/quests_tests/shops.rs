@@ -154,6 +154,41 @@ fn sell_list_hides_unsellable_and_pays_half_price() {
     );
 }
 
+/// A sale that would pass 2,000,000,000 adena is refused as a whole.
+#[test]
+fn a_sale_over_the_adena_limit_sells_nothing() {
+    const GEM: i32 = 9010;
+    let (mut world, _db_rx, mut rx) = shop_world();
+    world
+        .data
+        .item_data
+        .insert_for_test(crate::data::item_data::template::ItemTemplate {
+            item_id: GEM,
+            name: "Gem".into(),
+            kind: crate::data::item_data::kinds::ItemKind::Etc,
+            is_stackable: true,
+            is_sellable: true,
+            price: 2_000_000,
+            ..crate::data::item_data::template::ItemTemplate::for_test()
+        });
+    inventory::add_inventory_item(&mut world, 3001, GEM, 2_000);
+    let gem_oid = item_oid(&world, 3001, GEM);
+    drain(&mut rx);
+
+    // 2,000 gems at 1,000,000 each, on top of the 1,000 adena already held.
+    shop::handle_request_sell_item(&mut world, 1, &sell_body(3, &[(gem_oid, GEM, 2_000)]));
+    assert_eq!(count_of_item(&world, 3001, GEM), 2_000);
+    assert_eq!(adena_of(&world, 3001), 1_000);
+    assert!(has_system_message(
+        &drain(&mut rx),
+        server_packets::sm_ids::YOU_HAVE_EXCEEDED_YOUR_OUT_OF_POCKET_ADENA_LIMIT
+    ));
+
+    shop::handle_request_sell_item(&mut world, 1, &sell_body(3, &[(gem_oid, GEM, 1_999)]));
+    assert_eq!(count_of_item(&world, 3001, GEM), 1);
+    assert_eq!(adena_of(&world, 3001), 1_999_001_000);
+}
+
 /// The CT_0 `SellList` among the drained packets.
 fn sell_list_of(pkts: &[Vec<u8>]) -> Vec<u8> {
     pkts.iter()

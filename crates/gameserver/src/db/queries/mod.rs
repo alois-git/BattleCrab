@@ -19,8 +19,11 @@ use models::entity;
 
 use models::sea_orm::ActiveModelTrait;
 use models::sea_orm::ActiveValue::Set;
+use models::sea_orm::ConnectionTrait;
 use models::sea_orm::DatabaseConnection;
 use models::sea_orm::DbErr;
+use models::sea_orm::sea_query::OnConflict;
+use models::sea_orm::{ColumnTrait, EntityTrait, QueryFilter};
 use tracing::warn;
 
 /// `characters.createDate` is a `date` column SQLite fills with `date('now')`;
@@ -46,6 +49,28 @@ pub(crate) fn warn_err<T>(res: Result<T, DbErr>) {
     if let Err(e) = res {
         warn!("DB thread: query failed: {e}");
     }
+}
+/// Rewrites the augmentations of item rows that were just stored (CT_0
+/// `Item.updateItemAttributes` / `removeAugmentation` on `item_augmentations`).
+pub(crate) async fn store_item_augmentations(
+    db: &impl models::sea_orm::ConnectionTrait,
+    items: &[ItemRow],
+) -> Result<(), DbErr> {
+    entity::item_augmentations::Entity::delete_many()
+        .filter(
+            entity::item_augmentations::Column::ItemId.is_in(items.iter().map(|it| it.object_id)),
+        )
+        .exec(db)
+        .await?;
+    for it in items.iter().filter(|it| it.augmentation_id != 0) {
+        entity::item_augmentations::Entity::insert(entity::item_augmentations::ActiveModel {
+            item_id: Set(it.object_id),
+            aug_attributes: Set(it.augmentation_id),
+        })
+        .exec(db)
+        .await?;
+    }
+    Ok(())
 }
 /// One `items` row as every container flush writes it (player inventory, clan
 /// warehouse, offline warehouse, mail attachments). `loc_override` replaces the
@@ -73,4 +98,38 @@ pub(crate) fn item_row_model(
         time: Set(it.time.into()),
         ..Default::default()
     }
+}
+
+/// Writes one subclass slot. A class transfer changes the slot's class id, which
+/// is part of the row's key, so the row under the previous id is removed first.
+pub(crate) async fn store_subclass_slot(
+    db: &impl ConnectionTrait,
+    char_id: i32,
+    slot: &crate::model::SubClass,
+) -> Result<(), DbErr> {
+    use entity::character_subclasses::{ActiveModel, Column, Entity};
+    Entity::delete_many()
+        .filter(Column::CharId.eq(char_id))
+        .filter(Column::ClassIndex.eq(slot.class_index))
+        .filter(Column::ClassId.ne(slot.class_id))
+        .exec(db)
+        .await?;
+    Entity::insert(ActiveModel {
+        char_id: Set(char_id),
+        class_id: Set(slot.class_id),
+        exp: Set(slot.exp),
+        sp: Set(slot.sp),
+        level: Set(slot.level),
+        vitality_points: Set(0),
+        class_index: Set(slot.class_index),
+        dual_class: Set(0),
+    })
+    .on_conflict(
+        OnConflict::columns([Column::CharId, Column::ClassId])
+            .update_columns([Column::Exp, Column::Sp, Column::Level, Column::ClassIndex])
+            .to_owned(),
+    )
+    .exec_without_returning(db)
+    .await?;
+    Ok(())
 }

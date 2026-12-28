@@ -30,8 +30,8 @@ mod clans;
 mod commerce;
 mod minigames;
 mod olympiad;
-mod seven_signs;
 mod residences;
+mod seven_signs;
 mod social;
 mod world;
 
@@ -125,8 +125,22 @@ pub(crate) async fn run(
             DbCommand::DeletePetRow { collar_object_id } => {
                 world::delete_pet_row(&db, collar_object_id).await
             }
-            DbCommand::MovePetRow { from_collar_object_id, to_collar_object_id, cur_hp, cur_mp, fed } => {
-                world::move_pet_row(&db, from_collar_object_id, to_collar_object_id, cur_hp, cur_mp, fed).await
+            DbCommand::MovePetRow {
+                from_collar_object_id,
+                to_collar_object_id,
+                cur_hp,
+                cur_mp,
+                fed,
+            } => {
+                world::move_pet_row(
+                    &db,
+                    from_collar_object_id,
+                    to_collar_object_id,
+                    cur_hp,
+                    cur_mp,
+                    fed,
+                )
+                .await
             }
             DbCommand::CountCharacters { account } => {
                 characters::send_char_count(&db, &event_tx, account).await
@@ -136,9 +150,10 @@ pub(crate) async fn run(
                 char_id,
                 quest_names,
             } => characters::delete_quest_rows(&db, char_id, quest_names).await,
-            DbCommand::InsertStartedQuestState { char_ids, quest_name } => {
-                characters::insert_started_quest_state(&db, char_ids, quest_name).await
-            }
+            DbCommand::InsertStartedQuestState {
+                char_ids,
+                quest_name,
+            } => characters::insert_started_quest_state(&db, char_ids, quest_name).await,
             DbCommand::ClearGroundItems => clear_ground_items(&db).await,
             DbCommand::StorePlayer { save } => store_player(&db, &save).await,
             DbCommand::ReserveIds { count } => {
@@ -219,8 +234,7 @@ pub(crate) async fn run(
             DbCommand::WipeSubclassSlot {
                 char_id,
                 class_index,
-                old_class_id,
-            } => characters::wipe_subclass_slot(&db, char_id, class_index, old_class_id).await,
+            } => characters::wipe_subclass_slot(&db, char_id, class_index).await,
             DbCommand::StoreSubClass {
                 char_id,
                 class_id,
@@ -229,8 +243,16 @@ pub(crate) async fn run(
                 exp,
                 sp,
             } => {
-                characters::store_sub_class(&db, char_id, class_id, class_index, level, exp, sp)
-                    .await
+                let slot = crate::model::SubClass {
+                    class_id,
+                    class_index,
+                    level,
+                    exp,
+                    sp,
+                };
+                crate::db::queries::warn_err(
+                    crate::db::queries::store_subclass_slot(&db, char_id, &slot).await,
+                );
             }
             DbCommand::DeleteNpcRespawn { npc_id } => world::delete_npc_respawn(&db, npc_id).await,
             DbCommand::RemoveCursedWeapon { item_id } => {
@@ -433,14 +455,18 @@ pub(crate) async fn run(
                 )
                 .await
             }
-            DbCommand::SaveSevenSignsStatus { status } => seven_signs::save_status(&db, status).await,
+            DbCommand::SaveSevenSignsStatus { status } => {
+                seven_signs::save_status(&db, status).await
+            }
             DbCommand::InsertSevenSignsPlayer { player } => {
                 seven_signs::insert_player(&db, player).await
             }
             DbCommand::SaveSevenSignsPlayers { players } => {
                 seven_signs::save_players(&db, players).await
             }
-            DbCommand::SaveSevenSignsFestival { rows } => seven_signs::save_festival(&db, rows).await,
+            DbCommand::SaveSevenSignsFestival { rows } => {
+                seven_signs::save_festival(&db, rows).await
+            }
             DbCommand::SaveHeroes { heroes } => olympiad::save_heroes(&db, heroes).await,
             DbCommand::DeleteHeroItems => olympiad::delete_hero_items(&db).await,
             DbCommand::LoadHeroRecords { char_id } => {

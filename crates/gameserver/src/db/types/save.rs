@@ -66,15 +66,13 @@ pub struct NewCharacter {
 /// character leaves the world (restart / logout / disconnect) — Java
 /// `Disconnection.storeMe().deleteMe()`. Covers the `storeCharBase` columns the
 /// Rust `Player` actually tracks; the rest (clan, title, online time, faction,
-/// …) keep their stored values. Java's companion stores — `storeCharSub`,
-/// `storeEffect` (`character_skills_save`), item reuse — write through their
-/// own paths rather than this one: subclasses landed with G17
-/// (`character_subclasses`) and buff restore on login with G19's relative
-/// `remaining_time` rows, both flushed where they are mutated.
+/// …) keep their stored values. The subclasses (Java `storeCharSub`) go with it.
 /// Items and learned skills are already persisted at mutation time.
 #[derive(Debug, Clone)]
 pub struct PlayerSnapshot {
     pub object_id: i32,
+    /// The base class's level, like `exp` and `sp` below, even while a subclass
+    /// is being played. The subclasses' progress is in [`Self::subclasses`].
     pub level: i32,
     pub max_hp: i32,
     pub cur_hp: f64,
@@ -118,6 +116,8 @@ pub struct PlayerSnapshot {
     pub noble: bool,
     /// `characters.isin7sdungeon`.
     pub in_seven_signs_dungeon: bool,
+    /// Every subclass held, with the active one's current progress.
+    pub subclasses: Vec<crate::model::SubClass>,
 }
 
 impl PlayerSnapshot {
@@ -127,9 +127,23 @@ impl PlayerSnapshot {
         vitals: &crate::model::components::stats::Vitals,
         pvitals: &crate::model::components::stats::PlayerVitals,
     ) -> Self {
+        let (base_level, base_exp, base_sp) = if p.class_index == 0 {
+            (p.level, p.exp, p.sp)
+        } else {
+            (p.base_level, p.base_exp, p.base_sp)
+        };
+        let mut subclasses = p.subclasses.clone();
+        if let Some(active) = subclasses
+            .iter_mut()
+            .find(|slot| slot.class_index == p.class_index)
+        {
+            active.level = p.level;
+            active.exp = p.exp;
+            active.sp = p.sp;
+        }
         Self {
             object_id: p.object_id,
-            level: p.level,
+            level: base_level,
             max_hp: vitals.max_hp,
             cur_hp: vitals.cur_hp,
             max_cp: pvitals.max_cp,
@@ -144,8 +158,8 @@ impl PlayerSnapshot {
             x: pos.x,
             y: pos.y,
             z: pos.z,
-            exp: p.exp,
-            sp: p.sp,
+            exp: base_exp,
+            sp: base_sp,
             karma: p.karma,
             pvp_kills: p.pvp_kills,
             pk_kills: p.pk_kills,
@@ -168,6 +182,7 @@ impl PlayerSnapshot {
             },
             noble: p.is_noble,
             in_seven_signs_dungeon: p.in_seven_signs_dungeon,
+            subclasses,
         }
     }
 }

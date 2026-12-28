@@ -34,6 +34,7 @@ mod m20261222_000010_ct0_olympiad_nobles;
 mod m20261222_000011_drop_item_variations;
 mod m20261222_000012_ct0_recommendations;
 mod m20261223_000001_pg_serial_sequences;
+mod m20261228_000001_subclass_progress;
 
 pub struct Migrator;
 
@@ -56,6 +57,7 @@ impl MigratorTrait for Migrator {
             Box::new(m20261222_000011_drop_item_variations::Migration),
             Box::new(m20261222_000012_ct0_recommendations::Migration),
             Box::new(m20261223_000001_pg_serial_sequences::Migration),
+            Box::new(m20261228_000001_subclass_progress::Migration),
         ]
     }
 }

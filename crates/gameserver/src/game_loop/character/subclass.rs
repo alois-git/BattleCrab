@@ -20,11 +20,16 @@
 //! (`_subclassLock`), which guards against two threads swapping at once —
 //! the port's single-threaded game loop cannot interleave two swaps.
 
+use std::collections::HashMap;
+
+use crate::game_loop::helpers::{client_for_player, send_to_client};
 use crate::game_loop::net::broadcast;
 use crate::game_loop::space::position::maybe_position;
 use crate::game_loop::space::position::region_cell_of;
 use crate::model::components::skills::SkillBook;
+use crate::model::inventory::Inventory;
 use crate::model::{Player, SubClass};
+use crate::network::server_packets;
 use crate::world::World;
 
 /// Why an add was refused, so callers can report it (Java returns a bare
@@ -132,10 +137,13 @@ pub(crate) fn set_active_class(world: &mut World, player_oid: i32, class_index: 
     // A cast in flight would land against the old class's stats.
     crate::game_loop::skills::cast::stop_casting(world, player_oid);
 
+    let vitals_before = crate::game_loop::helpers::vitals_pair(world, player_oid)
+        .map(|(vitals, pvitals)| (vitals.cur_hp, vitals.cur_mp, pvitals.cur_cp));
+    drop_old_class_effects(world, player_oid);
+
     // 1. Bank the outgoing slot.
     if cur_index == 0 {
-        // The base class's progress lives in the `characters` row, which the
-        // ordinary player save already writes.
+        // Stashed in `base_level`, `base_exp` and `base_sp` below.
     } else {
         let banked = SubClass {
             class_id: cur_class,
@@ -199,6 +207,10 @@ pub(crate) fn set_active_class(world: &mut World, player_oid: i32, class_index: 
         .get_component::<SkillBook>(&player_oid)
         .map(|b| {
             b.0.iter()
+                .filter(|(id, _)| {
+                    !world.data.skill_trees.is_hero_or_noble_skill(**id)
+                        && !world.data.armor_sets.is_armor_set_skill(**id)
+                })
                 .map(|(id, lvl)| (*id, *lvl, outgoing_enchants.get(id).copied().unwrap_or(0)))
                 .collect()
         })
@@ -211,8 +223,10 @@ pub(crate) fn set_active_class(world: &mut World, player_oid: i32, class_index: 
         p.skills_by_index.get(&class_index).cloned()
     };
     let incoming = incoming.unwrap_or_default();
+    let status_skills = hero_and_noble_skills(world, player_oid);
     if let Some(book) = world.objects.get_component_mut::<SkillBook>(&player_oid) {
         book.0.clear();
+        book.0.extend(status_skills);
         // A slot played before restores exactly what it knew — including
         // *manually learned* skills, which re-deriving the tree would lose.
         for &(id, lvl, _) in &incoming {
@@ -295,15 +309,9 @@ pub(crate) fn set_active_class(world: &mut World, player_oid: i32, class_index: 
         super::henna::apply_henna_change(world, cid, player_oid);
     }
 
-    // 3c. `resetTimeStamps()` — Java *clears* skill cooldowns on a class
-    //     switch rather than banking them per slot, so a subclass can't be
-    //     used to sit out a long reuse on the class that started it.
-    if let Some(reuses) = world
-        .objects
-        .get_component_mut::<crate::model::components::skills::Reuses>(&player_oid)
-    {
-        reuses.0.clear();
-    }
+    // 3c. Cooldowns stay with the class that started them, so leaving a class and
+    //     coming back does not reset them.
+    switch_cooldowns(world, player_oid, cur_index, class_index);
 
     // 4. Rebuild stats and top up the auto-granted tree for the new class.
     //    `set_level` is the same path `//setclass` uses: recompute HP/MP/stats,
@@ -314,10 +322,195 @@ pub(crate) fn set_active_class(world: &mut World, player_oid: i32, class_index: 
     if let Some(p) = world.objects.get_component_mut::<Player>(&player_oid) {
         p.exp = new_exp;
         p.sp = new_sp;
+        // `setExpBeforeDeath(0)`: a resurrection must not give the new class
+        // the exp the old one lost.
+        p.lost_exp_on_death = 0;
     }
-    super::player_info::broadcast_user_info(world, player_oid);
+    rebuild_new_class_bonuses(world, player_oid, vitals_before);
+    crate::game_loop::quests::abandon_quest(world, player_oid, "Q00422_RepentYourSins");
+    send_class_switch_packets(world, player_oid);
     crate::game_loop::quests::notify_profession_change(world, player_oid);
     true
+}
+
+/// Takes off everything the class being left contributed: augment bonuses, the
+/// servitor, Force charges, buffs, toggles, cubics and passive skills.
+fn drop_old_class_effects(world: &mut World, player_oid: i32) {
+    use crate::game_loop::skills::cubic::Cubics;
+    use crate::game_loop::skills::effects;
+    use crate::model::skill::target::OperateType;
+
+    let equipped = world
+        .objects
+        .get_component::<Inventory>(&player_oid)
+        .map(|inv| inv.equipped_object_ids())
+        .unwrap_or_default();
+    for item_oid in equipped {
+        crate::game_loop::stats::options::remove_item_options(world, player_oid, item_oid);
+    }
+    if let Some(servitor_oid) = crate::game_loop::servitor::servitor_of(world, player_oid) {
+        crate::game_loop::servitor::unsummon_summon(world, player_oid, servitor_oid);
+    }
+    effects::clear_charges(world, player_oid);
+    effects::expire_buffs_where(world, player_oid, |world, buff| {
+        !buff.passive
+            && world
+                .data
+                .skill_data
+                .get(buff.skill_id, buff.skill_level)
+                .is_none_or(|s| !s.stay_after_death || s.operate_type == OperateType::Toggle)
+    });
+    let cubic_ids: Vec<i32> = world
+        .objects
+        .get_component::<Cubics>(&player_oid)
+        .map(|c| c.ids())
+        .unwrap_or_default();
+    for cubic_id in cubic_ids {
+        crate::game_loop::skills::cubic::remove_cubic(world, player_oid, cubic_id);
+    }
+
+    // Passives must go while the old skill book is still in place. Once the book
+    // is swapped, nothing links their bonuses to a skill the player knows, and
+    // they would stay on for good.
+    let known: Vec<i32> = world
+        .objects
+        .get_component::<SkillBook>(&player_oid)
+        .map(|book| book.0.keys().copied().collect())
+        .unwrap_or_default();
+    let class_passives = effects::buffs_snapshot(world, player_oid, |buff| {
+        (buff.passive && known.contains(&buff.skill_id)).then_some(buff.skill_id)
+    });
+    crate::game_loop::stats::context::with_stat_ctx(world, player_oid, |ctx| {
+        for &skill_id in &class_passives {
+            ctx.remove(skill_id);
+        }
+    });
+}
+
+/// The skills that come from the character's status rather than its class. Noble
+/// skills work on every class, hero skills only on the base class.
+fn hero_and_noble_skills(world: &World, player_oid: i32) -> Vec<(i32, i32)> {
+    let Some(p) = world.objects.get_component::<Player>(&player_oid) else {
+        return Vec::new();
+    };
+    let mut skills = Vec::new();
+    if p.is_noble {
+        skills.extend_from_slice(world.data.skill_trees.noble_skills());
+    }
+    if p.is_hero && p.class_index == 0 {
+        skills.extend_from_slice(world.data.skill_trees.hero_skills());
+    }
+    skills
+}
+
+/// Banks the cooldowns of the class being left and brings back those of the new
+/// one. Hero and noble skills belong to the character, so their cooldowns carry
+/// over to the new class (CT_0 `isCharacterWideSkill`).
+fn switch_cooldowns(world: &mut World, player_oid: i32, old_index: i32, new_index: i32) {
+    use crate::model::components::skills::Reuses;
+
+    let trees = &world.data.skill_trees;
+    let character_wide_keys: Vec<i32> = trees
+        .hero_skills()
+        .iter()
+        .chain(trees.noble_skills())
+        .map(|&(id, level)| {
+            world
+                .data
+                .skill_data
+                .get(id, level)
+                .map_or(id, |s| s.reuse_key())
+        })
+        .collect();
+    let Some(outgoing) = world
+        .objects
+        .get_component_mut::<Reuses>(&player_oid)
+        .map(|reuses| std::mem::take(&mut reuses.0))
+    else {
+        return;
+    };
+    let (carried, banked): (HashMap<_, _>, HashMap<_, _>) = outgoing
+        .into_iter()
+        .partition(|(key, _)| character_wide_keys.contains(key));
+    let mut incoming = world
+        .objects
+        .get_component_mut::<Player>(&player_oid)
+        .and_then(|p| {
+            p.reuses_by_index.insert(old_index, banked);
+            p.reuses_by_index.remove(&new_index)
+        })
+        .unwrap_or_default();
+    incoming.extend(carried);
+    if let Some(reuses) = world.objects.get_component_mut::<Reuses>(&player_oid) {
+        reuses.0 = incoming;
+    }
+}
+
+/// Applies the new class's passives, gear bonuses and penalties, then gives the
+/// player back the HP, MP and CP they had, limited to the new maximums.
+fn rebuild_new_class_bonuses(
+    world: &mut World,
+    player_oid: i32,
+    vitals_before: Option<(f64, f64, f64)>,
+) {
+    use crate::model::components::stats::{PlayerVitals, Vitals};
+
+    crate::game_loop::items::armor_sets::recompute_armor_set_skills(world, player_oid);
+    crate::game_loop::stats::options::apply_equipped_item_options(world, player_oid);
+    crate::game_loop::skills::expertise::refresh_expertise_penalty(world, player_oid);
+    crate::game_loop::stats::weight::refresh_weight_penalty(world, player_oid);
+    crate::game_loop::stats::passive_skills::recompute_conditioned_passives(world, player_oid);
+
+    // The steps above lower the current values each time a maximum is lower than
+    // it will finally be, so the saved values go back in before the last one.
+    if let Some((hp, mp, cp)) = vitals_before {
+        if let Some(vitals) = world.objects.get_component_mut::<Vitals>(&player_oid) {
+            vitals.cur_hp = hp;
+            vitals.cur_mp = mp;
+        }
+        if let Some(pvitals) = world.objects.get_component_mut::<PlayerVitals>(&player_oid) {
+            pvitals.cur_cp = cp;
+        }
+    }
+    crate::game_loop::skills::effects::recompute_max_vitals(world, player_oid);
+    crate::game_loop::stats::passive_skills::refresh_on_hp_change(world, player_oid);
+}
+
+fn send_class_switch_packets(world: &mut World, player_oid: i32) {
+    use crate::model::components::player::Shortcuts;
+    use crate::model::components::skills::Reuses;
+
+    super::player_info::broadcast_user_info(world, player_oid);
+    broadcast::broadcast_including_self(
+        world,
+        player_oid,
+        &server_packets::social_action(player_oid, server_packets::SOCIAL_ACTION_LEVEL_UP),
+    );
+    crate::game_loop::party::notify_party_all(world, player_oid);
+    let Some(client_id) = client_for_player(world, player_oid) else {
+        return;
+    };
+    crate::game_loop::helpers::send_etc_status_update(world, client_id, player_oid);
+    crate::game_loop::admin::refresh_skill_list(world, player_oid);
+    if let Some(shortcuts) = world.objects.get_component::<Shortcuts>(&player_oid) {
+        send_to_client(world, client_id, server_packets::shortcut_init(shortcuts));
+    }
+    if let Some(reuses) = world.objects.get_component::<Reuses>(&player_oid) {
+        send_to_client(
+            world,
+            client_id,
+            server_packets::skill_cool_time(reuses, world.tick),
+        );
+    }
+    if let Some(view) = crate::model::PlayerView::of_world(world, player_oid) {
+        let packet = crate::network::enter_world::ex_storage_max_count(
+            view.p.race,
+            view.p.is_gm(&world.data),
+            &world.cfg.character,
+            view.mods,
+        );
+        send_to_client(world, client_id, packet);
+    }
 }
 
 fn persist_slot(world: &World, player_oid: i32, slot: SubClass) {
@@ -350,18 +543,13 @@ pub(crate) fn modify_subclass(
     class_index: i32,
     new_class_id: i32,
 ) -> bool {
-    let Some(old_class_id) = world
+    if !world
         .objects
         .get_component::<Player>(&player_oid)
-        .and_then(|p| {
-            p.subclasses
-                .iter()
-                .find(|s| s.class_index == class_index)
-                .map(|s| s.class_id)
-        })
-    else {
+        .is_some_and(|p| p.subclasses.iter().any(|s| s.class_index == class_index))
+    {
         return false;
-    };
+    }
     // Modifying the slot you stand on: step back to base first (Java relies
     // on the post-wipe `setActiveClass` for this; the port keeps the active
     // state coherent throughout instead).
@@ -380,13 +568,13 @@ pub(crate) fn modify_subclass(
     if let Some(p) = world.objects.get_component_mut::<Player>(&player_oid) {
         p.subclasses.retain(|s| s.class_index != class_index);
         p.skills_by_index.remove(&class_index);
+        p.reuses_by_index.remove(&class_index);
         p.hennas_by_index.remove(&class_index);
         p.shortcuts_by_index.remove(&class_index);
     }
     let _ = world.db.send(crate::db::DbCommand::WipeSubclassSlot {
         char_id: player_oid,
         class_index,
-        old_class_id,
     });
 
     // The replacement lands in the freed index (`add_subclass` picks the

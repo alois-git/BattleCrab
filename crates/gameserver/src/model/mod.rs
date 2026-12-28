@@ -222,14 +222,12 @@ pub struct Player {
     /// slots: the active one's progress lives in the ordinary `level`/`exp`/
     /// `sp` fields and is written back on switch.
     pub subclasses: Vec<SubClass>,
-    /// The base class's banked progress while a subclass is active. Java keeps
-    /// the base row in `characters` and only ever writes the *active* class
-    /// there; the port stashes it here so a switch back restores it without a
-    /// DB round-trip.
     /// The *inactive* class indices' learned skills. The active index's book
     /// lives in the `SkillBook` component; a switch moves it here and takes the
     /// target's out.
     pub skills_by_index: std::collections::HashMap<i32, Vec<(i32, i32, i32)>>,
+    /// The cooldowns left running on the classes not being played.
+    pub reuses_by_index: std::collections::HashMap<i32, std::collections::HashMap<i32, SkillReuse>>,
     /// Java `Creature._team` (`//setteam` — 0 none, 1 blue, 2 red): the aura
     /// circle color in UserInfo/CharInfo. Transient, like Java (not persisted).
     pub team: u8,
@@ -245,6 +243,8 @@ pub struct Player {
     pub hennas_by_index: std::collections::HashMap<i32, Vec<(i32, i32)>>,
     /// Inactive indices' shortcut bars.
     pub shortcuts_by_index: std::collections::HashMap<i32, Vec<shortcut::Shortcut>>,
+    /// The base class's progress. It is current only while a subclass is being
+    /// played; otherwise use `level`, `exp` and `sp`.
     pub base_level: i32,
     pub base_exp: i64,
     pub base_sp: i64,

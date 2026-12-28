@@ -36,7 +36,8 @@ pub struct Ingredient {
     pub count: i64,
     /// `enchantmentLevel` — the ingredient must be at least this enchanted.
     pub enchant_level: i16,
-    /// `maintainIngredient` — kept (not consumed) on exchange.
+    /// `maintainIngredient`: a recipe. It is always required, and kept only
+    /// when `AltBlacksmithUseRecipes` is off.
     pub maintain: bool,
     /// `isTaxIngredient`: adena charged only as the castle's share, its count
     /// times the castle's rate.
@@ -72,6 +73,8 @@ pub struct MultisellList {
     pub is_chance_multisell: bool,
     pub apply_taxes: bool,
     pub maintain_enchantment: bool,
+    /// `noAugmented`: augmented items are neither offered nor taken.
+    pub no_augmented: bool,
     pub ingredient_multiplier: f64,
     pub product_multiplier: f64,
     pub entries: Vec<MultisellEntry>,
@@ -230,6 +233,7 @@ fn parse_file(
         is_chance_multisell: false,
         apply_taxes: false,
         maintain_enchantment: false,
+        no_augmented: false,
         ingredient_multiplier: 1.0,
         product_multiplier: 1.0,
         entries: Vec::new(),
@@ -253,6 +257,7 @@ fn parse_file(
                         list.is_chance_multisell = b("isChanceMultisell");
                         list.apply_taxes = b("applyTaxes");
                         list.maintain_enchantment = b("maintainEnchantment");
+                        list.no_augmented = b("noAugmented");
                         list.ingredient_multiplier = attr("ingredientMultiplier")
                             .and_then(|v| v.parse().ok())
                             .unwrap_or(1.0);

@@ -569,8 +569,6 @@ fn a_class_change_broadcasts_the_visual_effect() {
 
 #[test]
 fn a_class_switch_clears_skill_cooldowns() {
-    // Java `setActiveClass` calls `resetTimeStamps()`. Without it a player
-    // could park a long reuse on one class and sit it out on another.
     let (mut world, _db, _l) = sub_world();
     let _out = ingame_caster(&mut world, CID, PLAYER, 0, 0);
     add_subclass(&mut world, PLAYER, 3).unwrap();
@@ -595,8 +593,23 @@ fn a_class_switch_clears_skill_cooldowns() {
             .unwrap()
             .0
             .is_empty(),
-        "cooldowns are wiped on a class switch, not carried or banked"
+        "the subclass does not inherit the base class's cooldowns"
     );
+
+    set_active_class(&mut world, PLAYER, 0);
+    assert!(
+        has_cooldown(&world, 1234),
+        "and leaving the class does not reset them"
+    );
+}
+
+fn has_cooldown(world: &World, reuse_key: i32) -> bool {
+    world
+        .objects
+        .get_component::<Reuses>(&PLAYER)
+        .unwrap()
+        .0
+        .contains_key(&reuse_key)
 }
 
 #[test]
@@ -680,4 +693,222 @@ fn modify_subclass_wipes_the_slot_and_replaces_it() {
     let pl = p(&world);
     assert!(pl.subclasses.is_empty(), "the slot is gone even on failure");
     assert_eq!(pl.class_index, 0, "reverted to the base class");
+}
+
+// ---------------------------------------------------------------------------
+// What a switch takes off and puts back (CT_0 `Player.setActiveClass`).
+
+use crate::model::components::stats::{PlayerVitals, Vitals};
+use crate::model::skill::effects::{SkillEffect, StatModifierEffect};
+use crate::model::skill::target::OperateType;
+
+const BASE_PASSIVE: i32 = 9201;
+const SUB_PASSIVE: i32 = 9202;
+
+fn learn_passive(world: &mut World, skill_id: i32, stat: Stat, amount: f64) {
+    let passive = Skill {
+        id: skill_id,
+        level: 1,
+        operate_type: OperateType::Passive,
+        effects: vec![SkillEffect::StatModifier(StatModifierEffect {
+            stat,
+            amount,
+            ..Default::default()
+        })],
+        ..Default::default()
+    };
+    learn_skill(world, PLAYER, &passive);
+    crate::game_loop::stats::passive_skills::recompute_conditioned_passives(world, PLAYER);
+}
+
+#[test]
+fn passive_bonuses_stay_with_their_class() {
+    let (mut world, _db, _l) = sub_world();
+    let _out = ingame_caster(&mut world, CID, PLAYER, 0, 0);
+    let bonus = |world: &World| {
+        crate::game_loop::helpers::stat_add(world, PLAYER, Stat::PhysicalDefence)
+    };
+    learn_passive(&mut world, BASE_PASSIVE, Stat::PhysicalDefence, 10.0);
+    add_subclass(&mut world, PLAYER, 3).unwrap();
+    assert_eq!(bonus(&world), 10.0);
+
+    set_active_class(&mut world, PLAYER, 1);
+    assert_eq!(bonus(&world), 0.0);
+    learn_passive(&mut world, SUB_PASSIVE, Stat::PhysicalDefence, 300.0);
+    assert_eq!(bonus(&world), 300.0);
+
+    for _ in 0..2 {
+        set_active_class(&mut world, PLAYER, 0);
+        assert_eq!(bonus(&world), 10.0);
+        set_active_class(&mut world, PLAYER, 1);
+        assert_eq!(bonus(&world), 300.0);
+    }
+}
+
+#[test]
+fn a_switch_ends_buffs_charges_and_the_exp_owed_to_a_resurrection() {
+    let (mut world, _db, _l) = sub_world();
+    let _out = ingame_caster(&mut world, CID, PLAYER, 0, 0);
+    add_subclass(&mut world, PLAYER, 3).unwrap();
+    give_flag_buff(&mut world, PLAYER, 9300, 0);
+    let player = world.objects.get_component_mut::<Player>(&PLAYER).unwrap();
+    player.charges = 5;
+    player.lost_exp_on_death = 1_000;
+
+    set_active_class(&mut world, PLAYER, 1);
+
+    assert!(!all_buff_ids(&world, PLAYER).contains(&9300));
+    assert_eq!((p(&world).charges, p(&world).lost_exp_on_death), (0, 0));
+}
+
+#[test]
+fn noble_skills_follow_the_character_and_hero_skills_the_base_class() {
+    const NOBLE_SKILL: i32 = 1323;
+    const HERO_SKILL: i32 = 395;
+    let (mut world, _db, _l) = sub_world();
+    world.data.skill_trees.set_noble_skills_for_test(vec![(NOBLE_SKILL, 1)]);
+    world.data.skill_trees.set_hero_skills_for_test(vec![(HERO_SKILL, 1)]);
+    let _out = ingame_caster(&mut world, CID, PLAYER, 0, 0);
+    crate::game_loop::admin::hero::set_noble(&mut world, PLAYER, true);
+    crate::game_loop::admin::hero::set_hero(&mut world, PLAYER, true);
+    add_subclass(&mut world, PLAYER, 3).unwrap();
+    for key in [NOBLE_SKILL, 1234] {
+        let until_tick = world.tick + 100_000;
+        arm_reuse(
+            &mut world,
+            PLAYER,
+            key,
+            model::SkillReuse {
+                skill_level: 1,
+                until_tick,
+                total_ms: 600_000,
+            },
+        );
+    }
+
+    set_active_class(&mut world, PLAYER, 1);
+    assert!(knows(&world, NOBLE_SKILL, PLAYER));
+    assert!(!knows(&world, HERO_SKILL, PLAYER));
+    assert!(has_cooldown(&world, NOBLE_SKILL), "a noble skill keeps its cooldown");
+    assert!(!has_cooldown(&world, 1234));
+
+    // Nobility lost on the subclass must not come back with the base class.
+    crate::game_loop::admin::hero::set_noble(&mut world, PLAYER, false);
+    set_active_class(&mut world, PLAYER, 0);
+    assert!(knows(&world, HERO_SKILL, PLAYER));
+    assert!(!knows(&world, NOBLE_SKILL, PLAYER));
+}
+
+#[test]
+fn a_switch_neither_heals_nor_hurts() {
+    let (mut world, _db, _l) = sub_world();
+    let mut templates = Vec::new();
+    for class_id in [0, 3] {
+        let mut template = world.data.player_templates.get(class_id).unwrap().clone();
+        template.hp_table = (0..90).map(|level| f64::from(level) * 20.0).collect();
+        templates.push(template);
+    }
+    world.data.player_templates = crate::data::PlayerTemplateData::from_vec(templates);
+    let _out = ingame_caster(&mut world, CID, PLAYER, 0, 0);
+    crate::game_loop::death::set_level(&mut world, PLAYER, 7);
+    learn_passive(&mut world, BASE_PASSIVE, Stat::MaxHp, 5_000.0);
+    add_subclass(&mut world, PLAYER, 3).unwrap();
+    let set_hp = |world: &mut World, hp: f64| {
+        world.objects.get_component_mut::<Vitals>(&PLAYER).unwrap().cur_hp = hp;
+    };
+    world.objects.get_component_mut::<PlayerVitals>(&PLAYER).unwrap().cur_cp = 1.0;
+
+    set_hp(&mut world, 11.0);
+    set_active_class(&mut world, PLAYER, 1);
+    assert_eq!(hp_of(&world, PLAYER), 11.0, "up to level 40");
+    assert_eq!(pcp(&world, PLAYER).cur_cp, 1.0);
+    set_active_class(&mut world, PLAYER, 0);
+    assert_eq!(hp_of(&world, PLAYER), 11.0, "and back down");
+
+    set_hp(&mut world, 4_000.0);
+    set_active_class(&mut world, PLAYER, 1);
+    let max_hp = f64::from(pvit(&world, PLAYER).max_hp);
+    assert!(max_hp < 4_000.0);
+    assert_eq!(hp_of(&world, PLAYER), max_hp, "limited to the new maximum");
+}
+
+// ---------------------------------------------------------------------------
+// Progress across a relog.
+
+/// Saves the player to the database and loads them back, as a logout followed
+/// by a login does.
+async fn relog(world: &mut World, conn: &models::sea_orm::DatabaseConnection) -> db::CharData {
+    let save = crate::game_loop::net::build_save_data(world, PLAYER).unwrap();
+    db::store_player(conn, &save).await;
+    let (event_tx, event_rx) = std::sync::mpsc::channel();
+    db::reload(conn, &db::EventTx(event_tx), CID, "bob".into(), false).await;
+    let crate::events::GameEvent::Db(db::DbEvent::CharactersLoaded { mut chars, .. }) =
+        event_rx.recv().unwrap()
+    else {
+        panic!("expected the character list");
+    };
+    let chr = chars.remove(0);
+    world.objects.despawn(&PLAYER);
+    let _ = ingame_bundle(world, CID, vec![], Player::from_char(&world.data, &chr));
+    chr
+}
+
+fn set_progress(world: &mut World, level: i32, exp: i64, sp: i64) {
+    let player = world.objects.get_component_mut::<Player>(&PLAYER).unwrap();
+    (player.level, player.exp, player.sp) = (level, exp, sp);
+}
+
+fn progress(world: &World) -> (i32, i32, i64, i64) {
+    let player = p(world);
+    (player.class_id, player.level, player.exp, player.sp)
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn each_class_keeps_its_own_progress_across_relogs() {
+    use models::sea_orm::{ConnectionTrait, Statement};
+    let test_db = migrated_db("subclass_progress").await;
+    let conn = commons::db::connect(&test_db.url, 1).await.unwrap();
+    conn.execute_raw(Statement::from_string(
+        conn.get_database_backend(),
+        format!(
+            "INSERT INTO characters (account_name, \"charId\", char_name) VALUES ('bob', {PLAYER}, 'Bob')"
+        ),
+    ))
+    .await
+    .unwrap();
+
+    let (mut world, _db, _l) = sub_world();
+    let _out = ingame_caster(&mut world, CID, PLAYER, 0, 0);
+    set_progress(&mut world, 78, 7_800, 780);
+    add_subclass(&mut world, PLAYER, 3).unwrap();
+    set_active_class(&mut world, PLAYER, 1);
+    set_progress(&mut world, 45, 4_500, 450);
+    world
+        .objects
+        .get_component_mut::<Player>(&PLAYER)
+        .unwrap()
+        .lost_exp_on_death = 100;
+
+    let lobby = relog(&mut world, &conn).await;
+    assert_eq!((lobby.class_id, lobby.level), (3, 45), "the lobby shows the class played");
+    assert_eq!(p(&world).class_index, 1);
+    assert_eq!(progress(&world), (3, 45, 4_500, 450));
+    assert_eq!(p(&world).lost_exp_on_death, 100);
+
+    // A second relog without switching must not lose the base class either.
+    relog(&mut world, &conn).await;
+
+    // A class transfer moves the slot to the new class.
+    set_class_id(&mut world, PLAYER, 5);
+    set_progress(&mut world, 46, 4_600, 460);
+    relog(&mut world, &conn).await;
+    assert_eq!(progress(&world), (5, 46, 4_600, 460));
+    assert_eq!(p(&world).subclasses.len(), 1, "the old class left no row behind");
+
+    set_active_class(&mut world, PLAYER, 0);
+    assert_eq!(progress(&world), (0, 78, 7_800, 780), "the base class is intact");
+    relog(&mut world, &conn).await;
+    assert_eq!(progress(&world), (0, 78, 7_800, 780));
+    set_active_class(&mut world, PLAYER, 1);
+    assert_eq!(progress(&world), (5, 46, 4_600, 460));
 }

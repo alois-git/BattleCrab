@@ -305,3 +305,118 @@ fn a_clan_warehouse_withdrawal_rechecks_the_right() {
         server_packets::sm_ids::ITEMS_LEFT_AT_THE_CLAN_HALL_WAREHOUSE_CAN_ONLY_BE_RETRIEVED_BY_THE_CLAN_LEADER_DO_YOU_WANT_TO_CONTINUE
     ));
 }
+
+/// CT_0 `Item.isDepositable(false)`: the clan warehouse refuses augmented and
+/// shadow items, which cannot be traded either. The private one takes them.
+#[test]
+fn the_clan_warehouse_refuses_augmented_and_shadow_items() {
+    use crate::game_loop::commerce::warehouse;
+    use crate::model::inventory::Inventory;
+    const CLAN: i32 = 0x7000_000B;
+    const SWORD: i32 = 1;
+    let (mut world, _tx, _db_rx, _lrx) = admin_world();
+    world.data.item_data = dist::items_owned();
+    world.id_pool = 0x4000_0000..0x4000_0200;
+    let _rx = ingame_player_access(&mut world, 1, 3001, 0);
+    world.clans.insert(CLAN, test_clan(CLAN, 3001));
+    let player = world.objects.get_component_mut::<Player>(&3001).unwrap();
+    player.clan_id = CLAN;
+    player.clan_privs = model::clan::ALL_CLAN_PRIVILEGES;
+    add_test_npc(&mut world, NPC_OID, 30001, "Warehouse", 70, 0, 0, 0);
+    world.objects.add_components(
+        &3001,
+        crate::model::components::player::LastFolkNpc(NPC_OID),
+    );
+    inventory::add_inventory_item(&mut world, 3001, 57, 10_000).unwrap();
+    let sword =
+        |world: &mut World| inventory::add_inventory_item(world, 3001, SWORD, 1).unwrap()[0];
+    let (plain, augmented, shadow) = (sword(&mut world), sword(&mut world), sword(&mut world));
+    {
+        let inv = world.objects.get_component_mut::<Inventory>(&3001).unwrap();
+        inv.set_augmentation(augmented, 77);
+        inv.set_mana_left(shadow, 60);
+    }
+    let deposit = |world: &mut World, object_id: i32| {
+        let mut w = PacketWriter::new();
+        w.write_u8(cop::SEND_WARE_HOUSE_DEPOSIT_LIST);
+        w.write_i32(1);
+        w.write_i32(object_id);
+        w.write_i32(1);
+        on_packet(world, 1, w.into_bytes());
+        world
+            .objects
+            .get_component::<Inventory>(&3001)
+            .unwrap()
+            .by_object_id(object_id)
+            .is_none()
+    };
+
+    warehouse::open_clan(&mut world, 1, 3001, false);
+    assert!(!deposit(&mut world, augmented), "augmented");
+    assert!(!deposit(&mut world, shadow), "shadow");
+    assert!(deposit(&mut world, plain), "an ordinary sword goes in");
+
+    warehouse::set_active(
+        &mut world,
+        3001,
+        crate::model::components::commerce::ActiveWarehouse::Private,
+    );
+    assert!(deposit(&mut world, augmented) && deposit(&mut world, shadow));
+}
+
+/// Saving the clan warehouse writes the augmentations of its items too.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn the_clan_warehouse_save_keeps_augmentations() {
+    use models::sea_orm::{ConnectionTrait, Statement};
+    let test_db = migrated_db("clan_warehouse_augments").await;
+    let (db_tx, db_cmd_rx) = tokio::sync::mpsc::unbounded_channel();
+    let (db_event_tx, _db_event_rx) = std::sync::mpsc::channel();
+    let handle = db::spawn(
+        test_db.url.clone(),
+        1,
+        7,
+        false,
+        db::GroundItemBootConfig {
+            save_dropped_item: false,
+            clear_dropped_item_table: false,
+            empty_dropped_item_table_after_load: false,
+        },
+        db_cmd_rx,
+        db::EventTx(db_event_tx),
+    );
+    let mut augmented = item_row_at(9001, 1, 1, "CLANWH", 0);
+    augmented.augmentation_id = 77;
+    let plain = item_row_at(9002, 1, 1, "CLANWH", 0);
+    // Saved twice, because every save rewrites the rows of the one before.
+    for _ in 0..2 {
+        db_tx
+            .send(db::DbCommand::StoreClanWarehouse {
+                clan_id: 0x7000_000C,
+                items: vec![augmented.clone(), plain.clone()],
+            })
+            .unwrap();
+    }
+    drop(db_tx);
+    tokio::task::spawn_blocking(move || handle.join().unwrap())
+        .await
+        .unwrap();
+
+    let conn = commons::db::connect(&test_db.url, 1).await.unwrap();
+    let rows = conn
+        .query_all_raw(Statement::from_string(
+            conn.get_database_backend(),
+            "SELECT \"itemId\", \"augAttributes\" FROM item_augmentations",
+        ))
+        .await
+        .unwrap();
+    let stored: Vec<(i32, i32)> = rows
+        .iter()
+        .map(|row| {
+            (
+                row.try_get("", "itemId").unwrap(),
+                row.try_get("", "augAttributes").unwrap(),
+            )
+        })
+        .collect();
+    assert_eq!(stored, vec![(9001, 77)]);
+}

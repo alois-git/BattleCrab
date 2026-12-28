@@ -4,7 +4,7 @@
 use super::super::CreateResult;
 use super::super::NewCharacter;
 use super::super::PlayerSaveData;
-use super::{insert_or_warn, item_row_model, today};
+use super::{insert_or_warn, item_row_model, store_item_augmentations, today};
 use commons::util::now_millis;
 use models::entity;
 
@@ -369,6 +369,10 @@ async fn store_player_tx(db: &DatabaseConnection, s: &PlayerSaveData) -> Result<
     .update(&tx)
     .await?;
 
+    for slot in &b.subclasses {
+        super::store_subclass_slot(&tx, char_id, slot).await?;
+    }
+
     // items (inventory + equipped): `Inventory::to_rows` is the whole owned set.
     // Skipped wholesale under `UpdateItemsOnCharStore = False`, which is Java's
     // `autoSave` gate — the rows then survive untouched until a path that
@@ -385,22 +389,7 @@ async fn store_player_tx(db: &DatabaseConnection, s: &PlayerSaveData) -> Result<
         }
     }
 
-    // Augmentations, keyed to the item rows just written (CT_0
-    // `Item.updateItemAttributes` / `removeAugmentation` on `item_augmentations`).
-    entity::item_augmentations::Entity::delete_many()
-        .filter(
-            entity::item_augmentations::Column::ItemId.is_in(s.items.iter().map(|it| it.object_id)),
-        )
-        .exec(&tx)
-        .await?;
-    for it in s.items.iter().filter(|it| it.augmentation_id != 0) {
-        entity::item_augmentations::Entity::insert(entity::item_augmentations::ActiveModel {
-            item_id: Set(it.object_id),
-            aug_attributes: Set(it.augmentation_id),
-        })
-        .exec(&tx)
-        .await?;
-    }
+    store_item_augmentations(&tx, &s.items).await?;
 
     entity::character_skills::Entity::delete_many()
         .filter(entity::character_skills::Column::CharId.eq(char_id))

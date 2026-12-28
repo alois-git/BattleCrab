@@ -473,15 +473,9 @@ fn admin_destroy_takes_the_options_off_a_worn_item() {
     );
 }
 
-/// A multisell that consumes a **worn** ingredient takes its options with it.
-///
-/// Reachable because the by-item-id branch is Java's `destroyItemByItemId`,
-/// whose `getItemByItemId` returns the first match equipped or not. The window's
-/// equipped filter only decides which rows are *offered*; an equippable named as
-/// a second, non-paired ingredient never passes through it. Here the row is
-/// unpaired (`item_object_id: 0`) and the only copy of the item is worn.
+/// A worn item cannot pay for a multisell, so it stays and keeps its options.
 #[test]
-fn a_multisell_consuming_a_worn_ingredient_takes_its_option_back() {
+fn a_multisell_leaves_a_worn_ingredient_and_its_option_alone() {
     use crate::data::multisell_data::{Ingredient, MultisellEntry, MultisellList, Product};
     use crate::model::components::commerce::{ActiveMultisell, PreparedRow};
     use crate::model::inventory::Inventory;
@@ -505,6 +499,7 @@ fn a_multisell_consuming_a_worn_ingredient_takes_its_option_back() {
         is_chance_multisell: false,
         apply_taxes: false,
         maintain_enchantment: false,
+        no_augmented: false,
         ingredient_multiplier: 1.0,
         product_multiplier: 1.0,
         entries: vec![MultisellEntry {
@@ -525,8 +520,6 @@ fn a_multisell_consuming_a_worn_ingredient_takes_its_option_back() {
         }],
         npcs_allowed: None,
     });
-    // An *unpaired* row: the removal takes the by-item-id branch and so picks
-    // the worn instance, which is the only copy.
     world.objects.add_components(
         &PLAYER,
         ActiveMultisell {
@@ -551,13 +544,13 @@ fn a_multisell_consuming_a_worn_ingredient_takes_its_option_back() {
         world
             .objects
             .get_component::<Inventory>(&PLAYER)
-            .is_some_and(|inv| inv.first_of_item(item_id).is_none()),
-        "the worn ingredient was consumed"
+            .is_some_and(|inv| inv.first_of_item(item_id).is_some()),
+        "the worn ingredient was kept"
     );
     assert_eq!(
         known_skill_level(&world, PLAYER, ACTIVE),
-        None,
-        "and its option went with it"
+        Some(1),
+        "and so was its option"
     );
 }
 

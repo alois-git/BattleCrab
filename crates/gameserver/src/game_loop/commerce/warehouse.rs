@@ -537,18 +537,23 @@ pub(crate) fn handle_withdraw(world: &mut World, client_id: u32, body: &[u8]) {
 /// `Item.isDepositable(isPrivateWareHouse)` for an inventory item: never
 /// equipped, never a quest item, and `is_depositable="false"` items are refused
 /// outright. A **private** warehouse is the one place a bound (untradable)
-/// item may be stored; the clan warehouse and freight also demand tradability.
+/// item may be stored. The clan warehouse and freight also refuse untradable,
+/// augmented (unless `AltAllowAugmentTrade`) and shadow items.
 fn depositable(world: &World, player_oid: i32, item: &ItemInstance, tgt: WhTarget) -> bool {
     let equipped = world
         .objects
         .get_component::<Inventory>(&player_oid)
         .is_some_and(|inv| inv.paperdoll_slot_of(item.object_id).is_some());
+    let is_private = tgt == WhTarget::Private;
+    let is_shadow_item = item.mana_left >= 0;
     !equipped
+        && (is_private
+            || (!is_shadow_item && crate::game_loop::items::augment_trade_allowed(world, item)))
         && world
             .data
             .item_data
             .get(item.item_id)
-            .is_none_or(|t| !t.is_quest_item && t.is_depositable(tgt == WhTarget::Private))
+            .is_none_or(|t| !t.is_quest_item && t.is_depositable(is_private))
 }
 
 /// Move `count` of the instance `obj_id` between the inventory and the active

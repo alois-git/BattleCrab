@@ -289,7 +289,7 @@ pub(crate) use ctx_timers::handle_script_timer;
 #[cfg(test)]
 pub(crate) use dispatch::notify_attack;
 pub(crate) use dispatch::{
-    handle_creature_see_sweep, handle_quest_timer, handle_request_quest_abort,
+    abandon_quest, handle_creature_see_sweep, handle_quest_timer, handle_request_quest_abort,
     handle_request_quest_list, handle_tutorial_bypass, notify_aggro_range_enter, notify_faction_call,
     notify_attack_with_damage, notify_castle_siege_finish, notify_castle_siege_start,
     notify_enter_zone, notify_first_talk, notify_item_pickup, notify_kill, notify_level_changed,

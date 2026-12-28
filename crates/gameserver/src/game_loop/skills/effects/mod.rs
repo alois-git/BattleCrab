@@ -274,6 +274,17 @@ pub(crate) fn arm_charge_decay(world: &mut World, player_oid: i32) {
     );
 }
 
+/// Empties the Force pool and cancels its decay timer.
+pub(crate) fn clear_charges(world: &mut World, player_oid: i32) {
+    if let Some(p) = world
+        .objects
+        .get_component_mut::<crate::model::Player>(&player_oid)
+    {
+        p.charges = 0;
+    }
+    arm_charge_decay(world, player_oid);
+}
+
 /// `ResetChargesTask.run` — `clearCharges()` plus the `EtcStatusUpdate` that
 /// makes the Force gauge empty on screen.
 pub(crate) fn reset_charges(world: &mut World, player_oid: i32, seq: u64) {

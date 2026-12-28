@@ -101,12 +101,11 @@ pub(super) async fn wipe_subclass_slot(
     db: &DatabaseConnection,
     char_id: i32,
     class_index: i32,
-    old_class_id: i32,
 ) {
     warn_err(
         entity::character_subclasses::Entity::delete_many()
             .filter(entity::character_subclasses::Column::CharId.eq(char_id))
-            .filter(entity::character_subclasses::Column::ClassId.eq(old_class_id))
+            .filter(entity::character_subclasses::Column::ClassIndex.eq(class_index))
             .exec(db)
             .await,
     );
@@ -130,44 +129,6 @@ pub(super) async fn wipe_subclass_slot(
             .filter(entity::character_shortcuts::Column::ClassIndex.eq(class_index))
             .exec(db)
             .await,
-    );
-}
-
-pub(super) async fn store_sub_class(
-    db: &DatabaseConnection,
-    char_id: i32,
-    class_id: i32,
-    class_index: i32,
-    level: i32,
-    exp: i64,
-    sp: i64,
-) {
-    warn_err(
-        entity::character_subclasses::Entity::insert(entity::character_subclasses::ActiveModel {
-            char_id: Set(char_id),
-            class_id: Set(class_id),
-            exp: Set(exp),
-            sp: Set(sp),
-            level: Set(level),
-            vitality_points: Set(0),
-            class_index: Set(class_index),
-            dual_class: Set(0),
-        })
-        .on_conflict(
-            OnConflict::columns([
-                entity::character_subclasses::Column::CharId,
-                entity::character_subclasses::Column::ClassId,
-            ])
-            .update_columns([
-                entity::character_subclasses::Column::Exp,
-                entity::character_subclasses::Column::Sp,
-                entity::character_subclasses::Column::Level,
-                entity::character_subclasses::Column::ClassIndex,
-            ])
-            .to_owned(),
-        )
-        .exec(db)
-        .await,
     );
 }
 

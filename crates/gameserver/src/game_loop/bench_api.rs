@@ -200,6 +200,9 @@ pub fn broadcast_including_self(world: &World, object_id: i32, packet: &[u8]) {
 /// the same shape the test fixtures' `dummy_char` builds.
 fn bench_char(object_id: i32, name: &str) -> CharData {
     CharData {
+        base_level: 1,
+        base_exp: 0,
+        base_sp: 0,
         object_id,
         name: name.into(),
         account_name: "bench".into(),

@@ -907,6 +907,22 @@ pub(crate) fn handle_request_quest_list(world: &World, client_id: u32) {
     helpers::send_to_client(world, client_id, pkt);
 }
 
+/// `QuestState.exitQuest(true)` from outside the quest: the player loses it,
+/// with its items, if it is under way.
+pub(crate) fn abandon_quest(world: &mut World, player: i32, quest_name: &str) {
+    let registry = world.quests.clone();
+    let (Some(script), Some(client_id)) = (
+        registry.by_name(quest_name),
+        helpers::client_for_player(world, player),
+    ) else {
+        return;
+    };
+    let mut ctx = QuestCtx::new(world, client_id, player, 0, script);
+    if ctx.is_started() {
+        ctx.exit_quest(true, false);
+    }
+}
+
 pub(crate) fn handle_request_quest_abort(world: &mut World, client_id: u32, body: &[u8]) {
     let Some(pkt) = crate::network::client_packets::quests::RequestQuestAbort::read(body) else {
         return;

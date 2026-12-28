@@ -50,7 +50,7 @@ fn save_from(c: &gameserver::db::CharData) -> db::PlayerSaveData {
         store_items: true,
         base: db::PlayerSnapshot {
             object_id: c.object_id,
-            level: c.level,
+            level: c.base_level,
             max_hp: c.max_hp,
             cur_hp: c.cur_hp,
             // `CharData` carries no max CP (it is recomputed from the template
@@ -68,8 +68,8 @@ fn save_from(c: &gameserver::db::CharData) -> db::PlayerSaveData {
             y: c.y,
             z: c.z,
             exp_before_death: 0,
-            exp: c.exp,
-            sp: c.sp,
+            exp: c.base_exp,
+            sp: c.base_sp,
             karma: c.karma,
             pvp_kills: c.pvp_kills,
             pk_kills: c.pk_kills,
@@ -83,6 +83,7 @@ fn save_from(c: &gameserver::db::CharData) -> db::PlayerSaveData {
             pccafe_points: c.pccafe_points,
             noble: false,
             in_seven_signs_dungeon: c.in_seven_signs_dungeon,
+            subclasses: c.subclasses.clone(),
         },
         items: c.items.clone(),
         skills: c.skills.clone(),

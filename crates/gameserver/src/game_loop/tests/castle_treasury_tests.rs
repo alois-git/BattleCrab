@@ -452,6 +452,7 @@ fn insert_taxed_multisell(world: &mut World, list_id: i32, adena_cost: i64, appl
         is_chance_multisell: false,
         apply_taxes,
         maintain_enchantment: false,
+        no_augmented: false,
         ingredient_multiplier: 1.0,
         product_multiplier: 1.0,
         entries: vec![MultisellEntry {
