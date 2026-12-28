@@ -471,6 +471,33 @@ Brought in line with CT_0:
 A sale into a buy store that wants one item at two prices fills the line at the
 price named (CT_0 looks at the first line of the item only).
 
+## Movement, doors and falls (2026-12-28)
+
+Deliberate differences from CT_0. Where the official C4 server is named, its
+rule is used instead.
+
+- **Fall damage** follows C4. A walking player follows the ground, and what they
+  go down in 800 ms counts as one fall. The damage is `(excess / 10)²`, where the
+  excess is the height over the class's `baseSafeFall`. CT_0 takes a share of the
+  maximum HP. The damage is ten times lower in water, and a fall never kills.
+  Acrobatics makes the fall less high; in CT_0 it reduces the damage.
+- **The client's position** follows C4. The server never moves a walking player to
+  the position that the client reports. A gap under 500 units is ignored, a
+  larger one is corrected, and over 1024 the player is teleported back. CT_0
+  copies the reported position.
+- **`CannotMoveAnymore`** ends the walk at the reported point only when it is
+  within 100 units of the server's position and reachable. CT_0 accepts any point.
+- **Closed doors stop a walk step by step**, for players, pets and monsters.
+  Neither CT_0 nor C4 does this for monsters. Flying creatures pass.
+- **The height at which a door blocks a walk** follows C4: from 100 below its
+  lowest point to 40 below its top. Line of sight keeps the CT_0 test.
+- **Without a path, monsters stop at the wall too.** CT_0 lets them walk straight
+  through it. In CT_0 only players and their pets stop.
+- **A far click** (over 3000 units) walks to the first obstacle without a path
+  search.
+- **Skills check the line of sight again at launch**, and are cancelled when the
+  target is hidden. CT_0 checks at the start only.
+
 ## Augmentation (follow-ups, branch `ct0-followups`)
 
 - **Grade penalty** — CT_0 has one skill, 4267 (`GRADE_PENALTY`, level 1,
