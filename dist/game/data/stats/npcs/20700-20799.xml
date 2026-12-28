@@ -1031,8 +1031,8 @@
 			<param name="MoveAroundSocial1" value="90" />
 			<param name="MoveAroundSocial2" value="90" />
 			<minions name="Privates">
-				<npc id="20756" count="1" respawnTime="300" weightPoint="1" />
-				<npc id="20757" count="1" respawnTime="300" weightPoint="1" />
+				<npc id="20756" count="1" respawnTime="0" weightPoint="1" />
+				<npc id="20757" count="1" respawnTime="0" weightPoint="1" />
 			</minions>
 			<param name="SoulShot" value="100" />
 			<param name="SoulShotRate" value="10" />
@@ -1494,7 +1494,7 @@
 			<param name="MoveAroundSocial1" value="60" />
 			<param name="MoveAroundSocial2" value="60" />
 			<minions name="Privates">
-				<npc id="20762" count="2" max="3" respawnTime="300" />
+				<npc id="20762" count="2" max="3" respawnTime="0" />
 			</minions>
 			<param name="ShoutTarget" value="1" />
 			<param name="SetHateGroup" value="ATTACKER_GROUP" />

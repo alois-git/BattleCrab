@@ -1485,3 +1485,8 @@ rules.
   nobody, calls no pack or clan and does not renew the fight timer. This holds
   for every NPC. In CT_0 each tick is a hit. The landing of the poison keeps its
   hate.
+- **A dead escort member** comes back to its living ordinary leader after its
+  `respawnTime`; 0 means never. CT_0 reads this value for nobody. Times changed
+  to those of C4 and aCis: Tanukia, Roko and Murtika 20 seconds, the four Fairy
+  Trees 22, Talakin, Pytan and Sairon 0. Triol's High Priest (22163) had 1 and 2
+  seconds and has 0 as in aCis; C4 has 30 seconds for another escort.

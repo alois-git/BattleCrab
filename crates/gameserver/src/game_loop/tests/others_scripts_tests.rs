@@ -655,6 +655,7 @@ fn timak_leader_calls_its_troop_once() {
             t.minions.push(crate::data::npc_data::MinionHolder {
                 npc_id,
                 count: 1,
+                respawn_secs: 0,
                 group: "Privates".to_string(),
             });
         }

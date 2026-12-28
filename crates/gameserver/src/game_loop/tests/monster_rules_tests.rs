@@ -24,6 +24,8 @@ const TANOR_SILENOS_WARRIOR: i32 = 20939;
 const OL_MAHUM_CHAMPION: i32 = 20165;
 /// A pack leader with `ShoutTarget`.
 const PYTAN: i32 = 20761;
+/// Its two hounds come back after 20 seconds.
+const TANUKIA: i32 = 27062;
 const GUARD: i32 = 30039;
 
 const HUMAN_FIGHTER_CLASS: i32 = 0;
@@ -688,6 +690,42 @@ fn a_poison_counts_for_the_reward_but_provokes_nobody() {
     let ai = field.world.objects.get_component::<NpcAi>(&victim).unwrap();
     assert_eq!(ai.intention, NpcIntention::Active);
     assert_eq!(ai.attack_timeout_tick, 0, "the fight timer did not start");
+}
+
+#[test]
+fn a_dead_escort_member_comes_back_to_a_living_leader() {
+    let mut field = field(1800);
+    let leader = field.spawn(TANUKIA, 0);
+    let victim = live_pack(&field.world, leader)[0];
+    field.hit(victim, PLAYER, 1_000_000.0);
+    field.run(19 * SECOND);
+    assert_eq!(live_pack(&field.world, leader).len(), 1);
+    field.run(2 * SECOND);
+    assert_eq!(live_pack(&field.world, leader).len(), 2);
+}
+
+#[test]
+fn a_dead_escort_member_does_not_come_back_to_a_dead_leader() {
+    const TANUKIAS_WARHOUND: i32 = 27063;
+    let mut field = field(1800);
+    let leader = field.spawn(TANUKIA, 0);
+    let survivor = live_pack(&field.world, leader)[1];
+    let victim = live_pack(&field.world, leader)[0];
+    field.hit(victim, PLAYER, 1_000_000.0);
+    field.hit(leader, PLAYER, 2_000_000.0);
+    field.run(45 * SECOND);
+    let hounds = npcs_of(&mut field.world, TANUKIAS_WARHOUND);
+    assert!(hounds.iter().all(|&hound| hound == survivor), "{hounds:?}");
+}
+
+#[test]
+fn an_escort_member_without_a_respawn_time_stays_dead() {
+    let mut field = field(1800);
+    let leader = field.spawn(PYTAN, 0);
+    let victim = live_pack(&field.world, leader)[0];
+    field.hit(victim, PLAYER, 1_000_000.0);
+    field.run(310 * SECOND);
+    assert_eq!(live_pack(&field.world, leader).len(), 1);
 }
 
 /// The minions of raid bosses keep the rules of reviews 4 and 5.

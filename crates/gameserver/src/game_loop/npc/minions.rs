@@ -8,12 +8,14 @@
 //! - **Leader spawns** → [`spawn_minions`] tops the escort up to each entry's
 //!   `count`, scattered in a ring around the leader.
 //! - **Minion dies** → [`on_minion_die`] schedules its return, but only if the
-//!   leader is still alive and the respawn delay resolves to something > 0.
+//!   leader is still alive and the respawn delay resolves to something > 0. The
+//!   minion of an ordinary leader has its delay in the NPC data.
 //! - **Leader dies** → [`on_master_die`] despawns the surviving escort of a
 //!   raid boss at once. The escort of an ordinary leader leaves as in the C4
 //!   script `party_private`: each one as soon as it does not fight.
 //! - **Either is attacked** → [`on_assist`] spreads aggro across the pack.
 
+use crate::data::npc_data::MinionHolder;
 use crate::game_loop;
 use crate::game_loop::helpers::is_dead;
 use crate::game_loop::npc::ai::set_attack_intention;
@@ -246,8 +248,9 @@ pub(crate) fn make_raid_minion(world: &mut World, minion_oid: i32) {
 
 /// `Attackable.doDie` → `MinionList.onMinionDie`. The delay is Java's ladder:
 /// a per-npc `CustomMinionsRespawnTime` override wins outright (so an explicit
-/// `0` means "gone for good" even on a raid), otherwise only a **raid** leader
-/// brings its escort back.
+/// `0` means "gone for good" even on a raid), then the time of a **raid**
+/// leader. The minion of an ordinary leader has its own time, as in C4
+/// `party_leader`.
 pub(crate) fn on_minion_die(world: &mut World, minion_oid: i32) {
     let Some(master_oid) = world
         .objects
@@ -275,11 +278,22 @@ pub(crate) fn on_minion_die(world: &mut World, minion_oid: i32) {
     {
         Some(&secs) => secs * 1000,
         None if master_is_raid => world.cfg.npc.raid_minion_respawn_time,
+        None if is_ordinary_monster(world, master_oid) => {
+            escort_entry(world, master_oid, minion_npc_id).map_or(0, |entry| entry.respawn_secs)
+                * 1000
+        }
         None => 0,
     };
     if delay_ms > 0 {
         respawn_minion_after(world, minion_oid, delay_ms);
     }
+}
+
+fn escort_entry(world: &World, leader: i32, minion_npc_id: i32) -> Option<&MinionHolder> {
+    npc_template(world, leader)?
+        .minions
+        .iter()
+        .find(|entry| entry.group == "Privates" && entry.npc_id == minion_npc_id)
 }
 
 /// `MinionList.onMinionDie` with the respawn time of a script.

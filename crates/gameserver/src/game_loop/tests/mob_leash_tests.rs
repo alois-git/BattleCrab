@@ -344,6 +344,7 @@ fn the_escort_returns_home_with_its_leader() {
     leader.minions = vec![MinionHolder {
         npc_id: MINION_ID,
         count: 2,
+        respawn_secs: 0,
         group: "Privates".into(),
     }];
     world.data.npc_data.insert_for_test(leader);

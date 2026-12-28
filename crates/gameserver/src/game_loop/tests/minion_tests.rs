@@ -45,6 +45,7 @@ fn minion_world() -> (World, db::CmdRx, UnboundedReceiver<LoginLinkCommand>) {
         vec![MinionHolder {
             npc_id: MINION_ID,
             count: 3,
+            respawn_secs: 0,
             group: "Privates".into(),
         }],
     ));
@@ -54,6 +55,7 @@ fn minion_world() -> (World, db::CmdRx, UnboundedReceiver<LoginLinkCommand>) {
         vec![MinionHolder {
             npc_id: MINION_ID,
             count: 2,
+            respawn_secs: 0,
             group: "Privates".into(),
         }],
     ));
