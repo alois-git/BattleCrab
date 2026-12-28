@@ -224,11 +224,7 @@ fn do_evolve(
         return false;
     }
     // Java keeps the pet's *name* across the evolution (the html says so).
-    let old_name = world
-        .objects
-        .get_component::<crate::model::components::summons::PlayerPets>(&player_oid)
-        .and_then(|p| p.0.get(&collar_object_id).map(|r| r.name.clone()))
-        .unwrap_or_default();
+    let old_name = crate::game_loop::servitor::given_name(world, pet_oid).map(str::to_owned);
     let old_pos = maybe_position(world, pet_oid);
 
     // `unSummon` then `destroyControlItem(player, true)`: the old collar and
@@ -257,7 +253,7 @@ fn do_evolve(
         npc_object_id,
         new_collar,
         old_exp.max(floor),
-        (!old_name.is_empty()).then_some(old_name),
+        old_name,
         old_pos,
     )
 }

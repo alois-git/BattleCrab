@@ -65,7 +65,7 @@ pub(crate) fn summon_info_packet(
         pos,
         speeds,
         &live,
-        &t.name,
+        super::given_name(world, servitor_oid).unwrap_or(&t.name),
         &owner_name,
         betrayed,
         pvp_flag,

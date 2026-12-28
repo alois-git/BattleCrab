@@ -467,6 +467,9 @@ pub(crate) fn on_packet(world: &mut World, client_id: u32, data: Vec<u8>) {
             crate::game_loop::clans::handle_request_give_nick_name(world, client_id, body)
         }
         cop::REQUEST_LINK_HTML => super::bypass::handle_request_link_html(world, client_id, body),
+        cop::REQUEST_CHANGE_PET_NAME => {
+            crate::game_loop::servitor::handle_request_change_pet_name(world, client_id, body)
+        }
         cop::REQUEST_PET_GET_ITEM => {
             crate::game_loop::servitor::handle_request_pet_get_item(world, client_id, body)
         }
