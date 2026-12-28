@@ -6534,7 +6534,6 @@
 			<value level="37">-167</value>
 		</effectPoint>
 		<hitTime>1080</hitTime>
-		<ignoreShld>true</ignoreShld>
 		<isDebuff>true</isDebuff>
 		<lvlBonusRate>1</lvlBonusRate>
 		<magicLevel>
