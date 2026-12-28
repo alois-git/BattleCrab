@@ -4,8 +4,9 @@
 use super::RegisterOutcome;
 use super::approve_defender;
 use super::broadcast_sm;
+use super::cancel_registration;
 use super::effective_siege_millis;
-use super::is_registration_over;
+use super::is_registration_open;
 use super::owner_clan_id_opt;
 use super::register;
 use super::remove_registration;
@@ -148,26 +149,25 @@ pub(crate) fn handle_request_join_siege(world: &mut World, client_id: u32, body:
     }
 
     let now = commons::util::now_millis();
+    // A clan that is being dissolved may neither join nor leave.
+    let dissolution_ends_at = world
+        .clans
+        .get(&clan_id)
+        .map_or(0, |c| c.dissolving_expiry_time);
+    if now < dissolution_ends_at {
+        send_sm_to(
+            world,
+            client_id,
+            sm_ids::YOUR_CLAN_MAY_NOT_REGISTER_TO_PARTICIPATE_IN_A_SIEGE_WHILE_UNDER_A_GRACE_PERIOD_OF_THE_CLAN_S_DISSOLUTION,
+        );
+        return;
+    }
     if is_joining == 1 {
-        // A clan under a dissolution grace period may not register.
-        let grace = world
-            .clans
-            .get(&clan_id)
-            .map(|c| c.dissolving_expiry_time)
-            .unwrap_or(0);
-        if now < grace {
-            // Java refuses before even reaching `checkIfCanRegister`.
-            send_sm_to(
-                world,
-                client_id,
-                sm_ids::YOUR_CLAN_MAY_NOT_REGISTER_TO_PARTICIPATE_IN_A_SIEGE_WHILE_UNDER_A_GRACE_PERIOD_OF_THE_CLAN_S_DISSOLUTION,
-            );
-            return;
-        }
         let outcome = register(world, castle_id, clan_id, is_attacker == 1, now);
         send_register_outcome(world, client_id, castle_id, outcome);
-    } else {
-        remove_registration(world, castle_id, clan_id);
+    } else if let Err(refusal) = cancel_registration(world, castle_id, clan_id, now) {
+        send_sm_to(world, client_id, refusal);
+        return;
     }
 
     send_siege_info(world, client_id, castle_id, clan_id, player, now);
@@ -293,7 +293,7 @@ pub(crate) fn handle_request_confirm_siege_waiting_list(
     }
 
     let now = commons::util::now_millis();
-    if !is_registration_over(world, castle_id, now) {
+    if is_registration_open(world, castle_id, now) {
         let kind = siege_clan_kind(world, castle_id, clan_id);
         if approved == 1 {
             if kind == Some(SiegeClanType::DefenderPending) {

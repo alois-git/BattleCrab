@@ -966,3 +966,86 @@ fn each_registration_refusal_sends_its_own_message() {
         "and is not registered"
     );
 }
+
+/// A clan cannot leave a siege once the registration has closed, 24 hours before
+/// it, nor while it is fought. It is told why, and stays registered.
+#[test]
+fn a_registration_cannot_be_cancelled_once_it_has_closed() {
+    use crate::network::server_packets::sm_ids;
+    const TOO_LATE: i16 = sm_ids::THIS_IS_NOT_THE_TIME_FOR_SIEGE_REGISTRATION_AND_SO_REGISTRATION_AND_CANCELLATION_CANNOT_BE_DONE;
+    let cancel = |setup: &dyn Fn(&mut World)| {
+        let (mut world, mut rx) = world_with_leader();
+        world
+            .sieges
+            .get_mut(&CASTLE)
+            .unwrap()
+            .add_clan(10, SiegeClanType::Attacker);
+        setup(&mut world);
+        drain(&mut rx);
+        crate::game_loop::siege::handle_request_join_siege(&mut world, 5, &join_body(CASTLE, 1, 0));
+        let messages = ids_after_opcode(&drain(&mut rx), server_packets::opcodes::SYSTEM_MESSAGE);
+        (attackers(&world, CASTLE), messages)
+    };
+    let set_siege_in_hours = |world: &mut World, hours: i64| {
+        world.castles[0].siege_date = commons::util::now_millis() + hours * HOUR_MS;
+    };
+
+    assert_eq!(cancel(&|w| set_siege_in_hours(w, 25)), (vec![], vec![]));
+    assert_eq!(
+        cancel(&|w| set_siege_in_hours(w, 23)),
+        (vec![10], vec![TOO_LATE])
+    );
+    // A siege that a GM started long before its date.
+    assert_eq!(
+        cancel(&|w| {
+            set_siege_in_hours(w, 100);
+            crate::game_loop::siege::start_siege(w, CASTLE);
+        }),
+        (vec![10], vec![TOO_LATE])
+    );
+}
+
+/// Leaving a siege is also refused to a castle's owner and to a clan that never
+/// registered.
+#[test]
+fn cancelling_without_a_registration_tells_why() {
+    use crate::network::server_packets::sm_ids;
+    for (owned_castle, expected) in [
+        (0, sm_ids::YOU_ARE_NOT_YET_REGISTERED_FOR_THE_CASTLE_SIEGE),
+        (
+            CASTLE,
+            sm_ids::THE_CLAN_THAT_OWNS_THE_CASTLE_IS_AUTOMATICALLY_REGISTERED_ON_THE_DEFENDING_SIDE,
+        ),
+        (
+            OTHER_CASTLE,
+            sm_ids::A_CLAN_THAT_OWNS_A_CASTLE_CANNOT_PARTICIPATE_IN_ANOTHER_SIEGE,
+        ),
+    ] {
+        let (mut world, mut rx) = world_with_leader();
+        world.clans.get_mut(&10).unwrap().castle_id = owned_castle;
+        drain(&mut rx);
+        crate::game_loop::siege::handle_request_join_siege(&mut world, 5, &join_body(CASTLE, 1, 0));
+        assert_eq!(
+            ids_after_opcode(&drain(&mut rx), server_packets::opcodes::SYSTEM_MESSAGE),
+            [expected]
+        );
+    }
+}
+
+/// The owner cannot drop an approved defender in the middle of the battle.
+#[test]
+fn the_owner_cannot_drop_a_defender_during_the_siege() {
+    let (mut world, _rx) = world_with_castle_owner();
+    keep_registration_open(&mut world);
+    world.clans.insert(20, mk_clan(20, 5, 0, 0));
+    let siege = world.sieges.get_mut(&CASTLE).unwrap();
+    siege.add_clan(20, SiegeClanType::Defender);
+    siege.add_clan(30, SiegeClanType::Attacker);
+    crate::game_loop::siege::start_siege(&mut world, CASTLE);
+    crate::game_loop::siege::handle_request_confirm_siege_waiting_list(
+        &mut world,
+        5,
+        &confirm_body(CASTLE, 20, 0),
+    );
+    assert_eq!(kind_of(&world, CASTLE, 20), Some(SiegeClanType::Defender));
+}

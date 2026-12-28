@@ -424,11 +424,7 @@ fn the_owner_chooses_an_hour_of_the_day_the_siege_is_set_for() {
         let mut body = PacketWriter::new();
         body.write_i32(1);
         body.write_i32((siege_time_ms / 1000) as i32);
-        crate::game_loop::siege::handle_request_set_castle_siege_time(
-            world,
-            1,
-            &body.into_bytes(),
-        );
+        crate::game_loop::siege::handle_request_set_castle_siege_time(world, 1, &body.into_bytes());
     };
     choose(&mut world, in_two_weeks - 7 * DAY_MS);
     assert_eq!(siege_date(&world), in_two_weeks, "a week too early");
@@ -543,7 +539,10 @@ fn the_second_siege_starts_from_a_clean_roster() {
 
         crate::game_loop::siege::end_siege(&mut world, 1);
 
-        assert!(world.sieges[&1].clans.is_empty(), "no clan stays registered");
+        assert!(
+            world.sieges[&1].clans.is_empty(),
+            "no clan stays registered"
+        );
         assert!(world.sieges[&1].flags.is_empty());
         assert!(
             drain_db(&mut db)

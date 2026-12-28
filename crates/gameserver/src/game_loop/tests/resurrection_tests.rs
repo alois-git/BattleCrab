@@ -379,9 +379,9 @@ fn a_resurrection_on_the_battlefield_needs_towers_or_a_headquarters() {
     use crate::network::server_packets::sm_ids;
     const TOWER_DESTROYED: i16 =
         sm_ids::THE_GUARDIAN_TOWER_HAS_BEEN_DESTROYED_AND_RESURRECTION_IS_NOT_POSSIBLE;
-    const NO_HEADQUARTERS: i16 =
-        sm_ids::IF_A_BASE_CAMP_DOES_NOT_EXIST_RESURRECTION_IS_NOT_POSSIBLE;
-    const BATTLEFIELD: i16 = sm_ids::IT_IS_NOT_POSSIBLE_TO_RESURRECT_IN_BATTLEFIELDS_WHERE_A_SIEGE_WAR_IS_TAKING_PLACE;
+    const NO_HEADQUARTERS: i16 = sm_ids::IF_A_BASE_CAMP_DOES_NOT_EXIST_RESURRECTION_IS_NOT_POSSIBLE;
+    const BATTLEFIELD: i16 =
+        sm_ids::IT_IS_NOT_POSSIBLE_TO_RESURRECT_IN_BATTLEFIELDS_WHERE_A_SIEGE_WAR_IS_TAKING_PLACE;
 
     for skill_id in [RESURRECTION, MASS_RESURRECTION] {
         let two_towers = propose(OWNER_CLAN, skill_id, &|_| {});
@@ -396,10 +396,14 @@ fn a_resurrection_on_the_battlefield_needs_towers_or_a_headquarters() {
         assert!(no_headquarters.1.contains(&NO_HEADQUARTERS));
 
         let someone_elses = propose(ATTACKER_CLAN, skill_id, &|w| siege(w).add_flag(701, 1));
-        assert!(!someone_elses.0, "another clan's headquarters does not help");
+        assert!(
+            !someone_elses.0,
+            "another clan's headquarters does not help"
+        );
 
-        let own_headquarters =
-            propose(ATTACKER_CLAN, skill_id, &|w| siege(w).add_flag(ATTACKER_CLAN, 1));
+        let own_headquarters = propose(ATTACKER_CLAN, skill_id, &|w| {
+            siege(w).add_flag(ATTACKER_CLAN, 1)
+        });
         assert!(own_headquarters.0, "{:?}", own_headquarters.1);
 
         for bystander_clan in [0, 999] {

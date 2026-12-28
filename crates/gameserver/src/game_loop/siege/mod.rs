@@ -62,8 +62,11 @@ pub(crate) use packets::{
 };
 #[cfg(test)]
 pub(crate) use registration::check_can_register;
+#[cfg(test)]
+pub(crate) use registration::is_registration_over;
 pub(crate) use registration::{
-    RegisterOutcome, approve_defender, is_registration_over, register, remove_registration,
+    RegisterOutcome, approve_defender, cancel_registration, is_registration_open, register,
+    remove_registration,
 };
 pub(crate) use schedule::effective_siege_millis;
 #[cfg(test)]
