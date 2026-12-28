@@ -2816,6 +2816,7 @@ fn test_door(
         m_def: 100,
         targetable: false,
         show_hp: false,
+        is_wall: false,
         open_by_default: false,
         open_method: method,
         open_time: 3,

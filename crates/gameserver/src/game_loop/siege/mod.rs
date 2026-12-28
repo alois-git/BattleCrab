@@ -31,9 +31,9 @@ pub(crate) use registration::SIEGE_CLAN_MIN_LEVEL;
 mod schedule;
 pub(crate) mod treasury;
 
+use crate::db::DbCommand;
 use crate::game_loop::combat::pvp;
 use crate::game_loop::time::MILLIS_PER_MINUTE;
-use crate::db::DbCommand;
 use crate::model::Player;
 use crate::network::server_packets::{self, SmParam, sm_ids};
 use crate::scheduler::ScheduledTask;
@@ -53,7 +53,7 @@ use capture::{
     increase_blood_alliance, record_castle_taken_for_nobles, reset_castle_ticket_count,
     teleport_all_to_town,
 };
-pub(crate) use doors::{attackable_door, damage_door, engrave, oust_all_players};
+pub(crate) use doors::{attackable_door, can_damage_door, damage_door, engrave, oust_all_players};
 use doors::{despawn_siege_npcs, spawn_castle_doors, teleport_non_owners};
 pub(crate) use packets::{
     attacker_entry, handle_request_confirm_siege_waiting_list, handle_request_join_siege,
@@ -65,9 +65,9 @@ pub(crate) use registration::check_can_register;
 pub(crate) use registration::{
     RegisterOutcome, approve_defender, is_registration_over, register, remove_registration,
 };
+pub(crate) use schedule::effective_siege_millis;
 #[cfg(test)]
 pub(crate) use schedule::run_auto_task;
-pub(crate) use schedule::effective_siege_millis;
 use schedule::{arm_siege_timer, prepare_next_siege, selectable_siege_times};
 pub(crate) use schedule::{
     handle_scheduled_siege_end, handle_scheduled_siege_start, next_siege_millis,

@@ -340,23 +340,19 @@ pub(crate) fn apply_skill_damage(
         .objects
         .has_component::<crate::model::door::Door>(&target_oid)
     {
-        let door_name = world
-            .objects
-            .get_component::<crate::model::door::Door>(&target_oid)
-            .and_then(|d| world.data.door_data.get(d.door_id))
-            .map(|t| t.name.clone())
-            .unwrap_or_default();
+        if !crate::game_loop::siege::can_damage_door(world, caster_oid, target_oid) {
+            return;
+        }
         if crit {
             helpers::send_to_player(world, caster_oid, crit_message(is_magic, caster_name));
         }
-        let _ = door_name;
         helpers::send_sm_to_player(
             world,
             caster_oid,
             sm_ids::YOU_HIT_FOR_S1_DAMAGE,
             &[SmParam::Int(damage as i32)],
         );
-        crate::game_loop::combat::apply_door_damage(world, target_oid, damage as i32);
+        crate::game_loop::combat::apply_door_damage(world, caster_oid, target_oid, damage as i32);
         return;
     }
 

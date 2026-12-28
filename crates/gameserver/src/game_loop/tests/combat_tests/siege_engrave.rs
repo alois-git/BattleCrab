@@ -268,6 +268,18 @@ fn artillery_accepts_only_a_besieged_enemy_gate() {
         .unwrap()
         .clan_id = 500;
     assert!(!fits(&world, LEADER, gate));
+    // Neither does the cannon of another defending clan.
+    world
+        .sieges
+        .get_mut(&3)
+        .unwrap()
+        .add_clan(600, SiegeClanType::Defender);
+    world
+        .objects
+        .get_component_mut::<Player>(&LEADER)
+        .unwrap()
+        .clan_id = 600;
+    assert!(!fits(&world, LEADER, gate));
 }
 
 /// The rest of the family: an outpost for `ADVANCE_BASE`, nothing at all for

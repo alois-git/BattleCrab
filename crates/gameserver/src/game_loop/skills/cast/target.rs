@@ -351,7 +351,7 @@ pub(crate) fn selection_fits(
         // `!targetDoor.isDead() && targetDoor.isAutoAttackable(creature) &&
         // targetDoor.isEnemy()`. `Door.isAutoAttackable` wants a playable
         // attacker, a door that shows its HP, a residence whose siege zone is
-        // active, and an attacker outside the owning clan; `isEnemy` repeats
+        // active, and an attacker who does not defend it; `isEnemy` repeats
         // the residence and show-HP legs.
         TargetType::Artillery => {
             let Some(door) = world
@@ -371,13 +371,10 @@ pub(crate) fn selection_fits(
                 return false;
             };
             let owner = crate::game_loop::combat::pvp::acting_player(world, caster_oid);
-            let Some(player) = world.objects.get_component::<Player>(&owner) else {
-                return false;
-            };
-            let owns_castle = player.clan_id != 0
-                && crate::game_loop::siege::owner_clan_id_opt(world, castle_id)
-                    == Some(player.clan_id);
-            door.current_hp > 0 && shows_hp && !owns_castle
+            world.objects.has_component::<Player>(&owner)
+                && door.current_hp > 0
+                && shows_hp
+                && !crate::game_loop::siege::is_siege_defender(world, castle_id, owner)
         }
         TargetType::AdvanceBase => {
             world

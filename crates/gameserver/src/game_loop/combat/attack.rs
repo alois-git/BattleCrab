@@ -550,15 +550,13 @@ pub(crate) fn handle_attack_hit(
         return;
     }
     // A siege-gate swing (`do_door_swing`): doors have no `Vitals`, so they
-    // take their own branch — re-checking the siege gate, since the hit can
-    // outlive the siege ending mid-swing.
+    // take their own branch. `damage_door` checks the siege again, since the
+    // hit can outlive the siege ending mid-swing.
     if world
         .objects
         .has_component::<crate::model::door::Door>(&target)
     {
-        if crate::game_loop::siege::attackable_door(world, attacker, target) {
-            apply_door_damage(world, target, damage);
-        }
+        apply_door_damage(world, attacker, target, damage);
         return;
     }
     // Target dead/gone → skipped (Java's per-hit target check).

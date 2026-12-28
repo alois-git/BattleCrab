@@ -84,16 +84,24 @@ const LIFE_TICK_SECS: u64 = 5;
 const CONSUME_INTERVAL_SECS: u64 = 240;
 const SIEGE_WEAPON_CONSUME_INTERVAL_SECS: u64 = 60;
 
-/// The consume period for one servitor — [`CONSUME_INTERVAL_SECS`] unless the
-/// template's `<race>` is `SIEGE_WEAPON`.
-fn consume_interval_secs(world: &World, npc_id: i32) -> u64 {
-    let siege_weapon = world
+fn is_siege_weapon_template(world: &World, npc_id: i32) -> bool {
+    world
         .data
         .npc_data
         .get(npc_id)
-        .and_then(|t| t.race)
-        .is_some_and(|r| r == crate::enums::Race::SiegeWeapon as i32);
-    if siege_weapon {
+        .is_some_and(|t| t.race == Some(crate::enums::Race::SiegeWeapon as i32))
+}
+
+/// Whether this is a siege golem or another summoned siege weapon.
+pub(crate) fn is_siege_weapon(world: &World, object_id: i32) -> bool {
+    crate::game_loop::npc::npc_template(world, object_id)
+        .is_some_and(|t| is_siege_weapon_template(world, t.id))
+}
+
+/// The consume period for one servitor — [`CONSUME_INTERVAL_SECS`] unless the
+/// template's `<race>` is `SIEGE_WEAPON`.
+fn consume_interval_secs(world: &World, npc_id: i32) -> u64 {
+    if is_siege_weapon_template(world, npc_id) {
         SIEGE_WEAPON_CONSUME_INTERVAL_SECS
     } else {
         CONSUME_INTERVAL_SECS

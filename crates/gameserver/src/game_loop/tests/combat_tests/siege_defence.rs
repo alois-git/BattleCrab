@@ -4,6 +4,9 @@
 
 use super::*;
 
+/// An attacker nobody registered: only the defenders are kept from the gates.
+const ATTACKER: i32 = 8003;
+
 /// Castle doors during a siege: start closes the gates (full HP), a breach
 /// (damage to 0) swings a door open, and endSiege revives + closes them. Port
 /// of Castle.spawnDoor + the door-breach engine.
@@ -34,7 +37,7 @@ fn siege_doors_close_on_start_and_breach_on_damage() {
 
     // Breach: damage to 0 → the gate is destroyed and swings open.
     assert!(
-        crate::game_loop::siege::damage_door(&mut world, door, 1000),
+        crate::game_loop::siege::damage_door(&mut world, ATTACKER, door, 1000),
         "breached this hit"
     );
     assert_eq!(
@@ -52,7 +55,7 @@ fn siege_doors_close_on_start_and_breach_on_damage() {
     );
     // A second hit on the dead gate does nothing.
     assert!(
-        !crate::game_loop::siege::damage_door(&mut world, door, 500),
+        !crate::game_loop::siege::damage_door(&mut world, ATTACKER, door, 500),
         "already breached"
     );
 
@@ -622,4 +625,160 @@ fn an_advanced_headquarters_takes_half_damage() {
         950.0,
         "an advanced camp takes half — not 1.5x, which is Java's missing-else bug"
     );
+}
+
+/// The ways a door loses HP.
+#[derive(Clone, Copy, Debug)]
+enum Hit {
+    /// A melee or bow hit, landing.
+    Swing,
+    /// Any skill, whatever its target or area.
+    Skill,
+}
+
+/// How much HP one hit of 100 damage takes from the door.
+fn hp_taken_from_door(world: &mut World, attacker: i32, door: i32, hit: Hit) -> i32 {
+    let hp = |world: &World| {
+        world
+            .objects
+            .get_component::<model::door::Door>(&door)
+            .unwrap()
+            .current_hp
+    };
+    let hp_before = hp(world);
+    match hit {
+        Hit::Swing => {
+            let swing_seq = world
+                .objects
+                .get_component::<model::components::combat::AttackState>(&attacker)
+                .map_or(0, |state| state.swing_seq);
+            combat::handle_attack_hit(world, attacker, door, 100, false, false, swing_seq);
+        }
+        Hit::Skill => crate::game_loop::skills::effects::apply_skill_damage(
+            world,
+            attacker,
+            door,
+            crate::game_loop::skills::effects::SkillHit {
+                damage: 100.0,
+                caster_name: "Attacker",
+                ..Default::default()
+            },
+        ),
+    }
+    hp_before - hp(world)
+}
+
+/// Defenders and their servitors do no damage to their own doors. Attackers
+/// damage the gates, but only a siege weapon damages a wall.
+#[test]
+fn doors_resist_their_defenders_and_walls_resist_all_but_siege_weapons() {
+    use crate::data::door_data::{DoorOpenMethod, DoorTemplate};
+    use crate::game_loop::servitor::summon_servitor;
+    use model::siege::SiegeClanType;
+    const PANTHER: i32 = 14799;
+    const SIEGE_GOLEM: i32 = 14737;
+
+    let (mut world, _db_rx, _link_rx) = combat_test_world();
+    insert_siege_zone(&mut world, 3, 0, 1000, -1000, 1000);
+    for (npc_id, race) in [
+        (PANTHER, None),
+        (SIEGE_GOLEM, Some(crate::enums::Race::SiegeWeapon as i32)),
+    ] {
+        let mut servitor = crate::data::npc_data::default_template(npc_id);
+        servitor.type_name = "Servitor".into();
+        servitor.base_hp_max = 1000.0;
+        servitor.base_mp_max = 1000.0;
+        servitor.race = race;
+        world.data.npc_data.insert_for_test(servitor);
+    }
+    let gate =
+        model::door::spawn_door_for_test(&mut world, test_door(24190001, DoorOpenMethod::None));
+    let wall = model::door::spawn_door_for_test(
+        &mut world,
+        DoorTemplate {
+            is_wall: true,
+            ..test_door(24190002, DoorOpenMethod::None)
+        },
+    );
+
+    // The owner, an allied defender and an attacker, each with a servitor.
+    let mut siege = model::siege::Siege::new(3);
+    siege.in_progress = true;
+    let mut receivers = Vec::new();
+    let fighters = [
+        (8001, 500, SiegeClanType::Owner),
+        (8002, 600, SiegeClanType::Defender),
+        (ATTACKER, 700, SiegeClanType::Attacker),
+    ];
+    for (client, (player, clan_id, side)) in (1..).zip(fighters) {
+        siege.add_clan(clan_id, side);
+        receivers.push(ingame_caster(&mut world, client, player, 80, 0));
+        world
+            .objects
+            .get_component_mut::<Player>(&player)
+            .unwrap()
+            .clan_id = clan_id;
+    }
+    world.sieges.insert(3, siege);
+
+    for hit in [Hit::Swing, Hit::Skill] {
+        for (player, _, side) in fighters {
+            let attacks = side == SiegeClanType::Attacker;
+            let gate_damage = if attacks { 100 } else { 0 };
+            assert_eq!(
+                hp_taken_from_door(&mut world, player, gate, hit),
+                gate_damage,
+                "{side:?} on the gate, {hit:?}"
+            );
+            assert_eq!(
+                hp_taken_from_door(&mut world, player, wall, hit),
+                0,
+                "{side:?} on the wall, {hit:?}"
+            );
+            for (npc_id, breaks_walls) in [(PANTHER, false), (SIEGE_GOLEM, true)] {
+                let servitor = summon_servitor(&mut world, player, npc_id, 1, 1200, 0, 0).unwrap();
+                assert_eq!(
+                    hp_taken_from_door(&mut world, servitor, gate, hit),
+                    gate_damage,
+                    "servitor {npc_id} of {side:?} on the gate, {hit:?}"
+                );
+                let wall_damage = if attacks && breaks_walls { 100 } else { 0 };
+                assert_eq!(
+                    hp_taken_from_door(&mut world, servitor, wall, hit),
+                    wall_damage,
+                    "servitor {npc_id} of {side:?} on the wall, {hit:?}"
+                );
+                crate::game_loop::servitor::unsummon_servitor(&mut world, player);
+            }
+        }
+    }
+}
+
+/// A skill that does no damage to a door does not claim a hit.
+#[test]
+fn a_defenders_skill_on_the_own_gate_reports_no_damage() {
+    use crate::data::door_data::DoorOpenMethod;
+    use crate::network::server_packets::sm_ids;
+    let (mut world, _db_rx, _link_rx) = combat_test_world();
+    insert_siege_zone(&mut world, 3, 0, 1000, -1000, 1000);
+    let mut siege = siege_with_an_attacker(3);
+    siege.in_progress = true;
+    siege.add_clan(600, model::siege::SiegeClanType::Defender);
+    world.sieges.insert(3, siege);
+    let gate =
+        model::door::spawn_door_for_test(&mut world, test_door(24190001, DoorOpenMethod::None));
+    let mut rx = ingame_caster(&mut world, 1, 8002, 80, 0);
+    for (clan_id, is_reported) in [(600, false), (700, true)] {
+        world
+            .objects
+            .get_component_mut::<Player>(&8002)
+            .unwrap()
+            .clan_id = clan_id;
+        drain(&mut rx);
+        hp_taken_from_door(&mut world, 8002, gate, Hit::Skill);
+        assert_eq!(
+            has_system_message(&drain(&mut rx), sm_ids::YOU_HIT_FOR_S1_DAMAGE),
+            is_reported
+        );
+    }
 }
