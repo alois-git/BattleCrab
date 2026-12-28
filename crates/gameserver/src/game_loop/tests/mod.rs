@@ -2741,12 +2741,18 @@ fn castle_row(id: i32, name: &str) -> model::castle::Castle {
     }
 }
 
-/// A synthetic siege-zone cuboid tied to `castle_id`.
-fn insert_siege_zone(world: &mut World, castle_id: i32, x1: i32, x2: i32, y1: i32, y2: i32) {
+/// A synthetic zone cuboid tied to `castle_id`.
+fn insert_castle_zone(
+    world: &mut World,
+    kind: crate::data::zone_data::ZoneKind,
+    castle_id: i32,
+    (x1, x2): (i32, i32),
+    (y1, y2): (i32, i32),
+) {
     world.data.zone_data.insert(crate::data::zone_data::Zone {
         id: 0,
-        name: format!("test_siege_{castle_id}"),
-        kind: crate::data::zone_data::ZoneKind::Siege,
+        name: format!("test_{kind:?}_{castle_id}"),
+        kind,
         territory: Territory {
             form: crate::data::spawn_data::ZoneForm::Cuboid { x1, x2, y1, y2 },
             min_z: -1000,
@@ -2763,27 +2769,24 @@ fn insert_siege_zone(world: &mut World, castle_id: i32, x1: i32, x2: i32, y1: i3
     });
 }
 
+fn insert_siege_zone(world: &mut World, castle_id: i32, x1: i32, x2: i32, y1: i32, y2: i32) {
+    let kind = crate::data::zone_data::ZoneKind::Siege;
+    insert_castle_zone(world, kind, castle_id, (x1, x2), (y1, y2));
+}
+
+/// A siege with one registered attacker, clan 700. Without an attacker, a siege
+/// is cancelled instead of starting.
+fn siege_with_an_attacker(castle_id: i32) -> model::siege::Siege {
+    let mut siege = model::siege::Siege::new(castle_id);
+    siege.add_clan(700, model::siege::SiegeClanType::Attacker);
+    siege
+}
+
 /// The `HqZone` patch an attacker must stand in to plant a base camp
 /// (`castle_hq.xml`). Siege fixtures that build a headquarters need one.
 fn insert_hq_zone(world: &mut World, castle_id: i32, x1: i32, x2: i32, y1: i32, y2: i32) {
-    world.data.zone_data.insert(crate::data::zone_data::Zone {
-        id: 0,
-        name: format!("test_hq_{castle_id}"),
-        kind: crate::data::zone_data::ZoneKind::Hq,
-        territory: Territory {
-            form: crate::data::spawn_data::ZoneForm::Cuboid { x1, x2, y1, y2 },
-            min_z: -1000,
-            max_z: 1000,
-        },
-        castle_id,
-        clan_hall_id: 0,
-        town_id: 0,
-        effect: None,
-        damage: None,
-        swamp: None,
-        condition: None,
-        mother_tree: None,
-    });
+    let kind = crate::data::zone_data::ZoneKind::Hq;
+    insert_castle_zone(world, kind, castle_id, (x1, x2), (y1, y2));
 }
 
 fn compass_code(pkt: &[u8]) -> Option<i32> {

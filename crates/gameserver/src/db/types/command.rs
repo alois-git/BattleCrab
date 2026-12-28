@@ -387,6 +387,10 @@ pub enum DbCommand {
         castle_id: i32,
         clan_id: i32,
     },
+    /// `Siege.clearSiegeClan`: drops every clan registered for a castle's siege.
+    ClearSiegeClans {
+        castle_id: i32,
+    },
     /// `ClanHallAuction.addBid` — upsert a `clanhall_auctions_bidders` row.
     SaveClanHallBid {
         hall_id: i32,

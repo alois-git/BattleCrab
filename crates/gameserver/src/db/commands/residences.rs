@@ -302,6 +302,15 @@ pub(super) async fn remove_siege_clan(db: &DatabaseConnection, castle_id: i32, c
     );
 }
 
+pub(super) async fn clear_siege_clans(db: &DatabaseConnection, castle_id: i32) {
+    warn_err(
+        entity::siege_clans::Entity::delete_many()
+            .filter(entity::siege_clans::Column::CastleId.eq(castle_id))
+            .exec(db)
+            .await,
+    );
+}
+
 pub(super) async fn save_clan_hall_bid(
     db: &DatabaseConnection,
     hall_id: i32,

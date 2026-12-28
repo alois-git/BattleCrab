@@ -40,13 +40,12 @@ fn siege_zone_makes_participants_attackable_only_during_siege() {
 #[test]
 fn siege_start_evicts_non_owners_to_town() {
     use model::clan::{Clan, ClanMember};
-    use model::siege::Siege;
     const ROOT: &str = crate::data::DIST_GAME;
     let (mut world, ..) = test_world();
     world.data.map_region = crate::data::MapRegionData::load_from(ROOT);
     insert_siege_zone(&mut world, 3, 0, 1000, 0, 1000);
     world.castles = vec![castle_row(3, "Giran")];
-    world.sieges.insert(3, Siege::new(3));
+    world.sieges.insert(3, siege_with_an_attacker(3));
     // Owner clan 500 holds castle 3.
     world.clans.insert(
         500,
@@ -108,14 +107,14 @@ fn siege_start_evicts_non_owners_to_town() {
 /// ending it despawns them. Port of Siege.spawnSiegeGuard / removeSiegeGuards.
 #[test]
 fn siege_spawns_and_despawns_the_stationed_guards() {
-    use model::siege::{Siege, SiegeSpawn};
+    use model::siege::SiegeSpawn;
     let (mut world, ..) = test_world();
     // Register a guard NPC template so spawn_npc_at can build it.
     world
         .data
         .npc_data
         .insert_for_test(crate::data::npc_data::default_template(35085));
-    world.sieges.insert(3, Siege::new(3));
+    world.sieges.insert(3, siege_with_an_attacker(3));
     world.siege_guards.insert(
         3,
         vec![

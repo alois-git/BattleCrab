@@ -4,13 +4,12 @@
 use super::RegisterOutcome;
 use super::approve_defender;
 use super::broadcast_sm;
-use super::can_pick_siege_time;
 use super::effective_siege_millis;
 use super::is_registration_over;
-use super::next_siege_millis;
 use super::owner_clan_id_opt;
 use super::register;
 use super::remove_registration;
+use super::selectable_siege_times;
 use crate::db::DbCommand;
 use crate::game_loop::clans;
 use crate::game_loop::clans::clan_of_or_zero;
@@ -212,27 +211,13 @@ pub(crate) fn send_siege_info(
     // `(ownerId == player.getClanId()) && player.isClanLeader()`.
     let can_set_time = owner_id != 0 && owner_id == my_clan_id && owner_leader_id == player;
 
-    // Java: when the owner-leader may still set the time (`!isTimeRegistrationOver`),
-    // send the selectable `SIEGE_HOUR_LIST` slots instead of the fixed date. The
-    // day is the castle's scheduled weekday; only the hour varies.
-    let weekday = world
-        .data
-        .siege_schedule
-        .get(&castle_id)
-        .filter(|e| e.enabled)
-        .map(|e| e.weekday);
-    let hour_options: Vec<i32> = if can_set_time && can_pick_siege_time(world, castle_id) {
-        weekday
-            .map(|wd| {
-                world
-                    .cfg
-                    .feature
-                    .siege_hour_list
-                    .iter()
-                    .map(|&h| (next_siege_millis(now_millis, wd, h) / 1000) as i32)
-                    .collect()
-            })
-            .unwrap_or_default()
+    // The owner's leader gets the hours to choose from instead of a fixed date,
+    // as long as the choice is open.
+    let hour_options: Vec<i32> = if can_set_time {
+        selectable_siege_times(world, castle_id, now_millis)
+            .into_iter()
+            .map(|siege_time| (siege_time / 1000) as i32)
+            .collect()
     } else {
         Vec::new()
     };
@@ -358,29 +343,9 @@ pub(crate) fn handle_request_set_castle_siege_time(world: &mut World, client_id:
     if (owner_id != 0 && owner_id != clan_id) || !is_leader {
         return;
     }
-    if !can_pick_siege_time(world, castle_id) {
-        return;
-    }
-
-    // `isSiegeTimeValid`: the chosen time must be one of the `SIEGE_HOUR_LIST`
-    // slots on the castle's scheduled day.
+    // `isSiegeTimeValid`.
     let now = commons::util::now_millis();
-    let Some(weekday) = world
-        .data
-        .siege_schedule
-        .get(&castle_id)
-        .filter(|e| e.enabled)
-        .map(|e| e.weekday)
-    else {
-        return;
-    };
-    if !world
-        .cfg
-        .feature
-        .siege_hour_list
-        .iter()
-        .any(|&h| next_siege_millis(now, weekday, h) == chosen_millis)
-    {
+    if !selectable_siege_times(world, castle_id, now).contains(&chosen_millis) {
         return;
     }
 

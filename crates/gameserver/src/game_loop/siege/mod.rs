@@ -32,10 +32,11 @@ mod schedule;
 pub(crate) mod treasury;
 
 use crate::game_loop::combat::pvp;
+use crate::game_loop::time::MILLIS_PER_MINUTE;
+use crate::db::DbCommand;
 use crate::model::Player;
 use crate::network::server_packets::{self, SmParam, sm_ids};
 use crate::scheduler::ScheduledTask;
-use crate::scheduler::ms_to_ticks;
 use crate::world::World;
 use battlefield::spawn_siege_npcs;
 pub(crate) use battlefield::{
@@ -49,8 +50,8 @@ pub(crate) use capture::BLOOD_ALLIANCE_REWARD;
 pub(crate) use capture::spawn_towers_for_test;
 pub(crate) use capture::{capture, set_show_npc_crest};
 use capture::{
-    increase_blood_alliance, record_castle_taken_for_nobles, reopen_time_registration,
-    reset_castle_ticket_count, teleport_all_to_town,
+    increase_blood_alliance, record_castle_taken_for_nobles, reset_castle_ticket_count,
+    teleport_all_to_town,
 };
 pub(crate) use doors::{attackable_door, damage_door, engrave, oust_all_players};
 use doors::{despawn_siege_npcs, spawn_castle_doors, teleport_non_owners};
@@ -67,24 +68,62 @@ pub(crate) use registration::{
 #[cfg(test)]
 pub(crate) use schedule::run_auto_task;
 pub(crate) use schedule::effective_siege_millis;
-use schedule::can_pick_siege_time;
-pub(crate) use schedule::{handle_scheduled_siege_start, next_siege_millis, schedule_all_at_boot};
+use schedule::{arm_siege_timer, prepare_next_siege, selectable_siege_times};
+pub(crate) use schedule::{
+    handle_scheduled_siege_end, handle_scheduled_siege_start, next_siege_millis,
+    schedule_all_at_boot,
+};
 
 /// `SiegeManager.getSiegeLength()` — `SiegeLength = 120` (minutes) in Siege.ini.
 const SIEGE_LENGTH_MIN: i32 = 120;
 
-/// `Siege.startSiege` (lifecycle slice). Called only with a registered attacker
-/// (the admin path guards that).
+/// `Siege.startSiege`: the battle begins, or is cancelled when no clan
+/// registered to attack.
 pub(crate) fn start_siege(world: &mut World, castle_id: i32) {
+    let Some(siege) = world.sieges.get(&castle_id).filter(|s| !s.in_progress) else {
+        return;
+    };
+    if siege.has_attackers() {
+        begin_battle(world, castle_id);
+    } else {
+        cancel_siege_without_attackers(world, castle_id);
+    }
+}
+
+fn cancel_siege_without_attackers(world: &mut World, castle_id: i32) {
+    let owner = owner_clan_id_opt(world, castle_id);
+    let announcement = if owner.is_some() {
+        sm_ids::S1_S_SIEGE_WAS_CANCELED_BECAUSE_THERE_WERE_NO_CLANS_THAT_PARTICIPATED
+    } else {
+        sm_ids::THE_SIEGE_OF_S1_HAS_BEEN_CANCELED_DUE_TO_LACK_OF_INTEREST
+    };
+    broadcast_sm(world, announcement, castle_id);
+    if let Some(owner) = owner {
+        increase_blood_alliance(world, owner);
+    }
+    clear_siege_rosters(world, castle_id);
+    prepare_next_siege(world, castle_id);
+}
+
+/// `Siege.clearSiegeClan`: every clan has to register again for the next siege.
+fn clear_siege_rosters(world: &mut World, castle_id: i32) {
+    if let Some(siege) = world.sieges.get_mut(&castle_id) {
+        siege.clans.clear();
+    }
+    let _ = world.db.send(DbCommand::ClearSiegeClans { castle_id });
+}
+
+fn begin_battle(world: &mut World, castle_id: i32) {
     // The castle owner at start — `endSiege` compares against it (Java
     // `_firstOwnerClanId = _castle.getOwnerId()`).
     let first_owner = owner_clan_id(world, castle_id);
-    match world.sieges.get_mut(&castle_id) {
-        Some(siege) if !siege.in_progress => {
-            siege.in_progress = true;
-            siege.first_owner_clan_id = first_owner;
-        }
-        _ => return, // unknown castle or already in progress
+    let Some(siege) = world.sieges.get_mut(&castle_id) else {
+        return;
+    };
+    siege.in_progress = true;
+    siege.first_owner_clan_id = first_owner;
+    if first_owner != 0 {
+        siege.enlist_owner(first_owner);
     }
 
     // Java `updatePlayerSiegeStateFlags(false)` + `updateZoneStatusForCharacters
@@ -98,10 +137,13 @@ pub(crate) fn start_siege(world: &mut World, castle_id: i32) {
     world.broadcast_to_all_online(&server_packets::play_sound("systemmsg_eu.17"));
 
     // Auto-end after the siege length (Java `ScheduleEndSiegeTask`).
-    let fire_at = world.tick + ms_to_ticks(SIEGE_LENGTH_MIN * 60 * 1000);
-    world
-        .scheduler
-        .schedule(fire_at, ScheduledTask::SiegeEnd { castle_id });
+    let siege_length_ms = i64::from(SIEGE_LENGTH_MIN) * MILLIS_PER_MINUTE;
+    arm_siege_timer(world, castle_id, siege_length_ms, |timer_seq| {
+        ScheduledTask::SiegeEnd {
+            castle_id,
+            timer_seq,
+        }
+    });
 
     // `teleportPlayer(NotOwner, TOWN)` — Java clears the battlefield of
     // everyone but the owning clan at the bell, attackers included; they walk
@@ -132,9 +174,6 @@ pub(crate) fn start_siege(world: &mut World, castle_id: i32) {
     // registered clan learns which side they are on.
     update_player_siege_state_flags(world, castle_id, false);
 
-    // The control-tower consequences are both live now: the guardian-tower
-    // resurrection refusal (`death::siege_resurrect_refusal`) and the mass
-    // gatekeeper's 8-minute evacuation delay once the towers are gone.
     // `Castle.getZone().setActive` is modelled by the in-progress flag the
     // siege-zone PvP check reads.
     crate::game_loop::quests::notify_castle_siege_start(world, castle_id);
@@ -292,10 +331,13 @@ pub(crate) fn end_siege(world: &mut World, castle_id: i32) {
     teleport_non_owners(world, castle_id);
     // `_castle.spawnDoor()` — restore the gates to full HP + closed.
     spawn_castle_doors(world, castle_id, false);
-    // Despawn the siege guards (+ any towers) from the battlefield.
+    // Despawn the guards, the towers and the headquarters.
     despawn_siege_npcs(world, castle_id);
-    // Java `saveCastleSiege()` — reopen the owner's hour-picking window.
-    reopen_time_registration(world, castle_id);
+    if let Some(siege) = world.sieges.get_mut(&castle_id) {
+        siege.flags.clear();
+    }
+    clear_siege_rosters(world, castle_id);
+    prepare_next_siege(world, castle_id);
     crate::game_loop::quests::notify_castle_siege_finish(world, castle_id);
 }
 

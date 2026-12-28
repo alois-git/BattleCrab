@@ -441,6 +441,8 @@ fn admin_castlemanage_siege_registration_and_state() {
     );
 
     // Re-start, then let the scheduled auto-end fire (Siege.ScheduleEndSiegeTask).
+    // The first siege cleared the registrations.
+    world.sieges.insert(3, siege_with_an_attacker(3));
     on_packet(
         &mut world,
         1,

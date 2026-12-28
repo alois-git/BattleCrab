@@ -534,14 +534,16 @@ pub enum ScheduledTask {
     /// `DailyResetManager.applyCastleTaxes`: every midnight.
     CastleTaxChange,
     /// `Siege.ScheduleEndSiegeTask`: a castle siege's timed window elapsed —
-    /// auto-end the siege.
+    /// auto-end the siege. Dropped unless `timer_seq` is still the siege's own.
     SiegeEnd {
         castle_id: i32,
+        timer_seq: u64,
     },
-    /// A castle's scheduled weekly siege start (`SiegeSchedule.xml`) — begins
-    /// the siege and re-arms next week (G24 slice 1).
+    /// One hop towards a castle's next siege (`Siege.startAutoTask`). Dropped
+    /// unless `timer_seq` is still the siege's own.
     SiegeStart {
         castle_id: i32,
+        timer_seq: u64,
     },
     /// The castle-manor daily mode change (`CastleManorManager.changeMode`):
     /// advances APPROVED → MAINTENANCE → MODIFIABLE → APPROVED on the wall

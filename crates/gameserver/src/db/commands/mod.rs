@@ -388,6 +388,9 @@ pub(crate) async fn run(
             DbCommand::RemoveSiegeClan { castle_id, clan_id } => {
                 residences::remove_siege_clan(&db, castle_id, clan_id).await
             }
+            DbCommand::ClearSiegeClans { castle_id } => {
+                residences::clear_siege_clans(&db, castle_id).await
+            }
             DbCommand::SaveClanHallBid {
                 hall_id,
                 clan_id,
