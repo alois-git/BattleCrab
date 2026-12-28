@@ -495,6 +495,8 @@ rule is used instead.
   through it. In CT_0 only players and their pets stop.
 - **A far click** (over 3000 units) walks to the first obstacle without a path
   search.
+- **A door is also seen when the ground just in front of it is seen.** CT_0
+  looks at one point only, which our geodata hides for 70 of the 547 doors.
 - **Skills check the line of sight again at launch**, and are cancelled when the
   target is hidden. CT_0 checks at the start only.
 

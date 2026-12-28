@@ -34,9 +34,9 @@ pub(crate) fn can_see_from(world: &World, from: (i32, i32, i32), target_oid: i32
 /// A closed door would hide itself, so only the ground can hide it here.
 ///
 /// CT_0 looks at the middle of the door, a quarter of its height up. In our
-/// geodata that point is often inside the arch or the wall around the door, as
-/// for the main gate of Goddard. Someone who sees the ground just in front of
-/// the door sees the door too.
+/// geodata that point can be under the ground, as for the main gate of Goddard,
+/// or inside the wall around the door: 70 of the 547 doors would never be seen.
+/// Someone who sees the ground just in front of the door sees the door too.
 pub(crate) fn can_see_door(
     geo: &GeoEngine,
     (x, y, z): (i32, i32, i32),

@@ -150,7 +150,8 @@ fn a_servitor_can_be_sent_against_a_closed_door_it_sees() {
         let mut door = test_door(door_id, DoorOpenMethod::None);
         door.node_x = [door_x - 8, door_x + 8, door_x + 8, door_x - 8];
         door.node_y = [door_y - 50, door_y - 50, door_y + 50, door_y + 50];
-        (door.x, door.y, door.z, door.node_z) = (door_x, door_y, 0, 0);
+        // The position of a real door is its hinge, which can be behind its outline.
+        (door.x, door.y, door.z, door.node_z) = (door_x + 10, door_y, 0, 0);
         spawn_door_for_test(world, door)
     };
     let seen = door_at(&mut world, 1, 8);
@@ -161,6 +162,31 @@ fn a_servitor_can_be_sent_against_a_closed_door_it_sees() {
     world.geo = Arc::new(engine);
     let hidden = door_at(&mut world, 2, 20);
     assert!(!summon_can_attack(&mut world, CLIENT, WALKER, summon, Some(hidden), true));
+}
+
+/// The ground under the hinge of this gate is 400 units below the gate, so the
+/// point that CT_0 looks at is under the ground.
+#[test]
+fn the_main_gate_of_goddard_is_seen_from_both_sides() {
+    let geodata = std::path::Path::new(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../dist/game/data/geodata"
+    ));
+    let geo = crate::geo::GeoEngine::load(geodata);
+    let (gate_x, gate_y) = (77646, -149632);
+    if !geo.has_geo(gate_x, gate_y) {
+        eprintln!("dist geodata not present; skipping");
+        return;
+    }
+    let doors = crate::data::door_data::DoorData::load_from(crate::data::DIST_GAME);
+    let gate = doors.get(22130001).unwrap();
+    for y in [gate_y - 150, gate_y + 150] {
+        let z = geo.get_height(gate_x, y, gate.node_z);
+        let ct0_bottom_z = geo.get_height(gate.x, gate.y, gate.node_z) - 1;
+        let ct0_z = ct0_bottom_z + gate.height / 4;
+        assert!(!geo.is_terrain_transparent(gate_x, y, z, gate_x, gate_y, ct0_z));
+        assert!(crate::game_loop::space::sight::can_see_door(&geo, (gate_x, y, z), gate), "from y {y}");
+    }
 }
 
 // ---------------------------------------------------------------------------
