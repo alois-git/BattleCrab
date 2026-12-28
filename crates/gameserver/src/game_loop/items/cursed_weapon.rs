@@ -22,6 +22,7 @@ use crate::game_loop::time::MILLIS_PER_MINUTE;
 use crate::model::Player;
 use crate::model::components::skills::SkillBook;
 use crate::model::components::space::Position;
+use crate::model::components::stats::PlayerVitals;
 use crate::model::inventory::Inventory;
 use crate::network::server_packets::{self, SmParam, sm_ids};
 use crate::scheduler::ScheduledTask;
@@ -571,6 +572,24 @@ pub(crate) fn is_cursed(world: &World, object_id: i32) -> bool {
 /// at all (live or not)? Java gates item destruction on it.
 pub(crate) fn is_cursed_item(world: &World, item_id: i32) -> bool {
     world.cursed_weapons.iter().any(|cw| cw.item_id == item_id)
+}
+
+/// CT_0 `Creature.onHitTarget`: a normal hit between two players empties the
+/// target's CP when the attacker holds a cursed weapon, or when a hero hits
+/// the holder of one.
+pub(crate) fn empty_cp_on_hit(world: &mut World, attacker: i32, target: i32) {
+    let attacker_is_hero = world
+        .objects
+        .get_component::<Player>(&attacker)
+        .is_some_and(|p| p.is_hero);
+    if !world.objects.has_component::<Player>(&target)
+        || !(is_cursed(world, attacker) || (attacker_is_hero && is_cursed(world, target)))
+    {
+        return;
+    }
+    if let Some(vitals) = world.objects.get_component_mut::<PlayerVitals>(&target) {
+        vitals.cur_cp = 0.0;
+    }
 }
 
 /// `CursedWeaponsManager.saveData()` — persist every weapon that is in the

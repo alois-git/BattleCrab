@@ -581,6 +581,10 @@ pub(crate) fn handle_attack_hit(
         }
     }
 
+    if damage > 0 {
+        crate::game_loop::items::cursed_weapon::empty_cp_on_hit(world, attacker, target);
+    }
+
     // The auto-attack path is `doAttack` proper: vampiric absorb + reflect ride
     // along (`skill_magic = None` — there is no skill).
     apply_attack_damage(world, attacker, target, damage as f64, false, None);
