@@ -787,6 +787,8 @@ fn mount_type_of(world: &World, npc_id: i32) -> Option<u8> {
 
 /// `Creature.isInCombat()` — the attack stance is still up.
 pub(crate) fn in_combat(world: &World, object_id: i32) -> bool {
+    // A summon shares the combat stance of its owner.
+    let object_id = crate::game_loop::servitor::owner_of(world, object_id).unwrap_or(object_id);
     world
         .objects
         .get_component::<crate::model::components::combat::AttackState>(&object_id)

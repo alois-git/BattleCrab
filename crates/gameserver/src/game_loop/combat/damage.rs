@@ -50,11 +50,16 @@ pub(crate) fn apply_attack_damage(
     } else {
         0.0
     };
+    let taken = if is_dot {
+        damage
+    } else {
+        damage_left_after_transfer(world, target, attacker, damage)
+    };
     apply_physical_damage(
         world,
         attacker,
         target,
-        damage,
+        taken,
         is_dot,
         skill_magic.is_some(),
     );
@@ -269,6 +274,9 @@ pub(crate) fn npc_receive_damage(
 ) {
     if helpers::is_dead(world, npc_oid) {
         return;
+    }
+    if attacker_oid != npc_oid && crate::game_loop::servitor::owner_of(world, npc_oid).is_some() {
+        refresh_attack_stance(world, npc_oid);
     }
     // `Summon.isInvul() = super.isInvul() || _owner.isSpawnProtected()`: while
     // a character is inside their entry grace period their *servitor* is
@@ -522,49 +530,40 @@ pub(crate) fn npc_wake_on_attacked(world: &mut World, npc_oid: i32, attacker_oid
     }
 }
 
-/// `PlayerStatus.reduceHp` for a physical hit: CP absorbs first only against
-/// playable attackers (mobs bite straight into HP), 0 HP → `doDie`.
-/// `PlayerStatus.reduceHp`'s `TRANSFER_DAMAGE_SUMMON_PERCENT` block — returns
-/// the damage left for the owner after the servitor's share.
-///
-/// Java's three guards all matter: there must *be* a first servitor, it must be
-/// within 1000 units, and the transfer is clamped to `currentHp - 1` so Transfer
-/// Pain can never kill the pet it is protecting you with.
-fn transfer_damage_to_servitor(
+/// Transfer Pain: a hit or a skill gives a share of its damage to the summon of
+/// the player and he takes the rest. As on C4 the distance does not matter, and
+/// a summon the share would kill takes nothing at all. Damage over time and
+/// reflected damage never come here.
+fn damage_left_after_transfer(
     world: &mut World,
     player_oid: i32,
     attacker_oid: i32,
     damage: f64,
 ) -> f64 {
-    let percent = helpers::stat_add(
-        world,
-        player_oid,
-        crate::model::stats::Stat::TransferDamageSummonPercent,
-    );
-    if percent <= 0.0 {
+    let percent = helpers::stat_add(world, player_oid, Stat::TransferDamageSummonPercent);
+    if percent <= 0.0
+        || is_unharmed_by_hits(world, player_oid)
+        || crate::game_loop::abnormal::is_hp_blocked(world, player_oid)
+    {
         return damage;
     }
-    let Some(servitor) = crate::game_loop::servitor::servitor_of(world, player_oid) else {
+    let Some(summon) = crate::game_loop::servitor::summon_of(world, player_oid) else {
         return damage;
     };
-    if !crate::geo::distance::within_3d(world, player_oid, servitor, 1000.0) {
-        return damage;
-    }
-    // Java truncates to int on both sides before dividing.
-    let mut transferred = ((damage as i32) * (percent as i32)) as f64 / 100.0;
-    let servitor_hp = world
+    let transferred = (damage * percent / 100.0).trunc();
+    let summon_hp = world
         .objects
-        .get_component::<Vitals>(&servitor)
-        .map(|v| v.cur_hp)
-        .unwrap_or(0.0);
-    transferred = transferred.min(servitor_hp - 1.0);
-    if transferred <= 0.0 {
+        .get_component::<Vitals>(&summon)
+        .map_or(0.0, |v| v.cur_hp);
+    if transferred <= 0.0 || transferred >= summon_hp {
         return damage;
     }
-    npc_receive_damage(world, servitor, attacker_oid, transferred, false);
+    npc_receive_damage(world, summon, attacker_oid, transferred, false);
     damage - transferred
 }
 
+/// `PlayerStatus.reduceHp` for a physical hit: CP absorbs first only against
+/// playable attackers (mobs bite straight into HP), 0 HP → `doDie`.
 pub(crate) fn player_receive_damage(
     world: &mut World,
     player_oid: i32,
@@ -634,12 +633,6 @@ pub(crate) fn player_receive_damage_ex(
     if flags.invul {
         return;
     }
-    // `PlayerStatus.reduceHp`'s transfer block (Transfer Pain 1262), ahead of
-    // the CP pool exactly as Java has it: a share of the incoming damage is
-    // redirected to the first servitor **within 1000 units**, capped so it can
-    // never kill it (`min(summon.getCurrentHp() - 1, tDmg)`), and the
-    // player's damage is reduced by whatever actually landed there.
-    let damage = transfer_damage_to_servitor(world, player_oid, attacker_oid, damage);
     let mut died = false;
     let (cp_after, hp_after) = {
         let Some((mut vitals, mut pvitals)) = world

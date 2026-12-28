@@ -42,7 +42,9 @@ pub(crate) use ai::{
 #[cfg(test)]
 pub(crate) use ai::{servitor_stop, servitor_toggle_follow};
 pub(crate) use death::{pet_decay, pet_do_die, pet_restore_exp};
-pub(crate) use exp::{add_pet_exp, split_exp_with_pet, sync_collar_enchant};
+pub(crate) use exp::{
+    add_pet_exp, exp_share_beside_servitor, split_exp_with_pet, sync_collar_enchant,
+};
 #[cfg(test)]
 pub(crate) use feeding::apply_feed;
 use feeding::npc_template_id;

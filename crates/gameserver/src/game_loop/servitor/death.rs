@@ -8,6 +8,7 @@ use super::send_pet_item_list;
 use super::set_summon_link;
 use super::sync_pet_row;
 use crate::game_loop::character::inventory;
+use crate::game_loop::combat::pvp;
 use crate::model;
 use crate::world::World;
 /// Java `Pet.doDie` — the pet-specific half, called from the NPC death path
@@ -23,7 +24,9 @@ pub(crate) fn pet_do_die(world: &mut World, pet_oid: i32) -> Option<i32> {
 
     // `if (owner != null && !owner.isInDuel() && (!isInsideZone(PVP) || isInsideZone(SIEGE)))`
     // — no exp is lost to a duel or an arena death.
-    if !crate::game_loop::combat::duel::is_in_duel(world, owner) {
+    let is_arena_death = pvp::in_pvp_zone(world, pet_oid)
+        && pvp::active_siege_field(world, pet_oid).is_none();
+    if !is_arena_death && !crate::game_loop::combat::duel::is_in_duel(world, owner) {
         pet_death_penalty(world, pet_oid);
     }
 
@@ -115,10 +118,8 @@ pub(crate) fn pet_restore_exp(world: &mut World, pet_oid: i32, restore_percent: 
 ///
 /// So letting a dead pet rot costs the player the collar *and* everything the
 /// pet was carrying stays only because the inventory is handed back first. The
-/// corpse lasts `DefaultCorpseTime` — **7 seconds** on this dist, since no pet
-/// NPC template overrides `corpseTime` and `DecayTaskManager` has no pet
-/// branch. (The "24 hours" in the death message is flavour text that does not
-/// match the mechanic; checked against the datapack rather than trusted.)
+/// corpse lasts the `corpseTime` of the pet's template, 20 minutes as the death
+/// message says.
 pub(crate) fn pet_decay(world: &mut World, pet_oid: i32) {
     let Some(owner) = super::owner_of(world, pet_oid) else {
         return;

@@ -97,8 +97,13 @@ pub(crate) fn summon_attack(world: &mut World, summon_oid: i32, target_oid: i32)
         }
         return false;
     }
-    // The new order replaces the old one, or the summon would go back to its
-    // former target after this fight.
+    order_attack_on(world, summon_oid, target_oid);
+    true
+}
+
+/// The new order replaces the old one, or the summon would go back to its
+/// former target after this fight.
+fn order_attack_on(world: &mut World, summon_oid: i32, target_oid: i32) {
     if let Some(aggro) = world
         .objects
         .get_component_mut::<crate::model::npc::AggroList>(&summon_oid)
@@ -106,7 +111,6 @@ pub(crate) fn summon_attack(world: &mut World, summon_oid: i32, target_oid: i32)
         aggro.0.values_mut().for_each(|info| info.hate = 0.0);
     }
     force_attack_target(world, summon_oid, target_oid);
-    true
 }
 
 /// `Summon.cancelAction()`: drop the target, stop moving, and go back to
@@ -308,7 +312,7 @@ pub(crate) fn summon_do_attack(world: &mut World, client_id: u32, summon_oid: i3
         helpers::send_sm_bare_to_client(world, client_id, sm_ids::INVALID_TARGET);
         return;
     }
-    force_attack_target(world, summon_oid, target_oid);
+    order_attack_on(world, summon_oid, target_oid);
 }
 
 /// `target.isDoor() || (target instanceof SiegeFlag)`, for the flags of castle

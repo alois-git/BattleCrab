@@ -473,6 +473,9 @@ pub enum SkillEffect {
         life_time: i32,
         consume_item_id: i32,
         consume_item_count: i64,
+        /// `expMultiplier`: the share of the exp and SP left to the owner
+        /// while the servitor is out (0.7 = 70 %).
+        owner_exp_share: f64,
     },
     /// `handlers/effecthandlers/SummonPet.java` — bring out the pet bound to
     /// the collar the player just used. Carries no params: the collar arrives

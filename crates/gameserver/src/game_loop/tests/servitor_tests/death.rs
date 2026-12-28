@@ -30,6 +30,20 @@ fn the_death_penalty_cannot_delevel_a_pet() {
     );
 }
 
+#[test]
+fn a_pet_that_dies_in_an_arena_loses_no_exp() {
+    let (mut world, _db, _l) = servitor_world();
+    insert_zone(&mut world, crate::data::zone_data::ZoneKind::Pvp, -500, 500, -500, 500);
+    let _rx = ingame_caster(&mut world, CID, OWNER, 0, 0);
+    let pet_oid = summoned_pet(&mut world);
+    add_pet_exp(&mut world, OWNER, 6_000.0, 0.0);
+    let before_death = pet_exp(&world, pet_oid);
+
+    crate::game_loop::npc::npc_do_die(&mut world, pet_oid, OWNER);
+
+    assert_eq!(pet_exp(&world, pet_oid), before_death);
+}
+
 /// A partial-power resurrection restores proportionally.
 #[test]
 fn a_partial_resurrection_restores_part_of_the_loss() {

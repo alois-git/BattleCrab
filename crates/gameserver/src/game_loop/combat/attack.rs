@@ -587,6 +587,8 @@ pub(crate) fn handle_attack_hit(
                 ),
             );
             refresh_attack_stance(world, target);
+        } else if crate::game_loop::servitor::owner_of(world, target).is_some() {
+            refresh_attack_stance(world, target);
         }
         return;
     }

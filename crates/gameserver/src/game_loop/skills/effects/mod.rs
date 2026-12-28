@@ -508,8 +508,14 @@ pub(crate) fn apply_effect_part(
             SkillEffect::SummonPet => {
                 crate::game_loop::servitor::summon_pet(world, target_oid);
             }
-            SkillEffect::Summon { npc_id, life_time, consume_item_id, consume_item_count } => {
-                crate::game_loop::servitor::summon_servitor(
+            SkillEffect::Summon {
+                npc_id,
+                life_time,
+                consume_item_id,
+                consume_item_count,
+                owner_exp_share,
+            } => {
+                let servitor = crate::game_loop::servitor::summon_servitor(
                     world,
                     target_oid,
                     *npc_id,
@@ -518,6 +524,12 @@ pub(crate) fn apply_effect_part(
                     *consume_item_id,
                     *consume_item_count,
                 );
+                if let Some(servitor) = servitor {
+                    world.objects.add_components(
+                        &servitor,
+                        crate::model::components::summons::OwnerExpShare(*owner_exp_share),
+                    );
+                }
             }
             // `Confuse.instant` — the victim turns on a random bystander.
             //

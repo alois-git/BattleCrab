@@ -16,6 +16,18 @@ use crate::world::World;
 /// to its owner to have plausibly helped.
 const PET_EXP_RANGE: f64 = 1500.0;
 
+/// The share of a kill's exp and SP a player keeps: less than all of it while
+/// a servitor is out, as its summoning skill says.
+pub(crate) fn exp_share_beside_servitor(world: &World, player_oid: i32) -> f64 {
+    super::servitor_of(world, player_oid)
+        .and_then(|servitor| {
+            world
+                .objects
+                .get_component::<crate::model::components::summons::OwnerExpShare>(&servitor)
+        })
+        .map_or(1.0, |share| share.0)
+}
+
 /// The owner's share of a kill's exp/sp, and the pet's cut, as Java's
 /// `PlayerStat.addExpAndSp` computes it.
 ///
