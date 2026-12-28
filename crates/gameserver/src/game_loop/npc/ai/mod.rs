@@ -248,6 +248,10 @@ fn animation_delay_ticks(_world: &mut World, min_s: i32, max_s: i32) -> u64 {
 /// think immediately (Java `EVT_READY_TO_ACT`) so a fast attacker keeps swinging
 /// at its weapon rate instead of stalling until the next 1 s AI tick.
 pub(crate) fn on_npc_attack_ready(world: &mut World, npc_oid: i32) {
+    // `Creature.onAttackFinish`: a pet or a servitor recharges its soulshot.
+    if !crate::game_loop::helpers::is_dead(world, npc_oid) {
+        crate::game_loop::servitor::recharge_shots(world, npc_oid, true);
+    }
     think(world, npc_oid);
 }
 

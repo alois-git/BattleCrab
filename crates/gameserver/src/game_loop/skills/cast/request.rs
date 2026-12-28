@@ -309,6 +309,7 @@ pub(crate) fn use_magic_on(
             broadcast::broadcast_including_self(world, object_id, &pkt);
         }
         apply_skill_effects(world, object_id, object_id, &skill);
+        crate::game_loop::skills::shots::spend_skill_shot(world, object_id, &skill);
         set_skill_reuse(world, object_id, &skill);
         helpers::send_action_failed(world, client_id);
         return;

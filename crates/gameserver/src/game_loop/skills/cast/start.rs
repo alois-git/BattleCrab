@@ -55,13 +55,9 @@ pub(crate) fn start_casting(
         formulas::timing::calc_cast_times(combat, skill, spiritshot_charged);
     let displayed_cast_time = hit_ms + cancel_ms;
 
-    // `SkillCaster`: recharge shots before the cast so the spiritshot bonus is
-    // in effect when the effects land (`rechargeShots(useSoulShot, useSpiritShot)`
-    // — magic skills use the spiritshot; physical-skill soulshots aren't wired,
-    // only the melee auto-attack path charges soulshots).
-    if skill.magic_type == 1 {
-        crate::game_loop::items::recharge_shots(world, object_id, false, true, false);
-    }
+    // `SkillCaster`: recharge shots before the cast so the shot bonus is
+    // in effect when the effects land (`rechargeShots(useSoulShot, useSpiritShot)`).
+    crate::game_loop::skills::shots::recharge_skill_shots(world, object_id, skill);
 
     // Register the reuse (skipped when trivially short, like Java's `> 10`),
     // under the shared group id when the skill has one.

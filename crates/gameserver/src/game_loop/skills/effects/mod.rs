@@ -323,11 +323,6 @@ pub(crate) fn apply_skill_effects(
     // `mRate > Rnd.get(1000)`, the rate already capped by `MaxMCritRate`.
     let mcrit = formulas::magic::calc_magic_crit(m_crit_rate, world.roll(1000));
 
-    // Spiritshots (magic skills only, `useSpiritShot() == _magic == 1`): read
-    // the charged flag once per cast for the damage/heal bonus; the shot is
-    // spent below after every effect has been applied (Java `Skill` uncharges
-    // post-`applyEffects`).
-    //
     // `Heal.instant` asks three questions of its caster in order —
     // `isPlayer() && isMageClass()`, `isSummon()`, `isNpc()` — and its arms
     // differ in both the mAtk multiplier and the static bonus, so the choice is
@@ -354,30 +349,11 @@ pub(crate) fn apply_skill_effects(
             None => HealCaster::Npc,
         }
     };
-    let (sps, bss) = if skill.magic_type != 1 {
-        (false, false)
-    } else if crate::game_loop::combat::is_npc_oid(caster_oid) {
-        // A **summon** charges Beast Spiritshots from its owner, the magic
-        // counterpart of the soulshot path. Spending is here rather than in the
-        // attack loop because a summon's magic shot is consumed by the *cast*,
-        // not by a swing. Blessed Beast Spiritshots do not exist on this dist,
-        // so only the ×2 tier is reachable.
-        (
-            crate::game_loop::servitor::uncharge_spiritshot(world, caster_oid),
-            false,
-        )
-    } else {
-        world
-            .objects
-            .get_component::<crate::model::Player>(&caster_oid)
-            .map(|p| {
-                (
-                    p.is_charged_shot(crate::model::ShotType::Spiritshots),
-                    p.is_charged_shot(crate::model::ShotType::BlessedSpiritshots),
-                )
-            })
-            .unwrap_or((false, false))
-    };
+    // The shots are only read here. The cast spends them once, after its last
+    // effect (`shots::spend_skill_shot`).
+    let is_charged = |shot| super::shots::is_shot_charged(world, caster_oid, shot);
+    let sps = skill.uses_spiritshot() && is_charged(crate::model::ShotType::Spiritshots);
+    let bss = skill.uses_spiritshot() && is_charged(crate::model::ShotType::BlessedSpiritshots);
     // CT_0: `mAtk *= bss ? 4 : sps ? 2 : 1` (no `SHOTS_BONUS`).
     let magic_shots_bonus = if bss {
         4.0
@@ -387,14 +363,9 @@ pub(crate) fn apply_skill_effects(
         1.0
     };
 
-    // Soulshots (physical/thrown skills, Java `useSoulShot() == !isMagic`):
-    // charged flag read once for the ×2 physical-damage bonus; spent post-cast
-    // like spiritshots. Blessed soulshots don't exist in Interlude.
-    let ss = skill.magic_type != 1
-        && world
-            .objects
-            .get_component::<crate::model::Player>(&caster_oid)
-            .is_some_and(|p| p.is_charged_shot(crate::model::ShotType::Soulshots));
+    // The soulshot doubles physical skill damage. Blessed soulshots don't
+    // exist in Interlude.
+    let ss = !skill.uses_spiritshot() && is_charged(crate::model::ShotType::Soulshots);
 
     let ctx = instant::CastCtx {
         caster_oid,
@@ -984,29 +955,6 @@ pub(crate) fn apply_skill_effects(
         }
     }
 
-    // Spend the spiritshot now that every effect has been applied (Java
-    // `Skill`: `unchargeShot(isChargedShot(BLESSED_SPIRITSHOTS) ? BLESSED : SPIRITSHOTS)`).
-    if skill.magic_type == 1 && (sps || bss) {
-        let shot = if bss {
-            crate::model::ShotType::BlessedSpiritshots
-        } else {
-            crate::model::ShotType::Spiritshots
-        };
-        if let Some(p) = world
-            .objects
-            .get_component_mut::<crate::model::Player>(&caster_oid)
-        {
-            p.uncharge_shot(shot);
-        }
-    }
-    // Spend the soulshot on a physical/thrown skill (Java `unchargeShot(SOULSHOTS)`).
-    if ss
-        && let Some(p) = world
-            .objects
-            .get_component_mut::<crate::model::Player>(&caster_oid)
-    {
-        p.uncharge_shot(crate::model::ShotType::Soulshots);
-    }
 
     if apply_continuous_effects(world, caster_oid, target_oid, skill, None) {
         if skill.effects.iter().any(|e| matches!(e, SkillEffect::Distrust)) {

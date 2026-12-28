@@ -1227,6 +1227,16 @@ pub(crate) fn stationary_pawn(pos: components::space::Position) -> Combatant {
 // The swing (`Creature.doAutoAttack` → scheduled hit)
 // ---------------------------------------------------------------------------
 
+/// The end of a player's swing: `Creature.onAttackFinish` recharges the
+/// soulshot the hit spent, then the action held back by the swing runs. A
+/// skill used now, or queued during the swing, therefore has its soulshot.
+pub(crate) fn on_player_swing_end(world: &mut World, object_id: i32) {
+    if !helpers::is_dead(world, object_id) {
+        crate::game_loop::items::recharge_shots(world, object_id, true, false, false);
+    }
+    run_queued_action(world, object_id);
+}
+
 // Moved from helpers: the post-cast queued-action replay.
 /// Fire the held-back action — the tail of Java `SkillCaster.stopCasting`
 /// (queued skill → `useMagic`, else `EVT_FINISH_CASTING` → the saved MOVE_TO)

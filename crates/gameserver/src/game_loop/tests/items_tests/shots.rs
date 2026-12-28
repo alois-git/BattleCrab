@@ -172,9 +172,9 @@ fn soulshot_consumed_on_hit_doubles_melee_damage() {
 }
 
 /// A charged spiritshot raises a magic attack's damage (mAtk ×2 under the
-/// root) and is spent (`calcMagicDam` `sps` bonus + `Skill` uncharge).
+/// root, `calcMagicDam` `sps` bonus).
 #[test]
-fn spiritshot_doubles_magic_damage_and_is_consumed() {
+fn spiritshot_doubles_magic_damage() {
     use crate::game_loop;
     use crate::model::components::stats::Vitals;
     use crate::model::{Player, ShotType};
@@ -237,18 +237,18 @@ fn spiritshot_doubles_magic_damage_and_is_consumed() {
         "spiritshot scales magic damage by √2 ({ss} vs {base})"
     );
     assert!(
-        !world
+        world
             .objects
             .get_component::<Player>(&3001)
             .unwrap()
             .is_charged_shot(ShotType::Spiritshots),
-        "spiritshot consumed"
+        "the cast spends it after its last target, not this function"
     );
 }
 
 /// A `PhysicalAttack` skill (Power Strike 3) deals damage end-to-end — the
 /// regression guard for the whole family of physical skills that used to cast
-/// but no-op — and a charged soulshot raises it and is spent.
+/// but no-op — and a charged soulshot raises it.
 #[test]
 fn physical_skill_damages_monster_and_soulshot_doubles() {
     use crate::game_loop;
@@ -327,12 +327,12 @@ fn physical_skill_damages_monster_and_soulshot_doubles() {
         "soulshot doubles the pAtk half of a physical skill ({ss} vs {base})"
     );
     assert!(
-        !world
+        world
             .objects
             .get_component::<Player>(&3001)
             .unwrap()
             .is_charged_shot(ShotType::Soulshots),
-        "soulshot consumed"
+        "the cast spends it after its last target, not this function"
     );
 }
 

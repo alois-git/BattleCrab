@@ -554,6 +554,33 @@ impl Skill {
             })
     }
 
+    /// Java `Skill.useSoulShot()`: a physical damage effect in any scope. Only
+    /// such a skill gets the soulshot bonus, spends the shot and recharges it.
+    pub fn uses_soulshot(&self) -> bool {
+        self.effects
+            .iter()
+            .chain(&self.self_effects)
+            .chain(&self.pve_effects)
+            .chain(&self.pvp_effects)
+            .chain(&self.channeling_effects)
+            .chain(&self.start_effects)
+            .chain(&self.end_effects)
+            .any(|e| {
+                matches!(
+                    e,
+                    SkillEffect::PhysicalAttack { .. }
+                        | SkillEffect::PhysicalAttackHpLink { .. }
+                        | SkillEffect::EnergyAttack { .. }
+                        | SkillEffect::Blow { .. }
+                )
+            })
+    }
+
+    /// Java `Skill.useSpiritShot()`.
+    pub fn uses_spiritshot(&self) -> bool {
+        self.magic_type == 1
+    }
+
     /// Java `Skill.isBad()`: `effectPoint < 0` (aggro/debuff/damage skills).
     pub fn is_bad(&self) -> bool {
         self.effect_point < 0

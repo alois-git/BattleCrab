@@ -14,6 +14,7 @@ use crate::game_loop::space::position::maybe_position;
 use crate::game_loop::{helpers, npc};
 
 use crate::game_loop::skills::effects::apply_skill_effects;
+use crate::game_loop::skills::shots;
 use crate::game_loop::space::position;
 use crate::model::Player;
 use crate::model::components::combat::Casting;
@@ -251,6 +252,7 @@ pub(crate) fn handle_skill_finish(world: &mut World, player_object_id: i32, cast
     // The skill's target list, kept for the support-aggro test below (the
     // effect loop consumes `affected`).
     let affected_for_hate = affected.clone();
+    let has_effects_to_apply = !affected.is_empty() || !skill.self_effects.is_empty();
 
     for target_oid in affected {
         // Each target is re-checked: an AoE's effects on an early target can
@@ -347,6 +349,10 @@ pub(crate) fn handle_skill_finish(world: &mut World, player_object_id: i32, cast
         apply_skill_effects(world, player_object_id, player_object_id, &self_skill);
     }
 
+    if has_effects_to_apply {
+        shots::spend_skill_shot(world, player_object_id, &skill);
+    }
+
     // Java `OnCreatureSkillFinishCast` — the event `TriggerSkillByMagicType`
     // listens on. Fired once per cast, after the effects have landed, and
     // resolved against the cast's own target (Dance of Shadows' Cancel Shadow
@@ -377,6 +383,9 @@ pub(crate) fn handle_skill_finish(world: &mut World, player_object_id: i32, cast
         // `is_bad()` is the whole gate.
         crate::game_loop::combat::refresh_attack_stance(world, player_object_id);
     }
+
+    // The next cast or swing starts with its shot already charged.
+    shots::recharge_skill_shots(world, player_object_id, &skill);
 
     // Hold the cast slot for the cool phase (`stopCasting(false)` after
     // `_coolTime`), ending inline when there's nothing to wait out.

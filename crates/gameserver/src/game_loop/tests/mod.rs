@@ -220,6 +220,7 @@ mod skill_trainer_tests;
 mod skill_gap_ct0_tests;
 mod skill_rate_tests;
 mod skill_shield_tests;
+mod skill_shots_tests;
 mod skills_tests;
 mod snoop_tests;
 mod social_tests;

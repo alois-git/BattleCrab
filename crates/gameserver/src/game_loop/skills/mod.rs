@@ -11,6 +11,7 @@ pub(crate) mod effects;
 pub(crate) mod enchant;
 pub mod expertise;
 pub(crate) mod instant;
+pub(crate) mod shots;
 pub(crate) mod trainer;
 
 use crate::game_loop::admin::refresh_skill_list;
