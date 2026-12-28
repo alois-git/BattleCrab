@@ -341,16 +341,29 @@ fn a_cubic_with_several_skills_picks_one_at_random() {
 
 // --- What it does ----------------------------------------------------------
 
+/// The debuff chance of a cubic uses the power of its template as magic attack.
+#[test]
+fn a_cubic_debuffs_with_its_own_magic_attack() {
+    let (mut world, _rx) = cubic_world();
+    summon_cubic(&mut world, OWNER, STORM_CUBIC, 8, ALWAYS);
+    let cubic_oid = cubics(&world)[0].caster_oid;
+    assert_eq!(effects::caster_m_atk(&world, cubic_oid), 1975.0);
+}
+
 /// Damage is 91 · power / mDef: no part of the owner's magic attack, no random
 /// spread, no critical and no level resist. The owner gets the hate.
 #[test]
 fn the_damage_of_a_cubic_depends_only_on_its_power() {
     let (mut world, _rx) = cubic_world();
     add_foe(&mut world);
-    let power = 436.0;
-    let m_def = pcs(&world, FOE).m_def;
-    for owner_m_atk in [1.0, 5_000.0] {
-        summon_cubic(&mut world, OWNER, STORM_CUBIC, 1, ALWAYS);
+    let m_def = 500.0;
+    let foe_stats = world
+        .objects
+        .get_component_mut::<CombatStats>(&FOE)
+        .unwrap();
+    foe_stats.m_def = m_def;
+    for (level, power, owner_m_atk) in [(1, 436.0, 1.0), (1, 436.0, 5_000.0), (8, 2399.0, 1.0)] {
+        summon_cubic(&mut world, OWNER, STORM_CUBIC, level, ALWAYS);
         let stats = world
             .objects
             .get_component_mut::<CombatStats>(&OWNER)

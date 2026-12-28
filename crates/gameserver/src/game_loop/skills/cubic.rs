@@ -56,11 +56,8 @@ pub struct ActiveCubic {
     /// The cubic's own object id.
     ///
     /// Java's `Cubic extends Creature`, and **the cubic — not its owner — is
-    /// the caster**: `skill.activateSkill(this, target)`, with the cubic's
-    /// `getBasePAtk()`/`getBaseMAtk()` both returning the template's
-    /// `power / 10`. Passing the owner instead scaled cubic damage off the
-    /// *player's* m.atk, which for a levelled mage is many times the intended
-    /// value (Storm Cubic level 1 is `power=282` → m.atk **28.2**).
+    /// the caster**: its debuffs land by its own magic attack, not by that of
+    /// the player.
     ///
     /// So the cubic gets a real entity carrying `CombatStats` and `Vitals`,
     /// but **no `Npc`, `Player`, `RegionCell` or `Movement`** — every store
@@ -189,15 +186,13 @@ fn schedule_timer(
 
 /// The cubic's stats-only caster entity.
 ///
-/// `power / 10` is Java's, in `CubicTemplate`'s constructor — the XML value is
-/// ten times the base attack, and dropping the divide would overstate every
-/// cubic hit tenfold.
+/// Its magic attack is the power of its template, as on C4 and in aCis (CT_0
+/// divides it by 10). Only the chance of its debuffs reads it: the power of the
+/// damage skills already contains it.
 fn spawn_cubic_caster(world: &mut World, owner_oid: i32, template: &CubicTemplate) -> Option<i32> {
     let oid = world.alloc_object_id()?;
-    let atk = template.power / 10.0;
     let mut stats = crate::model::components::stats::CombatStats::default();
-    stats.p_atk = atk;
-    stats.m_atk = atk;
+    stats.m_atk = template.power;
     // `spawn` first — `add_components` silently no-ops on an id the store has
     // never seen, which is how the first draft of this ended up with a caster
     // that had no stats at all.

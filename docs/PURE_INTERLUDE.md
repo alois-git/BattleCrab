@@ -1506,7 +1506,8 @@ where the port now differs from CT_0.
   `<conditions>` of the cubics are not read. After `maxCount` uses the delay is 5
   times longer. A cubic with several skills picks one at random. Its damage is
   `91 × power / mDef`, with no critical, resist or random spread, and counts as
-  the damage of the owner. A Life Cubic looks every 10 s at the two most wounded
+  the damage of the owner. The chance of a debuff uses the `power` of the cubic as
+  magic attack (CT_0: a tenth of it). A Life Cubic looks every 10 s at the two most wounded
   party members, or at its owner alone, and heals the lowest with the three
   chances of its skill (at 90, 60 and 30 % HP). The Life Cubic for Beginners
   (4338) is the C4 cubic of level 20: 68 HP, one hour.
