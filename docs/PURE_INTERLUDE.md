@@ -585,19 +585,35 @@ rule is used instead (scripts `raid_boss_standard`, `raid_boss_party`,
   Gigantic Chaos Golem on a strider rider who hits them, as in C4. In CT_0 only
   Antharas, Baium, Valakas and Zaken do it.
 - **No safe spots** follows C4, for every `RaidBoss` except Benom and Master
-  Anays, which have another script there. CT_0 has none of this:
-  - After more than 10 path searches in a row that found no way (about 11
-    seconds), the next hit teleports the boss onto its top target within 1000
-    units, or else onto the attacker. For a hit on a minion the limit is 8 to 20.
-    The C4 script for a hit on the boss itself always ends on the attacker,
-    because it teleports twice. Here both hits follow the minion version.
-  - It does the same when it is wounded and sees its top target cast a spell. The
-    C4 script asks for a boss that has a leader itself, so there it never happens
-    for the leader.
-  - The boss does not jump to a player in the air, in a peace zone, in another
-    instance, behind a closed door, or outside the no-restart zone it stands in.
-    C4 checks none of this.
-  - A boss that is hit in a peace zone goes home and forgets the fight.
+  Anays, which have another script there, and for their minions. CT_0 has none
+  of this:
+  - A boss that is hit after more than 10 path searches in a row that found no
+    way (about 8 seconds) teleports onto the attacker. C4 first teleports it onto
+    its top target and at once again onto the attacker. It keeps its hate.
+  - A minion that is hit after more than 10 failed searches teleports onto its top
+    target within 1000 units. When the top target is farther away, the minion
+    forgets everyone and teleports onto the attacker. Without a top target it
+    stays. The boss and the other minions answer in the same way, with a random
+    limit of 8 to 20 for each. Only Ixion does not answer for his minions.
+  - The minion healers (C4 script `raid_healer`, here the minions that know one of
+    the skills 4209 to 4214) never jump.
+  - A wounded minion also jumps onto its top target when it sees them cast a
+    spell. The C4 script asks for a monster that has a leader, so the boss does
+    not do it.
+  - As in C4, a closed door, the edge of a lair, a peace zone or the curse for too
+    high a level does not stop a jump. The target only has to be alive and in the
+    same instance. The monster lands on the ground at the target's place. C4 uses
+    the exact height of the target.
+  - A jump ends the swing, the cast and the walk of the monster and keeps its
+    heading. The players around it keep it as their target. The count of failed
+    searches goes on until the AI finds its target in reach, finds a way, or
+    cannot move.
+  - C4 searches for a way every 0.8 seconds and our AI every second, so the count
+    is converted.
+  - A monster that is in a peace zone when it or a member of its pack is hit goes
+    home. All forget the fight, except a boss without minions.
+  - Every minute, a minion that is not fighting and is more than 500 units away
+    from its living boss is teleported to it.
   - The master of a servitor that hits the boss gets a tenth of the servitor's
     hate, and is teleported to the boss from more than 1500 units away.
   - Every minute, a boss that is not fighting and is farther from its spawn than

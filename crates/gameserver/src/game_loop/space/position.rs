@@ -632,7 +632,7 @@ pub(crate) fn handle_path_result(world: &mut World, ev: PathEvent) {
     let last = points[points.len() - 1];
     let reaches_target = (last.0 - to.0).abs() <= 16 && (last.1 - to.1).abs() <= 16;
     if reaches_target {
-        crate::game_loop::safe_spots::note_target_reachable(world, object_id);
+        crate::game_loop::safe_spots::reset_failed_path_searches(world, object_id);
     } else {
         crate::game_loop::safe_spots::note_failed_path_search(world, object_id);
     }

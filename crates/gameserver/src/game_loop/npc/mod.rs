@@ -5,7 +5,7 @@ use crate::game_loop::combat::{pvp, target};
 use crate::game_loop::helpers::instance_of;
 use crate::game_loop::items::cursed_weapon;
 use crate::game_loop::net::broadcast;
-use crate::game_loop::space::position::{maybe_position, region_cell_of, set_position_heading};
+use crate::game_loop::space::position::{maybe_position, region_cell_of, set_position, set_position_heading};
 use crate::game_loop::space::visibility;
 use crate::game_loop::{
     boss_respawn, grand_boss, quests, servitor, siege,
@@ -1142,6 +1142,24 @@ pub(crate) fn relocate_npc(world: &mut World, npc_oid: i32, x: i32, y: i32, z: i
         }
     }
     introduce_npc(world, npc_oid);
+}
+
+/// Moves the NPC for the players around it without taking it out of their view,
+/// so they keep it as their target.
+pub(crate) fn teleport_in_view(world: &mut World, npc_oid: i32, (x, y, z): (i32, i32, i32)) {
+    let Some(heading) = maybe_position(world, npc_oid).map(|position| position.heading) else {
+        return;
+    };
+    broadcast::broadcast_from(
+        world,
+        npc_oid,
+        &server_packets::teleport_to_location(npc_oid, x, y, z, heading),
+    );
+    world
+        .objects
+        .remove_component::<crate::model::components::space::Movement>(&npc_oid);
+    set_position(world, npc_oid, (x, y, z));
+    visibility::update_npc_region(world, npc_oid);
 }
 
 pub(crate) fn introduce_npc(world: &mut World, object_id: i32) {

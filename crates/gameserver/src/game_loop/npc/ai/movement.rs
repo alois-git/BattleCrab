@@ -172,6 +172,7 @@ fn npc_geo_move(world: &mut World, npc_oid: i32, dest: (i32, i32, i32), pawn: Op
     // `Creature.moveToLocation` bails on `isMovementDisabled()` — a rooted mob
     // stays put (and a stunned one never gets here; `think` already returned).
     if abnormal::is_movement_disabled(world, npc_oid) {
+        safe_spots::reset_failed_path_searches(world, npc_oid);
         return;
     }
     let (speed, start, region) = {
@@ -276,7 +277,7 @@ fn npc_geo_move(world: &mut World, npc_oid: i32, dest: (i32, i32, i32), pawn: Op
         if ends_on_other_floor || is_blocked {
             safe_spots::note_failed_path_search(world, npc_oid);
         } else {
-            safe_spots::note_target_reachable(world, npc_oid);
+            safe_spots::reset_failed_path_searches(world, npc_oid);
         }
     }
     if distance < 1.0 {

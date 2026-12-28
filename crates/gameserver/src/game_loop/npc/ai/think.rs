@@ -53,6 +53,7 @@ pub(super) fn think(world: &mut World, npc_oid: i32) {
     if game_loop::abnormal::is_blocked_from_actions(world, npc_oid)
         || game_loop::abnormal::is_control_blocked(world, npc_oid)
     {
+        game_loop::safe_spots::reset_failed_path_searches(world, npc_oid);
         return;
     }
     // GM-controlled mobs run their own state machine (which itself reuses the
@@ -773,7 +774,7 @@ fn think_summon_attack(world: &mut World, summon_oid: i32) {
 }
 
 fn stop_and_swing(world: &mut World, npc_oid: i32, target_oid: i32) {
-    game_loop::safe_spots::note_target_reachable(world, npc_oid);
+    game_loop::safe_spots::reset_failed_path_searches(world, npc_oid);
     // `Creature.doAutoAttack`'s `isAttackDisabled()` refusal — the swing that
     // is still running blocks the next one, and nothing else.
     let is_mid_swing = world
