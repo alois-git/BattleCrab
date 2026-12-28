@@ -37,7 +37,6 @@ pub struct Model {
     pub exp_before_death: Option<i64>,
     pub sp: i64,
     pub karma: Option<i32>,
-    pub fame: i32,
     #[sea_orm(column_name = "raidbossPoints")]
     pub raidboss_points: i32,
     pub pvpkills: Option<i32>,

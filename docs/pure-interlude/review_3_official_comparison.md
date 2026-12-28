@@ -95,7 +95,7 @@ An earlier version of this report said that a class change could refill HP, MP a
 stores the new level before it calls `set_level`, so `set_level` sees no level gain and refills nothing. A test confirms
 it on the old code. The review's "to check" note under finding 2 is answered by this too.
 
-### N4. The fame setting is ignored [read]
+### N4. The fame setting is ignored (fixed: the fame system was removed)
 
 This is the real cause of finding 20; see below.
 

@@ -11,7 +11,6 @@
 //! What is still deferred is narrow and marked at its own site: castle crests,
 //! `Castle.removeUpgrade()` (castle *functions* — the chamberlain's door/trap
 //! tiers — are not modelled at all, so there is nothing to strip), the
-//! members-inside-the-zone fame task (see `update_player_siege_state_flags`),
 //! and two registration refusal messages.
 
 mod battlefield;
@@ -33,7 +32,6 @@ mod schedule;
 pub(crate) mod treasury;
 
 use crate::game_loop::combat::pvp;
-use crate::game_loop::helpers::{is_dead, send_sm_to_player};
 use crate::model::Player;
 use crate::network::server_packets::{self, SmParam, sm_ids};
 use crate::scheduler::ScheduledTask;
@@ -77,20 +75,6 @@ const SIEGE_LENGTH_MIN: i32 = 120;
 
 /// `Siege.startSiege` (lifecycle slice). Called only with a registered attacker
 /// (the admin path guards that).
-/// `Player.setFame`: every fame write is clamped to
-/// `[0, MaxPersonalFamePoints]`.
-///
-/// The ceiling is **0** on this dist, which does not read as "no limit" — it
-/// disables fame, because each award is clamped straight back to zero. The
-/// port used to add the castle-zone award unclamped, so players banked fame
-/// that Java would never have let them keep.
-pub(crate) fn set_fame_clamped(world: &mut World, player_oid: i32, f: impl Fn(i32) -> i32) {
-    let ceiling = world.cfg.character.max_personal_fame_points;
-    if let Some(p) = world.objects.get_component_mut::<Player>(&player_oid) {
-        p.fame = f(p.fame).clamp(0, ceiling.max(0));
-    }
-}
-
 pub(crate) fn start_siege(world: &mut World, castle_id: i32) {
     // The castle owner at start — `endSiege` compares against it (Java
     // `_firstOwnerClanId = _castle.getOwnerId()`).
@@ -164,71 +148,6 @@ pub(crate) fn start_siege(world: &mut World, castle_id: i32) {
 /// deliberately **not** "is standing in the siege zone": a registered attacker
 /// carries state 1 wherever they are, which is what makes two attacker clans
 /// unable to fight each other anywhere on the map for the duration.
-///
-/// The zone's *fame task* is separate — see [`arm_fame_task`], which
-/// `zones::revalidate_zone` drives off siege-zone entry the way Java drives it
-/// off `SiegeZone.onEnter`.
-/// `SiegeZone.onEnter` → `player.startFameTask(fameFrequency * 1000,
-/// fameAmount)`, and `onExit` → `stopFameTask()`.
-///
-/// Java holds a cancellable `ScheduledFuture` per player. This scheduler has no
-/// cancel, so the task instead **re-arms itself** only while the player still
-/// qualifies: leaving the zone, unregistering, or logging out for good simply
-/// means the next firing does not schedule another. `siege_fame_armed` is what
-/// keeps a second task from being armed while one is already running — without
-/// it, every zone revalidation inside the zone would stack another earner.
-///
-/// Inert on this dist, where `CastleZoneFameAquirePoints = 0`: Java arms the
-/// task on `giveFame() && frequency > 0` — the *amount* is not part of that
-/// gate — so a 0 amount still runs the task and pays nothing. Ported as
-/// written rather than short-circuited, because an operator raising the amount
-/// should get the behaviour without a code change.
-pub(crate) fn arm_fame_task(world: &mut World, player_oid: i32) {
-    if world.cfg.character.castle_zone_fame_task_frequency <= 0
-        || !world.siege_fame_armed.insert(player_oid)
-    {
-        return;
-    }
-    let delay = world.cfg.character.castle_zone_fame_task_frequency as u64 * 10;
-    world
-        .scheduler
-        .schedule(world.tick + delay, ScheduledTask::SiegeFame { player_oid });
-}
-
-/// One firing of the fame task: pay, then decide whether there is a next one.
-///
-/// The three refusals are Java's `FameTask.run`, in Java's order. Note the
-/// first two only skip *this* payment — Java's task keeps ticking for a corpse
-/// in the zone and pays again once it stands up — while leaving the zone is
-/// what actually ends it.
-pub(crate) fn handle_siege_fame(world: &mut World, player_oid: i32) {
-    if !crate::game_loop::combat::pvp::is_in_siege(world, player_oid) {
-        // `stopFameTask()`: out of the zone, or no longer a participant.
-        world.siege_fame_armed.remove(&player_oid);
-        return;
-    }
-    let dead = is_dead(world, player_oid);
-    let detached = crate::game_loop::helpers::client_for_player(world, player_oid).is_none();
-    let paid = !(dead && !world.cfg.character.fame_for_dead_players)
-        && !(detached && !world.cfg.offline_trade.fame);
-    if paid {
-        let amount = world.cfg.character.castle_zone_fame_acquire_points;
-        set_fame_clamped(world, player_oid, |cur| cur + amount);
-        send_sm_to_player(
-            world,
-            player_oid,
-            sm_ids::YOU_HAVE_ACQUIRED_S1_SP,
-            &[SmParam::Int(amount)],
-        );
-        crate::game_loop::character::player_info::broadcast_user_info(world, player_oid);
-    }
-    // Still in the zone, so it keeps ticking either way.
-    let delay = world.cfg.character.castle_zone_fame_task_frequency as u64 * 10;
-    world
-        .scheduler
-        .schedule(world.tick + delay, ScheduledTask::SiegeFame { player_oid });
-}
-
 pub(crate) fn update_player_siege_state_flags(world: &mut World, castle_id: i32, clear: bool) {
     let Some(siege) = world.sieges.get(&castle_id) else {
         return;

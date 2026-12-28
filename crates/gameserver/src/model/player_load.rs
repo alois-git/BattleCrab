@@ -338,7 +338,6 @@ impl Player {
             in_seven_signs_dungeon: c.in_seven_signs_dungeon,
             wants_peace: c.wants_peace,
             prime_points: c.prime_points,
-            fame: 0,
             // CT_0 `Player.restore`: the `characters` columns, then the
             // day's list; `reco::check_on_enter_world` restarts a stale day.
             rec_have: c.rec_have,

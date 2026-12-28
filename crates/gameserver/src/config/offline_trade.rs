@@ -36,13 +36,6 @@ pub struct OfflineTradeConfig {
     /// to apply together. Unknown names are dropped at parse rather than
     /// failing the load — a typo in a cosmetic list must not stop the server.
     pub abnormal_effects: Vec<i16>,
-    /// `OfflineFame` — whether a detached character still earns fame.
-    ///
-    /// Read by `siege::handle_siege_fame`, the port of Java's `FameTask`: a
-    /// detached shop standing in an active siege zone keeps earning unless
-    /// this is off. Inert on this dist, which sets
-    /// `CastleZoneFameAquirePoints = 0` — the task runs and pays nothing.
-    pub fame: bool,
     /// `RestoreOffliners` — restore the stored shops at boot.
     pub restore_offliners: bool,
     /// `OfflineMaxDays` — drop a stored shop older than this at restore.
@@ -73,7 +66,6 @@ impl Default for OfflineTradeConfig {
             set_name_color: false,
             name_color: 0x0080_8080,
             abnormal_effects: Vec::new(),
-            fame: true,
             restore_offliners: false,
             max_days: 10,
             disconnect_finished: true,
@@ -104,7 +96,6 @@ impl OfflineTradeConfig {
             // Java: `Integer.decode("0x" + value)` — the ini carries bare hex.
             name_color: i32::from_str_radix(p.get_string("OfflineNameColor", "808080").trim(), 16)
                 .unwrap_or(d.name_color),
-            fame: p.get_bool("OfflineFame", d.fame),
             abnormal_effects: p
                 .get_string("OfflineAbnormalEffect", "")
                 .split(&[',', ';'][..])

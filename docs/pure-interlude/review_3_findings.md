@@ -140,7 +140,7 @@ How to read this list:
   - Where: `G/game_loop/siege/packets.rs:38`. It says a clan ally registered with the opponent.
   - CT_0: `THE_CLAN_THAT_OWNS_THE_CASTLE_IS_AUTOMATICALLY_REGISTERED_ON_THE_DEFENDING_SIDE`.
 
-- [ ] **20. Siege fame is announced as SP** [read]
+- [x] **20. Siege fame is announced as SP** [read] (the fame system was removed)
   - Where: `G/game_loop/siege/mod.rs:220`. The existing `siege_schedule_tests.rs:327` expects the wrong message, so
     it has to change too.
   - CT_0 `FameTask`: the text "You have acquired N reputation."

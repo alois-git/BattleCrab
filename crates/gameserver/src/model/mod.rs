@@ -332,7 +332,6 @@ pub struct Player {
     /// Account-scoped NCoin balance (`account_gsdata` "PRIME_POINTS",
     /// `//primepoints`). Mirror of the account var, loaded at enter-world.
     pub prime_points: i32,
-    pub fame: i32,
     /// Recommendations received / left to give (CT_0 `Recommendations._have` /
     /// `_left`), persisted in `characters.rec_have` / `rec_left`.
     pub rec_have: i32,
