@@ -348,8 +348,7 @@ fn hate_zeroes_for_a_target_that_left_the_neighbourhood() {
 
 /// `thinkAttack`'s timeout: a monster still in combat when the 2-minute
 /// attack timeout runs out teleports straight back to its spawn (Java
-/// `npc.teleToLocation(npc.getSpawn(), false)`) — and its aggro list is NOT
-/// cleared (Java keeps it; `checkHate` is what forgets departed targets).
+/// `npc.teleToLocation(npc.getSpawn(), false)`), and forgets its target.
 #[test]
 fn a_timed_out_fighting_monster_teleports_home() {
     let (mut world, _db, _l) = combat_test_world();
@@ -385,10 +384,29 @@ fn a_timed_out_fighting_monster_teleports_home() {
         "teleported to spawn, not walked"
     );
     assert_eq!(intention(&world, NPC_OID), NpcIntention::Active);
-    assert!(
-        hate_on(&world, NPC_OID, PLAYER) > 0.0,
-        "Java keeps the aggro list on timeout"
-    );
+    assert_eq!(hate_on(&world, NPC_OID, PLAYER), 0.0, "it forgot its target");
+}
+
+/// Without the hate, a monster that is not aggressive does not start the same
+/// hunt again at its next think.
+#[test]
+fn a_timed_out_monster_does_not_start_the_same_hunt_again() {
+    let (mut world, _db, _l) = combat_test_world();
+    aggressive_template(&mut world, 0);
+    let _rx = ingame_player(&mut world, CID, PLAYER, 900, 0, 0);
+    add_test_npc(&mut world, NPC_OID, MOB_ID, "Monster", 20, 0, 0, 0);
+    force_attack(&mut world, NPC_OID, PLAYER);
+    let tick = world.tick;
+    world
+        .objects
+        .get_component_mut::<NpcAi>(&NPC_OID)
+        .unwrap()
+        .attack_timeout_tick = tick;
+
+    for _ in 0..5 {
+        advance_world(&mut world, 10);
+        assert_eq!(intention(&world, NPC_OID), NpcIntention::Active);
+    }
 }
 
 /// The other half of the timeout condition: a monster that never got to
