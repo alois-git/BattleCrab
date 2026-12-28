@@ -424,6 +424,67 @@ fn dismount_stores_the_drained_feed_on_the_collar_row() {
     );
 }
 
+/// C4 and aCis: a rider has no weapon and takes his base attack from the level
+/// row of his mount.
+#[test]
+fn a_rider_fights_with_the_attack_of_the_mount() {
+    // 5 levels above the rider halves it, 10 or more leaves a quarter.
+    for (mount_level, level_factor) in [(60, 1.0), (64, 1.0), (65, 0.5), (72, 0.25)] {
+        let (mut world, _db, _l) = servitor_world();
+        let _rx = ingame_caster(&mut world, CID, OWNER, 0, 0);
+        world
+            .objects
+            .get_component_mut::<Player>(&OWNER)
+            .unwrap()
+            .level = 60;
+        let collar = give_collar(&mut world);
+        let mut wolf = world.data.pet_data.get(WOLF_NPC).unwrap().clone();
+        wolf.levels.insert(
+            mount_level,
+            crate::data::pet_data::PetLevel {
+                max_meal: 1000,
+                consume_meal_in_normal: 100,
+                ride_run_spd: 130.0,
+                ride_p_atk: 200.0,
+                ride_m_atk: 100.0,
+                ride_p_atk_spd: 350.0,
+                ..Default::default()
+            },
+        );
+        world.data.pet_data.insert_for_test(wolf);
+        world
+            .data
+            .categories
+            .insert_for_test("WOLF_GROUP", &[WOLF_NPC]);
+        put_saved(&mut world, saved_row(collar, mount_level, 0, 600, 100.0));
+        park_collar(&mut world, collar);
+        summon_pet(&mut world, OWNER).expect("summoned");
+
+        crate::game_loop::helpers::recalculate_player_stats_and_vitals(&mut world, OWNER);
+        let p_atk_on_foot = pcs(&world, OWNER).p_atk;
+        crate::game_loop::client::user_commands::mount(&mut world, CID, OWNER);
+        let rider = world.objects.get_component::<Player>(&OWNER).unwrap();
+        assert!(rider.is_mounted());
+        assert_eq!(rider.mount_level, mount_level);
+        // A level 60 character multiplies P. Atk. by 1.49 and M. Atk. by 1.49².
+        let fed_stats = pcs(&world, OWNER);
+        assert!((fed_stats.p_atk - 200.0 * level_factor * 1.49).abs() < 0.01);
+        assert!((fed_stats.m_atk - 100.0 * level_factor * 1.49 * 1.49).abs() < 0.01);
+        assert_eq!(fed_stats.p_atk_spd, 350);
+
+        // 600 to 500 of 1000 crosses the limit of 55 %.
+        crate::game_loop::admin::mounts::handle_mount_feed_tick(&mut world, OWNER);
+        let hungry_stats = pcs(&world, OWNER);
+        assert_eq!(hungry_stats.p_atk_spd, 175);
+        assert!((hungry_stats.m_atk_spd * 2 - fed_stats.m_atk_spd).abs() <= 1);
+        crate::game_loop::admin::mounts::set_current_feed(&mut world, OWNER, 900);
+        assert_eq!(pcs(&world, OWNER).p_atk_spd, 350, "it ate");
+
+        crate::game_loop::admin::mounts::dismount(&mut world, OWNER);
+        assert_eq!(pcs(&world, OWNER).p_atk, p_atk_on_foot);
+    }
+}
+
 // ---------------------------------------------------------------------------
 // The pet/servitor window orders (`handlers/playeractions/*`)
 // ---------------------------------------------------------------------------

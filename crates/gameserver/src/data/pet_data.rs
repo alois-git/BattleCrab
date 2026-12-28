@@ -58,6 +58,10 @@ pub struct PetLevel {
     pub ride_run_spd: f64,
     pub ride_slow_swim_spd: f64,
     pub ride_fast_swim_spd: f64,
+    /// The rider's own attack values, in place of his weapon. The wyvern has none.
+    pub ride_p_atk: f64,
+    pub ride_m_atk: f64,
+    pub ride_p_atk_spd: f64,
     /// `soulshot_count` / `spiritshot_count` — how many of the **owner's**
     /// Beast shots one of this pet's swings consumes (Java
     /// `Pet.getSoulShotsPerHit`). Grows with level, so a high-level pet is
@@ -372,6 +376,11 @@ fn parse_str(
                                     row.consume_meal_in_battle = val.parse().unwrap_or(0)
                                 }
                                 "exp" => row.exp = val.parse().unwrap_or(0),
+                                "pattack_on_ride" => row.ride_p_atk = val.parse().unwrap_or(0.0),
+                                "mattack_on_ride" => row.ride_m_atk = val.parse().unwrap_or(0.0),
+                                "attack_speed_on_ride" => {
+                                    row.ride_p_atk_spd = val.parse().unwrap_or(0.0)
+                                }
                                 "speed_on_ride" => {
                                     row.ride_walk_spd = ride[0];
                                     row.ride_run_spd = ride[1];
@@ -511,6 +520,15 @@ mod tests {
             wolf.levels.values().all(|l| l.max_meal > 0),
             "every level got its own max_meal"
         );
+    }
+
+    #[test]
+    fn a_strider_has_attack_values_for_its_rider() {
+        let data = dist::pets();
+        let row = data.get(12526).unwrap().level_row(60).unwrap();
+        assert!((row.ride_p_atk - 187.3).abs() < 0.1, "{}", row.ride_p_atk);
+        assert!(row.ride_m_atk > 0.0);
+        assert_eq!(row.ride_p_atk_spd, 350.0);
     }
 
     /// The wyvern's `speed_on_ride` attributes are what make a mounted lord

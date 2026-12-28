@@ -1476,6 +1476,14 @@ Left as they are: line of sight is checked for all weapons (C4: bows only), the
 damage spread of monsters and bare hands, and the exact split of the damage
 between two swords, which is always half and half here.
 
+Riders (C4 and aCis)
+
+- A player on a strider takes his base P. Atk. and M. Atk. from the level row of
+  the strider (187 at level 60; CT_0: bare hands), and an attack speed of 350. A
+  strider 5 levels above him gives half, one 10 levels above a quarter.
+- A mount below its hunger limit (55 %) halves his attack and casting speed.
+- An own strider keeps its own level when it is ridden.
+
 Normal hits (aCis)
 
 The hit chance, the critical chance and the damage of a normal hit follow the

@@ -206,7 +206,30 @@ pub(crate) fn java_round_half_up(value: f64) -> f64 {
     (value + 0.5).trunc()
 }
 
+/// aCis: a mount 5 levels above its rider gives half its attack, one 10 or more
+/// levels above a quarter.
+fn strider_attack_factor(levels_above_rider: i32) -> f64 {
+    if levels_above_rider < 5 {
+        1.0
+    } else {
+        0.5 - f64::from(levels_above_rider.min(10) - 5) * 0.05
+    }
+}
+
 impl Player {
+    /// The mount has less food than its hunger limit, for example 55 %.
+    pub fn is_mount_hungry(&self, data: &GameData) -> bool {
+        if !self.is_mounted() {
+            return false;
+        }
+        data.pet_data.get(self.mount_npc_id).is_some_and(|mount| {
+            mount.level_row(self.mount_level).is_some_and(|row| {
+                f64::from(self.mount_feed)
+                    < f64::from(mount.hungry_limit) / 100.0 * f64::from(row.max_meal)
+            })
+        })
+    }
+
     /// Java `CreatureStat.recalculateStats` narrowed to the combat stats G6
     /// computes. Re-derives from the class template's base values (not from
     /// `self`, so it's idempotent) × `BaseStat` bonus × level mod, folds in the
@@ -256,8 +279,24 @@ impl Player {
 
         // PAttackFinalizer / MAttackFinalizer: the equipped weapon's pAtk/mAtk
         // replaces the naked base (`calcWeaponBaseValue`) before STR/level.
-        let p_atk_base = eq.weapon_p_atk.unwrap_or(t.base_p_atk as f64);
-        let m_atk_base = eq.weapon_m_atk.unwrap_or(t.base_m_atk as f64);
+        let ride = if self.is_mounted() {
+            data.pet_data
+                .get(self.mount_npc_id)
+                .and_then(|pet| pet.level_row(self.mount_level))
+        } else {
+            None
+        };
+        // C4 and aCis: a rider fights with the values of his strider, less when
+        // it is 5 or more levels above him.
+        let strider = ride.filter(|r| r.ride_p_atk > 0.0);
+        let strider_level_factor = strider_attack_factor(self.mount_level - self.level);
+        let hunger_factor = if self.is_mount_hungry(data) { 0.5 } else { 1.0 };
+        let p_atk_base = strider.map_or(eq.weapon_p_atk.unwrap_or(t.base_p_atk as f64), |r| {
+            r.ride_p_atk * strider_level_factor
+        });
+        let m_atk_base = strider.map_or(eq.weapon_m_atk.unwrap_or(t.base_m_atk as f64), |r| {
+            r.ride_m_atk * strider_level_factor
+        });
         let caps = &data.combat_caps;
         // CT_0 `validateValue` has no GM override: the finalizer bounds apply
         // to everyone. Only two getters skip their cap for a GM —
@@ -298,7 +337,12 @@ impl Player {
         // `defaultValue` (no Classic 0.7 floor on the multiplier), at least 1.
         // `CreatureStat.getPAtkSpd` rounds it and `PlayerStat.getPAtkSpd` caps
         // it at `MaxPAtkSpeed` for anyone but a GM.
-        let p_atk_spd_base = eq.weapon_p_atk_spd.unwrap_or(t.base_p_atk_spd as f64);
+        let p_atk_spd_base = strider
+            .map(|r| r.ride_p_atk_spd)
+            .filter(|&speed| speed > 0.0)
+            .or(eq.weapon_p_atk_spd)
+            .unwrap_or(t.base_p_atk_spd as f64)
+            * hunger_factor;
         let p_atk_spd = finalize(mods, Stat::PhysicalAttackSpeed, p_atk_spd_base * dex_bonus)
             .max(1.0)
             .round();
@@ -312,7 +356,7 @@ impl Player {
         combat.m_atk_spd = finalize(
             mods,
             Stat::MagicAttackSpeed,
-            t.base_m_atk_spd as f64 * wit_bonus,
+            t.base_m_atk_spd as f64 * wit_bonus * hunger_factor,
         )
         .max(1.0)
         .min(caps.max_m_atk_speed) as i32;
@@ -397,13 +441,6 @@ impl Player {
         // requires `hasPet()` and `mount()` unsummons the pet a line after
         // starting the feed, so it can never be true. See
         // `game_loop::admin::mounts::is_hungry`.
-        let ride = if self.is_mounted() {
-            data.pet_data
-                .get(self.mount_npc_id)
-                .and_then(|pet| pet.level_row(self.mount_level))
-        } else {
-            None
-        };
         let mount_penalty = if self.mount_level - self.level >= 10 {
             0.5
         } else {

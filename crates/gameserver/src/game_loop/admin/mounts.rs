@@ -103,10 +103,19 @@ pub(crate) fn mount_player(world: &mut World, target: i32, npc_id: i32, mount_ty
         return false;
     }
     stop_all_toggles(world, target);
+    // An own pet keeps its level, any other mount has the level of its rider.
+    let pet_level = crate::game_loop::servitor::pet_of(world, target)
+        .filter(|&pet| crate::game_loop::npc::npc_id_of(world, pet) == Some(npc_id))
+        .and_then(|pet| {
+            world
+                .objects
+                .get_component::<crate::model::components::summons::PetOf>(&pet)
+        })
+        .map(|pet| pet.level);
     if let Some(p) = world.objects.get_component_mut::<Player>(&target) {
         p.mount_type = mount_type;
         p.mount_npc_id = npc_id;
-        p.mount_level = p.level;
+        p.mount_level = pet_level.unwrap_or(p.level);
     }
     // Java `Player.getCollisionRadius/Height`: while mounted, the mount NPC
     // template's cylinder replaces the class template's.
@@ -458,6 +467,9 @@ pub(crate) fn start_feed(world: &mut World, target: i32, inherited: Option<i32>)
         return;
     };
     let feed = inherited.unwrap_or(max).clamp(0, max);
+    if let Some(p) = world.objects.get_component_mut::<Player>(&target) {
+        p.mount_feed = feed;
+    }
     set_current_feed(world, target, feed);
     world.scheduler.schedule(
         world.tick + FEED_TICK_SECS * TICKS_PER_SECOND,
@@ -466,17 +478,28 @@ pub(crate) fn start_feed(world: &mut World, target: i32, inherited: Option<i32>)
 }
 
 /// Java `Player.setCurrentFeed(num)` — clamp to the maximum and re-send the
-/// gauge. (Java also re-broadcasts UserInfo when `isHungry()` flips; that
-/// predicate is inert here — see [`is_hungry`].)
+/// gauge. A mount that gets hungry halves the attack and casting speed of its
+/// rider until it eats.
 pub(crate) fn set_current_feed(world: &mut World, target: i32, feed: i32) {
     let Some(max) = max_feed(world, target) else {
         return;
     };
     let feed = feed.min(max);
+    let is_mount_hungry = |world: &World| {
+        world
+            .objects
+            .get_component::<Player>(&target)
+            .is_some_and(|p| p.is_mount_hungry(&world.data))
+    };
+    let was_hungry = is_mount_hungry(world);
     if let Some(p) = world.objects.get_component_mut::<Player>(&target) {
         p.mount_feed = feed;
     }
     send_feed_gauge(world, target, feed, max);
+    if is_mount_hungry(world) != was_hungry {
+        crate::game_loop::helpers::recalculate_player_stats_and_vitals(world, target);
+        crate::game_loop::character::player_info::broadcast_user_info(world, target);
+    }
 }
 
 /// The gauge, in the milliseconds-of-riding-left the client draws: each unit of
@@ -577,6 +600,7 @@ fn mount_level_row(world: &World, target: i32) -> Option<&crate::data::pet_data:
 /// unsummons the pet immediately after starting the feed, so a rider never has
 /// one. Both consumers — the `SpeedFinalizer` halving and the "a hungry strider
 /// cannot be dismounted" refusal — are therefore dead code in this Java build.
+/// The slower attacks use [`Player::is_mount_hungry`], which does work.
 /// Kept as a named function so the two call sites can point at the reason
 /// rather than silently omitting a branch.
 pub(crate) fn is_hungry(world: &World, target: i32) -> bool {
