@@ -59,7 +59,8 @@ pub(crate) use pet::{
 pub(crate) use pet_name::{given_name, handle_request_change_pet_name, on_pet_name_checked};
 pub(crate) use restore::{restore_pet_on_login, restore_servitor_on_login, sync_summon_row};
 pub(crate) use shots::{
-    recharge_shots, recharge_spiritshots, uncharge_soulshot, uncharge_spiritshot,
+    recharge_shots, recharge_spiritshots, uncharge_blessed_spiritshot, uncharge_soulshot,
+    uncharge_spiritshot, use_beast_shot,
 };
 pub(crate) use stats::recalculate_pet_stats;
 

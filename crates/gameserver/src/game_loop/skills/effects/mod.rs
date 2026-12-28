@@ -360,11 +360,12 @@ pub(crate) fn apply_skill_effects(
         // A **summon** charges Beast Spiritshots from its owner, the magic
         // counterpart of the soulshot path. Spending is here rather than in the
         // attack loop because a summon's magic shot is consumed by the *cast*,
-        // not by a swing. Blessed Beast Spiritshots do not exist on this dist,
-        // so only the ×2 tier is reachable.
+        // not by a swing. A blessed one goes first and leaves a normal one
+        // charged for the next cast.
+        let blessed = crate::game_loop::servitor::uncharge_blessed_spiritshot(world, caster_oid);
         (
-            crate::game_loop::servitor::uncharge_spiritshot(world, caster_oid),
-            false,
+            !blessed && crate::game_loop::servitor::uncharge_spiritshot(world, caster_oid),
+            blessed,
         )
     } else {
         world

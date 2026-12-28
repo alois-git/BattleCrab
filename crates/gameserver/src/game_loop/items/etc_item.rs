@@ -52,10 +52,11 @@ pub(super) fn use_etc_item(world: &mut World, client_id: u32, object_id: i32, it
                 charge_shot(world, object_id, item_id, handler, false);
             }
         }
-        // A Beast shot used by hand does nothing: it is spent by the summon's
-        // swing (`Summon.rechargeShots`), not by the owner clicking it. Java's
-        // `BeastSoulShot` handler likewise only ever runs *from* that path.
-        ItemHandler::BeastSoulShot | ItemHandler::BeastSpiritShot => {}
+        ItemHandler::BeastSoulShot | ItemHandler::BeastSpiritShot => {
+            if let Some(item_id) = inventory::item_id_of(world, object_id, item_object_id) {
+                crate::game_loop::servitor::use_beast_shot(world, object_id, item_id);
+            }
+        }
         ItemHandler::EnchantScrolls => {
             crate::game_loop::items::enchant::open(world, client_id, object_id, item_object_id)
         }
@@ -585,9 +586,8 @@ fn check_consume(
         // (`CastState.trigger_item_object_id`) and the finish phase spends
         // `itemConsumeCount` of it, so an interrupted cast costs nothing.
         ActionType::SkillReduceOnSkillSuccess => false,
-        // Summon shots are never consumed by a direct item-use: they are spent
-        // by `servitor::recharge_shots` when the summon swings, in the count
-        // the pet's level demands. Using one by hand does nothing.
+        // `servitor::use_beast_shot` takes the shots itself, as many as the
+        // pet's level demands.
         ActionType::SummonSoulshot | ActionType::SummonSpiritshot => false,
         ActionType::Other => has_consume_skill,
     }
