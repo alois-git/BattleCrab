@@ -48,7 +48,10 @@ pub(super) fn think(world: &mut World, npc_oid: i32) {
     // short-circuits `AttackableAI.onEvtThink`. A *rooted* one still thinks
     // (it can attack an adjacent target); the movement primitives refuse the
     // chase leg on their own.
-    if game_loop::abnormal::is_blocked_from_actions(world, npc_oid) {
+    // A feared one only runs (`setIntentionAttack` refuses it).
+    if game_loop::abnormal::is_blocked_from_actions(world, npc_oid)
+        || game_loop::abnormal::is_control_blocked(world, npc_oid)
+    {
         return;
     }
     // GM-controlled mobs run their own state machine (which itself reuses the

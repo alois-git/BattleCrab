@@ -94,6 +94,11 @@ pub(crate) fn handle_move_backward_to_location(world: &mut World, client_id: u32
         return;
     }
 
+    if crate::game_loop::abnormal::is_control_blocked(world, object_id) {
+        helpers::send_action_failed(world, client_id);
+        return;
+    }
+
     // "Can't move if character is trying to move a huge distance" (> 9900).
     let (fdx, fdy) = ((pkt.target_x - cur.x) as f64, (pkt.target_y - cur.y) as f64);
     if fdx * fdx + fdy * fdy > 98_010_000.0 {
@@ -1004,9 +1009,13 @@ pub(crate) fn set_position_heading(
 /// Halt a creature mid-path and tell everyone where it stopped — Java
 /// `Creature.stopMove` followed by the `StopMove` broadcast.
 ///
-/// A no-op for anything that isn't currently moving. Every intent that
-/// interrupts a walk (attack, cast, sit, target change) opens with this.
+/// A walk that still waits for its path is dropped too. Nothing is sent for a
+/// creature that isn't currently moving. Every intent that interrupts a walk
+/// (attack, cast, sit, target change) opens with this.
 pub(crate) fn stop_movement(world: &mut World, object_id: i32) {
+    world
+        .objects
+        .remove_component::<components::space::PathWait>(&object_id);
     if !world
         .objects
         .has_component::<components::space::Movement>(&object_id)

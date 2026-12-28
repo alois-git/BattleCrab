@@ -264,6 +264,12 @@ pub(crate) fn on_npc_attack_ready(world: &mut World, npc_oid: i32) {
 /// The caller has already applied the `AI_INTENTION_MOVE_TO` → `ACTIVE` reset
 /// that `onEvtArrived` does ahead of the think.
 pub(crate) fn on_npc_arrived(world: &mut World, npc_oid: i32) {
+    think_now(world, npc_oid);
+}
+
+/// `notifyActionThink` — makes an NPC decide what to do at once, instead of at
+/// its next 1 s think.
+pub(crate) fn think_now(world: &mut World, npc_oid: i32) {
     // `AbstractAI.notifyEvent`: "happens e.g. from stopmove but we don't
     // process it if we're casting" — a mob that arrived mid-cast defers to the
     // cast finishing.

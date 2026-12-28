@@ -36,11 +36,11 @@ pub(crate) fn servitor_follow_tick(world: &mut World, servitor_oid: i32) {
     if !link.following {
         return;
     }
-    // Busy attacking? Leave it to the attack think.
+    // Busy attacking or running from a fear? The follow waits.
     if world
         .objects
         .get_component::<crate::model::npc::NpcAi>(&servitor_oid)
-        .is_some_and(|ai| ai.intention == crate::model::npc::NpcIntention::Attack)
+        .is_some_and(|ai| ai.intention != crate::model::npc::NpcIntention::Active)
     {
         return;
     }

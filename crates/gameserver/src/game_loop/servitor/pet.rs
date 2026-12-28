@@ -344,7 +344,9 @@ pub(crate) fn handle_request_pet_get_item(world: &mut World, client_id: u32, bod
         crate::game_loop::helpers::send_action_failed(world, client_id);
         return;
     }
-    if helpers::is_dead(world, pet_oid) {
+    if helpers::is_dead(world, pet_oid)
+        || crate::game_loop::abnormal::is_control_blocked(world, pet_oid)
+    {
         crate::game_loop::helpers::send_action_failed(world, client_id);
         return;
     }

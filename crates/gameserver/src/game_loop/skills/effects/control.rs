@@ -193,6 +193,15 @@ pub(crate) fn fear_action(world: &mut World, effector: Option<i32>, effected: i3
     let Some(pos) = maybe_position(world, effected) else {
         return;
     };
+    let is_casting = world
+        .objects
+        .has_component::<crate::model::components::combat::Casting>(&effected);
+    let is_player = world.objects.has_component::<crate::model::Player>(&effected);
+    if is_casting && !is_player
+        || crate::game_loop::character::sit_stand::is_resting(world, effected)
+    {
+        return;
+    }
     let radians = match effector.and_then(|e| maybe_position(world, e)) {
         Some(src) => ((pos.y - src.y) as f64).atan2((pos.x - src.x) as f64),
         // `Util.convertHeadingToDegree`: heading / 182.044444444, in degrees.
@@ -208,6 +217,31 @@ pub(crate) fn fear_action(world: &mut World, effector: Option<i32>, effected: i3
     // `getAI().setIntention(AI_INTENTION_MOVE_TO, destination)` — the player and
     // NPC halves of Java's shared `Creature.moveToLocation` (each already does
     // its own geodata/pathfinding pass on top of the clamp above).
+    // It also replaces the attack intention, whoever the victim is.
+    if is_player {
+        world
+            .objects
+            .remove_component::<crate::model::components::combat::Intent>(&effected);
+        crate::game_loop::combat::stop_follow(world, effected);
+        let is_swinging = world
+            .objects
+            .get_component::<crate::model::components::combat::AttackState>(&effected)
+            .is_some_and(|state| state.attack_end_tick > world.tick);
+        if is_casting || is_swinging {
+            // `PlayerAI` saves the walk and starts it when the action ends.
+            world.objects.add_components(
+                &effected,
+                crate::model::components::combat::QueuedAction::Move {
+                    x: vx,
+                    y: vy,
+                    z: vz,
+                },
+            );
+            return;
+        }
+    } else {
+        crate::game_loop::combat::abort_attack(world, effected);
+    }
     if let Some(client_id) = helpers::client_for_player(world, effected) {
         crate::game_loop::space::position::intention_move_to(
             world,
@@ -253,6 +287,29 @@ pub(crate) fn apply_mute_interrupt(world: &mut World, target_oid: i32, skill: &S
     }
 }
 
+/// `Root.onStart` — a creature that was walking stops where it is when a root,
+/// or any other effect that forbids moving, lands on it.
+pub(crate) fn apply_root_interrupt(world: &mut World, target_oid: i32, skill: &Skill) {
+    use crate::model::skill::effect_flag;
+    if skill.effect_flags() & (effect_flag::ROOTED | effect_flag::IMMOBILIZED) != 0 {
+        end_walk(world, target_oid);
+    }
+}
+
+/// Stops the walk, and takes an NPC off its destination. An NPC that is walking
+/// to a destination does not think until it arrives, so it would otherwise stay
+/// idle for ever.
+fn end_walk(world: &mut World, target_oid: i32) {
+    position::stop_movement(world, target_oid);
+    if let Some(ai) = world
+        .objects
+        .get_component_mut::<crate::model::npc::NpcAi>(&target_oid)
+        && ai.intention == crate::model::npc::NpcIntention::MoveTo
+    {
+        ai.intention = crate::model::npc::NpcIntention::Active;
+    }
+}
+
 /// `BlockActions.onStart` — `startParalyze()` (`abortCast` + `stopMove`) plus
 /// `abortAllSkillCasters()` on the freshly-stunned victim: a skill that lands
 /// `BLOCK_ACTIONS` interrupts whatever the target was doing, rather than only
@@ -266,8 +323,8 @@ pub(crate) fn apply_mute_interrupt(world: &mut World, target_oid: i32, skill: &S
 /// mob (or player) visibly finishing its channel — and its skill FX playing —
 /// for the rest of the client-side cast time after the sleep already landed.
 ///
-/// A root deliberately does not do this — it stops movement (the movement
-/// primitives refuse it from the next tick) but leaves a cast running.
+/// A root deliberately does not do this. It stops the walk but leaves a cast
+/// running (see [`apply_root_interrupt`]).
 ///
 /// Java's `startParalyze`/`startStunning` also call `abortAttack()`, so the
 /// swing already in flight never lands either — a stun arriving between a
@@ -299,32 +356,11 @@ pub(crate) fn apply_block_actions_interrupt(world: &mut World, target_oid: i32) 
     if npc::is_raid_npc(world, target_oid) {
         return;
     }
-    // Order matters: abort the cast *first*. `stop_casting` resumes the move
-    // the cast interrupted (`start_casting` stashes it), so clearing movement
-    // before the cast would see it immediately restored — the victim would keep
-    // walking while stunned.
     crate::game_loop::skills::cast::abort_all_skill_casters(world, target_oid);
     // `abortAttack()` — the swing already in flight is dropped too, so a stun
     // arriving between a swing's start and its hit tick eats that hit.
     crate::game_loop::combat::abort_attack(world, target_oid);
-    // Then freeze them where they stand and tell everyone who can see them.
-    if world
-        .objects
-        .has_component::<crate::model::components::space::Movement>(&target_oid)
-    {
-        world
-            .objects
-            .remove_component::<crate::model::components::space::Movement>(&target_oid);
-        if let Some(pos) = maybe_position(world, target_oid)
-            && let Some(region) = position::region_cell_of(world, target_oid)
-        {
-            broadcast::broadcast_near_region(
-                world,
-                region,
-                &server_packets::stop_move(target_oid, pos.x, pos.y, pos.z, pos.heading),
-            );
-        }
-    }
+    end_walk(world, target_oid);
     // Monsters additionally lose their chase leg; `think` will no-op while the
     // flag is up, and the AI resumes on its own once it expires.
 }

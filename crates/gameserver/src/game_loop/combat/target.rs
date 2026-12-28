@@ -168,6 +168,12 @@ pub(crate) fn handle_action(world: &mut World, client_id: u32, body: &[u8]) {
         return;
     }
 
+    // `Npc.canTarget` and `PlayerClick`: `if (player.isOutOfControl())`.
+    if crate::game_loop::abnormal::is_control_blocked(world, object_id) {
+        helpers::send_action_failed(world, client_id);
+        return;
+    }
+
     // `Npc.canTarget`: `if (player.isLockedTarget() && getLockedTarget() != this)`
     // — a taunted playable may not click *away* from the taunter onto another
     // NPC. Java refuses with "Failed to change enmity" and an ActionFailed,

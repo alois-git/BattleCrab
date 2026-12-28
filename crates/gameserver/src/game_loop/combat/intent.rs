@@ -132,6 +132,10 @@ fn attack_intent(
     if crate::game_loop::character::sit_stand::is_resting(world, object_id) {
         return;
     }
+    if crate::game_loop::abnormal::is_control_blocked(world, object_id) {
+        helpers::send_action_failed(world, client_id);
+        return;
+    }
     // `PlayableAI.onIntentionAttack`'s Blessing of Protection pair: refused
     // with INCORRECT_TARGET + ActionFailed for a playable target.
     let target_is_playable = world
@@ -226,6 +230,9 @@ fn forced_npc_attack_allowed(world: &World, attacker_oid: i32, target_oid: i32) 
 /// packets); by the time a cast has landed those have already been decided, so
 /// this only sets the intent and thinks once.
 pub(crate) fn resume_attack_intent(world: &mut World, object_id: i32, target_object_id: i32) {
+    if crate::game_loop::abnormal::is_control_blocked(world, object_id) {
+        return;
+    }
     stop_follow(world, object_id);
     world.objects.add_components(
         &object_id,

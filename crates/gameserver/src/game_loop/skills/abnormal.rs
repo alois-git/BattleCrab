@@ -192,9 +192,10 @@ pub(crate) fn is_debuff_blocked(world: &World, object_id: i32) -> bool {
     flags_of(world, object_id) & effect_flag::DEBUFF_BLOCK != 0
 }
 
-/// Java `Creature.isControlBlocked()` — "out of control"; blocks item use here.
+/// Java `Creature.isControlBlocked()` — a feared creature is out of its
+/// player's control: it refuses clicks, skills, items and orders.
 pub(crate) fn is_control_blocked(world: &World, object_id: i32) -> bool {
-    flags_of(world, object_id) & effect_flag::BLOCK_CONTROL != 0
+    flags_of(world, object_id) & (effect_flag::BLOCK_CONTROL | effect_flag::FEAR) != 0
 }
 
 /// Java `Creature.isHpBlocked()` — incoming HP damage is refused outright

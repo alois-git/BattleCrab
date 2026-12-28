@@ -1,9 +1,8 @@
 //! `Fear` — forced flight (G19).
 //!
-//! Java `handlers/effecthandlers/Fear.java`. The whole mechanic is movement:
-//! `EffectFlag.FEAR` has no reader anywhere in the Java tree and `EVT_AFRAID`
-//! has no handler, so a feared creature is *not* gated out of acting — it is
-//! simply shoved 500 units away on landing and again on every 5-tick beat.
+//! CT_0 `handlers/skill/effects/Fear.java`. A feared creature is shoved 500
+//! units away when the fear lands, and again on every 5-tick beat. Until the
+//! fear ends it takes no orders (`Creature.isControlBlocked`).
 
 use super::*;
 use crate::game_loop::skills::effects::handle_buff_expire;

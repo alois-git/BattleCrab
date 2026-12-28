@@ -200,6 +200,13 @@ pub(crate) fn use_magic_on(
         return;
     };
 
+    // `Player.useMagic`'s `isOutOfControl()` term. No Interlude skill sets
+    // `canCastWhileDisabled`.
+    if crate::game_loop::abnormal::is_control_blocked(world, object_id) {
+        helpers::send_action_failed(world, client_id);
+        return;
+    }
+
     // Passive → ActionFailed (useMagic); toggles/unsupported targeting are
     // not castable yet and are consumed silently, same as before.
     if skill.operate_type == OperateType::Passive {

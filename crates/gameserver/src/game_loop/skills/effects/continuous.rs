@@ -1,6 +1,7 @@
 use super::apply_block_actions_interrupt;
 use super::apply_buff_to_npc;
 use super::apply_mute_interrupt;
+use super::apply_root_interrupt;
 use super::attribute_mod;
 use super::buffs_snapshot;
 use super::calc_general_trait_bonus;
@@ -8,6 +9,7 @@ use super::calc_skill_mastery;
 use super::creature_level;
 use super::creature_name;
 use super::expire_buffs_where;
+use super::fear_can_start;
 use super::handle_buff_expire;
 use super::merge_attack_traits;
 use super::merge_defence_traits;
@@ -311,7 +313,11 @@ pub(crate) fn apply_continuous_effects(
             || caster_oid == target_oid
             || skill.self_effects.is_empty(),
         passive: false,
-        effect_flags: skill.effect_flags(),
+        effect_flags: if fear_can_start(world, target_oid) {
+            skill.effect_flags()
+        } else {
+            skill.effect_flags() & !crate::model::skill::effect_flag::FEAR
+        },
         blocked_abnormals: [skill.blocked_abnormals(), pulsed_abnormals].concat(),
         abnormal_visuals: skill.abnormal_visuals.clone(),
         effects: buff_effects,
@@ -380,9 +386,8 @@ pub(crate) fn apply_continuous_effects(
     // `MagicMpCost.onStart` / `Reuse.onStart` — same place, same reasoning.
     merge_skill_rates(world, target_oid, skill);
 
-    // NPC target: buffs modify the mob's server-side stats (no buff icons —
-    // those are self-only — and no NpcInfo re-broadcast, so a speed change
-    // isn't reflected client-side until respawn; the combat math uses it now).
+    // NPC target: buffs modify the mob's server-side stats. There are no buff
+    // icons, because those are self-only.
     if crate::game_loop::combat::is_npc_oid(target_oid) {
         if !apply_buff_to_npc(world, target_oid, buff) {
             return false;
@@ -391,6 +396,7 @@ pub(crate) fn apply_continuous_effects(
         if skill.effect_flags() & crate::model::skill::effect_flag::BLOCK_ACTIONS != 0 {
             apply_block_actions_interrupt(world, target_oid);
         }
+        apply_root_interrupt(world, target_oid, skill);
         apply_mute_interrupt(world, target_oid, skill);
         if !permanent {
             world.scheduler.schedule(
@@ -465,6 +471,7 @@ pub(crate) fn apply_continuous_effects(
         if skill.effect_flags() & crate::model::skill::effect_flag::BLOCK_ACTIONS != 0 {
             apply_block_actions_interrupt(world, target_oid);
         }
+        apply_root_interrupt(world, target_oid, skill);
         apply_mute_interrupt(world, target_oid, skill);
         // A stat buff changed pAtk/pDef/speed/…; Java's `recalculateStats(true)`
         // follows with `broadcastUserInfo()`. Without this the client shows the

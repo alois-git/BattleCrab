@@ -125,7 +125,7 @@ pub(crate) fn handle_request_action_use(world: &mut World, client_id: u32, body:
         }
         // Attack (Pets) / Attack (Servitors)
         16 | 22 => {
-            if let Some(summon) = validate_summon(world, &ctx, pkt.action_id == 16)
+            if let Some(summon) = summon_taking_orders(world, &ctx, pkt.action_id == 16)
                 && servitor::summon_can_attack(world, client_id, object_id, summon, ctx.target, ctx.ctrl)
                 && let Some(target_oid) = ctx.target
             {
@@ -174,7 +174,7 @@ pub(crate) fn handle_request_action_use(world: &mut World, client_id: u32, body:
         52 => unsummon_servitor(world, &ctx), // Unsummon Servitor
         // Move to target (Servitors) / (Pets)
         53 | 54 => {
-            if let Some(summon) = validate_summon(world, &ctx, pkt.action_id == 54)
+            if let Some(summon) = summon_taking_orders(world, &ctx, pkt.action_id == 54)
                 && let Some(target_oid) = ctx.target
                 && target_oid != summon
                 && !crate::game_loop::abnormal::is_movement_disabled(world, summon)
@@ -292,6 +292,17 @@ fn validate_summon(world: &World, ctx: &Ctx, check_pet: bool) -> Option<i32> {
     Some(summon)
 }
 
+/// [`validate_summon`] for an order to attack, cast or walk. A feared summon
+/// refuses it (`CreatureAI`'s `isControlBlocked()`).
+fn summon_taking_orders(world: &World, ctx: &Ctx, check_pet: bool) -> Option<i32> {
+    let summon = validate_summon(world, ctx, check_pet)?;
+    if crate::game_loop::abnormal::is_control_blocked(world, summon) {
+        send_action_failed(world, ctx.client_id);
+        return None;
+    }
+    Some(summon)
+}
+
 /// CT_0 case 19 (Unsummon Pet). A servitor passes `validateSummon(…, true)`
 /// but is refused at the end: only pets go back in the collar this way.
 fn unsummon_pet(world: &mut World, ctx: &Ctx) {
@@ -385,7 +396,7 @@ fn use_summon_skill(
     target_oid: Option<i32>,
     pet: bool,
 ) {
-    let Some(summon) = validate_summon(world, ctx, pet) else {
+    let Some(summon) = summon_taking_orders(world, ctx, pet) else {
         return;
     };
     // `canControl`: a pet more than 20 levels above its owner.

@@ -57,7 +57,8 @@ pub(crate) use continuous::{
     restore_persisted_buffs, set_collision_grown, stop_fake_death,
 };
 pub(crate) use control::{
-    apply_block_actions_interrupt, apply_mute_interrupt, blink, bluff, break_fake_death_on_damage,
+    apply_block_actions_interrupt, apply_mute_interrupt, apply_root_interrupt, blink, bluff,
+    break_fake_death_on_damage,
     confuse_chance_passes, fake_death, fear_action, fear_can_start,
     knock_back, random_bystander, retarget_onto, skill_turning, stop_effects_on_damage,
     try_break_stun,
@@ -880,15 +881,8 @@ pub(crate) fn apply_skill_effects(
             // `HP_BLOCK` flag off the landed buff.
             | SkillEffect::DamageBlock { .. } => {}
             SkillEffect::FakeDeath { .. } => fake_death(world, target_oid),
-            // `Fear.onStart` — the first shove, directly away from the caster.
-            // The repeats come off the tick chain (`handle_dam_over_time_tick`),
-            // which `schedule_dam_over_time` arms alongside the buff.
-            SkillEffect::Fear { .. } => {
-                if !fear_can_start(world, target_oid) {
-                    continue;
-                }
-                fear_action(world, Some(caster_oid), target_oid);
-            }
+            // The first shove waits until the fear has landed, below.
+            SkillEffect::Fear { .. } => {}
             // `TargetCancel.instant` — roll `chance`, then drop the victim's
             // target and abort whatever they were doing (Java also sets the AI
             // to IDLE; the ported AI reaches the same state once the intent is
@@ -1011,6 +1005,15 @@ pub(crate) fn apply_skill_effects(
     if apply_continuous_effects(world, caster_oid, target_oid, skill, None) {
         if skill.effects.iter().any(|e| matches!(e, SkillEffect::Distrust)) {
             ct0::distrust_start(world, caster_oid, target_oid);
+        }
+        // `Fear.onStart` — the first shove, directly away from the caster. The
+        // repeats come off the tick chain (`handle_dam_over_time_tick`), which
+        // `schedule_dam_over_time` arms alongside the buff.
+        if skill.effects.iter().any(|e| matches!(e, SkillEffect::Fear { .. }))
+            && fear_can_start(world, target_oid)
+        {
+            crate::game_loop::skills::cast::abort_cast(world, target_oid);
+            fear_action(world, Some(caster_oid), target_oid);
         }
         dam_over_time_crit_burst(world, caster_oid, target_oid, skill, mcrit);
         share_with_servitor(world, caster_oid, target_oid, skill);

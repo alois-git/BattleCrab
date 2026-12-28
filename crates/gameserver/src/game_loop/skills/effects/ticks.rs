@@ -7,6 +7,7 @@ use super::buffs_snapshot;
 use super::dot_interval_ticks;
 use super::dot_tick_damage;
 use super::fear_action;
+use super::fear_can_start;
 use super::recompute_max_vitals;
 use super::recompute_npc_buffed_stats;
 use super::refresh_abnormal_visuals;
@@ -123,7 +124,9 @@ pub(crate) fn handle_dam_over_time_tick(
             // away from a caster who may be dead, gone or long out of range.
             SkillEffect::Fear { ticks } if *ticks > 0 => {
                 interval = dot_interval_ticks(*ticks, ratio_ms);
-                fear_action(world, None, target_oid);
+                if fear_can_start(world, target_oid) {
+                    fear_action(world, None, target_oid);
+                }
             }
             // `ChameleonRest.onActionTime` — Relax's stand-up and out-of-MP
             // stops, **without** its HP-full stop: you are resting to hide,
@@ -605,7 +608,7 @@ fn handle_buff_expire_inner(world: &mut World, player_object_id: i32, skill_id: 
                     .any(|x| x.skill_id == skill_id && x.effect_flags & effect != 0)
             })
     }
-    // NPC: drop the buff and recompute from the template (no icons/broadcast).
+    // NPC: drop the buff and recompute from the template (no icons).
     if crate::game_loop::combat::is_npc_oid(player_object_id) {
         // `Fear.onExit`: `if (!effected.isPlayer()) notifyEvent(EVT_THINK)` —
         // a mob left mid-flight is still on `MOVE_TO`, whose think arm does
@@ -618,6 +621,12 @@ fn handle_buff_expire_inner(world: &mut World, player_object_id: i32, skill_id: 
             player_object_id,
             skill_id,
             crate::model::skill::effect_flag::FEAR,
+        );
+        let was_rooted = is_effect(
+            world,
+            player_object_id,
+            skill_id,
+            crate::model::skill::effect_flag::ROOTED,
         );
         if let Some(b) = world.objects.get_component_mut::<Buffs>(&player_object_id) {
             b.0.retain(|x| x.skill_id != skill_id);
@@ -634,6 +643,9 @@ fn handle_buff_expire_inner(world: &mut World, player_object_id: i32, skill_id: 
         // The expiry has to reach the client too, or the summon keeps showing
         // the buffed speed after the buff is gone.
         refresh_summon_info(world, player_object_id);
+        if was_afraid || was_rooted {
+            crate::game_loop::npc::ai::think_now(world, player_object_id);
+        }
         return;
     }
     // `FakeDeath.onExit` — stand back up. Read the flag off the *expiring buff*
