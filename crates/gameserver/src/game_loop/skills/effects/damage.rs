@@ -306,6 +306,8 @@ pub(crate) struct SkillHit<'a> {
     /// Every instant-effect call site leaves this `false`; only
     /// `handle_dam_over_time_tick` sets it.
     pub is_dot: bool,
+    /// The skill's `<dmgDirectlyToHp>`: a player loses HP and keeps the CP.
+    pub directly_to_hp: bool,
     /// The skill driving this hit, surfaced to quest `onAttack` handlers so they
     /// can distinguish a skill from a melee swing (Java's `onAttack(..., Skill)`).
     pub skill_id: i32,
@@ -324,6 +326,7 @@ pub(crate) fn apply_skill_damage(
         caster_name,
         over_hit,
         is_dot,
+        directly_to_hp,
         skill_id,
     } = hit;
     record_overhit(world, caster_oid, target_oid, damage, over_hit);
@@ -389,13 +392,14 @@ pub(crate) fn apply_skill_damage(
     // rides on the world for the duration of the hit so quest `onAttack` can
     // read it (Java threads `Skill` straight into the notification).
     world.quest_attack_skill = Some(skill_id);
-    crate::game_loop::combat::apply_attack_damage(
+    crate::game_loop::combat::apply_attack_damage_ex(
         world,
         caster_oid,
         target_oid,
         damage,
         is_dot,
         Some(is_magic),
+        directly_to_hp,
     );
     world.quest_attack_skill = None;
 }
@@ -639,8 +643,8 @@ pub(crate) fn broadcast_vitals(world: &World, target_oid: i32) {
 /// damage = (int) Formulas.calcPhysDam(effector, effected, skill, shld, crit, ss);
 /// ```
 ///
-/// `hp_link` is `PhysicalDamageHpLink`: the skill power scaled by the
-/// target's missing HP (`Skill.getPower(creature, target, …)`). The
+/// `hp_link` is Fatal Counter (314): the whole damage follows the **caster's**
+/// missing HP, as on official C4. CT_0 scales the power by the target's. The
 /// Classic `pAtkMod`/`pDefMod` params have no CT_0 counterpart (the CT_0
 /// builder writes 1.0); they are not read.
 #[allow(clippy::too_many_arguments)]
@@ -672,19 +676,9 @@ pub(crate) fn physical_attack(
             target_oid,
             Some(critical_chance),
         );
-    // CT_0 `Skill.getPower(creature, target, …)`: a `PHYSICAL_ATTACK_HP_LINK`
-    // skill scales its power by the **target's** missing HP.
-    let power = if hp_link {
-        match world
-            .objects
-            .get_component::<components::stats::Vitals>(&target_oid)
-            .copied()
-        {
-            Some(v) if v.max_hp > 0 => power * (-((v.cur_hp * 2.0) / v.max_hp as f64) + 2.0),
-            _ => power,
-        }
-    } else {
-        power
+    let hp_multiplier = match world.objects.get_component::<Vitals>(&caster_oid) {
+        Some(v) if hp_link => formulas::physical::hp_link_multiplier(v.cur_hp, f64::from(v.max_hp)),
+        _ => 1.0,
     };
     let damage = crate::game_loop::combat::calc_phys_dam(
         world,
@@ -696,7 +690,7 @@ pub(crate) fn physical_attack(
         ss,
     );
     // `(int) calcPhysDam(…)`.
-    let damage = damage.trunc();
+    let damage = (damage * hp_multiplier).trunc();
     apply_skill_damage(
         world,
         caster_oid,

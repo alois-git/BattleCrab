@@ -40,6 +40,20 @@ pub(crate) fn apply_attack_damage(
     is_dot: bool,
     skill_magic: Option<bool>,
 ) {
+    apply_attack_damage_ex(world, attacker, target, damage, is_dot, skill_magic, false);
+}
+
+/// [`apply_attack_damage`] with `directly_to_hp`, for a skill such as Backstab
+/// that leaves the CP of a player alone.
+pub(crate) fn apply_attack_damage_ex(
+    world: &mut World,
+    attacker: i32,
+    target: i32,
+    damage: f64,
+    is_dot: bool,
+    skill_magic: Option<bool>,
+    directly_to_hp: bool,
+) {
     let on_hit = skill_magic.is_none() && !is_dot && damage > 0.0;
     let is_bow = on_hit
         && super::ranged::is_ranged(
@@ -50,13 +64,14 @@ pub(crate) fn apply_attack_damage(
     } else {
         0.0
     };
-    apply_physical_damage(
+    apply_physical_damage_ex(
         world,
         attacker,
         target,
         damage,
         is_dot,
         skill_magic.is_some(),
+        directly_to_hp,
     );
     if reflected > 0.0 {
         apply_physical_damage(world, target, attacker, reflected, false, false);
@@ -161,6 +176,18 @@ pub(crate) fn apply_physical_damage(
     is_dot: bool,
     from_skill: bool,
 ) {
+    apply_physical_damage_ex(world, attacker, target, damage, is_dot, from_skill, false);
+}
+
+fn apply_physical_damage_ex(
+    world: &mut World,
+    attacker: i32,
+    target: i32,
+    damage: f64,
+    is_dot: bool,
+    from_skill: bool,
+    directly_to_hp: bool,
+) {
     if !is_dot && crate::game_loop::abnormal::is_hp_blocked(world, target) {
         return;
     }
@@ -198,7 +225,7 @@ pub(crate) fn apply_physical_damage(
         if !is_dot {
             crate::game_loop::skills::effects::try_break_stun(world, target);
         }
-        player_receive_damage(world, target, attacker, damage);
+        player_receive_damage_ex(world, target, attacker, damage, directly_to_hp);
     }
     if !is_dot {
         roll_cast_interruption(world, attacker, target, damage);
@@ -571,6 +598,7 @@ fn transfer_damage_to_servitor(
     damage - transferred
 }
 
+#[cfg(test)]
 pub(crate) fn player_receive_damage(
     world: &mut World,
     player_oid: i32,
@@ -582,8 +610,8 @@ pub(crate) fn player_receive_damage(
 
 /// [`player_receive_damage`] with Java's `directlyToHp` flag exposed —
 /// `reduceCurrentHp`'s fifth argument, which `PlayerStatus.reduceHp` reads as
-/// "skip the CP pool entirely". Only environmental damage sets it (drowning is
-/// the one ported caller); ordinary hits go through the wrapper above.
+/// "skip the CP pool entirely". Environmental damage and Backstab set it;
+/// ordinary hits go through the wrapper above.
 pub(crate) fn player_receive_damage_ex(
     world: &mut World,
     player_oid: i32,

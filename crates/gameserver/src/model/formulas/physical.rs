@@ -258,6 +258,13 @@ pub fn calc_phys_dam(i: &PhysDam) -> f64 {
     damage
 }
 
+/// Damage multiplier of Fatal Counter and Death Link by the **caster's**
+/// remaining HP, as on official C4: 0 from 90 % HP up, 0.8 at half, 1.8 close to
+/// death.
+pub fn hp_link_multiplier(caster_cur_hp: f64, caster_max_hp: f64) -> f64 {
+    (1.8 - (2.0 * caster_cur_hp / caster_max_hp.max(1.0))).max(0.0)
+}
+
 /// Inputs of [`calc_energy_dam`] — CT_0 `EnergyDamage.instant`'s inline
 /// formula.
 #[derive(Debug, Clone, Copy)]
@@ -605,5 +612,12 @@ mod tests {
         ));
         // No blowChance: never lands.
         assert!(!calc_blow_success(0.0, 1.5, Position::Back, (1.0, 0.0), 0));
+    }
+
+    #[test]
+    fn hp_link_grows_as_the_caster_loses_hp() {
+        assert_eq!(hp_link_multiplier(1000.0, 1000.0), 0.0);
+        assert!((hp_link_multiplier(500.0, 1000.0) - 0.8).abs() < 1e-9);
+        assert!((hp_link_multiplier(100.0, 1000.0) - 1.6).abs() < 1e-9);
     }
 }

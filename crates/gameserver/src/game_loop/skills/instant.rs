@@ -392,6 +392,7 @@ pub(super) fn blow(
             caster_name: &caster_name,
             over_hit: skill.over_hit,
             skill_id: skill.id,
+            directly_to_hp: skill.damage_directly_to_hp,
             ..Default::default()
         },
     );
@@ -746,7 +747,7 @@ pub(super) fn death_link(world: &mut World, ctx: &CastCtx, skill: &Skill, power:
     if v.dead {
         return;
     }
-    let scaled = power * (-((v.cur_hp * 2.0) / v.max_hp as f64) + 2.0);
+    let scaled = power * formulas::physical::hp_link_multiplier(v.cur_hp, f64::from(v.max_hp));
     let caster_name = effects::caster_display_name(world, caster_oid);
     let damage = magic_damage(world, ctx, skill, scaled, effects::ResistedSpell::DeathLink);
     apply_magic_hit(world, ctx, skill, damage, &caster_name);
