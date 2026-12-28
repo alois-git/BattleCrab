@@ -265,7 +265,7 @@ impl QuestScript for Q00212TrialOfDuty {
                 }
             }
             20201 | 20200 => {
-                if ctx.is_cond(5) {
+                if ctx.is_cond(5) && ctx.roll_bool() {
                     ctx.give_items(REPORT_PIECE_1, 1);
                     if ctx.quest_items_count(REPORT_PIECE_1) >= 10 {
                         ctx.set_cond(6, false);

@@ -99,8 +99,11 @@ fn q00212_trial_of_duty() {
     talk_page!(w, rx, n[1], Q, "30653-03.htm");
     assert_eq!(item_count(&w, PLAYER, 2635), 0);
     talk_page!(w, rx, n[2], Q, "30654-01.htm");
+    // Report pieces: half of the kills.
     give(&mut w, 2638, 9);
-    kill_with(&mut w, 20200, &[]);
+    kill_with(&mut w, 20200, &[1]);
+    assert_eq!((quest_cond(&w, PLAYER, Q), item_count(&w, PLAYER, 2638)), (Some(5), 9));
+    kill_with(&mut w, 20200, &[0]);
     assert_eq!(quest_cond(&w, PLAYER, Q), Some(6));
     assert_eq!((item_count(&w, PLAYER, 2638), item_count(&w, PLAYER, 2639)), (0, 1));
     talk_page!(w, rx, n[2], Q, "30654-03.htm");

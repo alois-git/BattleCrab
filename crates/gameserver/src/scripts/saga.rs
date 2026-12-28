@@ -187,8 +187,7 @@ impl SagaQuest {
             self.auto_chat(ctx, archon, 13, player);
             ctx.npc_attack(archon, player);
         } else {
-            let n = ctx.roll_range(1, 4) as i64;
-            ctx.give_items(self.item(3), n);
+            ctx.give_items(self.item(3), 1);
         }
     }
 }

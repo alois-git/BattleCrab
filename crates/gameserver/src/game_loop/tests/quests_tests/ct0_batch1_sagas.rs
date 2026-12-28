@@ -188,13 +188,12 @@ fn saga_q070_full_ladder_to_phoenix_knight() {
     assert_eq!(ev(&mut world, &mut rx, "11-9"), Some(page(Q, "11-03.htm", n2)));
     assert_eq!(quest_cond(&world, PLAYER, Q), Some(15));
 
-    // An archon minion gives 1-4 marks (forced roll 2 → 3); at 700 the
-    // next minion calls Archon Hellisha onto the player instead.
+    // An archon minion gives one mark. At 700 marks the next minion calls
+    // Archon Hellisha onto the player instead.
     add_test_npc(&mut world, NPC_OID + 200, 21646, "Monster", 70, PX + 30, PX, 0);
-    world.force_roll(2);
     game_loop::npc::npc_do_die(&mut world, NPC_OID + 200, PLAYER);
-    assert_eq!(item_count(&world, PLAYER, HALISHA_MARK), 3);
-    inventory::add_inventory_item(&mut world, PLAYER, HALISHA_MARK, 697).unwrap();
+    assert_eq!(item_count(&world, PLAYER, HALISHA_MARK), 1);
+    inventory::add_inventory_item(&mut world, PLAYER, HALISHA_MARK, 699).unwrap();
     drain(&mut rx);
     kill(&mut world, 21651);
     assert_eq!(item_count(&world, PLAYER, HALISHA_MARK), 680, "20 marks paid");
@@ -336,20 +335,17 @@ fn saga_archon_minion_marks_need_the_saga_class_and_cond_15() {
     let (mut world, _rx) = saga_world(76);
     seed_started(&mut world, PLAYER, Q, 14);
     add_test_npc(&mut world, NPC_OID + 1, 21648, "Monster", 70, PX + 30, PX, 0);
-    world.force_roll(3);
     game_loop::npc::npc_do_die(&mut world, NPC_OID + 1, PLAYER);
     assert_eq!(item_count(&world, PLAYER, HALISHA_MARK), 0, "cond 14");
     set_quest_cond(&mut world, PLAYER, Q, 15);
     set_class(&mut world, PHOENIX_KNIGHT);
     add_test_npc(&mut world, NPC_OID + 2, 21648, "Monster", 70, PX + 30, PX, 0);
-    world.force_roll(3);
     game_loop::npc::npc_do_die(&mut world, NPC_OID + 2, PLAYER);
     assert_eq!(item_count(&world, PLAYER, HALISHA_MARK), 0, "not the saga's class");
     set_class(&mut world, PALADIN);
     add_test_npc(&mut world, NPC_OID + 3, 21648, "Monster", 70, PX + 30, PX, 0);
-    world.force_roll(3);
     game_loop::npc::npc_do_die(&mut world, NPC_OID + 3, PLAYER);
-    assert_eq!(item_count(&world, PLAYER, HALISHA_MARK), 4, "roll 3 → getRandom(1, 4) = 4");
+    assert_eq!(item_count(&world, PLAYER, HALISHA_MARK), 1);
     // A Halisha (ARCHON_HALISHA_NORM) kill finishes the stage at once.
     add_test_npc(&mut world, NPC_OID + 4, 18212, "Monster", 70, PX + 30, PX, 0);
     game_loop::npc::npc_do_die(&mut world, NPC_OID + 4, PLAYER);

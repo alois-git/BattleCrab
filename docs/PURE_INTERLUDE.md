@@ -995,7 +995,9 @@ follow the texts of the pages.
 - Q416: Umos's ritual works at the end of his own path, cond 11.
 - Q417: Mion gives the next parcel after the first delivery already.
 
-The drop chances, party rules and kill credit of these quests are still CT_0's.
+Official C4 drops: a Halisha mark drops one at a time (CT_0 gives 1 to 4, as High
+Five does), and the report pieces of Q212 drop from half of the kills. The other
+drop chances, party rules and kill credit of these quests are still CT_0's.
 
 Kept CT_0 bugs:
 
