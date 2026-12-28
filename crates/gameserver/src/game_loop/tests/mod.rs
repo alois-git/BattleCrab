@@ -208,6 +208,7 @@ mod seven_signs_tests;
 mod shadow_weapons_tests;
 mod shop_stock_tests;
 mod shortcuts_tests;
+mod siege_area_skill_tests;
 mod siege_guards_tests;
 mod siege_registration_tests;
 mod siege_schedule_tests;

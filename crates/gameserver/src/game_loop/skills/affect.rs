@@ -1035,9 +1035,8 @@ pub(crate) fn passes_affect_object(
 /// `NOT_FRIEND` skills** swept innocent bystanders into an AoE anywhere outside
 /// a peace zone.
 ///
-/// Two legs are narrowed with their carriers named. `allowPeaceAttack()` is a
-/// GM access-level permission, and `isAutoPlaying()`'s branch is the
-/// post-Interlude autoplay target-mode filter — no client here sends it.
+/// `isAutoPlaying()`'s branch is left out: it is the post-Interlude autoplay
+/// target-mode filter, and no client here sends it.
 fn not_friend(world: &World, caster_oid: i32, candidate: i32) -> bool {
     if caster_oid == candidate {
         return false;
@@ -1056,7 +1055,7 @@ fn not_friend(world: &World, caster_oid: i32, candidate: i32) -> bool {
     if caster == target {
         return false;
     }
-    if protected_by_peace(world, caster, candidate) {
+    if crate::game_loop::space::zones::peace_zone_forbids_attack(world, caster, candidate) {
         return false;
     }
     if world.cfg.character.alt_command_channel_friends
@@ -1079,12 +1078,13 @@ fn not_friend(world: &World, caster_oid: i32, candidate: i32) -> bool {
         return false;
     }
     // A siege zone decides on its own terms and short-circuits the rest.
-    if crate::game_loop::combat::pvp::is_in_siege(world, candidate) {
-        return !siege_friend(world, caster, target);
+    let in_running_siege =
+        |oid: i32| crate::game_loop::combat::pvp::active_siege_field(world, oid).is_some();
+    if in_running_siege(candidate) {
+        return !crate::game_loop::combat::pvp::is_siege_friend(world, caster, target);
     }
     let pvp_zone = |oid: i32| {
-        crate::game_loop::combat::pvp::in_pvp_zone(world, oid)
-            && !crate::game_loop::combat::pvp::is_in_siege(world, oid)
+        crate::game_loop::combat::pvp::in_pvp_zone(world, oid) && !in_running_siege(oid)
     };
     if pvp_zone(caster) && pvp_zone(candidate) {
         return true;
@@ -1167,12 +1167,6 @@ fn mutual_clan_war(world: &World, a: i32, b: i32) -> bool {
     clans::wars::mutual_war_between(world, x, y)
 }
 
-/// `Player.isSiegeFriend(target)` — same side of the siege the target stands in.
-fn siege_friend(world: &World, a: i32, b: i32) -> bool {
-    crate::game_loop::combat::pvp::active_siege_castle(world, a)
-        .zip(crate::game_loop::combat::pvp::active_siege_castle(world, b))
-        .is_some_and(|(x, y)| x == y)
-}
 
 /// The caster themselves, a party mate, or a clan mate. NPCs are never
 /// friends — Java's check runs through `getActingPlayer()`, which is null for a
@@ -1218,19 +1212,3 @@ fn same_clan(world: &World, a: i32, b: i32) -> bool {
     ca > 0 && ca == cb
 }
 
-/// `NotFriend.checkAffectedObject`'s peace-zone leg: a player standing in a
-/// peace zone can't be swept into a hostile AoE. Only applies player→player;
-/// monsters in a peace zone are still valid targets (Java tests
-/// `target.isInsidePeaceZone(player)`, which is player-scoped).
-fn protected_by_peace(world: &World, caster_oid: i32, candidate: i32) -> bool {
-    if !world.objects.has_component::<Player>(&candidate)
-        || !world.objects.has_component::<Player>(&caster_oid)
-    {
-        return false;
-    }
-    crate::game_loop::space::zones::has_zone_flag(
-        world,
-        candidate,
-        crate::data::zone_data::ZoneKind::Peace,
-    )
-}
