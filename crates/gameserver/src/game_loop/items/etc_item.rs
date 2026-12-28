@@ -468,7 +468,11 @@ fn use_item_skills(world: &mut World, client_id: u32, object_id: i32, item_objec
             }
         };
         if skill.without_action || immediate_effect || ex_immediate_effect {
-            apply_skill_effects(world, object_id, target_oid, &skill);
+            if !crate::game_loop::items::cursed_weapon::blocks_support_skill(
+                world, object_id, target_oid, &skill,
+            ) {
+                apply_skill_effects(world, object_id, target_oid, &skill);
+            }
             set_skill_reuse(world, object_id, &skill);
         } else {
             if world.objects.has_component::<Casting>(&object_id) {

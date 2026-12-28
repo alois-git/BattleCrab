@@ -13,6 +13,7 @@ use crate::game_loop::net::broadcast;
 use crate::game_loop::space::position::maybe_position;
 use crate::game_loop::{helpers, npc};
 
+use crate::game_loop::items::cursed_weapon;
 use crate::game_loop::skills::effects::apply_skill_effects;
 use crate::game_loop::skills::shots;
 use crate::game_loop::space::position;
@@ -258,6 +259,10 @@ pub(crate) fn handle_skill_finish(world: &mut World, player_object_id: i32, cast
         // Each target is re-checked: an AoE's effects on an early target can
         // kill or despawn a later one (Java re-resolves through the world too).
         if target_state(world, target_oid).is_none() {
+            continue;
+        }
+        if cursed_weapon::blocks_support_skill(world, player_object_id, target_oid, &skill) {
+            apply_cast_consequences(world, player_object_id, target_oid, &skill);
             continue;
         }
         // `Skill.applyEffects`' reflection branch: a debuff can be bounced

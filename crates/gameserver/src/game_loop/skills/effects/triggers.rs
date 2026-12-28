@@ -1,4 +1,5 @@
 use super::apply_skill_effects;
+use crate::game_loop::items::cursed_weapon::blocks_support_skill;
 use crate::game_loop::skills::skill_by_id;
 use crate::model::Player;
 use crate::model::components::skills::Buffs;
@@ -282,7 +283,7 @@ fn cast_trigger_on(world: &mut World, caster_oid: i32, targets: &[i32], trigger:
             b.0.iter()
                 .any(|x| x.skill_id == trigger.id && x.skill_level >= trigger.level)
         });
-        if already {
+        if already || blocks_support_skill(world, caster_oid, t, trigger) {
             continue;
         }
         apply_skill_effects(world, caster_oid, t, trigger);
@@ -351,7 +352,9 @@ fn fire_option_triggers(
         // `SkillCaster.triggerCast(this, target, skill, null, false)` — the
         // trigger lands on whoever was hit / was the cast's target, not the
         // bearer.
-        apply_skill_effects(world, caster_oid, target_oid, &skill);
+        if !blocks_support_skill(world, caster_oid, target_oid, &skill) {
+            apply_skill_effects(world, caster_oid, target_oid, &skill);
+        }
     }
 }
 
@@ -455,7 +458,9 @@ pub(crate) fn call_skill_on_action_time(
             target,
             &trigger,
         ) {
-            apply_skill_effects(world, effector_oid, affected, &trigger);
+            if !blocks_support_skill(world, effector_oid, affected, &trigger) {
+                apply_skill_effects(world, effector_oid, affected, &trigger);
+            }
         }
     }
 }

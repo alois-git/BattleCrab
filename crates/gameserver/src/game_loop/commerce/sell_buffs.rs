@@ -471,7 +471,13 @@ fn buy_skill(world: &mut World, client_id: u32, buyer_oid: i32, args: &[&str]) {
     crate::game_loop::helpers::spend_mp(world, seller_oid, mp_cost);
     // `skill.activateSkill(seller, player)` — the *seller* casts it on the
     // buyer, so the buff is attributed to the seller like any other cast.
-    crate::game_loop::skills::effects::apply_skill_effects(world, seller_oid, buyer_oid, &skill);
+    if !crate::game_loop::items::cursed_weapon::blocks_support_skill(
+        world, seller_oid, buyer_oid, &skill,
+    ) {
+        crate::game_loop::skills::effects::apply_skill_effects(
+            world, seller_oid, buyer_oid, &skill,
+        );
+    }
     send_buff_menu(world, client_id, buyer_oid, seller_oid, index);
 }
 

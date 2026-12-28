@@ -16,7 +16,7 @@
 
 use crate::data::GameData;
 use crate::game_loop::combat::pvp;
-use crate::game_loop::helpers::send_to_client;
+use crate::game_loop::helpers::{is_playable, send_to_client};
 use crate::game_loop::space::position::maybe_position;
 use crate::game_loop::time::MILLIS_PER_MINUTE;
 use crate::model::Player;
@@ -590,6 +590,24 @@ pub(crate) fn empty_cp_on_hit(world: &mut World, attacker: i32, target: i32) {
     if let Some(vitals) = world.objects.get_component_mut::<PlayerVitals>(&target) {
         vitals.cur_cp = 0.0;
     }
+}
+
+/// CT_0 `Skill.activateSkill`: a buff or a heal does nothing between two
+/// players when one of them holds a cursed weapon. A pet or a servitor counts
+/// as its owner.
+pub(crate) fn blocks_support_skill(
+    world: &World,
+    caster: i32,
+    target: i32,
+    skill: &crate::model::skill::Skill,
+) -> bool {
+    if skill.is_bad() || !is_playable(world, caster) || !is_playable(world, target) {
+        return false;
+    }
+    let casting_player = pvp::acting_player(world, caster);
+    let target_player = pvp::acting_player(world, target);
+    casting_player != target_player
+        && (is_cursed(world, casting_player) || is_cursed(world, target_player))
 }
 
 /// `CursedWeaponsManager.saveData()` — persist every weapon that is in the
