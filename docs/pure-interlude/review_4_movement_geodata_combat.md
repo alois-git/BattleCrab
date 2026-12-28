@@ -1,6 +1,8 @@
 # Fourth review: movement, geodata and combat against official C4 and CT_0
 
-Made on 2026-12-28 on `interlude-ct0` (`4c2d2af12` plus the uncommitted fixes of that day). **Nothing below is fixed yet.**
+Made on 2026-12-28 on `interlude-ct0` (`4c2d2af12` plus the uncommitted fixes of that day). **Everything below is
+fixed on the same branch since then, except G12, which is left for later.** The tables describe the code before the
+fixes.
 
 Three reviewers read BattleCrab, the official C4 server (decompiled `L2Server.exe`) and CT_0. Nothing was reproduced in
 a running server.
@@ -10,6 +12,10 @@ How to read the tables:
 - **Checked** = the BattleCrab code was read a second time and the claim holds. **Reported** = found by one reviewer only.
 - **Follow** says which server the fix should copy. "Both" means C4 and CT_0 agree.
 - Paths start at `crates/gameserver/src/`. `GL` is `game_loop`.
+
+Decided differently from the "Follow" column: M3 (fall damage), M8 (distance limit), G3 (door height) and C9 (cast
+interruption) follow C4. The remaining differences from CT_0 are listed in `docs/PURE_INTERLUDE.md`. Nothing has been
+tried in a real client yet.
 
 ## Movement (M)
 
