@@ -320,3 +320,126 @@ fn every_passive_on_equipment_has_an_effect() {
     }
     assert!(without_effect.is_empty(), "{without_effect:?}");
 }
+
+const C_GRADE_BOOTS: i32 = 2437;
+const D_GRADE_BOOTS: i32 = 1125;
+const TUNIC_OF_MAGIC: i32 = 1102;
+
+fn run_speed(world: &World) -> f64 {
+    world
+        .objects
+        .get_component::<crate::model::components::stats::Speeds>(&PLAYER)
+        .unwrap()
+        .run_spd
+}
+
+/// Official C4: a weapon above the grade costs accuracy, nothing else.
+#[test]
+fn a_weapon_above_the_grade_costs_20_accuracy() {
+    let mut accuracy_with_grade = Vec::new();
+    for grade in [GRADE_C, 0] {
+        let mut world = real_items_world();
+        let _rx = player_with_expertise(&mut world, grade);
+        let evasion_before = pcs(&world, PLAYER).evasion;
+        put_on_new(&mut world, SWORD_WITH_CRITICAL_DRAIN);
+        let stats = pcs(&world, PLAYER);
+        assert_eq!(stats.evasion, evasion_before);
+        accuracy_with_grade.push((stats.accuracy, stats.p_atk_spd));
+    }
+    let [
+        (accuracy, attack_speed),
+        (penalised_accuracy, penalised_attack_speed),
+    ] = accuracy_with_grade[..]
+    else {
+        unreachable!()
+    };
+    assert_eq!(accuracy - penalised_accuracy, 20);
+    assert_eq!(attack_speed, penalised_attack_speed);
+}
+
+/// Each piece of armour above the grade divides the speeds by 1.2 and costs 2
+/// evasion, however many grades it is above.
+#[test]
+fn a_piece_of_armour_above_the_grade_slows_by_a_sixth() {
+    for boots in [D_GRADE_BOOTS, C_GRADE_BOOTS] {
+        let mut world = real_items_world();
+        let _rx = player_with_expertise(&mut world, 0);
+        let (stats_before, run_speed_before) = (pcs(&world, PLAYER), run_speed(&world));
+
+        let worn = put_on_new(&mut world, boots);
+        let stats = pcs(&world, PLAYER);
+        assert!((run_speed(&world) - run_speed_before / 1.2).abs() < 0.01);
+        let is_a_sixth_less =
+            |now: i32, before: i32| (now - (f64::from(before) / 1.2) as i32).abs() <= 1;
+        assert!(is_a_sixth_less(stats.p_atk_spd, stats_before.p_atk_spd));
+        assert!(is_a_sixth_less(stats.m_atk_spd, stats_before.m_atk_spd));
+        assert_eq!(stats.evasion, stats_before.evasion - 2);
+        assert_eq!(stats.accuracy, stats_before.accuracy);
+
+        click_item(&mut world, worn);
+        assert_eq!(run_speed(&world), run_speed_before);
+        assert_eq!(pcs(&world, PLAYER).evasion, stats_before.evasion);
+    }
+}
+
+/// The speeds are divided by 2 at most and the evasion lost is 10 at most.
+#[test]
+fn the_penalty_for_armour_above_the_grade_has_a_limit() {
+    let mut world = real_items_world();
+    let _rx = player_with_expertise(&mut world, 0);
+    let (evasion_before, run_speed_before) = (pcs(&world, PLAYER).evasion, run_speed(&world));
+    let c_grade_armour: Vec<i32> = {
+        use crate::data::item_data as slots;
+        let wanted = [
+            slots::SLOT_CHEST,
+            slots::SLOT_LEGS,
+            slots::SLOT_FEET,
+            slots::SLOT_GLOVES,
+            slots::SLOT_HEAD,
+            slots::SLOT_NECK,
+        ];
+        wanted
+            .iter()
+            .map(|&slot| {
+                dist::items()
+                    .all()
+                    .filter(|item| {
+                        item.body_part == slot
+                            && item.kind == crate::data::item_data::kinds::ItemKind::Armor
+                            && item.crystal_type == crate::data::item_data::kinds::CrystalType::C
+                            && item.pre_conditions.is_empty()
+                    })
+                    .map(|item| item.item_id)
+                    .min()
+                    .unwrap()
+            })
+            .collect()
+    };
+    for item_id in c_grade_armour {
+        put_on_new(&mut world, item_id);
+    }
+    assert!((run_speed(&world) - run_speed_before / 2.0).abs() < 0.01);
+    assert_eq!(evasion_before - pcs(&world, PLAYER).evasion, 10);
+}
+
+/// MEN and buffs do not raise the MP that an item gives.
+#[test]
+fn the_mp_of_an_item_is_added_as_it_is() {
+    let mut world = real_items_world();
+    let _rx = player_with_expertise(&mut world, 0);
+    let item_mp = world
+        .data
+        .item_data
+        .item_stats(TUNIC_OF_MAGIC)
+        .unwrap()
+        .bonuses
+        .iter()
+        .find(|(stat, _)| *stat == model::stats::Stat::MaxMp)
+        .unwrap()
+        .1;
+    assert!(item_mp > 0.0);
+    let max_mp = |world: &World| nvit(world, PLAYER).max_mp;
+    let before = max_mp(&world);
+    put_on_new(&mut world, TUNIC_OF_MAGIC);
+    assert_eq!(f64::from(max_mp(&world) - before), item_mp);
+}

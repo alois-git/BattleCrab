@@ -91,9 +91,9 @@ fn enchanted_armour_hp(inventory: &Inventory, data: &GameData) -> f64 {
         .sum()
 }
 
-/// CT_0 `MaxMpFinalizer`: `defaultValue((baseMpMax(level) + paperdoll maxMp) ·
-/// MEN bonus)`, floored at 1 — the items' `maxMp` is scaled by MEN and the
-/// buffs alike.
+/// `mul · (baseMpMax(level) · MEN bonus) + add`, plus the items' `maxMp`, floored
+/// at 1. As on the official C4 server the items' part comes last, so neither MEN
+/// nor a buff raises it: a robe with 665 MP gives exactly 665.
 pub fn calc_max_mp(
     data: &GameData,
     t: &PlayerTemplate,
@@ -104,10 +104,10 @@ pub fn calc_max_mp(
     let item = inventory
         .map(|inv| equipped_stat_sum(inv, data, Stat::MaxMp))
         .unwrap_or(0.0);
-    let base = (t.base_mp_max(level) + item) * data.stat_bonus.men_bonus(t.base_men);
+    let base = t.base_mp_max(level) * data.stat_bonus.men_bonus(t.base_men);
     let mul = mods.mul.get(&Stat::MaxMp).copied().unwrap_or(1.0);
     let add = mods.add.get(&Stat::MaxMp).copied().unwrap_or(0.0);
-    (mul * base + add).max(1.0)
+    (mul * base + add + item).max(1.0)
 }
 
 /// `MaxCpFinalizer`: `mul·(baseCpMax(level)·CON bonus) + add`. No item bonus —

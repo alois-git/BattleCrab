@@ -365,8 +365,11 @@ pub struct WeightPenalty {
     pub overloaded: bool,
 }
 
-#[derive(Component, Debug, Clone, Copy, Default)]
+#[derive(Component, Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub struct ExpertisePenalty {
+    /// 0-4, shown to the client.
     pub weapon: i32,
     pub armor: i32,
+    /// How many worn pieces are above the character's grade. Each one slows him.
+    pub armor_pieces: i32,
 }
