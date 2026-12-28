@@ -348,7 +348,7 @@ pub(super) fn admin_walk(world: &mut World, client_id: u32, object_id: i32, args
     let Some(cur) = position::maybe_position(world, object_id) else {
         return;
     };
-    position::intention_move_to(world, client_id, object_id, cur, (x, y, z));
+    position::intention_move_to(world, client_id, object_id, cur, (x, y, z), false);
 }
 
 /// `AdminTeleport`'s `//sendhome [name]` — teleport the targeted or named player

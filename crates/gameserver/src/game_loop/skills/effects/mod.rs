@@ -59,7 +59,7 @@ pub(crate) use continuous::{
 pub(crate) use control::{
     apply_block_actions_interrupt, apply_mute_interrupt, apply_root_interrupt, blink, bluff,
     break_fake_death_on_damage,
-    confuse_chance_passes, fake_death, fear_action, fear_can_start,
+    confuse_chance_passes, end_walk, fake_death, fear_action, fear_can_start,
     knock_back, random_bystander, retarget_onto, skill_turning, stop_effects_on_damage,
     try_break_stun,
 };

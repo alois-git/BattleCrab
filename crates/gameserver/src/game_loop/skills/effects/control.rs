@@ -249,6 +249,7 @@ pub(crate) fn fear_action(world: &mut World, effector: Option<i32>, effected: i3
             effected,
             pos,
             (vx, vy, vz),
+            false,
         );
     } else {
         crate::game_loop::npc::ai::set_move_to_intention(world, effected, vx, vy, vz);
@@ -299,7 +300,7 @@ pub(crate) fn apply_root_interrupt(world: &mut World, target_oid: i32, skill: &S
 /// Stops the walk, and takes an NPC off its destination. An NPC that is walking
 /// to a destination does not think until it arrives, so it would otherwise stay
 /// idle for ever.
-fn end_walk(world: &mut World, target_oid: i32) {
+pub(crate) fn end_walk(world: &mut World, target_oid: i32) {
     position::stop_movement(world, target_oid);
     if let Some(ai) = world
         .objects

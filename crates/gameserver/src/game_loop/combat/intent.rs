@@ -588,6 +588,33 @@ pub(crate) fn stop_follow(world: &mut World, object_id: i32) {
         .remove_component::<components::space::FollowRevalidate>(&object_id);
 }
 
+/// No way leads closer to the target. A walk to talk or to pick up ends, and a
+/// walk to cast is tried again later.
+pub(crate) fn pause_blocked_chase(world: &mut World, object_id: i32) {
+    let intent = world
+        .objects
+        .get_component::<components::combat::Intent>(&object_id)
+        .map(|intent| intent.0);
+    match intent {
+        Some(PlayerIntent::Interact { .. } | PlayerIntent::PickUp { .. }) => {
+            world
+                .objects
+                .remove_component::<components::combat::Intent>(&object_id);
+            stop_follow(world, object_id);
+        }
+        Some(_) => {
+            if let Some(state) = world
+                .objects
+                .get_component_mut::<components::space::MoveToPawnState>(&object_id)
+            {
+                state.is_blocked = true;
+                state.timeout_tick = world.tick + MOVE_TO_PAWN_TIMEOUT_TICKS;
+            }
+        }
+        None => {}
+    }
+}
+
 /// `notifyActionArrivedRevalidate`: `if (isMoving()) notifyActionThink()`.
 /// Marks the follow so this tick's think reads the gate although the walk is
 /// still running.
@@ -866,6 +893,12 @@ fn chase_pawn(
     };
     if speed <= 0.0 {
         return;
+    }
+    if world
+        .objects
+        .has_component::<crate::model::door::Door>(&target_object_id)
+    {
+        (dest_x, dest_y) = position::walk_end_before_door(world, start, (dest_x, dest_y));
     }
     let (wanted_x, wanted_y) = (dest_x, dest_y);
     let wanted_distance =
@@ -1312,6 +1345,10 @@ pub(crate) fn run_queued_action(world: &mut World, object_id: i32) {
     };
     match action {
         QueuedAction::Move { x, y, z } => {
+            if crate::game_loop::abnormal::is_movement_disabled(world, object_id) {
+                helpers::send_action_failed(world, client_id);
+                return;
+            }
             let Some(cur) = maybe_position(world, object_id) else {
                 return;
             };
@@ -1321,6 +1358,7 @@ pub(crate) fn run_queued_action(world: &mut World, object_id: i32) {
                 object_id,
                 cur,
                 (x, y, z),
+                false,
             );
         }
         QueuedAction::Skill {

@@ -5,15 +5,18 @@
 //! (`PathFindBuffers`, locking, temp-buffer overflow) is collapsed to "pick
 //! the smallest configured buffer size that fits, allocate fresh" — the
 //! search runs on the single path-worker thread (`geo::worker`), so pooling
-//! buys nothing; only the size ceiling (a too-far request finds no buffer and
-//! fails, same as Java) is preserved. Debug-item drops and the stats counters
-//! are not ported.
+//! buys nothing. As in CT_0, a failed search tries the larger buffers, and the
+//! last one settles for the reachable cell closest to the target. Debug-item
+//! drops and the stats counters are not ported.
 
 use super::GeoEngine;
+use super::doors::PathObstacle;
 use super::{NSWE_EAST, NSWE_NORTH, NSWE_SOUTH, NSWE_WEST};
 
-/// `CellNodeBuffer.MAX_ITERATIONS`.
-const MAX_ITERATIONS: usize = 3500;
+/// The smallest number of cells that one search may visit.
+const MIN_ITERATION_LIMIT: usize = 3500;
+/// Room left around the straight line for a detour, in cells.
+const DETOUR_MARGIN_CELLS: i32 = 64;
 
 /// The pathfinding tuning block of `GeoEngine.ini` (`Config.java` geoengine
 /// section). Defaults match Java's.
@@ -123,6 +126,11 @@ struct CellNodeBuffer<'a> {
     target_x: i32,
     target_y: i32,
     target_z: i32,
+    /// Closed doors inside the window.
+    obstacles: Vec<PathObstacle>,
+    /// Whether the search met the edge of the window. If it did not, a larger
+    /// window cannot give a better answer.
+    has_met_edge: bool,
     current: usize,
     /// The open set, cheapest-first.
     ///
@@ -166,6 +174,15 @@ impl PartialOrd for HeapEntry {
     }
 }
 
+enum SearchResult {
+    Found(usize),
+    /// The target cannot be reached. `closest` is the visited cell closest to
+    /// it, unless that is the start itself.
+    NotFound {
+        closest: Option<usize>,
+    },
+}
+
 impl<'a> CellNodeBuffer<'a> {
     fn new(geo: &'a GeoEngine, cfg: &'a PathConfig, map_size: i32) -> Self {
         Self {
@@ -179,39 +196,83 @@ impl<'a> CellNodeBuffer<'a> {
             target_x: 0,
             target_y: 0,
             target_z: 0,
+            obstacles: Vec::new(),
+            has_met_edge: false,
             current: 0,
             open: std::collections::BinaryHeap::new(),
         }
     }
 
-    /// `CellNodeBuffer.findPath` — returns the arena index of the target node.
-    fn find_path(&mut self, x: i32, y: i32, z: i32, tx: i32, ty: i32, tz: i32) -> Option<usize> {
+    /// `NodeBuffer.findPath`: searches the way to the target cell.
+    fn find_path(&mut self, x: i32, y: i32, z: i32, tx: i32, ty: i32, tz: i32) -> SearchResult {
         // Middle of the line (x,y)-(tx,ty) lands in the center of the buffer.
         self.base_x = x + ((tx - x - self.map_size) / 2);
         self.base_y = y + ((ty - y - self.map_size) / 2);
         self.target_x = tx;
         self.target_y = ty;
         self.target_z = tz;
-        self.current = self.get_node(x, y, z)?;
+        let geo = self.geo;
+        self.obstacles = geo.doors.path_obstacles(
+            (geo.get_world_x(x), geo.get_world_y(y)),
+            (geo.get_world_x(self.base_x), geo.get_world_y(self.base_y)),
+            (
+                geo.get_world_x(self.base_x + self.map_size),
+                geo.get_world_y(self.base_y + self.map_size),
+            ),
+        );
+        let Some(start) = self.get_node(x, y, z) else {
+            return SearchResult::NotFound { closest: None };
+        };
+        self.current = start;
         let start_cost = self.cost(x, y, z, self.cfg.high_weight);
         self.nodes[self.current].cost = start_cost;
 
-        for _ in 0..MAX_ITERATIONS {
+        let mut closest = start;
+        let mut closest_distance_squared = self.distance_squared_to_target(start);
+        let iteration_limit = MIN_ITERATION_LIMIT.max((self.map_size * self.map_size / 4) as usize);
+        for _ in 0..iteration_limit {
             let loc = self.nodes[self.current].loc;
             if loc.geo_x == self.target_x
                 && loc.geo_y == self.target_y
                 && (loc.geo_height - self.target_z).abs() < 64
             {
-                return Some(self.current); // Found.
+                return SearchResult::Found(self.current);
+            }
+            let distance_squared = self.distance_squared_to_target(self.current);
+            if distance_squared < closest_distance_squared {
+                closest_distance_squared = distance_squared;
+                closest = self.current;
             }
 
             self.get_neighbors();
-            {
-                let e = self.open.pop()?;
-                self.current = e.idx
-            }
+            let Some(cheapest) = self.open.pop() else {
+                break;
+            };
+            self.current = cheapest.idx;
         }
-        None
+        SearchResult::NotFound {
+            closest: (closest != start).then_some(closest),
+        }
+    }
+
+    fn distance_squared_to_target(&self, node: usize) -> i64 {
+        let loc = self.nodes[node].loc;
+        let dx = (loc.geo_x - self.target_x) as i64;
+        let dy = (loc.geo_y - self.target_y) as i64;
+        dx * dx + dy * dy
+    }
+
+    fn is_step_blocked_by_door(&self, to_x: i32, to_y: i32) -> bool {
+        let from = self.nodes[self.current].loc;
+        let from = (
+            self.geo.get_world_x(from.geo_x),
+            self.geo.get_world_y(from.geo_y),
+            from.geo_height,
+        );
+        let to = (self.geo.get_world_x(to_x), self.geo.get_world_y(to_y));
+        self.obstacles
+            .iter()
+            .any(|obstacle| obstacle.blocks_step(from, to))
     }
 
     /// `CellNodeBuffer.getNeighbors`.
@@ -274,11 +335,10 @@ impl<'a> CellNodeBuffer<'a> {
     /// existing node, same as Java.
     fn get_node(&mut self, x: i32, y: i32, z: i32) -> Option<usize> {
         let ax = x - self.base_x;
-        if ax < 0 || ax >= self.map_size {
-            return None;
-        }
         let ay = y - self.base_y;
-        if ay < 0 || ay >= self.map_size {
+        let window = 0..self.map_size;
+        if !window.contains(&ax) || !window.contains(&ay) {
+            self.has_met_edge = true;
             return None;
         }
         let slot = (ax * self.map_size + ay) as usize;
@@ -300,6 +360,9 @@ impl<'a> CellNodeBuffer<'a> {
     /// `CellNodeBuffer.addNode`: weigh a neighbour and insert it into the
     /// open set (skipped if already weighed — cost ≥ 0).
     fn add_node(&mut self, x: i32, y: i32, z: i32, diagonal: bool) -> Option<usize> {
+        if self.is_step_blocked_by_door(x, y) {
+            return None;
+        }
         let new_idx = self.get_node(x, y, z)?;
         if self.nodes[new_idx].cost >= 0.0 {
             return Some(new_idx);
@@ -414,11 +477,13 @@ impl<'a> CellNodeBuffer<'a> {
 
 /// `CellPathFinding.findPath`: the full search — buffer sizing, cell search,
 /// path construction, LOS postfilter — returning route points in world
-/// coordinates (`NodeLoc.getX()/getY()/getZ()`), or `None` when either end
-/// has no geodata, the target is farther than the largest buffer, or the
-/// search exhausts. The `instance` parameter is dropped (no instances yet);
-/// `playable` keeps its Java meaning (players get multiple postfilter
-/// passes, AI gets one).
+/// coordinates (`NodeLoc.getX()/getY()/getZ()`).
+///
+/// When the target cannot be reached, the path ends at the reachable cell
+/// closest to it. `None` means that either end has no geodata, or that no cell
+/// is closer than the start. The `instance` parameter is dropped (doors are
+/// shared by all instances); `playable` keeps its Java meaning (players get
+/// multiple postfilter passes, AI gets one).
 pub fn find_path(
     geo: &GeoEngine,
     cfg: &PathConfig,
@@ -428,25 +493,48 @@ pub fn find_path(
 ) -> Option<Vec<(i32, i32, i32)>> {
     let gx = geo.get_geo_x(x);
     let gy = geo.get_geo_y(y);
-    if !geo.has_geo(x, y) {
+    if !geo.has_geo(x, y) || !geo.has_geo(tx, ty) {
         return None;
     }
     let gz = geo.get_height(x, y, z);
-    let gtx = geo.get_geo_x(tx);
-    let gty = geo.get_geo_y(ty);
-    if !geo.has_geo(tx, ty) {
-        return None;
+    let mut gtx = geo.get_geo_x(tx);
+    let mut gty = geo.get_geo_y(ty);
+    let mut gtz = geo.get_height(tx, ty, tz);
+
+    // A target beyond the largest buffer is replaced by a point on the way to it.
+    let largest_buffer = *cfg.buffer_sizes.last()?;
+    let distance_cells = (gx - gtx).abs().max((gy - gty).abs());
+    let max_distance_cells = (largest_buffer - DETOUR_MARGIN_CELLS) / 2;
+    if distance_cells > max_distance_cells {
+        gtx = gx + (gtx - gx) * max_distance_cells / distance_cells;
+        gty = gy + (gty - gy) * max_distance_cells / distance_cells;
+        gtz = gz;
     }
-    let gtz = geo.get_height(tx, ty, tz);
 
-    // Java `alloc`: smallest configured buffer that fits, none ⇒ no path.
-    let size = 64 + 2 * (gx - gtx).abs().max((gy - gty).abs());
-    let map_size = cfg.buffer_sizes.iter().copied().find(|&s| s >= size)?;
-
-    let mut buffer = CellNodeBuffer::new(geo, cfg, map_size);
-    let result = buffer.find_path(gx, gy, gz, gtx, gty, gtz)?;
+    let needed_size = DETOUR_MARGIN_CELLS + 2 * (gx - gtx).abs().max((gy - gty).abs());
+    let mut found = None;
+    for &map_size in cfg
+        .buffer_sizes
+        .iter()
+        .filter(|&&size| size >= needed_size || size == largest_buffer)
+    {
+        let mut buffer = CellNodeBuffer::new(geo, cfg, map_size);
+        match buffer.find_path(gx, gy, gz, gtx, gty, gtz) {
+            SearchResult::Found(target) => {
+                found = Some((buffer, target));
+                break;
+            }
+            SearchResult::NotFound { closest } => {
+                if map_size == largest_buffer || !buffer.has_met_edge {
+                    found = closest.map(|closest| (buffer, closest));
+                    break;
+                }
+            }
+        }
+    }
+    let (buffer, last_node) = found?;
     let mut path: Vec<(i32, i32, i32)> = buffer
-        .construct_path(result)
+        .construct_path(last_node)
         .into_iter()
         .map(|(nx, ny, nz)| (geo.get_world_x(nx), geo.get_world_y(ny), nz))
         .collect();
@@ -539,16 +627,101 @@ mod tests {
     }
 
     #[test]
-    fn sealed_wall_yields_no_path() {
+    fn a_sealed_wall_gives_a_path_to_the_closest_cell() {
         let mut engine = GeoEngine::empty();
         engine.set_region(11, 10, synthetic_region(wall_column));
         let cfg = PathConfig::default();
-        let (x0, y0) = world_at(&engine, 5, 1000);
-        let (x1, y1) = world_at(&engine, 15, 1000);
+        let (start_x, start_y) = world_at(&engine, 5, 900);
+        let (target_x, target_y) = world_at(&engine, 15, 1000);
+        let path = find_path(
+            &engine,
+            &cfg,
+            (start_x, start_y, 0),
+            (target_x, target_y, 0),
+            true,
+        )
+        .expect("a path to the wall");
+        let (closest_x, closest_y) = world_at(&engine, 9, 1000);
+        assert_eq!(path.last(), Some(&(closest_x, closest_y, 0)));
+    }
+
+    #[test]
+    fn a_walker_already_at_the_closest_cell_gets_no_path() {
+        let mut engine = GeoEngine::empty();
+        engine.set_region(11, 10, synthetic_region(wall_column));
+        let cfg = PathConfig::default();
+        let (start_x, start_y) = world_at(&engine, 9, 1000);
+        let (target_x, target_y) = world_at(&engine, 15, 1000);
         assert_eq!(
-            find_path(&engine, &cfg, (x0, y0, 0), (x1, y1, 0), true),
+            find_path(
+                &engine,
+                &cfg,
+                (start_x, start_y, 0),
+                (target_x, target_y, 0),
+                true
+            ),
             None
         );
+    }
+
+    #[test]
+    fn a_path_goes_round_a_closed_door() {
+        let mut engine = walled_engine();
+        let cfg = PathConfig::default();
+        // The door fills the gap at rows 1000 to 1003, and a second gap is open
+        // farther south.
+        engine.set_region(
+            11,
+            10,
+            synthetic_region(|x, y| {
+                if (1000..1004).contains(&y) || (1040..1044).contains(&y) {
+                    (0, super::super::NSWE_ALL)
+                } else {
+                    wall_column(x, y)
+                }
+            }),
+        );
+        let (door_west_x, door_north_y) = world_at(&engine, 10, 1000);
+        let (door_east_x, door_south_y) = world_at(&engine, 10, 1003);
+        engine.doors.register(
+            1,
+            [
+                door_west_x - 4,
+                door_east_x + 4,
+                door_east_x + 4,
+                door_west_x - 4,
+            ],
+            [
+                door_north_y - 8,
+                door_north_y - 8,
+                door_south_y + 8,
+                door_south_y + 8,
+            ],
+            0,
+            150,
+            false,
+        );
+        let (start_x, start_y) = world_at(&engine, 5, 1002);
+        let (target_x, target_y) = world_at(&engine, 15, 1002);
+        let goes_through_second_gap = |engine: &GeoEngine| {
+            let path = find_path(
+                engine,
+                &cfg,
+                (start_x, start_y, 0),
+                (target_x, target_y, 0),
+                true,
+            )
+            .expect("a path");
+            assert_eq!(
+                path.last().map(|&(x, y, _)| (x, y)),
+                Some((target_x, target_y))
+            );
+            let second_gap_y = engine.get_world_y(BASE_GEO_Y + 1040);
+            path.iter().any(|&(_, y, _)| y >= second_gap_y)
+        };
+        assert!(goes_through_second_gap(&engine));
+        engine.doors.set_open(1, true);
+        assert!(!goes_through_second_gap(&engine));
     }
 
     #[test]
@@ -558,15 +731,23 @@ mod tests {
         assert_eq!(find_path(&g, &cfg, (0, 0, 0), (1000, 0, 0), true), None);
     }
 
+    /// The largest default buffer reaches 218 cells.
     #[test]
-    fn too_far_for_any_buffer_yields_no_path() {
+    fn a_target_beyond_the_largest_buffer_gives_a_path_toward_it() {
         let g = walled_engine();
         let cfg = PathConfig::default();
-        let (x0, y0) = world_at(&g, 5, 995);
-        // Largest default buffer is 500 cells: (500 - 64) / 2 = 218 cells
-        // ≈ 3488 world units; ask for well past that inside the region.
-        let (x1, y1) = world_at(&g, 5 + 300, 995);
-        assert_eq!(find_path(&g, &cfg, (x0, y0, 0), (x1, y1, 0), true), None);
+        let (start_x, start_y) = world_at(&g, 5, 995);
+        let (target_x, target_y) = world_at(&g, 5 + 300, 995);
+        let path = find_path(
+            &g,
+            &cfg,
+            (start_x, start_y, 0),
+            (target_x, target_y, 0),
+            true,
+        )
+        .expect("a path toward the target");
+        let (reached_x, reached_y) = world_at(&g, 5 + 218, 995);
+        assert_eq!(path.last(), Some(&(reached_x, reached_y, 0)));
     }
 
     /// Same convention as `geo::tests::loads_real_dist_geodata` — run the

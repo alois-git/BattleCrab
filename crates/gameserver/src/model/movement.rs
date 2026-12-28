@@ -52,6 +52,9 @@ pub struct MoveData {
     pub last_update_tick: u64,
     /// The remaining pathfound route, `None` for plain straight moves.
     pub geo_path: Option<GeoPath>,
+    /// Whether an NPC flies or swims on this walk. The state of a player is read
+    /// at each step instead.
+    pub npc_is_floating: bool,
 }
 
 impl MoveData {
@@ -72,6 +75,7 @@ impl MoveData {
             travelled_distance: 0.0,
             last_update_tick: now,
             geo_path: None,
+            npc_is_floating: false,
         }
     }
 }
@@ -177,6 +181,39 @@ pub struct TickOutcome {
     /// `CreatureAI.onEvtArrived`. Only the `AI_INTENTION_MOVE_TO` → `ACTIVE`
     /// reset is ported off it (see `visibility::movement_tick`).
     pub arrived: Vec<i32>,
+    /// Movers whose next step would go through a closed door. They stay where
+    /// they are, and the caller ends their walk.
+    pub stopped_by_door: Vec<i32>,
+    /// How far down each walking player went in this step: (object id, height).
+    /// Negative when going up.
+    pub player_descents: Vec<(i32, i32)>,
+}
+
+/// A walk that stood still longer than this makes one long step, whose descent
+/// says nothing about a fall.
+const MAX_FALL_STEP_TICKS: u64 = 8;
+
+/// The height of the ground at the end of a step, or `None` without geodata
+/// there. The step is followed cell by cell, so that the walker stays on the
+/// same floor.
+fn ground_z_after_step(
+    geo: &crate::geo::GeoEngine,
+    (from_x, from_y, from_z): (i32, i32, i32),
+    (to_x, to_y): (i32, i32),
+) -> Option<i32> {
+    const CELL_SIZE: i32 = 16;
+    if !geo.has_geo(to_x, to_y) {
+        return None;
+    }
+    let (dx, dy) = (to_x - from_x, to_y - from_y);
+    let cell_count = (dx.abs().max(dy.abs()) / CELL_SIZE + 1) as i64;
+    let mut z = from_z;
+    for cell in 1..=cell_count {
+        let x = from_x + (dx as i64 * cell / cell_count) as i32;
+        let y = from_y + (dy as i64 * cell / cell_count) as i32;
+        z = geo.get_height(x, y, z);
+    }
+    Some(z)
 }
 
 /// `Creature.updatePosition`: advance **every** mover — player or NPC — one
@@ -190,13 +227,24 @@ pub struct TickOutcome {
 /// destination, heading updated); the
 /// final segment aims at the accurate requested destination. Plain arrivals
 /// need no broadcast — the client self-predicts.
+///
+/// A walker follows the ground of the geodata, and stops in front of a door that
+/// closed on its way.
 pub fn tick(world: &mut crate::world::World) -> TickOutcome {
     use crate::model::components::space::{Movement, Position};
     use crate::model::components::stats::Speeds;
     let now = world.tick;
     let mut out = TickOutcome::default();
     let mut arrived: Vec<i32> = Vec::new();
-    world.objects.for_each_mut::<(
+    let crate::world::World {
+        objects,
+        geo,
+        data,
+        path_finding,
+        ..
+    } = world;
+    let uses_geodata = *path_finding > 0;
+    objects.for_each_mut::<(
         &mut Movement,
         &mut Position,
         Option<&Speeds>,
@@ -204,29 +252,49 @@ pub fn tick(world: &mut crate::world::World) -> TickOutcome {
         Option<&crate::model::npc::Npc>,
     )>(|(mut m, mut pos, speeds, player, npc)| {
         let speed = speeds.map(Speeds::move_speed).unwrap_or(0.0);
-        let (x, y, z, done) = advance(&mut m.0, speed, now);
+        let object_id = player.map(|p| p.object_id).or(npc.map(|n| n.object_id));
+        let elapsed_ticks = now.saturating_sub(m.0.last_update_tick);
+        let is_flying = player.map_or(m.0.npc_is_floating, |p| p.is_flying());
+        let is_floating = is_flying
+            || (player.is_some()
+                && speeds.is_some_and(|s| s.swimming)
+                && !data.zone_data.in_castle_zone(pos.x, pos.y, pos.z));
+        let from = (pos.x, pos.y, pos.z);
+        let (x, y, mut z, done) = advance(&mut m.0, speed, now);
+        if uses_geodata {
+            if !is_flying && geo.doors.is_walk_blocked(from, (x, y)) {
+                out.stopped_by_door.extend(object_id);
+                return;
+            }
+            if !is_floating && let Some(ground_z) = ground_z_after_step(geo, from, (x, y)) {
+                z = ground_z;
+                if let Some(player) = player
+                    && z != from.2
+                    && elapsed_ticks <= MAX_FALL_STEP_TICKS
+                {
+                    out.player_descents.push((player.object_id, from.2 - z));
+                }
+            }
+        }
         pos.x = x;
         pos.y = y;
         pos.z = z;
-        let object_id = player.map(|p| p.object_id).or(npc.map(|n| n.object_id));
         if let Some(npc) = npc {
             out.moved_npcs.push(npc.object_id);
         }
         if let Some(player) = player {
             out.moved_players.push(player.object_id);
         }
-        if done {
-            if let Some(id) = object_id {
-                if advance_route(&mut m.0, &mut pos, speed, now) {
-                    out.route_advanced.push(id);
-                } else {
-                    arrived.push(id);
-                }
+        if done && let Some(id) = object_id {
+            if advance_route(&mut m.0, &mut pos, speed, now) {
+                out.route_advanced.push(id);
+            } else {
+                arrived.push(id);
             }
         }
     });
     for &id in &arrived {
-        world.objects.remove_component::<Movement>(&id);
+        objects.remove_component::<Movement>(&id);
     }
     out.arrived = arrived;
     out

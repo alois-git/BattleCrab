@@ -342,9 +342,20 @@ impl GeoEngine {
     /// from a ledge. A closed door always blocks the sight. Fence checks are not
     /// ported, because this server has no fences.
     pub fn can_see_target(&self, x: i32, y: i32, z: i32, tx: i32, ty: i32, tz: i32) -> bool {
-        if self.doors.check_doors_between(x, y, z, tx, ty, tz, true) {
-            return false;
-        }
+        !self.doors.is_sight_blocked((x, y, z), (tx, ty, tz))
+            && self.is_terrain_transparent(x, y, z, tx, ty, tz)
+    }
+
+    /// The sight line of [`Self::can_see_target`], as if every door were open.
+    pub fn is_terrain_transparent(
+        &self,
+        x: i32,
+        y: i32,
+        z: i32,
+        tx: i32,
+        ty: i32,
+        tz: i32,
+    ) -> bool {
         let (upper, lower) = if tz < z {
             ((x, y, z), (tx, ty, tz))
         } else {
@@ -513,7 +524,7 @@ impl GeoEngine {
 
         if self
             .doors
-            .check_doors_between(x, y, nearest_from_z, tx, ty, nearest_to_z, false)
+            .is_walk_blocked((x, y, nearest_from_z), (tx, ty))
         {
             return (x, y, self.get_height(x, y, nearest_from_z));
         }
@@ -565,7 +576,7 @@ impl GeoEngine {
 
         if self
             .doors
-            .check_doors_between(x, y, nearest_from_z, tx, ty, nearest_to_z, false)
+            .is_walk_blocked((x, y, nearest_from_z), (tx, ty))
         {
             return false;
         }

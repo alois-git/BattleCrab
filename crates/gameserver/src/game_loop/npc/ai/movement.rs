@@ -125,10 +125,18 @@ pub(super) fn chase(world: &mut World, npc_oid: i32, target_oid: i32, reach: f64
     let Some(target) = combat::combatant(world, target_oid) else {
         return;
     };
-    let Some((dest_x, dest_y, dest_z, _heading)) = combat::pawn_destination(&mover, &target, reach)
+    let Some((mut dest_x, mut dest_y, dest_z, _heading)) =
+        combat::pawn_destination(&mover, &target, reach)
     else {
         return;
     };
+    if world
+        .objects
+        .has_component::<crate::model::door::Door>(&target_oid)
+    {
+        let from = (mover.x, mover.y, mover.z);
+        (dest_x, dest_y) = position::walk_end_before_door(world, from, (dest_x, dest_y));
+    }
     npc_geo_move(
         world,
         npc_oid,
@@ -270,7 +278,10 @@ fn npc_geo_move(world: &mut World, npc_oid: i32, dest: (i32, i32, i32), pawn: Op
     }
     world.objects.add_components(
         &npc_oid,
-        Movement(MoveData::new(start, (x, y, z), distance, world.tick)),
+        Movement(MoveData {
+            npc_is_floating: is_floating,
+            ..MoveData::new(start, (x, y, z), distance, world.tick)
+        }),
     );
     // `AbstractAI.moveToPawn`: a chase that ended up as a plain direct move
     // announces `MoveToPawn`; everything else (including any routed move —

@@ -821,6 +821,9 @@ pub(crate) fn movement_tick(world: &mut World) {
     for id in outcome.moved_npcs {
         update_npc_region(world, id);
     }
+    for id in outcome.stopped_by_door {
+        crate::game_loop::skills::effects::end_walk(world, id);
+    }
     // `CreatureAI.onEvtArrived`: "if the Intention was AI_INTENTION_MOVE_TO,
     // set the Intention to AI_INTENTION_ACTIVE" — a mob that finishes its flee
     // leg starts thinking again (and re-acquires a target if the fear has since
