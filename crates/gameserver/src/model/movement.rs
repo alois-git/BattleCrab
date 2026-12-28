@@ -1,9 +1,11 @@
-//! Port of `Creature.MoveData`/`Creature.moveToLocation`: straight-line
-//! interpolation from a start point to a destination over a precomputed tick
-//! count, plus multi-segment route following when the move carries a geodata
+//! Port of `Creature.MoveData`/`Creature.updatePosition`: each tick moves the
+//! creature along a straight line by the distance it covers at its current
+//! speed, plus multi-segment route following when the move carries a geodata
 //! path (`geoPath`/`onGeodataPathIndex`/`moveToNextRoutePoint`). Java's
 //! `disregardingGeodata` flag has no equivalent — the conditions it tracks
 //! (inactive region, flying, water, vehicles) don't exist yet.
+
+const TICKS_PER_SECOND: f64 = 10.0;
 
 /// The geodata route attached to a pathfound move — Java `MoveData.geoPath` +
 /// `onGeodataPathIndex`/`geoPathAccurateTx`/`geoPathAccurateTy`/`geoPathGtx`/
@@ -42,15 +44,41 @@ pub struct MoveData {
     pub dest_x: i32,
     pub dest_y: i32,
     pub dest_z: i32,
-    /// `world.tick` when the move began.
-    pub start_tick: u64,
-    /// Ticks (100ms each, matching `Formulas.TICKS_PER_SECOND` = `world`'s own
-    /// 10-ticks/sec loop) needed to cover the full distance at the speed in
-    /// effect when the move started. Fixed for one segment — a route advance
-    /// recomputes it at the speed in effect then.
-    pub total_ticks: u64,
+    /// Length of the walk. It includes the height only for a creature that
+    /// flies or swims.
+    pub distance: f64,
+    pub travelled_distance: f64,
+    /// `world.tick` up to which `travelled_distance` is counted.
+    pub last_update_tick: u64,
     /// The remaining pathfound route, `None` for plain straight moves.
     pub geo_path: Option<GeoPath>,
+}
+
+impl MoveData {
+    pub fn new(
+        (start_x, start_y, start_z): (i32, i32, i32),
+        (dest_x, dest_y, dest_z): (i32, i32, i32),
+        distance: f64,
+        now: u64,
+    ) -> Self {
+        Self {
+            start_x,
+            start_y,
+            start_z,
+            dest_x,
+            dest_y,
+            dest_z,
+            distance,
+            travelled_distance: 0.0,
+            last_update_tick: now,
+            geo_path: None,
+        }
+    }
+}
+
+/// How many ticks a walk takes at a steady speed (units per second).
+pub fn walk_duration_ticks(distance: f64, speed: f64) -> u64 {
+    ((TICKS_PER_SECOND * distance / speed).round() as u64).max(1)
 }
 
 /// Port of `Util.calculateHeadingFrom(double dx, double dy)`.
@@ -98,20 +126,35 @@ pub fn get_position(from_x: i32, from_y: i32, to_x: i32, to_y: i32, to_heading: 
     }
 }
 
-/// Advance one `MoveData` by the current tick, returning the interpolated
-/// position and whether the move just completed.
-fn advance(m: &MoveData, now: u64) -> (i32, i32, i32, bool) {
-    let frac = ((now.saturating_sub(m.start_tick)) as f64 / m.total_ticks as f64).min(1.0);
-    if frac >= 1.0 {
-        (m.dest_x, m.dest_y, m.dest_z, true)
-    } else {
-        (
-            m.start_x + ((m.dest_x - m.start_x) as f64 * frac).round() as i32,
-            m.start_y + ((m.dest_y - m.start_y) as f64 * frac).round() as i32,
-            m.start_z + ((m.dest_z - m.start_z) as f64 * frac).round() as i32,
-            false,
-        )
+/// Moves one creature forward by what it covers at `speed` since the last
+/// update. Returns its new position and whether it has arrived.
+///
+/// The speed is read again at each tick, so a slow or a haste changes the pace
+/// of a walk that is already under way, without a jump in position. The creature
+/// arrives on the tick that brings it closest to the destination, which is why
+/// half a step may be missing.
+fn advance(m: &mut MoveData, speed: f64, now: u64) -> (i32, i32, i32, bool) {
+    let elapsed_ticks = now.saturating_sub(m.last_update_tick);
+    m.last_update_tick = now;
+    let step_distance = speed / TICKS_PER_SECOND;
+    m.travelled_distance += step_distance * elapsed_ticks as f64;
+    let has_arrived = elapsed_ticks > 0
+        && (m.travelled_distance >= m.distance
+            || m.travelled_distance + step_distance / 2.0 > m.distance);
+    if has_arrived {
+        return (m.dest_x, m.dest_y, m.dest_z, true);
     }
+    let travelled_share = if m.distance > 0.0 {
+        (m.travelled_distance / m.distance).min(1.0)
+    } else {
+        0.0
+    };
+    (
+        m.start_x + ((m.dest_x - m.start_x) as f64 * travelled_share).round() as i32,
+        m.start_y + ((m.dest_y - m.start_y) as f64 * travelled_share).round() as i32,
+        m.start_z + ((m.dest_z - m.start_z) as f64 * travelled_share).round() as i32,
+        false,
+    )
 }
 
 /// What `tick` observed, so the caller can fire the follow-up packets/events.
@@ -144,7 +187,7 @@ pub struct TickOutcome {
 /// movement must keep the server's authoritative position current.
 /// A mover that finishes a segment of a geodata path advances to the next
 /// route point instead of arriving (`Creature.moveToNextRoutePoint`: new
-/// destination, ticks recomputed at the current speed, heading updated); the
+/// destination, heading updated); the
 /// final segment aims at the accurate requested destination. Plain arrivals
 /// need no broadcast — the client self-predicts.
 pub fn tick(world: &mut crate::world::World) -> TickOutcome {
@@ -160,7 +203,8 @@ pub fn tick(world: &mut crate::world::World) -> TickOutcome {
         Option<&crate::model::Player>,
         Option<&crate::model::npc::Npc>,
     )>(|(mut m, mut pos, speeds, player, npc)| {
-        let (x, y, z, done) = advance(&m.0, now);
+        let speed = speeds.map(Speeds::move_speed).unwrap_or(0.0);
+        let (x, y, z, done) = advance(&mut m.0, speed, now);
         pos.x = x;
         pos.y = y;
         pos.z = z;
@@ -172,7 +216,6 @@ pub fn tick(world: &mut crate::world::World) -> TickOutcome {
             out.moved_players.push(player.object_id);
         }
         if done {
-            let speed = speeds.map(Speeds::move_speed).unwrap_or(0.0);
             if let Some(id) = object_id {
                 if advance_route(&mut m.0, &mut pos, speed, now) {
                     out.route_advanced.push(id);
@@ -217,17 +260,14 @@ fn advance_route(
     } else {
         path.points[path.index]
     };
-    m.start_x = pos.x;
-    m.start_y = pos.y;
-    m.start_z = pos.z;
-    m.dest_x = dest_x;
-    m.dest_y = dest_y;
-    m.dest_z = dest_z;
-    m.start_tick = now;
     let dx = (dest_x - pos.x) as f64;
     let dy = (dest_y - pos.y) as f64;
     let distance = (dx * dx + dy * dy).sqrt();
-    m.total_ticks = ((10.0 * distance / speed).round() as u64).max(1);
+    let geo_path = m.geo_path.take();
+    *m = MoveData {
+        geo_path,
+        ..MoveData::new((pos.x, pos.y, pos.z), (dest_x, dest_y, dest_z), distance, now)
+    };
     if distance != 0.0 {
         pos.heading = calculate_heading(dx, dy);
     }

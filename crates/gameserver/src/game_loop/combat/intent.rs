@@ -853,11 +853,9 @@ fn chase_pawn(
     }
     let distance =
         (((dest_x - start.0) as f64).powi(2) + ((dest_y - start.1) as f64).powi(2)).sqrt();
-    let total_ticks = ((10.0 * distance / speed).round() as u64).max(1);
-    let start_tick = world.tick;
-    if total_ticks > REVALIDATE_MIN_LEG_TICKS {
+    if movement::walk_duration_ticks(distance, speed) > REVALIDATE_MIN_LEG_TICKS {
         world.scheduler.schedule(
-            start_tick + REVALIDATE_DELAY_TICKS,
+            world.tick + REVALIDATE_DELAY_TICKS,
             crate::scheduler::ScheduledTask::ArrivedRevalidate { object_id },
         );
     }
@@ -869,17 +867,12 @@ fn chase_pawn(
     }
     world.objects.add_components(
         &object_id,
-        components::space::Movement(MoveData {
-            start_x: start.0,
-            start_y: start.1,
-            start_z: start.2,
-            dest_x,
-            dest_y,
-            dest_z,
-            start_tick,
-            total_ticks,
-            geo_path: None,
-        }),
+        components::space::Movement(MoveData::new(
+            start,
+            (dest_x, dest_y, dest_z),
+            distance,
+            world.tick,
+        )),
     );
     // `_moveToPawnTimeout = gameTicks + 1000 / MILLIS_IN_TICK` — Java's game
     // tick is 100 ms, the same as ours, so the 1 s window is 10 ticks either

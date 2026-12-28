@@ -253,25 +253,13 @@ fn npc_geo_move(world: &mut World, npc_oid: i32, dest: (i32, i32, i32), pawn: Op
     if distance < 1.0 {
         return;
     }
-    let total_ticks = ((10.0 * distance / speed).round() as u64).max(1);
     let heading = crate::model::movement::calculate_heading(dx, dy);
-    let start_tick = world.tick;
     if let Some(pos) = world.objects.get_component_mut::<Position>(&npc_oid) {
         pos.heading = heading;
     }
     world.objects.add_components(
         &npc_oid,
-        Movement(MoveData {
-            start_x: start.0,
-            start_y: start.1,
-            start_z: start.2,
-            dest_x: x,
-            dest_y: y,
-            dest_z: z,
-            start_tick,
-            total_ticks,
-            geo_path: None,
-        }),
+        Movement(MoveData::new(start, (x, y, z), distance, world.tick)),
     );
     // `AbstractAI.moveToPawn`: a chase that ended up as a plain direct move
     // announces `MoveToPawn`; everything else (including any routed move —

@@ -561,8 +561,16 @@ pub(crate) fn handle_path_result(world: &mut World, ev: PathEvent) {
     start_move(world, client_id, object_id, cur, first, Some(geo_path));
 }
 
+/// Units per second at the current gait, 0 for a creature without speeds.
+pub(crate) fn current_speed(world: &World, object_id: i32) -> f64 {
+    world
+        .objects
+        .get_component::<components::stats::Speeds>(&object_id)
+        .map_or(0.0, components::stats::Speeds::move_speed)
+}
+
 /// The tail of `Creature.moveToLocation`: store the `MoveData` (heading,
-/// speed-derived tick count, optional geodata route) and broadcast
+/// distance, optional geodata route) and broadcast
 /// `MoveToLocation` — including the mover, who does not self-predict and
 /// only starts walking on the server's confirmation (Java `broadcastPacket`,
 /// which `Player` overrides with `includeSelf == true`).
@@ -574,6 +582,16 @@ pub(crate) fn start_move(
     dest: (i32, i32, i32),
     geo_path: Option<GeoPath>,
 ) {
+    // `if ((speed <= 0) || isMovementDisabled())` at the head of
+    // `moveToLocation`.
+    if crate::game_loop::abnormal::is_movement_disabled(world, object_id)
+        || current_speed(world, object_id) <= 0.0
+    {
+        if world.objects.has_component::<Player>(&object_id) {
+            helpers::send_action_failed(world, client_id);
+        }
+        return;
+    }
     let (target_x, target_y, target_z) = dest;
     let dx = (target_x - cur.x) as f64;
     let dy = (target_y - cur.y) as f64;
@@ -593,19 +611,6 @@ pub(crate) fn start_move(
     }
     let (start_x, start_y, start_z) = (cur.x, cur.y, cur.z);
     let heading = model::movement::calculate_heading(dx, dy);
-    let Some(speed) = world
-        .objects
-        .get_component::<components::stats::Speeds>(&object_id)
-        .map(components::stats::Speeds::move_speed)
-    else {
-        return;
-    };
-    let total_ticks = if speed > 0.0 {
-        ((10.0 * distance / speed).round() as u64).max(1)
-    } else {
-        1
-    };
-    let start_tick = world.tick;
 
     if let Some(pos) = world
         .objects
@@ -616,15 +621,13 @@ pub(crate) fn start_move(
     world.objects.add_components(
         &object_id,
         components::space::Movement(model::movement::MoveData {
-            start_x,
-            start_y,
-            start_z,
-            dest_x: target_x,
-            dest_y: target_y,
-            dest_z: target_z,
-            start_tick,
-            total_ticks,
             geo_path,
+            ..model::movement::MoveData::new(
+                (start_x, start_y, start_z),
+                dest,
+                distance,
+                world.tick,
+            )
         }),
     );
 

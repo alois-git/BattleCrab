@@ -58,19 +58,7 @@ fn set_moving(world: &mut World, oid: i32, moving: bool, running: bool) {
     if moving {
         world.objects.add_components(
             &oid,
-            Movement(MoveData {
-                start_x: 0,
-                start_y: 0,
-                start_z: 0,
-                dest_x: 10_000,
-                dest_y: 0,
-                dest_z: 0,
-                start_tick: world.tick,
-                // Long enough that the mover never arrives mid-test and
-                // silently drops back to Standing.
-                total_ticks: 1_000_000,
-                geo_path: None,
-            }),
+            Movement(MoveData::new((0, 0, 0), (10_000, 0, 0), 10_000.0, world.tick)),
         );
     } else {
         world.objects.remove_component::<Movement>(&oid);

@@ -169,8 +169,8 @@ fn a_long_leg_is_revalidated_two_seconds_in() {
             .get_component::<Movement>(&3001)
             .unwrap()
             .0
-            .total_ticks
-            > 30
+            .distance
+            > 3.0 * crate::game_loop::space::position::current_speed(&world, 3001)
     );
     drain(&mut rx);
     advance_world(&mut world, 19);
@@ -216,19 +216,15 @@ fn a_fleeing_target_is_caught_inside_the_slack() {
     let npc_oid = NPC_OID + 21;
     spawn_gremlin(&mut world, npc_oid, 300);
     // 60 units a second, slower than the player, for 20 seconds.
+    let speeds = world
+        .objects
+        .get_component_mut::<crate::model::components::stats::Speeds>(&npc_oid)
+        .unwrap();
+    speeds.run_spd = 60.0;
+    speeds.walk_spd = 60.0;
     world.objects.add_components(
         &npc_oid,
-        Movement(model::movement::MoveData {
-            start_x: 300,
-            start_y: 0,
-            start_z: 0,
-            dest_x: 1500,
-            dest_y: 0,
-            dest_z: 0,
-            start_tick: world.tick,
-            total_ticks: 200,
-            geo_path: None,
-        }),
+        Movement(model::movement::MoveData::new((300, 0, 0), (1500, 0, 0), 1200.0, world.tick)),
     );
     handle_action(&mut world, 1, &action_body(npc_oid, 0));
     drain(&mut rx);
@@ -270,17 +266,7 @@ fn a_moving_pawn_is_chased_100_units_deeper() {
         if target_moving {
             world.objects.add_components(
                 &npc_oid,
-                Movement(model::movement::MoveData {
-                    start_x: 1000,
-                    start_y: 0,
-                    start_z: 0,
-                    dest_x: 3000,
-                    dest_y: 0,
-                    dest_z: 0,
-                    start_tick: world.tick,
-                    total_ticks: 200,
-                    geo_path: None,
-                }),
+                Movement(model::movement::MoveData::new((1000, 0, 0), (3000, 0, 0), 2000.0, world.tick)),
             );
         }
 

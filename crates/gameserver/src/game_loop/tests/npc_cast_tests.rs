@@ -258,17 +258,7 @@ fn mage_mob_casts_at_its_target_and_deals_damage() {
 fn npc_movement(world: &mut World) {
     world.objects.add_components(
         &NPC_OID,
-        Movement(model::movement::MoveData {
-            start_x: 100,
-            start_y: 0,
-            start_z: 0,
-            dest_x: 900,
-            dest_y: 0,
-            dest_z: 0,
-            start_tick: world.tick,
-            total_ticks: 100,
-            geo_path: None,
-        }),
+        Movement(model::movement::MoveData::new((100, 0, 0), (900, 0, 0), 800.0, world.tick)),
     );
 }
 fn npc_cast(world: &mut World) {

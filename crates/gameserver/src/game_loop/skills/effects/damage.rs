@@ -426,12 +426,11 @@ pub(crate) fn apply_buff_to_npc(world: &mut World, target_oid: i32, buff: Active
 /// A **summon** whose stats just changed has to tell the client, or a buff the
 /// player cast deliberately appears to do nothing.
 ///
-/// A generic mob doesn't get this: the port never re-broadcasts `NpcInfo` on a
-/// buff, so a buffed mob's speed change only shows after respawn. That is
-/// tolerable for a mob nobody is watching closely and wrong for a servitor —
-/// Servitor Haste (attack speed) and Servitor Wind Walk (movement speed) both
-/// land in fields `PetInfo`/`SummonInfo` carry, and both are cast by the owner
-/// *expecting* to see the difference.
+/// Any other NPC only announces a change of movement speed, from
+/// [`recompute_npc_buffed_stats`]. A servitor needs more: Servitor Haste
+/// (attack speed) and Servitor Wind Walk (movement speed) both land in fields
+/// `PetInfo`/`SummonInfo` carry, and both are cast by the owner *expecting* to
+/// see the difference.
 pub(crate) fn refresh_summon_info(world: &mut World, target_oid: i32) {
     let Some(owner) = crate::game_loop::servitor::owner_of(world, target_oid) else {
         return;
@@ -449,6 +448,10 @@ pub(crate) fn refresh_summon_info(world: &mut World, target_oid: i32) {
 /// `model::npc_stats::recompute_npc_stats_from_buffs`). `world.data` and `world.objects`
 /// are disjoint fields, so the template ref and the mutable component borrow
 /// coexist.
+///
+/// A new movement speed is sent to the players around with `NpcInfo`
+/// (`Creature.broadcastModifiedStats`). Otherwise their client would keep walking
+/// the NPC at its old speed, away from where the server has it.
 pub(crate) fn recompute_npc_buffed_stats(world: &mut World, target_oid: i32) {
     let Some(npc_id) = npc::npc_id_of(world, target_oid) else {
         return;
@@ -469,6 +472,13 @@ pub(crate) fn recompute_npc_buffed_stats(world: &mut World, target_oid: i32) {
             .is_some_and(|n| n.champion),
         t.is_raid() || crate::game_loop::npc::minions::is_raid_minion(world, target_oid),
     );
+    let run_and_walk_speed = |world: &World| {
+        world
+            .objects
+            .get_component::<components::stats::Speeds>(&target_oid)
+            .map(|speeds| (speeds.run_spd, speeds.walk_spd))
+    };
+    let previous_speeds = run_and_walk_speed(world);
     crate::game_loop::npc::recompute_npc_stats(
         &mut world.objects,
         &world.data,
@@ -476,6 +486,10 @@ pub(crate) fn recompute_npc_buffed_stats(world: &mut World, target_oid: i32) {
         t,
         champion_mods,
     );
+    let speed_changed = run_and_walk_speed(world) != previous_speeds;
+    if speed_changed && crate::game_loop::servitor::owner_of(world, target_oid).is_none() {
+        npc::introduce_npc(world, target_oid);
+    }
 }
 
 /// Recompute a player's max HP/MP/CP from base + CON/MEN + gear + the current

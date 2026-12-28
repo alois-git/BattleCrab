@@ -503,17 +503,7 @@ fn raid_bosses_ignore_the_stun_interrupt() {
     let stun_and_check_frozen = |world: &mut World, oid: i32| -> bool {
         world.objects.add_components(
             &oid,
-            Movement(crate::model::movement::MoveData {
-                start_x: 0,
-                start_y: 0,
-                start_z: 0,
-                dest_x: 500,
-                dest_y: 0,
-                dest_z: 0,
-                start_tick: world.tick,
-                total_ticks: 50,
-                geo_path: None,
-            }),
+            Movement(crate::model::movement::MoveData::new((0, 0, 0), (500, 0, 0), 500.0, world.tick)),
         );
         land(world, STUN_ID, oid);
         assert!(

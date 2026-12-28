@@ -176,26 +176,18 @@ fn move_backward_to_location_interpolates_and_arrives() {
         server_packets::opcodes::CHAR_MOVE_TO_LOCATION
     );
 
-    let total_ticks = world
-        .objects
-        .get_component::<Movement>(&4001)
-        .unwrap()
-        .0
-        .total_ticks;
-    assert_eq!(
-        total_ticks, 100,
-        "distance 1000 / speed 100 * 10 ticks-per-sec"
-    );
+    // 1000 units at 100 units per second.
+    let walk_ticks = 100;
 
     // Half way: linear interpolation.
-    world.tick += total_ticks / 2;
+    world.tick += walk_ticks / 2;
     model::movement::tick(&mut world);
     let pos = world.objects.get_component::<Position>(&4001).unwrap();
     assert_eq!((pos.x, pos.y, pos.z), (500, 0, 0));
     assert!(world.objects.has_component::<Movement>(&4001));
 
     // Arrival: snapped exactly, move_data cleared, no StopMove needed.
-    world.tick += total_ticks / 2;
+    world.tick += walk_ticks / 2;
     model::movement::tick(&mut world);
     let pos = world.objects.get_component::<Position>(&4001).unwrap();
     assert_eq!((pos.x, pos.y, pos.z), (1000, 0, 0));

@@ -110,17 +110,7 @@ fn moving_mob_death_broadcasts_stop_move() {
     // Give it an in-flight chase move (client is interpolating it toward 400,0).
     world.objects.add_components(
         &npc_oid,
-        Movement(MoveData {
-            start_x: 40,
-            start_y: 0,
-            start_z: 0,
-            dest_x: 400,
-            dest_y: 0,
-            dest_z: 0,
-            start_tick: world.tick,
-            total_ticks: 100,
-            geo_path: None,
-        }),
+        Movement(MoveData::new((40, 0, 0), (400, 0, 0), 360.0, world.tick)),
     );
     drain(&mut a_rx);
 

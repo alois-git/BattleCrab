@@ -138,17 +138,7 @@ fn moving_npc_skips_random_animation() {
     // Currently walking somewhere (`isMoving()`), so no idle animation.
     world.objects.add_components(
         &npc_oid,
-        Movement(model::movement::MoveData {
-            start_x: 0,
-            start_y: 0,
-            start_z: 0,
-            dest_x: 500,
-            dest_y: 0,
-            dest_z: 0,
-            start_tick: 100,
-            total_ticks: 100,
-            geo_path: None,
-        }),
+        Movement(model::movement::MoveData::new((0, 0, 0), (500, 0, 0), 500.0, 100)),
     );
     drain(&mut a_rx);
 
