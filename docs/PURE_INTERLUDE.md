@@ -1048,8 +1048,9 @@ Deliberate differences:
   (0x7e8fc0). The owner stays on the list with its last warrior, so it fights
   with that one if it picks none for the next siege (0x7e9680). One challenger
   is enough for a battle (0x7ef150; CT_0 wants two clans, the owner included).
-- One difference from C4 in the flag wars (for the user to confirm): C4 only
-  looks for the last warrior standing when a warrior dies, so a warrior without
+- One difference from C4 in the flag wars, chosen on purpose: C4 only looks for
+  the last warrior standing when a warrior dies (`0x7e8fc0` is the only place
+  that names a winner; the timer in `0x7ee860` only declares that nobody won), so a warrior without
   an opponent never wins, and an owner with a single challenger is always
   safe. The port also looks when a round begins: a lone challenger meets the
   owner in the final round, or takes a free hall, and a challenger wins the
