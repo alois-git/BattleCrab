@@ -97,6 +97,13 @@ pub(crate) fn calculate(world: &mut World, player_oid: i32, killer_oid: i32) {
     }
 }
 
+/// Whether Fortune of Noblesse (1325) or a Raid Blessing (2168) guards this
+/// player against `killer_oid`: they work only when a raid boss kills.
+pub(crate) fn is_guarded_by_a_raid_charm(world: &World, player_oid: i32, killer_oid: i32) -> bool {
+    crate::game_loop::npc::is_raid_npc(world, killer_oid)
+        && helpers::stat_mul(world, player_oid, Stat::ReduceDeathPenaltyByRaid) <= 0.0
+}
+
 /// `DeathPenalty.increase` — one level up (to 15), the 5076 pump swapped,
 /// `EtcStatusUpdate` and `YOUR_DEATH_PENALTY_IS_NOW_LEVEL_S1`.
 pub(crate) fn increase(world: &mut World, player_oid: i32) {

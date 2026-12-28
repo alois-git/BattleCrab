@@ -561,8 +561,8 @@ fn buff_higher_level_overrides_same_type() {
 
 // --- RequestDispel (alt+click buff-cancel, ex 0xD0:0x0048) -------------------
 
-/// The good-buff slot cap (`MaxBuffAmount`) drops the oldest buff to make room;
-/// dances count against their own cap, not the buff cap.
+/// Buffs, songs and dances share the places of `MaxBuffAmount`; the oldest one
+/// leaves to make room.
 #[test]
 fn buff_slot_cap_drops_oldest() {
     use crate::game_loop::skills::effects::apply_skill_effects;
@@ -580,14 +580,14 @@ fn buff_slot_cap_drops_oldest() {
     assert!(!has_buff(&world, 3001, 9201), "oldest buff (A) dropped");
     assert!(has_buff(&world, 3001, 9203), "newest buff (C) present");
 
-    // A dance uses its own pool, so it lands on top of the 2 buffs.
     apply_skill_effects(&mut world, 3001, 3001, &synthetic_buff(9301, 1, "D", 1, 3));
     assert_eq!(
         pbuffs(&world, 3001),
-        3,
-        "the dance is counted separately, not against the buff cap"
+        2,
+        "a dance takes one of the same places"
     );
     assert!(has_buff(&world, 3001, 9301), "dance landed");
+    assert!(!has_buff(&world, 3001, 9202), "and pushed the oldest buff out");
 }
 
 /// G19 `MpConsumePerLevel` effect: the fighter-toggle upkeep half of

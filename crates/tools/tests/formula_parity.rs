@@ -25,7 +25,6 @@
 use gameserver::data::item_data::kinds::{CrystalType, WeaponType};
 use gameserver::model::components::stats::CombatStats;
 use gameserver::model::formulas;
-use gameserver::model::formulas::heal::HealCaster;
 use gameserver::model::formulas::land_rate::{EffectSuccess, LandRateBounds};
 use gameserver::model::formulas::magic::{MagicDam, MagicFailure};
 use gameserver::model::formulas::physical::{BlowDam, CritDamage, EnergyDam, PhysDam};
@@ -517,34 +516,6 @@ mod java {
         d > 0.0
     }
 
-    /// `Formulas.calcCancelSuccess` with `calcCancelEffects`' resist:
-    ///
-    /// ```java
-    /// final double resMod = 1 + (((vuln + prof) * -1) / 100);
-    /// final double finalRate = rate / resMod;
-    /// final int chance = (int) (rate * (magicLevel > 0 ? 1 + ((cancelMagicLvl - magicLevel) / 100.) : 1));
-    /// return Rnd.get(100) < Math.clamp(chance, skill.getMinChance(), skill.getMaxChance());
-    /// ```
-    pub fn cancel_success(
-        rate: i32,
-        vuln: f64,
-        cancel_magic_lvl: i32,
-        magic_level: i32,
-        min: f64,
-        max: f64,
-        roll: i32,
-    ) -> bool {
-        let res_mod = 1.0 - (vuln / 100.0);
-        let final_rate = (rate as f64 / res_mod) as i32;
-        let chance = (final_rate as f64
-            * if magic_level > 0 {
-                1.0 + ((cancel_magic_lvl - magic_level) as f64 / 100.0)
-            } else {
-                1.0
-            }) as i32;
-        (roll as f64) < (chance as f64).clamp(min, max)
-    }
-
     /// `Formulas.calcAtkBreak` (cast branch applies):
     ///
     /// ```java
@@ -579,27 +550,6 @@ mod java {
         } else {
             1.0
         }
-    }
-
-    /// `Formulas.calculateSkillResurrectRestorePercent`:
-    ///
-    /// ```java
-    /// if ((baseRestorePercent == 0) || (baseRestorePercent == 100)) return baseRestorePercent;
-    /// double restorePercent = baseRestorePercent * BaseStat.WIT.calcBonus(caster);
-    /// if ((restorePercent - baseRestorePercent) > 20.0) restorePercent += 20.0;
-    /// restorePercent = Math.max(restorePercent, baseRestorePercent);
-    /// restorePercent = Math.min(restorePercent, 90.0);
-    /// ```
-    pub fn resurrect_restore(base: f64, wit_bonus: f64) -> f64 {
-        if base == 0.0 || base == 100.0 {
-            return base;
-        }
-        let mut restore = base * wit_bonus;
-        if (restore - base) > 20.0 {
-            restore += 20.0;
-        }
-        restore = restore.max(base);
-        restore.min(90.0)
     }
 
     /// `Formulas.calcAtkSpd`:
@@ -697,49 +647,6 @@ mod java {
     /// `return (int) ((weapon.getReuseDelay() * 333) / creature.getStat().getPAtkSpd());`
     pub fn reuse_time(reuse_delay: i32, p_atk_spd: i32) -> i32 {
         (reuse_delay * 333) / p_atk_spd
-    }
-
-    /// `Heal.instant` (the amount, before `HEAL_EFFECT`):
-    ///
-    /// ```java
-    /// if (((sps || bss) && (effector.isPlayer() && effector.asPlayer().isMageClass())) || effector.isSummon()) {
-    ///     staticShotBonus = skill.getMpConsume(); mAtkMul = bss ? 4 : 2; staticShotBonus *= bss ? 2.4 : 1.0;
-    /// } else if ((sps || bss) && effector.isNpc()) { staticShotBonus = 2.4 * skill.getMpConsume(); mAtkMul = 4; }
-    /// else mAtkMul = bss ? mAtkMul * 4 : mAtkMul + 1;
-    /// if (!skill.isStatic()) amount += staticShotBonus + Math.sqrt(mAtkMul * effector.getMAtk(effector, null));
-    /// ```
-    ///
-    /// `caster`: 0 player mage, 1 player fighter, 2 summon, 3 NPC.
-    pub fn heal(
-        power: f64,
-        m_atk: f64,
-        sps: bool,
-        bss: bool,
-        mp_consume: i32,
-        caster: u8,
-        is_static: bool,
-    ) -> f64 {
-        let mut amount = power;
-        let mut static_shot_bonus = 0.0;
-        let mut m_atk_mul = 1.0;
-        if ((sps || bss) && caster == 0) || caster == 2 {
-            static_shot_bonus = mp_consume as f64;
-            m_atk_mul = if bss { 4.0 } else { 2.0 };
-            static_shot_bonus *= if bss { 2.4 } else { 1.0 };
-        } else if (sps || bss) && caster == 3 {
-            static_shot_bonus = 2.4 * mp_consume as f64;
-            m_atk_mul = 4.0;
-        } else {
-            m_atk_mul = if bss {
-                m_atk_mul * 4.0
-            } else {
-                m_atk_mul + 1.0
-            };
-        }
-        if !is_static {
-            amount += static_shot_bonus + (m_atk_mul * m_atk).sqrt();
-        }
-        amount
     }
 
     /// `IStatFunction.calcEnchantedItemBonus`, one item:
@@ -1341,7 +1248,8 @@ fn magic_success_and_affected_match_java_across_the_grid() {
 fn effect_land_rate_matches_java_with_the_level_gap_capped() {
     let mut cases = 0usize;
     for &magic_level in &[-1, 0, 20, 40, 66, 80] {
-        for &activate_rate in &[-1, 0, 30, 60, 99, 100] {
+        // Above 99 the port follows the official server, which still rolls.
+        for &activate_rate in &[-1, 0, 30, 60, 99] {
             for &lvl_bonus_rate in &[0, 1, 2, 30] {
                 for &has_basic_property in &[false, true] {
                     for &target_level in &[1, 40, 80] {
@@ -1413,7 +1321,7 @@ fn effect_land_rate_matches_java_with_the_level_gap_capped() {
         for &bss in &[false, true] {
             for &m_def in &[1.0, 200.0, 1_500.0] {
                 assert!(same(
-                    formulas::land_rate::effect_m_atk_mod(m_atk, bss, m_def),
+                    formulas::land_rate::effect_m_atk_mod(m_atk, if bss { 4.0 } else { 1.0 }, m_def),
                     java::m_atk_mod(m_atk, bss, m_def)
                 ));
                 cases += 1;
@@ -1424,7 +1332,7 @@ fn effect_land_rate_matches_java_with_the_level_gap_capped() {
 }
 
 #[test]
-fn probability_and_cancel_rolls_match_java_across_the_grid() {
+fn probability_rolls_match_java_across_the_grid() {
     let mut cases = 0usize;
     for &magic_level in &[1, 30, 60, 80] {
         for &base_chance in &[0, 20, 80] {
@@ -1460,34 +1368,6 @@ fn probability_and_cancel_rolls_match_java_across_the_grid() {
             }
         }
     }
-    for &rate in &[0, 25, 40, 75, 100] {
-        for &vuln in &[0.0, -30.0, 20.0] {
-            for &cancel_lvl in &[1, 40, 76] {
-                for &buff_lvl in &[0, 20, 52, 78] {
-                    for &(min, max) in &[(0.0, 25.0), (25.0, 75.0)] {
-                        for &roll in ROLLS_100 {
-                            let resisted =
-                                formulas::land_rate::cancel_rate_after_resist(rate, vuln, 0.0);
-                            assert_eq!(
-                                formulas::land_rate::calc_cancel_success(
-                                    resisted,
-                                    cancel_lvl,
-                                    buff_lvl,
-                                    LandRateBounds { min, max },
-                                    roll
-                                ),
-                                java::cancel_success(
-                                    rate, vuln, cancel_lvl, buff_lvl, min, max, roll
-                                ),
-                                "calcCancelSuccess diverged"
-                            );
-                            cases += 1;
-                        }
-                    }
-                }
-            }
-        }
-    }
     assert!(cases > 3_000, "the grid collapsed to {cases} cases");
 }
 
@@ -1513,20 +1393,12 @@ fn atk_break_matches_java_across_the_grid() {
 }
 
 #[test]
-fn attribute_and_resurrect_bonuses_match_java_across_the_band() {
+fn attribute_bonuses_match_java_across_the_band() {
     for attack in (-50..=400).step_by(7) {
         for defence in (-50..=400).step_by(11) {
             assert!(same(
                 formulas::land_rate::calc_attribute_bonus(attack as f64, defence as f64),
                 java::attribute_bonus(attack, defence)
-            ));
-        }
-    }
-    for &base in &[0.0, 10.0, 20.0, 40.0, 70.0, 100.0] {
-        for &wit in &[0.7, 1.0, 1.2, 1.6, 2.5] {
-            assert!(same(
-                formulas::land_rate::calc_resurrect_restore_percent(base, wit),
-                java::resurrect_restore(base, wit)
             ));
         }
     }
@@ -1616,44 +1488,6 @@ fn timing_formulas_match_java_across_the_grid() {
         }
     }
     assert!(cases > 1_000, "the grid collapsed to {cases} cases");
-}
-
-#[test]
-fn heal_amount_matches_java_with_a_shot_and_the_official_rule_without() {
-    let casters = [
-        (HealCaster::PlayerMage, 0u8),
-        (HealCaster::PlayerFighter, 1),
-        (HealCaster::Summon, 2),
-        (HealCaster::Npc, 3),
-    ];
-    for &power in &[0.0, 50.0, 300.0] {
-        for &m_atk in &[1.0, 400.0, 2_000.0] {
-            for &(sps, bss) in &[(false, false), (true, false), (false, true)] {
-                for &mp in &[0, 35, 120] {
-                    for &(caster, code) in &casters {
-                        for &is_static in &[false, true] {
-                            let ours = formulas::heal::calc_heal(
-                                power, m_atk, sps, bss, mp, caster, is_static,
-                            );
-                            // Without a shot the official rule applies (see
-                            // `calc_heal`): plain √MAtk, no bonus.
-                            let expected = if sps || bss {
-                                java::heal(power, m_atk, sps, bss, mp, code, is_static)
-                            } else if is_static {
-                                power
-                            } else {
-                                power + m_atk.sqrt()
-                            };
-                            assert!(
-                                same(ours, expected),
-                                "Heal diverged — {caster:?}, sps {sps}, bss {bss}"
-                            );
-                        }
-                    }
-                }
-            }
-        }
-    }
 }
 
 #[test]

@@ -21,11 +21,10 @@ pub const PVP_CONFIG_FILE: &str = "config/PVP.ini";
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct PvpConfig {
-    /// `PvPVsNormalTime` (ms) — how long the flag lasts after a hostile action
-    /// toward a **clean** target.
+    /// `PvPVsNormalTime` (ms) — how long the flag lasts once the player has
+    /// attacked somebody who was not flagged.
     pub pvp_normal_time_ms: i32,
-    /// `PvPVsPvPTime` (ms) — the shorter flag when the target is already a PK
-    /// or flagged (`checkIfPvP`).
+    /// `PvPVsPvPTime` (ms) — the shorter flag for everything else.
     pub pvp_pvp_time_ms: i32,
     /// `AwardPKKillPVPPoint` (Java `KARMA_AWARD_PK_KILL`) — whether killing a
     /// player with karma counts as a pvp kill. False on CT_0.
@@ -47,8 +46,8 @@ impl Default for PvpConfig {
     /// reading the file.
     fn default() -> Self {
         Self {
-            pvp_normal_time_ms: 120_000,
-            pvp_pvp_time_ms: 60_000,
+            pvp_normal_time_ms: 40_000,
+            pvp_pvp_time_ms: 20_000,
             karma_award_pk_kill: false,
             karma_drop_gm: false,
             antifeed_enable: false,

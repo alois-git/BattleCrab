@@ -4956,11 +4956,11 @@
 		<effects>
 			<effect name="RunAway">
 				<power>30</power>
-				<chance>20</chance>
+				<time>20</time>
 			</effect>
 			<effect name="RunAway" fromLevel="5" toLevel="5" fromSubLevel="101" toSubLevel="130">
 				<power>30</power>
-				<chance>
+				<time>
 					<value fromLevel="5" toLevel="5" fromSubLevel="101" toSubLevel="103">{19 + (subIndex * 1)}</value>
 					<value fromLevel="5" toLevel="5" fromSubLevel="104" toSubLevel="106">{21 + (subIndex * 1)}</value>
 					<value fromLevel="5" toLevel="5" fromSubLevel="107" toSubLevel="109">{23 + (subIndex * 1)}</value>
@@ -4971,7 +4971,7 @@
 					<value fromLevel="5" toLevel="5" fromSubLevel="122" toSubLevel="124">{33 + (subIndex * 1)}</value>
 					<value fromLevel="5" toLevel="5" fromSubLevel="125" toSubLevel="127">{35 + (subIndex * 1)}</value>
 					<value fromLevel="5" toLevel="5" fromSubLevel="128" toSubLevel="130">{37 + (subIndex * 1)}</value>
-				</chance>
+				</time>
 			</effect>
 		</effects>
 	</skill>

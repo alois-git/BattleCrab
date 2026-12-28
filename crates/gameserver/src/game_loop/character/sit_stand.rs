@@ -289,6 +289,21 @@ pub(crate) fn stand_up(world: &mut World, object_id: i32) {
     );
 }
 
+/// Makes a seated player stand up, closing their store first.
+pub(crate) fn interrupt_rest(world: &mut World, object_id: i32) {
+    if !is_sitting(world, object_id) {
+        return;
+    }
+    let has_open_store = world
+        .objects
+        .get_component::<Player>(&object_id)
+        .is_some_and(|p| p.store_type != 0);
+    if has_open_store {
+        crate::game_loop::commerce::private_store::close_any_store(world, object_id);
+    }
+    stand_up(world, object_id);
+}
+
 /// End any active Relax-style toggle (Java's `EffectFlag.RELAXING`).
 ///
 /// The port has no effect-flag index over live buffs, so membership is decided

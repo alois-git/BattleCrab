@@ -31,7 +31,6 @@ fn heal_on_other_restores_hp_with_formula() {
         false,
         false,
         0,
-        formulas::heal::HealCaster::PlayerMage,
         false,
     );
     assert!(

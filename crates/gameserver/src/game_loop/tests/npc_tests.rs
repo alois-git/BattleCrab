@@ -34,7 +34,7 @@ fn queued_action_slot_is_last_click_wins() {
         world.objects.get_component::<QueuedAction>(&3001),
         Some(QueuedAction::Move { .. })
     ));
-    handle_request_magic_skill_use(&mut world, 1, &magic_skill_use_body(1015, false));
+    handle_request_magic_skill_use(&mut world, 1, &magic_skill_use_body(1015, true));
     assert!(matches!(
         world.objects.get_component::<QueuedAction>(&3001),
         Some(QueuedAction::Skill { skill_id: 1015, .. })

@@ -51,6 +51,7 @@ fn teach_summon_skill(world: &mut World, skill_id: i32) {
             life_time: 1200,
             consume_item_id: 0,
             consume_item_count: 0,
+            owner_exp_share: 1.0,
         }],
         ..Default::default()
     });

@@ -65,31 +65,22 @@ fn kill(world: &mut World) {
 // The karma-gain curve
 // ---------------------------------------------------------------------------
 
-/// `Formulas.calculateKarmaGain`'s three brackets.
+/// The C4 curve, from the PK count after the kill: 240 for the first PK, 120
+/// more for each following one, flat from the 180th on.
 #[test]
-fn karma_gain_follows_the_pk_count_brackets() {
-    // < 99: ((pk * 0.5 + 1) * 60) * 12
-    assert_eq!(pvp::calculate_karma_gain(0, false), 720);
-    assert_eq!(pvp::calculate_karma_gain(1, false), 1080);
-    assert_eq!(pvp::calculate_karma_gain(98, false), 36_000);
-    // < 180: ((pk * 0.125 + 37.75) * 60) * 12
-    assert_eq!(pvp::calculate_karma_gain(99, false), 36_090);
-    // >= 180: flat.
-    assert_eq!(pvp::calculate_karma_gain(180, false), 43_200);
-    assert_eq!(pvp::calculate_karma_gain(500, false), 43_200);
-    // Karma rises with the body count.
-    assert!(pvp::calculate_karma_gain(50, false) > pvp::calculate_karma_gain(10, false));
+fn karma_gain_follows_the_pk_count() {
+    assert_eq!(pvp::calculate_karma_gain(1, false), 240);
+    assert_eq!(pvp::calculate_karma_gain(2, false), 360);
+    assert_eq!(pvp::calculate_karma_gain(99, false), 12_000);
+    assert_eq!(pvp::calculate_karma_gain(100, false), 12_030);
+    assert_eq!(pvp::calculate_karma_gain(180, false), 14_400);
+    assert_eq!(pvp::calculate_karma_gain(500, false), 14_400);
 }
 
-/// The summon arm of `calculateKarmaGain`, quirk included: its own formula
-/// only wins once it passes the 10 800 cap; below that the player brackets
-/// apply.
 #[test]
-fn karma_gain_for_a_summon() {
-    assert_eq!(pvp::calculate_karma_gain(0, true), 720);
-    assert_eq!(pvp::calculate_karma_gain(20, true), 7_920);
-    // (120 * 0.375 + 1) * 240 - 150 = 10 890 > 10 800 → capped.
-    assert_eq!(pvp::calculate_karma_gain(120, true), 10_800);
+fn a_summon_costs_a_quarter_of_the_karma() {
+    assert_eq!(pvp::calculate_karma_gain(0, true), 30);
+    assert_eq!(pvp::calculate_karma_gain(21, true), 660);
 }
 
 // ---------------------------------------------------------------------------
@@ -117,7 +108,7 @@ fn killing_a_flagged_player_is_a_pvp_kill() {
 }
 
 /// A clean, unflagged victim makes the killer a **PK**: karma from
-/// `calculateKarmaGain` (off the PK count before the kill) and `pk_kills + 1`.
+/// `calculateKarmaGain` (off the PK count after the kill) and `pk_kills + 1`.
 /// Karma only ever adds up — there is no Classic "first offence" reset.
 #[test]
 fn killing_a_clean_player_costs_karma() {
@@ -130,7 +121,7 @@ fn killing_a_clean_player_costs_karma() {
     assert_eq!(pvp_kills(&world, KILLER), 0);
     assert_eq!(
         karma(&world, KILLER),
-        pvp::calculate_karma_gain(0, false),
+        240,
         "karma for the first PK"
     );
 
@@ -140,7 +131,7 @@ fn killing_a_clean_player_costs_karma() {
     assert_eq!(pk_kills(&world, KILLER), 2);
     assert_eq!(
         karma(&world, KILLER),
-        after_first + pvp::calculate_karma_gain(1, false)
+        after_first + 360
     );
 }
 
@@ -183,11 +174,11 @@ fn a_pk_is_told_their_karma() {
         KILLER,
         &[(
             crate::network::server_packets::status_update_type::KARMA,
-            720,
+            240,
         )],
     );
     let got = drain(&mut rx);
-    assert!(got.contains(&expected), "StatusUpdate(KARMA = 720) sent");
+    assert!(got.contains(&expected), "StatusUpdate(KARMA = 240) sent");
 }
 
 /// Killing a clean player's **summon** costs karma too (CT_0 calls
@@ -200,32 +191,12 @@ fn killing_a_clean_players_summon_costs_karma_but_no_pk() {
 
     pvp::on_kill_update_pvp_karma(&mut world, KILLER, summon);
 
-    assert_eq!(karma(&world, KILLER), pvp::calculate_karma_gain(0, true));
+    assert_eq!(karma(&world, KILLER), 30);
     assert_eq!(
         pk_kills(&world, KILLER),
         0,
         "only a player kill counts as a PK"
     );
-}
-
-/// A player with karma who dies loses a quarter of it, or all of it below 200
-/// (CT_0 `Player.doDie`'s "karma reduction" tail) — whoever killed them.
-#[test]
-fn dying_reduces_karma() {
-    let after_death = |start: i32| {
-        let (mut world, _db, _l) = cast_test_world();
-        two_players(&mut world);
-        add_test_npc(&mut world, NPC_OID, 20001, "Monster", 5, 40, 0, 0);
-        world
-            .objects
-            .get_component_mut::<Player>(&VICTIM)
-            .unwrap()
-            .karma = start;
-        crate::game_loop::combat::death::player_do_die(&mut world, VICTIM, NPC_OID);
-        karma(&world, VICTIM)
-    };
-    assert_eq!(after_death(1000), 750);
-    assert_eq!(after_death(199), 0);
 }
 
 /// Neither a duel nor the olympiad moves counters or karma.
@@ -284,7 +255,7 @@ fn monster_kills_move_no_counters() {
 }
 
 /// `check_if_pvp` itself: only a flagged target without karma is lawful, and
-/// only for an attacker without karma; self never is.
+/// the karma of the attacker does not matter (C4); self never is.
 #[test]
 fn check_if_pvp_classifies_targets() {
     let (mut world, _db, _l) = cast_test_world();
@@ -345,8 +316,8 @@ fn check_if_pvp_classifies_targets() {
         .unwrap()
         .karma = 1;
     assert!(
-        !pvp::check_if_pvp(&world, KILLER, VICTIM),
-        "an attacker with karma never fights a lawful PvP"
+        pvp::check_if_pvp(&world, KILLER, VICTIM),
+        "a red player gets no karma for killing a flagged one"
     );
 }
 
@@ -425,16 +396,13 @@ fn blessing_of_protection_blocks_the_pk_both_ways() {
     );
 }
 
-/// `onDieDropItem`'s first gate: a clean victim killed by a member of a clan
-/// that declared war on the victim's clan drops nothing.
+/// A clean victim killed by an enemy of a clan war drops nothing.
 #[test]
 fn war_deaths_never_drop_items() {
     use crate::model::clan::ClanWarDeclaration;
 
     let (mut world, ..) = combat_test_world();
     two_players(&mut world);
-    // Drop rules that would otherwise fire: victim must be a PK for normal
-    // drops, so make the *clean* case assert the gate specifically.
     {
         let p = world.objects.get_component_mut::<Player>(&VICTIM).unwrap();
         p.clan_id = 10;
@@ -450,9 +418,9 @@ fn war_deaths_never_drop_items() {
         target_id: 10,
     });
 
-    // The gate returns before any drop logic — reaching it with a clean
-    // victim proves the exemption (a panic-free no-op run).
-    crate::game_loop::death::on_die_drop_item(&mut world, VICTIM, KILLER);
+    give_item(&mut world, VICTIM, 0x6000_0000, 1, 1);
+    world.force_rolls([0; 20]);
+    crate::game_loop::death::drop_player_items(&mut world, VICTIM, KILLER);
     let dropped = world
         .ground_item_regions
         .values()
@@ -489,10 +457,10 @@ fn hunting_works_a_pks_karma_off() {
     two_players(&mut world);
     pk_at(&mut world, KILLER, 10, 50_000);
 
-    // 30 · 2.0 · 6000 = 360 000 exp buys 6000 karma back at level 10.
+    // 15 · 2.0 · 12 000 = 360 000 exp buys 12 000 karma back at level 10.
     add_exp_and_sp(&mut world, KILLER, 360_000.0, 0.0, false);
 
-    assert_eq!(karma(&world, KILLER), 44_000, "karma worked off by hunting");
+    assert_eq!(karma(&world, KILLER), 38_000, "karma worked off by hunting");
 }
 
 /// `setKarma` clamps at 0: redemption stops at clean.
@@ -606,8 +574,7 @@ fn the_xp_rate_does_not_make_redemption_cheaper() {
 // ---------------------------------------------------------------------------
 
 /// **The flag timers come from `PvPVsNormalTime`/`PvPVsPvPTime`, not from
-/// constants.** Both were hardcoded to the shipped 120 s / 60 s; an operator
-/// editing PVP.ini changed nothing.
+/// constants.**
 #[test]
 fn pvp_flag_durations_follow_the_config() {
     let (mut world, _db, _l) = cast_test_world();
@@ -626,7 +593,9 @@ fn pvp_flag_durations_follow_the_config() {
         "the clean-target flag lasts PvPVsNormalTime"
     );
 
-    // A flagged target shortens it to PvPVsPvPTime.
+    // A flagged target shortens it to PvPVsPvPTime, for somebody whose flag
+    // did not start with an attack on a clean player.
+    pvp::update_pvp_flag(&mut world, KILLER, 0);
     world
         .objects
         .get_component_mut::<PvpState>(&VICTIM)

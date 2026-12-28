@@ -72,6 +72,7 @@ mod boats_tests;
 mod boss_respawn_tests;
 mod boss_zone_tests;
 mod buff_instance_tests;
+mod buff_rules_tests;
 mod bypass_verb_case_tests;
 mod castle_court_magician_tests;
 mod cast_interruption_tests;
@@ -187,6 +188,7 @@ mod player_attackability_tests;
 mod premium_rates_tests;
 mod punishment_tests;
 mod pvp_kill_tests;
+mod pvp_rules_tests;
 mod queen_ant_tests;
 mod quest_config_tests;
 mod quests_tests;
@@ -1525,6 +1527,7 @@ fn test_buff() -> model::skill::active_buff::ActiveBuff {
         blocked_abnormals: Vec::new(),
         effects: Vec::new(),
         instance_id: 0,
+        landed_at_tick: 0,
     }
 }
 
@@ -1556,6 +1559,7 @@ fn pvp_flag(world: &mut World, oid: i32) {
         crate::model::components::combat::PvpState {
             flag: 1,
             expires_tick: u64::MAX,
+            ..Default::default()
         },
     );
 }
@@ -2306,6 +2310,7 @@ fn with_town_at(world: &mut World, loc_id: i32, respawn: (i32, i32, i32)) {
             loc_id,
             bbs: 0,
             respawn_points: vec![respawn],
+            chaotic_points: Vec::new(),
             tiles: vec![(20, 18)], // the tile containing (0,0)
         }]);
 }

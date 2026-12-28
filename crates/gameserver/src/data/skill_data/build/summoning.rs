@@ -51,6 +51,7 @@ pub(super) fn build(cx: &Cx<'_>) -> Option<Vec<skill::effects::SkillEffect>> {
                     life_time: cx.int_param("lifeTime", 0),
                     consume_item_id: cx.int_param("consumeItemId", 0),
                     consume_item_count: cx.int_param("consumeItemCount", 1) as i64,
+                    owner_exp_share: param("expMultiplier").unwrap_or(1.0),
                 }]
             }
         }

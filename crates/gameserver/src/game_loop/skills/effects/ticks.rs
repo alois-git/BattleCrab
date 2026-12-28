@@ -6,7 +6,7 @@ use super::buff_level;
 use super::buffs_snapshot;
 use super::dot_interval_ticks;
 use super::dot_tick_damage;
-use super::fear_action;
+use super::{FEAR_DISTANCE, run_from};
 use super::fear_can_start;
 use super::recompute_max_vitals;
 use super::recompute_npc_buffed_stats;
@@ -27,6 +27,7 @@ use crate::model::components::stats::Vitals;
 use crate::model::punishment::PunishmentType;
 use crate::model::skill::Skill;
 use crate::model::skill::active_buff::ActiveBuff;
+use crate::model::components::combat::FearSource;
 use crate::model::skill::effects::SkillEffect;
 use crate::network::server_packets;
 use crate::scheduler::ScheduledTask;
@@ -117,15 +118,15 @@ pub(crate) fn handle_dam_over_time_tick(
                 }
                 broadcast_vitals(world, target_oid);
             }
-            // `Fear.onActionTime` — keep running. Java passes `null` for the
-            // effector here (not the caster it had at `onStart`), so every
-            // repeat steers by the victim's current heading: they keep going
-            // the way the first shove threw them instead of being re-aimed
-            // away from a caster who may be dead, gone or long out of range.
+            // Keep running away from where the caster stood.
             SkillEffect::Fear { ticks } if *ticks > 0 => {
                 interval = dot_interval_ticks(*ticks, ratio_ms);
                 if fear_can_start(world, target_oid) {
-                    fear_action(world, None, target_oid);
+                    let source = world
+                        .objects
+                        .get_component::<FearSource>(&target_oid)
+                        .map(|source| (source.x, source.y));
+                    run_from(world, source, target_oid, FEAR_DISTANCE);
                 }
             }
             // `ChameleonRest.onActionTime` — Relax's stand-up and out-of-MP
@@ -445,16 +446,6 @@ fn handle_buff_expire_inner(world: &mut World, player_object_id: i32, skill_id: 
         set_collision_grown(world, player_object_id, false);
     }
 
-    // `Distrust.onExit` — the monster gets its own AI back.
-    if world
-        .data
-        .skill_data
-        .get(skill_id, expiring_level)
-        .is_some_and(|s| s.effects.iter().any(|e| matches!(e, SkillEffect::Distrust)))
-    {
-        super::ct0::distrust_exit(world, player_object_id);
-    }
-
     // `ResurrectionSpecial.onExit` — the auto-resurrect. The buff does nothing
     // while it is up; what fires it is being *stripped*, which is what death
     // does.
@@ -650,7 +641,7 @@ fn handle_buff_expire_inner(world: &mut World, player_object_id: i32, skill_id: 
     // `FakeDeath.onExit` — stand back up. Read the flag off the *expiring buff*
     // (not the skill template) so this fires only for fake death, and keeps
     // working for a buff whose skill row is no longer loadable — the same
-    // source `Fear`'s own `onExit` and `break_fake_death_on_damage` use.
+    // source `Fear`'s own `onExit` and `break_fake_death_on_hit` use.
     let was_fake_dead = is_effect(
         world,
         player_object_id,

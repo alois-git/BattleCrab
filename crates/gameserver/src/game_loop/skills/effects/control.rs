@@ -7,9 +7,12 @@ use crate::game_loop::net::broadcast;
 use crate::game_loop::npc::ai::force_attack_target;
 use crate::game_loop::space::position;
 use crate::game_loop::space::position::maybe_position;
+use crate::game_loop::time::TICKS_PER_SECOND;
 use crate::game_loop::{helpers, npc};
+use crate::model::components::skills::Buffs;
 use crate::model::formulas;
 use crate::model::skill::Skill;
+use crate::model::skill::active_buff::ActiveBuff;
 use crate::network::server_packets;
 use crate::world::World;
 
@@ -39,28 +42,37 @@ pub(crate) fn confuse_chance_passes(
     )
 }
 
-/// Java's `forEachVisibleObject(effected, Creature.class, …)` plus each
-/// handler's own exclusions, then `targetList.get(Rnd.get(size))`.
-///
-/// `Confuse` excludes only the victim themselves (which the query already
-/// does). `RandomizeHate` additionally excludes the caster and any attackable
-/// **of the victim's own faction** — "aggro cannot be transfered to a mob of
-/// the same faction" — which `exclude_caster_and_clan` selects.
+/// Whom a confused creature turns on: anybody within 500 units, as on C4. CT_0
+/// takes anybody it can see.
+pub(crate) fn confusion_victim(world: &mut World, confused_oid: i32) -> Option<i32> {
+    const CONFUSION_RANGE: f64 = 500.0;
+    let mut candidates =
+        crate::game_loop::space::visibility::visible_creatures(world, confused_oid);
+    candidates
+        .retain(|&oid| crate::geo::distance::within_3d(world, confused_oid, oid, CONFUSION_RANGE));
+    pick_one(world, &candidates)
+}
+
+/// Whom `RandomizeHate` turns its victim on: anybody it sees but the caster and
+/// the mobs **of its own faction** — "aggro cannot be transfered to a mob of
+/// the same faction".
 pub(crate) fn random_bystander(
     world: &mut World,
     victim_oid: i32,
     caster_oid: i32,
-    exclude_caster_and_clan: bool,
 ) -> Option<i32> {
     let mut candidates = crate::game_loop::space::visibility::visible_creatures(world, victim_oid);
-    if exclude_caster_and_clan {
-        candidates.retain(|&oid| oid != caster_oid && !same_npc_faction(world, victim_oid, oid));
-    }
+    candidates.retain(|&oid| oid != caster_oid && !same_npc_faction(world, victim_oid, oid));
+    pick_one(world, &candidates)
+}
+
+fn pick_one(world: &World, candidates: &[i32]) -> Option<i32> {
     if candidates.is_empty() {
         return None;
     }
-    let idx = world.roll(candidates.len() as i32) as usize;
-    candidates.get(idx).copied()
+    candidates
+        .get(world.roll(candidates.len() as i32) as usize)
+        .copied()
 }
 
 /// Java `((Attackable) cha).isInMyClan(effectedMob)` — two NPCs sharing a clan
@@ -89,18 +101,16 @@ pub(crate) fn retarget_onto(world: &mut World, victim_oid: i32, new_target_oid: 
     }
 }
 
-/// `Creature.reduceCurrentHp`'s fake-death branch: any real damage taken while
-/// playing dead ends the act (`stopFakeDeath(true)` — note the `true`, which
-/// *removes the effect*, not just the pose). Finds whichever active buff
-/// carries the `FAKE_DEATH` flag and expires it, which routes through
-/// `handle_buff_expire` → [`stop_fake_death`] for the client-side stand-up.
-pub(crate) fn break_fake_death_on_damage(world: &mut World, object_id: i32) {
+/// How long a fake death withstands hits.
+const FAKE_DEATH_SAFE_TICKS: u64 = 3 * TICKS_PER_SECOND;
+
+/// A damaging hit makes a player who fakes death stand up, except during the
+/// first three seconds (official C4 `GotDamageBy`, 0x513970).
+pub(crate) fn break_fake_death_on_hit(world: &mut World, object_id: i32) {
     use crate::model::skill::effect_flag;
-    if crate::game_loop::abnormal::flags_of(world, object_id) & effect_flag::FAKE_DEATH == 0 {
-        return;
-    }
-    expire_buffs_where(world, object_id, |_, buff| {
+    expire_buffs_where(world, object_id, |world, buff| {
         buff.effect_flags & effect_flag::FAKE_DEATH != 0
+            && buff.is_older_than(FAKE_DEATH_SAFE_TICKS, world.tick)
     });
 }
 
@@ -128,8 +138,9 @@ pub(crate) fn stop_effects_on_damage(world: &mut World, object_id: i32) {
     });
 }
 
-/// How far one fear shove throws the victim — Java `Fear.FEAR_RANGE`.
-const FEAR_RANGE: f64 = 500.0;
+/// How far a feared victim runs at each beat, as on the official C4 server
+/// (`FearAction`, 0x4e56a0). CT_0 uses 500.
+pub(crate) const FEAR_DISTANCE: f64 = 400.0;
 
 /// `Fear.canStart` — who can be feared at all. Raid bosses are immune (the
 /// same `isRaid()` bail `Mute` has), and on the NPC side only the `Attackable`
@@ -171,18 +182,14 @@ pub(crate) fn fear_can_start(world: &World, target_oid: i32) -> bool {
         && t.race != Some(crate::enums::Race::SiegeWeapon as i32)
 }
 
-/// `Fear.fearAction` — one shove: pick a flight direction, project
-/// [`FEAR_RANGE`] units along it, clamp the destination to walkable geodata and
-/// walk there.
-///
-/// The direction is `Util.calculateAngleFrom(effector, effected)` on the first
-/// shove — the angle *from the caster to the victim*, so the victim runs
-/// directly away — and the victim's own heading (`convertHeadingToDegree`) on
-/// every later tick, which keeps them fleeing the way they were first thrown
-/// rather than re-deriving a bearing from a caster who may be dead or gone.
-/// Java's `toRadians(atan2-in-degrees)` round-trip collapses to the raw
-/// `atan2`, so the first case is computed directly in radians here.
-pub(crate) fn fear_action(world: &mut World, effector: Option<i32>, effected: i32) {
+/// Makes `effected` run `distance` units straight away from `source`, as far as
+/// the ground allows. Without a source it runs the way it is facing.
+pub(crate) fn run_from(
+    world: &mut World,
+    source: Option<(i32, i32)>,
+    effected: i32,
+    distance: f64,
+) {
     // `Creature.moveToLocation`'s own bail — a rooted or stunned victim can't
     // be driven anywhere, though the fear's timer keeps running.
     if crate::game_loop::abnormal::is_movement_disabled(world, effected)
@@ -202,13 +209,13 @@ pub(crate) fn fear_action(world: &mut World, effector: Option<i32>, effected: i3
     {
         return;
     }
-    let radians = match effector.and_then(|e| maybe_position(world, e)) {
-        Some(src) => ((pos.y - src.y) as f64).atan2((pos.x - src.x) as f64),
+    let radians = match source {
+        Some((x, y)) => ((pos.y - y) as f64).atan2((pos.x - x) as f64),
         // `Util.convertHeadingToDegree`: heading / 182.044444444, in degrees.
         None => (pos.heading as f64 / 182.044_444_444).to_radians(),
     };
-    let dest_x = (pos.x as f64 + FEAR_RANGE * radians.cos()) as i32;
-    let dest_y = (pos.y as f64 + FEAR_RANGE * radians.sin()) as i32;
+    let dest_x = (pos.x as f64 + distance * radians.cos()) as i32;
+    let dest_y = (pos.y as f64 + distance * radians.sin()) as i32;
     // Java projects at the victim's *own* z and lets geodata correct it.
     let (vx, vy, vz) = world
         .geo
@@ -258,8 +265,10 @@ pub(crate) fn fear_action(world: &mut World, effector: Option<i32>, effected: i3
 
 /// `Mute.onStart` — silencing someone also drops the cast they were already
 /// mid-way through, otherwise a mute landing during a cast would let that cast
-/// finish. **Raid bosses are immune** (Java's `effected.isRaid()` bail), which
-/// is what stops a single silence from neutering a raid.
+/// finish. As on C4, a silence stops only a running spell and a physical mute
+/// only a running physical skill. **Raid bosses are immune** (Java's
+/// `effected.isRaid()` bail), which is what stops a single silence from
+/// neutering a raid.
 ///
 /// Unlike a stun this does not touch movement — a silenced character walks
 /// normally.
@@ -275,16 +284,31 @@ pub(crate) fn apply_mute_interrupt(world: &mut World, target_oid: i32, skill: &S
     if is_raid {
         return;
     }
-    // Java's is `abortCast()` → `stopCasting(true)`, so the same
-    // `MagicSkillCanceled` applies here: a silenced caster's animation has to
-    // stop with the cast.
-    crate::game_loop::skills::cast::abort_all_skill_casters(world, target_oid);
+    if runs_a_silenced_skill(world, target_oid, skill.effect_flags()) {
+        crate::game_loop::skills::cast::abort_all_skill_casters(world, target_oid);
+    }
     // `startPhysicalAttackMuted()` is `abortAttack()` and nothing else, so the
     // swing in flight dies with a **physical** mute only. A plain silence
     // stops the cast and leaves the swing alone — Java's `Mute.onStart` never
     // calls `abortAttack`.
     if skill.effect_flags() & crate::model::skill::effect_flag::PHYSICAL_MUTED != 0 {
         crate::game_loop::combat::abort_attack(world, target_oid);
+    }
+}
+
+/// Whether the skill being cast is of a kind that these effect flags forbid. A
+/// static skill, such as a scroll, is never forbidden.
+fn runs_a_silenced_skill(world: &World, caster_oid: i32, flags: u32) -> bool {
+    use crate::model::skill::effect_flag;
+    let magic_type = world
+        .objects
+        .get_component::<crate::model::components::combat::Casting>(&caster_oid)
+        .and_then(|c| world.data.skill_data.get(c.0.skill_id, c.0.skill_level))
+        .map(|running| running.magic_type);
+    match magic_type {
+        None | Some(2) => false,
+        Some(1) => flags & effect_flag::MUTED != 0,
+        Some(_) => flags & effect_flag::PHYSICAL_MUTED != 0,
     }
 }
 
@@ -331,32 +355,8 @@ pub(crate) fn end_walk(world: &mut World, target_oid: i32) {
 /// swing already in flight never lands either — a stun arriving between a
 /// swing's start and its hit tick eats that hit.
 pub(crate) fn apply_block_actions_interrupt(world: &mut World, target_oid: i32) {
-    // ```java
-    // public void onStart(Creature effector, Creature effected, Skill skill, Item item)
-    // {
-    //     if ((effected == null) || effected.isRaid())
-    //     {
-    //         return;
-    //     }
-    //     …
-    //     effected.startParalyze();
-    //     effected.abortAllSkillCasters();
-    // }
-    // ```
-    //
-    // **A raid boss is never interrupted.** The buff still lands and its
-    // `BLOCK_ACTIONS` flag still counts — `onStart` is the only thing Java
-    // skips — so a stun on a raid still gates its *next* action while leaving
-    // the cast and the swing already in flight alone. That asymmetry is the
-    // point: without it a chain of stuns would cancel a boss's every cast, and
-    // the fight would be decided by stun uptime rather than by the encounter.
-    //
-    // `isRaid()` is the RaidBoss/GrandBoss subtree only — a raid *minion* is
-    // `isRaidMinion()`, a separate predicate Java does not consult here, so a
-    // minion is interrupted like any other monster.
-    if npc::is_raid_npc(world, target_oid) {
-        return;
-    }
+    // A stun that lands on a raid boss works fully, as on C4; the boss resists
+    // most of them. In CT_0 his cast and his swing go on.
     crate::game_loop::skills::cast::abort_all_skill_casters(world, target_oid);
     // `abortAttack()` — the swing already in flight is dropped too, so a stun
     // arriving between a swing's start and its hit tick eats that hit.
@@ -421,8 +421,7 @@ pub(crate) fn bluff(
 /// `ChangeWaitType(WT_START_FAKEDEATH)`.
 ///
 /// Java's `FAKE_DEATH_UNTARGET` block (clearing the fake-dead player off
-/// everyone else's target) is **False** on this dist's `Player.ini`, so it
-/// is deliberately not ported.
+/// everyone else's target) is off in CT_0's `Player.ini` and not ported.
 pub(crate) fn fake_death(world: &mut World, target_oid: i32) {
     // Players only — Java's `startFakeDeath` returns immediately for anything
     // else.
@@ -478,39 +477,35 @@ pub(crate) fn skill_turning(
     }
 }
 
-/// `Formulas.calcStunBreak` + `Creature.stopStunning` — a hit has a 1-in-14
-/// chance to shake off a stun (`BreakStun`, **True** on this dist and `false`
-/// in Java's own default, so the dist opts *into* it).
-///
-/// Java's removal is narrower than "every BLOCK_ACTIONS effect": it takes the
-/// ones whose `AbnormalType` is `STUN`, and only while
-/// `info.getTime() <= info.getSkill().getAbnormalTime()` — the guard that
-/// spares a stun whose duration was doubled by skill mastery until it has
-/// burned back down to the normal length. The port models no such doubling, so
-/// that second half is always true here; it is written down rather than
-/// silently dropped, because it becomes load-bearing the moment mastery
-/// durations land.
-///
-/// Sleep and paralyze also carry `BLOCK_ACTIONS` and are deliberately **not**
-/// removed — only `STUN` is, which is why this filters on the abnormal type
-/// rather than the flag.
-pub(crate) fn try_break_stun(world: &mut World, object_id: i32) {
+const STUN_BREAK_PERCENT: i32 = 14;
+const STUN_BREAK_PERCENT_BETWEEN_PLAYERS: i32 = 35;
+
+/// A hit can free its victim from a stun, except during the first second. The
+/// chances are those of the official C4 server (`GotDamageBy`, 0x513970); CT_0
+/// has 10 % for every hit. Sleep and paralysis are not concerned.
+pub(crate) fn try_break_stun(world: &mut World, attacker: i32, target: i32) {
     if !world.cfg.character.alt_game_stun_break {
         return;
     }
-    if crate::game_loop::abnormal::flags_of(world, object_id)
-        & crate::model::skill::effect_flag::BLOCK_ACTIONS
-        == 0
-    {
-        return;
-    }
-    // `Rnd.get(14) == 0`.
-    if world.roll(14) != 0 {
-        return;
-    }
-    expire_buffs_where(world, object_id, |_, buff| {
-        buff.abnormal_type.eq_ignore_ascii_case("STUN")
+    let is_stun = |buff: &ActiveBuff| buff.abnormal_type.eq_ignore_ascii_case("STUN");
+    let has_breakable_stun = world.objects.get_component::<Buffs>(&target).is_some_and(|buffs| {
+        buffs
+            .0
+            .iter()
+            .any(|buff| is_stun(buff) && buff.is_older_than(TICKS_PER_SECOND, world.tick))
     });
+    if !has_breakable_stun {
+        return;
+    }
+    let is_player = |oid: i32| world.objects.has_component::<crate::model::Player>(&oid);
+    let chance_percent = if is_player(attacker) && is_player(target) {
+        STUN_BREAK_PERCENT_BETWEEN_PLAYERS
+    } else {
+        STUN_BREAK_PERCENT
+    };
+    if world.roll(100) < chance_percent {
+        expire_buffs_where(world, target, |_, buff| is_stun(buff));
+    }
 }
 
 /// The shared tail of `KnockBack.knockBack` and `Blink.instant`:

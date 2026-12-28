@@ -25,7 +25,7 @@ pub(crate) fn randomize_hate(
     // The exclusions are wider here than for `Confuse`: never the caster, and
     // never a same-faction attackable ("aggro cannot be transfered to a mob of
     // the same faction").
-    let Some(victim) = random_bystander(world, target_oid, caster_oid, true) else {
+    let Some(victim) = random_bystander(world, target_oid, caster_oid) else {
         return;
     };
     if let Some(aggro) = world

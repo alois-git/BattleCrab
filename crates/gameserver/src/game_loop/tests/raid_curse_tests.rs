@@ -252,7 +252,7 @@ fn a_strong_servitor_that_casts_near_the_fight_is_silenced() {
     });
 
     crate::game_loop::servitor::summon_use_skill(
-        &mut world, PLAYER, SERVITOR, BUFF, 1, None,
+        &mut world, PLAYER, SERVITOR, BUFF, 1, None, false,
     );
     assert!(has_buff(&world, SERVITOR, RAID_CURSE));
     assert!(!has_buff(&world, PLAYER, RAID_CURSE));

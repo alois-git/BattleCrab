@@ -754,7 +754,7 @@ pub(crate) fn port_to_arena(world: &mut World, leader: i32, arena: usize) {
     };
     let members = crate::game_loop::party::party_members(world, leader).unwrap_or_default();
     for member in members {
-        crate::game_loop::skills::effects::dispel_all(world, member);
+        crate::game_loop::skills::effects::remove_all_effects(world, member);
         crate::game_loop::servitor::unsummon_servitor(world, member);
         if let Some(r) = state_mut(world) {
             r.players_on_arena.push(member);

@@ -85,16 +85,12 @@ pub(crate) fn element_seed_count(world: &World, oid: i32, element: Option<Elemen
 }
 
 /// `CpDamPercent.instant` — Wrath (320) / Touch of Death (342): take `power`
-/// percent of the victim's **current** CP. Players only; a feigned death is
-/// broken first (`FAKE_DEATH_DAMAGE_STAND`), and the hit can break a cast
+/// percent of the victim's **current** CP. Players only; the hit can break a cast
 /// (`Formulas.calcAtkBreak`; a player is never `isRaid`).
 pub(crate) fn cp_dam_percent(world: &mut World, target_oid: i32, power: f64) {
     let Some(pv) = world.objects.get_component::<PlayerVitals>(&target_oid).copied() else {
         return;
     };
-    if world.cfg.character.fake_death_damage_stand {
-        super::break_fake_death_on_damage(world, target_oid);
-    }
     let damage = ((pv.cur_cp * power) / 100.0).trunc();
     let casting = world
         .objects
@@ -154,29 +150,84 @@ pub(crate) fn mp_by_level(world: &mut World, caster_oid: i32, power: f64) {
     super::damage::broadcast_vitals(world, caster_oid);
 }
 
-/// `RunAway.instant` — Banish Undead (405), Banish Seraph (450), Mass Fear
-/// (1381), Turn Undead (1400): an attackable NPC rolls `Rnd.get(100) > power`
-/// to stay put; otherwise it drops an abortable cast and makes one 500-unit
-/// flight straight away from the caster (`fearAction`, the same shove `Fear`
-/// uses). One shot — no timer, no flag.
-pub(crate) fn run_away(world: &mut World, caster_oid: i32, target_oid: i32, power: i32) {
-    let attackable =
+/// Turns a duration of the skill data into the tick at which it is over.
+fn tick_after(world: &World, seconds: i32) -> u64 {
+    world.tick + seconds.max(0) as u64 * crate::game_loop::time::TICKS_PER_SECOND
+}
+
+/// A monster that runs from `from_oid` and does nothing else.
+#[derive(Component, Debug, Clone, Copy)]
+pub(crate) struct RunningAway {
+    from_oid: i32,
+    until_tick: u64,
+}
+
+/// `RunAway` — Banish Undead (405), Banish Seraph (450), Mass Fear (1381), Turn
+/// Undead (1400) and the fear skills (65, 1092, 1169): the monster drops its
+/// cast and runs from the caster for some seconds (aCis `IRunAway`; CT_0 makes
+/// it run once). The roll is the one of C4 (0x7ae4a0), and a failure is told.
+pub(crate) fn run_away(
+    world: &mut World,
+    caster_oid: i32,
+    target_oid: i32,
+    skill: &Skill,
+    chance: i32,
+    seconds: i32,
+) {
+    let is_monster =
         npc::npc_template(world, target_oid).is_some_and(|t| t.is_attackable_class());
-    if !attackable {
+    if !is_monster
+        || helpers::is_dead(world, target_oid)
+        || !super::control::fear_can_start(world, target_oid)
+    {
         return;
     }
-    if world.roll(100) > power {
+    if !super::control::confuse_chance_passes(world, caster_oid, target_oid, skill, chance) {
+        helpers::send_sm_bare_to_player(world, caster_oid, sm_ids::YOUR_FEAR_SPELL_FAILED);
         return;
     }
     crate::game_loop::skills::cast::abort_cast(world, target_oid);
-    super::control::fear_action(world, Some(caster_oid), target_oid);
+    let until_tick = tick_after(world, seconds);
+    world.objects.add_components(
+        &target_oid,
+        RunningAway { from_oid: caster_oid, until_tick },
+    );
+    run_from_the_caster(world, target_oid, caster_oid);
 }
 
-/// The monster a `Distrust` debuff points its victim at (CT_0 `DistrustAI`'s
-/// `_forcedTarget`). While it is present the NPC's attack think ignores its
-/// hate list and goes for this target only.
+fn run_from_the_caster(world: &mut World, target_oid: i32, caster_oid: i32) {
+    let source = crate::game_loop::space::position::maybe_position(world, caster_oid)
+        .map(|at| (at.x, at.y));
+    super::control::run_from(world, source, target_oid, super::FEAR_DISTANCE);
+}
+
+/// Sends a monster that runs away on its next stretch. False once its time is
+/// over: then its own AI has it back.
+pub(crate) fn keeps_running_away(world: &mut World, npc_oid: i32) -> bool {
+    let Some(flight) = world.objects.get_component::<RunningAway>(&npc_oid).copied() else {
+        return false;
+    };
+    if world.tick >= flight.until_tick {
+        world.objects.remove_component::<RunningAway>(&npc_oid);
+        return false;
+    }
+    if !world
+        .objects
+        .has_component::<crate::model::components::space::Movement>(&npc_oid)
+    {
+        run_from_the_caster(world, npc_oid, flight.from_oid);
+    }
+    true
+}
+
+/// The monster that Curse Discord points its victim at (CT_0 `DistrustAI`'s
+/// `_forcedTarget`). Until its time is over the victim's attack think ignores
+/// its hate list and goes for this target only.
 #[derive(Component, Debug, Clone, Copy)]
-pub(crate) struct DistrustTarget(pub i32);
+pub(crate) struct DistrustTarget {
+    pub(crate) target_oid: i32,
+    pub(crate) until_tick: u64,
+}
 
 /// Java's `!effected.isMonster() || effected instanceof Chest || isRaid() ||
 /// isRaidMinion()` exclusions, shared by the victim and the new target.
@@ -233,13 +284,23 @@ pub(crate) fn tell_clan_that_the_gate_is_open(world: &World, gate_opener_oid: i3
     }
 }
 
-/// `Distrust.onStart` — Curse Discord (1163), once the debuff has landed: a
-/// living, non-chest, non-raid monster turns on a random other such monster
-/// within 1100 (`World.getRandomVisibleObjectInRange`). Anything else answers
-/// `INVALID_TARGET` to the caster; no candidate in range is silent.
-pub(crate) fn distrust_start(world: &mut World, caster_oid: i32, target_oid: i32) {
+/// `Distrust` — Curse Discord (1163): a living, non-chest, non-raid monster
+/// turns on a random other such monster within 1100
+/// (`World.getRandomVisibleObjectInRange`). Anything else answers
+/// `INVALID_TARGET` to the caster; a failed roll or no candidate is silent.
+pub(crate) fn distrust(
+    world: &mut World,
+    caster_oid: i32,
+    target_oid: i32,
+    skill: &Skill,
+    chance: i32,
+    seconds: i32,
+) {
     if helpers::is_dead(world, target_oid) || !distrustable(world, target_oid) {
         helpers::send_sm_bare_to_player(world, caster_oid, sm_ids::INVALID_TARGET);
+        return;
+    }
+    if !super::control::confuse_chance_passes(world, caster_oid, target_oid, skill, chance) {
         return;
     }
     let Some(origin) = crate::game_loop::space::position::maybe_position(world, target_oid) else {
@@ -261,7 +322,10 @@ pub(crate) fn distrust_start(world: &mut World, caster_oid: i32, target_oid: i32
         return;
     }
     let pick = candidates[world.roll(candidates.len() as i32) as usize];
-    world.objects.add_components(&target_oid, DistrustTarget(pick));
+    let until_tick = tick_after(world, seconds);
+    world
+        .objects
+        .add_components(&target_oid, DistrustTarget { target_oid: pick, until_tick });
     crate::game_loop::npc::ai::force_attack_target(world, target_oid, pick);
     helpers::send_sm_bare_to_player(
         world,
@@ -270,16 +334,20 @@ pub(crate) fn distrust_start(world: &mut World, caster_oid: i32, target_oid: i32
     );
 }
 
-/// `Distrust.onExit` — a fresh `AttackableAI`: no forced target, no target,
-/// back to active. The hate the forced attack built up goes with it.
-pub(crate) fn distrust_exit(world: &mut World, target_oid: i32) {
-    let Some(DistrustTarget(forced)) = world
+/// Ends a Curse Discord whose time is over, as `Distrust.onExit` does: no forced
+/// target, no target, back to active. The hate the forced attack built up goes
+/// with it.
+pub(crate) fn end_distrust_when_over(world: &mut World, target_oid: i32) {
+    let Some(DistrustTarget { target_oid: forced, until_tick }) = world
         .objects
         .get_component::<DistrustTarget>(&target_oid)
         .copied()
     else {
         return;
     };
+    if world.tick < until_tick {
+        return;
+    }
     world.objects.remove_component::<DistrustTarget>(&target_oid);
     if helpers::is_dead(world, target_oid) {
         return;

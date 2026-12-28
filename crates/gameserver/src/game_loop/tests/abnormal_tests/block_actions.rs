@@ -456,71 +456,59 @@ fn raid_bosses_ignore_the_mute_interrupt() {
     );
 }
 
-/// The same `isRaid()` bail, on the **stun** side — `BlockActions.onStart`:
-///
-/// ```java
-/// public void onStart(Creature effector, Creature effected, Skill skill, Item item)
-/// {
-///     if ((effected == null) || effected.isRaid()) return;
-///     …
-///     effected.startParalyze();
-///     effected.abortAllSkillCasters();
-/// }
-/// ```
-///
-/// The buff still lands and its `BLOCK_ACTIONS` flag still counts — `onStart`
-/// is the only thing Java skips — so a stun on a raid gates its *next* action
-/// while leaving the cast and the swing already in flight alone. Without the
-/// bail, a chain of stuns cancels a boss's every cast and the fight is decided
-/// by stun uptime.
+/// A stun that lands on a raid boss stops him like any monster (C4). In CT_0
+/// his cast and his swing go on.
 #[test]
-fn raid_bosses_ignore_the_stun_interrupt() {
+fn a_stun_stops_a_raid_boss_too() {
     use crate::model::components::space::Movement;
 
     let (mut world, _db, _l) = cc2_world();
     let _out = ingame_caster(&mut world, CID, CASTER, 0, 0);
-
     register_npc_hp(&mut world, 20051, "RaidBoss", 40, 5000.0);
-    let mut plain = crate::data::npc_data::default_template(20052);
-    plain.level = 40;
-    plain.base_hp_max = 5000.0;
-    world.data.npc_data.insert_for_test(plain);
-
-    // Object ids must be in the **NPC** range: `is_npc_oid` is a range test,
-    // and a player-range id would route the buff down the player branch.
     let raid = NPC_OID;
-    let mob = NPC_OID + 1;
     add_test_npc(&mut world, raid, 20051, "RaidBoss", 40, 100, 0, 0);
-    add_test_npc(&mut world, mob, 20052, "Monster", 40, 200, 0, 0);
-    assert!(
-        world.data.npc_data.get(20051).is_some_and(|t| t.is_raid())
-            && !world.data.npc_data.get(20052).is_some_and(|t| t.is_raid()),
-        "the fixture has to straddle `isRaid()` for this to mean anything"
+    assert!(world.data.npc_data.get(20051).is_some_and(|t| t.is_raid()));
+    world.objects.add_components(
+        &raid,
+        Movement(crate::model::movement::MoveData::new((0, 0, 0), (500, 0, 0), 500.0, world.tick)),
     );
 
-    // `startParalyze()`'s visible half here is that the victim is frozen where
-    // it stands — the `Movement` component is dropped.
-    let stun_and_check_frozen = |world: &mut World, oid: i32| -> bool {
-        world.objects.add_components(
-            &oid,
-            Movement(crate::model::movement::MoveData::new((0, 0, 0), (500, 0, 0), 500.0, world.tick)),
-        );
-        land(world, STUN_ID, oid);
-        assert!(
-            abnormal::flags_of(world, oid) & effect_flag::BLOCK_ACTIONS != 0,
-            "the flag lands either way — only `onStart` is skipped"
-        );
-        !world.objects.has_component::<Movement>(&oid)
-    };
+    land(&mut world, STUN_ID, raid);
 
-    assert!(
-        stun_and_check_frozen(&mut world, mob),
-        "an ordinary monster is frozen by the stun"
-    );
-    assert!(
-        !stun_and_check_frozen(&mut world, raid),
-        "a raid boss keeps moving — Java returns before `startParalyze()`"
-    );
+    assert!(abnormal::flags_of(&world, raid) & effect_flag::BLOCK_ACTIONS != 0);
+    assert!(!world.objects.has_component::<Movement>(&raid), "he stops where he stands");
+}
+
+/// As on C4 a silence stops only a running spell, and a physical mute only a
+/// running physical skill.
+#[test]
+fn a_mute_stops_only_the_kind_of_skill_it_forbids() {
+    const MAGIC: i32 = 1;
+    const PHYSICAL: i32 = 0;
+    for (magic_type, mute, is_stopped) in [
+        (MAGIC, MUTE_ID, true),
+        (MAGIC, PMUTE_ID, false),
+        (PHYSICAL, MUTE_ID, false),
+        (PHYSICAL, PMUTE_ID, true),
+    ] {
+        let (mut world, _db, _l) = cc2_world();
+        let _out = ingame_caster(&mut world, CID, CASTER, 0, 0);
+        let running = Skill {
+            magic_type,
+            ..skill_by_id(&world, 91, 1).unwrap()
+        };
+        world.data.skill_data.insert_for_test(running);
+        use_magic(&mut world, CID, CASTER, 91, false, false);
+        assert!(world.objects.has_component::<Casting>(&CASTER));
+
+        land(&mut world, mute, CASTER);
+
+        assert_eq!(
+            !world.objects.has_component::<Casting>(&CASTER),
+            is_stopped,
+            "magic type {magic_type}, mute {mute}"
+        );
+    }
 }
 
 const ATKMUTE_ID: i32 = 9323;
@@ -603,51 +591,36 @@ fn bluff_turns_the_target_but_not_a_raid_boss() {
     );
 }
 
-/// The port had no stun break at all, so a stunned player stayed stunned for
-/// the full duration however hard they were hit. `BreakStun` ships **True**
-/// (Java's own default is `false`), which makes the omission live.
-///
-/// The roll is pinned through `forced_rolls` rather than sampled: at 1-in-14 a
-/// statistical assertion is flaky about 7 % of the time, which is exactly the
-/// failure the first version of this test produced.
+/// A hit frees a stunned player with a chance of 35 % when a player strikes and
+/// 14 % otherwise, but never during the first second.
 #[test]
-fn a_hit_can_break_a_stun_but_only_on_the_one_in_fourteen_roll() {
-    use crate::game_loop::skills::effects::try_break_stun;
+fn a_hit_can_break_a_stun_after_one_second() {
     use crate::model::skill::effect_flag;
+    const ONE_SECOND: u64 = 10;
+    const MONSTER: i32 = NPC_OID;
 
-    let (mut world, _db, _l) = cc_world();
-    let _caster = ingame_caster(&mut world, CID, 3001, 0, 0);
-    let _victim = ingame_caster(&mut world, VICTIM_CID, 3002, 40, 0);
+    let is_free_after_a_hit = |attacker: i32, ticks_after_landing: u64, roll: i32| {
+        let (mut world, _db, _l) = cc_world();
+        let _caster = ingame_caster(&mut world, CID, 3001, 0, 0);
+        let _victim = ingame_caster(&mut world, VICTIM_CID, 3002, 40, 0);
+        add_test_npc(&mut world, MONSTER, 40001, "Monster", 5, 60, 0, 0);
+        let skill = world.data.skill_data.get(STUN_ID, 1).expect("stun").clone();
+        effects::apply_skill_effects(&mut world, 3001, 3002, &skill);
+        let is_stunned =
+            |world: &World| abnormal::flags_of(world, 3002) & effect_flag::BLOCK_ACTIONS != 0;
+        assert!(is_stunned(&world));
 
-    let stunned = |w: &World| abnormal::flags_of(w, 3002) & effect_flag::BLOCK_ACTIONS != 0;
-    let stun = |w: &mut World| {
-        let skill = w.data.skill_data.get(STUN_ID, 1).expect("stun").clone();
-        effects::apply_skill_effects(w, 3001, 3002, &skill);
-        assert!(stunned(w), "the victim is stunned to begin with");
+        world.tick += ticks_after_landing;
+        world.force_rolls([roll; 5]);
+        combat::apply_physical_damage(&mut world, attacker, 3002, 1.0, false, false);
+        !is_stunned(&world)
     };
 
-    // A losing roll (`Rnd.get(14) != 0`) leaves the stun in place.
-    stun(&mut world);
-    world.force_roll(1);
-    try_break_stun(&mut world, 3002);
-    assert!(stunned(&world), "a non-zero roll does not free the victim");
-
-    // The winning roll does.
-    world.force_roll(0);
-    try_break_stun(&mut world, 3002);
-    assert!(!stunned(&world), "`Rnd.get(14) == 0` shakes the stun off");
-
-    // With the key off, even the winning roll is never reached.
-    world.cfg.character.alt_game_stun_break = false;
-    stun(&mut world);
-    world.force_roll(0);
-    try_break_stun(&mut world, 3002);
-    assert!(stunned(&world), "BreakStun=False leaves the stun alone");
-    assert_eq!(
-        world.forced_rolls_len(),
-        1,
-        "…and does not even consume the roll, because the key is checked first"
-    );
+    assert!(is_free_after_a_hit(3001, ONE_SECOND, 34));
+    assert!(!is_free_after_a_hit(3001, ONE_SECOND, 35));
+    assert!(!is_free_after_a_hit(3001, ONE_SECOND - 1, 0));
+    assert!(is_free_after_a_hit(MONSTER, ONE_SECOND, 13));
+    assert!(!is_free_after_a_hit(MONSTER, ONE_SECOND, 14));
 }
 
 /// Only `STUN` is shaken off. Sleep and paralyze carry the same
@@ -681,9 +654,10 @@ fn breaking_a_stun_leaves_other_block_actions_debuffs_alone() {
 
     // Force the *winning* roll every time: even then the sleep must survive,
     // because the filter is the abnormal type and not the flag.
+    world.tick += 20;
     for _ in 0..20 {
         world.force_roll(0);
-        try_break_stun(&mut world, 3002);
+        try_break_stun(&mut world, 3001, 3002);
     }
     assert!(
         abnormal::flags_of(&world, 3002) & effect_flag::BLOCK_ACTIONS != 0,
@@ -740,6 +714,7 @@ fn a_hit_can_free_a_monster_from_stun_but_a_dot_tick_cannot() {
     add_test_npc(&mut world, NPC_OID, 20001, "Monster", 5, 40, 0, 0);
     land(&mut world, STUN_ID, NPC_OID);
     assert!(abnormal::is_blocked_from_actions(&world, NPC_OID));
+    world.tick += 10;
 
     world.force_roll(0);
     combat::apply_physical_damage(&mut world, CASTER, NPC_OID, 1.0, true, false);
@@ -749,7 +724,7 @@ fn a_hit_can_free_a_monster_from_stun_but_a_dot_tick_cannot() {
         "a poison tick frees nobody"
     );
 
-    world.force_roll(1);
+    world.force_roll(14);
     combat::apply_physical_damage(&mut world, CASTER, NPC_OID, 1.0, false, false);
     world.clear_forced_rolls();
     assert!(
@@ -757,7 +732,7 @@ fn a_hit_can_free_a_monster_from_stun_but_a_dot_tick_cannot() {
         "a losing roll keeps the stun"
     );
 
-    world.force_roll(0);
+    world.force_roll(13);
     combat::apply_physical_damage(&mut world, CASTER, NPC_OID, 1.0, false, false);
     world.clear_forced_rolls();
     assert!(!abnormal::is_blocked_from_actions(&world, NPC_OID));

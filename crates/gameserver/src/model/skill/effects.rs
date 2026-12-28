@@ -473,6 +473,9 @@ pub enum SkillEffect {
         life_time: i32,
         consume_item_id: i32,
         consume_item_count: i64,
+        /// `expMultiplier`: the share of the exp and SP left to the owner
+        /// while the servitor is out (0.7 = 70 %).
+        owner_exp_share: f64,
     },
     /// `handlers/effecthandlers/SummonPet.java` — bring out the pet bound to
     /// the collar the player just used. Carries no params: the collar arrives
@@ -512,10 +515,13 @@ pub enum SkillEffect {
     StaticDamage {
         power: f64,
     },
-    /// CT_0 `Distrust.java` — Curse Discord (1163): once the debuff lands, a
-    /// monster turns on another random monster within 1100 for the buff's
-    /// life (CT_0 `DistrustAI`), and goes back to its own AI when it ends.
-    Distrust,
+    /// Curse Discord (1163): a monster turns on another random monster within
+    /// 1100 for some seconds and then goes back to its own AI. As on C4 it has
+    /// its own roll against the level and the INT of the monster.
+    Distrust {
+        chance: i32,
+        seconds: i32,
+    },
     /// CT_0 `ElementSeed.java` — Seed of Fire/Water/Wind (1285–1287): one
     /// seed of `element` on the effected player, read back by `OpElementSeed`.
     ElementSeed {
@@ -531,10 +537,12 @@ pub enum SkillEffect {
     MpByLevel {
         power: f64,
     },
-    /// CT_0 `RunAway.java` — an attackable NPC flees 500 units from the caster
-    /// unless `Rnd.get(100) > power` (the Banish/Turn Undead line, Mass Fear).
+    /// A monster runs away from the caster for some seconds (the Banish and
+    /// Turn Undead line, Mass Fear, and next to the debuff of the fear skills).
+    /// It has its own roll against the level and the INT of the monster.
     RunAway {
-        power: i32,
+        chance: i32,
+        seconds: i32,
     },
     /// `handlers/effecthandlers/RandomizeHate.java` — move the caster's hate
     /// onto a random bystander (Confusion 2, Switch 12). Confusion carries only
@@ -558,13 +566,8 @@ pub enum SkillEffect {
     /// Undead 405, Banish Seraph 450, Fear 1092, Curse Fear 1169, Word of Fear
     /// 1272, Mass Curse Fear 1381, Turn Undead 1400).
     ///
-    /// Periodic: `onStart` shoves the victim 500 units directly away from the
-    /// caster, then every tick repeats the shove along the victim's *current
-    /// heading*, so they keep running in the direction they were first thrown.
-    /// `ticks` is Java's hard-coded `getTicks() == 5` — a `Fear` element in
-    /// this dist carries no params at all — kept as a field so the effect
-    /// shares the DoT tick chain's cadence arithmetic rather than hard-coding
-    /// an interval of its own.
+    /// The victim runs away from where the caster stood, once when the fear
+    /// lands and again every `ticks`.
     Fear {
         ticks: i32,
     },

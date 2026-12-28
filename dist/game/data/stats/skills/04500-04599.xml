@@ -2210,7 +2210,7 @@
 			<value level="1">1</value>
 			<value level="2">2</value>
 		</abnormalLevel>
-		<abnormalTime>300</abnormalTime>
+		<abnormalTime>120</abnormalTime>
 		<abnormalType>ATTACK_TIME_DOWN</abnormalType>
 		<affectRange>900</affectRange>
 		<effectPoint>100</effectPoint>
@@ -2313,7 +2313,20 @@
 			<value level="11">3</value>
 			<value level="12">3</value>
 		</abnormalLevel>
-		<abnormalTime>30</abnormalTime>
+		<abnormalTime>
+			<value level="1">5</value>
+			<value level="2">10</value>
+			<value level="3">10</value>
+			<value level="4">15</value>
+			<value level="5">15</value>
+			<value level="6">15</value>
+			<value level="7">15</value>
+			<value level="8">15</value>
+			<value level="9">15</value>
+			<value level="10">15</value>
+			<value level="11">15</value>
+			<value level="12">15</value>
+		</abnormalTime>
 		<abnormalType>HIT_DOWN</abnormalType>
 		<activateRate>40</activateRate>
 		<basicProperty>WIT</basicProperty>
@@ -2548,7 +2561,20 @@
 			<value level="11">3</value>
 			<value level="12">3</value>
 		</abnormalLevel>
-		<abnormalTime>30</abnormalTime>
+		<abnormalTime>
+			<value level="1">5</value>
+			<value level="2">10</value>
+			<value level="3">10</value>
+			<value level="4">15</value>
+			<value level="5">15</value>
+			<value level="6">15</value>
+			<value level="7">15</value>
+			<value level="8">15</value>
+			<value level="9">15</value>
+			<value level="10">15</value>
+			<value level="11">15</value>
+			<value level="12">15</value>
+		</abnormalTime>
 		<abnormalType>PA_DOWN</abnormalType>
 		<activateRate>80</activateRate>
 		<basicProperty>WIT</basicProperty>
@@ -2944,7 +2970,7 @@
 			<value level="2">2</value>
 			<value level="3">3</value>
 		</abnormalLevel>
-		<abnormalTime>300</abnormalTime>
+		<abnormalTime>120</abnormalTime>
 		<abnormalType>MULTI_BUFF</abnormalType>
 		<abnormalVisualEffect>BIG_BODY</abnormalVisualEffect>
 		<affectRange>900</affectRange>
@@ -3065,7 +3091,20 @@
 			<value level="11">3</value>
 			<value level="12">3</value>
 		</abnormalLevel>
-		<abnormalTime>30</abnormalTime>
+		<abnormalTime>
+			<value level="1">5</value>
+			<value level="2">10</value>
+			<value level="3">10</value>
+			<value level="4">15</value>
+			<value level="5">15</value>
+			<value level="6">15</value>
+			<value level="7">15</value>
+			<value level="8">15</value>
+			<value level="9">15</value>
+			<value level="10">15</value>
+			<value level="11">15</value>
+			<value level="12">15</value>
+		</abnormalTime>
 		<abnormalType>AVOID_DOWN</abnormalType>
 		<activateRate>80</activateRate>
 		<basicProperty>WIT</basicProperty>
@@ -3170,7 +3209,20 @@
 			<value level="11">3</value>
 			<value level="12">3</value>
 		</abnormalLevel>
-		<abnormalTime>30</abnormalTime>
+		<abnormalTime>
+			<value level="1">5</value>
+			<value level="2">10</value>
+			<value level="3">10</value>
+			<value level="4">15</value>
+			<value level="5">15</value>
+			<value level="6">15</value>
+			<value level="7">15</value>
+			<value level="8">15</value>
+			<value level="9">15</value>
+			<value level="10">15</value>
+			<value level="11">15</value>
+			<value level="12">15</value>
+		</abnormalTime>
 		<abnormalType>PA_DOWN</abnormalType>
 		<activateRate>40</activateRate>
 		<basicProperty>WIT</basicProperty>
@@ -3253,7 +3305,7 @@
 			<value level="1">1</value>
 			<value level="2">2</value>
 		</abnormalLevel>
-		<abnormalTime>300</abnormalTime>
+		<abnormalTime>120</abnormalTime>
 		<abnormalType>MULTI_BUFF</abnormalType>
 		<affectRange>900</affectRange>
 		<effectPoint>100</effectPoint>
@@ -3674,7 +3726,20 @@
 			<value level="11">3</value>
 			<value level="12">3</value>
 		</abnormalLevel>
-		<abnormalTime>30</abnormalTime>
+		<abnormalTime>
+			<value level="1">5</value>
+			<value level="2">10</value>
+			<value level="3">10</value>
+			<value level="4">15</value>
+			<value level="5">15</value>
+			<value level="6">15</value>
+			<value level="7">15</value>
+			<value level="8">15</value>
+			<value level="9">15</value>
+			<value level="10">15</value>
+			<value level="11">15</value>
+			<value level="12">15</value>
+		</abnormalTime>
 		<abnormalType>PD_DOWN</abnormalType>
 		<activateRate>80</activateRate>
 		<basicProperty>WIT</basicProperty>
@@ -3779,7 +3844,20 @@
 			<value level="11">3</value>
 			<value level="12">3</value>
 		</abnormalLevel>
-		<abnormalTime>30</abnormalTime>
+		<abnormalTime>
+			<value level="1">5</value>
+			<value level="2">10</value>
+			<value level="3">10</value>
+			<value level="4">15</value>
+			<value level="5">15</value>
+			<value level="6">15</value>
+			<value level="7">15</value>
+			<value level="8">15</value>
+			<value level="9">15</value>
+			<value level="10">15</value>
+			<value level="11">15</value>
+			<value level="12">15</value>
+		</abnormalTime>
 		<abnormalType>PD_DOWN</abnormalType>
 		<activateRate>80</activateRate>
 		<basicProperty>WIT</basicProperty>
@@ -3883,7 +3961,20 @@
 			<value level="11">3</value>
 			<value level="12">3</value>
 		</abnormalLevel>
-		<abnormalTime>30</abnormalTime>
+		<abnormalTime>
+			<value level="1">5</value>
+			<value level="2">10</value>
+			<value level="3">10</value>
+			<value level="4">15</value>
+			<value level="5">15</value>
+			<value level="6">15</value>
+			<value level="7">15</value>
+			<value level="8">15</value>
+			<value level="9">15</value>
+			<value level="10">15</value>
+			<value level="11">15</value>
+			<value level="12">15</value>
+		</abnormalTime>
 		<abnormalType>PD_DOWN</abnormalType>
 		<activateRate>80</activateRate>
 		<basicProperty>WIT</basicProperty>
@@ -3966,7 +4057,7 @@
 			<value level="2">2</value>
 			<value level="3">3</value>
 		</abnormalLevel>
-		<abnormalTime>300</abnormalTime>
+		<abnormalTime>120</abnormalTime>
 		<abnormalType>MULTI_BUFF</abnormalType>
 		<affectRange>900</affectRange>
 		<effectPoint>100</effectPoint>

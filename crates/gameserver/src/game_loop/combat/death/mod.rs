@@ -11,8 +11,8 @@
 //! relocate. The rest is split by phase and re-exported, so callers keep
 //! saying `death::…`:
 //!
-//! - `rewards` — `calculate_rewards`: XP/SP shares, drops, spoil, and the
-//!   corpse item drop.
+//! - `rewards` — `calculate_rewards`: XP/SP shares, drops and spoil.
+//! - `item_drop` — what a dead player leaves on the ground.
 //! - `progression` — exp/SP award and loss, level changes, and the skill
 //!   grants/removals that follow a level change.
 //! - `player_death` — `player_do_die` and the death XP penalty.
@@ -22,6 +22,7 @@
 //!   revive, and raid points.
 
 pub(crate) mod death_penalty;
+mod item_drop;
 mod player_death;
 mod progression;
 pub(crate) mod restart;
@@ -61,4 +62,6 @@ pub(crate) use rewards::{
     auto_loots_for_test, chest_drop_template_for_test, roll_champion_drops_for_test,
     roll_drops_for_test, roll_spoil_drops_for_test,
 };
-pub(crate) use rewards::{calculate_rewards, give_item, on_die_drop_item};
+#[cfg(test)]
+pub(crate) use item_drop::drop_player_items;
+pub(crate) use rewards::{calculate_rewards, give_item};

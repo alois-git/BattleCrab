@@ -564,7 +564,11 @@ pub(crate) fn distance_2d(a: &Combatant, b: &Combatant) -> f64 {
 
 /// Put a player into (or refresh) combat stance — `addAttackStanceTask`.
 /// Broadcasts `AutoAttackStart` only on the not-in-stance → in-stance edge.
-pub(crate) fn refresh_attack_stance(world: &mut World, player_object_id: i32) {
+///
+/// A pet or a servitor puts its owner into the stance, not itself.
+pub(crate) fn refresh_attack_stance(world: &mut World, object_id: i32) {
+    let player_object_id =
+        crate::game_loop::servitor::owner_of(world, object_id).unwrap_or(object_id);
     let now = world.tick;
     let Some(st) = world
         .objects

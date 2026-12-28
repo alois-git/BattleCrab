@@ -22,8 +22,11 @@ use crate::game_loop::party::command_channel;
 use crate::game_loop::space::position::region_cell_of;
 use crate::game_loop::{clans, combat, siege};
 
-/// The flag blinks (value 2) over its final 20 s (`PvpFlagTaskManager`).
-const PVP_BLINK_TICKS: u64 = 200;
+/// The name blinks during the last 6 seconds of the flag, as on C4.
+const PVP_BLINK_TICKS: u64 = 60;
+
+/// Nobles hit the enemies of their war or siege this much harder.
+const NOBLE_DAMAGE_FACTOR_AGAINST_ENEMIES: f64 = 1.1;
 
 /// Java `Player.karma > 0` ⇒ the player is a PK (red name).
 fn is_pk(world: &World, oid: i32) -> bool {
@@ -136,8 +139,8 @@ fn in_active_siege_together(world: &World, a_oid: i32, b_oid: i32) -> bool {
 /// one that shortens the attacker's flag to `PVP_PVP_TIME`, and (on a kill)
 /// costs them no karma?
 ///
-/// True only when neither the attacker nor the target has karma and the
-/// target is flagged; a summon on either side stands for its owner
+/// True only when the target is flagged and has no karma; the karma of the
+/// attacker does not matter (C4). A summon on either side stands for its owner
 /// (`Summon.asPlayer()`). A PK target is *not* lawful here: killing one goes
 /// through `onKillUpdatePvPKarma`'s karma leg instead. CT_0's `checkIfPvP` has
 /// no clan-war leg: a kill in a war fought both ways is a PvP kill through
@@ -150,7 +153,6 @@ pub(crate) fn check_if_pvp(world: &World, self_oid: i32, target_oid: i32) -> boo
     let target_player = acting_player(world, target_oid);
     if !world.objects.has_component::<Player>(&player)
         || !world.objects.has_component::<Player>(&target_player)
-        || is_pk(world, player)
         || target_player == self_oid
     {
         return false;
@@ -194,42 +196,30 @@ pub(crate) fn is_player_auto_attackable(world: &World, attacker_oid: i32, target
 
     let attacker_clan = clan_of_or_zero(world, attacker_oid);
     let target_clan = clan_of_or_zero(world, target_oid);
-    if attacker_clan != 0 && target_clan != 0 {
-        if attacker_clan != target_clan
-            && let Some(siege) = active_siege_castle(world, target_oid)
-                .and_then(|castle_id| world.sieges.get(&castle_id))
-        {
-            if siege.is_defender(attacker_clan) && siege.is_defender(target_clan) {
-                return false;
-            }
-            // Attackers are allies until the castle's first mid victory.
-            if siege.is_attacker(attacker_clan) && siege.is_attacker(target_clan) {
-                let target_siege_side = world
-                    .objects
-                    .get_component::<Player>(&target_oid)
-                    .map_or(0, |p| p.siege_side);
-                return world
-                    .castles
-                    .iter()
-                    .any(|c| c.id == target_siege_side && c.first_mid_victory);
-            }
+    if attacker_clan != 0
+        && target_clan != 0
+        && attacker_clan != target_clan
+        && let Some(siege) = active_siege_castle(world, target_oid)
+            .and_then(|castle_id| world.sieges.get(&castle_id))
+    {
+        if siege.is_defender(attacker_clan) && siege.is_defender(target_clan) {
+            return false;
         }
-        // A war fought both ways: neither player wants peace and the target
-        // is not an academy member (the attacker may be one).
-        let wants_peace = |oid: i32| {
-            world
+        // Attackers are allies until the castle's first mid victory.
+        if siege.is_attacker(attacker_clan) && siege.is_attacker(target_clan) {
+            let target_siege_side = world
                 .objects
-                .get_component::<Player>(&oid)
-                .map_or(0, |p| p.wants_peace)
-        };
-        if wants_peace(target_oid) == 0
-            && wants_peace(attacker_oid) == 0
-            && !clans::academy::is_academy_member(world, target_oid)
-            && clans::mutual_war_between(world, attacker_clan, target_clan)
-        {
-            return true;
+                .get_component::<Player>(&target_oid)
+                .map_or(0, |p| p.siege_side);
+            return world
+                .castles
+                .iter()
+                .any(|c| c.id == target_siege_side && c.first_mid_victory)
+                && !are_allied_clans(world, attacker_clan, target_clan);
         }
     }
+    // A war gives no free attack: as on C4 an enemy of the war who is neither
+    // flagged nor red is attacked with Ctrl.
     if is_siege_enemy(world, target_oid, attacker_oid) {
         return true;
     }
@@ -246,11 +236,16 @@ pub(crate) fn is_player_auto_attackable(world: &World, attacker_oid: i32, target
     if attacker_clan != 0 && attacker_clan == target_clan {
         return false;
     }
-    let ally_of = |clan_id: i32| world.clans.get(&clan_id).map_or(0, |c| c.ally_id);
-    if ally_of(attacker_clan) != 0 && ally_of(attacker_clan) == ally_of(target_clan) {
+    if are_allied_clans(world, attacker_clan, target_clan) {
         return false;
     }
     both_on_battlefield || is_pk(world, target_oid) || flag_of(world, target_oid) > 0
+}
+
+/// Two clans in the same alliance.
+fn are_allied_clans(world: &World, a: i32, b: i32) -> bool {
+    let ally_of = |clan_id: i32| world.clans.get(&clan_id).map_or(0, |c| c.ally_id);
+    ally_of(a) != 0 && ally_of(a) == ally_of(b)
 }
 
 fn is_invisible_gm(world: &World, oid: i32) -> bool {
@@ -319,21 +314,21 @@ pub(crate) fn acting_player(world: &World, object_id: i32) -> i32 {
 
 /// Java `Player.updatePvPStatus()` (no target): self-flag from a "supporting"
 /// action (buffing a monster or a flagged/PK player). No-op inside a PVP zone.
+/// A servitor that helps flags its owner.
 pub(crate) fn update_pvp_status(world: &mut World, object_id: i32) {
+    let object_id = acting_player(world, object_id);
     // `if (isInsideZone(ZoneId.PVP)) return;` — no flag inside an arena, nor in
     // an active siege zone (siege participants use siege relations, not flags).
     if in_pvp_zone(world, object_id) || active_siege_field(world, object_id).is_some() {
         return;
     }
-    let ticks = world.cfg.pvp.normal_ticks();
-    set_flag_lasts(world, object_id, ticks);
+    raise_flag(world, object_id, false);
 }
 
 /// Java `Player.updatePvPStatus(Creature target)`: flag the actor for a hostile
-/// action toward a player, or toward a player's pet or servitor. Duration is
-/// `PVP_PVP_TIME` when the target is already in PvP (`checkIfPvP`), else
-/// `PVP_NORMAL_TIME`. The zones are read where the target itself stands; the
-/// duel and the karma are the owner's.
+/// action toward a player, or toward a player's pet or servitor. The flag
+/// lasts longer when the target was not flagged itself. The zones are read where
+/// the target itself stands; the duel and the karma are the owner's.
 pub(crate) fn update_pvp_status_target(world: &mut World, object_id: i32, target_oid: i32) {
     // Java flags `getActingPlayer()`, and a `Summon`'s is its **owner** — so
     // setting your pet or servitor on another player flags *you*. Resolving
@@ -364,12 +359,8 @@ pub(crate) fn update_pvp_status_target(world: &mut World, object_id: i32, target
     if is_pk(world, target_player) {
         return;
     }
-    let ticks = if check_if_pvp(world, object_id, target_player) {
-        world.cfg.pvp.pvp_ticks()
-    } else {
-        world.cfg.pvp.normal_ticks()
-    };
-    set_flag_lasts(world, object_id, ticks);
+    let target_is_unflagged = flag_of(world, target_player) == 0;
+    raise_flag(world, object_id, target_is_unflagged);
 }
 
 /// Java `Player.sendInfo`'s `RelationChanged` half: how `subject` relates to
@@ -459,25 +450,33 @@ pub(crate) fn broadcast_siege_relation(world: &World, object_id: i32) {
     }
 }
 
-/// Java `SiegeZone.onExit`'s `if (player.getPvpFlag() == 0) startPvPFlag()`:
-/// leaving an active siege zone raises the flag on a currently-unflagged player
-/// (for `PVP_NORMAL_TIME`), which the `PvpFlagTaskManager` then blinks out. An
-/// already-flagged player keeps their existing (unrefreshed) timer.
-pub(crate) fn start_pvp_flag_on_siege_exit(world: &mut World, object_id: i32) {
-    if flag_of(world, object_id) == 0 {
-        let ticks = world.cfg.pvp.normal_ticks();
-        set_flag_lasts(world, object_id, ticks);
+/// Leaving a battle zone (a running siege or an arena) flags the player. One
+/// whose flag is still solid keeps his timer.
+pub(crate) fn flag_on_leaving_a_battle_zone(world: &mut World, object_id: i32) {
+    if flag_of(world, object_id) != 1 {
+        raise_flag(world, object_id, false);
     }
 }
 
-/// Refresh the flag expiry to `now + ticks` and turn the flag on if it was off
-/// (`setPvpFlagLasts` + `if (_pvpFlag == 0) startPvPFlag()`).
-fn set_flag_lasts(world: &mut World, object_id: i32, ticks: u64) {
-    let expires = world.tick + ticks;
+/// Start or refresh the flag. Attacking somebody who was not flagged gives the
+/// long flag, and every later act keeps it long until the flag ends. A red
+/// player is never flagged.
+fn raise_flag(world: &mut World, object_id: i32, attacks_an_unflagged_player: bool) {
+    if is_pk(world, object_id) {
+        return;
+    }
+    let (long_ticks, short_ticks) = (world.cfg.pvp.normal_ticks(), world.cfg.pvp.pvp_ticks());
+    let now = world.tick;
     let Some(st) = world.objects.get_component_mut::<PvpState>(&object_id) else {
         return;
     };
-    st.expires_tick = expires;
+    st.attacked_an_unflagged_player |= attacks_an_unflagged_player;
+    st.expires_tick = now
+        + if st.attacked_an_unflagged_player {
+            long_ticks
+        } else {
+            short_ticks
+        };
     if st.flag == 0 {
         update_pvp_flag(world, object_id, 1);
     }
@@ -496,6 +495,9 @@ pub(crate) fn update_pvp_flag(world: &mut World, object_id: i32, value: u8) {
             return;
         }
         st.flag = value;
+        if value == 0 {
+            st.attacked_an_unflagged_player = false;
+        }
     }
     let karma = world
         .objects
@@ -573,7 +575,7 @@ fn send_summon_relation_changed(
 }
 
 /// Java `PvpFlagTaskManager.run` (1 s cadence): expire flags whose time ran
-/// out, and blink (value 2) those in their final 20 s. Presence-filtered to
+/// out, and blink (value 2) those about to end. Presence-filtered to
 /// players carrying a live flag.
 pub(crate) fn pvp_flag_tick(world: &mut World) {
     let now = world.tick;
@@ -613,26 +615,18 @@ pub(crate) fn pvp_flag_tick(world: &mut World) {
 // Kill consequences (`Player.onKillUpdatePvPKarma`) and `Player.setKarma`
 // ---------------------------------------------------------------------------
 
-/// Java `Formulas.calculateKarmaGain(pkCount, isSummon)` — the karma an
-/// unlawful kill adds. Ported as written, including its quirk: the summon
-/// formula only survives when it is over its 10 800 cap (which then wins);
-/// below the cap the player brackets overwrite it, so killing a summon costs
-/// as much as killing its owner.
+/// The karma an unlawful kill adds on C4, from the PK count after the kill. A
+/// summon does not raise that count and costs a quarter.
 pub(crate) fn calculate_karma_gain(pk_count: i32, is_summon: bool) -> i32 {
-    if is_summon {
-        let summon = (((pk_count as f64 * 0.375) + 1.0) * 60.0 * 4.0) as i32 - 150;
-        if summon > 10_800 {
-            return 10_800;
-        }
-    }
-    let result = if pk_count < 99 {
-        (((pk_count as f64 * 0.5) + 1.0) * 60.0 * 12.0) as i32
-    } else if pk_count < 180 {
-        (((pk_count as f64 * 0.125) + 37.75) * 60.0 * 12.0) as i32
+    let pk_count = f64::from(pk_count);
+    let karma = if pk_count < 100.0 {
+        ((pk_count - 1.0) * 0.5 + 1.0) * 240.0
+    } else if pk_count < 180.0 {
+        ((pk_count + 1.0) * 0.125 + 37.5) * 240.0
     } else {
-        43_200
-    };
-    result.min(43_200)
+        14_400.0
+    } as i32;
+    if is_summon { karma / 4 } else { karma }
 }
 
 pub(crate) fn get_karma_and_pk(world: &mut World, oid: i32) -> Option<(i32, i32)> {
@@ -645,6 +639,8 @@ pub(crate) fn get_karma_and_pk(world: &mut World, oid: i32) -> Option<(i32, i32)
 /// `RelationChanged` (which carries the karma that colours the name) to every
 /// player in view. Dropping back to 0 also runs `setKarmaFlag()`, whose
 /// `updateUserInfo` repaints the player's own name.
+///
+/// A player who has karma loses his PvP flag (C4).
 ///
 /// Java's other branch — waking idle guards in view when karma first goes
 /// above 0 — has no counterpart here: guards rescan for PKs on every AI tick
@@ -660,6 +656,9 @@ pub(crate) fn set_karma(world: &mut World, oid: i32, value: i32) {
     };
     if old > 0 && karma == 0 {
         player_info::send_user_info(world, oid);
+    }
+    if karma > 0 {
+        update_pvp_flag(world, oid, 0);
     }
     broadcast_karma(world, oid);
 }
@@ -716,9 +715,9 @@ fn broadcast_karma(world: &mut World, oid: i32) {
 /// 2. nothing in the olympiad, in a duel between duellists, inside a siege
 ///    zone (both sides) or between siege enemies, or in a PVP zone;
 /// 3. a **flagged** victim (`checkIfPvP && pvpFlag != 0`) is a pvp kill;
-/// 4. a MUTUAL clan war (no academy members) is a pvp kill;
-/// 5. a victim with karma is nothing — a pvp kill only with
-///    `AwardPKKillPVPPoint`;
+/// 4. a victim with karma is nothing, even in a war (C4) — a pvp kill only
+///    with `AwardPKKillPVPPoint`;
+/// 5. a MUTUAL clan war (no academy members) is a pvp kill;
 /// 6. an unflagged, clean victim makes a PK: karma up
 ///    (`calculateKarmaGain`), and `pk_kills + 1` when the victim was a player.
 pub(crate) fn on_kill_update_pvp_karma(world: &mut World, killer_oid: i32, target_oid: i32) {
@@ -768,6 +767,12 @@ pub(crate) fn on_kill_update_pvp_karma(world: &mut World, killer_oid: i32, targe
         increase_pvp_kills(world, killer_oid, target_is_player);
         return;
     }
+    if victim_karma > 0 {
+        if world.cfg.pvp.karma_award_pk_kill {
+            increase_pvp_kills(world, killer_oid, target_is_player);
+        }
+        return;
+    }
     // 'Both way war' -> 'PvP Kill' (academy members excluded on either side).
     let clan_of = |oid: i32| {
         world
@@ -781,15 +786,32 @@ pub(crate) fn on_kill_update_pvp_karma(world: &mut World, killer_oid: i32, targe
         return;
     }
     // 'No war' or 'One way war' -> 'Normal PK'.
-    if victim_karma > 0 {
-        if world.cfg.pvp.karma_award_pk_kill {
-            increase_pvp_kills(world, killer_oid, target_is_player);
-        }
-    } else if victim_flag == 0 {
+    if victim_flag == 0 {
         increase_pk_kills_and_karma(world, killer_oid, target_is_player);
         // `checkItemRestriction()` — a fresh PK can push the killer past a
         // `pkCount` or `chaotic` gate on something they are wearing.
         crate::game_loop::items::check_item_restriction(world, killer_oid);
+    }
+}
+
+/// How much harder `attacker` hits `target`: on C4 a noble deals a tenth more
+/// to the players of a clan at war with his own (declared by either side) and
+/// to his siege enemies.
+pub(crate) fn noble_damage_factor(world: &World, attacker: i32, target: i32) -> f64 {
+    let (Some(a), Some(t)) = (
+        world.objects.get_component::<Player>(&attacker),
+        world.objects.get_component::<Player>(&target),
+    ) else {
+        return 1.0;
+    };
+    let is_enemy = is_siege_enemy(world, attacker, target)
+        || (a.clan_id != 0
+            && t.clan_id != 0
+            && clans::wars::any_war_between(world, a.clan_id, t.clan_id));
+    if a.is_noble && is_enemy {
+        NOBLE_DAMAGE_FACTOR_AGAINST_ENEMIES
+    } else {
+        1.0
     }
 }
 
@@ -824,9 +846,12 @@ fn increase_pvp_kills(world: &mut World, killer_oid: i32, target_is_player: bool
     player_info::broadcast_user_info(world, killer_oid);
 }
 
-/// Java `Player.increasePkKillsAndKarma(target)`: karma first (computed off the
-/// PK count *before* this kill), then `pk_kills + 1` for a player victim.
+/// Java `Player.increasePkKillsAndKarma(target)`: a player victim adds one to
+/// the PK count, then the karma is computed from the new count, as on C4.
 fn increase_pk_kills_and_karma(world: &mut World, killer_oid: i32, target_is_player: bool) {
+    if target_is_player && let Some(p) = world.objects.get_component_mut::<Player>(&killer_oid) {
+        p.pk_kills += 1;
+    }
     let Some((karma, pk_kills)) = get_karma_and_pk(world, killer_oid) else {
         return;
     };
@@ -835,9 +860,6 @@ fn increase_pk_kills_and_karma(world: &mut World, killer_oid: i32, target_is_pla
         killer_oid,
         karma.saturating_add(calculate_karma_gain(pk_kills, !target_is_player)),
     );
-    if target_is_player && let Some(p) = world.objects.get_component_mut::<Player>(&killer_oid) {
-        p.pk_kills += 1;
-    }
     // `updateUserInfo()`; the port broadcasts so onlookers' CharInfo (karma,
     // name colour) follows at once.
     player_info::broadcast_user_info(world, killer_oid);
@@ -987,17 +1009,18 @@ pub(crate) fn allows_peace_attack(world: &World, player_oid: i32) -> bool {
 /// and ally legs decide, and a peaceful (unflagged, karma 0) player is
 /// refused.
 ///
-/// Kept from CT_0: the "Ctrl held on a damage skill aimed at the selected
-/// target" exception of the party, clan and peaceful legs reads Java's
-/// `_currentSkill`, which nothing ever sets, so it never applies: a bad
-/// single-target skill on a clean stranger, a party member or a clanmate is
-/// always refused. The `STEAL_ABNORMAL` leg is left out (no CT_0 skill has
-/// that effect). The siege-friend leg sends its literal line, as Java does.
+/// Holding Ctrl lets a damage skill hit the selected target even when it is a
+/// clean stranger, a party member or a clanmate; a pure debuff still needs an
+/// enemy. In a war fought both ways Ctrl is enough for a debuff too (C4).
+/// CT_0 means the same but reads the Ctrl key from a field nothing ever sets.
+/// The `STEAL_ABNORMAL` leg is left out (no CT_0 skill has that effect). The
+/// siege-friend leg sends its literal line, as Java does.
 pub(crate) fn check_pvp_skill(
     world: &World,
     player_oid: i32,
     target_oid: i32,
     skill: &crate::model::skill::Skill,
+    is_ctrl_pressed: bool,
 ) -> bool {
     use crate::data::zone_data::ZoneKind;
     use crate::game_loop::space::zones::has_zone_flag;
@@ -1049,8 +1072,6 @@ pub(crate) fn check_pvp_skill(
         );
         return false;
     }
-    // Java's `_currentSkill` is never set, so this is always false.
-    let is_ctrl_pressed = false;
     let ctrl_damage_on_selection = skill.effect_range > 0
         && is_ctrl_pressed
         && combat::target::current(world, player_oid) == Some(target_oid)
@@ -1075,8 +1096,7 @@ pub(crate) fn check_pvp_skill(
     let my_clan = clans::clan_of(world, player_oid);
     let their_clan = clans::clan_of(world, target_player);
     if let (Some(mine), Some(theirs)) = (my_clan, their_clan) {
-        if clans::wars::mutual_war_between(world, mine, theirs) {
-            // "Always return true at war."
+        if is_ctrl_pressed && clans::wars::mutual_war_between(world, mine, theirs) {
             return true;
         }
         let ally_of = |clan_id: i32| world.clans.get(&clan_id).map_or(0, |c| c.ally_id);

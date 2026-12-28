@@ -268,11 +268,9 @@ pub struct CharacterConfig {
     /// means unlimited** rather than "no SP allowed"; [`Self::sp_ceiling`]
     /// applies that.
     pub max_sp: i64,
-    /// `MinAbnormalStateSuccessRate` / `MaxAbnormalStateSuccessRate` — the
-    /// `constrain(rate, minChance, maxChance)` bounds every debuff's land rate
-    /// passes through in `Formulas.calcEffectLandRate`. 10/90 here, which is
-    /// why nothing on this dist is ever a guaranteed or impossible debuff
-    /// (bar the two paths that bypass the clamp — see the formula's notes).
+    /// `MinAbnormalStateSuccessRate` / `MaxAbnormalStateSuccessRate`: the
+    /// bounds of a debuff's landing chance, see
+    /// [`crate::model::formulas::land_rate::calc_effect_land_rate`].
     pub min_abnormal_state_success_rate: f64,
     pub max_abnormal_state_success_rate: f64,
     /// `MaximumWarehouseSlotsForDwarf` / `...ForNoDwarf` — the private
@@ -290,15 +288,11 @@ pub struct CharacterConfig {
     /// Classic's `MaxEquipableItemGrade`, not a CT_0 key: always `EVENT`
     /// (no filtering) outside tests.
     pub max_equipable_item_grade: crate::data::item_data::kinds::CrystalType,
-    /// `MaxBuffAmount`: the good-buff slot cap (Java `Config.BUFFS_MAX_AMOUNT` →
-    /// `getMaxBuffCount`; 24 on this dist). When exceeded the oldest buff is
-    /// dropped (`EffectList.addActive`).
+    /// `MaxBuffAmount` (20): how many buffs, songs and dances a creature can
+    /// hold in all. The oldest one leaves when a new one does not fit.
     pub max_buff_count: i32,
     /// `MaxSubclass` (5) — how many subclass slots a character may hold.
     pub max_subclass: i32,
-    /// `MaxDanceAmount`: the dance/song slot cap (Java `DANCES_MAX_AMOUNT`; 12
-    /// on this dist). Dances/songs are counted separately from buffs.
-    pub max_dance_count: i32,
     /// `DanceConsumeAdditionalMP` (Java `DANCE_CONSUME_ADDITIONAL_MP`): each
     /// dance already running adds `ceil(mpConsume / 2)` to the next dance's MP
     /// cost. **True** on CT_0; `CreatureStat.getMpConsume` reads the flag.
@@ -483,30 +477,16 @@ pub struct CharacterConfig {
     /// yet.
     pub alt_game_cancel_cast: bool,
     pub alt_game_cancel_bow: bool,
-    /// A hit on a stunned target may free them. Not a CT_0 key (Classic
-    /// `BreakStun`): CT_0 always rolls it, so this is `true` outside tests.
+    /// A hit on a stunned target may free them. `true` outside tests.
     pub alt_game_stun_break: bool,
-    /// `FakeDeathDamageStand` — **True**: any damage while playing dead stands
-    /// the player back up.
-    pub fake_death_damage_stand: bool,
     /// `FakeDeathUntarget` — **False**, so the sweep that clears the feigning
     /// player out of everyone else's target slot never runs. The port has no
     /// such sweep, which is the same behaviour.
     pub fake_death_untarget: bool,
-    /// `PlayerFakeDeathUpProtection` (seconds) — a grace window against
-    /// aggressive monsters after *standing up* from fake death, the sibling of
-    /// `PlayerSpawnProtection`. **0**, so it never arms.
-    pub player_fake_death_up_protection: i32,
     /// `EffectTickRatio` (ms) — the period of one effect "tick", so a
     /// `ticks="N"` effect fires every `N × ratio` ms and each tick is worth
     /// `power × N × ratio / 1000` (`AbstractEffect.getTicksMultiplier`).
     pub effect_tick_ratio_ms: i64,
-    /// `MaxTriggeredBuffAmount` — `EffectList.isLimitExceeded`'s cap on
-    /// concurrently active **trigger** buffs. Parsed and not wired: the port's
-    /// buff list does not classify a buff as `SkillBuffType.TRIGGER`, so there
-    /// is no separate count to cap. Wiring it means adding that
-    /// classification first.
-    pub triggered_buffs_max_amount: i32,
 
     // --- Cooldowns and what survives a session ----------------------------
     /// Classic `ArmorSetEquipActiveSkillReuse` (ms) — a reuse stamped on an
@@ -742,15 +722,14 @@ impl Default for CharacterConfig {
             max_run_speed_summon: 350.0,
             max_sp: 50_000_000_000,
             min_abnormal_state_success_rate: 0.0,
-            max_abnormal_state_success_rate: 25.0,
+            max_abnormal_state_success_rate: 95.0,
             warehouse_slots_dwarf: 120,
             warehouse_slots_no_dwarf: 100,
             max_num_of_clans_in_ally: 3,
             clan_members_for_war: 15,
             max_equipable_item_grade: crate::data::item_data::kinds::CrystalType::S,
-            max_buff_count: 24,
+            max_buff_count: 20,
             max_subclass: 5,
-            max_dance_count: 12,
             dance_consume_additional_mp: true,
             store_skill_cooltime: true,
             alt_store_dances: false,
@@ -796,11 +775,8 @@ impl Default for CharacterConfig {
             alt_game_cancel_cast: true,
             alt_game_cancel_bow: false,
             alt_game_stun_break: true,
-            fake_death_damage_stand: true,
             fake_death_untarget: false,
-            player_fake_death_up_protection: 0,
             effect_tick_ratio_ms: 666,
-            triggered_buffs_max_amount: 12,
             armor_set_equip_active_skill_reuse_ms: 60_000,
             enable_modify_skill_reuse: false,
             skill_reuse_list: HashMap::new(),
@@ -1070,7 +1046,7 @@ impl CharacterConfig {
             max_sp: p.get_long("MaxSp", 2000000000),
             min_abnormal_state_success_rate: f64::from(p.get_int("MinAbnormalStateSuccessRate", 0)),
             max_abnormal_state_success_rate: f64::from(
-                p.get_int("MaxAbnormalStateSuccessRate", 25),
+                p.get_int("MaxAbnormalStateSuccessRate", 95),
             ),
             warehouse_slots_dwarf: p.get_int("MaximumWarehouseSlotsForDwarf", 120),
             warehouse_slots_no_dwarf: p.get_int("MaximumWarehouseSlotsForNoDwarf", 100),
@@ -1081,7 +1057,6 @@ impl CharacterConfig {
             max_equipable_item_grade: crate::data::item_data::kinds::CrystalType::Event,
             max_buff_count: p.get_int("MaxBuffAmount", 20),
             max_subclass: p.get_int("MaxSubclass", 3),
-            max_dance_count: p.get_int("MaxDanceAmount", 12),
             dance_consume_additional_mp: p
                 .get_bool("DanceConsumeAdditionalMP", d.dance_consume_additional_mp),
             store_skill_cooltime: p.get_bool("StoreSkillCooltime", d.store_skill_cooltime),
@@ -1190,18 +1165,9 @@ impl CharacterConfig {
             life_crystal_needed: p.get_bool("LifeCrystalNeeded", d.life_crystal_needed),
             alt_game_cancel_cast: cancel_by_hit(&p.get_string("AltGameCancelByHit", "cast")).0,
             alt_game_cancel_bow: cancel_by_hit(&p.get_string("AltGameCancelByHit", "cast")).1,
-            // Not a CT_0 key: CT_0 `CreatureStatus.reduceHp` always rolls a
-            // stun break on a hit (1 in 10 there; `try_break_stun` still rolls
-            // the Classic 1 in 14).
             alt_game_stun_break: true,
-            fake_death_damage_stand: p.get_bool("FakeDeathDamageStand", false),
             fake_death_untarget: p.get_bool("FakeDeathUntarget", d.fake_death_untarget),
-            player_fake_death_up_protection: p.get_int(
-                "PlayerFakeDeathUpProtection",
-                5),
             effect_tick_ratio_ms: p.get_long("EffectTickRatio", d.effect_tick_ratio_ms),
-            triggered_buffs_max_amount: p
-                .get_int("MaxTriggeredBuffAmount", d.triggered_buffs_max_amount),
             // Not a CT_0 key: CT_0 armor sets put no reuse on equip.
             armor_set_equip_active_skill_reuse_ms: 0,
             enable_modify_skill_reuse: p

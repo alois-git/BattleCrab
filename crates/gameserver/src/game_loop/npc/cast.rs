@@ -227,13 +227,16 @@ pub(crate) fn cast_ordered_by_owner(
     summon_oid: i32,
     target_oid: i32,
     skill: &Skill,
+    is_ctrl_pressed: bool,
 ) -> bool {
     if crate::game_loop::skills::conditions::check_cast(world, summon_oid, skill, target_oid)
         .is_err()
+        || !check_use_conditions(world, summon_oid, skill)
     {
         return false;
     }
-    cast_checked(world, summon_oid, target_oid, skill)
+    start_ordered_cast(world, summon_oid, target_oid, skill, is_ctrl_pressed);
+    true
 }
 
 /// `Npc.hasSkillChance()` — `Rnd.get(100) < Rnd.get(min, max)`.
@@ -647,6 +650,17 @@ fn within_cast_range(world: &World, npc_oid: i32, target_oid: i32, skill: &Skill
 /// no shots, no queued action, no cast bar or `YOU_USE_S1` (nobody to send
 /// them to), no MP-initial-consume message — just face, broadcast, schedule.
 pub(crate) fn start_cast(world: &mut World, npc_oid: i32, target_oid: i32, skill: &Skill) {
+    start_ordered_cast(world, npc_oid, target_oid, skill, false);
+}
+
+/// [`start_cast`] with the Ctrl key of the owner who gave the order.
+fn start_ordered_cast(
+    world: &mut World,
+    npc_oid: i32,
+    target_oid: i32,
+    skill: &Skill,
+    is_ctrl_pressed: bool,
+) {
     // `Creature.doCast`'s first statement: "Attackables cannot cast while
     // moving." — `if (isAttackable() && isMoving()) return;`. Every entry into
     // an NPC cast funnels through `doCast` in Java, boss and quest scripts
@@ -676,7 +690,13 @@ pub(crate) fn start_cast(world: &mut World, npc_oid: i32, target_oid: i32, skill
     // owner. Java checks the summon's selected target (`getTarget()`, and a
     // summon with none can cast nothing); the port checks the cast's target.
     if let Some(owner) = crate::game_loop::servitor::owner_of(world, npc_oid)
-        && !crate::game_loop::combat::pvp::check_pvp_skill(world, owner, target_oid, skill)
+        && !crate::game_loop::combat::pvp::check_pvp_skill(
+            world,
+            owner,
+            target_oid,
+            skill,
+            is_ctrl_pressed,
+        )
         && !crate::game_loop::combat::pvp::allows_peace_attack(world, owner)
     {
         if let Some(client_id) = crate::game_loop::helpers::client_for_player(world, owner) {

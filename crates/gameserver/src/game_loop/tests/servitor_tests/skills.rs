@@ -551,14 +551,14 @@ fn pet_buttons_drive_a_servitor_too() {
     assert_eq!(following(&world), before, "and the servitor button toggles it back");
 }
 
-/// CT_0 52 (Unsummon Servitor): refused while the servitor is in combat, then
+/// CT_0 52 (Unsummon Servitor): refused while its owner is in combat, then
 /// dismissed; 19 (Unsummon Pet) on a servitor refuses with the
 /// hunting-helper line instead.
 #[test]
 fn unsummon_buttons_follow_ct0() {
     let (mut world, _db, _l) = servitor_world();
     let mut rx = ingame_caster(&mut world, CID, OWNER, 0, 0);
-    let servitor = summon_servitor(&mut world, OWNER, PANTHER, 1, 1200, 0, 0).unwrap();
+    summon_servitor(&mut world, OWNER, PANTHER, 1, 1200, 0, 0).unwrap();
     drain(&mut rx);
 
     press(&mut world, 19);
@@ -574,7 +574,7 @@ fn unsummon_buttons_follow_ct0() {
 
     world
         .objects
-        .get_component_mut::<model::components::combat::AttackState>(&servitor)
+        .get_component_mut::<model::components::combat::AttackState>(&OWNER)
         .unwrap()
         .stance_until_tick = world.tick + 100;
     press(&mut world, 52);
@@ -589,7 +589,7 @@ fn unsummon_buttons_follow_ct0() {
 
     world
         .objects
-        .get_component_mut::<model::components::combat::AttackState>(&servitor)
+        .get_component_mut::<model::components::combat::AttackState>(&OWNER)
         .unwrap()
         .stance_until_tick = 0;
     press(&mut world, 52);

@@ -65,6 +65,11 @@ pub struct ServitorOf {
     pub next_consume_tick: u64,
 }
 
+/// The share of the exp and SP a servitor leaves to its owner (0.7 = 70 %). The
+/// rest is lost: a servitor does not grow.
+#[derive(Component, Debug, Clone, Copy)]
+pub struct OwnerExpShare(pub f64);
+
 /// The name a player gave to a pet. An unnamed pet does not have it.
 #[derive(Component, Debug, Clone)]
 pub struct PetName(pub String);

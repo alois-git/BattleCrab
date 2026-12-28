@@ -8361,6 +8361,10 @@
 		<reuseDelay>30000</reuseDelay>
 		<trait>DERANGEMENT</trait>
 		<effects>
+			<effect name="RunAway">
+				<power>30</power>
+				<time>20</time>
+			</effect>
 			<effect name="Fear" />
 		</effects>
 	</skill>

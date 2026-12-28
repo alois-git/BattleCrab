@@ -207,9 +207,7 @@ fn castle_escape_falls_through_to_town_without_a_castle() {
 // DispelAll — skill 4177 Cancellation
 // ---------------------------------------------------------------------------
 
-/// `stopAllEffects()` strips the buff bar wholesale, but spares an
-/// `irreplacableBuff`. Until S9 the raid bosses that cast Cancellation stripped
-/// nothing at all.
+/// A high-level Cancel Magic takes every buff but an `irreplacableBuff`.
 #[test]
 fn dispel_all_strips_every_buff_but_spares_the_irreplacable_ones() {
     let (mut world, ..) = cast_test_world();
@@ -233,7 +231,10 @@ fn dispel_all_strips_every_buff_but_spares_the_irreplacable_ones() {
         .map_or(0, |b| b.0.iter().filter(|x| !x.passive).count());
     assert_eq!(before, 2, "both buffs landed");
 
-    let cancel = instant(4177, SkillEffect::DispelAll);
+    let cancel = Skill {
+        magic_level: 95,
+        ..instant(4177, SkillEffect::DispelAll)
+    };
     land(&mut world, &cancel, CASTER, CASTER);
 
     let left: Vec<i32> = live_buffs(&world, CASTER);

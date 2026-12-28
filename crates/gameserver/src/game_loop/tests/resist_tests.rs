@@ -278,10 +278,9 @@ fn certain_dispel_strips_every_matching_buff() {
     );
 }
 
-/// At `rate = 0` nothing is stripped — proving the roll is actually consulted
-/// rather than the dispel being unconditional.
+/// Each buff has its own roll, against 40 % at least.
 #[test]
-fn zero_rate_dispel_strips_nothing() {
+fn a_low_rate_dispel_still_works_four_times_in_ten() {
     let (mut world, _db, _l) = seed_dispel_world();
     world.data.skill_data.insert_for_test(base_skill(
         9420,
@@ -296,8 +295,9 @@ fn zero_rate_dispel_strips_nothing() {
     for id in [9421, 9422] {
         land_skill_on_target(&mut world, id, VICTIM);
     }
+    world.force_rolls([999, 39, 40]); // no magic critical, then one roll per buff
     land_skill_on_target(&mut world, 9420, VICTIM);
-    assert!(has_buff(&world, VICTIM, 9421), "a 0% Bane strips nothing");
+    assert!(!has_buff(&world, VICTIM, 9421));
     assert!(has_buff(&world, VICTIM, 9422));
 }
 

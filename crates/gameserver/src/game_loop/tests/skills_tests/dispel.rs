@@ -332,11 +332,10 @@ mod dispel_by_category {
         })
     }
 
-    /// `BUFF` slot: dances are tried before ordinary buffs (Java's
-    /// `getDances()` walked before `getBuffs()`, both in reverse cast order),
-    /// and `can_be_dispelled=false` is respected.
+    /// `BUFF` slot: the newest buff goes first, song or not, as on C4, and
+    /// `can_be_dispelled=false` is respected.
     #[test]
-    fn buff_slot_prefers_dances_and_respects_cant_dispel() {
+    fn buff_slot_takes_the_newest_first_and_respects_cant_dispel() {
         let (mut world, _db_rx, _link_rx) = combat_test_world();
         let mut a_rx = ingame_caster(&mut world, 1, 3001, 0, 0);
         let npc_oid = NPC_OID + 40;
@@ -358,14 +357,14 @@ mod dispel_by_category {
 
         let mut cancel = base_skill(1056, "Cancellation");
         cancel.target_type = TargetType::Target;
-        cancel.magic_level = 40; // higher than the buffs' 20 so calcCancelSuccess isn't needed at rate=100
+        cancel.magic_level = 40;
         cancel.effects = vec![SkillEffect::DispelByCategory {
             slot: DispelSlot::Buff,
             rate: 100,
             max: 1,
         }];
 
-        for s in [&buff, &undispellable, &dance] {
+        for s in [&dance, &buff, &undispellable] {
             world.data.skill_data.insert_for_test(s.clone());
             effects::apply_continuous_effects(&mut world, 3001, npc_oid, s, None);
         }
@@ -380,17 +379,15 @@ mod dispel_by_category {
             "all three landed"
         );
 
-        // CT_0 `calcCancelSuccess` clamps even a rate-100 cancel to the
-        // skill's maxChance (the config's 25), so force the rolls: the
-        // cast's magic-crit throwaway, then the first candidate's roll.
-        world.force_rolls([999, 0]);
+        // A rate of 100 always works on C4, whatever the roll.
+        world.force_rolls([999, 99]);
         effects::apply_skill_effects(&mut world, 3001, npc_oid, &cancel);
 
         let remaining = all_buff_ids(&world, npc_oid);
         assert_eq!(
             remaining,
-            vec![9001, 9002],
-            "the dance (9003) is stolen first, max=1 stops there"
+            vec![9003, 9002],
+            "the buff (9001) is newer than the dance, max=1 stops there"
         );
     }
 

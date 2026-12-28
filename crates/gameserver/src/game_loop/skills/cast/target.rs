@@ -136,7 +136,11 @@ pub(crate) fn resolve_cast_target(
             // so a harmful skill (`isBad`, effectPoint < 0) is exempt — it is
             // what the target type exists for there.
             let is_monster = npc_template(world, t).is_some_and(|tm| tm.is_auto_attackable());
-            if is_monster && !ctrl && !skill.is_bad() {
+            // On C4 the same holds for a player who may be attacked freely
+            // (flagged or red), and for his pet or servitor.
+            let is_hostile_playable = crate::game_loop::helpers::is_playable(world, t)
+                && crate::game_loop::combat::target::is_auto_attackable(world, caster.object_id, t);
+            if (is_monster || is_hostile_playable) && !ctrl && !skill.is_bad() {
                 return Err(sm_ids::INVALID_TARGET);
             }
             t

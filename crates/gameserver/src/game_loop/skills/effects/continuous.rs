@@ -22,6 +22,7 @@ use crate::game_loop::{helpers, skills};
 
 use crate::model::components::skills::Buffs;
 use crate::model::components::stats::StatModifiers;
+use crate::model::ShotType;
 use crate::model::formulas;
 use crate::model::skill::Skill;
 use crate::model::skill::abnormal::abnormal_type_client_id;
@@ -149,9 +150,6 @@ pub(crate) fn apply_continuous_effects(
             // `Lucky` is an empty effect in Java too — `Player.isLucky()` asks
             // whether the buff is *present*, so landing is the whole job.
             | SkillEffect::Lucky
-            // `Distrust` is modifier-less too: the forced target is a
-            // component that `handle_buff_expire` takes off again.
-            | SkillEffect::Distrust
             // `Grow` is modifier-less in the same way: the swell is applied by
             // its `onStart` and undone by `handle_buff_expire`, so a buff
             // dropped by this guard would leave the mob permanently grown.
@@ -177,7 +175,14 @@ pub(crate) fn apply_continuous_effects(
 
     // CT_0 `Formulas.calcEffectSuccess`, run by `Skill.applyEffects` for
     // every continuous (non-toggle) skill — self-casts included.
-    if skill.operate_type != crate::model::skill::target::OperateType::Toggle
+    // A restored effect already landed before the logout, so C4 puts it back
+    // without a roll (`ReplyLoadAbnormalStatus`, 0x58c970).
+    let is_restored = abnormal_time_override.is_some();
+    if is_restored {
+        if helpers::is_dead(world, target_oid) {
+            return false;
+        }
+    } else if skill.operate_type != crate::model::skill::target::OperateType::Toggle
         && !effect_success(world, caster_oid, target_oid, skill)
     {
         return false;
@@ -206,11 +211,15 @@ pub(crate) fn apply_continuous_effects(
     // `EffectList.addActive` refuses a buff whose slot holder outranks it
     // before any of its `onStart` work runs, so check it before the side
     // effects below; the landing itself re-applies the same rule.
-    let outranked = world
+    let max_held = crate::model::player_buffs::max_held_buffs(
+        &world.data,
+        world.objects.get_component::<StatModifiers>(&target_oid),
+    );
+    let refused = world
         .objects
         .get_component::<Buffs>(&target_oid)
         .is_some_and(|b| b.refuses(skill) || debuff_holds_out(world, b, skill));
-    if outranked {
+    if refused {
         return false;
     }
     // `EffectList.addActive` then removes what the buff pushes out, its slot
@@ -218,20 +227,10 @@ pub(crate) fn apply_continuous_effects(
     // `onExit` (traits, Grow, skill rates…) and END-scope skills run before
     // this buff's `onStart`. Landing them by dropping the row instead left
     // those side effects on the bearer for good.
-    let pool_cap = if crate::game_loop::combat::is_npc_oid(target_oid) {
-        None
-    } else {
-        world
-            .objects
-            .get_component::<StatModifiers>(&target_oid)
-            .and_then(|mods| {
-                crate::model::player_buffs::buff_pool_cap(&world.data, mods, skill.buff_slot())
-            })
-    };
     let displaced = world
         .objects
         .get_component::<Buffs>(&target_oid)
-        .map(|b| b.displaced_by(skill.id, &skill.abnormal_type, skill.buff_slot(), pool_cap))
+        .map(|b| b.displaced_by(skill.id, &skill.abnormal_type, skill.buff_slot(), max_held))
         .unwrap_or_default();
     for skill_id in displaced {
         handle_buff_expire(world, target_oid, skill_id);
@@ -315,15 +314,12 @@ pub(crate) fn apply_continuous_effects(
             || caster_oid == target_oid
             || skill.self_effects.is_empty(),
         passive: false,
-        effect_flags: if fear_can_start(world, target_oid) {
-            skill.effect_flags()
-        } else {
-            skill.effect_flags() & !crate::model::skill::effect_flag::FEAR
-        },
+        effect_flags: landing_effect_flags(world, target_oid, skill),
         blocked_abnormals: [skill.blocked_abnormals(), pulsed_abnormals].concat(),
         abnormal_visuals: skill.abnormal_visuals.clone(),
         effects: buff_effects,
         instance_id: world.next_buff_instance_id,
+        landed_at_tick: world.tick,
     };
     world.next_buff_instance_id += 1;
     let buff_instance_id = buff.instance_id;
@@ -547,15 +543,31 @@ pub(crate) fn broadcast_change_wait_type(world: &mut World, object_id: i32, move
     broadcast::broadcast_including_self(world, object_id, &pkt);
 }
 
+/// The percentage of fake deaths that fool the monsters (`p_avoid_agro` of the
+/// C4 skill data).
+const FAKE_DEATH_SUCCESS_PERCENT: i32 = 70;
+
+/// The flags a landing effect gives its bearer. A raid boss is not feared. A
+/// fake death fools every monster or none: the official C4 server rolls once
+/// per use (`BroadcastWaitType`, 0x4eb590), CT_0 once per monster.
+fn landing_effect_flags(world: &World, target_oid: i32, skill: &Skill) -> u32 {
+    use crate::model::skill::effect_flag;
+    let mut flags = skill.effect_flags();
+    if !fear_can_start(world, target_oid) {
+        flags &= !effect_flag::FEAR;
+    }
+    if flags & effect_flag::FAKE_DEATH != 0 && world.roll(100) >= FAKE_DEATH_SUCCESS_PERCENT {
+        flags &= !(effect_flag::FOOLS_MONSTERS | effect_flag::SILENT_MOVE);
+    }
+    flags
+}
+
 /// `Creature.stopFakeDeath` — get back up: tell every client to end the pose
 /// and re-`Revive` the body (Java sends both, with a comment about a client
 /// quirk that needs the second one).
 ///
-/// Java also calls `setRecentFakeDeath(true)` here, starting the
-/// `isRecentFakeDeath()` grace period during which mobs still ignore you.
-/// **`PlayerFakeDeathUpProtection = 0` on this dist**, so that window is zero
-/// seconds wide and the flag can never read true — not ported, matching the
-/// `MP_BLOCK`/`MAX_MOMENTUM` precedent for config-disabled behaviour.
+/// CT_0 then lets monsters ignore the player for `PlayerFakeDeathUpProtection`
+/// seconds. The official C4 server has no such protection.
 pub(crate) fn stop_fake_death(world: &mut World, object_id: i32) {
     broadcast_change_wait_type(world, object_id, server_packets::wait_type::STOP_FAKEDEATH);
     let pkt = server_packets::revive(object_id);
@@ -568,11 +580,11 @@ pub(crate) fn stop_fake_death(world: &mut World, object_id: i32) {
 /// - a debuff on a `DEBUFF_IMMUNITY` target is refused with
 ///   `S1_HAS_RESISTED_YOUR_S2`; another's buff on a `BUFF_IMMUNITY` target is
 ///   refused silently;
-/// - `activateRate == -1`, `> 99` or `<basicProperty>NONE` land outright;
+/// - `activateRate == -1` or `<basicProperty>NONE` land outright;
 /// - otherwise `baseMod = (mLvl − tLvl + 3)·lvlBonusRate + activateRate + 30
 ///   − target's <basicProperty> stat`, times the element, trait, magic-attack
 ///   and `DEBUFF_VULN` terms, clamped to [Min, Max]AbnormalStateSuccessRate
-///   (0 / 25), and resisted when `finalRate <= Rnd.get(100)`.
+///   (0 / 95), and resisted when `finalRate <= Rnd.get(100)`.
 pub(crate) fn effect_success(
     world: &mut World,
     caster_oid: i32,
@@ -612,28 +624,32 @@ pub(crate) fn effect_success(
     let Some(stat) = skill.basic_property.base_stat() else {
         return true;
     };
-    if skill.activate_rate == -1 || skill.activate_rate > 99 {
+    if skill.activate_rate == -1 {
         return true;
     }
-    // `getValue(DEBUFF_VULN, 1)` — `BUFF_VULN` has no source on this dist.
+    // `BUFF_VULN` has no source on this dist.
     let vuln = if skill.is_debuff {
         helpers::stat_value(
             world,
             target_oid,
             crate::model::stats::Stat::ResistAbnormalDebuff,
-            1.0,
+            0.0,
         )
     } else {
-        1.0
+        0.0
     };
     let m_atk_mod = if skill.magic_type == 1 {
-        let bss = world
-            .objects
-            .get_component::<crate::model::Player>(&caster_oid)
-            .is_some_and(|p| p.is_charged_shot(crate::model::ShotType::BlessedSpiritshots));
+        let is_charged = |shot| skills::shots::is_shot_charged(world, caster_oid, shot);
+        let spiritshot_factor = if is_charged(ShotType::BlessedSpiritshots) {
+            4.0
+        } else if is_charged(ShotType::Spiritshots) {
+            2.0
+        } else {
+            1.0
+        };
         formulas::land_rate::effect_m_atk_mod(
             super::caster_m_atk(world, caster_oid),
-            bss,
+            spiritshot_factor,
             super::target_m_def(world, target_oid),
         )
     } else {

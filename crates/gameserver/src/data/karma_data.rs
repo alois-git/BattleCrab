@@ -97,7 +97,7 @@ mod tests {
             Some(0.772184315),
             "the level-1 divisor, verbatim from CT_0's karmaLoss.xml"
         );
-        assert_eq!(d.multiplier(80), Some(32.98828968), "and the last row");
+        assert_eq!(d.multiplier(80), Some(29.77769028), "and the last row");
 
         let (low, high) = (d.multiplier(20).unwrap(), d.multiplier(70).unwrap());
         assert!(

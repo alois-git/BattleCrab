@@ -30,7 +30,20 @@
 			<value level="11">3</value>
 			<value level="12">3</value>
 		</abnormalLevel>
-		<abnormalTime>30</abnormalTime>
+		<abnormalTime>
+			<value level="1">5</value>
+			<value level="2">10</value>
+			<value level="3">10</value>
+			<value level="4">15</value>
+			<value level="5">15</value>
+			<value level="6">15</value>
+			<value level="7">15</value>
+			<value level="8">15</value>
+			<value level="9">15</value>
+			<value level="10">15</value>
+			<value level="11">15</value>
+			<value level="12">15</value>
+		</abnormalTime>
 		<abnormalType>ATTACK_TIME_UP</abnormalType>
 		<activateRate>90</activateRate>
 		<basicProperty>WIT</basicProperty>
@@ -373,7 +386,7 @@
 		<abnormalTime>30</abnormalTime>
 		<abnormalType>PARALYZE</abnormalType>
 		<abnormalVisualEffect>PARALYZE</abnormalVisualEffect>
-		<activateRate>40</activateRate>
+		<activateRate>30</activateRate>
 		<basicProperty>WIT</basicProperty>
 		<castRange>750</castRange>
 		<effectPoint>-100</effectPoint>
@@ -769,7 +782,7 @@
 		<targetType>SELF</targetType>
 		<affectScope>PLEDGE</affectScope>
 		<abnormalLevel>99</abnormalLevel>
-		<abnormalTime>300</abnormalTime>
+		<abnormalTime>60</abnormalTime>
 		<abnormalType>PA_UP</abnormalType>
 		<affectRange>400</affectRange>
 		<effectPoint>100</effectPoint>
@@ -815,7 +828,7 @@
 		<targetType>SELF</targetType>
 		<affectScope>PLEDGE</affectScope>
 		<abnormalLevel>99</abnormalLevel>
-		<abnormalTime>300</abnormalTime>
+		<abnormalTime>60</abnormalTime>
 		<abnormalType>PD_UP</abnormalType>
 		<affectRange>400</affectRange>
 		<effectPoint>100</effectPoint>
@@ -861,7 +874,7 @@
 		<targetType>SELF</targetType>
 		<affectScope>PLEDGE</affectScope>
 		<abnormalLevel>99</abnormalLevel>
-		<abnormalTime>300</abnormalTime>
+		<abnormalTime>60</abnormalTime>
 		<abnormalType>ATTACK_TIME_DOWN</abnormalType>
 		<affectRange>400</affectRange>
 		<effectPoint>100</effectPoint>
@@ -907,7 +920,7 @@
 		<targetType>SELF</targetType>
 		<affectScope>PLEDGE</affectScope>
 		<abnormalLevel>99</abnormalLevel>
-		<abnormalTime>300</abnormalTime>
+		<abnormalTime>60</abnormalTime>
 		<abnormalType>DMG_SHIELD</abnormalType>
 		<affectRange>400</affectRange>
 		<effectPoint>100</effectPoint>

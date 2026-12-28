@@ -275,16 +275,17 @@ pub(super) fn build(cx: &Cx<'_>) -> Option<Vec<SkillEffect>> {
         "StaticDamage" => vec![SkillEffect::StaticDamage {
             power: param("power").unwrap_or(0.0),
         }],
-        // `Distrust.java`: no parameters.
-        "Distrust" => vec![SkillEffect::Distrust],
+        "Distrust" => vec![SkillEffect::Distrust {
+            chance: param("power").unwrap_or(0.0) as i32,
+            seconds: param("time").unwrap_or(0.0) as i32,
+        }],
         // `MpByLevel.java`: `power` (default 0), restored to the effector.
         "MpByLevel" => vec![SkillEffect::MpByLevel {
             power: param("power").unwrap_or(0.0),
         }],
-        // `RunAway.java`: `power` only (default 0); the `time`/`chance` the
-        // datapack also writes are not read.
         "RunAway" => vec![SkillEffect::RunAway {
-            power: param("power").unwrap_or(0.0) as i32,
+            chance: param("power").unwrap_or(0.0) as i32,
+            seconds: param("time").unwrap_or(0.0) as i32,
         }],
         // `Buff.java`: no parameters, no pump — it only types the effect
         // `BUFF` and keeps a passive/toggle ticking. Every CT_0 carrier pairs

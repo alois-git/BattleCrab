@@ -151,10 +151,8 @@ pub struct CombatCaps {
     /// `max_run_speed` because Java overrides the finalizer for summons only:
     /// a plain NPC is uncapped.
     pub max_run_speed_summon: f64,
-    /// `MaxBuffAmount` (24) — good-buff slot cap, see [`crate::config::character::CharacterConfig::max_buff_count`].
+    /// `MaxBuffAmount` (20), see [`crate::config::character::CharacterConfig::max_buff_count`].
     pub max_buff_count: i32,
-    /// `MaxDanceAmount` (12) — dance/song slot cap.
-    pub max_dance_count: i32,
 }
 
 impl Default for CombatCaps {
@@ -170,8 +168,7 @@ impl Default for CombatCaps {
             max_evasion: 250.0,
             max_run_speed: 250.0,
             max_run_speed_summon: 350.0,
-            max_buff_count: 24,
-            max_dance_count: 12,
+            max_buff_count: 20,
         }
     }
 }

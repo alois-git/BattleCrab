@@ -55,8 +55,9 @@ pub(crate) fn distribute_xp_and_sp(
             continue; // Java: `member.addExpAndSp(0, 0)` — a no-op here.
         }
         let pre = (level as f64) * (level as f64) / sq_level_sum;
-        let mut xp = xp_reward * pre;
-        let mut sp = sp_reward * pre;
+        let share = pre * crate::game_loop::servitor::exp_share_beside_servitor(world, member);
+        let mut xp = xp_reward * share;
+        let mut sp = sp_reward * share;
         // `calculateExpSpPartyCutoff`: premium rates first, then the cutoff.
         if crate::game_loop::admin::premium::has_premium_status(world, member) {
             xp *= world.cfg.premium.rate_xp;

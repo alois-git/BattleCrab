@@ -486,7 +486,9 @@ fn cast_or_walk_into_range(
         && skill.affect_scope == crate::model::skill::target::AffectScope::Single
         && helpers::is_playable(world, target_oid)
         && !crate::game_loop::combat::pvp::allows_peace_attack(world, object_id)
-        && !crate::game_loop::combat::pvp::check_pvp_skill(world, object_id, target_oid, skill)
+        && !crate::game_loop::combat::pvp::check_pvp_skill(
+            world, object_id, target_oid, skill, ctrl,
+        )
     {
         helpers::send_sm_and_action_failed(
             world,

@@ -16,6 +16,18 @@ use crate::world::World;
 /// to its owner to have plausibly helped.
 const PET_EXP_RANGE: f64 = 1500.0;
 
+/// The share of a kill's exp and SP a player keeps: less than all of it while
+/// a servitor is out, as its summoning skill says.
+pub(crate) fn exp_share_beside_servitor(world: &World, player_oid: i32) -> f64 {
+    super::servitor_of(world, player_oid)
+        .and_then(|servitor| {
+            world
+                .objects
+                .get_component::<crate::model::components::summons::OwnerExpShare>(&servitor)
+        })
+        .map_or(1.0, |share| share.0)
+}
+
 /// The owner's share of a kill's exp/sp, and the pet's cut, as Java's
 /// `PlayerStat.addExpAndSp` computes it.
 ///
@@ -86,7 +98,6 @@ pub(crate) fn add_pet_exp(world: &mut World, owner_oid: i32, exp: f64, sp: f64) 
     if gained <= 0 && sp.round() as i64 <= 0 {
         return;
     }
-    let max_level = max_pet_level(world, pet_oid);
     if let Some(p) = world
         .objects
         .get_component_mut::<crate::model::components::summons::PetOf>(&pet_oid)
@@ -100,74 +111,50 @@ pub(crate) fn add_pet_exp(world: &mut World, owner_oid: i32, exp: f64, sp: f64) 
         sm_ids::YOUR_PET_GAINED_S1_EXPERIENCE_POINTS,
         &[SmParam::Int(gained as i32)],
     );
-    level_up_pet(world, owner_oid, pet_oid, max_level);
+    settle_pet_level(world, owner_oid, pet_oid);
     send_pet_info(world, owner_oid, pet_oid, PetInfoKind::Default);
 }
 
-/// The highest level this species has a row for. Java caps at
-/// `ExperienceData.getMaxPetLevel() - 1`; here the species table is the
-/// authority, and it is what every per-level lookup needs anyway.
-fn max_pet_level(world: &World, pet_oid: i32) -> i32 {
-    npc_template_id(world, pet_oid)
-        .and_then(|id| world.data.pet_data.get(id))
-        .and_then(|t| t.levels.keys().copied().max())
-        .unwrap_or(1)
+/// The highest level of the species that `exp` is enough for.
+fn level_for_pet_exp(template: &crate::data::pet_data::PetTemplate, exp: i64) -> i32 {
+    template
+        .levels
+        .iter()
+        .filter(|(_, row)| row.exp <= exp)
+        .map(|(&level, _)| level)
+        .max()
+        .unwrap_or_else(|| template.min_level())
 }
 
-/// Advance the pet through every level its new exp total has earned.
-fn level_up_pet(world: &mut World, owner_oid: i32, pet_oid: i32, max_level: i32) {
+/// Give the pet the level its exp is worth, up or down, with the food bar, the
+/// stats and the collar that go with it.
+pub(super) fn settle_pet_level(world: &mut World, owner_oid: i32, pet_oid: i32) {
     let Some(npc_id) = npc_template_id(world, pet_oid) else {
         return;
     };
-    let mut levelled = false;
-    loop {
-        let Some(pet) = world
-            .objects
-            .get_component::<crate::model::components::summons::PetOf>(&pet_oid)
-            .copied()
-        else {
-            return;
-        };
-        if pet.level >= max_level {
-            break;
-        }
-        let next = pet.level + 1;
-        let needed = world
-            .data
-            .pet_data
-            .get(npc_id)
-            .map(|t| t.exp_for_level(next))
-            .unwrap_or(i64::MAX);
-        if needed <= 0 || pet.exp < needed {
-            break;
-        }
-        // The food bar's capacity is per level, so it moves with the level.
-        let new_max_fed = world
-            .data
-            .pet_data
-            .get(npc_id)
-            .map(|t| t.max_meal(next))
-            .unwrap_or(pet.max_fed);
-        if let Some(p) = world
-            .objects
-            .get_component_mut::<crate::model::components::summons::PetOf>(&pet_oid)
-        {
-            p.level = next;
-            p.max_fed = new_max_fed;
-            p.fed = p.fed.min(new_max_fed);
-        }
-        levelled = true;
+    let World { objects, data, .. } = world;
+    let (Some(pet), Some(template)) = (
+        objects.get_component_mut::<crate::model::components::summons::PetOf>(&pet_oid),
+        data.pet_data.get(npc_id),
+    ) else {
+        return;
+    };
+    let old_level = pet.level;
+    let new_level = level_for_pet_exp(template, pet.exp);
+    if new_level == old_level {
+        return;
     }
-    if levelled {
-        // The new level's stat row is what makes levelling mean anything.
-        recalculate_pet_stats(world, pet_oid);
-    }
-    if levelled {
+    pet.level = new_level;
+    pet.max_fed = template.max_meal(new_level);
+    pet.fed = pet.fed.min(pet.max_fed);
+
+    recalculate_pet_stats(world, pet_oid);
+    if new_level > old_level {
         // Java sends no system message for a pet level — just the animation.
         let pkt = server_packets::social_action(pet_oid, SOCIAL_LEVEL_UP);
         broadcast::broadcast_including_self(world, owner_oid, &pkt);
-        sync_collar_enchant(world, owner_oid, pet_oid);
     }
+    sync_collar_enchant(world, owner_oid, pet_oid);
 }
 
 /// `getControlItem().setEnchantLevel(getLevel())` — the collar's enchant level

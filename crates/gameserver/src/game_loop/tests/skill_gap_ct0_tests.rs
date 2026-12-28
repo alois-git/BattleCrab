@@ -76,7 +76,7 @@ fn real_dist_ct0_handlers_parse() {
     // Effects.
     assert!(has_effect(1285, &|e| matches!(e, SkillEffect::ElementSeed { .. })));
     assert!(has_effect(320, &|e| matches!(e, SkillEffect::CpDamPercent { .. })));
-    assert!(has_effect(1163, &|e| matches!(e, SkillEffect::Distrust)));
+    assert!(has_effect(1163, &|e| matches!(e, SkillEffect::Distrust { chance: 20, seconds: 20 })));
     assert!(has_effect(405, &|e| matches!(e, SkillEffect::RunAway { .. })));
     // Silent Move 221 now pays its CT_0 MP upkeep.
     assert!(has_effect(221, &|e| matches!(e, SkillEffect::ManaDamOverTime { .. })));
@@ -262,41 +262,63 @@ fn the_death_penalty_caps_at_fifteen_and_restores() {
 // Distrust
 // ---------------------------------------------------------------------------
 
-/// Curse Discord (1163): the victim turns on another monster in range, and
-/// the debuff's exit hands it back to its own hate list.
+/// The data of Curse Discord (1163) at its first level.
+fn curse_discord() -> Skill {
+    Skill {
+        id: 1163,
+        magic_level: 40,
+        effects: vec![SkillEffect::Distrust { chance: 20, seconds: 20 }],
+        ..Default::default()
+    }
+}
+
+/// The victim turns on another monster in range for 20 seconds, then it has its
+/// own hate list back.
 #[test]
-fn distrust_turns_a_monster_on_its_neighbour_until_it_ends() {
+fn curse_discord_turns_a_monster_on_its_neighbour_for_a_while() {
     let (mut world, _db, _l) = cast_test_world();
     let mut rx = ingame_caster(&mut world, CID, PLAYER, 0, 0);
     let (victim, other) = (NPC_OID + 1, NPC_OID + 2);
     add_test_npc(&mut world, victim, 20001, "Monster", 5, 100, 0, 0);
     add_test_npc(&mut world, other, 20001, "Monster", 5, 200, 0, 0);
+    let forced_target = |world: &World| {
+        world.objects.get_component::<ct0::DistrustTarget>(&victim).map(|d| d.target_oid)
+    };
     drain(&mut rx);
 
-    ct0::distrust_start(&mut world, PLAYER, victim);
-    assert_eq!(
-        world.objects.get_component::<ct0::DistrustTarget>(&victim).map(|d| d.0),
-        Some(other)
-    );
+    // Its own roll: 40 + 20 - 5 + 30 - INT is a high chance, but not 100 %.
+    world.force_rolls([99; 5]);
+    effects::apply_skill_effects(&mut world, PLAYER, victim, &curse_discord());
+    assert_eq!(forced_target(&world), None);
+    world.clear_forced_rolls();
+
+    world.force_rolls([0; 5]);
+    effects::apply_skill_effects(&mut world, PLAYER, victim, &curse_discord());
+    world.clear_forced_rolls();
+    assert_eq!(forced_target(&world), Some(other));
     assert!(hate_on(&world, victim, other) > 0.0, "forced onto the neighbour");
     assert!(has_sm(
         &drain(&mut rx),
         sm_ids::YOU_HAVE_SUCCEEDED_IN_CONFUSING_THE_ENEMY
     ));
 
-    ct0::distrust_exit(&mut world, victim);
-    assert!(!world.objects.has_component::<ct0::DistrustTarget>(&victim));
+    world.tick += 199;
+    ct0::end_distrust_when_over(&mut world, victim);
+    assert_eq!(forced_target(&world), Some(other), "not yet");
+    world.tick += 1;
+    ct0::end_distrust_when_over(&mut world, victim);
+    assert_eq!(forced_target(&world), None);
     assert_eq!(hate_on(&world, victim, other), 0.0);
 }
 
-/// A player is not a distrustable victim.
+/// A player is not a victim of Curse Discord.
 #[test]
-fn distrust_refuses_a_non_monster() {
+fn curse_discord_refuses_a_non_monster() {
     let (mut world, _db, _l) = cast_test_world();
     let mut rx = ingame_caster(&mut world, CID, PLAYER, 0, 0);
     let _rx2 = ingame_caster(&mut world, 2, PLAYER + 1, 50, 0);
     drain(&mut rx);
-    ct0::distrust_start(&mut world, PLAYER, PLAYER + 1);
+    effects::apply_skill_effects(&mut world, PLAYER, PLAYER + 1, &curse_discord());
     assert!(has_sm(&drain(&mut rx), sm_ids::INVALID_TARGET));
 }
 

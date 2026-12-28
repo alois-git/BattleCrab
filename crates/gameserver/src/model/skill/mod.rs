@@ -512,18 +512,19 @@ impl Default for Skill {
     }
 }
 
-/// Which count-cap pool a landed buff occupies (Java `SkillBuffType`, trimmed
-/// to the pools the caps use). `Uncapped` folds Java's DEBUFF/TOGGLE/TRIGGER/
-/// passive types — none are limited by `MaxBuffAmount`/`MaxDanceAmount`.
+/// Whether a landed effect takes one of the `MaxBuffAmount` places. Buffs, songs
+/// and dances share them (aCis `EffectList.isLimitExceeded`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum BuffSlot {
-    /// A good buff — counted against `MaxBuffAmount`.
     Buff,
-    /// A dance/song (`isMagic == 3`) — counted against `MaxDanceAmount`.
+    /// A dance/song (`isMagic == 3`).
     Dance,
-    /// Debuff / toggle / passive — not slot-limited here.
+    /// Debuff, toggle, passive or healing potion: takes no place.
     Uncapped,
 }
+
+/// The abnormal type of healing potions.
+pub const HEALING_POTION_ABNORMAL_TYPE: &str = "HP_RECOVER";
 
 impl Skill {
     /// Java `Skill.isDamage()`: `hasEffectType(MAGICAL_ATTACK, HP_DRAIN,
@@ -615,14 +616,16 @@ impl Skill {
         self.magic_type == 3
     }
 
-    /// Java `Skill.getBuffType()` collapsed to the [`BuffSlot`] pools: a
-    /// passive/toggle or a debuff is `Uncapped`, a dance/song (`isMagic == 3`)
-    /// is `Dance`, everything else is a `Buff`.
+    /// Java `Skill.getBuffType()`, reduced to what the places need. A healing
+    /// potion takes no place, as on the official C4 server (`InfectedSkillBy`,
+    /// 0x504fd0).
     pub fn buff_slot(&self) -> BuffSlot {
         if matches!(
             self.operate_type,
             OperateType::Passive | OperateType::Toggle
-        ) || self.is_bad()
+        ) || self.abnormal_type == HEALING_POTION_ABNORMAL_TYPE
+            || self.is_debuff
+            || self.is_bad()
         {
             BuffSlot::Uncapped
         } else if self.magic_type == 3 {
@@ -709,7 +712,9 @@ impl Skill {
                 // Java only by `Player.standUp`, which this port expresses
                 // through `sit_stand::stop_relaxing` instead.
                 SkillEffect::ChameleonRest { .. } => effect_flag::SILENT_MOVE,
-                SkillEffect::FakeDeath { .. } => effect_flag::FAKE_DEATH,
+                SkillEffect::FakeDeath { .. } => {
+                    effect_flag::FAKE_DEATH | effect_flag::FOOLS_MONSTERS
+                }
                 SkillEffect::NoblesseBless => effect_flag::NOBLESS_BLESSING,
                 // G34 S3 — flag-only effects: the whole mechanic is the bit,
                 // so `apply_skill_effects`' empty-effects guard keeps them

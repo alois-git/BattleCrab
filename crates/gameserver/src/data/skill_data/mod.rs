@@ -53,8 +53,9 @@ pub const SKILLS_DIR: &str = "data/stats/skills";
 /// non-stat-modifier effect kinds grew into `build.rs`'s dedicated arms over
 /// G9–G34, and what remains unregistered is inventoried by the coverage
 /// census (`deferral_markers…`'s sibling tests), not by this comment.
-/// Java `Fear.getTicks()` — hard-coded, not a datapack param.
-pub(crate) const FEAR_TICKS: i32 = 5;
+/// A feared creature runs again every 2 seconds, as on the official C4 server.
+/// CT_0 has 5 ticks.
+pub(crate) const FEAR_TICKS: i32 = 3;
 
 /// The `<effect name>` → [`Stat`] lookup behind [`EFFECT_REGISTRY`], shared with
 /// the augment-option loader (`data/stats/augmentation/options/*` uses the same

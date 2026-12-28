@@ -1,8 +1,7 @@
 //! `Fear` — forced flight (G19).
 //!
-//! CT_0 `handlers/skill/effects/Fear.java`. A feared creature is shoved 500
-//! units away when the fear lands, and again on every 5-tick beat. Until the
-//! fear ends it takes no orders (`Creature.isControlBlocked`).
+//! A feared creature runs 400 units away from the caster when the fear lands,
+//! and again every 2 seconds. Until the fear ends it takes no orders.
 
 use super::*;
 use crate::game_loop::skills::effects::handle_buff_expire;
@@ -62,7 +61,7 @@ fn fear_skill(id: i32) -> Skill {
         can_be_dispelled: true,
         is_debuff: true,
         stay_after_death: false,
-        effects: vec![SkillEffect::Fear { ticks: 5 }],
+        effects: vec![SkillEffect::Fear { ticks: 3 }],
         ..Default::default()
     }
 }
@@ -79,17 +78,15 @@ fn pos(world: &World, oid: i32) -> (i32, i32) {
     (p.x, p.y)
 }
 
-/// One fear beat is `5 * 666 ms` ≈ 3330 ms ≈ 34 game ticks. A 500-unit leg
-/// takes a little longer than that at ordinary run speed, so a beat generally
-/// lands mid-leg and re-aims it — which is exactly Java's behaviour.
-const ONE_BEAT: u64 = 40;
+/// One fear beat is 2 seconds, 20 game ticks.
+const ONE_BEAT: u64 = 21;
 
 /// Advance with the scheduler **and** the movement/AI systems running, the way
 /// the real loop does. Plain `advance_ticks` only fires due tasks, so a fear
 /// beat would arm a move that never actually travels — and the mob AI would
 /// never get the chance to chase back that
 /// `feared_mob_stops_thinking_until_it_arrives` needs it to have.
-fn advance_moving(world: &mut World, n: u64) {
+pub(super) fn advance_moving(world: &mut World, n: u64) {
     for _ in 0..n {
         world.tick += 1;
         apply_due_tasks(world);
@@ -104,10 +101,8 @@ fn advance_moving(world: &mut World, n: u64) {
 // The shove itself
 // ---------------------------------------------------------------------------
 
-/// `Fear.onStart` → `fearAction(effector, effected)`: the victim runs *directly
-/// away from the caster*, 500 units along the caster→victim bearing. With the
-/// caster at the origin and the victim due east of them, that is straight
-/// further east — same y, x + 500.
+/// With the caster at the origin and the victim due east of them, the victim
+/// runs further east.
 #[test]
 fn fear_shoves_the_victim_directly_away_from_the_caster() {
     let (mut world, _db, _l) = cast_test_world();
@@ -123,8 +118,8 @@ fn fear_shoves_the_victim_directly_away_from_the_caster() {
 
     let (dx, dy) = dest(&world, VICTIM).expect("the fear started a move");
     assert!(
-        (dx - 600).abs() <= 2,
-        "flees 500 further from the caster (x 100 -> ~600), got {dx}"
+        (dx - 500).abs() <= 2,
+        "flees 400 further from the caster, got {dx}"
     );
     assert!(
         dy.abs() <= 2,
@@ -132,10 +127,8 @@ fn fear_shoves_the_victim_directly_away_from_the_caster() {
     );
 }
 
-/// `onActionTime` passes `null` for the effector, so each repeat steers by the
-/// victim's **own heading** rather than re-aiming away from the caster. The
-/// heading was set by the first shove, so the victim keeps going the same way:
-/// each beat moves them further out, monotonically.
+/// Each beat moves the victim further from the point where the caster stood,
+/// even when the caster has moved to the other side meanwhile.
 #[test]
 fn fear_keeps_pushing_the_victim_further_each_beat() {
     let (mut world, _db, _l) = cast_test_world();
@@ -145,6 +138,7 @@ fn fear_keeps_pushing_the_victim_further_each_beat() {
 
     land_skill_on_target(&mut world, 9601, VICTIM);
     let start_x = pos(&world, VICTIM).0;
+    world.objects.get_component_mut::<Position>(&CASTER).unwrap().x = 5000;
 
     // Let the first leg run out, then take a reading after each of two beats.
     advance_moving(&mut world, ONE_BEAT * 2);
@@ -197,6 +191,28 @@ fn fear_stops_pushing_once_the_buff_is_gone() {
     let settled = pos(&world, VICTIM);
     advance_moving(&mut world, ONE_BEAT * 4);
     assert_eq!(pos(&world, VICTIM), settled, "no buff, no more shoves");
+}
+
+/// A seated shopkeeper loses the store, stands up, and runs at a later beat.
+#[test]
+fn fear_makes_a_shopkeeper_stand_up_and_run() {
+    let (mut world, _db, _l) = cast_test_world();
+    world.data.skill_data.insert_for_test(fear_skill(9608));
+    let _c = ingame_caster(&mut world, CID, CASTER, 0, 0);
+    let _v = ingame_player(&mut world, VICTIM_CID, VICTIM, 100, 0, 0);
+    crate::game_loop::character::sit_stand::sit_down(&mut world, VICTIM);
+    advance_moving(&mut world, 30);
+    const SELL_STORE: u8 = 1;
+    world.objects.get_component_mut::<Player>(&VICTIM).unwrap().store_type = SELL_STORE;
+
+    let fear = world.data.skill_data.get(9608, 1).unwrap().clone();
+    effects::apply_skill_effects(&mut world, CASTER, VICTIM, &fear);
+    advance_moving(&mut world, ONE_BEAT * 4);
+
+    let victim = world.objects.get_component::<Player>(&VICTIM).unwrap();
+    assert_eq!(victim.store_type, 0, "the store is closed");
+    assert!(!victim.sitting);
+    assert!(pos(&world, VICTIM).0 > 200, "and the victim ran, now at {:?}", pos(&world, VICTIM));
 }
 
 // ---------------------------------------------------------------------------
@@ -376,8 +392,8 @@ fn real_dist_fear_skills_parse_a_fear_effect() {
             skill
                 .effects
                 .iter()
-                .any(|e| matches!(e, SkillEffect::Fear { ticks: 5 })),
-            "skill {id} carries Fear with Java's hard-coded 5 ticks: {:?}",
+                .any(|e| matches!(e, SkillEffect::Fear { ticks: 3 })),
+            "skill {id} carries Fear with its 2 second beat: {:?}",
             skill.effects
         );
         assert!(

@@ -1,8 +1,7 @@
 use super::die_options;
 use super::level_for_exp;
-use super::on_die_drop_item;
+use super::item_drop::drop_player_items;
 use super::set_level;
-use crate::game_loop::abnormal::has_buff;
 use crate::game_loop::helpers::send_sm_to_player;
 use crate::game_loop::net::broadcast;
 use crate::model::Player;
@@ -28,11 +27,9 @@ pub(crate) fn player_do_die(world: &mut World, player_oid: i32, killer_oid: i32)
     // but any code added *above* that point would silently have used the raw
     // id, and there is no signal when that goes wrong.
     let killer_oid = crate::game_loop::combat::pvp::acting_player(world, killer_oid);
+    let level_at_death = crate::game_loop::helpers::level_of(world, player_oid).unwrap_or(1);
     {
-        // The `Player` half is the "is this actually a player?" test —
-        // `get_many_mut` yields `None` unless every component is present — so
-        // it is fetched and not read.
-        let Some((_player, mut vitals)) = world
+        let Some((mut player, mut vitals)) = world
             .objects
             .get_many_mut::<(&mut Player, &mut Vitals)>(&player_oid)
         else {
@@ -43,6 +40,11 @@ pub(crate) fn player_do_die(world: &mut World, player_oid: i32, killer_oid: i32)
         }
         vitals.dead = true;
         vitals.cur_hp = 0.0;
+        // Nothing of an earlier death is left to give back, and the force
+        // charges are gone (C4).
+        player.lost_exp_on_death = 0;
+        player.revive_request = None;
+        player.charges = 0;
         world.objects.remove_component::<Movement>(&player_oid);
         world.objects.remove_component::<Intent>(&player_oid);
         world
@@ -56,9 +58,6 @@ pub(crate) fn player_do_die(world: &mut World, player_oid: i32, killer_oid: i32)
     // packets via the seq mismatch).
     crate::game_loop::skills::cast::abort_cast(world, player_oid);
 
-    // `Playable.doDie`'s buff block: death normally strips everything, unless
-    // Noblesse Blessing is up — then only the blessing goes.
-    stop_effects_on_death(world, player_oid);
     crate::game_loop::seven_signs::rift::on_player_died(world, player_oid);
 
     // `Player.doDie`'s `stopWaterTask()`: a corpse doesn't drown. Without this
@@ -102,10 +101,8 @@ pub(crate) fn player_do_die(world: &mut World, player_oid: i32, killer_oid: i32)
         let peace_zone_no_penalty = world.cfg.character.peace_zone_death_no_penalty
             && has_zone_flag(world, player_oid, ZoneKind::Peace);
         if !peace_zone_no_penalty {
-            // `onDieDropItem` — a PK (or anyone a monster killed) can scatter
-            // part of their inventory on the ground. Runs before the XP
-            // penalty.
-            on_die_drop_item(world, player_oid, killer_oid);
+            // Before the XP penalty, which can change the level.
+            drop_player_items(world, player_oid, killer_oid);
         }
 
         // Clan reputation for a mutual-war or siege kill.
@@ -137,6 +134,11 @@ pub(crate) fn player_do_die(world: &mut World, player_oid: i32, killer_oid: i32)
     // (skill 5076), which runs its own zone/Lucky/GM exemptions.
     super::death_penalty::calculate(world, player_oid, killer_oid);
 
+    // `Playable.doDie`'s buff block: death normally strips everything, unless
+    // Noblesse Blessing is up — then only the blessing goes. It comes after the
+    // penalties, which the buffs may lower: Fortune of Noblesse for one (aCis).
+    stop_effects_on_death(world, player_oid);
+
     let opts = die_options(world, player_oid);
     broadcast::broadcast_including_self(world, player_oid, &server_packets::die(player_oid, opts));
     broadcast::broadcast_including_self(
@@ -152,21 +154,23 @@ pub(crate) fn player_do_die(world: &mut World, player_oid: i32, killer_oid: i32)
     // `EjectDeadPlayerTime` minutes unless it is resurrected first.
     crate::game_loop::space::instances::arm_eject_on_death(world, player_oid);
 
-    // CT_0 `Player.doDie`'s tail ("Karma reduction tempfix"): dying works a
-    // PK's karma down — to 0 below 200, otherwise by a quarter.
-    reduce_karma_on_death(world, player_oid);
+    reduce_karma_on_death(world, player_oid, level_at_death);
 }
 
-/// CT_0 `Player.doDie`: `if (getKarma() > 0) setKarma(karma < 200 ? 0 :
-/// karma - karma / 4)`. Unconditional — any killer, any zone.
-fn reduce_karma_on_death(world: &mut World, player_oid: i32) {
-    let karma = world
+/// As on C4 the exp lost in this death works karma off, as much as earning the
+/// same exp would. A death that costs no exp leaves the karma alone.
+fn reduce_karma_on_death(world: &mut World, player_oid: i32, level_at_death: i32) {
+    let Some((karma, lost_exp)) = world
         .objects
         .get_component::<Player>(&player_oid)
-        .map_or(0, |p| p.karma);
-    if karma > 0 {
-        let reduced = if karma < 200 { 0 } else { karma - karma / 4 };
-        crate::game_loop::combat::pvp::set_karma(world, player_oid, reduced);
+        .map(|p| (p.karma, p.lost_exp_on_death))
+    else {
+        return;
+    };
+    let karma_lost =
+        super::progression::calculate_karma_lost(world, level_at_death, -(lost_exp as f64));
+    if karma > 0 && karma_lost > 0 {
+        crate::game_loop::combat::pvp::set_karma(world, player_oid, karma - karma_lost);
     }
 }
 
@@ -216,9 +220,9 @@ fn stop_effects_on_death(world: &mut World, player_oid: i32) {
 
 /// Java `Player.isLucky()` — `getLevel() <= 9 && isAffectedBySkill(194)`.
 ///
-/// The `Lucky` effect itself is empty in Java (its handler carries only a
-/// `canStart` guard), so the buff's **presence** is the whole mechanic: it
-/// exempts a newbie from the death exp penalty. Java's other reader is
+/// Lucky is a passive skill every new character knows, so knowing it is the
+/// whole mechanic: it exempts a newbie from the death exp penalty and from
+/// losing items. Java's other reader is
 /// `PlayerStat.updateVitalityPoints`, where being lucky skips vitality
 /// consumption outright; `vitality::update_vitality_points` calls this for
 /// exactly that.
@@ -229,7 +233,10 @@ pub(crate) fn is_lucky(world: &World, player_oid: i32) -> bool {
         .objects
         .get_component::<Player>(&player_oid)
         .is_some_and(|p| p.level <= 9)
-        && has_buff(world, player_oid, LUCKY_SKILL_ID)
+        && world
+            .objects
+            .get_component::<crate::model::components::skills::SkillBook>(&player_oid)
+            .is_some_and(|book| book.0.contains_key(&LUCKY_SKILL_ID))
 }
 
 /// `calculateDeathExpPenalty`'s killer branch — which of the three
@@ -278,7 +285,7 @@ pub(crate) fn apply_death_exp_penalty_ex(
 ) {
     // `Player.doDie`: "Should not penalize player when lucky, in a PvP zone or
     // event" — `isLucky()` is `getLevel() <= 9 && isAffectedBySkill(LUCKY)`,
-    // i.e. the newbie Lucky (194) buff. Ported here rather than at the call
+    // i.e. the newbie passive Lucky (194). Ported here rather than at the call
     // site because every caller of this function is a death penalty (G34 S4).
     if is_lucky(world, player_oid) {
         return;

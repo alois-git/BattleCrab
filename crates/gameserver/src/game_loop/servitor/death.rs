@@ -6,8 +6,10 @@ use super::npc_template_id;
 use super::send_pet_info;
 use super::send_pet_item_list;
 use super::set_summon_link;
+use super::exp::settle_pet_level;
 use super::sync_pet_row;
 use crate::game_loop::character::inventory;
+use crate::game_loop::combat::pvp;
 use crate::model;
 use crate::world::World;
 /// Java `Pet.doDie` — the pet-specific half, called from the NPC death path
@@ -23,8 +25,10 @@ pub(crate) fn pet_do_die(world: &mut World, pet_oid: i32) -> Option<i32> {
 
     // `if (owner != null && !owner.isInDuel() && (!isInsideZone(PVP) || isInsideZone(SIEGE)))`
     // — no exp is lost to a duel or an arena death.
-    if !crate::game_loop::combat::duel::is_in_duel(world, owner) {
-        pet_death_penalty(world, pet_oid);
+    let is_arena_death = pvp::in_pvp_zone(world, pet_oid)
+        && pvp::active_siege_field(world, pet_oid).is_none();
+    if !is_arena_death && !crate::game_loop::combat::duel::is_in_duel(world, owner) {
+        pet_death_penalty(world, owner, pet_oid);
     }
 
     // `stopFeed()` — the food clock stops with the pet. The scheduled tick
@@ -42,8 +46,8 @@ pub(crate) fn pet_do_die(world: &mut World, pet_oid: i32) -> Option<i32> {
 ///
 /// `percentLost = -0.07 × level + 6.5`, applied to the size of the pet's
 /// *current* level band — so the loss is a share of one level's worth of exp,
-/// and it shrinks as the pet levels.
-fn pet_death_penalty(world: &mut World, pet_oid: i32) {
+/// and it shrinks as the pet levels. It can cost the pet a level (aCis).
+fn pet_death_penalty(world: &mut World, owner_oid: i32, pet_oid: i32) {
     let Some(pet) = world
         .objects
         .get_component::<crate::model::components::summons::PetOf>(&pet_oid)
@@ -54,11 +58,15 @@ fn pet_death_penalty(world: &mut World, pet_oid: i32) {
     let Some(npc_id) = npc_template_id(world, pet_oid) else {
         return;
     };
-    let (this_level, next_level) = {
+    let (this_level, next_level, lowest_exp) = {
         let Some(t) = world.data.pet_data.get(npc_id) else {
             return;
         };
-        (t.exp_for_level(pet.level), t.exp_for_level(pet.level + 1))
+        (
+            t.exp_for_level(pet.level),
+            t.exp_for_level(pet.level + 1),
+            t.exp_for_level(t.min_level()),
+        )
     };
     let band = (next_level - this_level).max(0) as f64;
     let percent_lost = (-0.07 * pet.level as f64) + 6.5;
@@ -71,9 +79,9 @@ fn pet_death_penalty(world: &mut World, pet_oid: i32) {
         // Captured *before* the penalty — `restoreExp` gives back a share of
         // the gap between this and the post-penalty total.
         p.exp_before_death = p.exp;
-        // Java's `addExp(-lostExp)` cannot take a pet below its level floor.
-        p.exp = (p.exp - lost).max(this_level);
+        p.exp = (p.exp - lost).max(lowest_exp);
     }
+    settle_pet_level(world, owner_oid, pet_oid);
 }
 
 /// Java `Pet.restoreExp(restorePercent)` — hand back a share of what the death
@@ -100,6 +108,9 @@ pub(crate) fn pet_restore_exp(world: &mut World, pet_oid: i32, restore_percent: 
         // nothing, as in Java.
         p.exp_before_death = 0;
     }
+    if let Some(owner_oid) = super::owner_of(world, pet_oid) {
+        settle_pet_level(world, owner_oid, pet_oid);
+    }
 }
 
 /// `Summon.onDecay` → `unSummon(owner)` + `Pet.deleteMe(owner)` for a pet whose
@@ -115,10 +126,8 @@ pub(crate) fn pet_restore_exp(world: &mut World, pet_oid: i32, restore_percent: 
 ///
 /// So letting a dead pet rot costs the player the collar *and* everything the
 /// pet was carrying stays only because the inventory is handed back first. The
-/// corpse lasts `DefaultCorpseTime` — **7 seconds** on this dist, since no pet
-/// NPC template overrides `corpseTime` and `DecayTaskManager` has no pet
-/// branch. (The "24 hours" in the death message is flavour text that does not
-/// match the mechanic; checked against the datapack rather than trusted.)
+/// corpse lasts the `corpseTime` of the pet's template, 20 minutes as the death
+/// message says.
 pub(crate) fn pet_decay(world: &mut World, pet_oid: i32) {
     let Some(owner) = super::owner_of(world, pet_oid) else {
         return;

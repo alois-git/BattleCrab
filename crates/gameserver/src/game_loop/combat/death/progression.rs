@@ -238,14 +238,15 @@ fn reduce_karma_for_exp(world: &mut World, player_oid: i32, exp: i64) {
 /// return (int) ((Math.abs(finalExp) / karmaLooseMul) / 30);
 /// ```
 ///
+/// C4 divides by 15 instead of 30, and so does this.
+///
 /// The rate divides the experience *before* the per-level divisor, so raising
 /// `RateXp` on a server that leaves `RateKarmaLost = -1` (this dist) does not
 /// speed redemption up: both sides scale together and the two cancel. That is
 /// deliberate in Java — the alternative would make karma trivial on a high-rate
 /// server.
 ///
-/// The negative branch is ported for shape: CT_0 never calls this with a
-/// negative amount (death exp loss goes through `removeExp`).
+/// A negative amount is the exp lost at a death, which no rate touches.
 pub(crate) fn calculate_karma_lost(world: &World, level: i32, final_exp: f64) -> i32 {
     let Some(mul) = world.data.karma.multiplier(level) else {
         return 0;
@@ -258,7 +259,7 @@ pub(crate) fn calculate_karma_lost(world: &World, level: i32, final_exp: f64) ->
     } else {
         final_exp.abs()
     };
-    ((scaled / mul) / 30.0) as i32
+    ((scaled / mul) / 15.0) as i32
 }
 
 /// Java `Player.removeExpAndSp` — subtract exp/sp (each floored at 0) and
@@ -276,6 +277,41 @@ pub(crate) fn remove_exp_and_sp(world: &mut World, player_oid: i32, exp: i64, sp
     };
     let new_level = level_for_exp(world, new_exp, max_level);
     apply_level_change(world, player_oid, old_level, new_level);
+}
+
+/// Give back `percent` of the exp lost on the last death (Java
+/// `Player.restoreExp`), with the level it carries. A resurrection, the clan
+/// hall and the castle all end here. HP, MP and CP stay as they are.
+pub(crate) fn restore_lost_exp(world: &mut World, player_oid: i32, percent: f64) {
+    let max_level = world.data.experience.max_level as i32;
+    let Some(p) = world.objects.get_component_mut::<Player>(&player_oid) else {
+        return;
+    };
+    let restored = (p.lost_exp_on_death as f64 * percent / 100.0).round() as i64;
+    p.lost_exp_on_death = 0;
+    if restored <= 0 {
+        return;
+    }
+    p.exp += restored;
+    let (old_level, new_exp) = (p.level, p.exp);
+    let Some((vitals, pvitals)) = helpers::vitals_pair(world, player_oid) else {
+        return;
+    };
+    let new_level = level_for_exp(world, new_exp, max_level).max(old_level);
+    apply_level_change(world, player_oid, old_level, new_level);
+    // A level gained back refills nothing.
+    if let Some((mut v, mut pv)) = world
+        .objects
+        .get_many_mut::<(&mut components::stats::Vitals, &mut components::stats::PlayerVitals)>(
+            &player_oid,
+        )
+    {
+        v.cur_hp = vitals.cur_hp;
+        v.cur_mp = vitals.cur_mp;
+        pv.cur_cp = pvitals.cur_cp;
+    }
+    crate::game_loop::skills::effects::broadcast_vitals(world, player_oid);
+    crate::game_loop::character::player_info::broadcast_user_info(world, player_oid);
 }
 
 /// Land an exp change: relevel if the threshold moved, otherwise just refresh

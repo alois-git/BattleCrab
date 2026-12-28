@@ -18,11 +18,11 @@
 //!   bonus, MP cost and reuse time.
 
 use crate::game_loop::helpers::client_for_player;
-use crate::game_loop::helpers::player_name_or_empty;
 use crate::game_loop::skills::skill_by_id;
 use crate::game_loop::space::position::maybe_position;
+use crate::model::components::combat::FearSource;
 use crate::model::components::skills::Buffs;
-use crate::model::components::stats::{BaseStats, CombatStats, StatModifiers, Vitals};
+use crate::model::components::stats::{BaseStats, CombatStats, StatModifiers};
 use crate::model::formulas;
 use crate::model::punishment::{PunishmentAffect, PunishmentType};
 use crate::model::skill::Skill;
@@ -53,14 +53,14 @@ use crate::game_loop::admin::refresh_skill_list;
 use crate::game_loop::npc::ai::force_attack_target;
 pub(crate) use aggro::{add_hate, delete_hate, delete_hate_of_me, randomize_hate, target_me};
 pub(crate) use continuous::{
-    apply_continuous_effects, broadcast_change_wait_type, refresh_abnormal_visuals,
+    apply_continuous_effects, broadcast_change_wait_type, effect_success, refresh_abnormal_visuals,
     restore_persisted_buffs, set_collision_grown, stop_fake_death,
 };
 pub(crate) use control::{
     apply_block_actions_interrupt, apply_mute_interrupt, apply_root_interrupt, blink, bluff,
-    break_fake_death_on_damage,
-    confuse_chance_passes, end_walk, fake_death, fear_action, fear_can_start,
-    knock_back, random_bystander, retarget_onto, skill_turning, stop_effects_on_damage,
+    FEAR_DISTANCE, break_fake_death_on_hit,
+    confuse_chance_passes, end_walk, fake_death, fear_can_start, run_from,
+    knock_back, confusion_victim, retarget_onto, skill_turning, stop_effects_on_damage,
     try_break_stun,
 };
 #[cfg(test)]
@@ -72,7 +72,9 @@ pub(crate) use damage::{
     physical_attack, recompute_max_vitals, recompute_npc_buffed_stats, refresh_summon_info,
     schedule_dam_over_time, target_m_def, target_p_def,
 };
-pub(crate) use dispel::{dispel_all, dispel_by_category, dispel_by_slot_myself};
+pub(crate) use dispel::{
+    dispel_all, dispel_by_category, dispel_by_slot_myself, dispel_succeeds, remove_all_effects,
+};
 pub(crate) use gathering::{
     apply_consume_body, apply_harvesting, apply_sow, apply_spoil, apply_sweeper,
 };
@@ -362,32 +364,6 @@ pub(crate) fn apply_effect_part(
     // `mRate > Rnd.get(1000)`, the rate already capped by `MaxMCritRate`.
     let mcrit = formulas::magic::calc_magic_crit(m_crit_rate, world.roll(1000));
 
-    // `Heal.instant` asks three questions of its caster in order —
-    // `isPlayer() && isMageClass()`, `isSummon()`, `isNpc()` — and its arms
-    // differ in both the mAtk multiplier and the static bonus, so the choice is
-    // resolved once here. `MAGE_GROUP` is `ClassId.isMage()` exactly for every
-    // id this chronicle can reach: the two sets differ only at ids ≥ 143
-    // (Ertheia and the awakened classes), which no character here holds.
-    let heal_caster = {
-        use crate::model::formulas::heal::HealCaster;
-        match world
-            .objects
-            .get_component::<crate::model::Player>(&caster_oid)
-        {
-            Some(p) if world.data.categories.contains("MAGE_GROUP", p.class_id) => {
-                HealCaster::PlayerMage
-            }
-            Some(_) => HealCaster::PlayerFighter,
-            None if world
-                .objects
-                .get_component::<crate::model::components::summons::ServitorOf>(&caster_oid)
-                .is_some() =>
-            {
-                HealCaster::Summon
-            }
-            None => HealCaster::Npc,
-        }
-    };
     // The shots are only read here. The cast spends them once, after its last
     // effect (`shots::spend_skill_shot`).
     let is_charged = |shot| super::shots::is_shot_charged(world, caster_oid, shot);
@@ -414,7 +390,6 @@ pub(crate) fn apply_effect_part(
         sps,
         bss,
         magic_shots_bonus,
-        heal_caster,
     };
 
     for effect in &skill.effects {
@@ -508,8 +483,14 @@ pub(crate) fn apply_effect_part(
             SkillEffect::SummonPet => {
                 crate::game_loop::servitor::summon_pet(world, target_oid);
             }
-            SkillEffect::Summon { npc_id, life_time, consume_item_id, consume_item_count } => {
-                crate::game_loop::servitor::summon_servitor(
+            SkillEffect::Summon {
+                npc_id,
+                life_time,
+                consume_item_id,
+                consume_item_count,
+                owner_exp_share,
+            } => {
+                let servitor = crate::game_loop::servitor::summon_servitor(
                     world,
                     target_oid,
                     *npc_id,
@@ -518,6 +499,12 @@ pub(crate) fn apply_effect_part(
                     *consume_item_id,
                     *consume_item_count,
                 );
+                if let Some(servitor) = servitor {
+                    world.objects.add_components(
+                        &servitor,
+                        crate::model::components::summons::OwnerExpShare(*owner_exp_share),
+                    );
+                }
             }
             // `Confuse.instant` — the victim turns on a random bystander.
             //
@@ -531,18 +518,25 @@ pub(crate) fn apply_effect_part(
             // is unreachable on this dist (see `effect_flag::CONFUSED`).
             SkillEffect::Confuse { chance } => {
                 if !confuse_chance_passes(world, caster_oid, target_oid, skill, *chance) {
+                    crate::game_loop::helpers::send_sm_bare_to_player(
+                        world,
+                        caster_oid,
+                        server_packets::sm_ids::YOUR_CONFUSION_SPELL_FAILED,
+                    );
                     continue;
                 }
-                let Some(victim) = random_bystander(world, target_oid, caster_oid, false) else { continue };
+                let Some(victim) = confusion_victim(world, target_oid) else { continue };
                 retarget_onto(world, target_oid, victim);
             }
             SkillEffect::ElementSeed { element } => ct0::add_element_seed(world, target_oid, *element),
             SkillEffect::CpDamPercent { power } => ct0::cp_dam_percent(world, target_oid, *power),
             SkillEffect::MpByLevel { power } => ct0::mp_by_level(world, caster_oid, *power),
-            SkillEffect::RunAway { power } => ct0::run_away(world, caster_oid, target_oid, *power),
-            // `Distrust.onStart` runs once the debuff has landed — below,
-            // after `apply_continuous_effects`.
-            SkillEffect::Distrust => {}
+            SkillEffect::RunAway { chance, seconds } => {
+                ct0::run_away(world, caster_oid, target_oid, skill, *chance, *seconds);
+            }
+            SkillEffect::Distrust { chance, seconds } => {
+                ct0::distrust(world, caster_oid, target_oid, skill, *chance, *seconds);
+            }
             // The buff itself does the work of these three. `ClanGate` also
             // sends its message below, once the buff has landed.
             SkillEffect::ChangeFishingMastery | SkillEffect::Debuff | SkillEffect::ClanGate => {}
@@ -815,7 +809,7 @@ pub(crate) fn apply_effect_part(
             SkillEffect::DispelBySlotMyself { dispel } => {
                 dispel_by_slot_myself(world, target_oid, dispel);
             }
-            SkillEffect::DispelAll => dispel_all(world, target_oid),
+            SkillEffect::DispelAll => dispel_all(world, target_oid, skill.magic_level),
             // `Grow` is a continuous-only pair of hooks (onStart/onExit);
             // both live on the buff apply/expire path, so the instant
             // dispatch has nothing to do for it.
@@ -1003,22 +997,24 @@ pub(crate) fn apply_effect_part(
     if part != EffectPart::Instant
         && apply_continuous_effects(world, caster_oid, target_oid, skill, None)
     {
-        if skill.effects.iter().any(|e| matches!(e, SkillEffect::Distrust)) {
-            ct0::distrust_start(world, caster_oid, target_oid);
-        }
-        // `Fear.onStart` — the first shove, directly away from the caster. The
-        // repeats come off the tick chain (`handle_dam_over_time_tick`), which
-        // `schedule_dam_over_time` arms alongside the buff.
+        // The first run, directly away from the caster. The next ones come off
+        // the tick chain (`handle_dam_over_time_tick`), which
+        // `schedule_dam_over_time` arms alongside the buff. A seated victim only
+        // stands up at first.
         if skill.effects.iter().any(|e| matches!(e, SkillEffect::Fear { .. }))
             && fear_can_start(world, target_oid)
         {
             crate::game_loop::skills::cast::abort_cast(world, target_oid);
-            fear_action(world, Some(caster_oid), target_oid);
+            crate::game_loop::character::sit_stand::interrupt_rest(world, target_oid);
+            if let Some(caster_at) = maybe_position(world, caster_oid) {
+                let source = FearSource { x: caster_at.x, y: caster_at.y };
+                world.objects.add_components(&target_oid, source);
+                run_from(world, Some((source.x, source.y)), target_oid, FEAR_DISTANCE);
+            }
         }
         if skill.effects.iter().any(|e| matches!(e, SkillEffect::ClanGate)) {
             ct0::tell_clan_that_the_gate_is_open(world, target_oid);
         }
-        dam_over_time_crit_burst(world, caster_oid, target_oid, skill, mcrit);
         share_with_servitor(world, caster_oid, target_oid, skill);
     }
 }
@@ -1190,72 +1186,6 @@ fn share_with_servitor(world: &mut World, caster_oid: i32, target_oid: i32, skil
         return;
     };
     apply_skill_effects(world, caster_oid, servitor, skill);
-}
-
-/// `DamOverTime.onStart` — a magic (non-toggle) DoT bursts for `power * 10` on
-/// a magic-crit ("Tests show that 10 times HP DOT is taken during magic
-/// critical"), clamped to leave the target alive unless `canKill`.
-///
-/// **Only on a debuff that landed.** `onStart` is driven by
-/// `EffectList.add(info)`, which `Skill.applyEffects` reaches only when
-/// `addContinuousEffects` — i.e. `calcEffectSuccess` — was true. Java carries
-/// an inline note that `M.Crit can occur even if this skill is resisted` at that
-/// very spot, but that is aspirational: the shipped code does not burst on a
-/// resist, and neither does this.
-///
-/// (Java re-rolls the crit inside `onStart` rather than reusing the cast's;
-/// the port passes the cast's roll through, which keeps one roll per cast.)
-fn dam_over_time_crit_burst(
-    world: &mut World,
-    caster_oid: i32,
-    target_oid: i32,
-    skill: &Skill,
-    mcrit: bool,
-) {
-    if skill.magic_type != 1 || !mcrit {
-        return;
-    }
-    for effect in &skill.effects {
-        let SkillEffect::DamOverTime {
-            power,
-            ticks,
-            can_kill,
-        } = effect
-        else {
-            continue;
-        };
-        if *ticks <= 0 {
-            continue;
-        }
-        let mut damage = *power * 10.0;
-        if !*can_kill {
-            let cur_hp = world
-                .objects
-                .get_component::<Vitals>(&target_oid)
-                .map(|v| v.cur_hp)
-                .unwrap_or(0.0);
-            if damage >= cur_hp - 1.0 {
-                damage = cur_hp - 1.0;
-            }
-        }
-        if damage > 0.0 {
-            let caster_name = player_name_or_empty(world, caster_oid);
-            apply_skill_damage(
-                world,
-                caster_oid,
-                target_oid,
-                SkillHit {
-                    damage,
-                    crit: true,
-                    is_magic: true,
-                    caster_name: &caster_name,
-                    over_hit: skill.over_hit,
-                    skill_id: skill.id,
-                    ..Default::default()
-                },
-            );
-        }
-    }
 }
 
 /// Java's `BlockChat`/`BlockParty`/`BlockAction` `onStart`: a punishment with

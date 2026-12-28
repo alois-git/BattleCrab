@@ -3,38 +3,23 @@
 
 use super::*;
 
-/// `Lucky` (194) is an **empty effect** in Java — its handler has only a
-/// `canStart` guard, and `Player.isLucky()` (`level <= 9 && affected by 194`)
-/// is the entire mechanic. It exempts a newbie from the death exp penalty.
-///
-/// Both halves of the predicate are asserted: the buff alone is not enough
-/// above level 9, which is what stops a twink from carrying it up.
+/// Lucky (194) is a passive skill of every new character. It counts up to level
+/// 9 and does nothing by itself: the death rules ask for it.
 #[test]
-fn lucky_exempts_a_newbie_from_the_death_exp_penalty() {
+fn lucky_protects_a_newbie_up_to_level_nine() {
     const LUCKY: i32 = 194;
     let (mut world, _db, _l) = cc2_world();
-    let mut lucky = cc_skill(LUCKY, SkillEffect::Lucky, "LUCKY");
-    lucky.effect_point = 100;
-    lucky.is_debuff = false;
-    world.data.skill_data.insert_for_test(lucky);
     let _out = ingame_caster(&mut world, CID, CASTER, 0, 0);
+    let is_lucky = |world: &World| crate::game_loop::death::is_lucky(world, CASTER);
 
-    set_level(&mut world, CASTER, 5);
-    assert!(
-        !crate::game_loop::death::is_lucky(&world, CASTER),
-        "level alone is not enough — the buff has to be up"
-    );
-    land(&mut world, LUCKY, CASTER);
-    assert!(
-        crate::game_loop::death::is_lucky(&world, CASTER),
-        "a level-5 character holding Lucky is exempt"
-    );
+    set_level(&mut world, CASTER, 9);
+    assert!(!is_lucky(&world), "level alone is not enough");
+    let book = world.objects.get_component_mut::<SkillBook>(&CASTER).unwrap();
+    book.0.insert(LUCKY, 1);
+    assert!(is_lucky(&world));
 
     set_level(&mut world, CASTER, 10);
-    assert!(
-        !crate::game_loop::death::is_lucky(&world, CASTER),
-        "…and the buff alone is not enough past level 9"
-    );
+    assert!(!is_lucky(&world), "nor is the skill past level 9");
 }
 
 /// The other half of Focus Attack: the buff has to actually *grant* the stat.
