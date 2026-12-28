@@ -252,7 +252,8 @@ fn a_tower_mob_neither_aggros_nor_glides_to_the_floor_above() {
     let (x, y) = (15481, 112173);
     let (gx, gy) = (geo.get_geo_x(x), geo.get_geo_y(y));
     let ground = geo.get_nearest_z(gx, gy, -3656);
-    let above = geo.get_next_higher_z(gx, gy, ground + 100);
+    // The floor where the player stands, 300 units away from the mob.
+    let above = geo.get_next_higher_z(geo.get_geo_x(x + 300), gy, ground + 100);
     assert!(
         above - ground >= 300,
         "premise: a real floor above the mob (ground {ground}, above {above})"
