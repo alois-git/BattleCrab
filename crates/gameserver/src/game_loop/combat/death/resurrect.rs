@@ -11,12 +11,6 @@ use crate::network::server_packets;
 use crate::world::World;
 use bevy_ecs::world::Mut;
 
-/// `Player.reviveRequest` — propose a resurrection to a dead player.
-///
-/// Nothing is restored here: the corpse gets a `ConfirmDlg` and decides.
-/// A second proposal while one is outstanding is refused with Java's
-/// "Resurrection has already been proposed" notice, which is what stops two
-/// clerics from racing.
 /// Why a player lying on a running castle siege's battlefield may not be
 /// resurrected, as the system message to show. `None` when they may be.
 ///
@@ -69,6 +63,12 @@ const CONTROL_TOWERS_NEEDED_TO_RESURRECT: i32 = 2;
 /// Java `2393` — "Blessed Scroll of Resurrection (Battleground)".
 const BATTLEGROUND_RESURRECTION_SKILL_ID: i32 = 2393;
 
+/// `Player.reviveRequest` — propose a resurrection to a dead player.
+///
+/// Nothing is restored here: the corpse gets a `ConfirmDlg` and decides.
+/// A second proposal while one is outstanding is refused with Java's
+/// "Resurrection has already been proposed" notice, which is what stops two
+/// clerics from racing.
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn revive_request(
     world: &mut World,
