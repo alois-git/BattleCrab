@@ -1,6 +1,6 @@
 //! The physical path (CT_0 `Formulas`): hit/miss, the critical roll, shield
-//! block, and the `calcPhysDam` / `calcBlowDamage` / `calcBackstabDamage`
-//! damage formulas with the blow landing roll.
+//! block, and the `calcPhysDam` damage formula of normal hits. Physical skills
+//! and blows are in [`super::physical_skill`].
 //!
 //! Every function takes the world-dependent terms as inputs so the
 //! arithmetic can be swept against a transcription of Java's
@@ -265,99 +265,6 @@ pub fn hp_link_multiplier(caster_cur_hp: f64, caster_max_hp: f64) -> f64 {
     (1.8 - (2.0 * caster_cur_hp / caster_max_hp.max(1.0))).max(0.0)
 }
 
-/// Inputs of [`calc_blow_damage`] — CT_0 `calcBlowDamage` (`FatalBlow`) and
-/// `calcBackstabDamage` (`Backstab`).
-#[derive(Debug, Clone, Copy)]
-pub struct BlowDam {
-    pub p_atk: f64,
-    pub power: f64,
-    /// `getPDef(attacker)` × the PvP skill defence in PvP, plus sDef on a
-    /// normal block. A perfect block never reaches here (`return 1`).
-    pub defence: f64,
-    pub ss: bool,
-    pub position: Position,
-    pub cd: CritDamage,
-    /// PvP only: `PVP_PHYS_SKILL_DMG`; 1 otherwise.
-    pub pvp_bonus: f64,
-    /// `calcWeaponTraitBonus` — FatalBlow only; Backstab does not read it.
-    pub weapon_trait: f64,
-    /// `calcGeneralTraitBonus(attacker, target, skill.getTraitType(), false)`.
-    pub general_trait: f64,
-    pub attribute: f64,
-    pub random_mul: f64,
-    pub backstab: bool,
-}
-
-/// CT_0 `Formulas.calcBlowDamage` / `calcBackstabDamage`:
-///
-/// ```java
-/// final double ssboost = ss ? 1.458 : 1;
-/// // FatalBlow:  baseMod = (77 * (power + (pAtk * ssboost))) / defence;
-/// // Backstab:   baseMod = ((77 * (power + pAtk)) / defence) * ssboost;
-/// final double criticalMod = getValue(CRITICAL_DAMAGE, 1);
-/// final double criticalModPos = ((getPositionTypeValue(CRITICAL_DAMAGE, pos) - 1) / 2) + 1;
-/// final double criticalVulnMod = target.getValue(DEFENCE_CRITICAL_DAMAGE, 1);
-/// final double criticalAddMod = (getValue(CRITICAL_DAMAGE_ADD, 0) * 6.1 * 77) / defence;
-/// final double criticalAddVuln = target.getValue(DEFENCE_CRITICAL_DAMAGE_ADD, 0);
-/// damage = (baseMod * criticalMod * criticalModPos * criticalVulnMod * proximityBonus * pvpBonus)
-///        + criticalAddMod + criticalAddVuln;
-/// damage *= weaponTraitMod (FatalBlow only) * generalTraitMod * attributeMod * weaponMod;
-/// return Math.max(damage, 1);
-/// ```
-pub fn calc_blow_damage(i: &BlowDam) -> f64 {
-    let ss_boost = if i.ss { 1.458 } else { 1.0 };
-    let base_mod = if i.backstab {
-        ((77.0 * (i.power + i.p_atk)) / i.defence) * ss_boost
-    } else {
-        (77.0 * (i.power + (i.p_atk * ss_boost))) / i.defence
-    };
-    let critical_mod_pos = ((i.cd.position_mul - 1.0) / 2.0) + 1.0;
-    let critical_add_mod = (i.cd.crit_dmg_add * 6.1 * 77.0) / i.defence;
-    let mut damage = (base_mod
-        * i.cd.crit_dmg
-        * critical_mod_pos
-        * i.cd.defence_crit_dmg
-        * proximity_bonus(i.position)
-        * i.pvp_bonus)
-        + critical_add_mod
-        + i.cd.defence_crit_dmg_add;
-    if !i.backstab {
-        damage *= i.weapon_trait;
-    }
-    damage *= i.general_trait;
-    damage *= i.attribute;
-    damage *= i.random_mul;
-    damage.max(1.0)
-}
-
-/// CT_0 `Formulas.calcBlowSuccess` — does the blow land:
-///
-/// ```java
-/// final double sideMod = isInFrontOf ? 1 : isBehind ? 2 : 1.5;
-/// final double baseRate = blowChance * DEX.calcBonus(creature) * sideMod;
-/// final double rate = creature.getStat().getValue(Stat.BLOW_RATE, baseRate);
-/// return Rnd.get(100) < rate;
-/// ```
-///
-/// `blow_rate` is the attacker's `BLOW_RATE` `(mul, add)` (`blowRate`
-/// StatModify — Focus Death, Critical Blow…).
-pub fn calc_blow_success(
-    blow_chance: f64,
-    dex_bonus: f64,
-    position: Position,
-    blow_rate: (f64, f64),
-    roll: i32,
-) -> bool {
-    let side_mod = match position {
-        Position::Front => 1.0,
-        Position::Back => 2.0,
-        Position::Side => 1.5,
-    };
-    let base_rate = blow_chance * dex_bonus * side_mod;
-    let rate = (blow_rate.0 * base_rate) + blow_rate.1;
-    (roll as f64) < rate
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -505,66 +412,6 @@ mod tests {
         tiny.p_atk = 1.0;
         tiny.defence = 1000.0;
         assert_eq!(calc_phys_dam(&tiny), 1.0);
-    }
-
-    #[test]
-    fn blow_damage_matches_java() {
-        let blow = |backstab, ss, position| BlowDam {
-            p_atk: 500.0,
-            power: 1000.0,
-            defence: 400.0,
-            ss,
-            position,
-            cd: CritDamage::default(),
-            pvp_bonus: 1.0,
-            weapon_trait: 1.0,
-            general_trait: 1.0,
-            attribute: 1.0,
-            random_mul: 1.0,
-            backstab,
-        };
-        let fb = calc_blow_damage(&blow(false, true, Position::Back));
-        assert!((fb - 77.0 * (1000.0 + 500.0 * 1.458) / 400.0 * 1.2).abs() < 1e-9);
-        let bs = calc_blow_damage(&blow(true, true, Position::Side));
-        assert!((bs - 77.0 * 1500.0 / 400.0 * 1.458 * 1.1).abs() < 1e-9);
-    }
-
-    #[test]
-    fn blow_success_is_chance_times_dex_times_side() {
-        // blowChance 20 × DEX 1.5 × back 2 = 60.
-        assert!(calc_blow_success(20.0, 1.5, Position::Back, (1.0, 0.0), 59));
-        assert!(!calc_blow_success(
-            20.0,
-            1.5,
-            Position::Back,
-            (1.0, 0.0),
-            60
-        ));
-        // Side 1.5 → 45; front 1 → 30.
-        assert!(!calc_blow_success(
-            20.0,
-            1.5,
-            Position::Side,
-            (1.0, 0.0),
-            45
-        ));
-        assert!(calc_blow_success(
-            20.0,
-            1.5,
-            Position::Front,
-            (1.0, 0.0),
-            29
-        ));
-        // BLOW_RATE scales it.
-        assert!(calc_blow_success(
-            20.0,
-            1.5,
-            Position::Front,
-            (1.5, 0.0),
-            44
-        ));
-        // No blowChance: never lands.
-        assert!(!calc_blow_success(0.0, 1.5, Position::Back, (1.0, 0.0), 0));
     }
 
     #[test]

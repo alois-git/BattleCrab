@@ -633,8 +633,8 @@ pub enum SkillEffect {
     /// `handlers/effecthandlers/PhysicalAttack.java` — instant physical skill
     /// damage, see [`crate::model::formulas::physical_skill`]. Also backs `PhysicalSoulAttack` (identical formula; its
     /// soul mAtk-style boost is ×1 until charges are modeled). The dagger-blow
-    /// skills (`FatalBlow`/`Backstab`/`SoulBlow`) use a different `calcBlowDamage`
-    /// formula and are NOT routed here.
+    /// skills (`FatalBlow`/`Backstab`/`SoulBlow`) use a different formula and are
+    /// NOT routed here.
     ///
     /// `ignore_shield_defence` is `<ignoreShieldDefence>` (55 skills on this
     /// dist declare it): when false, `calcShldUse` runs and a normal block adds
@@ -819,17 +819,13 @@ pub enum SkillEffect {
         p_def_mod: f64,
         ignore_shield_defence: bool,
     },
-    /// Dagger blow skills (`FatalBlow`/`Backstab`/`SoulBlow`) — instant physical
-    /// damage via `Formulas.calcBlowDamage`, gated by a `calcBlowSuccess` land
-    /// roll (blows can miss). `critical_chance` is `Some` for FatalBlow/Backstab
-    /// (rolls `calcCrit` to double the hit) and `None` for SoulBlow (whose
-    /// charged-soul boost is ×1 until charges land). `backstab` requires the
-    /// caster to be outside the target's front arc.
-    /// SoulBlow's charged-soul boost is not ported: its only carrier here is
-    /// skill 505, which appears in no skill tree.
+    /// Dagger blow skills (`FatalBlow`/`Backstab`/`SoulBlow`): a hit that can
+    /// miss, see [`crate::model::formulas::physical_skill::BlowChance`].
+    /// `critical_chance` is `None` for SoulBlow, whose charged-soul boost is not
+    /// ported: its only carrier is skill 505, which appears in no skill tree.
     Blow {
         power: f64,
-        blow_chance: f64,
+        chance_bonus: f64,
         critical_chance: Option<f64>,
         backstab: bool,
     },

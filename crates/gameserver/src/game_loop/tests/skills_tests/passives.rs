@@ -359,7 +359,7 @@ fn archery_passive_raises_bow_attack_range() {
 
 /// G19 `FatalBlowRate`: Assassination (432, real dist data — CT_0 `StatModify
 /// blowRate +20 PER`, unconditioned) raises `Stat::BlowRate`, the caster-side multiplier
-/// `formulas::physical::calc_blow_success` folds into the Backstab/Lethal-Blow-style
+/// `formulas::physical_skill::BlowChance` folds into the Backstab/Lethal-Blow-style
 /// landing roll. Before this slice `Stat::BlowRate` didn't exist and the
 /// formula had no term for it at all — the skill was a passive that did
 /// nothing. Checked at the `StatModifiers` level (the formula's own boundary

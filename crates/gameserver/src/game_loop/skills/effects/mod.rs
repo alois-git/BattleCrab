@@ -657,7 +657,7 @@ pub(crate) fn apply_effect_part(
             SkillEffect::CallParty => {
                 call_party(world, caster_oid);
             }
-            SkillEffect::Blow { power, blow_chance, critical_chance, backstab } => instant::blow(world, &ctx, skill, *power, *blow_chance, *critical_chance, *backstab),
+            SkillEffect::Blow { power, chance_bonus, critical_chance, backstab } => instant::blow(world, &ctx, skill, *power, *chance_bonus, *critical_chance, *backstab),
             SkillEffect::Lethal { full_lethal, half_lethal } => instant::lethal(world, &ctx, skill, *full_lethal, *half_lethal),
             SkillEffect::HpDrain { power, percentage } => instant::hp_drain(world, &ctx, skill, *power, *percentage),
             // `CpHealPercent.instant` — a share of the target's **max CP**,

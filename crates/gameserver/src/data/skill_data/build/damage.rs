@@ -88,26 +88,25 @@ pub(super) fn build(cx: &Cx<'_>) -> Option<Vec<skill::effects::SkillEffect>> {
             critical: value_at(params, "critical", level) == Some("true"),
             critical_limit: param("criticalLimit").unwrap_or(0.0),
         }],
-        // Dagger blows (calcBlowDamage). FatalBlow/Backstab roll
-        // `criticalChance` (default 0) to double; SoulBlow doesn't
-        // (its charged-soul boost is unmodeled → ×1). Backstab also
-        // requires flanking. Their `Lethal` sibling effect is a
-        // separate `<effect>` block, parsed in its own arm below.
+        // Dagger blows. FatalBlow/Backstab roll `criticalChance` (default 0) to
+        // double; SoulBlow doesn't (its charged-soul boost is unmodeled → ×1).
+        // Their `Lethal` sibling effect is a separate `<effect>` block, parsed
+        // in its own arm below.
         "FatalBlow" => vec![skill::effects::SkillEffect::Blow {
             power: param("power").unwrap_or(0.0),
-            blow_chance: param("chanceBoost").unwrap_or(0.0),
+            chance_bonus: param("chanceBoost").unwrap_or(0.0),
             critical_chance: Some(param("criticalChance").unwrap_or(0.0)),
             backstab: false,
         }],
         "Backstab" => vec![skill::effects::SkillEffect::Blow {
             power: param("power").unwrap_or(0.0),
-            blow_chance: param("chanceBoost").unwrap_or(0.0),
+            chance_bonus: param("chanceBoost").unwrap_or(0.0),
             critical_chance: Some(param("criticalChance").unwrap_or(0.0)),
             backstab: true,
         }],
         "SoulBlow" => vec![skill::effects::SkillEffect::Blow {
             power: param("power").unwrap_or(0.0),
-            blow_chance: param("chanceBoost").unwrap_or(0.0),
+            chance_bonus: param("chanceBoost").unwrap_or(0.0),
             critical_chance: None,
             backstab: false,
         }],
@@ -133,7 +132,7 @@ pub(super) fn build(cx: &Cx<'_>) -> Option<Vec<skill::effects::SkillEffect>> {
         // NPE in Java's own handler (`getActingPlayer()` is
         // null for an NPC). Verified 2026-08-06. (The
         // `FatalBlow`/`Backstab` blow skills parse to their own
-        // `SkillEffect::Blow` above — `calcBlowDamage` is
+        // `SkillEffect::Blow` above — `calc_blow_damage` is
         // ported.)
         // Java's `criticalChance` default here is **0**, not
         // `PhysicalAttack`'s 10, and it has no

@@ -374,13 +374,13 @@ fn dagger_blows_deal_damage_and_backstab_requires_flank() {
         .cur_hp = hp0;
 
     // Turn the mob to face the caster (heading 0x8000 = west) → caster is now in
-    // front → Backstab silently fails, dealing no damage.
+    // front → Backstab lands with 3 % only.
     world
         .objects
         .get_component_mut::<Position>(&npc_oid)
         .unwrap()
         .heading = 0x8000;
-    world.force_rolls([999_999, 0, 999_999]);
+    world.force_rolls([999_999, 300]);
     effects::apply_skill_effects(&mut world, 3001, npc_oid, &backstab);
     assert_eq!(
         nvit(&world, npc_oid).cur_hp,

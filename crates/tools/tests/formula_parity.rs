@@ -15,8 +15,8 @@
 //! that produced it.
 //!
 //! The damage of spells and the cast times follow the official C4 server
-//! instead; [`c4`] holds their transcriptions. Physical skills follow aCis, see
-//! [`acis`].
+//! instead; [`c4`] holds their transcriptions. Physical skills and blows follow
+//! aCis, see [`acis`].
 //!
 //! # What a failure here means
 //!
@@ -32,8 +32,8 @@ use gameserver::model::formulas;
 use gameserver::model::formulas::heal::HealCaster;
 use gameserver::model::formulas::land_rate::{EffectSuccess, LandRateBounds};
 use gameserver::model::formulas::magic::{MagicDam, MagicResist};
-use gameserver::model::formulas::physical::{BlowDam, CritDamage, PhysDam};
-use gameserver::model::formulas::physical_skill::PhysSkillDam;
+use gameserver::model::formulas::physical::{CritDamage, PhysDam};
+use gameserver::model::formulas::physical_skill::{BlowDam, PhysSkillDam};
 use gameserver::model::movement::Position;
 use gameserver::model::skill::Skill;
 use gameserver::model::skill::target::OperateType;
@@ -85,8 +85,11 @@ mod c4 {
     }
 }
 
-/// Transcriptions from aCis (`Formulas.java`), which the physical skills follow.
+/// Transcriptions from aCis (`Formulas.java`), which physical skills and
+/// blows follow.
 mod acis {
+    use super::Position;
+
     /// `getPhysicalSkillDamage`; `factors` is the product of its multipliers.
     pub fn phys_skill_dam(p_atk: f64, power: f64, defence: f64, factors: f64, crit: bool) -> f64 {
         let mut damage = ((p_atk + power) * factors) * 70.0 / defence;
@@ -100,6 +103,77 @@ mod acis {
         } else {
             damage
         }
+    }
+
+    pub struct Blow {
+        pub is_backstab: bool,
+        pub p_atk: f64,
+        pub power: f64,
+        pub defence: f64,
+        pub ss: bool,
+        pub position: Position,
+        /// `CRITICAL_DAMAGE`, `CRITICAL_DAMAGE_POS`, `DEFENCE_CRITICAL_DAMAGE`
+        /// and `CRITICAL_DAMAGE_ADD`.
+        pub crit: [f64; 4],
+        /// `rndMul * weaponTraitMod * generalTraitMod * pvpMul`.
+        pub factors: f64,
+    }
+
+    /// `getBlowDamage` and `getBackstabDamage`.
+    pub fn blow_dam(i: &Blow) -> f64 {
+        let mut attack_power = i.p_atk;
+        let add_crit_power = i.crit[3] * 6.0;
+        if i.ss {
+            attack_power *= 2.0;
+        }
+        let crit_dam_pos_mul = (i.crit[1] - 1.0) / 2.0 + 1.0;
+        let pos_mul = match i.position {
+            Position::Front => 1.0,
+            Position::Side => 1.05,
+            Position::Back => 1.2,
+        };
+        let damage_base = (attack_power + i.power) * i.factors;
+        let pos_bonus = damage_base * (pos_mul - 1.0);
+        let add_ss_bonus = if i.is_backstab && i.ss {
+            i.power / 2.0
+        } else {
+            0.0
+        };
+        let damage = ((damage_base + add_ss_bonus) * i.crit[0] * crit_dam_pos_mul * i.crit[2]
+            + add_crit_power
+            + pos_bonus)
+            * 70.0
+            / i.defence;
+        damage.max(1.0)
+    }
+
+    /// `isBlowSuccess`, `getCriticalPositionBonus` and `getCriticalHeightBonus`,
+    /// as the chance in percent. `blow_mul` is `BLOW_RATE`, `pos_stat` is
+    /// `CRITICAL_RATE_POS`.
+    #[allow(clippy::too_many_arguments)]
+    pub fn blow_rate(
+        is_backstab: bool,
+        base_rate: f64,
+        weapon_crit_rate: f64,
+        dex_mul: f64,
+        blow_mul: f64,
+        pos_stat: f64,
+        position: Position,
+        height_diff: i32,
+    ) -> f64 {
+        let pos_mul = match position {
+            Position::Side => 1.1 * pos_stat,
+            Position::Back => 1.3 * pos_stat,
+            Position::Front => pos_stat,
+        };
+        if is_backstab && pos_mul == 1.0 {
+            return 3.0;
+        }
+        let height_mul = (f64::from(height_diff.clamp(-25, 25)) * 4.0 / 5.0 + 10.0) / 100.0 + 1.0;
+        let chance_boost_mod = (100.0 + base_rate) / 100.0;
+        let blow_rate =
+            weapon_crit_rate * chance_boost_mod * dex_mul * blow_mul * pos_mul * height_mul;
+        blow_rate.min(if is_backstab { 100.0 } else { 80.0 })
     }
 }
 
@@ -229,70 +303,6 @@ mod java {
         damage
     }
 
-    /// `Formulas.calcBlowDamage` (FatalBlow) / `calcBackstabDamage` (Backstab):
-    ///
-    /// ```java
-    /// final double ssboost = ss ? 1.458 : 1;
-    /// // calcBlowDamage:
-    /// final double baseMod = ((77 * (power + (attacker.getPAtk() * ssboost))) / defence);
-    /// // calcBackstabDamage:
-    /// final double baseMod = ((77 * (skill.getPower(isPvP, isPvE) + attacker.getPAtk())) / defence) * ssboost;
-    /// final double criticalMod = (attacker.getStat().getValue(Stat.CRITICAL_DAMAGE, 1));
-    /// final double criticalModPos = (((attacker.getStat().getPositionTypeValue(Stat.CRITICAL_DAMAGE, ...) - 1) / 2) + 1);
-    /// final double criticalVulnMod = (target.getStat().getValue(Stat.DEFENCE_CRITICAL_DAMAGE, 1));
-    /// final double criticalAddMod = ((attacker.getStat().getValue(Stat.CRITICAL_DAMAGE_ADD, 0) * 6.1 * 77) / defence);
-    /// final double criticalAddVuln = target.getStat().getValue(Stat.DEFENCE_CRITICAL_DAMAGE_ADD, 0);
-    /// damage = (baseMod * criticalMod * criticalModPos * criticalVulnMod * proximityBonus * pvpBonus) + criticalAddMod + criticalAddVuln;
-    /// damage *= weaponTraitMod;   // calcBlowDamage only
-    /// damage *= generalTraitMod;
-    /// damage *= attributeMod;
-    /// damage *= weaponMod;        // getRandomDamageMultiplier
-    /// return Math.max(damage, 1);
-    /// ```
-    #[allow(clippy::too_many_arguments)]
-    pub fn blow_dam(
-        backstab: bool,
-        p_atk: f64,
-        power: f64,
-        defence: f64,
-        ss: bool,
-        position: Position,
-        crit_dmg: f64,
-        crit_dmg_pos: f64,
-        def_crit_dmg: f64,
-        crit_dmg_add: f64,
-        def_crit_dmg_add: f64,
-        pvp_bonus: f64,
-        weapon_trait: f64,
-        general_trait: f64,
-        attribute: f64,
-        random: f64,
-    ) -> f64 {
-        let ssboost = if ss { 1.458 } else { 1.0 };
-        let base_mod = if backstab {
-            ((77.0 * (power + p_atk)) / defence) * ssboost
-        } else {
-            (77.0 * (power + (p_atk * ssboost))) / defence
-        };
-        let critical_mod_pos = ((crit_dmg_pos - 1.0) / 2.0) + 1.0;
-        let critical_add_mod = (crit_dmg_add * 6.1 * 77.0) / defence;
-        let mut damage = (base_mod
-            * crit_dmg
-            * critical_mod_pos
-            * def_crit_dmg
-            * proximity(position)
-            * pvp_bonus)
-            + critical_add_mod
-            + def_crit_dmg_add;
-        if !backstab {
-            damage *= weapon_trait;
-        }
-        damage *= general_trait;
-        damage *= attribute;
-        damage *= random;
-        damage.max(1.0)
-    }
-
     /// `Formulas.calcHitMiss`:
     ///
     /// ```java
@@ -333,32 +343,6 @@ mod java {
             None => crit_hit * pos_mul,
         };
         (def_mul * rate) + def_add > roll as f64
-    }
-
-    /// `Formulas.calcBlowSuccess`:
-    ///
-    /// ```java
-    /// final double sideMod = (creature.isInFrontOf(target)) ? 1 : (creature.isBehind(target)) ? 2 : 1.5;
-    /// final double baseRate = blowChance * dexMod * sideMod;
-    /// final double rate = creature.getStat().getValue(Stat.BLOW_RATE, baseRate);
-    /// return Rnd.get(100) < rate;
-    /// ```
-    pub fn blow_success(
-        blow_chance: f64,
-        dex_mod: f64,
-        position: Position,
-        mul: f64,
-        add: f64,
-        roll: i32,
-    ) -> bool {
-        let side_mod = match position {
-            Position::Front => 1.0,
-            Position::Back => 2.0,
-            Position::Side => 1.5,
-        };
-        let base_rate = blow_chance * dex_mod * side_mod;
-        let rate = mul * base_rate + add;
-        (roll as f64) < rate
     }
 
     /// `Formulas.calcShldUse` from the rate onwards (`shldRate` already ×
@@ -905,66 +889,44 @@ fn mana_damage_matches_java_across_the_grid() {
 }
 
 #[test]
-fn blow_damage_matches_java_across_the_grid() {
+fn blow_damage_matches_acis_across_the_grid() {
     let mut cases = 0usize;
-    for &backstab in &[false, true] {
+    for &is_backstab in &[false, true] {
         for &p_atk in &[1.0, 500.0, 3_000.0] {
             for &power in &[0.0, 600.0, 4_000.0] {
                 for &defence in &[1.0, 300.0, 2_000.0] {
                     for &ss in &[false, true] {
                         for &position in &POSITIONS {
-                            for &(cd, cdp, dcd, cda, dcda) in
-                                &[(1.0, 1.0, 1.0, 0.0, 0.0), (1.3, 1.6, 0.7, 150.0, 20.0)]
-                            {
-                                for &(pvp, weapon_trait, general_trait, attribute, random) in &[
-                                    (1.0, 1.0, 1.0, 1.0, 1.0),
-                                    (1.2, 0.6, 0.8, 1.1, 0.95),
-                                    (1.0, 0.0, 1.0, 1.0, 1.0),
-                                ] {
-                                    let ours = formulas::physical::calc_blow_damage(&BlowDam {
+                            for &crit in &[[1.0, 1.0, 1.0, 0.0], [1.3, 1.6, 0.7, 150.0]] {
+                                for &factors in &[1.0, 0.95, 1.2, 0.0] {
+                                    let ours =
+                                        formulas::physical_skill::calc_blow_damage(&BlowDam {
+                                            p_atk,
+                                            power,
+                                            defence,
+                                            ss,
+                                            position,
+                                            cd: CritDamage {
+                                                crit_dmg: crit[0],
+                                                position_mul: crit[1],
+                                                defence_crit_dmg: crit[2],
+                                                crit_dmg_add: crit[3],
+                                                defence_crit_dmg_add: 0.0,
+                                            },
+                                            other_mul: factors,
+                                            is_backstab,
+                                        });
+                                    let theirs = acis::blow_dam(&acis::Blow {
+                                        is_backstab,
                                         p_atk,
                                         power,
                                         defence,
                                         ss,
                                         position,
-                                        cd: CritDamage {
-                                            crit_dmg: cd,
-                                            position_mul: cdp,
-                                            defence_crit_dmg: dcd,
-                                            crit_dmg_add: cda,
-                                            defence_crit_dmg_add: dcda,
-                                        },
-                                        pvp_bonus: pvp,
-                                        weapon_trait,
-                                        general_trait,
-                                        attribute,
-                                        random_mul: random,
-                                        backstab,
+                                        crit,
+                                        factors,
                                     });
-                                    let theirs = java::blow_dam(
-                                        backstab,
-                                        p_atk,
-                                        power,
-                                        defence,
-                                        ss,
-                                        position,
-                                        cd,
-                                        cdp,
-                                        dcd,
-                                        cda,
-                                        dcda,
-                                        pvp,
-                                        weapon_trait,
-                                        general_trait,
-                                        attribute,
-                                        random,
-                                    );
-                                    assert!(
-                                        same(ours, theirs),
-                                        "blow damage diverged — backstab {backstab}, pAtk {p_atk}, \
-                                         power {power}, def {defence}, ss {ss}, {position:?}: \
-                                         {ours} vs {theirs}"
-                                    );
+                                    assert!(same(ours, theirs), "{ours} vs {theirs}");
                                     cases += 1;
                                 }
                             }
@@ -1053,25 +1015,40 @@ fn hit_and_crit_rolls_match_java_across_the_grid() {
 }
 
 #[test]
-fn blow_success_matches_java_across_the_grid() {
+fn blow_chance_matches_acis_across_the_grid() {
     let mut cases = 0usize;
-    for &chance in &[0.0, 20.0, 35.0, 70.0] {
-        for &dex in &[0.8, 1.0, 1.3, 1.6] {
-            for &position in &POSITIONS {
-                for &(mul, add) in &[(1.0, 0.0), (1.5, 0.0), (1.0, 10.0), (0.5, -5.0)] {
-                    for &roll in ROLLS_100 {
-                        assert_eq!(
-                            formulas::physical::calc_blow_success(
-                                chance,
-                                dex,
-                                position,
-                                (mul, add),
-                                roll
-                            ),
-                            java::blow_success(chance, dex, position, mul, add, roll),
-                            "calcBlowSuccess diverged"
-                        );
-                        cases += 1;
+    for &is_backstab in &[false, true] {
+        for &chance_bonus in &[150.0, 200.0, 400.0] {
+            for &weapon in &[4.0, 8.0, 12.0] {
+                for &dex in &[0.8, 1.0, 1.6] {
+                    for &position in &POSITIONS {
+                        for &(blow_mul, pos_stat) in &[(1.0, 1.0), (1.2, 1.3), (1.0, 0.7)] {
+                            for &height in &[-300, -25, 0, 10, 300] {
+                                let ours = formulas::physical_skill::BlowChance {
+                                    weapon_critical_percent: weapon,
+                                    chance_bonus,
+                                    dex_bonus: dex,
+                                    blow_rate_mul: blow_mul,
+                                    position_buff_mul: pos_stat,
+                                    position,
+                                    height_above_target: height,
+                                    is_backstab,
+                                }
+                                .percent();
+                                let theirs = acis::blow_rate(
+                                    is_backstab,
+                                    chance_bonus,
+                                    weapon,
+                                    dex,
+                                    blow_mul,
+                                    pos_stat,
+                                    position,
+                                    height,
+                                );
+                                assert!(same(ours, theirs), "{ours} vs {theirs}");
+                                cases += 1;
+                            }
+                        }
                     }
                 }
             }

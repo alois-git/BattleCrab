@@ -293,15 +293,15 @@ pub(super) fn build(cx: &Cx<'_>) -> Option<Vec<SkillEffect>> {
         // CT_0 calls `PhysicalDamage`; matching the name before the damage
         // arm keeps Final Frenzy (290) / Zealot (292) a pump, not a hit.
         "PhysicalAttack" => vec![cx.stat_mod(Stat::PhysicalAttack, param("amount").unwrap_or(0.0))],
-        // `FatalBlow`/`Backstab.java` take no params: `calcBlowDamage` reads
-        // the skill-level `<power>`, the crit roll is the skill's
-        // `<baseCritRate>`, and the land roll (`calcBlowSuccess`) is the
-        // skill-level `<blowChance>` × DEX bonus × side.
+        // Both take no params: the power, the critical chance and the chance of
+        // the blow come from the skill.
         "FatalBlow" | "Backstab" => vec![SkillEffect::Blow {
             power: param("power").unwrap_or_else(|| skill_power(cx)),
-            blow_chance: value_at(cx.values, "blowChance", cx.level)
-                .and_then(|v| v.parse().ok())
-                .unwrap_or(0.0),
+            // The `chanceBonus` of the official data is 10 times `blowChance`.
+            chance_bonus: 10.0
+                * value_at(cx.values, "blowChance", cx.level)
+                    .and_then(|v| v.parse::<f64>().ok())
+                    .unwrap_or(0.0),
             critical_chance: Some(base_crit_rate(cx)),
             backstab: cx.xml_name == "Backstab",
         }],

@@ -3,8 +3,10 @@
 
 use super::*;
 use crate::model::ShotType;
+use crate::model::components::stats::StatModifiers;
 use crate::model::movement::Position as Side;
 use crate::model::skill::effects::SkillEffect;
+use crate::model::stats::{BaseStat, Stat};
 use crate::network::server_packets::sm_ids;
 
 const CASTER: i32 = 6101;
@@ -356,8 +358,6 @@ fn a_soulshot_does_not_multiply_the_power_of_fatal_counter() {
 /// Mortal Blow takes the CP first.
 #[test]
 fn backstab_ignores_the_cp() {
-    const BACKSTAB: i32 = 30;
-    const MORTAL_BLOW: i32 = 16;
     let losses = |skill_id: i32| {
         let mut duel = duel(DAGGER, (skill_id, 1));
         let world = &mut duel.world;
@@ -376,6 +376,152 @@ fn backstab_ignores_the_cp() {
     let (cp_loss, hp_loss) = losses(MORTAL_BLOW);
     assert!(cp_loss > 10.0, "{cp_loss}");
     assert_eq!(hp_loss, 0.0);
+}
+
+// --- Chance and damage of blows (aCis) -------------------------------------
+
+const MORTAL_BLOW: i32 = 16;
+const DEADLY_BLOW: i32 = 263;
+const BACKSTAB: i32 = 30;
+
+struct BlowSetup {
+    side: Side,
+    has_soulshot: bool,
+    /// Multiplies the chance, like Focus Death.
+    blow_rate: f64,
+    height_above_target: i32,
+}
+
+const PLAIN_BLOW: BlowSetup = BlowSetup {
+    side: Side::Front,
+    has_soulshot: false,
+    blow_rate: 1.0,
+    height_above_target: 0,
+};
+
+/// The caster with a dagger, ready for a blow at a victim without CP.
+fn blow_duel(skill_id: i32, setup: &BlowSetup) -> Duel {
+    let mut duel = duel(DAGGER, (skill_id, 1));
+    let world = &mut duel.world;
+    set_cp(world, VICTIM, 0.0);
+    let victim = world
+        .objects
+        .get_component_mut::<Position>(&VICTIM)
+        .unwrap();
+    victim.z -= setup.height_above_target;
+    victim.heading = match setup.side {
+        Side::Back => 0,
+        Side::Side => 16_384,
+        Side::Front => 32_768,
+    };
+    let stats = world
+        .objects
+        .get_component_mut::<StatModifiers>(&CASTER)
+        .unwrap();
+    stats.mul.insert(Stat::BlowRate, setup.blow_rate);
+    if setup.has_soulshot {
+        let player = world.objects.get_component_mut::<Player>(&CASTER).unwrap();
+        player.charge_shot(ShotType::Soulshots);
+    }
+    duel
+}
+
+/// Casts the blow with this roll out of 10 000 for its chance.
+fn blow_damage_at_roll(skill_id: i32, setup: &BlowSetup, roll: i32) -> f64 {
+    let mut duel = blow_duel(skill_id, setup);
+    let rolls: Vec<i32> = [999_999, roll]
+        .into_iter()
+        .chain(NOTHING_SUCCEEDS)
+        .collect();
+    cast(&mut duel.world, skill_id, &rolls);
+    50_000.0 - hp_of(&duel.world, VICTIM)
+}
+
+/// The blow lands just below this chance and misses just above it.
+fn assert_blow_chance(skill_id: i32, setup: &BlowSetup, percent: f64) {
+    let roll = (percent * 100.0) as i32;
+    let what = format!("{skill_id} {:?} at {percent} %", setup.side);
+    assert!(
+        blow_damage_at_roll(skill_id, setup, roll - 2) > 0.0,
+        "{what}"
+    );
+    assert_eq!(
+        blow_damage_at_roll(skill_id, setup, roll + 2),
+        0.0,
+        "{what}"
+    );
+}
+
+/// Critical rate of the dagger (12) × bonus of the skill × DEX × side × height.
+#[test]
+fn a_blow_lands_by_weapon_dex_side_and_height() {
+    let dex_bonus = {
+        let duel = blow_duel(MORTAL_BLOW, &PLAIN_BLOW);
+        effects::base_stat_bonus(&duel.world, CASTER, BaseStat::Dex)
+    };
+    // `blowChance` 20 is a bonus of 200 %, which triples the rate.
+    let on_level_ground = 12.0 * 3.0 * dex_bonus * 1.1;
+    for skill_id in [MORTAL_BLOW, DEADLY_BLOW] {
+        for (side, side_mul) in [(Side::Front, 1.0), (Side::Side, 1.1), (Side::Back, 1.3)] {
+            let setup = BlowSetup { side, ..PLAIN_BLOW };
+            assert_blow_chance(skill_id, &setup, on_level_ground * side_mul);
+        }
+    }
+    let from_above = BlowSetup {
+        height_above_target: 25,
+        ..PLAIN_BLOW
+    };
+    assert_blow_chance(MORTAL_BLOW, &from_above, on_level_ground * 1.3 / 1.1);
+    let buffed = BlowSetup {
+        blow_rate: 5.0,
+        ..PLAIN_BLOW
+    };
+    assert_blow_chance(MORTAL_BLOW, &buffed, 80.0);
+}
+
+/// Backstab has no cap from behind, and 3 % from the front whatever the buffs.
+#[test]
+fn backstab_rarely_lands_from_the_front() {
+    let behind = BlowSetup {
+        side: Side::Back,
+        blow_rate: 5.0,
+        ..PLAIN_BLOW
+    };
+    assert!(blow_damage_at_roll(BACKSTAB, &behind, 9_999) > 0.0);
+    let front = BlowSetup {
+        side: Side::Front,
+        ..behind
+    };
+    assert_blow_chance(BACKSTAB, &front, 3.0);
+}
+
+/// The soulshot doubles the pAtk only, but adds half the power to a Backstab.
+/// The side adds 5 % or 20 % of the damage without that extra half.
+#[test]
+fn the_damage_of_a_blow_depends_on_soulshot_and_side() {
+    for skill_id in [MORTAL_BLOW, BACKSTAB] {
+        for (side, side_share) in [(Side::Side, 0.05), (Side::Back, 0.2)] {
+            for has_soulshot in [false, true] {
+                let setup = BlowSetup {
+                    side,
+                    has_soulshot,
+                    ..PLAIN_BLOW
+                };
+                let world = blow_duel(skill_id, &setup).world;
+                let (p_atk, p_def) = (pcs(&world, CASTER).p_atk, pcs(&world, VICTIM).p_def);
+                let power = power_of(skill_id);
+                let base = p_atk * if has_soulshot { 2.0 } else { 1.0 } + power;
+                let extra = if has_soulshot && skill_id == BACKSTAB {
+                    power / 2.0
+                } else {
+                    0.0
+                };
+                let expected = 70.0 * (base * (1.0 + side_share) + extra) / p_def;
+                let damage = blow_damage_at_roll(skill_id, &setup, 0);
+                assert_damage(damage, expected, &format!("{skill_id} {side:?}"));
+            }
+        }
+    }
 }
 
 // --- Drains ----------------------------------------------------------------

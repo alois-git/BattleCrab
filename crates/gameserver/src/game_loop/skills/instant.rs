@@ -274,48 +274,29 @@ pub(super) fn magical_attack_mp(
     effects::broadcast_vitals(world, target_oid);
 }
 
-/// CT_0 `FatalBlow` / `Backstab` (`SoulBlow` rides the FatalBlow shape with
-/// no crit roll):
-///
-/// - `calcSuccess`: Backstab refuses from the front (`!isInFrontOf`), then
-///   `calcBlowSuccess` — `Rnd.get(100) < getValue(BLOW_RATE, blowChance ×
-///   DEX bonus × side)`, side 1 front / 1.5 flank / 2 behind. (The
-///   physical-skill evasion roll runs before, in `apply_skill_effects`.)
-/// - `instant`: `calcShldUse(skill)` (perfect block → 1), then
-///   `calcBlowDamage` / `calcBackstabDamage`, doubled on `calcCrit(skill)`;
-///   always shown as a critical hit.
+/// A dagger blow, as in aCis: it lands by [`blow_chance`], then deals
+/// [`calc_blow_damage`](formulas::physical_skill::calc_blow_damage), doubled by a
+/// critical. (The evasion roll of physical skills runs before, in
+/// `apply_skill_effects`.)
 pub(super) fn blow(
     world: &mut World,
     ctx: &CastCtx,
     skill: &Skill,
     power: f64,
-    blow_chance: f64,
+    chance_bonus: f64,
     critical_chance: Option<f64>,
-    backstab: bool,
+    is_backstab: bool,
 ) {
     use crate::game_loop::combat;
-    use crate::model::stats::Stat;
+    use crate::model::stats::{BaseStat, Stat};
     let CastCtx {
         caster_oid,
         target_oid,
         ss,
         ..
     } = *ctx;
-    let position = combat::position_of(world, caster_oid, target_oid);
-    if backstab && position == crate::model::movement::Position::Front {
-        return;
-    }
-    let landed = formulas::physical::calc_blow_success(
-        blow_chance,
-        effects::base_stat_bonus(world, caster_oid, crate::model::stats::BaseStat::Dex),
-        position,
-        (
-            helpers::stat_mul(world, caster_oid, Stat::BlowRate),
-            helpers::stat_add(world, caster_oid, Stat::BlowRate),
-        ),
-        world.roll(100),
-    );
-    if !landed {
+    let chance = blow_chance(world, caster_oid, target_oid, chance_bonus, is_backstab);
+    if f64::from(world.roll(10_000)) / 100.0 >= chance.percent() {
         return;
     }
     let caster_name = effects::caster_display_name(world, caster_oid);
@@ -332,53 +313,40 @@ pub(super) fn blow(
         let p_atk = world
             .objects
             .get_component::<CombatStats>(&caster_oid)
-            .map(|c| c.p_atk)
-            .unwrap_or(0.0);
-        // `calcBackstabDamage`'s PvP test is `target.isPlayer()`, not
-        // `isPlayable()`.
-        let pvp = if backstab {
-            crate::game_loop::helpers::is_playable(world, caster_oid)
-                && world
-                    .objects
-                    .has_component::<crate::model::Player>(&target_oid)
-        } else {
-            combat::is_pvp(world, caster_oid, target_oid)
-        };
-        let mut defence = effects::target_p_def(world, target_oid);
+            .map_or(0.0, |c| c.p_atk);
+        let mut defence = effects::target_p_def(world, target_oid)
+            * combat::pvp_def(world, caster_oid, target_oid, Stat::PvpPhysicalSkillDefence);
         if shield == formulas::physical::SHIELD_SUCCEED {
             defence += combat::shield_stats(world, target_oid).0;
         }
-        let mut pvp_bonus = 1.0;
-        if pvp {
-            pvp_bonus = helpers::stat_value(world, caster_oid, Stat::PvpPhysicalSkillDamage, 1.0);
-            defence *= helpers::stat_value(world, target_oid, Stat::PvpPhysicalSkillDefence, 1.0);
-        }
-        let random_mul = effects::random_damage_multiplier_of(world, caster_oid);
-        formulas::physical::calc_blow_damage(&formulas::physical::BlowDam {
-            p_atk,
-            power,
-            defence,
-            ss,
-            position,
-            cd: combat::crit_damage(world, caster_oid, target_oid, position),
-            pvp_bonus,
-            weapon_trait: effects::calc_weapon_trait_bonus(world, caster_oid, target_oid),
-            general_trait: effects::calc_general_trait_bonus(
+        let other_mul = effects::random_damage_multiplier_of(world, caster_oid)
+            * effects::calc_weapon_trait_bonus(world, caster_oid, target_oid)
+            * effects::calc_general_trait_bonus(
                 world,
                 caster_oid,
                 target_oid,
                 skill.trait_type,
-                false,
-            ),
-            attribute: effects::attribute_mod(world, caster_oid, target_oid, skill),
-            random_mul,
-            backstab,
+                true,
+            )
+            * effects::attribute_mod(world, caster_oid, target_oid, skill)
+            * combat::pvp_dmg(world, caster_oid, target_oid, Stat::PvpPhysicalSkillDamage);
+        formulas::physical_skill::calc_blow_damage(&formulas::physical_skill::BlowDam {
+            p_atk,
+            power,
+            defence,
+            ss,
+            position: chance.position,
+            cd: combat::crit_damage(world, caster_oid, target_oid, chance.position),
+            other_mul,
+            is_backstab,
         })
     };
-    if let Some(cc) = critical_chance
-        && combat::roll_crit(world, caster_oid, target_oid, Some(cc))
-    {
-        damage *= 2.0;
+    if let Some(critical_chance) = critical_chance {
+        let dex_bonus = effects::base_stat_bonus(world, caster_oid, BaseStat::Dex);
+        let base_rate = critical_chance * dex_bonus;
+        if combat::roll_crit(world, caster_oid, target_oid, Some(base_rate)) {
+            damage *= 2.0;
+        }
     }
     effects::apply_skill_damage(
         world,
@@ -394,6 +362,50 @@ pub(super) fn blow(
             ..Default::default()
         },
     );
+}
+
+fn blow_chance(
+    world: &World,
+    caster_oid: i32,
+    target_oid: i32,
+    chance_bonus: f64,
+    is_backstab: bool,
+) -> formulas::physical_skill::BlowChance {
+    use crate::game_loop::{combat, space::position::maybe_position};
+    use crate::model::stats::{BaseStat, Stat};
+    let position = combat::position_of(world, caster_oid, target_oid);
+    let height_of = |oid: i32| maybe_position(world, oid).map_or(0, |p| p.z);
+    formulas::physical_skill::BlowChance {
+        weapon_critical_percent: weapon_critical_percent(world, caster_oid),
+        chance_bonus,
+        dex_bonus: effects::base_stat_bonus(world, caster_oid, BaseStat::Dex),
+        blow_rate_mul: helpers::stat_value(world, caster_oid, Stat::BlowRate, 1.0),
+        position_buff_mul: combat::crit_rate_position_mul(world, caster_oid, position),
+        position,
+        height_above_target: height_of(caster_oid) - height_of(target_oid),
+        is_backstab,
+    }
+}
+
+/// The critical rate of the weapon in hand, without DEX and buffs, or the base
+/// rate of an unarmed creature.
+fn weapon_critical_percent(world: &World, oid: i32) -> f64 {
+    use crate::model::inventory::{Inventory, PaperdollSlot};
+    use crate::model::stats::Stat;
+    if let Some(template) = npc::npc_template(world, oid) {
+        return template.base_crit_rate;
+    }
+    let of_weapon = world
+        .objects
+        .get_component::<Inventory>(&oid)
+        .and_then(|inventory| inventory.paperdoll_item(PaperdollSlot::RHand))
+        .and_then(|weapon| world.data.item_data.item_stats(weapon.item_id))
+        .and_then(|stats| {
+            let rate = stats.bonuses.iter().find(|b| b.0 == Stat::CriticalRate);
+            rate.map(|b| b.1)
+        });
+    const UNARMED_PERCENT: f64 = 4.0;
+    of_weapon.unwrap_or(UNARMED_PERCENT)
 }
 
 pub(super) fn lethal(

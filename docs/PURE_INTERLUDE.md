@@ -752,16 +752,15 @@ against a transcription of the CT_0 source.
 - **Damage** — `calcPhysDam` (auto-attack only, for `PhysicalDamage` see
   "Combat review 6: skills"; no ranged
   154/70 mod, level mod or split bow crit), spell damage (91·√mAtk, ×4 crit,
-  official C4 resist, see "Combat review 6: skills"), `calcManaDam`, `calcBlowDamage` /
-  `calcBackstabDamage`, `Lethal` (one roll against
-  full/half thresholds), `Heal` (no magic crit, no shots bonus). Traits use
+  official C4 resist, see "Combat review 6: skills"), `calcManaDam`, blows (see
+  the same section), `Lethal` (one roll against full/half thresholds), `Heal` (no magic crit, no shots bonus). Traits use
   CT_0's clamps (general/attack `[0.05, 2]`, weapon `1 − defence` with no
   floor); Classic `calcWeaknessBonus`, `calculatePvpPveBonus` and the NPC
   level-gap damage/land penalties (and their `NPC.ini` keys) are gone.
 - **Rolls** — `calcHitMiss`, `calcCrit` (skill `baseCritRate·10·STR`,
   auto-attack positional `CRITICAL_RATE`, defender `DEFENCE_CRITICAL_RATE`),
-  the shield roll (official C4, not CT_0 — see below), `calcBlowSuccess` (skill `<blowChance>` ×
-  DEX × side, `BLOW_RATE`), `calcPhysicalSkillEvasion` (`pSkillEvas`, never
+  the shield roll (official C4, not CT_0 — see below), the chance of a blow (see
+  "Combat review 6: skills"), `calcPhysicalSkillEvasion` (`pSkillEvas`, never
   for magic or debuffs), `calcMagicSuccess`, `calcMagicAffected`,
   `calcEffectSuccess` (`<basicProperty>` as the target's base stat,
   `debuffVuln`, mAtk mod; config bounds 0/25), `calcProbability` (target INT),
@@ -1427,6 +1426,18 @@ where the port now differs from CT_0.
   position bonus, and doubles the power only with `<soulshotPowerBoost>`. Charge
   skills use the same formula without random spread, times 0.8 + 0.2 for each
   charge held before the cast (CT_0: constant 77).
+- **Chance of a blow — aCis.** Critical rate of the weapon alone (12 for a dagger)
+  × (1 + 10 × `<blowChance>` %) × DEX bonus × `blowRate` × side (1.1 from the
+  side, 1.3 from behind, times the positional `critRate`) × height (1.1 on level
+  ground, 0.9 to 1.3 for 25 units below or above), at most 80 %. Backstab has no
+  such cap, but lands with only 3 % from the front. CT_0 uses `<blowChance>` × DEX ×
+  1 / 1.5 / 2 and refuses Backstab from the front.
+- **Damage of a blow — aCis.** With `base = (pAtk × soulshot + power) × random ×
+  traits × PvP`, the damage is `(base × critical damage + 6 × flat critical
+  damage + base × 0.05 from the side or 0.2 from behind) × 70 / pDef`. A soulshot
+  doubles the pAtk only, and adds half the power to a Backstab. A critical doubles
+  the result. CT_0 has the constant 77, a soulshot of ×1.458 and ×1.1 / ×1.2 for
+  the side.
 - **Backstab goes straight to HP** — `<dmgDirectlyToHp>` (30 is the only
   learnable skill with it) is read, so the CP of the victim stays. The port used
   to ignore the tag.

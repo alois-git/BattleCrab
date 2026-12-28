@@ -1320,7 +1320,7 @@ fn cast_test_world() -> (World, db::CmdRx, UnboundedReceiver<LoginLinkCommand>) 
         hit_time: 1000,
         effects: vec![SkillEffect::Blow {
             power: 1107.0,
-            blow_chance: 400.0,
+            chance_bonus: 400.0,
             critical_chance: Some(5.0),
             backstab: true,
         }],
@@ -1337,7 +1337,7 @@ fn cast_test_world() -> (World, db::CmdRx, UnboundedReceiver<LoginLinkCommand>) 
         hit_time: 1000,
         effects: vec![SkillEffect::Blow {
             power: 73.0,
-            blow_chance: 200.0,
+            chance_bonus: 200.0,
             critical_chance: Some(0.0),
             backstab: false,
         }],
