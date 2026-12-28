@@ -692,3 +692,82 @@ fn a_capture_puts_the_captors_allies_on_the_defence() {
     assert_eq!(side(750), None);
     assert_eq!(siege.flags, [(710, 91_002)]);
 }
+
+/// Logs a character in at `(x, y)` and returns where it appears. The position
+/// comes from the character select, before the client loads the map.
+fn login_position(world: &mut World, clan_id: i32, karma: i32, (x, y): (i32, i32)) -> (i32, i32) {
+    const CLIENT: u32 = 77;
+    let mut character = dummy_char(9100, "Late");
+    (character.x, character.y, character.z) = (x, y, 0);
+    character.clan_id = clan_id;
+    character.karma = karma;
+    let (out_tx, _out_rx) = tokio::sync::mpsc::unbounded_channel();
+    let session = lobby_session(CLIENT, out_tx, "late", vec![character]);
+    world
+        .clients
+        .insert(CLIENT, ClientSession::InLobby(session));
+    let mut first_slot = PacketWriter::new();
+    first_slot.write_i32(0);
+    handle_character_select(world, CLIENT, &first_slot.into_bytes());
+    let Some(ClientSession::Entering(session)) = world.clients.remove(&CLIENT) else {
+        panic!("the character was not selected");
+    };
+    let bundle = session.player();
+    let (x, y) = (bundle.position.x, bundle.position.y);
+    assert_eq!(bundle.region.0, crate::world::region_of(x, y));
+    (x, y)
+}
+
+/// The official C4 server lets nobody log in on the field of a running siege.
+#[test]
+fn logging_in_on_the_siege_field_moves_everyone_to_their_side() {
+    use crate::data::castle_zone_data::CastleRespawnPoints;
+    use model::siege::SiegeClanType;
+    const INSIDE_CASTLE: (i32, i32) = (10, 20);
+    const VILLAGE: (i32, i32) = (50_000, 50_000);
+    const CHAOTIC_POINT: (i32, i32) = (60_000, 60_000);
+    const HEADQUARTERS: (i32, i32) = (3000, 3000);
+    const ON_FIELD: (i32, i32) = (2000, 2000);
+    const OFF_FIELD: (i32, i32) = (9000, 9000);
+    const IN_PEACE_ZONE: (i32, i32) = (-4500, -4500);
+
+    let (mut world, _db_rx, ()) = siege_world_for_capture();
+    insert_siege_zone(&mut world, 3, -5000, 5000, -5000, 5000);
+    let peace = crate::data::zone_data::ZoneKind::Peace;
+    insert_castle_zone(&mut world, peace, 0, (-5000, -4000), (-5000, -4000));
+    world.data.castle_restart_points.insert(
+        3,
+        CastleRespawnPoints {
+            spawn: vec![(INSIDE_CASTLE.0, INSIDE_CASTLE.1, 0)],
+            other: vec![(VILLAGE.0, VILLAGE.1, 0)],
+            chaotic: vec![(CHAOTIC_POINT.0, CHAOTIC_POINT.1, 0)],
+            ..Default::default()
+        },
+    );
+    world
+        .clans
+        .insert(710, siege_clan(710, "Camped", 7100, 0));
+    let headquarters = NPC_OID + 40;
+    let (x, y) = HEADQUARTERS;
+    add_test_npc(&mut world, headquarters, 35062, "Npc", 5, x, y, 0);
+    let siege = world.sieges.get_mut(&3).unwrap();
+    siege.add_clan(710, SiegeClanType::Attacker);
+    siege.add_flag(710, headquarters);
+
+    // Before the siege, everyone appears where they logged out.
+    assert_eq!(login_position(&mut world, 0, 0, ON_FIELD), ON_FIELD);
+
+    world.sieges.get_mut(&3).unwrap().in_progress = true;
+    assert_eq!(login_position(&mut world, 500, 0, ON_FIELD), INSIDE_CASTLE);
+    assert_eq!(login_position(&mut world, 700, 0, ON_FIELD), VILLAGE);
+    assert_eq!(login_position(&mut world, 0, 0, ON_FIELD), VILLAGE);
+    assert_eq!(login_position(&mut world, 0, 100, ON_FIELD), CHAOTIC_POINT);
+    assert_eq!(login_position(&mut world, 0, 0, OFF_FIELD), OFF_FIELD);
+    assert_eq!(login_position(&mut world, 0, 0, IN_PEACE_ZONE), IN_PEACE_ZONE);
+    let (x, y) = login_position(&mut world, 710, 0, ON_FIELD);
+    let (distance_x, distance_y) = ((x - HEADQUARTERS.0).abs(), (y - HEADQUARTERS.1).abs());
+    assert!(
+        (50..=140).contains(&distance_x) && (50..=110).contains(&distance_y),
+        "next to the headquarters, not {x}, {y}"
+    );
+}

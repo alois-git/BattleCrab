@@ -43,7 +43,7 @@ use crate::model::siege::SiegeSpawn;
 use crate::network::server_packets::{self, SmParam, sm_ids};
 use crate::scheduler::ScheduledTask;
 use crate::world::World;
-use battlefield::spawn_siege_npcs;
+use battlefield::{is_defending_clan, spawn_siege_npcs};
 pub(crate) use battlefield::{
     active_siege_castle_at, active_siege_field_at, active_siege_guard_field, attackable_siege_flag,
     attackable_siege_guard, attackable_siege_tower, is_siege_defender, killed_control_tower,
@@ -53,7 +53,7 @@ pub(crate) use battlefield::{
 pub(crate) use capture::BLOOD_ALLIANCE_REWARD;
 #[cfg(test)]
 pub(crate) use capture::spawn_towers_for_test;
-pub(crate) use capture::{capture, set_show_npc_crest};
+pub(crate) use capture::{capture, move_off_battlefield_at_login, set_show_npc_crest};
 use capture::{
     increase_blood_alliance, record_castle_taken_for_nobles, reset_castle_ticket_count,
     teleport_all_to_town,

@@ -250,6 +250,10 @@ pub(crate) fn is_siege_defender(world: &World, castle_id: i32, player_oid: i32) 
     else {
         return false;
     };
+    is_defending_clan(world, castle_id, clan_id)
+}
+
+pub(super) fn is_defending_clan(world: &World, castle_id: i32, clan_id: i32) -> bool {
     if clan_id == 0 {
         return false;
     }

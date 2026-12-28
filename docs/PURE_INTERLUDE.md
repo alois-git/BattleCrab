@@ -996,8 +996,10 @@ follow the texts of the pages.
 - Q417: Mion gives the next parcel after the first delivery already.
 
 Official C4 drops: a Halisha mark drops one at a time (CT_0 gives 1 to 4, as High
-Five does), and the report pieces of Q212 drop from half of the kills. The other
-drop chances, party rules and kill credit of these quests are still CT_0's.
+Five does), and the report pieces of Q212 drop from half of the kills. The spirits
+of Q212 never appear for the first kills (41 for Herod, 4 for Talianus), then get
+more likely with each kill. Norman's materials in Q216 drop two at a time. The
+other drop chances, party rules and kill credit of these quests are still CT_0's.
 
 Kept CT_0 bugs:
 
@@ -1118,8 +1120,13 @@ crash loses 10 seconds at most. The row is removed when the siege ends.
   the code only). Here it continues if the castle was captured, because the
   captor may have been the only attacker.
 - A player who logs in during a siege takes the side of their clan (CT_0
-  `EnterWorld`). CT_0 also sends attackers and spectators who log in on the
-  siege field to town; this port leaves them where they are.
+  `EnterWorld`).
+- Nobody logs in on the field of a running castle siege, as on C4 (`0x823e80`,
+  `0x4a19d0`). A defender appears inside the castle, an attacker next to their
+  clan's headquarters, and anyone else in a village, or at a chaotic point with
+  karma. CT_0 leaves defenders where they are and sends every attacker to town.
+  Peace zones and game masters are left alone. C4 has a similar rule for some
+  clan halls (`0x793b90`, `0x7e54e0`), which is not ported.
 
 ## Clan-hall sieges
 
