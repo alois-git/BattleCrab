@@ -20,8 +20,25 @@ fn within_trade_range(world: &World, a: i32, b: i32) -> bool {
     crate::geo::distance::within_3d(world, a, b, TRADE_RANGE)
 }
 
+/// Whether the player has a trade window open. A request still waiting for its
+/// answer does not count.
+pub(crate) fn is_trading(world: &World, player: i32) -> bool {
+    world.objects.has_component::<Trade>(&player)
+}
+
+/// C4 `User::TradeCancel`: closes the player's open trade on both sides.
+pub(crate) fn cancel_open_trade(world: &mut World, player: i32) {
+    let partner = world
+        .objects
+        .get_component::<Trade>(&player)
+        .map(|t| t.partner);
+    if let Some(partner) = partner {
+        cancel(world, player, partner);
+    }
+}
+
 fn busy(world: &World, oid: i32) -> bool {
-    world.objects.has_component::<Trade>(&oid)
+    is_trading(world, oid)
         || world
             .objects
             .get_component::<crate::model::Player>(&oid)
@@ -391,9 +408,41 @@ pub(crate) fn handle_done(world: &mut World, client_id: u32, body: &[u8]) {
             .objects
             .get_component::<Trade>(&partner)
             .is_some_and(|t| t.confirmed);
-    if both {
-        execute(world, me, partner);
+    if !both {
+        return;
     }
+    for (owner, other) in [(me, partner), (partner, me)] {
+        if !still_holds_offered_items(world, owner) {
+            cancel(world, owner, other);
+            return;
+        }
+    }
+    execute(world, me, partner);
+}
+
+/// Whether every item the player offered is still in the inventory as it was
+/// offered: the full count, the same enchant level, and not worn.
+///
+/// C4 moves an offered item out of the inventory at once (`CTrade::AddItems`),
+/// so there it cannot change. Here it stays with its owner until the swap, who
+/// may have spent it since: adena paid to an NPC, for example.
+fn still_holds_offered_items(world: &World, owner: i32) -> bool {
+    let (Some(trade), Some(inventory)) = (
+        world.objects.get_component::<Trade>(&owner),
+        world.objects.get_component::<Inventory>(&owner),
+    ) else {
+        return false;
+    };
+    trade.items.iter().all(|offered| {
+        inventory.paperdoll_slot_of(offered.object_id).is_none()
+            && inventory
+                .by_object_id(offered.object_id)
+                .is_some_and(|held| {
+                    held.item_id == offered.item_id
+                        && held.count >= offered.count
+                        && held.enchant_level == offered.enchant
+                })
+    })
 }
 
 /// CT_0 `Player.cancelActiveTrade` → `onTradeCancel(canceller)` on both
@@ -501,12 +550,6 @@ fn transfer_side(world: &mut World, from: i32, to: i32) {
         .map(|t| t.items.clone())
         .unwrap_or_default();
     for line in offered {
-        // CT_0 `transferItem` moves at most what is still held.
-        let held = world
-            .objects
-            .get_component::<Inventory>(&from)
-            .and_then(|inv| inv.by_object_id(line.object_id).map(|it| it.count))
-            .unwrap_or(0);
-        inventory::transfer_item(world, from, to, line.object_id, line.count.min(held));
+        inventory::transfer_item(world, from, to, line.object_id, line.count);
     }
 }

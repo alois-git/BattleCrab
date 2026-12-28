@@ -209,9 +209,8 @@ const TRITON: i32 = 5;
 const OWNER_WAR_DECREES: i64 = 10_000;
 /// The game takes four clans at most.
 pub(crate) const MAX_CLANS: usize = 4;
-/// The game starts an hour after registration closes and lasts 58 minutes;
-/// its players leave the arenas two minutes after it ends.
-const START_DELAY_MS: i64 = 3_600_000;
+/// The game lasts 58 minutes; its players leave the arenas two minutes after
+/// it ends.
 const GAME_LENGTH_MS: i64 = 3_480_000;
 const ARENA_EXIT_DELAY_MS: i64 = 120_000;
 /// The chest refill runs five seconds into the game, then every minute.
@@ -258,20 +257,18 @@ pub(crate) fn arena_of(world: &World, clan_id: i32) -> Option<usize> {
 }
 
 /// The constructor's `_winner` and `loadAttackers`: the decrees handed in
-/// before a restart. After a restart while waiting for the game, the clans
-/// are selected again.
+/// before a restart.
 pub(crate) fn apply_loaded(world: &mut World, rows: Vec<rainbowsprings_attacker_list::Model>) {
     let owner = super::owner_of(world, RAINBOW_SPRINGS);
     let Some(siege) = world.hall_sieges.get_mut(&RAINBOW_SPRINGS) else {
         return;
     };
     siege.rainbow.winner = owner;
-    for row in rows {
+    // The owner is saved with a made-up number of decrees that only counts
+    // while it owns the hall.
+    for row in rows.into_iter().filter(|row| row.clan_id != owner) {
         let count = row.war_decrees_count.unwrap_or(0.0) as i64;
         siege.rainbow.war_decrees.insert(row.clan_id, count);
-    }
-    if siege.is_waiting_battle() {
-        select_clans(world);
     }
 }
 
@@ -385,25 +382,15 @@ pub(crate) fn prepare_owner(world: &mut World) {
     );
     world.broadcast_to_all_online(&pkt);
     super::set_status(world, RAINBOW_SPRINGS, HallSiegeStatus::WaitingBattle);
-    super::schedule_step(world, RAINBOW_SPRINGS, HallSiegeStep::Start, START_DELAY_MS);
+    super::schedule_start(world, RAINBOW_SPRINGS);
 }
 
-/// The Rainbow Springs `startSiege`: fewer than two clans cancel the game
-/// (CT_0 then schedules nothing, so the hall waits for battle until a
-/// restart). Otherwise the gourds, yetis and chests come and the game runs 58
-/// minutes. The hall's status stays "waiting for battle" all along.
+/// The Rainbow Springs `startSiege`: fewer than two clans cancel the game.
+/// Otherwise the gourds, yetis and chests come and the game runs 58 minutes.
+/// The hall's status stays "waiting for battle" all along.
 pub(crate) fn start_siege(world: &mut World) {
     if accepted(world).len() < 2 {
-        on_siege_ends(world);
-        if let Some(r) = state_mut(world) {
-            r.accepted.clear();
-        }
-        super::update_next_siege(world, RAINBOW_SPRINGS, commons::util::now_millis());
-        let pkt = server_packets::system_message_with(
-            sm_ids::THE_SIEGE_OF_S1_HAS_BEEN_CANCELED_DUE_TO_LACK_OF_INTEREST,
-            &[SmParam::Text(super::hall_name(world, RAINBOW_SPRINGS))],
-        );
-        world.broadcast_to_all_online(&pkt);
+        super::cancel_for_lack_of_interest(world, RAINBOW_SPRINGS);
         return;
     }
     spawn_gourds(world);
@@ -414,6 +401,14 @@ pub(crate) fn start_siege(world: &mut World) {
         HallSiegeStep::FinishGame,
         GAME_LENGTH_MS,
     );
+}
+
+/// The game was cancelled: nobody plays. A clan that registered keeps its
+/// decrees, in memory and in the saved list, for the next game.
+pub(crate) fn forget_selected_clans(world: &mut World) {
+    if let Some(r) = state_mut(world) {
+        r.accepted.clear();
+    }
 }
 
 /// `finishGame`: the siege ends, and two minutes later the players still

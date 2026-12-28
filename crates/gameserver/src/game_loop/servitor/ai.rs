@@ -304,11 +304,7 @@ fn set_following(world: &mut World, summon_oid: i32, following: bool) {
 /// flags (`canSiegeWeaponTarget`), anything else attacks the target.
 pub(crate) fn summon_do_attack(world: &mut World, client_id: u32, summon_oid: i32, target_oid: i32) {
     use crate::network::server_packets::sm_ids;
-    let siege_weapon = npc_template_id(world, summon_oid)
-        .and_then(|id| world.data.npc_data.get(id))
-        .and_then(|t| t.race)
-        .is_some_and(|r| r == crate::enums::Race::SiegeWeapon as i32);
-    if siege_weapon && !is_door_or_siege_flag(world, target_oid) {
+    if super::is_siege_weapon(world, summon_oid) && !is_door_or_siege_flag(world, target_oid) {
         helpers::send_sm_bare_to_client(world, client_id, sm_ids::INVALID_TARGET);
         return;
     }

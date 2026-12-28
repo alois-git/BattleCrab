@@ -50,6 +50,8 @@ pub(crate) fn player_do_die(world: &mut World, player_oid: i32, killer_oid: i32)
             .remove_component::<crate::model::components::combat::QueuedAction>(&player_oid);
         crate::game_loop::combat::target::set_ref(world, player_oid, None);
     }
+    // C4 `User::Die` closes the trade before anything is dropped.
+    crate::game_loop::commerce::trade::cancel_open_trade(world, player_oid);
     // Any cast dies with the caster (`abortCast`; also stops pre-launch
     // packets via the seq mismatch).
     crate::game_loop::skills::cast::abort_cast(world, player_oid);
@@ -317,7 +319,7 @@ pub(crate) fn apply_death_exp_penalty_ex(
     let mut lost = ((level_exp as f64) * percent / 100.0).round() as i64;
     // "Capping loss to 10% of current level experience."
     lost = lost.min(level_exp / 10);
-    if at_war_with_killer || crate::game_loop::seven_signs::festival::is_participant(world, player_oid) {
+    if at_war_with_killer || crate::game_loop::seven_signs::festival::is_inside_a_hall(world, player_oid) {
         lost /= 4;
     }
 

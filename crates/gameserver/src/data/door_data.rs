@@ -7,9 +7,8 @@
 //! land in the same bag; this parser does the same.
 //!
 //! Not carried: `masterClose` events (80 doors — the "closing door X also
-//! closes door Y" cascade waits for a consumer), `isWall` (20 doors — only
-//! read by siege attackability), and the group/childId/emitter machinery
-//! Java parses but this dist's XML never uses.
+//! closes door Y" cascade waits for a consumer), and the group/childId/emitter
+//! machinery Java parses but this dist's XML never uses.
 
 use std::collections::HashMap;
 
@@ -54,6 +53,8 @@ pub struct DoorTemplate {
     pub m_def: i32,
     pub targetable: bool,
     pub show_hp: bool,
+    /// A castle wall, which only siege weapons can damage.
+    pub is_wall: bool,
     /// `<openStatus default>` — "open" or "close" (every door declares it).
     pub open_by_default: bool,
     pub open_method: DoorOpenMethod,
@@ -187,6 +188,7 @@ fn build_door(attrs: &HashMap<String, String>, xs: &[i32], ys: &[i32]) -> Option
         m_def: get_i32("baseMDef").unwrap_or(0),
         targetable: get_bool("targetable", true),
         show_hp: get_bool("showHp", true),
+        is_wall: get_bool("isWall", false),
         open_by_default: attrs.get("default").map(|v| v == "open").unwrap_or(false),
         open_method: match attrs.get("openMethod").map(String::as_str) {
             Some("BY_CLICK") => DoorOpenMethod::ByClick,
@@ -228,6 +230,7 @@ mod tests {
         assert_eq!(d.p_def, 644);
         assert_eq!(d.m_def, 518);
         assert!(!d.show_hp);
+        assert_eq!(data.doors.iter().filter(|d| d.is_wall).count(), 20);
         assert!(!d.open_by_default);
         assert_eq!(d.height, 450);
         assert_eq!(d.z_max(), -3192 + 450);

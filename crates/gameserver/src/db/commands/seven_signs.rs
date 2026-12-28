@@ -1,27 +1,33 @@
 //! Seven Signs rows.
 
-use super::super::warn_err;
+use super::super::{PlayerSaveData, warn_err, write_player};
 use models::entity;
-use models::sea_orm::DatabaseConnection;
 use models::sea_orm::{ActiveModelTrait, IntoActiveModel};
 use models::sea_orm::sea_query::OnConflict;
 use models::sea_orm::{ColumnTrait, EntityTrait, Iterable, QueryFilter};
+use models::sea_orm::{ConnectionTrait, DatabaseConnection, DbErr, TransactionTrait};
 
 /// `SevenSigns.saveSevenSignsStatus`: the single status row.
 pub(super) async fn save_status(
     db: &DatabaseConnection,
     status: entity::seven_signs_status::Model,
 ) {
-    warn_err(
-        entity::seven_signs_status::Entity::insert(status.into_active_model())
-            .on_conflict(
-                OnConflict::column(entity::seven_signs_status::Column::Id)
-                    .update_columns(entity::seven_signs_status::Column::iter())
-                    .to_owned(),
-            )
-            .exec(db)
-            .await,
-    );
+    warn_err(upsert_status(db, status).await);
+}
+
+async fn upsert_status(
+    db: &impl ConnectionTrait,
+    status: entity::seven_signs_status::Model,
+) -> Result<(), DbErr> {
+    entity::seven_signs_status::Entity::insert(status.into_active_model())
+        .on_conflict(
+            OnConflict::column(entity::seven_signs_status::Column::Id)
+                .update_columns(entity::seven_signs_status::Column::iter())
+                .to_owned(),
+        )
+        .exec(db)
+        .await?;
+    Ok(())
 }
 
 /// `setPlayerInfo`'s insert: the row of a player signing up for the first
@@ -62,21 +68,59 @@ pub(super) async fn save_players(
 
 /// `SevenSignsFestival.saveFestivalData`: each record, inserted the first
 /// time.
-pub(super) async fn save_festival(
+pub(crate) async fn save_festival(
     db: &DatabaseConnection,
     rows: Vec<entity::seven_signs_festival::Model>,
 ) {
-    use entity::seven_signs_festival::Column;
     for row in rows {
-        warn_err(
-            entity::seven_signs_festival::Entity::insert(row.into_active_model())
-                .on_conflict(
-                    OnConflict::columns([Column::FestivalId, Column::Cabal, Column::Cycle])
-                        .update_columns([Column::Date, Column::Score, Column::Members])
-                        .to_owned(),
-                )
-                .exec(db)
-                .await,
-        );
+        warn_err(upsert_festival_record(db, row).await);
+    }
+}
+
+async fn upsert_festival_record(
+    db: &impl ConnectionTrait,
+    row: entity::seven_signs_festival::Model,
+) -> Result<(), DbErr> {
+    use entity::seven_signs_festival::Column;
+    entity::seven_signs_festival::Entity::insert(row.into_active_model())
+        .on_conflict(
+            OnConflict::columns([Column::FestivalId, Column::Cabal, Column::Cycle])
+                .update_columns([
+                    Column::Date,
+                    Column::Score,
+                    Column::Members,
+                    Column::MemberIds,
+                    Column::ClaimedIds,
+                    Column::ElapsedSeconds,
+                ])
+                .to_owned(),
+        )
+        .exec(db)
+        .await?;
+    Ok(())
+}
+
+/// Writes the players and what the festival took from them or gave them in one
+/// transaction. A crash can therefore never save the payment without the item,
+/// or the item without the payment.
+pub(crate) async fn store_players_with_festival(
+    db: &DatabaseConnection,
+    saves: Vec<PlayerSaveData>,
+    records: Vec<entity::seven_signs_festival::Model>,
+    status: entity::seven_signs_status::Model,
+) {
+    let result = async {
+        let transaction = db.begin().await?;
+        for save in &saves {
+            write_player(&transaction, save).await?;
+        }
+        for record in records {
+            upsert_festival_record(&transaction, record).await?;
+        }
+        upsert_status(&transaction, status).await?;
+        transaction.commit().await
+    };
+    if let Err(error) = result.await {
+        tracing::error!("store_players_with_festival: nothing was saved (rolled back): {error}");
     }
 }

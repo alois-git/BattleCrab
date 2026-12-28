@@ -379,7 +379,8 @@ fn manufacture_store_craft_for_customer() {
     drain(&mut m_rx);
     drain(&mut c_rx);
 
-    crafting::handle_shop_make_item(&mut world, 2, 3001, RECIPE_LIST);
+    crafting::open_sell_list(&mut world, 2, 3002, 3001);
+    on_packet(&mut world, 2, shop_make_item_packet(RECIPE_LIST, 0));
 
     let cust = world.objects.get_component::<Inventory>(&3002).unwrap();
     assert_eq!(cust.count_of(PRODUCT), 1, "product delivered to customer");
@@ -657,4 +658,255 @@ fn the_manufacture_back_button_needs_a_targeted_player() {
         has_opcode(&out, server_packets::opcodes::ACTION_FAIL),
         "the click is answered"
     );
+}
+
+const MAKER: i32 = 3001;
+const CUSTOMER: i32 = 3002;
+const MAKER_CLIENT: u32 = 1;
+const CUSTOMER_CLIENT: u32 = 2;
+/// `FloodProtectorManufactureInterval` is 3 ticks between two crafts.
+const FLOOD_PROTECTION_TICKS: u64 = 4;
+
+fn craft_packet(opcode: u8, values: &[i32]) -> Vec<u8> {
+    let mut w = PacketWriter::new();
+    w.write_u8(opcode);
+    for &value in values {
+        w.write_i32(value);
+    }
+    w.into_bytes()
+}
+
+fn shop_make_item_packet(recipe_id: i32, third_number: i32) -> Vec<u8> {
+    craft_packet(
+        cop::REQUEST_RECIPE_SHOP_MAKE_ITEM,
+        &[MAKER, recipe_id, third_number],
+    )
+}
+
+fn set_workshop_price(world: &mut World, price: i32) {
+    on_packet(
+        world,
+        MAKER_CLIENT,
+        craft_packet(cop::REQUEST_RECIPE_SHOP_LIST_SET, &[1, RECIPE_LIST, price]),
+    );
+}
+
+/// The maker knows the recipe, the customer holds 10 materials and 5000 adena.
+fn maker_and_customer() -> (
+    World,
+    UnboundedReceiver<bytes::Bytes>,
+    UnboundedReceiver<bytes::Bytes>,
+) {
+    let (mut world, ..) = cast_test_world();
+    install_fixtures(&mut world);
+    let maker_rx = ingame_caster(&mut world, MAKER_CLIENT, MAKER, 0, 0);
+    let customer_rx = ingame_caster(&mut world, CUSTOMER_CLIENT, CUSTOMER, 20, 0);
+    learn_skill(&mut world, MAKER, 172);
+    world
+        .objects
+        .get_component_mut::<RecipeBook>(&MAKER)
+        .unwrap()
+        .dwarven
+        .push(RECIPE_LIST);
+    give_item(&mut world, MAKER, 9001, MATERIAL, 10);
+    give_item(&mut world, CUSTOMER, 9101, MATERIAL, 10);
+    give_item(&mut world, CUSTOMER, 9102, 57, 5000);
+    (world, maker_rx, customer_rx)
+}
+
+fn refill_maker_mp(world: &mut World) {
+    let vitals = world.objects.get_component_mut::<Vitals>(&MAKER).unwrap();
+    vitals.cur_mp = f64::from(vitals.max_mp);
+}
+
+fn see_the_price_list(world: &mut World) {
+    world
+        .objects
+        .add_components(&CUSTOMER, TargetRef(Some(MAKER)));
+    on_packet(
+        world,
+        CUSTOMER_CLIENT,
+        vec![cop::REQUEST_RECIPE_SHOP_MANAGE_PREV],
+    );
+}
+
+/// C4 `User::RecipeStoreBuy` (message 1404). The third number of the packet is
+/// ignored, because the Interlude client may not send the price there.
+#[test]
+fn a_workshop_price_changed_after_the_customer_saw_it_is_refused() {
+    for changed_price in [3000, 500] {
+        let (mut world, _maker_rx, mut customer_rx) = maker_and_customer();
+        set_workshop_price(&mut world, 1000);
+        see_the_price_list(&mut world);
+        set_workshop_price(&mut world, changed_price);
+        drain(&mut customer_rx);
+
+        on_packet(
+            &mut world,
+            CUSTOMER_CLIENT,
+            shop_make_item_packet(RECIPE_LIST, 0),
+        );
+
+        assert_eq!(adena_of(&world, CUSTOMER), 5000, "nothing paid");
+        assert_eq!(count_of_item(&world, CUSTOMER, MATERIAL), 10);
+        assert!(has_sm(
+            &drain(&mut customer_rx),
+            server_packets::sm_ids::THE_OWNER_OF_THE_PRIVATE_MANUFACTURING_STORE_HAS_CHANGED_THE_PRICE_FOR_CREATING_THIS_ITEM_PLEASE_CHECK_THE_NEW_PRICE_BEFORE_TRYING_AGAIN
+        ));
+
+        see_the_price_list(&mut world);
+        advance_ticks(&mut world, FLOOD_PROTECTION_TICKS);
+        on_packet(
+            &mut world,
+            CUSTOMER_CLIENT,
+            shop_make_item_packet(RECIPE_LIST, 0),
+        );
+        assert_eq!(
+            adena_of(&world, CUSTOMER),
+            5000 - i64::from(changed_price),
+            "the new price is paid once the customer has seen it"
+        );
+    }
+}
+
+#[test]
+fn a_customer_can_order_twice_from_the_same_price_list() {
+    let (mut world, _maker_rx, _customer_rx) = maker_and_customer();
+    set_workshop_price(&mut world, 1000);
+    see_the_price_list(&mut world);
+
+    for _ in 0..2 {
+        refill_maker_mp(&mut world);
+        on_packet(
+            &mut world,
+            CUSTOMER_CLIENT,
+            shop_make_item_packet(RECIPE_LIST, 77),
+        );
+        advance_ticks(&mut world, FLOOD_PROTECTION_TICKS);
+    }
+
+    assert_eq!(adena_of(&world, CUSTOMER), 3000);
+    assert_eq!(count_of_item(&world, CUSTOMER, PRODUCT), 2);
+}
+
+fn open_trade_between_maker_and_customer(world: &mut World) {
+    on_packet(
+        world,
+        CUSTOMER_CLIENT,
+        craft_packet(cop::TRADE_REQUEST, &[MAKER]),
+    );
+    on_packet(
+        world,
+        MAKER_CLIENT,
+        craft_packet(cop::ANSWER_TRADE_REQUEST, &[1]),
+    );
+    assert!(
+        world
+            .objects
+            .has_component::<crate::model::components::commerce::Trade>(&MAKER)
+    );
+}
+
+/// C4 `RequestRecipeBookItemMake` and `RequestRecipeShopSetList` answer 1125.
+#[test]
+fn nothing_is_crafted_during_a_trade() {
+    let (mut world, mut maker_rx, _customer_rx) = maker_and_customer();
+    open_trade_between_maker_and_customer(&mut world);
+
+    for packet in [
+        craft_packet(cop::REQUEST_RECIPE_ITEM_MAKE_SELF, &[RECIPE_LIST]),
+        craft_packet(cop::REQUEST_RECIPE_SHOP_LIST_SET, &[1, RECIPE_LIST, 1000]),
+    ] {
+        drain(&mut maker_rx);
+        on_packet(&mut world, MAKER_CLIENT, packet);
+        assert!(has_sm(
+            &drain(&mut maker_rx),
+            server_packets::sm_ids::AN_ITEM_MAY_NOT_BE_CREATED_WHILE_ENGAGED_IN_TRADING
+        ));
+    }
+
+    assert_eq!(count_of_item(&world, MAKER, MATERIAL), 10);
+    assert!(!crafting::is_manufacture_owner(&world, MAKER));
+}
+
+/// C4 `RequestRecipeShopItemMake` answers 1125 too.
+#[test]
+fn a_trading_customer_cannot_order_from_a_workshop() {
+    const PARTNER: i32 = 3003;
+    const PARTNER_CLIENT: u32 = 3;
+    let (mut world, _maker_rx, mut customer_rx) = maker_and_customer();
+    let _partner_rx = ingame_caster(&mut world, PARTNER_CLIENT, PARTNER, 40, 0);
+    set_workshop_price(&mut world, 1000);
+    see_the_price_list(&mut world);
+    on_packet(
+        &mut world,
+        CUSTOMER_CLIENT,
+        craft_packet(cop::TRADE_REQUEST, &[PARTNER]),
+    );
+    on_packet(
+        &mut world,
+        PARTNER_CLIENT,
+        craft_packet(cop::ANSWER_TRADE_REQUEST, &[1]),
+    );
+    drain(&mut customer_rx);
+
+    on_packet(
+        &mut world,
+        CUSTOMER_CLIENT,
+        shop_make_item_packet(RECIPE_LIST, 0),
+    );
+
+    assert_eq!(adena_of(&world, CUSTOMER), 5000);
+    assert!(has_sm(
+        &drain(&mut customer_rx),
+        server_packets::sm_ids::AN_ITEM_MAY_NOT_BE_CREATED_WHILE_ENGAGED_IN_TRADING
+    ));
+}
+
+fn enter_attack_stance(world: &mut World, player: i32) {
+    let stance_until_tick = world.tick + 150;
+    world.objects.add_components(
+        &player,
+        crate::model::components::combat::AttackState {
+            stance_until_tick,
+            ..Default::default()
+        },
+    );
+}
+
+/// CT_0 `RecipeManager.requestMakeItem` with `CraftingInCombat`.
+#[test]
+fn crafting_in_combat_follows_the_setting() {
+    for (allowed_in_combat, materials_left) in [(false, 10), (true, 8)] {
+        let (mut world, mut maker_rx, _customer_rx) = maker_and_customer();
+        world.cfg.character.crafting_in_combat = allowed_in_combat;
+        enter_attack_stance(&mut world, MAKER);
+        drain(&mut maker_rx);
+
+        on_packet(
+            &mut world,
+            MAKER_CLIENT,
+            craft_packet(cop::REQUEST_RECIPE_ITEM_MAKE_SELF, &[RECIPE_LIST]),
+        );
+
+        assert_eq!(count_of_item(&world, MAKER, MATERIAL), materials_left);
+        assert_eq!(
+            has_sm(
+                &drain(&mut maker_rx),
+                server_packets::sm_ids::WHILE_YOU_ARE_ENGAGED_IN_COMBAT_YOU_CANNOT_OPERATE_A_PRIVATE_STORE_OR_PRIVATE_WORKSHOP
+            ),
+            !allowed_in_combat
+        );
+    }
+}
+
+/// The stance lasts 15 seconds after the last blow, not only during a swing.
+#[test]
+fn a_workshop_cannot_be_opened_in_attack_stance() {
+    let (mut world, _maker_rx, _customer_rx) = maker_and_customer();
+    enter_attack_stance(&mut world, MAKER);
+
+    set_workshop_price(&mut world, 1000);
+
+    assert!(!crafting::is_manufacture_owner(&world, MAKER));
 }

@@ -7,9 +7,14 @@
 //! leader picks a warrior and lists up to 18 members; the owner is put on the
 //! list too. At the start the outer doors open for five minutes. Then every
 //! challenger gets its flag and warrior at its own post; a clan whose warrior
-//! dies is out. The last challenger standing takes a free hall; with an owner,
-//! it meets the owner in a final round, and the side whose warrior survives
-//! wins.
+//! dies is out. The clan with the last warrior standing takes a free hall; with
+//! an owner, it meets the owner in a final round, and the side whose warrior
+//! survives wins. A final round that nobody wins within 40 minutes leaves the
+//! hall without an owner.
+//!
+//! A clan without a warrior does not count, as in C4. C4 only looks for the
+//! last warrior standing when a warrior dies, so a warrior without an opponent
+//! can never win there. The port also looks when a round begins.
 //!
 //! CT_0 never sets its `_firstPhase` flag, so literally every challenger
 //! would share one post and the first warrior killed would end the siege. On
@@ -29,6 +34,8 @@ use crate::world::World;
 /// The doors stay open five minutes before the battle and before the final
 /// round.
 const DOORS_OPEN_MS: i64 = 300_000;
+/// C4 ends a final round without a winner after 0x960 seconds (`0x7ee860`).
+const FINAL_ROUND_MS: i64 = 40 * 60_000;
 /// Flags and warriors come back ten seconds after they fall.
 const RESPAWN_MS: i64 = 10_000;
 /// A hall teleporter moves the players in its zone after thirty seconds.
@@ -36,6 +43,7 @@ const TELEPORT_DELAY_MS: i64 = 30_000;
 /// At most five challengers, and 18 members each.
 const MAX_CHALLENGERS: usize = 5;
 const MAX_MEMBERS: usize = 18;
+const MIN_CLAN_LEVEL: i32 = 4;
 /// The registration fee without a trophy.
 const REGISTRATION_FEE: i64 = 200_000;
 const ADENA: i32 = 57;
@@ -183,7 +191,11 @@ pub(crate) fn apply_loaded(
                 );
                 continue;
             }
-            siege.attackers.insert(row.clan_id);
+            // The owner only joins the attackers when registration closes.
+            let holds_owner_flag = hall(hall_id).is_some_and(|h| row.flag == h.royal_flag);
+            if !holds_owner_flag {
+                siege.attackers.insert(row.clan_id);
+            }
             let players = members
                 .iter()
                 .filter(|m| m.clan_id == row.clan_id)
@@ -199,6 +211,7 @@ pub(crate) fn apply_loaded(
                 },
             );
         }
+        drop_former_owner(world, hall_id);
     }
 }
 
@@ -206,8 +219,28 @@ pub(crate) fn apply_loaded(
 pub(crate) fn challengers(world: &World, hall_id: i32) -> usize {
     let owner = super::owner_of(world, hall_id);
     world.hall_sieges.get(&hall_id).map_or(0, |s| {
-        s.flag_war.clans.len() - usize::from(s.flag_war.clans.contains_key(&owner))
+        s.flag_war.clans.keys().filter(|&&id| id != owner).count()
     })
+}
+
+/// The owner's entry outlives the siege. When the hall changes hands outside a
+/// siege, the entry of the former owner has to go.
+fn drop_former_owner(world: &mut World, hall_id: i32) {
+    let Some(h) = hall(hall_id) else {
+        return;
+    };
+    let owner = super::owner_of(world, hall_id);
+    let Some(siege) = world.hall_sieges.get_mut(&hall_id) else {
+        return;
+    };
+    let listed_before = siege.flag_war.clans.len();
+    siege
+        .flag_war
+        .clans
+        .retain(|&clan_id, c| c.flag != h.royal_flag || clan_id == owner);
+    if siege.flag_war.clans.len() < listed_before {
+        save_roster(world, hall_id);
+    }
 }
 
 /// `registerClan`: the clan joins the attackers with the next colour flag
@@ -242,6 +275,28 @@ fn register_clan(world: &mut World, hall_id: i32, clan_id: i32) {
     save_member(world, hall_id, clan_id, leader);
 }
 
+/// Replaces the hall's saved clans, warriors and members with the current ones.
+fn save_roster(world: &World, hall_id: i32) {
+    let _ = world.db.send(DbCommand::ClearFlagWar { hall_id });
+    let Some(siege) = world.hall_sieges.get(&hall_id) else {
+        return;
+    };
+    for (&clan_id, clan) in &siege.flag_war.clans {
+        let _ = world.db.send(DbCommand::SaveFlagWarClan {
+            hall_id,
+            flag: clan.flag,
+            clan_id,
+        });
+        let _ = world.db.send(DbCommand::SaveFlagWarNpc {
+            clan_id,
+            npc: clan.npc,
+        });
+        for &member in &clan.players {
+            save_member(world, hall_id, clan_id, member);
+        }
+    }
+}
+
 fn save_member(world: &World, hall_id: i32, clan_id: i32, object_id: i32) {
     let _ = world.db.send(DbCommand::SaveFlagWarMember {
         hall_id,
@@ -262,8 +317,16 @@ pub(crate) fn wild_beast_registration_open(world: &World) -> bool {
 
 /// Whether the hall takes registrations now: Bandit Stronghold while
 /// registering or in the hour before the battle, Wild Beast Reserve in its
-/// registration window.
+/// registration window. Nobody joins once the siege date has passed, not even
+/// when a restart makes the siege start later than its date.
 fn registration_open(world: &World, hall_id: i32) -> bool {
+    let is_date_past = world
+        .hall_sieges
+        .get(&hall_id)
+        .is_some_and(|s| s.next_siege_ms <= commons::util::now_millis());
+    if is_date_past {
+        return false;
+    }
     if hall_id == BEAST_FARM {
         return wild_beast_registration_open(world);
     }
@@ -285,17 +348,28 @@ fn owner_registration_open(world: &World, hall_id: i32) -> bool {
         .is_some_and(|s| s.is_registering())
 }
 
-/// The flag-war `prepareOwner`: the owner joins the list (and keeps the hall
-/// until it loses it), the hall is emptied, registration closes.
-pub(crate) fn prepare_owner(world: &mut World, hall_id: i32) {
+fn list_owner(world: &mut World, hall_id: i32) {
+    drop_former_owner(world, hall_id);
     let owner = super::owner_of(world, hall_id);
-    let listed = world
+    if owner == 0 || !world.clans.contains_key(&owner) {
+        return;
+    }
+    let is_listed = world
         .hall_sieges
         .get(&hall_id)
         .is_some_and(|s| s.flag_war.clans.contains_key(&owner));
-    if owner > 0 && !listed && world.clans.contains_key(&owner) {
+    if !is_listed {
         register_clan(world, hall_id, owner);
     }
+    if let Some(siege) = world.hall_sieges.get_mut(&hall_id) {
+        siege.attackers.insert(owner);
+    }
+}
+
+/// The flag-war `prepareOwner`: the owner joins the list (and keeps the hall
+/// until it loses it), the hall is emptied, registration closes.
+pub(crate) fn prepare_owner(world: &mut World, hall_id: i32) {
+    list_owner(world, hall_id);
     super::banish_foreigners(world, hall_id);
     let pkt = server_packets::system_message_with(
         sm_ids::THE_REGISTRATION_TERM_FOR_S1_HAS_ENDED,
@@ -303,32 +377,19 @@ pub(crate) fn prepare_owner(world: &mut World, hall_id: i32) {
     );
     world.broadcast_to_all_online(&pkt);
     super::set_status(world, hall_id, HallSiegeStatus::WaitingBattle);
-    super::schedule_step(world, hall_id, HallSiegeStep::Start, 3_600_000);
+    super::schedule_start(world, hall_id);
 }
 
-/// The flag-war `startSiege`: fewer than two clans cancel the battle (CT_0
-/// then schedules nothing, so the hall waits for battle until a restart).
-/// Otherwise the outer doors open, the owner's members are brought inside,
-/// and the battle starts five minutes later.
+/// The flag-war `startSiege`: without a challenger the battle is cancelled, as
+/// in C4 (`0x7ef150`). Otherwise the outer doors open, the owner's members are
+/// brought inside, and the battle starts five minutes later.
 pub(crate) fn start_siege(world: &mut World, hall_id: i32) {
     let Some(h) = hall(hall_id) else {
         return;
     };
-    let attackers = world
-        .hall_sieges
-        .get(&hall_id)
-        .map_or(0, |s| s.attackers.len());
-    if attackers < 2 {
-        on_siege_ends(world, hall_id);
-        if let Some(siege) = world.hall_sieges.get_mut(&hall_id) {
-            siege.attackers.clear();
-        }
-        super::update_next_siege(world, hall_id, commons::util::now_millis());
-        let pkt = server_packets::system_message_with(
-            sm_ids::THE_SIEGE_OF_S1_HAS_BEEN_CANCELED_DUE_TO_LACK_OF_INTEREST,
-            &[SmParam::Text(super::hall_name(world, hall_id))],
-        );
-        world.broadcast_to_all_online(&pkt);
+    list_owner(world, hall_id);
+    if challengers(world, hall_id) == 0 {
+        super::cancel_for_lack_of_interest(world, hall_id);
         return;
     }
     for door in h.outer_doors {
@@ -356,6 +417,7 @@ pub(crate) fn engage(world: &mut World, hall_id: i32) {
     }
     super::begin_battle(world, hall_id);
     banish_non_participants(world, hall_id);
+    settle_round(world, hall_id);
 }
 
 /// The flag-war `onSiegeStarts`: the first round begins, each challenger's
@@ -510,9 +572,7 @@ fn remove_participant(world: &mut World, hall_id: i32, clan_id: i32, teleport: b
     }
 }
 
-/// The flag-war `onKill`: the clan whose warrior fell is out. In the first
-/// round the last challenger takes a free hall, or with an owner moves on to
-/// the final round; in the final round the survivor wins.
+/// The flag-war `onKill`: the clan whose warrior fell is out.
 pub(crate) fn on_warrior_killed(world: &mut World, hall_id: i32, npc_oid: i32) {
     if !world
         .hall_sieges
@@ -528,38 +588,45 @@ pub(crate) fn on_warrior_killed(world: &mut World, hall_id: i32, npc_oid: i32) {
             .find(|(_, c)| c.warrior_oid == Some(npc_oid))
             .map(|(&id, _)| id)
     });
-    if let Some(clan_id) = fallen {
-        // The warrior is dead already: forget it so only the flag goes.
-        if let Some(c) = world
-            .hall_sieges
-            .get_mut(&hall_id)
-            .and_then(|s| s.flag_war.clans.get_mut(&clan_id))
-        {
-            c.warrior_oid = None;
-        }
-        remove_participant(world, hall_id, clan_id, true);
+    let Some(clan_id) = fallen else {
+        return;
+    };
+    // The warrior is dead already: forget it so only the flag goes.
+    if let Some(c) = world
+        .hall_sieges
+        .get_mut(&hall_id)
+        .and_then(|s| s.flag_war.clans.get_mut(&clan_id))
+    {
+        c.warrior_oid = None;
     }
-    let owner = super::owner_of(world, hall_id);
-    let Some((clan_ids, first_phase)) = world.hall_sieges.get(&hall_id).map(|s| {
-        (
-            s.flag_war.clans.keys().copied().collect::<Vec<_>>(),
-            s.flag_war.first_phase,
-        )
+    remove_participant(world, hall_id, clan_id, true);
+    settle_round(world, hall_id);
+}
+
+/// Ends the round if exactly one warrior stands. The winner of the first round
+/// meets the owner in the final round, or takes a free hall. The winner of the
+/// final round takes the hall.
+fn settle_round(world: &mut World, hall_id: i32) {
+    let Some((standing, first_phase)) = world.hall_sieges.get(&hall_id).map(|s| {
+        let standing: Vec<i32> = s
+            .flag_war
+            .clans
+            .iter()
+            .filter(|(_, c)| c.warrior_oid.is_some())
+            .map(|(&clan_id, _)| clan_id)
+            .collect();
+        (standing, s.flag_war.first_phase)
     }) else {
         return;
     };
-    if first_phase {
-        if clan_ids.len() == 1 {
-            // Without a previous owner the last challenger takes the hall.
-            win(world, hall_id, clan_ids[0]);
-            super::cancel_siege_task(world, hall_id);
-            super::end_siege(world, hall_id);
-        } else if clan_ids.len() == 2 && owner > 0 {
-            start_final_round(world, hall_id, &clan_ids);
-        }
-    } else if let Some(&survivor) = clan_ids.first() {
-        win(world, hall_id, survivor);
-        remove_participant(world, hall_id, survivor, false);
+    let &[winner] = standing.as_slice() else {
+        return;
+    };
+    if first_phase && super::owner_of(world, hall_id) > 0 {
+        start_final_round(world, hall_id, winner);
+    } else {
+        win(world, hall_id, winner);
+        super::cancel_siege_task(world, hall_id);
         super::end_siege(world, hall_id);
     }
 }
@@ -571,9 +638,14 @@ fn win(world: &mut World, hall_id: i32, clan_id: i32) {
     }
 }
 
-/// The first round is over: the battlefield calms down, the inner doors open
-/// and the posts empty; five minutes later the final round begins.
-fn start_final_round(world: &mut World, hall_id: i32, clan_ids: &[i32]) {
+/// The first round is over: the clans that did not win it leave, the
+/// battlefield calms down, the inner doors open and the posts empty; five
+/// minutes later the final round begins.
+///
+/// Only the finalists stay in the database, as in C4 (`0x7ed0e0`). After a
+/// restart the winner of the first round therefore has no opponent left in it
+/// and goes straight to the final round again.
+fn start_final_round(world: &mut World, hall_id: i32, first_round_winner: i32) {
     let Some(h) = hall(hall_id) else {
         return;
     };
@@ -585,14 +657,26 @@ fn start_final_round(world: &mut World, hall_id: i32, clan_ids: &[i32]) {
     for door in h.inner_doors {
         crate::game_loop::npc::doors::set_door_by_id(world, door, true);
     }
-    for &clan_id in clan_ids {
-        do_unspawns(world, hall_id, clan_id);
+    let owner = super::owner_of(world, hall_id);
+    let clan_ids: Vec<i32> = world
+        .hall_sieges
+        .get(&hall_id)
+        .map(|s| s.flag_war.clans.keys().copied().collect())
+        .unwrap_or_default();
+    for clan_id in clan_ids {
+        if clan_id == owner || clan_id == first_round_winner {
+            do_unspawns(world, hall_id, clan_id);
+        } else {
+            remove_participant(world, hall_id, clan_id, true);
+        }
     }
+    save_roster(world, hall_id);
     super::schedule_step(world, hall_id, HallSiegeStep::FinalRound, DOORS_OPEN_MS);
 }
 
 /// The final round: the inner doors close, the owner's and the challenger's
-/// flags and warriors take the final posts, the battlefield is live again.
+/// flags and warriors take the final posts, the battlefield is live again for
+/// at most 40 minutes.
 pub(crate) fn final_round(world: &mut World, hall_id: i32) {
     let Some(h) = hall(hall_id) else {
         return;
@@ -611,6 +695,22 @@ pub(crate) fn final_round(world: &mut World, hall_id: i32) {
     if let Some(siege) = world.hall_sieges.get_mut(&hall_id) {
         siege.zone_active = true;
     }
+    super::schedule_step(world, hall_id, HallSiegeStep::End, FINAL_ROUND_MS);
+    settle_round(world, hall_id);
+}
+
+pub(crate) fn is_final_round(world: &World, hall_id: i32) -> bool {
+    is_flag_war(hall_id)
+        && world
+            .hall_sieges
+            .get(&hall_id)
+            .is_some_and(|s| s.is_in_siege() && !s.flag_war.first_phase)
+}
+
+/// The final round ran out of time: C4 then takes the hall away from its owner
+/// and gives it to nobody (`0x7ee860`).
+pub(crate) fn lose_undecided_final(world: &mut World, hall_id: i32) {
+    super::free_hall(world, hall_id);
 }
 
 /// The flag-war `endSiege` prelude: an owner that lost the battle loses the
@@ -635,8 +735,9 @@ pub(crate) fn winner(world: &World, hall_id: i32) -> Option<i32> {
         .filter(|&id| id > 0)
 }
 
-/// The flag-war `onSiegeEnds`: every clan leaves (all but the owner sent to
-/// town), and the tables are cleared.
+/// The flag-war `onSiegeEnds`: every clan leaves, all but the owner sent to
+/// town. As in C4 (`0x7e9680`), the owner stays on the list with its warrior,
+/// so an owner that picks none for the next siege fights with the last one.
 pub(crate) fn on_siege_ends(world: &mut World, hall_id: i32) {
     let owner = super::owner_of(world, hall_id);
     let clan_ids: Vec<i32> = world
@@ -644,13 +745,33 @@ pub(crate) fn on_siege_ends(world: &mut World, hall_id: i32) {
         .get(&hall_id)
         .map(|s| s.flag_war.clans.keys().copied().collect())
         .unwrap_or_default();
+    let owner_warrior = world
+        .hall_sieges
+        .get(&hall_id)
+        .and_then(|s| s.flag_war.clans.get(&owner))
+        .map(|c| c.npc)
+        .filter(|&npc| npc > 0);
     for clan_id in clan_ids {
         remove_participant(world, hall_id, clan_id, clan_id != owner);
     }
     if let Some(siege) = world.hall_sieges.get_mut(&hall_id) {
         siege.flag_war.first_phase = false;
     }
-    let _ = world.db.send(DbCommand::ClearFlagWar { hall_id });
+    if let (Some(npc), Some(h)) = (owner_warrior, hall(hall_id)) {
+        let leader = world.clans.get(&owner).map_or(0, |c| c.leader_id);
+        if let Some(siege) = world.hall_sieges.get_mut(&hall_id) {
+            siege.flag_war.clans.insert(
+                owner,
+                FlagWarClan {
+                    flag: h.royal_flag,
+                    npc,
+                    players: vec![leader],
+                    ..FlagWarClan::default()
+                },
+            );
+        }
+    }
+    save_roster(world, hall_id);
 }
 
 /// A flag fell: it comes back ten seconds after it decays while its clan is
@@ -922,6 +1043,7 @@ fn messenger_event(
     let Some(h) = hall(hall_id) else {
         return Reply::Page(event.to_string());
     };
+    drop_former_owner(world, hall_id);
     let clan_id = asker.clan_id;
     let owner = super::owner_of(world, hall_id);
     let listed = |world: &World, clan: i32| {
@@ -979,6 +1101,17 @@ fn messenger_event(
         }
         if owner == clan_id {
             return Reply::Page(page(h, "06"));
+        }
+        let [low_level, _, has_residence, ..] = h.pages.check_quest;
+        if owns_castle_or_hall(world, clan_id) {
+            return Reply::Page(page(h, has_residence));
+        }
+        if world
+            .clans
+            .get(&clan_id)
+            .is_none_or(|c| c.level < MIN_CLAN_LEVEL)
+        {
+            return Reply::Page(page(h, low_level));
         }
         let paid = match event.split(' ').nth(1) {
             Some("wQuest") => Some(pay(world, asker, Payment::Trophy(h.trophy), trophy_taken)),
@@ -1154,15 +1287,13 @@ fn messenger_event(
             not_enough,
         ] = h.pages.check_quest;
         let clan = world.clans.get(&clan_id);
-        if clan.is_none_or(|c| c.level < 4) {
+        if clan.is_none_or(|c| c.level < MIN_CLAN_LEVEL) {
             return Reply::Page(page(h, low_level));
         }
         if !asker.is_leader {
             return Reply::Page(page(h, not_leader));
         }
-        let hideout = crate::game_loop::clans::clan_extras(world, clan_id).hideout_id;
-        let castle = clan.map_or(0, |c| c.castle_id);
-        if hideout > 0 || castle > 0 {
+        if owns_castle_or_hall(world, clan_id) {
             return Reply::Page(page(h, has_residence));
         }
         let waiting = world
@@ -1192,6 +1323,11 @@ fn messenger_event(
         ));
     }
     Reply::Page(event.to_string())
+}
+
+fn owns_castle_or_hall(world: &World, clan_id: i32) -> bool {
+    crate::game_loop::clans::clan_extras(world, clan_id).hideout_id > 0
+        || world.clans.get(&clan_id).is_some_and(|c| c.castle_id > 0)
 }
 
 /// What a registration costs.

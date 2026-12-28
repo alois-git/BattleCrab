@@ -297,6 +297,10 @@ pub(crate) fn handle_request_buy_item(world: &mut World, client_id: u32, body: &
     let Some(player) = world.player_oid(client_id) else {
         return;
     };
+    if crate::game_loop::commerce::trade::is_trading(world, player) {
+        crate::game_loop::helpers::send_action_failed(world, client_id);
+        return;
+    }
 
     // The target must be a merchant within interaction distance.
     let Some(merchant_oid) = targeted_merchant(world, player) else {
@@ -535,6 +539,10 @@ pub(crate) fn handle_request_sell_item(world: &mut World, client_id: u32, body: 
     let Some(player) = world.player_oid(client_id) else {
         return;
     };
+    if crate::game_loop::commerce::trade::is_trading(world, player) {
+        crate::game_loop::helpers::send_action_failed(world, client_id);
+        return;
+    }
 
     let Some(merchant_oid) = targeted_merchant(world, player) else {
         send_action_failed(world, client_id);
@@ -676,6 +684,10 @@ pub(crate) fn handle_request_preview_item(world: &mut World, client_id: u32, bod
     let Some(player) = world.player_oid(client_id) else {
         return;
     };
+    if crate::game_loop::commerce::trade::is_trading(world, player) {
+        crate::game_loop::helpers::send_action_failed(world, client_id);
+        return;
+    }
     let mut r = commons::network::PacketReader::new(body);
     let Some([_unk, list_id, count]) = r.read_i32_array::<3>() else {
         return;

@@ -77,14 +77,9 @@ pub struct Siege {
     /// Java `_controlTowerCount` — live control towers. Set on spawn,
     /// decremented as attackers destroy them.
     ///
-    /// Two things read it. `ConditionPlayerCanResurrect` uses it to pick the
-    /// *rejection message* when a normal resurrection is cast on a corpse
-    /// during a siege — the revive is refused whatever the count says, so this
-    /// only chooses between "the guardian tower has been destroyed…" and the
-    /// generic battleground line (the Battleground Resurrection scroll 2393 and
-    /// any AoE resurrection bypass the whole condition). And the castle mass
-    /// gatekeeper stretches its evacuation timer from 30 s to **8 minutes**
-    /// once the count hits 0, which is the real cost of losing the towers.
+    /// Two things read it. Defenders can only be resurrected while two towers
+    /// stand, and the castle mass gatekeeper stretches its evacuation timer
+    /// from 30 s to **8 minutes** once the count hits 0.
     ///
     /// It does **not** gate the restart-point respawn.
     pub control_tower_count: i32,
@@ -92,6 +87,10 @@ pub struct Siege {
     /// (owning clan id + flag npc oid). A flag is an attacker's respawn point
     /// (`getTeleToLocation(SIEGEFLAG)`) until a defender destroys it.
     pub flags: Vec<(i32, i32)>,
+    /// Identifies the one timer this siege listens to: the next hop towards the
+    /// start, or the end of the running battle. Arming a timer makes the
+    /// previous one stale, because the scheduler cannot cancel a task.
+    pub timer_seq: u64,
 }
 
 impl Siege {
@@ -104,6 +103,7 @@ impl Siege {
             spawned_npcs: Vec::new(),
             control_tower_count: 0,
             flags: Vec::new(),
+            timer_seq: 0,
         }
     }
 
@@ -173,6 +173,20 @@ impl Siege {
 
     pub fn add_clan(&mut self, clan_id: i32, kind: SiegeClanType) {
         self.clans.push(SiegeClan { clan_id, kind });
+    }
+
+    /// Puts the castle's owner at the head of the defenders. The owner does not
+    /// register, so it is only listed once the battle begins.
+    pub fn enlist_owner(&mut self, owner_clan_id: i32) {
+        self.clans
+            .retain(|c| c.clan_id != owner_clan_id && c.kind != SiegeClanType::Owner);
+        self.clans.insert(
+            0,
+            SiegeClan {
+                clan_id: owner_clan_id,
+                kind: SiegeClanType::Owner,
+            },
+        );
     }
 
     /// Remove a clan from the siege; returns whether anything was removed.

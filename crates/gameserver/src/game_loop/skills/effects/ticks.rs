@@ -490,7 +490,6 @@ fn handle_buff_expire_inner(world: &mut World, player_object_id: i32, skill_id: 
             mp,
             cp,
             skill_id,
-            0, // no affectRange bypass — this is a self-revive, not a mass one
         );
     }
     // `SkillEvasion.onExit` — `removeSkillEvasionTypeValue(magicType, amount)`.

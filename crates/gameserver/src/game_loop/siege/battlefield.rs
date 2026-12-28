@@ -65,7 +65,7 @@ pub(crate) fn attackable_siege_tower(world: &World, npc_oid: i32) -> bool {
 }
 
 /// Java `Siege.killedCT` — a control tower fell; decrement its castle's live
-/// count. At 0 the defenders lose their castle respawn.
+/// count. With fewer than two, defenders are no longer resurrected.
 pub(crate) fn killed_control_tower(world: &mut World, npc_oid: i32) {
     let is_ct = npc_template(world, npc_oid).is_some_and(|t| t.type_name == "ControlTower");
     if !is_ct {
@@ -79,13 +79,6 @@ pub(crate) fn killed_control_tower(world: &mut World, npc_oid: i32) {
     };
     if let Some(siege) = world.sieges.get_mut(&castle_id) {
         siege.control_tower_count = (siege.control_tower_count - 1).max(0);
-        // The count picks the *rejection message* a normal resurrection gets
-        // during a siege — every branch of `ConditionPlayerCanResurrect`
-        // refuses, so the count never decides whether the revive happens, only
-        // what the caster is told (`death::siege_resurrect_refusal`). It does
-        // **not** gate the restart-point respawn; the tower consequence that
-        // does bite is the mass gatekeeper's 8-minute delay
-        // (`scripts::castle_services`).
     }
 }
 

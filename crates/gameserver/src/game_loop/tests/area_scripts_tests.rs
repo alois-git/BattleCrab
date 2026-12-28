@@ -100,6 +100,7 @@ fn pagan_gatekeeper_opens_the_door_and_it_closes_itself() {
             m_def: 0,
             targetable: false,
             show_hp: false,
+            is_wall: false,
             open_by_default: false,
             open_method: crate::data::door_data::DoorOpenMethod::None,
             open_time: 0,

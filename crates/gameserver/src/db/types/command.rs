@@ -387,6 +387,10 @@ pub enum DbCommand {
         castle_id: i32,
         clan_id: i32,
     },
+    /// `Siege.clearSiegeClan`: drops every clan registered for a castle's siege.
+    ClearSiegeClans {
+        castle_id: i32,
+    },
     /// `ClanHallAuction.addBid` — upsert a `clanhall_auctions_bidders` row.
     SaveClanHallBid {
         hall_id: i32,
@@ -498,6 +502,13 @@ pub enum DbCommand {
     /// `SevenSignsFestival.saveFestivalData` — upsert every festival record.
     SaveSevenSignsFestival {
         rows: Vec<models::entity::seven_signs_festival::Model>,
+    },
+    /// What a Festival of Darkness takes from players or gives them, saved
+    /// with the players in one transaction.
+    StorePlayersWithFestival {
+        saves: Vec<PlayerSaveData>,
+        records: Vec<models::entity::seven_signs_festival::Model>,
+        status: models::entity::seven_signs_status::Model,
     },
     /// `Hero.computeNewHeroes` → `updateHeroes`: every `heroes` row gets
     /// `played = 0`, then the new crown is written (`played = 1`,

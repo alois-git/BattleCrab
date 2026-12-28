@@ -139,6 +139,15 @@ pub struct ManufactureStore {
     pub title: String,
 }
 
+/// The workshop whose price list a customer was last shown, and the prices on
+/// it as `(recipe_list_id, adena)`. A craft is refused when its price has
+/// changed since.
+#[derive(Component, Debug, Clone)]
+pub struct WorkshopPricesSeen {
+    pub manufacturer: i32,
+    pub prices: Vec<(i32, i64)>,
+}
+
 /// The player's registered crafting recipes as recipe-*list* ids, split by
 /// book (Java `Player._dwarvenRecipeBook` / `_commonRecipeBook`, keyed by
 /// `RecipeList.getId()`). Loaded from `character_recipebook`, persisted in the

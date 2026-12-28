@@ -85,7 +85,7 @@ fn a_proposal_does_not_revive_by_itself() {
     let _c = ingame_caster(&mut world, TCID, CORPSE, 40, 0);
     kill(&mut world, CORPSE, 10_000);
 
-    revive_request(&mut world, REVIVER, CORPSE, 40, 70, 70, 0, 1016, 0);
+    revive_request(&mut world, REVIVER, CORPSE, 40, 70, 70, 0, 1016);
 
     assert!(is_dead(&world, CORPSE), "still dead until they accept");
     assert!(
@@ -108,13 +108,13 @@ fn a_second_proposal_is_refused_while_one_is_pending() {
     let _c = ingame_caster(&mut world, TCID, CORPSE, 40, 0);
     kill(&mut world, CORPSE, 10_000);
 
-    revive_request(&mut world, REVIVER, CORPSE, 40, 70, 70, 0, 1016, 0);
+    revive_request(&mut world, REVIVER, CORPSE, 40, 70, 70, 0, 1016);
     let first = world
         .objects
         .get_component::<Player>(&CORPSE)
         .unwrap()
         .revive_request;
-    revive_request(&mut world, REVIVER, CORPSE, 90, 10, 10, 0, 1016, 0);
+    revive_request(&mut world, REVIVER, CORPSE, 90, 10, 10, 0, 1016);
     let second = world
         .objects
         .get_component::<Player>(&CORPSE)
@@ -134,7 +134,7 @@ fn a_living_player_gets_no_proposal() {
     let _r = ingame_caster(&mut world, CID, REVIVER, 0, 0);
     let _c = ingame_caster(&mut world, TCID, CORPSE, 40, 0);
 
-    revive_request(&mut world, REVIVER, CORPSE, 40, 70, 70, 0, 1016, 0);
+    revive_request(&mut world, REVIVER, CORPSE, 40, 70, 70, 0, 1016);
     assert!(
         world
             .objects
@@ -189,7 +189,7 @@ fn declining_leaves_the_corpse_dead() {
     let _r = ingame_caster(&mut world, CID, REVIVER, 0, 0);
     let _c = ingame_caster(&mut world, TCID, CORPSE, 40, 0);
     kill(&mut world, CORPSE, 10_000);
-    revive_request(&mut world, REVIVER, CORPSE, 40, 70, 70, 0, 1016, 0);
+    revive_request(&mut world, REVIVER, CORPSE, 40, 70, 70, 0, 1016);
 
     assert!(
         handle_revive_answer(&mut world, CORPSE, false),
@@ -227,7 +227,7 @@ fn accepting_after_already_respawning_does_nothing() {
     let _r = ingame_caster(&mut world, CID, REVIVER, 0, 0);
     let _c = ingame_caster(&mut world, TCID, CORPSE, 40, 0);
     kill(&mut world, CORPSE, 10_000);
-    revive_request(&mut world, REVIVER, CORPSE, 40, 70, 70, 0, 1016, 0);
+    revive_request(&mut world, REVIVER, CORPSE, 40, 70, 70, 0, 1016);
 
     // They respawned by themselves first.
     world
@@ -349,92 +349,136 @@ fn proposed(world: &World) -> bool {
         .is_some()
 }
 
-/// **A normal resurrection never works on a battlefield.** Java's
-/// `ConditionPlayerCanResurrect` refuses in *every* branch once a siege is in
-/// progress — the tower/flag counts only pick the message. Before this, a
-/// Bishop could freely raise defenders mid-siege.
+const OWNER_CLAN: i32 = 500;
+const ATTACKER_CLAN: i32 = 700;
+const RESURRECTION: i32 = 1016;
+const MASS_RESURRECTION: i32 = 1254;
+const BATTLEGROUND_SCROLL: i32 = 2393;
+
+fn siege(world: &mut World) -> &mut crate::model::siege::Siege {
+    world.sieges.get_mut(&SIEGE_CASTLE).unwrap()
+}
+
+/// Proposes a resurrection to a corpse of the given clan, after `setup`.
+/// Returns whether it reached the corpse, and the messages the caster read.
+fn propose(clan_id: i32, skill_id: i32, setup: &dyn Fn(&mut World)) -> (bool, Vec<i16>) {
+    let (mut world, mut rx) = battlefield();
+    set_clan(&mut world, CORPSE, clan_id);
+    setup(&mut world);
+    drain(&mut rx);
+    revive_request(&mut world, REVIVER, CORPSE, 40, 70, 70, 0, skill_id);
+    let messages = ids_after_opcode(&drain(&mut rx), server_packets::opcodes::SYSTEM_MESSAGE);
+    (proposed(&world), messages)
+}
+
+/// The official C4 rules: a defender is resurrected while two control towers
+/// stand, an attacker while their own clan's headquarters does, and nobody else
+/// is. Mass Resurrection follows them for every corpse.
 #[test]
-fn a_normal_resurrection_is_refused_during_a_siege() {
-    let (mut world, _rx) = battlefield();
-    revive_request(&mut world, REVIVER, CORPSE, 40, 70, 70, 0, 1016, 0);
+fn a_resurrection_on_the_battlefield_needs_towers_or_a_headquarters() {
+    use crate::network::server_packets::sm_ids;
+    const TOWER_DESTROYED: i16 =
+        sm_ids::THE_GUARDIAN_TOWER_HAS_BEEN_DESTROYED_AND_RESURRECTION_IS_NOT_POSSIBLE;
+    const NO_HEADQUARTERS: i16 = sm_ids::IF_A_BASE_CAMP_DOES_NOT_EXIST_RESURRECTION_IS_NOT_POSSIBLE;
+    const BATTLEFIELD: i16 =
+        sm_ids::IT_IS_NOT_POSSIBLE_TO_RESURRECT_IN_BATTLEFIELDS_WHERE_A_SIEGE_WAR_IS_TAKING_PLACE;
+
+    for skill_id in [RESURRECTION, MASS_RESURRECTION] {
+        let two_towers = propose(OWNER_CLAN, skill_id, &|_| {});
+        assert!(two_towers.0, "two towers stand: {:?}", two_towers.1);
+
+        let one_tower = propose(OWNER_CLAN, skill_id, &|w| siege(w).control_tower_count = 1);
+        assert!(!one_tower.0);
+        assert!(one_tower.1.contains(&TOWER_DESTROYED));
+
+        let no_headquarters = propose(ATTACKER_CLAN, skill_id, &|_| {});
+        assert!(!no_headquarters.0);
+        assert!(no_headquarters.1.contains(&NO_HEADQUARTERS));
+
+        let someone_elses = propose(ATTACKER_CLAN, skill_id, &|w| siege(w).add_flag(701, 1));
+        assert!(
+            !someone_elses.0,
+            "another clan's headquarters does not help"
+        );
+
+        let own_headquarters = propose(ATTACKER_CLAN, skill_id, &|w| {
+            siege(w).add_flag(ATTACKER_CLAN, 1)
+        });
+        assert!(own_headquarters.0, "{:?}", own_headquarters.1);
+
+        for bystander_clan in [0, 999] {
+            let bystander = propose(bystander_clan, skill_id, &|_| {});
+            assert!(!bystander.0);
+            assert!(bystander.1.contains(&BATTLEFIELD));
+        }
+    }
     assert!(
-        !proposed(&world),
-        "no dialog was put in front of the corpse"
+        propose(0, BATTLEGROUND_SCROLL, &|_| {}).0,
+        "the battleground scroll works for everyone"
     );
 }
 
-/// Which message depends on the corpse's side: no clan and "some other case"
-/// both read the generic battleground line, a defender with **no control
-/// towers** left reads the guardian-tower one, and an attacker with **no base
-/// camp** reads that one.
+/// Defenders on the side of Dusk are not resurrected until the castle has been
+/// captured once.
 #[test]
-fn the_refusal_message_depends_on_the_side_and_the_towers() {
+fn dusk_defenders_are_not_resurrected_before_the_first_capture() {
+    use crate::model::seven_signs::{Cabal, Period, Seal};
     use crate::network::server_packets::sm_ids;
-
-    let refusal = |setup: &dyn Fn(&mut World)| {
-        let (mut world, mut rx) = battlefield();
-        setup(&mut world);
-        drain(&mut rx);
-        revive_request(&mut world, REVIVER, CORPSE, 40, 70, 70, 0, 1016, 0);
-        ids_after_opcode(&drain(&mut rx), server_packets::opcodes::SYSTEM_MESSAGE)
+    let join_dusk = |w: &mut World| {
+        w.castles = vec![castle_row(SIEGE_CASTLE, "Gludio")];
+        w.seven_signs.period = Period::SealValidation;
+        w.seven_signs.sign_up(CORPSE, Cabal::Dusk, Seal::Strife);
     };
 
-    // Clanless corpse → the generic line.
-    assert!(refusal(&|_w| {}).contains(
-        &sm_ids::IT_IS_NOT_POSSIBLE_TO_RESURRECT_IN_BATTLEFIELDS_WHERE_A_SIEGE_WAR_IS_TAKING_PLACE
-    ));
-
-    // A defender whose towers are all down.
+    let dusk = propose(OWNER_CLAN, RESURRECTION, &join_dusk);
+    assert!(!dusk.0);
     assert!(
-        refusal(&|w| {
-            set_clan(w, CORPSE, 500);
-            w.sieges.get_mut(&SIEGE_CASTLE).unwrap().control_tower_count = 0;
-        })
-        .contains(&sm_ids::THE_GUARDIAN_TOWER_HAS_BEEN_DESTROYED_AND_RESURRECTION_IS_NOT_POSSIBLE)
+        dusk.1
+            .contains(&sm_ids::MEMBERS_OF_THE_REVOLUTIONARIES_OF_DUSK_WILL_NOT_BE_RESURRECTED)
     );
-
-    // …but a defender who still holds a tower gets the generic line, and is
-    // refused all the same.
-    assert!(refusal(&|w| set_clan(w, CORPSE, 500)).contains(
-        &sm_ids::IT_IS_NOT_POSSIBLE_TO_RESURRECT_IN_BATTLEFIELDS_WHERE_A_SIEGE_WAR_IS_TAKING_PLACE
-    ));
-
-    // An attacker with no planted flag.
-    assert!(
-        refusal(&|w| set_clan(w, CORPSE, 700))
-            .contains(&sm_ids::IF_A_BASE_CAMP_DOES_NOT_EXIST_RESURRECTION_IS_NOT_POSSIBLE)
-    );
-
-    // With a base camp planted, the generic refusal again.
-    assert!(
-        refusal(&|w| {
-            set_clan(w, CORPSE, 700);
-            w.sieges
-                .get_mut(&SIEGE_CASTLE)
-                .unwrap()
-                .flags
-                .push((700, 1));
-        })
-        .contains(&sm_ids::IT_IS_NOT_POSSIBLE_TO_RESURRECT_IN_BATTLEFIELDS_WHERE_A_SIEGE_WAR_IS_TAKING_PLACE)
-    );
+    let after_a_capture = propose(OWNER_CLAN, RESURRECTION, &|w| {
+        join_dusk(w);
+        w.castles[0].first_mid_victory = true;
+    });
+    assert!(after_a_capture.0, "{:?}", after_a_capture.1);
+    let attacker = propose(ATTACKER_CLAN, RESURRECTION, &|w| {
+        join_dusk(w);
+        siege(w).add_flag(ATTACKER_CLAN, 1);
+    });
+    assert!(attacker.0, "the rule is only for defenders");
 }
 
-/// **Two things get through**: the Blessed Scroll of Resurrection
-/// (Battleground) skill 2393, and — because Java's condition opens with
-/// `if (skill.getAffectRange() > 0) return true;` — *any* AoE resurrection,
-/// which on this dist means Mass Resurrection 1254.
+/// A cast that the siege rules forbid does not start, so it costs nothing. Mass
+/// Resurrection is judged on its caster.
 #[test]
-fn the_battleground_scroll_and_mass_resurrection_still_work() {
+fn a_forbidden_resurrection_does_not_start() {
+    use crate::game_loop::skills::conditions::check_cast;
+    let skills = dist::skills();
     let (mut world, _rx) = battlefield();
-    revive_request(&mut world, REVIVER, CORPSE, 40, 70, 70, 0, 2393, 0);
-    assert!(proposed(&world), "the battleground scroll is the exception");
+    set_clan(&mut world, REVIVER, ATTACKER_CLAN);
+    set_clan(&mut world, CORPSE, ATTACKER_CLAN);
+    let resurrection = skills.get(RESURRECTION, 1).unwrap();
+    let mass_resurrection = skills.get(MASS_RESURRECTION, 1).unwrap();
 
-    let (mut world, _rx) = battlefield();
-    revive_request(&mut world, REVIVER, CORPSE, 40, 70, 70, 0, 1254, 400);
-    assert!(
-        proposed(&world),
-        "an affectRange > 0 skips the whole condition — Java's own shortcut"
-    );
+    assert!(check_cast(&world, REVIVER, resurrection, CORPSE).is_err());
+    assert!(check_cast(&world, REVIVER, mass_resurrection, REVIVER).is_err());
+    siege(&mut world).add_flag(ATTACKER_CLAN, 1);
+    assert!(check_cast(&world, REVIVER, resurrection, CORPSE).is_ok());
+    assert!(check_cast(&world, REVIVER, mass_resurrection, REVIVER).is_ok());
+}
+
+/// Every castle has more control towers than the two that resurrection needs.
+#[test]
+fn every_castle_has_at_least_two_control_towers() {
+    const CONTROL_TOWER: i32 = 13002;
+    let towers = crate::data::siege_data::load_siege_towers(DIST);
+    for castle_id in 1..=9 {
+        let count = towers[&castle_id]
+            .iter()
+            .filter(|t| t.npc_id == CONTROL_TOWER)
+            .count();
+        assert_eq!(count, 3, "castle {castle_id}");
+    }
 }
 
 /// Off the battlefield, or before the siege starts, nothing is refused.
@@ -443,7 +487,7 @@ fn a_resurrection_outside_a_running_siege_is_untouched() {
     // Siege registered but not started.
     let (mut world, _rx) = battlefield();
     world.sieges.get_mut(&SIEGE_CASTLE).unwrap().in_progress = false;
-    revive_request(&mut world, REVIVER, CORPSE, 40, 70, 70, 0, 1016, 0);
+    revive_request(&mut world, REVIVER, CORPSE, 40, 70, 70, 0, 1016);
     assert!(proposed(&world), "a pending siege blocks nothing");
 
     // In progress, but the corpse is nowhere near the castle.
@@ -457,7 +501,7 @@ fn a_resurrection_outside_a_running_siege_is_untouched() {
         p.y = 0;
         p.z = 0;
     }
-    revive_request(&mut world, REVIVER, CORPSE, 40, 70, 70, 0, 1016, 0);
+    revive_request(&mut world, REVIVER, CORPSE, 40, 70, 70, 0, 1016);
     assert!(proposed(&world), "the block is the *zone*, not the siege");
 }
 

@@ -2,7 +2,7 @@
 //! `Siege.startAutoTask` countdown chain, and the owner hour-picking window.
 
 use super::broadcast_sm;
-use super::start_siege;
+use super::{end_siege, start_siege};
 use crate::db::DbCommand;
 use crate::game_loop::time::{MILLIS_PER_DAY, MILLIS_PER_HOUR};
 use crate::model::siege::SiegeClanType;
@@ -57,6 +57,9 @@ pub(crate) fn schedule_all_at_boot(world: &mut World) {
 /// schedule-driven (`SiegeSchedule.xml` weekday + hour per castle), so the next
 /// matching slot is the equivalent. Only stamps when the stored date is absent
 /// or already spent, so an hour the owner picked is never overwritten.
+///
+/// The spent date stays in place while the siege runs. After a restart in the
+/// middle of a siege, the boot therefore moves on to the next slot.
 fn set_next_siege_date(world: &mut World, castle_id: i32, now: i64) {
     let Some(entry) = world
         .data
@@ -78,7 +81,7 @@ fn set_next_siege_date(world: &mut World, castle_id: i32, now: i64) {
     }
     let mut next = next_siege_millis(now, entry.weekday, entry.hour);
     if !crate::game_loop::seven_signs::castles::is_in_seal_validation(world, now, next) {
-        next += 7 * 86_400_000;
+        next += 7 * MILLIS_PER_DAY;
     }
     let Some(c) = world.castle_mut(castle_id) else {
         return;
@@ -91,6 +94,27 @@ fn set_next_siege_date(world: &mut World, castle_id: i32, now: i64) {
         time_registration_over,
         siege_time_registration_end: None,
     });
+}
+
+/// `Siege.saveCastleSiege()`, once a siege ends or is cancelled: the next date
+/// is set, the owner gets 24 hours to pick its hour, and the chain towards it
+/// is armed.
+pub(super) fn prepare_next_siege(world: &mut World, castle_id: i32) {
+    let now = commons::util::now_millis();
+    set_next_siege_date(world, castle_id, now);
+    if let Some(castle) = world.castle_mut(castle_id) {
+        castle.siege_time_registration_end = now + MILLIS_PER_DAY;
+        castle.time_registration_over = false;
+        let siege_date = castle.siege_date;
+        let siege_time_registration_end = Some(castle.siege_time_registration_end);
+        let _ = world.db.send(DbCommand::UpdateCastleSiegeTime {
+            castle_id,
+            siege_date,
+            time_registration_over: false,
+            siege_time_registration_end,
+        });
+    }
+    arm_auto_task(world, castle_id, 0);
 }
 
 // --- `Siege.startAutoTask` / `ScheduleStartSiegeTask` -----------------------
@@ -120,11 +144,42 @@ const AUTO_TASK_10_SEC_MS: i64 = 10_000;
 
 /// Schedule the next hop of the auto-task chain, `delay_ms` from now.
 fn arm_auto_task(world: &mut World, castle_id: i32, delay_ms: i64) {
-    crate::game_loop::time::schedule_in_ms(
-        world,
-        delay_ms,
-        ScheduledTask::SiegeStart { castle_id },
-    );
+    arm_siege_timer(world, castle_id, delay_ms, |timer_seq| {
+        ScheduledTask::SiegeStart {
+            castle_id,
+            timer_seq,
+        }
+    });
+}
+
+/// Arms the castle's only siege timer. Any timer armed before it is ignored
+/// when it fires.
+pub(super) fn arm_siege_timer(
+    world: &mut World,
+    castle_id: i32,
+    delay_ms: i64,
+    task_for: impl FnOnce(u64) -> ScheduledTask,
+) {
+    let Some(siege) = world.sieges.get_mut(&castle_id) else {
+        return;
+    };
+    siege.timer_seq += 1;
+    let task = task_for(siege.timer_seq);
+    crate::game_loop::time::schedule_in_ms(world, delay_ms, task);
+}
+
+fn is_current_timer(world: &World, castle_id: i32, timer_seq: u64) -> bool {
+    world
+        .sieges
+        .get(&castle_id)
+        .is_some_and(|s| s.timer_seq == timer_seq)
+}
+
+/// `ScheduleEndSiegeTask`: the battle's time is up.
+pub(crate) fn handle_scheduled_siege_end(world: &mut World, castle_id: i32, timer_seq: u64) {
+    if is_current_timer(world, castle_id, timer_seq) {
+        end_siege(world, castle_id);
+    }
 }
 
 /// The castle's siege time (epoch-millis): the owner-chosen date when one is set
@@ -153,12 +208,42 @@ pub(crate) fn effective_siege_millis(world: &World, castle_id: i32, now_millis: 
 
 /// Whether the castle owner may still pick the siege hour (Java
 /// `!isTimeRegistrationOver`).
-pub(super) fn can_pick_siege_time(world: &World, castle_id: i32) -> bool {
+fn can_pick_siege_time(world: &World, castle_id: i32) -> bool {
     world
         .castles
         .iter()
         .find(|c| c.id == castle_id)
         .is_some_and(|c| !c.time_registration_over)
+}
+
+/// The moments (epoch-millis) the owner may choose for the next siege: every
+/// hour of `SIEGE_HOUR_LIST` on the day the siege is set for.
+pub(super) fn selectable_siege_times(world: &World, castle_id: i32, now_millis: i64) -> Vec<i64> {
+    let Some(entry) = world
+        .data
+        .siege_schedule
+        .get(&castle_id)
+        .filter(|e| e.enabled)
+    else {
+        return Vec::new();
+    };
+    if !can_pick_siege_time(world, castle_id) {
+        return Vec::new();
+    }
+    let siege_at = effective_siege_millis(world, castle_id, now_millis);
+    let hours = &world.cfg.feature.siege_hour_list;
+    if siege_at <= now_millis {
+        return hours
+            .iter()
+            .map(|&hour| next_siege_millis(now_millis, entry.weekday, hour))
+            .collect();
+    }
+    let siege_day_start = siege_at.div_euclid(MILLIS_PER_DAY) * MILLIS_PER_DAY;
+    hours
+        .iter()
+        .map(|&hour| siege_day_start + i64::from(hour) * MILLIS_PER_HOUR)
+        .filter(|&siege_time| siege_time > now_millis)
+        .collect()
 }
 
 /// One hop of Java's `ScheduleStartSiegeTask.run()`.
@@ -170,8 +255,10 @@ pub(super) fn can_pick_siege_time(world: &World, castle_id: i32) -> bool {
 /// The ladder is Java's, rung for rung. Each rung wakes at the moment the
 /// *next* rung's threshold is reached, so the chain converges on the siege
 /// instead of spinning.
-pub(crate) fn handle_scheduled_siege_start(world: &mut World, castle_id: i32) {
-    run_auto_task(world, castle_id, commons::util::now_millis());
+pub(crate) fn handle_scheduled_siege_start(world: &mut World, castle_id: i32, timer_seq: u64) {
+    if is_current_timer(world, castle_id, timer_seq) {
+        run_auto_task(world, castle_id, commons::util::now_millis());
+    }
 }
 
 /// [`handle_scheduled_siege_start`] with the clock passed in.
@@ -181,7 +268,7 @@ pub(crate) fn handle_scheduled_siege_start(world: &mut World, castle_id: i32) {
 /// re-computes the same rung forever, so a test that "fires the handler N
 /// times" would spin rather than reach the siege.
 pub(crate) fn run_auto_task(world: &mut World, castle_id: i32, now: i64) {
-    // Java's first line: a siege already running owns the castle's state.
+    // The running siege arms the chain again when it ends.
     if world.sieges.get(&castle_id).is_some_and(|s| s.in_progress) {
         return;
     }
@@ -229,14 +316,8 @@ pub(crate) fn run_auto_task(world: &mut World, castle_id: i32, now: i64) {
     } else if remaining > 0 {
         arm_auto_task(world, castle_id, remaining);
     } else {
+        // The end of the siege, or its cancellation, arms the chain again.
         start_siege(world, castle_id);
-        // The owner's one-off chosen time is spent. Roll the stored date to the
-        // next scheduled slot so the SiegeInfo window and the registration
-        // cut-off describe the *next* siege rather than the one just begun.
-        set_next_siege_date(world, castle_id, now);
-        // Restart the chain for the next cycle. It re-reads, so this one call
-        // covers both the fixed schedule and any hour the owner picks later.
-        arm_auto_task(world, castle_id, 0);
     }
 }
 

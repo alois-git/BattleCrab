@@ -35,6 +35,9 @@ mod seven_signs;
 mod social;
 mod world;
 
+#[cfg(test)]
+pub(crate) use seven_signs::{save_festival, store_players_with_festival};
+
 pub(crate) async fn run(
     url: String,
     max_connections: u32,
@@ -388,6 +391,9 @@ pub(crate) async fn run(
             DbCommand::RemoveSiegeClan { castle_id, clan_id } => {
                 residences::remove_siege_clan(&db, castle_id, clan_id).await
             }
+            DbCommand::ClearSiegeClans { castle_id } => {
+                residences::clear_siege_clans(&db, castle_id).await
+            }
             DbCommand::SaveClanHallBid {
                 hall_id,
                 clan_id,
@@ -481,6 +487,11 @@ pub(crate) async fn run(
             DbCommand::SaveSevenSignsFestival { rows } => {
                 seven_signs::save_festival(&db, rows).await
             }
+            DbCommand::StorePlayersWithFestival {
+                saves,
+                records,
+                status,
+            } => seven_signs::store_players_with_festival(&db, saves, records, status).await,
             DbCommand::SaveHeroes { heroes } => olympiad::save_heroes(&db, heroes).await,
             DbCommand::DeleteHeroItems => olympiad::delete_hero_items(&db).await,
             DbCommand::LoadHeroRecords { char_id } => {

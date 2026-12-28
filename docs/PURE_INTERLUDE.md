@@ -362,7 +362,7 @@ end (`Player.karma`, never negative, > 0 = PK):
   `YOUR_KARMA_HAS_BEEN_CHANGED_TO_S1`); death (`< 200 → 0`, else `-karma/4`).
 - **Death drop** (`onDieDropItem`) — karma rates for a PK past
   `MinimumPKRequiredToDrop` whoever killed them; player rates only for a
-  monster kill above level 4, and not for a Festival of Darkness participant;
+  monster kill above level 4, and not inside a Festival of Darkness hall;
   siege zones: only PKs drop, at a quarter rate; no drop to a cursed-weapon
   killer.
 - **Config** — PVP.ini mirrors CT_0 (`AwardPKKillPVPPoint`,
@@ -462,6 +462,53 @@ CT_0's `isInBoat()` callers, `space::boats::is_in_boat` (`InVehicle`):
   `isAllowedToEnchantSkills` has no callers in CT_0; OfflinePlay is not in
   BattleCrab; the `moveStep` geodata skip is not ported.
 
+## Festival of Darkness (2026-12-28)
+
+The festival follows the official C4 server instead of CT_0. All rules and
+their sources are in `docs/pure-interlude/c4_festival_spec.md`. What differs
+from CT_0:
+
+- **Clock** — the halls open at minutes 0, 20 and 40 of every hour (UTC, like
+  the Seven Signs periods), with or without a party. CT_0 runs a cycle that
+  starts with the server. The last festival opens at least 18 minutes before
+  the competition ends.
+- **Entering** — a party enters during the two minutes before an opening. The
+  leader pays and the party is in the hall at once, without its buffs, pets or
+  old offerings. The fees are those of C4. CT_0 has a sign-up list and
+  teleports the parties when the festival starts.
+- **Monsters** — C4's waves, corner leaders, archers, flames, chests and
+  behaviour replace CT_0's spawn tables and its two "swarms". The witch can
+  call one more monster every ten seconds, six at most; CT_0 allows one
+  increase per festival.
+- **Offerings** — each kind of monster has its own value, with bonuses for a
+  leader close to the corpse. A stranger's help makes a monster worth less.
+- **Scores** — one point per offering; CT_0 counts five. The migration divides
+  the saved scores by five. A score is registered within 40 minutes, with the
+  guide of the same hall, by the leader who paid. A tie gives neither side the
+  points of the level range.
+- **Fees** — when the competition ends, the fees of the level ranges the winner
+  lost move to those it won. Each member of a winning party receives an equal
+  share in Ancient Adena, once. CT_0 never pays.
+- **Rift** — a party with 3000 offerings (3500 for levels below 54) may go to
+  the Dimensional Rift, or receive 20 Dimensional Fragments for each member.
+- **Leaving** — players may log out inside a hall. Whoever logs in there
+  appears beside the guide.
+- **Settings** — eight `AltFestival...` times are gone from `Feature.ini`. Only
+  `AltFestivalMinPlayer` and `FestivalOfDarknessWin` remain.
+- **Q505** — the witches no longer send players to the oracle of the other
+  side.
+
+The clan reputation for the best party is CT_0's; C4 has none. The texts of the
+guides and witches are rewritten in clear English.
+
+Where C4 itself is wrong, this server differs from it:
+
+- Every link of a page is checked again when it is clicked, and the fragments
+  are given only once, to members who took part.
+- Nobody pays for a festival that will not open, and a member who is not the
+  leader cannot destroy the leader's offerings.
+- Monsters 18015 and 18024 count as strong.
+
 ## Review fixes (2026-12-28)
 
 Deliberate differences, where CT_0 has the same hole:
@@ -469,9 +516,6 @@ Deliberate differences, where CT_0 has the same hole:
 - `RequestMoveToLocationInVehicle` puts a player ashore on a boat only where
   `RequestGetOnVehicle` would (stopped, within 1000 units), and is refused for
   another boat than the one they ride. CT_0's `setVehicle` is unchecked.
-- A Festival of Darkness place that a party has paid for cannot be taken by a
-  second party, and the fee is refused once a festival has started. CT_0
-  replaces the first party, which loses its place and its stones.
 - Harvesting follows the official C4 server (0x7d3860) in two rules: a failed
   roll destroys the crop, and the members of the sower's party may harvest too.
   CT_0 lets the sower try again and refuses everyone else. The party message
@@ -990,6 +1034,36 @@ No open points: Q504 and Q655 read the Bandit Stronghold and Wild Beast
 Reserve sieges since the flag wars were ported (see "Clan-hall sieges"),
 and Q426 uses CT_0's fishing (see "Fishing").
 
+## Castle sieges
+
+The timetable is in `game_loop/siege/schedule.rs`, the battle in the rest of
+`game_loop/siege/`. The end of a siege, or its cancellation, sets the next
+date, opens the owner's 24 hours to choose the hour, and arms the next timer.
+
+Deliberate differences (the first five are the official C4 server's rules):
+- Resurrection on the battlefield: a defender needs two standing control
+  towers (CT_0: one), an attacker their own clan's headquarters, and nobody
+  else is resurrected there. Until the first capture of the siege, defenders
+  who signed up with Dusk are refused (message 1328; CT_0 has no such rule).
+  Mass Resurrection is checked on its caster when the cast starts, as on C4,
+  and on every corpse, as on CT_0. Every castle has three control towers.
+- At a capture, only people inside the castle zone who do not defend it are
+  moved. Attackers land next to their clan's headquarters; without one, and
+  for anyone else, a village of the castle's list, or a chaotic point with
+  karma. CT_0 moves the whole siege field: attackers to their headquarters,
+  spectators to town, allied defenders into the castle.
+- At a capture, clans that were waiting for the owner's approval take a side
+  like the others: with the captor's alliance or against it.
+- At a capture, only the captor's headquarters is removed. CT_0 removes those
+  of its allies too. C4 only hides the captor's, and shows it again if the
+  castle changes hands once more; here it has to be planted again.
+- A cancelled siege also clears the approved defenders (CT_0 keeps them
+  registered for the next one).
+- Pets damage the gates like servitors do. CT_0's `PetsCanDamageGates = False`
+  is not read, and C4 has no such rule.
+- `SiegeCycle = 2` is not read: the next siege is the first weekly slot that
+  falls in a seal validation.
+
 ## Clan-hall sieges
 
 The conquerable halls (`game_loop/hall_siege/`): Devastated Castle,
@@ -1007,6 +1081,42 @@ Deliberate differences:
   fought), and killing the last warrior throws. The port turns the first
   round on at the start: each challenger at its own post, the last one
   takes a free hall or meets the owner in a final round.
+- **Flag war rounds — official C4 rules.** A final round that nobody wins
+  within 40 minutes takes the hall from its owner and gives it to nobody
+  (C4 0x7ee860; CT_0 has no limit). A round goes to the clan whose warrior is
+  the last one standing, and a clan without a warrior does not count
+  (0x7e8fc0). The owner stays on the list with its last warrior, so it fights
+  with that one if it picks none for the next siege (0x7e9680). One challenger
+  is enough for a battle (0x7ef150; CT_0 wants two clans, the owner included).
+- One difference from C4 in the flag wars, chosen on purpose: C4 only looks for
+  the last warrior standing when a warrior dies (`0x7e8fc0` is the only place
+  that names a winner; the timer in `0x7ee860` only declares that nobody won), so a warrior without
+  an opponent never wins, and an owner with a single challenger is always
+  safe. The port also looks when a round begins: a lone challenger meets the
+  owner in the final round, or takes a free hall, and a challenger wins the
+  final round against an owner without a warrior.
+- **Flag war registration checks the clan.** A clan below level 4, or with a
+  castle or a hall, is refused when it registers, whichever way it pays. CT_0
+  only checks this on the page before. C4 checks the level and the hall when the
+  clan pays with adena, and leaves the trophy to the checks of its quest; the
+  castle comes from CT_0's page. Nobody registers any more once the siege date
+  has passed.
+- **The owner of a boss hall keeps it until the siege starts, and keeps it for
+  good if nobody registered — official C4 rule** (0x794210, 0x796380). CT_0
+  takes the hall away when registration closes.
+- **A cancelled siege is followed by the next one — official C4 rule**
+  (0x796380, 0x7e8810). Registration opens again and the next siege is planned.
+  CT_0 leaves the hall waiting until a restart. Rainbow Springs, which C4 does
+  not have, does the same; a clan that registered for the cancelled game keeps
+  its decrees for the next one.
+- **A restart does not postpone a siege — official C4 rule** (0x7929a0,
+  0x7e4fb0). CT_0 moves a siege less than an hour away by 14 days. The port
+  keeps the date. If it passed while the server was down, or the siege was
+  running, the siege starts one minute after the boot, at full length and with
+  the same clans. No new state is stored for this. A final round of a flag war
+  resumes as a final round: the clans that lost the first round
+  are deleted when it ends, so the winner has no opponent left and reaches the
+  final round again.
 - Hall guards use the generic aggro with CT_0's `Defender` rule, not
   CT_0's 3-second `checkGuardsAggro` task.
 - The boss halls' attacker list is saved on every change (CT_0 at the end
@@ -1034,8 +1144,6 @@ Kept from CT_0, Rainbow Springs:
   becomes "running": the siege zone stays off, nobody gets a siege state,
   and `//chsiege_endsSiege` always answers "not in siege"
   (`//chsiege_forwardSiege` during the game starts it again).
-- A game with fewer than two clans is cancelled without scheduling the next
-  one, so the hall waits until a restart (as the flag wars).
 - The War Decrees and the selected clans stay in memory after the game (the
   saved list is cleared): until a restart a clan that played is "already
   registered" and is selected again with its old decrees; the coordinator
@@ -1105,6 +1213,43 @@ on a repeated line, the port refuses instead, on purpose:
   procurement is decreased and the fee taken. CT_0 decreases and charges first.
 - `RequestGiveItemToPet` also keeps worn gear, quest items and pet collars with
   the owner.
+
+## Trades, crystals and workshops (2026-12-28)
+
+Deliberate differences from CT_0. Where the official C4 server is named, its
+rule is used instead.
+
+- **An open trade blocks the items** as in C4: using or wearing an item (message
+  149), dropping, destroying and crystallizing (150), crafting and opening a
+  workshop (1125). The warehouse, merchants and private stores refuse without a
+  message. A multisell exchange or the player's death closes the trade. CT_0
+  still lets a trading player use a pet collar, sell, buy, exchange and open a
+  store.
+- **The offer is checked again at the swap.** If an offered item is no longer
+  held in full, has another enchant level or is worn, the trade is cancelled and
+  nothing moves. C4 does not need this, because it takes the item out of the
+  inventory when it is offered. CT_0 checks the count only, and leaves the two
+  trade windows open when the check fails.
+- **A package is refused during a trade**, as in CT_0. C4 has no such check.
+- **A workshop price that changed is refused** with C4's message 1404, whether it
+  went up or down. CT_0 charges the new price. C4 compares the price with the
+  third number of `RequestRecipeShopMakeItem`. That the Interlude client sends
+  the price there is not proven, so the server remembers the price list it last
+  showed to each customer and compares with that.
+
+- **One-piece armor gives fewer crystals from +4 up**, as in C4 (`0x8701f0`,
+  `0x81bc10`): 4 times the grade's bonus at +4, 7 times at +5. CT_0 gives 6 and
+  9 times, like any other armor. A failed enchant follows the same rule.
+
+Brought in line with CT_0:
+
+- Crystallizing gives the crystals of the enchant level too
+  (`Item.getCrystalCount`), and is refused while the player's own store is open.
+- `CraftingInCombat` (False) is read: a player in attack stance cannot craft
+  from their own recipe book. As in CT_0, it does not concern the customers of a
+  workshop. C4 has no such rule.
+- A workshop cannot be opened during the whole attack stance (15 seconds after
+  the last blow), and not only during a swing. C4 has the same rule.
 
 ## Sent-link validation
 

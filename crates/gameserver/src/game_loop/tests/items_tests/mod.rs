@@ -8,6 +8,7 @@ mod session;
 mod shots;
 mod storage;
 mod trade;
+mod trade_offer;
 mod transfer;
 
 use super::*;

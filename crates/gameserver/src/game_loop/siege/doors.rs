@@ -64,29 +64,51 @@ pub(super) fn spawn_castle_doors(world: &mut World, castle_id: i32, weak: bool) 
     }
 }
 
-/// Whether `door_oid` is a castle door standing in a siege zone whose siege is
-/// in progress — i.e. currently attackable/breachable (Java `Door.isAttackable`
-/// during a siege). A siegable clan hall's door is attackable while its siege
-/// runs, and only by its attackers (CT_0 `Door.isAutoAttackable`).
+/// Whether the attacker may attack this door now: a castle's door while its
+/// siege runs, unless the attacker or their master defends the castle
+/// (`Door.isAutoAttackable`). A siegable clan hall's door is attackable while its siege
+/// runs, and only by its attackers.
 pub(crate) fn attackable_door(world: &World, attacker_oid: i32, door_oid: i32) -> bool {
     if !world.objects.has_component::<Door>(&door_oid) {
         return false;
     }
+    let player = crate::game_loop::combat::pvp::acting_player(world, attacker_oid);
     if let Some(hall_id) = crate::game_loop::hall_siege::hall_of_door(world, door_oid) {
-        let player = crate::game_loop::combat::pvp::acting_player(world, attacker_oid);
         let clan_id = clan_of_or_zero(world, player);
         return world
             .hall_sieges
             .get(&hall_id)
             .is_some_and(|s| s.is_in_siege() && s.is_attacker(clan_id));
     }
-    crate::game_loop::combat::pvp::active_siege_castle(world, door_oid).is_some()
+    crate::game_loop::combat::pvp::active_siege_castle(world, door_oid)
+        .is_some_and(|castle_id| !super::is_siege_defender(world, castle_id, player))
 }
 
-/// Apply siege damage to a castle door; at 0 HP it's breached (opens). Returns
-/// whether it broke on this hit. Driven by the melee path against a targeted
-/// door (`combat::attack_door`).
-pub(crate) fn damage_door(world: &mut World, door_oid: i32, damage: i32) -> bool {
+/// Whether a hit from this attacker damages the door. A castle wall can be
+/// attacked like a gate, but only a siege weapon damages it
+/// (`Door.reduceCurrentHp`).
+pub(crate) fn can_damage_door(world: &World, attacker_oid: i32, door_oid: i32) -> bool {
+    let is_wall = world
+        .objects
+        .get_component::<Door>(&door_oid)
+        .and_then(|d| world.data.door_data.get(d.door_id))
+        .is_some_and(|t| t.is_wall);
+    attackable_door(world, attacker_oid, door_oid)
+        && (!is_wall || crate::game_loop::servitor::is_siege_weapon(world, attacker_oid))
+}
+
+/// Apply siege damage to a door; at 0 HP it's breached (opens). Returns whether
+/// it broke on this hit. Every kind of hit goes through here, so this is where
+/// [`can_damage_door`] is enforced.
+pub(crate) fn damage_door(
+    world: &mut World,
+    attacker_oid: i32,
+    door_oid: i32,
+    damage: i32,
+) -> bool {
+    if !can_damage_door(world, attacker_oid, door_oid) {
+        return false;
+    }
     let breached = {
         let Some(d) = world.objects.get_component_mut::<Door>(&door_oid) else {
             return false;

@@ -302,6 +302,7 @@ pub(crate) fn handle_skill_finish(world: &mut World, player_object_id: i32, cast
     let caster_is_playable = helpers::is_playable(world, player_object_id);
     for witness in skill_see_witnesses {
         crate::game_loop::safe_spots::on_spell_seen(world, witness, player_object_id);
+        crate::game_loop::seven_signs::festival::monsters::on_skill_seen(world, witness, player_object_id);
         let npc_id = npc::npc_id_of(world, witness);
         if let Some(npc_id) = npc_id {
             crate::game_loop::quests::notify_skill_see(

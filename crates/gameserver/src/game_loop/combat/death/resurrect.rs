@@ -11,59 +11,64 @@ use crate::network::server_packets;
 use crate::world::World;
 use bevy_ecs::world::Mut;
 
+/// Why a player lying on a running castle siege's battlefield may not be
+/// resurrected, as the system message to show. `None` when they may be.
+///
+/// The rules are those of the official C4 server (`User::CanResurrection`): an
+/// attacker needs their clan's headquarters, a defender needs two standing life
+/// control towers, and nobody else is resurrected there. Until the castle is
+/// captured for the first time, defenders on the side of Dusk are refused too.
+pub(crate) fn siege_resurrection_refusal(
+    world: &World,
+    player_oid: i32,
+    skill_id: i32,
+) -> Option<i16> {
+    use crate::network::server_packets::sm_ids;
+    if skill_id == BATTLEGROUND_RESURRECTION_SKILL_ID
+        || !world.objects.has_component::<Player>(&player_oid)
+    {
+        return None;
+    }
+    let pos = world.objects.get_component::<Position>(&player_oid)?;
+    let castle_id = crate::game_loop::siege::active_siege_castle_at(world, pos.x, pos.y, pos.z)?;
+    let siege = world.sieges.get(&castle_id)?;
+    let clan_id = clan_of_or_zero(world, player_oid);
+    if siege.is_attacker(clan_id) {
+        return siege
+            .flag_of(clan_id)
+            .is_none()
+            .then_some(sm_ids::IF_A_BASE_CAMP_DOES_NOT_EXIST_RESURRECTION_IS_NOT_POSSIBLE);
+    }
+    if !siege.is_defender(clan_id) {
+        return Some(sm_ids::IT_IS_NOT_POSSIBLE_TO_RESURRECT_IN_BATTLEFIELDS_WHERE_A_SIEGE_WAR_IS_TAKING_PLACE);
+    }
+    let captured_during_this_siege = world.castle(castle_id).is_some_and(|c| c.first_mid_victory);
+    if !captured_during_this_siege && fights_for_dusk(world, player_oid) {
+        return Some(sm_ids::MEMBERS_OF_THE_REVOLUTIONARIES_OF_DUSK_WILL_NOT_BE_RESURRECTED);
+    }
+    (siege.control_tower_count < CONTROL_TOWERS_NEEDED_TO_RESURRECT)
+        .then_some(sm_ids::THE_GUARDIAN_TOWER_HAS_BEEN_DESTROYED_AND_RESURRECTION_IS_NOT_POSSIBLE)
+}
+
+/// Whether the player signed up with Dusk in the current Seven Signs cycle. The
+/// sides do not count during the 15 minutes before the competition.
+fn fights_for_dusk(world: &World, player_oid: i32) -> bool {
+    use crate::model::seven_signs::{Cabal, Period};
+    world.seven_signs.period != Period::Recruiting
+        && world.seven_signs.player_cabal(player_oid) == Cabal::Dusk
+}
+
+const CONTROL_TOWERS_NEEDED_TO_RESURRECT: i32 = 2;
+
+/// Java `2393` — "Blessed Scroll of Resurrection (Battleground)".
+const BATTLEGROUND_RESURRECTION_SKILL_ID: i32 = 2393;
+
 /// `Player.reviveRequest` — propose a resurrection to a dead player.
 ///
 /// Nothing is restored here: the corpse gets a `ConfirmDlg` and decides.
 /// A second proposal while one is outstanding is refused with Java's
 /// "Resurrection has already been proposed" notice, which is what stops two
 /// clerics from racing.
-#[allow(clippy::too_many_arguments)]
-/// Java `ConditionPlayerCanResurrect.testImpl`'s siege block — the part that
-/// decides whether a resurrection may even be *proposed* on a battlefield.
-///
-/// **Every branch refuses.** Inside a siege in progress, a normal resurrection
-/// skill never works; the control-tower count and the attacker's flag count
-/// only pick which of three rejection messages the caster reads. That is why
-/// `Siege.control_tower_count` looked cosmetic — it is, but the *refusal* it
-/// sits behind was missing entirely, so a Bishop could freely raise defenders
-/// mid-siege.
-///
-/// Returns the system-message id to send, or `None` when the resurrection may
-/// go ahead.
-fn siege_resurrect_refusal(world: &World, corpse_oid: i32, skill_id: i32) -> Option<i16> {
-    use crate::network::server_packets::sm_ids;
-    // Java: `skill.getId() != 2393` — the Blessed Scroll of Resurrection
-    // (Battleground) is the one thing that works on a battlefield.
-    if skill_id == BATTLEGROUND_RESURRECTION_SKILL_ID {
-        return None;
-    }
-    let pos = world.objects.get_component::<Position>(&corpse_oid)?;
-    let castle_id = world.data.zone_data.siege_castle_at(pos.x, pos.y, pos.z)?;
-    let siege = world.sieges.get(&castle_id)?;
-    if !siege.in_progress {
-        return None;
-    }
-    let clan_id = clan_of_or_zero(world, corpse_oid);
-    // Java keeps this branch separate from the fallthrough below, but both send
-    // the same generic line — it is redundant upstream too, and kept only
-    // because the shape mirrors the reference. No test can tell them apart.
-    if clan_id == 0 {
-        return Some(sm_ids::IT_IS_NOT_POSSIBLE_TO_RESURRECT_IN_BATTLEFIELDS_WHERE_A_SIEGE_WAR_IS_TAKING_PLACE);
-    }
-    if siege.is_defender(clan_id) && siege.control_tower_count == 0 {
-        return Some(
-            sm_ids::THE_GUARDIAN_TOWER_HAS_BEEN_DESTROYED_AND_RESURRECTION_IS_NOT_POSSIBLE,
-        );
-    }
-    if siege.is_attacker(clan_id) && !siege.flags.iter().any(|(owner, _)| *owner == clan_id) {
-        return Some(sm_ids::IF_A_BASE_CAMP_DOES_NOT_EXIST_RESURRECTION_IS_NOT_POSSIBLE);
-    }
-    Some(sm_ids::IT_IS_NOT_POSSIBLE_TO_RESURRECT_IN_BATTLEFIELDS_WHERE_A_SIEGE_WAR_IS_TAKING_PLACE)
-}
-
-/// Java `2393` — "Blessed Scroll of Resurrection (Battleground)".
-const BATTLEGROUND_RESURRECTION_SKILL_ID: i32 = 2393;
-
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn revive_request(
     world: &mut World,
@@ -73,24 +78,13 @@ pub(crate) fn revive_request(
     hp_percent: i32,
     mp_percent: i32,
     cp_percent: i32,
-    // The casting skill: its id picks out the battleground scroll, and its
-    // `affectRange` is Java's blanket bypass (see below).
     skill_id: i32,
-    affect_range: i32,
 ) {
     use crate::network::server_packets::sm_ids;
     let send_to_reviver = |world: &World, id: i16| {
         helpers::send_sm_bare_to_player(world, reviver_oid, id);
     };
-    // **Java's first clause skips the whole condition for an AoE resurrection**
-    // — `if (skill.getAffectRange() > 0) return true;`, carrying the comment
-    // "Need skill rework for fix that properly". So Mass Resurrection (1254)
-    // ignores the siege block, the already-proposed check and everything else.
-    // An upstream shortcut, but a load-bearing one: it is the only normal
-    // resurrection that works on a battlefield.
-    if affect_range <= 0
-        && let Some(refusal) = siege_resurrect_refusal(world, target_oid, skill_id)
-    {
+    if let Some(refusal) = siege_resurrection_refusal(world, target_oid, skill_id) {
         send_to_reviver(world, refusal);
         return;
     }

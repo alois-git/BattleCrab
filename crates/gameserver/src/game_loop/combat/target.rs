@@ -880,7 +880,7 @@ pub(crate) fn show_chat_window(world: &mut World, client_id: u32, npc_object_id:
         .unwrap_or_else(|| "<html><body>My Text is missing:<br></body></html>".to_string())
         .replace("%npcname%", &t.name)
         .replace("%objectId%", &npc_object_id.to_string())
-        .replace("%festivalMins%", &npc_pages::time_to_next_festival(world));
+        .replace("%festivalMins%", &crate::game_loop::seven_signs::festival::guide::next_registration_text(world));
     send_npc_html(world, client_id, npc_object_id, &html);
 }
 

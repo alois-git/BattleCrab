@@ -164,37 +164,19 @@ impl FlagWar {
         self.ask(hall_id, leader, &format!("Select_NPC {warrior}"));
     }
 
-    fn pending_step(&self, hall_id: i32) -> Option<HallSiegeStep> {
-        let generation = self.siege(hall_id).timer_generation;
-        self.world
-            .scheduler
-            .pending_tasks_for_test()
-            .into_iter()
-            .find_map(|task| match task {
-                ScheduledTask::HallSiege {
-                    hall_id: id,
-                    step,
-                    generation: g,
-                } if id == hall_id && g == generation => Some(step),
-                _ => None,
-            })
+    fn run_next_step(&mut self) -> (HallSiegeStep, u64) {
+        run_next_hall_step(&mut self.world, BANDIT_STRONGHOLD)
     }
 
-    /// Runs Bandit Stronghold from the end of registration to the battle.
+    /// Runs Bandit Stronghold from the registration to the battle.
     fn start_battle(&mut self) {
-        hall_siege::prepare_owner(&mut self.world, BANDIT_STRONGHOLD);
-        hall_siege::start_siege(&mut self.world, BANDIT_STRONGHOLD);
-        assert_eq!(
-            self.pending_step(BANDIT_STRONGHOLD),
-            Some(HallSiegeStep::Engage)
-        );
-        let generation = self.siege(BANDIT_STRONGHOLD).timer_generation;
-        hall_siege::handle_timer(
-            &mut self.world,
-            BANDIT_STRONGHOLD,
-            HallSiegeStep::Engage,
-            generation,
-        );
+        assert_eq!(self.run_next_step().0, HallSiegeStep::PrepareOwner);
+        assert_eq!(self.run_next_step().0, HallSiegeStep::Start);
+        assert_eq!(self.run_next_step(), (HallSiegeStep::Engage, 300_000));
+    }
+
+    fn owner(&self) -> i32 {
+        self.world.clan_halls[&BANDIT_STRONGHOLD].owner_id
     }
 
     fn warrior_of(&self, clan_id: i32) -> i32 {
@@ -376,26 +358,149 @@ fn the_leader_picks_a_warrior_and_lists_members() {
     );
 }
 
+/// The clan is checked when it registers, for both ways to pay.
 #[test]
-fn fewer_than_two_clans_cancel_the_battle() {
+fn a_clan_with_a_residence_or_below_level_four_cannot_register() {
+    const TROPHY: i32 = 8293;
     let mut war = FlagWar::new();
-    war.register(BANDIT_STRONGHOLD, RED_LEADER, BERSERKER);
-    hall_siege::prepare_owner(&mut war.world, BANDIT_STRONGHOLD);
+    give_item(&mut war.world, RED_LEADER, 9001, TROPHY, 1);
+    for payment in ["Register wFee", "Register wQuest"] {
+        war.world.clans.get_mut(&RED_CLAN).unwrap().level = 3;
+        assert_eq!(war.ask(BEAST_FARM, RED_LEADER, payment), "35627-23.htm");
+        war.world.clans.get_mut(&RED_CLAN).unwrap().level = 4;
+
+        war.world.clans.get_mut(&RED_CLAN).unwrap().castle_id = 1;
+        assert_eq!(war.ask(BEAST_FARM, RED_LEADER, payment), "35627-25.htm");
+        war.world.clans.get_mut(&RED_CLAN).unwrap().castle_id = 0;
+
+        war.world
+            .clan_halls
+            .get_mut(&BANDIT_STRONGHOLD)
+            .unwrap()
+            .owner_id = RED_CLAN;
+        assert_eq!(war.ask(BEAST_FARM, RED_LEADER, payment), "35627-25.htm");
+        war.world
+            .clan_halls
+            .get_mut(&BANDIT_STRONGHOLD)
+            .unwrap()
+            .owner_id = 0;
+    }
+    assert!(!war.siege(BEAST_FARM).is_attacker(RED_CLAN));
+    let count =
+        |item| crate::game_loop::character::inventory::count_of(&war.world, RED_LEADER, item);
+    assert_eq!((count(ADENA), count(TROPHY)), (FEE, 1), "nothing is paid");
+
+    assert_eq!(
+        war.ask(BEAST_FARM, RED_LEADER, "Register wQuest"),
+        "35627-16.htm"
+    );
+}
+
+/// Without a challenger the owner keeps the hall, registration opens again and
+/// the next battle is held without a restart.
+#[test]
+fn a_battle_without_a_challenger_is_cancelled_and_the_next_one_planned() {
+    let mut war = FlagWar::new();
+    war.give_hall(BANDIT_STRONGHOLD);
+    war.run_next_step();
     drain_db(&mut war.db);
 
-    hall_siege::start_siege(&mut war.world, BANDIT_STRONGHOLD);
+    assert_eq!(war.run_next_step().0, HallSiegeStep::Start);
 
+    assert_eq!(war.owner(), OWNER_CLAN);
     let siege = war.siege(BANDIT_STRONGHOLD);
+    assert_eq!(siege.status, HallSiegeStatus::Registering);
     assert!(siege.attackers.is_empty());
     assert!(siege.flag_war.clans.is_empty());
-    // CT_0 schedules nothing more and the hall waits for battle.
-    assert_eq!(siege.status, HallSiegeStatus::WaitingBattle);
     assert!(drain_db(&mut war.db).iter().any(|c| matches!(
         c,
         DbCommand::ClearFlagWar {
             hall_id: BANDIT_STRONGHOLD
         }
     )));
+
+    war.register(BANDIT_STRONGHOLD, RED_LEADER, BERSERKER);
+    war.start_battle();
+    assert!(war.siege(BANDIT_STRONGHOLD).is_in_siege());
+}
+
+/// C4 holds the battle for a single challenger, but never lets it win. The port
+/// gives it the free hall, because no other warrior stands.
+#[test]
+fn a_lone_challenger_takes_a_free_hall() {
+    let mut war = FlagWar::new();
+    war.register(BANDIT_STRONGHOLD, RED_LEADER, BERSERKER);
+    war.start_battle();
+    assert_eq!(war.owner(), RED_CLAN);
+    assert_eq!(
+        war.siege(BANDIT_STRONGHOLD).status,
+        HallSiegeStatus::Registering
+    );
+}
+
+#[test]
+fn a_battle_without_any_warrior_is_a_draw() {
+    let mut war = FlagWar::new();
+    war.give_hall(BANDIT_STRONGHOLD);
+    war.ask(BANDIT_STRONGHOLD, RED_LEADER, "Register wFee");
+    war.start_battle();
+    assert_eq!(war.run_next_step().0, HallSiegeStep::End);
+    assert_eq!(war.owner(), OWNER_CLAN);
+}
+
+/// Blue picks no warrior, so Red has won the first round. The owner picks none
+/// either, so Red wins the final round too.
+#[test]
+fn clans_without_a_warrior_neither_block_a_round_nor_win_it() {
+    let mut war = FlagWar::new();
+    war.give_hall(BANDIT_STRONGHOLD);
+    war.register(BANDIT_STRONGHOLD, RED_LEADER, BERSERKER);
+    war.ask(BANDIT_STRONGHOLD, BLUE_LEADER, "Register wFee");
+
+    war.start_battle();
+    let clans = &war.siege(BANDIT_STRONGHOLD).flag_war.clans;
+    assert!(!clans.contains_key(&BLUE_CLAN));
+
+    assert_eq!(war.run_next_step(), (HallSiegeStep::FinalRound, 300_000));
+    assert_eq!(war.owner(), RED_CLAN);
+}
+
+/// C4 keeps the winner's warrior on the list for the next siege.
+#[test]
+fn an_owner_that_picks_no_warrior_fights_with_its_last_one() {
+    let mut war = FlagWar::new();
+    war.register(BANDIT_STRONGHOLD, RED_LEADER, BERSERKER);
+    war.start_battle();
+    assert_eq!(war.owner(), RED_CLAN);
+
+    war.register(BANDIT_STRONGHOLD, BLUE_LEADER, SCOUT);
+    war.start_battle();
+    assert_eq!(war.run_next_step().0, HallSiegeStep::FinalRound);
+
+    let red = &war.siege(BANDIT_STRONGHOLD).flag_war.clans[&RED_CLAN];
+    assert_eq!((red.flag, red.npc), (ROYAL_FLAG, BERSERKER));
+    war.kill_warrior(BLUE_CLAN, RED_LEADER);
+    assert_eq!(war.owner(), RED_CLAN);
+}
+
+#[test]
+fn a_final_round_without_a_winner_takes_the_hall_from_its_owner() {
+    let mut war = FlagWar::new();
+    war.give_hall(BANDIT_STRONGHOLD);
+    war.register(BANDIT_STRONGHOLD, RED_LEADER, BERSERKER);
+    war.ask(BANDIT_STRONGHOLD, OWNER_LEADER, "Select_NPC 35430");
+    war.start_battle();
+    assert_eq!(war.run_next_step().0, HallSiegeStep::FinalRound);
+    assert_eq!(war.owner(), OWNER_CLAN);
+
+    assert_eq!(war.run_next_step(), (HallSiegeStep::End, 40 * 60_000));
+
+    assert_eq!(war.owner(), 0);
+    let siege = war.siege(BANDIT_STRONGHOLD);
+    assert_eq!(siege.status, HallSiegeStatus::Registering);
+    assert!(siege.flag_war.clans.is_empty());
+    let (_, step) = pending_hall_step(&war.world, BANDIT_STRONGHOLD).unwrap();
+    assert_eq!(step, HallSiegeStep::PrepareOwner);
 }
 
 #[test]
@@ -425,7 +530,7 @@ fn the_last_challenger_takes_a_free_hall() {
     assert_eq!(war.world.clan_halls[&BANDIT_STRONGHOLD].owner_id, RED_CLAN);
     let siege = war.siege(BANDIT_STRONGHOLD);
     assert_eq!(siege.status, HallSiegeStatus::Registering);
-    assert!(siege.flag_war.clans.is_empty());
+    assert!(!siege.flag_war.clans.contains_key(&BLUE_CLAN));
     assert!(
         !war.world.objects.contains_id(&red),
         "the winner's warrior goes"
@@ -455,18 +560,7 @@ fn with_an_owner_the_last_challenger_meets_it_in_a_final_round() {
     assert!(!siege.flag_war.first_phase);
     assert!(!siege.zone_active);
     assert!(!war.world.objects.contains_id(&red), "the posts empty");
-    assert_eq!(
-        war.pending_step(BANDIT_STRONGHOLD),
-        Some(HallSiegeStep::FinalRound)
-    );
-
-    let generation = war.siege(BANDIT_STRONGHOLD).timer_generation;
-    hall_siege::handle_timer(
-        &mut war.world,
-        BANDIT_STRONGHOLD,
-        HallSiegeStep::FinalRound,
-        generation,
-    );
+    assert_eq!(war.run_next_step(), (HallSiegeStep::FinalRound, 300_000));
 
     assert!(war.siege(BANDIT_STRONGHOLD).zone_active);
     assert_eq!(war.position(war.warrior_of(OWNER_CLAN)), (81981, -15708));
@@ -475,7 +569,12 @@ fn with_an_owner_the_last_challenger_meets_it_in_a_final_round() {
     war.kill_warrior(OWNER_CLAN, RED_LEADER);
 
     assert_eq!(war.world.clan_halls[&BANDIT_STRONGHOLD].owner_id, RED_CLAN);
-    assert!(war.siege(BANDIT_STRONGHOLD).flag_war.clans.is_empty());
+    assert!(
+        !war.siege(BANDIT_STRONGHOLD)
+            .flag_war
+            .clans
+            .contains_key(&OWNER_CLAN)
+    );
 }
 
 #[test]

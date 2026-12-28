@@ -363,31 +363,35 @@ fn registration_closes_with_the_owner_and_the_most_decrees() {
     );
 }
 
-/// With a single clan the game is cancelled; CT_0 schedules nothing after,
-/// so the hall waits until a restart.
+/// With a single clan the game is cancelled. The clan keeps its decrees for the
+/// next game, which is held without a restart.
 #[test]
-fn a_game_with_one_clan_is_cancelled() {
+fn a_game_with_one_clan_is_cancelled_and_the_next_one_planned() {
     let mut s = Springs::new(0);
     s.register(RED_LEADER, 7);
     drain_db(&mut s.db);
     s.out(BLUE_LEADER);
-    let start_generation = s.start_game();
+    s.start_game();
     assert!(has_sm(
         &s.out(BLUE_LEADER),
         sm_ids::THE_SIEGE_OF_S1_HAS_BEEN_CANCELED_DUE_TO_LACK_OF_INTEREST
     ));
     assert!(s.rainbow().accepted.is_empty());
-    assert_eq!(s.status(), HallSiegeStatus::WaitingBattle);
-    assert_eq!(
-        s.world.hall_sieges[&RAINBOW_SPRINGS].timer_generation, start_generation,
-        "no step scheduled after"
-    );
+    assert_eq!(s.status(), HallSiegeStatus::Registering);
     assert!(
-        drain_db(&mut s.db)
+        !drain_db(&mut s.db)
             .iter()
-            .any(|c| matches!(c, DbCommand::ClearRainbowSpringsAttackers))
+            .any(|c| matches!(c, DbCommand::ClearRainbowSpringsAttackers)),
+        "the saved decrees stay"
     );
     assert_eq!(npc_count(&mut s.world, rs::GOURDS[0]), 0);
+
+    s.register(BLUE_LEADER, 3);
+    let (step, _) = run_next_hall_step(&mut s.world, RAINBOW_SPRINGS);
+    assert_eq!(step, HallSiegeStep::PrepareOwner);
+    run_next_hall_step(&mut s.world, RAINBOW_SPRINGS);
+    assert_eq!(s.rainbow().accepted, vec![RED_CLAN, BLUE_CLAN]);
+    assert_eq!(s.pending_step(), Some(HallSiegeStep::FinishGame));
 }
 
 /// The game: a gourd and a yeti for each clan, a sweeper yeti in every arena,

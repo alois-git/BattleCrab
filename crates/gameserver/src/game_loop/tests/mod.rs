@@ -204,8 +204,10 @@ mod sell_buffs_tests;
 mod servitor_tests;
 mod seven_signs_castle_tests;
 mod seven_signs_dungeon_tests;
+mod seven_signs_festival_room_tests;
 mod seven_signs_festival_tests;
 mod hall_flag_war_tests;
+mod hall_siege_restart_tests;
 mod hall_rainbow_springs_tests;
 mod hall_siege_tests;
 mod seven_signs_rift_tests;
@@ -2025,6 +2027,39 @@ fn combat_test_world() -> (World, db::CmdRx, UnboundedReceiver<LoginLinkCommand>
     (world, db_rx, link_rx)
 }
 
+/// The pending step of a hall's siege timer, and the tick it fires at.
+fn pending_hall_step(
+    world: &World,
+    hall_id: i32,
+) -> Option<(u64, crate::model::hall_siege::HallSiegeStep)> {
+    let current_generation = world.hall_sieges[&hall_id].timer_generation;
+    world
+        .scheduler
+        .pending_for_test()
+        .into_iter()
+        .find_map(|(fire_at, task)| match task {
+            crate::scheduler::ScheduledTask::HallSiege {
+                hall_id: id,
+                step,
+                generation,
+            } if id == hall_id && generation == current_generation => Some((fire_at, step)),
+            _ => None,
+        })
+}
+
+/// Jumps to the moment a hall's siege timer fires and lets the scheduler run
+/// it. Returns the step and how long it took, in milliseconds.
+fn run_next_hall_step(
+    world: &mut World,
+    hall_id: i32,
+) -> (crate::model::hall_siege::HallSiegeStep, u64) {
+    let (fire_at, step) = pending_hall_step(world, hall_id).expect("a pending siege step");
+    let waited_ms = fire_at.saturating_sub(world.tick) * 100;
+    world.tick = fire_at.max(world.tick);
+    apply_due_tasks(world);
+    (step, waited_ms)
+}
+
 /// Run the real per-tick systems (movement + player combat + the 1 s AI /
 /// stance sweeps) alongside the scheduler, like `game_loop::run` does —
 /// `advance_ticks` only fires timers.
@@ -2742,12 +2777,18 @@ fn castle_row(id: i32, name: &str) -> model::castle::Castle {
     }
 }
 
-/// A synthetic siege-zone cuboid tied to `castle_id`.
-fn insert_siege_zone(world: &mut World, castle_id: i32, x1: i32, x2: i32, y1: i32, y2: i32) {
+/// A synthetic zone cuboid tied to `castle_id`.
+fn insert_castle_zone(
+    world: &mut World,
+    kind: crate::data::zone_data::ZoneKind,
+    castle_id: i32,
+    (x1, x2): (i32, i32),
+    (y1, y2): (i32, i32),
+) {
     world.data.zone_data.insert(crate::data::zone_data::Zone {
         id: 0,
-        name: format!("test_siege_{castle_id}"),
-        kind: crate::data::zone_data::ZoneKind::Siege,
+        name: format!("test_{kind:?}_{castle_id}"),
+        kind,
         territory: Territory {
             form: crate::data::spawn_data::ZoneForm::Cuboid { x1, x2, y1, y2 },
             min_z: -1000,
@@ -2764,27 +2805,24 @@ fn insert_siege_zone(world: &mut World, castle_id: i32, x1: i32, x2: i32, y1: i3
     });
 }
 
+fn insert_siege_zone(world: &mut World, castle_id: i32, x1: i32, x2: i32, y1: i32, y2: i32) {
+    let kind = crate::data::zone_data::ZoneKind::Siege;
+    insert_castle_zone(world, kind, castle_id, (x1, x2), (y1, y2));
+}
+
+/// A siege with one registered attacker, clan 700. Without an attacker, a siege
+/// is cancelled instead of starting.
+fn siege_with_an_attacker(castle_id: i32) -> model::siege::Siege {
+    let mut siege = model::siege::Siege::new(castle_id);
+    siege.add_clan(700, model::siege::SiegeClanType::Attacker);
+    siege
+}
+
 /// The `HqZone` patch an attacker must stand in to plant a base camp
 /// (`castle_hq.xml`). Siege fixtures that build a headquarters need one.
 fn insert_hq_zone(world: &mut World, castle_id: i32, x1: i32, x2: i32, y1: i32, y2: i32) {
-    world.data.zone_data.insert(crate::data::zone_data::Zone {
-        id: 0,
-        name: format!("test_hq_{castle_id}"),
-        kind: crate::data::zone_data::ZoneKind::Hq,
-        territory: Territory {
-            form: crate::data::spawn_data::ZoneForm::Cuboid { x1, x2, y1, y2 },
-            min_z: -1000,
-            max_z: 1000,
-        },
-        castle_id,
-        clan_hall_id: 0,
-        town_id: 0,
-        effect: None,
-        damage: None,
-        swamp: None,
-        condition: None,
-        mother_tree: None,
-    });
+    let kind = crate::data::zone_data::ZoneKind::Hq;
+    insert_castle_zone(world, kind, castle_id, (x1, x2), (y1, y2));
 }
 
 fn compass_code(pkt: &[u8]) -> Option<i32> {
@@ -2814,6 +2852,7 @@ fn test_door(
         m_def: 100,
         targetable: false,
         show_hp: false,
+        is_wall: false,
         open_by_default: false,
         open_method: method,
         open_time: 3,

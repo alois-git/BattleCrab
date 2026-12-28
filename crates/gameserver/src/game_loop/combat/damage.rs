@@ -427,6 +427,9 @@ pub(crate) fn npc_receive_damage(
         attacker_oid,
     );
 
+    let is_skill = world.quest_attack_skill.is_some();
+    crate::game_loop::seven_signs::festival::monsters::on_attacked(world, npc_oid, attacker_oid, is_skill);
+
     // Quest `onAttack` (Java `addAttackId` scripts, notified from
     // `Attackable.reduceCurrentHp` before any death processing). The acting
     // player is the attacker itself, or — for a servitor/pet blow, Java's

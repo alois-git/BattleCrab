@@ -420,6 +420,15 @@ fn use_summon_skill(
 /// Manufacture): leave any store, stand up, and open the recipe-shop manage
 /// window on that book.
 fn manufacture(world: &mut World, ctx: &Ctx, is_dwarven: bool) {
+    if crate::game_loop::commerce::trade::is_trading(world, ctx.owner) {
+        crate::game_loop::helpers::send_sm_and_action_failed(
+            world,
+            ctx.client_id,
+            sm_ids::AN_ITEM_MAY_NOT_BE_CREATED_WHILE_ENGAGED_IN_TRADING,
+            &[],
+        );
+        return;
+    }
     let selling_buffs = world
         .objects
         .get_component::<Player>(&ctx.owner)

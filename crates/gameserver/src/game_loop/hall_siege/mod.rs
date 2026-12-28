@@ -3,10 +3,14 @@
 //!
 //! A hall's siege runs in three timed steps. `PrepareOwner` (one hour before
 //! the battle, two for Devastated Castle and Fortress of the Dead) closes
-//! registration, puts the owner on the attacker list and takes the hall away
-//! from them. `Start` spawns the guards, closes the doors and turns the
-//! battlefield into a combat zone. `End` gives the hall to the clan the
-//! hall's script names, or announces a draw, and schedules the next siege.
+//! registration. `Start` takes a boss hall away from its owner, who joins the
+//! attackers, spawns the guards, closes the doors and turns the battlefield
+//! into a combat zone. `End` gives the hall to the clan the hall's script
+//! names, or announces a draw, and schedules the next siege.
+//!
+//! The stored siege date only moves when a siege ends or is cancelled. A date
+//! that has passed at boot therefore belongs to a siege that a restart
+//! prevented or interrupted, and that siege starts again.
 //!
 //! What each hall does in between (which boss to kill, who wins) lives in
 //! [`halls`] and in the hall scripts under `scripts/`.
@@ -36,9 +40,9 @@ use crate::network::server_packets::{self, sm_ids};
 use crate::scheduler::ScheduledTask;
 use crate::world::World;
 
-/// CT_0 `SiegableHall`: a stored siege date less than an hour away is moved
-/// to the next one at boot.
-const MIN_LEAD_AT_BOOT_MS: i64 = MILLIS_PER_HOUR;
+/// A siege whose date passed while the server was down starts this long after
+/// the boot, so that players can log in again.
+const OVERDUE_SIEGE_START_DELAY_MS: i64 = MILLIS_PER_MINUTE;
 
 /// `CHSiegeManager.loadClanHalls` followed by each engine's constructor
 /// (`setSiege`, the first `PrepareOwner` timer, `loadAttackers`).
@@ -79,7 +83,7 @@ pub(crate) fn apply_loaded(
             .collect();
         let stored = row.next_siege.unwrap_or(0);
         world.hall_sieges.insert(hall_id, siege);
-        if stored - now - MIN_LEAD_AT_BOOT_MS < 0 {
+        if stored <= 0 {
             update_next_siege(world, hall_id, now);
         } else if let Some(siege) = world.hall_sieges.get_mut(&hall_id) {
             siege.next_siege_ms = stored;
@@ -204,6 +208,20 @@ fn schedule_prepare_owner(world: &mut World, hall_id: i32, now: i64) {
     schedule_step(world, hall_id, HallSiegeStep::PrepareOwner, delay);
 }
 
+/// The `Start` timer: at the siege date, and never later than the hall's
+/// registration lead time from now.
+fn schedule_start(world: &mut World, hall_id: i32) {
+    let next = world
+        .hall_sieges
+        .get(&hall_id)
+        .map_or(0, |s| s.next_siege_ms);
+    let delay = (next - commons::util::now_millis()).clamp(
+        OVERDUE_SIEGE_START_DELAY_MS,
+        halls::registration_lead_time_ms(hall_id),
+    );
+    schedule_step(world, hall_id, HallSiegeStep::Start, delay);
+}
+
 /// A siege timer fired; a stale generation was cancelled meanwhile.
 pub(crate) fn handle_timer(world: &mut World, hall_id: i32, step: HallSiegeStep, generation: u64) {
     if world
@@ -216,7 +234,12 @@ pub(crate) fn handle_timer(world: &mut World, hall_id: i32, step: HallSiegeStep,
     match step {
         HallSiegeStep::PrepareOwner => prepare_owner(world, hall_id),
         HallSiegeStep::Start => start_siege(world, hall_id),
-        HallSiegeStep::End => end_siege(world, hall_id),
+        HallSiegeStep::End => {
+            if flag_war::is_final_round(world, hall_id) {
+                flag_war::lose_undecided_final(world, hall_id);
+            }
+            end_siege(world, hall_id);
+        }
         HallSiegeStep::Engage => flag_war::engage(world, hall_id),
         HallSiegeStep::FinalRound => flag_war::final_round(world, hall_id),
         HallSiegeStep::FinishGame => rainbow_springs::finish_game(world),
@@ -230,7 +253,8 @@ pub(crate) fn cancel_siege_task(world: &mut World, hall_id: i32) {
     }
 }
 
-/// CT_0 `prepareOwner`.
+/// CT_0 `prepareOwner`, except that a boss hall's owner keeps the hall until
+/// the siege starts, as in C4.
 pub(crate) fn prepare_owner(world: &mut World, hall_id: i32) {
     if flag_war::is_flag_war(hall_id) {
         flag_war::prepare_owner(world, hall_id);
@@ -240,14 +264,6 @@ pub(crate) fn prepare_owner(world: &mut World, hall_id: i32) {
         rainbow_springs::prepare_owner(world);
         return;
     }
-    let owner = owner_of(world, hall_id);
-    if owner > 0
-        && let Some(siege) = world.hall_sieges.get_mut(&hall_id)
-    {
-        siege.attackers.insert(owner);
-        save_attackers(world, hall_id);
-    }
-    free_hall(world, hall_id);
     banish_foreigners(world, hall_id);
     // CT_0 prints the script's name here (`getName()`), not the hall's.
     let pkt = server_packets::system_message_with(
@@ -256,8 +272,7 @@ pub(crate) fn prepare_owner(world: &mut World, hall_id: i32) {
     );
     world.broadcast_to_all_online(&pkt);
     set_status(world, hall_id, HallSiegeStatus::WaitingBattle);
-    let lead = halls::registration_lead_time_ms(hall_id);
-    schedule_step(world, hall_id, HallSiegeStep::Start, lead);
+    schedule_start(world, hall_id);
 }
 
 /// CT_0 `ClanHall.free`: no owner, no functions.
@@ -304,10 +319,7 @@ pub(crate) fn start_siege(world: &mut World, hall_id: i32) {
         schedule_step(world, hall_id, HallSiegeStep::Start, delay);
         return;
     }
-    let no_attackers = world
-        .hall_sieges
-        .get(&hall_id)
-        .is_some_and(|s| s.attackers.is_empty());
+    redate_early_siege(world, hall_id);
     if flag_war::is_flag_war(hall_id) {
         flag_war::start_siege(world, hall_id);
         return;
@@ -316,11 +328,43 @@ pub(crate) fn start_siege(world: &mut World, hall_id: i32) {
         rainbow_springs::start_siege(world);
         return;
     }
+    let no_attackers = world
+        .hall_sieges
+        .get(&hall_id)
+        .is_some_and(|s| s.attackers.is_empty());
     if no_attackers && halls::needs_attackers(hall_id) {
         cancel_for_lack_of_interest(world, hall_id);
         return;
     }
+    turn_owner_into_attacker(world, hall_id);
     begin_battle(world, hall_id);
+}
+
+/// A siege that a game master starts early gets the current time as its date,
+/// so that a restart during the battle finds a date that has passed.
+fn redate_early_siege(world: &mut World, hall_id: i32) {
+    let now = commons::util::now_millis();
+    if let Some(siege) = world.hall_sieges.get_mut(&hall_id)
+        && siege.next_siege_ms > now + MILLIS_PER_MINUTE
+    {
+        siege.next_siege_ms = now;
+        save_hall(world, hall_id);
+    }
+}
+
+/// The owner of a boss hall gives it up when the siege starts, and fights for
+/// it like everyone else.
+fn turn_owner_into_attacker(world: &mut World, hall_id: i32) {
+    let owner = owner_of(world, hall_id);
+    if owner == 0 {
+        return;
+    }
+    if let Some(siege) = world.hall_sieges.get_mut(&hall_id) {
+        siege.attackers.insert(owner);
+    }
+    save_attackers(world, hall_id);
+    free_hall(world, hall_id);
+    banish_foreigners(world, hall_id);
 }
 
 /// The base `startSiege` once the battle may begin: doors, guards, the combat
@@ -347,22 +391,22 @@ fn begin_battle(world: &mut World, hall_id: i32) {
     schedule_step(world, hall_id, HallSiegeStep::End, length);
 }
 
-/// `startSiege` without attackers. CT_0 schedules the next `PrepareOwner` with
-/// the siege *date* as its delay, decades away, and leaves the hall waiting
-/// for battle, so registration stays closed until the server restarts.
+/// Too few clans registered: as in C4, the owner keeps the hall, the attacker
+/// list is cleared, the next siege is planned and registration opens again.
 fn cancel_for_lack_of_interest(world: &mut World, hall_id: i32) {
-    halls::on_siege_ends(world, hall_id);
-    if let Some(siege) = world.hall_sieges.get_mut(&hall_id) {
-        siege.attackers.clear();
+    if rainbow_springs::is_rainbow_springs(hall_id) {
+        rainbow_springs::forget_selected_clans(world);
+    } else {
+        if let Some(siege) = world.hall_sieges.get_mut(&hall_id) {
+            siege.attackers.clear();
+        }
+        save_attackers(world, hall_id);
+        halls::on_siege_ends(world, hall_id);
     }
-    save_attackers(world, hall_id);
-    update_next_siege(world, hall_id, commons::util::now_millis());
-    let next = world
-        .hall_sieges
-        .get(&hall_id)
-        .map_or(0, |s| s.next_siege_ms);
-    schedule_step(world, hall_id, HallSiegeStep::PrepareOwner, next);
-    set_status(world, hall_id, HallSiegeStatus::WaitingBattle);
+    let now = commons::util::now_millis();
+    update_next_siege(world, hall_id, now);
+    schedule_prepare_owner(world, hall_id, now);
+    set_status(world, hall_id, HallSiegeStatus::Registering);
     let pkt = server_packets::system_message_with(
         sm_ids::THE_SIEGE_OF_S1_HAS_BEEN_CANCELED_DUE_TO_LACK_OF_INTEREST,
         &[SmParam::Text(hall_name(world, hall_id))],
@@ -456,10 +500,11 @@ pub(crate) fn clear_attackers(world: &mut World, hall_id: i32) {
 }
 
 /// AdminCHSiege `startSiege`: the owner gives the hall up and goes on the
-/// attacker list, then the siege starts.
+/// attacker list, then the siege starts. A flag-war owner keeps the hall until
+/// it loses the final round.
 pub(crate) fn force_start(world: &mut World, hall_id: i32) {
     let owner = owner_of(world, hall_id);
-    if owner > 0 && world.clans.contains_key(&owner) {
+    if owner > 0 && world.clans.contains_key(&owner) && !flag_war::is_flag_war(hall_id) {
         free_hall(world, hall_id);
         add_attacker(world, hall_id, owner);
     }

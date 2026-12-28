@@ -110,6 +110,18 @@ pub(crate) fn check_cast(
     {
         return Err(Refusal(None));
     }
+    // The official C4 server checks the siege rules on the cast's target. For
+    // Mass Resurrection that is the caster.
+    let resurrects = skill
+        .effects
+        .iter()
+        .any(|e| matches!(e, skill::effects::SkillEffect::Resurrection { .. }));
+    if resurrects
+        && let Some(refusal) =
+            crate::game_loop::death::siege_resurrection_refusal(world, target_oid, skill.id)
+    {
+        return Err(Refusal(Some(RefusalLine::Sm(refusal))));
+    }
     for cond in skill
         .conditions
         .iter()

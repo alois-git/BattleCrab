@@ -6,7 +6,7 @@
 use std::collections::BTreeMap;
 
 /// A side of the competition (Java `CABAL_*`, also the wire value).
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Default)]
 pub enum Cabal {
     #[default]
     None = 0,
@@ -289,6 +289,8 @@ impl SevenSignsState {
         Cabal::None
     }
 }
+
+pub const ANCIENT_ADENA: i32 = 5575;
 
 /// The three seal stones: item id, contribution points and the Ancient Adena
 /// each is worth (Java `SEAL_STONE_*` and `*_CONTRIB_POINTS`, which agree).

@@ -310,6 +310,10 @@ pub(crate) fn handle_deposit(world: &mut World, client_id: u32, body: &[u8]) {
     let Some(player_oid) = player_of(world, client_id) else {
         return;
     };
+    if crate::game_loop::commerce::trade::is_trading(world, player_oid) {
+        crate::game_loop::helpers::send_action_failed(world, client_id);
+        return;
+    }
     if !require_keeper(world, client_id, player_oid) {
         return;
     }
@@ -434,6 +438,10 @@ pub(crate) fn handle_withdraw(world: &mut World, client_id: u32, body: &[u8]) {
     let Some(player_oid) = player_of(world, client_id) else {
         return;
     };
+    if crate::game_loop::commerce::trade::is_trading(world, player_oid) {
+        crate::game_loop::helpers::send_action_failed(world, client_id);
+        return;
+    }
     if !require_keeper(world, client_id, player_oid) {
         return;
     }
@@ -775,6 +783,10 @@ pub(crate) fn handle_package_send(world: &mut World, client_id: u32, body: &[u8]
     let Some(player_oid) = player_of(world, client_id) else {
         return;
     };
+    if crate::game_loop::commerce::trade::is_trading(world, player_oid) {
+        crate::game_loop::helpers::send_action_failed(world, client_id);
+        return;
+    }
     if crate::game_loop::items::enchant::cancel_active_enchant(world, client_id, player_oid) {
         return;
     }

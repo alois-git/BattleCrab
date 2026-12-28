@@ -5,6 +5,7 @@ use super::effective_siege_millis;
 use super::owner_clan_id_opt;
 use crate::db::DbCommand;
 use crate::model::siege::SiegeClanType;
+use crate::network::server_packets::sm_ids;
 use crate::world::World;
 /// CT_0 `Siege.ini`: `SiegeClanMinLevel`, also the clan level that gives the
 /// leader the siege skills; each side holds up to 500 clans.
@@ -57,6 +58,12 @@ pub(crate) fn is_registration_over(world: &World, castle_id: i32, now_millis: i6
         return false;
     }
     next - now_millis <= REGISTRATION_CLOSE_BEFORE_MS
+}
+
+/// Whether clans may still join or leave the castle's siege.
+pub(crate) fn is_registration_open(world: &World, castle_id: i32, now_millis: i64) -> bool {
+    !world.sieges.get(&castle_id).is_some_and(|s| s.in_progress)
+        && !is_registration_over(world, castle_id, now_millis)
 }
 
 /// Java `checkIfAlreadyRegisteredForSameDay`: is the clan registered (in any
@@ -241,8 +248,32 @@ pub(crate) fn approve_defender(world: &mut World, castle_id: i32, clan_id: i32) 
     promoted
 }
 
-/// Java `removeSiegeClan`: a clan cancels its registration. Returns whether it
-/// was registered.
+/// A clan asks to leave the siege. Refused, with the system message to show,
+/// for the clan that owns a castle and once the registration has closed.
+pub(crate) fn cancel_registration(
+    world: &mut World,
+    castle_id: i32,
+    clan_id: i32,
+    now_millis: i64,
+) -> Result<(), i16> {
+    match world.clans.get(&clan_id).map_or(0, |c| c.castle_id) {
+        0 => {}
+        owned if owned == castle_id => return Err(
+            sm_ids::THE_CLAN_THAT_OWNS_THE_CASTLE_IS_AUTOMATICALLY_REGISTERED_ON_THE_DEFENDING_SIDE,
+        ),
+        _ => return Err(sm_ids::A_CLAN_THAT_OWNS_A_CASTLE_CANNOT_PARTICIPATE_IN_ANOTHER_SIEGE),
+    }
+    if !is_registration_open(world, castle_id, now_millis) {
+        return Err(sm_ids::THIS_IS_NOT_THE_TIME_FOR_SIEGE_REGISTRATION_AND_SO_REGISTRATION_AND_CANCELLATION_CANNOT_BE_DONE);
+    }
+    if !remove_registration(world, castle_id, clan_id) {
+        return Err(sm_ids::YOU_ARE_NOT_YET_REGISTERED_FOR_THE_CASTLE_SIEGE);
+    }
+    Ok(())
+}
+
+/// Java `removeSiegeClan`: drops a clan's registration, whatever the moment.
+/// Returns whether it was registered.
 pub(crate) fn remove_registration(world: &mut World, castle_id: i32, clan_id: i32) -> bool {
     if clan_id <= 0 {
         return false;

@@ -365,8 +365,13 @@ fn do_door_swing(world: &mut World, attacker_oid: i32, door_oid: i32) {
 /// clients (`StatusUpdate`); a breach opens the gate (`siege::damage_door`).
 /// Shared by the melee swing (`do_door_swing`) and offensive skills
 /// (`skills::effects::apply_skill_damage`).
-pub(crate) fn apply_door_damage(world: &mut World, door_oid: i32, damage: i32) {
-    crate::game_loop::siege::damage_door(world, door_oid, damage);
+pub(crate) fn apply_door_damage(
+    world: &mut World,
+    attacker_oid: i32,
+    door_oid: i32,
+    damage: i32,
+) {
+    crate::game_loop::siege::damage_door(world, attacker_oid, door_oid, damage);
     let (cur_hp, max_hp) = {
         let d = world
             .objects
