@@ -2,7 +2,7 @@
 
 use super::*;
 use crate::game_loop::skills::effects::{
-    apply_skill_effects, ct0, restore_persisted_buffs,
+    apply_skill_effects, ct0, expire_buffs_where, restore_persisted_buffs,
 };
 use crate::model::ShotType;
 use crate::model::skill::effect_flag;
@@ -341,6 +341,34 @@ fn a_target_without_resistance_changes_nothing() {
     };
     world.force_roll(50);
     assert!(!effects::effect_success(&mut world, CASTER, TARGET, &debuff), "exactly 50 %");
+}
+
+#[test]
+fn a_spiritshot_of_a_servitor_helps_its_debuffs() {
+    const PHANTOM_SERVITOR: i32 = 14799;
+    let percent_landed = |blessed_spiritshot: bool| {
+        let mut world = real_world();
+        let servitor = crate::game_loop::servitor::summon_servitor(
+            &mut world, CASTER, PHANTOM_SERVITOR, 1, 1200, 0, 0,
+        )
+        .unwrap();
+        world.objects.add_components(
+            &servitor,
+            model::components::combat::ChargedShots { blessed_spiritshot, ..Default::default() },
+        );
+        world.objects.get_component_mut::<CombatStats>(&servitor).unwrap().m_atk = 13.0;
+        world.objects.get_component_mut::<CombatStats>(&TARGET).unwrap().m_def = 100.0;
+        let sleep = skill_by_id(&world, SLEEP.0, SLEEP.1).unwrap();
+        let mut landed = 0;
+        for _ in 0..ATTEMPTS {
+            apply_skill_effects(&mut world, servitor, TARGET, &sleep);
+            landed += usize::from(holds(&world, TARGET, SLEEP));
+            expire_buffs_where(&mut world, TARGET, |_, buff| buff.skill_id == SLEEP.0);
+        }
+        landed as f64 * 100.0 / ATTEMPTS as f64
+    };
+    let (plain, charged) = (percent_landed(false), percent_landed(true));
+    assert!(plain > 5.0 && charged > plain * 1.5, "{plain} % and {charged} %");
 }
 
 // --- Monsters that run away --------------------------------------------------
