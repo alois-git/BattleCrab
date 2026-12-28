@@ -38,6 +38,7 @@ use crate::model::npc::{NpcAi, NpcIntention};
 use crate::network::server_packets;
 use crate::world::World;
 
+use crate::game_loop::combat::ATTACK_TIMEOUT_TICKS;
 use crate::game_loop::helpers::instance_of;
 use crate::game_loop::npc::spawn_scripts;
 use crate::game_loop::space::position::region_cell_of;
@@ -252,7 +253,24 @@ pub(crate) fn on_npc_attack_ready(world: &mut World, npc_oid: i32) {
     if !crate::game_loop::helpers::is_dead(world, npc_oid) {
         crate::game_loop::servitor::recharge_shots(world, npc_oid, true);
     }
+    keep_fight_alive(world, npc_oid);
     think(world, npc_oid);
+}
+
+/// The cast of an NPC is over.
+pub(crate) fn on_npc_cast_finished(world: &mut World, npc_oid: i32) {
+    keep_fight_alive(world, npc_oid);
+}
+
+/// A swing or a cast keeps the fight going: only a target that the monster
+/// cannot reach runs into the attack timeout.
+fn keep_fight_alive(world: &mut World, npc_oid: i32) {
+    let deadline = world.tick + ATTACK_TIMEOUT_TICKS;
+    if let Some(ai) = world.objects.get_component_mut::<NpcAi>(&npc_oid)
+        && ai.intention == NpcIntention::Attack
+    {
+        ai.attack_timeout_tick = ai.attack_timeout_tick.max(deadline);
+    }
 }
 
 /// `CtrlEvent.EVT_ARRIVED` → `CreatureAI.onEvtArrived` — an NPC reached its

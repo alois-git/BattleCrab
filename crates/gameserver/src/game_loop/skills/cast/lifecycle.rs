@@ -436,6 +436,7 @@ pub(crate) fn handle_cast_end(world: &mut World, player_object_id: i32, cast_seq
     // script registered (the Primeval Isle Tyrannosaurus's berserk chains).
     let npc_id = npc::npc_id_of(world, player_object_id);
     if let Some(npc_id) = npc_id {
+        npc::ai::on_npc_cast_finished(world, player_object_id);
         crate::game_loop::quests::notify_spell_finished(
             world,
             player_object_id,
