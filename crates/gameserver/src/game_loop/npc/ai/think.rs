@@ -25,7 +25,8 @@ use super::spells;
 use super::stop_npc;
 use super::summons_in_range_los;
 use super::target_choice::{
-    choose_target, fade_hate, follows_c4_target_rules, forget_far_enemies, give_up_long_chase, is_in_territory,
+    choose_target, fade_hate, follows_c4_target_rules, forget_far_enemies, give_up_long_chase,
+    is_in_territory,
 };
 use super::target_reconsider;
 use crate::data::npc_data::AiType;
@@ -39,8 +40,8 @@ use crate::model::components;
 use crate::game_loop::combat::ATTACK_TIMEOUT_TICKS;
 
 use crate::game_loop::net::broadcast;
-use crate::game_loop::space::position;
 use crate::game_loop::seven_signs::festival;
+use crate::game_loop::space::position;
 use crate::game_loop::space::position::maybe_position;
 
 use crate::model::npc::AggroList;

@@ -6167,8 +6167,8 @@
 			<param name="MoveAroundSocial1" value="90" />
 			<param name="MoveAroundSocial2" value="70" />
 			<minions name="Privates">
-				<npc id="20992" count="1" max="2" respawnTime="1200" weightPoint="1" />
-				<npc id="20993" count="1" max="2" respawnTime="1200" weightPoint="1" />
+				<npc id="20992" count="2" respawnTime="1200" weightPoint="1" />
+				<npc id="20993" count="3" respawnTime="1200" weightPoint="1" />
 			</minions>
 			<param name="SoulShot" value="100" />
 			<param name="SoulShotRate" value="10" />
