@@ -574,6 +574,10 @@ const REVALIDATE_DELAY_TICKS: u64 = 20;
 /// idle, rather than starting a cross-map walk.
 const FOLLOW_ABANDON_DISTANCE: f64 = 3000.0;
 
+/// `CreatureFollowTaskManager` runs its attack follow every 500 ms. A walk that
+/// an obstacle stopped is tried again at that pace.
+const BLOCKED_CHASE_RETRY_TICKS: u64 = 5;
+
 /// `AbstractAI.stopFollow()` — drop the actor out of the follow registry.
 pub(crate) fn stop_follow(world: &mut World, object_id: i32) {
     world
@@ -809,14 +813,19 @@ fn chase_pawn(
     // movetopawn packets too often": while already walking toward this same
     // pawn, a re-path at an unchanged offset waits out the 1 s timeout, and a
     // *changed* offset still waits 2 s if the current path came from geodata.
-    if world
+    // A walk that waits for its path, or that a wall stopped, waits as well.
+    let is_walking = world
         .objects
-        .has_component::<components::space::Movement>(&object_id)
-        && let Some(state) = world
-            .objects
-            .get_component::<components::space::MoveToPawnState>(&object_id)
-            .copied()
+        .has_component::<components::space::Movement>(&object_id);
+    let is_waiting_for_path = world
+        .objects
+        .has_component::<components::space::PathWait>(&object_id);
+    if let Some(state) = world
+        .objects
+        .get_component::<components::space::MoveToPawnState>(&object_id)
+        .copied()
         && state.target_object_id == target_object_id
+        && (is_walking || is_waiting_for_path || state.is_blocked)
     {
         let on_geodata_path = world
             .objects
@@ -834,7 +843,7 @@ fn chase_pawn(
     let Some(attacker) = combatant(world, object_id) else {
         return;
     };
-    let Some((dest_x, dest_y, dest_z, heading)) =
+    let Some((mut dest_x, mut dest_y, dest_z, heading)) =
         pawn_destination(&attacker, target, offset as f64)
     else {
         return;
@@ -858,8 +867,66 @@ fn chase_pawn(
     if speed <= 0.0 {
         return;
     }
+    let (wanted_x, wanted_y) = (dest_x, dest_y);
+    let wanted_distance =
+        (((dest_x - start.0) as f64).powi(2) + ((dest_y - start.1) as f64).powi(2)).sqrt();
+    if world.path_finding > 0 && !position::is_flying_or_swimming(world, object_id) {
+        (dest_x, dest_y, _) = world
+            .geo
+            .get_valid_location(start.0, start.1, start.2, dest_x, dest_y, dest_z);
+    }
     let distance =
         (((dest_x - start.0) as f64).powi(2) + ((dest_y - start.1) as f64).powi(2)).sqrt();
+    let is_cut_short = wanted_distance - distance > 30.0;
+    // `directMove`: an attacker walks straight up to the obstacle. Only the
+    // other walks (cast, talk, pick up) look for a way round it.
+    let is_attacking = matches!(
+        world
+            .objects
+            .get_component::<components::combat::Intent>(&object_id),
+        Some(components::combat::Intent(PlayerIntent::Attack { .. }))
+    );
+    let looks_for_path = is_cut_short && !is_attacking;
+    let is_blocked = !looks_for_path && distance < 1.0;
+    // `_moveToPawnTimeout = gameTicks + 1000 / MILLIS_IN_TICK` — Java's game
+    // tick is 100 ms, the same as ours, so the 1 s window is 10 ticks either
+    // way.
+    world.objects.add_components(
+        &object_id,
+        components::space::MoveToPawnState {
+            target_object_id,
+            offset,
+            timeout_tick: world.tick
+                + if is_blocked {
+                    BLOCKED_CHASE_RETRY_TICKS
+                } else {
+                    MOVE_TO_PAWN_TIMEOUT_TICKS
+                },
+            is_blocked,
+        },
+    );
+    if looks_for_path {
+        let Some(client_id) = helpers::client_for_player(world, object_id) else {
+            return;
+        };
+        position::request_path(
+            world,
+            client_id,
+            object_id,
+            start,
+            (wanted_x, wanted_y, dest_z),
+        );
+        return;
+    }
+    world
+        .objects
+        .remove_component::<components::space::PathWait>(&object_id);
+    if is_blocked {
+        if let Some(client_id) = helpers::client_for_player(world, object_id) {
+            helpers::send_action_failed(world, client_id);
+        }
+        return;
+    }
     if movement::walk_duration_ticks(distance, speed) > REVALIDATE_MIN_LEG_TICKS {
         world.scheduler.schedule(
             world.tick + REVALIDATE_DELAY_TICKS,
@@ -881,28 +948,24 @@ fn chase_pawn(
             world.tick,
         )),
     );
-    // `_moveToPawnTimeout = gameTicks + 1000 / MILLIS_IN_TICK` — Java's game
-    // tick is 100 ms, the same as ours, so the 1 s window is 10 ticks either
-    // way.
-    world.objects.add_components(
-        &object_id,
-        components::space::MoveToPawnState {
+    // `MoveToPawn` would make the clients walk on through the obstacle.
+    let pkt = if is_cut_short {
+        server_packets::move_to_location(
+            object_id, dest_x, dest_y, dest_z, start.0, start.1, start.2,
+        )
+    } else {
+        server_packets::move_to_pawn(
+            object_id,
             target_object_id,
             offset,
-            timeout_tick: world.tick + MOVE_TO_PAWN_TIMEOUT_TICKS,
-        },
-    );
-    let pkt = server_packets::move_to_pawn(
-        object_id,
-        target_object_id,
-        offset,
-        start.0,
-        start.1,
-        start.2,
-        target.x,
-        target.y,
-        target.z,
-    );
+            start.0,
+            start.1,
+            start.2,
+            target.x,
+            target.y,
+            target.z,
+        )
+    };
     broadcast::broadcast_including_self(world, object_id, &pkt);
 }
 

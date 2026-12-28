@@ -124,6 +124,9 @@ pub struct MoveToPawnState {
     pub offset: i32,
     /// Tick at which a re-path at the *same* offset is allowed again.
     pub timeout_tick: u64,
+    /// A wall or a closed door stopped the walk, so nothing moves until the
+    /// next try at `timeout_tick`.
+    pub is_blocked: bool,
 }
 
 /// Java `Player._currentSkillWorldPosition` — the ground point stored by
