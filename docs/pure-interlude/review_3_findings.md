@@ -1,6 +1,6 @@
 # Third CT_0 review: findings to fix
 
-Review of branch `interlude-ct0` at `9682605d1`, 2026-12-28. **Nothing below is fixed yet.** No regression was
+Review of branch `interlude-ct0` at `9682605d1`, 2026-12-28. **Ticked findings are fixed.** No regression was
 found in the two fix commits of that morning (`7de4c1e54`, `9682605d1`).
 
 How to read this list:
@@ -15,7 +15,7 @@ How to read this list:
 
 ## Exploits and lost items
 
-- [ ] **1. Passive bonuses stack across subclass switches** [test]
+- [x] **1. Passive bonuses stack across subclass switches** [test]
   - Where: `G/game_loop/character/subclass.rs`, `set_active_class`.
   - Now: the skill book is swapped, but passives are not recomputed. The old class's passives stay on and the
     new class's are missing until something else recomputes them. Measured P. Def. bonus, with a +10 passive on
@@ -26,7 +26,7 @@ How to read this list:
     must be removed too.
   - CT_0: `Player.setActiveClass` removes every old skill before restoring the new class's.
 
-- [ ] **2. A subclass switch skips other CT_0 steps** [test for buffs and noble skills, read for the rest]
+- [x] **2. A subclass switch skips other CT_0 steps** [test for buffs and noble skills, read for the rest]
   - Where: same function.
   - Now: buffs carry over; noble skills are missing on the subclass; cubics carry over.
   - CT_0 `Player.setActiveClass`: stops effects and toggles (`stopAllEffectsExceptThoseThatLastThroughDeath`,
@@ -36,27 +36,27 @@ How to read this list:
     new maximum.
   - To check at the same time: `set_level` refills HP/MP/CP when the new class has a higher level.
 
-- [ ] **3. Selling over 2,000,000,000 adena of items at once loses the excess** [read]
+- [x] **3. Selling over 2,000,000,000 adena of items at once loses the excess** [read]
   - Where: `G/game_loop/commerce/shop.rs:593`, `handle_request_sell_item`.
   - Now: the items are removed, then the total is clamped to `MAX_ADENA`.
   - CT_0 `RequestSellItem`: prices the whole list first and refuses with
     `YOU_HAVE_EXCEEDED_YOUR_OUT_OF_POCKET_ADENA_LIMIT` if the total, or the total plus the adena held, passes
     the maximum. Nothing is removed.
 
-- [ ] **4. Multisells marked `noAugmented` take and destroy augmented weapons** [read]
+- [x] **4. Multisells marked `noAugmented` take and destroy augmented weapons** [read]
   - Where: `G/data/multisell_data.rs` (attribute never read), `G/game_loop/commerce/multisell.rs:~487`.
     13 lists use it, for example 1006.
   - CT_0 `MultiSellChoose` and `PreparedListContainer`: skip augmented copies when listing, counting and taking
     ingredients.
 
-- [ ] **5. Augmented and shadow items can go into the clan warehouse** [read]
+- [x] **5. Augmented and shadow items can go into the clan warehouse** [read]
   - Where: `G/game_loop/commerce/warehouse.rs:541`, `depositable`; `G/db/commands/clans.rs:556`,
     `store_clan_warehouse`.
   - Now: this gets around `AltAllowAugmentTrade = False`. The clan warehouse save also never writes
     `item_augmentations`, so the augmentation is lost if the server restarts while the item is stored.
   - CT_0 `Item.isDepositable`: a non-private warehouse also refuses `!isTradeable()` and `isShadowItem()`.
 
-- [ ] **6. Blacksmiths craft without the recipe** [read]
+- [x] **6. Blacksmiths craft without the recipe** [read]
   - Where: `G/game_loop/commerce/multisell.rs:406`, `if ing.maintain { continue; }`. 21 recipes in
     `multisell/1004.xml`.
   - CT_0 `MultiSellChoose`: always requires the ingredient, and consumes `count * amount` of it when
