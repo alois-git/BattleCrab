@@ -64,19 +64,19 @@ How to read this list:
 
 ## Broken features
 
-- [ ] **7. Trainers and Adventurer Guildsmen say "I have nothing to say to you"** [test]
+- [x] **7. Trainers and Adventurer Guildsmen say "I have nothing to say to you"** [test]
   - Where: `G/game_loop/combat/target.rs:843`, `load_chat_window_html`: no folder for the NPC types `Trainer`
     (`html/trainer/`) and `Adventurer` (`html/adventurer_guildsman/`).
   - Affects 140 trainers and 80 guildsmen that have their own page, including the "Learn skills" button.
     Tested with NPCs 30846 and 31729.
 
-- [ ] **8. The Harvester does nothing** [test: the item has no handler]
+- [x] **8. The Harvester does nothing** [test: the item has no handler]
   - Where: item 5125, handler `Harvester`; `G/data/item_data/parse.rs:326` maps it to `ItemHandler::None`. Skill
     2098 appears to have no other source, so manor crops cannot be harvested. The `Harvesting` effect already
     exists in `G/game_loop/skills/effects/gathering.rs`.
   - CT_0: `S/handlers/items/Harvester.java` (manor allowed, target is a dead monster, then casts the item's skill).
 
-- [ ] **9. Golden Spice (6643) and Crystal Spice (6644) do nothing** [test: the items have no handler]
+- [x] **9. Golden Spice (6643) and Crystal Spice (6644) do nothing** [test: the items have no handler]
   - Where: handler `BeastSpice`, same `parse.rs` fallback. Beast Farm feeding
     (`G/scripts/feedable_beasts.rs`, skills 2188 and 2189) cannot be started.
   - CT_0: `S/handlers/items/BeastSpice.java` (target must be a `FeedableBeast`, else `INVALID_TARGET`).
@@ -132,11 +132,11 @@ How to read this list:
   - Charm of Courage (8515 to 8520, `CharmOfCourage`), World Map 1665 and Map: Elmore 1863 (`Maps`), Calculator
     4393 (`Calculator`), Token of Love 5555 (`SpecialXMas`). Same `parse.rs` fallback as 8.
 
-- [ ] **18. Pets cannot be renamed** [read]
+- [x] **18. Pets cannot be renamed** [read]
   - Where: `REQUEST_CHANGE_PET_NAME` (0x89) is declared but never handled. CT_0:
     `J/network/clientpackets/RequestChangePetName.java`.
 
-- [ ] **19. Wrong message when a castle owner registers for their own siege** [read]
+- [x] **19. Wrong message when a castle owner registers for their own siege** [read]
   - Where: `G/game_loop/siege/packets.rs:38`. It says a clan ally registered with the opponent.
   - CT_0: `THE_CLAN_THAT_OWNS_THE_CASTLE_IS_AUTOMATICALLY_REGISTERED_ON_THE_DEFENDING_SIDE`.
 
@@ -145,7 +145,7 @@ How to read this list:
     it has to change too.
   - CT_0 `FameTask`: the text "You have acquired N reputation."
 
-- [ ] **21. Wrong message when servitor upkeep items run out** [read]
+- [x] **21. Wrong message when servitor upkeep items run out** [read]
   - Where: `G/game_loop/servitor/lifetime.rs:178` sends message 1142 ("already exists nearby").
   - CT_0 `Servitor`: 1143,
     `SINCE_YOU_DO_NOT_HAVE_ENOUGH_ITEMS_TO_MAINTAIN_THE_SERVITOR_S_STAY_THE_SERVITOR_WILL_DISAPPEAR`.
@@ -154,7 +154,7 @@ How to read this list:
   - `ClanGate` (skill 3632), `StaticDamage` (3260, 3262), `Debuff` (including 5143 to 5145), `Ride` (custom
     `mount_skills.xml`).
 
-- [ ] **23. Outdated doc** [read]
+- [x] **23. Outdated doc** [read]
   - `docs/PURE_INTERLUDE.md` (karma section) says the festival-participant drop exemption is not ported. It is, at
     `G/game_loop/combat/death/rewards.rs:1114`.
 
