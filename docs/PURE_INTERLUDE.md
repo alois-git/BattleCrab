@@ -1446,6 +1446,10 @@ Differences from CT_0 found by comparing with the official C4 server
 - **Stun** breaks on a hit with 35 % when a player strikes and 14 % otherwise.
   One that lands on a raid boss stops his cast and his swing too.
 - **Fear** also moves a player who sits or keeps a shop.
+- **Skills of monsters** — the durations and paralysis chances on which the
+  C4-format skill data and aCis agree: boss self-buffs (4173 to 4176, 4211 to
+  4214) 60 s, clan buffs 120 s, NPC Might, Shield and Haste 1200 s, the
+  weakening debuffs 5 to 15 s by level.
 - **Aggression** and **Aura of Hate** always work, on monsters and on players (aCis
   `PTargetMe`); the 60 % in the skill data are not read.
 - **Heals** do nothing on a dead or an invulnerable player. Bonuses raise a

@@ -342,3 +342,30 @@ fn a_target_without_resistance_changes_nothing() {
     world.force_roll(50);
     assert!(!effects::effect_success(&mut world, CASTER, TARGET, &debuff), "exactly 50 %");
 }
+
+// --- Durations and chances of the skills of monsters -------------------------
+
+/// The values on which the C4-format skill data and aCis agree.
+#[test]
+fn monster_skills_have_the_durations_and_chances_of_the_official_data() {
+    let world = real_world();
+    let seconds = |id: i32, level: i32| skill_by_id(&world, id, level).unwrap().abnormal_time;
+    for id in [4173, 4174, 4175, 4176, 4211, 4212, 4213, 4214] {
+        assert_eq!((seconds(id, 1), seconds(id, 12)), (60, 60), "skill {id}");
+    }
+    for id in [4183, 4184, 4199, 4200, 4577, 4580, 4586, 4587, 4592, 4593, 4594] {
+        let by_level = [1, 2, 3, 4, 12].map(|level| seconds(id, level));
+        assert_eq!(by_level, [5, 10, 10, 15, 15], "skill {id}");
+    }
+    assert_eq!([1, 2, 3, 4, 5].map(|level| seconds(4038, level)), [5, 10, 10, 15, 15]);
+    assert_eq!([1, 2, 3].map(|level| seconds(4119, level)), [5, 10, 15]);
+    for id in [4028, 4029, 4030, 4031, 4074] {
+        assert_eq!(seconds(id, 1), 1200, "skill {id}");
+    }
+    for id in [4575, 4585, 4588, 4595] {
+        assert_eq!(seconds(id, 1), 120, "skill {id}");
+    }
+    for (id, chance) in [(4117, 50), (4118, 25), (4189, 30), (4205, 30)] {
+        assert_eq!(skill_by_id(&world, id, 1).unwrap().activate_rate, chance, "skill {id}");
+    }
+}
