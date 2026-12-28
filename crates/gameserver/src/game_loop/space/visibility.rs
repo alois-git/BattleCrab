@@ -20,17 +20,13 @@ use crate::game_loop::net::broadcast;
 use crate::game_loop::npc::doors;
 use crate::game_loop::space::position::region_cell_of;
 
-/// `CreatureAI.describeStateToPlayer`, players-only: right after a `CharInfo`
-/// introduces `p`, tell the observer about in-flight state — currently just an
-/// ongoing move (without it, a mover entering visibility stands still on the
-/// observer's screen until the next `MoveToLocation` broadcast).
-fn describe_state(
-    observer: &ClientSession,
-    object_id: i32,
-    pos: &Position,
-    movement: Option<&Movement>,
-) {
-    if let Some(Movement(m)) = movement {
+/// `CreatureAI.describeStateToPlayer`: right after a player, NPC, pet or
+/// servitor has been introduced, tells the observer that it is walking. Without
+/// this, it would stand still on the observer's screen until its next move.
+fn describe_state(world: &World, observer: &ClientSession, object_id: i32) {
+    if let Some(Movement(m)) = world.objects.get_component::<Movement>(&object_id)
+        && let Some(pos) = world.objects.get_component::<Position>(&object_id)
+    {
         observer.send(server_packets::move_to_location(
             object_id, m.dest_x, m.dest_y, m.dest_z, pos.x, pos.y, pos.z,
         ));
@@ -155,15 +151,7 @@ fn send_char_info_with(
             s.player_object_id(),
         ));
     }
-    let Some(pos) = world.objects.get_component::<Position>(&player_id) else {
-        return;
-    };
-    describe_state(
-        observer,
-        player_id,
-        pos,
-        world.objects.get_component::<Movement>(&player_id),
-    );
+    describe_state(world, observer, player_id);
 }
 
 /// Send one NPC's `NpcInfo` to a session (skipping NPCs whose template went
@@ -195,6 +183,7 @@ fn send_summon_info(
         crate::game_loop::servitor::lifetime::summon_info_packet(world, servitor_oid, false, 0)
     {
         session.send(pkt);
+        describe_state(world, session, servitor_oid);
     }
     true
 }
@@ -202,6 +191,7 @@ fn send_summon_info(
 fn send_npc_info(world: &World, session: &ClientSession, npc_id: i32) {
     if let Some(pkt) = npc_info_bytes(world, npc_id) {
         session.send(pkt);
+        describe_state(world, session, npc_id);
     }
 }
 
@@ -795,6 +785,7 @@ pub(crate) fn update_npc_region(world: &mut World, npc_object_id: i32) {
         if appeared {
             if let (Some(cs), Some(pkt)) = (world.clients.get(&cid), info.as_ref()) {
                 cs.send(pkt.clone());
+                describe_state(world, cs, npc_object_id);
             }
         } else {
             drop_target_if_pointing_at(world, player_id, npc_object_id);
