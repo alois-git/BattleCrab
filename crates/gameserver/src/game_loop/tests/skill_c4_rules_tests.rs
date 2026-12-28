@@ -145,10 +145,7 @@ fn a_skill_takes_its_charges_or_is_refused() {
             "skill {skill_id}"
         );
         assert_eq!(charges(&duel.world), cost - 1);
-        assert!(has_sm(
-            &drain(&mut duel.caster_rx),
-            sm_ids::NOT_ENOUGH_LUCK as i16
-        ));
+        assert!(has_sm(&drain(&mut duel.caster_rx), sm_ids::NOT_ENOUGH_LUCK));
 
         set_charges(&mut duel.world, cost + 1);
         cast(&mut duel.world, skill_id, &NOTHING_SUCCEEDS);
