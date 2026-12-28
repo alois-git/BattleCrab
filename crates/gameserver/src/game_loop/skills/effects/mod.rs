@@ -20,6 +20,7 @@
 use crate::game_loop::helpers::client_for_player;
 use crate::game_loop::skills::skill_by_id;
 use crate::game_loop::space::position::maybe_position;
+use crate::model::components::combat::FearSource;
 use crate::model::components::skills::Buffs;
 use crate::model::components::stats::{BaseStats, CombatStats, StatModifiers};
 use crate::model::formulas;
@@ -57,8 +58,8 @@ pub(crate) use continuous::{
 };
 pub(crate) use control::{
     apply_block_actions_interrupt, apply_mute_interrupt, apply_root_interrupt, blink, bluff,
-    break_fake_death_on_hit,
-    confuse_chance_passes, end_walk, fake_death, fear_action, fear_can_start,
+    FEAR_DISTANCE, break_fake_death_on_hit,
+    confuse_chance_passes, end_walk, fake_death, fear_can_start, run_from,
     knock_back, random_bystander, retarget_onto, skill_turning, stop_effects_on_damage,
     try_break_stun,
 };
@@ -1005,14 +1006,20 @@ pub(crate) fn apply_effect_part(
         if skill.effects.iter().any(|e| matches!(e, SkillEffect::Distrust)) {
             ct0::distrust_start(world, caster_oid, target_oid);
         }
-        // `Fear.onStart` — the first shove, directly away from the caster. The
-        // repeats come off the tick chain (`handle_dam_over_time_tick`), which
-        // `schedule_dam_over_time` arms alongside the buff.
+        // The first run, directly away from the caster. The next ones come off
+        // the tick chain (`handle_dam_over_time_tick`), which
+        // `schedule_dam_over_time` arms alongside the buff. A seated victim only
+        // stands up at first.
         if skill.effects.iter().any(|e| matches!(e, SkillEffect::Fear { .. }))
             && fear_can_start(world, target_oid)
         {
             crate::game_loop::skills::cast::abort_cast(world, target_oid);
-            fear_action(world, Some(caster_oid), target_oid);
+            crate::game_loop::character::sit_stand::interrupt_rest(world, target_oid);
+            if let Some(caster_at) = maybe_position(world, caster_oid) {
+                let source = FearSource { x: caster_at.x, y: caster_at.y };
+                world.objects.add_components(&target_oid, source);
+                run_from(world, Some((source.x, source.y)), target_oid, FEAR_DISTANCE);
+            }
         }
         if skill.effects.iter().any(|e| matches!(e, SkillEffect::ClanGate)) {
             ct0::tell_clan_that_the_gate_is_open(world, target_oid);

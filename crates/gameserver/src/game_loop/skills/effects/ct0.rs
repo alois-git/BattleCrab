@@ -150,11 +150,13 @@ pub(crate) fn mp_by_level(world: &mut World, caster_oid: i32, power: f64) {
     super::damage::broadcast_vitals(world, caster_oid);
 }
 
+/// CT_0 `Fear.FEAR_RANGE`, which `RunAway` shares.
+const RUN_AWAY_DISTANCE: f64 = 500.0;
+
 /// `RunAway.instant` — Banish Undead (405), Banish Seraph (450), Mass Fear
 /// (1381), Turn Undead (1400): an attackable NPC rolls `Rnd.get(100) > power`
 /// to stay put; otherwise it drops an abortable cast and makes one 500-unit
-/// flight straight away from the caster (`fearAction`, the same shove `Fear`
-/// uses). One shot — no timer, no flag.
+/// flight straight away from the caster. One shot — no timer, no flag.
 pub(crate) fn run_away(world: &mut World, caster_oid: i32, target_oid: i32, power: i32) {
     let attackable =
         npc::npc_template(world, target_oid).is_some_and(|t| t.is_attackable_class());
@@ -165,7 +167,8 @@ pub(crate) fn run_away(world: &mut World, caster_oid: i32, target_oid: i32, powe
         return;
     }
     crate::game_loop::skills::cast::abort_cast(world, target_oid);
-    super::control::fear_action(world, Some(caster_oid), target_oid);
+    let source = crate::game_loop::space::position::maybe_position(world, caster_oid).map(|at| (at.x, at.y));
+    super::control::run_from(world, source, target_oid, RUN_AWAY_DISTANCE);
 }
 
 /// The monster a `Distrust` debuff points its victim at (CT_0 `DistrustAI`'s

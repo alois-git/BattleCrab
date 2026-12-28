@@ -316,7 +316,7 @@ fn a_feared_player_cannot_walk_attack_target_or_cast() {
     spawn_gremlin_near(&mut world, 200);
     land_skill_on_target(&mut world, FEAR_ID, WALKER);
     let flight = world.objects.get_component::<Movement>(&WALKER).unwrap().0.clone();
-    assert!(flight.dest_x > 500);
+    assert!(flight.dest_x > 400);
     drain(&mut walker_rx);
 
     click(&mut world, WALKER_CLIENT, WALKER, (-500, 0, 0));

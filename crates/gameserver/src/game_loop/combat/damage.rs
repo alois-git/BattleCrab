@@ -610,16 +610,7 @@ pub(crate) fn player_receive_damage_ex(
     // `PlayerStatus.reduceHp`: being hit stands a seated victim up — and a
     // crafter/shopkeeper loses their store with it. This is why you cannot
     // sit-tank.
-    if crate::game_loop::character::sit_stand::is_sitting(world, player_oid) {
-        if world
-            .objects
-            .get_component::<crate::model::Player>(&player_oid)
-            .is_some_and(|p| p.store_type != 0)
-        {
-            crate::game_loop::commerce::private_store::close_any_store(world, player_oid);
-        }
-        crate::game_loop::character::sit_stand::stand_up(world, player_oid);
-    }
+    crate::game_loop::character::sit_stand::interrupt_rest(world, player_oid);
     // Summons are NPC objects here, so "playable" can't be read off the
     // object id: a servitor's or pet's hit lands on CP first too.
     let attacker_is_playable = helpers::is_playable(world, attacker_oid);

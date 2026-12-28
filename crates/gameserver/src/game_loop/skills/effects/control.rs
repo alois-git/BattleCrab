@@ -129,8 +129,9 @@ pub(crate) fn stop_effects_on_damage(world: &mut World, object_id: i32) {
     });
 }
 
-/// How far one fear shove throws the victim — Java `Fear.FEAR_RANGE`.
-const FEAR_RANGE: f64 = 500.0;
+/// How far a feared victim runs at each beat, as on the official C4 server
+/// (`FearAction`, 0x4e56a0). CT_0 uses 500.
+pub(crate) const FEAR_DISTANCE: f64 = 400.0;
 
 /// `Fear.canStart` — who can be feared at all. Raid bosses are immune (the
 /// same `isRaid()` bail `Mute` has), and on the NPC side only the `Attackable`
@@ -172,18 +173,14 @@ pub(crate) fn fear_can_start(world: &World, target_oid: i32) -> bool {
         && t.race != Some(crate::enums::Race::SiegeWeapon as i32)
 }
 
-/// `Fear.fearAction` — one shove: pick a flight direction, project
-/// [`FEAR_RANGE`] units along it, clamp the destination to walkable geodata and
-/// walk there.
-///
-/// The direction is `Util.calculateAngleFrom(effector, effected)` on the first
-/// shove — the angle *from the caster to the victim*, so the victim runs
-/// directly away — and the victim's own heading (`convertHeadingToDegree`) on
-/// every later tick, which keeps them fleeing the way they were first thrown
-/// rather than re-deriving a bearing from a caster who may be dead or gone.
-/// Java's `toRadians(atan2-in-degrees)` round-trip collapses to the raw
-/// `atan2`, so the first case is computed directly in radians here.
-pub(crate) fn fear_action(world: &mut World, effector: Option<i32>, effected: i32) {
+/// Makes `effected` run `distance` units straight away from `source`, as far as
+/// the ground allows. Without a source it runs the way it is facing.
+pub(crate) fn run_from(
+    world: &mut World,
+    source: Option<(i32, i32)>,
+    effected: i32,
+    distance: f64,
+) {
     // `Creature.moveToLocation`'s own bail — a rooted or stunned victim can't
     // be driven anywhere, though the fear's timer keeps running.
     if crate::game_loop::abnormal::is_movement_disabled(world, effected)
@@ -203,13 +200,13 @@ pub(crate) fn fear_action(world: &mut World, effector: Option<i32>, effected: i3
     {
         return;
     }
-    let radians = match effector.and_then(|e| maybe_position(world, e)) {
-        Some(src) => ((pos.y - src.y) as f64).atan2((pos.x - src.x) as f64),
+    let radians = match source {
+        Some((x, y)) => ((pos.y - y) as f64).atan2((pos.x - x) as f64),
         // `Util.convertHeadingToDegree`: heading / 182.044444444, in degrees.
         None => (pos.heading as f64 / 182.044_444_444).to_radians(),
     };
-    let dest_x = (pos.x as f64 + FEAR_RANGE * radians.cos()) as i32;
-    let dest_y = (pos.y as f64 + FEAR_RANGE * radians.sin()) as i32;
+    let dest_x = (pos.x as f64 + distance * radians.cos()) as i32;
+    let dest_y = (pos.y as f64 + distance * radians.sin()) as i32;
     // Java projects at the victim's *own* z and lets geodata correct it.
     let (vx, vy, vz) = world
         .geo
@@ -422,8 +419,7 @@ pub(crate) fn bluff(
 /// `ChangeWaitType(WT_START_FAKEDEATH)`.
 ///
 /// Java's `FAKE_DEATH_UNTARGET` block (clearing the fake-dead player off
-/// everyone else's target) is **False** on this dist's `Player.ini`, so it
-/// is deliberately not ported.
+/// everyone else's target) is off in CT_0's `Player.ini` and not ported.
 pub(crate) fn fake_death(world: &mut World, target_oid: i32) {
     // Players only — Java's `startFakeDeath` returns immediately for anything
     // else.

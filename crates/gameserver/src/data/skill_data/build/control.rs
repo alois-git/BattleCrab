@@ -80,14 +80,7 @@ pub(super) fn build(cx: &Cx<'_>) -> Option<Vec<skill::effects::SkillEffect>> {
         "BlockControl" => vec![skill::effects::SkillEffect::BlockControl],
         "BlockMove" => vec![skill::effects::SkillEffect::BlockMove],
         // Fear (65/405/450/1092/1169/1272/1381/1400): forced flight.
-        // The `<effect name="Fear"/>` element carries no params in
-        // this dist — Java's `Fear` constructor ignores its `StatSet`
-        // outright and `getTicks()` returns a hard-coded 5 — so the
-        // cadence is a literal, not a parsed value. Every one of
-        // these skills also carries `BlockControl`, so the *buff*
-        // already landed before this arm existed (icon, duration and
-        // the `BLOCK_CONTROL` flag); what was missing was the flight
-        // itself, so the debuff simply never moved anyone.
+        // The element has no parameters.
         "Fear" => vec![skill::effects::SkillEffect::Fear { ticks: FEAR_TICKS }],
         // Java defaults `chance` to 100 when the tag is absent —
         // which is every Confuse skill on this dist (only the two

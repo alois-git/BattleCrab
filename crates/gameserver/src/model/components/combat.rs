@@ -53,6 +53,14 @@ pub struct PvpState {
 #[derive(Component, Debug, Clone, Copy)]
 pub struct LockedTarget(pub i32);
 
+/// Where the caster of the last fear stood. The victim keeps running away from
+/// that point, wherever the caster goes.
+#[derive(Component, Debug, Clone, Copy)]
+pub struct FearSource {
+    pub x: i32,
+    pub y: i32,
+}
+
 /// Currently targeted object id (Java `Creature._target`), player-only —
 /// NPC targeting goes through the aggro list.
 #[derive(Component, Debug, Clone, Copy, Default, PartialEq, Eq)]
