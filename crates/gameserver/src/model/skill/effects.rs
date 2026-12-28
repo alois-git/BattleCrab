@@ -799,22 +799,14 @@ pub enum SkillEffect {
         amount: i32,
         max_charges: i32,
     },
-    /// `handlers/effecthandlers/EnergyAttack.java` — the "Force" *spend* half:
-    /// instant physical damage (Double Sonic Slash 5, Sonic Blaster 6, Sonic
-    /// Buster 9, Force Burst/Storm/Blaster 17/35/54, …), sharing
-    /// [`SkillEffect::PhysicalAttack`]'s `77·((pAtk·levelMod) + power) /
-    /// (pDef·pDefMod)` core (same simplifications: no weapon/general trait,
-    /// weakness, attribute or PvP/PvE multiplier terms — none of those are
-    /// modeled here either) times `energyChargesBoost = 1 + charge·0.1`, where
-    /// `charge = min(charge_consume, player.charges)` is spent on landing.
-    /// `charge_consume` is a **skill-level** `<chargeConsume>` tag, not an
-    /// `<effect>` child — Java's effect constructors read the skill's whole
-    /// merged param set, not just their own element's children.
+    /// Physical damage of a charge skill (Double Sonic Slash 5, Sonic Blaster
+    /// 6, Force Burst 17…): grows with the Force charges held, see
+    /// [`crate::model::formulas::physical::calc_energy_dam`]. The cast spends
+    /// the charges after its last target.
     EnergyAttack {
         power: f64,
         critical_chance: f64,
         p_def_mod: f64,
-        charge_consume: i32,
         ignore_shield_defence: bool,
     },
     /// Dagger blow skills (`FatalBlow`/`Backstab`/`SoulBlow`) — instant physical

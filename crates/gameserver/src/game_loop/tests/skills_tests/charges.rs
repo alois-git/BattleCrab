@@ -59,14 +59,11 @@ fn focus_momentum_builds_force_and_refuses_past_the_cap() {
     );
 }
 
-/// Java's ten-minute Force decay (`ResetChargesTask`): charges clear on their
-/// own, the clock restarts on every gain, and it stops when the pool empties.
-///
-/// The port cannot cancel a scheduled task, so "restart" is a generation
-/// counter — a stale task fires and does nothing. Each leg below fails
-/// differently, so they are asserted separately.
+/// As on official C4 all charges disappear ten minutes after the first one. A
+/// further charge does not extend the time (in CT_0 it does), only a new start
+/// from zero does.
 #[test]
-fn force_charges_decay_after_ten_minutes_and_the_clock_restarts_on_a_gain() {
+fn charges_disappear_ten_minutes_after_the_first_one() {
     /// 600 000 ms at 100 ms a tick.
     const DECAY: u64 = 6_000;
 
@@ -84,7 +81,7 @@ fn force_charges_decay_after_ten_minutes_and_the_clock_restarts_on_a_gain() {
             .get_component_mut::<SkillBook>(&5541)
             .unwrap()
             .0
-            .insert(8, 1);
+            .insert(8, 7);
         arm(&mut world, 5541, 2);
         (world, rx)
     };
@@ -98,26 +95,28 @@ fn force_charges_decay_after_ten_minutes_and_the_clock_restarts_on_a_gain() {
     advance_world(&mut world, 200);
     assert_eq!(charges(&world), 0, "and gone just after it");
 
-    // A second gain restarts the clock: the *first* task still fires at its
-    // original deadline and must do nothing, or the pool empties early.
     let (mut world, _rx) = build();
     gain(&mut world);
     advance_world(&mut world, DECAY / 2);
-    world
-        .objects
-        .get_component_mut::<Player>(&5541)
-        .unwrap()
-        .charges = 0; // clear the cap so the next cast really charges
     gain(&mut world);
-    assert_eq!(charges(&world), 1, "recharged");
-    advance_world(&mut world, DECAY / 2 + 100);
+    assert_eq!(charges(&world), 2);
+    advance_world(&mut world, DECAY / 2);
     assert_eq!(
         charges(&world),
-        1,
-        "the first task's deadline passed, but it was superseded"
+        0,
+        "the second charge did not extend the time"
     );
+
+    // Charges spent and built again: the first timer is void.
+    let (mut world, _rx) = build();
+    gain(&mut world);
     advance_world(&mut world, DECAY / 2);
-    assert_eq!(charges(&world), 0, "the second one still expires on time");
+    effects::clear_charges(&mut world, 5541);
+    gain(&mut world);
+    advance_world(&mut world, DECAY / 2 + 100);
+    assert_eq!(charges(&world), 1);
+    advance_world(&mut world, DECAY / 2);
+    assert_eq!(charges(&world), 0);
 }
 
 /// G19 `EnergyAttack` effect: Sonic Blaster (6, real dist data, level 1:

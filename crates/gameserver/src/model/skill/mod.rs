@@ -144,6 +144,12 @@ pub struct Skill {
     pub mp_consume: i32,
     pub mp_initial_consume: i32,
     pub hp_consume: i32,
+    /// Force charges the caster needs and spends. A charge attack with 0 here
+    /// spends all of them; see [`Skill::is_energy_attack`].
+    pub charge_consume: i32,
+    /// `<dmgDirectlyToHp>`: the damage skips the target's CP. Backstab (30) is
+    /// the only carrier; official C4 has no such rule, Interlude does.
+    pub damage_directly_to_hp: bool,
     /// `<withoutAction>` (Java `Skill._withoutAction`, default false). An
     /// item skill flagged this way is fired instantly by
     /// `ItemSkillsTemplate` (the `SkillCaster.triggerCast` branch) instead of
@@ -469,6 +475,8 @@ impl Default for Skill {
             mp_consume: 0,
             mp_initial_consume: 0,
             hp_consume: 0,
+            charge_consume: 0,
+            damage_directly_to_hp: false,
             without_action: false,
             is_suicide_attack: false,
             item_consume_id: 0,
@@ -574,6 +582,14 @@ impl Skill {
                         | SkillEffect::Blow { .. }
                 )
             })
+    }
+
+    /// A charge skill such as Sonic Blaster (6) or Force Burst (17): its damage
+    /// grows with the Force charges the caster holds.
+    pub fn is_energy_attack(&self) -> bool {
+        self.effects
+            .iter()
+            .any(|e| matches!(e, SkillEffect::EnergyAttack { .. }))
     }
 
     /// Java `Skill.useSpiritShot()`.

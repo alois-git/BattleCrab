@@ -296,6 +296,14 @@ pub(crate) fn handle_skill_finish(world: &mut World, player_object_id: i32, cast
         apply_cast_consequences(world, player_object_id, target_oid, &skill);
     }
 
+    crate::game_loop::skills::effects::spend_skill_charges(world, player_object_id, &skill);
+    crate::game_loop::skills::cubic::on_owner_skill(
+        world,
+        player_object_id,
+        cast.target_object_id,
+        &skill,
+    );
+
     // `Npc.onSkillSee` for each NPC that saw the cast, plus the support-aggro
     // rule that shares Java's scan. Only a player's or a summon's support
     // draws hate, not a monster's.

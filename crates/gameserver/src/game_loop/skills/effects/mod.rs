@@ -241,41 +241,26 @@ pub(crate) fn max_recoverable(
         .unwrap_or(base)
 }
 
-/// Java's ten-minute Force decay: `restartChargeTask` on every gain or partial
-/// spend, `stopChargeTask` when the pool empties, `ResetChargesTask` clearing
-/// it when the timer runs out.
-///
-/// Arming and the stale check both live here so the two halves cannot drift.
-pub(crate) fn arm_charge_decay(world: &mut World, player_oid: i32) {
-    /// `ThreadPool.schedule(new ResetChargesTask(this), 600000)`.
-    const CHARGE_DECAY_TICKS: u64 = 6_000;
+/// Starts the ten minutes after which the Force charges are lost. As on official
+/// C4 they run from the **first** charge: gaining more does not restart them.
+pub(crate) fn start_charge_expiry(world: &mut World, player_oid: i32) {
+    const CHARGE_LIFETIME_TICKS: u64 = 6_000;
 
     let Some(seq) = world
         .objects
         .get_component_mut::<crate::model::Player>(&player_oid)
-        .map(|p| {
-            p.charges_seq = p.charges_seq.wrapping_add(1);
-            p.charges_seq
-        })
     else {
         return;
     };
-    // The bump alone is `stopChargeTask`: an emptied pool invalidates the
-    // pending task and arms nothing, so nothing fires.
-    if world
-        .objects
-        .get_component::<crate::model::Player>(&player_oid)
-        .is_none_or(|p| p.charges <= 0)
-    {
-        return;
-    }
+    p.charges_seq = p.charges_seq.wrapping_add(1);
+    let seq = p.charges_seq;
     world.scheduler.schedule(
         world.tick + CHARGE_DECAY_TICKS,
         ScheduledTask::ResetCharges { player_oid, seq },
     );
 }
 
-/// Empties the Force pool and cancels its decay timer.
+/// Empties the Force pool.
 pub(crate) fn clear_charges(world: &mut World, player_oid: i32) {
     if let Some(p) = world
         .objects
@@ -283,7 +268,30 @@ pub(crate) fn clear_charges(world: &mut World, player_oid: i32) {
     {
         p.charges = 0;
     }
-    arm_charge_decay(world, player_oid);
+}
+
+/// Takes the Force charges a finished cast costs: the skill's `charge_consume`,
+/// or every charge for a charge attack without one (Sonic Storm 7, Sonic Buster
+/// 9, Force Burst 17, Force Storm 35).
+pub(crate) fn spend_skill_charges(world: &mut World, caster_oid: i32, skill: &Skill) {
+    let spends_every_charge = skill.charge_consume <= 0 && skill.is_energy_attack();
+    if !spends_every_charge && skill.charge_consume <= 0 {
+        return;
+    }
+    let Some(p) = world
+        .objects
+        .get_component_mut::<crate::model::Player>(&caster_oid)
+    else {
+        return;
+    };
+    p.charges = if spends_every_charge {
+        0
+    } else {
+        (p.charges - skill.charge_consume).max(0)
+    };
+    if let Some(client_id) = client_for_player(world, caster_oid) {
+        crate::game_loop::helpers::send_etc_status_update(world, client_id, caster_oid);
+    }
 }
 
 /// `ResetChargesTask.run` — `clearCharges()` plus the `EtcStatusUpdate` that
@@ -292,7 +300,7 @@ pub(crate) fn reset_charges(world: &mut World, player_oid: i32, seq: u64) {
     let stale = world
         .objects
         .get_component::<crate::model::Player>(&player_oid)
-        .is_none_or(|p| p.charges_seq != seq);
+        .is_none_or(|p| p.charges_seq != seq || p.charges <= 0);
     if stale {
         return;
     }
@@ -686,7 +694,7 @@ pub(crate) fn apply_effect_part(
             SkillEffect::FocusMomentum { amount, max_charges } => {
                 focus_momentum(world, target_oid, *amount, *max_charges);
             }
-            SkillEffect::EnergyAttack { power, critical_chance, p_def_mod, charge_consume, ignore_shield_defence } => instant::energy_attack(world, &ctx, skill, *power, *critical_chance, *p_def_mod, *charge_consume, *ignore_shield_defence),
+            SkillEffect::EnergyAttack { power, critical_chance, p_def_mod, ignore_shield_defence } => instant::energy_attack(world, &ctx, skill, *power, *critical_chance, *p_def_mod, *ignore_shield_defence),
             SkillEffect::GiveItem { item_id, item_count, item_enchant_level } => {
                 give_item(world, target_oid, *item_id, *item_count, *item_enchant_level);
             }

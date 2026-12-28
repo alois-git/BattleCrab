@@ -993,9 +993,10 @@ pub(super) fn heal_percent(world: &mut World, ctx: &CastCtx, skill: &Skill, powe
     notify_heal(world, caster_oid, target_oid, healed);
 }
 
-/// CT_0 `EnergyDamage.instant` — a player-only charge skill. The charges
-/// are spent here (`min(chargeConsume, charges)`), and the boost counts the
-/// charges held **before** the spend: `((charges + consumed) − 1)·0.2 + 1`.
+/// CT_0 `EnergyDamage.instant` — a player-only charge skill. The boost counts
+/// the charges held before the cast takes its cost: `(charges − 1)·0.2 + 1`.
+/// [`effects::spend_skill_charges`] takes the cost after the last target, so an
+/// area skill hits all of them with the same boost.
 #[allow(clippy::too_many_arguments)]
 pub(super) fn energy_attack(
     world: &mut World,
@@ -1004,7 +1005,6 @@ pub(super) fn energy_attack(
     power: f64,
     critical_chance: f64,
     _p_def_mod: f64,
-    charge_consume: i32,
     ignore_shield_defence: bool,
 ) {
     use crate::game_loop::combat;
@@ -1015,23 +1015,9 @@ pub(super) fn energy_attack(
         ss,
         ..
     } = *ctx;
-    let Some(before) = world
-        .objects
-        .get_component::<crate::model::Player>(&caster_oid)
-        .map(|p| p.charges)
-    else {
+    let Some(charges) = helpers::player(world, caster_oid).map(|p| p.charges) else {
         return;
     };
-    let charge = charge_consume.min(before);
-    if let Some(p) = world
-        .objects
-        .get_component_mut::<crate::model::Player>(&caster_oid)
-    {
-        p.charges -= charge;
-    }
-    if let Some(client_id) = helpers::client_for_player(world, caster_oid) {
-        crate::game_loop::helpers::send_etc_status_update(world, client_id, caster_oid);
-    }
     let caster_name = effects::caster_display_name(world, caster_oid);
     let shield = if ignore_shield_defence {
         formulas::physical::SHIELD_NONE
@@ -1089,7 +1075,7 @@ pub(super) fn energy_attack(
             power,
             defence,
             ss,
-            charges_boost: ((before - 1) as f64 * 0.2) + 1.0,
+            charges_boost: ((charges - 1) as f64 * 0.2) + 1.0,
             bow: combat::ranged::equipped_weapon_type(world, caster_oid)
                 == Some(crate::data::item_data::kinds::WeaponType::Bow),
             damage_multiplier,

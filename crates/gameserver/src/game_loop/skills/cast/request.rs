@@ -555,6 +555,12 @@ fn cast_or_walk_into_range(
         helpers::send_sm_and_action_failed(world, client_id, sm_ids::NOT_ENOUGH_HP, &[]);
         return;
     }
+    let charges = helpers::player(world, object_id).map_or(0, |p| p.charges);
+    if charges < skill.charge_consume {
+        // "Not enough energy": the client text of 565, misnamed in Java.
+        helpers::send_sm_and_action_failed(world, client_id, sm_ids::NOT_ENOUGH_LUCK, &[]);
+        return;
+    }
     // Reagent gate (`SkillCaster.checkUseConditions`): the skill's
     // `itemConsumeId × itemConsumeCount` must be in inventory — SM 2156.
     // (Java uses a different message for SUMMON-effect skills; that path is

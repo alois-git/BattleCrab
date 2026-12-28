@@ -1,8 +1,8 @@
-use super::arm_charge_decay;
 use super::caster_display_name;
 use super::creature_level;
 use super::creature_name;
 use super::player_or_npc_level;
+use super::start_charge_expiry;
 use crate::game_loop::character::inventory;
 use crate::game_loop::helpers;
 pub(crate) use crate::game_loop::helpers::{
@@ -347,8 +347,9 @@ pub(crate) fn focus_momentum(world: &mut World, target_oid: i32, amount: i32, ma
     {
         p.charges = new_charge;
     }
-    // `setCharges` restarts the decay clock.
-    arm_charge_decay(world, target_oid);
+    if current == 0 {
+        start_charge_expiry(world, target_oid);
+    }
     if new_charge == max {
         helpers::send_sm_bare_to_client(
             world,

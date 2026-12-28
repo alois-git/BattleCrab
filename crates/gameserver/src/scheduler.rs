@@ -336,9 +336,8 @@ pub enum ScheduledTask {
     AttackFinish {
         object_id: i32,
     },
-    /// `ResetChargesTask` — the ten-minute Force decay. `seq` is the
-    /// `Player::charges_seq` current when it was armed; a mismatch means a
-    /// later gain or spend replaced it (see that field).
+    /// The Force charges expire. `seq` is the `Player::charges_seq` of the
+    /// charges it was started for; a mismatch means they are gone already.
     ResetCharges {
         player_oid: i32,
         seq: u64,

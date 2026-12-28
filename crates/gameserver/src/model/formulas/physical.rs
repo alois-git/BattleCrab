@@ -269,7 +269,7 @@ pub struct EnergyDam {
     /// against a player target. A perfect block never reaches here.
     pub defence: f64,
     pub ss: bool,
-    /// `((charges + chargeConsume) − 1) · 0.2 + 1`.
+    /// `(charges held − 1) · 0.2 + 1`.
     pub charges_boost: f64,
     /// A bow swings on 70 instead of 77.
     pub bow: bool,

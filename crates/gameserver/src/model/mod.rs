@@ -292,8 +292,8 @@ pub struct Player {
     /// Java `Player._charges` — the warrior "Force" resource (Sonic Focus →
     /// Sonic Blaster/Buster, and the Orc/Dark Elf Force Burst/Storm/Blaster
     /// equivalents). Transient, never persisted (matches Java: an
-    /// `AtomicInteger`, not a DB column). Java clears it after ten minutes of
-    /// inactivity, which `charges_seq` implements — see there.
+    /// `AtomicInteger`, not a DB column). Lost ten minutes after the first
+    /// charge, see `charges_seq`.
     pub charges: i32,
     /// Which charge-decay timer is the live one.
     ///
