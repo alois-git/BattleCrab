@@ -70,6 +70,7 @@ pub(crate) fn apply_feed(world: &mut World, pet_oid: i32, normal: i32) {
     {
         pet.fed = (pet.fed + normal * rate).min(pet.max_fed);
     }
+    super::recalculate_pet_stats(world, pet_oid);
 }
 
 /// Java `Pet.FeedTask.run()` — burn one interval's food, then let the pet eat
@@ -111,6 +112,8 @@ pub(crate) fn handle_feed_tick(world: &mut World, pet_oid: i32) {
     {
         p.fed = if p.fed > cost { p.fed - cost } else { 0 };
     }
+    // A hungry pet slows down.
+    super::recalculate_pet_stats(world, pet_oid);
 
     // CT_0 `Pet.FeedTask`: a starving pet first — 30% it walks off, otherwise
     // it refuses orders this tick and nothing is eaten.

@@ -449,6 +449,14 @@ pub(crate) fn refresh_summon_info(world: &mut World, target_oid: i32) {
 /// (`Creature.broadcastModifiedStats`). Otherwise their client would keep walking
 /// the NPC at its old speed, away from where the server has it.
 pub(crate) fn recompute_npc_buffed_stats(world: &mut World, target_oid: i32) {
+    // A pet's stats come from its own level and from what it wears.
+    if world
+        .objects
+        .has_component::<components::summons::PetOf>(&target_oid)
+    {
+        crate::game_loop::servitor::recalculate_pet_stats(world, target_oid);
+        return;
+    }
     let Some(npc_id) = npc::npc_id_of(world, target_oid) else {
         return;
     };

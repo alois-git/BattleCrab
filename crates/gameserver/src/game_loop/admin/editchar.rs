@@ -96,6 +96,7 @@ pub(super) fn admin_fullfood(world: &mut World, client_id: u32, gm_object_id: i3
         p.fed = p.max_fed;
         crate::game_loop::servitor::owner_of(world, pet_oid)
     };
+    crate::game_loop::servitor::recalculate_pet_stats(world, pet_oid);
 
     // Java `broadcastStatusUpdate()`. The food bar rides in `PetInfo`, not in a
     // `StatusUpdate`, and only the owner has a pet window to refresh — so this
