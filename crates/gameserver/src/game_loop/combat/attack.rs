@@ -276,6 +276,8 @@ pub(crate) fn do_auto_attack(world: &mut World, attacker_oid: i32, target_oid: i
         broadcast::broadcast_including_self(world, attacker_oid, &pkt);
     }
 
+    crate::game_loop::skills::cubic::on_owner_attack(world, attacker_oid, target_oid);
+
     // `Creature.doAttack` tail: outside a PVP zone, and not self-targeting, the
     // attacker enters stance and flags against a player target.
     //

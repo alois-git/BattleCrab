@@ -31,6 +31,15 @@ pub(crate) fn creature_level(world: &World, oid: i32) -> i32 {
     }
 }
 
+/// Who gets the credit for what `oid` does: the owner of a cubic, and any other
+/// creature itself.
+pub(crate) fn credited_creature(world: &World, oid: i32) -> i32 {
+    world
+        .objects
+        .get_component::<crate::model::components::summons::CubicOf>(&oid)
+        .map_or(oid, |cubic| cubic.owner_object_id)
+}
+
 /// Test hook for [`creature_level`], which is private to this module.
 #[cfg(test)]
 pub(crate) fn creature_level_for_test(world: &World, oid: i32) -> i32 {

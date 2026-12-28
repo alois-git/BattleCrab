@@ -59,19 +59,17 @@ fn magic_damage(
         magic_shots_bonus,
         ..
     } = *ctx;
-    let shield = combat::roll_shield(
-        world,
-        caster_oid,
-        target_oid,
-        skill.ignore_shield,
-        formulas::physical::ShieldAttack::Skill,
-    );
-    if shield == formulas::physical::SHIELD_PERFECT {
-        return 1.0;
-    }
-    let mut m_def = effects::target_m_def(world, target_oid);
-    if shield == formulas::physical::SHIELD_SUCCEED {
-        m_def += combat::shield_stats(world, target_oid).0;
+    let (pvp_damage_stat, pvp_defence_stat) = if skill.magic_type == 1 {
+        (Stat::PvpMagicalSkillDamage, Stat::PvpMagicalSkillDefence)
+    } else {
+        (Stat::PvpPhysicalSkillDamage, Stat::PvpPhysicalSkillDefence)
+    };
+    let m_def = effects::target_m_def(world, target_oid)
+        * combat::pvp_def(world, caster_oid, target_oid, pvp_defence_stat);
+    // Nothing else changes the damage of a cubic: no resist and no critical.
+    // Its power already contains its magic attack.
+    if effects::credited_creature(world, caster_oid) != caster_oid {
+        return (91.0 * power / m_def).trunc();
     }
     let m_atk = effects::caster_m_atk(world, caster_oid);
     let resist = effects::roll_magic_resist(world, caster_oid, target_oid, skill, spell);
@@ -556,7 +554,9 @@ pub(super) fn hp_drain(
         ..
     } = *ctx;
     let caster_name = effects::caster_display_name(world, caster_oid);
-    let damage = magic_damage(world, ctx, skill, power, true);
+    let damage = magic_damage(world, ctx, skill, power, effects::ResistedSpell::Drain);
+    // What a cubic drains heals its owner.
+    let caster_oid = effects::credited_creature(world, caster_oid);
 
     // `HpDrain.instant()`: the caster heals from the HP the target actually
     // loses (Java reads both as truncated ints, pre-damage). CP soaks the hit
@@ -836,6 +836,7 @@ fn notify_heal(world: &mut World, caster_oid: i32, target_oid: i32, healed: f64)
     // band (Final Frenzy / Final Fortress), which Java notices through
     // `ON_CREATURE_HP_CHANGE`. Both heal writes funnel through here.
     crate::game_loop::stats::passive_skills::refresh_on_hp_change(world, target_oid);
+    let caster_oid = effects::credited_creature(world, caster_oid);
     let caster_name = effects::caster_display_name(world, caster_oid);
     let Some(client_id) = helpers::client_for_player(world, target_oid) else {
         return;

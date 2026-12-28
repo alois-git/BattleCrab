@@ -64,6 +64,7 @@ pub(crate) fn target_me(
     {
         return;
     }
+    let caster_oid = super::credited_creature(world, caster_oid);
     // `if (effected.getTarget() != effector) effected.setTarget(effector)` —
     // through the client-notifying setter so the selection ring actually
     // moves.

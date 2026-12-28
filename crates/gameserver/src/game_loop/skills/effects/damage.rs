@@ -329,6 +329,7 @@ pub(crate) fn apply_skill_damage(
         directly_to_hp,
         skill_id,
     } = hit;
+    let caster_oid = super::credited_creature(world, caster_oid);
     record_overhit(world, caster_oid, target_oid, damage, over_hit);
     use server_packets::{SmParam, sm_ids};
 
@@ -600,6 +601,7 @@ pub(crate) fn schedule_dam_over_time(
     if interval == 0 {
         return;
     }
+    let caster_oid = super::credited_creature(world, caster_oid);
     world.scheduler.schedule(
         world.tick + interval,
         ScheduledTask::DamOverTimeTick {

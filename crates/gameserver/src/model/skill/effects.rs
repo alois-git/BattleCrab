@@ -7,6 +7,16 @@ use crate::model::stats::{Stat, StatModifierType};
 use super::ReduceDropKind;
 use super::traits::TraitType;
 
+/// How often a summoned cubic acts, in percent.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
+pub struct CubicChances {
+    /// Of an attack cubic, at each attack of its owner.
+    pub attack: i32,
+    /// Of a Life Cubic at each check, when the HP to restore is at or below
+    /// 90 %, 60 % and 30 %.
+    pub heal: [i32; 3],
+}
+
 /// The Rust counterpart of Java's `AbstractStatAddEffect`/
 /// `AbstractStatPercentEffect` — one generic type instead of the 63 one-line
 /// subclasses Java has (each just names a `Stat` and a fixed mode).
@@ -357,6 +367,7 @@ pub enum SkillEffect {
     SummonCubic {
         cubic_id: i32,
         cubic_level: i32,
+        chances: CubicChances,
     },
     MpRestore {
         amount: f64,

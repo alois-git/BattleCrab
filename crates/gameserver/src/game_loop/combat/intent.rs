@@ -359,6 +359,7 @@ fn do_door_swing(world: &mut World, attacker_oid: i32, door_oid: i32) {
     );
     broadcast::broadcast_including_self(world, attacker_oid, &pkt);
     refresh_attack_stance(world, attacker_oid);
+    crate::game_loop::skills::cubic::on_owner_attack(world, attacker_oid, door_oid);
 }
 
 /// Apply damage to a siege door's HP and push its refreshed HP bar to nearby

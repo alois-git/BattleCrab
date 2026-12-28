@@ -13,6 +13,7 @@ use crate::world::World;
 /// doesn't have, so the value is cosmetic for the NPC path; the helper exists
 /// so the shared effect code stops panicking on a non-player caster.
 pub(crate) fn caster_display_name(world: &World, oid: i32) -> String {
+    let oid = super::credited_creature(world, oid);
     if let Some(p) = world.objects.get_component::<crate::model::Player>(&oid) {
         return p.name.clone();
     }

@@ -55,6 +55,7 @@ pub(crate) fn player_do_die(world: &mut World, player_oid: i32, killer_oid: i32)
     // Any cast dies with the caster (`abortCast`; also stops pre-launch
     // packets via the seq mismatch).
     crate::game_loop::skills::cast::abort_cast(world, player_oid);
+    crate::game_loop::skills::cubic::remove_all_cubics(world, player_oid);
 
     // `Playable.doDie`'s buff block: death normally strips everything, unless
     // Noblesse Blessing is up — then only the blessing goes.

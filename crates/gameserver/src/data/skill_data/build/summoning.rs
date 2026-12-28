@@ -57,7 +57,16 @@ pub(super) fn build(cx: &Cx<'_>) -> Option<Vec<skill::effects::SkillEffect>> {
         "SummonPet" => vec![skill::effects::SkillEffect::SummonPet],
         "SummonCubic" => vec![skill::effects::SkillEffect::SummonCubic {
             cubic_id: param("cubicId").unwrap_or(-1.0) as i32,
-            cubic_level: param("cubicLvl").unwrap_or(0.0) as i32,
+            // Without `cubicLvl` the cubic has the level of the skill.
+            cubic_level: cx.int_param("cubicLvl", level),
+            chances: skill::effects::CubicChances {
+                attack: cx.int_param("cubicSkillChance", 0),
+                heal: [
+                    cx.int_param("cubicSkill1Chance", 0),
+                    cx.int_param("cubicSkill2Chance", 0),
+                    cx.int_param("cubicSkill3Chance", 0),
+                ],
+            },
         }],
         // Java's default here is **-1**, not 100: a negative
         // chance means "always", which is what Erase relies on.

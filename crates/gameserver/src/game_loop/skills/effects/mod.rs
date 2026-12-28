@@ -65,7 +65,7 @@ pub(crate) use control::{
 };
 #[cfg(test)]
 pub(crate) use creature::creature_level_for_test;
-pub(crate) use creature::{creature_level, creature_name};
+pub(crate) use creature::{creature_level, creature_name, credited_creature};
 pub(crate) use damage::{
     SkillHit, apply_buff_to_npc, apply_skill_damage, attribute_mod, attribute_mod_no_skill,
     broadcast_vitals, caster_m_atk, dot_interval_ticks, dot_tick_damage,
@@ -467,8 +467,8 @@ pub(crate) fn apply_effect_part(
                     );
                 }
             }
-            SkillEffect::SummonCubic { cubic_id, cubic_level } => {
-                crate::game_loop::skills::cubic::summon_cubic(world, target_oid, *cubic_id, *cubic_level);
+            SkillEffect::SummonCubic { cubic_id, cubic_level, chances } => {
+                crate::game_loop::skills::cubic::summon_cubic(world, target_oid, *cubic_id, *cubic_level, *chances);
             }
             SkillEffect::SummonNpc { npc_id, npc_count, despawn_delay } => {
                 summon_npc(world, target_oid, skill, *npc_id, *npc_count, *despawn_delay);

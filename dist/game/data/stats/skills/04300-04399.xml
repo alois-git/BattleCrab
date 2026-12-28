@@ -807,6 +807,7 @@
 		<effects>
 			<effect name="SummonCubic">
 				<cubicId>3</cubicId>
+				<cubicLvl>20</cubicLvl>
 				<cubicDelay>13</cubicDelay>
 				<cubicDuration>3600</cubicDuration>
 				<cubicMaxCount>20</cubicMaxCount>

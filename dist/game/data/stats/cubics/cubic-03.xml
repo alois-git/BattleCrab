@@ -39,4 +39,10 @@
 			<skill id="4051" level="7" /> <!-- Cubic Heal -->
 		</skills>
 	</cubic>
+	<!-- Official C4 "heal_cubic" level 20: the Life Cubic for Beginners (skill 4338). -->
+	<cubic id="3" level="20" slot="3" duration="3600" delay="13" maxCount="20" useUp="0" power="0.0" selectionMode="RANDOM" targetType="HEAL">
+		<skills>
+			<skill id="4051" level="20" /> <!-- Cubic Heal -->
+		</skills>
+	</cubic>
 </list>

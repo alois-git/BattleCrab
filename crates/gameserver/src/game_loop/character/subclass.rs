@@ -336,7 +336,6 @@ pub(crate) fn set_active_class(world: &mut World, player_oid: i32, class_index: 
 /// Takes off everything the class being left contributed: augment bonuses, the
 /// servitor, Force charges, buffs, toggles, cubics and passive skills.
 fn drop_old_class_effects(world: &mut World, player_oid: i32) {
-    use crate::game_loop::skills::cubic::Cubics;
     use crate::game_loop::skills::effects;
     use crate::model::skill::target::OperateType;
 
@@ -360,14 +359,7 @@ fn drop_old_class_effects(world: &mut World, player_oid: i32) {
                 .get(buff.skill_id, buff.skill_level)
                 .is_none_or(|s| !s.stay_after_death || s.operate_type == OperateType::Toggle)
     });
-    let cubic_ids: Vec<i32> = world
-        .objects
-        .get_component::<Cubics>(&player_oid)
-        .map(|c| c.ids())
-        .unwrap_or_default();
-    for cubic_id in cubic_ids {
-        crate::game_loop::skills::cubic::remove_cubic(world, player_oid, cubic_id);
-    }
+    crate::game_loop::skills::cubic::remove_all_cubics(world, player_oid);
 
     // Passives must go while the old skill book is still in place. Once the book
     // is swapped, nothing links their bonuses to a skill the player knows, and
