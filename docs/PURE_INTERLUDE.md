@@ -749,10 +749,11 @@ against a transcription of the CT_0 source.
   gone) and max MP (item `maxMp` before the MEN bonus); regen per
   `calcHp/Mp/CpRegen` (config, residence and movement multipliers applied
   after `REGENERATE_*_RATE`, floor of 1 on the base).
-- **Damage** — `calcPhysDam` (auto-attack and `PhysicalDamage`; no ranged
+- **Damage** — `calcPhysDam` (auto-attack only, for `PhysicalDamage` see
+  "Combat review 6: skills"; no ranged
   154/70 mod, level mod or split bow crit), spell damage (91·√mAtk, ×4 crit,
   official C4 resist, see "Combat review 6: skills"), `calcManaDam`, `calcBlowDamage` /
-  `calcBackstabDamage`, `EnergyDamage`, `Lethal` (one roll against
+  `calcBackstabDamage`, `Lethal` (one roll against
   full/half thresholds), `Heal` (no magic crit, no shots bonus). Traits use
   CT_0's clamps (general/attack `[0.05, 2]`, weapon `1 − defence` with no
   floor); Classic `calcWeaknessBonus`, `calculatePvpPveBonus` and the NPC
@@ -1419,6 +1420,13 @@ buff ranges) is not re-ported yet.
 Skill rules compared with the official C4 server on 2026-12-28. Each point says
 where the port now differs from CT_0.
 
+- **Damage of physical skills — aCis.** `(pAtk + power) × soulshot × 70 / pDef`,
+  the same from every side, and a plain ×2 for a critical, without the critical
+  damage buffs. The soulshot multiplies the power of every skill: ×2, or ×2.04
+  for a player with dual swords or fist weapons. CT_0 has the constant 76, a
+  position bonus, and doubles the power only with `<soulshotPowerBoost>`. Charge
+  skills use the same formula without random spread, times 0.8 + 0.2 for each
+  charge held before the cast (CT_0: constant 77).
 - **Backstab goes straight to HP** — `<dmgDirectlyToHp>` (30 is the only
   learnable skill with it) is read, so the CP of the victim stays. The port used
   to ignore the tag.
@@ -1435,7 +1443,8 @@ where the port now differs from CT_0.
   time.
 - **Fatal Counter and Death Link** — the damage is multiplied by
   `max(0, 1.8 − 2 × HP share of the caster)`. CT_0 uses `2 − 2 × share`, of the
-  target for Fatal Counter, and applies it to the power only.
+  target for Fatal Counter, and applies it to the power only. A soulshot
+  multiplies the pAtk of Fatal Counter but not its power, as in aCis.
 - **After a cast** — a skill with `<nextActionAttack>` makes the caster attack
   the target, unless Ctrl was held. After any other skill the caster stops
   attacking. CT_0 reads none of the 51 tags and goes on attacking after a good

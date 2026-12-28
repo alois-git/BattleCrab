@@ -1,7 +1,9 @@
-//! Skill rules that follow official C4 where CT_0 differs, cast for real with
+//! Skill rules that follow official C4 or aCis where CT_0 differs, cast for real with
 //! the skills of the datapack: charges, HP bonuses, area targets, costs, times.
 
 use super::*;
+use crate::model::ShotType;
+use crate::model::movement::Position as Side;
 use crate::model::skill::effects::SkillEffect;
 use crate::network::server_packets::sm_ids;
 
@@ -227,8 +229,7 @@ fn fatal_counter_grows_with_the_missing_hp_of_the_caster() {
         cast(world, FATAL_COUNTER, &NOTHING_SUCCEEDS);
         let damage = victim_hp - hp_of(world, VICTIM);
         let p_atk = pcs(world, CASTER).p_atk;
-        let behind = 1.2;
-        let unscaled = 76.0 * (p_atk + 2908.0) * behind / pcs(world, VICTIM).p_def;
+        let unscaled = 70.0 * (p_atk + 2908.0) / pcs(world, VICTIM).p_def;
         damage / unscaled
     };
     let is_near = |a: f64, b: f64| (a - b).abs() < 0.01;
@@ -236,6 +237,117 @@ fn fatal_counter_grows_with_the_missing_hp_of_the_caster() {
     assert!(is_near(damage_at(500.0, 90_000.0), 0.8));
     assert!(is_near(damage_at(500.0, 30_000.0), 0.8));
     assert!(is_near(damage_at(100.0, 90_000.0), 1.6));
+}
+
+// --- Damage of physical skills (aCis) --------------------------------------
+
+/// The damage of one hit from this side, with the pAtk and pDef behind it.
+fn hit_from(
+    side: Side,
+    skill_id: i32,
+    weapon: i32,
+    has_soulshot: bool,
+    rolls: &[i32],
+) -> (f64, f64, f64) {
+    let mut duel = duel(weapon, (skill_id, 1));
+    let world = &mut duel.world;
+    inventory::add_inventory_item(world, CASTER, WOODEN_ARROW, 10).unwrap();
+    set_cp(world, VICTIM, 0.0);
+    set_charges(world, 6);
+    let victim = world
+        .objects
+        .get_component_mut::<Position>(&VICTIM)
+        .unwrap();
+    victim.heading = match side {
+        Side::Back => 0,
+        Side::Side => 16_384,
+        Side::Front => 32_768,
+    };
+    if has_soulshot {
+        let player = world.objects.get_component_mut::<Player>(&CASTER).unwrap();
+        player.charge_shot(ShotType::Soulshots);
+    }
+    let (p_atk, p_def) = (pcs(world, CASTER).p_atk, pcs(world, VICTIM).p_def);
+    cast(world, skill_id, rolls);
+    (50_000.0 - hp_of(world, VICTIM), p_atk, p_def)
+}
+
+fn power_of(skill_id: i32) -> f64 {
+    let skill = dist::skills().get(skill_id, 1).unwrap();
+    let power = skill.effects.iter().find_map(|effect| match effect {
+        SkillEffect::PhysicalAttack { power, .. }
+        | SkillEffect::PhysicalAttackHpLink { power, .. }
+        | SkillEffect::EnergyAttack { power, .. }
+        | SkillEffect::Blow { power, .. } => Some(*power),
+        _ => None,
+    });
+    power.unwrap()
+}
+
+fn assert_damage(actual: f64, expected: f64, what: &str) {
+    assert!(
+        (actual - expected).abs() <= 1.0,
+        "{what}: {actual}, expected {expected}"
+    );
+}
+
+/// `(pAtk + power) · soulshot · 70 / pDef`: the side does not matter and the
+/// soulshot multiplies the power too, for a skill without
+/// `<soulshotPowerBoost>` as well (Hamstring Shot, 354).
+#[test]
+fn a_physical_skill_hits_the_same_from_every_side() {
+    const POWER_STRIKE: i32 = 3;
+    const HAMSTRING_SHOT: i32 = 354;
+    for (skill_id, weapon) in [(POWER_STRIKE, LONG_SWORD), (HAMSTRING_SHOT, SHORT_BOW)] {
+        for side in [Side::Front, Side::Side, Side::Back] {
+            for (has_soulshot, soulshot_mul) in [(false, 1.0), (true, 2.0)] {
+                let (damage, p_atk, p_def) =
+                    hit_from(side, skill_id, weapon, has_soulshot, &NOTHING_SUCCEEDS);
+                let expected = 70.0 * (p_atk + power_of(skill_id)) * soulshot_mul / p_def;
+                assert_damage(damage, expected, &format!("{skill_id} {side:?}"));
+            }
+        }
+    }
+}
+
+/// A charge skill uses the same formula, times 0.8 + 0.2 for each charge held
+/// (6 make 2.0). Dual swords get 2.04 from a soulshot. A critical doubles.
+#[test]
+fn a_charge_skill_uses_the_same_formula() {
+    const DOUBLE_SONIC_SLASH: i32 = 5;
+    let mut critical = NOTHING_SUCCEEDS;
+    critical[1] = 0;
+    for (has_soulshot, rolls, multiplier) in [
+        (false, NOTHING_SUCCEEDS, 1.0),
+        (true, NOTHING_SUCCEEDS, 2.04),
+        (true, critical, 2.04 * 2.0),
+    ] {
+        let (damage, p_atk, p_def) = hit_from(
+            Side::Back,
+            DOUBLE_SONIC_SLASH,
+            DUAL_SWORDS,
+            has_soulshot,
+            &rolls,
+        );
+        let base = 70.0 * (p_atk + power_of(DOUBLE_SONIC_SLASH)) / p_def;
+        assert_damage(damage, base * 2.0 * multiplier, "Double Sonic Slash");
+    }
+}
+
+/// The soulshot of Fatal Counter multiplies the pAtk but not the power.
+#[test]
+fn a_soulshot_does_not_multiply_the_power_of_fatal_counter() {
+    const FATAL_COUNTER: i32 = 314;
+    let (damage, p_atk, p_def) = hit_from(
+        Side::Back,
+        FATAL_COUNTER,
+        SHORT_BOW,
+        true,
+        &NOTHING_SUCCEEDS,
+    );
+    // The caster is at half HP: ×0.8.
+    let expected = 70.0 * (p_atk * 2.0 + power_of(FATAL_COUNTER)) * 0.8 / p_def;
+    assert_damage(damage, expected, "Fatal Counter");
 }
 
 // --- Backstab and CP -------------------------------------------------------

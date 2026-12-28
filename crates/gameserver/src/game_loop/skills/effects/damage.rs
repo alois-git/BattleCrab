@@ -635,20 +635,90 @@ pub(crate) fn broadcast_vitals(world: &World, target_oid: i32) {
     crate::game_loop::party::notify_party_vitals(world, target_oid);
 }
 
-/// CT_0 `PhysicalDamage.instant()` / `PhysicalDamageHpLink.instant()`:
-///
-/// ```java
-/// final boolean ss = skill.isPhysical() && effector.isChargedShot(SOULSHOTS);
-/// final byte shld = Formulas.calcShldUse(effector, effected, skill);
-/// boolean crit = false;
-/// if (skill.getBaseCritRate() > 0) crit = Formulas.calcCrit(effector, effected, skill);
-/// damage = (int) Formulas.calcPhysDam(effector, effected, skill, shld, crit, ss);
-/// ```
+/// One hit of a physical skill, before the damage is worked out.
+pub(crate) struct PhysSkillHit<'a> {
+    pub skill: &'a Skill,
+    pub power: f64,
+    pub shield: u8,
+    pub crit: bool,
+    pub soulshot_mul: f64,
+    pub has_random_spread: bool,
+}
+
+/// What a charged soulshot multiplies for this attacker, 1 when none is charged.
+pub(crate) fn soulshot_multiplier(world: &World, caster_oid: i32, ss: bool) -> f64 {
+    use crate::data::item_data::kinds::WeaponType;
+    use formulas::physical_skill::{DUAL_WEAPON_SOULSHOT_MUL, SOULSHOT_MUL};
+    if !ss {
+        return 1.0;
+    }
+    let is_player = world
+        .objects
+        .has_component::<crate::model::Player>(&caster_oid);
+    let weapon = crate::game_loop::combat::ranged::equipped_weapon_type(world, caster_oid);
+    match weapon {
+        Some(WeaponType::Dual | WeaponType::DualFist) if is_player => DUAL_WEAPON_SOULSHOT_MUL,
+        _ => SOULSHOT_MUL,
+    }
+}
+
+/// The damage of a physical skill on this target, by the formula of aCis
+/// ([`calc_phys_skill_dam`](formulas::physical_skill::calc_phys_skill_dam)).
+pub(crate) fn phys_skill_damage(
+    world: &mut World,
+    caster_oid: i32,
+    target_oid: i32,
+    hit: &PhysSkillHit,
+) -> f64 {
+    use crate::game_loop::combat;
+    use crate::model::stats::Stat;
+    if hit.shield == formulas::physical::SHIELD_PERFECT {
+        return 1.0;
+    }
+    let p_atk = world
+        .objects
+        .get_component::<components::stats::CombatStats>(&caster_oid)
+        .map_or(0.0, |c| c.p_atk);
+    let mut defence = super::target_p_def(world, target_oid)
+        * combat::pvp_def(world, caster_oid, target_oid, Stat::PvpPhysicalSkillDefence);
+    if hit.shield == formulas::physical::SHIELD_SUCCEED {
+        defence += combat::shield_stats(world, target_oid).0;
+    }
+    let random_mul = if hit.has_random_spread {
+        super::random_damage_multiplier_of(world, caster_oid)
+    } else {
+        1.0
+    };
+    let other_mul = super::calc_attack_trait_bonus(world, caster_oid, target_oid)
+        * super::calc_general_trait_bonus(
+            world,
+            caster_oid,
+            target_oid,
+            hit.skill.trait_type,
+            true,
+        )
+        * super::attribute_mod(world, caster_oid, target_oid, hit.skill)
+        * combat::pvp_dmg(world, caster_oid, target_oid, Stat::PvpPhysicalSkillDamage)
+        * combat::pve_dmg(world, caster_oid, target_oid, Stat::PvePhysicalSkillDamage);
+    let damage =
+        formulas::physical_skill::calc_phys_skill_dam(&formulas::physical_skill::PhysSkillDam {
+            p_atk,
+            power: hit.power,
+            defence,
+            soulshot_mul: hit.soulshot_mul,
+            crit: hit.crit,
+            random_mul,
+            other_mul,
+        });
+    helpers::stat_value(world, caster_oid, Stat::PhysicalSkillPower, damage)
+}
+
+/// A physical skill hits its target.
 ///
 /// `hp_link` is Fatal Counter (314): the whole damage follows the **caster's**
-/// missing HP, as on official C4. CT_0 scales the power by the target's. The
-/// Classic `pAtkMod`/`pDefMod` params have no CT_0 counterpart (the CT_0
-/// builder writes 1.0); they are not read.
+/// missing HP, and a soulshot does not multiply its power. The Classic
+/// `pAtkMod`/`pDefMod` params have no CT_0 counterpart (the CT_0 builder writes
+/// 1.0); they are not read.
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn physical_attack(
     world: &mut World,
@@ -678,20 +748,26 @@ pub(crate) fn physical_attack(
             target_oid,
             Some(critical_chance),
         );
-    let hp_multiplier = match world.objects.get_component::<Vitals>(&caster_oid) {
-        Some(v) if hp_link => formulas::physical::hp_link_multiplier(v.cur_hp, f64::from(v.max_hp)),
-        _ => 1.0,
-    };
-    let damage = crate::game_loop::combat::calc_phys_dam(
-        world,
-        caster_oid,
-        target_oid,
-        Some((skill, power)),
+    let soulshot_mul = soulshot_multiplier(world, caster_oid, ss);
+    let mut hit = PhysSkillHit {
+        skill,
+        power,
         shield,
         crit,
-        ss,
-    );
-    // `(int) calcPhysDam(…)`.
+        soulshot_mul,
+        has_random_spread: true,
+    };
+    let mut hp_multiplier = 1.0;
+    if hp_link {
+        hit.power = power / soulshot_mul;
+        let is_perfect_block = shield == formulas::physical::SHIELD_PERFECT;
+        if let Some(v) = world.objects.get_component::<Vitals>(&caster_oid)
+            && !is_perfect_block
+        {
+            hp_multiplier = formulas::physical::hp_link_multiplier(v.cur_hp, f64::from(v.max_hp));
+        }
+    }
+    let damage = phys_skill_damage(world, caster_oid, target_oid, &hit);
     let damage = (damage * hp_multiplier).trunc();
     apply_skill_damage(
         world,

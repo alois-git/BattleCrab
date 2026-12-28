@@ -851,8 +851,9 @@ fn the_skill_power_stats_scale_finished_skill_damage() {
         Some((Stat::PhysicalSkillPower, 2.0)),
     );
     assert!(plain > 0.0, "the skill deals damage at all: {plain}");
+    // Both hits are truncated.
     assert!(
-        (boosted - plain * 2.0).abs() < 1.0,
+        (0.0..2.0).contains(&(boosted - plain * 2.0)),
         "PHYSICAL_SKILL_POWER ×2 doubles it ({plain} → {boosted})"
     );
 

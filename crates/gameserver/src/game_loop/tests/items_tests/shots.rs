@@ -320,11 +320,10 @@ fn physical_skill_damages_monster_and_soulshot_doubles() {
     effects::apply_skill_effects(&mut world, 3001, npc_oid, &skill);
     let ss = start_hp - nvit(&world, npc_oid).cur_hp;
 
-    // CT_0 `calcPhysDam`: `damage · ssBoost + power` — the shot doubles the
-    // pAtk term but not the skill's power, so the hit grows by less than ×2.
+    // As in aCis the shot doubles the pAtk and the power of the skill.
     assert!(
-        ss > base && ss < base * 2.0,
-        "soulshot doubles the pAtk half of a physical skill ({ss} vs {base})"
+        (ss - base * 2.0).abs() <= 2.0,
+        "soulshot doubles a physical skill ({ss} vs {base})"
     );
     assert!(
         world

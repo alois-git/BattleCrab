@@ -265,53 +265,6 @@ pub fn hp_link_multiplier(caster_cur_hp: f64, caster_max_hp: f64) -> f64 {
     (1.8 - (2.0 * caster_cur_hp / caster_max_hp.max(1.0))).max(0.0)
 }
 
-/// Inputs of [`calc_energy_dam`] — CT_0 `EnergyDamage.instant`'s inline
-/// formula.
-#[derive(Debug, Clone, Copy)]
-pub struct EnergyDam {
-    pub p_atk: f64,
-    /// The effect's own `power` param.
-    pub power: f64,
-    /// `getPDef(attacker)` (+ sDef on a normal block), × `PVP_PHYS_SKILL_DEF`
-    /// against a player target. A perfect block never reaches here.
-    pub defence: f64,
-    pub ss: bool,
-    /// `(charges held − 1) · 0.2 + 1`.
-    pub charges_boost: f64,
-    /// A bow swings on 70 instead of 77.
-    pub bow: bool,
-    /// `calcWeaponTraitBonus · calcAttributeBonus · calcGeneralTraitBonus(…, true)`.
-    pub damage_multiplier: f64,
-    /// Player target only: `PVP_PHYS_SKILL_DMG` and the `PHYSICAL_SKILL_POWER`
-    /// `(mul, add)`; `None` otherwise.
-    pub player_target: Option<(f64, (f64, f64))>,
-    pub crit: bool,
-}
-
-/// CT_0 `EnergyDamage.instant`:
-///
-/// ```java
-/// attack = (pAtk + power) · ssBoost · energyChargesBoost · (bow ? 70 : 77);
-/// damage = attack / defence · damageMultiplier;
-/// if (effected.isPlayer()) { damage *= PVP_PHYS_SKILL_DMG; damage = getValue(PHYSICAL_SKILL_POWER, damage); }
-/// if (critical) damage *= 2;
-/// ```
-pub fn calc_energy_dam(i: &EnergyDam) -> f64 {
-    let ss_boost = if i.ss { 2.0 } else { 1.0 };
-    let weapon_boost = if i.bow { 70.0 } else { 77.0 };
-    let attack = (i.p_atk + i.power) * ss_boost * i.charges_boost * weapon_boost;
-    let mut damage = attack / i.defence;
-    damage *= i.damage_multiplier;
-    if let Some((pvp_dmg, (mul, add))) = i.player_target {
-        damage *= pvp_dmg;
-        damage = mul * damage + add;
-    }
-    if i.crit {
-        damage *= 2.0;
-    }
-    damage
-}
-
 /// Inputs of [`calc_blow_damage`] — CT_0 `calcBlowDamage` (`FatalBlow`) and
 /// `calcBackstabDamage` (`Backstab`).
 #[derive(Debug, Clone, Copy)]

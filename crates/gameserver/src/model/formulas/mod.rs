@@ -17,5 +17,6 @@ pub mod heal;
 pub mod land_rate;
 pub mod magic;
 pub mod physical;
+pub mod physical_skill;
 pub mod progression;
 pub mod timing;

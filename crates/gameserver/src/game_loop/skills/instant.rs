@@ -995,10 +995,9 @@ pub(super) fn heal_percent(world: &mut World, ctx: &CastCtx, skill: &Skill, powe
     notify_heal(world, caster_oid, target_oid, healed);
 }
 
-/// CT_0 `EnergyDamage.instant` — a player-only charge skill. The boost counts
-/// the charges held before the cast takes its cost: `(charges − 1)·0.2 + 1`.
-/// [`effects::spend_skill_charges`] takes the cost after the last target, so an
-/// area skill hits all of them with the same boost.
+/// The hit of a charge skill. The charges held before the cast takes its cost
+/// raise the damage; [`effects::spend_skill_charges`] takes the cost after the
+/// last target, so an area skill hits all of them with the same boost.
 #[allow(clippy::too_many_arguments)]
 pub(super) fn energy_attack(
     world: &mut World,
@@ -1009,82 +1008,35 @@ pub(super) fn energy_attack(
     _p_def_mod: f64,
     ignore_shield_defence: bool,
 ) {
-    use crate::game_loop::combat;
-    use crate::model::stats::Stat;
     let CastCtx {
         caster_oid,
         target_oid,
         ss,
         ..
     } = *ctx;
-    let Some(charges) = helpers::player(world, caster_oid).map(|p| p.charges) else {
-        return;
-    };
+    let charges_multiplier = helpers::player(world, caster_oid).map_or(1.0, |p| {
+        formulas::physical_skill::charges_multiplier(p.charges)
+    });
     let caster_name = effects::caster_display_name(world, caster_oid);
-    let shield = if ignore_shield_defence {
-        formulas::physical::SHIELD_NONE
-    } else {
-        combat::roll_shield(
-            world,
-            caster_oid,
-            target_oid,
-            false,
-            formulas::physical::ShieldAttack::Skill,
-        )
+    let shield = crate::game_loop::combat::roll_shield(
+        world,
+        caster_oid,
+        target_oid,
+        ignore_shield_defence,
+        formulas::physical::ShieldAttack::Skill,
+    );
+    let crit = effects::caster_str_bonus(world, caster_oid) * critical_chance
+        > f64::from(world.roll(1_000_000)) / 10_000.0;
+    let hit = effects::PhysSkillHit {
+        skill,
+        power,
+        shield,
+        crit,
+        soulshot_mul: effects::soulshot_multiplier(world, caster_oid, ss),
+        has_random_spread: false,
     };
-    let mut crit = false;
-    let damage = if shield == formulas::physical::SHIELD_PERFECT {
-        1.0
-    } else {
-        let p_atk = world
-            .objects
-            .get_component::<CombatStats>(&caster_oid)
-            .map(|c| c.p_atk)
-            .unwrap_or(0.0);
-        let mut defence = effects::target_p_def(world, target_oid);
-        if shield == formulas::physical::SHIELD_SUCCEED {
-            defence += combat::shield_stats(world, target_oid).0;
-        }
-        let target_is_player = world
-            .objects
-            .has_component::<crate::model::Player>(&target_oid);
-        if target_is_player {
-            defence *= helpers::stat_value(world, target_oid, Stat::PvpPhysicalSkillDefence, 1.0);
-        }
-        let damage_multiplier = effects::calc_weapon_trait_bonus(world, caster_oid, target_oid)
-            * effects::attribute_mod(world, caster_oid, target_oid, skill)
-            * effects::calc_general_trait_bonus(
-                world,
-                caster_oid,
-                target_oid,
-                skill.trait_type,
-                true,
-            );
-        let player_target = target_is_player.then(|| {
-            (
-                helpers::stat_value(world, caster_oid, Stat::PvpPhysicalSkillDamage, 1.0),
-                (
-                    helpers::stat_mul(world, caster_oid, Stat::PhysicalSkillPower),
-                    helpers::stat_add(world, caster_oid, Stat::PhysicalSkillPower),
-                ),
-            )
-        });
-        // `STR bonus · criticalChance > Rnd.nextDouble() · 100`.
-        crit = effects::caster_str_bonus(world, caster_oid) * critical_chance
-            > world.roll(1_000_000) as f64 / 10_000.0;
-        formulas::physical::calc_energy_dam(&formulas::physical::EnergyDam {
-            p_atk,
-            power,
-            defence,
-            ss,
-            charges_boost: ((charges - 1) as f64 * 0.2) + 1.0,
-            bow: combat::ranged::equipped_weapon_type(world, caster_oid)
-                == Some(crate::data::item_data::kinds::WeaponType::Bow),
-            damage_multiplier,
-            player_target,
-            crit,
-        })
-    };
+    let damage =
+        effects::phys_skill_damage(world, caster_oid, target_oid, &hit) * charges_multiplier;
     effects::apply_skill_damage(
         world,
         caster_oid,

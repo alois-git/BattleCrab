@@ -631,8 +631,7 @@ pub enum SkillEffect {
         despawn_delay: i32,
     },
     /// `handlers/effecthandlers/PhysicalAttack.java` — instant physical skill
-    /// damage (`77·((pAtk·pAtkMod)·levelMod + power) / (pDef·pDefMod)`, crit ×2,
-    /// soulshot ×2). Also backs `PhysicalSoulAttack` (identical formula; its
+    /// damage, see [`crate::model::formulas::physical_skill`]. Also backs `PhysicalSoulAttack` (identical formula; its
     /// soul mAtk-style boost is ×1 until charges are modeled). The dagger-blow
     /// skills (`FatalBlow`/`Backstab`/`SoulBlow`) use a different `calcBlowDamage`
     /// formula and are NOT routed here.
@@ -812,7 +811,7 @@ pub enum SkillEffect {
     },
     /// Physical damage of a charge skill (Double Sonic Slash 5, Sonic Blaster
     /// 6, Force Burst 17…): grows with the Force charges held, see
-    /// [`crate::model::formulas::physical::calc_energy_dam`]. The cast spends
+    /// [`crate::model::formulas::physical_skill::charges_multiplier`]. The cast spends
     /// the charges after its last target.
     EnergyAttack {
         power: f64,

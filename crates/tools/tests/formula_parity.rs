@@ -15,7 +15,8 @@
 //! that produced it.
 //!
 //! The damage of spells and the cast times follow the official C4 server
-//! instead; [`c4`] holds their transcriptions.
+//! instead; [`c4`] holds their transcriptions. Physical skills follow aCis, see
+//! [`acis`].
 //!
 //! # What a failure here means
 //!
@@ -31,7 +32,8 @@ use gameserver::model::formulas;
 use gameserver::model::formulas::heal::HealCaster;
 use gameserver::model::formulas::land_rate::{EffectSuccess, LandRateBounds};
 use gameserver::model::formulas::magic::{MagicDam, MagicResist};
-use gameserver::model::formulas::physical::{BlowDam, CritDamage, EnergyDam, PhysDam};
+use gameserver::model::formulas::physical::{BlowDam, CritDamage, PhysDam};
+use gameserver::model::formulas::physical_skill::PhysSkillDam;
 use gameserver::model::movement::Position;
 use gameserver::model::skill::Skill;
 use gameserver::model::skill::target::OperateType;
@@ -80,6 +82,24 @@ mod c4 {
             at_speed(hit_time)
         };
         ((total - 500).max(0), 500, at_speed(cool_time))
+    }
+}
+
+/// Transcriptions from aCis (`Formulas.java`), which the physical skills follow.
+mod acis {
+    /// `getPhysicalSkillDamage`; `factors` is the product of its multipliers.
+    pub fn phys_skill_dam(p_atk: f64, power: f64, defence: f64, factors: f64, crit: bool) -> f64 {
+        let mut damage = ((p_atk + power) * factors) * 70.0 / defence;
+        if crit {
+            damage *= 2.0;
+        }
+        if damage < 0.0 {
+            0.0
+        } else if damage > 0.0 && damage < 1.0 {
+            1.0
+        } else {
+            damage
+        }
     }
 }
 
@@ -271,48 +291,6 @@ mod java {
         damage *= attribute;
         damage *= random;
         damage.max(1.0)
-    }
-
-    /// `EnergyDamage.instant` (`ClassBalanceConfig` folded out):
-    ///
-    /// ```java
-    /// attack += _power; attack *= ssBoost; attack *= energyChargesBoost; attack *= weaponTypeBoost; // 70 bow, 77 else
-    /// if (effected.isPlayer()) defence *= effected.getStat().getValue(Stat.PVP_PHYS_SKILL_DEF, 1.0);
-    /// damage = attack / defence;
-    /// damage *= damageMultiplier;
-    /// if (effected.isPlayer()) {
-    ///     damage *= attacker.getStat().getValue(Stat.PVP_PHYS_SKILL_DMG, 1.0);
-    ///     damage = attacker.getStat().getValue(Stat.PHYSICAL_SKILL_POWER, damage);
-    /// }
-    /// if (critical) damage *= 2;
-    /// ```
-    #[allow(clippy::too_many_arguments)]
-    pub fn energy_dam(
-        p_atk: f64,
-        power: f64,
-        defence: f64,
-        ss: bool,
-        charges_boost: f64,
-        bow: bool,
-        damage_multiplier: f64,
-        player_target: Option<(f64, (f64, f64))>,
-        crit: bool,
-    ) -> f64 {
-        let mut attack = p_atk;
-        attack += power;
-        attack *= if ss { 2.0 } else { 1.0 };
-        attack *= charges_boost;
-        attack *= if bow { 70.0 } else { 77.0 };
-        let mut damage = attack / defence;
-        damage *= damage_multiplier;
-        if let Some((pvp, (mul, add))) = player_target {
-            damage *= pvp;
-            damage = mul * damage + add;
-        }
-        if crit {
-            damage *= 2.0;
-        }
-        damage
     }
 
     /// `Formulas.calcHitMiss`:
@@ -1000,53 +978,35 @@ fn blow_damage_matches_java_across_the_grid() {
 }
 
 #[test]
-fn energy_damage_matches_java_across_the_grid() {
+fn physical_skill_damage_matches_acis_across_the_grid() {
     let mut cases = 0usize;
     for &p_atk in &[1.0, 700.0, 3_500.0] {
         for &power in &[0.0, 369.0, 2_000.0] {
             for &defence in &[1.0, 400.0, 2_000.0] {
-                for &ss in &[false, true] {
-                    for &charges in &[1, 2, 5, 8] {
-                        let charges_boost = ((charges - 1) as f64 * 0.2) + 1.0;
-                        for &bow in &[false, true] {
-                            for &damage_multiplier in &[1.0, 0.6, 1.25] {
-                                for &player_target in &[None, Some((1.2, (1.1, 30.0)))] {
-                                    for &crit in &[false, true] {
-                                        let ours =
-                                            formulas::physical::calc_energy_dam(&EnergyDam {
-                                                p_atk,
-                                                power,
-                                                defence,
-                                                ss,
-                                                charges_boost,
-                                                bow,
-                                                damage_multiplier,
-                                                player_target,
-                                                crit,
-                                            });
-                                        let theirs = java::energy_dam(
-                                            p_atk,
-                                            power,
-                                            defence,
-                                            ss,
-                                            charges_boost,
-                                            bow,
-                                            damage_multiplier,
-                                            player_target,
-                                            crit,
-                                        );
-                                        assert!(same(ours, theirs), "EnergyDamage diverged");
-                                        cases += 1;
-                                    }
-                                }
-                            }
+                for &soulshot_mul in &[1.0, 2.0, 2.04] {
+                    for &(random_mul, other_mul) in &[(1.0, 1.0), (0.9, 1.25), (1.1, 0.0)] {
+                        for &crit in &[false, true] {
+                            let ours =
+                                formulas::physical_skill::calc_phys_skill_dam(&PhysSkillDam {
+                                    p_atk,
+                                    power,
+                                    defence,
+                                    soulshot_mul,
+                                    crit,
+                                    random_mul,
+                                    other_mul,
+                                });
+                            let factors = soulshot_mul * random_mul * other_mul;
+                            let theirs = acis::phys_skill_dam(p_atk, power, defence, factors, crit);
+                            assert!(same(ours, theirs), "{ours} vs {theirs}");
+                            cases += 1;
                         }
                     }
                 }
             }
         }
     }
-    assert!(cases > 1_000, "the grid collapsed to {cases} cases");
+    assert!(cases > 400, "the grid collapsed to {cases} cases");
 }
 
 #[test]

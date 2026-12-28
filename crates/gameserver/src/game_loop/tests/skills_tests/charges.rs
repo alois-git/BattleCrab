@@ -184,13 +184,12 @@ fn energy_attack_spends_charges_for_bonus_damage() {
         3,
         "5 - chargeConsume(2)"
     );
-    // CT_0 `EnergyDamage`: `77 · (pAtk + power) · energyChargesBoost / pDef`,
-    // the boost counting the charges held *before* the cast:
-    // `((3 + 2) − 1) · 0.2 + 1 = 1.8`; times 2 on a crit. The crit roll isn't
-    // pinned here: `advance_world` also runs the spawned NPC's periodic AI
+    // As in aCis: 70 · (pAtk + power) / pDef, times 0.8 + 0.2 for each charge
+    // held *before* the cast (5 make 1.8), times 2 on a crit. The crit roll
+    // isn't pinned here: `advance_world` also runs the spawned NPC's periodic AI
     // think tick, which draws from the same `forced_rolls` queue, so tolerate
     // either outcome.
-    let base = 77.0 * (p_atk + 369.0) * 1.8 / p_def.max(1.0);
+    let base = 70.0 * (p_atk + 369.0) * 1.8 / p_def.max(1.0);
     let actual_damage = npc_hp_before - pvit(&world, npc_oid).cur_hp;
     assert!(
         (actual_damage - base).abs() < 1e-6 || (actual_damage - base * 2.0).abs() < 1e-6,
