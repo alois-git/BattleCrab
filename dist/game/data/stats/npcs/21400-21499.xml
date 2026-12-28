@@ -31,7 +31,7 @@
 		</skillList>
 		<exCrtEffect>false</exCrtEffect>
 		<sNpcPropHpRate>5</sNpcPropHpRate>
-		<ai aggroRange="300" clanHelpRange="300">
+		<ai aggroRange="300" clanHelpRange="300" isAggressive="false">
 			<clanList>
 				<clan>TOMB</clan>
 			</clanList>
@@ -618,7 +618,7 @@
 		</skillList>
 		<exCrtEffect>false</exCrtEffect>
 		<sNpcPropHpRate>5</sNpcPropHpRate>
-		<ai aggroRange="300" clanHelpRange="300" isAggressive="false">
+		<ai aggroRange="300" clanHelpRange="300">
 			<clanList>
 				<clan>TOMB</clan>
 			</clanList>
@@ -697,7 +697,7 @@
 		<shots shotChance="30" spiritChance="30" />
 		<exCrtEffect>false</exCrtEffect>
 		<sNpcPropHpRate>6</sNpcPropHpRate>
-		<ai type="BALANCED" aggroRange="300" clanHelpRange="300" isAggressive="false">
+		<ai type="BALANCED" aggroRange="300" clanHelpRange="300">
 			<clanList>
 				<clan>TOMB</clan>
 			</clanList>
@@ -1857,7 +1857,7 @@
 		<shots shotChance="30" spiritChance="30" />
 		<exCrtEffect>false</exCrtEffect>
 		<sNpcPropHpRate>6</sNpcPropHpRate>
-		<ai type="BALANCED" aggroRange="300" clanHelpRange="300">
+		<ai type="BALANCED" aggroRange="300" clanHelpRange="300" isAggressive="false">
 			<clanList>
 				<clan>TOMB</clan>
 			</clanList>
