@@ -3,9 +3,13 @@
 Date: 2026-12-28, on `fbed6587e`. Found by reading code only: nothing was reproduced in a test or in the game, and
 nothing was fixed when this was written.
 
-**Decided by the user on 2026-12-28:** fix all the bugs of section 1, and follow the suggestions for D1 to D20. D7 (items
+**Decided by the user on 2026-12-28:** fix all the bugs of section 1, and follow the suggestions for D1 to D20, except D10, D11, D12, D15 and the MP part of D14, which follow the current aCis source (gitlab.com/Tryskell/acis). D7 (items
 dropped at death) follows C4. T22 (CP of dagger classes) stays as in CT_0. Interlude has no separate bar for songs and
-dances: they share one limit with the buffs (E14). The points still open are in the feedback form of the HTML version.
+dances: they share one limit with the buffs (E14). Also decided: charges have a fixed cost, and only skills 7, 9, 17 and 35 use all of them (K2); debuffs do not count in the
+20 slots, as in aCis (E14); area skills hit one monster fewer than the limit, as in C4 (K9); monsters get their DEX speed bonus (T12);
+mutual-war enemies need Ctrl (P24); Lucky protects up to level 9 (P5); Aggression always works, on monsters and on
+players (E6); the small differences follow C4. Kept as they are: the wall check of monsters (N12), a
+starving pet (P23) and the Interlude skill data (K21).
 
 - **Checked**: the main claim was read a second time in the BattleCrab code. **Checked +C4**: the C4 code was read a
   second time too. **Reported**: found by one reviewer, not read again.
@@ -76,12 +80,12 @@ BattleCrab follows CT_0 here and works as CT_0 intended. Changing them changes t
 | D7 | Items dropped at death (P14) | normal players 1 % per item when a monster kills them; red players by karma, at most 5 | normal players never; red players fixed rates, at most 10 | **C4, decided** |
 | D8 | Equipment above your grade (T4), Checked +C4 | weapon: -20 accuracy. Each armor piece: speeds / 1.2, evasion -2 | any one piece: -78 % speed, evasion, regeneration and exp | C4 |
 | D9 | Area skill limit (K9), Checked +C4 | counts only monsters, all players in range are hit | counts everybody | C4 |
-| D10 | Normal hits (T7, T8, T9, T10), formulas Checked +C4 | constant 70, no damage bonus by position, 91 % to hit at equal values, critical x1.3 from behind, polearm cone 120 degrees | constant 76, +10 / +20 % side / back, 80 %, no position bonus on criticals, 240 degrees | C4, all in one step |
-| D11 | Physical skills (K10), Checked +C4 | Triple Slash example 413 | 680 in front, 816 behind | C4 constant and position. Keep "soulshot doubles the power" only if you trust the Interlude data |
-| D12 | Blows, Backstab, energy skills (K13, K14) | other chance and damage model | `blowChance` model | Keep blows: Interlude probably changed them. Energy skills with K2 |
+| D10 | Normal hits (T7, T8, T9, T10), formulas Checked +C4 | constant 70, no damage bonus by position, 91 % to hit at equal values, critical x1.3 from behind, polearm cone 120 degrees | constant 76, +10 / +20 % side / back, 80 %, no position bonus on criticals, 240 degrees | **aCis, decided**: constant 70, +5 / +20 % side / back, 88 % to hit at equal values, critical x1.3 from behind, 120 degrees |
+| D11 | Physical skills (K10), Checked +C4 | Triple Slash example 413 | 680 in front, 816 behind | **aCis, decided**: soulshot doubles P.Atk and power for all skills, constant 70, no position bonus |
+| D12 | Blows, Backstab, energy skills (K13, K14) | other chance and damage model | `blowChance` model | **aCis, decided**: C4 chance; aCis damage (Backstab example 1,170). Backstab skips CP: our code never read `dmgDirectlyToHp` |
 | D13 | Magic on higher levels (K11), spoil (K12) | +15 levels: 5 % half damage; spoil at +10: 50 % | 51 % failure; 86 % | C4 |
-| D14 | Song and dance MP (K15), cast time (K16) | sixth 60 MP song: 360 MP | 210 MP | C4 |
-| D15 | Pet death (P15) | 8 % of a level at level 50, bag items can drop | 3 %, nothing drops | C4 |
+| D14 | Song and dance MP (K15), cast time (K16) | sixth 60 MP song: 360 MP | 210 MP | **Decided**: MP as in aCis (210), cast time as in C4 |
+| D15 | Pet death (P15) | 8 % of a level at level 50, bag items can drop | 3 %, nothing drops | **aCis, decided**: 3 %, nothing drops |
 | D16 | Nobles +10 % damage on war and siege enemies (P16), Checked +C4 | yes; that the field means "noble" is inferred | no | C4 |
 | D17 | Monster wizards (N2) | cast until their MP is gone | 128 of 135 fight mostly in melee | C4 |
 | D18 | Clan help (N3), chase limit (N4), switching target (N5), jump when the target cannot be reached (N9) | 30 % of the hate per hit; 2000 distance; +300 for the current target; yes | 1 hate; far; no; raids only | C4 |
