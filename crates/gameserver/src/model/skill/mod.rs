@@ -193,13 +193,8 @@ pub struct Skill {
     /// refuses it on a target that is neither flagged nor a PK, outside a PvP
     /// or siege zone. Two skills on this dist set it.
     pub is_pvp_only: bool,
-    /// Java `Skill.isSharedWithSummon()` (`<isSharedWithSummon>`, **default
-    /// true**) — a continuous, non-debuff buff landing on a player is re-applied
-    /// to each of their servitors (`Skill.applyEffects`'s "buff sharing"
-    /// branch). The default being `true` is the load-bearing part: only three
-    /// skills in the whole datapack declare the tag at all, so parsing this like
-    /// a normal `false`-default flag would silently stop sharing every buff in
-    /// the game.
+    /// `<isSharedWithSummon>` (default true): the community board gives the
+    /// buff to the player's summons as well.
     pub shared_with_summon: bool,
     /// Java `Skill.isStayAfterDeath()` (`<stayAfterDeath>`, default false) — the
     /// buff survives its holder's death (`EffectList

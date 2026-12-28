@@ -182,15 +182,15 @@ pub enum AffectScope {
     Party,
     /// `PLEDGE`: the target's clan mates in range.
     Pledge,
-    /// `FAN`: an arc of `fan_range[3]` degrees around the caster's heading
-    /// (rotated by `fan_range[1]`), radius `fan_range[2]`. Can miss the
-    /// primary target — a fan cast at someone behind you hits nobody.
+    /// `FAN`: an arc of `fan_range[3]` degrees in front of the caster, opening
+    /// towards the main target (rotated by `fan_range[1]`), radius
+    /// `fan_range[2]`. The main target is always hit.
     Fan,
     /// `FAN_PB`: FAN minus the corpse-target exemption and the primary
     /// target's affect-object bypass ("without taking target into account").
     FanPointBlank,
     /// `SQUARE`: a `fan_range[2]` × `fan_range[3]` rectangle extending from
-    /// the caster along their heading.
+    /// the caster towards the main target.
     Square,
     /// `SQUARE_PB`: SQUARE, related as FAN_PB is to FAN.
     SquarePointBlank,

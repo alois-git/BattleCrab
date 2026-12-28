@@ -32,6 +32,9 @@
 //! (`npcs_visible_from` + the in-game player list) and then applies the radius,
 //! which is the same set for every `affect_range` the dist actually uses (the
 //! largest is 2000, comfortably inside a region block).
+//!
+//! **Line of sight:** as on official C4 only the main target must be in sight
+//! (checked by the cast). An area skill also hits what stands behind a wall.
 
 use crate::game_loop::clans;
 use crate::game_loop::clans::clan_of_or_zero;
@@ -39,9 +42,8 @@ use crate::game_loop::helpers::is_dead;
 use crate::game_loop::npc::npc_template;
 use crate::game_loop::space::position::maybe_position;
 use crate::game_loop::space::position::region_cell_of;
-use crate::game_loop::space::sight::can_see_from;
 use crate::model::Player;
-use crate::model::components::space::{Position, RegionCell};
+use crate::model::components::space::{Collision, Position, RegionCell};
 use crate::model::skill::Skill;
 use crate::model::skill::target::{AffectObject, AffectScope, TargetType};
 use crate::world::{World, regions_adjacent};
@@ -235,22 +237,16 @@ fn sweep_radius(
     let Some(origin) = maybe_position(world, centre_oid) else {
         return out;
     };
-    // LOS is measured from the *target* in both Java handlers, even for
-    // PointBlank (`canSeeTarget(target, c)`).
-    let los_from = maybe_position(world, target_oid);
-
-    // `affected` counts the primary target: Java's Range handler runs the
-    // filter over the origin object first and increments there. PointBlank
-    // starts from zero because it never adds one.
-    let mut affected = i32::from(seeds_target);
+    let mut npcs_hit = 0;
     for candidate in candidates(world, centre_oid) {
         // Already in `out` for Range; excluded by `forEachVisibleObjectInRange`
         // for PointBlank, whose reference object is the target.
         if candidate == target_oid {
             continue;
         }
-        if limit > 0 && affected >= limit {
-            break;
+        let uses_a_place = uses_a_place_of_the_limit(world, candidate);
+        if uses_a_place && limit_is_full(limit, npcs_hit) {
+            continue;
         }
         // "Range skills appear to not affect you unless you are the main
         // target" — the caster is swept up only when they *are* the target.
@@ -286,13 +282,8 @@ fn sweep_radius(
         if !passes_affect_object(world, caster_oid, candidate, skill.affect_object) {
             continue;
         }
-        if let Some(from) = los_from
-            && !can_see_from(world, (from.x, from.y, from.z), candidate)
-        {
-            continue;
-        }
         out.push(candidate);
-        affected += 1;
+        npcs_hit += i32::from(uses_a_place);
     }
     out
 }
@@ -308,6 +299,12 @@ fn sweep_group(
     limit: i32,
     group: Group,
 ) -> Vec<i32> {
+    // A party skill aimed at a summon belongs to its owner's party.
+    let target_oid = match group {
+        Group::Party => crate::game_loop::servitor::owner_of(world, target_oid),
+        _ => None,
+    }
+    .unwrap_or(target_oid);
     let mut out = vec![target_oid];
     let Some(origin) = maybe_position(world, target_oid) else {
         return out;
@@ -318,7 +315,18 @@ fn sweep_group(
         // `Alliance` is only reachable from the DEAD_* sweep, which never
         // calls this helper.
         Group::Alliance => vec![target_oid],
-        Group::Party => crate::game_loop::party::group_or_self(world, target_oid),
+        // As on official C4, the summons of the party count as members.
+        Group::Party => crate::game_loop::party::group_or_self(world, target_oid)
+            .into_iter()
+            .flat_map(|member| {
+                [
+                    Some(member),
+                    crate::game_loop::servitor::servitor_of(world, member),
+                    crate::game_loop::servitor::pet_of(world, member),
+                ]
+            })
+            .flatten()
+            .collect(),
         // `PartyPledge.java` rejects a candidate only when it shares
         // *neither* the clan nor the party.
         Group::PartyOrClan => world
@@ -630,20 +638,15 @@ fn sweep_ground(world: &World, caster_oid: i32, skill: &Skill, limit: i32) -> Ve
         z: gp.z,
         heading: 0,
     };
-    // LOS runs `canSeeTarget(target, c)` and the target sentinel is the
-    // caster, so it is measured from the caster's own position.
-    let Some(caster_pos) = maybe_position(world, caster_oid) else {
-        return Vec::new();
-    };
-
     let mut out = Vec::new();
-    let mut affected = 0;
+    let mut npcs_hit = 0;
     for candidate in candidates(world, caster_oid) {
         if candidate == caster_oid {
             continue; // Java's sweep skips its origin object.
         }
-        if limit > 0 && affected >= limit {
-            break;
+        let uses_a_place = uses_a_place_of_the_limit(world, candidate);
+        if uses_a_place && limit_is_full(limit, npcs_hit) {
+            continue;
         }
         if is_dead(world, candidate) && !corpse_skill(skill) {
             continue;
@@ -657,33 +660,21 @@ fn sweep_ground(world: &World, caster_oid: i32, skill: &Skill, limit: i32) -> Ve
         if !passes_affect_object(world, caster_oid, candidate, skill.affect_object) {
             continue;
         }
-        if !can_see_from(world, (caster_pos.x, caster_pos.y, caster_pos.z), candidate) {
-            continue;
-        }
         out.push(candidate);
-        affected += 1;
+        npcs_hit += i32::from(uses_a_place);
     }
     out
 }
 
-/// `Fan.java` / `FanPB.java` — an arc of `fan_range[3]` degrees around the
-/// caster's heading (rotated by `fan_range[1]`), radius `fan_range[2]`.
+/// Fan skills: everything within `fan_range[2]` of the caster and inside an arc
+/// of `fan_range[3]` degrees. As on official C4 the arc points at where the main
+/// target stands now, turned by `fan_range[1]`, and the main target is always hit.
 ///
-/// The primary target gets no free pass through the *geometry*: a fan cast at
-/// a target behind the caster misses it (Java runs the same filter over
-/// everyone; only the affect-object check is bypassed for the target, FAN
-/// only). The angle test wraps around 360° (a caster facing 350° hits a
-/// target at bearing 10°), as on the official server and in current CT_0;
-/// the CT_0 version first ported here did not wrap. `fanHalfAngle =
-/// fanAngle / 2` is integer division widened to double (a 35° fan tests
-/// against 17.0, not 17.5).
+/// `FAN_PB` leaves the main target to the same filters as everyone else.
 ///
-/// FAN also runs the filter over the caster themselves ("including origin
-/// itself") — self-bearing is `atan2(0,0) = 0°`, so that passes only when
-/// `headingDeg + startDeg` lands inside the half-angle, and NOT_FRIEND drops
-/// the caster anyway; ported literally rather than special-cased. LOS is
-/// measured from the **caster** (unlike RANGE, which measures from the
-/// target).
+/// The angle test wraps around 360° (a caster facing 350° hits a target at
+/// bearing 10°). `fan_range[3] / 2` stays an integer division: a 35° arc tests
+/// against 17°.
 fn sweep_fan(
     world: &World,
     caster_oid: i32,
@@ -691,73 +682,19 @@ fn sweep_fan(
     skill: &Skill,
     limit: i32,
 ) -> Vec<i32> {
-    let pb = skill.affect_scope == AffectScope::FanPointBlank;
-    let Some(origin) = maybe_position(world, caster_oid) else {
-        return Vec::new();
-    };
-    let heading_deg = heading_to_degree(origin.heading);
-    let start_deg = skill.fan_range[1] as f64;
     let radius = skill.fan_range[2];
     let half_angle = (skill.fan_range[3] / 2) as f64;
-
-    let mut out = Vec::new();
-    let mut affected = 0;
-    // FAN tests the origin explicitly before the sweep; FAN_PB doesn't.
-    let mut pool = if pb { Vec::new() } else { vec![caster_oid] };
-    pool.extend(
-        candidates(world, caster_oid)
-            .into_iter()
-            .filter(|&c| c != caster_oid),
-    );
-    for candidate in pool {
-        if limit > 0 && affected >= limit {
-            break;
-        }
-        // FAN_PB has no corpse-target exemption: the dead are always dropped.
-        if is_dead(world, candidate) && (pb || !corpse_skill(skill)) {
-            continue;
-        }
-        let Some(pos) = maybe_position(world, candidate) else {
-            continue;
-        };
-        if candidate != caster_oid && !within(&origin, &pos, radius) {
-            continue;
-        }
-        let off_axis = crate::model::movement::angle_between_degrees(
-            angle_from(&origin, &pos),
-            heading_deg + start_deg,
-        );
-        if off_axis > half_angle {
-            continue;
-        }
-        // FAN bypasses the friend/foe filter for the primary target; FAN_PB
-        // checks everyone ("without taking target into account").
-        if (pb || candidate != target_oid)
-            && !passes_affect_object(world, caster_oid, candidate, skill.affect_object)
-        {
-            continue;
-        }
-        if !can_see_from(world, (origin.x, origin.y, origin.z), candidate)
-        {
-            continue;
-        }
-        out.push(candidate);
-        affected += 1;
-    }
-    out
+    sweep_in_front(world, caster_oid, target_oid, skill, limit, |front, pos| {
+        within(&front.origin, pos, radius)
+            && crate::model::movement::angle_between_degrees(
+                angle_from(&front.origin, pos),
+                front.direction_deg,
+            ) <= half_angle
+    })
 }
 
-/// `Square.java` / `SquarePB.java` — a `fan_range[2]` × `fan_range[3]`
-/// rectangle extending from the caster along their heading (rotated by
-/// `fan_range[1]`).
-///
-/// The rect test is Java's exact expression — rotate the candidate by the
-/// negated heading around the caster, then compare against an axis-aligned
-/// rect at `(x, y − width/2)` — including the integer division in `width / 2`
-/// and the `(int)` truncation of the rotated coordinates. The strict `>`
-/// against `rectX` means the caster's own corner position never passes, so
-/// Java's origin self-test is dead code here; running the same filter
-/// reproduces that for free. LOS from the caster, like FAN.
+/// Square skills: a rectangle of `fan_range[2]` length and `fan_range[3]` width
+/// starting at the caster, aimed and filled like [`sweep_fan`].
 fn sweep_square(
     world: &World,
     caster_oid: i32,
@@ -765,59 +702,89 @@ fn sweep_square(
     skill: &Skill,
     limit: i32,
 ) -> Vec<i32> {
-    let pb = skill.affect_scope == AffectScope::SquarePointBlank;
+    let length = f64::from(skill.fan_range[2]);
+    let half_width = f64::from(skill.fan_range[3] / 2);
+    sweep_in_front(world, caster_oid, target_oid, skill, limit, |front, pos| {
+        let (sin, cos) = front.direction_deg.to_radians().sin_cos();
+        let dx = f64::from(pos.x - front.origin.x);
+        let dy = f64::from(pos.y - front.origin.y);
+        let ahead = (dx * cos) + (dy * sin);
+        let aside = (dy * cos) - (dx * sin);
+        ahead > 0.0 && ahead < length && aside.abs() < half_width
+    })
+}
+
+/// Where a fan or square skill starts and which way it points.
+struct Front {
+    origin: Position,
+    direction_deg: f64,
+}
+
+/// The part fan and square skills share; `is_inside` is the shape on the map.
+/// A victim must also be level with the caster's body: feet not above the
+/// caster's head, head not below the caster's feet.
+fn sweep_in_front(
+    world: &World,
+    caster_oid: i32,
+    target_oid: i32,
+    skill: &Skill,
+    limit: i32,
+    is_inside: impl Fn(&Front, &Position) -> bool,
+) -> Vec<i32> {
+    let is_point_blank = matches!(
+        skill.affect_scope,
+        AffectScope::FanPointBlank | AffectScope::SquarePointBlank
+    );
     let Some(origin) = maybe_position(world, caster_oid) else {
         return Vec::new();
     };
-    let length = skill.fan_range[2];
-    let width = skill.fan_range[3];
-    // Java: `(int) Math.sqrt(len² + w²)` — the radius handed to the world
-    // sweep, truncated.
-    let radius = (((length * length) + (width * width)) as f64).sqrt() as i32;
-    let rect_x = origin.x;
-    let rect_y = origin.y - (width / 2);
-    let heading = (skill.fan_range[1] as f64 + heading_to_degree(origin.heading)).to_radians();
-    let (sin, cos) = (-heading).sin_cos();
+    let aim_deg = match maybe_position(world, target_oid) {
+        Some(aim) if (aim.x, aim.y) != (origin.x, origin.y) => angle_from(&origin, &aim),
+        _ => heading_to_degree(origin.heading),
+    };
+    let front = Front {
+        origin,
+        direction_deg: aim_deg + f64::from(skill.fan_range[1]),
+    };
+    let body_height = |oid: i32| {
+        world
+            .objects
+            .get_component::<Collision>(&oid)
+            .map_or(0.0, |c| c.height)
+    };
+    let caster_feet_z = f64::from(origin.z);
+    let caster_head_z = caster_feet_z + body_height(caster_oid);
 
     let mut out = Vec::new();
-    let mut affected = 0;
-    let mut pool = if pb { Vec::new() } else { vec![caster_oid] };
-    pool.extend(
-        candidates(world, caster_oid)
-            .into_iter()
-            .filter(|&c| c != caster_oid),
-    );
-    for candidate in pool {
-        if limit > 0 && affected >= limit {
-            break;
+    if !is_point_blank && target_oid != caster_oid {
+        out.push(target_oid);
+    }
+    let mut npcs_hit = 0;
+    for candidate in candidates(world, caster_oid) {
+        if candidate == caster_oid || out.first() == Some(&candidate) {
+            continue;
         }
-        if is_dead(world, candidate) && (pb || !corpse_skill(skill)) {
+        let uses_a_place = uses_a_place_of_the_limit(world, candidate);
+        if uses_a_place && limit_is_full(limit, npcs_hit) {
+            continue;
+        }
+        if is_dead(world, candidate) && (is_point_blank || !corpse_skill(skill)) {
             continue;
         }
         let Some(pos) = maybe_position(world, candidate) else {
             continue;
         };
-        if candidate != caster_oid && !within(&origin, &pos, radius) {
+        let feet_z = f64::from(pos.z);
+        let is_level_with_caster =
+            feet_z <= caster_head_z && feet_z + body_height(candidate) >= caster_feet_z;
+        if !is_level_with_caster || !is_inside(&front, &pos) {
             continue;
         }
-        let xp = (pos.x - origin.x) as f64;
-        let yp = (pos.y - origin.y) as f64;
-        let xr = (origin.x as f64 + (xp * cos) - (yp * sin)) as i32;
-        let yr = (origin.y as f64 + (xp * sin) + (yp * cos)) as i32;
-        if !(xr > rect_x && xr < rect_x + length && yr > rect_y && yr < rect_y + width) {
-            continue;
-        }
-        if (pb || candidate != target_oid)
-            && !passes_affect_object(world, caster_oid, candidate, skill.affect_object)
-        {
-            continue;
-        }
-        if !can_see_from(world, (origin.x, origin.y, origin.z), candidate)
-        {
+        if !passes_affect_object(world, caster_oid, candidate, skill.affect_object) {
             continue;
         }
         out.push(candidate);
-        affected += 1;
+        npcs_hit += i32::from(uses_a_place);
     }
     out
 }
@@ -829,7 +796,7 @@ fn sweep_square(
 /// The epicenter target is never affected: the world sweep skips its own
 /// origin object, and the 2D inner-radius test would drop it anyway — that is
 /// the donut hole. No corpse exemption, no affect-object bypass for anyone,
-/// and LOS is measured from the **target** (like RANGE).
+/// and no line-of-sight test.
 fn sweep_ring(
     world: &World,
     caster_oid: i32,
@@ -844,13 +811,14 @@ fn sweep_ring(
     let start_range = skill.fan_range[2];
 
     let mut out = Vec::new();
-    let mut affected = 0;
+    let mut npcs_hit = 0;
     for candidate in candidates(world, target_oid) {
         if candidate == target_oid {
             continue; // Java's sweep skips its origin object.
         }
-        if limit > 0 && affected >= limit {
-            break;
+        let uses_a_place = uses_a_place_of_the_limit(world, candidate);
+        if uses_a_place && limit_is_full(limit, npcs_hit) {
+            continue;
         }
         if is_dead(world, candidate) {
             continue;
@@ -868,12 +836,8 @@ fn sweep_ring(
         if !passes_affect_object(world, caster_oid, candidate, skill.affect_object) {
             continue;
         }
-        if !can_see_from(world, (centre.x, centre.y, centre.z), candidate)
-        {
-            continue;
-        }
         out.push(candidate);
-        affected += 1;
+        npcs_hit += i32::from(uses_a_place);
     }
     out
 }
@@ -914,6 +878,34 @@ fn candidates(world: &World, centre_oid: i32) -> Vec<i32> {
             .is_some_and(|r| regions_adjacent(region, r.0))
     }));
     out
+}
+
+/// Whether hitting this creature fills one of the places of an area skill's
+/// limit. On official C4 only NPCs do: players and their summons are always
+/// hit, so a limit of 10 still lets an area skill hit 25 enemy players.
+fn uses_a_place_of_the_limit(world: &World, oid: i32) -> bool {
+    !crate::game_loop::helpers::is_playable(world, oid)
+}
+
+/// Whether an area skill may take no more NPCs. As on official C4 the sweep
+/// takes one fewer than its limit, and the main target is not counted: with a
+/// limit of 5 it hits the main target and 4 others.
+fn limit_is_full(limit: i32, npcs_hit: i32) -> bool {
+    limit > 0 && npcs_hit + 1 >= limit
+}
+
+/// Whether a skill is meant for corpses, so that a target dying before the hit
+/// does not take it out of the affected set.
+pub(crate) fn affects_the_dead(skill: &Skill) -> bool {
+    corpse_skill(skill)
+        || skill.affect_object == AffectObject::DeadNpcBody
+        || matches!(
+            skill.affect_scope,
+            AffectScope::DeadPledge
+                | AffectScope::DeadParty
+                | AffectScope::DeadUnion
+                | AffectScope::DeadPartyPledge
+        )
 }
 
 /// Java's dead-target exemption: only the corpse target types (`NPC_BODY`,

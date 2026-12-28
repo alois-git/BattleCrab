@@ -90,6 +90,11 @@ pub struct CastState {
     /// Java `canAbortCast()`: a cast can only be aborted before `launchSkill`
     /// resolves its targets.
     pub launched: bool,
+    /// Everyone the skill hits, chosen at the launch. A creature that walks
+    /// into or out of the area between the launch and the hit changes nothing.
+    pub affected: Vec<i32>,
+    /// The caster starts attacking the target when the cast ends.
+    pub attacks_after: bool,
     /// `SkillCaster._cancelTime`/`_coolTime` (ms), fixed at cast start so a
     /// mid-cast stat change can't shift the already-announced timing.
     pub cancel_ms: i32,

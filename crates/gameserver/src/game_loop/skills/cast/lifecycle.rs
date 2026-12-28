@@ -116,6 +116,19 @@ pub(crate) fn handle_skill_launch(world: &mut World, player_object_id: i32, cast
         super::fly::handle_skill_fly(world, player_object_id, cast.target_object_id, &skill, fly);
     }
 
+    // Who gets hit is decided here, at the launch, as on official C4: the
+    // client plays the impact on this list and the hit uses it unchanged.
+    let affected = crate::game_loop::skills::affect::targets_affected(
+        world,
+        player_object_id,
+        cast.target_object_id,
+        &skill,
+    );
+    let shown_targets = if affected.is_empty() {
+        std::slice::from_ref(&cast.target_object_id)
+    } else {
+        &affected[..]
+    };
     broadcast::broadcast_including_self(
         world,
         player_object_id,
@@ -123,7 +136,7 @@ pub(crate) fn handle_skill_launch(world: &mut World, player_object_id: i32, cast
             player_object_id,
             skill.id,
             skill.level,
-            &[cast.target_object_id],
+            shown_targets,
         ),
     );
 
@@ -132,6 +145,7 @@ pub(crate) fn handle_skill_launch(world: &mut World, player_object_id: i32, cast
         .get_component_mut::<Casting>(&player_object_id)
     {
         c.0.launched = true;
+        c.0.affected = affected;
     }
     world.scheduler.schedule(
         world.tick + ms_to_ticks(cast.cancel_ms),
@@ -206,20 +220,19 @@ pub(crate) fn handle_skill_finish(world: &mut World, player_object_id: i32, cast
         crate::game_loop::party::notify_party_vitals(world, player_object_id);
     }
 
-    // `Skill.forEachTargetAffected` — expand the primary target through the
-    // skill's affect scope, then run `callSkill` per affected creature. A
-    // single-target skill resolves to exactly the primary target, so this is
-    // the old path with one extra element in the loop.
-    let affected = if target_state(world, cast.target_object_id).is_some() {
-        crate::game_loop::skills::affect::targets_affected(
-            world,
-            player_object_id,
-            cast.target_object_id,
-            &skill,
-        )
-    } else {
-        Vec::new()
-    };
+    // The creatures chosen at the launch, minus those that died since (unless
+    // the skill is for corpses). The main target stays in: each effect decides
+    // what it does to a dead one.
+    let hits_the_dead = crate::game_loop::skills::affect::affects_the_dead(&skill);
+    let affected: Vec<i32> = cast
+        .affected
+        .iter()
+        .copied()
+        .filter(|&oid| target_state(world, oid).is_some())
+        .filter(|&oid| {
+            hits_the_dead || oid == cast.target_object_id || !helpers::is_dead(world, oid)
+        })
+        .collect();
     // `Npc.onSkillSee` witnesses. Java scans **every NPC within 1000 units of
     // the caster** (`forEachVisibleObjectInRange(player, Npc.class, 1000, …)`),
     // not just the skill's targets — a mob can react to a spell aimed at

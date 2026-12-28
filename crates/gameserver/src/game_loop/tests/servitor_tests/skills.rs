@@ -676,26 +676,27 @@ fn a_servitor_can_be_feared() {
 
 // --- Pet evolution / exchange / restore (PetManager + Evolve) --------------
 
-/// A buff the owner receives is re-applied to their servitor by
-/// `Skill.applyEffects`' sharing branch. Every clause below is Java's.
-const SHARED_BUFF: i32 = 9501;
+const CHANT: i32 = 9501;
 
-const PRIVATE_BUFF: i32 = 9502;
-
-const SHARED_DEBUFF: i32 = 9503;
-
-fn sharing_skill(id: i32, shared: bool, is_debuff: bool) -> Skill {
-    Skill {
-        id,
+/// A buff for the whole party, or one aimed at a target.
+fn learn_buff(world: &mut World, target_type: TargetType, affect_scope: AffectScope) {
+    let buff = Skill {
+        id: CHANT,
         level: 1,
-        name: format!("Share {id}"),
+        operate_type: model::skill::target::OperateType::Active,
+        target_type,
+        affect_scope,
+        affect_range: 1000,
+        cast_range: if target_type == TargetType::Self_ {
+            -1
+        } else {
+            600
+        },
         is_continuous: true,
         abnormal_time: 3600,
         abnormal_level: 1,
-        abnormal_type: format!("SHARE_{id}"),
-        shared_with_summon: shared,
-        is_debuff,
-        // A stat pump so the buff is a real continuous entry, not a bare flag.
+        abnormal_type: "CHANT".into(),
+        effect_point: 100,
         effects: vec![SkillEffect::StatModifier(
             model::skill::effects::StatModifierEffect {
                 stat: Stat::PhysicalAttack,
@@ -709,161 +710,40 @@ fn sharing_skill(id: i32, shared: bool, is_debuff: bool) -> Skill {
             },
         )],
         ..Default::default()
+    };
+    learn_skill(world, OWNER, &buff);
+}
+
+/// As on official C4 a buff on the owner alone stays with the owner. CT_0 copies
+/// it to the servitor.
+#[test]
+fn a_buff_on_the_owner_is_not_shared_with_their_servitor() {
+    let (mut world, _db, _l) = servitor_world();
+    let _rx = ingame_caster(&mut world, CID, OWNER, 0, 0);
+    let servitor = summon_servitor(&mut world, OWNER, PANTHER, 283, 1200, 0, 0).unwrap();
+    learn_buff(&mut world, TargetType::Self_, AffectScope::Single);
+    handle_request_magic_skill_use(&mut world, CID, &magic_skill_use_body(CHANT, false));
+    advance_ticks(&mut world, 20);
+    assert_eq!(live_buffs(&world, OWNER), vec![CHANT]);
+    assert!(live_buffs(&world, servitor).is_empty());
+}
+
+/// As on official C4 a party buff reaches the servitor and the pet of every
+/// member in range.
+#[test]
+fn a_party_buff_reaches_the_summons_of_the_members() {
+    let (mut world, _db, _l) = servitor_world();
+    let _rx = ingame_caster(&mut world, CID, OWNER, 0, 0);
+    let _mate_rx = ingame_caster(&mut world, 2, 4301, 50, 0);
+    make_party(&mut world, &[OWNER, 4301], LootRule::FindersKeepers);
+    let own = summon_servitor(&mut world, OWNER, PANTHER, 283, 1200, 0, 0).unwrap();
+    let of_the_mate = summon_servitor(&mut world, 4301, PANTHER, 283, 1200, 0, 0).unwrap();
+    learn_buff(&mut world, TargetType::Self_, AffectScope::Party);
+    handle_request_magic_skill_use(&mut world, CID, &magic_skill_use_body(CHANT, false));
+    advance_ticks(&mut world, 20);
+    for oid in [OWNER, 4301, own, of_the_mate] {
+        assert_eq!(live_buffs(&world, oid), vec![CHANT], "{oid}");
     }
-}
-
-fn sharing_world() -> (World, db::CmdRx, UnboundedReceiver<LoginLinkCommand>) {
-    let (mut world, db, l) = servitor_world();
-    for (id, shared, debuff) in [
-        (SHARED_BUFF, true, false),
-        (PRIVATE_BUFF, false, false),
-        (SHARED_DEBUFF, true, true),
-    ] {
-        world
-            .data
-            .skill_data
-            .insert_for_test(sharing_skill(id, shared, debuff));
-    }
-    (world, db, l)
-}
-
-fn land_on(world: &mut World, skill_id: i32, target: i32) {
-    let skill = skill_by_id(world, skill_id, 1).unwrap();
-    effects::apply_skill_effects(world, target, target, &skill);
-}
-
-/// The headline: buffing yourself also buffs your servitor. Without this every
-/// summoner's pet fought permanently unbuffed.
-#[test]
-fn a_buff_on_the_owner_is_shared_with_their_servitor() {
-    let (mut world, _db, _l) = sharing_world();
-    let _rx = ingame_caster(&mut world, CID, OWNER, 0, 0);
-    let servitor = summon_servitor(&mut world, OWNER, PANTHER, 283, 1200, 0, 0).unwrap();
-
-    land_on(&mut world, SHARED_BUFF, OWNER);
-
-    assert_eq!(
-        live_buffs(&world, OWNER),
-        vec![SHARED_BUFF],
-        "owner keeps it"
-    );
-    assert_eq!(
-        live_buffs(&world, servitor),
-        vec![SHARED_BUFF],
-        "and the servitor receives the same buff"
-    );
-}
-
-/// `<isSharedWithSummon>false</isSharedWithSummon>` stops at the player. Only
-/// three skills in the datapack declare the tag, which is exactly why the
-/// parser's default must be `true` — see the sibling test below.
-#[test]
-fn a_non_shared_buff_stops_at_the_owner() {
-    let (mut world, _db, _l) = sharing_world();
-    let _rx = ingame_caster(&mut world, CID, OWNER, 0, 0);
-    let servitor = summon_servitor(&mut world, OWNER, PANTHER, 283, 1200, 0, 0).unwrap();
-
-    land_on(&mut world, PRIVATE_BUFF, OWNER);
-
-    assert_eq!(live_buffs(&world, OWNER), vec![PRIVATE_BUFF]);
-    assert!(
-        live_buffs(&world, servitor).is_empty(),
-        "a non-shared buff must not reach the servitor"
-    );
-}
-
-/// Java's guard is `!_isDebuff`: sharing is a *favour*, so a debuff landing on
-/// the owner must not be copied onto their summon as a second victim.
-#[test]
-fn a_debuff_on_the_owner_is_never_shared() {
-    let (mut world, _db, _l) = sharing_world();
-    let _rx = ingame_caster(&mut world, CID, OWNER, 0, 0);
-    let servitor = summon_servitor(&mut world, OWNER, PANTHER, 283, 1200, 0, 0).unwrap();
-
-    land_on(&mut world, SHARED_DEBUFF, OWNER);
-
-    assert_eq!(live_buffs(&world, OWNER), vec![SHARED_DEBUFF]);
-    assert!(
-        live_buffs(&world, servitor).is_empty(),
-        "a debuff is not shared even when the skill is flagged shared"
-    );
-}
-
-/// **A pet is not a servitor.** Java shares through `getServitors()`, and `_pet`
-/// is a separate field, so a wolf receives nothing. Easy to get wrong here
-/// because this port hangs `ServitorOf` on pets too.
-#[test]
-fn a_pet_does_not_receive_shared_buffs() {
-    let (mut world, _db, _l) = sharing_world();
-    let _rx = ingame_caster(&mut world, CID, OWNER, 0, 0);
-    let collar = give_collar(&mut world);
-    park_collar(&mut world, collar);
-    let pet = summon_pet(&mut world, OWNER).expect("summoned");
-
-    land_on(&mut world, SHARED_BUFF, OWNER);
-
-    assert_eq!(live_buffs(&world, OWNER), vec![SHARED_BUFF]);
-    assert!(
-        live_buffs(&world, pet).is_empty(),
-        "Java reads getServitors(), which excludes the pet"
-    );
-}
-
-/// Sharing follows a buff that *landed*: the servitor is not a second roll of
-/// the dice, and the chain stops at one hop (the servitor is not a player, so
-/// it shares nothing onward).
-#[test]
-fn sharing_does_not_recurse_past_the_servitor() {
-    let (mut world, _db, _l) = sharing_world();
-    let _rx = ingame_caster(&mut world, CID, OWNER, 0, 0);
-    let servitor = summon_servitor(&mut world, OWNER, PANTHER, 283, 1200, 0, 0).unwrap();
-
-    // Cast straight at the servitor: it is not a player, so nothing is shared
-    // back to the owner.
-    land_on(&mut world, SHARED_BUFF, servitor);
-
-    assert_eq!(live_buffs(&world, servitor), vec![SHARED_BUFF]);
-    assert!(
-        live_buffs(&world, OWNER).is_empty(),
-        "sharing runs owner → servitor only, never the reverse"
-    );
-}
-
-/// The parser default, against the **real datapack** rather than a fixture.
-///
-/// `isSharedWithSummon` defaults to `true` in Java and is declared on a handful
-/// of skills, so a `false`-defaulting parse would look perfectly healthy in a
-/// unit test while silently switching sharing off for every buff in the game.
-/// Prophecy of Might declares nothing and must come back shared.
-///
-/// On Classic skill 1557 was the counter-case: **Servitor Share** copies the
-/// owner's stats onto the summon itself, so re-sharing it would double-apply.
-/// CT_0 has neither the skill nor any `<isSharedWithSummon>` declaration.
-#[test]
-fn the_real_datapack_defaults_to_shared() {
-    let skills = dist::skills();
-
-    let prophecy = skills
-        .get(1352, 1)
-        .expect("Prophecy of Might is on this dist");
-    assert!(
-        prophecy.shared_with_summon,
-        "a skill that declares no <isSharedWithSummon> defaults to shared"
-    );
-
-    // The Servitor Share 1557 counter-case is Classic-only: CT_0 has no skill
-    // 1557 and no skill declares `<isSharedWithSummon>`, so every CT_0 skill
-    // takes `Skill.java`'s `true` default — check that holds across the dist.
-    let mut checked = 0;
-    for id in 1..10_000 {
-        for level in 1..=100 {
-            if let Some(s) = skills.get(id, level) {
-                assert!(s.shared_with_summon, "skill {id} level {level} opts out");
-                checked += 1;
-            }
-        }
-    }
-    assert!(checked > 10_000, "walked the whole dist, got {checked}");
 }
 
 // ---------------------------------------------------------------------------
