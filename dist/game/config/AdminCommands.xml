@@ -124,7 +124,6 @@
 	<admin command="current_player" description="Opens information character panel." accessLevel="30" />
 	<admin command="nokarma" description="Remove karma from target player." accessLevel="100" />
 	<admin command="setkarma" description="Add karma to player." accessLevel="100" />
-	<admin command="setfame" description="Add fame to player." accessLevel="100" />
 	<admin command="character_list" description="Opens character list." accessLevel="30" />
 	<admin command="character_info" description="Opens character information panel." accessLevel="30" />
 	<admin command="show_characters" description="Opens character list on specific page." accessLevel="30" />

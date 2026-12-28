@@ -306,3 +306,53 @@ fn territory_status_names_the_lord_of_an_owned_castle() {
         assert!(!html.contains(token), "{token} is still unfilled: {html}");
     }
 }
+
+#[test]
+fn the_adventurer_guildsman_opens_the_quest_list() {
+    for (npc_type, opens_the_list) in [("Adventurer", true), ("Merchant", false)] {
+        let (mut world, _db_rx, mut rx) = shop_world(GALLADUCCI_ID);
+        let mut template = crate::data::npc_data::default_template(GALLADUCCI_ID);
+        template.type_name = npc_type.into();
+        world.data.npc_data.insert_for_test(template);
+        bypass_from_open_page(&mut world, 1, &format!("npc_{NPC_OID}_questlist"));
+        let is_open = drain(&mut rx)
+            .iter()
+            .any(|p| is_ex(p, server_packets::opcodes::EX_QUEST_INFO));
+        assert_eq!(is_open, opens_the_list, "{npc_type}");
+    }
+}
+
+/// The merchant's page follows the player's level, and its link opens the shop.
+#[test]
+fn the_shadow_weapon_button_leads_to_the_shop_of_the_players_level() {
+    const GRAHAM: i32 = 30084;
+    for (level, expected_list) in [
+        (39, None),
+        (40, Some(319463001)),
+        (45, Some(319463001)),
+        (46, Some(319463002)),
+        (51, Some(319463002)),
+        (52, Some(319463003)),
+    ] {
+        let (mut world, _db_rx, mut rx) = shop_world(GRAHAM);
+        set_level(&mut world, PLAYER_OID, level);
+        drain(&mut rx);
+        bypass_from_open_page(&mut world, 1, &format!("npc_{NPC_OID}_BuyShadowItem"));
+        let page = drain(&mut rx)
+            .iter()
+            .find_map(|p| decode_npc_html(p))
+            .expect("a page");
+        let link = page
+            .split("bypass -h ")
+            .nth(1)
+            .and_then(|rest| rest.split('"').next());
+        assert_eq!(link.is_some(), expected_list.is_some(), "level {level}");
+        if let Some(link) = link {
+            let mut body = PacketWriter::new();
+            body.write_string(link);
+            let packet = [vec![cop::REQUEST_BYPASS_TO_SERVER], body.into_bytes()].concat();
+            on_packet(&mut world, 1, packet);
+        }
+        assert_eq!(opened_list(&drain(&mut rx)), expected_list, "level {level}");
+    }
+}

@@ -449,3 +449,83 @@ fn the_category_gate_reads_the_players_class_id() {
     items::handle_use_item(&mut world, CID, &use_item_body(ITEM_OID));
     assert!(is_equipped(&world, ITEM_OID));
 }
+
+const NOBLESSE_TIARA: i32 = 7694;
+const CLAN_OATH_HELM: i32 = 7850;
+const CLAN_OATH_ARMOR: i32 = 7851;
+const MANA_DRUG: i32 = 726;
+
+fn world_with_real_item(item_id: i32) -> (World, UnboundedReceiver<bytes::Bytes>, db::CmdRx) {
+    let (mut world, db, _link) = cast_test_world();
+    world.data.item_data = dist::items_owned();
+    world.data.skill_data = dist::skills_owned();
+    let mut rx = ingame_caster(&mut world, CID, PLAYER, 0, 0);
+    give_item(&mut world, PLAYER, ITEM_OID, item_id, 1);
+    drain(&mut rx);
+    (world, rx, db)
+}
+
+fn meets_conditions(world: &World, item_id: i32) -> bool {
+    let template = world.data.item_data.get(item_id).unwrap();
+    items::check_condition(world, PLAYER, template, true)
+}
+
+#[test]
+fn only_a_noble_can_wear_the_noblesse_tiara() {
+    let (mut world, mut rx, _db) = world_with_real_item(NOBLESSE_TIARA);
+    items::handle_use_item(&mut world, CID, &use_item_body(ITEM_OID));
+    assert!(!is_equipped(&world, ITEM_OID));
+    assert!(has_sm(&drain(&mut rx), 1518));
+
+    set_player(&mut world, |p| p.is_noble = true);
+    items::handle_use_item(&mut world, CID, &use_item_body(ITEM_OID));
+    assert!(is_equipped(&world, ITEM_OID));
+}
+
+#[test]
+fn clan_oath_armor_is_for_academy_members_and_stays_on_afterwards() {
+    for item_id in [CLAN_OATH_HELM, CLAN_OATH_ARMOR] {
+        let (mut world, mut rx, _db) = world_with_real_item(item_id);
+        items::handle_use_item(&mut world, CID, &use_item_body(ITEM_OID));
+        assert!(!is_equipped(&world, ITEM_OID));
+        assert!(has_sm(&drain(&mut rx), 1764));
+
+        set_player(&mut world, |p| p.lvl_joined_academy = 10);
+        items::handle_use_item(&mut world, CID, &use_item_body(ITEM_OID));
+        assert!(is_equipped(&world, ITEM_OID));
+
+        set_player(&mut world, |p| p.lvl_joined_academy = 0);
+        assert!(meets_conditions(&world, item_id), "worn, so it stays on");
+        items::handle_use_item(&mut world, CID, &use_item_body(ITEM_OID));
+        assert!(!is_equipped(&world, ITEM_OID));
+        assert!(!meets_conditions(&world, item_id), "cannot go back on");
+    }
+}
+
+#[test]
+fn a_flagged_player_cannot_drink_a_mana_drug() {
+    let (mut world, mut rx, _db) = world_with_real_item(MANA_DRUG);
+    let set_pvp_flag = |world: &mut World, flag: u8| {
+        world.objects.add_components(
+            &PLAYER,
+            crate::model::components::combat::PvpState {
+                flag,
+                ..Default::default()
+            },
+        );
+    };
+    set_pvp_flag(&mut world, 1);
+    items::handle_use_item(&mut world, CID, &use_item_body(ITEM_OID));
+    assert!(has_sm(&drain(&mut rx), 113));
+    let owned = |world: &World| {
+        world
+            .objects
+            .get_component::<Inventory>(&PLAYER)
+            .unwrap()
+            .count_of(MANA_DRUG)
+    };
+    assert_eq!(owned(&world), 1, "not used up");
+
+    set_pvp_flag(&mut world, 0);
+    assert!(meets_conditions(&world, MANA_DRUG));
+}

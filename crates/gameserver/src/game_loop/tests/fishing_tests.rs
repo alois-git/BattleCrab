@@ -561,3 +561,48 @@ fn lengths_print_like_java_doubles() {
     assert_eq!(championship::java_double(75.0), "75.0");
     assert_eq!(championship::java_double(75.123), "75.123");
 }
+
+#[test]
+fn a_green_fishermans_potion_lowers_the_level_of_the_fish() {
+    const GREEN_POTION: i32 = 8193;
+    const POTION_OID: i32 = 9005;
+    const POTION_SKILL: i32 = 2274;
+    const EXPERTISE_LEVEL: i32 = 5;
+    // The green potion's power.
+    const GREEN_FISH_LEVEL: i32 = 2;
+
+    let caught_level = |drinks_potion: bool| {
+        let (mut world, _rx, _db) = fishing_world(20);
+        world
+            .objects
+            .get_component_mut::<SkillBook>(&PLAYER)
+            .unwrap()
+            .0
+            .insert(fishing::FISHING_EXPERTISE_SKILL_ID, EXPERTISE_LEVEL);
+        if drinks_potion {
+            give_item(&mut world, PLAYER, POTION_OID, GREEN_POTION, 1);
+            on_packet(&mut world, CID, use_item_packet(POTION_OID));
+            advance_world(&mut world, 30);
+            let has_potion_buff = world
+                .objects
+                .get_component::<Buffs>(&PLAYER)
+                .is_some_and(|buffs| buffs.0.iter().any(|b| b.skill_id == POTION_SKILL));
+            assert!(has_potion_buff);
+            let potions_left = world
+                .objects
+                .get_component::<Inventory>(&PLAYER)
+                .unwrap()
+                .count_of(GREEN_POTION);
+            assert_eq!(potions_left, 0);
+        }
+        cast(&mut world);
+        world
+            .objects
+            .get_component::<fishing::FishingSession>(&PLAYER)
+            .unwrap()
+            .fish
+            .fish_level
+    };
+    assert_eq!(caught_level(false), EXPERTISE_LEVEL);
+    assert_eq!(caught_level(true), GREEN_FISH_LEVEL);
+}

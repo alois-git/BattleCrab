@@ -132,6 +132,7 @@ pub struct RangedReload {
 pub struct ChargedShots {
     pub soulshot: bool,
     pub spiritshot: bool,
+    pub blessed_spiritshot: bool,
 }
 
 /// Java `Creature.setLethalable(false)` — this NPC cannot be finished by a

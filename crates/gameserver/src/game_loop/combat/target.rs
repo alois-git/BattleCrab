@@ -158,7 +158,7 @@ fn cursed_weapon_blocks_attack(world: &World, attacker: i32, target: i32) -> boo
 /// Java's `player.getTarget() == this` — the test that turns the *second*
 /// click on an already-selected object into the interaction (open the store,
 /// talk to the NPC, engage the door) rather than another select.
-fn is_targeting(world: &World, object_id: i32, other_object_id: i32) -> bool {
+pub(crate) fn is_targeting(world: &World, object_id: i32, other_object_id: i32) -> bool {
     current(world, object_id) == Some(other_object_id)
 }
 
@@ -407,6 +407,17 @@ pub(crate) fn handle_action(world: &mut World, client_id: u32, body: &[u8]) {
         } else {
             set_target(world, client_id, object_id, Some(pkt.object_id));
         }
+    } else if world
+        .objects
+        .has_component::<model::static_object::StaticObj>(&pkt.object_id)
+    {
+        crate::game_loop::space::static_objects::click_static_object(
+            world,
+            client_id,
+            object_id,
+            pkt.object_id,
+            shift,
+        );
     }
     helpers::send_action_failed(world, client_id);
 }
@@ -509,6 +520,25 @@ fn target_info(world: &World, viewer_level: i32, target_id: i32) -> Option<Targe
             z: pos.z,
             max_hp,
             cur_hp: door.current_hp,
+            color: 0,
+            is_npc: true,
+            heading: pos.heading,
+            x: pos.x,
+            y: pos.y,
+        });
+    }
+    if world
+        .objects
+        .has_component::<model::static_object::StaticObj>(&target_id)
+    {
+        // A town map, throne or signboard has no HP and never moves.
+        let pos = world
+            .objects
+            .get_component::<components::space::Position>(&target_id)?;
+        return Some(TargetInfo {
+            z: pos.z,
+            max_hp: 0,
+            cur_hp: 0,
             color: 0,
             is_npc: true,
             heading: pos.heading,
@@ -848,6 +878,23 @@ pub(crate) fn show_chat_window(world: &mut World, client_id: u32, npc_object_id:
     send_npc_html(world, client_id, npc_object_id, &html);
 }
 
+/// The folder of `data/html/` that holds the pages of this NPC type. `None`
+/// for the types that use `default/`.
+pub(crate) fn own_html_folder(npc_type: &str) -> Option<&'static str> {
+    match npc_type {
+        "Merchant" => Some("merchant"),
+        "Fisherman" => Some("fisherman"),
+        "Teleporter" | "DungeonGatekeeper" => Some("teleporter"),
+        "Warehouse" => Some("warehouse"),
+        "Guard" => Some("guard"),
+        "PetManager" => Some("petmanager"),
+        "Trainer" => Some("trainer"),
+        "Adventurer" => Some("adventurer_guildsman"),
+        t if t.starts_with("VillageMaster") => Some("villagemaster"),
+        _ => None,
+    }
+}
+
 /// `getHtmlPath` across the instance classes this slice can meet: each
 /// subclass roots its dialogs in its own `data/html/<dir>/` (no fallback —
 /// Java shows the "text is missing" stub); plain `Folk`/`Npc` use
@@ -868,19 +915,9 @@ fn load_chat_window_html(
     } else {
         format!("{npc_id}-{value}")
     };
-    let dir = match type_name {
-        "Merchant" => Some("merchant"),
-        "Fisherman" => Some("fisherman"),
-        "Teleporter" | "DungeonGatekeeper" => Some("teleporter"),
-        "Warehouse" => Some("warehouse"),
-        "Guard" => Some("guard"),
-        "PetManager" => Some("petmanager"),
-        t if t.starts_with("VillageMaster") => Some("villagemaster"),
-        _ => None,
-    };
     let read = |p: String| crate::data::htm_cache::read_htm_for_client(world, client_id, p);
-    match dir {
-        Some(dir) => read(format!("{root}data/html/{dir}/{pom}.htm")),
+    match own_html_folder(type_name) {
+        Some(folder) => read(format!("{root}data/html/{folder}/{pom}.htm")),
         None => read(format!("{root}data/html/default/{pom}.htm"))
             .or_else(|| read(format!("{root}data/html/npcdefault.htm"))),
     }

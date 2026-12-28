@@ -69,7 +69,6 @@ async fn user_info_test() {
         wants_peace: 0,
         pc_cafe_seq: 0,
         prime_points: 0,
-        fame: 0,
         // The golden packet below was captured with recom-left/have = 0.
         rec_have: 0,
         rec_left: 0,

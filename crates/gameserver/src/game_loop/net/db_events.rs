@@ -32,6 +32,18 @@ pub(crate) fn handle_db_event(world: &mut World, event: DbEvent) {
             };
             send_to_client(world, client_id, body);
         }
+        DbEvent::PetNameChecked {
+            client_id,
+            collar_object_id,
+            name,
+            is_taken,
+        } => crate::game_loop::servitor::on_pet_name_checked(
+            world,
+            client_id,
+            collar_object_id,
+            name,
+            is_taken,
+        ),
         DbEvent::CharCount {
             account,
             count,

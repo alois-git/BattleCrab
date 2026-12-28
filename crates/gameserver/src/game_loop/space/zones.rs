@@ -50,7 +50,6 @@ pub(crate) fn revalidate_zone(world: &mut World, object_id: i32, force: bool) {
     }
 
     let new_mask = current_zone_mask(world, object_id, (pos.x, pos.y, pos.z));
-    let siege_bit = ZoneKind::Siege.bit();
 
     // Compass indicator (`Player.revalidateZone`'s tail): peace icon vs
     // general, only pushed when the code changes. Siege/PvP/altered codes
@@ -77,17 +76,6 @@ pub(crate) fn revalidate_zone(world: &mut World, object_id: i32, force: bool) {
             object_id,
             server_packets::ex_set_compass_zone_code(compass),
         );
-    }
-
-    // `SiegeZone.onEnter` → `startFameTask` for a registered participant. The
-    // exit half is not here: the task checks `is_in_siege` when it fires and
-    // stops re-arming itself, which also covers the cases that are not a zone
-    // exit at all — the siege ending, or the clan unregistering under them.
-    if (old_mask ^ new_mask) & siege_bit != 0
-        && new_mask & siege_bit != 0
-        && crate::game_loop::combat::pvp::is_in_siege(world, object_id)
-    {
-        crate::game_loop::siege::arm_fame_task(world, object_id);
     }
 
     // WaterZone.onEnter/onExit: flip the swim-speed branch and let everyone

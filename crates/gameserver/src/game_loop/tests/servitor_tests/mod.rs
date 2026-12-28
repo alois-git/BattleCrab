@@ -9,6 +9,7 @@ mod death;
 mod equipment;
 mod feeding;
 mod persistence;
+mod pet_name;
 mod pet_summon;
 mod progression;
 mod pvp;
@@ -179,7 +180,7 @@ fn add_wolf_level_2(world: &mut World) {
 fn saved_row(collar_oid: i32, level: i32, exp: i64, fed: i32, cur_hp: f64) -> db::PetRow {
     db::PetRow {
         collar_object_id: collar_oid,
-        name: "Wolf".into(),
+        name: String::new(),
         level,
         cur_hp,
         cur_mp: 10.0,

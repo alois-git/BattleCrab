@@ -499,6 +499,19 @@ pub enum SkillEffect {
     Confuse {
         chance: i32,
     },
+    /// CT_0 `ChangeFishingMastery.java`: the buff of a Fisherman's Potion (2274).
+    /// Fishing reads the buff itself to choose the level of the fish.
+    ChangeFishingMastery,
+    /// CT_0 `Debuff.java`: a debuff whose only effect is to be there, with its
+    /// icon and its look (Curse of Lake Ghost, Gaze of Watcher).
+    Debuff,
+    /// CT_0 `ClanGate.java`: once the caster's gate is open, the other online
+    /// clan members are told.
+    ClanGate,
+    /// CT_0 `StaticDamage.java`: always takes exactly `power` HP.
+    StaticDamage {
+        power: f64,
+    },
     /// CT_0 `Distrust.java` — Curse Discord (1163): once the debuff lands, a
     /// monster turns on another random monster within 1100 for the buff's
     /// life (CT_0 `DistrustAI`), and goes back to its own AI when it ends.

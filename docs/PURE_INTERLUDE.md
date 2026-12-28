@@ -41,7 +41,7 @@ independently from the XML (comments stripped) and CT_0's Java loader.
 | ArmorSetData | `stats/armorsets/*` | 51 sets | CT_0 slot format |
 | NpcData | `stats/npcs/**` | 6543 templates | absent `isAggressive` on a monster = aggressive (CT_0 default) |
 | ItemData | `stats/items/*` | | `<conditions>` (CT_0) read like `<cond>`; `critRate`; CT_0 scroll types |
-| ItemConditions | `<conditions>` | 495 of 501 blocks | `academy`, `isNoble`, `isPvpFlagged` attributes not ported |
+| ItemConditions | `<conditions>` | 501 blocks | |
 | DoorData | `DoorData.xml` | 547 | |
 | ZoneData | `zones/*` | 1178 | `BossZone` read as an id-addressable script zone |
 | SpawnData | `spawns/**` | 19252 lines | 12 CT_0 NPC types made spawnable (was 519 skipped lines) |
@@ -100,6 +100,10 @@ The CT_0 handlers that used to be on that list are ported
 | `CpDamPercent` | effect | 320, 342 | % of current CP; breaks fake death and casts |
 | `Distrust` | effect | 1163 | `DistrustTarget`: the monster attacks a random monster within 1100 until the debuff ends |
 | `MpByLevel` | effect | 42 (enchant route) | flat MP restore on the caster |
+| `ChangeFishingMastery` | effect | 2274 (Fisherman's Potions) | the buff itself: fishing caps the fish level with it |
+| `Debuff` | effect | 4382, 4547, 5145 | only makes the debuff land and show |
+| `ClanGate` | effect | 3632 | message 1923 to the other online clan members |
+| `StaticDamage` | effect | 3260, 3262 | takes exactly `power` HP |
 | `RunAway` | effect | 405, 450, 1381, 1400 | `power`% chance of one `fearAction` flight |
 | `StatModify/debuffVuln/PER` | effect | 1355–1357, 1363 | CT_0 reads `1 + getValue(DEBUFF_VULN, 1)/100`, so PER scales a base of 1: PER −10 is worth 0.1 %. Ported as is |
 | `StatModify/reduceDeathPenaltyBy{Raid,Mob,Pvp}` | effect | 1325, 390 | the Death Penalty chance (below) |
@@ -107,6 +111,10 @@ The CT_0 handlers that used to be on that list are ported
 | `StatModify/skillCritical` | effect | 330, 331 | `calcSkillMastery` selector: 1 = STR, 4 = INT, anything else 0 %. CT_0 writes 2 on both, so **Skill Mastery never procs in CT_0**. Ported as is |
 | `StatModify/skillCriticalProbability` | effect | 334 | `SkillMasteryRate` |
 | `StatModify/freightLimit` | effect | 1371 | parsed to nothing: in CT_0 only an owner-ful `PlayerFreight.validateCapacity` reads it, and `RequestPackageSend` builds the freight with a null owner, so the stat is dead |
+
+`Ride` has no code. Its only skills are the mounts of the custom option
+`Custom/FreeMounts.ini`, which the server does not read, and the one of the
+custom item Gold Wyvern (50000), which no shop, drop or quest gives.
 
 Found by the same census, in handlers the parser already knew:
 
@@ -192,8 +200,7 @@ missing key).
   `MaxSubclass` 5 → 3, `MaxBuffAmount` 24 → 20, `MaxDanceAmount` 16 → 12,
   `PartyXpCutoffMethod` highfive → level, `AltWeightLimit` 3 → 1, recipe
   limits 100 → 50, clan dissolve 1 → 7 days, ally re-create 1 → 10 days,
-  raid loot rights 900 s/45 → 300 s/18, fame on (`MaxPersonalFamePoints`
-  100 000, castle/fortress zone points), `MaxExpBonus`/`MaxSpBonus` 3.5,
+  raid loot rights 900 s/45 → 300 s/18, `MaxExpBonus`/`MaxSpBonus` 3.5,
   every custom feature off (champions, auto play, auto potions, premium,
   banking, sell buffs, custom community board, PvP rewards/title colours,
   boss announcements, custom mail, `.online`, noblesse master, walker
@@ -209,6 +216,14 @@ missing key).
   `Database.ini`, `Network.ini`, `Interface.ini`, `Threads.ini`). CT_0 keys
   no Rust code reads (e.g. `DynamicExpRates.xml`, `Scripts.xml`, most of
   `Siege.ini`, new Custom files such as `Wedding.ini`) ship unread.
+
+### Personal fame removed
+
+CT_0 still carries the fame system of later chronicles, switched off by
+`EnableFameSystem = False`. BattleCrab has none of it: no siege payments, no
+`//setfame`, no fame settings, no fame entry in multisell 103, and no
+`characters.fame` column (`m20261228_000002_drop_fame`). Clan reputation is a
+different system and is unchanged.
 
 ## Static database data
 
@@ -347,16 +362,16 @@ end (`Player.karma`, never negative, > 0 = PK):
   `YOUR_KARMA_HAS_BEEN_CHANGED_TO_S1`); death (`< 200 → 0`, else `-karma/4`).
 - **Death drop** (`onDieDropItem`) — karma rates for a PK past
   `MinimumPKRequiredToDrop` whoever killed them; player rates only for a
-  monster kill above level 4; siege zones: only PKs drop, at a quarter rate;
-  no drop to a cursed-weapon killer.
+  monster kill above level 4, and not for a Festival of Darkness participant;
+  siege zones: only PKs drop, at a quarter rate; no drop to a cursed-weapon
+  killer.
 - **Config** — PVP.ini mirrors CT_0 (`AwardPKKillPVPPoint`,
   `MinimumPKRequiredToDrop = 6`, CT_0 non-droppable list);
   `AltKarmaPlayerCanShop = True` (CT_0 Player.ini).
 - **Admin** — `//setkarma <n>` (refuses negatives) / `//nokarma` as CT_0
   `AdminEditChar`; `%karma%` in charinfo/charedit/petinfo pages.
 - Not ported: `FriendlyMob` aggression on karma players (5 quest NPCs), the
-  clan siege kill/death counters a siege kill moves, Java's festival-participant
-  drop exemption (no festival yet).
+  clan siege kill/death counters a siege kill moves.
 - **`checkIfPvP`** (branch `ct0-followups`) — false when either side is not a
   player (summons resolve to their owner), when the attacker has karma, or on
   a self target; else true when the target is clean and flagged.
@@ -457,6 +472,11 @@ Deliberate differences, where CT_0 has the same hole:
 - A Festival of Darkness place that a party has paid for cannot be taken by a
   second party, and the fee is refused once a festival has started. CT_0
   replaces the first party, which loses its place and its stones.
+- Harvesting follows the official C4 server (0x7d3860) in two rules: a failed
+  roll destroys the crop, and the members of the sower's party may harvest too.
+  CT_0 lets the sower try again and refuses everyone else. The party message
+  `S1_HARVESTED_S3_S2_S` also has the C4 order (name, item, count); CT_0 swaps
+  the item and the count.
 
 Brought in line with CT_0:
 
@@ -467,6 +487,14 @@ Brought in line with CT_0:
 - A clan leader keeps the siege skills after an olympiad match.
 - A trade request expires after 15 seconds (`REQUEST_TIMEOUT`); a late "yes"
   counts as a refusal.
+- Town maps, thrones and arena signboards can be clicked. A far map or signboard
+  is walked to and opens on the next click, as in CT_0.
+- Beast shots can be used by hand, and Blessed Beast Spiritshots (6647) multiply
+  the M. Atk. of the pet's spell by 4 instead of 2.
+- A pet can be named (`RequestChangePetName`). The name is saved with the pet
+  and the collar is marked (`custom_type2 = 1`). The server used to save the
+  species as the name of every pet, so the migration
+  `m20261228_000010_unnamed_pets` clears those names.
 
 A sale into a buy store that wants one item at two prices fills the line at the
 price named (CT_0 looks at the first line of the item only).

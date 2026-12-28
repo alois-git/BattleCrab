@@ -1,8 +1,7 @@
 //! The `StaticObject` world object (Java `model/actor/instance/
-//! StaticObject`) — G12's decoration slice: town map panels and castle
-//! thrones spawn at boot and render via `StaticObjectInfo`. No click
-//! behavior (the town-map dialog and throne sitting are gated on community
-//! board / castle systems).
+//! StaticObject`): town map panels, castle thrones and arena signboards. They
+//! spawn at boot and render via `StaticObjectInfo`. Clicks are handled in
+//! `game_loop::space::static_objects`.
 
 use bevy_ecs::component::Component;
 

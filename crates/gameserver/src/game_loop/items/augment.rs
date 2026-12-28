@@ -201,12 +201,9 @@ pub(crate) fn player_can_augment(world: &World, client_id: u32, player: i32) -> 
     if cursed_weapon::is_cursed(world, player) {
         return false;
     }
-    // `isEnchanting()`: an open enchant window.
-    if world
-        .objects
-        .has_component::<crate::model::components::commerce::EnchantRequest>(&player)
-        || is_processing_transaction(world, player)
-    {
+    // CT_0 also tests `isEnchanting()`, but nothing ever sets that flag, so an
+    // open enchant window does not get in the way.
+    if is_processing_transaction(world, player) {
         return false;
     }
     true

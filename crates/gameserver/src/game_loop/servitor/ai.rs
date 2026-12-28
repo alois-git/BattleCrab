@@ -319,15 +319,13 @@ pub(crate) fn summon_do_attack(world: &mut World, client_id: u32, summon_oid: i3
     force_attack_target(world, summon_oid, target_oid);
 }
 
-/// `target.isDoor() || (target instanceof SiegeFlag)`.
+/// `target.isDoor() || (target instanceof SiegeFlag)`, for the flags of castle
+/// and clan hall sieges.
 pub(crate) fn is_door_or_siege_flag(world: &World, target_oid: i32) -> bool {
     world
         .objects
         .has_component::<crate::model::door::Door>(&target_oid)
-        || world
-            .sieges
-            .values()
-            .any(|s| s.flags.iter().any(|&(_, oid)| oid == target_oid))
+        || crate::game_loop::siege::attackable_siege_flag(world, target_oid)
 }
 
 /// `summon.unSummon(player)` for either kind. A pet is stored first, so the

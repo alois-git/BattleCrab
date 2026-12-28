@@ -19,7 +19,8 @@ pub(crate) fn is_shot_charged(world: &World, caster_oid: i32, shot: ShotType) ->
         .is_some_and(|charged| match shot {
             ShotType::Soulshots => charged.soulshot,
             ShotType::Spiritshots => charged.spiritshot,
-            // Summons have no blessed or fishing shots.
+            ShotType::BlessedSpiritshots => charged.blessed_spiritshot,
+            // Summons have no fishing shots.
             _ => false,
         })
 }
@@ -44,11 +45,13 @@ pub(crate) fn spend_skill_shot(world: &mut World, caster_oid: i32, skill: &Skill
     };
     if let Some(player) = world.objects.get_component_mut::<Player>(&caster_oid) {
         player.uncharge_shot(shot);
-    } else if shot == ShotType::Soulshots {
-        servitor::uncharge_soulshot(world, caster_oid);
-    } else {
-        servitor::uncharge_spiritshot(world, caster_oid);
+        return;
     }
+    match shot {
+        ShotType::Soulshots => servitor::uncharge_soulshot(world, caster_oid),
+        ShotType::BlessedSpiritshots => servitor::uncharge_blessed_spiritshot(world, caster_oid),
+        _ => servitor::uncharge_spiritshot(world, caster_oid),
+    };
 }
 
 /// CT_0 `rechargeShots(skill.useSoulShot(), skill.useSpiritShot())`: charge

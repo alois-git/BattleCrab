@@ -673,10 +673,45 @@ fn npc_bypass(
             object_id,
             npc_object_id,
         ),
+        // `handlers/bypass/npc/QuestList.java`: the client has the quest list
+        // itself, the packet only opens it.
+        "questlist" => {
+            if crate::game_loop::npc::npc_template(world, npc_object_id)
+                .is_some_and(|t| t.type_name == "Adventurer")
+            {
+                crate::game_loop::helpers::send_to_client(
+                    world,
+                    client_id,
+                    crate::network::server_packets::ex_show_quest_info(),
+                );
+            }
+        }
+        "BuyShadowItem" => show_shadow_weapon_page(world, client_id, object_id, npc_object_id),
         // Same treatment as the top-level router's fallback: an unrecognised
         // verb is a client statement, deduped and bounded per connection.
         _ => super::dispatch::report_probe(world, client_id, super::probes::Probe::Bypass(command)),
     }
+}
+
+/// `handlers/bypass/npc/BuyShadowItem.java`: a merchant's page about the shadow
+/// weapons of the player's level, with a link to buy them.
+fn show_shadow_weapon_page(world: &World, client_id: u32, player: i32, npc_object_id: i32) {
+    if !crate::game_loop::commerce::shop::is_merchant(world, npc_object_id) {
+        return;
+    }
+    let page = match crate::game_loop::helpers::level_of(world, player).unwrap_or(0) {
+        ..40 => "shadow_item-lowlevel.htm",
+        40..46 => "shadow_item_d.htm",
+        46..52 => "shadow_item_c.htm",
+        _ => "shadow_item_b.htm",
+    };
+    let path = format!("{}data/html/common/{page}", world.data.root);
+    let Some(html) = crate::data::htm_cache::read_htm_for_client(world, client_id, path) else {
+        warn!("Missing shadow weapon page: {page}");
+        return;
+    };
+    let html = html.replace("%objectId%", &npc_object_id.to_string());
+    send_npc_html(world, client_id, npc_object_id, &html);
 }
 
 /// The `bypasshandlers/` verbs this module answers, in the spelling
@@ -716,6 +751,8 @@ fn canonical_handler_verb(verb: &str) -> Option<&'static str> {
         "SupportMagicServitor",
         "SkillList",
         "EnchantSkillList",
+        "questlist",
+        "BuyShadowItem",
     ];
     HANDLER_VERBS
         .iter()

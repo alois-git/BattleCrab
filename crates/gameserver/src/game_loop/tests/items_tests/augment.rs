@@ -641,3 +641,62 @@ fn the_augment_bypass_opens_the_make_or_cancel_window() {
         server_packets::opcodes::EX_SHOW_VARIATION_CANCEL_WINDOW
     ));
 }
+
+/// Scroll: Enchant Weapon (C-grade).
+const ENCHANT_WEAPON_C: i32 = 951;
+
+fn world_with_an_open_enchant_window() -> (World, UnboundedReceiver<bytes::Bytes>, i32, i32, i32) {
+    let (mut world, mut rx, weapon, stone, gem) = augment_world(20, 0);
+    world.data.enchant = crate::data::EnchantData::load_from(crate::data::DIST_GAME);
+    inventory::add_inventory_item(&mut world, PLAYER, ENCHANT_WEAPON_C, 1).unwrap();
+    let scroll = item_oid(&world, PLAYER, ENCHANT_WEAPON_C);
+    on_packet(&mut world, 1, use_item_packet(scroll));
+    drain(&mut rx);
+    (world, rx, weapon, stone, gem)
+}
+
+fn enchant_packet(weapon: i32) -> Vec<u8> {
+    [vec![cop::REQUEST_ENCHANT_ITEM], one_oid_body(weapon)].concat()
+}
+
+fn refine_packet(weapon: i32, stone: i32, gem: i32) -> Vec<u8> {
+    ex_packet(
+        cp::ex_opcodes::REQUEST_REFINE,
+        &refine_body(weapon, stone, gem, 20),
+    )
+}
+
+#[test]
+fn a_weapon_can_be_augmented_and_then_enchanted_with_the_scroll_used_before() {
+    let (mut world, _rx, weapon, stone, gem) = world_with_an_open_enchant_window();
+    world.force_rolls([9999, 0, 9999]);
+    on_packet(&mut world, 1, refine_packet(weapon, stone, gem));
+    assert_eq!(augmentation_of(&world, weapon), Some((7281 << 16) + 1));
+    assert_eq!(count_of(&world, LIFE_STONE_46), 0);
+    assert_eq!(count_of(&world, ENCHANT_WEAPON_C), 1, "not used yet");
+
+    world.force_rolls([0]);
+    on_packet(&mut world, 1, enchant_packet(weapon));
+    assert_eq!(enchant_level(&world, PLAYER, weapon), Some(1));
+    assert_eq!(augmentation_of(&world, weapon), Some((7281 << 16) + 1));
+    assert_eq!(count_of(&world, ENCHANT_WEAPON_C), 0);
+    assert_eq!(count_of(&world, LONGSWORD), 1);
+}
+
+#[test]
+fn a_weapon_broken_by_an_enchant_cannot_be_augmented_and_costs_nothing_more() {
+    let (mut world, _rx, weapon, stone, gem) = world_with_an_open_enchant_window();
+    world
+        .objects
+        .get_component_mut::<Inventory>(&PLAYER)
+        .unwrap()
+        .set_item_enchant(weapon, 4);
+    world.force_rolls([999_999]);
+    on_packet(&mut world, 1, enchant_packet(weapon));
+    assert_eq!(count_of(&world, LONGSWORD), 0, "the enchant broke it");
+
+    on_packet(&mut world, 1, refine_packet(weapon, stone, gem));
+    assert_eq!(count_of(&world, LONGSWORD), 0);
+    assert_eq!(count_of(&world, LIFE_STONE_46), 1);
+    assert_eq!(count_of(&world, GEMSTONE_D), 20);
+}

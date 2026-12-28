@@ -203,6 +203,9 @@ fn affected(map: &GapMap, scope: &BTreeSet<i32>) -> BTreeSet<i32> {
 /// pure-interlude, fishing port: `Fishing`, `Pumping`, `Reeling` and
 /// `StatModify/fishingExpertise` are ported (`game_loop::activities::fishing`),
 /// 10 / 4 / 9 → 6 / 0 / 5; no learnable skill loses an effect any more.
+///
+/// pure-interlude, review 3: `ChangeFishingMastery`, `Debuff`, `ClanGate` and
+/// `StaticDamage` are ported, 6 / 0 / 5 → 2 / 0 / 0.
 const EFFECTS: &[(&str, usize)] = &[];
 
 /// `<effect-scope>` names with at least one **learnable** skill behind them —
@@ -301,7 +304,7 @@ fn datapack_skill_coverage_census() {
         // (Porta 20213 / skill 4161) and the player prompt (Summon Friend
         // 1403 and its siblings) — so counting it as handled no longer
         // overstates anything. It did until 2026-08-06.
-        ("effect", &gaps.effects, EFFECTS, 6, 0, 5),
+        ("effect", &gaps.effects, EFFECTS, 2, 0, 0),
         ("effect-scope", &gaps.effect_scopes, EFFECT_SCOPES, 0, 0, 0),
         ("condition", &gaps.conditions, CONDITIONS, 0, 0, 0),
         ("targetType", &gaps.target_types, TARGET_TYPES, 0, 0, 0),

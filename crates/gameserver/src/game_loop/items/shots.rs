@@ -272,6 +272,7 @@ pub(crate) fn handle_request_auto_soul_shot(world: &mut World, client_id: u32, e
             .or_else(|| crate::game_loop::servitor::servitor_of(world, object_id))
         {
             crate::game_loop::servitor::recharge_shots(world, summon, true);
+            crate::game_loop::servitor::recharge_spiritshots(world, summon);
         }
         return;
     }

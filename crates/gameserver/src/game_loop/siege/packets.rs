@@ -35,7 +35,7 @@ fn outcome_sm(outcome: RegisterOutcome) -> Option<i16> {
     match outcome {
         ClanTooLow => Some(sm_ids::ONLY_CLANS_OF_LEVEL_4_OR_HIGHER_MAY_REGISTER_FOR_A_CASTLE_SIEGE),
         OwnerAutoRegistered => {
-            Some(sm_ids::A_CLAN_ALLY_HAS_REGISTERED_ITSELF_TO_THE_OPPONENT)
+            Some(sm_ids::THE_CLAN_THAT_OWNS_THE_CASTLE_IS_AUTOMATICALLY_REGISTERED_ON_THE_DEFENDING_SIDE)
         }
         AlreadyRegistered => Some(sm_ids::YOU_HAVE_ALREADY_REQUESTED_A_SIEGE_BATTLE),
         OwnsAnotherCastle => {

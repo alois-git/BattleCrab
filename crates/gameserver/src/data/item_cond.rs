@@ -95,6 +95,14 @@ pub enum Cond {
     Chaotic(bool),
     /// `isHero="true"` — `ConditionPlayerIsHero`.
     IsHero(bool),
+    /// `isNoble="true"` — `ConditionPlayerIsNoble`.
+    IsNoble(bool),
+    /// `isPvpFlagged="false"` — `ConditionPlayerIsPvpFlagged`.
+    IsPvpFlagged(bool),
+    /// `academy="true"` — `ConditionPlayerAcademy`: a clan academy member. An
+    /// item that is already worn also passes, so it stays on when the wearer
+    /// leaves the academy. Java never reads the attribute's value.
+    Academy,
     /// `pkCount="0"` — `ConditionPlayerPkCount`, an inclusive **maximum**
     /// (`getPkKills() <= value`), the reverse of what the name suggests.
     PkCount(i32),
@@ -198,6 +206,9 @@ pub(crate) fn player_condition(attrs: &[(String, String)]) -> Option<Cond> {
             "levelrange" => level_range(value).map(|(lo, hi)| Cond::LevelRange(lo, hi)),
             "chaotic" => Some(Cond::Chaotic(parse_bool(value))),
             "ishero" => Some(Cond::IsHero(parse_bool(value))),
+            "isnoble" => Some(Cond::IsNoble(parse_bool(value))),
+            "ispvpflagged" => Some(Cond::IsPvpFlagged(parse_bool(value))),
+            "academy" => Some(Cond::Academy),
             "pkcount" => decode_i32(value).map(Cond::PkCount),
             "siegezone" => decode_i32(value).map(|value| Cond::SiegeZone { value, self_: true }),
             "isclanleader" => Some(Cond::IsClanLeader(parse_bool(value))),
@@ -556,13 +567,7 @@ mod tests {
                 }
             }
         }
-        // CT_0's 501 `<conditions>` blocks, less the 6 whose every leaf is one
-        // of the three CT_0 attributes this port does not parse —
-        // `academy` (10 leaves, `ConditionPlayerAcademy`), `isNoble` (1) and
-        // `isPvpFlagged` (1). Java builds those; here they drop out the way
-        // an unknown attribute does (see the module docs), recorded in
-        // `docs/PURE_INTERLUDE.md`.
-        assert_eq!(blocks, 495, "<conditions> blocks across stats/items");
+        assert_eq!(blocks, 501, "<conditions> blocks across stats/items");
         // Leaf counts off CT_0 `stats/items/*.xml` (comments stripped).
         let expected: &[(&str, usize)] = &[
             ("races", 321),
@@ -573,7 +578,10 @@ mod tests {
             ("sex", 13),
             ("isHero", 12),
             ("castle", 11),
+            ("academy", 10),
             ("clanHall", 1),
+            ("isNoble", 1),
+            ("isPvpFlagged", 1),
         ];
         for (name, count) in expected {
             assert_eq!(tally.get(name), Some(count), "{name} conditions");
@@ -642,6 +650,9 @@ mod tests {
             Cond::LevelRange(..) => "levelRange",
             Cond::Chaotic(_) => "chaotic",
             Cond::IsHero(_) => "isHero",
+            Cond::IsNoble(_) => "isNoble",
+            Cond::IsPvpFlagged(_) => "isPvpFlagged",
+            Cond::Academy => "academy",
             Cond::PkCount(_) => "pkCount",
             Cond::SiegeZone { .. } => "SiegeZone",
             Cond::IsClanLeader(_) => "isClanLeader",

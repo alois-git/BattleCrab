@@ -427,6 +427,9 @@ pub(crate) fn player_combat_tick(world: &mut World) {
             Some(components::combat::Intent(PlayerIntent::Cast { .. })) => {
                 player_cast_think(world, object_id)
             }
+            Some(components::combat::Intent(PlayerIntent::CastItemSkill { .. })) => {
+                player_item_cast_think(world, object_id)
+            }
             Some(components::combat::Intent(PlayerIntent::Interact { .. })) => {
                 player_interact_think(world, object_id)
             }
@@ -1021,6 +1024,57 @@ pub(crate) fn player_cast_think(world: &mut World, object_id: i32) {
     );
 }
 
+/// [`player_cast_think`] for a skill that belongs to an item. The target may be
+/// a corpse: the Harvester works on dead monsters.
+pub(crate) fn player_item_cast_think(world: &mut World, object_id: i32) {
+    let Some(components::combat::Intent(PlayerIntent::CastItemSkill {
+        skill_id,
+        skill_level,
+        item_object_id,
+        target_object_id,
+    })) = world
+        .objects
+        .get_component::<components::combat::Intent>(&object_id)
+        .copied()
+    else {
+        return;
+    };
+    if helpers::is_dead(world, object_id)
+        || world
+            .objects
+            .has_component::<components::combat::Casting>(&object_id)
+    {
+        return;
+    }
+    let skill = world
+        .data
+        .skill_data
+        .get(skill_id, skill_level)
+        .filter(|_| maybe_position(world, target_object_id).is_some())
+        .cloned();
+    if let Some(skill) = &skill
+        && maybe_move_to_pawn_oid(world, object_id, target_object_id, skill.cast_range)
+    {
+        return;
+    }
+    world
+        .objects
+        .remove_component::<components::combat::Intent>(&object_id);
+    position::stop_movement(world, object_id);
+    if let Some(skill) = skill
+        && let Some(client_id) = helpers::client_for_player(world, object_id)
+    {
+        crate::game_loop::skills::cast::use_item_skill_on(
+            world,
+            client_id,
+            object_id,
+            &skill,
+            target_object_id,
+            item_object_id,
+        );
+    }
+}
+
 /// Shared entry for "the player wants to talk to this NPC but
 /// `Npc.canInteract` failed" (out of `target::INTERACTION_DISTANCE`): Java's
 /// `NpcAction` sets `AI_INTENTION_INTERACT`, which `CreatureAI.onIntentionInteract`
@@ -1064,8 +1118,18 @@ fn player_interact_think(world: &mut World, object_id: i32) {
     {
         return;
     }
-    // Target gone → drop the intention (Java `checkTargetLost`).
-    let Some(target) = combatant(world, target_object_id) else {
+    // Target gone → drop the intention (Java `checkTargetLost`). A town map or
+    // signboard is walked to as well, and nothing more happens on arrival: the
+    // player clicks it again to read it, as in CT_0.
+    let static_object = world
+        .objects
+        .has_component::<crate::model::static_object::StaticObj>(&target_object_id)
+        .then(|| position::maybe_position(world, target_object_id))
+        .flatten();
+    let target = static_object
+        .map(stationary_pawn)
+        .or_else(|| combatant(world, target_object_id));
+    let Some(target) = target else {
         world
             .objects
             .remove_component::<components::combat::Intent>(&object_id);

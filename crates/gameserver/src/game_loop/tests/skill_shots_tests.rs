@@ -199,22 +199,34 @@ fn a_cast_spends_only_the_blessed_spiritshot() {
     assert!(is_charged(&world, ShotType::Spiritshots));
 }
 
-/// The same two rules for a servitor's shots.
+/// The same rules for a servitor's shots.
 #[test]
 fn a_servitors_shot_boosts_every_target() {
-    for skill_id in [STRIKE, NUKE] {
-        let damage_with_shot = |is_shot_charged: bool| {
+    const NO_SHOTS: ChargedShots = ChargedShots {
+        soulshot: false,
+        spiritshot: false,
+        blessed_spiritshot: false,
+    };
+    const NORMAL_SHOTS: ChargedShots = ChargedShots {
+        soulshot: true,
+        spiritshot: true,
+        blessed_spiritshot: false,
+    };
+    const ALL_SHOTS: ChargedShots = ChargedShots {
+        blessed_spiritshot: true,
+        ..NORMAL_SHOTS
+    };
+    for (skill_id, charged_shots, spent_shot) in [
+        (STRIKE, NORMAL_SHOTS, ShotType::Soulshots),
+        (NUKE, NORMAL_SHOTS, ShotType::Spiritshots),
+        (NUKE, ALL_SHOTS, ShotType::BlessedSpiritshots),
+    ] {
+        let damage_with_shots = |charged_shots: ChargedShots| {
             let (mut world, _rx) = shot_world();
             register_npc_vitals(&mut world, 14799, "Servitor", 20, 400.0, 200.0);
             let servitor = summon_servitor(&mut world, CASTER, 14799, 1, 1200, 0, 0).unwrap();
             zero_random_damage(&mut world, servitor);
-            world.objects.add_components(
-                &servitor,
-                ChargedShots {
-                    soulshot: is_shot_charged,
-                    spiritshot: is_shot_charged,
-                },
-            );
+            world.objects.add_components(&servitor, charged_shots);
             let skill = world.data.skill_data.get(skill_id, 1).unwrap().clone();
             let before = (nvit(&world, FIRST_MOB).cur_hp, nvit(&world, SECOND_MOB).cur_hp);
             crate::game_loop::npc::cast::start_cast(&mut world, servitor, FIRST_MOB, &skill);
@@ -233,16 +245,20 @@ fn a_servitors_shot_boosts_every_target() {
                 shots,
             )
         };
-        let (plain, _, _) = damage_with_shot(false);
-        let (first, second, shots) = damage_with_shot(true);
-        assert!(plain > 0.0 && first > plain, "{skill_id}: {first} / {plain}");
-        assert_eq!(second, first, "{skill_id}: the second target gets it too");
-        let (spent, kept) = if skill_id == STRIKE {
-            (shots.soulshot, shots.spiritshot)
-        } else {
-            (shots.spiritshot, shots.soulshot)
-        };
-        assert!(!spent && kept, "{skill_id}: only the shot it uses is spent");
+        let (plain, _, _) = damage_with_shots(NO_SHOTS);
+        let (first, second, left) = damage_with_shots(charged_shots);
+        assert!(plain > 0.0 && first > plain, "{spent_shot:?}: {first} / {plain}");
+        assert_eq!(second, first, "{spent_shot:?}: the second target gets it too");
+        let is_left = |was_charged: bool, shot: ShotType| was_charged && shot != spent_shot;
+        assert_eq!(
+            (left.soulshot, left.spiritshot, left.blessed_spiritshot),
+            (
+                is_left(charged_shots.soulshot, ShotType::Soulshots),
+                is_left(charged_shots.spiritshot, ShotType::Spiritshots),
+                is_left(charged_shots.blessed_spiritshot, ShotType::BlessedSpiritshots),
+            ),
+            "{spent_shot:?}: only this one is spent"
+        );
     }
 }
 

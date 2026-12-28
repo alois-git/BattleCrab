@@ -548,22 +548,9 @@ fn a_qualifying_pet_evolves_and_keeps_its_experience() {
     let pet = summon_pet(&mut world, OWNER).expect("summoned");
     set_pet_level(&mut world, pet, EVOLVE_MIN_LEVEL, 1_250_000);
     // A name to carry across.
-    if let Some(pets) = world.objects.get_component_mut::<PlayerPets>(&OWNER) {
-        pets.0.insert(
-            collar,
-            db::PetRow {
-                collar_object_id: collar,
-                name: "Rex".into(),
-                level: EVOLVE_MIN_LEVEL,
-                cur_hp: 1.0,
-                cur_mp: 1.0,
-                exp: 1_250_000,
-                sp: 0,
-                fed: 10,
-                restore: true,
-            },
-        );
-    }
+    world
+        .objects
+        .add_components(&pet, model::components::summons::PetName("Rex".into()));
     drain(&mut rx);
     drain_db(&mut db_rx);
 

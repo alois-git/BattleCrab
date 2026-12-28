@@ -34,17 +34,6 @@ const GENERAL_CONFIG_FILE: &str = "config/General.ini";
 
 #[derive(Debug, Clone)]
 pub struct CharacterConfig {
-    /// `CastleZoneFameTaskFrequency` (seconds) — how often a registered
-    /// participant standing in a castle siege zone is paid fame.
-    pub castle_zone_fame_task_frequency: i32,
-    /// `CastleZoneFameAquirePoints` — how much each payment is worth. **0 on
-    /// this dist**, which is what makes the whole task inert here; Java gates
-    /// the task on `giveFame() && frequency > 0`, so a 0 amount still arms the
-    /// task and pays nothing, exactly as ported.
-    pub castle_zone_fame_acquire_points: i32,
-    /// `FameForDeadPlayers` (False on this dist) — whether a corpse lying in
-    /// the zone keeps earning.
-    pub fame_for_dead_players: bool,
     /// `RemoveCastleCirclets` (True on this dist) — strip the castle's circlet
     /// from a clan's members when it loses the castle, and from a member who
     /// leaves the clan. Java gates both call sites on this one flag.
@@ -606,18 +595,6 @@ pub struct CharacterConfig {
     pub auto_learn_fs_skills: bool,
 
     // --- The last of Player.ini ----------------------------------------
-    /// `MaxPersonalFamePoints` — the ceiling `Player.setFame` clamps to
-    /// (`[0, max]`). **0 on this dist**, which does not mean "no limit": it
-    /// means fame is *disabled*, because every award is clamped straight back
-    /// to zero. The port paid castle-zone fame with no clamp at all, so players
-    /// accumulated fame Java would have zeroed.
-    pub max_personal_fame_points: i32,
-    /// `FortressZoneFameTaskFrequency` / `FortressZoneFameAquirePoints` — the
-    /// castle-zone fame pair's fortress twin (`FortSiege.startFameTask`).
-    /// Fortresses are off-chronicle here, and the award is **0** besides.
-    pub fortress_zone_fame_task_frequency: i32,
-    /// See [`Self::fortress_zone_fame_task_frequency`].
-    pub fortress_zone_fame_acquire_points: i32,
     /// `MaxExpBonus` / `MaxSpBonus` — ceilings on the *bonus* multiplier
     /// `PlayerStat` applies (vitality, premium, …). Both **0**, and Java's
     /// guard is `if (MAX_BONUS_EXP > 0)`, so neither clamp runs.
@@ -678,11 +655,6 @@ impl Default for CharacterConfig {
     /// Java `Config` defaults (used by tests via `CombatConfig::default`).
     fn default() -> Self {
         Self {
-            // Java's own defaults (300 / 125 / true); the dist overrides the
-            // amount to 0 and dead players to false.
-            castle_zone_fame_task_frequency: 300,
-            castle_zone_fame_acquire_points: 125,
-            fame_for_dead_players: true,
             remove_castle_circlets: true,
             delete_days: 1,
             starting_adena: 0,
@@ -843,9 +815,6 @@ impl Default for CharacterConfig {
             max_subclass_level: 80,
             alt_game_subclass_everywhere: true,
             auto_learn_fs_skills: true,
-            max_personal_fame_points: 0,
-            fortress_zone_fame_task_frequency: 300,
-            fortress_zone_fame_acquire_points: 0,
             max_bonus_exp: 0.0,
             max_bonus_sp: 0.0,
             player_movement_block_time_ms: 0,
@@ -991,15 +960,6 @@ impl CharacterConfig {
             keyboard_movement: p.get_bool("KeyboardMovement", true),
             restore_pet_on_reconnect: p.get_bool("RestorePetOnReconnect", true),
             restore_servitor_on_reconnect: p.get_bool("RestoreServitorOnReconnect", true),
-            castle_zone_fame_task_frequency: p.get_int(
-                "CastleZoneFameTaskFrequency",
-                d.castle_zone_fame_task_frequency,
-            ),
-            castle_zone_fame_acquire_points: p.get_int(
-                "CastleZoneFameAquirePoints",
-                d.castle_zone_fame_acquire_points,
-            ),
-            fame_for_dead_players: p.get_bool("FameForDeadPlayers", d.fame_for_dead_players),
             remove_castle_circlets: p.get_bool("RemoveCastleCirclets", d.remove_castle_circlets),
             auto_loot: p.get_bool("AutoLoot", d.auto_loot),
             auto_loot_raids: p.get_bool("AutoLootRaids", d.auto_loot_raids),
@@ -1275,15 +1235,6 @@ impl CharacterConfig {
                 .get_bool("AltSubclassEverywhere", false),
             auto_learn_fs_skills: p
                 .get_bool("AutoLearnForgottenScrollSkills", false),
-            max_personal_fame_points: p
-                .get_int("MaxPersonalFamePoints", 100000),
-            fortress_zone_fame_task_frequency: p.get_int(
-                "FortressZoneFameTaskFrequency",
-                d.fortress_zone_fame_task_frequency,
-            ),
-            fortress_zone_fame_acquire_points: p.get_int(
-                "FortressZoneFameAquirePoints",
-                31),
             max_bonus_exp: f64::from(p.get_float("MaxExpBonus", 3.5)),
             max_bonus_sp: f64::from(p.get_float("MaxSpBonus", 3.5)),
             // Java stores this one already in millis (`getInt(...) * 1000`).
