@@ -80,7 +80,7 @@ fn an_attacker_at_middle_range_is_pulled_and_paralyzed() {
     let mut rx = player_from_orfen(&mut world, 600);
     drain(&mut rx);
 
-    world.force_roll(1);
+    world.force_rolls([1, 99]);
     hit_orfen(&mut world, orfen);
     assert_eq!(place_of(&world, PLAYER).0, LAIR.0 + 600, "9 of 10 hits");
 
@@ -100,6 +100,32 @@ fn an_attacker_close_by_or_far_away_is_not_pulled() {
         hit_orfen(&mut world, orfen);
         assert_eq!(place_of(&world, PLAYER).0, LAIR.0 + distance);
     }
+}
+
+/// 1 hit in 5 makes her paralyze everyone within 200 around herself.
+#[test]
+fn orfen_paralyzes_the_players_around_her() {
+    const AREA_PARALYSIS: i32 = 4064;
+    let ((mut world, _db, _link), orfen) = orfen_world();
+    let _rx = player_from_orfen(&mut world, 150);
+    let skill = world.data.skill_data.get(AREA_PARALYSIS, 1).unwrap();
+    let always_lands = Skill {
+        activate_rate: -1,
+        ..skill.clone()
+    };
+    world.data.skill_data.insert_for_test(always_lands);
+
+    world.force_roll(20);
+    hit_orfen(&mut world, orfen);
+    assert_eq!(cast_of(&world, orfen), None);
+    world.force_roll(19);
+    hit_orfen(&mut world, orfen);
+    assert_eq!(cast_of(&world, orfen), Some((AREA_PARALYSIS, orfen)));
+
+    advance_ticks(&mut world, 60);
+    let is_paralyzed = |oid: i32| crate::game_loop::abnormal::has_buff(&world, oid, AREA_PARALYSIS);
+    assert!(is_paralyzed(PLAYER));
+    assert!(!is_paralyzed(orfen));
 }
 
 #[test]
