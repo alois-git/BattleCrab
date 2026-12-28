@@ -187,6 +187,7 @@ mod player_attackability_tests;
 mod premium_rates_tests;
 mod punishment_tests;
 mod pvp_kill_tests;
+mod pvp_rules_tests;
 mod queen_ant_tests;
 mod quest_config_tests;
 mod quests_tests;

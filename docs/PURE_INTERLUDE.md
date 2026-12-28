@@ -197,7 +197,8 @@ missing key).
   1 → 7, player karma drops 0, `MaxAdena` 9 999 999 999 999 → 2 000 000 000,
   `MaxSp` 50 bn → 2 bn, `AutoLoot` off, `EnableVitality` off, `AutoLearnSkills`
   off, `AltSubClassWithoutQuests` off, `AltSubclassEverywhere` off,
-  `MaxSubclass` 5 → 3, `MaxBuffAmount` 24 → 20, `MaxDanceAmount` 16 → 12,
+  `MaxSubclass` 5 → 3, `MaxBuffAmount` 24 → 20, `MaxDanceAmount` 16 → 12 (removed
+  since, see "Combat review 6: buffs and PvP"),
   `PartyXpCutoffMethod` highfive → level, `AltWeightLimit` 3 → 1, recipe
   limits 100 → 50, clan dissolve 1 → 7 days, ally re-create 1 → 10 days,
   raid loot rights 900 s/45 → 300 s/18, `MaxExpBonus`/`MaxSpBonus` 3.5,
@@ -353,18 +354,16 @@ end (`Player.karma`, never negative, > 0 = PK):
   `StatusUpdate(KARMA)` to self, per-viewer `RelationChanged`, UserInfo when it
   drops to 0. Guards are not woken explicitly: their PK scan runs every think.
 - **Kills** (`onKillUpdatePvPKarma`) — cursed weapon kill / olympiad / duel /
-  siege zone or siege enemies / PVP zone bail out; flagged victim or mutual war
-  = pvp kill; victim with karma = nothing (`AwardPKKillPVPPoint`); clean victim
-  = karma (`calculateKarmaGain`, summon arm included) + PK. Summon deaths run
+  siege zone or siege enemies / PVP zone bail out; flagged victim = pvp kill;
+  victim with karma = nothing (`AwardPKKillPVPPoint`); mutual war = pvp kill;
+  clean victim = karma (C4 amounts) + PK. Summon deaths run
   the same path (karma, no PK). Classic's "first offence" reset and
   `MaxReputation` / `ReputationIncrease` are removed.
 - **Karma decay** — exp gain (`PlayerStat.addExp`, no GM arena exception, SM
-  `YOUR_KARMA_HAS_BEEN_CHANGED_TO_S1`); death (`< 200 → 0`, else `-karma/4`).
-- **Death drop** (`onDieDropItem`) — karma rates for a PK past
-  `MinimumPKRequiredToDrop` whoever killed them; player rates only for a
-  monster kill above level 4, and not inside a Festival of Darkness hall;
-  siege zones: only PKs drop, at a quarter rate; no drop to a cursed-weapon
-  killer.
+  `YOUR_KARMA_HAS_BEEN_CHANGED_TO_S1`); death, by the exp it costs (C4).
+- **Death drop** (`combat::death::item_drop`) — the chances of C4, see "Combat
+  review 6: buffs and PvP"; not inside a Festival of Darkness hall for a clean
+  player; no drop to a cursed-weapon killer.
 - **Config** — PVP.ini mirrors CT_0 (`AwardPKKillPVPPoint`,
   `MinimumPKRequiredToDrop = 6`, CT_0 non-droppable list);
   `AltKarmaPlayerCanShop = True` (CT_0 Player.ini).
@@ -373,8 +372,7 @@ end (`Player.karma`, never negative, > 0 = PK):
 - Not ported: `FriendlyMob` aggression on karma players (5 quest NPCs), the
   clan siege kill/death counters a siege kill moves.
 - **`checkIfPvP`** (branch `ct0-followups`) — false when either side is not a
-  player (summons resolve to their owner), when the attacker has karma, or on
-  a self target; else true when the target is clean and flagged.
+  player (summons resolve to their owner), or on a self target; else true when the target is clean and flagged.
 - **Death exp penalty** (`Player.doDie` gate + `calculateDeathExpPenalty`) —
   skipped only for a cursed-weapon holder or killer, on an event, in a PvP zone
   that is not a siege zone, and in a peace zone when the new
@@ -391,10 +389,9 @@ end (`Player.karma`, never negative, > 0 = PK):
   siege friend (attackers until the castle's first mid-victory or while it has
   no owner, defenders always), and for `isPvPOnly` skills on a clean target
   outside a PvP or siege zone. Skipped for GMs with `allowPeaceAttack`.
-  - **Kept CT_0 bug:** the party, clan/ally and "peaceful target" legs ask
-    `isCtrlPressed()` of `Player._currentSkill`, which CT_0 never sets, so they
-    always refuse: Ctrl does not let you debuff a clean player or a party/clan
-    member. **Decision for the user** (fix = read the Ctrl flag of the request).
+  - **Fixed CT_0 bug:** the party, clan/ally and "peaceful target" legs ask
+    `isCtrlPressed()` of `Player._currentSkill`, which CT_0 never sets. The port
+    reads the Ctrl key of the request, for a summon's skill too.
   - **Different:** for a summon, the port checks the summon's cast target;
     CT_0 checks the summon's `getTarget()` and refuses when it has none. The
     `STEAL_ABNORMAL` leg is left out: no CT_0 skill has that effect.
@@ -763,8 +760,9 @@ against a transcription of the CT_0 source.
   DEX × side, `BLOW_RATE`), `calcPhysicalSkillEvasion` (`pSkillEvas`, never
   for magic or debuffs), `calcMagicSuccess`, `calcMagicAffected`,
   `calcEffectSuccess` (`<basicProperty>` as the target's base stat,
-  `debuffVuln`, mAtk mod; config bounds 0/25), `calcProbability` (target INT),
-  `calcCancelEffects` / `calcCancelSuccess` (`cancelVuln`), `calcSkillMastery`.
+  `debuffVuln`, mAtk mod; C4 limits and spiritshots, see "Combat review 6: buffs
+  and PvP"), `calcProbability` (target INT), `calcSkillMastery`. Cancel and Bane
+  follow C4.
 - **Timing** — `calcSkillTiming` (×0.6 with a spiritshot, 550/500 floors),
   `calcAtkSpd`, `calculateTimeToHit` per weapon type, bow reuse
   (`reuse_delay·333/pAtkSpd`).
@@ -818,17 +816,20 @@ against a transcription of the CT_0 source.
   crit, shield, damage against its own defences), as in CT_0; the port used
   to copy the main target's result onto each. A player or a summon sweeps
   everything it may attack without Ctrl outside peace zones, players included.
-- **Heal without a spiritshot — official rule, a departure from CT_0.**
-  CT_0's `Heal.instant` reaches its last `else` with no shot charged and
-  doubles √MAtk there, and gives a summon the shot bonus with no shot. The
-  official server (`CSkillEffect_i_heal`) multiplies √MAtk only for a charged
-  shot (×2 spiritshot, ×4 blessed); without one the heal adds plain √MAtk.
+- **Heal — official rule, a departure from CT_0.** CT_0's `Heal.instant` reaches
+  its last `else` with no shot charged and doubles √MAtk there, and gives a
+  summon the shot bonus with no shot. The official server (`CSkillEffect_i_heal`,
+  0x7a7f70) multiplies √MAtk only for a charged shot (×2 spiritshot, ×4 blessed);
+  without one the heal adds plain √MAtk. A shot also adds
+  `0.0116 × level² + 0.6371 × level + 6.4512` HP by the magic level of the skill
+  (2.4 times that when blessed), less a fifth of the magic attack the caster is
+  missing for that level. CT_0 adds the MP cost, and nothing for a fighter.
 - **Debuff land rate: the level gap is capped at 0 — official rule, a
   departure from CT_0.** `calcEffectSuccess` adds
   `(magicLevel − targetLevel + 3) × lvlBonusRate` uncapped, a bonus against
   lower-level targets (and +3 × rate at equal level). The official server
   (`CSkillInfo::ActivateSkill`) caps the term at 0, so the gap only lowers the
-  chance. Its other constants are CT_0's; its 95 % ceiling is not adopted.
+  chance. Its other constants are CT_0's, and its limits are 0 and 95 %.
 - **Fan AoE angle wraps at 360°** (current CT_0 `Fan.java` and the official
   server; the CT_0 version first ported did not). Summons' hits on a player
   land on CP first (CT_0 `attacker.isPlayable()`; summons are NPC objects
@@ -1415,3 +1416,87 @@ at creation when the account has no character yet, loaded into `Player.newbie`.
 retail False) or the flag; it gates the quests' beginner shots and the newbie
 buffer (`SupportMagicNovice.htm`). The rest of CT_0 `SupportMagic` (per-level
 buff ranges) is not re-ported yet.
+
+## Combat review 6: buffs and PvP
+
+Differences from CT_0 found by comparing with the official C4 server
+(2026-12-28). C4 is the source unless a line names aCis (Interlude emulator).
+
+**Buffs and debuffs**
+
+- **Places** — buffs, songs and dances share the `MaxBuffAmount` (20) places; the
+  oldest one leaves when a new one does not fit. Debuffs, toggles and healing
+  potions take none (aCis `EffectList.isLimitExceeded`). The four places of
+  Divine Inspiration stay. Monsters and summons have the same limit.
+  `MaxDanceAmount` and `MaxTriggeredBuffAmount` are removed.
+- **Debuffs** land with 0 to 95 % (CT_0: 25 % at most), and a chance above 99 is
+  rolled too. A normal spiritshot doubles the magic attack under the root, a
+  blessed one multiplies it by four. A target without a resistance counts as
+  1.00, not 1.01. A reflected debuff is rolled against the creature it was cast
+  at. A saved debuff comes back at login without a roll.
+- **Magic criticals** do not touch damage over time.
+- **Cancel** removes at most 5 buffs, each with `2 × level gap + rate + full
+  duration in s / 120` %, between 25 and 75 %. **Banes** use the same sum between
+  40 and 95 %. The Cancel Magic of monsters and bosses (`DispelAll`) takes a buff
+  with `2 × level gap + 75` %, at least 20 %, and scans again after each success.
+  A buff without a magic level is never cancelled.
+- **Fake Death** fools every monster or none, with one 70 % roll per use, and on a
+  success the monsters that already attack forget the player. A hit after the
+  first 3 s makes him stand up. `PlayerFakeDeathUpProtection` is removed.
+- **Stun** breaks on a hit with 35 % when a player strikes and 14 % otherwise.
+  One that lands on a raid boss stops his cast and his swing too.
+- **Fear** also moves a player who sits or keeps a shop.
+- **Aggression** and **Aura of Hate** always work, on monsters and on players (aCis
+  `PTargetMe`); the 60 % in the skill data are not read.
+- **Heals** do nothing on a dead or an invulnerable player. Bonuses raise a
+  **Recharge** by 70 % at most.
+- **Silence** stops only a running spell, a physical mute only a running physical
+  skill. **Confusion** picks somebody within 500 units and tells the caster when
+  it fails.
+
+**PvP flag and karma**
+
+- The flag lasts 40 s after an attack on a clean player and 20 s after any other
+  act, and it stays long until it ends (`PvPVsNormalTime` 40000, `PvPVsPvPTime`
+  20000). It blinks for the last 6 s.
+- A red player is never flagged, and gaining karma ends the flag. Leaving an
+  arena or a siege battlefield flags, unless into a peace zone. Helping the pet or
+  servitor of a flagged or red player flags, and a servitor that helps flags its
+  owner.
+- A PK costs `((PKs - 1) × 0.5 + 1) × 240` karma, counted with the new PK (240 for
+  the first), `((PKs + 1) × 0.125 + 37.5) × 240` from 100 and 14400 from 180. A
+  summon costs a quarter. CT_0 takes three times as much.
+- Exp works karma off twice as fast as in CT_0 (divisor 15), and a death works off
+  as much as the exp it costs. `karmaLoss.xml` has the C4 values for levels 71 to
+  80.
+- A red player who kills a flagged one gets a PvP point. A red victim gives none,
+  in a war too.
+- Allied attacker clans stay friends after a castle has changed hands.
+- **Ctrl** lets a damage skill hit the selected clean player, party member or
+  clanmate; a pure debuff still needs an enemy. A heal or a buff on an enemy
+  needs Ctrl.
+
+**Death**
+
+- **Items** — a monster kill drops each item with 1 %, but never a worn weapon. A
+  red player with `MinimumPKRequiredToDrop` PKs risks `karma × 30 / 2480 - 5` %
+  per item (1 to 30) whoever kills him, and a third of that for the worn weapon.
+  Five items at most. In an arena or a siege only a red player loses items, at a
+  quarter of the chance. The ten `Player*`/`Karma*` drop keys are removed.
+- **Lucky** (194) protects exp and items up to level 9.
+- **Village** — a red player restarts at the chaotic points outside the town, and
+  with 5 PKs or more at Floran instead of a starting region.
+- **Resurrection** — the lost level comes back with the exp, HP and MP are not
+  refilled by it. WIT adds at most 20 points. 70 % HP when the skill names no
+  share. A second offer replaces the first when it gives back at least as much.
+- A death forgets the exp lost in an earlier one, and the force charges.
+- **Pets** lose exp by CT_0's formula, which aCis shares, and none in an arena.
+
+**Servitors and pets**
+
+- A servitor takes the share of exp and SP its skill names (`expMultiplier`).
+- A new attack order ends the old one.
+- A hit on a pet or a servitor puts its owner in combat, so it cannot be put away
+  in a fight.
+- **Transfer Pain** works at any distance, for hits and skills only (not damage
+  over time), and not at all when the share would kill the summon.
