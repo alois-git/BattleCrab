@@ -558,7 +558,7 @@ fn pet_buttons_drive_a_servitor_too() {
 fn unsummon_buttons_follow_ct0() {
     let (mut world, _db, _l) = servitor_world();
     let mut rx = ingame_caster(&mut world, CID, OWNER, 0, 0);
-    let servitor = summon_servitor(&mut world, OWNER, PANTHER, 1, 1200, 0, 0).unwrap();
+    summon_servitor(&mut world, OWNER, PANTHER, 1, 1200, 0, 0).unwrap();
     drain(&mut rx);
 
     press(&mut world, 19);

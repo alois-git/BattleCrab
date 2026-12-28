@@ -3,31 +3,48 @@
 
 use super::*;
 
-/// The penalty can never drop the pet below its current level's floor —
-/// otherwise dying would de-level it, and Java's `addExp(-lost)` does not.
+/// A death can cost a pet a level (aCis), with everything that hangs on it, and
+/// a resurrection that gives all the exp back gives the level back too.
 #[test]
-fn the_death_penalty_cannot_delevel_a_pet() {
+fn a_death_can_cost_a_pet_a_level() {
     let (mut world, _db, _l) = servitor_world();
     let _rx = ingame_caster(&mut world, CID, OWNER, 0, 0);
     let pet_oid = summoned_pet(&mut world);
+    let pet_of = |world: &World| *world.objects.get_component::<PetOf>(&pet_oid).unwrap();
+    let state = |world: &World| {
+        let pet = pet_of(world);
+        let owner_bag = world.objects.get_component::<Inventory>(&OWNER).unwrap();
+        let collar = owner_bag.items().iter().find(|i| i.object_id == pet.collar_object_id);
+        let max_hp = world.objects.get_component::<Vitals>(&pet_oid).unwrap().max_hp;
+        (pet.level, pet.max_fed, max_hp, combat(world, pet_oid).p_atk, collar.unwrap().enchant_level)
+    };
+    let at_level_1 = state(&world);
     add_pet_exp(&mut world, OWNER, 5_000.0, 0.0);
-    assert_eq!(
-        world
-            .objects
-            .get_component::<PetOf>(&pet_oid)
-            .unwrap()
-            .level,
-        2,
-        "exactly at the threshold"
-    );
+    let at_level_2 = state(&world);
+    assert_eq!((at_level_1.0, at_level_2.0), (1, 2));
 
     crate::game_loop::npc::npc_do_die(&mut world, pet_oid, OWNER);
-    let pet = *world.objects.get_component::<PetOf>(&pet_oid).unwrap();
-    assert_eq!(pet.level, 2, "still level 2");
-    assert_eq!(
-        pet.exp, 5_000,
-        "held at the level floor rather than dropping below it"
-    );
+
+    // 6.36 % of the 15000 exp of level 2.
+    assert_eq!(pet_exp(&world, pet_oid), 5_000 - 954);
+    let (level, max_fed, max_hp, p_atk, collar_enchant) = state(&world);
+    assert_eq!((level, max_fed, collar_enchant), (1, at_level_1.1, 1));
+    assert!(max_hp < at_level_2.2 && p_atk < at_level_2.3);
+
+    pet_restore_exp(&mut world, pet_oid, 100.0);
+    assert_eq!(state(&world), at_level_2);
+}
+
+#[test]
+fn a_new_pet_dies_without_falling_below_its_first_level() {
+    let (mut world, _db, _l) = servitor_world();
+    let _rx = ingame_caster(&mut world, CID, OWNER, 0, 0);
+    let pet_oid = summoned_pet(&mut world);
+
+    crate::game_loop::npc::npc_do_die(&mut world, pet_oid, OWNER);
+
+    let pet = world.objects.get_component::<PetOf>(&pet_oid).unwrap();
+    assert_eq!((pet.level, pet.exp), (1, 0));
 }
 
 #[test]
