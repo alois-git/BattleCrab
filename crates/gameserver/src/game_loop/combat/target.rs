@@ -833,6 +833,23 @@ pub(crate) fn show_chat_window(world: &mut World, client_id: u32, npc_object_id:
     send_npc_html(world, client_id, npc_object_id, &html);
 }
 
+/// The folder of `data/html/` that holds the pages of this NPC type. `None`
+/// for the types that use `default/`.
+pub(crate) fn own_html_folder(npc_type: &str) -> Option<&'static str> {
+    match npc_type {
+        "Merchant" => Some("merchant"),
+        "Fisherman" => Some("fisherman"),
+        "Teleporter" | "DungeonGatekeeper" => Some("teleporter"),
+        "Warehouse" => Some("warehouse"),
+        "Guard" => Some("guard"),
+        "PetManager" => Some("petmanager"),
+        "Trainer" => Some("trainer"),
+        "Adventurer" => Some("adventurer_guildsman"),
+        t if t.starts_with("VillageMaster") => Some("villagemaster"),
+        _ => None,
+    }
+}
+
 /// `getHtmlPath` across the instance classes this slice can meet: each
 /// subclass roots its dialogs in its own `data/html/<dir>/` (no fallback —
 /// Java shows the "text is missing" stub); plain `Folk`/`Npc` use
@@ -853,19 +870,9 @@ fn load_chat_window_html(
     } else {
         format!("{npc_id}-{value}")
     };
-    let dir = match type_name {
-        "Merchant" => Some("merchant"),
-        "Fisherman" => Some("fisherman"),
-        "Teleporter" | "DungeonGatekeeper" => Some("teleporter"),
-        "Warehouse" => Some("warehouse"),
-        "Guard" => Some("guard"),
-        "PetManager" => Some("petmanager"),
-        t if t.starts_with("VillageMaster") => Some("villagemaster"),
-        _ => None,
-    };
     let read = |p: String| crate::data::htm_cache::read_htm_for_client(world, client_id, p);
-    match dir {
-        Some(dir) => read(format!("{root}data/html/{dir}/{pom}.htm")),
+    match own_html_folder(type_name) {
+        Some(folder) => read(format!("{root}data/html/{folder}/{pom}.htm")),
         None => read(format!("{root}data/html/default/{pom}.htm"))
             .or_else(|| read(format!("{root}data/html/npcdefault.htm"))),
     }

@@ -161,6 +161,7 @@ mod npc_arrival_tests;
 mod npc_buffers_tests;
 mod npc_cast_tests;
 mod npc_config_tests;
+mod npc_dialog_folder_tests;
 mod npc_path_tests;
 mod npc_regen_tests;
 mod npc_tests;
