@@ -7,6 +7,7 @@ use crate::game_loop::combat::death::{self, handle_revive_answer, player_do_die}
 use crate::game_loop::combat::pvp;
 use crate::game_loop::servitor::{servitor_of, summon_servitor};
 use crate::game_loop::skills::effects::apply_skill_effects;
+use crate::game_loop::tests::clans_tests::install_clan;
 use crate::model::components::combat::PvpState;
 
 const A: i32 = 3001;
@@ -19,6 +20,7 @@ const LEVEL_40_MONSTER: i32 = 20135;
 const MONSTER: i32 = NPC_OID + 50;
 const PHANTOM_SERVITOR: i32 = 14799;
 const WIND_STRIKE: i32 = 1177;
+const HYDRO_BLAST: i32 = 1235;
 const HEAL: i32 = 1015;
 const SLEEP: i32 = 1069;
 const RESURRECTION: (i32, i32) = (1016, 9);
@@ -413,4 +415,45 @@ fn transfer_pain_works_at_any_distance_and_never_kills() {
     };
     assert_eq!(hit(200.0), (50.0, 50.0));
     assert_eq!(hit(50.0), (100.0, 0.0), "the share would kill the servitor");
+}
+
+// --- War ---------------------------------------------------------------------
+
+/// `real_world` with A and B in two clans that have declared war on each other.
+fn world_at_war() -> World {
+    const CLANS: [(i32, i32); 2] = [(500, A), (700, B)];
+    let mut world = real_world();
+    for (clan_id, leader) in CLANS {
+        install_clan(&mut world, clan_id, &[leader]);
+    }
+    for (declarer_id, target_id) in [(500, 700), (700, 500)] {
+        let war = model::clan::ClanWarDeclaration { declarer_id, target_id };
+        world.clan_wars.push(war);
+    }
+    world
+}
+
+#[test]
+fn a_noble_hits_the_enemies_of_his_war_a_tenth_harder() {
+    let damage_of = |is_noble: bool, is_at_war: bool| {
+        let mut world = world_at_war();
+        if !is_at_war {
+            world.clan_wars.clear();
+        }
+        player_mut(&mut world, A).is_noble = is_noble;
+        world.objects.get_component_mut::<CombatStats>(&A).unwrap().m_atk = 5000.0;
+        world.objects.get_component_mut::<PlayerVitals>(&B).unwrap().cur_cp = 0.0;
+        let vitals = world.objects.get_component_mut::<Vitals>(&B).unwrap();
+        (vitals.max_hp, vitals.cur_hp) = (50_000, 50_000.0);
+        // The same middling luck for every cast.
+        world.force_rolls([50; 20]);
+        let skill = skill_by_id(&world, HYDRO_BLAST, 1).unwrap();
+        apply_skill_effects(&mut world, A, B, &skill);
+        50_000.0 - hp_of(&world, B)
+    };
+    let normal = damage_of(false, true);
+    assert!(normal > 100.0, "{normal}");
+    assert_eq!(damage_of(true, false), normal, "no war, no bonus");
+    let noble = damage_of(true, true);
+    assert!((noble - normal * 1.1).abs() <= 1.0, "{noble} against {normal}");
 }

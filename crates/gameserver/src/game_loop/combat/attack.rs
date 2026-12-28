@@ -592,6 +592,9 @@ pub(crate) fn handle_attack_hit(
         }
         return;
     }
+    let damage = (f64::from(damage)
+        * crate::game_loop::combat::pvp::noble_damage_factor(world, attacker, target))
+        as i32;
 
     // CT_0 `Player.sendDamageMessage`: `CRITICAL_HIT` on a crit, then
     // `YOU_HIT_FOR_S1_DAMAGE`.

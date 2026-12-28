@@ -25,6 +25,9 @@ use crate::game_loop::{clans, combat, siege};
 /// The name blinks during the last 6 seconds of the flag, as on C4.
 const PVP_BLINK_TICKS: u64 = 60;
 
+/// Nobles hit the enemies of their war or siege this much harder.
+const NOBLE_DAMAGE_FACTOR_AGAINST_ENEMIES: f64 = 1.1;
+
 /// Java `Player.karma > 0` ⇒ the player is a PK (red name).
 fn is_pk(world: &World, oid: i32) -> bool {
     world
@@ -801,6 +804,27 @@ pub(crate) fn on_kill_update_pvp_karma(world: &mut World, killer_oid: i32, targe
         // `checkItemRestriction()` — a fresh PK can push the killer past a
         // `pkCount` or `chaotic` gate on something they are wearing.
         crate::game_loop::items::check_item_restriction(world, killer_oid);
+    }
+}
+
+/// How much harder `attacker` hits `target`: on C4 a noble deals a tenth more
+/// to the players of a clan at war with his own (declared by either side) and
+/// to his siege enemies.
+pub(crate) fn noble_damage_factor(world: &World, attacker: i32, target: i32) -> f64 {
+    let (Some(a), Some(t)) = (
+        world.objects.get_component::<Player>(&attacker),
+        world.objects.get_component::<Player>(&target),
+    ) else {
+        return 1.0;
+    };
+    let is_enemy = is_siege_enemy(world, attacker, target)
+        || (a.clan_id != 0
+            && t.clan_id != 0
+            && clans::wars::any_war_between(world, a.clan_id, t.clan_id));
+    if a.is_noble && is_enemy {
+        NOBLE_DAMAGE_FACTOR_AGAINST_ENEMIES
+    } else {
+        1.0
     }
 }
 

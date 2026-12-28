@@ -1489,6 +1489,8 @@ Differences from CT_0 found by comparing with the official C4 server
 - **Ctrl** lets a damage skill hit the selected clean player, party member or
   clanmate; a pure debuff still needs an enemy. A heal or a buff on an enemy
   needs Ctrl.
+- **Nobles** deal a tenth more, with hits and skills, to the players of a clan at
+  war with theirs (declared by either side) and to their siege enemies.
 
 **Death**
 

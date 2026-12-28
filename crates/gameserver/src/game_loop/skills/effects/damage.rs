@@ -366,6 +366,11 @@ pub(crate) fn apply_skill_damage(
     } else {
         return;
     };
+    let damage = if is_dot {
+        damage
+    } else {
+        damage * crate::game_loop::combat::pvp::noble_damage_factor(world, caster_oid, target_oid)
+    };
     let dmg_int = damage as i32;
 
     if crit {
