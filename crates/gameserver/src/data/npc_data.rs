@@ -135,6 +135,21 @@ pub struct NpcTemplate {
     pub base_rnd_dam: i32,
     /// `critical` attribute → Java `baseCritRate` (pre-DEX/×10 base).
     pub base_crit_rate: f64,
+    /// `<attack accuracy>`, added to the accuracy that comes from level and DEX.
+    pub accuracy_bonus: f64,
+    /// `<defence evasion>`, added to the evasion that comes from level and DEX.
+    /// Most raid bosses have -18.
+    pub evasion_bonus: f64,
+    /// `<attack reuseDelay>`: the reload of a monster archer's bow, before
+    /// attack speed.
+    pub base_reuse_delay_ms: i32,
+    /// `<hitTime>` / 1000: the part of the swing after which the blow lands,
+    /// for example 0.39 for a wolf.
+    pub hit_time_factor: Option<f64>,
+    /// `<defence shield>` and `<defence shieldRate>`: a shield the monster
+    /// blocks with, although it wears no item.
+    pub base_shield_defence: f64,
+    pub base_shield_rate_percent: f64,
 
     // <acquire> (consumed in G9, trivially cheap to carry now).
     pub exp: f64,
@@ -594,6 +609,12 @@ pub fn default_template(id: i32) -> NpcTemplate {
         collision_height_grown: 0.0,
         base_rnd_dam: 0,
         base_crit_rate: 4.0,
+        accuracy_bonus: 0.0,
+        evasion_bonus: 0.0,
+        base_reuse_delay_ms: 0,
+        hit_time_factor: None,
+        base_shield_defence: 0.0,
+        base_shield_rate_percent: 0.0,
         exp: 0.0,
         sp: 0.0,
         corpse_time: None,
@@ -652,6 +673,7 @@ fn parse_file(path: &std::path::Path, out: &mut HashMap<i32, NpcTemplate>) {
     let mut cur_group: Option<DropGroup> = None;
     // `<corpseTime>` carries its value as element text.
     let mut in_corpse_time = false;
+    let mut in_hit_time = false;
     let mut in_ex_crt_effect = false;
     let mut in_clan = false;
     let mut in_ignore_npc_id = false;
@@ -688,6 +710,13 @@ fn parse_file(path: &std::path::Path, out: &mut HashMap<i32, NpcTemplate>) {
                     {
                         t.corpse_time = Some(v);
                     }
+                } else if in_hit_time {
+                    if let Some(t) = cur.as_mut()
+                        && let Ok(per_mille) = text.trim().parse::<f64>()
+                        && per_mille > 0.0
+                    {
+                        t.hit_time_factor = Some(per_mille / 1000.0);
+                    }
                 } else if in_clan {
                     if let Some(t) = cur.as_mut() {
                         let name = text.trim().to_string();
@@ -720,6 +749,7 @@ fn parse_file(path: &std::path::Path, out: &mut HashMap<i32, NpcTemplate>) {
                     }
                     "attribute" => in_attribute = false,
                     "corpsetime" => in_corpse_time = false,
+                    "hittime" => in_hit_time = false,
                     "excrteffect" => in_ex_crt_effect = false,
                     "race" => in_race = false,
                     "clan" => in_clan = false,
@@ -864,12 +894,17 @@ fn parse_file(path: &std::path::Path, out: &mut HashMap<i32, NpcTemplate>) {
                     }
                     set_i32(&e, "random", &mut t.base_rnd_dam);
                     set_f64(&e, "critical", &mut t.base_crit_rate);
+                    set_f64(&e, "accuracy", &mut t.accuracy_bonus);
+                    set_i32(&e, "reuseDelay", &mut t.base_reuse_delay_ms);
                 }
             }
             "defence" if !in_attribute => {
                 if let Some(t) = cur.as_mut() {
                     set_f64(&e, "physical", &mut t.base_p_def);
                     set_f64(&e, "magical", &mut t.base_m_def);
+                    set_f64(&e, "evasion", &mut t.evasion_bonus);
+                    set_f64(&e, "shield", &mut t.base_shield_defence);
+                    set_f64(&e, "shieldRate", &mut t.base_shield_rate_percent);
                 }
             }
             "walk" => {
@@ -933,6 +968,7 @@ fn parse_file(path: &std::path::Path, out: &mut HashMap<i32, NpcTemplate>) {
                 }
             }
             "corpsetime" => in_corpse_time = !self_closing,
+            "hittime" => in_hit_time = !self_closing,
             "excrteffect" => in_ex_crt_effect = !self_closing,
             "race" => in_race = !self_closing,
             "minions" => {

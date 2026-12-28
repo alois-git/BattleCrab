@@ -90,13 +90,13 @@ pub(crate) fn recompute_npc_stats(
 /// - `p_def`/`m_def`: `P/MDefenseFinalizer` — base × level mod (m_def also
 ///   × MEN bonus).
 /// - `p_atk_spd`: `PAttackSpeedFinalizer` — base × DEX bonus. `m_atk_spd`:
-///   `MAttackSpeedFinalizer` keeps the template value, because CT_0's
-///   `NpcSpeedsWithoutStatBonus = True` skips the WIT bonus for NPCs.
+///   base × WIT bonus, as on the official C4 server (CT_0 skips it for NPCs).
 /// - `crit_hit`: `PCriticalRateFinalizer` — base × DEX bonus × 10.
 ///   `m_crit_hit`: `MCritRateFinalizer` — 1 × WIT bonus × 10.
 /// - accuracy: `PAccuracyFinalizer` — `sqrt(DEX)·6 + level`, `+ level−76`
 ///   past 77 and `+ level−69` past 69. evasion: `PEvasionRateFinalizer`'s NPC
-///   branch — `sqrt(DEX)·6 + level` and `(level−69)+2` past 69.
+///   branch — `sqrt(DEX)·6 + level` and `(level−69)+2` past 69. Both add the
+///   template's own bonus.
 pub fn npc_combat_stats(
     t: &NpcTemplate,
     sb: &crate::data::stat_bonus::StatBonus,
@@ -104,7 +104,7 @@ pub fn npc_combat_stats(
     use crate::model::stats::BaseStat;
     let level_mod = (t.level as f64 + 89.0) / 100.0;
     let level = t.level as f64;
-    let mut accuracy = (t.base_dex as f64).sqrt() * 6.0 + level;
+    let mut accuracy = (t.base_dex as f64).sqrt() * 6.0 + level + t.accuracy_bonus;
     if t.level > 77 {
         accuracy += (t.level - 76) as f64;
     }
@@ -112,7 +112,7 @@ pub fn npc_combat_stats(
         accuracy += (t.level - 69) as f64;
     }
     let accuracy = accuracy.round() as i32;
-    let mut evasion = (t.base_dex as f64).sqrt() * 6.0 + level;
+    let mut evasion = (t.base_dex as f64).sqrt() * 6.0 + level + t.evasion_bonus;
     if t.level > 69 {
         evasion += (t.level - 69) as f64 + 2.0;
     }
@@ -127,7 +127,9 @@ pub fn npc_combat_stats(
         p_atk_spd: ((t.base_p_atk_spd as f64 * sb.bonus(BaseStat::Dex, t.base_dex)).round()
             as i32)
             .max(1),
-        m_atk_spd: t.base_m_atk_spd.max(1),
+        m_atk_spd: ((t.base_m_atk_spd as f64 * sb.bonus(BaseStat::Wit, t.base_wit)).round()
+            as i32)
+            .max(1),
         crit_hit: t.base_crit_rate * sb.bonus(BaseStat::Dex, t.base_dex) * 10.0,
         m_crit_hit: sb.bonus(BaseStat::Wit, t.base_wit) * 10.0,
         evasion,
