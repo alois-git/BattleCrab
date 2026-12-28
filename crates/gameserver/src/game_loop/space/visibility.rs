@@ -821,6 +821,7 @@ pub(crate) fn movement_tick(world: &mut World) {
     for id in outcome.moved_npcs {
         update_npc_region(world, id);
     }
+    super::falling::add_descents(world, &outcome.player_descents);
     for id in outcome.stopped_by_door {
         crate::game_loop::skills::effects::end_walk(world, id);
     }

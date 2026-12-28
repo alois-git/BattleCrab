@@ -89,6 +89,8 @@ pub struct PlayerTemplate {
     pub collision_height: f64,
     pub collision_radius_female: f64,
     pub collision_height_female: f64,
+    /// The height from which this class can fall without damage.
+    pub base_safe_fall_height: i32,
     /// Random spawn points offered at creation.
     pub creation_points: Vec<(i32, i32, i32)>,
 }
@@ -257,6 +259,7 @@ fn parse_template(path: &std::path::Path) -> Option<PlayerTemplate> {
     let mut t = PlayerTemplate {
         class_id: -1,
         base_m_atk_spd: 333,
+        base_safe_fall_height: 333,
         base_m_crit_rate: 5,
         base_crit_rate: 4,
         base_p_atk_spd: 300,
@@ -392,6 +395,7 @@ fn parse_template(path: &std::path::Path) -> Option<PlayerTemplate> {
                     "baseCritRate" => t.base_crit_rate = int(),
                     "baseMCritRate" => t.base_m_crit_rate = int(),
                     "baseAtkRange" => t.base_atk_range = int(),
+                    "baseSafeFall" => t.base_safe_fall_height = int(),
                     _ => {}
                 }
             }

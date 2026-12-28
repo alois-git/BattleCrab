@@ -316,7 +316,6 @@ impl Player {
             is_hero: false,
             tele_mode: crate::enums::AdminTeleportType::Normal,
             blink_active: false,
-            falling_until_tick: 0,
             level: c.level,
             class_id: c.class_id,
             base_class_id: c.base_class_id,

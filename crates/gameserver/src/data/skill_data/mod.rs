@@ -207,8 +207,7 @@ pub(crate) const EFFECT_REGISTRY: &[(&str, Stat)] = &[
     ("VitalityPointsRate", Stat::VitalityConsumeRate),
     // Acrobatics (173), the one learnable source: `SafeFallHeight` →
     // `Stat.FALL`, a plain single-stat `AbstractStatEffect` consumed by
-    // `game_loop::space::falling`'s `calc_fall_dam`. It reduces fall *damage*, not
-    // the safe height — see [`Stat::Fall`].
+    // `game_loop::space::falling`'s `fall_damage`.
     ("SafeFallHeight", Stat::Fall),
     // `WeightLimit` (Weight Limit 150, Quiver of Holding 418, Super Haste 7029)
     // and `WeightPenalty` (Decrease Weight 1257, Master's Blessing 7049).

@@ -265,13 +265,6 @@ pub struct Player {
     /// server just performed is not immediately reverted to the position the
     /// client is still reporting from before the fly.
     pub blink_active: bool,
-    /// Java `Player._fallingTimestamp` — the tick until which further
-    /// `ValidatePosition` reports are ignored, so a fall in progress cannot be
-    /// "corrected" into a jump. Armed by `setFalling()` for
-    /// `FALLING_VALIDATION_DELAY` (1 s) on every report that continues the
-    /// fall, and cleared the moment a report lands within the safe height or
-    /// over ungeodata'd ground. `0` = not falling.
-    pub falling_until_tick: u64,
 
     pub level: i32,
     pub class_id: i32,

@@ -351,10 +351,6 @@ fn run(shutdown: Shutdown, ch: GameThreadChannels) {
         // drowning player; the port sweeps the component instead). Every tick,
         // because each player's clock starts when *they* went under.
         timed!("drowning", space::water::drown_tick(&mut world));
-        // `_fallingDamageTask`'s 1.5 s one-shot (Java schedules a future per
-        // falling player and cancels it on every further report; the port
-        // sweeps the component instead). Every tick: each player's clock
-        // starts when *they* stopped falling.
         timed!("falling", space::falling::falling_damage_tick(&mut world));
         // `ItemsOnGroundManager`'s `scheduleAtFixedRate(this, interval, interval)`
         // — the periodic rewrite of `itemsonground`. Off entirely while
