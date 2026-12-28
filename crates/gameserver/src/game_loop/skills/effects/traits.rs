@@ -544,8 +544,7 @@ pub(crate) fn reuse_time_for(world: &World, caster_oid: i32, skill: &Skill) -> i
 
 /// `333 / speed`: magic skills use casting speed, everything else (physical
 /// skills, dances and songs, which are `is_magic=0` in the official data) uses
-/// attack speed. Both use 333 as the reference, unlike the cast time's 300 for
-/// physical skills.
+/// attack speed.
 fn reuse_speed_factor(world: &World, caster_oid: i32, skill: &Skill) -> f64 {
     const REFERENCE_SPEED: f64 = 333.0;
     let Some(combat) = world

@@ -78,9 +78,7 @@ pub(crate) fn start_casting(
     else {
         return;
     };
-    // CT_0 `SkillCaster.calcSkillTiming`: a magic skill cast with a charged
-    // (blessed) spiritshot takes 0.6 of its time. Java reads the flag
-    // *before* `rechargeShots` below, so a cast that charges its own shot
+    // Java reads the flag *before* `rechargeShots` below, so a cast that charges its own shot
     // only speeds up from the **next** one — which is where this read sits.
     let spiritshot_charged = player.is_charged_shot(crate::model::ShotType::Spiritshots)
         || player.is_charged_shot(crate::model::ShotType::BlessedSpiritshots);

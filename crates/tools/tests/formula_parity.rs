@@ -14,6 +14,9 @@
 //! Then it sweeps. A divergence anywhere in the grid fails with the inputs
 //! that produced it.
 //!
+//! The damage of spells and the cast times follow the official C4 server
+//! instead; [`c4`] holds their transcriptions.
+//!
 //! # What a failure here means
 //!
 //! The two expressions disagree and the Java side is the specification — read
@@ -27,11 +30,58 @@ use gameserver::model::components::stats::CombatStats;
 use gameserver::model::formulas;
 use gameserver::model::formulas::heal::HealCaster;
 use gameserver::model::formulas::land_rate::{EffectSuccess, LandRateBounds};
-use gameserver::model::formulas::magic::{MagicDam, MagicFailure};
+use gameserver::model::formulas::magic::{MagicDam, MagicResist};
 use gameserver::model::formulas::physical::{BlowDam, CritDamage, EnergyDam, PhysDam};
 use gameserver::model::movement::Position;
 use gameserver::model::skill::Skill;
 use gameserver::model::skill::target::OperateType;
+
+/// The two rules that follow the official C4 server instead of CT_0,
+/// transcribed from the decompiled `L2Server.exe`.
+mod c4 {
+    /// `CSkillEffect_i_m_attack` (0x7a8c20). `resist`: 0 = none, 1 = half,
+    /// 2 = full.
+    pub fn magic_dam(m_atk: f64, m_def: f64, power: f64, resist: u8, mcrit: bool) -> f64 {
+        let mut damage = m_atk.sqrt() * power * 91.0 / m_def;
+        if resist == 2 {
+            damage = 1.0;
+        } else if resist == 1 {
+            damage *= 0.5;
+        }
+        if mcrit { damage * 4.0 } else { damage }
+    }
+
+    /// `CSkillAction2`: `(until the launch, from the launch to the effect,
+    /// cool time)` in ms, the times of the data divided by one speed.
+    pub fn cast_times(
+        magic_type: i32,
+        channeling: bool,
+        hit_time: i32,
+        cool_time: i32,
+        shot: bool,
+        m_atk_spd: i32,
+        p_atk_spd: i32,
+    ) -> (i32, i32, i32) {
+        let mut speed = match magic_type {
+            1 => m_atk_spd as f64 / 333.0,
+            2 => 1.0,
+            _ => p_atk_spd as f64 / 333.0,
+        };
+        if magic_type == 1 && shot {
+            speed *= 1.4;
+        }
+        let at_speed = |ms: i32| (ms as f64 / speed).round() as i32;
+        if hit_time == 0 && cool_time == 0 {
+            return (0, 0, 0);
+        }
+        let total = if channeling {
+            hit_time
+        } else {
+            at_speed(hit_time)
+        };
+        ((total - 500).max(0), 500, at_speed(cool_time))
+    }
+}
 
 /// Transcriptions of CT_0's expressions. Each function quotes the source it
 /// came from; nothing here calls the port.
@@ -119,66 +169,6 @@ mod java {
         if power.is_some() {
             damage = skill_power.0 * damage + skill_power.1;
         }
-        damage *= attribute;
-        damage *= pve;
-        damage
-    }
-
-    /// `Formulas.calcMagicDam`:
-    ///
-    /// ```java
-    /// mAtk *= bss ? 4 : sps ? 2 : 1;
-    /// double damage = ((91 * Math.sqrt(mAtk)) / mDef) * skill.getPower(...);
-    /// if (ALT_GAME_MAGICFAILURES && !calcMagicSuccess(...)) {
-    ///     if (attacker.isPlayer()) {
-    ///         if (calcMagicSuccess(...) && ((target.getLevel() - attacker.getLevel()) <= 9)) damage /= 2;
-    ///         else damage = 1;
-    ///     }
-    /// } else if (mcrit) { damage *= 4; damage *= attacker.getStat().getValue(Stat.MAGIC_CRIT_DMG, 1); }
-    /// damage *= attacker.getRandomDamageMultiplier();
-    /// if (isPvP) damage *= attacker.getStat().getValue(stat, 1);
-    /// damage *= calcAttributeBonus(attacker, target, skill);
-    /// if (target.isAttackable()) damage *= attacker.getStat().getValue(Stat.PVE_MAGICAL_DMG, 1);
-    /// ```
-    ///
-    /// `failure`: 0 = succeeded, 1 = player half, 2 = player resisted,
-    /// 3 = failed but not a player caster (damage untouched, no crit).
-    #[allow(clippy::too_many_arguments)]
-    pub fn magic_dam(
-        m_atk: f64,
-        m_def: f64,
-        power: f64,
-        sps: bool,
-        bss: bool,
-        failure: u8,
-        mcrit: bool,
-        mcrit_dmg: f64,
-        random: f64,
-        pvp: f64,
-        attribute: f64,
-        pve: f64,
-    ) -> f64 {
-        let m_atk = m_atk
-            * if bss {
-                4.0
-            } else if sps {
-                2.0
-            } else {
-                1.0
-            };
-        let mut damage = ((91.0 * m_atk.sqrt()) / m_def) * power;
-        if failure != 0 {
-            if failure == 1 {
-                damage /= 2.0;
-            } else if failure == 2 {
-                damage = 1.0;
-            }
-        } else if mcrit {
-            damage *= 4.0;
-            damage *= mcrit_dmg;
-        }
-        damage *= random;
-        damage *= pvp;
         damage *= attribute;
         damage *= pve;
         damage
@@ -602,67 +592,6 @@ mod java {
         restore.min(90.0)
     }
 
-    /// `Formulas.calcAtkSpd`:
-    ///
-    /// ```java
-    /// if (skill.isMagic()) return (int) ((skillTime / attacker.getMAtkSpd()) * 333);
-    /// return (int) ((skillTime / attacker.getPAtkSpd()) * 300);
-    /// ```
-    pub fn atk_spd(magic: bool, skill_time: f64, m_atk_spd: i32, p_atk_spd: i32) -> i32 {
-        if magic {
-            ((skill_time / m_atk_spd as f64) * 333.0) as i32
-        } else {
-            ((skill_time / p_atk_spd as f64) * 300.0) as i32
-        }
-    }
-
-    /// `SkillCaster.calcSkillTiming`:
-    ///
-    /// ```java
-    /// int skillTime = skill.getHitTime();
-    /// if (!skill.isChanneling() || (skill.getChannelingSkillId() == 0)) {
-    ///     if (!skill.isStatic()) skillTime = Formulas.calcAtkSpd(creature, skill, skillTime);
-    ///     if (skill.isMagic() && (sps || bss)) skillTime = (int) (0.6 * skillTime);
-    /// }
-    /// if (skill.isMagic() && ((skill.getHitTime() + skill.getCoolTime()) > 550) && (skillTime < 550)) skillTime = 550;
-    /// else if (!skill.isStatic() && ((skill.getHitTime() + skill.getCoolTime()) >= 500) && (skillTime < 500)) skillTime = 500;
-    /// _hitTime = Math.max(skillTime - 400, 0);
-    /// _cancelTime = Math.min(skillTime, 400);
-    /// _coolTime = Formulas.calcAtkSpd(creature, skill, skill.getCoolTime());
-    /// ```
-    #[allow(clippy::too_many_arguments)]
-    pub fn skill_timing(
-        magic_type: i32,
-        channeling: bool,
-        hit_time: i32,
-        cool_time: i32,
-        shot: bool,
-        m_atk_spd: i32,
-        p_atk_spd: i32,
-    ) -> (i32, i32, i32) {
-        let magic = magic_type == 1;
-        let is_static = magic_type == 2;
-        let mut skill_time = hit_time;
-        if !channeling {
-            if !is_static {
-                skill_time = atk_spd(magic, skill_time as f64, m_atk_spd, p_atk_spd);
-            }
-            if magic && shot {
-                skill_time = (0.6 * skill_time as f64) as i32;
-            }
-        }
-        if magic && (hit_time + cool_time) > 550 && skill_time < 550 {
-            skill_time = 550;
-        } else if !is_static && (hit_time + cool_time) >= 500 && skill_time < 500 {
-            skill_time = 500;
-        }
-        (
-            (skill_time - 400).max(0),
-            skill_time.min(400),
-            atk_spd(magic, cool_time as f64, m_atk_spd, p_atk_spd),
-        )
-    }
-
     /// `Formulas.calculateTimeBetweenAttacks`:
     /// `return Math.max(50, (int) (500000 / attackSpeed));`
     pub fn time_between_attacks(attack_speed: i32) -> i32 {
@@ -909,61 +838,46 @@ fn physical_damage_matches_java_across_the_grid() {
 }
 
 #[test]
-fn magic_damage_matches_java_across_the_grid() {
-    let failures = [
-        (MagicFailure::None, 0u8),
-        (MagicFailure::Half, 1),
-        (MagicFailure::Resisted, 2),
-        (MagicFailure::Unchanged, 3),
+fn magic_damage_matches_c4_across_the_grid() {
+    let resists = [
+        (MagicResist::None, 0u8),
+        (MagicResist::Half, 1),
+        (MagicResist::Full, 2),
     ];
     let mut cases = 0usize;
     for &m_atk in &[1.0, 200.0, 1_500.0] {
         for &m_def in &[1.0, 150.0, 900.0] {
             for &power in &[0.0, 12.0, 90.0] {
-                for &(sps, bss) in &[(false, false), (true, false), (false, true)] {
-                    for &(failure, code) in &failures {
+                for &shots_mul in &[1.0, 2.0, 4.0] {
+                    for &(resist, code) in &resists {
                         for &mcrit in &[false, true] {
-                            for &(mcrit_dmg, random, pvp, attribute, pve) in
-                                &[(1.0, 1.0, 1.0, 1.0, 1.0), (1.3, 1.1, 1.2, 0.8, 1.05)]
-                            {
-                                let ours = formulas::magic::calc_magic_dam(&MagicDam {
-                                    m_atk,
-                                    m_def,
-                                    power,
-                                    shots_mul: if bss {
-                                        4.0
-                                    } else if sps {
-                                        2.0
-                                    } else {
-                                        1.0
-                                    },
-                                    failure,
-                                    mcrit,
-                                    mcrit_dmg,
-                                    random_mul: random,
-                                    pvp_dmg: pvp,
-                                    attribute,
-                                    pve_dmg: pve,
-                                });
-                                let theirs = java::magic_dam(
-                                    m_atk, m_def, power, sps, bss, code, mcrit, mcrit_dmg, random,
-                                    pvp, attribute, pve,
-                                );
-                                assert!(
-                                    same(ours, theirs),
-                                    "calcMagicDam diverged — mAtk {m_atk}, mDef {m_def}, power \
-                                     {power}, sps {sps}, bss {bss}, {failure:?}, mcrit {mcrit}: \
-                                     {ours} vs {theirs}"
-                                );
-                                cases += 1;
-                            }
+                            let ours = formulas::magic::calc_magic_dam(&MagicDam {
+                                m_atk,
+                                m_def,
+                                power,
+                                shots_mul,
+                                resist,
+                                mcrit,
+                                mcrit_dmg: 1.0,
+                                pvp_dmg: 1.0,
+                                attribute: 1.0,
+                                pve_dmg: 1.0,
+                            });
+                            let theirs =
+                                c4::magic_dam(m_atk * shots_mul, m_def, power, code, mcrit);
+                            assert!(
+                                same(ours, theirs),
+                                "mAtk {m_atk}, mDef {m_def}, power {power}, shots {shots_mul}, \
+                                 {resist:?}, mcrit {mcrit}: {ours} vs {theirs}"
+                            );
+                            cases += 1;
                         }
                     }
                 }
             }
         }
     }
-    assert!(cases > 1_000, "the grid collapsed to {cases} cases");
+    assert!(cases > 400, "the grid collapsed to {cases} cases");
 }
 
 #[test]
@@ -1533,7 +1447,7 @@ fn attribute_and_resurrect_bonuses_match_java_across_the_band() {
 }
 
 #[test]
-fn timing_formulas_match_java_across_the_grid() {
+fn timing_formulas_match_their_source_across_the_grid() {
     let mut cases = 0usize;
     for &magic_type in &[0, 1, 2, 3] {
         for &channeling in &[false, true] {
@@ -1560,7 +1474,7 @@ fn timing_formulas_match_java_across_the_grid() {
                             };
                             assert_eq!(
                                 formulas::timing::calc_cast_times(&combat, &skill, shot),
-                                java::skill_timing(
+                                c4::cast_times(
                                     magic_type,
                                     channeling,
                                     hit_time,
@@ -1569,7 +1483,7 @@ fn timing_formulas_match_java_across_the_grid() {
                                     spd,
                                     spd + 13
                                 ),
-                                "calcSkillTiming diverged — magicType {magic_type}, channeling \
+                                "the cast times diverged — magicType {magic_type}, channeling \
                                  {channeling}, hit {hit_time}, cool {cool_time}, shot {shot}, \
                                  spd {spd}"
                             );
