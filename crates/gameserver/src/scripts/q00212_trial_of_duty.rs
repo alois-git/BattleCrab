@@ -37,6 +37,23 @@ const PALUS_KNIGHT: i32 = 32;
 
 pub struct Q00212TrialOfDuty;
 
+/// Whether this kill calls the spirit. The first kills never do. After them, each
+/// kill that calls nothing makes the next one `chance_step_percent` more likely.
+/// The count starts again when the spirit appears.
+fn spirit_appears(
+    ctx: &mut QuestCtx,
+    kills_var: &str,
+    kills_without_chance: i32,
+    chance_step_percent: i32,
+) -> bool {
+    let earlier_kills = ctx.get_int(kills_var);
+    let chance_percent = (earlier_kills - kills_without_chance) * chance_step_percent;
+    let appears = chance_percent > 0 && ctx.roll(100) < chance_percent;
+    let kills = if appears { 0 } else { earlier_kills + 1 };
+    ctx.set_var(kills_var, kills.to_string());
+    appears
+}
+
 impl QuestScript for Q00212TrialOfDuty {
     fn id(&self) -> i32 {
         212
@@ -253,7 +270,7 @@ impl QuestScript for Q00212TrialOfDuty {
         let npc = ctx.npc;
         match ctx.npc_id {
             20190 | 20191 => {
-                if ctx.is_cond(2) && ctx.roll(10) < 1 {
+                if ctx.is_cond(2) && spirit_appears(ctx, "skeleton_kills", 40, 10) {
                     ctx.play_sound(QuestSound::ITEMSOUND_QUEST_BEFORE_BATTLE);
                     ctx.add_spawn_at_object(27119, npc, false, 120000);
                 }
@@ -277,7 +294,9 @@ impl QuestScript for Q00212TrialOfDuty {
                 }
             }
             20144 => {
-                if (ctx.is_cond(7) || ctx.is_cond(8)) && ctx.roll(100) < 33 {
+                if (ctx.is_cond(7) || ctx.is_cond(8))
+                    && spirit_appears(ctx, "ripper_kills", 3, 33)
+                {
                     if ctx.is_cond(7) {
                         ctx.set_cond(8, true);
                     }

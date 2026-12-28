@@ -82,12 +82,16 @@ fn q00212_trial_of_duty() {
     talk_page!(w, rx, n[0], Q, "30109-04a.htm");
     talk_page!(w, rx, n[1], Q, "30653-01.htm");
     assert_eq!(item_count(&w, PLAYER, 3027), 1, "Old Knight's Sword");
-    // A Skeleton calls Hatus' spirit 1 time in 10.
+    // The first 41 skeletons never call Herod's spirit. The next one calls it
+    // with a chance of 10 %, and the one after with 20 %.
     register_npc(&mut w, 27119, "Monster", 40);
-    kill_with(&mut w, 20190, &[1]);
+    for _ in 0..41 {
+        kill_with(&mut w, 20190, &[]);
+    }
+    kill_with(&mut w, 20191, &[10]);
     assert!(npcs_of(&mut w, 27119).is_empty());
     drain(&mut rx);
-    kill_with(&mut w, 20190, &[0]);
+    kill_with(&mut w, 20190, &[19]);
     assert_eq!(npcs_of(&mut w, 27119).len(), 1);
     assert!(sound_names(&drain(&mut rx)).iter().any(|s| s == "ItemSound.quest_before_battle"));
     // The tear only falls to the Old Knight's Sword.
@@ -107,11 +111,14 @@ fn q00212_trial_of_duty() {
     assert_eq!(quest_cond(&w, PLAYER, Q), Some(6));
     assert_eq!((item_count(&w, PLAYER, 2638), item_count(&w, PLAYER, 2639)), (0, 1));
     talk_page!(w, rx, n[2], Q, "30654-03.htm");
-    // Talianus' spirit: 33 %.
+    // Talianus' spirit: never for 4 kills, then 33 % and 66 %.
     register_npc(&mut w, 30656, "Folk", 40);
+    for _ in 0..4 {
+        kill_with(&mut w, 20144, &[]);
+    }
     kill_with(&mut w, 20144, &[33]);
     assert_eq!(quest_cond(&w, PLAYER, Q), Some(7));
-    kill_with(&mut w, 20144, &[32]);
+    kill_with(&mut w, 20144, &[65]);
     assert_eq!(quest_cond(&w, PLAYER, Q), Some(8));
     let spirit = *npcs_of(&mut w, 30656).first().expect("spirit spawned");
     talk_page!(w, rx, spirit, Q, "30656-01.htm");
@@ -467,9 +474,11 @@ fn q00216_trial_of_the_guildsman() {
     assert_eq!((item_count(&w, PLAYER, 3128), item_count(&w, PLAYER, 3129)), (0, 1));
     talk_page!(w, rx, norman, Q, "30210-11.htm");
     for (id, mob) in [(3130, 20201), (3131, 20083), (3132, 20202), (3133, 20168)] {
-        give(&mut w, id, 65);
         kill_with(&mut w, mob, &[]);
-        assert!(item_count(&w, PLAYER, id) >= 70, "{id}");
+        assert_eq!(item_count(&w, PLAYER, id), 2, "{id}");
+        give(&mut w, id, 67);
+        kill_with(&mut w, mob, &[]);
+        assert_eq!(item_count(&w, PLAYER, id), 70, "{id}");
     }
     talk_page!(w, rx, norman, Q, "30210-12.htm");
     assert_eq!(item_count(&w, PLAYER, 3134), 7, "journeyman gems");

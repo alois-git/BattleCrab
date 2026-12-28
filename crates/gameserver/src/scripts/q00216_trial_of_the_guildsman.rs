@@ -58,12 +58,20 @@ const ARTISAN: i32 = 56;
 
 pub struct Q00216TrialOfTheGuildsman;
 
-/// Norman's list kills: below 70, give `amount` with MIDDLE.
-fn norman_material(ctx: &mut QuestCtx, item: i32, amount: i64) {
-    if ctx.has_quest_items(&[NORMAN_LIST]) && ctx.quest_items_count(item) < 70 {
-        ctx.give_items(item, amount);
-        ctx.play_sound(QuestSound::ITEMSOUND_QUEST_MIDDLE);
+const NORMAN_MATERIALS_NEEDED: i64 = 70;
+const NORMAN_MATERIALS_PER_KILL: i64 = 2;
+
+fn give_norman_material(ctx: &mut QuestCtx, item: i32) {
+    let missing = NORMAN_MATERIALS_NEEDED - ctx.quest_items_count(item);
+    if !ctx.has_quest_items(&[NORMAN_LIST]) || missing <= 0 {
+        return;
     }
+    ctx.give_items(item, missing.min(NORMAN_MATERIALS_PER_KILL));
+    ctx.play_sound(if missing <= NORMAN_MATERIALS_PER_KILL {
+        QuestSound::ITEMSOUND_QUEST_MIDDLE
+    } else {
+        QuestSound::ITEMSOUND_QUEST_ITEMGET
+    });
 }
 
 impl QuestScript for Q00216TrialOfTheGuildsman {
@@ -378,10 +386,10 @@ impl QuestScript for Q00216TrialOfTheGuildsman {
                     ctx.play_sound(QuestSound::ITEMSOUND_QUEST_MIDDLE);
                 }
             }
-            GHOUL | STRAIN => norman_material(ctx, GRAY_BONE_POWDER, 5),
-            GRANITE_GOLEM => norman_material(ctx, GRANITE_WHETSTONE, 7),
-            DEAD_SEEKER => norman_material(ctx, RED_PIGMENT, 7),
-            SILENOS => norman_material(ctx, BRAIDED_YARN, 10),
+            GHOUL | STRAIN => give_norman_material(ctx, GRAY_BONE_POWDER),
+            GRANITE_GOLEM => give_norman_material(ctx, GRANITE_WHETSTONE),
+            DEAD_SEEKER => give_norman_material(ctx, RED_PIGMENT),
+            SILENOS => give_norman_material(ctx, BRAIDED_YARN),
             ANT | ANT_CAPTAIN => {
                 let mut count = 0;
                 if ctx.player_class_id() == SCAVENGER
