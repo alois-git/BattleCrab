@@ -5,13 +5,10 @@
 //! and servitor that opened the duel) is a [`Mutex`]ed map on the script,
 //! shared by every player as in CT_0.
 //!
-//! Not ported: `onDeath`. CT_0 registers the quest for its player's death
-//! (`addNotifyQuestOfDeath`) after a duel is won or fouled; when the player
-//! or their servitor is later killed by an opponent, `onDeath` sets the
-//! summoner's var to 4 and then throws (`killer.asPlayer()` is null for a
-//! monster, so `playSound(null, …)` fails before the defeat crystal). The
-//! server has no quest death hook; without it the var stays at 3, and the
-//! duel can be restarted from the summoner's `-04` event either way.
+//! A duel is lost when the opponent kills the servitor (see
+//! `servitors::on_killed`), or when it cannot go on: the servitor or the
+//! opponent is gone, or the server has restarted. The summoner then offers a
+//! new one. CT_0 leaves the player stuck in the lost duel.
 
 use std::collections::HashMap;
 use std::sync::Mutex;
@@ -204,11 +201,29 @@ fn duel_of_opponent(npc_id: i32) -> Option<&'static Duel> {
     DUELS.iter().find(|d| d.opponent == npc_id)
 }
 
+fn lose_duel(ctx: &mut QuestCtx, duel: &Duel) {
+    ctx.set_var(duel.var, "4");
+    ctx.play_sound(QuestSound::ITEMSOUND_QUEST_MIDDLE);
+    ctx.take_items(duel.in_progress(), -1);
+    ctx.give_items(duel.defeat(), 1);
+}
+
+/// The opponent killed the servitor of the ctx player.
+pub(crate) fn on_servitor_killed(ctx: &mut QuestCtx, opponent_npc_id: i32) {
+    if let Some(duel) = duel_of_opponent(opponent_npc_id)
+        && ctx.is_started()
+        && ctx.get_int(duel.var) == 3
+    {
+        lose_duel(ctx, duel);
+    }
+}
+
 /// Java's `ProgressDuelMob`: who opened the duel, and with which servitor.
 #[derive(Clone, Copy)]
 struct ProgressDuelMob {
     attacker: i32,
     pet: Option<i32>,
+    opponent: i32,
 }
 
 pub struct Q00230TestOfTheSummoner {
@@ -222,6 +237,14 @@ impl Q00230TestOfTheSummoner {
 
     fn duels(&self) -> std::sync::MutexGuard<'_, HashMap<i32, ProgressDuelMob>> {
         self.duels_in_progress.lock().unwrap_or_else(|e| e.into_inner())
+    }
+
+    fn duel_can_go_on(&self, ctx: &QuestCtx, duel: &Duel) -> bool {
+        self.duels().get(&duel.opponent).is_some_and(|in_progress| {
+            in_progress.attacker == ctx.player
+                && in_progress.pet.is_some_and(|pet| ctx.owner_servitor() == Some(pet) && !ctx.is_oid_dead(pet))
+                && !ctx.is_oid_dead(in_progress.opponent)
+        })
     }
 }
 
@@ -341,7 +364,7 @@ impl QuestScript for Q00230TestOfTheSummoner {
                 }
             }
             "30063-04.htm" => {
-                if ctx.is_cond(2) {
+                if (ctx.is_cond(2) || ctx.is_cond(3)) && ctx.get_int("Lara") == 0 {
                     let random = ctx.roll(5);
                     ctx.play_sound(QuestSound::ITEMSOUND_QUEST_ITEMGET);
                     ctx.give_items(LARA_LISTS[random as usize][0], 1);
@@ -453,6 +476,9 @@ impl QuestScript for Q00230TestOfTheSummoner {
                 }
                 npc_id => {
                     if let Some(duel) = duel_of_summoner(npc_id) {
+                        if ctx.get_int(duel.var) == 3 && !self.duel_can_go_on(ctx, duel) {
+                            lose_duel(ctx, duel);
+                        }
                         let stat = ctx.get_int(duel.var);
                         let page = match stat {
                             1 => "01",
@@ -540,7 +566,7 @@ impl QuestScript for Q00230TestOfTheSummoner {
             ctx.take_items(duel.progress(), -1);
             ctx.give_items(duel.in_progress(), 1);
             ctx.npc_say_text(duel.start_say);
-            let entry = ProgressDuelMob { attacker: ctx.player, pet: ctx.owner_servitor() };
+            let entry = ProgressDuelMob { attacker: ctx.player, pet: ctx.owner_servitor(), opponent: npc };
             self.duels().insert(npc_id, entry);
         } else if stat == 3 {
             let Some(duel_mob) = self.duels().get(&npc_id).copied() else {

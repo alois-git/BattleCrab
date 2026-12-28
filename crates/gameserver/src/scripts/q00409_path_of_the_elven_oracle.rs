@@ -1,6 +1,8 @@
 //! Path to an Elven Oracle (409) — CT_0 port of
 //! `dist/game/data/scripts/quests/Q00409_PathOfTheElvenOracle/Q00409_PathOfTheElvenOracle.java`.
 
+use std::sync::Mutex;
+
 use crate::game_loop::quests::{QuestCtx, QuestScript};
 use crate::model::quest::state;
 
@@ -21,7 +23,31 @@ const TAMIL_NECKLACE: i32 = 1275;
 const ELVEN_MAGE: i32 = 25;
 const ORACLE: i32 = 29;
 
-pub struct Q00409PathOfTheElvenOracle;
+/// The three lizardmen who attack Allana, with their places.
+const LIZARDMEN: [(i32, i32, i32, i32); 3] =
+    [(27032, -92319, 154235, -3284), (27033, -92361, 154190, -3284), (27034, -92375, 154278, -3278)];
+
+#[derive(Default)]
+pub struct Q00409PathOfTheElvenOracle {
+    spawned_lizardmen: Mutex<Vec<i32>>,
+}
+
+impl Q00409PathOfTheElvenOracle {
+    /// Whether none of the lizardmen is left to kill. This happens after a server
+    /// restart, or when other players killed them.
+    fn lizardmen_are_gone(&self, ctx: &QuestCtx) -> bool {
+        let spawned_lizardmen = self.spawned_lizardmen.lock().unwrap_or_else(|e| e.into_inner());
+        spawned_lizardmen.iter().all(|&lizardman| ctx.is_oid_dead(lizardman))
+    }
+
+    fn spawn_lizardmen(&self, ctx: &mut QuestCtx) {
+        let mut spawned_lizardmen = self.spawned_lizardmen.lock().unwrap_or_else(|e| e.into_inner());
+        spawned_lizardmen.retain(|&lizardman| !ctx.is_oid_dead(lizardman));
+        for (npc_id, x, y, z) in LIZARDMEN {
+            spawned_lizardmen.extend(ctx.add_spawn(npc_id, x, y, z, 2000, false, 0));
+        }
+    }
+}
 
 impl QuestScript for Q00409PathOfTheElvenOracle {
     fn id(&self) -> i32 {
@@ -82,9 +108,11 @@ impl QuestScript for Q00409PathOfTheElvenOracle {
             "spawn_lizards" => {
                 if ctx.is_cond(1) {
                     ctx.set_cond(2, true);
-                    ctx.add_spawn(27032, -92319, 154235, -3284, 2000, false, 0);
-                    ctx.add_spawn(27033, -92361, 154190, -3284, 2000, false, 0);
-                    ctx.add_spawn(27034, -92375, 154278, -3278, 2000, false, 0);
+                    self.spawn_lizardmen(ctx);
+                    return None;
+                }
+                if ctx.is_cond(2) && self.lizardmen_are_gone(ctx) {
+                    self.spawn_lizardmen(ctx);
                     return None;
                 }
             }
@@ -141,7 +169,7 @@ impl QuestScript for Q00409PathOfTheElvenOracle {
                         }
                     }
                     ALLANA => {
-                        if cond == 1 {
+                        if cond == 1 || (cond == 2 && self.lizardmen_are_gone(ctx)) {
                             htmltext = "30424-01.htm".into();
                         } else if cond == 3 {
                             htmltext = "30424-02.htm".into();

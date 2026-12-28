@@ -5,6 +5,27 @@
 use super::QuestCtx;
 
 impl QuestCtx<'_> {
+    /// Spawns the NPC of a quest that has only one of it for all players, unless
+    /// that one is still alive. Returns the object id of a new NPC.
+    ///
+    /// `spawned_npc` remembers the object id. The NPC may die to any player or
+    /// despawn after its owner has logged out, so this checks the NPC itself.
+    pub fn spawn_unless_alive(
+        &mut self,
+        spawned_npc: &std::sync::atomic::AtomicI32,
+        npc_id: i32,
+        (x, y, z): (i32, i32, i32),
+        despawn_ms: u64,
+    ) -> Option<i32> {
+        use std::sync::atomic::Ordering;
+        if !self.is_oid_dead(spawned_npc.load(Ordering::Relaxed)) {
+            return None;
+        }
+        let npc = self.add_spawn(npc_id, x, y, z, 0, false, despawn_ms)?;
+        spawned_npc.store(npc, Ordering::Relaxed);
+        Some(npc)
+    }
+
     /// CT_0 `World.getVisibleObjects(player, Npc.class)` filtered on
     /// `getId() == npc_id`, counted: the NPCs with that template in the ctx
     /// player's region neighbourhood, corpses included (Q226 `checkSpawn`).

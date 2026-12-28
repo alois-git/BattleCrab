@@ -177,8 +177,12 @@ impl QuestScript for Q00216TrialOfTheGuildsman {
                 }
             }
             "30210-10.htm" => {
-                if ctx.is_cond(5) && !ctx.has_quest_items(&[NORMAN_LIST]) {
+                if ctx.is_cond(5)
+                    && ctx.has_quest_items(&[NORMAN_INSTRUCTIONS])
+                    && !ctx.has_at_least_one_quest_item(&[NORMAN_LIST, NORMAN_RECEIPT, DUNING_INSTRUCTIONS])
+                {
                     ctx.play_sound(QuestSound::ITEMSOUND_QUEST_ITEMGET);
+                    ctx.take_items(DUNING_KEY, -1);
                     ctx.give_items(NORMAN_LIST, 1);
                 }
             }
@@ -271,10 +275,10 @@ impl QuestScript for Q00216TrialOfTheGuildsman {
                                 htmltext = "30210-05.htm".into();
                             } else if ctx.has_quest_items(&[DUNING_INSTRUCTIONS]) {
                                 htmltext = "30210-06.htm".into();
-                            } else if ctx.quest_items_count(DUNING_KEY) >= 30 {
+                            } else if ctx.has_quest_items(&[NORMAN_INSTRUCTIONS])
+                                && !ctx.has_quest_items(&[NORMAN_LIST])
+                            {
                                 htmltext = "30210-07.htm".into();
-                                ctx.play_sound(QuestSound::ITEMSOUND_QUEST_ITEMGET);
-                                ctx.take_items(DUNING_KEY, -1);
                             } else if ctx.has_quest_items(&[NORMAN_LIST]) {
                                 if ctx.quest_items_count(GRAY_BONE_POWDER) >= 70
                                     && ctx.quest_items_count(GRANITE_WHETSTONE) >= 70

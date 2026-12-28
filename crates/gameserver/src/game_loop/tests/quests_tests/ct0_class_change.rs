@@ -2,7 +2,7 @@
 //! `ct0_q222_q263.rs`: real bypasses, pages compared with the shipped files.
 
 use super::ct0_q222_q263::{
-    event_page, give, kill_with, no_quest, quest_rows, said, set_level, setup, talk_page,
+    event_page, give, kill_with, quest_rows, said, set_level, setup, talk_and_click, talk_page,
 };
 use super::*;
 
@@ -662,6 +662,13 @@ fn q00409_lizardmen_and_tamato() {
     // A second click at cond 2 spawns nothing more.
     event(&mut w, &mut rx, Q409, "spawn_lizards");
     assert_eq!(npcs_of(&mut w, 27032).len(), 1);
+    // Allana calls them again when they are gone.
+    for id in [27032, 27033, 27034] {
+        let lizardman = npcs_of(&mut w, id)[0];
+        npc::despawn_npc_by_oid(&mut w, lizardman);
+    }
+    talk_and_click(&mut w, &mut rx, allana, Q409, &["30424-08.htm", "spawn_lizards"]);
+    assert_eq!(npcs_of(&mut w, 27032).len(), 1);
     talk_page!(w, rx, manuel, Q409, "30293-09.htm");
     kill_with(&mut w, 27033, &[]);
     assert_eq!(quest_cond(&w, PLAYER, Q409), Some(3));
@@ -1005,11 +1012,10 @@ fn q00414_green_blood_summons_the_ratman_leader() {
     assert_eq!(npcs_of(&mut w, 27045).len(), 1, "Kuruka Ratman Leader");
 }
 
-/// The Kasman ending, and the Tazeer ending that CT_0 never lets start.
 #[test]
-fn q00414_kasman_ending_and_the_dead_tazeer_branch() {
-    let (mut w, mut rx, n) = setup(19, &q414_items(), &[30570, 30501, 31978]);
-    let (karukia, kasman, tazeer) = (n[0], n[1], n[2]);
+fn q00414_kasman_ending() {
+    let (mut w, mut rx, n) = setup(19, &q414_items(), &[30570, 30501]);
+    let (karukia, kasman) = (n[0], n[1]);
     set_class(&mut w, ORC_FIGHTER);
     talk(&mut w, &mut rx, karukia, Q414);
     event_page!(w, rx, karukia, Q414, "30570-05.htm", "30570-05.htm");
@@ -1018,11 +1024,6 @@ fn q00414_kasman_ending_and_the_dead_tazeer_branch() {
     }
     assert_eq!(quest_cond(&w, PLAYER, Q414), Some(2));
     talk_page!(w, rx, karukia, Q414, "30570-07.htm");
-    // The Tazeer button shows its page but changes nothing at cond 2.
-    event_page!(w, rx, karukia, Q414, "30570-07b.htm", "30570-07b.htm");
-    assert_eq!(quest_cond(&w, PLAYER, Q414), Some(2));
-    assert_eq!(talk(&mut w, &mut rx, tazeer, Q414), Some(no_quest(&w)));
-
     event_page!(w, rx, karukia, Q414, "30570-07a.htm", "30570-07a.htm");
     assert_eq!(quest_cond(&w, PLAYER, Q414), Some(3));
     talk_page!(w, rx, kasman, Q414, "30501-01.htm");
@@ -1032,10 +1033,23 @@ fn q00414_kasman_ending_and_the_dead_tazeer_branch() {
     talk_page!(w, rx, kasman, Q414, "30501-02.htm");
     kill_with(&mut w, 27054, &[1]);
     assert_eq!(quest_cond(&w, PLAYER, Q414), Some(4));
-    // At cond 4 the map is gone, so the Tazeer button still does nothing.
-    event(&mut w, &mut rx, Q414, "30570-07b.htm");
-    assert_eq!(quest_cond(&w, PLAYER, Q414), Some(4));
     talk_page!(w, rx, kasman, Q414, "30501-03.htm");
+    assert_eq!(item_count(&w, PLAYER, MARK_OF_RAIDER), 1);
+    assert!(quest_of(&w, PLAYER, Q414).is_none());
+}
+
+#[test]
+fn q00414_tazeer_ending() {
+    let (mut w, mut rx, n) = setup(19, &q414_items(), &[30570, 31978]);
+    let (karukia, tazeer) = (n[0], n[1]);
+    seed_started(&mut w, PLAYER, Q414, 2);
+    give(&mut w, 1579, 1); // Goblin dwelling map
+    give(&mut w, 1580, 10);
+    talk_and_click(&mut w, &mut rx, karukia, Q414, &["30570-07b.htm"]);
+    talk_and_click(&mut w, &mut rx, tazeer, Q414, &["31978-02.htm", "31978-03.htm"]);
+    assert_eq!(quest_cond(&w, PLAYER, Q414), Some(6));
+    kill_with(&mut w, 27320, &[5]);
+    talk_page!(w, rx, tazeer, Q414, "31978-05.htm");
     assert_eq!(item_count(&w, PLAYER, MARK_OF_RAIDER), 1);
     assert!(quest_of(&w, PLAYER, Q414).is_none());
 }
@@ -1173,6 +1187,8 @@ fn q00415_the_aren_and_moira_ending() {
     talk_page!(w, rx, aren, Q415, "32056-05.htm");
     kill_with(&mut w, 21118, &[]);
     assert_eq!(quest_cond(&w, PLAYER, Q415), Some(18));
+    // Closing Aren's page does not lose his last lesson.
+    talk_page!(w, rx, aren, Q415, "32056-07.htm");
     talk_page!(w, rx, aren, Q415, "32056-07.htm");
     event_page!(w, rx, aren, Q415, "32056-08.htm", "32056-08.htm");
     talk_page!(w, rx, moira, Q415, "31979-01.htm");
@@ -1273,11 +1289,9 @@ fn q00416_umos_ending() {
     assert_eq!(quest_cond(&w, PLAYER, Q416), Some(10));
     talk_page!(w, rx, duda_mara, Q416, "30593-05.htm");
     talk_page!(w, rx, umos, Q416, "30502-06.htm");
-    // CT_0 bug, kept: the ritual acts only at cond 21 (Moira's last step),
-    // so this ending shows its page but never gives the mask.
     event_page!(w, rx, umos, Q416, "30502-07.htm", "30502-07.htm");
-    assert_eq!(item_count(&w, PLAYER, MASK_OF_MEDIUM), 0);
-    assert_eq!(quest_cond(&w, PLAYER, Q416), Some(11));
+    assert_eq!(item_count(&w, PLAYER, MASK_OF_MEDIUM), 1);
+    assert!(quest_of(&w, PLAYER, Q416).is_none());
 }
 
 /// Moira's ending: the spirit of Gandi and three Black Leopard hunts (the
@@ -1373,7 +1387,7 @@ fn q00417_full_path_through_raut() {
     let (mut w, mut rx, n) = setup(
         19,
         &q417_items(),
-        &[30524, 30519, 30538, 30556, 30316, 30557],
+        &[30524, 30519, 30538, 30556, 30316, 30557, 31958],
     );
     let (pippi, mion, zimenf, toma, raut, torai) = (n[0], n[1], n[2], n[3], n[4], n[5]);
     register_npc(&mut w, 27058, "Monster", 25);
@@ -1385,19 +1399,17 @@ fn q00417_full_path_through_raut() {
     event_page!(w, rx, mion, Q417, "30519_1", "30519-02.htm");
     assert_eq!(item_count(&w, PLAYER, 1649), 1, "Zimenf's potion");
     talk_page!(w, rx, mion, Q417, "30519-05.htm");
-    // Each chat with Mion adds 1 to `id`; twenty make it 20.
-    for _ in 0..20 {
-        event(&mut w, &mut rx, Q417, "30519-07.htm");
+    for delivery in 1..=5 {
+        talk_page!(w, rx, zimenf, Q417, if delivery < 3 { "30538-01.htm" } else { "30538-02.htm" });
+        assert_eq!(quest_cond(&w, PLAYER, Q417), Some(if delivery < 3 { 2 } else { 3 }));
+        if delivery < 5 {
+            w.force_rolls([0]);
+            talk_and_click(&mut w, &mut rx, mion, Q417, &["30519_2"]);
+            assert_eq!(item_count(&w, PLAYER, 1649), 1, "potion after delivery {delivery}");
+        }
     }
-    talk_page!(w, rx, zimenf, Q417, "30538-02.htm");
-    assert_eq!(quest_cond(&w, PLAYER, Q417), Some(3));
-    talk_page!(w, rx, mion, Q417, "30519-12.htm");
-    w.force_rolls([2]);
-    event_page!(w, rx, mion, Q417, "30519_2", "30519-04.htm");
-    assert_eq!(item_count(&w, PLAYER, 1647), 1, "Bronk's ingot");
-    talk_page!(w, rx, mion, Q417, "30519-08.htm");
-    event_page!(w, rx, mion, Q417, "30519-09.htm", "30519-10.htm");
-    assert_eq!(quest_cond(&w, PLAYER, Q417), Some(4));
+    talk_page!(w, rx, mion, Q417, "30519-15.htm");
+    assert_eq!((quest_cond(&w, PLAYER, Q417), item_count(&w, PLAYER, 1646)), (Some(4), 1));
 
     talk_page!(w, rx, toma, Q417, "30556-01.htm");
     for _ in 0..21 {
@@ -1422,12 +1434,6 @@ fn q00417_full_path_through_raut() {
     }
     assert_eq!(quest_cond(&w, PLAYER, Q417), Some(8));
     talk_page!(w, rx, toma, Q417, "30556-05a.htm");
-    event(&mut w, &mut rx, Q417, "30556-06b.htm");
-    assert_eq!(
-        quest_cond(&w, PLAYER, Q417),
-        Some(8),
-        "Yasheni's branch acts only at cond 11"
-    );
     event_page!(w, rx, toma, Q417, "30556-05b.htm", "30556-05b.htm");
     talk_page!(w, rx, raut, Q417, "30316-01.htm");
     event_page!(w, rx, raut, Q417, "30316-02.htm", "30316-02.htm");
@@ -1436,6 +1442,37 @@ fn q00417_full_path_through_raut() {
     assert_eq!(quest_cond(&w, PLAYER, Q417), Some(11));
     talk_page!(w, rx, toma, Q417, "30556-07.htm");
     talk_page!(w, rx, raut, Q417, "30316-05.htm");
+    assert_eq!(item_count(&w, PLAYER, RING_OF_RAVEN), 1);
+    assert!(quest_of(&w, PLAYER, Q417).is_none());
+}
+
+/// After three deliveries Mion gives in to a player who refuses four times.
+#[test]
+fn q00417_mion_gives_in_to_refusals() {
+    let (mut w, mut rx, n) = setup(19, &q417_items(), &[30519]);
+    let mion = n[0];
+    seed_started(&mut w, PLAYER, Q417, 2);
+    give(&mut w, 1649, 1); // Zimenf's potion
+    talk_and_click(&mut w, &mut rx, mion, Q417, &["30519-07.htm"]);
+    for _ in 0..3 {
+        talk_and_click(&mut w, &mut rx, mion, Q417, &["30519-09.htm"]);
+    }
+    assert_eq!(quest_cond(&w, PLAYER, Q417), Some(2), "not before three deliveries");
+    set_quest_cond(&mut w, PLAYER, Q417, 3);
+    talk_and_click(&mut w, &mut rx, mion, Q417, &["30519-09.htm"]);
+    talk_and_click(&mut w, &mut rx, mion, Q417, &["30519-09.htm"]);
+    assert_eq!((quest_cond(&w, PLAYER, Q417), item_count(&w, PLAYER, 1646)), (Some(4), 1));
+}
+
+#[test]
+fn q00417_yasheni_ending() {
+    let (mut w, mut rx, n) = setup(19, &q417_items(), &[30556, 31958]);
+    seed_started(&mut w, PLAYER, Q417, 8);
+    give(&mut w, 1654, 1); // Tarantula picture
+    give(&mut w, 1656, 20);
+    talk_and_click(&mut w, &mut rx, n[0], Q417, &["30556-06b.htm"]);
+    talk_page!(w, rx, n[0], Q417, "30556-06c.htm");
+    talk_and_click(&mut w, &mut rx, n[1], Q417, &["31958-02.htm"]);
     assert_eq!(item_count(&w, PLAYER, RING_OF_RAVEN), 1);
     assert!(quest_of(&w, PLAYER, Q417).is_none());
 }
@@ -1515,25 +1552,39 @@ fn q00418_kluto_ending() {
     assert!(quest_of(&w, PLAYER, Q418).is_none());
 }
 
-/// The Obi–Hitchi ending reaches cond 12 but never gives the items its last
-/// step checks for (CT_0 bug, kept).
+/// Kluto's second answer passes the player too.
 #[test]
-fn q00418_obi_hitchi_ending_never_finishes() {
-    let (mut w, mut rx, n) = q418_at_cond_2(&[32052, 31963, 30531, 31956]);
-    let (silvera, obi, hitchi, lockirin, rydel) = (n[0], n[1], n[2], n[3], n[4]);
-    event_page!(w, rx, silvera, Q418, "30527-08b.htm", "30527-08b.htm");
-    talk_page!(w, rx, silvera, Q418, "30527-09a.htm");
-    talk_page!(w, rx, obi, Q418, "32052-01.htm");
-    event_page!(w, rx, obi, Q418, "32052-06.htm", "32052-06.htm");
-    talk_page!(w, rx, hitchi, Q418, "31963-01.htm");
-    event_page!(w, rx, hitchi, Q418, "31963-04.htm", "31963-04.htm");
-    talk_page!(w, rx, lockirin, Q418, "30531-01.htm");
-    event_page!(w, rx, hitchi, Q418, "31963-05.htm", "31963-05.htm");
-    talk_page!(w, rx, obi, Q418, "32052-07.htm");
-    event_page!(w, rx, hitchi, Q418, "31963-07.htm", "31963-07.htm");
-    assert_eq!(quest_cond(&w, PLAYER, Q418), Some(12));
-    talk_page!(w, rx, rydel, Q418, "31956-01.htm");
-    event_page!(w, rx, rydel, Q418, "31956-04.htm", "31956-04.htm");
-    assert_eq!(item_count(&w, PLAYER, FINAL_PASS_CERTIFICATE), 0);
-    assert_eq!(quest_cond(&w, PLAYER, Q418), Some(12));
+fn q00418_klutos_other_answer() {
+    let (mut w, mut rx, n) = setup(19, &q418_items(), &[30317]);
+    seed_started(&mut w, PLAYER, Q418, 7);
+    for id in [1633, 1634, 1641] {
+        give(&mut w, id, 1);
+    }
+    talk_and_click(&mut w, &mut rx, n[0], Q418, &["30317-11.htm", "30317-12.htm"]);
+    assert_eq!(item_count(&w, PLAYER, FINAL_PASS_CERTIFICATE), 1);
+}
+
+/// Hitchi's answers lead to four different judges, who all give the certificate.
+#[test]
+fn q00418_every_obi_hitchi_ending_finishes() {
+    const OBI: usize = 1;
+    const HITCHI: usize = 2;
+    const LOCKIRIN: usize = 3;
+    const RYDEL: usize = 4;
+    let endings: [(&[&str], usize, &[&str]); 4] = [
+        (&["31963-02.htm", "31963-03.htm"], LOCKIRIN, &["30531-02.htm", "30531-03.htm", "30531-04.htm", "30531-05.htm"]),
+        (&["31963-02.htm", "31963-05.htm"], OBI, &["32052-08.htm", "32052-09.htm", "32052-10.htm", "32052-11.htm"]),
+        (&["31963-06.htm", "31963-07.htm"], RYDEL, &["31956-02.htm", "31956-03.htm", "31956-04.htm"]),
+        (&["31963-06.htm"], HITCHI, &["31963-06.htm", "31963-09.htm", "31963-10.htm"]),
+    ];
+    for (answers_to_hitchi, judge, answers_to_judge) in endings {
+        let (mut w, mut rx, n) = q418_at_cond_2(&[32052, 31963, 30531, 31956]);
+        talk_and_click(&mut w, &mut rx, n[0], Q418, &["30527-08b.htm"]);
+        let to_the_story = ["32052-03.htm", "32052-04.htm", "32052-05.htm", "32052-06.htm"];
+        talk_and_click(&mut w, &mut rx, n[OBI], Q418, &to_the_story);
+        talk_and_click(&mut w, &mut rx, n[HITCHI], Q418, answers_to_hitchi);
+        talk_and_click(&mut w, &mut rx, n[judge], Q418, answers_to_judge);
+        assert_eq!(item_count(&w, PLAYER, FINAL_PASS_CERTIFICATE), 1, "judge {judge}");
+        assert!(quest_of(&w, PLAYER, Q418).is_none());
+    }
 }

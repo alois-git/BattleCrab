@@ -1,11 +1,10 @@
 //! Test of the Reformer (227) — CT_0 port of
 //! `dist/game/data/scripts/quests/Q00227_TestOfTheReformer/Q00227_TestOfTheReformer.java`.
 //!
-//! The Java's static fields (`_timer`, the three Ol Mahum NPCs, the two
-//! "already spawned" flags) are atomics on the script; NPC fields hold the
-//! object id, 0 for `null`.
+//! The fields hold the object ids of the NPCs that the quest spawns once for
+//! all players, 0 for none.
 
-use std::sync::atomic::{AtomicBool, AtomicI32, AtomicI64, Ordering};
+use std::sync::atomic::{AtomicI32, Ordering};
 
 use crate::game_loop::quests::{QuestCtx, QuestScript, QuestSound};
 use crate::model::quest::state;
@@ -71,39 +70,35 @@ const DISRUPT_UNDEAD: i32 = 1031;
 const CLERIC: i32 = 15;
 const SHILLIEN_ORACLE: i32 = 42;
 
+const OL_MAHUM_DESPAWN_MS: u64 = 300_000;
+
 pub struct Q00227TestOfTheReformer {
-    timer: AtomicI64,
     ol_mahum_inspector: AtomicI32,
     ol_mahum_pilgrim: AtomicI32,
     ol_mahum_betrayer: AtomicI32,
-    crimson_werewolf: AtomicBool,
-    krudel_lizardman: AtomicBool,
+    crimson_werewolf: AtomicI32,
+    krudel_lizardman: AtomicI32,
 }
 
 impl Q00227TestOfTheReformer {
     pub fn new() -> Self {
         Self {
-            timer: AtomicI64::new(0),
             ol_mahum_inspector: AtomicI32::new(0),
             ol_mahum_pilgrim: AtomicI32::new(0),
             ol_mahum_betrayer: AtomicI32::new(0),
-            crimson_werewolf: AtomicBool::new(false),
-            krudel_lizardman: AtomicBool::new(false),
+            crimson_werewolf: AtomicI32::new(0),
+            krudel_lizardman: AtomicI32::new(0),
         }
+    }
+
+    fn spawn_pilgrim(&self, ctx: &mut QuestCtx) {
+        ctx.spawn_unless_alive(&self.ol_mahum_pilgrim, OL_MAHUM_PILGRIM, (-4015, 40141, -3664), OL_MAHUM_DESPAWN_MS);
     }
 }
 
 impl Default for Q00227TestOfTheReformer {
     fn default() -> Self {
         Self::new()
-    }
-}
-
-/// `if (_x != null) { _x.deleteMe(); _x = null; }`
-fn delete_slot(ctx: &mut QuestCtx, slot: &AtomicI32) {
-    let oid = slot.swap(0, Ordering::Relaxed);
-    if oid != 0 {
-        ctx.delete_npc_oid(oid);
     }
 }
 
@@ -185,7 +180,6 @@ impl QuestScript for Q00227TestOfTheReformer {
         if !ctx.has_qs() {
             return Some(htmltext);
         }
-        let player = ctx.player;
         match event {
             "30118-04.htm" => {
                 if ctx.is_created() && ctx.player_level() >= 39 {
@@ -212,25 +206,19 @@ impl QuestScript for Q00227TestOfTheReformer {
                 if !ctx.is_cond(12) {
                     ctx.set_cond(12, true);
                 }
-                if !self.crimson_werewolf.load(Ordering::Relaxed) {
-                    // It may only be hunted with low level spells, so it never resists magic whatever magic success formula is configured.
-                    if let Some(werewolf) = ctx.add_spawn(CRIMSON_WEREWOLF, -9382, -89852, -2333, 0, false, 299_000) {
-                        ctx.set_fixed_stat(werewolf, Stat::MagicSuccessRes, 0.0);
-                    }
-                    self.crimson_werewolf.store(true, Ordering::Relaxed);
-                    // Resets Crimson Werewolf
-                    ctx.start_script_timer("werewolf_cleanup", 300_000, 0, player, false);
+                // It may only be hunted with low level spells, so it never resists magic whatever magic success formula is configured.
+                if let Some(werewolf) =
+                    ctx.spawn_unless_alive(&self.crimson_werewolf, CRIMSON_WEREWOLF, (-9382, -89852, -2333), 299_000)
+                {
+                    ctx.set_fixed_stat(werewolf, Stat::MagicSuccessRes, 0.0);
                 }
             }
             "30670-03.htm" => {
                 if ctx.is_cond(14) {
                     ctx.set_cond(15, true);
-                    if !self.krudel_lizardman.load(Ordering::Relaxed) {
-                        ctx.add_spawn(KRUDEL_LIZARDMAN, 126019, -179983, -1781, 0, false, 299_000);
-                        self.krudel_lizardman.store(true, Ordering::Relaxed);
-                        // Resets Krudel Lizardman
-                        ctx.start_script_timer("lizardman_cleanup", 300_000, 0, player, false);
-                    }
+                }
+                if ctx.is_cond(15) {
+                    ctx.spawn_unless_alive(&self.krudel_lizardman, KRUDEL_LIZARDMAN, (126019, -179983, -1781), 299_000);
                 }
             }
             _ => {}
@@ -239,32 +227,11 @@ impl QuestScript for Q00227TestOfTheReformer {
     }
 
     fn on_timer(&self, ctx: &mut QuestCtx, name: &str) {
-        if !ctx.has_qs() {
-            return;
-        }
-        let player = ctx.player;
-        match name {
-            "werewolf_despawn" => {
-                let npc = ctx.npc;
-                ctx.abort_attack_of(npc);
-                ctx.npc_say_text("Cowardly guy!");
-                ctx.delete_npc_oid(npc);
-                self.crimson_werewolf.store(false, Ordering::Relaxed);
-                ctx.cancel_script_timer("werewolf_cleanup", 0, player);
-            }
-            "ol_mahums_despawn" => {
-                let timer = self.timer.fetch_add(1, Ordering::Relaxed) + 1;
-                if ctx.is_cond(8) || timer >= 60 {
-                    delete_slot(ctx, &self.ol_mahum_pilgrim);
-                    delete_slot(ctx, &self.ol_mahum_inspector);
-                    ctx.cancel_script_timer("ol_mahums_despawn", 0, player);
-                    self.timer.store(0, Ordering::Relaxed);
-                }
-            }
-            "betrayer_despawn" => delete_slot(ctx, &self.ol_mahum_betrayer),
-            "werewolf_cleanup" => self.crimson_werewolf.store(false, Ordering::Relaxed),
-            "lizardman_cleanup" => self.krudel_lizardman.store(false, Ordering::Relaxed),
-            _ => {}
+        if name == "werewolf_despawn" {
+            let npc = ctx.npc;
+            ctx.abort_attack_of(npc);
+            ctx.npc_say_text("Cowardly guy!");
+            ctx.delete_npc_oid(npc);
         }
     }
 
@@ -325,35 +292,27 @@ impl QuestScript for Q00227TestOfTheReformer {
                                 ctx.set_cond(6, true);
                                 ctx.take_items(SLA_LETTER, -1);
                             }
-                            if self.ol_mahum_pilgrim.load(Ordering::Relaxed) == 0
-                                && self.ol_mahum_inspector.load(Ordering::Relaxed) == 0
-                            {
-                                let pilgrim = ctx.add_spawn(OL_MAHUM_PILGRIM, -4015, 40141, -3664, 0, false, 0).unwrap_or(0);
-                                let inspector = ctx.add_spawn(OL_MAHUM_INSPECTOR, -4034, 40201, -3665, 0, false, 0).unwrap_or(0);
-                                self.ol_mahum_pilgrim.store(pilgrim, Ordering::Relaxed);
-                                self.ol_mahum_inspector.store(inspector, Ordering::Relaxed);
-                                // Resets Ol Mahums' instances
-                                ctx.start_script_timer("ol_mahums_despawn", 5000, 0, player, true);
-                                ctx.npc_attack(inspector, pilgrim);
+                            self.spawn_pilgrim(ctx);
+                            let inspector = ctx.spawn_unless_alive(
+                                &self.ol_mahum_inspector,
+                                OL_MAHUM_INSPECTOR,
+                                (-4034, 40201, -3665),
+                                OL_MAHUM_DESPAWN_MS,
+                            );
+                            if let Some(inspector) = inspector {
+                                ctx.npc_attack(inspector, self.ol_mahum_pilgrim.load(Ordering::Relaxed));
                                 // TODO : make Npc be able to attack Attackable. (CT_0 comment)
                             }
                         } else if cond == 7 {
                             htmltext = "30668-01.htm".into();
-                            if self.ol_mahum_pilgrim.load(Ordering::Relaxed) == 0 {
-                                let pilgrim = ctx.add_spawn(OL_MAHUM_PILGRIM, -4015, 40141, -3664, 0, false, 0).unwrap_or(0);
-                                self.ol_mahum_pilgrim.store(pilgrim, Ordering::Relaxed);
-                                // Resets Ol Mahums' instances
-                                ctx.start_script_timer("ol_mahums_despawn", 5000, 0, player, true);
-                            }
+                            self.spawn_pilgrim(ctx);
                         } else if cond == 8 {
                             htmltext = "30668-02.htm".into();
-                            if self.ol_mahum_betrayer.load(Ordering::Relaxed) == 0 {
-                                let betrayer = ctx.add_spawn(OL_MAHUM_BETRAYER, -4106, 40174, -3660, 0, false, 0).unwrap_or(0);
-                                self.ol_mahum_betrayer.store(betrayer, Ordering::Relaxed);
+                            if let Some(betrayer) =
+                                ctx.spawn_unless_alive(&self.ol_mahum_betrayer, OL_MAHUM_BETRAYER, (-4106, 40174, -3660), 40_000)
+                            {
                                 ctx.npc_set_running(betrayer);
                                 ctx.npc_move_to(betrayer, -7732, 36787, -3709);
-                                // Resets Ol Mahum Betrayer's instance
-                                ctx.start_script_timer("betrayer_despawn", 40_000, 0, player, false);
                             }
                         } else if cond == 9 {
                             htmltext = "30668-03.htm".into();
@@ -369,6 +328,8 @@ impl QuestScript for Q00227TestOfTheReformer {
                             htmltext = "30732-01.htm".into();
                             ctx.set_cond(8, true);
                             ctx.give_items(OL_MAHUM_MONEY, 1);
+                            let pilgrim = ctx.npc;
+                            ctx.schedule_despawn(pilgrim, 5000);
                         }
                     }
                     KAKAN => {
@@ -435,8 +396,8 @@ impl QuestScript for Q00227TestOfTheReformer {
             && skill.is_none_or(|id| !ALLOWED_SKILLS.contains(&id))
         {
             ctx.set_npc_script_value(1);
-            let (npc, player) = (ctx.npc, ctx.player);
-            ctx.start_script_timer("werewolf_despawn", 1000, npc, player, false);
+            let npc = ctx.npc;
+            ctx.start_script_timer("werewolf_despawn", 1000, npc, 0, false);
             return;
         }
         if !ctx.has_qs() {
@@ -456,7 +417,6 @@ impl QuestScript for Q00227TestOfTheReformer {
             return;
         }
         let cond = ctx.cond();
-        let player = ctx.player;
         match ctx.npc_id {
             NAMELESS_REVENANT => {
                 if (cond == 1 || cond == 2)
@@ -490,22 +450,16 @@ impl QuestScript for Q00227TestOfTheReformer {
                 if cond == 8 {
                     ctx.set_cond(9, true);
                     ctx.give_items(LETTER_OF_BETRAYER, 1);
-                    ctx.cancel_script_timer("betrayer_despawn", 0, player);
-                    self.ol_mahum_betrayer.store(0, Ordering::Relaxed);
                 }
             }
             CRIMSON_WEREWOLF => {
                 if cond == 12 {
                     ctx.set_cond(13, true);
-                    ctx.cancel_script_timer("werewolf_cleanup", 0, player);
-                    self.crimson_werewolf.store(false, Ordering::Relaxed);
                 }
             }
             KRUDEL_LIZARDMAN => {
                 if cond == 15 {
                     ctx.set_cond(16, true);
-                    ctx.cancel_script_timer("lizardman_cleanup", 0, player);
-                    self.krudel_lizardman.store(false, Ordering::Relaxed);
                 }
             }
             SILENT_HORROR => bone(

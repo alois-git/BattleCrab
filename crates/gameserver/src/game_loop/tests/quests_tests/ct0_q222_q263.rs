@@ -82,6 +82,19 @@ macro_rules! event_page {
 }
 pub(super) use {event_page, talk_page};
 
+/// Talks to `npc`, then clicks `links` one after the other. Each link must be on
+/// the page that is open, because the server refuses any other. Returns the last
+/// page.
+pub(super) fn talk_and_click(w: &mut World, rx: &mut Rx, npc: i32, quest: &str, links: &[&str]) -> Option<String> {
+    let mut open_page = talk(w, rx, npc, quest);
+    for link in links {
+        let html = open_page.unwrap_or_default();
+        assert!(html.contains(&format!("{quest} {link}\"")), "no link {link} on this page: {html}");
+        open_page = event(w, rx, quest, link);
+    }
+    open_page
+}
+
 const HUMAN: i32 = 0;
 const ORC: i32 = 3;
 
@@ -158,7 +171,7 @@ fn q00222_gates() {
 // ---------------------------------------------------------------------------
 
 #[test]
-fn q00223_test_of_the_champion_to_the_leto_dead_end() {
+fn q00223_test_of_the_champion() {
     const Q: &str = "Q00223_TestOfTheChampion";
     let mut items = quest_rows(3277..=3292);
     items.push((3276, "Mark of Champion", false));
@@ -207,17 +220,20 @@ fn q00223_test_of_the_champion_to_the_leto_dead_end() {
     assert_eq!(quest_cond(&w, PLAYER, Q), Some(12));
     // CT_0 takes a single ratman head.
     assert_eq!(item_count(&w, PLAYER, 3291), 99);
-    // Leto Lizardman: 50 % (roll < 500000); the CT_0 bug hands a ratman head,
-    // never a fang, so cond 13 is out of reach.
+    // Leto Lizardman: 50 % (roll < 500000).
     kill_with(&mut w, 20577, &[500_000]);
-    assert_eq!(item_count(&w, PLAYER, 3291), 99);
-    kill_with(&mut w, 20577, &[499_999]);
-    assert_eq!(item_count(&w, PLAYER, 3291), 100);
     assert_eq!(item_count(&w, PLAYER, 3292), 0);
+    kill_with(&mut w, 20577, &[499_999]);
+    assert_eq!(item_count(&w, PLAYER, 3292), 1);
     // Overlord: 50 % + 5 × 10 % = always.
-    kill_with(&mut w, 20582, &[999_999]);
-    assert_eq!(item_count(&w, PLAYER, 3291), 101);
-    assert_eq!(quest_cond(&w, PLAYER, Q), Some(12));
+    for _ in 0..99 {
+        kill_with(&mut w, 20582, &[999_999]);
+    }
+    assert_eq!((quest_cond(&w, PLAYER, Q), item_count(&w, PLAYER, 3292)), (Some(13), 100));
+    talk_page!(w, rx, n[3], Q, "30196-08.htm");
+    talk_page!(w, rx, n[0], Q, "30624-17.htm");
+    assert_eq!(item_count(&w, PLAYER, 3276), 1);
+    assert!(quest_completed(&w, PLAYER, Q));
 }
 
 #[test]
@@ -417,15 +433,12 @@ fn q00225_test_of_the_searcher() {
     assert_eq!(quest_cond(&w, PLAYER, Q), Some(15));
     talk_page!(w, rx, n[5], Q, "30730-03.htm");
     assert_eq!(item_count(&w, PLAYER, 2805), 1);
-    // The tree spawns the chest once, with a five-minute despawn timer.
     register_npc(&mut w, 30628, "Folk", 40);
     talk_page!(w, rx, n[6], Q, "30627-01.htm");
     event_page!(w, rx, n[6], Q, "30627-01a.htm", "30627-01a.htm");
     assert_eq!(quest_cond(&w, PLAYER, Q), Some(17));
     let chests = npcs_of(&mut w, 30628);
     assert_eq!(chests.len(), 1);
-    event(&mut w, &mut rx, Q, "30627-01a.htm");
-    assert_eq!(npcs_of(&mut w, 30628).len(), 1);
     crate::game_loop::space::position::set_position(&mut w, chests[0], (110, 0, 0));
     talk_page!(w, rx, chests[0], Q, "30628-01.htm");
     event_page!(w, rx, chests[0], Q, "30628-01a.htm", "30628-01a.htm");
@@ -458,6 +471,25 @@ fn q00225_chest_despawns_after_five_minutes_and_gates() {
     event(&mut w, &mut rx, Q, "30627-01a.htm");
     assert_eq!(npcs_of(&mut w, 30628).len(), 1);
     assert_eq!(item_count(&w, PLAYER, 2806), 1);
+}
+
+#[test]
+fn q00225_another_players_chest_does_not_keep_the_key_back() {
+    const Q: &str = "Q00225_TestOfTheSearcher";
+    let (mut w, mut rx, n) = setup(39, &quest_rows(2784..=2808), &[30627]);
+    register_npc(&mut w, 30628, "Folk", 40);
+    seed_started(&mut w, PLAYER, Q, 17);
+    for _ in 0..6 {
+        talk_and_click(&mut w, &mut rx, n[0], Q, &["30627-01a.htm"]);
+    }
+    assert_eq!(npcs_of(&mut w, 30628).len(), 5, "five chests at most");
+    seed_started(&mut w, PLAYER, Q, 16);
+    talk_and_click(&mut w, &mut rx, n[0], Q, &["30627-01a.htm"]);
+    assert_eq!(quest_cond(&w, PLAYER, Q), Some(16), "all five chests are there");
+    let chest = npcs_of(&mut w, 30628)[0];
+    npc::npc_do_die(&mut w, chest, PLAYER);
+    talk_and_click(&mut w, &mut rx, n[0], Q, &["30627-01a.htm"]);
+    assert_eq!((quest_cond(&w, PLAYER, Q), item_count(&w, PLAYER, 2806)), (Some(17), 1));
 }
 
 // ---------------------------------------------------------------------------
@@ -567,6 +599,12 @@ fn q00226_gates_orphan_and_tatoma_timeout() {
     assert_eq!(npcs_of(&mut w, 27134).len(), 1);
     advance_ticks(&mut w, 2001);
     assert!(npcs_of(&mut w, 27134).is_empty());
+    // Perrin calls him again.
+    talk_and_click(&mut w, &mut rx, n[1], Q, &["30428-02.htm"]);
+    let tatoma = npcs_of(&mut w, 27134);
+    assert_eq!(tatoma.len(), 1);
+    npc::npc_do_die(&mut w, tatoma[0], PLAYER);
+    assert_eq!(quest_cond(&w, PLAYER, Q), Some(3));
     // Gupu's "gupu" flag jumps to cond 9 whatever the cond.
     seed_started(&mut w, PLAYER, Q, 5);
     talk(&mut w, &mut rx, n[3], Q);
@@ -683,6 +721,34 @@ fn q00227_test_of_the_reformer() {
     talk_page!(w, rx, n[1], Q, "30666-07.htm");
     assert_eq!(item_count(&w, PLAYER, 2821), 1);
     assert!(quest_completed(&w, PLAYER, Q));
+}
+
+#[test]
+fn q00227_nyakuri_calls_the_krudel_lizardman_again() {
+    const Q: &str = "Q00227_TestOfTheReformer";
+    let (mut w, mut rx, n) = setup(39, &quest_rows(2822..=2839), &[30670]);
+    register_npc(&mut w, 27132, "Monster", 40);
+    seed_started(&mut w, PLAYER, Q, 14);
+    talk_and_click(&mut w, &mut rx, n[0], Q, &["30670-03.htm"]);
+    talk_and_click(&mut w, &mut rx, n[0], Q, &["30670-03.htm"]);
+    assert_eq!(npcs_of(&mut w, 27132).len(), 1);
+    advance_ticks(&mut w, 2991);
+    assert!(npcs_of(&mut w, 27132).is_empty());
+    talk_and_click(&mut w, &mut rx, n[0], Q, &["30670-03.htm"]);
+    let krudel = npcs_of(&mut w, 27132);
+    npc::npc_do_die(&mut w, krudel[0], PLAYER);
+    assert_eq!(quest_cond(&w, PLAYER, Q), Some(16));
+}
+
+/// The one who hits the werewolf may not be on the quest.
+#[test]
+fn q00227_the_werewolf_flees_from_any_player() {
+    let (mut w, _rx, _) = setup(39, &quest_rows(2822..=2839), &[30669]);
+    let werewolf = NPC_OID + 50;
+    add_test_npc(&mut w, werewolf, 27131, "Monster", 40, 300, 300, 0);
+    quests::notify_attack(&mut w, PLAYER, werewolf, 27131, None, false);
+    advance_ticks(&mut w, 11);
+    assert!(npcs_of(&mut w, 27131).is_empty());
 }
 
 #[test]
@@ -882,6 +948,17 @@ fn q00229_test_of_witchcraft() {
     assert!(quest_completed(&w, PLAYER, Q));
 }
 
+/// Orim's Zeruel stays two minutes only. Orim goes on without a hit on him.
+#[test]
+fn q00229_orim_goes_on_when_his_zeruel_is_gone() {
+    const Q: &str = "Q00229_TestOfWitchcraft";
+    let (mut w, mut rx, n) = setup(39, &quest_rows(3308..=3335), &[30630]);
+    seed_started(&mut w, PLAYER, Q, 4);
+    give(&mut w, 3323, 1);
+    talk_and_click(&mut w, &mut rx, n[0], Q, &["30630-16.htm"]);
+    assert_eq!((quest_cond(&w, PLAYER, Q), item_count(&w, PLAYER, 3323)), (Some(6), 0));
+}
+
 #[test]
 fn q00229_zeruel_without_the_sword_gives_nothing() {
     const Q: &str = "Q00229_TestOfWitchcraft";
@@ -1035,10 +1112,9 @@ fn q00230_gates() {
     event_page!(w, rx, n[2], Q, "30635-02.htm", "30635-02.htm");
     event_page!(w, rx, n[2], Q, "30635-04.htm", "30635-04.htm");
     assert_eq!(item_count(&w, PLAYER, 3360), 0);
-    // Lara: a fresh list at cond 2 (getRandom(5) = 4 → the fifth).
-    w.force_roll(2);
-    event_page!(w, rx, n[1], Q, "30063-02.htm", "30063-02.htm");
+    // getRandom(5) = 4 → Lara's fifth list, and no other one before it is done.
     w.force_roll(4);
+    event_page!(w, rx, n[1], Q, "30063-02.htm", "30063-02.htm");
     event_page!(w, rx, n[1], Q, "30063-04.htm", "30063-04.htm");
     assert_eq!((item_count(&w, PLAYER, 3351), quest_var_int(&w, PLAYER, Q, "Lara")), (1, 5));
     kill_with(&mut w, 20176, &[49]);
@@ -1066,16 +1142,68 @@ fn a_servitor_killed_in_the_duel_costs_the_crystals() {
         add_test_npc(w, NPC_OID + 60, SHADOW_TUREN, "Monster", 40, 120, 0, 0);
         npc::npc_do_die(w, kat, NPC_OID + 60);
     };
-    for crystal in [3371, 3380, 3381] {
-        give(&mut w, crystal, 1);
-    }
+    give(&mut w, 3371, 1);
     lose_duel(&mut w);
-    assert_eq!(item_count(&w, PLAYER, 3383), 0, "not on the quest");
+    assert_eq!(item_count(&w, PLAYER, 3373), 0, "not on the quest");
 
-    set_var(&mut w, "Q00230_TestOfTheSummoner", "Belthus", "3");
+    const Q: &str = "Q00230_TestOfTheSummoner";
+    seed_started(&mut w, PLAYER, Q, 3);
+    set_var(&mut w, Q, "Belthus", "3");
     lose_duel(&mut w);
-    let crystals = [3380, 3381, 3383].map(|id| item_count(&w, PLAYER, id));
-    assert_eq!(crystals, [0, 0, 1]);
+    assert_eq!([3371, 3373].map(|id| item_count(&w, PLAYER, id)), [0, 1]);
+    assert_eq!(quest_var_int(&w, PLAYER, Q, "Belthus"), 4);
+}
+
+/// The whole test, with every list from Lara and one lost duel. A win takes one
+/// card and Lara makes two for a list, so seven duels need four lists.
+#[test]
+fn q00230_from_start_to_finish_with_a_rematch() {
+    const Q: &str = "Q00230_TestOfTheSummoner";
+    const BEGINNER_ARCANA: i32 = 3353;
+    let mut items = quest_rows(3337..=3389);
+    items.push((3336, "Mark of Summoner", false));
+    let (mut w, mut rx, n) = setup(39, &items, &[30634, 30063, 30635, 30636, 30637, 30638, 30639, 30640]);
+    let (galatea, lara) = (n[0], n[1]);
+    set_class(&mut w, 11); // Wizard
+    let to_the_start = ["30634-04.htm", "30634-05.htm", "30634-06.htm", "30634-07.htm", "30634-08.htm"];
+    talk_and_click(&mut w, &mut rx, galatea, Q, &to_the_start);
+    for list in 0..4 {
+        w.force_roll(0);
+        talk_and_click(&mut w, &mut rx, lara, Q, if list == 0 { &["30063-02.htm"] } else { &["30063-04.htm"] });
+        assert_eq!(item_count(&w, PLAYER, 3347), 1, "Lara's list {list}");
+        give(&mut w, 3337, 30);
+        give(&mut w, 3338, 30);
+        talk_page!(w, rx, lara, Q, "30063-06.htm");
+        assert_eq!(item_count(&w, PLAYER, BEGINNER_ARCANA), 2 * (list + 1));
+    }
+
+    let start_duel = |w: &mut World, rx: &mut Rx, summoner: i32, npc_id: i32, opponent: i32, servitor: i32| {
+        let (rules, accept) = (format!("{npc_id}-02.htm"), format!("{npc_id}-04.htm"));
+        talk_and_click(w, rx, summoner, Q, &[&rules, &accept]);
+        let opponent_npc_id = 27102 + npc_id - 30635;
+        register_npc_hp(w, opponent_npc_id, "Monster", 40, 100_000.0);
+        add_test_npc(w, opponent, opponent_npc_id, "Monster", 40, 120, 0, 0);
+        combat::npc_receive_damage(w, opponent, servitor, 10.0, false);
+    };
+    // The servitor is sent away in the first duel, which is therefore lost.
+    let servitor = summon(&mut w);
+    start_duel(&mut w, &mut rx, n[2], 30635, NPC_OID + 60, servitor);
+    talk_page!(w, rx, n[2], Q, "30635-09.htm");
+    crate::game_loop::servitor::unsummon_summon(&mut w, PLAYER, servitor);
+    talk_page!(w, rx, n[2], Q, "30635-05.htm");
+    assert_eq!([3361, 3363].map(|id| item_count(&w, PLAYER, id)), [0, 1]);
+
+    let servitor = summon(&mut w);
+    for (i, npc_id) in (30635..=30640).enumerate() {
+        let opponent = NPC_OID + 70 + i as i32;
+        start_duel(&mut w, &mut rx, n[2 + i], npc_id, opponent, servitor);
+        npc::npc_do_die(&mut w, opponent, servitor);
+        talk_page!(w, rx, n[2 + i], Q, &format!("{npc_id}-07.htm"));
+    }
+    assert_eq!(item_count(&w, PLAYER, BEGINNER_ARCANA), 1);
+    talk_page!(w, rx, galatea, Q, "30634-12.htm");
+    assert_eq!(item_count(&w, PLAYER, 3336), 1);
+    assert!(quest_completed(&w, PLAYER, Q));
 }
 
 // ---------------------------------------------------------------------------
@@ -1270,6 +1398,28 @@ fn q00232_test_of_the_lord() {
     advance_ticks(&mut w, 101);
     assert!(npcs_of(&mut w, 30643).is_empty());
     talk_page!(w, rx, n[10], Q, "30649-08.htm");
+    talk_page!(w, rx, n[0], Q, "30565-11.htm");
+    assert_eq!(item_count(&w, PLAYER, 3390), 1);
+    assert!(quest_completed(&w, PLAYER, Q));
+}
+
+/// The First Orc despawns after 200 seconds. Martankus calls him again, and
+/// Kakai takes the Immortal Flame even from a player who never met the orc.
+#[test]
+fn q00232_missing_the_first_orc_blocks_nobody() {
+    const Q: &str = "Q00232_TestOfTheLord";
+    let mut items = quest_rows(3391..=3416);
+    items.push((3390, "Mark of Lord", false));
+    let (mut w, mut rx, n) = setup(39, &items, &[30565, 30649]);
+    register_npc(&mut w, 30643, "Folk", 40);
+    seed_started(&mut w, PLAYER, Q, 6);
+    give(&mut w, 3416, 1);
+    talk_page!(w, rx, n[1], Q, "30649-07.htm");
+    assert_eq!(npcs_of(&mut w, 30643).len(), 1);
+    advance_ticks(&mut w, 2001);
+    assert!(npcs_of(&mut w, 30643).is_empty());
+    talk_page!(w, rx, n[1], Q, "30649-07.htm");
+    assert_eq!(npcs_of(&mut w, 30643).len(), 1);
     talk_page!(w, rx, n[0], Q, "30565-11.htm");
     assert_eq!(item_count(&w, PLAYER, 3390), 1);
     assert!(quest_completed(&w, PLAYER, Q));

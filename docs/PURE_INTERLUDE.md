@@ -926,12 +926,7 @@ the archon itself (not ones aimed at its owner); Q024's
 
 Batch 2 (Q115–Q221) ported, tests in `quests_tests/ct0_batch2.rs` and, for
 the trials and testimonies Q211–Q221, `quests_tests/trials/{first_class,
-testimonies}.rs`; batch helpers in `game_loop/quests/ctx_batch2.rs`. Kept
-CT_0 bug: Q214 Casian — a player who already holds the three scripture
-chapters (with Poitan's notes) on the first visit at cond 26 is shown
-`30612-02.htm`, whose `30612-04.htm` button needs cond 27, which only
-`30612-01.htm` sets; that player stays at cond 26 (pinned by
-`q00214_casian_with_every_chapter_on_the_first_visit_stays_at_cond_26`).
+testimonies}.rs`; batch helpers in `game_loop/quests/ctx_batch2.rs`.
 
 Q222–Q263 (inventory batch 1 after the re-split, 26 quests) ported, tests in
 `quests_tests/ct0_q222_q263.rs`; batch helpers in
@@ -975,10 +970,35 @@ CT_0 differs:
   far away (here `AltPartyRange`, in C4 1500), or already has the Splendor item.
 - Q246: Barakiel's Rain Song also needs the subclass.
 
+The class change quests are fixed where a player got stuck. Most fixes follow the
+official C4 scripts. C4 has no Schuttgart, so its endings in Q414, Q417 and Q418
+follow the texts of the pages.
+
+- Q214: Casian also gives his list at cond 26, on the first visit.
+- Q216: Norman takes the 30 keys together with giving his list, not one page
+  earlier.
+- Q219: Kaira gives the second skull herself, so a player can miss the spirit.
+- Q220: Voltar takes both heads even from a player who fetched a second glove.
+- Q221: the box needs only the key, because crafting it uses up the recipe.
+- Q223: the Leto lizardmen give fangs (CT_0: ratman heads).
+- Q225: up to five chests at a time (CT_0: one for all players).
+- Q226, Q227, Q229, Q232: an NPC that exists once for all players is called again
+  as soon as it is dead or gone (`QuestCtx::spawn_unless_alive`). CT_0 relies on
+  a timer that is lost when the player logs out.
+- Q229: Orim goes on without a hit on his Zeruel.
+- Q230: Lara gives as many lists as needed, and a lost duel can be fought again.
+- Q232: Kakai accepts the Immortal Flame without the meeting with the First Orc.
+- Q409: Allana calls the lizardmen again when they are gone.
+- Q414, Q417, Q418: the second endings (Tazeer, Yasheni, and Obi with Hitchi) can
+  be finished.
+- Q415: Aren repeats his last page.
+- Q416: Umos's ritual works at the end of his own path, cond 11.
+- Q417: Mion gives the next parcel after the first delivery already.
+
+The drop chances, party rules and kill credit of these quests are still CT_0's.
+
 Kept CT_0 bugs:
 
-- Q223: the Leto lizardmen give the wrong item, so the quest cannot be
-  completed through them.
 - Q230: the foul branch charges the duel owner's var but swaps the current
   attacker's crystals.
 - Q232: the quest-item list registers Ragna Orc Head twice and leaves out the
@@ -1003,18 +1023,6 @@ Kept CT_0 bugs:
 - Q255: `tutorial_newbie004a.htm` (fighters) names spiritshots and
   `tutorial_newbie004b.htm` (mystics) "Soulshot for Novice": the two pages
   are swapped in CT_0's data.
-- Q414: Karukia's `30570-07b` (the Tazeer ending) acts only at cond 4 with
-  the goblin map, but cond 4 comes from `30570-07a`, which takes the map, so
-  the Tazeer ending never starts (pinned by a test).
-- Q416: Umos's ritual `30502-07` acts only at cond 21, but his ending stops
-  at cond 11, so only Moira's ending gives the Mask of Medium (pinned by a
-  test).
-- Q417: Toma's `30556-06b` (Yasheni's ending) acts only at cond 11, which
-  comes from Raut's branch after the Tarantula picture is taken, so only
-  Raut's ending can finish (pinned by a test).
-- Q418: the Obi–Hitchi ending (cond 8–12) finishes only with the first and
-  second pass certificates and the secret box, which that branch never
-  gives, so only Kluto's ending can finish (pinned by a test).
 - Q369: nothing sets the memo state, so the shards always count to 200 each
   (cond 4) and cond 2's 50-shard round with its 12,500 adena never comes
   (pinned by a test).

@@ -394,7 +394,7 @@ impl QuestScript for Q00221TestimonyOfProsperity {
                 }
             }
             "30622-04.htm" => {
-                if ctx.is_cond(8) && ctx.has_quest_items(&[KEY_OF_TITAN, NIKOLAS_LIST, RECIPE_TITAN_KEY]) {
+                if ctx.is_cond(8) && ctx.has_quest_items(&[KEY_OF_TITAN, NIKOLAS_LIST]) {
                     ctx.set_cond(9, true);
                     ctx.take_items(KEY_OF_TITAN, 1);
                     ctx.take_items(NIKOLAS_LIST, -1);

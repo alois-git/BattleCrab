@@ -6,10 +6,9 @@
 //! small talk in its units. Honey bears and tarantulas only count when the
 //! player spoiled them.
 //!
-//! CT_0 bug, kept: at cond 8 Toma's `30556-05a` offers Raut's ending
-//! (`30556-05b`, cond 9) or Yasheni's (`30556-06b`), but `30556-06b` acts only
-//! at cond 11, which comes from Raut's branch after the Tarantula picture is
-//! taken, so only Raut's ending can finish.
+//! At cond 8 Toma offers two endings, Raut's (`30556-05b`) or Yasheni's
+//! (`30556-06b`). CT_0 accepts the second one only at cond 11, which it never
+//! reaches.
 
 use crate::game_loop::quests::{QuestCtx, QuestScript, QuestSound};
 use crate::model::quest::state;
@@ -188,7 +187,7 @@ impl QuestScript for Q00417PathOfTheScavenger {
                 }
             }
             "30519_2" => {
-                if ctx.is_cond(3) {
+                if ctx.has_at_least_one_quest_item(&[BRONK_PAY, SHARI_PAY, ZIMENF_PAY]) {
                     ctx.take_items(BRONK_PAY, -1);
                     ctx.take_items(SHARI_PAY, -1);
                     ctx.take_items(ZIMENF_PAY, -1);
@@ -201,12 +200,16 @@ impl QuestScript for Q00417PathOfTheScavenger {
             }
             "30519-09.htm" => {
                 let id = ctx.get_int("id");
-                if id / 10 < 2 {
+                let refusals = id % 10;
+                let has_three_deliveries = ctx.is_cond(3);
+                if refusals < 2 {
                     htmltext = "30519-07.htm".into();
                     ctx.set_var("id", (id + 1).to_string());
-                } else if id / 10 == 2 {
+                } else if !has_three_deliveries {
+                    htmltext = "30519-07.htm".into();
+                } else if refusals == 2 {
                     ctx.set_var("id", (id + 1).to_string());
-                } else {
+                } else if ctx.has_at_least_one_quest_item(&[SHARI_AXE, ZIMENF_POTION, BRONK_INGOT]) {
                     htmltext = "30519-10.htm".into();
                     ctx.set_cond(4, true);
                     ctx.take_items(SHARI_AXE, -1);
@@ -229,7 +232,7 @@ impl QuestScript for Q00417PathOfTheScavenger {
                 }
             }
             "30556-06b.htm" => {
-                if ctx.is_cond(11) && ctx.has_quest_items(&[TARANTULA_PICTURE]) {
+                if ctx.is_cond(8) && ctx.has_quest_items(&[TARANTULA_PICTURE]) {
                     ctx.set_cond(12, true);
                     ctx.take_items(BEAD, -1);
                     ctx.take_items(TARANTULA_PICTURE, -1);
@@ -285,7 +288,7 @@ impl QuestScript for Q00417PathOfTheScavenger {
                             SHARI_AXE,
                             ZIMENF_POTION,
                         ]) {
-                            htmltext = if ctx.get_int("id") / 10 == 0 {
+                            htmltext = if ctx.get_int("id") % 10 == 0 {
                                 "30519-05.htm"
                             } else {
                                 "30519-08.htm"

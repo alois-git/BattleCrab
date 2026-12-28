@@ -212,7 +212,7 @@ impl QuestScript for Q00416PathOfTheOrcShaman {
                 }
             }
             "30502-07.htm" => {
-                if ctx.is_cond(21) && ctx.has_quest_items(&[TOTEM_SPIRIT_BLOOD]) {
+                if ctx.is_cond(11) && ctx.has_quest_items(&[TOTEM_SPIRIT_BLOOD]) {
                     ctx.take_items(TOTEM_SPIRIT_BLOOD, -1);
                     award_mask_of_medium(ctx, 2600);
                 }

@@ -516,21 +516,23 @@ impl QuestScript for Q00220TestimonyOfGlory {
                     }
                     VOLTAR => {
                         if cond > 3 {
-                            if ctx.has_quest_items(&[MANAKIA_LETTER_1]) {
-                                htmltext = "30615-02.htm".into();
-                                ctx.remove_radar(80100, 119991, -2264);
-                            } else if ctx.has_quest_items(&[GLOVE_OF_VOLTAR]) {
-                                htmltext = "30615-05.htm".into();
-                                spawn_group(ctx, &self.sons_of_voltar, &SONS_OF_VOLTAR);
-                            } else if ctx.has_quest_items(&[PASHIKA_HEAD, VULTUS_HEAD]) {
+                            if ctx.has_quest_items(&[PASHIKA_HEAD, VULTUS_HEAD]) {
                                 htmltext = "30615-06.htm".into();
                                 ctx.take_items(PASHIKA_HEAD, -1);
                                 ctx.take_items(VULTUS_HEAD, -1);
+                                ctx.take_items(GLOVE_OF_VOLTAR, -1);
+                                ctx.take_items(MANAKIA_LETTER_1, -1);
                                 ctx.give_items(SCEPTER_OF_BREKA, 1);
                                 scepter_given(
                                     ctx,
                                     &[SCEPTER_OF_ENKU, SCEPTER_OF_VUKU, SCEPTER_OF_TUREK, SCEPTER_OF_TUNATH],
                                 );
+                            } else if ctx.has_quest_items(&[MANAKIA_LETTER_1]) {
+                                htmltext = "30615-02.htm".into();
+                                ctx.remove_radar(80100, 119991, -2264);
+                            } else if ctx.has_quest_items(&[GLOVE_OF_VOLTAR]) {
+                                htmltext = "30615-05.htm".into();
+                                spawn_group(ctx, &self.sons_of_voltar, &SONS_OF_VOLTAR);
                             } else if ctx.has_quest_items(&[SCEPTER_OF_BREKA]) {
                                 htmltext = "30615-07.htm".into();
                             } else if ctx.has_quest_items(&[CHIANTA_ORDER_1]) {

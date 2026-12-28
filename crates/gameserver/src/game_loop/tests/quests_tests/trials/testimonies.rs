@@ -216,11 +216,11 @@ fn q00219_testimony_of_fate() {
     talk_page!(w, rx, ixia, Q, "30463-03.htm");
     talk_page!(w, rx, metheus, Q, "30614-05.htm");
     assert_eq!(quest_cond(&w, PLAYER, Q), Some(9));
-    // Kaira raises Alder's spirit where the player stands (off the origin).
     register_npc(&mut w, 30613, "Folk", 40);
-    crate::game_loop::space::position::set_position(&mut w, PLAYER, (1, 0, 0));
     talk_page!(w, rx, kaira, Q, "30476-09.htm");
+    assert_eq!(item_count(&w, PLAYER, 3185), 1, "Alder's skull");
     let spirit = *npcs_of(&mut w, 30613).first().expect("Alder's spirit");
+    crate::game_loop::space::position::set_position(&mut w, spirit, (80, 40, 0));
     talk_page!(w, rx, spirit, Q, "30613-01.htm");
     assert!(npcs_of(&mut w, 30613).is_empty());
     assert_eq!(quest_cond(&w, PLAYER, Q), Some(11));
@@ -263,6 +263,30 @@ fn q00219_testimony_of_fate() {
     assert_eq!(item_count(&w, PLAYER, 3172), 1);
     assert_eq!(item_count(&w, PLAYER, 7562), 16);
     assert!(quest_completed(&w, PLAYER, Q));
+}
+
+#[test]
+fn q00219_kaira_sends_a_player_who_missed_the_spirit_to_roa() {
+    const Q: &str = "Q00219_TestimonyOfFate";
+    let (mut w, mut rx, n) = setup(37, &quest_rows(&(3173..=3202).collect::<Vec<_>>()), &[30476, 30114]);
+    // Stuck before Kaira gave the skull herself.
+    seed_started(&mut w, PLAYER, Q, 10);
+    talk_page!(w, rx, n[0], Q, "30476-10.htm");
+    assert_eq!((quest_cond(&w, PLAYER, Q), item_count(&w, PLAYER, 3185)), (Some(11), 1));
+    talk_page!(w, rx, n[1], Q, "30114-01.htm");
+}
+
+#[test]
+fn q00220_voltar_takes_the_heads_of_a_player_with_a_second_glove() {
+    const Q: &str = "Q00220_TestimonyOfGlory";
+    let (mut w, mut rx, n) = setup(37, &quest_rows(&(3204..=3237).collect::<Vec<_>>()), &[30615]);
+    seed_started(&mut w, PLAYER, Q, 4);
+    for id in [3221, 3222, 3223] {
+        give(&mut w, id, 1);
+    }
+    talk_page!(w, rx, n[0], Q, "30615-06.htm");
+    let left = [3221, 3222, 3223, 3211].map(|id| item_count(&w, PLAYER, id));
+    assert_eq!(left, [0, 0, 0, 1], "the scepter for both heads and the glove");
 }
 
 #[test]
@@ -512,7 +536,9 @@ fn q00221_testimony_of_prosperity() {
     kill_with(&mut w, 20233, &[1]);
     assert_eq!(quest_cond(&w, PLAYER, Q), Some(8));
     talk_page!(w, rx, nikola, Q, "30621-07.htm");
-    give(&mut w, 3030, 1); // crafted from the recipe
+    // The key is crafted, so its recipe is in the recipe book.
+    crate::game_loop::quests::QuestCtx::for_player(&mut w, PLAYER, Q).unwrap().take_items(3023, -1);
+    give(&mut w, 3030, 1);
     talk_page!(w, rx, nikola, Q, "30621-08.htm");
     talk_page!(w, rx, titan_box, Q, "30622-03.htm");
     event_page!(w, rx, titan_box, Q, "30622-04.htm", "30622-04.htm");

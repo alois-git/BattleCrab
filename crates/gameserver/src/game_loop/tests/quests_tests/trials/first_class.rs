@@ -340,11 +340,8 @@ fn q00214_mirien_step_skip_at_cond_1_is_refused() {
     assert_eq!(last_html(&drain(&mut rx)), None);
 }
 
-/// CT_0 dead end, kept: with scripture chapters 1–3 already held on the first
-/// visit, Casian shows `30612-02.htm`, whose `30612-04.htm` needs cond 27 —
-/// which only `30612-01.htm` sets.
 #[test]
-fn q00214_casian_with_every_chapter_on_the_first_visit_stays_at_cond_26() {
+fn q00214_casian_gives_his_list_on_the_first_visit() {
     const Q: &str = "Q00214_TrialOfTheScholar";
     let (mut w, mut rx, n) = setup(36, &quest_rows(&(2675..=2720).collect::<Vec<_>>()), &[30612]);
     seed_started(&mut w, PLAYER, Q, 26);
@@ -353,8 +350,7 @@ fn q00214_casian_with_every_chapter_on_the_first_visit_stays_at_cond_26() {
     }
     talk_page!(w, rx, n[0], Q, "30612-02.htm");
     event_page!(w, rx, n[0], Q, "30612-04.htm", "30612-04.htm");
-    assert_eq!(quest_cond(&w, PLAYER, Q), Some(26));
-    assert_eq!(item_count(&w, PLAYER, 2715), 0, "no Casian's list");
+    assert_eq!((quest_cond(&w, PLAYER, Q), item_count(&w, PLAYER, 2715)), (Some(28), 1));
 }
 
 #[test]
@@ -461,9 +457,11 @@ fn q00216_trial_of_the_guildsman() {
     kill_with(&mut w, 20267, &[]);
     assert_eq!(item_count(&w, PLAYER, 3128), 30);
     talk_page!(w, rx, duning, Q, "30688-04.htm");
+    // Closing Norman's page does not lose the list.
     talk_page!(w, rx, norman, Q, "30210-07.htm");
-    assert_eq!(item_count(&w, PLAYER, 3128), 0);
+    talk_page!(w, rx, norman, Q, "30210-07.htm");
     event_page!(w, rx, norman, Q, "30210-10.htm", "30210-10.htm");
+    assert_eq!((item_count(&w, PLAYER, 3128), item_count(&w, PLAYER, 3129)), (0, 1));
     talk_page!(w, rx, norman, Q, "30210-11.htm");
     for (id, mob) in [(3130, 20201), (3131, 20083), (3132, 20202), (3133, 20168)] {
         give(&mut w, id, 65);

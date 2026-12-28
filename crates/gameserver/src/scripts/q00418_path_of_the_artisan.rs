@@ -3,9 +3,9 @@
 //!
 //! Two endings, chosen with Silvera's `30527-08a` / `30527-08b` at cond 2:
 //! Kluto's (cond 3–7, through Pinter) or the Obi–Hitchi one (cond 8–12).
-//! CT_0 bug, kept: the Obi–Hitchi ending finishes only with the first and
-//! second pass certificates and the secret box, which that branch never
-//! gives, so only Kluto's ending can finish.
+//! Hitchi's answers lead to one of four judges: Lockirin (cond 10), Obi
+//! (cond 11), Rydel (cond 12), or Hitchi at once (cond 9). In CT_0 this ending
+//! wants the certificates and the box of Kluto's, so nobody can finish it.
 
 use crate::game_loop::quests::{QuestCtx, QuestScript, QuestSound};
 use crate::model::quest::state;
@@ -164,8 +164,19 @@ impl QuestScript for Q00418PathOfTheArtisan {
                     award_final_pass(ctx, 6980);
                 }
             }
-            "30317-12.htm" | "30531-05.htm" | "32052-11.htm" | "31963-10.htm" | "31956-04.htm" => {
-                if ctx.is_cond(12) && has_final_items(ctx) {
+            "30317-12.htm" => {
+                if ctx.is_cond(7) && has_final_items(ctx) {
+                    award_final_pass(ctx, 3490);
+                }
+            }
+            "31963-10.htm" | "30531-05.htm" | "32052-11.htm" | "31956-04.htm" => {
+                let judge_cond = match event {
+                    "31963-10.htm" => 9,
+                    "30531-05.htm" => 10,
+                    "32052-11.htm" => 11,
+                    _ => 12,
+                };
+                if ctx.is_cond(judge_cond) {
                     award_final_pass(ctx, 3490);
                 }
             }
@@ -190,18 +201,18 @@ impl QuestScript for Q00418PathOfTheArtisan {
                     ctx.set_cond(9, true);
                 }
             }
-            "31963-04.htm" => {
+            "31963-03.htm" => {
                 if ctx.is_cond(9) {
                     ctx.set_cond(10, true);
                 }
             }
             "31963-05.htm" => {
-                if ctx.is_cond(10) {
+                if ctx.is_cond(9) {
                     ctx.set_cond(11, true);
                 }
             }
             "31963-07.htm" => {
-                if ctx.is_cond(11) {
+                if ctx.is_cond(9) {
                     ctx.set_cond(12, true);
                 }
             }

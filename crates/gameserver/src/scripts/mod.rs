@@ -758,7 +758,7 @@ pub fn build_registry(soul_crystal_npc_ids: Vec<i32>, berserker_kill_ids: Vec<i3
         Arc::new(q00406_path_of_the_elven_knight::Q00406PathOfTheElvenKnight),
         Arc::new(q00407_path_of_the_elven_scout::Q00407PathOfTheElvenScout),
         Arc::new(q00408_path_of_the_elven_wizard::Q00408PathOfTheElvenWizard),
-        Arc::new(q00409_path_of_the_elven_oracle::Q00409PathOfTheElvenOracle),
+        Arc::new(q00409_path_of_the_elven_oracle::Q00409PathOfTheElvenOracle::default()),
         Arc::new(q00410_path_of_the_palus_knight::Q00410PathOfThePalusKnight),
         Arc::new(q00411_path_of_the_assassin::Q00411PathOfTheAssassin),
         Arc::new(q00412_path_of_the_dark_wizard::Q00412PathOfTheDarkWizard),

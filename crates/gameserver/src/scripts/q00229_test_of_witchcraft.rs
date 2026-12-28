@@ -1,10 +1,10 @@
 //! Test of Witchcraft (229) — CT_0 port of
 //! `dist/game/data/scripts/quests/Q00229_TestOfWitchcraft/Q00229_TestOfWitchcraft.java`.
 //!
-//! The Java's static flags `_drevanulPrinceZeruel` / `_swordOfBinding` are
-//! [`AtomicBool`]s on the script, shared by every player as in CT_0.
+//! Evert's Zeruel and the `_swordOfBinding` flag are shared by every player, as
+//! in CT_0.
 
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicI32, Ordering};
 
 use crate::game_loop::quests::{QuestCtx, QuestScript, QuestSound};
 use crate::model::quest::state;
@@ -74,27 +74,21 @@ const WIZARD: i32 = 11;
 const PALUS_KNIGHT: i32 = 32;
 
 pub struct Q00229TestOfWitchcraft {
-    drevanul_prince_zeruel: AtomicBool,
+    /// The object id of the Zeruel that Evert called, 0 for none.
+    evert_zeruel: AtomicI32,
     sword_of_binding: AtomicBool,
 }
 
 impl Q00229TestOfWitchcraft {
     pub fn new() -> Self {
         Self {
-            drevanul_prince_zeruel: AtomicBool::new(false),
+            evert_zeruel: AtomicI32::new(0),
             sword_of_binding: AtomicBool::new(false),
         }
     }
 
-    /// Evert's Zeruel: spawned once, the flag reset after five minutes.
-    fn spawn_zeruel(&self, ctx: &mut QuestCtx) {
-        if !self.drevanul_prince_zeruel.load(Ordering::Relaxed) {
-            ctx.add_spawn(DREVANUL_PRINCE_ZERUEL, 13395, 169807, -3708, 0, false, 299_000);
-            self.drevanul_prince_zeruel.store(true, Ordering::Relaxed);
-            // Resets Drevanul Prince Zeruel
-            let player = ctx.player;
-            ctx.start_script_timer("zeruel_cleanup", 300_000, 0, player, false);
-        }
+    fn spawn_evert_zeruel(&self, ctx: &mut QuestCtx) {
+        ctx.spawn_unless_alive(&self.evert_zeruel, DREVANUL_PRINCE_ZERUEL, (13395, 169807, -3708), 299_000);
     }
 }
 
@@ -228,7 +222,7 @@ impl QuestScript for Q00229TestOfWitchcraft {
                 }
             }
             "30630-16.htm" => {
-                if ctx.is_cond(5) && ctx.has_quest_items(&[BRIMSTONE_1]) {
+                if (ctx.is_cond(4) || ctx.is_cond(5)) && ctx.has_quest_items(&[BRIMSTONE_1]) {
                     ctx.set_cond(6, true);
                     ctx.take_items(BRIMSTONE_1, -1);
                     ctx.give_items(ORIM_INSTRUCTIONS, 1);
@@ -323,7 +317,7 @@ impl QuestScript for Q00229TestOfWitchcraft {
                 if ctx.is_cond(8) && !ctx.has_quest_items(&[BRIMSTONE_2]) {
                     ctx.set_cond(9, true);
                     ctx.give_items(BRIMSTONE_2, 1);
-                    self.spawn_zeruel(ctx);
+                    self.spawn_evert_zeruel(ctx);
                 }
             }
             _ => {}
@@ -332,14 +326,10 @@ impl QuestScript for Q00229TestOfWitchcraft {
     }
 
     fn on_timer(&self, ctx: &mut QuestCtx, name: &str) {
-        match name {
-            "zeruel_despawn" => {
-                let npc = ctx.npc;
-                ctx.abort_attack_of(npc);
-                ctx.delete_npc_oid(npc);
-            }
-            "zeruel_cleanup" => self.drevanul_prince_zeruel.store(false, Ordering::Relaxed),
-            _ => {}
+        if name == "zeruel_despawn" {
+            let npc = ctx.npc;
+            ctx.abort_attack_of(npc);
+            ctx.delete_npc_oid(npc);
         }
     }
 
@@ -371,9 +361,7 @@ impl QuestScript for Q00229TestOfWitchcraft {
                             htmltext = "30630-10.htm".into();
                         } else if cond == 3 {
                             htmltext = "30630-11.htm".into();
-                        } else if cond == 4 {
-                            htmltext = "30630-14.htm".into();
-                        } else if cond == 5 {
+                        } else if cond == 4 || cond == 5 {
                             htmltext = "30630-15.htm".into();
                         } else if cond == 6 {
                             htmltext = "30630-17.htm".into();
@@ -515,7 +503,7 @@ impl QuestScript for Q00229TestOfWitchcraft {
                             htmltext = "30633-01.htm".into();
                         } else if cond == 9 {
                             htmltext = "30633-02.htm".into();
-                            self.spawn_zeruel(ctx);
+                            self.spawn_evert_zeruel(ctx);
                         } else if cond == 10 {
                             htmltext = "30633-03.htm".into();
                         }
@@ -552,9 +540,9 @@ impl QuestScript for Q00229TestOfWitchcraft {
                     ctx.set_cond(5, true);
                     ctx.set_npc_script_value(1);
                     ctx.npc_say_text("I'll take your lives later!!");
-                    let (npc, player) = (ctx.npc, ctx.player);
-                    ctx.start_script_timer("zeruel_despawn", 1000, npc, player, false);
-                } else if ctx.is_cond(9) && self.drevanul_prince_zeruel.load(Ordering::Relaxed) {
+                    let npc = ctx.npc;
+                    ctx.start_script_timer("zeruel_despawn", 1000, npc, 0, false);
+                } else if ctx.is_cond(9) && ctx.npc == self.evert_zeruel.load(Ordering::Relaxed) {
                     if ctx.equipped_weapon_id() == SWORD_OF_BINDING {
                         self.sword_of_binding.store(true, Ordering::Relaxed);
                         if ctx.npc_script_value() != 1 {
@@ -622,8 +610,8 @@ impl QuestScript for Q00229TestOfWitchcraft {
                 }
             }
             DREVANUL_PRINCE_ZERUEL => {
-                if ctx.is_cond(9) && self.drevanul_prince_zeruel.load(Ordering::Relaxed) {
-                    if self.sword_of_binding.load(Ordering::Relaxed) {
+                if ctx.is_cond(9) && ctx.npc == self.evert_zeruel.load(Ordering::Relaxed)
+                    && self.sword_of_binding.load(Ordering::Relaxed) {
                         ctx.set_cond(10, false);
                         ctx.play_sound(QuestSound::ITEMSOUND_QUEST_ITEMGET);
                         ctx.take_items(BRIMSTONE_2, -1);
@@ -632,10 +620,6 @@ impl QuestScript for Q00229TestOfWitchcraft {
                         ctx.give_items(ZERUEL_BIND_CRYSTAL, 1);
                         ctx.npc_say_text("No! I haven't completely finished the command for destruction and slaughter yet!!!");
                     }
-                    let player = ctx.player;
-                    ctx.cancel_script_timer("zeruel_cleanup", 0, player);
-                    self.drevanul_prince_zeruel.store(false, Ordering::Relaxed);
-                }
             }
             _ => {}
         }

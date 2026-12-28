@@ -1,11 +1,10 @@
 //! Path to an Orc Raider (414) — CT_0 port of
 //! `dist/game/data/scripts/quests/Q00414_PathOfTheOrcRaider/Q00414_PathOfTheOrcRaider.java`.
 //!
-//! Two endings on paper: Kasman (the betrayers' heads, cond 3–4) or Tazeer (a
+//! Two endings: Kasman (the betrayers' heads, cond 3–4) or Tazeer (a
 //! Timora Orc's head, cond 5–7), chosen with Karukia's `30570-07a` / `30570-07b`
-//! buttons at cond 2. CT_0 bug, kept: `30570-07b` only acts at cond 4 with the
-//! goblin map, but cond 4 is reached through `30570-07a`, which takes the map,
-//! so the Tazeer ending can never start.
+//! buttons at cond 2. CT_0 accepts `30570-07b` only at cond 4, so the Tazeer
+//! ending can never start there.
 
 use crate::game_loop::quests::{QuestCtx, QuestScript, QuestSound};
 use crate::model::quest::state;
@@ -121,7 +120,7 @@ impl QuestScript for Q00414PathOfTheOrcRaider {
                 }
             }
             "30570-07b.htm" => {
-                if ctx.is_cond(4) && ctx.has_quest_items(&[GOBLIN_DWELLING_MAP]) {
+                if ctx.is_cond(2) && ctx.has_quest_items(&[GOBLIN_DWELLING_MAP]) {
                     ctx.set_cond(5, true);
                     ctx.take_items(GOBLIN_DWELLING_MAP, -1);
                     ctx.take_items(KURUKA_RATMAN_TOOTH, -1);

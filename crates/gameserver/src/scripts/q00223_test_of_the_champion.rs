@@ -1,9 +1,5 @@
 //! Test of the Champion (223) — CT_0 port of
 //! `dist/game/data/scripts/quests/Q00223_TestOfTheChampion/Q00223_TestOfTheChampion.java`.
-//!
-//! CT_0 bug kept: the Leto lizardmen (cond 12) give a Road Ratman Head
-//! instead of a Leto Lizardman Fang, so the fang count never reaches 100 and
-//! cond 13 is never set.
 
 use crate::game_loop::quests::{QuestCtx, QuestScript, QuestSound};
 use crate::model::quest::state;
@@ -386,8 +382,7 @@ impl QuestScript for Q00223TestOfTheChampion {
                     && ctx.quest_items_count(LETO_LIZARDMAN_FANG) < 100
                     && ctx.roll(1_000_000) < 500_000 + 100_000 * (npc_id - 20577)
                 {
-                    // CT_0 gives the ratman head here (see the module doc).
-                    ctx.give_items(ROAD_RATMAN_HEAD, 1);
+                    ctx.give_items(LETO_LIZARDMAN_FANG, 1);
                     if ctx.quest_items_count(LETO_LIZARDMAN_FANG) >= 100 {
                         ctx.set_cond(13, true);
                     } else {

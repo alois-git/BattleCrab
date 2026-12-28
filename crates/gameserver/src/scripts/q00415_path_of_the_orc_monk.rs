@@ -329,10 +329,12 @@ impl QuestScript for Q00415PathOfTheOrcMonk {
                             ctx.take_items(KASHA_SPIDER_TOOTH, -1);
                         } else if cond == 17 {
                             htmltext = "32056-06.htm".into();
-                        } else if cond == 18 {
+                        } else if cond == 18 || cond == 19 {
                             htmltext = "32056-07.htm".into();
-                            ctx.set_cond(19, true);
-                            ctx.take_items(HORN_OF_BAAR_DRE_VANUL, -1);
+                            if cond == 18 {
+                                ctx.set_cond(19, true);
+                                ctx.take_items(HORN_OF_BAAR_DRE_VANUL, -1);
+                            }
                         } else if cond == 20 {
                             htmltext = "32056-09.htm".into();
                         }

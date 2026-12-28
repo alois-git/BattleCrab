@@ -6,7 +6,7 @@
 //! list Ragna Orc Head twice and leave out the Ordeal Necklace and the Ragna
 //! Chief Notice, so those two stay with a player who aborts the quest.
 
-use std::sync::atomic::{AtomicI32, Ordering};
+use std::sync::atomic::AtomicI32;
 
 use crate::game_loop::quests::{QuestCtx, QuestScript, QuestSound};
 use crate::model::quest::state;
@@ -114,6 +114,12 @@ fn loot(ctx: &mut QuestCtx, needed: i32, chance: i32, item: i32, cap: i64) {
     }
 }
 
+impl Q00232TestOfTheLord {
+    fn spawn_first_orc(&self, ctx: &mut QuestCtx) {
+        ctx.spawn_unless_alive(&self.first_orc, FIRST_ORC, (21036, -107690, -3038), 200_000);
+    }
+}
+
 impl QuestScript for Q00232TestOfTheLord {
     fn id(&self) -> i32 {
         232
@@ -204,8 +210,8 @@ impl QuestScript for Q00232TestOfTheLord {
             "30643-02.htm" => {
                 if ctx.is_cond(6) {
                     ctx.set_cond(7, true);
-                    let player = ctx.player;
-                    ctx.start_script_timer("f_orc_despawn", 10_000, 0, player, false);
+                    let first_orc = ctx.npc;
+                    ctx.schedule_despawn(first_orc, 10_000);
                 }
             }
             "30649-04.htm" => {
@@ -216,23 +222,11 @@ impl QuestScript for Q00232TestOfTheLord {
                 }
             }
             "30649-07.htm" => {
-                if self.first_orc.load(Ordering::Relaxed) == 0 {
-                    let oid = ctx.add_spawn(FIRST_ORC, 21036, -107690, -3038, 200_000, false, 0);
-                    self.first_orc.store(oid.unwrap_or(0), Ordering::Relaxed);
-                }
+                self.spawn_first_orc(ctx);
             }
             _ => {}
         }
         Some(htmltext)
-    }
-
-    fn on_timer(&self, ctx: &mut QuestCtx, name: &str) {
-        if name == "f_orc_despawn" {
-            let first_orc = self.first_orc.swap(0, Ordering::Relaxed);
-            if first_orc != 0 {
-                ctx.delete_npc_oid(first_orc);
-            }
-        }
     }
 
     fn on_talk(&self, ctx: &mut QuestCtx) -> Option<String> {
@@ -404,9 +398,9 @@ impl QuestScript for Q00232TestOfTheLord {
                             htmltext = "30565-07.htm".into();
                         } else if cond == 3 {
                             htmltext = "30565-09.htm".into();
-                        } else if cond > 3 && cond < 7 {
+                        } else if cond > 3 && !ctx.has_quest_items(&[IMMORTAL_FLAME]) {
                             htmltext = "30565-10.htm".into();
-                        } else if cond == 7 {
+                        } else if cond == 6 || cond == 7 {
                             htmltext = "30565-11.htm".into();
                             ctx.take_items(IMMORTAL_FLAME, -1);
                             ctx.give_items(MARK_LORD, 1);
@@ -430,6 +424,7 @@ impl QuestScript for Q00232TestOfTheLord {
                             ctx.give_items(IMMORTAL_FLAME, 1);
                         } else if cond == 6 {
                             htmltext = "30649-07.htm".into();
+                            self.spawn_first_orc(ctx);
                         } else if cond == 7 {
                             htmltext = "30649-08.htm".into();
                         }

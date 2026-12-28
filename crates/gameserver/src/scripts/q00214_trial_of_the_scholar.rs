@@ -355,7 +355,7 @@ impl QuestScript for Q00214TrialOfTheScholar {
                 }
             }
             "30612-04.htm" => {
-                if ctx.is_cond(27) {
+                if ctx.is_cond(26) || ctx.is_cond(27) {
                     ctx.set_cond(28, true);
                     ctx.give_items(CASIAN_LIST, 1);
                 }

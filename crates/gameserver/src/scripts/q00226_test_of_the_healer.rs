@@ -2,11 +2,9 @@
 //! `dist/game/data/scripts/quests/Q00226_TestOfTheHealer/Q00226_TestOfTheHealer.java`.
 //!
 //! The Java's `_tatoma` / `_letoLeader` fields are [`AtomicI32`] object ids,
-//! 0 for `null`. Where the Java would throw on a `null` one (a despawn
-//! timer firing after the NPC was killed by someone else), nothing is
-//! deleted.
+//! 0 for `null`.
 
-use std::sync::atomic::{AtomicI32, Ordering};
+use std::sync::atomic::AtomicI32;
 
 use crate::game_loop::quests::{QuestCtx, QuestScript, QuestSound};
 use crate::model::quest::state;
@@ -52,6 +50,9 @@ const CLERIC: i32 = 15;
 const ELVEN_KNIGHT: i32 = 19;
 const ORACLE: i32 = 29;
 
+/// How long Tatoma and the Leto Lizardman Leader stay.
+const DESPAWN_MS: u64 = 200_000;
+
 pub struct Q00226TestOfTheHealer {
     tatoma: AtomicI32,
     leto_leader: AtomicI32,
@@ -62,25 +63,8 @@ impl Q00226TestOfTheHealer {
         Self { tatoma: AtomicI32::new(0), leto_leader: AtomicI32::new(0) }
     }
 
-    /// `if (_x == null) { _x = addSpawn(id, x, y, z, 0, false, 0);
-    /// startScriptTimer(timer, 200000, player, false); }`
-    fn spawn_once(&self, ctx: &mut QuestCtx, slot: &AtomicI32, npc_id: i32, (x, y, z): (i32, i32, i32), timer: &str) {
-        if slot.load(Ordering::Relaxed) == 0 {
-            let oid = ctx.add_spawn(npc_id, x, y, z, 0, false, 0).unwrap_or(0);
-            slot.store(oid, Ordering::Relaxed);
-            let player = ctx.player;
-            ctx.start_script_timer(timer, 200_000, 0, player, false);
-        }
-    }
-
     fn spawn_leto_leader(&self, ctx: &mut QuestCtx) {
-        self.spawn_once(
-            ctx,
-            &self.leto_leader,
-            LETO_LIZARDMAN_LEADER,
-            (-97441, 106585, -3405),
-            "leto_leader_despawn",
-        );
+        ctx.spawn_unless_alive(&self.leto_leader, LETO_LIZARDMAN_LEADER, (-97441, 106585, -3405), DESPAWN_MS);
     }
 }
 
@@ -197,7 +181,9 @@ impl QuestScript for Q00226TestOfTheHealer {
             "30428-02.htm" => {
                 if ctx.is_cond(1) {
                     ctx.set_cond(2, true);
-                    self.spawn_once(ctx, &self.tatoma, TATOMA, (-93254, 147559, -2679), "tatoma_despawn");
+                }
+                if ctx.is_cond(2) {
+                    ctx.spawn_unless_alive(&self.tatoma, TATOMA, (-93254, 147559, -2679), DESPAWN_MS);
                 }
             }
             "30658-02.htm" => {
@@ -245,18 +231,6 @@ impl QuestScript for Q00226TestOfTheHealer {
             _ => {}
         }
         Some(htmltext)
-    }
-
-    fn on_timer(&self, ctx: &mut QuestCtx, name: &str) {
-        let slot = match name {
-            "tatoma_despawn" => &self.tatoma,
-            "leto_leader_despawn" => &self.leto_leader,
-            _ => return,
-        };
-        let oid = slot.swap(0, Ordering::Relaxed);
-        if oid != 0 {
-            ctx.delete_npc_oid(oid);
-        }
     }
 
     fn on_talk(&self, ctx: &mut QuestCtx) -> Option<String> {
@@ -434,22 +408,17 @@ impl QuestScript for Q00226TestOfTheHealer {
             return;
         }
         let cond = ctx.cond();
-        let player = ctx.player;
         match ctx.npc_id {
             TATOMA => {
                 if cond == 1 || cond == 2 {
                     ctx.set_cond(3, true);
                 }
-                self.tatoma.store(0, Ordering::Relaxed);
-                ctx.cancel_script_timer("tatoma_despawn", 0, player);
             }
             LETO_LIZARDMAN_LEADER => {
                 if cond == 10 || cond == 11 {
                     ctx.set_cond(12, true);
                     ctx.give_items(SECRET_LETTER_1, 1);
                 }
-                self.leto_leader.store(0, Ordering::Relaxed);
-                ctx.cancel_script_timer("leto_leader_despawn", 0, player);
             }
             LETO_LIZARDMAN_ASSASSIN => {
                 if cond == 13 || cond == 14 {

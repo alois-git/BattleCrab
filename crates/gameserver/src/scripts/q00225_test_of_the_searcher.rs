@@ -1,11 +1,10 @@
 //! Test of the Searcher (225) — CT_0 port of
 //! `dist/game/data/scripts/quests/Q00225_TestOfTheSearcher/Q00225_TestOfTheSearcher.java`.
 //!
-//! The Java's static `_strongWoodenChest` (one chest at a time, shared by all
-//! players) is an [`AtomicI32`] object id, 0 for `null`. Where the Java
-//! would throw on a `null` chest, nothing is deleted.
+//! The tree calls a new chest as long as there are fewer than five, as in C4.
+//! CT_0 allows only one at a time for all players.
 
-use std::sync::atomic::{AtomicI32, Ordering};
+use std::sync::Mutex;
 
 use crate::game_loop::quests::{QuestCtx, QuestScript, QuestSound};
 use crate::model::quest::state;
@@ -60,22 +59,15 @@ const ELVEN_SCOUT: i32 = 22;
 const ASSASSIN: i32 = 35;
 const SCAVENGER: i32 = 54;
 
+const MAX_CHESTS: usize = 5;
+
 pub struct Q00225TestOfTheSearcher {
-    /// `_strongWoodenChest` — used to avoid to spawn multiple instances.
-    strong_wooden_chest: AtomicI32,
+    spawned_chests: Mutex<Vec<i32>>,
 }
 
 impl Q00225TestOfTheSearcher {
     pub fn new() -> Self {
-        Self { strong_wooden_chest: AtomicI32::new(0) }
-    }
-
-    /// `_strongWoodenChest.deleteMe(); _strongWoodenChest = null;`
-    fn delete_chest(&self, ctx: &mut QuestCtx) {
-        let chest = self.strong_wooden_chest.swap(0, Ordering::Relaxed);
-        if chest != 0 {
-            ctx.delete_npc_oid(chest);
-        }
+        Self { spawned_chests: Mutex::new(Vec::new()) }
     }
 }
 
@@ -201,17 +193,14 @@ impl QuestScript for Q00225TestOfTheSearcher {
                 }
             }
             "30627-01a.htm" => {
-                if self.strong_wooden_chest.load(Ordering::Relaxed) == 0 {
+                let mut spawned_chests = self.spawned_chests.lock().unwrap_or_else(|e| e.into_inner());
+                spawned_chests.retain(|&chest| !ctx.is_oid_dead(chest));
+                if spawned_chests.len() < MAX_CHESTS {
                     if ctx.is_cond(16) {
                         ctx.set_cond(17, true);
                         ctx.give_items(RUSTED_KEY, 1);
                     }
-                    let chest = ctx
-                        .add_spawn(STRONG_WOODEN_CHEST, 10098, 157287, -2406, 0, false, 0)
-                        .unwrap_or(0);
-                    self.strong_wooden_chest.store(chest, Ordering::Relaxed);
-                    let player = ctx.player;
-                    ctx.start_script_timer("chest_despawn", 300_000, 0, player, false);
+                    spawned_chests.extend(ctx.add_spawn(STRONG_WOODEN_CHEST, 10098, 157287, -2406, 0, false, 300_000));
                 }
             }
             "30628-01a.htm" => {
@@ -221,20 +210,12 @@ impl QuestScript for Q00225TestOfTheSearcher {
                     ctx.set_cond(18, true);
                     ctx.take_items(RUSTED_KEY, -1);
                     ctx.give_items(GOLD_BAR, 20);
-                    self.delete_chest(ctx);
-                    let player = ctx.player;
-                    ctx.cancel_script_timer("chest_despawn", 0, player);
+                    ctx.delete_npc();
                 }
             }
             _ => {}
         }
         Some(htmltext)
-    }
-
-    fn on_timer(&self, ctx: &mut QuestCtx, name: &str) {
-        if name == "chest_despawn" {
-            self.delete_chest(ctx);
-        }
     }
 
     fn on_talk(&self, ctx: &mut QuestCtx) -> Option<String> {

@@ -115,6 +115,14 @@ fn pixy_skull(ctx: &mut QuestCtx, skull: i32) {
     }
 }
 
+/// Kaira gives the skull when she calls the spirit. A player who reached that
+/// step before she did so gets it here.
+fn give_alder_skull_2_once(ctx: &mut QuestCtx) {
+    if !ctx.has_quest_items(&[ALDER_SKULL_2]) {
+        ctx.give_items(ALDER_SKULL_2, 1);
+    }
+}
+
 impl QuestScript for Q00219TestimonyOfFate {
     fn id(&self) -> i32 {
         219
@@ -300,9 +308,13 @@ impl QuestScript for Q00219TestimonyOfFate {
                             htmltext = "30476-09.htm".into();
                             ctx.set_cond(10, true);
                             ctx.take_items(ALDER_SKULL_1, -1);
-                            let player = ctx.player;
-                            ctx.add_spawn_at_object(ALDER_SPIRIT, player, false, 0);
-                        } else if cond > 9 && cond < 13 {
+                            ctx.give_items(ALDER_SKULL_2, 1);
+                            ctx.add_spawn(ALDER_SPIRIT, 78977, 149036, -3597, 0, false, 200_000);
+                        } else if cond == 10 {
+                            htmltext = "30476-10.htm".into();
+                            ctx.set_cond(11, true);
+                            give_alder_skull_2_once(ctx);
+                        } else if cond > 10 && cond < 13 {
                             htmltext = "30476-10.htm".into();
                         } else if cond == 13 {
                             htmltext = "30476-11.htm".into();
@@ -375,7 +387,7 @@ impl QuestScript for Q00219TestimonyOfFate {
                         if cond == 10 {
                             htmltext = "30613-01.htm".into();
                             ctx.set_cond(11, true);
-                            ctx.give_items(ALDER_SKULL_2, 1);
+                            give_alder_skull_2_once(ctx);
                             ctx.delete_npc();
                         }
                     }
