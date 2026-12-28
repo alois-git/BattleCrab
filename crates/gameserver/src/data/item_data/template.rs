@@ -271,7 +271,8 @@ impl ItemTemplate {
 
     /// CT_0 `ItemTemplate.getCrystalCount(enchantLevel)` (`Item.getCrystalCount()`):
     /// the base crystals plus the grade's per-level bonus, which grows faster
-    /// past +3.
+    /// past +3. As in C4 (`0x8701f0`, `0x81bc10`), a one-piece armor starts to
+    /// grow faster one level later.
     pub fn crystal_count_at(&self, enchant_level: i32) -> i32 {
         let bonus = match self.type2 {
             super::TYPE2_SHIELD_ARMOR | super::TYPE2_ACCESSORY => {
@@ -284,6 +285,7 @@ impl ItemTemplate {
             (..=0, _) => 0,
             (1..=3, _) => enchant_level,
             (_, super::TYPE2_WEAPON) => 2 * enchant_level - 3,
+            _ if self.body_part == super::SLOT_FULL_ARMOR => 3 * enchant_level - 8,
             _ => 3 * enchant_level - 6,
         };
         self.crystal_count + bonus * steps

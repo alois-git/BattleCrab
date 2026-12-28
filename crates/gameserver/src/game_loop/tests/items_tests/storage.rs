@@ -208,6 +208,7 @@ fn crystallizing_an_enchanted_item_adds_the_enchant_bonus() {
     const LEATHER_BOOTS: i32 = 40;
     const RED_CRESCENT_EARRING: i32 = 847;
     const BASTARD_SWORD: i32 = 69;
+    const SALAMANDER_SKIN_MAIL: i32 = 396;
 
     for (item_id, enchant_level, bonus) in [
         (LEATHER_BOOTS, 0, 0),
@@ -216,6 +217,9 @@ fn crystallizing_an_enchanted_item_adds_the_enchant_bonus() {
         (RED_CRESCENT_EARRING, 4, 6 * 11),
         (BASTARD_SWORD, 3, 3 * 90),
         (BASTARD_SWORD, 5, 7 * 90),
+        (SALAMANDER_SKIN_MAIL, 3, 3 * 11),
+        (SALAMANDER_SKIN_MAIL, 4, 4 * 11),
+        (SALAMANDER_SKIN_MAIL, 5, 7 * 11),
     ] {
         let base = i64::from(world.data.item_data.get(item_id).unwrap().crystal_count);
         inventory::add_inventory_item(&mut world, PLAYER, item_id, 1).unwrap();

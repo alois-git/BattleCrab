@@ -1089,6 +1089,10 @@ rule is used instead.
   the price there is not proven, so the server remembers the price list it last
   showed to each customer and compares with that.
 
+- **One-piece armor gives fewer crystals from +4 up**, as in C4 (`0x8701f0`,
+  `0x81bc10`): 4 times the grade's bonus at +4, 7 times at +5. CT_0 gives 6 and
+  9 times, like any other armor. A failed enchant follows the same rule.
+
 Brought in line with CT_0:
 
 - Crystallizing gives the crystals of the enchant level too
