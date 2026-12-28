@@ -142,24 +142,8 @@ pub struct RatesConfig {
     /// negative vitality delta in `updateVitalityPoints` (both **1**).
     pub rate_vitality_gain: f64,
     pub rate_vitality_lost: f64,
-    /// Death drops (`Player.onDieDropItem`). Two rate sets: the **player** one
-    /// applies when a *monster* killed a non-PK above level 4, the **karma** one
-    /// whenever the victim has karma and is past `MinimumPKRequiredToDrop`
-    /// (whoever killed them — CT_0 `onDieDropItem`). Each is a
-    /// gate roll (`rate_drop`), per-item percentages split by inventory /
-    /// equipped / equipped-weapon, and a cap on how many items may fall.
-    pub player_drop_limit: i32,
-    pub player_rate_drop: i32,
-    pub player_rate_drop_item: i32,
-    pub player_rate_drop_equip: i32,
-    pub player_rate_drop_equip_weapon: i32,
-    pub karma_drop_limit: i32,
-    pub karma_rate_drop: i32,
-    pub karma_rate_drop_item: i32,
-    pub karma_rate_drop_equip: i32,
-    pub karma_rate_drop_equip_weapon: i32,
-    /// `PVP.ini` `MinimumPKRequiredToDrop` (CT_0 dist 6) — a PK below this
-    /// many kills does not use the karma drop rates.
+    /// `PVP.ini` `MinimumPKRequiredToDrop` (CT_0 dist 6) — a red player below
+    /// this many kills loses items no more easily than anybody else.
     pub karma_pk_limit: i32,
     /// `PVP.ini` `ListOfNonDroppableItems` — item ids a dying PK never
     /// scatters, whatever the rates say. Kept **sorted**, as Java sorts it for
@@ -228,16 +212,6 @@ impl Default for RatesConfig {
             rate_vitality_exp_multiplier: 2.0,
             rate_vitality_gain: 1.0,
             rate_vitality_lost: 1.0,
-            player_drop_limit: 0,
-            player_rate_drop: 0,
-            player_rate_drop_item: 0,
-            player_rate_drop_equip: 0,
-            player_rate_drop_equip_weapon: 0,
-            karma_drop_limit: 0,
-            karma_rate_drop: 0,
-            karma_rate_drop_item: 0,
-            karma_rate_drop_equip: 0,
-            karma_rate_drop_equip_weapon: 0,
             karma_pk_limit: 6,
             karma_nondroppable_items: Vec::new(),
             karma_nondroppable_pet_items: Vec::new(),
@@ -341,18 +315,6 @@ impl RatesConfig {
             rate_vitality_exp_multiplier: 2.0,
             rate_vitality_gain: p.get_float("RateVitalityGain", d.rate_vitality_gain as f32) as f64,
             rate_vitality_lost: p.get_float("RateVitalityLost", 0.6) as f64,
-            player_drop_limit: p.get_int("PlayerDropLimit", d.player_drop_limit),
-            player_rate_drop: p.get_int("PlayerRateDrop", d.player_rate_drop),
-            player_rate_drop_item: p.get_int("PlayerRateDropItem", d.player_rate_drop_item),
-            player_rate_drop_equip: p.get_int("PlayerRateDropEquip", d.player_rate_drop_equip),
-            player_rate_drop_equip_weapon: p
-                .get_int("PlayerRateDropEquipWeapon", d.player_rate_drop_equip_weapon),
-            karma_drop_limit: p.get_int("KarmaDropLimit", 10),
-            karma_rate_drop: p.get_int("KarmaRateDrop", 40),
-            karma_rate_drop_item: p.get_int("KarmaRateDropItem", 50),
-            karma_rate_drop_equip: p.get_int("KarmaRateDropEquip", 40),
-            karma_rate_drop_equip_weapon: p
-                .get_int("KarmaRateDropEquipWeapon", 10),
             // Lives in PVP.ini, not Rates.ini.
             karma_pk_limit: PropertiesParser::load_rel(root, "config/PVP.ini")
                 .get_int("MinimumPKRequiredToDrop", d.karma_pk_limit),
