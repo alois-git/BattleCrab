@@ -293,6 +293,42 @@ fn a_death_works_off_karma_by_the_exp_it_costs() {
     assert_eq!(karma_after(true), 10_000, "a death without a loss works nothing off");
 }
 
+#[test]
+fn a_raid_charm_guards_a_player_whom_a_raid_boss_kills() {
+    const RAID_BOSS: i32 = 25001;
+    const FORTUNE_OF_NOBLESSE: (i32, i32) = (1325, 1);
+    const RAID_BLESSING: (i32, i32) = (2168, 4);
+    const NOBLESSE_BLESSING: (i32, i32) = (1323, 1);
+    let die_with = |charm: Option<(i32, i32)>, killer_id: i32| {
+        let mut world = real_world();
+        world.cfg.character.death_penalty_chance = 100;
+        if let Some((id, level)) = charm {
+            let skill = skill_by_id(&world, id, level).unwrap();
+            apply_skill_effects(&mut world, B, B, &skill);
+            assert!(crate::game_loop::abnormal::has_buff(&world, B, id));
+        }
+        let World { objects, data, .. } = &mut world;
+        let bag = objects.get_component_mut::<Inventory>(&B).unwrap();
+        // A Broadsword in the bag.
+        bag.add_item(&data.item_data, 0x6000_0001, 3, 1);
+        add_test_npc(&mut world, MONSTER, killer_id, "Monster", 40, 100, 0, 0);
+        // Every roll is the worst one: the item falls, the penalty comes.
+        world.force_rolls([0; 20]);
+        player_do_die(&mut world, B, MONSTER);
+        let bag = world.objects.get_component::<Inventory>(&B).unwrap();
+        let keeps_the_sword = bag.items().iter().any(|i| i.object_id == 0x6000_0001);
+        let has_buff = |id| crate::game_loop::abnormal::has_buff(&world, B, id);
+        assert!(charm.is_none_or(|(id, _)| !has_buff(id)), "the charm is used up");
+        (death::death_penalty::level(&world, B), keeps_the_sword)
+    };
+    for charm in [FORTUNE_OF_NOBLESSE, RAID_BLESSING] {
+        assert_eq!(die_with(Some(charm), RAID_BOSS), (0, true), "{charm:?}");
+        assert_eq!(die_with(Some(charm), PLAIN_MONSTER), (1, false), "{charm:?}");
+    }
+    assert_eq!(die_with(None, RAID_BOSS), (1, false));
+    assert_eq!(die_with(Some(NOBLESSE_BLESSING), RAID_BOSS), (1, false));
+}
+
 // --- Servitors ---------------------------------------------------------------
 
 #[test]

@@ -1,7 +1,9 @@
 //! The C4 rules for landing, removing and counting effects, on the real skills.
 
 use super::*;
-use crate::game_loop::skills::effects::{apply_skill_effects, restore_persisted_buffs};
+use crate::game_loop::skills::effects::{
+    apply_skill_effects, restore_persisted_buffs,
+};
 use crate::model::ShotType;
 use crate::model::skill::effect_flag;
 

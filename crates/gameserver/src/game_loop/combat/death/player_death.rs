@@ -58,9 +58,6 @@ pub(crate) fn player_do_die(world: &mut World, player_oid: i32, killer_oid: i32)
     // packets via the seq mismatch).
     crate::game_loop::skills::cast::abort_cast(world, player_oid);
 
-    // `Playable.doDie`'s buff block: death normally strips everything, unless
-    // Noblesse Blessing is up — then only the blessing goes.
-    stop_effects_on_death(world, player_oid);
     crate::game_loop::seven_signs::rift::on_player_died(world, player_oid);
 
     // `Player.doDie`'s `stopWaterTask()`: a corpse doesn't drown. Without this
@@ -136,6 +133,11 @@ pub(crate) fn player_do_die(world: &mut World, player_oid: i32, killer_oid: i32)
     // `Player.doDie`: "calculate death penalty buff" — CT_0's Death Penalty
     // (skill 5076), which runs its own zone/Lucky/GM exemptions.
     super::death_penalty::calculate(world, player_oid, killer_oid);
+
+    // `Playable.doDie`'s buff block: death normally strips everything, unless
+    // Noblesse Blessing is up — then only the blessing goes. It comes after the
+    // penalties, which the buffs may lower: Fortune of Noblesse for one (aCis).
+    stop_effects_on_death(world, player_oid);
 
     let opts = die_options(world, player_oid);
     broadcast::broadcast_including_self(world, player_oid, &server_packets::die(player_oid, opts));

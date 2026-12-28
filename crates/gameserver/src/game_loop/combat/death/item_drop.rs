@@ -141,7 +141,9 @@ fn put_on_the_ground(world: &mut World, item: &ItemInstance, victim_oid: i32) {
 
 /// CT_0 `Player.onDieDropItem` with the rules of C4.
 pub(crate) fn drop_player_items(world: &mut World, victim_oid: i32, killer_oid: i32) {
-    if super::is_lucky(world, victim_oid) {
+    if super::is_lucky(world, victim_oid)
+        || super::death_penalty::is_guarded_by_a_raid_charm(world, victim_oid, killer_oid)
+    {
         return;
     }
     let Some(percents) = percents_for(world, victim_oid, killer_oid) else {

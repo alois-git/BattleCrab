@@ -1491,6 +1491,11 @@ Differences from CT_0 found by comparing with the official C4 server
   share. A second offer replaces the first when it gives back at least as much.
 - A death forgets the exp lost in an earlier one, and the force charges.
 - **Pets** lose exp by CT_0's formula, which aCis shares, and none in an arena.
+- **Raid charms** — Fortune of Noblesse (1325) and Raid Blessing (2168) stop the
+  Death Penalty and the loss of items when a raid boss kills. In CT_0 they do
+  nothing, because the buffs leave before the penalties are worked out. Now they
+  leave after them (aCis `Playable.doDie`), so any buff that lowers a penalty
+  counts, and an auto-resurrection buff spares the Death Penalty.
 
 **Servitors and pets**
 
