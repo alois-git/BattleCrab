@@ -862,3 +862,51 @@ fn a_trading_customer_cannot_order_from_a_workshop() {
         server_packets::sm_ids::AN_ITEM_MAY_NOT_BE_CREATED_WHILE_ENGAGED_IN_TRADING
     ));
 }
+
+fn enter_attack_stance(world: &mut World, player: i32) {
+    let stance_until_tick = world.tick + 150;
+    world.objects.add_components(
+        &player,
+        crate::model::components::combat::AttackState {
+            stance_until_tick,
+            ..Default::default()
+        },
+    );
+}
+
+/// CT_0 `RecipeManager.requestMakeItem` with `CraftingInCombat`.
+#[test]
+fn crafting_in_combat_follows_the_setting() {
+    for (allowed_in_combat, materials_left) in [(false, 10), (true, 8)] {
+        let (mut world, mut maker_rx, _customer_rx) = maker_and_customer();
+        world.cfg.character.crafting_in_combat = allowed_in_combat;
+        enter_attack_stance(&mut world, MAKER);
+        drain(&mut maker_rx);
+
+        on_packet(
+            &mut world,
+            MAKER_CLIENT,
+            craft_packet(cop::REQUEST_RECIPE_ITEM_MAKE_SELF, &[RECIPE_LIST]),
+        );
+
+        assert_eq!(count_of_item(&world, MAKER, MATERIAL), materials_left);
+        assert_eq!(
+            has_sm(
+                &drain(&mut maker_rx),
+                server_packets::sm_ids::WHILE_YOU_ARE_ENGAGED_IN_COMBAT_YOU_CANNOT_OPERATE_A_PRIVATE_STORE_OR_PRIVATE_WORKSHOP
+            ),
+            !allowed_in_combat
+        );
+    }
+}
+
+/// The stance lasts 15 seconds after the last blow, not only during a swing.
+#[test]
+fn a_workshop_cannot_be_opened_in_attack_stance() {
+    let (mut world, _maker_rx, _customer_rx) = maker_and_customer();
+    enter_attack_stance(&mut world, MAKER);
+
+    set_workshop_price(&mut world, 1000);
+
+    assert!(!crafting::is_manufacture_owner(&world, MAKER));
+}

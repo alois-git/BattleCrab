@@ -163,6 +163,9 @@ pub struct CharacterConfig {
     /// `CraftingEnabled`: master switch for the crafting subsystem (recipe
     /// registration + item creation). True on this dist.
     pub crafting_enabled: bool,
+    /// `CraftingInCombat`: whether a player in attack stance may craft from
+    /// their own recipe book.
+    pub crafting_in_combat: bool,
     /// `DwarfRecipeLimit` / `CommonRecipeLimit`: max recipes registrable in each
     /// book (`Player.getDwarfRecipeLimit` / `getCommonRecipeLimit`, before the
     /// `Stat.RECIPE_DWARVEN/COMMON` modifiers — no source grants those here).
@@ -704,6 +707,7 @@ impl Default for CharacterConfig {
             inventory_max_dwarf: 100,
             inventory_max_gm: 250,
             crafting_enabled: true,
+            crafting_in_combat: false,
             dwarf_recipe_limit: 100,
             common_recipe_limit: 100,
             craft_masterwork: true,
@@ -1014,6 +1018,7 @@ impl CharacterConfig {
             inventory_max_dwarf: p.get_int("MaximumSlotsForDwarf", d.inventory_max_dwarf),
             inventory_max_gm: p.get_int("MaximumSlotsForGMPlayer", d.inventory_max_gm),
             crafting_enabled: p.get_bool("CraftingEnabled", d.crafting_enabled),
+            crafting_in_combat: p.get_bool("CraftingInCombat", d.crafting_in_combat),
             dwarf_recipe_limit: p.get_int("DwarfRecipeLimit", 50),
             common_recipe_limit: p.get_int("CommonRecipeLimit", 50),
             // Not a CT_0 key: Interlude crafting has no masterwork result.

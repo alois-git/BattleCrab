@@ -349,6 +349,19 @@ pub(crate) fn handle_make_self(world: &mut World, client_id: u32, id: i32) {
         );
         return;
     }
+    if !world.cfg.character.crafting_in_combat
+        && crate::game_loop::combat::has_attack_stance(world, oid)
+    {
+        send_to_client(
+            world,
+            client_id,
+            sp::system_message_with(
+                sm_ids::WHILE_YOU_ARE_ENGAGED_IN_COMBAT_YOU_CANNOT_OPERATE_A_PRIVATE_STORE_OR_PRIVATE_WORKSHOP,
+                &[],
+            ),
+        );
+        return;
+    }
     do_craft(world, oid, oid, client_id, id, 0);
 }
 
@@ -426,13 +439,7 @@ pub(crate) fn handle_list_set(
         crate::game_loop::character::player_info::broadcast_user_info(world, oid);
         return;
     }
-    // Combat guard (Java `hasAttackStanceTask || isInDuel`). No duels yet; the
-    // attack-stance check maps to a live attack window.
-    let in_combat = world
-        .objects
-        .get_component::<crate::model::components::combat::AttackState>(&oid)
-        .is_some_and(|st| st.attack_end_tick > world.tick);
-    if in_combat {
+    if crate::game_loop::combat::has_attack_stance(world, oid) {
         send_to_client(world, client_id, sp::system_message_with(sm_ids::WHILE_YOU_ARE_ENGAGED_IN_COMBAT_YOU_CANNOT_OPERATE_A_PRIVATE_STORE_OR_PRIVATE_WORKSHOP, &[]));
         crate::game_loop::helpers::send_action_failed(world, client_id);
         return;
