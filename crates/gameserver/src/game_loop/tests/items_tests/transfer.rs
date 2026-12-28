@@ -241,6 +241,34 @@ fn a_trade_cannot_be_requested_from_afar() {
     ));
 }
 
+/// CT_0 `REQUEST_TIMEOUT`: a request left unanswered for 15 seconds stops
+/// holding its target up, and a late "yes" opens nothing.
+#[test]
+fn an_unanswered_trade_request_expires() {
+    use crate::game_loop::commerce::trade::has_pending_trade;
+    let mut world = commerce_world();
+    let mut a_rx = ingame_player_access(&mut world, 1, 9700, 0);
+    let _b_rx = ingame_player_access(&mut world, 2, 9701, 0);
+
+    on_packet(&mut world, 1, one_int(cop::TRADE_REQUEST, 9701));
+    advance_ticks(&mut world, 149);
+    assert!(has_pending_trade(&world, 9701));
+    advance_ticks(&mut world, 1);
+    assert!(!has_pending_trade(&world, 9701));
+
+    drain(&mut a_rx);
+    on_packet(&mut world, 2, one_int(cop::ANSWER_TRADE_REQUEST, 1));
+    assert!(
+        !world
+            .objects
+            .has_component::<model::components::commerce::Trade>(&9700)
+    );
+    assert!(has_system_message(
+        &drain(&mut a_rx),
+        server_packets::sm_ids::S1_HAS_DENIED_YOUR_REQUEST_TO_TRADE
+    ));
+}
+
 /// CT_0 `TradeDone`: a partner who walked away cancels the trade instead of
 /// confirming it, and nothing changes hands.
 #[test]

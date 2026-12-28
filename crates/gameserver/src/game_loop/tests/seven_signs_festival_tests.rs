@@ -197,6 +197,33 @@ fn the_leader_signs_the_party_up_by_paying_seal_stones() {
     );
 }
 
+/// CT_0 let the second payer replace the party that had already paid.
+#[test]
+fn a_paid_place_cannot_be_taken_over() {
+    let mut oracle = Oracle::new();
+    oracle.sign_up();
+    oracle.form_party(&[101, 102]);
+    oracle.give(101, BLUE_STONE, 900);
+    let out = oracle.link(101, "Festival 2 6360");
+    assert!(
+        texts(&out)
+            .iter()
+            .any(|t| t == "A party has already signed up for this festival.")
+    );
+    assert_eq!(count_of_item(&oracle.world, 101, BLUE_STONE), 900);
+    assert!(festival::is_participant(&oracle.world, LEADER));
+}
+
+#[test]
+fn the_fee_is_refused_once_the_festival_has_started() {
+    let mut oracle = Oracle::new();
+    oracle.world.festival.initialized = true;
+    oracle.give(LEADER, BLUE_STONE, 900);
+    oracle.link(LEADER, "Festival 2 6360");
+    assert_eq!(count_of_item(&oracle.world, LEADER, BLUE_STONE), 900);
+    assert!(!festival::is_participant(&oracle.world, LEADER));
+}
+
 #[test]
 fn only_a_full_party_of_the_guides_side_and_level_can_sign_up() {
     let mut oracle = Oracle::new();

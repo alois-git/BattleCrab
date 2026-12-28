@@ -342,6 +342,12 @@ fn loads_real_dist_files() {
     assert!(sd.get(4270, 1).expect("Weight Penalty").stay_after_death);
     assert!(!sd.get(1068, 1).expect("Might").stay_after_death);
 
+    // `<abnormalInstant>` marks the six buff herbs.
+    for herb in 2280..=2285 {
+        assert!(sd.get(herb, 1).expect("herb").abnormal_instant, "{herb}");
+    }
+    assert!(!sd.get(1204, 2).expect("Wind Walk").abnormal_instant);
+
     // Toggles: Fist Fury 222 burns HP per tick as a `DamOverTime` (power 13,
     // 2 ticks) next to its +25 % atk. speed; Silent Move 221 slows all four
     // move stats by 40 %.

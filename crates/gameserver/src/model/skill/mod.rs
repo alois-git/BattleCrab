@@ -164,6 +164,8 @@ pub struct Skill {
     /// instant/non-buff skills.
     pub abnormal_time: i32,
     pub abnormal_level: i32,
+    /// `<abnormalInstant>`: the six buff herbs (2280-2285).
+    pub abnormal_instant: bool,
     /// Raw `<abnormalType>` XML text (Java `AbnormalType` has ~500 entries —
     /// only resolved to a client id, via `abnormal_type_client_id`, for the
     /// handful `AbnormalStatusUpdate` actually needs so far).
@@ -473,6 +475,7 @@ impl Default for Skill {
             item_consume_count: 0,
             abnormal_time: 0,
             abnormal_level: 0,
+            abnormal_instant: false,
             abnormal_type: "NONE".to_string(),
             can_be_dispelled: true,
             is_debuff: false,

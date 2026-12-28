@@ -30,6 +30,15 @@ fn busy(world: &World, oid: i32) -> bool {
             != 0
 }
 
+/// Whether a trade request is waiting for this player's answer. One left
+/// unanswered for 15 seconds (Java `REQUEST_TIMEOUT`) no longer counts.
+pub(crate) fn has_pending_trade(world: &World, player: i32) -> bool {
+    world
+        .objects
+        .get_component::<PendingTrade>(&player)
+        .is_some_and(|p| p.expires_at_tick > world.tick)
+}
+
 /// `TradeRequest`: ask the targeted player to trade.
 pub(crate) fn handle_request(world: &mut World, client_id: u32, body: &[u8]) {
     let Some(from) = player_of(world, client_id) else {
@@ -86,7 +95,14 @@ pub(crate) fn handle_request(world: &mut World, client_id: u32, body: &[u8]) {
         );
         return;
     }
-    world.objects.add_components(&target, PendingTrade { from });
+    let expires_at_tick = world.tick + crate::game_loop::party::REQUEST_TIMEOUT_TICKS;
+    world.objects.add_components(
+        &target,
+        PendingTrade {
+            from,
+            expires_at_tick,
+        },
+    );
     send(world, target, sp::send_trade_request(from));
     send(
         world,
@@ -104,14 +120,15 @@ pub(crate) fn handle_answer(world: &mut World, client_id: u32, body: &[u8]) {
         return;
     };
     let response = PacketReader::new(body).read_i32().unwrap_or(0);
+    let in_time = has_pending_trade(world, me);
     let requester = world
         .objects
         .get_component::<PendingTrade>(&me)
         .map(|p| p.from);
     world.objects.remove_component::<PendingTrade>(&me);
     let Some(requester) = requester else { return };
-    if response != 1 {
-        // CT_0: the requester learns of the refusal.
+    if response != 1 || !in_time {
+        // CT_0: the requester learns of the refusal, a late "yes" included.
         send(
             world,
             requester,

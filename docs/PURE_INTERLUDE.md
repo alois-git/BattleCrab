@@ -447,6 +447,27 @@ CT_0's `isInBoat()` callers, `space::boats::is_in_boat` (`InVehicle`):
   `isAllowedToEnchantSkills` has no callers in CT_0; OfflinePlay is not in
   BattleCrab; the `moveStep` geodata skip is not ported.
 
+## Review fixes (2026-12-28)
+
+Deliberate differences, where CT_0 has the same hole:
+
+- `RequestMoveToLocationInVehicle` puts a player ashore on a boat only where
+  `RequestGetOnVehicle` would (stopped, within 1000 units), and is refused for
+  another boat than the one they ride. CT_0's `setVehicle` is unchecked.
+- A Festival of Darkness place that a party has paid for cannot be taken by a
+  second party, and the fee is refused once a festival has started. CT_0
+  replaces the first party, which loses its place and its stones.
+
+Brought in line with CT_0:
+
+- Buffs still expire and can be removed inside an olympiad match; only the
+  `ResurrectionSpecial` revive is skipped there.
+- A private store is checked again when it is confirmed (attack stance, duel,
+  no-store zone), and the buy-store window has the same checks as the sell one.
+- A clan leader keeps the siege skills after an olympiad match.
+- A trade request expires after 15 seconds (`REQUEST_TIMEOUT`); a late "yes"
+  counts as a refusal.
+
 ## Augmentation (follow-ups, branch `ct0-followups`)
 
 - **Grade penalty** — CT_0 has one skill, 4267 (`GRADE_PENALTY`, level 1,
@@ -650,6 +671,15 @@ against a transcription of the CT_0 source.
   their `onExit` (defence/attack traits, Grow, skill rates…) and END-scope
   skills run. The port used to drop the row only, so those side effects
   stayed on the bearer; a recast even stacked its trait resistance twice.
+
+- **Herbs and equal buffs** (deliberate difference) — a buff herb
+  (`abnormalInstant`, 2280-2285) replaces another skill's buff only when its
+  abnormal level is strictly higher; at an equal level the buff stays. CT_0
+  lets the herb win the tie, hides the buff and brings it back when the herb
+  ends. The hiding is not ported, so a weaker buff a herb replaces is gone.
+- **Soulshot grade per hit** — each hit of an `Attack` packet carries the
+  weapon grade only if it used the soulshot, as in CT_0 `generateHit`; a swept
+  hit that spent the shot after a missed main target used to show no grade.
 
 - **Classic leftovers found by the official-server comparison** (fixed to
   CT_0, which matches official C4 on each): the exp/SP level-gap multiplier

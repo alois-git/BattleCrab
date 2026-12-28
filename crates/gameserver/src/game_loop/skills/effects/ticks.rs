@@ -457,23 +457,24 @@ fn handle_buff_expire_inner(world: &mut World, player_object_id: i32, skill_id: 
     // does.
     //
     // Java refuses in an olympiad match (`isInOlympiadMode()`), which matters:
-    // an auto-resurrect inside a duel-to-the-death would decide the match. The
+    // an auto-resurrect inside a duel-to-the-death would decide the match. Only
+    // the revive is refused: the buff itself still comes off below. The
     // `instanceId` allow-list is the other half and stays unmodelled — no
     // carrier on this dist declares one, so the list is empty everywhere.
-    if crate::game_loop::olympiad::in_match(world, player_object_id) {
-        return;
-    }
-    if let Some(res) = world.data.skill_data.get(skill_id, 1).and_then(|s| {
-        s.effects.iter().find_map(|e| match e {
-            SkillEffect::ResurrectionSpecial {
-                power,
-                hp_percent,
-                mp_percent,
-                cp_percent,
-            } => Some((*power, *hp_percent, *mp_percent, *cp_percent)),
-            _ => None,
+    let in_olympiad_match = crate::game_loop::olympiad::in_match(world, player_object_id);
+    if !in_olympiad_match
+        && let Some(res) = world.data.skill_data.get(skill_id, 1).and_then(|s| {
+            s.effects.iter().find_map(|e| match e {
+                SkillEffect::ResurrectionSpecial {
+                    power,
+                    hp_percent,
+                    mp_percent,
+                    cp_percent,
+                } => Some((*power, *hp_percent, *mp_percent, *cp_percent)),
+                _ => None,
+            })
         })
-    }) {
+    {
         let (power, hp, mp, cp) = res;
         // Java's effector is the caster; these are self-buffs, so the bearer
         // proposes their own revive.

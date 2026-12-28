@@ -114,9 +114,21 @@ impl Buffs {
 
     /// Whether a buff of this skill would be refused: the buff already holding
     /// its slot has a higher abnormal level (an equal or higher one replaces).
-    pub fn refuses(&self, skill_id: i32, abnormal_type: &str, abnormal_level: i32) -> bool {
-        self.slot_holder(skill_id, abnormal_type)
-            .is_some_and(|i| abnormal_level < self.0[i].abnormal_level)
+    ///
+    /// A herb must be strictly higher to replace another skill's buff. At an
+    /// equal level it gives the same bonus for two minutes, so replacing would
+    /// only cost the player the rest of a longer buff. CT_0 lets the herb win
+    /// the tie but hides the buff and brings it back afterwards, which is not
+    /// ported.
+    pub fn refuses(&self, skill: &crate::model::skill::Skill) -> bool {
+        self.slot_holder(skill.id, &skill.abnormal_type)
+            .is_some_and(|i| {
+                let held = &self.0[i];
+                let herb_ties = skill.abnormal_instant
+                    && held.skill_id != skill.id
+                    && skill.abnormal_level == held.abnormal_level;
+                skill.abnormal_level < held.abnormal_level || herb_ties
+            })
     }
 
     /// Clear `buff`'s slot for it: drop the buff it replaces and return true,

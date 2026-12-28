@@ -93,6 +93,7 @@ fn learn_and_cast_buff_skill_applies_and_expires() {
         hp_consume: 0,
         abnormal_time: 20,
         abnormal_level: 1,
+        abnormal_instant: false,
         abnormal_type: "PD_UP".into(),
         activate_rate: -1,
         lvl_bonus_rate: 0,

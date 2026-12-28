@@ -366,6 +366,36 @@ fn get_on_vehicle_refuses_a_far_or_sailing_boat() {
     assert!(has_opcode(&drain(&mut rx), opcodes::ACTION_FAIL));
 }
 
+/// A forged deck move must not put a player on a boat they could not board:
+/// it would grant the peace zone, then a free ride through `get_on`.
+#[test]
+fn a_deck_move_only_boards_a_stopped_boat_in_range() {
+    let (mut world, _tx, _db, _l) = test_world();
+    let mut rx = ingame_player(&mut world, 1, 100, 3000, 1000, -3600);
+    let moored = spawn_route(&mut world, moored_route());
+    let sailing = spawn_route(&mut world, route(vec![station(3000), station(9000)]));
+    advance_ticks(&mut world, 1);
+    drain(&mut rx);
+    for refused in [moored, sailing] {
+        boats::move_in_vehicle(&mut world, 100, refused, (50, 0, 0), (0, 0, 0));
+        assert!(world.objects.get_component::<InVehicle>(&100).is_none());
+        assert!(has_opcode(&drain(&mut rx), opcodes::ACTION_FAIL));
+    }
+    assert_eq!(xy(&world, 100), (3000, 1000));
+
+    let _rx = ingame_player(&mut world, 2, 200, 1100, 1000, -3600);
+    boats::move_in_vehicle(&mut world, 200, moored, (50, 0, 0), (0, 0, 0));
+    let aboard = |world: &World| {
+        world
+            .objects
+            .get_component::<InVehicle>(&200)
+            .map(|v| v.boat_object_id)
+    };
+    assert_eq!(aboard(&world), Some(moored), "beside a stopped boat");
+    boats::move_in_vehicle(&mut world, 200, sailing, (50, 0, 0), (0, 0, 0));
+    assert_eq!(aboard(&world), Some(moored), "no hopping to another boat");
+}
+
 #[test]
 fn get_off_vehicle_lands_the_player_while_the_boat_is_stopped() {
     let (mut world, _tx, _db, _l) = test_world();

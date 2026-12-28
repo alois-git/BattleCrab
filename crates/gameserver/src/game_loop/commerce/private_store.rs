@@ -50,6 +50,15 @@ fn open_manage_kind(world: &mut World, client_id: u32, packaged: bool) {
     if !can_open_private_store(world, client_id, owner) {
         return;
     }
+    send_manage_sell_window(world, client_id, packaged);
+}
+
+/// `PrivateStoreManageListSell`: the setup window itself, with no check on
+/// whether a store may be opened (a refused list gets its window back).
+fn send_manage_sell_window(world: &mut World, client_id: u32, packaged: bool) {
+    let Some(owner) = player_of(world, client_id) else {
+        return;
+    };
     let Some(inv) = world.objects.get_component::<Inventory>(&owner) else {
         return;
     };
@@ -147,11 +156,16 @@ pub(crate) fn handle_set_list(world: &mut World, client_id: u32, body: &[u8]) {
         crate::game_loop::character::player_info::broadcast_user_info(world, owner);
         return;
     };
+    if !may_confirm_store(world, client_id, owner) {
+        send_manage_sell_window(world, client_id, packaged);
+        send_to_client(world, client_id, sp::action_failed());
+        return;
+    }
     // "Check maximum number of allowed slots for pvt shops" — the raw list
     // length against `getPrivateSellStoreLimit()`: CT_0 re-sends the manage
     // window and SM 1036.
     if pkt.items.len() > store_slot_limit(world, owner, true) {
-        open_manage_kind(world, client_id, packaged);
+        send_manage_sell_window(world, client_id, packaged);
         send_to_client(
             world,
             client_id,
@@ -542,6 +556,10 @@ pub(crate) fn open_manage_buy(world: &mut World, client_id: u32) {
     let Some(owner) = player_of(world, client_id) else {
         return;
     };
+    if !can_open_private_store(world, client_id, owner) {
+        send_to_client(world, client_id, sp::action_failed());
+        return;
+    }
     // Java: an already-open buy store is torn down first (`setPrivateStoreType
     // (NONE)`), so re-opening the manage window closes the live store.
     if world
@@ -585,13 +603,11 @@ fn send_manage_buy_window(world: &mut World, client_id: u32) {
                     && t.is_tradable()
                     && crate::game_loop::items::augment_trade_allowed(world, it)
                     && seen.insert(it.item_id))
-                .then_some(
-                    StoreLine {
-                        item: *it,
-                        template: t,
-                        price: 0,
-                    },
-                )
+                .then_some(StoreLine {
+                    item: *it,
+                    template: t,
+                    price: 0,
+                })
             })
             .collect();
         let wanted = wanted_lines(world, owner);
@@ -612,14 +628,9 @@ pub(crate) fn handle_set_list_buy(world: &mut World, client_id: u32, body: &[u8]
         close_buy_store(world, owner);
         return;
     };
-    // `AttackStanceTaskManager.hasAttackStanceTask(player) || player.isInDuel()`.
-    if crate::game_loop::combat::has_attack_stance(world, owner) {
-        send_sm_bare_to_client(
-            world,
-            client_id,
-            sp::sm_ids::WHILE_YOU_ARE_ENGAGED_IN_COMBAT_YOU_CANNOT_OPERATE_A_PRIVATE_STORE_OR_PRIVATE_WORKSHOP,
-        );
+    if !may_confirm_store(world, client_id, owner) {
         send_manage_buy_window(world, client_id);
+        send_to_client(world, client_id, sp::action_failed());
         return;
     }
     let limit = private_store_limit(world, owner);
@@ -1085,6 +1096,25 @@ pub(crate) fn can_open_private_store(world: &World, client_id: u32, owner: i32) 
 pub(crate) fn in_no_store_zone(world: &World, owner: i32) -> bool {
     maybe_position(world, owner)
         .is_some_and(|pos| world.data.zone_data.in_no_store_zone(pos.x, pos.y, pos.z))
+}
+
+/// The checks CT_0 `SetPrivateStoreListSell` / `SetPrivateStoreListBuy` make
+/// when the owner confirms the list. The setup window leaves the owner free to
+/// walk, so passing them when it opened proves nothing: they may have entered
+/// a no-store zone, a fight or an olympiad match since. Tells the owner why
+/// when it refuses.
+fn may_confirm_store(world: &World, client_id: u32, owner: i32) -> bool {
+    if crate::game_loop::combat::has_attack_stance(world, owner)
+        || crate::game_loop::combat::duel::is_in_duel(world, owner)
+    {
+        send_sm_bare_to_client(
+            world,
+            client_id,
+            sp::sm_ids::WHILE_YOU_ARE_ENGAGED_IN_COMBAT_YOU_CANNOT_OPERATE_A_PRIVATE_STORE_OR_PRIVATE_WORKSHOP,
+        );
+        return false;
+    }
+    can_open_private_store(world, client_id, owner)
 }
 
 fn send_cannot_open_here(world: &World, client_id: u32) {

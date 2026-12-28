@@ -545,13 +545,16 @@ fn take_match_skills(world: &mut World, oid: i32) {
     }
 }
 
-/// `PlayersStatusBack`: the clan, castle and hero skills come back.
+/// `PlayersStatusBack`: the clan, castle and hero skills come back. So do a
+/// clan leader's siege skills: CT_0 never takes them, but here they ride the
+/// clan-skill channel [`take_match_skills`] empties.
 fn give_match_skills_back(world: &mut World, oid: i32) {
     let Some((clan_id, is_hero)) = world.objects.get_component::<Player>(&oid).map(|p| (p.clan_id, p.is_hero)) else {
         return;
     };
     if clan_id != 0 {
         crate::game_loop::clans::clan_skills::apply_clan_skills_to_member(world, clan_id, oid);
+        crate::game_loop::clans::clan_skills::apply_siege_skills_to_leader(world, clan_id, oid);
     }
     if is_hero {
         let hero_skills: Vec<(i32, i32)> = world.data.skill_trees.hero_skills().to_vec();

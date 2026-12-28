@@ -102,10 +102,10 @@ pub(crate) fn open(world: &mut World, client_id: u32, player: i32, scroll_object
 /// `Player.isProcessingTransaction() || isInStoreMode()`: a pending request,
 /// an open trade or a private store.
 fn is_trading(world: &World, player: i32) -> bool {
-    use crate::model::components::commerce::{PendingTrade, Trade};
+    use crate::model::components::commerce::Trade;
     use crate::model::components::social::PendingRequest;
     world.objects.has_component::<PendingRequest>(&player)
-        || world.objects.has_component::<PendingTrade>(&player)
+        || crate::game_loop::commerce::trade::has_pending_trade(world, player)
         || world.objects.has_component::<Trade>(&player)
         || world
             .objects

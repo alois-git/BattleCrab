@@ -234,6 +234,47 @@ fn polearm_with_mastery_sweeps_neighbours() {
     );
 }
 
+/// When the main target is missed, the soulshot goes to the swept target that
+/// is hit, and that hit shows the weapon's grade.
+#[test]
+fn a_swept_hit_that_spends_the_soulshot_shows_the_weapon_grade() {
+    let (mut world, _db, _l) = melee_world();
+    let mut pole = weapon_template(POLE_ID, "Test Polearm", 66, 120);
+    pole.crystal_type = CrystalType::C;
+    world.data.item_data.insert_for_test(pole);
+    world
+        .data
+        .item_data
+        .set_weapon_type_for_test(POLE_ID, WeaponType::Pole);
+    let mut out = ingame_caster(&mut world, CID, ATTACKER, 0, 0);
+    equip(&mut world, POLE_ID);
+    grant_hit_number(&mut world, 1.0);
+    add_test_npc(&mut world, NPC_OID, 20001, "Monster", 5, 40, 0, 0);
+    add_test_npc(&mut world, NPC_OID + 1, 20001, "Monster", 5, 55, 0, 0);
+    world
+        .objects
+        .get_component_mut::<Player>(&ATTACKER)
+        .unwrap()
+        .charge_shot(crate::model::ShotType::Soulshots);
+    drain(&mut out);
+
+    // The main target is missed; the swept one is hit without a crit.
+    world.force_rolls([999, 0, 99, 99, 99, 0]);
+    combat::do_auto_attack(&mut world, ATTACKER, NPC_OID);
+    world.clear_forced_rolls();
+
+    let pkts = drain(&mut out);
+    let pkt = pkts
+        .iter()
+        .find(|p| p[0] == server_packets::opcodes::ATTACK)
+        .expect("Attack packet");
+    // Opcode and attacker (5), the first hit (target 4, damage 4, flags), the
+    // attacker position (12), the count of further hits (2), the second hit.
+    let (first_flags, second_flags) = (pkt[13], pkt[36]);
+    assert_eq!(first_flags, 0x80, "a miss");
+    assert_eq!(second_flags, 0x10 | CrystalType::C.level() as u8);
+}
+
 /// The sweep is capped by `ATTACK_COUNT_MAX` — one extra target means two hits
 /// total, however many neighbours are in reach.
 #[test]

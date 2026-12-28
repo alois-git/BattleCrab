@@ -357,6 +357,7 @@ pub(crate) fn build_skill(
             item_consume_count: get_i("itemConsumeCount", 0),
             abnormal_time: get_i("abnormalTime", 0),
             abnormal_level: get_i("abnormalLevel", 0),
+            abnormal_instant: value_at(values, "abnormalInstant", level) == Some("true"),
             abnormal_type: value_at(values, "abnormalType", level)
                 .unwrap_or("NONE")
                 .to_string(),

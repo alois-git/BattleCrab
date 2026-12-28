@@ -540,9 +540,7 @@ pub(crate) fn handle_request_social_action(world: &mut World, client_id: u32, bo
         .objects
         .get_component::<Player>(&object_id)
         .is_some_and(|p| p.store_type == 0)
-        && !world
-            .objects
-            .has_component::<components::commerce::PendingTrade>(&object_id)
+        && !crate::game_loop::commerce::trade::has_pending_trade(world, object_id)
         && !is_alike_dead(world, object_id)
         && (!crate::game_loop::abnormal::all_skills_disabled(world, object_id)
             || crate::game_loop::combat::duel::is_in_duel(world, object_id))
@@ -643,9 +641,7 @@ fn can_make_social_action(world: &World, object_id: i32) -> bool {
         .get_component::<Player>(&object_id)
         .is_some_and(|p| p.store_type == 0);
     store_none
-        && !world
-            .objects
-            .has_component::<components::commerce::PendingTrade>(&object_id)
+        && !crate::game_loop::commerce::trade::has_pending_trade(world, object_id)
         && !is_alike_dead(world, object_id)
         && !crate::game_loop::abnormal::all_skills_disabled(world, object_id)
         && !world

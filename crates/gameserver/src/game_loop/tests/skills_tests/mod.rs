@@ -98,6 +98,7 @@ fn synthetic_buff(
         hp_consume: 0,
         abnormal_time: 100,
         abnormal_level,
+        abnormal_instant: false,
         abnormal_type: abnormal_type.into(),
         over_hit: false,
         abnormal_visuals: Vec::new(),

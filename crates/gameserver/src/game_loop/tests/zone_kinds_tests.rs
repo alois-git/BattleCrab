@@ -122,6 +122,110 @@ fn a_no_store_zone_refuses_a_private_store() {
     );
 }
 
+const CRYSTAL_D: i32 = 1458;
+const ADENA: i32 = 57;
+
+/// [`PLAYER`] on open ground with 10 crystals to sell and adena to buy with.
+fn shopkeeper(world: &mut World) -> UnboundedReceiver<bytes::Bytes> {
+    world.data.item_data = dist::items_owned();
+    world.id_pool = 0x4000_0000..0x4000_0200;
+    let rx = ingame_player(world, CID, PLAYER, 0, 0, 0);
+    for (item_id, count) in [(CRYSTAL_D, 10), (ADENA, 1000)] {
+        crate::game_loop::character::inventory::add_inventory_item(world, PLAYER, item_id, count)
+            .unwrap();
+    }
+    rx
+}
+
+/// `SetPrivateStoreListSell`: 4 crystals at 100 adena each.
+fn confirm_sell_store(world: &mut World) {
+    let crystal_oid = item_oid(world, PLAYER, CRYSTAL_D);
+    let mut w = PacketWriter::new();
+    w.write_u8(cop::SET_PRIVATE_STORE_LIST_SELL);
+    for value in [0, 1, crystal_oid, 4, 100] {
+        w.write_i32(value);
+    }
+    on_packet(world, CID, w.into_bytes());
+}
+
+/// `SetPrivateStoreListBuy`: 4 crystals at 100 adena each.
+fn confirm_buy_store(world: &mut World) {
+    let mut w = PacketWriter::new();
+    w.write_u8(cop::SET_PRIVATE_STORE_LIST_BUY);
+    w.write_i32(1);
+    w.write_i32(CRYSTAL_D);
+    w.write_i16(0);
+    w.write_i16(0);
+    w.write_i32(4);
+    w.write_i32(100);
+    on_packet(world, CID, w.into_bytes());
+}
+
+fn store_type(world: &World) -> u8 {
+    world
+        .objects
+        .get_component::<crate::model::Player>(&PLAYER)
+        .unwrap()
+        .store_type
+}
+
+const SELL: u8 = 1;
+const BUY: u8 = 3;
+
+/// The setup window leaves its owner free to walk, so the zone is checked
+/// again when the list is confirmed (CT_0 `SetPrivateStoreListSell` / `Buy`).
+#[test]
+fn a_store_cannot_be_confirmed_after_walking_into_a_no_store_zone() {
+    for (confirm, open_type) in [
+        (confirm_sell_store as fn(&mut World), SELL),
+        (confirm_buy_store, BUY),
+    ] {
+        let (mut world, ..) = test_world();
+        let _rx = shopkeeper(&mut world);
+        world
+            .data
+            .zone_data
+            .insert(zone_at_origin(ZoneKind::NoStore, None));
+        confirm(&mut world);
+        assert_ne!(store_type(&world), open_type, "refused inside the zone");
+
+        let (mut world, ..) = test_world();
+        let _rx = shopkeeper(&mut world);
+        confirm(&mut world);
+        assert_eq!(store_type(&world), open_type, "fine on open ground");
+    }
+}
+
+/// `hasAttackStanceTask(player) || isInDuel()`, on both kinds of store.
+#[test]
+fn a_store_cannot_be_confirmed_during_a_duel() {
+    for (confirm, open_type) in [
+        (confirm_sell_store as fn(&mut World), SELL),
+        (confirm_buy_store, BUY),
+    ] {
+        let (mut world, ..) = test_world();
+        let _rx = shopkeeper(&mut world);
+        world
+            .objects
+            .add_components(&PLAYER, crate::model::components::social::DuelRef(1));
+        confirm(&mut world);
+        assert_ne!(store_type(&world), open_type);
+    }
+}
+
+/// `tryOpenPrivateBuyStore` asks `canOpenPrivateStore` like the sell side.
+#[test]
+fn the_buy_store_window_does_not_open_in_a_no_store_zone() {
+    let (mut world, ..) = test_world();
+    let _rx = shopkeeper(&mut world);
+    world
+        .data
+        .zone_data
+        .insert(zone_at_origin(ZoneKind::NoStore, None));
+    crate::game_loop::commerce::private_store::open_manage_buy(&mut world, CID);
+    assert_eq!(store_type(&world), 0, "not even in the setup state");
+}
+
 // ---------------------------------------------------------------------------
 // NoSummonFriendZone
 // ---------------------------------------------------------------------------

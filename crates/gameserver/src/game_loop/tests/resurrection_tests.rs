@@ -541,6 +541,39 @@ fn salvation_does_not_fire_inside_an_olympiad_match() {
     );
 }
 
+/// The olympiad gate above refuses the *revive*, not the removal: in a match a
+/// buff still ends on its timer and still comes off when it is stripped.
+#[test]
+fn buffs_still_come_off_inside_an_olympiad_match() {
+    let (mut world, _db, _l) = cast_test_world();
+    let _c = ingame_caster(&mut world, CID, CORPSE, 0, 0);
+    let run_speed_buff = |id: i32, abnormal_type: &str| Skill {
+        id,
+        level: 1,
+        abnormal_time: 10,
+        abnormal_type: abnormal_type.into(),
+        effects: vec![SkillEffect::StatModifier(
+            model::skill::effects::StatModifierEffect {
+                stat: Stat::RunSpeed,
+                mode: model::stats::StatModifierType::Diff,
+                amount: 30.0,
+                ..Default::default()
+            },
+        )],
+        ..Default::default()
+    };
+    start_olympiad_match(&mut world, CORPSE, CORPSE + 1);
+    self_buff_the_corpse(&mut world, &run_speed_buff(9431, "SPEED_UP"));
+    self_buff_the_corpse(&mut world, &run_speed_buff(9432, "HASTE"));
+    assert!(has_buff(&world, CORPSE, 9431) && has_buff(&world, CORPSE, 9432));
+
+    effects::handle_buff_expire(&mut world, CORPSE, 9431);
+    assert!(!has_buff(&world, CORPSE, 9431), "stripped");
+
+    advance_ticks(&mut world, 101);
+    assert!(!has_buff(&world, CORPSE, 9432), "timed out after its 10 s");
+}
+
 /// The other half of the flag: like Noblesse Blessing, a `RESURRECTION_SPECIAL`
 /// holder loses **only that effect** on death and keeps the rest of its buffs.
 /// Without this the auto-resurrect would revive you stripped, which is the

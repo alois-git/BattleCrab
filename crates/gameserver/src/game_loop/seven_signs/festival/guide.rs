@@ -133,11 +133,7 @@ fn sign_up(world: &mut World, talk: &Talk) -> bool {
         return true;
     }
     if world.festival.initialized {
-        helpers::send_message_to_player(
-            world,
-            talk.player,
-            "You cannot sign up while a festival is in progress.",
-        );
+        helpers::send_message_to_player(world, talk.player, FESTIVAL_RUNNING);
         return true;
     }
     let Some(members) = party::party_members(world, talk.player) else {
@@ -176,6 +172,10 @@ fn sign_up(world: &mut World, talk: &Talk) -> bool {
         show_page(world, talk, 2, Some("f"), false);
         return true;
     }
+    if place_is_taken(world, talk) {
+        helpers::send_message_to_player(world, talk.player, PLACE_TAKEN);
+        return true;
+    }
     show_page(world, talk, 1, None, false);
     true
 }
@@ -212,8 +212,25 @@ fn max_class_skill_magic_level(world: &World, player: i32) -> i32 {
         .max(0)
 }
 
+const FESTIVAL_RUNNING: &str = "You cannot sign up while a festival is in progress.";
+const PLACE_TAKEN: &str = "A party has already signed up for this festival.";
+
+/// Whether a party has paid for this guide's side and level range.
+fn place_is_taken(world: &World, talk: &Talk) -> bool {
+    world
+        .festival
+        .participants(talk.guide.cabal)
+        .get(&talk.guide.festival_id)
+        .and_then(Option::as_ref)
+        .is_some_and(|party| !party.is_empty())
+}
+
 /// The entry fee. CT_0 takes the stones before it looks for the party, so a
 /// player without one pays and signs up an empty level range.
+///
+/// Unlike CT_0, a place already paid for, or a festival that started since the
+/// fee page was opened, refuses the stones: CT_0 let the second party replace
+/// the first, which lost both its place and its stones.
 fn pay_stones(world: &mut World, talk: &Talk, command: &str) -> bool {
     let Some(stone_id) = command.get(11..).and_then(|s| s.parse::<i32>().ok()) else {
         return false;
@@ -221,6 +238,17 @@ fn pay_stones(world: &mut World, talk: &Talk, command: &str) -> bool {
     let stones = talk.guide.stones_needed(stone_id);
     if stones <= 0 {
         return false;
+    }
+    let refusal = if world.festival.initialized {
+        Some(FESTIVAL_RUNNING)
+    } else if place_is_taken(world, talk) {
+        Some(PLACE_TAKEN)
+    } else {
+        None
+    };
+    if let Some(message) = refusal {
+        helpers::send_message_to_player(world, talk.player, message);
+        return true;
     }
     if inventory::count_of(world, talk.player, stone_id) < stones
         || !inventory::take_items(world, talk.client_id, talk.player, stone_id, stones)

@@ -205,7 +205,7 @@ pub(crate) fn apply_continuous_effects(
     let outranked = world
         .objects
         .get_component::<Buffs>(&target_oid)
-        .is_some_and(|b| b.refuses(skill.id, &skill.abnormal_type, skill.abnormal_level));
+        .is_some_and(|b| b.refuses(skill));
     if outranked {
         return false;
     }

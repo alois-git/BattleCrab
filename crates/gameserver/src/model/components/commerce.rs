@@ -97,10 +97,13 @@ pub struct Trade {
 }
 
 /// A pending trade *request* on the target (Java `Player._activeRequester`):
-/// `from` asked to trade; cleared on answer/timeout.
+/// `from` asked to trade. Cleared by the answer; from `expires_at_tick` on it
+/// counts for nothing (Java `_requestExpireTime`), so check it with
+/// `commerce::trade::has_pending_trade`, not by its presence.
 #[derive(Component, Debug, Clone, Copy)]
 pub struct PendingTrade {
     pub from: i32,
+    pub expires_at_tick: u64,
 }
 
 /// Which warehouse the player currently has open (Java

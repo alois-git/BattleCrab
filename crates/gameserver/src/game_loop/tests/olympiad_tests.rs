@@ -502,6 +502,27 @@ fn a_hero_fights_without_hero_skills_and_auto_shots() {
     assert!(has_hero_skill(&world), "the hero skills come back");
 }
 
+/// The siege skills of a clan leader share the clan-skill channel a match
+/// empties; without them the leader could not take a castle until a relog.
+#[test]
+fn a_clan_leader_keeps_the_siege_skills_after_a_match() {
+    const SEAL_OF_RULER: i32 = 246;
+    const BUILD_HEADQUARTERS: i32 = 247;
+    let (mut world, _tx, _db, _l) = test_world();
+    let _rx = stage_match(&mut world, 100, 200, 30, 20);
+    clans_tests::install_clan(&mut world, 0x3000_0078, &[100]);
+    crate::game_loop::clans::set_clan_level(&mut world, 0x3000_0078, 4);
+    let has_siege_skills =
+        |world: &World| [SEAL_OF_RULER, BUILD_HEADQUARTERS].iter().all(|&id| has_clan_skill(world, 100, id));
+    assert!(has_siege_skills(&world));
+
+    advance_ticks(&mut world, 302 + 510);
+    kill(&mut world, 200);
+    advance_ticks(&mut world, 101 + 405);
+    assert!(world.olympiad.matches.is_empty());
+    assert!(has_siege_skills(&world));
+}
+
 /// `OlympiadEnchantLimit`: in the stadium the stat formulas read an enchant
 /// above the limit as the limit, and the full enchant counts again after.
 #[test]

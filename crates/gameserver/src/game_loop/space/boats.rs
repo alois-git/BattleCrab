@@ -548,6 +548,18 @@ fn within_boat_range(world: &World, player: i32, (x, y, z): (i32, i32, i32)) -> 
     maybe_position(world, player).is_some_and(|p| dist3d_xyz(p.x, p.y, p.z, x, y, z) < BOAT_RANGE)
 }
 
+/// Whether the player is on this boat already, or may step onto it: it exists,
+/// is stopped and is within 1000 units.
+fn may_be_aboard(world: &World, player: i32, aboard: Option<InVehicle>, boat_oid: i32) -> bool {
+    let Some((x, y, z, moving)) = boat_state(world, boat_oid) else {
+        return false;
+    };
+    match aboard {
+        Some(v) => v.boat_object_id == boat_oid,
+        None => !moving && within_boat_range(world, player, (x, y, z)),
+    }
+}
+
 fn action_failed(world: &World, player: i32) {
     send_to_player(world, player, sp::action_failed());
 }
@@ -558,18 +570,13 @@ fn action_failed(world: &World, player: i32) {
 /// where the boat is and counts as inside a peace zone.
 pub(crate) fn get_on(world: &mut World, player: i32, boat_oid: i32, pos: (i32, i32, i32)) {
     let aboard = world.objects.get_component::<InVehicle>(&player).copied();
-    if aboard.is_some_and(|v| v.boat_object_id != boat_oid) {
+    if !may_be_aboard(world, player, aboard, boat_oid) {
         action_failed(world, player);
         return;
     }
-    let Some((bx, by, bz, moving)) = boat_state(world, boat_oid) else {
-        action_failed(world, player);
+    let Some((bx, by, bz, _)) = boat_state(world, boat_oid) else {
         return;
     };
-    if aboard.is_none() && (moving || !within_boat_range(world, player, (bx, by, bz))) {
-        action_failed(world, player);
-        return;
-    }
     world.objects.add_components(
         &player,
         InVehicle {
@@ -619,9 +626,11 @@ pub(crate) fn get_off(world: &mut World, player: i32, boat_oid: i32, exit: (i32,
 }
 
 /// `RequestMoveToLocationInVehicle`: the player walks on a boat's deck from
-/// `origin` to `dest` (both relative to the boat). A move naming another boat
-/// than the one the player is on — or any boat while ashore — puts them on
-/// that boat, as Java's `setVehicle` does, without the boarding checks.
+/// `origin` to `dest` (both relative to the boat). Someone ashore boards with
+/// it only where [`get_on`] would let them, and a move naming another boat than
+/// the one the player is on is refused. CT_0's `setVehicle` puts them on any
+/// boat unchecked, so a forged packet could reach a ferry across the world and
+/// count as inside a peace zone on the way.
 pub(crate) fn move_in_vehicle(
     world: &mut World,
     player: i32,
@@ -670,9 +679,8 @@ pub(crate) fn move_in_vehicle(
         action_failed(world, player);
         return;
     }
-    // Java dereferences the boat for the packet, so an id that is no boat
-    // ends the request.
-    if !world.boats.contains(&boat_oid) {
+    if !may_be_aboard(world, player, aboard, boat_oid) {
+        action_failed(world, player);
         return;
     }
     world.objects.add_components(

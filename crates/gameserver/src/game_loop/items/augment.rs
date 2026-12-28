@@ -156,10 +156,10 @@ fn is_paralyzed(world: &World, player: i32) -> bool {
 
 /// `Player.isProcessingTransaction()`: a pending request or an open trade.
 fn is_processing_transaction(world: &World, player: i32) -> bool {
-    use crate::model::components::commerce::{PendingTrade, Trade};
+    use crate::model::components::commerce::Trade;
     use crate::model::components::social::PendingRequest;
     world.objects.has_component::<PendingRequest>(&player)
-        || world.objects.has_component::<PendingTrade>(&player)
+        || crate::game_loop::commerce::trade::has_pending_trade(world, player)
         || world.objects.has_component::<Trade>(&player)
 }
 

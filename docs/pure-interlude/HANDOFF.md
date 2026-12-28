@@ -966,6 +966,21 @@ login crypto pinned to Mobius; datapack loaders in parallel.
   preloaded it); `PacketEncryption = False` (CT_0), kept: the bot now follows the KeyPacket flag; `ipconfig.xml` still holds the 192.168.1.17 LAN setup;
   `dist/login/config` is not converted to CT_0's split files; stun break roll is still 1-in-14 (CT_0 10).
 
+## Second review (2026-12-28)
+
+Fixed with tests: olympiad buff removal, private-store re-check, unchecked boat boarding, siege skills
+after an olympiad match, trade-request timeout, festival place takeover, herbs against equal buffs,
+soulshot grade on swept hits. Details: `docs/PURE_INTERLUDE.md` "Review fixes (2026-12-28)" and the
+skill notes.
+
+Open, not fixed:
+- `DebuffOverridesBuff` (Player.ini, True) is not read: a buff replaces a debuff of the same abnormal type
+  at an equal level, where CT_0 refuses it. Waiting for the user's decision.
+- A buy store with two lines of the same item at different prices can decrement the wrong line
+  (`private_store.rs`, matched by item id only).
+- The `loginserver` integration tests (`auth`, `gs_link`, `m5_parity`) fail now and then: `TestDb::new`
+  (`commons/src/db.rs`) can give two parallel tests the same file name. They pass with `--test-threads=1`.
+
 ## Done
 - Opcode tables regenerated from CT_0 (271 server / 162 client / 46 client-ex); Classic-only packets removed.
 - SystemMessageId regenerated from CT_0 (2083 msgs); CT_0 SM wire format (i32 id, i32 count, i32 type/param).

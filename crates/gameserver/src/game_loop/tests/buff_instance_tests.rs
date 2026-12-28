@@ -419,3 +419,49 @@ fn a_buff_pushed_out_by_the_slot_cap_takes_its_trait_with_it() {
         "the pushed-out buff's resistance left with it",
     );
 }
+
+// ---------------------------------------------------------------------------
+// Herbs (`abnormalInstant`)
+// ---------------------------------------------------------------------------
+
+/// A herb replaces a weaker buff of its type and refreshes itself, but leaves
+/// an equal or stronger buff alone.
+#[test]
+fn a_herb_only_replaces_a_weaker_buff() {
+    const HERB: i32 = 9720;
+    const WIND_WALK: i32 = 9721;
+    const HERB_LEVEL: i32 = 2;
+    for (held_level, replaced) in [(1, true), (2, false), (3, false)] {
+        let (mut world, _db, _l) = cast_test_world();
+        let _out = ingame_caster(&mut world, CID, CASTER, 0, 0);
+        let mut herb = trait_skill(HERB, 1, "SPEED_UP", TraitType::Shock);
+        herb.abnormal_level = HERB_LEVEL;
+        herb.abnormal_instant = true;
+        world.data.skill_data.insert_for_test(herb);
+        world.data.skill_data.insert_for_test(trait_skill(
+            WIND_WALK,
+            held_level,
+            "SPEED_UP",
+            TraitType::Sleep,
+        ));
+
+        cast(&mut world, CASTER, CASTER, WIND_WALK, held_level);
+        cast(&mut world, CASTER, CASTER, HERB, 1);
+        let expected = if replaced {
+            (HERB, 1)
+        } else {
+            (WIND_WALK, held_level)
+        };
+        assert_eq!(buff_levels(&world, CASTER), vec![expected]);
+
+        if replaced {
+            let expiry = |world: &World| {
+                world.objects.get_component::<Buffs>(&CASTER).unwrap().0[0].expires_at_tick
+            };
+            let first = expiry(&world);
+            advance_ticks(&mut world, 5);
+            cast(&mut world, CASTER, CASTER, HERB, 1);
+            assert_eq!(expiry(&world), first + 5, "a second herb refreshes it");
+        }
+    }
+}

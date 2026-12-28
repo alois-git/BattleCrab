@@ -151,22 +151,17 @@ pub(crate) fn do_auto_attack(world: &mut World, attacker_oid: i32, target_oid: i
         ));
     }
 
-    // `Hit.getGrade()`: the equipped weapon's crystal-grade ordinal, only when
-    // a soulshot was actually spent.
-    let ss_grade = if shot_consumed {
-        world
-            .data
-            .item_data
-            .get(weapon_id)
-            .map(|t| t.crystal_type.level())
-            .unwrap_or(0)
-    } else {
-        0
-    };
+    // `Hit.getGrade()`: the equipped weapon's crystal-grade ordinal.
+    let weapon_grade = world
+        .data
+        .item_data
+        .get(weapon_id)
+        .map(|t| t.crystal_type.level())
+        .unwrap_or(0);
 
     let mut hits: Vec<server_packets::AttackHit> = rolled
         .iter()
-        .map(|hit| hit.to_packet(target_oid, ss_grade))
+        .map(|hit| hit.to_packet(target_oid, weapon_grade))
         .collect();
     // Java rolls a fresh `generateHit` for every swept target: its own miss,
     // crit, shield and damage against its own defences.
@@ -183,7 +178,7 @@ pub(crate) fn do_auto_attack(world: &mut World, attacker_oid: i32, target_oid: i
             false,
             &mut shot_consumed,
         );
-        hits.push(hit.to_packet(extra, ss_grade));
+        hits.push(hit.to_packet(extra, weapon_grade));
     }
 
     let now = world.tick;
@@ -295,7 +290,9 @@ struct RolledHit {
 }
 
 impl RolledHit {
-    fn to_packet(self, target_object_id: i32, ss_grade: i32) -> server_packets::AttackHit {
+    /// The grade is per hit, 0 without a soulshot: when the main target is
+    /// missed, the shot is only spent on the first swept target that is hit.
+    fn to_packet(self, target_object_id: i32, weapon_grade: i32) -> server_packets::AttackHit {
         server_packets::AttackHit {
             target_object_id,
             damage: self.damage,
@@ -303,7 +300,7 @@ impl RolledHit {
             crit: self.crit,
             blocked: self.shield != formulas::physical::SHIELD_NONE,
             soulshot: self.ss,
-            ss_grade,
+            ss_grade: if self.ss { weapon_grade } else { 0 },
         }
     }
 }
