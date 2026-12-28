@@ -36,6 +36,7 @@ const TELEPORT_DELAY_MS: i64 = 30_000;
 /// At most five challengers, and 18 members each.
 const MAX_CHALLENGERS: usize = 5;
 const MAX_MEMBERS: usize = 18;
+const MIN_CLAN_LEVEL: i32 = 4;
 /// The registration fee without a trophy.
 const REGISTRATION_FEE: i64 = 200_000;
 const ADENA: i32 = 57;
@@ -980,6 +981,17 @@ fn messenger_event(
         if owner == clan_id {
             return Reply::Page(page(h, "06"));
         }
+        let [low_level, _, has_residence, ..] = h.pages.check_quest;
+        if owns_castle_or_hall(world, clan_id) {
+            return Reply::Page(page(h, has_residence));
+        }
+        if world
+            .clans
+            .get(&clan_id)
+            .is_none_or(|c| c.level < MIN_CLAN_LEVEL)
+        {
+            return Reply::Page(page(h, low_level));
+        }
         let paid = match event.split(' ').nth(1) {
             Some("wQuest") => Some(pay(world, asker, Payment::Trophy(h.trophy), trophy_taken)),
             Some("wFee") => Some(pay(
@@ -1154,15 +1166,13 @@ fn messenger_event(
             not_enough,
         ] = h.pages.check_quest;
         let clan = world.clans.get(&clan_id);
-        if clan.is_none_or(|c| c.level < 4) {
+        if clan.is_none_or(|c| c.level < MIN_CLAN_LEVEL) {
             return Reply::Page(page(h, low_level));
         }
         if !asker.is_leader {
             return Reply::Page(page(h, not_leader));
         }
-        let hideout = crate::game_loop::clans::clan_extras(world, clan_id).hideout_id;
-        let castle = clan.map_or(0, |c| c.castle_id);
-        if hideout > 0 || castle > 0 {
+        if owns_castle_or_hall(world, clan_id) {
             return Reply::Page(page(h, has_residence));
         }
         let waiting = world
@@ -1192,6 +1202,11 @@ fn messenger_event(
         ));
     }
     Reply::Page(event.to_string())
+}
+
+fn owns_castle_or_hall(world: &World, clan_id: i32) -> bool {
+    crate::game_loop::clans::clan_extras(world, clan_id).hideout_id > 0
+        || world.clans.get(&clan_id).is_some_and(|c| c.castle_id > 0)
 }
 
 /// What a registration costs.

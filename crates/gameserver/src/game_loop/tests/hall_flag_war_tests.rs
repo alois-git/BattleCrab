@@ -376,6 +376,44 @@ fn the_leader_picks_a_warrior_and_lists_members() {
     );
 }
 
+/// The clan is checked when it registers, for both ways to pay.
+#[test]
+fn a_clan_with_a_residence_or_below_level_four_cannot_register() {
+    const TROPHY: i32 = 8293;
+    let mut war = FlagWar::new();
+    give_item(&mut war.world, RED_LEADER, 9001, TROPHY, 1);
+    for payment in ["Register wFee", "Register wQuest"] {
+        war.world.clans.get_mut(&RED_CLAN).unwrap().level = 3;
+        assert_eq!(war.ask(BEAST_FARM, RED_LEADER, payment), "35627-23.htm");
+        war.world.clans.get_mut(&RED_CLAN).unwrap().level = 4;
+
+        war.world.clans.get_mut(&RED_CLAN).unwrap().castle_id = 1;
+        assert_eq!(war.ask(BEAST_FARM, RED_LEADER, payment), "35627-25.htm");
+        war.world.clans.get_mut(&RED_CLAN).unwrap().castle_id = 0;
+
+        war.world
+            .clan_halls
+            .get_mut(&BANDIT_STRONGHOLD)
+            .unwrap()
+            .owner_id = RED_CLAN;
+        assert_eq!(war.ask(BEAST_FARM, RED_LEADER, payment), "35627-25.htm");
+        war.world
+            .clan_halls
+            .get_mut(&BANDIT_STRONGHOLD)
+            .unwrap()
+            .owner_id = 0;
+    }
+    assert!(!war.siege(BEAST_FARM).is_attacker(RED_CLAN));
+    let count =
+        |item| crate::game_loop::character::inventory::count_of(&war.world, RED_LEADER, item);
+    assert_eq!((count(ADENA), count(TROPHY)), (FEE, 1), "nothing is paid");
+
+    assert_eq!(
+        war.ask(BEAST_FARM, RED_LEADER, "Register wQuest"),
+        "35627-16.htm"
+    );
+}
+
 #[test]
 fn fewer_than_two_clans_cancel_the_battle() {
     let mut war = FlagWar::new();
