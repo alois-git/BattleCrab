@@ -273,10 +273,8 @@ impl GeoEngine {
             .map_or(world_z, |r| r.next_higher_z(geo_x, geo_y, world_z))
     }
 
-    /// Java `checkNearestNsweAntiCornerCut`: a diagonal step also requires
-    /// both adjacent cardinal cells to be enterable. Ported verbatim,
-    /// including the NW branch checking `(geoX, geoY-1)` twice where the
-    /// commented-out original intent was `(geoX-1, geoY)` — kept for parity.
+    /// Java `checkNearestNsweAntiCornerCut`: a diagonal step is allowed only
+    /// when both cells beside it can also be crossed.
     pub fn check_nearest_nswe_anti_corner_cut(
         &self,
         geo_x: i32,
@@ -291,7 +289,7 @@ impl GeoEngine {
         }
         if can && (nswe & NSWE_NORTH_WEST) == NSWE_NORTH_WEST {
             can = self.check_nearest_nswe(geo_x, geo_y - 1, world_z, NSWE_WEST)
-                && self.check_nearest_nswe(geo_x, geo_y - 1, world_z, NSWE_NORTH);
+                && self.check_nearest_nswe(geo_x - 1, geo_y, world_z, NSWE_NORTH);
         }
         if can && (nswe & NSWE_SOUTH_EAST) == NSWE_SOUTH_EAST {
             can = self.check_nearest_nswe(geo_x, geo_y + 1, world_z, NSWE_EAST)
@@ -831,6 +829,25 @@ mod tests {
         let (x1, y1) = world(&g, 15, 5);
         assert!(g.can_see_target(x0, y0, 0, x1, y1, 0), "48-unit see-over");
         assert!(!g.can_move_to_target(x0, y0, 0, x1, y1, 0));
+    }
+
+    /// A step to the north-west passes between the cell to the north and the
+    /// cell to the west. A wall on the west cell must stop it.
+    #[test]
+    fn north_west_step_is_blocked_by_a_wall_on_the_west_cell() {
+        let g = engine_with(|x, y| match (x, y) {
+            (9, 10) => (0, NSWE_ALL & !NSWE_NORTH),
+            _ => (0, NSWE_ALL),
+        });
+        let (from_x, from_y) = world(&g, 10, 10);
+        let (to_x, to_y) = world(&g, 9, 9);
+        assert!(!g.can_move_to_target(from_x, from_y, 0, to_x, to_y, 0));
+        assert_eq!(
+            g.get_valid_location(from_x, from_y, 0, to_x, to_y, 0),
+            (from_x, from_y, 0)
+        );
+        let (north_x, north_y) = world(&g, 10, 9);
+        assert!(g.can_move_to_target(from_x, from_y, 0, north_x, north_y, 0));
     }
 
     #[test]
