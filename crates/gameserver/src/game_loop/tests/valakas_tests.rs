@@ -293,6 +293,54 @@ fn the_cube_takes_players_out() {
     assert!((150037..=150537).contains(&x) && (-57720..=-57220).contains(&y));
 }
 
+/// What the server last sent to its database about Valakas.
+fn last_stored_record(db: &mut db::CmdRx) -> GrandBoss {
+    drain_rx(db)
+        .into_iter()
+        .filter_map(|command| match command {
+            db::DbCommand::StoreGrandBoss { boss } if boss.boss_id == VALAKAS => Some(boss),
+            _ => None,
+        })
+        .last()
+        .expect("a record of Valakas")
+}
+
+#[test]
+fn a_restart_in_the_fight_keeps_his_health_and_place() {
+    let mut lair = fight();
+    let place = (LAIR_CENTER.0 + 700, LAIR_CENTER.1 - 300, LAIR_CENTER.2);
+    let (x, y, z) = place;
+    crate::game_loop::npc::relocate_npc(&mut lair.world, lair.valakas, x, y, z, 0);
+    set_hp_ratio(&mut lair.world, lair.valakas, 0.4);
+    let hp = nvit(&lair.world, lair.valakas).cur_hp;
+    grand_boss::store_all(&mut lair.world);
+
+    let mut restarted = lair_with(last_stored_record(&mut lair._db));
+    let valakas = restarted.valakas;
+    assert_eq!(status_of(&restarted.world), status::FIGHTING);
+    assert_eq!(nvit(&restarted.world, valakas).cur_hp, hp);
+    assert!(is_near(&restarted.world, valakas, place));
+    assert!(!is_invul(&restarted.world, valakas));
+
+    advance_ticks(&mut restarted.world, 16 * TICKS_PER_MINUTE);
+    assert_eq!(status_of(&restarted.world), status::DORMANT);
+    let rested = lair_with(last_stored_record(&mut restarted._db));
+    let vitals = nvit(&rested.world, rested.valakas);
+    assert_eq!(vitals.cur_hp, f64::from(vitals.max_hp), "healed after the fight");
+    assert!(is_near(&rested.world, rested.valakas, HIDING_PLACE));
+}
+
+/// A crash just after the start of the fight must not bring him back at the
+/// place where he waited.
+#[test]
+fn the_start_of_the_fight_is_stored_at_once() {
+    let mut lair = fight();
+    let place = place_of(&lair.world, lair.valakas);
+    let restarted = lair_with(last_stored_record(&mut lair._db));
+    assert_eq!(status_of(&restarted.world), status::FIGHTING);
+    assert!(is_near(&restarted.world, restarted.valakas, place));
+}
+
 #[test]
 fn after_a_restart() {
     let mut record = boss_record(VALAKAS, LAIR_CENTER);

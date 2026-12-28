@@ -320,6 +320,7 @@ fn start_encounter(ctx: &mut QuestCtx) {
 fn start_fight(ctx: &mut QuestCtx) {
     let valakas = ctx.npc;
     grand_boss::set_status(ctx.world, VALAKAS, status::FIGHTING);
+    grand_boss::store_place_and_health(ctx.world, VALAKAS);
     set_invul(ctx.world, valakas, false);
     every(ctx, "VALAKAS_REGEN_TICK", REGEN_TICK_MS, valakas);
     every(ctx, "VALAKAS_SKILL_TICK", SKILL_TICK_MS, valakas);
@@ -377,6 +378,7 @@ fn give_up_fight(ctx: &mut QuestCtx) {
     npc::relocate_npc(ctx.world, valakas, x, y, z, 0);
     grand_boss::set_status(ctx.world, VALAKAS, status::DORMANT);
     helpers::restore_hp_mp(ctx.world, valakas);
+    grand_boss::store_place_and_health(ctx.world, VALAKAS);
     oust_all_players(ctx.world);
     ctx.cancel_script_timer("VALAKAS_REGEN_TICK", valakas, 0);
     ctx.cancel_script_timer("VALAKAS_SKILL_TICK", valakas, 0);
