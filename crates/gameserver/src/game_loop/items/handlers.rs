@@ -278,9 +278,9 @@ const CRYSTALLIZE_SKILL_ID: i32 = 248;
 /// Port of `clientpackets/RequestCrystallizeItem.runImpl` (narrowed): destroy a
 /// crystallizable item and yield its grade's crystals. Gated on the player's
 /// `Crystallize` (248) skill level vs the item grade (D→1 … S→5). With no
-/// `ItemCrystallizationData`, Java's fallback is `crystalCount` of the grade's
-/// crystal at 100% — that's what we award. Hero/augment guards skipped; the
-/// shadow-item one is enforced.
+/// `ItemCrystallizationData`, Java's fallback is `getCrystalCount()` of the
+/// grade's crystal at 100%, the enchant bonus included. Hero/augment guards are
+/// skipped; the shadow-item one is enforced.
 pub(crate) fn handle_request_crystallize_item(world: &mut World, client_id: u32, body: &[u8]) {
     let Some(pkt) = cp::items::RequestDestroyItem::read(body) else {
         return;
@@ -293,6 +293,19 @@ pub(crate) fn handle_request_crystallize_item(world: &mut World, client_id: u32,
             world,
             client_id,
             sm_ids::YOU_CANNOT_DISCARD_OR_DESTROY_AN_ITEM_WHILE_TRADING_AT_A_PRIVATE_STORE,
+            &[],
+        );
+        return;
+    }
+    if world
+        .objects
+        .get_component::<crate::model::Player>(&player_oid)
+        .is_some_and(|p| p.store_type != 0)
+    {
+        crate::game_loop::helpers::send_sm_and_action_failed(
+            world,
+            client_id,
+            sm_ids::WHILE_OPERATING_A_PRIVATE_STORE_OR_WORKSHOP_YOU_CANNOT_DISCARD_DESTROY_OR_TRADE_AN_ITEM,
             &[],
         );
         return;
@@ -310,7 +323,7 @@ pub(crate) fn handle_request_crystallize_item(world: &mut World, client_id: u32,
         return;
     }
     // Locate the item + its crystallization facts.
-    let Some((item_id, held, is_stackable)) = world
+    let Some((item_id, held, enchant_level, is_stackable)) = world
         .objects
         .get_component::<Inventory>(&player_oid)
         .and_then(|inv| {
@@ -320,12 +333,13 @@ pub(crate) fn handle_request_crystallize_item(world: &mut World, client_id: u32,
                 // Without it a coupon-bought shadow weapon could be melted
                 // into free D-grade crystals the minute it was handed over.
                 .filter(|it| !crate::game_loop::items::item_mana::is_shadow_item(it.mana_left))
-                .map(|it| (it.item_id, it.count))
+                .map(|it| (it.item_id, it.count, it.enchant_level))
         })
-        .map(|(id, cnt)| {
+        .map(|(id, cnt, enchant_level)| {
             (
                 id,
                 cnt,
+                enchant_level,
                 world
                     .data
                     .item_data
@@ -340,15 +354,15 @@ pub(crate) fn handle_request_crystallize_item(world: &mut World, client_id: u32,
     let Some(t) = world.data.item_data.get(item_id) else {
         return;
     };
-    let (Some(crystal_item), crystal_count) = (t.crystal_type.crystal_item_id(), t.crystal_count)
+    let Some(crystal_item) = t
+        .crystal_type
+        .crystal_item_id()
+        .filter(|_| t.is_crystallizable())
     else {
         send_item_message(world, client_id, "This item cannot be crystallized.");
         return;
     };
-    if crystal_count <= 0 {
-        send_item_message(world, client_id, "This item cannot be crystallized.");
-        return;
-    }
+    let crystals_per_item = i64::from(t.crystal_count_at(enchant_level));
     let required = t.crystal_type.required_crystallize_level();
     let skill_level = world
         .objects
@@ -375,7 +389,7 @@ pub(crate) fn handle_request_crystallize_item(world: &mut World, client_id: u32,
     else {
         return;
     };
-    let total = crystal_count as i64 * count;
+    let total = crystals_per_item * count;
     add_inventory_item(world, player_oid, crystal_item, total);
     // InventoryUpdate: the destroyed item + the crystal stack (as a modify).
     let mut changes = vec![removed];

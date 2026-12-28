@@ -188,6 +188,97 @@ fn crystallize_item_yields_crystals_when_skilled() {
     );
 }
 
+/// Each enchant level adds crystals: the C4 server (`ItemCrystallizePacket`)
+/// and CT_0 share the table, 11 per armour or jewel level and 90 per weapon
+/// level for the D grade. Levels past +3 count triple, or double on a weapon.
+#[test]
+fn crystallizing_an_enchanted_item_adds_the_enchant_bonus() {
+    const PLAYER: i32 = 9500;
+    const CRYSTAL_D: i32 = 1458;
+    let (mut world, ..) = admin_world();
+    world.data.item_data = dist::items_owned();
+    world.id_pool = 0x4000_0000..0x4000_0100;
+    let _rx = ingame_player_access(&mut world, 1, PLAYER, 0);
+    world
+        .objects
+        .get_component_mut::<SkillBook>(&PLAYER)
+        .unwrap()
+        .0
+        .insert(248, 1);
+    const LEATHER_BOOTS: i32 = 40;
+    const RED_CRESCENT_EARRING: i32 = 847;
+    const BASTARD_SWORD: i32 = 69;
+
+    for (item_id, enchant_level, bonus) in [
+        (LEATHER_BOOTS, 0, 0),
+        (LEATHER_BOOTS, 3, 3 * 11),
+        (LEATHER_BOOTS, 5, 9 * 11),
+        (RED_CRESCENT_EARRING, 4, 6 * 11),
+        (BASTARD_SWORD, 3, 3 * 90),
+        (BASTARD_SWORD, 5, 7 * 90),
+    ] {
+        let base = i64::from(world.data.item_data.get(item_id).unwrap().crystal_count);
+        inventory::add_inventory_item(&mut world, PLAYER, item_id, 1).unwrap();
+        let object_id = item_oid(&world, PLAYER, item_id);
+        world
+            .objects
+            .get_component_mut::<crate::model::inventory::Inventory>(&PLAYER)
+            .unwrap()
+            .set_enchant_level(object_id, enchant_level);
+        let crystals_before = count_of_item(&world, PLAYER, CRYSTAL_D);
+
+        let mut w = PacketWriter::new();
+        w.write_u8(cop::REQUEST_CRYSTALLIZE_ITEM);
+        w.write_i32(object_id);
+        w.write_i32(1);
+        on_packet(&mut world, 1, w.into_bytes());
+
+        assert_eq!(
+            count_of_item(&world, PLAYER, CRYSTAL_D) - crystals_before,
+            base + bonus,
+            "item {item_id} at +{enchant_level}"
+        );
+    }
+}
+
+/// CT_0 `RequestCrystallizeItem`: `isInStoreMode()` refuses.
+#[test]
+fn nothing_is_crystallized_while_the_players_own_store_is_open() {
+    const PLAYER: i32 = 9500;
+    const LEATHER_BOOTS: i32 = 40;
+    let (mut world, ..) = admin_world();
+    world.data.item_data = dist::items_owned();
+    world.id_pool = 0x4000_0000..0x4000_0100;
+    let mut rx = ingame_player_access(&mut world, 1, PLAYER, 0);
+    world
+        .objects
+        .get_component_mut::<SkillBook>(&PLAYER)
+        .unwrap()
+        .0
+        .insert(248, 1);
+    inventory::add_inventory_item(&mut world, PLAYER, LEATHER_BOOTS, 1).unwrap();
+    let boots = item_oid(&world, PLAYER, LEATHER_BOOTS);
+    let mut open_store = PacketWriter::new();
+    open_store.write_u8(cop::SET_PRIVATE_STORE_LIST_SELL);
+    for value in [0, 1, boots, 1, 100] {
+        open_store.write_i32(value);
+    }
+    on_packet(&mut world, 1, open_store.into_bytes());
+    drain(&mut rx);
+
+    let mut crystallize = PacketWriter::new();
+    crystallize.write_u8(cop::REQUEST_CRYSTALLIZE_ITEM);
+    crystallize.write_i32(boots);
+    crystallize.write_i32(1);
+    on_packet(&mut world, 1, crystallize.into_bytes());
+
+    assert_eq!(count_of_item(&world, PLAYER, LEATHER_BOOTS), 1);
+    assert!(has_system_message(
+        &drain(&mut rx),
+        server_packets::sm_ids::WHILE_OPERATING_A_PRIVATE_STORE_OR_WORKSHOP_YOU_CANNOT_DISCARD_DESTROY_OR_TRADE_AN_ITEM
+    ));
+}
+
 /// Freight (the account-package warehouse): the `package_withdraw` half. Seed
 /// the container as if another character had sent items, withdraw part of it,
 /// and confirm it persists with `loc="FREIGHT"`.
