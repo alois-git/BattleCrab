@@ -1,18 +1,17 @@
 use super::grant_and_notify;
-use super::roll_magic_success;
 use crate::game_loop::helpers::send_sm_bare_to_player as send_sm;
 use crate::game_loop::helpers::send_sm_bare_to_player;
 use crate::game_loop::helpers::send_to_player;
 use crate::game_loop::npc::npc_template;
 use crate::model::components::stats::Vitals;
+use crate::model::formulas::magic::spoil_chance_percent;
 use crate::model::skill::Skill;
 use crate::network::server_packets;
 use crate::world::World;
 
-/// `handlers/effecthandlers/Spoil.java` + its `calcSuccess`
-/// (`Formulas.calcMagicSuccess`): mark a live monster spoiled so its `<spoil>`
-/// list rolls into sweep loot on death, wake its AI (`EVT_ATTACKED`), and
-/// message the caster. Non-monster/dead targets are rejected; an already-
+/// Spoil, with the official C4 chance ([`spoil_chance_percent`]): mark a live
+/// monster spoiled so its `<spoil>` list rolls into sweep loot on death, wake
+/// its AI (`EVT_ATTACKED`), and message the caster. Non-monster/dead targets are rejected; an already-
 /// spoiled mob reports it; a resisted cast lands silently (no effect).
 pub(crate) fn apply_spoil(world: &mut World, caster_oid: i32, target_oid: i32, skill: &Skill) {
     use crate::model::npc::Npc;
@@ -40,11 +39,9 @@ pub(crate) fn apply_spoil(world: &mut World, caster_oid: i32, target_oid: i32, s
         send_sm(world, caster_oid, sm_ids::IT_HAS_ALREADY_BEEN_SPOILED);
         return;
     }
-    // `calcSuccess` = `Formulas.calcMagicSuccess`, unconditional here — Spoil's
-    // own handler calls it directly, so `MagicFailures` doesn't gate it.
-    if !roll_magic_success(world, caster_oid, target_oid, skill) {
-        // Magic resisted: `applyEffectScope` skips `instant()` — no effect,
-        // and Java sends no message on a failed `calcSuccess`.
+    let monster_level = super::creature_level(world, target_oid);
+    let chance_percent = spoil_chance_percent(monster_level, skill.magic_level);
+    if world.roll(100) >= chance_percent {
         return;
     }
     if let Some(npc) = world.objects.get_component_mut::<Npc>(&target_oid) {
