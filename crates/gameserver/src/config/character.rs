@@ -477,20 +477,12 @@ pub struct CharacterConfig {
     /// yet.
     pub alt_game_cancel_cast: bool,
     pub alt_game_cancel_bow: bool,
-    /// A hit on a stunned target may free them. Not a CT_0 key (Classic
-    /// `BreakStun`): CT_0 always rolls it, so this is `true` outside tests.
+    /// A hit on a stunned target may free them. `true` outside tests.
     pub alt_game_stun_break: bool,
-    /// `FakeDeathDamageStand` — **True**: any damage while playing dead stands
-    /// the player back up.
-    pub fake_death_damage_stand: bool,
     /// `FakeDeathUntarget` — **False**, so the sweep that clears the feigning
     /// player out of everyone else's target slot never runs. The port has no
     /// such sweep, which is the same behaviour.
     pub fake_death_untarget: bool,
-    /// `PlayerFakeDeathUpProtection` (seconds) — a grace window against
-    /// aggressive monsters after *standing up* from fake death, the sibling of
-    /// `PlayerSpawnProtection`. **0**, so it never arms.
-    pub player_fake_death_up_protection: i32,
     /// `EffectTickRatio` (ms) — the period of one effect "tick", so a
     /// `ticks="N"` effect fires every `N × ratio` ms and each tick is worth
     /// `power × N × ratio / 1000` (`AbstractEffect.getTicksMultiplier`).
@@ -783,9 +775,7 @@ impl Default for CharacterConfig {
             alt_game_cancel_cast: true,
             alt_game_cancel_bow: false,
             alt_game_stun_break: true,
-            fake_death_damage_stand: true,
             fake_death_untarget: false,
-            player_fake_death_up_protection: 0,
             effect_tick_ratio_ms: 666,
             armor_set_equip_active_skill_reuse_ms: 60_000,
             enable_modify_skill_reuse: false,
@@ -1175,15 +1165,8 @@ impl CharacterConfig {
             life_crystal_needed: p.get_bool("LifeCrystalNeeded", d.life_crystal_needed),
             alt_game_cancel_cast: cancel_by_hit(&p.get_string("AltGameCancelByHit", "cast")).0,
             alt_game_cancel_bow: cancel_by_hit(&p.get_string("AltGameCancelByHit", "cast")).1,
-            // Not a CT_0 key: CT_0 `CreatureStatus.reduceHp` always rolls a
-            // stun break on a hit (1 in 10 there; `try_break_stun` still rolls
-            // the Classic 1 in 14).
             alt_game_stun_break: true,
-            fake_death_damage_stand: p.get_bool("FakeDeathDamageStand", false),
             fake_death_untarget: p.get_bool("FakeDeathUntarget", d.fake_death_untarget),
-            player_fake_death_up_protection: p.get_int(
-                "PlayerFakeDeathUpProtection",
-                5),
             effect_tick_ratio_ms: p.get_long("EffectTickRatio", d.effect_tick_ratio_ms),
             // Not a CT_0 key: CT_0 armor sets put no reuse on equip.
             armor_set_equip_active_skill_reuse_ms: 0,

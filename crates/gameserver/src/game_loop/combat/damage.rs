@@ -178,25 +178,19 @@ pub(crate) fn apply_physical_damage(
         // The same method rolls the stun break, for every creature.
         if !is_dot {
             crate::game_loop::skills::effects::stop_effects_on_damage(world, target);
-            crate::game_loop::skills::effects::try_break_stun(world, target);
+            if damage > 0.0 {
+                crate::game_loop::skills::effects::try_break_stun(world, attacker, target);
+            }
         }
         // `skill_magic.is_none()` is Java's `skill == null` — the *auto-attack*
         // discriminator `Attackable.reduceCurrentHp` uses to decide whether
         // `HATE_ATTACK` applies (G34 S4).
         npc_receive_damage(world, target, attacker, damage, !from_skill);
     } else {
-        // `Creature.reduceCurrentHp`: `if (isPlayer() && isFakeDeath() &&
-        // Config.FAKE_DEATH_DAMAGE_STAND && amount > 0) stopFakeDeath(true)`.
-        // With the key off a rogue could feign death and soak a whole fight
-        // from the floor, which is why this dist turns it on.
-        if damage > 0.0 && world.cfg.character.fake_death_damage_stand {
-            crate::game_loop::skills::effects::break_fake_death_on_damage(world, target);
-        }
-        // `PlayerStatus.reduceHp`: `if (!isDOT) { if (calcStunBreak(...))
-        // stopStunning(true); }` — a hit can shake a stun off. DoT ticks are
-        // excluded, so a poison cannot free you.
-        if !is_dot {
-            crate::game_loop::skills::effects::try_break_stun(world, target);
+        // A damage-over-time tick neither ends a fake death nor frees from a stun.
+        if !is_dot && damage > 0.0 {
+            crate::game_loop::skills::effects::break_fake_death_on_hit(world, target);
+            crate::game_loop::skills::effects::try_break_stun(world, attacker, target);
         }
         player_receive_damage(world, target, attacker, damage);
     }

@@ -74,9 +74,8 @@ pub const FEAR: u32 = 1 << 9;
 /// `setSeeThroughSilentMove` has no callers anywhere in the Java tree, so
 /// that flag is always false (the `MP_BLOCK`/`MAX_MOMENTUM` pattern again).
 pub const SILENT_MOVE: u32 = 1 << 10;
-/// `FAKE_DEATH` — feign death (Fake Death 60). Folds into
-/// `Player.isAlikeDead()`, which is what takes the player out of every
-/// aggro scan; the client side is the `ChangeWaitType`/`Revive` pair.
+/// `FAKE_DEATH` — the player lies on the ground (Fake Death 60). Whether
+/// monsters believe it is [`FOOLS_MONSTERS`].
 pub const FAKE_DEATH: u32 = 1 << 11;
 /// `CONFUSED` — declared by `Confuse.getEffectFlags()`, but **unreachable
 /// on this dist**: `Confuse.isInstant()` is true, so the effect is never
@@ -160,6 +159,9 @@ pub const RESURRECTION_SPECIAL: u32 = 1 << 24;
 /// prohibition notice. The block itself comes from the CHAT_BAN punishment
 /// the effect starts, not from the flag.
 pub const CHAT_BLOCK: u32 = 1 << 25;
+/// The fake death worked: monsters take the player for a corpse. A failed one
+/// loses this flag when it lands.
+pub const FOOLS_MONSTERS: u32 = 1 << 26;
 /// `BETRAYED` — Java `Summon.isBetrayed()`, with two consumers: the
 /// servitor **refuses its owner's commands** ("your servitor is
 /// unresponsive and will not obey any orders") and `PetSummonInfo` sets

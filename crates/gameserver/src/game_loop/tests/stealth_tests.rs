@@ -104,16 +104,20 @@ fn a_raid_boss_sees_through_silent_move() {
     );
 }
 
-/// `FAKE_DEATH` folds into `isAlikeDead()`, the *first* check in
-/// `isAggressiveTowards` — a fake-dead player is a corpse as far as aggro is
-/// concerned, and a raid boss is **not** exempt from that (unlike stealth).
+/// A successful fake death hides the player from raid bosses too, unlike
+/// stealth.
 #[test]
 fn a_fake_dead_player_is_ignored_even_by_a_raid_boss() {
     for npc_id in [MOB_ID, RAID_ID] {
         let (mut world, _db, _l) = stealth_world();
         let _out = ingame_caster(&mut world, CID, PLAYER, 0, 0);
         add_test_npc(&mut world, MOB_OID, npc_id, "Monster", 20, 300, 0, 0);
-        give_flag_buff(&mut world, PLAYER, 60, effect_flag::FAKE_DEATH);
+        give_flag_buff(
+            &mut world,
+            PLAYER,
+            60,
+            effect_flag::FAKE_DEATH | effect_flag::FOOLS_MONSTERS,
+        );
 
         advance_world(&mut world, AGGRO_WARMUP);
         assert_eq!(
@@ -176,28 +180,59 @@ fn a_stealthed_pk_slips_past_a_guard() {
 // Fake death: getting up
 // ---------------------------------------------------------------------------
 
-/// `Creature.reduceCurrentHp`'s fake-death branch (`FakeDeathDamageStand =
-/// True` on this dist): taking a hit ends the act outright — effect removed,
-/// not just the pose — so a rogue can't soak a fight from the floor.
+/// Uses the real Fake Death. `roll` below 70 means that monsters believe it.
+fn feign_death(world: &mut World, roll: i32) {
+    let skill = dist::skills().get(60, 1).expect("Fake Death loads").clone();
+    world.data.skill_data.insert_for_test(skill.clone());
+    world.force_rolls([roll; 5]);
+    effects::apply_skill_effects(world, PLAYER, PLAYER, &skill);
+    world.clear_forced_rolls();
+}
+
+fn is_on_the_ground(world: &World) -> bool {
+    abnormal::flags_of(world, PLAYER) & effect_flag::FAKE_DEATH != 0
+}
+
+/// One roll decides for all the monsters that already attack the player.
 #[test]
-fn damage_breaks_fake_death() {
+fn monsters_in_a_fight_let_go_when_the_fake_death_works() {
+    for (roll, is_forgotten) in [(69, true), (70, false)] {
+        let (mut world, _db, _l) = stealth_world();
+        let _out = ingame_caster(&mut world, CID, PLAYER, 0, 0);
+        let attackers = [MOB_OID, MOB_OID + 1];
+        for (monster, x) in attackers.into_iter().zip([40, 60]) {
+            add_test_npc(&mut world, monster, MOB_ID, "Monster", 20, x, 0, 0);
+            game_loop::npc::ai::force_attack_target(&mut world, monster, PLAYER);
+        }
+
+        feign_death(&mut world, roll);
+        assert!(is_on_the_ground(&world), "the pose is taken either way");
+        advance_world(&mut world, 10);
+
+        for monster in attackers {
+            assert_eq!(hate_on(&world, monster, PLAYER) == 0.0, is_forgotten, "roll {roll}");
+        }
+    }
+}
+
+/// A hit stands the player up once the first three seconds have passed. Damage
+/// over time never does.
+#[test]
+fn a_hit_ends_a_fake_death_after_three_seconds() {
     let (mut world, _db, _l) = stealth_world();
     let _out = ingame_caster(&mut world, CID, PLAYER, 0, 0);
     add_test_npc(&mut world, MOB_OID, MOB_ID, "Monster", 20, 300, 0, 0);
-    give_flag_buff(&mut world, PLAYER, 60, effect_flag::FAKE_DEATH);
-    assert_ne!(
-        abnormal::flags_of(&world, PLAYER) & effect_flag::FAKE_DEATH,
-        0,
-        "playing dead to begin with"
-    );
+    feign_death(&mut world, 0);
 
+    world.tick += 29;
     combat::apply_physical_damage(&mut world, MOB_OID, PLAYER, 10.0, false, false);
+    assert!(is_on_the_ground(&world), "too early");
 
-    assert_eq!(
-        abnormal::flags_of(&world, PLAYER) & effect_flag::FAKE_DEATH,
-        0,
-        "one hit and the act is over"
-    );
+    world.tick += 1;
+    combat::apply_physical_damage(&mut world, MOB_OID, PLAYER, 1.0, true, false);
+    assert!(is_on_the_ground(&world), "a poison does not count");
+    combat::apply_physical_damage(&mut world, MOB_OID, PLAYER, 10.0, false, false);
+    assert!(!is_on_the_ground(&world));
 }
 
 /// A zero-damage event must *not* stand the player up (Java gates on
@@ -208,6 +243,7 @@ fn a_zero_damage_hit_does_not_break_fake_death() {
     let _out = ingame_caster(&mut world, CID, PLAYER, 0, 0);
     add_test_npc(&mut world, MOB_OID, MOB_ID, "Monster", 20, 300, 0, 0);
     give_flag_buff(&mut world, PLAYER, 60, effect_flag::FAKE_DEATH);
+    world.tick += 30;
 
     combat::apply_physical_damage(&mut world, MOB_OID, PLAYER, 0.0, false, false);
 

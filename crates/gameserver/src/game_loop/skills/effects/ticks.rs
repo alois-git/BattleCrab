@@ -650,7 +650,7 @@ fn handle_buff_expire_inner(world: &mut World, player_object_id: i32, skill_id: 
     // `FakeDeath.onExit` — stand back up. Read the flag off the *expiring buff*
     // (not the skill template) so this fires only for fake death, and keeps
     // working for a buff whose skill row is no longer loadable — the same
-    // source `Fear`'s own `onExit` and `break_fake_death_on_damage` use.
+    // source `Fear`'s own `onExit` and `break_fake_death_on_hit` use.
     let was_fake_dead = is_effect(
         world,
         player_object_id,

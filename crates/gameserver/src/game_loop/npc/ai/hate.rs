@@ -1,6 +1,7 @@
 //! Hate-list management: stop, calm-down, the periodic hate check and
 //! `onEvtForgetObject`.
 
+use super::perception::fools_monsters;
 use super::set_active;
 use crate::game_loop::helpers::instance_of;
 use crate::game_loop::net::broadcast;
@@ -62,7 +63,7 @@ pub(crate) fn go_calm(world: &mut World, npc_oid: i32) {
 
 /// `AggroInfo.checkHate`, run across the aggro list before every most-hated
 /// pick (Java runs it per-entry inside `Attackable.getMostHated`): hate
-/// silently zeroes for an attacker who is dead, despawned, or no longer
+/// silently zeroes for an attacker who is dead or passes for dead, despawned, or no longer
 /// inside the NPC's 3×3 surrounding regions. The entry survives — only its
 /// weight drops — and this is what actually makes a mob forget a target that
 /// left the neighbourhood; without it a hated player stays "most hated"
@@ -80,6 +81,7 @@ pub(super) fn check_hate(world: &mut World, npc_oid: i32) {
         .filter(|(_, info)| info.hate > 0.0)
         .map(|(&id, _)| id)
         .collect();
+    let obeys_an_owner = crate::game_loop::servitor::owner_of(world, npc_oid).is_some();
     let mut expired: Vec<i32> = Vec::new();
     for id in hated {
         let alive_nearby = world
@@ -90,7 +92,8 @@ pub(super) fn check_hate(world: &mut World, npc_oid: i32) {
                 .objects
                 .get_component::<RegionCell>(&id)
                 .is_some_and(|r| regions_adjacent(region, r.0));
-        if !alive_nearby {
+        let is_fooled = !obeys_an_owner && fools_monsters(world, id);
+        if !alive_nearby || is_fooled {
             expired.push(id);
         }
     }

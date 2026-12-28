@@ -317,15 +317,12 @@ pub(crate) fn apply_continuous_effects(
             || caster_oid == target_oid
             || skill.self_effects.is_empty(),
         passive: false,
-        effect_flags: if fear_can_start(world, target_oid) {
-            skill.effect_flags()
-        } else {
-            skill.effect_flags() & !crate::model::skill::effect_flag::FEAR
-        },
+        effect_flags: landing_effect_flags(world, target_oid, skill),
         blocked_abnormals: [skill.blocked_abnormals(), pulsed_abnormals].concat(),
         abnormal_visuals: skill.abnormal_visuals.clone(),
         effects: buff_effects,
         instance_id: world.next_buff_instance_id,
+        landed_at_tick: world.tick,
     };
     world.next_buff_instance_id += 1;
     let buff_instance_id = buff.instance_id;
@@ -549,15 +546,31 @@ pub(crate) fn broadcast_change_wait_type(world: &mut World, object_id: i32, move
     broadcast::broadcast_including_self(world, object_id, &pkt);
 }
 
+/// The percentage of fake deaths that fool the monsters (`p_avoid_agro` of the
+/// C4 skill data).
+const FAKE_DEATH_SUCCESS_PERCENT: i32 = 70;
+
+/// The flags a landing effect gives its bearer. A raid boss is not feared. A
+/// fake death fools every monster or none: the official C4 server rolls once
+/// per use (`BroadcastWaitType`, 0x4eb590), CT_0 once per monster.
+fn landing_effect_flags(world: &World, target_oid: i32, skill: &Skill) -> u32 {
+    use crate::model::skill::effect_flag;
+    let mut flags = skill.effect_flags();
+    if !fear_can_start(world, target_oid) {
+        flags &= !effect_flag::FEAR;
+    }
+    if flags & effect_flag::FAKE_DEATH != 0 && world.roll(100) >= FAKE_DEATH_SUCCESS_PERCENT {
+        flags &= !(effect_flag::FOOLS_MONSTERS | effect_flag::SILENT_MOVE);
+    }
+    flags
+}
+
 /// `Creature.stopFakeDeath` — get back up: tell every client to end the pose
 /// and re-`Revive` the body (Java sends both, with a comment about a client
 /// quirk that needs the second one).
 ///
-/// Java also calls `setRecentFakeDeath(true)` here, starting the
-/// `isRecentFakeDeath()` grace period during which mobs still ignore you.
-/// **`PlayerFakeDeathUpProtection = 0` on this dist**, so that window is zero
-/// seconds wide and the flag can never read true — not ported, matching the
-/// `MP_BLOCK`/`MAX_MOMENTUM` precedent for config-disabled behaviour.
+/// CT_0 then lets monsters ignore the player for `PlayerFakeDeathUpProtection`
+/// seconds. The official C4 server has no such protection.
 pub(crate) fn stop_fake_death(world: &mut World, object_id: i32) {
     broadcast_change_wait_type(world, object_id, server_packets::wait_type::STOP_FAKEDEATH);
     let pkt = server_packets::revive(object_id);

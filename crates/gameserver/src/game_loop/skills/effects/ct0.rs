@@ -85,16 +85,12 @@ pub(crate) fn element_seed_count(world: &World, oid: i32, element: Option<Elemen
 }
 
 /// `CpDamPercent.instant` — Wrath (320) / Touch of Death (342): take `power`
-/// percent of the victim's **current** CP. Players only; a feigned death is
-/// broken first (`FAKE_DEATH_DAMAGE_STAND`), and the hit can break a cast
+/// percent of the victim's **current** CP. Players only; the hit can break a cast
 /// (`Formulas.calcAtkBreak`; a player is never `isRaid`).
 pub(crate) fn cp_dam_percent(world: &mut World, target_oid: i32, power: f64) {
     let Some(pv) = world.objects.get_component::<PlayerVitals>(&target_oid).copied() else {
         return;
     };
-    if world.cfg.character.fake_death_damage_stand {
-        super::break_fake_death_on_damage(world, target_oid);
-    }
     let damage = ((pv.cur_cp * power) / 100.0).trunc();
     let casting = world
         .objects

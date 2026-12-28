@@ -7,9 +7,12 @@ use crate::game_loop::net::broadcast;
 use crate::game_loop::npc::ai::force_attack_target;
 use crate::game_loop::space::position;
 use crate::game_loop::space::position::maybe_position;
+use crate::game_loop::time::TICKS_PER_SECOND;
 use crate::game_loop::{helpers, npc};
+use crate::model::components::skills::Buffs;
 use crate::model::formulas;
 use crate::model::skill::Skill;
+use crate::model::skill::active_buff::ActiveBuff;
 use crate::network::server_packets;
 use crate::world::World;
 
@@ -89,18 +92,16 @@ pub(crate) fn retarget_onto(world: &mut World, victim_oid: i32, new_target_oid: 
     }
 }
 
-/// `Creature.reduceCurrentHp`'s fake-death branch: any real damage taken while
-/// playing dead ends the act (`stopFakeDeath(true)` — note the `true`, which
-/// *removes the effect*, not just the pose). Finds whichever active buff
-/// carries the `FAKE_DEATH` flag and expires it, which routes through
-/// `handle_buff_expire` → [`stop_fake_death`] for the client-side stand-up.
-pub(crate) fn break_fake_death_on_damage(world: &mut World, object_id: i32) {
+/// How long a fake death withstands hits.
+const FAKE_DEATH_SAFE_TICKS: u64 = 3 * TICKS_PER_SECOND;
+
+/// A damaging hit makes a player who fakes death stand up, except during the
+/// first three seconds (official C4 `GotDamageBy`, 0x513970).
+pub(crate) fn break_fake_death_on_hit(world: &mut World, object_id: i32) {
     use crate::model::skill::effect_flag;
-    if crate::game_loop::abnormal::flags_of(world, object_id) & effect_flag::FAKE_DEATH == 0 {
-        return;
-    }
-    expire_buffs_where(world, object_id, |_, buff| {
+    expire_buffs_where(world, object_id, |world, buff| {
         buff.effect_flags & effect_flag::FAKE_DEATH != 0
+            && buff.is_older_than(FAKE_DEATH_SAFE_TICKS, world.tick)
     });
 }
 
@@ -478,39 +479,35 @@ pub(crate) fn skill_turning(
     }
 }
 
-/// `Formulas.calcStunBreak` + `Creature.stopStunning` — a hit has a 1-in-14
-/// chance to shake off a stun (`BreakStun`, **True** on this dist and `false`
-/// in Java's own default, so the dist opts *into* it).
-///
-/// Java's removal is narrower than "every BLOCK_ACTIONS effect": it takes the
-/// ones whose `AbnormalType` is `STUN`, and only while
-/// `info.getTime() <= info.getSkill().getAbnormalTime()` — the guard that
-/// spares a stun whose duration was doubled by skill mastery until it has
-/// burned back down to the normal length. The port models no such doubling, so
-/// that second half is always true here; it is written down rather than
-/// silently dropped, because it becomes load-bearing the moment mastery
-/// durations land.
-///
-/// Sleep and paralyze also carry `BLOCK_ACTIONS` and are deliberately **not**
-/// removed — only `STUN` is, which is why this filters on the abnormal type
-/// rather than the flag.
-pub(crate) fn try_break_stun(world: &mut World, object_id: i32) {
+const STUN_BREAK_PERCENT: i32 = 14;
+const STUN_BREAK_PERCENT_BETWEEN_PLAYERS: i32 = 35;
+
+/// A hit can free its victim from a stun, except during the first second. The
+/// chances are those of the official C4 server (`GotDamageBy`, 0x513970); CT_0
+/// has 10 % for every hit. Sleep and paralysis are not concerned.
+pub(crate) fn try_break_stun(world: &mut World, attacker: i32, target: i32) {
     if !world.cfg.character.alt_game_stun_break {
         return;
     }
-    if crate::game_loop::abnormal::flags_of(world, object_id)
-        & crate::model::skill::effect_flag::BLOCK_ACTIONS
-        == 0
-    {
-        return;
-    }
-    // `Rnd.get(14) == 0`.
-    if world.roll(14) != 0 {
-        return;
-    }
-    expire_buffs_where(world, object_id, |_, buff| {
-        buff.abnormal_type.eq_ignore_ascii_case("STUN")
+    let is_stun = |buff: &ActiveBuff| buff.abnormal_type.eq_ignore_ascii_case("STUN");
+    let has_breakable_stun = world.objects.get_component::<Buffs>(&target).is_some_and(|buffs| {
+        buffs
+            .0
+            .iter()
+            .any(|buff| is_stun(buff) && buff.is_older_than(TICKS_PER_SECOND, world.tick))
     });
+    if !has_breakable_stun {
+        return;
+    }
+    let is_player = |oid: i32| world.objects.has_component::<crate::model::Player>(&oid);
+    let chance_percent = if is_player(attacker) && is_player(target) {
+        STUN_BREAK_PERCENT_BETWEEN_PLAYERS
+    } else {
+        STUN_BREAK_PERCENT
+    };
+    if world.roll(100) < chance_percent {
+        expire_buffs_where(world, target, |_, buff| is_stun(buff));
+    }
 }
 
 /// The shared tail of `KnockBack.knockBack` and `Blink.instant`:

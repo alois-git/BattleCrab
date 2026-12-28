@@ -712,7 +712,9 @@ impl Skill {
                 // Java only by `Player.standUp`, which this port expresses
                 // through `sit_stand::stop_relaxing` instead.
                 SkillEffect::ChameleonRest { .. } => effect_flag::SILENT_MOVE,
-                SkillEffect::FakeDeath { .. } => effect_flag::FAKE_DEATH,
+                SkillEffect::FakeDeath { .. } => {
+                    effect_flag::FAKE_DEATH | effect_flag::FOOLS_MONSTERS
+                }
                 SkillEffect::NoblesseBless => effect_flag::NOBLESS_BLESSING,
                 // G34 S3 — flag-only effects: the whole mechanic is the bit,
                 // so `apply_skill_effects`' empty-effects guard keeps them

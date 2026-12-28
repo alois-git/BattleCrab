@@ -57,9 +57,20 @@ pub struct ActiveBuff {
     /// (Java cancels the tick task with its `BuffInfo`). 0 for the synthetic
     /// passive pumps, which never tick.
     pub instance_id: u64,
+    pub landed_at_tick: u64,
 }
 
 impl ActiveBuff {
+    /// Whether it landed at least `ticks` ago.
+    pub fn is_older_than(&self, ticks: u64, now: u64) -> bool {
+        now >= self.landed_at_tick + ticks
+    }
+
+    /// Whether it counts towards `MaxBuffAmount`.
+    pub fn takes_a_place(&self) -> bool {
+        self.slot != BuffSlot::Uncapped && !self.passive
+    }
+
     /// A synthetic **passive stat pump**: displayed, but with no abnormal state
     /// of its own, `Uncapped`, and never scheduled to expire.
     ///
@@ -87,6 +98,7 @@ impl ActiveBuff {
             abnormal_visuals: Vec::new(),
             effects,
             instance_id: 0,
+            landed_at_tick: 0,
         }
     }
 }

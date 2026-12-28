@@ -47,7 +47,13 @@ pub(super) fn check_target(world: &World, npc_oid: i32, target_oid: i32) -> bool
     if crate::game_loop::servitor::owner_of(world, npc_oid).is_some() {
         return true;
     }
-    target::is_auto_attackable(world, npc_oid, target_oid)
+    !fools_monsters(world, target_oid) && target::is_auto_attackable(world, npc_oid, target_oid)
+}
+
+/// Whether monsters take this player for a corpse, raid bosses included.
+pub(super) fn fools_monsters(world: &World, target_oid: i32) -> bool {
+    use crate::model::skill::effect_flag;
+    crate::game_loop::abnormal::flags_of(world, target_oid) & effect_flag::FOOLS_MONSTERS != 0
 }
 
 /// `AttackableAI.targetReconsider(false)` — the most hated attacker that still
@@ -142,11 +148,7 @@ pub(super) fn aggro_range_candidates(world: &mut World, npc_oid: i32) -> Vec<i32
 ///   `!me.isRaid() && !me.canSeeThroughSilentMove() && target.isSilentMovingAffected()`.
 ///   Raid bosses see through stealth, and so do the NPCs the
 ///   `SeeThroughSilentMove` script flags on spawn.
-/// - **`FAKE_DEATH`** via `isAlikeDead()`, which `Player` overrides to include
-///   it — the very first check in the method.
-///
-/// Java's third gate here, `player.isRecentFakeDeath()` (a grace window after
-/// standing up), is inert on this dist: `PlayerFakeDeathUpProtection = 0`.
+/// - a successful fake death, see [`fools_monsters`].
 pub(crate) fn notices_target(world: &World, npc_oid: i32, target_oid: i32) -> bool {
     use crate::game_loop::abnormal;
     use crate::model::skill::effect_flag;
@@ -166,11 +168,10 @@ pub(crate) fn notices_target(world: &World, npc_oid: i32, target_oid: i32) -> bo
     if crate::game_loop::combat::spawn_protection::is_protected(world, target_oid) {
         return false;
     }
-    let flags = abnormal::flags_of(world, target_oid);
-    // `isAlikeDead()` — a fake-dead player is, for aggro purposes, a corpse.
-    if flags & effect_flag::FAKE_DEATH != 0 {
+    if fools_monsters(world, target_oid) {
         return false;
     }
+    let flags = abnormal::flags_of(world, target_oid);
     if flags & effect_flag::SILENT_MOVE != 0 {
         let is_raid = is_raid_npc(world, npc_oid);
         let sees_through = world

@@ -528,9 +528,7 @@ fn the_interruption_keys_parse_to_the_shipped_values() {
     assert!(c.alt_game_cancel_cast, "`cast` enables the cast branch");
     assert!(!c.alt_game_cancel_bow, "…and leaves the bow branch off");
     assert!(c.alt_game_stun_break, "CT_0 always lets a hit break a stun");
-    assert!(!c.fake_death_damage_stand);
     assert!(!c.fake_death_untarget);
-    assert_eq!(c.player_fake_death_up_protection, 5);
     assert_eq!(c.effect_tick_ratio_ms, 666);
 }
 
