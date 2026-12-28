@@ -192,6 +192,7 @@ mod quests_tests;
 mod race_tests;
 mod rafforty_tests;
 mod raid_curse_tests;
+mod safe_spots_tests;
 mod ranged_tests;
 mod reflect_tests;
 mod reflected_debuff_tests;

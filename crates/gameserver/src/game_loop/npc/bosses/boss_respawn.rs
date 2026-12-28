@@ -36,6 +36,7 @@ use crate::world::World;
 /// - **no row** (fresh DB, or a boss newly flagged `dbSave`) → spawn full and
 ///   insert a row, matching Java's `addNewSpawn(..., storeInDb = true)`.
 pub(crate) fn resolve_boot(world: &mut World, rows: Vec<NpcRespawnRow>) {
+    crate::game_loop::safe_spots::schedule_home_check(world);
     let pending = std::mem::take(&mut world.pending_boss_spawns);
     let now = now_millis();
     let mut spawned = 0usize;

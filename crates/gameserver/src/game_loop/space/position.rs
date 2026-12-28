@@ -441,7 +441,7 @@ pub(crate) fn walk_end_before_door(
 }
 
 /// A click farther than this walks straight ahead, up to the first obstacle.
-const MAX_PATH_SEARCH_DISTANCE: f64 = 3000.0;
+pub(crate) const MAX_PATH_SEARCH_DISTANCE: f64 = 3000.0;
 
 /// Asks the path worker for a way to `to`. The walk starts in
 /// [`handle_path_result`], and a newer request replaces this one.
@@ -624,12 +624,18 @@ pub(crate) fn handle_path_result(world: &mut World, ev: PathEvent) {
 
     // Java `found = (geoPath != null) && (geoPath.size() > 1)`.
     let Some(points) = path.filter(|points| points.len() > 1) else {
+        crate::game_loop::safe_spots::note_failed_path_search(world, object_id);
         walk_straight_to_obstacle(world, client_id, object_id, cur, to);
         return;
     };
     // A path to an unreachable place ends at the closest point.
     let last = points[points.len() - 1];
     let reaches_target = (last.0 - to.0).abs() <= 16 && (last.1 - to.1).abs() <= 16;
+    if reaches_target {
+        crate::game_loop::safe_spots::note_target_reachable(world, object_id);
+    } else {
+        crate::game_loop::safe_spots::note_failed_path_search(world, object_id);
+    }
     let (accurate_tx, accurate_ty) = if reaches_target {
         (to.0, to.1)
     } else {

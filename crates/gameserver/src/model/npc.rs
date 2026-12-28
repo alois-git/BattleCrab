@@ -204,6 +204,8 @@ pub struct NpcAi {
     /// `AttackableAI._nextChaosTime`: when a raid minion may next roll for a
     /// shuffle, in `World::now_millis` time; 0 until its first check.
     pub next_chaos_millis: i64,
+    /// How many searches in a row found no way to the target.
+    pub failed_path_searches: u32,
 }
 
 impl Default for NpcAi {
@@ -218,6 +220,7 @@ impl Default for NpcAi {
             cast_seq: 0,
             chaos_time: 0,
             next_chaos_millis: 0,
+            failed_path_searches: 0,
         }
     }
 }

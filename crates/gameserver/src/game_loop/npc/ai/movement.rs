@@ -9,7 +9,9 @@ use crate::game_loop::helpers::instance_of;
 use crate::game_loop::net::broadcast;
 use crate::game_loop::npc::minions;
 use crate::game_loop::npc::walkers::WalkState;
+use crate::game_loop::safe_spots;
 use crate::game_loop::space::position;
+use crate::game_loop::space::position::MAX_PATH_SEARCH_DISTANCE;
 use crate::game_loop::space::position::maybe_position;
 use crate::game_loop::space::position::region_cell_of;
 use crate::game_loop::{abnormal, npc};
@@ -219,7 +221,7 @@ fn npc_geo_move(world: &mut World, npc_oid: i32, dest: (i32, i32, i32), pawn: Op
     // is the retail-faithful outcome the rest of Java's design (LOS-gated
     // aggro and engagement) clearly intends.
     if uses_geodata
-        && original_distance <= 3000.0
+        && original_distance <= MAX_PATH_SEARCH_DISTANCE
         && !(start.2 - z > 300 && original_distance < 300.0)
     {
         let (vx, vy, vz) = world
@@ -266,6 +268,17 @@ fn npc_geo_move(world: &mut World, npc_oid: i32, dest: (i32, i32, i32), pawn: Op
         return;
     }
 
+    if uses_geodata && original_distance <= MAX_PATH_SEARCH_DISTANCE {
+        // Below a rock or a roof, the walk ends on another floor than the target.
+        let floor_z = world.geo.get_height(x, y, original_z);
+        let ends_on_other_floor = (floor_z - world.geo.get_height(x, y, z)).abs() > 16;
+        let is_blocked = distance < 1.0 && original_distance > 16.0;
+        if ends_on_other_floor || is_blocked {
+            safe_spots::note_failed_path_search(world, npc_oid);
+        } else {
+            safe_spots::note_target_reachable(world, npc_oid);
+        }
+    }
     if distance < 1.0 {
         return;
     }

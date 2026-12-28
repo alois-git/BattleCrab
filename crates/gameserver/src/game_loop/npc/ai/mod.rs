@@ -369,6 +369,7 @@ pub(crate) fn set_active(world: &mut World, npc_oid: i32) {
             return;
         };
         ai.intention = NpcIntention::Active;
+        ai.failed_path_searches = 0;
         let Some(speeds) = world.objects.get_component_mut::<Speeds>(&npc_oid) else {
             return;
         };

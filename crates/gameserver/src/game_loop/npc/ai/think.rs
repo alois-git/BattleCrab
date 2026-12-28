@@ -761,6 +761,7 @@ fn think_summon_attack(world: &mut World, summon_oid: i32) {
 }
 
 fn stop_and_swing(world: &mut World, npc_oid: i32, target_oid: i32) {
+    game_loop::safe_spots::note_target_reachable(world, npc_oid);
     // `Creature.doAutoAttack`'s `isAttackDisabled()` refusal — the swing that
     // is still running blocks the next one, and nothing else.
     let is_mid_swing = world
