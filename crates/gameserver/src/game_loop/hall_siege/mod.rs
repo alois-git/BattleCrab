@@ -833,6 +833,14 @@ pub(crate) fn login_point(
         })
 }
 
+pub(crate) fn headquarters_of_clan(world: &World, clan_id: i32) -> Vec<i32> {
+    world
+        .hall_sieges
+        .keys()
+        .filter_map(|&hall_id| headquarters_of(world, hall_id, clan_id))
+        .collect()
+}
+
 /// The flags of a flag war mark the posts of the clans, so they do not count.
 fn headquarters_of(world: &World, hall_id: i32, clan_id: i32) -> Option<i32> {
     if !matches!(hall_id, DEVASTATED_CASTLE | FORTRESS_OF_THE_DEAD) {

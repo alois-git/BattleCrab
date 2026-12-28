@@ -300,6 +300,7 @@ pub(crate) fn refresh_after_paperdoll_change(world: &mut World, object_id: i32) 
     // EtcStatusUpdate + UserInfo when the penalty actually changed.
     crate::game_loop::skills::expertise::refresh_expertise_penalty(world, object_id);
     crate::game_loop::stats::weight::refresh_weight_penalty(world, object_id);
+    crate::game_loop::items::item_skills::refresh_item_skills(world, object_id);
     // Java re-pumps passive skill effects on the same equip listeners: an
     // armor-conditioned passive (Spellcraft/Magician's Movement) flips as a
     // robe is worn or removed. Resends its own UserInfo when the set changed.

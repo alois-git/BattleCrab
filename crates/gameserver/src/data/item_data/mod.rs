@@ -18,8 +18,8 @@ use crate::data::xml;
 use crate::model::stats::Stat;
 use kinds::{ArmorType, WeaponType};
 use parse::parse_file;
-use std::collections::HashMap;
-use template::{ItemStats, ItemTemplate};
+use std::collections::{HashMap, HashSet};
+use template::{ItemStats, ItemTemplate, WornItemSkills};
 use tracing::info;
 
 pub const ITEMS_DIR: &str = "data/stats/items";
@@ -117,6 +117,17 @@ pub(crate) fn slot_mask(name: &str) -> i32 {
     }
 }
 
+fn skill_ids_given_to_wearer(template: &ItemTemplate) -> Vec<i32> {
+    if !template.is_equipable() {
+        return Vec::new();
+    }
+    template
+        .item_skills
+        .iter()
+        .map(|&(skill_id, _)| skill_id)
+        .collect()
+}
+
 #[derive(Clone, serde::Serialize, serde::Deserialize)]
 pub struct ItemData {
     by_id: HashMap<i32, ItemTemplate>,
@@ -141,6 +152,11 @@ pub struct ItemData {
     /// community-board drop search's item-icon buttons (Java `ItemTemplate
     /// .getIcon()`); missing → the question-mark fallback (see [`ItemData::icon`]).
     icons: HashMap<i32, String>,
+    /// Every skill some weapon, armour or jewel gives its wearer. Kept apart so
+    /// that a save can leave these skills out quickly.
+    worn_item_skill_ids: HashSet<i32>,
+    /// Sparse, like the maps above.
+    worn_skills: HashMap<i32, WornItemSkills>,
 }
 
 impl ItemData {
@@ -165,6 +181,7 @@ impl ItemData {
         let mut weapon_types = HashMap::new();
         let mut weapon_shots = HashMap::new();
         let mut icons = HashMap::new();
+        let mut worn_skills = HashMap::new();
         let dir = format!("{file_path}{ITEMS_DIR}");
         {
             let mut paths = xml::xml_files_in(&dir);
@@ -180,11 +197,23 @@ impl ItemData {
                     &mut weapon_types,
                     &mut weapon_shots,
                     &mut icons,
+                    &mut worn_skills,
                 );
             }
         }
         info!("ItemData: Loaded {} item templates.", by_id.len());
         Self {
+            worn_item_skill_ids: by_id
+                .values()
+                .flat_map(skill_ids_given_to_wearer)
+                .chain(
+                    worn_skills
+                        .values()
+                        .filter_map(|s: &WornItemSkills| s.on_enchant_4)
+                        .map(|(skill_id, _)| skill_id),
+                )
+                .collect(),
+            worn_skills,
             by_id,
             stat_bonuses,
             armor_types,
@@ -237,6 +266,16 @@ impl ItemData {
             .unwrap_or(WeaponType::None)
     }
 
+    /// The +4, critical and magic skills of an item, if it has any.
+    pub fn worn_skills(&self, item_id: i32) -> Option<&WornItemSkills> {
+        self.worn_skills.get(&item_id)
+    }
+
+    /// Whether some item gives this skill to whoever wears it.
+    pub fn is_worn_item_skill(&self, skill_id: i32) -> bool {
+        self.worn_item_skill_ids.contains(&skill_id)
+    }
+
     /// `Weapon.getSoulShotCount()` — shots consumed per soulshot charge; 0 when
     /// the weapon can't take soulshots (Java's default `_soulShotCount = 0`).
     pub fn soulshot_count(&self, weapon_item_id: i32) -> i32 {
@@ -257,6 +296,8 @@ impl ItemData {
     #[doc(hidden)]
     pub fn empty() -> Self {
         Self {
+            worn_item_skill_ids: HashSet::new(),
+            worn_skills: HashMap::new(),
             by_id: HashMap::new(),
             stat_bonuses: HashMap::new(),
             armor_types: HashMap::new(),
@@ -305,6 +346,8 @@ impl ItemData {
     #[doc(hidden)]
     pub fn from_templates(templates: Vec<ItemTemplate>) -> Self {
         Self {
+            worn_item_skill_ids: templates.iter().flat_map(skill_ids_given_to_wearer).collect(),
+            worn_skills: HashMap::new(),
             by_id: templates.into_iter().map(|t| (t.item_id, t)).collect(),
             stat_bonuses: HashMap::new(),
             armor_types: HashMap::new(),
@@ -332,6 +375,7 @@ impl ItemData {
     }
 
     pub fn insert_for_test(&mut self, t: ItemTemplate) {
+        self.worn_item_skill_ids.extend(skill_ids_given_to_wearer(&t));
         self.by_id.insert(t.item_id, t);
     }
 }

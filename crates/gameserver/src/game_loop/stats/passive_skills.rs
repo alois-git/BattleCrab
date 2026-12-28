@@ -70,10 +70,13 @@ pub(crate) fn recompute_conditioned_passives(world: &mut World, object_id: i32) 
     // buff diff below — which returns early when the *stat* set is unchanged
     // and would skip them. Idempotent, so the extra calls cost nothing.
     crate::game_loop::skills::effects::refresh_passive_skill_rates(world, object_id);
+    crate::game_loop::skills::effects::refresh_passive_traits(world, object_id);
 
     // --- read phase: the buffs that should be applied now, and the ones that
     // currently are (passive buffs whose skill is in the book — the expertise
-    // penalty buff 4267 isn't a learned skill, so they're left alone). ---
+    // penalty buff 4267 isn't a learned skill, so they're left alone). A skill
+    // from gear counts even when it is no longer in the book: that is how the
+    // bonus of an item goes away once the item is taken off. ---
     let Some(book) = world.objects.get_component::<SkillBook>(&object_id) else {
         return false;
     };
@@ -107,7 +110,9 @@ pub(crate) fn recompute_conditioned_passives(world: &mut World, object_id: i32) 
 
     let current: Vec<(i32, Vec<StatModifierEffect>)> =
         crate::game_loop::skills::effects::buffs_snapshot(world, object_id, |buff| {
-            (buff.passive && book.0.contains_key(&buff.skill_id))
+            (buff.passive
+                && (book.0.contains_key(&buff.skill_id)
+                    || world.data.is_skill_from_gear(buff.skill_id)))
                 .then(|| (buff.skill_id, buff.effects.clone()))
         });
     if same_buff_set(&current, &desired_pairs) {

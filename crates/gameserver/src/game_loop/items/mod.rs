@@ -11,6 +11,7 @@ mod etc_item;
 pub(crate) mod ground_items;
 mod handlers;
 pub(crate) mod item_mana;
+pub(crate) mod item_skills;
 mod shots;
 
 pub(crate) use conditions::{check_condition, check_item_restriction, is_condition_attached, is_hero_item};

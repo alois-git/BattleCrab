@@ -9,21 +9,64 @@
 
 use crate::model::movement::Position;
 
-/// `Formulas.calcHitMiss`: chance-in-1000 =
-/// `(80 + 2·(accuracy − evasion)) · 10 × conditionBonus`, clamped to
-/// [200, 980]; the hit misses when `roll` (`Rnd.get(1000)`) lands above it.
-pub fn calc_hit_miss(accuracy: i32, evasion: i32, condition_bonus: f64, roll: i32) -> bool {
-    // `int chance; chance *= double` — Java's compound assignment truncates.
-    let chance = (((80 + (2 * (accuracy - evasion))) * 10) as f64 * condition_bonus) as i32;
-    let chance = chance.clamp(200, 980);
-    chance < roll
+/// The chance that a normal hit lands, in percent, between 30 and 98 (aCis
+/// `Formulas.isHitMiss`). It is 88 % when accuracy and evasion are equal, and
+/// 1.2 times higher from the side and 1.3 times from behind.
+///
+/// `height_above_attacker` is the height of the target over the attacker.
+pub fn hit_chance_percent(
+    accuracy: i32,
+    evasion: i32,
+    is_between_playables: bool,
+    position: Position,
+    height_above_attacker: i32,
+) -> f64 {
+    let base = if is_between_playables { 26.0 } else { 29.0 };
+    let gap = f64::from(accuracy - evasion) + base * 0.8;
+    let chance = (gap.max(0.0) * 95f64.powi(3) / base).cbrt();
+    let position_factor = match position {
+        Position::Front => 1.0,
+        Position::Side => 1.2,
+        Position::Back => 1.3,
+    };
+    (chance * position_factor * hit_height_factor(height_above_attacker)).clamp(30.0, 98.0)
 }
 
-/// `Formulas.calcCrit`'s auto-attack rate: `getCriticalHit()` (the capped,
-/// rounded `critRate` stat, already per mille) times the attacker's
-/// positional `CRITICAL_RATE` multiplier (Focus Chance 356).
-pub fn auto_attack_crit_rate(crit_hit: f64, crit_position_mul: f64) -> f64 {
-    crit_hit * crit_position_mul
+/// aCis `getHitHeightBonus`: a target more than 100 above or 300 below the
+/// attacker is harder to hit. For example, 300 above it is 0.5.
+fn hit_height_factor(height_above_attacker: i32) -> f64 {
+    let height = f64::from(height_above_attacker);
+    match height_above_attacker {
+        ..=-1100 | 501.. => 0.0,
+        -1099..=-300 => 1.0 + (height * 0.125 + 37.5) / 100.0,
+        101..=500 => 1.0 + (25.0 - height * 0.25) / 100.0,
+        _ => 1.0,
+    }
+}
+
+pub fn is_hit(hit_chance_percent: f64, roll_1000: i32) -> bool {
+    f64::from(roll_1000) < hit_chance_percent * 10.0
+}
+
+/// The critical rate of a normal hit, per mille (aCis `isCriticalSuccess`):
+/// 1.1 times higher from the side, 1.3 times from behind, and 0.9 to 1.3 times
+/// for an attacker who stands 25 lower to 25 higher than his target.
+/// `crit_position_mul` is the stat of Focus Chance (356).
+pub fn auto_attack_crit_rate(
+    crit_hit: f64,
+    crit_position_mul: f64,
+    position: Position,
+    height_above_target: i32,
+) -> f64 {
+    const MAX_CRIT_HIT: f64 = 500.0;
+    let position_factor = match position {
+        Position::Front => 1.0,
+        Position::Side => 1.1,
+        Position::Back => 1.3,
+    };
+    let height = f64::from(height_above_target.clamp(-25, 25));
+    let height_factor = 1.0 + (height * 0.8 + 10.0) / 100.0;
+    crit_hit.min(MAX_CRIT_HIT) * crit_position_mul * position_factor * height_factor
 }
 
 /// `Formulas.calcCrit`'s skill rate: `skill.getBaseCritRate() · 10 ·
@@ -39,7 +82,7 @@ pub fn skill_crit_rate(base_crit_rate: f64, str_bonus: f64) -> f64 {
 ///     + target.getStat().getValue(Stat.DEFENCE_CRITICAL_RATE_ADD, 0)) > Rnd.get(1000);
 /// ```
 ///
-/// No clamp, no position or height bonus and no level term (all Classic):
+/// No clamp and no level term (both Classic):
 /// the defender's multiplier scales the attacker's rate and the `_ADD` stat
 /// shifts it.
 pub fn calc_crit(rate: f64, defence_mul: f64, defence_add: f64, roll_1000: i32) -> bool {
@@ -258,6 +301,52 @@ pub fn calc_phys_dam(i: &PhysDam) -> f64 {
     damage
 }
 
+/// Inputs of [`calc_normal_hit_damage`].
+#[derive(Debug, Clone, Copy)]
+pub struct NormalHit {
+    pub p_atk: f64,
+    pub defence: f64,
+    /// 1 without a soulshot, else [`soulshot_factor`].
+    pub soulshot_factor: f64,
+    pub crit: bool,
+    pub position: Position,
+    pub cd: CritDamage,
+    /// Random spread, traits, element and PvP or PvE bonus, multiplied.
+    pub other_factors: f64,
+}
+
+/// A pair of swords or fists gives a player a slightly stronger soulshot.
+pub fn soulshot_factor(is_player_with_dual_weapon: bool) -> f64 {
+    if is_player_with_dual_weapon { 2.04 } else { 2.0 }
+}
+
+/// The damage of a normal hit (aCis `Formulas.getPhysicalAttackDamage`):
+///
+/// ```text
+/// base = pAtk · soulshot · other factors
+/// damage = (base · critical factors + critical add + base · position bonus) · 70 / pDef
+/// ```
+///
+/// The position bonus is 0.05 from the side and 0.2 from behind. It is added,
+/// so a critical hit does not double it.
+pub fn calc_normal_hit_damage(hit: &NormalHit) -> f64 {
+    let base = hit.p_atk * hit.soulshot_factor * hit.other_factors;
+    let position_bonus = match hit.position {
+        Position::Front => 0.0,
+        Position::Side => 0.05,
+        Position::Back => 0.2,
+    };
+    let mut attack = base;
+    let mut flat_damage = 0.0;
+    if hit.crit {
+        let cd = &hit.cd;
+        attack = base * 2.0 * cd.crit_dmg * cd.position_mul * cd.defence_crit_dmg + cd.crit_dmg_add;
+        flat_damage = cd.defence_crit_dmg_add;
+    }
+    let damage = (attack + base * position_bonus) * 70.0 / hit.defence.max(1.0) + flat_damage;
+    if damage < 0.0 { 0.0 } else { damage.max(1.0) }
+}
+
 /// Inputs of [`calc_energy_dam`] — CT_0 `EnergyDamage.instant`'s inline
 /// formula.
 #[derive(Debug, Clone, Copy)]
@@ -402,21 +491,38 @@ pub fn calc_blow_success(
 mod tests {
     use super::*;
 
-    /// Equal accuracy/evasion → 800‰ hit chance: roll 800 hits (strict `<`),
-    /// 801 misses. Extreme gaps clamp to [200, 980].
     #[test]
-    fn hit_miss_thresholds_and_clamps() {
-        assert!(!calc_hit_miss(50, 50, 1.0, 800));
-        assert!(calc_hit_miss(50, 50, 1.0, 801));
-        assert!(!calc_hit_miss(0, 500, 1.0, 199));
-        assert!(calc_hit_miss(0, 500, 1.0, 201));
-        assert!(calc_hit_miss(500, 0, 1.0, 981));
+    fn hit_chance_follows_acis() {
+        let front =
+            |accuracy, evasion| hit_chance_percent(accuracy, evasion, false, Position::Front, 0);
+        assert!((front(50, 50) - 88.19).abs() < 0.01);
+        assert_eq!(front(0, 500), 30.0);
+        assert_eq!(front(500, 0), 98.0);
+        // 15 points of evasion more than accuracy.
+        assert!((front(50, 65) - 62.35).abs() < 0.1);
+        let between_players = hit_chance_percent(50, 65, true, Position::Front, 0);
+        assert!(between_players < front(50, 65));
+        let side = hit_chance_percent(50, 65, false, Position::Side, 0);
+        let back = hit_chance_percent(50, 65, false, Position::Back, 0);
+        assert!((side / front(50, 65) - 1.2).abs() < 1e-9);
+        assert!((back / front(50, 65) - 1.3).abs() < 1e-9);
     }
 
-    /// CT_0 crit: per mille, strict `>`, no clamp.
+    #[test]
+    fn a_target_far_above_or_below_is_harder_to_hit() {
+        let at_height = |height| hit_chance_percent(50, 50, false, Position::Front, height);
+        let level = at_height(0);
+        assert_eq!(at_height(100), level);
+        assert_eq!(at_height(-300), level);
+        assert!((at_height(300) / level - 0.5).abs() < 1e-9);
+        assert!((at_height(-700) / level - 0.5).abs() < 1e-9);
+        assert_eq!(at_height(501), 30.0);
+        assert_eq!(at_height(-1100), 30.0);
+    }
+
     #[test]
     fn crit_roll_is_per_mille_and_unclamped() {
-        let rate = auto_attack_crit_rate(44.0, 1.0);
+        let rate = 44.0;
         assert!(calc_crit(rate, 1.0, 0.0, 43));
         assert!(!calc_crit(rate, 1.0, 0.0, 44));
         // The defender's multiplier scales the rate, the add shifts it.
@@ -426,6 +532,42 @@ mod tests {
         assert!(!calc_crit(0.0, 1.0, 0.0, 0));
         // Skill rate: baseCritRate 15 × 10 × STR bonus 1.2 = 180‰.
         assert!((skill_crit_rate(15.0, 1.2) - 180.0).abs() < 1e-9);
+    }
+
+    #[test]
+    fn a_normal_hit_is_critical_more_often_from_behind_and_from_above() {
+        let rate = |position, height| auto_attack_crit_rate(100.0, 1.0, position, height);
+        assert!((rate(Position::Front, 0) - 110.0).abs() < 1e-9);
+        assert!((rate(Position::Side, 0) - 121.0).abs() < 1e-9);
+        assert!((rate(Position::Back, 0) - 143.0).abs() < 1e-9);
+        assert!((rate(Position::Front, 500) - 130.0).abs() < 1e-9);
+        assert!((rate(Position::Front, -500) - 90.0).abs() < 1e-9);
+        // The 50 % limit applies before the position.
+        assert!((auto_attack_crit_rate(900.0, 1.0, Position::Back, 0) - 715.0).abs() < 1e-9);
+    }
+
+    #[test]
+    fn a_critical_hit_does_not_double_the_position_bonus() {
+        let damage = |crit, position| {
+            calc_normal_hit_damage(&NormalHit {
+                p_atk: 100.0,
+                defence: 70.0,
+                soulshot_factor: 1.0,
+                crit,
+                position,
+                cd: CritDamage {
+                    crit_dmg_add: 30.0,
+                    ..Default::default()
+                },
+                other_factors: 1.0,
+            })
+        };
+        let is = |damage: f64, expected: f64| (damage - expected).abs() < 1e-9;
+        assert!(is(damage(false, Position::Front), 100.0));
+        assert!(is(damage(false, Position::Side), 105.0));
+        assert!(is(damage(false, Position::Back), 120.0));
+        assert!(is(damage(true, Position::Front), 230.0));
+        assert!(is(damage(true, Position::Back), 250.0));
     }
 
     #[test]

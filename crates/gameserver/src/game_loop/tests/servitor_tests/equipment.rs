@@ -145,6 +145,80 @@ fn pet_equipment_round_trips_through_its_own_location() {
     );
 }
 
+/// A worn weapon raises the base P. Atk., so STR and the level raise it too.
+#[test]
+fn a_pet_hits_harder_with_a_weapon() {
+    const GHOST_CANINE: i32 = 3902;
+    const WEAPON_P_ATK: f64 = 11.0;
+    let (mut world, _db, _l) = servitor_world();
+    world.data.item_data = dist::items_owned();
+    let _rx = ingame_caster(&mut world, CID, OWNER, 0, 0);
+    let pet_oid = summoned_pet(&mut world);
+    let weapon = {
+        let World { data, objects, .. } = &mut world;
+        let inventory = objects.get_component_mut::<PetInventory>(&OWNER).unwrap();
+        inventory
+            .0
+            .add_item(&data.item_data, 7_600_002, GHOST_CANINE, 1)
+    };
+    let bare_p_atk = combat(&world, pet_oid).p_atk;
+    crate::game_loop::servitor::equip_pet_item(&mut world, OWNER, pet_oid, weapon);
+
+    let level = f64::from(
+        world
+            .objects
+            .get_component::<PetOf>(&pet_oid)
+            .unwrap()
+            .level,
+    );
+    let template = world.data.npc_data.get(WOLF_NPC).unwrap();
+    let str_bonus = world
+        .data
+        .stat_bonus
+        .bonus(model::stats::BaseStat::Str, template.base_str);
+    let expected = WEAPON_P_ATK * str_bonus * (level + 89.0) / 100.0;
+    let gained = combat(&world, pet_oid).p_atk - bare_p_atk;
+    assert!((gained - expected).abs() < 0.01, "{gained} {expected}");
+}
+
+/// Below half its food a pet attacks and moves at half speed, until it eats.
+#[test]
+fn a_hungry_pet_is_slow_until_it_eats() {
+    let (mut world, _db, _l) = servitor_world();
+    let _rx = ingame_caster(&mut world, CID, OWNER, 0, 0);
+    register_food(&mut world, 100);
+    let pet_oid = summoned_pet(&mut world);
+    let speeds = |world: &World| {
+        let speeds = world
+            .objects
+            .get_component::<model::components::stats::Speeds>(&pet_oid)
+            .unwrap();
+        (speeds.run_spd, combat(world, pet_oid).p_atk_spd)
+    };
+    let (run_speed, attack_speed) = speeds(&world);
+    // The bar holds 248, and each minute burns 10.
+    let set_fed = |world: &mut World, fed: i32| {
+        world
+            .objects
+            .get_component_mut::<PetOf>(&pet_oid)
+            .unwrap()
+            .fed = fed;
+    };
+    set_fed(&mut world, 150);
+    crate::game_loop::servitor::handle_feed_tick(&mut world, pet_oid);
+    assert_eq!(speeds(&world), (run_speed, attack_speed), "140 is enough");
+
+    set_fed(&mut world, 130);
+    crate::game_loop::servitor::handle_feed_tick(&mut world, pet_oid);
+    let (hungry_run_speed, hungry_attack_speed) = speeds(&world);
+    assert_eq!(hungry_run_speed, run_speed / 2.0);
+    assert!((hungry_attack_speed - attack_speed / 2).abs() <= 1);
+
+    put_food_in_pet(&mut world, 1);
+    crate::game_loop::servitor::handle_feed_tick(&mut world, pet_oid);
+    assert_eq!(speeds(&world), (run_speed, attack_speed));
+}
+
 // ---------------------------------------------------------------------------
 // Reconnect resummon (slice 26)
 // ---------------------------------------------------------------------------

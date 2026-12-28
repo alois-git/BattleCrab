@@ -211,6 +211,26 @@ fn place_hall_flag(
     true
 }
 
+/// The headquarters flags that a clan has standing in the sieges of castles and
+/// clan halls.
+pub(crate) fn headquarters_of_clan(world: &World, clan_id: i32) -> Vec<i32> {
+    if clan_id == 0 {
+        return Vec::new();
+    }
+    let castle_flags = world
+        .sieges
+        .values()
+        .filter(|siege| siege.in_progress)
+        .flat_map(|siege| &siege.flags)
+        .filter(|&&(owner_clan_id, _)| owner_clan_id == clan_id)
+        .map(|&(_, oid)| oid);
+    castle_flags
+        .chain(crate::game_loop::hall_siege::headquarters_of_clan(
+            world, clan_id,
+        ))
+        .collect()
+}
+
 /// Whether an NPC is a registered HQ flag standing in an active siege —
 /// attackable so defenders can destroy it (Java `SiegeFlag.isAutoAttackable`).
 pub(crate) fn attackable_siege_flag(world: &World, npc_oid: i32) -> bool {

@@ -26,6 +26,9 @@ pub struct AttackState {
     /// disagree only if the counter could be bumped *back*, and it only ever
     /// increments.
     pub swing_seq: u64,
+    /// The running swing was charged with a soulshot that is not spent yet. It
+    /// is spent when the first hit lands, so an aborted swing keeps it.
+    pub has_soulshot_to_spend: bool,
 }
 
 /// PvP flag state (Java `Player._pvpFlag` + `_pvpFlagLasts`), runtime-only —

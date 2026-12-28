@@ -5,7 +5,7 @@
 //!
 //! 1. the 100-unit engage hysteresis granted *while a follow is running*, read
 //!    only at Java's think moments (walk ended, 2 s revalidate) and not on
-//!    every tick,
+//!    every tick. A normal attack does not get it, as on the official C4 server,
 //! 2. the 100-unit deeper aim at a pawn that is moving,
 //! 3. the `isMovementDisabled()` branch — which is Java's one deliberate
 //!    attack-versus-cast asymmetry (ATTACK gives up, everything else waits),
@@ -125,92 +125,42 @@ fn a_walking_follower_does_not_read_the_slack() {
     assert!(world.objects.get_component::<Following>(&3001).is_some());
 }
 
-/// `notifyActionArrived` → `maybeMoveToPawn` while following: a walk that ends
-/// inside `reach + 100` engages from there.
+/// The official C4 server gives an attacker no extra reach at the end of a walk:
+/// he walks on until the target is in the range of his weapon.
 #[test]
-fn an_ended_walk_engages_inside_the_100_unit_slack() {
-    let (mut world, mut rx, _npc_oid) = attack_gremlin_at(100);
-    drain(&mut rx);
-    crate::game_loop::space::position::stop_movement(&mut world, 3001);
-    for _ in 0..4 {
-        world.force_rolls([0, 0, 0, 99, 10]);
-    }
-    combat::player_combat_tick(&mut world);
-    assert!(swung(&mut rx));
-    assert!(
-        world.objects.get_component::<Following>(&3001).is_none(),
-        "engaging calls stopFollow, so the next think starts from the strict gate again"
-    );
-}
-
-/// The slack is 100 units, not unlimited: past `reach + 100` an ended walk
-/// keeps the follow and walks on.
-#[test]
-fn the_slack_stops_at_100_units() {
-    let (mut world, mut rx, _npc_oid) = attack_gremlin_at(400);
+fn an_ended_walk_gives_an_attack_no_extra_reach() {
+    let (mut world, mut rx, npc_oid) = attack_gremlin_at(100);
     drain(&mut rx);
     crate::game_loop::space::position::stop_movement(&mut world, 3001);
     combat::player_combat_tick(&mut world);
     assert!(!swung(&mut rx));
-    assert!(world.objects.get_component::<Following>(&3001).is_some());
     assert!(world.objects.get_component::<Movement>(&3001).is_some());
+    assert!(distance_at_first_swing(&mut world, &mut rx, npc_oid) <= 39);
 }
 
-/// `moveToLocation` schedules `notifyActionArrivedRevalidate` 2 s into a leg
-/// longer than 3 s: a walker that is inside `reach + 100` by then engages
-/// without finishing the leg. A standing target cannot be that close 2 s into
-/// such a leg, so this one steps toward the walker just before.
+/// A walker strikes as soon as the target steps into his exact range.
 #[test]
-fn a_long_leg_is_revalidated_two_seconds_in() {
-    let (mut world, mut rx, npc_oid) = attack_gremlin_at(1000);
-    assert!(
-        world
-            .objects
-            .get_component::<Movement>(&3001)
-            .unwrap()
-            .0
-            .distance
-            > 3.0 * crate::game_loop::space::position::current_speed(&world, 3001)
-    );
-    drain(&mut rx);
-    advance_world(&mut world, 19);
-    assert!(!swung(&mut rx), "nothing reads the gate before 2 s");
-    let near = x_of(&world, 3001) + 110;
-    world
-        .objects
-        .get_component_mut::<crate::model::components::space::Position>(&npc_oid)
-        .unwrap()
-        .x = near;
-    for _ in 0..4 {
-        world.force_rolls([0, 0, 0, 99, 10]);
-    }
-    advance_world(&mut world, 1);
-    assert!(swung(&mut rx), "the 2 s revalidate engages inside the band");
-    let distance = x_of(&world, npc_oid) - x_of(&world, 3001);
-    assert!(distance > 39 && distance <= 139, "engaged at {distance}");
-}
-
-/// The same step closer without a revalidate due: the walk simply goes on.
-#[test]
-fn a_walk_is_not_re_read_between_java_think_moments() {
+fn a_walker_strikes_a_target_that_steps_into_reach() {
     let (mut world, mut rx, npc_oid) = attack_gremlin_at(1000);
     drain(&mut rx);
     advance_world(&mut world, 12);
-    let near = x_of(&world, 3001) + 110;
-    world
-        .objects
-        .get_component_mut::<crate::model::components::space::Position>(&npc_oid)
-        .unwrap()
-        .x = near;
-    advance_world(&mut world, 1);
-    assert!(!swung(&mut rx));
-    assert!(world.objects.get_component::<Following>(&3001).is_some());
+    let mut step_to = |distance: i32| {
+        let x = x_of(&world, 3001) + distance;
+        world
+            .objects
+            .get_component_mut::<crate::model::components::space::Position>(&npc_oid)
+            .unwrap()
+            .x = x;
+        advance_world(&mut world, 1);
+        swung(&mut rx)
+    };
+    assert!(!step_to(110));
+    assert!(step_to(45), "he walks about 11 in one tick, so 34 are left");
 }
 
-/// A runner is still caught: the chase aims 100 units deeper, and one of
-/// Java's think moments finds the attacker inside `reach + 100`.
+/// A runner is still caught, because the chase aims 100 units deeper.
 #[test]
-fn a_fleeing_target_is_caught_inside_the_slack() {
+fn a_fleeing_target_is_caught_in_the_exact_reach() {
     let (mut world, _db_rx, _link_rx) = combat_test_world();
     let mut rx = ingame_caster(&mut world, 1, 3001, 0, 0);
     let npc_oid = NPC_OID + 21;
@@ -230,7 +180,7 @@ fn a_fleeing_target_is_caught_inside_the_slack() {
     drain(&mut rx);
     handle_attack_request(&mut world, 1, &attack_request_body(npc_oid));
     let distance = distance_at_first_swing(&mut world, &mut rx, npc_oid);
-    assert!(distance <= 139, "swung {distance} away");
+    assert!(distance <= 39, "swung {distance} away");
 }
 
 /// `setIntentionAttack` → `stopFollow()`: clicking attack again mid-walk starts

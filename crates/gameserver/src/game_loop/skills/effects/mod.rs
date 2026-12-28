@@ -95,8 +95,8 @@ pub(crate) use traits::{
     base_stat, base_stat_bonus, buff_level, calc_attack_trait_bonus, calc_general_trait_bonus,
     calc_weapon_trait_bonus, caster_display_name, caster_str_bonus,
     merge_attack_traits, merge_defence_traits, merge_skill_rates, mp_consume_for,
-    player_or_npc_level, refresh_passive_skill_rates, remove_attack_traits,
-    remove_defence_traits, remove_skill_rates, reuse_time_for,
+    player_or_npc_level, refresh_passive_skill_rates, refresh_passive_traits,
+    remove_attack_traits, remove_defence_traits, remove_skill_rates, reuse_time_for,
 };
 pub(crate) use triggers::{
     fire_attack_triggers, fire_damage_received_triggers, fire_magic_type_triggers,

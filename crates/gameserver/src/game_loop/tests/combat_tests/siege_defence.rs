@@ -99,7 +99,10 @@ fn siege_door_can_be_targeted_and_breached_by_attack() {
 
     // Attack it → the first swing is broadcast; the damage lands at
     // `timeToHit`, like a creature swing.
+    // A hit without a critical.
+    world.force_rolls([0, 999]);
     handle_attack_request(&mut world, 1, &attack_request_body(door));
+    world.clear_forced_rolls();
     let pkts = drain(&mut rx);
     assert!(
         pkts.iter().any(|p| p[0] == server_packets::opcodes::ATTACK),
@@ -781,4 +784,38 @@ fn a_defenders_skill_on_the_own_gate_reports_no_damage() {
             is_reported
         );
     }
+}
+
+/// Within 125 units of the headquarters of his own clan a player regenerates
+/// 30 % faster, as long as the siege lasts.
+#[test]
+fn a_clan_rests_better_at_its_headquarters() {
+    const FLAG: i32 = NPC_OID;
+    const CLAN: i32 = 700;
+    let healed_at = |distance: i32, flag_clan: i32, in_progress: bool| {
+        let (mut world, _db_rx, _link_rx) = combat_test_world();
+        let _rx = ingame_caster(&mut world, 1, ATTACKER, 0, 0);
+        add_test_npc(&mut world, FLAG, 35062, "Monster", 60, distance, 0, 0);
+        let player = world.objects.get_component_mut::<Player>(&ATTACKER);
+        player.unwrap().clan_id = CLAN;
+        let mut siege = siege_with_an_attacker(3);
+        siege.in_progress = in_progress;
+        siege.flags.push((flag_clan, FLAG));
+        world.sieges.insert(3, siege);
+        let vitals = world
+            .objects
+            .get_component_mut::<Vitals>(&ATTACKER)
+            .unwrap();
+        (vitals.max_hp, vitals.cur_hp) = (1_000, 100.0);
+        (vitals.max_mp, vitals.cur_mp) = (1_000, 100.0);
+        crate::game_loop::stats::regen::run_regen_tick(&mut world);
+        let vitals = nvit(&world, ATTACKER);
+        (vitals.cur_hp - 100.0, vitals.cur_mp - 100.0)
+    };
+    let (hp, mp) = healed_at(125, CLAN, true);
+    let (hp_near, mp_near) = healed_at(124, CLAN, true);
+    assert!((hp_near - hp * 1.3).abs() < 0.001, "{hp} {hp_near}");
+    assert!((mp_near - mp * 1.3).abs() < 0.001, "{mp} {mp_near}");
+    assert_eq!(healed_at(124, CLAN + 1, true), (hp, mp), "of another clan");
+    assert_eq!(healed_at(124, CLAN, false), (hp, mp), "after the siege");
 }

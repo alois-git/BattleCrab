@@ -47,7 +47,7 @@ pub(crate) fn apply_attack_damage(
             super::ranged::equipped_weapon_type(world, attacker).unwrap_or_default(),
         );
     let reflected = if on_hit && !is_bow {
-        reflected_damage(world, attacker, target, damage)
+        reflected_damage(world, target, damage)
     } else {
         0.0
     };
@@ -121,11 +121,11 @@ fn absorb_damage(world: &mut World, attacker: i32, damage: f64) {
     }
 }
 
-/// CT_0 `Creature.onHitTimer`'s reflect block: unless the target is
-/// invulnerable, or a raid hit by a player more than 8 levels above it,
-/// `(int)(REFLECT_DAMAGE_PERCENT / 100 · damage)` capped at the target's
-/// max HP comes back at the attacker.
-pub(crate) fn reflected_damage(world: &World, attacker: i32, target: i32, damage: f64) -> f64 {
+/// The part of a normal hit that comes back at the attacker,
+/// `(int)(REFLECT_DAMAGE_PERCENT / 100 · damage)`, unless the target is
+/// invulnerable. As on the official C4 server it has no upper limit, and a raid
+/// boss reflects whatever the attacker's level is.
+pub(crate) fn reflected_damage(world: &World, target: i32, damage: f64) -> f64 {
     use crate::model::stats::Stat;
     if helpers::is_dead(world, target)
         || crate::game_loop::skills::abnormal::is_hp_blocked(world, target)
@@ -136,23 +136,11 @@ pub(crate) fn reflected_damage(world: &World, attacker: i32, target: i32, damage
     {
         return 0.0;
     }
-    if npc::is_raid_npc(world, target) && !is_npc_oid(attacker) {
-        let attacker_level = helpers::level_of(world, attacker).unwrap_or(0);
-        let target_level = helpers::level_of(world, target).unwrap_or(0);
-        if attacker_level > target_level + 8 {
-            return 0.0;
-        }
-    }
     let percent = helpers::stat_value(world, target, Stat::ReflectDamagePercent, 0.0);
     if percent <= 0.0 {
         return 0.0;
     }
-    let max_hp = world
-        .objects
-        .get_component::<Vitals>(&target)
-        .map(|v| v.max_hp as f64)
-        .unwrap_or(0.0);
-    ((percent / 100.0) * damage).trunc().min(max_hp)
+    ((percent / 100.0) * damage).trunc()
 }
 
 /// `from_skill` is Java's `skill != null` at the `reduceCurrentHp` call — the

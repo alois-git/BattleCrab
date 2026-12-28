@@ -592,9 +592,8 @@ mod tests {
         assert_eq!(combat.m_def as i32, 416, "m.def");
         // atk-spd: 253 base × 1.1 DEX bonus.
         assert_eq!(combat.p_atk_spd, 278, "p.atk speed (DEX bonus)");
-        // accuracy: sqrt(30)·6 + 74 + (74-69), rounded (CT_0
-        // `PAccuracyFinalizer`).
-        assert_eq!(combat.accuracy, 112, "accuracy (level tier)");
+        // accuracy: sqrt(30)·6 + 74 + (74-69) + 4.75 of the template, rounded.
+        assert_eq!(combat.accuracy, 117, "accuracy (level tier)");
         // evasion: [sqrt(30)·6 + 74 + (74-69)+2 NPC tier] − 10 (4414 Heavy Armor
         // Type) = 103.9, rounded. Distinct tier from accuracy.
         assert_eq!(

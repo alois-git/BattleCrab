@@ -27,7 +27,6 @@ pub mod experience;
 pub mod dimensional_rift_data;
 pub mod four_sepulchers_data;
 pub mod henna_data;
-pub mod hit_condition_bonus;
 pub mod htm_cache;
 pub mod initial_equipment;
 pub mod initial_shortcut;
@@ -82,7 +81,6 @@ pub use experience::ExperienceData;
 pub use dimensional_rift_data::DimensionalRiftData;
 pub use four_sepulchers_data::FourSepulchersData;
 pub use henna_data::HennaData;
-pub use hit_condition_bonus::HitConditionBonusData;
 pub use initial_equipment::InitialEquipmentData;
 pub use initial_shortcut::InitialShortcutData;
 pub use item_data::ItemData;
@@ -241,7 +239,6 @@ pub struct GameData {
     /// Per-template AI skill buckets — see [`NpcAiSkillIndex`].
     pub npc_ai_skills: NpcAiSkillIndex,
     pub spawn_data: SpawnData,
-    pub hit_condition_bonus: HitConditionBonusData,
     /// `KarmaData` — the per-level divisor `Formulas.calculateKarmaLost` reads.
     pub karma: KarmaData,
     /// `EnchantItemHPBonusData` — the max-HP an enchanted armour piece adds.
@@ -374,6 +371,20 @@ impl Default for DataOptions {
 }
 
 impl GameData {
+    /// Whether the skill comes from what a character wears (an item or an armour
+    /// set). Such skills are in the skill book only while the gear is worn and are
+    /// never saved. No skill tree teaches one of them.
+    pub fn is_skill_from_gear(&self, skill_id: i32) -> bool {
+        self.armor_sets.is_armor_set_skill(skill_id)
+            || (self.item_data.is_worn_item_skill(skill_id) && !self.is_cursed_weapon_skill(skill_id))
+    }
+
+    /// The skill of Zariche or Akamanah. The item lists it too, but its level
+    /// follows the number of kills, so the cursed weapon code gives it.
+    pub fn is_cursed_weapon_skill(&self, skill_id: i32) -> bool {
+        self.cursed_weapons.weapons.iter().any(|w| w.skill_id == skill_id)
+    }
+
     /// The datapack, with `MaxEquipableItemGrade` at this dist's shipped **S**.
     /// The test fixtures go through here (`data::dist`'s snapshot macro needs a
     /// one-argument `load_from`), so the cached snapshot is always the shipped
@@ -438,7 +449,6 @@ impl GameData {
             pet_data: pet_data::PetData::load_from(file_path),
             npc_ai_skills,
             spawn_data: SpawnData::load_from(file_path),
-            hit_condition_bonus: HitConditionBonusData::load_from(file_path),
             karma: KarmaData::load_from(file_path),
             enchant_hp_bonus: EnchantHpBonusData::load_from(file_path),
             xp_lost: PlayerXpPercentLostData::load_from(file_path),
@@ -533,7 +543,6 @@ impl GameData {
             pet_data: Default::default(),
             npc_ai_skills: NpcAiSkillIndex::default(),
             spawn_data: SpawnData::empty(),
-            hit_condition_bonus: HitConditionBonusData::default(),
             karma: KarmaData::empty(),
             enchant_hp_bonus: EnchantHpBonusData::empty(),
             xp_lost: PlayerXpPercentLostData::empty(),

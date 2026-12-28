@@ -4,7 +4,9 @@
 use super::kinds::{
     ActionType, ArmorType, CrystalType, EtcItemType, ItemHandler, ItemKind, WeaponType,
 };
-use super::template::{CapsuledItem, ItemStats, ItemTemplate, TradeFlags};
+use super::template::{
+    CapsuledItem, ItemStats, ItemTemplate, MagicProcSkill, TradeFlags, WornItemSkills,
+};
 use super::{
     ADENA_ID, ANCIENT_ADENA_ID, SLOT_L_BRACELET, SLOT_L_EAR, SLOT_L_FINGER, SLOT_NECK,
     SLOT_R_BRACELET, TYPE1_ITEM_QUESTITEM_ADENA, TYPE1_SHIELD_ARMOR,
@@ -40,6 +42,7 @@ pub(super) fn parse_file(
     weapon_out: &mut HashMap<i32, WeaponType>,
     weapon_shots_out: &mut HashMap<i32, (i32, i32)>,
     icons_out: &mut HashMap<i32, String>,
+    worn_skills_out: &mut HashMap<i32, WornItemSkills>,
 ) {
     let Ok(content) = std::fs::read_to_string(path) else {
         return;
@@ -53,6 +56,7 @@ pub(super) fn parse_file(
     let mut cur_capsules: Vec<CapsuledItem> = Vec::new();
     let mut in_skills = false;
     let mut cur_item_skills: Vec<(i32, i32)> = Vec::new();
+    let mut cur_worn_skills = WornItemSkills::default();
     let mut in_stats = false;
     let mut cur_stat_type: Option<String> = None;
     let mut cur_stats = ItemStats::default();
@@ -72,6 +76,7 @@ pub(super) fn parse_file(
                 attrs.clear();
                 cur_capsules.clear();
                 cur_item_skills.clear();
+                cur_worn_skills = WornItemSkills::default();
                 cur_conditions.clear();
                 cur_stats = ItemStats::default();
             }
@@ -140,7 +145,20 @@ pub(super) fn parse_file(
             }
             Event::Empty(e) if in_skills && e.name().as_ref() == "skill" => {
                 if let (Some(id), Some(level)) = (attr_i32(&e, "id"), attr_i32(&e, "level")) {
-                    cur_item_skills.push((id, level));
+                    match attr_str(&e, "type").as_deref() {
+                        Some("ON_ENCHANT_4") => cur_worn_skills.on_enchant_4 = Some((id, level)),
+                        Some("ON_CRITICAL_SKILL") => {
+                            cur_worn_skills.on_critical = Some((id, level));
+                        }
+                        Some("ON_MAGIC_SKILL") => {
+                            cur_worn_skills.on_magic = Some(MagicProcSkill {
+                                skill_id: id,
+                                skill_level: level,
+                                chance_percent: attr_f64(&e, "type_chance").unwrap_or(100.0),
+                            });
+                        }
+                        _ => cur_item_skills.push((id, level)),
+                    }
                 }
             }
             // `<cond msgId="113" addName="1"><and><player …/></and></cond>` —
@@ -236,6 +254,13 @@ pub(super) fn parse_file(
                         .unwrap_or(0);
                     if ss != 0 || sps != 0 {
                         weapon_shots_out.insert(item_id, (ss, sps));
+                    }
+                    let mut worn_skills = std::mem::take(&mut cur_worn_skills);
+                    if let Some(delay) = attrs.get("equip_reuse_delay") {
+                        worn_skills.equip_reuse_delay_seconds = delay.parse().unwrap_or(0);
+                    }
+                    if worn_skills != WornItemSkills::default() {
+                        worn_skills_out.insert(item_id, worn_skills);
                     }
                     if let Some(icon) = attrs.get("icon") {
                         icons_out.insert(item_id, icon.clone());

@@ -12,9 +12,8 @@
 //! Interlude has no support items, no random success step and no enchant
 //! window packets; the client sends only the target.
 //!
-//! The +6 armour-set skills follow from the equip refresh
-//! (`game_loop::armor_sets`). CT_0's `enchant4_skill` is not modelled: no CT_0
-//! item sets it.
+//! The +6 armour-set skills and the skill a weapon gives at +4 follow from the
+//! equip refresh (`game_loop::items::armor_sets` and `item_skills`).
 
 use commons::network::PacketReader;
 

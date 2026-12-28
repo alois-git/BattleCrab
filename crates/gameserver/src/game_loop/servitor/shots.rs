@@ -205,6 +205,10 @@ pub(crate) fn recharge_shots(world: &mut World, summon_oid: i32, physical: bool)
     charged_shots(world, summon_oid).soulshot
 }
 
+pub(crate) fn is_soulshot_charged(world: &World, summon_oid: i32) -> bool {
+    charged_shots(world, summon_oid).soulshot
+}
+
 /// Spend a summon's charged soulshot (Java `unchargeShot(SOULSHOTS)`), which
 /// happens on a landed hit only — a miss keeps the charge.
 pub(crate) fn uncharge_soulshot(world: &mut World, summon_oid: i32) -> bool {

@@ -20,7 +20,6 @@ Rules where the official aCis source and official C4 differ a lot. Until they ar
 | N18 | Monsters use soulshots (a hit taken may load one, the next hit does double damage) | 136 monsters, 20 to 60 % | 1,197 monsters, mostly 5 or 10 % | never, although our data has the values for 1,207 monsters | aCis, with our data | |
 | T3 | Raid boss evasion: level 60 player, DEX 30, hits a level 60 boss | about 90 % | 52 % | C4 | keep C4 | |
 | K2 | Sonic Storm, Sonic Buster, Force Burst, Force Storm | all charges | need 2, 2, 1, 1 charges but spend none | all charges | your choice stands; aCis and Mobius both spend none | |
-| K9 | Monsters hit by an aimed area skill with limit 10 | 9 | 10 and the main target | C4 | aCis | |
 | K14 | Damage factor of Double Sonic Slash with 5 charges | x2.2 | x2.4 (probably a slip) | x1.8 | keep x1.8, or C4 | |
 | K22 | Critical chance of Triple Slash, Power Strike, Power Shot, Stun Attack and 11 others | none | 15 %, more with STR | none | aCis | |
 | K11 | Spell of level 74 on a target of level 85: resisted (half damage) | 1 % | 29 % | C4 | aCis | |
@@ -33,3 +32,5 @@ Rules where the official aCis source and official C4 differ a lot. Until they ar
 | E20 | Data of 50 debuffs, for example Shackle chance, Arrest time, Seal of Despair time | 60, 15 s, 120 s | 90, 10 s, 30 s | as C4 | aCis, if you trust it more than Mobius here | |
 | E21 | A herb on a weaker buff of the same kind | no such rule found | hides the buff and brings it back | deletes the buff | aCis | |
 | N19 | Escort of Triol's High Priest (22163) | comes back after 30 s | never comes back | never | keep aCis | |
+| K18 | Area skills hit what stands behind a wall | yes, only the main target must be in sight | no | C4 | aCis | |
+| K24 | P.Atk of Antharas, and power of Frintezza's skill 5015 | not compared; 48,761 | 3,260; 14,397 | 4,900; 1,000 | aCis | |

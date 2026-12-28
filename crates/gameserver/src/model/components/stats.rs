@@ -314,6 +314,12 @@ pub struct AttackTraits {
     pub values: HashMap<crate::model::skill::traits::TraitType, f64>,
 }
 
+/// The known passive skills whose traits are in [`AttackTraits`] and
+/// [`DefenceTraits`] now, as `(skill_id, level)`. Needed to take the traits out
+/// again when the skill goes away, for example with a boss jewel.
+#[derive(Component, Debug, Clone, Default, PartialEq)]
+pub struct PassiveTraitSkills(pub Vec<(i32, i32)>);
+
 /// Java `CreatureStat._mpConsumeStat` / `_reuseStat` — the per-`magicType`
 /// **multiplicative** rates that `MagicMpCost` and `Reuse` buffs merge in.
 ///
@@ -359,8 +365,11 @@ pub struct WeightPenalty {
     pub overloaded: bool,
 }
 
-#[derive(Component, Debug, Clone, Copy, Default)]
+#[derive(Component, Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub struct ExpertisePenalty {
+    /// 0-4, shown to the client.
     pub weapon: i32,
     pub armor: i32,
+    /// How many worn pieces are above the character's grade. Each one slows him.
+    pub armor_pieces: i32,
 }

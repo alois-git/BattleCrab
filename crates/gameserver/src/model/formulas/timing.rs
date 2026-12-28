@@ -68,34 +68,31 @@ pub fn calculate_time_between_attacks(p_atk_spd: i32) -> i32 {
     (500_000 / p_atk_spd.max(1)).max(50)
 }
 
-/// CT_0 `Formulas.calculateTimeToHit` — when the damage lands within the
-/// swing: a bow at 0.95, a dual weapon's first hit at 0.2726 and its second
-/// at 0.6, other two-handers at 0.735 and one-handers at 0.644.
-pub fn calculate_time_to_hit(
-    total_attack_time: i32,
-    weapon_type: WeaponType,
-    two_handed: bool,
-    second_hit: bool,
-) -> i32 {
-    let t = total_attack_time as f64;
-    let f = match weapon_type {
-        WeaponType::Bow => 0.95,
-        WeaponType::Dual | WeaponType::DualFist | WeaponType::DualDagger => {
-            if second_hit {
-                0.6
-            } else {
-                0.2726
-            }
-        }
-        _ => {
-            if two_handed {
-                0.735
-            } else {
-                0.644
-            }
-        }
-    };
-    (t * f) as i32
+/// The part of a player's swing after which his (last) blow lands, as on the
+/// official C4 server.
+pub fn player_hit_time_factor(weapon_type: WeaponType, two_handed: bool) -> f64 {
+    match weapon_type {
+        WeaponType::Bow => 44.0 / 45.0,
+        _ if is_dual(weapon_type) => 0.6,
+        _ if two_handed => 11.0 / 15.0,
+        _ => ONE_HANDED_HIT_TIME_FACTOR,
+    }
+}
+
+/// Used for one-handed weapons, and for a monster without its own `<hitTime>`.
+pub const ONE_HANDED_HIT_TIME_FACTOR: f64 = 29.0 / 45.0;
+
+/// A pair of weapons hits twice in one swing. When the last blow lands after
+/// 600 ms, a player's first one lands after 273 ms.
+pub const PLAYER_FIRST_DUAL_HIT_SHARE: f64 = 1.0 - 0.6 / 1.1;
+pub const NPC_FIRST_DUAL_HIT_SHARE: f64 = 1.0 - 17.0 / 39.0;
+
+/// Weapon types that strike twice in one swing.
+pub fn is_dual(weapon_type: WeaponType) -> bool {
+    matches!(
+        weapon_type,
+        WeaponType::Dual | WeaponType::DualBlunt | WeaponType::DualDagger | WeaponType::DualFist
+    )
 }
 
 /// CT_0 `Formulas.calculateReuseTime` — a bow's reload after a shot:
@@ -115,27 +112,15 @@ mod tests {
     }
 
     #[test]
-    fn time_to_hit_fractions() {
-        assert_eq!(
-            calculate_time_to_hit(1666, WeaponType::Sword, false, false),
-            1072
-        );
-        assert_eq!(
-            calculate_time_to_hit(1666, WeaponType::Sword, true, false),
-            1224
-        );
-        assert_eq!(
-            calculate_time_to_hit(1000, WeaponType::Bow, true, false),
-            950
-        );
-        assert_eq!(
-            calculate_time_to_hit(1000, WeaponType::Dual, true, false),
-            272
-        );
-        assert_eq!(
-            calculate_time_to_hit(1000, WeaponType::Dual, true, true),
-            600
-        );
+    fn the_blow_lands_at_the_official_c4_part_of_the_swing() {
+        let hit_ms = |weapon_type, two_handed| {
+            (1000.0 * player_hit_time_factor(weapon_type, two_handed)) as i32
+        };
+        assert_eq!(hit_ms(WeaponType::Sword, false), 644);
+        assert_eq!(hit_ms(WeaponType::Sword, true), 733);
+        assert_eq!(hit_ms(WeaponType::Bow, true), 977);
+        assert_eq!(hit_ms(WeaponType::Dual, true), 600);
+        assert_eq!((600.0 * PLAYER_FIRST_DUAL_HIT_SHARE) as i32, 272);
     }
 
     #[test]

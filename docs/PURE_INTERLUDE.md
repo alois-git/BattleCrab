@@ -627,10 +627,8 @@ rule is used instead (scripts `raid_boss_standard`, `raid_boss_party`,
 
 ## Augmentation (follow-ups, branch `ct0-followups`)
 
-- **Grade penalty** — CT_0 has one skill, 4267 (`GRADE_PENALTY`, level 1,
-  when the weapon or armour penalty is above 0). Classic's 6209/6213 are gone:
-  they are not in the CT_0 datapack, so the old penalty applied no stats at
-  all. Each refresh turns the augment bonus of every equipped item above the
+- **Grade penalty** — the penalty itself follows C4, see "Combat review 6:
+  attacks, combat stats and equipment skills". Each refresh turns the augment bonus of every equipped item above the
   character's expertise off, and back on once in grade
   (`refreshExpertisePenalty`); apply/remove are guarded like
   `AugmentationStatBoni._active`.
@@ -743,19 +741,19 @@ against a transcription of the CT_0 source.
 - **Finalizers** — CT_0 P/M attack, defence, speed (no Classic 0.7 floor),
   accuracy/evasion/crit, enchant bonus (`enchant ≤ 3` + 3× overenchant), max
   HP (enchanted-armour bonus after the modifiers, no `MaxHP` cap — the key is
-  gone) and max MP (item `maxMp` before the MEN bonus); regen per
+  gone) and max MP (the items' `maxMp` is added last, as in C4); regen per
   `calcHp/Mp/CpRegen` (config, residence and movement multipliers applied
   after `REGENERATE_*_RATE`, floor of 1 on the base).
-- **Damage** — `calcPhysDam` (auto-attack and `PhysicalDamage`; no ranged
-  154/70 mod, level mod or split bow crit), `calcMagicDam` (91·√mAtk, ×4 crit,
+- **Damage** — `calcPhysDam` (`PhysicalDamage` only; normal hits follow aCis,
+  see review 6; no ranged 154/70 mod, level mod or split bow crit), `calcMagicDam` (91·√mAtk, ×4 crit,
   NPC failures leave damage untouched), `calcManaDam`, `calcBlowDamage` /
   `calcBackstabDamage`, `EnergyDamage`, `Lethal` (one roll against
   full/half thresholds), `Heal` (no magic crit, no shots bonus). Traits use
   CT_0's clamps (general/attack `[0.05, 2]`, weapon `1 − defence` with no
   floor); Classic `calcWeaknessBonus`, `calculatePvpPveBonus` and the NPC
   level-gap damage/land penalties (and their `NPC.ini` keys) are gone.
-- **Rolls** — `calcHitMiss`, `calcCrit` (skill `baseCritRate·10·STR`,
-  auto-attack positional `CRITICAL_RATE`, defender `DEFENCE_CRITICAL_RATE`),
+- **Rolls** — `calcCrit` (skill `baseCritRate·10·STR`, defender
+  `DEFENCE_CRITICAL_RATE`; normal hits follow aCis, see review 6),
   the shield roll (official C4, not CT_0 — see below), `calcBlowSuccess` (skill `<blowChance>` ×
   DEX × side, `BLOW_RATE`), `calcPhysicalSkillEvasion` (`pSkillEvas`, never
   for magic or debuffs), `calcMagicSuccess`, `calcMagicAffected`,
@@ -764,8 +762,7 @@ against a transcription of the CT_0 source.
   and PvP"), `calcProbability` (target INT), `calcSkillMastery`. Cancel and Bane
   follow C4.
 - **Timing** — `calcSkillTiming` (×0.6 with a spiritshot, 550/500 floors),
-  `calcAtkSpd`, `calculateTimeToHit` per weapon type, bow reuse
-  (`reuse_delay·333/pAtkSpd`).
+  `calcAtkSpd`; the time to hit and the bow reload follow C4 (review 6).
 - **On-hit** — reflect and HP/MP absorb only on an auto-attack hit, never with
   a bow, no chance roll (the Classic vampiric chance, `VampiricAttack*` and
   `*ReflectPercentLimit` keys are gone).
@@ -816,6 +813,7 @@ against a transcription of the CT_0 source.
   crit, shield, damage against its own defences), as in CT_0; the port used
   to copy the main target's result onto each. A player or a summon sweeps
   everything it may attack without Ctrl outside peace zones, players included.
+  Its angle and number of targets are in review 6.
 - **Heal — official rule, a departure from CT_0.** CT_0's `Heal.instant` reaches
   its last `else` with no shot charged and doubles √MAtk there, and gives a
   summon the shot bonus with no shot. The official server (`CSkillEffect_i_heal`,
@@ -874,8 +872,7 @@ against a transcription of the CT_0 source.
   never. Not adopted: CT_0's `MonsterExpMaxLevelDifference` (11) cut-off,
   which the official server does not have.
 
-Not modelled: NPC shields (NPCs have no inventory), the summon spiritshot
-×0.6 in NPC cast timing, a dual weapon's second-hit delay, the
+Not modelled: the summon spiritshot ×0.6 in NPC cast timing, the
 `ClassBalanceConfig` tables (all 1 on CT_0), `PVE_BOW_*` stats (no CT_0
 carrier — the engine's PvE physical stats stand in), the servitor herb
 half-duration and `DebuffDurationUsesResists` (False on CT_0).
@@ -1601,3 +1598,98 @@ Differences from CT_0 found by comparing with the official C4 server
   in a fight.
 - **Transfer Pain** works at any distance, for hits and skills only (not damage
   over time), and not at all when the share would kill the summon.
+
+## Combat review 6: attacks, combat stats and equipment skills
+
+These rules follow the official C4 server where CT_0 differs.
+
+Equipment skills
+
+- A worn weapon, armour or jewel gives its passive skills. A weapon gives its
+  +4 skill from enchant 4, and casts its other skill on a critical hit or with a
+  spell. An item above the character's grade gives nothing. These skills are
+  never saved.
+- **Equipment above the grade** (CT_0: the skill Grade Penalty, -78 % attack
+  speed for one item). A weapon costs 20 accuracy. Each piece of armour, shield
+  or jewel divides the movement, attack and casting speed by 1.2 (by 2 at most)
+  and costs 2 evasion (10 at most). C4 also doubles the failure rate of spells,
+  which is not done.
+
+Attacks
+
+- **Bow**: the reload (`reuse_delay · 333 / attack speed`) starts when the swing
+  ends, for players and monsters, and the red bar shows the sum. At 300 attack
+  speed a normal bow shoots every 3.3 seconds.
+- **Time to hit**: 0.98 of the swing for a bow, 0.6 for two swords or fists,
+  0.73 for a two-handed weapon and 0.64 for the others. A monster uses the
+  `<hitTime>` of its template. The first of two swords lands earlier, and a stun
+  between the two stops the second one.
+- **Soulshot**: spent when the first blow lands. A swing that misses or that is
+  stopped keeps it.
+- **Gates**: a normal hit can be critical, uses soulshots and arrows, and blunts
+  and polearms do 5 times the damage. A gate has no side or back.
+- **Range**: a height gap between the two bodies uses up a part of the range, and
+  an attacker gets no 100 extra units at the end of a chase. Spells and other
+  actions keep CT_0's 100 units.
+- **Reflected damage** has no upper limit.
+
+Monsters
+
+- They use the weapon type, accuracy, evasion and shield of their template
+  (`<attack type accuracy>`, `<defence evasion shield shieldRate>`). A shield
+  blocks the arrows of a monster archer three times as often, and arrows are not
+  reflected.
+- DEX raises their movement speed and WIT their casting speed, raid bosses
+  included. `NpcSpeedsWithoutStatBonus` is gone from `NPC.ini`.
+
+Regeneration
+
+- One step every 3.3 seconds (CT_0: 3).
+- Monsters and pets: `template value · (level + 89) / 100 · CON or MEN bonus`,
+  with their passive skills and buffs.
+- A castle function of level 300 adds 300 %. CT_0 divides integers here, so its
+  MP function stops the MP regeneration.
+- 30 % more HP and MP within 125 units of the headquarters of the own clan.
+- A tenth is left above the full weight limit.
+
+Pets
+
+- The weapon and armour of a pet join its base stats, so STR, MEN and the level
+  raise them too.
+- Below half its food a pet attacks and moves at half speed.
+
+Left as they are: line of sight is checked for all weapons (C4: bows only), the
+damage spread of monsters and bare hands, and the exact split of the damage
+between two swords, which is always half and half here.
+
+Riders (C4 and aCis)
+
+- A player on a strider takes his base P. Atk. and M. Atk. from the level row of
+  the strider (187 at level 60; CT_0: bare hands), and an attack speed of 350. A
+  strider 5 levels above him gives half, one 10 levels above a quarter.
+- A mount below its hunger limit (55 %) halves his attack and casting speed.
+- An own strider keeps its own level when it is ridden.
+
+Normal hits (aCis)
+
+The hit chance, the critical chance and the damage of a normal hit follow the
+current aCis source (`Formulas.java`), not CT_0. Physical skills are not concerned.
+
+- **Damage**: `70 · P. Atk. / P. Def.` (CT_0: 76). An attacker at the side adds
+  5 % and one behind adds 20 % of the damage without a critical (CT_0: 10 and
+  20 % of everything). A soulshot doubles it, or ×2.04 for a player with two
+  swords or fists.
+- **Hit chance**: `∛((accuracy − evasion + 0.8 · b) · 95³ / b)` %, with b = 26
+  between players or summons and 29 otherwise: 88 % when both are equal (CT_0:
+  80 %). ×1.2 from the side, ×1.3 from behind, less when the target is more than
+  100 above or 300 below, and always between 30 and 98 %. The night no longer
+  matters, so `hitConditionBonus.xml` is gone.
+- **Critical chance**: at most 50 %, then ×1.1 from the side, ×1.3 from behind,
+  and ×0.9 to ×1.3 for the height.
+- **Front, side and back** stay 90 degrees wide each, as in C4 (aCis: front and
+  back 120).
+- **Polearm sweep**: only with a polearm, 60 degrees to each side of the
+  attacker's heading (CT_0: 120). It hits 3 targets, 8 with Polearm Mastery 1 to
+  8 and 13 from level 9, main target included. This is C4; aCis has 6, 11 and 16,
+  and the choice is still open. Flagged players next to a monster are still swept
+  (aCis: only when the main target is a player or a summon).

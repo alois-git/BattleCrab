@@ -399,6 +399,13 @@ pub(crate) fn handle_skill_finish(world: &mut World, player_object_id: i32, cast
         skill.magic_type,
     );
 
+    crate::game_loop::items::item_skills::cast_weapon_skill_on_magic(
+        world,
+        player_object_id,
+        cast.target_object_id,
+        &skill,
+    );
+
     // Attack stance is caster-scoped, so it fires once per cast rather than
     // per affected target.
     if skill.is_bad() {

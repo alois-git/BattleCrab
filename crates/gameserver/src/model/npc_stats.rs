@@ -49,6 +49,22 @@ fn npc_passive_mods(data: &GameData, t: &crate::data::npc_data::NpcTemplate) -> 
     mods
 }
 
+/// Everything that raises or lowers an NPC's stats: its passive skills and its
+/// active buffs. An NPC has no `StatModifiers` component.
+pub(crate) fn npc_stat_modifiers(
+    data: &GameData,
+    t: &crate::data::npc_data::NpcTemplate,
+    buffs: &Buffs,
+) -> StatModifiers {
+    let mut mods = npc_passive_mods(data, t);
+    for buff in &buffs.0 {
+        for effect in &buff.effects {
+            apply_modifier(&mut mods, effect);
+        }
+    }
+    mods
+}
+
 /// The champion multipliers that reach the NPC stat pipeline, resolved from
 /// `Custom/ChampionMonsters.ini` for one NPC. Neutral (all ×1) for an ordinary
 /// mob and whenever `ChampionEnable` is off, so a caller that has no champion
@@ -138,18 +154,15 @@ pub(crate) fn npc_finalized_stats(
     let p_atk_spd = t.base_p_atk_spd as f64
         * mods_in.spd_atk
         * sb.bonus(crate::model::stats::BaseStat::Dex, t.base_dex);
-    let m_atk_spd = base.m_atk_spd as f64 * mods_in.spd_atk;
+    let m_atk_spd = t.base_m_atk_spd as f64
+        * mods_in.spd_atk
+        * sb.bonus(crate::model::stats::BaseStat::Wit, t.base_wit);
     // `MDefenseFinalizer`'s raid pass. There is no champion equivalent —
     // a champion hits harder but is no tougher.
     base.m_def *= mods_in.raid_m_def;
     // Template passive skills are the NPC's innate stat base; player-cast buffs
     // (buffs.0) stack on top through the same maps.
-    let mut mods = npc_passive_mods(data, t);
-    for buff in &buffs.0 {
-        for effect in &buff.effects {
-            apply_modifier(&mut mods, effect);
-        }
-    }
+    let mods = npc_stat_modifiers(data, t, buffs);
     // CT_0 finalizer bounds (`validateValue`) and getters: P/M.Atk in
     // [1, MaxPAtk/MaxMAtk], defences and attack speeds at least 1, the P.Atk
     // speed rounded (`getPAtkSpd`, uncapped for an NPC), the M.Atk speed and
@@ -182,10 +195,13 @@ pub(crate) fn npc_finalized_stats(
         random_dmg: base.random_dmg,
         shots_bonus_add: 0.0,
     };
+    // Every creature moves at its base speed × DEX bonus on the official C4
+    // server, raid bosses included.
+    let dex_bonus = sb.bonus(crate::model::stats::BaseStat::Dex, t.base_dex);
     let speeds = Speeds {
         // No `RUN_SPD_BOOST` for NPCs (that's a player-only base add).
-        run_spd: finalize(&mods, Stat::RunSpeed, t.base_run_spd),
-        walk_spd: finalize(&mods, Stat::WalkSpeed, t.base_walk_spd),
+        run_spd: finalize(&mods, Stat::RunSpeed, t.base_run_spd * dex_bonus),
+        walk_spd: finalize(&mods, Stat::WalkSpeed, t.base_walk_spd * dex_bonus),
         swim_run_spd: 0.0,
         swim_walk_spd: 0.0,
         move_multiplier: 1.0,

@@ -161,6 +161,8 @@ fn soulshot_consumed_on_hit_doubles_melee_damage() {
 
     assert_eq!(ss_dmg, base_dmg * 2, "soulshot doubles the swing");
     assert_ne!(ss_flags & 0x10, 0, "SHOT_USED flag set");
+    // The blow lands after about 1 second, and spends the shot.
+    advance_ticks(&mut world, 11);
     assert!(
         !world
             .objects
@@ -409,6 +411,7 @@ fn auto_soulshot_toggle_activates_and_recharges() {
     // Swing 1 spends the activation charge (no item, just the flag).
     world.force_rolls([0, 99, 10]);
     combat::do_auto_attack(&mut world, 3001, npc_oid);
+    advance_ticks(&mut world, 11);
     drain(&mut a_rx);
     // Swing 2 finds no charge, auto-recharges (spends an item), then spends it:
     // the `SHOT_USED` flag on this swing proves the recharge fed it.

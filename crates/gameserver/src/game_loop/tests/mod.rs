@@ -65,6 +65,7 @@ mod augment_skill_tests;
 mod auth_guard_tests;
 mod auto_play_tests;
 mod auto_potions_tests;
+mod attack_rules_tests;
 mod baby_pets_tests;
 mod baium_tests;
 mod block_list_tests;
@@ -137,6 +138,7 @@ mod instance_tests;
 mod instance_zone_config_tests;
 mod item_condition_tests;
 mod item_link_tests;
+mod item_skill_tests;
 mod item_used_on_target_tests;
 mod items_tests;
 mod live_gap_tests;
@@ -904,7 +906,6 @@ async fn character_create_inserts_into_real_schema() {
         pet_data: Default::default(),
         npc_ai_skills: Default::default(),
         spawn_data: crate::data::SpawnData::empty(),
-        hit_condition_bonus: crate::data::HitConditionBonusData::default(),
         karma: crate::data::KarmaData::empty(),
         enchant_hp_bonus: crate::data::EnchantHpBonusData::empty(),
         xp_lost: crate::data::PlayerXpPercentLostData::empty(),

@@ -324,45 +324,17 @@ mod java {
         damage
     }
 
-    /// `Formulas.calcHitMiss`:
-    ///
-    /// ```java
-    /// int chance = (80 + (2 * (attacker.getAccuracy() - target.getEvasionRate()))) * 10;
-    /// chance *= HitConditionBonusData.getInstance().getConditionBonus(attacker, target);
-    /// chance = Math.max(chance, 200);
-    /// chance = Math.min(chance, 980);
-    /// return chance < Rnd.get(1000);
-    /// ```
-    pub fn hit_miss(accuracy: i32, evasion: i32, condition_bonus: f64, roll: i32) -> bool {
-        let mut chance: i32 = (80 + (2 * (accuracy - evasion))) * 10;
-        chance = (chance as f64 * condition_bonus) as i32;
-        chance = chance.max(200);
-        chance = chance.min(980);
-        chance < roll
-    }
-
     /// `Formulas.calcCrit`:
     ///
     /// ```java
-    /// if (skill != null) rate = skill.getBaseCritRate() * 10 * BaseStat.STR.calcBonus(attacker);
-    /// else rate = attacker.getStat().getCriticalHit() * attacker.getStat().getPositionTypeValue(Stat.CRITICAL_RATE, ...);
+    /// rate = skill.getBaseCritRate() * 10 * BaseStat.STR.calcBonus(attacker);
     /// return (target.getStat().getValue(Stat.DEFENCE_CRITICAL_RATE, rate) + target.getStat().getValue(Stat.DEFENCE_CRITICAL_RATE_ADD, 0)) > Rnd.get(1000);
     /// ```
     ///
     /// `getValue(stat, base)` is `mul · base + add`; the `DEFENCE_CRITICAL_RATE`
     /// add is folded into `defence_add` with the `_ADD` stat.
-    pub fn crit(
-        skill_base_crit: Option<(f64, f64)>,
-        crit_hit: f64,
-        pos_mul: f64,
-        def_mul: f64,
-        def_add: f64,
-        roll: i32,
-    ) -> bool {
-        let rate = match skill_base_crit {
-            Some((base, str_bonus)) => base * 10.0 * str_bonus,
-            None => crit_hit * pos_mul,
-        };
+    pub fn crit((base, str_bonus): (f64, f64), def_mul: f64, def_add: f64, roll: i32) -> bool {
+        let rate = base * 10.0 * str_bonus;
         (def_mul * rate) + def_add > roll as f64
     }
 
@@ -617,30 +589,6 @@ mod java {
     /// `return Math.max(50, (int) (500000 / attackSpeed));`
     pub fn time_between_attacks(attack_speed: i32) -> i32 {
         50.max((500_000.0 / attack_speed as f64) as i32)
-    }
-
-    /// `Formulas.calculateTimeToHit`:
-    ///
-    /// ```java
-    /// case BOW: return (int) (totalAttackTime * 0.95);
-    /// case DUALDAGGER: case DUAL: case DUALFIST: return secondHit ? (int) (totalAttackTime * 0.6) : (int) (totalAttackTime * 0.2726);
-    /// default: return twoHanded ? (int) (totalAttackTime * 0.735) : (int) (totalAttackTime * 0.644);
-    /// ```
-    pub fn time_to_hit(total: i32, bow: bool, dual: bool, two_handed: bool, second: bool) -> i32 {
-        let t = total as f64;
-        if bow {
-            (t * 0.95) as i32
-        } else if dual {
-            if second {
-                (t * 0.6) as i32
-            } else {
-                (t * 0.2726) as i32
-            }
-        } else if two_handed {
-            (t * 0.735) as i32
-        } else {
-            (t * 0.644) as i32
-        }
     }
 
     /// `Formulas.calculateReuseTime`:
@@ -1043,46 +991,25 @@ fn energy_damage_matches_java_across_the_grid() {
 }
 
 #[test]
-fn hit_and_crit_rolls_match_java_across_the_grid() {
+fn skill_crit_rolls_match_java_across_the_grid() {
     let mut cases = 0usize;
-    for &accuracy in &[0, 50, 120, 300] {
-        for &evasion in &[0, 50, 120, 300] {
-            for &bonus in &[1.0, 0.85, 1.1, 1.33] {
-                for &roll in ROLLS_1000 {
-                    assert_eq!(
-                        formulas::physical::calc_hit_miss(accuracy, evasion, bonus, roll),
-                        java::hit_miss(accuracy, evasion, bonus, roll),
-                        "calcHitMiss diverged — acc {accuracy}, eva {evasion}, bonus {bonus}, \
-                         roll {roll}"
-                    );
-                    cases += 1;
-                }
+    for &skill in &[(5.0, 1.0), (15.0, 1.4), (30.0, 0.8)] {
+        for &(def_mul, def_add) in &[(1.0, 0.0), (0.7, 0.0), (1.0, -50.0), (0.85, 20.0)] {
+            for &roll in ROLLS_1000 {
+                let rate = formulas::physical::skill_crit_rate(skill.0, skill.1);
+                assert_eq!(
+                    formulas::physical::calc_crit(rate, def_mul, def_add, roll),
+                    java::crit(skill, def_mul, def_add, roll),
+                    "calcCrit diverged"
+                );
+                cases += 1;
             }
         }
     }
-    for &skill in &[None, Some((5.0, 1.0)), Some((15.0, 1.4)), Some((30.0, 0.8))] {
-        for &crit_hit in &[0.0, 44.0, 300.0, 500.0] {
-            for &pos_mul in &[1.0, 1.3] {
-                for &(def_mul, def_add) in &[(1.0, 0.0), (0.7, 0.0), (1.0, -50.0), (0.85, 20.0)] {
-                    for &roll in ROLLS_1000 {
-                        let rate = match skill {
-                            Some((base, str_bonus)) => {
-                                formulas::physical::skill_crit_rate(base, str_bonus)
-                            }
-                            None => formulas::physical::auto_attack_crit_rate(crit_hit, pos_mul),
-                        };
-                        assert_eq!(
-                            formulas::physical::calc_crit(rate, def_mul, def_add, roll),
-                            java::crit(skill, crit_hit, pos_mul, def_mul, def_add, roll),
-                            "calcCrit diverged"
-                        );
-                        cases += 1;
-                    }
-                }
-            }
-        }
-    }
-    assert!(cases > 1_000, "the grid collapsed to {cases} cases");
+    assert!(
+        cases >= 12 * ROLLS_1000.len(),
+        "the grid collapsed to {cases} cases"
+    );
 }
 
 #[test]
@@ -1457,29 +1384,6 @@ fn timing_formulas_match_java_across_the_grid() {
             formulas::timing::calculate_time_between_attacks(spd),
             java::time_between_attacks(spd)
         );
-        for &total in &[50, 900, 1_500] {
-            for &(weapon, bow, dual) in &[
-                (WeaponType::Bow, true, false),
-                (WeaponType::Dual, false, true),
-                (WeaponType::DualDagger, false, true),
-                (WeaponType::DualFist, false, true),
-                (WeaponType::Sword, false, false),
-                (WeaponType::Pole, false, false),
-            ] {
-                for &two_handed in &[false, true] {
-                    for &second in &[false, true] {
-                        assert_eq!(
-                            formulas::timing::calculate_time_to_hit(
-                                total, weapon, two_handed, second
-                            ),
-                            java::time_to_hit(total, bow, dual, two_handed, second),
-                            "calculateTimeToHit diverged — {weapon:?}"
-                        );
-                        cases += 1;
-                    }
-                }
-            }
-        }
         for &reuse in &[0, 820, 1_500] {
             assert_eq!(
                 formulas::timing::calculate_reuse_time(reuse, spd),

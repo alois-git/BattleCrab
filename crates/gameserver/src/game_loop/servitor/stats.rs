@@ -19,6 +19,7 @@ fn pet_template_at_level(
     t: &crate::data::npc_data::NpcTemplate,
     row: &crate::data::pet_data::PetLevel,
     level: i32,
+    worn: &WornPetStats,
 ) -> crate::data::npc_data::NpcTemplate {
     let mut t = t.clone();
     t.level = level;
@@ -28,13 +29,59 @@ fn pet_template_at_level(
     // real data — but a single missing `org_hp` would otherwise give the pet
     // **0 max HP**, and it is not worth losing a pet to a datapack typo.
     let or_template = |v: f64, fallback: f64| if v > 0.0 { v } else { fallback };
-    t.base_p_atk = or_template(row.p_atk, t.base_p_atk);
+    // What the pet wears joins the base, so STR, MEN and the level raise it too
+    // (official C4).
+    t.base_p_atk = or_template(row.p_atk, t.base_p_atk) + worn.p_atk;
     t.base_m_atk = or_template(row.m_atk, t.base_m_atk);
-    t.base_p_def = or_template(row.p_def, t.base_p_def);
-    t.base_m_def = or_template(row.m_def, t.base_m_def);
+    t.base_p_def = or_template(row.p_def, t.base_p_def) + worn.p_def;
+    t.base_m_def = or_template(row.m_def, t.base_m_def) + worn.m_def;
     t.base_hp_max = or_template(row.max_hp, t.base_hp_max);
     t.base_mp_max = or_template(row.max_mp, t.base_mp_max);
     t
+}
+
+#[derive(Default)]
+struct WornPetStats {
+    p_atk: f64,
+    p_def: f64,
+    m_def: f64,
+}
+
+/// The stats of the weapon and armour a pet wears, held on its owner.
+fn worn_pet_stats(world: &World, pet_oid: i32) -> WornPetStats {
+    use crate::model::stats::Stat;
+    let mut worn = WornPetStats::default();
+    let Some(inventory) = super::owner_of(world, pet_oid).and_then(|owner| {
+        world
+            .objects
+            .get_component::<crate::model::inventory::PetInventory>(&owner)
+    }) else {
+        return worn;
+    };
+    for item in inventory.0.equipped_items() {
+        let Some(stats) = world.data.item_data.item_stats(item.item_id) else {
+            continue;
+        };
+        for &(stat, value) in &stats.bonuses {
+            match stat {
+                Stat::PhysicalAttack => worn.p_atk += value,
+                Stat::PhysicalDefence => worn.p_def += value,
+                Stat::MagicalDefence => worn.m_def += value,
+                _ => {}
+            }
+        }
+    }
+    worn
+}
+
+/// A pet with less than half its food attacks and moves at half speed (official
+/// C4).
+fn hunger_speed_factor(world: &World, pet_oid: i32) -> f64 {
+    let is_hungry = world
+        .objects
+        .get_component::<crate::model::components::summons::PetOf>(&pet_oid)
+        .is_some_and(|pet| pet.fed < pet.max_fed / 2);
+    if is_hungry { 0.5 } else { 1.0 }
 }
 
 /// Recompute a live pet's stats for its current level, preserving the HP/MP
@@ -61,7 +108,7 @@ pub(crate) fn recalculate_pet_stats(world: &mut World, pet_oid: i32) {
     let Some(template) = world.data.npc_data.get(npc_id).cloned() else {
         return;
     };
-    let petted = pet_template_at_level(&template, &row, level);
+    let petted = pet_template_at_level(&template, &row, level, &worn_pet_stats(world, pet_oid));
 
     let buffs = world
         .objects
@@ -77,33 +124,6 @@ pub(crate) fn recalculate_pet_stats(world: &mut World, pet_oid: i32) {
             &buffs,
             crate::model::npc_stats::NpcStatMods::default(),
         );
-
-    // A pet's worn armour adds to its defences. Java runs pets through the same
-    // finalizers as everyone else, which sum the paperdoll; the port's NPC
-    // pipeline has no inventory step, so the sum is done here against the
-    // **pet's own** paperdoll (`PetInventory`, held on the owner).
-    //
-    // Only the defensive stats are folded: the 96 pet-armour items on this dist
-    // are armour, and a pet has no weapon slot to speak of.
-    let owner = super::owner_of(world, pet_oid);
-    if let Some(owner) = owner
-        && let Some(pi) = world
-            .objects
-            .get_component::<crate::model::inventory::PetInventory>(&owner)
-    {
-        for item in pi.0.equipped_items() {
-            let Some(stats) = world.data.item_data.item_stats(item.item_id) else {
-                continue;
-            };
-            for &(stat, val) in &stats.bonuses {
-                match stat {
-                    crate::model::stats::Stat::PhysicalDefence => combat.p_def += val,
-                    crate::model::stats::Stat::MagicalDefence => combat.m_def += val,
-                    _ => {}
-                }
-            }
-        }
-    }
 
     if let Some(v) = world.objects.get_component_mut::<Vitals>(&pet_oid) {
         // Keep the bar where it was proportionally — Java's stat recompute does
@@ -123,6 +143,8 @@ pub(crate) fn recalculate_pet_stats(world: &mut World, pet_oid: i32) {
         v.cur_hp = (v.max_hp as f64 * hp_frac).min(v.max_hp as f64);
         v.cur_mp = (v.max_mp as f64 * mp_frac).min(v.max_mp as f64);
     }
+    let hunger_factor = hunger_speed_factor(world, pet_oid);
+    combat.p_atk_spd = (f64::from(combat.p_atk_spd) * hunger_factor).max(1.0) as i32;
     world.objects.add_components(&pet_oid, combat);
     // `SummonStat.getRunSpeed`/`getWalkSpeed`: a summon clamps to
     // `MaxRunSpeedSummon` (350), not the player's `MaxRunSpeed` (300) — Java's
@@ -130,7 +152,15 @@ pub(crate) fn recalculate_pet_stats(world: &mut World, pet_oid: i32) {
     // and 300 for players"*. The shared NPC finalizer applies no cap at all,
     // because a plain NPC has none.
     let summon_cap = world.data.combat_caps.max_run_speed_summon;
-    speeds.run_spd = speeds.run_spd.min(summon_cap);
-    speeds.walk_spd = speeds.walk_spd.min(summon_cap);
+    speeds.run_spd = speeds.run_spd.min(summon_cap) * hunger_factor;
+    speeds.walk_spd = speeds.walk_spd.min(summon_cap) * hunger_factor;
+    // A running pet keeps running.
+    if let Some(current) = world
+        .objects
+        .get_component::<crate::model::components::stats::Speeds>(&pet_oid)
+    {
+        speeds.running = current.running;
+        speeds.swimming = current.swimming;
+    }
     world.objects.add_components(&pet_oid, speeds);
 }
