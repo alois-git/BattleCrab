@@ -53,7 +53,10 @@ pub(crate) use battlefield::{
 pub(crate) use capture::BLOOD_ALLIANCE_REWARD;
 #[cfg(test)]
 pub(crate) use capture::spawn_towers_for_test;
-pub(crate) use capture::{capture, move_off_battlefield_at_login, set_show_npc_crest};
+pub(crate) use capture::{
+    capture, move_off_battlefield_at_login, point_near_flag, random_village_point,
+    set_show_npc_crest,
+};
 use capture::{
     increase_blood_alliance, record_castle_taken_for_nobles, reset_castle_ticket_count,
     teleport_all_to_town,

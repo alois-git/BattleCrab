@@ -693,31 +693,6 @@ fn a_capture_puts_the_captors_allies_on_the_defence() {
     assert_eq!(siege.flags, [(710, 91_002)]);
 }
 
-/// Logs a character in at `(x, y)` and returns where it appears. The position
-/// comes from the character select, before the client loads the map.
-fn login_position(world: &mut World, clan_id: i32, karma: i32, (x, y): (i32, i32)) -> (i32, i32) {
-    const CLIENT: u32 = 77;
-    let mut character = dummy_char(9100, "Late");
-    (character.x, character.y, character.z) = (x, y, 0);
-    character.clan_id = clan_id;
-    character.karma = karma;
-    let (out_tx, _out_rx) = tokio::sync::mpsc::unbounded_channel();
-    let session = lobby_session(CLIENT, out_tx, "late", vec![character]);
-    world
-        .clients
-        .insert(CLIENT, ClientSession::InLobby(session));
-    let mut first_slot = PacketWriter::new();
-    first_slot.write_i32(0);
-    handle_character_select(world, CLIENT, &first_slot.into_bytes());
-    let Some(ClientSession::Entering(session)) = world.clients.remove(&CLIENT) else {
-        panic!("the character was not selected");
-    };
-    let bundle = session.player();
-    let (x, y) = (bundle.position.x, bundle.position.y);
-    assert_eq!(bundle.region.0, crate::world::region_of(x, y));
-    (x, y)
-}
-
 /// The official C4 server lets nobody log in on the field of a running siege.
 #[test]
 fn logging_in_on_the_siege_field_moves_everyone_to_their_side() {
@@ -727,9 +702,9 @@ fn logging_in_on_the_siege_field_moves_everyone_to_their_side() {
     const VILLAGE: (i32, i32) = (50_000, 50_000);
     const CHAOTIC_POINT: (i32, i32) = (60_000, 60_000);
     const HEADQUARTERS: (i32, i32) = (3000, 3000);
-    const ON_FIELD: (i32, i32) = (2000, 2000);
-    const OFF_FIELD: (i32, i32) = (9000, 9000);
-    const IN_PEACE_ZONE: (i32, i32) = (-4500, -4500);
+    const ON_FIELD: (i32, i32, i32) = (2000, 2000, 0);
+    const OFF_FIELD: (i32, i32, i32) = (9000, 9000, 0);
+    const IN_PEACE_ZONE: (i32, i32, i32) = (-4500, -4500, 0);
 
     let (mut world, _db_rx, ()) = siege_world_for_capture();
     insert_siege_zone(&mut world, 3, -5000, 5000, -5000, 5000);
@@ -755,15 +730,15 @@ fn logging_in_on_the_siege_field_moves_everyone_to_their_side() {
     siege.add_flag(710, headquarters);
 
     // Before the siege, everyone appears where they logged out.
-    assert_eq!(login_position(&mut world, 0, 0, ON_FIELD), ON_FIELD);
+    assert_eq!(login_position(&mut world, 0, 0, ON_FIELD), (ON_FIELD.0, ON_FIELD.1));
 
     world.sieges.get_mut(&3).unwrap().in_progress = true;
     assert_eq!(login_position(&mut world, 500, 0, ON_FIELD), INSIDE_CASTLE);
     assert_eq!(login_position(&mut world, 700, 0, ON_FIELD), VILLAGE);
     assert_eq!(login_position(&mut world, 0, 0, ON_FIELD), VILLAGE);
     assert_eq!(login_position(&mut world, 0, 100, ON_FIELD), CHAOTIC_POINT);
-    assert_eq!(login_position(&mut world, 0, 0, OFF_FIELD), OFF_FIELD);
-    assert_eq!(login_position(&mut world, 0, 0, IN_PEACE_ZONE), IN_PEACE_ZONE);
+    assert_eq!(login_position(&mut world, 0, 0, OFF_FIELD), (OFF_FIELD.0, OFF_FIELD.1));
+    assert_eq!(login_position(&mut world, 0, 0, IN_PEACE_ZONE), (IN_PEACE_ZONE.0, IN_PEACE_ZONE.1));
     let (x, y) = login_position(&mut world, 710, 0, ON_FIELD);
     let (distance_x, distance_y) = ((x - HEADQUARTERS.0).abs(), (y - HEADQUARTERS.1).abs());
     assert!(

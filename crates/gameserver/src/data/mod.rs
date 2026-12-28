@@ -284,6 +284,8 @@ pub struct GameData {
     /// defenders respawn while the control towers stand.
     pub castle_restart_points:
         std::collections::HashMap<i32, castle_zone_data::CastleRespawnPoints>,
+    pub hall_restart_points:
+        std::collections::HashMap<i32, castle_zone_data::CastleRespawnPoints>,
     /// The 48 clan-hall definitions (`data/residences/clanHalls/**`), keyed by id.
     /// Static defs only; ownership is overlaid onto `World::clan_halls` at boot.
     pub clan_halls: std::collections::HashMap<i32, crate::model::clan_hall::ClanHall>,
@@ -462,6 +464,7 @@ impl GameData {
             siege_towers: siege_data::load_siege_towers(file_path),
             siege_schedule: siege_data::load_siege_schedule(file_path),
             castle_restart_points: castle_zone_data::load_castle_restart_points(file_path),
+            hall_restart_points: castle_zone_data::load_hall_restart_points(file_path),
             clan_halls: clan_hall_data::load_clan_halls(file_path),
             castle_siege_guards: castle_siege_guards::CastleSiegeGuards::load_from(file_path),
             residence_functions: residence_function_data::ResidenceFunctionData::load_from(
@@ -556,6 +559,7 @@ impl GameData {
             siege_towers: std::collections::HashMap::new(),
             siege_schedule: std::collections::HashMap::new(),
             castle_restart_points: std::collections::HashMap::new(),
+            hall_restart_points: std::collections::HashMap::new(),
             clan_halls: std::collections::HashMap::new(),
             castle_siege_guards: castle_siege_guards::CastleSiegeGuards::empty(),
             residence_functions: residence_function_data::ResidenceFunctionData::default(),

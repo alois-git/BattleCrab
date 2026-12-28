@@ -8,9 +8,11 @@ use super::owner_clan_id_opt;
 use super::spawn_castle_doors;
 use super::spawn_siege_npcs;
 use super::update_player_siege_state_flags;
+use crate::data::castle_zone_data::CastleRespawnPoints;
 use crate::data::zone_data::ZoneKind;
 use crate::db::DbCommand;
 use crate::game_loop::clans::clan_of_or_zero;
+use crate::game_loop::hall_siege;
 use crate::game_loop::npc::npc_template;
 use crate::game_loop::space::position::{maybe_position, pos_of};
 use crate::model::components::space::{Position, RegionCell};
@@ -271,38 +273,54 @@ fn expel_non_defenders(world: &mut World, castle_id: i32) {
     }
 }
 
-/// `CCastle::OnStartInBattleField` of the official C4 server: nobody logs in on
-/// the field of a running castle siege. A defender appears inside the castle, and
-/// an attacker next to their clan's headquarters. Anyone else appears in a
-/// village, or at a chaotic restart point when they have karma. Peace zones and
-/// game masters are left alone.
+/// `User::AdjustStartPoint` of the official C4 server: a character who logs in on
+/// the field of a running siege appears somewhere else. Game masters are left
+/// alone.
 ///
 /// This runs before the client is told where the character stands, so the player
 /// sees no teleport.
 pub(crate) fn move_off_battlefield_at_login(world: &World, character: &mut PlayerData) {
-    let Position { x, y, z, .. } = character.position;
-    let Some(castle_id) = super::active_siege_castle_at(world, x, y, z) else {
-        return;
-    };
-    let is_in_peace_zone = world
-        .data
-        .zone_data
-        .zones_at(x, y, z)
-        .any(|zone| zone.kind == ZoneKind::Peace);
-    if is_in_peace_zone || character.player.is_gm(&world.data) {
+    if character.player.is_gm(&world.data) {
         return;
     }
+    let Position { x, y, z, .. } = character.position;
     let clan_id = character.player.clan_id;
     let has_karma = character.player.karma > 0;
-    let destination = point_inside_castle(world, castle_id, clan_id)
-        .or_else(|| point_near_headquarters(world, castle_id, clan_id))
-        .or_else(|| village_restart_point(world, castle_id, has_karma));
+    let destination = if let Some(castle_id) = super::active_siege_castle_at(world, x, y, z) {
+        let is_in_peace_zone = world
+            .data
+            .zone_data
+            .zones_at(x, y, z)
+            .any(|zone| zone.kind == ZoneKind::Peace);
+        if is_in_peace_zone {
+            return;
+        }
+        castle_login_point(world, castle_id, clan_id, has_karma)
+    } else if let Some(hall_id) = hall_siege::active_hall_at(world, x, y, z) {
+        hall_siege::login_point(world, hall_id, clan_id, has_karma)
+    } else {
+        return;
+    };
     if let Some((x, y, z)) = destination {
         character.position.x = x;
         character.position.y = y;
         character.position.z = world.geo.get_height(x, y, z);
         character.region = RegionCell(region_of(x, y));
     }
+}
+
+/// `CCastle::OnStartInBattleField`: a defender appears inside the castle, and an
+/// attacker next to their clan's headquarters. Anyone else appears in a village,
+/// or at a chaotic restart point when they have karma.
+fn castle_login_point(
+    world: &World,
+    castle_id: i32,
+    clan_id: i32,
+    has_karma: bool,
+) -> Option<(i32, i32, i32)> {
+    point_inside_castle(world, castle_id, clan_id)
+        .or_else(|| point_near_headquarters(world, castle_id, clan_id))
+        .or_else(|| village_restart_point(world, castle_id, has_karma))
 }
 
 /// One of the castle's own restart points, for a clan that defends it.
@@ -320,8 +338,6 @@ fn random_point(world: &World, points: &[(i32, i32, i32)]) -> Option<(i32, i32, 
     Some(points[world.roll(points.len() as i32) as usize])
 }
 
-/// A random spot around the headquarters of an attacking clan: 50 to 140 units
-/// away on x, and 50 to 110 on y (`CBattleCamp::GetTeleportPos`).
 fn point_near_headquarters(
     world: &World,
     castle_id: i32,
@@ -331,7 +347,13 @@ fn point_near_headquarters(
     if !siege.is_attacker(clan_id) {
         return None;
     }
-    let (x, y, z) = pos_of(world, siege.flag_of(clan_id)?)?;
+    point_near_flag(world, siege.flag_of(clan_id)?)
+}
+
+/// A random spot around a clan's headquarters: 50 to 140 units away on x, and 50
+/// to 110 on y (`CBattleCamp::GetTeleportPos`).
+pub(crate) fn point_near_flag(world: &World, flag_oid: i32) -> Option<(i32, i32, i32)> {
+    let (x, y, z) = pos_of(world, flag_oid)?;
     let distance_x = 50 + 10 * world.roll(10);
     let distance_y = 50 + 10 * world.roll(7);
     let to_x = if world.roll(2) == 0 {
@@ -355,6 +377,14 @@ fn village_restart_point(
     has_karma: bool,
 ) -> Option<(i32, i32, i32)> {
     let restart_points = world.data.castle_restart_points.get(&castle_id)?;
+    random_village_point(world, restart_points, has_karma)
+}
+
+pub(crate) fn random_village_point(
+    world: &World,
+    restart_points: &CastleRespawnPoints,
+    has_karma: bool,
+) -> Option<(i32, i32, i32)> {
     let candidates = if has_karma {
         &restart_points.chaotic
     } else {

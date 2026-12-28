@@ -840,3 +840,65 @@ fn a_siege_golem_attacks_a_clan_hall_flag() {
         "anything else is still refused"
     );
 }
+
+/// The official C4 server moves whoever logs in on the battlefield of a hall:
+/// attackers to their headquarters, others to a village.
+#[test]
+fn logging_in_on_a_hall_battlefield_moves_the_player() {
+    let mut halls = Halls::new();
+    halls.world.data.hall_restart_points =
+        crate::data::castle_zone_data::load_hall_restart_points(crate::data::DIST_GAME);
+    let restart_points = halls.world.data.hall_restart_points[&DEVASTATED_CASTLE].clone();
+    let has_point = |points: &[(i32, i32, i32)], (x, y): (i32, i32)| {
+        points.iter().any(|&point| (point.0, point.1) == (x, y))
+    };
+    let (field_x, field_y, _) = IN_DEVASTATED_CASTLE;
+    halls.join(ATTACKER_LEADER, DEVASTATED_CASTLE, true);
+
+    let before = login_position(&mut halls.world, 0, 0, IN_DEVASTATED_CASTLE);
+    assert_eq!(before, (field_x, field_y), "no siege yet");
+
+    hall_siege::start_siege(&mut halls.world, DEVASTATED_CASTLE);
+    let bystander = login_position(&mut halls.world, 0, 0, IN_DEVASTATED_CASTLE);
+    assert!(has_point(&restart_points.other, bystander));
+    let outlaw = login_position(&mut halls.world, 0, 100, IN_DEVASTATED_CASTLE);
+    assert!(has_point(&restart_points.chaotic, outlaw));
+    let without_camp = login_position(&mut halls.world, ATTACKER_CLAN, 0, IN_DEVASTATED_CASTLE);
+    assert!(has_point(&restart_points.other, without_camp));
+
+    let headquarters = NPC_OID + 40;
+    let (x, y, z) = DEVASTATED_CASTLE_HQ;
+    add_test_npc(&mut halls.world, headquarters, 35062, "Npc", 5, x, y, z);
+    halls
+        .world
+        .hall_sieges
+        .get_mut(&DEVASTATED_CASTLE)
+        .unwrap()
+        .flags
+        .insert(ATTACKER_CLAN, vec![headquarters]);
+    let camped = login_position(&mut halls.world, ATTACKER_CLAN, 0, IN_DEVASTATED_CASTLE);
+    assert!((camped.0 - x).abs() <= 140 && (camped.1 - y).abs() <= 110);
+    let bystander = login_position(&mut halls.world, 0, 0, IN_DEVASTATED_CASTLE);
+    assert!(has_point(&restart_points.other, bystander));
+}
+
+/// Fortress of Resistance has no login rule on the official C4 server. In a flag
+/// war, even the clans that fight are moved to a village.
+#[test]
+fn the_hall_login_rule_depends_on_the_kind_of_siege() {
+    use crate::model::hall_siege::{BANDIT_STRONGHOLD, BEAST_FARM, HallSiege};
+    let mut halls = Halls::new();
+    halls.world.data.hall_restart_points =
+        crate::data::castle_zone_data::load_hall_restart_points(crate::data::DIST_GAME);
+    for hall_id in [BANDIT_STRONGHOLD, BEAST_FARM] {
+        let mut siege = HallSiege::new(hall_id);
+        siege.attackers.insert(ATTACKER_CLAN);
+        siege.flags.insert(ATTACKER_CLAN, vec![ATTACKER_LEADER]);
+        halls.world.hall_sieges.insert(hall_id, siege);
+        let villages = &halls.world.data.hall_restart_points[&hall_id].other;
+        let point = hall_siege::login_point(&halls.world, hall_id, ATTACKER_CLAN, false);
+        assert!(villages.contains(&point.unwrap()), "hall {hall_id}");
+    }
+    let point = hall_siege::login_point(&halls.world, FORTRESS_OF_RESISTANCE, 0, false);
+    assert_eq!(point, None);
+}

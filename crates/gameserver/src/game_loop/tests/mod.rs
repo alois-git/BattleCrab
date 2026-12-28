@@ -919,6 +919,7 @@ async fn character_create_inserts_into_real_schema() {
         siege_towers: std::collections::HashMap::new(),
         siege_schedule: std::collections::HashMap::new(),
         castle_restart_points: std::collections::HashMap::new(),
+        hall_restart_points: std::collections::HashMap::new(),
         clan_halls: std::collections::HashMap::new(),
         castle_siege_guards: crate::data::castle_siege_guards::CastleSiegeGuards::empty(),
         merchant_prices: Default::default(),
@@ -3328,4 +3329,29 @@ fn day_night_test_template(day_npc: i32, night_npc: i32) -> SpawnTemplate {
             },
         ],
     }
+}
+
+/// Logs a character in at `(x, y)` and returns where it appears. The position
+/// comes from the character select, before the client loads the map.
+fn login_position(world: &mut World, clan_id: i32, karma: i32, (x, y, z): (i32, i32, i32)) -> (i32, i32) {
+    const CLIENT: u32 = 77;
+    let mut character = dummy_char(9100, "Late");
+    (character.x, character.y, character.z) = (x, y, z);
+    character.clan_id = clan_id;
+    character.karma = karma;
+    let (out_tx, _out_rx) = tokio::sync::mpsc::unbounded_channel();
+    let session = lobby_session(CLIENT, out_tx, "late", vec![character]);
+    world
+        .clients
+        .insert(CLIENT, ClientSession::InLobby(session));
+    let mut first_slot = PacketWriter::new();
+    first_slot.write_i32(0);
+    handle_character_select(world, CLIENT, &first_slot.into_bytes());
+    let Some(ClientSession::Entering(session)) = world.clients.remove(&CLIENT) else {
+        panic!("the character was not selected");
+    };
+    let bundle = session.player();
+    let (x, y) = (bundle.position.x, bundle.position.y);
+    assert_eq!(bundle.region.0, crate::world::region_of(x, y));
+    (x, y)
 }

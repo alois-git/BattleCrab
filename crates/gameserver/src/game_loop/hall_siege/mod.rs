@@ -34,7 +34,7 @@ use crate::model::Player;
 use crate::model::components::space::Position;
 use crate::model::door::Door;
 use crate::model::hall_siege::{
-    HallGuardSpawn, HallSiege, HallSiegeStatus, HallSiegeStep, parse_schedule,
+    DEVASTATED_CASTLE, FORTRESS_OF_RESISTANCE, FORTRESS_OF_THE_DEAD, HallGuardSpawn, HallSiege, HallSiegeStatus, HallSiegeStep, parse_schedule,
 };
 use crate::network::server_packets::{self, sm_ids};
 use crate::scheduler::ScheduledTask;
@@ -806,6 +806,43 @@ pub(crate) fn on_enter_world(world: &mut World, player_oid: i32) {
             p.siege_side = hall_id;
         }
     }
+}
+
+/// Where a character appears who logs in on the hall's running battlefield, as on
+/// the official C4 server. `None` leaves the character in place.
+///
+/// At Devastated Castle and Fortress of the Dead, an attacker appears next to
+/// their clan's headquarters (`CSiegeAgit::OnStartInBattleField`). Anyone else,
+/// and everyone in a flag war, appears in a village or at a chaotic restart point
+/// (`CTeamBattleAgit::OnStartInBattleField`). Fortress of Resistance has no such
+/// rule.
+pub(crate) fn login_point(
+    world: &World,
+    hall_id: i32,
+    clan_id: i32,
+    has_karma: bool,
+) -> Option<(i32, i32, i32)> {
+    if hall_id == FORTRESS_OF_RESISTANCE {
+        return None;
+    }
+    headquarters_of(world, hall_id, clan_id)
+        .and_then(|flag_oid| crate::game_loop::siege::point_near_flag(world, flag_oid))
+        .or_else(|| {
+            let restart_points = world.data.hall_restart_points.get(&hall_id)?;
+            crate::game_loop::siege::random_village_point(world, restart_points, has_karma)
+        })
+}
+
+/// The flags of a flag war mark the posts of the clans, so they do not count.
+fn headquarters_of(world: &World, hall_id: i32, clan_id: i32) -> Option<i32> {
+    if !matches!(hall_id, DEVASTATED_CASTLE | FORTRESS_OF_THE_DEAD) {
+        return None;
+    }
+    let siege = world.hall_sieges.get(&hall_id)?;
+    if !siege.is_attacker(clan_id) {
+        return None;
+    }
+    siege.flags.get(&clan_id)?.first().copied()
 }
 
 /// CT_0 `ClanTable.destroyClan`: a clan that owns no hall leaves every

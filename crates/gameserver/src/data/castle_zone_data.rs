@@ -12,6 +12,7 @@ use crate::data::xml::{attr_i32, attr_str};
 use quick_xml::events::Event;
 
 const CASTLE_HALL_FILE: &str = "data/zones/castle_hall.xml";
+const CLAN_HALL_FILE: &str = "data/zones/clan_hall.xml";
 
 /// One castle residence zone's four respawn lists (Java `ZoneRespawn`).
 ///
@@ -52,14 +53,23 @@ impl CastleRespawnPoints {
 /// The `<spawn>` restart points per castle id, split by `type` exactly as
 /// Java's `ZoneRespawn.parseLoc` splits them.
 pub fn load_castle_restart_points(file_path: &str) -> HashMap<i32, CastleRespawnPoints> {
-    let Ok(content) = std::fs::read_to_string(format!("{file_path}{CASTLE_HALL_FILE}")) else {
+    load_restart_points(&format!("{file_path}{CASTLE_HALL_FILE}"), "castleId")
+}
+
+/// The same lists for the clan halls.
+pub fn load_hall_restart_points(file_path: &str) -> HashMap<i32, CastleRespawnPoints> {
+    load_restart_points(&format!("{file_path}{CLAN_HALL_FILE}"), "clanHallId")
+}
+
+fn load_restart_points(zone_file: &str, id_stat: &str) -> HashMap<i32, CastleRespawnPoints> {
+    let Ok(content) = std::fs::read_to_string(zone_file) else {
         return HashMap::new();
     };
     let mut out: HashMap<i32, CastleRespawnPoints> = HashMap::new();
 
-    // `castleId` and the `<spawn>` list both sit under the open `<zone>`, so we
+    // The id and the `<spawn>` list both sit under the open `<zone>`, so we
     // accumulate the spawns and only commit them once the id is known.
-    let mut castle_id = 0i32;
+    let mut residence_id = 0i32;
     let mut pts = CastleRespawnPoints::default();
 
     for event in xml::events(&content) {
@@ -67,14 +77,14 @@ pub fn load_castle_restart_points(file_path: &str) -> HashMap<i32, CastleRespawn
             Event::Start(e) | Event::Empty(e) => e,
             Event::End(e) => {
                 if e.name().as_ref() == "zone" {
-                    if castle_id > 0 {
-                        let slot = out.entry(castle_id).or_default();
+                    if residence_id > 0 {
+                        let slot = out.entry(residence_id).or_default();
                         slot.spawn.append(&mut pts.spawn);
                         slot.other.append(&mut pts.other);
                         slot.chaotic.append(&mut pts.chaotic);
                         slot.banish.append(&mut pts.banish);
                     }
-                    castle_id = 0;
+                    residence_id = 0;
                     pts = CastleRespawnPoints::default();
                 }
                 continue;
@@ -83,11 +93,11 @@ pub fn load_castle_restart_points(file_path: &str) -> HashMap<i32, CastleRespawn
         };
         match e.name().as_ref() {
             "zone" => {
-                castle_id = 0;
+                residence_id = 0;
                 pts = CastleRespawnPoints::default();
             }
-            "stat" if attr_str(&e, "name").as_deref() == Some("castleId") => {
-                castle_id = attr_i32(&e, "val").unwrap_or(0);
+            "stat" if attr_str(&e, "name").as_deref() == Some(id_stat) => {
+                residence_id = attr_i32(&e, "val").unwrap_or(0);
             }
             "spawn" => {
                 let x = attr_i32(&e, "X").or_else(|| attr_i32(&e, "x")).unwrap_or(0);

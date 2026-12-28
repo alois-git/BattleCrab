@@ -1125,8 +1125,7 @@ crash loses 10 seconds at most. The row is removed when the siege ends.
   `0x4a19d0`). A defender appears inside the castle, an attacker next to their
   clan's headquarters, and anyone else in a village, or at a chaotic point with
   karma. CT_0 leaves defenders where they are and sends every attacker to town.
-  Peace zones and game masters are left alone. C4 has a similar rule for some
-  clan halls (`0x793b90`, `0x7e54e0`), which is not ported.
+  Peace zones and game masters are left alone.
 
 ## Clan-hall sieges
 
@@ -1181,6 +1180,12 @@ Deliberate differences:
   resumes as a final round: the clans that lost the first round
   are deleted when it ends, so the winner has no opponent left and reaches the
   final round again.
+- **Logging in on a hall's battlefield — official C4 rule.** At Devastated Castle
+  and Fortress of the Dead, an attacker appears next to their clan's
+  headquarters, and anyone else in a village, or at a chaotic point with karma
+  (0x793b90). In a flag war, everyone appears in a village, the fighters
+  included (0x7e54e0). Fortress of Resistance has no such rule. CT_0 sends
+  everyone to town.
 - Hall guards use the generic aggro with CT_0's `Defender` rule, not
   CT_0's 3-second `checkGuardsAggro` task.
 - The boss halls' attacker list is saved on every change (CT_0 at the end
