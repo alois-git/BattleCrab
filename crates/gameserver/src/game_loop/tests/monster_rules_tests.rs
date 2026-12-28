@@ -201,16 +201,18 @@ fn an_aggressive_monster_attacks_a_summon_and_then_its_master() {
 #[test]
 fn an_archer_backs_off_two_seconds_after_a_hit_from_close_by() {
     let mut field = field(50);
+    field.add_player(OTHER_PLAYER, 900);
     let archer = field.spawn(SKELETON_BOWMAN, 0);
     field.hit(archer, PLAYER, 10.0);
     field.run(15);
     assert_eq!(field.distance(archer, PLAYER), 50.0);
-    field.run(SECOND);
+    field.run(7);
     assert_eq!(field.intention(archer), NpcIntention::MoveTo);
-    field.hit(archer, PLAYER, 10.0);
+    field.hit(archer, OTHER_PLAYER, 1.0);
     field.run(5 * SECOND);
-    assert!(
-        field.distance(archer, PLAYER) > 300.0,
+    assert_eq!(
+        field.distance(archer, PLAYER),
+        170.0,
         "a hit does not stop the walk"
     );
     assert_eq!(

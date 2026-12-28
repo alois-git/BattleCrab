@@ -1434,7 +1434,8 @@ rules.
 - **Summons** are attacked on sight like their masters. A monster that kills a
   summon gets 500 hate for its master.
 - **Archers** back off two seconds after each hit from closer than 100, and
-  shoot from 1100. CT_0 has a random step back and 850.
+  shoot from 1100. The step of 120 units is that of aCis; the length in C4 is
+  not known. CT_0 has a random step back and 850.
 - **Escorts follow** within 200 of the leader and take over its walk or run. One
   that is lost for two minutes is teleported to it. In C4 the limit is the
   territory; here it is 1000 units.

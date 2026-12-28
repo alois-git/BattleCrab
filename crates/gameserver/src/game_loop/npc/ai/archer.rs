@@ -19,7 +19,8 @@ use crate::world::World;
 pub(super) const BOW_RANGE: f64 = 1100.0;
 const TOO_CLOSE: f64 = 100.0;
 const RETREAT_DELAY_TICKS: u64 = 2 * TICKS_PER_SECOND;
-const RETREAT_PER_AXIS: i32 = 300;
+/// `FLEE_STEP` of aCis. The scripts of C4 only say that the archer flees.
+const RETREAT_STEP: f64 = 120.0;
 
 pub(super) fn is_ordinary_archer(world: &World, npc_oid: i32) -> bool {
     ai_type_of(world, npc_oid) == AiType::Archer && is_ordinary_monster(world, npc_oid)
@@ -61,16 +62,22 @@ pub(crate) fn handle_retreat(world: &mut World, npc_oid: i32, attacker: i32) {
     else {
         return;
     };
-    let away = |own: i32, other: i32| {
-        if other < own {
-            own + RETREAT_PER_AXIS
-        } else {
-            own - RETREAT_PER_AXIS
-        }
+    let (away_x, away_y) = (f64::from(x - attacker_x), f64::from(y - attacker_y));
+    let distance = away_x.hypot(away_y);
+    let (direction_x, direction_y) = if distance > 0.0 {
+        (away_x / distance, away_y / distance)
+    } else {
+        (1.0, 0.0)
     };
-    let (to_x, to_y) = (away(x, attacker_x), away(y, attacker_y));
-    let to_z = z + 30;
-    if !world.geo.can_move_to_target(x, y, z, to_x, to_y, to_z) {
+    let (to_x, to_y, to_z) = world.geo.get_valid_location(
+        x,
+        y,
+        z,
+        x + (direction_x * RETREAT_STEP) as i32,
+        y + (direction_y * RETREAT_STEP) as i32,
+        z,
+    );
+    if (to_x, to_y) == (x, y) {
         return;
     }
     set_running(world, npc_oid);
