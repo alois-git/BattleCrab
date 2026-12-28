@@ -728,6 +728,44 @@ fn an_escort_member_without_a_respawn_time_stays_dead() {
     assert_eq!(live_pack(&field.world, leader).len(), 1);
 }
 
+#[test]
+fn a_wizard_forgets_a_distant_enemy_within_ten_seconds() {
+    for (npc_id, distance, is_kept) in [
+        (LIREIN_ELDER, 900, true),
+        (LIREIN_ELDER, 1200, false),
+        (OL_MAHUM_DESERTER, 1200, true),
+    ] {
+        let mut field = field(1900);
+        let monster = field.spawn(npc_id, 1800);
+        add_test_root(&mut field.world, monster);
+        field.hit(monster, PLAYER, 1000.0);
+        field.run(2 * SECOND);
+        field.move_to(monster, 1900 - distance, 0);
+        field.run(11 * SECOND);
+        let is_hated = field.hate(monster, PLAYER) > 1000.0;
+        assert_eq!(is_hated, is_kept, "{npc_id} from {distance}");
+    }
+}
+
+#[test]
+fn a_silenced_wizard_fights_hand_to_hand_until_it_can_cast_again() {
+    let mut field = field(500);
+    let wizard = field.spawn(LIREIN_ELDER, 0);
+    give_flag_buff(
+        &mut field.world,
+        wizard,
+        1,
+        model::skill::effect_flag::MUTED,
+    );
+    field.hit(wizard, PLAYER, 10.0);
+    assert!(field.casts_within(wizard, 15 * SECOND).is_empty());
+    assert!(field.distance(wizard, PLAYER) < 100.0);
+
+    let buffs = field.world.objects.get_component_mut::<Buffs>(&wizard);
+    buffs.unwrap().0.clear();
+    assert!(!field.casts_within(wizard, 5 * SECOND).is_empty());
+}
+
 /// The minions of raid bosses keep the rules of reviews 4 and 5.
 #[test]
 fn a_raid_minion_does_not_follow_the_rules_of_ordinary_monsters() {

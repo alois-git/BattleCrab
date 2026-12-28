@@ -50,6 +50,7 @@ pub struct MonsterMemory {
     /// Until then a fresh monster does not pick targets by sight.
     pub calm_until_tick: Option<u64>,
     pub next_hate_decay_tick: u64,
+    pub next_far_enemy_check_tick: u64,
     /// Since when it has been outside its territory, or an idle minion has been
     /// away from its leader.
     pub away_since_tick: Option<u64>,

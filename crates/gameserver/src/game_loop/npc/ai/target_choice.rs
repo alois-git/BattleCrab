@@ -11,7 +11,7 @@ use crate::game_loop::npc::walkers::WalkState;
 use crate::game_loop::npc::{self, npc_template};
 use crate::game_loop::space::position::{maybe_position, pos_of};
 use crate::game_loop::time::TICKS_PER_SECOND;
-use crate::geo::distance::within_2d;
+use crate::geo::distance::{within_2d, within_3d};
 use crate::model::npc::{AggroList, MonsterMemory, Npc, NpcAi};
 use crate::world::World;
 
@@ -22,6 +22,8 @@ const HATE_DECAY: f64 = 6.6;
 const HATE_DECAY_PERIOD_TICKS: u64 = 5 * TICKS_PER_SECOND;
 
 const MAX_CHASE_DISTANCE: f64 = 2000.0;
+const WIZARD_MEMORY_RANGE: f64 = 1000.0;
+const WIZARD_FAR_ENEMY_CHECK_TICKS: u64 = 10 * TICKS_PER_SECOND;
 const MAX_CHASE_HEIGHT: i32 = 500;
 /// Many spawn lines are single points. This radius stands in for the territory
 /// that C4 has around them.
@@ -115,6 +117,30 @@ pub(super) fn fade_hate(world: &mut World, npc_oid: i32) {
                 info.has_been_target = false;
             }
         }
+    }
+}
+
+/// Every ten seconds a wizard forgets everybody who is far away.
+pub(super) fn forget_far_enemies(world: &mut World, wizard: i32) {
+    let now = world.tick;
+    let Some(ai) = world.objects.get_component_mut::<NpcAi>(&wizard) else {
+        return;
+    };
+    if now < ai.memory.next_far_enemy_check_tick {
+        return;
+    }
+    ai.memory.next_far_enemy_check_tick = now + WIZARD_FAR_ENEMY_CHECK_TICKS;
+    let Some(aggro) = world.objects.get_component::<AggroList>(&wizard) else {
+        return;
+    };
+    let far_enemies: Vec<i32> = aggro
+        .0
+        .keys()
+        .copied()
+        .filter(|&enemy| !within_3d(world, wizard, enemy, WIZARD_MEMORY_RANGE))
+        .collect();
+    for enemy in far_enemies {
+        stop_hating(world, wizard, enemy);
     }
 }
 

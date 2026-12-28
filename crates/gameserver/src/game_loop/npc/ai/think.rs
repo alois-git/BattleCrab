@@ -25,7 +25,7 @@ use super::spells;
 use super::stop_npc;
 use super::summons_in_range_los;
 use super::target_choice::{
-    choose_target, fade_hate, follows_c4_target_rules, give_up_long_chase, is_in_territory,
+    choose_target, fade_hate, follows_c4_target_rules, forget_far_enemies, give_up_long_chase, is_in_territory,
 };
 use super::target_reconsider;
 use crate::data::npc_data::AiType;
@@ -659,6 +659,9 @@ pub(super) fn think_attack(world: &mut World, npc_oid: i32) {
 
     check_hate(world, npc_oid);
     let is_ordinary = is_ordinary_monster(world, npc_oid);
+    if is_ordinary && spells::is_wizard(world, npc_oid) {
+        forget_far_enemies(world, npc_oid);
+    }
     if is_ordinary && give_up_long_chase(world, npc_oid) {
         return;
     }
