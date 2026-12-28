@@ -1,4 +1,5 @@
 use super::do_revive;
+use super::progression::restore_lost_exp;
 use crate::game_loop::clans::clan_of;
 use crate::game_loop::helpers;
 use crate::game_loop::net::broadcast;
@@ -9,7 +10,6 @@ use crate::model::Player;
 use crate::model::components::combat::Intent;
 use crate::model::components::space::Movement;
 use crate::model::components::space::Position;
-use crate::model::components::stats::Vitals;
 use crate::network::client_packets as cp;
 use crate::network::server_packets;
 use crate::world::World;
@@ -30,16 +30,7 @@ pub(crate) fn handle_request_restart_point(world: &mut World, client_id: u32, bo
     let Some(object_id) = world.player_oid(client_id) else {
         return;
     };
-    let (px, py, pz, dead) = {
-        let Some(pos) = world.objects.get_component::<Position>(&object_id) else {
-            return;
-        };
-        let Some(vitals) = world.objects.get_component::<Vitals>(&object_id) else {
-            return;
-        };
-        (pos.x, pos.y, pos.z, vitals.dead)
-    };
-    if !dead {
+    if !helpers::is_dead(world, object_id) {
         return;
     }
     // Case 4, "fixed": a GM revives in place with all the lost exp back
@@ -65,7 +56,6 @@ pub(crate) fn handle_request_restart_point(world: &mut World, client_id: u32, bo
             return;
         }
     }
-    let race = helpers::player_race_or_human(world, object_id);
     let pick = if world.cfg.character.random_respawn_in_town {
         world.roll(64) as usize
     } else {
@@ -89,7 +79,7 @@ pub(crate) fn handle_request_restart_point(world: &mut World, client_id: u32, bo
     let Some((x, y, z)) = inner_spawn
         .or(clanhall_spawn)
         .or(siege_spawn)
-        .or_else(|| world.data.map_region.town_respawn(px, py, pz, race, pick))
+        .or_else(|| town_respawn_of(world, object_id, pick))
     else {
         return;
     };
@@ -265,31 +255,6 @@ fn restore_clanhall_exp(world: &mut World, player_oid: i32) {
     restore_lost_exp(world, player_oid, percent);
 }
 
-/// Give back `percent` of the exp lost on the last death and push the new total
-/// to the client — Java `Player.restoreExp(percent)`. A no-op when nothing was
-/// lost.
-///
-/// Shared by the clan-hall `EXP_RESTORE` function and the castle
-/// `FUNC_RESTORE_EXP` one, which differ only in where the percent comes from.
-fn restore_lost_exp(world: &mut World, player_oid: i32, percent: f64) {
-    let restored = {
-        let Some(p) = world.objects.get_component_mut::<Player>(&player_oid) else {
-            return;
-        };
-        if p.lost_exp_on_death <= 0 {
-            return;
-        }
-        let restored = ((p.lost_exp_on_death as f64 * percent) / 100.0).round() as i64;
-        p.exp += restored;
-        p.lost_exp_on_death = 0;
-        restored
-    };
-    if restored > 0 {
-        // Java's `addExp` pushes the new exp to the client immediately.
-        crate::game_loop::character::player_info::broadcast_user_info(world, player_oid);
-    }
-}
-
 /// Java `Player.restoreExp` off the castle's `FUNC_RESTORE_EXP` (the levels
 /// are the restore *percent*, 45 or 50 on this dist) — the castle twin of
 /// [`restore_clanhall_exp`].
@@ -399,6 +364,22 @@ pub(crate) fn teleport_to_object(world: &mut World, subject: i32, anchor: i32) -
     true
 }
 
+/// Where "to town" takes this player from where he stands: his race decides the
+/// town, and with karma he lands outside of it.
+fn town_respawn_of(world: &World, player_oid: i32, pick: usize) -> Option<(i32, i32, i32)> {
+    let pos = maybe_position(world, player_oid)?;
+    let race = helpers::player_race_or_human(world, player_oid);
+    let red_pk_count = world
+        .objects
+        .get_component::<Player>(&player_oid)
+        .filter(|p| p.karma > 0)
+        .map(|p| p.pk_kills);
+    world
+        .data
+        .map_region
+        .town_respawn(pos.x, pos.y, pos.z, race, red_pk_count, pick)
+}
+
 /// `MapRegionManager.getTeleToLocation(player, TeleportWhereType.TOWN)` plus the
 /// teleport — the whole "send them back to town" step: the respawn of the region
 /// they stand in, for their own race, `pick` choosing among that region's points
@@ -409,15 +390,7 @@ pub(crate) fn teleport_to_object(world: &mut World, subject: i32, anchor: i32) -
 ///
 /// [`MapRegion::town_respawn`]: crate::data::map_region::MapRegion::town_respawn
 pub(crate) fn teleport_to_town(world: &mut World, player_oid: i32, pick: usize) {
-    let Some(pos) = maybe_position(world, player_oid) else {
-        return;
-    };
-    let race = helpers::player_race_or_human(world, player_oid);
-    let Some((x, y, z)) = world
-        .data
-        .map_region
-        .town_respawn(pos.x, pos.y, pos.z, race, pick)
-    else {
+    let Some((x, y, z)) = town_respawn_of(world, player_oid, pick) else {
         return;
     };
     teleport_player(world, player_oid, x, y, z);

@@ -1,28 +1,13 @@
 //! `calcEffectLandRate` — whether a debuff sticks — plus the attribute
 //! bonus and the resurrect restore percent that feed the same clamps.
 
-/// `Formulas.calculateSkillResurrectRestorePercent` — the reviver's WIT scales
-/// how much of the lost XP their resurrection gives back.
-///
-/// ```java
-/// if (base == 0 || base == 100) return base;
-/// restore = base * WIT.calcBonus(caster);
-/// if ((restore - base) > 20.0) restore += 20.0;
-/// return min(max(restore, base), 90.0);
-/// ```
-///
-/// Note the quirk on the third line: a bonus that already exceeds +20 gets a
-/// *further* flat +20, so high-WIT revivers jump rather than scale smoothly.
-/// Ported as written.
+/// The share of the lost exp a resurrection gives back: the WIT bonus of the
+/// caster scales the power of the skill, by at most 20 points (C4).
 pub fn calc_resurrect_restore_percent(base: f64, wit_bonus: f64) -> f64 {
     if base == 0.0 || base == 100.0 {
         return base;
     }
-    let mut restore = base * wit_bonus;
-    if (restore - base) > 20.0 {
-        restore += 20.0;
-    }
-    restore.max(base).min(90.0)
+    (base * wit_bonus).min(base + 20.0).min(100.0)
 }
 
 /// `Player.ini`'s `MinAbnormalStateSuccessRate` and

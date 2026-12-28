@@ -37,40 +37,15 @@ fn is_dead(world: &World, oid: i32) -> bool {
 // The restore-percent formula
 // ---------------------------------------------------------------------------
 
-/// `calculateSkillResurrectRestorePercent`. The quirk worth pinning is the
-/// **extra flat +20** once the WIT bonus has already added more than 20 — high
-/// WIT jumps rather than scaling smoothly.
+/// On C4 the WIT of the caster adds at most 20 points.
 #[test]
-fn restore_percent_matches_javas_formula_including_the_plus_twenty_jump() {
-    // 0 and 100 short-circuit before any scaling.
-    assert_eq!(
-        crate::model::formulas::land_rate::calc_resurrect_restore_percent(0.0, 5.0),
-        0.0
-    );
-    assert_eq!(
-        crate::model::formulas::land_rate::calc_resurrect_restore_percent(100.0, 5.0),
-        100.0
-    );
-    // A modest bonus scales: 40 * 1.2 = 48, and 48 - 40 = 8 ≤ 20, no jump.
-    assert!(
-        (crate::model::formulas::land_rate::calc_resurrect_restore_percent(40.0, 1.2) - 48.0).abs()
-            < 1e-9
-    );
-    // A big one jumps: 40 * 1.6 = 64; 64 - 40 = 24 > 20, so +20 → 84.
-    assert!(
-        (crate::model::formulas::land_rate::calc_resurrect_restore_percent(40.0, 1.6) - 84.0).abs()
-            < 1e-9
-    );
-    // Clamped at 90 …
-    assert_eq!(
-        crate::model::formulas::land_rate::calc_resurrect_restore_percent(80.0, 2.0),
-        90.0
-    );
-    // … and never below the declared base.
-    assert_eq!(
-        crate::model::formulas::land_rate::calc_resurrect_restore_percent(50.0, 0.5),
-        50.0
-    );
+fn wit_adds_at_most_twenty_points_to_the_exp_given_back() {
+    use crate::model::formulas::land_rate::calc_resurrect_restore_percent as percent;
+    assert_eq!(percent(0.0, 5.0), 0.0);
+    assert_eq!(percent(100.0, 5.0), 100.0);
+    assert!((percent(40.0, 1.2) - 48.0).abs() < 1e-9);
+    assert_eq!(percent(50.0, 1.63), 70.0);
+    assert_eq!(percent(90.0, 2.0), 100.0);
 }
 
 // ---------------------------------------------------------------------------
@@ -99,32 +74,24 @@ fn a_proposal_does_not_revive_by_itself() {
     );
 }
 
-/// A second proposal while one is outstanding is refused — what stops two
-/// clerics from racing.
+/// A better offer replaces the one that waits; a lower one is refused.
 #[test]
-fn a_second_proposal_is_refused_while_one_is_pending() {
+fn a_second_offer_counts_only_when_it_gives_back_as_much() {
     let (mut world, _db, _l) = cast_test_world();
     let _r = ingame_caster(&mut world, CID, REVIVER, 0, 0);
     let _c = ingame_caster(&mut world, TCID, CORPSE, 40, 0);
     kill(&mut world, CORPSE, 10_000);
+    let hp_offered = |world: &World| {
+        let corpse = world.objects.get_component::<Player>(&CORPSE).unwrap();
+        corpse.revive_request.unwrap().hp_percent
+    };
 
-    revive_request(&mut world, REVIVER, CORPSE, 40, 70, 70, 0, 1016);
-    let first = world
-        .objects
-        .get_component::<Player>(&CORPSE)
-        .unwrap()
-        .revive_request;
-    revive_request(&mut world, REVIVER, CORPSE, 90, 10, 10, 0, 1016);
-    let second = world
-        .objects
-        .get_component::<Player>(&CORPSE)
-        .unwrap()
-        .revive_request;
+    revive_request(&mut world, REVIVER, CORPSE, 40, 10, 10, 0, 1016);
+    revive_request(&mut world, REVIVER, CORPSE, 90, 20, 20, 0, 1016);
+    assert_eq!(hp_offered(&world), 20, "the better offer counts");
 
-    assert_eq!(
-        first, second,
-        "the pending proposal is untouched by the second attempt"
-    );
+    revive_request(&mut world, REVIVER, CORPSE, 40, 30, 30, 0, 1016);
+    assert_eq!(hp_offered(&world), 20, "the lower one is refused");
 }
 
 /// A living player is never proposed to.

@@ -553,27 +553,6 @@ mod java {
         }
     }
 
-    /// `Formulas.calculateSkillResurrectRestorePercent`:
-    ///
-    /// ```java
-    /// if ((baseRestorePercent == 0) || (baseRestorePercent == 100)) return baseRestorePercent;
-    /// double restorePercent = baseRestorePercent * BaseStat.WIT.calcBonus(caster);
-    /// if ((restorePercent - baseRestorePercent) > 20.0) restorePercent += 20.0;
-    /// restorePercent = Math.max(restorePercent, baseRestorePercent);
-    /// restorePercent = Math.min(restorePercent, 90.0);
-    /// ```
-    pub fn resurrect_restore(base: f64, wit_bonus: f64) -> f64 {
-        if base == 0.0 || base == 100.0 {
-            return base;
-        }
-        let mut restore = base * wit_bonus;
-        if (restore - base) > 20.0 {
-            restore += 20.0;
-        }
-        restore = restore.max(base);
-        restore.min(90.0)
-    }
-
     /// `Formulas.calcAtkSpd`:
     ///
     /// ```java
@@ -1458,20 +1437,12 @@ fn atk_break_matches_java_across_the_grid() {
 }
 
 #[test]
-fn attribute_and_resurrect_bonuses_match_java_across_the_band() {
+fn attribute_bonuses_match_java_across_the_band() {
     for attack in (-50..=400).step_by(7) {
         for defence in (-50..=400).step_by(11) {
             assert!(same(
                 formulas::land_rate::calc_attribute_bonus(attack as f64, defence as f64),
                 java::attribute_bonus(attack, defence)
-            ));
-        }
-    }
-    for &base in &[0.0, 10.0, 20.0, 40.0, 70.0, 100.0] {
-        for &wit in &[0.7, 1.0, 1.2, 1.6, 2.5] {
-            assert!(same(
-                formulas::land_rate::calc_resurrect_restore_percent(base, wit),
-                java::resurrect_restore(base, wit)
             ));
         }
     }

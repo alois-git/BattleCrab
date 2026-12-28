@@ -279,6 +279,41 @@ pub(crate) fn remove_exp_and_sp(world: &mut World, player_oid: i32, exp: i64, sp
     apply_level_change(world, player_oid, old_level, new_level);
 }
 
+/// Give back `percent` of the exp lost on the last death (Java
+/// `Player.restoreExp`), with the level it carries. A resurrection, the clan
+/// hall and the castle all end here. HP, MP and CP stay as they are.
+pub(crate) fn restore_lost_exp(world: &mut World, player_oid: i32, percent: f64) {
+    let max_level = world.data.experience.max_level as i32;
+    let Some(p) = world.objects.get_component_mut::<Player>(&player_oid) else {
+        return;
+    };
+    let restored = (p.lost_exp_on_death as f64 * percent / 100.0).round() as i64;
+    p.lost_exp_on_death = 0;
+    if restored <= 0 {
+        return;
+    }
+    p.exp += restored;
+    let (old_level, new_exp) = (p.level, p.exp);
+    let Some((vitals, pvitals)) = helpers::vitals_pair(world, player_oid) else {
+        return;
+    };
+    let new_level = level_for_exp(world, new_exp, max_level).max(old_level);
+    apply_level_change(world, player_oid, old_level, new_level);
+    // A level gained back refills nothing.
+    if let Some((mut v, mut pv)) = world
+        .objects
+        .get_many_mut::<(&mut components::stats::Vitals, &mut components::stats::PlayerVitals)>(
+            &player_oid,
+        )
+    {
+        v.cur_hp = vitals.cur_hp;
+        v.cur_mp = vitals.cur_mp;
+        pv.cur_cp = pvitals.cur_cp;
+    }
+    crate::game_loop::skills::effects::broadcast_vitals(world, player_oid);
+    crate::game_loop::character::player_info::broadcast_user_info(world, player_oid);
+}
+
 /// Land an exp change: relevel if the threshold moved, otherwise just refresh
 /// the exp bar (Java `player.updateUserInfo()`).
 ///

@@ -60,15 +60,19 @@ fn fights_for_dusk(world: &World, player_oid: i32) -> bool {
 
 const CONTROL_TOWERS_NEEDED_TO_RESURRECT: i32 = 2;
 
+/// The HP a resurrection gives when its skill names no share (C4).
+const RESURRECTION_HP_PERCENT: i32 = 70;
+
 /// Java `2393` — "Blessed Scroll of Resurrection (Battleground)".
 const BATTLEGROUND_RESURRECTION_SKILL_ID: i32 = 2393;
 
 /// `Player.reviveRequest` — propose a resurrection to a dead player.
 ///
 /// Nothing is restored here: the corpse gets a `ConfirmDlg` and decides.
-/// A second proposal while one is outstanding is refused with Java's
-/// "Resurrection has already been proposed" notice, which is what stops two
-/// clerics from racing.
+/// A second offer replaces the first one when it gives back at least as much
+/// exp (C4). A lower one is refused with "Resurrection has already been
+/// proposed", and so is an offer for the pet while one for its owner waits, or
+/// the other way round.
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn revive_request(
     world: &mut World,
@@ -124,14 +128,7 @@ pub(crate) fn revive_request(
     {
         return;
     }
-    if target.revive_request.is_some() {
-        helpers::send_sm_bare_to_player(
-            world,
-            reviver_oid,
-            sm_ids::RESURRECTION_HAS_ALREADY_BEEN_PROPOSED,
-        );
-        return;
-    }
+    let pending_offer = target.revive_request;
     // `calculateSkillResurrectRestorePercent(power, reviver)`.
     let wit_bonus = world
         .objects
@@ -145,6 +142,19 @@ pub(crate) fn revive_request(
         .unwrap_or(1.0);
     let restore_percent =
         crate::model::formulas::land_rate::calc_resurrect_restore_percent(power as f64, wit_bonus);
+    if pending_offer.is_some_and(|p| p.is_pet != is_pet || p.restore_percent > restore_percent) {
+        helpers::send_sm_bare_to_player(
+            world,
+            reviver_oid,
+            sm_ids::RESURRECTION_HAS_ALREADY_BEEN_PROPOSED,
+        );
+        return;
+    }
+    let hp_percent = if hp_percent > 0 {
+        hp_percent
+    } else {
+        RESURRECTION_HP_PERCENT
+    };
 
     let lost = if is_pet {
         // A pet's restorable exp is the gap the death penalty opened.
@@ -285,9 +295,11 @@ pub(crate) fn do_revive_with(
     cp_percent: i32,
     restore_percent: f64,
 ) {
+    // The exp comes first: a level gained back raises the maximum HP.
+    super::progression::restore_lost_exp(world, player_oid, restore_percent);
     do_revive(world, player_oid);
     {
-        let Some((mut p, mut vitals, mut pvitals)) = revive_target(world, player_oid) else {
+        let Some((_, mut vitals, mut pvitals)) = revive_target(world, player_oid) else {
             return;
         };
         // The skill's percentages override `do_revive`'s config defaults.
@@ -298,9 +310,6 @@ pub(crate) fn do_revive_with(
             mp_percent as f64,
             cp_percent as f64,
         );
-        let restored = ((p.lost_exp_on_death as f64 * restore_percent) / 100.0).round() as i64;
-        p.exp += restored;
-        p.lost_exp_on_death = 0;
     }
     crate::game_loop::character::player_info::broadcast_user_info(world, player_oid);
 }
@@ -320,6 +329,7 @@ pub(crate) fn do_revive(world: &mut World, player_oid: i32) {
         };
         vitals.dead = false;
         p.pending_revive = false;
+        p.revive_request = None;
         restore_pools(&mut vitals, &mut pvitals, hp, mp, cp);
     }
     broadcast::broadcast_including_self(world, player_oid, &server_packets::revive(player_oid));

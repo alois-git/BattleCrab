@@ -2301,6 +2301,7 @@ fn with_town_at(world: &mut World, loc_id: i32, respawn: (i32, i32, i32)) {
             loc_id,
             bbs: 0,
             respawn_points: vec![respawn],
+            chaotic_points: Vec::new(),
             tiles: vec![(20, 18)], // the tile containing (0,0)
         }]);
 }
