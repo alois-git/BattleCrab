@@ -664,6 +664,8 @@ const MAKER: i32 = 3001;
 const CUSTOMER: i32 = 3002;
 const MAKER_CLIENT: u32 = 1;
 const CUSTOMER_CLIENT: u32 = 2;
+/// `FloodProtectorManufactureInterval` is 3 ticks between two crafts.
+const FLOOD_PROTECTION_TICKS: u64 = 4;
 
 fn craft_packet(opcode: u8, values: &[i32]) -> Vec<u8> {
     let mut w = PacketWriter::new();
@@ -712,6 +714,11 @@ fn maker_and_customer() -> (
     (world, maker_rx, customer_rx)
 }
 
+fn refill_maker_mp(world: &mut World) {
+    let vitals = world.objects.get_component_mut::<Vitals>(&MAKER).unwrap();
+    vitals.cur_mp = f64::from(vitals.max_mp);
+}
+
 fn see_the_price_list(world: &mut World) {
     world
         .objects
@@ -721,6 +728,65 @@ fn see_the_price_list(world: &mut World) {
         CUSTOMER_CLIENT,
         vec![cop::REQUEST_RECIPE_SHOP_MANAGE_PREV],
     );
+}
+
+/// C4 `User::RecipeStoreBuy` (message 1404). The third number of the packet is
+/// ignored, because the Interlude client may not send the price there.
+#[test]
+fn a_workshop_price_changed_after_the_customer_saw_it_is_refused() {
+    for changed_price in [3000, 500] {
+        let (mut world, _maker_rx, mut customer_rx) = maker_and_customer();
+        set_workshop_price(&mut world, 1000);
+        see_the_price_list(&mut world);
+        set_workshop_price(&mut world, changed_price);
+        drain(&mut customer_rx);
+
+        on_packet(
+            &mut world,
+            CUSTOMER_CLIENT,
+            shop_make_item_packet(RECIPE_LIST, 0),
+        );
+
+        assert_eq!(adena_of(&world, CUSTOMER), 5000, "nothing paid");
+        assert_eq!(count_of_item(&world, CUSTOMER, MATERIAL), 10);
+        assert!(has_sm(
+            &drain(&mut customer_rx),
+            server_packets::sm_ids::THE_OWNER_OF_THE_PRIVATE_MANUFACTURING_STORE_HAS_CHANGED_THE_PRICE_FOR_CREATING_THIS_ITEM_PLEASE_CHECK_THE_NEW_PRICE_BEFORE_TRYING_AGAIN
+        ));
+
+        see_the_price_list(&mut world);
+        advance_ticks(&mut world, FLOOD_PROTECTION_TICKS);
+        on_packet(
+            &mut world,
+            CUSTOMER_CLIENT,
+            shop_make_item_packet(RECIPE_LIST, 0),
+        );
+        assert_eq!(
+            adena_of(&world, CUSTOMER),
+            5000 - i64::from(changed_price),
+            "the new price is paid once the customer has seen it"
+        );
+    }
+}
+
+#[test]
+fn a_customer_can_order_twice_from_the_same_price_list() {
+    let (mut world, _maker_rx, _customer_rx) = maker_and_customer();
+    set_workshop_price(&mut world, 1000);
+    see_the_price_list(&mut world);
+
+    for _ in 0..2 {
+        refill_maker_mp(&mut world);
+        on_packet(
+            &mut world,
+            CUSTOMER_CLIENT,
+            shop_make_item_packet(RECIPE_LIST, 77),
+        );
+        advance_ticks(&mut world, FLOOD_PROTECTION_TICKS);
+    }
+
+    assert_eq!(adena_of(&world, CUSTOMER), 3000);
+    assert_eq!(count_of_item(&world, CUSTOMER, PRODUCT), 2);
 }
 
 fn open_trade_between_maker_and_customer(world: &mut World) {

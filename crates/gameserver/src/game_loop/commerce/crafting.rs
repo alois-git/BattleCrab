@@ -529,6 +529,31 @@ pub(crate) fn open_sell_list(world: &mut World, client_id: u32, buyer: i32, manu
             &store,
         ),
     );
+    world.objects.add_components(
+        &buyer,
+        components::commerce::WorkshopPricesSeen {
+            manufacturer,
+            prices: store,
+        },
+    );
+}
+
+/// The price of a recipe on the list this customer was last shown, if that
+/// list was the manufacturer's and had the recipe on it.
+fn price_seen_by_customer(
+    world: &World,
+    customer: i32,
+    manufacturer: i32,
+    recipe_id: i32,
+) -> Option<i64> {
+    world
+        .objects
+        .get_component::<components::commerce::WorkshopPricesSeen>(&customer)
+        .filter(|seen| seen.manufacturer == manufacturer)?
+        .prices
+        .iter()
+        .find(|(id, _)| *id == recipe_id)
+        .map(|(_, price)| *price)
 }
 
 /// `(curMp as int, maxMp)` — the crafter's MP gauge, as every recipe packet in
@@ -615,6 +640,20 @@ pub(crate) fn handle_shop_make_item(
     else {
         return;
     };
+    // C4 `User::RecipeStoreBuy` compares the price with the third number of the
+    // packet. Nothing proves that the Interlude client puts the price there, so
+    // the price is compared with the list the customer was shown.
+    if price_seen_by_customer(world, buyer, manufacturer, recipe_id) != Some(price) {
+        send_to_client(
+            world,
+            client_id,
+            sp::system_message_with(
+                sm_ids::THE_OWNER_OF_THE_PRIVATE_MANUFACTURING_STORE_HAS_CHANGED_THE_PRICE_FOR_CREATING_THIS_ITEM_PLEASE_CHECK_THE_NEW_PRICE_BEFORE_TRYING_AGAIN,
+                &[],
+            ),
+        );
+        return;
+    }
     do_craft(world, manufacturer, buyer, client_id, recipe_id, price);
 }
 

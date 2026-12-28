@@ -276,12 +276,13 @@ pub fn read_recipe_shop_list_set(body: &[u8]) -> Option<Vec<ManufactureLine>> {
 }
 
 /// CT_0 `RequestRecipeShopMakeItem`: `manufacturerId(int)`, `recipeId(int)`,
-/// then an unused int.
+/// then an int CT_0 ignores. The C4 server reads it as the price the customer
+/// saw.
 pub fn read_recipe_shop_make_item(body: &[u8]) -> Option<(i32, i32)> {
     let mut r = PacketReader::new(body);
     let manufacturer = r.read_i32()?;
     let recipe_id = r.read_i32()?;
-    let _unknown = r.read_i32()?;
+    let _price_seen_in_c4 = r.read_i32()?;
     Some((manufacturer, recipe_id))
 }
 
