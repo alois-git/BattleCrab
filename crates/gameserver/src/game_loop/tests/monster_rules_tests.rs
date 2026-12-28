@@ -335,6 +335,20 @@ fn every_hit_angers_the_clan_mates_that_are_already_fighting() {
 }
 
 #[test]
+fn a_hit_does_not_anger_clan_mates_in_another_instance() {
+    let mut field = field(50);
+    let victim = field.spawn(OL_MAHUM_DESERTER, 0);
+    let mate = field.spawn(OL_MAHUM_DESERTER, 100);
+    field
+        .world
+        .objects
+        .add_components(&mate, crate::model::components::space::InstanceId(7));
+    field.world.tick += 80;
+    field.hit(victim, PLAYER, 300.0);
+    assert_eq!(field.hate(mate, PLAYER), 0.0);
+}
+
+#[test]
 fn a_monster_drops_a_target_that_is_too_far_or_too_high() {
     for (x, z, is_kept) in [
         (1900, 0, true),

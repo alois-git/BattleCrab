@@ -7,7 +7,7 @@ use super::target_choice::most_hated;
 use super::{archer, set_attack_intention, set_running, spells};
 use crate::data::npc_data::NpcTemplate;
 use crate::game_loop::combat::pvp::acting_player;
-use crate::game_loop::helpers::{hp_fraction, is_dead, is_playable};
+use crate::game_loop::helpers::{hp_fraction, instance_of, is_dead, is_playable};
 use crate::game_loop::npc::minions::{self, MinionOf, Minions};
 use crate::game_loop::npc::ordinary::{is_ordinary_monster, leader_of_ordinary_pack};
 use crate::game_loop::npc::{npc_template, say};
@@ -220,10 +220,15 @@ fn clan_mates_in_range(world: &World, victim: i32) -> Vec<i32> {
     world
         .npcs_visible_from(region)
         .into_iter()
-        .filter(|&other| other != victim && within_3d(world, victim, other, range))
+        .filter(|&other| other != victim && is_within_earshot(world, victim, other, range))
         .filter(|&other| npc_template(world, other).is_some_and(is_mate))
         .filter(|&other| !is_dead(world, other) && is_ordinary_monster(world, other))
         .collect()
+}
+
+fn is_within_earshot(world: &World, npc_oid: i32, other: i32, range: f64) -> bool {
+    instance_of(world, npc_oid) == instance_of(world, other)
+        && within_3d(world, npc_oid, other, range)
 }
 
 fn is_old_enough_to_help(world: &World, npc_oid: i32) -> bool {
@@ -370,7 +375,7 @@ fn neighbours(world: &World, npc_oid: i32) -> Vec<i32> {
     world
         .npcs_visible_from(region)
         .into_iter()
-        .filter(|&other| other != npc_oid && within_3d(world, npc_oid, other, CALL_RANGE))
+        .filter(|&other| other != npc_oid && is_within_earshot(world, npc_oid, other, CALL_RANGE))
         .filter(|&other| !is_dead(world, other) && is_ordinary_monster(world, other))
         .collect()
 }
