@@ -151,7 +151,7 @@ fn a_servitor_can_be_sent_against_a_closed_door_it_sees() {
         door.node_x = [door_x - 8, door_x + 8, door_x + 8, door_x - 8];
         door.node_y = [door_y - 50, door_y - 50, door_y + 50, door_y + 50];
         // The position of a real door is its hinge, which can be behind its outline.
-        (door.x, door.y, door.z, door.node_z) = (door_x + 10, door_y, 0, 0);
+        (door.x, door.y, door.z, door.node_z) = (door_x + 10, door_y, 0, -20);
         spawn_door_for_test(world, door)
     };
     let seen = door_at(&mut world, 1, 8);
